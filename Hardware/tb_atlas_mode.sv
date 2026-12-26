@@ -132,7 +132,7 @@ module tb_atlas_mode;
                 "all extension selects low");
         end
         @(negedge clk); wr=0;
-        ck(audio===0 && tx===1 && !dut.vga_sdram_req,"classic idle extension outputs");
+        ck(audio===0 && tx===1 && !dut.vga_word_needed,"classic idle extension outputs");
         bus_write(16'h6001,16'h1);
         ck(dut.vga_mode===0,"classic MMIO write cannot switch graphics");
         sw[0]=1; repeat(8) tick;

@@ -391,9 +391,11 @@ module atlas16_top (
     // =========================================================================
     // VGA-Controller instanziieren
     // =========================================================================
-    logic [26:0] vga_sdram_addr;
-    logic [15:0] vga_sdram_data;
-    logic        vga_sdram_req, vga_sdram_ack;
+    // Scanout lookup is NOT a DMA request. Until coherent configuration
+    // transfer and tagged line buffers exist, keep the extended image blank.
+    logic vga_word_needed;
+    logic [25:0] vga_word_addr;
+    logic vga_scanout_underflow;
 
     // Timing- und Compositing-Signale zwischen VGA-Controller und Sprite Engine
     logic  [9:0] vga_hcount, vga_vcount;
@@ -418,14 +420,17 @@ module atlas16_top (
     vga_controller vga_inst (
         .clk_25mhz   (clk_25mhz),
         .rst         (pixel_rst | !hack_plus),
-        .vga_mode    (vga_mode),
-        .fb_base     (vga_fb_base),
-        .palette_0   (vga_palette_0),
-        .palette_1   (vga_palette_1),
-        .sdram_addr  (vga_sdram_addr),
-        .sdram_data  (vga_sdram_data),
-        .sdram_req   (vga_sdram_req),
-        .sdram_ack   (vga_sdram_ack),
+        // CPU-side shadow registers deliberately not wired across this clock
+        // boundary until the frame-commit CDC contract is implemented.
+        .vga_mode    (1'b0),
+        .fb_base     (27'h0),
+        .palette_0   (8'h00),
+        .palette_1   (8'hff),
+        .word_needed (vga_word_needed),
+        .word_addr   (vga_word_addr),
+        .frame_id    (), .frame_start(), .active_mode(), .active_base(),
+        .config_error(), .underflow(vga_scanout_underflow), .pixel_miss(),
+        .word_valid  (1'b0), .word_tag(26'h0), .word_frame(16'h0), .word_data(16'h0),
         .hsync       (extended_hs),
         .vsync       (extended_vs),
         .de          (extended_de),
@@ -434,8 +439,9 @@ module atlas16_top (
         .b           (extended_rgb[7:0]),
         .hcount      (vga_hcount),
         .vcount      (vga_vcount),
-        .sprite_pixel(sprite_pixel_out),
-        .sprite_valid(sprite_valid_out)
+        // Existing sprite engine is not a verified pixel-domain source.
+        .sprite_pixel(8'h0), .sprite_valid(1'b0), .sprite_frame(16'h0),
+        .sprite_x(10'h0), .sprite_y(10'h0)
     );
 
     assign HDMI_TX_CLK = clk_25mhz;
@@ -564,7 +570,5 @@ module atlas16_top (
     assign SDRAM_CKE    = 1'b0;
     assign SDRAM_CLK    = 1'b0;
     assign SDRAM_DQM    = 2'b11;
-    assign vga_sdram_data = 16'h0;
-    assign vga_sdram_ack  = 1'b0;
 
 endmodule

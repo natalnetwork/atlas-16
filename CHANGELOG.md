@@ -75,3 +75,7 @@
 ## 2026-12-26 · M2f3/M3a
 - Blitter STAMP mit echtem Ziel-Read und byteweisem COLORKEY, odd-width FILL/COPY/STAMP mit erhaltenem rechten Nachbarpixel. Kanonisches 8bpp-Wortformat High-Byte-links.
 - 13.158 Blitter-Datenpfadprüfungen und frühere Regressionen bestanden. VGA-/Sprite-/Audio-Datenpfad und physisches Speicherinterface noch offen.
+
+## 2026-12-26 · M3b
+- Rasterpositionsgenauer 8bpp-/1bpp-Scanout mit getaggtem Pixelwort, Frame-Konfiguration und Unterlaufdiagnose, alter unvalidierter Shift-Fetch entfernt.
+- 11.072.147 Frame-/Datenprüfungen bestanden; Top bleibt bis Frame-Commit/Prefetch bewusst ohne erweiterte Bilddatenquelle.
