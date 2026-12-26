@@ -24,7 +24,7 @@ module atlas_video_diag_top (
         else reset_pipe<={reset_pipe[1:0],1'b0};
     wire sys_rst=board_rst || (|reset_pipe);
     wire pix_clk,pix_rst;
-    atlas_video_clock clkgen(.clk_50mhz(CLOCK_50),.board_rst(sys_rst),.clk_25mhz(pix_clk),.pixel_rst(pix_rst));
+    atlas_video_clock #(.PHASE_SHIFT_10NS(1)) clkgen(.clk_50mhz(CLOCK_50),.board_rst(sys_rst),.clk_25mhz(pix_clk),.pixel_rst(pix_rst));
     // Drive RGB on rising pixel clock, forward inverted clock as Stage A
     // reference does; actual ADV7513 output timing remains a board gate.
     assign HDMI_TX_CLK=~pix_clk;

@@ -52,3 +52,6 @@ HDMI-Audio-Clock/Boardtransport, danach restliche Peripherie.
 
 M4b2a qualified digital HDMI audio link PASS; M4b2b actual PLL
 IP and audio-enabled transmitter diagnostic separate from HF2.
+
+M3e10-HF3 real related-clock hold analysis complete; optical
+board test awaits physical HF3 TimeQuest/Pin review, not merely RTL pass.

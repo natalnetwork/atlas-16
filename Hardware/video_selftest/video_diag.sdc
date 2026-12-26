@@ -1,7 +1,10 @@
 # Board oscillator and generated pixel clock. No blanket asynchronous clock
 # groups or false-path to HDMI. Check fitted hierarchy and TimeQuest reports.
 create_clock -name clk_50 -period 20.000 [get_ports CLOCK_50]
-create_generated_clock -name clk_25 -source [get_ports CLOCK_50] -divide_by 2 [get_registers {*clkgen|clk_div}]
+# HF3: the diagnostic divider toggles on the actual falling edge of clk_50.
+# Specify first rise, fall, next rise from reference edges 2,4,6. No
+# timing exceptions: both directions retain a real 10ns half-cycle budget.
+create_generated_clock -name clk_25 -source [get_ports CLOCK_50] -edges {2 4 6} [get_registers {*clkgen|clk_div}]
 # Forwarded HDMI pixel clock is inverted from the divider register.
 create_generated_clock -name hdmi_fwd -source [get_registers {*clkgen|clk_div}] -divide_by 1 -invert [get_ports HDMI_TX_CLK]
 # ADV7513 Rev B table 1: tVSU 1.8ns / tVHLD 1.3ns.

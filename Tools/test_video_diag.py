@@ -30,6 +30,9 @@ def main():
     sources = [(project / s).resolve() for s in re.findall(
         r"^set_global_assignment -name SYSTEMVERILOG_FILE (\S+)$", qsf, re.M)]
     assert len(sources) == 13 and all(s.is_file() for s in sources)
+    sdc = (project / "video_diag.sdc").read_text()
+    assert "-edges {2 4 6}" in sdc and "set_false_path" not in sdc
+    assert ".PHASE_SHIFT_10NS(1)" in (project / "atlas_video_diag_top.sv").read_text()
     assert 'RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED"' in qsf
     # Quartus 25.1 reads QSF -to braces as literal node-name characters.
     assert not re.search(r"-to\s+\{", qsf), "literal braces in Quartus node names"
@@ -37,7 +40,7 @@ def main():
     for source in sources:
         assert not re.search(r"[0-9]+'[bBdDhHoO][0-9a-fA-FxXzZ_]+\?", source.read_text()), source
     with tempfile.TemporaryDirectory() as tmp:
-        for top in ["tb_video_diag_core", "tb_diag_hdmi_init", "atlas_video_diag_top"]:
+        for top in ["tb_video_diag_core", "tb_diag_hdmi_init", "tb_video_diag_top_phase", "atlas_video_diag_top"]:
             binfile = Path(tmp) / (top + ".vvp")
             tb = [root / "Hardware" / (top + ".sv")] if top.startswith("tb_") else []
             subprocess.run([str(v) for v in compiler + ["-g2005-sv", "-s", top, "-o", binfile] + sources + tb], check=True)

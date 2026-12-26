@@ -338,3 +338,15 @@ I2C/Pin-/HDMI-Sink-Test, HF2 Video-Diagnose unverändert.
 
 M4b2a-HF: additionally synchronized/registered the system-clock
 lock-loss event before future IRQ0 routing; async edge mutant FAIL.
+
+## 2026-12-26 — M3e10-HF3 (detaillierte reale Hold-Analyse)
+HF2 Fitter/Assembler erfolgreich, 41 Pins korrekt, 36 externe
+SDRAM-Pins unangetrieben; HDMI-Timing positiv. TimeQuest Fast −40C:
+clk50→clk50 +0,157ns, alle sieben negativen Pfade clk25→clk50
+(Frame-Mailbox/Raster-Progress-Payload und erster Req-Sync), worst
+−0,060ns. HF3 diagnostischer Pixeldivider auf fallender Referenzflanke,
+physische 10ns Phasenverschiebung und passende SDC -edges {2 4 6};
+keine Exceptions, übriger Hardware- und Pinstand gleich. Top-Simulation
+3.360.040 Checks / 131072 Pixel / 31 I2C writes PASS, exaktes HF3 Paket
+vollständig simuliert. Separates Quartus-HF3-Projekt geliefert zur
+realen Setup/Hold-Beurteilung, noch keine FPGA-Freigabe.

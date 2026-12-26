@@ -485,3 +485,27 @@ system synchronizer and registered pulse (no raw async event).
 Added off-edge fault assertion: previous code FAIL, revised PASS
 6709/6808 checks. Full M4b2a RTL suite 61 PASS summaries, prior
 revision; revised isolated link tests passed both ratios.
+
+## 2026-12-26 — M3e10-HF3 precise cross-clock hold investigation
+HF2 real Quartus fit/assembler PASS, 695 ALMs, 743 registers, 2 RAM
+blocks, all 41 assigned ports/pins match. All 36 unused XSD pins are
+reserved high-Z, no weak pullups. HDMI output setup/hold positive.
+Fast 1100mV −40C hold −0.060ns/TNS −0.294ns. Per-clock TimeQuest
+report restricted to clk50→clk50 returned worst +0.157ns; unrestricted
+20 hold paths reported seven violated, all clk25→clk50: four progress
+bundle bits, two frame descriptor bits, first progress request sync
+stage. No intra-system hold violation in the detailed report. Related
+clocks previously shared coincident edges; HF3 opt-in diagnostic
+pixel divider toggles on the *physical reference falling edge*, SDC
+-edges {2 4 6} describes the 10ns phase offset. This replaces coincident
+rising-edge transfers by nominal 10ns half-cycle setup/hold budgets
+in both directions. No false paths, multicycle exceptions or altered
+external delay profile; actual setup/hold/clock routing must be checked
+in new Quartus report. Original Stage A/full top keep default phase.
+New bench `tb_video_diag_top_phase`: old clock fails phase check;
+new actual diagnostic top passes 3,360,040 checks, all 131072 image
+pixels with stress+slow, exact forwarded inverse and period, 31 I2C
+writes and expected LED outputs. Existing diagnostic core and ACK/NACK/
+stretch I2C tests pass. Exact independently packaged HF3 (only clock,
+board top, SDC changed from HF2 tested source) full-frame PASS.
+No physical timing sign-off or FPGA programming yet.

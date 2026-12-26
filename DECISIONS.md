@@ -61,3 +61,7 @@ PWM bei XSD (Terasic Manual Table 3-13); Stereo-Transport mit
 aktuell dupliziertem Monomix, kein Panning. 50→12.288MHz
 Fractional PLL noch erzeugen und prüfen. Musik-/Audioinhalte
 nicht Bestandteil der Hardware-Fixtures, nur digitale Testmarker.
+
+HF3 diagnostic-only pixel-clock phase: physical falling-edge toggle
+and matching generated clock SDC; existing Stage A/full top defaults
+remain unchanged pending actual validation. See TEST_REPORT M3e10-HF3.

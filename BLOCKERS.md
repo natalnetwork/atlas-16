@@ -144,3 +144,7 @@ M3f4: Top-/Fünf-Master-XSD-/Sprite-/PCM-Lasttests logisch PASS.
 
 M4b2a: Board-facing I2S-Transport mit Lock/Reset/Restart digital PASS;
 Quartus PLL-IP, I2S-Pins/SDC, ADV7513 I2C und HDMI-Sink-Test offen.
+
+M3e10-HF3: HF2 Hold-Ursache auf sieben konkrete clk25→clk50-Pfade
+isoliert. HF3 diagnostische echte 10ns-Phase, kein Ausmaskieren;
+neues TimeQuest-Setup-/Hold-/Pin-Protokoll vor JTAG-Load erforderlich.

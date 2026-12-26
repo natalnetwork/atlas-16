@@ -214,3 +214,8 @@ VGA + 4 PCM + 16 sprite + two saturated contenders logical PASS.
 ## 2026-12-26 — M4b2a
 Qualified external audio PLL/I2S link, two-domain reset, clock loss
 fault and tested coherent relock; actual board PLL/I2C work next.
+
+## 2026-12-26 — M3e10-HF3
+Actual failing cross-clock paths isolated; diagnostic-only real
+falling-reference-edge pixel divider and SDC edge definition.
+Actual diagnostic top full-frame simulation and package PASS.
