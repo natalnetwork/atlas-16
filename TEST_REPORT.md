@@ -651,3 +651,9 @@ Full scanner/HDMI R2-based diagnostic map/fitter/assembler successful.
 56 positive timing summaries and no negative TNS. Pixel snapshot
 registers retained by synthesis despite source warning 10036.
 Physical display/SDRAM data test pending.
+
+### M4c3d1
+`python3 Tools/test_hps_extended.py` PASS: source derivation,
+1274 bus agent assertions, 15329 C/Avalon/sector RTL co-sim checks
+and 15325 raw co-sim checks. No Platform Designer generated system,
+pin/timing or actual HPS proof.

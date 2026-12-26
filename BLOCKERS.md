@@ -181,3 +181,6 @@ physical HPS bridge mapping, ARM build and real medium remain open.
 R2 physical diagnostic reports address-pattern error after init.
 M3e17d full independent HDMI diagnostic generated; exact mismatch
 data, actual combined fitting/timing and real memory test still open.
+M4c3d1 source-only extended HPS derivative, candidate 0xFF209000.
+Real Platform Designer generation, actual port/span verification,
+full HPS top, Linux ABI check and ARM/physical tests are open.

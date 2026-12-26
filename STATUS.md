@@ -476,3 +476,11 @@ four constrained clocks and 56/56 positive timing checks,
 min setup +0.582 ns, hold +0.164 ns, TNS zero. Map retained all
 247 pixel snapshot bits despite source warning. Standalone
 volatile full RAM diagnostic released for actual monitor test.
+
+## 2026-12-26 — M4c3d1 (extended HPS Avalon interface)
+
+Ordered 32-bit Avalon agent with explicit byteenable handling,
+registered responses and ABI identity. 1274 independent agent
+checks and 15,329 real RTL/C co-sim checks PASS. Proposed 0x9000
+128-byte aperture is disjoint from existing Stage A source map;
+separate derivative Qsys source, not generated. No live HPS writes.

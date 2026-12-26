@@ -184,3 +184,40 @@ immediately before SUCCESS after a durable WRITE (uncertainty),
 no replay, reset disarm and fresh session arm. 15,325 checks,
 11,664 ordered HPS reads and 1,050 writes PASS. No physical HPS
 bridge or real media access; next target wrapper and ARM cross build.
+
+### M4c3d1 — extended ordered Avalon-MM agent and source map
+
+Separate `Hardware/hps_extended/atlas_hps_avalon_agent.sv` adapts
+a single non-burst 32-bit Avalon-MM command to the existing raw
+HPS mailbox strobes. Capture address and data on accepted command,
+assert waitrequest while executing/responding, one raw strobe, one
+registered read or write response. All nonzero partial writes
+rejected with SLVERR, all-zero byteenable write no-op; reads have no
+side effect. Reserved word locations DECERR; invalid simultaneous
+read/write rejected. Read-only ABI identity word 0x1F = 0x41543136
+("AT16"), ABI word 0x1E = 0x00010000. Reset aborts outstanding
+unexecuted command, no post-reset replay. One clock and associated
+reset, one outstanding response. See [Avalon interface signal
+roles](https://docs.altera.com/r/docs/683091/22.3/avalon-interface-specifications/avalon-memory-mapped-interface-signal-roles)
+and [interface properties](https://docs.altera.com/r/docs/683091/22.3/avalon-interface-specifications/interface-properties).
+
+`Spec/hps_extended_aperture.json` proposes a 128-byte extended
+aperture at LW bridge byte offset 0x9000 (candidate 0xFF209000).
+Checked existing Stage A generated metadata: mm_bridge_0 span
+0x40000, this range free, old ROM loader 0x8000 retained only in
+unchanged Stage A. `Tools/prepare_extended_hps.py` derives a separate
+source Qsys with the extended endpoint in place of Stage A loader;
+unchanged HPS/DDR/clock/MM bridge parameters, exact clock/reset
+connections, raw mailbox conduit. No Platform Designer generation
+performed; physical address and derivative generated metadata need
+verification. Do not use the proposed address against an existing
+bitstream or guess Linux /dev/mem mapping. Future Linux wrapper must
+verify generated map and identity before writes.
+
+`Tools/test_hps_extended.py`: 1274 agent checks (all word offsets,
+byteenable masks, reserved/identity, exact strobes, held next command,
+response/reset), 15,329 actual C+Avalon+sector RTL co-simulation
+checks including identity and all media/cancellation flows; earlier
+raw co-sim 15,325 checks still PASS. Source derivation and component
+properties checked. Actual generated IP and complete wrapper
+assembly, ARM binary and HPS bridge hardware test remain pending.

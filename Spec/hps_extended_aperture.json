@@ -1,0 +1,21 @@
+{
+  "status": "proposed_source_only_not_generated",
+  "address_unit": "word",
+  "word_bytes": 4,
+  "word_count": 32,
+  "lw_bridge_base": "0xFF200000",
+  "bridge_offset": "0x00009000",
+  "candidate_physical_base": "0xFF209000",
+  "span_bytes": 128,
+  "component": "atlas_hps_avalon_agent",
+  "instance": "extended_mailbox",
+  "identity_word": 31,
+  "identity_value": "0x41543136",
+  "abi_word": 30,
+  "abi_value": "0x00010000",
+  "stage_a_window_reserved": "0x00008000",
+  "full_word_writes_only": true,
+  "zero_byte_enable_write": "no_op",
+  "unmapped_word_response": "DECODEERROR",
+  "physical_access_allowed": false
+}

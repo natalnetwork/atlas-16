@@ -39,13 +39,14 @@ static void start_write(unsigned lba)
 }
 int main(int argc,char **argv)
 {
-    CHECK(argc==2);
+    CHECK(argc==2||argc==3);
     char path[1024];int n=snprintf(path,sizeof path,"%s/image",argv[1]);
     CHECK(n>0&&(size_t)n<sizeof path);
     int fd=open(path,O_CREAT|O_EXCL|O_RDWR,0600);
     CHECK(fd>=0&&ftruncate(fd,3*512)==0&&close(fd)==0);
     atlas_disk_image image=ATLAS_DISK_IMAGE_INIT;
     CHECK(atlas_image_open(&image,path,true)==ATLAS_IMAGE_OK);
+    if(argc==3){CHECK(transact(0,0x1f,0)==0x41543136);CHECK(transact(0,0x1e,0)==0x00010000);}
     atlas_sector_service service={0};
     atlas_sector_bus bus={.read=br,.write=bw};
     CHECK(atlas_sector_service_arm(&service,bus,&image,0x76543210)==ATLAS_SERVICE_ARMED);

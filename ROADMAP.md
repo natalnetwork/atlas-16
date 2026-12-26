@@ -89,3 +89,6 @@ mapping, explicit launch and target ARM build.
 M3e17d full target 128-MiB scan and independent HDMI result
 diagnostic available; actual Quartus fit/HDMI/SDRAM mismatch report
 required before a controller correction or full-top hardware release.
+M4c3d1 extended HPS Avalon agent and proposed checked source map
+complete logically; next generated-system metadata validation and
+full top wrapper after available Quartus/HPS prerequisites.
