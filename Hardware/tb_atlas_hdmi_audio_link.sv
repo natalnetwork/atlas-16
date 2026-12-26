@@ -14,7 +14,9 @@ module tb_atlas_hdmi_audio_link #(parameter SYS_HALF=10,AUDIO_HALF=41);
     reg enabled=0,start=0,last_lr=1;
     reg [15:0] word_expected;
     task ck(input logic ok,input string msg);begin checks=checks+1;if(ok!==1'b1)$fatal(1,"%s decoded=%0d pos=%0d",msg,decoded,pos);end endtask
-    always @(posedge sys)if(!board_rst&&fault)faults=faults+1;
+    time last_sys_edge=0;
+    always @(posedge sys)begin last_sys_edge=$time;if(!board_rst&&fault)faults=faults+1;end
+    always @(posedge fault)begin #1;ck($time-last_sys_edge==1,"fault is system-clock registered, not an async lock edge");end
     always @(posedge mclk or negedge mclk)begin #1;ck(out_mclk===mclk,"forwarded MCLK not combinationally gated");end
     always @(posedge bclk) if(enabled)begin
         if(!start)begin if(!lrclk)begin start=1;last_lr=0;pos=0;end end

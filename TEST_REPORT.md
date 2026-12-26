@@ -479,3 +479,9 @@ actual MCLK activity on relock, no repeated fault or stale audio after
 restart, board reset no fault. Mutating ready to depend solely on the
 system reset fails the stopped-MCLK relock check. Actual PLL/sink not
 tested; this is board-facing digital logic only.
+
+M4b2a-HF: lock-ready loss sampled via an additional two-stage
+system synchronizer and registered pulse (no raw async event).
+Added off-edge fault assertion: previous code FAIL, revised PASS
+6709/6808 checks. Full M4b2a RTL suite 61 PASS summaries, prior
+revision; revised isolated link tests passed both ratios.

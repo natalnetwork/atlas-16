@@ -335,3 +335,6 @@ frische kohärente Samples nach Restart. 6708/6807 Checks bei 10/41 und
 Mutation ohne Audio-Ready-Abgleich FAIL. Offizielles ADV7513 Audio-
 Registerfeldprofil dokumentiert. Kein tatsächlicher PLL-IP-Build oder
 I2C/Pin-/HDMI-Sink-Test, HF2 Video-Diagnose unverändert.
+
+M4b2a-HF: additionally synchronized/registered the system-clock
+lock-loss event before future IRQ0 routing; async edge mutant FAIL.
