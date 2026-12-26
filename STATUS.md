@@ -350,3 +350,11 @@ keine Exceptions, übriger Hardware- und Pinstand gleich. Top-Simulation
 3.360.040 Checks / 131072 Pixel / 31 I2C writes PASS, exaktes HF3 Paket
 vollständig simuliert. Separates Quartus-HF3-Projekt geliefert zur
 realen Setup/Hold-Beurteilung, noch keine FPGA-Freigabe.
+
+### HF3 actual Quartus 14:05 Natal — diagnostic timing PASS
+Actual hardware compiler Fitter/Assembler PASS and TimeQuest all
+reported corner TNS 0, worst setup +4,071ns, hold +0,130ns, HDMI
+setup +11,502ns and hold +14,844ns. All three clocks constrained,
+41 port/pin and 36 unconnected XSD pin checks pass. No critical
+warnings. First temporary JTAG-SOF graphics test user handoff;
+actual monitor and LED observations pending. Not full system sign-off.

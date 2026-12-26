@@ -219,3 +219,7 @@ fault and tested coherent relock; actual board PLL/I2C work next.
 Actual failing cross-clock paths isolated; diagnostic-only real
 falling-reference-edge pixel divider and SDC edge definition.
 Actual diagnostic top full-frame simulation and package PASS.
+
+## 2026-12-26 — M3e10-HF3 actual build result
+Actual Quartus all reported setup/hold corners and pins PASS;
+first temporary board graphics test handoff, no flash.

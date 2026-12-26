@@ -509,3 +509,19 @@ writes and expected LED outputs. Existing diagnostic core and ACK/NACK/
 stretch I2C tests pass. Exact independently packaged HF3 (only clock,
 board top, SDC changed from HF2 tested source) full-frame PASS.
 No physical timing sign-off or FPGA programming yet.
+
+### HF3 actual Quartus check (26.12.2026 14:05, Natal)
+Revision video_diag_hf3, Quartus 25.1std.0 Lite, device 5CSEBA6U23I7,
+flow/map/fitter/assembler successful. 695 ALMs / 41910 (2%), 747
+registers, 8192 block bits / 2 M10K, 41 pins, 1 DSP. TimeQuest all
+reported corner TNS 0.000; worst setup +4.071ns (clk50), worst hold
++0.130ns (clk25 Fast −40C), HDMI setup +11.502ns, HDMI hold +14.844ns,
+recovery/removal and pulse width positive. Generated clk25 waveform
+10/30ns and forwarded hdmi clock 30/50ns verified, no unconstrained
+clocks. Exact 41 QSF signals/pins LVTTL and 36 SDRAM pins pure reserved
+input, no weak pullups, all match. No critical warnings. 6 asynchronous
+inputs and 8 I2C/LED outputs still not externally constrained;
+HDMI external skew only provisional; this is diagnostic acceptance,
+not full hardware/CDC/board SI sign-off. User may perform temporary
+JTAG .sof video test, no flash. Real image/LED verification pending.
+Full local RTL regression 61 PASS summaries.
