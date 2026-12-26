@@ -619,3 +619,11 @@ and deterministic syscall interposition fixture, 77 checks PASS.
 Scratch regular file only, including sparse 2 TiB logical boundary
 fixture without full allocation. Missing LBA bounds mutant FAIL;
 no hardware or real user files used.
+
+### M4c3c2 host request service
+
+`python3 Tools/test_sector_service.py`: strict host build, synthetic
+ordered bridge with actual scratch image, 7104 checks PASS. Exact
+word/byte order, delayed validity, timeout, media errors, duplicate/
+stale IDs and cancellation/link loss around media transfer.
+Replay mutation FAIL. `test_disk_image.py` 77 checks PASS.

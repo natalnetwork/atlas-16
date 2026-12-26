@@ -142,3 +142,33 @@ Next M4c3c2: separate testable host MMIO service state machine, exact
 session/token checks, explicit claim, 256 words, little-endian byte
 order, success only after media result, cancellation/stale handling;
 then physical HPS bridge wrapper/acceptance.
+
+### M4c3c2 — session-aware host service (synthetic ordered bus)
+
+`Software/tools/atlas_sector_service.{h,c}` exposes an ordered bus
+callback (word offsets 0x10..0x1A), with explicit fresh nonzero
+session arm and no takeover of an already armed session. One poll
+serves at most one queued sector. Reads the immutable request tuple,
+validates session and strictly increasing nonzero IDs, writes the
+host shadows and claims, checks live ownership before and throughout
+transfer, verifies sticky reject and bounded read-valid (64 polls).
+Little-endian word packing is independent of host native endianness.
+WRITE collects all 256 words before any image mutation; READ obtains
+a full image sector before the 256 indexed host writes. Host success
+only after successful complete media transfer, including fdatasync
+for WRITE. Media errors send terminal error byte (atlas_image_status
+values 1..9); code 0x80 protocol error. Cancellation before media
+write leaves image unchanged. Cancellation/reset/link failure after
+a possibly committed WRITE produces local WRITE_UNCERTAIN, stops
+service; no replay. FPGA separately guards each action by session/ID,
+and returns claimed-write uncertainty on cancellation. A synchronous
+ordered bus callback contract is required and not yet a physical
+HPS implementation.
+
+Mock-bus plus scratch-file tests: 7104 checks, exact all 256 words
+in both directions, read-valid delay/timeout, stale/repeated ID,
+read-only/bounds errors, cancellation pre/post media, link loss
+before/after media write, no automatic replay. Removed monotonic
+ID guard mutation FAIL. Strict host C11 build. Next: actual RTL
+co-simulation or bridge integration, 32-bit HPS cross build and
+separate physical storage test.

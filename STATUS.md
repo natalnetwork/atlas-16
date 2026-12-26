@@ -444,3 +444,11 @@ explicit write opt-in, flock, 512-byte bounds, full-read staging,
 short/EINTR handling, synced write completion and sticky uncertain
 write outcome. Strict host build and 77 checks PASS, bounds mutation
 FAIL. Next: session-aware service over synthetic MMIO transport.
+
+## 2026-12-26 — M4c3c2 (HPS host service, synthetic bridge)
+
+Session-aware synchronous worker (fresh arm, monotonic ID, exact
+claim/ownership, indexed little-endian 256-word transfer, bounded
+valid polling). Host errors terminal, uncertain write fail-stop.
+7104 mock-bus/real scratch-image checks PASS, replay mutant FAIL;
+physical HPS bridge and RTL co-simulation remain open.

@@ -83,3 +83,6 @@ regular-image media API passes host tests, M4c3c2 host transaction
 state machine and MMIO integration next. Physical HPS bridge remains
 a separate test gate. R2 standalone RAM fit/timing PASS; physical LED
 diagnostic is pending.
+M4c3c2 ordered host-service core with media backend passes mock-bus
+fixtures. Next M4c3c3 end-to-end RTL/host co-simulation, real bridge
+mapping, explicit launch and target ARM build.
