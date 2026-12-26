@@ -130,3 +130,18 @@ no generated connection or external export. Qsys 25.1 generation is still
 required: inspect real `.sopcinfo`, generated Verilog ports, addressing
 and reset adapter, and verify no unguarded memory path. No hardware pins
 or Qsys-generated files are claimed by this source-only derivation.
+
+### M3h2d — generated interface review gate
+
+`python3 Tools/verify_hps_ddr_generated.py ACTUAL.sopcinfo ACTUAL.v`
+checks the generated distinct system name, inherited extended mailbox
+map and identity conduit, guard master port roles/address units/widths,
+HPS bridge expanded native interface and one direct guarded connection,
+zero base, shared clock and HPS peer reset. Its top-level HDL review
+requires the exact protected conduit widths/directions and rejects raw
+DDR/indirect Avalon exports or generated JTAG Avalon masters. The native
+4 GiB port address span remains distinct from the physically fitted 1 GiB
+and exclusive 128 MiB capability. This is metadata review only and must
+not be used as evidence of actual memory ownership, board fit or physical
+access permission. Synthetic fixtures adapt the real Stage A schema;
+actual generated system must be separately reviewed.

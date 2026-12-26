@@ -111,3 +111,6 @@ client reset sequencer, followed by physical ready/reservation checks.
 M3h2c separate Qsys source, protected F2SDRAM route only. Require
 actual generation and output validation; full system reset coordinator
 and DDR request path integration can proceed in simulation.
+
+M3h2d generated metadata review gate tested synthetically; actual
+Qsys generator output must pass before any board wrapper is signed off.

@@ -265,3 +265,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 ## 2026-12-26 · M3h2c
 - Eigenständige Platform-Designer-Quellen für den HPS-DDR3-Pfad, unveränderte HPS/DDR-Konfiguration, geschützter Master statt unbeschränkter JTAG-Avalon-Master. Reale Qsys-Generierung noch offen.
+
+## 2026-12-26 · M3h2d
+- Prüfwerkzeug für tatsächlich generierte HPS-DDR3-Metadaten und Verilog-Ports ergänzt, inkl. Schutzpfad, Clock/Reset, Byte-/Wortadressierung, Mailbox und Ausschluss direkter DDR-Exports. Synthetische Testfälle bestanden.

@@ -554,3 +554,11 @@ configuration preserved, extended mailbox unchanged, HPS peer reset
 feeds guard. Source topology, port widths, non-overwrite and unchanged
 Stage A checks PASS. Actual Qsys generation and generated port/map
 review, full-top reset and hardware test still pending.
+
+## 2026-12-26 — M3h2d generated HPS DDR interface review
+
+Read-only validator for protected derived generated metadata and
+Verilog; exact mailbox map, native 256-bit Avalon roles/address units,
+sole guard, shared clock/HPS reset and protected conduit; raw debug or
+indirect routes rejected. 16 synthetic cases and 10 prior mailbox
+metadata cases PASS. Actual Qsys generation not yet confirmed.

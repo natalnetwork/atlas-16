@@ -722,3 +722,10 @@ raw JTAG masters absent, indirect HPS path unconnected, 256-bit
 Avalon width/word-addressing, HPS peer reset, copied RTL and no
 overwrite/Stage A modifications. Real Qsys generation not run.
 Backend 48,557 and guard 37 assertions and DT 20 fixtures rerun PASS.
+
+### M3h2d
+`python3 Tools/test_verify_hps_ddr_generated.py`: 16 synthetic cases
+PASS, including raw debug/second master, indirect path, wrong clock/
+reset/base/units/width/port direction, raw and surplus conduit exports.
+`python3 Tools/test_verify_extended_hps.py`: original 10 checks PASS.
+No physical access, generated source or timing proof claimed.

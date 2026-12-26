@@ -28,10 +28,10 @@ PORTS={
 def require(condition,message):
     if not condition:raise ValueError(message)
 
-def verify(metadata:Path,verilog:Path):
+def verify(metadata:Path,verilog:Path,module_name=MODULE):
     spec=json.loads(SPEC.read_text())
     root=ET.parse(metadata).getroot()
-    require(root.get("name")==MODULE,"wrong generated system name")
+    require(root.get("name")==module_name,"wrong generated system name")
     agent=root.findall(".//module[@name='extended_mailbox']")
     require(len(agent)==1 and agent[0].get("kind")==spec["component"],"extended agent missing")
     require(not root.findall(".//module[@name='rom_loader']"),"Stage A endpoint still present")
@@ -80,7 +80,7 @@ def verify(metadata:Path,verilog:Path):
                     f"endpoint address collision with {name}")
     source=verilog.read_text()
     clean=re.sub(r"/\*.*?\*/|//[^\n]*","",source,flags=re.S)
-    require(re.search(rf"\bmodule\s+{MODULE}\s*\(",clean),"wrong generated Verilog module")
+    require(re.search(rf"\bmodule\s+{re.escape(module_name)}\s*\(",clean),"wrong generated Verilog module")
     # Qsys generated style: independent ANSI or body declarations.
     for name,(direction,width) in PORTS.items():
         pattern=rf"\b(input|output|inout)\s+(?:(?:wire|logic|reg)\s+)?(?:\[\s*(\d+)\s*:\s*(\d+)\s*\]\s*)?{name}\b"
