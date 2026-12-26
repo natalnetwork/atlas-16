@@ -844,3 +844,14 @@ placement and applicable electrical settings. No JTAG authorization.
 158 named pins, exact board/reference standards/directions, PVT margins,
 clock/compile/assembler checks, catches missing or wrong report. Actual
 output_files and HPS timing CSV pending. This is report-review only.
+
+M3h4e: actual completed Quartus Lite build, 158 exact fitted pins, 92
+positive numerical fabric timing rows, all zero TNS, 32 positive
+HPS DDR PVT rows; minimum HPS setup/hold 0.165/0.076 ns, minimum
+fabric setup/hold 5.047/0.107 ns. Same-build STA table parser verified
+on actual report and 19 synthetic fixtures. Unconstrained peripheral
+I/O/clock, asynchronous indicators/KEY and HDMI-I2C remain documented;
+no full-board/HPS runtime signoff.
+M3h5a: legacy/core 70 RTL tests PASS; 27 client bridge, 1917 actual
+Atlas DDR top, 11 initial boot-hold assertions and 99 generated-port
+elaboration of each board wrapper. No full-board Quartus fit.

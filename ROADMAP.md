@@ -133,3 +133,9 @@ physical destructive scan. No external XSD needed.
 
 M3h4b ordered host API logically proven. Actual HPS boot evidence,
 reserved DT region and privileged verified bus binding still required.
+
+M3h4e: diagnostic fit and numeric PVT timing review complete; next
+HPS boot/ownership evidence, then guarded physical DDR scan.
+M3h5a: protected full-board source/boot hold elaborated; full board QSF,
+peripheral pin constraints, independent full fit and physical testing
+only after diagnostic gate.

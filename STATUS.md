@@ -634,3 +634,15 @@ HPS DDR pin locations in original Stage A pin report match board manual
 Table 3-18 exactly; verify current fitted pin report before approval.
 Read-only report gate 13 synthetic cases PASS. Actual hardware remains
 unprogrammed; no boot/reservation/DDR access proof.
+
+## 2026-12-26 — M3h4e/M3h5a
+
+Complete physical Quartus diagnostic reports: exact pin/direction/I/O
+standard match 158/158; RZQ D25. 92 positive fabric timing rows and 32
+positive HPS PVT rows, all zero reported fabric TNS. Partial external
+peripheral/I2C/KEY/LED/JTAG constraints remain (not full board signoff).
+The full board source now connects the guarded HPS backend to the
+Atlas top, holds CPU at power-up until explicit RUN, and elaborates
+against the 99 actual generated HPS port declarations. Full board QSF
+and physical fit not yet performed; HPS boot and reserved-memory
+evidence/physical diagnostic remain required. No programming or MMIO.

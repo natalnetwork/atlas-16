@@ -326,3 +326,28 @@ elaboration, not a Quartus fit or board test. The full board wrapper has
 no physical QSF yet: standalone DDR pin/electrical review, firmware/Linux
 boot reservation, physical DDR diagnostic, HDMI and external GPIO
 validation remain prerequisites. No full-board SOF is supplied.
+
+### M3h4e — completed diagnostic fit report
+
+The actual complete Quartus 25.1 Lite report now verifies all 158 pins
+(120 HPS and 38 FPGA) against the reference, including DDR3 RZQ at D25
+with SSTL-15 Class I. No location/direction/I/O standard mismatch.
+Fitter reports 2,158 ALMs (5%), 2,672 registers; ignored assignments
+are eight generated hard-DDR-PHY Fast Output Enable Register entries.
+The read-only gate verifies 92 fabric/clock timing rows (all zero TNS),
+32 hard-memory PVT rows, 50 MHz system clock and 25 MHz scanout/forwarded
+HDMI clock. Minimum FPGA setup/hold slack is 5.047/0.107 ns, minimum
+hard-DDR setup/hold margin 0.165/0.076 ns. Hard-memory margins come
+directly from the named same-build STA summary, not an earlier CSV
+or raw pre-common-clock-pessimism-removal timing. The optional CSV
+must agree if both sources exist. Tests include negative, duplicate,
+incomplete, wrong-instance and conflicting native summary fixtures.
+
+The report still lists three unconstrained hard-HPS peripheral clocks
+(USB and two I2C ports), peripheral I/O, JTAG terminals, six LEDs,
+two synchronized open-drain HDMI-I2C pads and partially constrained
+KEY reset. HDMI pixel outputs and DDR PHY timing are constrained and
+positive, but the diagnostic is not full HPS peripheral/board signoff.
+No hardware programming has been authorized by this report. Actual
+HPS boot, initialized DDR, exclusive 128 MiB no-map reservation,
+trusted bridge readiness and controlled physical scan remain gates.

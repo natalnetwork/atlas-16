@@ -21,6 +21,46 @@ def pinrows(text):
         x=[v.strip() for v in line.split(':')]
         if len(x)>4 and x[2] and x[3]:yield x[:4]
 
+def hps_rows_from_sta(text):
+    """Read the real TimeQuest hard-memory PVT summary, not raw pre-removal slack."""
+    instance='hps_sys|hps_0|hps_io|border|hps_sdram_inst'
+    header=re.compile(r'^;\s*Path\s*;\s*Operating Condition\s*;\s*Setup Slack\s*;\s*Hold Slack\s*;$',re.M)
+    row=re.compile(r'^;\s*(.*?) \((.*?) Model\)\s*;\s*(.*?) Model\s*;\s*(\S+)\s*;\s*(\S+)\s*;$',re.M)
+    result=[]
+    for match in header.finditer(text):
+        # The instance title must be in the immediately preceding table header.
+        lead=text[max(0,match.start()-400):match.start()].splitlines()
+        if not any(l.strip().strip(';').strip()==instance for l in lead):continue
+        lines=text[match.end():].splitlines()
+        started=False
+        for line in lines:
+            m=row.fullmatch(line)
+            if m:
+                started=True
+                kind,corner,oper,setup,hold=m.groups()
+                req(corner==oper,'inconsistent HPS operating condition')
+                result.append((f'{kind} ({corner} Model)',setup,hold))
+            elif started:break
+            elif line.strip() and not line.startswith('+'):break
+    return result
+
+def validate_hps_rows(rows):
+    hps={}
+    for path,setup,hold in rows:
+        m=re.fullmatch(r'(.*?) \((.*?) Model\)',path);req(m is not None,'bad HPS timing row')
+        kind,corner=m.groups();req((corner,kind) not in hps,'duplicate HPS timing row')
+        setup=finite_nonnegative(setup)
+        req(hold!='--' or kind=='Bus Turnaround Time','unexpected missing HPS hold margin')
+        hps[corner,kind]=(setup,None if hold=='--' else finite_nonnegative(hold))
+    req(set(hps)=={(c,k) for c in CORNERS for k in CHECKS},'incomplete HPS SDRAM timing margins')
+    return hps
+
+def hps_rows_from_csv(margin):
+    req(margin.splitlines()[0].startswith('Core: hps_sdram_p0 - Instance: hps_sys|hps_0|hps_io|border|hps_sdram_inst'),'wrong HPS DDR timing instance')
+    rdr=csv.DictReader(StringIO('\n'.join(margin.splitlines()[1:])),skipinitialspace=True)
+    req(rdr.fieldnames==['Path','Setup Margin','Hold Margin'],'bad HPS timing header')
+    return [(r['Path'],r['Setup Margin'],r['Hold Margin']) for r in rdr]
+
 def review(archive,external_margin=None):
     reference={n:(ball,d,io.casefold()) for n,ball,d,io in pinrows(REFERENCE.read_text()) if n.startswith('HPS_')}
     fpga={n:(ball,'input' if n in ('CLOCK_50','KEY[0]') else 'bidir' if n.startswith('HDMI_I2C_') else 'output','3.3-v lvttl') for ball,n in re.findall(r'^set_location_assignment PIN_(\w+) -to (\S+)$',BOARD.read_text(),re.M) if not n.startswith('HPS_')}
@@ -50,7 +90,8 @@ def review(archive,external_margin=None):
                 req(name not in actual,f'duplicate pin {name}');x=ball,d,io.casefold();req(x==expected[name],f'pin/standard/direction mismatch {name}: {x} expected {expected[name]}');actual[name]=x
         req(actual==expected,'missing physical pin(s)')
         clocks={}
-        for l in report('sta.rpt').splitlines():
+        sta=report('sta.rpt')
+        for l in sta.splitlines():
             x=[t.strip() for t in l.split(';')]
             if len(x)<6 or x[1] not in ('sys_clk','clk_25','hdmi_fwd') or x[2] not in ('Base','Generated'):continue
             n,k,period,hz=x[1:5];req(n not in clocks,'ambiguous clock '+n);rate=50 if n=='sys_clk' else 25
@@ -64,17 +105,18 @@ def review(archive,external_margin=None):
         for corner,kind,domain,slack,tns in rows:
             key=corner,kind,domain;req(key not in values,'duplicate timing entry');values[key]=finite_nonnegative(slack);req(float(tns)==0,'nonzero TNS '+str(key))
         req(required<=set(values),'incomplete FPGA timing corners')
+        native=hps_rows_from_sta(sta)
+        hps=validate_hps_rows(native) if native else None
+        margin=None
         if external_margin is not None:margin=Path(external_margin).read_text()
-        else:margin=z.read(item('hps_sdram_p0_summary.csv',co_located=False)).decode('utf-8',errors='strict')
-        req(margin.splitlines()[0].startswith('Core: hps_sdram_p0 - Instance: hps_sys|hps_0|'),'wrong HPS DDR timing instance')
-        rdr=csv.DictReader(StringIO('\n'.join(margin.splitlines()[1:])),skipinitialspace=True);req(rdr.fieldnames==['Path','Setup Margin','Hold Margin'],'bad HPS timing header')
-        hps={}
-        for row in rdr:
-            path=row['Path'];m=re.fullmatch(r'(.*?) \((.*?) Model\)',path);req(m is not None,'bad HPS timing row')
-            kind,corner=m.groups();req((corner,kind) not in hps,'duplicate HPS timing row');setup=finite_nonnegative(row['Setup Margin']);hold=row['Hold Margin']
-            req(hold!='--' or kind=='Bus Turnaround Time','unexpected missing HPS hold margin');hps[corner,kind]=(setup,None if hold=='--' else finite_nonnegative(hold))
-        req(set(hps)=={(c,k) for c in CORNERS for k in CHECKS},'incomplete HPS SDRAM timing margins')
-        result={'status':'critical_report_review_only','revision':REV,'fpga_pins':38,'hps_pins':120,'timing_checks':len(values),'hps_margin_rows':len(hps),'min_hps_setup_ns':min(x[0] for x in hps.values()),'min_hps_hold_ns':min(x[1] for x in hps.values() if x[1] is not None),'min_fpga_setup_ns':min(v for (_,k,d),v in values.items() if k=='Setup' and d in clocks),'min_fpga_hold_ns':min(v for (_,k,d),v in values.items() if k=='Hold' and d in clocks),'sof_sha256':hashlib.sha256(z.read(sof)).hexdigest(),'physical_access_allowed':False,'requires_ignored_assignments_and_unconstrained_paths_review':True}
+        elif any(Path(x.filename).name=='hps_sdram_p0_summary.csv' for x in z.infolist()):
+            margin=z.read(item('hps_sdram_p0_summary.csv',co_located=False)).decode('utf-8',errors='strict')
+        if margin is not None:
+            csv_hps=validate_hps_rows(hps_rows_from_csv(margin))
+            req(hps is None or hps==csv_hps,'HPS CSV conflicts with same-build STA summary')
+            if hps is None:hps=csv_hps
+        req(hps is not None,'missing HPS SDRAM timing margins in report or CSV')
+        result={'status':'critical_report_review_only','revision':REV,'fpga_pins':38,'hps_pins':120,'timing_checks':len(values),'hps_margin_rows':len(hps),'hps_margin_source':'same-build sta.rpt' if native else 'CSV','min_hps_setup_ns':min(x[0] for x in hps.values()),'min_hps_hold_ns':min(x[1] for x in hps.values() if x[1] is not None),'min_fpga_setup_ns':min(v for (_,k,d),v in values.items() if k=='Setup' and d in clocks),'min_fpga_hold_ns':min(v for (_,k,d),v in values.items() if k=='Hold' and d in clocks),'sof_sha256':hashlib.sha256(z.read(sof)).hexdigest(),'physical_access_allowed':False,'requires_ignored_assignments_and_unconstrained_paths_review':True}
         return result
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('report_zip',type=Path);p.add_argument('--hps-margin',type=Path);a=p.parse_args()

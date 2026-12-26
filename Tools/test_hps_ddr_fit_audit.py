@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic HPS/FPGA report fixture; never a board fit."""
 from pathlib import Path
-import tempfile,subprocess,sys,zipfile,re,json
+import tempfile,subprocess,sys,zipfile,re,json,csv
 ROOT=Path(__file__).resolve().parents[1]
 QSF=ROOT/'Hardware/hps_ddr_selftest/hps_ddr_diag.qsf'
 PIN=ROOT/'Hardware/stage_a/output_files/hack.pin'
@@ -26,6 +26,21 @@ def fixture(path,defect=None):
         direction='input' if name in ('CLOCK_50','KEY[0]') else 'bidir' if name.startswith('HDMI_I2C_') else 'output'
         pin.append(f'{name} : {ball} : {direction} : 3.3-V LVTTL : : 3A : Y\n')
     files[p+'pin']=''.join(pin);files['hps_sdram_p0_summary.csv']=MARGIN.read_text()
+    if defect in ('native','native_missing_corner','native_negative','native_duplicate','native_wrong_instance','native_csv_conflict'):
+        source=list(csv.DictReader(MARGIN.read_text().splitlines()[1:],skipinitialspace=True))
+        native=''
+        for corner in CORNERS:
+            native+='; hps_sys|hps_0|hps_io|border|hps_sdram_inst ;\n; Path ; Operating Condition ; Setup Slack ; Hold Slack ;\n'
+            for row in source:
+                if not row['Path'].endswith(f'({corner} Model)'):continue
+                native+=f"; {row['Path']} ; {corner} Model ; {row['Setup Margin']} ; {row['Hold Margin']} ;\n"
+        if defect=='native_missing_corner':native=native[:native.rfind('; Write (')]
+        if defect=='native_negative':native=native.replace('; 0.537 ;','; -0.537 ;',1)
+        if defect=='native_duplicate':native+=native
+        if defect=='native_wrong_instance':native=native.replace('hps_sys|hps_0|hps_io|border|hps_sdram_inst','other|hps_sdram_inst')
+        files[p+'sta.rpt']+=native
+        if defect!='native_csv_conflict':del files['hps_sdram_p0_summary.csv']
+        else:files['hps_sdram_p0_summary.csv']=files['hps_sdram_p0_summary.csv'].replace('0.537,0.503','0.437,0.503')
     if defect=='wrong_revision':files[p+'fit.summary']=files[p+'fit.summary'].replace(REV,'wrong_project')
     if defect=='bad_fit':files[p+'fit.summary']=files[p+'fit.summary'].replace('Successful','Failed')
     if defect=='bad_clock':files[p+'sta.rpt']=files[p+'sta.rpt'].replace('50.0 MHz','25.0 MHz')
@@ -42,13 +57,13 @@ def fixture(path,defect=None):
         if defect=='duplicate':z.writestr('other/'+p+'fit.summary',files[p+'fit.summary'])
 
 def main():
-    cases=[None,'wrong_revision','bad_fit','bad_clock','missing_corner','negative_timing','wrong_pin','wrong_hps_pin','wrong_hps_standard','bad_hps_margin','missing_hps_margin','missing_sof','duplicate']
+    cases=[None,'wrong_revision','bad_fit','bad_clock','missing_corner','negative_timing','wrong_pin','wrong_hps_pin','wrong_hps_standard','bad_hps_margin','missing_hps_margin','missing_sof','duplicate','native','native_missing_corner','native_negative','native_duplicate','native_wrong_instance','native_csv_conflict']
     with tempfile.TemporaryDirectory() as d:
         z=Path(d)/'fixture.zip'
         for case in cases:
             fixture(z,case);r=subprocess.run([sys.executable,str(TOOL),str(z)],capture_output=True,text=True)
-            assert (r.returncode==0)==(case is None),(case,r.stdout,r.stderr)
-            if case is None:
+            assert (r.returncode==0)==(case in (None,'native')),(case,r.stdout,r.stderr)
+            if case in (None,'native'):
                 x=json.loads(r.stdout);assert x['hps_pins']==120 and x['fpga_pins']==38 and x['hps_margin_rows']==32 and x['physical_access_allowed'] is False
             else:assert 'FAIL' in r.stderr,(case,r.stderr)
     print(f'PASS HPS DDR fit report gate {len(cases)} synthetic fixtures')

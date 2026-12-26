@@ -193,3 +193,11 @@ M3h1 external XSD physical reliability remains unresolved; continue via
 independent fitted HPS DDR3 memory profile. HPS physical aperture must
 be verified exclusive and initialized before any FPGA memory access.
 Real generated Qsys and DDR tests not yet available.
+
+M3h4e: physical diagnostic fit pin and numerical timing gate reviewed;
+remaining unconstrained HPS peripheral clocks/ports, JTAG and async
+diagnostic I/O not represented as full timing closure. Physical scan
+blocked on boot/DDR initialization, exclusive live HPS reservation and
+trusted bridge access; do not program/arm based on compile alone.
+M3h5a: full-board source elaborated; pin constraints/fit must be verified
+separately after diagnostic gate.
