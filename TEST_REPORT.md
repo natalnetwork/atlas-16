@@ -780,3 +780,25 @@ and the optional default-zero `waitrequestAllowance`; explicit RTL still
 controls the response latency and acceptance. Source discovery checks,
 ordered Avalon agent 1274 checks, 15329 C/Avalon/RTL and 15325 raw co-sim
 PASS. Actual generator rerun pending.
+
+### M3h3c actual Qsys output and increased model latency
+
+Real `qsys-generate` completed 42 modules/108 files. Protected generated
+review PASS with metadata SHA-256
+`269819ddf9e0ae412e715e480b8ab9a04c8034675301f754274615aed637a39d`
+and top HDL SHA-256
+`27ccbe77c58b83ea3b318e690b77da69400a463d6eb894eea4681e30b1a3dc57`.
+Confirmed direct nine native Avalon signals guard↔HPS, matching word
+address and byte-enable widths, reset controller driven by HPS h2f_rst_n
+and same clock, raw JTAG masters absent, indirect HPS slave unconnected,
+actual mailbox candidate 0xFF209000 (not DDR data base). Three generated
+copies of the project-owned guard/backend/mailbox RTL are byte-identical.
+Legacy HPS IRQ mapper clock/reset warnings and bridge simulation warning
+remain for review; no physical access authorized. Generated vendor files
+and user archive are not committed.
+
+`python3 Tools/test_atlas_ddr_load.py --read-delay 12`: PASS, 5,568,435
+raster checks, 524,288 pixels and zero misses, four PCM voices x3,225,
+12,900 audio checks, 110,699 native line commands, 13,828/13,827 competing
+read responses in stressed color frame (stronger synthetic delay, not
+physical guarantee). Default delay 4 and 70 previous RTL regressions pass.

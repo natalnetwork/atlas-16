@@ -587,3 +587,14 @@ two saturated read contenders. Q16 native artificial delay 4 plus
 0–6 cycles jitter with waitrequest; actual HPS DDR performance unknown.
 Real Qsys HF1 recognizes both custom IPs and the guard, mailbox optional
 latency property removed for standard generation (HF2 retry pending).
+
+## 2026-12-26 — M3h3c actual HPS Qsys generation verified
+
+HF2 real Quartus 25.1 Standard Lite Platform Designer generation
+succeeded (42 modules, 108 files). Actual `.sopcinfo` and generated
+Verilog pass the protected metadata validator: 256-bit native data,
+27-bit word-address, 32 byte enables, sole guarded F2SDRAM path, peer
+reset, extended mailbox 0xFF209000/128 bytes. Three copied project RTL
+files byte-identical; indirect F2H slave has no connected master.
+Four-frame artificial delay 12 plus 0–6 cycle jitter also miss-free.
+Actual HPS DDR board fit, boot, reservation and memory test still open.

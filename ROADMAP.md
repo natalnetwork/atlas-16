@@ -122,3 +122,6 @@ boot reservation, physical DDR test and HPS bridge readiness still open.
 M3h3b full simulated mixed-master frame/PCM/sprite load miss-free at
 synthetic DDR profile 4+jitter. Actual generated system and physical
 DDR Linux-load measurements remain gating steps.
+
+M3h3c real Qsys generation and protected metadata PASS; actual board
+wrapper/pin timing, HPS boot and reserved physical window next.
