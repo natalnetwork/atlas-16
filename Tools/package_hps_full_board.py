@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Private full-board video-first FIT-ONLY package.
+Use only owner-supplied generated Qsys; never publish its contents.
+"""
+from pathlib import Path
+import argparse,hashlib,shutil,subprocess,sys,tempfile,re,zipfile
+from verify_hps_ddr_generated import review
+from generate_hps_full_board_project import render_qsf,render_sdc,QPF,source_paths
+ROOT=Path(__file__).resolve().parents[1]
+HW=ROOT/'Hardware'
+def require(ok,msg):
+    if not ok:raise ValueError(msg)
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('generated_root',type=Path);p.add_argument('output_zip',type=Path);a=p.parse_args()
+    root=a.generated_root.resolve(strict=True);out=a.output_zip.absolute()
+    require(not out.exists(),'refusing to overwrite package')
+    stem=root/'atlas_ddr_hps';synth=stem/'synthesis';v=synth/'atlas_ddr_hps.v'
+    result=review(root/'atlas_ddr_hps.sopcinfo',v);require(not result['physical_access_allowed'],'generated metadata must not grant access')
+    for name,reference in [('atlas_hps_ddr_guard.sv',HW/'atlas_hps_ddr_guard.sv'),('atlas_hps_ddr_backend.sv',HW/'atlas_hps_ddr_backend.sv'),('atlas_hps_avalon_agent.sv',HW/'hps_extended/atlas_hps_avalon_agent.sv')]:
+        require((synth/'submodules'/name).read_bytes()==reference.read_bytes(),'stale generated '+name)
+    require(not any(x.is_symlink() for x in synth.rglob('*')),'unsafe generated link')
+    subprocess.run([sys.executable,str(ROOT/'Tools/test_full_board_project.py')],check=True)
+    subprocess.run([sys.executable,str(ROOT/'Tools/test_full_board_pins.py')],check=True)
+    subprocess.run([sys.executable,str(ROOT/'Tools/test_hps_ddr_board.py'),str(v)],check=True)
+    with tempfile.TemporaryDirectory() as d:
+        work=Path(d)/'Atlas-16-HPS-Full-Fit';rtl=work/'rtl';qsys=work/'qsys';rtl.mkdir(parents=True);qsys.mkdir()
+        (work/'atlas_hps_full_fit.qsf').write_text(render_qsf())
+        (work/'atlas_hps_full_fit.sdc').write_text(render_sdc())
+        (work/'atlas_hps_full_fit.qpf').write_text(QPF)
+        for n,src in source_paths().items():shutil.copyfile(src,rtl/n)
+        for name in ('atlas_ddr_hps.qsys','atlas_ddr_hps.sopcinfo'):shutil.copyfile(root/name,qsys/name)
+        generated=qsys/'atlas_ddr_hps';generated.mkdir()
+        shutil.copyfile(stem/'atlas_ddr_hps.cmp',generated/'atlas_ddr_hps.cmp')
+        shutil.copytree(synth,generated/'synthesis')
+        qip=generated/'synthesis/atlas_ddr_hps.qip'
+        refs=re.findall(r'\[file join \$::quartus\(qip_path\) "([^"]+)"\]',qip.read_text())
+        require(refs and all((qip.parent/x).resolve().is_relative_to(qsys) and (qip.parent/x).exists() for x in refs),'broken/untrusted QIP paths')
+        (work/'START-HIER.txt').write_text('''ATLAS-16 FULL HACK+ — NUR KOMPILIERUNG UND TIMING\n\nDieser erste Vollsystem-Build ist bewusst VIDEO-ONLY. Die AV-PLL\nund GPIO0-Legacy-Audio sind deaktiviert. Externes XSD ist nicht\nnotwendig und bleibt ausgebaut. Keine externe GPIO-Verkabelung.\n\nDas Paket enthält das tatsächliche bereits erzeugte Qsys-System\nund die Atlas-CPU, Speichercontroller und Peripherien. Es ist NICHT\nder eigenständige DDR3-RAM-Scanner. Erst standalone DDR3-Test,\ndann Veröffentlichung eines vollständigen Hardware-Testplans.\n\nNur Fit/Timing: quartus_sh --flow compile atlas_hps_full_fit\nDanach output_files_HPS_FULL als ZIP schicken. Kein SOF laden,\nkeinen FPGA programmieren oder Flash schreiben. Kein HPS-MMIO.\nDie tatsächliche Allocation, Synchronizer und vollständige STA\nmüssen vor jeder Hardware-Freigabe überprüft werden.\n''')
+        # Elaborate the *packaged* HDL set, not a broader working tree
+        # that could accidentally hide a missing source. This test uses
+        # only the actual generated interface declaration as a stub.
+        from test_hps_ddr_board import declarations
+        ports=declarations(v.read_text(),'atlas_ddr_hps')
+        stub=Path(d)/'qsys_stub.v'
+        stub.write_text('module atlas_ddr_hps(\n'+',\n'.join(f'{direction} wire '+(f'[{width-1}:0] ' if width>1 else '')+name for name,(direction,width) in ports.items())+'\n); endmodule\n')
+        tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl'
+        result=subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-I',str(rtl),'-DATLAS_BEHAVIORAL_XSD_PHY','-s','atlas_hps_ddr_board_top','-o',str(Path(d)/'package.vvp'),str(stub),*map(str,sorted(rtl.glob('*.sv')))],text=True,capture_output=True)
+        require(result.returncode==0,result.stderr)
+        require(not re.search(r'Port \d+ .*expects|not a port|Padding|Pruning',result.stderr),'packaged source port mismatch')
+        print('PASS exact packaged RTL source set elaboration; NOT Quartus fitting')
+        files={str(f.relative_to(work)):hashlib.sha256(f.read_bytes()).hexdigest() for f in work.rglob('*') if f.is_file()}
+        with zipfile.ZipFile(out,'x',zipfile.ZIP_DEFLATED) as z:
+            for f in sorted(work.rglob('*')):
+                if f.is_file():z.write(f,f.relative_to(work.parent))
+        with zipfile.ZipFile(out) as z:
+            require(z.testzip() is None,'damaged portable package')
+            for n,h in files.items():require(hashlib.sha256(z.read('Atlas-16-HPS-Full-Fit/'+n)).hexdigest()==h,'package readback mismatch '+n)
+    print('PASS private portable full-system fit-only package',out.name,out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest())
+if __name__=='__main__':main()

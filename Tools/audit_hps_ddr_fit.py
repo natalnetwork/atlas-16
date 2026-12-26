@@ -61,11 +61,19 @@ def hps_rows_from_csv(margin):
     req(rdr.fieldnames==['Path','Setup Margin','Hold Margin'],'bad HPS timing header')
     return [(r['Path'],r['Setup Margin'],r['Hold Margin']) for r in rdr]
 
-def review(archive,external_margin=None):
+def review(archive,external_margin=None,full=False):
     reference={n:(ball,d,io.casefold()) for n,ball,d,io in pinrows(REFERENCE.read_text()) if n.startswith('HPS_')}
-    fpga={n:(ball,'input' if n in ('CLOCK_50','KEY[0]') else 'bidir' if n.startswith('HDMI_I2C_') else 'output','3.3-v lvttl') for ball,n in re.findall(r'^set_location_assignment PIN_(\w+) -to (\S+)$',BOARD.read_text(),re.M) if not n.startswith('HPS_')}
-    req(len(reference)==120 and len(fpga)==38,'invalid board reference')
-    expected={**reference,**fpga};req(len({x[0] for x in expected.values()})==158,'reference duplicate balls')
+    if full:
+        rev,top='atlas_hps_full_fit','atlas_hps_ddr_board_top'
+        with (ROOT/'Hardware/hps_ddr_board/full_board_fpga_pin_manifest.csv').open() as f:
+            fpga={r['port']:(r['pin'].removeprefix('PIN_'),'bidir' if r['direction']=='inout' else r['direction'],r['io_standard'].casefold()) for r in csv.DictReader(f)}
+        count=52
+    else:
+        rev,top=REV,TOP
+        fpga={n:(ball,'input' if n in ('CLOCK_50','KEY[0]') else 'bidir' if n.startswith('HDMI_I2C_') else 'output','3.3-v lvttl') for ball,n in re.findall(r'^set_location_assignment PIN_(\w+) -to (\S+)$',BOARD.read_text(),re.M) if not n.startswith('HPS_')}
+        count=38
+    req(len(reference)==120 and len(fpga)==count,'invalid board reference')
+    expected={**reference,**fpga};req(len({x[0] for x in expected.values()})==120+count,'reference duplicate balls')
     with zipfile.ZipFile(archive) as z:
         folder=None
         def item(name,limit=40_000_000,co_located=True):
@@ -76,14 +84,14 @@ def review(archive,external_margin=None):
             if co_located:
                 current=Path(info.filename).parent;req(folder is None or folder==current,f'mixed output directories {name}');folder=current
             return info
-        def report(suffix):return z.read(item(REV+'.'+suffix)).decode('utf-8',errors='strict')
+        def report(suffix):return z.read(item(rev+'.'+suffix,limit=120_000_000 if full and suffix=='sta.rpt' else 40_000_000)).decode('utf-8',errors='strict')
         def field(text,name):
             v=re.findall(rf'^{re.escape(name)}\s*:\s*(.*?)\s*$',text,re.M);req(len(v)==1,f'missing/ambiguous {name}');return v[0]
         for suffix,key in [('map.summary','Analysis & Synthesis Status'),('fit.summary','Fitter Status')]:
-            t=report(suffix);req(field(t,key).startswith('Successful'),f'{key} failed');req(field(t,'Revision Name')==REV and field(t,'Top-level Entity Name')==TOP,'wrong revision/top')
+            t=report(suffix);req(field(t,key).startswith('Successful'),f'{key} failed');req(field(t,'Revision Name')==rev and field(t,'Top-level Entity Name')==top,'wrong revision/top')
             if suffix=='fit.summary':req(field(t,'Device')=='5CSEBA6U23I7' and field(t,'Timing Models')=='Final','wrong device/nonfinal model')
-        asm=report('asm.rpt');req(re.search(r'^;\s*Assembler Status\s*;\s*Successful\b',asm,re.M),'assembler failed');req(re.search(rf'^;\s*Revision Name\s*;\s*{REV}\s*;',asm,re.M),'wrong assembler revision')
-        sof=item(REV+'.sof')
+        asm=report('asm.rpt');req(re.search(r'^;\s*Assembler Status\s*;\s*Successful\b',asm,re.M),'assembler failed');req(re.search(rf'^;\s*Revision Name\s*;\s*{rev}\s*;',asm,re.M),'wrong assembler revision')
+        sof=item(rev+'.sof')
         actual={}
         for name,ball,d,io in pinrows(report('pin')):
             if name in expected:
@@ -116,9 +124,9 @@ def review(archive,external_margin=None):
             req(hps is None or hps==csv_hps,'HPS CSV conflicts with same-build STA summary')
             if hps is None:hps=csv_hps
         req(hps is not None,'missing HPS SDRAM timing margins in report or CSV')
-        result={'status':'critical_report_review_only','revision':REV,'fpga_pins':38,'hps_pins':120,'timing_checks':len(values),'hps_margin_rows':len(hps),'hps_margin_source':'same-build sta.rpt' if native else 'CSV','min_hps_setup_ns':min(x[0] for x in hps.values()),'min_hps_hold_ns':min(x[1] for x in hps.values() if x[1] is not None),'min_fpga_setup_ns':min(v for (_,k,d),v in values.items() if k=='Setup' and d in clocks),'min_fpga_hold_ns':min(v for (_,k,d),v in values.items() if k=='Hold' and d in clocks),'sof_sha256':hashlib.sha256(z.read(sof)).hexdigest(),'physical_access_allowed':False,'requires_ignored_assignments_and_unconstrained_paths_review':True}
+        result={'status':'critical_report_review_only','revision':rev,'fpga_pins':count,'hps_pins':120,'timing_checks':len(values),'hps_margin_rows':len(hps),'hps_margin_source':'same-build sta.rpt' if native else 'CSV','min_hps_setup_ns':min(x[0] for x in hps.values()),'min_hps_hold_ns':min(x[1] for x in hps.values() if x[1] is not None),'min_fpga_setup_ns':min(v for (_,k,d),v in values.items() if k=='Setup' and d in clocks),'min_fpga_hold_ns':min(v for (_,k,d),v in values.items() if k=='Hold' and d in clocks),'sof_sha256':hashlib.sha256(z.read(sof)).hexdigest(),'physical_access_allowed':False,'requires_ignored_assignments_and_unconstrained_paths_review':True}
         return result
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('report_zip',type=Path);p.add_argument('--hps-margin',type=Path);a=p.parse_args()
-    try:print(json.dumps(review(a.report_zip,a.hps_margin),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('report_zip',type=Path);p.add_argument('--hps-margin',type=Path);p.add_argument('--full',action='store_true',help='video-first full-board profile; never diagnostic approval');a=p.parse_args()
+    try:print(json.dumps(review(a.report_zip,a.hps_margin,a.full),indent=2))
     except (ValueError,TypeError,KeyError,IndexError,OSError,zipfile.BadZipFile,RuntimeError) as e:sys.exit(f'FAIL: {e}')

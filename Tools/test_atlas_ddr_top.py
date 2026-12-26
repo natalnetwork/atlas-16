@@ -11,4 +11,11 @@ def main():
             dest=Path(d)/f'{name}.vvp'
             subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-DATLAS_BEHAVIORAL_XSD_PHY','-I',str(hw),'-s',name,'-o',str(dest),*map(str,sources),str(hw/f'{name}.sv')],check=True)
             subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(dest)],check=True)
+        # Actual board opts into the diagnostic's falling-edge pixel clock.
+        # Run the complete protected top against the identical DDR fixture.
+        name='tb_atlas_ddr_top'
+        sources=sorted(x for x in hw.glob('*.sv') if not x.name.startswith('tb_'))
+        dest=Path(d)/'ddr_top_falling.vvp'
+        subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-DATLAS_BEHAVIORAL_XSD_PHY','-I',str(hw),'-s',name,'-Ptb_atlas_ddr_top.PIXEL_PHASE=1','-o',str(dest),*map(str,sources),str(hw/f'{name}.sv')],check=True)
+        subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(dest)],check=True)
 if __name__=='__main__':main()

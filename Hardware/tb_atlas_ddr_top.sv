@@ -1,7 +1,7 @@
 // Real Atlas CPU/arbiter/DDR-client bridge/guard with independent native-line model.
 // This behavioral test does not connect to physical HPS memory.
 `timescale 1ns/1ps
-module tb_atlas_ddr_top;
+module tb_atlas_ddr_top #(parameter integer PIXEL_PHASE=0);
     reg clk=0;always #10 clk=~clk;
     reg [1:0] key=2'b10;reg [3:0] sw=0;
     reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -24,7 +24,7 @@ module tb_atlas_ddr_top;
         tags[slot]=a;values[slot]=data;end
     endtask
     atlas_hps_ddr_guard guard(.*);
-    atlas16_top #(.USE_HPS_DDR(1)) dut(.CLOCK_50(clk),.KEY(key),.SW(sw),
+    atlas16_top #(.USE_HPS_DDR(1),.PIXEL_PHASE_SHIFT(PIXEL_PHASE)) dut(.CLOCK_50(clk),.KEY(key),.SW(sw),
         .HDMI_TX_CLK(),.HDMI_TX_DE(),.HDMI_TX_HS(),.HDMI_TX_VS(),.HDMI_TX_D(),
         .GPIO_0_AUDIO(),.GPIO_1_UART_TX(),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),
         .SDRAM_A(),.SDRAM_DQ(),.SDRAM_BA(),.SDRAM_CAS_N(),.SDRAM_RAS_N(),.SDRAM_WE_N(),.SDRAM_CS_N(),.SDRAM_CKE(),.SDRAM_CLK(),.SDRAM_DQM(),
@@ -35,6 +35,10 @@ module tb_atlas_ddr_top;
         .HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready));
     task ck(input logic yes,input string message);begin checks=checks+1;if(yes!==1'b1)$fatal(1,"%s PC=%h",message,dut.cpu_pc);end endtask
     task tick;begin @(posedge clk);#1;end endtask
+    always @(posedge dut.clk_25mhz)begin
+        #1;if(!dut.rst)ck(clk==!PIXEL_PHASE,"pixel clock phase corresponds to actual system edge");
+    end
+
     task host_write(input [4:0] a,input [31:0] d);begin @(negedge clk);ha=a;hd=d;hw=1;tick;@(negedge clk);hw=0;end endtask
     task load_word(input [14:0] a,input [15:0] w);begin host_write(2,a);host_write(3,w);host_write(0,2);repeat(2)tick;end endtask
     task board_reset(input logic plus);begin @(negedge clk);key[0]=0;sw[0]=plus;repeat(4)tick;@(negedge clk);key[0]=1;repeat(8)tick;ck(dut.hack_plus==plus&&!dut.rst,"mode");end endtask

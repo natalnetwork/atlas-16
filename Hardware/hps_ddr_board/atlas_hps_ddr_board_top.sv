@@ -169,7 +169,7 @@ module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_L
         .hps_0_hps_io_hps_io_gpio_inst_GPIO54(HPS_KEY),
         .hps_0_hps_io_hps_io_gpio_inst_GPIO61(HPS_GSENSOR_INT)
     );
-    atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.HDMI_AUDIO_IRQ(ENABLE_HDMI_AUDIO)) core(.CLOCK_50(CLOCK_50),.KEY(core_key),.SW(SW),
+    atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.HDMI_AUDIO_IRQ(ENABLE_HDMI_AUDIO),.PIXEL_PHASE_SHIFT(1)) core(.CLOCK_50(CLOCK_50),.KEY(core_key),.SW(SW),
         .HDMI_TX_CLK(core_pixel_clock),.HDMI_TX_DE(HDMI_TX_DE),.HDMI_TX_HS(HDMI_TX_HS),.HDMI_TX_VS(HDMI_TX_VS),.HDMI_TX_D(HDMI_TX_D),
         .GPIO_0_AUDIO(legacy_audio),.GPIO_1_UART_TX(GPIO_1_UART_TX),.GPIO_1_UART_RX(GPIO_1_UART_RX),.GPIO_1_MIDI_RX(GPIO_1_MIDI_RX),
         .SDRAM_A(),.SDRAM_DQ(),.SDRAM_BA(),.SDRAM_CAS_N(),.SDRAM_RAS_N(),.SDRAM_WE_N(),.SDRAM_CS_N(),.SDRAM_CKE(),.SDRAM_CLK(),.SDRAM_DQM(),

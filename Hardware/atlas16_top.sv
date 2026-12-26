@@ -26,7 +26,7 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0) (
+module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -109,7 +109,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // VGA-Pixeltakt: 50 MHz / 2 = 25 MHz (vereinfacht)
     // Für genaues 25,175 MHz: PLL verwenden (in Quartus konfigurieren)
     logic pixel_rst;
-    atlas_video_clock clkgen (.clk_50mhz(clk), .board_rst(rst),
+    atlas_video_clock #(.PHASE_SHIFT_10NS(PIXEL_PHASE_SHIFT)) clkgen (.clk_50mhz(clk), .board_rst(rst),
                               .clk_25mhz(clk_25mhz), .pixel_rst(pixel_rst));
 
     // =========================================================================

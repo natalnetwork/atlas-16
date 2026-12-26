@@ -108,7 +108,8 @@ def main():
         # Source wiring checks do not replace generated Platform Designer elaboration.
         for top, source in (("hack_top_a", "sys_rst"), ("atlas16_top", "rst")):
             top_text = (ROOT / "Hardware" / f"{top}.sv").read_text()
-            assert re.search(r"atlas_video_clock\s+clkgen\s*\(\s*\.clk_50mhz\(clk\),\s*\.board_rst\(" + source +
+            clock_instance = r"atlas_video_clock\s+" if top == "hack_top_a" else r"atlas_video_clock\s*#\(\.PHASE_SHIFT_10NS\(PIXEL_PHASE_SHIFT\)\)\s+"
+            assert re.search(clock_instance + r"clkgen\s*\(\s*\.clk_50mhz\(clk\),\s*\.board_rst\(" + source +
                              r"\),\s*\.clk_25mhz\(clk_25mhz\),\s*\.pixel_rst\(pixel_rst\)\)", top_text), top
             assert re.search(r"vga_(?:ctrl_a|controller)\s+vga_inst\s*\(\s*\.clk_25mhz\s*\(clk_25mhz\),\s*\.rst\s*\(pixel_rst(?: \| !hack_plus)?\)", top_text), top
             assert "clk_div" not in top_text, top
@@ -116,6 +117,8 @@ def main():
             reset_tail = r"\s*;" if top == "hack_top_a" else r"\s*\|\s*\(USE_HPS_DDR && HPS_DDR_PORT_RST\)\s*;"
             assert re.search(r"assign\s+" + reset_source + r"\s*=\s*~KEY\[0\]" + reset_tail, top_text), top
             if top == "atlas16_top":
+                assert "PIXEL_PHASE_SHIFT=0" in top_text
+                assert ".PIXEL_PHASE_SHIFT(1)" in (ROOT / "Hardware/hps_ddr_board/atlas_hps_ddr_board_top.sv").read_text()
                 assert ".board_rst(board_rst), .dip(SW[0])" in top_text
                 assert ".system_rst(rst)" in top_text and ".rst(pixel_rst | hack_plus)" in top_text
         qsf = (ROOT / "Hardware/stage_a/hack.qsf").read_text()

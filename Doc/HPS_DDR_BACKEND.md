@@ -553,3 +553,32 @@ configuration failure joins the full-board diagnostic fault LED.
 All 70 previous core/legacy RTL cases passed again after PCM/IRQ
 integration. The actual generated-interface elaboration and pin
 audit were rerun after the GPIO high-impedance default.
+
+### M3h5d — full-board video-first fit project
+
+The full board opts into the tested falling-edge divide-by-two pixel
+clock, matching the diagnostic's 10 ns phase and inverted HDMI
+forwarded clock. Core default remains the original rising-edge phase.
+The actual CPU/guard/native-line fixture passes both configurations
+(2,496 rising and 2,494 falling checks with identical bank/blitter/video
+transactions). The previous complete 70-case RTL regression passes.
+
+`Tools/generate_hps_full_board_project.py` generates a review-only
+Quartus 25.1 Lite video-first project with 52 exact board-reference FPGA
+pins and 304 reused generated HPS electrical constraints. It keeps
+unused pins tri-stated, explicitly disables the audio PLL profile and
+legacy GPIO0 drive, and uses the phase-specific 25 MHz generated clock
+and provisional datasheet-based HDMI external delays from the reviewed
+diagnostic. No blanket false paths. UART/MIDI inputs are weakly pulled
+up for idle-high with no external cable. Physical clock coverage,
+CDC, reset/external timing and ignored assignments still need review.
+
+`Tools/package_hps_full_board.py` uses only owner-provided actual Qsys
+metadata/source and matching guard/backend/agent. Portable source ZIP
+was built privately, every file read back by hash, and the exact
+packaged RTL source set elaborated against actual 99 HPS interface
+declarations. This is fit-only: no real full-board Quartus fit,
+no actual audio PLL or physical HPS DDR acceptance.
+`Tools/audit_hps_ddr_fit.py --full` checks the separate full revision,
+172 expected pins and numerical PVT timing; six synthetic full cases,
+19 diagnostic fixtures and the actual previous diagnostic report pass.
