@@ -123,7 +123,7 @@ def main():
         assert "[get_registers {*clkgen|clk_div}]" in sdc
         assert "set_clock_groups -asynchronous" not in sdc
         print("PASS video clock/reset source wiring and constraint intent (not Quartus)", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_scanout"):
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_scanout", "tb_vga_commit"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
@@ -138,6 +138,8 @@ def main():
             if tb == "tb_hack_fetch":
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("hack_rom.sv", "hps_loader/hps_rom_loader.sv"))
+            if tb == "tb_vga_commit":
+                sources.append(ROOT / "Hardware/atlas_vga_commit.sv")
             if tb == "tb_scanout":
                 sources.append(ROOT / "Hardware/vga_controller.sv")
             if tb == "tb_video_clock":
@@ -147,7 +149,7 @@ def main():
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("atlas16_top.sv", "atlas_mode.sv", "atlas_video_clock.sv",
                                 "hack_rom.sv", "hack_ram.sv", "vga_ctrl_a.sv",
-                                "vga_controller.sv", "uart.sv", "rtc.sv", "timer.sv",
+                                "vga_controller.sv", "atlas_vga_commit.sv", "uart.sv", "rtc.sv", "timer.sv",
                                 "hps_mailbox.sv", "sound_chip.sv", "sprite_engine.sv", "blitter.sv",
                                 "atlas_cpu_bank.sv", "atlas_bank_window.sv",
                                 "atlas_dma_word_bridge.sv", "atlas_mem_arbiter.sv"))

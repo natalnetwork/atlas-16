@@ -32,6 +32,8 @@ public final class Symbols {
         t.put("THAT", 0x0004);
         t.put("SCREEN", 0x4000);
         t.put("KBD", 0x6000);
+        t.put("VGA_COMMIT", 0x6006);
+        t.put("VGA_STATUS", 0x6007);
         t.put("VGA_MODE", 0x6001);
         t.put("VGA_FB_BASE_LO", 0x6002);
         t.put("VGA_FB_BASE_HI", 0x6003);

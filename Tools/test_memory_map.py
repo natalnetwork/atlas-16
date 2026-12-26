@@ -39,7 +39,9 @@ class MemoryMapTests(unittest.TestCase):
                          "BANK_CTRL":0x6430,"VGA_MODE":0x6001,"PAD_CONNECTED":0x8000}.items():
             self.assertEqual(syms[key],val)
         self.assertEqual(len(syms), len(self.map["symbols"]))
-        # Original M1h symbol map fingerprint (all aliases and masks).
+        self.assertEqual(syms.pop("VGA_COMMIT"),0x6006)
+        self.assertEqual(syms.pop("VGA_STATUS"),0x6007)
+        # Original M1h symbol map fingerprint (all legacy aliases and masks).
         self.assertEqual(hashlib.sha256(json.dumps(syms,sort_keys=True,separators=(",",":")).encode()).hexdigest(),
                          "64d4a5326627e465bdec425fae53517dd5c8e423a6f720abeebd9cd250c90357")
 

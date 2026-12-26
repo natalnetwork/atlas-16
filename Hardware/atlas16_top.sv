@@ -263,6 +263,16 @@ module atlas16_top (
     logic        vga_mode;
     logic [26:0] vga_fb_base;
     logic  [7:0] vga_palette_0, vga_palette_1;
+    logic vga_busy, vga_rejected, vga_invalid, vga_frame_start;
+    logic [43:0] vga_pixel_config;
+    atlas_vga_commit config_mailbox (
+        .sys_clk(clk), .sys_rst(ext_rst),
+        .commit(per_write && sel_vga && cpu_mem_addr==16'h6006 && cpu_mem_out[0]),
+        .shadow({vga_mode,vga_fb_base,vga_palette_0,vga_palette_1}),
+        .busy(vga_busy), .rejected(vga_rejected), .invalid(vga_invalid),
+        .pixel_clk(clk_25mhz), .pixel_rst(pixel_rst | !hack_plus),
+        .frame_start(vga_frame_start), .pixel_config(vga_pixel_config)
+    );
 
     always_ff @(posedge clk) begin
         if (ext_rst) begin
@@ -391,8 +401,8 @@ module atlas16_top (
     // =========================================================================
     // VGA-Controller instanziieren
     // =========================================================================
-    // Scanout lookup is NOT a DMA request. Until coherent configuration
-    // transfer and tagged line buffers exist, keep the extended image blank.
+    // Scanout lookup is NOT a DMA request. Until tagged line buffers exist,
+    // keep the extended image blank even with committed configuration.
     logic vga_word_needed;
     logic [25:0] vga_word_addr;
     logic vga_scanout_underflow;
@@ -420,15 +430,13 @@ module atlas16_top (
     vga_controller vga_inst (
         .clk_25mhz   (clk_25mhz),
         .rst         (pixel_rst | !hack_plus),
-        // CPU-side shadow registers deliberately not wired across this clock
-        // boundary until the frame-commit CDC contract is implemented.
-        .vga_mode    (1'b0),
-        .fb_base     (27'h0),
-        .palette_0   (8'h00),
-        .palette_1   (8'hff),
+        .vga_mode    (vga_pixel_config[43]),
+        .fb_base     (vga_pixel_config[42:16]),
+        .palette_0   (vga_pixel_config[15:8]),
+        .palette_1   (vga_pixel_config[7:0]),
         .word_needed (vga_word_needed),
         .word_addr   (vga_word_addr),
-        .frame_id    (), .frame_start(), .active_mode(), .active_base(),
+        .frame_id    (), .frame_start(vga_frame_start), .active_mode(), .active_base(),
         .config_error(), .underflow(vga_scanout_underflow), .pixel_miss(),
         .word_valid  (1'b0), .word_tag(26'h0), .word_frame(16'h0), .word_data(16'h0),
         .hsync       (extended_hs),
@@ -511,6 +519,8 @@ module atlas16_top (
     // Peripherie-Lesemultiplexer
     always_comb begin
         per_rd_mux = 16'h0000;
+        if (sel_vga && cpu_mem_addr==16'h6007)
+                         per_rd_mux = {13'b0,vga_invalid,vga_rejected,vga_busy};
         if (sel_uart)    per_rd_mux = {8'h0, uart_rd};
         if (sel_rtc)     per_rd_mux = rtc_rd;
         if (sel_timer)   per_rd_mux = tmr_rd;

@@ -144,6 +144,41 @@ module tb_atlas_mode;
         host_write(5'h06,32'h123);
         addr=16'h6440; #1; ck(dut.cpu_mem_in===16'h123,"Hack+ mouse enabled");
         bus_write(16'h6001,16'h1); ck(dut.vga_mode===1,"Hack+ graphics write enabled");
+        bus_write(16'h6002,16'h1234);
+        bus_write(16'h6003,16'h0001);
+        bus_write(16'h6004,16'h57);
+        bus_write(16'h6005,16'h9a);
+        bus_write(16'h6006,16'h2); // Reserved bits do not commit.
+        addr=16'h6007; #1; ck(dut.cpu_mem_in===0,"commit bit0 only");
+        bus_write(16'h6006,16'h1);
+        addr=16'h6007; #1; ck(dut.cpu_mem_in===1,"commit busy");
+        bus_write(16'h6002,16'hffff); // next shadow, not pending snapshot
+        bus_write(16'h6006,16'h1);
+        bus_write(16'h6007,16'hffff); // RO status
+        addr=16'h6007; #1; ck(dut.cpu_mem_in===3,"second commit rejected");
+        host_write(5'h00,32'h1); // CPU-only reset does not cancel
+        repeat(15) tick;
+        ck(dut.vga_inst.active_mode===0 && dut.cpu_mem_in===3,"no early apply or CPU-only cancellation");
+        // Advance the renderer to a frame boundary for this integration test.
+        @(negedge dut.clk_25mhz);
+        force dut.vga_inst.h_cnt=10'd0; force dut.vga_inst.v_cnt=10'd0;
+        @(posedge dut.clk_25mhz); #1;
+        ck(dut.vga_inst.active_mode===1 && dut.vga_inst.active_base===26'h11234 &&
+           dut.vga_inst.active_palette_0===8'h57 && dut.vga_inst.active_palette_1===8'h9a,
+           "same-edge renderer snapshot");
+        release dut.vga_inst.h_cnt; release dut.vga_inst.v_cnt;
+        repeat(8) tick;
+        ck(dut.cpu_mem_in===2,"ack clears busy only");
+        bus_write(16'h6003,16'h0400); // beyond 26-bit address range
+        bus_write(16'h6006,16'h1);
+        repeat(15) tick;
+        @(negedge dut.clk_25mhz);
+        force dut.vga_inst.h_cnt=10'd0; force dut.vga_inst.v_cnt=10'd0;
+        @(posedge dut.clk_25mhz); #1;
+        ck(dut.vga_inst.config_error===1,"renderer rejects invalid base");
+        release dut.vga_inst.h_cnt; release dut.vga_inst.v_cnt;
+        addr=16'h6007; repeat(8) tick;
+        ck(dut.cpu_mem_in===4,"last applied error through MMIO");
         addr=16'h1234; #1; ck(dut.cpu_mem_in===16'hca5e,"shared RAM retained");
         // All physical 16-bit decoder inputs in both modes, including invalid
         // high-bit inputs: no device alias or overlap with the bank window.

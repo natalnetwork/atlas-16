@@ -62,6 +62,8 @@ PREDEFINED = {
     'THAT': 0x0004,
     'SCREEN': 0x4000,
     'KBD': 0x6000,
+    'VGA_COMMIT': 0x6006,
+    'VGA_STATUS': 0x6007,
     'VGA_MODE': 0x6001,
     'VGA_FB_BASE_LO': 0x6002,
     'VGA_FB_BASE_HI': 0x6003,

@@ -73,3 +73,12 @@ M2f2 Blitter-ABI: 0x6204 WIDTH (RW volle 16-Bit Eingabe, beim Start aktuell nur 
 M2f3/M3a: 0x6204 WIDTH 1–512 nun vollständig logisch unterstützt, 0x6208 OP 0=COPY, 1=FILL, 2=STAMP. 0x6207 COLORKEY für STAMP ist byteweiser Transparenzwert. Zeilenabstand 256 Worte, Wortbreite ceil(width/2), linker Pixel eines 8bpp-Worts = High-Byte, rechter = Low-Byte (bei ungerader Breite bleibt letzter Low-Byte erhalten). 1bpp klassisch LSB-links. 0x620A Status unverändert. Keine neuen Adressen; geometrische Grenzprüfung und nichtatomarer RMW-/Error-Vertrag wie M2f2. Display-/DMA-Bytepfad der anderen Geräte noch nicht abgenommen.
 
 M3b: 0x6001–0x6005 bleiben CPU-Shadow-Register. Keine unsynchronisierte Übernahme in Pixel-Takt, kein wirksamer Framewechsel in aktuellem Board-Top. Scanout-Funktionsfixture übernimmt zusammenhängende Pixel-Konfiguration am Frame-Start, 8bpp 65.536 Worte und 1bpp 8.192 Worte, Endadresse vor Lookup geprüft. Fehler/Unterlauf derzeit interne Diagnosesignale; explizite Frame-Commit-/Status-ABI in M3c, keine neue Adresse in M3b.
+
+M3c — Frame-Commit, nur Hack+ (alle Werte Wortadressen):
+| Adresse | Symbol | Zugriff | Vertrag |
+|---|---|---|---|
+| 6001–6005 | VGA_MODE, VGA_FB_BASE_LO/HI, PALETTE_0/1 | WO | Shadow, Read 0; Bits wie bisher. |
+| 6006 | VGA_COMMIT | WO | Bit0=1: bei Idle vollständigen Shadow-Snapshot anfordern, bei Busy nicht überschreiben und Reject setzen. Bits15:1 ignoriert, Read 0. |
+| 6007 | VGA_STATUS | RO | Bit0 Busy, Bit1 Reject (sticky bis neuer akzeptierter Commit), Bit2 Invalid (letzte angewandte Config, gleichzeitig mit Ack/BUSY aktualisiert). Bits15:3=0; Writes ignoriert. |
+| 6008–600F | reserviert | — | Read 0, Write ignoriert. |
+Reset: 1bpp, Base 0, Paletten 00/FF, Status 0. Commit gilt ab nächster Frame-Grenze nach vollständiger Destination-Capture, nicht während eines Frames. Invalid bedeutet Base+8191 (1bpp) bzw. +65535 (8bpp) > 0x3FFFFFF; Frame bleibt schwarz und erzeugt keine Lookup-Anforderungen. Kein Speicherinhalt-/Unterlauf-PASS aus dem Status ableiten. Classic liest auch neue Adressen als 0, Writes wirkungslos. Kein CPU-only Reset des VGA-Zustands.

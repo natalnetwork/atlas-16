@@ -79,3 +79,7 @@
 ## 2026-12-26 · M3b
 - Rasterpositionsgenauer 8bpp-/1bpp-Scanout mit getaggtem Pixelwort, Frame-Konfiguration und Unterlaufdiagnose, alter unvalidierter Shift-Fetch entfernt.
 - 11.072.147 Frame-/Datenprüfungen bestanden; Top bleibt bis Frame-Commit/Prefetch bewusst ohne erweiterte Bilddatenquelle.
+
+## 2026-12-26 · M3c
+- Frame-Commit-Mailbox mit kohärentem Mode/Base/Palette-Snapshot, Frame-Grenzen-Ack, Busy/Reject/Invalid-Status; neue VGA_COMMIT/VGA_STATUS Register und Assembler-Symbole.
+- 89 unabhängige Clock-Domain-Logikchecks und 147.484 Top-/Mode-Checks bestanden. Echte Display-Wortquelle und physische Timing-Abnahme weiterhin offen.
