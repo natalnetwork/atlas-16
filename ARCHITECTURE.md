@@ -176,3 +176,11 @@ use HPS sector service backed by explicitly selected regular disk image,
 not boot/media block device. CPU owns OS/filesystem, HPS only I/O helper.
 Isolated on-FPGA 256-word transport with session/ID and ownership tested,
 MMIO adapter and HPS service separate subsequent steps.
+
+### HPS image backend
+The HPS service owns access to an existing, dedicated regular disk
+image; Hack+ is the sector requester, not the Linux filesystem or raw
+SD driver. Host media layer exposes bounded 512-byte read/write,
+exclusive writer lock, synced completion and uncertain-write state.
+Transaction service consumes the separately tested session-tagged
+indexed CPU/HPS MMIO transport; no automatic replay.

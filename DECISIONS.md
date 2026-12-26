@@ -65,3 +65,10 @@ nicht Bestandteil der Hardware-Fixtures, nur digitale Testmarker.
 HF3 diagnostic-only pixel-clock phase: physical falling-edge toggle
 and matching generated clock SDC; existing Stage A/full top defaults
 remain unchanged pending actual validation. See TEST_REPORT M3e10-HF3.
+
+M4c3c1: Linux-only O_PATH verified regular-file backend; explicit
+opt-in write to preexisting image, no block device, flock for
+cooperative ownership. Staged full reads, fdatasync before successful
+write response; possible partial mutation is uncertain fail-stop.
+Image open/reopen is an explicit host service action, never a
+guest-requested file path or resize.

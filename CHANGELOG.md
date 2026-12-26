@@ -247,3 +247,6 @@ synthetic bus contention diagnostic on physical DE10-Nano passed.
 ## 2026-12-26 — M4c3a
 Logical single 512-byte sector transport with explicit CPU/HPS ownership,
 transaction session and indexed transfer; errors/cancel/rearm verified.
+
+- M4c3c1: added fail-closed 512-byte regular-image host layer with
+  deterministic short/error/boundary tests and explicit write opt-in.

@@ -436,3 +436,11 @@ TNS zero under stated external-delay budget. DQ input/output
 registers packed, optional fast OE packing ignored and actual paths
 timed. Limited JTAG scratch RAM diagnostic released for LED test;
 physical pass still pending. M3e17c faster worker not yet fitted.
+
+## 2026-12-26 — M4c3c1 (Linux image media layer)
+
+Existing regular files only, no raw device/creation/truncation,
+explicit write opt-in, flock, 512-byte bounds, full-read staging,
+short/EINTR handling, synced write completion and sticky uncertain
+write outcome. Strict host build and 77 checks PASS, bounds mutation
+FAIL. Next: session-aware service over synthetic MMIO transport.

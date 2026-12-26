@@ -612,3 +612,10 @@ Fitter PASS. Worst setup/hold across four timing corners +0.787 /
 async key and LED outputs lack external delay. Optional OE packing
 ignored; actual fitted timing analysis remains valid under the SDC
 budget. Limited volatile diagnostic approved, not yet hardware PASS.
+
+### M4c3c1 disk image host tests
+`python3 Tools/test_disk_image.py`: strict C11 production compilation
+and deterministic syscall interposition fixture, 77 checks PASS.
+Scratch regular file only, including sparse 2 TiB logical boundary
+fixture without full allocation. Missing LBA bounds mutant FAIL;
+no hardware or real user files used.

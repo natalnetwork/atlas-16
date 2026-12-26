@@ -106,3 +106,39 @@ checks Classic isolation, unchanged legacy mailbox, exact request
 session/ID/LBA, all 256 HPS data writes, first/last indexed CPU
 reads, completion and stale token rejection after CPU reset (12
 explicit assertions). No Linux service or physical SD media used.
+
+### M4c3c1 — fail-closed regular-image media layer (Linux only)
+
+`Software/tools/atlas_disk_image.{h,c}` exposes a 512-byte sector
+API using an explicitly initialized handle (`ATLAS_DISK_IMAGE_INIT`).
+It opens no media by default: caller supplies the path and explicit
+writable flag. Linux O_PATH pins and inspects the final object before
+reopening the same inode through /proc/self/fd; symlinks, directories,
+FIFOs and devices are rejected before read/write opening. Requires an
+existing nonempty file, size exactly divisible by 512, at most 2^32
+sectors. Never creates, truncates or opens a raw disk. Advisory flock
+shared for read-only, exclusive for write, nonblocking; all other
+accessors must cooperate. Check size before/after each operation;
+noncooperating concurrent writes/truncations are unsupported.
+
+64-bit offsets (including max 32-bit LBA) on 32/64-bit Linux, checked
+bounds before any I/O. Reads stage locally and publish only a complete
+512-byte sector, zero output on failure. Short syscall transfers and
+EINTR are handled; zero-length I/O fails. Writes report success only
+after complete transfer and fdatasync. Any post-attempt failure
+(including partial write, zero write or sync failure) is
+`ATLAS_IMAGE_WRITE_UNCERTAIN`, poisons handle; no further media I/O
+until explicit close/reopen following operational review. No retry
+of uncertain write. This is not a transactional filesystem or
+protection against unrelated software editing the image.
+
+Host fixture: 77 explicit checks (regular-only, no create, size,
+lock, read-only, LBA range incl UINT32_MAX sparse last sector,
+EINTR/short transfers, zero/partial errors, no partial read exposure,
+uncertain-write latch, reopen contents, size change). Mutation removing
+LBA bounds fails. Compiled strict C11 with -Wall -Wextra -Werror.
+No device files, hardware bridge, or real user disk image exercised.
+Next M4c3c2: separate testable host MMIO service state machine, exact
+session/token checks, explicit claim, 256 words, little-endian byte
+order, success only after media result, cancellation/stale handling;
+then physical HPS bridge wrapper/acceptance.

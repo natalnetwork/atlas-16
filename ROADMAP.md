@@ -77,3 +77,9 @@ is next; full Hack+ FPGA integration remains separately gated.
 
 M4c3a isolated HPS sector ownership transport PASS; M4c3b CPU/HPS
 MMIO integration, M4c3c regular-image host service; no physical SD yet.
+
+M4c3b HPS/CPU MMIO indexed transport logically integrated. M4c3c1
+regular-image media API passes host tests, M4c3c2 host transaction
+state machine and MMIO integration next. Physical HPS bridge remains
+a separate test gate. R2 standalone RAM fit/timing PASS; physical LED
+diagnostic is pending.

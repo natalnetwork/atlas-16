@@ -171,3 +171,8 @@ XSD25 RAM project must pass connector, fit/pin/turnaround/timing review.
 
 M4c3a: isolierter 512-Byte-Sektortransport logisch PASS. CPU/HPS-
 MMIO/Host-Dateidienst und physisches Medium noch nicht integriert.
+
+R2 RAM Fitter and all timing summary checks PASS, zero TNS. Await
+actual SDRAM diagnostic LEDs; optimized worker/full Hack+ fit separate.
+M4c3c1 regular-image API host-tested; real HPS transaction service,
+32-bit ARM build, bridge/device mapping and device test still open.
