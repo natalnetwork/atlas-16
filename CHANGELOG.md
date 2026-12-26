@@ -83,3 +83,7 @@
 ## 2026-12-26 · M3c
 - Frame-Commit-Mailbox mit kohärentem Mode/Base/Palette-Snapshot, Frame-Grenzen-Ack, Busy/Reject/Invalid-Status; neue VGA_COMMIT/VGA_STATUS Register und Assembler-Symbole.
 - 89 unabhängige Clock-Domain-Logikchecks und 147.484 Top-/Mode-Checks bestanden. Echte Display-Wortquelle und physische Timing-Abnahme weiterhin offen.
+
+## 2026-12-26 · M3d1
+- Eigenständiger Dual-Clock-Zeilenpuffer-Slot mit exklusiver Ownership, vollständigem Fill, getaggtem synchronem Read, Release/Abort/Reset.
+- 2.764 RTL-Checks bestanden. Pool, Lookahead und echter Speicher-Prefetch folgen; derzeit keine physische Display-Abnahme.
