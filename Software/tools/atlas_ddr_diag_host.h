@@ -13,7 +13,7 @@ typedef enum {
     ATLAS_DDR_OK,ATLAS_DDR_ARGUMENT,ATLAS_DDR_PROOF_MISSING,ATLAS_DDR_ABI_MISMATCH,
     ATLAS_DDR_LINK_ERROR,ATLAS_DDR_BUSY,ATLAS_DDR_ARM_UNCERTAIN,ATLAS_DDR_START_UNCERTAIN,
     ATLAS_DDR_RUNNING,ATLAS_DDR_PASS,ATLAS_DDR_TEST_ERRORS,ATLAS_DDR_PROTOCOL_ERROR,
-    ATLAS_DDR_REVOKE_UNCERTAIN
+    ATLAS_DDR_REVOKE_UNCERTAIN,ATLAS_DDR_TIMEOUT,ATLAS_DDR_CANCELLED
 } atlas_ddr_diag_result;
 typedef struct {
     atlas_sector_bus bus;
@@ -35,5 +35,12 @@ atlas_ddr_diag_result atlas_ddr_diag_probe(atlas_sector_bus bus,atlas_ddr_probe_
 atlas_ddr_diag_result atlas_ddr_diag_arm(atlas_ddr_diag_session *s,atlas_sector_bus bus,atlas_ddr_window_proof proof,unsigned polls);
 atlas_ddr_diag_result atlas_ddr_diag_start(atlas_ddr_diag_session *s,unsigned polls);
 atlas_ddr_diag_result atlas_ddr_diag_poll(atlas_ddr_diag_session *s,atlas_ddr_diag_stats *stats);
+/* Optional progress/wait callback after each nonterminal poll. False
+ * cancels polling; neither timeout nor cancellation releases ownership.
+ * All terminal/uncertain paths leave an acquired session reserved until
+ * the caller separately revokes (e.g. after reading the HDMI result).
+ * No automatic re-arm/retry of uncertain writes. */
+typedef bool (*atlas_ddr_watch)(void *context,const atlas_ddr_diag_stats *stats);
+atlas_ddr_diag_result atlas_ddr_diag_execute(atlas_ddr_diag_session *s,atlas_sector_bus bus,atlas_ddr_window_proof proof,unsigned command_polls,unsigned scan_polls,atlas_ddr_watch watch,void *context,atlas_ddr_diag_stats *stats);
 atlas_ddr_diag_result atlas_ddr_diag_revoke(atlas_ddr_diag_session *s,unsigned polls);
 #endif

@@ -79,6 +79,22 @@ atlas_ddr_diag_result atlas_ddr_diag_poll(atlas_ddr_diag_session *s,atlas_ddr_di
     return stats->errors?ATLAS_DDR_TEST_ERRORS:ATLAS_DDR_PASS;
 }
 
+atlas_ddr_diag_result atlas_ddr_diag_execute(atlas_ddr_diag_session *s,atlas_sector_bus bus,atlas_ddr_window_proof proof,unsigned command_polls,unsigned scan_polls,atlas_ddr_watch watch,void *context,atlas_ddr_diag_stats *stats){
+    if(!s||s->phase!=EMPTY||!bus.read||!bus.write||!command_polls||!scan_polls||!stats)return ATLAS_DDR_ARGUMENT;
+    *stats=(atlas_ddr_diag_stats){0};
+    if(!proof.kernel_reserved||!proof.no_map||!proof.exclusive_owner||!proof.bridge_ready||!proof.firmware_clear||!proof.verified_bitstream)return ATLAS_DDR_PROOF_MISSING;
+    atlas_ddr_probe_result probe;
+    atlas_ddr_diag_result r=atlas_ddr_diag_probe(bus,&probe);if(r!=ATLAS_DDR_OK)return r;
+    r=atlas_ddr_diag_arm(s,bus,proof,command_polls);if(r!=ATLAS_DDR_OK)return r;
+    r=atlas_ddr_diag_start(s,command_polls);if(r!=ATLAS_DDR_OK)return r;
+    for(unsigned i=0;i<scan_polls;++i){
+        r=atlas_ddr_diag_poll(s,stats);
+        if(r!=ATLAS_DDR_RUNNING)return r;
+        if(watch&&!watch(context,stats))return ATLAS_DDR_CANCELLED;
+    }
+    return ATLAS_DDR_TIMEOUT;
+}
+
 atlas_ddr_diag_result atlas_ddr_diag_revoke(atlas_ddr_diag_session *s,unsigned polls){
     if(!s||!polls||!s->reservation_required)return ATLAS_DDR_ARGUMENT;
     atlas_sector_bus bus=s->bus;uint32_t st;

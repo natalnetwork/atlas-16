@@ -431,3 +431,20 @@ actual C→Avalon→guard/DDR model co-simulation 59 checks (37 reads,
 9 boot archive cases, and collector regression passed. The native
 program cross-compiles statically for ARMv7 hard-float, no interpreter;
 actual HPS invocation is gated on review of the real R1 boot report.
+
+### M3h4i — bounded abstract diagnostic execution
+
+The host API can perform an entire scan using the existing ordered
+callback bus. It requires the complete trusted boot/window proof and
+a stable disabled probe, then arms/readbacks, starts once, polls only
+for a caller-bounded number of observations, and returns terminal
+counter status, timeout or cancellation. Neither success, cancellation,
+timeout nor ambiguous delivery automatically releases the exclusive
+reservation. The caller must explicitly revoke and verify dual drain;
+this lets the actual HDMI result remain visible for inspection before
+revocation resets the diagnostic. No physical transport or write
+permission is added by this abstract function. Tests: 195 host mock
+checks including success/error, missing proof, timeout, cancellation
+and uncertain START; 120 real C/Avalon/RTL co-simulation checks,
+88 reads/8 writes over two synthetic runs, both appropriately reject
+a short scan as full-size proof. Actual R1 boot remains awaited.
