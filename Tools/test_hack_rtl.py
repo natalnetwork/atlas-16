@@ -198,6 +198,15 @@ def main():
                         [ROOT / "Hardware/atlas_mem_arbiter.sv", ROOT / "Hardware/tb_mem_arbiter.sv"])
             run_checked(simulator + [image])
 
+        # Bounded read bursts with streamed responses and fail-stop framing.
+        for masters in (1, 3):
+            image = work / f"tb_mem_burst_arbiter_{masters}.vvp"
+            run_checked(compiler + ["-g2005-sv", "-s", "tb_mem_burst_arbiter",
+                                   f"-Ptb_mem_burst_arbiter.N={masters}", "-o", image] +
+                        [ROOT / "Hardware/atlas_mem_burst_arbiter.sv",
+                         ROOT / "Hardware/tb_mem_burst_arbiter.sv"])
+            run_checked(simulator + [image])
+
         # Simulation-only sparse backend; deliberately not a board source.
         image = work / "tb_shared_memory.vvp"
         run_checked(compiler + ["-g2005-sv", "-s", "tb_shared_memory", "-o", image] +

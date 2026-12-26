@@ -115,3 +115,7 @@
 ## 2026-12-26 · R0.1
 - Eigenständige Classic-Runtime als offline HTML: Assembler/ROM-Loader, CPU-Register, RAM/ROM, Single-Step/Haltepunkte, virtueller Screen/Tastatur.
 - 41.155 Oracle-Vektoren, 1.800 Assembler-Wörter, drei Demoprogramme und DOM-UI-Fixtures PASS. Kein Hack+-/FPGA-Timing-Modell.
+
+## 2026-12-26 · M3e6
+- Separater bounded Read-Burst-Arbiter mit Length/Last, Range-Preflight, Round-Robin-Command-Ownership, elastischem Antwortpuffer und Fail-stop bei fehlerhaftem Backend-Framing.
+- 11.724 + 17.556 Checks bestanden. Video-Burst-Fetch und gemessene Rasterdeadline folgen; physische Speicherabnahme offen.

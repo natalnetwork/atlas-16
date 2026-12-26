@@ -96,3 +96,5 @@ M3e3: kein neues MMIO. Pipeline liefert den 26-Bit-Wortbus als ausschließlich l
 M3e4: keine neuen MMIO-Adressen. VGA_COMMIT/VGA_STATUS unverändert; gültiger aktiver Frame versucht jetzt echte logische Read-Anfrage über Video-Master 2. Ohne physischen SDRAM erhält dieser Error, nicht Speicherwert. Ungültige Config löst keinen Transfer aus. Prefetch-Error/Fault intern, nicht Teil von 0x6007. Classic bleibt Erweiterungen gegenüber inert.
 
 M3e5: keine neue CPU-MMIO-Belegung. Interne kohärente Pixel→Sys Rasterposition {16-Bit Frame-ID, 9-Bit Floor}, Floor256 nach Bild; übersprungene Zeilen sind nicht als erfolgreiche Reads zu interpretieren. Adressraum und VGA_COMMIT/VGA_STATUS unverändert. Recovery-Zeile nur gültige 0..255 und vorgeprüfte 26-Bit-Wortadresse.
+
+M3e6: kein neues CPU-MMIO. Erweiterter separater Speicher-Burst-Vertrag behält 26-Bit-Wortadressen / 16-Bit-Wortdaten. req_len zählt tatsächliche Worte (1..32 Default), Endadresse vorab geprüft; Write nur len1, terminaler Error bei ungültigem Request. Legacy CPU/Blitter-ABI unverändert.
