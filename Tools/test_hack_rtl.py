@@ -123,7 +123,7 @@ def main():
         assert "[get_registers {*clkgen|clk_div}]" in sdc
         assert "set_clock_groups -asynchronous" not in sdc
         print("PASS video clock/reset source wiring and constraint intent (not Quartus)", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool"):
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
@@ -138,6 +138,9 @@ def main():
             if tb == "tb_hack_fetch":
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("hack_rom.sv", "hps_loader/hps_rom_loader.sv"))
+            if tb == "tb_vga_frame_mailbox":
+                sources.extend(ROOT / "Hardware" / name for name in
+                               ("atlas_vga_frame_mailbox.sv", "vga_controller.sv"))
             if tb == "tb_vga_line_pool":
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("atlas_vga_line_pool.sv", "atlas_vga_line_slot.sv", "vga_controller.sv"))
@@ -169,6 +172,11 @@ def main():
             run_checked(simulator + [image] + vector_args)
             if tb in ("tb_hack_vectors", "tb_hack_fetch"):
                 run_checked(simulator + [image] + vector_args + ["+stall"])
+            if tb == "tb_vga_frame_mailbox":
+                run_checked(compiler + ["-g2005-sv", "-s", tb,
+                            "-Ptb_vga_frame_mailbox.SYS_HALF=17", "-Ptb_vga_frame_mailbox.PIX_HALF=7",
+                            "-o", image] + sources)
+                run_checked(simulator + [image])
 
         # Exercise single-master and non-power-of-two round-robin geometry.
         for masters in (1, 3, 5):

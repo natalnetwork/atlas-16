@@ -91,3 +91,7 @@
 ## 2026-12-26 · M3d2
 - Zwei-Slot-Pool mit exakter Descriptorprüfung, Zeilen-Source-Lock, Stale-/Duplicate-Release und synchronem Read-Lookahead zum Raster.
 - 11.921 Prüfungen / 4.608 Bildpixel mit echtem Renderer bestanden. Prefetch und physischer Displaypfad folgen.
+
+## 2026-12-26 · M3e1
+- Kohärente Pixel→Sys Frame-Descriptor-Mailbox mit verzögertem Frame-Snapshot, Valid/Ready, einem wartenden neuesten Frame und explizitem sticky Overrun bei Verlust.
+- 2 × 133 Checks und je 22 Descriptoren bei unterschiedlichen Clock-Ratios bestanden. System-Prefetch und physische Hardwareabnahme offen.
