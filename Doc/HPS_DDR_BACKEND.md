@@ -351,3 +351,21 @@ positive, but the diagnostic is not full HPS peripheral/board signoff.
 No hardware programming has been authorized by this report. Actual
 HPS boot, initialized DDR, exclusive 128 MiB no-map reservation,
 trusted bridge readiness and controlled physical scan remain gates.
+
+### M3h4f — boot evidence archive review
+
+`Tools/review_hps_boot_evidence.py BOARD-EVIDENCE.tar.gz` reviews the
+read-only collector's archive in a disposable directory. Bounded
+regular-file-only reading rejects path traversal, links, duplicate
+members and oversized input. It cross-checks the ARM/DE10 identity,
+reports the captured Linux memory arguments, resource-map System RAM
+ranges when visible, and the explicit device-tree ownership review.
+A candidate is independently noted as outside Linux System RAM only
+if the DT reservation is valid and actual resource addresses are
+visible, not zero-redacted. Existing MiSTer boot is not an Atlas memory
+ownership claim: Linux-excluded memory may still belong to firmware,
+video/scaler or another process/core. No missing datum is assumed,
+no candidate is invented, and physical access remains prohibited by
+the review result. Eight synthetic archive/identity/range/security
+fixtures and existing 20 DT ownership cases pass. Actual boot evidence
+must still be obtained; no physical action permitted.
