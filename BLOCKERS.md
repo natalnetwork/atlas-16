@@ -69,3 +69,8 @@ M3e11: B04 XSD-v2.5-Signalnetz und alle 36 GPIO0/JP1-FPGA-Pads gegen
 Originalzeichnung, Handbuch und MemTest abgeglichen; vor aktivem Pin-Build
 tatsächlichen Header am Board bestätigen, Controller-RTL, Command-Modell,
 Clock-Phase/Timing und reale RAM-Diagnose bleiben offen.
+
+M3e12: B04 50-MHz-Init-/Refresh-Scheduler isoliert mit begrenzter
+Worker-Reservierung logisch bestanden. Datenpfad, Worker-Busy-/Response-
+Puffervertrag, integrierter Refresh unter echten Transaktionen,
+PHY/Clock-Phase/Quartus/Board offen.

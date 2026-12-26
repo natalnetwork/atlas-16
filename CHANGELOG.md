@@ -139,3 +139,7 @@ Standalone DE10-Nano HDMI-/Farbdiagnose mit Q16-Renderer und künstlicher Buslas
 ## 2026-12-26 — M3e11
 XSD v2.5 GPIO0-Pinmanifest, Handbuch-Abgleich, SDRAM-Datenblatt-
 Timing- und Burstvertrag als Ausgangspunkt für eigenen Speichercontroller.
+
+## 2026-12-26 — M3e12
+Isolierter XSD Init-/Refresh-Scheduler, Dual-Chip-Kommandotests,
+Reservierungs- und Deadline-Fault-Vertrag (noch ohne Datenworker).

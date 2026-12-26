@@ -116,3 +116,14 @@ Timingprofil (50 MHz, konservativ -7, CL=3) und Controller-/Burst-/Refresh-
 Vertrag in `Doc/SDRAM_XSD_V25_RESEARCH.md`. Noch keine Controller-RTL,
 keine Quartus-Pin-/Timingfreigabe, physischer Anschluss muss vor Laden bestätigt
 werden. M3e10 Testprojekt separat beim Nutzer zur Kompilierung.
+
+## 2026-12-26 — M3e12 (isolierter XSD Init-/Refresh-Scheduler)
+Logischer 50-MHz-Kommandoscheduler mit 200-us-Powerwait, separater
+Init beider Chips, PRE ALL/REF/REF/MRS, periodischer Refresh beider
+Chips und begrenzter Worker-Busy-Reservierung. Test 56.121 Checks PASS:
+≤350 Takte pro Chip, auch spätester zulässiger 96-Takt-Worker,
+unzulässige Überbelegung erzeugt sticky Deadline Fault ohne
+Kommandokonflikt, Reset reinitialisiert. Mutation ignoriert Busy am
+Refresh-Cutoff, schlägt fehl. Noch kein Datenpfad/Worker oder PHY;
+nächster M3e13 BL8-/Single-Write-Worker mit unabhängiger
+SDRAM-Befehlsfixture und 32-Wort-Antwortpuffer.

@@ -239,3 +239,14 @@ python3 Tools/test_video_diag.py: PASS Board-Diagnose-Core 1.260.001 Checks/131.
 
 ## 2026-12-26 — M3e10 Quartus-Hotfix 1
 Erster realer Quartus Prime Lite 25.1std.0 Build 1129: Analysis & Synthesis fehlgeschlagen, Fehler 10170/10112 an beiden Prefetch-Recovery-Ternaries; QSF-Braces führten zu ungültigen Knotennamen (136021). Kein Fitter-/Timing-Report. Korrektur: Leerzeichen zwischen Zahl-Literal und Fragezeichen; QSF -to ohne Braces wie Stage A. Static Regression reproduziert und verhindert diese Fälle; isolierter Video-/I2C-Hosttest danach wieder PASS, kein zweiter Quartus-Lauf bestätigt. Warnung async_reg nicht erkannt; vor Loading physische Synchronizer-/Timing-Prüfung notwendig.
+
+## 2026-12-26 — M3e12 XSD maintenance
+`python3 Tools/test_xsd_rtl.py`: 56.121 Checks PASS, 50 MHz logische
+Kommandotakte, beide Chips PRE/REF/REF/MRS, 200-us-Startwartezeit,
+periodischer Refresh ≤350 Zyklen je Chip unter 96-Takt-Workerlast,
+letzter zulässiger Grant, absichtlich zu lange Belegung sticky fault,
+kein Wartungsbefehl beim Worker, Reset komplett neu. Mutation
+Refresh trotz Busy am Cutoff: FAIL bei 10249 Takt (unerwarteter Fault).
+Pinmanifestcheck PASS. Kein SDRAM-Datenmodell, kein PHY/Fitter/Hardware.
+
+Gesamte vorhandene Hack-/Memory-Map-/Input-/Assembler-/Host-Runtime-/Video-Diagnose-Regression im M3e12-Stand Exit 0.

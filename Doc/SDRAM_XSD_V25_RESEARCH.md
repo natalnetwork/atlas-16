@@ -116,3 +116,38 @@ außerhalb des angeforderten Ergebnisbereichs sichtbar machen. Schreibmodus
 single word und DQM=00 bei WRITE. Während noch Lesedaten unterwegs sind
 darf kein ACT mit A11/A12=1 deren DQM verfälschen; erste Implementierung
 konservativ vollständig serialisieren.
+
+### M3e12 — isolierter Init-/Refresh-Scheduler
+
+`atlas_xsd_maintenance.sv` arbeitet auf einer logischen 50-MHz-
+Kommandoschnittstelle, ohne FPGA-Pinbindung. Power-Wait 10.000 Takte,
+NOP mit DQM=11; jeder Chip separat PRE ALL, REF, REF, MRS 0x0233,
+mit tRP 2, tRFC 4 und tMRD 2 Takten. Erst nach beiden Initialisierungen
+wird der Worker zugelassen. Nach 220 Takten seit Wartungsabschluss
+werden keine neuen Aufträge gewährt. Ein bereits angenommener
+maximal 96-Takt-Worker darf seine geschlossene Transaktion beenden;
+anschließend je Chip PRE ALL und REF. Bei überlangem Worker (Alter
+330 Takte) Sticky Deadline Fault; niemals Wartungsbefehl gegen den
+Worker erzwingen. Row-closed-Vertrag und vom Antwortstau unabhängiger
+Worker-Busy sind **verbindliche Voraussetzungen**, noch nicht integriert.
+Das Testmodell überwacht die tatsächlichen Kommandotakte und
+≤350 Takte pro Chip zwischen Refresh-Kommandos, sowie beide
+Initialisierungen, Grenzlast, Fehler und Reset; kein SDRAM-Silizium-
+oder PHY-Timingmodell.
+
+### M3e13 — nächster isolierter Worker
+
+`atlas_xsd_transfer.sv` soll die bereits definierte logische 26-Bit-
+Wort-/Burst-Schnittstelle auf ACT, READ BL8, WRITE single, PRE und NOP
+abbilden. Taktvertrag auf der logischen Ebene: READ bei T; CL3 treibt
+erste SDRAM-Daten nach T+3, der später zu implementierende PHY
+liefert sie zum Abtasten auf T+4. Acht Musterworte am Stück empfangen,
+32x16 Ergebnisbuffer, keine wartende Client-Antwort hält den
+physischen Worker busy. Für jede aligned BL8-Teiltransaktion
+getrennte ACT/PRE, so dass Adressbit/DQM-Alias und Chipwechsel keine
+noch laufenden Daten stören. Höchstens 5 Teilbursts, <=96 Takte
+Worker-Busy. Tests: unabhängiges SDRAM-Kommandofixture, tRCD/tRP/tRAS/tWR,
+DQM während Daten, zwei Chips/Banken/Rows, unaligned/1..32 Wörter,
+Fehler/Backpressure. Erst anschließend Maintenance+Worker-DUT gemeinsam
+mit korrekter Besitz-/Refreshprüfung testen, dann PHY/Quartus und
+Hardware-MemTest.
