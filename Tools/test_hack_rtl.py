@@ -123,7 +123,7 @@ def main():
         assert "[get_registers {*clkgen|clk_div}]" in sdc
         assert "set_clock_groups -asynchronous" not in sdc
         print("PASS video clock/reset source wiring and constraint intent (not Quartus)", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox", "tb_vga_prefetch", "tb_vga_pipeline"):
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox", "tb_vga_prefetch", "tb_vga_pipeline"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
@@ -161,14 +161,16 @@ def main():
             if tb == "tb_video_clock":
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("atlas_video_clock.sv", "vga_ctrl_a.sv", "vga_controller.sv"))
-            if tb in ("tb_atlas_mode", "tb_atlas_bank_top"):
+            if tb in ("tb_atlas_mode", "tb_atlas_bank_top", "tb_atlas_video_top"):
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("atlas16_top.sv", "atlas_mode.sv", "atlas_video_clock.sv",
                                 "hack_rom.sv", "hack_ram.sv", "vga_ctrl_a.sv",
                                 "vga_controller.sv", "atlas_vga_commit.sv", "uart.sv", "rtc.sv", "timer.sv",
                                 "hps_mailbox.sv", "sound_chip.sv", "sprite_engine.sv", "blitter.sv",
                                 "atlas_cpu_bank.sv", "atlas_bank_window.sv",
-                                "atlas_dma_word_bridge.sv", "atlas_mem_arbiter.sv"))
+                                "atlas_dma_word_bridge.sv", "atlas_mem_arbiter.sv",
+                                "atlas_vga_pipeline.sv", "atlas_vga_frame_mailbox.sv",
+                                "atlas_vga_prefetch.sv", "atlas_vga_line_pool.sv", "atlas_vga_line_slot.sv"))
             if tb in ("tb_bank_window", "tb_cpu_bank"):
                 sources.append(ROOT / "Hardware/atlas_bank_window.sv")
             if tb == "tb_cpu_bank":

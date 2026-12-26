@@ -103,3 +103,7 @@
 ## 2026-12-26 · M3e3
 - Video-Pipeline-Wrapper von Frame-Descriptor über Prefetch und zwei Line-Slots zum Renderer; End-to-End-Test am realen logischen Arbiter.
 - 6.300.026 Checks / 655.360 Bildpixel über fünf Rasterframes. Mono und schnelle Color-Fixture missfrei; künstliche Color-Konkurrenz offenbart deutliche Deadline-Grenze, Error-Recovery bestanden. Keine physische Bandbreitenfreigabe.
+
+## 2026-12-26 · M3e4
+- Video-Pipeline im erweiterten Top als dritter read-only Arbiter-Master angeschlossen; reale Error-Completion bei fehlendem SDRAM, schwarzer Hintergrund ohne Fake-Read.
+- 1.450 Top-/HPS-ROM-/CPU-/Video-Checks bestanden. Keine physische Farbausgabe oder Bandbreitenfreigabe.

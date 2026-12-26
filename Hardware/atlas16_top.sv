@@ -160,6 +160,10 @@ module atlas16_top (
     logic [25:0] blit_mem_req_addr;
     logic [15:0] blit_mem_req_wdata, blit_mem_rsp_data;
     logic blit_mem_rsp_valid, blit_mem_rsp_ready, blit_mem_rsp_error;
+    logic video_mem_req_valid, video_mem_req_ready;
+    logic [25:0] video_mem_req_addr;
+    logic video_mem_rsp_valid, video_mem_rsp_ready, video_mem_rsp_error;
+    logic [15:0] video_mem_rsp_data;
 
     atlas_cpu_bank cpu_bank (
         .clk(clk), .rst(rst), .cpu_rst(cpu_rst_combined), .hack_plus(hack_plus),
@@ -183,23 +187,24 @@ module atlas16_top (
         .mem_req_wdata(bank_mem_req_wdata), .mem_rsp_valid(bank_mem_rsp_valid),
         .mem_rsp_ready(bank_mem_rsp_ready), .mem_rsp_rdata(bank_mem_rsp_data), .mem_rsp_error(bank_mem_rsp_error)
     );
-    // CPU bank and blitter share the logical bus. Other DMA devices are not
-    // attached until their clocks, response ownership and errors are verified.
+    // CPU bank (0), blitter (1), and read-only video prefetch (2) share
+    // the logical bus. Sprite/audio DMA not yet connected. Physical memory
+    // remains unavailable; preserve real error completions.
     logic shared_req_valid, shared_req_ready, shared_req_write;
     logic [25:0] shared_req_addr;
     logic [15:0] shared_req_wdata;
     logic shared_rsp_valid, shared_rsp_ready;
-    atlas_mem_arbiter #(.MASTERS(2)) memory_bus (
+    atlas_mem_arbiter #(.MASTERS(3)) memory_bus (
         .clk(clk), .rst(rst),
-        .req_valid({blit_mem_req_valid,bank_mem_req_valid}),
-        .req_ready({blit_mem_req_ready,bank_mem_req_ready}),
-        .req_addr({blit_mem_req_addr,bank_mem_req_addr}),
-        .req_write({blit_mem_req_write,bank_mem_req_write}),
-        .req_wdata({blit_mem_req_wdata,bank_mem_req_wdata}),
-        .rsp_valid({blit_mem_rsp_valid,bank_mem_rsp_valid}),
-        .rsp_ready({blit_mem_rsp_ready,bank_mem_rsp_ready}),
-        .rsp_rdata({blit_mem_rsp_data,bank_mem_rsp_data}),
-        .rsp_error({blit_mem_rsp_error,bank_mem_rsp_error}),
+        .req_valid({video_mem_req_valid,blit_mem_req_valid,bank_mem_req_valid}),
+        .req_ready({video_mem_req_ready,blit_mem_req_ready,bank_mem_req_ready}),
+        .req_addr({video_mem_req_addr,blit_mem_req_addr,bank_mem_req_addr}),
+        .req_write({1'b0,blit_mem_req_write,bank_mem_req_write}),
+        .req_wdata({16'b0,blit_mem_req_wdata,bank_mem_req_wdata}),
+        .rsp_valid({video_mem_rsp_valid,blit_mem_rsp_valid,bank_mem_rsp_valid}),
+        .rsp_ready({video_mem_rsp_ready,blit_mem_rsp_ready,bank_mem_rsp_ready}),
+        .rsp_rdata({video_mem_rsp_data,blit_mem_rsp_data,bank_mem_rsp_data}),
+        .rsp_error({video_mem_rsp_error,blit_mem_rsp_error,bank_mem_rsp_error}),
         .mem_req_valid(shared_req_valid), .mem_req_ready(shared_req_ready),
         .mem_req_addr(shared_req_addr), .mem_req_write(shared_req_write),
         .mem_req_wdata(shared_req_wdata), .mem_rsp_valid(shared_rsp_valid),
@@ -401,11 +406,15 @@ module atlas16_top (
     // =========================================================================
     // VGA-Controller instanziieren
     // =========================================================================
-    // Scanout lookup is NOT a DMA request. Until tagged line buffers exist,
-    // keep the extended image blank even with committed configuration.
-    logic vga_word_needed;
-    logic [25:0] vga_word_addr;
-    logic vga_scanout_underflow;
+    // Scanout consumes tagged pixel-clock words. The verified logical
+    // pipeline is now attached to the common read-only video master;
+    // unavailable SDRAM still produces errors and a black background.
+    logic vga_word_needed, vga_word_valid;
+    logic [25:0] vga_word_addr, vga_word_tag;
+    logic [15:0] vga_word_frame, vga_word_data, vga_frame_id;
+    logic vga_active_mode, vga_config_error;
+    logic [25:0] vga_active_base;
+    logic vga_scanout_underflow, vga_prefetch_busy, vga_prefetch_error, vga_prefetch_fault;
 
     // Timing- und Compositing-Signale zwischen VGA-Controller und Sprite Engine
     logic  [9:0] vga_hcount, vga_vcount;
@@ -436,9 +445,10 @@ module atlas16_top (
         .palette_1   (vga_pixel_config[7:0]),
         .word_needed (vga_word_needed),
         .word_addr   (vga_word_addr),
-        .frame_id    (), .frame_start(vga_frame_start), .active_mode(), .active_base(),
-        .config_error(), .underflow(vga_scanout_underflow), .pixel_miss(),
-        .word_valid  (1'b0), .word_tag(26'h0), .word_frame(16'h0), .word_data(16'h0),
+        .frame_id    (vga_frame_id), .frame_start(vga_frame_start), .active_mode(vga_active_mode),
+        .active_base (vga_active_base), .config_error(vga_config_error),
+        .underflow(vga_scanout_underflow), .pixel_miss(),
+        .word_valid  (vga_word_valid), .word_tag(vga_word_tag), .word_frame(vga_word_frame), .word_data(vga_word_data),
         .hsync       (extended_hs),
         .vsync       (extended_vs),
         .de          (extended_de),
@@ -450,6 +460,19 @@ module atlas16_top (
         // Existing sprite engine is not a verified pixel-domain source.
         .sprite_pixel(8'h0), .sprite_valid(1'b0), .sprite_frame(16'h0),
         .sprite_x(10'h0), .sprite_y(10'h0)
+    );
+
+    atlas_vga_pipeline video_pipeline (
+        .sys_clk(clk), .sys_rst(ext_rst), .pixel_clk(clk_25mhz), .pixel_rst(pixel_rst | !hack_plus),
+        .frame_start(vga_frame_start), .active_mode(vga_active_mode), .active_base(vga_active_base),
+        .frame_id(vga_frame_id), .config_error(vga_config_error),
+        .hcount(vga_hcount), .vcount(vga_vcount),
+        .word_valid(vga_word_valid), .word_tag(vga_word_tag),
+        .word_frame(vga_word_frame), .word_data(vga_word_data),
+        .busy(vga_prefetch_busy), .frame_error(vga_prefetch_error), .fault(vga_prefetch_fault),
+        .mem_req_valid(video_mem_req_valid), .mem_req_ready(video_mem_req_ready),
+        .mem_req_addr(video_mem_req_addr), .mem_rsp_valid(video_mem_rsp_valid),
+        .mem_rsp_ready(video_mem_rsp_ready), .mem_rsp_data(video_mem_rsp_data), .mem_rsp_error(video_mem_rsp_error)
     );
 
     assign HDMI_TX_CLK = clk_25mhz;
