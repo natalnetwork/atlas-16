@@ -115,12 +115,12 @@ module atlas16_top (
     logic [15:0] hps_mouse_x, hps_mouse_y, hps_mouse_btn;
     logic [15:0] hps_pad_btn, hps_pad_left, hps_pad_right, hps_pad_trg;
 
-    assign cpu_rst_combined = rst | hps_cpu_rst | hps_cpu_halt;
+    assign cpu_rst_combined = rst | hps_cpu_rst | hps_cpu_halt | hps_rom_wr_en;
 
     // =========================================================================
     // Hack-CPU instanziieren
     // =========================================================================
-    hack_cpu cpu_inst (
+    hack_cpu #(.SYNC_ROM(1)) cpu_inst (
         .clk         (clk),
         .rst         (cpu_rst_combined),
         .instruction (cpu_instruction),

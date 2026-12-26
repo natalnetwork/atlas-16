@@ -30,3 +30,5 @@ M1b: Implizite Assembler-Variablen werden in RAM[16..16383] vergeben und dürfen
 M1c: Klassischer CPU-Datenadressport jetzt null-erweitertes A[14:0]; A[15] bleibt bei ALU-Operationen erhalten. RTL-Vektorvergleich bestätigt Adressalias und alte A-Adresse für gleichzeitig schreibende Instruktionen. Vollständige Speicherdecoder-/Screen-/KBD-Integration steht aus.
 
 M1d: beide Decoder liefern lesen/schreiben für 0000–3FFF RAM und 4000–5FFF Mono-Screen, 6000 KBD read-only (Test am Eingangsport); Stage-A-CPU/VGA erhalten gespiegelte Wortwerte. 6001–7FFF weiterhin Peripherie-Weiterleitung gemäß bisheriger Schnittstelle; klassische Modusisolierung offen. Bei Reset keine Speicher-/Peripherieschreibzugriffe. 8000–FFFF am physischen Decoderport liefern Diagnosewert 0xDEAD, reguläre CPU gibt solche Adressen nicht aus. Keine neue Registerbelegung.
+
+M1e: ROM unverändert 32768 × 16 Bit, PC-Wrap 0x7FFF→0x0000 im synchronen FETCH/EXECUTE-Test bestätigt. Loaderregister (CTRL, LOAD_ADDR, LOAD_DATA) beibehalten; Adresszähler inkrementiert modulo 32768. ROM-Write-Strobe setzt CPU zurück, verändert weder RAM noch MMIO-Map.

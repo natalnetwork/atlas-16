@@ -19,3 +19,7 @@
 ## 2026-12-25 · M1d
 - Vollständige RAM/Screen/KBD-Decoder-Regressionsbench (73.769 Checks) einschließlich echter CPU-Screen-RMW.
 - Stage A Screen CPU-Readback über gespiegeltes Array, erweiterter Mono-Screen CPU-read/write; Reset-Write-Sperren. Verhaltensmodell für Simulator, Quartus-Pfad unverändert.
+
+## 2026-12-26 · M1e
+- Hostgenerierte ROM-Trace und integrierter synchroner ROM/CPU/Avalon-Loader-Test (541 Checks).
+- FETCH/EXECUTE-Phasen, Board-Tops auf synchronen ROM-Modus gestellt; Loader-Write hält/resettiert CPU. Alte ROM-Latenzabweichung nachgewiesen und logisch repariert.

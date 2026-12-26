@@ -289,7 +289,7 @@ module hack_top_a (
     // CPU Reset: beide Loader können die CPU anhalten
     logic loader_cpu_resetN;
     assign loader_cpu_resetN = hps_cpu_resetN & uart_cpu_resetN;
-    assign rst     = ~KEY[0] | ~loader_cpu_resetN;  // CPU-Reset (wartet auf Loader)
+    assign rst     = ~KEY[0] | ~loader_cpu_resetN | rom_wr_en;  // CPU-Reset (wartet auf Loader)
     logic sys_rst;
     assign sys_rst = ~KEY[0];                        // System-Reset (VGA, I2C immer aktiv)
 
@@ -312,7 +312,7 @@ module hack_top_a (
     // =========================================================================
     // Hack-CPU
     // =========================================================================
-    hack_cpu cpu_inst (
+    hack_cpu #(.SYNC_ROM(1)) cpu_inst (
         .clk         (clk),
         .rst         (rst),
         .instruction (cpu_instruction),

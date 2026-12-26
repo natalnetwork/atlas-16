@@ -135,7 +135,9 @@ endmodule
 // -----------------------------------------------------------------------------
 module hack_cpu
     import hack_cpu_pkg::*;
-(
+#(
+    parameter integer SYNC_ROM = 0  // 1: alternate synchronous fetch and execute
+)(
     input  logic        clk,
     input  logic        rst,          // synchroner Reset (active high)
     // Instruction Memory Interface (ROM, read-only)
@@ -155,6 +157,17 @@ module hack_cpu
     logic [15:0] reg_a;   // A-Register
     logic [15:0] reg_d;   // D-Register
     logic [14:0] reg_pc;  // Program Counter
+    // A synchronous ROM produces the addressed word after a clock edge.
+    // Hold the architectural state on FETCH, retire exactly once on EXECUTE.
+    // Default remains the original direct-instruction core interface.
+    logic execute_phase;
+    logic execute_en;
+    always_ff @(posedge clk) begin
+        if (rst) execute_phase <= 1'b0;
+        else if (SYNC_ROM != 0) execute_phase <= ~execute_phase;
+        else execute_phase <= 1'b0;
+    end
+    assign execute_en = !rst && ((SYNC_ROM == 0) || execute_phase);
 
     // -------------------------------------------------------------------------
     // Instruktion dekodieren
@@ -191,7 +204,7 @@ module hack_cpu
     // -------------------------------------------------------------------------
     assign mem_out   = alu_out;
     assign mem_addr  = {1'b0, reg_a[14:0]};
-    assign mem_write = !rst && (inst_type == C_INST) && c.dest[0];
+    assign mem_write = execute_en && (inst_type == C_INST) && c.dest[0];
 
     // -------------------------------------------------------------------------
     // Sprunglogik (kombinatorisch)
@@ -225,7 +238,7 @@ module hack_cpu
             reg_a  <= 16'h0000;
             reg_d  <= 16'h0000;
             reg_pc <= 15'h0000;
-        end else begin
+        end else if (execute_en) begin
             // A-Register:
             //   A-Instruction: lade Instruktionswert (Bits 14:0)
             //   C-Instruction mit dest[2]: lade ALU-Ausgabe

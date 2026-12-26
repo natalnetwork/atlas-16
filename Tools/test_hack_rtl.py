@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 
 from hack_ref import Hack, alu, c_word
+from test_hack_fetch import fetch_vectors
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TOOL = ROOT.parent / "toolchain/iverilog/usr"
@@ -100,17 +101,25 @@ def main():
             for row in rows:
                 out.write(" ".join(f"{value:04x}" for value in row) + "\n")
         print(f"Generated {len(rows)} deterministic instruction vectors.", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory"):
+        fetch_file = work / "fetch.vec"
+        print(f"Generated {fetch_vectors(fetch_file)} retired ROM trace instructions.", flush=True)
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
-            if tb == "tb_hack_memory":
+            if tb in ("tb_hack_memory", "tb_hack_fetch"):
                 flags = ["-DATLAS_BEHAVIORAL_RAM"]
                 sources.extend(ROOT / "Hardware" / name for name in
-                               ("hack_ram_a.sv", "hack_ram.sv", "mlab_sdp.sv"))
+                               ("hack_ram_a.sv", "mlab_sdp.sv"))
+            if tb == "tb_hack_memory":
+                sources.append(ROOT / "Hardware/hack_ram.sv")
+            if tb == "tb_hack_fetch":
+                sources.extend(ROOT / "Hardware" / name for name in
+                               ("hack_rom.sv", "hps_loader/hps_rom_loader.sv"))
             run_checked(compiler + ["-g2005-sv", "-s", tb, "-o", image] + flags + sources)
             run_checked(simulator + [image] +
-                        ([f"+vectors={vf}"] if tb == "tb_hack_vectors" else []))
+                        ([f"+vectors={vf}"] if tb == "tb_hack_vectors" else
+                         [f"+fetch_vectors={fetch_file}"] if tb == "tb_hack_fetch" else []))
 
 
 if __name__ == "__main__":

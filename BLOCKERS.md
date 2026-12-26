@@ -8,6 +8,6 @@
 | B05 | Research-MMIO-Vorschlag kollidiert mit Bankfenster; fehlende kanonische Map | reservierte Bereiche und Wort-/Byte-Einheiten klären, maschinenlesbare gemeinsame Karte |
 | B06 | TEILGELÖST: Java-21-Compiler-Modul nutzbar, alle Quellen kompiliert | Maven/JAR und Java-17-Release weiterhin ungetestet |
 | B07 | keine physische DE10-Nano-Hardware im Ausführungsrechner | nach Simulation/Synthese bring-up Plan; tatsächliche Validierung durch Sebastian, keine Kauf- oder Flash-Aktion |
-| B08 | unterschiedliche Reset-/Clock-Domain-Konventionen; clk_div uninitialisiert | M1 Reset und ROM-Lese-Timing prüfen; CDC als separate Tests vor Erweiterung |
+| B08 | TEILGELÖST: ROM/CPU-Phasen und Avalon-Loader-Reset simuliert | VGA-Clockdivider uninitialisiert, Board-Reset/CDC und Vendor-Wartezyklen separat verifizieren |
 
-M1d: B02 logischer Speicherpfad und RMW behoben, Stage-A-KBD-Top und physisches MLAB offen. B08 nächster Schritt: synchroner ROM-Leseport gegen CPU-Fetch/Execute und Loader/Reset testen.
+M1e: B08 synchroner ROM-Lesepfad mit CPU und Avalon-Loader logisch getestet. B02 Stage-A-KBD-Top bleibt offen; VGA-Clockdivider/CDC und Vendor-Code nicht geprüft. Nächster Schritt KBD-Pfad und Reset-/Taktgrenzen.
