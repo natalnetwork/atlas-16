@@ -99,3 +99,7 @@
 ## 2026-12-26 · M3e2
 - Read-only Prefetch-State-Machine mit vollständigem Line-Fill, Framewechsel-/Error-Abort und korrektem Drain alter Busoperationen.
 - 74.670 Prüfungen, vollständige 1bpp-/8bpp-Flächen über zwei echte Slots bestanden. End-to-End-Renderer-/Arbiterintegration und physische Speicherabnahme folgen.
+
+## 2026-12-26 · M3e3
+- Video-Pipeline-Wrapper von Frame-Descriptor über Prefetch und zwei Line-Slots zum Renderer; End-to-End-Test am realen logischen Arbiter.
+- 6.300.026 Checks / 655.360 Bildpixel über fünf Rasterframes. Mono und schnelle Color-Fixture missfrei; künstliche Color-Konkurrenz offenbart deutliche Deadline-Grenze, Error-Recovery bestanden. Keine physische Bandbreitenfreigabe.

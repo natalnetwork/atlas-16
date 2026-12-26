@@ -90,3 +90,5 @@ M3d2: kein neues MMIO; Pool prüft Slot-Base gegen aktive Frame-Base + relative 
 M3e1: kein neues CPU-MMIO. Interner Frame-Descriptor trägt 16-Bit Frame-ID, Mode, 26-Bit aktive Wortbasis und Config-Error; nur mit Valid/Ready und ohne Invalid als Prefetch-Start nutzbar. Overrun als interner sticky CDC-Diagnoselevel, noch nicht CPU-sichtbar. VGA_COMMIT/VGA_STATUS unverändert.
 
 M3e2: kein neues CPU-MMIO. Scheduler liest ausschließlich 26-Bit-Wortadressen aktiver Grafikfläche. Zeilenbasis = Frame-Base + row×(32/256), genau 32/256 Wörter je vollständiger Zeile und 256 Zeilen je gültigem Frame. Invalid-/Memory-Error-/Mailbox-Overrun-Diagnose bleibt intern; VGA_STATUS weiterhin bestehender Frame-Commit-Status, kein Speicher-/Prefetch-PASS.
+
+M3e3: kein neues MMIO. Pipeline liefert den 26-Bit-Wortbus als ausschließlich lesenden Video-Master; die aktiven Bildbereiche einschließlich Maximalwort 0x3FFFFFF sind im nominalen Clock-Ratio mit abstraktem Read-Backend korrekt getestet. Unterlauf bleibt Pixel-intern, Prefetch-/Fault-Diagnose intern bis eigene ABI-Entscheidung. Keine physische Speicherzusage.
