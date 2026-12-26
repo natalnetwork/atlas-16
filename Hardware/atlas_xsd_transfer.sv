@@ -59,6 +59,11 @@ module atlas_xsd_transfer (
                         cmd=READ; addr={3'b000,cursor[9:3],3'b000};
                     end
                 end
+                // On the final READ_WORDS edge the last SDRAM word is
+                // already held in the PHY input register. The independent
+                // DRAM PRE command may issue concurrently (READ+12, two
+                // clocks after the final CL3 BL8 word was launched).
+                READ_WORDS: if(beat_index==7) cmd=PRE;
                 PRE_ROW: cmd=PRE;
                 default: ;
             endcase
@@ -99,7 +104,7 @@ module atlas_xsd_transfer (
                     end
                     if(beat_index==7) begin
                         remaining<=remaining-{2'b0,take};
-                        state<=PRE_ROW;
+                        state<=RP_WAIT;
                     end else beat_index<=beat_index+3'd1;
                 end
                 PRE_ROW: state<=RP_WAIT;

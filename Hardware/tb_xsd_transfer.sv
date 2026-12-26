@@ -49,6 +49,8 @@ module tb_xsd_transfer;
             tick=tick+1;
             // Model schedules first registered data after CL plus one clock; these
             // registered values arrive at the DUT on the following edge.
+            // rd_first+8 is READ+12: final input-register value is
+            // consumed on this edge, two clocks after last SDRAM launch.
             dq_sample<=16'hxxxx;
             if(tick>=rd_first && tick<rd_first+8) begin
                 ck(!dq_oe && addr[12:11]==0,"read data lane mask and DQ ownership");
@@ -73,7 +75,7 @@ module tb_xsd_transfer;
                 READ: begin
                     ck(opened && chip==active_chip && bank==active_bank && tick-act_tick>=2,"READ tRCD and exact opened row");
                     ck(addr[12:10]==0 && addr[2:0]==0,"READ aligned BL8 no AP and DQM=00");
-                    ck(tick>=rd_first+9,"no overlapping read burst");
+                    ck(tick>=rd_first+8,"no overlapping read burst");
                     read_base={chip,bank,active_row,addr[9:0]};
                     ck(read_base==expected_burst,"exact linear physical read burst base");
                     expected_burst=expected_burst+26'd8;
@@ -82,7 +84,7 @@ module tb_xsd_transfer;
                 WRITE: begin
                     ck(opened && chip==active_chip && bank==active_bank && tick-act_tick>=2,"WRITE tRCD and correct opened row");
                     ck(addr[12:10]==0 && dq_oe,"WRITE single data DQM=00");
-                    ck(tick>=rd_first+9,"no write during prior read");
+                    ck(tick>=rd_first+8,"no write during prior read");
                     ck(n_write<128,"fixture write capacity");
                     ck({chip,bank,active_row,addr[9:0]}==expected_write_addr&&dq_out==expected_write_data,"exact physical write address and data");
                     written_addr[n_write]={chip,bank,active_row,addr[9:0]};
@@ -90,7 +92,7 @@ module tb_xsd_transfer;
                 end
                 PRE: begin
                     ck(opened&&chip==active_chip&&bank==active_bank&&addr[10]==0,"PRE exactly owned bank");
-                    ck(tick-act_tick>=3&&tick-write_tick>=1&&tick>=rd_first+9,"PRE tRAS/tWR and post-read capture");
+                    ck(tick-act_tick>=3&&tick-write_tick>=1&&tick>=rd_first+8,"PRE tRAS/tWR and post-read capture");
                     opened=0; pre_tick=tick; pres=pres+1;
                 end
                 NOP: ;
@@ -148,7 +150,7 @@ module tb_xsd_transfer;
         request(0,33,0,0,1,2);
         request(26'h3ffffff,2,0,0,1,2);
         request(0,2,1,16'h1,1,2);
-        ck(acts==pres&&reads>250&&writes==3&&max_busy<=96,"all transactions closed");
+        ck(acts==pres&&reads>250&&writes==3&&max_busy<=80,"all transactions closed within original 80-cycle budget");
         // Shared reset while read worker owns a row: externally benign
         // immediately, no stale response when a fresh request is accepted.
         @(negedge clk); req_addr=26'h10200; req_len=16; req_write=0; req_valid=1; expected_burst=26'h10200;

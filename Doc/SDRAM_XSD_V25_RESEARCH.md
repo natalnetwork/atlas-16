@@ -224,3 +224,22 @@ reproduziert den Datenfehler im alten RTL, korrigierter PHY liefert
 alle Wörter exakt. Worker maximal 85/96 Takte, Refresh maximal
 319/350 Takte. SDC unverändert; tatsächliche Setup-/Hold-Freigabe
 in allen Ecken und physischer RAM-Test noch ausstehend.
+
+### M3e17c — Burst-Dauer erhalten
+
+Der zusätzliche Lesezyklus in M3e17b erzeugte beim kombinierten
+Farb-/PCM-/Konkurrenztest 44.115 fehlende Pixel, obwohl der einfache
+Farbtest weiterhin bestand. PRE kann jedoch gleichzeitig mit der
+Übernahme des **bereits im PHY-Register gespeicherten** letzten Wortes
+ausgegeben werden. Die SDRAM-Burstsequenz bleibt vor PRE vollständig
+beendet (READ+12); tRP bleibt unverändert. Damit wieder maximal 80/96
+Worker- und 314/350 Refresh-Takte, beide PHY-Delayfälle 5,4/14 ns
+und RAM-Diagnose bestanden. Kombinierte Belastungsregression und
+tatsächlicher Quartus-Fit müssen separat bestehen.
+Vollständiger Regressionstest nach Korrektur: grafische Vier-Frame-
+Suite mit zwei Konkurrenten sowie jeweils mit vier PCM-Stimmen und
+16 Sprites vollständig bestanden. In jeder Stress-8bpp-Phase
+131.072/131.072 exakte Pixel, 0 Misses; im kompletten Sprite-/PCM-
+Test jeweils 3215 exakte Samples pro PCM-Kanal, 6444 Audio-Beats,
+13.765/13.764 Konkurrenzantworten im Stressframe. Hostseitig
+69 weitere RTL-PASS; reale R2-RAM-Diagnose separat ausstehend.
