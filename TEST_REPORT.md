@@ -220,3 +220,8 @@ Reproduktion: `python3 Tools/test_hack_ref.py` (12/12 PASS), dann `python3 Tools
 - Mutation Top BURST_WORDS=1 statt16 bei neuem Top-Test: Fatal „video Q16 master only in Hack+“, Exit 1.
 - GREEN tatsächlicher HPS-ROM-Video-Top 1.450 Checks/4 Video-Kommandos/3 terminale Error-Responses (eine gemeinsame Reset-Cancel), Q16 read-only Command am Backend, Error+Last und 0 Daten, kein Protokollfault, CPU-Programm/Fortschritt/Invalid-Config/Classic/Reset gemäß M3e4. Bank-/Blitter-Top 1.935 Checks, terminale Legacy-Einzelwortantworten und kein Protokollfehler, bestehendes korrektes Fail-stop/busy/error erhalten. Mode-Top 147.484 Checks unverändert. Kein echter farbiger SDRAM-Read im tatsächlichen Top vor Controller-Anbindung.
 - Full regression after M3e8/M3e9 Exit 0: test_hack_rtl.py including legacy and Q16 five-frame raster tests, Top-/CPU-/DMA-/Burst tests, memory_map.py --check, test_memory_map.py, test_input_daemon.py, test_assembler_bounds.py, test_hack_ref.py, m0_smoke.py, Software/simulator/test_runtime.py. Known warnings unchanged; no physical hardware test.
+
+## 2026-12-26 — M3e10 — Grafikdiagnose
+python3 Tools/test_video_diag.py: PASS Board-Diagnose-Core 1.260.001 Checks/131.072 Farbpixel unter künstlicher Konkurrenz; PASS HDMI-I2C-Init 66 Checks (alle 31 Transaktionen, NACK, blockierter SCL); PASS Board-Top-Elaboration. Unbenutzte Pins im QSF ausdrücklich hochohmig vorgesehen. RTL-Icarus-Hinweise zu constant selects wie zuvor. Kein Quartus-/Fitter-/TimeQuest-/ADV7513- oder GPIO-SDRAM-Hardwaretest, keine .sof.
+
+- Auch separat aus geliefertem ZIP entpackt und erneut getestet: dieselben drei PASS-Ergebnisse.

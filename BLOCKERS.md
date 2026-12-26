@@ -4,7 +4,7 @@
 | B01 | TEILGELÖST: Icarus 12.0 lokal lauffähig; Quartus fehlt | Isolierte RTL-Tests fortsetzen; Quartus-Synthese weiterhin offen |
 | B02 | TEILGELÖST: Screen/Stage-A-Keyboard-Pfad logisch simuliert; Top-Quelle verbunden | Qsys mit aktualisiertem KBD-Conduit neu generieren, Vendor-MLAB und Fit/Timing prüfen; reale Eingabe und DMA-Kohärenz offen |
 | B03 | GELÖST: A-Operand-, Symbol-, ROM- und Variablengrenzen beider Assembler | Gemeinsame CLI-Regression dauerhaft ausführen (TEST_REPORT.md M1b) |
-| B04 | Externes 128-MiB-SDRAM-Modell/Schematic/Busbreite fehlen; Lehrbuch inkonsistent | Interface und Modell ohne Pinouts; exaktes Modul und Timing erst vor Hardwarebindung klären |
+| B04 | XSD v2.5-Modell und Originalschaltplan identifiziert: 2 × 512-Mibit, 16 Bit; reale Bestückung/Netzzuordnung und Timing noch unbestätigt | Schaltplan-Netzprüfung, Chip-Aufdruck, Pin- und Timingbindung, SDRAM-Controller und Board-MemTest |
 | B05 | GELÖST für Map v1: 0x7000–0x7FFF exklusives Bankfenster; keine MMIO darin | Map/Generatorprüfung dauerhaft ausführen; neue Geräte nur in kollisionsfreien MMIO-Slots |
 | B06 | TEILGELÖST: Java-21-Compiler-Modul nutzbar, alle Quellen kompiliert | Maven/JAR und Java-17-Release weiterhin ungetestet |
 | B07 | keine physische DE10-Nano-Hardware im Ausführungsrechner | nach Simulation/Synthese bring-up Plan; tatsächliche Validierung durch Sebastian, keine Kauf- oder Flash-Aktion |
@@ -62,3 +62,5 @@ M4a: Hack+-Interruptcontroller/CPU-Kontext-ABI neu in Roadmap; MMIO/Return-Codie
 M3e8: B14 repräsentative modellierte 8bpp-Burst-Last bestanden, 0 Misses bei Q16 einschließlich zweier saturierter Single-Word-Master und künstlichen First-Word-/Beat-Stalls. Physischer Dauerlast-/Refresh-/Deadline-Nachweis weiterhin offen, konkret abhängig vom externen 128-MiB-SDRAM und Implementierung. B04 unverändert. Nächster Schritt Q16 Top-Anbindung, dann Board-Grafiktest-Projekt mit transparentem Speicher-Backend (kein falscher kompletter SDRAM-PASS).
 
 M3e9: Produktive Q16 Top-Integration in logischer Simulation bestanden, expliziter fehlender SDRAM-Responder terminaler Error. Reale externe Speicheranbindung (B04), Quartus, BRAM/CDC/HDMI/Timing und tatsächliche Last-Deadline offen. Separates FPGA-internes Grafik-Lasttestprojekt soll Vorabtest ohne unbekannte SDRAM-Pins ermöglichen, kein vollwertiger Atlas-SDRAM-Test.
+
+M3e10: Separates FPGA-Grafikdiagnoseprojekt mit Muster-Backend und zwei konkurrierenden Mastern, vollständiger Farbframe logisch ohne Misses; HDMI-I2C-Logik gegen Slavefixture geprüft. Quartus/TimeQuest, HDMI und echte SDRAM-Last unverändert offen. B04 konkretes Modul XSD v2.5 bestätigt, Quellen und offene Gates in `Doc/SDRAM_XSD_V25_RESEARCH.md`.

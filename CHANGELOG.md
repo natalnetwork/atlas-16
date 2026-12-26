@@ -132,3 +132,6 @@
 ## 2026-12-26 · M3e9
 - Q16 Read-Burst-Pipeline im erweiterten Top aktiviert; kombinierter Burst-Arbiter, Legacy CPU/Blitter len1, fehlendes SDRAM meldet terminalen Error+Last statt Pseudodaten.
 - 1.450 Video-, 1.935 Bank-/Blitter- und 147.484 Modechecks bestanden.
+
+## 2026-12-26 — M3e10
+Standalone DE10-Nano HDMI-/Farbdiagnose mit Q16-Renderer und künstlicher Buslast, sticky Diagnose-LEDs und I2C-Init mit Timeout/NACK. Reproduzierbarer Hosttest; keine physische Freigabe. XSD v2.5 konkret identifiziert, offene Pins und Speedgrade dokumentiert.

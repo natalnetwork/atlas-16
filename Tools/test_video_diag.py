@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Standalone video diagnostic RTL tests, with no FPGA access."""
+import argparse
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parents[1]
+project = root / "Hardware/video_selftest"
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--iverilog-root", type=Path)
+    args = p.parse_args()
+    default = root.parent / "toolchain/iverilog/usr"
+    tool = args.iverilog_root or (default if default.exists() else None)
+    if tool:
+        tool = tool.resolve()
+        lib = tool / "lib/x86_64-linux-gnu/ivl"
+        compiler = [tool / "bin/iverilog", "-B", lib]
+        simulator = [tool / "bin/vvp", "-M", lib]
+    else:
+        compiler = [shutil.which("iverilog")]
+        simulator = [shutil.which("vvp")]
+        if not all(compiler + simulator):
+            p.error("Install Icarus Verilog or specify --iverilog-root.")
+    qsf = (project / "video_diag.qsf").read_text()
+    sources = [(project / s).resolve() for s in re.findall(
+        r"^set_global_assignment -name SYSTEMVERILOG_FILE (\S+)$", qsf, re.M)]
+    assert len(sources) == 13 and all(s.is_file() for s in sources)
+    assert "AS INPUT TRI-STATED" in qsf
+    with tempfile.TemporaryDirectory() as tmp:
+        for top in ["tb_video_diag_core", "tb_diag_hdmi_init", "atlas_video_diag_top"]:
+            binfile = Path(tmp) / (top + ".vvp")
+            tb = [root / "Hardware" / (top + ".sv")] if top.startswith("tb_") else []
+            subprocess.run([str(v) for v in compiler + ["-g2005-sv", "-s", top, "-o", binfile] + sources + tb], check=True)
+            if tb:
+                subprocess.run([str(v) for v in simulator + [binfile]], check=True)
+            else:
+                print("PASS board top elaboration only (no Quartus or physical board).", flush=True)
+
+if __name__ == "__main__":
+    main()
