@@ -698,3 +698,11 @@ all 16 start lanes × burst lengths 1–32, last address, invalid/disabled
 requests, variable Avalon wait/readdata latency, same-edge read and
 stable response backpressure. No generated new HPS system or actual
 DDR connection; reset assumes matching Avalon peer reset.
+
+### M3h2a
+`python3 Tools/test_hps_ddr_reservation.py`: 20 synthetic fixture cases
+PASS (32/64-bit cells, missing no-map, reusable/CMA, wrong or unaligned
+span, outside DDR, wrong declared memory, translation, sibling overlap,
+dynamic sibling, owner/phandle errors, disabled and malformed data).
+`python3 Tools/test_hps_ddr_backend.py` 48,557 assertions rerun PASS.
+No DT actually deployed or hardware accessed.

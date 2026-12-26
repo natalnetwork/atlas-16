@@ -529,3 +529,11 @@ Source-only adapter: one outstanding line command, 16-bit masked writes,
 48,557 independent RTL assertions PASS (1,012 line reads, 17 writes).
 Reserved physical window, generated system, reset/quiesce, full top,
 bitstream fit and actual board validation still pending.
+
+## 2026-12-26 — M3h2a HPS DDR reservation metadata review
+
+Exclusive `no-map` 128 MiB static DT range, strict span/alignment and
+memory containment, collision checks and exactly one explicit owner.
+20 synthetic device-tree fixtures PASS. Candidate line base derived
+from provided metadata rather than hardcoded; physical access remains
+prohibited until real boot/kernel ownership and bridge readiness proof.

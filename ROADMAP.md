@@ -100,3 +100,6 @@ M3h1 add optional HPS DDR3 profile without changing Atlas memory map
 or deleting XSD. Next: reserved-window provisioning/reset/quiesce
 contract, source-only extended HPS Qsys derivative, actual generated
 metadata review and full bus/load simulation prior to board test.
+
+M3h2a candidate reserved-memory DT metadata review PASS; next actual
+boot ownership/provisioning and hardware quiesce/reset gate, new Qsys.

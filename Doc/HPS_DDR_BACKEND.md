@@ -69,3 +69,27 @@ measured and must include contention, DDR/bridge latency and arbitration.
 The logical adapter is not yet attached to the full top and is not a
 hardware-ready SOF. The memory-reservation/enable and board reset contract
 is a required next step, not an optional convenience.
+
+### M3h2a — device-tree metadata review (not provisioning)
+
+The future HPS-specific DT reserves one static 128 MiB region with an
+empty `no-map` marker and a unique project-specific compatible
+`natalnetwork,atlas16-ddr-window`. A sole explicit owner with compatible
+`natalnetwork,atlas16-ddr-owner` references that reservation through a
+unique `memory-region` phandle. These are proposed project bindings,
+not existing stock Linux drivers. The base must be selected from a
+reviewed actual board boot layout, not copied from test fixtures.
+
+`python3 Tools/verify_hps_ddr_reservation.py DT_PROPERTY_DIRECTORY`
+reviews a provided unpacked device tree (big-endian property files,
+e.g. an exported booted DT), supporting 1/2-cell address and size.
+Requires root/child identity-addressing, exact span and alignment,
+physical DDR bounds and declared memory containment, non-overlap with
+all static enabled reservation siblings, no reusable/CMA/dynamic
+reservation, and exactly one explicit owner. A dynamic sibling is
+rejected pending independent boot-time reservation evidence. Emits a
+candidate byte base and line base but `physical_access_allowed=false`.
+It neither modifies the boot tree nor reads physical memory; the real
+kernel must still confirm reservation success and ownership, including
+firmware use, boot/memblock exclusions, CMA and HPS bridge readiness.
+See the [Devicetree Specification, reserved-memory](https://devicetree-specification.readthedocs.io/en/latest/chapter3-devicenodes.html).

@@ -256,3 +256,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 ## 2026-12-26 · M3h1
 - Alternativer, noch rein logisch geprüfter HPS-DDR3-Adapter am bestehenden 128-MiB-Speicherbus. 256-Bit-Avalon-Lines, 16-Bit-Byteenable-Schreiben, Burst-Lesen, Grenzprüfung und Backpressure; externer XSD-Pfad unverändert.
+
+## 2026-12-26 · M3h2a
+- Rein lesende Prüfung eines exklusiven 128-MiB-Device-Tree-Speicherbereichs, inkl. Bereichsgrenzen, no-map, Überschneidungen und einzigem Owner. Keine physische Freigabe auf Grundlage synthetischer Tests.
