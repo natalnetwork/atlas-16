@@ -55,6 +55,9 @@ module tb_atlas_bank_top;
         ck({sa,ba,cas_n,ras_n,we_n,cs_n,cke,sclk,dqm} ===
            {13'h0,2'h0,6'b111100,2'b11},"SDRAM placeholders inactive");
         if(dut.bank_mem_req_valid && dut.bank_mem_req_ready) backend_accepts<=backend_accepts+1;
+        if(dut.bank_mem_rsp_valid && dut.bank_mem_rsp_ready) ck(dut.bank_mem_rsp_last, "legacy bank terminal response");
+        if(dut.blit_mem_rsp_valid && dut.blit_mem_rsp_ready) ck(dut.blit_mem_rsp_last, "legacy blit terminal response");
+        ck(!dut.memory_protocol_fault, "normal unavailable response is not protocol fault");
         if(dut.blit_mem_req_valid && dut.blit_mem_req_ready) blit_accepts<=blit_accepts+1;
         if(dut.bank_owned && dut.cpu_retire) bank_retires<=bank_retires+1;
         if(dut.per_write && (dut.sel_bank || dut.sel_bank_window)) legacy_bank_writes<=legacy_bank_writes+1;

@@ -170,7 +170,7 @@ def main():
                                 "vga_controller.sv", "atlas_vga_commit.sv", "uart.sv", "rtc.sv", "timer.sv",
                                 "hps_mailbox.sv", "sound_chip.sv", "sprite_engine.sv", "blitter.sv",
                                 "atlas_cpu_bank.sv", "atlas_bank_window.sv",
-                                "atlas_dma_word_bridge.sv", "atlas_mem_arbiter.sv",
+                                "atlas_dma_word_bridge.sv", "atlas_mem_arbiter.sv", "atlas_mem_burst_arbiter.sv",
                                 "atlas_vga_pipeline.sv", "atlas_vga_frame_mailbox.sv",
                                 "atlas_vga_prefetch.sv", "atlas_vga_burst_prefetch.sv", "atlas_vga_progress.sv", "atlas_vga_line_pool.sv", "atlas_vga_line_slot.sv"))
             if tb in ("tb_bank_window", "tb_cpu_bank"):

@@ -60,3 +60,5 @@ M3e7: B14 Burst-Prefetch isoliert mit echten Slots und adaptierbarem Pipeline-Wr
 M4a: Hack+-Interruptcontroller/CPU-Kontext-ABI neu in Roadmap; MMIO/Return-Codierung, CDC-Ereignisquellen und präzise Retirement-Abnahme erforderlich. Classic bleibt unverändert, Kernel-ABI erst nach IRQ-Gate.
 
 M3e8: B14 repräsentative modellierte 8bpp-Burst-Last bestanden, 0 Misses bei Q16 einschließlich zweier saturierter Single-Word-Master und künstlichen First-Word-/Beat-Stalls. Physischer Dauerlast-/Refresh-/Deadline-Nachweis weiterhin offen, konkret abhängig vom externen 128-MiB-SDRAM und Implementierung. B04 unverändert. Nächster Schritt Q16 Top-Anbindung, dann Board-Grafiktest-Projekt mit transparentem Speicher-Backend (kein falscher kompletter SDRAM-PASS).
+
+M3e9: Produktive Q16 Top-Integration in logischer Simulation bestanden, expliziter fehlender SDRAM-Responder terminaler Error. Reale externe Speicheranbindung (B04), Quartus, BRAM/CDC/HDMI/Timing und tatsächliche Last-Deadline offen. Separates FPGA-internes Grafik-Lasttestprojekt soll Vorabtest ohne unbekannte SDRAM-Pins ermöglichen, kein vollwertiger Atlas-SDRAM-Test.

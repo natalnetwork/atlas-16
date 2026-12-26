@@ -128,3 +128,7 @@
 ## 2026-12-26 · M3e8
 - Q16 Video-Burst-Pipeline über echten Drei-Master-Arbiter unter repräsentativer abstrakter Buslast missfrei: 131.072/131.072 Color-Pixel, 65.536 Datenbeats und beide Konkurrenten bedient.
 - 6.300.030 Checks über fünf Vollraster, Fehlererholung korrekt. Physische SDRAM-/FPGA-Abnahme noch offen.
+
+## 2026-12-26 · M3e9
+- Q16 Read-Burst-Pipeline im erweiterten Top aktiviert; kombinierter Burst-Arbiter, Legacy CPU/Blitter len1, fehlendes SDRAM meldet terminalen Error+Last statt Pseudodaten.
+- 1.450 Video-, 1.935 Bank-/Blitter- und 147.484 Modechecks bestanden.

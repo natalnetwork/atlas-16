@@ -61,17 +61,17 @@ module tb_atlas_video_top;
         if(!dut.hack_plus) ck(!dut.video_mem_req_valid&&!dut.video_mem_rsp_valid&&!dut.vga_word_valid,"classic video bus isolation");
         if(dut.video_mem_req_valid&&dut.video_mem_req_ready) begin
             requests<=requests+1; last_addr<=dut.video_mem_req_addr;
-            ck(dut.hack_plus,"video master only in Hack+");
+            ck(dut.hack_plus&&dut.video_mem_req_len==16,"video Q16 master only in Hack+");
         end
         if(dut.video_mem_rsp_valid&&dut.video_mem_rsp_ready) begin
             responses<=responses+1;
-            ck(dut.video_mem_rsp_error&&dut.video_mem_rsp_data===0,"explicit absent backend error");
+            ck(dut.video_mem_rsp_error&&dut.video_mem_rsp_last&&dut.video_mem_rsp_data===0,"explicit terminal absent backend error");
         end
         if(dut.shared_req_valid&&dut.shared_req_ready) begin
             backend<=backend+1;
-            ck(!dut.shared_req_write&&dut.shared_req_wdata===0,"video request read-only at arbiter backend");
+            ck(!dut.shared_req_write&&dut.shared_req_wdata===0&&dut.shared_req_len==16,"video Q16 read-only backend command");
         end
-        ck(!dut.vga_word_valid,"no fabricated successful pixel source");
+        ck(!dut.vga_word_valid&&!dut.memory_protocol_fault,"no fabricated pixel or malformed framing");
     end
     // Actual CPU program sets mode/base, commits, polls busy, writes RAM[32].
     task install(input logic invalid);

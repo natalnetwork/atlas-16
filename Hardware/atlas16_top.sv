@@ -162,7 +162,9 @@ module atlas16_top (
     logic blit_mem_rsp_valid, blit_mem_rsp_ready, blit_mem_rsp_error;
     logic video_mem_req_valid, video_mem_req_ready;
     logic [25:0] video_mem_req_addr;
-    logic video_mem_rsp_valid, video_mem_rsp_ready, video_mem_rsp_error;
+    logic [5:0] video_mem_req_len;
+    logic video_mem_rsp_valid, video_mem_rsp_ready, video_mem_rsp_error, video_mem_rsp_last;
+    logic memory_protocol_fault;
     logic [15:0] video_mem_rsp_data;
 
     atlas_cpu_bank cpu_bank (
@@ -194,24 +196,29 @@ module atlas16_top (
     logic [25:0] shared_req_addr;
     logic [15:0] shared_req_wdata;
     logic shared_rsp_valid, shared_rsp_ready;
-    atlas_mem_arbiter #(.MASTERS(3)) memory_bus (
+    logic [5:0] shared_req_len;
+    logic bank_mem_rsp_last, blit_mem_rsp_last;
+    atlas_mem_burst_arbiter #(.MASTERS(3), .MAX_BURST(32)) memory_bus (
         .clk(clk), .rst(rst),
         .req_valid({video_mem_req_valid,blit_mem_req_valid,bank_mem_req_valid}),
         .req_ready({video_mem_req_ready,blit_mem_req_ready,bank_mem_req_ready}),
         .req_addr({video_mem_req_addr,blit_mem_req_addr,bank_mem_req_addr}),
         .req_write({1'b0,blit_mem_req_write,bank_mem_req_write}),
         .req_wdata({16'b0,blit_mem_req_wdata,bank_mem_req_wdata}),
+        .req_len({video_mem_req_len,6'd1,6'd1}),
         .rsp_valid({video_mem_rsp_valid,blit_mem_rsp_valid,bank_mem_rsp_valid}),
         .rsp_ready({video_mem_rsp_ready,blit_mem_rsp_ready,bank_mem_rsp_ready}),
         .rsp_rdata({video_mem_rsp_data,blit_mem_rsp_data,bank_mem_rsp_data}),
         .rsp_error({video_mem_rsp_error,blit_mem_rsp_error,bank_mem_rsp_error}),
+        .rsp_last({video_mem_rsp_last,blit_mem_rsp_last,bank_mem_rsp_last}),
         .mem_req_valid(shared_req_valid), .mem_req_ready(shared_req_ready),
         .mem_req_addr(shared_req_addr), .mem_req_write(shared_req_write),
-        .mem_req_wdata(shared_req_wdata), .mem_rsp_valid(shared_rsp_valid),
-        .mem_rsp_ready(shared_rsp_ready), .mem_rsp_rdata(16'h0), .mem_rsp_error(1'b1)
+        .mem_req_wdata(shared_req_wdata), .mem_req_len(shared_req_len), .mem_rsp_valid(shared_rsp_valid),
+        .mem_rsp_ready(shared_rsp_ready), .mem_rsp_rdata(16'h0),
+        .mem_rsp_error(1'b1), .mem_rsp_last(1'b1), .protocol_fault(memory_protocol_fault)
     );
-    // Unavailable-backend responder: one failed completion per accepted
-    // request, never claims external contents or successful store.
+    // Unavailable-backend responder: one terminal error per accepted
+    // command, even a multiword read; never claims contents or success.
     logic bank_unavailable_pending;
     assign shared_req_ready = !rst && !bank_unavailable_pending;
     assign shared_rsp_valid = !rst && bank_unavailable_pending;
@@ -462,7 +469,7 @@ module atlas16_top (
         .sprite_x(10'h0), .sprite_y(10'h0)
     );
 
-    atlas_vga_pipeline video_pipeline (
+    atlas_vga_pipeline #(.BURST_WORDS(16)) video_pipeline (
         .sys_clk(clk), .sys_rst(ext_rst), .pixel_clk(clk_25mhz), .pixel_rst(pixel_rst | !hack_plus),
         .frame_start(vga_frame_start), .active_mode(vga_active_mode), .active_base(vga_active_base),
         .frame_id(vga_frame_id), .config_error(vga_config_error),
@@ -471,8 +478,8 @@ module atlas16_top (
         .word_frame(vga_word_frame), .word_data(vga_word_data),
         .busy(vga_prefetch_busy), .frame_error(vga_prefetch_error), .fault(vga_prefetch_fault),
         .mem_req_valid(video_mem_req_valid), .mem_req_ready(video_mem_req_ready),
-        .mem_req_addr(video_mem_req_addr), .mem_req_len(), .mem_rsp_valid(video_mem_rsp_valid),
-        .mem_rsp_ready(video_mem_rsp_ready), .mem_rsp_data(video_mem_rsp_data), .mem_rsp_error(video_mem_rsp_error), .mem_rsp_last(1'b1), .mem_protocol_fault(1'b0)
+        .mem_req_addr(video_mem_req_addr), .mem_req_len(video_mem_req_len), .mem_rsp_valid(video_mem_rsp_valid),
+        .mem_rsp_ready(video_mem_rsp_ready), .mem_rsp_data(video_mem_rsp_data), .mem_rsp_error(video_mem_rsp_error), .mem_rsp_last(video_mem_rsp_last), .mem_protocol_fault(memory_protocol_fault)
     );
 
     assign HDMI_TX_CLK = clk_25mhz;

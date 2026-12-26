@@ -100,3 +100,5 @@ M3e5: keine neue CPU-MMIO-Belegung. Interne kohärente Pixel→Sys Rasterpositio
 M3e6: kein neues CPU-MMIO. Erweiterter separater Speicher-Burst-Vertrag behält 26-Bit-Wortadressen / 16-Bit-Wortdaten. req_len zählt tatsächliche Worte (1..32 Default), Endadresse vorab geprüft; Write nur len1, terminaler Error bei ungültigem Request. Legacy CPU/Blitter-ABI unverändert.
 
 M3e7: keine neuen CPU-MMIO-Adressen; Video-Prefetch bleibt read-only 26-Bit-Wortbus, intern bounded Chunks von 1..32 Worten ohne Überschreiten der Zeilengrenze. Last/Length sind Bus-Sideband, keine CPU-ISA. Interrupt-M4a soll später eigene kollisionsfreie Registerbelegung erhalten (noch nicht definiert).
+
+M3e9: kein neues MMIO; Q16-Video-Burst am erweiterten Top, CPU-/Blitter-Wortzugriffe bleiben len1. Fehlender SDRAM quittiert alle real angeforderten Commands mit terminalem Error. VGA_STATUS unverändert (Commit), keine physische Anzeigeerfolgsmeldung.
