@@ -47,6 +47,7 @@ M=D
 M=0
 @60
 M=0
+{{DIR_CACHE_INIT}}
 @7
 D=A
 @44
@@ -525,6 +526,7 @@ D=M
 M=D+M
 (DIR_ACTIVE_FINISH)
 {{LOOKUP_CAPTURE}}
+{{DIR_CACHE_ENTRY}}
 @55
 M=M-1
 @DIR_NEXT_ENTRY
@@ -590,6 +592,7 @@ D=M
 D=D-M
 @DIR_INVALID
 D;JNE
+{{DIR_CACHE_VERIFY}}
 {{LOOKUP_FINAL}}
 @8
 D=A
@@ -618,6 +621,7 @@ D=A
 D=A
 (DIR_FAIL)
 {{LOOKUP_CLEAR_RESULTS}}
+{{DIR_CACHE_FAIL}}
 // All metadata invalidated on failed directory validation.
 @45
 M=0

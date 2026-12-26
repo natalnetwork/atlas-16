@@ -526,3 +526,51 @@ before any output, mount invalidated. Independent oracle 11 scenarios
 passed; basic shell ROM byte-identical and prior console/file oracles
 PASS. Native DIR listing/writable storage/program load remain open.
 No physical FPGA/SD test.
+
+## Optional M6c3b native paginated DIR / MORE
+
+    python3 Tools/build_atlas_os_boot.py --shell-dir build/atlas-shell-dir
+    python3 Tools/test_atlas_os_boot.py --shell-dir
+    python3 Tools/test_atlas_shell_dir_oracle.py
+
+Includes MOUNT/TYPE. During a complete directory validation the guest
+caches each validated name as length + eight packed words. This profile
+alone reserves RAM6912..9215 (256 × 9 words), so internal application
+RAM starts at 9216. Previously reserved file/font ranges stay unchanged.
+Private RAM244 cache write pointer and 245 count; 246 next display
+index, 247 cache entry cursor, 248 names left,249 name bytes remaining,
+253 pending newline; reuses stream scratch 238,240..242 while listing.
+The cache is refreshed on each full directory/lookup scan, and the
+count invalidated if a later entry or checksum fails. The shell checks
+mount marker, current verified filesystem status and count before
+listing; no name is displayed from a failed/incomplete scan.
+
+DIR starts at the first name and MORE advances the next page (up to 16
+names per page); if none remain, reports END OF DIRECTORY. Empty
+directory is explicit. Each page clears the text area only, preserving
+the boot banner, then displays one name per row and MORE if another
+page exists, followed by the prompt. No directory reread or host I/O
+occurs during listing: this is a validated immutable-name snapshot.
+Only names are listed at this milestone, not sizes or timestamps.
+Case-sensitive canonical names render byte-for-byte, and existing
+TYPE uses a fresh full verification before reading data.
+
+Shell state8 is listing active; completed command outcome 16 page,
+17 end,18 empty. MOUNT resets the page index; a failed MOUNT/read
+invalidates shell mount state. The bounded clear remains synchronous
+(IRQ continues but input sampling pauses). Larger-file streaming,
+writable storage, application launch and actual physical hardware
+remain separate gates.
+
+M6c3b verification: RED previous MOUNT/TYPE profile recognized no DIR
+in independent oracle. GREEN **128,345 actual full-top RTL checks**,
+9,385-word ROM, exit 0. Real HPS keyboard and sector mailboxes;
+canonical 17-name two-sector volume, exact cache names across sectors,
+right reservation sentinel, first 16-name page then final MORE page
+and end message, no storage I/O during cached listing, failed late
+directory validation clears cache/mount, Classic unavailable, timer
+and screen rendering. Independent CPU oracle 15 scenarios including
+full 256-entry cache, empty, page transitions, cache failure, banner/
+inactive preservation; MOUNT/TYPE ROM byte-identical and prior
+directory/shell filesystem oracle regressions PASS. Read-only
+native shell foundation usable in simulation, not physical boot.

@@ -1,7 +1,7 @@
 // Physical-wrapper CPU/ROM/IRQ/banked framebuffer integration with synthetic DDR.
 // Both modes use the identical assembled ROM via host loader. No physical RAM access.
 `timescale 1ns/1ps
-module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1,parameter integer LOOKUP=0,parameter integer FILE_READ=0,parameter integer CONSOLE=0,parameter integer SHELL=0,parameter integer SHELL_FS=0);
+module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1,parameter integer LOOKUP=0,parameter integer FILE_READ=0,parameter integer CONSOLE=0,parameter integer SHELL=0,parameter integer SHELL_FS=0,parameter integer SHELL_DIR=0);
     reg clk=0;always #10 clk=~clk;
     reg [1:0] key=2'b10;reg [3:0] sw=0;
     reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -28,6 +28,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
     string console_font_path;
     reg [15:0] shell_image[0:4095];
     string shell_image_path;
+    reg [15:0] shell_dir_image[0:767];
+    string shell_dir_path;
     function automatic [15:0] word_value(input [25:0] address);
         word_value=address<8192 ? words[address] : 16'h0000;
     endfunction
@@ -563,8 +565,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
         integer limit;
         begin
             limit=0;
-            while((dut.ram_inst.ram[155]!==1||dut.ram_inst.ram[187]!==count||dut.ram_inst.ram[146]!==0||dut.ram_inst.ram[147]===1)&&limit<200000)begin tick;limit=limit+1;end
-            ck(limit<200000&&dut.ram_inst.ram[188]===outcome,"CLI completed response and prompt");
+            while((dut.ram_inst.ram[155]!==1||dut.ram_inst.ram[187]!==count||dut.ram_inst.ram[146]!==0||dut.ram_inst.ram[147]===1)&&limit<1500000)begin tick;limit=limit+1;end
+            ck(limit<1500000&&dut.ram_inst.ram[188]===outcome,"CLI completed response and prompt");
             ck(dut.ram_inst.ram[157]===0&&dut.ram_inst.ram[158]===0,"line reset after response");
         end
     endtask
@@ -655,6 +657,68 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end
         end
     endtask
+    task shell_dir_feed(input integer lba,inout integer id,input logic corrupt);
+        integer i,limit;
+        reg [15:0] data;
+        begin
+            @(negedge clk);ha=16;#1;limit=0;
+            while(!(hr&1)&&limit<200000)begin tick;limit=limit+1;end
+            ck(limit<200000,"native shell directory READ queued");
+            claim_sector(lba,id);id=id+1;
+            for(i=0;i<256;i=i+1)begin
+                data=shell_dir_image[lba*256+i];
+                if(corrupt&&i==15)data=data^1;
+                host_write(23,i);host_write(24,data);
+            end
+            host_write(22,2);
+        end
+    endtask
+    task page_command(input string name,input integer count);
+        begin
+            shell_type(name);shell_key(128,0);
+            // Page clear is synchronous; release the physical key while
+            // the CPU works and observe the sampled release after output.
+            host_write(5,0);
+            shell_done(count,16);shell_release();
+        end
+    endtask
+    task shell_dir_test(input logic plus);
+        integer id,limit,i,j,old_writes,old_irq;
+        begin
+            limit=0;while(dut.ram_inst.ram[155]!==1&&limit<2000)begin tick;limit=limit+1;end
+            ck(limit<2000,"directory shell ready");
+            old_writes=guest_storage_writes;old_irq=irq_returns;
+            @(negedge clk);dut.ram_inst.ram[9216]=16'hbeef;
+            shell_command("DIR");shell_done(1,10);shell_text(plus,1,0,"MOUNT FIRST");
+            ck(guest_storage_writes==old_writes,"unmounted DIR no sector");
+            if(plus)begin host_write(20,32'h12345678);host_write(22,0);end
+            shell_command("MOUNT");
+            if(!plus)begin
+                shell_done(2,8);shell_text(plus,3,0,"STORAGE UNAVAILABLE");
+                ck(guest_storage_writes==old_writes&&dut.ram_inst.ram[245]==0,"Classic no directory cache reads");
+            end else begin
+                id=1;shell_dir_feed(0,id,0);shell_dir_feed(1,id,0);shell_dir_feed(2,id,0);shell_done(2,6);
+                ck(dut.ram_inst.ram[245]==17&&dut.ram_inst.ram[244]==7065,"validated cache count and end");
+                for(i=0;i<17;i=i+1)for(j=0;j<9;j=j+1)
+                    ck(dut.ram_inst.ram[6912+9*i+j]===shell_dir_image[256+16*i+1+j],"cache exact name words across sectors");
+                old_writes=guest_storage_writes;
+                page_command("DIR",3);
+                for(i=0;i<16;i=i+1)shell_text(plus,i,0,$sformatf("F%03d",i));
+                shell_text(plus,16,0,"MORE");shell_text(plus,17,0,"ATLAS> ");
+                ck(dut.ram_inst.ram[246]==16,"continuation index");
+                page_command("MORE",4);
+                shell_text(plus,0,0,"F016");shell_text(plus,1,0,"ATLAS> ");
+                ck(dut.ram_inst.ram[246]==17&&guest_storage_writes==old_writes,"last page cached, no I/O");
+                shell_command("MORE");shell_done(5,17);shell_text(plus,2,0,"END OF DIRECTORY");
+                shell_command("MOUNT");shell_dir_feed(0,id,0);shell_dir_feed(1,id,0);shell_dir_feed(2,id,1);
+                shell_done(6,14);ck(dut.ram_inst.ram[245]==0&&dut.ram_inst.ram[189]==0,"failed directory invalidates cache");
+                old_writes=guest_storage_writes;shell_command("DIR");shell_done(7,10);
+                ck(guest_storage_writes==old_writes,"invalid cache never listed or read");
+                ck(dut.ram_inst.ram[9216]===16'hbeef,"cache reservation bound");
+                ck(irq_returns>old_irq,"timer continues during page clear");
+            end
+        end
+    endtask
     task boot_mode(input logic plus,input logic fault);
         integer old_retired,old_writes,i,limit;
         begin
@@ -690,7 +754,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end else ck(words[0]==16'h5aa5,"injected failed clear detected");
             repeat(20)tick;
             ck(dut.ram_inst.ram[16]==(fault?16'h16ff:plus?16'h1601:16'h1602),"idle status stable");
-            if(SERVICES&&!fault)begin if(CONSOLE)console_ready(plus);if(SHELL_FS)shell_fs_test(plus);else if(SHELL)shell_test(plus);else begin service_test(plus);if(STORAGE)storage_test(plus);if(CONSOLE)console_test(plus);else if(FILE_READ)file_test(plus);else if(LOOKUP)lookup_test(plus);else if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end end
+            if(SERVICES&&!fault)begin if(CONSOLE)console_ready(plus);if(SHELL_DIR)shell_dir_test(plus);else if(SHELL_FS)shell_fs_test(plus);else if(SHELL)shell_test(plus);else begin service_test(plus);if(STORAGE)storage_test(plus);if(CONSOLE)console_test(plus);else if(FILE_READ)file_test(plus);else if(LOOKUP)lookup_test(plus);else if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end end
             else begin
                 ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0,"IRQ remains masked");
                 if(fault)ck(dut.ram_inst.ram[20]==0,"failure never activates services");
@@ -706,7 +770,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
         if(LOOKUP&&!FILE_READ)begin if(!$value$plusargs("LOOKUP_IMAGE=%s",lookup_path))$fatal(1,"missing lookup fixture");$readmemh(lookup_path,lookup_image);end
         if(FILE_READ&&!CONSOLE)begin if(!$value$plusargs("FILE_IMAGE=%s",file_path))$fatal(1,"missing file fixture");$readmemh(file_path,file_image);end
         if(CONSOLE)begin if(!$value$plusargs("CONSOLE_FONT=%s",console_font_path))$fatal(1,"missing font fixture");$readmemh(console_font_path,console_font);end
-        if(SHELL_FS)begin if(!$value$plusargs("SHELL_IMAGE=%s",shell_image_path))$fatal(1,"missing shell filesystem fixture");$readmemh(shell_image_path,shell_image);end
+        if(SHELL_FS&&!SHELL_DIR)begin if(!$value$plusargs("SHELL_IMAGE=%s",shell_image_path))$fatal(1,"missing shell filesystem fixture");$readmemh(shell_image_path,shell_image);end
+        if(SHELL_DIR)begin if(!$value$plusargs("SHELL_DIR_IMAGE=%s",shell_dir_path))$fatal(1,"missing shell directory fixture");$readmemh(shell_dir_path,shell_dir_image);end
         repeat(4)tick;@(negedge clk);port_rst=0;enable_request=1;tick;@(negedge clk);enable_request=0;
         ck(enabled&&!config_rejected,"synthetic verified capability");
         boot_mode(0,0);
