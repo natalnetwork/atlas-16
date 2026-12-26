@@ -119,3 +119,19 @@ M3e7 Burst-Variante mit Quantum16 an M3e6-Arbiter (3 Master) getestet. Zwei daue
 
 ### M3e9 — Burst-Top-Integration
 Gemeinsamer Top-Arbiter ersetzt durch `atlas_mem_burst_arbiter`, drei Master mit gebundenen Slices CPU 0, Blitter 1, Video 2. Legacy req_len=1, Last auf deren einziger Completion (vorhandene Geräteempfänger weiterhin Einzelwort). Video req_len aus Q16 Pipeline, mem_rsp_last und memory_protocol_fault zurück zum Prefetch. Unavailable-Responder verwendet genau eine terminale Error+Last-Antwort je Kommando, ausdrücklich auch bei len16; somit legaler früher Burstabschluss statt vorgetäuschter Datenfolge. Fehlerzustände bleiben gerätebezogen. Shared Boardreset/Classic-Gate unverändert. Kein physisches externes Backend, Q16 greift auf logischen Top-Bus zu; realer Farbbildaufbau im Top erst mit echtem Speicher.
+
+### M3e18 — optional integriertes XSD-Backend des Hack+-Top
+`atlas16_top #(.USE_XSD_V25(1))` aktiviert explizit den logisch
+geprüften XSD-Backend/PHY hinter dem Drei-Master-Burst-Arbiter.
+Default 0 bewahrt genau den alten expliziten Unavailable-Responder
+und inaktive SDRAM-Ports. Im XSD-Pfad steuert einelastiger
+Response-Puffer die stabilen Beats und erzeugt terminale Fehler bei
+sticky Deadline-Fault; bereits angebotene Beats werden nicht unter
+Stall zurückgezogen. Physischer Worker wird bei Fault weiterhin
+gedraint, keine neue physische Anforderung. Gemeinsamer Board-/
+Modusreset reinitialisiert XSD, CPU-/Loader-Reset dagegen nicht.
+Classic isoliert alle Erweiterungsmaster. CKE und separate DQM-
+Legacy-Ports ungebunden; GPIO0-Audiopaar logisch stillgelegt, weil
+XSD den gesamten Header belegt. Audio muss später konfliktfrei
+physisch zugeordnet werden. Kein vollständiges Quartus-Gesamtprojekt
+oder physisches Pin-/Timing-Signoff.

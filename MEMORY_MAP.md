@@ -102,3 +102,11 @@ M3e6: kein neues CPU-MMIO. Erweiterter separater Speicher-Burst-Vertrag behält 
 M3e7: keine neuen CPU-MMIO-Adressen; Video-Prefetch bleibt read-only 26-Bit-Wortbus, intern bounded Chunks von 1..32 Worten ohne Überschreiten der Zeilengrenze. Last/Length sind Bus-Sideband, keine CPU-ISA. Interrupt-M4a soll später eigene kollisionsfreie Registerbelegung erhalten (noch nicht definiert).
 
 M3e9: kein neues MMIO; Q16-Video-Burst am erweiterten Top, CPU-/Blitter-Wortzugriffe bleiben len1. Fehlender SDRAM quittiert alle real angeforderten Commands mit terminalem Error. VGA_STATUS unverändert (Commit), keine physische Anzeigeerfolgsmeldung.
+
+## M3e18 — optionales XSD-Backend
+Keine Adress-/Register-/Symboländerung. Das Bankfenster 0x7000–0x7FFF
+nutzt im expliziten `USE_XSD_V25=1`-Top den logisch integrierten
+XSD-Controller; reale CPU-Bank-Read/Write beider Chips und Blitter-
+Readback in der Kommandofixture geprüft. In Default 0 bleiben
+explizite Backend-Unavailable-Fehler unverändert. Classic und
+Write-Protect bleiben isoliert. Kein physischer Speichernachweis.

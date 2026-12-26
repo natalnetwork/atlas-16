@@ -41,3 +41,8 @@
 
 ## 2026-12-26 — M3e10 — Hardwarebasis und Release 1.0
 XSD v2.5 ist das verbindliche Ziel für die externe SDRAM-Anbindung, nicht die generische XS/XSDS-Pinannahme. Separater synthetischer Grafiktest erlaubt unabhängigen Fortschritt, ist aber kein SDRAM-Nachweis. Release 1.0 umfasst alle vorgesehenen Hardwareblöcke einschließlich IRQ vor Kernel-ABI; M11 C-Compiler optional nach 1.0.
+
+## 2026-12-26 — M3e18
+XSD-Top nur explizit per USE_XSD_V25=1 bis physische Freigabe,
+Default und Classic behalten alte Semantik; separate
+SDRAM-CKE/DQM und GPIO0-Audio niemals mit XSD-Pins binden.

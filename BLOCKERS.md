@@ -103,3 +103,9 @@ RAM-Test durchführen. Kein .sof- oder realer Memory-PASS.
 Erweitertes Top enthält bislang GPIO0-Audio-Namen, die NICHT mit
 XSD-GPIO0-Pins gleichzeitig belegt werden dürfen; physische
 Audio-/GPIO-Zuordnung bei Gesamttop neu und konfliktfrei festlegen.
+
+M3e18: vollständiges Hack+-Top opt-in logisch an XSD gebunden,
+CPU-/Bank-/Blitter-/Video-Pfade und Fault-Backpressure simuliert.
+Hardware-Gates B04/B14 weiter offen: tatsächlicher RAM-/HDMI-Build,
+Fitter/TimeQuest, Audio-Header-Konflikt, produktive HPS-Plattform,
+Sprite-/Audio-DMA. IRQ-Controller kann unabhängig beginnen.

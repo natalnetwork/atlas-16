@@ -165,3 +165,8 @@ DQ-Ausgabe/OE und DQ-Eingangsaufnahme; logisches Tri-State/Delay-Fixture.
 Eigenständiges GPIO0/JP1 XSD v2.5 RAM-Diagnoseprojekt mit Scratch-
 Adress/Data/Burst-Tests, Status-LEDs, Fehlerlatch und Build-/Timing-
 Gates; XSD-QSF-Pinmanifestcheck und kombiniertes Diagnosepaket.
+
+## 2026-12-26 — M3e18
+XSD-v2.5-Backend und PHY opt-in am tatsächlichen Hack+-Top, stabiler
+terminaler Fault-Responder, Default-unavailable/Classic bewahrt.
+HPS-geladener CPU-/Bank-/Blitter-End-to-End-Test mit zwei Chips.

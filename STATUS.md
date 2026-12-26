@@ -193,3 +193,18 @@ läuft weiter. Top-Elaboration und Pinmanifestcheck PASS. Paket enthält
 beide eigenständigen Quellprojekte (Grafik HF1 und SDRAM), aus ZIP
 entpackte Hosttests vollständig PASS. Quartus/Fitter/TimeQuest,
 physischer Anschluss an JP1 und echte Hardwaretests offen.
+
+## 2026-12-26 — M3e18 (XSD opt-in im vollständigen Hack+-RTL-Top)
+Optionales `USE_XSD_V25=1` verbindet tatsächliche CPU-Bank-, Blitter-
+und Video-Busmaster mit kombiniertem XSD-Backend/Halbtakt-PHY.
+Default 0 unverändert explizit unavailable. Echte via HPS-Loader
+geladene CPU-Instruktionen testen zwei Chip-Banken, getrennte
+Readbacks, BLIT FILL mit Readback 0xA5A5, alle drei Master bedient,
+Classic isoliert, CPU-Reset erhält XSD-Init und Deadline-Fault
+gibt terminale stabile Error-Response bei Backpressure, Bank
+fail-stop. Test 22.972 Checks, 7 Bankanforderungen (inkl. Fehler),
+1 Blitterzugriff, 65 Videobeats (inkl. Fault). Physisches GPIO0-
+Audiopaar in XSD-Mode deaktiviert; kein separate CKE/DQM-Pin.
+Kein Gesamttop-Quartus-/GPIO-/Timing-PASS. Nächster Schritt
+IRQ-Controller (M4a) parallel zu ausstehenden Board-Tests,
+anschließend Sprite/Audio-DMA und vollständige IRQ-CPU-Integration.

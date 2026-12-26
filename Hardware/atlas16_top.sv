@@ -12,12 +12,12 @@
 //   - RTC
 //   - Timer
 //   - HPS-Mailbox
-//   - SDRAM-Controller (Platzhalter — wird in Milestone 2 ergänzt)
+//   - SDRAM-Controller (opt-in XSD v2.5, hardware signoff outstanding)
 //
 // Pin-Assignments: Terasic DE10-Nano
 //   50 MHz Takt:   PIN_V11
 //   HDMI:          ADV7513 (I2C-Konfiguration durch Angstrom-OS beim Boot)
-//   Audio:         GPIO_0[0]/GPIO_0[1] (PWM → RC-Filter)
+//   Audio:         legacy GPIO0 pair ONLY when XSD disabled; XSD uses all GPIO0 signals.
 //   UART TX/RX:    GPIO_1[0]/GPIO_1[1]
 //   MIDI RX:       GPIO_1[2]
 //   SDRAM:         GPIO_0 Header (MiSTer XSD 2.5)
@@ -26,7 +26,7 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module atlas16_top (
+module atlas16_top #(parameter integer USE_XSD_V25=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -46,7 +46,7 @@ module atlas16_top (
     // -------------------------------------------------------------------------
     // GPIO-Ausgaben
     // -------------------------------------------------------------------------
-    output logic  [1:0] GPIO_0_AUDIO,   // [0]=Audio L, [1]=Audio R
+    output logic  [1:0] GPIO_0_AUDIO,   // disabled with USE_XSD_V25; no XSD pin binding
     output logic        GPIO_1_UART_TX,
     input  logic        GPIO_1_UART_RX,
     input  logic        GPIO_1_MIDI_RX,
@@ -191,11 +191,14 @@ module atlas16_top (
     );
     // CPU bank (0), blitter (1), and read-only video prefetch (2) share
     // the logical bus. Sprite/audio DMA not yet connected. Physical memory
-    // remains unavailable; preserve real error completions.
+    // default unavailable backend remains fail-closed; actual logical XSD
+    // backend is explicitly opt-in pending physical pin/timing approval.
     logic shared_req_valid, shared_req_ready, shared_req_write;
     logic [25:0] shared_req_addr;
     logic [15:0] shared_req_wdata;
-    logic shared_rsp_valid, shared_rsp_ready;
+    logic shared_rsp_valid, shared_rsp_ready, shared_rsp_error, shared_rsp_last;
+    logic [15:0] shared_rsp_data;
+    logic xsd_initialized,xsd_deadline_fault;
     logic [5:0] shared_req_len;
     logic bank_mem_rsp_last, blit_mem_rsp_last;
     atlas_mem_burst_arbiter #(.MASTERS(3), .MAX_BURST(32)) memory_bus (
@@ -214,21 +217,85 @@ module atlas16_top (
         .mem_req_valid(shared_req_valid), .mem_req_ready(shared_req_ready),
         .mem_req_addr(shared_req_addr), .mem_req_write(shared_req_write),
         .mem_req_wdata(shared_req_wdata), .mem_req_len(shared_req_len), .mem_rsp_valid(shared_rsp_valid),
-        .mem_rsp_ready(shared_rsp_ready), .mem_rsp_rdata(16'h0),
-        .mem_rsp_error(1'b1), .mem_rsp_last(1'b1), .protocol_fault(memory_protocol_fault)
+        .mem_rsp_ready(shared_rsp_ready), .mem_rsp_rdata(shared_rsp_data),
+        .mem_rsp_error(shared_rsp_error), .mem_rsp_last(shared_rsp_last), .protocol_fault(memory_protocol_fault)
     );
-    // Unavailable-backend responder: one terminal error per accepted
-    // command, even a multiword read; never claims contents or success.
-    logic bank_unavailable_pending;
-    assign shared_req_ready = !rst && !bank_unavailable_pending;
-    assign shared_rsp_valid = !rst && bank_unavailable_pending;
-    always_ff @(posedge clk) begin
-        if (rst) bank_unavailable_pending <= 1'b0;
-        else if (shared_req_valid && shared_req_ready)
-            bank_unavailable_pending <= 1'b1;
-        else if (shared_rsp_valid && shared_rsp_ready)
-            bank_unavailable_pending <= 1'b0;
-    end
+    generate if(USE_XSD_V25) begin : xsd_enabled
+        // No separate CKE/DQM on XSD v2.5: SDRAM_A[11:12] serve DQM,
+        // CS_N pin is a chip index (direct U1, inverted U2). The legacy
+        // CKE/DQM ports MUST NOT be physically bound in this configuration.
+        wire b_req_ready,b_rsp_valid,b_rsp_error,b_rsp_last,b_rsp_ready;
+        wire [15:0] b_rsp_data,dq_out,dq_sample;
+        wire [2:0] cmd;
+        wire [12:0] xaddr;
+        wire [1:0] xbank;
+        wire chip,dq_oe,xbusy;
+        logic pending,buf_valid,buf_error,buf_last;
+        logic [15:0] buf_data;
+        // Stable one-beat error adapter: a backend deadline failure
+        // drains already-issued physical work and terminates bus requests.
+        // Never retract a beat already presented to a stalled master.
+        wire consume=shared_rsp_valid&&shared_rsp_ready;
+        wire terminal=consume&&buf_last;
+        wire room=!buf_valid||(consume&&!buf_last);
+        assign shared_req_ready=!ext_rst&&!pending&&(xsd_deadline_fault||b_req_ready);
+        assign shared_rsp_valid=!ext_rst&&pending&&buf_valid;
+        assign shared_rsp_data=buf_data;
+        assign shared_rsp_error=buf_error;
+        assign shared_rsp_last=buf_last;
+        assign b_rsp_ready=xsd_deadline_fault||(pending&&room);
+        atlas_xsd_backend backend(.clk(clk),.rst(ext_rst),
+            .req_valid(shared_req_valid&&!pending&&!xsd_deadline_fault),.req_ready(b_req_ready),
+            .req_addr(shared_req_addr),.req_write(shared_req_write),.req_wdata(shared_req_wdata),.req_len(shared_req_len),
+            .rsp_valid(b_rsp_valid),.rsp_ready(b_rsp_ready),.rsp_data(b_rsp_data),
+            .rsp_error(b_rsp_error),.rsp_last(b_rsp_last),.initialized(xsd_initialized),
+            .deadline_fault(xsd_deadline_fault),.traffic_busy(xbusy),
+            .cmd(cmd),.chip(chip),.addr(xaddr),.bank(xbank),.dq_oe(dq_oe),.dq_out(dq_out),.dq_sample(dq_sample));
+        atlas_xsd_phy phy(.clk(clk),.rst(ext_rst),.cmd(cmd),.chip(chip),.addr(xaddr),.bank(xbank),
+            .dq_oe(dq_oe),.dq_out(dq_out),.dq_sample(dq_sample),.sdram_clk(SDRAM_CLK),
+            .sdram_cmd({SDRAM_RAS_N,SDRAM_CAS_N,SDRAM_WE_N}),.sdram_cs(SDRAM_CS_N),
+            .sdram_addr(SDRAM_A),.sdram_bank(SDRAM_BA),.sdram_dq(SDRAM_DQ));
+        assign SDRAM_CKE=1'b0; // intentionally unbound legacy ports
+        assign SDRAM_DQM=2'b11;
+        always_ff @(posedge clk) begin
+            if(ext_rst) begin pending<=0;buf_valid<=0;buf_data<=0;buf_error<=0;buf_last<=0;end
+            else begin
+                if(shared_req_valid&&shared_req_ready) pending<=1;
+                if(terminal) begin pending<=0;buf_valid<=0;end
+                else if(pending&&room) begin
+                    if(xsd_deadline_fault) begin
+                        buf_valid<=1;buf_error<=1;buf_last<=1;buf_data<=0;
+                    end else if(b_rsp_valid) begin
+                        buf_valid<=1;buf_error<=b_rsp_error;buf_last<=b_rsp_last;buf_data<=b_rsp_data;
+                    end else if(consume) buf_valid<=0;
+                end
+            end
+        end
+    end else begin : xsd_disabled
+        // Preserve original explicitly unavailable backend behavior.
+        logic bank_unavailable_pending;
+        assign shared_req_ready=!rst&&!bank_unavailable_pending;
+        assign shared_rsp_valid=!rst&&bank_unavailable_pending;
+        assign shared_rsp_data=16'h0;
+        assign shared_rsp_error=1'b1;
+        assign shared_rsp_last=1'b1;
+        assign xsd_initialized=0;
+        assign xsd_deadline_fault=0;
+        always_ff @(posedge clk) begin
+            if(rst) bank_unavailable_pending<=0;
+            else if(shared_req_valid&&shared_req_ready) bank_unavailable_pending<=1;
+            else if(shared_rsp_valid&&shared_rsp_ready) bank_unavailable_pending<=0;
+        end
+        assign SDRAM_A='0;
+        assign SDRAM_BA='0;
+        assign SDRAM_CAS_N=1'b1;
+        assign SDRAM_RAS_N=1'b1;
+        assign SDRAM_WE_N=1'b1;
+        assign SDRAM_CS_N=1'b1;
+        assign SDRAM_CKE=1'b0;
+        assign SDRAM_CLK=1'b0;
+        assign SDRAM_DQM=2'b11;
+    end endgenerate
 
     // =========================================================================
     // Instruction ROM instanziieren
@@ -389,7 +456,9 @@ module atlas16_top (
     // =========================================================================
     logic [15:0] snd_rd;
     logic [1:0] audio_wire;
-    assign GPIO_0_AUDIO = hack_plus && !rst ? audio_wire : 2'b00;
+    // GPIO0 belongs entirely to XSD when enabled. Never bind the
+    // legacy audio output to those pins; a separate board audio path remains.
+    assign GPIO_0_AUDIO = !USE_XSD_V25 && hack_plus && !rst ? audio_wire : 2'b00;
     // SDRAM-Kanal 2 (Platzhalter bis SDRAM implementiert)
     logic [26:0] snd_sdram_addr;
     logic        snd_sdram_req;
@@ -597,18 +666,5 @@ module atlas16_top (
         .per_read  (per_rd_mux)
     );
 
-    // =========================================================================
-    // SDRAM (Platzhalter für Milestone 2)
-    // Im Milestone 1 läuft alles aus BRAM
-    // =========================================================================
-    assign SDRAM_A      = '0;
-    assign SDRAM_BA     = '0;
-    assign SDRAM_CAS_N  = 1'b1;
-    assign SDRAM_RAS_N  = 1'b1;
-    assign SDRAM_WE_N   = 1'b1;
-    assign SDRAM_CS_N   = 1'b1;
-    assign SDRAM_CKE    = 1'b0;
-    assign SDRAM_CLK    = 1'b0;
-    assign SDRAM_DQM    = 2'b11;
 
 endmodule

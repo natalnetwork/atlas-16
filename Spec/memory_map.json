@@ -30,7 +30,7 @@
     {"name": "reserved", "start": 25688, "end": 25695, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
     {"name": "pad", "start": 25696, "end": 25699, "kind": "mmio", "access": "mixed", "modes": ["plus"], "select": "sel_pad", "status": "existing_decode_not_full_device_abnahme"},
     {"name": "reserved", "start": 25700, "end": 28671, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
-    {"name": "bank_window", "start": 28672, "end": 32767, "kind": "bank_window", "access": "RW", "modes": ["plus"], "select": "sel_bank_window", "status": "cpu_integrated_backend_unavailable", "reset": "external memory unspecified"}
+    {"name": "bank_window", "start": 28672, "end": 32767, "kind": "bank_window", "access": "RW", "modes": ["plus"], "select": "sel_bank_window", "status": "cpu_integrated_xsd_opt_in_logically_validated", "reset": "external memory unspecified"}
   ],
   "registers": [
     {"name": "VGA_MODE", "address": 24577, "region": "vga", "access": "WO", "reset": 0, "status": "shadow_frame_commit_integrated_logical"},

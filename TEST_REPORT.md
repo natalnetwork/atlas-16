@@ -306,3 +306,19 @@ anschließend als Adressgruppenfehler erkannt und gelatcht; Refresh
 läuft weiter. Alle schnellen XSD- und Video-Hosttests nochmals aus
 entpacktem kombinierten ZIP PASS. HDL-Top mit Behavioral PHY nur
 elaboriert; echte Quartus-/Fit-/TimeQuest-/Board-Prüfung fehlt.
+
+## 2026-12-26 — M3e18 opt-in XSD-Gesamttop
+`tb_atlas_xsd_top`: 22.972 Checks PASS, HPS-Loader installiert
+70 echte Instruktionsworte. CPU schreibt 0x1234 und 0x5678 über
+Bankfenster in verschiedene physische Chips, liest beide
+fehlerfrei und getrennt zurück; Blitter-FILL an 0x100 ergibt A5A5
+in CPU-Readback; Video erhält Daten zugleich. Classic-Traffic=0,
+CPU-only Reset behält XSD-Init. Injizierter Deadline-Fault hält
+terminal error/data/last 12 Zyklen stabil unter Backpressure,
+anschließend CPU Bank-Failstop ohne malformed framing. Kein analoger
+PHY oder realer Speicher, kein Synthese-/Timing-Run. Kanonische
+Map weiter 152 Register/104 Symbole, Adressen unverändert.
+
+Gesamte bisherige Hack-/Default-/Classic-/Bus-/Memory-Map-/Input-/
+Assembler-/Runtime-/Video-/XSD-/Vier-Frame-Grafikregression Exit 0;
+der nachträglich erweiterte Fault-Stall-Test separat 22.972 PASS.
