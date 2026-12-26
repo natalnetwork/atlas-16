@@ -54,3 +54,10 @@ explizites ACK, Set-Wins und nonnested context. Interruptquelle
 VBlank bezieht sich bewusst auf Anfang vertikaler Blankphase h0/v480,
 nicht Rasterframe-Start. CPU-/Loader-Reset löscht Kontext/Controller,
 aber nicht board-reset-basierte Source-Toggle-Synchronisierung.
+
+## 2026-12-26 — M4b1
+DEDIZIERTE HDMI-I2S-Pins als erster Audio-Transport statt GPIO0
+PWM bei XSD (Terasic Manual Table 3-13); Stereo-Transport mit
+aktuell dupliziertem Monomix, kein Panning. 50→12.288MHz
+Fractional PLL noch erzeugen und prüfen. Musik-/Audioinhalte
+nicht Bestandteil der Hardware-Fixtures, nur digitale Testmarker.

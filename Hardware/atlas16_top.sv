@@ -134,6 +134,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     logic [14:0] irq_vector;
     logic [15:0] irq_rd;
     logic timer_irq,blit_done_irq,blit_error_irq,vblank_irq;
+    logic snd_refill_irq,snd_fault_irq,snd_midi_irq;
     hack_cpu #(.SYNC_ROM(1), .STALLABLE(1), .IRQ_EXT(1)) cpu_inst (
         .clk         (clk),
         .rst         (cpu_rst_combined),
@@ -197,8 +198,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
         .mem_req_wdata(bank_mem_req_wdata), .mem_rsp_valid(bank_mem_rsp_valid),
         .mem_rsp_ready(bank_mem_rsp_ready), .mem_rsp_rdata(bank_mem_rsp_data), .mem_rsp_error(bank_mem_rsp_error)
     );
-    // CPU bank (0), blitter (1), and read-only video prefetch (2) share
-    // the logical bus. Sprite/audio DMA not yet connected. Physical memory
+    // CPU bank (0), blitter (1), video prefetch (2), audio PCM (3)
+    // share the logical bus. Sprite DMA remains unconnected. Physical memory
     // default unavailable backend remains fail-closed; actual logical XSD
     // backend is explicitly opt-in pending physical pin/timing approval.
     logic shared_req_valid, shared_req_ready, shared_req_write;
@@ -208,20 +209,24 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     logic [15:0] shared_rsp_data;
     logic xsd_initialized,xsd_deadline_fault;
     logic [5:0] shared_req_len;
-    logic bank_mem_rsp_last, blit_mem_rsp_last;
-    atlas_mem_burst_arbiter #(.MASTERS(3), .MAX_BURST(32)) memory_bus (
+    logic bank_mem_rsp_last, blit_mem_rsp_last,snd_mem_rsp_last;
+    logic snd_mem_req_ready,snd_mem_rsp_valid,snd_mem_rsp_ready,snd_mem_rsp_error;
+    logic [15:0] snd_mem_rsp_data;
+    logic [26:0] snd_sdram_addr;
+    logic snd_sdram_req;
+    atlas_mem_burst_arbiter #(.MASTERS(4), .MAX_BURST(32)) memory_bus (
         .clk(clk), .rst(rst),
-        .req_valid({video_mem_req_valid,blit_mem_req_valid,bank_mem_req_valid}),
-        .req_ready({video_mem_req_ready,blit_mem_req_ready,bank_mem_req_ready}),
-        .req_addr({video_mem_req_addr,blit_mem_req_addr,bank_mem_req_addr}),
-        .req_write({1'b0,blit_mem_req_write,bank_mem_req_write}),
-        .req_wdata({16'b0,blit_mem_req_wdata,bank_mem_req_wdata}),
-        .req_len({video_mem_req_len,6'd1,6'd1}),
-        .rsp_valid({video_mem_rsp_valid,blit_mem_rsp_valid,bank_mem_rsp_valid}),
-        .rsp_ready({video_mem_rsp_ready,blit_mem_rsp_ready,bank_mem_rsp_ready}),
-        .rsp_rdata({video_mem_rsp_data,blit_mem_rsp_data,bank_mem_rsp_data}),
-        .rsp_error({video_mem_rsp_error,blit_mem_rsp_error,bank_mem_rsp_error}),
-        .rsp_last({video_mem_rsp_last,blit_mem_rsp_last,bank_mem_rsp_last}),
+        .req_valid({snd_sdram_req,video_mem_req_valid,blit_mem_req_valid,bank_mem_req_valid}),
+        .req_ready({snd_mem_req_ready,video_mem_req_ready,blit_mem_req_ready,bank_mem_req_ready}),
+        .req_addr({snd_sdram_addr[25:0],video_mem_req_addr,blit_mem_req_addr,bank_mem_req_addr}),
+        .req_write({2'b00,blit_mem_req_write,bank_mem_req_write}),
+        .req_wdata({32'b0,blit_mem_req_wdata,bank_mem_req_wdata}),
+        .req_len({6'd1,video_mem_req_len,6'd1,6'd1}),
+        .rsp_valid({snd_mem_rsp_valid,video_mem_rsp_valid,blit_mem_rsp_valid,bank_mem_rsp_valid}),
+        .rsp_ready({snd_mem_rsp_ready,video_mem_rsp_ready,blit_mem_rsp_ready,bank_mem_rsp_ready}),
+        .rsp_rdata({snd_mem_rsp_data,video_mem_rsp_data,blit_mem_rsp_data,bank_mem_rsp_data}),
+        .rsp_error({snd_mem_rsp_error,video_mem_rsp_error,blit_mem_rsp_error,bank_mem_rsp_error}),
+        .rsp_last({snd_mem_rsp_last,video_mem_rsp_last,blit_mem_rsp_last,bank_mem_rsp_last}),
         .mem_req_valid(shared_req_valid), .mem_req_ready(shared_req_ready),
         .mem_req_addr(shared_req_addr), .mem_req_write(shared_req_write),
         .mem_req_wdata(shared_req_wdata), .mem_req_len(shared_req_len), .mem_rsp_valid(shared_rsp_valid),
@@ -468,24 +473,25 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     // GPIO0 belongs entirely to XSD when enabled. Never bind the
     // legacy audio output to those pins; a separate board audio path remains.
     assign GPIO_0_AUDIO = !USE_XSD_V25 && hack_plus && !rst ? audio_wire : 2'b00;
-    // SDRAM-Kanal 2 (Platzhalter bis SDRAM implementiert)
-    logic [26:0] snd_sdram_addr;
-    logic        snd_sdram_req;
+    // Separate signed PCM mix for future HDMI I2S transport.
+    logic [15:0] snd_mix_left,snd_mix_right;
 
     sound_chip snd_inst (
         .clk       (clk),
         .rst       (ext_rst),
-        .reg_addr  (cpu_mem_addr[5:0]),
+        .reg_addr  ({2'b0,cpu_mem_addr[5:0]}),
         .reg_data  (cpu_mem_out),
         .reg_write (per_write && sel_sound),
+        .reg_read_strobe(cpu_retire && cpu_read_intent && sel_sound && !bank_owned),
         .reg_read  (snd_rd),
         .sdram_addr(snd_sdram_addr),
-        .sdram_data(16'h0),     // Platzhalter
-        .sdram_req (snd_sdram_req),
-        .sdram_ack (1'b0),      // Platzhalter
+        .sdram_data(snd_mem_rsp_data), .sdram_req(snd_sdram_req),
+        .sdram_ready(snd_mem_req_ready),.sdram_ack(snd_mem_rsp_valid),
+        .sdram_rsp_ready(snd_mem_rsp_ready),.sdram_error(snd_mem_rsp_error),
         .midi_rx   (GPIO_1_MIDI_RX),
         .audio_l   (audio_wire[0]),
-        .audio_r   (audio_wire[1])
+        .audio_r   (audio_wire[1]),.mix_left(snd_mix_left),.mix_right(snd_mix_right),
+        .irq_refill(snd_refill_irq),.irq_fault(snd_fault_irq),.irq_midi(snd_midi_irq)
     );
 
     // =========================================================================
@@ -617,14 +623,14 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     );
 
     // =========================================================================
-    // IRQ source crossing and controller. Audio/UART/I/O events remain
-    // tied inactive until those device contracts are defined and verified.
+    // IRQ source crossing/controller. Audio refill/fault and MIDI receive
+    // now wired. UART and other input/mailbox events remain inactive.
     // CPU-reset/loader reset clears saved context AND pending/enable/mask.
     atlas_irq_vblank vblank_cross(.sys_clk(clk),.sys_rst(ext_rst),
         .pixel_clk(clk_25mhz),.pixel_rst(pixel_rst|!hack_plus),
         .vblank_start(vga_hcount==0&&vga_vcount==480),.irq_event(vblank_irq));
     atlas_irq_controller irq_ctrl(.clk(clk),.rst(cpu_rst_combined),.hack_plus(hack_plus),
-        .source_events({2'b00,blit_done_irq,blit_error_irq,vblank_irq,timer_irq,2'b00}),
+        .source_events({snd_midi_irq,1'b0,blit_done_irq,blit_error_irq,vblank_irq,timer_irq,snd_refill_irq,snd_fault_irq}),
         .mmio_write(per_write&&sel_irq),.mmio_offset(cpu_mem_addr[3:0]),
         .mmio_wdata(cpu_mem_out),.mmio_rdata(irq_rd),
         .irq_valid(irq_valid),.irq_source(irq_source),.irq_vector(irq_vector),

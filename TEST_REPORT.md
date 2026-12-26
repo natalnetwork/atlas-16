@@ -365,3 +365,32 @@ Keine CPU-IRQ-Top-Anbindung oder physische FPGA-Abnahme.
   Gesamttop, Audio-/UART-/Input-I/O-Quellen verborgen/inaktiv.
 
 Full existing Hack-/XSD-/IRQ-/MemoryMap-/Input-/Assembler-/Runtime-/Video-/SDRAM-Diag regression Exit 0.
+
+## 2026-12-26 — M4b1 Audio/PCM/MIDI/HDMI transport
+- PCM voice 1.107 Checks PASS (32 requests, 52 sample strobes,
+  high/low byte order tested via marker bytes, odd length, max range,
+  FIFO depth 4, exact sample period/loop, stalled offer and accepted
+  response drain on stop, underrun silence/resume, DMA error,
+  status clear). Byte-swap mutation FAIL.
+- I2S serializer 520 checks /256 serialized bits, sample pairs,
+  MSB delay, 32-slot, BCLK ratio, underrun; shifted-bit mutant FAIL.
+  Audio mailbox 295 checks each for 10/41 and 34/14 clock ratios,
+  coherent pairs/stalls/reset. Bridge 535 checks/512 bits plus
+  exactly one injected transport fault after startup.
+- MIDI RX standalone valid stop/overrun/framing/clear 6 Checks;
+  sound core 18.114 checks four voice ownership, signed volume mix,
+  PSG period/volume, nominal 31.25k MIDI byte/ready read-clear.
+- Actual Hack+ top XSD=1 574 checks: CPU writes two SDRAM words,
+  4 correct PCM bytes at rate1000, entry/return refill IRQ1;
+  XSD=0 479 checks terminal DMA error IRQ0, no fabricated sample.
+- VGA/XSD+Audio: 5.040.027 raster / 6.217.550 model checks,
+  four 131.072-pixel frames with 0 misses, 6444 audio-word replies,
+  3215 samples ×4=12860 checks and zero PCM faults, rate1042
+  (50MHz/1042≈47.98k samples/s), two saturated competing readers.
+  Stress-Color competitors 13.922/13.921 replies, video 65.536 words,
+  max REF gap267/350. Logic command model only, no physical bandwidth.
+- Full Hack/XSD/IRQ/Audio/MemoryMap/Input/Assembler/Runtime/
+  Video-/XSD-RAM diagnostic host regression Exit 0. Canonical
+  183 registers,135 symbols, legacy fingerprint unchanged.
+- NOT RUN: real audio PLL generation, ADV7513 audio-I2C, timing
+  placement, actual output to HDMI, analog/digital audio quality.

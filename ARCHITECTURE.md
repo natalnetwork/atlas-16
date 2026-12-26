@@ -147,3 +147,17 @@ Nonnested Entry nach Retire speichert post-retire A,D,nextPC;
 IRQ_RETURN-MMIO write retires and restores. Software ACK explizit.
 Timer/Blitter-Status unabhängig. Physische CDC-Synchronizer-/
 Timingabnahme weiterhin offen.
+
+### M4b1 — Sound und vierter Speicherbus-Master
+Audio PCM nutzt vier 4-Wort-FIFOs mit byteweisem high/low
+Decode und stabilen Read-Offers, lokaler Round-Robin zwischen
+vier Stimmen und gemeinsamer Q16-Busarbiter-Master 3. Rate in
+Systemtakten, volle Ranges prüfen, Stop drain bereits angebotene/
+angenommene Reads. Stale Antwort nicht konsumiert, underrun
+explizit neutral und IRQ, Blockende/Loop-Refill eigener IRQ.
+PSG+PCM signed 16-bit Mix mono dupliziert, kein überlaufender
+4-bit Summenwert. MIDI RX-ready mailbox, read-to-clear,
+framing/overrun. HDMI-Transport getrennt: vorgesehener MCLK
+12.288MHz und I2S (BCLK/MCLK=1/4, 32 Bits/Channel, 48kHz),
+coherenter sys→audio snapshot; echte PLL/Clock/Pins/I2C noch offen.
+Die physische XSD-GPIO0-Audiokollision wird damit konstruktiv vermieden.

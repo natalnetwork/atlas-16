@@ -246,3 +246,19 @@ Checks, Timer 2, Blit1 Done/3 Error inkl. wiederholtem invalid Start.
 Kein physisches IRQ-/CDC-/FPGA-Timing. Nächster Schritt PCM/Audio-DMA
 (IRQ Bits0/1) und fehlender Sprite-DMA, dann Kernel-ABI nach
 finalen Hardwareverträgen.
+
+## 2026-12-26 — M4b1 (PSG/PCM/MIDI, Audio-IRQ und I²S logisch)
+Vier gepufferte PCM-Voices, zwei PSG-Squares, kontrollierter
+MIDI-Receiver ohne Mehrfachtreiber, signed 16-bit Mix (mono
+dupliziert), Audio-DMA als vierter Master. Neue PCM2/3- und
+Status/ACK-Symbole, 183 Register / 135 Symbole, Legacy unverändert.
+IRQ0 Audio-Fault, IRQ1 Blockrefill, IRQ7 MIDI receive/error,
+UART und sonstige IO noch offen. HPS CPU-Programm XSD=1
+4 echte Samples aus zuvor CPU-geschriebenen Worten, Rate 1000,
+Refill-IRQ mit genauem Return; XSD=0 echter Terminalfehler und
+Audio-Error-IRQ. Grafik+PCM-Command-Level-Stress Q16 vier missfreie
+Frames, je 3215 Samples/Voice bei Rate1042, insgesamt 12860 ohne
+Underrun, 6444 Audio-Worte. Dedicated HDMI-I2S-Serializer, Audio-
+CDC und Bridge logisch PASS; tatsächliche 12.288-MHz-PLL,
+ADV7513 Audio-I2C-Konfig, Boardpins/TimeQuest/HDMI-Sink offen.
+Keine physische Sound- oder FPGA-Abnahme.

@@ -183,3 +183,9 @@ Post-Retirement A/D/PC, nonnested Entry, MMIO-Return-Handshake.
 IRQ-Controller/CPU im erweiterten Top mit Timer, VBlank-CDC und
 Blitter Done/Error, kanonische IRQ-MMIO-Register und Assembler-
 Symbole. Echte HPS-ISR-Programme im Default- und XSD-Top simuliert.
+
+## 2026-12-26 — M4b1
+Four buffered PCM voices with signed mixer and PSG volume, owned
+DMA and audio interrupts, nominal MIDI RX mailbox, HDMI-I2S logical
+transport/CDC, full-model VGA+four-voice PCM stress. Physical audio
+via dedicated ADV7513 pins planned, no GPIO0 conflict.

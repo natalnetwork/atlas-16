@@ -114,3 +114,11 @@ M4a3: IRQ CPU-/Controller-MMIO-/Timer-/VBlank-/Blitter-Anbindung
 im logischen Top bestanden, Audio-/UART-/Input-Quellen noch
 inaktiv. Physisches CDC-Placement, Gesamttop-Timing, IRQ-Boardtest,
 PCM-/Sprites und finaler Kernel-ABI bleiben offen.
+
+M4b1: PCM/PSG/MIDI-/Audio-IRQ- und Audio+Video-Kommandolast logisch
+bestanden. GPIO0-Kollision: onboard HDMI I2S laut Boardmanual
+dedizierte Pins T13/U11/T11/T12; separater PLL/I2C/HDMI-Ausgabe-
+Build nach Grafiktest. Keine zusätzliche Hardware notwendig
+angenommen, aber tatsächlich audiofähiger Sink und physische
+Clock-/Timing-/I/O-Freigabe erforderlich. Sprite-DMA nicht
+angeschlossen, vollständige Mehrmaster-Deadline mit Sprites offen.

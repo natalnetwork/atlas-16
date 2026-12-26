@@ -118,3 +118,13 @@ W1C), STATUS (6474 RO in_service/eligible/active source), RETURN
 (6475 WO), 6476/6477 reserved R0/W ignore, VECTOR0–7 (6478–647F,
 15-bit PC). 166 Register, 118 Symbols, alle alten Adressen/
 Symbole unverändert und Legacy-Fingerprint bestätigt.
+
+## M4b1 — Audio
+Bestehende SQ0/1 und PCM0/1-Adressen; PCM2/3 je 6 Register
+0x631C..6327, PCM0–3_STATUS 0x6328..632B RO (bit0 active,
+bit1 busy, bit2 block_done, bit3 fault), PCM_ACK 0x632C WO
+Maskenbits3:0 Status-clear. MIDI_RX 6330 read clears ready,
+MIDI_STATUS 6331 read clears framing/overrun; CPU writes ignoriert,
+bit1 TX_READY=0 (RX-only). LEN in Bytes, 26-bit Wortbase, RATE
+Core-Takte, 8bit VOL, CTRL start/stop und loop. 183 Register,
+135 Symbole, alte Adressen/Symbole erhalten.
