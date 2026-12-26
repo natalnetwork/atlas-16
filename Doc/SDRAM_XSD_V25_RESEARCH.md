@@ -160,3 +160,13 @@ außerhalb der physischen Busbelegung. In Kommandofixture maximal 80
 Busy-Takte, kleiner als 96-Takt-Reservierung. Physischer CL3/PHY-
 READ+4-Vertrag ist noch nicht verifiziert. Der Worker und
 Maintenance sind bisher separat getestet.
+
+M3e14 `atlas_xsd_backend.sv` kombiniert Maintenance und Worker,
+Busbesitz ohne GPIO-Bindung, NOP/DQM=11 außerhalb beider Besitzer,
+DQ nur bei WRITE. Wiederverwendbares simulations-only Modell
+`Hardware/sim/xsd_command_model.sv`: 264 logische Requests, 4263
+Responses, 189 Ref-Zyklen je Chip, max Refresh-Abstand 314 von 350
+Takten, max Worker-Busy 80 von 96. Antwort-Backpressure über viele
+Refreshperioden hält physische Busbelegung frei. Modellprüfungen
+deutlich enger als bisheriger synthetischer Burst-Backendvertrag;
+kein tatsächlicher PHY-/Board-Nachweis.

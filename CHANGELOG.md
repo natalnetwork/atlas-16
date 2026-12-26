@@ -147,3 +147,7 @@ Reservierungs- und Deadline-Fault-Vertrag (noch ohne Datenworker).
 ## 2026-12-26 — M3e13
 Isolierter geschlossener BL8-Leseburst-/Single-Write-Worker mit
 Antwortpuffer, exaktem Adresssplit und Command-Level-Testfixture.
+
+## 2026-12-26 — M3e14
+Kombiniertes logisches XSD-Backend mit separater Maintenance-/Worker-
+Hoheit und wiederverwendbarem SDRAM-Command-Level-Testmodell.

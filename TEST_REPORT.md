@@ -262,3 +262,15 @@ Ergebnisworte, tRCD/RAS/RP/WR. 780 ACT, 776 READ, 3 WRITE, 779 PRE,
 ein ACT durch Reset abgeschnitten, maximal 80 Busy-Takte. Mutation
 READ nicht BL8-aligned FAIL bei Offset1. Kein reales SDRAM oder
 PHY-Modell, keine Quartus-/Board-Freigabe.
+
+## 2026-12-26 — M3e14 kombinierter XSD-Backend-Test
+`python3 Tools/test_xsd_rtl.py`: alle drei Benches PASS. Backend
+101.093 Checks, unabhängiges Kommandomodell 74.766; 264 Requests und
+4.263 Responses, beide Chips 189 periodische Refreshes, max Abstand
+314/350 Takte und max Busy 80/96. 256 Länge/Offset-Kombinationen
+über Chipgrenze, Write/Readback beider Chips, gesperrte Antworten
+bis 700/750 Takte pro Beat, illegale Requests ohne Speicherzugriff.
+Modell prüft power wait, Init, aktiven Row, tRCD/tRAS/tWR/tRP/tRFC,
+BL8/DQM und DQ-Ownership. Mutation Worker-Addr DQM=11 FAIL beim
+ersten READ. Kein herstellerkalibriertes elektrisches Modell und
+keine Quartus-/FPGA-Freigabe.

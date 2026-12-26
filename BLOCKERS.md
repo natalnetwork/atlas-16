@@ -79,3 +79,8 @@ M3e13: isolierter Worker ≤80/96 Busy-Takte, BL8/Write/Response-
 Backpressure/Adressgrenzen in logischer Kommandofixture bestanden.
 Gemeinsame Maintenance-/Worker-Hoheit, tatsächliche SDRAM-Bandbreite
 im Renderer, PHY-Setup/Hold/TimeQuest und reale Hardware offen.
+
+M3e14: integrierte abstrakte SDRAM-Kommandoprüfung inklusive Refresh
+bei blockierter Antwort und Dual-Chip-Read/Write bestanden. B04
+physischer PHY/Pins/Timing, tatsächliche Bandbreite während Grafik
+und Board-SDRAM-Diagnose bleiben offen.

@@ -23,7 +23,9 @@ def main():
         if not all(compiler + simulator):
             parser.error("Icarus Verilog required; install it or specify --iverilog-root.")
     benches = {"tb_xsd_maintenance": ["atlas_xsd_maintenance.sv"],
-               "tb_xsd_transfer": ["atlas_xsd_transfer.sv"]}
+               "tb_xsd_transfer": ["atlas_xsd_transfer.sv"],
+               "tb_xsd_backend": ["atlas_xsd_backend.sv", "atlas_xsd_maintenance.sv",
+                                  "atlas_xsd_transfer.sv", "sim/xsd_command_model.sv"]}
     with tempfile.TemporaryDirectory() as tmp:
         for tb, sources in benches.items():
             binfile = Path(tmp) / (tb + ".vvp")

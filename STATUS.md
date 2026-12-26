@@ -140,3 +140,16 @@ Worker-Busy, Reset während READ cancelt Auftrag. 780 ACT/776 READ/
 Busy-Takte (Budget 96). Nächster Schritt M3e14 Zusammenschaltung mit
 Maintenance und Refresh unter echten Transaktionen/Antwortstau,
 dann Grafik-Lastmodell. Keine physische PHY-/Timing-/Hardwareabnahme.
+
+## 2026-12-26 — M3e14 (logischer XSD-Backend-Verbund)
+Maintenance-Scheduler und Transferworker via `atlas_xsd_backend.sv`
+zusammengeschaltet. Unabhängiges `sim/xsd_command_model.sv` prüft
+Dual-Chip-Init, tatsächliche Bedienung der Refresh-Frist beider Chips,
+BL8-/WRITE-/PRE-Kommandos, DQ/DQM und 50-MHz-Timingvertrag.
+101.093 Buschecks + 74.766 Modellchecks, 264 Requests/4.263 Responses,
+Refresh 189/189, größter Refresh-Abstand 314 Takte, Worker maximal 80.
+Unter künstlich bis 750 Takte je Beat gehaltenem Antwort-Client
+läuft Refresh weiter; keine Deadline Fault. Mutierter DQM-Mux FAIL.
+Nächste Aufgabe M3e15 Backend im VGA-/Drei-Master-Lasttest auf
+Kommandolevel, anschließend eigener PHY und Board-Diagnose. Keine
+physische SDRAM-/Timing-/FPGA-Abnahme.
