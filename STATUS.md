@@ -570,3 +570,11 @@ IP components and reset connected/exported simultaneously. R2 fixes
 source order, real project discovery paths and separate custom IP
 component folders; reset state now returned from guard conduit. Source
 and simulation tests PASS; actual generator retry pending.
+
+## 2026-12-26 — M3h3a optional DDR3 path in actual Atlas top
+
+Opt-in DDR guard conduit via reset-isolation bridge; local KEY/mode
+reset drains accepted old replies without resetting HPS, matching peer
+reset closes client. Actual CPU bank/blitter/video test 1,917 checks
+PASS and direct bridge 27 checks. No actual generated HPS system or
+Linux-reserved physical memory access claimed.

@@ -753,3 +753,9 @@ Real R2 catalog discovery succeeds; XML order and double reset export
 warnings gone. Generator error explicitly names unsupported legacy
 ANALYZE_HDL property. Removed it from both hand-declared components;
 source regression rejects recurrence. Actual Qsys retry pending.
+
+M3h3a complete legacy/full host RTL regression rerun:
+`python3 Tools/test_hack_rtl.py` exit 0, 70 PASS summaries. The top's
+reset source assertion now requires the optional HPS peer-reset term;
+Classic and XSD fixtures continue passing. Separate DDR top test is not
+physical FPGA proof.

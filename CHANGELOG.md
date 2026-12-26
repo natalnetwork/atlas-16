@@ -268,3 +268,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 ## 2026-12-26 · M3h2d
 - Prüfwerkzeug für tatsächlich generierte HPS-DDR3-Metadaten und Verilog-Ports ergänzt, inkl. Schutzpfad, Clock/Reset, Byte-/Wortadressierung, Mailbox und Ausschluss direkter DDR-Exports. Synthetische Testfälle bestanden.
+
+## 2026-12-26 · M3h3a
+- HPS-DDR3 als optionale Variante im echten Atlas-Top eingebunden. Lokaler FPGA-Reset verwirft ausschließlich alte Client-Antworten, während der HPS-Guard akzeptierte Zugriffe ausführt. CPU-Bänke, Blitter, Video und Reset-Isolation im unabhängigen nativen Speichermodell geprüft.

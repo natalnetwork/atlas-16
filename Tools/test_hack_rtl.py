@@ -113,7 +113,8 @@ def main():
             assert re.search(r"vga_(?:ctrl_a|controller)\s+vga_inst\s*\(\s*\.clk_25mhz\s*\(clk_25mhz\),\s*\.rst\s*\(pixel_rst(?: \| !hack_plus)?\)", top_text), top
             assert "clk_div" not in top_text, top
             reset_source = source if top == "hack_top_a" else "board_rst"
-            assert re.search(r"assign\s+" + reset_source + r"\s*=\s*~KEY\[0\]\s*;", top_text), top
+            reset_tail = r"\s*;" if top == "hack_top_a" else r"\s*\|\s*\(USE_HPS_DDR && HPS_DDR_PORT_RST\)\s*;"
+            assert re.search(r"assign\s+" + reset_source + r"\s*=\s*~KEY\[0\]" + reset_tail, top_text), top
             if top == "atlas16_top":
                 assert ".board_rst(board_rst), .dip(SW[0])" in top_text
                 assert ".system_rst(rst)" in top_text and ".rst(pixel_rst | hack_plus)" in top_text

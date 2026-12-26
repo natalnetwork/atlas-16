@@ -26,7 +26,7 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module atlas16_top #(parameter integer USE_XSD_V25=0) (
+module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -73,7 +73,19 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     input  logic [31:0] HPS_LW_WDATA,
     input  logic        HPS_LW_WRITE,
     input  logic        HPS_LW_READ,
-    output logic [31:0] HPS_LW_RDATA
+    output logic [31:0] HPS_LW_RDATA,
+    // Optional bounded bus to the generated HPS DDR guard, NOT native Avalon.
+    // Peer reset is sourced by the guard; local KEY/mode reset drains old replies.
+    input  logic        HPS_DDR_PORT_RST,
+    output logic        HPS_DDR_CLIENT_DRAINED,
+    output logic        HPS_DDR_REQ_VALID,HPS_DDR_REQ_WRITE,
+    input  logic        HPS_DDR_REQ_READY,
+    output logic [25:0] HPS_DDR_REQ_ADDR,
+    output logic [15:0] HPS_DDR_REQ_WDATA,
+    output logic [5:0]  HPS_DDR_REQ_LEN,
+    input  logic        HPS_DDR_RSP_VALID,HPS_DDR_RSP_ERROR,HPS_DDR_RSP_LAST,
+    input  logic [15:0] HPS_DDR_RSP_DATA,
+    output logic        HPS_DDR_RSP_READY
 );
     // =========================================================================
     // Globale Signale
@@ -84,7 +96,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
 
     assign clk = CLOCK_50;
     logic board_rst, hack_plus, ext_rst;
-    assign board_rst = ~KEY[0];
+    assign board_rst = ~KEY[0] | (USE_HPS_DDR && HPS_DDR_PORT_RST);
     atlas_mode mode_select (.clk(clk), .board_rst(board_rst), .dip(SW[0]),
                             .hack_plus(hack_plus), .system_rst(rst));
     assign ext_rst = rst | !hack_plus;
@@ -240,7 +252,32 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
         .mem_rsp_ready(shared_rsp_ready), .mem_rsp_rdata(shared_rsp_data),
         .mem_rsp_error(shared_rsp_error), .mem_rsp_last(shared_rsp_last), .protocol_fault(memory_protocol_fault)
     );
-    generate if(USE_XSD_V25) begin : xsd_enabled
+    generate if(!USE_HPS_DDR) begin : ddr_unused
+        assign HPS_DDR_CLIENT_DRAINED=1'b1;
+        assign HPS_DDR_REQ_VALID=1'b0;assign HPS_DDR_REQ_WRITE=1'b0;
+        assign HPS_DDR_REQ_ADDR=0;assign HPS_DDR_REQ_WDATA=0;assign HPS_DDR_REQ_LEN=0;
+        assign HPS_DDR_RSP_READY=1'b0;
+    end endgenerate
+    generate if(USE_HPS_DDR) begin : ddr_enabled
+        // The DDR guard retains ownership of accepted native operations.
+        // A KEY/mode reset only resets the Atlas side, NEVER its HPS peer.
+        if(USE_XSD_V25) begin : mutually_exclusive
+            initial $fatal(1,"Select only one Atlas external-memory backend");
+        end
+        atlas_ddr_client_bridge bridge(.clk(clk),.port_rst(HPS_DDR_PORT_RST),.client_rst(ext_rst),
+            .c_req_valid(shared_req_valid),.c_req_write(shared_req_write),.c_req_addr(shared_req_addr),
+            .c_req_wdata(shared_req_wdata),.c_req_len(shared_req_len),.c_req_ready(shared_req_ready),
+            .c_rsp_valid(shared_rsp_valid),.c_rsp_error(shared_rsp_error),.c_rsp_last(shared_rsp_last),
+            .c_rsp_data(shared_rsp_data),.c_rsp_ready(shared_rsp_ready),.drained(HPS_DDR_CLIENT_DRAINED),
+            .m_req_valid(HPS_DDR_REQ_VALID),.m_req_write(HPS_DDR_REQ_WRITE),.m_req_ready(HPS_DDR_REQ_READY),
+            .m_req_addr(HPS_DDR_REQ_ADDR),.m_req_wdata(HPS_DDR_REQ_WDATA),.m_req_len(HPS_DDR_REQ_LEN),
+            .m_rsp_valid(HPS_DDR_RSP_VALID),.m_rsp_error(HPS_DDR_RSP_ERROR),.m_rsp_last(HPS_DDR_RSP_LAST),
+            .m_rsp_data(HPS_DDR_RSP_DATA),.m_rsp_ready(HPS_DDR_RSP_READY));
+        assign xsd_initialized=1'b0;assign xsd_deadline_fault=1'b0;
+        assign SDRAM_A='0;assign SDRAM_BA='0;assign SDRAM_CAS_N=1'b1;assign SDRAM_RAS_N=1'b1;
+        assign SDRAM_WE_N=1'b1;assign SDRAM_CS_N=1'b1;assign SDRAM_CKE=1'b0;assign SDRAM_CLK=1'b0;
+        assign SDRAM_DQM=2'b11;
+    end else if(USE_XSD_V25) begin : xsd_enabled
         // No separate CKE/DQM on XSD v2.5: SDRAM_A[11:12] serve DQM,
         // CS_N pin is a chip index (direct U1, inverted U2). The legacy
         // CKE/DQM ports MUST NOT be physically bound in this configuration.
