@@ -31,6 +31,11 @@ def main():
         r"^set_global_assignment -name SYSTEMVERILOG_FILE (\S+)$", qsf, re.M)]
     assert len(sources) == 13 and all(s.is_file() for s in sources)
     assert "AS INPUT TRI-STATED" in qsf
+    # Quartus 25.1 reads QSF -to braces as literal node-name characters.
+    assert not re.search(r"-to\s+\{", qsf), "literal braces in Quartus node names"
+    # '?' immediately after a sized number is lexed as an x/z digit by Quartus.
+    for source in sources:
+        assert not re.search(r"[0-9]+'[bBdDhHoO][0-9a-fA-FxXzZ_]+\?", source.read_text()), source
     with tempfile.TemporaryDirectory() as tmp:
         for top in ["tb_video_diag_core", "tb_diag_hdmi_init", "atlas_video_diag_top"]:
             binfile = Path(tmp) / (top + ".vvp")

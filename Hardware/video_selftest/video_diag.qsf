@@ -6,88 +6,88 @@ set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
 set_global_assignment -name VERILOG_INPUT_VERSION SYSTEMVERILOG_2005
 set_global_assignment -name SDC_FILE video_diag.sdc
 set_global_assignment -name RESERVE_ALL_UNUSED_PINS "AS INPUT TRI-STATED"
-set_location_assignment PIN_V11 -to {CLOCK_50}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {CLOCK_50}
-set_location_assignment PIN_AH17 -to {KEY[0]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {KEY[0]}
-set_location_assignment PIN_Y24 -to {SW[0]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {SW[0]}
-set_location_assignment PIN_W24 -to {SW[1]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {SW[1]}
-set_location_assignment PIN_W21 -to {SW[2]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {SW[2]}
-set_location_assignment PIN_AG5 -to {HDMI_TX_CLK}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_CLK}
-set_location_assignment PIN_AD19 -to {HDMI_TX_DE}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_DE}
-set_location_assignment PIN_T8 -to {HDMI_TX_HS}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_HS}
-set_location_assignment PIN_V13 -to {HDMI_TX_VS}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_VS}
-set_location_assignment PIN_U10 -to {HDMI_I2C_SCL}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_I2C_SCL}
-set_location_assignment PIN_AA4 -to {HDMI_I2C_SDA}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_I2C_SDA}
-set_location_assignment PIN_AD12 -to {HDMI_TX_D[0]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[0]}
-set_location_assignment PIN_AE12 -to {HDMI_TX_D[1]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[1]}
-set_location_assignment PIN_W8 -to {HDMI_TX_D[2]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[2]}
-set_location_assignment PIN_Y8 -to {HDMI_TX_D[3]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[3]}
-set_location_assignment PIN_AD11 -to {HDMI_TX_D[4]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[4]}
-set_location_assignment PIN_AD10 -to {HDMI_TX_D[5]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[5]}
-set_location_assignment PIN_AE11 -to {HDMI_TX_D[6]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[6]}
-set_location_assignment PIN_Y5 -to {HDMI_TX_D[7]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[7]}
-set_location_assignment PIN_AF10 -to {HDMI_TX_D[8]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[8]}
-set_location_assignment PIN_Y4 -to {HDMI_TX_D[9]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[9]}
-set_location_assignment PIN_AE9 -to {HDMI_TX_D[10]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[10]}
-set_location_assignment PIN_AB4 -to {HDMI_TX_D[11]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[11]}
-set_location_assignment PIN_AE7 -to {HDMI_TX_D[12]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[12]}
-set_location_assignment PIN_AF6 -to {HDMI_TX_D[13]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[13]}
-set_location_assignment PIN_AF8 -to {HDMI_TX_D[14]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[14]}
-set_location_assignment PIN_AF5 -to {HDMI_TX_D[15]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[15]}
-set_location_assignment PIN_AE4 -to {HDMI_TX_D[16]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[16]}
-set_location_assignment PIN_AH2 -to {HDMI_TX_D[17]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[17]}
-set_location_assignment PIN_AH4 -to {HDMI_TX_D[18]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[18]}
-set_location_assignment PIN_AH5 -to {HDMI_TX_D[19]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[19]}
-set_location_assignment PIN_AH6 -to {HDMI_TX_D[20]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[20]}
-set_location_assignment PIN_AG6 -to {HDMI_TX_D[21]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[21]}
-set_location_assignment PIN_AF9 -to {HDMI_TX_D[22]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[22]}
-set_location_assignment PIN_AE8 -to {HDMI_TX_D[23]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {HDMI_TX_D[23]}
-set_location_assignment PIN_W15 -to {LED[0]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {LED[0]}
-set_location_assignment PIN_AA24 -to {LED[1]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {LED[1]}
-set_location_assignment PIN_V16 -to {LED[2]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {LED[2]}
-set_location_assignment PIN_V15 -to {LED[3]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {LED[3]}
-set_location_assignment PIN_AF26 -to {LED[4]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {LED[4]}
-set_location_assignment PIN_AE26 -to {LED[5]}
-set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to {LED[5]}
+set_location_assignment PIN_V11 -to CLOCK_50
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to CLOCK_50
+set_location_assignment PIN_AH17 -to KEY[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to KEY[0]
+set_location_assignment PIN_Y24 -to SW[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to SW[0]
+set_location_assignment PIN_W24 -to SW[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to SW[1]
+set_location_assignment PIN_W21 -to SW[2]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to SW[2]
+set_location_assignment PIN_AG5 -to HDMI_TX_CLK
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_CLK
+set_location_assignment PIN_AD19 -to HDMI_TX_DE
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_DE
+set_location_assignment PIN_T8 -to HDMI_TX_HS
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_HS
+set_location_assignment PIN_V13 -to HDMI_TX_VS
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_VS
+set_location_assignment PIN_U10 -to HDMI_I2C_SCL
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_I2C_SCL
+set_location_assignment PIN_AA4 -to HDMI_I2C_SDA
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_I2C_SDA
+set_location_assignment PIN_AD12 -to HDMI_TX_D[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[0]
+set_location_assignment PIN_AE12 -to HDMI_TX_D[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[1]
+set_location_assignment PIN_W8 -to HDMI_TX_D[2]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[2]
+set_location_assignment PIN_Y8 -to HDMI_TX_D[3]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[3]
+set_location_assignment PIN_AD11 -to HDMI_TX_D[4]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[4]
+set_location_assignment PIN_AD10 -to HDMI_TX_D[5]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[5]
+set_location_assignment PIN_AE11 -to HDMI_TX_D[6]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[6]
+set_location_assignment PIN_Y5 -to HDMI_TX_D[7]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[7]
+set_location_assignment PIN_AF10 -to HDMI_TX_D[8]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[8]
+set_location_assignment PIN_Y4 -to HDMI_TX_D[9]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[9]
+set_location_assignment PIN_AE9 -to HDMI_TX_D[10]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[10]
+set_location_assignment PIN_AB4 -to HDMI_TX_D[11]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[11]
+set_location_assignment PIN_AE7 -to HDMI_TX_D[12]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[12]
+set_location_assignment PIN_AF6 -to HDMI_TX_D[13]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[13]
+set_location_assignment PIN_AF8 -to HDMI_TX_D[14]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[14]
+set_location_assignment PIN_AF5 -to HDMI_TX_D[15]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[15]
+set_location_assignment PIN_AE4 -to HDMI_TX_D[16]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[16]
+set_location_assignment PIN_AH2 -to HDMI_TX_D[17]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[17]
+set_location_assignment PIN_AH4 -to HDMI_TX_D[18]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[18]
+set_location_assignment PIN_AH5 -to HDMI_TX_D[19]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[19]
+set_location_assignment PIN_AH6 -to HDMI_TX_D[20]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[20]
+set_location_assignment PIN_AG6 -to HDMI_TX_D[21]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[21]
+set_location_assignment PIN_AF9 -to HDMI_TX_D[22]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[22]
+set_location_assignment PIN_AE8 -to HDMI_TX_D[23]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[23]
+set_location_assignment PIN_W15 -to LED[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[0]
+set_location_assignment PIN_AA24 -to LED[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[1]
+set_location_assignment PIN_V16 -to LED[2]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[2]
+set_location_assignment PIN_V15 -to LED[3]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[3]
+set_location_assignment PIN_AF26 -to LED[4]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[4]
+set_location_assignment PIN_AE26 -to LED[5]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[5]
 set_global_assignment -name SYSTEMVERILOG_FILE ../atlas_video_clock.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../vga_controller.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../atlas_vga_pipeline.sv

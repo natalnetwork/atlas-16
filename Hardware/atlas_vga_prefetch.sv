@@ -54,7 +54,7 @@ module atlas_vga_prefetch (
     wire floor_matches=progress_valid && progress_frame==epoch;
     wire stale_line=frame_active && floor_matches && progress_floor>{1'b0,row};
     wire new_floor_matches=progress_valid && progress_frame==frame_descriptor[43:28];
-    wire [8:0] recovery_row=progress_floor>=9'd254?9'd255:progress_floor+9'd2;
+    wire [8:0] recovery_row=progress_floor>=9'd254 ? 9'd255 : progress_floor+9'd2;
     wire cancel_now=new_frame || frame_overrun || fault || slot_failed || stale_line;
     wire response_error=state==WAIT_RSP && mem_rsp_valid && mem_rsp_error && !cancelled && !cancel_now;
     wire [15:0] row_offset=mode?{row,8'b0}:{3'b0,row,5'b0};

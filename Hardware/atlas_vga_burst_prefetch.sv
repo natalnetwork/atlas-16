@@ -59,7 +59,7 @@ module atlas_vga_burst_prefetch #(parameter integer BURST_WORDS=32) (
     wire floor_matches=progress_valid && progress_frame==epoch;
     wire stale_line=frame_active && floor_matches && progress_floor>{1'b0,row};
     wire new_floor_matches=progress_valid && progress_frame==frame_descriptor[43:28];
-    wire [8:0] recovery_row=progress_floor>=9'd254?9'd255:progress_floor+9'd2;
+    wire [8:0] recovery_row=progress_floor>=9'd254 ? 9'd255 : progress_floor+9'd2;
     wire cancel_now=new_frame || frame_overrun || bus_protocol_fault || fault || slot_failed || stale_line;
     wire malformed=mem_rsp_valid && (chunk_left==0 ||
                          (mem_rsp_error?!mem_rsp_last:(mem_rsp_last!=(chunk_left==1))));

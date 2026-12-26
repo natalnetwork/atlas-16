@@ -236,3 +236,6 @@ python3 Tools/test_video_diag.py: PASS Board-Diagnose-Core 1.260.001 Checks/131.
 - Controller-Entwurfsvertrag für 50MHz, 2 Chips, Adresssplit,
   getrennte Init/Refresh, DQM-Alias und Burst-/Backpressure offen zur
   RTL-Implementierung. Keine Speichercontroller-Funktionsbehauptung.
+
+## 2026-12-26 — M3e10 Quartus-Hotfix 1
+Erster realer Quartus Prime Lite 25.1std.0 Build 1129: Analysis & Synthesis fehlgeschlagen, Fehler 10170/10112 an beiden Prefetch-Recovery-Ternaries; QSF-Braces führten zu ungültigen Knotennamen (136021). Kein Fitter-/Timing-Report. Korrektur: Leerzeichen zwischen Zahl-Literal und Fragezeichen; QSF -to ohne Braces wie Stage A. Static Regression reproduziert und verhindert diese Fälle; isolierter Video-/I2C-Hosttest danach wieder PASS, kein zweiter Quartus-Lauf bestätigt. Warnung async_reg nicht erkannt; vor Loading physische Synchronizer-/Timing-Prüfung notwendig.
