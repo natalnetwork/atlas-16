@@ -147,7 +147,8 @@ def main():
                                 "hack_rom.sv", "hack_ram.sv", "vga_ctrl_a.sv",
                                 "vga_controller.sv", "uart.sv", "rtc.sv", "timer.sv",
                                 "hps_mailbox.sv", "sound_chip.sv", "sprite_engine.sv", "blitter.sv",
-                                "atlas_cpu_bank.sv", "atlas_bank_window.sv"))
+                                "atlas_cpu_bank.sv", "atlas_bank_window.sv",
+                                "atlas_dma_word_bridge.sv", "atlas_mem_arbiter.sv"))
             if tb in ("tb_bank_window", "tb_cpu_bank"):
                 sources.append(ROOT / "Hardware/atlas_bank_window.sv")
             if tb == "tb_cpu_bank":
@@ -183,6 +184,13 @@ def main():
                                    f"-Ptb_dma_word_bridge.LEVEL={level}", "-o", image] +
                         [ROOT / "Hardware/atlas_dma_word_bridge.sv", ROOT / "Hardware/tb_dma_word_bridge.sv"])
             run_checked(simulator + [image])
+
+        image = work / "tb_blitter_dma.vvp"
+        run_checked(compiler + ["-g2005-sv", "-s", "tb_blitter_dma", "-o", image] +
+                    [ROOT / "Hardware" / name for name in
+                     ("blitter.sv", "atlas_dma_word_bridge.sv", "atlas_mem_arbiter.sv",
+                      "sim/atlas_sparse_memory.sv", "tb_blitter_dma.sv")])
+        run_checked(simulator + [image])
 
 
 if __name__ == "__main__":

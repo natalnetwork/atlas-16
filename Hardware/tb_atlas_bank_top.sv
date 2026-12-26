@@ -22,7 +22,7 @@ module tb_atlas_bank_top;
         .SDRAM_CKE(cke),.SDRAM_CLK(sclk),.SDRAM_DQM(dqm),
         .HPS_LW_ADDR(ha),.HPS_LW_WDATA(hd),.HPS_LW_WRITE(hw),
         .HPS_LW_READ(1'b0),.HPS_LW_RDATA(hr));
-    integer checks=0, backend_accepts=0, bank_retires=0, legacy_bank_writes=0;
+    integer checks=0, backend_accepts=0, bank_retires=0, legacy_bank_writes=0, blit_accepts=0;
     task ck(input logic yes,input string msg);
         begin checks=checks+1; if(yes!==1'b1)
             $fatal(1,"%s PC=%h A=%h D=%h",msg,dut.cpu_pc,dut.cpu_inst.reg_a,dut.cpu_inst.reg_d); end
@@ -55,6 +55,7 @@ module tb_atlas_bank_top;
         ck({sa,ba,cas_n,ras_n,we_n,cs_n,cke,sclk,dqm} ===
            {13'h0,2'h0,6'b111100,2'b11},"SDRAM placeholders inactive");
         if(dut.bank_mem_req_valid && dut.bank_mem_req_ready) backend_accepts<=backend_accepts+1;
+        if(dut.blit_mem_req_valid && dut.blit_mem_req_ready) blit_accepts<=blit_accepts+1;
         if(dut.bank_owned && dut.cpu_retire) bank_retires<=bank_retires+1;
         if(dut.per_write && (dut.sel_bank || dut.sel_bank_window)) legacy_bank_writes<=legacy_bank_writes+1;
         if(dut.bank_owned) ck(!dut.per_write && !dut.fb_wr_en,"no legacy bank store");
@@ -107,6 +108,22 @@ module tb_atlas_bank_top;
         // Same image classic: no bank requests, no fault and ordinary progress.
         board_reset(0); b0=backend_accepts; wait_pc(6);
         ck(!dut.bank_fault && backend_accepts==b0 && !dut.bank_owned,"classic never enters bank bridge");
+        // Install valid one-word FILL through host loader while in classic.
+        // Reboot Hack+; missing shared backend must report blitter error, not
+        // hang or raise the CPU bank fault. Read status through actual CPU.
+        load_word(13,16'hea87); load_word(12,16'h000a);
+        load_word(11,16'hfc10); load_word(10,16'h620a);
+        load_word(9,16'hefc8); load_word(8,16'h6209);
+        load_word(7,16'hefc8); load_word(6,16'h6208);
+        load_word(5,16'hefc8); load_word(4,16'h6205);
+        load_word(3,16'he308); load_word(2,16'h6204);
+        load_word(1,16'hec10); load_word(0,16'h0002);
+        b0=blit_accepts; board_reset(1); repeat(100) tick;
+        ck(blit_accepts==b0+1 && !dut.blit_inst.busy && dut.blit_inst.failed &&
+           dut.cpu_inst.reg_d==2 && !dut.bank_fault,"missing backend aborts blitter with CPU-visible status");
+        b0=blit_accepts; board_reset(0); repeat(60) tick;
+        ck(blit_accepts==b0 && !dut.blit_inst.busy && !dut.blit_inst.failed &&
+           dut.cpu_inst.reg_d==0,"classic blitter remains isolated");
         $display("PASS atlas bank top %0d checks",checks); $finish;
     end
     initial begin #2000000; $fatal(1,"top bank timeout"); end

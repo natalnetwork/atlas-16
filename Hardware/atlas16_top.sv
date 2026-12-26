@@ -154,7 +154,12 @@ module atlas16_top (
     logic bank_mem_req_valid, bank_mem_req_ready, bank_mem_req_write;
     logic [25:0] bank_mem_req_addr;
     logic [15:0] bank_mem_req_wdata;
-    logic bank_mem_rsp_valid, bank_mem_rsp_ready;
+    logic bank_mem_rsp_valid, bank_mem_rsp_ready, bank_mem_rsp_error;
+    logic [15:0] bank_mem_rsp_data;
+    logic blit_mem_req_valid, blit_mem_req_ready, blit_mem_req_write;
+    logic [25:0] blit_mem_req_addr;
+    logic [15:0] blit_mem_req_wdata, blit_mem_rsp_data;
+    logic blit_mem_rsp_valid, blit_mem_rsp_ready, blit_mem_rsp_error;
 
     atlas_cpu_bank cpu_bank (
         .clk(clk), .rst(rst), .cpu_rst(cpu_rst_combined), .hack_plus(hack_plus),
@@ -176,19 +181,40 @@ module atlas16_top (
         .mem_req_valid(bank_mem_req_valid), .mem_req_ready(bank_mem_req_ready),
         .mem_req_addr(bank_mem_req_addr), .mem_req_write(bank_mem_req_write),
         .mem_req_wdata(bank_mem_req_wdata), .mem_rsp_valid(bank_mem_rsp_valid),
-        .mem_rsp_ready(bank_mem_rsp_ready), .mem_rsp_rdata(16'h0000), .mem_rsp_error(1'b1)
+        .mem_rsp_ready(bank_mem_rsp_ready), .mem_rsp_rdata(bank_mem_rsp_data), .mem_rsp_error(bank_mem_rsp_error)
+    );
+    // CPU bank and blitter share the logical bus. Other DMA devices are not
+    // attached until their clocks, response ownership and errors are verified.
+    logic shared_req_valid, shared_req_ready, shared_req_write;
+    logic [25:0] shared_req_addr;
+    logic [15:0] shared_req_wdata;
+    logic shared_rsp_valid, shared_rsp_ready;
+    atlas_mem_arbiter #(.MASTERS(2)) memory_bus (
+        .clk(clk), .rst(rst),
+        .req_valid({blit_mem_req_valid,bank_mem_req_valid}),
+        .req_ready({blit_mem_req_ready,bank_mem_req_ready}),
+        .req_addr({blit_mem_req_addr,bank_mem_req_addr}),
+        .req_write({blit_mem_req_write,bank_mem_req_write}),
+        .req_wdata({blit_mem_req_wdata,bank_mem_req_wdata}),
+        .rsp_valid({blit_mem_rsp_valid,bank_mem_rsp_valid}),
+        .rsp_ready({blit_mem_rsp_ready,bank_mem_rsp_ready}),
+        .rsp_rdata({blit_mem_rsp_data,bank_mem_rsp_data}),
+        .rsp_error({blit_mem_rsp_error,bank_mem_rsp_error}),
+        .mem_req_valid(shared_req_valid), .mem_req_ready(shared_req_ready),
+        .mem_req_addr(shared_req_addr), .mem_req_write(shared_req_write),
+        .mem_req_wdata(shared_req_wdata), .mem_rsp_valid(shared_rsp_valid),
+        .mem_rsp_ready(shared_rsp_ready), .mem_rsp_rdata(16'h0), .mem_rsp_error(1'b1)
     );
     // Unavailable-backend responder: one failed completion per accepted
-    // request, held until consumed. Never claims external data or store.
-    // Replace these connections with the verified arbiter/backend later.
+    // request, never claims external contents or successful store.
     logic bank_unavailable_pending;
-    assign bank_mem_req_ready = !rst && !bank_unavailable_pending;
-    assign bank_mem_rsp_valid = !rst && bank_unavailable_pending;
+    assign shared_req_ready = !rst && !bank_unavailable_pending;
+    assign shared_rsp_valid = !rst && bank_unavailable_pending;
     always_ff @(posedge clk) begin
         if (rst) bank_unavailable_pending <= 1'b0;
-        else if (bank_mem_req_valid && bank_mem_req_ready)
+        else if (shared_req_valid && shared_req_ready)
             bank_unavailable_pending <= 1'b1;
-        else if (bank_mem_rsp_valid && bank_mem_rsp_ready)
+        else if (shared_rsp_valid && shared_rsp_ready)
             bank_unavailable_pending <= 1'b0;
     end
 
@@ -436,7 +462,9 @@ module atlas16_top (
     // =========================================================================
     // Blitter instanziieren
     // =========================================================================
-    logic [15:0] blit_rd;
+    logic [15:0] blit_rd, blit_dma_wdata, blit_dma_rdata;
+    logic [26:0] blit_dma_addr;
+    logic blit_dma_write, blit_dma_req, blit_dma_ready, blit_dma_done, blit_dma_error;
 
     blitter blit_inst (
         .clk        (clk),
@@ -445,12 +473,25 @@ module atlas16_top (
         .reg_wdata  (cpu_mem_out),
         .reg_write  (per_write && sel_blitter),
         .reg_rdata  (blit_rd),
-        .sdram_addr (),             // Platzhalter (SDRAM Milestone 2)
-        .sdram_we   (),
-        .sdram_wdata(),
-        .sdram_rdata(16'h0),
-        .sdram_req  (),
-        .sdram_ack  (1'b0)
+        .sdram_addr (blit_dma_addr),
+        .sdram_we   (blit_dma_write),
+        .sdram_wdata(blit_dma_wdata),
+        .sdram_rdata(blit_dma_rdata),
+        .sdram_req  (blit_dma_req),
+        .sdram_ready(blit_dma_ready),
+        .sdram_ack  (blit_dma_done),
+        .sdram_error(blit_dma_error)
+    );
+    atlas_dma_word_bridge blit_bridge (
+        .clk(clk), .rst(rst), .dev_rst(!hack_plus),
+        .dev_req(blit_dma_req), .dev_ready(blit_dma_ready),
+        .dev_addr(blit_dma_addr), .dev_write(blit_dma_write), .dev_wdata(blit_dma_wdata),
+        .dev_done(blit_dma_done), .dev_error(blit_dma_error), .dev_rdata(blit_dma_rdata),
+        .mem_req_valid(blit_mem_req_valid), .mem_req_ready(blit_mem_req_ready),
+        .mem_req_addr(blit_mem_req_addr), .mem_req_write(blit_mem_req_write),
+        .mem_req_wdata(blit_mem_req_wdata), .mem_rsp_valid(blit_mem_rsp_valid),
+        .mem_rsp_ready(blit_mem_rsp_ready), .mem_rsp_rdata(blit_mem_rsp_data),
+        .mem_rsp_error(blit_mem_rsp_error)
     );
 
     // =========================================================================

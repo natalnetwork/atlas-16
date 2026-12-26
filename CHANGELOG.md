@@ -67,3 +67,7 @@
 ## 2026-12-26 · M2f1
 - Same-clock DMA-Word-Bridge mit Ready/Done/Error, lokaler 27→26-Bit-Adressprüfung sowie Pulse-/Level-Rearm und Reset-Drain.
 - Isolierte Pulse-/Level-Fixtures insgesamt 7.853 Checks PASS; tatsächliche DMA-Consumer noch offen.
+
+## 2026-12-26 · M2f2
+- Blitter FILL/COPY mit geprüftem Ready/Error, 256-Zeilen-Geometrie, Bereichsvorprüfung und sticky Fehlerstatus. Odd width/STAMP bis echter Ziel-RMW bewusst abgelehnt.
+- 6.351 Datenpfad- und 1.327 Top-Simulationschecks bestanden; CPU/Blitter teilen logischen Arbiter mit explizit fehlendem Backend. Physischer SDRAM offen.
