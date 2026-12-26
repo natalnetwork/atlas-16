@@ -27,4 +27,7 @@ def main():
         out=Path(d)/'ddr.vvp'
         subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-s','tb_hps_ddr_backend','-o',str(out),str(hw/'atlas_hps_ddr_backend.sv'),str(hw/'tb_hps_ddr_backend.sv')],check=True)
         subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(out)],check=True)
+        guard=Path(d)/'guard.vvp'
+        subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-s','tb_hps_ddr_guard','-o',str(guard),str(hw/'atlas_hps_ddr_backend.sv'),str(hw/'atlas_hps_ddr_guard.sv'),str(hw/'tb_hps_ddr_guard.sv')],check=True)
+        subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(guard)],check=True)
 if __name__=='__main__':main()

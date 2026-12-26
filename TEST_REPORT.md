@@ -706,3 +706,11 @@ span, outside DDR, wrong declared memory, translation, sibling overlap,
 dynamic sibling, owner/phandle errors, disabled and malformed data).
 `python3 Tools/test_hps_ddr_backend.py` 48,557 assertions rerun PASS.
 No DT actually deployed or hardware accessed.
+
+### M3h2b
+`python3 Tools/test_hps_ddr_backend.py`: original 48,557 assertions
+and guard 37 assertions PASS. Includes enable without certificate/ready,
+invalid capability, active reconfiguration rejection, stalled write
+drain at original end-of-window address, ready loss during two-line
+read and stalled terminal response, no automatic re-enable, matching
+peer reset. DT reservation 20 fixtures still PASS. No physical access.

@@ -259,3 +259,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 ## 2026-12-26 · M3h2a
 - Rein lesende Prüfung eines exklusiven 128-MiB-Device-Tree-Speicherbereichs, inkl. Bereichsgrenzen, no-map, Überschneidungen und einzigem Owner. Keine physische Freigabe auf Grundlage synthetischer Tests.
+
+## 2026-12-26 · M3h2b
+- Hardware-Guard am optionalen DDR3-Adapter hält reservierte Adressen unveränderlich, verweigert ungeprüfte Aktivierung und wartet beim Sperren auf ausstehende Transfers. Kein lokaler Reset in laufenden HPS-Zugriffen zulässig.

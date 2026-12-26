@@ -103,3 +103,7 @@ metadata review and full bus/load simulation prior to board test.
 
 M3h2a candidate reserved-memory DT metadata review PASS; next actual
 boot ownership/provisioning and hardware quiesce/reset gate, new Qsys.
+
+M3h2b protected capability and quiescence primitive passes actual
+backend simulation; next generated-system source derivation and full
+client reset sequencer, followed by physical ready/reservation checks.

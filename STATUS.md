@@ -537,3 +537,11 @@ memory containment, collision checks and exactly one explicit owner.
 20 synthetic device-tree fixtures PASS. Candidate line base derived
 from provided metadata rather than hardcoded; physical access remains
 prohibited until real boot/kernel ownership and bridge readiness proof.
+
+## 2026-12-26 — M3h2b HPS DDR capability and quiescence guard
+
+Fail-closed boot enable and immutable live base; quiesce/ready loss
+stops new transactions while old commands and responses drain, only
+matching HPS peer reset can discard port state. Actual backend bench
+37 assertions and four native commands PASS; full client/board reset
+sequencer and generated HPS system still pending.

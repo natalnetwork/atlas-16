@@ -93,3 +93,21 @@ It neither modifies the boot tree nor reads physical memory; the real
 kernel must still confirm reservation success and ownership, including
 firmware use, boot/memblock exclusions, CMA and HPS bridge readiness.
 See the [Devicetree Specification, reserved-memory](https://devicetree-specification.readthedocs.io/en/latest/chapter3-devicenodes.html).
+
+### M3h2b — capability, quiescence and reset boundary
+
+`atlas_hps_ddr_guard.sv` wraps the actual backend, starts disabled and
+will latch a valid base only on explicit trusted `enable_request` with
+`cfg_verified` and `hps_ready`. Guests cannot configure it. Reprogramming
+while enabled or pending is rejected. Before releasing/reprogramming the
+reserved region or resetting an Atlas client, assert `quiesce_request`
+continuously and wait for `quiescent`, while the client continues consuming
+responses. No new request is accepted during quiesce; accepted native
+commands obey waitrequest and drain at the original latched base, including
+multi-line reads and held terminal responses. Loss of readiness blocks
+new work and requires explicit fresh enabling after draining. If the HPS
+port cannot finish, the reservation must remain owned until the corresponding
+HPS Avalon **peer** reset; no local timeout is allowed to free it prematurely.
+`port_rst` may be asserted only with this matching peer reset. A board reset
+controller has to prevent KEY/mode/guest reset from discarding accepted
+responses before quiescence. This contract is not yet attached to the top.
