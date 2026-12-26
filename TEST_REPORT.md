@@ -434,3 +434,18 @@ AS INPUT TRI-STATED (also XSD diagnostic), forwarded HDMI
 generated inverted clock and ADV7513 video tSU1.8/tH1.3
 plus provisional 2ns external skew budget. No fake SDC exceptions
 or timing pass claim. Rebuild/report requested, no physical load.
+
+## 2026-12-26 — M3f3 Sprite Cache/CDC/Lookahead
+`tb_atlas_sprite_cache`: 77 Checks je 10/26 und 34/14 ns
+Halbperioden PASS, pausierter Pixelclock beide Bankreservierungen,
+matching-first metadata, duplicate/stale release, all 16 read
+words, tag mismatch, partial abort, illegal write and shared reset.
+Bank-selection-mutant FAIL. `tb_atlas_sprite_pipeline` zwei
+natürliche 800x525-Frames mit 16 Sprites, 1.686.048 Checks, 6049
+exakte Spritepixel, 256 Q16 read bursts/4096 Worte, CPU Änderung
+während Fill wirkt erst ab Folgeframe. No deadline miss, fault or
+stale tile. Dedicated synthetic memory, not five-master XSD
+stress nor actual Quartus inference.
+
+No-lookahead mutation: FAIL at first image coordinate (64,112),
+confirming the raster scoreboard detects a one-pixel/lost-tag error.

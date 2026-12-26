@@ -201,3 +201,7 @@ Prüfung, valid/error mask, cancel/drain und Stage-Publish-Protokoll.
 ## 2026-12-26 — M3e10-HF2
 Realer Video-Fitter-PASS ausgewertet (Timing noch FAIL),
 Fitter-Effort/Seed/Unused-Pin-Setting und HDMI-Delayprofil ergänzt.
+
+## 2026-12-26 — M3f3
+Dual-bank sprite Tilecache und CDC-Besitz, 1-Pixel Read-Lookahead,
+vollständige isolierte Snapshot/Fetcher/Cache/Compositor-Pipeline.

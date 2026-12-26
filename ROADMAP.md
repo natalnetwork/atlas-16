@@ -42,3 +42,6 @@ CDC, Scanout und 5-Master-Lasttest.
 M3f2 system-domain Frame-Snapshot/Tiles Loader logisch PASS.
 M3f3 zwei Bank-FIFOs für Cache-Besitz/CDC und synchroner
 Lookahead-Pixelread, danach vollständiger Sprite-Pipeline-Top.
+
+M3f3 Sprite-Cache + Frame-Pipeline logisch PASS. M3f4 Integration
+in echten Top und VGA+PCM+Sprite shared-XSD-command load.

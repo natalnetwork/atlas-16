@@ -296,3 +296,18 @@ Setting, Standard Fit/seed2/router MAX und explizite HDMI
 Ausgangstiming-Constraints mit offenem Board-Skewbudget. Zweite
 Timing-Kompilierung noch unbestätigt. XSD/sprite Entwicklung
 läuft unabhängig weiter.
+
+## 2026-12-26 — M3f3 (zweifach Tilebank/CDC und vollständige Sprite-Pipeline)
+Isolierter System-/Pixel-Cache mit zwei Bank-Ownership-Toggles,
+unveränderter Metadatenübergabe, synchronem 1-Pixel Lookahead,
+16 parallele Tile-Readports, Frame- und Koordinatentags.
+Cache 77 Checks je zwei unabhängige Taktverhältnisse PASS;
+beide Banken belegt, Pause, duplicate/stale, release, abort,
+illegal write fail-stop, shared reset. Bank-Verwechslungs-Mutation FAIL.
+Vollständige Sprite-Pipeline CPU-Deskriptoren → Frame-Mailbox →
+Q16 Tileloader → Cache → Kompositor, 2 volle natürliche Raster mit
+allen 16 Sprites, 1.686.048 Checks, 6.049 Spritepixel exakt, 256
+Bursts/4096 Worte, geänderte Register erst Folgeframe, keine
+Deadline-/Cache-/Protokollfehler. Nächster Schritt realer Top
+und fünf Master Lasttest einschließlich PCM; keine physische
+BRAM/CDC/TimeQuest-/Framebuffer-Abnahme.

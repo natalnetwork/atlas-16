@@ -50,3 +50,24 @@ drained to real Last, no stale writes, then stage_abort and newest
 frame may start. Malformed transport framing fail-stop sticky until
 shared reset, drain to terminal framing. No pixel-side bank ownership
 is implied until M3f3.
+
+## M3f3 — dual-bank cache and lookahead pipeline
+
+Implemented `atlas_sprite_cache.sv`: system reserves a free bank,
+writes only in that reservation; commit snapshots descriptor and
+toggles request, abort releases unpublished bank. 2-flop request/
+ack sync in opposite domains; immutable metadata until ack; pixel
+selects first matching publication, holds its bank to frame boundary
+and returns duplicates/stale banks. Shared board/mode reset invalidates
+both domains independently. One synchronous 128x16 dual-clock RAM
+per sprite per bank (32 inferred M10K target blocks; actual fitting
+unknown). Write outside reservation or conflicting stage operations
+sticky fail-stop. Pixel read tags include exact next raster coordinate/
+frame, rendered only after one pixel lookahead. `atlas_sprite_pipeline`
+owns CPU descriptors, frame mailbox, loader, cache and compositor.
+Descriptor snapshot changes next frame, not live current. Each color
+frame top blank has 112 lines to fetch tiles; cache missing at image
+origin flags deadline miss. Tile-error mask sticky in system; no
+cross-domain raw error OR used for control. Logical independent
+cache ownership/2 full raster tests passed; physical CDC/placement/
+RAM packing and actual shared bus deadlines still require test.

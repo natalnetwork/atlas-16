@@ -133,3 +133,7 @@ Hold -0,079ns und bisherige externe Portpfade offen. Korrigierter
 QSF/SDC-Patch zum Rebuild zugestellt. Kein Laden bis neuer
 Pin-/Timingbericht geprüft; externe Delaybudgets und I2C-/CDC-
 Timing bleiben separat zu prüfen.
+
+M3f3: komplette isolierte Sprite-Pipeline logisch bei 16 Sprites
+zwei Frames bestanden; Top/Fünf-Master-Arbiter/XSD+PCM-Stress und
+physische 32 Tile-RAMs/CDC-/Pixel-Timing offen.
