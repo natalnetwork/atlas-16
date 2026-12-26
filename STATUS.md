@@ -311,3 +311,17 @@ Bursts/4096 Worte, geänderte Register erst Folgeframe, keine
 Deadline-/Cache-/Protokollfehler. Nächster Schritt realer Top
 und fünf Master Lasttest einschließlich PCM; keine physische
 BRAM/CDC/TimeQuest-/Framebuffer-Abnahme.
+
+## 2026-12-26 — M3f4 (16 Sprites + 256 Farben + 4 PCM-Voices unter Fünf-Master-Last)
+Sprite-Tilecache, Register-Snapshot und Kompositor im echten Hack+-Top
+verdrahtet, fünfter read-only Q16 Master; background opacity unabhängig
+vom Sprite, keine Kompositions-Rückkopplung. HPS-geladenes Hack-Programm
+schreibt Sprite-MMIO und VGA-Commit, XSD-Top mit logischem PHY: 571 Checks,
+8 Bursts/128 Worte und exaktes erstes Sprite-HDMI-Pixel, Classic-Isolation
+und Reset PASS. Unabhängiger Vier-Frame XSD-Backend-Kommandotest bei
+50/25 MHz: 524288 Bildpixel, 4112 Spritepixel, 12860 PCM-Samples,
+13765/13764 konkurrierende Antworten im gesättigten Farbframe; keine
+Underflows/Tile-Fehler/Protokollfehler, max Refresh 267 Takte. Logischer
+M3f Grafik-/Sprite-/PCM-Lastmeilenstein bestanden. Physisches FPGA-Fit,
+RAM-Inferenz/CDC/Timing sowie reale Video-/SDRAM-/HDMI-Audio-Abnahme
+bleiben offen; HF2-Nutzer-Quartus-Bericht noch ausstehend.

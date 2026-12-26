@@ -205,3 +205,8 @@ Fitter-Effort/Seed/Unused-Pin-Setting und HDMI-Delayprofil ergänzt.
 ## 2026-12-26 — M3f3
 Dual-bank sprite Tilecache und CDC-Besitz, 1-Pixel Read-Lookahead,
 vollständige isolierte Snapshot/Fetcher/Cache/Compositor-Pipeline.
+
+## 2026-12-26 — M3f4
+Actual Hack+ top: 16 tagged sprites, fifth shared XSD read master,
+background opacity, real CPU-MMIO/HDMI sprite test; four-frame
+VGA + 4 PCM + 16 sprite + two saturated contenders logical PASS.

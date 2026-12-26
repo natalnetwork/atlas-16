@@ -45,3 +45,7 @@ Lookahead-Pixelread, danach vollständiger Sprite-Pipeline-Top.
 
 M3f3 Sprite-Cache + Frame-Pipeline logisch PASS. M3f4 Integration
 in echten Top und VGA+PCM+Sprite shared-XSD-command load.
+
+M3f4 actual Top + 256-Farben/16-Sprite/4-PCM/2-Contender-XSD-Test
+logisch PASS. Nächstes: physische Video-/XSD-Diagnose und M4b2
+HDMI-Audio-Clock/Boardtransport, danach restliche Peripherie.

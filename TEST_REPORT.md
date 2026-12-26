@@ -449,3 +449,23 @@ stress nor actual Quartus inference.
 
 No-lookahead mutation: FAIL at first image coordinate (64,112),
 confirming the raster scoreboard detects a one-pixel/lost-tag error.
+
+## 2026-12-26 — M3f4 actual top / five-master graphics and PCM
+Actual XSD top (`tb_atlas_sprite_top`), 571 checks: HPS-loaded
+Hack program writes actual MMIO, Classic isolated, 8 Q16 sprite
+reads/128 words, independent first-pixel RGB after color commit,
+no underflow, mode reset clears sprite cache. One accelerated frame
+boundary, natural first visible raster position, behavioral PHY.
+`tb_vga_xsd_audio_sprite_pipeline` Q16 actual logical backend and
+independent command chip model: 5,568,435 raster and 6,221,676 chip
+checks; 4 natural 800x525 frames: mono, color, saturated color, mono.
+524,288 valid image pixels, none missed; exactly 128/2048 sprite burst/
+word counts each color frame and 2056 visible sprite pixels each;
+zero sprite/PCM/video/protocol faults, 6444 audio reads, 12,860 exact
+sample bytes (3215/voice, period 1042), stress competitors 13765/13764,
+max refresh gap 267 clocks; 14174 refreshes per chip. This fixture is
+reproducible with `python3 Tools/test_xsd_rtl.py --sprite-graphics`.
+Physical 32 RAM-bank inference, CDC, time closure and board test open.
+
+Renderer opacity scoreboard: 12,153,147 checks, independent
+background before sprite overlay, 262144 pixels and 6 deliberate misses.

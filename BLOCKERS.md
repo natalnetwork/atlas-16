@@ -137,3 +137,7 @@ Timing bleiben separat zu prüfen.
 M3f3: komplette isolierte Sprite-Pipeline logisch bei 16 Sprites
 zwei Frames bestanden; Top/Fünf-Master-Arbiter/XSD+PCM-Stress und
 physische 32 Tile-RAMs/CDC-/Pixel-Timing offen.
+
+M3f4: Top-/Fünf-Master-XSD-/Sprite-/PCM-Lasttests logisch PASS.
+32 Tile-RAMs und CDC/TimeQuest auf realem FPGA, physischer SDRAM-
+/HDMI-Test und HDMI-Audio-PLL/I2C unverändert offen.

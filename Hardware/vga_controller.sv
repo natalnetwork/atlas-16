@@ -34,6 +34,7 @@ module vga_controller (
     output logic hsync,vsync,de,
     output logic [7:0] r,g,b,
     output logic [9:0] hcount,vcount,
+    output logic background_opaque,
 
     input logic [7:0] sprite_pixel,
     input logic sprite_valid,
@@ -47,7 +48,7 @@ module vga_controller (
     logic inside_image,pixel_active,word_hit,sprite_hit;
     logic [15:0] word_offset;
     logic [27:0] input_last;
-    logic [7:0] active_palette_0,active_palette_1,pixel_color;
+    logic [7:0] active_palette_0,active_palette_1,pixel_color,base_color;
 
     assign hcount=h_cnt;
     assign vcount=v_cnt;
@@ -67,14 +68,13 @@ module vga_controller (
     assign word_hit=word_needed && word_valid && word_frame==frame_id && word_tag==word_addr;
     assign sprite_hit=word_needed && sprite_valid && sprite_frame==frame_id &&
                       sprite_x==h_cnt && sprite_y==v_cnt;
-    always_comb begin
-        pixel_color=8'h00;
-        if(word_hit) begin
-            if(active_mode) pixel_color=img_x[0]?word_data[7:0]:word_data[15:8];
-            else pixel_color=word_data[img_x[3:0]]?active_palette_1:active_palette_0;
-        end
-        if(sprite_hit) pixel_color=sprite_pixel;
-    end
+    // Opacity depends ONLY on the tagged background, not on the
+    // sprite result; avoid a combinational loop through compositing.
+    assign base_color=!word_hit ? 8'h00 : active_mode ?
+        (img_x[0]?word_data[7:0]:word_data[15:8]) :
+        (word_data[img_x[3:0]]?active_palette_1:active_palette_0);
+    assign background_opaque=word_hit && base_color!=8'h00;
+    assign pixel_color=sprite_hit?sprite_pixel:base_color;
 
     always_ff @(posedge clk_25mhz) begin
         if(rst) begin

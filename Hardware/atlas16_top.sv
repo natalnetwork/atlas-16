@@ -173,6 +173,11 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     logic [25:0] video_mem_req_addr;
     logic [5:0] video_mem_req_len;
     logic video_mem_rsp_valid, video_mem_rsp_ready, video_mem_rsp_error, video_mem_rsp_last;
+    logic sprite_mem_req_valid,sprite_mem_req_ready;
+    logic [25:0] sprite_mem_req_addr;
+    logic [5:0] sprite_mem_req_len;
+    logic sprite_mem_rsp_valid,sprite_mem_rsp_ready,sprite_mem_rsp_error,sprite_mem_rsp_last;
+    logic [15:0] sprite_mem_rsp_data;
     logic memory_protocol_fault;
     logic [15:0] video_mem_rsp_data;
 
@@ -198,8 +203,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
         .mem_req_wdata(bank_mem_req_wdata), .mem_rsp_valid(bank_mem_rsp_valid),
         .mem_rsp_ready(bank_mem_rsp_ready), .mem_rsp_rdata(bank_mem_rsp_data), .mem_rsp_error(bank_mem_rsp_error)
     );
-    // CPU bank (0), blitter (1), video prefetch (2), audio PCM (3)
-    // share the logical bus. Sprite DMA remains unconnected. Physical memory
+    // CPU bank (0), blitter (1), video prefetch (2), audio PCM (3) and
+    // read-only sprite tile DMA (4) share the logical bus. Physical memory
     // default unavailable backend remains fail-closed; actual logical XSD
     // backend is explicitly opt-in pending physical pin/timing approval.
     logic shared_req_valid, shared_req_ready, shared_req_write;
@@ -214,19 +219,19 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     logic [15:0] snd_mem_rsp_data;
     logic [26:0] snd_sdram_addr;
     logic snd_sdram_req;
-    atlas_mem_burst_arbiter #(.MASTERS(4), .MAX_BURST(32)) memory_bus (
+    atlas_mem_burst_arbiter #(.MASTERS(5), .MAX_BURST(32)) memory_bus (
         .clk(clk), .rst(rst),
-        .req_valid({snd_sdram_req,video_mem_req_valid,blit_mem_req_valid,bank_mem_req_valid}),
-        .req_ready({snd_mem_req_ready,video_mem_req_ready,blit_mem_req_ready,bank_mem_req_ready}),
-        .req_addr({snd_sdram_addr[25:0],video_mem_req_addr,blit_mem_req_addr,bank_mem_req_addr}),
-        .req_write({2'b00,blit_mem_req_write,bank_mem_req_write}),
-        .req_wdata({32'b0,blit_mem_req_wdata,bank_mem_req_wdata}),
-        .req_len({6'd1,video_mem_req_len,6'd1,6'd1}),
-        .rsp_valid({snd_mem_rsp_valid,video_mem_rsp_valid,blit_mem_rsp_valid,bank_mem_rsp_valid}),
-        .rsp_ready({snd_mem_rsp_ready,video_mem_rsp_ready,blit_mem_rsp_ready,bank_mem_rsp_ready}),
-        .rsp_rdata({snd_mem_rsp_data,video_mem_rsp_data,blit_mem_rsp_data,bank_mem_rsp_data}),
-        .rsp_error({snd_mem_rsp_error,video_mem_rsp_error,blit_mem_rsp_error,bank_mem_rsp_error}),
-        .rsp_last({snd_mem_rsp_last,video_mem_rsp_last,blit_mem_rsp_last,bank_mem_rsp_last}),
+        .req_valid({sprite_mem_req_valid,snd_sdram_req,video_mem_req_valid,blit_mem_req_valid,bank_mem_req_valid}),
+        .req_ready({sprite_mem_req_ready,snd_mem_req_ready,video_mem_req_ready,blit_mem_req_ready,bank_mem_req_ready}),
+        .req_addr({sprite_mem_req_addr,snd_sdram_addr[25:0],video_mem_req_addr,blit_mem_req_addr,bank_mem_req_addr}),
+        .req_write({3'b000,blit_mem_req_write,bank_mem_req_write}),
+        .req_wdata({48'b0,blit_mem_req_wdata,bank_mem_req_wdata}),
+        .req_len({sprite_mem_req_len,6'd1,video_mem_req_len,6'd1,6'd1}),
+        .rsp_valid({sprite_mem_rsp_valid,snd_mem_rsp_valid,video_mem_rsp_valid,blit_mem_rsp_valid,bank_mem_rsp_valid}),
+        .rsp_ready({sprite_mem_rsp_ready,snd_mem_rsp_ready,video_mem_rsp_ready,blit_mem_rsp_ready,bank_mem_rsp_ready}),
+        .rsp_rdata({sprite_mem_rsp_data,snd_mem_rsp_data,video_mem_rsp_data,blit_mem_rsp_data,bank_mem_rsp_data}),
+        .rsp_error({sprite_mem_rsp_error,snd_mem_rsp_error,video_mem_rsp_error,blit_mem_rsp_error,bank_mem_rsp_error}),
+        .rsp_last({sprite_mem_rsp_last,snd_mem_rsp_last,video_mem_rsp_last,blit_mem_rsp_last,bank_mem_rsp_last}),
         .mem_req_valid(shared_req_valid), .mem_req_ready(shared_req_ready),
         .mem_req_addr(shared_req_addr), .mem_req_write(shared_req_write),
         .mem_req_wdata(shared_req_wdata), .mem_req_len(shared_req_len), .mem_rsp_valid(shared_rsp_valid),
@@ -510,7 +515,10 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     // Timing- und Compositing-Signale zwischen VGA-Controller und Sprite Engine
     logic  [9:0] vga_hcount, vga_vcount;
     logic  [7:0] sprite_pixel_out;
-    logic        sprite_valid_out;
+    logic sprite_valid_out,vga_background_opaque;
+    logic [15:0] sprite_frame_out,sprite_tile_errors;
+    logic [9:0] sprite_x_out,sprite_y_out;
+    logic sprite_sys_fault,sprite_deadline_miss;
 
     logic classic_hs, classic_vs, classic_de, extended_hs, extended_vs, extended_de;
     logic [23:0] classic_rgb, extended_rgb;
@@ -548,9 +556,9 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
         .b           (extended_rgb[7:0]),
         .hcount      (vga_hcount),
         .vcount      (vga_vcount),
-        // Existing sprite engine is not a verified pixel-domain source.
-        .sprite_pixel(8'h0), .sprite_valid(1'b0), .sprite_frame(16'h0),
-        .sprite_x(10'h0), .sprite_y(10'h0)
+        .background_opaque(vga_background_opaque),
+        .sprite_pixel(sprite_pixel_out), .sprite_valid(sprite_valid_out), .sprite_frame(sprite_frame_out),
+        .sprite_x(sprite_x_out), .sprite_y(sprite_y_out)
     );
 
     atlas_vga_pipeline #(.BURST_WORDS(16)) video_pipeline (
@@ -571,20 +579,18 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     // =========================================================================
     // Sprite Engine instanziieren
     // =========================================================================
-    sprite_engine spr_inst (
-        .clk         (clk),
-        .rst       (ext_rst),
-        .reg_addr    (cpu_mem_addr[6:0]),
-        .reg_wdata   (cpu_mem_out),
-        .reg_write   (per_write && sel_sprites),
-        .hcount      (vga_hcount),
-        .vcount      (vga_vcount),
-        .sdram_addr  (),            // Platzhalter (SDRAM Milestone 2)
-        .sdram_data  (16'h0),
-        .sdram_req   (),
-        .sdram_ack   (1'b0),
-        .sprite_pixel(sprite_pixel_out),
-        .sprite_valid(sprite_valid_out)
+    atlas_sprite_pipeline spr_inst (
+        .sys_clk(clk), .sys_rst(ext_rst), .pixel_clk(clk_25mhz), .pixel_rst(pixel_rst | !hack_plus),
+        .reg_addr(cpu_mem_addr[6:0]), .reg_wdata(cpu_mem_out), .reg_write(per_write && sel_sprites),
+        .frame_start(vga_frame_start), .frame_id(vga_frame_id), .active_mode(vga_active_mode),
+        .config_error(vga_config_error), .hcount(vga_hcount), .vcount(vga_vcount),
+        .background_opaque(vga_background_opaque), .sprite_pixel(sprite_pixel_out), .sprite_valid(sprite_valid_out),
+        .sprite_frame(sprite_frame_out), .sprite_x(sprite_x_out), .sprite_y(sprite_y_out),
+        .sys_fault(sprite_sys_fault), .deadline_miss(sprite_deadline_miss), .tile_errors(sprite_tile_errors),
+        .mem_req_valid(sprite_mem_req_valid), .mem_req_ready(sprite_mem_req_ready),
+        .mem_req_addr(sprite_mem_req_addr), .mem_req_len(sprite_mem_req_len),
+        .mem_rsp_valid(sprite_mem_rsp_valid), .mem_rsp_ready(sprite_mem_rsp_ready),
+        .mem_rsp_data(sprite_mem_rsp_data), .mem_rsp_error(sprite_mem_rsp_error), .mem_rsp_last(sprite_mem_rsp_last)
     );
 
     // =========================================================================

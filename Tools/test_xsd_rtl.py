@@ -12,6 +12,7 @@ def main():
     parser.add_argument("--iverilog-root", type=Path)
     parser.add_argument("--graphics", action="store_true", help="also run four complete VGA frames with competing busmasters")
     parser.add_argument("--audio-graphics", action="store_true", help="also run VGA, two contenders and four PCM voices")
+    parser.add_argument("--sprite-graphics", action="store_true", help="also run VGA, 16 sprites, four PCM voices and two contenders")
     args = parser.parse_args()
     default = root.parent / "toolchain/iverilog/usr"
     tool = args.iverilog_root or (default if default.exists() else None)
@@ -33,7 +34,7 @@ def main():
                "tb_xsd_memdiag": ["sdram_selftest/atlas_xsd_memdiag_core.sv", "atlas_xsd_phy.sv",
                                   "atlas_xsd_backend.sv", "atlas_xsd_maintenance.sv",
                                   "atlas_xsd_transfer.sv", "sim/xsd_command_model.sv"]}
-    if args.graphics or args.audio_graphics:
+    if args.graphics or args.audio_graphics or args.sprite_graphics:
         graphic_sources = [
             "vga_controller.sv", "atlas_vga_pipeline.sv", "atlas_vga_frame_mailbox.sv",
             "atlas_vga_prefetch.sv", "atlas_vga_burst_prefetch.sv", "atlas_vga_progress.sv",
@@ -43,6 +44,9 @@ def main():
         if args.graphics: benches["tb_vga_xsd_pipeline"]=graphic_sources
         if args.audio_graphics: benches["tb_vga_xsd_audio_pipeline"]=graphic_sources+[
             "sound_chip.sv","atlas_pcm_voice.sv","atlas_midi_rx.sv","atlas_mem_arbiter.sv"]
+        if args.sprite_graphics: benches["tb_vga_xsd_audio_sprite_pipeline"]=graphic_sources+[
+            "sound_chip.sv","atlas_pcm_voice.sv","atlas_midi_rx.sv","atlas_mem_arbiter.sv",
+            "atlas_sprite_pipeline.sv","atlas_sprite_cache.sv","atlas_sprite_tile_loader.sv","atlas_sprite_compositor.sv"]
     with tempfile.TemporaryDirectory() as tmp:
         for tb, sources in benches.items():
             binfile = Path(tmp) / (tb + ".vvp")

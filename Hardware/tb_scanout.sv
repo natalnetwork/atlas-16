@@ -15,7 +15,7 @@ module tb_scanout;
     wire word_needed,active_mode,config_error,underflow,pixel_miss,frame_start;
     wire [25:0] word_addr,active_base;
     wire [15:0] frame_id;
-    wire hs,vs,de;
+    wire hs,vs,de,background_opaque;
     wire [23:0] rgb;
     wire [9:0] h,v;
     vga_controller dut(.clk_25mhz(clk),.rst(rst),.vga_mode(mode),.fb_base(base),
@@ -24,7 +24,7 @@ module tb_scanout;
         .active_base(active_base),.config_error(config_error),.underflow(underflow),.pixel_miss(pixel_miss),
         .word_valid(word_valid),.word_tag(word_tag),.word_frame(word_frame),.word_data(word_data),
         .hsync(hs),.vsync(vs),.de(de),.r(rgb[23:16]),.g(rgb[15:8]),.b(rgb[7:0]),.hcount(h),.vcount(v),
-        .sprite_pixel(sprite_pixel),.sprite_valid(sprite_valid),.sprite_frame(sprite_frame),
+        .background_opaque(background_opaque),.sprite_pixel(sprite_pixel),.sprite_valid(sprite_valid),.sprite_frame(sprite_frame),
         .sprite_x(sprite_x),.sprite_y(sprite_y));
     integer checks=0,pixels=0,misses=0;
     task ck(input logic ok,input string msg);
@@ -89,6 +89,8 @@ module tb_scanout;
                 end else ck(word_addr==0,"no address outside active valid image");
                 expected_color=color?((ix&1)?expected_word[7:0]:expected_word[15:8]):
                     (expected_word[ix&15]?fp1:fp0);
+                ck(background_opaque===(inside_image&&!invalid&&!miss&&expected_color!=0),
+                   "background opacity independent of sprite and stale/missing data");
                 expected_rgb=24'h0;
                 if(inside_image&&!invalid) begin
                     if(sprite_hit) expected_rgb=expand(sprite_pixel);

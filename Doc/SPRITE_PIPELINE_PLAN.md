@@ -1,7 +1,7 @@
 # Hack+ frame-stable sprite DMA plan
 
-Existing sprite_engine is a sketch with direct cross-clock raster and
-unowned word handshakes; it is not wired to scanout. Preserve the 16
+The original sprite_engine was a sketch with direct cross-clock raster and
+unowned word handshakes; it was not wired to scanout. Preserve the 16
 descriptors at 0x6100 + 8*n, 16x16 8bpp tiles (128 words, high byte
 first), leftmost top-left image-relative (512×256), flip X/Y, color
 key, sprite 0 highest eligible priority. Flags[3] behind background:
@@ -71,3 +71,23 @@ origin flags deadline miss. Tile-error mask sticky in system; no
 cross-domain raw error OR used for control. Logical independent
 cache ownership/2 full raster tests passed; physical CDC/placement/
 RAM packing and actual shared bus deadlines still require test.
+
+## M3f4 — actual top and five-master integration
+
+The Hack+ top now instantiates `atlas_sprite_pipeline` in place of
+legacy `sprite_engine`; read-only Q16 sprite DMA is master 4 alongside
+CPU bank, blitter, video and PCM. The renderer exports background
+opacity from tagged background only, without a feedback path from
+the composed sprite. A correctly tagged sprite can overlay a missing
+background while the independent underflow remains asserted. Classic
+and 1bpp cannot generate sprite overlays. All six write-only descriptor
+registers retain addresses and semantics. HPS-loaded real Hack code
+configures a sprite and color commit in actual XSD PHY fixture,
+reads/publishes 128 words, and checks first visible HDMI RGB against
+independent XSD data. Shared mode reset clears sprite cache. Separately,
+full 50/25MHz four-frame XSD command fixture with 16 sprite tiles, four
+PCM voices and two saturated contenders: 524288 pixel checks, 4112
+visible sprite pixels, all 12860 audio samples and zero missed pixels;
+fully stressed color frame serves 13765/13764 competitor responses.
+Both SDRAM chips refresh, max modeled gap 267 clocks. This is logical
+command-level proof, not actual FPGA placement/CDC/board timing.
