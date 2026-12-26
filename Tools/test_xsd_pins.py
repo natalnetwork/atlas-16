@@ -50,5 +50,5 @@ expected_qsf={"SDRAM_"+re.sub(r"^(DQ|BA|A)(\d+)$",r"\1[\2]",r["xsd_signal"]):r["
               for r in rows if r["fpga_pin"]}
 assert {name:pin for pin,name in bindings if name.startswith("SDRAM_")}==expected_qsf
 assert not re.search(r"-to\s+\{",qsf)
-assert "AS INPUT TRI-STATED" in qsf
+assert 'RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED"' in qsf
 print("PASS XSD diagnostic QSF: exact 36 reviewed SDRAM IOs plus 8 board IOs; no duplicated or extra SDRAM pins.")

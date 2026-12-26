@@ -285,3 +285,14 @@ protokoll-fail-stop. 4.573 Checks PASS, 141 req/2193 stage writes
 inkl. Tests aller 16 aktiven (128 req/2048 Worte), overflow/error,
 held publish, zwei cancel-Fälle, malformed und Reset. Mutation stale
 Writes FAIL. Noch keine Pixelcache-Bankownership/CDC/Top.
+
+## 2026-12-26 — M3e10 HF2 (real Quartus Fit, timing retry)
+Grafikdiagnose beim Nutzer in Quartus real kompiliert; Fitter und
+Assembler PASS, .sof erzeugt, 695 ALMs (~2%), 2 RAM blocks.
+Pinprüfung 41/41 korrekt 3,3V. XSD-Pads tatsächlich Weak Pull-up
+statt rein hochohmig; Hold -0,079ns fast -40°C, TNS -0,459.
+Kein Bitstream-Load freigegeben. HF2 korrigiert Unused Pin
+Setting, Standard Fit/seed2/router MAX und explizite HDMI
+Ausgangstiming-Constraints mit offenem Board-Skewbudget. Zweite
+Timing-Kompilierung noch unbestätigt. XSD/sprite Entwicklung
+läuft unabhängig weiter.

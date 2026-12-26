@@ -127,3 +127,9 @@ M3f1: separat geprüfter Sprite-Compositor; Tileframe-Cache,
 Descriptor-Snapshot, echter DMA und Besitzübergabe über CDC,
 Mehrmasterlast mit 16 aktiven Sprites und physischer Scanout
 noch offen.
+
+M3e10-HF2: User-Quartus-Build erfolgreich, Pinout 41/41 korrekt,
+Hold -0,079ns und bisherige externe Portpfade offen. Korrigierter
+QSF/SDC-Patch zum Rebuild zugestellt. Kein Laden bis neuer
+Pin-/Timingbericht geprüft; externe Delaybudgets und I2C-/CDC-
+Timing bleiben separat zu prüfen.

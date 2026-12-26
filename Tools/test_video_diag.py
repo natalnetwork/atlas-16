@@ -30,7 +30,7 @@ def main():
     sources = [(project / s).resolve() for s in re.findall(
         r"^set_global_assignment -name SYSTEMVERILOG_FILE (\S+)$", qsf, re.M)]
     assert len(sources) == 13 and all(s.is_file() for s in sources)
-    assert "AS INPUT TRI-STATED" in qsf
+    assert 'RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED"' in qsf
     # Quartus 25.1 reads QSF -to braces as literal node-name characters.
     assert not re.search(r"-to\s+\{", qsf), "literal braces in Quartus node names"
     # '?' immediately after a sized number is lexed as an x/z digit by Quartus.

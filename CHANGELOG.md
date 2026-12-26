@@ -197,3 +197,7 @@ Image-relative Clip/Flip/Color-Key und Frame/Rastertag.
 ## 2026-12-26 — M3f2
 Isolierter frame-stabiler 16-Tile-Q16-Loader mit Snapshot/Range-
 Prüfung, valid/error mask, cancel/drain und Stage-Publish-Protokoll.
+
+## 2026-12-26 — M3e10-HF2
+Realer Video-Fitter-PASS ausgewertet (Timing noch FAIL),
+Fitter-Effort/Seed/Unused-Pin-Setting und HDMI-Delayprofil ergänzt.

@@ -415,3 +415,22 @@ writes), malformed early-last sticky fault und shared-reset
 recovery. 141 req/2193 Writes, 8 Starts/3 Aborts/5 Commits.
 Mutation stale Writes bei Cancel erzeugt FAIL. Nur isolierter
 Systemdomain-Loader, keine Bankownership/CDC oder Synthese.
+
+## 2026-12-26 — M3e10 real Quartus build HF1 / timing profile HF2
+Real build Quartus 25.1std.0 Lite: Analysis & Synthesis,
+Fitter and Assembler successful, actual .sof produced.
+695/41910 ALMs (2%), 741 registers, 8192 block-memory bits
+(two RAM blocks), 41 IOs, 1 DSP. All 41 fitted pin names,
+package-pin assignments, 3.3V LVTTL checked against QSF.
+All XSD GPIO0 pads unused input with WEAK_PULLUP (not requested
+pure tristate), so do not load yet. TimeQuest clocks clk_50/clk_25,
+worst setup +2.866/+12.847 ns; hold clk_50 fast -40°C
+-0.079 ns, TNS -0.459; other listed corners positive.
+6 async/external input ports and 36 output ports unconstrained.
+Fitter All Paths hold optimization already default, Auto Fit
+seed1. HF2 requests Standard Fit, MAXIMUM router optimization,
+seed2, explicitly RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP
+AS INPUT TRI-STATED (also XSD diagnostic), forwarded HDMI
+generated inverted clock and ADV7513 video tSU1.8/tH1.3
+plus provisional 2ns external skew budget. No fake SDC exceptions
+or timing pass claim. Rebuild/report requested, no physical load.

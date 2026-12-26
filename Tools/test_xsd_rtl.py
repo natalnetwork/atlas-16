@@ -56,7 +56,7 @@ def main():
         qsf = (root / "Hardware/sdram_selftest/xsd_memdiag.qsf").read_text()
         import re
         assert not re.search(r"-to\s+\{", qsf)
-        assert "AS INPUT TRI-STATED" in qsf
+        assert 'RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED"' in qsf
         base = root / "Hardware/sdram_selftest"
         sources = [str((base / f).resolve()) for f in re.findall(r"^set_global_assignment -name SYSTEMVERILOG_FILE (\S+)$", qsf, re.M)]
         assert len(sources) == 6
