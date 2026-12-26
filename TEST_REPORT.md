@@ -578,3 +578,16 @@ registered one pulse per actual write not stuck command combinatorics.
 actual CPU reads six MMIO words, Classic isolated, invalid rejected,
 back-to-back staging write after command does not mutate/repeat
 committed snapshot. No battery RTC or physical SoC transfer claim.
+
+### HF3 actual first board graphics diagnostic (26.12.2026 14:31–14:32 Natal)
+User completed the volatile JTAG configuration of the timing-reviewed
+HF3 SOF on the actual DE10-Nano. User provided a monitor photo showing
+the centered 16×16 RGB332 tile matrix (black initial tile merges with
+border), consistent with the pattern; user confirmed the requested
+LED check under stress/slow switches: heartbeat 0, last good 1,
+competitors 4 and I2C done 5, no underflow 2 or error 3. Physical
+HDMI video and independent on-FPGA synthetic backend contention
+acceptance PASS. Not a real XSD framebuffer or complete Hack+ core
+board test; the diagnostic intentionally uses an internal pattern
+and simulated bus traffic. External XSD RAM diagnostic next; no
+XSD bitstream load before connector, new real fit/pin/timing review.

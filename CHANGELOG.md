@@ -239,3 +239,7 @@ routing and actual CPU ISR verified. Five additive status masks.
 ## 2026-12-26 — M4c2
 Gregorian RTC binary calendar, atomic HPS date/time staging and
 one-shot write, legacy time update preserved; real CPU reads tested.
+
+## 2026-12-26 — M3e10-HF3 first actual board acceptance
+Volatile JTAG configuration and user-confirmed HDMI RGB332 matrix /
+synthetic bus contention diagnostic on physical DE10-Nano passed.

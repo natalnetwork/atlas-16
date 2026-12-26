@@ -70,3 +70,7 @@ UART/GPIO validation open. Next RTC/time contract and storage transport.
 
 M4c2 RTC Gregorian calendar/HPS date-time atomic update logically PASS;
 next storage transport/SD approach; real HPS bridge and board pending.
+
+M3e10-HF3 actual video diagnostic on DE10-Nano PASS (user monitor/LED
+confirmation including synthetic contention). Physical XSD25 RAM test
+is next; full Hack+ FPGA integration remains separately gated.

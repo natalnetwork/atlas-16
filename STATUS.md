@@ -396,3 +396,12 @@ kombinatorischem gehaltenem Kommando; gültiger Update setzt Subsecond
 Phase zurück. 104 isolierte + 13 echter Top/HPS/CPU Checks, 5 Updates
 PASS inkl direkt aufeinanderfolgender HPS-Schreibvorgänge; Classic
 isoliert. Alte CPU-Adressen unverändert; echte HPS-Bridge-Abnahme offen.
+
+### M3e10-HF3 real board milestone (14:32 Natal)
+Flüchtiger JTAG-Load auf realem DE10-Nano erfolgreich. Monitorfoto:
+zentrierte 16×16 RGB332-Farbmatrix plausibel vollständig; Benutzer
+bestätigt erwarteten FPGA-LED-Check für Stress/Slow-Test, keine
+Underflow-/Error-Anzeige. Physische HDMI-Ausgabe und interne
+Test-Backend-Buslastdiagnose bestanden. SDRAM und vollständiges
+Hack+-Top sind gesonderte Hardware-Gates. XSD25 RAM-Diagnose als
+separates Quartus-Projekt zur Compile-/Pin-/Timingprüfung geliefert.

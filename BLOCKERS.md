@@ -164,3 +164,7 @@ physische Terminal-Verbindung noch nicht freigegeben/getestet.
 
 M4c2: RTC Kalender und HPS/CPU-MMIO logisch abgenommen; reale
 50MHz-RTC-Genauigkeit/PLL- und HPS-Bridge-Integration weiter offen.
+
+M3e10-HF3 physical standalone HDMI/color/contender diagnostics PASS;
+actual external SDRAM contention and full Hack+ board build still open.
+XSD25 RAM project must pass connector, fit/pin/turnaround/timing review.
