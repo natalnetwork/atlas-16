@@ -8,7 +8,7 @@ lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 | M0 | Geprüfter Ausgangscommit, Werkzeugliste, Host-Smoke, Blocker und lokale Roadmap | Ausgangsstand erfasst; vollständige FPGA-Toolchain offen |
 | M1 | Original-Hack CPU/ROM/RAM/Screen/KBD, Instruktions- und Referenzvergleich, Moduswahl nur beim Reset | M1a–h logisches M1-Gate PASS (Host und RTL); Qsys-/CDC-/Vendor-/Synthese-/Board-/Originalprogramm-Abnahme offen |
 | M2 | verifizierter externer SDRAM-Modulaufbau, Controller, Bankfenster, Arbiter, DMA; Speicher-/Refresh-/Backpressure-Tests | M2a Map, M2b Bankadapter, M2c CPU-Hold/Retirement, M2d1 CPU–Bank-Bridge, M2d2 Topintegration mit Fehler-Responder logisch PASS; M2e1 Mehrmaster-Arbiter isoliert logisch PASS; M2e2 logisches Speichermodell mit konkurrierendem Master PASS; M2f1 DMA-Wortbridge isoliert PASS; M2f2 gemeinsamer Top-Bus und M2f3/M3a Blitter FILL/COPY/STAMP mit odd pixel logisch PASS; weitere Geräte/physisches Modul offen |
-| M3 | kompatibles 512×256-Video, 256 Farben, Sprites, Blitter, Double Buffering; 640×480 nur nach Bandbreite/Timing | M3a Blitter-Pixel-RMW, M3b getaggter Scanout, M3c Frame-Commit und M3d1 Line-Slot logisch PASS; Pool/Prefetch/Sprites und physische CDC offen |
+| M3 | kompatibles 512×256-Video, 256 Farben, Sprites, Blitter, Double Buffering; 640×480 nur nach Bandbreite/Timing | M3a Blitter-Pixel-RMW, M3b getaggter Scanout, M3c Frame-Commit und M3d2 Line-Pool/Renderer logisch PASS; Prefetch/Sprites und physische CDC offen |
 | M4 | PSG/PCM, Peripherie (Timer, RTC, UART, SPI, SD, HPS-Eingabe); optional OPL3/MIDI nach Machbarkeit und Lizenz | Teilmodule vorhanden, nicht integriert |
 | M5 | Boot, ABI, HAL, Kernel auf Hack+; HPS nur Helfer | offen |
 | M6 | CLI, Dateisystem, Programme, Ereignisse | offen |
@@ -22,4 +22,4 @@ lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 | M10 | reproduzierbare Gesamtsynthese, reale DE10-Nano Hardware-Abnahme inklusive Druck und Release 1.0 | offen |
 | M11 | optional Atlas C89/C90 nach Kernrelease | offen |
 
-Nächste kleine Aufgabe: M3d2 Linebuffer-Pool, getaggte Renderer-Auswahl und synchroner Read-Lookahead, danach Prefetch-/Busintegration und Bandbreite; M3b Scanout und M3c Frame-Commit logisch verifiziert. M1-Hardwarefreigabe bleibt gesondertes Gate; Stage-A-KBD-Conduit benötigt neue Qsys-Generierung, MLAB-Ressourcen/Timing und Gesamtsynthese separat.
+Nächste kleine Aufgabe: M3e1 kohärente Frame-Descriptor-Mailbox Pixel→System, dann Prefetch-Scheduler/Busintegration und Bandbreite; M3b Scanout und M3c Frame-Commit logisch verifiziert. M1-Hardwarefreigabe bleibt gesondertes Gate; Stage-A-KBD-Conduit benötigt neue Qsys-Generierung, MLAB-Ressourcen/Timing und Gesamtsynthese separat.

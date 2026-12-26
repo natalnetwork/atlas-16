@@ -84,3 +84,5 @@ M3c — Frame-Commit, nur Hack+ (alle Werte Wortadressen):
 Reset: 1bpp, Base 0, Paletten 00/FF, Status 0. Commit gilt ab nächster Frame-Grenze nach vollständiger Destination-Capture, nicht während eines Frames. Invalid bedeutet Base+8191 (1bpp) bzw. +65535 (8bpp) > 0x3FFFFFF; Frame bleibt schwarz und erzeugt keine Lookup-Anforderungen. Kein Speicherinhalt-/Unterlauf-PASS aus dem Status ableiten. Classic liest auch neue Adressen als 0, Writes wirkungslos. Kein CPU-only Reset des VGA-Zustands.
 
 M3d1: Kein neues MMIO. Zeilenpuffer-Daten kommen später aus 26-Bit-Wortadressen der aktiven Frame-Konfiguration; Slot-Descriptor enthält absolute Basis, Frame-ID, relative Zeile 0..255 und Mode. 1bpp 32 Worte/Zeile (Bit0-links), 8bpp 256 Worte/Zeile (High-Byte-links). Vorprüfung base+31/255 vermeidet Überschreiten des Wortadressraums. CPU-Frame-Commit-ABI unverändert; Slot standalone.
+
+M3d2: kein neues MMIO; Pool prüft Slot-Base gegen aktive Frame-Base + relative Zeile × 32/256 Wortadressen und Mode/Frame-Tag. 0x6006/0x6007 Frame-Commit-ABI unverändert, Unterlaufdiagnose intern. Alle Slotzugriffe bleiben im aktuellen Frame und geprüften Wortadressbereich.

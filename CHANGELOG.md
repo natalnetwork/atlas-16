@@ -87,3 +87,7 @@
 ## 2026-12-26 · M3d1
 - Eigenständiger Dual-Clock-Zeilenpuffer-Slot mit exklusiver Ownership, vollständigem Fill, getaggtem synchronem Read, Release/Abort/Reset.
 - 2.764 RTL-Checks bestanden. Pool, Lookahead und echter Speicher-Prefetch folgen; derzeit keine physische Display-Abnahme.
+
+## 2026-12-26 · M3d2
+- Zwei-Slot-Pool mit exakter Descriptorprüfung, Zeilen-Source-Lock, Stale-/Duplicate-Release und synchronem Read-Lookahead zum Raster.
+- 11.921 Prüfungen / 4.608 Bildpixel mit echtem Renderer bestanden. Prefetch und physischer Displaypfad folgen.
