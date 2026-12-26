@@ -55,7 +55,7 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module hps_mailbox (
+module hps_mailbox #(parameter RESET_HALT=0) (
     input  logic        clk,
     input  logic        rst,
 
@@ -152,7 +152,7 @@ module hps_mailbox (
             mb_status   <= 8'h00;
             mb_addr     <= '0;
             mb_data     <= '0;
-            cpu_rst<=0;cpu_halt<=0;rom_wr_en<=0;rom_wr_addr<=0;rom_wr_data<=0;
+            cpu_rst<=0;cpu_halt<=RESET_HALT!=0;rom_wr_en<=0;rom_wr_addr<=0;rom_wr_data<=0;
             mb_rtc      <= '0;
             mb_rtc_date <= {16'd2026,8'd1,8'd1};
             rtc_update<=0;rtc_update_date<=0;

@@ -302,3 +302,27 @@ actual boot/reservation readiness. `Tools/audit_hps_ddr_fit.py ARCHIVE.zip`
 accepts optional `--hps-margin CSV` if Quartus saves HPS P0 margin in a
 separate directory. It reviews numeric margins and physical pin report,
 not SOF electrical proof; inspect detailed warnings separately.
+
+### M3h5a — full board source integration and host-controlled boot
+
+The source-only `Hardware/hps_ddr_board/atlas_hps_ddr_board_top.sv`
+connects the tested Atlas core to the same protected, generated HPS system
+as the isolated diagnostic. It exposes no XSD pins or direct raw DDR
+master. The capability controller holds the client in reset until an
+explicit ARM/readback/START sequence. Revocation holds the client again;
+the separate DDR transaction tracker drains accepted replies before
+ownership can be released. The full profile identifies itself as ATD1
+while held; word 11 reads the accepted native line base during that hold.
+Legacy mailbox semantics resume after START. An opt-in power-on CPU
+halt prevents instruction execution from uninitialized ROM after release;
+the trusted host must load the ROM and explicitly issue RUN. Default
+Classic and existing test profiles retain their original boot behavior.
+
+Tests: 70 legacy/core RTL regression cases; actual top DDR path 1917
+checks; reset-safe bridge 27 checks; optional initial CPU halt 11 checks.
+Both wrappers elaborate against the exact 99 generated HPS port
+declarations, with 64 reused physical HPS bindings; this is interface
+elaboration, not a Quartus fit or board test. The full board wrapper has
+no physical QSF yet: standalone DDR pin/electrical review, firmware/Linux
+boot reservation, physical DDR diagnostic, HDMI and external GPIO
+validation remain prerequisites. No full-board SOF is supplied.

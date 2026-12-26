@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def main():
     hw=ROOT/'Hardware';tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl'
     with tempfile.TemporaryDirectory() as d:
-        for name,sources in [('tb_ddr_client_bridge',[hw/'atlas_ddr_client_bridge.sv']),('tb_atlas_ddr_top',sorted(x for x in hw.glob('*.sv') if not x.name.startswith('tb_')))]:
+        for name,sources in [('tb_ddr_client_bridge',[hw/'atlas_ddr_client_bridge.sv']),('tb_atlas_ddr_top',sorted(x for x in hw.glob('*.sv') if not x.name.startswith('tb_'))),('tb_atlas_boot_hold',sorted(x for x in hw.glob('*.sv') if not x.name.startswith('tb_')))]:
             dest=Path(d)/f'{name}.vvp'
             subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-DATLAS_BEHAVIORAL_XSD_PHY','-I',str(hw),'-s',name,'-o',str(dest),*map(str,sources),str(hw/f'{name}.sv')],check=True)
             subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(dest)],check=True)

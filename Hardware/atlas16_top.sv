@@ -26,7 +26,7 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0) (
+module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -496,7 +496,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0) (
         .hps_offset(HPS_LW_ADDR[3:0]),.hps_wdata(HPS_LW_WDATA),
         .hps_rdata(hps_storage_rdata)
     );
-    hps_mailbox mailbox_inst (
+    hps_mailbox #(.RESET_HALT(HPS_BOOT_HALT)) mailbox_inst (
         .clk        (clk),
         .rst        (rst),
         .hps_addr   (HPS_LW_ADDR),
