@@ -331,3 +331,41 @@ registers removed; fitter reports actual mismatch and pixel-data
 paths. Same reviewed HF1 approved for the full standalone,
 destructive volatile SDRAM JTAG diagnostic. Actual DONE/display
 and memory data result still pending.
+
+### M3e17e — full 50 MHz physical result and controlled 25 MHz diagnostic
+
+The actual standalone HF1 HDMI output showed DONE - ERRORS,
+pattern 4/4, final word address 0x03FFFFFF, written = verified =
+0x10000000 (268,435,456 each), errors 0x0B800034 (192,938,036
+mismatched *comparisons*, 71.875%). First mismatch pattern 1,
+word 0x00000000 expected A5A5, actual A1A4 (XOR 0401);
+last pattern 4, word 0x0399B877 expected A6A5, actual E6A5
+(XOR 4000). The complete scanner and independent real HDMI status
+are functional. Physical SDRAM failed. Bit14 in the fourth
+high-address pattern is constant across the target address range,
+so the last mismatch cannot be explained solely by an address
+alias under that pattern; root cause remains undetermined.
+
+The official [MiSTer MemTest source](https://github.com/MiSTer-devel/MemTest_MiSTer/blob/master/memtest.sv)
+provides selectable frequencies via reconfigured PLL from 45 to
+167 MHz; its [README](https://github.com/MiSTer-devel/MemTest_MiSTer)
+recommends zero errors at least at 130 MHz and supports independent
+chip selection. Atlas's 50 MHz is deliberately conservative.
+An independent MiSTer memory test at 50 MHz for both chips would
+distinguish module/connection faults from our controller; actual
+module performance still unknown. No reference design RTL copied.
+
+First controlled comparison changes only memory clock to 25 MHz,
+keeping the exact four patterns, raw PHY and R2 transfer worker;
+HDMI remains 25 MHz and its I2C controller 50 MHz. Existing
+FULL-HF1 archive hash pinned by `Tools/package_xsd_slow_diag.py`.
+Use the same divider for the memory domain and reset; update actual
+forwarded SDRAM clock SDC relationship. The refresh scheduler cutoff
+is tightened to 70 cycles and fault cutoff to 160 (unchanged 10,000
+cycle initial power wait is more conservative in time). This is
+necessary: original 50 MHz refresh profile at 25 MHz fails an
+independent 175-cycle (7 us) limit. New 25 MHz package passes two
+5.4/14 ns PHY fixtures, 102,890 checks each, max busy 85 cycles,
+max per-chip refresh gap 168 cycles (6.72 us), plus combined full
+scanner/HDMI top simulation. New actual Fitter/pin/timing review
+required; 25 MHz is diagnostic only, no final system-frequency change.

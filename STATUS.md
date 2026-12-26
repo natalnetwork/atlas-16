@@ -484,3 +484,12 @@ registered responses and ABI identity. 1274 independent agent
 checks and 15,329 real RTL/C co-sim checks PASS. Proposed 0x9000
 128-byte aperture is disjoint from existing Stage A source map;
 separate derivative Qsys source, not generated. No live HPS writes.
+
+## 2026-12-26 — M3e17e real full scan / 25 MHz comparison
+
+FULL-HF1 physical monitor: complete 268,435,456 comparisons,
+192,938,036 mismatches (71.875%), first A5A5 -> A1A4 at word zero,
+last A6A5 -> E6A5 at 0x0399B877. No SDRAM PASS. Independent HDMI
+works; exact same scanner/controller at 25 MHz with safely rescaled
+refresh generated for discriminating timing versus other faults.
+25 MHz simulations PASS, actual compile/test pending.

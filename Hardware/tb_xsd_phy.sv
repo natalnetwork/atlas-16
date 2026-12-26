@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
-module tb_xsd_phy #(parameter real READ_DELAY_NS=14.0);
+module tb_xsd_phy #(parameter real READ_DELAY_NS=14.0, parameter integer CLOCK_HALF_NS=10, parameter integer REFRESH_LIMIT=350);
     reg clk=0,rst=1,req_valid=0,req_write=0,rsp_ready=0;
-    always #10 clk=~clk;
+    always #(CLOCK_HALF_NS) clk=~clk;
     reg [25:0] req_addr=0;
     reg [15:0] req_wdata=0;
     reg [5:0] req_len=0;
@@ -31,7 +31,7 @@ module tb_xsd_phy #(parameter real READ_DELAY_NS=14.0);
         .req_write(req_write),.req_wdata(req_wdata),.req_len(req_len),.rsp_valid(rsp_valid),.rsp_ready(rsp_ready),
         .rsp_data(rsp_data),.rsp_error(rsp_error),.rsp_last(rsp_last),.initialized(initialized),.deadline_fault(fault),
         .traffic_busy(busy),.cmd(cmd),.chip(chip),.addr(addr),.bank(bank),.dq_oe(dq_oe),.dq_out(dq_out),.dq_sample(dq_sample));
-    xsd_command_model model(.clk(sdram_clk),.rst(rst),.cmd(sdram_cmd),.chip(sdram_cs),
+    xsd_command_model #(.REFRESH_LIMIT(REFRESH_LIMIT)) model(.clk(sdram_clk),.rst(rst),.cmd(sdram_cmd),.chip(sdram_cs),
         .addr(sdram_addr),.bank(sdram_bank),.dq_oe(phy.oe_q),.dq_out(sdram_dq),
         .dq_sample(device_data),.dq_read_valid(device_data_valid));
     integer checks=0,i,j,max_busy=0,age=0,requests=0,responses=0;

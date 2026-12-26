@@ -2,7 +2,7 @@
 // Models 2 chips, one globally active row (conservative controller contract),
 // CL3 plus registered PHY delivery. Not a device or electrical timing model.
 `timescale 1ns/1ps
-module xsd_command_model #(parameter REGISTER_PHY_OUTPUT=0) (
+module xsd_command_model #(parameter REGISTER_PHY_OUTPUT=0, parameter integer REFRESH_LIMIT=350) (
     input wire clk,rst,
     input wire [2:0] cmd,
     input wire chip,
@@ -63,7 +63,7 @@ module xsd_command_model #(parameter REGISTER_PHY_OUTPUT=0) (
             device_sample<=16'hxxxx; device_valid<=0;
             if(tick<=10000) ck(cmd==NOP&&addr[12:11]==2'b11&&!dq_oe,"power-up NOP/masked/high-Z");
             if(step[0]==4&&step[1]==4) begin
-                ck(tick-last_refresh[0]<=350&&tick-last_refresh[1]<=350,"per-chip refresh deadline even when bus client stalls");
+                ck(tick-last_refresh[0]<=REFRESH_LIMIT&&tick-last_refresh[1]<=REFRESH_LIMIT,"per-chip refresh deadline even when bus client stalls");
             end
             // DQM read mask is pipelined before data; require it deasserted
             // from READ through the whole eight-word read window.
@@ -124,7 +124,7 @@ module xsd_command_model #(parameter REGISTER_PHY_OUTPUT=0) (
                             ck(!opened&&tick-last_pre[chip]>=2&&tick-last_refresh[chip]>=4,"REF safe closed banks and tRP/tRFC");
                             gap=tick-last_refresh[chip];
                             if(gap>max_refresh_gap) max_refresh_gap=gap;
-                            ck(gap<=350,"REF interval bounded");
+                            ck(gap<=REFRESH_LIMIT,"REF interval bounded");
                             last_refresh[chip]=tick;
                             if(chip)refresh_count1=refresh_count1+1;
                             else refresh_count0=refresh_count0+1;

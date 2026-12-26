@@ -657,3 +657,11 @@ Physical display/SDRAM data test pending.
 1274 bus agent assertions, 15329 C/Avalon/sector RTL co-sim checks
 and 15325 raw co-sim checks. No Platform Designer generated system,
 pin/timing or actual HPS proof.
+
+### M3e17e
+Actual 50 MHz monitor: DONE-ERRORS; all four patterns, full word
+counts, 0x0B800034 comparisons mismatch. 25 MHz derivative: exact
+R2 PHY/worker/scanner preserved, two PHY simulations 102890 checks
+each, max refresh gap 168 cycles / 6.72us, max busy 85 cycles;
+768028 top/forwarded clock assertions, 917222 model checks. Actual
+25 MHz timing/board report not yet received.
