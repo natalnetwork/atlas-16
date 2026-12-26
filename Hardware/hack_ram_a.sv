@@ -8,7 +8,7 @@
 //
 // Implementiert den Datenspeicher-Adressraum für Stufe A:
 //
-//   0x0000–0x3FFF  RAM  (16 KB, Hack-kompatibel)
+//   0x0000–0x3FFF  RAM (16384 × 16-bit = 32 KiB, Hack-kompatibel)
 //   0x4000–0x5FFF  Framebuffer (8192 × 16-bit, 512×256 Pixel @ 1bpp)
 //   0x6000         Keyboard (read-only, Hack-kompatibel)
 //   0x6001–0x7FFF  Peripherie-Register (werden an Toplevel weitergereicht)
@@ -67,10 +67,12 @@ module hack_ram_a (
     localparam logic [15:0] PER_END  = 16'h7FFF;
 
     // -------------------------------------------------------------------------
-    // RAM: 16 KB — MLAB Simple Dual-Port (asynchroner Lesepfad)
+    // RAM: 32 KiB — MLAB Simple Dual-Port (asynchroner Lesepfad)
     // Schreib- und Leseadresse sind strukturell getrennte Ports → MLAB-Inferenz
     // -------------------------------------------------------------------------
-    logic [15:0] ram_data;
+    logic [15:0] ram_data, fb_cpu_data;
+    logic fb_write_en;
+    assign fb_write_en = !rst && write_en && (address >= FB_START) && (address <= FB_END);
 
     mlab_sdp #(
         .WIDTH  (16),
@@ -80,13 +82,13 @@ module hack_ram_a (
         .clk    (clk),
         .wraddr (address[13:0]),
         .wrdata (data_in),
-        .wren   (write_en && (address <= RAM_END)),
+        .wren   (!rst && write_en && (address <= RAM_END)),
         .rdaddr (address[13:0]),  // gleicher Wert, aber strukturell getrennter Port
         .rddata (ram_data)
     );
 
     // -------------------------------------------------------------------------
-    // Framebuffer: 8 KB — MLAB Simple Dual-Port
+    // Framebuffer: 16 KiB content — two mirrored MLAB Simple Dual-Ports
     // Schreiben: CPU (address[12:0])  — Lesen: VGA (fb_rd_addr, immer anders)
     // -------------------------------------------------------------------------
     mlab_sdp #(
@@ -97,9 +99,25 @@ module hack_ram_a (
         .clk    (clk),
         .wraddr (address[12:0]),
         .wrdata (data_in),
-        .wren   (write_en && (address >= FB_START) && (address <= FB_END)),
+        .wren   (fb_write_en),
         .rdaddr (fb_rd_addr),   // VGA-Leseadresse — strukturell getrennt
         .rddata (fb_rd_data)
+    );
+
+    // Both copies receive exactly the same writes. The CPU copy supplies the
+    // second independent read address; the display copy retains the original
+    // read port. Physical MLAB capacity/timing still needs Quartus validation.
+    mlab_sdp #(
+        .WIDTH  (16),
+        .DEPTH  (8192),
+        .AWIDTH (13)
+    ) u_fb_cpu (
+        .clk    (clk),
+        .wraddr (address[12:0]),
+        .wrdata (data_in),
+        .wren   (fb_write_en),
+        .rdaddr (address[12:0]),
+        .rddata (fb_cpu_data)
     );
 
     // -------------------------------------------------------------------------
@@ -107,7 +125,7 @@ module hack_ram_a (
     // -------------------------------------------------------------------------
     assign per_addr  = address;
     assign per_data  = data_in;
-    assign per_write = write_en && (address > KBD_ADDR) && (address <= PER_END);
+    assign per_write = !rst && write_en && (address > KBD_ADDR) && (address <= PER_END);
 
     // -------------------------------------------------------------------------
     // CPU-Lesemultiplexer (kombinatorisch)
@@ -116,7 +134,7 @@ module hack_ram_a (
         if (address <= RAM_END)
             data_out = ram_data;
         else if (address >= FB_START && address <= FB_END)
-            data_out = 16'h0000;        // Framebuffer: write-only für CPU
+            data_out = fb_cpu_data;     // klassisches Screen-Readback
         else if (address == KBD_ADDR)
             data_out = keyboard_in;
         else if (address <= PER_END)

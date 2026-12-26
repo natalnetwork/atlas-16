@@ -15,3 +15,7 @@
 ## 2026-12-25 · M1c
 - Icarus-Simulator lokal verfügbar, reproduzierbarer CPU-Differentialtest mit 41.155 Vektoren und fehlschlagendem Exit.
 - CPU-Datenadresse auf 15 Bit begrenzt (Port unverändert), Schreibfreigabe bei Reset gesperrt; ursprüngliche Abweichung reproduziert und isoliert behoben.
+
+## 2026-12-25 · M1d
+- Vollständige RAM/Screen/KBD-Decoder-Regressionsbench (73.769 Checks) einschließlich echter CPU-Screen-RMW.
+- Stage A Screen CPU-Readback über gespiegeltes Array, erweiterter Mono-Screen CPU-read/write; Reset-Write-Sperren. Verhaltensmodell für Simulator, Quartus-Pfad unverändert.

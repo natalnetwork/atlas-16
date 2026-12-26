@@ -3,7 +3,7 @@
 //
 // Implementiert den vollständigen Datenspeicher-Adressraum:
 //
-//   0x0000–0x3FFF  RAM (16 KB, Hack-kompatibel)
+//   0x0000–0x3FFF  RAM (32 KiB, Hack-kompatibel)
 //   0x4000–0x5FFF  Framebuffer-Fenster (wird an VGA weitergereicht)
 //   0x6000         Keyboard (read-only, Hack-kompatibel)
 //   0x6001–0x6FFF  Peripherie-Register (werden weitergereicht)
@@ -51,11 +51,16 @@ module hack_ram (
     input  logic [15:0] per_read    // Lesedaten vom Peripherie-Decoder
 );
     // -------------------------------------------------------------------------
-    // RAM: 16 KB = 16.384 × 16-bit Worte
+    // RAM: 32 KiB = 16.384 × 16-bit Worte
     // Quartus inferiert M10K Block-RAMs
     // -------------------------------------------------------------------------
     localparam int RAM_SIZE = 16384;
     logic [15:0] ram [0:RAM_SIZE-1];
+    // CPU-visible storage for the existing mono Screen window. Only CPU
+    // writes exist here; extended DMA/graphics coherence is not implemented.
+    logic [15:0] framebuffer [0:8191];
+    logic [15:0] fb_cpu_data;
+    assign fb_cpu_data = framebuffer[address[12:0]];
 
     // -------------------------------------------------------------------------
     // Adressbereiche als lokale Parameter (verbessert Lesbarkeit)
@@ -70,8 +75,10 @@ module hack_ram (
     // Synchrones Schreiben in den RAM
     // -------------------------------------------------------------------------
     always_ff @(posedge clk) begin
-        if (write_en && address <= RAM_END)
+        if (!rst && write_en && address <= RAM_END)
             ram[address[13:0]] <= data_in;
+        if (fb_write)
+            framebuffer[address[12:0]] <= data_in;
     end
 
     // -------------------------------------------------------------------------
@@ -79,14 +86,14 @@ module hack_ram (
     // -------------------------------------------------------------------------
     assign fb_addr  = address[12:0];
     assign fb_data  = data_in;
-    assign fb_write = write_en && (address >= FB_START) && (address <= FB_END);
+    assign fb_write = !rst && write_en && (address >= FB_START) && (address <= FB_END);
 
     // -------------------------------------------------------------------------
     // Peripherie-Bus weiterleiten (kombinatorisch)
     // -------------------------------------------------------------------------
     assign per_addr  = address;
     assign per_data  = data_in;
-    assign per_write = write_en && (address > KBD_ADDR) && (address <= PER_END);
+    assign per_write = !rst && write_en && (address > KBD_ADDR) && (address <= PER_END);
 
     // -------------------------------------------------------------------------
     // Lesemultiplexer (kombinatorisch)
@@ -96,7 +103,7 @@ module hack_ram (
         if (address <= RAM_END)
             data_out = ram[address[13:0]];
         else if (address >= FB_START && address <= FB_END)
-            data_out = 16'h0000;    // Framebuffer ist write-only für CPU
+            data_out = fb_cpu_data; // klassisches Screen-Readback
         else if (address == KBD_ADDR)
             data_out = keyboard_in; // Hack Keyboard (0x6000)
         else if (address <= PER_END)

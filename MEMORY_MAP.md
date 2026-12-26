@@ -28,3 +28,5 @@ RAM 0000–3FFF RW, Screen 4000–5FFF RW, KBD 6000 RO (Schreibversuch ändert E
 M1b: Implizite Assembler-Variablen werden in RAM[16..16383] vergeben und dürfen den Screen nicht überlaufen. Alle A-Operanden maximal 32767, unabhängig von der Quelle; PAD_CONNECTED = Datenmaske 0x8000, keine Adresse und kein A-Literal. Hardware-Registermap unverändert.
 
 M1c: Klassischer CPU-Datenadressport jetzt null-erweitertes A[14:0]; A[15] bleibt bei ALU-Operationen erhalten. RTL-Vektorvergleich bestätigt Adressalias und alte A-Adresse für gleichzeitig schreibende Instruktionen. Vollständige Speicherdecoder-/Screen-/KBD-Integration steht aus.
+
+M1d: beide Decoder liefern lesen/schreiben für 0000–3FFF RAM und 4000–5FFF Mono-Screen, 6000 KBD read-only (Test am Eingangsport); Stage-A-CPU/VGA erhalten gespiegelte Wortwerte. 6001–7FFF weiterhin Peripherie-Weiterleitung gemäß bisheriger Schnittstelle; klassische Modusisolierung offen. Bei Reset keine Speicher-/Peripherieschreibzugriffe. 8000–FFFF am physischen Decoderport liefern Diagnosewert 0xDEAD, reguläre CPU gibt solche Adressen nicht aus. Keine neue Registerbelegung.

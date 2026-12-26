@@ -43,6 +43,17 @@ module mlab_sdp #(
     input  logic [AWIDTH-1:0] rdaddr,
     output logic [WIDTH-1:0]  rddata
 );
+    // Simulation-only model of the required logical storage contract.
+    // Not an Intel primitive model: no claim about MLAB inference, registered
+    // address, collision timing, clock domains or device initialization.
+    // The default (Quartus) branch below remains unchanged.
+`ifdef ATLAS_BEHAVIORAL_RAM
+    logic [WIDTH-1:0] mem [0:DEPTH-1];
+    always_ff @(posedge clk) begin
+        if (wren) mem[wraddr] <= wrdata;
+    end
+    assign rddata = mem[rdaddr];
+`else
     // -------------------------------------------------------------------------
     // altsyncram: Simple Dual-Port, MLAB, asynchroner Lesepfad (Port B)
     //
@@ -95,5 +106,7 @@ module mlab_sdp #(
         .q_a           (),
         .eccstatus     ()
     );
+
+`endif
 
 endmodule

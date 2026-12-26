@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Run classic CPU differential simulation with a deterministic host oracle.
+"""Run classic CPU differential and memory decoder simulations.
 
 Usage: python3 Tools/test_hack_rtl.py [--iverilog-root /path/to/extracted/usr]
-The test drives the instruction and memory inputs; it does not simulate ROM,
-RAM, mode switching, top-level clocks or peripherals.
+CPU differential bench drives instruction and memory inputs. Memory bench
+adds Stage A and extended RAM/Screen/KBD decoders with the explicit behavioral
+MLAB contract. Neither bench simulates ROM, mode switching, top-level clocks
+or peripherals, nor is it proof of the Intel primitive timing.
 """
 from pathlib import Path
 import argparse
@@ -98,11 +100,15 @@ def main():
             for row in rows:
                 out.write(" ".join(f"{value:04x}" for value in row) + "\n")
         print(f"Generated {len(rows)} deterministic instruction vectors.", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors"):
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory"):
             image = work / f"{tb}.vvp"
-            run_checked(compiler + ["-g2005-sv", "-s", tb, "-o", image,
-                                    ROOT / "Hardware/hack_cpu.sv",
-                                    ROOT / f"Hardware/{tb}.sv"])
+            sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
+            flags = []
+            if tb == "tb_hack_memory":
+                flags = ["-DATLAS_BEHAVIORAL_RAM"]
+                sources.extend(ROOT / "Hardware" / name for name in
+                               ("hack_ram_a.sv", "hack_ram.sv", "mlab_sdp.sv"))
+            run_checked(compiler + ["-g2005-sv", "-s", tb, "-o", image] + flags + sources)
             run_checked(simulator + [image] +
                         ([f"+vectors={vf}"] if tb == "tb_hack_vectors" else []))
 
