@@ -2,16 +2,23 @@
 // SystemVerilog-2005. No ROM/RAM DUT and no hardware timing claim.
 `timescale 1ns/1ps
 module tb_hack_vectors;
-    logic clk, rst;
+    logic clk, rst, hold;
+    logic instruction_valid, mem_read_intent, mem_write_intent, retire;
     logic [15:0] instruction, mem_in, mem_out, mem_addr;
     logic mem_write;
     logic [14:0] pc;
-    hack_cpu dut (.clk(clk), .rst(rst), .instruction(instruction),
+    hack_cpu #(.STALLABLE(1)) dut (.clk(clk), .rst(rst), .hold(hold), .instruction(instruction),
+                  .instruction_valid(instruction_valid), .mem_read_intent(mem_read_intent),
+                  .mem_write_intent(mem_write_intent), .retire(retire),
                   .mem_in(mem_in), .mem_out(mem_out), .mem_addr(mem_addr),
                   .mem_write(mem_write), .pc(pc));
 
     reg [1023:0] path;
-    integer f, n, i, rc, errors;
+    integer f, n, i, rc, errors, j, stalled_edges, retirement_count;
+    logic stall_mode;
+    reg [15:0] old_a, old_d, saved_mem;
+    reg [14:0] old_pc;
+    always @(posedge clk) if(retire) retirement_count=retirement_count+1;
     reg [15:0] exp_addr, exp_write, exp_out, exp_a, exp_d, exp_pc;
 
     task edge_tick;
@@ -23,7 +30,8 @@ module tb_hack_vectors;
     endtask
 
     initial begin
-        clk = 0; rst = 1; instruction = 0; mem_in = 0;
+        clk = 0; rst = 1; hold = 0; instruction = 0; mem_in = 0;
+        stall_mode=$test$plusargs("stall"); stalled_edges=0; retirement_count=0;
         edge_tick;
         if (dut.reg_a !== 0 || dut.reg_d !== 0 || pc !== 0)
             $fatal(1, "Initial synchronous reset failed");
@@ -40,7 +48,38 @@ module tb_hack_vectors;
                          instruction, mem_in, exp_addr, exp_write,
                          exp_out, exp_a, exp_d, exp_pc);
             if (rc != 8) $fatal(1, "Malformed vector %0d (fields=%0d)", i, rc);
+            old_a=dut.reg_a; old_d=dut.reg_d; old_pc=pc;
+            if(stall_mode) begin
+                hold=1; #1;
+                for(j=0;j<(i%4);j=j+1) begin
+                    if(instruction_valid!==1 || retire!==0 || mem_write!==0 ||
+                       mem_read_intent!==(instruction[15] && instruction[12]) ||
+                       mem_write_intent!==(instruction[15] && instruction[3]) ||
+                       mem_addr!==exp_addr ||
+                       (instruction[15] && mem_out!==exp_out))
+                        $fatal(1,"stalled intent/address/data mismatch row %0d",i);
+                    edge_tick; stalled_edges=stalled_edges+1;
+                    if(dut.reg_a!==old_a || dut.reg_d!==old_d || pc!==old_pc)
+                        $fatal(1,"architectural update during hold row %0d",i);
+                end
+                // A future external memory may change mem_in while waiting.
+                // No invalid/pre-response value may update architectural state.
+                if(instruction[15] && instruction[12]) begin
+                    saved_mem=mem_in; mem_in=~saved_mem; #1;
+                    if(retire!==0 || mem_write!==0 || mem_read_intent!==1)
+                        $fatal(1,"unready input leaked a strobe row %0d",i);
+                    edge_tick; stalled_edges=stalled_edges+1;
+                    if(dut.reg_a!==old_a || dut.reg_d!==old_d || pc!==old_pc)
+                        $fatal(1,"unready input changed state row %0d",i);
+                    mem_in=saved_mem;
+                end
+                hold=0;
+            end
             #1;
+            if(instruction_valid!==1 || retire!==1 ||
+               mem_read_intent!==(instruction[15] && instruction[12]) ||
+               mem_write_intent!==(instruction[15] && instruction[3]))
+                $fatal(1,"qualified instruction intent row %0d",i);
             if (mem_addr !== exp_addr || {15'b0, mem_write} !== exp_write ||
                 (instruction[15] && mem_out !== exp_out)) begin
                 if (errors < 10)
@@ -65,7 +104,9 @@ module tb_hack_vectors;
         $fclose(f);
         // Board CPU reset contract: do not write memory while reset is asserted.
         instruction = 16'hefc8; // M=1
-        rst = 1; #1;
+        hold=stall_mode; rst = 1; #1;
+        if(instruction_valid!==0 || retire!==0 || mem_read_intent!==0 || mem_write_intent!==0)
+            $fatal(1,"reset suppresses instruction/intent/retirement");
         if (mem_write !== 0) begin
             $display("RESET: memory write asserted during reset");
             errors = errors + 1;
@@ -74,11 +115,13 @@ module tb_hack_vectors;
         if (dut.reg_a !== 0 || dut.reg_d !== 0 || pc !== 0)
             $fatal(1, "Final synchronous reset failed");
         if (errors) $fatal(1, "%0d CPU differential checks failed", errors);
-        $display("PASS: %0d CPU instruction vectors plus reset", n);
+        if(retirement_count!=n) $fatal(1,"retirement count %0d expected %0d",retirement_count,n);
+        if(stall_mode) $display("PASS: %0d CPU instruction vectors with %0d held edges plus reset",n,stalled_edges);
+        else $display("PASS: %0d CPU instruction vectors plus reset", n);
         $finish;
     end
     initial begin
-        #1000000;
+        #2000000;
         $fatal(1, "CPU differential test timeout");
     end
 endmodule

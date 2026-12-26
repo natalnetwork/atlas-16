@@ -124,7 +124,7 @@ endmodule
 // Modul: hack_cpu
 // Vollständige Hack CPU (kombiniert ALU + Register + PC-Logik)
 //
-// Schnittstelle entspricht exakt der Nand2Tetris Spezifikation:
+// Architektonische Hack-Schnittstelle; optionale Hold-/Intent-Signale:
 //   - instruction: 16-bit Instruktionswort vom ROM
 //   - mem_in:      16-bit Lesewert vom Datenspeicher (Memory[A])
 //   - reset:       synchroner Reset, setzt PC auf 0
@@ -136,17 +136,23 @@ endmodule
 module hack_cpu
     import hack_cpu_pkg::*;
 #(
-    parameter integer SYNC_ROM = 0  // 1: alternate synchronous fetch and execute
+    parameter integer SYNC_ROM = 0, // 1: alternate synchronous fetch and execute
+    parameter integer STALLABLE = 0 // 1: external hold freezes both phases
 )(
     input  logic        clk,
     input  logic        rst,          // synchroner Reset (active high)
+    input  logic        hold,         // effective only with STALLABLE=1
     // Instruction Memory Interface (ROM, read-only)
     input  logic [15:0] instruction,
     // Data Memory Interface (RAM + Memory-Mapped IO)
     input  logic [15:0] mem_in,       // Memory[A] Lesewert
     output logic [15:0] mem_out,      // Schreibwert
     output logic [15:0] mem_addr,     // 15-Bit-Adresse, 16-Bit-Port beibehalten
-    output logic        mem_write,    // Schreibfreigabe
+    output logic        mem_write,    // actual legacy write pulse on retirement
+    output logic        instruction_valid, // EXECUTE phase, independent of hold
+    output logic        mem_read_intent,   // C instruction selects M, not a bus strobe
+    output logic        mem_write_intent,  // C destination M, not a bus strobe
+    output logic        retire,            // commit on next rising edge
     // Program Counter
     output logic [14:0] pc            // 15-bit PC (max. 32K Instruktionen)
 );
@@ -160,14 +166,22 @@ module hack_cpu
     // A synchronous ROM produces the addressed word after a clock edge.
     // Hold the architectural state on FETCH, retire exactly once on EXECUTE.
     // Default remains the original direct-instruction core interface.
+    // Hold freezes architectural state and fetch/execute phase, not the ALU:
+    // the external controller must retain the resolved M value until retirement.
     logic execute_phase;
     logic execute_en;
+    logic effective_hold;
+    assign effective_hold = (STALLABLE != 0) && hold;
     always_ff @(posedge clk) begin
         if (rst) execute_phase <= 1'b0;
-        else if (SYNC_ROM != 0) execute_phase <= ~execute_phase;
-        else execute_phase <= 1'b0;
+        else if (!effective_hold) begin
+            if (SYNC_ROM != 0) execute_phase <= ~execute_phase;
+            else execute_phase <= 1'b0;
+        end
     end
-    assign execute_en = !rst && ((SYNC_ROM == 0) || execute_phase);
+    assign instruction_valid = !rst && ((SYNC_ROM == 0) || execute_phase);
+    assign retire = instruction_valid && !effective_hold;
+    assign execute_en = retire;
 
     // -------------------------------------------------------------------------
     // Instruktion dekodieren
@@ -204,7 +218,9 @@ module hack_cpu
     // -------------------------------------------------------------------------
     assign mem_out   = alu_out;
     assign mem_addr  = {1'b0, reg_a[14:0]};
-    assign mem_write = execute_en && (inst_type == C_INST) && c.dest[0];
+    assign mem_read_intent = instruction_valid && (inst_type == C_INST) && c.a_bit;
+    assign mem_write_intent = instruction_valid && (inst_type == C_INST) && c.dest[0];
+    assign mem_write = retire && mem_write_intent;
 
     // -------------------------------------------------------------------------
     // Sprunglogik (kombinatorisch)

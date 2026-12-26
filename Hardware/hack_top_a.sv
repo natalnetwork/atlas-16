@@ -317,6 +317,7 @@ module hack_top_a (
     hack_cpu #(.SYNC_ROM(1)) cpu_inst (
         .clk         (clk),
         .rst         (rst),
+        .hold        (1'b0),
         .instruction (cpu_instruction),
         .mem_in      (cpu_mem_in),
         .mem_out     (cpu_mem_out),

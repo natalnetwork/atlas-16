@@ -14,7 +14,7 @@ module tb_hps_keyboard;
     hps_rom_loader loader (.clk(clk), .rst(board_rst), .avs_address(avs_address),
         .avs_write(avs_write), .avs_writedata(avs_writedata), .avs_readdata(avs_readdata),
         .rom_wr_addr(rom_waddr), .rom_wr_data(rom_wdata), .rom_wr_en(rom_wen), .cpu_resetN(resetN), .kbd_key(key));
-    hack_cpu cpu (.clk(clk), .rst(rst), .instruction(instruction),
+    hack_cpu cpu (.clk(clk), .rst(rst), .hold(1'b0), .instruction(instruction),
         .mem_in(mem_in), .mem_out(mem_out), .mem_addr(mem_addr), .mem_write(mem_write), .pc(pc));
     hack_ram_a mem (.clk(clk), .rst(rst), .address(mem_addr), .data_in(mem_out),
         .write_en(mem_write), .data_out(mem_in), .keyboard_in(key),

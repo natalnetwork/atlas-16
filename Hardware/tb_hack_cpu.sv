@@ -37,6 +37,7 @@ module tb_hack_cpu;
     hack_cpu dut (
         .clk         (clk),
         .rst         (rst),
+        .hold        (1'b0),
         .instruction (instruction),
         .mem_in      (mem_in),
         .mem_out     (mem_out),

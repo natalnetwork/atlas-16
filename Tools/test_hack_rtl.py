@@ -150,9 +150,11 @@ def main():
             if tb == "tb_bank_window":
                 sources.append(ROOT / "Hardware/atlas_bank_window.sv")
             run_checked(compiler + ["-g2005-sv", "-s", tb, "-o", image] + flags + sources)
-            run_checked(simulator + [image] +
-                        ([f"+vectors={vf}"] if tb == "tb_hack_vectors" else
-                         [f"+fetch_vectors={fetch_file}"] if tb == "tb_hack_fetch" else []))
+            vector_args = ([f"+vectors={vf}"] if tb == "tb_hack_vectors" else
+                           [f"+fetch_vectors={fetch_file}"] if tb == "tb_hack_fetch" else [])
+            run_checked(simulator + [image] + vector_args)
+            if tb in ("tb_hack_vectors", "tb_hack_fetch"):
+                run_checked(simulator + [image] + vector_args + ["+stall"])
 
 
 if __name__ == "__main__":

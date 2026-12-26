@@ -21,7 +21,7 @@ module tb_hack_memory;
     assign data_in = cpu_mode ? cpu_out : direct_out;
     assign write_en = cpu_mode ? cpu_write : direct_write;
 
-    hack_cpu cpu (.clk(clk), .rst(rst), .instruction(instruction),
+    hack_cpu cpu (.clk(clk), .rst(rst), .hold(1'b0), .instruction(instruction),
                   .mem_in(stage_in), .mem_out(cpu_out), .mem_addr(cpu_addr),
                   .mem_write(cpu_write), .pc(pc));
     hack_ram_a stage (.clk(clk), .rst(rst), .address(address),
