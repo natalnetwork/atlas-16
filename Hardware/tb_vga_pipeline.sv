@@ -124,7 +124,7 @@ module tb_vga_pipeline;
             end
             ck(hit+missing==131072,"complete picture accounted");
             if(policy==0) ck(missing==0,"required miss-free frame");
-            if(policy==1) ck(missing>0&&hit>0,"stressed frame partial underflow");
+            if(policy==1) ck(missing>0&&hit>1024,"stressed frame improves on prior 1024 hits, still partial underflow");
             if(policy==2) ck(missing==131072&&video_errors>err0&&error,"failed backend frame black");
             ck(!fault,"no frame mailbox loss");
             $display("FRAME %0d mode=%0d hits=%0d misses=%0d video_requests=%0d video_responses=%0d competitor_responses=%0d system_cycles=%0d video_errors=%0d",

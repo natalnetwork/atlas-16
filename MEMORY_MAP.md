@@ -94,3 +94,5 @@ M3e2: kein neues CPU-MMIO. Scheduler liest ausschließlich 26-Bit-Wortadressen a
 M3e3: kein neues MMIO. Pipeline liefert den 26-Bit-Wortbus als ausschließlich lesenden Video-Master; die aktiven Bildbereiche einschließlich Maximalwort 0x3FFFFFF sind im nominalen Clock-Ratio mit abstraktem Read-Backend korrekt getestet. Unterlauf bleibt Pixel-intern, Prefetch-/Fault-Diagnose intern bis eigene ABI-Entscheidung. Keine physische Speicherzusage.
 
 M3e4: keine neuen MMIO-Adressen. VGA_COMMIT/VGA_STATUS unverändert; gültiger aktiver Frame versucht jetzt echte logische Read-Anfrage über Video-Master 2. Ohne physischen SDRAM erhält dieser Error, nicht Speicherwert. Ungültige Config löst keinen Transfer aus. Prefetch-Error/Fault intern, nicht Teil von 0x6007. Classic bleibt Erweiterungen gegenüber inert.
+
+M3e5: keine neue CPU-MMIO-Belegung. Interne kohärente Pixel→Sys Rasterposition {16-Bit Frame-ID, 9-Bit Floor}, Floor256 nach Bild; übersprungene Zeilen sind nicht als erfolgreiche Reads zu interpretieren. Adressraum und VGA_COMMIT/VGA_STATUS unverändert. Recovery-Zeile nur gültige 0..255 und vorgeprüfte 26-Bit-Wortadresse.

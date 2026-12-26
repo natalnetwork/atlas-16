@@ -107,3 +107,7 @@
 ## 2026-12-26 · M3e4
 - Video-Pipeline im erweiterten Top als dritter read-only Arbiter-Master angeschlossen; reale Error-Completion bei fehlendem SDRAM, schwarzer Hintergrund ohne Fake-Read.
 - 1.450 Top-/HPS-ROM-/CPU-/Video-Checks bestanden. Keine physische Farbausgabe oder Bandbreitenfreigabe.
+
+## 2026-12-26 · M3e5
+- Coalescing Pixel→Sys Raster-Watermark und Stale-Line-Skip mit kontrolliertem Abort/Drain und Recovery-Vorlauf.
+- Identische modellierte Farblast verbessert sich von 1.024 auf 33.280 korrekte Pixel; 97.792 Unterläufe verbleiben. Mono und schnelle Farbsimulation weiterhin missfrei. Read-Burst-/Serviceplanung folgt.

@@ -25,6 +25,9 @@ module atlas_vga_pipeline (
 );
     wire desc_valid,desc_ready,desc_overrun;
     wire [43:0] descriptor;
+    wire progress_valid;
+    wire [15:0] progress_frame;
+    wire [8:0] progress_floor;
     wire [1:0] slot_start,slot_start_ready,slot_color,slot_fill_error;
     wire [1:0] slot_put_valid,slot_put_ready,slot_abort;
     wire [51:0] slot_base;
@@ -36,9 +39,15 @@ module atlas_vga_pipeline (
         .config_error(config_error),.sys_clk(sys_clk),.sys_rst(sys_rst),
         .sys_valid(desc_valid),.sys_ready(desc_ready),.sys_descriptor(descriptor),.sys_overrun(desc_overrun)
     );
+    atlas_vga_progress raster_progress(
+        .pixel_clk(pixel_clk),.pixel_rst(pixel_rst),.frame_start(frame_start),.frame_id(frame_id),
+        .hcount(hcount),.vcount(vcount),.sys_clk(sys_clk),.sys_rst(sys_rst),
+        .progress_valid(progress_valid),.progress_frame(progress_frame),.progress_floor(progress_floor)
+    );
     atlas_vga_prefetch prefetch(
         .clk(sys_clk),.rst(sys_rst),.frame_valid(desc_valid),.frame_ready(desc_ready),
-        .frame_descriptor(descriptor),.frame_overrun(desc_overrun),.busy(busy),
+        .frame_descriptor(descriptor),.frame_overrun(desc_overrun),
+        .progress_valid(progress_valid),.progress_frame(progress_frame),.progress_floor(progress_floor),.busy(busy),
         .frame_error(frame_error),.fault(fault),.slot_start(slot_start),.slot_start_ready(slot_start_ready),
         .slot_base(slot_base),.slot_frame(slot_frame),.slot_y(slot_y),.slot_color(slot_color),
         .slot_fill_error(slot_fill_error),.slot_put_valid(slot_put_valid),.slot_put_ready(slot_put_ready),

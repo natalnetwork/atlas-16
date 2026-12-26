@@ -3,7 +3,9 @@ module tb_vga_prefetch;
     reg clk=0,pix=0,rst=1;
     always #5 clk=~clk;
     always #13 pix=~pix;
-    reg frame_valid=0,overrun=0;
+    reg frame_valid=0,overrun=0,progress_valid=0;
+    reg [15:0] progress_frame=0;
+    reg [8:0] progress_floor=0;
     reg [43:0] descriptor=0;
     wire frame_ready,busy,frame_error,fault;
     wire [1:0] start,start_ready,put,put_ready,abort_fill,fill_error,available;
@@ -17,7 +19,8 @@ module tb_vga_prefetch;
     wire [15:0] rd;
     wire re;
     atlas_vga_prefetch dut(.clk(clk),.rst(rst),.frame_valid(frame_valid),.frame_ready(frame_ready),
-        .frame_descriptor(descriptor),.frame_overrun(overrun),.busy(busy),.frame_error(frame_error),.fault(fault),
+        .frame_descriptor(descriptor),.frame_overrun(overrun),
+        .progress_valid(progress_valid),.progress_frame(progress_frame),.progress_floor(progress_floor),.busy(busy),.frame_error(frame_error),.fault(fault),
         .slot_start(start),.slot_start_ready(start_ready),.slot_base(bases),.slot_frame(frames),
         .slot_y(lines),.slot_color(color),.slot_fill_error(fill_error),.slot_put_valid(put),
         .slot_put_ready(put_ready),.slot_put_data(data),.slot_abort(abort_fill),
@@ -97,7 +100,7 @@ module tb_vga_prefetch;
         end
     endtask
     task reset_all;
-        begin @(negedge clk); rst=1; frame_valid=0; overrun=0;
+        begin @(negedge clk); rst=1; frame_valid=0; overrun=0; progress_valid=0; progress_frame=0; progress_floor=0;
             allow_req=1; allow_rsp=1; inject_error=0;
             repeat(4) pt; @(negedge clk); rst=0; repeat(4) st;
             ck(!busy&&!frame_error&&!fault&&!mq&&!pending&&!available,"reset clears all");
@@ -178,6 +181,27 @@ module tb_vga_prefetch;
         // Shared reset cancels backend and slot together (not device-only).
         reset_all; ck(stored==s,"reset discards outstanding read");
         frame(0,0,26'h8000,0); verify_line(0,0,26'h8000,0);
+        // Watermark-driven stale skip. Hold an old offered request, then
+        // age it out; only matching frame ID may advance the row.
+        reset_all; @(negedge clk); allow_req=0; allow_rsp=0;
+        frame(16'h44,0,26'h1000,0); wait(mq); #1; s=stored; a=aborted;
+        @(negedge clk); progress_valid=1; progress_frame=16'h43; progress_floor=9'd200;
+        repeat(6) st; ck(aborted==a && ma==26'h1000,"foreign epoch ignored");
+        @(negedge clk); progress_frame=16'h44; progress_floor=9'd5;
+        repeat(5) st; ck(aborted==a+1 && mq&&ma==26'h1000&&stored==s,"stale offered request held and slot aborted");
+        @(negedge clk); allow_req=1; wait(pending);
+        @(negedge clk); progress_floor=9'd9; repeat(4) st;
+        ck(stored==s&&!mq,"obsolete completion still draining");
+        @(negedge clk); allow_rsp=1;
+        // floor advances beyond recovered row 7 while draining; latest
+        // recovery target is 9+2=11, no stale slot publication.
+        verify_line(16'h44,0,26'h1000+26'd352,8'd11);
+        // An end-of-picture floor of 256 stops work instead of wrapping.
+        @(negedge clk); progress_floor=9'd256; wait(!busy); #1;
+        repeat(8) st; ck(!mq&&!busy&&!frame_error,"no work beyond last row");
+        // New frame with same numeric ID after board reset is fresh;
+        // progress input reset in fixture, no stale floor effect.
+        reset_all; frame(16'h44,0,26'h2000,0); verify_line(16'h44,0,26'h2000,8'd0);
         ck(accepted>=completed && completed>=stored,"request/completion/store order");
         $display("PASS VGA prefetch %0d checks %0d requests %0d completions %0d stored %0d starts %0d aborts",checks,accepted,completed,stored,starts,aborted);
         $finish;

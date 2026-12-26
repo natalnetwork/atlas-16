@@ -10,6 +10,9 @@ module atlas_vga_prefetch (
     output logic frame_ready,
     input logic [43:0] frame_descriptor,
     input logic frame_overrun,
+    input logic progress_valid,
+    input logic [15:0] progress_frame,
+    input logic [8:0] progress_floor,
     output logic busy,frame_error,fault,
 
     output logic [1:0] slot_start,
@@ -44,7 +47,15 @@ module atlas_vga_prefetch (
     wire descriptor_error=frame_descriptor[0] || descriptor_last[26];
     wire new_frame=frame_valid && frame_ready;
     wire slot_failed=state!=IDLE && !cancelled && slot_fill_error[slot];
-    wire cancel_now=new_frame || frame_overrun || fault || slot_failed;
+    // Recovery intentionally jumps ahead by two rows after a missed line.
+    // A full slow 8bpp fill can take longer than one raster row: restarting
+    // always at the already-visible row can livelock under sustained load.
+    // This is a best-effort policy, not a physical timing guarantee.
+    wire floor_matches=progress_valid && progress_frame==epoch;
+    wire stale_line=frame_active && floor_matches && progress_floor>{1'b0,row};
+    wire new_floor_matches=progress_valid && progress_frame==frame_descriptor[43:28];
+    wire [8:0] recovery_row=progress_floor>=9'd254?9'd255:progress_floor+9'd2;
+    wire cancel_now=new_frame || frame_overrun || fault || slot_failed || stale_line;
     wire response_error=state==WAIT_RSP && mem_rsp_valid && mem_rsp_error && !cancelled && !cancel_now;
     wire [15:0] row_offset=mode?{row,8'b0}:{3'b0,row,5'b0};
     wire [25:0] next_base=base+{10'b0,row_offset};
@@ -76,8 +87,15 @@ module atlas_vga_prefetch (
         end else begin
             if(new_frame) begin
                 epoch<=frame_descriptor[43:28]; mode<=descriptor_mode; base<=descriptor_base;
-                row<=0; frame_error<=descriptor_error;
-                frame_active<=!descriptor_error && !frame_overrun && !fault;
+                row<=(new_floor_matches && progress_floor!=0)?recovery_row[7:0]:8'b0;
+                frame_error<=descriptor_error;
+                frame_active<=!descriptor_error && !frame_overrun && !fault &&
+                              !(new_floor_matches && progress_floor>=9'd256);
+            end else if(stale_line) begin
+                // If still draining and raster catches our recovery target,
+                // update it again. Never reassign the old address/response.
+                row<=recovery_row[7:0];
+                if(progress_floor>=9'd256) frame_active<=0;
             end
             if(frame_overrun) begin fault<=1; frame_active<=0; end
             if(slot_failed && !new_frame) begin frame_error<=1; frame_active<=0; end
