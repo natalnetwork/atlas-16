@@ -105,6 +105,10 @@ module atlas16_top (
     logic        cpu_mem_write;
     logic [15:0] cpu_mem_in;
     logic        cpu_rst_combined;
+    logic        cpu_hold, cpu_instruction_valid, cpu_read_intent, cpu_write_intent, cpu_retire;
+    logic        bank_owned, bank_fault;
+    logic [15:0] bank_read_data, local_read_data;
+    assign cpu_mem_in = bank_owned ? bank_read_data : local_read_data;
 
     // =========================================================================
     // HPS Mailbox → CPU Reset/Halt + Eingabegeräte
@@ -125,17 +129,68 @@ module atlas16_top (
     // =========================================================================
     // Hack-CPU instanziieren
     // =========================================================================
-    hack_cpu #(.SYNC_ROM(1)) cpu_inst (
+    hack_cpu #(.SYNC_ROM(1), .STALLABLE(1)) cpu_inst (
         .clk         (clk),
         .rst         (cpu_rst_combined),
-        .hold        (1'b0),
+        .hold        (cpu_hold),
         .instruction (cpu_instruction),
         .mem_in      (cpu_mem_in),
         .mem_out     (cpu_mem_out),
         .mem_addr    (cpu_mem_addr),
         .mem_write   (cpu_mem_write),
+        .instruction_valid(cpu_instruction_valid),
+        .mem_read_intent(cpu_read_intent),
+        .mem_write_intent(cpu_write_intent),
+        .retire(cpu_retire),
         .pc          (cpu_pc)
     );
+
+    // Logical bank transport. CPU-only loader reset drains queued requests;
+    // board reset resets all three endpoints. No physical SDRAM is connected.
+    logic bank_req_valid, bank_req_ready, bank_req_write;
+    logic [15:0] bank_req_addr, bank_req_wdata;
+    logic bank_rsp_valid, bank_rsp_ready, bank_rsp_error;
+    logic [15:0] bank_rsp_rdata;
+    logic bank_mem_req_valid, bank_mem_req_ready, bank_mem_req_write;
+    logic [25:0] bank_mem_req_addr;
+    logic [15:0] bank_mem_req_wdata;
+    logic bank_mem_rsp_valid, bank_mem_rsp_ready;
+
+    atlas_cpu_bank cpu_bank (
+        .clk(clk), .rst(rst), .cpu_rst(cpu_rst_combined), .hack_plus(hack_plus),
+        .instruction_valid(cpu_instruction_valid),
+        .mem_read_intent(cpu_read_intent), .mem_write_intent(cpu_write_intent),
+        .mem_addr(cpu_mem_addr), .mem_out(cpu_mem_out), .hold(cpu_hold),
+        .bank_owned(bank_owned), .bank_mem_in(bank_read_data), .fault(bank_fault),
+        .req_valid(bank_req_valid), .req_ready(bank_req_ready), .req_addr(bank_req_addr),
+        .req_write(bank_req_write), .req_wdata(bank_req_wdata),
+        .rsp_valid(bank_rsp_valid), .rsp_ready(bank_rsp_ready),
+        .rsp_rdata(bank_rsp_rdata), .rsp_error(bank_rsp_error)
+    );
+    atlas_bank_window bank_window (
+        .clk(clk), .rst(rst), .hack_plus(hack_plus),
+        .cpu_req_valid(bank_req_valid), .cpu_req_ready(bank_req_ready),
+        .cpu_req_addr(bank_req_addr), .cpu_req_write(bank_req_write), .cpu_req_wdata(bank_req_wdata),
+        .cpu_rsp_valid(bank_rsp_valid), .cpu_rsp_ready(bank_rsp_ready),
+        .cpu_rsp_rdata(bank_rsp_rdata), .cpu_rsp_error(bank_rsp_error),
+        .mem_req_valid(bank_mem_req_valid), .mem_req_ready(bank_mem_req_ready),
+        .mem_req_addr(bank_mem_req_addr), .mem_req_write(bank_mem_req_write),
+        .mem_req_wdata(bank_mem_req_wdata), .mem_rsp_valid(bank_mem_rsp_valid),
+        .mem_rsp_ready(bank_mem_rsp_ready), .mem_rsp_rdata(16'h0000), .mem_rsp_error(1'b1)
+    );
+    // Unavailable-backend responder: one failed completion per accepted
+    // request, held until consumed. Never claims external data or store.
+    // Replace these connections with the verified arbiter/backend later.
+    logic bank_unavailable_pending;
+    assign bank_mem_req_ready = !rst && !bank_unavailable_pending;
+    assign bank_mem_rsp_valid = !rst && bank_unavailable_pending;
+    always_ff @(posedge clk) begin
+        if (rst) bank_unavailable_pending <= 1'b0;
+        else if (bank_mem_req_valid && bank_mem_req_ready)
+            bank_unavailable_pending <= 1'b1;
+        else if (bank_mem_rsp_valid && bank_mem_rsp_ready)
+            bank_unavailable_pending <= 1'b0;
+    end
 
     // =========================================================================
     // Instruction ROM instanziieren
@@ -161,7 +216,7 @@ module atlas16_top (
     logic sel_mouse, sel_pad;
 
     // BEGIN GENERATED CPU DECODER (Spec/memory_map.json)
-    logic sel_bank_window; // decoded, backing bus planned in M2
+    logic sel_bank_window; // decoded, physical backing pending
     assign sel_vga = hack_plus && ((cpu_mem_addr >= 16'h6001) && (cpu_mem_addr <= 16'h600F));
     assign sel_sprites = hack_plus && ((cpu_mem_addr >= 16'h6100) && (cpu_mem_addr <= 16'h617F));
     assign sel_blitter = hack_plus && ((cpu_mem_addr >= 16'h6200) && (cpu_mem_addr <= 16'h620A));
@@ -441,8 +496,8 @@ module atlas16_top (
         .hack_plus (hack_plus),
         .address   (cpu_mem_addr),
         .data_in   (cpu_mem_out),
-        .write_en  (cpu_mem_write),
-        .data_out  (cpu_mem_in),
+        .write_en  (cpu_mem_write && !bank_owned),
+        .data_out  (local_read_data),
         .keyboard_in(hps_kbd_key),  // ASCII-Code der aktuellen Taste (0x6000)
         .fb_addr   (fb_wr_addr),
         .fb_data   (fb_wr_data),

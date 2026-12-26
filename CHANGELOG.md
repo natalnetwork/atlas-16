@@ -51,3 +51,7 @@
 ## 2026-12-26 · M2d1
 - CPU–Bank-Bridge für qualifizierte Read/Write/RMW-Operationen, Retirement nach Completion, Fail-stop bei Fehlern und Reset-Drain ohne stale Responses.
 - Echte CPU/ROM/Adapter-Simulation mit verzögertem Zweiwortfixture, 202 Checks PASS. Board-Top und SDRAM-Hardware bleiben offen.
+
+## 2026-12-26 · M2d2
+- Stallbarer CPU-Bankpfad im erweiterten Top, Bankregister lokal, Legacy-RAM/MMIO-Write gesperrt.
+- Expliziter Fehler-Responder statt vorgetäuschtem SDRAM; 773 reale Top-/HPS-ROM-Checks in RTL-Simulation, frühere Regressionen bestanden. Physischer Backend und DMA offen.

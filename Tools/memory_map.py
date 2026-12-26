@@ -121,7 +121,7 @@ public final class Symbols {
     e="    // END GENERATED CPU DECODER"
     if b not in top:
         top=re.sub(r"    assign sel_vga\s*=.*?    assign sel_pad\s*=.*?;\n",b+"\n"+e+"\n",top,count=1,flags=re.S)
-    decoder=b+"\n    logic sel_bank_window; // decoded, backing bus planned in M2\n"
+    decoder=b+"\n    logic sel_bank_window; // decoded, physical backing pending\n"
     for r in m["regions"]:
         if "select" not in r: continue
         lo,hi=r["start"],r["end"]
