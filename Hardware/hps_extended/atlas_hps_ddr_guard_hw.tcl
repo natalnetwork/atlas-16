@@ -1,5 +1,5 @@
 # M3h2c source-only component; generated metadata must be reviewed.
-package require -exact qsys 25.1
+package require qsys
 set_module_property NAME atlas_hps_ddr_guard
 set_module_property VERSION 1.0
 set_module_property DISPLAY_NAME "Atlas-16 Protected DDR3 Master"
@@ -48,6 +48,7 @@ add_interface_port ddr_ctrl cfg_base_line cfg_base_line Input 27
 add_interface_port ddr_ctrl enabled enabled Output 1
 add_interface_port ddr_ctrl quiescent quiescent Output 1
 add_interface_port ddr_ctrl config_rejected config_rejected Output 1
+add_interface_port ddr_ctrl port_reset_active port_reset_active Output 1
 add_interface_port ddr_ctrl req_valid req_valid Input 1
 add_interface_port ddr_ctrl req_write req_write Input 1
 add_interface_port ddr_ctrl req_addr req_addr Input 26

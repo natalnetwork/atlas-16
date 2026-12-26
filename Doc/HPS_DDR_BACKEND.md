@@ -145,3 +145,17 @@ and exclusive 128 MiB capability. This is metadata review only and must
 not be used as evidence of actual memory ownership, board fit or physical
 access permission. Synthetic fixtures adapt the real Stage A schema;
 actual generated system must be separately reviewed.
+
+### M3h2c-R2 — actual Platform Designer read/validation findings
+
+First real generation reached system validation but reported three
+source issues: extra `connection` elements after `interconnectRequirement`,
+custom component types not found in the IP catalog, and HPS reset
+exported while connected. R2 inserts connections before requirements,
+sets actual local QPF/QSF project and separate `ip/<component>/` discovery
+paths, and uses the installed Qsys package rather than pinning discovery
+to an exact package version. Remove independent HPS reset export; expose
+`ddr_ctrl_port_reset_active` as the actual guard's peer-reset state to
+its board client. R2 source/RTL/metadata fixtures pass. Actual generation
+must be repeated to confirm the IP discovery correction and any further
+Quartus validation requirements; no hardware error is inferred.

@@ -1,6 +1,6 @@
 # Platform Designer component for an ordered 32-bit HPS mailbox agent.
 # Source contract only; actual generation and bridge address review required.
-package require -exact qsys 25.1
+package require qsys
 
 set_module_property NAME atlas_hps_avalon_agent
 set_module_property VERSION 1.0

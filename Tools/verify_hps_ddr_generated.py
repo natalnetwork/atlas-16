@@ -5,7 +5,7 @@ import argparse,sys,json,re,xml.etree.ElementTree as ET
 from verify_extended_hps import verify as verify_mailbox,require
 MODULE='atlas_ddr_hps'
 MASTER={'address':('Output',27),'burstcount':('Output',8),'read':('Output',1),'write':('Output',1),'writedata':('Output',256),'byteenable':('Output',32),'waitrequest':('Input',1),'readdata':('Input',256),'readdatavalid':('Input',1)}
-CONTROL={'hps_ready':('input',1),'cfg_verified':('input',1),'enable_request':('input',1),'quiesce_request':('input',1),'cfg_base_line':('input',27),'enabled':('output',1),'quiescent':('output',1),'config_rejected':('output',1),'req_valid':('input',1),'req_write':('input',1),'req_addr':('input',26),'req_wdata':('input',16),'req_len':('input',6),'req_ready':('output',1),'rsp_valid':('output',1),'rsp_error':('output',1),'rsp_last':('output',1),'rsp_data':('output',16),'rsp_ready':('input',1)}
+CONTROL={'hps_ready':('input',1),'cfg_verified':('input',1),'enable_request':('input',1),'quiesce_request':('input',1),'cfg_base_line':('input',27),'enabled':('output',1),'quiescent':('output',1),'config_rejected':('output',1),'port_reset_active':('output',1),'req_valid':('input',1),'req_write':('input',1),'req_addr':('input',26),'req_wdata':('input',16),'req_len':('input',6),'req_ready':('output',1),'rsp_valid':('output',1),'rsp_error':('output',1),'rsp_last':('output',1),'rsp_data':('output',16),'rsp_ready':('input',1)}
 
 def check_port(interface,expected,clock,reset):
     require(interface is not None,'missing memory interface')

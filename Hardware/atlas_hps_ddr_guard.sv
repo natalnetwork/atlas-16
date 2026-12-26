@@ -10,7 +10,7 @@
 module atlas_hps_ddr_guard(
     input logic clk,port_rst,hps_ready,cfg_verified,enable_request,quiesce_request,
     input logic [26:0] cfg_base_line,
-    output logic enabled,quiescent,config_rejected,
+    output logic enabled,quiescent,config_rejected,port_reset_active,
     input logic req_valid,req_write,
     input logic [25:0] req_addr,
     input logic [15:0] req_wdata,
@@ -40,6 +40,7 @@ module atlas_hps_ddr_guard(
     wire allow_req=!port_rst&&!enable_request&&!quiesce_request&&
         (state==DISABLED||(state==ACTIVE&&!revoke));
     wire b_ready;
+    assign port_reset_active=port_rst;
     assign enabled=!port_rst&&state==ACTIVE&&!revoke;
     assign quiescent=!port_rst&&state==DISABLED&&!pending;
     assign req_ready=allow_req&&b_ready;

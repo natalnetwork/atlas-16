@@ -28,29 +28,42 @@ def derive(destination):
             if any((c.get(k) or '').split('.')[0] in debug for k in ('start','end')):q.remove(c)
         for i in q.findall('interface'):
             assert (i.get('internal') or '').split('.')[0] not in debug
+            if i.get('internal')=='hps_0.h2f_reset':q.remove(i)
         # All security-relevant topology lives in module/connection
         # entries; remove stale GUI layout metadata from the derivative.
         for p in q.findall('parameter'):
             if p.get('name')=='bonusData':q.remove(p)
+            elif p.get('name')=='projectName':p.text='atlas_ddr_hps.qpf'
         module=ET.Element('module',{'name':'ddr_guard','kind':'atlas_hps_ddr_guard','version':'1.0','enabled':'1'})
         # Insert next to the existing extended component before connections.
         index=list(q).index(q.find('connection'));q.insert(index,module)
         interface=ET.Element('interface',{'name':'ddr_ctrl','internal':'ddr_guard.ddr_ctrl','type':'conduit','dir':'end'})
         q.insert(list(q).index(q.find('module')),interface)
-        c=ET.SubElement(q,'connection',{'kind':'avalon','version':'25.1','start':'ddr_guard.ddr_master','end':'hps_0.f2h_sdram0_data'})
+        def connection(attributes):
+            element=ET.Element('connection',attributes)
+            q.insert(list(q).index(q.find('interconnectRequirement')),element)
+            return element
+        c=connection({'kind':'avalon','version':'25.1','start':'ddr_guard.ddr_master','end':'hps_0.f2h_sdram0_data'})
         for name,value in [('arbitrationPriority','1'),('baseAddress','0x0000'),('defaultConnection','false')]:
             ET.SubElement(c,'parameter',{'name':name,'value':value})
-        ET.SubElement(q,'connection',{'kind':'clock','version':'25.1','start':'clk_0.clk','end':'ddr_guard.clock_sink'})
-        ET.SubElement(q,'connection',{'kind':'reset','version':'25.1','start':'hps_0.h2f_reset','end':'ddr_guard.reset_sink'})
+        connection({'kind':'clock','version':'25.1','start':'clk_0.clk','end':'ddr_guard.clock_sink'})
+        connection({'kind':'reset','version':'25.1','start':'hps_0.h2f_reset','end':'ddr_guard.reset_sink'})
         assert ET.tostring(q.find('module[@name="hps_0"]'))==original
         assert [c.get('start') for c in q.findall('connection') if c.get('end')=='hps_0.f2h_sdram0_data']==['ddr_guard.ddr_master']
         assert not any(c.get('end')=='hps_0.f2h_axi_slave' for c in q.findall('connection'))
         # Keep original source-only mailbox derivative intact and output a
         # new system name (the Qsys FILENAME placeholder follows filename).
         tree.write(work/'atlas_ddr_hps.qsys',encoding='UTF-8',xml_declaration=True);qsys.unlink()
+        ip=work/'ip'
+        agent=ip/'atlas_hps_avalon_agent';agent.mkdir()
+        for p in list(ip.iterdir()):
+            if p.is_file():p.rename(agent/p.name)
+        guard=ip/'atlas_hps_ddr_guard';guard.mkdir()
         for name in ('atlas_hps_ddr_guard.sv','atlas_hps_ddr_backend.sv'):
-            shutil.copyfile(ROOT/'Hardware'/name,work/'ip'/name)
-        shutil.copyfile(ROOT/'Hardware/hps_extended/atlas_hps_ddr_guard_hw.tcl',work/'ip/atlas_hps_ddr_guard_hw.tcl')
+            shutil.copyfile(ROOT/'Hardware'/name,guard/name)
+        shutil.copyfile(ROOT/'Hardware/hps_extended/atlas_hps_ddr_guard_hw.tcl',guard/'atlas_hps_ddr_guard_hw.tcl')
+        (work/'atlas_ddr_hps.qpf').write_text('QUARTUS_VERSION = \"25.1\"\nPROJECT_REVISION = \"atlas_ddr_hps\"\n')
+        (work/'atlas_ddr_hps.qsf').write_text('set_global_assignment -name FAMILY \"Cyclone V\"\nset_global_assignment -name DEVICE 5CSEBA6U23I7\nset_global_assignment -name IP_SEARCH_PATHS \"./ip/**/*\"\nset_global_assignment -name QSYS_FILE atlas_ddr_hps.qsys\n')
         # Refuse to overwrite any existing user output directory.
         destination.mkdir(exist_ok=False)
         for p in work.iterdir():

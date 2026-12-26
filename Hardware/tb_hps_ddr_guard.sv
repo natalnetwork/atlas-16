@@ -3,7 +3,7 @@ module tb_hps_ddr_guard;
  reg clk=0;always #10 clk=~clk;
  reg port_rst=1,hps_ready=0,cfg_verified=0,enable_request=0,quiesce_request=0;
  reg [26:0] cfg_base_line=27'h0400000;
- wire enabled,quiescent,config_rejected;
+ wire enabled,quiescent,config_rejected,port_reset_active;
  reg req_valid=0,req_write=0,rsp_ready=0;
  reg [25:0] req_addr=0;reg [15:0] req_wdata=0;reg [5:0] req_len=1;
  wire req_ready,rsp_valid,rsp_error,rsp_last;
@@ -52,7 +52,7 @@ module tb_hps_ddr_guard;
   repeat(5)begin tick();check(rsp_valid&&!quiescent&&rsp_data==16'hbabe&&rsp_last,"drain waits for last reply consumption");end
   response(16'hbabe,0,1);check(quiescent&&!enabled&&commands==3,"read drained");
   hps_ready=1;repeat(3)tick();check(!enabled,"no automatic reenable");
-  cfg(27'h0400000,1,1);submit(0,0,1);tick();@(negedge clk);port_rst=1;tick();check(!enabled&&!av_read&&!av_write&&!rsp_valid,"matched peer reset closes port");
+  cfg(27'h0400000,1,1);submit(0,0,1);tick();@(negedge clk);port_rst=1;tick();check(port_reset_active&&!enabled&&!av_read&&!av_write&&!rsp_valid,"matched peer reset closes port");
   @(negedge clk);port_rst=0;tick();check(quiescent&&!enabled,"fresh capability required after reset");
   $display("PASS HPS DDR capability guard %0d checks, %0d native commands",checks,commands);$finish;
  end

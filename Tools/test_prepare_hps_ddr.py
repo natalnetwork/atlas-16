@@ -28,16 +28,22 @@ def main():
         native=q.find('connection[@start="ddr_guard.ddr_master"]');assert native.find('parameter[@name="baseAddress"]').get('value')=='0x0000'
         interfaces={i.get('name'):i.get('internal') for i in q.findall('interface')}
         assert interfaces['ddr_ctrl']=='ddr_guard.ddr_ctrl'
+        assert 'hps_0_h2f_reset' not in interfaces
+        assert max(i for i,e in enumerate(q) if e.tag=='connection')<min(i for i,e in enumerate(q) if e.tag=='interconnectRequirement')
+        assert q.find('parameter[@name="projectName"]').text=='atlas_ddr_hps.qpf'
+        assert (out/'atlas_ddr_hps.qpf').exists() and 'IP_SEARCH_PATHS' in (out/'atlas_ddr_hps.qsf').read_text()
         assert interfaces['mailbox_ctrl']=='extended_mailbox.mailbox_ctrl'
         assert 'hps_0.f2h_sdram0_data' not in interfaces.values() and 'hps_0.f2h_axi_slave' not in interfaces.values()
-        tcl=(out/'ip/atlas_hps_ddr_guard_hw.tcl').read_text()
+        tcl=(out/'ip/atlas_hps_ddr_guard/atlas_hps_ddr_guard_hw.tcl').read_text()
+        assert 'add_interface_port ddr_ctrl port_reset_active port_reset_active Output 1' in tcl
+        assert (out/'ip/atlas_hps_avalon_agent/atlas_hps_avalon_agent_hw.tcl').is_file()
         for role,port,direction,width in [('address','av_address','Output',27),('burstcount','av_burstcount','Output',8),('read','av_read','Output',1),('write','av_write','Output',1),('writedata','av_writedata','Output',256),('byteenable','av_byteenable','Output',32),('waitrequest','av_waitrequest','Input',1),('readdata','av_readdata','Input',256),('readdatavalid','av_readdatavalid','Input',1)]:
             assert f'add_interface_port ddr_master {port} {role} {direction} {width}' in tcl,(role,port)
         assert 'ddr_master addressUnits WORDS' in tcl and 'ddr_master burstcountUnits WORDS' in tcl
         assert 'ddr_master associatedReset reset_sink' in tcl
         assert not re.search(r'add_interface_port ddr_ctrl av_',tcl)
         for source in ('atlas_hps_ddr_backend.sv','atlas_hps_ddr_guard.sv'):
-            assert (out/'ip'/source).read_bytes()==(ROOT/'Hardware'/source).read_bytes()
+            assert (out/'ip/atlas_hps_ddr_guard'/source).read_bytes()==(ROOT/'Hardware'/source).read_bytes()
         assert not (out/'atlas_extended_hps.qsys').exists()
         snapshots={p:p.read_bytes() for p in out.rglob('*') if p.is_file()}
         fail=subprocess.run([sys.executable,str(TOOL),str(out)],capture_output=True,text=True)

@@ -562,3 +562,11 @@ Verilog; exact mailbox map, native 256-bit Avalon roles/address units,
 sole guard, shared clock/HPS reset and protected conduit; raw debug or
 indirect routes rejected. 16 synthetic cases and 10 prior mailbox
 metadata cases PASS. Actual Qsys generation not yet confirmed.
+
+## 2026-12-26 — M3h2c-R2 actual Qsys validation fixes
+
+First real generator reported XML connection order, unavailable custom
+IP components and reset connected/exported simultaneously. R2 fixes
+source order, real project discovery paths and separate custom IP
+component folders; reset state now returned from guard conduit. Source
+and simulation tests PASS; actual generator retry pending.

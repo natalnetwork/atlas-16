@@ -729,3 +729,11 @@ PASS, including raw debug/second master, indirect path, wrong clock/
 reset/base/units/width/port direction, raw and surplus conduit exports.
 `python3 Tools/test_verify_extended_hps.py`: original 10 checks PASS.
 No physical access, generated source or timing proof claimed.
+
+### M3h2c-R2
+Actual Platform Designer run reached validation but did not generate.
+Regression reproduced old export/order/project-discovery source issues;
+`test_prepare_hps_ddr.py` now checks ordered elements, local project,
+component folders, reset conduit. Existing 48,557 backend, 37 guard,
+16 generated-metadata synthetic and 10 old mailbox checks rerun PASS.
+Real generation retry needed, no fit/physical test yet.
