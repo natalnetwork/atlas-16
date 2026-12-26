@@ -135,3 +135,7 @@
 
 ## 2026-12-26 — M3e10
 Standalone DE10-Nano HDMI-/Farbdiagnose mit Q16-Renderer und künstlicher Buslast, sticky Diagnose-LEDs und I2C-Init mit Timeout/NACK. Reproduzierbarer Hosttest; keine physische Freigabe. XSD v2.5 konkret identifiziert, offene Pins und Speedgrade dokumentiert.
+
+## 2026-12-26 — M3e11
+XSD v2.5 GPIO0-Pinmanifest, Handbuch-Abgleich, SDRAM-Datenblatt-
+Timing- und Burstvertrag als Ausgangspunkt für eigenen Speichercontroller.

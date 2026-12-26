@@ -53,3 +53,66 @@ vollständig gegen die Pin-Symbole und das DE10-Nano-Handbuch verfolgt.
 CKE auf VCC ist für genau XSD v2.5 durch den ursprünglichen Designer
 [im Hardware-Repo bestätigt](https://github.com/MiSTer-devel/Hardware_MiSTer/issues/6).
 Ein eigener CKE-Ausgang ist deshalb nicht Teil der XSD-v2.5-Wrapper-Schnittstelle.
+
+## M3e11 — Pin- und Controller-Vertrag (Entwurfsbasis)
+
+Die gerenderte [Original-Netzzeichnung, Revision 2.5 vom 02.02.2020,
+Sorgelig](https://github.com/tomverbeure/arrow_deca_retro_cape/blob/main/doc/sdram_xsd.png)
+wurde zusätzlich visuell mit dem originalen Altium-Dokument abgeglichen.
+P1 hat an Pin 11 (5-V-Header) keine Verbindung, Pin 29 speist 3,3 V,
+Pins 12/30 sind GND. DQML=A11, DQMH=A12; CKE beide VCC;
+CS1 direkt U1, invertiert U2. Kein separater DQM-/CKE-Ausgang.
+Vollständige physische Zuordnung aus Schaltplan-P1 und DE10-Handbuch
+Fig. 3-20, GPIO0/JP1 (nicht GPIO1/JP7): `Spec/XSD_V25_GPIO0.csv`.
+36 eindeutige FPGA-Pinspads mit offiziellem MemTest abgeglichen.
+MemTest permutiert DQ innerhalb der jeweiligen Byte-Lanes; unsere
+Zuordnung orientiert sich an den tatsächlichen SDRAM-DQ-Nummern.
+Drei separate generische MemTest-Pins für DQM/CKE werden nicht belegt.
+`python3 Tools/test_xsd_pins.py` prüft die Paketpins gegen die
+Handbuch-PDF-Tabelle. Keine physische Pin-/Timing-Freigabe, noch keine
+SDRAM-Ausgänge in einem Quartus-Projekt.
+
+### Zielvertrag des Controllers
+
+- 26-Bit-Wortadresse: Chip [25], Bank [24:23], Zeile [22:10],
+  Spalte [9:0]. 128 MiB, linear, ohne Byteadress-Verwechslung.
+  26-Bit-Grenze und Länge 1–32 vorprüfen, Schreibzugriff exakt ein Wort.
+  Read-Bursts dürfen Row-/Bank-/Chipgrenzen überspannen; niemals ein
+  nativer SDRAM-Burst über eine Zeilengrenze. Extern genau N Beats
+  mit genau einem Last oder terminalem Fehler; Backpressure via Puffer,
+  nicht durch ungeplanten Stopp eines SDRAM-Bursts.
+- 50 MHz Startprofil (20 ns pro Controller-/SDRAM-Takt); Datenblatt
+  Tabelle 16 Worst-Case -7 (auch -6 abgedeckt): tRC/tRFC ≥63 ns
+  (4 Takte), tRCD/tRP ≥21 ns (2), tRAS ≥42 ns (3),
+  tWR/tRRD/tMRD ≥14 ns (1, MRS sicher 2), CL=3.
+  Physische Setup/Hold/Board-Skew zusätzlich mittels PLL/IO-Registern
+  und TimeQuest bewerten; 50 MHz ist Entwicklungsprofil, nicht Board-PASS.
+- Init: 200 µs stabiler Takt/NOP, DQM high, DQ high-Z. Beide Chips
+  separat PRECHARGE ALL, mindestens zwei AUTO REFRESH, MRS
+  (sequenziell BL=8, CL=3, single-word write). CKE ist durch Platine
+  fest high, daher strikte Datenblatt-Power-up-Forderung CKE low nicht
+  steuerbar; konkret auf vorhandener Platine Kaltstart wiederholt prüfen.
+- Refresh: 8192 Befehle pro 64 ms *je Chip*; konservatives periodisches
+  350-Takt-Fälligkeitsfenster (~7 µs) bei 50 MHz, keine unbegrenzte
+  Verschiebung durch Requests/Responder-Stall. Geschlossene Rows
+  vor Refresh; pro Chip PRECHARGE ALL wenn nötig, REF + tRFC
+  gewährleisten. Physischer DQ-Speicher ist nicht byte-enable-API.
+- Mutationen und unabhängiges SDRAM-Befehlsmodell müssen zeigen:
+  beide Chip-Initialisierungen, Refresh auch bei dauerhaft
+  blockiertem Antwort-Client, bank/row/chip boundary, read/write
+  Rücklesen, Adressalias- und DQ-Lane-Prüfung, kein Buskonflikt
+  zwischen FPGA und Chips, Datenhaltung bei Reply-Stall, DQM-Alias
+  bei ACT und CL=3-Read-Burst. Danach separate RAM-Diagnose, nicht
+  sofort vollständiges Atlas-Top. Qualitativer Lasttest des konkreten
+  Controllers ersetzt das abstrakte M3e8-Modell.
+
+Für beliebig ausgerichtete Requests bei BL=8: intern auf eine
+8-Wort-Burstgrenze abrunden, ganze physische Bursts nur innerhalb einer
+Zeile empfangen; ausschließlich die angeforderten Worte in der richtigen
+Reihenfolge in den Antwortpuffer übernehmen. Für einen 32-Wort-Request
+sind maximal fünf solcher Bursts nötig. Kein versehentliches SDRAM-Burst-
+Wrap an ungeraden Startadressen; keine Read- oder Write-Nachbarwörter
+außerhalb des angeforderten Ergebnisbereichs sichtbar machen. Schreibmodus
+single word und DQM=00 bei WRITE. Während noch Lesedaten unterwegs sind
+darf kein ACT mit A11/A12=1 deren DQM verfälschen; erste Implementierung
+konservativ vollständig serialisieren.

@@ -107,3 +107,12 @@ Erweiterter Top benutzt nun `atlas_mem_burst_arbiter` (MAX_BURST32, 3 Owner), Vi
 
 ## 2026-12-26 — M3e10 — eigenständige Farbdiagnose + XSD v2.5 Identifikation
 Separater DE10-Nano-Quellstand in `Hardware/video_selftest` ohne HPS oder GPIO-/SDRAM-Pins, Q16 Renderer mit synthetischem Muster-Backend, 2 konkurrierenden Lesemastern, initialer Latenz und Beat-Gaps. Vollständiger Frame: 1.260.001 Checks, 131.072 korrekte Farbpixel, keine Misses, beide Konkurrenten bedient. I2C-Init: 66 Checks PASS im Slavefixture, Top-Elaboration PASS. Quartus nicht verfügbar; keine .sof, Synthese, Timing oder reale HDMI-/SDRAM-Abnahme. SDRAM XSD v2.5 identifiziert (siehe Forschungsnotiz). Nächster Schritt exakte Schaltplan-Netzzuordnung, Controller-Test und reale SDRAM-Bindung.
+
+## 2026-12-26 — M3e11 (XSD v2.5 Pin- und Timingvertrag)
+Schaltplan pinweise gegen DE10 GPIO0/JP1 Fig. 3-20 und offizielles MemTest geprüft:
+36 IOs, kein CKE-/separater DQM-Ausgang. CSV `Spec/XSD_V25_GPIO0.csv` und
+reproduzierbarer Handbuchcheck `Tools/test_xsd_pins.py` PASS. Datenblatt-
+Timingprofil (50 MHz, konservativ -7, CL=3) und Controller-/Burst-/Refresh-
+Vertrag in `Doc/SDRAM_XSD_V25_RESEARCH.md`. Noch keine Controller-RTL,
+keine Quartus-Pin-/Timingfreigabe, physischer Anschluss muss vor Laden bestätigt
+werden. M3e10 Testprojekt separat beim Nutzer zur Kompilierung.

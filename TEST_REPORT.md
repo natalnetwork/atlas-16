@@ -225,3 +225,14 @@ Reproduktion: `python3 Tools/test_hack_ref.py` (12/12 PASS), dann `python3 Tools
 python3 Tools/test_video_diag.py: PASS Board-Diagnose-Core 1.260.001 Checks/131.072 Farbpixel unter künstlicher Konkurrenz; PASS HDMI-I2C-Init 66 Checks (alle 31 Transaktionen, NACK, blockierter SCL); PASS Board-Top-Elaboration. Unbenutzte Pins im QSF ausdrücklich hochohmig vorgesehen. RTL-Icarus-Hinweise zu constant selects wie zuvor. Kein Quartus-/Fitter-/TimeQuest-/ADV7513- oder GPIO-SDRAM-Hardwaretest, keine .sof.
 
 - Auch separat aus geliefertem ZIP entpackt und erneut getestet: dieselben drei PASS-Ergebnisse.
+
+## 2026-12-26 — M3e11 XSD-Pinvertragsprüfung
+- Original rev 2.5 Schaltplan (P1) visuell geprüft; 36 GPIO0 FPGA-Pins mit
+  DE10-Handbuch Fig. 3-20 und unabhängig MemTest Pin-Set abgeglichen.
+  DQ-Nummern gegenüber MemTest innerhalb Byte-Lanes teils permutiert.
+  4 Pins nicht FPGA-GPIO: 11 NC auf 5V Header, 12/30 GND, 29 VCC 3,3 V.
+- `python3 Tools/test_xsd_pins.py` PASS 36 eindeutige Pads gegen PDF,
+  Richtungen und Signalabdeckung. Kein physischer Anschluss-/IO-Timingtest.
+- Controller-Entwurfsvertrag für 50MHz, 2 Chips, Adresssplit,
+  getrennte Init/Refresh, DQM-Alias und Burst-/Backpressure offen zur
+  RTL-Implementierung. Keine Speichercontroller-Funktionsbehauptung.

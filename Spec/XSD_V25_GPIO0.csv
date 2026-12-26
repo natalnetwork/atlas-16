@@ -1,0 +1,41 @@
+header_pin,xsd_signal,fpga_pin,gpio0_index,direction,notes
+1,DQ0,PIN_V12,0,inout,
+2,DQ1,PIN_E8,1,inout,
+3,DQ2,PIN_W12,2,inout,
+4,DQ3,PIN_D11,3,inout,
+5,DQ4,PIN_D8,4,inout,
+6,DQ5,PIN_AH13,5,inout,
+7,DQ6,PIN_AF7,6,inout,
+8,DQ7,PIN_AH14,7,inout,
+9,DQ15,PIN_AF4,8,inout,
+10,DQ14,PIN_AH3,9,inout,
+11,NC,,,none,module unconnected; header 5 V
+12,GND,,,none,ground
+13,DQ13,PIN_AD5,10,inout,
+14,DQ12,PIN_AG14,11,inout,
+15,DQ11,PIN_AE23,12,inout,
+16,DQ10,PIN_AE6,13,inout,
+17,DQ9,PIN_AD23,14,inout,
+18,DQ8,PIN_AE24,15,inout,
+19,A12,PIN_D12,16,output,also DQMH
+20,CLK,PIN_AD20,17,output,
+21,A9,PIN_C12,18,output,
+22,A11,PIN_AD17,19,output,also DQML
+23,A7,PIN_AC23,20,output,
+24,A8,PIN_AC22,21,output,
+25,A5,PIN_Y19,22,output,
+26,A6,PIN_AB23,23,output,
+27,nWE,PIN_AA19,24,output,
+28,A4,PIN_W11,25,output,
+29,+3.3V,,,none,module supply
+30,GND,,,none,ground
+31,nCAS,PIN_AA18,26,output,
+32,nRAS,PIN_W14,27,output,
+33,CS1,PIN_Y18,28,output,low selects U1; high selects U2 via inverter
+34,BA0,PIN_Y17,29,output,
+35,BA1,PIN_AB25,30,output,
+36,A10,PIN_AB26,31,output,
+37,A0,PIN_Y11,32,output,
+38,A1,PIN_AA26,33,output,
+39,A2,PIN_AA13,34,output,
+40,A3,PIN_AA11,35,output,

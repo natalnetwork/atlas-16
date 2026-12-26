@@ -64,3 +64,8 @@ M3e8: B14 repräsentative modellierte 8bpp-Burst-Last bestanden, 0 Misses bei Q1
 M3e9: Produktive Q16 Top-Integration in logischer Simulation bestanden, expliziter fehlender SDRAM-Responder terminaler Error. Reale externe Speicheranbindung (B04), Quartus, BRAM/CDC/HDMI/Timing und tatsächliche Last-Deadline offen. Separates FPGA-internes Grafik-Lasttestprojekt soll Vorabtest ohne unbekannte SDRAM-Pins ermöglichen, kein vollwertiger Atlas-SDRAM-Test.
 
 M3e10: Separates FPGA-Grafikdiagnoseprojekt mit Muster-Backend und zwei konkurrierenden Mastern, vollständiger Farbframe logisch ohne Misses; HDMI-I2C-Logik gegen Slavefixture geprüft. Quartus/TimeQuest, HDMI und echte SDRAM-Last unverändert offen. B04 konkretes Modul XSD v2.5 bestätigt, Quellen und offene Gates in `Doc/SDRAM_XSD_V25_RESEARCH.md`.
+
+M3e11: B04 XSD-v2.5-Signalnetz und alle 36 GPIO0/JP1-FPGA-Pads gegen
+Originalzeichnung, Handbuch und MemTest abgeglichen; vor aktivem Pin-Build
+tatsächlichen Header am Board bestätigen, Controller-RTL, Command-Modell,
+Clock-Phase/Timing und reale RAM-Diagnose bleiben offen.
