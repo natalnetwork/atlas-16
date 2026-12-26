@@ -156,3 +156,7 @@ Hoheit und wiederverwendbarem SDRAM-Command-Level-Testmodell.
 VGA Q16 + Drei-Master-Arbiter mit kombiniertem XSD-Kommandobackend:
 vier volle missfreie Frames inklusive Color-Buslast; reproduzierbarer
 `--graphics`-Test.
+
+## 2026-12-26 — M3e16
+Vorläufiger Halbtakt-PHY mit DDR-Clock-Forwarding, registrierter
+DQ-Ausgabe/OE und DQ-Eingangsaufnahme; logisches Tri-State/Delay-Fixture.

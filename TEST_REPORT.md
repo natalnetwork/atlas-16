@@ -286,3 +286,12 @@ Konkurrenz. Je 131.072 Hits, 0 Misses, 0 Backend-Errors. Farb-Stress
 SDRAM-Kommando-Checks, je Chip 14.175 periodische REF, höchster
 Refresh-Abstand 259 von 350. Keine reale PHY-/TimeQuest-/SDRAM-
 Messung; ältere synthetische Last-/Fehler-Recovery-Bench unverändert.
+
+## 2026-12-26 — M3e16 Halbtakt-PHY logische Prüfung
+`python3 Tools/test_xsd_rtl.py`: alle vier Benches PASS. PHY-Bench
+102k Buschecks (exakt 101.093), 74.766 Modellchecks, 264 Requests,
+4263 Responses, REF 189/189 max Abstand 314, max worker80.
+Behavioral-Clock ideal, SDRAM tAC/tHZ als pauschale 5,4 ns
+simuliert, DQ physisch modelliert als Tri-State-Leitung.
+Falsche Phase mutiert: Readback beim 1. Request FAIL. Kein
+ALTDDIO-Quartus-Fit und keine PCB-/FPGA-IO-Verzögerungen gemessen.

@@ -26,7 +26,9 @@ def main():
     benches = {"tb_xsd_maintenance": ["atlas_xsd_maintenance.sv"],
                "tb_xsd_transfer": ["atlas_xsd_transfer.sv"],
                "tb_xsd_backend": ["atlas_xsd_backend.sv", "atlas_xsd_maintenance.sv",
-                                  "atlas_xsd_transfer.sv", "sim/xsd_command_model.sv"]}
+                                  "atlas_xsd_transfer.sv", "sim/xsd_command_model.sv"],
+               "tb_xsd_phy": ["atlas_xsd_phy.sv", "atlas_xsd_backend.sv", "atlas_xsd_maintenance.sv",
+                              "atlas_xsd_transfer.sv", "sim/xsd_command_model.sv"]}
     if args.graphics:
         benches["tb_vga_xsd_pipeline"] = [
             "vga_controller.sv", "atlas_vga_pipeline.sv", "atlas_vga_frame_mailbox.sv",
@@ -38,7 +40,8 @@ def main():
         for tb, sources in benches.items():
             binfile = Path(tmp) / (tb + ".vvp")
             files = [root / "Hardware" / s for s in sources+[tb+".sv"]]
-            subprocess.run([str(v) for v in compiler + ["-g2005-sv", "-s", tb, "-o", binfile] + files], check=True)
+            flags = ["-DATLAS_BEHAVIORAL_XSD_PHY"] if tb == "tb_xsd_phy" else []
+            subprocess.run([str(v) for v in compiler + flags + ["-g2005-sv", "-s", tb, "-o", binfile] + files], check=True)
             subprocess.run([str(v) for v in simulator + [binfile]], check=True)
 if __name__ == "__main__":
     main()

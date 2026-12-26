@@ -166,3 +166,16 @@ Reproduktion `python3 Tools/test_xsd_rtl.py --graphics` Exit 0.
 Dies ist eine Logik-/Kommandosimulation, nicht PHY/Pin-/Bandbreiten-
 Messung auf physischem SDRAM. Nächster Schritt eigener Halbtakt-PHY
 und dedizierte SDRAM-Hardwarediagnose nach Timingfreigabe.
+
+## 2026-12-26 — M3e16 (vorläufiger XSD-Halbtakt-PHY)
+`atlas_xsd_phy.sv`: 50-MHz-Logikkommandos/Adresse/Bank/CS/DQ-Daten/OE
+auf fallender Flanke registriert, Speicher übernimmt mit steigender
+weitergeleiteter Flanke; DQ auf fallender Flanke nach CL3 aufgenommen,
+Worker konsumiert bei READ+4. ALTDDIO_OUT für physisches Clock-Forwarding
+vorgesehen, Verhaltenssimulation idealer Clock und 5,4 ns Modellzugriffs-
+verzögerung. 101.093 Testchecks + 74.766 Modellchecks mit denselben
+264 Requests PASS; DQ-OE/Reset, 314/350 Refresh, max busy80. Falsche
+Clockphase (posedge statt negedge) mutiert: FAIL beim ersten Readback.
+Keine ALTDDIO-Synthese oder Routing-Verifikation, keine FPGA-
+TimeQuest-/IO-Signoff. Nächster Schritt separate XSD Board-RAM-Diagnose
+mit korrektem JP1-Pinmanifest, Timing-Review und realem Build.

@@ -179,3 +179,16 @@ einem Standardrasterframe bei 50/25MHz. Alle vier Frames und
 unabhängige 6.184.000 SDRAM-Command-Level-Prüfungen PASS.
 `python3 Tools/test_xsd_rtl.py --graphics`. Keine Aussage über
 analoge Signalqualität, physische Bitfehler oder FPGA-Timing.
+
+M3e16 PHY-Entwurf: Kommandos und Write/OE fallen zwischen zwei
+steigenden 50-MHz-Logikflanken; SDRAM übernimmt nächste steigende
+Flanke des weitergeleiteten DDR-Takts. CL3-Daten mit tAC(max) 5,4 ns
+(-7) nach steigender Flanke werden auf der folgenden fallenden FPGA-
+Flanke aufgenommen und am nächsten steigenden Takt (READ+4) an den
+Transferworker geliefert. Logische Fixture mit idealem Forwarded-
+Clock und 5,4 ns modellierter Geräteverzögerung PASS; falsche Phase
+FAIL. [ALTDDIO IP Guide](https://www.intel.com/programmable/technical-pdfs/683148.pdf).
+Zielprimitive ALTDDIO_OUT für echte Clock-Pin-Ausgabe ist erst mit
+Quartus zu prüfen. Effektive Setup-/Hold-Marge inklusive Clock-,
+Board-, Routing- und Tristate-Enable-Skew erfordert TimeQuest und
+gegebenenfalls gemessene/konservative verifizierte Boardgrenzen.

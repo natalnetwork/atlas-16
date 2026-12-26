@@ -89,3 +89,9 @@ M3e15: B14 Farb-Lastdeadline auf dem konkreten XSD-Kommandobackend
 in der Simulation missfrei, einschließlich beider Refresh-Dienste.
 Physischer PHY, Clock/IO/CDC-Timing, echte SDRAM- und Bildschirm-
 Abnahme und endgültiger Sprite-/Audio-Lasttest offen.
+
+M3e16: PHY-Halbflanken-Vertrag in idealer Clock-/5,4-ns-Device-
+Delay-Fixture logisch geprüft, Quartus ALTDDIO-Primitive, reale
+GPIO-Ausgabe/OE/Input-Reg-Packung, Setup/Hold inklusive externer
+Leitungsskews und Kaltstart bleiben unverifiziert. Vor physischem
+Load zwingend Board-Header, Pinliste und Timing prüfen.
