@@ -1,7 +1,7 @@
 // Physical-wrapper CPU/ROM/IRQ/banked framebuffer integration with synthetic DDR.
 // Both modes use the identical assembled ROM via host loader. No physical RAM access.
 `timescale 1ns/1ps
-module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1);
+module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1,parameter integer LOOKUP=0);
     reg clk=0;always #10 clk=~clk;
     reg [1:0] key=2'b10;reg [3:0] sw=0;
     reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -20,6 +20,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
     reg [15:0] fs_headers[0:3071];
     reg [15:0] dir_images[0:DIR_CASES*4353-1];
     string dir_path;
+    reg [15:0] lookup_image[0:787];
+    string lookup_path;
     function automatic [15:0] word_value(input [25:0] address);
         word_value=address<8192 ? words[address] : 16'h0000;
     endfunction
@@ -297,6 +299,73 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end
         end
     endtask
+    task set_query(input string name);
+        integer i;
+        reg [15:0] packed_word;
+        begin
+            @(negedge clk);dut.ram_inst.ram[93]=name.len();
+            for(i=0;i<8;i=i+1)begin
+                packed_word=0;
+                if(i*2<name.len())packed_word[7:0]=name[i*2];
+                if(i*2+1<name.len())packed_word[15:8]=name[i*2+1];
+                dut.ram_inst.ram[94+i]=packed_word;
+            end
+        end
+    endtask
+    task lookup_feed(input integer cmd,input integer expected_status,input integer expected_entry,input logic mutate_query,input logic corrupt_tail,inout integer id);
+        integer lba,k,limit;
+        reg [15:0] data;
+        begin
+            submit_mount(cmd);mount_status(7);
+            for(lba=1;lba<=2;lba=lba+1)begin
+                @(negedge clk);ha=16;#1;limit=0;
+                while(!(hr&1)&&dut.ram_inst.ram[44]==7&&limit<200000)begin tick;limit=limit+1;end
+                ck(limit<200000&&dut.ram_inst.ram[44]==7,"bounded lookup sector progress");
+                if(lba==2)for(k=110;k<=114;k=k+1)ck(dut.ram_inst.ram[k]===0,"candidate stays private across sectors");
+                claim_sector(lba,id);id=id+1;
+                if(lba==1&&mutate_query)set_query("Z-LAST");
+                for(k=0;k<256;k=k+1)begin
+                    data=lookup_image[lba*256+k];
+                    if(corrupt_tail&&lba==2&&k==15)data=data^1;
+                    host_write(23,k);host_write(24,data);
+                end
+                host_write(22,2);
+                // No candidate may be published after the first sector.
+                if(lba==1)begin
+                    for(k=110;k<=114;k=k+1)ck(dut.ram_inst.ram[k]===0,"candidate remains private");
+                end
+            end
+            mount_status(expected_status);
+            if(expected_status==9)begin
+                for(k=0;k<5;k=k+1)ck(dut.ram_inst.ram[110+k]===lookup_image[768+expected_entry*5+k],"verified lookup extent");
+            end else for(k=110;k<=114;k=k+1)ck(dut.ram_inst.ram[k]===0,"no extent published on miss/error");
+            @(negedge clk);ha=16;#1;ck(hr==32'h20,"lookup read released");
+        end
+    endtask
+    task lookup_test(input logic plus);
+        integer id,k,old_irq,old_writes;
+        begin
+            old_writes=guest_storage_writes;old_irq=irq_returns;
+            set_query("A");submit_mount(3);mount_status(5);
+            if(!plus)begin
+                ck(guest_storage_writes==old_writes,"Classic lookup isolated");
+            end else begin
+                id=7;
+                submit_mount(1);claim_sector(0,id);id=id+1;
+                for(k=0;k<256;k=k+1)begin host_write(23,k);host_write(24,lookup_image[k]);end
+                host_write(22,2);mount_status(2);
+                lookup_feed(2,8,0,0,0,id);
+                set_query("A");lookup_feed(3,9,0,1,0,id); // query snapshot preserved
+                set_query("AZ");lookup_feed(3,9,1,0,0,id);
+                set_query("EMPTY");lookup_feed(3,9,2,0,0,id);
+                set_query("Z-LAST");lookup_feed(3,9,3,0,0,id);
+                set_query("NOPE");lookup_feed(3,10,0,0,0,id);
+                set_query("a");lookup_feed(3,10,0,0,0,id);
+                set_query("A");lookup_feed(3,4,0,0,1,id);header_metadata_zero();
+                ck(irq_returns>old_irq,"timer continues during lookup scans");
+            end
+        end
+    endtask
     task boot_mode(input logic plus,input logic fault);
         integer old_retired,old_writes,i,limit;
         begin
@@ -332,7 +401,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end else ck(words[0]==16'h5aa5,"injected failed clear detected");
             repeat(20)tick;
             ck(dut.ram_inst.ram[16]==(fault?16'h16ff:plus?16'h1601:16'h1602),"idle status stable");
-            if(SERVICES&&!fault)begin service_test(plus);if(STORAGE)storage_test(plus);if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end
+            if(SERVICES&&!fault)begin service_test(plus);if(STORAGE)storage_test(plus);if(LOOKUP)lookup_test(plus);else if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end
             else begin
                 ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0,"IRQ remains masked");
                 if(fault)ck(dut.ram_inst.ram[20]==0,"failure never activates services");
@@ -344,7 +413,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
         if(!$value$plusargs("ROM=%s",rom_path)||!$value$plusargs("SCREEN=%s",screen_path))$fatal(1,"missing fixture");
         $readmemh(rom_path,rom);$readmemh(screen_path,expected);
         if(FILESYSTEM&&!DIRECTORY)begin if(!$value$plusargs("FS_HEADERS=%s",fs_path))$fatal(1,"missing filesystem fixtures");$readmemh(fs_path,fs_headers);end
-        if(DIRECTORY)begin if(!$value$plusargs("DIR_IMAGES=%s",dir_path))$fatal(1,"missing directory fixtures");$readmemh(dir_path,dir_images);end
+        if(DIRECTORY&&!LOOKUP)begin if(!$value$plusargs("DIR_IMAGES=%s",dir_path))$fatal(1,"missing directory fixtures");$readmemh(dir_path,dir_images);end
+        if(LOOKUP)begin if(!$value$plusargs("LOOKUP_IMAGE=%s",lookup_path))$fatal(1,"missing lookup fixture");$readmemh(lookup_path,lookup_image);end
         repeat(4)tick;@(negedge clk);port_rst=0;enable_request=1;tick;@(negedge clk);enable_request=0;
         ck(enabled&&!config_rejected,"synthetic verified capability");
         boot_mode(0,0);

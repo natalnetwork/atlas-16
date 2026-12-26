@@ -7,6 +7,7 @@
 // 86 current entry pointer,87 name word index/unused count,
 // 88 low size remainder,90 computed sector count.
 (DIR_BEGIN)
+{{LOOKUP_RESET}}
 @43
 M=0
 @44
@@ -15,6 +16,7 @@ D=M
 D=D-A
 @DIR_BAD_CMD
 D;JNE
+(DIR_INIT)
 @20
 D=M
 @2
@@ -144,6 +146,7 @@ D;JGT
 M=0
 @82
 M=0
+{{LOOKUP_ENTRY}}
 
 (DIR_NAME_LOOP)
 @86
@@ -352,6 +355,7 @@ D;JEQ
 @82
 M=1
 (DIR_SAVE_NAME_WORD)
+{{LOOKUP_COMPARE}}
 // Overwrite previous word only after both comparisons.
 @87
 D=M
@@ -520,6 +524,7 @@ D=M
 @56
 M=D+M
 (DIR_ACTIVE_FINISH)
+{{LOOKUP_CAPTURE}}
 @55
 M=M-1
 @DIR_NEXT_ENTRY
@@ -585,6 +590,7 @@ D=M
 D=D-M
 @DIR_INVALID
 D;JNE
+{{LOOKUP_FINAL}}
 @8
 D=A
 @44
@@ -611,6 +617,7 @@ D=A
 @6
 D=A
 (DIR_FAIL)
+{{LOOKUP_CLEAR_RESULTS}}
 // All metadata invalidated on failed directory validation.
 @45
 M=0

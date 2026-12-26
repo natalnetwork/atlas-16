@@ -290,3 +290,49 @@ validator and maximum volume; dense 16-long-name sector executed
 35,146 oracle instructions, not a physical timing guarantee. All four
 earlier ROMs byte-identical; host codec regression 10 groups PASS.
 No physical HPS/SD or file contents validated.
+
+## Optional M6b3a verified AtlasFS name lookup
+
+    python3 Tools/build_atlas_os_boot.py --lookup build/atlas-fs-lookup
+    python3 Tools/test_atlas_os_boot.py --lookup
+    python3 Tools/test_atlasfs_lookup_oracle.py
+
+This implies directory validation. After status 8 (directory valid), or
+a completed prior lookup (9/10), the caller writes RAM93=1..16 name
+length, RAM94..101 eight little-endian name words padded with zero, and
+posts RAM43=3. The guest snapshots the full query before issuing I/O.
+Malformed length is rejected with status 5; a malformed/padded or
+noncanonical name cannot match any canonical entry. Lookup repeats
+the entire directory validation through M5c, checking all entries,
+extents and checksum against the verified header, even after finding
+a candidate. No file data sector is read.
+
+RAM44=7 during the scan, 9 matched, 10 no match; existing error
+statuses apply. Only when RAM43=0 and RAM44=9 may the caller consume:
+
+| Word | Validated matched-entry metadata |
+| --- | --- |
+| 110 | First LBA (0 for empty file) |
+| 111 | Sector count |
+| 112 / 113 | Byte length low / high words |
+| 114 | Expected allocated file word checksum (not yet verified) |
+
+RAM92, 102..108, 115..123 private lookup state, candidate and frozen
+query; public metadata is cleared on new requests/error/miss.
+Lookup status 9 proves a valid entry only, not file data integrity or
+executable validity. Status 10 preserves the verified directory.
+Caller must serialize filesystem and direct-sector users as before.
+
+M6b3a verification: earlier directory-only ROM RED yielded status 8
+instead of lookup status 9. GREEN 2,870-word ROM, **79,539 actual
+full-top RTL checks**, exit 0. Real CPU/MMIO with synthetic HPS/DDR:
+two-sector directory scan, first/last and empty entries, 32-bit file
+size metadata, frozen query despite caller mutation during claimed
+read, missing/lowercase names and later-directory corruption after an
+early candidate. No candidate exposed before final scan; no data LBAs
+or media writes. Independent Hack oracle 34 fixtures PASSED incl
+invalid query lengths and dispatch/snapshot. Directory profile
+machine code unchanged; 168 directory oracle regressions PASS.
+The actual RTL test used an isolated exact source copy with the same
+production RTL, verified its ROM and all changed test/source files
+byte-identical to this repository. No actual board or volume mount.

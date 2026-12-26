@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False):
+    directory = directory or lookup
     filesystem = filesystem or directory
     storage = storage or filesystem
     services = services or storage
@@ -59,9 +60,30 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
     source = source.replace("{{STORAGE_NEXT}}", "FS_STEP" if filesystem else "KEY_POLL")
     if filesystem:
         source += "\n" + (ROOT / "Software/os/filesystem.asm").read_text()
-    source = source.replace("{{DIRECTORY_DISPATCH}}", "@44\nD=M\n@7\nD=D-A\n@DIR_WAIT\nD;JEQ\n@44\nD=M\n@1\nD=D-A\n@FS_WAIT\nD;JEQ\n@43\nD=M\n@2\nD=D-A\n@DIR_BEGIN\nD;JEQ" if directory else "")
+    directory_dispatch = "@44\nD=M\n@7\nD=D-A\n@DIR_WAIT\nD;JEQ\n@44\nD=M\n@1\nD=D-A\n@FS_WAIT\nD;JEQ"
+    if lookup:
+        directory_dispatch += "\n@43\nD=M\n@LOOKUP_NO_COMMAND\nD;JEQ"
+        directory_dispatch += "\n" + "\n".join(f"@{i}\nM=0" for i in range(110,115))
+        directory_dispatch += "\n@2\nD=D-A\n@DIR_BEGIN\nD;JEQ\n@1\nD=D-A\n@LOOKUP_BEGIN\nD;JEQ\n(LOOKUP_NO_COMMAND)"
+    else:
+        directory_dispatch += "\n@43\nD=M\n@2\nD=D-A\n@DIR_BEGIN\nD;JEQ"
+    source = source.replace("{{DIRECTORY_DISPATCH}}", directory_dispatch if directory else "")
     if directory:
         source += "\n" + (ROOT / "Software/os/fs_directory.asm").read_text()
+        # The optional lookup augments one directory scan. The default
+        # directory profile expands to precisely the previous machine code.
+        hooks = {
+            "LOOKUP_RESET":"@92\nM=0",
+            "LOOKUP_ENTRY":"@108\nM=0\n@92\nD=M\n@L_ENTRY_DONE\nD;JEQ\n@78\nD=M\n@123\nD=D-M\n@L_ENTRY_DONE\nD;JNE\n@108\nM=1\n(L_ENTRY_DONE)",
+            "LOOKUP_COMPARE":"@108\nD=M\n@L_COMPARE_DONE\nD;JEQ\n@87\nD=M\n@115\nA=D+A\nD=M\n@79\nD=D-M\n@L_COMPARE_DONE\nD;JEQ\n@108\nM=0\n(L_COMPARE_DONE)",
+            "LOOKUP_CAPTURE":"@108\nD=M\n@L_CAPTURE_DONE\nD;JEQ\n@102\nM=1\n" + "\n".join(f"@86\nD=M\n@{offset}\nA=D+A\nD=M\n@{dest}\nM=D" for offset,dest in zip(range(10,15),range(103,108))) + "\n(L_CAPTURE_DONE)",
+            "LOOKUP_FINAL":"@92\nD=M\n@LOOKUP_RESULT\nD;JNE",
+            "LOOKUP_CLEAR_RESULTS":"\n".join(f"@{i}\nM=0" for i in range(110,115)),
+        }
+        for marker,code in hooks.items():
+            source=source.replace("{{"+marker+"}}",code if lookup else "")
+    if lookup:
+        source += "\n" + (ROOT / "Software/os/fs_lookup.asm").read_text()
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)
@@ -82,5 +104,6 @@ if __name__ == "__main__":
     cli.add_argument("--storage", action="store_true", help="include read-only sector HAL (implies services)")
     cli.add_argument("--filesystem", action="store_true", help="include AtlasFS superblock probe (implies storage)")
     cli.add_argument("--directory", action="store_true", help="include AtlasFS full directory validation (implies filesystem)")
+    cli.add_argument("--lookup", action="store_true", help="include verified AtlasFS name lookup (implies directory)")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup), sort_keys=True))
