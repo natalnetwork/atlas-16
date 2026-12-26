@@ -1,0 +1,53 @@
+# Atlas-16 Classic Runtime 0.1
+
+First standalone browser simulator for Classic Hack. Download and open
+`Atlas-16-Classic-Runtime-0.1.html` in a modern desktop browser, locally or
+offline. No server, dependencies, install, telemetry or network requests.
+The only external hyperlink is to the reference source revision.
+
+## Try it
+
+1. The original Atlas screen/keyboard demo is preassembled. Click **Start**:
+   the ROM writes all 8192 screen words, then mirrors the current key code in
+   RAM[0] and word SCREEN. Click the screen to focus, or hold one of the
+   onscreen keys.
+2. **21 + 21** demo, **100 Schritte**, RAM[0] = 42 (0x002A).
+3. Open own .asm/.hack/.bin file. Binary format is 16-bit big-endian words,
+   matching `hackasm.py --bin`. In the editable source area enter .asm or
+   .hack, then **Assemblieren / ROM laden**. Export the loaded .hack or source.
+4. Step, run/pause, change speed, click a ROM line or set numeric breakpoint.
+   Inspect A, D, PC, KBD, current instruction, RAM and screen. Numeric entries
+   accept decimal or 0xHEX.
+5. CPU-reset zeroes A/D/PC and restarts instruction counter, retains RAM,
+   screen and current keyboard. Cold start also clears RAM/screen/keyboard.
+   Load an image clears memory for reproducibility.
+
+## Semantics / limits
+
+- Classic 15-bit ROM and data address, 16-bit A/D/ALU, signed jump flags,
+  old A for both M destination and jump target; all 64 raw ALU controls.
+- RAM 0x0000..0x3FFF, screen 0x4000..0x5FFF, KBD 0x6000 (RO).
+  Classic reserved 0x6001..0x7FFF read 0/write ignored, as in Atlas RTL.
+  LSB then higher bits are displayed left-to-right. Default white on black
+  matches Stage A; display inversion is purely visual.
+- One simulator step = one retired instruction, not a physical clock cycle.
+  Program continues through native self-loop, or simulator stops on PC
+  outside loaded image. Invalid instruction prefixes are diagnosed, not
+  synthesized. RAM initialized zero, not a hardware power-on claim.
+- Classic symbol table only. Hack+ memory bank, SDRAM, sound, graphics
+  extension, sprites, OS, actual bus contention and FPGA timing not modeled.
+  The current screenshot is not a test of any physical FPGA.
+
+## Reproduce checks
+
+```sh
+python3 Software/simulator/build.py --check
+python3 Software/simulator/test_runtime.py
+```
+
+Uses Python and Node for development tests; the user HTML does not require
+either. Tests compare against existing independent oracle's 41,155 instruction
+vectors and 1,800 assembled words, check parsing/errors/reset/MMIO, run three
+original demos, and exercise UI event handlers with a DOM fixture. Full browser
+visual QA was not performed in the execution environment. Rebuild with
+`python3 Software/simulator/build.py` after modifying template or assembler tables.

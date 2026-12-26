@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas-16 Classic Runtime 0.1</title>
+<style>
+:root{color-scheme:dark;--back:#0b121a;--card:#142230;--border:#334c60;--text:#e7eef4;--muted:#9cb4c4;--teal:#5ee3d4;--amber:#f5c078}*{box-sizing:border-box}body{margin:0;background:var(--back);color:var(--text);font-family:system-ui,Segoe UI,sans-serif}header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#101e2a;border-bottom:1px solid var(--border);padding:16px 24px;flex-wrap:wrap}h1{margin:0;color:var(--teal);letter-spacing:.06em;font-size:23px}header small{color:var(--muted);display:block;margin-top:3px;font-size:12px}.tag{font:12px ui-monospace,monospace;color:var(--teal);border:1px solid var(--teal);padding:5px 9px;border-radius:4px}.shell{max-width:1550px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(330px,1fr) minmax(390px,1.15fr);gap:14px}section{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:15px;min-width:0}.left,.right{display:flex;flex-direction:column;gap:14px;min-width:0}h2{font-size:15px;text-transform:uppercase;letter-spacing:.10em;margin:0 0 11px;color:var(--muted)}button,input,select,textarea{font:inherit}button{border:1px solid var(--border);background:#1c3244;color:var(--text);padding:8px 11px;border-radius:5px;cursor:pointer;font-size:13px}button:hover:not(:disabled){border-color:var(--teal);color:var(--teal)}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:#1c4e4b;border-color:#368f88;color:#b5fff3;font-weight:700}button.danger{color:#ffb7a2}.bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center}select,input[type=text],input[type=number]{background:#0a141e;border:1px solid var(--border);color:var(--text);padding:8px;border-radius:5px}select{max-width:100%;font-size:13px}.mono,textarea,input[data-mono]{font-family:ui-monospace,Consolas,monospace}textarea{width:100%;height:340px;resize:vertical;background:#09131c;color:#deedf7;border:1px solid var(--border);padding:12px;border-radius:5px;font-size:13px;line-height:1.5;tab-size:4}label{font-size:12px;color:var(--muted)}.note{font-size:12px;line-height:1.55;margin:9px 0 0;color:var(--muted)}.err{color:#ff9e9e}.good{color:var(--teal)}#status{font:13px ui-monospace,monospace;padding:10px;background:#09131c;border-radius:5px;margin-top:12px;min-height:40px;white-space:pre-wrap;overflow-wrap:anywhere}.registers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.reg{padding:9px;background:#09131c;border:1px solid var(--border);border-radius:6px;min-width:0}.reg label{display:block;font-weight:700;font-size:11px;letter-spacing:.1em}.reg strong{display:block;font:20px ui-monospace,monospace;color:var(--teal);margin-top:5px;overflow:hidden;text-overflow:ellipsis}.reg small{color:var(--muted);font:11px ui-monospace,monospace}.insn{font:13px ui-monospace,monospace;display:flex;flex-wrap:wrap;gap:10px;background:#09131c;padding:10px;border-radius:5px;margin-top:10px;line-height:1.6}canvas{width:100%;aspect-ratio:2/1;display:block;image-rendering:pixelated;background:#000;border:1px solid var(--border);border-radius:3px;outline:none;cursor:crosshair}canvas:focus{outline:2px solid var(--teal);outline-offset:2px}.keys{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:8px}.keys button{touch-action:none;user-select:none;padding:6px 10px}table{border-collapse:collapse;width:100%;font:12px ui-monospace,monospace}th,td{text-align:left;padding:5px 8px;border-bottom:1px solid #223749}th{color:var(--muted);font-weight:normal}tr.current{background:#1c4e4b;color:#b5fff3}tr[data-rom]{cursor:pointer}tr[data-rom]:hover{background:#244052}.tables{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.tablebox{max-height:275px;overflow:auto;background:#0c1721;border-radius:5px;border:1px solid var(--border)}.break{color:var(--amber)}.muted{color:var(--muted)}.sectiontop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.labelmini{letter-spacing:.11em;color:var(--muted);font-size:11px;margin-bottom:4px}.inputs{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.inputs input{width:100px;font-size:13px}footer{color:var(--muted);font-size:12px;padding:14px 22px;border-top:1px solid var(--border);line-height:1.6}a{color:var(--teal)}@media(max-width:850px){.shell{display:flex;flex-direction:column}.right{order:-1}.registers{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:440px){header{padding:12px}h1{font-size:18px}.shell{padding:8px}.registers{grid-template-columns:repeat(2,1fr)}.tables{grid-template-columns:1fr}.reg strong{font-size:18px}section{padding:10px}textarea{height:260px}}
+</style>
+</head>
+<body>
+<header><div><h1>ATLAS / 16 · RUNTIME</h1><small>Classic Hack · Instruction-Level Simulator · 26.12.2026</small></div><span class="tag">0.1 / CLASSIC ONLY</span></header>
+<div class="shell">
+<div class="left">
+<section>
+<h2>Programm / Assembler</h2>
+<div class="bar"><select id="demo" aria-label="Beispielprogramm"><option value="video">Demo: Bildschirm + Tastatur</option><option value="math">Demo: 21 + 21 → RAM[0]</option><option value="loop">Demo: RAM-Zähler</option></select><button id="example">Beispiel laden</button><button id="open">ASM / HACK öffnen</button><input id="file" type="file" accept=".asm,.hack,.txt,.bin" hidden></div>
+<p class="note">Originale Hack-Assembly-Syntax (.asm), ASCII-Maschinensprache (.hack), optional binäres Big-Endian-ROM (.bin). Keine Hack+-Peripherie in dieser Version.</p>
+<textarea id="source" spellcheck="false" aria-label="Programmquelle"></textarea>
+<div class="bar"><button class="primary" id="assemble">Assemblieren / ROM laden</button><button id="export">.hack speichern</button><button id="saveasm">Quelle speichern</button></div>
+<div id="status" role="status">Bereit.</div>
+</section>
+<section><h2>Technische Grenzen</h2><p class="note">Ausführung pro retirierter Instruktion, nicht pro FPGA-Takt. Classic-Modus: 32K ROM-Worte, 16K RAM-Worte, 8K Screen-Worte, KBD bei 24576, reservierte Adressen lesen 0 und ignorieren Writes wie im Atlas-RTL. A/D 16 Bit, PC/Adresse 15 Bit. Keine FPGA-Timing-, SDRAM-, HDMI- oder Buslast-Abnahme. Neu laden löscht RAM/Screen für reproduzierbare Tests; CPU-Reset behält sie.</p></section>
+</div>
+<div class="right">
+<section>
+<div class="sectiontop"><h2>Virtueller Monitor · 512 × 256</h2><label><input id="invert" type="checkbox"> Schwarz auf Weiß</label></div>
+<canvas id="screen" width="512" height="256" tabindex="0" aria-label="Virtueller Atlas-16 Bildschirm; klicken für Tastatureingaben"></canvas>
+<div class="keys"><span class="muted" style="font-size:12px">KBD:</span><button data-key="130">←</button><button data-key="131">↑</button><button data-key="132">→</button><button data-key="133">↓</button><button data-key="32">Space</button><button data-key="128">Enter</button><button id="clearKey">Loslassen</button></div>
+<p class="note">Bildschirm anklicken, dann tippen. KBD erhält den aktuellen Hack-Keycode; beim Loslassen 0. Demo spiegelt ihn in RAM[0] und im ersten Bildwort.</p>
+</section>
+<section>
+<h2>CPU / Ausführung</h2>
+<div class="bar"><button class="primary" id="run">▶ Start</button><button id="pause">Ⅱ Pause</button><button id="step">Ein Schritt</button><button id="step100">100 Schritte</button><button id="reset">CPU-Reset</button><button id="cold" class="danger">Kaltstart</button><label>Tempo <select id="speed"><option value="100">100 Instr./s</option><option value="1000">1.000 Instr./s</option><option value="10000">10.000 Instr./s</option><option value="100000" selected>100.000 Instr./s</option><option value="500000">500.000 Instr./s</option></select></label></div>
+<div class="registers" style="margin-top:12px"><div class="reg"><label>A</label><strong id="regA">0000</strong><small id="decA">0</small></div><div class="reg"><label>D</label><strong id="regD">0000</strong><small id="decD">0</small></div><div class="reg"><label>PC</label><strong id="regPC">0000</strong><small id="decPC">0</small></div><div class="reg"><label>KBD</label><strong id="regKBD">0000</strong><small id="decKBD">0</small></div></div>
+<div class="insn"><span>Instr.: <b id="instruction">—</b></span><span>M[A]: <b id="mvalue">—</b></span><span>Retired: <b id="cycles">0</b></span><span id="running" class="good">PAUSE</span></div>
+<div class="inputs" style="margin-top:10px"><label for="bp">Haltepunkt PC</label><input id="bp" data-mono type="text" placeholder="z.B. 0x0010"><button id="setbp">Setzen</button><button id="clearbp">Entfernen</button></div>
+</section>
+<section>
+<div class="tables"><div><div class="sectiontop"><h2>ROM / Disassembly</h2><button id="follow">PC folgen</button></div><div class="tablebox"><table><thead><tr><th>PC</th><th>Wort</th><th>ASM</th></tr></thead><tbody id="romTable"></tbody></table></div><p class="note">ROM-Zeile anklicken: Haltepunkt.</p></div><div><h2>RAM / MMIO</h2><div class="inputs"><input id="memAddr" data-mono type="text" value="0" aria-label="RAM Basisadresse"><button id="memGo">Anzeigen</button></div><div class="tablebox" style="margin-top:8px"><table><thead><tr><th>Adr</th><th>Hex</th><th>±Dec</th></tr></thead><tbody id="memTable"></tbody></table></div><div class="inputs" style="margin-top:8px"><input id="memEdit" data-mono placeholder="Wert" aria-label="RAM Wert"><button id="writeMem">Adresse schreiben</button></div></div></div>
+</section>
+</div>
+</div>
+<footer>Atlas-16 · Classic Runtime 0.1 · Offline, keine Netzwerkaufrufe. Implementiertes Modell anhand des <a href="https://github.com/natalnetwork/atlas-16/commit/a87da84a5efaf7187d9e039e1601f6b3f98716db" target="_blank" rel="noopener">RTL-Snapshots a87da84</a> und der unabhängigen Hack-Referenz. Keine offizielle Nand2Tetris-Ausgabe. Hack+-Runtime, Farbausgabe, Bank-SDRAM und OS folgen.</footer>
+<script>
+'use strict';
+const TABLES={"COMP_TABLE": {"0": "0101010", "1": "0111111", "-1": "0111010", "D": "0001100", "A": "0110000", "!D": "0001101", "!A": "0110001", "-D": "0001111", "-A": "0110011", "D+1": "0011111", "A+1": "0110111", "D-1": "0001110", "A-1": "0110010", "D+A": "0000010", "D-A": "0010011", "A-D": "0000111", "D&A": "0000000", "D|A": "0010101", "M": "1110000", "!M": "1110001", "-M": "1110011", "M+1": "1110111", "M-1": "1110010", "D+M": "1000010", "D-M": "1010011", "M-D": "1000111", "D&M": "1000000", "D|M": "1010101"}, "DEST_TABLE": {"": "000", "M": "001", "D": "010", "MD": "011", "A": "100", "AM": "101", "AD": "110", "AMD": "111"}, "JUMP_TABLE": {"": "000", "JGT": "001", "JEQ": "010", "JGE": "011", "JLT": "100", "JNE": "101", "JLE": "110", "JMP": "111"}, "PREDEFINED": {"R0": 0, "R1": 1, "R2": 2, "R3": 3, "R4": 4, "R5": 5, "R6": 6, "R7": 7, "R8": 8, "R9": 9, "R10": 10, "R11": 11, "R12": 12, "R13": 13, "R14": 14, "R15": 15, "SP": 0, "LCL": 1, "ARG": 2, "THIS": 3, "THAT": 4, "SCREEN": 16384, "KBD": 24576}}, COMP=TABLES.COMP_TABLE,DEST=TABLES.DEST_TABLE,JUMP=TABLES.JUMP_TABLE,PRE=TABLES.PREDEFINED;
+const MASK=65535,ADDR=32767,SYMBOL=/^[A-Za-z_.$:][A-Za-z0-9_.$:]*$/;
+const hex=(n,d=4)=>(n>>>0).toString(16).toUpperCase().padStart(d,'0'),signed=n=>(n&32768)?(n&65535)-65536:n&65535;
+function clean(text){return text.split(/\r?\n/).map((raw,i)=>({line:i+1,txt:raw.replace(/\/\/.*$/,'').trim()})).filter(x=>x.txt)}
+function assemble(text){let syms=new Map(Object.entries(PRE)),cmd=[],pc=0;
+ const fail=(x,m)=>{throw Error('Zeile '+x.line+': '+m)};
+ for(const x of clean(text)){let t=x.txt;if(t.startsWith('(')){let k=t.slice(1,-1);
+  if(!t.endsWith(')')||!SYMBOL.test(k)||syms.has(k)||pc>ADDR)fail(x,'ungültiges oder doppeltes Label '+t);syms.set(k,pc);
+ }else{if(pc>=32768)fail(x,'ROM größer als 32768 Worte');cmd.push(x);pc++}}
+ let next=16;let words=cmd.map(x=>{let t=x.txt;
+ if(t[0]==='@'){let k=t.slice(1),num;if(/^\d+$/.test(k))num=Number(k);else if(SYMBOL.test(k)){if(!syms.has(k)){if(next>=0x4000)fail(x,'Variablenspeicher voll');syms.set(k,next++)}num=syms.get(k)}else fail(x,'ungültige A-Instruktion '+t);
+ if(!Number.isSafeInteger(num)||num<0||num>ADDR)fail(x,'A-Operand 0…32767');return num}
+ let jump='',dest='',comp=t;if((t.match(/;/g)||[]).length>1||(t.match(/=/g)||[]).length>1)fail(x,'ungültige C-Instruktion');
+ if(comp.includes(';'))[comp,jump]=comp.split(';');if(comp.includes('='))[dest,comp]=comp.split('=');dest=dest.trim();comp=comp.trim();jump=jump.trim();
+ if(!Object.hasOwn(COMP,comp)||!Object.hasOwn(DEST,dest)||!Object.hasOwn(JUMP,jump))fail(x,'unbekannte dest/comp/jump-Kombination '+t);
+ return 0xE000|(parseInt(COMP[comp],2)<<6)|(parseInt(DEST[dest],2)<<3)|parseInt(JUMP[jump],2)
+ });if(!words.length)throw Error('Leeres Programm.');return {words,lines:cmd.map(x=>x.line),source:cmd.map(x=>x.txt),symbols:syms}}
+function parseHack(text){let rows=clean(text);if(!rows.length||rows.length>32768)throw Error('ROM muss 1…32768 Worte enthalten.');let words=rows.map(r=>{if(!/^[01]{16}$/.test(r.txt))throw Error('Zeile '+r.line+': 16 Binärbits erwartet');let w=parseInt(r.txt,2);if(w>=0x8000&&(w>>>13)!==7)throw Error('Zeile '+r.line+': ungültiges Hack-C-Encoding');return w});return {words,lines:rows.map(r=>r.line),source:[]}}
+function parseBin(bytes){if(!bytes.length||bytes.length%2||bytes.length>65536)throw Error('Big-Endian-BIN: 2…65536 Bytes, gerade Länge');let words=[];for(let i=0;i<bytes.length;i+=2){let w=(bytes[i]<<8)|bytes[i+1];if(w>=0x8000&&(w>>>13)!==7)throw Error('Ungültiger Hack-Opcode bei '+hex(i/2));words.push(w)}return {words,lines:[],source:[]}}
+const inv=(table,k)=>Object.keys(table).find(x=>parseInt(table[x],2)===k);
+function disasm(w){if(w===undefined)return '—';if(w<0x8000)return '@'+w;let c=inv(COMP,(w>>>6)&127),d=inv(DEST,(w>>>3)&7),j=inv(JUMP,w&7);return c===undefined?'C raw '+hex(w):(d?d+'=':'')+c+(j?';'+j:'')}
+function alu(x,y,c){x&=MASK;y&=MASK;if(c&32)x=0;if(c&16)x^=MASK;if(c&8)y=0;if(c&4)y^=MASK;let o=((c&2)?x+y:x&y)&MASK;return c&1?o^MASK:o}
+class HackCPU{constructor(){this.mem=new Uint16Array(0x6000);this.rom=[];this.dirty=true;this.reset(true)}
+ reset(clear=false){this.a=this.d=this.pc=this.cycles=0;if(clear)this.keyboard=0;this.reservedReads=this.reservedWrites=0;if(clear){this.mem.fill(0);this.dirty=true}}
+ load(words){this.rom=Array.from(words);this.reset(true)}
+ read(a,count=true){a&=ADDR;if(a<0x6000)return this.mem[a];if(a===0x6000)return this.keyboard&MASK;if(count)this.reservedReads++;return 0}
+ write(a,v){a&=ADDR;v&=MASK;if(a<0x6000){if(a>=0x4000&&this.mem[a]!==v)this.dirty=true;this.mem[a]=v}else if(a!==0x6000)this.reservedWrites++}
+ step(){if(this.pc>=this.rom.length)throw Error('PC '+hex(this.pc)+' außerhalb des geladenen ROMs.');let w=this.rom[this.pc],oldA=this.a,next=(this.pc+1)&ADDR;
+ if(w<0x8000)this.a=w;else{if((w>>>13)!==7)throw Error('Ungültiges Hack-C-Encoding '+hex(w));let y=w&0x1000?this.read(oldA):oldA,out=alu(this.d,y,(w>>>6)&63),dest=(w>>>3)&7;
+ if(dest&1)this.write(oldA,out);if(dest&2)this.d=out;if(dest&4)this.a=out;
+ let flag=out&0x8000?4:out===0?2:1;if(w&7&flag)next=oldA&ADDR}
+ this.pc=next;this.cycles++;return w}}
+</script>
+<script>
+const DEMOS={
+video:`// Atlas-16 Originaldemo: wechselnde Rasterworte, danach KBD-Spiegel.
+// R0 = aktueller Tastencode. Einmaliges Vollbild, dann Eingabeschleife.
+@SCREEN
+D=A
+@ptr
+M=D
+@8192
+D=A
+@count
+M=D
+@21845
+D=A
+@pattern
+M=D
+(DRAW)
+@pattern
+D=M
+@ptr
+A=M
+M=D
+@pattern
+M=!M
+@ptr
+M=M+1
+@count
+MD=M-1
+@DRAW
+D;JGT
+(KEYLOOP)
+@KBD
+D=M
+@R0
+M=D
+@SCREEN
+M=D
+@KEYLOOP
+0;JMP
+`,
+math:`// Eigenes arithmetisches Beispiel: 21 + 21 = 42
+@21
+D=A
+@21
+D=D+A
+@R0
+M=D
+(STOP)
+@STOP
+0;JMP
+`,
+loop:`// RAM[0] wird fortlaufend erhöht.
+@R0
+M=0
+(LOOP)
+@R0
+M=M+1
+@LOOP
+0;JMP
+`};
+const $=id=>document.getElementById(id),cpu=new HackCPU(),can=$('screen'),ctx=can.getContext('2d',{alpha:false}),pixels=ctx.createImageData(512,256);
+let running=false,frame=0,lastTime=0,credit=0,breakpoint=null,memBase=0,program=null,follow=true,isBinary=false,loadedSource='';
+function status(msg,error=false){$('status').textContent=msg;$('status').className=error?'err':'good'}
+function stop(msg){running=false;if(frame)cancelAnimationFrame(frame);frame=0;$('running').textContent='PAUSE';$('run').disabled=false;$('pause').disabled=true;if(msg)status(msg);update()}
+function loadProgram(data,msg){stop();program=data;cpu.load(data.words);breakpoint=null;$('bp').value='';follow=true;loadedSource=$('source').value;status(msg+' · '+data.words.length+' Worte · Kaltstart');update()}
+function assembleInput(){try{let text=$('source').value;if(isBinary&&loadedSource===text){loadProgram(parseHack(text),'Binär-ROM geladen')}else{let raw=clean(text);let hack=raw.length&&raw.every(x=>/^[01]{16}$/.test(x.txt));loadProgram(hack?parseHack(text):assemble(text),hack?'Maschinencode geladen':'Assembly erfolgreich')}isBinary=false}catch(e){stop();status(e.message,true)}}
+function example(){isBinary=false;$('source').value=DEMOS[$('demo').value];assembleInput()}
+function display(){if(!cpu.dirty)return;let inv=$('invert').checked?1:0, i=0;for(let j=0;j<8192;j++){let w=cpu.mem[0x4000+j];for(let b=0;b<16;b++){let val=((w>>b)&1)^inv?238:0;pixels.data[i++]=val;pixels.data[i++]=val;pixels.data[i++]=val;pixels.data[i++]=255}}ctx.putImageData(pixels,0,0);cpu.dirty=false}
+function rowCells(tbody,vals,cls='',dataset=null){let tr=document.createElement('tr');tr.className=cls;if(dataset!==null)tr.dataset.rom=dataset;for(let v of vals){let td=document.createElement('td');td.textContent=v;tr.append(td)}tbody.append(tr);return tr}
+function update(){for(let [id,v] of [['A',cpu.a],['D',cpu.d],['PC',cpu.pc],['KBD',cpu.keyboard]]){$('reg'+id).textContent=hex(v);$('dec'+id).textContent=id==='PC'||id==='KBD'?v:signed(v)}
+ $('mvalue').textContent=hex(cpu.read(cpu.a,false));$('instruction').textContent=cpu.rom[cpu.pc]===undefined?'—':hex(cpu.rom[cpu.pc])+' · '+disasm(cpu.rom[cpu.pc]);$('cycles').textContent=cpu.cycles.toLocaleString('de-DE');$('running').textContent=running?'RUN':'PAUSE';$('run').disabled=running||!cpu.rom.length;$('pause').disabled=!running;
+ display();let tb=$('romTable');tb.replaceChildren();let start=follow?Math.max(0,Math.min(cpu.pc-5,Math.max(0,cpu.rom.length-15))):0;for(let i=start;i<Math.min(cpu.rom.length,start+15);i++){let tr=rowCells(tb,[(breakpoint===i?'● ':'')+hex(i),hex(cpu.rom[i]),program?.source[i]||disasm(cpu.rom[i])],(cpu.pc===i?'current ':'')+(breakpoint===i?'break':''),i);tr.onclick=()=>{breakpoint=i;$('bp').value='0x'+hex(i);status('Haltepunkt bei PC '+hex(i));update()}}
+ tb=$('memTable');tb.replaceChildren();for(let i=memBase;i<Math.min(memBase+16,32768);i++){let v=cpu.read(i,false);rowCells(tb,[hex(i),hex(v),signed(v)],i===(cpu.a&ADDR)?'current':'')} 
+}
+function tick(n,ignoreCurrent=false){try{for(let i=0;i<n;i++){if(breakpoint!==null&&cpu.pc===breakpoint&&!(ignoreCurrent&&i===0)){stop('Haltepunkt PC '+hex(cpu.pc));return false}cpu.step()}return true}catch(e){stop();status(e.message,true);return false}}
+let skipInitialBreakpoint=false;
+function loop(t){if(!running)return;let ms=Math.min(100,Math.max(0,t-lastTime));lastTime=t;credit+=ms*Number($('speed').value)/1000;let n=Math.floor(credit);credit-=n;
+ if(!tick(n,skipInitialBreakpoint))return;if(n>0)skipInitialBreakpoint=false;update();frame=requestAnimationFrame(loop)}
+$('run').onclick=()=>{if(!cpu.rom.length)return;running=true;credit=0;skipInitialBreakpoint=true;lastTime=performance.now();status('Programm läuft.');update();frame=requestAnimationFrame(loop)};
+$('pause').onclick=()=>stop('Pausiert.');$('step').onclick=()=>{stop();if(tick(1,true))status('Ein Befehl ausgeführt.');update()};$('step100').onclick=()=>{stop();if(tick(100,true))status('100 Befehle ausgeführt.');update()};
+$('reset').onclick=()=>{stop();cpu.reset(false);status('CPU-Reset: A/D/PC = 0, Speicher erhalten.');update()};$('cold').onclick=()=>{stop();cpu.reset(true);status('Kaltstart: RAM und Screen auf 0, ROM erhalten.');update()};
+$('example').onclick=example;$('assemble').onclick=assembleInput;$('open').onclick=()=>$('file').click();$('file').onchange=async()=>{let f=$('file').files[0];if(!f)return;try{stop();if(/\.bin$/i.test(f.name)){let data=parseBin(new Uint8Array(await f.arrayBuffer()));$('source').value=data.words.map(w=>w.toString(2).padStart(16,'0')).join('\n');isBinary=true;loadProgram(data,'BIN geladen: '+f.name)}else{$('source').value=await f.text();isBinary=false;assembleInput()}}catch(e){status(e.message,true)}finally{$('file').value=''}};
+function download(name,content){let u=URL.createObjectURL(new Blob([content],{type:'text/plain'})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$('export').onclick=()=>{if(cpu.rom.length)download('atlas16-program.hack',cpu.rom.map(w=>w.toString(2).padStart(16,'0')).join('\n')+'\n')};$('saveasm').onclick=()=>download('atlas16-program.'+(clean($('source').value).every(x=>/^[01]{16}$/.test(x.txt))?'hack':'asm'),$('source').value);
+function number(s,max=65535,min=0){if(!s.trim()||!(/^-?\d+$|^0x[0-9a-f]+$/i.test(s.trim())))throw Error('Dezimalzahl oder 0xHEX erwartet.');let n=Number(s);if(!Number.isInteger(n)||n<min||n>max)throw Error('Zahl außerhalb '+min+'…'+max);return n}
+$('setbp').onclick=()=>{try{breakpoint=number($('bp').value,ADDR);status('Haltepunkt PC '+hex(breakpoint));update()}catch(e){status(e.message,true)}};$('clearbp').onclick=()=>{breakpoint=null;$('bp').value='';update()};$('follow').onclick=()=>{follow=!follow;status(follow?'ROM folgt PC.':'ROM ab Adresse 0.');update()};
+$('memGo').onclick=()=>{try{memBase=number($('memAddr').value,ADDR);update()}catch(e){status(e.message,true)}};$('writeMem').onclick=()=>{try{stop();let a=number($('memAddr').value,ADDR),val=number($('memEdit').value,MASK,-32768);if(a>=0x6000)throw Error('KBD und reservierte Adressen sind nicht editierbar.');cpu.write(a,val);memBase=a;status('RAM/Screen '+hex(a)+' = '+hex(val&MASK));update()}catch(e){status(e.message,true)}};
+const keyMap={Enter:128,Backspace:129,ArrowLeft:130,ArrowUp:131,ArrowRight:132,ArrowDown:133,Home:134,End:135,PageUp:136,PageDown:137,Insert:138,Delete:139,Escape:140};
+function keyCode(e){if(Object.hasOwn(keyMap,e.key))return keyMap[e.key];if(/^F([1-9]|1[0-2])$/.test(e.key))return 140+Number(e.key.slice(1));return e.key.length===1&&e.key.charCodeAt(0)>=32&&e.key.charCodeAt(0)<=126?e.key.charCodeAt(0):null}
+let pressed=new Map();function syncKeys(){cpu.keyboard=pressed.size?[...pressed.values()].at(-1):0;update()}
+can.addEventListener('keydown',e=>{let k=keyCode(e);if(k!==null){e.preventDefault();pressed.set(e.code||e.key,k);syncKeys()}});can.addEventListener('keyup',e=>{if(pressed.delete(e.code||e.key)){e.preventDefault();syncKeys()}});can.onblur=()=>{pressed.clear();syncKeys()};
+for(let btn of document.querySelectorAll('[data-key]')){btn.onpointerdown=e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);pressed.set('touch'+e.pointerId,Number(btn.dataset.key));syncKeys()};for(let type of ['pointerup','pointercancel','lostpointercapture'])btn.addEventListener(type,e=>{pressed.delete('touch'+e.pointerId);syncKeys()})}
+$('clearKey').onclick=()=>{pressed.clear();syncKeys()};window.addEventListener('blur',()=>{pressed.clear();syncKeys()});$('invert').onchange=()=>{cpu.dirty=true;display()};example();
+</script>
+</body></html>

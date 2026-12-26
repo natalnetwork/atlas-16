@@ -111,3 +111,7 @@
 ## 2026-12-26 · M3e5
 - Coalescing Pixel→Sys Raster-Watermark und Stale-Line-Skip mit kontrolliertem Abort/Drain und Recovery-Vorlauf.
 - Identische modellierte Farblast verbessert sich von 1.024 auf 33.280 korrekte Pixel; 97.792 Unterläufe verbleiben. Mono und schnelle Farbsimulation weiterhin missfrei. Read-Burst-/Serviceplanung folgt.
+
+## 2026-12-26 · R0.1
+- Eigenständige Classic-Runtime als offline HTML: Assembler/ROM-Loader, CPU-Register, RAM/ROM, Single-Step/Haltepunkte, virtueller Screen/Tastatur.
+- 41.155 Oracle-Vektoren, 1.800 Assembler-Wörter, drei Demoprogramme und DOM-UI-Fixtures PASS. Kein Hack+-/FPGA-Timing-Modell.
