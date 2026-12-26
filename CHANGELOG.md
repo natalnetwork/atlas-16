@@ -262,3 +262,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 ## 2026-12-26 · M3h2b
 - Hardware-Guard am optionalen DDR3-Adapter hält reservierte Adressen unveränderlich, verweigert ungeprüfte Aktivierung und wartet beim Sperren auf ausstehende Transfers. Kein lokaler Reset in laufenden HPS-Zugriffen zulässig.
+
+## 2026-12-26 · M3h2c
+- Eigenständige Platform-Designer-Quellen für den HPS-DDR3-Pfad, unveränderte HPS/DDR-Konfiguration, geschützter Master statt unbeschränkter JTAG-Avalon-Master. Reale Qsys-Generierung noch offen.

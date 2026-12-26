@@ -545,3 +545,12 @@ stops new transactions while old commands and responses drain, only
 matching HPS peer reset can discard port state. Actual backend bench
 37 assertions and four native commands PASS; full client/board reset
 sequencer and generated HPS system still pending.
+
+## 2026-12-26 — M3h2c protected HPS Platform Designer source
+
+Separate derivative source replaces all three debug Avalon masters
+with sole bounded DDR guard on F2SDRAM (not raw JTAG); HPS DDR/clock
+configuration preserved, extended mailbox unchanged, HPS peer reset
+feeds guard. Source topology, port widths, non-overwrite and unchanged
+Stage A checks PASS. Actual Qsys generation and generated port/map
+review, full-top reset and hardware test still pending.

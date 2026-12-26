@@ -714,3 +714,11 @@ invalid capability, active reconfiguration rejection, stalled write
 drain at original end-of-window address, ready loss during two-line
 read and stalled terminal response, no automatic re-enable, matching
 peer reset. DT reservation 20 fixtures still PASS. No physical access.
+
+### M3h2c
+`python3 Tools/test_prepare_hps_ddr.py`: derived source topology and
+component interface contract PASS; sole dedicated DDR guarded path,
+raw JTAG masters absent, indirect HPS path unconnected, 256-bit
+Avalon width/word-addressing, HPS peer reset, copied RTL and no
+overwrite/Stage A modifications. Real Qsys generation not run.
+Backend 48,557 and guard 37 assertions and DT 20 fixtures rerun PASS.

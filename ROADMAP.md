@@ -107,3 +107,7 @@ boot ownership/provisioning and hardware quiesce/reset gate, new Qsys.
 M3h2b protected capability and quiescence primitive passes actual
 backend simulation; next generated-system source derivation and full
 client reset sequencer, followed by physical ready/reservation checks.
+
+M3h2c separate Qsys source, protected F2SDRAM route only. Require
+actual generation and output validation; full system reset coordinator
+and DDR request path integration can proceed in simulation.

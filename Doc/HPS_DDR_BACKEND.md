@@ -111,3 +111,22 @@ HPS Avalon **peer** reset; no local timeout is allowed to free it prematurely.
 `port_rst` may be asserted only with this matching peer reset. A board reset
 controller has to prevent KEY/mode/guest reset from discarding accepted
 responses before quiescence. This contract is not yet attached to the top.
+
+### M3h2c — distinct protected Platform Designer source
+
+`python3 Tools/prepare_hps_ddr.py NEW_EMPTY_OUTPUT_DIRECTORY` derives
+`atlas_ddr_hps.qsys` plus local `ip/` from the existing checked-in Stage A
+source and extended mailbox derivative. The three debug Avalon masters
+are removed, including the direct raw F2SDRAM and indirect HPS masters.
+HPS/DDR/clock configuration remains unchanged. The sole source connection
+to `hps_0.f2h_sdram0_data` is `ddr_guard.ddr_master` at byte-map base zero;
+the component implements its bounded 27-bit line addressing and not an
+unrestricted JTAG conduit. `ddr_ctrl` exposes only the Atlas request/reply
+and trusted configuration/quiescence signals. Guard's reset sink uses
+`hps_0.h2f_reset`, **not** KEY or guest reset; both memory master and HPS
+data port share `clk_0.clk`. The unconnected indirect F2H slave may need
+separate explicit disable/tie-off during actual Qsys validation; confirm
+no generated connection or external export. Qsys 25.1 generation is still
+required: inspect real `.sopcinfo`, generated Verilog ports, addressing
+and reset adapter, and verify no unguarded memory path. No hardware pins
+or Qsys-generated files are claimed by this source-only derivation.
