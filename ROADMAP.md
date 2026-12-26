@@ -12,7 +12,7 @@ lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 | M4 | PSG/PCM, Peripherie (Timer, RTC, UART, SPI, SD, HPS-Eingabe); optional OPL3/MIDI nach Machbarkeit und Lizenz | M4b1 PSG/4 PCM/MIDI RX/Audio-IRQ/DMA logisch PASS, HDMI-I2S-Transport simuliert; physische PLL/I2C, restliche Peripherie offen |
 | M4a | Hack+ maskierbarer Interrupt-Controller, präziser CPU-Kontext Entry/Return, VBlank/Blitter, Timer, Sound/I/O nach Geräteabnahme; Classic unverändert | M4a1–3 Controller/CPU/MMIO/Timer/VBlank/Blitter logisch PASS; Audio/I/O und physische Abnahme offen; siehe Doc/HACK_PLUS_IRQ_PLAN.md |
 | M5 | Boot, ABI, HAL, Kernel auf Hack+; HPS nur Helfer; IRQ-ABI Voraussetzung | M5a Kaltstart, M5b Tastatur-/Timer-HAL, M5c sektorweises Lesen simulativ PASS; Dateisystem/Kernel offen (Software/os/README.md) |
-| M6 | CLI, Dateisystem, Programme, Ereignisse | offen |
+| M6 | CLI, Dateisystem, Programme, Ereignisse | M6a AtlasFS-v1-Format + Host-Codec PASS; Gast-Mount/CLI offen (Spec/atlasfs_v1.md) |
 | M7 | Graphics Library, Window Manager, Window Toolkit, Desktop | offen |
 | M8 | eigener Atlas BASIC Interpreter/VM, IDE; dokumentierter GFA-kompatibler Teilumfang | offen |
 | M9 | Systemprogramme, Diagnose, Beispielsoftware | offen |
