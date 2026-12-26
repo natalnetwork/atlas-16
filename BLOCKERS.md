@@ -158,3 +158,6 @@ PASS; tatsächliche PLL/IP-Generierung, Board-Pins, Timing/Sink offen.
 
 M4b2b2: AV-Diagnose-Top/46 Quellpins/Hosttest PASS; echtes Quartus
 PLL-IP-File, realer PLL-Takt/SDC und physischer HDMI-Sink unverifiziert.
+
+M4c1: UART 8N1 und IRQ6 logisch PASS; reale GPIO1 UART-Pins und
+physische Terminal-Verbindung noch nicht freigegeben/getestet.

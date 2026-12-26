@@ -99,6 +99,11 @@ public final class Symbols {
         t.put("MIDI_STATUS", 0x6331);
         t.put("UART_DATA", 0x6400);
         t.put("UART_STATUS", 0x6401);
+        t.put("UART_TX_READY", 0x0001);
+        t.put("UART_RX_AVAILABLE", 0x0002);
+        t.put("UART_RX_FRAMING", 0x0004);
+        t.put("UART_RX_OVERRUN", 0x0008);
+        t.put("UART_TX_DROPPED", 0x0010);
         t.put("RTC_SEC", 0x6410);
         t.put("RTC_MIN", 0x6411);
         t.put("RTC_HOUR", 0x6412);

@@ -378,3 +378,12 @@ Hosttest 3.377.219 Checks, 131072 exakte Bildpixel, 47 I2C-Writes,
 Quartus-Projekt und Bedienanleitung zur tatsächlichen Altera PLL-IP-
 Generierung erstellt, keine Hersteller-IP erfunden. Realer PLL-Fit,
 Audio-SCLK/SDATA/LRCLK-Constraints und Sink-Test noch offen.
+
+## 2026-12-26 — M4c1 (UART 8N1 + IRQ6)
+UART RX-Mailbox bleibt stabil bis zur echten retire-basierten CPU-
+Datenleseoperation; Statusfehler sticky bis Statusread, TX busy write
+verworfen mit Fehlerflag, RX-/TX-/Fehlerereignisse an IRQ6. 40 Checks
+je 16/434 Takte/Bit PASS; realer HPS-geladener Hack+-Top 5.029 Checks,
+zwei ISR Entries/Returns mit exakten Daten/PC/A/D, Classic isoliert.
+Kanonische Map weiterhin 183 Register, 140 Symbole, Legacy-Hash
+unverändert, Assemblerregression PASS. Board-/GPIO-Abnahme offen.

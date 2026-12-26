@@ -56,6 +56,9 @@ class MemoryMapTests(unittest.TestCase):
         for ch in range(4):
             self.assertEqual(syms.pop(f"PCM{ch}_STATUS"),0x6328+ch)
         self.assertEqual(syms.pop("PCM_ACK"),0x632C)
+        for name,value in {"UART_TX_READY":1,"UART_RX_AVAILABLE":2,
+                           "UART_RX_FRAMING":4,"UART_RX_OVERRUN":8,"UART_TX_DROPPED":16}.items():
+            self.assertEqual(syms.pop(name),value)
         # Original M1h symbol map fingerprint (all legacy aliases and masks).
         self.assertEqual(hashlib.sha256(json.dumps(syms,sort_keys=True,separators=(",",":")).encode()).hexdigest(),
                          "64d4a5326627e465bdec425fae53517dd5c8e423a6f720abeebd9cd250c90357")

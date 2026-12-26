@@ -394,7 +394,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     // UART instanziieren
     // =========================================================================
     logic [7:0] uart_rd;
-    logic       uart_tx_wire;
+    logic       uart_tx_wire,uart_irq;
 
     uart uart_inst (
         .clk       (clk),
@@ -404,7 +404,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
         .reg_addr  (cpu_mem_addr[0]),
         .reg_wdata (cpu_mem_out[7:0]),
         .reg_write (per_write && sel_uart),
-        .reg_rdata (uart_rd)
+        .reg_read_strobe(cpu_retire && cpu_read_intent && sel_uart && !bank_owned),
+        .reg_rdata (uart_rd), .irq_event(uart_irq)
     );
 
     assign GPIO_1_UART_TX = hack_plus && !rst ? uart_tx_wire : 1'b1;
@@ -630,13 +631,13 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
 
     // =========================================================================
     // IRQ source crossing/controller. Audio refill/fault and MIDI receive
-    // now wired. UART and other input/mailbox events remain inactive.
+    // now wired, plus UART source 6. Other input/mailbox events remain separate.
     // CPU-reset/loader reset clears saved context AND pending/enable/mask.
     atlas_irq_vblank vblank_cross(.sys_clk(clk),.sys_rst(ext_rst),
         .pixel_clk(clk_25mhz),.pixel_rst(pixel_rst|!hack_plus),
         .vblank_start(vga_hcount==0&&vga_vcount==480),.irq_event(vblank_irq));
     atlas_irq_controller irq_ctrl(.clk(clk),.rst(cpu_rst_combined),.hack_plus(hack_plus),
-        .source_events({snd_midi_irq,1'b0,blit_done_irq,blit_error_irq,vblank_irq,timer_irq,snd_refill_irq,snd_fault_irq}),
+        .source_events({snd_midi_irq,uart_irq,blit_done_irq,blit_error_irq,vblank_irq,timer_irq,snd_refill_irq,snd_fault_irq}),
         .mmio_write(per_write&&sel_irq),.mmio_offset(cpu_mem_addr[3:0]),
         .mmio_wdata(cpu_mem_out),.mmio_rdata(irq_rd),
         .irq_valid(irq_valid),.irq_source(irq_source),.irq_vector(irq_vector),

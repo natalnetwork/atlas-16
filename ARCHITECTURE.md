@@ -161,3 +161,8 @@ framing/overrun. HDMI-Transport getrennt: vorgesehener MCLK
 12.288MHz und I2S (BCLK/MCLK=1/4, 32 Bits/Channel, 48kHz),
 coherenter sys→audio snapshot; echte PLL/Clock/Pins/I2C noch offen.
 Die physische XSD-GPIO0-Audiokollision wird damit konstruktiv vermieden.
+
+M4c1 UART 8N1 TX and generic two-flop RX receiver, one-byte mailbox,
+retirement-time side effects (no instruction-address-only clearing),
+sticky RX framing/overrun and TX dropped status; IRQ6 on events.
+Logical real top HPS-loaded ISR test PASS; physical GPIO pin gate open.

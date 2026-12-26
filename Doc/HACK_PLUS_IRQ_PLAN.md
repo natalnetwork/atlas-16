@@ -139,3 +139,14 @@ on XSD mode. ACK/W1C + source disable verified; no spuriously repeated
 events, Classic inert, CPU reset clears context/controller. Physical
 CDC placement, IRQ input/output timing, audio/I/O wiring and hardware
 execution remain open.
+
+## M4c1 — actual UART IRQ source6
+
+The UART's one-byte RX mailbox is consumed only by retired MMIO data
+reads; retired status reads clear sticky framing/overrun/TX dropped
+flags; fresh errors win. Busy TX writes ignored with sticky TX drop;
+TX_READY reflects actual idle. RX complete/error and TX complete/drop
+are synchronous events into IRQ6; when concurrent they coalesce.
+HPS-loaded real CPU program sets vector6/mask, reads UART data/status,
+ACKs pending and returns, preserving interrupted A/D/PC. Classic
+peripheral reset/gating unchanged. Actual UART physical GPIO not tested.

@@ -231,3 +231,7 @@ low-level independent electrical tones and fail-muted diagnostic core.
 ## 2026-12-26 — M4b2b2
 Separate AV board wrapper and reviewed pin source, real generated
 PLL interface gate; complete logical AV frame and live mute PASS.
+
+## 2026-12-26 — M4c1
+UART mailbox retirement semantics, sticky RX/TX errors, source6 IRQ
+routing and actual CPU ISR verified. Five additive status masks.

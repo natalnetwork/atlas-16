@@ -64,3 +64,6 @@ with generated PLL interface and actual hardware build gate.
 
 M4b2b2 separate AV board wrapper / logical AV output PASS; actual
 PLL generation, audio SCLK timing and sink test require Quartus.
+
+M4c1 UART TX/RX and IRQ6 actual Hack+ top logical PASS; physical
+UART/GPIO validation open. Next RTC/time contract and storage transport.

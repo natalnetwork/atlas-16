@@ -128,3 +128,16 @@ MIDI_STATUS 6331 read clears framing/overrun; CPU writes ignoriert,
 bit1 TX_READY=0 (RX-only). LEN in Bytes, 26-bit Wortbase, RATE
 Core-Takte, 8bit VOL, CTRL start/stop und loop. 183 Register,
 135 Symbole, alte Adressen/Symbole erhalten.
+
+### UART (`0x6400`–`0x6401`, M4c1)
+
+| Adresse | Semantik |
+|---|---|
+| `6400` DATA | Schreibender, akzeptierter Zugriff startet TX wenn READY; echte retire-basierte Leseoperation konsumiert RX-Mailbox. Reset Datenwert 0, RX_AVAILABLE=0. |
+| `6401` STATUS | Bits 0 TX_READY, 1 RX_AVAILABLE, 2 RX_FRAMING, 3 RX_OVERRUN, 4 TX_DROPPED. Reset 1. Bits 2–4 sticky bis echter Status-Leseoperation, gleichzeitiger neuer Fehler gewinnt. |
+
+IRQ6: RX-Frame/Fehler, TX-Abschluss oder verworfenes TX-Schreiben. Software
+liest Status/Daten und quittiert IRQ_PENDING bit6 über IRQ_ACK; Ereignisse
+können koaleszieren. 8N1, nominal 115200 baud bei 50 MHz (434 Takte/Bit).
+Keine GPIO-Pin-/physische UART-Abnahme bis Boardintegration. Alle früheren
+Symbolwerte unverändert; fünf zusätzliche UART-Masken in kanonischer Map.

@@ -549,3 +549,20 @@ input and vendor QIP reference, host PLL fixture excluded. Actual
 vendor IP not generated; SDC only preliminary for audio output paths,
 real PLL/pin/timing/sink acceptance remains open. `test_audio_diag.py`
 includes core and board top fixture; no real hardware claim.
+
+## 2026-12-26 — M4c1 UART and IRQ6
+Legacy UART cleared RX on idle and address-only access, not precise
+CPU retirement. Reuse verified 8N1 RX mailbox and explicit read strobe.
+`tb_atlas_uart`: 40 checks each 16/434 clocks per bit; false start,
+RX retention without retired read, unread-byte overrun and invalid stop,
+read/error clearing, bit order/stop, busy TX drop and completion event,
+reset deterministic. Actual `tb_atlas_uart_top`: 5,029 checks at real
+115200-baud bit period, Classic input isolated, real HPS-loaded Hack+
+program configures IRQ6 vector/mask; 2 IRQ entries/returns, precisely
+2 retired data reads and exact RAM values, A/D/PC context restored,
+IRQ_ACK clears pending. Canonical 183 registers / 140 symbols, original
+legacy map hash unchanged; 9 map and 11 assembler bounds tests PASS.
+No physical UART/IRQ board test implied.
+
+Mutation restoring address-only RX consumption failed status persistence
+check, demonstrating the retirement-side-effect test detects old bug.
