@@ -63,3 +63,7 @@
 ## 2026-12-26 · M2e2
 - Simulationsspezifisches Sparse-Wortspeicher-Modell mit voller Adressidentität, Persistenz, begrenzten Tags, künstlicher Latenz/Refresh-artigen Stalls und explizitem Fehler.
 - 720 End-to-End-Prüfungen der CPU/ROM/Bank/Arbiter-Kette mit konkurrierendem DMA-Testmaster. Physischer SDRAM und echte DMA-Geräte noch offen.
+
+## 2026-12-26 · M2f1
+- Same-clock DMA-Word-Bridge mit Ready/Done/Error, lokaler 27→26-Bit-Adressprüfung sowie Pulse-/Level-Rearm und Reset-Drain.
+- Isolierte Pulse-/Level-Fixtures insgesamt 7.853 Checks PASS; tatsächliche DMA-Consumer noch offen.

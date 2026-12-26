@@ -176,6 +176,14 @@ def main():
                       "atlas_mem_arbiter.sv", "sim/atlas_sparse_memory.sv", "tb_shared_memory.sv")])
         run_checked(simulator + [image])
 
+        # Existing device request conventions need distinct re-arming tests.
+        for level in (0, 1):
+            image = work / f"tb_dma_word_bridge_{level}.vvp"
+            run_checked(compiler + ["-g2005-sv", "-s", "tb_dma_word_bridge",
+                                   f"-Ptb_dma_word_bridge.LEVEL={level}", "-o", image] +
+                        [ROOT / "Hardware/atlas_dma_word_bridge.sv", ROOT / "Hardware/tb_dma_word_bridge.sv"])
+            run_checked(simulator + [image])
+
 
 if __name__ == "__main__":
     main()

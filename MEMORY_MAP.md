@@ -65,3 +65,5 @@ M2d2: Bankregister 0x6430 in erweitertem Top lokal implementiert (Bitmaske/Reset
 M2e1: Arbiter transportiert dieselben 26-Bit-Wortadressen, keine zusätzlichen CPU-Register und keine Änderung an Bankgeometrie. Legacy-DMA mit 27-Bit-Adressen muss Überläufe vor Konvertierung explizit als Fehler behandeln (bit26 darf nicht abgeschnitten werden). Standalone-Arbiter noch ohne DMA-/Top-Backend.
 
 M2e2: Unabhängiges Simulationsmodell verifiziert Datenidentität in mehreren Banken mit gleichen Offsetbits und über Adressgrenzen 0/0x3FFFFFF (auch CPU-Maximalbank). Keine Erweiterung der MMIO-Karte; null-initialisierte unbeschriebene Testworte und begrenzte Testtags sind ausdrücklich nur Fixture-Verhalten und keine reale Speicherkapazitäts-/Initialisierungszusage.
+
+M2f1: DMA-Wortbridge prüft Legacy-Adressen 0x04000000–0x07FFFFFF vor Buskonvertierung und liefert lokale Fehler-Completion, keine Aliasbildung in 0x0000000–0x3FFFFFF. Adressberechnung vor dem Bridge-Port in den Geräten (z.B. Überlauf vor 27-Bit-Verkürzung) bleibt separat zu prüfen. Keine neue MMIO-Adresse; Geräte-Fehlerstatus wird vor jeweiliger Integration definiert.
