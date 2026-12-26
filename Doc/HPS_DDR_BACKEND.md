@@ -285,3 +285,20 @@ read-only evidence for selecting and reviewing an exclusive memory
 reservation. The explicit `--fixture` option is a synthetic-test mode
 and marks its output as such, never proof of live boot. Real boot and
 reservation evidence still needed before the host service can arm DDR.
+
+### M3h4d — actual compilation, critical pin/timing review
+
+Quartus Lite full compile succeeds; the generator's HPS DDR P0 report
+shows positive margins. Its critical warnings say 72 pins have no exact
+location and RZQ has no exact location. Altera [AN796 §3.2.2](https://docs.altera.com/r/docs/683360/18.0/an-796-cyclone-v-and-arria-v-soc-device-design-guidelines/hps-i/o-settings-constraints-and-drive-strengths)
+states HPS locations are managed by Platform Designer, and the generated
+HPS memory pin-assignment script sets I/O/termination. The original Stage
+A fitted HPS DDR positions match the DE10-Nano User Manual table 3-18
+(all 72 physical signals) exactly. Do not ignore the current warning:
+compare actual `.pin` to those locations including RZQ and check all HPS
+and FPGA I/O standards, applicable ignored assignments, TimeQuest clock
+coverage and all corners. This evidence is necessary in addition to
+actual boot/reservation readiness. `Tools/audit_hps_ddr_fit.py ARCHIVE.zip`
+accepts optional `--hps-margin CSV` if Quartus saves HPS P0 margin in a
+separate directory. It reviews numeric margins and physical pin report,
+not SOF electrical proof; inspect detailed warnings separately.

@@ -830,3 +830,17 @@ ARM/START or revoke and false completion rejected. No hardware opened.
 synthetic DT extraction, privacy filtering of unrelated MAC/cmdline
 and resource data, board identity rejection, no-overwrite PASS.
 No physical board boot or OS reservation yet confirmed.
+
+### M3h4d
+Real compile log: map, fitter, assembler, Timing Analyzer all successful,
+full flow 0 errors/371 warnings. 21 clocks including 50 MHz system,
+25 MHz pixel/HDMI and HPS memory clocks. HPS P0 margins positive at
+all four corners, reference board manual Table 3-18 matches all 72
+HPS DDR locations in Stage A `.pin`. Current 72 unassigned location
+warnings and RZQ warning need actual fitted comparison; Altera AN796
+§3.2.2 says HPS locations are managed automatically, but verify physical
+placement and applicable electrical settings. No JTAG authorization.
+`python3 Tools/test_hps_ddr_fit_audit.py` 13 synthetic cases PASS for
+158 named pins, exact board/reference standards/directions, PVT margins,
+clock/compile/assembler checks, catches missing or wrong report. Actual
+output_files and HPS timing CSV pending. This is report-review only.

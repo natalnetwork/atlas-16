@@ -623,3 +623,14 @@ Read-only DE10-Nano ARM HPS boot evidence script collects board
 identity, relevant DT memory/reservations, filtered map/logs and bridge
 state without accessing MMIO or modifying boot. Synthetic tests PASS;
 actual board boot evidence still awaited.
+
+## 2026-12-26 — M3h4d real DDR diagnostic compile and report gate
+
+Actual Quartus Lite full compilation successful, zero errors; all
+reported HPS SDRAM P0 margins positive. Warnings on 72 automatically
+allocated DDR pins including RZQ, generated peripheral constraints and
+unconstrained paths still require detailed .pin/Fitter/STA review. 72
+HPS DDR pin locations in original Stage A pin report match board manual
+Table 3-18 exactly; verify current fitted pin report before approval.
+Read-only report gate 13 synthetic cases PASS. Actual hardware remains
+unprogrammed; no boot/reservation/DDR access proof.
