@@ -478,3 +478,36 @@ The read-only build contains no controlled-erase mode. The write
 build is NOT delivered for use until the actual R1 boot, kernel
 reservation, firmware ownership and read-only mailbox probe have
 been verified. No physical test is claimed.
+
+### M3h5b — stable full-profile identity and protected ROM lifecycle
+
+The full board (not the DDR1 diagnostic) now keeps the read-only
+ATD marker in the high 24 bits of command word 0 across capability
+START. Held clients report ATD1 and expose accepted line base in
+word 11; released clients preserve the legacy command low byte and
+all other mailbox words. This lets a host distinguish full ATD from
+diagnostic DDR1 even after release. Full-board source still has no
+physical QSF or Quartus fit.
+
+The separate `atlas_ddr_full_host` abstract service validates ATD
+identity, complete window proof, closed guard and base readback,
+then START waits for the actual boot-held CPU to acknowledge its
+loader-ready state. It gates every existing ROM loader transaction
+on active protected profile status and preserves ownership until
+explicit revoke/dual drain. The loader never issues RUN after a
+detected failed transfer or lost guard. Uncertain actions are not
+automatically retried; Classic ABI unchanged outside full profile.
+These are the existing word bus callbacks, not a physical driver.
+
+Tests: 66 mux/identity assertions; 50 host lifecycle and failure
+checks; C→real Avalon agent→capability controller→real Atlas CPU
+and protected DDR synthetic native line co-simulation 433 checks,
+380 reads and 36 writes. Verified no instruction retirement before
+explicit ROM/RUN, Hack+ bank word 42 round-trip to internal RAM,
+then successful revoke. Icarus reports the existing timer unique
+case X warnings at initial simulation time 0 and 10 ns; these are
+reported, not ignored as real hardware faults. Both board sources
+elaborate against all 99 actual generated HPS port declarations,
+no full board physical fit or HPS DDR validation claimed.
+The complete previous 70-case RTL regression passed unchanged, as did
+the targeted 1917-check actual DDR top and 11-check boot-hold tests.

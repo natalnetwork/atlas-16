@@ -74,11 +74,8 @@ module atlas_hps_ddr_board_top(
     wire [5:0] req_len;
     wire client_hold,client_drained,core_write,core_read;
     wire [31:0] core_rdata,host_core_rdata;
-    // While held, word 0 identifies this full DDR profile (ATD1), word
-    // 11 exposes accepted line base. In the released session these
-    // addresses return to legacy CMD/PAD_RIGHT semantics.
-    assign host_core_rdata=client_hold&&host_addr==0?32'h41544431:
-        client_hold&&host_addr==11?{5'b0,cfg_base_line}:core_rdata;
+    atlas_ddr_full_profile profile(.client_hold(client_hold),.host_addr(host_addr),
+        .cfg_base_line(cfg_base_line),.core_rdata(core_rdata),.host_core_rdata(host_core_rdata));
     atlas_ddr_host_control control(.clk(CLOCK_50),.port_rst(port_reset_active),.host_addr(host_addr),.host_wdata(host_wdata),.host_write(host_write),.host_read(host_read),
         .core_rdata(host_core_rdata),.host_rdata(host_rdata),.core_write(core_write),.core_read(core_read),
         .guard_enabled(guard_enabled),.guard_quiescent(guard_quiescent),.guard_config_rejected(guard_config_rejected),.client_drained(client_drained),
