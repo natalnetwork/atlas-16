@@ -170,3 +170,9 @@ Logical real top HPS-loaded ISR test PASS; physical GPIO pin gate open.
 M4c2 RTC lives in 50MHz core domain, HPS stages date/time and performs
 atomic validated command update. CPU RTC addresses unchanged; live
 binary words, software repeat seconds for coherent multiword read.
+
+M4c3a storage design: DE10-Nano microSD physically attached to HPS;
+use HPS sector service backed by explicitly selected regular disk image,
+not boot/media block device. CPU owns OS/filesystem, HPS only I/O helper.
+Isolated on-FPGA 256-word transport with session/ID and ownership tested,
+MMIO adapter and HPS service separate subsequent steps.

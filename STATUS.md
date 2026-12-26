@@ -405,3 +405,13 @@ Underflow-/Error-Anzeige. Physische HDMI-Ausgabe und interne
 Test-Backend-Buslastdiagnose bestanden. SDRAM und vollständiges
 Hack+-Top sind gesonderte Hardware-Gates. XSD25 RAM-Diagnose als
 separates Quartus-Projekt zur Compile-/Pin-/Timingprüfung geliefert.
+
+## 2026-12-26 — M4c3a (HPS-vermittelter sektorweiser SSD/SD-Zugriff, isoliert)
+MicroSD am HPS laut Board-Handbuch; separate Atlas-Disk-Image-Datei
+als geplantes Storage-Backend, kein Zugriff auf Host-Bootdisk.
+Isolierter 512-Byte-Sektortransport CPU/Host mit eigener RAM-Ownership,
+Session+32bit-ID, immutable LBA/richtung, 256 einzelne Wörter mit
+Bitmap, synchronized read response, Cancel/Fehler/Reset fail-closed.
+2383 unabhängige Checks PASS inkl vollständigem Read/Write, stale
+Token, duplicate/partial, Cancel-WRITE uncertain. Mutation FAIL.
+Noch keine MMIO-/CPU-/HPS-Bridge-Anbindung oder Dateizugriffe.

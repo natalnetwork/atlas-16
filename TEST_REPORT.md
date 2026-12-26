@@ -591,3 +591,14 @@ acceptance PASS. Not a real XSD framebuffer or complete Hack+ core
 board test; the diagnostic intentionally uses an internal pattern
 and simulated bus traffic. External XSD RAM diagnostic next; no
 XSD bitstream load before connector, new real fit/pin/timing review.
+
+## 2026-12-26 — M4c3a sector transport
+`tb_atlas_sector_transport`: 2383 checks. Single 256x16 sector, explicit
+CPU/host ownership, synchronous indexed reads, exact all 256 words in
+both directions; duplicate cannot fill missing index, stale claim/data/
+complete ignored, host early success fails closed, backend code retained,
+partial read invisible, queued/claimed read cancel vs claimed write
+OUTCOME_UNCERTAIN, reset disarms and new session rejects old messages.
+One-byte pattern equations independent of RTL memory. Mutation omitting
+host action ID match FAIL. No CPU top/MMIO decoder, actual HPS bridge,
+filesystem, real SD block-device access or physical RAM inference.

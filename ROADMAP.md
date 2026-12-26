@@ -74,3 +74,6 @@ next storage transport/SD approach; real HPS bridge and board pending.
 M3e10-HF3 actual video diagnostic on DE10-Nano PASS (user monitor/LED
 confirmation including synthetic contention). Physical XSD25 RAM test
 is next; full Hack+ FPGA integration remains separately gated.
+
+M4c3a isolated HPS sector ownership transport PASS; M4c3b CPU/HPS
+MMIO integration, M4c3c regular-image host service; no physical SD yet.

@@ -168,3 +168,6 @@ M4c2: RTC Kalender und HPS/CPU-MMIO logisch abgenommen; reale
 M3e10-HF3 physical standalone HDMI/color/contender diagnostics PASS;
 actual external SDRAM contention and full Hack+ board build still open.
 XSD25 RAM project must pass connector, fit/pin/turnaround/timing review.
+
+M4c3a: isolierter 512-Byte-Sektortransport logisch PASS. CPU/HPS-
+MMIO/Host-Dateidienst und physisches Medium noch nicht integriert.

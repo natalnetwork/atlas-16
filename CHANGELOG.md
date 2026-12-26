@@ -243,3 +243,7 @@ one-shot write, legacy time update preserved; real CPU reads tested.
 ## 2026-12-26 — M3e10-HF3 first actual board acceptance
 Volatile JTAG configuration and user-confirmed HDMI RGB332 matrix /
 synthetic bus contention diagnostic on physical DE10-Nano passed.
+
+## 2026-12-26 — M4c3a
+Logical single 512-byte sector transport with explicit CPU/HPS ownership,
+transaction session and indexed transfer; errors/cancel/rearm verified.
