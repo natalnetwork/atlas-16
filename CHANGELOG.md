@@ -280,3 +280,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 ## 2026-12-26 · M3h4a
 - Eigenständige HPS-DDR3-Volldiagnose mit geprüftem Qsys-Wrapper, vertraulicher Host-Freigabe in zwei Schritten, Reset-/Drain-Schutz und unabhängigem HDMI-Bild. 99 Ports und 38 FPGA-Pins geprüft; Quartus-Fit noch offen.
+
+## 2026-12-26 · M3h4b
+- Geprüfte Host-Bibliothek für sichere DDR-Diagnosefreigabe, vollständige Zählerprüfung und Quiesce; tatsächlicher C/Avalon/RTL-Co-Sim-Test mit gesperrtem Start und verweigerter fälschlicher Vollabnahme.

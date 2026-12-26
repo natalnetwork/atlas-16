@@ -130,3 +130,6 @@ M3h4a independent DDR diagnostic fit-only package prepared from actual
 Qsys. Next actual Quartus fit/bank/timing audit; safe HPS boot and
 reservation evidence and explicit ARM/readback/START required before
 physical destructive scan. No external XSD needed.
+
+M3h4b ordered host API logically proven. Actual HPS boot evidence,
+reserved DT region and privileged verified bus binding still required.

@@ -246,3 +246,27 @@ portable relative QIP paths and independent simulation; no vendor
 files or private generated archive are committed to the public branch.
 User compiles `hps_ddr_diag` only, submits Fitter/Timing Analyzer reports;
 no .sof loading before review, and no data access before boot validation.
+
+### M3h4b — abstract ordered host diagnostic service
+
+`Software/tools/atlas_ddr_diag_host.{c,h}` orchestrates the diagnostic
+through the existing callback-only ordered HPS word bus. It requires a
+trusted platform layer's explicit verified window facts (exclusive
+kernel reservation, no-map, firmware clearance, bridge calibrated/ready,
+matching bitstream). Rejects wrong size/range/alignment and identity;
+checks diagnostic DDR1 and generated AT16/ABI, idle hold/quiescence. It
+stages and arms, verifies actual latched line base and protected hold,
+then offers separately invoked START. No automatic replay of ambiguous
+ARM/START; reservation remains required after uncertain operations.
+Poll returns full PASS only for stable DONE, exact 268,435,456 written
+and verified words, consistent status and zero errors; partial/small scan
+must never be reported as full PASS. Revoke confirms both drain flags
+and absence of active/verified/transition; an uncertain revoke cannot
+release the physical region. The API opens no devices, maps no addresses
+and does not establish proof itself; actual platform/readiness driver
+remains a physical validation gate.
+
+Host mock 80 checks and actual C→Avalon agent→diagnostic→guard→native
+line model 52 assertions pass; 31 reads/4 writes, no accesses before
+START, complete synthetic 64-word scan correctly rejected as full-size
+PASS, explicit safe revoke. No live HPS register transaction.

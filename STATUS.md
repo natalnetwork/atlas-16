@@ -608,3 +608,11 @@ ports, 64 existing HPS mappings, 38 FPGA pins and 304 original HPS
 assignments reviewed. Host-control 37 and diagnostic 554 checks PASS;
 256 word test writes/reads all four patterns, no pre-arm/start writes.
 Portable private build package created; real Quartus fit/boot pending.
+
+## 2026-12-26 — M3h4b ordered diagnostic host API
+
+Callback-only trusted HPS host arm/readback/start/poll/revoke, mandatory
+window proof, exact identity and full scan count, fail-closed ambiguous
+commands; no physical address mapping and no premature reservation
+release. 80 mock checks, 52 actual C/Avalon/guard diagnostic co-sim
+checks PASS; small simulated scan cannot report full-size PASS.

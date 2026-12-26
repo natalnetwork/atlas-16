@@ -815,3 +815,12 @@ actual-port stub, not vendor IP simulation or physical fitting.
 Original XSD screen default 952,815 raster/glyph checks PASS unchanged.
 Portable QIP reference paths checked (127 present) and package creation
 successful. Actual DDR boot/reservation/fit/test remains gated.
+
+### M3h4b
+`python3 Tools/test_ddr_diag_host.py`: strict C11 host fixture 80 checks
+PASS and C/actual Avalon agent/guard/diagnostic native model 52 checks
+PASS (31 HPS reads, four writes). No pre-START memory access; intentional
+64-word mock completed with 256 writes/verifies and zero errors but
+host rejects it as full 128 MiB PASS. Explicit revoke only releases
+session after both drain flags. Wrong proof/base/ABI, uncertain stage,
+ARM/START or revoke and false completion rejected. No hardware opened.
