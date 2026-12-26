@@ -153,3 +153,12 @@ holds [31:16]=year, [15:8]=month, [7:0]=day; CMD `0x05` commits both
 atomically after validation. Invalid snapshots ignored completely;
 valid commit restarts subsecond counter. CPU reads are live words,
 so software should re-read seconds to avoid crossing a date rollover.
+
+## M4c3b — HPS-vermittelter Sektortransport (Hack+)
+Kanonische CPU-Wortadressen 0x6480..0x6486: CMD, STATUS, LBA_LO,
+LBA_HI, INDEX, DATA, ERROR. HPS Bridge-Wortoffset 0x10..0x1A
+(Byteoffset 0x40..0x68), strikt getrennt von Legacy 0x00..0x0D.
+Genaue Bitdefinitionen und Besitzvertrag: Doc/HPS_STORAGE_PLAN.md.
+Classic liest 0 und ignoriert Writes; CPU-/Board-/Modusreset disarmt
+die Sitzung. 0x6487..0x6FFF bleiben reserviert. 190 Register,
+147 Symbole; alter Assembler-Symbolhash weiterhin unverändert.

@@ -149,6 +149,13 @@ public final class Symbols {
         t.put("IRQ_VECTOR5", 0x647D);
         t.put("IRQ_VECTOR6", 0x647E);
         t.put("IRQ_VECTOR7", 0x647F);
+        t.put("STORAGE_CMD", 0x6480);
+        t.put("STORAGE_STATUS", 0x6481);
+        t.put("STORAGE_LBA_LO", 0x6482);
+        t.put("STORAGE_LBA_HI", 0x6483);
+        t.put("STORAGE_INDEX", 0x6484);
+        t.put("STORAGE_DATA", 0x6485);
+        t.put("STORAGE_ERROR", 0x6486);
         return t;
     }
 }

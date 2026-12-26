@@ -68,3 +68,41 @@ Independent `tb_atlas_sector_transport`: 2383 checks, exact all 256
 words in both directions, duplicates/missing words, early completion,
 backend error, wrong token, cancellation, reset/rearm, stale token.
 Mutation removing token compare rejected. No media or physical SD write.
+
+### M4c3b concrete indexed MMIO ABI
+
+CPU (word base 0x6480, offsets below): 0 CMD (0 ACK,1 PREP,2 READ,
+3 WRITE,4 CANCEL,5 clear local reject), 1 STATUS (bits 0 armed,1 busy,
+2 done,3 error,4 read buffer valid,5 staged all words,6 sticky reject,
+7 indexed read-valid), 2/3 LBA_LO/HI (RW shadow), 4 INDEX (RW 0..255),
+5 DATA (RW; write stage/read previously prefetched word), 6 ERROR
+(low error, high host error). CPU DATA reads are non-destructive; INDEX
+write after completed read triggers synchronous fetch and read-valid
+must be polled. Writes against busy/invalid range rejected, request
+snapshot cannot change. CPU mutations only on retired write.
+
+HPS absolute word offsets 0x10..0x1A (byte offsets word×4): 0x10 STATE
+(bits 0 req_valid,1 req_write,2 busy,3 done,4 error,5 armed,6 buffer_valid,
+7 staged), 0x11/12/13 read-only request session/ID/LBA,
+0x14/15 host session/ID shadow, 0x16 ACTION (0 arm,1 claim,2 success,
+3 error with [15:8] host code,4 clear local reject), 0x17 INDEX,
+0x18 DATA, 0x19 HOST_STATUS (bit0 read-valid, bit1 sticky reject),
+0x1A ERROR. Host INDEX write for claimed WRITE command prefetches
+read data; validate read-valid before reading DATA. In claimed READ
+command writes DATA to explicit index; no automatic increment. Read
+responses invalidated when index/action/token changes. Host action
+requires exact token except arm/clear reject. Existing HPS registers
+0x00–0x0D unchanged; 0x0E/0x0F remain reserved. HPS bus uses its existing
+actual per-cycle strobes, CPU block expands only Hack+ reserved region.
+
+M4c3b integration: the Hack+ region 0x6480..0x6486 is canonical
+(190 registers/147 symbols total). The host aperture splits bit 4
+before legacy mailbox, with 0x10..0x1F isolated in Classic. CPU reset,
+halt, ROM load and board/mode reset disarm storage; the Linux service
+must drain host work before a new nonzero session is armed.
+The direct MMIO bench checks 1320 operations with full 256-word
+transfers in both directions. The HPS-loaded actual CPU top bench
+checks Classic isolation, unchanged legacy mailbox, exact request
+session/ID/LBA, all 256 HPS data writes, first/last indexed CPU
+reads, completion and stale token rejection after CPU reset (12
+explicit assertions). No Linux service or physical SD media used.

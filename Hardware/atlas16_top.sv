@@ -338,7 +338,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     // Adress-Dekodierung
     logic sel_vga, sel_sprites, sel_blitter, sel_sound, sel_irq;
     logic sel_uart, sel_rtc, sel_timer, sel_bank, sel_mailbox;
-    logic sel_mouse, sel_pad;
+    logic sel_mouse, sel_pad, sel_storage;
 
     // BEGIN GENERATED CPU DECODER (Spec/memory_map.json)
     logic sel_bank_window; // decoded, physical backing pending
@@ -354,6 +354,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     assign sel_mailbox = hack_plus && ((cpu_mem_addr >= 16'h6450) && (cpu_mem_addr <= 16'h6457));
     assign sel_pad = hack_plus && ((cpu_mem_addr >= 16'h6460) && (cpu_mem_addr <= 16'h6463));
     assign sel_irq = hack_plus && ((cpu_mem_addr >= 16'h6470) && (cpu_mem_addr <= 16'h647F));
+    assign sel_storage = hack_plus && ((cpu_mem_addr >= 16'h6480) && (cpu_mem_addr <= 16'h6486));
     assign sel_bank_window = hack_plus && ((cpu_mem_addr >= 16'h7000) && (cpu_mem_addr <= 16'h7FFF));
     // END GENERATED CPU DECODER
 
@@ -446,14 +447,26 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     // =========================================================================
     // HPS-Mailbox instanziieren
     // =========================================================================
+    wire hps_storage_sel=HPS_LW_ADDR[4];
+    wire [31:0] hps_legacy_rdata,hps_storage_rdata;
+    assign HPS_LW_RDATA=hps_storage_sel?hps_storage_rdata:hps_legacy_rdata;
+    logic [15:0] storage_rd;
+    atlas_sector_mmio storage_mmio (
+        .clk(clk),.rst(cpu_rst_combined || ext_rst),
+        .cpu_write(per_write && sel_storage),.cpu_offset(cpu_mem_addr[3:0]),
+        .cpu_wdata(cpu_mem_out),.cpu_rdata(storage_rd),
+        .hps_write(HPS_LW_WRITE && hps_storage_sel && !ext_rst),
+        .hps_offset(HPS_LW_ADDR[3:0]),.hps_wdata(HPS_LW_WDATA),
+        .hps_rdata(hps_storage_rdata)
+    );
     hps_mailbox mailbox_inst (
         .clk        (clk),
         .rst        (rst),
         .hps_addr   (HPS_LW_ADDR),
         .hps_wdata  (HPS_LW_WDATA),
-        .hps_write  (HPS_LW_WRITE),
-        .hps_read   (HPS_LW_READ),
-        .hps_rdata  (HPS_LW_RDATA),
+        .hps_write  (HPS_LW_WRITE && !hps_storage_sel),
+        .hps_read   (HPS_LW_READ && !hps_storage_sel),
+        .hps_rdata  (hps_legacy_rdata),
         .cpu_rst    (hps_cpu_rst),
         .cpu_halt   (hps_cpu_halt),
         .rom_wr_addr(hps_rom_addr),
@@ -664,6 +677,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
         if (sel_rtc)     per_rd_mux = rtc_rd;
         if (sel_timer)   per_rd_mux = tmr_rd;
         if (sel_irq)     per_rd_mux = irq_rd;
+        if (sel_storage) per_rd_mux = storage_rd;
         if (sel_sound)   per_rd_mux = snd_rd;
         if (sel_blitter) per_rd_mux = blit_rd;
         // Maus-Register (read-only für CPU)

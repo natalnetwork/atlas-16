@@ -123,7 +123,7 @@ def main():
         assert "[get_registers {*clkgen|clk_div}]" in sdc
         assert "set_clock_groups -asynchronous" not in sdc
         print("PASS video clock/reset source wiring and constraint intent (not Quartus)", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_atlas_irq_top", "tb_atlas_irq_controller", "tb_hack_irq_cpu", "tb_irq_vblank_cdc", "tb_irq_device_events", "tb_atlas_pcm_voice", "tb_atlas_midi_rx", "tb_atlas_sound", "tb_atlas_i2s_tx", "tb_atlas_audio_mailbox", "tb_atlas_hdmi_audio_bridge", "tb_atlas_hdmi_audio_link", "tb_atlas_audio_top", "tb_atlas_uart", "tb_atlas_uart_top", "tb_atlas_rtc", "tb_atlas_rtc_top", "tb_atlas_sector_transport", "tb_atlas_sprite_top", "tb_atlas_sprite_compositor", "tb_atlas_sprite_tile_loader", "tb_atlas_sprite_cache", "tb_atlas_sprite_pipeline", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox", "tb_vga_prefetch", "tb_vga_progress", "tb_vga_pipeline"):
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_atlas_irq_top", "tb_atlas_irq_controller", "tb_hack_irq_cpu", "tb_irq_vblank_cdc", "tb_irq_device_events", "tb_atlas_pcm_voice", "tb_atlas_midi_rx", "tb_atlas_sound", "tb_atlas_i2s_tx", "tb_atlas_audio_mailbox", "tb_atlas_hdmi_audio_bridge", "tb_atlas_hdmi_audio_link", "tb_atlas_audio_top", "tb_atlas_uart", "tb_atlas_uart_top", "tb_atlas_rtc", "tb_atlas_rtc_top", "tb_atlas_sector_transport", "tb_atlas_sector_mmio", "tb_atlas_storage_top", "tb_atlas_sprite_top", "tb_atlas_sprite_compositor", "tb_atlas_sprite_tile_loader", "tb_atlas_sprite_cache", "tb_atlas_sprite_pipeline", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox", "tb_vga_prefetch", "tb_vga_progress", "tb_vga_pipeline"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
@@ -163,12 +163,12 @@ def main():
             if tb == "tb_video_clock":
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("atlas_video_clock.sv", "vga_ctrl_a.sv", "vga_controller.sv"))
-            if tb in ("tb_atlas_mode", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_atlas_irq_top", "tb_atlas_audio_top", "tb_atlas_sprite_top", "tb_atlas_uart_top", "tb_atlas_rtc_top"):
+            if tb in ("tb_atlas_mode", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_atlas_irq_top", "tb_atlas_audio_top", "tb_atlas_sprite_top", "tb_atlas_uart_top", "tb_atlas_rtc_top", "tb_atlas_storage_top"):
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("atlas16_top.sv", "atlas_mode.sv", "atlas_video_clock.sv",
                                 "hack_rom.sv", "hack_ram.sv", "vga_ctrl_a.sv",
                                 "vga_controller.sv", "atlas_vga_commit.sv", "uart.sv", "rtc.sv", "timer.sv",
-                                "hps_mailbox.sv", "sound_chip.sv", "atlas_pcm_voice.sv", "atlas_midi_rx.sv", "atlas_sprite_pipeline.sv", "atlas_sprite_cache.sv",
+                                "hps_mailbox.sv", "atlas_sector_mmio.sv", "atlas_sector_transport.sv", "sound_chip.sv", "atlas_pcm_voice.sv", "atlas_midi_rx.sv", "atlas_sprite_pipeline.sv", "atlas_sprite_cache.sv",
                                 "atlas_sprite_tile_loader.sv", "atlas_sprite_compositor.sv", "blitter.sv",
                                 "atlas_cpu_bank.sv", "atlas_bank_window.sv",
                                 "atlas_dma_word_bridge.sv", "atlas_mem_arbiter.sv", "atlas_mem_burst_arbiter.sv",
@@ -198,6 +198,8 @@ def main():
                 sources.append(ROOT / "Hardware/rtc.sv")
             if tb == "tb_atlas_sector_transport":
                 sources.append(ROOT / "Hardware/atlas_sector_transport.sv")
+            if tb == "tb_atlas_sector_mmio":
+                sources.extend(ROOT / "Hardware" / n for n in ("atlas_sector_transport.sv","atlas_sector_mmio.sv"))
             if tb == "tb_atlas_uart":
                 sources.extend(ROOT / "Hardware" / n for n in ("uart.sv","atlas_midi_rx.sv"))
             if tb == "tb_atlas_sound":

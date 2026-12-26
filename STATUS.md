@@ -415,3 +415,14 @@ Bitmap, synchronized read response, Cancel/Fehler/Reset fail-closed.
 2383 unabhängige Checks PASS inkl vollständigem Read/Write, stale
 Token, duplicate/partial, Cancel-WRITE uncertain. Mutation FAIL.
 Noch keine MMIO-/CPU-/HPS-Bridge-Anbindung oder Dateizugriffe.
+
+## 2026-12-26 — M4c3b (Sektorregister in Hack+-Top)
+
+Indexed CPU/HPS-MMIO-Adapter mit nichtdestruktivem DATA-Read,
+Sticky Reject, Session/ID-Schatten und CPU-Reset/Classic-Isolation.
+Kanonisch 190 Register und 147 Symbole; Legacy-Hash sowie Java/Python
+Assemblerregression PASS. 1320 isolierte Checks, 12 reale
+CPU/ROM/HPS-Top-Assertions inklusive vollständigem Host-Sektorfluss
+und ersten/letzten CPU-Worten. Ausstehend: Host-Image-Dienst,
+reale HPS-Bridge/FPGA-Abnahme. Kein physischer Medienzugriff.
+Vollständiger hostseitiger RTL-Regressionslauf: 69 PASS, Exit 0.

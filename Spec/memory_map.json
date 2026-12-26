@@ -31,7 +31,8 @@
     {"name": "pad", "start": 25696, "end": 25699, "kind": "mmio", "access": "mixed", "modes": ["plus"], "select": "sel_pad", "status": "existing_decode_not_full_device_abnahme"},
     {"name": "reserved", "start": 25700, "end": 25711, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
     {"name": "irq", "start": 25712, "end": 25727, "kind": "mmio", "access": "mixed", "modes": ["plus"], "select": "sel_irq", "status": "irq_controller_cpu_entry_return_logically_integrated"},
-    {"name": "reserved", "start": 25728, "end": 28671, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
+    {"name": "storage", "start": 25728, "end": 25734, "kind": "mmio", "access": "mixed", "modes": ["plus"], "select": "sel_storage", "status": "indexed_sector_transport_logical"},
+    {"name": "reserved", "start": 25735, "end": 28671, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
     {"name": "bank_window", "start": 28672, "end": 32767, "kind": "bank_window", "access": "RW", "modes": ["plus"], "select": "sel_bank_window", "status": "cpu_integrated_xsd_opt_in_logically_validated", "reset": "external memory unspecified"}
   ],
   "registers": [
@@ -217,7 +218,14 @@
     {"name": "IRQ_VECTOR4", "address": 25724, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
     {"name": "IRQ_VECTOR5", "address": 25725, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
     {"name": "IRQ_VECTOR6", "address": 25726, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
-    {"name": "IRQ_VECTOR7", "address": 25727, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"}
+    {"name": "IRQ_VECTOR7", "address": 25727, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "STORAGE_CMD", "address": 25728, "region": "storage", "access": "WO", "reset": 0, "status": "indexed_sector_transport_logical"},
+    {"name": "STORAGE_STATUS", "address": 25729, "region": "storage", "access": "RO", "reset": 0, "status": "indexed_sector_transport_logical"},
+    {"name": "STORAGE_LBA_LO", "address": 25730, "region": "storage", "access": "RW", "reset": 0, "status": "indexed_sector_transport_logical"},
+    {"name": "STORAGE_LBA_HI", "address": 25731, "region": "storage", "access": "RW", "reset": 0, "status": "indexed_sector_transport_logical"},
+    {"name": "STORAGE_INDEX", "address": 25732, "region": "storage", "access": "RW", "reset": 0, "status": "indexed_sector_transport_logical"},
+    {"name": "STORAGE_DATA", "address": 25733, "region": "storage", "access": "RW", "reset": 0, "status": "indexed_sector_transport_logical"},
+    {"name": "STORAGE_ERROR", "address": 25734, "region": "storage", "access": "RO", "reset": 0, "status": "indexed_sector_transport_logical"}
   ],
   "symbols": [
     {"name": "R0", "value": 0, "kind": "address"},
@@ -359,6 +367,13 @@
     {"name": "IRQ_VECTOR4", "value": 25724, "kind": "address"},
     {"name": "IRQ_VECTOR5", "value": 25725, "kind": "address"},
     {"name": "IRQ_VECTOR6", "value": 25726, "kind": "address"},
-    {"name": "IRQ_VECTOR7", "value": 25727, "kind": "address"}
+    {"name": "IRQ_VECTOR7", "value": 25727, "kind": "address"},
+    {"name": "STORAGE_CMD", "value": 25728, "kind": "address"},
+    {"name": "STORAGE_STATUS", "value": 25729, "kind": "address"},
+    {"name": "STORAGE_LBA_LO", "value": 25730, "kind": "address"},
+    {"name": "STORAGE_LBA_HI", "value": 25731, "kind": "address"},
+    {"name": "STORAGE_INDEX", "value": 25732, "kind": "address"},
+    {"name": "STORAGE_DATA", "value": 25733, "kind": "address"},
+    {"name": "STORAGE_ERROR", "value": 25734, "kind": "address"}
   ]
 }

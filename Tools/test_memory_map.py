@@ -21,7 +21,8 @@ class MemoryMapTests(unittest.TestCase):
         self.assertEqual(layout[0x6000], "kbd")
         self.assertEqual(layout[0x6470:0x6480], ["irq"]*16)
         self.assertEqual(layout[0x646f], "reserved")
-        self.assertEqual(layout[0x6480], "reserved")
+        self.assertEqual(layout[0x6480:0x6487], ["storage"]*7)
+        self.assertEqual(layout[0x6487], "reserved")
         self.assertEqual(layout[0x6fff], "reserved")
         self.assertEqual(layout[0x7000:], ["bank_window"] * 4096)
 
@@ -59,6 +60,8 @@ class MemoryMapTests(unittest.TestCase):
         for name,value in {"UART_TX_READY":1,"UART_RX_AVAILABLE":2,
                            "UART_RX_FRAMING":4,"UART_RX_OVERRUN":8,"UART_TX_DROPPED":16}.items():
             self.assertEqual(syms.pop(name),value)
+        for i,name in enumerate(("CMD","STATUS","LBA_LO","LBA_HI","INDEX","DATA","ERROR")):
+            self.assertEqual(syms.pop("STORAGE_"+name),0x6480+i)
         # Original M1h symbol map fingerprint (all legacy aliases and masks).
         self.assertEqual(hashlib.sha256(json.dumps(syms,sort_keys=True,separators=(",",":")).encode()).hexdigest(),
                          "64d4a5326627e465bdec425fae53517dd5c8e423a6f720abeebd9cd250c90357")

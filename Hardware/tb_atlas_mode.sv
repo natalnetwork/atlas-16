@@ -26,11 +26,11 @@ module tb_atlas_mode;
         .HPS_LW_WRITE(hps_write), .HPS_LW_READ(1'b0), .HPS_LW_RDATA(hps_rdata));
     integer checks=0, i;
 `ifndef OLD_MODE_TOP
-    wire [12:0] actual_selects = {dut.sel_irq,dut.sel_vga,dut.sel_sprites,dut.sel_blitter,
+    wire [13:0] actual_selects = {dut.sel_storage,dut.sel_irq,dut.sel_vga,dut.sel_sprites,dut.sel_blitter,
         dut.sel_sound,dut.sel_uart,dut.sel_rtc,dut.sel_timer,dut.sel_bank,
         dut.sel_mouse,dut.sel_mailbox,dut.sel_pad,dut.sel_bank_window};
     // Independent fixed M1 apertures plus reserved M2 bank window.
-    function automatic [12:0] expected_selects(input [15:0] a);
+    function automatic [13:0] expected_selects(input [15:0] a);
         begin
             expected_selects=12'b0;
             casez(a)
@@ -47,6 +47,7 @@ module tb_atlas_mode;
                     else if(a>=16'h6450 && a<=16'h6457) expected_selects=12'h004;
                     else if(a>=16'h6460 && a<=16'h6463) expected_selects=12'h002;
                     else if(a>=16'h6470 && a<=16'h647f) expected_selects=13'h1000;
+                    else if(a>=16'h6480 && a<=16'h6486) expected_selects=14'h2000;
                     else if(a>=16'h7000 && a<=16'h7fff) expected_selects=12'h001;
                 end
             endcase
