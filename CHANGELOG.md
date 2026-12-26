@@ -55,3 +55,7 @@
 ## 2026-12-26 · M2d2
 - Stallbarer CPU-Bankpfad im erweiterten Top, Bankregister lokal, Legacy-RAM/MMIO-Write gesperrt.
 - Expliziter Fehler-Responder statt vorgetäuschtem SDRAM; 773 reale Top-/HPS-ROM-Checks in RTL-Simulation, frühere Regressionen bestanden. Physischer Backend und DMA offen.
+
+## 2026-12-26 · M2e1
+- Standalone-Mehrmaster-Arbiter (Round-Robin, Single-outstanding, Owner-gebundene Fehler-/Antwortpufferung, gemeinsame Resetgrenze).
+- N=1/3/5 mit insgesamt 47.887 Checks und 1.131 abgeschlossenen Transfers logisch geprüft; keine physische SDRAM-/DMA- oder Deadline-Abnahme.

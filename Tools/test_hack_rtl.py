@@ -160,6 +160,14 @@ def main():
             if tb in ("tb_hack_vectors", "tb_hack_fetch"):
                 run_checked(simulator + [image] + vector_args + ["+stall"])
 
+        # Exercise single-master and non-power-of-two round-robin geometry.
+        for masters in (1, 3, 5):
+            image = work / f"tb_mem_arbiter_{masters}.vvp"
+            run_checked(compiler + ["-g2005-sv", "-s", "tb_mem_arbiter",
+                                   f"-Ptb_mem_arbiter.N={masters}", "-o", image] +
+                        [ROOT / "Hardware/atlas_mem_arbiter.sv", ROOT / "Hardware/tb_mem_arbiter.sv"])
+            run_checked(simulator + [image])
+
 
 if __name__ == "__main__":
     main()
