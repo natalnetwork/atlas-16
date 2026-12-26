@@ -203,3 +203,15 @@ Reproduktion: `python3 Tools/test_hack_ref.py` (12/12 PASS), dann `python3 Tools
 - Burst-Pipeline QUANTUM32 elaboriert (separate Source-Compile), Legacy-Pipeline bleibt Default1; neue Length/Last/Protocol-Fault-Ports explizit am Legacy-Top verbunden. NOT RUN: vollständige Burst-Raster-Lastmessung, neuer Arbiter im Top, konkrete SDRAM-/BRAM-/CDC-/Quartus-/HDMI-Abnahme.
 - M4a Hack+ Interrupt-Plan in Doc/HACK_PLUS_IRQ_PLAN.md dokumentiert; noch keine IRQ-RTL-/ABI-Tests.
 - Vollständige Regression Exit 0: test_hack_rtl.py (Burst-Prefetch Q32/Q7, Burst-Arbiter, unveränderte Legacy-Raster- und Top-Ergebnisse), memory_map.py --check, test_memory_map.py (9), test_input_daemon.py, test_assembler_bounds.py (11), test_hack_ref.py (12), m0_smoke.py, Software/simulator/test_runtime.py. Keine Hardwareabnahme.
+
+## 2026-12-26 M3e8 — End-to-End Burst-Rasterlast
+- GREEN 6.300.030 Prüfungen / 655.360 sichtbare Bildpixel bei 50/25 MHz, tatsächlicher Renderer, M3e7 Q16 Pipeline und M3e6 Drei-Master-Arbiter. Zwei saturierte Single-Word-Konkurrenten prüfen alle eigenen Daten und Last; sim-only Backend mit 3 weiteren First-Word-Takten plus periodischen Request-/Interbeat-Lücken im Stress. Kein physisches SDRAM-Modell.
+| Frame | Modus / Last | Treffer | Misses | Video Commands / Beats | Konkurrenten / Responses |
+|---|---|---:|---:|---:|---:|
+| 1 | Mono schnell + zwei Konkurrenten | 131072 | 0 | 512 / 8192 | 103784 / 103784 |
+| 2 | Color schnell | 131072 | 0 | 4096 / 65536 | 1 / 1 |
+| 3 | Color Stress + zwei Konkurrenten | 131072 | 0 | 4096 / 65536 | 43854 / 43853 |
+| 4 | Color injizierter Fehler | 0 | 131072 | 1 / 1 | 1 / 1 |
+| 5 | Mono, Erholung | 131072 | 0 | 512 / 8192 | 0 / 0 |
+- Unabhängiger Raster-/RGB-/DE-/Sync-Vergleich; jeder Frame 839.999 beobachtete Sys-Takte (~16,8ms), korrekte Datenfolge und exakte Command-/Beat-Anzahl in erfolgreichen Frames. Stress ist mit Q16 in diesem abstrakten Modell missfrei und beide Konkurrenten machen Fortschritt. Error=1/Last=1 beendet fehlerhaftes Frame mit schwarzem Bild, Folgeframe erfolgreich. Kein Fault oder Rasterstall. Nicht direkt eine physische Geschwindigkeitsmessung oder Worst-Case-Garantie.
+- NOT RUN: produktiver Q16 Top-Burst-Bus und physischer SDRAM-Controller/DMA/Refresh/Timing, Quartus, Board-/HDMI-/BRAM-/CDC.

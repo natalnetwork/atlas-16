@@ -124,3 +124,7 @@
 - Read-Burst-Prefetch mit echten Slot-Fills, vollständigem Burst-Drain bis Last bei Cancel und präziser Chunk-Grenze; opt-in Burst-Pipeline.
 - 278.650 + 304.062 Checks für Quantum32/7 bestanden; End-to-End-Burstraster und Top-Aktivierung folgen.
 - M4a Hack+-Interruptarchitektur als verbindliche Roadmap vor Kernel-ABI ergänzt, Classic unverändert.
+
+## 2026-12-26 · M3e8
+- Q16 Video-Burst-Pipeline über echten Drei-Master-Arbiter unter repräsentativer abstrakter Buslast missfrei: 131.072/131.072 Color-Pixel, 65.536 Datenbeats und beide Konkurrenten bedient.
+- 6.300.030 Checks über fünf Vollraster, Fehlererholung korrekt. Physische SDRAM-/FPGA-Abnahme noch offen.

@@ -58,3 +58,5 @@ M3e6: B14 isolierter bounded Burst-Arbiter mit Owner-/Beat-/Backpressure-/Range-
 
 M3e7: B14 Burst-Prefetch isoliert mit echten Slots und adaptierbarem Pipeline-Wrapper geprüft. Vollständige Burst-Arbiter-/Renderer-Stressmessung, Legacy-Single-Word-Anbindung über neuen Top-Arbiter, physischer SDRAM-Controller/BRAM/CDC/Timing und tatsächliche 8bpp-Deadline weiterhin offen. B04 unverändert.
 M4a: Hack+-Interruptcontroller/CPU-Kontext-ABI neu in Roadmap; MMIO/Return-Codierung, CDC-Ereignisquellen und präzise Retirement-Abnahme erforderlich. Classic bleibt unverändert, Kernel-ABI erst nach IRQ-Gate.
+
+M3e8: B14 repräsentative modellierte 8bpp-Burst-Last bestanden, 0 Misses bei Q16 einschließlich zweier saturierter Single-Word-Master und künstlichen First-Word-/Beat-Stalls. Physischer Dauerlast-/Refresh-/Deadline-Nachweis weiterhin offen, konkret abhängig vom externen 128-MiB-SDRAM und Implementierung. B04 unverändert. Nächster Schritt Q16 Top-Anbindung, dann Board-Grafiktest-Projekt mit transparentem Speicher-Backend (kein falscher kompletter SDRAM-PASS).

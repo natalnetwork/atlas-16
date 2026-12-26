@@ -209,6 +209,17 @@ def main():
                          ROOT / "Hardware/tb_vga_burst_prefetch.sv"])
             run_checked(simulator + [image])
 
+        # Production-ratio complete raster with burst video and two
+        # independently saturated one-word competitors.
+        image = work / "tb_vga_burst_pipeline.vvp"
+        run_checked(compiler + ["-g2005-sv", "-s", "tb_vga_burst_pipeline", "-o", image] +
+                    [ROOT / "Hardware" / name for name in
+                     ("tb_vga_burst_pipeline.sv", "vga_controller.sv", "atlas_vga_pipeline.sv",
+                      "atlas_vga_frame_mailbox.sv", "atlas_vga_burst_prefetch.sv",
+                      "atlas_vga_progress.sv", "atlas_vga_line_pool.sv", "atlas_vga_line_slot.sv",
+                      "atlas_mem_burst_arbiter.sv")])
+        run_checked(simulator + [image])
+
         # Bounded read bursts with streamed responses and fail-stop framing.
         for masters in (1, 3):
             image = work / f"tb_mem_burst_arbiter_{masters}.vvp"
