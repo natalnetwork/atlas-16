@@ -172,3 +172,15 @@ before/after media write, no automatic replay. Removed monotonic
 ID guard mutation FAIL. Strict host C11 build. Next: actual RTL
 co-simulation or bridge integration, 32-bit HPS cross build and
 separate physical storage test.
+
+### M4c3c3 — production host service co-simulation with actual RTL
+
+`Tools/test_sector_service_cosim.py` connects compiled C service and
+real regular scratch image to clocked `atlas_sector_mmio` and
+`atlas_sector_transport` using ordered text-pipe transactions.
+Guest-side MMIO strobes (not CPU core) exercise full staged write,
+readback, all 256 words, exact byte order, bounds error, CPU cancel
+immediately before SUCCESS after a durable WRITE (uncertainty),
+no replay, reset disarm and fresh session arm. 15,325 checks,
+11,664 ordered HPS reads and 1,050 writes PASS. No physical HPS
+bridge or real media access; next target wrapper and ARM cross build.

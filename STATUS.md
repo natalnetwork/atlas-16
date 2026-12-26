@@ -461,3 +461,10 @@ internal HDMI text/status, first/last mismatch and progress. Source
 pin composition and scanner/CDC/raster/combined R2-package
 behavioral simulations PASS. New Quartus fit and actual RAM test
 pending; no physical memory pass claim.
+
+## 2026-12-26 — M4c3c3 (actual RTL / C host co-simulation)
+
+Production Linux host sector service, actual RTL MMIO/ownership and
+scratch image exercise 15,325 assertions, 11,664 HPS reads and 1,050
+writes PASS including post-write cancel, uncertain outcome, reset
+and new session. Real bridge/ARM/board storage gate remains open.

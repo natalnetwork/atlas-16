@@ -637,3 +637,10 @@ portable R2 controller top pass two scans, 14 explicit checks and
 1,647,706 model checks each, including every read word corrupted.
 74 unique source pin locations and 1 root/3 generated clock
 constraints checked. Physical raw output report still required.
+
+### M4c3c3
+`python3 Tools/test_sector_service_cosim.py` actual C/RTL
+co-simulation: 15325 checks, 11664 HPS reads, 1050 HPS writes.
+Full 256-word guest staging/host media roundtrip and exact byte order,
+bounds/host error, cancellation just before host SUCCESS following
+durable write, no replay, reset/fresh session. Host-only scratch file.
