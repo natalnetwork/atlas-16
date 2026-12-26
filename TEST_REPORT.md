@@ -644,3 +644,10 @@ co-simulation: 15325 checks, 11664 HPS reads, 1050 HPS writes.
 Full 256-word guest staging/host media roundtrip and exact byte order,
 bounds/host error, cancellation just before host SUCCESS following
 durable write, no replay, reset/fresh session. Host-only scratch file.
+
+### M3e17d-HF1 actual Quartus
+Full scanner/HDMI R2-based diagnostic map/fitter/assembler successful.
+1,129 ALMs, 1,078 registers, 74/74 reviewed pins, four related clocks;
+56 positive timing summaries and no negative TNS. Pixel snapshot
+registers retained by synthesis despite source warning 10036.
+Physical display/SDRAM data test pending.

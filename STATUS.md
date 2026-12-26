@@ -468,3 +468,11 @@ Production Linux host sector service, actual RTL MMIO/ownership and
 scratch image exercise 15,325 assertions, 11,664 HPS reads and 1,050
 writes PASS including post-write cancel, uncertain outcome, reset
 and new session. Real bridge/ARM/board storage gate remains open.
+
+## 2026-12-26 — M3e17d-HF1 real combined fit gate
+
+Quartus CLI full diagnostic Fitter/Assembler PASS, exact 74 IO/pins,
+four constrained clocks and 56/56 positive timing checks,
+min setup +0.582 ns, hold +0.164 ns, TNS zero. Map retained all
+247 pixel snapshot bits despite source warning. Standalone
+volatile full RAM diagnostic released for actual monitor test.

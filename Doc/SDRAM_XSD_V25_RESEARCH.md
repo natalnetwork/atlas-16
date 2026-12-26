@@ -316,3 +316,18 @@ Added explicit ternary whitespace only. Corrected portable ZIP is
 otherwise byte-identical by member to prior package; all scanner,
 snapshot, raster, top and exact-package regression tests pass again.
 No new physical fit until the corrected project compiles.
+
+M3e17d-HF1 actual Quartus 25.1 compilation succeeded from the
+command line after GUI crash: 1,129 ALMs, 1,078 registers, one M10K
+(512 bits), all 74 IO/pins exactly as reviewed. All four clocks are
+constrained, 56/56 setup/hold/recovery/removal/pulse-width summaries
+positive; smallest setup +0.582 ns (SDRAM), smallest hold +0.164 ns,
+TNS zero under stated external delay budget. Async key/I2C/LED paths
+remain diagnostic exceptions, not production timing sign-off.
+The formatter warning 10036 did not remove the mismatch fields:
+map retained 247-bit pixel data and 248-bit hold, 501 snapshot
+registers total, 257 scanner registers. Only 12 non-diagnostic
+registers removed; fitter reports actual mismatch and pixel-data
+paths. Same reviewed HF1 approved for the full standalone,
+destructive volatile SDRAM JTAG diagnostic. Actual DONE/display
+and memory data result still pending.
