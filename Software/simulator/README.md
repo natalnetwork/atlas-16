@@ -51,3 +51,41 @@ vectors and 1,800 assembled words, check parsing/errors/reset/MMIO, run three
 original demos, and exercise UI event handlers with a DOM fixture. Full browser
 visual QA was not performed in the execution environment. Rebuild with
 `python3 Software/simulator/build.py` after modifying template or assembler tables.
+
+# Atlas-16 OS Runtime 0.2 (functional, optional)
+
+Open **Atlas-16-OS-Runtime-0.2.html** locally in a modern desktop browser.
+It is a standalone file with the exact native 9,385-word shell-dir ROM,
+an original demo AtlasFS image, and a functional Hack/Hack+ CPU model.
+No host-side interpretation of shell commands. Start in Hack+, then
+type MOUNT, TYPE A.TXT, DIR, MORE, HELP. The command field feeds actual
+guest keyboard samples and Enter; the screen can also take direct
+keyboard input. Classic mode retains a working console but reports
+storage unavailable. Load a bounded sector-aligned image from the file
+picker; changing image resets the guest. The selected image is copied
+for read-only access. No network, host execution or media writes.
+
+The core implements bank windows/protection, monochrome framebuffer,
+functional timer/precise nonnested IRQ, and read-only indexed sector
+transport. It deliberately omits physical bus contention, DDR/HDMI
+timing, color/sprites/audio, HPS boot and other unmodeled devices.
+Two nominal timer clocks per retired instruction and a short fixed
+synthetic sector delay are **instruction-model assumptions**, not
+board timing measurements. Speed is simulation instructions/second.
+
+Reproduce:
+    python3 Software/simulator/build_plus.py --check
+    python3 Software/simulator/test_plus_core.py
+    node Software/simulator/test_plus_dom.cjs
+
+The core test boots both native ROM modes, drives real guest keyboard
+commands, checks exact console words, bank protection, timer IRQ
+save/return, indexed storage validity, cancellation/bounds and no
+media writes. Deterministic DOM smoke runs the same ROM through the
+HTML UI. The older Classic ROM/runtime was rechecked: 41,155 CPU
+vectors, 1,800 assembler words, three demos and UI fixture passed.
+A real-browser Playwright test is included as test_plus_ui.cjs;
+Chromium's executable was missing in the development environment
+(the installed wrapper had no binary), so real browser QA remains
+unconfirmed. Run with a local Playwright Chromium or set
+ATLAS_CHROMIUM to a working executable.

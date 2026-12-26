@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas-16 | Native OS Runtime</title>
+<style>
+:root{color-scheme:dark;--bg:#111613;--panel:#1b231f;--line:#36463c;--fg:#e4eedf;--muted:#a0b0a1;--accent:#a9e3b2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif}
+main{max-width:1180px;padding:24px;margin:auto}header{display:flex;justify-content:space-between;align-items:end;gap:1em;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:clamp(25px,4vw,36px);margin:0;letter-spacing:.04em}h2{font-size:17px;margin:0 0 12px}.eyebrow{font-size:12px;letter-spacing:.15em;color:var(--accent);text-transform:uppercase}.muted{color:var(--muted);font-size:13px;line-height:1.55}.tag{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:12px;color:var(--accent)}
+.layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.screen{background:#080d0a;border:10px solid #29342d;border-radius:8px;box-shadow:inset 0 0 12px #000;overflow:hidden}canvas{width:100%;height:auto;display:block;image-rendering:pixelated;outline:none}canvas:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+button,input,select{font:inherit;background:#25342a;color:var(--fg);border:1px solid #4b6653;border-radius:6px;padding:8px 12px}button:hover{background:#344a3c}button:disabled{opacity:.45}button.primary{background:#a9e3b2;color:#13271a;border-color:#a9e3b2;font-weight:650}input[type=range]{padding:0;max-width:130px}input[type=text]{min-width:0;flex:1}
+dl{display:grid;grid-template-columns:1fr 1fr;font-size:14px;gap:10px;margin:0}dt{color:var(--muted)}dd{margin:0;text-align:right;font-family:ui-monospace,monospace;color:#d9f1d7}
+pre{white-space:pre-wrap;background:#101813;border:1px solid var(--line);border-radius:6px;padding:12px;font-size:13px;color:var(--accent)}.error{color:#ffb1a7;min-height:1.4em;font-size:13px}
+@media(max-width:800px){main{padding:12px}.layout{grid-template-columns:1fr}.panel{padding:12px}}
+</style></head>
+<body><main><header><div><div class="eyebrow">Atlas-16 / Hack+</div><h1>Native OS Runtime</h1><p class="muted">Die echte Atlas-Gast-ROM läuft hier im funktionalen CPU-Modell.</p></div><div class="tag">Offline · Nur lesendes AtlasFS · Kein FPGA-Timing</div></header>
+<div class="layout"><section class="panel"><div class="screen"><canvas id="screen" width="512" height="256" tabindex="0" aria-label="Atlas Bildschirm und Tastatureingabe"></canvas></div>
+<div class="controls"><button id="run" class="primary">Start</button><button id="step">Schritt</button><button id="reset">Reset</button><label>Modus <select id="mode"><option value="plus">Hack+</option><option value="classic">Classic</option></select></label><label>Rate <input type="range" id="speed" min="10000" max="500000" step="10000" value="200000"></label><span id="rate" class="muted"></span></div>
+<div class="controls"><input id="command" type="text" maxlength="24" placeholder="Befehl: MOUNT, DIR, TYPE A.TXT" aria-label="Befehl an Gasttastatur"><button id="send">Tippen &amp; Enter</button></div><p class="muted">Direkt tippen: Bildschirm anklicken. Das Eingabefeld sendet einzelne Tastendrücke an die Gast-ROM, es führt keine Host-Befehle aus.</p><div id="error" class="error" aria-live="polite"></div></section>
+<aside class="panel"><h2>Gaststatus</h2><dl><dt>Modus</dt><dd id="modeStatus">—</dd><dt>Boot</dt><dd id="boot">—</dd><dt>CLI-Zustand</dt><dd id="shell">—</dd><dt>Letztes Ergebnis</dt><dd id="result">—</dd><dt>Befehle</dt><dd id="commands">0</dd><dt>FS-Status</dt><dd id="fs">—</dd><dt>PC</dt><dd id="pc">—</dd><dt>A / D</dt><dd id="regs">—</dd><dt>Instruktionen</dt><dd id="steps">0</dd><dt>IRQ-Rückkehr</dt><dd id="irq">0</dd></dl><hr style="border:0;border-top:1px solid var(--line);margin:18px 0"><h2>AtlasFS-Abbild</h2><div id="diskname" class="muted">Demo-Abbild (nur lesen)</div><div class="controls"><input id="disk" type="file" accept=".img,.bin" aria-label="AtlasFS-Abbild öffnen"><button id="demo">Demo laden</button></div><pre>MOUNT
+DIR
+MORE
+TYPE A.TXT
+HELP</pre><p class="muted">Starte Hack+, dann MOUNT. Das Demo-Abbild enthält eine kurze Original-Textdatei und 16 leere Dateien. Classic unterstützt die Konsole, aber kein erweitertes Dateisystem. Farben, Sound, DMA-Arbitrierung und reale DDR-Latenz sind nicht modelliert.</p></aside></div>
+</main><script>
+{{CORE}}
+</script><script>
+const ROM={{ROM}};
+const DEMO=Uint8Array.from(atob("{{DEMO}}"),c=>c.charCodeAt(0));
+const $=id=>document.getElementById(id);
+let cpu,running=false,diskBytes=DEMO,queue=[],keyPhase=0,oldKeyCount=0,last=0;
+const ctx=$("screen").getContext("2d",{alpha:false});const pixels=ctx.createImageData(512,256);
+function reset(){running=false;queue=[];keyPhase=0;cpu=new AtlasPlusRuntime.AtlasPlusCPU($("mode").value==="plus");cpu.load(ROM);cpu.setDisk(diskBytes);$("error").textContent="";draw(true);update();}
+function draw(force=false){if(!force&&!cpu.dirty)return;for(let i=0;i<8192;i++){let w=cpu.screenWord(i);for(let b=0;b<16;b++){let p=4*(16*i+b), lit=w&(1<<b);pixels.data[p]=lit?226:10;pixels.data[p+1]=lit?240:16;pixels.data[p+2]=lit?217:12;pixels.data[p+3]=255;}}ctx.putImageData(pixels,0,0);cpu.dirty=false;}
+const hx=n=>n.toString(16).toUpperCase().padStart(4,"0");
+function update(){$("run").textContent=running?"Pause":"Start";$("modeStatus").textContent=cpu.plus?"Hack+":"Classic";$("boot").textContent="0x"+hx(cpu.mem[16]);$("shell").textContent=cpu.mem[155]===1?"Bereit":cpu.mem[155]===0?"Startet":"Arbeitet ("+cpu.mem[155]+")";$("result").textContent=String(cpu.mem[188]);$("commands").textContent=String(cpu.mem[187]);$("fs").textContent=String(cpu.mem[44]);$("pc").textContent=hx(cpu.pc);$("regs").textContent=hx(cpu.a)+"/"+hx(cpu.d);$("steps").textContent=cpu.cycles.toLocaleString("de-DE");$("irq").textContent=cpu.irqReturns.toLocaleString("de-DE");$("rate").textContent=Number($("speed").value).toLocaleString("de-DE")+" Instr/s";$("send").disabled=!!queue.length||!!keyPhase||cpu.mem[155]!==1;}
+function feed(){
+ if(keyPhase===0&&queue.length&&cpu.mem[155]===1){oldKeyCount=cpu.mem[24];cpu.keyboard=queue.shift();keyPhase=1;}
+ else if(keyPhase===1&&cpu.mem[156]!==oldKeyCount){cpu.keyboard=0;keyPhase=2;}
+ else if(keyPhase===2&&cpu.mem[23]===0)keyPhase=0;
+}
+function frame(t){let dt=last?Math.min(50,t-last):16;last=t;if(running){try{let n=Math.max(1,Math.floor(dt*Number($("speed").value)/1000));for(let i=0;i<n;i++){feed();cpu.step();}}catch(e){running=false;$("error").textContent=e.message;}}draw();update();requestAnimationFrame(frame);}
+$("run").onclick=()=>{running=!running;$("screen").focus();update();};
+$("step").onclick=()=>{running=false;try{feed();cpu.step();draw();update();}catch(e){$("error").textContent=e.message;}};
+$("reset").onclick=reset;$("mode").onchange=reset;
+$("demo").onclick=()=>{diskBytes=DEMO;$("diskname").textContent="Demo-Abbild (nur lesen)";reset();};
+$("disk").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size<512||f.size>32767*512||f.size%512){$("error").textContent="Abbild muss sektoral ausgerichtet sein (512 B bis ca. 16 MiB).";return;}try{diskBytes=new Uint8Array(await f.arrayBuffer());$("diskname").textContent=f.name+" (nur lesen)";reset();}catch(err){$("error").textContent=err.message;}};
+function send(){if($("send").disabled)return;let text=$("command").value;if(!/^[\x20-\x7e]{0,24}$/.test(text)){$("error").textContent="Maximal 24 ASCII-Zeichen." ;return;}queue=[...text].map(c=>c.charCodeAt(0));queue.push(128);$("command").value="";running=true;update();}
+$("send").onclick=send;$("command").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();send();}};
+function keyCode(e){return e.key==="Enter"?128:e.key==="Backspace"?129:e.key.length===1&&e.key.charCodeAt(0)>=32&&e.key.charCodeAt(0)<=126?e.key.charCodeAt(0):0;}
+$("screen").onkeydown=e=>{let k=keyCode(e);if(k){e.preventDefault();if(!queue.length&&!keyPhase&&!e.repeat)cpu.keyboard=k;}};
+$("screen").onkeyup=e=>{if(keyCode(e)&&!queue.length&&!keyPhase){e.preventDefault();cpu.keyboard=0;}};
+$("screen").onblur=()=>{if(!queue.length&&!keyPhase)cpu.keyboard=0;};
+reset();requestAnimationFrame(frame);
+</script></body></html>
