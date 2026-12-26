@@ -5,7 +5,8 @@
 // This is not a physical HDMI/SI/timing signoff. No HPS access.
 module atlas_diag_hdmi_init #(
     parameter integer HALF_PERIOD=250, // 50 MHz -> 5 us phase advance
-    parameter integer WAIT_TICKS=4000
+    parameter integer WAIT_TICKS=4000,
+    parameter AUDIO_PROFILE=0 // opt-in stereo LPCM profile, separate audio diagnostic
 )(
     input logic clk,rst,
     input logic scl_in,sda_in,
@@ -24,7 +25,10 @@ module atlas_diag_hdmi_init #(
     logic [15:0] regpair;
     logic [7:0] tx_byte;
     wire tick=divider==HALF_PERIOD-1;
-    always_comb case(index)
+    wire [5:0] video_index=AUDIO_PROFILE ? index-6'd1 : index;
+    localparam [5:0] LAST_INDEX=AUDIO_PROFILE ? 6'd46 : 6'd30;
+    always_comb begin
+    case(video_index)
         6'd0: regpair=16'h9803;
         6'd1: regpair=16'h0100;
         6'd2: regpair=16'h0218;
@@ -58,6 +62,30 @@ module atlas_diag_hdmi_init #(
         6'd30: regpair=16'hFA7D;
         default: regpair=16'h0000;
     endcase
+    // ADV7513 Rev.B programming guide: register fields, tables 55,
+    // 62, 65 and main register map. Preserve legacy video-only sequence
+    // exactly unless audio is explicitly enabled. Silence packets first;
+    // the board wrapper will release this writer only after clock lock.
+    if(AUDIO_PROFILE)case(index)
+        6'd0:  regpair=16'h4411; // disable NCTS/audio/audio InfoFrame; AVI on
+        6'd32: regpair=16'h0A01; // automatic CTS, I2S, 256fs MCLK
+        6'd33: regpair=16'h0B2E; // external MCLK, rising sample, fixed bits
+        6'd34: regpair=16'h0C84; // configured fs, I2S0 only, standard I2S
+        6'd35: regpair=16'h0E01; // stereo channel mapping L0/R1
+        6'd36: regpair=16'h1220; // linear PCM, consumer, no pre-emphasis
+        6'd37: regpair=16'h1300; // category default
+        6'd38: regpair=16'h1402; // 16-bit word length, source number 0
+        6'd39: regpair=16'h4AA0; // checksum automatic, hold InfoFrame
+        6'd40: regpair=16'h7301; // 2 channels, coding from stream
+        6'd41: regpair=16'h7400;
+        6'd42: regpair=16'h7500;
+        6'd43: regpair=16'h7600; // stereo speaker allocation
+        6'd44: regpair=16'h7700;
+        6'd45: regpair=16'h4A80; // publish updated InfoFrame
+        6'd46: regpair=16'h4479; // enable audio/NCTS/AVI/audio InfoFrame
+        default: ;
+    endcase
+    end
     always_comb case(byte_index)
         0: tx_byte=8'h72; // ADV7513 write address
         1: tx_byte=regpair[15:8];
@@ -108,7 +136,7 @@ module atlas_diag_hdmi_init #(
                     else if(wait_ticks==WAIT_TICKS-1) state<=FAIL;
                     else wait_ticks<=wait_ticks+1'b1;
                 STOP_RELEASE: if(nack) state<=FAIL;
-                    else if(index==30) state<=DONE;
+                    else if(index==LAST_INDEX) state<=DONE;
                     else begin index<=index+1'b1; state<=START_WAIT; end
                 DONE,FAIL: ;
                 default: state<=FAIL;

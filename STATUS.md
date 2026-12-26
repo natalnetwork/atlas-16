@@ -358,3 +358,14 @@ setup +11,502ns and hold +14,844ns. All three clocks constrained,
 41 port/pin and 36 unconnected XSD pin checks pass. No critical
 warnings. First temporary JTAG-SOF graphics test user handoff;
 actual monitor and LED observations pending. Not full system sign-off.
+
+## 2026-12-26 — M4b2b1 (I2S-Stereo-Initialisierung und Audio-Diagnose)
+Optionaler ADV7513-I2S-Stereo-Profile: 31 alte Video-Registerwrites
+unverändert, 47 Audio-Initialisierungstransaktionen mit Paketen aus
+bis vollständige Konfiguration. 66/98 Checks PASS. Digitaler Audio-
+Diagnosekern mit zwei leisen unabhängigen elektrischen Testsignalen
+(440/660 Hz nominal, Peak ±2048), echte I2C-/I2S-Pins im Modell,
+89.209 Checks, 157 dekodierte Slots, 95 Transaktionen inkl NACK.
+Stummschaltung bis PLL/Config und bei Fehler bis Reset; Mutation FAIL.
+Keine echte PLL-IP oder HDMI-Sink-Abnahme. HF3 Video-Boardtest läuft
+separat; Benutzer-SOF ist unverändert.

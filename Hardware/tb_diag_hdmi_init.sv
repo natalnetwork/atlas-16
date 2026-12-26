@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_diag_hdmi_init;
+module tb_diag_hdmi_init #(parameter AUDIO_PROFILE=0);
     reg clk=0,rst=1;
     always #10 clk=~clk;
     wire scl_low,sda_low,ready,failed;
@@ -8,12 +8,14 @@ module tb_diag_hdmi_init;
     reg ack_drive=0,ack_enable=1,stretch=0;
     assign scl=scl_low||stretch?1'b0:1'bz;
     assign sda=sda_low||ack_drive?1'b0:1'bz;
-    atlas_diag_hdmi_init #(.HALF_PERIOD(8),.WAIT_TICKS(20)) dut(.clk(clk),.rst(rst),
+    atlas_diag_hdmi_init #(.HALF_PERIOD(8),.WAIT_TICKS(20),.AUDIO_PROFILE(AUDIO_PROFILE)) dut(.clk(clk),.rst(rst),
         .scl_in(scl),.sda_in(sda),.scl_low(scl_low),.sda_low(sda_low),.ready(ready),.failed(failed));
     reg active=0;
     integer count=0,transactions=0,checks=0;
     reg [23:0] received=0;
-    reg [15:0] expected_regs[0:30];
+    reg [15:0] expected_regs[0:50];
+    integer j;
+    localparam TRANSACTIONS=AUDIO_PROFILE?47:31;
     task ck(input logic yes,input string msg);
         begin checks=checks+1; if(yes!==1'b1) $fatal(1,"%s count=%0d transactions=%0d",msg,count,transactions); end
     endtask
@@ -50,13 +52,27 @@ module tb_diag_hdmi_init;
         expected_regs[24]=16'hab40; expected_regs[25]=16'haf16; expected_regs[26]=16'hba60;
         expected_regs[27]=16'hd1ff; expected_regs[28]=16'hde10; expected_regs[29]=16'he460;
         expected_regs[30]=16'hfa7d;
-        reset; wait(ready||failed); #1; ck(ready&&!failed&&transactions==31,"successful complete config");
+        if(AUDIO_PROFILE)begin
+            // Audio disabled before any legacy video writes; complete
+            // stereo LPCM settings before N/CTS and sample packets enabled.
+            for(j=30;j>=0;j=j-1) expected_regs[j+1]=expected_regs[j];
+            expected_regs[0]=16'h4411;
+            expected_regs[32]=16'h0a01; expected_regs[33]=16'h0b2e;
+            expected_regs[34]=16'h0c84; expected_regs[35]=16'h0e01;
+            expected_regs[36]=16'h1220; expected_regs[37]=16'h1300;
+            expected_regs[38]=16'h1402; expected_regs[39]=16'h4aa0;
+            expected_regs[40]=16'h7301; expected_regs[41]=16'h7400;
+            expected_regs[42]=16'h7500; expected_regs[43]=16'h7600;
+            expected_regs[44]=16'h7700; expected_regs[45]=16'h4a80;
+            expected_regs[46]=16'h4479;
+        end
+        reset; wait(ready||failed); #1; ck(ready&&!failed&&transactions==TRANSACTIONS,"successful complete config");
         ck(!scl_low&&!sda_low,"lines released at completion");
         ack_enable=0; reset; wait(ready||failed); #1;
         ck(failed&&!ready&&!scl_low&&!sda_low,"NACK releases bus and flags error");
         ack_enable=1; stretch=1; reset; wait(ready||failed); #1;
         ck(failed&&!ready&&!scl_low&&!sda_low,"stuck SCL timeout releases drivers");
-        $display("PASS diagnostic HDMI init %0d checks (logic-only slave fixture)",checks); $finish;
+        $display("PASS diagnostic HDMI init profile=%0d %0d checks (logic-only slave fixture)",AUDIO_PROFILE,checks); $finish;
     end
     initial begin #2000000; $fatal(1,"diagnostic I2C timeout"); end
 endmodule

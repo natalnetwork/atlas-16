@@ -223,3 +223,7 @@ Actual diagnostic top full-frame simulation and package PASS.
 ## 2026-12-26 — M3e10-HF3 actual build result
 Actual Quartus all reported setup/hold corners and pins PASS;
 first temporary board graphics test handoff, no flash.
+
+## 2026-12-26 — M4b2b1
+Opt-in ADV7513 stereo I2S profile, existing video profile untouched;
+low-level independent electrical tones and fail-muted diagnostic core.

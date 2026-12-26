@@ -525,3 +525,16 @@ HDMI external skew only provisional; this is diagnostic acceptance,
 not full hardware/CDC/board SI sign-off. User may perform temporary
 JTAG .sof video test, no flash. Real image/LED verification pending.
 Full local RTL regression 61 PASS summaries.
+
+## 2026-12-26 — M4b2b1 stereo I2C configuration and audio diagnostic
+`tb_diag_hdmi_init` default 66 checks/31 writes PASS (unchanged);
+audio profile 98 checks/47 writes PASS, including packet mute first,
+explicit I2S settings/InfoFrame and unmute last, NACK and stuck SCL.
+`tb_audio_diag_core`: 89,209 checks, 157 actual decoded I2S slots,
+95 observed I2C transactions (47 initial + 47 after relock + NACK).
+Independent tone periods, signed amplitude, silence until configuration,
+manual mute, lock loss while MCLK stopped, sticky mute after relock,
+manual reset, NACK bus release and mute. Early-enable mutation FAIL.
+All existing video diagnostic tests (including actual HF3 phase/top,
+131072 colored pixels) PASS. This is logic-only; generated PLL,
+physical pin and TimeQuest/HDMI-sink outputs not yet verified.

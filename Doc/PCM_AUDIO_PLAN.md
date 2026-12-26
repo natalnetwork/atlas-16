@@ -96,3 +96,24 @@ sample/NCTS packet enables (retain legitimate nonaudio packet flags),
 0xAF HDMI mode. Verify packet defaults/reserved fields and exact register
 values, programming order, actual sink EDID/audio ability; do not change
 HF2's as-yet-unverified video script or claim a physical sound result.
+
+## M4b2b1 — opt-in ADV7513 stereo profile and diagnostic core
+
+The existing writer's `AUDIO_PROFILE=0` default still produces the
+exact 31 original video script writes. The explicitly selected audio
+profile first disables N/CTS and audio sample/InfoFrame packets, runs
+the unchanged board video sequence, then sets auto CTS/I2S/256fs,
+0x0B external MCLK rising-edge input and documented fixed field,
+I2S0 standard alignment and stereo channel map, linear PCM channel
+status and 16-bit sample length, speaker allocation stereo and frame
+update; audio packet enables are last. Profile=1 output is 47 exact
+wire-level I2C transactions against an independent ACK fixture, with
+NACK and stuck-bus failure checks. Source: ADV7513 programming guide
+Rev B section 4.4 and main register map, linked above. Audio test is
+pure independent nonmusical 440/660Hz square-wave electrical test
+signals, peak ±2048 (~−24dBFS); tone only after qualified link and the
+single I2C config owner has finished. Switch disable produces silence;
+lock loss or config failure latches a diagnostic mute until board reset.
+`atlas_audio_diag_core.sv` does not instantiate the vendor PLL. Real
+clock/pins/sink acceptance remains separate. `python3 Tools/test_audio_diag.py`
+checks the digital core, including actual I2S output bit stream.

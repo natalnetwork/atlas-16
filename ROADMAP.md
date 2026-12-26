@@ -58,3 +58,6 @@ board test awaits physical HF3 TimeQuest/Pin review, not merely RTL pass.
 
 HF3 real Quartus timing and pin PASS. First temporary diagnostic
 SOF JTAG test pending actual monitor/LED observation, then XSD RAM.
+
+M4b2b1 audio profile/core PASS; next isolated full AV board wrapper
+with generated PLL interface and actual hardware build gate.

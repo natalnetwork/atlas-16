@@ -152,3 +152,6 @@ neues TimeQuest-Setup-/Hold-/Pin-Protokoll vor JTAG-Load erforderlich.
 M3e10-HF3: tatsächlicher Quartus-Fitter/Setup/Hold/Pincheck PASS;
 physisches HDMI-Bild und LED-Belastungstest per flüchtigem JTAG-SOF
 stehen aus. Vollständige CDC- und externe Board-Abnahme separat.
+
+M4b2b1: I2C-Stereo-Profil und qualifizierter Audio-Diagnosekern logisch
+PASS; tatsächliche PLL/IP-Generierung, Board-Pins, Timing/Sink offen.
