@@ -78,6 +78,7 @@ def review(root):
         require(re.fullmatch(pattern,vals[0]) is not None,'malformed boot-profile field '+name)
         return vals[0]
     root_profile=optional('root-profile',r'diagnostic-ddr-v1')
+    boot_id=optional('boot-id',r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
     mister_count=optional('mister-process-count',r'[0-9]{1,6}')
     menu_hash=optional('menu-rbf-sha256',r'[0-9a-f]{64}')
     dt_profile=None
@@ -90,7 +91,7 @@ def review(root):
     return {'status':'boot_evidence_review_only','kind':kind,'arch':arch,'kernel':kernel,'model':model,
             'memory_cmdline':arguments,'iomem_visible':visible,'system_ram_ranges':[{'start':a,'end_exclusive':b} for a,b in ram] if visible else [],
             'dt_window_review_passed':window is not None,'dt_window_review_error':dt_error,'dt_window':window,
-            'candidate_excluded_from_system_ram':exclusion,'root_profile':root_profile,'dt_profile':dt_profile,
+            'candidate_excluded_from_system_ram':exclusion,'root_profile':root_profile,'dt_profile':dt_profile,'boot_id':boot_id,
             'mister_process_count':int(mister_count) if mister_count is not None else None,'menu_rbf_sha256':menu_hash,'bridge_manager_report':states[1].strip().splitlines(),
             'physical_access_allowed':False,'requires_verified_live_firmware_ownership_and_bridge_binding':True}
 

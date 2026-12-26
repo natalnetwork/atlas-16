@@ -12,6 +12,7 @@ with tempfile.TemporaryDirectory() as d:
     chosen=dt/'chosen';chosen.mkdir();(chosen/'atlas16,boot-profile').write_bytes(b'diagnostic-ddr-v1\0')
     (root/'etc').mkdir();(root/'etc/atlas16-boot-profile').write_text('diagnostic-ddr-v1\n')
     fat=root/'media/fat';fat.mkdir(parents=True);(fat/'menu.rbf').write_bytes(b'fake diagnostic')
+    (proc/'sys/kernel/random').mkdir(parents=True);(proc/'sys/kernel/random/boot_id').write_text('12345678-1234-1234-1234-123456789abc\n')
     (proc/'11').mkdir();(proc/'11/comm').write_text('MiSTer\n')
     (proc/'22').mkdir();(proc/'22/comm').write_text('private-unrelated-process\n')
     (proc/'meminfo').write_text('MemTotal: 917504 kB\nMemFree: 1 kB\n');out=Path(d)/'out'
@@ -20,7 +21,7 @@ with tempfile.TemporaryDirectory() as d:
     assert not (out/'device-tree/soc/ethernet/mac-address').exists()
     assert (out/'device-tree/chosen/atlas16,boot-profile').read_bytes()==b'diagnostic-ddr-v1\0'
     info=(out/'identity-and-state.txt').read_text()
-    assert 'root-profile=diagnostic-ddr-v1' in info and 'mister-process-count=1' in info
+    assert 'root-profile=diagnostic-ddr-v1' in info and 'mister-process-count=1' in info and 'boot-id=12345678-1234-1234-1234-123456789abc' in info
     assert 'menu-rbf-sha256=' in info and 'private-unrelated-process' not in info
 
     assert 'secret' not in (out/'identity-and-state.txt').read_text() and 'mem=896M' in (out/'identity-and-state.txt').read_text()

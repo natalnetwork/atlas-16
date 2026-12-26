@@ -448,3 +448,33 @@ checks including success/error, missing proof, timeout, cancellation
 and uncertain START; 120 real C/Avalon/RTL co-simulation checks,
 88 reads/8 writes over two synthetic runs, both appropriately reject
 a short scan as full-size proof. Actual R1 boot remains awaited.
+
+### M3h4j — separately compiled, R1-pinned diagnostic invocation
+
+The default ARM mailbox program remains read-only. An explicitly
+separate build option adds a bounded diagnostic runner; without a
+compile-time known RBF SHA-256 it cannot enter the write path. This
+runner requires the *reviewed current boot ID*, expected pinned RBF
+hash and explicit erase acknowledgment, and rechecks the R1 DT/root
+markers, resource map, bridge/manager state, the actual on-card RBF
+hash, absence of MiSTer and other open MMIO mappings, and a process
+lock. It first opens only a read-only mapping and proves identity and
+stable disabled state. After rechecking the boot and owner, its only
+writable location is the 128-byte mailbox aperture; writes are
+allowlisted to the fixed 0x30000000 staging value and exact three
+capability commands. It never maps a DDR data address. The runner
+polls the full-scan counters at one-second intervals, prints terminal
+data and holds a completed image for inspection for up to 60 seconds,
+then explicitly revokes and verifies drain. Ctrl-C/stop, timeout or
+uncertain operations cannot silently release the reservation. An
+uncertain revoke reports a failure and requires keeping reservation
+and hardware unchanged. R1 boot evidence now carries the boot ID
+(private operational correlation, no credentials).
+
+Both builds cross-compile statically for ARMv7, and both reject
+wrong invocation/non-ARM platform. The 195 mock / 11 probe /
+120 C/Avalon/RTL co-simulation checks and 9 archive fixtures pass.
+The read-only build contains no controlled-erase mode. The write
+build is NOT delivered for use until the actual R1 boot, kernel
+reservation, firmware ownership and read-only mailbox probe have
+been verified. No physical test is claimed.

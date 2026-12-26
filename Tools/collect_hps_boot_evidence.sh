@@ -37,6 +37,13 @@ out=$(cd "$out" && pwd -P)
         [ "$x" != diagnostic-ddr-v1 ] || rp=$x
     fi
     printf 'root-profile=%s\n' "$rp"
+    bid=unavailable
+    if [ -r "$root/proc/sys/kernel/random/boot_id" ];then
+        x=$(cat "$root/proc/sys/kernel/random/boot_id")
+        if printf '%s\n' "$x" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';then bid=$x;fi
+    fi
+    printf 'boot-id=%s\n' "$bid"
+
     count=0;observed=0
     for p in "$root"/proc/[0-9]*/comm;do
         if [ -r "$p" ] && x=$(cat "$p" 2>/dev/null);then
