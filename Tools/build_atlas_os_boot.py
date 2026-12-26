@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False):
+    shell = shell or shell_fs
     console = console or shell
     file_read = file_read or console
     lookup = lookup or file_read
@@ -119,7 +120,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         source += "\n"+console_source
     if shell:
         matcher=[]
-        for command in ("HELP","VERSION"):
+        for command in (("HELP","VERSION","MOUNT") if shell_fs else ("HELP","VERSION")):
             fail=f"SHELL_NOT_{command}"
             matcher += ["@157","D=M",f"@{len(command)}","D=D-A",f"@{fail}","D;JNE"]
             for i,ch in enumerate(command):
@@ -127,18 +128,50 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 matcher += [f"@{160+i}","D=M",f"@{ord(ch)}","D=D-A",f"@{ok}","D;JEQ",
                             f"@{160+i}","D=M",f"@{ord(ch.lower())}","D=D-A",f"@{fail}","D;JNE",f"({ok})"]
             matcher += [f"@SHELL_{command}","0;JMP",f"({fail})"]
-        response_code=[]
-        for name,outcome,message in (("HELP",1,"HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
-            ("UNKNOWN",3,"UNKNOWN COMMAND"),("TOO_LONG",4,"LINE TOO LONG"),("EMPTY",5,"")):
-            response="\n"+(message+"\n" if message else "")+"ATLAS> "
-            if len(response)>=32:raise ValueError("shell response exceeds queue")
-            response_code += [f"(SHELL_{name})",f"@{outcome}","D=A","@188","M=D"]
-            for j,ch in enumerate(response):
-                response_code += [f"@{ord(ch)}","D=A",f"@{192+j}","M=D"]
-            response_code += [f"@{192+len(response)}","M=0","@SHELL_START_OUTPUT","0;JMP"]
+        if shell_fs:
+            matcher += ["@157","D=M","@4","D=D-A","@SHELL_NOT_TYPE","D;JLT"]
+            for i,ch in enumerate("TYPE"):
+                ok=f"SHELL_TYPE_CHAR_{i}"
+                matcher += [f"@{160+i}","D=M",f"@{ord(ch)}","D=D-A",f"@{ok}","D;JEQ",
+                            f"@{160+i}","D=M",f"@{ord(ch.lower())}","D=D-A","@SHELL_NOT_TYPE","D;JNE",f"({ok})"]
+            matcher += ["@157","D=M","@5","D=D-A","@SHELL_TYPE_USAGE","D;JLE",
+                        "@157","D=M","@21","D=D-A","@SHELL_TYPE_USAGE","D;JGT",
+                        "@164","D=M","@32","D=D-A","@SHELL_TYPE_USAGE","D;JNE",
+                        "@SHELL_TYPE","0;JMP","(SHELL_NOT_TYPE)"]
+        queue_limit=40 if shell_fs else 32
+        def responses(entries):
+            result=[]
+            for name,outcome,message in entries:
+                response="\n"+(message+"\n" if message else "")+"ATLAS> "
+                if len(response)>=queue_limit:raise ValueError("shell response exceeds queue")
+                result += [f"(SHELL_{name})",f"@{outcome}","D=A","@188","M=D"]
+                for j,ch in enumerate(response):
+                    result += [f"@{ord(ch)}","D=A",f"@{192+j}","M=D"]
+                result += [f"@{192+len(response)}","M=0","@SHELL_START_OUTPUT","0;JMP"]
+            return "\n".join(result)
+        response_code=responses((("HELP",1,"HELP VERSION MOUNT TYPE" if shell_fs else "HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
+            ("UNKNOWN",3,"UNKNOWN COMMAND"),("TOO_LONG",4,"LINE TOO LONG"),("EMPTY",5,"")))
+        fs_dispatch=[]
+        if shell_fs:
+            for state,label in ((3,"SHELL_MOUNT_HEADER"),(4,"SHELL_MOUNT_DIRECTORY"),(5,"SHELL_TYPE_LOOKUP"),(6,"SHELL_TYPE_READ"),(7,"SHELL_STREAM")):
+                fs_dispatch += ["@155","D=M",f"@{state}","D=D-A",f"@{label}","D;JEQ"]
         shell_source=(ROOT/"Software/os/shell.asm").read_text()
-        shell_source=shell_source.replace("{{SHELL_MATCHERS}}","\n".join(matcher)).replace("{{SHELL_RESPONSES}}","\n".join(response_code))
+        shell_source=shell_source.replace("{{SHELL_MATCHERS}}","\n".join(matcher)).replace("{{SHELL_RESPONSES}}",response_code)
+        shell_source=shell_source.replace("{{SHELL_FS_DISPATCH}}","\n".join(fs_dispatch)).replace("{{SHELL_QUEUE_LIMIT}}",str(queue_limit))
         source += "\n"+shell_source
+        if shell_fs:
+            high=["@242","M=0"]
+            for bit in range(8,16):
+                done=f"SHELL_FS_HIGH_{bit}"
+                high += ([f"@{1<<bit}","D=A"] if bit<15 else ["@32767","D=!A"])
+                high += ["@241","D=D&M",f"@{done}","D;JEQ",f"@{1<<(bit-8)}","D=A","@242","M=D+M",f"({done})"]
+            filesystem_responses=responses((("MOUNT_OK",6,"MOUNT OK"),("TYPE_DONE",7,""),("STORAGE_UNAVAILABLE",8,"STORAGE UNAVAILABLE"),
+                ("NOT_FOUND",9,"NOT FOUND"),("MOUNT_FIRST",10,"MOUNT FIRST"),("INVALID_NAME",11,"INVALID NAME"),
+                ("TYPE_USAGE",11,"TYPE NAME"),("FILE_TOO_LARGE",12,"FILE TOO LARGE"),("READ_ERROR",13,"READ ERROR"),
+                ("BAD_VOLUME",14,"BAD VOLUME"),("FS_BUSY",15,"STORAGE BUSY")))
+            fs_source=(ROOT/"Software/os/shell_fs.asm").read_text()
+            fs_source=fs_source.replace("{{SHELL_FS_HIGH_BYTE}}","\n".join(high)).replace("{{SHELL_FS_RESPONSES}}",filesystem_responses)
+            source += "\n"+fs_source
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)
@@ -163,5 +196,6 @@ if __name__ == "__main__":
     cli.add_argument("--file-read", action="store_true", help="include bounded, checksum-verified file reads (implies lookup)")
     cli.add_argument("--console", action="store_true", help="include native monochrome console (implies file-read)")
     cli.add_argument("--shell", action="store_true", help="include native basic command shell (implies console)")
+    cli.add_argument("--shell-fs", action="store_true", help="include native MOUNT/TYPE commands (implies shell)")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs), sort_keys=True))

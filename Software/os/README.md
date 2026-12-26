@@ -486,3 +486,43 @@ hold/release/repress, HPS and ASCII backspace/Enter, unknown command,
 Independent Hack oracle 18 scenarios (both modes) incl keys during
 response, special key ignored and overflow followed by backspace.
 Prior console ROM byte-identical. No physical keyboard or board tested.
+
+## Optional M6c3a native MOUNT and TYPE commands
+
+    python3 Tools/build_atlas_os_boot.py --shell-fs build/atlas-shell-fs
+    python3 Tools/test_atlas_os_boot.py --shell-fs
+    python3 Tools/test_atlas_shell_fs_oracle.py
+
+Adds case-insensitive MOUNT and TYPE NAME, with filename arguments
+normalized from ASCII lowercase to canonical uppercase. 1..16
+characters, first alphanumeric, remainder alphanumeric/period/
+underscore/hyphen; no spaces or path separators. The shell uses the
+existing guest filesystem mailbox: MOUNT performs header probe then
+whole directory verification, status and text reflect the result.
+TYPE requires a successful mount, performs fully revalidated lookup
+and the bounded 4 KiB complete file reader, and streams a file only
+after status12 (verified data). Printable bytes retain case, LF/CR
+retain line control, other bytes show the explicit replacement glyph;
+no ANSI/control execution, no launching or media writes. Empty,
+missing, too-large, invalid name, unavailable storage, busy, and
+corrupt/failed READ outcomes are distinguished. A failed read clears
+the shell mount marker; unsupported filename syntax makes no READ.
+
+Shell states 3 header,4 directory,5 lookup,6 file read,7 verified
+stream; RAM189 mounted marker; output queue192..231 (40 words) and
+private scratch232..243. Other state/regions unchanged. Keyboard
+samples during a response/wait are dropped as in the basic shell.
+HELP includes the two added commands. The Classic profile's MOUNT
+reports unavailable without storage writes.
+
+Verification: RED prior shell did not post native MOUNT header request
+(independent CPU oracle). GREEN **85,867 actual full-top RTL checks**,
+8,632-word ROM, exit 0. Real HPS keyboard and sector mailboxes with
+packer-built synthetic volume: TYPE before mount, Classic unavailable,
+actual MOUNT header+directory, lowercase name lookup, verified
+mixed-case/multi-line output, nonprintable byte replacement, miss,
+empty, >4 KiB refusal, invalid name no I/O, corrupted file rejected
+before any output, mount invalidated. Independent oracle 11 scenarios
+passed; basic shell ROM byte-identical and prior console/file oracles
+PASS. Native DIR listing/writable storage/program load remain open.
+No physical FPGA/SD test.

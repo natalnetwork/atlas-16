@@ -1,7 +1,7 @@
 // Physical-wrapper CPU/ROM/IRQ/banked framebuffer integration with synthetic DDR.
 // Both modes use the identical assembled ROM via host loader. No physical RAM access.
 `timescale 1ns/1ps
-module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1,parameter integer LOOKUP=0,parameter integer FILE_READ=0,parameter integer CONSOLE=0,parameter integer SHELL=0);
+module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1,parameter integer LOOKUP=0,parameter integer FILE_READ=0,parameter integer CONSOLE=0,parameter integer SHELL=0,parameter integer SHELL_FS=0);
     reg clk=0;always #10 clk=~clk;
     reg [1:0] key=2'b10;reg [3:0] sw=0;
     reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -26,6 +26,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
     string file_path;
     reg [15:0] console_font[0:767];
     string console_font_path;
+    reg [15:0] shell_image[0:4095];
+    string shell_image_path;
     function automatic [15:0] word_value(input [25:0] address);
         word_value=address<8192 ? words[address] : 16'h0000;
     endfunction
@@ -597,6 +599,62 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             ck(plus?(irq_returns>old_irq):(irq_returns==old_irq),"timer IRQ isolation while CLI active");
         end
     endtask
+    task shell_command(input string text);
+        begin shell_type(text);shell_key(128,1);end
+    endtask
+    task shell_fs_feed(input integer lba,inout integer id,input logic corrupt);
+        integer i,limit;
+        reg [15:0] data;
+        begin
+            @(negedge clk);ha=16;#1;limit=0;
+            while(!(hr&1)&&limit<200000)begin tick;limit=limit+1;end
+            ck(limit<200000,"native shell filesystem READ queued");
+            claim_sector(lba,id);id=id+1;
+            for(i=0;i<256;i=i+1)begin
+                data=shell_image[lba*256+i];
+                if(corrupt&&i==0)data=data^1;
+                host_write(23,i);host_write(24,data);
+            end
+            host_write(22,2);
+        end
+    endtask
+    task shell_fs_test(input logic plus);
+        integer limit,id,old_writes,old_irq;
+        begin
+            limit=0;while(dut.ram_inst.ram[155]!==1&&limit<2000)begin tick;limit=limit+1;end
+            ck(limit<2000,"filesystem shell ready");
+            old_writes=guest_storage_writes;old_irq=irq_returns;
+            shell_command("type A");shell_done(1,10);
+            shell_text(plus,1,0,"MOUNT FIRST");
+            ck(guest_storage_writes==old_writes,"TYPE before mount no storage writes");
+            if(plus)begin host_write(20,32'h12345678);host_write(22,0);end
+            shell_command("mount");
+            if(!plus)begin
+                shell_done(2,8);shell_text(plus,3,0,"STORAGE UNAVAILABLE");
+                ck(guest_storage_writes==old_writes&&dut.ram_inst.ram[189]==0,"Classic mount unavailable");
+            end else begin
+                id=1;shell_fs_feed(0,id,0);shell_fs_feed(1,id,0);shell_done(2,6);
+                ck(dut.ram_inst.ram[189]==1,"native mounted directory");
+                shell_text(plus,3,0,"MOUNT OK");
+                shell_command("type a");shell_fs_feed(1,id,0);shell_fs_feed(2,id,0);shell_done(3,7);
+                shell_text(plus,5,0,"Hello");shell_text(plus,6,0,"World");shell_text(plus,7,0,"ATLAS> ");
+                shell_command("TYPE MISSING");shell_fs_feed(1,id,0);shell_done(4,9);
+                shell_text(plus,8,0,"NOT FOUND");
+                shell_command("TYPE B");shell_fs_feed(1,id,0);shell_fs_feed(3,id,0);shell_done(5,7);
+                console_cell(plus,10,0,"A");console_cell(plus,10,1,127);console_cell(plus,10,2,"B");
+                shell_command("TYPE LARGE");shell_fs_feed(1,id,0);shell_done(6,12);
+                shell_text(plus,12,0,"FILE TOO LARGE");
+                shell_command("TYPE EMPTY");shell_fs_feed(1,id,0);shell_done(7,7);
+                shell_text(plus,14,0,"ATLAS> ");
+                old_writes=guest_storage_writes;shell_command("TYPE ../X");shell_done(8,11);
+                shell_text(plus,15,0,"INVALID NAME");ck(guest_storage_writes==old_writes,"invalid name makes no sector request");
+                shell_command("TYPE BAD");shell_fs_feed(1,id,0);shell_fs_feed(4,id,1);shell_done(9,13);
+                shell_text(plus,17,0,"READ ERROR");ck(dut.ram_inst.ram[189]==0&&dut.ram_inst.ram[131]==0,"bad file not displayed and mount invalidated");
+                @(negedge clk);ha=16;#1;ck(hr==32'h20,"shell completed without extra READ");
+                ck(irq_returns>old_irq,"timer continues during MOUNT/TYPE");
+            end
+        end
+    endtask
     task boot_mode(input logic plus,input logic fault);
         integer old_retired,old_writes,i,limit;
         begin
@@ -632,7 +690,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end else ck(words[0]==16'h5aa5,"injected failed clear detected");
             repeat(20)tick;
             ck(dut.ram_inst.ram[16]==(fault?16'h16ff:plus?16'h1601:16'h1602),"idle status stable");
-            if(SERVICES&&!fault)begin if(CONSOLE)console_ready(plus);if(SHELL)shell_test(plus);else begin service_test(plus);if(STORAGE)storage_test(plus);if(CONSOLE)console_test(plus);else if(FILE_READ)file_test(plus);else if(LOOKUP)lookup_test(plus);else if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end end
+            if(SERVICES&&!fault)begin if(CONSOLE)console_ready(plus);if(SHELL_FS)shell_fs_test(plus);else if(SHELL)shell_test(plus);else begin service_test(plus);if(STORAGE)storage_test(plus);if(CONSOLE)console_test(plus);else if(FILE_READ)file_test(plus);else if(LOOKUP)lookup_test(plus);else if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end end
             else begin
                 ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0,"IRQ remains masked");
                 if(fault)ck(dut.ram_inst.ram[20]==0,"failure never activates services");
@@ -648,6 +706,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
         if(LOOKUP&&!FILE_READ)begin if(!$value$plusargs("LOOKUP_IMAGE=%s",lookup_path))$fatal(1,"missing lookup fixture");$readmemh(lookup_path,lookup_image);end
         if(FILE_READ&&!CONSOLE)begin if(!$value$plusargs("FILE_IMAGE=%s",file_path))$fatal(1,"missing file fixture");$readmemh(file_path,file_image);end
         if(CONSOLE)begin if(!$value$plusargs("CONSOLE_FONT=%s",console_font_path))$fatal(1,"missing font fixture");$readmemh(console_font_path,console_font);end
+        if(SHELL_FS)begin if(!$value$plusargs("SHELL_IMAGE=%s",shell_image_path))$fatal(1,"missing shell filesystem fixture");$readmemh(shell_image_path,shell_image);end
         repeat(4)tick;@(negedge clk);port_rst=0;enable_request=1;tick;@(negedge clk);enable_request=0;
         ck(enabled&&!config_rejected,"synthetic verified capability");
         boot_mode(0,0);
