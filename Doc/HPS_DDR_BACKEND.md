@@ -189,3 +189,60 @@ XML/reset export errors. Component elaboration stopped specifically on
 from both explicit-port component files; the remaining missing-port
 messages are downstream of the aborted Tcl evaluation. No interface
 logic changed. Repeat actual generation to identify any remaining issues.
+
+## M3h4a — standalone HPS DDR board diagnostic
+
+The first board artifact is a **fit-only** diagnostic project, not the
+full Hack+ CPU. Reuses the verified independent HDMI status/raster and
+four-pass full-address scanner. The actual generated `atlas_ddr_hps`
+interface is connected through 99 named ports; the 64 dedicated HPS
+memory/I/O bindings come from the original Stage A board wrapper. The
+38 FPGA pin locations come from the earlier physically tested HDMI/LED
+diagnostic (no external XSD GPIO); 304 HPS electrical assignments retain
+the original Stage A configuration. The SDC uses the proven diagnostic
+pixel phase and provisional HDMI budget; actual HPS generated timing and
+Quartus fitter reports must be reviewed. No XSD module should be attached.
+FPGA HDMI initialization is an option; avoid simultaneous independent
+HPS control of the same HDMI I2C bus on the actual boot configuration.
+
+### Trusted host diagnostic ABI (not physical access authorization)
+
+The already generated 128-byte extended HPS mailbox at candidate
+0xFF209000 is used without changing its Avalon agent. Standalone
+diagnostic identity is DDR1 (`0x44445231` at word 0); legacy AT16/ABI
+identity at words 31/30 remains the generated mailbox's contract.
+This diagnostic has no Hack CPU or guest-writable capability bus.
+The privileged HPS host must prove the booted kernel/firmware's exclusive
+128 MiB no-map reservation, DDR calibration, bridge readiness and actual
+bitstream before touching the physical MMIO aperture. None of those
+conditions are inferred from the source-fit package.
+
+Mapped raw word writes: stage verified physical **byte** base at word 3,
+exact 32-bit ARM command `0xa716dd11` at word 0. Hardware range/alignment
+checks and latches capability into the guard; client stays locked. Read
+word 11 (accepted native 32-byte line base), word 1 status and check the
+exact base before sending separate START (`0xa716dd13` at word 0). Only
+then may scanner overwrite the reserved region, four 128 MiB write/read
+patterns. REVOKE `0xa716dd12` requests client reset and guard drain; do
+not release reservation until guard-quiescent and client-drained status
+both asserted, enable/verified low. Neither a timeout nor local KEY
+reset can release ownership while peer transaction remains accepted.
+Matching HPS peer reset clears authority; no automatic re-enable.
+
+Read word 1 high byte = 0xd3, status bits 23:16 respectively staged,
+transitioning, hold, rejected, verified, client-drained, guard-quiescent,
+active-enabled. Low diagnostic state carries state_code, DONE, errors,
+guard-enabled. Words 2..10: position, written, verified, errors, first
+word address, first expected/actual, last word, last expected/actual,
+packed pattern phases; word 11 accepted base in native lines. This is
+for standalone diagnostic, not classic loader semantics. Hardware can
+check aperture bounds, not whether Linux actually reserved it: that
+proof is a mandatory software and boot gate.
+
+`Tools/package_hps_ddr_diag.py` builds a **private** portable ZIP from
+owner-provided verified generated Qsys and our board/diagnostic sources.
+It checks exact generated ports, three copied project RTL files,
+portable relative QIP paths and independent simulation; no vendor
+files or private generated archive are committed to the public branch.
+User compiles `hps_ddr_diag` only, submits Fitter/Timing Analyzer reports;
+no .sof loading before review, and no data access before boot validation.

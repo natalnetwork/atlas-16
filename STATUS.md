@@ -598,3 +598,13 @@ reset, extended mailbox 0xFF209000/128 bytes. Three copied project RTL
 files byte-identical; indirect F2H slave has no connected master.
 Four-frame artificial delay 12 plus 0–6 cycle jitter also miss-free.
 Actual HPS DDR board fit, boot, reservation and memory test still open.
+
+## 2026-12-26 — M3h4a standalone HPS DDR fit-only diagnostic
+
+Actual generated HPS system wired to independent scanner and HDMI
+status, with explicit HPS-only stage/ARM/base readback/START/REVOKE;
+no activity before START, safe drain on local reset/revoke. Exact 99
+ports, 64 existing HPS mappings, 38 FPGA pins and 304 original HPS
+assignments reviewed. Host-control 37 and diagnostic 554 checks PASS;
+256 word test writes/reads all four patterns, no pre-arm/start writes.
+Portable private build package created; real Quartus fit/boot pending.

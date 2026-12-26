@@ -802,3 +802,16 @@ raster checks, 524,288 pixels and zero misses, four PCM voices x3,225,
 12,900 audio checks, 110,699 native line commands, 13,828/13,827 competing
 read responses in stressed color frame (stronger synthetic delay, not
 physical guarantee). Default delay 4 and 70 previous RTL regressions pass.
+
+### M3h4a
+`python3 Tools/test_hps_ddr_board.py ACTUAL_GENERATED_TOP.v`: 99
+actual generated port names, 64 reused physical HPS bindings and
+width/direction, 38 exact FPGA pins and 304 Stage A HPS assignments;
+37 host-control assertions (two arm pulses, six ordinary legacy writes),
+554 independent native-model diagnostic assertions, 256 write/verify
+words over four passes, 16 native read lines; no writes before START,
+explicit diagnostic and drain. Board wrapper elaborated against exact
+actual-port stub, not vendor IP simulation or physical fitting.
+Original XSD screen default 952,815 raster/glyph checks PASS unchanged.
+Portable QIP reference paths checked (127 present) and package creation
+successful. Actual DDR boot/reservation/fit/test remains gated.

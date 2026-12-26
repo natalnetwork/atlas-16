@@ -125,3 +125,8 @@ DDR Linux-load measurements remain gating steps.
 
 M3h3c real Qsys generation and protected metadata PASS; actual board
 wrapper/pin timing, HPS boot and reserved physical window next.
+
+M3h4a independent DDR diagnostic fit-only package prepared from actual
+Qsys. Next actual Quartus fit/bank/timing audit; safe HPS boot and
+reservation evidence and explicit ARM/readback/START required before
+physical destructive scan. No external XSD needed.

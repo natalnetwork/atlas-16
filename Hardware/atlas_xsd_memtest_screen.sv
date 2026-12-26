@@ -1,7 +1,7 @@
 // Independent 640x480 raster using FPGA logic only. No SDRAM display
 // reads; a faulty RAM can never prevent the test status being rendered.
 // Text is a tiny original block font; hex fields show WORD addresses.
-module atlas_xsd_memtest_screen (
+module atlas_xsd_memtest_screen #(parameter HPS_DDR_PROFILE=0) (
     input logic pix_clk,pix_rst,
     input logic [246:0] snapshot,
     output logic snapshot_request,
@@ -34,14 +34,14 @@ module atlas_xsd_memtest_screen (
         logic [159:0] status;
         begin
             case(state_code)
-                3'd0: status="WAITING FOR SDRAM   ";
+                3'd0: status=HPS_DDR_PROFILE?"WAIT FOR HPS START  ":"WAITING FOR SDRAM   ";
                 3'd1: status="WRITING ALL WORDS   ";
                 3'd2: status="VERIFYING ALL WORDS ";
                 3'd3: status=errors==0?"DONE - PASS         ":"DONE - ERRORS       ";
                 default: status="BUS OR INIT FAULT   ";
             endcase
             case(row)
-                0: textline=" ATLAS-16   XSD25 FULL RAM TEST         ";
+                0: textline=HPS_DDR_PROFILE?" ATLAS-16   HPS DDR3 FULL RAM TEST      ":" ATLAS-16   XSD25 FULL RAM TEST         ";
                 2: textline={" STATE: ",status,"            "};
                 3: textline={" PATTERN: ",hexchar({2'b0,phase}+4'd1),"/4","                           "};
                 4: textline={" WORD ADDRESS: ",hex8({6'b0,position}),"                 "};

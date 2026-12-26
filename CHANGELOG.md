@@ -277,3 +277,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 ## 2026-12-26 · M3h3c
 - Reales Platform-Designer-System auf Quartus Lite generiert und geschützt verdrahtete DDR3-Schnittstelle aus generierten Metadaten/Verilog bestätigt; eigener RTL identisch. Lastsimulation auch mit erhöhtem künstlichem DDR-Latenzprofil aussetzerfrei.
+
+## 2026-12-26 · M3h4a
+- Eigenständige HPS-DDR3-Volldiagnose mit geprüftem Qsys-Wrapper, vertraulicher Host-Freigabe in zwei Schritten, Reset-/Drain-Schutz und unabhängigem HDMI-Bild. 99 Ports und 38 FPGA-Pins geprüft; Quartus-Fit noch offen.
