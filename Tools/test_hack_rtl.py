@@ -123,7 +123,7 @@ def main():
         assert "[get_registers {*clkgen|clk_div}]" in sdc
         assert "set_clock_groups -asynchronous" not in sdc
         print("PASS video clock/reset source wiring and constraint intent (not Quartus)", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_atlas_irq_controller", "tb_hack_irq_cpu", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox", "tb_vga_prefetch", "tb_vga_progress", "tb_vga_pipeline"):
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_atlas_irq_top", "tb_atlas_irq_controller", "tb_hack_irq_cpu", "tb_irq_vblank_cdc", "tb_irq_device_events", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox", "tb_vga_prefetch", "tb_vga_progress", "tb_vga_pipeline"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
@@ -163,7 +163,7 @@ def main():
             if tb == "tb_video_clock":
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("atlas_video_clock.sv", "vga_ctrl_a.sv", "vga_controller.sv"))
-            if tb in ("tb_atlas_mode", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top"):
+            if tb in ("tb_atlas_mode", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_atlas_irq_top"):
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("atlas16_top.sv", "atlas_mode.sv", "atlas_video_clock.sv",
                                 "hack_rom.sv", "hack_ram.sv", "vga_ctrl_a.sv",
@@ -172,10 +172,15 @@ def main():
                                 "atlas_cpu_bank.sv", "atlas_bank_window.sv",
                                 "atlas_dma_word_bridge.sv", "atlas_mem_arbiter.sv", "atlas_mem_burst_arbiter.sv",
                                 "atlas_vga_pipeline.sv", "atlas_vga_frame_mailbox.sv",
-                                "atlas_vga_prefetch.sv", "atlas_vga_burst_prefetch.sv", "atlas_vga_progress.sv", "atlas_vga_line_pool.sv", "atlas_vga_line_slot.sv"))
+                                "atlas_vga_prefetch.sv", "atlas_vga_burst_prefetch.sv", "atlas_vga_progress.sv", "atlas_vga_line_pool.sv", "atlas_vga_line_slot.sv",
+                                "atlas_irq_controller.sv", "atlas_irq_vblank.sv"))
             if tb == "tb_atlas_irq_controller":
                 sources.append(ROOT / "Hardware/atlas_irq_controller.sv")
-            if tb == "tb_atlas_xsd_top":
+            if tb == "tb_irq_vblank_cdc":
+                sources.append(ROOT / "Hardware/atlas_irq_vblank.sv")
+            if tb == "tb_irq_device_events":
+                sources.extend(ROOT / "Hardware" / n for n in ("timer.sv","blitter.sv"))
+            if tb in ("tb_atlas_xsd_top","tb_atlas_irq_top"):
                 flags.append("-DATLAS_BEHAVIORAL_XSD_PHY")
                 sources.extend(ROOT / "Hardware" / s for s in
                                ("atlas_xsd_backend.sv", "atlas_xsd_phy.sv", "atlas_xsd_maintenance.sv",
@@ -191,6 +196,12 @@ def main():
             run_checked(simulator + [image] + vector_args)
             if tb in ("tb_hack_vectors", "tb_hack_fetch"):
                 run_checked(simulator + [image] + vector_args + ["+stall"])
+            if tb == "tb_atlas_irq_top":
+                run_checked(compiler + flags + ["-g2005-sv","-s",tb,"-Ptb_atlas_irq_top.USE_XSD=1","-o",image] + sources)
+                run_checked(simulator + [image])
+            if tb == "tb_irq_vblank_cdc":
+                run_checked(compiler + ["-g2005-sv","-s",tb,"-Ptb_irq_vblank_cdc.SYS_HALF=34","-Ptb_irq_vblank_cdc.PIX_HALF=14","-o",image] + sources)
+                run_checked(simulator + [image])
             if tb == "tb_hack_irq_cpu":
                 run_checked(compiler + ["-g2005-sv", "-s", tb, "-Ptb_hack_irq_cpu.SYNC=0", "-o", image] + sources)
                 run_checked(simulator + [image])

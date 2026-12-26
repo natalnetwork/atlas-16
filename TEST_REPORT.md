@@ -345,3 +345,23 @@ sichert vor statt nach Retire: FAIL beim ersten Return.
 41.155 classic vector checks, XSD-Top, graphics old fixture PASS.
 MemoryMap/Input/Assembler/Runtime/Video-Diagnose/XSD fast tests PASS.
 Keine CPU-IRQ-Top-Anbindung oder physische FPGA-Abnahme.
+
+## 2026-12-26 — M4a3 tatsächlicher CPU-/MMIO-/IRQ-Top
+- `tb_atlas_irq_top` Default XSD=0 und opt-in XSD=1 je 1.005 Checks
+  PASS, tatsächliches HPS-Loader-Programm, 3 Entries/3 Returns.
+  Timer nach echtem Countdown, VBlank über erzwungene repräsentative
+  tatsächliche Rastergrenze und echte CDC, Blitter Error im
+  Unavailable-Modus bzw. Done im XSD-Modell. Handler schreibt ACK
+  und IRQ_RETURN; A/D/PC vollständig wiederhergestellt, kein
+  doppelter IRQ, CPU-only reset löscht Controller und Kontext.
+- VBlank CDC 10/26 und 34/14 ns Halbperioden: 515/234 Checks und je
+  26 Ereignisse, Reset bei ungeradem Toggle kein Phantom.
+- Device event Bench 65.595 Checks: Timer Ablauf zweimal obwohl
+  sticky Overflow gehalten, Disable/W1C; Blitter Done einmal,
+  Transferfehler einmal und zweimal invalid start jeweils Error.
+- Kanonische IRQ-MMIO Map: 166 Register/118 Symbole, 14 neue IRQ-
+  Symbole, Legacy-Fingerprint unverändert, 0x6476/77 Löcher.
+- NOT RUN: reale FPGA-IRQ-Ausführung/CDC-Placement oder Quartus
+  Gesamttop, Audio-/UART-/Input-I/O-Quellen verborgen/inaktiv.
+
+Full existing Hack-/XSD-/IRQ-/MemoryMap-/Input-/Assembler-/Runtime-/Video-/SDRAM-Diag regression Exit 0.

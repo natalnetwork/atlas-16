@@ -29,7 +29,9 @@
     {"name": "mailbox", "start": 25680, "end": 25687, "kind": "mmio", "access": "mixed", "modes": ["plus"], "select": "sel_mailbox", "status": "planned"},
     {"name": "reserved", "start": 25688, "end": 25695, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
     {"name": "pad", "start": 25696, "end": 25699, "kind": "mmio", "access": "mixed", "modes": ["plus"], "select": "sel_pad", "status": "existing_decode_not_full_device_abnahme"},
-    {"name": "reserved", "start": 25700, "end": 28671, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
+    {"name": "reserved", "start": 25700, "end": 25711, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
+    {"name": "irq", "start": 25712, "end": 25727, "kind": "mmio", "access": "mixed", "modes": ["plus"], "select": "sel_irq", "status": "irq_controller_cpu_entry_return_logically_integrated"},
+    {"name": "reserved", "start": 25728, "end": 28671, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
     {"name": "bank_window", "start": 28672, "end": 32767, "kind": "bank_window", "access": "RW", "modes": ["plus"], "select": "sel_bank_window", "status": "cpu_integrated_xsd_opt_in_logically_validated", "reset": "external memory unspecified"}
   ],
   "registers": [
@@ -184,7 +186,21 @@
     {"name": "PAD_BTN", "address": 25696, "region": "pad", "access": "RO", "reset": 0, "status": "existing_decode"},
     {"name": "PAD_LEFT", "address": 25697, "region": "pad", "access": "RO", "reset": 32896, "status": "existing_decode"},
     {"name": "PAD_RIGHT", "address": 25698, "region": "pad", "access": "RO", "reset": 32896, "status": "existing_decode"},
-    {"name": "PAD_TRG", "address": 25699, "region": "pad", "access": "RO", "reset": 0, "status": "existing_decode"}
+    {"name": "PAD_TRG", "address": 25699, "region": "pad", "access": "RO", "reset": 0, "status": "existing_decode"},
+    {"name": "IRQ_CTRL", "address": 25712, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_MASK", "address": 25713, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_PENDING", "address": 25714, "region": "irq", "access": "RO", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_ACK", "address": 25715, "region": "irq", "access": "WO", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_STATUS", "address": 25716, "region": "irq", "access": "RO", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_RETURN", "address": 25717, "region": "irq", "access": "WO", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_VECTOR0", "address": 25720, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_VECTOR1", "address": 25721, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_VECTOR2", "address": 25722, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_VECTOR3", "address": 25723, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_VECTOR4", "address": 25724, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_VECTOR5", "address": 25725, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_VECTOR6", "address": 25726, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"},
+    {"name": "IRQ_VECTOR7", "address": 25727, "region": "irq", "access": "RW", "reset": 0, "status": "irq_controller_cpu_entry_return_logical"}
   ],
   "symbols": [
     {"name": "R0", "value": 0, "kind": "address"},
@@ -290,6 +306,20 @@
     {"name": "PAD_DPAD_DOWN", "value": 512, "kind": "constant"},
     {"name": "PAD_DPAD_LEFT", "value": 1024, "kind": "constant"},
     {"name": "PAD_DPAD_RIGHT", "value": 2048, "kind": "constant"},
-    {"name": "PAD_CONNECTED", "value": 32768, "kind": "constant"}
+    {"name": "PAD_CONNECTED", "value": 32768, "kind": "constant"},
+    {"name": "IRQ_CTRL", "value": 25712, "kind": "address"},
+    {"name": "IRQ_MASK", "value": 25713, "kind": "address"},
+    {"name": "IRQ_PENDING", "value": 25714, "kind": "address"},
+    {"name": "IRQ_ACK", "value": 25715, "kind": "address"},
+    {"name": "IRQ_STATUS", "value": 25716, "kind": "address"},
+    {"name": "IRQ_RETURN", "value": 25717, "kind": "address"},
+    {"name": "IRQ_VECTOR0", "value": 25720, "kind": "address"},
+    {"name": "IRQ_VECTOR1", "value": 25721, "kind": "address"},
+    {"name": "IRQ_VECTOR2", "value": 25722, "kind": "address"},
+    {"name": "IRQ_VECTOR3", "value": 25723, "kind": "address"},
+    {"name": "IRQ_VECTOR4", "value": 25724, "kind": "address"},
+    {"name": "IRQ_VECTOR5", "value": 25725, "kind": "address"},
+    {"name": "IRQ_VECTOR6", "value": 25726, "kind": "address"},
+    {"name": "IRQ_VECTOR7", "value": 25727, "kind": "address"}
   ]
 }

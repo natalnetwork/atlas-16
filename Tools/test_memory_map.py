@@ -19,6 +19,9 @@ class MemoryMapTests(unittest.TestCase):
         self.assertEqual(layout[0x3fff], "ram")
         self.assertEqual(layout[0x4000], "screen")
         self.assertEqual(layout[0x6000], "kbd")
+        self.assertEqual(layout[0x6470:0x6480], ["irq"]*16)
+        self.assertEqual(layout[0x646f], "reserved")
+        self.assertEqual(layout[0x6480], "reserved")
         self.assertEqual(layout[0x6fff], "reserved")
         self.assertEqual(layout[0x7000:], ["bank_window"] * 4096)
 
@@ -41,6 +44,12 @@ class MemoryMapTests(unittest.TestCase):
         self.assertEqual(len(syms), len(self.map["symbols"]))
         self.assertEqual(syms.pop("VGA_COMMIT"),0x6006)
         self.assertEqual(syms.pop("VGA_STATUS"),0x6007)
+        for name, address in {
+            "IRQ_CTRL":0x6470,"IRQ_MASK":0x6471,"IRQ_PENDING":0x6472,
+            "IRQ_ACK":0x6473,"IRQ_STATUS":0x6474,"IRQ_RETURN":0x6475,
+            **{f"IRQ_VECTOR{i}":0x6478+i for i in range(8)}
+        }.items():
+            self.assertEqual(syms.pop(name),address)
         # Original M1h symbol map fingerprint (all legacy aliases and masks).
         self.assertEqual(hashlib.sha256(json.dumps(syms,sort_keys=True,separators=(",",":")).encode()).hexdigest(),
                          "64d4a5326627e465bdec425fae53517dd5c8e423a6f720abeebd9cd250c90357")

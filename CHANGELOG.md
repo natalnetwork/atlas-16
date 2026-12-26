@@ -178,3 +178,8 @@ Priorität, Set-Wins-W1C und nonnested Entry-/Return-Handshakes.
 ## 2026-12-26 — M4a2
 Optionaler präziser CPU IRQ-Kontext mit Retirement-Gate,
 Post-Retirement A/D/PC, nonnested Entry, MMIO-Return-Handshake.
+
+## 2026-12-26 — M4a3
+IRQ-Controller/CPU im erweiterten Top mit Timer, VBlank-CDC und
+Blitter Done/Error, kanonische IRQ-MMIO-Register und Assembler-
+Symbole. Echte HPS-ISR-Programme im Default- und XSD-Top simuliert.

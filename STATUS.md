@@ -231,3 +231,18 @@ synchronem ROM-Modus inklusive AMD+jump, held M-RMW, PC-Wrap,
 Reset und Classic-Mode. Mutation pre-retire capture FAIL.
 Gesamtregression Exit 0. Noch nicht an den IRQ-Controller im
 Top oder reale MMIO-/Eventquellen angeschlossen.
+
+## 2026-12-26 — M4a3 (IRQ-Controller, CPU und konkrete Quellen im Top)
+Kanonische IRQ-MMIO-Belegung 0x6470–647F mit 14 neuen Registern und
+Symbolen; bestehende Werte unverändert. CPU IRQ_EXT aktiv in Hack+,
+Classic bleibt inert. Quellen Timer-Ablauf, VBlank (h0/v480 Toggle
+über CDC), Blitter Error/Done; Audio/UART/Input noch Null.
+HPS-geladenes tatsächliches ISR-Programm auf Default- und XSD-Top:
+je 1.005 Checks, 3 Entries/3 Returns, Timer, VBlank, Blitter-Fehler
+oder Blitter-Erfolg, exakt post-retire A/D/PC, ACK, kein Wiederholungs-
+Interrupt, Classic und CPU-Reset. VBlank CDC zwei Taktverhältnisse
+515/234 Checks, je 26 Ereignisse; Hardware Device Events 65.595
+Checks, Timer 2, Blit1 Done/3 Error inkl. wiederholtem invalid Start.
+Kein physisches IRQ-/CDC-/FPGA-Timing. Nächster Schritt PCM/Audio-DMA
+(IRQ Bits0/1) und fehlender Sprite-DMA, dann Kernel-ABI nach
+finalen Hardwareverträgen.

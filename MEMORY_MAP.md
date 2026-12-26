@@ -110,3 +110,11 @@ XSD-Controller; reale CPU-Bank-Read/Write beider Chips und Blitter-
 Readback in der Kommandofixture geprüft. In Default 0 bleiben
 explizite Backend-Unavailable-Fehler unverändert. Classic und
 Write-Protect bleiben isoliert. Kein physischer Speichernachweis.
+
+## M4a3 — Hack+ Interrupt MMIO
+0x6470–647F hinzugefügt im zuvor reservierten Bereich, Classic
+inert. CTRL (6470), MASK (6471), PENDING (6472 RO), ACK (6473 WO
+W1C), STATUS (6474 RO in_service/eligible/active source), RETURN
+(6475 WO), 6476/6477 reserved R0/W ignore, VECTOR0–7 (6478–647F,
+15-bit PC). 166 Register, 118 Symbols, alle alten Adressen/
+Symbole unverändert und Legacy-Fingerprint bestätigt.

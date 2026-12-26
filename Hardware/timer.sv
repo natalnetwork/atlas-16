@@ -21,12 +21,15 @@ module timer (
     input  logic  [1:0] reg_addr,
     input  logic [15:0] reg_wdata,
     input  logic        reg_write,
-    output logic [15:0] reg_rdata
+    output logic [15:0] reg_rdata,
+    output logic irq_event
 );
     logic [15:0] cnt;
     logic [15:0] reload;
     logic        enable;
     logic        overflow;
+    // Pulse on every actual timer expiry, independent of sticky status.
+    assign irq_event=!rst&&enable&&cnt==16'h0000;
 
     always_ff @(posedge clk) begin
         if (rst) begin

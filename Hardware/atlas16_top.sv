@@ -129,7 +129,12 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     // =========================================================================
     // Hack-CPU instanziieren
     // =========================================================================
-    hack_cpu #(.SYNC_ROM(1), .STALLABLE(1)) cpu_inst (
+    logic irq_valid,cpu_irq_accept,cpu_irq_return_request,cpu_irq_return_commit,cpu_irq_context_valid,irq_in_service;
+    logic [2:0] irq_source,irq_active_source;
+    logic [14:0] irq_vector;
+    logic [15:0] irq_rd;
+    logic timer_irq,blit_done_irq,blit_error_irq,vblank_irq;
+    hack_cpu #(.SYNC_ROM(1), .STALLABLE(1), .IRQ_EXT(1)) cpu_inst (
         .clk         (clk),
         .rst         (cpu_rst_combined),
         .hold        (cpu_hold),
@@ -142,6 +147,9 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
         .mem_read_intent(cpu_read_intent),
         .mem_write_intent(cpu_write_intent),
         .retire(cpu_retire),
+        .irq_mode(hack_plus),.irq_valid(irq_valid),.irq_vector(irq_vector),
+        .irq_accept(cpu_irq_accept),.irq_return_request(cpu_irq_return_request),
+        .irq_return_commit(cpu_irq_return_commit),.irq_context_valid(cpu_irq_context_valid),
         .pc          (cpu_pc)
     );
 
@@ -316,7 +324,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     logic per_write;  // mode-gated CPU MMIO write from RAM decoder
 
     // Adress-Dekodierung
-    logic sel_vga, sel_sprites, sel_blitter, sel_sound;
+    logic sel_vga, sel_sprites, sel_blitter, sel_sound, sel_irq;
     logic sel_uart, sel_rtc, sel_timer, sel_bank, sel_mailbox;
     logic sel_mouse, sel_pad;
 
@@ -333,6 +341,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     assign sel_mouse = hack_plus && ((cpu_mem_addr >= 16'h6440) && (cpu_mem_addr <= 16'h6442));
     assign sel_mailbox = hack_plus && ((cpu_mem_addr >= 16'h6450) && (cpu_mem_addr <= 16'h6457));
     assign sel_pad = hack_plus && ((cpu_mem_addr >= 16'h6460) && (cpu_mem_addr <= 16'h6463));
+    assign sel_irq = hack_plus && ((cpu_mem_addr >= 16'h6470) && (cpu_mem_addr <= 16'h647F));
     assign sel_bank_window = hack_plus && ((cpu_mem_addr >= 16'h7000) && (cpu_mem_addr <= 16'h7FFF));
     // END GENERATED CPU DECODER
 
@@ -417,7 +426,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
         .reg_addr  (cpu_mem_addr[1:0]),
         .reg_wdata (cpu_mem_out),
         .reg_write (per_write && sel_timer),
-        .reg_rdata (tmr_rd)
+        .reg_rdata (tmr_rd), .irq_event(timer_irq)
     );
 
     // =========================================================================
@@ -593,7 +602,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
         .sdram_req  (blit_dma_req),
         .sdram_ready(blit_dma_ready),
         .sdram_ack  (blit_dma_done),
-        .sdram_error(blit_dma_error)
+        .sdram_error(blit_dma_error), .irq_done(blit_done_irq), .irq_error(blit_error_irq)
     );
     atlas_dma_word_bridge blit_bridge (
         .clk(clk), .rst(rst), .dev_rst(!hack_plus),
@@ -608,6 +617,20 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     );
 
     // =========================================================================
+    // IRQ source crossing and controller. Audio/UART/I/O events remain
+    // tied inactive until those device contracts are defined and verified.
+    // CPU-reset/loader reset clears saved context AND pending/enable/mask.
+    atlas_irq_vblank vblank_cross(.sys_clk(clk),.sys_rst(ext_rst),
+        .pixel_clk(clk_25mhz),.pixel_rst(pixel_rst|!hack_plus),
+        .vblank_start(vga_hcount==0&&vga_vcount==480),.irq_event(vblank_irq));
+    atlas_irq_controller irq_ctrl(.clk(clk),.rst(cpu_rst_combined),.hack_plus(hack_plus),
+        .source_events({2'b00,blit_done_irq,blit_error_irq,vblank_irq,timer_irq,2'b00}),
+        .mmio_write(per_write&&sel_irq),.mmio_offset(cpu_mem_addr[3:0]),
+        .mmio_wdata(cpu_mem_out),.mmio_rdata(irq_rd),
+        .irq_valid(irq_valid),.irq_source(irq_source),.irq_vector(irq_vector),
+        .irq_accept(cpu_irq_accept),.in_service(irq_in_service),.active_source(irq_active_source),
+        .return_request(cpu_irq_return_request),.return_commit(cpu_irq_return_commit));
+
     // Data RAM instanziieren
     // =========================================================================
     logic [12:0] fb_wr_addr;
@@ -623,6 +646,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
         if (sel_uart)    per_rd_mux = {8'h0, uart_rd};
         if (sel_rtc)     per_rd_mux = rtc_rd;
         if (sel_timer)   per_rd_mux = tmr_rd;
+        if (sel_irq)     per_rd_mux = irq_rd;
         if (sel_sound)   per_rd_mux = snd_rd;
         if (sel_blitter) per_rd_mux = blit_rd;
         // Maus-Register (read-only für CPU)

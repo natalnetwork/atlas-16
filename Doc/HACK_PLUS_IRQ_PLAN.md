@@ -114,3 +114,28 @@ No new instruction encoding, no change to Classic assembler.
 CPU still needs actual top/controller integration after independent
 instruction traces. IRQ_CTRL/MASK/vector writes cannot trigger entry
 on their own retirement because controller suppresses irq_valid.
+
+## M4a3 — implemented logical MMIO / source wiring
+
+Canonical map now actually reserves 0x6470–647F to IRQ MMIO, 14
+registers/symbols (holes 6476/6477 read zero and ignore writes).
+Controller reset follows CPU/loader reset so saved context and
+in_service never orphan. Board/mode reset also clears source state.
+Timer bit2 is the actual countdown-expiry event (not sticky OVERFLOW
+level; repeat expiration still event). VBlank bit3 is pixel-coordinate
+0,480 toggle, synchronized via two system-domain stages, one pulse
+per raster frame; source reset is board/mode not CPU-only. Blitter
+bit4 actual invalid start or error completion; bit5 actual successful
+last-word completion, not sticky failed or busy level. Audio bits0/1
+and UART/input/mailbox bits6/7 are held inactive until corresponding
+device event contracts. Standard timer and blitter status retain
+their existing independent semantics.
+
+Actual HPS ROM-loaded ISR tests on both default-unavailable and
+opt-in XSD-model Top: timer expiry and representative actual raster
+VBlank boundary enter separate vectors and return exact A/D/nextPC;
+blitter error vector in unavailable mode and successful blit vector
+on XSD mode. ACK/W1C + source disable verified; no spuriously repeated
+events, Classic inert, CPU reset clears context/controller. Physical
+CDC placement, IRQ input/output timing, audio/I/O wiring and hardware
+execution remain open.

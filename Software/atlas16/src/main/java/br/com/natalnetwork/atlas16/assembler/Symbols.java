@@ -113,6 +113,20 @@ public final class Symbols {
         t.put("PAD_DPAD_LEFT", 0x0400);
         t.put("PAD_DPAD_RIGHT", 0x0800);
         t.put("PAD_CONNECTED", 0x8000);
+        t.put("IRQ_CTRL", 0x6470);
+        t.put("IRQ_MASK", 0x6471);
+        t.put("IRQ_PENDING", 0x6472);
+        t.put("IRQ_ACK", 0x6473);
+        t.put("IRQ_STATUS", 0x6474);
+        t.put("IRQ_RETURN", 0x6475);
+        t.put("IRQ_VECTOR0", 0x6478);
+        t.put("IRQ_VECTOR1", 0x6479);
+        t.put("IRQ_VECTOR2", 0x647A);
+        t.put("IRQ_VECTOR3", 0x647B);
+        t.put("IRQ_VECTOR4", 0x647C);
+        t.put("IRQ_VECTOR5", 0x647D);
+        t.put("IRQ_VECTOR6", 0x647E);
+        t.put("IRQ_VECTOR7", 0x647F);
         return t;
     }
 }

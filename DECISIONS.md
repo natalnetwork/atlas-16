@@ -46,3 +46,11 @@ XSD v2.5 ist das verbindliche Ziel für die externe SDRAM-Anbindung, nicht die g
 XSD-Top nur explizit per USE_XSD_V25=1 bis physische Freigabe,
 Default und Classic behalten alte Semantik; separate
 SDRAM-CKE/DQM und GPIO0-Audio niemals mit XSD-Pins binden.
+
+## 2026-12-26 — M4a3
+IRQ_RETURN ist bestehender C-Instruktions-MMIO-Write, kein neues
+Opcode. Kanonische Adressen 6470–647F; Priorität niedrigster Bitindex,
+explizites ACK, Set-Wins und nonnested context. Interruptquelle
+VBlank bezieht sich bewusst auf Anfang vertikaler Blankphase h0/v480,
+nicht Rasterframe-Start. CPU-/Loader-Reset löscht Kontext/Controller,
+aber nicht board-reset-basierte Source-Toggle-Synchronisierung.

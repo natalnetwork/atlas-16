@@ -109,3 +109,8 @@ CPU-/Bank-/Blitter-/Video-Pfade und Fault-Backpressure simuliert.
 Hardware-Gates B04/B14 weiter offen: tatsächlicher RAM-/HDMI-Build,
 Fitter/TimeQuest, Audio-Header-Konflikt, produktive HPS-Plattform,
 Sprite-/Audio-DMA. IRQ-Controller kann unabhängig beginnen.
+
+M4a3: IRQ CPU-/Controller-MMIO-/Timer-/VBlank-/Blitter-Anbindung
+im logischen Top bestanden, Audio-/UART-/Input-Quellen noch
+inaktiv. Physisches CDC-Placement, Gesamttop-Timing, IRQ-Boardtest,
+PCM-/Sprites und finaler Kernel-ABI bleiben offen.

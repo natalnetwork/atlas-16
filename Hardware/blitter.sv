@@ -67,7 +67,9 @@ module blitter (
     output logic        sdram_req,
     input  logic        sdram_ready, // request accepted when req && ready
     input  logic        sdram_ack,   // completion, not unconditional success
-    input  logic        sdram_error  // qualified by sdram_ack
+    input  logic        sdram_error, // qualified by sdram_ack
+    output logic        irq_done,
+    output logic        irq_error
 );
     localparam logic [15:0] OP_COPY=16'd0, OP_FILL=16'd1, OP_STAMP=16'd2;
     localparam logic [26:0] ROW_WORDS=27'd256;
@@ -129,6 +131,11 @@ module blitter (
     typedef enum logic [3:0] {IDLE,WORD_START,FILL_REQ,FILL_WAIT,COPY_RD_REQ,
         COPY_RD_WAIT,DST_RD_REQ,DST_RD_WAIT,COPY_WR_REQ,COPY_WR_WAIT,NEXT_WORD} state_t;
     state_t state;
+    // Each completed or rejected operation generates exactly one source
+    // event; a sticky CPU-visible failed bit is NOT itself an IRQ pulse.
+    assign irq_done=!rst&&state==NEXT_WORD&&col_cnt==1&&row_cnt==1;
+    assign irq_error=!rst&&((state==IDLE&&reg_write&&reg_addr==4'h9&&reg_wdata[0]&&!valid_rect)||
+        ((state==COPY_RD_WAIT||state==DST_RD_WAIT||state==FILL_WAIT||state==COPY_WR_WAIT)&&sdram_ack&&sdram_error));
     logic [26:0] cur_src,cur_dst;
     logic [8:0] col_cnt,row_cnt;
     logic [15:0] rd_buf,dst_buf,write_word;

@@ -135,3 +135,15 @@ Legacy-Ports ungebunden; GPIO0-Audiopaar logisch stillgelegt, weil
 XSD den gesamten Header belegt. Audio muss später konfliktfrei
 physisch zugeordnet werden. Kein vollständiges Quartus-Gesamtprojekt
 oder physisches Pin-/Timing-Signoff.
+
+### M4a3 — tatsächlicher Hack+-IRQ-Pfad
+Erweiterter Top verbindet CPU IRQ_EXT=1 mit Controller bei 0x6470..
+0x647F, Classic mode gated. Quellen: Timer (2) Ablaufpuls, VBlank
+(3) pixel→sys Toggle bei h=0,v=480, Blitter (4) Error/Invalid-Start
+und (5) letzter erfolgreicher Word; Audio und spätere IO (0/1/6/7)
+bleiben Null. CPU-/Loader-Reset löscht Kontext und Controller
+gleichzeitig, nicht den board-reset-basierten VBlank-Toggle.
+Nonnested Entry nach Retire speichert post-retire A,D,nextPC;
+IRQ_RETURN-MMIO write retires and restores. Software ACK explizit.
+Timer/Blitter-Status unabhängig. Physische CDC-Synchronizer-/
+Timingabnahme weiterhin offen.
