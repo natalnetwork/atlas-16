@@ -8,15 +8,15 @@
 //
 // Unterstützte Operationen:
 //   COPY  (op=0): Rechteck von SRC nach DST kopieren
-//   FILL  (op=1): Rechteck mit BLIT_COLOR füllen (kein Lesezugriff)
-//   STAMP (op=2) und ungerade Breiten: bis zur Ziel-RMW-Implementierung
-//                 ausdrücklich Fehler, kein vorgetäuschter Erfolg.
+//   FILL  (op=1): Rechteck mit BLIT_COLOR füllen (volle Worte ohne Read)
+//   STAMP (op=2): COLORKEY-Pixel lassen das entsprechende Zielpixel unverändert.
+//   Ungerade Breiten erhalten das rechte Pixel im letzten Zielwort mittels RMW.
 //
 // Adressierung:
 //   Alle Adressen sind 27-bit SDRAM-Wortadressen (16-bit Breite).
 //   8bpp: jedes Wort enthält 2 Pixel (High-Byte = linkes Pixel,
 //                                      Low-Byte  = rechtes Pixel).
-//   WIDTH in Pixeln, derzeit gerade 2..512 (ganze Worte).
+//   WIDTH in Pixeln 1..512, Start wortausgerichtet (linkes Pixel).
 //
 // Zeilenabstand:
 //   Zeilenbreite des Framebuffers = 256 Worte = 512 Pixel @ 8bpp.
@@ -33,11 +33,11 @@
 //   0x01  BLIT_SRC_HI    Quell-Adresse, Bits 26:16
 //   0x02  BLIT_DST_LO    Ziel-Adresse,  Bits 15:0
 //   0x03  BLIT_DST_HI    Ziel-Adresse,  Bits 26:16
-//   0x04  BLIT_WIDTH     Breite in Pixeln (derzeit gerade 2–512)
+//   0x04  BLIT_WIDTH     Breite in Pixeln (1–512)
 //   0x05  BLIT_HEIGHT    Höhe in Zeilen (1–256)
 //   0x06  BLIT_COLOR     Füllfarbe (8-bit, für FILL-Operation)
 //   0x07  BLIT_COLORKEY  Transparenzfarbe (8-bit, für STAMP-Operation)
-//   0x08  BLIT_OP        0=COPY, 1=FILL; 2=STAMP (noch Fehler)
+//   0x08  BLIT_OP        0=COPY, 1=FILL, 2=STAMP
 //   0x09  BLIT_START     Schreibe 1 → startet Operation
 //   0x0A  BLIT_BUSY      bit0=busy, bit1=sticky error (nur lesen)
 //
@@ -69,7 +69,7 @@ module blitter (
     input  logic        sdram_ack,   // completion, not unconditional success
     input  logic        sdram_error  // qualified by sdram_ack
 );
-    localparam logic [15:0] OP_COPY=16'd0, OP_FILL=16'd1;
+    localparam logic [15:0] OP_COPY=16'd0, OP_FILL=16'd1, OP_STAMP=16'd2;
     localparam logic [26:0] ROW_WORDS=27'd256;
     logic [26:0] src_addr,dst_addr;
     // Retain full software inputs so illegal high bits cannot alias a valid size/op.
@@ -79,15 +79,15 @@ module blitter (
     logic [8:0] width_words;
     logic [27:0] last_offset,src_last,dst_last;
     logic valid_rect;
-    assign width_words=width_px[9:1];
+    assign width_words=width_px[9:1]+{8'b0,width_px[0]};
     assign last_offset=(({12'b0,height}-28'd1)<<8)+{19'b0,width_words}-28'd1;
     assign src_last={1'b0,src_addr}+last_offset;
     assign dst_last={1'b0,dst_addr}+last_offset;
     // Preflight the entire rectangle before the first write; no partial
     // transfer caused by 27-bit arithmetic wrap or the 26-bit backend limit.
-    assign valid_rect=width_px>=2 && width_px<=512 && !width_px[0] &&
+    assign valid_rect=width_px>=1 && width_px<=512 &&
                       height>=1 && height<=256 &&
-                      (op==OP_COPY || op==OP_FILL) &&
+                      (op==OP_COPY || op==OP_FILL || op==OP_STAMP) &&
                       dst_last<=28'h3ffffff &&
                       (op==OP_FILL || src_last<=28'h3ffffff);
 
@@ -126,16 +126,28 @@ module blitter (
         endcase
     end
 
-    typedef enum logic [2:0] {IDLE,FILL_REQ,FILL_WAIT,COPY_RD_REQ,
-        COPY_RD_WAIT,COPY_WR_REQ,COPY_WR_WAIT,NEXT_WORD} state_t;
+    typedef enum logic [3:0] {IDLE,WORD_START,FILL_REQ,FILL_WAIT,COPY_RD_REQ,
+        COPY_RD_WAIT,DST_RD_REQ,DST_RD_WAIT,COPY_WR_REQ,COPY_WR_WAIT,NEXT_WORD} state_t;
     state_t state;
     logic [26:0] cur_src,cur_dst;
     logic [8:0] col_cnt,row_cnt;
-    logic [15:0] rd_buf;
+    logic [15:0] rd_buf,dst_buf,write_word;
+    logic tail_word;
+    assign tail_word=width_px[0] && col_cnt==1;
+    // The valid pixels appear high-byte (left) then low-byte (right).
+    // A tail never overwrites the right-hand neighboring pixel.
+    always_comb begin
+        write_word=(op==OP_FILL)?{fill_color,fill_color}:rd_buf;
+        if(op==OP_STAMP) begin
+            if(rd_buf[15:8]==colorkey) write_word[15:8]=dst_buf[15:8];
+            if(rd_buf[7:0]==colorkey) write_word[7:0]=dst_buf[7:0];
+        end
+        if(tail_word) write_word[7:0]=dst_buf[7:0];
+    end
     always_ff @(posedge clk) begin
         if(rst) begin
             state<=IDLE; busy<=0; failed<=0;
-            cur_src<=0; cur_dst<=0; col_cnt<=0; row_cnt<=0; rd_buf<=0;
+            cur_src<=0; cur_dst<=0; col_cnt<=0; row_cnt<=0; rd_buf<=0; dst_buf<=0;
         end else begin
             case(state)
                 IDLE: if(reg_write && reg_addr==4'h9 && reg_wdata[0]) begin
@@ -144,15 +156,27 @@ module blitter (
                         failed<=0; busy<=1;
                         cur_src<=src_addr; cur_dst<=dst_addr;
                         col_cnt<=width_words; row_cnt<=height[8:0];
-                        state<=op==OP_FILL?FILL_REQ:COPY_RD_REQ;
+                        state<=WORD_START;
                     end
                 end
+                WORD_START: begin
+                    if(op==OP_FILL) state<=tail_word?DST_RD_REQ:FILL_REQ;
+                    else state<=COPY_RD_REQ;
+                end
                 FILL_REQ: if(sdram_ready) state<=FILL_WAIT;
+                DST_RD_REQ: if(sdram_ready) state<=DST_RD_WAIT;
                 COPY_RD_REQ: if(sdram_ready) state<=COPY_RD_WAIT;
                 COPY_WR_REQ: if(sdram_ready) state<=COPY_WR_WAIT;
                 COPY_RD_WAIT: if(sdram_ack) begin
                     if(sdram_error) begin failed<=1; busy<=0; state<=IDLE; end
-                    else begin rd_buf<=sdram_rdata; state<=COPY_WR_REQ; end
+                    else begin
+                        rd_buf<=sdram_rdata;
+                        state<=(op==OP_STAMP || tail_word)?DST_RD_REQ:COPY_WR_REQ;
+                    end
+                end
+                DST_RD_WAIT: if(sdram_ack) begin
+                    if(sdram_error) begin failed<=1; busy<=0; state<=IDLE; end
+                    else begin dst_buf<=sdram_rdata; state<=COPY_WR_REQ; end
                 end
                 FILL_WAIT,COPY_WR_WAIT: if(sdram_ack) begin
                     if(sdram_error) begin failed<=1; busy<=0; state<=IDLE; end
@@ -171,7 +195,7 @@ module blitter (
                             col_cnt<=col_cnt-1'b1;
                             cur_src<=cur_src+1'b1; cur_dst<=cur_dst+1'b1;
                         end
-                        state<=op==OP_FILL?FILL_REQ:COPY_RD_REQ;
+                        state<=WORD_START;
                     end
                 end
                 default: begin state<=IDLE; busy<=0; failed<=1; end
@@ -184,7 +208,8 @@ module blitter (
             case(state)
                 FILL_REQ: begin sdram_req=1; sdram_we=1; sdram_wdata={fill_color,fill_color}; end
                 COPY_RD_REQ: begin sdram_req=1; sdram_addr=cur_src; end
-                COPY_WR_REQ: begin sdram_req=1; sdram_we=1; sdram_wdata=rd_buf; end
+                DST_RD_REQ: begin sdram_req=1; sdram_addr=cur_dst; end
+                COPY_WR_REQ: begin sdram_req=1; sdram_we=1; sdram_wdata=write_word; end
                 default: ;
             endcase
         end

@@ -114,10 +114,10 @@ module tb_blitter_dma;
         test_mem(26'h900,0,0,16'h8001); test_mem(26'h901,0,0,16'h6677);
         test_mem(26'h802,0,0,0);
         // Invalid geometry and opcodes must have no DMA side effects.
-        reject_config(0,0,0,1,1); reject_config(0,0,3,1,1);
+        reject_config(0,0,0,1,1);
         reject_config(0,0,514,1,1); reject_config(0,0,16'h0402,1,1);
         reject_config(0,0,2,0,1); reject_config(0,0,2,257,1);
-        reject_config(0,0,2,16'h0201,1); reject_config(0,0,2,1,2);
+        reject_config(0,0,2,16'h0201,1);
         reject_config(0,0,2,1,3); reject_config(0,0,2,1,16'h0101);
         reject_config(0,27'h4000000,2,1,1);
         reject_config(0,27'h3ffffff,4,1,1);
@@ -142,6 +142,76 @@ module tb_blitter_dma;
         test_mem(26'hb00,0,0,0); test_mem(26'hb01,0,0,0);
         config_rect(0,27'hb00,2,1,1,8'hda); start; wait_idle(0);
         test_mem(26'hb00,0,0,16'hdada);
+        // High byte = left pixel. FILL odd width covers only the high byte
+        // of the last word, preserving the right-hand neighbor in both rows.
+        test_mem(26'hc01,1,16'h1245,0); test_mem(26'hd01,1,16'h2367,0);
+        test_mem(26'hc02,1,16'hcafe,0); test_mem(26'hd02,1,16'hbabe,0);
+        config_rect(0,27'hc00,3,2,1,8'h9a); r=blit_reads; w=blit_writes;
+        start; wait_idle(0); ck(blit_reads==r+2 && blit_writes==w+4,"odd fill reads only tail words");
+        test_mem(26'hc00,0,0,16'h9a9a); test_mem(26'hc01,0,0,16'h9a45);
+        test_mem(26'hd00,0,0,16'h9a9a); test_mem(26'hd01,0,0,16'h9a67);
+        test_mem(26'hc02,0,0,16'hcafe); test_mem(26'hd02,0,0,16'hbabe);
+        // Odd COPY: copy both pixels of full words, only high byte of tail.
+        test_mem(26'he01,1,16'hb13d,0); test_mem(26'hf01,1,16'hb25e,0);
+        config_rect(27'h500,27'he00,3,2,0,0); r=blit_reads; w=blit_writes;
+        start; wait_idle(0); ck(blit_reads==r+6 && blit_writes==w+4,"odd copy source plus tail target reads");
+        test_mem(26'he00,0,0,16'h12ae); test_mem(26'he01,0,0,16'hbe3d);
+        test_mem(26'hf00,0,0,16'h8001); test_mem(26'hf01,0,0,16'h665e);
+        // STAMP color key 0x77: both opaque, high transparent, low
+        // transparent, both transparent, with distinct nonzero target bytes.
+        test_mem(26'h1000,1,16'h1234,0); test_mem(26'h1001,1,16'h7756,0);
+        test_mem(26'h1002,1,16'h7877,0); test_mem(26'h1003,1,16'h7777,0);
+        test_mem(26'h1100,1,16'habcd,0); test_mem(26'h1101,1,16'hbcde,0);
+        test_mem(26'h1102,1,16'hcdef,0); test_mem(26'h1103,1,16'hfedc,0);
+        config_rect(27'h1000,27'h1100,8,1,2,0); cfg(7,8'h77);
+        r=blit_reads; w=blit_writes; start; wait_idle(0);
+        ck(blit_reads==r+8 && blit_writes==w+4,"stamp explicitly reads every destination");
+        test_mem(26'h1100,0,0,16'h1234); test_mem(26'h1101,0,0,16'hbc56);
+        test_mem(26'h1102,0,0,16'h78ef); test_mem(26'h1103,0,0,16'hfedc);
+        // Odd STAMP always preserves right pixel, regardless of key.
+        test_mem(26'h1200,1,16'h1122,0); test_mem(26'h1201,1,16'h3344,0);
+        config_rect(27'h1000,27'h1200,3,1,2,0); cfg(7,8'h77);
+        r=blit_reads; w=blit_writes; start; wait_idle(0);
+        ck(blit_reads==r+4 && blit_writes==w+2,"odd stamp reads full target");
+        test_mem(26'h1200,0,0,16'h1234); test_mem(26'h1201,0,0,16'h3344);
+        config_rect(27'h1002,27'h1201,1,1,2,0); cfg(7,8'h77);
+        start; wait_idle(0); test_mem(26'h1201,0,0,16'h7844);
+        // Width 1 at last address valid, width 3 at same address invalid.
+        config_rect(0,27'h3ffffff,1,1,1,8'h42); start; wait_idle(0);
+        test_mem(26'h3ffffff,0,0,16'h427e);
+        reject_config(0,27'h3ffffff,3,1,1);
+        // Inject error on target read after successful source read. No write.
+        config_rect(27'h1000,27'h1100,2,1,2,0); r=blit_reads; w=blit_writes;
+        start; i=0; while(!bd && i<300) begin tick; i=i+1; end
+        ck(bd && !be,"source read completed");
+        inject_error=1; wait_idle(1); inject_error=0;
+        ck(blit_reads==r+2 && blit_writes==w,"target read error aborts stamp");
+        test_mem(26'h1100,0,0,16'h1234);
+        // Failed odd FILL target read never writes. Failed COPY tail write
+        // after both reads also must not update destination or continue job.
+        config_rect(0,27'h1201,1,1,1,8'h55); r=blit_reads; w=blit_writes;
+        inject_error=1; start; wait_idle(1); inject_error=0;
+        ck(blit_reads==r+1 && blit_writes==w,"odd fill target read failure");
+        test_mem(26'h1201,0,0,16'h7844);
+        config_rect(27'h1000,27'h1201,1,1,0,0); r=blit_reads; w=blit_writes;
+        start; i=0; while(!bd && i<300) begin tick; i=i+1; end
+        ck(bd && !be,"odd copy source completed"); tick;
+        i=0; while(!bd && i<300) begin tick; i=i+1; end
+        ck(bd && !be,"odd copy target completed");
+        inject_error=1; wait_idle(1); inject_error=0;
+        ck(blit_reads==r+2 && blit_writes==w+1,"odd copy write error");
+        test_mem(26'h1201,0,0,16'h7844);
+        // Word-count upper bound: 512 and 511 pixels both occupy 256
+        // words. Last odd pixel uses target read, all others full writes.
+        config_rect(0,27'h40000,512,1,1,8'h26); r=blit_reads; w=blit_writes;
+        start; wait_idle(0); ck(blit_reads==r && blit_writes==w+256,"512 pixels exactly 256 full words");
+        config_rect(0,27'h40000,511,1,1,8'h81); r=blit_reads; w=blit_writes;
+        start; wait_idle(0); ck(blit_reads==r+1 && blit_writes==w+256,"511 pixels exactly 256 words, one RMW");
+        test_mem(26'h40000,0,0,16'h8181); test_mem(26'h400fe,0,0,16'h8181);
+        test_mem(26'h400ff,0,0,16'h8126); test_mem(26'h40100,0,0,0);
+        // Same source/destination STAMP must preserve the word even with key.
+        config_rect(27'h1001,27'h1001,2,1,2,0); cfg(7,8'h77);
+        start; wait_idle(0); test_mem(26'h1001,0,0,16'h7756);
         $display("PASS blitter DMA %0d checks, %0d blitter reads, %0d writes, %0d competing master requests",
                 checks,blit_reads,blit_writes,test_ops); $finish;
     end

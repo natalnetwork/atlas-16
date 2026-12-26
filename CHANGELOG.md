@@ -71,3 +71,7 @@
 ## 2026-12-26 · M2f2
 - Blitter FILL/COPY mit geprüftem Ready/Error, 256-Zeilen-Geometrie, Bereichsvorprüfung und sticky Fehlerstatus. Odd width/STAMP bis echter Ziel-RMW bewusst abgelehnt.
 - 6.351 Datenpfad- und 1.327 Top-Simulationschecks bestanden; CPU/Blitter teilen logischen Arbiter mit explizit fehlendem Backend. Physischer SDRAM offen.
+
+## 2026-12-26 · M2f3/M3a
+- Blitter STAMP mit echtem Ziel-Read und byteweisem COLORKEY, odd-width FILL/COPY/STAMP mit erhaltenem rechten Nachbarpixel. Kanonisches 8bpp-Wortformat High-Byte-links.
+- 13.158 Blitter-Datenpfadprüfungen und frühere Regressionen bestanden. VGA-/Sprite-/Audio-Datenpfad und physisches Speicherinterface noch offen.
