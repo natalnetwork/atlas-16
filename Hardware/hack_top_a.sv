@@ -133,13 +133,14 @@ module hack_top_a (
     // =========================================================================
     logic clk;
     logic clk_25mhz;
-    logic clk_div;
+    logic pixel_rst;
+    logic sys_rst;
     logic rst;
 
     assign clk = CLOCK_50;
 
-    always_ff @(posedge clk) clk_div <= ~clk_div;
-    assign clk_25mhz = clk_div;
+    atlas_video_clock clkgen (.clk_50mhz(clk), .board_rst(sys_rst),
+                              .clk_25mhz(clk_25mhz), .pixel_rst(pixel_rst));
 
     // =========================================================================
     // HPS-System instanziieren (Lightweight Bridge → ROM-Loader)
@@ -292,7 +293,6 @@ module hack_top_a (
     logic loader_cpu_resetN;
     assign loader_cpu_resetN = hps_cpu_resetN & uart_cpu_resetN;
     assign rst     = ~KEY[0] | ~loader_cpu_resetN | rom_wr_en;  // CPU-Reset (wartet auf Loader)
-    logic sys_rst;
     assign sys_rst = ~KEY[0];                        // System-Reset (VGA, I2C immer aktiv)
 
     // =========================================================================
@@ -364,7 +364,7 @@ module hack_top_a (
     // =========================================================================
     vga_ctrl_a vga_inst (
         .clk_25mhz  (clk_25mhz),
-        .rst        (sys_rst),
+        .rst        (pixel_rst),
         .fb_rd_addr (fb_rd_addr),
         .fb_rd_data (fb_rd_data),
         .hsync      (HDMI_TX_HS),

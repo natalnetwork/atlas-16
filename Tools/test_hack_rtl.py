@@ -4,12 +4,14 @@
 Usage: python3 Tools/test_hack_rtl.py [--iverilog-root /path/to/extracted/usr]
 CPU differential bench drives instruction and memory inputs. Memory bench
 adds Stage A and extended RAM/Screen/KBD decoders with the explicit behavioral
-MLAB contract. Neither bench simulates ROM, mode switching, top-level clocks
-or peripherals, nor is it proof of the Intel primitive timing.
+MLAB contract. Additional benches exercise ROM/loader, keyboard and video clock/reset.
+These isolated module simulations do not prove Intel primitive timing,
+end-to-end board top or mode switching.
 """
 from pathlib import Path
 import argparse
 import random
+import re
 import shutil
 import subprocess
 import tempfile
@@ -103,7 +105,21 @@ def main():
         print(f"Generated {len(rows)} deterministic instruction vectors.", flush=True)
         fetch_file = work / "fetch.vec"
         print(f"Generated {fetch_vectors(fetch_file)} retired ROM trace instructions.", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard"):
+        # Source wiring checks do not replace generated Platform Designer elaboration.
+        for top, source in (("hack_top_a", "sys_rst"), ("atlas16_top", "rst")):
+            top_text = (ROOT / "Hardware" / f"{top}.sv").read_text()
+            assert re.search(r"atlas_video_clock\s+clkgen\s*\(\s*\.clk_50mhz\(clk\),\s*\.board_rst\(" + source +
+                             r"\),\s*\.clk_25mhz\(clk_25mhz\),\s*\.pixel_rst\(pixel_rst\)\)", top_text), top
+            assert re.search(r"vga_(?:ctrl_a|controller)\s+vga_inst\s*\(\s*\.clk_25mhz\s*\(clk_25mhz\),\s*\.rst\s*\(pixel_rst\)", top_text), top
+            assert "clk_div" not in top_text, top
+            assert re.search(r"assign\s+" + source + r"\s*=\s*~KEY\[0\]\s*;", top_text), top
+        qsf = (ROOT / "Hardware/stage_a/hack.qsf").read_text()
+        sdc = (ROOT / "Hardware/stage_a/hack.sdc").read_text()
+        assert "SYSTEMVERILOG_FILE ../atlas_video_clock.sv" in qsf
+        assert "[get_registers {*clkgen|clk_div}]" in sdc
+        assert "set_clock_groups -asynchronous" not in sdc
+        print("PASS video clock/reset source wiring and constraint intent (not Quartus)", flush=True)
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
@@ -118,6 +134,9 @@ def main():
             if tb == "tb_hack_fetch":
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("hack_rom.sv", "hps_loader/hps_rom_loader.sv"))
+            if tb == "tb_video_clock":
+                sources.extend(ROOT / "Hardware" / name for name in
+                               ("atlas_video_clock.sv", "vga_ctrl_a.sv", "vga_controller.sv"))
             run_checked(compiler + ["-g2005-sv", "-s", tb, "-o", image] + flags + sources)
             run_checked(simulator + [image] +
                         ([f"+vectors={vf}"] if tb == "tb_hack_vectors" else

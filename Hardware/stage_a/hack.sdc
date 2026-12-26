@@ -12,12 +12,11 @@ create_generated_clock \
     -name clk_25 \
     -source [get_ports CLOCK_50] \
     -divide_by 2 \
-    [get_registers {clk_div}]
+    [get_registers {*clkgen|clk_div}]
 
-# Asynchrone Übergänge zwischen den zwei Taktdomänen deklarieren.
-# clk_50 → clk_25: fb_rd_addr (VGA liest FB-Adresse, die von clk_25 kommt)
-# clk_25 → clk_50: keine direkten Übergänge
-set_clock_groups -asynchronous -group {clk_50} -group {clk_25}
+# Beide Takte sind vom selben 50-MHz-Takt abgeleitet und phasenbezogen.
+# Keine pauschale asynchrone Ausnahme; reale Zeitpfade prüfen.
+# Hierarchisches Registerziel nach Quartus-Fit/TimeQuest verifizieren.
 
 # I/O-Delay: unkritisch für diese Verifikationsstufe
 # HDMI-Ausgänge sind über mehrere Takte stabil

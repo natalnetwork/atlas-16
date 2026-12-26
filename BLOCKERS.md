@@ -8,6 +8,8 @@
 | B05 | Research-MMIO-Vorschlag kollidiert mit Bankfenster; fehlende kanonische Map | reservierte Bereiche und Wort-/Byte-Einheiten klären, maschinenlesbare gemeinsame Karte |
 | B06 | TEILGELÖST: Java-21-Compiler-Modul nutzbar, alle Quellen kompiliert | Maven/JAR und Java-17-Release weiterhin ungetestet |
 | B07 | keine physische DE10-Nano-Hardware im Ausführungsrechner | nach Simulation/Synthese bring-up Plan; tatsächliche Validierung durch Sebastian, keine Kauf- oder Flash-Aktion |
-| B08 | TEILGELÖST: ROM/CPU-Phasen und Avalon-Loader-Reset simuliert | VGA-Clockdivider uninitialisiert, Board-Reset/CDC und Vendor-Wartezyklen separat verifizieren |
+| B08 | TEILGELÖST: ROM/CPU-Phasen und Avalon-Loader-Reset simuliert | VGA-Takt/Pixel-Reset logisch geprüft; FPGA-Initialwerte, generierte Clock-Constraint, CDC und Vendor-Wartezyklen verifizieren |
 
 M1f: B02 Stage-A-Keyboard logisch getestet und Top-/Komponentenkontrakt erweitert; generierte Plattform-Bridge muss vor Synthese neu erzeugt werden. B08 VGA-Clockdivider/CDC und Vendor-Code offen. Nächster Schritt Reset-/VGA-Taktgrenzen und Modus.
+
+M1g: B08 logische Startup-/Pixel-Reset-Prüfung bestanden. Vor Hardwareabnahme Quartus-Initialisierung, Clock-Routing, TimeQuest-Zielauflösung (genau ein Teilerregister), gerätebezogene HDMI-Taktpolarität/I/O-Constraints und alle CDC-/Resetpfade prüfen. Der erweiterte VGA-SDRAM-Fetch (unter anderem 4-Bit-Zähler lädt 4'd16=0) ist B09: M3 mit Daten-/Backpressure-Tests beheben; keine 8bpp- oder SDRAM-Abnahme in M1g.

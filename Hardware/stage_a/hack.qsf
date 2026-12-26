@@ -24,6 +24,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../mlab_sdp.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../hack_cpu.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../hack_rom.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../hack_ram_a.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../atlas_video_clock.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../vga_ctrl_a.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../uart_loader.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../hack_top_a.sv

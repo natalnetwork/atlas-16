@@ -123,10 +123,17 @@ module vga_controller (
     // HSYNC und VSYNC sind aktiv-niedrig bei Standard-VGA
     // =========================================================================
     always_ff @(posedge clk_25mhz) begin
-        hsync <= ~(h_cnt >= (H_ACTIVE + H_FP) &&
-                   h_cnt <  (H_ACTIVE + H_FP + H_SYNC));
-        vsync <= ~(v_cnt >= (V_ACTIVE + V_FP) &&
-                   v_cnt <  (V_ACTIVE + V_FP + V_SYNC));
+        if (rst) begin
+            hsync <= 1'b1;
+            vsync <= 1'b1;
+            de    <= 1'b0;
+        end else begin
+            hsync <= ~(h_cnt >= (H_ACTIVE + H_FP) &&
+                       h_cnt <  (H_ACTIVE + H_FP + H_SYNC));
+            vsync <= ~(v_cnt >= (V_ACTIVE + V_FP) &&
+                       v_cnt <  (V_ACTIVE + V_FP + V_SYNC));
+            de    <= pixel_active;
+        end
     end
 
     // =========================================================================
@@ -148,7 +155,6 @@ module vga_controller (
     assign img_x    = h_cnt[8:0] - IMG_X_OFF[8:0];
     assign img_y    = v_cnt[7:0] - IMG_Y_OFF[7:0];
 
-    assign de = pixel_active;
 
     // =========================================================================
     // Pixel-FIFO und SDRAM-Prefetch
@@ -177,6 +183,8 @@ module vga_controller (
     // =========================================================================
     always_ff @(posedge clk_25mhz) begin
         if (rst) begin
+            pixel_shift_reg <= '0;
+            pixel_color     <= '0;
             shift_cnt   <= '0;
             read_addr   <= fb_base;
             sdram_req   <= 1'b0;
@@ -227,7 +235,7 @@ module vga_controller (
     assign final_color = (in_image && sprite_valid) ? sprite_pixel : pixel_color;
 
     always_ff @(posedge clk_25mhz) begin
-        if (!pixel_active || !in_image) begin
+        if (rst || !pixel_active || !in_image) begin
             r <= 8'h00;
             g <= 8'h00;
             b <= 8'h00;

@@ -86,9 +86,9 @@ module atlas16_top (
 
     // VGA-Pixeltakt: 50 MHz / 2 = 25 MHz (vereinfacht)
     // Für genaues 25,175 MHz: PLL verwenden (in Quartus konfigurieren)
-    logic clk_div2;
-    always_ff @(posedge clk) clk_div2 <= ~clk_div2;
-    assign clk_25mhz = clk_div2;
+    logic pixel_rst;
+    atlas_video_clock clkgen (.clk_50mhz(clk), .board_rst(rst),
+                              .clk_25mhz(clk_25mhz), .pixel_rst(pixel_rst));
 
     // =========================================================================
     // CPU ↔ Memory Interface
@@ -309,7 +309,7 @@ module atlas16_top (
 
     vga_controller vga_inst (
         .clk_25mhz   (clk_25mhz),
-        .rst         (rst),
+        .rst         (pixel_rst),
         .vga_mode    (vga_mode),
         .fb_base     (vga_fb_base),
         .palette_0   (vga_palette_0),

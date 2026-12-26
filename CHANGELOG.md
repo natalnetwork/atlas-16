@@ -27,3 +27,7 @@
 ## 2026-12-26 · M1f
 - Stage-A-Loader KBD_KEY, Conduit-/Top-Quelle, logische Avalon→CPU-Eingabe getestet.
 - Eingabe-Daemon unterscheidet ausdrücklich --stage-a/--extended; Caps-/Shift-/Mehrfachtasten-Korrekturen und Host-Fake-MMIO-Tests ergänzt. Qsys-Regeneration und reale Eingabe offen.
+
+## 2026-12-26 · M1g
+- Gemeinsamer deterministischer VGA-Pixeltakt mit separatem reset-synchronisiertem Video-Start; erweiterte Sync/DE/RGB-/Request-Resetwerte definiert.
+- Vollrahmen-/Clock-/Reset-Bench mit beiden VGA-Modulen und Stage-A-Screen-Adress-/Pixel-Checks, QSF/SDC-Quellprüfung; SDRAM-Grafikpfad bleibt offen.
