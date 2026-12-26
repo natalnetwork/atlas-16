@@ -151,3 +151,8 @@ Antwortpuffer, exaktem Adresssplit und Command-Level-Testfixture.
 ## 2026-12-26 — M3e14
 Kombiniertes logisches XSD-Backend mit separater Maintenance-/Worker-
 Hoheit und wiederverwendbarem SDRAM-Command-Level-Testmodell.
+
+## 2026-12-26 — M3e15
+VGA Q16 + Drei-Master-Arbiter mit kombiniertem XSD-Kommandobackend:
+vier volle missfreie Frames inklusive Color-Buslast; reproduzierbarer
+`--graphics`-Test.

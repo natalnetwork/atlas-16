@@ -84,3 +84,8 @@ M3e14: integrierte abstrakte SDRAM-Kommandoprüfung inklusive Refresh
 bei blockierter Antwort und Dual-Chip-Read/Write bestanden. B04
 physischer PHY/Pins/Timing, tatsächliche Bandbreite während Grafik
 und Board-SDRAM-Diagnose bleiben offen.
+
+M3e15: B14 Farb-Lastdeadline auf dem konkreten XSD-Kommandobackend
+in der Simulation missfrei, einschließlich beider Refresh-Dienste.
+Physischer PHY, Clock/IO/CDC-Timing, echte SDRAM- und Bildschirm-
+Abnahme und endgültiger Sprite-/Audio-Lasttest offen.

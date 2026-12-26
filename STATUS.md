@@ -153,3 +153,16 @@ läuft Refresh weiter; keine Deadline Fault. Mutierter DQM-Mux FAIL.
 Nächste Aufgabe M3e15 Backend im VGA-/Drei-Master-Lasttest auf
 Kommandolevel, anschließend eigener PHY und Board-Diagnose. Keine
 physische SDRAM-/Timing-/FPGA-Abnahme.
+
+## 2026-12-26 — M3e15 (XSD-Kommandolast mit VGA bestanden)
+Realer Q16 Video-Burstpfad und Drei-Master-Arbiter an kombiniertem
+XSD-Maintenance-/Transfer-Backend mit unabhängiger Kommandofixture.
+Vier volle 800×525-Frames, 524.288/524.288 korrekte Bildpixel,
+5.040.026 Rasterchecks plus 6.184.000 SDRAM-Modellchecks, keine Misses.
+256-Farben unter gleichzeitiger Last: 65.536 Videoworte, 4.096 Bursts,
+14.750 und 14.749 konkurrierende Leseantworten, max Refreshabstand
+259 Takte. Je Chip 14.175 periodische Refreshes über alle vier Frames.
+Reproduktion `python3 Tools/test_xsd_rtl.py --graphics` Exit 0.
+Dies ist eine Logik-/Kommandosimulation, nicht PHY/Pin-/Bandbreiten-
+Messung auf physischem SDRAM. Nächster Schritt eigener Halbtakt-PHY
+und dedizierte SDRAM-Hardwarediagnose nach Timingfreigabe.

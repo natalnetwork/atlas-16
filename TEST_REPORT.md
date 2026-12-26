@@ -274,3 +274,15 @@ Modell prüft power wait, Init, aktiven Row, tRCD/tRAS/tWR/tRP/tRFC,
 BL8/DQM und DQ-Ownership. Mutation Worker-Addr DQM=11 FAIL beim
 ersten READ. Kein herstellerkalibriertes elektrisches Modell und
 keine Quartus-/FPGA-Freigabe.
+
+## 2026-12-26 — M3e15 VGA-XSD-Kommandolast
+`python3 Tools/test_xsd_rtl.py --graphics`: auch isolierte und
+kombinierte XSD-Benches PASS. Q16, 50/25 MHz, vier physisch
+unabhängige logische Rasterframes: Mono mit Konkurrenz, Farbe ohne
+neue Konkurrenz, Farbe mit zwei gesättigten Lesemastern, Mono mit
+Konkurrenz. Je 131.072 Hits, 0 Misses, 0 Backend-Errors. Farb-Stress
+4.096 Befehle/65.536 Videoworte, Konkurrenz 14.750/14.749,
+839.999 sys Takte. Insgesamt 5.040.026 Raster-/6.184.000
+SDRAM-Kommando-Checks, je Chip 14.175 periodische REF, höchster
+Refresh-Abstand 259 von 350. Keine reale PHY-/TimeQuest-/SDRAM-
+Messung; ältere synthetische Last-/Fehler-Recovery-Bench unverändert.

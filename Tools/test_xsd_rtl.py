@@ -10,6 +10,7 @@ root = Path(__file__).resolve().parents[1]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--iverilog-root", type=Path)
+    parser.add_argument("--graphics", action="store_true", help="also run four complete VGA frames with competing busmasters")
     args = parser.parse_args()
     default = root.parent / "toolchain/iverilog/usr"
     tool = args.iverilog_root or (default if default.exists() else None)
@@ -26,6 +27,13 @@ def main():
                "tb_xsd_transfer": ["atlas_xsd_transfer.sv"],
                "tb_xsd_backend": ["atlas_xsd_backend.sv", "atlas_xsd_maintenance.sv",
                                   "atlas_xsd_transfer.sv", "sim/xsd_command_model.sv"]}
+    if args.graphics:
+        benches["tb_vga_xsd_pipeline"] = [
+            "vga_controller.sv", "atlas_vga_pipeline.sv", "atlas_vga_frame_mailbox.sv",
+            "atlas_vga_prefetch.sv", "atlas_vga_burst_prefetch.sv", "atlas_vga_progress.sv",
+            "atlas_vga_line_pool.sv", "atlas_vga_line_slot.sv", "atlas_mem_burst_arbiter.sv",
+            "atlas_xsd_backend.sv", "atlas_xsd_maintenance.sv", "atlas_xsd_transfer.sv",
+            "sim/xsd_command_model.sv"]
     with tempfile.TemporaryDirectory() as tmp:
         for tb, sources in benches.items():
             binfile = Path(tmp) / (tb + ".vvp")

@@ -170,3 +170,12 @@ Takten, max Worker-Busy 80 von 96. Antwort-Backpressure über viele
 Refreshperioden hält physische Busbelegung frei. Modellprüfungen
 deutlich enger als bisheriger synthetischer Burst-Backendvertrag;
 kein tatsächlicher PHY-/Board-Nachweis.
+
+M3e15 tatsächlicher logisch implementierter Backend-Controller
+(einschließlich Refresh und BL8) im Q16-Grafikpfad mit zwei
+saturierten konkurrierenden Lesemastern: 131.072/131.072 8bpp-Pixel
+bei 65.536 Videoworten und 14.750/14.749 Konkurrenzantworten in
+einem Standardrasterframe bei 50/25MHz. Alle vier Frames und
+unabhängige 6.184.000 SDRAM-Command-Level-Prüfungen PASS.
+`python3 Tools/test_xsd_rtl.py --graphics`. Keine Aussage über
+analoge Signalqualität, physische Bitfehler oder FPGA-Timing.
