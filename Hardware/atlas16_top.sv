@@ -26,7 +26,7 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0) (
+module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -85,7 +85,12 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     output logic [5:0]  HPS_DDR_REQ_LEN,
     input  logic        HPS_DDR_RSP_VALID,HPS_DDR_RSP_ERROR,HPS_DDR_RSP_LAST,
     input  logic [15:0] HPS_DDR_RSP_DATA,
-    output logic        HPS_DDR_RSP_READY
+    output logic        HPS_DDR_RSP_READY,
+    // Optional board-level digital audio transport. Fault is a synchronous
+    // system-clock event; default legacy profiles never consume the input.
+    output logic [15:0] AUDIO_PCM_LEFT,AUDIO_PCM_RIGHT,
+    output logic AUDIO_PCM_ENABLE,
+    input logic HDMI_AUDIO_FAULT_EVENT
 );
     // =========================================================================
     // Globale Signale
@@ -533,8 +538,12 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // GPIO0 belongs entirely to XSD when enabled. Never bind the
     // legacy audio output to those pins; a separate board audio path remains.
     assign GPIO_0_AUDIO = !USE_XSD_V25 && hack_plus && !rst ? audio_wire : 2'b00;
-    // Separate signed PCM mix for future HDMI I2S transport.
+    // Signed digital PCM mix for board-level HDMI I2S transport.
     logic [15:0] snd_mix_left,snd_mix_right;
+    assign AUDIO_PCM_ENABLE=!ext_rst;
+    assign AUDIO_PCM_LEFT=AUDIO_PCM_ENABLE?snd_mix_left:16'b0;
+    assign AUDIO_PCM_RIGHT=AUDIO_PCM_ENABLE?snd_mix_right:16'b0;
+    wire hdmi_audio_irq=HDMI_AUDIO_IRQ!=0&&!ext_rst&&HDMI_AUDIO_FAULT_EVENT;
 
     sound_chip snd_inst (
         .clk       (clk),
@@ -691,7 +700,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .pixel_clk(clk_25mhz),.pixel_rst(pixel_rst|!hack_plus),
         .vblank_start(vga_hcount==0&&vga_vcount==480),.irq_event(vblank_irq));
     atlas_irq_controller irq_ctrl(.clk(clk),.rst(cpu_rst_combined),.hack_plus(hack_plus),
-        .source_events({snd_midi_irq,uart_irq,blit_done_irq,blit_error_irq,vblank_irq,timer_irq,snd_refill_irq,snd_fault_irq}),
+        .source_events({snd_midi_irq,uart_irq,blit_done_irq,blit_error_irq,vblank_irq,timer_irq,snd_refill_irq,(snd_fault_irq|hdmi_audio_irq)}),
         .mmio_write(per_write&&sel_irq),.mmio_offset(cpu_mem_addr[3:0]),
         .mmio_wdata(cpu_mem_out),.mmio_rdata(irq_rd),
         .irq_valid(irq_valid),.irq_source(irq_source),.irq_vector(irq_vector),

@@ -511,3 +511,45 @@ elaborate against all 99 actual generated HPS port declarations,
 no full board physical fit or HPS DDR validation claimed.
 The complete previous 70-case RTL regression passed unchanged, as did
 the targeted 1917-check actual DDR top and 11-check boot-hold tests.
+
+### M3h5c — optional core PCM to HDMI AV transport
+
+The real Atlas core now exports its signed PCM mix, muting it in
+Classic mode and reset. An opt-in synchronous HDMI transport fault
+event contributes to existing Hack+ audio-fault IRQ source zero;
+legacy profiles ignore the input. The full-board wrapper has an
+optional AV profile (default video-only) using the existing qualified
+I2S CDC/serializer and a single AV I2C owner. It accepts actual core
+PCM (not diagnostic tone data), gates samples until successful
+configuration and PLL readiness, and latches/mutes on fault with
+one IRQ event; the default profile still has its original video-only
+I2C setup and idle audio outputs. A real generated audio PLL is a
+physical prerequisite, not fabricated by RTL.
+
+Tests: isolated AV owner 2,485 assertions, 147 I2S slots, two
+one-shot failure events; real core register exercise 324 assertions
+for signed PCM output, Classic isolation and source-zero IRQ. Full
+board default and AV variants elaborate against the exact actual
+generated HPS 99-port declaration stub. The AV variant uses only
+the explicitly simulation-only PLL fixture; no real PLL or fit,
+no physical audio sink, no GPIO pin use claimed. The 433-check
+full protected CPU/ROM/DDR co-simulation and prior diagnostic tests
+still pass. Full-board physical pin/clock/CDC/PLL constraints remain
+separate future gate behind the standalone real DDR test.
+A review-only 52-pin full-board FPGA manifest is in
+`Hardware/hps_ddr_board/full_board_fpga_pin_manifest.csv`: all 52
+signals, directions and 3.3-V assignments match DE10-Nano User Manual
+tables 3-5 through 3-13 and do not collide with the 120 reference
+hard HPS pins. It includes GPIO0 legacy audio and GPIO1 UART/MIDI;
+this is not a QSF or permission to drive external wiring. The first
+full board profile must leave GPIO0 high-impedance by default (XSD
+may otherwise conflict) and require explicit opt-in for legacy audio;
+HDMI audio/PLL timing and GPIO electrical interfaces must be validated.
+The source wrapper now implements that conservative default: legacy
+GPIO0 audio is high-impedance unless ENABLE_LEGACY_GPIO_AUDIO is
+explicitly set; UART/MIDI remain 3.3-V logical interfaces (external
+level conversion/isolation required as appropriate). Video-only HDMI
+configuration failure joins the full-board diagnostic fault LED.
+All 70 previous core/legacy RTL cases passed again after PCM/IRQ
+integration. The actual generated-interface elaboration and pin
+audit were rerun after the GPIO high-impedance default.

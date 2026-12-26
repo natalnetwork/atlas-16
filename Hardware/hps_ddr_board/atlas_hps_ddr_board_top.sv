@@ -2,7 +2,7 @@
 // Generated protected HPS system verified separately; actual full-board fit,
 // physical DDR reservation, audio/UART pin validation still required.
 // No raw HPS DDR Avalon port or external XSD pad is exposed.
-module atlas_hps_ddr_board_top(
+module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_LEGACY_GPIO_AUDIO=0) (
     input wire CLOCK_50,
     input wire [1:0] KEY,
     input wire [3:0] SW,
@@ -13,6 +13,7 @@ module atlas_hps_ddr_board_top(
     output wire HDMI_TX_CLK,HDMI_TX_HS,HDMI_TX_VS,HDMI_TX_DE,
     output wire [23:0] HDMI_TX_D,
     inout wire HDMI_I2C_SCL,HDMI_I2C_SDA,
+    output wire HDMI_MCLK,HDMI_SCLK,HDMI_LRCLK,HDMI_I2S0,
     output wire [14:0] HPS_DDR3_ADDR,
     output wire [2:0] HPS_DDR3_BA,
     output wire HPS_DDR3_CAS_N,
@@ -84,7 +85,14 @@ module atlas_hps_ddr_board_top(
     // Preserve client reset/drain boundary. Normal CPU starts held even
     // after DDR capability START; host must load ROM before explicit RUN.
     wire [1:0] core_key={KEY[1],KEY[0]&&!client_hold};
-    assign LED={1'b0,client_drained,protocol_fault|guard_config_rejected,client_hold,guard_enabled,!port_reset_active};
+    wire audio_enable,audio_ready,audio_fault_sticky,audio_fault_event;
+    wire [15:0] pcm_left,pcm_right;
+    // HPS DDR does not require the external XSD header. Never drive
+    // GPIO0 by default; an attached expansion might otherwise contend.
+    wire [1:0] legacy_audio;
+    assign GPIO_0_AUDIO=ENABLE_LEGACY_GPIO_AUDIO?legacy_audio:2'bzz;
+
+    assign LED={audio_ready,client_drained,protocol_fault|guard_config_rejected|audio_fault_sticky|hdmi_failed,client_hold,guard_enabled,!port_reset_active};
     atlas_ddr_hps hps_sys(
         .clk_clk(CLOCK_50),.reset_reset_n(KEY[0]),
         .hps_0_f2h_cold_reset_req_reset_n(1'b1),.hps_0_f2h_debug_reset_req_reset_n(1'b1),
@@ -161,20 +169,35 @@ module atlas_hps_ddr_board_top(
         .hps_0_hps_io_hps_io_gpio_inst_GPIO54(HPS_KEY),
         .hps_0_hps_io_hps_io_gpio_inst_GPIO61(HPS_GSENSOR_INT)
     );
-    atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1)) core(.CLOCK_50(CLOCK_50),.KEY(core_key),.SW(SW),
+    atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.HDMI_AUDIO_IRQ(ENABLE_HDMI_AUDIO)) core(.CLOCK_50(CLOCK_50),.KEY(core_key),.SW(SW),
         .HDMI_TX_CLK(core_pixel_clock),.HDMI_TX_DE(HDMI_TX_DE),.HDMI_TX_HS(HDMI_TX_HS),.HDMI_TX_VS(HDMI_TX_VS),.HDMI_TX_D(HDMI_TX_D),
-        .GPIO_0_AUDIO(GPIO_0_AUDIO),.GPIO_1_UART_TX(GPIO_1_UART_TX),.GPIO_1_UART_RX(GPIO_1_UART_RX),.GPIO_1_MIDI_RX(GPIO_1_MIDI_RX),
+        .GPIO_0_AUDIO(legacy_audio),.GPIO_1_UART_TX(GPIO_1_UART_TX),.GPIO_1_UART_RX(GPIO_1_UART_RX),.GPIO_1_MIDI_RX(GPIO_1_MIDI_RX),
         .SDRAM_A(),.SDRAM_DQ(),.SDRAM_BA(),.SDRAM_CAS_N(),.SDRAM_RAS_N(),.SDRAM_WE_N(),.SDRAM_CS_N(),.SDRAM_CKE(),.SDRAM_CLK(),.SDRAM_DQM(),
         .HPS_LW_ADDR(host_addr),.HPS_LW_WDATA(host_wdata),.HPS_LW_WRITE(core_write),.HPS_LW_READ(core_read),.HPS_LW_RDATA(core_rdata),
         .HPS_DDR_PORT_RST(port_reset_active),.HPS_DDR_CLIENT_DRAINED(client_drained),
         .HPS_DDR_REQ_VALID(req_valid),.HPS_DDR_REQ_WRITE(req_write),.HPS_DDR_REQ_READY(req_ready),
         .HPS_DDR_REQ_ADDR(req_addr),.HPS_DDR_REQ_WDATA(req_wdata),.HPS_DDR_REQ_LEN(req_len),
-        .HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready));
+        .HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready),
+        .AUDIO_PCM_LEFT(pcm_left),.AUDIO_PCM_RIGHT(pcm_right),.AUDIO_PCM_ENABLE(audio_enable),.HDMI_AUDIO_FAULT_EVENT(audio_fault_event));
     assign HDMI_TX_CLK=~core_pixel_clock;
-    // Same standalone FPGA-side HDMI configuration; no concurrent HPS
-    // I2C transmitter access when enabling this physical profile.
+    // One I2C owner in either elaboration profile. AV requires the real
+    // generated 12.288 MHz PLL; the source-only wrapper has no physical
+    // QSF yet. A host simulation fixture is never an FPGA PLL substitute.
     wire scl_low,sda_low,hdmi_ready,hdmi_failed;
     assign HDMI_I2C_SCL=scl_low?1'b0:1'bz;assign HDMI_I2C_SDA=sda_low?1'b0:1'bz;
-    atlas_diag_hdmi_init hdmi(.clk(CLOCK_50),.rst(~KEY[0]),.scl_in(HDMI_I2C_SCL),.sda_in(HDMI_I2C_SDA),
-        .scl_low(scl_low),.sda_low(sda_low),.ready(hdmi_ready),.failed(hdmi_failed));
+    generate if(ENABLE_HDMI_AUDIO)begin: av
+        wire audio_mclk,pll_locked,clock_ready;
+        atlas_audio_pll pll(.refclk(CLOCK_50),.rst(!KEY[0]||port_reset_active),.outclk_0(audio_mclk),.locked(pll_locked));
+        atlas_hdmi_av_transport av_owner(.sys_clk(CLOCK_50),.board_rst(!KEY[0]||port_reset_active),
+            .pll_mclk(audio_mclk),.pll_locked(pll_locked),.audio_enable(audio_enable),.pcm_left(pcm_left),.pcm_right(pcm_right),
+            .scl_in(HDMI_I2C_SCL),.sda_in(HDMI_I2C_SDA),.scl_low(scl_low),.sda_low(sda_low),
+            .hdmi_mclk(HDMI_MCLK),.hdmi_sclk(HDMI_SCLK),.hdmi_lrclk(HDMI_LRCLK),.hdmi_i2s0(HDMI_I2S0),
+            .ready(audio_ready),.config_ready(hdmi_ready),.clock_ready(clock_ready),.fault_sticky(audio_fault_sticky),.fault_event(audio_fault_event));
+        assign hdmi_failed=audio_fault_sticky;
+    end else begin: video_only
+        atlas_diag_hdmi_init hdmi(.clk(CLOCK_50),.rst(~KEY[0]),.scl_in(HDMI_I2C_SCL),.sda_in(HDMI_I2C_SDA),
+            .scl_low(scl_low),.sda_low(sda_low),.ready(hdmi_ready),.failed(hdmi_failed));
+        assign audio_ready=1'b0;assign audio_fault_sticky=1'b0;assign audio_fault_event=1'b0;
+        assign HDMI_MCLK=1'b0;assign HDMI_SCLK=1'b0;assign HDMI_LRCLK=1'b1;assign HDMI_I2S0=1'b0;
+    end endgenerate
 endmodule

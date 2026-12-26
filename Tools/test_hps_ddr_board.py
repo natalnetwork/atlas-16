@@ -6,7 +6,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def declarations(source,module):
     s=re.sub(r'/\*.*?\*/|//[^\n]*','',source,flags=re.S)
-    head=re.search(r'\bmodule\s+'+re.escape(module)+r'\s*\((.*?)\)\s*;',s,re.S)
+    head=re.search(r'\bmodule\s+'+re.escape(module)+r'\s*(?:#\s*\([^()]*\)\s*)?\((.*?)\)\s*;',s,re.S)
     assert head is not None, module
     ports={}
     direction=None;width=None
@@ -50,6 +50,7 @@ def main():
         if '[' in value:w=1
         assert (d,w)==real[name],(name,fullouter[signal],real[name])
     assert not any(n.startswith('SDRAM_') for n in fullouter)
+    for n in ('HDMI_MCLK','HDMI_SCLK','HDMI_LRCLK','HDMI_I2S0'):assert fullouter[n]==('output',1)
     assert 'HPS_BOOT_HALT(1)' in fullwrapper and 'USE_HPS_DDR(1)' in fullwrapper
     print('PASS full-board source: identical 99 HPS connections and 64 hard-I/O bindings; no exposed XSD ports',flush=True)
     print('PASS 99 actual generated ports, 64 reused HPS bindings, 38 exact FPGA pins, 304 HPS electrical assignments',flush=True)
@@ -68,4 +69,7 @@ def main():
         compile=subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-I',str(hw),'-DATLAS_BEHAVIORAL_XSD_PHY','-s','atlas_hps_ddr_board_top','-o',str(d/'full-board.vvp'),str(stub),str(fullpath),*map(str,sources),str(hw/'video_selftest/atlas_diag_hdmi_init.sv')],text=True,capture_output=True,check=True)
         assert not re.search(r'Port \d+ .*expects|not a port|Padding|Pruning',compile.stderr),compile.stderr
         print('PASS full board source elaborates with actual generated-interface stub; NO full board FPGA fit')
+        compile=subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-I',str(hw),'-DATLAS_BEHAVIORAL_XSD_PHY','-s','atlas_hps_ddr_board_top','-Patlas_hps_ddr_board_top.ENABLE_HDMI_AUDIO=1','-o',str(d/'full-board-av.vvp'),str(stub),str(fullpath),*map(str,sources),str(hw/'video_selftest/atlas_diag_hdmi_init.sv'),str(hw/'sim/atlas_audio_pll_fixture.sv')],text=True,capture_output=True,check=True)
+        assert not re.search(r'Port \d+ .*expects|not a port|Padding|Pruning',compile.stderr),compile.stderr
+        print('PASS optional AV board source elaborates with generated HPS interface and explicit simulation-only PLL fixture; NO real PLL or fit')
 if __name__=='__main__':main()
