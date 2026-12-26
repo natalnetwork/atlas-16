@@ -250,3 +250,15 @@ Refresh trotz Busy am Cutoff: FAIL bei 10249 Takt (unerwarteter Fault).
 Pinmanifestcheck PASS. Kein SDRAM-Datenmodell, kein PHY/Fitter/Hardware.
 
 Gesamte vorhandene Hack-/Memory-Map-/Input-/Assembler-/Host-Runtime-/Video-Diagnose-Regression im M3e12-Stand Exit 0.
+
+## 2026-12-26 — M3e13 XSD Transferworker
+`python3 Tools/test_xsd_rtl.py`: M3e12 56.121 PASS, M3e13 59.678
+Checks PASS. 256 Länge/Offset-Kombinationen, Row-/Bank-/Chipwechsel,
+Range bis 0x3FFFFFF, 3 physische WRITE+Readback, 4 ungültige Requests,
+stalled grant/Reply, Reset während READ, kein extra Reply. Fixture
+überwacht exakte ACT/Column/Chip/Bank, BL8-Alignment, DQM=00 beim
+Datentransfer, WRITE-Daten/-Adresse, NOP ohne Ownership, zurückgepufferte
+Ergebnisworte, tRCD/RAS/RP/WR. 780 ACT, 776 READ, 3 WRITE, 779 PRE,
+ein ACT durch Reset abgeschnitten, maximal 80 Busy-Takte. Mutation
+READ nicht BL8-aligned FAIL bei Offset1. Kein reales SDRAM oder
+PHY-Modell, keine Quartus-/Board-Freigabe.

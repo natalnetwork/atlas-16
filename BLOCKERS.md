@@ -74,3 +74,8 @@ M3e12: B04 50-MHz-Init-/Refresh-Scheduler isoliert mit begrenzter
 Worker-Reservierung logisch bestanden. Datenpfad, Worker-Busy-/Response-
 Puffervertrag, integrierter Refresh unter echten Transaktionen,
 PHY/Clock-Phase/Quartus/Board offen.
+
+M3e13: isolierter Worker ≤80/96 Busy-Takte, BL8/Write/Response-
+Backpressure/Adressgrenzen in logischer Kommandofixture bestanden.
+Gemeinsame Maintenance-/Worker-Hoheit, tatsächliche SDRAM-Bandbreite
+im Renderer, PHY-Setup/Hold/TimeQuest und reale Hardware offen.

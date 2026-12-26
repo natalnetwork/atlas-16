@@ -127,3 +127,16 @@ Kommandokonflikt, Reset reinitialisiert. Mutation ignoriert Busy am
 Refresh-Cutoff, schlägt fehl. Noch kein Datenpfad/Worker oder PHY;
 nächster M3e13 BL8-/Single-Write-Worker mit unabhängiger
 SDRAM-Befehlsfixture und 32-Wort-Antwortpuffer.
+
+## 2026-12-26 — M3e13 (isolierter XSD Transferworker)
+Logischer XSD-Transferworker ACT/READ BL8/WRITE single/PRE, 32-Wort-
+Antwortbuffer und linearer 26-Bit-Wortadressraum. Unabhängige
+Kommandofixture modelliert PHY-Rückgabe READ+4 und tatsächliche
+physische Burst-Adressen, DQM, tRCD/tRAS/tRP/tWR. 59.678 Checks PASS,
+alle Read-Längen 1..32 × alle 8 Startoffsets, Row-/Bank-/Chipgrenzen,
+letztes Wort, Writes/Rücklesen, ungültige Requests, Antwortstau ohne
+Worker-Busy, Reset während READ cancelt Auftrag. 780 ACT/776 READ/
+3 WRITE/779 PRE inkl. eines abgeschnittenen ACT bei Reset; max 80
+Busy-Takte (Budget 96). Nächster Schritt M3e14 Zusammenschaltung mit
+Maintenance und Refresh unter echten Transaktionen/Antwortstau,
+dann Grafik-Lastmodell. Keine physische PHY-/Timing-/Hardwareabnahme.

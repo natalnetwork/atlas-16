@@ -143,3 +143,7 @@ Timing- und Burstvertrag als Ausgangspunkt für eigenen Speichercontroller.
 ## 2026-12-26 — M3e12
 Isolierter XSD Init-/Refresh-Scheduler, Dual-Chip-Kommandotests,
 Reservierungs- und Deadline-Fault-Vertrag (noch ohne Datenworker).
+
+## 2026-12-26 — M3e13
+Isolierter geschlossener BL8-Leseburst-/Single-Write-Worker mit
+Antwortpuffer, exaktem Adresssplit und Command-Level-Testfixture.

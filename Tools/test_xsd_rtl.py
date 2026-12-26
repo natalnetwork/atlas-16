@@ -22,7 +22,8 @@ def main():
         compiler, simulator = [shutil.which("iverilog")], [shutil.which("vvp")]
         if not all(compiler + simulator):
             parser.error("Icarus Verilog required; install it or specify --iverilog-root.")
-    benches = {"tb_xsd_maintenance": ["atlas_xsd_maintenance.sv"]}
+    benches = {"tb_xsd_maintenance": ["atlas_xsd_maintenance.sv"],
+               "tb_xsd_transfer": ["atlas_xsd_transfer.sv"]}
     with tempfile.TemporaryDirectory() as tmp:
         for tb, sources in benches.items():
             binfile = Path(tmp) / (tb + ".vvp")

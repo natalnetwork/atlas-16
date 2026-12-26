@@ -151,3 +151,12 @@ DQM während Daten, zwei Chips/Banken/Rows, unaligned/1..32 Wörter,
 Fehler/Backpressure. Erst anschließend Maintenance+Worker-DUT gemeinsam
 mit korrekter Besitz-/Refreshprüfung testen, dann PHY/Quartus und
 Hardware-MemTest.
+
+M3e13 umgesetzt und simuliert: `Hardware/atlas_xsd_transfer.sv`
+liefert alle Längen 1–32 bei beliebigem Startoffset, schreibt exakt
+ein Wort, splittet Row-/Bank-/Chipgrenzen durch je einen geschlossenen
+ACT/BL8/PRE-Zyklus, verarbeitet Response-Backpressure vollständig
+außerhalb der physischen Busbelegung. In Kommandofixture maximal 80
+Busy-Takte, kleiner als 96-Takt-Reservierung. Physischer CL3/PHY-
+READ+4-Vertrag ist noch nicht verifiziert. Der Worker und
+Maintenance sind bisher separat getestet.
