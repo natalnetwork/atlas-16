@@ -26,3 +26,7 @@ lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 Nächste kleine Aufgabe: M4a1 isolierter IRQ-Controller (MMIO-Konzept, Pending/Mask/Priority/Ack), danach präzise CPU Entry/Return und weitere Grafik-/Audio-DMA. M3e18 XSD-Backend optional im echten Hack+-Top logisch PASS, Default-unavailable und Classic isoliert; M3e17 RAM-Diagnose verfügbar, physische JP1-, Fitter-/Timing- und Farb-Last-Abnahme offen. GPIO0-Audio darf nicht mit SDRAM-Pins kollidieren; parallel ist der eigenständige M3e10-Quellstand für einen Quartus-Build verfügbar. Danach Sprites und M4/M4a; M3b Scanout und M3c Frame-Commit logisch verifiziert. M1-Hardwarefreigabe bleibt gesondertes Gate; Stage-A-KBD-Conduit benötigt neue Qsys-Generierung, MLAB-Ressourcen/Timing und Gesamtsynthese separat.
 
 Release 1.0 friert die vollständige vorgesehene Hack+-Hardware ein (CPU/Classic-Kompatibilität, 128 MiB SDRAM, Grafik einschließlich Blitter/Sprites/Double Buffering, Sound, Interrupts, I/O). Alle physischen Hardware-Gates müssen bestanden sein; M11 C89/C90 folgt optional nach 1.0 und ist kein Hardware-Gate.
+
+M4a1 isolierter IRQ-Controller logisch PASS. Vorgeschlagene MMIO-
+Adresse 0x6470–647F ist reserviert; M4a2 CPU-Kontext und canonical
+MMIO-Integration folgen vor Kernel-ABI.

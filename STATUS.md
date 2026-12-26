@@ -208,3 +208,14 @@ Audiopaar in XSD-Mode deaktiviert; kein separate CKE/DQM-Pin.
 Kein Gesamttop-Quartus-/GPIO-/Timing-PASS. Nächster Schritt
 IRQ-Controller (M4a) parallel zu ausstehenden Board-Tests,
 anschließend Sprite/Audio-DMA und vollständige IRQ-CPU-Integration.
+
+## 2026-12-26 — M4a1 (isolierter Hack+-Interruptcontroller)
+Vorgeschlagener konfliktfreier IRQ-Block 0x6470..647F im reservierten
+Raum; kanonische Map bleibt bis zur Top-Integration unverändert.
+`atlas_irq_controller.sv` latched pending/Mask/Global-Enable,
+8 Vektoren, feste Priorität niedrigste Nummer zuerst, W1C/Set-Wins,
+kein Nesting, getrennte Return-Request/Return-Commit-Handshakes.
+Classic inaktiv, keine Quelle/CPU-Kontextverdrahtung. 131.422 Checks
+PASS einschließlich sämtlicher 256×256 Event-/Maskenkombinationen,
+ACK-Prioritäts-Mutation FAIL. Nächstes M4a2 präzise CPU Entry/Return
+und MMIO/Quellintegration, vorher kein finales IRQ-ABI.

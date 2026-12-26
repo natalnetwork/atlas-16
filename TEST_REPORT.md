@@ -322,3 +322,14 @@ Map weiter 152 Register/104 Symbole, Adressen unverändert.
 Gesamte bisherige Hack-/Default-/Classic-/Bus-/Memory-Map-/Input-/
 Assembler-/Runtime-/Video-/XSD-/Vier-Frame-Grafikregression Exit 0;
 der nachträglich erweiterte Fault-Stall-Test separat 22.972 PASS.
+
+## 2026-12-26 — M4a1 IRQ-Controller isoliert
+131.422 Checks PASS: sämtliche 65.536 Kombinationen aus pending/
+enable-mask, Priorität/Vektor, Pending trotz Maskierung, global
+enable, Set-Wins bei gleichzeitigem ACK, nichtverschachtelte
+Entry/Return-Handshake, unquittierte Ereignisse retriggern,
+Control-Write unterdrückt gleichzeitigen Accept, Classic löscht/
+sperrt Controller. Mutation ACK gewinnt FAIL bei Check46.
+Test in Tools/test_hack_rtl.py aufgenommen; neue Bench separat
+ausgeführt, vollständige Regression vorheriger M3e18 PASS.
+Kein CPU-Kontext oder physischer IRQ-Pfad implementiert.

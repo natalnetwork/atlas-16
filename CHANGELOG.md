@@ -170,3 +170,7 @@ Gates; XSD-QSF-Pinmanifestcheck und kombiniertes Diagnosepaket.
 XSD-v2.5-Backend und PHY opt-in am tatsächlichen Hack+-Top, stabiler
 terminaler Fault-Responder, Default-unavailable/Classic bewahrt.
 HPS-geladener CPU-/Bank-/Blitter-End-to-End-Test mit zwei Chips.
+
+## 2026-12-26 — M4a1
+Separater Hack+-IRQ-Controller mit 8 Quellen, Pending/Mask/Vektoren,
+Priorität, Set-Wins-W1C und nonnested Entry-/Return-Handshakes.

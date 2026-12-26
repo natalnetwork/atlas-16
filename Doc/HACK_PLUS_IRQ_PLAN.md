@@ -63,3 +63,34 @@ This records requirements, **not an implemented interrupt ABI**.
 The graphics burst/deadline work remains first, then IRQ controller and CPU
 integration before the OS kernel. Audio and I/O sources can be connected as
 their device contracts are validated. No current interrupt support is claimed.
+
+## M4a1 — proposed isolated-controller register / handshake contract
+
+0x6470–0x647F is within currently reserved space (canonical map not
+changed until MMIO integration). No existing symbol/address is reused.
+
+| Word | Proposed register | Semantics |
+|---|---|---|
+| 6470 | IRQ_CTRL | RW global enable bit0, reset 0 |
+| 6471 | IRQ_MASK | RW source enable bits7:0, reset 0 |
+| 6472 | IRQ_PENDING | RO latched source events |
+| 6473 | IRQ_ACK | WO write-1-clear pending, simultaneous new event wins |
+| 6474 | IRQ_STATUS | RO bit0 in_service, bit1 irq_valid, source bits10:8 |
+| 6475 | IRQ_RETURN | WO bit0 return request, only when in service |
+| 6476–6477 | reserved | RO zero, writes ignored |
+| 6478–647F | IRQ_VECTOR0–7 | RW 15-bit word-PC, high bit ignored, reset zero |
+
+Fixed priority low bit first: 0 audio underrun, 1 audio refill, 2 timer,
+3 VBlank, 4 blitter error, 5 blitter done, 6 UART, 7 input/mailbox.
+These are synchronized source event inputs only; none is physically
+wired by M4a1. Latched pending captures events regardless of masking;
+software ACK is required (accept does not clear), and a same-cycle
+event always wins over ACK. No nested interrupt. IRQ_VALID/vector/source
+use registered pending/mask/enable; suppress acceptance on any
+IRQ-control MMIO write, so disable/mask/ack/vector updates take effect
+before a new interrupt. CPU may accept only on a precise retirement
+boundary with no unresolved external transaction. IRQ_RETURN is a
+request, not a context restore or state clear; CPU must later assert
+return_commit precisely when context is restored. Context A/D/PC
+and CPU gate implementation follow separately. Mode reset/Classic
+clear/inhibit all controller state. No kernel ABI declared final.

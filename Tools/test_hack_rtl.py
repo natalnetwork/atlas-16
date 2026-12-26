@@ -123,7 +123,7 @@ def main():
         assert "[get_registers {*clkgen|clk_div}]" in sdc
         assert "set_clock_groups -asynchronous" not in sdc
         print("PASS video clock/reset source wiring and constraint intent (not Quartus)", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox", "tb_vga_prefetch", "tb_vga_progress", "tb_vga_pipeline"):
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_atlas_irq_controller", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox", "tb_vga_prefetch", "tb_vga_progress", "tb_vga_pipeline"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
@@ -173,6 +173,8 @@ def main():
                                 "atlas_dma_word_bridge.sv", "atlas_mem_arbiter.sv", "atlas_mem_burst_arbiter.sv",
                                 "atlas_vga_pipeline.sv", "atlas_vga_frame_mailbox.sv",
                                 "atlas_vga_prefetch.sv", "atlas_vga_burst_prefetch.sv", "atlas_vga_progress.sv", "atlas_vga_line_pool.sv", "atlas_vga_line_slot.sv"))
+            if tb == "tb_atlas_irq_controller":
+                sources.append(ROOT / "Hardware/atlas_irq_controller.sv")
             if tb == "tb_atlas_xsd_top":
                 flags.append("-DATLAS_BEHAVIORAL_XSD_PHY")
                 sources.extend(ROOT / "Hardware" / s for s in
