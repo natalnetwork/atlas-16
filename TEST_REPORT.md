@@ -10,3 +10,11 @@ Reproduktion aus Repo: python3 Tools/m0_smoke.py
 - NOT RUN: RTL-Testbench, Quartus, FPGA-Hardware, Java-Compiler. iverilog/vvp/verilator/quartus_sh/javac/mvn fehlen. Java Runtime 21 vorhanden.
 - Source review: Hack-Screen CPU-readback fehlt sowohl in hack_ram_a.sv als auch in hack_ram.sv; Stage A keyboard=0 fest verdrahtet. Testbench endet auch bei fail via $finish (kein sicherer Nonzero-Exit). Keine RTL-PASS-Aussage.
 - Manual referenzierte Datei identisch mit Repo (SHA256 d04eebe56a3a8996d547271ca8bd2c0eb23c676eabb4e30fd900eed7ab31fae7).
+
+## 2026-12-25 M1a — Host-Referenz
+Reproduktion: `python3 Tools/test_hack_ref.py` (12/12 PASS), dann `python3 Tools/m0_smoke.py` (Exit 0, bekannte Abweichungen unten).
+- 18 dokumentierte ALU-Funktionen gegen unabhängige arithmetische Ausdrücke, 25 x 25 Wertepaaren (Grenzen und Seed 16): 11.250 Vergleiche. Separate Rohsteuerwort-Wahrheitstabelle für 64 x 4 Paare: 256 Vergleiche.
+- 8 Destinations x 8 Sprungmasken x 5 Vorzeichen-/Grenzfälle: 320 CPU-Fälle; gesondert geprüft Schreibfreigabe, gekoppelte A/D/M-Ziele mit altem A, 15-Bit-PC-Wrap, vollbreites A als ALU-Operand, Adresse A[14:0], Screen-Bit RMW an Grenzen, KBD RO, reservierte Adressen und ungültige Instruktionswörter.
+- Reproduzierbarer Host-PC-Neustart und begrenzter ROM-Lauf. Kein Test echter Reset-Flanken.
+- M0 erneut: 6 Assemblerwörter, VM-Stack über neues Referenzmodell, numeric out-of-range, beide C-Builds PASS; PAD_CONNECTED weiterhin KNOWN FAIL, C-Trunkierungswarnungen unverändert.
+- NOT RUN: FPGA-Simulator, Quartus, physische Hardware, Java-Build. Keine M1-Gesamtabnahme.

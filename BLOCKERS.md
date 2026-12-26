@@ -9,3 +9,5 @@
 | B06 | Java-Build-Tools fehlen | später JDK/Maven verfügbar machen; keine Java-PASS-Behauptung |
 | B07 | keine physische DE10-Nano-Hardware im Ausführungsrechner | nach Simulation/Synthese bring-up Plan; tatsächliche Validierung durch Sebastian, keine Kauf- oder Flash-Aktion |
 | B08 | unterschiedliche Reset-/Clock-Domain-Konventionen; clk_div uninitialisiert | M1 Reset und ROM-Lese-Timing prüfen; CDC als separate Tests vor Erweiterung |
+
+M1a: unabhängige Host-Referenz mit Grenztests vorhanden. B01/B02/B03/B06/B08 bleiben offen; Python-Symbolfehler im erneuten Smoke reproduziert, keine RTL- oder Java-PASS-Behauptung. Nächster unabhängiger Schritt B03, danach RTL-Vektoren und Simulator.

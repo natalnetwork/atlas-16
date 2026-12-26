@@ -6,6 +6,8 @@ import subprocess
 import shutil
 import sys
 
+from hack_ref import Hack
+
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = sys.executable
 
@@ -21,33 +23,11 @@ def decode(path):
     return [int(word, 2) for word in rows]
 
 def fixture_vm(words):
-    # Reference interpreter for this test only; not a full CPU or RTL validation.
-    ram = [0] * 32768
-    ram[0] = 256
-    a = d = pc = 0
-    for _ in range(len(words) + 8):
-        ins = words[pc]
-        pc += 1
-        if ins < 0x8000:
-            a = ins
-            continue
-        assert ins >> 13 == 7, "invalid C instruction"
-        old_a = a
-        x, y = d, ram[old_a & 0x7fff] if ins & 0x1000 else old_a
-        comp = (ins >> 6) & 63
-        if comp & 32: x = 0
-        if comp & 16: x = ~x & 0xffff
-        if comp & 8: y = 0
-        if comp & 4: y = ~y & 0xffff
-        out = (x + y if comp & 2 else x & y) & 0xffff
-        if comp & 1: out = ~out & 0xffff
-        dest = (ins >> 3) & 7
-        if dest & 4: a = out
-        if dest & 2: d = out
-        if dest & 1: ram[old_a & 0x7fff] = out
-        flags = (4 if out & 0x8000 else 2 if out == 0 else 1)
-        if ins & 7 & flags: pc = old_a & 0x7fff
-    return ram
+    # Straight-line VM fixture through the independent classic Hack model.
+    machine = Hack()
+    machine.write(0, 256)
+    machine.run(words, len(words))
+    return machine.ram
 
 def main():
     asm = ROOT / "Software/tools/hackasm.py"

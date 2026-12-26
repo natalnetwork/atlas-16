@@ -6,3 +6,4 @@
 - D005: HPS und externes SDRAM sind verschiedene Speicher. SDRAM-Pin/Timings nur aus konkretem Modul und geprüfter Dokumentation. Bis dahin abstrakter Buspartner/Testmodell.
 - D006: Keine fremde IP, Musik, Fonts oder Software ohne Lizenzprüfung und erforderliche Freigabe. Vorhandene Hinweise behalten; GFA-inspirierte eigene Sprache, eigene GUI und eigener Writer.
 - D007: Statusstufen: implementiert, simuliert, synthetisiert, auf realer Hardware validiert. Ein Host-Test ist kein RTL-PASS.
+- D008: Klassischer Hack-Referenzvertrag unabhängig vom RTL und Assembler; vollständige 16-Bit-Arithmetik, alte A-Adresse bei gleichzeitigen Zielen und Sprüngen, 15-Bit-Adress- und PC-Semantik. Strikte Hostdiagnose auf reservierte Speicheradressen und ungültige C-Präfixe; Hardwareverhalten dort nicht behauptet. Nullinitialisierung ausschließlich für Fixtures.

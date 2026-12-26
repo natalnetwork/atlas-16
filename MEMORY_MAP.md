@@ -21,3 +21,6 @@ Wortadressen, Wortbreite 16 Bit. Bereiche aus Lehrbuch und RTL, keine neue Beleg
 Unbelegte Adressen reserviert. Hack-Kompatibilitätsmodus muss neue Geräte isolieren.
 Widerspruch: Research-Policy bietet 7000–74FF für neue MMIO, kollidiert mit bestehendem Bankfenster. Keine Vergabe. Lehrbuch bezeichnet 4K Wörter als 4KB und RAM 16K Wörter als 16KB; korrigierte Einheiten oben. 128 MiB = 64 MiW; bei 4096 W pro Bank 16384 Banken = 14 Adressbits (nur Designarithmetik, keine Modulannahme). 7 Bankbits aus altem Text reichen nicht aus. 
 Nächster Entwurf: kanonische maschinenlesbare Karte mit RW/RO/W, Reset, Wortadressierung, reserviertem Bereich und Alias-/Kollisionstests; HDL/Python/Java daraus ableiten. Kein OPL-Register vor Abnahme dieser Karte.
+
+## M1a Referenzvertrag (klassisch, noch kein RTL-Nachweis)
+RAM 0000–3FFF RW, Screen 4000–5FFF RW, KBD 6000 RO (Schreibversuch ändert Eingabewert nicht). A bleibt für ALU 16 Bit, CPU-Speicheradresse und Sprungziel sind A[14:0]. Adressen 6001–7FFF sind klassisch nicht definiert; das Hostmodell diagnostiziert Zugriffe, statt Hack+-Geräte aufzurufen. Die Diagnose ist Modellkonvention und keine neue ISA-/Hardware-Zusage.

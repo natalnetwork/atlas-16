@@ -6,7 +6,7 @@ lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 | Meilenstein | Abnahme | Stand |
 |---|---|---|
 | M0 | Geprüfter Ausgangscommit, Werkzeugliste, Host-Smoke, Blocker und lokale Roadmap | Ausgangsstand erfasst; vollständige FPGA-Toolchain offen |
-| M1 | Original-Hack CPU/ROM/RAM/Screen/KBD, Instruktions- und Referenzvergleich, Moduswahl nur beim Reset | nächster Schritt; Screen-Readback und Keyboard offen |
+| M1 | Original-Hack CPU/ROM/RAM/Screen/KBD, Instruktions- und Referenzvergleich, Moduswahl nur beim Reset | M1a Host-Referenz und Tests vorhanden; M1b Assembler/RTL-Abgleich, Screen-Readback und Keyboard offen |
 | M2 | verifizierter externer SDRAM-Modulaufbau, Controller, Bankfenster, Arbiter, DMA; Speicher-/Refresh-/Backpressure-Tests | offen |
 | M3 | kompatibles 512×256-Video, 256 Farben, Sprites, Blitter, Double Buffering; 640×480 nur nach Bandbreite/Timing | offen |
 | M4 | PSG/PCM, Peripherie (Timer, RTC, UART, SPI, SD, HPS-Eingabe); optional OPL3/MIDI nach Machbarkeit und Lizenz | Teilmodule vorhanden, nicht integriert |
@@ -22,4 +22,4 @@ lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 | M10 | reproduzierbare Gesamtsynthese, reale DE10-Nano Hardware-Abnahme inklusive Druck und Release 1.0 | offen |
 | M11 | optional Atlas C89/C90 nach Kernrelease | offen |
 
-Nächste kleine Aufgabe: M1 Referenzemulator und deterministische Tests für A/C-Instruktionen, alle ALU-Funktionen, Sprünge und Speichersemantik; erst dann bekannte Abweichungen ändern.
+Nächste kleine Aufgabe: M1b Assembler-Symbol-/Labelgrenzen mit Regressionsfällen absichern, dann deterministische CPU/ALU-RTL-Vektoren aus dem Referenzmodell und Simulator-Testbench mit fehlschlagendem Exit. Anschließend Screen-/KBD-Adress- und Timingtests. M1a Hostreferenz ist keine RTL-Abnahme.
