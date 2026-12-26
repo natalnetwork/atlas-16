@@ -426,3 +426,13 @@ CPU/ROM/HPS-Top-Assertions inklusive vollständigem Host-Sektorfluss
 und ersten/letzten CPU-Worten. Ausstehend: Host-Image-Dienst,
 reale HPS-Bridge/FPGA-Abnahme. Kein physischer Medienzugriff.
 Vollständiger hostseitiger RTL-Regressionslauf: 69 PASS, Exit 0.
+
+## 2026-12-26 — M3e17b-R2 (real Quartus RAM fit/timing)
+
+Standalone R2 compiled on actual Quartus Lite 25.1: 364 ALMs,
+273 registers, 44/44 exact IO/pins and both 50 MHz clocks. All 28
+timing summaries positive; minimum setup +0.787 ns, hold +0.165 ns,
+TNS zero under stated external-delay budget. DQ input/output
+registers packed, optional fast OE packing ignored and actual paths
+timed. Limited JTAG scratch RAM diagnostic released for LED test;
+physical pass still pending. M3e17c faster worker not yet fitted.

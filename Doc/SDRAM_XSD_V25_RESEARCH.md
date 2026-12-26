@@ -243,3 +243,26 @@ Suite mit zwei Konkurrenten sowie jeweils mit vier PCM-Stimmen und
 Test jeweils 3215 exakte Samples pro PCM-Kanal, 6444 Audio-Beats,
 13.765/13.764 Konkurrenzantworten im Stressframe. Hostseitig
 69 weitere RTL-PASS; reale R2-RAM-Diagnose separat ausstehend.
+
+### M3e17b-R2 — real Quartus timing gate
+
+The standalone R2 memory diagnostic (rising-edge DQ capture, READ+5,
+precharge still in its separate cycle) was independently compiled with
+Quartus Prime Lite 25.1 for 5CSEBA6U23I7. Actual Fitter: 364 ALMs,
+273 registers, 512 RAM bits and one M10K. All 44 named placements
+and 3.3-V LVTTL settings match the reviewed QSF; exactly 16 DQ
+pins are bidirectional. Input/output DQ registers are packed, optional
+fast OE packing is ignored (actual OE propagation remains constrained);
+there are no unconstrained clocks. The two 50 MHz clocks and
+generated-clock forwarding are reported; only the asynchronous key
+and the six asynchronous diagnostic LED outputs lack I/O delays.
+
+All 28 setup/hold/recovery/removal/pulse-width summaries are positive
+across the four reported corners. Worst setup +0.787 ns (sdram_clk),
+worst sys_clk setup +1.841 ns; worst hold +0.165 ns; TNS zero. This
+uses the preliminary, not measured, external board delay budget in
+the SDC and is not a blanket production sign-off. The limited volatile
+RAM scratch diagnostic can be run on the already identified XSD25
+GPIO0/JP1 module, JTAG only. A successful LED result must still be
+observed. The optimized M3e17c combined controller is a separate fit
+and the full Atlas-16 physical bus-load test remains open.

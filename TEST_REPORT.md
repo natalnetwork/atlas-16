@@ -602,3 +602,13 @@ OUTCOME_UNCERTAIN, reset disarms and new session rejects old messages.
 One-byte pattern equations independent of RTL memory. Mutation omitting
 host action ID match FAIL. No CPU top/MMIO decoder, actual HPS bridge,
 filesystem, real SD block-device access or physical RAM inference.
+
+## 2026-12-26 — R2 first SDRAM timing gate
+
+Independent Quartus compile; physical module-specific QSF and exact
+44 IO/pins verified, including 16 bidirectional data bits. Assembler/
+Fitter PASS. Worst setup/hold across four timing corners +0.787 /
++0.165 ns respectively, all TNS zero. 0 unconstrained clocks, only the
+async key and LED outputs lack external delay. Optional OE packing
+ignored; actual fitted timing analysis remains valid under the SDC
+budget. Limited volatile diagnostic approved, not yet hardware PASS.
