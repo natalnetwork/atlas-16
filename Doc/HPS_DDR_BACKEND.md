@@ -369,3 +369,32 @@ no candidate is invented, and physical access remains prohibited by
 the review result. Eight synthetic archive/identity/range/security
 fixtures and existing 20 DT ownership cases pass. Actual boot evidence
 must still be obtained; no physical action permitted.
+
+### M3h4g — separate Atlas boot-card image builder
+
+Actual read-only MiSTer 5.15.1 ARM boot report confirms stock Linux
+uses lower 511 MiB, the three FPGA bridges are enabled, but no Atlas
+DT reservation exists. The original card is not modified. The new
+file-only builder uses the official pinned MiSTer 2025-04-02 release
+(three verified original file SHA-256 values). Its actual U-Boot
+environment expects FAT partition 1, raw A2 bootloader and
+`linux/zImage_dtb` with appended DTB at zImage-declared offset. On a
+separate boot profile the cold-boot default `menu.rbf` is the Atlas
+diagnostic, not MiSTer. The FPGA DDR guard defaults disabled.
+
+The modified DT declares exactly 128 MiB at 0x30000000, with no-map and
+a single named Atlas owner; this candidate lies within the board's
+declared 1 GiB and outside the stock Linux 511 MiB limit. Actual
+bootloader/kernel exclusion remains to be verified on the live board.
+The copied DT disables MiSTer framebuffer and SPI-audio nodes. The
+copied ext4 rootfs removes MiSTer launch and user-startup and unused
+FTP/Samba/Bluetooth services, retains Ethernet DHCP and SSH, and has
+a unique generated root password and SSH host keys (private, never
+committed). Actual original and modified ext4 images pass e2fsck;
+changed DT identity, reservation and no-map values and disabled
+peripherals verified, untouched zImage bytes preserved. MBR format
+tests and full file-only FAT/MBR/bootloader assembly with an explicitly
+non-bootable synthetic bitstream passed. Real RBF must be generated
+from the reviewed diagnostic SOF; no board boot proof yet. The builder
+never accesses block devices, never enables DDR, and cannot authorize
+physical memory use.
