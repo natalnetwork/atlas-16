@@ -168,6 +168,14 @@ def main():
                         [ROOT / "Hardware/atlas_mem_arbiter.sv", ROOT / "Hardware/tb_mem_arbiter.sv"])
             run_checked(simulator + [image])
 
+        # Simulation-only sparse backend; deliberately not a board source.
+        image = work / "tb_shared_memory.vvp"
+        run_checked(compiler + ["-g2005-sv", "-s", "tb_shared_memory", "-o", image] +
+                    [ROOT / "Hardware" / name for name in
+                     ("hack_cpu.sv", "hack_rom.sv", "atlas_cpu_bank.sv", "atlas_bank_window.sv",
+                      "atlas_mem_arbiter.sv", "sim/atlas_sparse_memory.sv", "tb_shared_memory.sv")])
+        run_checked(simulator + [image])
+
 
 if __name__ == "__main__":
     main()

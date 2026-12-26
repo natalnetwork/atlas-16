@@ -59,3 +59,7 @@
 ## 2026-12-26 · M2e1
 - Standalone-Mehrmaster-Arbiter (Round-Robin, Single-outstanding, Owner-gebundene Fehler-/Antwortpufferung, gemeinsame Resetgrenze).
 - N=1/3/5 mit insgesamt 47.887 Checks und 1.131 abgeschlossenen Transfers logisch geprüft; keine physische SDRAM-/DMA- oder Deadline-Abnahme.
+
+## 2026-12-26 · M2e2
+- Simulationsspezifisches Sparse-Wortspeicher-Modell mit voller Adressidentität, Persistenz, begrenzten Tags, künstlicher Latenz/Refresh-artigen Stalls und explizitem Fehler.
+- 720 End-to-End-Prüfungen der CPU/ROM/Bank/Arbiter-Kette mit konkurrierendem DMA-Testmaster. Physischer SDRAM und echte DMA-Geräte noch offen.
