@@ -1,7 +1,7 @@
 // Physical-wrapper CPU/ROM/IRQ/banked framebuffer integration with synthetic DDR.
 // Both modes use the identical assembled ROM via host loader. No physical RAM access.
 `timescale 1ns/1ps
-module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0);
+module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0);
     reg clk=0;always #10 clk=~clk;
     reg [1:0] key=2'b10;reg [3:0] sw=0;
     reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -11,7 +11,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
     reg [26:0] cfg_base_line=27'h0400000;wire enabled,quiescent,config_rejected,port_reset_active;
     wire [26:0] av_address;wire [7:0] av_burstcount;wire av_read,av_write;wire [255:0] av_writedata;wire [31:0] av_byteenable;
     reg [255:0] av_readdata=0;reg av_readdatavalid=0;
-    integer irq_accepts=0,irq_returns=0;
+    integer irq_accepts=0,irq_returns=0,guest_storage_writes=0;
     integer cycle=0,checks=0,bank_accepts=0,blit_accepts=0,video_beats=0,native_reads=0,native_writes=0,retired=0;
     reg stop_wait=0,waiting=0,inject_failure=0;integer delay_count=0;reg [255:0] pending;
     wire av_waitrequest=stop_wait||cycle%5==1;
@@ -55,6 +55,11 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
         end
         if(!dut.rst)begin
             if(dut.cpu_retire)retired=retired+1;
+            if(dut.per_write&&dut.sel_storage)begin
+                guest_storage_writes=guest_storage_writes+1;
+                if(dut.cpu_mem_addr==16'h6480&&(dut.cpu_mem_out==1||dut.cpu_mem_out==3))$fatal(1,"read-only sector HAL issued a write command");
+                if(dut.cpu_mem_addr==16'h6485)$fatal(1,"read-only sector HAL wrote DATA");
+            end
             if(dut.cpu_irq_accept)irq_accepts=irq_accepts+1;
             if(dut.cpu_irq_return_commit)irq_returns=irq_returns+1;
             if(dut.memory_protocol_fault)$fatal(1,"bus framing");
@@ -99,6 +104,87 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end
         end
     endtask
+    task submit_sector(input [15:0] lo,input [15:0] hi,input [15:0] timeout_ticks,input [15:0] cmd);
+        begin
+            @(negedge clk);dut.ram_inst.ram[28]=lo;dut.ram_inst.ram[29]=hi;dut.ram_inst.ram[30]=timeout_ticks;dut.ram_inst.ram[27]=cmd;
+            repeat(250)tick;
+            ck(dut.ram_inst.ram[27]==0,"sector request consumed");
+        end
+    endtask
+    task sector_status(input [15:0] expected_status,input integer max_cycles);
+        integer i;
+        begin
+            i=0;while(dut.ram_inst.ram[31]!==expected_status&&i<max_cycles)begin tick;i=i+1;end
+            ck(dut.ram_inst.ram[31]===expected_status,"sector completion status");
+        end
+    endtask
+    task claim_sector(input [31:0] lba,input [31:0] id);
+        integer i;
+        begin
+            @(negedge clk);ha=16;#1;
+            for(i=0;i<2000&&!(hr&1);i=i+1)tick;
+            ck((hr&7)==5,"HPS sees read request, not write");
+            @(negedge clk);ha=17;#1;ck(hr==32'h12345678,"request session");
+            @(negedge clk);ha=18;#1;ck(hr==id,"request ID");
+            @(negedge clk);ha=19;#1;ck(hr==lba,"32-bit LBA");
+            host_write(21,id);host_write(22,1);
+        end
+    endtask
+    task storage_test(input logic plus);
+        integer old_writes,old_irq,i;
+        begin
+            old_writes=guest_storage_writes;
+            @(negedge clk);
+            for(i=0;i<256;i=i+1)dut.ram_inst.ram[3840+i]=16'hdead;
+            dut.ram_inst.ram[3839]=16'hcafe;dut.ram_inst.ram[4096]=16'h4321;
+            submit_sector(16'hcdef,16'h89ab,20,1);
+            sector_status(3,1000);ck(guest_storage_writes==old_writes,"unavailable sector makes no hardware writes");
+            if(plus)begin
+                host_write(20,32'h12345678);host_write(22,0);
+                submit_sector(16'hcdef,16'h89ab,20,1);
+                sector_status(1,1000);claim_sector(32'h89abcdef,1);old_irq=irq_returns;
+                // Keyboard remains serviced while the read request is outstanding.
+                keyboard(68,5,68);
+                submit_sector(16'hffff,16'hffff,1,1);
+                ck(dut.ram_inst.ram[42]==1&&dut.ram_inst.ram[31]==1,"overlap dropped without aborting owned request");
+                @(negedge clk);ha=19;#1;ck(hr==32'h89abcdef,"in-flight LBA immutable");
+                for(i=0;i<256;i=i+1)begin host_write(23,i);host_write(24,16'ha500^i);end
+                host_write(22,2);
+                sector_status(2,200000);
+                for(i=0;i<256;i=i+1)ck(dut.ram_inst.ram[3840+i]===(16'ha500^i),"all 256 indexed words");
+                ck(dut.ram_inst.ram[3839]===16'hcafe&&dut.ram_inst.ram[4096]===16'h4321,"sector buffer bounds");
+                ck(dut.ram_inst.ram[32]==0,"success error cleared");
+                @(negedge clk);ha=16;#1;ck(hr==32'h20,"success ACK releases transport");
+                // Host error is terminal and does not publish valid contents.
+                submit_sector(1,0,20,1);claim_sector(1,2);host_write(22,32'h00005a03);
+                sector_status(5,10000);ck(dut.ram_inst.ram[32]===16'h5a03,"host error retained before ACK");
+                @(negedge clk);ha=16;#1;ck(hr==32'h20,"error ACK releases transport");
+                // Timeout on a claimed READ cancels it, then stale host completion cannot win.
+                submit_sector(2,0,2,1);claim_sector(2,3);
+                sector_status(6,200000);ck(dut.ram_inst.ram[32]===16'h0005,"timeout cancel captured");
+                host_write(22,2);@(negedge clk);ha=16;#1;ck(hr==32'h20,"stale completion cannot republish");
+                ck(irq_returns>old_irq,"timer continues during storage work");
+                // A new request works after cancellation; incomplete host success rejected.
+                submit_sector(3,0,20,1);claim_sector(3,4);
+                host_write(23,0);host_write(24,16'h1234);host_write(22,2);
+                sector_status(5,10000);ck(dut.ram_inst.ram[32]===16'h0004,"partial transfer error");
+                // Cancel a queued unclaimed request, then exercise a complete
+                // second read (including data changed from the first one).
+                submit_sector(4,0,2,1);sector_status(6,200000);
+                ck(dut.ram_inst.ram[32]===16'h0005,"unclaimed timeout cancels");
+                submit_sector(5,0,20,1);claim_sector(5,6);
+                for(i=0;i<256;i=i+1)begin host_write(23,i);host_write(24,16'h5a00^i);end
+                host_write(22,2);sector_status(2,200000);
+                for(i=0;i<256;i=i+1)ck(dut.ram_inst.ram[3840+i]===(16'h5a00^i),"fresh full read after cancel");
+                submit_sector(0,0,16'h8000,1);sector_status(8,1000);
+                submit_sector(0,0,20,3);sector_status(8,1000);
+                @(negedge clk);ha=16;#1;ck(hr==32'h20,"invalid requests never start I/O");
+            end else begin
+                ck(guest_storage_writes==old_writes,"Classic sector HAL isolated");
+                for(i=0;i<256;i=i+1)ck(dut.ram_inst.ram[3840+i]===16'hdead,"Classic buffer untouched");
+            end
+        end
+    endtask
     task boot_mode(input logic plus,input logic fault);
         integer old_retired,old_writes,i,limit;
         begin
@@ -134,7 +220,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end else ck(words[0]==16'h5aa5,"injected failed clear detected");
             repeat(20)tick;
             ck(dut.ram_inst.ram[16]==(fault?16'h16ff:plus?16'h1601:16'h1602),"idle status stable");
-            if(SERVICES&&!fault)service_test(plus);
+            if(SERVICES&&!fault)begin service_test(plus);if(STORAGE)storage_test(plus);end
             else begin
                 ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0,"IRQ remains masked");
                 if(fault)ck(dut.ram_inst.ram[20]==0,"failure never activates services");

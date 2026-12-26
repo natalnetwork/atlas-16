@@ -55,19 +55,19 @@ D=M
 M=D
 @23
 D=D-M
-@KEY_POLL
+@{{SERVICE_NEXT}}
 D;JEQ
 @26
 D=M
 @23
 M=D
-@KEY_POLL
+@{{SERVICE_NEXT}}
 D;JEQ
 @25
 M=D
 @24
 M=M+1
-@KEY_POLL
+@{{SERVICE_NEXT}}
 0;JMP
 
 // Non-nested precise entry/return preserves interrupted A, D and next PC.

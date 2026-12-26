@@ -11,7 +11,7 @@ lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 | M3 | kompatibles 512×256-Video, 256 Farben, Sprites, Blitter, Double Buffering; 640×480 nur nach Bandbreite/Timing | M3a Blitter-Pixel-RMW, M3b getaggter Scanout, M3c Frame-Commit und M3d2 Line-Pool/Renderer, M3e1/M3e2 Prefetch, M3e3 Video-End-to-End, M3e4 Top-Master, M3e5 Stale-Skip und M3e6 Burst-Arbiter und M3e7 Burst-Prefetch und M3e8 8bpp-Burst-Lastmodell missfrei, M3e9 Top Q16 logisch PASS, M3e10 separates Board-Diagnoseprojekt RTL PASS; physische Last-Deadline offen; Sprites/physische CDC offen |
 | M4 | PSG/PCM, Peripherie (Timer, RTC, UART, SPI, SD, HPS-Eingabe); optional OPL3/MIDI nach Machbarkeit und Lizenz | M4b1 PSG/4 PCM/MIDI RX/Audio-IRQ/DMA logisch PASS, HDMI-I2S-Transport simuliert; physische PLL/I2C, restliche Peripherie offen |
 | M4a | Hack+ maskierbarer Interrupt-Controller, präziser CPU-Kontext Entry/Return, VBlank/Blitter, Timer, Sound/I/O nach Geräteabnahme; Classic unverändert | M4a1–3 Controller/CPU/MMIO/Timer/VBlank/Blitter logisch PASS; Audio/I/O und physische Abnahme offen; siehe Doc/HACK_PLUS_IRQ_PLAN.md |
-| M5 | Boot, ABI, HAL, Kernel auf Hack+; HPS nur Helfer; IRQ-ABI Voraussetzung | M5a Kaltstart + M5b erster Tastatur-/Timer-HAL simulativ PASS; Sektor-HAL/Kernel offen (Software/os/README.md) |
+| M5 | Boot, ABI, HAL, Kernel auf Hack+; HPS nur Helfer; IRQ-ABI Voraussetzung | M5a Kaltstart, M5b Tastatur-/Timer-HAL, M5c sektorweises Lesen simulativ PASS; Dateisystem/Kernel offen (Software/os/README.md) |
 | M6 | CLI, Dateisystem, Programme, Ereignisse | offen |
 | M7 | Graphics Library, Window Manager, Window Toolkit, Desktop | offen |
 | M8 | eigener Atlas BASIC Interpreter/VM, IDE; dokumentierter GFA-kompatibler Teilumfang | offen |

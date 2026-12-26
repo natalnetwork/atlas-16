@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False):
+def build_boot(output, services=False, storage=False):
+    services = services or storage
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     words = expected_screen()
@@ -50,6 +51,9 @@ def build_boot(output, services=False):
     source = (ROOT / "Software/os/boot.asm.in").read_text().replace("{{BANNER_ASM}}", "\n".join(commands))
     source = source.replace("{{AFTER_READY}}", "@KERNEL_START\n0;JMP" if services else "")
     source = source.replace("{{SERVICES_ASM}}", (ROOT / "Software/os/services.asm").read_text() if services else "")
+    source = source.replace("{{SERVICE_NEXT}}", "SECTOR_STEP" if storage else "KEY_POLL")
+    if storage:
+        source += "\n" + (ROOT / "Software/os/storage.asm").read_text()
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)
@@ -67,5 +71,6 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("output", type=Path)
     cli.add_argument("--services", action="store_true", help="include cooperative keyboard and timer HAL")
+    cli.add_argument("--storage", action="store_true", help="include read-only sector HAL (implies services)")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage), sort_keys=True))

@@ -130,3 +130,65 @@ from a bench-seeded low word of 0xFFFF; it does not pretend to have
 waited 65,536 interrupts. No physical keyboard, timer or DDR was tested.
 
 Default ROM remained byte-identical; the expanded default regression also passed 75,210 checks.
+
+## Optional M5c nonblocking, read-only sector HAL
+
+    python3 Tools/build_atlas_os_boot.py --storage build/atlas-storage
+    python3 Tools/test_atlas_os_boot.py --storage
+
+The flag implies services. Without it, default and services ROMs retain
+their previous binary contents. This is a guest I/O primitive, not a
+filesystem and not a raw HPS disk driver. Only the already defined
+single-sector READ transport is used. Linux/HPS still owns the
+authorized disk-image file service and must arm a fresh session after
+CPU release. The guest examines armed status per request, not the
+cold-boot snapshot at RAM18.
+
+| Word | Meaning (storage image only) |
+| --- | --- |
+| 27 | Caller posts 1 to request READ; HAL clears it when consumed |
+| 28/29 | 32-bit LBA low/high, written before posting |
+| 30 | Timeout in serviced timer ticks, 0 defaults to 1000, 1..32767 accepted |
+| 31 | 0 idle, 1 in progress, 2 complete/valid, 3 unsupported/unarmed, 4 transport not idle, 5 device error, 6 timeout, 7 protocol error, 8 invalid command/timeout |
+| 32 | Raw 16-bit device error (host code in high byte); zero if not submitted |
+| 33..41 | Private sector state, index, timing, pointer and independent finite poll budget |
+| 42 | Count of overlapping commands explicitly dropped, modulo 65536 |
+| 3840..4095 | Reserved 512-byte sector buffer, 256 words, little endian within each word |
+
+For this profile alone, the stack allocation is 256..3839; the sector
+buffer is not initialized at startup. The caller must exclusively own
+the mailbox, not modify private variables, post only after the previous
+request completes, and treat buffer contents as valid **only** when
+RAM27=0 and RAM31=2. A new request logically invalidates the previous
+buffer; errors/timeouts do not promise to erase stale or partial words.
+Do not use the buffer as general application memory.
+
+Classic and an unarmed HPS transport return unavailable without any
+storage register writes. A non-idle armed transport is rejected without
+claiming or cancelling unknown ownership. A submitted READ snapshots the
+LBA via the MMIO shadow registers, waits for terminal state cooperatively,
+then explicitly selects each of the 256 indexes and waits for read-valid.
+Data is copied one word at a time; the final success marker is published
+only after the transport is ACKed. The poll loop continues keyboard and
+timer services between steps. Any owned timeout cancels busy READ work,
+captures device error before ACK, and publishes invalid status; no
+automatic retry. Host tokens prevent stale completion from publishing
+data. There is also a finite independent poll-step watchdog to avoid
+an infinite wait if the timer stops. The timeout uses serviced ticks,
+not guaranteed real wall-clock milliseconds. No media-write, PREP,
+WRITE or CPU DATA-write operation is implemented here.
+
+Filesystem mounting, allocation, directory formats, writes, application
+ABI, and live HPS disk-image service remain separate gates.
+
+M5c verification (2026-12-26): RED old service ROM failed to consume the
+sector request (exit 1). GREEN `--storage` 1,833 words and **76,518 RTL
+checks**, exit 0. Real CPU/MMIO and synthetic HPS host cover unavailable
+without MMIO writes, delayed session arm, exact 32-bit LBA and tokens,
+overlapping command dropped with original LBA intact, full 256-word
+data copies twice including after cancellation, buffer sentinels,
+keyboard while claimed, timer IRQ progress, host error, incomplete
+transfer, claimed and unclaimed timeout, stale completion and invalid
+request rejection. No PREP/WRITE/DATA-write observed. The default and
+services images remain byte-identical to M5b and both re-ran cleanly
+(75,210 and 75,523 checks). No Linux media driver or actual DDR/SD used.
