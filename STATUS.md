@@ -273,3 +273,15 @@ Mutation Sprite15 statt Sprite0 bei Überlagerung FAIL.
 Separater frame-stabiler Tilecache/DMA/CDC muss noch implementiert
 werden, Top spritetag bleibt vorerst inaktiv. M4b1 reproduzierbarer
 `python3 Tools/test_xsd_rtl.py --audio-graphics` PASS bestätigt.
+
+## 2026-12-26 — M3f2 (isolierter Frame-Tile-Loader)
+Systemdomain snapshot 16 Attribute/Tiles, ganze 128-Wort-Range
+vorprüfen, acht Q16-Bursts/Tile, rohe 128 Worte, erst vollständiges
+Tile gilt präsent. Fehlerhafte/ausgeschaltete Tiles transparent.
+Staging-Reserve/Write/Commit/Abort, stabile Publish-Handshakes,
+neuere Frames stornieren unveröffentlichte Fills und drainen
+gehaltene Requests/Responses, keine stale stage writes, malformed
+protokoll-fail-stop. 4.573 Checks PASS, 141 req/2193 stage writes
+inkl. Tests aller 16 aktiven (128 req/2048 Worte), overflow/error,
+held publish, zwei cancel-Fälle, malformed und Reset. Mutation stale
+Writes FAIL. Noch keine Pixelcache-Bankownership/CDC/Top.

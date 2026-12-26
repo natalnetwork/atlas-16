@@ -30,3 +30,23 @@ with actual controller command model, not guessed. CPU writes during a
 frame affect next frame only. First step independent combinatorial
 coordinate/priority compositor, followed by snapshot/fetch/cache/CDC,
 then physical implementation after fit/timing.
+
+## M3f2 loader boundary
+
+Independent system-clock `atlas_sprite_tile_loader` snapshots
+frame ID, flags, X/Y, transparency and all 27-bit tile bases at
+frame handshake with cache stage_ready. It emits stage_start and
+stage writes (sprite index, 7-bit tile word index, raw 16-bit word)
+into a reserved staging bank; no cache read/CDC yet. Active valid
+tiles require whole 128-word range <=0x3FFFFFF; exactly 8 Q16 read
+commands and 128 beats per tile. Fully received tiles marked valid;
+invalid base/explicit terminal backend error marks tile error and
+remains transparent; no partial tile may be valid. When all
+processed, stable publish_valid and descriptor/present/error/tag
+held until publish_ready (stage_commit). During busy, a different
+frame ID offered triggers cancellation of unpublished fill:
+unaccepted offered burst stable until accept, accepted responses
+drained to real Last, no stale writes, then stage_abort and newest
+frame may start. Malformed transport framing fail-stop sticky until
+shared reset, drain to terminal framing. No pixel-side bank ownership
+is implied until M3f3.

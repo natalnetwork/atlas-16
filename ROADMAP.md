@@ -38,3 +38,7 @@ Blitter-Ereignisse in Hack+-Top verbinden, echtes ISR-Programm.
 M3f1 Sprite-Compositor isoliert PASS. M3f2 Snapshot und
 Q16-Tileburst-Loader für Frame-stabilen Cache, danach Bank-
 CDC, Scanout und 5-Master-Lasttest.
+
+M3f2 system-domain Frame-Snapshot/Tiles Loader logisch PASS.
+M3f3 zwei Bank-FIFOs für Cache-Besitz/CDC und synchroner
+Lookahead-Pixelread, danach vollständiger Sprite-Pipeline-Top.

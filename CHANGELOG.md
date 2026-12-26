@@ -193,3 +193,7 @@ via dedicated ADV7513 pins planned, no GPIO0 conflict.
 ## 2026-12-26 — M3f1
 Separater 16-Sprite-Compositor, deterministische Priorität,
 Image-relative Clip/Flip/Color-Key und Frame/Rastertag.
+
+## 2026-12-26 — M3f2
+Isolierter frame-stabiler 16-Tile-Q16-Loader mit Snapshot/Range-
+Prüfung, valid/error mask, cancel/drain und Stage-Publish-Protokoll.

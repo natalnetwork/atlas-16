@@ -404,3 +404,14 @@ fehlender/alter Frame und Farb-/Enable-Gates. Priority-Mutation
 physischer Renderpfad im Top. Zusätzlich M4b1
 `python3 Tools/test_xsd_rtl.py --audio-graphics` reproduziert
 4 missfreie Rasterframes und 12860 korrekte PCM-Samples Exit 0.
+
+## 2026-12-26 — M3f2 Sprite-Tileloader
+`tb_atlas_sprite_tile_loader`: 4.573 Checks PASS. Alle 16
+Tiles 128 Bursts/2048 exakte Wortadressen und Daten, Snapshot
+unabhängig von späteren CPU-Änderungen, invalid range/ein Error
+transparent, stabile stalled publish, newer-frame cancel sowohl
+vor Req-Handshake als auch mitten in Response (drain, no stale
+writes), malformed early-last sticky fault und shared-reset
+recovery. 141 req/2193 Writes, 8 Starts/3 Aborts/5 Commits.
+Mutation stale Writes bei Cancel erzeugt FAIL. Nur isolierter
+Systemdomain-Loader, keine Bankownership/CDC oder Synthese.
