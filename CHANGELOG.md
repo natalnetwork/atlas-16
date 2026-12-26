@@ -23,3 +23,7 @@
 ## 2026-12-26 · M1e
 - Hostgenerierte ROM-Trace und integrierter synchroner ROM/CPU/Avalon-Loader-Test (541 Checks).
 - FETCH/EXECUTE-Phasen, Board-Tops auf synchronen ROM-Modus gestellt; Loader-Write hält/resettiert CPU. Alte ROM-Latenzabweichung nachgewiesen und logisch repariert.
+
+## 2026-12-26 · M1f
+- Stage-A-Loader KBD_KEY, Conduit-/Top-Quelle, logische Avalon→CPU-Eingabe getestet.
+- Eingabe-Daemon unterscheidet ausdrücklich --stage-a/--extended; Caps-/Shift-/Mehrfachtasten-Korrekturen und Host-Fake-MMIO-Tests ergänzt. Qsys-Regeneration und reale Eingabe offen.

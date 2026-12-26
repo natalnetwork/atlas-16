@@ -148,6 +148,7 @@ module hack_top_a (
     wire [15:0] hps_rom_wr_data;
     wire        hps_rom_wr_en;
     wire        hps_cpu_resetN;
+    wire [15:0] hps_kbd_key;
     wire        hps_h2f_reset_n;
 
     hack_hps_sys hps_sys (
@@ -174,6 +175,7 @@ module hack_top_a (
         .rom_ctrl_rom_wr_data                           (hps_rom_wr_data),
         .rom_ctrl_rom_wr_en                             (hps_rom_wr_en),
         .rom_ctrl_cpu_resetN                            (hps_cpu_resetN),
+        .rom_ctrl_kbd_key                               (hps_kbd_key),
 
         // DDR3
         .memory_mem_a                                   (HPS_DDR3_ADDR),
@@ -348,7 +350,7 @@ module hack_top_a (
         .data_in     (cpu_mem_out),
         .write_en    (cpu_mem_write),
         .data_out    (cpu_mem_in),
-        .keyboard_in (16'h0000),
+        .keyboard_in (hps_kbd_key),
         .fb_rd_addr  (fb_rd_addr),
         .fb_rd_data  (fb_rd_data),
         .per_addr    (),

@@ -32,7 +32,7 @@ set_interface_property reset_sink ENABLED true
 add_interface_port reset_sink rst reset Input 1
 
 # ---------------------------------------------------------------------------
-# Avalon-MM Slave (3 Wort-Register)
+# Avalon-MM Slave (4 Wort-Register)
 # ---------------------------------------------------------------------------
 add_interface slave avalon end
 set_interface_property slave associatedClock   clock_sink
@@ -47,7 +47,7 @@ add_interface_port slave avs_writedata writedata Input  32
 add_interface_port slave avs_readdata  readdata  Output 32
 
 # ---------------------------------------------------------------------------
-# Conduit: ROM-Schreibport + CPU-Steuerung
+# Conduit: ROM-Schreibport + CPU-Steuerung + Tastatur
 # ---------------------------------------------------------------------------
 add_interface rom_ctrl conduit end
 set_interface_property rom_ctrl ENABLED true
@@ -55,3 +55,5 @@ add_interface_port rom_ctrl rom_wr_addr rom_wr_addr Output 15
 add_interface_port rom_ctrl rom_wr_data rom_wr_data Output 16
 add_interface_port rom_ctrl rom_wr_en   rom_wr_en   Output  1
 add_interface_port rom_ctrl cpu_resetN  cpu_resetN  Output  1
+
+add_interface_port rom_ctrl kbd_key kbd_key Output 16

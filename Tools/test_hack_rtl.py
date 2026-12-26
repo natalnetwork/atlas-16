@@ -103,16 +103,18 @@ def main():
         print(f"Generated {len(rows)} deterministic instruction vectors.", flush=True)
         fetch_file = work / "fetch.vec"
         print(f"Generated {fetch_vectors(fetch_file)} retired ROM trace instructions.", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch"):
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
-            if tb in ("tb_hack_memory", "tb_hack_fetch"):
+            if tb in ("tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard"):
                 flags = ["-DATLAS_BEHAVIORAL_RAM"]
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("hack_ram_a.sv", "mlab_sdp.sv"))
             if tb == "tb_hack_memory":
                 sources.append(ROOT / "Hardware/hack_ram.sv")
+            if tb == "tb_hps_keyboard":
+                sources.append(ROOT / "Hardware/hps_loader/hps_rom_loader.sv")
             if tb == "tb_hack_fetch":
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("hack_rom.sv", "hps_loader/hps_rom_loader.sv"))

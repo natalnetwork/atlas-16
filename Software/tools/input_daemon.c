@@ -21,7 +21,8 @@
 //   - Linux-Kernel mit uinput, evdev, xpad Treiber
 //
 // Build:  gcc -O2 -o input_daemon input_daemon.c
-// Start:  sudo ./input_daemon
+// Start:  sudo ./input_daemon --stage-a oder --extended
+// Nur nach passendem Bitstream: die beiden HPS-Registermaps unterscheiden sich.
 // Autostart: /etc/rc.local oder systemd-Service
 //
 // Autor:  Sebastian Schwiebert
@@ -47,7 +48,9 @@
 // HPS-FPGA Lightweight Bridge
 // =============================================================================
 #define BRIDGE_PHYS     0xFF200000UL    // Physikalische Basisadresse
-#define BRIDGE_SPAN     0x1000          // 4 KB mappen (mehr als genug)
+#define EXT_BRIDGE_SPAN    0x1000
+#define STAGE_A_BRIDGE_SPAN 0x9000
+#define STAGE_A_KBD        0x800C  // ROM loader 0x8000 + register 3, 4 bytes
 
 // Register-Offsets in Bytes (Wortadresse × 4)
 #define REG_MB_CMD      0x00
@@ -142,10 +145,14 @@ typedef struct {
 // Globaler Zustand (alles unsigned, direkt in Bridge-Register schreibbar)
 // =============================================================================
 static volatile uint32_t *bridge = NULL;
+typedef enum { BRIDGE_NONE, BRIDGE_STAGE_A, BRIDGE_EXTENDED } bridge_mode_t;
+static bridge_mode_t bridge_mode = BRIDGE_NONE;
 
 // Tastatur
 static uint16_t kbd_key     = 0;        // ASCII-Code
-static int      shift_held  = 0;        // Shift gedrückt?
+static unsigned shift_mask = 0;         // linke/rechte Shift-Taste getrennt
+static uint64_t held_order[KEY_MAX + 1]; // letzte aktive erkannte Taste
+static uint64_t press_order = 0;
 static int      caps_lock   = 0;        // Caps Lock aktiv?
 
 // Maus
@@ -161,7 +168,7 @@ static uint8_t  pad_lt    = 0,   pad_rt = 0;
 
 static device_t devices[MAX_DEVICES];
 static int      num_devices = 0;
-static volatile int running = 1;
+static volatile sig_atomic_t running = 1;
 
 // =============================================================================
 // Bridge-Zugriff
@@ -173,8 +180,16 @@ static inline void bridge_write(uint32_t offset, uint32_t value) {
 // =============================================================================
 // Zustand in FPGA-Register schreiben
 // =============================================================================
+static void flush_keyboard(void) {
+    if (bridge_mode == BRIDGE_STAGE_A) bridge_write(STAGE_A_KBD, kbd_key);
+    else if (bridge_mode == BRIDGE_EXTENDED) bridge_write(REG_KBD, kbd_key);
+}
+
 static void flush_to_fpga(void) {
-    bridge_write(REG_KBD,       kbd_key);
+    flush_keyboard();
+    if (bridge_mode != BRIDGE_EXTENDED) return;
+    /* Extended-only registers must never be written on Stage A. */
+    /* KBD was already written above. */
     bridge_write(REG_MOUSE_X,   (uint32_t)mouse_abs_x);
     bridge_write(REG_MOUSE_Y,   (uint32_t)mouse_abs_y);
     bridge_write(REG_MOUSE_BTN, mouse_btn);
@@ -254,11 +269,11 @@ static uint16_t linux_key_to_hack(uint16_t code) {
         case KEY_TAB:       return 9;   // ASCII Tab
     }
 
-    if (code >= KEY_MAX) return 0;
+    if (code > KEY_MAX) return 0;
 
     // Buchstaben: Caps Lock XOR Shift bestimmt Groß-/Kleinschreibung
-    int use_shift = shift_held;
-    if (code >= KEY_A && code <= KEY_Z)
+    int use_shift = (shift_mask != 0);
+    if (normal[code] >= 'a' && normal[code] <= 'z')
         use_shift ^= caps_lock;
 
     char c = use_shift ? shifted[code] : normal[code];
@@ -278,28 +293,43 @@ static uint8_t normalize_axis(int32_t value, int32_t min, int32_t max) {
 // =============================================================================
 // Tastatur-Ereignis verarbeiten
 // =============================================================================
-static void handle_keyboard(const struct input_event *ev) {
-    if (ev->type == EV_KEY) {
-        uint16_t code = ev->code;
-        int val = ev->value; // 1=gedrückt, 0=losgelassen, 2=wiederholt
-
-        // Modifier-Tasten verwalten
-        if (code == KEY_LEFTSHIFT || code == KEY_RIGHTSHIFT) {
-            shift_held = (val != 0);
-            return;
+static void refresh_keyboard(void) {
+    uint64_t newest = 0;
+    uint16_t result = 0;
+    for (unsigned code = 0; code <= KEY_MAX; ++code) {
+        if (held_order[code] > newest) {
+            newest = held_order[code];
+            result = linux_key_to_hack((uint16_t)code);
         }
-        if (code == KEY_CAPSLOCK && val == 1) {
-            caps_lock ^= 1;
-            return;
-        }
-
-        // Tastenzustand aktualisieren
-        if (val == 1)           // Taste gedrückt
-            kbd_key = linux_key_to_hack(code);
-        else if (val == 0)      // Taste losgelassen
-            kbd_key = 0;
-        // val == 2 (Auto-Repeat): Wert bleibt wie bei gedrückt
     }
+    kbd_key = result;
+}
+
+static void handle_keyboard(const struct input_event *ev) {
+    if (ev->type == EV_SYN && ev->code == SYN_DROPPED) {
+        // Do not leave stuck keys on lost events. Full evdev resync is future work.
+        memset(held_order, 0, sizeof(held_order));
+        shift_mask = 0;
+        kbd_key = 0;
+        return;
+    }
+    if (ev->type != EV_KEY || ev->code > KEY_MAX) return;
+    uint16_t code = ev->code;
+    int val = ev->value;
+    if (val != 0 && val != 1) return; // repeat must not reorder held keys
+    if (code == KEY_LEFTSHIFT || code == KEY_RIGHTSHIFT) {
+        unsigned bit = code == KEY_LEFTSHIFT ? 1u : 2u;
+        if (val) shift_mask |= bit;
+        else shift_mask &= ~bit;
+    } else if (code == KEY_CAPSLOCK) {
+        if (val == 1) caps_lock ^= 1;
+    } else if (val == 1) {
+        if (linux_key_to_hack(code) && !held_order[code])
+            held_order[code] = ++press_order;
+    } else {
+        held_order[code] = 0;
+    }
+    refresh_keyboard();
 }
 
 // =============================================================================
@@ -469,7 +499,7 @@ static int open_all_devices(void) {
         if (fd < 0) continue;
 
         dev_type_t type = classify_device(fd);
-        if (type == DEV_UNKNOWN) {
+        if (type == DEV_UNKNOWN || (bridge_mode == BRIDGE_STAGE_A && type != DEV_KEYBOARD)) {
             close(fd);
             continue;
         }
@@ -503,8 +533,15 @@ static void sig_handler(int sig) {
 // =============================================================================
 // Hauptprogramm
 // =============================================================================
-int main(void) {
-    printf("Atlas 16 Input Daemon startet...\n");
+int main(int argc, char **argv) {
+    // Fail closed before /dev/mem access. Match the explicitly loaded bitstream.
+    if (argc != 2 || (strcmp(argv[1], "--stage-a") && strcmp(argv[1], "--extended"))) {
+        fprintf(stderr, "Aufruf: %s --stage-a | --extended (passender Bitstream erforderlich)\n", argv[0]);
+        return (argc == 2 && !strcmp(argv[1], "--help")) ? 0 : 2;
+    }
+    bridge_mode = !strcmp(argv[1], "--stage-a") ? BRIDGE_STAGE_A : BRIDGE_EXTENDED;
+    size_t bridge_span = bridge_mode == BRIDGE_STAGE_A ? STAGE_A_BRIDGE_SPAN : EXT_BRIDGE_SPAN;
+    printf("Atlas 16 Input Daemon startet... (%s)\n", argv[1]);
 
     // /dev/mem öffnen und Bridge einmappen
     int fd_mem = open("/dev/mem", O_RDWR | O_SYNC);
@@ -513,7 +550,7 @@ int main(void) {
         return 1;
     }
 
-    void *mapped = mmap(NULL, BRIDGE_SPAN, PROT_READ | PROT_WRITE,
+    void *mapped = mmap(NULL, bridge_span, PROT_READ | PROT_WRITE,
                         MAP_SHARED, fd_mem, BRIDGE_PHYS);
     if (mapped == MAP_FAILED) {
         perror("mmap HPS-Bridge");
@@ -569,7 +606,12 @@ int main(void) {
             struct input_event ev;
             while (read(fd, &ev, sizeof(ev)) == sizeof(ev)) {
                 switch (dev->type) {
-                    case DEV_KEYBOARD: handle_keyboard(&ev);      break;
+                    case DEV_KEYBOARD: {
+                        uint16_t before = kbd_key;
+                        handle_keyboard(&ev);
+                        if (before != kbd_key) flush_keyboard();
+                        break;
+                    }
                     case DEV_MOUSE:    handle_mouse(&ev);         break;
                     case DEV_GAMEPAD:  handle_gamepad(dev, &ev);  break;
                     default: break;
@@ -590,7 +632,7 @@ int main(void) {
 
     for (i = 0; i < num_devices; i++) close(devices[i].fd);
     close(epfd);
-    munmap(mapped, BRIDGE_SPAN);
+    munmap(mapped, bridge_span);
     close(fd_mem);
     return 0;
 }

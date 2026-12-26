@@ -32,3 +32,6 @@ M1c: Klassischer CPU-Datenadressport jetzt null-erweitertes A[14:0]; A[15] bleib
 M1d: beide Decoder liefern lesen/schreiben für 0000–3FFF RAM und 4000–5FFF Mono-Screen, 6000 KBD read-only (Test am Eingangsport); Stage-A-CPU/VGA erhalten gespiegelte Wortwerte. 6001–7FFF weiterhin Peripherie-Weiterleitung gemäß bisheriger Schnittstelle; klassische Modusisolierung offen. Bei Reset keine Speicher-/Peripherieschreibzugriffe. 8000–FFFF am physischen Decoderport liefern Diagnosewert 0xDEAD, reguläre CPU gibt solche Adressen nicht aus. Keine neue Registerbelegung.
 
 M1e: ROM unverändert 32768 × 16 Bit, PC-Wrap 0x7FFF→0x0000 im synchronen FETCH/EXECUTE-Test bestätigt. Loaderregister (CTRL, LOAD_ADDR, LOAD_DATA) beibehalten; Adresszähler inkrementiert modulo 32768. ROM-Write-Strobe setzt CPU zurück, verändert weder RAM noch MMIO-Map.
+
+## M1f: HPS-Bridge (separat von Hack-CPU-Wortadressen)
+Stage A 0xFF200000 LW-Basis, ROM-Loader-Fenster +0x8000..+0x800F (16 Byte; Qsys/SOPCINFO). Byteoffset +0x8000 CTRL, +0x8004 LOAD_ADDR, +0x8008 LOAD_DATA unverändert; +0x800C KBD_KEY RW, untere 16 Bit, Reset 0, obere reserviert als Null. CPU liest weiterhin Wortadresse 0x6000, CPU-Write ignoriert. Erweiterter Mailbox-KBD-Byteoffset +0x14 unverändert, andere ABI. Stage-A-Daemon schreibt ausschließlich +0x800C; kein Rückschluss auf generierte neue Bridge oder Hardwarevalidierung.
