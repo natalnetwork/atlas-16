@@ -1,0 +1,23 @@
+# Memory Map — v0.0 beobachteter Stand
+Wortadressen, Wortbreite 16 Bit. Bereiche aus Lehrbuch und RTL, keine neue Belegung.
+| Bereich | Wörter | Byte | Zweck | Verifikation |
+|---|---:|---:|---|---|
+| 0000–3FFF | 16384 | 32768 | klassisches RAM | Stage A RTL MLAB; ungetestet |
+| 4000–5FFF | 8192 | 16384 | klassischer Screen 512×256×1 | RTL write-only für CPU: Kompatibilitätsblocker |
+| 6000 | 1 | 2 | Tastatur | Stage A hardwired null |
+| 6001–600F | 15 | 30 | Grafikregister | atlas16_top Decoder vorhanden |
+| 6100–617F | 128 | 256 | Sprites | Entwurf |
+| 6200–620A | 11 | 22 | Blitter | Entwurf |
+| 6300–6331 | 50 | 100 | Sound/MIDI | Entwurf |
+| 6400–6401 | 2 | 4 | UART | Entwurf |
+| 6410–6415 | 6 | 12 | RTC | Entwurf |
+| 6420–6423 | 4 | 8 | Timer | Entwurf |
+| 6430 | 1 | 2 | Bank-Control | nur Decoder |
+| 6440–6442 | 3 | 6 | Maus | RTL und Assembler |
+| 6450–6457 | 8 | 16 | HPS-Mailbox | Decoder; nicht vollständig verifiziert |
+| 6460–6463 | 4 | 8 | Gamepad | RTL und Assembler |
+| 7000–7FFF | 4096 | 8192 | vorgesehenes SDRAM-Bankfenster | nicht implementiert |
+
+Unbelegte Adressen reserviert. Hack-Kompatibilitätsmodus muss neue Geräte isolieren.
+Widerspruch: Research-Policy bietet 7000–74FF für neue MMIO, kollidiert mit bestehendem Bankfenster. Keine Vergabe. Lehrbuch bezeichnet 4K Wörter als 4KB und RAM 16K Wörter als 16KB; korrigierte Einheiten oben. 128 MiB = 64 MiW; bei 4096 W pro Bank 16384 Banken = 14 Adressbits (nur Designarithmetik, keine Modulannahme). 7 Bankbits aus altem Text reichen nicht aus. 
+Nächster Entwurf: kanonische maschinenlesbare Karte mit RW/RO/W, Reset, Wortadressierung, reserviertem Bereich und Alias-/Kollisionstests; HDL/Python/Java daraus ableiten. Kein OPL-Register vor Abnahme dieser Karte.

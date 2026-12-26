@@ -1,0 +1,7 @@
+# Atlas-16 Architektur — Baseline, keine Abnahmespezifikation
+* Ziel: Terasic DE10-Nano, Cyclone V 5CSEBA6U23I7, 50 MHz Boardtakt, SystemVerilog-2005. Manual Kap. 2 nennt 110K Logikelemente, 5570 Kbit eingebettet, HPS-seitiges DDR3. Externe FPGA-seitige 128 MiB nicht mit HPS DDR3 gleichsetzen.
+* Hack: Harvard, 16-Bit Wörter, 15-Bit PC/A-Instruktionsliteral; A-Register 16 Bit. Adressbit 15 am bestehenden mem_addr-Port muss für klassische Hack-Adresssemantik überprüft werden. A-, D-Register und ALU bestehend; keine unangekündigte ISA-Erweiterung.
+* Stage A: Hardware/stage_a/hack.qsf TOP_LEVEL_ENTITY hack_top_a; HPS Platform Designer + ROM-Loader; UART-Fallback. Bildschirmfenster mit MLAB, 512×256 bei 1 bpp eingebettet in 640×480; aktuell CPU-seitig write-only, KBD an Null, keine Schalter-Moduswahl. Das ist kein bestätigter vollständiger Hack.
+* Erweiterter Entwurf: Hardware/atlas16_top.sv verbindet MMIO-Teilmodule, aber SDRAM-Acknowledges sind Platzhalter und Framebuffer-Schreibsignale nicht vollständig mit einem Lesepfad verbunden. Nicht als funktionsfähiges System deklarieren.
+* Boot: HPS kann ROM/SD/Dateitransfer und Eingabe vermitteln; später OS, Writer, Desktop, BASIC auf Hack+ ausführen. HPS unterstützt Druck, PDF-Rendering/Glyphenkonvertierung, nicht versteckte Ausführung der Atlas-Software. ABI versionieren.
+* Sichere Hardwaregrenze: keine GPIO-SDRAM Pinbelegung, Spannung, Busbreite oder Timing annehmen. Board-Manual und exaktes Zusatzmodul/Schematic prüfen. Hardware-Abnahme erst nach nachvollziehbarer Quartus-Synthese und sicheren Constraints.
