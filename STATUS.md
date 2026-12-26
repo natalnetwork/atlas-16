@@ -387,3 +387,12 @@ je 16/434 Takte/Bit PASS; realer HPS-geladener Hack+-Top 5.029 Checks,
 zwei ISR Entries/Returns mit exakten Daten/PC/A/D, Classic isoliert.
 Kanonische Map weiterhin 183 Register, 140 Symbole, Legacy-Hash
 unverändert, Assemblerregression PASS. Board-/GPIO-Abnahme offen.
+
+## 2026-12-26 — M4c2 (RTC gregorianischer Kalender / HPS Datum)
+RTC zählt selbstständig Kalender, Schaltjahre und Zeit, validierte
+atomare HPS-Updates mit altem CMD3 (nur Uhrzeit) und neuem CMD5 Datum
++ Zeit (HPS staging offset 0x0D). Echte Schreibpulsfolge statt
+kombinatorischem gehaltenem Kommando; gültiger Update setzt Subsecond
+Phase zurück. 104 isolierte + 13 echter Top/HPS/CPU Checks, 5 Updates
+PASS inkl direkt aufeinanderfolgender HPS-Schreibvorgänge; Classic
+isoliert. Alte CPU-Adressen unverändert; echte HPS-Bridge-Abnahme offen.

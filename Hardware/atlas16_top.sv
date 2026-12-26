@@ -118,7 +118,9 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
     logic [15:0] hps_rom_data;
     logic        hps_rom_wr_en;
     logic  [7:0] hps_rtc_sec, hps_rtc_min, hps_rtc_hour;
-    logic        hps_rtc_update;
+    logic        hps_rtc_update,hps_rtc_update_date;
+    logic [7:0] hps_rtc_day,hps_rtc_mon;
+    logic [15:0] hps_rtc_year;
     // Eingabegeräte (aus Mailbox → CPU-MMIO)
     logic [15:0] hps_kbd_key;
     logic [15:0] hps_mouse_x, hps_mouse_y, hps_mouse_btn;
@@ -423,7 +425,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
         .upd_sec   (hps_rtc_sec),
         .upd_min   (hps_rtc_min),
         .upd_hour  (hps_rtc_hour),
-        .upd_en    (hps_rtc_update)
+        .upd_en    (hps_rtc_update),.upd_date(hps_rtc_update_date),
+        .upd_day(hps_rtc_day),.upd_mon(hps_rtc_mon),.upd_year(hps_rtc_year)
     );
 
     // =========================================================================
@@ -459,7 +462,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0) (
         .rtc_sec    (hps_rtc_sec),
         .rtc_min    (hps_rtc_min),
         .rtc_hour   (hps_rtc_hour),
-        .rtc_update (hps_rtc_update),
+        .rtc_update (hps_rtc_update),.rtc_update_date(hps_rtc_update_date),
+        .rtc_day(hps_rtc_day),.rtc_mon(hps_rtc_mon),.rtc_year(hps_rtc_year),
         .kbd_key    (hps_kbd_key),
         .mouse_x    (hps_mouse_x),
         .mouse_y    (hps_mouse_y),

@@ -166,3 +166,7 @@ M4c1 UART 8N1 TX and generic two-flop RX receiver, one-byte mailbox,
 retirement-time side effects (no instruction-address-only clearing),
 sticky RX framing/overrun and TX dropped status; IRQ6 on events.
 Logical real top HPS-loaded ISR test PASS; physical GPIO pin gate open.
+
+M4c2 RTC lives in 50MHz core domain, HPS stages date/time and performs
+atomic validated command update. CPU RTC addresses unchanged; live
+binary words, software repeat seconds for coherent multiword read.

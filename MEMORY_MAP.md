@@ -141,3 +141,15 @@ liest Status/Daten und quittiert IRQ_PENDING bit6 über IRQ_ACK; Ereignisse
 können koaleszieren. 8N1, nominal 115200 baud bei 50 MHz (434 Takte/Bit).
 Keine GPIO-Pin-/physische UART-Abnahme bis Boardintegration. Alle früheren
 Symbolwerte unverändert; fünf zusätzliche UART-Masken in kanonischer Map.
+
+### RTC calendar (M4c2)
+CPU live binary read-only `RTC_SEC`…`RTC_YEAR` at `0x6410`…`0x6415`
+remain exactly the same. RTC maintains Gregorian 1–9999 with month and
+leap-year rollover, 9999→1 at midnight; reset 2026-01-01 00:00:00.
+No battery-backed time assumption. HPS lightweight word offset `0x04`
+(byte `0x10`) holds [23:16]=hour, [15:8]=min, [7:0]=sec; old CMD `0x03`
+commits time only. New HPS staging word offset `0x0D` (byte `0x34`)
+holds [31:16]=year, [15:8]=month, [7:0]=day; CMD `0x05` commits both
+atomically after validation. Invalid snapshots ignored completely;
+valid commit restarts subsecond counter. CPU reads are live words,
+so software should re-read seconds to avoid crossing a date rollover.

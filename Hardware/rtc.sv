@@ -16,81 +16,65 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module rtc (
-    input  logic        clk,         // 50 MHz
-    input  logic        rst,
-    // CPU-Interface (read-only für CPU, Adressen 0–5)
-    input  logic  [2:0] reg_addr,
+module rtc #(parameter integer TICKS_PER_SEC=50_000_000)(
+    input logic clk,rst,
+    input logic [2:0] reg_addr,
     output logic [15:0] reg_rdata,
-    // HPS-Update-Interface
-    input  logic  [7:0] upd_sec,
-    input  logic  [7:0] upd_min,
-    input  logic  [7:0] upd_hour,
-    input  logic        upd_en       // 1 Takt Puls → Zeit übernehmen
+    input logic [7:0] upd_sec,upd_min,upd_hour,
+    input logic upd_en,upd_date,
+    input logic [7:0] upd_day,upd_mon,
+    input logic [15:0] upd_year
 );
-    // Sekunden-Ticker: zählt 50.000.000 Takte = 1 Sekunde
-    localparam int TICKS_PER_SEC = 50_000_000;
-    logic [25:0] tick_cnt;
-    logic        sec_tick;  // 1-Takt-Puls jede Sekunde
-
-    always_ff @(posedge clk) begin
-        if (rst) begin
-            tick_cnt <= '0;
-            sec_tick <= 1'b0;
-        end else begin
-            sec_tick <= 1'b0;
-            if (tick_cnt == TICKS_PER_SEC - 1) begin
-                tick_cnt <= '0;
-                sec_tick <= 1'b1;
-            end else begin
-                tick_cnt <= tick_cnt + 1;
-            end
-        end
-    end
-
-    // Uhrzeit-Register
-    logic [7:0] sec, min, hour, day, mon;
+    localparam integer COUNT_BITS=TICKS_PER_SEC>1?$clog2(TICKS_PER_SEC):1;
+    logic [COUNT_BITS-1:0] tick_cnt;
+    logic [7:0] sec,min,hour,day,mon;
     logic [15:0] year;
-
-    always_ff @(posedge clk) begin
-        if (rst) begin
-            sec  <= 8'h00;
-            min  <= 8'h00;
-            hour <= 8'h00;
-            day  <= 8'h01;
-            mon  <= 8'h01;
-            year <= 16'd2026;
-        end else if (upd_en) begin
-            // HPS aktualisiert die Zeit
-            sec  <= upd_sec;
-            min  <= upd_min;
-            hour <= upd_hour;
-        end else if (sec_tick) begin
-            // Sekunde weiterschalten
-            if (sec == 8'd59) begin
-                sec <= 8'h00;
-                if (min == 8'd59) begin
-                    min <= 8'h00;
-                    if (hour == 8'd23)
-                        hour <= 8'h00;
-                    else
-                        hour <= hour + 1;
-                end else min <= min + 1;
-            end else sec <= sec + 1;
+    // Proleptic Gregorian calendar, binary unsigned fields 1..9999.
+    function automatic [7:0] days_in_month(input [7:0] month,input [15:0] y);
+        logic leap;
+        begin
+            leap=(y[1:0]==0)&&((y%16'd100!=0)||(y%16'd400==0));
+            case(month)
+                2:days_in_month=leap?8'd29:8'd28;
+                4,6,9,11:days_in_month=30;
+                1,3,5,7,8,10,12:days_in_month=31;
+                default:days_in_month=0;
+            endcase
         end
+    endfunction
+    wire valid_time=upd_sec<60&&upd_min<60&&upd_hour<24;
+    wire valid_date=upd_year>=1&&upd_year<=9999&&upd_mon>=1&&upd_mon<=12&&
+        upd_day>=1&&upd_day<=days_in_month(upd_mon,upd_year);
+    wire valid_update=upd_en&&valid_time&&(!upd_date||valid_date);
+    always_ff @(posedge clk)begin
+        if(rst)begin
+            tick_cnt<=0;sec<=0;min<=0;hour<=0;day<=1;mon<=1;year<=2026;
+        end else if(valid_update)begin
+            // Atomic host snapshot and restart of exact subsecond phase.
+            tick_cnt<=0;sec<=upd_sec;min<=upd_min;hour<=upd_hour;
+            if(upd_date)begin day<=upd_day;mon<=upd_mon;year<=upd_year;end
+        end else if(tick_cnt==TICKS_PER_SEC-1)begin
+            // Invalid update has no effect; autonomous time still advances.
+            tick_cnt<=0;
+            if(sec!=59)sec<=sec+1'b1;
+            else begin sec<=0;
+                if(min!=59)min<=min+1'b1;
+                else begin min<=0;
+                    if(hour!=23)hour<=hour+1'b1;
+                    else begin hour<=0;
+                        if(day<days_in_month(mon,year))day<=day+1'b1;
+                        else begin day<=1;
+                            if(mon!=12)mon<=mon+1'b1;
+                            else begin mon<=1;year<=year==9999?16'd1:year+1'b1;end
+                        end
+                    end
+                end
+            end
+        end else tick_cnt<=tick_cnt+1'b1;
     end
-
-    // Lesemultiplexer
-    always_comb begin
-        unique case (reg_addr)
-            3'd0: reg_rdata = {8'h00, sec};
-            3'd1: reg_rdata = {8'h00, min};
-            3'd2: reg_rdata = {8'h00, hour};
-            3'd3: reg_rdata = {8'h00, day};
-            3'd4: reg_rdata = {8'h00, mon};
-            3'd5: reg_rdata = year;
-            default: reg_rdata = 16'h0;
-        endcase
-    end
-
+    always_comb case(reg_addr)
+        0:reg_rdata={8'b0,sec};1:reg_rdata={8'b0,min};2:reg_rdata={8'b0,hour};
+        3:reg_rdata={8'b0,day};4:reg_rdata={8'b0,mon};5:reg_rdata=year;
+        default:reg_rdata=0;
+    endcase
 endmodule

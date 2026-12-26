@@ -566,3 +566,15 @@ No physical UART/IRQ board test implied.
 
 Mutation restoring address-only RX consumption failed status persistence
 check, demonstrating the retirement-side-effect test detects old bug.
+
+## 2026-12-26 — M4c2 RTC calendar and atomic HPS time/date
+`tb_atlas_rtc`: 104 checks accelerated reference tick; exact subsecond
+reset/rollover, Gregorian Feb leap 2028/2000 vs 1900, Apr30, Dec31,
+year 9999 wrap, invalid date/time rejected without partial update,
+legacy time-only update, reset and reserved reads. Real HPS mailbox
+word offset13 date staging + CMD5 commit (CMD3 retains legacy time),
+registered one pulse per actual write not stuck command combinatorics.
+`tb_atlas_rtc_top`: 13 checks, 5 update pulses, HPS date readback,
+actual CPU reads six MMIO words, Classic isolated, invalid rejected,
+back-to-back staging write after command does not mutate/repeat
+committed snapshot. No battery RTC or physical SoC transfer claim.

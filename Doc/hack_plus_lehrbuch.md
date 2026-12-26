@@ -4184,3 +4184,13 @@ empfohlen — kein Pegelwandler, günstiger Preis, ausreichend IO-Pins.
 ---
 
 *Atlas 16 — Ein Computer, der aus Nand2Tetris herauswächst.*
+
+### Aktualisierung M4c2 — Gregorianischer RTC-Kalender (logisch verifiziert)
+Die CPU-Register 0x6410–0x6415 sind unverändert. Der HPS kann wie
+bisher die Uhrzeit über MB_RTC und Kommando 0x03 setzen. Zusätzlich
+MB_RTC_DATE auf HPS-Wortoffset 0x0D (Byteoffset +0x34), Binärformat
+[31:16] Jahr, [15:8] Monat, [7:0] Tag, danach Kommando 0x05 für
+atomare Kalender-/Uhrzeitaktualisierung. Ungültige Kalender-/Zeitfelder
+werden vollständig ignoriert. Keine batteriegepufferte RTC behauptet.
+Die CPU sieht lebende Register; für konsistente Mehrwortlektüre bei
+Sekunden-/Tageswechsel Sekundenstand vorher und nachher vergleichen.

@@ -235,3 +235,7 @@ PLL interface gate; complete logical AV frame and live mute PASS.
 ## 2026-12-26 — M4c1
 UART mailbox retirement semantics, sticky RX/TX errors, source6 IRQ
 routing and actual CPU ISR verified. Five additive status masks.
+
+## 2026-12-26 — M4c2
+Gregorian RTC binary calendar, atomic HPS date/time staging and
+one-shot write, legacy time update preserved; real CPU reads tested.

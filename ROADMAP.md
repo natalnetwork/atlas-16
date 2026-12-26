@@ -67,3 +67,6 @@ PLL generation, audio SCLK timing and sink test require Quartus.
 
 M4c1 UART TX/RX and IRQ6 actual Hack+ top logical PASS; physical
 UART/GPIO validation open. Next RTC/time contract and storage transport.
+
+M4c2 RTC Gregorian calendar/HPS date-time atomic update logically PASS;
+next storage transport/SD approach; real HPS bridge and board pending.

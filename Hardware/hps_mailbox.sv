@@ -28,6 +28,7 @@
 //   0x09    0x24       PAD_BTN       Gamepad: Button-Bitmask (s.u.)
 //   0x0A    0x28       PAD_LEFT      Gamepad: Linker Stick  [7:0]=X, [15:8]=Y
 //   0x0B    0x2C       PAD_RIGHT     Gamepad: Rechter Stick [7:0]=X, [15:8]=Y
+//   0x0D    0x34       MB_RTC_DATE   [31:16]=year,[15:8]=month,[7:0]=day
 //   0x0C    0x30       PAD_TRG       Gamepad: [7:0]=LT, [15:8]=RT, [16]=verbunden
 //
 // PAD_BTN Bit-Belegung:
@@ -88,6 +89,9 @@ module hps_mailbox (
     output logic [7:0]  rtc_min,
     output logic [7:0]  rtc_hour,
     output logic        rtc_update,
+    output logic        rtc_update_date,
+    output logic [7:0] rtc_day,rtc_mon,
+    output logic [15:0] rtc_year,
 
     // -------------------------------------------------------------------------
     // Tastatur (→ CPU 0x6000, Hack-kompatibel)
@@ -122,6 +126,7 @@ module hps_mailbox (
     localparam logic [7:0] CMD_LOAD_ROM   = 8'h02;
     localparam logic [7:0] CMD_RTC_UPDATE = 8'h03;
     localparam logic [7:0] CMD_HALT       = 8'h04;
+    localparam logic [7:0] CMD_RTC_DATETIME = 8'h05;
 
     // =========================================================================
     // Interne Register
@@ -131,6 +136,7 @@ module hps_mailbox (
     logic [14:0] mb_addr;
     logic [15:0] mb_data;
     logic [23:0] mb_rtc;
+    logic [31:0] mb_rtc_date;
     // Eingabe-Register (nur von HPS geschrieben)
     logic [15:0] mb_kbd;
     logic [15:0] mb_mouse_x, mb_mouse_y, mb_mouse_btn;
@@ -146,6 +152,8 @@ module hps_mailbox (
             mb_addr     <= '0;
             mb_data     <= '0;
             mb_rtc      <= '0;
+            mb_rtc_date <= {16'd2026,8'd1,8'd1};
+            rtc_update<=0;rtc_update_date<=0;
             mb_kbd      <= 16'h0000;
             mb_mouse_x  <= 16'd256;  // Start: Mitte des 512er-Bildbereichs
             mb_mouse_y  <= 16'd128;  // Start: Mitte des 256er-Bildbereichs
@@ -155,6 +163,12 @@ module hps_mailbox (
             mb_pad_right<= 16'h8080;
             mb_pad_trg  <= 16'h0000;
         end else begin
+            // A genuine command write yields one pulse even if Avalon
+            // writes stay asserted on the following cycle. Staging data
+            // remains stable through the update edge.
+            rtc_update<=hps_write&&hps_addr==0&&
+                (hps_wdata[7:0]==CMD_RTC_UPDATE||hps_wdata[7:0]==CMD_RTC_DATETIME);
+            rtc_update_date<=hps_write&&hps_addr==0&&hps_wdata[7:0]==CMD_RTC_DATETIME;
             if (hps_write) begin
                 unique case (hps_addr)
                     5'h00: mb_cmd       <= hps_wdata[7:0];
@@ -169,6 +183,7 @@ module hps_mailbox (
                     5'h0A: mb_pad_left  <= hps_wdata[15:0];
                     5'h0B: mb_pad_right <= hps_wdata[15:0];
                     5'h0C: mb_pad_trg   <= hps_wdata[15:0];
+                    5'h0D: mb_rtc_date  <= hps_wdata;
                     default: ;
                 endcase
             end
@@ -198,6 +213,7 @@ module hps_mailbox (
             5'h0A:   hps_rdata = {16'h0, mb_pad_left};
             5'h0B:   hps_rdata = {16'h0, mb_pad_right};
             5'h0C:   hps_rdata = {16'h0, mb_pad_trg};
+            5'h0D:   hps_rdata = mb_rtc_date;
             default: hps_rdata = 32'h0;
         endcase
     end
@@ -214,12 +230,12 @@ module hps_mailbox (
         rtc_sec     = mb_rtc[7:0];
         rtc_min     = mb_rtc[15:8];
         rtc_hour    = mb_rtc[23:16];
-        rtc_update  = 1'b0;
+        rtc_day=mb_rtc_date[7:0];rtc_mon=mb_rtc_date[15:8];rtc_year=mb_rtc_date[31:16];
 
         unique case (mb_cmd)
             CMD_RESET:      cpu_rst    = 1'b1;
             CMD_LOAD_ROM:   rom_wr_en  = 1'b1;
-            CMD_RTC_UPDATE: rtc_update = 1'b1;
+            CMD_RTC_UPDATE,CMD_RTC_DATETIME: ; // registered pulse above
             CMD_HALT:       cpu_halt   = 1'b1;
             default: ;
         endcase
