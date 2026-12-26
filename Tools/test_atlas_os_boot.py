@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Actual HPS-loaded Atlas bootstrap in both modes; synthetic DDR only."""
 from pathlib import Path
-import tempfile,subprocess,shutil,argparse
+import tempfile,subprocess,shutil,argparse,struct
 from build_atlas_os_boot import build_boot
+from atlasfs import build_image, sum16
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument("--services",action="store_true");cli.add_argument("--storage",action="store_true");args=cli.parse_args()
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument("--services",action="store_true");cli.add_argument("--storage",action="store_true");cli.add_argument("--filesystem",action="store_true");args=cli.parse_args()
     hw=ROOT/'Hardware';tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl'
     if (tool/'bin/iverilog').is_file():
         iverilog=[str(tool/'bin/iverilog'),'-B',str(lib)]
@@ -15,10 +16,24 @@ def main():
             raise SystemExit('Install Icarus Verilog (iverilog and vvp) first.')
         iverilog=['iverilog'];vvp=['vvp']
     with tempfile.TemporaryDirectory() as d:
-        d=Path(d);result=build_boot(d, services=args.services, storage=args.storage)
+        d=Path(d);result=build_boot(d, services=args.services, storage=args.storage, filesystem=args.filesystem)
         assert result['rom_words']<32768 and result['banner_nonzero_words']>0
         source=sorted(x for x in hw.glob('*.sv') if not x.name.startswith('tb_'))
         exe=d/'boot.vvp'
-        subprocess.run([*iverilog,'-g2012','-DATLAS_BEHAVIORAL_XSD_PHY','-I',str(hw),'-s','tb_atlas_os_boot',f'-Ptb_atlas_os_boot.ROM_WORDS={result["rom_words"]}',f'-Ptb_atlas_os_boot.SERVICES={int(args.services or args.storage)}',f'-Ptb_atlas_os_boot.STORAGE={int(args.storage)}','-o',str(exe),*map(str,source),str(hw/'tb_atlas_os_boot.sv')],check=True)
-        subprocess.run([*vvp,str(exe),f'+ROM={d/"atlas_boot.hex"}',f'+SCREEN={d/"atlas_boot_screen.hex"}'],check=True)
+        subprocess.run([*iverilog,'-g2012','-DATLAS_BEHAVIORAL_XSD_PHY','-I',str(hw),'-s','tb_atlas_os_boot',f'-Ptb_atlas_os_boot.ROM_WORDS={result["rom_words"]}',f'-Ptb_atlas_os_boot.SERVICES={int(args.services or args.storage or args.filesystem)}',f'-Ptb_atlas_os_boot.STORAGE={int(args.storage or args.filesystem)}',f'-Ptb_atlas_os_boot.FILESYSTEM={int(args.filesystem)}','-o',str(exe),*map(str,source),str(hw/'tb_atlas_os_boot.sv')],check=True)
+        extra=[]
+        if args.filesystem:
+            original=bytearray(build_image({"A.TXT":b"abc","B.BIN":b"X"*513,"EMPTY":b""})[:512])
+            headers=[original]
+            for offset,value in [(0,0),(2,2),(3,3),(4,32768),(6,2),(7,32768),(8,9),(11,1)]:
+                bad=bytearray(original);struct.pack_into("<H",bad,2*offset,value)
+                struct.pack_into("<H",bad,20,0);struct.pack_into("<H",bad,20,(-sum16(bad))&0xffff)
+                headers.append(bad)
+            bad=bytearray(original);bad[20]^=1;headers.append(bad)
+            headers.append(bytearray(build_image({})[:512]))
+            headers.append(bytearray(build_image({f"F{i:03}":b"" for i in range(256)})[:512]))
+            fixture=d/"fs_headers.hex"
+            fixture.write_text("".join(f"{w[0]:04x}\n" for h in headers for w in struct.iter_unpack("<H",h)))
+            extra=[f"+FS_HEADERS={fixture}"]
+        subprocess.run([*vvp,str(exe),f'+ROM={d/"atlas_boot.hex"}',f'+SCREEN={d/"atlas_boot_screen.hex"}',*extra],check=True)
 if __name__=='__main__':main()

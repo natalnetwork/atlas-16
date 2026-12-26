@@ -1,7 +1,7 @@
 // Physical-wrapper CPU/ROM/IRQ/banked framebuffer integration with synthetic DDR.
 // Both modes use the identical assembled ROM via host loader. No physical RAM access.
 `timescale 1ns/1ps
-module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0);
+module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0);
     reg clk=0;always #10 clk=~clk;
     reg [1:0] key=2'b10;reg [3:0] sw=0;
     reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -16,7 +16,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
     reg stop_wait=0,waiting=0,inject_failure=0;integer delay_count=0;reg [255:0] pending;
     wire av_waitrequest=stop_wait||cycle%5==1;
     reg [15:0] words[0:8191],expected[0:8191],rom[0:ROM_WORDS-1];
-    string rom_path,screen_path;
+    string rom_path,screen_path,fs_path;
+    reg [15:0] fs_headers[0:3071];
     function automatic [15:0] word_value(input [25:0] address);
         word_value=address<8192 ? words[address] : 16'h0000;
     endfunction
@@ -145,6 +146,10 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
                 sector_status(1,1000);claim_sector(32'h89abcdef,1);old_irq=irq_returns;
                 // Keyboard remains serviced while the read request is outstanding.
                 keyboard(68,5,68);
+                if(FILESYSTEM)begin
+                    submit_mount(1);mount_status(6);header_metadata_zero();
+                    ck(dut.ram_inst.ram[31]==1,"busy filesystem probe does not interrupt owned sector");
+                end
                 submit_sector(16'hffff,16'hffff,1,1);
                 ck(dut.ram_inst.ram[42]==1&&dut.ram_inst.ram[31]==1,"overlap dropped without aborting owned request");
                 @(negedge clk);ha=19;#1;ck(hr==32'h89abcdef,"in-flight LBA immutable");
@@ -185,6 +190,56 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end
         end
     endtask
+    task submit_mount(input [15:0] cmd);
+        begin
+            @(negedge clk);dut.ram_inst.ram[43]=cmd;repeat(500)tick;
+            ck(dut.ram_inst.ram[43]==0,"filesystem request consumed");
+        end
+    endtask
+    task mount_status(input [15:0] expected_status);
+        integer i;
+        begin
+            i=0;while(dut.ram_inst.ram[44]!==expected_status&&i<200000)begin tick;i=i+1;end
+            ck(dut.ram_inst.ram[44]===expected_status,"filesystem header status");
+        end
+    endtask
+    task header_metadata_zero;
+        begin
+            for(integer k=45;k<=49;k=k+1)ck(dut.ram_inst.ram[k]===0,"invalid header never publishes metadata");
+        end
+    endtask
+    task filesystem_test(input logic plus);
+        integer old_writes,old_irq,idx,k;
+        begin
+            old_writes=guest_storage_writes;old_irq=irq_returns;
+            submit_mount(1);
+            if(!plus)begin
+                mount_status(3);header_metadata_zero();
+                ck(guest_storage_writes==old_writes,"Classic filesystem isolated");
+            end else begin
+                // Sector HAL has completed request ID 6 before this task.
+                for(idx=0;idx<12;idx=idx+1)begin
+                    if(idx!=0)submit_mount(1);
+                    mount_status(1);claim_sector(0,7+idx);
+                    if(idx==0)keyboard(69,6,69);
+                    for(k=0;k<256;k=k+1)begin host_write(23,k);host_write(24,fs_headers[idx*256+k]);end
+                    host_write(22,2);
+                    if(idx==0||idx==10||idx==11)begin
+                        mount_status(2);
+                        ck(dut.ram_inst.ram[45]===fs_headers[idx*256+4]&&dut.ram_inst.ram[46]===fs_headers[idx*256+6]&&
+                           dut.ram_inst.ram[47]===fs_headers[idx*256+7]&&dut.ram_inst.ram[48]===fs_headers[idx*256+8]&&
+                           dut.ram_inst.ram[49]===fs_headers[idx*256+9],"verified header metadata");
+                    end else begin mount_status(4);header_metadata_zero();end
+                    @(negedge clk);ha=16;#1;ck(hr==32'h20,"filesystem header read released");
+                end
+                submit_mount(1);claim_sector(0,19);host_write(22,32'h00005a03);
+                mount_status(3);header_metadata_zero();
+                ck(dut.ram_inst.ram[32]===16'h5a03,"filesystem propagates sector error");
+                ck(irq_returns>old_irq,"timer continues during header checks");
+            end
+            submit_mount(2);mount_status(5);header_metadata_zero();
+        end
+    endtask
     task boot_mode(input logic plus,input logic fault);
         integer old_retired,old_writes,i,limit;
         begin
@@ -220,7 +275,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end else ck(words[0]==16'h5aa5,"injected failed clear detected");
             repeat(20)tick;
             ck(dut.ram_inst.ram[16]==(fault?16'h16ff:plus?16'h1601:16'h1602),"idle status stable");
-            if(SERVICES&&!fault)begin service_test(plus);if(STORAGE)storage_test(plus);end
+            if(SERVICES&&!fault)begin service_test(plus);if(STORAGE)storage_test(plus);if(FILESYSTEM)filesystem_test(plus);end
             else begin
                 ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0,"IRQ remains masked");
                 if(fault)ck(dut.ram_inst.ram[20]==0,"failure never activates services");
@@ -231,6 +286,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
     initial begin
         if(!$value$plusargs("ROM=%s",rom_path)||!$value$plusargs("SCREEN=%s",screen_path))$fatal(1,"missing fixture");
         $readmemh(rom_path,rom);$readmemh(screen_path,expected);
+        if(FILESYSTEM)begin if(!$value$plusargs("FS_HEADERS=%s",fs_path))$fatal(1,"missing filesystem fixtures");$readmemh(fs_path,fs_headers);end
         repeat(4)tick;@(negedge clk);port_rst=0;enable_request=1;tick;@(negedge clk);enable_request=0;
         ck(enabled&&!config_rejected,"synthetic verified capability");
         boot_mode(0,0);
@@ -238,5 +294,5 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
         boot_mode(1,1);
         $display("PASS Atlas guest cold bootstrap %0d checks",checks);$finish;
     end
-    initial begin #60000000;$fatal(1,"boot timeout");end
+    initial begin #120000000;$fatal(1,"boot timeout");end
 endmodule

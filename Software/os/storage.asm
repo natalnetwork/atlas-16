@@ -11,7 +11,7 @@ D=M
 D;JNE
 @27
 D=M
-@KEY_POLL
+@{{STORAGE_NEXT}}
 D;JEQ
 // Invalidate any previous published sector before consuming a new request.
 @31
@@ -92,7 +92,7 @@ D=A
 M=D
 @33
 M=1
-@KEY_POLL
+@{{STORAGE_NEXT}}
 0;JMP
 
 (SECTOR_ACTIVE)
@@ -165,7 +165,7 @@ D;JEQ
 D=M
 @3
 D=D-A
-@KEY_POLL
+@{{STORAGE_NEXT}}
 D;JEQ
 @SECTOR_PROTOCOL
 0;JMP
@@ -174,7 +174,7 @@ D;JEQ
 D=A
 @33
 M=D
-@KEY_POLL
+@{{STORAGE_NEXT}}
 0;JMP
 
 (SECTOR_INDEX)
@@ -195,7 +195,7 @@ M=D
 D=A
 @33
 M=D
-@KEY_POLL
+@{{STORAGE_NEXT}}
 0;JMP
 
 (SECTOR_FETCH)
@@ -211,7 +211,7 @@ D;JNE
 D=M
 @128
 D=D&A
-@KEY_POLL
+@{{STORAGE_NEXT}}
 D;JEQ
 @STORAGE_DATA
 D=M
@@ -230,7 +230,7 @@ D;JEQ
 D=A
 @33
 M=D
-@KEY_POLL
+@{{STORAGE_NEXT}}
 0;JMP
 
 (SECTOR_SUCCESS)
@@ -289,7 +289,7 @@ M=0
 D=M
 @31
 M=D
-@KEY_POLL
+@{{STORAGE_NEXT}}
 0;JMP
 
 (SECTOR_UNAVAILABLE)
@@ -308,5 +308,5 @@ D=A
 (SECTOR_PUBLISH)
 @31
 M=D
-@KEY_POLL
+@{{STORAGE_NEXT}}
 0;JMP

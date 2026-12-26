@@ -192,3 +192,48 @@ transfer, claimed and unclaimed timeout, stale completion and invalid
 request rejection. No PREP/WRITE/DATA-write observed. The default and
 services images remain byte-identical to M5b and both re-ran cleanly
 (75,210 and 75,523 checks). No Linux media driver or actual DDR/SD used.
+
+## Optional M6b1 AtlasFS header probe
+
+    python3 Tools/build_atlas_os_boot.py --filesystem build/atlas-fs-guest
+    python3 Tools/test_atlas_os_boot.py --filesystem
+
+This profile implies the read-only storage HAL. It probes the native
+AtlasFS v1 superblock through the *actual* sector HAL, not via a second
+private disk interface. It does **not** mount the directory yet.
+
+| Word | Meaning (filesystem profile only) |
+| --- | --- |
+| 43 | Command: 1 probe volume header; other nonzero values invalid |
+| 44 | 0 idle, 1 probe active, 2 validated **header only**, 3 unsupported/I/O error, 4 malformed header, 5 invalid command, 6 sector busy |
+| 45 | Validated total sector count |
+| 46 | Validated directory sector count |
+| 47 | Validated active entry count |
+| 48 | Validated data start LBA |
+| 49 | Expected directory checksum (not yet verified) |
+| 50..53 | Private header-validation scratch |
+
+The caller must serialize filesystem commands with direct sector users;
+the filesystem refuses a new probe while a direct sector read is active.
+It posts LBA zero to M5c, polls completion without bypassing the timer
+or keyboard, and validates exact magic/version/flags, signed-safe
+volume and directory bounds, canonical directory shape, all 256 checksum
+words and all 245 reserved words before marking the header valid.
+The metadata is cleared on new commands and remains untrusted unless
+RAM43=0 and RAM44=2. A failed probe never supplies a valid filesystem
+header. The directory checksum, filenames, extents and file contents
+remain unverified. No mount, execution, write or real media access is
+claimed.
+
+M6b1 verification: prior ROM RED failed "filesystem request consumed"
+(exit 1). GREEN `--filesystem`, 2,071-ROM-word profile, **78,090 RTL
+checks**, exit 0. Real CPU, real sector transport, synthetic DDR/HPS
+host; exact headers from the reference packer: ordinary, empty,
+256-entry/16-directory-sector boundary; re-signed invalid magic,
+version, flags, high-bit total/entry count, directory geometry,
+data start, nonzero reserved word, plus invalid checksum.
+Metadata is unpublished on every error, Classic makes no storage
+writes, busy direct-sector ownership preserved, host error retained,
+keyboard and timer continue. The three prior ROMs are byte-identical.
+Header success is not a mounted directory; see
+`Doc/ATLAS_FS_MOUNT_PLAN.md` for downstream gates.
