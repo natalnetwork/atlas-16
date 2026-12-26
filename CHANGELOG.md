@@ -250,3 +250,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - M4c3c1: added fail-closed 512-byte regular-image host layer with
   deterministic short/error/boundary tests and explicit write opt-in.
+
+## 2026-12-26 · M3e17f
+- Automatischer, rein lesender Quartus-Archivcheck für FULL-HF1 und FULL-25: Revision, 74 Pinbindungen, IO-Standard, vier Taktraten, Fitter/Assembler und Timing-Ecken; falsche oder gemischte Projekte werden abgelehnt. Keine Hardwarefreigabe allein durch das Tool.

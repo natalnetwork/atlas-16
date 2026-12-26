@@ -92,3 +92,6 @@ required before a controller correction or full-top hardware release.
 M4c3d1 extended HPS Avalon agent and proposed checked source map
 complete logically; next generated-system metadata validation and
 full top wrapper after available Quartus/HPS prerequisites.
+
+M3e17f repeat report audit available; require exact 25 MHz project
+and positive full fit/timing before loading, then actual RAM scan.

@@ -508,3 +508,13 @@ Full host RTL regression after loader fix: 70 PASS, exit 0.
 Read-only metadata review guard, exact candidate aperture/parent
 maps and generated port widths, 10 synthetic fixture checks PASS.
 Real derived Platform Designer generation remains pending.
+
+## 2026-12-26 — M3e17f reproducible Quartus report gate
+
+Read-only FULL/FULL-25 archive audit verifies revision, 74 exact pin
+locations/directions/IO standards, final device model, successful
+map/fit/assembler, four generated/base clock rates and all mandatory
+56 timing checks with nonnegative slack and zero TNS. Mixed or
+ambiguous report directories fail closed. 15 synthetic fixtures PASS;
+actual repeated 50 MHz report passes only at 50 MHz, not 25 MHz.
+No physical 25 MHz report or SDRAM PASS yet.

@@ -680,3 +680,12 @@ Actual storage top 50 checks including persistent hold throughout
 `python3 Tools/test_verify_extended_hps.py`: 10 good/bad metadata
 and Verilog port checks PASS. Synthetic derivative of existing
 Stage A schema only, not generated hardware proof.
+
+### M3e17f
+`python3 Tools/test_xsd_report_audit.py`: 15 synthetic fixture cases
+PASS (wrong project, clock, pin, direction, voltage, missing evidence,
+negative slack/TNS, ambiguity/mixed directory). Actual repeat FULL-HF1
+Quartus archive checked: 74 pins, 56 timing checks, +0.582 ns setup,
++0.164 ns hold, zero TNS; rejected when 25 MHz requested. Report audit
+is pre-JTAG review evidence, not proof of bitstream build provenance,
+actual electrical correctness, or physical SDRAM success.

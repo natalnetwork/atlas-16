@@ -184,3 +184,7 @@ data, actual combined fitting/timing and real memory test still open.
 M4c3d1 source-only extended HPS derivative, candidate 0xFF209000.
 Real Platform Designer generation, actual port/span verification,
 full HPS top, Linux ABI check and ARM/physical tests are open.
+
+M3e17f: repeat archive is the already tested 50 MHz project, not the
+controlled 25 MHz derivative. Actual 25 MHz timing/LED/HDMI evidence
+still needed. New automated report review rejects stale project.
