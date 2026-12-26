@@ -219,3 +219,15 @@ Classic inaktiv, keine Quelle/CPU-Kontextverdrahtung. 131.422 Checks
 PASS einschließlich sämtlicher 256×256 Event-/Maskenkombinationen,
 ACK-Prioritäts-Mutation FAIL. Nächstes M4a2 präzise CPU Entry/Return
 und MMIO/Quellintegration, vorher kein finales IRQ-ABI.
+
+## 2026-12-26 — M4a2 (präziser CPU-IRQ-Kontext isoliert)
+`hack_cpu` optional IRQ_EXT=1 und Modus-Gate; Default deaktiviert.
+Normaler Retire speichert post-retire A/D und normalen next PC
+(altes A bei Jump, 15-Bit-Wrap), M-Write unverändert und kein Entry
+während Hold oder FETCH. ISR darf A/D ändern, kein Nested Entry.
+IRQ_RETURN-Handshake restauriert Kontext beim Retire und hat
+Priorität vor neuer IRQ. Test je 59 Checks in direktem und
+synchronem ROM-Modus inklusive AMD+jump, held M-RMW, PC-Wrap,
+Reset und Classic-Mode. Mutation pre-retire capture FAIL.
+Gesamtregression Exit 0. Noch nicht an den IRQ-Controller im
+Top oder reale MMIO-/Eventquellen angeschlossen.

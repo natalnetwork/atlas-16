@@ -174,3 +174,7 @@ HPS-geladener CPU-/Bank-/Blitter-End-to-End-Test mit zwei Chips.
 ## 2026-12-26 — M4a1
 Separater Hack+-IRQ-Controller mit 8 Quellen, Pending/Mask/Vektoren,
 Priorität, Set-Wins-W1C und nonnested Entry-/Return-Handshakes.
+
+## 2026-12-26 — M4a2
+Optionaler präziser CPU IRQ-Kontext mit Retirement-Gate,
+Post-Retirement A/D/PC, nonnested Entry, MMIO-Return-Handshake.

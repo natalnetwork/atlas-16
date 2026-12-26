@@ -94,3 +94,23 @@ request, not a context restore or state clear; CPU must later assert
 return_commit precisely when context is restored. Context A/D/PC
 and CPU gate implementation follow separately. Mode reset/Classic
 clear/inhibit all controller state. No kernel ABI declared final.
+
+## M4a2 — proposed precise CPU entry/return
+
+Optional CPU parameter IRQ_EXT (default 0) and mode gate. A normal
+retiring instruction always performs its normal M-write (old A
+address, result). If irq_valid at that retirement, save **post-
+retirement** A and D and normal next PC (taken branch uses old A,
+increment wraps at 15 bits), then replace PC with vector. Handler
+begins with these post-retirement A/D; one context only. No interrupt
+entry on FETCH, hold, unresolved bank access or bank fault.
+IRQ_RETURN is an ordinary Hack+ MMIO write: at that instruction's
+retirement, restore saved A/D/PC instead of handler next-state;
+the return-register MMIO store is still performed. Return has
+priority over new entry; no nested entry while context held.
+CPU/loader reset invalidates context and resets the connected
+controller to avoid orphan in_service; board/mode reset also.
+No new instruction encoding, no change to Classic assembler.
+CPU still needs actual top/controller integration after independent
+instruction traces. IRQ_CTRL/MASK/vector writes cannot trigger entry
+on their own retirement because controller suppresses irq_valid.

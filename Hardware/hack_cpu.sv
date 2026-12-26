@@ -137,7 +137,8 @@ module hack_cpu
     import hack_cpu_pkg::*;
 #(
     parameter integer SYNC_ROM = 0, // 1: alternate synchronous fetch and execute
-    parameter integer STALLABLE = 0 // 1: external hold freezes both phases
+    parameter integer STALLABLE = 0, // 1: external hold freezes both phases
+    parameter integer IRQ_EXT = 0 // 1: optional precise Hack+ IRQ context
 )(
     input  logic        clk,
     input  logic        rst,          // synchroner Reset (active high)
@@ -153,6 +154,14 @@ module hack_cpu
     output logic        mem_read_intent,   // C instruction selects M, not a bus strobe
     output logic        mem_write_intent,  // C destination M, not a bus strobe
     output logic        retire,            // commit on next rising edge
+    // Optional IRQ handshake; disabled at elaboration unless IRQ_EXT=1.
+    input  logic        irq_mode,           // Hack+ only
+    input  logic        irq_valid,
+    input  logic [14:0] irq_vector,
+    output logic        irq_accept,
+    input  logic        irq_return_request,
+    output logic        irq_return_commit,
+    output logic        irq_context_valid,
     // Program Counter
     output logic [14:0] pc            // 15-bit PC (max. 32K Instruktionen)
 );
@@ -246,35 +255,44 @@ module hack_cpu
     logic jump_taken;
     assign jump_taken = (inst_type == C_INST) && do_jump;
 
-    // -------------------------------------------------------------------------
-    // Register-Updates (synchron, flankengetriggert)
-    // -------------------------------------------------------------------------
+    // Normal post-retirement state, also saved on legal IRQ entry.
+    // Jump target and M write use OLD A; normal A/D result uses ALU-out.
+    wire [15:0] next_a=(inst_type==A_INST) ? {1'b0,instruction[14:0]} :
+                        (c.dest[2] ? alu_out : reg_a);
+    wire [15:0] next_d=(inst_type==C_INST&&c.dest[1]) ? alu_out : reg_d;
+    wire [14:0] next_pc=jump_taken ? reg_a[14:0] : reg_pc+15'd1;
+
+    logic [15:0] saved_a,saved_d;
+    logic [14:0] saved_pc;
+    logic context_valid;
+    wire irq_on=(IRQ_EXT!=0)&&irq_mode;
+    assign irq_context_valid=irq_on&&context_valid&&!rst;
+    assign irq_return_commit=irq_context_valid&&retire&&irq_return_request;
+    assign irq_accept=irq_on&&!rst&&retire&&!context_valid&&irq_valid&&!irq_return_commit;
+
     always_ff @(posedge clk) begin
-        if (rst) begin
-            reg_a  <= 16'h0000;
-            reg_d  <= 16'h0000;
-            reg_pc <= 15'h0000;
-        end else if (execute_en) begin
-            // A-Register:
-            //   A-Instruction: lade Instruktionswert (Bits 14:0)
-            //   C-Instruction mit dest[2]: lade ALU-Ausgabe
-            if (inst_type == A_INST)
-                reg_a <= {1'b0, instruction[14:0]};
-            else if (c.dest[2])
-                reg_a <= alu_out;
+        if(rst || !irq_on) begin
+            saved_a<=0;saved_d<=0;saved_pc<=0;context_valid<=0;
+        end else if(irq_return_commit) context_valid<=0;
+        else if(irq_accept) begin
+            saved_a<=next_a;saved_d<=next_d;saved_pc<=next_pc;
+            context_valid<=1;
+        end
+    end
 
-            // D-Register:
-            //   C-Instruction mit dest[1]: lade ALU-Ausgabe
-            if (inst_type == C_INST && c.dest[1])
-                reg_d <= alu_out;
-
-            // Program Counter:
-            //   Sprung: lade Register A (Sprungziel)
-            //   kein Sprung: inkrement
-            if (jump_taken)
-                reg_pc <= reg_a[14:0];
-            else
-                reg_pc <= reg_pc + 15'h0001;
+    // Interrupt entry occurs only after a normal retiring instruction;
+    // its memory write is unchanged. Return is the retiring IRQ_RETURN
+    // MMIO operation, not an instruction reinterpretation.
+    always_ff @(posedge clk) begin
+        if(rst) begin
+            reg_a<=0;reg_d<=0;reg_pc<=0;
+        end else if(execute_en) begin
+            if(irq_return_commit) begin
+                reg_a<=saved_a;reg_d<=saved_d;reg_pc<=saved_pc;
+            end else begin
+                reg_a<=next_a;reg_d<=next_d;
+                reg_pc<=irq_accept ? irq_vector : next_pc;
+            end
         end
     end
 

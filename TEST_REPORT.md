@@ -333,3 +333,15 @@ sperrt Controller. Mutation ACK gewinnt FAIL bei Check46.
 Test in Tools/test_hack_rtl.py aufgenommen; neue Bench separat
 ausgeführt, vollständige Regression vorheriger M3e18 PASS.
 Kein CPU-Kontext oder physischer IRQ-Pfad implementiert.
+
+## 2026-12-26 — M4a2 präziser IRQ-CPU-Kontext
+`tb_hack_irq_cpu` SYNC=0 und SYNC=1 je 59 Checks PASS.
+Held simultaneous AMD+M-Write and taken jump, old-A store,
+post-retire A/D/nextPC, handler overwrite then restore, no nesting,
+IRQ on A-instruction at PC wrap, Classic gate, reset midhandler,
+held M+1 RMW with resolved late data and taken jump. Mutation
+sichert vor statt nach Retire: FAIL beim ersten Return.
+`python3 Tools/test_hack_rtl.py` full regression including IRQ,
+41.155 classic vector checks, XSD-Top, graphics old fixture PASS.
+MemoryMap/Input/Assembler/Runtime/Video-Diagnose/XSD fast tests PASS.
+Keine CPU-IRQ-Top-Anbindung oder physische FPGA-Abnahme.

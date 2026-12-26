@@ -30,3 +30,7 @@ Release 1.0 friert die vollständige vorgesehene Hack+-Hardware ein (CPU/Classic
 M4a1 isolierter IRQ-Controller logisch PASS. Vorgeschlagene MMIO-
 Adresse 0x6470–647F ist reserviert; M4a2 CPU-Kontext und canonical
 MMIO-Integration folgen vor Kernel-ABI.
+
+M4a2 präziser CPU-IRQ-Kontext isoliert logisch PASS. M4a3
+kanonische IRQ-MMIO-Allokation, controller/CPU und Timer-/VBlank-/
+Blitter-Ereignisse in Hack+-Top verbinden, echtes ISR-Programm.
