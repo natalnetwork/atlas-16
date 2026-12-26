@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False):
+    filesystem = filesystem or directory
     storage = storage or filesystem
     services = services or storage
     output = Path(output)
@@ -58,6 +59,9 @@ def build_boot(output, services=False, storage=False, filesystem=False):
     source = source.replace("{{STORAGE_NEXT}}", "FS_STEP" if filesystem else "KEY_POLL")
     if filesystem:
         source += "\n" + (ROOT / "Software/os/filesystem.asm").read_text()
+    source = source.replace("{{DIRECTORY_DISPATCH}}", "@44\nD=M\n@7\nD=D-A\n@DIR_WAIT\nD;JEQ\n@44\nD=M\n@1\nD=D-A\n@FS_WAIT\nD;JEQ\n@43\nD=M\n@2\nD=D-A\n@DIR_BEGIN\nD;JEQ" if directory else "")
+    if directory:
+        source += "\n" + (ROOT / "Software/os/fs_directory.asm").read_text()
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)
@@ -77,5 +81,6 @@ if __name__ == "__main__":
     cli.add_argument("--services", action="store_true", help="include cooperative keyboard and timer HAL")
     cli.add_argument("--storage", action="store_true", help="include read-only sector HAL (implies services)")
     cli.add_argument("--filesystem", action="store_true", help="include AtlasFS superblock probe (implies storage)")
+    cli.add_argument("--directory", action="store_true", help="include AtlasFS full directory validation (implies filesystem)")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory), sort_keys=True))

@@ -4,6 +4,7 @@
 // 45 total,46 directory sectors,47 entries,48 data start,49 dir checksum.
 // 50..53 private pointer, sum, remainder, calculated directory sectors.
 (FS_STEP)
+{{DIRECTORY_DISPATCH}}
 @44
 D=M
 @1

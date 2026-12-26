@@ -237,3 +237,56 @@ writes, busy direct-sector ownership preserved, host error retained,
 keyboard and timer continue. The three prior ROMs are byte-identical.
 Header success is not a mounted directory; see
 `Doc/ATLAS_FS_MOUNT_PLAN.md` for downstream gates.
+
+## Optional M6b2 AtlasFS full directory gate
+
+    python3 Tools/build_atlas_os_boot.py --directory build/atlas-fs-dir
+    python3 Tools/test_atlas_os_boot.py --directory
+    python3 Tools/test_atlasfs_guest_parser.py
+
+This implies the filesystem/storage/services profiles. After command
+1 has produced status 2 (header valid), command 2 validates the
+**whole directory**. New command/status semantics for this profile:
+RAM43=2 requests directory validation, RAM44=7 means directory busy,
+RAM44=8 means every directory entry and directory checksum are valid.
+Command 2 without a valid header is rejected (status 5). A new header
+probe invalidates prior directory status; failures clear header
+metadata. Status 8 does not verify the actual contents or backing
+length of file extents and does not authorize file execution.
+RAM54..90 are reserved private directory validation scratch; prior
+stack and sector buffer locations remain unchanged.
+
+The native guest reads only the declared directory LBAs 1..N through
+the cooperative sector HAL, validating one sector at a time. It
+accumulates modulo-65536 checksum; checks exact active/unused entry
+markers, reserved fields, packed canonical ASCII name bytes and
+zero padding; compares names low-byte-first across sectors; computes
+ceil(unsigned 32-bit file byte length / 512) using only Hack arithmetic;
+rejects signed overflow, noncanonical empty files, holes, overlap,
+and out-of-range extents *before* adding count to the cursor. Final
+directory checksum, remaining entry count and final data cursor
+must all match the previously validated header. No data extent is read
+by this phase, and no disk write path exists.
+
+The caller remains responsible for serialized sector/filesystem
+requests; an overlapping filesystem command during a header/directory
+request is discarded rather than interrupting the owned read. Keyboard
+polling continues between sector parses; the timer ISR is enabled
+throughout. Without `--directory`, all earlier ROM profiles should
+remain byte-identical.
+
+M6b2 verification: original header-only ROM RED rejected directory
+command (exit 1). GREEN final 2,652-word directory ROM,
+**84,174 actual full-top RTL checks**, exit 0. 18 directory fixtures from
+the canonical packer (empty, 32-bit file lengths, cross-sector ordering,
+maximum 256 entries / 16 sectors) plus re-signed malformed markers,
+packed characters/padding, duplicate/cross-sector unsorted names,
+overlap, size/count/overflow, empty extent, trailing slot, final cursor,
+checksum and host error. All outcomes matched; no data LBA or write
+commands, competing filesystem commands could not abandon in-flight
+header/directory reads. Independent Hack oracle **168 fixtures**
+including deterministic randomized metadata corruptions against host
+validator and maximum volume; dense 16-long-name sector executed
+35,146 oracle instructions, not a physical timing guarantee. All four
+earlier ROMs byte-identical; host codec regression 10 groups PASS.
+No physical HPS/SD or file contents validated.

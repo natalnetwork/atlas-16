@@ -52,6 +52,14 @@ writable revision and power-loss recovery protocol.
 
 ## M6b3 (bounded lookup and read)
 
+Suggested independent subgates: (a) canonical name lookup during a
+second complete verified directory scan (retain candidate extent only
+privately until all entries and checksum pass); (b) a bounded initial
+file reader with explicitly reserved staging RAM, validating the whole
+file checksum and EOF padding before availability, including zero-length
+files. For larger files, design streaming checks separately before
+expanding the limit. No implicit application memory reservation.
+
 - Lookup by canonical name after a valid directory. Either stream
   directory again or use a specifically reserved metadata cache; do not
   consume application stack or RAM implicitly. Validate lookup result

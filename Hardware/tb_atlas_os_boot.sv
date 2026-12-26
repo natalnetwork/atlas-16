@@ -1,7 +1,7 @@
 // Physical-wrapper CPU/ROM/IRQ/banked framebuffer integration with synthetic DDR.
 // Both modes use the identical assembled ROM via host loader. No physical RAM access.
 `timescale 1ns/1ps
-module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0);
+module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1);
     reg clk=0;always #10 clk=~clk;
     reg [1:0] key=2'b10;reg [3:0] sw=0;
     reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -18,6 +18,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
     reg [15:0] words[0:8191],expected[0:8191],rom[0:ROM_WORDS-1];
     string rom_path,screen_path,fs_path;
     reg [15:0] fs_headers[0:3071];
+    reg [15:0] dir_images[0:DIR_CASES*4353-1];
+    string dir_path;
     function automatic [15:0] word_value(input [25:0] address);
         word_value=address<8192 ? words[address] : 16'h0000;
     endfunction
@@ -240,6 +242,61 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             submit_mount(2);mount_status(5);header_metadata_zero();
         end
     endtask
+    task directory_test(input logic plus);
+        integer id,idx,base,dirs,lba,k,limit,old_writes,old_irq;
+        reg [15:0] expected_status;
+        begin
+            old_writes=guest_storage_writes;old_irq=irq_returns;
+            submit_mount(2);mount_status(5);header_metadata_zero();
+            if(!plus)begin
+                submit_mount(1);mount_status(3);header_metadata_zero();
+                ck(guest_storage_writes==old_writes,"Classic directory isolated");
+            end else begin
+                id=7;
+                for(idx=0;idx<DIR_CASES;idx=idx+1)begin
+                    base=idx*4353+1;expected_status=dir_images[base-1];dirs=dir_images[base+6];
+                    submit_mount(1);mount_status(1);claim_sector(0,id);id=id+1;
+                    if(idx==0)begin
+                        submit_mount(2);mount_status(1);
+                        ck(dut.ram_inst.ram[31]==1,"overlap cannot abandon active header");
+                    end
+                    for(k=0;k<256;k=k+1)begin host_write(23,k);host_write(24,dir_images[base+k]);end
+                    host_write(22,2);mount_status(2);
+                    submit_mount(2);mount_status(7);
+                    lba=1;
+                    // Supply only declared directory LBAs, no data extents.
+                    while(lba<=dirs&&dut.ram_inst.ram[44]==7)begin
+                        @(negedge clk);ha=16;#1;limit=0;
+                        while(!(hr&1)&&dut.ram_inst.ram[44]==7&&limit<200000)begin tick;limit=limit+1;end
+                        ck(limit<200000,"bounded directory sector progress");
+                        if(dut.ram_inst.ram[44]==7)begin
+                            claim_sector(lba,id);id=id+1;
+                            if(idx==0&&lba==1)begin
+                                submit_mount(1);mount_status(7);
+                                ck(dut.ram_inst.ram[31]==1,"overlap cannot abandon active directory");
+                            end
+                            if(expected_status==3)host_write(22,32'h00005a03);
+                            else begin
+                                for(k=0;k<256;k=k+1)begin host_write(23,k);host_write(24,dir_images[base+256*lba+k]);end
+                                host_write(22,2);
+                            end
+                            lba=lba+1;
+                            // Allow parse/next request or terminal state.
+                            repeat(200)tick;
+                        end
+                    end
+                    mount_status(expected_status);
+                    if(expected_status==8)begin
+                        ck(lba==dirs+1,"all declared directory sectors consumed");
+                        ck(dut.ram_inst.ram[45]===dir_images[base+4]&&dut.ram_inst.ram[47]===dir_images[base+7],"validated metadata retained");
+                    end else header_metadata_zero();
+                    @(negedge clk);ha=16;#1;ck(hr==32'h20,"directory releases transport, no data request");
+                    $display("directory fixture=%0d result=%0d",idx,expected_status);$fflush();
+                end
+                ck(irq_returns>old_irq,"timer continues during directory validation");
+            end
+        end
+    endtask
     task boot_mode(input logic plus,input logic fault);
         integer old_retired,old_writes,i,limit;
         begin
@@ -275,7 +332,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end else ck(words[0]==16'h5aa5,"injected failed clear detected");
             repeat(20)tick;
             ck(dut.ram_inst.ram[16]==(fault?16'h16ff:plus?16'h1601:16'h1602),"idle status stable");
-            if(SERVICES&&!fault)begin service_test(plus);if(STORAGE)storage_test(plus);if(FILESYSTEM)filesystem_test(plus);end
+            if(SERVICES&&!fault)begin service_test(plus);if(STORAGE)storage_test(plus);if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end
             else begin
                 ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0,"IRQ remains masked");
                 if(fault)ck(dut.ram_inst.ram[20]==0,"failure never activates services");
@@ -286,7 +343,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
     initial begin
         if(!$value$plusargs("ROM=%s",rom_path)||!$value$plusargs("SCREEN=%s",screen_path))$fatal(1,"missing fixture");
         $readmemh(rom_path,rom);$readmemh(screen_path,expected);
-        if(FILESYSTEM)begin if(!$value$plusargs("FS_HEADERS=%s",fs_path))$fatal(1,"missing filesystem fixtures");$readmemh(fs_path,fs_headers);end
+        if(FILESYSTEM&&!DIRECTORY)begin if(!$value$plusargs("FS_HEADERS=%s",fs_path))$fatal(1,"missing filesystem fixtures");$readmemh(fs_path,fs_headers);end
+        if(DIRECTORY)begin if(!$value$plusargs("DIR_IMAGES=%s",dir_path))$fatal(1,"missing directory fixtures");$readmemh(dir_path,dir_images);end
         repeat(4)tick;@(negedge clk);port_rst=0;enable_request=1;tick;@(negedge clk);enable_request=0;
         ck(enabled&&!config_rejected,"synthetic verified capability");
         boot_mode(0,0);
@@ -294,5 +352,5 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
         boot_mode(1,1);
         $display("PASS Atlas guest cold bootstrap %0d checks",checks);$finish;
     end
-    initial begin #120000000;$fatal(1,"boot timeout");end
+    initial begin #500000000;$fatal(1,"boot timeout");end
 endmodule
