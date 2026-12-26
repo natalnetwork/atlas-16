@@ -118,3 +118,7 @@ Qsys generator output must pass before any board wrapper is signed off.
 M3h3a actual Atlas top opt-in guarded DDR path simulated. Next full
 frame/audio/sprite loaded throughput simulation; generated board wrapper,
 boot reservation, physical DDR test and HPS bridge readiness still open.
+
+M3h3b full simulated mixed-master frame/PCM/sprite load miss-free at
+synthetic DDR profile 4+jitter. Actual generated system and physical
+DDR Linux-load measurements remain gating steps.

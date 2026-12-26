@@ -271,3 +271,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 ## 2026-12-26 · M3h3a
 - HPS-DDR3 als optionale Variante im echten Atlas-Top eingebunden. Lokaler FPGA-Reset verwirft ausschließlich alte Client-Antworten, während der HPS-Guard akzeptierte Zugriffe ausführt. CPU-Bänke, Blitter, Video und Reset-Isolation im unabhängigen nativen Speichermodell geprüft.
+
+## 2026-12-26 · M3h3b
+- Vollständige DDR3-Simulation mit VGA, 16 Sprites, vier PCM-Kanälen und zwei konkurrierenden Busmastern (524.288 geprüfte Bildpixel, null Aussetzer bei definiertem Latenzmodell). Qsys-Lite-Kompatibilität aus realem Generatorprotokoll nachgebessert.

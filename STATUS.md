@@ -578,3 +578,12 @@ reset drains accepted old replies without resetting HPS, matching peer
 reset closes client. Actual CPU bank/blitter/video test 1,917 checks
 PASS and direct bridge 27 checks. No actual generated HPS system or
 Linux-reserved physical memory access claimed.
+
+## 2026-12-26 — M3h3b protected DDR model full video/audio/sprite load
+
+Four complete frames, 524,288 pixels, zero missed pixels, 5,568,435
+raster checks, four PCM voices x3,225 samples, 16 sprites in color,
+two saturated read contenders. Q16 native artificial delay 4 plus
+0–6 cycles jitter with waitrequest; actual HPS DDR performance unknown.
+Real Qsys HF1 recognizes both custom IPs and the guard, mailbox optional
+latency property removed for standard generation (HF2 retry pending).

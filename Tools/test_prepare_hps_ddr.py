@@ -37,7 +37,9 @@ def main():
         tcl=(out/'ip/atlas_hps_ddr_guard/atlas_hps_ddr_guard_hw.tcl').read_text()
         assert 'add_interface_port ddr_ctrl port_reset_active port_reset_active Output 1' in tcl
         assert (out/'ip/atlas_hps_avalon_agent/atlas_hps_avalon_agent_hw.tcl').is_file()
-        assert 'ANALYZE_HDL' not in tcl and 'ANALYZE_HDL' not in (out/'ip/atlas_hps_avalon_agent/atlas_hps_avalon_agent_hw.tcl').read_text()
+        agent_tcl=(out/'ip/atlas_hps_avalon_agent/atlas_hps_avalon_agent_hw.tcl').read_text()
+        assert 'ANALYZE_HDL' not in tcl and 'ANALYZE_HDL' not in agent_tcl
+        assert 'minimumResponseLatency' not in agent_tcl and 'waitrequestAllowance' not in agent_tcl
         for role,port,direction,width in [('address','av_address','Output',27),('burstcount','av_burstcount','Output',8),('read','av_read','Output',1),('write','av_write','Output',1),('writedata','av_writedata','Output',256),('byteenable','av_byteenable','Output',32),('waitrequest','av_waitrequest','Input',1),('readdata','av_readdata','Input',256),('readdatavalid','av_readdatavalid','Input',1)]:
             assert f'add_interface_port ddr_master {port} {role} {direction} {width}' in tcl,(role,port)
         assert 'ddr_master addressUnits WORDS' in tcl and 'ddr_master burstcountUnits WORDS' in tcl

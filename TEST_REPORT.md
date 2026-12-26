@@ -759,3 +759,24 @@ M3h3a complete legacy/full host RTL regression rerun:
 reset source assertion now requires the optional HPS peer-reset term;
 Classic and XSD fixtures continue passing. Separate DDR top test is not
 physical FPGA proof.
+
+### M3h3b — four complete DDR-model frames with mixed masters
+
+`tb_vga_ddr_audio_sprite_pipeline` at Q16 / synthetic READ_DELAY=4
+(with native waitrequest and deterministic 0–6 cycle added jitter):
+5,568,435 raster checks; four frames 524,288 image pixels, all correct,
+0 misses, 179,621 protected native line reads. Color frame under load:
+65,536 video word responses, 2,048 sprite tile words (16 sprites),
+24,599/24,598 competing master responses; four PCM voices each 3,225
+samples at exact period, 12,900 audio checks, no underrun. Independent
+native memory data pattern and pixel/PCM/sprite scores. This establishes
+simulated scheduling at the stated artificial latency only. Real HPS
+DDR QoS, contention under Linux, and physical timing remain unmeasured.
+
+### M3h2c-R2-HF2
+Real HF1 generation elaborated DDR guard correctly, mailbox Tcl aborted
+at unsupported `minimumResponseLatency`. Remove that optional property
+and the optional default-zero `waitrequestAllowance`; explicit RTL still
+controls the response latency and acceptance. Source discovery checks,
+ordered Avalon agent 1274 checks, 15329 C/Avalon/RTL and 15325 raw co-sim
+PASS. Actual generator rerun pending.

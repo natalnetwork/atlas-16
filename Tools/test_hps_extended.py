@@ -25,8 +25,8 @@ def main():
     assert "slave addressUnits WORDS" in tcl
     assert "slave maximumPendingReadTransactions 1" in tcl
     assert "slave maximumPendingWriteTransactions 1" in tcl
-    assert "slave minimumResponseLatency 1" in tcl
-    assert "slave waitrequestAllowance 0" in tcl
+    assert "slave minimumResponseLatency" not in tcl # Not supported by Quartus Lite/Standard Qsys 25.1
+    assert "slave waitrequestAllowance" not in tcl # default zero; actual RTL explicitly holds waitrequest
     with tempfile.TemporaryDirectory(prefix="atlas-hps-extended-") as directory:
         work=Path(directory)
         subprocess.run(["python3",str(ROOT/"Tools/prepare_extended_hps.py"),str(work/"derived")],check=True)

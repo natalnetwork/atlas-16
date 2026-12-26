@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Four full VGA frames; synthetic native DDR latency plus all five masters."""
+from pathlib import Path
+import argparse,subprocess,tempfile
+ROOT=Path(__file__).resolve().parents[1]
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--read-delay',type=int,default=4);a=p.parse_args()
+    if not 0<=a.read_delay<=128:p.error('synthetic read delay outside 0..128 cycles')
+    hw=ROOT/'Hardware';tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl';name='tb_vga_ddr_audio_sprite_pipeline'
+    with tempfile.TemporaryDirectory() as d:
+        out=Path(d)/'load.vvp'
+        sources=sorted(x for x in hw.glob('*.sv') if not x.name.startswith('tb_'))
+        subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-s',name,'-I',str(hw),f'-P{name}.READ_DELAY={a.read_delay}','-o',str(out),*map(str,sources),str(hw/f'{name}.sv')],check=True)
+        subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(out)],check=True)
+if __name__=='__main__':main()

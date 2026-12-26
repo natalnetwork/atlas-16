@@ -29,8 +29,6 @@ set_interface_property slave addressUnits WORDS
 set_interface_property slave addressAlignment NATIVE
 set_interface_property slave maximumPendingReadTransactions 1
 set_interface_property slave maximumPendingWriteTransactions 1
-set_interface_property slave minimumResponseLatency 1
-set_interface_property slave waitrequestAllowance 0
 set_interface_property slave ENABLED true
 add_interface_port slave avs_address address Input 5
 add_interface_port slave avs_writedata writedata Input 32
