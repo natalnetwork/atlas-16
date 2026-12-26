@@ -66,3 +66,33 @@ qualified reset to both audio mailbox domains. Not yet generated.
 Verify ADV7513 I²C audio/HDMI mode via data sheet, one I²C owner,
 physical audio pins plus actual audio-capable sink. Existing
 graphics/RAM diagnostic project remains unchanged and separate.
+
+## M4b2a — qualified board-facing I2S link
+
+`atlas_hdmi_audio_link.sv` accepts an externally generated PLL MCLK
+and lock. Loss of lock (even with the MCLK stopped) immediately asserts
+both transport resets; deassertion is synchronized separately in each
+clock domain. System readiness waits for actual audio-clock reset
+release synchronized back to the system. Clock-loss fault is a single
+system-domain event after a qualified link; board reset is not a fault.
+MCLK is forwarded without fabric lock-gating; BCLK/LRCLK/SDATA are idle
+on unqualified audio reset. The receiver must not consider an interrupted
+frame valid. Coherent fresh samples are checked after restart. This
+block is not itself an FPGA PLL or an ADV7513 register owner.
+
+Next audio-specific diagnostic (separate from HF2): generate actual
+Altera PLL IP for 50 MHz reference / 12.288 MHz out / locked output and
+check generated frequency and fitter/time constraints; map HDMI_I2S0
+T13, HDMI_MCLK U11, HDMI_LRCLK T11, HDMI_SCLK T12 with LVTTL per board
+manual, never use GPIO0. Configure a single owner of HDMI I2C, not
+both HPS and fabric. Review transmitter setup against ADI
+[ADV7513 Programming Guide Rev B, sections 4.4.1–4.4.3 and table 55](https://www.analog.com/media/en/technical-documentation/user-guides/ADV7513_Programming_Guide.pdf).
+Planned fields: 0x01–03 N=6144 for nominal 48kHz, 0x0A auto CTS + I2S
++ 256fs ratio, 0x0B rising sample edge/external MCLK enable and SPDIF off,
+0x0C I2S0 only with standard I2S alignment and programmed rate,
+0x14 word length code 2, 0x15 fs code 2 and preserve RGB input ID;
+0x73 channel count two, 0x76 stereo speaker mapping; 0x44 audio
+sample/NCTS packet enables (retain legitimate nonaudio packet flags),
+0xAF HDMI mode. Verify packet defaults/reserved fields and exact register
+values, programming order, actual sink EDID/audio ability; do not change
+HF2's as-yet-unverified video script or claim a physical sound result.

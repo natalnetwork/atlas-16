@@ -325,3 +325,13 @@ Underflows/Tile-Fehler/Protokollfehler, max Refresh 267 Takte. Logischer
 M3f Grafik-/Sprite-/PCM-Lastmeilenstein bestanden. Physisches FPGA-Fit,
 RAM-Inferenz/CDC/Timing sowie reale Video-/SDRAM-/HDMI-Audio-Abnahme
 bleiben offen; HF2-Nutzer-Quartus-Bericht noch ausstehend.
+
+## 2026-12-26 — M4b2a (HDMI-I2S Link und PLL-Lock-Sicherheit)
+Board-facing digitales I2S-Linkmodul mit externem PLL-MCLK, Lock-Reset
+für beide CDC-Domänen, Readiness erst nach tatsächlichen Audio-Takten,
+MCLK ungegatet, I2S idle bei Lockverlust, einzelner Lockverlust-Event,
+frische kohärente Samples nach Restart. 6708/6807 Checks bei 10/41 und
+34/14 ns, bewusst gestoppter PLL-Takt und Relock vor Taktrückkehr, PASS;
+Mutation ohne Audio-Ready-Abgleich FAIL. Offizielles ADV7513 Audio-
+Registerfeldprofil dokumentiert. Kein tatsächlicher PLL-IP-Build oder
+I2C/Pin-/HDMI-Sink-Test, HF2 Video-Diagnose unverändert.

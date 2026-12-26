@@ -469,3 +469,13 @@ Physical 32 RAM-bank inference, CDC, time closure and board test open.
 
 Renderer opacity scoreboard: 12,153,147 checks, independent
 background before sprite overlay, 262144 pixels and 6 deliberate misses.
+
+## 2026-12-26 — M4b2a qualified digital HDMI audio link
+`tb_atlas_hdmi_audio_link` 6708/6807 checks at 10/41 and 34/14 ns
+half periods: MCLK forwarding, zero BCLK/data and idle LRCLK during
+unqualified lock/reset, decode coherent fresh left/right 16-bit
+samples, one fault on lock loss with MCLK stopped, no readiness before
+actual MCLK activity on relock, no repeated fault or stale audio after
+restart, board reset no fault. Mutating ready to depend solely on the
+system reset fails the stopped-MCLK relock check. Actual PLL/sink not
+tested; this is board-facing digital logic only.

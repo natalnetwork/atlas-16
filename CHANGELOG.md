@@ -210,3 +210,7 @@ vollständige isolierte Snapshot/Fetcher/Cache/Compositor-Pipeline.
 Actual Hack+ top: 16 tagged sprites, fifth shared XSD read master,
 background opacity, real CPU-MMIO/HDMI sprite test; four-frame
 VGA + 4 PCM + 16 sprite + two saturated contenders logical PASS.
+
+## 2026-12-26 — M4b2a
+Qualified external audio PLL/I2S link, two-domain reset, clock loss
+fault and tested coherent relock; actual board PLL/I2C work next.

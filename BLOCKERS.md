@@ -141,3 +141,6 @@ physische 32 Tile-RAMs/CDC-/Pixel-Timing offen.
 M3f4: Top-/Fünf-Master-XSD-/Sprite-/PCM-Lasttests logisch PASS.
 32 Tile-RAMs und CDC/TimeQuest auf realem FPGA, physischer SDRAM-
 /HDMI-Test und HDMI-Audio-PLL/I2C unverändert offen.
+
+M4b2a: Board-facing I2S-Transport mit Lock/Reset/Restart digital PASS;
+Quartus PLL-IP, I2S-Pins/SDC, ADV7513 I2C und HDMI-Sink-Test offen.

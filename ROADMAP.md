@@ -49,3 +49,6 @@ in echten Top und VGA+PCM+Sprite shared-XSD-command load.
 M3f4 actual Top + 256-Farben/16-Sprite/4-PCM/2-Contender-XSD-Test
 logisch PASS. Nächstes: physische Video-/XSD-Diagnose und M4b2
 HDMI-Audio-Clock/Boardtransport, danach restliche Peripherie.
+
+M4b2a qualified digital HDMI audio link PASS; M4b2b actual PLL
+IP and audio-enabled transmitter diagnostic separate from HF2.
