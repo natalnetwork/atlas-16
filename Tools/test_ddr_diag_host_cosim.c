@@ -11,6 +11,7 @@ int main(void){
     /* Synthetic bench capability only: never a physical boot reservation. */
     atlas_ddr_window_proof p={.byte_base=0x08000000,.size_bytes=0x08000000,.kernel_reserved=true,.no_map=true,.exclusive_owner=true,.bridge_ready=true,.firmware_clear=true,.verified_bitstream=true};atlas_ddr_diag_stats stats;
     CHECK(tx(2,0,0)==0&&tx(2,1,0)==0);
+    atlas_ddr_probe_result probe;CHECK(atlas_ddr_diag_probe(bus,&probe)==ATLAS_DDR_OK&&probe.line_base==0&&writes==0);
     p.no_map=false;CHECK(atlas_ddr_diag_arm(&s,bus,p,50)==ATLAS_DDR_PROOF_MISSING&&writes==0);p.no_map=true;
     CHECK(atlas_ddr_diag_arm(&s,bus,p,50)==ATLAS_DDR_OK);CHECK(tx(2,2,0)==1&&tx(2,0,0)==0&&tx(2,1,0)==0);
     CHECK(atlas_ddr_diag_start(&s,50)==ATLAS_DDR_OK);CHECK(tx(2,0,0)==256&&tx(2,1,0)==16);

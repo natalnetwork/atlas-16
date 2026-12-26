@@ -18,6 +18,17 @@ static bool closed(uint32_t st){return (st&(ACTIVE|Q|DRAINED|VERIFIED|HOLD|TRANS
 static bool armed(uint32_t st){return (st&(ACTIVE|DRAINED|VERIFIED|REJECT|HOLD|TRANSITION))==(ACTIVE|DRAINED|VERIFIED|HOLD);}
 static bool base_matches(atlas_ddr_diag_session *s){uint32_t base;return !s->bus.read(s->bus.context,LINE_BASE,&base)&&base==s->line_base;}
 
+atlas_ddr_diag_result atlas_ddr_diag_probe(atlas_sector_bus bus,atlas_ddr_probe_result *out){
+    if(!bus.read||!out)return ATLAS_DDR_ARGUMENT;
+    *out=(atlas_ddr_probe_result){0};
+    atlas_ddr_diag_result r=identity(bus);if(r!=ATLAS_DDR_OK)return r;
+    uint32_t first,base,last;
+    if(!read_status(bus,&first)||bus.read(bus.context,LINE_BASE,&base)||!read_status(bus,&last))return ATLAS_DDR_LINK_ERROR;
+    *out=(atlas_ddr_probe_result){last,base};
+    if(first!=last||last!=(0xd3000000u|Q|DRAINED|HOLD)||base)return ATLAS_DDR_BUSY;
+    return ATLAS_DDR_OK;
+}
+
 atlas_ddr_diag_result atlas_ddr_diag_arm(atlas_ddr_diag_session *s,atlas_sector_bus bus,atlas_ddr_window_proof proof,unsigned polls){
     if(!s||s->phase!=EMPTY||!bus.read||!bus.write||!polls||proof.size_bytes!=ATLAS_MEM_BYTES||proof.byte_base%32u||proof.byte_base>0x40000000u-ATLAS_MEM_BYTES)return ATLAS_DDR_ARGUMENT;
     if(!proof.kernel_reserved||!proof.no_map||!proof.exclusive_owner||!proof.bridge_ready||!proof.firmware_clear||!proof.verified_bitstream)return ATLAS_DDR_PROOF_MISSING;

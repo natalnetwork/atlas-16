@@ -29,6 +29,29 @@ out=$(cd "$out" && pwd -P)
     if [ -r "$root/proc/cmdline" ]; then tr ' ' '\n' < "$root/proc/cmdline" | grep -E '^(mem|memmap|cma)=' | tr '\n' ' ' || :;fi
     printf '\n'
     if [ -r "$root/proc/meminfo" ]; then grep -E '^(MemTotal|MemAvailable|MemFree|CmaTotal|CmaFree):' "$root/proc/meminfo" || :;fi
+    # Dedicated boot profile markers only; never export unrelated process
+    # names, environment variables, credentials or other file hashes.
+    rp=unavailable
+    if [ -r "$root/etc/atlas16-boot-profile" ]; then
+        x=$(cat "$root/etc/atlas16-boot-profile")
+        [ "$x" != diagnostic-ddr-v1 ] || rp=$x
+    fi
+    printf 'root-profile=%s\n' "$rp"
+    count=0;observed=0
+    for p in "$root"/proc/[0-9]*/comm;do
+        if [ -r "$p" ] && x=$(cat "$p" 2>/dev/null);then
+            observed=$((observed+1));[ "$x" != MiSTer ] || count=$((count+1))
+        fi
+    done
+    if [ "$observed" -gt 0 ];then printf 'mister-process-count=%s\n' "$count"
+    else printf 'mister-process-count=unavailable\n';fi
+    rbf=unavailable
+    if [ "$rp" = diagnostic-ddr-v1 ] && [ -f "$root/media/fat/menu.rbf" ] && command -v sha256sum >/dev/null 2>&1;then
+        if x=$(sha256sum "$root/media/fat/menu.rbf" 2>/dev/null);then
+            x=${x%% *};if printf '%s\n' "$x" | grep -Eq '^[0-9a-f]{64}$';then rbf=$x;fi
+        fi
+    fi
+    printf 'menu-rbf-sha256=%s\n' "$rbf"
     printf '\nFPGA bridge/manager state (read only):\n'
     found=0
     for p in "$root"/sys/class/fpga_bridge/*/state "$root"/sys/class/fpga_manager/*/state; do
@@ -48,7 +71,7 @@ else echo 'Synthetic fixture; no real boot log.' > "$out/boot-memory.txt";fi
 # properties; do not copy credentials, serial numbers or MAC addresses.
 (cd "$dt" && find . -type f | while IFS= read -r file;do
     case "$file" in
-        ./model|./compatible|./'#address-cells'|./'#size-cells'|./memory/*|./memory@*/*|./reserved-memory/*|*/phandle|*/linux,phandle|*/memory-region|*/compatible|*/status)
+        ./model|./compatible|./'#address-cells'|./'#size-cells'|./memory/*|./memory@*/*|./chosen/atlas16,boot-profile|./reserved-memory/*|*/phandle|*/linux,phandle|*/memory-region|*/compatible|*/status)
             # Memory/reserved-memory subtrees contain relevant topology;
             # do not collect unrelated data outside this explicit set.
             dest="$out/device-tree/${file#./}"

@@ -26,6 +26,10 @@ typedef struct {
 typedef struct {
     uint32_t position,written,verified,errors,first_addr,first_data,last_addr,last_data,phases;
 } atlas_ddr_diag_stats;
+/* Read-only identity + stable fully disabled guard probe. No write
+ * callback is required; result is not DDR ownership or access proof. */
+typedef struct {uint32_t status,line_base;} atlas_ddr_probe_result;
+atlas_ddr_diag_result atlas_ddr_diag_probe(atlas_sector_bus bus,atlas_ddr_probe_result *result);
 /* Single owner/session. An ambiguous ARM/START is never automatically
  * replayed. A finite retry count only bounds polling, never memory release. */
 atlas_ddr_diag_result atlas_ddr_diag_arm(atlas_ddr_diag_session *s,atlas_sector_bus bus,atlas_ddr_window_proof proof,unsigned polls);

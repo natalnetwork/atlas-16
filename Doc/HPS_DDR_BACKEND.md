@@ -398,3 +398,36 @@ non-bootable synthetic bitstream passed. Real RBF must be generated
 from the reviewed diagnostic SOF; no board boot proof yet. The builder
 never accesses block devices, never enables DDR, and cannot authorize
 physical memory use.
+
+### M3h4h — read-only physical mailbox probe prepared
+
+The R1 boot image contains the independently reviewed diagnostic RBF
+and the reserved-memory DT/root profile; the image was assembled and
+verified offline with exact bootloader/FAT file readback. Actual boot
+is still awaited.
+
+For the next stage the read-only HPS collector includes the dedicated
+profile markers, the count only of MiSTer processes (not other
+process names), and the diagnostic menu RBF checksum. The archive
+reviewer reports these as optional evidence. No automatic ownership
+determination or data access.
+
+The optional native read-only ARMv7 mailbox program accesses exactly
+the generated 0xFF209000 register aperture via O_RDONLY/O_SYNC and
+PROT_READ, with aligned 32-bit device reads and ARM memory barriers.
+Before even opening the character device, it requires the dedicated
+root+DT profile, DE10 model, fixed 128 MiB no-map DT window and owner,
+disabled MiSTer framebuffer/audio, stock lower-511-MiB command line
+and resource map, and enabled bridge/FPGA manager states. It reads
+only the identity/status/base words. The abstract probe accepts
+only stable DDR1 + AT16 ABI, disabled/held/quiescent/drained guard,
+zero staged/base/rejection and no active client. The callback has
+no write method; it cannot arm, start or revoke, and it maps no DDR
+data memory. The x86 build refuses even opening MMIO.
+
+11 probe mock cases, existing 80 host diagnostic control cases,
+actual C→Avalon→guard/DDR model co-simulation 59 checks (37 reads,
+4 writes, the writes belong only to the original simulated test),
+9 boot archive cases, and collector regression passed. The native
+program cross-compiles statically for ARMv7 hard-float, no interpreter;
+actual HPS invocation is gated on review of the real R1 boot report.

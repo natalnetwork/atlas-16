@@ -1,0 +1,113 @@
+/*
+ * Read-only HPS mailbox probe for the dedicated Atlas-16 diagnostic profile.
+ * The only MMIO aperture is the generated 0xFF209000/128-byte mailbox.
+ * No writable mapping, no DDR memory mapping, no ARM/START/REVOKE.
+ * This is intentionally NOT proof that the reserved data window is safe
+ * for writes. Boot evidence and owner review precede even this probe.
+ */
+#define _POSIX_C_SOURCE 200809L
+#define _FILE_OFFSET_BITS 64
+#include <errno.h>
+#include <fcntl.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <sys/utsname.h>
+#include <unistd.h>
+#include <stdbool.h>
+#include "atlas_ddr_diag_host.h"
+
+#if defined(__arm__) && !defined(__aarch64__)
+#define DT "/sys/firmware/devicetree/base"
+#define PROFILE "diagnostic-ddr-v1"
+#define MAILBOX_PHYS ((off_t)UINT64_C(0xff209000))
+#define MAP_SIZE 4096u
+
+static bool exact_file(const char *name,const void *want,size_t n){
+    unsigned char b[256];if(n>=sizeof(b))return false;
+    int fd=open(name,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
+    if(fd<0)return false;
+    size_t got=0;ssize_t k=0;
+    while(got<sizeof(b)&&(k=read(fd,b+got,sizeof(b)-got))>0)got+=(size_t)k;
+    bool ok=k==0&&got==n&&memcmp(b,want,n)==0;close(fd);return ok;
+}
+static bool memory_cmdline(void){
+    FILE *f=fopen("/proc/cmdline","r");if(!f)return false;
+    char b[4096];bool ok=fgets(b,sizeof(b),f)!=NULL;fclose(f);if(!ok)return false;
+    unsigned mem=0,map=0;
+    for(char *p=strtok(b," \t\r\n");p;p=strtok(NULL," \t\r\n")){
+        if(!strncmp(p,"mem=",4)){if(strcmp(p,"mem=511M"))return false;mem++;}
+        else if(!strncmp(p,"memmap=",7)){if(strcmp(p,"memmap=513M$511M"))return false;map++;}
+    }
+    return mem==1&&map==1;
+}
+static bool lower_system_ram(void){
+    FILE *f=fopen("/proc/iomem","r");if(!f)return false;
+    char b[512],name[128];unsigned long long lo,hi;unsigned ram=0;bool ok=true;
+    while(fgets(b,sizeof(b),f)){
+        if(sscanf(b," %llx-%llx : %127[^\n]",&lo,&hi,name)==3&&!strcmp(name,"System RAM")){
+            if(lo!=0||hi!=UINT64_C(0x1fefffff)){ok=false;break;}ram++;
+        }
+    }
+    fclose(f);return ok&&ram==1;
+}
+static bool boot_profile(void){
+    struct utsname u;
+    static const unsigned char reg[]={0x30,0,0,0,0x08,0,0,0};
+    static const unsigned char phandle[]={0,0,1,0};
+    static const char model[]="Terasic DE10-nano";
+    return uname(&u)==0&&!strncmp(u.machine,"armv7",5)
+        &&exact_file("/etc/atlas16-boot-profile",PROFILE "\n",sizeof(PROFILE))
+        &&exact_file(DT "/chosen/atlas16,boot-profile",PROFILE,sizeof(PROFILE))
+        &&exact_file(DT "/model",model,sizeof(model))
+        &&exact_file(DT "/reserved-memory/atlas16@30000000/reg",reg,sizeof(reg))
+        &&exact_file(DT "/reserved-memory/atlas16@30000000/no-map","",0)
+        &&exact_file(DT "/reserved-memory/atlas16@30000000/phandle",phandle,sizeof(phandle))
+        &&exact_file(DT "/atlas16-ddr-owner/memory-region",phandle,sizeof(phandle))
+        &&exact_file(DT "/atlas16-ddr-owner/compatible","natalnetwork,atlas16-ddr-owner\0",sizeof("natalnetwork,atlas16-ddr-owner"))
+        &&exact_file(DT "/MiSTer_fb/status","disabled\0",sizeof("disabled"))
+        &&exact_file(DT "/soc/spi@fff00000/spiusb@0/status","disabled\0",sizeof("disabled"))
+        &&memory_cmdline()&&lower_system_ram()
+        &&exact_file("/sys/class/fpga_bridge/br0/state","enabled\n",8)
+        &&exact_file("/sys/class/fpga_bridge/br1/state","enabled\n",8)
+        &&exact_file("/sys/class/fpga_bridge/br2/state","enabled\n",8)
+        &&exact_file("/sys/class/fpga_manager/fpga0/state","operating\n",10);
+}
+static int read_word(void *ctx,unsigned a,uint32_t *value){
+    /* All addresses word-indexed; no generic read operator. */
+    if(a!=0&&a!=1&&a!=11&&a!=30&&a!=31)return -1;
+    volatile const uint32_t *p=ctx;
+    __asm__ volatile("dmb sy" ::: "memory");
+    *value=p[a];
+    __asm__ volatile("dmb sy" ::: "memory");
+    return 0;
+}
+#endif
+int main(int argc,char **argv){
+    if(argc!=2||strcmp(argv[1],"--inspect-diagnostic-mailbox")){
+        fprintf(stderr,"usage: %s --inspect-diagnostic-mailbox\n",argv[0]);return 2;
+    }
+#if defined(__arm__) && !defined(__aarch64__)
+    if(geteuid()!=0||!boot_profile()){
+        fputs("FAIL: dedicated Atlas boot/kernel/resource/bridge markers not established; no MMIO opened.\n",stderr);return 3;
+    }
+    int fd=open("/dev/mem",O_RDONLY|O_SYNC|O_CLOEXEC|O_NOFOLLOW);
+    struct stat s;
+    if(fd<0||fstat(fd,&s)||!S_ISCHR(s.st_mode)){
+        fputs("FAIL: read-only /dev/mem unavailable.\n",stderr);if(fd>=0)close(fd);return 4;
+    }
+    void *p=mmap(NULL,MAP_SIZE,PROT_READ,MAP_SHARED,fd,MAILBOX_PHYS);close(fd);
+    if(p==MAP_FAILED){perror("read-only diagnostic mailbox mmap");return 4;}
+    atlas_sector_bus bus={p,read_word,NULL};atlas_ddr_probe_result result;
+    atlas_ddr_diag_result rc=atlas_ddr_diag_probe(bus,&result);
+    munmap(p,MAP_SIZE);
+    printf("probe_result=%d status=0x%08x line_base=0x%08x\n",rc,result.status,result.line_base);
+    if(rc!=ATLAS_DDR_OK){fputs("FAIL: not a stable disabled diagnostic mailbox; no MMIO writes.\n",stderr);return 5;}
+    puts("PASS: verified diagnostic identity, stable disabled guard, drained and quiescent; no MMIO writes. NOT authorization to access DDR data.");
+    return 0;
+#else
+    fputs("FAIL: this read-only probe runs only on the Cyclone V ARM HPS; no MMIO opened.\n",stderr);return 3;
+#endif
+}
