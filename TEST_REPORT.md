@@ -665,3 +665,13 @@ R2 PHY/worker/scanner preserved, two PHY simulations 102890 checks
 each, max refresh gap 168 cycles / 6.72us, max busy 85 cycles;
 768028 top/forwarded clock assertions, 917222 model checks. Actual
 25 MHz timing/board report not yet received.
+
+### M4c3d2 ordered HPS ROM loader
+
+Direct raw mailbox regression red for transient HALT, fixed 11
+checks and precise paired ROM write pulses. `Tools/test_hps_loader.py`
+strict C host fixture 98374 checks (32768-word full image) and
+actual C/Avalon/CPU co-simulation 131 checks; partial failed
+image did not execute, explicit RUN after full replacement.
+Actual storage top 50 checks including persistent hold throughout
+36 ROM writes. No generated HPS physical access.

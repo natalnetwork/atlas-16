@@ -15,12 +15,13 @@ module tb_atlas_storage_top;
     task ck(input logic yes,input string msg);begin checks=checks+1;if(yes!==1'b1)$fatal(1,"%s pc=%h",msg,dut.cpu_pc);end endtask
     task tick;begin @(posedge clk);#1;end endtask
     task host_write(input[4:0] a,input[31:0] d);begin @(negedge clk);ha=a;hd=d;hw=1;tick;@(negedge clk);hw=0;end endtask
-    task load_word(input[14:0] a,input[15:0] w);begin host_write(2,a);host_write(3,w);host_write(0,2);repeat(2)tick;end endtask
+    task load_word(input[14:0] a,input[15:0] w);begin host_write(2,a);host_write(3,w);host_write(0,2);repeat(2)tick;ck(dut.hps_cpu_halt&&dut.cpu_pc==0,"CPU held during every ROM word load");end endtask
     task mode_reset(input logic plus);begin @(negedge clk);key[0]=0;sw[0]=plus;repeat(4)tick;@(negedge clk);key[0]=1;repeat(8)tick;end endtask
     task host_read(input[4:0] a,input[31:0] d);begin
         @(negedge clk);ha=a;#1;ck(hr===d,"host register readback");
     end endtask
     task install;begin
+        host_write(0,4);repeat(4)tick;ck(dut.hps_cpu_halt,"loader hold persistent");
         // Program: wait for armed, request LBA 0x1234, wait for done,
         // select first/last read words and save in RAM 32/33.
         load_word(0,16'h6481);load_word(1,16'hfc10); // D=M
@@ -41,7 +42,7 @@ module tb_atlas_storage_top;
         load_word(30,16'h6485);load_word(31,16'hfc10);
         load_word(32,33);load_word(33,16'he308);
         load_word(34,34);load_word(35,16'hea87); // 0;JMP
-        host_write(0,1);
+        host_write(0,6);repeat(2)tick;ck(!dut.hps_cpu_halt,"RUN after complete image");
     end endtask
     initial begin
         repeat(5)tick;mode_reset(0);install;

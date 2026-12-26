@@ -493,3 +493,12 @@ last A6A5 -> E6A5 at 0x0399B877. No SDRAM PASS. Independent HDMI
 works; exact same scanner/controller at 25 MHz with safely rescaled
 refresh generated for discriminating timing versus other faults.
 25 MHz simulations PASS, actual compile/test pending.
+
+## 2026-12-26 — M4c3d2 (safe ordered HPS program loading)
+
+Persistent loader HALT, explicit RUN and one-shot snapshot ROM
+writes. C loader checks ABI, hold and staging readback before every
+word, no RUN after partial transfer failure. 98,374 host checks,
+131 actual C/Avalon/CPU/ROM co-sim checks and direct loader/CPU tests
+PASS. Generated physical HPS bridge and actual board loader pending.
+Full host RTL regression after loader fix: 70 PASS, exit 0.

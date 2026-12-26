@@ -3,7 +3,7 @@
 //
 // Ermöglicht dem Linux-HPS folgende Operationen:
 //   - Programme in den Instruction ROM laden (LOAD_ROM)
-//   - CPU zurücksetzen (RESET) / anhalten (HALT)
+//   - CPU zurücksetzen (RESET), Loader-Hold (HALT) und freigeben (RUN)
 //   - Echtzeituhr aktualisieren (RTC_UPDATE)
 //   - Eingabezustand schreiben (Tastatur, Maus, Gamepad)
 //
@@ -16,7 +16,7 @@
 //   Offset  Byte-Addr  Name          Beschreibung
 //   ──────────────────────────────────────────────────────────────────────────
 //   0x00    0x00       MB_CMD        Kommando (HPS → FPGA)
-//   0x01    0x04       MB_STATUS     Ausführungsstatus (FPGA → HPS)
+//   0x01    0x04       MB_STATUS     bit0 bestätigt; bit1 Loader-Hold aktiv
 //   0x02    0x08       MB_ADDR       ROM-Ladeadresse
 //   0x03    0x0C       MB_DATA       ROM-Ladedaten
 //   0x04    0x10       MB_RTC        Zeit gepackt: [23:16]=Std, [15:8]=Min, [7:0]=Sek
@@ -61,7 +61,7 @@ module hps_mailbox (
 
     // -------------------------------------------------------------------------
     // HPS-to-FPGA Lightweight Bridge (5-bit Wortadresse = 32 Register)
-    // Linux-Basisadresse: 0xFF200000
+    // Relative raw word interface. Physical extended aperture must be generated and verified.
     // -------------------------------------------------------------------------
     input  logic  [4:0] hps_addr,
     input  logic [31:0] hps_wdata,
@@ -127,6 +127,7 @@ module hps_mailbox (
     localparam logic [7:0] CMD_RTC_UPDATE = 8'h03;
     localparam logic [7:0] CMD_HALT       = 8'h04;
     localparam logic [7:0] CMD_RTC_DATETIME = 8'h05;
+    localparam logic [7:0] CMD_RUN        = 8'h06;
 
     // =========================================================================
     // Interne Register
@@ -151,6 +152,7 @@ module hps_mailbox (
             mb_status   <= 8'h00;
             mb_addr     <= '0;
             mb_data     <= '0;
+            cpu_rst<=0;cpu_halt<=0;rom_wr_en<=0;rom_wr_addr<=0;rom_wr_data<=0;
             mb_rtc      <= '0;
             mb_rtc_date <= {16'd2026,8'd1,8'd1};
             rtc_update<=0;rtc_update_date<=0;
@@ -163,9 +165,20 @@ module hps_mailbox (
             mb_pad_right<= 16'h8080;
             mb_pad_trg  <= 16'h0000;
         end else begin
-            // A genuine command write yields one pulse even if Avalon
-            // writes stay asserted on the following cycle. Staging data
-            // remains stable through the update edge.
+            // A genuine command write yields one pulse; a successive
+            // staging write cannot extend the prior command or alter its
+            // ROM payload. HALT is a persistent loader reset/hold until
+            // explicit RUN or board reset; RESET never releases it.
+            mb_cmd<=CMD_NONE;
+            cpu_rst<=hps_write&&hps_addr==0&&hps_wdata[7:0]==CMD_RESET;
+            rom_wr_en<=hps_write&&hps_addr==0&&hps_wdata[7:0]==CMD_LOAD_ROM;
+            if(hps_write&&hps_addr==0)begin
+                if(hps_wdata[7:0]==CMD_HALT)cpu_halt<=1;
+                else if(hps_wdata[7:0]==CMD_RUN)cpu_halt<=0;
+                if(hps_wdata[7:0]==CMD_LOAD_ROM)begin
+                    rom_wr_addr<=mb_addr;rom_wr_data<=mb_data;
+                end
+            end
             rtc_update<=hps_write&&hps_addr==0&&
                 (hps_wdata[7:0]==CMD_RTC_UPDATE||hps_wdata[7:0]==CMD_RTC_DATETIME);
             rtc_update_date<=hps_write&&hps_addr==0&&hps_wdata[7:0]==CMD_RTC_DATETIME;
@@ -190,8 +203,6 @@ module hps_mailbox (
             // Kommandoquittierung
             if (cmd_done)
                 mb_status <= 8'h01;
-            if (mb_status == 8'h01 && !hps_write)
-                mb_cmd <= CMD_NONE;
         end
     end
 
@@ -201,7 +212,7 @@ module hps_mailbox (
     always_comb begin
         unique case (hps_addr)
             5'h00:   hps_rdata = {24'h0, mb_cmd};
-            5'h01:   hps_rdata = {24'h0, mb_status};
+            5'h01:   hps_rdata = {24'h0,mb_status[7:2],cpu_halt,mb_status[0]};
             5'h02:   hps_rdata = {17'h0, mb_addr};
             5'h03:   hps_rdata = {16'h0, mb_data};
             5'h04:   hps_rdata = {8'h0,  mb_rtc};
@@ -222,23 +233,11 @@ module hps_mailbox (
     // Kommando-Ausführung (kombinatorisch)
     // =========================================================================
     always_comb begin
-        cpu_rst     = 1'b0;
-        cpu_halt    = 1'b0;
-        rom_wr_en   = 1'b0;
-        rom_wr_addr = mb_addr;
-        rom_wr_data = mb_data;
         rtc_sec     = mb_rtc[7:0];
         rtc_min     = mb_rtc[15:8];
         rtc_hour    = mb_rtc[23:16];
         rtc_day=mb_rtc_date[7:0];rtc_mon=mb_rtc_date[15:8];rtc_year=mb_rtc_date[31:16];
 
-        unique case (mb_cmd)
-            CMD_RESET:      cpu_rst    = 1'b1;
-            CMD_LOAD_ROM:   rom_wr_en  = 1'b1;
-            CMD_RTC_UPDATE,CMD_RTC_DATETIME: ; // registered pulse above
-            CMD_HALT:       cpu_halt   = 1'b1;
-            default: ;
-        endcase
     end
 
     // =========================================================================

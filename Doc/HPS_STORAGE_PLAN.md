@@ -221,3 +221,35 @@ checks including identity and all media/cancellation flows; earlier
 raw co-sim 15,325 checks still PASS. Source derivation and component
 properties checked. Actual generated IP and complete wrapper
 assembly, ARM binary and HPS bridge hardware test remain pending.
+
+### M4c3d2 — held ROM loading and ordered C loader
+
+Legacy raw mailbox HALT previously lasted only until the next idle
+cycle; command LOAD_ROM could also remain asserted across unrelated
+adjacent writes, exposing changing staging registers. Now command
+writes produce exactly one registered ROM-write/reset strobe with
+the address/data captured at the command edge. HALT (4) holds the
+loader/CPU reset state persistently; RUN (6) releases it; RESET (1)
+is one pulse but never releases the hold. MB_STATUS bit0 remains
+legacy acknowledgement, bit1 reports hold. This is a loader reset
+hold, not a debugger instruction-level freeze. Board reset clears
+hold and pulses. Existing ROM-write command (2), RTC updates (3/5)
+and input offsets preserved.
+
+`Software/tools/atlas_hps_loader.{h,c}` takes the ordered bridge
+callback, checks read-only AT16/ABI identity before any write, asserts
+and checks hold, stages each bounded ROM word with staging readback
+(not a physical ROM verify), sends LOAD_ROM, checks hold throughout,
+and only sends RUN after complete transfer if explicitly requested.
+A failed transfer never releases a partially loaded CPU; uncertain
+RUN delivery is reported, not replayed. No device file or physical
+address mapping in this API.
+
+Host fixture fills full 32768 words (98374 checks). Actual C plus
+Avalon agent and full Atlas CPU/ROM co-simulation executes an initial
+program to store RAM[123]=42, injects a partial program-transfer
+failure (CPU held and original value unchanged), then successfully
+loads/runs a new program yielding RAM[123]=99 (131 checks).
+Raw mailbox failure-before-fix reproduced loss of persistent HALT;
+corrected direct bench 11 checks and exact adjacent ROM staging.
+Real storage/CPU top loads 36 words under hold, 50 assertions.
