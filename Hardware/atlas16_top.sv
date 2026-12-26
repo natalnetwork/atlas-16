@@ -32,6 +32,7 @@ module atlas16_top (
     // -------------------------------------------------------------------------
     input  logic        CLOCK_50,       // 50 MHz Systemtakt
     input  logic  [1:0] KEY,            // KEY[0] = Reset (aktiv-niedrig)
+    input  logic  [3:0] SW,             // SW[0]: logical mode, pin constraints pending
 
     // -------------------------------------------------------------------------
     // HDMI-Ausgabe (an ADV7513)
@@ -82,7 +83,11 @@ module atlas16_top (
     logic rst;          // synchroner Reset (aktiv-hoch)
 
     assign clk = CLOCK_50;
-    assign rst = ~KEY[0]; // KEY[0] gedrückt (low) = Reset
+    logic board_rst, hack_plus, ext_rst;
+    assign board_rst = ~KEY[0];
+    atlas_mode mode_select (.clk(clk), .board_rst(board_rst), .dip(SW[0]),
+                            .hack_plus(hack_plus), .system_rst(rst));
+    assign ext_rst = rst | !hack_plus;
 
     // VGA-Pixeltakt: 50 MHz / 2 = 25 MHz (vereinfacht)
     // Für genaues 25,175 MHz: PLL verwenden (in Quartus konfigurieren)
@@ -147,24 +152,24 @@ module atlas16_top (
     // Peripherie-Decoder (Memory-Mapped IO)
     // Leitet CPU-Zugriffe auf die richtige Komponente weiter
     // =========================================================================
-    logic [15:0] per_rd_data;   // Lesedaten vom jeweils adressierten Gerät
+    logic per_write;  // mode-gated CPU MMIO write from RAM decoder
 
     // Adress-Dekodierung
     logic sel_vga, sel_sprites, sel_blitter, sel_sound;
     logic sel_uart, sel_rtc, sel_timer, sel_bank, sel_mailbox;
     logic sel_mouse, sel_pad;
 
-    assign sel_vga      = (cpu_mem_addr >= 16'h6001) && (cpu_mem_addr <= 16'h600F);
-    assign sel_sprites  = (cpu_mem_addr >= 16'h6100) && (cpu_mem_addr <= 16'h617F);
-    assign sel_blitter  = (cpu_mem_addr >= 16'h6200) && (cpu_mem_addr <= 16'h620A);
-    assign sel_sound    = (cpu_mem_addr >= 16'h6300) && (cpu_mem_addr <= 16'h6331);
-    assign sel_uart     = (cpu_mem_addr >= 16'h6400) && (cpu_mem_addr <= 16'h6401);
-    assign sel_rtc      = (cpu_mem_addr >= 16'h6410) && (cpu_mem_addr <= 16'h6415);
-    assign sel_timer    = (cpu_mem_addr >= 16'h6420) && (cpu_mem_addr <= 16'h6423);
-    assign sel_bank     = (cpu_mem_addr == 16'h6430);
-    assign sel_mouse    = (cpu_mem_addr >= 16'h6440) && (cpu_mem_addr <= 16'h6442);
-    assign sel_mailbox  = (cpu_mem_addr >= 16'h6450) && (cpu_mem_addr <= 16'h6457);
-    assign sel_pad      = (cpu_mem_addr >= 16'h6460) && (cpu_mem_addr <= 16'h6463);
+    assign sel_vga      = hack_plus && ((cpu_mem_addr >= 16'h6001) && (cpu_mem_addr <= 16'h600F));
+    assign sel_sprites  = hack_plus && ((cpu_mem_addr >= 16'h6100) && (cpu_mem_addr <= 16'h617F));
+    assign sel_blitter  = hack_plus && ((cpu_mem_addr >= 16'h6200) && (cpu_mem_addr <= 16'h620A));
+    assign sel_sound    = hack_plus && ((cpu_mem_addr >= 16'h6300) && (cpu_mem_addr <= 16'h6331));
+    assign sel_uart     = hack_plus && ((cpu_mem_addr >= 16'h6400) && (cpu_mem_addr <= 16'h6401));
+    assign sel_rtc      = hack_plus && ((cpu_mem_addr >= 16'h6410) && (cpu_mem_addr <= 16'h6415));
+    assign sel_timer    = hack_plus && ((cpu_mem_addr >= 16'h6420) && (cpu_mem_addr <= 16'h6423));
+    assign sel_bank     = hack_plus && ((cpu_mem_addr == 16'h6430));
+    assign sel_mouse    = hack_plus && ((cpu_mem_addr >= 16'h6440) && (cpu_mem_addr <= 16'h6442));
+    assign sel_mailbox  = hack_plus && ((cpu_mem_addr >= 16'h6450) && (cpu_mem_addr <= 16'h6457));
+    assign sel_pad      = hack_plus && ((cpu_mem_addr >= 16'h6460) && (cpu_mem_addr <= 16'h6463));
 
     // =========================================================================
     // VGA-Konfigurationsregister
@@ -174,12 +179,12 @@ module atlas16_top (
     logic  [7:0] vga_palette_0, vga_palette_1;
 
     always_ff @(posedge clk) begin
-        if (rst) begin
+        if (ext_rst) begin
             vga_mode      <= 1'b0;
             vga_fb_base   <= 27'h0;
             vga_palette_0 <= 8'h00;
             vga_palette_1 <= 8'hFF;
-        end else if (cpu_mem_write && sel_vga) begin
+        end else if (per_write && sel_vga) begin
             unique case (cpu_mem_addr)
                 16'h6001: vga_mode      <= cpu_mem_out[0];
                 16'h6002: vga_fb_base[15:0]  <= cpu_mem_out;
@@ -199,16 +204,16 @@ module atlas16_top (
 
     uart uart_inst (
         .clk       (clk),
-        .rst       (rst),
+        .rst       (ext_rst),
         .rx        (GPIO_1_UART_RX),
         .tx        (uart_tx_wire),
         .reg_addr  (cpu_mem_addr[0]),
         .reg_wdata (cpu_mem_out[7:0]),
-        .reg_write (cpu_mem_write && sel_uart),
+        .reg_write (per_write && sel_uart),
         .reg_rdata (uart_rd)
     );
 
-    assign GPIO_1_UART_TX = uart_tx_wire;
+    assign GPIO_1_UART_TX = hack_plus && !rst ? uart_tx_wire : 1'b1;
 
     // =========================================================================
     // RTC instanziieren
@@ -217,7 +222,7 @@ module atlas16_top (
 
     rtc rtc_inst (
         .clk       (clk),
-        .rst       (rst),
+        .rst       (ext_rst),
         .reg_addr  (cpu_mem_addr[2:0]),
         .reg_rdata (rtc_rd),
         .upd_sec   (hps_rtc_sec),
@@ -233,10 +238,10 @@ module atlas16_top (
 
     timer timer_inst (
         .clk       (clk),
-        .rst       (rst),
+        .rst       (ext_rst),
         .reg_addr  (cpu_mem_addr[1:0]),
         .reg_wdata (cpu_mem_out),
-        .reg_write (cpu_mem_write && sel_timer),
+        .reg_write (per_write && sel_timer),
         .reg_rdata (tmr_rd)
     );
 
@@ -275,24 +280,26 @@ module atlas16_top (
     // Sound-Chip instanziieren
     // =========================================================================
     logic [15:0] snd_rd;
+    logic [1:0] audio_wire;
+    assign GPIO_0_AUDIO = hack_plus && !rst ? audio_wire : 2'b00;
     // SDRAM-Kanal 2 (Platzhalter bis SDRAM implementiert)
     logic [26:0] snd_sdram_addr;
     logic        snd_sdram_req;
 
     sound_chip snd_inst (
         .clk       (clk),
-        .rst       (rst),
+        .rst       (ext_rst),
         .reg_addr  (cpu_mem_addr[5:0]),
         .reg_data  (cpu_mem_out),
-        .reg_write (cpu_mem_write && sel_sound),
+        .reg_write (per_write && sel_sound),
         .reg_read  (snd_rd),
         .sdram_addr(snd_sdram_addr),
         .sdram_data(16'h0),     // Platzhalter
         .sdram_req (snd_sdram_req),
         .sdram_ack (1'b0),      // Platzhalter
         .midi_rx   (GPIO_1_MIDI_RX),
-        .audio_l   (GPIO_0_AUDIO[0]),
-        .audio_r   (GPIO_0_AUDIO[1])
+        .audio_l   (audio_wire[0]),
+        .audio_r   (audio_wire[1])
     );
 
     // =========================================================================
@@ -307,9 +314,24 @@ module atlas16_top (
     logic  [7:0] sprite_pixel_out;
     logic        sprite_valid_out;
 
+    logic classic_hs, classic_vs, classic_de, extended_hs, extended_vs, extended_de;
+    logic [23:0] classic_rgb, extended_rgb;
+    logic [12:0] classic_fb_addr;
+    logic [15:0] classic_fb_data;
+    vga_ctrl_a classic_vga (
+        .clk_25mhz(clk_25mhz), .rst(pixel_rst | hack_plus),
+        .fb_rd_addr(classic_fb_addr), .fb_rd_data(classic_fb_data),
+        .hsync(classic_hs), .vsync(classic_vs), .de(classic_de),
+        .hdmi_d(classic_rgb), .hcount(), .vcount()
+    );
+    assign HDMI_TX_HS = hack_plus ? extended_hs : classic_hs;
+    assign HDMI_TX_VS = hack_plus ? extended_vs : classic_vs;
+    assign HDMI_TX_DE = hack_plus ? extended_de : classic_de;
+    assign HDMI_TX_D  = hack_plus ? extended_rgb : classic_rgb;
+
     vga_controller vga_inst (
         .clk_25mhz   (clk_25mhz),
-        .rst         (pixel_rst),
+        .rst         (pixel_rst | !hack_plus),
         .vga_mode    (vga_mode),
         .fb_base     (vga_fb_base),
         .palette_0   (vga_palette_0),
@@ -318,12 +340,12 @@ module atlas16_top (
         .sdram_data  (vga_sdram_data),
         .sdram_req   (vga_sdram_req),
         .sdram_ack   (vga_sdram_ack),
-        .hsync       (HDMI_TX_HS),
-        .vsync       (HDMI_TX_VS),
-        .de          (HDMI_TX_DE),
-        .r           (HDMI_TX_D[23:16]),
-        .g           (HDMI_TX_D[15:8]),
-        .b           (HDMI_TX_D[7:0]),
+        .hsync       (extended_hs),
+        .vsync       (extended_vs),
+        .de          (extended_de),
+        .r           (extended_rgb[23:16]),
+        .g           (extended_rgb[15:8]),
+        .b           (extended_rgb[7:0]),
         .hcount      (vga_hcount),
         .vcount      (vga_vcount),
         .sprite_pixel(sprite_pixel_out),
@@ -337,10 +359,10 @@ module atlas16_top (
     // =========================================================================
     sprite_engine spr_inst (
         .clk         (clk),
-        .rst         (rst),
+        .rst       (ext_rst),
         .reg_addr    (cpu_mem_addr[6:0]),
         .reg_wdata   (cpu_mem_out),
-        .reg_write   (cpu_mem_write && sel_sprites),
+        .reg_write   (per_write && sel_sprites),
         .hcount      (vga_hcount),
         .vcount      (vga_vcount),
         .sdram_addr  (),            // Platzhalter (SDRAM Milestone 2)
@@ -358,10 +380,10 @@ module atlas16_top (
 
     blitter blit_inst (
         .clk        (clk),
-        .rst        (rst),
+        .rst       (ext_rst),
         .reg_addr   (cpu_mem_addr[3:0]),
         .reg_wdata  (cpu_mem_out),
-        .reg_write  (cpu_mem_write && sel_blitter),
+        .reg_write  (per_write && sel_blitter),
         .reg_rdata  (blit_rd),
         .sdram_addr (),             // Platzhalter (SDRAM Milestone 2)
         .sdram_we   (),
@@ -411,6 +433,7 @@ module atlas16_top (
     hack_ram ram_inst (
         .clk       (clk),
         .rst       (rst),
+        .hack_plus (hack_plus),
         .address   (cpu_mem_addr),
         .data_in   (cpu_mem_out),
         .write_en  (cpu_mem_write),
@@ -419,9 +442,11 @@ module atlas16_top (
         .fb_addr   (fb_wr_addr),
         .fb_data   (fb_wr_data),
         .fb_write  (fb_wr_en),
+        .fb_rd_addr(classic_fb_addr),
+        .fb_rd_data(classic_fb_data),
         .per_addr  (),
         .per_data  (),
-        .per_write (),
+        .per_write (per_write),
         .per_read  (per_rd_mux)
     );
 

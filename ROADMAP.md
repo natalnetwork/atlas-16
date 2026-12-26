@@ -6,7 +6,7 @@ lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 | Meilenstein | Abnahme | Stand |
 |---|---|---|
 | M0 | Geprüfter Ausgangscommit, Werkzeugliste, Host-Smoke, Blocker und lokale Roadmap | Ausgangsstand erfasst; vollständige FPGA-Toolchain offen |
-| M1 | Original-Hack CPU/ROM/RAM/Screen/KBD, Instruktions- und Referenzvergleich, Moduswahl nur beim Reset | M1a–g Host/Assembler/CPU-/Speicher-/ROM-/KBD-/VGA-RTL getestet; M1h Moduswahl/Isolation sowie Qsys-/CDC-/Vendor-Abnahme offen |
+| M1 | Original-Hack CPU/ROM/RAM/Screen/KBD, Instruktions- und Referenzvergleich, Moduswahl nur beim Reset | M1a–h logisches M1-Gate PASS (Host und RTL); Qsys-/CDC-/Vendor-/Synthese-/Board-/Originalprogramm-Abnahme offen |
 | M2 | verifizierter externer SDRAM-Modulaufbau, Controller, Bankfenster, Arbiter, DMA; Speicher-/Refresh-/Backpressure-Tests | offen |
 | M3 | kompatibles 512×256-Video, 256 Farben, Sprites, Blitter, Double Buffering; 640×480 nur nach Bandbreite/Timing | offen |
 | M4 | PSG/PCM, Peripherie (Timer, RTC, UART, SPI, SD, HPS-Eingabe); optional OPL3/MIDI nach Machbarkeit und Lizenz | Teilmodule vorhanden, nicht integriert |
@@ -22,4 +22,4 @@ lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 | M10 | reproduzierbare Gesamtsynthese, reale DE10-Nano Hardware-Abnahme inklusive Druck und Release 1.0 | offen |
 | M11 | optional Atlas C89/C90 nach Kernrelease | offen |
 
-Nächste kleine Aufgabe: M1h Moduswahl ausschließlich beim Reset und Isolation der Erweiterungen; VGA-Takt/Reset logisch geprüft. Stage-A-KBD-Conduit benötigt neue Qsys-Generierung, MLAB-Ressourcen/Timing und Gesamtsynthese separat.
+Nächste kleine Aufgabe: M2a kanonische wortadressierte Memory-/MMIO-Map und Kollisionsprüfung, insbesondere Bankfenster 0x7000–0x7FFF. M1-Hardwarefreigabe bleibt gesondertes Gate; Stage-A-KBD-Conduit benötigt neue Qsys-Generierung, MLAB-Ressourcen/Timing und Gesamtsynthese separat.

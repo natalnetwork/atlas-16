@@ -30,7 +30,7 @@ module tb_hack_memory;
                       .fb_rd_data(display_data), .per_addr(stage_per_addr),
                       .per_data(stage_per_data), .per_write(stage_per_write),
                       .per_read(per_read));
-    hack_ram extended (.clk(clk), .rst(rst), .address(address),
+    hack_ram extended (.clk(clk), .rst(rst), .hack_plus(1'b1), .address(address),
                        .data_in(data_in), .write_en(write_en), .data_out(extended_in),
                        .keyboard_in(keys), .fb_addr(ext_fb_addr), .fb_data(ext_fb_data),
                        .fb_write(ext_fb_write), .per_addr(ext_per_addr),

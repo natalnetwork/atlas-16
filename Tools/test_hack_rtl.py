@@ -5,8 +5,8 @@ Usage: python3 Tools/test_hack_rtl.py [--iverilog-root /path/to/extracted/usr]
 CPU differential bench drives instruction and memory inputs. Memory bench
 adds Stage A and extended RAM/Screen/KBD decoders with the explicit behavioral
 MLAB contract. Additional benches exercise ROM/loader, keyboard and video clock/reset.
-These isolated module simulations do not prove Intel primitive timing,
-end-to-end board top or mode switching.
+The extended top is also elaborated for mode isolation; this does not
+prove Intel primitive timing, generated Stage-A platform or hardware.
 """
 from pathlib import Path
 import argparse
@@ -110,16 +110,20 @@ def main():
             top_text = (ROOT / "Hardware" / f"{top}.sv").read_text()
             assert re.search(r"atlas_video_clock\s+clkgen\s*\(\s*\.clk_50mhz\(clk\),\s*\.board_rst\(" + source +
                              r"\),\s*\.clk_25mhz\(clk_25mhz\),\s*\.pixel_rst\(pixel_rst\)\)", top_text), top
-            assert re.search(r"vga_(?:ctrl_a|controller)\s+vga_inst\s*\(\s*\.clk_25mhz\s*\(clk_25mhz\),\s*\.rst\s*\(pixel_rst\)", top_text), top
+            assert re.search(r"vga_(?:ctrl_a|controller)\s+vga_inst\s*\(\s*\.clk_25mhz\s*\(clk_25mhz\),\s*\.rst\s*\(pixel_rst(?: \| !hack_plus)?\)", top_text), top
             assert "clk_div" not in top_text, top
-            assert re.search(r"assign\s+" + source + r"\s*=\s*~KEY\[0\]\s*;", top_text), top
+            reset_source = source if top == "hack_top_a" else "board_rst"
+            assert re.search(r"assign\s+" + reset_source + r"\s*=\s*~KEY\[0\]\s*;", top_text), top
+            if top == "atlas16_top":
+                assert ".board_rst(board_rst), .dip(SW[0])" in top_text
+                assert ".system_rst(rst)" in top_text and ".rst(pixel_rst | hack_plus)" in top_text
         qsf = (ROOT / "Hardware/stage_a/hack.qsf").read_text()
         sdc = (ROOT / "Hardware/stage_a/hack.sdc").read_text()
         assert "SYSTEMVERILOG_FILE ../atlas_video_clock.sv" in qsf
         assert "[get_registers {*clkgen|clk_div}]" in sdc
         assert "set_clock_groups -asynchronous" not in sdc
         print("PASS video clock/reset source wiring and constraint intent (not Quartus)", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock"):
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
@@ -137,6 +141,12 @@ def main():
             if tb == "tb_video_clock":
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("atlas_video_clock.sv", "vga_ctrl_a.sv", "vga_controller.sv"))
+            if tb == "tb_atlas_mode":
+                sources.extend(ROOT / "Hardware" / name for name in
+                               ("atlas16_top.sv", "atlas_mode.sv", "atlas_video_clock.sv",
+                                "hack_rom.sv", "hack_ram.sv", "vga_ctrl_a.sv",
+                                "vga_controller.sv", "uart.sv", "rtc.sv", "timer.sv",
+                                "hps_mailbox.sv", "sound_chip.sv", "sprite_engine.sv", "blitter.sv"))
             run_checked(compiler + ["-g2005-sv", "-s", tb, "-o", image] + flags + sources)
             run_checked(simulator + [image] +
                         ([f"+vectors={vf}"] if tb == "tb_hack_vectors" else

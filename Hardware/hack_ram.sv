@@ -18,6 +18,7 @@
 module hack_ram (
     input  logic        clk,
     input  logic        rst,
+    input  logic        hack_plus,  // latched system mode; 0 isolates MMIO
 
     // -------------------------------------------------------------------------
     // CPU-Interface (vom Bus-Arbiter)
@@ -40,6 +41,8 @@ module hack_ram (
     output logic [12:0] fb_addr,    // Adresse innerhalb des Framebuffers
     output logic [15:0] fb_data,    // Schreibdaten
     output logic        fb_write,   // Schreibfreigabe für Framebuffer
+    input  logic [12:0] fb_rd_addr, // unabhängiger klassischer VGA-Leseport
+    output logic [15:0] fb_rd_data,
 
     // -------------------------------------------------------------------------
     // Peripherie-Weiterleitungs-Interface (0x6001–0x7FFF)
@@ -61,6 +64,7 @@ module hack_ram (
     logic [15:0] framebuffer [0:8191];
     logic [15:0] fb_cpu_data;
     assign fb_cpu_data = framebuffer[address[12:0]];
+    assign fb_rd_data = framebuffer[fb_rd_addr];
 
     // -------------------------------------------------------------------------
     // Adressbereiche als lokale Parameter (verbessert Lesbarkeit)
@@ -93,7 +97,7 @@ module hack_ram (
     // -------------------------------------------------------------------------
     assign per_addr  = address;
     assign per_data  = data_in;
-    assign per_write = !rst && write_en && (address > KBD_ADDR) && (address <= PER_END);
+    assign per_write = hack_plus && !rst && write_en && (address > KBD_ADDR) && (address <= PER_END);
 
     // -------------------------------------------------------------------------
     // Lesemultiplexer (kombinatorisch)
@@ -107,7 +111,7 @@ module hack_ram (
         else if (address == KBD_ADDR)
             data_out = keyboard_in; // Hack Keyboard (0x6000)
         else if (address <= PER_END)
-            data_out = per_read;    // Peripherie-Decoder
+            data_out = hack_plus ? per_read : 16'h0000; // classic: reserved
         else
             data_out = 16'hDEAD;   // undefinierter Bereich
     end

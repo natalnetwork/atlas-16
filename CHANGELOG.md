@@ -31,3 +31,7 @@
 ## 2026-12-26 · M1g
 - Gemeinsamer deterministischer VGA-Pixeltakt mit separatem reset-synchronisiertem Video-Start; erweiterte Sync/DE/RGB-/Request-Resetwerte definiert.
 - Vollrahmen-/Clock-/Reset-Bench mit beiden VGA-Modulen und Stage-A-Screen-Adress-/Pixel-Checks, QSF/SDC-Quellprüfung; SDRAM-Grafikpfad bleibt offen.
+
+## 2026-12-26 · M1h
+- Reset-exklusive SW[0]-Mode-Wahl, inertes klassisches MMIO-Fenster und inaktive Erweiterungsgeräte, eigenständige Mono-Video-Ausgabe aus CPU-Screen im erweiterten Top.
+- Reproduzierbare Mode-/Top-Fixture inkl. echter CPU-ROM-Instruktionen, 16.404 Checks, vorherige Regressionen bestanden. Logisches M1-Gate; keine Hardwarefreigabe.
