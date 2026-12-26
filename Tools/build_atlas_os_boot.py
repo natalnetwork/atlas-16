@@ -32,7 +32,7 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output):
+def build_boot(output, services=False):
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     words = expected_screen()
@@ -48,6 +48,8 @@ def build_boot(output):
                          "D=M", "@R11", "D=D-M", "@FAIL", "D;JNE"])
     commands += ["@R11", "M=0"]
     source = (ROOT / "Software/os/boot.asm.in").read_text().replace("{{BANNER_ASM}}", "\n".join(commands))
+    source = source.replace("{{AFTER_READY}}", "@KERNEL_START\n0;JMP" if services else "")
+    source = source.replace("{{SERVICES_ASM}}", (ROOT / "Software/os/services.asm").read_text() if services else "")
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)
@@ -64,4 +66,6 @@ def build_boot(output):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("output", type=Path)
-    print(json.dumps(build_boot(cli.parse_args().output), sort_keys=True))
+    cli.add_argument("--services", action="store_true", help="include cooperative keyboard and timer HAL")
+    args = cli.parse_args()
+    print(json.dumps(build_boot(args.output, services=args.services), sort_keys=True))

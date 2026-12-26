@@ -75,3 +75,58 @@ workspace, segment pointers, untouched application sentinel words,
 IRQ state, and bank restoration. A dropped native write at address 0
 produced 0x16FF rather than ready (4,497 cycles). These cycle counts
 measure the simulation fixture, not physical boot time.
+
+## Optional M5b guest HAL services profile (draft)
+
+Build with:
+
+    python3 Tools/build_atlas_os_boot.py --services build/atlas-kernel
+    python3 Tools/test_atlas_os_boot.py --services
+
+Without the flag, the original M5a ROM remains unchanged. The services
+image starts the cooperative poll loop only after the successful
+bootstrap; failure still enters the safe idle loop.
+
+| Word | Meaning (services image only) |
+| --- | --- |
+| 20 | HAL state: 0 not initialized, 1 Classic keyboard only, 2 Hack+ timer and keyboard |
+| 21, 22 | Low/high 16-bit words of the 32-bit serviced timer-event counter |
+| 23 | Current sampled keyboard word; 0 means no key |
+| 24 | Changed nonzero keyboard samples, modulo 65536 |
+| 25 | Last nonzero keyboard sample |
+| 26 | Private foreground polling scratch |
+
+The timer ISR is non-nested, uses IRQ source 2 only, and writes its
+vector before enabling. It increments the low word and carries to the
+high word; its only ordinary RAM writes are to words 21 and 22. It
+acknowledges the timer status and controller and returns using the
+hardware context-restore command. A reader can snapshot the 32-bit
+counter with high/low/high reads and retry on changed high word. All
+other IRQ sources stay masked. With a 50 MHz system clock and reload
+49,999, subsequent expiries are one millisecond apart; the initial
+expiry occurs after the hardware's reset count of 65,535 clocks.
+These are **serviced events**, not a timekeeping guarantee under
+arbitrary IRQ masking or prolonged service; sticky events can coalesce.
+No preemptive scheduler or general ISR dispatch framework yet.
+
+The keyboard register exposes the current held key, not a queued
+stream. A held key produces no repeats; a release followed by the
+same key, or direct replacement by another nonzero key, increments
+the count. Samples may be missed if the foreground is not polling;
+this does not replace a buffered input API, full keyboard mapping,
+or the eventual CLI.
+
+Classic has no timer/IRQ support and never enables the extended
+hardware. Both modes use the same keyboard polling code.
+
+M5b verification: the original bootstrap with the new service assertions
+failed at "guest services initialized" (RED, exit 1). With the optional
+1,563-word service ROM, the actual HPS-loaded CPU and timer passed
+75,523 checks (GREEN, exit 0), including Classic isolation, held-key
+suppression, release/repress, direct replacement, actual timer interrupt
+entry and return twice, 16-bit-to-32-bit carry, continued foreground
+input, and failure preventing initialization. The carry test starts
+from a bench-seeded low word of 0xFFFF; it does not pretend to have
+waited 65,536 interrupts. No physical keyboard, timer or DDR was tested.
+
+Default ROM remained byte-identical; the expanded default regression also passed 75,210 checks.

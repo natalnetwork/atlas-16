@@ -155,6 +155,7 @@ M=0
 M=0
 @16
 M=D
+{{AFTER_READY}}
 (IDLE)
 @IDLE
 0;JMP
@@ -168,3 +169,5 @@ D=A
 M=D
 @IDLE
 0;JMP
+
+{{SERVICES_ASM}}

@@ -1,7 +1,7 @@
 // Physical-wrapper CPU/ROM/IRQ/banked framebuffer integration with synthetic DDR.
 // Both modes use the identical assembled ROM via host loader. No physical RAM access.
 `timescale 1ns/1ps
-module tb_atlas_os_boot #(parameter integer ROM_WORDS=1);
+module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0);
     reg clk=0;always #10 clk=~clk;
     reg [1:0] key=2'b10;reg [3:0] sw=0;
     reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -11,6 +11,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1);
     reg [26:0] cfg_base_line=27'h0400000;wire enabled,quiescent,config_rejected,port_reset_active;
     wire [26:0] av_address;wire [7:0] av_burstcount;wire av_read,av_write;wire [255:0] av_writedata;wire [31:0] av_byteenable;
     reg [255:0] av_readdata=0;reg av_readdatavalid=0;
+    integer irq_accepts=0,irq_returns=0;
     integer cycle=0,checks=0,bank_accepts=0,blit_accepts=0,video_beats=0,native_reads=0,native_writes=0,retired=0;
     reg stop_wait=0,waiting=0,inject_failure=0;integer delay_count=0;reg [255:0] pending;
     wire av_waitrequest=stop_wait||cycle%5==1;
@@ -54,6 +55,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1);
         end
         if(!dut.rst)begin
             if(dut.cpu_retire)retired=retired+1;
+            if(dut.cpu_irq_accept)irq_accepts=irq_accepts+1;
+            if(dut.cpu_irq_return_commit)irq_returns=irq_returns+1;
             if(dut.memory_protocol_fault)$fatal(1,"bus framing");
             if(!dut.hack_plus&&(req_valid||dut.bank_mem_req_valid||dut.video_mem_req_valid))$fatal(1,"Classic isolation");
             if(dut.bank_mem_req_valid&&dut.bank_mem_req_ready)bank_accepts=bank_accepts+1;
@@ -61,6 +64,41 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1);
             if(dut.video_mem_rsp_valid&&dut.video_mem_rsp_ready)begin if(dut.video_mem_rsp_error)$fatal(1,"video response");video_beats=video_beats+1;end
         end
     end
+    task keyboard(input [15:0] value,input [15:0] count,input [15:0] last);
+        begin
+            host_write(5,{16'b0,value});repeat(250)tick;
+            ck(dut.ram_inst.ram[23]==value&&dut.ram_inst.ram[24]==count&&dut.ram_inst.ram[25]==last,"key state/press count/last key");
+        end
+    endtask
+    task service_test(input logic plus);
+        integer limit,old_accepts,old_returns;
+        begin
+            limit=0;
+            while(dut.ram_inst.ram[20]==0&&limit<1000)begin tick;limit=limit+1;end
+            ck(dut.ram_inst.ram[20]==(plus?2:1),"guest services initialized");
+            ck(dut.ram_inst.ram[21]==0&&dut.ram_inst.ram[22]==0,"initial service ticks");
+            ck(plus?(dut.irq_ctrl.enable&&dut.irq_ctrl.mask==4&&dut.irq_ctrl.vectors[2]!=0):(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0),"timer IRQ only in Plus");
+            keyboard(65,1,65);keyboard(65,1,65);keyboard(0,1,65);
+            keyboard(65,2,65);keyboard(66,3,66);keyboard(0,3,66);
+            old_accepts=irq_accepts;old_returns=irq_returns;
+            if(plus)begin
+                // Set low word near rollover only as a test precondition.
+                @(negedge clk);dut.ram_inst.ram[21]=16'hffff;
+                limit=0;
+                while(dut.ram_inst.ram[22]==0&&limit<100000)begin tick;limit=limit+1;end
+                ck(limit<100000&&dut.ram_inst.ram[21]==0&&dut.ram_inst.ram[22]==1,"actual timer ISR carry");
+                limit=0;
+                while(dut.ram_inst.ram[21]==0&&limit<100000)begin tick;limit=limit+1;end
+                repeat(100)tick;
+                ck(limit<100000&&dut.ram_inst.ram[21]==1&&dut.ram_inst.ram[22]==1,"second actual timer ISR");
+                ck(irq_accepts-old_accepts==2&&irq_returns-old_returns==2&&!dut.irq_in_service,"precise entry and return");
+                keyboard(67,4,67);
+            end else begin
+                repeat(1000)tick;
+                ck(irq_accepts==old_accepts&&irq_returns==old_returns&&dut.ram_inst.ram[21]==0,"Classic no interrupt services");
+            end
+        end
+    endtask
     task boot_mode(input logic plus,input logic fault);
         integer old_retired,old_writes,i,limit;
         begin
@@ -96,7 +134,11 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1);
             end else ck(words[0]==16'h5aa5,"injected failed clear detected");
             repeat(20)tick;
             ck(dut.ram_inst.ram[16]==(fault?16'h16ff:plus?16'h1601:16'h1602),"idle status stable");
-            ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0,"IRQ remains masked");
+            if(SERVICES&&!fault)service_test(plus);
+            else begin
+                ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0,"IRQ remains masked");
+                if(fault)ck(dut.ram_inst.ram[20]==0,"failure never activates services");
+            end
             $display("mode=%0d fault=%0d cycles=%0d ROM=%0d words",plus,fault,limit,ROM_WORDS);
         end
     endtask
