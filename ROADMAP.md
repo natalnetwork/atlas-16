@@ -95,3 +95,8 @@ full top wrapper after available Quartus/HPS prerequisites.
 
 M3e17f repeat report audit available; require exact 25 MHz project
 and positive full fit/timing before loading, then actual RAM scan.
+
+M3h1 add optional HPS DDR3 profile without changing Atlas memory map
+or deleting XSD. Next: reserved-window provisioning/reset/quiesce
+contract, source-only extended HPS Qsys derivative, actual generated
+metadata review and full bus/load simulation prior to board test.

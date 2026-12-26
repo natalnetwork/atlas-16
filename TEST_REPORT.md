@@ -689,3 +689,12 @@ Quartus archive checked: 74 pins, 56 timing checks, +0.582 ns setup,
 +0.164 ns hold, zero TNS; rejected when 25 MHz requested. Report audit
 is pre-JTAG review evidence, not proof of bitstream build provenance,
 actual electrical correctness, or physical SDRAM success.
+
+### M3h1
+`python3 Tools/test_hps_ddr_backend.py`: existing Stage A source and
+real generated `.sopcinfo` interface settings PASS; independent sparse
+DDR model 48,557 checks, 1,012 native read commands, 17 masked writes;
+all 16 start lanes × burst lengths 1–32, last address, invalid/disabled
+requests, variable Avalon wait/readdata latency, same-edge read and
+stable response backpressure. No generated new HPS system or actual
+DDR connection; reset assumes matching Avalon peer reset.

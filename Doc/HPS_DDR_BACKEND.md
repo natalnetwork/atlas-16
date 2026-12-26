@@ -1,0 +1,71 @@
+# Atlas-16 HPS DDR3 backend (M3h1)
+
+## Decision and scope
+
+Retain the external XSD v2.5 controller as an optional backend, while
+adding a backend for the DE10-Nano's fitted 1 GiB HPS DDR3 (32-bit
+physical data bus). The external module is not a requirement for this
+profile. Do not attach a suspect external module during the HPS test.
+The Classic/Hack+ instruction set, 128 MiB banked word map, video,
+sprite, audio, blitter, CPU and shared burst-arbiter contract are unchanged.
+The actual DDR3 latency and contention must be characterized separately.
+
+## Existing evidence
+
+The DE10-Nano User Manual, section 3.7.4 (DDR3 Memory), specifies
+1 GB, two x16 DDR3 devices. The repository's checked-in Stage A
+`hack_hps_sys.qsys` already configures an HPS 256-bit Avalon-MM
+bidirectional `f2h_sdram0_data` at 50 MHz, connected to a debug master.
+The accompanying `.sopcinfo` declares 27-bit WORD address, 256-bit
+read/write data, 32 byte enables, 8-bit burstcount, waitrequest and
+readdatavalid. Use this dedicated fabric-to-SDRAM route, not a Linux
+per-word RPC or the indirect FPGA-to-HPS bridge. See Altera AN 796,
+[FPGA-to-HPS SDRAM access](https://docs.altera.com/r/docs/683360/18.0/an-796-cyclone-v-and-arria-v-soc-device-design-guidelines/fpga-to-hps-sdram-access).
+The Stage A generated metadata is evidence of interface settings, not
+physical access in a new Atlas bitstream.
+
+## Data transport
+
+A 128 MiB Atlas address window has 2^26 16-bit words. Its native DDR
+line is 32 bytes / 16 Atlas words. The source-only
+`atlas_hps_ddr_backend.sv` requests one 256-bit native line at a time,
+returns up to 32 ordered 16-bit words across one to three aligned lines,
+and writes only the selected 16-bit lane using its paired byte enables.
+It accepts at most one outstanding command, holds Avalon commands while
+waitrequest is asserted, captures delayed or same-edge readdatavalid and
+holds Atlas response data under backpressure. Zero, overlong,
+cross-window, disabled, or multiword write requests return a terminal
+error without issuing an Avalon command. Write acknowledgement means
+acceptance by this ordered interface, not persistence on external media.
+No cross-request cache is assumed. The 50 MHz Atlas word interface
+caps the ideal steady data rate at 100 MB/s; actual throughput is not
+measured and must include contention, DDR/bridge latency and arbitration.
+
+## Mandatory physical gates
+
+1. An HPS boot image with a **reserved, exclusive 128 MiB region**;
+   actual physical base not guessed or hardcoded. Confirm device tree and
+   Linux reservation, no aliases/overlap with kernel, CMA, firmware, or
+   peripherals; do not map arbitrary physical addresses. Define ownership
+   and coherency explicitly. Gate bridge enable on HPS calibration,
+   verified reserved region and actual generated metadata. An ordinary
+   debug master with arbitrary DDR access must not be a release feature.
+2. Separate derived Platform Designer system and verified generated
+   address units/widths, same-clock ports and reset relationship. No
+   HPS access before review. Source `window_enable` and `window_base_line`
+   only from verified board/HPS provisioning, never from Hack+ guest.
+   Capability changes are allowed only after quiesce; reset must drain or
+   reset the corresponding HPS port, not discard unreturned reads while
+   reusing it. The standalone adapter assumes its Avalon peer shares reset.
+3. Board build with external XSD removed and GPIO pins unused/safe,
+   exact pins, all timing corners, HPS memory calibration and bridge
+   availability. Standalone bounded diagnostic restricted to reserved
+   scratch region, including all lanes, boundaries, and DDR/HPS workload.
+4. Full 128 MiB exhaustive scan limited to the reserved region, then
+   video deadline test with CPU, blitter, audio and sprite contention and
+   realistic Linux traffic; compare latency/throughput and sustained
+   frame integrity. Keep XSD path unchanged and separate.
+
+The logical adapter is not yet attached to the full top and is not a
+hardware-ready SOF. The memory-reservation/enable and board reset contract
+is a required next step, not an optional convenience.

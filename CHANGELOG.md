@@ -253,3 +253,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 ## 2026-12-26 · M3e17f
 - Automatischer, rein lesender Quartus-Archivcheck für FULL-HF1 und FULL-25: Revision, 74 Pinbindungen, IO-Standard, vier Taktraten, Fitter/Assembler und Timing-Ecken; falsche oder gemischte Projekte werden abgelehnt. Keine Hardwarefreigabe allein durch das Tool.
+
+## 2026-12-26 · M3h1
+- Alternativer, noch rein logisch geprüfter HPS-DDR3-Adapter am bestehenden 128-MiB-Speicherbus. 256-Bit-Avalon-Lines, 16-Bit-Byteenable-Schreiben, Burst-Lesen, Grenzprüfung und Backpressure; externer XSD-Pfad unverändert.

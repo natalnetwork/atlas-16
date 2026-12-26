@@ -188,3 +188,8 @@ full HPS top, Linux ABI check and ARM/physical tests are open.
 M3e17f: repeat archive is the already tested 50 MHz project, not the
 controlled 25 MHz derivative. Actual 25 MHz timing/LED/HDMI evidence
 still needed. New automated report review rejects stale project.
+
+M3h1 external XSD physical reliability remains unresolved; continue via
+independent fitted HPS DDR3 memory profile. HPS physical aperture must
+be verified exclusive and initialized before any FPGA memory access.
+Real generated Qsys and DDR tests not yet available.

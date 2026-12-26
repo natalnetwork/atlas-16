@@ -518,3 +518,14 @@ map/fit/assembler, four generated/base clock rates and all mandatory
 ambiguous report directories fail closed. 15 synthetic fixtures PASS;
 actual repeated 50 MHz report passes only at 50 MHz, not 25 MHz.
 No physical 25 MHz report or SDRAM PASS yet.
+
+## 2026-12-26 — M3h1 optional HPS DDR3 backend
+
+External XSD remains optional; add a separate 128 MiB logical backend
+for the already fitted 1 GiB HPS DDR3. Existing Stage A generated
+metadata confirms dedicated 256-bit word-addressed F2SDRAM interface.
+Source-only adapter: one outstanding line command, 16-bit masked writes,
+1–32 word ordered reads, stalls, aperture and disabled checks.
+48,557 independent RTL assertions PASS (1,012 line reads, 17 writes).
+Reserved physical window, generated system, reset/quiesce, full top,
+bitstream fit and actual board validation still pending.
