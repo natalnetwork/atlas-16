@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False):
+    file_read = file_read or console
     lookup = lookup or file_read
     directory = directory or lookup
     filesystem = filesystem or directory
@@ -97,6 +98,22 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
     source = source.replace("{{LOOKUP_STATUS_MAX_DELTA}}", "5" if file_read else "2")
     if file_read:
         source += "\n" + (ROOT / "Software/os/fs_file_read.asm").read_text()
+    if console:
+        from atlas_console_font import font_words
+        # The guest foreground scheduler enters console service after
+        # each HAL/filesystem step; renderer returns to keyboard poll.
+        source = source.replace("@KEY_POLL\n", "@CONSOLE_STEP\n")
+        font_init = []
+        for address,word in enumerate(font_words(),6144):
+            font_init.extend([f"@{address}","M=0"] if word == 0 else
+                             [f"@{word}","D=A",f"@{address}","M=D"])
+        prompt_init = []
+        for i,ch in enumerate("ATLAS> "):
+            label=f"CONSOLE_PROMPT_{i}"
+            prompt_init.extend([f"@{ord(ch)}","D=A","@145","M=D",f"@{label}","D=A","@152","M=D","@CONSOLE_PUT","0;JMP",f"({label})"])
+        console_source=(ROOT / "Software/os/console.asm").read_text()
+        console_source=console_source.replace("{{FONT_INIT}}","\n".join(font_init)).replace("{{PROMPT_INIT}}","\n".join(prompt_init))
+        source += "\n"+console_source
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)
@@ -119,5 +136,6 @@ if __name__ == "__main__":
     cli.add_argument("--directory", action="store_true", help="include AtlasFS full directory validation (implies filesystem)")
     cli.add_argument("--lookup", action="store_true", help="include verified AtlasFS name lookup (implies directory)")
     cli.add_argument("--file-read", action="store_true", help="include bounded, checksum-verified file reads (implies lookup)")
+    cli.add_argument("--console", action="store_true", help="include native monochrome console (implies file-read)")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console), sort_keys=True))

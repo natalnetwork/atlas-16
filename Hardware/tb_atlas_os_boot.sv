@@ -1,7 +1,7 @@
 // Physical-wrapper CPU/ROM/IRQ/banked framebuffer integration with synthetic DDR.
 // Both modes use the identical assembled ROM via host loader. No physical RAM access.
 `timescale 1ns/1ps
-module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1,parameter integer LOOKUP=0,parameter integer FILE_READ=0);
+module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1,parameter integer LOOKUP=0,parameter integer FILE_READ=0,parameter integer CONSOLE=0);
     reg clk=0;always #10 clk=~clk;
     reg [1:0] key=2'b10;reg [3:0] sw=0;
     reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -24,6 +24,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
     string lookup_path;
     reg [15:0] file_image[0:8216];
     string file_path;
+    reg [15:0] console_font[0:767];
+    string console_font_path;
     function automatic [15:0] word_value(input [25:0] address);
         word_value=address<8192 ? words[address] : 16'h0000;
     endfunction
@@ -459,6 +461,71 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end
         end
     endtask
+    function automatic [15:0] screen_word(input logic plus,input integer offset);
+        screen_word=plus?words[offset]:dut.ram_inst.framebuffer[offset];
+    endfunction
+    task console_cell(input logic plus,input integer row,input integer col,input integer code);
+        integer yy,offset;
+        begin
+            for(yy=0;yy<8;yy=yy+1)begin
+                offset=(32+row*8+yy)*32+col;
+                ck(screen_word(plus,offset)===console_font[(code-32)*8+yy],"console glyph pixel words");
+            end
+        end
+    endtask
+    task console_ready(input logic plus);
+        integer limit,i;
+        string prompt;
+        begin
+            limit=0;
+            while(dut.ram_inst.ram[142]!==2&&limit<50000)begin tick;limit=limit+1;end
+            ck(dut.ram_inst.ram[142]===2,"guest console initialized");
+            prompt="ATLAS> ";
+            ck(dut.ram_inst.ram[143]==prompt.len()&&dut.ram_inst.ram[144]==0,"initial prompt cursor");
+            for(i=0;i<768;i=i+1)ck(dut.ram_inst.ram[6144+i]===console_font[i],"font loaded into reserved RAM");
+            for(i=0;i<prompt.len();i=i+1)console_cell(plus,0,i,prompt[i]);
+        end
+    endtask
+    task console_put(input logic[15:0] code,input logic[15:0] status);
+        integer limit;
+        begin
+            @(negedge clk);dut.ram_inst.ram[145]=code;dut.ram_inst.ram[146]=1;
+            limit=0;
+            while((dut.ram_inst.ram[146]!=0||dut.ram_inst.ram[147]===1)&&limit<800000)begin tick;limit=limit+1;end
+            ck(limit<800000&&dut.ram_inst.ram[147]===status,"console put status");
+            ck(dut.bank_window.bank_index==0&&!dut.bank_window.write_protect,"console restores bank0");
+        end
+    endtask
+    task console_cursor(input integer row,input integer col);
+        begin @(negedge clk);dut.ram_inst.ram[144]=row;dut.ram_inst.ram[143]=col;end
+    endtask
+    task console_test(input logic plus);
+        integer i,old_irq;
+        begin
+            old_irq=irq_returns;
+            @(negedge clk);dut.ram_inst.ram[6912]=16'hcafe;
+            console_put(65,2);console_cell(plus,0,7,65);
+            console_put(97,2);console_cell(plus,0,8,97);
+            ck(dut.ram_inst.ram[143]==9,"lowercase advances");
+            console_put(8,2);console_cell(plus,0,8,32);
+            ck(dut.ram_inst.ram[143]==8,"backspace erases previous cell");
+            console_put(13,2);ck(dut.ram_inst.ram[143]==0,"carriage return");
+            console_put(90,2);console_cell(plus,0,0,90);console_cell(plus,0,1,84);
+            console_put(10,2);ck(dut.ram_inst.ram[144]==1&&dut.ram_inst.ram[143]==0,"newline cursor");
+            console_put(16'hffff,2);console_cell(plus,1,0,127);
+            console_cursor(11,31);console_put(88,2);console_cell(plus,11,31,88);
+            ck(dut.ram_inst.ram[144]==12&&dut.ram_inst.ram[143]==0,"wrap across bank boundary");
+            console_put(89,2);console_cell(plus,12,0,89);console_cell(plus,11,31,88);
+            console_cursor(28,0);console_put(65,3);console_cell(plus,12,0,89);
+            console_cursor(27,31);console_put(90,2);
+            ck(dut.ram_inst.ram[144]==0&&dut.ram_inst.ram[143]==0,"bottom wrap clears terminal and resets cursor");
+            for(i=0;i<1024;i=i+1)ck(screen_word(plus,i)===expected[i],"banner preserved");
+            for(i=1024;i<8192;i=i+1)ck(screen_word(plus,i)===0,"terminal completely cleared");
+            for(i=0;i<8192;i=i+1)ck(screen_word(!plus,i)===(plus?16'ha55a:16'h5aa5),"inactive screen untouched by console");
+            ck(dut.ram_inst.ram[6912]===16'hcafe,"font reservation bounds");
+            if(plus)ck(irq_returns>old_irq,"timer continues during console clear");
+        end
+    endtask
     task boot_mode(input logic plus,input logic fault);
         integer old_retired,old_writes,i,limit;
         begin
@@ -494,7 +561,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end else ck(words[0]==16'h5aa5,"injected failed clear detected");
             repeat(20)tick;
             ck(dut.ram_inst.ram[16]==(fault?16'h16ff:plus?16'h1601:16'h1602),"idle status stable");
-            if(SERVICES&&!fault)begin service_test(plus);if(STORAGE)storage_test(plus);if(FILE_READ)file_test(plus);else if(LOOKUP)lookup_test(plus);else if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end
+            if(SERVICES&&!fault)begin if(CONSOLE)console_ready(plus);service_test(plus);if(STORAGE)storage_test(plus);if(CONSOLE)console_test(plus);else if(FILE_READ)file_test(plus);else if(LOOKUP)lookup_test(plus);else if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end
             else begin
                 ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0,"IRQ remains masked");
                 if(fault)ck(dut.ram_inst.ram[20]==0,"failure never activates services");
@@ -508,7 +575,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
         if(FILESYSTEM&&!DIRECTORY)begin if(!$value$plusargs("FS_HEADERS=%s",fs_path))$fatal(1,"missing filesystem fixtures");$readmemh(fs_path,fs_headers);end
         if(DIRECTORY&&!LOOKUP)begin if(!$value$plusargs("DIR_IMAGES=%s",dir_path))$fatal(1,"missing directory fixtures");$readmemh(dir_path,dir_images);end
         if(LOOKUP&&!FILE_READ)begin if(!$value$plusargs("LOOKUP_IMAGE=%s",lookup_path))$fatal(1,"missing lookup fixture");$readmemh(lookup_path,lookup_image);end
-        if(FILE_READ)begin if(!$value$plusargs("FILE_IMAGE=%s",file_path))$fatal(1,"missing file fixture");$readmemh(file_path,file_image);end
+        if(FILE_READ&&!CONSOLE)begin if(!$value$plusargs("FILE_IMAGE=%s",file_path))$fatal(1,"missing file fixture");$readmemh(file_path,file_image);end
+        if(CONSOLE)begin if(!$value$plusargs("CONSOLE_FONT=%s",console_font_path))$fatal(1,"missing font fixture");$readmemh(console_font_path,console_font);end
         repeat(4)tick;@(negedge clk);port_rst=0;enable_request=1;tick;@(negedge clk);enable_request=0;
         ck(enabled&&!config_rejected,"synthetic verified capability");
         boot_mode(0,0);

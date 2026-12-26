@@ -403,3 +403,46 @@ file-read/atomic dispatch oracle cases** passed. Four pre-directory
 ROMs remain identical; 168 directory and 34 lookup parser oracle
 regressions passed. Physical HPS/SD and executable validation are
 not claimed.
+
+## Optional M6c1 native guest monochrome console
+
+    python3 Tools/build_atlas_os_boot.py --console build/atlas-terminal
+    python3 Tools/test_atlas_os_boot.py --console
+    python3 Tools/test_atlas_console_oracle.py
+
+The profile implies the validated file reader. A guest-native original
+5×7 ASCII font (Tools/atlas_console_font.py, 96 glyphs incl. replacement)
+is initialized in RAM6144..6911, eight scanline words per glyph. This
+profile alone reserves that region; application RAM starts at 6912.
+No external font or host-rendered overlay. The terminal is 32 columns
+× 28 rows, one 16-bit screen word per cell scanline, below the y<32 boot
+banner. Glyph bits occupy the leftmost five pixels of each cell.
+Classic uses SCREEN; Hack+ uses bank 0/1 monochrome framebuffer.
+The kernel restores bank 0 after rendering, doesn't modify video mode,
+and leaves the inactive framebuffer untouched.
+
+RAM142 ready=2 after font/prompt "ATLAS> " initialized; RAM143 column
+0..31, RAM144 row 0..27. RAM145 holds a 16-bit character; caller posts
+RAM146=1, result RAM147 0 initial,1 busy,2 complete,3 invalid command
+or cursor. Caller must write character before request, serialize
+commands and wait for result. Private render scratch RAM148..154.
+Supports CR(13), LF(10), backspace(8) erasing the preceding cell
+without crossing line boundary, printable ASCII 32..126 and explicit
+replacement glyph 127 for other codes. Auto-wrap to next row; bottom
+wrap/newline clears only the terminal area and resets cursor (not
+yet scrolling). This intentionally bounded clear is synchronous;
+the IRQ timer remains enabled but keyboard polling resumes when the
+render returns. The new request is sampled once, so a late post after
+a zero read waits for the next scheduler pass.
+
+M6c1 RED old ROM did not initialize console. GREEN **133,389 actual
+full-top RTL checks**, 6,201-word ROM, exit 0. Both modes: exact
+font initialization, prompt pixel words, distinct lowercase, erase,
+CR/LF, replacement, cursor and bank-boundary wrap, invalid cursor,
+whole text-area clear, preserved banner, inactive frame and adjacent
+application memory sentinel; keyboard and timer/sector service tests
+also passed. Independent Hack oracle **208 fixtures** validates every
+glyph, both screen mappings, controls, random cells, bounds, late
+mailbox post and clear. Clear measured ~64.9k oracle instructions,
+not physical timing. Seven prior ROM profiles byte-identical.
+No actual FPGA/HDMI evidence or shell/keyboard CLI yet.
