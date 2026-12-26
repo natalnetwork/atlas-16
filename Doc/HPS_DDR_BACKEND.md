@@ -270,3 +270,18 @@ Host mock 80 checks and actual C→Avalon agent→diagnostic→guard→native
 line model 52 assertions pass; 31 reads/4 writes, no accesses before
 START, complete synthetic 64-word scan correctly rejected as full-size
 PASS, explicit safe revoke. No live HPS register transaction.
+
+### M3h4c — read-only HPS boot evidence
+
+`sh Tools/collect_hps_boot_evidence.sh NEW_OUTPUT_DIR` on an actual
+DE10-Nano ARM HPS collects only relevant DT memory/reservation/owner
+properties, related boot memory log and resource-map ranges, memory
+command-line options, FPGA manager/bridge state and board identity.
+No device-file/MMIO, boot config change, FPGA programming or bridge write.
+It refuses non-ARM/wrong-board identity and existing output. Unrelated
+DT MAC/serial properties and unrelated command-line text are omitted;
+missing/unreadable logs are noted, never treated as proof. Results are
+read-only evidence for selecting and reviewing an exclusive memory
+reservation. The explicit `--fixture` option is a synthetic-test mode
+and marks its output as such, never proof of live boot. Real boot and
+reservation evidence still needed before the host service can arm DDR.

@@ -824,3 +824,9 @@ PASS (31 HPS reads, four writes). No pre-START memory access; intentional
 host rejects it as full 128 MiB PASS. Explicit revoke only releases
 session after both drain flags. Wrong proof/base/ABI, uncertain stage,
 ARM/START or revoke and false completion rejected. No hardware opened.
+
+### M3h4c
+`python3 Tools/test_collect_hps_boot_evidence.py`: POSIX shell syntax,
+synthetic DT extraction, privacy filtering of unrelated MAC/cmdline
+and resource data, board identity rejection, no-overwrite PASS.
+No physical board boot or OS reservation yet confirmed.

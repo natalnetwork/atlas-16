@@ -616,3 +616,10 @@ window proof, exact identity and full scan count, fail-closed ambiguous
 commands; no physical address mapping and no premature reservation
 release. 80 mock checks, 52 actual C/Avalon/guard diagnostic co-sim
 checks PASS; small simulated scan cannot report full-size PASS.
+
+## 2026-12-26 — M3h4c boot evidence collector
+
+Read-only DE10-Nano ARM HPS boot evidence script collects board
+identity, relevant DT memory/reservations, filtered map/logs and bridge
+state without accessing MMIO or modifying boot. Synthetic tests PASS;
+actual board boot evidence still awaited.
