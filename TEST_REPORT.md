@@ -675,3 +675,8 @@ actual C/Avalon/CPU co-simulation 131 checks; partial failed
 image did not execute, explicit RUN after full replacement.
 Actual storage top 50 checks including persistent hold throughout
 36 ROM writes. No generated HPS physical access.
+
+### M4c3d3
+`python3 Tools/test_verify_extended_hps.py`: 10 good/bad metadata
+and Verilog port checks PASS. Synthetic derivative of existing
+Stage A schema only, not generated hardware proof.

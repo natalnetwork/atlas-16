@@ -253,3 +253,17 @@ loads/runs a new program yielding RAM[123]=99 (131 checks).
 Raw mailbox failure-before-fix reproduced loss of persistent HALT;
 corrected direct bench 11 checks and exact adjacent ROM staging.
 Real storage/CPU top loads 36 words under hold, 50 assertions.
+
+### M4c3d3 — generated HPS metadata review gate
+
+`Tools/verify_extended_hps.py <generated.sopcinfo> <generated.v>`
+requires the actual derived `atlas_extended_hps` metadata and agent,
+rejects old Stage A loader, checks exact 128-byte extended endpoint
+in each relative/absolute HPS/bridge address space (both ARM cores),
+sibling ranges and bridge containment, plus generated conduit names,
+directions and widths. Emits source hashes and candidate aperture
+but `physical_access_allowed=false`; real wrapper/fitter/board/ABI
+validation remain required. Independent synthetic Stage A-schema
+fixture 10 checks PASS for good tuple and wrong width/direction,
+span/address, old endpoint, collision and absent physical mapping.
+No manufactured report or actual generated system is claimed.

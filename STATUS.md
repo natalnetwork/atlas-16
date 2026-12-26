@@ -502,3 +502,9 @@ word, no RUN after partial transfer failure. 98,374 host checks,
 131 actual C/Avalon/CPU/ROM co-sim checks and direct loader/CPU tests
 PASS. Generated physical HPS bridge and actual board loader pending.
 Full host RTL regression after loader fix: 70 PASS, exit 0.
+
+## 2026-12-26 — M4c3d3 (generated HPS map/port validator)
+
+Read-only metadata review guard, exact candidate aperture/parent
+maps and generated port widths, 10 synthetic fixture checks PASS.
+Real derived Platform Designer generation remains pending.
