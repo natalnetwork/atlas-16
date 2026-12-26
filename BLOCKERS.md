@@ -178,3 +178,6 @@ M4c3c1 regular-image API host-tested; real HPS transaction service,
 32-bit ARM build, bridge/device mapping and device test still open.
 M4c3c2 mock ordered bridge service passes; RTL/host co-simulation and
 physical HPS bridge mapping, ARM build and real medium remain open.
+R2 physical diagnostic reports address-pattern error after init.
+M3e17d full independent HDMI diagnostic generated; exact mismatch
+data, actual combined fitting/timing and real memory test still open.

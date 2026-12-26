@@ -86,3 +86,6 @@ diagnostic is pending.
 M4c3c2 ordered host-service core with media backend passes mock-bus
 fixtures. Next M4c3c3 end-to-end RTL/host co-simulation, real bridge
 mapping, explicit launch and target ARM build.
+M3e17d full target 128-MiB scan and independent HDMI result
+diagnostic available; actual Quartus fit/HDMI/SDRAM mismatch report
+required before a controller correction or full-top hardware release.

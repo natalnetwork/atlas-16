@@ -266,3 +266,46 @@ RAM scratch diagnostic can be run on the already identified XSD25
 GPIO0/JP1 module, JTAG only. A successful LED result must still be
 observed. The optimized M3e17c combined controller is a separate fit
 and the full Atlas-16 physical bus-load test remains open.
+
+### M3e17d — complete memory scan with independent HDMI result
+
+On the R2 physical LED test, after verifying the correct JTAG chain
+and successful programming, the user observed LED0, LED3 and LED4
+on. This means controller initialization finished, and the address-
+pattern stage reported an error; it is not proof of actual successful
+SDRAM initialization of both chips, nor of a specific failed bit.
+The previous R2 timing report passed, but physical SDRAM did not.
+The first/last mismatch values are needed before choosing a fix.
+
+New separate `Hardware/sdram_selftest/xsd_full_diag.qpf` test uses
+`atlas_xsd_full_memtest.sv` with 67,108,864 16-bit word addresses.
+Each of four patterns writes the complete target range before verifying
+every word (bounded 32-word read bursts): low address XOR A5A5,
+its complement, high address XOR 5AC3, its complement. The two
+address signatures jointly distinguish all 26-bit words; complements
+exercise every data bit both ways. Counts 268,435,456 words written
+and verified in a complete four-pattern run. Data mismatches continue
+with first/last address/phase/expected/actual and count; transport
+faults fail-stop. This is comprehensive address/data coverage, not
+exhaustive dynamic memory-fault or analog margin characterization.
+
+The independent 640x480 HDMI text raster and progress bars use
+logic, not external memory. Blanking-only immutable snapshot CDC.
+74 unique pins: existing 36 XSD GPIO0, 30 proven HDMI, 8 board pins.
+50 MHz root, 50 MHz forwarded SDRAM, 25 MHz generated pixel and
+inverted forwarded HDMI clocks, real setup/hold constraints retained.
+New complete combined fit and physical test required.
+
+Portable package generator pins the exact earlier R2 artifact hash
+and preserves the R2 maintenance, transfer, backend and PHY files
+byte-for-byte (no M3e17c optimization in this diagnostic). Therefore
+the package changes scanner, display and pin wrapper, not protocol
+or PHY RTL. The public source project uses the current controller;
+`Tools/package_xsd_full_diag.py` reproduces the isolated R2 baseline
+package from the known R2 artifact. Both variants passed the complete
+reduced-range model/HDMI wrapper test, including injected data
+failures. Test suite: 2,451 scanner checks, 400 snapshot checks,
+952,815 raster/text checks, two combined 67-word scans (clean and
+every read word corrupted), 14 assertions and 1,647,706 model checks
+per wrapper variant. No physical RAM PASS; wait for new Quartus pin,
+timing and monitor test reports.

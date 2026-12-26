@@ -627,3 +627,13 @@ ordered bridge with actual scratch image, 7104 checks PASS. Exact
 word/byte order, delayed validity, timeout, media errors, duplicate/
 stale IDs and cancellation/link loss around media transfer.
 Replay mutation FAIL. `test_disk_image.py` 77 checks PASS.
+
+### M3e17d complete SDRAM scanner and independent HDMI monitor
+`Tools/test_xsd_full_diag.py --package <portable ZIP>`: 2451 scanner
+checks (reduced 67 words with partial tail, four patterns, exact full
+coverage, data errors and bus-error stop); 400 snapshot CDC checks;
+952815 full-raster/hex/glyph/progress checks; both current and exact
+portable R2 controller top pass two scans, 14 explicit checks and
+1,647,706 model checks each, including every read word corrupted.
+74 unique source pin locations and 1 root/3 generated clock
+constraints checked. Physical raw output report still required.

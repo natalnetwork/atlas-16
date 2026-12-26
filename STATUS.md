@@ -452,3 +452,12 @@ claim/ownership, indexed little-endian 256-word transfer, bounded
 valid polling). Host errors terminal, uncertain write fail-stop.
 7104 mock-bus/real scratch-image checks PASS, replay mutant FAIL;
 physical HPS bridge and RTL co-simulation remain open.
+
+## 2026-12-26 — M3e17d (complete RAM HDMI diagnostic)
+
+R2 actual scratch test reported address-pattern stage failure
+(LED0, LED3, LED4 on). Built full 128-MiB, four-pattern scanner with
+internal HDMI text/status, first/last mismatch and progress. Source
+pin composition and scanner/CDC/raster/combined R2-package
+behavioral simulations PASS. New Quartus fit and actual RAM test
+pending; no physical memory pass claim.
