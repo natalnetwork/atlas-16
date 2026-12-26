@@ -22,7 +22,7 @@
     {"name": "reserved", "start": 25622, "end": 25631, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
     {"name": "timer", "start": 25632, "end": 25635, "kind": "mmio", "access": "mixed", "modes": ["plus"], "select": "sel_timer", "status": "existing_decode_not_full_device_abnahme"},
     {"name": "reserved", "start": 25636, "end": 25647, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
-    {"name": "bank", "start": 25648, "end": 25648, "kind": "mmio", "access": "mixed", "modes": ["plus"], "select": "sel_bank", "status": "planned"},
+    {"name": "bank", "start": 25648, "end": 25648, "kind": "mmio", "access": "mixed", "modes": ["plus"], "select": "sel_bank", "status": "standalone_adapter_not_cpu_integrated"},
     {"name": "reserved", "start": 25649, "end": 25663, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
     {"name": "mouse", "start": 25664, "end": 25666, "kind": "mmio", "access": "mixed", "modes": ["plus"], "select": "sel_mouse", "status": "existing_decode_not_full_device_abnahme"},
     {"name": "reserved", "start": 25667, "end": 25679, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
@@ -30,7 +30,7 @@
     {"name": "reserved", "start": 25688, "end": 25695, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
     {"name": "pad", "start": 25696, "end": 25699, "kind": "mmio", "access": "mixed", "modes": ["plus"], "select": "sel_pad", "status": "existing_decode_not_full_device_abnahme"},
     {"name": "reserved", "start": 25700, "end": 28671, "kind": "reserved", "access": "none", "modes": [], "reset": 0},
-    {"name": "bank_window", "start": 28672, "end": 32767, "kind": "bank_window", "access": "RW", "modes": ["plus"], "select": "sel_bank_window", "status": "planned", "reset": "external memory unspecified"}
+    {"name": "bank_window", "start": 28672, "end": 32767, "kind": "bank_window", "access": "RW", "modes": ["plus"], "select": "sel_bank_window", "status": "standalone_adapter_not_cpu_integrated", "reset": "external memory unspecified"}
   ],
   "registers": [
     {"name": "VGA_MODE", "address": 24577, "region": "vga", "access": "WO", "reset": 0, "status": "existing_decode"},
@@ -175,7 +175,7 @@
     {"name": "TMR_RELOAD", "address": 25633, "region": "timer", "access": "RW", "reset": 65535, "status": "existing_decode"},
     {"name": "TMR_CTRL", "address": 25634, "region": "timer", "access": "RW", "reset": 0, "status": "existing_decode"},
     {"name": "TMR_STATUS", "address": 25635, "region": "timer", "access": "RW1C", "reset": 0, "status": "existing_decode"},
-    {"name": "BANK_CTRL", "address": 25648, "region": "bank", "access": "RW", "reset": 0, "status": "planned"},
+    {"name": "BANK_CTRL", "address": 25648, "region": "bank", "access": "RW", "reset": 0, "status": "standalone_adapter_not_cpu_integrated"},
     {"name": "MOUSE_X", "address": 25664, "region": "mouse", "access": "RO", "reset": 256, "status": "existing_decode"},
     {"name": "MOUSE_Y", "address": 25665, "region": "mouse", "access": "RO", "reset": 128, "status": "existing_decode"},
     {"name": "MOUSE_BTN", "address": 25666, "region": "mouse", "access": "RO", "reset": 0, "status": "existing_decode"},

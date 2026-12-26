@@ -39,3 +39,7 @@
 ## 2026-12-26 · M2a
 - Kanonische CPU-Wortkarte v1 mit Reservierungen und Registerrechten/Status, erzeugt Assembler- und Decoder-Bindings; keine Symbolwertänderung.
 - Exklusives Bankfenster, logischer 14-Bit-Bankindex für 128 MiB, Volladress-/Kollisions-/Symbolregressionen bestanden. Datenpfad folgt.
+
+## 2026-12-26 · M2b
+- Isolierter Bankregister-/Fenster-Adapter mit 26-Bit-Wortadressübersetzung, WP, Classic-Isolation, Fehler- und Request/Response-Handshake.
+- 418.000 Prüfungen inkl. aller Banken, Backpressure und gemeinsamem Reset; CPU-Anbindung und physische SDRAM-Datenpfade noch offen.

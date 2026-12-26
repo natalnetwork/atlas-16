@@ -123,7 +123,7 @@ def main():
         assert "[get_registers {*clkgen|clk_div}]" in sdc
         assert "set_clock_groups -asynchronous" not in sdc
         print("PASS video clock/reset source wiring and constraint intent (not Quartus)", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode"):
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
@@ -147,6 +147,8 @@ def main():
                                 "hack_rom.sv", "hack_ram.sv", "vga_ctrl_a.sv",
                                 "vga_controller.sv", "uart.sv", "rtc.sv", "timer.sv",
                                 "hps_mailbox.sv", "sound_chip.sv", "sprite_engine.sv", "blitter.sv"))
+            if tb == "tb_bank_window":
+                sources.append(ROOT / "Hardware/atlas_bank_window.sv")
             run_checked(compiler + ["-g2005-sv", "-s", tb, "-o", image] + flags + sources)
             run_checked(simulator + [image] +
                         ([f"+vectors={vf}"] if tb == "tb_hack_vectors" else
