@@ -446,3 +446,43 @@ glyph, both screen mappings, controls, random cells, bounds, late
 mailbox post and clear. Clear measured ~64.9k oracle instructions,
 not physical timing. Seven prior ROM profiles byte-identical.
 No actual FPGA/HDMI evidence or shell/keyboard CLI yet.
+
+## Optional M6c2 native keyboard command shell
+
+    python3 Tools/build_atlas_os_boot.py --shell build/atlas-shell
+    python3 Tools/test_atlas_os_boot.py --shell
+    python3 Tools/test_atlas_shell_oracle.py
+
+Implies native console. HELP and VERSION are actual guest built-ins
+(case-insensitive); unknown commands produce a bounded diagnostic and
+a new prompt. The case-preserving input is echoed to the active
+framebuffer, not a Linux shell. HPS current-key samples are consumed
+using RAM24/25; Enter/BS support existing HPS 128/129 as well as ASCII
+10/13/8. Held key does not repeat; response rendering may drop new key
+samples (the existing HAL is not an event FIFO). Unsupported special
+keys are ignored. A fixed 24-character line fits the 7-cell prompt;
+extra printable input is not echoed and sets a sticky overflow
+marker, so Enter rejects *all* of the truncated line instead of
+executing it. Backspace cannot erase prompt cells.
+
+RAM155 shell stage 0 init/1 input/2 response, 156 last consumed key
+count,157 input length,158 overflow,159 output index; 160..183 line
+buffer; 185 scratch;187 completed-response counter,188 diagnostic
+outcome (1 help,2 version,3 unknown,4 overflow,5 empty);
+192..223 response queue. Shell owns the existing console mailbox in
+this profile, posts one character per scheduler pass and waits for
+the renderer to finish. New key samples during response are discarded
+on return to input stage. No filesystem operations from these basic
+built-ins.
+
+Verification: RED prior console lacked native shell ready state (exit1).
+First RTL run exposed an observation race: test saw the consumed-key
+counter before corresponding echo had even posted. The fixture now
+waits until the actual renderer retires before checking glyphs.
+GREEN **82,346 full-top RTL checks**, 6,960-word ROM, exit 0 in Classic
+and Hack+; actual HPS keyboard mailbox, mixed-case HELP, VERSION,
+hold/release/repress, HPS and ASCII backspace/Enter, unknown command,
+25-byte overflow and repeated prompt, timer and zero storage writes.
+Independent Hack oracle 18 scenarios (both modes) incl keys during
+response, special key ignored and overflow followed by backspace.
+Prior console ROM byte-identical. No physical keyboard or board tested.

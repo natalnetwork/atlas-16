@@ -1,7 +1,7 @@
 // Physical-wrapper CPU/ROM/IRQ/banked framebuffer integration with synthetic DDR.
 // Both modes use the identical assembled ROM via host loader. No physical RAM access.
 `timescale 1ns/1ps
-module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1,parameter integer LOOKUP=0,parameter integer FILE_READ=0,parameter integer CONSOLE=0);
+module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1,parameter integer LOOKUP=0,parameter integer FILE_READ=0,parameter integer CONSOLE=0,parameter integer SHELL=0);
     reg clk=0;always #10 clk=~clk;
     reg [1:0] key=2'b10;reg [3:0] sw=0;
     reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -469,7 +469,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
         begin
             for(yy=0;yy<8;yy=yy+1)begin
                 offset=(32+row*8+yy)*32+col;
-                ck(screen_word(plus,offset)===console_font[(code-32)*8+yy],"console glyph pixel words");
+                ck(screen_word(plus,offset)===console_font[(code-32)*8+yy],$sformatf("console glyph row=%0d col=%0d char=%0d scan=%0d actual=%h expected=%h",row,col,code,yy,screen_word(plus,offset),console_font[(code-32)*8+yy]));
             end
         end
     endtask
@@ -526,6 +526,77 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             if(plus)ck(irq_returns>old_irq,"timer continues during console clear");
         end
     endtask
+    task shell_text(input logic plus,input integer row,input integer col,input string value);
+        integer i;
+        begin for(i=0;i<value.len();i=i+1)console_cell(plus,row,col+i,value[i]);end
+    endtask
+    task shell_release;
+        integer limit;
+        begin
+            host_write(5,0);limit=0;
+            while(dut.ram_inst.ram[23]!=0&&limit<10000)begin tick;limit=limit+1;end
+            ck(limit<10000,"keyboard release sampled");
+        end
+    endtask
+    task shell_key(input [15:0] code,input logic release_key);
+        integer limit;
+        reg [15:0] old_count;
+        begin
+            old_count=dut.ram_inst.ram[24];
+            host_write(5,code);limit=0;
+            while((dut.ram_inst.ram[156]===old_count||dut.ram_inst.ram[146]!==0||dut.ram_inst.ram[147]===1)&&limit<20000)begin tick;limit=limit+1;end
+            ck(limit<20000,"CLI key consumed and renderer available");
+            // Event-count publication precedes a possible echo request.
+            // Let the entire guest handler and glyph rendering retire before
+            // evaluating its pixels or submitting the next keyboard sample.
+            repeat(1200)tick;
+            if(release_key)shell_release();
+        end
+    endtask
+    task shell_type(input string text);
+        integer i;
+        begin for(i=0;i<text.len();i=i+1)shell_key(text[i],1);end
+    endtask
+    task shell_done(input integer count,input integer outcome);
+        integer limit;
+        begin
+            limit=0;
+            while((dut.ram_inst.ram[155]!==1||dut.ram_inst.ram[187]!==count||dut.ram_inst.ram[146]!==0||dut.ram_inst.ram[147]===1)&&limit<200000)begin tick;limit=limit+1;end
+            ck(limit<200000&&dut.ram_inst.ram[188]===outcome,"CLI completed response and prompt");
+            ck(dut.ram_inst.ram[157]===0&&dut.ram_inst.ram[158]===0,"line reset after response");
+        end
+    endtask
+    task shell_test(input logic plus);
+        integer limit,i,old_irq,old_storage,old_count;
+        begin
+            limit=0;while(dut.ram_inst.ram[155]!==1&&limit<2000)begin tick;limit=limit+1;end
+            ck(limit<2000,"native shell ready");
+            old_irq=irq_returns;old_storage=guest_storage_writes;
+            $display("shell help input plus=%0d",plus);$fflush();
+            shell_type("hE");shell_key(129,1);shell_type("eLP");
+            ck(dut.ram_inst.ram[157]==4,"edited input length");shell_text(plus,0,7,"heLP");
+            shell_key(128,1);shell_done(1,1);
+            shell_text(plus,1,0,"HELP VERSION");shell_text(plus,2,0,"ATLAS> ");
+            $display("shell version input plus=%0d",plus);$fflush();
+            shell_type("version");shell_key(128,1);shell_done(2,2);
+            shell_text(plus,2,7,"version");shell_text(plus,3,0,"ATLAS OS 0.1");shell_text(plus,4,0,"ATLAS> ");
+            $display("shell unknown input plus=%0d",plus);$fflush();
+            shell_key("x",0);old_count=dut.ram_inst.ram[24];host_write(5,"x");repeat(500)tick;
+            ck(dut.ram_inst.ram[24]==old_count&&dut.ram_inst.ram[157]==1,"held key not repeated");
+            shell_release();shell_key("x",1);shell_key(8,1);
+            ck(dut.ram_inst.ram[157]==1,"ASCII backspace edits");
+            shell_text(plus,4,7,"x ");shell_key(128,1);shell_done(3,3);
+            shell_text(plus,5,0,"UNKNOWN COMMAND");shell_text(plus,6,0,"ATLAS> ");
+            for(i=0;i<25;i=i+1)shell_key(i%2?"B":"A",1);
+            ck(dut.ram_inst.ram[157]==24&&dut.ram_inst.ram[158]==1,"bounded line overflow sticky");
+            shell_key(128,1);shell_done(4,4);
+            shell_text(plus,7,0,"LINE TOO LONG");shell_text(plus,8,0,"ATLAS> ");
+            shell_key(10,1);shell_done(5,5);shell_text(plus,9,0,"ATLAS> ");
+            ck(guest_storage_writes==old_storage,"basic shell never accesses sectors");
+            repeat(70000)tick;
+            ck(plus?(irq_returns>old_irq):(irq_returns==old_irq),"timer IRQ isolation while CLI active");
+        end
+    endtask
     task boot_mode(input logic plus,input logic fault);
         integer old_retired,old_writes,i,limit;
         begin
@@ -561,7 +632,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end else ck(words[0]==16'h5aa5,"injected failed clear detected");
             repeat(20)tick;
             ck(dut.ram_inst.ram[16]==(fault?16'h16ff:plus?16'h1601:16'h1602),"idle status stable");
-            if(SERVICES&&!fault)begin if(CONSOLE)console_ready(plus);service_test(plus);if(STORAGE)storage_test(plus);if(CONSOLE)console_test(plus);else if(FILE_READ)file_test(plus);else if(LOOKUP)lookup_test(plus);else if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end
+            if(SERVICES&&!fault)begin if(CONSOLE)console_ready(plus);if(SHELL)shell_test(plus);else begin service_test(plus);if(STORAGE)storage_test(plus);if(CONSOLE)console_test(plus);else if(FILE_READ)file_test(plus);else if(LOOKUP)lookup_test(plus);else if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end end
             else begin
                 ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0,"IRQ remains masked");
                 if(fault)ck(dut.ram_inst.ram[20]==0,"failure never activates services");
