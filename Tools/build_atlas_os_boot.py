@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Build a deterministic Hack/Hack+ guest bootstrap using the project assembler."""
+from pathlib import Path
+import argparse, sys, json
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "Software/tools"))
+from hackasm import first_pass, second_pass
+
+# Original fixed-width, 5x7 pixel shapes. LSB is leftmost screen pixel.
+GLYPHS = {
+    "A": ("01110","10001","10001","11111","10001","10001","10001"),
+    "T": ("11111","00100","00100","00100","00100","00100","00100"),
+    "L": ("10000","10000","10000","10000","10000","10000","11111"),
+    "S": ("01111","10000","10000","01110","00001","00001","11110"),
+    "1": ("00100","01100","00100","00100","00100","00100","01110"),
+    "6": ("01110","10000","10000","11110","10001","10001","01110"),
+}
+
+def expected_screen():
+    words = [0] * 8192
+    for char_index, char in enumerate("ATLAS16"):
+        for y, row in enumerate(GLYPHS[char]):
+            for x, bit in enumerate(row):
+                if bit == "1":
+                    for sy in range(2):
+                        for sx in range(2):
+                            px, py = 16 + 12*char_index + 2*x + sx, 16 + 2*y + sy
+                            words[py*32 + px//16] |= 1 << (px%16)
+    return words
+
+def literal(value):
+    return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
+
+def build_boot(output):
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    words = expected_screen()
+    commands = []
+    for offset, value in enumerate(words):
+        if not value:
+            continue
+        if offset >= 4096:
+            raise ValueError("banner must fit in bank 0")
+        # Save expected word in R11 and indirect destination in R13.
+        commands.extend([f"@{offset}", "D=A", "@R12", "D=D+M", "@R13", "M=D",
+                         *literal(value), "@R11", "M=D", "@R13", "A=M", "M=D",
+                         "D=M", "@R11", "D=D-M", "@FAIL", "D;JNE"])
+    commands += ["@R11", "M=0"]
+    source = (ROOT / "Software/os/boot.asm.in").read_text().replace("{{BANNER_ASM}}", "\n".join(commands))
+    lines = source.splitlines()
+    symbols = first_pass(lines)
+    before = dict(symbols)
+    binary = second_pass(lines, symbols)
+    if symbols != before:
+        raise ValueError("bootstrap contains unintended implicit RAM variables")
+    (output / "atlas_boot.asm").write_text(source)
+    (output / "atlas_boot.hack").write_text("\n".join(binary)+"\n")
+    (output / "atlas_boot.hex").write_text("".join(f"{int(b,2):04x}\n" for b in binary))
+    (output / "atlas_boot_screen.hex").write_text("".join(f"{w:04x}\n" for w in words))
+    return {"rom_words": len(binary), "banner_nonzero_words": sum(bool(w) for w in words),
+            "idle_pc": symbols["IDLE"], "failure_pc": symbols["FAIL"]}
+
+if __name__ == "__main__":
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("output", type=Path)
+    print(json.dumps(build_boot(cli.parse_args().output), sort_keys=True))

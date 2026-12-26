@@ -1,0 +1,114 @@
+// Physical-wrapper CPU/ROM/IRQ/banked framebuffer integration with synthetic DDR.
+// Both modes use the identical assembled ROM via host loader. No physical RAM access.
+`timescale 1ns/1ps
+module tb_atlas_os_boot #(parameter integer ROM_WORDS=1);
+    reg clk=0;always #10 clk=~clk;
+    reg [1:0] key=2'b10;reg [3:0] sw=0;
+    reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
+    wire req_valid,req_write,req_ready,rsp_valid,rsp_error,rsp_last,rsp_ready,client_drained;
+    wire [25:0] req_addr;wire [15:0] req_wdata,rsp_data;wire [5:0] req_len;
+    reg port_rst=1,hps_ready=1,cfg_verified=1,enable_request=0,quiesce_request=0;
+    reg [26:0] cfg_base_line=27'h0400000;wire enabled,quiescent,config_rejected,port_reset_active;
+    wire [26:0] av_address;wire [7:0] av_burstcount;wire av_read,av_write;wire [255:0] av_writedata;wire [31:0] av_byteenable;
+    reg [255:0] av_readdata=0;reg av_readdatavalid=0;
+    integer cycle=0,checks=0,bank_accepts=0,blit_accepts=0,video_beats=0,native_reads=0,native_writes=0,retired=0;
+    reg stop_wait=0,waiting=0,inject_failure=0;integer delay_count=0;reg [255:0] pending;
+    wire av_waitrequest=stop_wait||cycle%5==1;
+    reg [15:0] words[0:8191],expected[0:8191],rom[0:ROM_WORDS-1];
+    string rom_path,screen_path;
+    function automatic [15:0] word_value(input [25:0] address);
+        word_value=address<8192 ? words[address] : 16'h0000;
+    endfunction
+    task store(input [25:0] a,input [15:0] data);
+        begin
+            if(a>=8192)$fatal(1,"guest wrote outside reserved framebuffer");
+            if(!(inject_failure&&a==0))words[a]=data;
+        end
+    endtask
+    atlas_hps_ddr_guard guard(.*);
+    atlas16_top #(.USE_HPS_DDR(1),.PIXEL_PHASE_SHIFT(1),.HPS_BOOT_HALT(1)) dut(.CLOCK_50(clk),.KEY(key),.SW(sw),
+        .HDMI_TX_CLK(),.HDMI_TX_DE(),.HDMI_TX_HS(),.HDMI_TX_VS(),.HDMI_TX_D(),
+        .GPIO_0_AUDIO(),.GPIO_1_UART_TX(),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),
+        .SDRAM_A(),.SDRAM_DQ(),.SDRAM_BA(),.SDRAM_CAS_N(),.SDRAM_RAS_N(),.SDRAM_WE_N(),.SDRAM_CS_N(),.SDRAM_CKE(),.SDRAM_CLK(),.SDRAM_DQM(),
+        .HPS_LW_ADDR(ha),.HPS_LW_WDATA(hd),.HPS_LW_WRITE(hw),.HPS_LW_READ(1'b0),.HPS_LW_RDATA(hr),
+        .HPS_DDR_PORT_RST(port_reset_active),.HPS_DDR_CLIENT_DRAINED(client_drained),
+        .HPS_DDR_REQ_VALID(req_valid),.HPS_DDR_REQ_WRITE(req_write),.HPS_DDR_REQ_READY(req_ready),
+        .HPS_DDR_REQ_ADDR(req_addr),.HPS_DDR_REQ_WDATA(req_wdata),.HPS_DDR_REQ_LEN(req_len),
+        .HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready));
+    task ck(input logic yes,input string message);begin checks=checks+1;if(yes!==1'b1)$fatal(1,"%s PC=%h",message,dut.cpu_pc);end endtask
+    task tick;begin @(posedge clk);#1;end endtask
+    task host_write(input [4:0] a,input [31:0] d);begin @(negedge clk);ha=a;hd=d;hw=1;tick;@(negedge clk);hw=0;end endtask
+    task load_word(input [14:0] a,input [15:0] w);begin host_write(2,a);host_write(3,w);host_write(0,2);repeat(2)tick;end endtask
+    task board_reset(input logic plus);begin @(negedge clk);key[0]=0;sw[0]=plus;repeat(4)tick;@(negedge clk);key[0]=1;repeat(8)tick;ck(dut.hack_plus==plus&&!dut.rst,"mode");end endtask
+    always @(posedge clk)begin
+        cycle<=cycle+1;av_readdatavalid<=0;
+        if(port_rst)waiting<=0;
+        else begin
+            if(waiting)begin if(delay_count==0)begin av_readdatavalid<=1;av_readdata<=pending;waiting<=0;end else delay_count<=delay_count-1;end
+            if((av_read||av_write)&&!av_waitrequest)begin
+                ck(av_address>=27'h0400000&&av_address<27'h0800000,"no read/write outside synthetic aperture");
+                ck(av_burstcount==1&&!waiting&&av_read!=av_write,"native single command ordering");
+                if(av_read)begin native_reads<=native_reads+1;for(integer k=0;k<16;k=k+1)pending[k*16+:16]=word_value((av_address-27'h0400000)*16+k);waiting<=1;delay_count<=cycle%7;end
+                else begin native_writes<=native_writes+1;ck($countones(av_byteenable)==2,"masked write");for(integer k=0;k<16;k=k+1)if(av_byteenable[k*2+:2]==3)store((av_address-27'h0400000)*16+k,av_writedata[k*16+:16]);end
+            end
+        end
+        if(!dut.rst)begin
+            if(dut.cpu_retire)retired=retired+1;
+            if(dut.memory_protocol_fault)$fatal(1,"bus framing");
+            if(!dut.hack_plus&&(req_valid||dut.bank_mem_req_valid||dut.video_mem_req_valid))$fatal(1,"Classic isolation");
+            if(dut.bank_mem_req_valid&&dut.bank_mem_req_ready)bank_accepts=bank_accepts+1;
+            if(dut.blit_mem_req_valid&&dut.blit_mem_req_ready)blit_accepts=blit_accepts+1;
+            if(dut.video_mem_rsp_valid&&dut.video_mem_rsp_ready)begin if(dut.video_mem_rsp_error)$fatal(1,"video response");video_beats=video_beats+1;end
+        end
+    end
+    task boot_mode(input logic plus,input logic fault);
+        integer old_retired,old_writes,i,limit;
+        begin
+            board_reset(plus);inject_failure=fault;
+            // Deliberately dirty workspace and both framebuffer stores before RUN.
+            for(i=0;i<256;i=i+1)dut.ram_inst.ram[i]=16'hf00d;
+            for(i=0;i<8192;i=i+1)begin dut.ram_inst.framebuffer[i]=16'ha55a;words[i]=16'h5aa5;end
+            dut.ram_inst.ram[256]=16'h1234;
+            dut.ram_inst.ram[4096]=16'h4321;
+            old_retired=retired;old_writes=native_writes;
+            ck(dut.hps_cpu_halt&&dut.cpu_pc==0,"boot hold");
+            for(i=0;i<ROM_WORDS;i=i+1)load_word(i,rom[i]);
+            host_write(0,1);repeat(10)tick;
+            ck(retired==old_retired&&dut.hps_cpu_halt,"no execution during load/reset");
+            host_write(0,6);limit=0;
+            while(dut.ram_inst.ram[16]!==16'h1601&&dut.ram_inst.ram[16]!==16'h1602&&dut.ram_inst.ram[16]!==16'h16ff&&limit<1000000)begin tick;limit=limit+1;end
+            ck(limit<1000000,"bounded guest boot");
+            ck(dut.ram_inst.ram[16]==(fault?16'h16ff:plus?16'h1601:16'h1602),"ABI mode status");
+            ck(dut.bank_window.bank_index==0&&!dut.bank_window.write_protect,"bank restored");
+            if(!fault)begin
+                ck(dut.ram_inst.ram[0]==256,"SP initialized");
+                ck(dut.ram_inst.ram[17]==1&&dut.ram_inst.ram[18]==0&&dut.ram_inst.ram[19]==0,"ABI version, storage not armed, reserved");
+                for(i=1;i<=4;i=i+1)ck(dut.ram_inst.ram[i]===16'h0000,"VM segment base");
+                for(i=11;i<=15;i=i+1)ck(dut.ram_inst.ram[i]===16'h0000,"bootstrap scratch clear");
+                for(i=20;i<256;i=i+1)ck(dut.ram_inst.ram[i]===16'h0000,"kernel workspace clear");
+                ck(dut.ram_inst.ram[256]==16'h1234&&dut.ram_inst.ram[4096]==16'h4321,"application memory untouched");
+                ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0&&!dut.irq_in_service,"interrupts disabled");
+                for(i=0;i<8192;i=i+1)begin
+                    ck((plus?words[i]:dut.ram_inst.framebuffer[i])===expected[i],"all rendered words");
+                    ck((plus?dut.ram_inst.framebuffer[i]:words[i])===(plus?16'ha55a:16'h5aa5),"inactive screen untouched");
+                end
+                ck(plus?(native_writes-old_writes>=8192):(native_writes==old_writes),"native writes only in Plus");
+            end else ck(words[0]==16'h5aa5,"injected failed clear detected");
+            repeat(20)tick;
+            ck(dut.ram_inst.ram[16]==(fault?16'h16ff:plus?16'h1601:16'h1602),"idle status stable");
+            ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0,"IRQ remains masked");
+            $display("mode=%0d fault=%0d cycles=%0d ROM=%0d words",plus,fault,limit,ROM_WORDS);
+        end
+    endtask
+    initial begin
+        if(!$value$plusargs("ROM=%s",rom_path)||!$value$plusargs("SCREEN=%s",screen_path))$fatal(1,"missing fixture");
+        $readmemh(rom_path,rom);$readmemh(screen_path,expected);
+        repeat(4)tick;@(negedge clk);port_rst=0;enable_request=1;tick;@(negedge clk);enable_request=0;
+        ck(enabled&&!config_rejected,"synthetic verified capability");
+        boot_mode(0,0);
+        boot_mode(1,0);
+        boot_mode(1,1);
+        $display("PASS Atlas guest cold bootstrap %0d checks",checks);$finish;
+    end
+    initial begin #60000000;$fatal(1,"boot timeout");end
+endmodule
