@@ -4,7 +4,7 @@
 // Memory port is a read-only 26-bit WORD-address request/response interface;
 // connect req_write=0 and req_wdata=0 at the common memory arbiter. No claim
 // of physical SDRAM/BRAM timing or real-time service guarantees.
-module atlas_vga_pipeline (
+module atlas_vga_pipeline #(parameter integer BURST_WORDS=1) (
     input logic sys_clk,sys_rst,pixel_clk,pixel_rst,
     input logic frame_start,active_mode,
     input logic [25:0] active_base,
@@ -18,10 +18,11 @@ module atlas_vga_pipeline (
     output logic mem_req_valid,
     input logic mem_req_ready,
     output logic [25:0] mem_req_addr,
+    output logic [5:0] mem_req_len,
     input logic mem_rsp_valid,
     output logic mem_rsp_ready,
     input logic [15:0] mem_rsp_data,
-    input logic mem_rsp_error
+    input logic mem_rsp_error,mem_rsp_last,mem_protocol_fault
 );
     wire desc_valid,desc_ready,desc_overrun;
     wire [43:0] descriptor;
@@ -44,6 +45,11 @@ module atlas_vga_pipeline (
         .hcount(hcount),.vcount(vcount),.sys_clk(sys_clk),.sys_rst(sys_rst),
         .progress_valid(progress_valid),.progress_frame(progress_frame),.progress_floor(progress_floor)
     );
+    // Keep Single-Word path selectable until the burst end-to-end and top
+    // integration gates pass. Same slot/renderer/frame-boundary contracts.
+    generate
+    if(BURST_WORDS==1) begin: legacy_fetch
+        assign mem_req_len=6'd1;
     atlas_vga_prefetch prefetch(
         .clk(sys_clk),.rst(sys_rst),.frame_valid(desc_valid),.frame_ready(desc_ready),
         .frame_descriptor(descriptor),.frame_overrun(desc_overrun),
@@ -56,6 +62,22 @@ module atlas_vga_pipeline (
         .mem_rsp_valid(mem_rsp_valid),.mem_rsp_ready(mem_rsp_ready),
         .mem_rsp_data(mem_rsp_data),.mem_rsp_error(mem_rsp_error)
     );
+    end else begin: burst_fetch
+    atlas_vga_burst_prefetch #(.BURST_WORDS(BURST_WORDS)) prefetch(
+        .clk(sys_clk),.rst(sys_rst),.frame_valid(desc_valid),.frame_ready(desc_ready),
+        .frame_descriptor(descriptor),.frame_overrun(desc_overrun),
+        .progress_valid(progress_valid),.progress_frame(progress_frame),.progress_floor(progress_floor),
+        .bus_protocol_fault(mem_protocol_fault),.busy(busy),
+        .frame_error(frame_error),.fault(fault),.slot_start(slot_start),.slot_start_ready(slot_start_ready),
+        .slot_base(slot_base),.slot_frame(slot_frame),.slot_y(slot_y),.slot_color(slot_color),
+        .slot_fill_error(slot_fill_error),.slot_put_valid(slot_put_valid),.slot_put_ready(slot_put_ready),
+        .slot_put_data(slot_put_data),.slot_abort(slot_abort),
+        .mem_req_valid(mem_req_valid),.mem_req_ready(mem_req_ready),.mem_req_addr(mem_req_addr),.mem_req_len(mem_req_len),
+        .mem_rsp_valid(mem_rsp_valid),.mem_rsp_ready(mem_rsp_ready),
+        .mem_rsp_data(mem_rsp_data),.mem_rsp_error(mem_rsp_error),.mem_rsp_last(mem_rsp_last)
+    );
+    end
+    endgenerate
     atlas_vga_line_pool pool(
         .sys_clk(sys_clk),.sys_rst(sys_rst),.start(slot_start),.start_ready(slot_start_ready),
         .line_base(slot_base),.line_frame(slot_frame),.line_y(slot_y),.line_color(slot_color),

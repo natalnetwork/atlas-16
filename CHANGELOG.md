@@ -119,3 +119,8 @@
 ## 2026-12-26 · M3e6
 - Separater bounded Read-Burst-Arbiter mit Length/Last, Range-Preflight, Round-Robin-Command-Ownership, elastischem Antwortpuffer und Fail-stop bei fehlerhaftem Backend-Framing.
 - 11.724 + 17.556 Checks bestanden. Video-Burst-Fetch und gemessene Rasterdeadline folgen; physische Speicherabnahme offen.
+
+## 2026-12-26 · M3e7
+- Read-Burst-Prefetch mit echten Slot-Fills, vollständigem Burst-Drain bis Last bei Cancel und präziser Chunk-Grenze; opt-in Burst-Pipeline.
+- 278.650 + 304.062 Checks für Quantum32/7 bestanden; End-to-End-Burstraster und Top-Aktivierung folgen.
+- M4a Hack+-Interruptarchitektur als verbindliche Roadmap vor Kernel-ABI ergänzt, Classic unverändert.

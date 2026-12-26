@@ -98,3 +98,5 @@ M3e4: keine neuen MMIO-Adressen. VGA_COMMIT/VGA_STATUS unverändert; gültiger a
 M3e5: keine neue CPU-MMIO-Belegung. Interne kohärente Pixel→Sys Rasterposition {16-Bit Frame-ID, 9-Bit Floor}, Floor256 nach Bild; übersprungene Zeilen sind nicht als erfolgreiche Reads zu interpretieren. Adressraum und VGA_COMMIT/VGA_STATUS unverändert. Recovery-Zeile nur gültige 0..255 und vorgeprüfte 26-Bit-Wortadresse.
 
 M3e6: kein neues CPU-MMIO. Erweiterter separater Speicher-Burst-Vertrag behält 26-Bit-Wortadressen / 16-Bit-Wortdaten. req_len zählt tatsächliche Worte (1..32 Default), Endadresse vorab geprüft; Write nur len1, terminaler Error bei ungültigem Request. Legacy CPU/Blitter-ABI unverändert.
+
+M3e7: keine neuen CPU-MMIO-Adressen; Video-Prefetch bleibt read-only 26-Bit-Wortbus, intern bounded Chunks von 1..32 Worten ohne Überschreiten der Zeilengrenze. Last/Length sind Bus-Sideband, keine CPU-ISA. Interrupt-M4a soll später eigene kollisionsfreie Registerbelegung erhalten (noch nicht definiert).

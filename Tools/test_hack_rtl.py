@@ -141,7 +141,7 @@ def main():
             if tb == "tb_vga_pipeline":
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("vga_controller.sv", "atlas_vga_pipeline.sv", "atlas_vga_frame_mailbox.sv",
-                                "atlas_vga_prefetch.sv", "atlas_vga_progress.sv", "atlas_vga_line_pool.sv", "atlas_vga_line_slot.sv",
+                                "atlas_vga_prefetch.sv", "atlas_vga_burst_prefetch.sv", "atlas_vga_progress.sv", "atlas_vga_line_pool.sv", "atlas_vga_line_slot.sv",
                                 "atlas_mem_arbiter.sv"))
             if tb == "tb_vga_progress":
                 sources.append(ROOT / "Hardware/atlas_vga_progress.sv")
@@ -172,7 +172,7 @@ def main():
                                 "atlas_cpu_bank.sv", "atlas_bank_window.sv",
                                 "atlas_dma_word_bridge.sv", "atlas_mem_arbiter.sv",
                                 "atlas_vga_pipeline.sv", "atlas_vga_frame_mailbox.sv",
-                                "atlas_vga_prefetch.sv", "atlas_vga_progress.sv", "atlas_vga_line_pool.sv", "atlas_vga_line_slot.sv"))
+                                "atlas_vga_prefetch.sv", "atlas_vga_burst_prefetch.sv", "atlas_vga_progress.sv", "atlas_vga_line_pool.sv", "atlas_vga_line_slot.sv"))
             if tb in ("tb_bank_window", "tb_cpu_bank"):
                 sources.append(ROOT / "Hardware/atlas_bank_window.sv")
             if tb == "tb_cpu_bank":
@@ -196,6 +196,17 @@ def main():
             run_checked(compiler + ["-g2005-sv", "-s", "tb_mem_arbiter",
                                    f"-Ptb_mem_arbiter.N={masters}", "-o", image] +
                         [ROOT / "Hardware/atlas_mem_arbiter.sv", ROOT / "Hardware/tb_mem_arbiter.sv"])
+            run_checked(simulator + [image])
+
+        # True slot fill with full and non-dividing burst quantum; verify
+        # line tails, held commands, every confirmed beat and cancellation.
+        for quantum in (32, 7):
+            image = work / f"tb_vga_burst_prefetch_{quantum}.vvp"
+            run_checked(compiler + ["-g2005-sv", "-s", "tb_vga_burst_prefetch",
+                                   f"-Ptb_vga_burst_prefetch.QUANTUM={quantum}", "-o", image] +
+                        [ROOT / "Hardware/atlas_vga_burst_prefetch.sv",
+                         ROOT / "Hardware/atlas_vga_line_slot.sv",
+                         ROOT / "Hardware/tb_vga_burst_prefetch.sv"])
             run_checked(simulator + [image])
 
         # Bounded read bursts with streamed responses and fail-stop framing.

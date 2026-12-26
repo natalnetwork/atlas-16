@@ -21,8 +21,8 @@ module tb_vga_pipeline;
         .frame_start(fs),.active_mode(am),.active_base(ab),.frame_id(frame_id),
         .config_error(ce),.hcount(h),.vcount(v),.word_valid(word_valid),.word_tag(word_tag),
         .word_frame(word_frame),.word_data(word_data),.busy(busy),.frame_error(error),.fault(fault),
-        .mem_req_valid(vq),.mem_req_ready(vr),.mem_req_addr(va),.mem_rsp_valid(vv),
-        .mem_rsp_ready(vready),.mem_rsp_data(vd),.mem_rsp_error(ve));
+        .mem_req_valid(vq),.mem_req_ready(vr),.mem_req_addr(va),.mem_req_len(),.mem_rsp_valid(vv),
+        .mem_rsp_ready(vready),.mem_rsp_data(vd),.mem_rsp_error(ve),.mem_rsp_last(1'b1),.mem_protocol_fault(1'b0));
     vga_controller scan(.clk_25mhz(pix),.rst(pr),.vga_mode(mode),.fb_base(base),
         .palette_0(8'h24),.palette_1(8'hf3),.word_needed(needed),.word_addr(word_addr),.frame_id(frame_id),
         .frame_start(fs),.active_mode(am),.active_base(ab),.config_error(ce),.underflow(underflow),

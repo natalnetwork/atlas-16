@@ -471,8 +471,8 @@ module atlas16_top (
         .word_frame(vga_word_frame), .word_data(vga_word_data),
         .busy(vga_prefetch_busy), .frame_error(vga_prefetch_error), .fault(vga_prefetch_fault),
         .mem_req_valid(video_mem_req_valid), .mem_req_ready(video_mem_req_ready),
-        .mem_req_addr(video_mem_req_addr), .mem_rsp_valid(video_mem_rsp_valid),
-        .mem_rsp_ready(video_mem_rsp_ready), .mem_rsp_data(video_mem_rsp_data), .mem_rsp_error(video_mem_rsp_error)
+        .mem_req_addr(video_mem_req_addr), .mem_req_len(), .mem_rsp_valid(video_mem_rsp_valid),
+        .mem_rsp_ready(video_mem_rsp_ready), .mem_rsp_data(video_mem_rsp_data), .mem_rsp_error(video_mem_rsp_error), .mem_rsp_last(1'b1), .mem_protocol_fault(1'b0)
     );
 
     assign HDMI_TX_CLK = clk_25mhz;
