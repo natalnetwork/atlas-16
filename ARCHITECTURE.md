@@ -8,3 +8,12 @@
 
 ## M1a — klassische Referenzsemantik (Host)
 `Tools/hack_ref.py` ist ein instruktionsgenaues Modell unabhängig von FPGA-RTL und Assemblertabellen. 16-Bit-A/D/ALU-Werte, niedrige 15 Bit als Speicheradresse sowie Sprungziel; simultane C-Ziele referenzieren altes A. 15-Bit-PC inkrementiert modulo 32768. A-Literal nur 0–32767; striktes Diagnoseverhalten für ungültige C-Präfixe. Das Modell unterstützt alle 64 ALU-Steuerwörter, nicht nur die dokumentierten Mnemonics. RAM/Screen sind lesbar und schreibbar, KBD nur lesbar. Initialwerte Null sind Testkonvention, keine physische Zusage. `reset_pc()` ist ein Host-Helfer, keine Aussage über Hardwareflanken oder A/D-Reset. Bounded ROM execution besitzt keinen erfundenen HALT-Befehl.
+
+## M1b — Assembler-Vertrag
+Keine neuen Opcodes oder MMIO-Adressen. Jeder A-Operand (Literal, Label, Variable, vordefiniertes Symbol) muss 15-Bit-unsigned bleiben; Symbolgrammatik `[A-Za-z_.$:][A-Za-z0-9_.$:]*` und Dezimalliterale aus ASCII-Ziffern. ROM maximal 32768 Instruktionswörter, Label bei 32768 ungültig. Implizite Variablen ausschließlich RAM 16–16383; reservierte Register und Screen/KBD/MMIO bleiben geschützt. Die Erweiterung PAD_CONNECTED bleibt als 16-Bit-Maske definiert, ist aber nicht direkt als A-Operand kodierbar. Legale Befehlsfolge unten (D erhält 0x8000):
+
+```asm
+@32767
+D=A
+D=D+1
+```

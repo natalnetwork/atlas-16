@@ -50,13 +50,9 @@ def main():
         assert not (p / "Bad.hack").exists()
         print("PASS: Numeric A literal out of range rejected")
         (p / "Pad.asm").write_text("@PAD_CONNECTED\n")
-        result = subprocess.run([PYTHON, str(asm), str(p/"Pad.asm"), "-o", str(p/"Pad.hack")], cwd=ROOT, capture_output=True, text=True)
-        if result.returncode == 0 and decode(p / "Pad.hack") == [0x8000]:
-            print("KNOWN FAIL: PAD_CONNECTED bypasses A-literal range and emits invalid instruction")
-        elif result.returncode != 0:
-            print("PASS: invalid PAD_CONNECTED A literal rejected")
-        else:
-            raise AssertionError("Unexpected PAD_CONNECTED behavior")
+        run(PYTHON, asm, p / "Pad.asm", "-o", p / "Pad.hack", expected=1)
+        assert not (p / "Pad.hack").exists()
+        print("PASS: invalid PAD_CONNECTED A literal rejected")
         gcc = shutil.which("gcc")
         if gcc:
             for path in ["Tools/hps_load.c", "Software/tools/input_daemon.c"]:

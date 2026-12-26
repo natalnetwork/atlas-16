@@ -24,3 +24,5 @@ Nächster Entwurf: kanonische maschinenlesbare Karte mit RW/RO/W, Reset, Wortadr
 
 ## M1a Referenzvertrag (klassisch, noch kein RTL-Nachweis)
 RAM 0000–3FFF RW, Screen 4000–5FFF RW, KBD 6000 RO (Schreibversuch ändert Eingabewert nicht). A bleibt für ALU 16 Bit, CPU-Speicheradresse und Sprungziel sind A[14:0]. Adressen 6001–7FFF sind klassisch nicht definiert; das Hostmodell diagnostiziert Zugriffe, statt Hack+-Geräte aufzurufen. Die Diagnose ist Modellkonvention und keine neue ISA-/Hardware-Zusage.
+
+M1b: Implizite Assembler-Variablen werden in RAM[16..16383] vergeben und dürfen den Screen nicht überlaufen. Alle A-Operanden maximal 32767, unabhängig von der Quelle; PAD_CONNECTED = Datenmaske 0x8000, keine Adresse und kein A-Literal. Hardware-Registermap unverändert.

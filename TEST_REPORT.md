@@ -18,3 +18,9 @@ Reproduktion: `python3 Tools/test_hack_ref.py` (12/12 PASS), dann `python3 Tools
 - Reproduzierbarer Host-PC-Neustart und begrenzter ROM-Lauf. Kein Test echter Reset-Flanken.
 - M0 erneut: 6 Assemblerwörter, VM-Stack über neues Referenzmodell, numeric out-of-range, beide C-Builds PASS; PAD_CONNECTED weiterhin KNOWN FAIL, C-Trunkierungswarnungen unverändert.
 - NOT RUN: FPGA-Simulator, Quartus, physische Hardware, Java-Build. Keine M1-Gesamtabnahme.
+
+## 2026-12-25 M1b — Assembler
+- `python3 Tools/test_assembler_bounds.py`: vor Fix 29 erwartete Teilfehlschläge, danach 10/10 Tests PASS mit 25 CLI-Fixtures je Backend, 50 CLI-Ausführungen. Prüft erlaubte Literale, vorausdefinierte Symbole, wiederverwendete Variablen und Forward-Labels, symbolische/numerische Überläufe, Syntax, doppelte und unadressierbare Labels, 32.768-ROM-Wörter, Variablen bis 16383, sowie übereinstimmende .hack- und Big-Endian-.bin-Ausgaben. Fehlerfälle erzeugen keine neuen Ausgabedateien. Maskensequenz erzeugt in der Referenz 0x8000.
+- Java: vorhandene Java-21-Runtime enthält `jdk.compiler`; Fallback `java -m jdk.compiler/com.sun.tools.javac.Main` kompiliert sämtliche Toolchain-Quellen (aktuelles Runtime-Target); echte `Main asm`-CLI durchlaufen. `--release 17` nicht unterstützt, Maven/JAR-Build noch NOT RUN. Nicht als Java-17-Plattformtest werten.
+- `python3 Tools/test_hack_ref.py`: 12/12 PASS. `python3 Tools/m0_smoke.py`: Exit 0, ursprünglicher PAD_CONNECTED-KNOWN-FAIL jetzt harte PASS-Regression; C-Warnungen unverändert.
+- NOT RUN: RTL, Quartus, FPGA. Assembler-Fix ist keine Hardwareabnahme.

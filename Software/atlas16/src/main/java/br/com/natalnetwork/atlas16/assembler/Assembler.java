@@ -5,8 +5,14 @@ import br.com.natalnetwork.atlas16.common.AssemblerException;
 import java.io.*;
 import java.nio.file.*;
 import java.util.*;
+import java.util.regex.Pattern;
 
 public class Assembler {
+    private static final int A_MAX = 0x7FFF;
+    private static final int ROM_WORDS = A_MAX + 1;
+    private static final int RAM_VAR_END = 0x3FFF;
+    private static final Pattern SYMBOL = Pattern.compile("[A-Za-z_.$:][A-Za-z0-9_.$:]*");
+    private static final Pattern DECIMAL = Pattern.compile("[0-9]+");
 
     // C-Instruktions-Tabellen (gemäß [N2T] Anhang A)
     private static final Map<String, String> COMP = new HashMap<>();
@@ -61,16 +67,24 @@ public class Assembler {
     private Map<String, Integer> firstPass() {
         Map<String, Integer> symbols = new HashMap<>(Symbols.predefined());
         int instrCount = 0;
+        int lineno = 0;
         for (String raw : sourceLines) {
+            lineno++;
             String line = stripLine(raw);
             if (line.isEmpty()) continue;
             if (line.startsWith("(") && line.endsWith(")")) {
                 String label = line.substring(1, line.length() - 1);
+                if (!SYMBOL.matcher(label).matches())
+                    throw new AssemblerException(lineno, "Ungültiges Label '" + label + "'.");
+                if (instrCount > A_MAX)
+                    throw new AssemblerException(lineno, "Label '" + label + "' außerhalb ROM-Adressraum.");
                 if (symbols.containsKey(label))
                     throw new AssemblerException("Label '" + label + "' bereits definiert.");
                 symbols.put(label, instrCount);
             } else {
                 instrCount++;
+                if (instrCount > ROM_WORDS)
+                    throw new AssemblerException(lineno, "ROM enthält mehr als " + ROM_WORDS + " Wörter.");
             }
         }
         return symbols;
@@ -90,18 +104,25 @@ public class Assembler {
             if (line.startsWith("@")) {
                 String sym = line.substring(1);
                 int value;
-                try {
-                    value = Integer.parseInt(sym);
-                    if (value < 0 || value > 32767)
-                        throw new AssemblerException(lineno, "Wert " + value + " außerhalb 0–32767.");
-                } catch (NumberFormatException e) {
-                    if (symbols.containsKey(sym)) {
-                        value = symbols.get(sym);
-                    } else {
-                        symbols.put(sym, nextVar);
-                        value = nextVar++;
-                    }
+                if (DECIMAL.matcher(sym).matches()) {
+                    int first = 0;
+                    while (first < sym.length() - 1 && sym.charAt(first) == '0') first++;
+                    String digits = sym.substring(first);
+                    if (digits.length() > 5)
+                        throw new AssemblerException(lineno, "A-Literal außerhalb 0–32767.");
+                    value = Integer.parseInt(digits);
+                } else if (!SYMBOL.matcher(sym).matches()) {
+                    throw new AssemblerException(lineno, "Ungültiges A-Symbol '" + sym + "'.");
+                } else if (symbols.containsKey(sym)) {
+                    value = symbols.get(sym);
+                } else {
+                    if (nextVar > RAM_VAR_END)
+                        throw new AssemblerException(lineno, "Variablen-RAM voll.");
+                    symbols.put(sym, nextVar);
+                    value = nextVar++;
                 }
+                if (value < 0 || value > A_MAX)
+                    throw new AssemblerException(lineno, "A-Operand '" + sym + "' (" + value + ") außerhalb 0–32767.");
                 output.add(toBin16(value));
             } else {
                 // C-Instruktion: dest=comp;jump
@@ -133,7 +154,8 @@ public class Assembler {
     }
 
     private static String toBin16(int value) {
-        if (value < 0) value &= 0xFFFF;
+        if (value < 0 || value > 0xFFFF)
+            throw new AssemblerException("Wert außerhalb 16-Bit-Wort.");
         return String.format("%16s", Integer.toBinaryString(value)).replace(' ', '0');
     }
 }

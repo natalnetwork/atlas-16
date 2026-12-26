@@ -7,3 +7,7 @@
 ## 2026-12-25 · M1a
 - Instruktionsgenaues klassisches Hack-Hostmodell und deterministische Unit-Tests ergänzt; VM-Smoke auf gemeinsames Modell umgestellt.
 - Referenzvertrag für alte A-Adresse, 15-Bit-Adressierung, Speichergrenzen und undefinierte Bereiche dokumentiert. RTL und Assembler unverändert; M1 noch nicht abgeschlossen.
+
+## 2026-12-25 · M1b
+- Python und Java Assembler härten A-Operanden einschließlich Symbolen, ROM-/Labelgrenzen und Variablenbereich ab.
+- Gemeinsame CLI-Regressionen für beide Implementierungen und beide Dateiformate; Java-Compiler-Modul erfolgreich genutzt. M0-Smoke prüft PAD_CONNECTED jetzt verbindlich.

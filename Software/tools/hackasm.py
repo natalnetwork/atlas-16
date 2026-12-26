@@ -26,6 +26,13 @@
 import sys
 import os
 import argparse
+import re
+
+A_MAX = 0x7FFF
+ROM_WORDS = A_MAX + 1
+RAM_VAR_END = 0x3FFF
+SYMBOL = re.compile(r"[A-Za-z_.$:][A-Za-z0-9_.$:]*")
+DECIMAL = re.compile(r"[0-9]+")
 
 # =============================================================================
 # Vordefinierte Symbole (N2T + Atlas 16 Erweiterungen)
@@ -137,8 +144,8 @@ def strip_line(line):
 
 def to_bin16(value):
     """Ganzzahl als 16-Bit-Binärstring."""
-    if value < 0:
-        value = value & 0xFFFF  # Zweierkomplement
+    if not 0 <= value <= 0xFFFF:
+        raise ValueError("Wert außerhalb 16-Bit-Wort.")
     return format(value, '016b')
 
 # =============================================================================
@@ -152,17 +159,23 @@ def first_pass(lines):
     symbol_table = dict(PREDEFINED)
     instr_count = 0
 
-    for line in lines:
+    for lineno, line in enumerate(lines, 1):
         clean = strip_line(line)
         if not clean:
             continue
         if clean.startswith('(') and clean.endswith(')'):
             label = clean[1:-1]
+            if not SYMBOL.fullmatch(label):
+                raise ValueError(f"Zeile {lineno}: Ungültiges Label '{label}'.")
+            if instr_count > A_MAX:
+                raise ValueError(f"Zeile {lineno}: Label '{label}' außerhalb ROM-Adressraum.")
             if label in symbol_table:
                 raise ValueError(f"Label '{label}' bereits definiert.")
             symbol_table[label] = instr_count
         else:
             instr_count += 1
+            if instr_count > ROM_WORDS:
+                raise ValueError(f"Zeile {lineno}: ROM enthält mehr als {ROM_WORDS} Wörter.")
 
     return symbol_table
 
@@ -185,17 +198,24 @@ def second_pass(lines, symbol_table):
         # ── A-Instruktion (@wert oder @SYMBOL) ──────────────────────────────
         if clean.startswith('@'):
             sym = clean[1:]
-            if sym.lstrip('-').isdigit():
-                value = int(sym)
-                if value < 0 or value > 32767:
-                    raise ValueError(f"Zeile {lineno}: Wert {value} außerhalb 0–32767.")
+            if DECIMAL.fullmatch(sym):
+                digits = sym.lstrip("0") or "0"
+                if len(digits) > 5:
+                    raise ValueError(f"Zeile {lineno}: A-Literal außerhalb 0–32767.")
+                value = int(digits)
+            elif not SYMBOL.fullmatch(sym):
+                raise ValueError(f"Zeile {lineno}: Ungültiges A-Symbol '{sym}'.")
             elif sym in symbol_table:
                 value = symbol_table[sym]
             else:
-                # Neue Variable: nächste freie RAM-Adresse
+                # Neue Variablen dürfen nicht in SCREEN/KBD/MMIO hineinwachsen.
+                if next_var_addr > RAM_VAR_END:
+                    raise ValueError(f"Zeile {lineno}: Variablen-RAM voll.")
                 symbol_table[sym] = next_var_addr
                 value = next_var_addr
                 next_var_addr += 1
+            if not 0 <= value <= A_MAX:
+                raise ValueError(f"Zeile {lineno}: A-Operand '{sym}' ({value}) außerhalb 0–32767.")
             output.append(to_bin16(value))
 
         # ── C-Instruktion (dest=comp;jump) ───────────────────────────────────
