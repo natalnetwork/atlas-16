@@ -394,3 +394,13 @@ Full existing Hack-/XSD-/IRQ-/MemoryMap-/Input-/Assembler-/Runtime-/Video-/SDRAM
   183 registers,135 symbols, legacy fingerprint unchanged.
 - NOT RUN: real audio PLL generation, ADV7513 audio-I2C, timing
   placement, actual output to HDMI, analog/digital audio quality.
+
+## 2026-12-26 — M3f1 Sprite-Compositor
+`tb_atlas_sprite_compositor`: 3.102 Checks PASS inklusive 16x16
+Koordinaten in allen vier Flipkombinationen, Wortindex und Byte,
+Transparenz, alle 16 Prioritäten, behind-opaque, Bildclip,
+fehlender/alter Frame und Farb-/Enable-Gates. Priority-Mutation
+"letzter gewählter Sprite" FAIL. Kein Tilecache, DMA, CDC oder
+physischer Renderpfad im Top. Zusätzlich M4b1
+`python3 Tools/test_xsd_rtl.py --audio-graphics` reproduziert
+4 missfreie Rasterframes und 12860 korrekte PCM-Samples Exit 0.

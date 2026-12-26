@@ -34,3 +34,7 @@ MMIO-Integration folgen vor Kernel-ABI.
 M4a2 präziser CPU-IRQ-Kontext isoliert logisch PASS. M4a3
 kanonische IRQ-MMIO-Allokation, controller/CPU und Timer-/VBlank-/
 Blitter-Ereignisse in Hack+-Top verbinden, echtes ISR-Programm.
+
+M3f1 Sprite-Compositor isoliert PASS. M3f2 Snapshot und
+Q16-Tileburst-Loader für Frame-stabilen Cache, danach Bank-
+CDC, Scanout und 5-Master-Lasttest.

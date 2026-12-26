@@ -189,3 +189,7 @@ Four buffered PCM voices with signed mixer and PSG volume, owned
 DMA and audio interrupts, nominal MIDI RX mailbox, HDMI-I2S logical
 transport/CDC, full-model VGA+four-voice PCM stress. Physical audio
 via dedicated ADV7513 pins planned, no GPIO0 conflict.
+
+## 2026-12-26 — M3f1
+Separater 16-Sprite-Compositor, deterministische Priorität,
+Image-relative Clip/Flip/Color-Key und Frame/Rastertag.

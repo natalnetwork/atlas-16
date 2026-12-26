@@ -262,3 +262,14 @@ Underrun, 6444 Audio-Worte. Dedicated HDMI-I2S-Serializer, Audio-
 CDC und Bridge logisch PASS; tatsächliche 12.288-MHz-PLL,
 ADV7513 Audio-I2C-Konfig, Boardpins/TimeQuest/HDMI-Sink offen.
 Keine physische Sound- oder FPGA-Abnahme.
+
+## 2026-12-26 — M3f1 (isolierter Sprite-Compositor)
+16×16 8bpp, 16 Sprites, Bildclip 512×256, X/Y-Flip, high-byte-first,
+Color-Key, Priorität Sprite0 sowie Behind-Background-Flag und
+Frame-/Rastertagging; erweiterte Grafik nur Color. 3.102 Checks
+PASS (sämtliche Pixel 4 Flipvarianten; alle Spriteprioritäten,
+transparenter Key, clip, falsches Frame, monochrom/disabled).
+Mutation Sprite15 statt Sprite0 bei Überlagerung FAIL.
+Separater frame-stabiler Tilecache/DMA/CDC muss noch implementiert
+werden, Top spritetag bleibt vorerst inaktiv. M4b1 reproduzierbarer
+`python3 Tools/test_xsd_rtl.py --audio-graphics` PASS bestätigt.

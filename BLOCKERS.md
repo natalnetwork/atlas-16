@@ -122,3 +122,8 @@ Build nach Grafiktest. Keine zusätzliche Hardware notwendig
 angenommen, aber tatsächlich audiofähiger Sink und physische
 Clock-/Timing-/I/O-Freigabe erforderlich. Sprite-DMA nicht
 angeschlossen, vollständige Mehrmaster-Deadline mit Sprites offen.
+
+M3f1: separat geprüfter Sprite-Compositor; Tileframe-Cache,
+Descriptor-Snapshot, echter DMA und Besitzübergabe über CDC,
+Mehrmasterlast mit 16 aktiven Sprites und physischer Scanout
+noch offen.
