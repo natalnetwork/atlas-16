@@ -1,7 +1,7 @@
 // Physical-wrapper CPU/ROM/IRQ/banked framebuffer integration with synthetic DDR.
 // Both modes use the identical assembled ROM via host loader. No physical RAM access.
 `timescale 1ns/1ps
-module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1,parameter integer LOOKUP=0);
+module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVICES=0,parameter integer STORAGE=0,parameter integer FILESYSTEM=0,parameter integer DIRECTORY=0,parameter integer DIR_CASES=1,parameter integer LOOKUP=0,parameter integer FILE_READ=0);
     reg clk=0;always #10 clk=~clk;
     reg [1:0] key=2'b10;reg [3:0] sw=0;
     reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -22,6 +22,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
     string dir_path;
     reg [15:0] lookup_image[0:787];
     string lookup_path;
+    reg [15:0] file_image[0:8216];
+    string file_path;
     function automatic [15:0] word_value(input [25:0] address);
         word_value=address<8192 ? words[address] : 16'h0000;
     endfunction
@@ -204,7 +206,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
         integer i;
         begin
             i=0;while(dut.ram_inst.ram[44]!==expected_status&&i<200000)begin tick;i=i+1;end
-            ck(dut.ram_inst.ram[44]===expected_status,"filesystem header status");
+            ck(dut.ram_inst.ram[44]===expected_status,$sformatf("filesystem status expected=%0d actual=%0d sector=%0d rawerror=%h",expected_status,dut.ram_inst.ram[44],dut.ram_inst.ram[31],dut.ram_inst.ram[32]));
         end
     endtask
     task header_metadata_zero;
@@ -366,6 +368,97 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end
         end
     endtask
+    task file_host_sector(input integer lba,input integer id,input integer damage);
+        integer k;
+        reg [15:0] data;
+        begin
+            claim_sector(lba,id);
+            if(damage==3)host_write(22,32'h00005a03);
+            else begin
+                for(k=0;k<256;k=k+1)begin
+                    data=file_image[256*lba+k];
+                    if(damage==1&&k==1)data=data^16'h0100; // odd high-byte padding
+                    if(damage==2&&k==0)data=data^16'h0001; // payload checksum
+                    host_write(23,k);host_write(24,data);
+                end
+                host_write(22,2);
+            end
+        end
+    endtask
+    task file_mount(inout integer id);
+        begin
+            $display("file fixture: mount id=%0d",id);$fflush();
+            submit_mount(1);mount_status(1);file_host_sector(0,id,0);id=id+1;mount_status(2);
+            submit_mount(2);mount_status(7);file_host_sector(1,id,0);id=id+1;mount_status(8);
+        end
+    endtask
+    task file_lookup(input string name,input integer entry,inout integer id);
+        integer k;
+        begin
+            $display("file fixture: lookup %s id=%0d",name,id);$fflush();
+            set_query(name);submit_mount(3);mount_status(7);file_host_sector(1,id,0);id=id+1;mount_status(9);
+            ck(dut.ram_inst.ram[131]===0,"new lookup invalidates prior file length");
+            for(k=0;k<5;k=k+1)ck(dut.ram_inst.ram[110+k]===file_image[8192+entry*5+k],"validated file lookup metadata");
+        end
+    endtask
+    task file_read(input integer entry,input integer expected_status,input integer damage,inout integer id);
+        integer lba,count,size,k,i,limit,old_writes,mutate;
+        begin
+            lba=file_image[8192+entry*5];count=file_image[8192+entry*5+1];size=file_image[8192+entry*5+2];
+            old_writes=guest_storage_writes;
+            $display("file fixture: entry=%0d expected=%0d damage=%0d id=%0d",entry,expected_status,damage,id);$fflush();
+            submit_mount(4);
+            if(count==0||expected_status==13)begin
+                mount_status(expected_status);ck(old_writes==guest_storage_writes,"empty or too-large file makes no READ");
+            end else begin
+                mount_status(11);
+                for(i=0;i<count&&dut.ram_inst.ram[44]==11;i=i+1)begin
+                    @(negedge clk);ha=16;#1;limit=0;
+                    while(!(hr&1)&&dut.ram_inst.ram[44]==11&&limit<200000)begin tick;limit=limit+1;end
+                    ck(limit<200000&&dut.ram_inst.ram[44]==11,"bounded file sector progress");
+                    ck(dut.ram_inst.ram[131]===0,"length remains private until complete");
+                    mutate=0;if(i==count-1)mutate=damage;
+                    // Overlapping command cannot cancel the owned file read.
+                    if(i==0&&entry==0&&damage==0)begin
+                        claim_sector(lba+i,id);id=id+1;
+                        submit_mount(1);mount_status(11);ck(dut.ram_inst.ram[31]==1,"overlap preserves file read");
+                        for(k=0;k<256;k=k+1)begin host_write(23,k);host_write(24,file_image[256*(lba+i)+k]);end
+                        host_write(22,2);
+                    end else begin file_host_sector(lba+i,id,mutate);id=id+1;end
+                    repeat(200)tick;
+                end
+                mount_status(expected_status);
+            end
+            if(expected_status==12)begin
+                ck(dut.ram_inst.ram[131]==size,"validated file length");
+                for(k=0;k<count*256;k=k+1)ck(dut.ram_inst.ram[4096+k]===file_image[lba*256+k],"complete staged bytes/padding");
+            end else ck(dut.ram_inst.ram[131]===0,"file contents unpublished on rejection/error");
+            ck(dut.ram_inst.ram[6144]===16'hbeef,"staging bounds");
+            @(negedge clk);ha=16;#1;ck(hr==32'h20,"file READ releases transport");
+        end
+    endtask
+    task file_test(input logic plus);
+        integer id,old_writes,old_irq;
+        begin
+            old_writes=guest_storage_writes;old_irq=irq_returns;
+            @(negedge clk);dut.ram_inst.ram[6144]=16'hbeef;
+            submit_mount(4);mount_status(5);
+            if(!plus)ck(guest_storage_writes==old_writes,"Classic file read isolated");
+            else begin
+                id=7;file_mount(id);
+                file_lookup("A",0,id);file_read(0,12,0,id);
+                file_lookup("B",1,id);file_read(1,12,0,id);
+                file_lookup("EMPTY",2,id);file_read(2,12,0,id);
+                file_lookup("LARGE",3,id);file_read(3,13,0,id);
+                file_lookup("MAX",4,id);file_read(4,12,0,id);
+                file_lookup("A",0,id);file_read(0,4,1,id);header_metadata_zero();
+                file_mount(id);file_lookup("B",1,id);file_read(1,4,2,id);header_metadata_zero();
+                file_mount(id);file_lookup("B",1,id);file_read(1,3,3,id);header_metadata_zero();
+                ck(dut.ram_inst.ram[32]===16'h5a03,"file READ propagates host error");
+                ck(irq_returns>old_irq,"timer continues during file reads");
+            end
+        end
+    endtask
     task boot_mode(input logic plus,input logic fault);
         integer old_retired,old_writes,i,limit;
         begin
@@ -401,7 +494,7 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
             end else ck(words[0]==16'h5aa5,"injected failed clear detected");
             repeat(20)tick;
             ck(dut.ram_inst.ram[16]==(fault?16'h16ff:plus?16'h1601:16'h1602),"idle status stable");
-            if(SERVICES&&!fault)begin service_test(plus);if(STORAGE)storage_test(plus);if(LOOKUP)lookup_test(plus);else if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end
+            if(SERVICES&&!fault)begin service_test(plus);if(STORAGE)storage_test(plus);if(FILE_READ)file_test(plus);else if(LOOKUP)lookup_test(plus);else if(DIRECTORY)directory_test(plus);else if(FILESYSTEM)filesystem_test(plus);end
             else begin
                 ck(!dut.irq_ctrl.enable&&dut.irq_ctrl.mask==0,"IRQ remains masked");
                 if(fault)ck(dut.ram_inst.ram[20]==0,"failure never activates services");
@@ -414,7 +507,8 @@ module tb_atlas_os_boot #(parameter integer ROM_WORDS=1,parameter integer SERVIC
         $readmemh(rom_path,rom);$readmemh(screen_path,expected);
         if(FILESYSTEM&&!DIRECTORY)begin if(!$value$plusargs("FS_HEADERS=%s",fs_path))$fatal(1,"missing filesystem fixtures");$readmemh(fs_path,fs_headers);end
         if(DIRECTORY&&!LOOKUP)begin if(!$value$plusargs("DIR_IMAGES=%s",dir_path))$fatal(1,"missing directory fixtures");$readmemh(dir_path,dir_images);end
-        if(LOOKUP)begin if(!$value$plusargs("LOOKUP_IMAGE=%s",lookup_path))$fatal(1,"missing lookup fixture");$readmemh(lookup_path,lookup_image);end
+        if(LOOKUP&&!FILE_READ)begin if(!$value$plusargs("LOOKUP_IMAGE=%s",lookup_path))$fatal(1,"missing lookup fixture");$readmemh(lookup_path,lookup_image);end
+        if(FILE_READ)begin if(!$value$plusargs("FILE_IMAGE=%s",file_path))$fatal(1,"missing file fixture");$readmemh(file_path,file_image);end
         repeat(4)tick;@(negedge clk);port_rst=0;enable_request=1;tick;@(negedge clk);enable_request=0;
         ck(enabled&&!config_rejected,"synthetic verified capability");
         boot_mode(0,0);

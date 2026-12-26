@@ -336,3 +336,70 @@ machine code unchanged; 168 directory oracle regressions PASS.
 The actual RTL test used an isolated exact source copy with the same
 production RTL, verified its ROM and all changed test/source files
 byte-identical to this repository. No actual board or volume mount.
+
+## Optional M6b3b bounded validated file reader
+
+    python3 Tools/build_atlas_os_boot.py --file-read build/atlas-fs-files
+    python3 Tools/test_atlas_os_boot.py --file-read
+    python3 Tools/test_atlasfs_file_oracle.py
+
+This implies verified lookup. Command RAM43=4 requires status 9
+(successful, fully revalidated name lookup). The reader rechecks
+size/count and retained extent bounds, then reads each file LBA
+through the M5c sector HAL. RAM44=11 active, 12 complete contents
+verified, 13 too large; existing error statuses apply. The only
+valid data result is RAM43=0 and RAM44=12, with exact byte length
+RAM131. A new request invalidates that length. Commands posted while
+an owned read is active are discarded, not used to abandon it.
+
+For this profile **only**, reserve internal RAM4096..6143 (2,048 words,
+4 KiB) as file staging; application memory begins at 6144. The
+previous stack and one-sector buffer remain unchanged. RAM124,
+132..141 are private read state. File size >4096 receives status 13
+without any file READ. Empty files are verified without a data-sector
+request and publish byte length zero. The caller must not treat bytes
+past the exact length (or any staging word when status is not 12) as
+valid; stale/partially copied words need not be erased.
+
+The reader checks all allocated words' modulo-65536 checksum, exact
+EOF, zero whole-word padding and the high-byte pad of an odd final
+word. No verified marker/length is published on early/failed/checksum-
+mismatched reads. An actual payload corrupted after a successful
+lookup is detected at the final content check (checksum is accidental
+corruption detection, not authenticity). It never writes to media,
+never reads outside the retained extent and never executes image bytes.
+Lookup can be repeated after status 12 or 13. A failed read preserves
+the raw sector error (when present) and invalidates filesystem
+metadata; the caller must reprobe before another read. Larger files
+and writable filesystem support remain separate gates.
+
+### Filesystem dispatcher timing correction
+
+The file-read full-CPU test exposed an asynchronous mailbox race
+between rejecting a too-large file and posting the next lookup.
+Earlier directory/lookup dispatchers sampled RAM43 multiple times:
+a command posted after an initial zero read could reach the
+header-only fallback and be rejected as an invalid command. The new
+dispatcher checks active states first, then samples the command once.
+No command means immediate return; a nonzero command is retained in
+private RAM91 and routed without rereading. A command posted afterwards
+is processed on the next complete dispatch. This correction intentionally
+changes the directory and lookup profile ROMs as well as file-read;
+the four pre-directory ROMs remain byte-identical. The independent
+oracle inserts a late command precisely after the empty mailbox read
+in each affected profile and requires the next pass to handle it.
+
+M6b3b verification: prior lookup-only ROM RED rejected file command 4.
+First full RTL run then reproduced dispatcher race at the lookup
+following a too-large file; a focused real CPU fixture reproduced it.
+The single-sample correction and 3 precisely interleaved command
+oracle regressions resolved it. Final GREEN **83,753 actual full-top
+RTL checks**, 3,128-word ROM, exit 0. Valid 3-byte odd file, 513-byte
+multi-sector file, empty file without READ, 4,096-byte exact maximum,
+4,097-byte refusal without READ, corrupt EOF high-byte/payload
+checksums, failed second host sector, staging boundary sentinel,
+raw error and prior result invalidation all tested. **41 independent
+file-read/atomic dispatch oracle cases** passed. Four pre-directory
+ROMs remain identical; 168 directory and 34 lookup parser oracle
+regressions passed. Physical HPS/SD and executable validation are
+not claimed.

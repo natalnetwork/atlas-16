@@ -6,9 +6,10 @@ from build_atlas_os_boot import build_boot
 from atlasfs import build_image, sum16
 from atlasfs_dir_fixtures import write_fixture, cases
 from atlasfs_lookup_fixture import write_lookup_fixture
+from atlasfs_file_fixture import write_file_fixture
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument("--services",action="store_true");cli.add_argument("--storage",action="store_true");cli.add_argument("--filesystem",action="store_true");cli.add_argument("--directory",action="store_true");cli.add_argument("--lookup",action="store_true");args=cli.parse_args()
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument("--services",action="store_true");cli.add_argument("--storage",action="store_true");cli.add_argument("--filesystem",action="store_true");cli.add_argument("--directory",action="store_true");cli.add_argument("--lookup",action="store_true");cli.add_argument("--file-read",action="store_true");args=cli.parse_args()
     hw=ROOT/'Hardware';tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl'
     if (tool/'bin/iverilog').is_file():
         iverilog=[str(tool/'bin/iverilog'),'-B',str(lib)]
@@ -18,13 +19,15 @@ def main():
             raise SystemExit('Install Icarus Verilog (iverilog and vvp) first.')
         iverilog=['iverilog'];vvp=['vvp']
     with tempfile.TemporaryDirectory() as d:
-        d=Path(d);result=build_boot(d, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup)
+        d=Path(d);result=build_boot(d, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read)
         assert result['rom_words']<32768 and result['banner_nonzero_words']>0
         source=sorted(x for x in hw.glob('*.sv') if not x.name.startswith('tb_'))
         exe=d/'boot.vvp'
-        subprocess.run([*iverilog,'-g2012','-DATLAS_BEHAVIORAL_XSD_PHY','-I',str(hw),'-s','tb_atlas_os_boot',f'-Ptb_atlas_os_boot.ROM_WORDS={result["rom_words"]}',f'-Ptb_atlas_os_boot.SERVICES={int(args.services or args.storage or args.filesystem or args.directory or args.lookup)}',f'-Ptb_atlas_os_boot.STORAGE={int(args.storage or args.filesystem or args.directory or args.lookup)}',f'-Ptb_atlas_os_boot.FILESYSTEM={int(args.filesystem or args.directory or args.lookup)}',f'-Ptb_atlas_os_boot.DIRECTORY={int(args.directory or args.lookup)}',f'-Ptb_atlas_os_boot.LOOKUP={int(args.lookup)}',f'-Ptb_atlas_os_boot.DIR_CASES={len(cases()) if args.directory and not args.lookup else 1}','-o',str(exe),*map(str,source),str(hw/'tb_atlas_os_boot.sv')],check=True)
+        subprocess.run([*iverilog,'-g2012','-DATLAS_BEHAVIORAL_XSD_PHY','-I',str(hw),'-s','tb_atlas_os_boot',f'-Ptb_atlas_os_boot.ROM_WORDS={result["rom_words"]}',f'-Ptb_atlas_os_boot.SERVICES={int(args.services or args.storage or args.filesystem or args.directory or args.lookup or args.file_read)}',f'-Ptb_atlas_os_boot.STORAGE={int(args.storage or args.filesystem or args.directory or args.lookup or args.file_read)}',f'-Ptb_atlas_os_boot.FILESYSTEM={int(args.filesystem or args.directory or args.lookup or args.file_read)}',f'-Ptb_atlas_os_boot.DIRECTORY={int(args.directory or args.lookup or args.file_read)}',f'-Ptb_atlas_os_boot.LOOKUP={int(args.lookup or args.file_read)}',f'-Ptb_atlas_os_boot.FILE_READ={int(args.file_read)}',f'-Ptb_atlas_os_boot.DIR_CASES={len(cases()) if args.directory and not args.lookup else 1}','-o',str(exe),*map(str,source),str(hw/'tb_atlas_os_boot.sv')],check=True)
         extra=[]
-        if args.lookup:
+        if args.file_read:
+            fixture=d/"file_image.hex";write_file_fixture(fixture);extra=[f"+FILE_IMAGE={fixture}"]
+        elif args.lookup:
             fixture=d/"lookup_image.hex";write_lookup_fixture(fixture);extra=[f"+LOOKUP_IMAGE={fixture}"]
         elif args.directory:
             fixture=d/"dir_images.hex";write_fixture(fixture);extra=[f"+DIR_IMAGES={fixture}"]
