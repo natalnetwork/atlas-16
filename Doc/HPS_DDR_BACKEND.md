@@ -159,3 +159,33 @@ to an exact package version. Remove independent HPS reset export; expose
 its board client. R2 source/RTL/metadata fixtures pass. Actual generation
 must be repeated to confirm the IP discovery correction and any further
 Quartus validation requirements; no hardware error is inferred.
+
+### M3h3a — actual Atlas top, client reset isolation
+
+`atlas16_top` has a distinct opt-in `USE_HPS_DDR` profile, mutually
+exclusive with XSD. It keeps default and XSD paths and CPU/MMIO unchanged.
+The top connects its existing five-master burst bus to the **bounded**
+Atlas-side guard conduit through `atlas_ddr_client_bridge`. A local
+KEY/mode reset cancels any nonaccepted request, discards old client
+responses while continuing to drain accepted guard transactions, then
+allows the new client generation. Only matching HPS peer reset resets
+the bridge tracker and forces Atlas reset; neither KEY nor guest reset
+resets native DDR. Guard remains enabled across local reset, and Classic
+mode cannot initiate DDR reads/writes. For releasing the physical window,
+assert guard quiesce, reset/quiesce the Atlas client, wait for both guard
+quiescent and client drained, then revoke the old capability; keep the
+reservation until that boundary. Start a fresh Atlas/client session
+before changing aperture. Real HPS-side provisioning remains required.
+
+A full Atlas CPU program under an independent sparse native-line model
+checks two widely separated banks, blitter fill/readback, video bursts,
+accepted native command stalled across KEY reset, old-command drain,
+Classic isolation and fresh Hack+ session. All test addresses/capability
+values are synthetic, not a physical reservation or target hardware.
+
+R2 actual Qsys run found both custom IP types and no longer reported the
+XML/reset export errors. Component elaboration stopped specifically on
+`ANALYZE_HDL`, unsupported after Qsys 13.1. Removed that legacy property
+from both explicit-port component files; the remaining missing-port
+messages are downstream of the aborted Tcl evaluation. No interface
+logic changed. Repeat actual generation to identify any remaining issues.

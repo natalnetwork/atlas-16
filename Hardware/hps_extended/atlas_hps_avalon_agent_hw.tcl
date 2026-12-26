@@ -6,7 +6,6 @@ set_module_property NAME atlas_hps_avalon_agent
 set_module_property VERSION 1.0
 set_module_property DISPLAY_NAME "Atlas-16 Extended HPS Mailbox"
 set_module_property DESCRIPTION "Single ordered 32-bit Avalon-MM command and response to raw Atlas mailbox"
-set_module_property ANALYZE_HDL AUTO
 
 add_fileset QUARTUS_SYNTH QUARTUS_SYNTH "" ""
 set_fileset_property QUARTUS_SYNTH TOP_LEVEL atlas_hps_avalon_agent

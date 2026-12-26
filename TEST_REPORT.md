@@ -737,3 +737,19 @@ Regression reproduced old export/order/project-discovery source issues;
 component folders, reset conduit. Existing 48,557 backend, 37 guard,
 16 generated-metadata synthetic and 10 old mailbox checks rerun PASS.
 Real generation retry needed, no fit/physical test yet.
+
+### M3h3a
+`python3 Tools/test_atlas_ddr_top.py`: reset bridge 27 assertions (five
+accepted requests/six consumed response beats), real top with independent
+sparse 256-bit line model 1,917 assertions (13 CPU bank accepts, two
+blitter accepts, 128 video response beats, 16 native reads/seven writes).
+Classic isolation, widely separated bank values, blitter readback,
+KEY reset during stalled native command and fresh client generation.
+Existing simulator warnings for constant selects/unique case are
+behavioral simulator limitations, not Quartus hardware validation.
+
+### M3h2c-R2-HF1
+Real R2 catalog discovery succeeds; XML order and double reset export
+warnings gone. Generator error explicitly names unsupported legacy
+ANALYZE_HDL property. Removed it from both hand-declared components;
+source regression rejects recurrence. Actual Qsys retry pending.

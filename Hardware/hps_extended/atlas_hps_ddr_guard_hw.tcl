@@ -4,7 +4,6 @@ set_module_property NAME atlas_hps_ddr_guard
 set_module_property VERSION 1.0
 set_module_property DISPLAY_NAME "Atlas-16 Protected DDR3 Master"
 set_module_property DESCRIPTION "128 MiB bounded Atlas window via dedicated 256-bit F2SDRAM"
-set_module_property ANALYZE_HDL AUTO
 add_fileset QUARTUS_SYNTH QUARTUS_SYNTH "" ""
 set_fileset_property QUARTUS_SYNTH TOP_LEVEL atlas_hps_ddr_guard
 add_fileset_file atlas_hps_ddr_guard.sv SYSTEM_VERILOG PATH atlas_hps_ddr_guard.sv TOP_LEVEL_FILE
