@@ -11,3 +11,7 @@
 ## 2026-12-25 · M1b
 - Python und Java Assembler härten A-Operanden einschließlich Symbolen, ROM-/Labelgrenzen und Variablenbereich ab.
 - Gemeinsame CLI-Regressionen für beide Implementierungen und beide Dateiformate; Java-Compiler-Modul erfolgreich genutzt. M0-Smoke prüft PAD_CONNECTED jetzt verbindlich.
+
+## 2026-12-25 · M1c
+- Icarus-Simulator lokal verfügbar, reproduzierbarer CPU-Differentialtest mit 41.155 Vektoren und fehlschlagendem Exit.
+- CPU-Datenadresse auf 15 Bit begrenzt (Port unverändert), Schreibfreigabe bei Reset gesperrt; ursprüngliche Abweichung reproduziert und isoliert behoben.

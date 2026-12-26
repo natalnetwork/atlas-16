@@ -129,7 +129,7 @@ endmodule
 //   - mem_in:      16-bit Lesewert vom Datenspeicher (Memory[A])
 //   - reset:       synchroner Reset, setzt PC auf 0
 //   - mem_out:     Schreibwert für Datenspeicher
-//   - mem_addr:    Adresse für Datenspeicher (= Register A)
+//   - mem_addr:    Adresse für Datenspeicher (= A[14:0], null-erweitert)
 //   - mem_write:   Schreibfreigabe für Datenspeicher
 //   - pc:          Programmzähler (Adresse für nächste Instruktion)
 // -----------------------------------------------------------------------------
@@ -143,7 +143,7 @@ module hack_cpu
     // Data Memory Interface (RAM + Memory-Mapped IO)
     input  logic [15:0] mem_in,       // Memory[A] Lesewert
     output logic [15:0] mem_out,      // Schreibwert
-    output logic [15:0] mem_addr,     // Adresse = Register A
+    output logic [15:0] mem_addr,     // 15-Bit-Adresse, 16-Bit-Port beibehalten
     output logic        mem_write,    // Schreibfreigabe
     // Program Counter
     output logic [14:0] pc            // 15-bit PC (max. 32K Instruktionen)
@@ -190,8 +190,8 @@ module hack_cpu
     // Schreiben nur bei C-Instruction mit dest[0] (M-Bit) gesetzt
     // -------------------------------------------------------------------------
     assign mem_out   = alu_out;
-    assign mem_addr  = reg_a;
-    assign mem_write = (inst_type == C_INST) && c.dest[0];
+    assign mem_addr  = {1'b0, reg_a[14:0]};
+    assign mem_write = !rst && (inst_type == C_INST) && c.dest[0];
 
     // -------------------------------------------------------------------------
     // Sprunglogik (kombinatorisch)

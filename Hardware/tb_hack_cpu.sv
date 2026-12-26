@@ -223,7 +223,7 @@ module tb_hack_cpu;
         if (fail_count == 0)
             $display("ALLE TESTS BESTANDEN");
         else
-            $display("ACHTUNG: %0d Test(s) fehlgeschlagen", fail_count);
+            $fatal(1, "ACHTUNG: %0d Test(s) fehlgeschlagen", fail_count);
 
         $finish;
     end
@@ -231,8 +231,7 @@ module tb_hack_cpu;
     // Timeout-Schutz
     initial begin
         #10000;
-        $display("TIMEOUT");
-        $finish;
+        $fatal(1, "TIMEOUT");
     end
 
 endmodule

@@ -17,3 +17,6 @@ Keine neuen Opcodes oder MMIO-Adressen. Jeder A-Operand (Literal, Label, Variabl
 D=A
 D=D+1
 ```
+
+## M1c — verifizierter CPU-Kern (isolierte RTL-Simulation)
+CPU-Portbreite 16 Bit bleibt zur Integration erhalten, Portwert mem_addr = {0,A[14:0]}; ALU und A-Register bleiben 16 Bit. PC/Sprungziel unverändert 15 Bit, Speicherwrite während synchronem Board-Reset unterbunden; vorhandener Board-Reset löscht A/D/PC. Referenzmodell ist instruktionsgenau, kein Flankenmodell; Reset-Sperre wird separat in RTL-Bench geprüft. Nicht mit Reset-PC-Helfer des Hostmodells verwechseln. Der Vektorvergleich ersetzt weder Speicher-/ROM-Testbench noch FPGA-Synthese.
