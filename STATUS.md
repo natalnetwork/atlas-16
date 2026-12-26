@@ -179,3 +179,17 @@ Clockphase (posedge statt negedge) mutiert: FAIL beim ersten Readback.
 Keine ALTDDIO-Synthese oder Routing-Verifikation, keine FPGA-
 TimeQuest-/IO-Signoff. Nächster Schritt separate XSD Board-RAM-Diagnose
 mit korrektem JP1-Pinmanifest, Timing-Review und realem Build.
+
+## 2026-12-26 — M3e17 (separate XSD-RAM-Board-Diagnose)
+`Hardware/sdram_selftest/xsd_memdiag.qpf`, eigenständiger Top ohne
+HPS/HDMI. Exakt 36 SDRAM GPIO0/JP1-Pins, 8 Board-IOs, 3.3V LVTTL,
+unused pins input tri-stated. Provisorische 50MHz-IO-SDC mit
+nicht verifiziertem externen Budget; **kein Timing-Signoff**.
+Scratch-Test beider Polaritäten, aller 26 Wortadressbits, vier
+32-Wort-Fenster und 16 Datenbits; kein vollständiger Zelltest.
+16.080 Test-/23.420 Modellchecks, 372 Writes/121 Reads einschließlich
+erwartetem Bitfehler nach vollständigem Pass; Fault sticky, REF
+läuft weiter. Top-Elaboration und Pinmanifestcheck PASS. Paket enthält
+beide eigenständigen Quellprojekte (Grafik HF1 und SDRAM), aus ZIP
+entpackte Hosttests vollständig PASS. Quartus/Fitter/TimeQuest,
+physischer Anschluss an JP1 und echte Hardwaretests offen.

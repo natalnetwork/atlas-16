@@ -40,3 +40,15 @@ assert {r["xsd_signal"]:r["header_pin"] for r in rows if r["xsd_signal"] in ("A1
     "A11":"22","A12":"19","CLK":"20","CS1":"33"
 }
 print("PASS XSD v2.5: 36 GPIO0 package pins, unique 16-bit DQ, 4 non-GPIO pins; no separate CKE/DQM pins.")
+
+# QSF must bind exactly the reviewed SDRAM manifest, never separate
+# CKE/DQM pins, no supply pin or duplicate FPGA pin.
+qsf=(root/"Hardware/sdram_selftest/xsd_memdiag.qsf").read_text()
+bindings=re.findall(r"^set_location_assignment (PIN_\w+) -to (\S+)$",qsf,re.M)
+assert len(bindings)==44 and len({p for p,_ in bindings})==44
+expected_qsf={"SDRAM_"+re.sub(r"^(DQ|BA|A)(\d+)$",r"\1[\2]",r["xsd_signal"]):r["fpga_pin"]
+              for r in rows if r["fpga_pin"]}
+assert {name:pin for pin,name in bindings if name.startswith("SDRAM_")}==expected_qsf
+assert not re.search(r"-to\s+\{",qsf)
+assert "AS INPUT TRI-STATED" in qsf
+print("PASS XSD diagnostic QSF: exact 36 reviewed SDRAM IOs plus 8 board IOs; no duplicated or extra SDRAM pins.")

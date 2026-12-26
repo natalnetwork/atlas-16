@@ -192,3 +192,16 @@ Zielprimitive ALTDDIO_OUT für echte Clock-Pin-Ausgabe ist erst mit
 Quartus zu prüfen. Effektive Setup-/Hold-Marge inklusive Clock-,
 Board-, Routing- und Tristate-Enable-Skew erfordert TimeQuest und
 gegebenenfalls gemessene/konservative verifizierte Boardgrenzen.
+
+M3e17: Eigenständiges Projekt `Hardware/sdram_selftest/xsd_memdiag.qpf`,
+36 geprüfte XSD-v2.5 Signale auf JP1/GPIO0 und 8 Board-IOs.
+Scratch-Selbsttest überprüft Adresswalking (26 Wortadressbits, null,
+max), vier 32-Wort-Regionen (Row/Bank/Chip/Ende) und Datenwalking
+(16 bits) jeweils beide Polaritäten. Er überschreibt flüchtige
+Testorte, kein vollständiger 128-MiB-Zelltest. Keine HPS-/HDMI-
+Anbindung. Vollständiger Simulationspass mit PHY und künstlichem
+DQ-Fehler, Top-Elaboration, QSF-Pinprüfung PASS. Ausstehend:
+JP1-Bestätigung, echter Fitter/TimeQuest (provisorische SDC-
+äußere Delaywerte überprüfen), tatsächlicher Kaltstart und
+Speichertest. Ein zuvor geplanter GPIO0-Audiopinpfad kollidiert
+mit XSD; keine gleichzeitige physische Zuweisung.

@@ -16,7 +16,7 @@ module xsd_command_model(
     localparam [2:0] NOP=3'b111,ACT=3'b011,READ=3'b101,WRITE=3'b100,PRE=3'b010,REF=3'b001,MRS=3'b000;
     integer tick=0,checks=0,read_count=0,write_count=0,refresh_count0=0,refresh_count1=0,max_refresh_gap=0;
     integer step[0:1],last_cmd[0:1],last_refresh[0:1],last_pre[0:1],last_mrs[0:1];
-    integer first_data=-999,last_act=-999,last_write=-999,n_write=0,i,gap;
+    integer first_data=-999,last_act=-999,last_write=-999,n_write=0,i,gap,write_slot;
     reg opened=0,open_chip=0;
     reg [1:0] open_bank=0;
     reg [12:0] open_row=0;
@@ -88,9 +88,14 @@ module xsd_command_model(
                         WRITE: begin
                             ck(opened&&open_chip==chip&&open_bank==bank&&tick-last_act>=2,"WRITE active row and tRCD");
                             ck(dq_oe&&addr[12:10]==0&&tick>=first_data+9,"single WRITE unmasked/no overlap");
-                            ck(n_write<256,"sparse write capacity");
-                            written_addr[n_write]={chip,bank,open_row,addr[9:0]};
-                            written_data[n_write]=dq_out;n_write=n_write+1;write_count=write_count+1;last_write=tick;
+                            write_slot=n_write;
+                            for(i=0;i<n_write;i=i+1)
+                                if(written_addr[i]=={chip,bank,open_row,addr[9:0]}) write_slot=i;
+                            ck(write_slot<256,"sparse write capacity");
+                            written_addr[write_slot]={chip,bank,open_row,addr[9:0]};
+                            written_data[write_slot]=dq_out;
+                            if(write_slot==n_write)n_write=n_write+1;
+                            write_count=write_count+1;last_write=tick;
                         end
                         PRE: begin
                             ck(tick>=first_data+9&&tick-last_write>=1,"precharge after data");

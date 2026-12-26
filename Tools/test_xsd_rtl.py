@@ -28,7 +28,10 @@ def main():
                "tb_xsd_backend": ["atlas_xsd_backend.sv", "atlas_xsd_maintenance.sv",
                                   "atlas_xsd_transfer.sv", "sim/xsd_command_model.sv"],
                "tb_xsd_phy": ["atlas_xsd_phy.sv", "atlas_xsd_backend.sv", "atlas_xsd_maintenance.sv",
-                              "atlas_xsd_transfer.sv", "sim/xsd_command_model.sv"]}
+                              "atlas_xsd_transfer.sv", "sim/xsd_command_model.sv"],
+               "tb_xsd_memdiag": ["sdram_selftest/atlas_xsd_memdiag_core.sv", "atlas_xsd_phy.sv",
+                                  "atlas_xsd_backend.sv", "atlas_xsd_maintenance.sv",
+                                  "atlas_xsd_transfer.sv", "sim/xsd_command_model.sv"]}
     if args.graphics:
         benches["tb_vga_xsd_pipeline"] = [
             "vga_controller.sv", "atlas_vga_pipeline.sv", "atlas_vga_frame_mailbox.sv",
@@ -40,8 +43,20 @@ def main():
         for tb, sources in benches.items():
             binfile = Path(tmp) / (tb + ".vvp")
             files = [root / "Hardware" / s for s in sources+[tb+".sv"]]
-            flags = ["-DATLAS_BEHAVIORAL_XSD_PHY"] if tb == "tb_xsd_phy" else []
+            flags = ["-DATLAS_BEHAVIORAL_XSD_PHY"] if tb in ("tb_xsd_phy", "tb_xsd_memdiag") else []
             subprocess.run([str(v) for v in compiler + flags + ["-g2005-sv", "-s", tb, "-o", binfile] + files], check=True)
             subprocess.run([str(v) for v in simulator + [binfile]], check=True)
+        # Elaborate board top using mock forwarding; vendor ALTDDIO_OUT
+        # and physical pins still need Quartus, not claimed here.
+        top = "atlas_xsd_memdiag_top"
+        qsf = (root / "Hardware/sdram_selftest/xsd_memdiag.qsf").read_text()
+        import re
+        assert not re.search(r"-to\s+\{", qsf)
+        assert "AS INPUT TRI-STATED" in qsf
+        base = root / "Hardware/sdram_selftest"
+        sources = [str((base / f).resolve()) for f in re.findall(r"^set_global_assignment -name SYSTEMVERILOG_FILE (\S+)$", qsf, re.M)]
+        assert len(sources) == 6
+        subprocess.run([str(v) for v in compiler + ["-DATLAS_BEHAVIORAL_XSD_PHY", "-g2005-sv", "-s",top,"-o",str(Path(tmp) / "board.vvp")] + sources],check=True)
+        print("PASS XSD RAM diagnostic board top elaboration (behavioral PHY, no Quartus)",flush=True)
 if __name__ == "__main__":
     main()

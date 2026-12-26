@@ -295,3 +295,14 @@ Behavioral-Clock ideal, SDRAM tAC/tHZ als pauschale 5,4 ns
 simuliert, DQ physisch modelliert als Tri-State-Leitung.
 Falsche Phase mutiert: Readback beim 1. Request FAIL. Kein
 ALTDDIO-Quartus-Fit und keine PCB-/FPGA-IO-Verzögerungen gemessen.
+
+## 2026-12-26 — M3e17 XSD-RAM-Diagnoseprojekt
+`python3 Tools/test_xsd_pins.py`: PASS 36 exakte SDRAM + 8 Board IOs,
+keine Duplikate. `python3 Tools/test_xsd_rtl.py`: alle fünf Benches
+sowie Board-Top-Elaboration PASS. Testcore 16.080 Checks /23.420
+unabhängige Modellchecks, 372 Write-Kommandos/121 Reads, erster
+vollständiger Zwei-Polaritäten-Pass, gezielter DQ-Bitfehler wird
+anschließend als Adressgruppenfehler erkannt und gelatcht; Refresh
+läuft weiter. Alle schnellen XSD- und Video-Hosttests nochmals aus
+entpacktem kombinierten ZIP PASS. HDL-Top mit Behavioral PHY nur
+elaboriert; echte Quartus-/Fit-/TimeQuest-/Board-Prüfung fehlt.

@@ -95,3 +95,11 @@ Delay-Fixture logisch geprüft, Quartus ALTDDIO-Primitive, reale
 GPIO-Ausgabe/OE/Input-Reg-Packung, Setup/Hold inklusive externer
 Leitungsskews und Kaltstart bleiben unverifiziert. Vor physischem
 Load zwingend Board-Header, Pinliste und Timing prüfen.
+
+M3e17: dediziertes XSD-v2.5 RAM-Diagnoseprojekt als Quellstand
+verfügbar. JP1/GPIO0 physisch bestätigen, Quartus Fitter und STA
+einschließlich SDRAM-DQ-OE und Board-Laufzeit prüfen, erst danach
+RAM-Test durchführen. Kein .sof- oder realer Memory-PASS.
+Erweitertes Top enthält bislang GPIO0-Audio-Namen, die NICHT mit
+XSD-GPIO0-Pins gleichzeitig belegt werden dürfen; physische
+Audio-/GPIO-Zuordnung bei Gesamttop neu und konfliktfrei festlegen.

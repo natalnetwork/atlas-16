@@ -160,3 +160,8 @@ vier volle missfreie Frames inklusive Color-Buslast; reproduzierbarer
 ## 2026-12-26 — M3e16
 Vorläufiger Halbtakt-PHY mit DDR-Clock-Forwarding, registrierter
 DQ-Ausgabe/OE und DQ-Eingangsaufnahme; logisches Tri-State/Delay-Fixture.
+
+## 2026-12-26 — M3e17
+Eigenständiges GPIO0/JP1 XSD v2.5 RAM-Diagnoseprojekt mit Scratch-
+Adress/Data/Burst-Tests, Status-LEDs, Fehlerlatch und Build-/Timing-
+Gates; XSD-QSF-Pinmanifestcheck und kombiniertes Diagnosepaket.
