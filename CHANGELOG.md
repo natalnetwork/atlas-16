@@ -47,3 +47,7 @@
 ## 2026-12-26 · M2c
 - Optionaler CPU-Hold mit qualifiziertem Instruction-valid, Read-/Write-Intent und Retirement; Legacy-Modus bleibt unverändert.
 - Direkt- und synchroner ROM-Core bei Stau gegen Referenz geprüft, keine Zustands-/Store-Änderung während Hold. M2d tatsächliche Bankadapter-Anbindung folgt.
+
+## 2026-12-26 · M2d1
+- CPU–Bank-Bridge für qualifizierte Read/Write/RMW-Operationen, Retirement nach Completion, Fail-stop bei Fehlern und Reset-Drain ohne stale Responses.
+- Echte CPU/ROM/Adapter-Simulation mit verzögertem Zweiwortfixture, 202 Checks PASS. Board-Top und SDRAM-Hardware bleiben offen.
