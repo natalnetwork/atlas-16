@@ -14,7 +14,7 @@ module tb_xsd_backend;
         .req_write(req_write),.req_wdata(req_wdata),.req_len(req_len),.rsp_valid(rsp_valid),.rsp_ready(rsp_ready),
         .rsp_data(rsp_data),.rsp_error(rsp_error),.rsp_last(rsp_last),.initialized(initialized),.deadline_fault(fault),
         .traffic_busy(busy),.cmd(cmd),.chip(chip),.addr(addr),.bank(bank),.dq_oe(dq_oe),.dq_out(dq_out),.dq_sample(dq_sample));
-    xsd_command_model model(.clk(clk),.rst(rst),.cmd(cmd),.chip(chip),.addr(addr),.bank(bank),
+    xsd_command_model #(.REGISTER_PHY_OUTPUT(1)) model(.clk(clk),.rst(rst),.cmd(cmd),.chip(chip),.addr(addr),.bank(bank),
         .dq_oe(dq_oe),.dq_out(dq_out),.dq_sample(dq_sample));
     integer checks=0,i,j,max_busy=0,age=0,requests=0,responses=0;
     task ck(input logic ok,input string msg);

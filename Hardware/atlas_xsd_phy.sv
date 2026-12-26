@@ -1,9 +1,9 @@
-// XSD v2.5 half-cycle SDR PHY, preliminary 50 MHz implementation.
+// XSD v2.5 SDR PHY, 50 MHz; falling-edge launch, rising-edge capture.
 // Controller commands become stable after a core rising clock; launch
 // command, address, data and OE on the intervening falling clock.
 // Memory samples on the forwarded rising clock. CL3 data arrives after
-// the third rising edge, sampled on the following falling edge; worker
-// consumes that input register at READ+4. Real pin/clock skew, OE and
+// the third rising edge, sampled on the next rising edge; worker
+// consumes that input register at READ+5. Real pin/clock skew, OE and
 // min/max timing still require Quartus TimeQuest and physical testing.
 module atlas_xsd_phy (
     input logic clk,rst,
@@ -23,18 +23,24 @@ module atlas_xsd_phy (
 );
     logic oe_q;
     logic [15:0] dq_out_q;
-    // Half-cycle source-synchronous launch/capture. Reset deassertion must
+    // Half-cycle source-synchronous output launch. Reset deassertion must
     // be synchronous to clk from the enclosing board design.
     always_ff @(negedge clk or posedge rst) begin
         if(rst) begin
             sdram_cmd<=3'b111;sdram_cs<=0;
             sdram_addr<=13'h1800;sdram_bank<=0;
-            oe_q<=0;dq_out_q<=0;dq_sample<=0;
+            oe_q<=0;dq_out_q<=0;
         end else begin
             sdram_cmd<=cmd;sdram_cs<=chip;sdram_addr<=addr;sdram_bank<=bank;
             oe_q<=dq_oe;dq_out_q<=dq_out;
-            dq_sample<=sdram_dq;
         end
+    end
+    // The fitted round-trip read path exceeds the 10 ns half-cycle.
+    // Capture on the next rising edge, with the accompanying worker
+    // pipeline cycle. Preserve real setup/hold constraints.
+    always_ff @(posedge clk or posedge rst) begin
+        if(rst) dq_sample<=0;
+        else dq_sample<=sdram_dq;
     end
     assign sdram_dq=oe_q && !rst ? dq_out_q : 16'hzzzz;
 

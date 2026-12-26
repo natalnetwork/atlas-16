@@ -2,7 +2,7 @@
 // Models 2 chips, one globally active row (conservative controller contract),
 // CL3 plus registered PHY delivery. Not a device or electrical timing model.
 `timescale 1ns/1ps
-module xsd_command_model(
+module xsd_command_model #(parameter REGISTER_PHY_OUTPUT=0) (
     input wire clk,rst,
     input wire [2:0] cmd,
     input wire chip,
@@ -10,9 +10,24 @@ module xsd_command_model(
     input wire [1:0] bank,
     input wire dq_oe,
     input wire [15:0] dq_out,
-    output reg [15:0] dq_sample,
-    output reg dq_read_valid
+    output wire [15:0] dq_sample,
+    output wire dq_read_valid
 );
+    reg [15:0] device_sample;
+    reg device_valid;
+    generate if(REGISTER_PHY_OUTPUT) begin : logical_phy
+        reg [15:0] sample_q;
+        reg valid_q;
+        always @(posedge clk) begin
+            if(rst) begin sample_q<=16'hxxxx; valid_q<=0; end
+            else begin sample_q<=device_sample; valid_q<=device_valid; end
+        end
+        assign dq_sample=sample_q;
+        assign dq_read_valid=valid_q;
+    end else begin : physical_device
+        assign dq_sample=device_sample;
+        assign dq_read_valid=device_valid;
+    end endgenerate
     localparam [2:0] NOP=3'b111,ACT=3'b011,READ=3'b101,WRITE=3'b100,PRE=3'b010,REF=3'b001,MRS=3'b000;
     integer tick=0,checks=0,read_count=0,write_count=0,refresh_count0=0,refresh_count1=0,max_refresh_gap=0;
     integer step[0:1],last_cmd[0:1],last_refresh[0:1],last_pre[0:1],last_mrs[0:1];
@@ -42,10 +57,10 @@ module xsd_command_model(
             for(i=0;i<2;i=i+1) begin
                 step[i]=0; last_cmd[i]=-999; last_refresh[i]=-999; last_pre[i]=-999; last_mrs[i]=-999;
             end
-            dq_sample<=16'hxxxx; dq_read_valid<=0;
+            device_sample<=16'hxxxx; device_valid<=0;
         end else begin
             tick=tick+1;
-            dq_sample<=16'hxxxx; dq_read_valid<=0;
+            device_sample<=16'hxxxx; device_valid<=0;
             if(tick<=10000) ck(cmd==NOP&&addr[12:11]==2'b11&&!dq_oe,"power-up NOP/masked/high-Z");
             if(step[0]==4&&step[1]==4) begin
                 ck(tick-last_refresh[0]<=350&&tick-last_refresh[1]<=350,"per-chip refresh deadline even when bus client stalls");
@@ -55,7 +70,7 @@ module xsd_command_model(
             if(tick>=first_data-3&&tick<first_data+8)
                 ck(!dq_oe&&addr[12:11]==0,"DQM/drive during read must stay unmasked and FPGA high-Z");
             if(tick>=first_data&&tick<first_data+8) begin
-                dq_sample<=word_value(read_base+26'(tick-first_data)); dq_read_valid<=1;
+                device_sample<=word_value(read_base+26'(tick-first_data)); device_valid<=1;
             end
             if(dq_oe) ck(cmd==WRITE,"DQ driven only for physical write");
             if(cmd!=NOP) begin

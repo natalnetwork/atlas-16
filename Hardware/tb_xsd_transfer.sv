@@ -1,5 +1,5 @@
 // Independent logical SDRAM command fixture for the XSD v2.5 worker.
-// SDRAM read data is supplied to the command client at READ+CL+1
+// SDRAM read data is supplied to the command client at READ+CL+2
 // (PHY register contract), not a physical nanosecond IO model.
 `timescale 1ns/1ps
 module tb_xsd_transfer;
@@ -47,7 +47,7 @@ module tb_xsd_transfer;
             #1; ck(!busy&&!dq_oe&&!rsp_valid&&cmd==NOP&&!req_ready,"reset benign");
         end else begin
             tick=tick+1;
-            // Model schedules first data after three CL clocks; these
+            // Model schedules first registered data after CL plus one clock; these
             // registered values arrive at the DUT on the following edge.
             dq_sample<=16'hxxxx;
             if(tick>=rd_first && tick<rd_first+8) begin
@@ -77,7 +77,7 @@ module tb_xsd_transfer;
                     read_base={chip,bank,active_row,addr[9:0]};
                     ck(read_base==expected_burst,"exact linear physical read burst base");
                     expected_burst=expected_burst+26'd8;
-                    rd_first=tick+3; reads=reads+1;
+                    rd_first=tick+4; reads=reads+1;
                 end
                 WRITE: begin
                     ck(opened && chip==active_chip && bank==active_bank && tick-act_tick>=2,"WRITE tRCD and correct opened row");

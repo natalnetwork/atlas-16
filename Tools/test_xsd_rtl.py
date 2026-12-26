@@ -54,6 +54,12 @@ def main():
             flags = ["-DATLAS_BEHAVIORAL_XSD_PHY"] if tb in ("tb_xsd_phy", "tb_xsd_memdiag") else []
             subprocess.run([str(v) for v in compiler + flags + ["-g2005-sv", "-s", tb, "-o", binfile] + files], check=True)
             subprocess.run([str(v) for v in simulator + [binfile]], check=True)
+            if tb == "tb_xsd_phy":
+                # Both the original 5.4ns device-only case and the 14ns
+                # round-trip stress case must retain exact read alignment.
+                subprocess.run([str(v) for v in compiler + flags +
+                    ["-g2005-sv", "-s", tb, "-Ptb_xsd_phy.READ_DELAY_NS=5.4", "-o", binfile] + files], check=True)
+                subprocess.run([str(v) for v in simulator + [binfile]], check=True)
         # Elaborate board top using mock forwarding; vendor ALTDDIO_OUT
         # and physical pins still need Quartus, not claimed here.
         top = "atlas_xsd_memdiag_top"

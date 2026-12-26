@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_xsd_phy;
+module tb_xsd_phy #(parameter real READ_DELAY_NS=14.0);
     reg clk=0,rst=1,req_valid=0,req_write=0,rsp_ready=0;
     always #10 clk=~clk;
     reg [25:0] req_addr=0;
@@ -21,9 +21,10 @@ module tb_xsd_phy;
         .dq_oe(dq_oe),.dq_out(dq_out),.dq_sample(dq_sample),
         .sdram_clk(sdram_clk),.sdram_cmd(sdram_cmd),.sdram_cs(sdram_cs),
         .sdram_addr(sdram_addr),.sdram_bank(sdram_bank),.sdram_dq(sdram_dq));
-    // Simulated device output access/disable 5.4 ns after SDRAM CLK.
-    // No PCB skew or package/FPGA routing model.
-    assign #(5.4,5.4,5.4) sdram_dq=device_data_valid ? device_data : 16'hzzzz;
+    // Stress the observed 13.842 ns required read window with 14 ns
+    // round-trip data arrival; also run a separate 5.4 ns case.
+    // This is a relative delay fixture, not an electrical model.
+    assign #(READ_DELAY_NS,READ_DELAY_NS,READ_DELAY_NS) sdram_dq=device_data_valid ? device_data : 16'hzzzz;
     always @(negedge clk) if(!rst && device_data_valid && phy.oe_q)
         $fatal(1,"physical DQ ownership overlap");
     atlas_xsd_backend dut(.clk(clk),.rst(rst),.req_valid(req_valid),.req_ready(req_ready),.req_addr(req_addr),
@@ -84,7 +85,7 @@ module tb_xsd_phy;
         transact(26'h3ffffff,2,0,0,1,500,0);
         transact(0,33,0,0,1,0,0);
         ck(initialized&&max_busy<=96&&model.refresh_count0>20&&model.refresh_count1>20,"integrated dual-chip refresh and bounded worker");
-        $display("PASS XSD half-cycle PHY logic %0d checks model_checks=%0d req=%0d rsp=%0d refresh=%0d/%0d max_gap=%0d max_busy=%0d",
+        $display("PASS XSD PHY launch/capture %0d checks model_checks=%0d req=%0d rsp=%0d refresh=%0d/%0d max_gap=%0d max_busy=%0d",
             checks,model.checks,requests,responses,model.refresh_count0,model.refresh_count1,model.max_refresh_gap,max_busy);
         $finish;
     end

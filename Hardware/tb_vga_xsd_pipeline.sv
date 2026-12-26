@@ -90,7 +90,7 @@ module tb_vga_xsd_pipeline #(parameter QUANTUM=16);
         .rsp_valid(rv),.rsp_ready(rr),.rsp_data(rd),.rsp_error(re),.rsp_last(rlast),
         .initialized(backend_initialized),.deadline_fault(backend_fault),.traffic_busy(backend_busy),
         .cmd(xcmd),.chip(chip),.addr(xaddr),.bank(xbank),.dq_oe(dq_oe),.dq_out(dq_out),.dq_sample(dq_sample));
-    xsd_command_model memory(.clk(sys),.rst(sr),.cmd(xcmd),.chip(chip),
+    xsd_command_model #(.REGISTER_PHY_OUTPUT(1)) memory(.clk(sys),.rst(sr),.cmd(xcmd),.chip(chip),
         .addr(xaddr),.bank(xbank),.dq_oe(dq_oe),.dq_out(dq_out),.dq_sample(dq_sample));
     always @(posedge sys) begin
         if(sr) sys_cycles<=0;

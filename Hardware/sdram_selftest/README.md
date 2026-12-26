@@ -3,8 +3,11 @@
 Dieses **eigenständige** Projekt prüft das vorhandene Alexey-Melnikov-
 SDRAM XSD v2.5 am DE10-Nano. Controller und PHY arbeiten mit einem
 50-MHz-Entwicklungsprofil; es verwendet weder HPS noch HDMI. Die
-Hostsimulation ist bestanden. Es wurde noch **kein Quartus-Fit, keine
-Timingfreigabe, keine .sof und kein physischer Test** durchgeführt.
+Hostsimulation ist bestanden. Der erste reale Quartus-Fit gelang,
+aber alle 16 DQ-Eingänge verletzten Setup (Minimum -3,842 ns).
+Diese Revision verschiebt die DQ-Abtastung auf die steigende Flanke
+(READ+5 statt READ+4); erneuter Quartus-Fit, Timingfreigabe und
+physischer Test stehen aus.
 
 ## Wichtige Voraussetzungen
 
@@ -34,7 +37,7 @@ quartus_sh --flow compile xsd_memdiag
 1. Gerät 5CSEBA6U23I7, alle 36 SDRAM-Signale auf den exakt dokumentierten
    GPIO0-Pins, keine separaten CKE-/DQM-Pins, unbenutzte Pins hochohmig.
 2. Fitter erfolgreich, keine ignorierten Pin-/IO-Zuweisungen, ALTDDIO
-   Clock-Forwarding und die falltaktigen IO-/OE-Register nachvollziehbar.
+   Clock-Forwarding und die falltaktigen Ausgangs-/OE-Register und steigertaktigen Eingangsregister nachvollziehbar.
 3. TimeQuest-Bericht mit 50 MHz und weitergeleitetem SDRAM-Takt, Setup,
    Hold, Pulse Width, Recovery/Removal, keine negativen Slacks.
    DQ-Eingangs-/Ausgangs-/Enable-Timing separat prüfen. Die SDC

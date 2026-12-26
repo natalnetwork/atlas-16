@@ -205,3 +205,22 @@ JP1-Bestätigung, echter Fitter/TimeQuest (provisorische SDC-
 äußere Delaywerte überprüfen), tatsächlicher Kaltstart und
 Speichertest. Ein zuvor geplanter GPIO0-Audiopinpfad kollidiert
 mit XSD; keine gleichzeitige physische Zuweisung.
+
+
+### M3e17b — Korrektur des tatsächlichen Quartus-DQ-Setup-Pfades
+
+Erster Quartus-25.1-Lite-Fit (Cyclone V) erfolgreich, aber Slow
+1100 mV / 100 C weist 16 negative Setup-Pfade aus: ausschließlich
+SDRAM_DQ[0:15] -> phy.dq_sample, -3,842 bis -3,520 ns. Die
+10-ns-Abtastbeziehung reichte wegen Forwarded-Clock-Skew und
+externem Delaybudget nicht aus. Ausgangs-OE-Setup min +0,458 ns.
+Kein Bitstream geladen.
+
+Korrektur: DQ-Eingangsregister auf die steigende 50-MHz-Flanke,
+während Adress-/Command-/Write-/OE-Launch unverändert fällt.
+Worker konsumiert READ+5 statt READ+4; Burst bleibt BL8, zusätzliche
+Latenz höchstens fünf Takte je Request. 14-ns-DQ-Verzögerungsfixture
+reproduziert den Datenfehler im alten RTL, korrigierter PHY liefert
+alle Wörter exakt. Worker maximal 85/96 Takte, Refresh maximal
+319/350 Takte. SDC unverändert; tatsächliche Setup-/Hold-Freigabe
+in allen Ecken und physischer RAM-Test noch ausstehend.

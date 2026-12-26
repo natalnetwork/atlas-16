@@ -1,7 +1,7 @@
 // Logical XSD v2.5 transfer worker. No clock forwarding or FPGA pads.
 // Closed-row BL8 reads, single-word writes, <=32-word reply buffer.
 // DQ sample contract: first read word sampled by the controller on
-// READ + CL(3) + one PHY-register cycle, then one word each cycle.
+// READ + CL(3) + two PHY-register cycles, then one word each cycle.
 // No physical transaction remains open while the bus client stalls.
 module atlas_xsd_transfer (
     input logic clk,rst,traffic_allowed,
@@ -84,11 +84,11 @@ module atlas_xsd_transfer (
                     if(writing) begin
                         remaining<=0; state<=PRE_ROW; // tRAS>=3, tWR>=1
                     end else begin
-                        wait_count<=3'd2; beat_index<=0; state<=READ_WAIT;
+                        wait_count<=3'd3; beat_index<=0; state<=READ_WAIT;
                     end
                 end
                 READ_WAIT: begin
-                    // READ edge + three idle edges; first sample on +4.
+                    // READ edge + four idle edges; first sample on +5.
                     if(wait_count==0) state<=READ_WORDS;
                     else wait_count<=wait_count-3'd1;
                 end
