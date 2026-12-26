@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 from hack_ref import Hack
+from memory_map import load_map, symbols
 
 ROOT = Path(__file__).resolve().parents[1]
 JAVA_SOURCE = ROOT / "Software/atlas16/src/main/java"
@@ -69,6 +70,10 @@ class AssemblerBounds(unittest.TestCase):
     def test_literals_and_predefined(self):
         self.assemble("@0\n@32767\n@00009\n@R15\n@SCREEN\n@KBD\n@PAD_BTN\n",
                       [0, 32767, 9, 15, 0x4000, 0x6000, 0x6460])
+
+    def test_all_canonical_symbols(self):
+        values = [(k,v) for k,v in symbols(load_map()).items() if v<=0x7fff]
+        self.assemble("".join(f"@{k}\n" for k,v in values), [v for k,v in values])
 
     def test_symbol_and_repeat_variable(self):
         self.assemble("@end\n@Foo.$:1\n@Bar\n@Foo.$:1\n(end)\n@R1\n", [4, 16, 17, 16, 1])

@@ -35,3 +35,7 @@
 ## 2026-12-26 · M1h
 - Reset-exklusive SW[0]-Mode-Wahl, inertes klassisches MMIO-Fenster und inaktive Erweiterungsgeräte, eigenständige Mono-Video-Ausgabe aus CPU-Screen im erweiterten Top.
 - Reproduzierbare Mode-/Top-Fixture inkl. echter CPU-ROM-Instruktionen, 16.404 Checks, vorherige Regressionen bestanden. Logisches M1-Gate; keine Hardwarefreigabe.
+
+## 2026-12-26 · M2a
+- Kanonische CPU-Wortkarte v1 mit Reservierungen und Registerrechten/Status, erzeugt Assembler- und Decoder-Bindings; keine Symbolwertänderung.
+- Exklusives Bankfenster, logischer 14-Bit-Bankindex für 128 MiB, Volladress-/Kollisions-/Symbolregressionen bestanden. Datenpfad folgt.

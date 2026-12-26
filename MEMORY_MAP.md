@@ -41,3 +41,14 @@ M1g: Keine Änderung der Wort-/Byteadressen oder Loader-ABI. Board-/Pixel-Reset 
 ## M1h — Modusvertrag
 - Klassisch: 0x0000–0x3FFF RAM RW, 0x4000–0x5FFF Screen RW und unabhängiger VGA-Leseport, 0x6000 KBD RO; 0x6001–0x7FFF read 0, write ignoriert. Diese inerte Zone ist Atlas-Kompatibilitätsrichtlinie für im klassischen Hack nicht definierte Adressen; die Hostreferenz bleibt strikte Diagnose. Keine Änderung der CPU-Wortadressierung.
 - Hack+: bisherige MMIO-Dekodierungen wie oben, Bankfenster weiterhin nicht implementiert; keine neue Registeradresse. HPS-ROM/KBD bleiben unabhängig vom CPU-Modus, weitere Hostwerte nur via Hack+-CPU-Selects sichtbar. Physische Moduswahl SW[0] ausschließlich beim Reset, kein speicheradressierter Umschalter. Beide Modi teilen RAM und Mono-Screen. M2a muss kanonische Map mit Rechte-, Einheit-, Kollisions- und Modusprüfung festlegen.
+
+## M2a — kanonischer Vertrag v1
+Quelle: Spec/memory_map.json. Prüfen mit `python3 Tools/memory_map.py --check`; nach bewusstem Schema-Edit `--write` und Regression. Baseline oben historisch. 32768 CPU-Wortadressen à 16 Bit, Lücken explizit reserviert. Klassische Bereiche und Hack+-Aperturen unverändert. 150 benannte MMIO-Register inkl. aller 16×6 Sprite-Attribute; unbenannte Slots innerhalb breiter Decoder-Aperturen reserviert, nicht als öffentliche Register benutzen. Breite Selects der bisherigen Module bleiben erhalten; Rechte/Masken werden in M2–M4 abgesichert, bekannte Abweichungen als Status. HPS-Byteoffsets separat (M1f).
+
+| Geplanter BANK_CTRL / Bankfenster | Vertrag M2b |
+|---|---|
+| 0x6430 Bits 13:0 | Banknummer 0–16383, Reset 0 |
+| 0x6430 Bit14 | WP: CPU-Writes ins Bankfenster unterdrücken, Reads erlaubt, Reset 0 |
+| 0x6430 Bit15 | reserviert; read 0, write ignore |
+| 0x7000–0x7FFF | 4096 Worte RW außer WP; kein MMIO |
+Wortadresse = Banknummer × 4096 + CPU-Adresse[11:0], 0x0000000–0x3FFFFFF = 26 Bit = 67.108.864 16-Bit-Wörter = 128 MiB. Der alte 7-Bit-Bankindex reicht nicht, WP deshalb Bit14 statt Bit7. Reset des Bankregisters löscht externen Speicher nicht. Bestehende 27-Bit-Grafik-/DMA-Adressen vor Backend-Zugriff auf <=0x3FFFFFF begrenzen/abweisen, keine Aliasbildung. Research-OPL 0x7000–0x74FF verworfen (Kollision); noch keine OPL-Belegung. Classic: Bankregister/Bankfenster read 0, write ignore, kein Backend-Request. Nur Decode-Select bisher implementiert, kein tatsächlicher Transfer.

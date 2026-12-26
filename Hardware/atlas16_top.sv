@@ -159,17 +159,21 @@ module atlas16_top (
     logic sel_uart, sel_rtc, sel_timer, sel_bank, sel_mailbox;
     logic sel_mouse, sel_pad;
 
-    assign sel_vga      = hack_plus && ((cpu_mem_addr >= 16'h6001) && (cpu_mem_addr <= 16'h600F));
-    assign sel_sprites  = hack_plus && ((cpu_mem_addr >= 16'h6100) && (cpu_mem_addr <= 16'h617F));
-    assign sel_blitter  = hack_plus && ((cpu_mem_addr >= 16'h6200) && (cpu_mem_addr <= 16'h620A));
-    assign sel_sound    = hack_plus && ((cpu_mem_addr >= 16'h6300) && (cpu_mem_addr <= 16'h6331));
-    assign sel_uart     = hack_plus && ((cpu_mem_addr >= 16'h6400) && (cpu_mem_addr <= 16'h6401));
-    assign sel_rtc      = hack_plus && ((cpu_mem_addr >= 16'h6410) && (cpu_mem_addr <= 16'h6415));
-    assign sel_timer    = hack_plus && ((cpu_mem_addr >= 16'h6420) && (cpu_mem_addr <= 16'h6423));
-    assign sel_bank     = hack_plus && ((cpu_mem_addr == 16'h6430));
-    assign sel_mouse    = hack_plus && ((cpu_mem_addr >= 16'h6440) && (cpu_mem_addr <= 16'h6442));
-    assign sel_mailbox  = hack_plus && ((cpu_mem_addr >= 16'h6450) && (cpu_mem_addr <= 16'h6457));
-    assign sel_pad      = hack_plus && ((cpu_mem_addr >= 16'h6460) && (cpu_mem_addr <= 16'h6463));
+    // BEGIN GENERATED CPU DECODER (Spec/memory_map.json)
+    logic sel_bank_window; // decoded, backing bus planned in M2
+    assign sel_vga = hack_plus && ((cpu_mem_addr >= 16'h6001) && (cpu_mem_addr <= 16'h600F));
+    assign sel_sprites = hack_plus && ((cpu_mem_addr >= 16'h6100) && (cpu_mem_addr <= 16'h617F));
+    assign sel_blitter = hack_plus && ((cpu_mem_addr >= 16'h6200) && (cpu_mem_addr <= 16'h620A));
+    assign sel_sound = hack_plus && ((cpu_mem_addr >= 16'h6300) && (cpu_mem_addr <= 16'h6331));
+    assign sel_uart = hack_plus && ((cpu_mem_addr >= 16'h6400) && (cpu_mem_addr <= 16'h6401));
+    assign sel_rtc = hack_plus && ((cpu_mem_addr >= 16'h6410) && (cpu_mem_addr <= 16'h6415));
+    assign sel_timer = hack_plus && ((cpu_mem_addr >= 16'h6420) && (cpu_mem_addr <= 16'h6423));
+    assign sel_bank = hack_plus && (cpu_mem_addr == 16'h6430);
+    assign sel_mouse = hack_plus && ((cpu_mem_addr >= 16'h6440) && (cpu_mem_addr <= 16'h6442));
+    assign sel_mailbox = hack_plus && ((cpu_mem_addr >= 16'h6450) && (cpu_mem_addr <= 16'h6457));
+    assign sel_pad = hack_plus && ((cpu_mem_addr >= 16'h6460) && (cpu_mem_addr <= 16'h6463));
+    assign sel_bank_window = hack_plus && ((cpu_mem_addr >= 16'h7000) && (cpu_mem_addr <= 16'h7FFF));
+    // END GENERATED CPU DECODER
 
     // =========================================================================
     // VGA-Konfigurationsregister

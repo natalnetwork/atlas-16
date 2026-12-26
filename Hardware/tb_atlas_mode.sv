@@ -26,6 +26,33 @@ module tb_atlas_mode;
         .HPS_LW_WRITE(hps_write), .HPS_LW_READ(1'b0), .HPS_LW_RDATA(hps_rdata));
     integer checks=0, i;
 `ifndef OLD_MODE_TOP
+    wire [11:0] actual_selects = {dut.sel_vga,dut.sel_sprites,dut.sel_blitter,
+        dut.sel_sound,dut.sel_uart,dut.sel_rtc,dut.sel_timer,dut.sel_bank,
+        dut.sel_mouse,dut.sel_mailbox,dut.sel_pad,dut.sel_bank_window};
+    // Independent fixed M1 apertures plus reserved M2 bank window.
+    function automatic [11:0] expected_selects(input [15:0] a);
+        begin
+            expected_selects=12'b0;
+            casez(a)
+                default: begin
+                    if(a>=16'h6001 && a<=16'h600f) expected_selects=12'h800;
+                    else if(a>=16'h6100 && a<=16'h617f) expected_selects=12'h400;
+                    else if(a>=16'h6200 && a<=16'h620a) expected_selects=12'h200;
+                    else if(a>=16'h6300 && a<=16'h6331) expected_selects=12'h100;
+                    else if(a>=16'h6400 && a<=16'h6401) expected_selects=12'h080;
+                    else if(a>=16'h6410 && a<=16'h6415) expected_selects=12'h040;
+                    else if(a>=16'h6420 && a<=16'h6423) expected_selects=12'h020;
+                    else if(a==16'h6430) expected_selects=12'h010;
+                    else if(a>=16'h6440 && a<=16'h6442) expected_selects=12'h008;
+                    else if(a>=16'h6450 && a<=16'h6457) expected_selects=12'h004;
+                    else if(a>=16'h6460 && a<=16'h6463) expected_selects=12'h002;
+                    else if(a>=16'h7000 && a<=16'h7fff) expected_selects=12'h001;
+                end
+            endcase
+        end
+    endfunction
+`endif
+`ifndef OLD_MODE_TOP
     wire startup_plus, startup_rst;
     atlas_mode startup_fixture(.clk(clk), .board_rst(1'b0), .dip(1'b1),
                                .hack_plus(startup_plus), .system_rst(startup_rst));
@@ -101,8 +128,7 @@ module tb_atlas_mode;
         for(i=16'h6001;i<=16'h7fff;i=i+1) begin
             addr=i; #1;
             ck(dut.cpu_mem_in===0 && dut.per_write===0,"classic reserved R/W isolated");
-            ck({dut.sel_vga,dut.sel_sprites,dut.sel_blitter,dut.sel_sound,dut.sel_uart,
-                dut.sel_rtc,dut.sel_timer,dut.sel_bank,dut.sel_mouse,dut.sel_mailbox,dut.sel_pad}===0,
+            ck(actual_selects===0,
                 "all extension selects low");
         end
         @(negedge clk); wr=0;
@@ -119,11 +145,19 @@ module tb_atlas_mode;
         addr=16'h6440; #1; ck(dut.cpu_mem_in===16'h123,"Hack+ mouse enabled");
         bus_write(16'h6001,16'h1); ck(dut.vga_mode===1,"Hack+ graphics write enabled");
         addr=16'h1234; #1; ck(dut.cpu_mem_in===16'hca5e,"shared RAM retained");
+        // All physical 16-bit decoder inputs in both modes, including invalid
+        // high-bit inputs: no device alias or overlap with the bank window.
+        for(i=0;i<65536;i=i+1) begin
+            addr=i; #1; ck(actual_selects===expected_selects(addr),"Hack+ aperture map");
+        end
         sw[0]=0; repeat(8) tick;
         ck(dut.hack_plus,"live DIP ignored in Hack+");
         board_reset;
         ck(!dut.hack_plus && dut.vga_mode===0 && audio===0 && tx===1,"reset returns to isolated classic");
         addr=16'h4000; #1; ck(dut.cpu_mem_in===16'h8001,"screen survives mode reset");
+        for(i=0;i<65536;i=i+1) begin
+            addr=i; #1; ck(actual_selects===0,"classic no extension select");
+        end
         // Release the synthetic bus. Actual ROM writes through HPS mailbox,
         // then CPU executes ordinary Hack instructions in selected classic mode.
         release dut.cpu_mem_addr;
