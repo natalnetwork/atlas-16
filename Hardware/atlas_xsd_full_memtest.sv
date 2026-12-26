@@ -30,7 +30,7 @@ module atlas_xsd_full_memtest #(
     localparam [25:0] LAST=26'(WORD_COUNT-1);
     logic [5:0] burst_left;
     wire [26:0] remain=TOTAL-{1'b0,position};
-    wire [5:0] burst_len=remain>=27'd32?6'd32:remain[5:0];
+    wire [5:0] burst_len = remain >= 27'd32 ? 6'd32 : remain[5:0];
     function automatic [15:0] pattern(input [25:0] address,input [1:0] p);
         logic [15:0] base;
         begin

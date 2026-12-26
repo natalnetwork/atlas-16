@@ -309,3 +309,10 @@ failures. Test suite: 2,451 scanner checks, 400 snapshot checks,
 every read word corrupted), 14 assertions and 1,647,706 model checks
 per wrapper variant. No physical RAM PASS; wait for new Quartus pin,
 timing and monitor test reports.
+
+M3e17d-HF1: actual Quartus 25.1 parser rejected the adjacent
+`27'd32?6'd32` token sequence in the full scanner (error 10170).
+Added explicit ternary whitespace only. Corrected portable ZIP is
+otherwise byte-identical by member to prior package; all scanner,
+snapshot, raster, top and exact-package regression tests pass again.
+No new physical fit until the corrected project compiles.
