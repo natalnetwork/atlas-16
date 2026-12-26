@@ -369,3 +369,12 @@ Diagnosekern mit zwei leisen unabhängigen elektrischen Testsignalen
 Stummschaltung bis PLL/Config und bei Fehler bis Reset; Mutation FAIL.
 Keine echte PLL-IP oder HDMI-Sink-Abnahme. HF3 Video-Boardtest läuft
 separat; Benutzer-SOF ist unverändert.
+
+## 2026-12-26 — M4b2b2 (separates AV-Diagnose-Top)
+HF3-Videophase und Audio-Diagnose unter einem I2C-Master verbunden.
+Live SW3 Mute, sechs dokumentierte LEDs, 46 eindeutige Board-Pins.
+Hosttest 3.377.219 Checks, 131072 exakte Bildpixel, 47 I2C-Writes,
+51.865 I2S-Bits, Clock/Config und Mute PASS; PLL-Quelle rein logisch.
+Quartus-Projekt und Bedienanleitung zur tatsächlichen Altera PLL-IP-
+Generierung erstellt, keine Hersteller-IP erfunden. Realer PLL-Fit,
+Audio-SCLK/SDATA/LRCLK-Constraints und Sink-Test noch offen.

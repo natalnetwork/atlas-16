@@ -227,3 +227,7 @@ first temporary board graphics test handoff, no flash.
 ## 2026-12-26 — M4b2b1
 Opt-in ADV7513 stereo I2S profile, existing video profile untouched;
 low-level independent electrical tones and fail-muted diagnostic core.
+
+## 2026-12-26 — M4b2b2
+Separate AV board wrapper and reviewed pin source, real generated
+PLL interface gate; complete logical AV frame and live mute PASS.

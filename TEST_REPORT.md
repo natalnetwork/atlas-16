@@ -538,3 +538,14 @@ manual reset, NACK bus release and mute. Early-enable mutation FAIL.
 All existing video diagnostic tests (including actual HF3 phase/top,
 131072 colored pixels) PASS. This is logic-only; generated PLL,
 physical pin and TimeQuest/HDMI-sink outputs not yet verified.
+
+## 2026-12-26 — M4b2b2 separate AV board wrapper / host fixture
+Actual board-facing top plus abstract PLL fixture, single real I2C
+writer, full HF3-phase natural frame: 3,377,219 checks, 131072 image
+pixels under slow/stress, 47 I2C writes and 51,865 I2S bits, both output
+clock/config status LEDs good and live SW3 mute preserves config.
+QSF exact 46 unique board pins (41 HF3 + 4 audio + SW3), pure unused
+input and vendor QIP reference, host PLL fixture excluded. Actual
+vendor IP not generated; SDC only preliminary for audio output paths,
+real PLL/pin/timing/sink acceptance remains open. `test_audio_diag.py`
+includes core and board top fixture; no real hardware claim.

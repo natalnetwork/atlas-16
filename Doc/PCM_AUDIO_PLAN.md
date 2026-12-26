@@ -117,3 +117,21 @@ lock loss or config failure latches a diagnostic mute until board reset.
 `atlas_audio_diag_core.sv` does not instantiate the vendor PLL. Real
 clock/pins/sink acceptance remains separate. `python3 Tools/test_audio_diag.py`
 checks the digital core, including actual I2S output bit stream.
+
+## M4b2b2 — separate AV board wrapper and generated IP gate
+
+`atlas_av_diag_top.sv` combines HF3 phase-shifted video and diagnostic
+stereo path under a single ADV7513 I2C owner; no CPU, GPIO0/XSD, HPS
+or SD. Six existing manual-confirmed LEDs, three latched video switches
+plus synchronized live SW3 tone mute. Four documented HDMI audio pins
+and SW3 added to the 41 video pins (46 unique, unused pure tri-state).
+`av_diag.qpf/.qsf/.sdc` reference real vendor-generated `atlas_audio_pll.qip`
+(not present yet); separate host fixture only in test. Board wrapper
+checks 3,377,219, all 131072 pixels with stress, 47 I2C writes, 51,865
+I2S bits and live mute. See `Hardware/audio_selftest/README.md` for exact
+Quartus PLL generation request and physical review gates. Preliminary
+SDC derives actual PLL clocks; I2S SCLK/data timing cannot be finalized
+until fitted clock hierarchy/phase exists. Audio tSU/tH each 2ns from
+[ADV7513 Rev.B data sheet Table 1](https://www.analog.com/media/en/technical-documentation/data-sheets/ADV7513.pdf),
+with provisional board skew budget still to be validated. No bitstream
+or physical I2S validation asserted.

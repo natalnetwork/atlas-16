@@ -155,3 +155,6 @@ stehen aus. Vollständige CDC- und externe Board-Abnahme separat.
 
 M4b2b1: I2C-Stereo-Profil und qualifizierter Audio-Diagnosekern logisch
 PASS; tatsächliche PLL/IP-Generierung, Board-Pins, Timing/Sink offen.
+
+M4b2b2: AV-Diagnose-Top/46 Quellpins/Hosttest PASS; echtes Quartus
+PLL-IP-File, realer PLL-Takt/SDC und physischer HDMI-Sink unverifiziert.

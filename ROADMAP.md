@@ -61,3 +61,6 @@ SOF JTAG test pending actual monitor/LED observation, then XSD RAM.
 
 M4b2b1 audio profile/core PASS; next isolated full AV board wrapper
 with generated PLL interface and actual hardware build gate.
+
+M4b2b2 separate AV board wrapper / logical AV output PASS; actual
+PLL generation, audio SCLK timing and sink test require Quartus.
