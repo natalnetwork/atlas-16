@@ -3468,7 +3468,56 @@ oder FPGA-Lastprüfung. Die
 beschreibt die Schaltung und das genaue Prüfergebnis.
 
 
----
+### 7.5.9 Der vollständige Weg vom DDR-Modell zum Pixel
+
+Im nächsten Test wurden die tatsächlichen 854×480-
+Komponenten verbunden. Der Prefetcher fordert
+jeweils eine ganze Quellzeile in mehreren
+adressgenauen Q32-Leseanforderungen an. Der
+erste Burst endet an einer nativen 16-Wort-
+Grenze, die folgenden Burst-Kommandos sind
+ausgerichtet, ohne über das Zeilenende hinauszulesen.
+Da die Zeile 427 Worte lang ist, durchläuft
+die Startadresse alle 16 möglichen Offsets
+innerhalb der 256-Bit-Speicherzeilen.
+
+```mermaid
+flowchart TD
+    A["Pixeltakt: neuer Frame / Quellzeilenfortschritt"] --> B["CDC: unveränderliche Bildnummer + Fortschritt"]
+    B --> C["Prefetcher: 427 Worte, Q32"]
+    C --> D["Arbiter + geschützter DDR-Port"]
+    D --> E["Drei Quellzeilen-RAMs"]
+    E --> F["Adress-Tags + Skalierung"]
+    F --> G["HDMI-Pixel, Timing im RTL"]
+```
+
+Der vollständige Versuch liefert bei 60 Hz
+921.600 korrekte Ausgabe-Pixel ohne Fehlpixel.
+Er benötigt genau 6.720 Video-Kommandos,
+204.960 gelesene 16-Bit-Worte und 13.260
+native DDR-Zeilen. Gleichzeitig arbeiten
+der tatsächliche Blitter, vier PCM-Stimmen
+und zwei zusätzliche Lastquellen für CPU-
+und Sprite-Lesezugriffe. Der gesamte Raster-
+Test umfasst je Durchlauf 4.634.104 Prüfungen.
+
+| Speicherpfad, Test D/W | Fehlpixel | Blitter-Schreibworte | PCM-Proben |
+|---|---:|---:|---:|
+| Seriell D4/W2 | 0 | 18.811 | 3.200 |
+| Seriell D14/W2 | 0 | 8.409 | 3.200 |
+| Vorladen D14/W2 | 0 | 11.097 | 3.200 |
+
+Damit ist nicht nur die Zeilenfrist im Modell
+bestanden, sondern auch die tatsächliche
+RGB-Ausgabe des simulierten Datenpfads.
+Der DDR3-Controller erhält allerdings noch
+ein künstliches, exakt messbares Service-
+Verhalten, und die neuen Blitter- und
+Sprite-Geometrien fehlen weiterhin. Wir
+können daher mit dem nächsten Schritt
+fortfahren, haben aber noch kein physisch
+freigegebenes FPGA-Design.
+
 
 # 8 Grafik-Coprozessor: Sprite Engine + Blitter
 

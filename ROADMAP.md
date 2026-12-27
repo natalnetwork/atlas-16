@@ -502,3 +502,9 @@ aligned burst prefetch to the 3-slot pool; test cancel/drain,
 frame rollover and real shared DDR line-load + pixel scoreboards.
 Extend blitter/sprite geometry and Classic compatibility thereafter.
 No physical new profile without full Quartus/HDMI/DDR review.
+
+M3p4 actual isolated 854 DDR-fed raster passes full shared load
+with serial and prefetch backend at D14/W2. Next fixed 427-word
+pitch blitter, actual 854 logical sprite geometry/IRQ and Classic/
+OS selection, then a complete top-level + separate physical
+74.25-MHz timing/HDMI profile. Keep issued legacy/480p projects.

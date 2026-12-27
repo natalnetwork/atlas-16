@@ -539,3 +539,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Standard 720p60 1650×750 pixel raster, exact rational nearest-neighbor mapping, 427-word stride, synchronous lookahead and epoch/address tags.
 - Independent three-frame pixel oracle, all 409,920 source pixels represented; three actual dual-clock 427×16 source rows, lock through repeated-line blanking, only final repetition releases.
 - No physical 74.25 MHz PLL, new HPS prefetch integration, blitter/sprite/OS geometry or FPGA release yet; existing profiles unchanged.
+
+### M3p4 — actual 854 DDR-fed raster under full shared load
+- Fixed 427-word aligned Q32 prefetch, coherent frame/progress CDC, three actual row slots and experimental 854 scaler connected.
+- Three complete 720p60 pixel simulations under blitter, PCM, CPU-style and sprite-tile load: each 4,634,104 assertions, 921,600 correct pixels/0 misses, exactly 6,720 commands/204,960 words/13,260 native reads.
+- No physical fit or programming; current physical projects remain unchanged.

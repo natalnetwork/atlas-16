@@ -2274,3 +2274,24 @@ and board pin test passed. No new physical constraints claimed.
   rerun PASS. PDF refreshed to 179 pages, 63 Mermaid vector
   diagrams plus four IEC SVG, 238 bookmarks, 258 repo links
   verified, new pages 68–70 visually reviewed.
+
+## M3p4 actual experimental 854 DDR-fed raster
+- Fixed 427-word Q32 prefetch: 834,241 checks, 7,847 commands,
+  239,246 beats, 239,152 stored, 578 row starts, seven aborted
+  partial fills; exact full aperture, all 16 residues, stable
+  offered command, old-frame drain/stale floor, malformed Last,
+  invalid mode/range, ordinary error and shared reset. Four
+  wrong pitch/unaligned/length/retract mutants rejected.
+- Complete actual scanout+mailbox+source-progress+prefetch+3 RAM
+  pipeline on real arbiter/guard/PCM/existing blitter and
+  additional CPU/synthetic sprite-tile load. D4/W2 serial,
+  D14/W2 serial and D14/W2 experimental native prefetch each
+  PASS 4,634,104 raster assertions, 921,600 pixels/0 misses,
+  480 releases, 6,720 logical requests, 204,960 native-source
+  words, 13,260 native lines, 2,048 sprite tile words and
+  3,200 PCM checks. Blitter and CPU responses 18,811 / 8,409 /
+  11,097 respectively. D14 read response 16..22 clocks.
+- Generic Yosys check/assert no SCC/mul/div/mod/latch; exactly
+  3 independent 427×16 dual-clock RAMs in flattened pipeline.
+  Existing QSF projects and production RTL unchanged.
+  No physical DDR/clock/sprite/HDMI certification.

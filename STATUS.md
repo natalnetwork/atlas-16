@@ -1259,3 +1259,12 @@ Release. Drei komplette Raster geprüft; ein kompletter
 Rasterlauf über echte Quellzeilen-RAMs. Künftiger
 DDR-Prefetch/CDC-Front-End, Sprite/Blitter/OS-Geometrie und
 physische 74,25-MHz-PLL/HDMI-Prüfung noch offen.
+
+M3p4: vollständiger 854-RGB332-Datenpfad über tatsächlich
+instanziierte Frame-/Progress-CDC, Q32-Prefetch, drei Zeilen-RAMs,
+DDR-Guard/Arbiter und Scanout im simulierten Lastversuch.
+D4/W2 und D14/W2 bisheriger serieller Backend sowie D14
+optionaler Doppel-Lesepuffer je 921.600/0 Pixel, 4.634.104
+Rasterchecks, 480 Quellzeilen, 3.200 PCM-Proben; Blitter/CPU
+auch unter Last bedient. Noch keine physische 74,25-MHz-Freigabe
+oder 854-Blitter-/Sprite-/OS-Integration.

@@ -182,3 +182,57 @@ Reproduction:
 Next: actual frame descriptor/row progress/memory prefetch and
 integrated load test, then blitter/sprite/OS geometry and physical
 PLL/HDMI. Existing physical fits remain unchanged.
+
+## M3p4: complete DDR-fed experimental pixel pipeline
+
+The actual `atlas_854_pipeline` binds the existing coherent frame
+mailbox, a coalescing source-floor progress handshake, fixed RGB332
+427-word aligned Q32 burst prefetcher and three actual row stores.
+The prefetcher owns one slot per line until all 427 words are stored;
+an accepted or offered request is not retracted on frame/stale/fault
+cancellation. Partial rows are aborted while the old command drains
+to Last. New epoch, unsupported mono descriptor, full-aperture range,
+row progress, malformed Last/error and reset are independently tested.
+The system progress snapshot carries frame epoch and logical source
+watermark together, rather than raw separately synchronized counters.
+This remains an isolated experimental path, not instantiated in
+the issued board projects.
+
+Actual `tb_atlas_854_ddr_pipeline` connects this source pipeline and
+scanout to the real five-master burst arbiter, protected HPS guard,
+existing 720×480 real blitter fill (separate backbuffer), four real
+PCM channels, saturated CPU-style read master and 128 synthetic
+sprite tile bursts. The synthetic native DDR fixture uses the same
+periodic D/W service schedule as M3p1/M3p2. Pixel clock is approximately
+74.25 MHz in simulation, system 50 MHz. Every output coordinate,
+pixel colour and sync/DE is compared against an independent oracle;
+every logical video command and returned word is checked; native
+command/address, data/byte-enabled blit writes, PCM and other
+read responses are checked. Actual sprite placement and new
+blitter/OS geometry are still pending. Test one full physical raster
+per profile, including prefill vertical blank.
+
+| Backend | D / W | Pixels correct / misses | Video commands / words / native lines | Blitter writes | CPU reads | Sprite-load words | PCM checks |
+|---|---|---:|---|---:|---:|---:|---:|
+| Existing serial | 4 / 2 | 921,600 / 0 | 6,720 / 204,960 / 13,260 | 18,811 | 18,811 | 2,048 | 3,200 |
+| Existing serial | 14 / 2 | 921,600 / 0 | 6,720 / 204,960 / 13,260 | 8,409 | 8,409 | 2,048 | 3,200 |
+| Optional prefetch | 14 / 2 | 921,600 / 0 | 6,720 / 204,960 / 13,260 | 11,097 | 11,097 | 2,048 | 3,200 |
+
+Every case passes 4,634,104 raster assertions and all 480 source
+row releases. At D14/W2 actual serial native latency measured
+16..22 clocks; every mapped pixel arrives, not merely every
+line deadline. The source row storage is generic Yosys-inferred
+exactly three 427×16 synchronous dual-clock RAMs; no multiply,
+divide, modulo, latch or combinational SCC. This demonstrates
+actual end-to-end logical rendering from the modeled DDR interface
+with simultaneous load, *not* physical HPS DDR throughput or 74.25 MHz
+fit timing. The old serial backend is sufficient in these cases.
+Next step extend guest blitter to 427-word pitch, actual sprite
+coordinates and complete top-level/Classic selection, then separate
+physical candidate (74.25 MHz PLL, CDC/STA, HDMI) when previous hardware
+gates permit. Reproduce:
+
+    python3 Tools/test_atlas_854_prefetch.py --mutants
+    python3 Tools/test_atlas_854_ddr_pipeline.py --outdir NEW_DIR --case 4:2:2:0 --case 14:2:2:0 --case 14:2:2:1
+
+No programming instructions or new production board change.
