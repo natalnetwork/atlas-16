@@ -64,5 +64,7 @@ module atlas_ne2000_host_rx_frontend #(
         .tx_read_req(1'b0),.tx_read_index(16'b0),.tx_read_ready(),.tx_read_valid(),
         .tx_read_error(),.tx_read_byte(),.tx_result_ticket(),
         .tx_complete_valid(1'b0),.tx_complete_ok(1'b0),.tx_complete_ticket(64'b0),
-        .tx_complete_ready(),.tx_complete_accepted());
+        .tx_complete_ready(),.tx_complete_accepted(),
+        .host_admit(1'b1),.host_abort_valid(1'b0),.host_abort_ticket(64'b0),
+        .host_pending(),.host_cancel(),.host_ticket(),.host_drained(),.host_abort_ready(),.host_abort_accepted());
 endmodule

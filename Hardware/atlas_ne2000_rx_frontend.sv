@@ -9,7 +9,8 @@ module atlas_ne2000_rx_frontend #(
     parameter integer ENABLE_TX=0,
     // A maximum 1514-byte TX copy takes more than 4096 clocks.
     // Allow it to drain before giving up an already staged RX frame.
-    parameter integer TX_CLAIM_WAIT_CYCLES=8192
+    parameter integer TX_CLAIM_WAIT_CYCLES=8192,
+    parameter integer ENABLE_HOST_CONTROL=0
 )(
     input logic clk,rst,
     input logic start_valid,
@@ -46,7 +47,12 @@ module atlas_ne2000_rx_frontend #(
     output logic [63:0] tx_result_ticket,
     input logic tx_complete_valid,tx_complete_ok,
     input logic [63:0] tx_complete_ticket,
-    output logic tx_complete_ready,tx_complete_accepted
+    output logic tx_complete_ready,tx_complete_accepted,
+    // Optional real TX lifecycle. Ignored in legacy/RX-only mode.
+    input logic host_admit,host_abort_valid,
+    input logic [63:0] host_abort_ticket,
+    output logic host_pending,host_cancel,host_drained,host_abort_ready,host_abort_accepted,
+    output logic [63:0] host_ticket
 );
     localparam IDLE=2'd0,ACTIVE=2'd1,REJECT=2'd2;
     logic [1:0] state;
@@ -131,14 +137,15 @@ module atlas_ne2000_rx_frontend #(
         .done_valid(writer_done_valid),.done_ready(writer_done_ready),.done_result(writer_done_result));
 
     generate if(ENABLE_TX)begin:with_tx
-        atlas_ne2000_tx_frontend nic(
+        atlas_ne2000_tx_frontend #(.ENABLE_HOST_CONTROL(ENABLE_HOST_CONTROL)) nic(
             .result_valid(tx_result_valid),.result_ready(tx_result_ready),.result(tx_result),.frame_len(tx_frame_len),
             .read_req(tx_read_req),.read_index(tx_read_index),.read_ready(tx_read_ready),
             .read_valid(tx_read_valid),.read_error(tx_read_error),.read_byte(tx_read_byte),
             .result_ticket(tx_result_ticket),.complete_valid(tx_complete_valid),.complete_ok(tx_complete_ok),
             .complete_ticket(tx_complete_ticket),.complete_ready(tx_complete_ready),.complete_accepted(tx_complete_accepted),
-            .host_admit(1'b1),.host_abort_valid(1'b0),.host_abort_ticket(64'b0),
-            .host_pending(),.host_ticket(),.host_cancel(),.host_drained(),.host_abort_ready(),.host_abort_accepted(),
+            .host_admit(host_admit),.host_abort_valid(host_abort_valid),.host_abort_ticket(host_abort_ticket),
+            .host_pending(host_pending),.host_ticket(host_ticket),.host_cancel(host_cancel),.host_drained(host_drained),
+            .host_abort_ready(host_abort_ready),.host_abort_accepted(host_abort_accepted),
             .clk(clk),.rst(rst),
             .req_valid(req_valid),.req_write(req_write),.req_word(req_word),.req_port(req_port),
             .req_wdata(req_wdata),.req_ready(req_ready),.rsp_valid(rsp_valid),.rsp_ready(rsp_ready),
@@ -177,6 +184,8 @@ module atlas_ne2000_rx_frontend #(
         assign tx_result_valid=0,tx_result=0,tx_frame_len=0,tx_read_ready=0,
             tx_read_valid=0,tx_read_error=0,tx_read_byte=0,tx_result_ticket=0,
             tx_complete_ready=0,tx_complete_accepted=0;
+        assign host_pending=0,host_cancel=0,host_ticket=0,host_drained=!rst,
+            host_abort_ready=0,host_abort_accepted=0;
     end endgenerate
 
     assign done_valid=!rst&&(state==REJECT||(state==ACTIVE&&writer_done_valid));

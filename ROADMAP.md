@@ -375,3 +375,16 @@ guest priority, exact replay, revoke after RX commit and during
 TX reservation/copy/released pending, and independent abort
 policy; flatten and check actual combinational loops. Then
 physical host transport/CDC and canonical address/IRQ routing.
+
+M6n2d1 real combined session verified. Next M6n2d2:
+define a transport-neutral bounded host register/stream adapter
+contract for the two local message channels (not yet a
+canonical guest address). Capture coherent complete envelopes
+across arbitrarily delayed host transactions, preserve both
+64-bit identities, exact byte indexes, actual acceptance and
+rejected verdict, and independent RX result/TX descriptor/byte
+ownership. Explicit privileged session open/quiesce and abort,
+no retry after ambiguous terminal. Define reset/drain and CDC
+boundary before using HPS; prove offline request/response and
+replay handling before a physical network service.
+Physical R3 timing audit still takes priority when received.

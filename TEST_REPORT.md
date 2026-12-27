@@ -1926,3 +1926,33 @@ Fresh actual optional lifecycle 50,485, legacy TX 287,409,
 actual host RX 199,604 and combined RX/TX 135,359 PASS.
 Book structural verification 258 local links, 51 basic Mermaid
 structures, 20 chapters. Existing PDF remains prior snapshot.
+
+## M6n2d1 — actual shared host RX/TX session composition
+
+Tools/test_ne2000_host_full_frontend.py --mutations --yosys:
+180,621 checked conditions, six complete 16 KiB SRAM scans.
+Actual maximum 1514-byte TX copy contends with a previously
+admitted RX frame; shared packet SRAM is checked through guest
+Remote DMA using independent zlib RX FCS. Actual RX writer
+blocks terminal TX status, PRX/PTX and PRX/TXE coexist and W1C
+clears only selected IRQ bits. Snapshot release is not drain;
+revoke masks both host paths before the edge. Committed RX
+drains without rollback or old host result; RX alone blocks
+new session and released TX pending alone blocks new session.
+Held private RX final byte is aborted before commit. Revoked
+pre-copy TX reservation waits for real held guest response,
+then actual copy, then exact privileged ABT rather than
+fictitious wire result. Separate fresh peer evidence required.
+Cross-session message rejected; stale RX ACK and actual TX
+terminal may handshake on the same edge with independent
+verdicts. Coordinated reset retains packet SRAM and restarts
+ticket within a new session. Flattened generic structure:
+zero combinational SCCs/latches; exactly 2x8192x8 packet lanes
+plus 2x1514x8 private stage, each 1 synchronous read and write.
+Legacy RX-only, combined local RX/TX and host TX-only remain
+available. Regression: 135,359 legacy combined, 199,604 host
+RX, 227,565 host TX, both RX variants 72 frames/1,921,619
+checks each, 50,485 actual TX lifecycle PASS. Six deliberate
+wiring regressions rejected. Icarus existing constant-select
+diagnostics in RX plan are unchanged. No physical network,
+timing or canonical IRQ/MMIO acceptance.

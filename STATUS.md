@@ -1113,3 +1113,16 @@ independent offer equations remove the loop. Zero SCCs, no
 additional packet RAM; nine wiring mutations and feedback
 mutation rejected. No physical network or combined RX/TX
 host binding yet.
+
+## 2026-12-27 — M6n2d1 combined local host session
+
+Actual RX and TX fences now operate against one shared NIC
+register bank and packet SRAM under one session. Host admission
+is closed on revoke; reactivation requires both directions'
+actual drain plus trusted peer reset proof. 180,621 actual
+guest/RTL checks and six full 16 KiB SRAM scans. Independent
+RX and TX IRQ/W1C, shared lease contention, revoked committed
+RX, pre-copy reserved TX, held private final byte and reset
+tested. Flattened generic inference: no combinational cycles or
+latches, two 8192x8 packet lanes and two 1514x8 private stages.
+Offline synchronous interface only; not yet HPS/ETH0 or timing.

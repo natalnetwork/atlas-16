@@ -21,6 +21,8 @@ module tb_ne2000_rx_frontend;
     wire [7:0] tx_read_byte;
     wire [63:0] tx_result_ticket;
     atlas_ne2000_rx_frontend #(.SOURCE_IDLE_CYCLES(64),.CLAIM_WAIT_CYCLES(16),.ENABLE_TX(ENABLE_TX),.TX_CLAIM_WAIT_CYCLES(16)) dut(
+        .host_admit(1'b1),.host_abort_valid(1'b0),.host_abort_ticket(64'b0),
+        .host_pending(),.host_cancel(),.host_ticket(),.host_drained(),.host_abort_ready(),.host_abort_accepted(),
         .tx_result_ready(1'b1),.tx_read_req(1'b0),.tx_read_index(16'b0),
         .tx_complete_valid(1'b0),.tx_complete_ok(1'b0),.tx_complete_ticket(64'b0),.*);
     always #5 clk=~clk;

@@ -7481,8 +7481,80 @@ unveränderten Hostbytes und die tatsächlichen IRQs.
 Die abgeflachte generische Netzliste enthält danach
 keine kombinatorischen Schleifen; ein absichtlich
 eingebauter Rückkopplungsfehler wird abgelehnt.
-Noch fehlt die gemeinsame Sitzung mit RX am selben
-NIC und die physische HPS-/Ethernet-Verbindung.
+Dieser Zwischenschritt war zunächst nur für TX ausgelegt.
+Der nächste Abschnitt verbindet beide Richtungen mit einem
+gemeinsamen NIC.
+
+### 18.3.11 Gemeinsamer NIC, unabhängige Übertragungskanäle
+
+Die [gemeinsame Host-Sitzung](../Hardware/atlas_ne2000_host_full_frontend.sv)
+verwendet genau einen NE2000-Registersatz und ein einziges
+16-KiB-Paket-SRAM, nicht zwei vollständige NICs. Empfang und
+Senden können unabhängig Nachrichten austauschen, obwohl
+sie sich den exklusiv vergebenen Zugriff auf das Paket-SRAM
+teilen. Der [RX/TX-Frontend-Baustein](../Hardware/atlas_ne2000_rx_frontend.sv)
+erhält dafür die optionalen TX-Lebenszyklusleitungen aus 18.3.9.
+
+```mermaid
+flowchart TD
+  H["Host: zwei unabhängige Nachrichtenkanäle"]
+  H -->|BEGIN, BYTE, COMMIT, ACK| R["RX-Guard"]
+  H -->|READ, RELEASE, COMPLETE| T["TX-Guard"]
+  S["Sitzungssperre"] -->|active| R
+  S -->|active| T
+  R -->|rx_drained| A["AND"]
+  T -->|tx_drained| A
+  A -->|drained| S
+  R <--> W["RX-Stage und Writer"]
+  T <--> C["TX-Snapshot"]
+  W <--> N["Ein NIC / 16 KiB Packet SRAM"]
+  C <--> N
+  S -->|host_admit| N
+  N <--> G["Gast-CPU / Remote DMA / IRQ"]
+```
+
+Der Boolesche Ausgang `drained = rx_drained && tx_drained`
+entspricht einem einzigen UND-Gatter. Die Bedeutung der
+beiden Eingänge ist wesentlich: Sie sind nicht einfach
+die Negation von `result_valid`. Zum Beispiel kann der
+Gast einen Sendeauftrag bereits reserviert haben, während
+noch gar kein Snapshot für den Host verfügbar ist. Wird
+die Sitzung in diesem Moment geschlossen, muss die reale
+Reservierung erst abgearbeitet werden; der Auftragsstatus
+kann danach durch einen gesonderten lokalen Abbruch mit
+TXE/ABT abgeschlossen werden. Das behauptet keine
+Ethernet-Übertragung.
+
+| Empfang fertig | Senden fertig | Lokal drained |
+|---:|---:|---:|
+| 0 | 0 | 0 |
+| 0 | 1 | 0 |
+| 1 | 0 | 0 |
+| 1 | 1 | 1 |
+
+Bei einem bereits bestätigten RX-COMMIT bleibt der
+veröffentlichte Ringinhalt erhalten, auch wenn der Host
+seine alte Sitzung verliert. Ein noch nicht bestätigtes
+letztes RX-Byte hingegen wird verworfen. Die Leitung
+`peer_reset_confirmed` ist darüber hinaus ein unabhängiger,
+vertrauenswürdiger Nachweis für die neue Sitzung; allein
+das UND-Gatter reicht nicht für eine Wiedereröffnung.
+
+**Praxis:** Der [Test des gemeinsamen NIC](../Tools/test_ne2000_host_full_frontend.py)
+erzeugt 180.621 Prüfbedingungen und liest sechs Mal das
+gesamte 16-KiB-Paket-SRAM mit Gast-Remote-DMA zurück.
+Er prüft die tatsächliche Konkurrenz um den SRAM,
+gleichzeitig gesetzte PRX/PTX- und PRX/TXE-Bits, selektives
+W1C, alte Sitzungsschlüssel auf zwei verschiedenen
+Nachrichtenkanälen und Reset mit erhaltenem SRAM. Die
+abgeflachte generische Netzliste enthält zwei 8192x8
+RAM-Bänke und zwei 1514x8 Zwischenspeicher, keine
+kombinatorischen Gatterkreise oder Latches. Sechs
+Verdrahtungsfehler werden absichtlich injiziert und vom
+Test erkannt. Das ist noch eine synchrone lokale
+Schnittstelle, kein auf ETH0 durchgeführter Test.
+HPS-Transport, Taktübergänge, konkrete Busadressen und
+physische Freigabe bleiben separat.
 
 ### 18.4 Wie ein Frame in den Ring gelangt
 

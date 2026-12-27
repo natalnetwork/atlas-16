@@ -413,3 +413,10 @@ must still include both actual paths on one shared NIC/SRAM,
 rather than two NIC copies. Trusted persistent external
 session provisioning, real HPS transport/CDC, sink outcome,
 MMIO/global IRQ and timing release remain open.
+
+M6n2d1 combined real local RX/TX session closes the shared NIC
+drain proof. Still no external transport, persistent session
+provisioning or proof of peer drain across a reset, HPS/FPGA
+CDC/mailbox, guest MMIO/global IRQ or physical Ethernet. HPS
+transport must preserve exact keyed acceptance and must not
+claim a wire completion on a locally accepted host offer.
