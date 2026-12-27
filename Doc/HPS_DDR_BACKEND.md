@@ -582,3 +582,36 @@ no actual audio PLL or physical HPS DDR acceptance.
 `Tools/audit_hps_ddr_fit.py --full` checks the separate full revision,
 172 expected pins and numerical PVT timing; six synthetic full cases,
 19 diagnostic fixtures and the actual previous diagnostic report pass.
+
+## Compressed FPP x32 boot and dedicated runner revision
+
+The standard DE10-Nano MSEL[4:0]=01010 selects FPP x32 with
+compression enabled (Altera Cyclone V HPS TRM table 27, Terasic
+Getting Started Guide section 2). Cyclone V SE A6's uncompressed
+configuration file is 56,057,632 bits (Altera device datasheet
+table 65). A plain SOF conversion may therefore produce exactly
+7,007,204 bytes even if a generic option file was accepted.
+Use the SoC configuration compression option:
+
+    quartus_cpf -c -o bitstream_compression=on input.sof output.rbf
+
+Verify the source SOF identity, output hash, distinct compressed file
+size, cold boot, actual configuration state and live reservation; a
+successful file conversion is not an FPGA load pass. Do not change
+MSEL merely to accommodate a failed conversion.
+References:
+- https://docs.altera.com/r/docs/683126/21.2/cyclone-v-hard-processor-system-technical-reference-manual/fpga-configuration
+- https://docs.altera.com/r/docs/683801/current/cyclone-v-device-datasheet/configuration-files
+- https://www.terasic.com.tw/attachment/archive/1046/Getting_Started_Guide.pdf
+- https://developer.analog.com/docs/hdl/user_guide/build_intel_boot_image/
+
+A separately compiled image-specific controlled diagnostic runner
+can select its own `ATLAS_RUN_OPTION` (e.g. --run-confirmed-r2)
+in addition to the required compile-time ATLAS_EXPECTED_RBF_SHA256.
+The original default R1 spelling is preserved. The dedicated
+boot-profile check now requires the exact reviewed kernel release
+5.15.1-MiSTer. After the read-only mailbox probe, recheck the boot
+profile, boot UUID, RBF digest, and other DDR owner before opening
+the writable mailbox. New image means new live evidence; no
+privileged DDR test until the same-boot evidence and read-only
+identity gate pass. No arbitrary register or DDR mapping is provided.

@@ -139,3 +139,6 @@ HPS boot/ownership evidence, then guarded physical DDR scan.
 M3h5a: protected full-board source/boot hold elaborated; full board QSF,
 peripheral pin constraints, independent full fit and physical testing
 only after diagnostic gate.
+
+M3h4k: RBF compression conversion and image-specific runner hardened;
+new cold boot evidence, read-only identity and physical scan pending.

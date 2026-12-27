@@ -28,6 +28,12 @@
 #include <sys/sysmacros.h>
 #include "atlas_ddr_diag_host.h"
 
+/* A separately reviewed image may use a distinct CLI label and its own
+ * compile-time bitstream identity. The default R1 spelling is preserved. */
+#ifndef ATLAS_RUN_OPTION
+#define ATLAS_RUN_OPTION "--run-confirmed-r1"
+#endif
+
 #if defined(__arm__) && !defined(__aarch64__)
 #define DT "/sys/firmware/devicetree/base"
 #define PROFILE "diagnostic-ddr-v1"
@@ -68,6 +74,7 @@ static bool boot_profile(void){
     static const unsigned char phandle[]={0,0,1,0};
     static const char model[]="Terasic DE10-nano";
     return uname(&u)==0&&!strncmp(u.machine,"armv7",5)
+        &&!strcmp(u.release,"5.15.1-MiSTer")
         &&exact_file("/etc/atlas16-boot-profile",PROFILE "\n",sizeof(PROFILE))
         &&exact_file(DT "/chosen/atlas16,boot-profile",PROFILE,sizeof(PROFILE))
         &&exact_file(DT "/model",model,sizeof(model))
@@ -146,7 +153,7 @@ static int read_scan_word(void *ctx,unsigned a,uint32_t *value){
     __asm__ volatile("dmb sy" ::: "memory");return 0;
 }
 static int write_scan_word(void *ctx,unsigned a,uint32_t value){
-    /* Exact R1 window and exact commands: no arbitrary write primitive. */
+    /* Exact dedicated window and commands: no arbitrary write primitive. */
     if(!((a==3&&value==UINT32_C(0x30000000))||
          (a==0&&(value==UINT32_C(0xa716dd11)||value==UINT32_C(0xa716dd13)||value==UINT32_C(0xa716dd12)))))return -1;
     volatile uint32_t *p=ctx;
@@ -164,7 +171,7 @@ static int controlled_run(const char *boot_id,const char *rbf_sha){
     /* Central review must supply the actual live boot identifier and actual
      * known RBF hash; local proof is rechecked, not inferred from user flags. */
     if(geteuid()!=0||strcmp(rbf_sha,ATLAS_EXPECTED_RBF_SHA256)||!boot_profile()||!boot_id_matches(boot_id)||!expected_rbf_matches(rbf_sha)||!other_ddr_users_absent()){
-        fputs("FAIL: R1 boot/window/bitstream or owner checks failed; no MMIO opened.\n",stderr);return 3;
+        fputs("FAIL: dedicated boot/window/bitstream or owner checks failed; no MMIO opened.\n",stderr);return 3;
     }
     int lock=open("/tmp/atlas16-ddr-scan.lock",O_CREAT|O_RDWR|O_CLOEXEC|O_NOFOLLOW,0600);
     if(lock<0||flock(lock,LOCK_EX|LOCK_NB)){if(lock>=0)close(lock);fputs("FAIL: another diagnostic owner or lock failure.\n",stderr);return 3;}
@@ -178,7 +185,7 @@ static int controlled_run(const char *boot_id,const char *rbf_sha){
     atlas_sector_bus bus={p,read_word,NULL};atlas_ddr_probe_result probe;
     atlas_ddr_diag_result rc=atlas_ddr_diag_probe(bus,&probe);munmap(p,MAP_SIZE);
     if(rc!=ATLAS_DDR_OK){close(lock);fputs("FAIL: guard not closed; no writable MMIO opened.\n",stderr);return 5;}
-    if(!boot_profile()||!boot_id_matches(boot_id)||!other_ddr_users_absent()){
+    if(!boot_profile()||!boot_id_matches(boot_id)||!expected_rbf_matches(rbf_sha)||!other_ddr_users_absent()){
         close(lock);fputs("FAIL: boot or owner changed during probe.\n",stderr);return 3;
     }
     fd=open("/dev/mem",O_RDWR|O_SYNC|O_CLOEXEC|O_NOFOLLOW);
@@ -211,14 +218,14 @@ static int controlled_run(const char *boot_id,const char *rbf_sha){
 #endif
 int main(int argc,char **argv){
 #ifdef ATLAS_ENABLE_DIAG_WRITE
-    bool run_mode=argc==5&&!strcmp(argv[1],"--run-confirmed-r1")&&!strcmp(argv[4],"--erase-verified-atlas-window");
+    bool run_mode=argc==5&&!strcmp(argv[1],ATLAS_RUN_OPTION)&&!strcmp(argv[4],"--erase-verified-atlas-window");
 #else
     bool run_mode=false;
 #endif
     if(!run_mode&&(argc!=2||strcmp(argv[1],"--inspect-diagnostic-mailbox"))){
         fprintf(stderr,"usage: %s --inspect-diagnostic-mailbox\n",argv[0]);
 #ifdef ATLAS_ENABLE_DIAG_WRITE
-        fprintf(stderr,"or: %s --run-confirmed-r1 BOOT-ID EXPECTED-RBF-SHA256 --erase-verified-atlas-window\n",argv[0]);
+        fprintf(stderr,"or: %s %s BOOT-ID EXPECTED-RBF-SHA256 --erase-verified-atlas-window\n",argv[0],ATLAS_RUN_OPTION);
 #endif
         return 2;
     }

@@ -905,3 +905,15 @@ and TYPE, HELP, Classic fallback. Deterministic DOM harness, not
 actual browser performance. Prior 0.2 HTML reproducible byte-for-byte;
 prior 196 ATX native oracle, 15 directory oracle, 11 FS shell
 oracle, two functional boots and previous DOM smoke PASS.
+
+## 2026-12-27 M3h4k — dedicated image-specific diagnostic runner
+`python3 Tools/test_ddr_mmio_cli.py`: RED missing alternate CLI
+label, GREEN read-only, default R1 and separately built R2 variant
+deny non-ARM targets; R2 rejects the old run label. Host C build
+-Wall -Wextra -Werror PASS. `python3 Tools/test_ddr_diag_host.py`:
+195 host control checks, 11 closed-probe checks, 120 C/Avalon/DDR
+guard/diagnostic co-sim checks (88 reads, 8 writes) PASS.
+`python3 Tools/test_review_hps_boot_evidence.py`: 9 synthetic
+fixtures PASS. ARMv7 EABI5 static cross-build GCC14 with new pinned
+configuration digest, no live execution. Kernel release and repeated
+digest checks fail closed. No physical DDR scan.

@@ -207,3 +207,8 @@ file lookup/read implementation, invokes bounded ATX on immutable
 staging, and streams successful output through the console mailbox.
 No host interpreter or hidden rendering of program results. RUN
 tail reports exact 16-bit return value and distinct guest faults.
+
+M3h4k: independent dedicated diagnostic profile uses matching FPP x32
+compression format and a pinned configuration-specific host runner.
+Rechecks actual boot/window/owner/digest before writable mailbox;
+physical memory remains gated.

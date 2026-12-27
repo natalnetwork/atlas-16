@@ -675,3 +675,12 @@ TYPE, errors, HELP, Classic fallback). Physical FPGA not verified.
 Actual full-top RUN simulation: 87,002 checks PASS, including
 HPS sector/keyboard traffic, exact pixels, corrupt file rejects
 execution and timer IRQ. Runtime 0.3 is now an optional test build.
+
+## 2026-12-27 — M3h4k: compressed FPP x32 conversion and runner hardening
+The uncompressed SE A6 RBF matches the datasheet size exactly;
+standard DE10-Nano MSEL selects compressed FPP x32. Correct SoC
+conversion option established and distinct compressed image prepared.
+The dedicated controlled runner accepts a compile-time image-specific
+CLI label, requires reviewed kernel and rechecks file hash immediately
+before writable MMIO. Host/RTL co-simulation and ARM cross-build
+pass. Real cold boot, firmware identity and physical DDR remain gates.

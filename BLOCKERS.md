@@ -213,3 +213,7 @@ integration still open. No physical RAM access or timing conclusion.
 M6p3: RUN shell and functional offline runtime validated; physical
 board, timing, writable media, complete graphics/desktop and larger
 program management remain open.
+
+M3h4k: compressed FPP configuration file created, offline image
+verification only; actual FPGA manager operating, fresh boot
+reservation and closed mailbox state remain prerequisites.

@@ -293,3 +293,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M6p3: native RUN NAME, verified-file ATX execution, atomic output,
   native result/fault messages, offline Runtime 0.3 with two demo
   executables.
+
+- M3h4k: documented compressed SoC RBF conversion, configurable
+  diagnostic CLI label and tightened kernel/digest revalidation.
