@@ -486,3 +486,11 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Opt-in session admission and exact local abort separate from
   normal completion; preserves guest response and packet SRAM.
 - 50,485 real port/RTL checks, nine mutation rejections.
+
+### M3h5h — Timing-R3 targeted refit patch
+- Verified actual critical-path report summaries; selected three
+  RTL corrections, preserving clocks and constraints.
+- Static circular grant and registered burst preflight; pixel
+  mode synchronization with reset guard; sector SRAM patch.
+- Full RTL, both mode phases and protected DDR top, stress
+  graphics and sector co-sim pass; fresh Quartus fit pending.

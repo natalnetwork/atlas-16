@@ -358,3 +358,10 @@ shared reset, and full guest SRAM. No automatic external retry
 or unbounded claim of drain with a held guest TXP response;
 a coordinated reset is a separate recovery option. Then combine
 RX and TX on one NIC, actual HPS transport and timing.
+
+M3h5h: actual critical path evidence received, R3 source patch
+delivered for fresh full Quartus fit. Audit report setup/hold
+across all PVT models, pins and clocks; if still negative inspect
+new worst paths and repeat targeted correction. Only after full
+audit passes generate compressed full RBF and pinned R3 boot
+image/host probe. Networking remains independent offline work.

@@ -1852,3 +1852,44 @@ guard 85 and fault guard 65,748 checks PASS. Memory shape
 --tx-frontend --host-control and --full-frontend PASS with one
 clocked read/write per lane and stage. Book structure 250 local
 links, 49 basic Mermaid blocks and 20 chapters PASS.
+
+## M3h5h — targeted timing correction following real TimeQuest
+
+Actual received reports: 50 violated setup paths each for
+sys_clk and clk_25, slow 1100 mV 100 C model. Worst system
+-3.643 ns, CPU A[0] -> peripheral read/ALU -> sector transport
+cpu_q[7], 20 logic levels, 23.002 ns data delay, 512 fanout
+old sector RAM address. Many system paths from extended mailbox
+saved_addr -> revoke/reset distribution -> arbitration -> DSP
+multiplier -> range carry logic, worst -3.608 ns.
+Worst pixel -1.419 ns, mode select -> word hit/background/
+sprite composition -> RGB register, 14 levels, 12.087 ns data
+delay, 10 ns setup relationship. These are one selected model,
+not the complete all-temperature signoff report.
+R3 source changes: old sector transport M3h5g one sync port;
+fixed one-hot circular arbiter, captured descriptor CHECK then
+SEND (one additional command cycle, no beat throughput loss);
+two pixel mode FFs and one extra pixel reset edge. No clocks
+or constraints altered. Actual report archived privately,
+only technical findings recorded here.
+- Arbiter N=1/3/5: 11,813 / 18,411 / 31,023 conditions; all
+  request masks and round-robin starting points, no speculative
+  backend access, malformed framing, full range and reset.
+- Generic structural gate five masters: no multiplier,
+  variable modulo/division or latch.
+- Actual mode isolation both phase profiles 154,636 / 154,634
+  checks, local HDMI mux and mode settled on video release.
+- Full RTL suite pass (pre-existing Icarus warnings); Q16
+  full pipeline 6,300,030 checks, under same configured
+  two-competitor load 131,072 correct pixels, 0 misses,
+  4,096 requests / 65,536 beats and 39,130 responses each
+  competitor; injected failed frame still black and recovery
+  mono miss-free. Deliberate one-word video stress remains
+  insufficient as previously documented.
+- Protected DDR client bridge 27; actual top both pixel phases
+  2,543 / 2,541; power-up loader hold 11 checks pass.
+- Sector ownership 6,612, indexed MMIO 1,320, actual HPS
+  storage top 50, real C/RTL co-simulation 15,325 checks;
+  single addressed clocked read/write shape pass.
+Full Quartus refit and complete clock/pin/setup/hold audit still
+pending. No physical timing claim.

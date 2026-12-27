@@ -41,6 +41,7 @@ module tb_mem_burst_arbiter #(parameter N=3);
     task accept(input [N-1:0] mask,input integer owner);
         begin @(negedge clk); q=mask; #1;
             ck(qr===one(owner),"round-robin selected owner"); tick;
+            ck(!mq&&!mrr&&rv==0,"registered preflight stage, no speculative backend command");
             @(negedge clk); q=0; qa=~qa; qw=~qw; qlen=~qlen; write_req=~write_req; grants=grants+1;
             rr_next=owner==N-1?0:owner+1;
         end
@@ -94,6 +95,7 @@ module tb_mem_burst_arbiter #(parameter N=3);
         begin
             @(negedge clk); setup(owner,a,n,wr);
             accept(one(owner),owner); ck(!mq,"invalid command never reaches backend");
+            tick; ck(!mq,"preflight rejects registered descriptor");
             response_check(owner,0,1,1);
             repeat(3) begin tick; ck(!mq,"local error held"); response_check(owner,0,1,1); end
             @(negedge clk); rready=one(owner); tick; @(negedge clk); rready=0;
@@ -123,6 +125,22 @@ module tb_mem_burst_arbiter #(parameter N=3);
                 @(negedge clk); q={N{1'b1}}; #1; ck(qr==0,"contenders cannot steal burst");
                 beat(m,16'h8000+k[15:0],0,k==(m==0?7:0),16'h8000+k[15:0],0,k==(m==0?7:0));
                 q=0;
+            end
+        end
+        // Exhaust every nonempty request mask from every starting
+        // priority. Prime next_master using one local-invalid command,
+        // then independently calculate the first circular winner.
+        for(i=0;i<N;i=i+1)begin
+            for(j=1;j<(1<<N);j=j+1)begin
+                local_invalid(i==0?N-1:i-1,0,0,0);
+                ck(rr_next==i,"primed independent round-robin pointer");
+                @(negedge clk);for(k=0;k<N;k=k+1)setup(k,26'(k+1),0,0);
+                m=-1;
+                for(k=0;k<N;k=k+1)
+                    if(m<0 && (j & (1<<((i+k)%N))))m=(i+k)%N;
+                accept(N'(j),m);tick;ck(!mq,"invalid mask winner never offered");
+                response_check(m,0,1,1);
+                @(negedge clk);rready=one(m);tick;@(negedge clk);rready=0;
             end
         end
         // Second backend beat held while first waits on owner. Only after

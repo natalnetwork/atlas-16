@@ -111,7 +111,13 @@ def main():
             clock_instance = r"atlas_video_clock\s+" if top == "hack_top_a" else r"atlas_video_clock\s*#\(\.PHASE_SHIFT_10NS\(PIXEL_PHASE_SHIFT\)\)\s+"
             assert re.search(clock_instance + r"clkgen\s*\(\s*\.clk_50mhz\(clk\),\s*\.board_rst\(" + source +
                              r"\),\s*\.clk_25mhz\(clk_25mhz\),\s*\.pixel_rst\(pixel_rst\)\)", top_text), top
-            assert re.search(r"vga_(?:ctrl_a|controller)\s+vga_inst\s*\(\s*\.clk_25mhz\s*\(clk_25mhz\),\s*\.rst\s*\(pixel_rst(?: \| !hack_plus)?\)", top_text), top
+            pixel_reset = r"pixel_rst" if top == "hack_top_a" else r"video_rst \| !pixel_hack_plus"
+            assert re.search(r"vga_(?:ctrl_a|controller)\s+vga_inst\s*\(\s*\.clk_25mhz\s*\(clk_25mhz\),\s*\.rst\s*\(" + pixel_reset + r"\)", top_text), top
+            if top == "atlas16_top":
+                assert "pixel_mode_sync <= {pixel_mode_sync[0],hack_plus};" in top_text
+                assert "wire video_rst = pixel_rst | pixel_reset_extra;" in top_text
+                assert "assign HDMI_TX_D  = pixel_hack_plus ?" in top_text
+                assert not re.search(r"\.pixel_rst\s*\(pixel_rst\s*\|\s*!hack_plus", top_text)
             assert "clk_div" not in top_text, top
             reset_source = source if top == "hack_top_a" else "board_rst"
             reset_tail = r"\s*;" if top == "hack_top_a" else r"\s*\|\s*\(USE_HPS_DDR && HPS_DDR_PORT_RST\)\s*;"
@@ -120,7 +126,7 @@ def main():
                 assert "PIXEL_PHASE_SHIFT=0" in top_text
                 assert ".PIXEL_PHASE_SHIFT(1)" in (ROOT / "Hardware/hps_ddr_board/atlas_hps_ddr_board_top.sv").read_text()
                 assert ".board_rst(board_rst), .dip(SW[0])" in top_text
-                assert ".system_rst(rst)" in top_text and ".rst(pixel_rst | hack_plus)" in top_text
+                assert ".system_rst(rst)" in top_text and ".rst(video_rst | pixel_hack_plus)" in top_text
         qsf = (ROOT / "Hardware/stage_a/hack.qsf").read_text()
         sdc = (ROOT / "Hardware/stage_a/hack.sdc").read_text()
         assert "SYSTEMVERILOG_FILE ../atlas_video_clock.sv" in qsf
@@ -236,6 +242,9 @@ def main():
             run_checked(simulator + [image] + vector_args)
             if tb in ("tb_hack_vectors", "tb_hack_fetch"):
                 run_checked(simulator + [image] + vector_args + ["+stall"])
+            if tb == "tb_atlas_mode":
+                run_checked(compiler + ["-g2005-sv","-s",tb,"-Ptb_atlas_mode.PIXEL_PHASE_SHIFT=1","-o",image] + sources)
+                run_checked(simulator + [image])
             if tb == "tb_atlas_uart":
                 run_checked(compiler + ["-g2005-sv","-s",tb,"-Ptb_atlas_uart.BIT_CYCLES=434","-o",image] + sources)
                 run_checked(simulator + [image])
@@ -297,7 +306,7 @@ def main():
         run_checked(simulator + [image])
 
         # Bounded read bursts with streamed responses and fail-stop framing.
-        for masters in (1, 3):
+        for masters in (1, 3, 5):
             image = work / f"tb_mem_burst_arbiter_{masters}.vvp"
             run_checked(compiler + ["-g2005-sv", "-s", "tb_mem_burst_arbiter",
                                    f"-Ptb_mem_burst_arbiter.N={masters}", "-o", image] +

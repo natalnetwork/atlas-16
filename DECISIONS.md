@@ -318,3 +318,12 @@ packet transmission succeeded or failed on the wire. Do not
 discard held guest responses or force lease release. If a
 guest response never drains, only separate coordinated recovery
 can unblock it; do not pretend progress or reset implicitly.
+
+### M3h5h — real critical-path evidence, not relaxed constraints
+Physical reports showed old sector memory lowered to a register
+mux, a grant/selection/range path through a DSP multiply, and
+a cross-clock system-mode fanout feeding pixel composition.
+Use one synchronous sector SRAM port (M3h5g), static one-hot
+selection and actual registered validation, local pixel-mode
+registers. Keep 50 MHz system clock and 25 MHz pixel clock;
+do not mask violations or program an unverified bitstream.

@@ -112,6 +112,22 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     atlas_video_clock #(.PHASE_SHIFT_10NS(PIXEL_PHASE_SHIFT)) clkgen (.clk_50mhz(clk), .board_rst(rst),
                               .clk_25mhz(clk_25mhz), .pixel_rst(pixel_rst));
 
+    // The DIP-latched system mode changes only during board reset.
+    // Synchronize its stable level into the actual pixel domain before
+    // distributing it to reset, word-valid, sprite composite and HDMI
+    // mux logic. Keep both raster paths reset one extra pixel edge
+    // after the existing reset synchronizer releases. This is a real
+    // register boundary, not a timing exception or a changed clock.
+    (* async_reg = "true" *) logic [1:0] pixel_mode_sync = 2'b00;
+    logic pixel_reset_extra = 1'b1;
+    always_ff @(posedge clk_25mhz)
+        pixel_mode_sync <= {pixel_mode_sync[0],hack_plus};
+    always_ff @(posedge clk_25mhz or posedge pixel_rst)
+        if(pixel_rst) pixel_reset_extra <= 1'b1;
+        else          pixel_reset_extra <= 1'b0;
+    wire pixel_hack_plus = pixel_mode_sync[1];
+    wire video_rst = pixel_rst | pixel_reset_extra;
+
     // =========================================================================
     // CPU ↔ Memory Interface
     // =========================================================================
@@ -413,7 +429,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .commit(per_write && sel_vga && cpu_mem_addr==16'h6006 && cpu_mem_out[0]),
         .shadow({vga_mode,vga_fb_base,vga_palette_0,vga_palette_1}),
         .busy(vga_busy), .rejected(vga_rejected), .invalid(vga_invalid),
-        .pixel_clk(clk_25mhz), .pixel_rst(pixel_rst | !hack_plus),
+        .pixel_clk(clk_25mhz), .pixel_rst(video_rst | !pixel_hack_plus),
         .frame_start(vga_frame_start), .pixel_config(vga_pixel_config)
     );
 
@@ -589,19 +605,19 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [12:0] classic_fb_addr;
     logic [15:0] classic_fb_data;
     vga_ctrl_a #(.SYNC_FB_READ(1)) classic_vga (
-        .clk_25mhz(clk_25mhz), .rst(pixel_rst | hack_plus),
+        .clk_25mhz(clk_25mhz), .rst(video_rst | pixel_hack_plus),
         .fb_rd_addr(classic_fb_addr), .fb_rd_data(classic_fb_data),
         .hsync(classic_hs), .vsync(classic_vs), .de(classic_de),
         .hdmi_d(classic_rgb), .hcount(), .vcount()
     );
-    assign HDMI_TX_HS = hack_plus ? extended_hs : classic_hs;
-    assign HDMI_TX_VS = hack_plus ? extended_vs : classic_vs;
-    assign HDMI_TX_DE = hack_plus ? extended_de : classic_de;
-    assign HDMI_TX_D  = hack_plus ? extended_rgb : classic_rgb;
+    assign HDMI_TX_HS = pixel_hack_plus ? extended_hs : classic_hs;
+    assign HDMI_TX_VS = pixel_hack_plus ? extended_vs : classic_vs;
+    assign HDMI_TX_DE = pixel_hack_plus ? extended_de : classic_de;
+    assign HDMI_TX_D  = pixel_hack_plus ? extended_rgb : classic_rgb;
 
     vga_controller vga_inst (
         .clk_25mhz   (clk_25mhz),
-        .rst         (pixel_rst | !hack_plus),
+        .rst         (video_rst | !pixel_hack_plus),
         .vga_mode    (vga_pixel_config[43]),
         .fb_base     (vga_pixel_config[42:16]),
         .palette_0   (vga_pixel_config[15:8]),
@@ -626,7 +642,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     );
 
     atlas_vga_pipeline #(.BURST_WORDS(16)) video_pipeline (
-        .sys_clk(clk), .sys_rst(ext_rst), .pixel_clk(clk_25mhz), .pixel_rst(pixel_rst | !hack_plus),
+        .sys_clk(clk), .sys_rst(ext_rst), .pixel_clk(clk_25mhz), .pixel_rst(video_rst | !pixel_hack_plus),
         .frame_start(vga_frame_start), .active_mode(vga_active_mode), .active_base(vga_active_base),
         .frame_id(vga_frame_id), .config_error(vga_config_error),
         .hcount(vga_hcount), .vcount(vga_vcount),
@@ -644,7 +660,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // Sprite Engine instanziieren
     // =========================================================================
     atlas_sprite_pipeline spr_inst (
-        .sys_clk(clk), .sys_rst(ext_rst), .pixel_clk(clk_25mhz), .pixel_rst(pixel_rst | !hack_plus),
+        .sys_clk(clk), .sys_rst(ext_rst), .pixel_clk(clk_25mhz), .pixel_rst(video_rst | !pixel_hack_plus),
         .reg_addr(cpu_mem_addr[6:0]), .reg_wdata(cpu_mem_out), .reg_write(per_write && sel_sprites),
         .frame_start(vga_frame_start), .frame_id(vga_frame_id), .active_mode(vga_active_mode),
         .config_error(vga_config_error), .hcount(vga_hcount), .vcount(vga_vcount),
@@ -697,7 +713,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // now wired, plus UART source 6. Other input/mailbox events remain separate.
     // CPU-reset/loader reset clears saved context AND pending/enable/mask.
     atlas_irq_vblank vblank_cross(.sys_clk(clk),.sys_rst(ext_rst),
-        .pixel_clk(clk_25mhz),.pixel_rst(pixel_rst|!hack_plus),
+        .pixel_clk(clk_25mhz),.pixel_rst(video_rst|!pixel_hack_plus),
         .vblank_start(vga_hcount==0&&vga_vcount==480),.irq_event(vblank_irq));
     atlas_irq_controller irq_ctrl(.clk(clk),.rst(cpu_rst_combined),.hack_plus(hack_plus),
         .source_events({snd_midi_irq,uart_irq,blit_done_irq,blit_error_irq,vblank_irq,timer_irq,snd_refill_irq,(snd_fault_irq|hdmi_audio_irq)}),

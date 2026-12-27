@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_atlas_mode;
+module tb_atlas_mode #(parameter PIXEL_PHASE_SHIFT=0);
     reg clk=0;
     always #10 clk=~clk;
     reg [1:0] key=2'b11;
@@ -13,7 +13,11 @@ module tb_atlas_mode;
     wire [23:0] rgb;
     reg [15:0] addr=0, data=0;
     reg wr=0;
+`ifdef OLD_MODE_TOP
     atlas16_top dut(.CLOCK_50(clk), .KEY(key),
+`else
+    atlas16_top #(.PIXEL_PHASE_SHIFT(PIXEL_PHASE_SHIFT)) dut(.CLOCK_50(clk), .KEY(key),
+`endif
 `ifndef OLD_MODE_TOP
         .SW(sw),
 `endif
@@ -68,6 +72,18 @@ module tb_atlas_mode;
     task tick;
         begin @(posedge clk); #1; end
     endtask
+`ifndef OLD_MODE_TOP
+    // Actual pixel edge checks across power-on/board mode transitions.
+    // Once video is released the mode must agree, and the inactive
+    // raster is held reset. No direct system-mode selection at HDMI.
+    always @(posedge dut.clk_25mhz)begin
+        #2;
+        if(!dut.video_rst)begin
+            ck(dut.pixel_hack_plus===dut.hack_plus,"pixel mode settled before video release");
+            ck(rgb===(dut.pixel_hack_plus?dut.extended_rgb:dut.classic_rgb),"pixel-local HDMI selection");
+        end
+    end
+`endif
     task board_reset;
         begin
             @(negedge clk); key[0]=0;

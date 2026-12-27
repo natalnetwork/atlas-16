@@ -1087,3 +1087,16 @@ invented external completion, no guest SRAM changes. 50,485
 actual guest/RTL checks, full 16 KiB SRAM reread, 9 mutations
 rejected. Legacy mode unchanged. Host guard binding and combined
 session, HPS/ETH0/CDC, canonical routing and timing still open.
+
+## 2026-12-27 — M3h5h targeted Timing-R3 refit sources
+
+Actual full-fit TimeQuest 50 worst paths per clock (slow 100 C):
+system -3.643 ns, biggest paths sector read mux and HPS revoke/
+grant-to-burst address; pixel -1.419 ns directly from mode select
+through tagged video/sprite logic to RGB. R3 delivers already
+tested single-port sector SRAM, fixed-index one-hot arbiter and
+registered command preflight, pixel-domain mode synchronization
+and extra reset edge. No clock reduction or timing exception.
+Fresh full RTL suite, Q16 stress miss-free, real logical DDR top
+both phases and sector co-sim passed. Await fresh full Quartus
+reports, no SOF programming approval.

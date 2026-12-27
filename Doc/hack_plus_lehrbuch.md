@@ -7555,6 +7555,58 @@ synchroner Sektorpuffer ist als weiterer Korrekturschritt
 logisch getestet; seine reale Wirkung ist noch nicht
 durch einen neuen Fit nachgewiesen.
 
+### 19.2.1 Die drei konkreten kritischen Pfade
+
+Der vollständige TimeQuest-Bericht für das langsame
+1100-mV-/100-°C-Modell weist 50 analysierte verletzte
+Setup-Pfade je Takt auf. Der schlechteste Systempfad
+(−3,643 ns) beginnt am A-Register der CPU und endet
+am Sektorpuffer. Die ursprüngliche Sektor-RAM-Beschreibung
+war von Quartus als großer Register-Multiplexer umgesetzt.
+Der Pfad enthält 20 Logikstufen und 23,002 ns Datenlaufzeit.
+Die einzelne synchrone Speicheradresse des korrigierten
+Puffers ermöglicht stattdessen eine echte Block-RAM-Inferenz,
+die der nächste Quartus-Fit noch bestätigen muss.
+
+Weitere Pfade laufen von der HPS-Mailbox über die
+Arbitrierung zur Speicheradresse (−3,608 ns). Die variable
+Auswahlarithmetik erzeugte sogar einen DSP-Multiplizierer.
+Der [neue Arbiter](../Hardware/atlas_mem_burst_arbiter.sv)
+verwendet feste One-Hot-Auswahlleitungen und registriert
+den Deskriptor vor der Bereichsprüfung.
+
+```mermaid
+flowchart LR
+  A["Anfragen mehrerer Master"] --> B["Feste Priorität je RR-Start"]
+  B --> C["Ein ausgewählter Deskriptor"]
+  C --> D["Register: Adresse, Länge, Daten"]
+  D --> E["CHECK: Bereich und Länge"]
+  E -->|gültig| F["SEND: Speicheranforderung"]
+  E -->|ungültig| G["Lokale Fehlerantwort"]
+```
+
+Dieser zusätzliche Systemtakt erfolgt je Auftrag, nicht
+pro Burst-Wort; die Antwort-Pipeline bleibt elastisch.
+Im Q16-Farbtest unter identisch definierter zweifacher
+Buslast wurden weiterhin alle 131.072 Bildpixel korrekt
+ausgegeben, ohne Miss; beide konkurrierenden Busmaster
+erhielten je 39.130 Antworten.
+
+Der Pixelpfad (−1,419 ns) führt von der im Systemtakt
+gespeicherten Betriebsart direkt durch die Grafik- und
+Sprite-Auswahl zum RGB-Register. Die Pixeldomäne hat beim
+gewählten Phasenversatz teilweise nur 10 ns bis zur nächsten
+Flanke. Daher wird die beim Board-Reset festgelegte
+Betriebsart in zwei Pixelregistern synchronisiert, bevor
+sie im Videodatenpfad verteilt wird. Ein zusätzlicher
+Reset-Pixeltakt hält beide Renderer bis zur sicheren
+Übernahme in Reset. Der 50-/25-MHz-Takt bleibt unverändert.
+
+Diese Änderungen bestanden die RTL-Regressionen, aber
+erst die nächste vollständige Platzierung, Verdrahtung
+und Timingprüfung kann die physische Verbesserung bestätigen.
+Die alte .sof-Datei bleibt für einen Vollsystemtest gesperrt.
+
 ## 19.3 Reproduzierbare Build- und Bootprüfung
 
 Das aktuelle [HPS-DDR-Boardprofil](../Hardware/hps_ddr_board)

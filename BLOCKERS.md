@@ -399,3 +399,10 @@ copy and RX lease to drain. If a guest TXP response is never
 consumed, reservation cannot progress; supervisor cannot force
 a false drain and may need a coordinated reset. No actual
 external sink outcome or physical timing proven.
+
+M3h5h physical timing: actual critical-path reports identify
+system sector SRAM mux and burst selection/range arithmetic,
+pixel system-mode through compositor. R3 changes are logically
+verified and awaiting new Quartus full-fit setup/hold reports.
+No timing-clean release is claimed. No programming before
+successful complete audit.

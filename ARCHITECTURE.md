@@ -512,3 +512,16 @@ Matching local abandonment sets TSR.ABT and ISR.TXE, not PTX;
 no claim about whether any external traffic occurred. Guest
 request and RX owner retain priority. A held TXP guest response
 must actually drain before copy and cancellation can progress.
+
+### M3h5h — actual timing path partitioning
+
+Register accepted command fields before range preflight; CHECK
+adds one system cycle per command, not per response beat.
+One-hot fixed-index circular priority banks avoid dynamic
+chosen*26 and chosen*6 selector arithmetic. Logical full-range
+rejection precedes backend offer. Pixel mode is a stable DIP-
+latched system level sampled by two pixel flops; video reset
+extends one pixel edge beyond existing synchronized reset,
+allowing mode to settle before the active raster runs. No
+direct system-mode mux of RGB/HS/VS/DE in normal operation.
+Both clock periods, phase relationship and constraints unchanged.
