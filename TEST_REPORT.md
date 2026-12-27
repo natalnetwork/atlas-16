@@ -1287,3 +1287,33 @@ map9 / Hack12, full Tools/test_hack_rtl.py exit 0.
 Actual shell-run boot again PASS 87,002 checks (11,512 words)
 with the new uninstantiated front-end source in RTL collection;
 no guest integration or physical claim.
+
+## 2026-12-27 — Systembuch Block 7: Konsistenz und Jack-Durchstich
+
+- Reale End-to-end-Ausgabe der Host-Toolchain: 24 Token (realer
+  Java-Tokenizer), 7 VM-Zeilen, 134 Maschinenwörter und genau
+  132 retirierte Instruktionen in je zwei klassischen CPU-
+  Referenzläufen, RAM[16]=42, SP=257, PC=51 beim ersten echten
+  Return, alle vier Basisregister restauriert, exakte
+  Stackzwischenstände und ausgewählte Maschinenwort-Literale.
+  Kein natives Jack-Bootimage, keine Bibliotheks-/VM-Konformität
+  behauptet. JDK-Quell-/Zielversionswarnung wie zuvor.
+- Assembler-Miniprogramm: 8 exakte Maschinenwörter, big-endian
+  Binärbytes, RAM[0]=42 nach sechs Instruktionen PASS.
+- Reproduzierbar bestehende VM-Lücken: push local 0 führt zu
+  nicht akzeptiertem M+D; neg mit Stackwert 21 und D=2 ergibt
+  0xFFFE statt 0xFFEB; Vergleich 32767 > -1 ergibt falsch.
+  Dokumentiert, Produktionswerkzeuge in diesem Buchblock nicht geändert.
+- Struktur-Audit: 216 Überschriftenanker, 217 lokale Links
+  (existieren inkl. referenzierte Anker), 72 externe Linkvorkommen
+  (nicht alle erneut abgerufen), 131 balancierte Codefences,
+  81 Tabellen/696 Zeilen, 37 Mermaid-Grundstrukturen und
+  alle 20 nummerierten Kapitel in Reihenfolge. Keine Zusage
+  vollständiger grafischer Mermaid-Renderingprüfung.
+- Frisch erneut ausgeführt: Gatterlabor 9238 Vergleiche,
+  Audio ASM 24/45 und Jack 26 VM-Zeilen, Peripherie ASM
+  24/21/12, 65.536 Stickmasken und Jack 68 VM-Zeilen,
+  Storage ASM 18, exaktes 2048-Byte-Volume, ATX1 42/4 Schritte,
+  Jack 23 VM-Zeilen; Hack-Referenz 12, Map 9, beide Assembler 11,
+  Grafik 5 und NE2000 8/9 Testmethoden PASS. Keine physische
+  Hardwareaktion oder Produktions-RTL-Änderung.

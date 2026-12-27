@@ -290,3 +290,13 @@ report terminal result to local source without RXE/OVW guest
 status; add serialized lease-bound failure publication and
 verify actual reference precedence. TX, host transport, global
 IRQ/MMIO and physical full-fit timing remain open.
+
+Buchblock 7: nachgewiesene offene Python-VM-Konformität:
+M+D wird von strengem Assembler abgelehnt, Unary verwendet
+D statt Stackwert, signed gt/lt können bei Überlauf irren,
+Return nutzt temporäre R11/R12, Sys.init-Rücksprung kann in
+Funktionskörper fallen. Legacy Atlas16-VM-Hilfsbibliothek
+ist keine freigegebene MMIO-/OS-API. Das Offline-Jack-Labor
+umgeht diese Lücken gezielt und prüft nur den tatsächlich
+verwendeten Teilbereich. Keine Änderung der Priorität des
+physischen Full-Fit-Timing-Blockers.

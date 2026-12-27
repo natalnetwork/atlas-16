@@ -892,3 +892,19 @@ after each; 4 mutants rejected. Generic memory collection
 passes three payload memories and no latches. Next RXE/OVW
 error publication while leased, then TX. No HPS endpoint,
 physical network, Atlas MMIO/global IRQ or timing release.
+
+## 2026-12-27 — Systembuch, Block 7: redaktioneller und technischer Abgleich
+
+Alle 20 Kapitel erhalten eine durchgehende aktuelle Lesestruktur.
+Kapitel 12/13 ersetzen fehlerhafte alte Voll-Listings durch die
+tatsächlichen Toolquellen, genaue Instruktionskodierung, Stackrahmen
+und ein reproduzierbares Jack-Labor bis zum CPU-Ergebnis 42.
+24 Token, 7 VM-Zeilen, 134 Wörter, zweimal 132 retirierte
+Instruktionen; die bisherige VM-Implementierung hat nachgewiesene
+offene Konformitätslücken (indirekte Segmente, Unary, signed
+Vergleich, Scratchregister und Bootstrap-Endpfad). Kein
+nativer Jack/OS-Laufzeitnachweis. Kapitel 15 ist ausdrücklich
+ein konzeptioneller Erweiterungsausblick, kein Steckplan.
+Strukturprüfung aller lokalen Links, Anker, Fences, Tabellen und
+37 Mermaid-Grundstrukturen bestanden. Erster großer Buchstand,
+nicht endgültiges Lehr-/Programmierhandbuch oder Hardwarefreigabe.

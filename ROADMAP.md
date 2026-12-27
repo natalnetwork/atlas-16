@@ -213,3 +213,13 @@ M6n1c3c2a RX composition/scheduler verified offline; next
 M6n1c3c2b serialize RXE/OVW publication and admission/error
 precedence, then TX snapshot. Global IRQ/MMIO and host endpoint
 are still separate gates.
+
+Buchblock 7: Assembler-/VM-/Jack-Kapitel mit nachvollziehbarer
+tatsächlicher Toolchain-Ausgabe und Online-Primärlinks, allgemeine
+Buchstrukturprüfung, realer Abnahmestand und Ausbaulücken.
+Spätere Toolchain-Etappe: VM-Konformität (indirekte Segmente,
+Unary, signed Vergleiche, Temp-Scratch, Bootstrap-Rücksprung,
+Bibliotheken und Link-/Ladevertrag), anschließende native Jack-,
+Atlas BASIC- und C-Programmierhandbücher. Buch mit jedem
+relevanten Meilenstein fortführen; die physische Vollsystem-
+Platinenabnahme bleibt vorrangig.

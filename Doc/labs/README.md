@@ -69,3 +69,21 @@ combinational feedback.
   Directory-Literale, Sektorpads, verfälschte Datei abgelehnt,
   Python-ATX-Modell und tatsächlicher assemblierter Hack-Interpreter
   liefern beide Ergebnis 42 in 4 ATX-Schritten. Nur Offline-Fixtures.
+
+## Jack vom Lexer bis zum Maschinenwort (Kapitel 13)
+
+- [Sys.jack](Sys.jack): isolierte Jack-Funktion mit einer statischen
+  Variable, ohne OS-Bibliotheksaufrufe.
+- `python3 Doc/labs/check_jack_pipeline.py` (JDK und Python 3):
+  echte Tokenizer-/Compiler-/VM-Übersetzer-/Assembler-Ausgabe,
+  danach Classic-Hack-Referenzmodell. 24 Token, sieben VM-Zeilen,
+  134 Wörter, zwei Durchläufe zu 132 retirierte Instruktionen.
+  Kontrolliert die Stackpositionen, Sys.0/RAM[16]=42 und alle vier
+  restaurierten Basisregister. Stoppt bewusst beim ersten Return,
+  nicht ein natives bootfähiges Sys.init oder ein OS-ABI-Beweis.
+- Die Grenzen der vorhandenen Python-VM-Implementierung stehen
+  in Kapitel 13.3; weiterführende Jack-, BASIC- und C-Toolchain-
+  Arbeit bleibt ein eigener Entwicklungsabschnitt.
+- `python3 Doc/labs/check_book_structure.py`: lokale Links,
+  Überschriftenanker, Codefences, Tabellen und Mermaid-Grundstruktur.
+  Kein externer Linkcrawler und kein visueller Mermaid-Renderer.

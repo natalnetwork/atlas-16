@@ -10,7 +10,7 @@
 - Terasic DE10-Nano (Intel Cyclone V SoC FPGA)
 - HPS-DDR3: exklusiv reservierte 128 MiB (Referenzprofil); XS-D v2.5 als alternative, noch nicht physisch abgenommene Speicheranbindung
 - Intel Quartus Prime 25.1 SC Lite Edition
-- SystemVerilog IEEE 1800-2005
+- SystemVerilog (synthesefähige RTL-Teilmenge; Testbenches separat)
 
 > **Empfehlung:** Für die vertiefte Herleitung der Hack-CPU empfiehlt dieses Buch den Abschluss des Kurses
 > *Nand2Tetris*, der im Buch *The Elements of Computing Systems*
@@ -177,35 +177,30 @@ Der aktuelle Vollsystem-Build ist noch **nicht** zum Laden freigegeben
 Quartus Prime ist die Entwicklungsumgebung von Intel/Altera für Cyclone-V-FPGAs.
 Die Lite Edition ist kostenlos und für den Atlas 16 ausreichend.
 
-**Download:** `intel.com` → Software & Tools → Quartus Prime →
-Lite Edition → Version 25.1 → kombiniertes Linux/Windows-Installationspaket
-(ca. 5 GB, enthält Cyclone V Device Support)
+**Download:** [Altera Quartus Prime](https://www.altera.com/products/development-tools/quartus-prime) → Lite / 25.1std.
+Passendes Paket für das eigene Betriebssystem und separat den Cyclone-V-Device-Support installieren. Entscheidend ist das Zielgerät 5CSEBA6U23I7.
 
 **Installation unter Linux:**
 ```bash
 chmod +x QuartusLiteSetup-25.1*.run
 ./QuartusLiteSetup-25.1*.run
-# Standardpfad: ~/intelFPGA_lite/25.1
+# Installationspfad hängt von Version und Auswahl ab.
 # Cyclone V Device Support beim Setup auswählen
 ```
 
 **Installation unter Windows:** Setup-Wizard, Cyclone V Support einschließen.
 
-**USB-Blaster-II-Treiber (Linux):**
-Auf den meisten Linux-Distributionen ist kein separater Treiber nötig. Falls
-der Programmer den USB Blaster nicht findet:
-
-```bash
-# udev-Regel hinzufügen
-echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="09fb", MODE="0666"' | \
-    sudo tee /etc/udev/rules.d/51-altera-usb-blaster.rules
-sudo udevadm control --reload-rules
-# USB-Kabel neu stecken
-```
+**USB-Blaster-II-Zugriff (Linux):**
+Wenn der Programmer den Blaster nicht findet, zunächst USB-
+Verbindung, Installationsversion, Gerätetreiber und Zugriff
+über die von Altera dokumentierten udev-Regeln prüfen. Eine
+pauschale weltweite Schreibfreigabe für alle Geräte eines
+Herstellers ist nicht nötig. Der JTAG-Blaster und die serielle
+HPS-Konsole sind unterschiedliche USB-Anschlüsse.
 
 ## 1.4 Python 3 — Assembler und VM-Übersetzer
 
-Die Werkzeuge `hackasm.py` und `vm2asm.py` benötigen Python 3.8 oder neuer.
+Die Werkzeuge `hackasm.py` und `vm2asm.py` benötigen Python 3 (für die reproduzierten Host-Labore eine aktuelle Python-3-Version).
 
 ```bash
 # Prüfen ob Python 3 vorhanden ist:
@@ -215,8 +210,7 @@ python3 --version
 sudo apt install python3    # Debian/Ubuntu
 sudo dnf install python3    # Fedora
 
-# macOS: Python 3 ist ab macOS 12 vorinstalliert.
-# Windows: python.org → Download Python 3.x
+# macOS/Windows: falls nötig python.org oder Paketverwaltung
 ```
 
 Keine weiteren Abhängigkeiten — `hackasm.py` und `vm2asm.py` verwenden
@@ -234,13 +228,15 @@ sudo apt install iverilog gtkwave
 brew install icarus-verilog gtkwave
 
 # Schnelltest:
-iverilog -g2005-sv -o sim Hardware/hack_cpu.sv Hardware/tb_hack_cpu.sv
-vvp sim
-gtkwave dump.vcd
+iverilog -g2005-sv -s tb_nand_to_alu -o atlas-lab.vvp Hardware/hack_cpu.sv Doc/labs/nand_to_alu.sv Doc/labs/tb_nand_to_alu.sv
+vvp atlas-lab.vvp
+# Erwartet: PASS mit 9238 Vergleichen
 ```
 
-Icarus Verilog und GTKWave sind Open Source und auf allen Plattformen verfügbar.
-Sie ersetzen ModelSim für einfache RTL-Simulationen.
+Icarus Verilog und GTKWave sind Open Source. GTKWave zeigt bei
+Tests mit erzeugter VCD-Datei Signalverläufe; das obige
+Labor erzeugt einen textuellen Vergleich. Quartus-Fitter
+und physisches Timing erfordern eigene Werkzeuge.
 
 ## 1.6 Erster Test: die Offline-Runtime
 
@@ -283,7 +279,7 @@ Das Ziel dieses Projekts ist es, den Hack-Computer auf einem echten
 FPGA zum Leben zu erwecken und dabei realistischere Hardware hinzuzufügen —
 ohne die elegante Einfachheit der Architektur zu zerstören.
 
-Der fertige Computer heißt **Atlas 16**.
+Der Computer trägt den Namen **Atlas 16**.
 
 ```mermaid
 graph LR
@@ -291,16 +287,16 @@ graph LR
     HP -->|"Implementierung"| A16["Atlas 16\n(echter FPGA-Computer)"]
 ```
 
-**Was sich ändert:**
+**Was Hack+ gegenüber Hack anstrebt bzw. logisch implementiert:**
 - Ziel ist der Betrieb auf echtem FPGA-Silizium; derzeit laufen funktionale und RTL-Simulationen sowie separate Board-Diagnosen
-- Der Bildschirm hat 256 Farben statt 2
+- Der Hack+-Bildschirmpfad unterstützt einen 256-Farben-Modus; die physische Abnahme steht aus
 - Hardware-Sprites ermöglichen flüssige Spielgrafik
-- Sounds werden über echte Audioausgabe ausgegeben
+- Sound-RTL und digitale Audioübertragung sind logisch geprüft, die physische Vollsystem-Audioausgabe steht aus
 - MIDI-Unterstützung und PCM-Samples
 
 **Was sich nicht ändert:**
 - Classic bewahrt die originale Hack-ISA und ALU-Semantik; Hack+ ergänzt Wartezustände und präzise Interrupts
-- Originale Hack-Programme laufen unverändert (Kompatibilitätsmodus)
+- Originale Hack-Programme sind im Classic-Kompatibilitätsmodus für unveränderte Ausführung vorgesehen; logische Tests liegen vor
 - Das Prinzip der Memory-Mapped IO bleibt erhalten
 - Die Architektur bleibt verständlich und lehrreich
 
@@ -311,7 +307,7 @@ Nach dem Durcharbeiten dieses Buches wirst du:
 1. Verstehen, wie ein FPGA funktioniert und was ihn von einem Mikroprozessor unterscheidet
 2. Den Hack-Computer in SystemVerilog implementieren können
 3. Verstehen, wie Grafikchips, Sound-Chips und Speicher-Controller intern arbeiten
-4. Den Atlas 16 vollständig auf dem DE10-Nano zum Laufen bringen
+4. Die Schritte zur vollständigen, physisch geprüften Ausführung auf dem DE10-Nano nachvollziehen
 5. Eigene Hack+-Programme schreiben, die die neue Hardware nutzen
 
 ---
@@ -363,7 +359,7 @@ Speicher unabhängig. Der gemeinsame Speicherbus transportiert
 16-Bit-Wörter, nicht CPU-Maschinenbefehle. Der FPGA-HPS-DDR-Guard
 schützt den reservierten Bereich. Die Ethernet-Verbindung ist im
 Diagramm gestrichelt: sie ist ein getesteter *Offline-Entwurf*, noch
-keine synthetisierte oder angeschlossene Netzwerkkarte.
+keine im Vollsystem gefittete oder angeschlossene Netzwerkkarte.
 
 Quellen: [Top-Level](../Hardware/atlas16_top.sv),
 [DDR-Backend](HPS_DDR_BACKEND.md), [Speicherkarte](../Spec/memory_map.json).
@@ -377,7 +373,7 @@ Instruktions- und Datenspeicher sind physisch getrennte Busse.
 graph LR
     CPU -->|"pc (15-bit)\nAdresse"| ROM["Instruction ROM\n(read-only)"]
     ROM -->|"instruction (16-bit)"| CPU
-    CPU -->|"mem_addr (16-bit)\nmem_out, mem_write"| RAM["Data Memory\n(RAM + MMIO)"]
+    CPU -->|"mem_addr (15-bit, 16-bit-Port)\nmem_out, mem_write"| RAM["Data Memory\n(RAM + MMIO)"]
     RAM -->|"mem_in (16-bit)"| CPU
 ```
 
@@ -668,9 +664,9 @@ Ausdrücke über feste Wortbreiten muss man bewusst lesen:
 | `word[15]` | höchstes bzw. Vorzeichenbit |
 | `word[14:0]` | niederwertige 15 Bit, z.B. Hack-Adresse |
 | `{1'b0, word[14:0]}` | expandiert die Adresse ohne Vorzeichen |
-| `&`, `|`, `^`, `~` | bitweises AND, OR, XOR, NOT |
-| `&&`, `||`, `!` | boolesche Verknüpfungen, ein Logikergebnis |
-| `|word` | Reduktion: ist mindestens ein Bit gesetzt? |
+| `&`, `\|`, `^`, `~` | bitweises AND, OR, XOR, NOT |
+| `&&`, `\|\|`, `!` | boolesche Verknüpfungen, ein Logikergebnis |
+| `\|word` | Reduktion: ist mindestens ein Bit gesetzt? |
 | `$signed(word)` | dieselben Bits als vorzeichenbehaftet interpretieren |
 
 Die 16-Bit-Addition arbeitet modulo 65.536, damit ist
@@ -4895,503 +4891,228 @@ Siehe [HPS_STORAGE_PLAN.md](HPS_STORAGE_PLAN.md).
 
 # 12 Der Hack+-Assembler (`hackasm.py`)
 
-> Die vollständige produktive Tool-Quelle ist [hackasm.py](../Software/tools/hackasm.py). Die folgenden älteren Listings dienen der Übersetzungsdidaktik; aktuelle Symbole werden aus der kanonischen Speicherkarte abgeleitet.
+## 12.1 Einordnung: N2T Kapitel 6
 
-## 12.1 Einordnung: N2T Kapitel 7
+Ein Assembler übersetzt keine komplexen Rechenverfahren, sondern
+ersetzt Mnemoniken und Symbole durch die Bitfelder einer Instruktion.
+Die Hack-CPU besitzt bewusst nur zwei Instruktionsformate. Das macht
+den Weg vom geschriebenen Befehl zum ALU-Steuersignal besonders
+übersichtlich. Die [Nand2Tetris-Projektaufgabe 6](https://www.nand2tetris.org/project06)
+ist die Grundlage.
 
-In [N2T] Kapitel 6 implementierst du einen Assembler für die Hack-Sprache.
-Der Atlas-16-Assembler `hackasm.py` baut auf dieser Basis auf und erweitert
-sie um die vollständige Symbol-Tabelle aller Memory-Mapped-IO-Register des
-Atlas 16.
+Die tatsächlichen Implementierungen sind
+[hackasm.py](../Software/tools/hackasm.py) und
+[Assembler.java](../Software/atlas16/src/main/java/br/com/natalnetwork/atlas16/assembler/Assembler.java).
+Sie verwenden die aus [memory_map.json](../Spec/memory_map.json)
+generierten Symboltabellen. Ein Registername ist hierbei keine
+besondere CPU-Instruktion. Er ist eine bereits bekannte Adresse oder
+Bitmaske.
 
-```
-Hack-Assembler [N2T]                Atlas-16-Erweiterung
-─────────────────────               ────────────────────────────────────
-SP LCL ARG THIS THAT                + VGA_MODE, SPRITE_0_X, …
-R0–R15, SCREEN, KBD                 + SQ0_FREQ, PAD_BTN, MOUSE_X, …
-Zwei-Phasen-Übersetzung             identisch — vollständig kompatibel
-```
+## 12.2 Symbole und ihre Grenzen
 
-Alle Standard-Hack-Programme laufen ohne Änderung. Neue Programme können
-zusätzlich alle Atlas-16-Symbole verwenden, ohne `@0x6001` ausschreiben
-zu müssen.
+| Symbolgruppe | Beispiele | Bedeutung |
+|---|---|---|
+| Original Hack | SP=0, LCL=1, ARG=2, THIS=3, THAT=4, R0–R15 | RAM-Adressen |
+| Original Hack | SCREEN=0x4000, KBD=0x6000 | Bildschirm und Tastatur |
+| Hack+ | VGA_MODE=0x6001, VGA_COMMIT=0x6006, VGA_STATUS=0x6007 | Registeradressen |
+| Hack+ | BANK_CTRL=0x6430, IRQ_MASK=0x6471 | Registeradressen |
+| Hack+ | UART_TX_READY=1, PAD_A=1 | Bitmasken, **keine Adressen** |
 
-## 12.2 Neue Symbole
+Die vollständige aktuelle Symbolmenge steht im erzeugten Quellcode
+und in der kanonischen Karte. Die Schreibweise `0x6001` dient
+im Buch der Darstellung; der Python-Assembler akzeptiert als
+A-Literal nur Dezimalzahlen von 0 bis 32767, also z.B.
+`@24577` oder `@VGA_MODE`, nicht `@0x6001`.
+Ein 16-Bit-Datenwert größer als 32767 muss über die ALU aufgebaut
+werden: `@873` und `D=!A` ergeben 64662; `@0` und `D=!A`
+ergeben 65535. Für 56818 ist das Komplement von 8717 zu laden.
+Diese Beschränkung gilt für die Instruktionskodierung, nicht
+für den 16-Bit-Datenbus.
 
-```asm
-// ── VGA ──────────────────────────────────
-VGA_MODE        = 0x6001
-VGA_FB_BASE_LO  = 0x6002
-VGA_FB_BASE_HI  = 0x6003
-PALETTE_0       = 0x6004
-PALETTE_1       = 0x6005
-
-// ── Sprites (je Sprite +8 auf Basisadresse) ──
-SPRITE_0_X      = 0x6100
-SPRITE_0_Y      = 0x6101
-SPRITE_0_ADDR_L = 0x6102
-SPRITE_0_ADDR_H = 0x6103
-SPRITE_0_FLAGS  = 0x6104
-SPRITE_0_CKEY   = 0x6105
-
-// ── Blitter ──────────────────────────────
-BLIT_SRC_LO     = 0x6200
-BLIT_SRC_HI     = 0x6201
-BLIT_DST_LO     = 0x6202
-BLIT_DST_HI     = 0x6203
-BLIT_WIDTH      = 0x6204
-BLIT_HEIGHT     = 0x6205
-BLIT_COLOR      = 0x6206
-BLIT_COLORKEY   = 0x6207
-BLIT_OP         = 0x6208
-BLIT_START      = 0x6209
-BLIT_BUSY       = 0x620A
-
-// ── Sound ─────────────────────────────────
-SQ0_FREQ        = 0x6300
-SQ0_VOL         = 0x6301
-SQ1_FREQ        = 0x6302
-SQ1_VOL         = 0x6303
-PCM0_ADDR_LO    = 0x6310
-PCM0_ADDR_HI    = 0x6311
-PCM0_LEN        = 0x6312
-PCM0_RATE       = 0x6313
-PCM0_VOL        = 0x6314
-PCM0_CTRL       = 0x6315
-MIDI_RX         = 0x6330
-MIDI_STATUS     = 0x6331
-
-// ── I/O ──────────────────────────────────
-UART_DATA       = 0x6400
-UART_STATUS     = 0x6401
-RTC_SEC         = 0x6410
-RTC_MIN         = 0x6411
-RTC_HOUR        = 0x6412
-TMR_RELOAD      = 0x6421
-TMR_CTRL        = 0x6422
-TMR_STATUS      = 0x6423
-BANK_CTRL       = 0x6430
-
-// ── Eingabegeräte (read-only für CPU) ────
-MOUSE_X         = 0x6440
-MOUSE_Y         = 0x6441
-MOUSE_BTN       = 0x6442
-PAD_BTN         = 0x6460
-PAD_LEFT        = 0x6461
-PAD_RIGHT       = 0x6462
-PAD_TRG         = 0x6463
-
-// ── Gamepad-Button-Masken (für PAD_BTN) ──
-PAD_A           = 1         // Bit 0
-PAD_B           = 2         // Bit 1
-PAD_X           = 4         // Bit 2
-PAD_Y           = 8         // Bit 3
-PAD_LB          = 16        // Bit 4
-PAD_RB          = 32        // Bit 5
-PAD_START       = 64        // Bit 6
-PAD_BACK        = 128       // Bit 7
-PAD_DPAD_UP     = 256       // Bit 8
-PAD_DPAD_DOWN   = 512       // Bit 9
-PAD_DPAD_LEFT   = 1024      // Bit 10
-PAD_DPAD_RIGHT  = 2048      // Bit 11
-PAD_CONNECTED   = 32768     // Bit 15
-```
+Unbekannte Symbole werden als Variablen ab RAM[16] vergeben.
+Das ist für ein kleines eigenständiges Programm nützlich, kann
+aber einen Tippfehler in einem MMIO-Namen oder einem
+Funktionsziel verschleiern. Das Symbol wird dann zu einer
+RAM-Adresse, nicht zu einem Gerät. Außerdem passt eine
+beliebige Menge solcher Variablen nicht automatisch zur
+Reservierung des nativen OS (Kapitel 17). Ein Assembler ist
+kein Linker und kein Speicherallokator des Betriebssystems.
 
 ## 12.3 Zwei-Phasen-Übersetzung
 
-Der Assembler arbeitet in zwei Durchläufen — genau wie in [N2T] beschrieben:
-
 ```mermaid
 flowchart LR
-    SRC["programm.asm"]
-    P1["1. Durchlauf\nLabels sammeln\n→ symbol_table"]
-    P2["2. Durchlauf\nÜbersetzen\nVariablen ab RAM[16]"]
-    OUT[".hack\nASCII-Binär"]
-
-    SRC --> P1 --> P2 --> OUT
+    SRC["programm.asm"] --> P1["1. Durchlauf: Labels und ROM-Adressen"]
+    P1 --> P2["2. Durchlauf: Variablen, A- und C-Wörter"]
+    P2 --> OUT[".hack: ein 16-Bit-Wort als Text pro Zeile"]
+    MAP["kanonische Symboltabelle"] --> P1
 ```
 
-**Erster Durchlauf** (`first_pass`):
-- Alle Zeilen werden gelesen, Kommentare und Leerzeilen ignoriert.
-- Label-Deklarationen `(LABEL)` werden in die Symbol-Tabelle eingetragen
-  und zählen nicht als Instruktionen.
-- Am Ende enthält die Tabelle alle Labels mit ihrer Instruktionsadresse.
+`first_pass` zählt tatsächliche Instruktionen, ignoriert Kommentare
+und Leerzeilen und registriert Labels. Labels verbrauchen kein
+ROM-Wort. Doppelte Labels, Kollisionen mit vordefinierten
+Symbolen und mehr als 32768 ROM-Wörter werden abgelehnt.
+`second_pass` übersetzt die A-Operanden und zerlegt C-Instruktionen
+in `dest`, `comp`, `jump`, prüft die Tabellen und kodiert:
 
-**Zweiter Durchlauf** (`second_pass`):
-- A-Instruktionen (`@SYMBOL`) werden aufgelöst: bekannte Symbole werden
-  direkt ersetzt; unbekannte werden als neue Variablen ab RAM-Adresse 16
-  eingetragen.
-- C-Instruktionen werden Bit für Bit kodiert: `111 a cccccc ddd jjj`.
+| Instruktion | Bits 15:13 | Bit 12 | Bits 11:6 | Bits 5:3 | Bits 2:0 |
+|---|---|---|---|---|---|
+| A | Bit 15 = 0; Rest Wert[14:0] | Wert | Wert | Wert | Wert |
+| C | 111 | a | cccccc | ddd | jjj |
 
-## 12.4 Vollständige Implementierung
+Beispiel `D=M`: a=1 wählt das Datenwort am alten A, c=110000
+leitet den zweiten ALU-Eingang durch, dest=010 schreibt D,
+jump=000 springt nicht. Das ergibt `1111110000010000` (0xFC10).
+Die ALU-Herleitung in Kapitel 5 erklärt jedes dieser Bits.
 
-```python
-#!/usr/bin/env python3
-# hackasm.py — Hack+ Assembler für Atlas 16
-# Verwendung: python3 hackasm.py programm.asm [-o out.hack] [--bin]
-
-import sys, os, argparse
-
-# ── Vordefinierte Symbole ──────────────────────────────────────────────────
-PREDEFINED = {
-    # N2T Standard-Register
-    'R0': 0,  'R1': 1,  'R2': 2,  'R3': 3,
-    'R4': 4,  'R5': 5,  'R6': 6,  'R7': 7,
-    'R8': 8,  'R9': 9, 'R10':10, 'R11':11,
-    'R12':12, 'R13':13, 'R14':14, 'R15':15,
-    # N2T VM-Zeiger
-    'SP':0, 'LCL':1, 'ARG':2, 'THIS':3, 'THAT':4,
-    # N2T Legacy I/O
-    'SCREEN':0x4000, 'KBD':0x6000,
-    # VGA
-    'VGA_MODE':0x6001, 'VGA_FB_BASE_LO':0x6002, 'VGA_FB_BASE_HI':0x6003,
-    'PALETTE_0':0x6004, 'PALETTE_1':0x6005,
-    # Sprites (Sprite 0; Sprite n: Basisadresse + n×8)
-    'SPRITE_0_X':0x6100, 'SPRITE_0_Y':0x6101,
-    'SPRITE_0_ADDR_L':0x6102, 'SPRITE_0_ADDR_H':0x6103,
-    'SPRITE_0_FLAGS':0x6104, 'SPRITE_0_CKEY':0x6105,
-    # Blitter
-    'BLIT_SRC_LO':0x6200, 'BLIT_SRC_HI':0x6201,
-    'BLIT_DST_LO':0x6202, 'BLIT_DST_HI':0x6203,
-    'BLIT_WIDTH':0x6204,  'BLIT_HEIGHT':0x6205,
-    'BLIT_COLOR':0x6206,  'BLIT_COLORKEY':0x6207,
-    'BLIT_OP':0x6208,     'BLIT_START':0x6209, 'BLIT_BUSY':0x620A,
-    # Sound
-    'SQ0_FREQ':0x6300, 'SQ0_VOL':0x6301,
-    'SQ1_FREQ':0x6302, 'SQ1_VOL':0x6303,
-    'PCM0_ADDR_LO':0x6310, 'PCM0_ADDR_HI':0x6311,
-    'PCM0_LEN':0x6312, 'PCM0_RATE':0x6313,
-    'PCM0_VOL':0x6314, 'PCM0_CTRL':0x6315,
-    'MIDI_RX':0x6330, 'MIDI_STATUS':0x6331,
-    # UART / RTC / Timer / Bank
-    'UART_DATA':0x6400, 'UART_STATUS':0x6401,
-    'RTC_SEC':0x6410, 'RTC_MIN':0x6411, 'RTC_HOUR':0x6412,
-    'TMR_CNT':0x6420, 'TMR_RELOAD':0x6421,
-    'TMR_CTRL':0x6422, 'TMR_STATUS':0x6423,
-    'BANK_CTRL':0x6430,
-    # Eingabegeräte (read-only für CPU)
-    'MOUSE_X':0x6440, 'MOUSE_Y':0x6441, 'MOUSE_BTN':0x6442,
-    'PAD_BTN':0x6460, 'PAD_LEFT':0x6461,
-    'PAD_RIGHT':0x6462, 'PAD_TRG':0x6463,
-    # Gamepad-Button-Masken
-    'PAD_A':1,   'PAD_B':2,    'PAD_X':4,    'PAD_Y':8,
-    'PAD_LB':16, 'PAD_RB':32,  'PAD_START':64,'PAD_BACK':128,
-    'PAD_DPAD_UP':256, 'PAD_DPAD_DOWN':512,
-    'PAD_DPAD_LEFT':1024, 'PAD_DPAD_RIGHT':2048,
-    'PAD_CONNECTED':32768,
-}
-
-# ── C-Instruktions-Tabellen (gemäß [N2T] Anhang A) ────────────────────────
-COMP_TABLE = {
-    '0':'0101010','1':'0111111','-1':'0111010',
-    'D':'0001100','A':'0110000','!D':'0001101','!A':'0110001',
-    '-D':'0001111','-A':'0110011',
-    'D+1':'0011111','A+1':'0110111','D-1':'0001110','A-1':'0110010',
-    'D+A':'0000010','D-A':'0010011','A-D':'0000111',
-    'D&A':'0000000','D|A':'0010101',
-    'M':'1110000','!M':'1110001','-M':'1110011',
-    'M+1':'1110111','M-1':'1110010',
-    'D+M':'1000010','D-M':'1010011','M-D':'1000111',
-    'D&M':'1000000','D|M':'1010101',
-}
-DEST_TABLE = {
-    '':'000','M':'001','D':'010','MD':'011',
-    'A':'100','AM':'101','AD':'110','AMD':'111',
-}
-JUMP_TABLE = {
-    '':'000','JGT':'001','JEQ':'010','JGE':'011',
-    'JLT':'100','JNE':'101','JLE':'110','JMP':'111',
-}
-
-def strip_line(line):
-    idx = line.find('//')
-    if idx >= 0: line = line[:idx]
-    return line.strip()
-
-def to_bin16(value):
-    if value < 0: value &= 0xFFFF
-    return format(value, '016b')
-
-def first_pass(lines):
-    """Labels → Instruktionsadressen."""
-    symbol_table = dict(PREDEFINED)
-    instr_count = 0
-    for line in lines:
-        clean = strip_line(line)
-        if not clean: continue
-        if clean.startswith('(') and clean.endswith(')'):
-            label = clean[1:-1]
-            if label in symbol_table:
-                raise ValueError(f"Label '{label}' bereits definiert.")
-            symbol_table[label] = instr_count
-        else:
-            instr_count += 1
-    return symbol_table
-
-def second_pass(lines, symbol_table):
-    """Instruktionen übersetzen, Variablen ab RAM[16]."""
-    output = []
-    next_var_addr = 16
-    for lineno, line in enumerate(lines, 1):
-        clean = strip_line(line)
-        if not clean or (clean.startswith('(') and clean.endswith(')')):
-            continue
-        if clean.startswith('@'):
-            sym = clean[1:]
-            if sym.lstrip('-').isdigit():
-                value = int(sym)
-                if not (0 <= value <= 32767):
-                    raise ValueError(f"Zeile {lineno}: {value} außerhalb 0–32767.")
-            elif sym in symbol_table:
-                value = symbol_table[sym]
-            else:
-                symbol_table[sym] = next_var_addr
-                value = next_var_addr
-                next_var_addr += 1
-            output.append(to_bin16(value))
-        else:
-            dest, comp, jump = '', clean, ''
-            if '=' in comp: dest, comp = comp.split('=', 1)
-            if ';' in comp: comp, jump = comp.split(';', 1)
-            dest, comp, jump = dest.strip(), comp.strip(), jump.strip()
-            if comp not in COMP_TABLE:
-                raise ValueError(f"Zeile {lineno}: Unbekannter comp '{comp}'.")
-            if dest not in DEST_TABLE:
-                raise ValueError(f"Zeile {lineno}: Unbekannter dest '{dest}'.")
-            if jump not in JUMP_TABLE:
-                raise ValueError(f"Zeile {lineno}: Unbekannter jump '{jump}'.")
-            output.append(f'111{COMP_TABLE[comp]}{DEST_TABLE[dest]}{JUMP_TABLE[jump]}')
-    return output
-
-def assemble(source_path, output_path=None, also_binary=False):
-    lines = open(source_path, encoding='utf-8').readlines()
-    symbol_table  = first_pass(lines)
-    binary_lines  = second_pass(lines, symbol_table)
-    if output_path is None:
-        output_path = os.path.splitext(source_path)[0] + '.hack'
-    open(output_path, 'w', encoding='utf-8').write('\n'.join(binary_lines) + '\n')
-    print(f"[hackasm] {len(binary_lines)} Instruktionen → {output_path}")
-    if also_binary:
-        bin_path = os.path.splitext(output_path)[0] + '.bin'
-        with open(bin_path, 'wb') as f:
-            for word in binary_lines:
-                f.write(int(word, 2).to_bytes(2, 'big'))
-        print(f"[hackasm] Binärdatei → {bin_path}")
-    return binary_lines
-
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Hack+ Assembler für Atlas 16')
-    parser.add_argument('source')
-    parser.add_argument('-o', '--output')
-    parser.add_argument('--bin', action='store_true')
-    args = parser.parse_args()
-    try:
-        assemble(args.source, args.output, args.bin)
-    except (ValueError, FileNotFoundError) as e:
-        print(f"Fehler: {e}", file=sys.stderr); sys.exit(1)
-```
-
-### Binärformat der Ausgabe
-
-| Bit | 15 | 14–13 | 12 | 11 | 10–6 | 5–3 | 2–0 |
-|-----|----|-------|----|----|------|-----|-----|
-| A-Instr. | 0 | Wert[14:13] | … | … | … | … | Wert[2:0] |
-| C-Instr. | 1 | 1 1 | a | cccccc | ddd | jjj |
-
-Eine A-Instruktion setzt Bit 15 = 0 und kodiert den 15-bit-Wert in den
-Bits 14–0. Eine C-Instruktion setzt Bits 15–13 = `111`, gefolgt von
-7 Kompute-Bits (`a cccccc`), 3 Dest-Bits (`ddd`) und 3 Jump-Bits (`jjj`).
-
-## 12.5 Beispielprogramme
-
-### Hello World (UART)
+## 12.4 Durchgerechnetes Miniprogramm
 
 ```asm
-// Schreibt 'A' (65) auf den UART
-(WAIT_TX)
-    @UART_STATUS
-    D=M
-    @WAIT_TX
-    D;JEQ           // warte bis TX_READY = 1
-
-    @65             // ASCII 'A'
+    @21
     D=A
-    @UART_DATA
-    M=D             // senden
-
-(END)
-    @END
+    @21
+    D=D+A
+    @R0
+    M=D
+(HALT)
+    @HALT
     0;JMP
 ```
 
-### Ton spielen (Square Wave, 440 Hz bei 50 MHz)
+| ROM-Adresse | Assembler | Hexadezimal | Wirkung |
+|---:|---|---|---|
+| 0 | @21 | 0015 | A=21 |
+| 1 | D=A | EC10 | D=21 |
+| 2 | @21 | 0015 | A=21 |
+| 3 | D=D+A | E090 | D=42 |
+| 4 | @R0 | 0000 | A=0 |
+| 5 | M=D | E308 | RAM[0]=42 |
+| 6 | @HALT | 0006 | A=6 |
+| 7 | 0;JMP | EA87 | PC=6 |
 
-```asm
-    @56818          // 50_000_000 / (2 × 440) = 56818
-    D=A
-    @SQ0_FREQ
-    M=D
+Der erste Durchlauf findet HALT bei Adresse 6. Im zweiten
+Durchlauf werden alle acht Wörter erzeugt. Nach sechs
+retirierten Instruktionen steht 42 (0x002A) in RAM[0].
+Die zwei Wörter der Schleife lassen den PC zwischen 6 und 7 wechseln.
 
-    @15             // volle Lautstärke
-    D=A
-    @SQ0_VOL
-    M=D
-
-(LOOP)
-    @LOOP
-    0;JMP
+```sh
+python3 Software/tools/hackasm.py beispiel.asm -o beispiel.hack
 ```
 
-### Bildschirm füllen (Blitter FILL)
+Optional erzeugt `--bin` zusätzlich eine rohe big-endian
+Binärdatei (höherwertiges Byte zuerst). Dieses Format ist nicht mit der ASCII-Binärdatei
+gleichzusetzen. Die Classic-Runtime kann das Beispiel offline
+ausführen. Eine physische ROM-Übertragung hat die zusätzlichen
+Sicherheits- und Abnahmeschritte aus Kapitel 11 und 19.
 
-```asm
-    // Zieladresse: Framebuffer-Start (SDRAM 0x000000)
-    @0
-    D=A
-    @BLIT_DST_LO
-    M=D
-    @BLIT_DST_HI
-    M=D
+## 12.5 Praxis: MMIO in Assembly
 
-    // Breite: 512, Höhe: 256
-    @512
-    D=A
-    @BLIT_WIDTH
-    M=D
-    @256
-    D=A
-    @BLIT_HEIGHT
-    M=D
+Die Registerbeispiele stehen dort, wo die jeweilige Hardware
+erklärt wird. Sie ersetzen die älteren, teilweise falschen
+Kurzlistings zu UART (Statusbits müssen maskiert, Sendebyte
+muss erhalten werden), Sound (56818 ist kein A-Literal) und
+Video (gepackte Bytepixel im externen, banked Speicher):
 
-    // Farbe: 42 (aus 256er-Palette)
-    @42
-    D=A
-    @BLIT_COLOR
-    M=D
+- UART: [uart_echo_once.asm](labs/uart_echo_once.asm), Kapitel 10.
+- Square Wave: [audio_register_probe.asm](labs/audio_register_probe.asm),
+  Kapitel 9; konfiguriert 25.000 als Teiler, nicht eine Frequenz in Hz.
+- Blitter FILL: Kapitel 8. Register, Pixelbreite, Ziel-Wortadresse,
+  Start und Abschluss sind dort einschließlich Fehlerstatus erklärt.
+- Sektor-HAL: [sector_header_request.asm](labs/sector_header_request.asm),
+  Kapitel 11/17, ausschließlich im serialisierten HAL-Kontext.
 
-    // Operation: FILL (1)
-    @1
-    D=A
-    @BLIT_OP
-    M=D
-
-    // Starten
-    @1
-    D=A
-    @BLIT_START
-    M=D
-
-(WAIT_BLIT)
-    @BLIT_BUSY
-    D=M
-    @WAIT_BLIT
-    D;JNE           // warte bis Blitter fertig
-```
+Die Symbol- und Eingabegrenzen werden mit
+[Tools/test_assembler_bounds.py](../Tools/test_assembler_bounds.py)
+geprüft. Ein korrekt übersetztes Programm kann trotzdem logisch
+falsch sein: Erst die unabhängige Ausführung stellt fest, ob die
+gewünschten Speicherorte und Register verändert wurden.
 
 ---
 
 # 13 Der VM-Übersetzer (`vm2asm.py`)
 
-> Die Tool-Quelle im Repository ist [vm2asm.py](../Software/tools/vm2asm.py); ältere Listings illustrieren die Übersetzungsregeln. Der ATX1-Interpreter in Kapitel 17 ist ein eigener, begrenzter Ausführungspfad, kein vollständiger Jack-Compiler.
+## 13.1 Einordnung: N2T Kapitel 7–8 (VM) und 9–12 (Jack/OS)
 
-## 13.1 Einordnung: N2T Kapitel 9–9
+Ein Compiler kann die Hochsprache direkt in Maschineninstruktionen
+übersetzen oder zunächst ein kleineres Zwischenformat erzeugen.
+Jack nutzt die stapelbasierte VM als Zwischensprache. Die
+[Nand2Tetris-Projekte 7](https://www.nand2tetris.org/project07),
+[8](https://www.nand2tetris.org/project08),
+[10](https://www.nand2tetris.org/project10) und
+[11](https://www.nand2tetris.org/project11) trennen Übersetzung,
+Syntaxanalyse und Codeerzeugung didaktisch.
 
-In [N2T] Kapitel 8–9 implementierst du einen VM-Übersetzer, der die
-Hack-VM-Sprache in Hack-Assembler übersetzt. Die VM-Sprache ist
-stapelbasiert: Alle Berechnungen laufen über einen einzigen Daten-Stack,
-und Unterprogramme werden über einen standardisierten Aufrufrahmen verwaltet.
-
-```
-Hack VM [N2T]                  Atlas-16-Erweiterung
-──────────────────────         ────────────────────────────────────
-push/pop, arithmetik           identisch
-label/goto/if-goto             identisch
-function/call/return           identisch
-—                              Atlas16.readKey / readPad / soundTone
-                               Atlas16.screenPoke (inline-ASM)
-```
-
-`vm2asm.py` erzeugt direkt für den `hackasm.py`-Assembler lesbaren Code
-und kann einzelne `.vm`-Dateien oder ganze Verzeichnisse übersetzen.
-
-## 13.2 Die VM-Sprache im Überblick
-
-### Stack-Arithmetik
-
-Alle Operationen arbeiten auf dem Stack. Der Stack wächst nach oben; `SP`
-zeigt auf das nächste freie Element (oberhalb der letzten Zahl).
-
-```
-push constant 7    // Stack: [7]
-push constant 8    // Stack: [7, 8]
-add                // Stack: [15]   (7 + 8)
+```mermaid
+flowchart LR
+  J["Jack-Quelltext"] --> L["Lexer: Token"]
+  L --> P["Parser: Grammatik + Symboltabelle"]
+  P --> V["VM-Code"]
+  V --> T["VM-Übersetzer: Stack/ABI"]
+  T --> A["Hack-Assembly"]
+  A --> M["Assembler: 16-Bit-Wörter"]
+  M --> C["Hack-CPU"]
 ```
 
-### Segmente
+Die Werkzeuge im Repository sind
+[vm2asm.py](../Software/tools/vm2asm.py) und
+[VmTranslator.java](../Software/atlas16/src/main/java/br/com/natalnetwork/atlas16/vm/VmTranslator.java).
+Der [JackCompiler.java](../Software/atlas16/src/main/java/br/com/natalnetwork/atlas16/jack/JackCompiler.java)
+ist ein auf dem Host laufendes Java-Werkzeug. Sein VM-Format
+ist nicht ATX1 (Kapitel 17). Die getrennten Werkzeuge sind
+teilweise implementiert, aber noch nicht als vollständige
+N2T-konforme, native Jack-Anwendungsumgebung freigegeben.
 
-| Segment    | Bedeutung                         | Hack-Adressierung        |
-|------------|-----------------------------------|--------------------------|
-| `constant` | Literalwert (nur push)            | `@n` direkt              |
-| `local`    | Lokale Variablen der Funktion     | `LCL + i`                |
-| `argument` | Übergebene Argumente              | `ARG + i`                |
-| `this`     | Zeiger auf aktuelles Objekt       | `THIS + i`               |
-| `that`     | Zeiger auf aktuelles Array        | `THAT + i`               |
-| `temp`     | Kurzzeit-Temporäre (R5–R12)       | `R(5+i)`                 |
-| `pointer`  | `pointer 0` = THIS, `1` = THAT   | `@THIS` / `@THAT`        |
-| `static`   | Modulweite Variablen              | `@Dateiname.i`           |
+## 13.2 Stack und Speichersegmente
 
-### Unterprogramme
+SP enthält die RAM-Adresse des nächsten freien Wortes.
+`push constant 7` schreibt an RAM[SP], erhöht SP. Dasselbe mit
+8 legt 8 darüber. `add` entfernt 8, addiert zu 7, hinterlässt
+15 am Platz von 7. Der nächste freie Platz ist wieder um eins
+niedriger.
 
+| Segment | Bedeutung | Hack-Adressierung laut VM-Entwurf |
+|---|---|---|
+| constant | Literal 0–32767, nur push | @n |
+| local | lokale Variable | RAM[LCL+i] |
+| argument | Argument | RAM[ARG+i] |
+| this / that | Daten eines Objekts bzw. indirekter Bereich | RAM[THIS+i] / RAM[THAT+i] |
+| temp | acht temporäre Wörter | RAM[5+i] |
+| pointer | Basisregister selbst | RAM[3+i], i=0 oder 1 |
+| static | pro Quelldatei | Dateiname.i, vom Assembler aufgelöst |
+
+Ein `call f n` speichert die Rücksprungadresse und die vier
+Basisregister. Darauf folgen die lokalen Variablen des
+Unterprogramms. Beispiel: der Stack hat vor dem Aufruf SP=258
+und zwei Argumente in RAM[256:257].
+
+```text
+Adresse  Wert (niedrige Adressen zuerst)
+256      Argument 0       <- ARG
+257      Argument 1
+258      Rücksprungadresse
+259      altes LCL
+260      altes ARG
+261      altes THIS
+262      altes THAT
+263      local 0          <- LCL (SP beim Eintritt)
+264      local 1
+265      nächster frei    <- SP nach zwei lokalen Variablen
 ```
-function Main.main 2    // Funktion mit 2 lokalen Variablen
-    push argument 0     // erstes Argument
-    push argument 1
-    add
-    return              // Ergebnis liegt auf Stack
 
-call Main.main 2        // Aufruf mit 2 Argumenten
-```
+ARG = SP nach dem Speichern minus n minus 5, hier 263−2−5=256.
+LCL = SP beim Eintritt, hier 263. `function f 2` legt zwei
+Nullwörter an. Bei return wird das Ergebnis in RAM[ARG]
+geschrieben, SP auf ARG+1 gesetzt, und THAT, THIS, ARG, LCL
+aus den vier gespeicherten Wörtern rekonstruiert. Die vorher
+gesicherte Rücksprungadresse wird in PC geladen.
 
-Der Aufrufrahmen (Stack Frame) folgt exakt der N2T-Spezifikation:
+## 13.3 Übersetzungsregeln auf Maschinenebene
 
-```
-    ┌──────────┐  ← LCL (nach call)
-    │ local 0  │
-    │ local 1  │
-    ├──────────┤
-    │ saved LCL│
-    │ saved ARG│  ← gespeicherte Zeiger
-    │ saved THIS│
-    │ saved THAT│
-    │ ret-addr │
-    ├──────────┤  ← ARG
-    │ arg 0    │
-    │ arg 1    │
-    └──────────┘
-```
-
-## 13.3 Übersetzungsregeln
-
-### `push constant n`
+Für `push constant n` erzeugt der Python-Übersetzer:
 
 ```asm
     @n
     D=A
-    @SP
-    A=M
-    M=D       // RAM[SP] = n
-    @SP
-    M=M+1     // SP++
-```
-
-### `push local i`
-
-```asm
-    @i
-    D=A
-    @LCL
-    A=M+D     // A = LCL + i
-    D=M       // D = RAM[LCL+i]
     @SP
     A=M
     M=D
@@ -5399,377 +5120,182 @@ Der Aufrufrahmen (Stack Frame) folgt exakt der N2T-Spezifikation:
     M=M+1
 ```
 
-### `pop local i`
+Dabei ist n im tatsächlichen Quellprogramm eine Dezimalzahl.
+Für `add` erzeugt er exakt:
 
 ```asm
-    @i
-    D=A
-    @LCL
-    D=M+D     // D = Zieladresse
-    @R13
-    M=D       // R13 = Zieladresse (merken, da SP-Dekrement A überschreibt)
     @SP
     AM=M-1
-    D=M       // D = TOS
-    @R13
-    A=M
-    M=D       // RAM[Zieladresse] = TOS
-```
-
-### `add` (und alle anderen binären Operationen)
-
-```asm
-    @SP
-    AM=M-1    // SP--, A = SP
-    D=M       // D = TOS (y)
-    A=A-1     // A = SP-1 (zeigt auf x)
-    M=D+M     // RAM[SP-1] = x + y
-```
-
-| VM-Befehl | Hack-Operation |
-|-----------|----------------|
-| `add`     | `M=D+M`        |
-| `sub`     | `M=M-D`        |
-| `and`     | `M=D&M`        |
-| `or`      | `M=D\|M`       |
-| `neg`     | `M=-M`         |
-| `not`     | `M=!M`         |
-
-### `eq` / `gt` / `lt` (Vergleiche)
-
-Vergleiche erfordern bedingte Sprünge. Das Ergebnis ist `-1` (true) oder
-`0` (false) — genau wie in [N2T] spezifiziert.
-
-```asm
-// eq: x == y ?
-    @SP
-    AM=M-1
-    D=M       // D = y
+    D=M
     A=A-1
-    D=M-D     // D = x - y
-    @TRUE.n
-    D;JEQ     // Sprung wenn x-y == 0
-    @SP
-    A=M-1
-    M=0       // false
-    @END.n
-    0;JMP
-(TRUE.n)
-    @SP
-    A=M-1
-    M=-1      // true
-(END.n)
+    M=D+M
 ```
 
-### `call f n` (Unterprogramm-Aufruf)
+Bei AM=M−1 wird RAM[0] über die **alte** A-Adresse geschrieben;
+A erhält zugleich den neuen Stackpointer. D=M lädt danach das
+oberste Stackelement. A=A−1 adressiert das zweite, M=D+M
+schreibt die Summe zurück. Es werden nur fünf ROM-Wörter benötigt.
 
-Der Aufruf sichert den Zustand und springt zur Funktion:
+| VM-Operation | notwendiges ALU-Ergebnis |
+|---|---|
+| add / sub | M=D+M / M=M-D |
+| and / or | M=D&M / M=D\|M |
+| neg / not | M=-M / M=!M |
+| eq / gt / lt | boolesch 0 oder 0xFFFF |
 
-```asm
-// call Main.multiply 2
-    @Main.multiply$ret.1   // 1. Return-Adresse auf Stack
-    D=A
-    // push LCL, ARG, THIS, THAT (je 3 Zeilen)
-    @ARG
-    D=M
-    @7                     // n_args + 5
-    D=D-A
-    @ARG
-    M=D                    // ARG = SP - n_args - 5
-    @SP
-    D=M
-    @LCL
-    M=D                    // LCL = SP
-    @Main.multiply
-    0;JMP
-(Main.multiply$ret.1)
-```
+Bei Vergleichen ist das Vorzeichen von x−y allein für gt/lt
+nicht ausreichend, wenn die Subtraktion im 16-Bit-Zweierkomplement
+überläuft: 32767 − (−1) ergibt 0x8000. Ein korrekter
+vorzeichenbehafteter Vergleich muss die Vorzeichen der Operanden
+berücksichtigen. Gleichheit ist durch Differenz null korrekt.
+Die Tabellen beschreiben den VM-Vertrag, nicht die Garantie
+der vorliegenden Übersetzer.
 
-### `return`
+**Offene Reifegrenzen der Python-Implementierung:** Der
+gegenwärtige Code für push/pop indirekter Segmente emittiert
+`M+D`, das der strengere Hack-Assembler nicht als gültiges
+comp-Mnemonik akzeptiert (`D+M` wäre die gültige Form).
+Unary neg/not benutzt D statt des adressierten Stackwortes;
+gt/lt behandeln den Überlauffall nicht. Die Return-Routine
+reserviert R11/R12, obwohl sie zum temp-Segment gehören.
+Der Bootstrap setzt SP=256 und ruft Sys.init; ein
+zurückkehrendes Sys.init benötigt einen expliziten sicheren
+Endpfad. Diese Probleme sind gesonderte Toolchain-Aufgaben.
+Das gültige Beispiel in 13.5 nutzt bewusst nur einen
+getesteten Teilbereich und stoppt auf dem ersten Return.
 
-```asm
-    @LCL
-    D=M
-    @R11
-    M=D          // R11 = FRAME = LCL
-    @5
-    A=D-A
-    D=M
-    @R12
-    M=D          // R12 = RET = *(FRAME-5)
-    // pop → *ARG
-    // SP = ARG+1
-    // THAT=*(FRAME-1), THIS=*(FRAME-2), ARG=*(FRAME-3), LCL=*(FRAME-4)
-    @R12
-    A=M
-    0;JMP        // goto RET
-```
+## 13.4 Atlas 16 I/O-Erweiterungen und Jack-Bibliotheken
 
-## 13.4 Atlas 16 I/O-Erweiterungen
+Die ursprüngliche Python- und Java-VM-Toolchain enthält Ansätze
+für Hilfsfunktionen `Atlas16.readKey`, `Atlas16.readPad`,
+`Atlas16.soundTone` und `Atlas16.screenPoke`. Das sind
+**Entwurfsreste**, keine gegenwärtig freigegebene Bibliothek.
+Der alte screenPoke-Ansatz nimmt insbesondere eine lineare
+CPU-Adresse je Pixel an, obwohl Hack+-Grafik zwei Bytepixel
+pro 16-Bit-Wort im externen Speicher ablegt. Auch
+Rücksprung-/Stackbehandlung dieser Hilfsfunktionen muss überprüft
+werden. Nicht als native Gerätetreiber verwenden.
 
-Programme können Atlas-16-Hardware über `call Atlas16.xxx n` ansprechen.
-Der VM-Übersetzer erkennt `Atlas16.*`-Aufrufe und bindet automatisch eine
-inline-ASM-Bibliothek ein.
+Jack-Beispiele, die `Memory.peek` und `Memory.poke` aus der
+ursprünglichen Jack-Bibliothek verwenden, zeigen die gewünschte
+Abstraktion. Kompilieren allein prüft nur, ob die VM-Aufrufe
+korrekt emittiert werden; eine passende Bibliothek, die
+Verknüpfung, Stack-/Heap-Verträge und MMIO-Eigentümer müssen
+noch für AtlasOS vereinbart werden. Siehe die überprüften
+Compiler-Fälle in Kapitel 9, 10 und 17.
 
-| Funktion                     | Argumente            | Beschreibung                  |
-|------------------------------|----------------------|-------------------------------|
-| `Atlas16.readKey()`          | —                    | `KBD`-Register lesen (ASCII)  |
-| `Atlas16.readPad()`          | —                    | `PAD_BTN`-Register lesen      |
-| `Atlas16.soundTone(ch,f,v)`  | Kanal, Frequenz, Vol | Square-Wave-Ton setzen        |
-| `Atlas16.screenMode(mode)`   | 0=Legacy, 1=Atlas16  | VGA-Modus umschalten          |
-| `Atlas16.screenPoke(x,y,c)`  | X, Y, Farbe          | Pixel im 8bpp-Modus setzen    |
+## 13.5 Jack von der Grammatik bis zum Maschinenwort
 
-Beispiel in VM-Code:
+Die tatsächlichen Klassen
+[JackTokenizer.java](../Software/atlas16/src/main/java/br/com/natalnetwork/atlas16/jack/JackTokenizer.java),
+[CompilationEngine.java](../Software/atlas16/src/main/java/br/com/natalnetwork/atlas16/jack/CompilationEngine.java)
+und [SymbolTable.java](../Software/atlas16/src/main/java/br/com/natalnetwork/atlas16/jack/SymbolTable.java)
+bilden drei Ebenen. Der Tokenizer erkennt Schlüsselwörter,
+Bezeichner, Ganzzahlen, Strings und Symbole. Der Parser
+verbraucht diese Token mit rekursivem Abstieg; die
+Symboltabelle speichert Name, Typ, Art und Index einer Variable.
+Statt eines eigenständigen Syntaxbaums emittiert diese
+CompilationEngine während des Parsens VM-Zeilen. Das sind
+verständliche Schritte, aber noch keine vollständige
+Sprachkonformitäts- oder Typprüfung.
 
-```
-// Taste lesen und in local 0 ablegen
-call Atlas16.readKey 0
-pop local 0
+Das vollständige Offline-Labor [Sys.jack](labs/Sys.jack)
+enthält keine OS-Bibliotheksaufrufe:
 
-// Ton auf Kanal 0, 440 Hz, volle Lautstärke
-push constant 0
-push constant 56818
-push constant 15
-call Atlas16.soundTone 3
-pop temp 0
-```
+```jack
+class Sys {
+    static int result;
 
-## 13.5 Vollständige Implementierung
-
-```python
-#!/usr/bin/env python3
-# vm2asm.py — Hack+ VM-Übersetzer für Atlas 16
-# Verwendung: python3 vm2asm.py datei.vm [-o out.asm] [--no-bootstrap]
-#             python3 vm2asm.py Verzeichnis/
-
-import sys, os, argparse
-
-SEGMENT_BASE = {
-    'local':'LCL', 'argument':'ARG', 'this':'THIS', 'that':'THAT',
+    function void init() {
+        let result = 21 + 21;
+        return;
+    }
 }
-TEMP_BASE = 5
-POINTER_BASES = {0:'THIS', 1:'THAT'}
-ARITH_OPS = {'add','sub','neg','eq','gt','lt','and','or','not'}
-
-class CodeWriter:
-    def __init__(self, bootstrap=True):
-        self._out, self._label, self._func, self._file = [], 0, '', ''
-        if bootstrap: self._write_bootstrap()
-
-    def set_file(self, vm_path):
-        self._file = os.path.splitext(os.path.basename(vm_path))[0]
-
-    def write_arithmetic(self, cmd):
-        self._emit(f'// {cmd}')
-        if   cmd == 'add': self._binary('D+M')
-        elif cmd == 'sub': self._binary('M-D')
-        elif cmd == 'and': self._binary('D&M')
-        elif cmd == 'or':  self._binary('D|M')
-        elif cmd == 'neg': self._unary('-M')
-        elif cmd == 'not': self._unary('!M')
-        else: self._compare(cmd)
-
-    def write_push_pop(self, cmd, seg, idx):
-        self._emit(f'// {cmd} {seg} {idx}')
-        if cmd == 'push': self._push(seg, idx)
-        else:             self._pop(seg, idx)
-
-    def write_label(self, lbl):
-        self._emit(f'// label {lbl}')
-        self._emit(f'({self._func}${lbl})')
-
-    def write_goto(self, lbl):
-        self._emit(f'// goto {lbl}')
-        self._emit(f'    @{self._func}${lbl}')
-        self._emit( '    0;JMP')
-
-    def write_if_goto(self, lbl):
-        self._emit(f'// if-goto {lbl}')
-        self._pop_d()
-        self._emit(f'    @{self._func}${lbl}')
-        self._emit( '    D;JNE')
-
-    def write_function(self, name, n_locals):
-        self._emit(f'// function {name} {n_locals}')
-        self._func = name
-        self._emit(f'({name})')
-        for _ in range(n_locals):
-            self._emit('    @0'); self._emit('    D=A'); self._push_d()
-
-    def write_call(self, name, n_args):
-        self._emit(f'// call {name} {n_args}')
-        ret = f'{name}$ret.{self._uid()}'
-        self._emit(f'    @{ret}'); self._emit('    D=A'); self._push_d()
-        for sym in ('LCL','ARG','THIS','THAT'):
-            self._emit(f'    @{sym}'); self._emit('    D=M'); self._push_d()
-        self._emit('    @SP'); self._emit('    D=M')
-        self._emit(f'    @{n_args+5}'); self._emit('    D=D-A')
-        self._emit('    @ARG'); self._emit('    M=D')
-        self._emit('    @SP'); self._emit('    D=M')
-        self._emit('    @LCL'); self._emit('    M=D')
-        self._emit(f'    @{name}'); self._emit('    0;JMP')
-        self._emit(f'({ret})')
-
-    def write_return(self):
-        self._emit('// return')
-        self._emit('    @LCL');  self._emit('    D=M')
-        self._emit('    @R11');  self._emit('    M=D')
-        self._emit('    @5');    self._emit('    A=D-A'); self._emit('    D=M')
-        self._emit('    @R12');  self._emit('    M=D')
-        self._pop_d()
-        self._emit('    @ARG');  self._emit('    A=M');   self._emit('    M=D')
-        self._emit('    @ARG');  self._emit('    D=M+1')
-        self._emit('    @SP');   self._emit('    M=D')
-        for i, sym in enumerate(('THAT','THIS','ARG','LCL'), 1):
-            self._emit('    @R11'); self._emit('    D=M')
-            self._emit(f'    @{i}'); self._emit('    A=D-A'); self._emit('    D=M')
-            self._emit(f'    @{sym}'); self._emit('    M=D')
-        self._emit('    @R12');  self._emit('    A=M');  self._emit('    0;JMP')
-
-    def close(self):
-        e = self._uid()
-        return '\n'.join(self._out + [f'($$END.{e})', f'    @$$END.{e}', '    0;JMP']) + '\n'
-
-    # ── Hilfsmethoden ────────────────────────────────────────────────────
-    def _emit(self, l): self._out.append(l)
-    def _uid(self): self._label += 1; return self._label
-
-    def _push_d(self):
-        self._emit('    @SP'); self._emit('    A=M')
-        self._emit('    M=D'); self._emit('    @SP'); self._emit('    M=M+1')
-
-    def _pop_d(self):
-        self._emit('    @SP'); self._emit('    AM=M-1'); self._emit('    D=M')
-
-    def _binary(self, op):
-        self._pop_d()
-        self._emit('    A=A-1')
-        self._emit(f'    M={op}')
-
-    def _unary(self, op):
-        self._emit('    @SP'); self._emit('    A=M-1')
-        self._emit(f'    M={op}')
-
-    def _compare(self, cmd):
-        uid = self._uid()
-        t, e = f'$$TRUE.{uid}', f'$$END.{uid}'
-        jmp = {'eq':'JEQ','gt':'JGT','lt':'JLT'}[cmd]
-        self._pop_d()
-        self._emit('    A=A-1'); self._emit('    D=M-D')
-        self._emit(f'    @{t}'); self._emit(f'    D;{jmp}')
-        self._emit('    @SP'); self._emit('    A=M-1'); self._emit('    M=0')
-        self._emit(f'    @{e}'); self._emit('    0;JMP')
-        self._emit(f'({t})')
-        self._emit('    @SP'); self._emit('    A=M-1'); self._emit('    M=-1')
-        self._emit(f'({e})')
-
-    def _push(self, seg, idx):
-        if seg == 'constant':
-            self._emit(f'    @{idx}'); self._emit('    D=A')
-        elif seg in SEGMENT_BASE:
-            self._emit(f'    @{idx}'); self._emit('    D=A')
-            self._emit(f'    @{SEGMENT_BASE[seg]}')
-            self._emit('    A=M+D'); self._emit('    D=M')
-        elif seg == 'temp':
-            self._emit(f'    @R{TEMP_BASE+idx}'); self._emit('    D=M')
-        elif seg == 'pointer':
-            self._emit(f'    @{POINTER_BASES[idx]}'); self._emit('    D=M')
-        elif seg == 'static':
-            self._emit(f'    @{self._file}.{idx}'); self._emit('    D=M')
-        self._push_d()
-
-    def _pop(self, seg, idx):
-        if seg in SEGMENT_BASE:
-            self._emit(f'    @{idx}'); self._emit('    D=A')
-            self._emit(f'    @{SEGMENT_BASE[seg]}'); self._emit('    D=M+D')
-            self._emit('    @R13'); self._emit('    M=D')
-            self._pop_d()
-            self._emit('    @R13'); self._emit('    A=M'); self._emit('    M=D')
-        elif seg == 'temp':
-            self._pop_d(); self._emit(f'    @R{TEMP_BASE+idx}'); self._emit('    M=D')
-        elif seg == 'pointer':
-            self._pop_d(); self._emit(f'    @{POINTER_BASES[idx]}'); self._emit('    M=D')
-        elif seg == 'static':
-            self._pop_d(); self._emit(f'    @{self._file}.{idx}'); self._emit('    M=D')
-
-    def _write_bootstrap(self):
-        self._emit('// Bootstrap: SP=256, call Sys.init')
-        self._emit('    @256'); self._emit('    D=A')
-        self._emit('    @SP'); self._emit('    M=D')
-        self.write_call('Sys.init', 0)
-
-
-def parse_vm(path):
-    cmds = []
-    for raw in open(path, encoding='utf-8'):
-        line = raw.split('//')[0].strip()
-        if not line: continue
-        p = line.split()
-        cmd = p[0].lower()
-        if   cmd in ARITH_OPS:       cmds.append(('arithmetic', cmd))
-        elif cmd in ('push','pop'):   cmds.append((cmd, p[1], int(p[2])))
-        elif cmd == 'label':          cmds.append(('label', p[1]))
-        elif cmd == 'goto':           cmds.append(('goto', p[1]))
-        elif cmd == 'if-goto':        cmds.append(('if-goto', p[1]))
-        elif cmd == 'function':       cmds.append(('function', p[1], int(p[2])))
-        elif cmd == 'call':           cmds.append(('call', p[1], int(p[2])))
-        elif cmd == 'return':         cmds.append(('return',))
-        else: raise ValueError(f"Unbekannter Befehl: {cmd}")
-    return cmds
-
-def translate(sources, output_path, bootstrap=True):
-    w = CodeWriter(bootstrap)
-    for src in sources:
-        w.set_file(src)
-        for cmd in parse_vm(src):
-            k = cmd[0]
-            if   k == 'arithmetic': w.write_arithmetic(cmd[1])
-            elif k in ('push','pop'): w.write_push_pop(k, cmd[1], cmd[2])
-            elif k == 'label':      w.write_label(cmd[1])
-            elif k == 'goto':       w.write_goto(cmd[1])
-            elif k == 'if-goto':    w.write_if_goto(cmd[1])
-            elif k == 'function':   w.write_function(cmd[1], cmd[2])
-            elif k == 'call':       w.write_call(cmd[1], cmd[2])
-            elif k == 'return':     w.write_return()
-    open(output_path, 'w', encoding='utf-8').write(w.close())
-    print(f"[vm2asm] {len(sources)} Datei(en) → {output_path}")
-
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Hack+ VM-Übersetzer für Atlas 16')
-    parser.add_argument('source')
-    parser.add_argument('-o', '--output')
-    parser.add_argument('--no-bootstrap', action='store_true')
-    args = parser.parse_args()
-    if os.path.isfile(args.source):
-        srcs, default = [args.source], os.path.splitext(args.source)[0]+'.asm'
-    else:
-        name = os.path.basename(args.source.rstrip('/\\'))
-        srcs  = sorted(os.path.join(args.source, f)
-                       for f in os.listdir(args.source) if f.endswith('.vm'))
-        default = os.path.join(args.source, name+'.asm')
-    try:
-        translate(srcs, args.output or default, not args.no_bootstrap)
-    except (ValueError, FileNotFoundError) as e:
-        print(f"Fehler: {e}", file=sys.stderr); sys.exit(1)
 ```
 
-## 13.6 Komplette Toolchain — Zusammenfassung
+Aus dem Lexer kommen 24 Token, darunter
+`KEYWORD:let IDENTIFIER:result SYMBOL:= INT_CONST:21 SYMBOL:+
+INT_CONST:21 SYMBOL:;`. Vereinfachte Grammatik dieses Falls,
+nicht die vollständige Jack-Grammatik:
 
-```mermaid
-flowchart LR
-    ASM["*.asm\nHack-Assembler\nSource"] -->|hackasm.py| HACK["*.hack\nASCII-Binär"]
-    VM["*.vm\nHack VM\nSource"] -->|vm2asm.py| ASM
-    JACK["*.jack\nJack Quellcode"] -->|JackCompiler\n(N2T)| VM
-    HACK -->|load.sh via SSH| ROM["Atlas 16\nInstruction ROM"]
-    HACK -->|"--bin"| BIN["*.bin\nRohe Binärdatei"]
+```text
+letStatement ::= "let" varName "=" expression ";"
+expression   ::= term (op term)*
+term         ::= integerConstant | varName | "(" expression ")"
 ```
 
-| Schritt | Werkzeug         | Eingabe   | Ausgabe   |
-|---------|------------------|-----------|-----------|
-| 1       | Jack Compiler    | `*.jack`  | `*.vm`    |
-| 2       | `vm2asm.py`      | `*.vm`    | `*.asm`   |
-| 3       | `hackasm.py`     | `*.asm`   | `*.hack`  |
-| 4       | `load.sh` (SSH)  | `*.hack`  | Atlas 16  |
+`let` wählt die Zuweisungsregel; der Parser liest result,
+dann "=" und beide Terme. Der Symboltabelleneintrag
+result/int/STATIC/0 bestimmt `pop static 0`. Der Operator +
+wird zu add. Die Funktion braucht keine lokalen Variablen.
+Ein Void-return legt den Platzhalter 0 auf den Stack.
+
+Die tatsächliche Toolausgabe:
+
+```text
+function Sys.init 0
+push constant 21
+push constant 21
+add
+pop static 0
+push constant 0
+return
+```
+
+Der Assembler erzeugt aus der VM-Übersetzung mit Bootstrap
+134 Maschinenwörter (inklusive der eigenen Endschleife).
+Der erste `push constant 21` beginnt in ROM[51]; die sieben
+Wörter sind 0015 EC10 0000 FC20 E308 0000 FDC8.
+Die fünf add-Wörter beginnen bei ROM[65]:
+0000 FCA8 FC10 ECA0 F088. Damit lässt sich jedes
+Maschinenwort mit Kapitel 5 und 12 auflösen.
+
+| Nach retirierter Instruktion | SP | Beobachtung |
+|---:|---:|---|
+| 51 | 261 | Eintritt, Rahmen RAM[256:260] enthält Rücksprungadresse 51 sowie alte LCL/ARG/THIS/THAT |
+| 65 | 263 | RAM[261]=21, RAM[262]=21 |
+| 70 | 262 | RAM[261]=42 |
+| 75 | 261 | RAM[16]=42, result ist gespeichert |
+| 132 | 257 | RAM[256]=0 als Rückgabewert; vier Basisregister restauriert, PC=51 |
+
+Im isolierten Testobjekt liegt das statische Symbol Sys.0 auf
+RAM[16]. Zwei Durchläufe, mit nullinitialisierten und mit
+unterschiedlichen alten Basisregistern, prüfen den Return.
+Das sind keine Speicheradressen für ein laufendes natives
+AtlasOS-Programm.
+
+**Reproduzieren** (Java-JDK 17 oder neuer, Python 3, vom
+Repository-Root):
+
+```sh
+python3 Doc/labs/check_jack_pipeline.py
+```
+
+Erwartet: 24 lexikalische Token, sieben VM-Zeilen, 134
+Maschinenwörter, zweimal 132 retirierte Instruktionen im
+unabhängigen Classic-Hack-Referenzmodell. Das Labor beendet
+die Beobachtung beim ersten Rücksprung. Ohne Testgrenze
+würde das zurückkehrende Sys.init in dieser konkreten
+Ausgabe wieder in seinen Funktionskörper fallen; kein
+allgemeines bootfähiges Jack-Image.
+
+Übung: Verändere im Labor eine Kopie des Programms in
+`let result = 20 + 22;`. Die beiden push-Wörter ändern sich,
+die Summe bleibt 42. Verfolge danach, warum eine Addition
+auf der CPU tatsächlich die Carry-Kette aus Kapitel 5 benutzt.
+
+## 13.6 Nächste Schritte der Sprachwerkzeuge
+
+Die vollständige VM- und Jack-Toolchain benötigt eine
+Konformitätsprüfung einschließlich aller Segmente, Vergleiche,
+verschachtelten Aufrufe, Rücksprünge, Objekt-/Arrayzugriffe
+und OS-Bibliotheken. Eine native AtlasOS-Entwicklerkonsole
+braucht einen eigenen, abgesicherten Link-/Ladevertrag.
+Atlas BASIC und der C-Compiler (Kapitel 20) sollen denselben
+didaktischen Durchstich erhalten: Lexer/Grammatik, Symbol-
+und Typinformationen, Zwischenformat, ABI, Laufzeit,
+konkrete Maschinenausgabe. Für beide stehen noch keine
+vollständigen lauffähigen Implementierungen zur Verfügung.
 
 ---
 
@@ -5782,12 +5308,14 @@ Atlas 16/
   Doc/
     hack_plus_lehrbuch.md
     HPS_DDR_BACKEND.md
+    labs/                 ausführbare Lehrbeispiele
   Spec/
     memory_map.json
     hps_extended_aperture.json
     atlasfs_v1.md
     atlas_program_v1.md
     atlas_ne2000_v1.md
+    atlas_graphics_v1.md
   Hardware/
     hack_cpu.sv, hack_rom.sv, hack_ram.sv
     atlas16_top.sv
@@ -5796,6 +5324,7 @@ Atlas 16/
     atlas_vga_pipeline.sv
     atlas_irq_controller.sv
     atlas_sector_transport.sv
+    atlas_ne2000_probe.sv, atlas_ne2000_rx_frontend.sv
     atlas_hps_ddr_backend.sv, atlas_hps_ddr_guard.sv
     hps_ddr_board/        Vollsystem-Profil
     hps_ddr_selftest/     getrennte DDR-Diagnose
@@ -5805,6 +5334,8 @@ Atlas 16/
     os/                   native ROM / AtlasOS
     simulator/            Offline-HTML und Tests
     tools/                Assembler, VM-Tools, AtlasFS, Host-Dienste
+    atlas16/              Java-Toolchain (Assembler, VM, Jack, Loader)
+    vscode-atlas16/       Editor-Erweiterung
   Tools/                  unabhängige Referenzen, Testtreiber, Build-Audits
   STATUS.md, ROADMAP.md, ARCHITECTURE.md, MEMORY_MAP.md
   DECISIONS.md, TEST_REPORT.md, BLOCKERS.md, CHANGELOG.md
@@ -5823,6 +5354,8 @@ CPU- und Registertests ohne Quartus reproduziert werden:
 python3 Tools/test_hack_ref.py
 python3 Tools/test_memory_map.py
 python3 Tools/test_assembler_bounds.py
+python3 Doc/labs/check_jack_pipeline.py   # benötigt JDK
+python3 Doc/labs/check_book_structure.py
 ```
 
 Eigene Hack-Assembly-Datei übersetzen:
@@ -5849,83 +5382,56 @@ und reale Hardwareabnahme voneinander unterscheiden.
 
 # 15 Atlas 16 und die reale Welt — Erweiterung durch Arduino
 
-Der Atlas 16 ist ein vollständiger Computer. Alle wesentlichen Peripheriegeräte
-— VGA, Sound, UART, Timer, RTC — sind eingebaut. Dieses Kapitel beschreibt
-eine optionale Erweiterung: den Anschluss eines Arduino-Mikrocontrollers über
-die Expansion Header des DE10-Nano.
-
-Ein Arduino ist hier kein Ersatz für FPGA-Logik, sondern ein **IO-Koprozessor**:
-er übernimmt Aufgaben, die außerhalb der natürlichen Stärken eines FPGA liegen,
-und kommuniziert über das vorhandene UART-Interface des Atlas 16.
-
-> **Hinweis:** Alle hier beschriebenen Szenarien sind optional. Der Atlas 16
-> funktioniert ohne Arduino vollständig. Dieses Kapitel ist als Ausblick
-> gedacht — für Leser, die den Atlas 16 über seine Grenzen hinaus erkunden
-> möchten.
+Dieses Kapitel beschreibt **Entwurfsideen** für optionale
+Erweiterungen, keine elektrisch oder physisch geprüften
+Bauanleitungen. Ein Mikrocontroller kann Aufgaben wie analoges
+Messen, I²C/SPI und eigene zeitkritische Schnittstellen übernehmen.
+Der Datenaustausch mit Hack+ erfolgt prinzipiell über den
+Gast-UART (Kapitel 10), nicht über die serielle Linux-Konsole.
 
 ## 15.1 Verbindung: UART-Bridge
 
-Der Atlas 16 besitzt einen eingebauten UART (Abschnitt 9.x). Dieser ist die
-natürliche Schnittstelle zum Arduino.
-
-**Elektrische Verbindung (3,3 V — kein Pegelwandler nötig):**
-
-```
-DE10-Nano GPIO1          Arduino (5V-Modelle: Pegelwandler nötig!)
-─────────────────        ─────────────────────────────────────────
-GPIO1_D[0]  (TX) ──────→ RX (Pin 0)
-GPIO1_D[1]  (RX) ←────── TX (Pin 1)
-GND         ────────────  GND
-3,3 V       ────────────  VCC  (nur bei 3,3-V-Arduinos wie Arduino Zero/Due)
+```text
+Atlas16 FPGA/Gast-UART      Mikrocontroller (UART-Logik)
+    TX ---------> RX
+    RX <--------- TX
+    GND --------- GND
+    (separate geeignete Stromversorgung)
 ```
 
-> **Warnung:** Standard-Arduino-Boards (Uno, Nano, Mega) arbeiten mit 5 V.
-> Ein **bidirektionaler 3,3 V/5 V Pegelwandler** ist dann zwingend erforderlich,
-> um den FPGA nicht zu beschädigen. Arduino-Boards mit 3,3-V-IO (Zero, Due,
-> MKR-Familie) können direkt angeschlossen werden.
+Der [Boardentwurf](../Hardware/hps_ddr_board/atlas_hps_full_fit.qsf)
+setzt GPIO_1_UART_TX auf PIN_Y15 und RX auf PIN_AC24,
+jeweils 3,3-V-LVTTL. Das sind FPGA-Ball- bzw. Quartus-Pinnamen,
+nicht unmittelbar Nummern am Steckverbinder. Die konkrete
+Steckverbinderbelegung und elektrische Grenzwerte müssen vor
+einer physischen Verbindung mit dem Board-Manual und dem
+gewählten Mikrocontroller abgeglichen werden. Keine 5-V- oder
+RS-232-Signale direkt an FPGA-GPIO, auch keine pauschale
+Stromversorgung des Mikrocontrollers über einen Signalheader.
+Bei unterschiedlichen Logikpegeln geeignete Pegelanpassung
+für die jeweiligen Richtungen vorsehen. Der integrierte
+USB-UART der HPS-Konsole ist nicht dieser Gast-UART.
 
-**UART-Register des Atlas 16 (aus Memory Map):**
-
-| Adresse | Register | Funktion |
-|---------|----------|----------|
-| 0x6400  | DATA     | Schreiben: Byte senden; Lesen: empfangenes Byte |
-| 0x6401  | STATUS   | Bit 0: TX bereit; Bit 1: RX-Daten verfügbar |
-
-**Hack+-Assembler-Makros für UART:**
-
-```asm
-// UART_SEND: sendet Wert aus D-Register
-// Wartet bis TX bereit (STATUS Bit 0 = 1)
-@UART_STATUS     // 0x6401
-D=M
-@1
-D=D&A            // Bit 0 isolieren
-@UART_SEND
-D;JEQ            // warten bis bereit
-@UART_DATA       // 0x6400
-M=D              // Byte senden
-
-// UART_RECV: liest empfangenes Byte in D-Register
-// Wartet bis RX verfügbar (STATUS Bit 1 = 1)
-@UART_STATUS
-D=M
-@2
-D=D&A            // Bit 1 isolieren
-@UART_RECV
-D;JEQ            // warten bis Daten da
-@UART_DATA
-D=M              // Byte lesen
-```
-
-Die Baudrate beider Seiten muss übereinstimmen — der Atlas-16-UART ist auf
-**115200 Baud, 8N1** konfiguriert. Der Arduino-Sketch muss mit
-`Serial.begin(115200)` initialisiert werden.
+Der nominale Gast-UART arbeitet mit 115200 Baud, 8N1
+(434 Systemtakte pro Bit bei 50 MHz). Die Register
+0x6400/0x6401, ihre Fehlerbits und Lese-Nebenwirkungen
+sind in Kapitel 10 vollständig beschrieben. Ein
+funktionsfähiges Echo-Labor steht in
+[uart_echo_once.asm](labs/uart_echo_once.asm): Es
+testet RX_AVAILABLE (Bit 1) und TX_READY (Bit 0)
+getrennt, bewahrt das empfangene Byte in R1 auf und
+löscht es nicht versehentlich durch die Statusmaskierung.
+Das Assembly-Labor ist offline geprüft; der Anschluss
+am physischen Board bleibt offen.
 
 ## 15.2 Szenario 1 — Analog-Eingabe (empfohlen für das Buch)
 
-**Motivation:** Der Cyclone V FPGA besitzt keinen Analog-Digital-Wandler.
-Analoge Sensoren (Potentiometer, Lichtsensoren, Temperatur) sind damit
-direkt nicht nutzbar. Ein Arduino mit analogem Eingang schließt diese Lücke.
+**Motivation:** Die digitalen FPGA-Logikeingänge allein sind kein
+Analog-Digital-Wandler. Analoge Sensoren können über einen
+geeigneten externen ADC oder einen Mikrocontroller mit ADC
+erfasst werden. Auch der auf dem DE10-Nano vorhandene
+ADC kann später separat angebunden werden; AtlasOS hat
+noch keinen dafür freigegebenen Treiber.
 
 Historische Parallele: Der Commodore 64 verwendete den SID-Chip und spezielle
 ADC-ICs für Joystick-Potentiometer. Auch der Apple II benötigte externe
@@ -5947,7 +5453,7 @@ void loop() {
 }
 ```
 
-**Hack+-Programm (Analogwert lesen und auf Bildschirm anzeigen):**
+**Hack+-Entwurfsfragment (Analogwert lesen und in RAM speichern, noch keine Bildschirmausgabe):**
 
 ```asm
 (MAIN)
@@ -6059,21 +5565,21 @@ Timing-Protokoll nicht zu kennen.
 | Gamepad-Adapter | Controller-Protokoll | UART 0x6400 | ★★☆ |
 | Echtzeit-IO | Timing-kritische Ausgabe | UART 0x6400 | ★★★ |
 
-Alle vier Szenarien nutzen denselben UART-Anschluss — es ist kein neuer
-RTL-Code, kein neues MMIO-Register und kein FPGA-Redesign erforderlich.
-Der Arduino erweitert den Atlas 16 durch Software allein.
+Alle vier Szenarien können prinzipiell denselben UART nutzen,
+sofern der Gast-UART im Vollsystem abgenommen ist. Jede
+Protokollvariante erfordert eine getestete Mikrocontroller-Firmware
+und einen passenden Gasttreiber, insbesondere Framing,
+Pufferung, Wiederanlauf und Fehlerbehandlung.
 
-## 15.7 Empfohlene Arduino-Boards
+## 15.7 Auswahl eines Mikrocontrollers
 
-| Board | IO-Spannung | Geeignet für |
-|-------|-------------|--------------|
-| Arduino Nano 33 IoT | 3,3 V | Direktanschluss an DE10-Nano GPIO |
-| Arduino Due | 3,3 V | Direktanschluss, schneller Prozessor |
-| Arduino Nano (Classic) | 5 V | Pegelwandler zwingend nötig |
-| Arduino Uno | 5 V | Pegelwandler zwingend nötig |
-
-Für Buchprojekte wird der **Arduino Nano 33 IoT** oder **Arduino Due**
-empfohlen — kein Pegelwandler, günstiger Preis, ausreichend IO-Pins.
+Für eine spätere Laborimplementierung ist ein Board mit
+kompatiblen 3,3-V-Logikpegeln naheliegend. Die genaue Auswahl
+muss aber zum benötigten ADC, UART, Versorgungskonzept
+und den dokumentierten Grenzwerten passen. Die hier
+gezeigten Sketches und Protokolle sind noch nicht auf
+einem solchen Aufbau erprobt, daher keine bestell- oder
+steckfertige Komponentenempfehlung.
 
 ---
 
@@ -7308,6 +6814,39 @@ BASIC, Texteditor / Textverarbeitung, Druck- und
 Dateidienste. Ein späterer C-Compiler ist ein optionaler
 Softwaremeilenstein, keine notwendige neue CPU-Generation.
 
+## 20.1 Entwicklungstagebuch: ausgewählte nachgewiesene Etappen
+
+| Datum (Entwicklungsstand) | Errungenschaft | Evidenz und Grenze |
+|---|---|---|
+| 25.–26.12.2026 | Classic-Hack-CPU, ROM/RAM, Loader, Dekoder | Referenz und RTL; 41.155 CPU-Instruktionsfälle sowie 82.259 Hold-Flanken; keine FPGA-Gesamtabnahme |
+| 26.12.2026 | Bankfenster, Arbitrierung, Blitter, Q16-Video | Logische Speicher-/DMA-Tests; simulierter Farbframe 131.072 Treffer, null Miss unter genau definierter Last |
+| 26.12.2026 | Vollständige SDRAM-Diagnoseversuche | Fehler; XS-D-Modul nicht freigegeben, Wechsel zum HPS-DDR-Profil |
+| 26.12.2026 (Natal) / 27.12. UTC | Dedizierte HPS-DDR3-Diagnose | Physisch: 128 MiB vier Muster, 268.435.456 geschriebene und verifizierte 16-Bit-Wörter, null Fehler, Guard kontrolliert geschlossen |
+| 26.–27.12.2026 | Vollsystem passt auf Cyclone V | Echte Quartus-Fitter-Ressourcen 22 % ALM; negative Setup-Reserven, daher keine Programmierfreigabe |
+| 27.12.2026 | Native Shell, AtlasFS, ATX1, NIC-Empfang | Native ROM im RTL/Runtime, ATX-Interpreter ausgeführt; NIC offline vollständig getesteter bisheriger RX-Teil, noch keine Adresszuteilung/LAN-Freigabe |
+| 27.12.2026 | Überarbeitetes Systembuch | Gatter-, Speicher-, Grafik-, Audio-, I/O-, Storage- und Netzreferenzen; erste durchgehende Jack-Übersetzung im Offline-Labor |
+
+Die genaue Reihenfolge und der jeweilige Geltungsbereich
+stehen im [Testbericht](../TEST_REPORT.md) und [Changelog](../CHANGELOG.md);
+die Tabelle ist kein pauschales Abnahmeprotokoll der Geräte.
+
+## 20.2 Was nach diesem Buchstand noch auszuarbeiten ist
+
+| Handbuchbereich | Bereits bearbeitet | Nächste Vertiefung / Abnahme |
+|---|---|---|
+| Digitale Logik & HDL | NAND bis CPU, Wahrheitstabellen, Dialekte, Testlabor | weitere konkrete Untermodule, echte Post-Fit-Netzliste nur aus freigegebenem Build |
+| Peripherie & Bus | Registerkarten, Routinen, Zeitdiagramme, Geschichte | vollständige physische Messwerte, alle Treiberzustände und Systemaufrufe je Gerät |
+| AtlasOS | native ROM, Shell, HAL, AtlasFS, ATX | Prozesse, Applikations-ABI, vollständige Grafik-/Netz-/Dateidienste und Desktop |
+| Jack | Compiler- und erste End-to-End-Labore | vollständige VM-Konformität, Jack-Sys/Memory/Math, Gast-Link-/Ladevertrag |
+| Atlas BASIC | Ziel, noch keine native Implementierung | Syntax, Tokenisierung, Auswertung, Interpreter/Runtime, Beispiele |
+| C | späterer Softwaremeilenstein | Sprachumfang, Typen, ABI, Front-/Backend, Linker, Bibliotheken |
+
+Zu einer endgültigen Ausgabe gehören reproduzierbare
+Programme in jeder dann verfügbaren Sprache (Assembly, Jack,
+Atlas BASIC und C) und aktuelle Treiberverträge für jedes
+Gerät. Bis dahin sind die Beispiele im Buch in ihrer
+jeweils tatsächlich getesteten Schicht gekennzeichnet.
+
 Die [Roadmap](../ROADMAP.md) beschreibt den jeweils aktuellen
 Stand; das [Changelog](../CHANGELOG.md) verfolgt die Schritte.
 Diese Aufteilung stellt sicher, dass der Computer vom
@@ -7335,13 +6874,3 @@ abgenommene Hardware ausgegeben werden.
 ---
 
 *Atlas 16 — Ein Computer, der aus Nand2Tetris herauswächst.*
-
-### Aktualisierung M4c2 — Gregorianischer RTC-Kalender (logisch verifiziert)
-Die CPU-Register 0x6410–0x6415 sind unverändert. Der HPS kann wie
-bisher die Uhrzeit über MB_RTC und Kommando 0x03 setzen. Zusätzlich
-MB_RTC_DATE auf HPS-Wortoffset 0x0D (Byteoffset +0x34), Binärformat
-[31:16] Jahr, [15:8] Monat, [7:0] Tag, danach Kommando 0x05 für
-atomare Kalender-/Uhrzeitaktualisierung. Ungültige Kalender-/Zeitfelder
-werden vollständig ignoriert. Keine batteriegepufferte RTC behauptet.
-Die CPU sieht lebende Register; für konsistente Mehrwortlektüre bei
-Sekunden-/Tageswechsel Sekundenstand vorher und nachher vergleichen.

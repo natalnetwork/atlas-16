@@ -365,3 +365,13 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   register filter snapshot, initial admission and finite source/
   claim waits; 49 offline frames plus mutation and memory-shape
   gates. Error flag publication and TX remain pending.
+
+### 2026-12-27 — Systembuch Block 7
+- Assembler, VM, Jack: alte fehlerhafte Voll-Listings ersetzt durch
+  Quellverweise, vollständiges Maschinenwort-/Stackbeispiel,
+  durchgehendes überprüfbares Offline-Jack-Labor und klar
+  ausgewiesene aktuelle Toolchain-Lücken.
+- Arduino-Ausblick und Installations-/Diagnoseabschnitte
+  korrigiert, chronologische Evidenz-/Handbuch-Roadmap ergänzt.
+- Alle 20 Kapitel und lokale Links/Tabellen/Fences strukturell
+  geprüft. Kein produktiver RTL- oder Boardprofilwechsel.

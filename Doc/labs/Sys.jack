@@ -1,0 +1,9 @@
+// Offline compiler laboratory. Not the native AtlasOS Sys library.
+class Sys {
+    static int result;
+
+    function void init() {
+        let result = 21 + 21;
+        return;
+    }
+}
