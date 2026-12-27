@@ -229,3 +229,8 @@ M6n1c4c2: actual local TX snapshot and matching completion now
 drive previous relative CR.TXP/TSR/ISR.PTX/TXE semantics, no new
 canonical Atlas addresses or global IRQ allocation. Ticket is
 trusted local endpoint metadata, not a guest register.
+
+M6n1d: RX/TX relative NIC ports now share one actual local register
+bank and one 16 KiB NIC SRAM. No new or changed canonical Atlas
+address or global IRQ assignment. Two local private 1514-byte
+stages and 64-bit ticket are internal, not guest address space.

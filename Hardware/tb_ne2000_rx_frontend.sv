@@ -13,7 +13,16 @@ module tb_ne2000_rx_frontend;
     logic [15:0] req_wdata=0;
     wire req_ready,rsp_valid,rsp_error,irq;
     wire [15:0] rsp_rdata;
-    atlas_ne2000_rx_frontend #(.SOURCE_IDLE_CYCLES(64),.CLAIM_WAIT_CYCLES(16)) dut(.*);
+    // Exercise the exact same RX contract in default and opt-in mode.
+    parameter ENABLE_TX=0;
+    wire tx_result_valid,tx_read_ready,tx_read_valid,tx_read_error,tx_complete_ready,tx_complete_accepted;
+    wire [1:0] tx_result;
+    wire [15:0] tx_frame_len;
+    wire [7:0] tx_read_byte;
+    wire [63:0] tx_result_ticket;
+    atlas_ne2000_rx_frontend #(.SOURCE_IDLE_CYCLES(64),.CLAIM_WAIT_CYCLES(16),.ENABLE_TX(ENABLE_TX),.TX_CLAIM_WAIT_CYCLES(16)) dut(
+        .tx_result_ready(1'b1),.tx_read_req(1'b0),.tx_read_index(16'b0),
+        .tx_complete_valid(1'b0),.tx_complete_ok(1'b0),.tx_complete_ticket(64'b0),.*);
     always #5 clk=~clk;
     integer checks=0,frames=0,i,j,k,f,n,rows,len,expect_result,expect_next,expect_status,expect_count,flags;
     integer a,b,c,d,byte_count,addr,commits=0,writes=0,reads=0,terminal_wait;
@@ -90,6 +99,10 @@ module tb_ne2000_rx_frontend;
         byte_valid=0;byte_last=0;
     endtask
     always @(posedge clk) if(!rst)begin
+        if ({tx_result_valid,tx_result,tx_frame_len,tx_result_ticket,tx_read_ready,
+             tx_read_valid,tx_read_error,tx_read_byte,tx_complete_accepted} !== 0)
+            $fatal(1,"unintended TX exposure without guest TXP");
+        if(!ENABLE_TX&&tx_complete_ready!==1'b0)$fatal(1,"disabled TX completion port");
         if(dut.frame_owned)ck(!req_ready,"CPU blocked while lease owned");
         if(dut.frame_req_valid&&dut.frame_req_ready)begin
             ck(dut.frame_owned&&dut.frame_req_write,"owned byte write only");

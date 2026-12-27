@@ -415,3 +415,14 @@ Completion uses separate matching ticket, and accepted completion
 or actual legal guest cancel suppresses result/read on that edge.
 Consumer can release result before send completion. Raw RX lease
 retained for next real RX/TX composition, no external endpoint.
+
+### M6n1d — combined local RX/TX frontend
+ENABLE_TX=1 replaces the RX scheduler's bare probe instance with
+the actual local TX frontend; both paths share one NIC register
+bank and two 8192x8 packet SRAM lanes. Two separate 1514x8 stage
+RAMs permit source staging and immutable result consumption
+without owning NIC SRAM. CPU wins a coincident RX claim, TX
+reservation/lease is exclusive, RX claims after TX releases, and
+completion waits for RX to drain. Default claim budget 8192 clocks
+when TX enabled, 4096 otherwise; held CPU response can still
+cause bounded cancellation. Default RX-only ties TX interface off.

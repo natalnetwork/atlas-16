@@ -1008,3 +1008,15 @@ Local byte-response error publishes TXE without exposing bytes.
 and 49,277 checks on injected stage response error. Combined
 RX/TX frontend, offline host endpoint and physical/global
 integration remain.
+
+## 2026-12-27 — M6n1d shared local RX/TX frontend
+
+Opt-in combined real frontend uses one actual NIC and packet SRAM,
+with two independent private stages. Existing RX-only default
+preserved. Previously admitted RX stages while TX copies, then
+claims after release; new descriptors during TX reservation reject
+busy. TX snapshot held across RX commit and CPU overwrite; matched
+completion waits for RX lease, independent guest IRQ/status observed.
+135,359 combined checks and 72 RX cases/1,921,619 checks in each
+configuration. External endpoint, global route and hardware timing
+still open.

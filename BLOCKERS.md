@@ -352,3 +352,8 @@ M6n1c4c2 local standalone TX lifecycle verified; actual RX writer
 still in a separate RX-only frontend. Need combined RX/TX
 contention and real offline host endpoint, future session
 identity, Atlas address/global IRQ route and board timing.
+
+M6n1d actual local TX and RX now share a single NIC and packet SRAM,
+with both independent private stages verified offline. No external
+endpoint/session proof or canonical MMIO/IRQ allocation yet.
+Physical Ethernet/host transport and Quartus timing remain open.

@@ -1,11 +1,15 @@
-// MIT — production-composed offline NIC RX front end.
-// One complete framed transaction in flight; trusted local single-clock
+// MIT — offline NIC RX front end with opt-in local TX composition.
+// One RX transaction in flight; trusted local single-clock
 // byte producer, no physical PHY, HPS endpoint, or Atlas CPU MMIO.
 // Ready/valid descriptor may be rejected before any bytes; producer
 // must discard the rest of a rejected/aborted frame before next start.
 module atlas_ne2000_rx_frontend #(
     parameter integer SOURCE_IDLE_CYCLES=4096,
-    parameter integer CLAIM_WAIT_CYCLES=4096
+    parameter integer CLAIM_WAIT_CYCLES=4096,
+    parameter integer ENABLE_TX=0,
+    // A maximum 1514-byte TX copy takes more than 4096 clocks.
+    // Allow it to drain before giving up an already staged RX frame.
+    parameter integer TX_CLAIM_WAIT_CYCLES=8192
 )(
     input logic clk,rst,
     input logic start_valid,
@@ -29,13 +33,27 @@ module atlas_ne2000_rx_frontend #(
     output logic req_ready,rsp_valid,rsp_error,
     input logic rsp_ready,
     output logic [15:0] rsp_rdata,
-    output logic irq
+    output logic irq,
+    // Optional local immutable TX snapshot and matching completion.
+    output logic tx_result_valid,
+    input logic tx_result_ready,
+    output logic [1:0] tx_result,
+    output logic [15:0] tx_frame_len,
+    input logic tx_read_req,
+    input logic [15:0] tx_read_index,
+    output logic tx_read_ready,tx_read_valid,tx_read_error,
+    output logic [7:0] tx_read_byte,
+    output logic [63:0] tx_result_ticket,
+    input logic tx_complete_valid,tx_complete_ok,
+    input logic [63:0] tx_complete_ticket,
+    output logic tx_complete_ready,tx_complete_accepted
 );
     localparam IDLE=2'd0,ACTIVE=2'd1,REJECT=2'd2;
     logic [1:0] state;
     logic [3:0] reject_result;
     localparam integer SOURCE_LIMIT=SOURCE_IDLE_CYCLES<1?1:SOURCE_IDLE_CYCLES;
-    localparam integer CLAIM_LIMIT=CLAIM_WAIT_CYCLES<1?1:CLAIM_WAIT_CYCLES;
+    localparam integer CLAIM_BUDGET=ENABLE_TX?TX_CLAIM_WAIT_CYCLES:CLAIM_WAIT_CYCLES;
+    localparam integer CLAIM_LIMIT=CLAIM_BUDGET<1?1:CLAIM_BUDGET;
     localparam integer SW=$clog2(SOURCE_LIMIT+1),CW=$clog2(CLAIM_LIMIT+1);
     logic [SW-1:0] source_count;
     logic [CW-1:0] claim_count;
@@ -112,26 +130,51 @@ module atlas_ne2000_rx_frontend #(
         .commit_status(commit_status),.commit_count(commit_count),
         .done_valid(writer_done_valid),.done_ready(writer_done_ready),.done_result(writer_done_result));
 
-    atlas_ne2000_probe #(.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1)) nic(
-        .tx_ticket(),.tx_armed(),.tx_snapshot_valid(1'b0),.tx_snapshot_ok(1'b0),
-        .tx_snapshot_ticket(64'b0),.tx_snapshot_ready(),.tx_snapshot_accepted(),
-        .tx_complete_valid(1'b0),.tx_complete_ok(1'b0),.tx_complete_ticket(64'b0),
-        .tx_complete_ready(),.tx_complete_accepted(),
-        .tx_admit_ready(1'b0),.tx_pending(),.tx_cancel_now(),.tx_reserved(),.tx_tpsr(),.tx_tbcr(),.tx_begin_valid(1'b0),.tx_end_valid(1'b0),
-        .tx_begin_ready(),.tx_end_ready(),.tx_owned(),.tx_req_valid(1'b0),
-        .tx_addr(16'h4000),.tx_req_ready(),.tx_rsp_valid(),.tx_rsp_error(),.tx_rdata(),.tx_rsp_ready(1'b0),.clk(clk),.rst(rst),
-        .req_valid(req_valid),.req_write(req_write),.req_word(req_word),.req_port(req_port),
-        .req_wdata(req_wdata),.req_ready(req_ready),.rsp_valid(rsp_valid),.rsp_ready(rsp_ready),
-        .rsp_error(rsp_error),.rsp_rdata(rsp_rdata),.irq(irq),
-        .frame_begin_valid(frame_begin_valid),.frame_begin_ready(frame_begin_ready),
-        .frame_end_valid(frame_end_valid),.frame_end_ready(frame_end_ready),.frame_owned(frame_owned),
-        .frame_req_valid(frame_req_valid),.frame_req_ready(frame_req_ready),
-        .frame_req_write(frame_req_write),.frame_addr(frame_addr),.frame_wdata(frame_wdata),
-        .frame_rsp_valid(frame_rsp_valid),.frame_rsp_error(frame_rsp_error),.frame_rdata(frame_rdata),.frame_rsp_ready(frame_rsp_ready),
-        .frame_fault_valid(fault_valid),.frame_fault_kind(fault_kind),.frame_fault_ready(fault_ready),.frame_commit_valid(commit_valid),.frame_commit_ready(commit_ready),
-        .frame_commit_next_page(commit_next_page),.frame_commit_status(commit_status),.frame_commit_count(commit_count),
-        .rx_pstart(pstart),.rx_pstop(pstop),.rx_bnry(bnry),.rx_curr(curr),
-        .rx_station_mac(station_mac),.rx_allow_broadcast(allow_broadcast),.rx_monitor(monitor),.rx_started(rx_started));
+    generate if(ENABLE_TX)begin:with_tx
+        atlas_ne2000_tx_frontend nic(
+            .result_valid(tx_result_valid),.result_ready(tx_result_ready),.result(tx_result),.frame_len(tx_frame_len),
+            .read_req(tx_read_req),.read_index(tx_read_index),.read_ready(tx_read_ready),
+            .read_valid(tx_read_valid),.read_error(tx_read_error),.read_byte(tx_read_byte),
+            .result_ticket(tx_result_ticket),.complete_valid(tx_complete_valid),.complete_ok(tx_complete_ok),
+            .complete_ticket(tx_complete_ticket),.complete_ready(tx_complete_ready),.complete_accepted(tx_complete_accepted),
+            .clk(clk),.rst(rst),
+            .req_valid(req_valid),.req_write(req_write),.req_word(req_word),.req_port(req_port),
+            .req_wdata(req_wdata),.req_ready(req_ready),.rsp_valid(rsp_valid),.rsp_ready(rsp_ready),
+            .rsp_error(rsp_error),.rsp_rdata(rsp_rdata),.irq(irq),
+            .frame_begin_valid(frame_begin_valid),.frame_begin_ready(frame_begin_ready),
+            .frame_end_valid(frame_end_valid),.frame_end_ready(frame_end_ready),.frame_owned(frame_owned),
+            .frame_req_valid(frame_req_valid),.frame_req_ready(frame_req_ready),
+            .frame_req_write(frame_req_write),.frame_addr(frame_addr),.frame_wdata(frame_wdata),
+            .frame_rsp_valid(frame_rsp_valid),.frame_rsp_error(frame_rsp_error),.frame_rdata(frame_rdata),.frame_rsp_ready(frame_rsp_ready),
+            .frame_fault_valid(fault_valid),.frame_fault_kind(fault_kind),.frame_fault_ready(fault_ready),.frame_commit_valid(commit_valid),.frame_commit_ready(commit_ready),
+            .frame_commit_next_page(commit_next_page),.frame_commit_status(commit_status),.frame_commit_count(commit_count),
+            .rx_pstart(pstart),.rx_pstop(pstop),.rx_bnry(bnry),.rx_curr(curr),
+            .rx_station_mac(station_mac),.rx_allow_broadcast(allow_broadcast),.rx_monitor(monitor),.rx_started(rx_started));
+    end else begin:rx_only
+        atlas_ne2000_probe #(.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1)) nic(
+            .tx_ticket(),.tx_armed(),.tx_snapshot_valid(1'b0),.tx_snapshot_ok(1'b0),
+            .tx_snapshot_ticket(64'b0),.tx_snapshot_ready(),.tx_snapshot_accepted(),
+            .tx_complete_valid(1'b0),.tx_complete_ok(1'b0),.tx_complete_ticket(64'b0),
+            .tx_complete_ready(),.tx_complete_accepted(),
+            .tx_admit_ready(1'b0),.tx_pending(),.tx_cancel_now(),.tx_reserved(),.tx_tpsr(),.tx_tbcr(),.tx_begin_valid(1'b0),.tx_end_valid(1'b0),
+            .tx_begin_ready(),.tx_end_ready(),.tx_owned(),.tx_req_valid(1'b0),
+            .tx_addr(16'h4000),.tx_req_ready(),.tx_rsp_valid(),.tx_rsp_error(),.tx_rdata(),.tx_rsp_ready(1'b0),.clk(clk),.rst(rst),
+            .req_valid(req_valid),.req_write(req_write),.req_word(req_word),.req_port(req_port),
+            .req_wdata(req_wdata),.req_ready(req_ready),.rsp_valid(rsp_valid),.rsp_ready(rsp_ready),
+            .rsp_error(rsp_error),.rsp_rdata(rsp_rdata),.irq(irq),
+            .frame_begin_valid(frame_begin_valid),.frame_begin_ready(frame_begin_ready),
+            .frame_end_valid(frame_end_valid),.frame_end_ready(frame_end_ready),.frame_owned(frame_owned),
+            .frame_req_valid(frame_req_valid),.frame_req_ready(frame_req_ready),
+            .frame_req_write(frame_req_write),.frame_addr(frame_addr),.frame_wdata(frame_wdata),
+            .frame_rsp_valid(frame_rsp_valid),.frame_rsp_error(frame_rsp_error),.frame_rdata(frame_rdata),.frame_rsp_ready(frame_rsp_ready),
+            .frame_fault_valid(fault_valid),.frame_fault_kind(fault_kind),.frame_fault_ready(fault_ready),.frame_commit_valid(commit_valid),.frame_commit_ready(commit_ready),
+            .frame_commit_next_page(commit_next_page),.frame_commit_status(commit_status),.frame_commit_count(commit_count),
+            .rx_pstart(pstart),.rx_pstop(pstop),.rx_bnry(bnry),.rx_curr(curr),
+            .rx_station_mac(station_mac),.rx_allow_broadcast(allow_broadcast),.rx_monitor(monitor),.rx_started(rx_started));
+        assign tx_result_valid=0,tx_result=0,tx_frame_len=0,tx_read_ready=0,
+            tx_read_valid=0,tx_read_error=0,tx_read_byte=0,tx_result_ticket=0,
+            tx_complete_ready=0,tx_complete_accepted=0;
+    end endgenerate
 
     assign done_valid=!rst&&(state==REJECT||(state==ACTIVE&&writer_done_valid));
     assign writer_done_ready=!rst&&state==ACTIVE&&done_ready;

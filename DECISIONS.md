@@ -245,3 +245,13 @@ is a guest TXE without host ticket/payload exposure. Cancel
 and accepted completion invalidate read/result handshakes
 on the same edge; pending ticket may survive private result
 release until later matching completion.
+
+### M6n1d — compose rather than duplicate packet memory
+Keep the tested RX-only default and opt in to a TX-capable probe
+via the existing standalone TX wrapper. Private RX/TX stages
+are distinct, all DMA and commits act on the same packet SRAM.
+Increase combined default RX claim wait budget to 8192 clocks
+to cover a maximum-length TX copy while preserving a finite
+timeout for undrained CPU responses. TX consumer readiness is
+not an SRAM lease; no host or wire authorization follows from
+local readiness.

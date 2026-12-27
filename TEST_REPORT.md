@@ -1600,3 +1600,47 @@ constant-select/unique-case warnings. Book 235 local links,
 42 basic Mermaid structures, 20 chapters checked. Combined
 actual RX/TX frontend, offline host endpoint and global
 address/IRQ integration not yet implemented; no physical action.
+
+## 2026-12-27 — M6n1d combined actual local RX/TX frontend
+
+`Tools/test_ne2000_full_frontend.py`: 135,359 checked conditions.
+Actual guest register and Remote DMA accesses, no direct data
+injection into SRAM, independent Python zlib FCS packet oracle.
+60-byte RX already staged during maximum 1514-byte TX copy waits
+for the real SRAM lease, then actual PRX/CURR/RSR publication;
+new RX during reservation rejects busy. RX commits while TX result
+held; full original TX bytes checked before and after guest DMA
+overwrite; matching success completion and independent PRX/PTX
+W1C. A held TXP response delays copy and RX claim expires at
+8192..8200 test clocks, no spurious RX event; drain response,
+resume copy; actual RX writer blocks matched TX failure completion
+until lease frees, PRX/TXE independent. Shared reset midcopy
+cancels both stages, retained SRAM checked. Post-reset actual
+CPU TXP and RX claim on same edge, CPU wins, RX then commits.
+Full 16 KiB guest SRAM readback four times; original and rewritten
+TX bytes, RX header/FCS, untouched bytes all compared. RED scaffold
+with inert TX ports rejected actual TXP; four mutants rejected:
+TX disabled, short 4096-clock claim budget, disconnected completion,
+disconnected RX publication. No network or physical hardware access.
+
+Identical actual RX suite in default and opt-in TX modes:
+72 offline frames and 1,921,619 checks each, including full 16 KiB
+readback per frame; continuous assertions reject any unsolicited
+TX result/read/status exposure, default TX ready held zero.
+Fresh standalone TX 10/287,409 and injected stage error 49,277.
+Probe 75,832/268,969, lease SRAM 172,145, RX plan 129,944,
+staging 432/521,385, writer 37/1,054,463; actual publication
+37/1,058,388 and fault 51/1,406,373 plus 85/65,748 guard;
+TX plan 512,126, isolated snapshot 42/1,350,088, reservation
+51,286, ticket 49,540 all PASS.
+
+Generic Yosys check walks hierarchy by instance (not just module
+definitions), verifies exactly two 8192x8 packet SRAM lanes plus
+two 1514x8 private stages, all one clocked read/write each,
+uninitialized SRAM, no latches, all eight prior memory shapes
+also PASS. Synthetic duplicate of same NIC module rejected.
+Python NIC 8/9, Hack 12 and map 9 PASS. Full test_hack_rtl.py
+exit 0 with pre-existing Icarus constant-select/unique-case
+warnings. Book 237 local links and 43 basic Mermaid structures,
+20 chapters checked. Host endpoint, live transport, canonical
+MMIO/global IRQ, Quartus mapping and hardware timing remain open.

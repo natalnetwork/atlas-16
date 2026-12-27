@@ -40,28 +40,37 @@ def check_rx_stage(data,top="atlas_ne2000_rx_stage"):
         raise ValueError(f"incompatible staging memory shape {actual}")
     return "PASS 1514x8 payload memory, one clocked read and one clocked write"
 
-def check_rx_frontend(data):
+def check_rx_frontend(data,payload_count=1,top="atlas_ne2000_rx_frontend"):
     memories={}
-    for name,module in data["modules"].items():
-        for cellname,cell in module["cells"].items():
+    modules=data["modules"]
+    # Count instantiated memories, not just unique module definitions.
+    # Otherwise a second instance of the same NIC would be invisible.
+    def visit(name,path):
+        for cellname,cell in modules[name]["cells"].items():
+            cellpath=f"{path}.{cellname}"
+            if cell["type"] in modules:
+                visit(cell["type"],cellpath)
+                continue
             if cell["type"] in ("$dlatch","$adlatch"):
-                raise ValueError(f"{name}.{cellname}: inferred latch")
+                raise ValueError(f"{cellpath}: inferred latch")
             if cell["type"]!="$mem_v2":
                 continue
             p=cell["parameters"]
             if cellname in ("ram_lo","ram_hi","payload"):
                 want={**EXPECTED,"SIZE":1514 if cellname=="payload" else 8192}
                 actual={k:int(p[k],2) for k in want}
-                if actual!=want or set(p["INIT"])!={"x"} or cellname in memories:
-                    raise ValueError(f"{name}.{cellname}: incompatible memory shape {actual}")
-                memories[cellname]=actual
+                if actual!=want or set(p["INIT"])!={"x"} or cellpath in memories:
+                    raise ValueError(f"{cellpath}: incompatible memory shape {actual}")
+                memories[cellpath]=cellname
             elif int(p["SIZE"],2)>16:
                 # The probe already has two 16-entry register arrays and
                 # a small constant PROM lookup; no other large memory.
-                raise ValueError(f"{name}.{cellname}: unexpected large memory")
-    if set(memories)!={"ram_lo","ram_hi","payload"}:
-        raise ValueError(f"missing frontend memories: {memories.keys()}")
-    return "PASS composed RX frontend: two 8192x8 lanes and 1514x8 stage, no latches"
+                raise ValueError(f"{cellpath}: unexpected large memory")
+    visit(top,top)
+    names=sorted(memories.values())
+    if names!=sorted(["ram_lo","ram_hi"]+["payload"]*payload_count):
+        raise ValueError(f"incorrect frontend memories: {memories.keys()}")
+    return f"PASS composed frontend: two 8192x8 lanes and {payload_count} 1514x8 stage(s), no latches"
 
 
 def main():
@@ -75,7 +84,12 @@ def main():
     parser.add_argument("--tx-snapshot",action="store_true",help="collect standalone TX snapshot memory")
     parser.add_argument("--enable-tx",action="store_true",help="collect optional TX reservation and byte lease")
     parser.add_argument("--tx-frontend",action="store_true",help="collect composed TX frontend")
+    parser.add_argument("--full-frontend",action="store_true",help="collect combined RX/TX frontend")
     args=parser.parse_args()
+    if args.full_frontend:
+        if any((args.enable_frame,args.enable_rx_commit,args.rx_stage,args.rx_frontend,args.tx_snapshot,args.enable_tx,args.tx_frontend)):
+            parser.error("select independent combined frontend mode")
+        args.rx_frontend=True
     if args.tx_frontend and any((args.enable_frame,args.enable_rx_commit,args.rx_stage,args.rx_frontend,args.tx_snapshot,args.enable_tx)):
         parser.error("select independent TX frontend mode")
     if args.enable_tx and any((args.enable_frame,args.enable_rx_commit,args.rx_stage,args.rx_frontend,args.tx_snapshot)):
@@ -96,11 +110,15 @@ def main():
         if args.rx_frontend:
             sources.extend(ROOT/"Hardware"/(name+".sv") for name in
                 ("atlas_ne2000_rx_stage","atlas_ne2000_rx_writer","atlas_ne2000_rx_plan","atlas_ne2000_probe"))
+        if args.full_frontend:
+            sources.extend(ROOT/"Hardware"/(name+".sv") for name in
+                ("atlas_ne2000_tx_frontend","atlas_ne2000_tx_snapshot","atlas_ne2000_tx_plan"))
         files=" ".join(f'"{p.resolve()}"' for p in sources)
         command=(f'read_verilog -sv {files}; '+
                  ('chparam -set ENABLE_FRAME 1 atlas_ne2000_probe; ' if args.enable_frame or args.enable_rx_commit or args.enable_tx else '')+
                  ('chparam -set ENABLE_RX_COMMIT 1 atlas_ne2000_probe; ' if args.enable_rx_commit or args.enable_tx else '')+
                  ('chparam -set ENABLE_TX 1 atlas_ne2000_probe; ' if args.enable_tx else '')+
+                 ('chparam -set ENABLE_TX 1 atlas_ne2000_rx_frontend; ' if args.full_frontend else '')+
                  f'hierarchy -top {top}; proc; opt; memory -nomap; '
                  f'opt; check -assert; write_json "{out}"')
         subprocess.run([args.yosys,"-Q","-T","-q","-p",command],cwd=ROOT,check=True)
@@ -113,7 +131,8 @@ def main():
             for module in data["modules"].values():
                 assert not any(c["type"] in ("$dlatch","$adlatch") for c in module["cells"].values())
             print(check_shape(data)+"; TX-enabled probe has no latches")
-        elif args.tx_frontend:print(check_rx_frontend(data).replace("RX frontend","TX frontend"))
+        elif args.tx_frontend:print(check_rx_frontend(data,top=top))
+        elif args.full_frontend:print(check_rx_frontend(data,2))
         else:print((check_rx_frontend if args.rx_frontend else check_rx_stage if args.rx_stage else check_shape)(data))
 
 if __name__=="__main__":main()

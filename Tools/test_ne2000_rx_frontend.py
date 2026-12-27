@@ -86,6 +86,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--iverilog-root",type=Path)
     parser.add_argument("--source",type=Path,default=ROOT/"Hardware/atlas_ne2000_rx_frontend.sv")
+    parser.add_argument("--enable-tx",action="store_true",help="exercise same RX suite in combined configuration")
     args=parser.parse_args()
     if args.iverilog_root:
         tool=args.iverilog_root.resolve();lib=tool/"lib/x86_64-linux-gnu/ivl"
@@ -95,8 +96,8 @@ def main():
         if not cc[0] or not vv[0]:parser.error("Icarus required")
     with tempfile.TemporaryDirectory() as d:
         d=Path(d);rows=generate(d/"vectors")
-        subprocess.run(cc+["-g2012","-s","tb_ne2000_rx_frontend","-o",str(d/"frontend"),str(args.source),
+        subprocess.run(cc+["-g2012","-s","tb_ne2000_rx_frontend","-P",f"tb_ne2000_rx_frontend.ENABLE_TX={int(args.enable_tx)}","-o",str(d/"frontend"),str(args.source),
           *[str(ROOT/"Hardware"/x) for x in ("atlas_ne2000_probe.sv","atlas_ne2000_rx_stage.sv",
-          "atlas_ne2000_rx_plan.sv","atlas_ne2000_rx_writer.sv","tb_ne2000_rx_frontend.sv")]],check=True)
+          "atlas_ne2000_rx_plan.sv","atlas_ne2000_rx_writer.sv","atlas_ne2000_tx_frontend.sv","atlas_ne2000_tx_plan.sv","atlas_ne2000_tx_snapshot.sv","tb_ne2000_rx_frontend.sv")]],check=True)
         subprocess.run(vv+[str(d/"frontend"),f"+vectors={d/'vectors'}",f"+rows={rows}"],check=True)
 if __name__=="__main__":main()

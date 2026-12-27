@@ -6933,10 +6933,66 @@ einen Antwortfehler an der tatsächlichen Kopierschnittstelle:
 bestätigen TXE ohne freigegebene Teilkopie.
 
 Der lokale Sende-Lebenszyklus ist damit für den
-implementierten Teilumfang geschlossen. Die gemeinsame
-Komposition mit dem vollständigen RX-Schreiber, der
-HPS-Transport und die physische Ethernet-Übertragung
-sind weiterhin offen.
+implementierten Teilumfang geschlossen.
+
+### 18.3.3 Gemeinsamer Paket-SRAM für Empfang und Senden
+
+Im [gemeinsamen Frontend](../Hardware/atlas_ne2000_rx_frontend.sv)
+schaltet der generische Parameter `ENABLE_TX=1` den
+Sendezweig zu. Standardmäßig bleibt dieser deaktiviert.
+Es existiert nur **ein** NIC-Registersatz und ein
+Paket-SRAM, bestehend aus zwei je 8192 Byte großen
+Speicherbänken. Zwei private Pufferspeicher zu jeweils
+1514 Byte erlauben Empfang und Senden, ohne für die
+gesamte Dauer des Datenaustauschs den NIC-SRAM zu belegen.
+
+```mermaid
+flowchart TD
+  H["Lokale Framequelle"] --> R["Privater RX-Puffer: 1514 Bytes"]
+  R --> W["RX-Schreiber"]
+  C["Gast: Register und Remote DMA"] --> N["NIC: Register und exklusive SRAM-Lease"]
+  W --> N
+  N <--> S["16 KiB Paket-SRAM: 2 × 8192 × 8"]
+  N --> T["TX-Kopierer"]
+  T --> P["Privater TX-Puffer: 1514 Bytes"]
+  P --> V["Lokaler Verbraucher"]
+  V --> E["Abschlussticket"]
+  E --> N
+```
+
+Der Gast hat Vorrang, falls im selben Takt auch der
+RX-Schreiber die SRAM-Lease anfordert. Ein bereits
+angenommener RX-Frame kann während der TX-Kopie im
+privaten RX-Speicher ankommen, aber nicht gleichzeitig in
+den gemeinsamen NIC-SRAM schreiben. Nach Ende der TX-Kopie
+darf der Schreiber den SRAM beanspruchen. Der Wartezeitgeber
+für den Claim zählt im kombinierten Modus standardmäßig
+8192 Takte: Bei 1514 Bytes braucht die TX-Kopie mehr als
+4096 Takte. Bei 50 MHz entsprächen 8192 Takte 163,84 µs;
+das ist eine rechnerische Wartegrenze, keine gemessene
+Drahtlatenz. Hält der Gast seine TXP-Antwort zu lange fest,
+kann RX mit Ergebnis 5 abbrechen, ohne einen RXE-Interrupt
+zu erzeugen. Ein neuer Empfangsdeskriptor während der
+exklusiven TX-Reservierung wird mit Ergebnis 9 abgelehnt.
+
+Die TX-Kopie kann auch nach Freigabe ihrer Lease unverändert
+beim Verbraucher liegen, während Empfang und Gast neue
+Daten in den ursprünglichen SRAM schreiben. Ein passendes
+TX-Abschlussticket wird bei aktiver RX-Lease erst nach
+deren Freigabe angenommen. PRX, PTX und TXE bleiben
+unabhängige Statusbits, siehe die Registertabelle oben.
+Gemeinsamer Reset bricht beide privaten Transaktionen ab;
+er löscht nicht den Paket-SRAM.
+
+Der [Verbundtest](../Hardware/tb_ne2000_full_frontend.sv)
+prüft 135.359 Bedingungen, einschließlich voller
+SRAM-Rücklesevergleiche, eines 1514-Byte-Sendeframes,
+gleichzeitiger RX-Staging/Claim-Anforderungen, eines
+erzwungenen Claim-Timeouts, TX-Abschluss während RX-Lease,
+Quellüberschreibung und Neustart. Dieselben 72 RX-Fälle
+mit 1.921.619 Prüfungen bestehen in beiden Konfigurationen.
+Der HPS-Transport, die kanonische Atlas-MMIO-/IRQ-Zuordnung
+und physische Ethernet-Übertragung sind weiterhin offen.
 
 ### 18.4 Wie ein Frame in den Ring gelangt
 

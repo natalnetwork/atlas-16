@@ -281,3 +281,12 @@ configuration, verify concurrent staging/claims, CPU polling,
 TX snapshot exposure/consumer wait vs RX writer, shared
 reset/STOP and bounded arbitration. Then offline host endpoint,
 MMIO/IRQ mapping and physical fit/timing.
+
+M6n1d combined actual local RX/TX frontend verified. Next M6n2a:
+define offline host endpoint contract with distinct session identity
+across coordinated reset, FCS-free frame length 60..1514, one bounded
+RX producer and immutable TX consumer. Start with a deterministic
+host-side model and fake transport; prove stale or malformed
+session/ticket messages cannot mutate NIC state. No live ETH0,
+TAP, sockets, global Atlas MMIO or IRQ until the corresponding
+validated transport and integration gates.

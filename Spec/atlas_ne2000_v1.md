@@ -1026,3 +1026,42 @@ raw RX lease on this TX frontend remains a trusted internal
 interface; the production RX-only frontend still uses a
 TX-disabled probe. Composition of actual RX stage and writer
 with this TX frontend is next.
+
+## M6n1d: combined offline receive/transmit frontend
+
+The existing RX scheduler optionally instantiates the actual TX
+frontend instead of the bare receive-only probe via ENABLE_TX=1.
+Default ENABLE_TX=0 preserves the original RX implementation and
+ties all TX outputs to zero. Use named parameters. One NIC register
+bank and the same two 8192-byte SRAM lanes serve CPU, RX and TX;
+each direction has its own private 1514-byte staging RAM. No
+second register/SRAM instance or raw external lease is exposed.
+
+The receive descriptor admission gate still rejects stopped (8)
+or busy (9) NICs before payload. A descriptor already admitted
+before TXP can receive bytes in the separate RX stage during TX
+reservation. The CPU wins an idle-edge arbitration against the
+RX claim; a TX reservation excludes both CPU and RX until copy
+release. The default combined claim bound TX_CLAIM_WAIT_CYCLES is 8192 clocks
+(original CLAIM_WAIT_CYCLES=4096 without TX): a 1514-byte copy takes more than 4096 clocks.
+This is a wait budget, not a promise of service under continuously
+backpressured CPU responses or guest requests. Claim timeout
+returns 5 with no RX error interrupt. A held TX result cannot block
+RX or CPU access after the actual copy lease drains. TX status
+completion waits for a drained RX lease; matching completion then
+publishes PTX/TXE while preserving unrelated RX events. Shared
+reset cancels both stages and retains packet SRAM. This remains a
+single-clock trusted local interface, not a live network endpoint.
+An external endpoint still needs coordinated session identity,
+bounded buffering, validated descriptors and completion provenance.
+
+Acceptance:
+- `python3 Tools/test_ne2000_full_frontend.py`: actual
+  CPU port, independent packet FCS oracle, concurrent RX/TX,
+  maximum TX copy, claim timeout, status ordering and SRAM rereads.
+- `python3 Tools/test_ne2000_rx_frontend.py` and the same command
+  with `--enable-tx`: identical 72-frame receive suite.
+- `python3 Tools/test_ne2000_memory_shape.py --full-frontend`:
+  generic memory collection, two 8192x8 lanes and two 1514x8
+  private memories; one clocked read/write per memory, no latches.
+  Not a Cyclone V mapping or timing sign-off.

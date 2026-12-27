@@ -438,3 +438,10 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   cancellation publish actual guest state or discard snapshot.
 - Verify standalone TX guest status, byte error and full SRAM
   independently of host/network hardware.
+
+### M6n1d — combine local RX/TX
+- Opt-in TX wrapper in actual RX scheduler, default RX-only intact.
+- Shared packet SRAM, private direction-specific stages; bounded
+  claim wait covers max-length TX copy, CPU and lease priority.
+- Verify concurrent RX admission/staging and TX copy, held snapshot,
+  matching completion, timeout, reset and full SRAM contents.
