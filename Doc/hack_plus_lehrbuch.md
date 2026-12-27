@@ -3,17 +3,17 @@
 ### Lehrbuch und Bauanleitung
 
 **Autor:** Sebastian Schwiebert
-**Unterstützung:** KI-Assistent (Claude, Anthropic)
-**Erstellt:** 2026-03-07 | **Aktualisiert:** 2026-04-15
+**Unterstützung:** KI-Assistenten (ursprüngliche Fassung: Claude, Anthropic; technische Fortschreibung: ChatGPT, OpenAI)
+**Erstellt:** 2026-03-07 | **Aktualisiert:** 2026-12-27 (Entwicklungsstand, vor Release 1.0)
 
 **Plattform:**
 - Terasic DE10-Nano (Intel Cyclone V SoC FPGA)
-- MiSTer SDRAM XSD 2.5 (2× AS4C32M16SB-7TCN = 128 MB)
+- HPS-DDR3: exklusiv reservierte 128 MiB (Referenzprofil); XS-D v2.5 als alternative, noch nicht physisch abgenommene Speicheranbindung
 - Intel Quartus Prime 25.1 SC Lite Edition
 - SystemVerilog IEEE 1800-2005
 
-> **Voraussetzung:** Dieses Buch setzt den Abschluss des Kurses
-> *Nand2Tetris* voraus, der im Buch *The Elements of Computing Systems*
+> **Empfehlung:** Für die vertiefte Herleitung der Hack-CPU empfiehlt dieses Buch den Abschluss des Kurses
+> *Nand2Tetris*, der im Buch *The Elements of Computing Systems*
 > von Nisan und Schocken beschrieben ist (im Folgenden: **[N2T]**).<br>
 > Nisan, N. & Schocken, S. (2005/2021). *The Elements of Computing Systems:
 > Building a Modern Computer from First Principles* (2. Aufl.). MIT Press.
@@ -40,7 +40,7 @@ Dieses Buch wäre ohne eine Vorleistung nicht denkbar, die in der Informatikdida
 
 Noam Nisan und Shimon Schocken haben mit *The Elements of Computing Systems: Building a Modern Computer from First Principles* (MIT Press, 2. Auflage 2021) ein Lehrwerk geschaffen, das einen vollständigen Computer — von einzelnen Logikgattern bis hin zu einem lauffähigen Betriebssystem — Schicht für Schicht aufbaut und dabei nie den Faden verliert. Begleitet wird das Buch durch den gleichnamigen Kurs auf Coursera (*Build a Modern Computer from First Principles: From Nand to Tetris*, Part I und Part II), der Lernenden weltweit den Zugang zu diesen Inhalten ermöglicht hat und an Schulen und Universitäten auf allen Kontinenten unterrichtet wird.
 
-Der Hack-Computer — die im Nand2Tetris-Projekt entwickelte 16-Bit-Architektur — bildet das Fundament von Atlas 16. Die Hack-CPU, ihre Instruktionsmenge, das Harvard-Speichermodell und die Memory-Map sind direkt aus dieser Arbeit übernommen und werden im vorliegenden Buch vollständig als solche ausgewiesen. Wer *Elements of Computing Systems* gelesen oder den Coursera-Kurs absolviert hat, wird diese Grundlagen wiedererkennen — das ist gewollt. Atlas 16 setzt dort an, wo Nand2Tetris endet: im Simulator.
+Der Hack-Computer — die im Nand2Tetris-Projekt entwickelte 16-Bit-Architektur — bildet das Fundament von Atlas 16. Die Hack-CPU, ihre Instruktionsmenge, das Harvard-Speichermodell und die Memory-Map sind direkt aus dieser Arbeit übernommen und werden im vorliegenden Buch vollständig als solche ausgewiesen. Wer *Elements of Computing Systems* gelesen oder den Coursera-Kurs absolviert hat, wird diese Grundlagen wiedererkennen — das ist gewollt. Atlas 16 setzt dort an, wo die simulierte Hardware in die physische Implementierung übergeht.
 
 Andere haben den Hack-Computer vor mir in echter Hardware nachgebaut, und auch diese Projekte verdienen Anerkennung. Atlas 16 verfolgt jedoch ein anderes Ziel. Es geht nicht darum, die simulierte Maschine aus dem Buch auf einem FPGA zum Laufen zu bringen. Es geht darum, den Hack-Computer als Ausgangspunkt zu nehmen und von dort aus ein eigenständiges, erweitertes System zu entwickeln — mit Hardware-Sprites, Blitter-DMA, Mehrkanal-Sound, Echtzeituhr und einem vollständigen Software-Stack — und diesen Prozess so zu dokumentieren, dass er lehrbar ist. Nicht als Kuriosität, sondern als ernsthaftes Lehrwerk über digitale Systemarchitektur.
 
@@ -64,235 +64,92 @@ Mein besonderer Dank gilt **Noam Nisan** und **Shimon Schocken** für *The Eleme
 - Über dieses Buch und seine Wurzeln
 - Danksagung
 
----
+> **Lesepfade:** Wer Nand2Tetris kennt, kann direkt mit Kapitel 3 und
+> 16–19 beginnen. Wer noch keine FPGA-Erfahrung hat, beginnt mit Kapitel 1
+> und 4–6. Die Kapitel 1–15 enthalten auch didaktische Entwurfsbeispiele
+> aus der ersten Fassung; sie sind keine unveränderte Bauanleitung für
+> die aktuelle Hardware. Die aktuelle Architektur, Register und
+> Abnahmegrenzen stehen in Kapitel 3, 6 und 16–20. Maßgeblich für
+> Implementierung und Build sind die verlinkten Quellen im Repository,
+> nicht abgeschriebene Listings aus dem Buch.
 
-> **Zwei Lesepfade**
->
-> *Pfad A — ohne Vorkenntnisse:* Lies das Buch von Anfang an. Teil 1
-> liefert alle Grundlagen die du brauchst.
->
-> *Pfad B — Nand2Tetris-Absolvent:* Du kannst Teil 1 überspringen und
-> direkt mit Teil 2, Kapitel 7 einsteigen. Die Kapitel 3–6 sind als
-> kompakte Referenz jederzeit nachschlagbar.
+## Teil I – Grundlagen und Entwicklungsumgebung
+1. [Umgebung einrichten](#1-umgebung-einrichten)
+2. [Motivation und Ziel](#2-motivation-und-ziel)
+3. [Die Hack+-Architektur im Überblick](#3-die-hack-architektur-im-überblick)
+4. [Was ist ein FPGA?](#4-was-ist-ein-fpga)
+5. [Die Hack-CPU in SystemVerilog](#5-die-hack-cpu-in-systemverilog)
+6. [Speicher: RAM, ROM und SDRAM](#6-speicher-ram-rom-und-sdram)
 
----
+## Teil II – Peripherie und Werkzeuge
+7. [VGA- und HDMI-Ausgabe](#7-vga--und-hdmi-ausgabe)
+8. [Grafik-Coprozessor: Sprite Engine + Blitter](#8-grafik-coprozessor-sprite-engine--blitter)
+9. [Sound-Chip und MIDI](#9-sound-chip-und-midi)
+10. [Weitere Peripherie](#10-weitere-peripherie)
+11. [HPS-Bridge und Bootprozess](#11-hps-bridge-und-bootprozess)
+12. [Der Hack+-Assembler](#12-der-hack-assembler-hackasmpy)
+13. [Der VM-Übersetzer](#13-der-vm-übersetzer-vm2asmpy)
+14. [Projektstruktur und Werkzeuge](#14-projektstruktur-und-werkzeuge)
+15. [Atlas 16 und die reale Welt](#15-atlas-16-und-die-reale-welt--erweiterung-durch-arduino)
 
-## Teil 1 — Fundament
+## Teil III – Der aktuelle Atlas 16
+16. [Zeit, Bus und Interrupts](#16-zeit-bus-und-interrupts)
+17. [AtlasOS und erste Programme](#17-atlasos-und-erste-programme)
+18. [Ethernet im Stil der NE2000](#18-ethernet-im-stil-der-ne2000)
+19. [Von der Simulation zum realen Board](#19-von-der-simulation-zum-realen-board)
+20. [Ausblick und Weg zur Version 1.0](#20-ausblick-und-weg-zur-version-10)
 
-*Ziel: Die gedanklichen Werkzeuge für alles was folgt.
-Leser, die eine vollständige Herleitung vom Logikgatter bis zur CPU
-suchen, sei das Werk „The Elements of Computing Systems" von Nisan und
-Schocken (MIT Press, 2021) sowie der gleichnamige Coursera-Kurs empfohlen —
-auf deren Arbeit dieses Buch aufbaut.*
-
-1. Was ist ein Computer? — Das Drei-Ebenen-Modell
-   - Software, Maschinencode, Hardware
-   - Was eine ISA ist und warum sie existiert
-   - Wie Software und Hardware zusammenspielen
-2. Logik als Fundament — Boolesche Algebra und das NAND-Prinzip
-   - Wahrheitstabellen, Gatter, Kombinatorik
-   - NAND als universelles Gatter
-   - Kombinatorische Schaltungen: Addierer, Multiplexer, ALU-Bausteine
-3. Zeit und Zustand — Sequentielle Logik
-   - Das Flip-Flop: Gedächtnis aus Gattern
-   - Register und Zähler
-   - Takt als gemeinsamer Puls
-4. Speicher und Datenfluss
-   - RAM: Adressen, Lesen, Schreiben
-   - Busse und Datenbreite
-   - Von Bits zu Worten
-5. Die ALU — Rechnen in Hardware
-   - Addition, Subtraktion, bitweise Operationen
-   - Steuersignale und Ausgabe-Flags
-   - *(Brücke → Kapitel 7: „Jetzt bauen wir genau das — auf Silizium")*
-
----
-
-## Teil 2 — Der Hack-Computer auf echtem FPGA
-
-*Ziel: Den originalen Hack-Computer in SystemVerilog implementieren,
-auf realer Hardware zum Laufen bringen und programmieren.*
-
-6. Die Hack-Architektur im Überblick
-   - Register A, D, PC — Einfachheit als Designprinzip
-   - Harvard-Architektur und Memory Map
-   - *(Brücke → Kapitel 8: „Vom Simulator in den Chip")*
-7. Was ist ein FPGA?
-   - 7.1 Von der programmierbaren Logik zum DE10-Nano
-   - 7.2 Von der Simulation zur echten Hardware
-   - 7.3 Aufbau eines FPGA: LUT, BRAM, PLL
-   - 7.4 Wie kommt die Schaltung in den FPGA?
-   - 7.5 Von Hack HDL über VHDL und Verilog zu SystemVerilog
-   - 7.6 Kombinatorische und sequentielle Logik in SystemVerilog
-   - 7.7 Das `logic`-Typ
-8. Der Hack-Kern in SystemVerilog
-   - 8.1 Die Hack-CPU
-   - 8.2 Instruction ROM
-   - 8.3 Data RAM und Framebuffer
-   - 8.4 Der VGA/HDMI-Controller (Stufe A)
-   - 8.5 Das Toplevel: alles zusammen
-9. Der Hack-Kern auf verschiedenen Plattformen
-   - 9.1 Plattformunabhängiger Kern und plattformspezifische Schichten
-   - 9.2 DE10-Nano (Referenzplattform, Quartus, HDMI)
-   - 9.3 DE10-Lite (Quartus, VGA)
-   - 9.4 Tang Nano 9K / 20K (Gowin/Apicula, HDMI)
-   - 9.5 ULX3S (ECP5/Project Trellis, GPDI)
-   - 9.6 iCEBreaker (iCE40/yosys+nextpnr, PMOD-VGA)
-   - 9.7 PYNQ-Z2 / Zybo Z7 (Zynq/Vivado, HDMI)
-   - 9.8 QMTech DE10-Nano Clone
-10. Hack-Assembly — die Maschinensprache
-    - 10.1 A-Instruktion und C-Instruktion im Detail
-    - 10.2 Symbole, Labels und der Assembler
-    - 10.3 *(Brücke → „Warum wir eine Sprache brauchen")*
-    - 10.4 Fallstudie: Tetris in Hack-Assembly
-11. Jack — Hochsprache des Hack-Systems
-    - 11.1 Die Jack-Sprache im Überblick
-    - 11.2 Die Hack-Standardbibliothek
-    - 11.3 Fallstudie: Breakout in Jack
-    - 11.4 *(Brücke → „Jack ist ein Zwischenschritt — Atlas Python ist das Ziel")*
-
----
-
-## Teil 3 — Die Hack+-Architektur: Atlas 16
-
-*Ziel: Den Hack-Kern zu einem vollständigen Heimcomputer erweitern.
-Die Hack-ISA bleibt unverändert — alle Erweiterungen erfolgen
-ausschließlich über Memory-Mapped IO.*
-
-12. Von Hack zu Hack+ — Erweiterungsprinzipien
-    - Warum kein ISA-Eingriff: Kompatibilität als oberstes Gebot
-    - Memory-Mapped IO als Erweiterungsbus
-    - Die vollständige Hack+-Memory-Map
-    - Board-Klassen: was geht wo
-
-**Klasse B — Boards ohne SoC**
-*(ULX3S, Tang Nano 20K — VGA 8bpp, Sprites, Sound, UART)*
-
-13. Farbe: VGA 8bpp und der erweiterte Framebuffer
-14. Sprite Engine — Hardware-Sprites in 16×16 @ 8bpp
-15. Sound-Chip — Square Wave, PCM und Mehrkanal-Audio
-16. UART — serielle Kommunikation
-
-**Klasse C — SoC-Boards**
-*(DE10-Nano, PYNQ-Z2, Zybo Z7 — volles Atlas 16)*
-
-17. SDRAM-Controller und Speicher-Arbiter
-18. Blitter-DMA — Hardware-Grafikbeschleunigung
-19. MIDI-Empfänger
-20. RTC, Timer und Bank-Controller
-21. HPS-Bridge und Bootprozess (DE10-Nano)
-22. PS-Bridge (Zynq-Boards: PYNQ-Z2, Zybo Z7)
-
-**Software-Stack**
-
-23. Der Hack+-Assembler (`hackasm.py`)
-24. Der VM-Übersetzer (`vm2asm.py`)
-25. Atlas Python — warum eine neue Sprache?
-    - *(Brücke → „Warum nicht echtes Python, warum nicht Jack?")*
-    - Deterministisch, statisch analysierbar, hardware-nah
-    - Keine dynamischen Seiteneffekte
-26. Atlas Python — Sprache und Compiler
-    - Syntax, Typen, Module
-    - Compiler-Pipeline: Atlas Python → VM → Hack+-Assembly
-    - Hardwarezugriff: Sprites, Sound, UART, RTC
-
----
-
-## Teil 4 — Das Atlas 16 Betriebssystem
-
-*Ziel: Ein echtes Betriebssystem für den Atlas 16.*
-
-27. OS-Architektur — *(Brücke → „Was ein OS für Atlas 16 bedeutet")*
-28. Speicherverwaltung und Bank-Controller
-29. Gerätetreiber: Video, Sound, UART, RTC
-30. Prozesse und einfaches Multitasking
-31. Dateisystem über HPS/PS-Bridge
-32. Die Atlas Shell
-33. Anwendungen für das Atlas 16 OS
-
----
-
-## Ausblick: Was kommt danach?
-
-- Die FPU als optionale Erweiterung
-  *(Wenn nach OS-Implementierung noch Ressourcen frei sind:
-  optionaler Coprozessor analog zum 387 — einbauen wer will,
-  weglassen wer nicht braucht)*
-- Portierungen auf neue Boards
-- Die Atlas 16 Community
-
----
-
-**Anhänge**
-- A: Hack+-Assembly Referenz (vollständige Instruktionsmenge)
-- B: Atlas Python Sprachreferenz
-- C: Vollständige Memory Map
-- D: Literatur (APA)
-- E: Glossar
+- Literatur und Quellen
 
 ---
 
 # 1 Umgebung einrichten
 
 Bevor wir die erste Logikgatter-Erklärung lesen, richten wir die Arbeitsumgebung
-vollständig ein. Dieses Kapitel führt dich in einer Sitzung vom leeren Schreibtisch
-zum leuchtenden HDMI-Bild auf dem Monitor. Danach musst du kein Werkzeug mehr
-installieren — der Rest des Buches ist reines Handwerk.
+vollständig ein. Dieses Kapitel führt dich vom leeren Schreibtisch zur ersten Offline-Simulation
+und erklärt, welche Werkzeuge für die spätere physische Abnahme benötigt werden.
 
 ## 1.1 Benötigte Hardware
 
 | Komponente | Hinweis |
 |------------|---------|
 | Terasic DE10-Nano | Referenzplattform dieses Buches |
-| Micro-SD-Karte, ≥ 8 GB | Für das Angstrom Linux-Image |
+| Micro-SD-Karte, ≥ 8 GB | Für das getrennte Atlas16-HPS-Bootmedium |
 | Micro-SD-Kartenleser | Zum Flashen vom PC aus |
 | USB-Kabel Typ A → Micro-B | Für den eingebauten USB Blaster II |
 | HDMI-Kabel + Monitor | Zum Verifizieren der FPGA-Ausgabe |
 | Netzwerkkabel (Ethernet) | SSH-Zugang zum HPS |
 
-Das SDRAM-Erweiterungsboard (GPIO0, 2× AS4C32M16SB, 128 MB) wird erst ab
-Kapitel 7 (Speicher) benötigt und kann zunächst weggelassen werden.
+Ein externes SDRAM-Modul ist für das aktuelle HPS-DDR-Profil nicht nötig.
+Für Experimente mit der alternativen XS-D-Anbindung siehe Kapitel 6.
 
-## 1.2 Terasic Angstrom Linux — Pflichtvoraussetzung
+## 1.2 Atlas16-HPS-Bootmedium
 
-Der Atlas 16 setzt auf dem DE10-Nano das offizielle **Angstrom Linux von Terasic**
-voraus. Dieses Image konfiguriert beim Boot automatisch den HDMI-Transmitter
-ADV7513 — ohne diesen Schritt bleibt der HDMI-Ausgang stumm, unabhängig davon
-wie korrekt der FPGA-Bitstream ist.
+Der Cortex-A9 des DE10-Nano startet ein Linux für die technischen
+Host-Dienste. AtlasOS selbst läuft als Hack+-Programm im FPGA.
+Die beiden Systeme sind nicht dasselbe. Die ältere Idee eines
+unveränderten Terasic-Angstrom-Images ist nicht mehr Voraussetzung
+für die aktuelle Architektur. Das erprobte Diagnoseprofil nutzt
+einen separaten Atlas-Bootdatenträger mit einem Linux-/U-Boot-Unterbau,
+aus dem MiSTer-Projekt abgeleitet; die Herkunft des Unterbaus bleibt
+sichtbar. Das Atlas16-Branding und die vollständige Gast-ROM sind
+getrennte Arbeitsschritte.
 
-> **Wer MiSTer FPGA, ein anderes Linux oder ein anderes Image installiert hat:**
-> Kaufe eine zweite Micro-SD-Karte und flashe darauf das offizielle Terasic-Image.
-> Die Original-SD-Karte kann unverändert aufbewahrt werden.
+Die SD-Karte mit einem bestehenden System bleibt unverändert. Eine
+neue Karte wird nur mit einem ausdrücklich freigegebenen, zum Board
+und Bitstream passenden Image beschrieben. Vorher Zielgerät, Größe
+und Prüfsumme kontrollieren. Kein generischer Schreibbefehl auf
+`/dev/sdX`: ein falsches Ziel würde die Festplatte überschreiben.
 
-**Image herunterladen:**
-Terasic-Website → DE10-Nano Produktseite → Tab *Resource & Design* →
-*DE10-Nano System CD* → Angstrom Linux Image
-(`de10-nano-image-Angstrom-*.sdimg.tgz`)
+Der HPS reserviert einen festen 128-MiB-Bereich außerhalb seines
+Linux-Arbeitsspeichers. Die FPGA-Seite bleibt bis zur Überprüfung
+von Bootprofil, Build-Identität, Bridge-Zustand und Speicherreservierung
+gesperrt. Die HDMI-Initialisierung gehört zum jeweiligen FPGA-Profil.
+Ein laufender SSH-Dienst oder Login allein beweist weder einen
+konfigurierten FPGA noch einen sicheren DDR-Zugriff.
 
-**Image flashen unter Linux / macOS:**
-```bash
-# sdX durch den korrekten Gerätepfad ersetzen (z.B. /dev/sdb oder /dev/disk2)
-# ACHTUNG: falscher Pfad überschreibt die eigene Festplatte — zweimal prüfen!
-gunzip -c de10-nano-image-Angstrom-*.sdimg.tgz | sudo dd of=/dev/sdX bs=4M status=progress
-sync
-```
-
-**Image flashen unter Windows:**
-Balena Etcher verwenden (kostenlos, balena.io/etcher). `.tgz` erst entpacken,
-dann die `.sdimg`-Datei als Quelle auswählen.
-
-**Erster Boot:**
-Micro-SD in den DE10-Nano einlegen, Ethernet-Kabel anschließen, Strom anlegen.
-Nach ca. 30 Sekunden ist das Board per SSH erreichbar:
-
-```bash
-ssh root@<IP-Adresse>    # kein Passwort erforderlich
-# oder per Hostname (falls im Router konfiguriert):
-ssh root@de10-nano
-```
-
-Die IP-Adresse findest du in der DHCP-Tabelle deines Routers oder mit
-`nmap -sn 192.168.x.0/24`.
+Der aktuelle Vollsystem-Build ist noch **nicht** zum Laden freigegeben
+(siehe Kapitel 19). Starte hier zunächst die Offline-Runtime.
 
 ## 1.3 Quartus Prime 25.1 SC Lite — FPGA-Toolchain
 
@@ -364,30 +221,19 @@ gtkwave dump.vcd
 Icarus Verilog und GTKWave sind Open Source und auf allen Plattformen verfügbar.
 Sie ersetzen ModelSim für einfache RTL-Simulationen.
 
-## 1.6 Erster Test: HDMI-Bild verifizieren
+## 1.6 Erster Test: die Offline-Runtime
 
-Sobald Quartus installiert und der DE10-Nano mit dem Angstrom-Image gestartet
-ist, verifizieren wir die gesamte Kette mit einem einzigen Befehl.
+Öffne [Classic Runtime 0.1](../Software/simulator/Atlas-16-Classic-Runtime-0.1.html)
+als lokale HTML-Datei (herunterladen und im Browser öffnen).
+Wähle die Demonstration „21 + 21“, führe 100 Schritte aus und
+kontrolliere RAM[0] = 42 (0x002A). Ein Schritt ist eine *retirierte
+Instruktion*, nicht ein FPGA-Takt. Anschließend lade und untersuche
+ein eigenes kleines Hack-Assembly-Programm.
 
-**Schritt 1:** USB-Kabel (Typ A → Micro-B) vom PC an den **USB Blaster II**
-Anschluss des DE10-Nano anschließen (der Micro-USB-Port neben dem JTAG-Header,
-*nicht* der USB-OTG-Port).
-
-**Schritt 2:** HDMI-Kabel zwischen DE10-Nano und Monitor anschließen.
-
-**Schritt 3:** Den Stage-A-Testbitstream auf den FPGA laden:
-
-```bash
-quartus_pgm -c "DE-SoC" -m JTAG -o "p;Hardware/stage_a/output_files/atlas16_a.sof@2"
-```
-
-Erscheint ein weißes Bild auf dem Monitor, ist die Umgebung vollständig
-funktionsfähig. Das Angstrom-Linux übernimmt nach wenigen Sekunden wieder
-die Bildschirmausgabe — das ist normal.
-
-> **Kein Bild?** Prüfe: (1) USB-Blaster erkannt (`quartus_pgm --list`),
-> (2) Angstrom Linux läuft (SSH-Verbindung möglich), (3) HDMI-Kabel steckt
-> am richtigen Port.
+Für die weiterführende native ROM siehe Kapitel 17. Erst danach
+folgt der echte FPGA-Test (Kapitel 19), mit dem geprüften Quartus-Projekt
+und einem positiven Timing-Bericht. Ein schwarzer oder weißer Monitor
+allein ist kein Nachweis eines laufenden Computers.
 
 ---
 
@@ -425,14 +271,14 @@ graph LR
 ```
 
 **Was sich ändert:**
-- Hack läuft nicht mehr im Simulator, sondern auf echtem FPGA-Silizium
+- Ziel ist der Betrieb auf echtem FPGA-Silizium; derzeit laufen funktionale und RTL-Simulationen sowie separate Board-Diagnosen
 - Der Bildschirm hat 256 Farben statt 2
 - Hardware-Sprites ermöglichen flüssige Spielgrafik
 - Sounds werden über echte Audioausgabe ausgegeben
 - MIDI-Unterstützung und PCM-Samples
 
 **Was sich nicht ändert:**
-- Die CPU ist identisch zum Original-Hack
+- Classic bewahrt die originale Hack-ISA und ALU-Semantik; Hack+ ergänzt Wartezustände und präzise Interrupts
 - Originale Hack-Programme laufen unverändert (Kompatibilitätsmodus)
 - Das Prinzip der Memory-Mapped IO bleibt erhalten
 - Die Architektur bleibt verständlich und lehrreich
@@ -453,47 +299,53 @@ Nach dem Durcharbeiten dieses Buches wirst du:
 
 ## 3.1 Gesamtarchitektur
 
-Der Atlas 16 besteht aus zwei Teilen, die auf demselben Chip (DE10-Nano) leben:
+Das Herzstück ist die ursprüngliche Hack-Rechenarchitektur. Der HPS
+liefert kontrollierten Zugriff auf die Außenwelt und den großen Speicher;
+er führt nicht die AtlasOS-Maschinensprache aus.
 
 ```mermaid
-graph TB
-    ETH([Ethernet]) -->|SSH / SCP| HPS
-
-    subgraph HPS ["HPS – ARM Cortex-A9 / Linux"]
-        SSH[SSH-Server]
-        ASM[Assembler]
-        LOADER[Programm-Loader]
-        RTC_S[Zeitservice]
-    end
-
-    HPS <-->|"HPS-FPGA\nLightweight Bridge"| MBOX
-
-    subgraph FPGA ["FPGA – Intel Cyclone V"]
-        CPU[Hack+ CPU]
-        ROM[Instruction ROM]
-        RAM["Data RAM\n16 KB"]
-        MBOX[HPS Mailbox]
-        VGA[VGA-Controller]
-        SPR[Sprite Engine]
-        BLIT[Blitter]
-        SND["Sound-Chip\n(Square Wave + PCM + MIDI)"]
-        UART[UART]
-        BANK[Bank-Controller]
-    end
-
-    FPGA <-->|"GPIO0 Header"| SDRAM[("SDRAM\n128 MB")]
-    VGA -->|HDMI| MON([Monitor])
-    SND -->|Audio| AUD([Lautsprecher])
+flowchart TB
+  subgraph FPGA["FPGA – Cyclone V"]
+    CPU["Hack / Hack+ CPU"] --> ROM["Instruktions-ROM"]
+    CPU <--> RAM["32 KiB RAM + 16 KiB Mono-Framebuffer (M10K)"]
+    CPU <--> MMIO["MMIO-Decoder"]
+    MMIO <--> BANK["Bankfenster"]
+    MMIO <--> IRQ["IRQ-Controller"]
+    MMIO --> BLIT["Blitter"]
+    MMIO --> VIDEO["Video-Prefetch"]
+    MMIO --> SPR["Sprite-Engine"]
+    MMIO --> AUDIO["Sound / PCM"]
+    BANK <--> ARB["5-Master-Burst-Arbiter"]
+    BLIT <--> ARB
+    VIDEO <--> ARB
+    SPR <--> ARB
+    AUDIO <--> ARB
+    ARB <--> GUARD["DDR-Guard / Backend"]
+    VIDEO --> HDMI["HDMI-Ausgabe"]
+    SPR --> HDMI
+    AUDIO --> HDMI
+    MMIO <--> IO["UART, Timer, RTC, Eingabe, Sektorpuffer"]
+    MMIO <--> NIC["NE2000 (Entwurf)"]
+  end
+  subgraph HPS["ARM Cortex-A9 / Linux"]
+    HOST["Kontrollierte Loader-, Medien- und Eingabedienste"]
+    DDR["DDR3: 128 MiB exklusiv für Atlas"]
+    ETH["Ethernet eth0"]
+  end
+  IO <--> HOST
+  GUARD <--> DDR
+  NIC -. "geplant: Frame-Dienst" .-> ETH
 ```
 
-**HPS (Hard Processor System):** Der ARM-Prozessor auf dem Chip läuft
-unter Linux und übernimmt "weiche" Aufgaben: Netzwerkzugang, Dateiablage,
-Assemblierung von Programmen und das Laden in den FPGA.
+Der lokale Speicher und die monochrome Anzeige sind vom externen
+Speicher unabhängig. Der gemeinsame Speicherbus transportiert
+16-Bit-Wörter, nicht CPU-Maschinenbefehle. Der FPGA-HPS-DDR-Guard
+schützt den reservierten Bereich. Die Ethernet-Verbindung ist im
+Diagramm gestrichelt: sie ist ein getesteter *Offline-Entwurf*, noch
+keine synthetisierte oder angeschlossene Netzwerkkarte.
 
-**FPGA:** Hier lebt der eigentliche Atlas 16. Im Gegensatz zu einem
-Mikroprozessor, der vorhandene Schaltungen ausführt, *ist* der FPGA die
-Schaltung — jeder Chip, den wir beschreiben, wird buchstäblich in
-Silizium-Logikzellen synthetisiert.
+Quellen: [Top-Level](../Hardware/atlas16_top.sv),
+[DDR-Backend](HPS_DDR_BACKEND.md), [Speicherkarte](../Spec/memory_map.json).
 
 ## 3.2 Harvard-Architektur
 
@@ -508,53 +360,48 @@ graph LR
     RAM -->|"mem_in (16-bit)"| CPU
 ```
 
-Der Vorteil: CPU kann in einem Taktzyklus gleichzeitig die nächste
-Instruktion aus dem ROM lesen *und* auf den Datenspeicher zugreifen.
-Dies erklärt die elegante Einfachheit der Hack-CPU.
+Der Vorteil ist die Trennung von Instruktions- und Datenpfad. Im aktuellen
+FPGA-Top sind beide Speicher synchron. FETCH und EXECUTE benötigen
+nominal zwei Systemtakte, externe Speicherzugriffe können weitere
+Wartezyklen erfordern. Die architektonische Hack-Semantik bleibt erhalten.
 
 Vergleiche: [N2T] Kapitel 5, Abschnitt 5.4 — *Perspective* erklärt,
 warum Hack Harvard statt Von-Neumann verwendet.
 
 ## 3.3 Memory Map
 
-Alle Peripheriegeräte des Atlas 16 sind über **Memory-Mapped IO** angebunden.
-Das bedeutet: Die CPU "sieht" sie als ganz normale Speicheradressen.
-Ein Schreiben auf Adresse `0x6300` sendet nicht Daten in den RAM,
-sondern stellt die Frequenz des Sound-Chips ein.
+Der Datenadressraum enthält 32.768 **16-Bit-Wörter** (64 KiB).
+Die A-Instruktion stellt eine 15-Bit-Adresse bereit. Ein Wort ist
+zwei Bytes; die folgenden Adressen sind Wortadressen. Hardware
+und Assembler verwenden die kanonische Datei
+[Spec/memory_map.json](../Spec/memory_map.json), derzeit 190
+benannte MMIO-Register. Unbenannte Lücken sind reserviert.
 
-Dieses Konzept wird in [N2T] Kapitel 5, Abschnitt 5.1.6 eingeführt.
+| Wortadresse(n) | Gerät | Modus |
+|---|---|---|
+| 0x0000–0x3FFF | 16.384 RAM-Wörter = 32 KiB | beide |
+| 0x4000–0x5FFF | 8.192 Screen-Wörter = 16 KiB | beide |
+| 0x6000 | Tastatur, nur lesbar | beide |
+| 0x6001–0x600F | Video, Framebuffer-Konfiguration | Hack+ |
+| 0x6100–0x617F | 16 Sprite-Attributblöcke | Hack+ |
+| 0x6200–0x620A | Blitter | Hack+ |
+| 0x6300–0x6331 | Sound/MIDI | Hack+ |
+| 0x6400–0x6401 | UART | Hack+ |
+| 0x6410–0x6415 | RTC | Hack+ |
+| 0x6420–0x6423 | Timer | Hack+ |
+| 0x6430 | BANK_CTRL | Hack+ |
+| 0x6440–0x6442 | Maus | Hack+ |
+| 0x6450–0x6457 | Mailbox-Reservierung (geplant) | Hack+ |
+| 0x6460–0x6463 | Gamepad | Hack+ |
+| 0x6470–0x647F | IRQ-Controller samt Vektoren | Hack+ |
+| 0x6480–0x6486 | Sektortransport | Hack+ |
+| 0x6500–0x651F | reserviert; NE2000-Kandidat, noch nicht zugeteilt | — |
+| 0x7000–0x7FFF | Bankfenster: 4.096 Wörter = 8 KiB | Hack+ |
 
-```mermaid
-graph LR
-    subgraph MEM ["Datenspeicher-Adressraum (16-bit, 0x0000–0x7FFF)"]
-        direction TB
-        A["0x0000–0x3FFF  RAM  (16 KB)  ← Hack-kompatibel"]
-        B["0x4000–0x5FFF  Framebuffer-Fenster  ← Hack-kompatibel"]
-        C["0x6000          Keyboard (read-only)  ← Hack-kompatibel"]
-        D["0x6001–0x6FFF  Peripherie-Register"]
-        E["0x7000–0x7FFF  Bank-Fenster (→ SDRAM)"]
-    end
-```
-
-> **Warum nur bis 0x7FFF?**
-> Die Hack A-Instruction kodiert einen 15-bit Wert (Bit 15 = 0).
-> Das bedeutet, direkt adressierbar sind nur Werte 0–32767 = 0x0000–0x7FFF.
-> Indem wir alle Peripherie unter dieser Grenze platzieren, brauchen wir
-> die CPU nicht zu verändern. Originale Hack-Programme funktionieren weiterhin.
-
-### Peripherie-Übersicht (0x6001–0x6FFF)
-
-| Adresse       | Gerät                         |
-|---------------|-------------------------------|
-| 0x6001–0x600F | VGA-Control + Framebuffer-Ptr |
-| 0x6100–0x617F | Sprite-Attribute (16 Sprites) |
-| 0x6200–0x620A | Blitter                       |
-| 0x6300–0x6331 | Sound + MIDI                  |
-| 0x6400–0x6401 | UART                          |
-| 0x6410–0x6415 | RTC                           |
-| 0x6420–0x6423 | Timer                         |
-| 0x6430        | Bank-Control                  |
-| 0x6450–0x6457 | HPS Mailbox                   |
+Alle Erweiterungen sind im Classic-Modus wirkungslos. Die Tabelle
+beschreibt die Dekodierung; sie bedeutet nicht, dass alle Geräte
+bereits physisch abgenommen sind. Die vollständige generierte
+Registerübersicht findet sich in [MEMORY_MAP.md](../MEMORY_MAP.md).
 
 ---
 
@@ -797,6 +644,8 @@ nötig war. Der Synthesizer entscheidet selbst.
 ---
 
 # 5 Die Hack-CPU in SystemVerilog
+
+> Die folgenden Listings erklären die ursprüngliche Logik. Die tatsächlich verwendete CPU mit synchronem ROM, Hold und Interrupt-Erweiterung steht in [hack_cpu.sv](../Hardware/hack_cpu.sv); siehe Kapitel 16.
 
 ## 5.1 Wiederholung: Was macht die Hack-CPU?
 
@@ -1244,6 +1093,8 @@ Ausführen in Quartus: `Simulation → Run Functional Simulation`
 
 # 6 Speicher: RAM, ROM und SDRAM
 
+> Die ersten Listings illustrieren den ursprünglichen Speicherpfad. Im aktuellen Vollsystem werden RAM und Screen synchron abgebildet; siehe [hack_ram.sv](../Hardware/hack_ram.sv) und Kapitel 6.2.
+
 ## 6.1 Block RAM (BRAM) im FPGA
 
 Der Intel Cyclone V enthält **M10K-Blöcke** — eingebaute Speicher-
@@ -1299,7 +1150,7 @@ endmodule
 // hack_ram.sv — Datenspeicher des Atlas 16
 //
 // Adressraum:
-//   0x0000–0x3FFF  RAM (16 KB, Hack-kompatibel, entspricht [N2T] Kap. 5.2.3)
+//   0x0000–0x3FFF  RAM (32 KiB, Hack-kompatibel, entspricht [N2T] Kap. 5.2.3)
 //   0x4000–0x5FFF  Framebuffer-Fenster (Schreibzugriffe → VGA-Controller)
 //   0x6000         Keyboard (read-only, Hack-kompatibel)
 //   0x6001–0x7FFF  Peripherie-Register (→ Peripherie-Decoder im Toplevel)
@@ -1367,125 +1218,92 @@ endmodule
 
 ## 6.2 SDRAM: Externer Hauptspeicher
 
-128 MB sind zu groß für BRAM — dafür brauchen wir den externen
-SDRAM-Chip auf dem MiSTer-Erweiterungsboard.
+### 6.2.1 SRAM und DRAM
 
-### 6.2.1 Was ist SDRAM?
+Ein FPGA besitzt integrierte Speicherblöcke (M10K beim Cyclone V).
+Diese verhalten sich als statische, synchron angesprochene Speicher,
+eignen sich daher für ROM, RAM, Zeilenpuffer und kleine FIFO-Speicher.
+128 MiB passen nicht in diese Blöcke. DRAM speichert dagegen Bits als
+Ladung und benötigt periodische Auffrischung (Refresh). Zeilen werden
+aktiviert, Spalten adressiert, Daten gelesen oder geschrieben und
+Zeilen wieder geschlossen. Ein Controller muss Wartezeiten, Refresh
+und Datenrichtung korrekt koordinieren.
 
-SDRAM (Synchronous Dynamic RAM) ist fundamentell anders als das
-statische BRAM:
+### 6.2.2 Zwei physische Backends, eine logische Schnittstelle
 
-```mermaid
-graph TB
-    subgraph SDRAM_CELL ["SDRAM-Speicherzelle (1 Bit)"]
-        C["Kondensator\n(hält Ladung = 1 oder 0)"]
-        T["Transistor\n(Zugangsschalter)"]
-    end
-    subgraph SRAM_CELL ["SRAM-Speicherzelle (1 Bit)"]
-        FF["6 Transistoren\n(Flip-Flop-ähnlich)"]
-    end
-```
+Ursprünglich war das XS-D-v2.5-Modul am GPIO0-Header vorgesehen. Es
+besitzt zwei Speicherchips mit gemeinsamem 16-Bit-Datenpfad und
+separater Chipauswahl. Der [XSD-Pinplan](../Spec/XSD_V25_GPIO0.csv)
+und die [Recherche](SDRAM_XSD_V25_RESEARCH.md) dokumentieren
+den alternativen Controller. Physische Fehler bei der Inbetriebnahme
+sind nicht als Nachweis eines funktionierenden Moduls zu interpretieren.
 
-**SDRAM:** Eine Speicherzelle = 1 Transistor + 1 Kondensator.
-Sehr kompakt → viel Speicher auf kleiner Fläche → 128 MB möglich.
-
-**Nachteil:** Der Kondensator entlädt sich langsam → muss alle paar
-Millisekunden **aufgefrischt** (refreshed) werden. Das SDRAM-Interface
-ist daher deutlich komplexer als einfaches BRAM.
-
-### 6.2.2 SDRAM-Zugriff: Aktivieren, Lesen/Schreiben, Voraufladen
+Das Referenzprofil verwendet stattdessen den auf dem DE10-Nano
+vorhandenen HPS-DDR3-Speicher. Der HPS reserviert 128 MiB exklusiv;
+ein separater, geschützter FPGA-DDR-Pfad übersetzt die logischen
+Wortadressen in Bus-/Burst-Zugriffe. Der Host darf diesen Bereich
+nicht zugleich als gewöhnlichen Linux-Arbeitsspeicher verwenden.
 
 ```mermaid
-sequenceDiagram
-    participant C as Controller
-    participant S as SDRAM-Chip
-
-    C->>S: ACTIVE (Zeile 427 öffnen)
-    Note over S: RAS-to-CAS Verzögerung (~20ns)
-    C->>S: READ (Spalte 15)
-    Note over S: CAS-Latenz (2–3 Zyklen)
-    S-->>C: Daten
-    C->>S: PRECHARGE (Zeile schließen)
-    Note over S: Bereit für nächste Zeile
+flowchart LR
+  M["26-Bit-Wortadresse / 16-Bit-Daten"] --> A["Arbiter"]
+  A --> G["DDR-Guard: Freigabe und Bereich"]
+  G --> B["DDR-Backend / Burst-Bridge"]
+  B --> D["HPS-DDR3, exklusiv 128 MiB"]
+  A -. "alternatives Profil" .-> X["XSD-Controller"]
 ```
 
-Der **MiSTer SDRAM-Controller** (basierend auf dem Gameboy-Core)
-kapselt diese Komplexität. Wir verwenden ihn direkt.
+Der eigenständige HPS-DDR-Diagnoseaufbau hat alle 67.108.864
+16-Bit-Wörter mit vier Patterns beschrieben und zurückgelesen:
+268.435.456 Schreib- und ebenso viele Leseprüfungen, null Fehler.
+Das ist ein realer Board-Nachweis für das separate Diagnoseprofil,
+kein Leistungs- oder Timingnachweis des vollständigen Computers.
 
-### 6.2.3 SDRAM-Controller (MiSTer-Basis)
+### 6.2.3 Bank Switching: Wie passen 128 MiB zu einer 16-Bit-CPU?
 
-Der Controller bietet ein einfaches 3-Kanal-Interface:
+Die CPU sieht maximal 32.768 Wortadressen gleichzeitig. Ein
+4.096 Wörter (8 KiB) großes Fenster bei 0x7000–0x7FFF wird
+auf eine von 16.384 externen Bänken geschaltet. BANK_CTRL
+(Wortadresse 0x6430) enthält in Bits 13:0 die Banknummer,
+Bit 14 ist Schreibschutz, Bit 15 reserviert und liest null.
+Nach Reset ist Bank 0 ausgewählt.
 
-```systemverilog
-// ---------------------------------------------------------------
-// sdram_ctrl.sv — Vereinfachtes Interface zum MiSTer SDRAM
-//
-// Chip: AS4C32M16SB (32M × 16-bit, 64 MB pro Chip)
-// Zwei Chips parallel → 128 MB gesamt, 32-bit Datenbus
-//
-// Drei unabhängige Kanäle mit Priorität: ch0 > ch1 > ch2
-//   ch0: CPU/Blitter (höchste Priorität)
-//   ch1: VGA-DMA (muss pünktlich Pixel liefern)
-//   ch2: Sprite-Engine (niedrigste Priorität)
-// ---------------------------------------------------------------
-module sdram_ctrl (
-    input  logic        clk,        // SDRAM-Takt (≤128 MHz)
-    input  logic        rst,
-    // SDRAM-Pins (→ GPIO0 Header des DE10-Nano)
-    output logic [12:0] sdram_a,    // Adress-Bus
-    inout  logic [15:0] sdram_dq,   // Daten-Bus (bidirektional)
-    output logic  [1:0] sdram_ba,   // Bank-Auswahl
-    output logic        sdram_cas_n,
-    output logic        sdram_ras_n,
-    output logic        sdram_we_n,
-    output logic        sdram_cs_n,
-    output logic        sdram_cke,
-    output logic        sdram_clk,
-    output logic  [1:0] sdram_dqm,
-    // Kanal 0: CPU / Blitter
-    input  logic [26:0] ch0_addr,
-    input  logic [15:0] ch0_din,
-    input  logic        ch0_we,
-    input  logic        ch0_req,
-    output logic [15:0] ch0_dout,
-    output logic        ch0_ack,
-    // Kanal 1: VGA-DMA
-    input  logic [26:0] ch1_addr,
-    input  logic        ch1_req,
-    output logic [15:0] ch1_dout,
-    output logic        ch1_ack,
-    // Kanal 2: Sprite-Engine
-    input  logic [26:0] ch2_addr,
-    input  logic        ch2_req,
-    output logic [15:0] ch2_dout,
-    output logic        ch2_ack
-);
-    // Implementierung: State Machine mit INIT, REFRESH, IDLE,
-    // ACTIVE, READ, WRITE, PRECHARGE Zuständen.
-    // Details: siehe Hardware/sdram_ctrl.sv (vollständige Version)
-endmodule
+```
+physische Wortadresse = Banknummer × 4096 + (CPU-Adresse − 0x7000)
+physischer Byteoffset = 2 × physische Wortadresse
 ```
 
-### 6.2.4 Bank Switching
+Beispiel: Bank 5, CPU-Adresse 0x7123 ergibt Wortadresse
+0x5123 und Byteoffset 0xA246. Bank 16383, Fensterende
+0x7FFF ergibt 0x3FFFFFF als Wortadresse: 67.108.863,
+das letzte Wort des 128-MiB-Bereichs. Die CPU kann also die gesamten
+128 MiB erreichen, nur nicht alle gleichzeitig.
 
-Mit dem Bank-Controller kann die CPU auf beliebige Teile des
-SDRAM zugreifen, obwohl ihr Adressraum nur 64 KB groß ist:
-
-```mermaid
-graph LR
-    CPU -->|"Schreibt auf\n0x6430: BANK_CTRL = 5"| BC[Bank-Controller]
-    BC -->|"Mappt 4 KB\nSeite 5 des SDRAM"| BW["CPU-Adressraum\n0x7000–0x7FFF"]
-    BW -->|"zeigt jetzt auf"| SDRAM["SDRAM\n0x5000–0x5FFF\n(Seite 5)"]
+```asm
+@5
+D=A
+@BANK_CTRL
+M=D
+@28963  // 0x7123
+D=M
 ```
 
-Das Bank-Fenster liegt bei `0x7000–0x7FFF` (4 KB).
-Mit einem 8-bit Bank-Register (Bit 7 = Schreibschutz) können
-128 × 4 KB = 512 KB direkt von der CPU adressiert werden.
-Der Rest (via Blitter-DMA) deckt alle 128 MB ab.
+Diese Folge ist für Hack+ gedacht; der Beispielassembler erkennt
+BANK_CTRL als symbolisches Register. Unter Classic bleiben
+Bankregister und Fenster wirkungslos. Der Blitter und andere
+DMA-Master verwenden direkt 26-Bit-Wortadressen und benötigen
+keinen Wechsel des CPU-Fensters.
+
+**Übung.** Warum ist ein Framebuffer von 128 KiB größer als das
+Bankfenster? Wie viele Bänke werden für einen 512×256-Framebuffer
+bei acht Bits pro Pixel benötigt? Lösung: 16 Bänke; jede enthält
+8 KiB, der Framebuffer 128 KiB.
 
 ---
 
 # 7 VGA- und HDMI-Ausgabe
+
+> Die älteren Listings erläutern den Rastergenerator. Der heutige Datenpfad verwendet [atlas_vga_pipeline.sv](../Hardware/atlas_vga_pipeline.sv) samt Burst-Prefetch und Frame-Commit; siehe Kapitel 16.
 
 ## 7.1 Grundlagen: Wie funktioniert ein Bildschirm?
 
@@ -1718,6 +1536,8 @@ endmodule
 ---
 
 # 8 Grafik-Coprozessor: Sprite Engine + Blitter
+
+> Die historischen Codebeispiele erklären das Prinzip. Die getesteten Implementierungen und Busverträge stehen in [blitter.sv](../Hardware/blitter.sv), [atlas_sprite_pipeline.sv](../Hardware/atlas_sprite_pipeline.sv) und Kapitel 16.
 
 ## 8.1 Was sind Hardware-Sprites?
 
@@ -2268,6 +2088,8 @@ endmodule
 
 # 9 Sound-Chip und MIDI
 
+> Die Beispiele erklären die Soundprinzipien; der aktuelle Sound-/PCM-/HDMI-Pfad und seine Testgrenzen stehen in Kapitel 16 und [sound_chip.sv](../Hardware/sound_chip.sv).
+
 ## 9.1 Wie klingt ein Square Wave?
 
 Ein Square-Wave-Oszillator ist die einfachste Methode, einen Ton zu erzeugen:
@@ -2571,17 +2393,6 @@ Sekunden selbstständig weiter.
 | 0x6414  | RTC_MON  | Monat (1–12)    |
 | 0x6415  | RTC_YEAR | Jahr (z.B. 2026)|
 
-## 10.3 Timer
-
-### Timer-Register (0x6420–0x6423)
-
-| Adresse | Register   | Beschreibung                              |
-|---------|------------|-------------------------------------------|
-| 0x6420  | TMR_CNT    | Aktueller Zählerstand (read-only)         |
-| 0x6421  | TMR_RELOAD | Neustartswert nach Überlauf               |
-| 0x6422  | TMR_CTRL   | Bit 0: enable,  Bit 1: IRQ-enable         |
-| 0x6423  | TMR_STATUS | Bit 0: Überlauf (1=ja, Schreibe 1 löscht)|
-
 ### 10.2.1 SystemVerilog: rtc.sv
 
 ```systemverilog
@@ -2713,7 +2524,7 @@ endmodule
 
 ---
 
-# 9.4 Eingabegeräte: Tastatur, Maus und Gamepad
+## 10.4 Eingabegeräte: Tastatur, Maus und Gamepad
 
 ## 10.4.1 Überblick: USB über HPS
 
@@ -2887,6 +2698,8 @@ graph LR
 
 # 11 HPS-Bridge und Bootprozess
 
+> **Historischer Lehrentwurf:** Die folgenden vereinfachten Mailbox-Transaktionen dienen der Erklärung. Sie sind keine Anleitung für den aktuellen DDR-geschützten Vollsystemstart. Kein direkter Zugriff auf eine physische Bridge anhand dieser alten Tabelle. Der aktuelle Schutz- und Bootablauf steht in Kapitel 19 und [HPS_DDR_BACKEND.md](HPS_DDR_BACKEND.md).
+
 ## 11.1 Was ist die HPS-FPGA Bridge?
 
 Der Intel Cyclone V SoC enthält auf demselben Die:
@@ -2985,6 +2798,8 @@ sequenceDiagram
 ---
 
 # 12 Der Hack+-Assembler (`hackasm.py`)
+
+> Die vollständige produktive Tool-Quelle ist [hackasm.py](../Software/tools/hackasm.py). Die folgenden älteren Listings dienen der Übersetzungsdidaktik; aktuelle Symbole werden aus der kanonischen Speicherkarte abgeleitet.
 
 ## 12.1 Einordnung: N2T Kapitel 7
 
@@ -3380,6 +3195,8 @@ Bits 14–0. Eine C-Instruktion setzt Bits 15–13 = `111`, gefolgt von
 ---
 
 # 13 Der VM-Übersetzer (`vm2asm.py`)
+
+> Die Tool-Quelle im Repository ist [vm2asm.py](../Software/tools/vm2asm.py); ältere Listings illustrieren die Übersetzungsregeln. Der ATX1-Interpreter in Kapitel 17 ist ein eigener, begrenzter Ausführungspfad, kein vollständiger Jack-Compiler.
 
 ## 13.1 Einordnung: N2T Kapitel 9–9
 
@@ -3867,72 +3684,70 @@ flowchart LR
 ```
 Atlas 16/
   Doc/
-    hack_plus_lehrbuch.md     ← dieses Dokument
-  Hardware/                   ← SystemVerilog Implementierungen
-    hack_cpu.sv               ✓ Hack CPU + ALU
-    tb_hack_cpu.sv            ✓ Testbench CPU
-    hack_rom.sv               ✓ Instruction ROM (BRAM, Dual-Port)
-    hack_ram.sv               ✓ Data RAM + Adressdekodierung
-    sdram_ctrl.sv             ○ SDRAM-Controller (Milestone 2)
-    mem_arbiter.sv            ○ Bus-Arbiter 3-Kanal (Milestone 2)
-    vga_controller.sv         ✓ VGA/HDMI + Sprite-Compositing
-    sprite_engine.sv          ✓ 16 Hardware-Sprites (16×16 @ 8bpp)
-    blitter.sv                ✓ DMA-Blitter (COPY/FILL/STAMP)
-    sound_chip.sv             ✓ Square Wave + PCM + MIDI
-    uart.sv                   ✓ UART 8N1, 115200 Baud
-    rtc.sv                    ✓ Echtzeituhr (HPS-Update)
-    timer.sv                  ✓ Countdown-Timer
-    hps_mailbox.sv            ✓ HPS-FPGA Bridge
-    atlas16_top.sv            ✓ Toplevel (DE10-Nano Pin-Assignments)
+    hack_plus_lehrbuch.md
+    HPS_DDR_BACKEND.md
+  Spec/
+    memory_map.json
+    hps_extended_aperture.json
+    atlasfs_v1.md
+    atlas_program_v1.md
+    atlas_ne2000_v1.md
+  Hardware/
+    hack_cpu.sv, hack_rom.sv, hack_ram.sv
+    atlas16_top.sv
+    atlas_mem_burst_arbiter.sv
+    atlas_bank_window.sv
+    atlas_vga_pipeline.sv
+    atlas_irq_controller.sv
+    atlas_sector_transport.sv
+    atlas_hps_ddr_backend.sv, atlas_hps_ddr_guard.sv
+    hps_ddr_board/        Vollsystem-Profil
+    hps_ddr_selftest/     getrennte DDR-Diagnose
+    stage_a/, video_selftest/, audio_selftest/
+    tb_*.sv               RTL-Testbenches
   Software/
-    Hack/                     ← Hack-kompatible Programme
-    Atlas16/                  ← Atlas-16-spezifische Programme
-    tools/
-      hackasm.py              ✓ Python Hack+-Assembler (Kapitel 12)
-      vm2asm.py               ✓ Python VM-Übersetzer (Kapitel 13)
-      load.sh                 ○ Programmlader (SSH → HPS)
-      input_daemon.c          ✓ Linux-Eingabe-Daemon (Tastatur/Maus/Gamepad)
-
-✓ = implementiert  ○ = ausstehend (Milestone 2+)
+    os/                   native ROM / AtlasOS
+    simulator/            Offline-HTML und Tests
+    tools/                Assembler, VM-Tools, AtlasFS, Host-Dienste
+  Tools/                  unabhängige Referenzen, Testtreiber, Build-Audits
+  STATUS.md, ROADMAP.md, ARCHITECTURE.md, MEMORY_MAP.md
+  DECISIONS.md, TEST_REPORT.md, BLOCKERS.md, CHANGELOG.md
 ```
+
+Der Quellenbaum ist keine Bauabnahme. Die Fixture- und
+Boardprofile besitzen unterschiedliche Verträge und dürfen
+nicht beliebig vertauscht werden.
 
 ## 14.2 Entwicklungsumgebung — Kurzreferenz
 
-> Die vollständige Installation ist in Kapitel 1 beschrieben. Hier nur die
-> wichtigsten Befehle als Nachschlagewerk.
+Aus dem Repository-Root können die unabhängigen
+CPU- und Registertests ohne Quartus reproduziert werden:
 
-**Synthese:** Intel Quartus Prime 25.1 SC Lite — `Processing → Start Compilation`
-
-**FPGA programmieren:**
-```bash
-quartus_pgm -c "DE-SoC" -m JTAG -o "p;output_files/atlas16_a.sof@2"
+```sh
+python3 Tools/test_hack_ref.py
+python3 Tools/test_memory_map.py
+python3 Tools/test_assembler_bounds.py
 ```
 
-**Simulation:**
-```bash
-iverilog -g2005-sv -o sim Hardware/hack_cpu.sv Hardware/tb_hack_cpu.sv
-vvp sim && gtkwave dump.vcd
+Eigene Hack-Assembly-Datei übersetzen:
+
+```sh
+python3 Software/tools/hackasm.py spiel.asm
 ```
 
-**Toolchain:**
-```bash
-python3 Software/tools/vm2asm.py spiel.vm        # VM → Assembly
-python3 Software/tools/hackasm.py spiel.asm       # Assembly → .hack
-scp spiel.hack root@de10nano:/tmp/
-ssh root@de10nano "./loader.sh /tmp/spiel.hack"   # Auf Board laden
-```
+Das erzeugte Programm lässt sich als Datei in der Classic-
+Runtime öffnen. Die VM-Übersetzung steht in
+[vm2asm.py](../Software/tools/vm2asm.py). Eine physische
+Programmierung erfordert hingegen das freigegebene
+Boardprofil sowie Synthese-, Fitter-, Timing- und
+Bootnachweise aus Kapitel 19.
 
 ## 14.3 Meilensteine
 
-| Meilenstein | Beschreibung | Status |
-|-------------|--------------|--------|
-| M1 | Hack-CPU läuft auf FPGA, HDMI-Ausgabe | RTL fertig ✓ |
-| M1b | Toolchain: `hackasm.py` + `vm2asm.py` | fertig ✓ |
-| M2 | SDRAM-Controller, erweiterter RAM | ○ |
-| M3 | VGA-Controller + Sprite + Blitter mit SDRAM | ○ |
-| M4 | Sound-Chip + MIDI mit SDRAM | ○ |
-| M5 | HPS-Bridge + Programm-Loader | ○ |
-| M6 | Vollständiger Atlas 16 (alle Module integriert) | ○ |
+Verbindlicher Entwicklungsstand: [STATUS.md](../STATUS.md),
+[ROADMAP.md](../ROADMAP.md), [TEST_REPORT.md](../TEST_REPORT.md).
+Kapitel 19 erläutert, wie sich funktionale Tests, Synthese
+und reale Hardwareabnahme voneinander unterscheiden.
 
 ---
 
@@ -4163,6 +3978,500 @@ Der Arduino erweitert den Atlas 16 durch Software allein.
 
 Für Buchprojekte wird der **Arduino Nano 33 IoT** oder **Arduino Due**
 empfohlen — kein Pegelwandler, günstiger Preis, ausreichend IO-Pins.
+
+---
+
+# 16 Zeit, Bus und Interrupts
+
+## 16.1 Vom NAND-Gatter zur Instruktion
+
+Die kleinste Erklärungsebene bleibt Nand2Tetris: Mit NAND lassen sich
+NOT, AND, OR und Multiplexer aufbauen. Ein Volladdierer berechnet
+aus zwei Eingangsbits und einem Übertrag die Summe und den nächsten
+Übertrag. Sechzehn solcher Addierstufen bilden einen Addierer;
+Multiplexer und die sechs Hack-ALU-Steuerbits wählen seine
+Funktion. Die Hack-ALU liefert neben dem Ergebnis die Flags zr
+(Ergebnis null) und ng (Vorzeichenbit gesetzt). A und D sind
+16-Bit-Register; der PC zählt 15-Bit-Wortadressen im ROM.
+
+```mermaid
+flowchart TD
+  PC["PC / ROM"] --> D["Instruktionsdecoder"]
+  D --> C["ALU-Steuerbits"]
+  A["A-Register"] --> M["Mux: A oder M"]
+  RAM["Datenspeicher"] --> M
+  B["D-Register"] --> ALU["Hack-ALU"]
+  M --> ALU
+  C --> ALU
+  ALU --> W["A / D / M-Zielschreibsignale"]
+  ALU --> F["zr / ng – Sprungentscheidung"]
+  F --> PC
+  ALU --> X["16-Bit-Addierer, Logik und Multiplexer"]
+  X --> Y["Volladdierer und Boolesche Gatter"]
+  Y --> Z["NAND als universelles Gatter"]
+```
+
+Diese Hierarchie ist eine Funktionsbeschreibung, keine Liste der
+physisch platzierten NAND-Gatter. Quartus bildet die Logik effizient
+auf LUTs, Register, Carry-Chains und integrierte Speicher ab.
+Der Classic-Kern wurde mit 41.155 Instruktionsvektoren gegen ein
+unabhängiges Modell geprüft. Eine Besonderheit der Hack-Architektur
+ist der alte A-Wert: Bei einem kombinierten A/M-Schreibziel oder
+Sprung bleibt die alte Adresse für denselben Befehl gültig.
+
+## 16.2 Taktdomänen, FETCH und EXECUTE
+
+Hardwarezeit unterscheidet sich von Simulationszeit. Der Systemtakt
+ist auf 50 MHz ausgelegt, der Pixeltakt auf 25 MHz. Beide Frequenzen
+müssen nach der Platzierung durch Timing-Analyse bestätigt werden.
+ROM- und RAM-Daten sind im Vollsystem synchron; der CPU-Ablauf
+enthält FETCH und EXECUTE. Ohne zusätzliche Wartezyklen ergibt
+das theoretisch 25 Millionen Instruktionen pro Sekunde.
+Externe Speicherzugriffe, Arbitrierung und Stalls reduzieren den
+realen Durchsatz. Ein Browser mit 500.000 Instruktionen pro Sekunde
+simuliert 500.000 *Instruktionen*, nicht 500.000 physische FPGA-Takte.
+
+Ein Hold bedeutet: kein erneuter M-Store, kein mehrfacher Sprung
+und kein doppeltes Retire derselben Instruktion. Der aktive
+Speichervorgang muss bis zur zugehörigen Antwort geführt werden.
+Dieses Konzept erlaubt die Verwendung synchroner M10K-Speicher,
+ohne den Hack-Befehlssatz zu ändern.
+
+## 16.3 Fünf Busmaster und ihre Eigentümer
+
+| Master | Aufgabe | Zugriff |
+|---|---|---|
+| CPU-Bank | Lesen/Schreiben im Bankfenster | Einzelwort |
+| Blitter | FILL, COPY, STAMP | Einzelwort-Transfers |
+| Video | Zeilen des externen Framebuffers | Read-Bursts |
+| PCM | Audio-Sample-Vorrat | Read |
+| Sprite | Tile-/Attributdaten für Raster | Read |
+
+Die genaue Instanz ist ein [Burst-Arbiter](../Hardware/atlas_mem_burst_arbiter.sv)
+mit fünf Masterports und maximal 32 Wörtern pro Burst.
+Ein Request bleibt gültig, bis das Backend ihn annimmt; die
+Antwort(en) gehören ausschließlich dem gewählten Master.
+Ein angefangenes Burst wird beendet oder kontrolliert gedraint,
+bevor Eigentum wechselt. DMA entlastet den Core, hebt aber nicht
+den Bandbreitenbedarf auf.
+
+### 16.3.1 Bildaufbau
+
+512×256 Pixel benötigen in Monochrom 131.072 Bits = 16 KiB,
+bei RGB332 dagegen 128 KiB. Zwei vollständige Farbflächen
+brauchen 256 KiB. Der Renderer verwendet bei Farbe zwei Pixel
+pro 16-Bit-Wort; RGB332 verteilt die Acht-Bit-Farbe auf 3 Rot-,
+3 Grün- und 2 Blau-Bits. Der Classic-Raster liest den lokalen
+Framebuffer. Der externe Pfad verwendet Zeilenpuffer,
+Vorabruf und Bursts; die Zeilen tragen Tags für Frame und
+Position. Abgelaufene Zeilen werden übersprungen statt
+blind nachgeholt. Ansonsten würde eine einzige verspätete
+Zeile die folgenden Zeilen wiederum blockieren.
+
+Die VGA-Konfiguration wird vorbereitet und zum Framewechsel
+übernommen, nicht mitten im Bild. Die Register VGA_MODE
+(0x6001), VGA_FB_BASE_LO/HI (0x6002/0x6003) und PALETTE_0/1
+(0x6004/0x6005) bilden den Schattenzustand. Ein Schreiben
+von Bit 0 in VGA_COMMIT (0x6006) beantragt die Übergabe.
+VGA_STATUS (0x6007) zeigt busy, rejected, invalid in Bits 0–2.
+Ein erfolgreicher Commit allein beweist jedoch noch nicht,
+dass sämtliche Pixeldaten pünktlich eingetroffen sind.
+
+In der 50/25-MHz-Simulationsfixture mit konkurrierenden Busmastern
+wurden nach der Burst-Optimierung fehlerfreie Frames nachgewiesen.
+Eine eigenständige DDR-Diagnose und ein vollständiger Bildaufbau
+unter realer Buslast sind verschiedene Hardware-Abnahmen.
+
+### 16.3.2 Sound und Sprites
+
+Die Audiohardware erzeugt Töne und mischt PCM-Streams; die
+Sample-Nachfüllung besitzt einen eigenen DMA-Master. Eine
+Unterversorgung muss als Ereignis sichtbar werden. Ein
+Sprite-Cache lädt die Bilddaten der sichtbaren Sprites,
+der Compositor überlagert die Grundfläche gemäß Priorität
+und Transparenz. Beide benutzen Zeilen- bzw. Sample-Vorräte,
+um sich von der variablen Speicherlatenz zu entkoppeln.
+
+Die [Audio-Mailbox](../Hardware/atlas_audio_mailbox.sv),
+[PCM-Stimme](../Hardware/atlas_pcm_voice.sv) und
+[Sprite-Pipeline](../Hardware/atlas_sprite_pipeline.sv)
+sind logisch integriert; die endgültige physische AV-Abnahme
+steht noch aus.
+
+## 16.4 Der präzise Interrupt
+
+Ein Timer signalisiert einen Zeitpunkt, der Blitter das Ende
+eines Auftrags, die Soundhardware benötigt Samples und VBlank
+kennzeichnet die vertikale Austastlücke. Ohne Interrupt müsste
+die CPU alle Register ständig abfragen. Ein Interrupt erlaubt
+hingegen, den normalen Ablauf nur an einer **Instruktionsgrenze**
+anzuhalten.
+
+Im Hack+-Modus sichert der Core den *nach* der gerade vollständig
+retirierten Instruktion gültigen A-/D-Zustand und den nächsten PC.
+Eine bereits begonnene Speicheroperation wird nicht halb
+unterbrochen. Der PC übernimmt den Vektor. Ein M-Schreibbefehl
+an IRQ_RETURN stellt den gesicherten Kontext wieder her.
+Es gibt einen gespeicherten Kontext, zunächst keine Schachtelung.
+
+| Adresse | Register | Bedeutung |
+|---|---|---|
+| 0x6470 | IRQ_CTRL | Bit 0 global Enable |
+| 0x6471 | IRQ_MASK | Bits 7:0 einzelne Quellen freigeben |
+| 0x6472 | IRQ_PENDING | Latched Ereignisse |
+| 0x6473 | IRQ_ACK | Schreiben einer 1 löscht entsprechendes Pending-Bit |
+| 0x6474 | IRQ_STATUS | in_service, irq_valid, aktive Quelle |
+| 0x6475 | IRQ_RETURN | Bit 0 Rückkehr |
+| 0x6478–0x647F | IRQ_VECTOR0–7 | 15-Bit-Programmwortadressen |
+
+Die niedrigste gesetzte und freigegebene Quellnummer hat
+Priorität. Ein gleichzeitiges neues Ereignis gewinnt gegen
+das Löschen. Quellen 0 bis 7: Audio-/HDMI-Audiofehler,
+PCM-Nachfüllung, Timer, VBlank, Blitter-Fehler, Blitter-Fertig,
+UART, MIDI. VBlank stammt aus einer anderen Taktdomäne;
+es wird über eine explizite CDC-Schaltung übertragen.
+
+```mermaid
+sequenceDiagram
+    participant DEV as Gerät
+    participant IRQ as IRQ-Controller
+    participant CPU as Hack+
+    DEV->>IRQ: Ereignis, Pending gesetzt
+    IRQ->>CPU: Vektor bei Enable und Maske
+    Note over CPU: Letzte Instruktion vollständig beenden
+    CPU->>CPU: A, D, nächster PC sichern
+    CPU->>IRQ: ACK der Quelle
+    CPU->>CPU: Handler ausführen
+    CPU->>IRQ: IRQ_RETURN anfordern
+    CPU->>CPU: A,D,PC restaurieren
+```
+
+Die Vektoren werden vor globalem Enable eingerichtet.
+Quittierung und Behandlung des Geräteereignisses sind nicht
+identisch: Der Treiber muss auch den Geräteursprung korrekt
+behandeln. Reset und Classic deaktivieren den Mechanismus.
+
+**Übung.** Ereignisse von Timer und VBlank treten gleichzeitig auf.
+Welche Quelle gewinnt? Quelle 2 (Timer). VBlank bleibt pending und
+kann nach Rückkehr und Quittierung des Timers bedient werden.
+Quelle: [IRQ-Controller](../Hardware/atlas_irq_controller.sv)
+und [CPU](../Hardware/hack_cpu.sv).
+
+---
+
+# 17 AtlasOS und erste Programme
+
+## 17.1 Ein Computer mit zwei Betriebsebenen
+
+Der ARM-HPS startet Linux als Host für ausgewählte technische
+Dienste. Die Hack+-CPU startet ihr eigenes Programm im
+Instruktions-ROM: den nativen AtlasOS-Kernel und die Shell.
+Ein Gastkommando ist also nicht einfach ein Linux-Shellbefehl
+hinter einem nostalgischen Bildschirm. Die tatsächliche
+Implementierung steht in [Software/os](../Software/os/README.md).
+
+Die native ROM verarbeitet Tastatureingaben, führt eine
+Konsolenausgabe in monochrom aus, verwaltet Timer-/IRQ-Ereignisse,
+liest ein Dateisystem und führt begrenzte ATX1-Anwendungen aus.
+Der bisher verifizierte RUN-Stand umfasst 11.512 ROM-Wörter.
+Das vollständige physische Booten dieser ROM ist noch nicht
+freigegeben; alle folgenden Übungen funktionieren offline.
+
+## 17.2 Der erste Dateisystemtreiber
+
+AtlasFS v1 ist ein bewusst einfaches **read-only** Dateisystem.
+Ein Sektor entspricht 512 Bytes, also 256 little-endian Worten.
+Der Superblock enthält Signatur, Revision, Größe, Position
+des Verzeichnisses und Prüfsumme. Die 32-Byte-Einträge eines
+flachen Verzeichnisses enthalten Namen, Anfangssektor, Länge
+und Prüfsumme des Inhalts. Dateinamen bestehen aus 1–16
+kanonischen ASCII-Zeichen, höchstens 256 Dateien sind möglich.
+
+```
+Sektor 0     Superblock
+Sektoren 1…n Verzeichniseinträge
+Rest         zusammenhängende Datei-Extents (lesend)
+```
+
+Die CPU greift über STORAGE_CMD/STATUS (0x6480/0x6481),
+LBA_LO/HI (0x6482/0x6483), INDEX/DATA (0x6484/0x6485)
+und STORAGE_ERROR (0x6486) auf einen lokalen Sektorpuffer zu.
+Ein HPS-Dienst arbeitet nur mit einem ausdrücklich
+ausgewählten regulären Abbild, nicht mit dem ungeprüften
+Rohdatenträger. Ein Mount veröffentlicht erst nach
+vollständiger Prüfung der Struktur gültige Metadaten.
+Dateiinhalt wird ebenfalls geprüft, bevor er verwendet wird.
+Die Summenprüfungen erkennen zufällige Beschädigung, sind
+aber keine kryptographische Signatur.
+
+Quellen: [AtlasFS-Format](../Spec/atlasfs_v1.md),
+[Sektor-MMIO](../Hardware/atlas_sector_mmio.sv) und
+[Sektortransport](../Hardware/atlas_sector_transport.sv).
+
+## 17.3 ATX1: ein begrenztes Programmformat
+
+Hack verwendet Harvard-Architektur; Daten-RAM ist nicht
+automatisch ausführbarer Instruktionsspeicher. Damit RUN
+trotzdem bereits Programme starten kann, führt die native
+Hack+-ROM eine kleine Stack-Maschine aus. ATX1 kennt 18
+Operationen (PUSH, ADD, SUB, LOAD, STORE, JZ, PUTC, HALT usw.).
+Jeder Opcode ist ein 16-Bit-Wort mit einem weiteren
+Operandenwort. Der Interpreter prüft auch nicht erreichbare
+Instruktionen vor Start. Stack und lokale Variablen sind jeweils
+auf 64 Wörter begrenzt; maximal 256 Ausgabebytes werden
+bis zum erfolgreichen HALT zurückgehalten. Ein Schrittbudget
+verhindert Endlosschleifen.
+
+Beispiel: PUSH 21, PUSH 21, ADD, HALT liefert 42.
+Das ist eine Interpretation von Gastbytecode durch reale
+Hack-Instruktionen, keine Ausführung von Hostprogrammen.
+Bei Fehlern wird keine teilweise Ausgabe veröffentlicht.
+
+Der getrennte Hostreferenzcode und der tatsächliche
+Hack-Interpreter wurden in 196 Fällen mit insgesamt
+1.005.902 auf CPU-RTL ausgeführten Instruktionen verglichen.
+Die RUN-Shell wurde zusätzlich im echten RTL-Top geprüft.
+Siehe [ATX1-Spezifikation](../Spec/atlas_program_v1.md).
+
+## 17.4 Praxisübung: den Computer im Browser starten
+
+1. Lade [Atlas-16 OS Runtime 0.3](../Software/simulator/Atlas-16-OS-Runtime-0.3.html)
+   herunter und öffne die HTML-Datei lokal.
+2. Wähle Hack+ und starte die ROM.
+3. Gib `MOUNT`, `DIR` und bei Bedarf `MORE` ein.
+4. Gib `RUN HELLO.ATX` ein; das Programm erzeugt Text und den
+   Rückgabewert 0x002A (42).
+5. Gib `RUN COUNT.ATX` ein; ein natives Schleifenprogramm zählt
+   von fünf bis eins.
+6. Starte die Runtime im Classic-Modus. Die Konsole bleibt nutzbar,
+   der erweiterte Speichertransport dagegen nicht.
+
+Erwartete Resultate sind funktional, nicht taktgenau. Keine
+Farbe, Sprites, Sound oder Ethernet über den Browser versprechen:
+Diese Runtime modelliert die für den ROM-Stand notwendigen
+Geräte. Enthaltene Gast-ROM und Demo-Abbild sind die Grundlage
+für reproduzierbare Tests.
+
+```sh
+python3 Tools/build_atlas_os_boot.py --shell-run build/atlas-run
+python3 Tools/test_atlas_shell_run_oracle.py
+python3 Tools/test_atlas_os_boot.py --shell-run
+```
+
+Der letzte Test benötigt Icarus Verilog; die Runtime selbst
+benötigt weder Python noch Internet. Für weitere Details
+siehe [Simulator-README](../Software/simulator/README.md).
+
+## 17.5 Die native Entwicklerkonsole (nächste Etappe)
+
+Die geplante Konsole baut auf der bestehenden Shell auf:
+ASSEMBLE, DISASSEMBLE, Dateiverwaltung, ein kleiner Texteditor,
+RUN und ein Terminal mit serieller Ausgabe sowie TCP-/SSH-Verbindungen.
+Ziel ist, Quelltext auf AtlasOS zu erstellen und zu untersuchen,
+nicht einen separaten Hardware-Terminalcomputer zu bauen.
+Schreiben von Dateien und das Laden echter nativer ROM-Programme
+benötigen einen eigenen geprüften Vertrag.
+
+---
+
+# 18 Ethernet im Stil der NE2000
+
+## 18.1 Warum eine historische Netzwerkkarte?
+
+Der Atlas 16 soll die Idee eines Heimcomputers aus der frühen
+Ethernet-Ära weiterführen. Eine NE2000-kompatible Schnittstelle
+mit dem DP8390-Registerprinzip ist dafür ein passendes
+Lehrbeispiel. Wir benötigen keine ISA-Steckkarte: Der FPGA
+bildet die Register, Paketpuffer und IRQ-Semantik nach;
+der HPS leitet später Frames an den vorhandenen Ethernet-
+Controller weiter. Ein physischer ISA-Bus oder Token-Ring-
+Transceiver wird damit nicht implementiert.
+
+```mermaid
+flowchart LR
+  APP["AtlasOS: Terminal / Anwendungen"] --> IP["TCP/IP, ARP, DNS (geplant)"]
+  IP --> DRV["NE2000-Treiber (geplant)"]
+  DRV --> NIC["NIC-Register + Remote-DMA"]
+  NIC <--> SRAM["16 KiB NIC-Paket-SRAM"]
+  NIC <--> HOST["Begrenzter HPS-Frame-Transport (geplant)"]
+  HOST <--> ETH["eth0 / physisches Ethernet"]
+```
+
+Der ARM kann später geprüfte TLS-/SSH-Dienste bereitstellen,
+ohne die Gastkonsole durch eine Linux-Anwendung zu ersetzen.
+Keine automatische Netzwerkfreigabe, keine ungeprüfte
+Bridge zum produktiven LAN und keine Zugangsdaten im ROM.
+
+## 18.2 Die Register und der Paketpuffer
+
+Eine historische NE2000-NIC verwendet 32 Portadressen.
+Wir bilden das Prinzip auf eine mögliche Hack+-MMIO-Apertur
+ab: 0x6500–0x651F (ein Atlas-Wort je Port). Dieses Intervall
+ist **noch reserviert**, nicht fest zugeteilt. Die ersten
+16 Portoffsets adressieren DP8390-Register in umschaltbaren
+Seiten. Port 0x10 transportiert Daten per Remote-DMA, 0x1F
+ist das Reset-Portmodell. Byte- vs. Worttransfers werden
+durch das Busformat des lokalen NIC-Controllers festgelegt.
+Der 16-KiB-NIC-Paketpuffer liegt in einem eigenen NIC-
+*Byteadressraum* 0x4000–0x7FFF, nicht im Atlas-Framebuffer.
+
+| NIC-Offset | Konzept |
+|---|---|
+| 0x00 | Command: Start, Stop, Remote-DMA, Page |
+| 0x07 (Seite 0) | Interrupt Status, W1C |
+| 0x08/09 | Remote-DMA-Adresse |
+| 0x0A/0B | Remote-DMA-Byteanzahl |
+| 0x0E/0F | Datenkonfiguration / Interruptmaske |
+| 0x10 | Byte-/Wort-Datenport |
+| 0x1F | Reset-Port |
+
+Ein Remote-DMA-Transfer muss zuerst vollständig gegen den
+NIC-Speicherbereich geprüft werden. Der in der ersten
+Referenz modellierte Befehl arbeitet nur in der korrekten
+Richtung, mit passender Wortbreite; die Ethernet-Station-PROM
+ist nur lesbar. Keine Adressüberläufe ins Host-DDR.
+
+## 18.3 Der Empfangsring und der Sendepuffer
+
+Der RX-Ring besteht aus 256-Byte-Seiten zwischen PSTART
+und PSTOP (exklusiv). CURR bezeichnet die nächste
+Hardware-Schreibseite, BNRY die Grenze zum Gast. Ein
+Frame enthält einen vier Byte langen Ringheader mit Status,
+nächster Seite und Länge, danach die Frame-Bytes einschließlich
+der vom NIC erzeugten vier FCS-Bytes. Beim Überlauf von PSTOP
+wird zu PSTART gewechselt; bei Platzmangel wird der ganze
+Frame atomar verworfen, ohne noch ungelesene Pakete zu
+überschreiben.
+
+Der TX-Controller übernimmt eine unveränderliche Kopie der
+Bytes aus dem Sendeabschnitt vor PSTART. Nur passender
+Completion-Token kann den Auftrag abschließen; STOP
+und Reset annullieren alte Aufträge. Dadurch kann ein
+verspäteter Hostabschluss nicht ein neues Paket quittieren.
+An der Host-Grenze werden 60–1514 Byte lange ungetaggte
+Ethernet-Frames ohne FCS transportiert.
+
+Im Offline-Referenzmodell wurden sämtliche Positionen eines
+10-Seiten-Rings (CURR/BNRY) mit zehn Paketlängengrenzen
+verglichen: 1.000 vollständige RAM-Vergleiche. Hinzu kommen
+FCS-, Remote-DMA-, Filter-, Überlauf- und TX-Abschlusstests.
+Das ist **noch kein Netzwerkbetrieb**. Der synchrone SRAM-
+RTL-Controller, die MMIO-Integration und IRQ-Zuteilung,
+der HPS-Transport und native Protokolle müssen erst
+implementiert und getestet werden. Die existierenden
+acht IRQ-Quellen bleiben bis dahin unverändert.
+
+**Übung:** Ausgehend vom Repository-Root:
+
+```sh
+python3 Tools/test_atlas_ne2000.py
+python3 Tools/test_atlas_ne2000_frames.py
+```
+
+Diese Tests benutzen keine reale Netzwerkschnittstelle.
+Siehe [NE2000-Entwurfsvertrag](../Spec/atlas_ne2000_v1.md)
+mit den historischen Datenblattquellen.
+
+---
+
+# 19 Von der Simulation zum realen Board
+
+## 19.1 Vier verschiedene Nachweise
+
+| Stufe | Frage | Stand 27.12.2026 |
+|---|---|---|
+| Referenzmodell | Sind mathematische und Protokollregeln korrekt? | CPU, Bank, Grafikgrundlagen, AtlasFS, ATX1, NIC-Teilmodell getestet |
+| RTL-Simulation | Stimmen Registerflanken, Zustandsmaschinen und Handshakes? | zahlreiche isolierte und Full-Top-Tests bestanden |
+| Synthesis/Fitter | Passen Logik, Register, Pins und Speicher auf das FPGA? | Vollsystem passt |
+| Timing + Board-Test | Erfüllt die physische Schaltung die Taktfristen und funktioniert sie unter realer Last? | DDR-Diagnose PASS; Vollsystem-Timing und OS-Boot offen |
+
+Die Unterscheidung ist wesentlich. Eine Simulation prüft Logik
+an idealisierten Signalflanken. Nach dem Fitter kommen tatsächliche
+Leitungsverzögerungen hinzu. Ein erzeugtes SOF allein beweist
+noch keine sichere Programmierbarkeit.
+
+## 19.2 Bericht eines realen Cyclone-V-Fits
+
+Im vollständigen Projekt für 5CSEBA6U23I7 ergab Quartus:
+
+| Ressource | Benutzt / verfügbar | Anteil |
+|---|---:|---:|
+| ALMs | 9.410 / 41.910 | 22 % |
+| Register | 13.780 | — |
+| Embedded RAM-Bits | 992.512 / 5.662.720 | 18 % |
+| RAM-Blöcke | 149 / 553 | 27 % |
+| DSP-Blöcke | 3 / 112 | 3 % |
+| Pins | 172 | — |
+
+Die entscheidenden Setup-Reserven waren im ungünstigsten
+Slow-Corner aber negativ: −4,627 ns im Systemtakt und
+−1,752 ns im Pixeltakt. Das ist kein Platzproblem, sondern
+ein Timingproblem. Bei 50 MHz beträgt eine Systemperiode
+20 ns; der berichtete Pfad überschreitet die verfügbare
+Zeit um 4,627 ns. Eine andere SDC-Frequenz ohne entsprechende
+physische Taktänderung löst diesen Fehler nicht.
+
+Ein Setup-Fehler bedeutet, dass ein Signal nicht früh genug
+vor der nächsten Flanke stabil wird; Hold betrifft die
+erforderliche Stabilität danach. Zur Behebung muss man
+die konkreten Start-/Endregister und Routing-/Logikanteile
+untersuchen, beispielsweise synchrones RAM statt großer
+Register-Multiplexer einsetzen, kombinatorische Pfade
+aufteilen und Taktnetz/CDC prüfen. Niemals Pfade ohne
+begründeten Vertrag fälschlich aus der Analyse ausschließen.
+
+Die Umstellung der lokalen RAM- und Screen-Pfade auf M10K
+hat die Synthese bereits ermöglicht. Ein vereinfachter
+synchroner Sektorpuffer ist als weiterer Korrekturschritt
+logisch getestet; seine reale Wirkung ist noch nicht
+durch einen neuen Fit nachgewiesen.
+
+## 19.3 Reproduzierbare Build- und Bootprüfung
+
+Das aktuelle [HPS-DDR-Boardprofil](../Hardware/hps_ddr_board)
+benötigt das passend generierte Platform-Designer-System
+und die geprüften gerätespezifischen Pin-/Timing-Zuordnungen.
+Der [Projektgenerator](../Tools/generate_hps_full_board_project.py)
+und der [Fit-Audit](../Tools/audit_hps_ddr_fit.py) dokumentieren
+den aktuellen Buildpfad. Vergleiche Firmware und HDL immer
+aus demselben freigegebenen Entwicklungsstand.
+
+Die standalone DDR-Diagnose wurde am Board mit null Fehlern
+abgeschlossen. Nach einem geprüften Vollsystem-Fit folgen
+separate Schritte: passende komprimierte FPGA-Konfiguration
+für das Board (FPP×32), frisches verifiziertes Bootprofil,
+read-only Identitäts-/Bridge-/Reservierungsprüfung, dann
+bewusst freigegebener DDR-Guard und fest gepinnte native ROM.
+Bei einem Fehler bleibt der Guard geschlossen bzw. wird
+kontrolliert zurückgenommen. Erst nach dieser Abnahme kann
+der Gast auf der Hardware gestartet werden.
+
+Ein späterer Vollsystemtest prüft unabhängig: Classic-Programme,
+AtlasOS-Boot, Tastatur/Datenträgerdienst, 256-Farben-Modus unter
+Buslast, Grafik-/Sound-Interrupts und danach Netzwerk. Die
+Ergebnisse der jeweiligen Etappe sind im [Testbericht](../TEST_REPORT.md)
+dokumentiert; [BLOCKERS.md](../BLOCKERS.md) nennt die offenen
+Abnahmekriterien.
+
+---
+
+# 20 Ausblick und Weg zur Version 1.0
+
+Version 1.0 soll die endgültige Hack+-Hardware enthalten,
+nicht nur einen ersten Simulator. Classic bleibt grundsätzlich
+kompatibel mit der Hack-ISA. Vor dem Desktop sind die
+physische Timing-/Bootfreigabe und die Netzwerkschnittstelle
+vorrangig. Danach folgen native Grafikbibliothek, GUI,
+BASIC, Texteditor / Textverarbeitung, Druck- und
+Dateidienste. Ein späterer C-Compiler ist ein optionaler
+Softwaremeilenstein, keine notwendige neue CPU-Generation.
+
+Die [Roadmap](../ROADMAP.md) beschreibt den jeweils aktuellen
+Stand; das [Changelog](../CHANGELOG.md) verfolgt die Schritte.
+Diese Aufteilung stellt sicher, dass der Computer vom
+einzelnen NAND-Gatter bis zur nativen Anwendung nachvollziehbar
+bleibt, ohne dass geplante Funktionen als tatsächlich
+abgenommene Hardware ausgegeben werden.
 
 ---
 
