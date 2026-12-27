@@ -23,7 +23,8 @@
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
 module vga_ctrl_a #(
-    parameter integer SYNC_FB_READ = 0 // request next pixel for registered RAM output
+    parameter integer SYNC_FB_READ = 0, // request next pixel for registered RAM output
+    parameter integer WIDE_720=0
 ) (
     input  logic        clk_25mhz,  // 25 MHz Pixeltakt
     input  logic        rst,
@@ -51,20 +52,20 @@ module vga_ctrl_a #(
     // =========================================================================
     // VGA 640×480 @ 60 Hz Timing-Parameter (Pixeltakt 25 MHz)
     // =========================================================================
-    localparam int H_ACTIVE = 640;
+    localparam int H_ACTIVE = WIDE_720?720:640;
     localparam int H_FP     = 16;   // Front Porch
-    localparam int H_SYNC   = 96;   // Sync-Puls
-    localparam int H_BP     = 48;   // Back Porch
-    localparam int H_TOTAL  = 800;  // Gesamt: 640+16+96+48
+    localparam int H_SYNC   = WIDE_720?62:96;   // Sync-Puls
+    localparam int H_BP     = WIDE_720?60:48;   // Back Porch
+    localparam int H_TOTAL  = WIDE_720?858:800;  // Gesamt: 640+16+96+48
 
     localparam int V_ACTIVE = 480;
-    localparam int V_FP     = 10;
-    localparam int V_SYNC   = 2;
-    localparam int V_BP     = 33;
+    localparam int V_FP     = WIDE_720?9:10;
+    localparam int V_SYNC   = WIDE_720?6:2;
+    localparam int V_BP     = WIDE_720?30:33;
     localparam int V_TOTAL  = 525;  // Gesamt: 480+10+2+33
 
     // 512×256 Bild zentriert in 640×480
-    localparam int IMG_X_OFF = 64;  // (640 - 512) / 2
+    localparam int IMG_X_OFF = WIDE_720?104:64;  // (640 - 512) / 2
     localparam int IMG_Y_OFF = 112; // (480 - 256) / 2
 
     // =========================================================================

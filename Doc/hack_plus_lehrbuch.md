@@ -2870,6 +2870,101 @@ Bankwechsel, Format und Commit; Atlas BASIC und C
 sollen später dieselbe High-Level-Grafikschnittstelle
 verwenden, sind **noch nicht** als native API verfügbar.
 
+### 7.5.2 Der Ausbau auf 720×480: ein Bandbreitenexperiment
+
+Am 27. Dezember kam der Wunsch nach einem größeren
+Farbbild. Das [experimentelle 720×480-Profil](../Spec/atlas_video_720_profile.md)
+behält den Hack-SCREEN für Classic bei: 512×256
+Monochrompixel und unveränderte Wort-/Bitadressen.
+Der 256-Farben-Modus erhält dagegen 345.600 echte
+Bildpunkte, keine bloß hochskalierten 131.072.
+
+| Größe | bisher | neues Profil |
+|---|---:|---:|
+| RGB332-Auflösung | 512×256 | 720×480 |
+| Wörter pro Zeile | 256 | 360 |
+| Bytes pro Hintergrund | 131.072 | 345.600 |
+| Pixeltakt | 25 MHz | 27 MHz (nominal) |
+| Raster inkl. Austastung | 800×525 | 858×525 |
+| Hintergrunddaten bei ca. 60 Hz | 7,8 MB/s | 20,7 MB/s |
+| geprüfte Burst-Größe unter Last | 16 | 32 Wörter |
+
+Warum 27 MHz? 858 × 525 × 59,94 ≈ 27 Millionen
+Pixeltakte pro Sekunde. Der FPGA-Systemtakt bleibt
+50 MHz. Die zwei Takte sind unterschiedliche
+Domänen, insbesondere ist 27 MHz nicht durch einen
+einfachen ganzzahligen 50-MHz-Teiler herstellbar.
+Die spätere Platine braucht einen qualifizierten
+PLL-Takt, neue Clock-Constraints und den tatsächlichen
+Quartus-Zeitnachweis.
+
+```mermaid
+flowchart LR
+  F["720×480 RGB332 / 172800 Worte"] --> A["32-Wort-Burst-Arbiter"]
+  S["Sprites / PCM / CPU / Blitter"] --> A
+  A --> Z0["Zeilenpuffer A / 360×16"]
+  A --> Z1["Zeilenpuffer B / 360×16"]
+  Z0 --> D["27-MHz-Pixel-Domäne"]
+  Z1 --> D
+  D --> H["HDMI / 720x480p"]
+```
+
+Die 360 Wörter einer Zeile benötigen einen 9-Bit-
+Index. Elf 32-Wort-Bursts plus acht Wörter füllen
+genau eine Zeile; kein Burst läuft in die nächste.
+Im Renderer wird die Zeilenbasis nach einer vollständigen
+Zeile um 360 erhöht. So braucht der Pixelpfad
+keine Multiplikation für jede Position. Die
+prefetchende Zeilenadresse berechnet 360 = 256+64+32+8
+mit Verschiebungen und Additionen. Da 720×480 die
+gesamte sichtbare Höhe belegt, wird der neue Frame
+bereits am Anfang der vertikalen Austastlücke
+übernommen. In den 45 unsichtbaren Zeilen stehen
+Zeit für Zeile 0 und Sprite-Daten bereit. Der letzte
+Pixeltakt der vorherigen Rasterzeile liest das erste
+Wort der nächsten Zeile.
+
+**Entwicklungstagebuch:** Wir haben die bisherige
+16-Wort-Größe zuerst beibehalten. Ohne Zusatzlast
+war das breite Bild fehlerfrei. Unter gleicher
+synthetischer Fünf-Master-Last fehlten aber 142.323
+von 345.600 Hintergrundpixeln. Statt das Bild zu
+verkleinern oder den Systemtakt zu erhöhen,
+vergrößerten wir die Burst-Transfers auf 32 Wörter.
+Das reduziert die Anzahl der Kommandos von 11.040
+auf 5.760 je Farbbild und damit die Verwaltungszeit
+am gemeinsam genutzten Speicherbus.
+
+| Test, synthetisches DDR-Latenzmodell | Treffer | Fehlpixel |
+|---|---:|---:|
+| 720×480, Q16, ohne Zusatzkonkurrenten | 345.600 | 0 |
+| 720×480, Q16, mit Zusatzkonkurrenten | 203.277 | 142.323 |
+| 720×480, Q32, mit Zusatzkonkurrenten | 345.600 | 0 |
+
+Der [vollständige RTL-Test](../Tools/test_atlas_ddr_load.py)
+mit Option --wide prüft vier Frames, darunter zwei
+vollständige Farbbilder, mit 16 Sprite-Tiles,
+vier PCM-Stimmen und zwei konkurrierenden
+Speichermastern. Bei Q32 wurden 14.212 Antworten je
+zusätzlichem Master geliefert und 12.808 exakte
+PCM-Samples verglichen. Der
+[Blittertest](../Tools/test_wide_blitter.py)
+prüft zudem die neue 360-Wort-Schrittweite,
+172.800 Schreibzugriffe für eine vollständige Füllung
+und die ungeraden Randpixel. Die Sprite-Koordinaten
+sind auf zehn horizontale und neun vertikale Bits
+erweitert. Die Software benötigt größere, getrennte
+Flächen; 0x10000 und 0x40000 sind die Kandidaten
+für die breite Version.
+
+Dieses Ergebnis ist kein physischer 480p-Nachweis:
+unser Latenzmodell ist unabhängig, aber keine
+Messung des realen HPS unter Last. Die geprüfte
+Logik ist als optionaler Parameter vorhanden;
+der Legacy-Platinenstand bleibt unverändert,
+bis PLL, HDMI-Konfiguration und tatsächliche
+Setup-/Hold-Analyse das größere Profil freigeben.
+
 ---
 
 # 8 Grafik-Coprozessor: Sprite Engine + Blitter

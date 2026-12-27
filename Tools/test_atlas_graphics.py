@@ -1,39 +1,39 @@
 """Independent per-pixel oracle versus bounded packed-word/blitter planner."""
 import random,unittest
-try:from atlas_graphics import Rect, plan_fill, pixel_word, rgb332
+try:from atlas_graphics import Rect, plan_fill, pixel_word, rgb332, LEGACY, WIDE_720
 except ImportError: Rect=plan_fill=pixel_word=rgb332=None
 
 class GraphicsTests(unittest.TestCase):
     def setUp(self):self.assertIsNotNone(plan_fill,'graphics planner missing')
-    def assert_fill(self,base,rect,color,clip=None):
-        plan=plan_fill(base,rect,color,clip)
+    def assert_fill(self,base,rect,color,clip=None,geometry=LEGACY):
+        plan=plan_fill(base,rect,color,clip,geometry)
         # One surface plus guard words. Execute actual word plan semantics,
         # not clipping logic from the planner. Deterministic dirty bytes.
-        before=bytearray((i*37+17)&255 for i in range(131072))
+        before=bytearray((i*37+17)&255 for i in range(geometry.width*geometry.height))
         actual=bytearray(before)
         def byte_offset(addr):
-            self.assertTrue(base<=addr<base+65536)
+            self.assertTrue(base<=addr<base+geometry.row_words*geometry.height)
             return 2*(addr-base)
         if plan.edge:
             e=plan.edge
             for y in range(e.height):
-                offset=byte_offset(e.word+y*256)
+                offset=byte_offset(e.word+y*geometry.row_words)
                 actual[offset+1]=e.color
         if plan.blit:
             b=plan.blit
-            self.assertTrue(1<=b.width<=512 and 1<=b.height<=256)
+            self.assertTrue(1<=b.width<=geometry.width and 1<=b.height<=geometry.height)
             for y in range(b.height):
-                addr=b.word+y*256
+                addr=b.word+y*geometry.row_words
                 for x in range(b.width):
                     offset=byte_offset(addr+x//2)
                     actual[offset+x%2]=b.color
         # Direct independent raster oracle; byte layout high then low pixel.
         expected=before[:]
-        for y in range(256):
+        for y in range(geometry.height):
             if not rect.y<=y<rect.y+rect.h or (clip and not clip.y<=y<clip.y+clip.h):continue
-            for x in range(512):
+            for x in range(geometry.width):
                 if rect.x<=x<rect.x+rect.w and (clip is None or clip.x<=x<clip.x+clip.w):
-                    expected[y*512+x]=color
+                    expected[y*geometry.width+x]=color
         self.assertEqual(actual,expected)
     def test_exact_addresses(self):
         for base in (0x10000,0x20000):
@@ -61,6 +61,18 @@ class GraphicsTests(unittest.TestCase):
             rect=Rect(rng.randrange(-600,700),rng.randrange(-300,350),rng.randrange(0,900),rng.randrange(0,500))
             clip=Rect(rng.randrange(-100,600),rng.randrange(-50,300),rng.randrange(0,700),rng.randrange(0,350))
             self.assert_fill(rng.choice((0x10000,0x20000)),rect,rng.randrange(256),clip)
+    def test_wide_geometry(self):
+        a,b=WIDE_720.bases
+        self.assertLess(a+WIDE_720.row_words*WIDE_720.height,b+1)
+        for base in (a,b):
+            self.assertEqual(pixel_word(base,719,479,WIDE_720),
+                 (base+172799,False,(base+172799)>>12,0x7000+((base+172799)&0xfff)))
+            for r in (Rect(0,0,720,480),Rect(719,479,1,1),Rect(718,479,2,1),
+                      Rect(-3,-2,30,20),Rect(701,460,40,40),Rect(3,15,4,2)):
+                self.assert_fill(base,r,0x9a,geometry=WIDE_720)
+        with self.assertRaises(ValueError):pixel_word(0x20000,0,0,WIDE_720)
+        with self.assertRaises(ValueError):pixel_word(a,720,479,WIDE_720)
+        with self.assertRaises(ValueError):pixel_word(a,719,480,WIDE_720)
     def test_rejects_bad_inputs(self):
         for base,rect,c in [(0,Rect(0,0,1,1),1),(0x10001,Rect(0,0,1,1),1),
                              (0x10000,Rect(32768,0,1,1),1),(0x10000,Rect(0,0,-1,1),1),

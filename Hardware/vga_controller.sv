@@ -14,7 +14,7 @@
 // prefetch are separate. Frame ID wraps; buffer ownership must invalidate old
 // entries on reset/reuse, not retain stale words across wrap.
 // =============================================================================
-module vga_controller (
+module vga_controller #(parameter integer WIDE_720=0) (
     input logic clk_25mhz,rst,
     input logic vga_mode,
     input logic [26:0] fb_base,
@@ -43,8 +43,9 @@ module vga_controller (
 );
     logic [9:0] h_cnt,v_cnt;
     logic [9:0] x_relative,y_relative;
-    logic [8:0] img_x;
+    logic [9:0] img_x;
     logic [7:0] img_y;
+    logic [25:0] wide_line_base;
     logic inside_image,pixel_active,word_hit,sprite_hit;
     logic [15:0] word_offset;
     logic [27:0] input_last;
@@ -52,19 +53,27 @@ module vga_controller (
 
     assign hcount=h_cnt;
     assign vcount=v_cnt;
-    assign frame_start=!rst && h_cnt==0 && v_cnt==0;
-    assign input_last={1'b0,fb_base}+(vga_mode?28'd65535:28'd8191);
-    assign pixel_active=h_cnt<640 && v_cnt<480;
-    assign inside_image=h_cnt>=64 && h_cnt<576 && v_cnt>=112 && v_cnt<368;
-    assign x_relative=h_cnt-10'd64;
-    assign y_relative=v_cnt-10'd112;
-    assign img_x=x_relative[8:0];
+    // Wide frame begins at vertical blank, giving line 0 and sprites
+    // a full blanking interval before the very first visible pixel.
+    localparam integer H_TOTAL=WIDE_720?858:800;
+    wire [9:0] image_x=WIDE_720?(active_mode?10'd0:10'd104):10'd64;
+    wire [9:0] image_y=WIDE_720&&active_mode?10'd0:10'd112;
+    wire [9:0] image_width=WIDE_720&&active_mode?10'd720:10'd512;
+    wire [9:0] image_height=WIDE_720&&active_mode?10'd480:10'd256;
+    assign frame_start=!rst && h_cnt==0 && v_cnt==(WIDE_720?480:0);
+    assign input_last={1'b0,fb_base}+(vga_mode?(WIDE_720?28'd172799:28'd65535):28'd8191);
+    assign pixel_active=h_cnt<(WIDE_720?720:640) && v_cnt<480;
+    assign inside_image=h_cnt>=image_x && h_cnt<image_x+image_width && v_cnt>=image_y && v_cnt<image_y+image_height;
+    assign x_relative=h_cnt-image_x;
+    assign y_relative=v_cnt-image_y;
+    assign img_x=x_relative;
     assign img_y=y_relative[7:0];
     // Exact position addresses, independent of successful/failed preceding
     // lookups. Entire frame checked before truncating to 26-bit word port.
     assign word_offset=active_mode?{img_y,img_x[8:1]}:{3'b0,img_y,img_x[8:4]};
     assign word_needed=!rst && inside_image && !config_error;
-    assign word_addr=word_needed?active_base+{10'b0,word_offset}:26'b0;
+    wire [25:0] wide_addr=wide_line_base+(active_mode?{17'b0,img_x[9:1]}:{20'b0,img_x[9:4]});
+    assign word_addr=word_needed?(WIDE_720?wide_addr:active_base+{10'b0,word_offset}):26'b0;
     assign word_hit=word_needed && word_valid && word_frame==frame_id && word_tag==word_addr;
     assign sprite_hit=word_needed && sprite_valid && sprite_frame==frame_id &&
                       sprite_x==h_cnt && sprite_y==v_cnt;
@@ -78,20 +87,22 @@ module vga_controller (
 
     always_ff @(posedge clk_25mhz) begin
         if(rst) begin
-            h_cnt<=0; v_cnt<=0; hsync<=1; vsync<=1; de<=0;
+            h_cnt<=0; v_cnt<=WIDE_720?10'd480:10'd0; hsync<=1; vsync<=1; de<=0;
             r<=0; g<=0; b<=0;
-            frame_id<=0; active_mode<=0; active_base<=0;
+            frame_id<=0; active_mode<=0; active_base<=0; wide_line_base<=0;
             active_palette_0<=0; active_palette_1<=8'hff;
             config_error<=0; underflow<=0; pixel_miss<=0;
         end else begin
-            if(h_cnt==799) begin
+            if(h_cnt==H_TOTAL-1) begin
                 h_cnt<=0;
                 v_cnt<=v_cnt==524?10'd0:v_cnt+1'b1;
+                if(WIDE_720&&v_cnt>=image_y&&v_cnt<image_y+image_height-1)
+                    wide_line_base<=wide_line_base+(active_mode?26'd360:26'd32);
             end else h_cnt<=h_cnt+1'b1;
 
             // Same edge as RGB: all outputs refer to pre-edge raster coords.
-            hsync<=!(h_cnt>=656 && h_cnt<752);
-            vsync<=!(v_cnt>=490 && v_cnt<492);
+            hsync<=!(h_cnt>=(WIDE_720?736:656) && h_cnt<(WIDE_720?798:752));
+            vsync<=!(v_cnt>=(WIDE_720?489:490) && v_cnt<(WIDE_720?495:492));
             de<=pixel_active;
             r<={pixel_color[7:5],pixel_color[7:5],pixel_color[7:6]};
             g<={pixel_color[4:2],pixel_color[4:2],pixel_color[4:3]};
@@ -102,7 +113,7 @@ module vga_controller (
             if(frame_start) begin
                 frame_id<=frame_id+1'b1;
                 active_mode<=vga_mode;
-                active_base<=fb_base[25:0];
+                active_base<=fb_base[25:0]; wide_line_base<=fb_base[25:0];
                 active_palette_0<=palette_0;
                 active_palette_1<=palette_1;
                 config_error<=input_last>28'h3ffffff;

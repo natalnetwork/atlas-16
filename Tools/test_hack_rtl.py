@@ -109,10 +109,11 @@ def main():
         for top, source in (("hack_top_a", "sys_rst"), ("atlas16_top", "rst")):
             top_text = (ROOT / "Hardware" / f"{top}.sv").read_text()
             clock_instance = r"atlas_video_clock\s+" if top == "hack_top_a" else r"atlas_video_clock\s*#\(\.PHASE_SHIFT_10NS\(PIXEL_PHASE_SHIFT\)\)\s+"
-            assert re.search(clock_instance + r"clkgen\s*\(\s*\.clk_50mhz\(clk\),\s*\.board_rst\(" + source +
-                             r"\),\s*\.clk_25mhz\(clk_25mhz\),\s*\.pixel_rst\(pixel_rst\)\)", top_text), top
+            clock_routes = r"\),\s*\.clk_25mhz\(clk_25mhz\),\s*\.pixel_rst\(pixel_rst\)\)" if top == "hack_top_a" else r"\),\s*\.clk_25mhz\(legacy_clk\),\s*\.pixel_rst\(legacy_pixel_rst\)\)"
+            assert re.search(clock_instance + r"clkgen\s*\(\s*\.clk_50mhz\(clk\),\s*\.board_rst\(" + source + clock_routes, top_text), top
             pixel_reset = r"pixel_rst" if top == "hack_top_a" else r"video_rst \| !pixel_hack_plus"
-            assert re.search(r"vga_(?:ctrl_a|controller)\s+vga_inst\s*\(\s*\.clk_25mhz\s*\(clk_25mhz\),\s*\.rst\s*\(" + pixel_reset + r"\)", top_text), top
+            renderer = r"vga_ctrl_a\s+" if top == "hack_top_a" else r"vga_controller\s*#\(\.WIDE_720\(WIDE_720\)\)\s+"
+            assert re.search(renderer + r"vga_inst\s*\(\s*\.clk_25mhz\s*\(clk_25mhz\),\s*\.rst\s*\(" + pixel_reset + r"\)", top_text), top
             if top == "atlas16_top":
                 assert "pixel_mode_sync <= {pixel_mode_sync[0],hack_plus};" in top_text
                 assert "wire video_rst = pixel_rst | pixel_reset_extra;" in top_text
@@ -120,10 +121,12 @@ def main():
                 assert not re.search(r"\.pixel_rst\s*\(pixel_rst\s*\|\s*!hack_plus", top_text)
             assert "clk_div" not in top_text, top
             reset_source = source if top == "hack_top_a" else "board_rst"
-            reset_tail = r"\s*;" if top == "hack_top_a" else r"\s*\|\s*\(USE_HPS_DDR && HPS_DDR_PORT_RST\)\s*;"
+            reset_tail = r"\s*;" if top == "hack_top_a" else r"\s*\|\s*\(USE_HPS_DDR && HPS_DDR_PORT_RST\)\s*\|\s*\(WIDE_720 && !CLOCK_27_LOCKED\)\s*;"
             assert re.search(r"assign\s+" + reset_source + r"\s*=\s*~KEY\[0\]" + reset_tail, top_text), top
             if top == "atlas16_top":
-                assert "PIXEL_PHASE_SHIFT=0" in top_text
+                assert "PIXEL_PHASE_SHIFT=0" in top_text and "WIDE_720=0" in top_text
+                assert "assign clk_25mhz=legacy_clk;" in top_text and "assign pixel_rst=legacy_pixel_rst;" in top_text
+                assert "assign clk_25mhz=CLOCK_27;" in top_text
                 assert ".PIXEL_PHASE_SHIFT(1)" in (ROOT / "Hardware/hps_ddr_board/atlas_hps_ddr_board_top.sv").read_text()
                 assert ".board_rst(board_rst), .dip(SW[0])" in top_text
                 assert ".system_rst(rst)" in top_text and ".rst(video_rst | pixel_hack_plus)" in top_text
@@ -133,7 +136,7 @@ def main():
         assert "[get_registers {*clkgen|clk_div}]" in sdc
         assert "set_clock_groups -asynchronous" not in sdc
         print("PASS video clock/reset source wiring and constraint intent (not Quartus)", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_sync_ram", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_atlas_irq_top", "tb_atlas_irq_controller", "tb_hack_irq_cpu", "tb_irq_vblank_cdc", "tb_irq_device_events", "tb_atlas_pcm_voice", "tb_atlas_midi_rx", "tb_atlas_sound", "tb_atlas_i2s_tx", "tb_atlas_audio_mailbox", "tb_atlas_hdmi_audio_bridge", "tb_atlas_hdmi_audio_link", "tb_atlas_audio_top", "tb_atlas_uart", "tb_atlas_uart_top", "tb_atlas_rtc", "tb_atlas_rtc_top", "tb_hps_mailbox_loader", "tb_atlas_sector_transport", "tb_atlas_sector_mmio", "tb_atlas_storage_top", "tb_atlas_sprite_top", "tb_atlas_sprite_compositor", "tb_atlas_sprite_tile_loader", "tb_atlas_sprite_cache", "tb_atlas_sprite_pipeline", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox", "tb_vga_prefetch", "tb_vga_progress", "tb_vga_pipeline"):
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_sync_ram", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_video_wide_top", "tb_atlas_xsd_top", "tb_atlas_irq_top", "tb_atlas_irq_controller", "tb_hack_irq_cpu", "tb_irq_vblank_cdc", "tb_irq_device_events", "tb_atlas_pcm_voice", "tb_atlas_midi_rx", "tb_atlas_sound", "tb_atlas_i2s_tx", "tb_atlas_audio_mailbox", "tb_atlas_hdmi_audio_bridge", "tb_atlas_hdmi_audio_link", "tb_atlas_audio_top", "tb_atlas_uart", "tb_atlas_uart_top", "tb_atlas_rtc", "tb_atlas_rtc_top", "tb_hps_mailbox_loader", "tb_atlas_sector_transport", "tb_atlas_sector_mmio", "tb_atlas_storage_top", "tb_atlas_sprite_top", "tb_atlas_sprite_compositor", "tb_atlas_sprite_tile_loader", "tb_atlas_sprite_cache", "tb_atlas_sprite_pipeline", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox", "tb_vga_prefetch", "tb_vga_progress", "tb_vga_pipeline"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
@@ -175,7 +178,7 @@ def main():
             if tb == "tb_video_clock":
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("atlas_video_clock.sv", "vga_ctrl_a.sv", "vga_controller.sv"))
-            if tb in ("tb_atlas_mode", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_atlas_irq_top", "tb_atlas_audio_top", "tb_atlas_sprite_top", "tb_atlas_uart_top", "tb_atlas_rtc_top", "tb_atlas_storage_top"):
+            if tb in ("tb_atlas_mode", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_video_wide_top", "tb_atlas_xsd_top", "tb_atlas_irq_top", "tb_atlas_audio_top", "tb_atlas_sprite_top", "tb_atlas_uart_top", "tb_atlas_rtc_top", "tb_atlas_storage_top"):
                 sources.extend(ROOT / "Hardware" / name for name in
                                ("atlas16_top.sv", "atlas_mode.sv", "atlas_video_clock.sv",
                                 "hack_rom.sv", "hack_ram.sv", "vga_ctrl_a.sv",

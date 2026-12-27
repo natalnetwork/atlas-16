@@ -26,10 +26,14 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0) (
+module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
+    // Experimental wide profile: external qualified 27-MHz pixel clock.
+    // Legacy physical top leaves these unused at WIDE_720=0.
+    input  logic        CLOCK_27,
+    input  logic        CLOCK_27_LOCKED,
     input  logic        CLOCK_50,       // 50 MHz Systemtakt
     input  logic  [1:0] KEY,            // KEY[0] = Reset (aktiv-niedrig)
     input  logic  [3:0] SW,             // SW[0]: logical mode, pin constraints pending
@@ -101,7 +105,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
 
     assign clk = CLOCK_50;
     logic board_rst, hack_plus, ext_rst;
-    assign board_rst = ~KEY[0] | (USE_HPS_DDR && HPS_DDR_PORT_RST);
+    assign board_rst = ~KEY[0] | (USE_HPS_DDR && HPS_DDR_PORT_RST) | (WIDE_720 && !CLOCK_27_LOCKED);
     atlas_mode mode_select (.clk(clk), .board_rst(board_rst), .dip(SW[0]),
                             .hack_plus(hack_plus), .system_rst(rst));
     assign ext_rst = rst | !hack_plus;
@@ -109,8 +113,19 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // VGA-Pixeltakt: 50 MHz / 2 = 25 MHz (vereinfacht)
     // Für genaues 25,175 MHz: PLL verwenden (in Quartus konfigurieren)
     logic pixel_rst;
+    wire legacy_clk,legacy_pixel_rst;
     atlas_video_clock #(.PHASE_SHIFT_10NS(PIXEL_PHASE_SHIFT)) clkgen (.clk_50mhz(clk), .board_rst(rst),
-                              .clk_25mhz(clk_25mhz), .pixel_rst(pixel_rst));
+                              .clk_25mhz(legacy_clk), .pixel_rst(legacy_pixel_rst));
+    generate if(WIDE_720)begin:external_27
+        (* async_reg = "true" *) logic [1:0] reset_pipe=2'b11;
+        assign clk_25mhz=CLOCK_27; // historic internal name; actual 27 MHz
+        always_ff @(posedge CLOCK_27 or posedge rst)
+            if(rst)reset_pipe<=2'b11;else reset_pipe<={reset_pipe[0],1'b0};
+        assign pixel_rst=reset_pipe[1];
+    end else begin:legacy_pixel
+        assign clk_25mhz=legacy_clk;
+        assign pixel_rst=legacy_pixel_rst;
+    end endgenerate
 
     // The DIP-latched system mode changes only during board reset.
     // Synchronize its stable level into the actual pixel domain before
@@ -424,7 +439,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic  [7:0] vga_palette_0, vga_palette_1;
     logic vga_busy, vga_rejected, vga_invalid, vga_frame_start;
     logic [43:0] vga_pixel_config;
-    atlas_vga_commit config_mailbox (
+    atlas_vga_commit #(.WIDE_720(WIDE_720)) config_mailbox (
         .sys_clk(clk), .sys_rst(ext_rst),
         .commit(per_write && sel_vga && cpu_mem_addr==16'h6006 && cpu_mem_out[0]),
         .shadow({vga_mode,vga_fb_base,vga_palette_0,vga_palette_1}),
@@ -604,7 +619,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [23:0] classic_rgb, extended_rgb;
     logic [12:0] classic_fb_addr;
     logic [15:0] classic_fb_data;
-    vga_ctrl_a #(.SYNC_FB_READ(1)) classic_vga (
+    vga_ctrl_a #(.SYNC_FB_READ(1),.WIDE_720(WIDE_720)) classic_vga (
         .clk_25mhz(clk_25mhz), .rst(video_rst | pixel_hack_plus),
         .fb_rd_addr(classic_fb_addr), .fb_rd_data(classic_fb_data),
         .hsync(classic_hs), .vsync(classic_vs), .de(classic_de),
@@ -615,7 +630,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     assign HDMI_TX_DE = pixel_hack_plus ? extended_de : classic_de;
     assign HDMI_TX_D  = pixel_hack_plus ? extended_rgb : classic_rgb;
 
-    vga_controller vga_inst (
+    vga_controller #(.WIDE_720(WIDE_720)) vga_inst (
         .clk_25mhz   (clk_25mhz),
         .rst         (video_rst | !pixel_hack_plus),
         .vga_mode    (vga_pixel_config[43]),
@@ -641,7 +656,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .sprite_x(sprite_x_out), .sprite_y(sprite_y_out)
     );
 
-    atlas_vga_pipeline #(.BURST_WORDS(16)) video_pipeline (
+    atlas_vga_pipeline #(.BURST_WORDS(WIDE_720?32:16),.WIDE_720(WIDE_720)) video_pipeline (
         .sys_clk(clk), .sys_rst(ext_rst), .pixel_clk(clk_25mhz), .pixel_rst(video_rst | !pixel_hack_plus),
         .frame_start(vga_frame_start), .active_mode(vga_active_mode), .active_base(vga_active_base),
         .frame_id(vga_frame_id), .config_error(vga_config_error),
@@ -659,7 +674,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // =========================================================================
     // Sprite Engine instanziieren
     // =========================================================================
-    atlas_sprite_pipeline spr_inst (
+    atlas_sprite_pipeline #(.WIDE_720(WIDE_720)) spr_inst (
         .sys_clk(clk), .sys_rst(ext_rst), .pixel_clk(clk_25mhz), .pixel_rst(video_rst | !pixel_hack_plus),
         .reg_addr(cpu_mem_addr[6:0]), .reg_wdata(cpu_mem_out), .reg_write(per_write && sel_sprites),
         .frame_start(vga_frame_start), .frame_id(vga_frame_id), .active_mode(vga_active_mode),
@@ -680,7 +695,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [26:0] blit_dma_addr;
     logic blit_dma_write, blit_dma_req, blit_dma_ready, blit_dma_done, blit_dma_error;
 
-    blitter blit_inst (
+    blitter #(.WIDE_720(WIDE_720)) blit_inst (
         .clk        (clk),
         .rst       (ext_rst),
         .reg_addr   (cpu_mem_addr[3:0]),

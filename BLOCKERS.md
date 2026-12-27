@@ -450,3 +450,14 @@ Word response may be historical after source withdrawal; only
 a successful exact live release authorizes byte consumption.
 Coherent HPS transport, CDC, external session/peer evidence,
 canonical routing, actual ETH0 and hardware timing open.
+
+M3w1 wide 720×480 RTL proof only. Original Q16 failed under
+the stated synthetic five-master load; Q32 miss-free there.
+No guarantee for real HPS worst latency or actual SDRAM
+timing. Existing 25 MHz board R3 bitstream and SDC cannot be
+used as proof of 27 MHz. Need generated qualified PLL,
+correct HDMI/AV config and board wrapper, accurate clocks/
+CDC, actual full PVT setup/hold and physical stress before
+release. Prior R3 result still awaited. Wide surface
+allocation and software-mode exposure must remain separate
+from legacy to avoid buffer overlap.

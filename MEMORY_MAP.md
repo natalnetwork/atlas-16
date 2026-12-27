@@ -266,3 +266,14 @@ M6n2c2b actual host TX-only local composition has unchanged
 relative guest NIC ports and logical host envelopes; administrative
 abort and pending ticket remain internal trusted supervisor
 signals. No canonical address, IRQ assignment or physical transport.
+
+M3w1 optional wide 720×480 RGB332 profile has no new MMIO
+address. Frame length 172,800 words (345,600 bytes),
+row pitch 360 words; highest legal base 0x3fd5d00.
+Alternative candidate software surfaces 0x10000..0x3a2ff
+and 0x40000..0x6a2ff, not simultaneously reserved with
+legacy 0x10000..0x1ffff / 0x20000..0x2ffff. Sprite X/Y
+use 10/9 bits and blitter size bounds 720/480 in the
+wide compile-time profile. Physical board still default
+legacy until timing/PLL/HDMI verified. Classic 512×256
+SCREEN and KBD remain unchanged.

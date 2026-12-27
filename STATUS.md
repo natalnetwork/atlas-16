@@ -1165,3 +1165,21 @@ consume edges and zero consumes for passive profiles; fourteen
 mutations rejected. Generic no RAM/latches/logic SCC.
 Real session guard with controlled typed source; actual shared
 NIC readout integration and physical HPS/CDC remain open.
+
+## 2026-12-27 — M3w1 720×480 experimental color profile
+
+User requested increasing color to 720×480. Optional WIDE_720
+profile implements 858×525 raster, qualified external 27 MHz
+clock contract, 360-word scanlines (9-bit indices/row tags),
+vertical-blank frame commit, full-width sprite coordinates,
+wide 360-word blitter stride and separate candidate graphics
+surfaces. Classic still 512×256 logical monochrome; default
+board remains 25 MHz/512×256 pending physical timing.
+Actual Q16 idle-contender frame 345,600/345,600 correct;
+under full simulated load 203,277 hits / 142,323 misses.
+Q32 at same 50 MHz system: all 345,600 color pixels correct,
+zero misses, 5,760 requests/172,800 beats, competitors
+14,212 each. Four PCM voices and sprites verified, 512×256
+mono both before/after clean. Actual wide blitter full
+172,800-word fill and wide top/guard tests pass. New PLL,
+board profile, HDMI/CDC/full physical timing remain open.

@@ -6,6 +6,18 @@ HEIGHT=256
 ROW_WORDS=256
 SURFACE_BASES=(0x10000,0x20000)
 
+@dataclass(frozen=True)
+class Geometry:
+    width:int
+    height:int
+    row_words:int
+    bases:tuple[int,int]
+
+LEGACY=Geometry(WIDTH,HEIGHT,ROW_WORDS,SURFACE_BASES)
+# Candidate exclusive software allocation for the experimental wide
+# profile. Legacy and wide graphics allocations must not coexist.
+WIDE_720=Geometry(720,480,360,(0x10000,0x40000))
+
 def require(condition,message):
     if not condition:raise ValueError(message)
 
@@ -41,27 +53,28 @@ class FillPlan:
     edge:Edge|None=None
     blit:Blit|None=None
 
-def validate_surface(base):
-    require(integer(base) and base in SURFACE_BASES,'not an Atlas graphics surface')
+def validate_surface(base,geometry=LEGACY):
+    require(geometry in (LEGACY,WIDE_720),'unknown graphics geometry')
+    require(integer(base) and base in geometry.bases,'not an Atlas graphics surface')
 
-def pixel_word(base,x,y):
-    validate_surface(base)
-    require(integer(x) and integer(y) and 0<=x<WIDTH and 0<=y<HEIGHT,'pixel outside surface')
-    addr=base+y*ROW_WORDS+x//2
+def pixel_word(base,x,y,geometry=LEGACY):
+    validate_surface(base,geometry)
+    require(integer(x) and integer(y) and 0<=x<geometry.width and 0<=y<geometry.height,'pixel outside surface')
+    addr=base+y*geometry.row_words+x//2
     return addr,x%2==0,addr>>12,0x7000+(addr&0xfff)
 
 def rgb332(r,g,b):
     require(all(integer(n) and 0<=n<=255 for n in (r,g,b)),'RGB channel range')
     return (r&0xe0)|((g>>3)&0x1c)|(b>>6)
 
-def plan_fill(base,rect,color,clip=None):
+def plan_fill(base,rect,color,clip=None,geometry=LEGACY):
     """Clip first, then generate at most an odd-left strip and one DMA fill."""
-    validate_surface(base)
+    validate_surface(base,geometry)
     require(isinstance(rect,Rect) and (clip is None or isinstance(clip,Rect)),'rectangle required')
     require(integer(color) and 0<=color<=255,'RGB332 byte range')
     rect.validate()
     x0=max(0,rect.x);y0=max(0,rect.y)
-    x1=min(WIDTH,rect.x+rect.w);y1=min(HEIGHT,rect.y+rect.h)
+    x1=min(geometry.width,rect.x+rect.w);y1=min(geometry.height,rect.y+rect.h)
     if clip is not None:
         clip.validate()
         x0=max(x0,clip.x);y0=max(y0,clip.y)
@@ -69,8 +82,8 @@ def plan_fill(base,rect,color,clip=None):
     if x0>=x1 or y0>=y1:return FillPlan()
     edge=None;blit=None
     if x0%2:
-        edge=Edge(pixel_word(base,x0,y0)[0],y1-y0,color)
+        edge=Edge(pixel_word(base,x0,y0,geometry)[0],y1-y0,color)
         x0+=1
     if x0<x1:
-        blit=Blit(pixel_word(base,x0,y0)[0],x1-x0,y1-y0,color)
+        blit=Blit(pixel_word(base,x0,y0,geometry)[0],x1-x0,y1-y0,color)
     return FillPlan(edge,blit)

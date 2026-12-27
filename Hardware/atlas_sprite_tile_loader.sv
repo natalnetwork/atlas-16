@@ -1,15 +1,16 @@
 // System-domain Q16 tile fetcher. Reserve staging bank before start;
 // publish immutable complete frame snapshot with per-tile validity.
 // The pixel-domain cache/ownership bridge is a separate block.
-module atlas_sprite_tile_loader (
+module atlas_sprite_tile_loader #(parameter integer WIDE_720=0, X_BITS=9+WIDE_720, Y_BITS=8+WIDE_720) (
     input logic clk,rst,
     input logic frame_valid,
     output logic frame_ready,
     input logic [15:0] frame_id,
     input logic frame_color,frame_error,
     input logic [16*27-1:0] tile_bases,
-    input logic [16*9-1:0] sprite_xs,
-    input logic [16*8-1:0] sprite_ys,sprite_keys,
+    input logic [16*X_BITS-1:0] sprite_xs,
+    input logic [16*Y_BITS-1:0] sprite_ys,
+    input logic [16*8-1:0] sprite_keys,
     input logic [16*4-1:0] sprite_flags,
     input logic stage_ready,
     output logic stage_start,stage_abort,stage_commit,stage_we,
@@ -19,8 +20,9 @@ module atlas_sprite_tile_loader (
     output logic publish_valid,
     input logic publish_ready,
     output logic [15:0] publish_frame,publish_present,publish_errors,
-    output logic [16*9-1:0] publish_xs,
-    output logic [16*8-1:0] publish_ys,publish_keys,
+    output logic [16*X_BITS-1:0] publish_xs,
+    output logic [16*Y_BITS-1:0] publish_ys,
+    output logic [16*8-1:0] publish_keys,
     output logic [16*4-1:0] publish_flags,
     output logic busy,protocol_fault,
     output logic mem_req_valid,

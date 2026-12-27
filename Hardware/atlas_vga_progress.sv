@@ -6,9 +6,10 @@
 // Frame-start edge still has old renderer frame_id: do not send that pair.
 // Both endpoints require shared board reset assertion; physical bundled-data
 // delay/synchronizer placement must be verified separately in Quartus.
-module atlas_vga_progress (
+module atlas_vga_progress #(parameter integer WIDE_720=0) (
     input logic pixel_clk,pixel_rst,frame_start,
     input logic [15:0] frame_id,
+    input logic active_mode,
     input logic [9:0] hcount,vcount,
     input logic sys_clk,sys_rst,
     output logic progress_valid,
@@ -22,9 +23,11 @@ module atlas_vga_progress (
     (* async_reg = "true" *) logic [1:0] req_sync,ack_sync;
     wire [24:0] snapshot={frame_id,floor_now};
     always_comb begin
-        if(vcount<112) floor_now=0;
+        if(WIDE_720&&vcount>=480) floor_now=0;
+        else if(WIDE_720&&active_mode) floor_now=vcount[8:0]+(hcount>=720?9'd1:9'd0);
+        else if(vcount<112) floor_now=0;
         else if(vcount>=368) floor_now=9'd256;
-        else floor_now=relative_y[8:0]+(hcount>=576?9'd1:9'd0);
+        else floor_now=relative_y[8:0]+(hcount>=(WIDE_720?616:576)?9'd1:9'd0);
     end
     always_ff @(posedge pixel_clk) begin
         if(pixel_rst) begin req<=0; ack_sync<=0; held<=0; sent<=0; end

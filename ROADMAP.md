@@ -436,3 +436,17 @@ current packet/index and revoke/reset with concurrent lanes.
 Flatten structural loops and unchanged packet memory.
 Then coherent host register adapter, CDC and timing, not
 physical network yet. Actual Timing-R3 report remains priority.
+
+M3w1 user priority: wide color 720×480 logical RTL tested.
+Q32 necessary under the stated synthetic shared load; preserve
+default R3 legacy configuration until actual physical reports.
+Next M3w2: verify/prepare 27 MHz PLL and board profile from
+known official Quartus/Cyclone V generation workflow, parameter
+propagation and HDMI ADV7513/VIC/audio clock setup, new explicit
+SDC matching actual generated PLL and forwarded inverted clock,
+bundled CDC timing, no blanket false paths. Actual fit/report
+audit before programming. Need separate physical board tests
+for existing Timing-R3 and proposed wide profile, no false
+claims. Then wide graphics/OS runtime surface ownership and
+blitter/real physical memory benchmark. Independent NE2000
+M6n2d3b remains queued as documented.

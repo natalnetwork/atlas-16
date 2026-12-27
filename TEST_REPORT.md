@@ -2062,3 +2062,48 @@ word frontend 143,759 checks, 3 SRAM scans and correct
 memory shape/zero SCC; real session guard 278,770 checks plus
 4,352 bit-equation checks PASS. Controlled source only, not
 actual NIC view binding or physical host bus/CDC proof.
+
+## M3w1 — experimental 720×480 color, 50 MHz system
+
+Actual wide RTL load test (Tools/test_atlas_ddr_load.py --wide):
+Q16 unsupported under stated load, Q32 selected. Native synthetic
+DDR model periodic waitrequest and READ_DELAY=4+cycle%7,
+same arbiter/backend/control contracts, ~27 MHz pixel and
+50 MHz system. Q16 idle-contender max-address color frame
+345,600 hits/0 misses, 11,040 read commands/172,800 beats;
+stressed color 203,277 hits/142,323 misses (explicit failing
+miss-free gate, not concealed). Q32 6,362,865 raster checks,
+953,344 image pixels across four frames. Color at max valid
+base 345,600/0 and stressed color 345,600/0, each 5,760
+commands/172,800 beats; stressed color competitors
+14,212/14,212 responses; mono 131,072/0 both before/after.
+16 sprite tiles per color frame, 128 Q16 sprite requests /
+2,048 beats; 2,043 visible sprite pixels per color frame incl.
+right/bottom coordinates. 160,540 native read checks,
+6,420 audio beats, 3,202 samples each of four PCM voices,
+12,808 exact sample checks and no underruns.
+Wide blitter 172,836 checks /172,818 word transactions
+(9 reads,172,809 writes), full 172,800-word fill exactly
+to max physical address, invalid width/height/one-past reject,
+odd pixel RMW and 360-word copy pitch. Actual optional wide
+CPU video top 1,463 checks: Q32, commit range rejects old
+base, absent backend correctly errors, qualified external
+clock and lock-loss reset, native Classic isolation.
+Actual protected DDR top with wide profile 2,673 checks,
+legacy phases 2,543/2,541, reset client bridge27, boot hold11.
+Graphics planner six tests include wide bounds and full
+per-pixel/odd edge and nonoverlap, default old profile.
+No physical PLL, HDMI or Quartus timing claimed.
+Fresh complete default RTL suite after optional core integration
+passed, including original Classic ALU/CPU and pixel/frame
+tests, 6,300,030 legacy Q16 burst pipeline checks, legacy
+blitter 13,158 checks; final Q32 wide rerun exactly reproduced
+the four frame results above. Generic Yosys line pool memory
+shape: two 256x16 (legacy) or two 360x16 (wide) synchronous
+read/write dual-clock line RAMs, no multiplier/latch/SCC;
+Tools/test_wide_video_shape.py. Current full-board project
+generator now explicitly excludes offline NE2000 sources
+not actually connected to the board (prior generated QSF
+mismatch from new unconnected files); existing QSF/SDC bytes
+remain unchanged, 52 FPGA pin and 304 HPS assignment checks
+and board pin test passed. No new physical constraints claimed.

@@ -18,4 +18,8 @@ def main():
         dest=Path(d)/'ddr_top_falling.vvp'
         subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-DATLAS_BEHAVIORAL_XSD_PHY','-I',str(hw),'-s',name,'-Ptb_atlas_ddr_top.PIXEL_PHASE=1','-o',str(dest),*map(str,sources),str(hw/f'{name}.sv')],check=True)
         subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(dest)],check=True)
+        # Explicit experimental wide clock/profile, same protected DDR fixture.
+        dest=Path(d)/'ddr_top_wide.vvp'
+        subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-DATLAS_BEHAVIORAL_XSD_PHY','-I',str(hw),'-s',name,'-Ptb_atlas_ddr_top.WIDE_720=1','-o',str(dest),*map(str,sources),str(hw/f'{name}.sv')],check=True)
+        subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(dest)],check=True)
 if __name__=='__main__':main()

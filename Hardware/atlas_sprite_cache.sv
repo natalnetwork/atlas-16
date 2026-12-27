@@ -3,15 +3,16 @@
 // Metadata bundled with request toggle, held until synchronized ack.
 // One synchronous pixel read port per tile in each bank; actual
 // Cyclone V RAM packing and CDC/IO timing remain synthesis gates.
-module atlas_sprite_cache (
+module atlas_sprite_cache #(parameter integer WIDE_720=0, X_BITS=9+WIDE_720, Y_BITS=8+WIDE_720) (
     input logic sys_clk,sys_rst,
     output logic stage_ready,
     input logic stage_start,stage_abort,stage_commit,stage_we,
     input logic [3:0] stage_sprite,
     input logic [6:0] stage_index,
     input logic [15:0] stage_data,publish_frame,publish_present,
-    input logic [16*9-1:0] publish_xs,
-    input logic [16*8-1:0] publish_ys,publish_keys,
+    input logic [16*X_BITS-1:0] publish_xs,
+    input logic [16*Y_BITS-1:0] publish_ys,
+    input logic [16*8-1:0] publish_keys,
     input logic [16*4-1:0] publish_flags,
     output logic cache_fault,
     input logic pixel_clk,pixel_rst,frame_start,
@@ -19,8 +20,9 @@ module atlas_sprite_cache (
     input logic color_mode,
     output logic active_valid,
     output logic [15:0] active_frame,active_present,
-    output logic [16*9-1:0] active_xs,
-    output logic [16*8-1:0] active_ys,active_keys,
+    output logic [16*X_BITS-1:0] active_xs,
+    output logic [16*Y_BITS-1:0] active_ys,
+    output logic [16*8-1:0] active_keys,
     output logic [16*4-1:0] active_flags,
     input logic read_enable,
     input logic [15:0] read_frame,
@@ -35,8 +37,9 @@ module atlas_sprite_cache (
     (* async_reg = "true" *) logic [1:0] ack1,ack2,req1,req2;
     logic filling,fill_bank,active_bank;
     logic [15:0] frame_q[0:1],present_q[0:1];
-    logic [16*9-1:0] xs_q[0:1];
-    logic [16*8-1:0] ys_q[0:1],keys_q[0:1];
+    logic [16*X_BITS-1:0] xs_q[0:1];
+    logic [16*Y_BITS-1:0] ys_q[0:1];
+    logic [16*8-1:0] keys_q[0:1];
     logic [16*4-1:0] flags_q[0:1];
     wire free0=req_toggle[0]==ack2[0],free1=req_toggle[1]==ack2[1];
     assign stage_ready=!sys_rst&&!cache_fault&&!filling&&(free0||free1);

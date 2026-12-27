@@ -5,7 +5,7 @@
 // offered command, drains every subsequent beat until terminal Last.
 // Invalid/error never publishes partial data; shared board reset only.
 // No physical SDRAM timing or deadline assertion.
-module atlas_vga_burst_prefetch #(parameter integer BURST_WORDS=32) (
+module atlas_vga_burst_prefetch #(parameter integer BURST_WORDS=32, WIDE_720=0, ROW_BITS=8+WIDE_720) (
     input logic clk,rst,
     input logic frame_valid,
     output logic frame_ready,
@@ -21,7 +21,7 @@ module atlas_vga_burst_prefetch #(parameter integer BURST_WORDS=32) (
     input logic [1:0] slot_start_ready,
     output logic [51:0] slot_base,
     output logic [31:0] slot_frame,
-    output logic [15:0] slot_y,
+    output logic [2*ROW_BITS-1:0] slot_y,
     output logic [1:0] slot_color,
     input logic [1:0] slot_fill_error,
     output logic [1:0] slot_put_valid,
@@ -43,7 +43,7 @@ module atlas_vga_burst_prefetch #(parameter integer BURST_WORDS=32) (
     logic frame_active,mode,slot,cancelled;
     logic [15:0] epoch;
     logic [25:0] base,address;
-    logic [7:0] row;
+    logic [ROW_BITS-1:0] row;
     logic [8:0] line_left;
     logic [5:0] chunk_len,chunk_left;
     localparam [5:0] QUANTUM=BURST_WORDS;
@@ -52,21 +52,25 @@ module atlas_vga_burst_prefetch #(parameter integer BURST_WORDS=32) (
     endfunction
     wire descriptor_mode=frame_descriptor[27];
     wire [25:0] descriptor_base=frame_descriptor[26:1];
-    wire [26:0] descriptor_last={1'b0,descriptor_base}+(descriptor_mode?27'd65535:27'd8191);
+    wire [26:0] descriptor_last={1'b0,descriptor_base}+(descriptor_mode?(WIDE_720?27'd172799:27'd65535):27'd8191);
     wire descriptor_error=frame_descriptor[0] || descriptor_last[26];
     wire new_frame=frame_valid && frame_ready;
     wire slot_failed=state!=IDLE && !cancelled && slot_fill_error[slot];
     wire floor_matches=progress_valid && progress_frame==epoch;
-    wire stale_line=frame_active && floor_matches && progress_floor>{1'b0,row};
+    wire stale_line=frame_active && floor_matches && progress_floor>9'(row);
     wire new_floor_matches=progress_valid && progress_frame==frame_descriptor[43:28];
-    wire [8:0] recovery_row=progress_floor>=9'd254 ? 9'd255 : progress_floor+9'd2;
+    wire [8:0] last_row=WIDE_720&&mode?9'd479:9'd255;
+    wire [8:0] descriptor_last_row=WIDE_720&&descriptor_mode?9'd479:9'd255;
+    wire [8:0] recovery_row=progress_floor>=last_row-1 ? last_row : progress_floor+9'd2;
+    wire [8:0] new_recovery_row=progress_floor>=descriptor_last_row-1 ? descriptor_last_row : progress_floor+9'd2;
     wire cancel_now=new_frame || frame_overrun || bus_protocol_fault || fault || slot_failed || stale_line;
     wire malformed=mem_rsp_valid && (chunk_left==0 ||
                          (mem_rsp_error?!mem_rsp_last:(mem_rsp_last!=(chunk_left==1))));
     wire bad_beat=state==STREAM && mem_rsp_valid && (malformed || mem_rsp_error);
-    wire [15:0] row_offset=mode?{row,8'b0}:{3'b0,row,5'b0};
-    wire [25:0] next_base=base+{10'b0,row_offset};
-    wire [8:0] new_line_words=mode?9'd256:9'd32;
+    wire [17:0] wide_y=18'(row);
+    wire [17:0] row_offset=mode?(WIDE_720?((wide_y<<8)+(wide_y<<6)+(wide_y<<5)+(wide_y<<3)):(wide_y<<8)):(wide_y<<5);
+    wire [25:0] next_base=base+26'(row_offset);
+    wire [8:0] new_line_words=mode?(WIDE_720?9'd360:9'd256):9'd32;
     wire choose_slot=!slot_start_ready[0];
     wire start_line=!rst && state==IDLE && frame_active && !cancel_now && (|slot_start_ready);
     wire put_word=!rst && state==STREAM && mem_rsp_valid && !cancelled && !cancel_now && !bad_beat;
@@ -98,13 +102,13 @@ module atlas_vga_burst_prefetch #(parameter integer BURST_WORDS=32) (
         end else begin
             if(new_frame) begin
                 epoch<=frame_descriptor[43:28]; mode<=descriptor_mode; base<=descriptor_base;
-                row<=(new_floor_matches && progress_floor!=0)?recovery_row[7:0]:8'b0;
+                row<=(new_floor_matches && progress_floor!=0)?ROW_BITS'(new_recovery_row):'0;
                 frame_error<=descriptor_error;
                 frame_active<=!descriptor_error && !frame_overrun && !bus_protocol_fault && !fault &&
-                              !(new_floor_matches && progress_floor>=9'd256);
+                              !(new_floor_matches && progress_floor>descriptor_last_row);
             end else if(stale_line) begin
-                row<=recovery_row[7:0];
-                if(progress_floor>=9'd256) frame_active<=0;
+                row<=ROW_BITS'(recovery_row);
+                if(progress_floor>last_row) frame_active<=0;
             end
             if(frame_overrun || bus_protocol_fault) begin fault<=1; frame_active<=0; end
             if(slot_failed && !new_frame) begin frame_error<=1; frame_active<=0; end
@@ -133,7 +137,7 @@ module atlas_vga_burst_prefetch #(parameter integer BURST_WORDS=32) (
                         if(mem_rsp_last) begin
                             if(line_left==1) begin
                                 state<=IDLE;
-                                if(row==8'hff) frame_active<=0;
+                                if(9'(row)==last_row) frame_active<=0;
                                 else row<=row+1'b1;
                             end else begin
                                 address<=address+{20'b0,chunk_len};

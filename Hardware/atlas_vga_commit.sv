@@ -3,7 +3,7 @@
 // Both endpoints share board reset assertion, with domain-local release;
 // CPU-only reset must not reset either endpoint. Physical bundle timing and
 // synchronizer placement still require constraints and Quartus verification.
-module atlas_vga_commit (
+module atlas_vga_commit #(parameter integer WIDE_720=0) (
     input logic sys_clk,sys_rst,commit,
     input logic [43:0] shadow,
     output logic busy,rejected,invalid,
@@ -15,7 +15,7 @@ module atlas_vga_commit (
     logic req,ack,ack_seen,pending_valid;
     (* async_reg = "true" *) logic [1:0] req_sync,ack_sync;
     logic [27:0] held_last;
-    assign held_last={1'b0,held[42:16]}+(held[43]?28'd65535:28'd8191);
+    assign held_last={1'b0,held[42:16]}+(held[43]?(WIDE_720?28'd172799:28'd65535):28'd8191);
     assign busy=req!=ack_seen;
 
     always_ff @(posedge sys_clk) begin

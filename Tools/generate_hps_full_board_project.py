@@ -10,10 +10,11 @@ BOARD=HW/'hps_ddr_board'
 QPF='QUARTUS_VERSION = "25.1"\nPROJECT_REVISION = "atlas_hps_full_fit"\n'
 
 # The supported Qsys guard/backend/agent are supplied by the existing QIP.
-# Exclude old Stage A top and standalone diagnostics from the full core.
+# Exclude old Stage A top, standalone diagnostics and offline-only NE2000
+# work until the NIC acquires an actual canonical core/HPS route.
 EXCLUDE={'atlas_hps_ddr_guard.sv','atlas_hps_ddr_backend.sv','atlas_hps_ddr_diag_core.sv','atlas_xsd_full_memtest.sv','atlas_xsd_memtest_screen.sv','atlas_diag_snapshot.sv','hack_top_a.sv','hack_ram_a.sv','mlab_sdp.sv'}
 def source_paths():
-    src={p.name:p for p in HW.glob('*.sv') if not p.name.startswith('tb_') and p.name not in EXCLUDE}
+    src={p.name:p for p in HW.glob('*.sv') if not p.name.startswith(('tb_', 'atlas_ne2000_')) and p.name not in EXCLUDE}
     for p in (BOARD/'atlas_hps_ddr_board_top.sv',HW/'video_selftest/atlas_diag_hdmi_init.sv'):
         assert p.is_file() and p.name not in src
         src[p.name]=p
