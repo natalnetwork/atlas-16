@@ -250,3 +250,10 @@ consumer (split into bounded substeps). Must reserve packet
 SRAM on accepted CPU command without blocking that response,
 exclude RX/CPU pending copy, then release after snapshot.
 Subsequent combined RX/TX frontend and offline host endpoint.
+
+M6n1c4b1 optional actual command reservation and separate TX
+byte lease verified. M6n1c4b2: connect actual snapshot helper
+to frozen tx_reserved/TPSR/TBCR and dedicated lease; launch once
+per reservation, shared reset coordinated, block CPU only through
+copy drain (not consumer wait). Add bounded monotonic token and
+cancel/ticket/status completion before production TX enable.

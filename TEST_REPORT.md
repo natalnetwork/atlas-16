@@ -1452,3 +1452,40 @@ Hack12/map9, full Tools/test_hack_rtl.py exit0.
 Existing Icarus constant-select/unique-case warnings. Book
 226 local links/38 basic Mermaid structures checked.
 No board/network/Quartus action or global address/IRQ change.
+
+## 2026-12-27 — M6n1c4b1 optional actual TX reservation
+
+`python3 Tools/test_ne2000_tx_reserve.py --iverilog-root <Icarus-root>`:
+51,282 PASS checks using actual guest command/register path and
+real NIC SRAM. Full 16 KiB initialized and subsequently read
+via guest word-DMA. Exact boundary 0x4500..0x45ff accepted,
+invalid below/at end/0xffff gives zero/error, no mutation.
+Reject active guest DMA, stopped, short, over-partition and
+duplicate TXP; accepted edge freezes descriptor, reserves even
+with concurrent RX valid and command response held, drains
+CPU response then claims despite a continuously held guest
+request. RX request/commit/fault and response-ready cannot
+interfere; response stable until TX ready; end cannot race
+a new read or held response. TXP remains pending after
+release, no IRQ or fake send status, survives page selects and
+RX lease/read, STOP clears pending. Shared reset in-flight
+and during held command response clears reservation/owner.
+Inert interface RED fails at actual acceptance; five mutants
+rejected: missing CPU/RX reservation exclusion, wrong response
+consumer, inclusive end alias, premature pending clear.
+Generic Yosys check/assert TX-enabled probe: 2 × 8192x8
+collected RAMs, one clocked read/write per bank, no latches.
+Default probe, frame, RX-enabled probe, composed RX and TX
+snapshot shapes also PASS.
+
+Fresh regressions: probe 75,832/268,969, frame owner 172,145,
+RX planner129,944, RX stage432/521,385, writer37/1,054,463,
+publish37/1,058,388 and fault51/1,406,373 plus 85 success and
+65,748 fault guard checks, composed RX72/1,921,619, TX
+planner512,126 and snapshot42/1,350,088 all PASS. Python NIC
+8/9, Hack12 and canonical map9 PASS, full
+Tools/test_hack_rtl.py exit0 (existing Icarus constant-select
+and unique-case warnings). Book structure 228 local links,
+39 basic Mermaid structures, 20 chapters checked. No
+Quartus/physical FPGA/network action. Production RX frontend
+TX-disabled pending actual snapshot/ticket/status integration.

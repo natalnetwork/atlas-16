@@ -204,3 +204,10 @@ Atlas aperture 0x6500..0x651F and global IRQ stay unallocated.
 M6n1c4a: pure NIC-local TX descriptor and snapshot helpers only.
 TPSR/TBCR are tested inputs in standalone fixture; existing CR
 TXP still unsupported. No Atlas address/IRQ allocation change.
+
+M6n1c4b1: opt-in probe-only exact byte CR=0x26 accepts valid
+TPSR/TBCR when started, no active DMA or prior pending TX.
+Relative CR bit2 reads pending, survives copy release and
+non-STOP commands, clears on STOP/reset. No TSR/PTX/TXE
+completion yet. TX disabled in actual RX frontend; no new
+canonical Atlas addresses or global IRQ assignment.

@@ -370,3 +370,16 @@ except coordinated shared reset. CPU TXP acceptance must reserve
 ownership immediately in future integration; this fixture proves
 immutability only after actual lease acquisition, no register or
 host connection.
+
+### M6n1c4b1 — command-time TX reservation and distinct owner
+
+Exact TXP command validates actual ring and register descriptor;
+reservation starts at the CPU accept edge, not its response.
+After independent response drain, the internal TX claim is
+independent of held CPU/RX requests. Shared byte-lane SRAM has
+one address mux and one read/response FSM, selected by exclusive
+RX or TX ownership. TX is read-only and full-width range-checked
+against its frozen packet. No RX publication or response may use
+TX ownership. End after drain clears copy reservation but not TXP.
+TX remains opt-in only, with no production frontend, external
+endpoint, completion or global IRQ mapping.

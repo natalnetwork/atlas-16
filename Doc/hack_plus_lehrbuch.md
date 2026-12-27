@@ -6755,15 +6755,53 @@ Offline-Fällen (1.350.088 Prüfungen) wird zusätzlich der
 gesamte NIC-SRAM nach jedem Fall zurückgelesen; der Planer
 wurde mit 512.126 unabhängigen Deskriptoren geprüft.
 
-Noch fehlt die atomare Kopplung an CR=0x26: Schon bei
-Annahme des Gastbefehls muss der NIC den SRAM für TX
-reservieren, damit weder CPU noch RX den Inhalt vor
-der Kopie verändern können. Die Befehlsantwort muss
-weiterhin ablaufen können. TXP/TSR, passende
-Abschlusstickets und IRQ-Veröffentlichung werden in
-den folgenden Schritten implementiert. Die derzeitige
-isolierte Kopie beweist keine tatsächliche Ethernet-
-Übertragung und noch keine Annahme eines Gast-TXP.
+Die optionale [Gast-Schnittstelle](../Hardware/atlas_ne2000_probe.sv)
+prüft inzwischen den exakten Byte-Befehl CR=0x26 gegen die
+aktuellen Register TPSR/TBCR sowie die Ringgeometrie. Nur
+im gestarteten Zustand, ohne aktive Gast-DMA und ohne
+vorher ausstehendes TXP, ist diese Operation zulässig.
+In derselben Taktflanke werden der Deskriptor und eine
+Reservierung gespeichert. Die CPU-Antwort darf noch
+fertiglaufen; neue CPU- und RX-SRAM-Zugriffe warten.
+
+```mermaid
+flowchart TD
+  A["Gast schreibt CR=0x26"] --> V{"Deskriptor gültig?"}
+  V -->|nein| E["Fehler, kein Zugriff"]
+  V -->|ja| R["TXP setzen, TPSR/TBCR einfrieren, SRAM reservieren"]
+  R --> H["CPU-Antwort quittieren"]
+  H --> L["Exklusive TX-Lese-Lease"]
+  L --> D["Letzte Antwort quittieren"]
+  D --> F["SRAM freigeben, TXP bleibt gesetzt"]
+  F --> N["CPU und RX dürfen wieder zugreifen"]
+```
+
+Wichtig ist die Trennung von Reservierung und Besitz:
+Während die CPU die Antwort noch nicht abgenommen hat,
+ist der SRAM bereits reserviert, aber der TX-Kopierer
+noch nicht Besitzer. Nach dem Antwort-Handshake wird
+seine Claim-Anforderung nicht mehr durch eine wartende
+CPU-Anforderung verdrängt. Der separate TX-Port kann
+nur lesen und nur in den eingefrorenen Adressgrenzen;
+RX sieht weder seinen Besitz noch seine Antwort.
+Die beiden Byte-Lanes des SRAM behalten ihre synchrone
+Ein-Port-Struktur. Der letzte Flanken-Handshake gibt
+die SRAM-Reservierung frei, **nicht** das ausstehende TXP
+im Command Register. Das tatsächliche Sendeergebnis
+und der Abschluss-IRQ folgen erst bei einem späteren
+gültigen Abschlussticket. STOP oder Reset können TXP
+für den derzeitigen Teilstand löschen.
+
+Die [Reservierungs-Testbench](../Hardware/tb_ne2000_tx_reserve.sv)
+prüft 51.282 Bedingungen einschließlich vollständigem
+16-KiB-SRAM-Rücklesen, gleichzeitig wartenden CPU/RX-Zugriffen,
+verzögerten Antworten, ungültigen Leseadressen und Reset.
+Der bisher separat geprüfte Snapshot-Block muss noch
+mit diesem reservierten Port verbunden werden; Ticket,
+TSR/ISR.PTX/TXE sowie HPS-Transport fehlen ebenfalls.
+Der TX-Modus ist deshalb im produktiven RX-Frontend
+weiterhin ausgeschaltet. Dies ist keine echte Ethernet-
+Übertragung und keine vollständige NE2000-Emulation.
 
 ### 18.4 Wie ein Frame in den Ring gelangt
 

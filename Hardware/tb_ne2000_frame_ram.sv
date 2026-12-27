@@ -10,7 +10,10 @@ module tb_ne2000_frame_ram;
     logic [7:0] frame_wdata=0;
     wire frame_begin_ready,frame_end_ready,frame_owned,frame_req_ready,frame_rsp_valid,frame_rsp_error;
     wire [7:0] frame_rdata;
-    atlas_ne2000_probe #(.ENABLE_FRAME(1)) dut( .frame_fault_valid(1'b1),.frame_fault_kind(2'd1),.frame_fault_ready(),.frame_commit_valid(1'b1),.frame_commit_ready(),.frame_commit_next_page(8'h47),
+    atlas_ne2000_probe #(.ENABLE_FRAME(1)) dut(
+        .tx_reserved(),.tx_tpsr(),.tx_tbcr(),.tx_begin_valid(1'b1),.tx_end_valid(1'b1),
+        .tx_begin_ready(),.tx_end_ready(),.tx_owned(),.tx_req_valid(1'b1),
+        .tx_addr(16'h4000),.tx_req_ready(),.tx_rsp_valid(),.tx_rsp_error(),.tx_rdata(),.tx_rsp_ready(1'b1), .frame_fault_valid(1'b1),.frame_fault_kind(2'd1),.frame_fault_ready(),.frame_commit_valid(1'b1),.frame_commit_ready(),.frame_commit_next_page(8'h47),
         .frame_commit_status(8'h01),.frame_commit_count(16'd64),
         .rx_pstart(),.rx_pstop(),.rx_bnry(),.rx_curr(),.rx_station_mac(),
         .rx_allow_broadcast(),.rx_monitor(),.rx_started(),.*);

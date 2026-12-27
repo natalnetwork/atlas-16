@@ -206,3 +206,13 @@ hold the snapshot, never the NIC SRAM. Cancellation before
 claim is bounded by trusted scheduler; after ownership drain
 reads before release. CR.TXP reservation at acceptance, actual
 status and ticket completion remain an explicit later gate.
+
+### M6n1c4b1 — separate reservation from local lease and TXP lifetime
+Reserve on guest command acceptance before any possible SRAM
+mutation; let response drain despite reservation. A distinct TX
+owner uses the existing RAM read/response FSM, never exposing
+RX ownership. Restrict TX reads to the frozen descriptor. Release
+only after byte response drain, but do not clear TXP or claim send
+success: future matched completion or STOP/reset determines that.
+Keep feature default-off until actual snapshot and ticket/status
+controller is composed and verified.

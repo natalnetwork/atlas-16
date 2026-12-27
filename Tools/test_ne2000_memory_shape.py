@@ -73,7 +73,10 @@ def main():
     parser.add_argument("--enable-rx-commit",action="store_true",help="collect RX publication and frame datapath")
     parser.add_argument("--rx-frontend",action="store_true",help="collect composed RX frontend")
     parser.add_argument("--tx-snapshot",action="store_true",help="collect standalone TX snapshot memory")
+    parser.add_argument("--enable-tx",action="store_true",help="collect optional TX reservation and byte lease")
     args=parser.parse_args()
+    if args.enable_tx and any((args.enable_frame,args.enable_rx_commit,args.rx_stage,args.rx_frontend,args.tx_snapshot)):
+        parser.error("select independent TX-enabled probe mode")
     if (args.rx_stage and (args.enable_frame or args.enable_rx_commit or args.rx_frontend)) or (args.rx_frontend and (args.enable_frame or args.enable_rx_commit)):
         parser.error("select an independent probe, stage or frontend mode")
     if args.tx_snapshot and any((args.enable_frame,args.enable_rx_commit,args.rx_stage,args.rx_frontend)):
@@ -84,14 +87,15 @@ def main():
         out=Path(tmp)/"shape.json"
         # Quote paths for Yosys, and use no technology mapping.
         sources=[source]
-        if args.tx_snapshot:sources.append(ROOT/"Hardware/atlas_ne2000_tx_plan.sv")
+        if args.tx_snapshot or args.enable_tx:sources.append(ROOT/"Hardware/atlas_ne2000_tx_plan.sv")
         if args.rx_frontend:
             sources.extend(ROOT/"Hardware"/(name+".sv") for name in
                 ("atlas_ne2000_rx_stage","atlas_ne2000_rx_writer","atlas_ne2000_rx_plan","atlas_ne2000_probe"))
         files=" ".join(f'"{p.resolve()}"' for p in sources)
         command=(f'read_verilog -sv {files}; '+
-                 ('chparam -set ENABLE_FRAME 1 atlas_ne2000_probe; ' if args.enable_frame or args.enable_rx_commit else '')+
-                 ('chparam -set ENABLE_RX_COMMIT 1 atlas_ne2000_probe; ' if args.enable_rx_commit else '')+
+                 ('chparam -set ENABLE_FRAME 1 atlas_ne2000_probe; ' if args.enable_frame or args.enable_rx_commit or args.enable_tx else '')+
+                 ('chparam -set ENABLE_RX_COMMIT 1 atlas_ne2000_probe; ' if args.enable_rx_commit or args.enable_tx else '')+
+                 ('chparam -set ENABLE_TX 1 atlas_ne2000_probe; ' if args.enable_tx else '')+
                  f'hierarchy -top {top}; proc; opt; memory -nomap; '
                  f'opt; check -assert; write_json "{out}"')
         subprocess.run([args.yosys,"-Q","-T","-q","-p",command],cwd=ROOT,check=True)
@@ -100,6 +104,10 @@ def main():
             for module in data["modules"].values():
                 assert not any(c["type"] in ("$dlatch","$adlatch") for c in module["cells"].values())
             print(check_rx_stage(data,top)+"; TX snapshot has no latches")
+        elif args.enable_tx:
+            for module in data["modules"].values():
+                assert not any(c["type"] in ("$dlatch","$adlatch") for c in module["cells"].values())
+            print(check_shape(data)+"; TX-enabled probe has no latches")
         else:print((check_rx_frontend if args.rx_frontend else check_rx_stage if args.rx_stage else check_shape)(data))
 
 if __name__=="__main__":main()

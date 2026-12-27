@@ -406,3 +406,11 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   consumer backpressure after lease release.
 - Differential geometry/length vectors and real CPU-port
   immutable snapshot/readback fixture. Guest TX command not wired.
+
+### M6n1c4b1 — optional actual TX reservation
+- Validate guest TXP using actual register bank and pure TX planner.
+- Freeze TPSR/TBCR and reserve SRAM at command accept, separately
+  drain CPU response before TX claim.
+- Distinct read-only TX lease with exact half-open bound, stable
+  response, drain-before-release and no false RX/TX completion.
+- Preserve default-disabled probe and actual RX-only frontend.

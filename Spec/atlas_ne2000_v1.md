@@ -842,3 +842,49 @@ readiness. Implement TXP/TSR and matching completion with a
 nonrepeating bounded ticket in separate verified steps, preserving
 legacy RX and DMA. No CR.TXP acceptance, TSR/ISR.PTX/TXE effects,
 external endpoint or Atlas MMIO/global IRQ mapping in this helper.
+
+## M6n1c4b1: optional actual TXP reservation and exclusive read lease
+
+The probe now has ENABLE_TX (default 0, effective only with
+ENABLE_FRAME and ENABLE_RX_COMMIT). It remains disabled in the
+production RX-only frontend. In this opt-in probe, exact byte
+CR=0x26 is accepted only while started, with no active remote DMA,
+no previous pending TX, and a valid plan from actual TPSR/TBCR
+and current ring registers. No other TX command shapes are
+accepted. Invalid commands return the usual guest-port error
+without a reservation, pending bit or SRAM effect.
+
+The accepted edge freezes TPSR/TBCR, sets tx_pending and
+tx_reserved, and enters the normal CPU response state. Request
+ready and RX claim ready are now low, including between the
+response handshake and the TX lease claim. Neither CPU request
+valid nor RX claim valid may starve the reserved TX claim. A
+trusted local owner observes tx_reserved and the frozen fields;
+tx_begin_valid/ready grants separate tx_owned only after the
+CPU response drains. RX never observes TX as frame_owned.
+
+The TX byte interface has no write signal. It shares the existing
+single-clock byte-lane RAM address mux, response FSM and read
+registers, but ready/valid/response consumption are exclusive to
+the selected owner. Every address must be within the frozen
+half-open TPSR*256 .. TPSR*256+TBCR interval, including full 16-bit
+address guard. Invalid reads return zero/error without RAM access.
+A stalled response remains stable even if the RX ready input is
+asserted. End handshake is permitted only with no in-flight read
+or held response and wins against a new request. On release both
+the reservation and saved fields clear; the CPU and RX can again
+access SRAM (including the original TX buffer).
+
+CR readback retains TXP while tx_pending; other legal non-STOP
+commands and RX activity preserve it. Copy release is NOT send
+completion, does not set ISR.PTX/TXE, and does not change TSR.
+A subsequent TXP is rejected while pending. STOP or guest reset
+port clears pending once CPU access resumes; synchronous shared
+reset also clears reservation, ownership and any held response,
+retaining SRAM. No actual completion handshake exists in this
+substep. The optional trusted owner must eventually claim and
+release; no untrusted host or real guest can enable this
+incomplete internal feature. Next wire the actual snapshot helper
+to this dedicated read lease, then consume bounded matching
+tickets and publish actual TSR/ISR status. Do not expose
+ENABLE_TX in the production frontend until those gates pass.

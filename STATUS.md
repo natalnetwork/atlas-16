@@ -956,3 +956,16 @@ after every frame; CPU rewrites original submitted bytes after
 release, private snapshot remains identical. No payload exposed
 on invalid/canceled/read-error/reset. Not yet actual guest TXP,
 ticket/status completion, RX/TX arbitration or HPS transport.
+
+## 2026-12-27 — M6n1c4b1 actual optional TX command reservation
+
+Opt-in probe accepts exact guest CR=0x26 only for a valid
+started/idle descriptor, atomically freezes TPSR/TBCR and
+reserves SRAM while allowing normal command response drain.
+Separate bounded-address read-only TX lease excludes both RX
+and CPU; release drains outstanding response and restores
+their readiness, not TX completion. TXP remains pending
+until STOP/reset for now. 51,282 real guest/SRAM checks,
+including full 16 KiB verification, five rejected mutants.
+Production RX frontend remains TX-disabled; actual snapshot
+connection and ticket/TSR/PTX/TXE publication are next.

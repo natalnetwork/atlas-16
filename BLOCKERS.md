@@ -325,3 +325,11 @@ SRAM lease; guest CR=0x26 still rejected. Need command acceptance-
 time reservation (no CPU/RX race before snapshot), TXP/TSR,
 bounded unique tickets and completion/reset behavior. No live
 network, Atlas MMIO/global IRQ or physical timing change.
+
+M6n1c4b1 closes actual command acceptance/copy SRAM exclusion
+in an opt-in probe fixture, not the production frontend.
+TXP remains pending after lease; no real copy scheduler or
+ticket/TSR/PTX/TXE completion. Trusted owner must be bounded,
+actual immutable snapshot wiring and cancellation required
+before enabling TX in production. No new board or network
+authorization, address/IRQ allocation or physical timing gate.

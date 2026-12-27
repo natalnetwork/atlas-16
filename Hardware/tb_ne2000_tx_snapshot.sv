@@ -27,7 +27,10 @@ module tb_ne2000_tx_snapshot;
     assign frame_rsp_valid=raw_rsp_valid&&gate_rsp;
     assign frame_rsp_error=raw_rsp_error||inject_error;
     atlas_ne2000_tx_snapshot dut(.*);
-    atlas_ne2000_probe #(.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1)) nic(.clk(clk),.rst(rst),
+    atlas_ne2000_probe #(.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1)) nic(
+        .tx_reserved(),.tx_tpsr(),.tx_tbcr(),.tx_begin_valid(1'b1),.tx_end_valid(1'b1),
+        .tx_begin_ready(),.tx_end_ready(),.tx_owned(),.tx_req_valid(1'b1),
+        .tx_addr(16'h4000),.tx_req_ready(),.tx_rsp_valid(),.tx_rsp_error(),.tx_rdata(),.tx_rsp_ready(1'b1),.clk(clk),.rst(rst),
         .req_valid(req_valid),.req_write(req_write),.req_word(req_word),.req_port(req_port),.req_wdata(req_wdata),
         .req_ready(req_ready),.rsp_valid(rsp_valid),.rsp_ready(rsp_ready),.rsp_error(rsp_error),.rsp_rdata(rsp_rdata),.irq(irq),
         .frame_begin_valid(frame_begin_valid&&gate_claim),.frame_begin_ready(raw_claim_ready),
