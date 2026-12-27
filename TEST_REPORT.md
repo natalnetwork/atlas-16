@@ -1893,3 +1893,36 @@ only technical findings recorded here.
   single addressed clocked read/write shape pass.
 Full Quartus refit and complete clock/pin/setup/hold audit still
 pending. No physical timing claim.
+
+## M6n2c2b — actual TX-only host session composition
+
+Tools/test_ne2000_host_tx_frontend.py --mutations --yosys:
+227,565 checked conditions, seven complete 16 KiB guest Remote
+DMA SRAM rereads. Six actual lengths 60/61/255/256/1513/1514,
+full original source overwritten after snapshot and independent
+exact byte values held across backpressure. Early/duplicate
+release/terminal, wrong 64-bit ticket/session, high-bit index
+alias rejected. Actual guest acceptance blocks host terminal
+for one edge; held frozen CPU response survives completion.
+Both actual guest PTX/TXE/TSR and IRQ/W1C verified, release alone
+leaves real TXP/ticket. STOP masks held byte, quiesce in accepted
+TXP response held before copy, old copy drains under actual
+ownership, new open blocked independently by drain and peer
+proof; wrong local abort key, revoke held byte/after release,
+explicit actual ABT, stale previous session and coincident
+close/new TXP reject, shared reset retains SRAM, restart new
+session with ticket 1 works.
+Flattened generic structural gate initially caught 66 reported
+logic-loop problems due to combinational priority dependency
+on actual result_valid masked by complete_accepted. Refactored
+guard independent read/release/terminal offer equations;
+flatten/proc/opt/memory -nomap/check -assert/scc -expect 0 pass.
+Two 8192x8 packet RAM lanes and one 1514x8 stage with one
+clocked read/write each, no latch or additional packet buffer.
+Nine wiring mutations rejected plus structural feedback mutant.
+Standalone guard 17,135 checks, 14 mutations and 171 bits still
+pass. TX-only composition not live transport/combined NIC.
+Fresh actual optional lifecycle 50,485, legacy TX 287,409,
+actual host RX 199,604 and combined RX/TX 135,359 PASS.
+Book structural verification 258 local links, 51 basic Mermaid
+structures, 20 chapters. Existing PDF remains prior snapshot.

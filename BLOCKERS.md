@@ -406,3 +406,10 @@ pixel system-mode through compositor. R3 changes are logically
 verified and awaiting new Quartus full-fit setup/hold reports.
 No timing-clean release is claimed. No programming before
 successful complete audit.
+
+M6n2c2b actual host TX-only binding verified, including real
+local drain and terminal effects. Combined host-session gate
+must still include both actual paths on one shared NIC/SRAM,
+rather than two NIC copies. Trusted persistent external
+session provisioning, real HPS transport/CDC, sink outcome,
+MMIO/global IRQ and timing release remain open.

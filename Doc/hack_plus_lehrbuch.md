@@ -7431,6 +7431,59 @@ Neun gezielte Verdrahtungs-/Logikfehler schlagen fehl.
 Die eigentliche Host-Sitzung mit diesem Frontend
 sowie die elektrische Ethernet-Anbindung fehlen noch.
 
+### 18.3.10 Reale TX-Verbindung: Warum ein logischer Kreis kein Gatterkreis sein darf
+
+Die [TX-only-Zusammenschaltung](../Hardware/atlas_ne2000_host_tx_frontend.sv)
+verbindet die Sitzungssperre mit dem realen Host-TX-Guard und
+dem tatsächlichen NIC mit seinem privaten Snapshot. Der Host
+liest jedes Byte mit einem überprüften Index. Der Gast
+sieht unverändert die vorhandenen NIC-Register und IRQs.
+
+```mermaid
+flowchart LR
+  H["Host: Sitzung / Ticket / Index"] --> G["TX-Guard"]
+  S["Sitzungssperre"] -->|active| G
+  S -->|Zulassung| N["Reales TX-Frontend"]
+  G -->|READ, RELEASE, COMPLETE| N
+  N -->|read / accepted / pending / drain| G
+  G -->|drained| S
+  N --> R["16 KiB NIC-SRAM"]
+  C["Gast-CPU / Remote-DMA"] <--> R
+  N -->|lokales PTX/TXE IRQ| C
+  A["Vertrauenswürdiger lokaler Abbruch"] --> N
+```
+
+Bei der Zusammenschaltung zeigte die allgemeine
+Syntheseprüfung einen kombinatorischen Rückkopplungspfad:
+Die NIC blendet ihren Snapshot im selben Moment aus,
+in dem sie einen Terminalabschluss annimmt. Unabhängige
+Zustände der FSM waren in einem priorisierten
+`if/else if`-Ausdruck zusammengefasst. Dadurch war
+die Terminal-Valid-Leitung strukturell von der Sichtbarkeit
+des Snapshot abhängig, obwohl COMPLETE diesen Snapshot
+gar nicht mehr benötigt. Diese beiden Logikebenen dürfen
+keinen kombinatorischen Kreis bilden.
+
+Deshalb stehen READ-, RELEASE- und COMPLETE-Angebote
+jetzt als separate Boolesche Gleichungen im
+[Guard](../Hardware/atlas_ne2000_host_tx_guard.sv). Die
+Schaltung für COMPLETE benötigt nur Zustand, Sitzung,
+Ticket und den aktuellen echten offenen Auftrag.
+Die Antwort `accepted` darf die alte Snapshot-Ausgabe
+sperren, aber nicht wieder das Angebot zurücknehmen.
+
+Der [Integrationstest](../Tools/test_ne2000_host_tx_frontend.py)
+prüft 227.565 Bedingungen am echten Gast-Registerport,
+sechs Paketlängen einschließlich 1514 Byte und sieben
+vollständige SRAM-Lesevergleiche. Er überschreibt die
+ursprünglichen Paketdaten nach dem Kopieren, prüft die
+unveränderten Hostbytes und die tatsächlichen IRQs.
+Die abgeflachte generische Netzliste enthält danach
+keine kombinatorischen Schleifen; ein absichtlich
+eingebauter Rückkopplungsfehler wird abgelehnt.
+Noch fehlt die gemeinsame Sitzung mit RX am selben
+NIC und die physische HPS-/Ethernet-Verbindung.
+
 ### 18.4 Wie ein Frame in den Ring gelangt
 
 ```text

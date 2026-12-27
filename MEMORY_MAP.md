@@ -261,3 +261,8 @@ TXP command (existing port 0); trusted local cancellation of
 actual pending ticket sets existing TSR.ABT (port 4 read, bit 3)
 and sticky ISR.TXE (port 7, bit 3), not PTX. Separate internal
 administrative handshake, no guest/HPS address reserved here.
+
+M6n2c2b actual host TX-only local composition has unchanged
+relative guest NIC ports and logical host envelopes; administrative
+abort and pending ticket remain internal trusted supervisor
+signals. No canonical address, IRQ assignment or physical transport.

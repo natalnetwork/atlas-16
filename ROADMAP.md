@@ -365,3 +365,13 @@ across all PVT models, pins and clocks; if still negative inspect
 new worst paths and repeat targeted correction. Only after full
 audit passes generate compressed full RBF and pinned R3 boot
 image/host probe. Networking remains independent offline work.
+
+M6n2c2b verified actual TX-only host composition; next M6n2d1:
+extend combined RX/TX frontend opt-in host lifecycle ports
+without changing legacy default. Compose one shared actual NIC
+with RX and TX guards and one session guard requiring both
+drains. Prove real owner contention, concurrent PRX/PTX/TXE,
+guest priority, exact replay, revoke after RX commit and during
+TX reservation/copy/released pending, and independent abort
+policy; flatten and check actual combinational loops. Then
+physical host transport/CDC and canonical address/IRQ routing.

@@ -525,3 +525,16 @@ extends one pixel edge beyond existing synchronized reset,
 allowing mode to settle before the active raster runs. No
 direct system-mode mux of RGB/HS/VS/DE in normal operation.
 Both clock periods, phase relationship and constraints unchanged.
+
+### M6n2c2b — actual TX-only host session
+atlas_ne2000_host_tx_frontend binds existing synchronous
+session guard and ordered capture guard to real TX frontend
+ENABLE_HOST_CONTROL=1. Session active gates guest TX admission,
+local abort is separate trusted supervisor input. RX lease
+tied off (TX-only), guard drain includes actual pending ticket,
+reservation/copy and private snapshot. Terminal offer equation
+is independent of snapshot visibility: real NIC hides old
+snapshot on accepted terminal edge. Static structural feedback
+through mutually exclusive priority branches was removed by
+separate read, release, completion offer expressions and ready/
+accepted verdicts. Flattened zero combinational SCCs verified.

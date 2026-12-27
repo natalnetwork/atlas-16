@@ -327,3 +327,14 @@ Use one synchronous sector SRAM port (M3h5g), static one-hot
 selection and actual registered validation, local pixel-mode
 registers. Keep 50 MHz system clock and 25 MHz pixel clock;
 do not mask violations or program an unverified bitstream.
+
+### M6n2c2b — independent terminal offer, real local ownership
+When binding the guard to the actual NIC, a priority chain
+through snapshot-dependent READ/RELEASE incorrectly introduced
+a structural cycle through the peer's accepted terminal mask.
+Even mutually exclusive FSM states do not excuse a combinational
+netlist feedback loop. Use independent operation equations and
+derive acceptance from the actual peer, not snapshot state or
+ready alone. Verify the flattened hierarchy and reject a mutation
+that reintroduces snapshot-dependent terminal valid. Distinct
+trusted administrative cancellation remains independent.

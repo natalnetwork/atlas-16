@@ -60,30 +60,32 @@ module atlas_ne2000_host_tx_guard(
     assign byte_data=byte_valid?held:8'b0;
     assign fault=current&&state==FAULT;
 
-    always_comb begin
-        msg_ready=0;msg_accepted=0;msg_rejected=0;
-        peer_read_req=0;peer_read_index=0;peer_result_ready=0;
-        peer_complete_valid=0;peer_complete_ticket=0;peer_complete_ok=0;
-        if(!rst)begin
-            // Discard only the old owned snapshot, never a new ticket.
-            // Release of a snapshot is NOT completion of guest TX.
-            if(state!=IDLE&&(!current||state==DRAIN||state==FAULT)&&snapshot_owned)
-                peer_result_ready=1;
-            if(session_active&&msg_valid&&!peer_cancel)begin
-                if(!current||!matching)begin msg_ready=1;msg_rejected=1;end
-                else if(state==READ&&msg_op==0&&msg_index==pos&&snapshot_owned)begin
-                    peer_read_req=1;peer_read_index=pos;
-                    msg_ready=peer_read_ready;msg_accepted=peer_read_ready;
-                end else if(state==RELEASE&&msg_op==1&&snapshot_owned)begin
-                    peer_result_ready=1;msg_ready=1;msg_accepted=1;
-                end else if(state==COMPLETE&&msg_op==2)begin
-                    peer_complete_valid=1;peer_complete_ticket=ticket_q;peer_complete_ok=msg_ok;
-                    msg_ready=peer_complete_ready;msg_accepted=peer_complete_accepted;
-                    msg_rejected=peer_complete_ready&&!peer_complete_accepted;
-                end else begin msg_ready=1;msg_rejected=1;end
-            end
-        end
-    end
+    // Independent offer cones are important when bound to real RTL:
+    // accepting a terminal immediately hides the peer snapshot. Never
+    // use snapshot visibility (or a priority chain through read/release)
+    // to decide a terminal offer. Otherwise the flattened network forms
+    // a combinational loop even though the FSM states are exclusive.
+    wire offer_active=!rst&&session_active&&msg_valid&&!peer_cancel;
+    wire read_offer=offer_active&&current&&matching&&state==READ&&
+                    msg_op==0&&msg_index==pos&&snapshot_owned;
+    wire release_offer=offer_active&&current&&matching&&state==RELEASE&&
+                       msg_op==1&&snapshot_owned;
+    wire complete_offer=offer_active&&current&&matching&&state==COMPLETE&&msg_op==2;
+    wire discard_snapshot=!rst&&state!=IDLE&&
+        (!current||state==DRAIN||state==FAULT)&&snapshot_owned;
+    assign peer_read_req=read_offer;
+    assign peer_read_index=read_offer?pos:16'b0;
+    assign peer_result_ready=discard_snapshot||release_offer;
+    assign peer_complete_valid=complete_offer;
+    assign peer_complete_ticket=complete_offer?ticket_q:64'b0;
+    assign peer_complete_ok=complete_offer?msg_ok:1'b0;
+    // Unrecognized/current-key-invalid messages are consumed as reject;
+    // a real offered read/completion waits for downstream readiness.
+    assign msg_ready=offer_active&&(!read_offer||peer_read_ready)&&
+                     (!complete_offer||peer_complete_ready);
+    assign msg_accepted=msg_ready&&
+        ((read_offer&&peer_read_ready)||release_offer||(complete_offer&&peer_complete_accepted));
+    assign msg_rejected=msg_ready&&!msg_accepted;
     always_ff @(posedge clk)begin
         if(rst)begin state<=IDLE;session_q<=0;ticket_q<=0;length_q<=0;pos<=0;held<=0;end
         else if(state==IDLE)begin

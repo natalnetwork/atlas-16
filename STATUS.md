@@ -1100,3 +1100,16 @@ and extra reset edge. No clock reduction or timing exception.
 Fresh full RTL suite, Q16 stress miss-free, real logical DDR top
 both phases and sector co-sim passed. Await fresh full Quartus
 reports, no SOF programming approval.
+
+## 2026-12-27 — M6n2c2b actual host TX-only frontend
+
+Real session guard, ordered host TX fence and actual opt-in
+NIC frontend connected. 227,565 actual RTL/guest checks and
+seven full 16 KiB SRAM rereads; six boundary-size immutable
+captures, true terminal IRQ, revoke/drain and explicit local
+ABT. Flattened synthesis initially exposed a combinational
+feedback via snapshot visibility and terminal acceptance:
+independent offer equations remove the loop. Zero SCCs, no
+additional packet RAM; nine wiring mutations and feedback
+mutation rejected. No physical network or combined RX/TX
+host binding yet.

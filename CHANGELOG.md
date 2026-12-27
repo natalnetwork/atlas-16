@@ -494,3 +494,10 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   mode synchronization with reset guard; sector SRAM patch.
 - Full RTL, both mode phases and protected DDR top, stress
   graphics and sector co-sim pass; fresh Quartus fit pending.
+
+### M6n2c2b — actual TX-only host session
+- Bind session and ordered capture to real opt-in NIC.
+- Independent read/release/terminal offer equations remove
+  structural feedback with actual terminal masking.
+- 227,565 actual guest/RTL checks; seven full SRAM scans,
+  nine wiring mutants and one feedback mutant rejected.
