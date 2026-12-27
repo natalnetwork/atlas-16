@@ -77,6 +77,22 @@ def patch_dtb(src,out,work):
     out.write_bytes(kernel+updated)
     require(split_zimage(out.read_bytes())==(kernel,updated),'invalid rebuilt zImage/DTB')
 
+def branding_files(current):
+    """Only alter known display/hostname metadata; retain kernel and base provenance."""
+    choices={
+        '/etc/issue':(b'Welcome to MiSTer (www.MiSTerFPGA.org)\n',b'Welcome to Atlas16\n'),
+        '/etc/hosts':(b'127.0.0.1\tlocalhost\n127.0.1.1\tMiSTer\n',
+                      b'127.0.0.1\tlocalhost\n127.0.1.1\tatlas16\n'),
+        '/usr/lib/os-release':(
+            b'NAME=Buildroot\nVERSION=-gba2b19c\nID=buildroot\nVERSION_ID=2021.02.4\nPRETTY_NAME="Buildroot 2021.02.4"\n',
+            b'NAME="Atlas16 HPS"\nVERSION=-gba2b19c\nID=atlas16\nID_LIKE=buildroot\nVERSION_ID=2021.02.4\nPRETTY_NAME="Atlas16 HPS (Buildroot 2021.02.4)"\n'),
+        '/etc/hostname':(b'atlas16\n',b'atlas16\n'),
+    }
+    require(set(current)==set(choices),'unexpected branding file set')
+    for name,(before,after) in choices.items():
+        require(current[name] in (before,after),'unexpected branding base metadata: '+name)
+    return {name:after for name,(_,after) in choices.items()}
+
 def patch_rootfs(src,out,work,password_file):
     shutil.copyfile(regular(src),out)
     run('e2fsck','-fn',out,stdout=subprocess.DEVNULL)
@@ -97,6 +113,10 @@ def patch_rootfs(src,out,work,password_file):
     names=capture('debugfs','-R','ls -l /etc/init.d',out)
     require(all(x not in names for x in ('S50proftpd','S91smb','S99user','S45bluetooth')) and 'S50sshd' in names and 'S41dhcpcd' in names,'unexpected init service list')
     replace('/etc/hostname',b'atlas16\n',0o644)
+    brand_names=('/etc/issue','/etc/hosts','/usr/lib/os-release','/etc/hostname')
+    current={name:read(name).encode() for name in brand_names}
+    for name,data in branding_files(current).items():
+        if data!=current[name]:replace(name,data,0o644)
     # No stock default credentials or shared factory SSH host keys.
     password=secrets.token_urlsafe(15)
     hashed=run('openssl','passwd','-6','-stdin',input=password+'\n',stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True).stdout.strip()

@@ -92,3 +92,7 @@ guest-requested file path or resize.
 - M3h4k: match factory MSEL FPP x32 with explicitly compressed SoC
   RBF; no MSEL change. Distinguish each reviewed image with compile-time
   runner digest and invocation label. Recheck digest after probe.
+
+- Display name Atlas16 for the HPS appliance. Keep DNS hostname
+  lowercase atlas16, original kernel release/base OS version, and
+  upstream attribution; do not modify an in-progress physical test.

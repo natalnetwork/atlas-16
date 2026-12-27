@@ -684,3 +684,10 @@ The dedicated controlled runner accepts a compile-time image-specific
 CLI label, requires reviewed kernel and rechecks file hash immediately
 before writable MMIO. Host/RTL co-simulation and ARM cross-build
 pass. Real cold boot, firmware identity and physical DDR remain gates.
+
+## 2026-12-27 — Atlas16 HPS visible branding
+User-facing login banner, hostname alias and OS display metadata
+are now Atlas16. Preserved Buildroot version and actual MiSTer
+kernel provenance. Offline patch tested against a copy of the
+actual dedicated boot rootfs; authentication, owner marker and
+init remain byte-identical. Current live diagnostic image unchanged.

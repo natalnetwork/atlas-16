@@ -917,3 +917,15 @@ guard/diagnostic co-sim checks (88 reads, 8 writes) PASS.
 fixtures PASS. ARMv7 EABI5 static cross-build GCC14 with new pinned
 configuration digest, no live execution. Kernel release and repeated
 digest checks fail closed. No physical DDR scan.
+
+### Atlas16 HPS branding (offline)
+`python3 Tools/test_atlas_boot_branding.py`: RED missing function,
+GREEN known banner/hosts/os-release mapping, base version preserved,
+idempotence and rejection of unexpected metadata PASS.
+`python3 Tools/test_prepare_atlas_boot.py` PASS.
+Applied mapping to a copy of the actual dedicated ext filesystem.
+Readback confirms Welcome to Atlas16, atlas16 hosts/hostname and
+Atlas16 HPS (Buildroot 2021.02.4) OS display. Compared original
+shadow, SSH host private/public key, exact boot marker and inittab
+byte-for-byte, all unchanged. e2fsck read-only PASS. No live boot or
+credential/firmware changes.

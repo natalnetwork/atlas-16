@@ -296,3 +296,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - M3h4k: documented compressed SoC RBF conversion, configurable
   diagnostic CLI label and tightened kernel/digest revalidation.
+
+- HPS image branding: Atlas16 login/hostname alias and OS display
+  metadata, retaining base OS/kernel provenance.

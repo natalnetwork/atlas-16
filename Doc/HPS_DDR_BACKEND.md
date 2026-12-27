@@ -615,3 +615,14 @@ profile, boot UUID, RBF digest, and other DDR owner before opening
 the writable mailbox. New image means new live evidence; no
 privileged DDR test until the same-boot evidence and read-only
 identity gate pass. No arbitrary register or DDR mapping is provided.
+
+## Atlas16 appliance branding
+
+The next image uses Atlas16 on the console login banner, atlas16
+as the actual network hostname and local hosts alias, and Atlas16
+HPS in OS display metadata. Buildroot version and base identity
+remain identified, and the actual kernel release is unchanged.
+The pinned MiSTer-derived kernel binary, source provenance and
+license notices must not be renamed or falsified. Offline rootfs
+patching changes only expected text metadata, not authenticated
+boot markers, SSH keys, credentials, or device configuration.
