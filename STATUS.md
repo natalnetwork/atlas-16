@@ -919,3 +919,16 @@ Conflicting fault/success/byte offers blocked, response drain,
 release/reset and mask/W1C verified. Frontend still ties inactive:
 next c2b2 integrate rejection reasons/precedence. No physical
 network or Atlas bus/IRQ changes.
+
+## 2026-12-27 — M6n1c3c2b2a optional writer fault scheduling
+
+Opt-in writer claims for malformed/filtered outcomes and checks
+current ring geometry before fault/filter decision. Suppressed
+intentional abort/timeout bypasses claim; cancellation before
+claim leaves status untouched. Leased RXE/OVW handshake stable
+under backpressure and no packet I/O. 51 integrated stage/writer/
+probe frames, 1,406,373 checks, full 16-KiB guest-port reread per
+frame. Actual source abort, stale/changed geometry/filter,
+overflow and reset while fault held covered. Default writer and
+production frontend still disabled. Next c2b2b real bounded
+frontend integration.

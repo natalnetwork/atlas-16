@@ -670,3 +670,48 @@ and frontend, serialize rejected-stage acquisition, honor actual
 ring/filter precedence and distinguish explicit abort/timeout
 from malformed input. No external connection, TX, MMIO or global
 IRQ mapping changed.
+
+## M6n1c3c2b2a: opt-in leased fault scheduling in writer
+
+The writer adds optional ENABLE_FAULT=0. Existing writer instantiations
+stay disabled. The enabled writer consumes all staging outcomes
+except explicitly suppressed malformed/aborted stage results by
+acquiring the exclusive SRAM lease before deciding. Suppression is
+a trusted scheduler input stable with the stage result; it applies
+only to stage_result=0, not to an accepted packet. The scheduler
+must assert it only for intentional source abort/timeout, not a
+malformed descriptor or LAST mismatch.
+
+Decision order for the enabled writer:
+- Suppressed stage_result=0: finish result 0, no claim/event.
+- Cancel pending before claim: finish result 5, no event.
+- Claim then validate actual geometry; invalid ring result 2.
+- Malformed stage_result=0: result 0 with leased RXE.
+- Changed filter snapshot: result 4 with no event, including an
+  already-filtered source (never resurrect a discarded payload).
+- Filtered stage_result=1: result 1 without byte operations/event.
+- Accepted stage_result=2: validate stage status and length;
+  trusted-peer inconsistency returns internal I/O error (6).
+  Then plan; overflow (3) publishes leased OVW. Valid layout
+  follows unchanged byte writer / success publication (7).
+- Internal staging/SRAM response errors return 6, not RXE;
+  uncommitted free-ring data remains invisible.
+
+A separate FAULT state holds valid/kind stable until the
+trusted guard acknowledges. No staging read, packet SRAM write,
+success publication, stage release or done can occur during
+fault offer. After the handshake, release the exclusive lease,
+consume the staging result, then report completion. The
+scheduler provides bounded claim cancellation (for all outcomes,
+including filtered and malformed); synchronous shared reset
+aborts even a held fault. Enabled writer's previous known
+legacy behavior remains default when ENABLE_FAULT=0.
+
+The actual stage/writer/probe integration fixture now exercises
+this opt-in, with held fault handshakes and actual ring/filter
+updates while the claim is blocked. Production frontend still
+uses default-disabled writer and ties the probe fault port
+inactive. Next c2b2b wires both sides and extends the bounded
+claim timer and source-abort/timeout discriminator to the real
+frontend. No external, CPU-address/IRQ allocation or physical
+network change.

@@ -179,3 +179,12 @@ barrier; malformed/overflow cannot advance the receive pointer.
 Defend geometry and monitor-mode constraints; the producer
 remains responsible for exact reason/precedence. Default off
 behavior and all port/address contracts remain unchanged.
+
+### M6n1c3c2b2a — distinguish malformed input from intentional cancellation
+Trusted scheduler supplies stable suppress_fault only for explicit
+source abort/timeout. Suppressed stage0 never claims or publishes.
+Other stage outcomes claim to sample current valid ring, then
+malformed before filter, stale filter before filtered/accepted,
+overflow only for valid accepted frame. A stale filtered packet
+is dropped (result 4), never reconstructed from missing data.
+Trusted internal errors do not misrepresent malformed Ethernet.

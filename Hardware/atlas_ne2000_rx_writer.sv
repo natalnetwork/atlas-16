@@ -5,8 +5,14 @@
 // trusted commit consumer must atomically update them before release.
 // All peers share synchronous reset. Already written free-ring bytes
 // are retained on error/reset but never committed by this module.
-module atlas_ne2000_rx_writer(
+module atlas_ne2000_rx_writer #(parameter ENABLE_FAULT=0)(
     input logic clk,rst,
+    // Only the trusted source scheduler may suppress malformed status
+    // for intentional abort/idle-timeout; stable with the stage result.
+    input logic suppress_fault,
+    output logic fault_valid,
+    output logic [1:0] fault_kind,
+    input logic fault_ready,
     input logic stage_valid,
     output logic stage_ready,
     input logic [1:0] stage_result,
@@ -39,7 +45,7 @@ module atlas_ne2000_rx_writer(
 );
     localparam IDLE=4'd0,CLAIM=4'd1,PLAN=4'd2,SELECT_BYTE=4'd3,
         READ_REQ=4'd4,READ_WAIT=4'd5,WRITE_REQ=4'd6,WRITE_WAIT=4'd7,
-        COMMIT=4'd8,RELEASE_LEASE=4'd9,FINISH=4'd10,DONE=4'd11;
+        COMMIT=4'd8,RELEASE_LEASE=4'd9,FINISH=4'd10,DONE=4'd11,FAULT=4'd12;
     logic [3:0] state;
     wire [1:0] plan_result;
     wire [7:0] plan_next;
@@ -66,6 +72,8 @@ module atlas_ne2000_rx_writer(
     assign commit_next_page=commit_valid?next_q:8'd0;
     assign commit_status=commit_valid?status_q:8'd0;
     assign commit_count=commit_valid?count_q:16'd0;
+    assign fault_valid=ENABLE_FAULT&&!rst&&state==FAULT&&frame_owned;
+    assign fault_kind=fault_valid?(done_result==3?2'd2:2'd1):2'd0;
     assign stage_ready=!rst&&state==FINISH;
     assign done_valid=!rst&&state==DONE;
 
@@ -78,7 +86,10 @@ module atlas_ne2000_rx_writer(
             case(state)
                 IDLE:if(stage_valid)begin
                     done_result<=0;
-                    case(stage_result)
+                    if(ENABLE_FAULT)begin
+                        if(stage_result==0&&suppress_fault)state<=FINISH;
+                        else state<=CLAIM;
+                    end else case(stage_result)
                         2:state<=CLAIM;
                         1:begin done_result<=1;state<=FINISH;end
                         default:state<=FINISH;
@@ -90,13 +101,19 @@ module atlas_ne2000_rx_writer(
                     // No register or byte-store effect until the lease has
                     // frozen geometry and the scheduler checks filter identity.
                     if(!frame_owned)begin done_result<=6;state<=FINISH;end
+                    // In fault mode, all non-suppressed outcomes sample
+                    // actual ring geometry first. Malformed input precedes
+                    // filtering; a rejected filter snapshot is never revived.
+                    else if(ENABLE_FAULT&&plan_result==0)begin done_result<=2;state<=RELEASE_LEASE;end
+                    else if(ENABLE_FAULT&&stage_result==0)begin done_result<=0;state<=FAULT;end
                     else if(!filter_unchanged)begin done_result<=4;state<=RELEASE_LEASE;end
-                    else if(stage_status!=8'h01&&stage_status!=8'h21)begin
-                        done_result<=0;state<=RELEASE_LEASE;
+                    else if(ENABLE_FAULT&&stage_result==1)begin done_result<=1;state<=RELEASE_LEASE;end
+                    else if(stage_result!=2||(stage_status!=8'h01&&stage_status!=8'h21))begin
+                        done_result<=ENABLE_FAULT?3'd6:3'd0;state<=RELEASE_LEASE;
                     end else case(plan_result)
                         0:begin done_result<=2;state<=RELEASE_LEASE;end
-                        1:begin done_result<=0;state<=RELEASE_LEASE;end
-                        2:begin done_result<=3;state<=RELEASE_LEASE;end
+                        1:begin done_result<=ENABLE_FAULT?3'd6:3'd0;state<=RELEASE_LEASE;end
+                        2:begin done_result<=3;state<=ENABLE_FAULT?FAULT:RELEASE_LEASE;end
                         3:begin
                             status_q<=stage_status;next_q<=plan_next;count_q<=plan_count;
                             length_q<=stage_len;fcs_q<=stage_fcs;first_q<=plan_first;
@@ -143,6 +160,7 @@ module atlas_ne2000_rx_writer(
                 COMMIT:if(commit_valid&&commit_ready)begin
                     done_result<=7;state<=RELEASE_LEASE;
                 end
+                FAULT:if(fault_valid&&fault_ready)state<=RELEASE_LEASE;
                 RELEASE_LEASE:if(frame_end_valid&&frame_end_ready)state<=FINISH;
                 FINISH:if(stage_valid&&stage_ready)state<=DONE;
                 DONE:if(done_ready)state<=IDLE;

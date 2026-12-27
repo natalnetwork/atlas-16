@@ -88,6 +88,7 @@ module atlas_ne2000_rx_frontend #(
         .read_ready(stage_read_ready),.read_valid(stage_read_valid),.read_error(stage_read_error),.read_byte(stage_read_byte));
 
     atlas_ne2000_rx_writer writer(.clk(clk),.rst(rst),
+        .suppress_fault(1'b0),.fault_valid(),.fault_kind(),.fault_ready(1'b0),
         .stage_valid(stage_valid),.stage_ready(stage_ready),.stage_result(stage_result),
         .stage_len(stage_len),.stage_status(stage_status),.stage_fcs(stage_fcs),
         .stage_read_req(stage_read_req),.stage_read_index(stage_read_index),

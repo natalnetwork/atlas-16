@@ -1349,3 +1349,33 @@ or endpoint run. Book structure 219 local links, 37 Mermaid
 basic structures retained. Frontend still ties fault input
 inactive; no claim that real ingress rejection already updates
 ISR. Next c2b2 integration.
+
+## 2026-12-27 — M6n1c3c2b2a opt-in writer fault integration fixture
+
+RED no-op writer interface failed expected OVW at frame 22.
+GREEN ENABLE_FAULT=1 actual stage/writer/probe 51 frames /
+1,406,373 checks, 835,584 SRAM bytes read through guest port
+across all 51 complete 16-KiB observations. Actual CURR,
+ISR, RSR and IRQ observed and sticky W1C checked.
+Unicast/broadcast, overflow including equality, malformed
+length/LAST, invalid geometry before malformed/filtered,
+actual invalid BNRY mutation before lease, stale filter
+including rejected stage, malformed before stale, suppressed
+actual explicit abort (wins simultaneous byte), suppression
+ignored on valid input, cancellation before claim on malformed
+and filtered, internal I/O error, reset midwrite/held success
+and held RXE/OVW. Held fault descriptor stable, no early event,
+no packet reads/writes before publication, release before done.
+Five mutants failed assertions (no OVW, no RXE, ignore suppress,
+ignore rejected-stage geometry, ignore ready barrier).
+Legacy writer 37/1,054,463, actual publication with fault
+disabled 37/1,058,388 checks plus 85 success guard and 65,748
+fault guard, production frontend disabled 49/1,350,147 PASS.
+Generic Yosys fault-enabled writer check -assert, no latches;
+default/frame/RX-enabled probe, stage and frontend memory
+shape PASS. Python NIC 8/9, Hack12 and map9, full
+Tools/test_hack_rtl.py exit 0. Existing Icarus constant-select
+and timer unique-case warnings; no physical networking/Quartus.
+Book audit 220 local links, 37 Mermaid basic structures.
+Real frontend still uses default-disabled writer and fault ties
+pending the bounded claim and source suppression integration.

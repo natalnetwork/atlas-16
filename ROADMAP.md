@@ -229,3 +229,9 @@ register publication. M6n1c3c2b2: integrate with writer/front-end,
 including malformed/filtered admission and bounded waits for
 all results, recheck actual geometry/filter and suppress flags
 for intentional cancellation/source timeout. Then TX.
+
+M6n1c3c2b2a writer opt-in verified with actual guard and stage.
+M6n1c3c2b2b wire all fault signals/enable, stable explicit source
+abort/timeout discrimination, bounded claim counter for every
+non-suppressed staged outcome, actual frontend differential
+and CPU-visible status tests. Then TX.

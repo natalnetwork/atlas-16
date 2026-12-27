@@ -42,7 +42,7 @@ module tb_ne2000_rx_writer;
     assign frame_rsp_error=raw_rsp_error||inject_error;
     assign frame_begin_ready=raw_begin_ready&&gate_claim;
 
-    atlas_ne2000_rx_writer writer(.*);
+    atlas_ne2000_rx_writer writer(.suppress_fault(1'b1),.fault_valid(),.fault_kind(),.fault_ready(1'b1),.*);
     logic req_valid=0,req_write=0,req_word=0,rsp_ready=0;
     logic [4:0] req_port=0;
     logic [15:0] req_wdata=0;

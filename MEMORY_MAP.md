@@ -192,3 +192,7 @@ M6n1c3c2b1: optional standalone probe has leased internal RXE/OVW
 publication; relative ISR bits 2/4, RSR clear/preserve respectively.
 Frontend not yet wired to these event signals. No canonical Atlas
 MMIO entry or IRQ source allocated.
+
+M6n1c3c2b2a: opt-in writer now drives leased RXE/OVW in tested
+standalone stage/writer/probe fixture. Production frontend still
+default disabled. No actual Atlas address or IRQ assignment.

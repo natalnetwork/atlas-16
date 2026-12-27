@@ -307,3 +307,10 @@ still ties fault input inactive; c2b2 must translate actual
 accepted malformed/overflow decisions into leased event offers,
 no publication on stopped/busy/invalid-ring/filtered/canceled.
 TX, external endpoint and physical timing gates unchanged.
+
+M6n1c3c2b2a: integrated writer fixture now verifies actual fault
+events, but real frontend still uses default-disabled writer.
+Wire scheduler fault suppression before stage result, fault
+valid/ready/kind and claim timers for all new claimant results.
+Then real ingress rejection/CPU status/IRQ verification;
+no external endpoint, address/global IRQ or timing release.

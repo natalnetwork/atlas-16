@@ -383,3 +383,11 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   and preserve on OVW; enforce geometry/monitor and drain.
 - Guard-level integration test and mutations; previously verified
   frontend behavior unchanged until next integration step.
+
+### M6n1c3c2b2a — optional RX writer fault events
+- Recheck ring for all non-suppressed stage results; separate
+  deliberate source abort from malformed, retain snapshot
+  filter policy and reject stale drops.
+- Hold leased RXE/OVW through actual register-bank handshake.
+  Fault-enabled writer fixture tests exact status and SRAM;
+  existing production frontend remains disabled until next step.

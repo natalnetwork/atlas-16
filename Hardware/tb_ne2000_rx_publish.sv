@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Actual staging + writer + probe SRAM and register publication.
 // CPU programs geometry/filter; test fixture controls admission and stalls.
-module tb_ne2000_rx_publish;
+module tb_ne2000_rx_publish #(parameter ENABLE_FAULT=0);
     logic clk=0,rst=1,abort_frame=0,start_valid=0,byte_valid=0,byte_last=0;
     logic [15:0] start_len;
     wire [47:0] station_mac;
@@ -49,7 +49,11 @@ module tb_ne2000_rx_publish;
     assign frame_rsp_error=raw_rsp_error||inject_error;
     assign frame_begin_ready=raw_begin_ready&&gate_claim;
 
-    atlas_ne2000_rx_writer writer(.*);
+    logic suppress_fault=0,gate_fault=0;
+    wire fault_valid,raw_fault_ready;
+    wire fault_ready=raw_fault_ready&&gate_fault;
+    wire [1:0] fault_kind;
+    atlas_ne2000_rx_writer #(.ENABLE_FAULT(ENABLE_FAULT)) writer(.*);
     logic req_valid=0,req_write=0,req_word=0,rsp_ready=0;
     logic [4:0] req_port=0;
     logic [15:0] req_wdata=0;
@@ -65,17 +69,18 @@ module tb_ne2000_rx_publish;
         .frame_req_write(frame_req_write),.frame_addr(frame_addr),.frame_wdata(frame_wdata),
         .frame_rsp_valid(raw_rsp_valid),.frame_rsp_error(raw_rsp_error),.frame_rdata(frame_rdata),
         .frame_rsp_ready(frame_rsp_ready&&gate_rsp),
-        .frame_fault_valid(1'b0),.frame_fault_kind(2'd1),.frame_fault_ready(),.frame_commit_valid(commit_valid&&gate_commit),.frame_commit_ready(raw_commit_ready),
+        .frame_fault_valid(fault_valid&&gate_fault),.frame_fault_kind(fault_kind),.frame_fault_ready(raw_fault_ready),.frame_commit_valid(commit_valid&&gate_commit),.frame_commit_ready(raw_commit_ready),
         .frame_commit_next_page(commit_next_page),.frame_commit_status(commit_status),.frame_commit_count(commit_count),
         .rx_pstart(pstart),.rx_pstop(pstop),.rx_bnry(bnry),.rx_curr(curr),
         .rx_station_mac(station_mac),.rx_allow_broadcast(allow_broadcast),.rx_monitor(monitor),.rx_started(rx_started));
 
     always #5 clk=~clk;
     integer checks=0,frames=0,i,j,k,f,n,rows,len,expect_result,expect_next,expect_status,expect_count,flags;
-    integer a,b,c,d,byte_count,addr,commits=0,writes=0,reads=0,commit_held;
+    integer a,b,c,d,byte_count,addr,commits=0,writes=0,reads=0,commit_held,fault_held,faults=0,expected_irq_bits;
     logic [7:0] payload [0:1513],expected_ram [0:16383],expected_packet[0:1521];
     logic [7:0] pattern;
-    logic prior_req;
+    logic prior_req,prior_fault;
+    logic [1:0] held_fault;
     logic [23:0] held_req;
     string vectors;
     task ck(input logic good,input string msg);
@@ -105,7 +110,7 @@ module tb_ne2000_rx_publish;
         cpu(1,0,0,16'h61,0);
         cpu(1,0,1,2,0);cpu(1,0,2,8'h41,0);cpu(1,0,3,8'h54,0);
         cpu(1,0,4,8'h16,0);cpu(1,0,5,0,0);cpu(1,0,6,1,0);cpu(1,0,7,16'(d),0);
-        cpu(1,0,0,16'h22,0);cpu(1,0,15,(frames%2),0);
+        cpu(1,0,0,16'h22,0);cpu(1,0,15,(frames%2)?(ENABLE_FAULT?16'h15:16'h01):0,0);
         bad_write(1,8'h7f);bad_write(2,8'h7f);bad_write(12,8'h02);
         cpu(1,0,0,16'h62,0);bad_write(7,8'h43);cpu(1,0,0,16'h22,0);
         cpu(0,0,3,0,16'(c));cpu(0,0,12,0,0);cpu(0,0,7,0,0);
@@ -122,12 +127,17 @@ module tb_ne2000_rx_publish;
         #1;ck(start_ready,"stage start");tick();@(negedge clk);start_valid=0;
         for(j=0;len>=60&&j<len-((flags&16)?1:0);j=j+1)begin
             byte_valid=1;byte_last=j==len-1-((flags&16)?1:0);byte_data=payload[j];
-            #1;ck(byte_ready,"stage byte");tick();@(negedge clk);
+            if(ENABLE_FAULT&&(flags&272)==272&&j==10)begin
+                abort_frame=1;#1;ck(!byte_ready,"explicit abort wins simultaneous byte");tick();
+                @(negedge clk);abort_frame=0;j=len;
+            end else begin
+                #1;ck(byte_ready,"stage byte");tick();@(negedge clk);
+            end
         end
         byte_valid=0;byte_last=0;
         ck(stage_valid,"staged complete frame");
     endtask
-    always @(posedge clk) if(rst)prior_req=0;else begin
+    always @(posedge clk) if(rst)begin prior_req=0;prior_fault=0;end else begin
         if(frame_owned)ck(!req_ready,"CPU blocked while lease owned");
         if(prior_req)ck(frame_req_valid&&{frame_addr,frame_wdata}===held_req,"stable stalled write");
         prior_req=frame_req_valid&&!frame_req_ready;
@@ -155,10 +165,21 @@ module tb_ne2000_rx_publish;
                 #1;ck(curr==expect_next&&nic.rsr==expect_status&&nic.isr[0]&&irq==(frames%2),"atomic CURR, RSR, PRX and masked IRQ");
             end else ck(curr==d&&!irq&&nic.rsr==0&&!nic.isr[0],"commit held, no early publication");
         end
+        if(prior_fault)ck(fault_valid&&fault_kind==held_fault,"held fault descriptor stable");
+        prior_fault=fault_valid&&!fault_ready;held_fault=fault_kind;
+        if(fault_valid)begin
+            ck(ENABLE_FAULT&&frame_owned&&!frame_req_valid&&!commit_valid&&!raw_rsp_valid&&writes==0&&reads==0,"fault lease exclusive and no byte I/O");
+            ck((expect_result==0&&fault_kind==1)||(expect_result==3&&fault_kind==2),"fault reason");
+            ck(nic.isr==0&&nic.rsr==0&&curr==d&&!irq,"no early fault metadata");
+            if(fault_ready)begin
+                faults=faults+1;
+                #1;ck(nic.isr==expected_irq_bits&&nic.rsr==0&&curr==d&&irq==(frames%2),"atomic fault event");
+            end
+        end
         if(done_valid)ck(!frame_owned&&!stage_valid,"done after release and stage consumption");
     end
     initial begin
-        prior_req=0;tick();@(negedge clk);rst=0;
+        prior_req=0;prior_fault=0;tick();@(negedge clk);rst=0;
         cpu(1,0,0,16'h22,0);
         descriptor(16'h4000,16'h4000,1);
         for(i=0;i<16384;i=i+1)expected_ram[i]=(i*73)^(i>>3)^8'hb5;
@@ -176,14 +197,18 @@ module tb_ne2000_rx_publish;
             end
             @(negedge clk);
             addr=d<<8;
-            writes=0;reads=0;commits=0;commit_held=0;
-            gate_claim=0;gate_req=1;gate_rsp=1;gate_commit=0;inject_error=0;cancel_pending=0;
+            writes=0;reads=0;commits=0;commit_held=0;faults=0;fault_held=0;
+            suppress_fault=ENABLE_FAULT&&(flags&256)!=0;
+            expected_irq_bits=expect_result==7?1:ENABLE_FAULT&&expect_result==3?16:
+                ENABLE_FAULT&&expect_result==0&&!suppress_fault?4:0;
+            gate_claim=0;gate_req=1;gate_rsp=1;gate_commit=0;gate_fault=0;inject_error=0;cancel_pending=0;
             configure();
             send_payload();
             // The ring geometry is sampled only after ownership, not before.
             if(flags&4)begin
                 cpu(1,0,0,16'h21,0);cpu(1,0,1,16'(a),0);cpu(1,0,0,16'h22,0);
             end
+            if(ENABLE_FAULT&&(flags&1024))cpu(1,0,3,16'h40,0);
             // Stalled lease allows a pre-claim cancellation without touching RAM.
             repeat(3)tick();@(negedge clk);
             if(flags&2)cancel_pending=1;
@@ -192,24 +217,29 @@ module tb_ne2000_rx_publish;
                 ck(!filter_unchanged,"actual changed filter detected");
             end
             gate_claim=1;
-            for(i=0;i<30000&&!done_valid&&!((flags&32)&&writes==3)&&!((flags&64)&&commit_valid);i=i+1)begin
+            for(i=0;i<30000&&!done_valid&&!((flags&32)&&writes==3)&&!((flags&64)&&commit_valid)&&!((flags&512)&&fault_held>=4);i=i+1)begin
                 gate_req=(i%5!=0);gate_rsp=(i%7!=0);
                 if(commit_valid)commit_held=commit_held+1;
                 gate_commit=commit_held>=4&&!(flags&64);
+                if(fault_valid)fault_held=fault_held+1;
+                gate_fault=fault_held>=4&&!(flags&512);
                 // Inject an error on the third accepted byte's held response.
                 inject_error=(flags&8)&&writes==3;
                 inject_stage_error=(flags&128)&&reads==1;
                 tick();@(negedge clk);
             end
-            if(flags&96)begin
-                ck(commits==0&&frame_owned&&!done_valid,"reset before publication");
+            if(flags&608)begin
+                ck(commits==0&&faults==0&&frame_owned&&!done_valid,"reset before publication");
                 ck(writes==((flags&32)?3:byte_count),"reset point exact");
+                if(flags&512)ck(fault_held>=4&&fault_valid&&!irq&&nic.isr==0,"reset held uncommitted fault");
                 rst=1;tick();@(negedge clk);rst=0;#1;
-                ck(!frame_owned&&!commit_valid&&!done_valid&&!stage_valid&&start_ready&&!irq&&curr==0,"shared reset cancels writer and lease");
+                ck(!frame_owned&&!commit_valid&&!fault_valid&&!done_valid&&!stage_valid&&start_ready&&!irq&&curr==0,"shared reset cancels writer and lease");
                 cpu(1,0,0,16'h22,0);
             end else begin
             ck(done_valid&&done_result==expect_result,"terminal result");
             ck(commits==(expect_result==7),"exactly one successful publication");
+            ck(faults==(expected_irq_bits==4||expected_irq_bits==16),"exactly one fault or none");
+            if(faults)ck(fault_held>=4,"fault held before publication");
             ck(writes==((flags&8)?3:(flags&128)?4:byte_count),"complete write or immediate rejection");
             if(expect_result==7)ck(reads==len&&commit_held>=4,"all bytes read and commit held");
             if(expect_result!=7&&!(flags&136))ck(reads==0,"reject before reading");
@@ -220,10 +250,10 @@ module tb_ne2000_rx_publish;
             // CPU observes actual published registers, not fixture metadata.
             cpu(1,0,0,16'h62,0);cpu(0,0,7,0,expect_result==7?16'(expect_next):16'(d));
             cpu(1,0,0,16'h22,0);cpu(0,0,12,0,expect_result==7?16'(expect_status):0);
-            cpu(0,0,7,0,expect_result==7?1:0);
-            cpu(1,0,15,1,0);ck(irq==(expect_result==7),"unmask preserved PRX");
-            cpu(1,0,7,2,0);ck(irq==(expect_result==7),"unrelated ACK retains PRX");
-            cpu(1,0,7,1,0);ck(!irq,"PRX W1C");cpu(0,0,7,0,0);
+            cpu(0,0,7,0,16'(expected_irq_bits));
+            cpu(1,0,15,16'(expected_irq_bits),0);ck(irq==(expected_irq_bits!=0),"unmask preserved event");
+            cpu(1,0,7,2,0);ck(irq==(expected_irq_bits!=0),"unrelated ACK retains event");
+            cpu(1,0,7,16'(expected_irq_bits),0);ck(!irq,"event W1C");cpu(0,0,7,0,0);
             end
             gate_req=1;gate_rsp=1;gate_claim=1;inject_error=0;inject_stage_error=0;cancel_pending=0;
             // Independent CPU remote-DMA observation: compare every word,
@@ -231,7 +261,7 @@ module tb_ne2000_rx_publish;
             descriptor(16'h4000,16'h4000,0);
             for(i=0;i<8192;i=i+1)cpu(0,1,16,0,{expected_ram[2*i+1],expected_ram[2*i]});
         end
-        $display("PASS receive register publication %0d frames %0d checks, full packet SRAM compared after each",rows,checks);
+        $display("PASS receive register publication (fault=%0d) %0d frames %0d checks, full packet SRAM compared after each",ENABLE_FAULT,rows,checks);
         $finish;
     end
     initial begin #200000000;$fatal(1,"timeout");end

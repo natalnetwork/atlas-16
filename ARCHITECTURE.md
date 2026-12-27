@@ -335,3 +335,14 @@ OVW requires monitor off. Release wins, conflicting event/byte
 offers are blocked, no CPU access or W1C races publication. This
 is a register-bank proof; current frontend still ties fault
 inactive pending c2b2 integration.
+
+### M6n1c3c2b2a — optional writer fault scheduling
+
+ENABLE_FAULT selects a leased decision for all completed staging
+outcomes except intentionally suppressed malformed/aborted stage.
+Current geometry, cancellation, malformed, filter snapshot and
+filter, then exact ring capacity determine publication. RXE/OVW
+uses the actual new guard with a stable FAULT state until ack;
+no packet byte transfer occurs on these outcomes. CPU register
+faults are verified in the integrated writer fixture, not yet
+wired in the production frontend. Default writer behavior kept.

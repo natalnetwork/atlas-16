@@ -6662,9 +6662,27 @@ W1C und IMR wirken wie bei PRX. Der
 prüft diesen tatsächlichen CPU-Registerpfad einschließlich
 vollständigem 16-KiB-Schreib-/Rückleseumlauf nach Fehlern/Reset.
 
-Die Frontend-Anbindung des Fehlerkanals steht noch aus:
-verworfene Frames liefern bisher dem internen Quellprotokoll
-einen Abschlusscode, aber keine neuen Gast-Status-/IRQ-Bits.
+Der [RX-Writer](../Hardware/atlas_ne2000_rx_writer.sv) kann
+den Fehlerkanal nun optional nutzen. Auch abgelehnte
+Stage-Ergebnisse erwerben eine Lease, sofern sie nicht
+durch absichtlichen Quellabbruch oder Timeout unterdrückt
+sind. Erst dann entscheidet der Writer nach dem aktuellen
+Ring: ungültige Geometrie vor fehlerhafter Framelänge;
+tatsächlich geänderte Filterparameter führen zum Verwerfen,
+nie zur Wiederbelebung eines schon gefilterten Frames.
+Überlaufprüfung kommt erst nach gültiger Eingabe und
+Filter. Die Zustandsmaschine hält im FAULT-Zustand genau
+ein Ereignis, bis der Registerblock es quittiert. Der
+Test verbindet echte Stage, Writer und Registerblock
+(51 Frames, 1.406.373 Prüfungen, vollständiger 16-KiB-
+Rückleseumlauf nach jedem Frame). Absichtlicher Abbruch,
+Filter-/Geometrieänderung vor Lease und Reset bei
+gehaltenem Fehler sind abgedeckt.
+
+Die reale Frontend-Anbindung dieses optionalen Pfads
+steht noch aus: bisher liefert der zusammengesetzte
+Empfangspfad verworfene Frames nur als internen Abschlusscode,
+nicht als neue Gast-Status-/IRQ-Bits.
 Die MMIO-Integration und IRQ-Zuteilung,
 der HPS-Transport und native Protokolle müssen erst
 implementiert und getestet werden. Die existierenden
