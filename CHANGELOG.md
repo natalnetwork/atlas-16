@@ -283,3 +283,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 ## 2026-12-26 · M3h4b
 - Geprüfte Host-Bibliothek für sichere DDR-Diagnosefreigabe, vollständige Zählerprüfung und Quiesce; tatsächlicher C/Avalon/RTL-Co-Sim-Test mit gesperrtem Start und verweigerter fälschlicher Vollabnahme.
+
+- M6p1: add ATX1 versioned fixed instruction format and reference model
+  with strict parser, bounded private execution and buffered output.

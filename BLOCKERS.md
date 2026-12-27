@@ -201,3 +201,7 @@ blocked on boot/DDR initialization, exclusive live HPS reservation and
 trusted bridge access; do not program/arm based on compile alone.
 M3h5a: full-board source elaborated; pin constraints/fit must be verified
 separately after diagnostic gate.
+
+M6p1: ATX1 reference contract tested; actual guest validator/interpreter,
+verified RUN dispatch, native RTL and runtime acceptance are open.
+No physical DDR permission follows from a host program test.

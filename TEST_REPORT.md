@@ -855,3 +855,16 @@ no full-board/HPS runtime signoff.
 M3h5a: legacy/core 70 RTL tests PASS; 27 client bridge, 1917 actual
 Atlas DDR top, 11 initial boot-hold assertions and 99 generated-port
 elaboration of each board wrapper. No full-board Quartus fit.
+
+## 2026-12-27 M6p1 — ATX1 reference model
+`python3 Tools/test_atlas_program.py`: RED missing reference, eight
+test methods fail; GREEN nine test methods PASS. Exact little-endian
+fixture, 20 malformed format cases (including unreachable errors),
+all 18 operations, 266 numeric oracle comparisons, max 4096-byte
+file, target 1019, signed/wrapping math, stack/local bounds, loops
+and exact budget, output limits, discarded output on any fault,
+repeat determinism and PC-before-budget precedence.
+Host model only; no new MMIO, native execution or hardware proof.
+
+Regression: 10 AtlasFS host tests, 15 directory-cache/page oracle
+scenarios and both native shell ROM functional boots PASS.

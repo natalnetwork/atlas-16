@@ -646,3 +646,13 @@ Atlas top, holds CPU at power-up until explicit RUN, and elaborates
 against the 99 actual generated HPS port declarations. Full board QSF
 and physical fit not yet performed; HPS boot and reserved-memory
 evidence/physical diagnostic remain required. No programming or MMIO.
+
+## 2026-12-27 — M6p1: portable bounded ATX1 program ABI
+Independent Python reference for a 4 KiB checked program image,
+18 operations, 64-word stack, 64 private locals, at most 4096
+instructions and 256 buffered ASCII bytes. All code is checked before
+execution; only successful HALT publishes output and return value.
+This is a host specification/model, no guest or physical execution.
+Next: guest-native ATX1 validator/interpreter in an opt-in ROM profile,
+then RUN in the existing verified file shell. HPS DDR remains gated
+on active bitstream and real physical diagnostics.

@@ -72,3 +72,8 @@ cooperative ownership. Staged full reads, fdatasync before successful
 write response; possible partial mutation is uncertain fail-stop.
 Image open/reopen is an explicit host service action, never a
 guest-requested file path or resize.
+
+- M6p1: start with interpreted ATX1, not direct executing of file bytes
+  from data RAM. Use bounded private resources and transactional
+  buffered text; reserve guest workspace only in a new opt-in ROM
+  profile. Keep AtlasFS v1 unchanged and read-only; no new HW opcodes.

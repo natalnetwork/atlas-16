@@ -184,3 +184,12 @@ SD driver. Host media layer exposes bounded 512-byte read/write,
 exclusive writer lock, synced completion and uncertain-write state.
 Transaction service consumes the separately tested session-tagged
 indexed CPU/HPS MMIO transport; no automatic replay.
+
+## M6p1 — bounded interpreted programs
+ATX1 is a versioned guest program contract, not executable RAM or a
+new CPU opcode. A 16-byte fixed header and fixed 4-byte instructions
+fit the verified AtlasFS v1 4 KiB staging buffer. Logical private
+stack/locals/output have explicit bounds. No direct MMIO/host/device
+calls. The reference model is independent of the future native
+interpreter. The shell can publish an application's buffered text and
+return value only on verified HALT. See Spec/atlas_program_v1.md.
