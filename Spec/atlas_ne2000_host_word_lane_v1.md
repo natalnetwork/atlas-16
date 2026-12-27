@@ -118,3 +118,38 @@ must be separate from the ordinary data operations. HPS
 register mapping, output snapshots and byte acknowledgements,
 persistent session provisioning, actual timer budgets and
 wire/sink completion remain open.
+
+## M6n2d2b actual combined local frontend
+
+[`atlas_ne2000_host_word_frontend.sv`](../Hardware/atlas_ne2000_host_word_frontend.sv)
+instantiates two actual word lanes, RX index 0 and TX index 1,
+and one actual `atlas_ne2000_host_full_frontend`. Flat host
+port vectors are packed by lane: low 64-bit slice is RX,
+high 64-bit slice TX; op, data, word index and verdict slices
+use the respective field widths. Lane-specific request and
+response channel timing is independent. Exact session and
+payload fields feed the actual guard; its real ready, accepted
+and rejected feed the word lane. The actual accepted opening
+edge installs both epochs. The combined frontend's opt-in
+`ENABLE_TRANSPORT_DRAIN=1` requires both lane drains in
+addition to actual RX and TX drain before opening. Legacy
+direct envelope mode leaves this optional requirement disabled.
+
+Neither word command result nor its transport ACK consumes
+an output event: RX result still requires a separately packed
+RX ACK message with actual sequence; TX read still exposes a
+keyed held byte on the local interface, consumed by byte_ready;
+TX snapshot release and actual definitive completion are
+separate actual messages. The next coherent output readback
+step must avoid an unkeyed external byte_ready. Local typed
+readout is not a physical host bus, and cannot be wired
+unmodified across clock domains.
+
+Acceptance: `python3 Tools/test_ne2000_host_word_frontend.py`
+including optional `--mutations --yosys`. 143,759 checks,
+11,700 word operations, 262 RX and 1,641 TX actual message
+handshakes, three complete packet SRAM scans, twelve
+deliberate wiring errors rejected. Generic flattened memory
+shape unchanged: two 8192x8 and two 1514x8, no SCC/latches.
+No host throughput guarantee; actual source and claim timing
+must be considered when designing the later HPS transport.

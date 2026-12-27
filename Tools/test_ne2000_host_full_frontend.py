@@ -8,8 +8,8 @@ RTL=("atlas_ne2000_probe","atlas_ne2000_rx_frontend","atlas_ne2000_tx_frontend",
      "atlas_ne2000_tx_plan","atlas_ne2000_tx_snapshot","atlas_ne2000_session_guard",
      "atlas_ne2000_host_rx_guard","atlas_ne2000_host_tx_guard")
 MUTANTS={
-    "omit_rx_drain":("assign drained=rx_drained&&tx_drained;","assign drained=tx_drained;"),
-    "omit_tx_drain":("assign drained=rx_drained&&tx_drained;","assign drained=rx_drained;"),
+    "omit_rx_drain":("assign drained=rx_drained&&tx_drained&&(!ENABLE_TRANSPORT_DRAIN||transport_drained);","assign drained=tx_drained;"),
+    "omit_tx_drain":("assign drained=rx_drained&&tx_drained&&(!ENABLE_TRANSPORT_DRAIN||transport_drained);","assign drained=rx_drained;"),
     "always_admit":(".host_admit(active)",".host_admit(1'b1)"),
     "ignore_peer_proof":(".peer_reset_confirmed(peer_reset_confirmed)",".peer_reset_confirmed(1'b1)"),
     "cross_rx_session":(".rx_session(rx_msg_session)",".rx_session(msg_session)"),

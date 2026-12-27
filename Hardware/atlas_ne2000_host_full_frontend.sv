@@ -3,9 +3,12 @@
 // Administrative abort is separate trusted supervisor action, not host op.
 module atlas_ne2000_host_full_frontend #(
     parameter integer SOURCE_IDLE_CYCLES=4096,
-    parameter integer TX_CLAIM_WAIT_CYCLES=8192
+    parameter integer TX_CLAIM_WAIT_CYCLES=8192,
+    parameter integer ENABLE_TRANSPORT_DRAIN=0
 )(
     input logic clk,rst,quiesce,peer_reset_confirmed,open_valid,
+    // Optional additional actual transport owner drain. Legacy direct envelopes do not use it.
+    input logic transport_drained,
     input logic [63:0] open_session,
     output logic active,open_ready,open_accepted,open_rejected,drained,
     output logic [63:0] active_session,
@@ -46,7 +49,7 @@ module atlas_ne2000_host_full_frontend #(
     wire [15:0] start_len;
     wire [7:0] rx_byte_data;
     wire [3:0] done_result;
-    assign drained=rx_drained&&tx_drained;
+    assign drained=rx_drained&&tx_drained&&(!ENABLE_TRANSPORT_DRAIN||transport_drained);
     wire result_valid,result_ready,read_req,read_ready,read_valid,read_error;
     wire [63:0] result_ticket;
     wire [15:0] frame_len,read_index;

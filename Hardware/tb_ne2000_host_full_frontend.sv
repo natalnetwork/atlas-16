@@ -30,7 +30,7 @@ module tb_ne2000_host_full_frontend;
     wire [63:0] rx_result_session,rx_result_sequence;
     wire [3:0] rx_result_code;
     wire [1:0] rx_result_transport;
-    atlas_ne2000_host_full_frontend #(.SOURCE_IDLE_CYCLES(128)) dut(.*);
+    atlas_ne2000_host_full_frontend #(.SOURCE_IDLE_CYCLES(128)) dut(.transport_drained(1'b1),.*);
     always #5 clk=~clk;
     integer checks=0,i,j,cycles,frames=0;
     logic [7:0] expected_ram [0:16383],payload[0:59],packet[0:67],expected_frame[0:1513];

@@ -7641,6 +7641,80 @@ der Deskriptoren und die sichere Taktgrenze zum HPS
 sind nächste Schritte, keine bereits getestete Ethernet-
 Übertragung.
 
+### 18.3.13 Zwei Wort-Eingänge, ein tatsächlicher NIC
+
+Die [reale Zusammenschaltung](../Hardware/atlas_ne2000_host_word_frontend.sv)
+verbindet je einen Wort-Assembler mit dem RX- und TX-Guard
+aus Abschnitt 18.3.11. Lane 0 ist RX, Lane 1 TX; in einem
+gepackten 128-Bit-Port steht die RX-Sitzungsnummer in den
+unteren 64 Bits, die TX-Sitzungsnummer in den oberen.
+Das ist eine interne Schnittstelle, noch kein HPS-
+Registerplan.
+
+```mermaid
+flowchart TD
+  H["Host: zwei Wortkanäle"]
+  H --> W0["Lane 0: RX 108 Bit"]
+  H --> W1["Lane 1: TX 83 Bit"]
+  W0 <-->|gefrorener Befehl und Entscheidung| R["RX-Guard"]
+  W1 <-->|gefrorener Befehl und Entscheidung| T["TX-Guard"]
+  R --> N["Ein tatsächlicher NIC mit Packet SRAM"]
+  T --> N
+  W0 -->|drained| A["Vierfaches UND"]
+  W1 -->|drained| A
+  R -->|drained| A
+  T -->|drained| A
+  A --> S["Gemeinsame Sitzungssteuerung"]
+  S -->|active| W0
+  S -->|active| W1
+```
+
+Der lokale Systemzustand ist nun erst dann frei, wenn
+vier unabhängige Besitzer ihre Arbeit beendet haben:
+die beiden Wortkanäle und die beiden Richtungen des
+tatsächlichen NIC. Ein UND aus vier Eingängen ist
+funktional durch drei binäre UND-Gatter darstellbar,
+mit zwei logischen Ebenen bei balancierter Verknüpfung.
+Die zusätzliche Freigabe ist nur für diese Variante
+aktiviert; der bisherige Direktanschluss bleibt zum
+Vergleich erhalten.
+
+**Beispiel:** Der Host kann einen TX-Wortbefehl
+erfolgreich zusammensetzen, während ein RX-Schreibwerk
+das SRAM belegt. SUBMIT wird lokal bestätigt, aber
+der tatsächlich angeforderte TX-Abschluss bleibt
+im OFFER-Zustand, bis der NIC seinerseits bereit ist.
+Erst die echte Annahme liefert das getrennte
+Wortresultat. Die Gast-CPU beobachtet dann ihre
+eigenen IRQ- und Statusbits. Umgekehrt kann der
+RX-Kanal einen vollständigen Frame verarbeiten,
+während eine Antwort des TX-Wortkanals noch nicht
+abgeholt ist. Es gibt keinen globalen Wortpuffer,
+der beide Übertragungsrichtungen blockiert.
+
+Der [Integrationstest](../Tools/test_ne2000_host_word_frontend.py)
+prüft 143.759 Bedingungen, 11.700 Wortoperationen,
+262 RX- und 1.641 TX-Nachrichten-Handshakes am realen
+lokalen NIC sowie drei vollständige 16-KiB-SRAM-
+Vergleiche. Ein 1514-Byte-TX-Frame bleibt auch nach
+Überschreiben seines ursprünglichen Gast-SRAMs exakt
+unverändert. Zwölf absichtlich fehlerhafte Zuordnungen,
+darunter gekürzte Adressen/Identitäten und ignorierte
+Freigabesignale, werden erkannt. Generische Synthese
+bestätigt genau die zwei Paket-SRAM-Bänke und zwei
+privaten Paketpuffer, keine zusätzliche RAM-Kopie
+oder kombinatorische Schleife.
+
+Das Lesen der RX-Resultate, TX-Deskriptoren und
+gehaltenen TX-Bytes durch den späteren HPS ist bislang
+noch keine definierte Wort-Transaktion. Besonders ein
+TX-Byte darf erst dann verbraucht werden, wenn der
+Host tatsächlich das richtige Paket und den richtigen
+Byteindex gelesen hat. Diese kohärente Rückrichtung
+und der sichere Taktübergang sind eigenständige
+Entwicklungsaufgaben. Auch die mögliche Geschwindigkeit
+der späteren HPS-Zugriffe ist noch nicht gemessen.
+
 ### 18.4 Wie ein Frame in den Ring gelangt
 
 ```text

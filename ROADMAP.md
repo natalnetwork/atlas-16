@@ -404,3 +404,19 @@ descriptors/results/bytes remain local exact typed interfaces
 until separate coherent HPS readout. No actual bus address,
 physical link, or CDC yet; actual Timing-R3 report remains
 priority when available.
+
+M6n2d2b actual word-command NIC integration verified. Next
+M6n2d3a design/test coherent host-facing output snapshot lane
+for typed local NIC RX result, TX descriptor and TX byte.
+Freeze a complete key/payload at snapshot acquisition, read
+indexed words in any order without tearing, track read mask,
+exact release with matching session and view token. RX result
+and TX descriptor readout release is not NIC packet ACK or
+TX snapshot release. TX byte consumes only after full read
+and exact current identity; cancellation/revoke must hide old
+data and never acknowledge a new byte. Invalidation from
+actual source may happen asynchronously in logical time
+(e.g. guest STOP) and must be checked before release.
+Separate bounded single-clock proof then real shared NIC
+composition; still no canonical address, actual CDC/ETH0.
+R3 timing report and verified boot remain first priority.

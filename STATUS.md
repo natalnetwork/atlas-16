@@ -1139,3 +1139,16 @@ for 108-, 83- and 64-bit payloads, eleven regressions caught.
 No inferred RAM, latch or combinational SCC. Controlled message
 peer, real session guard. Actual shared NIC composition,
 output readout, CDC, HPS/ETH0 and canonical routing remain.
+
+## 2026-12-27 — M6n2d2b real two-lane word-command NIC
+
+Both bounded word assembly lanes now feed the actual shared
+RX/TX session and one NIC. RX lane 0 assembles 108 payload bits,
+TX lane 1 assembles 83; both lane drains AND actual NIC RX/TX
+drain before session reopen. 143,759 RTL checks, 11,700 word
+operations, 262 RX / 1,641 TX actual message handshakes and
+three full SRAM scans. Exact full-width field binding, both
+word and NIC verdicts, real shared SRAM contention, revoke
+and reset verified; twelve injected wiring regressions rejected.
+Flattened generic structure unchanged packet memory, no SCC
+or latches. Output readout, actual HPS CDC/ETH0 and timing open.

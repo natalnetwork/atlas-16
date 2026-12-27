@@ -430,3 +430,13 @@ SUBMIT acceptance is not message acceptance or NIC terminal
 success. No automatically retried ambiguous terminal after
 session loss. Mapping, external peer proof/fresh persistent
 session, CDC, HPS/ETH0 and physical timing still open.
+
+M6n2d2b real word-command frontend now executes both directions
+through actual NIC. Output signals remain local typed values:
+no coherent host word readback or exact keyed byte consume
+across a real transport yet. No physical service or MMIO
+allocation, no throughput guarantee from simulated local
+word operations. Host request latency must ultimately fit NIC
+source/claim budgets or be handled by bounded staging/stream
+transport. CDC/peer reset proof, persistent session, HPS/ETH0,
+canonical routing and physical timing release remain.

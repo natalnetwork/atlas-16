@@ -1992,3 +1992,39 @@ Tools/test_ne2000_host_word_lane.py --mutations --yosys:
   actual host NIC 180,621 checks and six full SRAM scans,
   generic memory shape and no loops PASS; 17 offline endpoint
   tests PASS. New lane is not yet attached to real NIC.
+
+## M6n2d2b — two actual word lanes to one real NIC
+
+Tools/test_ne2000_host_word_frontend.py --mutations --yosys:
+143,759 checked conditions, 11,700 word bus operations,
+262 real RX / 1,641 real TX message accepted-edge handshakes,
+three complete guest DMA 16 KiB SRAM comparisons.
+RX invalid high length/index rejects without false RXE,
+high sequence and ticket/index aliases, actual LAST/data
+binding, independent zlib RX FCS. Existing RX admission
+before a 1514-byte actual TX copy, immutable TX bytes
+against overwritten guest packet SRAM. A held TX word
+response and byte coexist with an entire RX frame. Actual
+SRAM RX writer backpressures TX terminal after local SUBMIT
+accepted, actual message verdict separately retained, true
+PRX/PTX and PRX/TXE W1C. Exact transport ACK does not release
+RX packet result or TX snapshot/ticket. Early RX COMMIT
+backpressured, independent TX stage; revoke masks both old
+word offers/responses/verdicts, actual old RX stage drains.
+Revoke after both actual message acceptances while both
+word responses held; accepted RX writer persists, exact local
+TX ABT after lease drain; no fabricated wire completion.
+Fresh open requires both NIC lifecycles and both word drains
+plus trusted peer proof. Coordinated reset retains packet
+SRAM, fresh ticket1. Concurrent independent word staging.
+Twelve injected regressions rejected: omit one word drain,
+bypass both, truncate RX sequence/length/index or TX
+ticket/index, invert RX data/LAST, TX success or RX verdict.
+Flattened generic Yosys check/SCC gates PASS: exactly two
+8192x8 packet RAM lanes and two 1514x8 private stages, 1
+clocked read/write each, no latch or duplicate RAM/loop.
+Legacy direct full NIC 180,621 checks and six full SRAM scans,
+six altered wirings rejected; word-lane unit 19,596 checks,
+eleven altered wirings rejected, generic shape PASS.
+Existing Icarus constant-select RX plan warnings unchanged.
+Not real HPS bus/CDC or PHY throughput/timing evidence.
