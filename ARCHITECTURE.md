@@ -383,3 +383,14 @@ against its frozen packet. No RX publication or response may use
 TX ownership. End after drain clears copy reservation but not TXP.
 TX remains opt-in only, with no production frontend, external
 endpoint, completion or global IRQ mapping.
+
+### M6n1c4b2 — composed offline TX stage
+Probe admits exact command only if private snapshot stage is
+idle. Reservation directly offers the frozen descriptor,
+dedicated byte lease drains independently of consumer; result
+valid follows actual copy release. The wrapper gates result
+and indexed data on pending and actual accepted cancel-now,
+consumes canceled result even without readiness, and allows
+concurrent RX lease or guest DMA after release. Existing RX
+frontend unchanged. Local raw RX port remains trusted, no
+host/physical endpoint or send status.

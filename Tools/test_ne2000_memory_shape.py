@@ -74,20 +74,25 @@ def main():
     parser.add_argument("--rx-frontend",action="store_true",help="collect composed RX frontend")
     parser.add_argument("--tx-snapshot",action="store_true",help="collect standalone TX snapshot memory")
     parser.add_argument("--enable-tx",action="store_true",help="collect optional TX reservation and byte lease")
+    parser.add_argument("--tx-frontend",action="store_true",help="collect composed TX frontend")
     args=parser.parse_args()
+    if args.tx_frontend and any((args.enable_frame,args.enable_rx_commit,args.rx_stage,args.rx_frontend,args.tx_snapshot,args.enable_tx)):
+        parser.error("select independent TX frontend mode")
     if args.enable_tx and any((args.enable_frame,args.enable_rx_commit,args.rx_stage,args.rx_frontend,args.tx_snapshot)):
         parser.error("select independent TX-enabled probe mode")
     if (args.rx_stage and (args.enable_frame or args.enable_rx_commit or args.rx_frontend)) or (args.rx_frontend and (args.enable_frame or args.enable_rx_commit)):
         parser.error("select an independent probe, stage or frontend mode")
     if args.tx_snapshot and any((args.enable_frame,args.enable_rx_commit,args.rx_stage,args.rx_frontend)):
         parser.error("select independent TX snapshot mode")
-    top="atlas_ne2000_tx_snapshot" if args.tx_snapshot else "atlas_ne2000_rx_frontend" if args.rx_frontend else "atlas_ne2000_rx_stage" if args.rx_stage else "atlas_ne2000_probe"
+    top="atlas_ne2000_tx_frontend" if args.tx_frontend else "atlas_ne2000_tx_snapshot" if args.tx_snapshot else "atlas_ne2000_rx_frontend" if args.rx_frontend else "atlas_ne2000_rx_stage" if args.rx_stage else "atlas_ne2000_probe"
     source=args.source or ROOT/"Hardware"/(top+".sv")
     with tempfile.TemporaryDirectory(prefix="atlas-ne2000-shape-") as tmp:
         out=Path(tmp)/"shape.json"
         # Quote paths for Yosys, and use no technology mapping.
         sources=[source]
         if args.tx_snapshot or args.enable_tx:sources.append(ROOT/"Hardware/atlas_ne2000_tx_plan.sv")
+        if args.tx_frontend:
+            sources.extend(ROOT/"Hardware"/(name+".sv") for name in ("atlas_ne2000_probe","atlas_ne2000_tx_snapshot","atlas_ne2000_tx_plan"))
         if args.rx_frontend:
             sources.extend(ROOT/"Hardware"/(name+".sv") for name in
                 ("atlas_ne2000_rx_stage","atlas_ne2000_rx_writer","atlas_ne2000_rx_plan","atlas_ne2000_probe"))
@@ -108,6 +113,7 @@ def main():
             for module in data["modules"].values():
                 assert not any(c["type"] in ("$dlatch","$adlatch") for c in module["cells"].values())
             print(check_shape(data)+"; TX-enabled probe has no latches")
+        elif args.tx_frontend:print(check_rx_frontend(data).replace("RX frontend","TX frontend"))
         else:print((check_rx_frontend if args.rx_frontend else check_rx_stage if args.rx_stage else check_shape)(data))
 
 if __name__=="__main__":main()

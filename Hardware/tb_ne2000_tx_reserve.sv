@@ -19,6 +19,8 @@ module tb_ne2000_tx_reserve;
     wire [7:0] rx_pstart,rx_pstop,rx_bnry,rx_curr;
     wire [47:0] rx_station_mac;
     wire rx_allow_broadcast,rx_monitor,rx_started;
+    logic tx_admit_ready=1;
+    wire tx_pending,tx_cancel_now;
     wire tx_reserved,tx_begin_ready,tx_end_ready,tx_owned,tx_req_ready,tx_rsp_valid,tx_rsp_error;
     wire [7:0] tx_tpsr,tx_rdata;
     wire [15:0] tx_tbcr;
@@ -76,6 +78,9 @@ module tb_ne2000_tx_reserve;
         configure(8'h45,257);cpu(1,0,0,16'h26,1,0);ck(!tx_reserved,"partition overflow rejected");
         configure(8'h40,59);cpu(1,0,0,16'h26,1,0);
         configure(8'h45,256);
+        tx_admit_ready=0;
+        cpu(1,0,0,16'h26,1,0);ck(!tx_reserved&&!tx_pending,"busy stage rejects TXP");
+        tx_admit_ready=1;
         cpu(1,0,15,16'h7f,0,0); // all IRQ sources unmasked
         // Command wins competing RX claim and reserves at acceptance, not response.
         @(negedge clk);req_valid=1;req_write=1;req_word=0;req_port=0;req_wdata=16'h26;

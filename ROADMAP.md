@@ -257,3 +257,11 @@ to frozen tx_reserved/TPSR/TBCR and dedicated lease; launch once
 per reservation, shared reset coordinated, block CPU only through
 copy drain (not consumer wait). Add bounded monotonic token and
 cancel/ticket/status completion before production TX enable.
+
+M6n1c4b2 actual guest TX snapshot composition verified.
+Next M6n1c4c: bounded monotonic nonzero ticket allocated on
+accepted TXP; actual completion armed only after successful
+snapshot exposure and matched token, cancel on legal STOP/reset
+with priority, distinguish internal copy failure from host TXE,
+TSR/ISR.PTX/TXE/IRQ/W1C semantics independently verified. Keep
+guest reset from recycling tickets, shared reset coordinated.

@@ -216,3 +216,13 @@ only after byte response drain, but do not clear TXP or claim send
 success: future matched completion or STOP/reset determines that.
 Keep feature default-off until actual snapshot and ticket/status
 controller is composed and verified.
+
+### M6n1c4b2 — stage readiness and same-edge cancellation
+Direct one-time launch from frozen reservation; stage cannot
+return IDLE before copy lease release. Admit only idle stage.
+No premature claim timeout, because held CPU response owns
+progress until drain and no host may strand the reservation.
+Gate result/read handshakes on actual accepted legal guest
+STOP/reset, not raw request bits; consume canceled result
+regardless of consumer readiness. Copy result release remains
+separate from later matched transmission completion.

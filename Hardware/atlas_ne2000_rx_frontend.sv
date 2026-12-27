@@ -113,7 +113,7 @@ module atlas_ne2000_rx_frontend #(
         .done_valid(writer_done_valid),.done_ready(writer_done_ready),.done_result(writer_done_result));
 
     atlas_ne2000_probe #(.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1)) nic(
-        .tx_reserved(),.tx_tpsr(),.tx_tbcr(),.tx_begin_valid(1'b0),.tx_end_valid(1'b0),
+        .tx_admit_ready(1'b0),.tx_pending(),.tx_cancel_now(),.tx_reserved(),.tx_tpsr(),.tx_tbcr(),.tx_begin_valid(1'b0),.tx_end_valid(1'b0),
         .tx_begin_ready(),.tx_end_ready(),.tx_owned(),.tx_req_valid(1'b0),
         .tx_addr(16'h4000),.tx_req_ready(),.tx_rsp_valid(),.tx_rsp_error(),.tx_rdata(),.tx_rsp_ready(1'b0),.clk(clk),.rst(rst),
         .req_valid(req_valid),.req_write(req_write),.req_word(req_word),.req_port(req_port),

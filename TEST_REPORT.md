@@ -1489,3 +1489,37 @@ and unique-case warnings). Book structure 228 local links,
 39 basic Mermaid structures, 20 chapters checked. No
 Quartus/physical FPGA/network action. Production RX frontend
 TX-disabled pending actual snapshot/ticket/status integration.
+
+## 2026-12-27 — M6n1c4b2 actual guest TX snapshot frontend
+
+`python3 Tools/test_ne2000_tx_frontend.py --iverilog-root <Icarus-root>`:
+10 complete offline copy cases, 286,948 actual guest-port and
+snapshot checks. Eight sizes 60,61,255,256,257,1024,1513,1514:
+bounded copy after held guest response, continuously competing
+CPU/RX requests excluded until drain; immutable private result
+after guest overwrites all original source words, full 16-KiB
+SRAM reread per primary case. Actual RX lease can resume while
+result held. Indexed reads exact, invalid full-width indices
+zero/error, read release priority. Invalid STOP cannot cancel,
+accepted STOP/reset-port wins same-edge consumer/read and
+discards even without result-ready. Pending TX remains after
+consumer release, duplicate TXP rejected; shared reset during
+copy and held result, retained SRAM and restart checked.
+RED inert launch timed out; five mutants rejected: missing
+launch, omitted same-edge cancellation, omitted discard,
+bypassed stage-idle admission, cancel on rejected command.
+Standalone reserve now 51,286 checks including busy stage
+reject. Generic Yosys check/assert composed TX frontend:
+two 8192x8 packet SRAM banks plus 1514x8 private payload,
+one clocked read/write each, no latch. Existing default,
+frame/RX/TX probe, RX frontend and TX snapshot shapes PASS.
+
+Fresh actual probe75,832/268,969, frame172,145, RX plan129,944,
+stage432/521,385, writer37/1,054,463, publication37/1,058,388
+and fault51/1,406,373 plus 85/65,748 guard, production RX
+72/1,921,619, TX plan512,126 and snapshot42/1,350,088 all PASS.
+Python NIC8/9, Hack12 and map9 PASS, full test_hack_rtl.py
+exit0 with existing Icarus constant-select/unique-case warnings.
+Book structure 230 local links, 40 basic Mermaid structures,
+20 chapters checked. No Quartus, physical board, network,
+global address/IRQ or send completion claim.

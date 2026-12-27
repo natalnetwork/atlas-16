@@ -6796,12 +6796,45 @@ Die [Reservierungs-Testbench](../Hardware/tb_ne2000_tx_reserve.sv)
 prüft 51.282 Bedingungen einschließlich vollständigem
 16-KiB-SRAM-Rücklesen, gleichzeitig wartenden CPU/RX-Zugriffen,
 verzögerten Antworten, ungültigen Leseadressen und Reset.
-Der bisher separat geprüfte Snapshot-Block muss noch
-mit diesem reservierten Port verbunden werden; Ticket,
-TSR/ISR.PTX/TXE sowie HPS-Transport fehlen ebenfalls.
-Der TX-Modus ist deshalb im produktiven RX-Frontend
-weiterhin ausgeschaltet. Dies ist keine echte Ethernet-
-Übertragung und keine vollständige NE2000-Emulation.
+Der [lokale TX-Verbund](../Hardware/atlas_ne2000_tx_frontend.sv)
+verbindet jetzt genau diese Schnittstellen mit dem echten
+Snapshot-Block. Der Gast darf TXP nur setzen, wenn dessen
+privater Speicher frei ist. Im Zustand `IDLE` nimmt der
+Kopierer den eingefrorenen Deskriptor einmal an. Pro Byte
+benötigt die Kopie nach der Gast-Antwort drei Taktflanken
+für Anfrage, RAM-Antwort und Übernahme, zuzüglich einiger
+Takte für Start, Plan und Freigabe. Ein 1514-Byte-Frame
+benötigt also ungefähr 4542 Takte reine Kopierarbeit.
+Bei einem angenommenen 50-MHz-Takt sind das rund 91 µs;
+es ist **keine gemessene Netzwerklatenz**.
+
+```mermaid
+flowchart LR
+  A["Gast-Port: CR-TXP"] --> P["Probe: Reservierung"]
+  P --> S["Kopierer: privater SRAM"]
+  S --> D["Freigabe der NIC-Lease"]
+  D --> H["Unveränderliche Kopie lesbar"]
+  D --> R["Gast-DMA / RX wieder möglich"]
+  A --> C["Gültiger STOP / Reset-Port"]
+  C --> X["Ergebnis und Leseport verwerfen"]
+  H --> X
+```
+
+Die [Verbund-Testbench](../Hardware/tb_ne2000_tx_frontend.sv)
+überprüft zehn vollständige Kopierfälle (286.948 Prüfungen).
+Der Gast überschreibt nach der Freigabe die ursprünglichen
+Paketbytes; trotzdem liefert der private Leseport exakt
+die vor dem Überschreiben erfassten Bytes. Selbst ein
+mitten im Kopieren oder bei gehaltenem Ergebnis
+ausgelöster gemeinsamer Reset darf keine alten Daten
+freigeben. Ein korrekt angenommener STOP oder ein
+Reset-Port-Lesezugriff verdrängt die gleichzeitige
+Ergebnis-/Leseanforderung, ein fehlerhafter STOP dagegen nicht.
+
+Ticket, TSR/ISR.PTX/TXE sowie HPS-Transport fehlen noch;
+die getrennte produktive RX-Schnittstelle bleibt TX-frei.
+Die geprüfte Kopie ist noch kein Sendeabschluss und keine
+echte Ethernet-Übertragung.
 
 ### 18.4 Wie ein Frame in den Ring gelangt
 

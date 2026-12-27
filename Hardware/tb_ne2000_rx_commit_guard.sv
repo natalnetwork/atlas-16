@@ -20,7 +20,7 @@ module tb_ne2000_rx_commit_guard;
     wire [47:0] rx_station_mac;
     wire rx_allow_broadcast,rx_monitor,rx_started;
     atlas_ne2000_probe #(.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1)) dut(
-        .tx_reserved(),.tx_tpsr(),.tx_tbcr(),.tx_begin_valid(1'b1),.tx_end_valid(1'b1),
+        .tx_admit_ready(1'b0),.tx_pending(),.tx_cancel_now(),.tx_reserved(),.tx_tpsr(),.tx_tbcr(),.tx_begin_valid(1'b1),.tx_end_valid(1'b1),
         .tx_begin_ready(),.tx_end_ready(),.tx_owned(),.tx_req_valid(1'b1),
         .tx_addr(16'h4000),.tx_req_ready(),.tx_rsp_valid(),.tx_rsp_error(),.tx_rdata(),.tx_rsp_ready(1'b1),.frame_fault_valid(1'b0),.frame_fault_kind(2'd0),.frame_fault_ready(),.*);
     always #5 clk=~clk;

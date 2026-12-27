@@ -333,3 +333,10 @@ ticket/TSR/PTX/TXE completion. Trusted owner must be bounded,
 actual immutable snapshot wiring and cancellation required
 before enabling TX in production. No new board or network
 authorization, address/IRQ allocation or physical timing gate.
+
+M6n1c4b2 actual guest TXP to private immutable copy now
+verified; production RX-only frontend still TX-disabled.
+Nonrepeating tickets, completion arming/status, guest
+STOP/reset cancellation of tickets, combined RX/TX frontend,
+HPS transport and Atlas address/global IRQ route remain.
+No timing or physical release.

@@ -211,3 +211,9 @@ Relative CR bit2 reads pending, survives copy release and
 non-STOP commands, clears on STOP/reset. No TSR/PTX/TXE
 completion yet. TX disabled in actual RX frontend; no new
 canonical Atlas addresses or global IRQ assignment.
+
+M6n1c4b2: actual opt-in composed TX snapshot available through
+local trusted interfaces, not an allocated Atlas address. CR
+TXP remains pending after copy result release; accepted STOP
+or reset-port read cancels private result. No TSR/PTX/TXE
+or global IRQ allocated.

@@ -414,3 +414,11 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Distinct read-only TX lease with exact half-open bound, stable
   response, drain-before-release and no false RX/TX completion.
 - Preserve default-disabled probe and actual RX-only frontend.
+
+### M6n1c4b2 — compose actual guest TX snapshot
+- New local frontend wires immutable stage to dedicated TX
+  lease and real guest command, with admission on stage idle.
+- Exclude packet SRAM only until copy/reply drain; expose
+  stable result during guest overwrite or RX activity.
+- Actual accepted STOP/reset-port cancels held result and
+  indexed reads atomically. No send completion yet.

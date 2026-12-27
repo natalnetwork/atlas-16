@@ -41,6 +41,8 @@ module atlas_ne2000_probe #(
     output logic [7:0] rx_pstart,rx_pstop,rx_bnry,rx_curr,
     output logic [47:0] rx_station_mac,
     output logic rx_allow_broadcast,rx_monitor,rx_started,
+    input logic tx_admit_ready,
+    output logic tx_pending,tx_cancel_now,
     output logic tx_reserved,
     output logic [7:0] tx_tpsr,
     output logic [15:0] tx_tbcr,
@@ -59,7 +61,6 @@ module atlas_ne2000_probe #(
     logic [7:0] cr,isr,imr,dcr,rsr;
     localparam RX_ENABLED=ENABLE_FRAME&&ENABLE_RX_COMMIT;
     localparam TX_ENABLED=RX_ENABLED&&ENABLE_TX;
-    logic tx_pending;
     wire tx_plan_valid;
     generate if(TX_ENABLED) begin : tx_descriptor_plan
         atlas_ne2000_tx_plan planner(
@@ -169,12 +170,18 @@ module atlas_ne2000_probe #(
                       (value[1:0]==1||value[1:0]==2)&&(rd!=0&&rd!=3);
     wire cmd_dma=(rd==1||rd==2);
     wire tx_cmd_ok=TX_ENABLED&&value==8'h26&&cr[1]&&
-        direction==NONE&&!tx_pending&&tx_plan_valid;
+        direction==NONE&&!tx_pending&&tx_plan_valid&&tx_admit_ready;
     // Widen before checking end to reject overflow.
     wire [16:0] dma_end={1'b0,rsar}+{1'b0,rbcr};
     wire prom_range=(rd==1&&rsar<32&&dma_end<=32);
     wire ram_range=(rsar>=RAM_START&&rsar<RAM_END&&dma_end<=17'h08000);
     wire descriptor_ok=(prom_range||ram_range)&&(!dcr[0]||!(rsar[0]||rbcr[0]));
+    // Cancellation follows the same legal accepted guest operation as
+    // register mutation. Suppress stale consumer handshakes on that edge.
+    assign tx_cancel_now=TX_ENABLED&&accept&&port_width_ok&&
+        ((!req_write&&req_port==5'h1f)||
+         (req_write&&req_port==0&&cmd_shape_ok&&value[0]&&
+          (!cmd_dma||(direction==NONE&&descriptor_ok))));
 
     function automatic [7:0] prom_byte(input [3:0] index);
         begin

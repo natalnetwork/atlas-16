@@ -969,3 +969,17 @@ until STOP/reset for now. 51,282 real guest/SRAM checks,
 including full 16 KiB verification, five rejected mutants.
 Production RX frontend remains TX-disabled; actual snapshot
 connection and ticket/TSR/PTX/TXE publication are next.
+
+## 2026-12-27 — M6n1c4b2 actual guest TX snapshot composition
+
+Local TX frontend combines actual guest TXP reservation,
+dedicated read-only SRAM lease and immutable private snapshot.
+Stage readiness is required at command acceptance. After
+guest response drain, bounded byte copy releases SRAM before
+consumer sees result; CPU DMA and RX can resume. Actual legal
+STOP/reset-port cancels snapshot at acceptance without
+consumer cooperation. 10 complete offline copy cases,
+286,948 checks and full guest SRAM readback incl. overwrites,
+odd lengths, boundary/error indices, shared reset and restart.
+Ticket/TSR/PTX/TXE, complete RX/TX frontend, external endpoint
+and physical integration remain open.

@@ -888,3 +888,44 @@ incomplete internal feature. Next wire the actual snapshot helper
 to this dedicated read lease, then consume bounded matching
 tickets and publish actual TSR/ISR status. Do not expose
 ENABLE_TX in the production frontend until those gates pass.
+
+## M6n1c4b2: actual guest TX snapshot composition
+
+`atlas_ne2000_tx_frontend` instantiates one TX-enabled probe and
+the real private snapshot stage; raw RX lease ports are retained
+for a future local receive writer. The production RX-only
+frontend still uses the TX-disabled probe. The new trusted
+tx_admit_ready is the snapshot stage's IDLE readiness.
+Accepted CR=0x26 requires it. After acceptance, tx_reserved is
+held until the copy drains; the stage accepts the frozen
+descriptor once upon leaving IDLE and claims the dedicated
+read-only lease after the CPU response drains. The copy may
+take up to three edges per byte plus constant launch/plan/release
+edges once the guest acknowledges the command. No host
+consumer controls a per-byte handshake or holds packet SRAM.
+No preclaim timeout is used: a stalled guest response must
+drain before claiming, and coordinated reset is the only
+abort during this reserved interval.
+
+After final response and SRAM release, the stage's result and
+indexed byte port are visible only while the guest TXP is
+pending. The trusted consumer can hold the private result while
+guest remote DMA rewrites the original payload or RX owns its
+own lease. Result release wins a concurrent indexed read, but
+does not complete the pending transmit; STOP/reset still clears
+TXP in this partial implementation. There is no host send
+completion, TSR or PTX/TXE publication.
+
+The actual probe exposes tx_pending and tx_cancel_now. The
+latter is combinational for the accepted legal STOP or reset-port
+read (same width, shape, active-DMA and descriptor checks as
+CPU mutation); a rejected command must not cancel. This gates
+result_valid, indexed read readiness and any already produced
+read pulse/data before that edge; stage result is discarded
+independently of consumer readiness. Shared synchronous reset
+also discards any partial or held copy. No new TXP can be
+accepted while the prior stage is not idle. Old data bits
+in private RAM are inaccessible absent a complete new copy.
+Completion tickets and actual status publication are the next
+separate gate; until then this offline composition cannot be
+exposed as a working Ethernet sender.
