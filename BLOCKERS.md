@@ -363,3 +363,9 @@ session fence still needs synthesizable accepted-edge logic;
 supervisor fresh-ID provisioning across FPGA/host reset, real
 RX/TX bridge, wire encoding, HPS transport/CDC, live Ethernet,
 canonical guest MMIO/global IRQ and Quartus timing remain open.
+
+M6n2b1 standalone synthesizable session fence tested. It cannot
+establish actual frontend drain or peer reset by itself; must bind
+the predicates to RX/TX actions and supply trusted coherent evidence
+and fresh session provisioning across hardware resets. No actual
+physical transport, memory allocation or timing sign-off.

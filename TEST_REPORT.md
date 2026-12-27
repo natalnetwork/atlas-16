@@ -1684,3 +1684,42 @@ and unique-case warnings. Book 239 local links, 44 basic Mermaid
 structures, 20 chapters checked. No new production RTL,
 binary wire encoding, real MMIO, HPS/ETH0 networking, live device,
 physical mapping or timing test in this functional milestone.
+
+## 2026-12-27 — M6n2b1 standalone synthesizable session fence
+
+`Tools/test_ne2000_session_guard.py` independent Python lifecycle
+oracle and actual Icarus RTL: 30,566 cycle vectors, 278,770
+assertions, 669 fresh opens, 2,699 invalid opens consumed,
+3,675 reset/quiesce edges. Directed 64-bit high-bit/32-bit alias,
+maximum ID and lower/reused rejection, exhaustive small ascending
+1..15 session histories with all stale IDs and all 4-bit-sized
+compare candidates on actual 64-bit ports, 30,000 pseudorandom
+cycles. Reset/quiesce masks output session and independent
+RX/TX/completion predicates immediately before accepted edge;
+fresh open not active on its acceptance edge, both evidence
+inputs required, held old open cannot revive after quiesce/reset,
+invalid consumed once, new low valid edge arms, no replacement
+while active; quiesce retains history while coordinated reset
+clears it. RED inert scaffold failed readiness at cycle 8.
+Final runner --mutations rejects all 14 deliberate regressions
+(non-strict IDs, truncated open/RX/TX/completion compare, missing
+drain or peer evidence, unarmed open, late revoke/reset, forgotten
+history, stale identity exposure, sticky active, auto-rearm on
+reject). One initially considered redundant readiness mutation
+(dropping active check alone) had no behavioral effect because
+armed is already false while active; not counted as a rejected
+mutant. Yosys generic proc/opt/check verifies 64-bit high-water
+plus two synchronous state bits; no latch, RAM or asynchronous
+FF. Teaching comparator equation separately verified against
+unsigned/equality operators for all 256 4-bit pairs and 4096
+random 64-bit pairs. This is not a Cyclone V fit/timing test.
+
+Fresh host reference 17 tests / 12 mutants, NIC Python 8/9,
+Hack 12, map 9 PASS. Actual existing combined 135,359 checks,
+RX default and TX-enabled each 72 frames / 1,921,619 checks;
+standalone TX 10 / 287,409 PASS. Full test_hack_rtl.py exit0,
+existing Icarus constant-select/unique-case warnings. Book 241
+local links,45 basic Mermaid structures,20 chapters checked.
+No actual guard/NIC data or completion binding, real proof of
+drain/peer reset, HPS/ETH0 activity, canonical MMIO/IRQ allocation,
+or physical mapping/timing claim.

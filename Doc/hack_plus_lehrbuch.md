@@ -7066,6 +7066,100 @@ Die Sitzung schützt vor veralteten Nachrichten, nicht vor einem
 bösartigen privilegierten HPS-Prozess; Zugriffsschutz braucht
 eine eigene technische Prüfung.
 
+### 18.3.5 Die Sitzungssperre als digitale Schaltung
+
+Die erste reale Teilschaltung des Host-Links ist der
+[SystemVerilog-Session-Guard](../Hardware/atlas_ne2000_session_guard.sv).
+Er besteht funktional aus einem 64-Bit-Register für die höchste
+angenommene Sitzungsnummer, zwei einzelnen Zustandsbits
+(aktiv und Freigabe der nächsten Anforderung), einem
+Größenvergleich und drei Gleichheitsvergleichen. Diese
+Beschreibung ist das funktionale Modell, keine Behauptung über
+die physische Anzahl der Cyclone-V-ALMs oder NAND-Gatter.
+
+```mermaid
+flowchart LR
+  N["Angebot: neue 64-Bit-Sitzung"] --> G["Unsigned >"]
+  H["Register: höchste angenommene Sitzung"] --> G
+  G --> A["Freigabe nur geschlossen, leer, Peer bereit und armed"]
+  A --> H
+  H --> R["RX: Gleichheit 64 Bit"]
+  H --> T["TX: Gleichheit 64 Bit"]
+  H --> C["Completion: Gleichheit 64 Bit"]
+  Q["Reset / quiesce"] --> M["Sperre aller drei Treffer"]
+  R --> M
+  T --> M
+  C --> M
+```
+
+Drei separate Eingangsnummern können im selben Takt geprüft
+werden. Sei H die gespeicherte höchste Sitzungsnummer und
+a der gespeicherte Aktivzustand. Für die RX-Freigabe
+gilt im funktionalen Modell:
+`rx_match = a && !rst && !quiesce && (rx_session == H)`.
+Die anderen beiden Pfade unterscheiden sich nur in der
+verglichenen Eingangsnummer. Für die Aktivierung kommt der
+unsigned-Größenvergleich hinzu: `open_session > H`.
+Wir dürfen also nicht nur die unteren 32 Bits vergleichen:
+0x0000000000000001 und 0x8000000000000001 sind
+verschiedene Sitzungen.
+
+Wie kann man das auf Gatterebene nachvollziehen? Für zwei
+einzelne Bits A und B lautet die Gleichheit
+`e = NOT(A XOR B)`. Alle 64 Ergebnisse werden mit
+AND verbunden. Ein einziges unterschiedliches Bit
+reicht für die Ablehnung. Beim Größenvergleich gilt,
+ausgehend vom niederwertigsten Bit mit `g[-1] = 0`:
+
+```text
+e[i] = NOT(A[i] XOR B[i])
+g[i] = (A[i] AND NOT B[i]) OR (e[i] AND g[i-1])
+A > B genau dann, wenn g[63] = 1
+```
+
+Der höherwertige Unterschied hat Vorrang; nur wenn die
+beiden Bits gleich sind, bleibt das Ergebnis der darunter
+liegenden Bits bestehen. Übung: A=1000 und B=0111
+ergeben für das unsigned-Ergebnis 1, obwohl die drei
+unteren Bits den jeweils kleineren Wert in A haben.
+Die Sitzungsnummern sind unsigned; als vorzeichenbehaftete
+Zahlen wäre dieser Vergleich falsch. Der Test vergleicht diese
+Lehrgleichungen separat für alle 256 Paare von 4-Bit-Werten
+und 4096 zufällige 64-Bit-Paare mit den üblichen
+Vergleichsoperationen. Eine FPGA-Synthese kann den Vergleich
+anders strukturieren als diese lehrhafte Rekursion.
+
+| Vor steigender Taktflanke | An dieser Flanke | Danach |
+|---|---|---|
+| geschlossen, gültiges Angebot fehlt (valid=0) | Freigabebit setzen | nächstes Angebot kann geprüft werden |
+| frisch, Freigabe gesetzt, lokale Leerung und Peer-Nachweis | Angebot annehmen | neue Sitzungsnummer gespeichert, aktiv |
+| alte oder gleiche Nummer, sonst bereit | Angebot ablehnen | höchste Nummer unverändert, erneut valid=0 erforderlich |
+| quiesce=1, selbst mit passender alter Nummer | alle Treffer gesperrt | geschlossen, höchste Nummer bleibt erhalten |
+| rst=1 | alle Treffer gesperrt | geschlossen, höchste Nummer 0 |
+
+Die Abfrage der drei Treffer ist kombinatorisch; die
+Zustandsregister werden in einem `always_ff @(posedge clk)`
+mit nichtblockierenden Zuweisungen aktualisiert. Der alte
+Sitzungsschlüssel ist bei quiesce bereits *vor* der Flanke
+gesperrt. So kann der spätere Datenpfad nicht im selben
+Takt noch einen neuen alten Auftrag annehmen. Die
+tatsächliche Daten-/Commit-Schnittstelle muss diesen Treffer
+allerdings selbst in ihre Handshake-Freigabe einbeziehen.
+Diese Verbindung ist noch nicht implementiert.
+
+Der [Test](../Tools/test_ne2000_session_guard.py) prüft
+30.566 Takte und 278.770 Bedingungen, darunter hohe
+64-Bit-Grenzwerte, gehaltene Angebote, fehlende Nachweise und
+Reset/Kündigung im selben Takt. Vierzehn absichtlich
+veränderte Schaltungen werden abgelehnt. Die generische
+Yosys-Prüfung bestätigt ein 64-Bit-Register und zwei
+synchron getaktete Einzelbits ohne Latch oder RAM.
+Die konkrete physische Implementierung und Timingfreigabe
+mit Quartus bleiben offen. Nach einem echten Stromausfall
+muss der vertrauenswürdige Supervisor weiter dafür sorgen,
+dass keine externe alte Sitzung wiederverwendet wird;
+das flüchtige Register allein kann das nicht leisten.
+
 ### 18.4 Wie ein Frame in den Ring gelangt
 
 ```text

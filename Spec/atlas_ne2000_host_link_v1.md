@@ -210,3 +210,95 @@ ordered capture/release/completion integration into subsequent
 bounded tested steps. Wire real host transport, CDC, canonical
 MMIO/global IRQ and actual ETH0 only after corresponding gates;
 no port/address allocation or physical timing claim here.
+
+## M6n2b1: synthesizable local session fence
+
+The first actual RTL building block is
+[`atlas_ne2000_session_guard.sv`](../Hardware/atlas_ne2000_session_guard.sv).
+It is a standalone synchronous guard, not yet connected to the NIC's
+data or completion ports. The supervisor must provide the opening
+proofs; the guard does not independently observe the writer's drained
+state, manage reset distribution, allocate a persistent session ID or
+authenticate the HPS.
+
+| Port | Direction | Meaning |
+|---|---|---|
+| clk | in | Single local clock |
+| rst | in | Coordinated synchronous hardware reset; masks all session outputs immediately |
+| quiesce | in | Trusted revoke/link loss; masks outputs on the same offered edge, clears active on edge |
+| local_drained | in | Trusted evidence that local old transactions/leases are drained before opening |
+| peer_reset_confirmed | in | Trusted evidence of corresponding peer reset/drain for this opening |
+| open_valid | in | Administrative offer; hold ID stable until handshake or withdraw on revoke/reset |
+| open_session[63:0] | in | Proposed fresh nonzero ID |
+| open_ready | out | Closed, armed, both proofs present, not reset/revoking |
+| open_accepted | out | Combinational accepted-edge pulse: valid/ready and proposed ID > high-water |
+| open_rejected | out | Combinational rejected-edge pulse: valid/ready and ID <= high-water |
+| active | out | Current session valid; inhibited while reset/quiesce asserted |
+| active_session[63:0] | out | Current session when active, otherwise all zero |
+| rx_session[63:0] / rx_match | in / out | Exact current-session predicate for receive offers |
+| tx_session[63:0] / tx_match | in / out | Exact current-session predicate for transmit capture/release |
+| completion_session[63:0] / completion_match | in / out | Exact current-session predicate for trusted completion |
+
+Opening is intentionally a one-shot administrative handshake, not
+a pipelined stream. After reset or quiesce, a closed edge with
+open_valid=0 must be observed before an offer can be consumed.
+A valid offer held from a previous session therefore cannot
+reopen automatically. Missing proofs backpressure without changing
+state; if the supervisor withdraws or asserts quiesce/reset the
+old offer is canceled. When valid&&ready, either acceptance or
+rejection is reported on that edge. Both consume the offer and
+disarm until another low valid edge. The new session does not match
+data until after the rising edge that accepted it. Rejection never
+changes the 64-bit high-water; zero and reused/lower IDs are rejected,
+maximum ID can be accepted at most once per coordinated reset
+lifetime. No increment or wrap in hardware. Offers while active
+cannot replace the current session. Quiesce takes priority over an
+activation and all three matches on the same edge. Quiesce retains
+high-water; only coordinated hardware reset clears it.
+
+Proof inputs are evaluated at activation, not automatic live link
+health signals. After opening, the supervisor must signal a later
+loss explicitly through quiesce. All inputs are in one clock domain;
+a real HPS transport requires coherent CDC, not a direct asynchronous
+64-bit bus or a bare Boolean synchronizer. A downstream transaction
+must gate its own valid/ready and commit on the matching predicate,
+not latch authorization indefinitely. The guard cannot undo already
+accepted NIC effects. On revoke the future bridge must abort or drain
+the actual local producer/consumer with correct ownership semantics
+before asserting local_drained. A separate supervisor still needs
+to establish fresh IDs across hardware resets or demonstrate that
+all surviving old messages were discarded. Volatile high-water
+does not guarantee uniqueness across physical power cycles.
+
+The [cycle oracle runner](../Tools/test_ne2000_session_guard.py)
+generates directed and randomized accepted-edge vectors and tests
+the actual SystemVerilog with Icarus. The same runner's --mutations
+option rejects fourteen deliberate regressions; --yosys checks
+generic storage collection (one 64-bit high-water and two state
+bits, no asynchronous FF, latch or RAM). This is not a Cyclone V
+placement/timing test. Next, connect RX sequence/descriptor and byte
+fencing, explicit commit/abort and terminal results to the real
+combined frontend; the session guard alone does not filter packets
+or publish any NIC status.
+
+### RX bridge implementation boundary (next milestone)
+
+When binding the guard, use a distinct internal lifecycle from the
+host-visible active flag: a revocation must stop new host offers
+immediately, yet an already accepted local NIC transaction may
+still require its abort/result to drain. Do not mask the internal
+NIC acknowledgement on quiesce and then falsely assert local_drained.
+The next stage must retain the old internal ownership information
+until actual completion/drain; no old result can be exposed through
+the new session. In the proposed final-byte hold approach, sequence
+high-water advances only upon valid accepted descriptor; matching
+malformed byte prior to final forwarding requests intentional abort,
+wrong identity does not touch the live stage. NIC admission rejection
+or source timeout may arrive before the producer finishes, and the
+bridge must give the actual terminal result precedence over a new
+byte/commit. A host timeout, duplicate or wrong identity after final
+forwarding cannot undo the NIC's already accepted transaction.
+Test with actual ready/valid backpressure and both old/current
+session/sequence on each accepted edge, including quiesce on a
+coincident byte/commit/result edge, result drain while externally
+closed, and opening backpressured until internal ownership has drained.

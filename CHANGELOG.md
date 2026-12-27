@@ -452,3 +452,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Fake transport to independent NIC model tests immutable TX,
   reset/session replay, delayed completion, link loss, sink fault
   quarantine and true guest register/SRAM outcomes without networking.
+
+### M6n2b1 — standalone synthesizable session fence
+- Strict full-width fresh session check, re-arm after low valid,
+  activation proofs, same-edge quiesce/reset match inhibition.
+- Directed/random cycle oracle and fourteen deliberate mutations,
+  generic synchronous 64+2 bit storage verified; no NIC binding.

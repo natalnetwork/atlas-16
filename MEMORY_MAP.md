@@ -239,3 +239,7 @@ M6n2a: host-link logical envelopes have session/sequence or
 session/ticket fields, length and ordered bytes. These are
 transport metadata, not canonical guest addresses or a physical
 HPS register map. No address or global IRQ assigned.
+
+M6n2b1: standalone session guard uses internal 64-bit high-water
+and two state bits, no allocated guest MMIO/HPS register address
+or global IRQ. Three compare predicates are local contracts only.

@@ -1031,3 +1031,14 @@ tickets after reset, link loss, ambiguous sink quarantine, boundaries
 and timeout phases tested in 17 functional cases plus 10 length
 subcases. No actual RTL bridge, live network, host MMIO or physical
 release yet.
+
+## 2026-12-27 — M6n2b1 standalone session fence RTL
+
+Trusted closed/open/revoke boundary, full 64-bit monotonic high-water
+while reset lifetime persists, one-shot administrative open and
+same-edge session inhibition on reset/quiesce. Exact RX/TX/completion
+predicates. 30,566 cycle vectors / 278,770 checks; 14 mutations
+rejected; generic storage 66 synchronous bits, no latches or RAM.
+Actual NIC port binding, coordinated drain proof, persistent
+supervisor session identity, live HPS transport/CDC and timing
+remain open.

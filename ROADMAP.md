@@ -301,3 +301,14 @@ descriptor/byte bridge into actual combined NIC, preserve actual
 result/abort/claim behavior and check replay against SRAM and
 guest status. M6n2c ordered TX and exact matched completion
 integration; later real HPS transport/CDC, address/IRQ, board timing.
+
+M6n2b1 standalone session fence verified. Next M6n2b2a:
+implement a standalone RX typed descriptor/sequence/byte fence
+connected to the session guard; one bounded slot and ordered
+bytes, strict LAST, matching abort/commit, no duplicate, terminal
+hold until exact ack. Prefer withholding final byte/LAST until
+explicit commit; permit actual NIC source timeout or rejection
+to terminate the pending transport, do not manufacture PRX.
+Then M6n2b2b connect actual RX scheduler/writer and verify guest
+SRAM/IRQ; M6n2c TX capture/release/complete; actual HPS supervisor,
+CDC and physical integration later.

@@ -267,3 +267,13 @@ rather than queue growth. TX success follows definitive trusted
 sink outcome, not capture/release; after ambiguous failure do not
 guess success, retry, or claim exactly-once external delivery.
 No direct MMIO/ETH0 in the functional model.
+
+### M6n2b1 — explicit closed and armed session controls
+Use a one-shot administrative offer rather than streaming session
+writes: low valid observed after quiesce/reset or consumed offer,
+then accept only closed and drained with trusted peer proof.
+High-water strictly increases, no increment/wrap, revoke masks
+authorization on its own edge while retaining high-water.
+Opening evidence is not a substitute for explicit later link-loss
+notification. No assumption of non-reuse across power-cycle or
+independent reset; enforce it in the external supervisor.

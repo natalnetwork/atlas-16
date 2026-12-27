@@ -440,3 +440,15 @@ or ambiguous return quarantines TX until new session. Link loss
 disables current session without inventing guest status.
 Untimed independent NIC model is not a hardware transport.
 See [host-link contract](Spec/atlas_ne2000_host_link_v1.md).
+
+### M6n2b1 — local session fence
+Standalone synchronous guard keeps 64-bit unsigned high-water
+and two state bits (active, armed). A closed low-valid edge arms
+one administrative offer; fresh ID permitted only with both
+trusted opening proofs. Reject consumes offer without changing
+history; quiesce/reset masks match predicates before the accepting
+edge. Active-session ID exposed only while active, three full-width
+comparators for RX/TX/completion. Quiesce retains history; hardware
+reset clears it and requires fresh external provisioning. Not yet
+wired to actual NIC, local drain and peer reset proof remain
+supervisor contracts, not actual verified hardware signals.
