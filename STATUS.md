@@ -1126,3 +1126,16 @@ RX, pre-copy reserved TX, held private final byte and reset
 tested. Flattened generic inference: no combinational cycles or
 latches, two 8192x8 packet lanes and two 1514x8 private stages.
 Offline synchronous interface only; not yet HPS/ETH0 or timing.
+
+## 2026-12-27 — M6n2d2a bounded host word assembly lane
+
+Local synchronous request/response word protocol stages exactly
+one envelope, requires every word and zero unused bits, then
+freezes a single offer under arbitrary backpressure. Distinct
+64-bit command token and session, exact ACK, no replay after
+acceptance, independent transport and actual message verdicts.
+19,596 RTL checks, 2,795 word operations and 303 peer handshakes
+for 108-, 83- and 64-bit payloads, eleven regressions caught.
+No inferred RAM, latch or combinational SCC. Controlled message
+peer, real session guard. Actual shared NIC composition,
+output readout, CDC, HPS/ETH0 and canonical routing remain.

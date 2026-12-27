@@ -420,3 +420,13 @@ provisioning or proof of peer drain across a reset, HPS/FPGA
 CDC/mailbox, guest MMIO/global IRQ or physical Ethernet. HPS
 transport must preserve exact keyed acceptance and must not
 claim a wire completion on a locally accepted host offer.
+
+M6n2d2a local one-slot word assembly and message verdict
+fence verified with controlled peer. Must bind two lanes to
+actual shared NIC, include their independent drain with actual
+old NIC ownership, and provide coherent readout with exact
+result/byte identity through a real HPS transport. Transport
+SUBMIT acceptance is not message acceptance or NIC terminal
+success. No automatically retried ambiguous terminal after
+session loss. Mapping, external peer proof/fresh persistent
+session, CDC, HPS/ETH0 and physical timing still open.

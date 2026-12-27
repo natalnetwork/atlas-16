@@ -388,3 +388,19 @@ no retry after ambiguous terminal. Define reset/drain and CDC
 boundary before using HPS; prove offline request/response and
 replay handling before a physical network service.
 Physical R3 timing audit still takes priority when received.
+
+M6n2d2a bounded word lane with real session guard and controlled
+message peer verified. Next M6n2d2b: bind two instances (RX 108,
+TX 83 payload bits) to real shared NIC's respective guards,
+with each lane's actual drain included in session opening
+alongside RX/TX NIC drain. Keep existing direct host envelope
+interface as default legacy test profile. Typed unpacking,
+full session/ticket/sequence/index and true verdict, independent
+per-direction token/word response/command result; verify actual
+guest DMA, packet FCS/immutable TX, local message ACK versus
+RX terminal ACK/TX release/complete and revoke during staged,
+offered, actual accepted and held-response phases. Output
+descriptors/results/bytes remain local exact typed interfaces
+until separate coherent HPS readout. No actual bus address,
+physical link, or CDC yet; actual Timing-R3 report remains
+priority when available.

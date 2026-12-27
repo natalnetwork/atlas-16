@@ -1956,3 +1956,39 @@ checks each, 50,485 actual TX lifecycle PASS. Six deliberate
 wiring regressions rejected. Icarus existing constant-select
 diagnostics in RX plan are unchanged. No physical network,
 timing or canonical IRQ/MMIO acceptance.
+
+## M6n2d2a — bounded synchronous word-command assembly
+
+Tools/test_ne2000_host_word_lane.py --mutations --yosys:
+- RX 108-bit payload, 7,152 checks / 1,035 bus operations;
+  TX 83-bit payload, 6,534 / 932; aligned 64-bit payload,
+  5,910 / 828. Each has 101 actual controlled-peer handshakes.
+  Total 19,596 conditions, 2,795 word operations, 303 peer
+  handshakes. Actual session guard establishes epoch.
+- Exact full session and transport command token (not RX
+  sequence or TX ticket), nonzero monotonic tokens, max
+  exhaustion, stale aliases, arbitrary word arrival order,
+  duplicate writes, incomplete and nonzero-padding SUBMIT,
+  local staging CANCEL and immutable complete payload.
+- One frozen registered transport response, not message
+  acceptance. Actual offer stalls independently, actual
+  accepted/rejected verdict held even while bus response
+  remains frozen. Exact ACK; wrong/high key rejected;
+  invalid/no/multiple peer verdict on ready quarantines
+  until revoke. No replay or fabricated success.
+- Same-edge revoke wins simultaneous peer ready; masks
+  old result/response/data, drains local state, fresh session
+  resets token namespace. Coordinated reset cancels staged
+  response; unobserved verdict may be ambiguous.
+- Eleven injected regressions rejected: wrong session,
+  truncated key, BEGIN replay, truncated index, duplicate
+  write, incomplete envelope, padding ignore, early ACK,
+  ready-as-verdict, response overwrite, offer after revoke.
+- Flattened generic Yosys check/SCC PASS at all three widths:
+  462 / 429 / 396 synchronous FF bits, no RAM/latches/async
+  FF/logic cycles; no duplicate packet RAM.
+- Adjacent regression: real session guard 278,770 conditions
+  over 30,566 vectors and 4,352 bit-equation checks; combined
+  actual host NIC 180,621 checks and six full SRAM scans,
+  generic memory shape and no loops PASS; 17 offline endpoint
+  tests PASS. New lane is not yet attached to real NIC.

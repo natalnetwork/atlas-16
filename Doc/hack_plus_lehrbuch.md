@@ -7556,6 +7556,91 @@ Schnittstelle, kein auf ETH0 durchgeführter Test.
 HPS-Transport, Taktübergänge, konkrete Busadressen und
 physische Freigabe bleiben separat.
 
+### 18.3.12 Warum der Host einen vollständigen Befehl zusammensetzt
+
+Ein 32-Bit-Hostregister kann eine 64-Bit-Sitzungsnummer
+nicht in einem einzigen gewöhnlichen Schreibzugriff aufnehmen.
+Wenn ein Befehl aus mehreren Wörtern besteht, darf der NIC
+niemals eine zufällige Mischung alter und neuer Teile
+interpretieren. Die Lösung ist ein kleiner
+[Wort-Assembler für Nachrichten](../Hardware/atlas_ne2000_host_word_lane.sv),
+nicht der Assembler einer CPU. Er besitzt genau einen
+Befehlsspeicher, eine Gültigkeitsmaske und einen separaten
+Antwortspeicher. Die vollständige
+[Schnittstellenspezifikation](../Spec/atlas_ne2000_host_word_lane_v1.md)
+legt die Bits fest, noch ohne physische Registeradresse.
+
+```mermaid
+flowchart LR
+  H["Host: 32-Bit-Wörter"]
+  H -->|BEGIN, WRITE| S["Wortspeicher + Bitmap"]
+  S -->|alle Bits + Padding gültig| M["SUBMIT"]
+  M --> O["Unveränderliches Angebot"]
+  O -->|valid| G["Lokaler Nachrichten-Guard"]
+  G -->|ready + tatsächliche Entscheidung| V["Gespeicherte Entscheidung"]
+  H -->|exakter ACK| V
+  V -->|Slot frei| S
+```
+
+Der RX-Nachrichteninhalt benötigt 108 Bits (64 Bit
+Sequenz, 16 Länge, 16 Index, 8 Daten, 1 LAST, 3 Opcode).
+Er wird aus vier 32-Bit-Wörtern aufgebaut; 20 unbenutzte
+obere Bits müssen Null sein. TX benötigt 83 Bits
+(64 Ticket, 16 Index, 1 Erfolgsbit, 2 Opcode),
+also drei Wörter mit 13 Nullbits am Ende. Die
+Sitzungsnummer stammt aus der bereits geprüften Sitzung,
+nicht aus dem wechselbaren Datenwort. Ein zusätzliches
+64-Bit-Transportticket unterscheidet jeden Wortbefehl
+innerhalb seiner Richtung, auch mehrere BYTE-Befehle
+mit derselben RX-Sequenz.
+
+**Didaktisches Beispiel:** Bei einer RX-Transaktion dürfen
+die vier Wörter in beliebiger Reihenfolge eintreffen.
+Nach WRITE(2), WRITE(0), WRITE(3) ist die Bitmap
+`1101` (Bit 0 steht rechts). Erst WRITE(1) setzt
+`1111`. Der Reduktionsoperator `&written` in
+SystemVerilog verknüpft alle Bits mit UND; er liefert
+genau dann 1, wenn jedes Wort vorhanden ist. Die
+Reduktion entspricht drei kaskadierten UND-Gattern
+in der funktionalen Vier-Bit-Darstellung, nicht zwingend
+der physischen FPGA-LUT-Zuordnung. Ein doppeltes
+WRITE(2) darf das zuerst gespeicherte Wort nicht
+überschreiben. Der Host muss einen neuen Transportbefehl
+mit frischem Schlüssel beginnen, wenn er vor SUBMIT
+abbrechen und neu zusammensetzen will.
+
+| Zustand | Wirkung |
+|---|---|
+| IDLE | frischer nicht wiederverwendeter Transporttoken |
+| STAGE | Wörter und Bitmap, vor SUBMIT abbrechbar |
+| OFFER | unveränderlicher vollständiger Befehl |
+| RESULT | tatsächliche lokale Annahme oder Ablehnung, bis ACK |
+| FAULT | widersprüchliche Peer-Antwort; nur Sitzungsabbruch räumt den Fehler auf |
+
+Drei verschiedene Ereignisse dürfen nicht verwechselt
+werden: (1) der Empfang eines Host-Worts oder SUBMIT,
+(2) die echte Annahme des zusammengesetzten Befehls
+durch den lokalen Nachrichten-Guard, (3) der tatsächliche
+NE2000-Resultat- oder Sendestatus. Ein gelesener
+Transportstatus ist noch kein Netzwerkerfolg. Ein
+verlorenes Resultat nach Sitzungsabbruch ist mehrdeutig:
+eine blinde Wiederholung könnte einen bereits ausgeführten
+Auftrag doppelt auslösen.
+
+Im [RTL-Test](../Tools/test_ne2000_host_word_lane.py)
+werden drei Bitbreiten geprüft. Insgesamt 19.596
+Bedingungen, 2.795 Busoperationen und 303
+Peer-Handshakes; elf absichtlich fehlerhafte Varianten
+werden erkannt. Die synthetische Netzliste besitzt
+für RX 462 und für TX 429 Flipflopbits, jedoch keinen
+weiteren Paket-RAM und keine kombinatorische Schleife.
+Das ist die synchrone lokale Transportschicht mit realer
+Sitzungssperre und kontrollierter Peer-Schnittstelle.
+Die Verbindung zum echten NIC, die Rückübertragung
+der Deskriptoren und die sichere Taktgrenze zum HPS
+sind nächste Schritte, keine bereits getestete Ethernet-
+Übertragung.
+
 ### 18.4 Wie ein Frame in den Ring gelangt
 
 ```text
