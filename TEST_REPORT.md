@@ -1229,3 +1229,30 @@ Full existing `Tools/test_hack_rtl.py --iverilog-root ...`
 also completed exit 0. No new top-level integration; previously
 noted Icarus sensitivity warnings remain. Chapter 18 links/fences
 verified.
+
+## Systembuch Block 6 — Boot/Storage/OS/NIC
+
+2026-12-27. Kapitel 11, 17, 18 erweitert und 7 kanonische
+Storage-Register (Adresswert, Zugriff, Reset), 32 HPS-Wort-
+und 32 NIC-Portoffsets, 18 ATX-Opcodes, relative Links und
+Codefences geprüft. Primärquellen der Hersteller/Originalarbeiten
+zu SoC, 765 FDC, Disk/FAT, CP/M/UNIX, Ethernet/DP8390 und ARP/IP.
+`Doc/labs/check_storage_examples.py --jack`: 18 ASM-Wörter,
+4 serialized HAL mailbox cases, exakte Post-Reihenfolge;
+23 Jack-VM-Zeilen (nur Host-Compiler); 2048 Byte AtlasFS
+(Binärheader/Directory-Literale, beide vollständigen Sektoren,
+geändertes Payload abgewiesen), 32-Byte SUM.ATX als Python-
+Reference und tatsächliche assemblierte Hack-Interpreter-
+Ausführung via unabhängigem CPU-Oracle, Result 42 / 4 Schritte.
+Reale Produktionstests erneut ausgeführt: Host-ROM-Loader 98374,
+CPU/Avalon C loader 131, Avalon agent 1274, HPS/C RTL sector
+co-sim 15329 und 15325, C regular image 77, host service 7104,
+AtlasFS 10, ATX host 9, 196 real guest assembly, 196 real CPU RTL
+mit 1,005,902 retired instructions, 16 RUN oracle, actual
+shell-run cold boot 87002 Checks (11512 ROM-Wörter).
+DDR full lifecycle53, profile66, C/full/guard cosim433,
+DDR backend48557, guard37, synthetic fit audits6; 9 memory
+map und 9 NE2000 frame tests PASS. Verwendet nur Offline-
+Fixtures, kein physischer DDR-/SD-/Netz-Zugriff. Bestehende
+Icarus sensitivity / unique-case und Java source/target
+Warnungen bleiben. Native Jack/BASIC/C Runtime nicht behauptet.

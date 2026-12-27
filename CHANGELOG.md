@@ -355,3 +355,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   NIC SRAM lease, actual ring/filter register outputs and guarded
   writes. Verified CPU-visible masked IRQ and W1C, 37 frames and
   commit guard. Production RX scheduler and RXE/OVW not yet wired.
+
+- Systembuch Block 6: aktuelle HPS-/Boot-/Storage-Register,
+  DOS-/UNIX-/CP/M-/FDC-/Ethernet-Historie, AtlasFS v1/ATX1
+  wire formats, vollständiger NE2000-Portunterumfang und
+  verifizierte Sektor-HAL-/Jack-/ATX1-Labore.

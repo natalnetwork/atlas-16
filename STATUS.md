@@ -861,3 +861,21 @@ generic Yosys SRAM shapes PASS. Next production RX front end,
 bounded admission/filter snapshot and RXE/OVW policy; TX remains
 pending. No guest MMIO, system IRQ allocation, live network,
 or physical timing release.
+
+## 2026-12-27 — Systembuch, Block 6: HPS, Boot, Datenträger, AtlasOS, Ethernet
+
+Kapitel 11 ersetzt veralteten Loader durch tatsächlichen Avalon-Agent,
+32-Wort Hostapertur, persistentes HALT/LOAD/RUN, geschützte DDR-
+Bootkette und vollständigen Sektortransport (7 Gastregister).
+Kapitel 17: historische Betriebssysteme, exakter ROM-RAM-Vertrag,
+HAL/AtlasFS/ATX1 und native Shell; durchgerechnetes 2-KiB Image
+inkl. Header, Directory, Checksummen und 32-Byte SUM.ATX.
+Kapitel 18: historische Ethernet-/DP8390-/NE2000-Quellen,
+alle 32 relativen Portadressen und tatsächliche Bitfelder,
+Remote DMA/Ring/CRC/IRQ mit konkreten Testpaketen. Kandidaten-
+MMIO nicht zugeteilt; Scheduler/TX/HPS-Transport und tatsächliche
+Netzwerkfreigabe fehlen. 18 Assembly-Wörter, 23 Jack-VM-Zeilen,
+ATX1 Result 42/4 Schritte und exaktes Volume offline geprüft.
+Neue Ausführung realer Host-/RTL-/Gasttests PASS. Physische
+DDR-Diagnose PASS, Full-Fit ohne Timingfreigabe. Nächster Buchblock:
+abschließender Konsistenz-/Link-/Didaktikabgleich.

@@ -1,0 +1,14 @@
+// Host Jack compilation exercise for draft M5c guest RAM mailbox.
+// Only a serialized caller may interpret this snapshot.
+// The native Jack Memory library and OS linkage are not yet integrated.
+class StorageProbe {
+    function boolean ready() {
+        return ((Memory.peek(27) = 0) & (Memory.peek(31) = 2));
+    }
+    function int firstWord() {
+        if (StorageProbe.ready()) {
+            return Memory.peek(3840);
+        }
+        return 0;
+    }
+}

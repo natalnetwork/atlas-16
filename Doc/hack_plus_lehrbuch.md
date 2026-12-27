@@ -4486,102 +4486,410 @@ physische USB-Gerätekombination.
 
 # 11 HPS-Bridge und Bootprozess
 
-> **Historischer Lehrentwurf:** Die folgenden vereinfachten Mailbox-Transaktionen dienen der Erklärung. Sie sind keine Anleitung für den aktuellen DDR-geschützten Vollsystemstart. Kein direkter Zugriff auf eine physische Bridge anhand dieser alten Tabelle. Der aktuelle Schutz- und Bootablauf steht in Kapitel 19 und [HPS_DDR_BACKEND.md](HPS_DDR_BACKEND.md).
+## 11.1 Zwei Rechner auf einem Chip
 
-## 11.1 Was ist die HPS-FPGA Bridge?
+Frühe Mikrocomputer hatten einen Prozessor, separate Speicherchips,
+einen Adress-/Datenbus und mehrere Schnittstellen-ICs. Ein System-on-Chip
+vereint viele dieser Funktionen auf einem Chip. Im Cyclone V SE des
+DE10-Nano sind zwei Rechnerwelten verbunden: der fest verdrahtete
+ARM Cortex-A9 HPS (Hard Processor System) mit DDR-Controller und
+Peripherie und die rekonfigurierbare FPGA-Fabric. Der ARM führt Linux
+aus, nicht die Hack-Instruktionen. Mit dieser Wahl sparen wir separate
+SD-, USB- und Ethernet-Controller in der kleinen 16-Bit-CPU, ohne
+deren Architektur gegen einen ARM-Emulator auszutauschen.
 
-Der Intel Cyclone V SoC enthält auf demselben Die:
-- Den **ARM Cortex-A9** (HPS — Hard Processor System)
-- Den **FPGA-Kern**
-
-Beide sind über eine schnelle interne Verbindung gekoppelt, die
-**HPS-to-FPGA Lightweight Bridge**. Aus Sicht von Linux ist sie
-ein normaler Speicherbereich (`/dev/mem`, ab Adresse `0xFF200000`).
-Aus Sicht des FPGA ist sie ein Bus-Slave-Port.
+Altera beschreibt drei allgemeine Brücken in
+[Kapitel 9 des Cyclone-V-HPS-Handbuchs](https://docs.altera.com/r/docs/683126/21.2/cyclone-v-hard-processor-system-technical-reference-manual/hps-fpga-bridges-block-diagram-and-system-integration).
+Die regulären HPS-to-FPGA-/FPGA-to-HPS-Brücken sind in der
+Datenbreite konfigurierbar, die Lightweight-Brücke besitzt einen
+festen 32-Bit-Anschluss für Register (siehe
+[Altera AN 796](https://docs.altera.com/r/docs/683360/18.0/an-796-cyclone-v-and-arria-v-soc-device-design-guidelines/lightweight-hps-to-fpga-bridge)).
+Atlas benutzt die Lightweight-Brücke für Steuerung; der breite
+DDR-Datenpfad geht separat zur HPS-SDRAM-Schnittstelle
+(siehe Kapitel 6). Eine Brücke ist kein unbeschränkter gemeinsamer
+RAM. Adressbereiche, Richtung, Breite, Reset und Zugriffsrechte
+gehören zur Schnittstellenspezifikation.
 
 ```mermaid
-graph LR
-    subgraph HPS ["HPS (ARM Linux)"]
-        LIN["Linux Prozess\nöffnet /dev/mem"]
+flowchart LR
+    subgraph H["HPS (ARM)"]
+      L["Linux / geprüfter Hostdienst"]
+      B["Boot-ROM → SPL → U-Boot"]
+      HDDR["DDR-Controller + 1 GiB DDR3"]
+      SD["SD und USB / Ethernet"]
+      L --> SD
     end
-    subgraph BRIDGE ["AXI Lightweight Bridge\n(0xFF200000 → FPGA)"]
+    subgraph F["FPGA"]
+      A["32-Bit Avalon-Agent"] --> M["HPS-Mailbox"]
+      M --> R["16-Bit Instruktions-ROM"]
+      R --> C["Hack+-CPU / AtlasOS"]
+      M <--> S["Sektor-Mailbox / 512-Byte Puffer"]
+      C <--> S
+      C --> G["Arbiter / 256-Bit Line-Backend / Guard"]
     end
-    subgraph FPGA ["FPGA"]
-        MBOX["HPS Mailbox\nRegisters"]
-        ROM["Instruction ROM"]
-    end
-    LIN -->|"mmap(0xFF200000)"| BRIDGE
-    BRIDGE --> MBOX
-    BRIDGE --> ROM
+    L -->|"LW AXI → Avalon"| A
+    B -->|"FPGA-Konfiguration"| A
+    G -->|"FPGA-to-SDRAM, nur reserviertes Fenster"| HDDR
 ```
 
-## 11.2 Mailbox-Protokoll
+| Adressraum | Einheit | Beispiel |
+|---|---|---|
+| Hack+ Gast | 16-Bit-Wörter, 15-Bit Adresse | 0x6481 = STORAGE_STATUS |
+| HPS Mailbox | 32-Bit-Wörter, 5-Bit Registeroffset | Offset 0x11 = relative Byteposition 0x44 |
+| DDR | physische Bytes / 32-Byte-Lines | Gast-Wortadresse wird vom Backend umgerechnet |
 
+Die erweiterte Mailbox umfasst 32 Wörter, also 128 Bytes.
+Der alte Stage-A-Loader hat ein anderes Fenster (16 Bytes).
+Der Kandidat für die erweiterte Apertur liegt im Projekt bei
+LW-Offset 0x9000; der [Map-Entwurf](../Spec/hps_extended_aperture.json)
+ist die historische Source-Phase, kein Nachweis eines live
+geladenen Bitstreams. Ein tatsächlich erzeugtes Qsys-Interface
+und physische Boardprüfung sind eigene Nachweise. Keine der
+folgenden Tabellen autorisiert direkte /dev/mem-Zugriffe:
+Sie sind Schnittstellenreferenz für Offline-Modelle und spätere
+geprüfte Dienste. Das physisch geprüfte DDR1-Diagnoseprofil
+hat andere Registersemantik als ATD1/Vollsystem.
+
+## 11.2 Von AXI zu einem einzigen Registerimpuls
+
+Platform Designer passt AXI an Avalon-MM an. Der
+[Agent](../Hardware/hps_extended/atlas_hps_avalon_agent.sv)
+verarbeitet einen nicht gebursteten Befehl gleichzeitig.
+Er besteht aus Adress-/Daten-/Bytemaskenregistern, einem
+Zustandsregister IDLE/EXEC/RESP, Decoder, MUX und
+Antwortregistern. Die Signale sind in der
+[Avalon-MM-Spezifikation](https://docs.altera.com/r/docs/683091/22.3/avalon-interface-specifications/avalon-memory-mapped-interface-signal-roles)
+definiert. Ein Master darf eine neue Anfrage bei
+waitrequest=1 noch nicht als übernommen betrachten.
+Der Agent erzeugt pro akzeptiertem Zugriff genau einen
+rohen Lese- oder Schreibimpuls.
+
+```text
+Kante / Zustand      0 IDLE       1 EXEC        2 RESP     3 IDLE
+avs_waitrequest      0             1             1            0
+Adresse/Daten        übernehmen    gespeicherte  gespeicherte
+mailbox_write                      genau 1
+writeresponsevalid                               1
 ```
-HPS schreibt:  MB_ADDR = 0x0100  (Zieladresse im ROM)
-               MB_DATA = 0xEC10  (Instruktionswort)
-               MB_CMD  = 0x02    (LOAD_ROM)
 
-FPGA-Logik:    Erkennt LOAD_ROM → schreibt MB_DATA nach ROM[MB_ADDR]
-               Setzt MB_STATUS = 0x01 (fertig)
+Byteenable 1111 führt einen 32-Bit-Schreibzugriff aus;
+0000 wird an einem gemappten Port als erfolgreicher No-op
+behandelt, jede andere Schreibmaske wird abgelehnt,
+ebenso gleichzeitiges read/write. Nicht gemappte Offsets
+liefern DECERR, fehlerhafte Zugriffe SLVERR, normale OKAY.
+Die Identitätsregister sind lesend; Reset annulliert den
+noch nicht ausgeführten Befehl, es gibt keine automatische
+Wiederholung. Eine bereits ausgeführte Schreibwirkung
+kann ein Reset natürlich nicht rückgängig machen.
 
-HPS schreibt:  MB_CMD  = 0x01    (RESET)
-FPGA-Logik:    Setzt rst=1 für 2 Takte → CPU startet bei PC=0
-```
+## 11.3 Vollständige rohe HPS-Mailbox (Basisprofil)
 
-## 11.3 HPS-Bridge Register-Map (vollständig)
+[hps_mailbox.sv](../Hardware/hps_mailbox.sv) stellt die
+folgenden Register im Core bereit. Host-Wortoffset w entspricht
+relativem Byteoffset 4w. Die in Kapitel 10 beschriebenen
+Gastregister sind andere Adressen. Bitfelder oberhalb der
+angegebenen Breite lesen 0 und bleiben bei Schreibzugriffen
+wirkungslos, soweit kein Schutzprofil das Wort interpretiert.
 
-Die Bridge-Register werden von Linux über `/dev/mem` geschrieben.
-Die **Wortadressen** entsprechen den Offsets im `hps_mailbox`-Modul;
-die **Byte-Adressen** für `/dev/mem` sind: `0xFF200000 + Offset × 4`.
+| Wortoffset | Byteoffset | Register | Zugriff / Reset / Inhalt |
+|---|---|---|---|
+| 0x00 | 0x00 | MB_CMD | RW, 0; Low Byte, Kommandopuls |
+| 0x01 | 0x04 | MB_STATUS | RO; Bit0 ACK (Reset 0), Bit1 CPU-Hold (Reset laut Profil), Rest 0 |
+| 0x02 | 0x08 | MB_ADDR | RW, 0; Bits14:0 ROM-Wortadresse |
+| 0x03 | 0x0C | MB_DATA | RW, 0; Bits15:0 Instruktionswort |
+| 0x04 | 0x10 | MB_RTC | RW, 0; Std[23:16], Min[15:8], Sek[7:0] |
+| 0x05 | 0x14 | KBD_KEY | RW, 0; Tastencode[15:0] |
+| 0x06 | 0x18 | MOUSE_X | RW, 256 |
+| 0x07 | 0x1C | MOUSE_Y | RW, 128 |
+| 0x08 | 0x20 | MOUSE_BTN | RW, 0; Kapitel 10.4 |
+| 0x09 | 0x24 | PAD_BTN | RW, 0; Bit15 verbunden |
+| 0x0A | 0x28 | PAD_LEFT | RW, 0x8080; Y:X |
+| 0x0B | 0x2C | PAD_RIGHT | RW, 0x8080; Y:X |
+| 0x0C | 0x30 | PAD_TRG | RW, 0; RT:LT (kein Verbunden-Bit) |
+| 0x0D | 0x34 | MB_RTC_DATE | RW, 0x07EA0101; Jahr[31:16], Monat[15:8], Tag[7:0] |
+| 0x0E–0x0F | 0x38–0x3C | reserviert | kein Zugriff im Agent |
+| 0x10–0x1A | 0x40–0x68 | Sektortransport | siehe 11.5 |
+| 0x1B–0x1D | 0x6C–0x74 | reserviert | DECERR |
+| 0x1E | 0x78 | ABI | RO, 0x00010000 |
+| 0x1F | 0x7C | ID | RO, 0x41543136 (AT16) |
 
-| Offset | Byte-Addr | Name         | Beschreibung                                    |
-|--------|-----------|--------------|------------------------------------------------ |
-| 0x00   | +0x00     | MB_CMD       | Kommando (HPS → FPGA)                           |
-| 0x01   | +0x04     | MB_STATUS    | Ausführungsstatus (FPGA → HPS, 0x01 = fertig)   |
-| 0x02   | +0x08     | MB_ADDR      | ROM-Zieladresse (Bits 14:0)                     |
-| 0x03   | +0x0C     | MB_DATA      | ROM-Datenwort (16-bit)                          |
-| 0x04   | +0x10     | MB_RTC       | Gepackte Zeit: [23:16]=Std, [15:8]=Min, [7:0]=Sek |
-| 0x05   | +0x14     | KBD_KEY      | ASCII-Code der aktuellen Taste (0 = keine)      |
-| 0x06   | +0x18     | MOUSE_X      | Maus: absolute X-Position (0–511)               |
-| 0x07   | +0x1C     | MOUSE_Y      | Maus: absolute Y-Position (0–255)               |
-| 0x08   | +0x20     | MOUSE_BTN    | Maus: Buttons + connected-Flag                  |
-| 0x09   | +0x24     | PAD_BTN      | Gamepad: Button-Bitmask                         |
-| 0x0A   | +0x28     | PAD_LEFT     | Gamepad: Linker Stick [7:0]=X, [15:8]=Y         |
-| 0x0B   | +0x2C     | PAD_RIGHT    | Gamepad: Rechter Stick [7:0]=X, [15:8]=Y        |
-| 0x0C   | +0x30     | PAD_TRG      | Gamepad: [7:0]=LT, [15:8]=RT, [15]=verbunden    |
+MB_CMD ist nur kurz sichtbar, nicht ein dauerhafter
+Kommandospeicher. ACK ist eine historische Quittung,
+kein umlaufender Transaktionszähler und kein Nachweis,
+dass ein ROM-Inhalt wirklich geschrieben wurde.
 
-### Kommandocodes
+| Low Byte | Bedeutung |
+|---|---|
+| 0 | NONE |
+| 1 | RESET, ein Systemtaktimpuls, löst Hold nicht |
+| 2 | LOAD_ROM, ein Schreibimpuls mit gespeicherter Adresse/Daten |
+| 3 | RTC_UPDATE (nur Uhrzeit) |
+| 4 | HALT, persistenter Loader-Reset-Hold |
+| 5 | RTC_DATETIME (Datum und Uhrzeit atomar, wenn gültig) |
+| 6 | RUN, Hold freigeben |
 
-| Code | Name       | Beschreibung                        |
-|------|------------|-------------------------------------|
-| 0x01 | RESET      | CPU-Reset, PC → 0                   |
-| 0x02 | LOAD_ROM   | Schreibe MB_DATA nach ROM[MB_ADDR]  |
-| 0x03 | RTC_UPDATE | Übernehme MB_RTC_* in RTC-Register  |
-| 0x04 | HALT       | Halte CPU an (rst dauerhaft)        |
+Diese Werte sind nicht mit 32-Bit-Schutzkommandos des
+DDR-Controllers zu verwechseln. Früher war HALT nur ein
+kurzer Impuls; zwischen zwei ROM-Schreibzugriffen konnte
+die CPU bereits anlaufen. Die Korrektur speichert den
+Hold in einem Flipflop. Bei LOAD_ROM werden Adresse und
+Daten an der Kommandoflanke übernommen. Nachfolgendes
+Staging kann nicht den bereits ausgelösten ROM-Write ändern.
 
-## 11.4 Bootprozess
+Der [C-Loader](../Software/tools/atlas_hps_loader.c) prüft
+Bridge-Identität, setzt Hold, liest den Status, lädt alle
+Wörter im geprüften Bereich 0…32767 und sendet RUN nur bei
+explizitem Start nach vollständig erfolgreichem Transfer.
+Readback der Stagingregister ist noch kein RAM/ROM-Readback.
+Bei unterbrochenem Transfer bleibt die CPU gehalten; bei
+unklarem RUN-Ergebnis gibt es keinen blinden Wiederholungsversuch.
+Diese Routine hat einen abstrakten Bus-Callback; sie ist
+kein eigenständiger physischer Zugriff.
+
+## 11.4 Vom Einschalten bis zum AtlasOS-ROM
+
+Das HPS-Boot-ROM ist nicht das Hack-Instruktions-ROM.
+SPL (Secondary Program Loader) initialisiert unter anderem
+DRAM und lädt die umfangreichere U-Boot-Stufe
+(vgl. [U-Boot Bootphasen](https://docs.u-boot.org/en/v2024.10/usage/spl_boot.html)).
+Beim tatsächlichen Diagnose-Boot las U-Boot die FPGA-
+Konfiguration von menu.rbf und den Linux-Kernel mit
+Device Tree von der getrennten Atlas16-Startkarte.
+Der Cyclone-V-Konfigurationsport erwartet in der gewählten
+MSEL-Einstellung komprimiertes FPP×32-Format.
+Die SOF-Datei ist ein Quartus-Programmierartefakt,
+die RBF-Datei der konvertierte Konfigurationsdatenstrom;
+beide sind keine ELF-Programme.
+
+Das freigegebene Diagnoseprofil verwendet ein exklusiv
+reserviertes Fenster von 128 MiB im HPS-DDR (physische
+Bytes 0x30000000…0x37FFFFFF). Es ist kein Linux-Heap.
+Software muss für jede neue FPGA-Datei und Bootinstanz
+die tatsächliche exklusive Reservierung (no-map und
+korrekter Besitzer), Speicher-/Bridgezustände und
+Identität nachweisen. Nur Hardwaregrenzen zu prüfen
+beweist nicht, dass Linux diesen Speicher nicht belegt.
 
 ```mermaid
 sequenceDiagram
-    participant DEV  as Entwickler-PC
-    participant HPS  as HPS (Linux)
-    participant FPGA as FPGA (Atlas 16)
-
-    HPS  ->> HPS  : u-boot bootet Linux
-    HPS  ->> FPGA : Bitstream laden (fpgautil / Device Tree)
-    FPGA ->> FPGA : CPU initialisiert, wartet (PC=0, ROM leer)
-
-    DEV  ->> HPS  : SSH: programm.asm übertragen
-    HPS  ->> HPS  : hackasm programm.asm → programm.hack
-    loop für jede Instruktion
-        HPS  ->> FPGA : MB_ADDR = n, MB_DATA = instr[n], MB_CMD = LOAD_ROM
-        FPGA -->> HPS : MB_STATUS = 0x01 (fertig)
-    end
-    HPS  ->> FPGA : MB_CMD = RESET
-    FPGA ->> FPGA : PC = 0, Programm startet
-    FPGA -->> DEV : Ausgabe via HDMI + UART-Terminal
+    participant H as HPS Boot-ROM/SPL/U-Boot
+    participant L as Linux/Hostdienst
+    participant G as FPGA Guard
+    participant C as Hack+ CPU
+    H->>H: DDR initialisieren, komprimierte FPGA-Konfiguration laden
+    H->>L: Kernel und Device Tree starten
+    L->>L: Boot-Identität, RBF, Reservierung und Bridge prüfen
+    L->>G: Nur lesende ATD1-Identitätsprüfung (Vollprofil)
+    Note over L,G: Erst nach vollständiger Freigabe und geprüftem Timing
+    L->>G: ARM für reserviertes Fenster
+    G-->>L: Guard aktiv, Client weiter gehalten
+    L->>G: START, Loader-Hold bleibt aktiv
+    L->>C: Vollständiges festes ROM laden, Hold prüfen
+    L->>C: RUN
+    C->>C: AtlasOS Bootstrap
+    L->>G: REVOKE, beide Pfade drain
+    G-->>L: Guard quiescent und Client drained
 ```
+
+Die [Schutzsteuerung](../Hardware/atlas_ddr_host_control.sv)
+enthält vier Zustände: DISABLED, ARMING, ACTIVE, DRAIN.
+Sie interpretiert nur exakte 32-Bit-Schutzkommandos vor
+dem Legacy-Mailboxdecoder. ARM akzeptiert nur einen
+ausgerichteten, vollständig innerhalb 1 GiB liegenden
+128-MiB-Bereich, speichert die 32-Byte-Linebasis und fordert
+Guard-Aktivierung an. START lässt nur bei aktivem Guard
+und drain den Client zu; der gesonderte CPU-Loader-Hold
+bleibt bestehen. REVOKE setzt Client-Hold und drain-Anforderung,
+wartet auf beide unabhängigen Bestätigungen. Ein Timeout allein
+gibt den Speicher nicht frei. Peer-Reset entzieht die Autorität.
+In Wort 1 reserviert die Schutzsteuerung den oberen Halbraum:
+[31:24]=0xD3, Bits 23…16 sind nacheinander staged byte base,
+Übergang aktiv, Client-Hold, reject, verified, client-drained,
+guard-quiescent und active-enabled. Das verified-Bit ist
+Hardwarezustand der Fähigkeit, kein Beweis der Linux-Reservierung.
+Im gehaltenen Vollprofil zeigt Wort 0 ATD1 und Wort 11 die
+akzeptierte Linebasis. Nach Release ist die obere 24-Bit-Kennung
+ATD erhalten, das Low Byte trägt den Legacy-Befehl. Die Diagnose
+DDR1 ist ein anderes Gerät mit eigenen Statuszählwerten.
+
+Die [Boot-/DDR-Spezifikation](HPS_DDR_BACKEND.md) dokumentiert
+die gekapselten Hostprogramme, Compile-Time-RBF-Hash und ROM-
+Identität. Der physische DDR-Diagnosetest schrieb und verifizierte
+vier Muster über 67.108.864 Gastwörter: 268.435.456 Schreib- und
+ebenso viele Lesewortvergleiche, null Fehler, erfolgreiche
+Revocation bei weiterhin reserviertem Linux-Fenster.
+Das ist nicht der Vollsystem-Bootnachweis. Der Full-Fitter hat zwar
+das Zielgerät belegt (9.410 von 41.910 ALMs), aber der Setup-Slack
+ist noch negativ. Deshalb wird diese vollständige AtlasOS-ROM
+noch nicht auf dem Full-Fit-Bitstream gestartet. Siehe Kapitel 19.
+
+## 11.5 Laufwerke, Sektoren und der Sektorcontroller
+
+### 11.5.1 Vom Lochkartenstapel zur SD-Karte
+
+Lochkarten und Magnetbänder sind für sequentielle Abläufe
+geeignet; 1956 brachte der [IBM 305 RAMAC](https://www.ibm.com/history/ramac)
+direkten Zugriff auf magnetisch gespeicherte Datensätze in
+einen Geschäftscomputer. Die [IBM-Diskette](https://www.ibm.com/history/floppy-disk)
+entstand als austauschbarer Datenträger und entwickelte sich
+von 8 Zoll über 5¼ zu 3½ Zoll. In den Mikrocomputern der späten
+1970er/1980er übernimmt ein FDC (Floppy Disk Controller) die
+Abläufe zwischen CPU/DMA und Magnetkopf. Der
+[NEC µPD765A/B](https://hxc2001.com/download/datasheet/floppy/thirdparty/FDC/NEC/UPD765_Datasheet_OCRed.pdf)
+verarbeitet beispielsweise FM/MFM-Kodierung, Sektoren und
+Statusphasen. Der IBM PC koppelte FDC, DMA und Interrupt an den
+Systembus: Motor, Kopfposition, Aufzeichnung, CRC und Sektorgrenzen
+waren eigene Hardware-/Treiberaufgaben. Spätere Festplatten
+verlagerten die Mechanik und viele Details in den integrierten
+Laufwerkscontroller (ATA, später SATA), Flash-SD/SSD wiederum
+speichern ohne beweglichen Kopf. Die Betriebssystemabstraktion
+eines nummerierten Blocks (LBA, Logical Block Address) bleibt nützlich.
+
+Bei Atlas ist der HPS Eigentümer des SD-Controllers. Wir emulieren
+weder µPD765 noch WD1772 noch CHS (Zylinder/Kopf/Sektor), sondern
+bieten eine kleine logische Sektorschnittstelle für 512-Byte-Blöcke.
+Die mechanische bzw. Flash-Physik wird vom Host verarbeitet;
+die Gast-CPU bestimmt eigenständig, welcher Block angefordert
+wird und wie die Daten als Dateisystem interpretiert werden.
+
+### 11.5.2 Ein Sektor, zwei Besitzer
+
+[atlas_sector_transport.sv](../Hardware/atlas_sector_transport.sv)
+enthält ein 256×16-Bit SRAM (4096 Bit), zwei je 256-Bit-
+Besuchsbitmasken und eine Zustandsmaschine. Die Bitmasken beweisen,
+dass jeder Index mindestens einmal übertragen wurde, nicht nur,
+dass insgesamt 256 Zugriffe erfolgt sind. Ein gemeinsamer
+Adress-/Daten-MUX vor dem synchronen RAM erlaubt entweder den Host
+oder die CPU, niemals gleichzeitige Zugriffe. Damit sieht der
+Synthesizer einen einfachen Speicherport statt unnötiger paralleler
+Registerbaugruppen. Der physische Nutzen dieser Änderung wird erst
+beim neuen Fit bestimmt.
+
+```mermaid
+stateDiagram-v2
+    [*] --> IDLE
+    IDLE --> STAGE: PREP
+    STAGE --> QUEUED: WRITE / alle 256 Wörter
+    IDLE --> QUEUED: READ
+    STAGE --> QUEUED: READ
+    QUEUED --> CLAIMED: HPS passendes Session / ID
+    CLAIMED --> DONE: SUCCESS + alle Indexe
+    QUEUED --> FAIL: CANCEL
+    CLAIMED --> FAIL: Fehler/CANCEL/Teiltransfer
+    IDLE --> FAIL: nicht armed
+    STAGE --> FAIL: unvollständiges WRITE
+    DONE --> IDLE: ACK
+    FAIL --> IDLE: ACK
+    STAGE --> IDLE: ACK
+```
+
+Die CPU stellt LBA und Kommando bereit. READ lässt den HPS
+schreiben, WRITE den HPS lesen. Der angeforderte Sektor, Richtung,
+nichtnullige Session und monotoner Request-ID werden eingefroren.
+Erst nach Host-CLAIM darf der HPS Daten übertragen. Ein veraltetes
+Token ist nicht berechtigt. Die CPU sieht den READ-Puffer nur nach
+bestätigtem vollständigem SUCCESS. Vor jedem Lesezugriff muss
+INDEX geschrieben und read-valid abgewartet werden; DATA-Lesen
+hat keine Nebenwirkung. Keine implizite Adressfortschaltung.
+CANCEL hat Vorrang vor einem gleichzeitigen Hostabschluss.
+Bei bereits beanspruchtem WRITE kann die Medienoperation
+stattgefunden haben; Ergebnis „unsicher“, nicht automatisch
+wiederholen. Kein Sektor-IRQ im aktuellen Acht-Quellen-Controller;
+Polling/Timeout im nativen HAL (Kapitel 17).
+
+### 11.5.3 Vollständige Gastregister
+
+| Adresse | Register | Zugriff | Reset | Inhalt |
+|---|---|---|---|---|
+| 0x6480 | STORAGE_CMD | WO | 0 | 0 ACK, 1 PREP, 2 READ, 3 WRITE, 4 CANCEL, 5 Reject löschen |
+| 0x6481 | STORAGE_STATUS | RO | 0 | Flags unten |
+| 0x6482 | STORAGE_LBA_LO | RW | 0 | LBA Bits15:0 |
+| 0x6483 | STORAGE_LBA_HI | RW | 0 | LBA Bits31:16 |
+| 0x6484 | STORAGE_INDEX | RW | 0 | 7:0 Index, obere Bits müssen 0 sein |
+| 0x6485 | STORAGE_DATA | RW | 0 | 16-Bit Wort; Lesen nur gültig nach INDEX/READ_VALID |
+| 0x6486 | STORAGE_ERROR | RO | 0 | 7:0 Transportfehler, 15:8 Hostfehler |
+
+| STATUS-Bit | Bedeutung |
+|---:|---|
+| 0 | armed (frische Host-Session eingerichtet) |
+| 1 | busy (QUEUED oder CLAIMED) |
+| 2 | done (terminaler Zustand, auch Fehler) |
+| 3 | error |
+| 4 | READ-Puffer gültig |
+| 5 | alle CPU-Stagingwörter geschrieben |
+| 6 | sticky rejected, ACK oder Befehl 5 löscht |
+| 7 | indexiertes CPU-Lesewort gültig |
+| 15:8 | 0 |
+
+Transportfehler: 1 nicht armed, 2 unvollständiges CPU-Staging,
+3 Host meldet Fehler, 4 unvollständiger Hosttransfer, 5 Abbruch,
+6 ungewisser bereits beanspruchter WRITE, 7 ID-Raum erschöpft;
+0 kein Fehler. ACK nach Abschluss setzt Transportzustand und
+Fehler zurück. LBA/INDEX-Schreiben während busy wird abgelehnt.
+READ/WRITE sind Hardwarefähigkeiten, nicht bereits schreibende
+AtlasOS-Dateisystemfunktionen.
+
+### 11.5.4 Komplementäre Hostregister
+
+| HPS-Wort | Byteoffset | Zugriff | Inhalt |
+|---|---|---|---|
+| 0x10 | 0x40 | RO | STATE: 0 req_valid, 1 req_write&&busy, 2 busy, 3 done, 4 error, 5 armed, 6 buffer_valid, 7 staged |
+| 0x11 | 0x44 | RO | Request-Session |
+| 0x12 | 0x48 | RO | Request-ID |
+| 0x13 | 0x4C | RO | Request-LBA |
+| 0x14 | 0x50 | RW | Host-Session shadow (32 Bit) |
+| 0x15 | 0x54 | RW | Host-ID shadow (32 Bit) |
+| 0x16 | 0x58 | WO | ACTION: 0 ARM, 1 CLAIM, 2 SUCCESS, 3 ERROR + Code[15:8], 4 Reject löschen |
+| 0x17 | 0x5C | RW | INDEX [7:0] |
+| 0x18 | 0x60 | RW | DATA [15:0] |
+| 0x19 | 0x64 | RO | STATUS: Bit0 read-valid, Bit1 rejected |
+| 0x1A | 0x68 | RO | ERROR[15:0] wie Gast |
+
+Alle Resetwerte hier 0; reservierte höhere Bits lesen 0.
+Neue Index-/Action-/Token-Schreibvorgänge invalidieren den
+gehaltenen Lesezustand. Der Host muss Session/ID bei jeder
+Operation prüfen. Der [C-Sektordienst](../Software/tools/atlas_sector_service.c)
+benutzt eine explizit geöffnete reguläre Image-Datei, keinen
+beliebigen Rohdatenträger. Die
+[Image-Schicht](../Software/tools/atlas_disk_image.c) prüft
+Dateityp, Sektorgröße, LBA-Grenze, hält kooperative Dateisperren,
+puffert kurze Reads nach und meldet Writes nur nach vollständigem
+Transfer und fdatasync. Bei ungewisser Medienmutation vergiftet
+sie den Handle. Raw-Geräte, Symlinks und FIFOs werden nicht als
+Diskimage geöffnet. AtlasOS verwendet vorerst nur Read-only.
+Keine Verbindung zu einem realen Datenträger ohne geprüfte Boot-Freigabe.
+
+### 11.5.5 Vom Hardwaretreiber zum Aufruf
+
+Die folgenden Schritte sind nur ein abstrakter Sektor-Trace,
+kein Skript für physische MMIO:
+
+```text
+Gast:  prüfe armed && nicht busy; LBA=0; CMD READ
+Host:  lies req_valid, Session, ID, LBA; CLAIM exakt dieses Tupel
+Host:  INDEX=0, DATA=0x5441; ...; alle 256 Wörter; SUCCESS
+Gast:  STATUS done, !error, buffer_valid
+Gast:  INDEX=0; warte STATUS.read_valid; DATA=0x5441 ('A','T')
+Gast:  INDEX=1; warte STATUS.read_valid; DATA=0x5346 ('F','S')
+Gast:  ...; ACK
+```
+
+Der Gast-HAL in Kapitel 17 führt diesen Trace als native
+Hack-Assembly tatsächlich aus. Die folgenden Labore zeigen
+den serializepflichtigen Kernel-Mailbox-Vertrag:
+[sector_header_request.asm](labs/sector_header_request.asm)
+postet LBA0 an RAM27..30; [StorageProbe.jack](labs/StorageProbe.jack)
+prüft Ergebnisstatus und liest nur das gültige erste Wort.
+Sie setzen die laufende M5c+-Service-ROM voraus, sind keine
+eigenständig gebooteten Programme oder freigegebenen Systemcalls.
+
+**Abnahme.** 1.274 Avalon-Agent-Checks, 98.374 Host-Loader-Checks,
+131 tatsächliche CPU/Avalon-Loader-Checks. Der C-Sektordienst ist
+mit echtem RTL und temporären regulären Abbilddateien ko-simuliert:
+vollständige 256-Wort-Übertragung, Bounds, Cancel, ungewisser
+Write, Reset und Token. Keine dieser Prüfungen öffnet eine
+physische HPS-Apparatur oder eine echte SD-Karte.
+Siehe [HPS_STORAGE_PLAN.md](HPS_STORAGE_PLAN.md).
 
 ---
 
@@ -6104,75 +6412,440 @@ geschlossenen 50/25-MHz-Takt.
 
 ## 17.1 Ein Computer mit zwei Betriebsebenen
 
+### 17.1.1 Betriebssysteme als Abstraktion
+
+Ein Monitorprogramm kann einfache Geräte und Programme bedienen.
+Ein Betriebssystem stellt zusätzlich eine verlässliche Schnittstelle
+für die Hardware, Dateien, Benutzerprogramme und gegebenenfalls
+Prozesse zur Verfügung. Beim 16-Bit-PDP-11 beschreiben Ritchie und
+Thompson 1974 bereits ein hierarchisches Dateisystem und eine
+Befehlssprache mit mehreren gleichzeitig laufenden Prozessen
+([Originalarbeit](https://www.cs.cmu.edu/~15712/papers/ritchie74.pdf)).
+CP/M trennte auf 8-Bit-Mikrorechnern die Hardwareanpassung (BIOS),
+die Dateidienste (BDOS) und den Kommandointerpreter (CCP);
+siehe [Digital Research CP/M 2.2 Manual](https://www.bitsavers.org/pdf/morrow/programs/Digital_Research_CPM_2.2_Manual_Morrow_1978.pdf#page=48).
+Die Trennung war wesentlich, weil verschiedene Rechner dieselben
+Anwendungsprogramme mit unterschiedlichen Diskettenlaufwerken oder
+Terminals betreiben sollten. MS-DOS und andere Personalcomputer-
+Systeme führten ähnliche Dienstschichten weiter. Bei Atlas16
+trennen wir wiederum die Komponenten, aber *nicht* die Hardware
+durch UNIX- oder CP/M-Kompatibilität: Die Gast-CPU hat keine
+MMU, keine Privilegstufen, bisher keine Prozesse, keine native
+ausführbare Datei außerhalb des Instruktions-ROMs.
+
 Der ARM-HPS startet Linux als Host für ausgewählte technische
 Dienste. Die Hack+-CPU startet ihr eigenes Programm im
 Instruktions-ROM: den nativen AtlasOS-Kernel und die Shell.
 Ein Gastkommando ist also nicht einfach ein Linux-Shellbefehl
-hinter einem nostalgischen Bildschirm. Die tatsächliche
-Implementierung steht in [Software/os](../Software/os/README.md).
+hinter einem nostalgischen Bildschirm. Tatsächlicher Quellcode:
+[Software/os](../Software/os/README.md).
+
+```mermaid
+flowchart TB
+    A["Shell / ATX1 (native Gast-ROM)"] --> FS["AtlasFS / Datei-Leser"]
+    A --> CON["Textkonsole"]
+    FS --> HAL["Cooperative HAL: Sector / Keyboard / Timer"]
+    CON --> VRAM["SCREEN oder Bank 0/1"]
+    HAL --> MM["Hack+ MMIO und Sektor-Transport"]
+    MM <--> HD["HPS reguläre Image-Datei / Eingabedienst"]
+```
 
 Die native ROM verarbeitet Tastatureingaben, führt eine
 Konsolenausgabe in monochrom aus, verwaltet Timer-/IRQ-Ereignisse,
 liest ein Dateisystem und führt begrenzte ATX1-Anwendungen aus.
-Der bisher verifizierte RUN-Stand umfasst 11.512 ROM-Wörter.
-Das vollständige physische Booten dieser ROM ist noch nicht
-freigegeben; alle folgenden Übungen funktionieren offline.
+Der verifizierte RUN-Stand umfasst 11.512 ROM-Wörter. Das
+vollständige physische Booten dieser ROM ist noch nicht freigegeben.
+Zunächst arbeitet der Kernel als kooperative Pollschleife:
+Jeder Dienst übernimmt eine kleine Aufgabe und kehrt zurück.
+Nur der Timer benutzt den tatsächlichen nicht-verschachtelten
+IRQ-Mechanismus; es gibt noch keinen präemptiven Scheduler,
+Speicherschutz oder allgemeinen Systemaufruf-ABI.
+
+### 17.1.2 Kaltstart und reservierte RAM-Bereiche
+
+[boot.asm.in](../Software/os/boot.asm.in) initialisiert
+SP=256 und die unteren Kernelwörter, prüft den jeweiligen
+monochromen Bildschirmbereich durch gezielte Schreib-/Readback-
+Tests und zeichnet das ATLAS16-Banner. Bei Fehler läuft die
+CPU in einen sicheren Idle-Zustand. RAM16 ist der letzte
+Bootstatus (0 Initialisierung, 0x1601 Hack+ bereit,
+0x1602 Classic bereit, 0x16FF Fehler), RAM17 ABI-Version 1,
+RAM18 ein Storage-armed-Snapshot beim Start, nicht der
+Beweis eines gemounteten Datenträgers. Staging und
+Applikationsgrenzen hängen vom ROM-Profil ab; die Tabelle
+gilt für die vollständige shell-run-Variante.
+
+| RAM-Wörter (dezimal) | Verwendung |
+|---|---|
+| 0–4 | SP/LCL/ARG/THIS/THAT |
+| 5–15 | Scratch / Bootstrap |
+| 16–19 | Bootstatus, ABI, Storage-Snapshot, reserviert |
+| 20–255 | Kernel mailbox, Dienste, Shell-/Dateisysteminterne Zustände |
+| 256–3839 | Stack-Reservierung |
+| 3840–4095 | 256-Wort Sektorpuffer |
+| 4096–6143 | 4-KiB validierte Dateistaging-Region |
+| 6144–6911 | 96 ursprüngliche 5×7-Glyphen à 8 Worte |
+| 6912–9215 | Verzeichniscache: 256×9 Worte |
+| 9216–9663 | ATX1-Interpreter, Stack, Locals, Output |
+| 9664–9667 | RUN-Shell private Scratch |
+| 9668–16383 | unreservierter interner RAM (noch kein Heap-Allocator) |
+| 16384–24575 | Classic SCREEN |
+| externer Gastwortbereich 0–8191 | Hack+ Monochrom-Framebuffer (Bank 0/1) |
+
+Achtung: Die Software-Reservierung ist kein Hardware-Speicherschutz.
+Das ATX1-Programmformat verhindert durch seine Interpreterregeln
+beliebige Speicheradressierung; beliebige native Hack-Programme
+könnten dagegen alle Gastregister und Kernel-RAM-Wörter verändern.
+
+### 17.1.3 HAL: Tastatur, Timer, Sektorlesen
+
+[services.asm](../Software/os/services.asm): RAM20 ist
+0 uninitialisiert, 1 Classic-Tastatur oder 2 Hack+ Timer/Tastatur.
+RAM21/22 zählen bearbeitete Timerereignisse (Low/High).
+RAM23 enthält den aktuellen KBD-Wert, RAM24 zählt geänderte
+Nichtnullsamples, RAM25 hält das letzte Nichtnullsample.
+Ein High/Low/High-Snapshot mit Retry bei geändertem High-Wort
+liefert einen kohärenten Zähler, solange ein vollständiger
+32-Bit-Umlauf zwischen Lesezugriffen ausgeschlossen ist.
+Der Handler verwendet IRQ2, erhöht Low und gegebenenfalls High,
+quittiert Gerät und Controller und restauriert den Kontext über
+IRQ_RETURN. Bei 50 MHz folgen nach dem ersten Countdown von
+65.536 Takten 50.000 Takte je Ablauf. Pending kann zusammenfallen;
+der Zähler misst bediente Ereignisse, keine garantierte Echtzeit.
+
+[storage.asm](../Software/os/storage.asm) arbeitet mit der
+Sektorsteuerung aus Kapitel 11, aber stellt dem Kernel folgende
+einfachere Schnittstelle bereit. Die Adressen sind
+RAM-Wortnummern, nicht Hardware-MMIO und kein fertig freigegebener
+Anwendungs-Systemcall.
+
+| Wort(e) | Vertrag im Storage-Profil |
+|---|---|
+| 27 | 1 = READ posten; HAL konsumiert und löscht |
+| 28/29 | LBA Low/High vor dem Kommando |
+| 30 | Timeout in bedienten Timerereignissen; 0=1000, 1..32767 erlaubt |
+| 31 | 0 idle, 1 busy, 2 complete, 3 unsupported/unarmed, 4 Transport nicht idle, 5 device error, 6 timeout, 7 protocol, 8 invalid command/timeout |
+| 32 | unveränderter Rohfehler aus STORAGE_ERROR |
+| 33–41 | private Zustände und Zeit-/Indexzähler |
+| 42 | Zähler verworfener überlappender Posts |
+| 3840–4095 | Sektorpuffer (nur gültig wenn RAM27=0 und RAM31=2) |
+
+Bei Classic oder nicht armed kommt keine Gast-MMIO-Anforderung
+zustande. Der service-eigene READ wird eingereicht und in kleinen
+Schritten bedient, sodass Vordergrund und Timer zwischen
+Warte- und Kopierschritten weiterlaufen. Erst nach allen 256
+Wörtern und ACK wird Status 2 veröffentlicht. Beim eigenen
+Timeout wird ein busy READ abgebrochen, Fehler erfasst und
+Status invalidiert. Ein unabhängiger Pollschrittzähler begrenzt
+auch den Fall, dass der Timer nicht läuft. Eine andere
+besitzende Operation wird niemals einfach beendet.
+Ein neuer Befehl invalidiert vorherige Daten logisch; es gibt
+kein Versprechen, den RAM-Puffer bei Fehler physisch zu nullen.
+Alle direkten Sektor- und Dateisystemnutzer müssen serialisiert
+sein. Im Shell-Profil besitzt die Shell die internen Mailboxen;
+keine externen Anwendungszugriffe parallel dazu.
 
 ## 17.2 Der erste Dateisystemtreiber
 
-AtlasFS v1 ist ein bewusst einfaches **read-only** Dateisystem.
-Ein Sektor entspricht 512 Bytes, also 256 little-endian Worten.
-Der Superblock enthält Signatur, Revision, Größe, Position
-des Verzeichnisses und Prüfsumme. Die 32-Byte-Einträge eines
-flachen Verzeichnisses enthalten Namen, Anfangssektor, Länge
-und Prüfsumme des Inhalts. Dateinamen bestehen aus 1–16
-kanonischen ASCII-Zeichen, höchstens 256 Dateien sind möglich.
+### 17.2.1 Warum ein eigenes Dateisystem?
 
+Ein Laufwerk liefert Sektoren, nicht Dateinamen. Eine
+Dateizuordnungstabelle (FAT) ermöglichte auf Disketten und
+Festplatten der Personalcomputer das flexible Verketten
+von Datenclustern. Die [Microsoft FAT-Spezifikation v1.03 (2000)](https://www.pcjs.org/documents/papers/microsoft/MS_FAT_OVERVIEW_103-2000-12-06.pdf)
+beschreibt die Entwicklung von FAT12/16/32 aus den frühen
+DOS-Diskettenformaten. Die freie Zuordnung benötigt jedoch
+eine sichere Aktualisierung von Tabelle, Verzeichnis und
+Daten bei einem Schreibvorgang. AtlasFS v1 beginnt als
+bewusst einfacheres, **unveränderliches read-only** Abbild:
+sortiertes flaches Verzeichnis, zusammenhängende Extents,
+keine Clusterkette, keine Unterverzeichnisse, kein Journaling.
+Das Hostboot-FAT-Volume ist nicht AtlasFS. Linux mountet
+den Gast nicht als FAT; es liefert nur Sektoren aus einem
+explizit gewählten regulären Abbild.
+
+Die normative Beschreibung liegt in
+[Spec/atlasfs_v1.md](../Spec/atlasfs_v1.md).
+Alle Sektoren haben 512 Bytes, alle Wörter Little Endian.
+Das Abbild enthält 2..32767 Sektoren, maximal etwa 16 MiB;
+höchstens 256 Dateien. Namen sind 1..16 ASCII-Zeichen,
+erstes A-Z/0-9, danach A-Z/0-9/Punkt/Unterstrich/Bindestrich.
+Keine Pfade oder Leerzeichen. Das Verzeichnis ist strikt
+nach unsigned ASCII sortiert und aufgefüllt mit ausschließlich
+Nullen. Die Dateiinhalte folgen lückenlos in Verzeichnisreihenfolge.
+Eine Dateigröße ist 32 Bit; der gegenwärtige Gastleser
+akzeptiert höchstens 4096 Byte vollständig geprüfter Daten.
+
+```text
+LBA 0              Superblock (512 Byte)
+LBA 1 … N          16 Verzeichniseinträge je Sektor
+LBA 1+N … Ende     Daten-Extents, exakt nullgefülltes Sektorende
 ```
-Sektor 0     Superblock
-Sektoren 1…n Verzeichniseinträge
-Rest         zusammenhängende Datei-Extents (lesend)
+
+| Superblock-Wort | Inhalt |
+|---:|---|
+| 0,1 | 0x5441,0x5346 (Bytes ATFS) |
+| 2 | Revision 1 |
+| 3 | Flags genau 1 (immutable/read-only) |
+| 4 | Gesamte Sektoren 2..32767 |
+| 5 | Verzeichnisstart genau 1 |
+| 6 | Verzeichnissektoren max(1, ceil(Dateianzahl/16)) |
+| 7 | Anzahl 0..256 |
+| 8 | Datenstart 1 + Wort6 |
+| 9 | sum16 aller Verzeichnissektoren |
+| 10 | additives Negativ der übrigen Wörter modulo 65536 |
+| 11–255 | reserviert und null |
+
+| Eintragswort | Inhalt (16 Worte / 32 Bytes pro Eintrag) |
+|---:|---|
+| 0 | 1 aktiv, unbenutzter Eintrag komplett 0 |
+| 1 | ASCII-Namenslänge 1..16 |
+| 2–9 | zwei Namensbytes je Wort, niedriges Byte zuerst, Rest null |
+| 10 | erster Daten-LBA, 0 nur bei leerer Datei |
+| 11 | Sektoren: ceil(Dateibytes/512) |
+| 12/13 | Bytelänge low/high |
+| 14 | sum16 aller allozierten Dateiwörter einschließlich Pad |
+| 15 | reserviert 0 |
+
+sum16 addiert die Little-Endian-Wörter modulo 65536.
+Diese Summen erkennen zufällige Beschädigung, sind aber
+keine kryptographische Signatur oder Authentizität.
+Alle Längen, Überläufe, reservierten Felder, Extents
+und Reihenfolge werden separat geprüft, weil auch ein
+falsches Abbild eine passende Summe besitzen kann.
+
+### 17.2.2 Beispiel eines vollständigen Abbilds
+
+Wir erstellen ein 2048-Byte-Abbild mit HELLO.TXT (ABC ohne
+Newline) und SUM.ATX (32 Bytes, unten beschrieben).
+LBA 0 Header, LBA 1 Verzeichnis, LBA 2 Text mit 509 Nullbytes,
+LBA 3 Programm mit 480 Nullbytes. Das erste Wort der Textdatei
+ist 0x4241 (A im niedrigen Byte, B im hohen Byte); danach
+0x0043. Summe 0x4284 (0x4241+0x0043).
+Das erste Verzeichniselement enthält in Wort 2 0x4548
+(HE), Wort 3 0x4C4C (LL), Wort 4 0x2E4F (O.),
+Wort 5 0x5854 (TX), Wort 6 0x0054 (T).
+Der komplette Header in Wortdarstellung lautet:
+
+```text
+5441 5346 0001 0001 0004 0001 0001 0002 0002 B967 9F06
+... 245 Nullwörter ...
 ```
 
-Die CPU greift über STORAGE_CMD/STATUS (0x6480/0x6481),
-LBA_LO/HI (0x6482/0x6483), INDEX/DATA (0x6484/0x6485)
-und STORAGE_ERROR (0x6486) auf einen lokalen Sektorpuffer zu.
-Ein HPS-Dienst arbeitet nur mit einem ausdrücklich
-ausgewählten regulären Abbild, nicht mit dem ungeprüften
-Rohdatenträger. Ein Mount veröffentlicht erst nach
-vollständiger Prüfung der Struktur gültige Metadaten.
-Dateiinhalt wird ebenfalls geprüft, bevor er verwendet wird.
-Die Summenprüfungen erkennen zufällige Beschädigung, sind
-aber keine kryptographische Signatur.
+B967 ist die Summe des vollständigen Verzeichnisses;
+9F06 ergänzt die Header-Summe auf null modulo 65536.
+Die zweite Datei hat sum16=0x85E3.
+[check_storage_examples.py](labs/check_storage_examples.py)
+vergleicht jedes Feld und die tatsächlichen gepaddeten
+Datensektoren mit dem Produktions-Codec und lehnt ein
+verfälschtes Datenbyte nachweislich ab.
 
-Quellen: [AtlasFS-Format](../Spec/atlasfs_v1.md),
-[Sektor-MMIO](../Hardware/atlas_sector_mmio.sv) und
-[Sektortransport](../Hardware/atlas_sector_transport.sv).
+Der Interpreter wird noch nicht durch eine formatierte
+Rohkarte gestartet. Für eine eigene reguläre Image-Datei
+gibt es ein Offline-Werkzeug [atlasfs.py](../Software/tools/atlasfs.py).
+Es verlangt explizite NAME=Datei-Zuordnungen und ein
+neues Ausgabefile, überschreibt nicht. Beispiel, wenn
+die genannten lokalen Beispieldateien bereits existieren:
+
+```sh
+python3 Software/tools/atlasfs.py pack atlas-volume.img HELLO.TXT=hello.txt SUM.ATX=sum.atx
+python3 Software/tools/atlasfs.py inspect atlas-volume.img
+```
+
+### 17.2.3 Native Mount-, Lookup- und File-Reader-Verträge
+
+MOUNT beginnt in [filesystem.asm](../Software/os/filesystem.asm)
+mit einer vollständigen Headerprüfung. Danach
+[fs_directory.asm](../Software/os/fs_directory.asm) prüft
+alle Directory-Sektoren, Extents und die abschließende Summe.
+Ein gültiger Header allein ist kein Mount. Lookup liest
+das vollständige Verzeichnis erneut, inklusive aller Einträge
+nach dem Treffer; die Anfrage wird vorher eingefroren.
+[fs_lookup.asm](../Software/os/fs_lookup.asm) und
+[fs_file_read.asm](../Software/os/fs_file_read.asm)
+liefern erst vollständig validierte Ergebnisse.
+
+| Gast-RAM-Wort(e) | Vertrag |
+|---|---|
+| 43 | Kommando 1 Header, 2 Directory, 3 Lookup, 4 File READ |
+| 44 | Status 0 idle, 1 Header active, 2 Header valid, 3 I/O/unavailable, 4 malformed, 5 invalid cmd, 6 sector busy, 7 scan active, 8 directory valid, 9 matched, 10 missing, 11 file active, 12 verified data, 13 too large |
+| 45–49 | Gesamtlänge in Sektoren, Directory-Sektoren, Dateizahl, Datenstart, erwartete Directory-Summe |
+| 93 | Query-Bytelänge |
+| 94–101 | Query acht Wortpaare, Nullpad |
+| 110–114 | Treffer-LBA, Sektoren, Bytezahl Low/High, gespeicherte Summe |
+| 131 | exakt validierte Dateigröße in Bytes (max. 4096) |
+| 4096–6143 | vollständig verifizierter Dateipuffer bei Status 12 |
+
+Neue Befehle setzen den vorherigen Veröffentlichungserfolg
+zurück. Verbrauch von Daten nur wenn RAM43=0 und der passende
+Status erreicht ist; der Caller darf keine private
+Zwischenvariable als öffentliche Information ansehen.
+Ein größerer File-READ wird ohne Leseauftrag auf Datenextents
+abgelehnt. Leere Datei benötigt keinen Daten-READ.
+Die Prüfschritte verifizieren außerdem das letzte High-Byte
+eines ungeraden Dateiende und die restlichen Pad-Wörter.
+Nach Medienfehler ist eine neue Volume-Verifikation erforderlich.
+Ein entdecktes Timing-Problem bei der Dispatcher-Mailbox
+(ein neuer Post zwischen zwei RAM43-Abfragen) wurde durch
+genau einen Snapshot des Befehls je Dispatch korrigiert.
+Das ist ein typisches Embedded-Softwareproblem, unabhängig
+von der Taktgenauigkeit: Ein Wert darf nicht zweimal mit
+unterschiedlichen Entscheidungsfolgen abgerufen werden.
 
 ## 17.3 ATX1: ein begrenztes Programmformat
 
 Hack verwendet Harvard-Architektur; Daten-RAM ist nicht
 automatisch ausführbarer Instruktionsspeicher. Damit RUN
 trotzdem bereits Programme starten kann, führt die native
-Hack+-ROM eine kleine Stack-Maschine aus. ATX1 kennt 18
-Operationen (PUSH, ADD, SUB, LOAD, STORE, JZ, PUTC, HALT usw.).
-Jeder Opcode ist ein 16-Bit-Wort mit einem weiteren
-Operandenwort. Der Interpreter prüft auch nicht erreichbare
-Instruktionen vor Start. Stack und lokale Variablen sind jeweils
-auf 64 Wörter begrenzt; maximal 256 Ausgabebytes werden
-bis zum erfolgreichen HALT zurückgehalten. Ein Schrittbudget
-verhindert Endlosschleifen.
+Hack+-ROM eine kleine Stack-Maschine aus. ATX1 ist nicht Jack-VM-
+Bytecode, keine neue physische CPU-Instruktion und kein Hostprogramm.
+Der Interpreter in [atx.asm](../Software/os/atx.asm) begrenzt
+die private Adressierung; keine Gast-MMIO-/Hostzugriffe möglich.
+Es gibt noch keinen Compiler nach ATX1; spätere BASIC-
+Übersetzung kann dieses Format als Ziel bewerten.
 
-Beispiel: PUSH 21, PUSH 21, ADD, HALT liefert 42.
-Das ist eine Interpretation von Gastbytecode durch reale
-Hack-Instruktionen, keine Ausführung von Hostprogrammen.
-Bei Fehlern wird keine teilweise Ausgabe veröffentlicht.
+| Header-Byteoffset | Inhalt |
+|---|---|
+| 0–3 | ASCII ATX1 |
+| 4 | u16 Revision 1 |
+| 6 | u16 Headerlänge (16) |
+| 8 | u16 Instruktionszahl 1..1020 |
+| 10 | u16 Einstieg: Instruktionsindex < Anzahl |
+| 12 | u16 Schrittbudget 1..4096 |
+| 14 | u16 Flags 0 |
 
-Der getrennte Hostreferenzcode und der tatsächliche
-Hack-Interpreter wurden in 196 Fällen mit insgesamt
-1.005.902 auf CPU-RTL ausgeführten Instruktionen verglichen.
-Die RUN-Shell wurde zusätzlich im echten RTL-Top geprüft.
-Siehe [ATX1-Spezifikation](../Spec/atlas_program_v1.md).
+Dateilänge exakt 16 + 4×Instruktionszahl, keine Anhänge.
+Jede ATX-Instruktion besteht aus zwei Little-Endian-u16
+Wörtern: Opcode und Operand. Die gesamte Datei einschließlich
+nicht erreichbarer Instruktionen wird vor Ausführung validiert.
+Der Stack hat 64 Wörter, die Locals 64 Wörter (Null bei
+jedem Start), gepufferte Ausgabe maximal 256 ASCII-Bytes.
+Ein Fehler veröffentlicht weder Teiloutput noch Ergebnis.
+Alle folgenden Opcodes sind tatsächlich unterstützt:
+
+| Opcode dezimal | Mnemonic | Operand | Stackwirkung |
+|---:|---|---|---|
+| 0 | HALT | 0 | genau ein Ergebniswert erforderlich |
+| 1 | PUSH | u16 | → Wert |
+| 2 | DROP | 0 | a → |
+| 3 | DUP | 0 | a → a a |
+| 4 | SWAP | 0 | a b → b a |
+| 5 | ADD | 0 | a b → a+b mod 65536 |
+| 6 | SUB | 0 | a b → a-b mod 65536 |
+| 7 | AND | 0 | a b → a AND b |
+| 8 | OR | 0 | a b → a OR b |
+| 9 | XOR | 0 | a b → a XOR b |
+| 10 | NOT | 0 | a → bitweises NOT |
+| 11 | EQ | 0 | a b → 0xFFFF bei gleich, sonst 0 |
+| 12 | LT | 0 | a b → 0xFFFF bei signed a<b, sonst 0 |
+| 13 | JMP | Zielindex | kein Stackeffekt |
+| 14 | JZ | Zielindex | a →; Sprung wenn a=0 |
+| 15 | LOAD | 0..63 | → local[index] |
+| 16 | STORE | 0..63 | a → local[index]=a |
+| 17 | PUTC | 0 | a → LF oder ASCII 32..126 puffern |
+
+Die vier Wörterpaare (1,21),(1,21),(5,0),(0,0) ergeben
+PUSH 21, PUSH 21, ADD, HALT. Nach dem Header folgen
+exakt 16 Codebytes. Die gesamte in Abschnitt 17.2.2
+verwendete SUM.ATX-Datei sieht so aus:
+
+```text
+41 54 58 31 01 00 10 00 04 00 00 00 04 00 00 00
+01 00 15 00 01 00 15 00 05 00 00 00 00 00 00 00
+```
+
+| PC (ATX, nicht Hack-PC) | Instruktion | Stack danach |
+|---:|---|---|
+| 0 | PUSH 21 | 21 |
+| 1 | PUSH 21 | 21,21 |
+| 2 | ADD | 42 |
+| 3 | HALT | Ergebnis 42, 4 Schritte |
+
+Ein Interpreter-Aufruf beginnt bei ATX_RUN, benötigt
+Filesystemstatus 12, RAM131 und gültige Stagingregion.
+RAM9216 enthält die Rücksprungadresse des vertrauenswürdigen
+Kernelcallers, die ATX nicht ändern kann. RAM9217 Status
+(0 running, 1 Erfolg, 2 Format, 3 Stack, 4 PC, 5 Budget,
+6 Output); 9218 Ergebnis, 9219 Ausgabeanzahl, 9220
+Schrittzahl. 9221–9279 intern; 9280–9343 Operandenstack,
+9344–9407 Locals, 9408–9663 Ausgabepuffer.
+Ein Fehler lässt Status sichtbar, aber Ergebnis, Anzahl
+und Schrittzahl werden null. Die privaten Bytes werden
+nicht als gültiger Output publiziert.
+
+Das Labor [check_storage_examples.py](labs/check_storage_examples.py)
+erzeugt und prüft das Abbild, führt SUM.ATX im separaten
+Python-ATX-Modell und im tatsächlichen assemblierten
+Hack-Interpreter mit unabhängigem CPU-Oracle aus.
+Beide ergeben 42 in vier Schritten. Die RTL-Regression
+führt 196 ATX-Fälle auf der CPU aus; insgesamt
+1.005.902 abgeschlossene Hack-Instruktionen.
+Der vollständige Shell-RUN-Pfad wurde zusätzlich mit
+87.002 echten Top-RTL-Checks verifiziert, jedoch nur
+mit synthetischem HPS/DDR, nicht auf physischer Hardware.
+[ATX1-Spezifikation](../Spec/atlas_program_v1.md).
+
+### 17.3.1 Wie aus einem Ausdruck Maschinenbefehle werden
+
+Ein Ausdruck 21+21 in einer zukünftigen höheren Sprache
+wird durch Lexer/Parser zu zwei Zahlen und einer Operation.
+Für Hack-Assembly kann die Folge @21; D=A; @21; D=D+A
+direkt die vorhandene ALU nutzen. Für ATX1 produziert ein
+Compiler stattdessen zwei PUSH-Operanden und ADD. Ein
+Jack-Compiler dagegen erzeugt derzeit Jack-VM-Kommandos
+(`push constant 21`, `push constant 21`, `add`), die
+ein VM-Übersetzer in Hack-Assembler überführt. Eine ähnliche
+Oberflächensyntax macht die Ziel-ABIs nicht kompatibel.
+Eine native Freigabe erfordert definierte Speichersegmente,
+Funktionsaufruf-/Rücksprungkonvention, Runtime, Bibliotheken
+und getesteten OS-Link. Die ausführliche Sprachentwicklung
+(Atlas BASIC, Jack und optionaler C-Compiler) bleibt
+eigener zukünftiger Buchteil. Keine vorgetäuschten
+BASIC-/C-Systemfunktionen. Der aktuelle Host-Jack-Compiler
+kann die in Kapitel 10 und 11 angebotenen Quellbeispiele
+in VM-Code übersetzen; damit ist die native Laufzeit
+noch nicht abgenommen.
+
+### 17.3.2 Konsole und Shell als native Komponenten
+
+Die [console.asm](../Software/os/console.asm) zeichnet eine
+originale 5×7-Pixelfont in ein 16-Pixel-Raster, 32 Spalten ×
+28 Zeilen unterhalb des Bootbanners. Glyphen werden auf
+der CPU aus RAM geladen; kein Host-Overlay. Ein Zeichen
+pro Mailboxaufruf: RAM145 Zeichen, RAM146=1 Anfrage,
+RAM147 Status 0 initial, 1 busy, 2 fertig, 3 invalid.
+RAM142=2 bereit, 143 Spalte, 144 Zeile. CR/LF und Backspace
+innerhalb der Zeile sind definiert, andere Steuerzeichen
+werden ersetzt. Am unteren Rand wird der Terminalbereich
+gelöscht und zur oberen Zeile zurückgekehrt, kein flüssiges
+Scrolling. Bank 0 wird nach dem Rendering wiederhergestellt.
+Die Shell besitzt in dieser ROM den Konsolenbereich,
+verwendet 24-Zeichen-Eingabe, verwirft überlange Zeilen
+vollständig, verhindert Löschen des Prompts und nimmt
+Tastencode-Samples (keine Ereignisqueue) entgegen.
+
+| Kommando | Tatsächliche Funktion im RUN-Profil |
+|---|---|
+| HELP | lokale Befehlshilfe |
+| VERSION | ROM-Versionstext |
+| MOUNT | Header und gesamtes Verzeichnis validieren |
+| DIR | erste Seite validierter Namen (bis 16) |
+| MORE | nächste Seite, sonst END OF DIRECTORY |
+| TYPE NAME | vollständige validierte Datei bis 4 KiB als Text ausgeben |
+| RUN NAME | vollständige validierte Datei als ATX1 interpretieren |
+
+Die 256 Namen werden erst nach kompletter erfolgreicher
+Verzeichnisprüfung als Cache veröffentlicht. DIR/MORE
+lesen aus diesem Cache ohne neue Host-I/O; TYPE und RUN
+wiederholen dagegen die Lookup-Verifikation. Eingabebefehle
+sind case-insensitive, Namen werden zu kanonischem
+Uppercase normalisiert. Kein Pfad, keine Shell-Escape-
+Interpretation und kein direkter Hostbefehl. RUN veröffentlicht
+geprüften Programmoutput mit RUN OK und vier Hexziffern,
+bei Fehler nur die ATX-Fehlermeldung. Die folgenden
+Konsolenkommandos betreffen die mitgelieferte Demo,
+nicht automatisch das separate SUM.ATX-Laborabbild.
+Der Browser-Simulator ist der derzeitige sichere Testweg.
 
 ## 17.4 Praxisübung: den Computer im Browser starten
 
@@ -6219,14 +6892,44 @@ benötigen einen eigenen geprüften Vertrag.
 
 ## 18.1 Warum eine historische Netzwerkkarte?
 
-Der Atlas 16 soll die Idee eines Heimcomputers aus der frühen
-Ethernet-Ära weiterführen. Eine NE2000-kompatible Schnittstelle
-mit dem DP8390-Registerprinzip ist dafür ein passendes
-Lehrbeispiel. Wir benötigen keine ISA-Steckkarte: Der FPGA
-bildet die Register, Paketpuffer und IRQ-Semantik nach;
-der HPS leitet später Frames an den vorhandenen Ethernet-
-Controller weiter. Ein physischer ISA-Bus oder Token-Ring-
-Transceiver wird damit nicht implementiert.
+In den 1970er Jahren war die gemeinsame Nutzung von
+Druckern, Rechnern und Plattenspeichern ein Grund für
+lokale Netzwerke. Metcalfe und Boggs beschreiben 1976
+[das experimentelle Ethernet](https://www.cl.cam.ac.uk/teaching/0809/DigiCommI/metcalfe1976ethernet.pdf):
+mehrere Stationen teilen sich ein Koaxialkabel und
+erkennen konkurrierende Sendungen. Daraus entwickelten
+sich unter anderem die DIX-Spezifikation (DEC, Intel, Xerox,
+1980) und das IEEE-802.3-Ethernet. Der spätere Übergang
+von Koax zu Twisted Pair und Switches veränderte die
+physische Umgebung, nicht die grundsätzliche Aufgabe
+eines Ethernet-Controllers: Frames adressieren, puffern,
+prüfen, übertragen und den Host benachrichtigen.
+[IEEE-802.3-Übersicht](https://www.ieee802.org/misc-docs/GlobeCom2009/IEEE_802d3_Law.pdf).
+
+Der [National Semiconductor DP8390D](https://gramlich.net/projects/datasheets/national/dp8390d.pdf)
+besitzt lokalen Paketspeicher und zwei DMA-Richtungen:
+lokale Paketübertragung und Remote-DMA zu einem
+Host-Datenport. National dokumentiert in
+[AN-897 AT/LANTIC](https://www.bitsavers.org/components/national/_appNotes/AN-0897.pdf)
+unter anderem die 8-/16-Bit-NE2000-Organisation. Die
+NE2000-Architektur ist ein geeignetes Lehrbeispiel
+für die PC-Ära: Ein kleiner Ringpuffer und Register
+sind ausreichend, um die Datenübertragung vom
+Treiber bis zum Frame zu verfolgen, ohne eine
+moderne PCIe-Netzwerkkarte oder USB-Netzwerkklasse
+implementieren zu müssen.
+
+Der Atlas 16 soll die Idee eines 16-Bit-Heimcomputers
+aus dieser Ära weiterführen. Wir benötigen keine
+physische ISA-Steckkarte: Der FPGA bildet einen
+bewusst begrenzten NE2000-Unterumfang nach; der HPS
+leitet später Frames an den vorhandenen Ethernet-
+Controller weiter. Ein physischer ISA-Bus oder Token
+Ring werden damit nicht implementiert.
+Auch keine vollständige elektrische Kompatibilität zum
+Original-NIC oder zu dessen Gerätetreibern: Die
+Gast-CPU hat andere Instruktionen, eine andere MMIO-
+Breite und andere IRQ-Zuordnung.
 
 ```mermaid
 flowchart LR
@@ -6243,7 +6946,7 @@ ohne die Gastkonsole durch eine Linux-Anwendung zu ersetzen.
 Keine automatische Netzwerkfreigabe, keine ungeprüfte
 Bridge zum produktiven LAN und keine Zugangsdaten im ROM.
 
-## 18.2 Die Register und der Paketpuffer
+## 18.2 Register, Adressen und Remote-DMA
 
 Eine historische NE2000-NIC verwendet 32 Portadressen.
 Wir bilden das Prinzip auf eine mögliche Hack+-MMIO-Apertur
@@ -6256,21 +6959,96 @@ durch das Busformat des lokalen NIC-Controllers festgelegt.
 Der 16-KiB-NIC-Paketpuffer liegt in einem eigenen NIC-
 *Byteadressraum* 0x4000–0x7FFF, nicht im Atlas-Framebuffer.
 
-| NIC-Offset | Konzept |
-|---|---|
-| 0x00 | Command: Start, Stop, Remote-DMA, Page |
-| 0x07 (Seite 0) | Interrupt Status, W1C |
-| 0x08/09 | Remote-DMA-Adresse |
-| 0x0A/0B | Remote-DMA-Byteanzahl |
-| 0x0E/0F | Datenkonfiguration / Interruptmaske |
-| 0x10 | Byte-/Wort-Datenport |
-| 0x1F | Reset-Port |
+### 18.2.1 Die vollständige implementierte Port-Apertur
 
-Ein Remote-DMA-Transfer muss zuerst vollständig gegen den
-NIC-Speicherbereich geprüft werden. Der in der ersten
-Referenz modellierte Befehl arbeitet nur in der korrekten
-Richtung, mit passender Wortbreite; die Ethernet-Station-PROM
-ist nur lesbar. Keine Adressüberläufe ins Host-DDR.
+Alle hier beschriebenen Ports sind **relative NIC-Byteports**,
+keine physisch nutzbaren Hack+-Adressen. Die Option
+ENABLE_FRAME=1 und ENABLE_RX_COMMIT=1 in
+[atlas_ne2000_probe.sv](../Hardware/atlas_ne2000_probe.sv)
+schaltet den geprüften RX-Register-Unterumfang ein;
+ohne Option gilt weiterhin nur der ursprüngliche Probe-/DMA-
+Unterumfang. Nicht unterstützte Lese-/Schreibzugriffe liefern
+Fehler, nicht fremde Registerwerte.
+
+| Offset | Seite 0 lesen | Seite 0 schreiben | Seite 1 (lesen/schreiben) | Reset |
+|---|---|---|---|---|
+| 0x00 | CR | CR | CR | 0x21 |
+| 0x01 | — | PSTART (RX nur STOP) | PAR0 | 0 |
+| 0x02 | — | PSTOP (RX nur STOP) | PAR1 | 0 |
+| 0x03 | BNRY (RX) | BNRY | PAR2 | 0 |
+| 0x04 | — | TPSR, staged TX | PAR3 | 0 |
+| 0x05 | — | TBCR0, staged TX | PAR4 | 0 |
+| 0x06 | — | TBCR1, staged TX | PAR5 | 0 |
+| 0x07 | ISR | W1C low 7 | CURR (RX nur STOP) | ISR=0x80 / CURR=0 |
+| 0x08 | DMA-Zeiger low | RSAR0 | MAR0 | 0 |
+| 0x09 | DMA-Zeiger high | RSAR1 | MAR1 | 0 |
+| 0x0A | — | RBCR0 | MAR2 | 0 |
+| 0x0B | — | RBCR1 | MAR3 | 0 |
+| 0x0C | RSR (RX) | RCR (RX nur AB/MON) | MAR4 | 0 |
+| 0x0D | — | TCR (staged) | MAR5 | 0 |
+| 0x0E | — | DCR | MAR6 | 0 |
+| 0x0F | — | IMR | MAR7 | 0 |
+| 0x10 | Remote-DMA Daten | Remote-DMA Daten | gleich | RAM retained, kein Resetwert |
+| 0x11–0x1E | — | — | — | reserviert |
+| 0x1F | Registerreset, 0 lesen | ACK/no-op | gleich | 0 |
+
+Tx-Register und MAR sind Speicherplätze, kein Nachweis einer
+Sende- oder Multicastfunktion. RSR/CURR sind jetzt echt,
+RXE/OVW-Fehlerpublikation und TXP dagegen noch nicht.
+
+| Register | Implementierte Bits |
+|---|---|
+| CR | Bit0 STOP, Bit1 START (genau eins), Bit2 TXP im RTL nicht unterstützt; [5:3] DMA-Befehl, [7:6] Seite 0/1 |
+| ISR / IMR | Bit0 PRX; Bit1 PTX (geplant); Bit2 RXE (geplant); Bit3 TXE (geplant); Bit4 OVW (geplant); Bit5 CNT (kein Zählerereignis implementiert); Bit6 RDC; Bit7 RST nur ISR Status |
+| DCR | Bit0 Wortbreite (0 Byte / 1 Wort); Bits1 und 4 nicht erlaubt (Byte-Order-Reversal, Auto-Init); andere Bits gespeichert, keine weitere Funktion versprochen |
+| RCR (RX-Option) | Bit2 AB Broadcast; Bit5 MON Monitor/drop; restliche Bits abgelehnt |
+| RSR | 0x01 Einzeladresse, 0x21 Broadcast nach gültigem Commit; 0 nach Reset |
+| PAR0–5 | sechs Stationsadressbytes, in Netzwerk-Oktettreihenfolge |
+| PSTART/PSTOP/BNRY/CURR | jeweils eine 256-Byte-Seitennummer |
+| RSAR/RBCR | je zwei Bytes: Startadresse und verbleibende Bytezahl |
+
+CR DMA-Code 1 startet Lesen, 2 Schreiben, Code 0/3
+werden abgelehnt, Codes 4…7 beenden die DMA-Richtung;
+normaler Abort-DMA-Befehl nutzt Code 4. Die ursprüngliche
+Chiplogik ist umfangreicher als dieser strenge Unterumfang.
+IRQ = OR(ISR AND IMR AND 0x7F). Maskierte Ereignisse
+bleiben sticky; ein W1C am ISR löscht nur geschriebene
+gesetzte Low-Bits. RST ist kein IRQ.
+RSR lesen ist nebenwirkungsfrei. Reset-Portlesen löscht
+Register, aber nicht SRAM. Das unveränderliche Test-PROM
+besteht aus sechs lokal administrierten MAC-Bytes,
+acht Nullbytes und zwei 0x57-Signaturbytes, je logisches
+Byte zweimal in physischer Byteadressierung abgelegt.
+Es ist keine zugewiesene globale Netzwerkidentität.
+
+### 18.2.2 Remote-DMA = NIC-interner Bytezeiger
+
+```mermaid
+flowchart LR
+   C["Lokaler CPU-Port 0x10"] --> Q["request capture / response"]
+   Q --> P{"Zeiger / Descriptor valid?"}
+   P -->|"PROM read"| ROM["16 logische PROM-Bytes"]
+   P -->|"SRAM"| L["8192×8 low lane"]
+   P -->|"SRAM"| H["8192×8 high lane"]
+   P -->|"invalid"| E["Fehler, keine Mutation"]
+   L --> R["16-Bit Antwort / stabile Antwort"]
+   H --> R
+   P --> ADD["ptr += 1 oder 2; remaining -= 1 oder 2"]
+   ADD --> ISR["RDC wenn remaining=0"]
+```
+
+Der vollständige Descriptor wird in verbreiterter Arithmetik
+geprüft, bevor ein Byte geschrieben wird: Lesetransfer
+PROM 0..31 oder Zugriff SRAM 0x4000..0x7FFF, Endadresse
+exklusiv und innerhalb des gewählten Bereichs.
+Wort-DMA verlangt gerade Adresse und Bytezahl, Byte-
+DMA erlaubt ungerade Werte. Byte 0 wird ins Low-Byte
+eines Wortes übertragen, Byte 1 ins High-Byte. Ein
+Datenport-Zugriff verbraucht je nach Modus ein oder zwei
+Bytes; bei Null Rest setzt der Controller RDC. Falsche
+Richtung, Breite, Port oder aktive Reissue werden
+abgelehnt. Kein Wrap in Host-DDR. Eine abgebrochene
+DMA erzeugt keinen erfundenen Abschluss.
 
 ## 18.3 Der Empfangsring und der Sendepuffer
 
@@ -6284,8 +7062,8 @@ wird zu PSTART gewechselt; bei Platzmangel wird der ganze
 Frame atomar verworfen, ohne noch ungelesene Pakete zu
 überschreiben.
 
-Der TX-Controller übernimmt eine unveränderliche Kopie der
-Bytes aus dem Sendeabschnitt vor PSTART. Nur passender
+Der geplante TX-Controller übernimmt eine unveränderliche Kopie der
+Bytes aus dem Sendeabschnitt vor PSTART (bislang nur im Modell). Nur passender
 Completion-Token kann den Auftrag abschließen; STOP
 und Reset annullieren alte Aufträge. Dadurch kann ein
 verspäteter Hostabschluss nicht ein neues Paket quittieren.
@@ -6303,8 +7081,7 @@ Ein valid/ready-Handshake akzeptiert genau einen Portzugriff;
 eine registrierte Antwort bleibt bei Backpressure stabil.
 Reset löscht Register und offene Antwort, nicht die SRAM-Zellen.
 75.832 Testtransaktionen / 268.969 Vergleiche mit dem
-unabhängigen Probe-Referenzmodell bestanden. Der eigentliche
-RX-/TX-Ringcontroller fehlt noch. Ein optionaler
+unabhängigen Probe-Referenzmodell bestanden. Im Probe-Stand fehlte der RX-/TX-Ringcontroller noch. Ein optionaler
 interner Frame-Port teilt sich jetzt genau dieselben SRAM-Lanes:
 CPU und Remote-DMA sind während einer Frame-Operation gesperrt;
 Freigabe erst nach vollständiger Antwortannahme. 172.145
@@ -6317,7 +7094,7 @@ prüft unabhängig davon Länge, Paketende, Stationsadresse,
 Broadcast und Monitor-Modus. Er enthält 1.514×8 Bit synchronen
 Speicher. Jedes übernommene Byte aktualisiert die reflektierte
 CRC-32 (Polynom 0xEDB88320, Startwert 0xFFFFFFFF, abschließende
-Invertierung); der zukünftige Schreiber hängt die vier Bytes
+Invertierung); der nachfolgende Schreiber hängt die vier Bytes
 in Little-Endian-Reihenfolge an. Erst nach gültigem Paketende
 lassen sich Puffer und Metadaten lesen, verworfene Pakete nicht.
 Mit Python-zlib als CRC-Orakel bestanden 432 Frame-Fälle und
@@ -6354,6 +7131,61 @@ Die MMIO-Integration und IRQ-Zuteilung,
 der HPS-Transport und native Protokolle müssen erst
 implementiert und getestet werden. Die existierenden
 acht IRQ-Quellen bleiben bis dahin unverändert.
+
+### 18.4 Wie ein Frame in den Ring gelangt
+
+```text
+ohne FCS (Host-Schnittstelle):  Ziel-MAC 6 | Quell-MAC 6 | Type 2 | Data/Padding 46..1500
+                              <---------------------- 60..1514 Bytes ------------------->
+Paketpuffer im NIC:             Status 1 | Next 1 | Count 2 | obige Bytes | FCS 4
+```
+
+Das Ethernet-Feld EtherType ist in Netzwerk-Byteordnung,
+der Ring-Count dagegen Little Endian. An der Host-Schnittstelle
+fehlen Präambel, Startdelimiter und FCS; sie sind Sache der
+physischen Schnittstelle. Atlas erzeugt im Modell die
+FCS für den NIC-Paketpuffer, nicht als Ersatz für die
+Prüfung einer echten Drahtübertragung.
+Ein Frame ist noch kein Internetprotokoll. IPv4 auf Ethernet
+ist historisch in [RFC 894 (1984)](https://www.rfc-editor.org/rfc/rfc894.html)
+definiert, ARP in [RFC 826 (1982)](https://www.rfc-editor.org/rfc/rfc826.html).
+ARP lernt die lokale Ziel-MAC zur IP-Adresse; IP beschreibt
+die logische Zieladresse, Router verbinden Netze. Danach
+können UDP/TCP, DNS und Terminalprotokolle aufbauen.
+Noch keiner dieser Gast-Protokolltreiber ist implementiert.
+Die HPS-Kryptohilfe für modernes SSH/TLS ist ein separater
+Entwurf; die Gast-Shell bleibt native Software.
+
+**Durchgerechneter RX-Test.** PSTART=0x46, PSTOP=0x50
+(exklusiv), CURR=0x47, BNRY=0x46. Frame 60 Bytes,
+Count=64; mit 4-Byte-Header also insgesamt 68 Bytes,
+Seitenbedarf ceil(68/256)=1. Zwischen CURR und
+BNRY sind in Vorwärtsrichtung 9 Seiten, Next=0x48:
+Header [01,48,40,00]. Der Test benutzt lokalen MAC
+02:41:54:16:00:01, Quelle …:02, EtherType 0x0800 und
+synthetische Nutzbytes (kein gültiges IP-Paket behauptet).
+Der berechnete CRC32 für exakt diese Fixture ist 0x6F39E28F,
+im Puffer Bytefolge 8F E2 39 6F. Nach vollständigem Commit
+ist PRX gesetzt, CURR=0x48. Die CPU liest mit Remote-DMA
+68 Bytes ab NIC-Adresse 0x4700; nach DMA-Abschluss ist
+auch RDC gesetzt. ACK=0x41 löscht beide Pending-Bits.
+
+Bei CURR=0x4F und einem 600-Byte-Frame werden
+608 Bytes, drei Seiten benötigt. Die ersten 256 Bytes
+(Header und erste 252 Framebytes) bis 0x4FFF,
+Rest 352 Bytes ab 0x4600, Next=0x48. Rücklesbare
+Daten müssen exakt zusammenpassen, unberührte
+TX/Neighbor-Bytes bleiben unverändert. Bei einem
+einzigen freien Page-Abstand wird sogar ein
+einseitiger Frame verworfen, denn der nächste Header
+dürfte nicht auf BNRY liegen. Diese konservative
+Schutzregel ist bewusst strenger als manche Treiber-
+Interpretation. OVW ist im Python-Referenzmodell
+gesetzt, im tatsächlichen RTL-Registerpfad noch nicht
+implementiert. Die konkreten Fixture-Bytes und Erwartungen
+stehen in [test_atlas_ne2000_frames.py](../Tools/test_atlas_ne2000_frames.py).
+Test nur offline; keine Ethernet-Verbindung oder echte NIC
+erforderlich.
 
 **Übung:** Ausgehend vom Repository-Root:
 

@@ -202,3 +202,9 @@ M6n1c3c1 atomic successful receive publication is available in
 the optional standalone RTL register bank. M6n1c3c2 integrates
 the synthesizable scheduler and error/status policy before TX.
 No host or guest external allocation changes yet.
+
+Buchblock 6: HPS- und Speichertransport, Gastkernel, AtlasFS,
+ATX und NE2000 als detaillierte Referenz mit ASM-/Jack-Lab und
+ausgerechnetem Paket-/Datenträgerformat. Noch offene native
+Treiber-/Compiler-/Runtime-ABI und physische Abnahme separat
+ausgewiesen. Abschließender Buchabgleich folgt.

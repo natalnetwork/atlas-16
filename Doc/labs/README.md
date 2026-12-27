@@ -52,3 +52,20 @@ combinational feedback.
   künstlichen Statusfixture, alle 65.536 Stick-Bitkombinationen,
   sowie 68 erwartete VM-Zeilen. Die Fixture führt keine realen
   I/O-Zugriffe durch. Die tatsächlichen RTL-Benches stehen in Kapitel 10.
+
+## Sektor-HAL, AtlasFS, ATX1 (Kapitel 11 und 17)
+
+- [sector_header_request.asm](sector_header_request.asm): 18
+  Instruktionen, nur ein Aufruf-Fragment für den bestehenden
+  serialisierten Kernel-HAL; kein selbständig bootendes Programm.
+- [StorageProbe.jack](StorageProbe.jack): prüft RAM27/31 und liest
+  ein gültiges erstes Sektorwort. Benötigt eine passende Memory-
+  Bibliothek und exklusiven Clientkontext; Host-Jack-Compilation
+  demonstriert, keine native Link-/Laufzeitabnahme.
+- `python3 Doc/labs/check_storage_examples.py --jack`: 4
+  Anfrage-/Busy-Fälle, genaue MMIO-freie RAM-Schreibreihenfolge,
+  23 Jack-VM-Zeilen, vollständiges 2048-Byte-AtlasFS-Beispiel:
+  HELLO.TXT = ABC, SUM.ATX = 21+21. Unabhängige Header- und
+  Directory-Literale, Sektorpads, verfälschte Datei abgelehnt,
+  Python-ATX-Modell und tatsächlicher assemblierter Hack-Interpreter
+  liefern beide Ergebnis 42 in 4 ATX-Schritten. Nur Offline-Fixtures.
