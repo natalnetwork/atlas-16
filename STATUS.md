@@ -1064,3 +1064,15 @@ postcommit revoke drains the writer without undoing PRX. New session
 waits for actual RX drain and trusted peer proof. TX intentionally
 disabled in this composition. Combined TX lifecycle and drain,
 HPS/CDC/ETH0 route, guest MMIO/global IRQ and timing remain open.
+
+## 2026-12-27 — M6n2c1 local host TX ordered fence
+
+Actual standalone synthesizable TX guard with real session guard
+and controlled NIC peer. Ordered indexed reads, held-byte delivery,
+exact 128-bit session/ticket, snapshot release after all host
+byte handshakes, then exact trusted terminal acceptance. Ready
+alone is not completion. 17,135 checks, 3,843 peer reads,
+12 releases, 7 actual peer completions, 14 mutations rejected.
+Generic 171 synchronous bits, no extra packet RAM. On cancellation,
+fault or revoked session, no invented TX result. Actual TX drain,
+admission and cancellation policy still require real NIC binding.

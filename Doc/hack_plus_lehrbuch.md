@@ -7304,6 +7304,65 @@ Ringadressen, PRX/OVW, IRQ, Timeouts und Sitzungswechsel
 wurden geprüft. Sechs absichtliche Verdrahtungsfehler
 werden erkannt. Keine Aussage über Physiktiming oder ETH0.
 
+### 18.3.8 Senden: Lesefolge, Freigabe und tatsächlicher Abschluss
+
+Die [TX-Transportschranke](../Hardware/atlas_ne2000_host_tx_guard.sv)
+nutzt den unveränderlichen privaten Sendepuffer des lokalen
+NIC. Sie erzeugt keinen weiteren Paketpuffer. Im Gegensatz zum
+Empfang liefert der NIC den Deskriptor; der Host übernimmt die
+Bytes nacheinander. Ein separater Registersatz hält Sitzung,
+Ticket, Länge, laufenden Index und ein einziges Datenbyte.
+
+```mermaid
+flowchart TD
+  A["IDLE: gültiger NIC-Deskriptor"] --> B["READ: Index exakt prüfen"]
+  B --> C["WAIT_BYTE: synchroner SRAM-Leseimpuls"]
+  C --> D["HELD_BYTE: Byte samt Index und Identität halten"]
+  D -->|Host nimmt Byte an, weitere Bytes| B
+  D -->|Host nimmt letztes Byte an| E["RELEASE: privates RAM freigeben"]
+  E -->|passendes RELEASE| F["COMPLETE: Ticket weiterhin pending"]
+  F -->|tatsächlicher passender Abschluss| A
+  C -->|Lesefehler| X["FAULT: kein erfundener Abschluss"]
+  D -->|Sitzung entzogen| G["DRAIN: tatsächliche lokale Entleerung"]
+  F -->|Sitzung entzogen| G
+  X --> G
+  G -->|Peer wirklich entleert| A
+```
+
+READ=0, RELEASE=1 und COMPLETE=2 sind interne
+Transportoperationen, keine MMIO-Registeradressen.
+Der 16-Bit-Index wird mit dem vollständigen erwarteten
+Index verglichen. Nach dem Leseimpuls kann der Host wegen
+Rückstau noch nicht bereit sein. Das 8-Bit-Register hält
+dann den Wert; erst `byte_valid && byte_ready` erhöht
+den Index. Bei einem 60-Byte-Paket lautet die erlaubte
+Lesefolge 0 bis 59. RELEASE ist erst nach der Annahme
+von Byte 59 zulässig. Selbst dann ist der Gast-Sendeauftrag
+noch offen: das Freigeben eines lokalen Puffers sagt nichts
+darüber aus, ob Ethernet-Daten tatsächlich gesendet wurden.
+
+Der vertrauenswürdige Host liefert erst nach einem eindeutigen
+Ergebnis COMPLETE mit dem vollständigen Schlüssel aus
+64-Bit-Sitzung und 64-Bit-Ticket. Das lokale NIC muss den
+Abschluss wirklich annehmen; `ready` allein genügt nicht.
+Bei einem Kommunikationsverlust kann ein bereits übergebenes
+Paket tatsächlich gesendet worden sein. Deshalb darf die
+Schaltung weder einen Erfolg erfinden noch blind erneut senden.
+Die nächste Sitzung wartet auf die tatsächliche Entleerung,
+gegebenenfalls nach einer ausdrücklich veranlassten lokalen
+Stornierung oder einem koordinierten Reset.
+
+Der [Test](../Tools/test_ne2000_host_tx_guard.py) prüft
+17.135 Bedingungen mit einem kontrollierten NIC-Gegenpart
+und der realen Sitzungssperre. Er liest 3843 Bytes,
+prüft 14 absichtliche Schaltungsfehler und bestätigt 171
+synchron getaktete Registerbits ohne zusätzliches RAM.
+Die echte NIC-Sendeanbindung und physische Netzwerkprüfung
+sind noch offen. Ein vertrauenswürdiges lokales
+Entleerungssignal muss auch die Phase vor dem fertigen
+Deskriptor und das nach RELEASE weiterhin offene TX-Ticket
+abdecken.
+
 ### 18.4 Wie ein Frame in den Ring gelangt
 
 ```text

@@ -251,3 +251,7 @@ MMIO/HPS register address. One held last byte, no frame RAM.
 M6n2b2b1 binds local RX host envelopes to actual RX-only register
 and packet SRAM frontend; relative NIC ports unchanged. Session
 metadata still not guest MMIO or physical HPS address allocation.
+
+M6n2c1 TX host fence uses logical READ=0, RELEASE=1, COMPLETE=2
+and exact session/ticket, 16-bit index, one held byte. Internal
+transport metadata only, not a guest/HPS address allocation.

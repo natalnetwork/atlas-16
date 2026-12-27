@@ -478,3 +478,19 @@ publish PRX even while host result is invisible. This boundary is
 not equivalent to a full NIC reset or undo. CPU port/DMA can still
 be in use while host is closed. No TX owner exists in this wrapper;
 do not generalize its drain predicate to ENABLE_TX=1.
+
+### M6n2c1 — ordered host TX capture fence
+
+atlas_ne2000_host_tx_guard sits after a trusted immutable
+snapshot peer. Descriptor carries exact session/ticket/length.
+Read index must equal current position; one synchronous peer
+read outstanding, one held byte returned with identity/index,
+position advances on host byte handshake only. After all bytes
+host RELEASE permits exact peer snapshot consumption, leaving
+guest pending ticket intact. Matching COMPLETE passes trusted
+definitive outcome only after release; peer accepted, distinct
+from ready, authorizes terminal mutation. Fault/revoke masks
+external results, discards only an owned snapshot, waits for
+authoritative peer drain. Cancel-masked pending identity and
+true local drain are required to avoid stale completions and
+premature session open. Real NIC binding still separate.

@@ -334,3 +334,15 @@ NIC; prove session revoke blocks external traffic while all
 actual TX/RX ownership drains, no retroactive guest mutation.
 Still no real HPS/ETH0 transport, physical timing, or MMIO/IRQ
 assignment. Prior definitive hardware timing gate remains open.
+
+M6n2c1 standalone TX guard verified with controlled synchronous
+peer. Next M6n2c2a: expose real optional TX lifecycle signals and
+prove independent actual admission, cancellation/quiet drain
+conditions in local TX frontend/probe. In particular do not infer
+drain from snapshot release or result_valid, and do not accept new
+TXP while the host session is closed or old TX is draining in the
+future integrated profile. Preserve existing default standalone
+behavior. Explicit local recovery policy must not claim external
+send success after lost/ambiguous communication. M6n2c2b bind
+actual peer and test guest status/SRAM; then combined host session,
+HPS/CDC and physical integration. Timing still open.

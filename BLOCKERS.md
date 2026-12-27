@@ -382,3 +382,12 @@ must additionally account for TX reservation/copy/pending ticket
 and held snapshot/terminal; RX start-ready alone does not prove
 combined local drain. External peer proof/fresh persistent session
 identity, HPS transport/CDC, canonical routing and timing remain.
+
+M6n2c1 TX host guard requires authoritative real NIC pending
+ticket and accepted-edge cancellation, plus drain covering
+reservation, copy, responses, held snapshot and guest TXP.
+Controlled-peer fixture cannot prove these, nor establish a
+definitive external sink outcome. After session loss a locally
+pending ticket may need explicit cancel/reset; no invented
+completion or automatic retransmission. Actual integrated
+admission must prevent new guest TX reservations while draining.

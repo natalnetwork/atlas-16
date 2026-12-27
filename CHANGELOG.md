@@ -472,3 +472,11 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   199,604 conditions and six failed wiring mutations.
 - Maximum-length broadcast wrap, real abort/timeout and
   revoke/drain evidence. Combined TX ownership still open.
+
+### M6n2c1 — local TX host fence
+- Exact session/ticket, ordered indexed reads and held byte.
+- Require complete capture before release, release before true
+  matched terminal acceptance. Revoke/error masks data and
+  completion while retaining actual drain requirement.
+- 17,135 controlled-peer checks, 14 rejected mutations, generic
+  171 synchronous bits. Real TX lifecycle binding pending.

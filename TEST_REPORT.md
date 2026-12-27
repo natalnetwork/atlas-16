@@ -1799,3 +1799,24 @@ latches reported. Fresh actual combined RX/TX 135,359 and
 RX-only 72 frames/1,921,619 checks PASS; guard 31,258 PASS.
 Book structural verification 245 local links, 47 Mermaid blocks,
 20 chapters PASS. Not Quartus mapping or physical timing.
+
+## M6n2c1 — standalone TX host transport fence
+
+Tools/test_ne2000_host_tx_guard.py --mutations --yosys: 17,135
+conditions, 3,843 peer reads, 12 releases, 7 peer completions.
+Actual session guard plus controlled synchronous NIC peer (not
+actual guest SRAM). Six full captures 60,61,255,256,1513,1514
+bytes, independently checked byte values, hold read offer and
+returned byte across stalls, exact index/ticket/session, reject
+early release/completion and invalid op. Terminal success/fail
+forwarded only after release, and actual ready-but-reject
+quarantines without inventing success. Wrong snapshot identity/
+length, injected read error, cancel held byte, quiesce in
+pre-copy reservation, capture and after release, stale old
+session, shared reset. Fresh session waits for true local drain
+even when snapshot hidden or released. 14 deliberate mutations
+rejected. Generic Yosys check: 171 synchronous bits (64+64
+identity, 16+16 length/index, 8 held byte, 3 state), no latch
+or RAM. Fresh actual host RX frontend 199,604, combined frontend
+135,359 and actual TX frontend 287,409 checks PASS. New TX fence
+still controlled peer; no actual guest TX status/sink proof.

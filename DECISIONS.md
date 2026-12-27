@@ -295,3 +295,13 @@ start-ready as local receive drain evidence; leave TX explicitly
 disabled until its independent lifecycle can be guarded. Preserve
 guest side effects after actual commit; revoke only suppresses old
 host messages/results, not already accepted writes or PRX.
+
+### M6n2c1 — one-byte ordered TX bridge, real terminal authority
+Use the existing immutable packet snapshot rather than another
+packet buffer. Advance the host index only when the returned
+byte is consumed. Release and definitive send completion are
+different handshakes; consume actual terminal acceptance, not
+just ready. Cancel/revoke or ambiguous transport failure may
+require explicit local cancellation or coordinated reset; no
+invented TX result, retry, or claim that old transmission never
+happened. Drain must include actual peer pending ownership.
