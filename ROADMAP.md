@@ -460,3 +460,12 @@ TimeQuest reports and CDC path review; if awaiting board data,
 sweep HPS synthetic service latency and resume NE2000 and OS
 steps. Never load any candidate image without positive PVT and
 hardware-gate review.
+
+M3w3 strict Q32 13-profile service margin measured, nine pass and four
+deliberate observed deadline failures. W2 D11 passes, D12 misses 77,868
+stress pixels even though all words returned. M3w4 optional native-line
+alignment candidate, exact command/cancel/row-tail test before comparing
+service matrix; no production board change or R3 replacement unless
+verified separately. Physical PLL/fit/CDC reports and real bus load
+remain the release gate. Continue NE2000 view binding in independent
+subsequent cycles while awaiting hardware.

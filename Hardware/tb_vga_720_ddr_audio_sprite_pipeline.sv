@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Native HPS DDR read latency fixture; no real HPS arbitration or DDR timing proof.
-module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4);
+module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4, WAIT_CYCLES=2);
     reg sys=0,pix=0,sr=1,pr=1;
     always #10 sys=~sys; // 50 MHz
     always #18.518 pix=~pix; // approximately 27 MHz, independent phase
@@ -192,7 +192,16 @@ module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4
     wire [255:0] av_writedata;wire [31:0] av_byteenable;
     reg [255:0] av_readdata=0,pending_data;reg av_readdatavalid=0,pending=0;
     integer sys_cycles=0,delay_count=0,native_reads=0,model_checks=0;
-    wire av_waitrequest=(sys_cycles%7==1||sys_cycles%7==2);
+    // The original two blocked cycles per seven are the default.
+    // Other profiles vary the length of the contiguous wait window,
+    // keeping at least one native acceptance opportunity per seven.
+    wire av_waitrequest=(sys_cycles%7>=1&&sys_cycles%7<=WAIT_CYCLES);
+    integer native_accept_cycle=0,native_expected_latency=0;
+    integer native_responses=0,latency_min=1000000,latency_max=0;
+    integer wait_run=0,wait_max=0,wait_total=0;
+    integer latency;
+    initial if(WAIT_CYCLES<0||WAIT_CYCLES>6||READ_DELAY<0||READ_DELAY>128)
+        $fatal(1,"invalid synthetic service profile");
     atlas_hps_ddr_guard backend(.clk(sys),.port_rst(sr),.hps_ready(1'b1),.cfg_verified(1'b1),
         .enable_request(arm),.quiesce_request(1'b0),.cfg_base_line(27'h0400000),
         .enabled(enabled),.quiescent(quiescent),.config_rejected(config_rejected),.port_reset_active(port_reset_active),
@@ -207,6 +216,18 @@ module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4
         else begin
             sys_cycles<=sys_cycles+1;
             if(config_rejected)$fatal(1,"synthetic capability rejected");
+            if(av_read&&av_waitrequest)begin
+                wait_total<=wait_total+1;wait_run<=wait_run+1;
+                if(wait_run+1>wait_max)wait_max<=wait_run+1;
+                if(wait_run+1>WAIT_CYCLES)$fatal(1,"native wait exceeded fixture limit");
+            end else wait_run<=0;
+            if(av_readdatavalid)begin
+                latency=sys_cycles-native_accept_cycle;
+                if(latency!=native_expected_latency)$fatal(1,"native response latency disagrees with accepted phase");
+                native_responses<=native_responses+1;
+                if(latency<latency_min)latency_min<=latency;
+                if(latency>latency_max)latency_max<=latency;
+            end
             if(mq&&mr) backend_req<=backend_req+1;
             if(rv&&rr&&re) backend_errors<=backend_errors+1;
             if(pending)begin
@@ -219,6 +240,8 @@ module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4
                 if(!enabled||pending||av_burstcount!=1||av_byteenable!=32'hffffffff||av_address<27'h0400000||av_address>=27'h0800000)$fatal(1,"native command invalid");
                 for(integer lane=0;lane<16;lane=lane+1)pending_data[lane*16+:16]=memory_word(26'((av_address-27'h0400000)*16+lane));
                 pending<=1;delay_count<=READ_DELAY+(sys_cycles%7);
+                native_accept_cycle<=sys_cycles;
+                native_expected_latency<=READ_DELAY+(sys_cycles%7)+2;
             end
         end
     end
@@ -286,6 +309,8 @@ module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4
             $display("DDR FRAME %0d mode=%0d hits=%0d misses=%0d video_requests=%0d video_responses=%0d competitors=%0d/%0d cycles=%0d native_reads=%0d model_checks=%0d delay=%0d",
                 label_id,c,hit,missing,video_req-req0,video_rsp-rsp0,competitor_rsp-comp0,competitor2_rsp-comp20,sys_cycles-cy0,
                 native_reads,model_checks,READ_DELAY);
+            $display("SERVICE FRAME %0d delay=%0d wait_window=%0d latency_min=%0d latency_max=%0d wait_max=%0d wait_total=%0d native_responses=%0d pcm_checks=%0d sprite_miss=%0d",
+                label_id,READ_DELAY,WAIT_CYCLES,latency_min,latency_max,wait_max,wait_total,native_responses,audio_checks,smiss);
             ck(hit+missing==(c?345600:131072),"complete picture accounted");
             if(policy==0) ck(missing==0,"required miss-free frame");
             if(policy==1) ck(missing==0&&competitor_rsp>comp0&&competitor2_rsp>comp20,"stressed color must be miss-free and both competitors served");

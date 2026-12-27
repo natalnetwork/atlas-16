@@ -1202,3 +1202,21 @@ PASS. Privates Fit-only-ZIP aus exakt bestätigtem Qsys und aktuellem
 RTL, ohne generierten Pixel-PLL oder programmiertes Bitfile. Quartus
 Lite muss reale PLL generieren, anschließend Fit/Timing-Berichte
 überprüfen. Kein Hardware-PASS. Legacy R3 Ergebnis weiterhin offen.
+
+## 2026-12-27 — M3w3 (synthetische 720×480-DDR-Dienstreserve)
+Nur Testfixture und Auswertung, keine Produktions-RTL-Änderung oder
+neues Hardwarepaket. 13 Q32-Profile mit unabhängiger Variation D (native
+Basislatenz) und W (periodische Annahmesperre), exakter Akzeptanz→Antwort-
+Latenz-Scoreboard und unverändert strikter Bild-/Sprite-/PCM-Prüfung.
+Neun Profile PASS (je 6.362.865 Rasterchecks, 953.344 Bildpixel),
+vier bewusst aufgedeckte Video-Deadline-Fehler. W2 D11 noch 345.600/0
+unter Last, gemessene Antwort 13..19 Systemtakte (260..380ns), Wait max2.
+D12 267.732/77.868, trotz 172.800 angeforderter Antwortworte;
+D16 163.430/182.170, D20 162.991/182.609, D32 bereits ohne Zusatzlast
+191.292/154.308. Keine PCM-/Protokollfehler bis zum Abbruch, keine
+Aussage über weiteren Verlauf. W6/D4 aufgrund Phasenkopplung schneller
+als W4/D4 im Modell; keine monotone Worst-Case-Garantie. Nächster
+sinnvoller Kandidat optionale Alignment-Burstgrenzen native 16 Worte,
+vorhergesagt 13.680→11.040 Video-Nativreads/Frame bei gleicher Nutzlast.
+Vergleich unter denselben Profilen, altes Fit-Paket unverändert.
+Echte R3/Wide-Fit-Berichte und physische Lastmessung weiter offen.

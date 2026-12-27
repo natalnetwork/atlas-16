@@ -175,3 +175,105 @@ Build the private portable source package with
 Vendor PLL generation, true Quartus fitting, PVT report review and
 physical testing are outstanding. Original R3 timing report remains
 a separate gate.
+
+## M3w3 — service-margin experiment design
+
+The RTL and fit candidate are unchanged. The wide load test retains all
+four complete raster/data/PCM/sprite gates; it now accepts
+`--read-delay D --wait-cycles W`. The native fixture blocks acceptance
+on phases 1..W of each seven 50-MHz system cycles (W=0..6); the original
+W=2 remains the default. Every accepted 256-bit native read is returned
+after D + acceptance-phase + 2 observed cycles, per the testbench
+nonblocking handshake; instrumentation requires the exact expected
+latency, not merely a count of responses. It records minimum/maximum
+observed response latency, maximum consecutive acceptance wait, total
+waits, and PCM comparisons at each complete frame.
+
+This varies two synthetic service dimensions independently. It is
+not a statistically sampled service-time distribution, real HPS
+performance test, or monotonic worst-case bound. Phase-dependent
+periodic wait and jitter can resonate, so a higher tested D may
+change scheduling in unexpected ways. All normal strict gates
+remain active. A video deadline miss is recognized only if the
+frame reported nonzero missing pixels and the simulator exited with
+the corresponding miss-free gate failure. A PCM fault must be the
+explicit PCM underrun/fault from the actual sound chip. Any other
+failure is unexplained and must be inspected, not classified as
+timing. The parser rejects partial/inconsistent pass logs.
+
+Reproduction:
+
+    python3 Tools/atlas_ddr_margin.py NEW_LOG_DIRECTORY --run --jobs 4
+
+Repeat `--profile D:W` for a targeted matrix. This command never
+overwrites evidence. A reported PASS means only that particular
+synthetic profile passed all four 720 raster frame gates, not that
+real DDR3 will meet a 480p deadline. The strict per-case command
+continues to return nonzero for any deadline failure.
+
+The 858-pixel raster line consumes about 31.78 microseconds, or
+1588.89 system clocks. The 360-word active scanline consumes 720
+bytes and has 12 video requests with Q32 (11×32+8). Native DDR
+lines contain 16 words each. At a 16-word-aligned base, one
+360-word row touches 23 unique DDR lines. The next row begins
+eight words into a native line; with fixed 32-word command
+boundaries, adjacent requests can redundantly fetch the same
+native line and the backend has no cross-request line cache.
+This suggests a future optional optimization: split video
+requests at native-line-aligned boundaries while preserving
+32-word maximum, exact order, frame/cancel handling and the
+last-word aperture. Do not change the already-delivered
+board-fit candidate without a separately tested comparison.
+
+Lead optimization arithmetic (not an implemented scheduling policy):
+aligned rows fetch 23 native lines; the offset-eight rows fetch
+11×3 + 1 = 34 native lines with fixed Q32 boundaries. Splitting the
+first command to 24 words followed by 32s and a 16-word tail restores
+23 native reads for each row. At this aligned framebuffer base the
+predicted aggregate is 13,680 → 11,040 native video reads/frame,
+2,640 fewer line fetches (19.3%), while still requesting exactly
+172,800 16-bit words in 5,760 video commands. Real arbitration and
+row deadline improvements require measured RTL tests, not just this
+calculation. This optimization must preserve accepted stable offers,
+errors, stale-frame drain and final-address guard.
+
+
+### Observed M3w3 matrix (all Q32, four-frame strict gate)
+
+| D | W | Native response cycles | Idle missed pixels | Stressed missed pixels | Min competitor responses/frame | Verdict |
+|---:|---:|---:|---:|---:|---:|---|
+| 0 | 0 | 2–8 | 0 | 0 | 24,869 | PASS |
+| 4 | 2 | 6–12 | 0 | 0 | 14,212 | PASS |
+| 6 | 2 | 8–14 | 0 | 0 | 11,733 | PASS |
+| 8 | 2 | 10–16 | 0 | 0 | 9,830 | PASS |
+| 9 | 2 | 11–17 | 0 | 0 | 8,951 | PASS |
+| 10 | 2 | 12–18 | 0 | 0 | 8,627 | PASS |
+| 11 | 2 | 13–19 | 0 | 0 | 7,629 | PASS |
+| 12 | 2 | 14–20 | 0 | 77,868 | 7,031 | VIDEO_DEADLINE |
+| 16 | 2 | 18–24 | 0 | 182,170 | 6,484 | VIDEO_DEADLINE |
+| 20 | 2 | 22–28 | 0 | 182,609 | 5,688 | VIDEO_DEADLINE |
+| 32 | 2 | 34–40 | 154,308 | — | — | VIDEO_DEADLINE |
+| 4 | 4 | 6–12 | 0 | 0 | 9,831 | PASS |
+| 4 | 6 | 6–6 | 0 | 0 | 16,620 | PASS |
+
+Nine exact profiles passed: each complete run checked 6,362,865 raster
+assertions, 953,344 logical pixels (two 345,600 color frames and two
+131,072 mono frames), four PCM voices, all sprites, both saturated
+competitors, protected native reads and correct command/data boundaries.
+Eight runs compared 12,808 PCM samples; the zero-wait/zero-base-delay
+case compared 12,809. In the W=2 periodic family, D=11 is the largest
+tested passing base delay: response observed 13..19 cycles (260..380 ns
+at 50 MHz), command wait at most two cycles (40 ns) in this synthetic
+fixture, both contenders served. D=12 is the next tested point and
+fails the stress gate with 77,868 missed pixels even though all 172,800
+video words returned: the deadline, not total data count, is decisive.
+D=16/20 likewise fail, and D=32 fails the color frame even without
+additional saturated contenders. All four failures are explicit video
+deadline failures; no PCM/data/protocol failure was observed before
+the strict gate stopped simulation. This is not proof that PCM
+continues indefinitely under those failing conditions.
+
+W=6 forces acceptance phase zero and hence response 6 cycles in D=4;
+the result is faster than W=4 in this deterministic fixture. The
+correlation is why these sample points cannot certify an arbitrary
+latency or real-HPS service bound.

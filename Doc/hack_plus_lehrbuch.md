@@ -3030,6 +3030,108 @@ untersuchen die tatsächliche Taktverteilung, Setup/Hold,
 CDC und Bildstabilität. Der aktuelle Stand ist
 **Fit-Kandidat, noch keine Hardwarefreigabe**.
 
+
+### 7.5.4 Warum die DDR-Latenz wichtiger als die reine Bandbreite ist
+
+Eine Rasterzeile bleibt bei 27 MHz rund 31,78 µs lang
+(858 × 37,037 ns), also stehen für sie nominell 1589
+Systemtakte zur Verfügung. Die 360 Worte des
+Farbbildes werden in Q32 in zwölf Kommandos geholt.
+Der HPS-DDR-Controller liest nativ je 256 Bit
+(16 Atlas-Worte), ohne über Kommando-Grenzen hinweg
+die eingelesene Zeile beizubehalten. Entscheidend sind
+deshalb nicht nur die 720 Byte pro Bildzeile, sondern
+auch die Zeit vom angenommenen nativen Lesekommando
+bis zum Datenwort und zusätzliche Wartezeiten vor
+der Annahme.
+
+```mermaid
+flowchart LR
+    A["Request"] --> W["waitrequest: Annahme verzögert"]
+    W --> R["Native 256-Bit-Leseanforderung angenommen"]
+    R --> D["Latenz bis readdatavalid"]
+    D --> B["16-Bit-Worte einzeln an Zeilenpuffer"]
+    B --> P["Pixelfrist der nächsten Zeile"]
+```
+
+Im [Messprogramm](../Tools/atlas_ddr_margin.py)
+variieren wir die synthetischen Diensteigenschaften
+des Modells, nicht den 50-MHz-Takt der CPU. In jedem
+Siebenerzyklus sind W Annahmephasen gesperrt; D ist
+die Basisverzögerung nach Annahme. Im Versuchsaufbau
+wird die tatsächlich beobachtete Antwortlatenz
+D plus Annahmephase plus zwei Takte gemessen.
+Die bisherigen strikten Bild-, Sprite-, PCM- und
+Bus-Tests bleiben aktiv. Ein Aussetzer lässt den
+Test mit einem Fehler enden, er wird nicht nachträglich
+als erfolgreicher Test umgedeutet.
+
+Die 13 Lastprofile ergeben folgende Messwerte
+(alle mit Q32, zusätzlicher Last durch vier PCM-Kanäle,
+16 Sprites und im dritten Frame zwei gesättigte
+konkurrierende Master):
+
+| D | W | Antwort (Takte) | Fehlpixel ohne Zusatzlast | Fehlpixel unter Zusatzlast | Ergebnis |
+|---:|---:|---:|---:|---:|---|
+| 0 | 0 | 2–8 | 0 | 0 | Bestanden |
+| 4 | 2 | 6–12 | 0 | 0 | Bestanden |
+| 6 | 2 | 8–14 | 0 | 0 | Bestanden |
+| 8 | 2 | 10–16 | 0 | 0 | Bestanden |
+| 9 | 2 | 11–17 | 0 | 0 | Bestanden |
+| 10 | 2 | 12–18 | 0 | 0 | Bestanden |
+| 11 | 2 | 13–19 | 0 | 0 | Bestanden |
+| 12 | 2 | 14–20 | 0 | 77.868 | Bildfrist verfehlt |
+| 16 | 2 | 18–24 | 0 | 182.170 | Bildfrist verfehlt |
+| 20 | 2 | 22–28 | 0 | 182.609 | Bildfrist verfehlt |
+| 32 | 2 | 34–40 | 154.308 | — | Bildfrist verfehlt |
+| 4 | 4 | 6–12 | 0 | 0 | Bestanden |
+| 4 | 6 | 6–6 | 0 | 0 | Bestanden |
+
+Neun vollständige Profile bestehen alle Prüfungen
+(je 6.362.865 Rasterchecks und 953.344 Bildpixel).
+Bei zwei blockierten Phasen pro sieben Takte
+erreicht D=11 noch sämtliche 345.600 Farbpixel
+pro Bild. Die beobachtete Antwortzeit nach Annahme
+lag bei 13–19 Takten (260–380 ns); die Annahme
+wartete höchstens weitere zwei Takte (40 ns).
+Bei D=12 kamen unter voller Last noch sämtliche
+172.800 Farbworte an, aber 77.868 Pixel verfehlten
+ihre Frist. Genau daran erkennt man, warum eine
+reine Durchsatzmessung des Speichers nicht genügt.
+Ein Pixel, dessen Daten nach seinem Bildschirmzeitpunkt
+ankommen, lässt sich in diesem Frame nicht nachträglich
+darstellen. In den vier abgebrochenen Tests traten bis
+zum Abbruch keine PCM- oder Protokollfehler auf;
+das belegt keine dauerhafte Störungsfreiheit nach dem
+Abbruch. Die [Versuchsspezifikation](../Spec/atlas_video_720_profile.md)
+enthält die vollständigen Messwerte einschließlich
+bedienter konkurrierender Master.
+
+Der Zusammenhang zwischen Wartezeit und Gesamtdurchsatz
+ist in diesem periodischen Modell nicht monoton.
+Bei W=6 ist nur Annahmephase 0 zulässig, das reduziert
+gleichzeitig die schwankende Latenz nach Annahme.
+Das ist eine Eigenschaft des künstlichen Tests und
+keine Aussage, dass sechs Wartezyklen im echten
+DDR schneller als vier seien.
+
+Eine mögliche technische Verbesserung ist die
+Ausrichtung der Burst-Grenzen auf die 16-Wort-DDR-Zeilen.
+Der Framebuffer beginnt bei ausgerichteter Basis
+gerade, doch durch 360 Worte Zeilenbreite beginnt
+jede zweite Bildzeile acht Worte in einer nativen Zeile.
+Ein starrer 32-Wort-Block beginnt dann in einer
+nativen Zeile und benötigt drei statt zwei native
+Lesevorgänge. Die nächste Anforderung liest dabei
+erneut die überlappende DDR-Zeile. Statt 32+32+...
+könnte das erste Kommando 24 Worte holen, danach
+32er-Kommandos und zuletzt 16 Worte. Dadurch bliebe
+die Zahl der Video-Kommandos konstant, während
+doppelte native Leserunden entfielen. Das ist
+ein Entwurf für einen nachfolgenden RTL-Vergleich
+und noch kein geänderter Hardware-Fit-Stand.
+
+
 ---
 
 # 8 Grafik-Coprozessor: Sprite Engine + Blitter

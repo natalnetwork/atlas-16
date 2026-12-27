@@ -284,3 +284,8 @@ is qualified; lock loss clears staged capability, holds
 guest and revokes through existing drain status. It does
 not change bank-window capacity, allocation, or authorize
 access to unreserved DDR. Legacy profile ready is tied high.
+
+M3w3 service measurement changes no MMIO, RAM addresses, frame pitch
+or production RTL. Native-line-aligned Q32 burst boundary selection is
+a proposed optimization only; it must not change guest-visible words
+or aperture bounds.

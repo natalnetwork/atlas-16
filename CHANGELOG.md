@@ -512,3 +512,10 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   audit profile; no Quartus IP or programming file distributed publicly.
 - Portable private fit-only package; actual PLL generation and
   full physical timing/HDMI acceptance pending.
+
+### M3w3 — DDR service margin
+- Test-only configurable acceptance wait and native response delay
+  counters plus strict evidence parser, 13 simulated profiles.
+- Nine four-frame passes; four measured color deadline failures,
+  first sampled failure W2/D12. No new hardware or MMIO.
+- Document possible Q32 native-line alignment optimization.

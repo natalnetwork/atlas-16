@@ -471,3 +471,9 @@ MHz data paths need review. Do not replace exceptions with broad
 false paths or load bitstreams based on synthetic reports. HDMI
 VIC/receiver geometry, 27 MHz audio N/CTS and physical color-bus
 stress remain open; legacy timing-R3 result still awaited.
+
+M3w3: periodic service fixture demonstrates finite margin; D11/W2 passes,
+D12/W2 video-deadline failure, so no blanket 27-MHz service guarantee.
+Physical HPS service latency/distribution and actual display load still
+unmeasured. Optional alignment optimization could remove duplicate
+native reads; verify exact cost/timing in RTL and Quartus before release.

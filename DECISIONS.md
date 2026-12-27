@@ -351,3 +351,12 @@ signals. Derive the fitted PLL clock; missing/ambiguous targets
 or wrong period/phase/duty cause a constraint error. No blanket
 false paths; CDC and PVT follow actual fit. Audio transport
 stays simulated until its own 27 MHz N/CTS and physical gates.
+
+### M3w3 — characterize service as a deadline, not average throughput
+Separate native acceptance wait from measured accept-to-response delay.
+Keep the complete frame and PCM/sprite assertions strict. Classify only
+actual pixel count or explicit PCM deadline failures; unrelated faults
+remain errors. Periodic jitter/wait correlation is not a worst-case
+guarantee. D12/W2 returns all words but misses the pixel deadline.
+Next compare optional alignment of Q32 bursts to native 16-word lines
+without changing the issued fit candidate until independently measured.

@@ -550,3 +550,13 @@ automatic guest restart after relock. A fresh stage/ARM/START is
 needed. Separate wide QPF/QSF/SDC derives actual PLL and inverted
 HDMI clock. Video-only HDMI profile selects 4:3 and automatic VIC;
 no physical clock, audio or full-system timing signoff.
+
+### M3w3 service characterization (no synthesized change)
+The current HPS data adapter fetches one native 256-bit (16-word) line
+at a time, returning 16-bit beats. A 360-word row at aligned bases
+alternates native offsets 0 and 8. Fixed Q32 boundaries duplicate reads
+in offset-8 rows; optional initial shorter aligned burst is an
+optimization candidate, not part of the current hardware. The test
+fixture now measures separate wait and read-response latency with a
+strict per-frame deadline; 9/13 synthetic profiles pass, 4 observed
+video deadline misses, no true HPS service bound.

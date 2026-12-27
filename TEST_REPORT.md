@@ -2142,3 +2142,31 @@ and board pin test passed. No new physical constraints claimed.
 - Fresh complete `python3 Tools/test_hack_rtl.py` exited 0
   (including legacy 6,300,030 RGB/burst raster checks and top-wide
   regression). No new physical result inferred from this rerun.
+
+## 2026-12-27 M3w3 — synthetic Q32 service margin
+- RED unknown --wait-cycles argument, GREEN range/profile validation and
+  exact delay measurement in existing wide fixture. D+phase+2 observed
+  cycles per native acceptance, wait bound 0..6 phases per seven; default
+  D4/W2 unchanged. All strict raster/ownership/audio/sprite assertions
+  remain enabled. Parser tests 4 methods, 13 malformed-report subcases,
+  all PASS; unexpected simulation/compile errors are not service results.
+- 13 strict profiles, 9 all-frame PASS, 4 explicit video deadline misses.
+  Per-case command exit nonzero on deadline failure. Full matrix in
+  Spec/atlas_video_720_profile.md. At W2 D11 response 13–19 cycles
+  (260–380ns); 345600 hits/0 misses stress, D12 response 14–20 cycles,
+  267732/77868 though all 172800 words returned. D16/20 fail stress,
+  D32 fails idle-contender color. All observed failures were video,
+  not PCM/data faults before simulation stopped. No physical
+  HPS service-time guarantee or hardware timing change.
+- W6/D4 passed with fixed observed 6-cycle read response because only
+  phase 0 accepts; deliberately correlated periodic service fixture,
+  not a monotonic worst-case proof.
+- Reproduce with `python3 Tools/atlas_ddr_margin.py NEW_DIR --run --jobs 4`;
+  `python3 Tools/test_atlas_ddr_margin_report.py`.
+- Fresh unchanged default 512×256/Q16 CLI regression exit0:
+  5,568,435 raster checks, 524,288 logical pixels, all four frames
+  131,072 hits/0 misses, 12,900 PCM checks, 155,633 native reads.
+- PDF refreshed from current source: 172 pages, 58 Mermaid vector
+  diagrams plus four embedded IEC SVG drawings, 234 PDF bookmarks,
+  all 226 relative links checked, all pages rendered/inspected and
+  new PLL/margin pages 60–63 reviewed at higher resolution.
