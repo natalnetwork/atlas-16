@@ -13,6 +13,7 @@ lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 | M4a | Hack+ maskierbarer Interrupt-Controller, präziser CPU-Kontext Entry/Return, VBlank/Blitter, Timer, Sound/I/O nach Geräteabnahme; Classic unverändert | M4a1–3 Controller/CPU/MMIO/Timer/VBlank/Blitter logisch PASS; Audio/I/O und physische Abnahme offen; siehe Doc/HACK_PLUS_IRQ_PLAN.md |
 | M5 | Boot, ABI, HAL, Kernel auf Hack+; HPS nur Helfer; IRQ-ABI Voraussetzung | M5a Kaltstart, M5b Tastatur-/Timer-HAL, M5c sektorweises Lesen simulativ PASS; Dateisystem/Kernel offen (Software/os/README.md) |
 | M6 | CLI, Dateisystem, Programme, Ereignisse | M6a–M6c3b lesende native CLI logisch PASS; funktionaler OS-Runtime 0.2 mit echter Gast-ROM PASS; M6p1/M6p2 ATX1-Interpreter CPU-RTL PASS; M6p3 RUN-Shell und Runtime 0.3 funktional PASS, Schreiben offen (Doc/ATLAS_CLI_PLAN.md) |
+| M6n | Priorität: Ethernet/Internet und native AtlasOS-Entwicklerkonsole; integrierter Assembler/Disassembler, HPS-Socket-Transport, DNS, TCP, SSH/TLS; Classic unverändert | geplant; nach stabiler Hardware, Tastatur-/Dateisystemintegration vor GUI/BASIC/Writer vorziehen |
 | M7 | Graphics Library, Window Manager, Window Toolkit, Desktop | M7a1 RGB332/Clipping-Referenzmodell PASS; native Grafikprimitiven, Present und GUI offen |
 | M8 | eigener Atlas BASIC Interpreter/VM, IDE; dokumentierter GFA-kompatibler Teilumfang | offen |
 | M9 | Systemprogramme, Diagnose, Beispielsoftware | offen |
@@ -144,3 +145,46 @@ M3h4k: RBF compression conversion and image-specific runner hardened;
 new cold boot evidence, read-only identity and physical scan pending.
 M3h4l: physical dedicated HPS DDR scan PASS (four patterns, 0 errors).
 M3h5e: full native ROM boot tool source and logical tests PASS; actual full fit pending.
+
+
+## M6n — vorgezogene Netzwerkfunktionen
+Netzwerkzugang ist ein Kernziel vor der weiteren Desktopentwicklung.
+Der DE10-Nano nutzt seinen vorhandenen HPS-Ethernet-Controller und
+Linux-Netzwerkstack (physische Ethernet-Verbindung separat von
+Atlas-CPU-Netzwerkzugang). Kein zweiter paralleler Ethernet-MAC
+im FPGA und keine neue elektrische I/O-Belegung erforderlich.
+AtlasOS, Terminal, Textdarstellung und Anwendungen bleiben native
+Hack+-Programme. HPS übernimmt IP/DHCP/DNS und Socket-Transport
+statt komplexer TCP/IP-Implementierung in der 16-Bit-CPU.
+
+- M6n1: versionierte, separat abgegrenzte Host/Guest-ABI; Discovery,
+  link status, bounded request/response transport, ownership,
+  timeout/cancel/reset, Classic-isolation. Reservierte Register erst
+  nach Prüfung der kanonischen CPU-Map und HPS-Apertur zuweisen.
+- M6n2: native AtlasOS-Socket-HAL und HPS-Service, kontrolliertes
+  Connect/Send/Receive/Close mit bounded lengths und backpressure;
+  zunächst Offline-/Loopback-Fixture und echte CPU-/RTL-Co-Simulation,
+  danach LAN-Verbindung auf dem geprüften Board.
+- M6n3: native AtlasOS-Entwicklerkonsole, keine separate Hardware.
+  Native Kommandos ASSEMBLE und DISASSEMBLE (Hack/Hack+, exakte
+  Syntax/Adressgrenzen, Ausgabe als Dateien), Dateiverwaltung
+  und RUN; Test mit bekannten und ungültigen Quell-/Maschinenwörtern
+  sowie Roundtrip. Frühzeitig EDIT als schlichter Texteditor.
+  Natives Terminal mit UART und VT100/ANSI-Teilumfang, gepufferter
+  Tastatur/Display-Ausgabe, ausgehenden TCP-/SSH-Verbindungen.
+  SSH über gepflegten HPS-Client mit Host-Key-Prüfung, keine
+  Klartext-Credentials im ROM; Terminal und Kommandos laufen
+  auf AtlasOS, HPS liefert Netzwerk-/Kryptotransport. Telnet
+  nur explizit für nicht sensible Testverbindungen.
+- M6n4: native Netzwerk-Diagnose und Text-Internetclient,
+  DNS-Fehler, HTTPS über HPS mit Zertifikatsprüfung, keine
+  beliebigen Host-Shell-Kommandos. Keine externen Zugriffe oder
+  Portfreigaben als Default. Netzwerktests mit lokaler Gegenstelle
+  vor einem ausdrücklich gewählten öffentlichen Ziel.
+
+Abnahme: reproduzierbare Host-/RTL-Tests, keine unkontrollierten
+RAM-/MMIO-Zugriffe, kein Netzwerkservice im Classic-Modus,
+physischer Fit/Timing/CDC plus realer LAN-Test. M6n vor M7–M9
+priorisieren, sobald das gebootete Grundsystem stabil ist. Reine
+Projektplanung; keine Netzwerkfähigkeit oder Hardwareabnahme
+vorwegnehmen.

@@ -225,3 +225,19 @@ with four zero-error patterns and successful revoke. M3h5e full
 profile transport distinct from scanner: image/boot/owner pinning,
 stable read-only ATD1 probe, fixed native guest ROM, explicit
 hold and revoke; no generic DDR mapping. Full-board fit pending.
+
+## M6n — planned native network interface
+AtlasOS keeps application and terminal execution on the guest CPU.
+The existing HPS Ethernet and maintained OS socket stack implement
+network transport through a bounded, versioned, separate request/
+response protocol. Reuse the proven ownership/session/backpressure
+principles of the sector path, not its storage operation register
+semantics. No raw device or arbitrary host command passthrough;
+network-facing host service disabled outside its authorized session.
+TCP/DNS and later validated TLS/SSH use HPS libraries. The terminal
+is guest software, with native assembler/disassembler, RUN, text
+editor and file commands; no separate hardware terminal. SSH client
+uses HPS transport with host-key verification. Classic has
+no visible extension or external network access. No hardware MAC
+duplication, pin changes, address assignments, or implemented API
+are implied by this design plan.

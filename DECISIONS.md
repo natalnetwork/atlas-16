@@ -107,3 +107,13 @@ guest-requested file path or resize.
 - Full first-boot session uses an embedded reviewed native ROM,
   not arbitrary executable input; keep read-only probe separate
   and require explicit revoke.
+
+## 2026-12-26 — M6n early networking
+Prioritize Ethernet/Internet and a compact Atlas terminal after
+stable physical boot and essential input/filesystem services,
+before additional desktop/BASIC/Writer work. Prefer the already
+present HPS Ethernet and a narrow socket service, with native
+AtlasOS client/terminal. The terminal is native AtlasOS software, not additional hardware.
+Integrate file operations, text editing, Hack/Hack+ assembler and
+disassembler, RUN and outbound SSH as a developer console. No external service exposure
+or new FPGA networking registers approved by this planning alone.
