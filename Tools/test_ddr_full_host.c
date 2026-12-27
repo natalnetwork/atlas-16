@@ -30,6 +30,9 @@ static atlas_ddr_window_proof proof(void){return(atlas_ddr_window_proof){0x30000
 int main(void){
  fixture f=fresh();atlas_ddr_full_session s=ATLAS_DDR_FULL_SESSION_INIT;atlas_ddr_window_proof p=proof();uint16_t words[]={42,0xec10,123,0xe308};
  CHECK(atlas_ddr_full_load(&s,words,4,true)==ATLAS_LOAD_HOLD_UNCONFIRMED&&f.writes==0);
+ atlas_ddr_diag_result probe=atlas_ddr_full_probe(bus(&f));CHECK(probe==ATLAS_DDR_OK&&f.writes==0);
+ f.base=1;CHECK(atlas_ddr_full_probe(bus(&f))==ATLAS_DDR_BUSY&&f.writes==0);f.base=0;
+ f.flags|=ACTIVE;CHECK(atlas_ddr_full_probe(bus(&f))==ATLAS_DDR_BUSY&&f.writes==0);f=fresh();
  f.profile=0x44445200;CHECK(atlas_ddr_full_arm(&s,bus(&f),p,3)==ATLAS_DDR_ABI_MISMATCH&&f.writes==0);
  f=fresh();p.no_map=false;CHECK(atlas_ddr_full_arm(&s,bus(&f),p,3)==ATLAS_DDR_PROOF_MISSING&&f.writes==0);p=proof();
  CHECK(atlas_ddr_full_arm(&s,bus(&f),p,3)==ATLAS_DDR_OK&&f.arms==1&&s.reservation_required&&f.starts==0);

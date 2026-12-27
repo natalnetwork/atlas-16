@@ -142,3 +142,5 @@ only after diagnostic gate.
 
 M3h4k: RBF compression conversion and image-specific runner hardened;
 new cold boot evidence, read-only identity and physical scan pending.
+M3h4l: physical dedicated HPS DDR scan PASS (four patterns, 0 errors).
+M3h5e: full native ROM boot tool source and logical tests PASS; actual full fit pending.

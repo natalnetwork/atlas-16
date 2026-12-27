@@ -302,3 +302,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - M7a1: Atlas Graphics Library bounded RGB332 rectangle fill planner,
   clip/packing oracle and proposed double-buffer ranges.
+
+- M3h4l: real dedicated HPS DDR3 full scan passed all four patterns.
+- M3h5e: distinct full-profile read-only probe and guarded fixed
+  native ROM runner; separate sound genvar declarations.

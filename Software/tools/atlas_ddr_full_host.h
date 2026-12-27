@@ -14,6 +14,9 @@ typedef struct {
 } atlas_ddr_full_session;
 #define ATLAS_DDR_FULL_SESSION_INIT {0}
 
+/* Read-only, stable closed ATD1 proof; does not authorize writes. */
+atlas_ddr_diag_result atlas_ddr_full_probe(atlas_sector_bus bus);
+
 atlas_ddr_diag_result atlas_ddr_full_arm(atlas_ddr_full_session *s,atlas_sector_bus bus,atlas_ddr_window_proof proof,unsigned polls);
 atlas_ddr_diag_result atlas_ddr_full_start(atlas_ddr_full_session *s,unsigned polls);
 atlas_load_result atlas_ddr_full_load(atlas_ddr_full_session *s,const uint16_t *words,size_t count,bool release);

@@ -219,3 +219,9 @@ at word bases 0x10000/0x20000, distinct from Classic/Hack+ mono.
 Clip before address arithmetic, preserve neighboring pixels and
 serialize odd-left bank RMW with aligned blitter FILL. No implicit
 frame flip: native ownership, busy/error and frame commit follow.
+
+M3h4l dedicated guarded HPS DDR3 path verified on actual hardware
+with four zero-error patterns and successful revoke. M3h5e full
+profile transport distinct from scanner: image/boot/owner pinning,
+stable read-only ATD1 probe, fixed native guest ROM, explicit
+hold and revoke; no generic DDR mapping. Full-board fit pending.

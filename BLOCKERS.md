@@ -221,3 +221,11 @@ reservation and closed mailbox state remain prerequisites.
 M7a1: reference geometry model passes; actual native bank/BLIT
 sequence, busy/error handling, frame ownership and physical
 graphics testing remain open.
+
+M3h4l: standalone physical HPS DDR3 scan PASS, zero errors and
+successful revoke. Full-board fit/pin/timing still essential.
+
+M3h5e: full boot tool source and unpinned build tested; actual
+full configuration digest, physical fit and operating/ATD1
+mailbox evidence required before any writable full mailbox.
+Interactive HPS input and media service not yet included.

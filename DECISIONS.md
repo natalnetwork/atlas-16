@@ -100,3 +100,10 @@ guest-requested file path or resize.
 - M7a1: a constrained RGB332 software surface contract, half-open
   rectangle clipping and exact packed-word boundaries. Odd x handled
   by serialized edge RMW and aligned blitter; no new hardware opcode.
+
+- Dedicated physical DDR proof is not full build acceptance. Retain
+  no-map reservation after revoke; new complete image must be
+  independently fitted, pinned and probed.
+- Full first-boot session uses an embedded reviewed native ROM,
+  not arbitrary executable input; keep read-only probe separate
+  and require explicit revoke.

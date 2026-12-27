@@ -700,3 +700,17 @@ strip and aligned BLIT_FILL with protected right neighbor.
 122 pixel-differential rendering cases, exact bank/word and RGB
 tests PASS. Host model only; native graphics primitive, surface
 ownership and frame-boundary present follow. No physical RAM claim.
+
+## 2026-12-27 — M3h4l actual HPS DDR3 diagnostic PASS
+Cold boot with compressed FPP x32, real HDMI diagnostic, exclusive
+live 128MiB, FPGA operating, closed mailbox PASS. Four full patterns
+written and verified (268,435,456 words each) with zero errors;
+explicit revoke successful. Full-board fit and ROM boot still open.
+
+## M3h5e — protected full-board physical boot tool source
+Distinct full ATD1 read-only probe, pinned boot UUID/RBF/owner
+checks and fixed actual native ROM boot path. Non-ARM refusal,
+host lifecycle and C/RTL synthetic DDR co-sim pass; ARM static
+cross-builds pass with no live access. Quartus genvar compatibility
+patch in sound source validated in 18114 sound RTL checks.
+Full-board real fit, new RBF pin and actual boot remain pending.

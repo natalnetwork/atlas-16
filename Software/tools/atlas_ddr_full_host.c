@@ -26,6 +26,20 @@ static bool active(uint32_t profile,uint32_t status){
     return (profile&0xffffff00u)==0x41544400u&&(status&(ACTIVE|VERIFIED|REJECT|HOLD|TRANSITION|STAGED))==(ACTIVE|VERIFIED);
 }
 
+atlas_ddr_diag_result atlas_ddr_full_probe(atlas_sector_bus bus){
+    if(!bus.read)return ATLAS_DDR_ARGUMENT;
+    uint32_t first_profile=0,first_status=0;
+    for(unsigned i=0;i<3;i++){
+        uint32_t profile,status,base;
+        atlas_ddr_diag_result r=state(bus,&profile,&status);
+        if(r!=ATLAS_DDR_OK)return r;
+        if(bus.read(bus.context,LINE_BASE,&base))return ATLAS_DDR_LINK_ERROR;
+        if(!closed(profile,status)||(status&REJECT)||base!=0)return ATLAS_DDR_BUSY;
+        if(i&&(profile!=first_profile||status!=first_status))return ATLAS_DDR_BUSY;
+        first_profile=profile;first_status=status;
+    }
+    return ATLAS_DDR_OK;
+}
 atlas_ddr_diag_result atlas_ddr_full_arm(atlas_ddr_full_session *s,atlas_sector_bus bus,atlas_ddr_window_proof proof,unsigned polls){
     if(!s||s->phase!=EMPTY||!bus.read||!bus.write||!polls||proof.size_bytes!=0x08000000u||proof.byte_base%32u||proof.byte_base>0x38000000u)return ATLAS_DDR_ARGUMENT;
     if(!proof.kernel_reserved||!proof.no_map||!proof.exclusive_owner||!proof.bridge_ready||!proof.firmware_clear||!proof.verified_bitstream)return ATLAS_DDR_PROOF_MISSING;

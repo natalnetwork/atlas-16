@@ -938,3 +938,25 @@ comparisons against per-pixel independent oracle), exact pixel-word,
 bank boundary, RGB332 quantization, odd-left stripe plan, right
 tail preservation, invalid surfaces/dimensions and no-op clipping.
 No hardware execution, MMIO, timing or physical DDR writes.
+
+## 2026-12-27 M3h4l — physical standalone DDR3 PASS
+Live guarded R2 full four-pattern DDR scan: 268,435,456 16-bit
+words written and verified, zero errors (terminal_result 9).
+Revoke result 0, boot-profile reservation retained. Real HDMI,
+FPGA manager operating, all bridges enabled and fresh verified
+128 MiB no-map reservation outside Linux RAM. This verifies the
+dedicated physical memory path; no full-board timing/OS/AV claims.
+
+## M3h5e — full profile transport/ROM boot staging
+RED missing full read-only probe and full CLI. GREEN 53 host
+lifecycle/fault checks, 66 profile mux checks, 433 actual
+C/Avalon/CPU/guard/synthetic DDR checks (380 reads, 36 writes).
+Both probe and optional fixed-ROM command-line builds reject
+non-ARM targets and wrong scopes; diagnostic CLI regression PASS.
+Native ROM header exact deterministic 11512 words, little-endian
+SHA256 d2f971d9cefcc09330e8787f4a212597f4c382e756e516eb79847835e355604b;
+ARMv7 static unpinned builds -Wall -Wextra -Werror PASS. No live
+MMIO attempted by these binaries. Quartus Standard reported a
+sound_chip genvar syntax error; separate declarations were
+applied, actual sound RTL regression 18,114 checks PASS. Actual
+Quartus recompile still pending.

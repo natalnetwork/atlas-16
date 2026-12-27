@@ -41,7 +41,8 @@ module sound_chip (
     wire [25:0] pcm_mem_addr;
     wire unused_write;
     wire [15:0] unused_wdata;
-    generate for(genvar ch=0;ch<4;ch=ch+1)begin : voices
+    genvar ch;
+    generate for(ch=0;ch<4;ch=ch+1)begin : voices
         localparam integer BASE=16+6*ch;
         wire ctrl_we=reg_write&&reg_addr==8'(BASE+5);
         atlas_pcm_voice pcm(.clk(clk),.rst(rst),.start(ctrl_we&&reg_data[0]),
@@ -85,7 +86,8 @@ module sound_chip (
 
     logic [15:0] sq_count[0:1];
     logic [1:0] sq_phase;
-    generate for(genvar sq=0;sq<2;sq=sq+1)begin : psg
+    genvar sq;
+    generate for(sq=0;sq<2;sq=sq+1)begin : psg
         always_ff @(posedge clk)begin
             if(rst||regs[sq*2]==0)begin sq_count[sq]<=0;sq_phase[sq]<=0;end
             else if(sq_count[sq]==0)begin sq_count[sq]<=regs[sq*2]-16'd1;sq_phase[sq]<=~sq_phase[sq];end
@@ -98,7 +100,8 @@ module sound_chip (
     wire signed [8:0] centered[0:3];
     wire signed [8:0] pcm_volume[0:3];
     wire signed [17:0] product[0:3];
-    generate for(genvar v=0;v<4;v=v+1)begin : scale
+    genvar v;
+    generate for(v=0;v<4;v=v+1)begin : scale
         assign centered[v]=$signed({1'b0,voice_sample[v]})-9'sd128;
         assign pcm_volume[v]=$signed({1'b0,regs[20+6*v][7:0]});
         assign product[v]=centered[v]*pcm_volume[v];

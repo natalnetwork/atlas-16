@@ -626,3 +626,44 @@ The pinned MiSTer-derived kernel binary, source provenance and
 license notices must not be renamed or falsified. Offline rootfs
 patching changes only expected text metadata, not authenticated
 boot markers, SSH keys, credentials, or device configuration.
+
+## M3h4l — physical dedicated DDR3 diagnostic PASS
+
+The compressed FPP x32 standalone diagnostic configured the
+physical DE10-Nano, showed live HDMI WAIT FOR HPS START and passed
+fresh Linux boot/reservation/bridge identity and read-only mailbox
+checks. The guarded full physical 128 MiB scan finished all four
+address/complement patterns: 268,435,456 words written and the
+same count verified, zero errors; explicit revoke succeeded and
+the exclusive Linux reservation remained retained. No raw SD card
+or Linux RAM access was required. This is physical proof of the
+dedicated HPS DDR diagnostic/backend path, **not** of full-system
+timing, color under load, CPU boot or audio. A new complete FPGA
+image must pass its own fit, operating/identity and reservation
+gates.
+
+## M3h5e — native fixed-ROM full-board tool (not yet released)
+
+`Software/tools/atlas_ddr_full_mmio.c` provides distinct
+`--inspect-full-mailbox BOOT-ID EXPECTED-RBF-SHA256` and an
+optional compiled `--boot-confirmed-full BOOT-ID SHA --start-guest`
+mode. Both require exact reviewed kernel, owner, no-map reservation,
+bridges operating, pin-matched bitstream digest and actual boot
+UUID, no other memory users, and exclusive lock. First read-only
+stable closed ATD1 identity must pass; the DDR1 diagnostic is
+rejected. Only the full executable includes writable command
+and ROM transfer paths, restricted to the exact 128 MiB base,
+fixed embedded ROM addresses/data and the known ARM/START/LOAD/
+RUN/REVOKE commands. Nothing maps DDR data. An unpinned test build
+cannot pass the live digest check. Generate the reviewed native
+ROM header via `python3 Tools/build_full_boot_rom_header.py out.h`.
+The actual shell-run ROM is 11512 words; no arbitrary host file
+execution. First boot observes the guest screen for up to 600s
+or Enter, then revokes. Keyboard/sector service for interactive
+physical use remains a separate next gate. The source does not
+authorize physical testing before full fit and same-boot evidence.
+
+The sound module's inline genvar declarations have been split into
+equivalent module-scope declarations for Quartus Standard grammar
+compatibility; the sound RTL regression remains pass. Real Quartus
+compilation still needs confirmation.
