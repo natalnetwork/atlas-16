@@ -277,3 +277,10 @@ use 10/9 bits and blitter size bounds 720/480 in the
 wide compile-time profile. Physical board still default
 legacy until timing/PLL/HDMI verified. Classic 512×256
 SCREEN and KBD remain unchanged.
+
+M3w2: no new guest/HPS addresses. Wide board host DDR
+ARM/START is additionally inhibited until the pixel PLL
+is qualified; lock loss clears staged capability, holds
+guest and revokes through existing drain status. It does
+not change bank-window capacity, allocation, or authorize
+access to unreserved DDR. Legacy profile ready is tied high.

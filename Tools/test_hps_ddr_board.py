@@ -59,6 +59,12 @@ def main():
         d=Path(d)
         for name in ('tb_ddr_host_control','tb_ddr_diag_core'):
             out=d/(name+'.vvp');subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-s',name,'-o',str(out),*map(str,base),str(hw/(name+'.sv'))],check=True);subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(out)],check=True)
+        # Real guard/backend/bridge with separate clock qualification.
+        name='tb_hps_wide_clock'
+        out=d/(name+'.vvp')
+        subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-s',name,'-o',str(out),
+          *map(str,base),str(fullpath),str(hw/(name+'.sv'))],check=True)
+        subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(out)],check=True)
         # Private stub from the actual port declarations only; no vendor
         # RTL simulation, no public generated-IP file, no FPGA fit claim.
         stub=d/'atlas_ddr_hps_stub.v';stub.write_text('module atlas_ddr_hps(\n'+',\n'.join(f'{direction} wire '+(f'[{width-1}:0] ' if width>1 else '')+name for name,(direction,width) in real.items())+'\n); endmodule\n')
@@ -72,4 +78,10 @@ def main():
         compile=subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-I',str(hw),'-DATLAS_BEHAVIORAL_XSD_PHY','-s','atlas_hps_ddr_board_top','-Patlas_hps_ddr_board_top.ENABLE_HDMI_AUDIO=1','-o',str(d/'full-board-av.vvp'),str(stub),str(fullpath),*map(str,sources),str(hw/'video_selftest/atlas_diag_hdmi_init.sv'),str(hw/'sim/atlas_audio_pll_fixture.sv')],text=True,capture_output=True,check=True)
         assert not re.search(r'Port \d+ .*expects|not a port|Padding|Pruning',compile.stderr),compile.stderr
         print('PASS optional AV board source elaborates with generated HPS interface and explicit simulation-only PLL fixture; NO real PLL or fit')
+        compile=subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-I',str(hw),'-DATLAS_BEHAVIORAL_XSD_PHY',
+            '-s','atlas_hps_ddr_board_top','-Patlas_hps_ddr_board_top.WIDE_720=1','-o',str(d/'full-board-wide.vvp'),
+            str(stub),str(fullpath),*map(str,sources),str(hw/'video_selftest/atlas_diag_hdmi_init.sv'),str(hw/'sim/atlas_pixel_pll_fixture.sv')],
+            text=True,capture_output=True,check=True)
+        assert not re.search(r'Port \d+ .*expects|not a port|Padding|Pruning',compile.stderr),compile.stderr
+        print('PASS 720x480 board source elaborates with exact HPS interface and simulation-only pixel PLL fixture; NO real PLL or fit')
 if __name__=='__main__':main()

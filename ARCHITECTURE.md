@@ -538,3 +538,15 @@ snapshot on accepted terminal edge. Static structural feedback
 through mutually exclusive priority branches was removed by
 separate read, release, completion offer expressions and ready/
 accepted verdicts. Flattened zero combinational SCCs verified.
+
+### M3w2 — opt-in 27 MHz full-board clock profile
+The full board wrapper now takes WIDE_720 (default 0), binds
+a generated Cyclone V PLL in the wide branch, qualifies lock
+on the 50 MHz system clock (four-edge pulse stretch, two-stage
+synchronizer), passes the qualified clock to the core and host
+control. Loss revokes and drains both the actual DDR guard and
+client bridge without resetting the HPS Avalon transport. No
+automatic guest restart after relock. A fresh stage/ARM/START is
+needed. Separate wide QPF/QSF/SDC derives actual PLL and inverted
+HDMI clock. Video-only HDMI profile selects 4:3 and automatic VIC;
+no physical clock, audio or full-system timing signoff.

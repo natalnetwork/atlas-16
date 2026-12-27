@@ -39,7 +39,7 @@ module atlas_hps_ddr_diag_core #(
     wire [15:0] first_expected,first_actual,last_expected,last_actual;
     wire [31:0] words_written,words_verified,errors;
     wire backend_fault=guard_config_rejected;
-    atlas_ddr_host_control control(.clk(clk),.port_rst(port_rst),.host_addr(host_addr),.host_wdata(host_wdata),.host_write(host_write),.host_read(host_read),
+    atlas_ddr_host_control control(.clk(clk),.port_rst(port_rst),.clock_ready(1'b1),.host_addr(host_addr),.host_wdata(host_wdata),.host_write(host_write),.host_read(host_read),
         .core_rdata(core_rdata),.host_rdata(host_rdata),.core_write(core_write),.core_read(core_read),
         .guard_enabled(guard_enabled),.guard_quiescent(guard_quiescent),.guard_config_rejected(guard_config_rejected),.client_drained(client_drained),
         .hps_ready(hps_ready),.cfg_verified(cfg_verified),.enable_request(enable_request),.quiesce_request(quiesce_request),.client_hold(client_hold),.cfg_base_line(cfg_base_line));

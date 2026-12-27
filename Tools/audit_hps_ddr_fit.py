@@ -61,10 +61,11 @@ def hps_rows_from_csv(margin):
     req(rdr.fieldnames==['Path','Setup Margin','Hold Margin'],'bad HPS timing header')
     return [(r['Path'],r['Setup Margin'],r['Hold Margin']) for r in rdr]
 
-def review(archive,external_margin=None,full=False):
+def review(archive,external_margin=None,full=False,wide=False):
+    full=full or wide
     reference={n:(ball,d,io.casefold()) for n,ball,d,io in pinrows(REFERENCE.read_text()) if n.startswith('HPS_')}
     if full:
-        rev,top='atlas_hps_full_fit','atlas_hps_ddr_board_top'
+        rev,top=('atlas_hps_wide_fit' if wide else 'atlas_hps_full_fit'),'atlas_hps_ddr_board_top'
         with (ROOT/'Hardware/hps_ddr_board/full_board_fpga_pin_manifest.csv').open() as f:
             fpga={r['port']:(r['pin'].removeprefix('PIN_'),'bidir' if r['direction']=='inout' else r['direction'],r['io_standard'].casefold()) for r in csv.DictReader(f)}
         count=52
@@ -99,17 +100,31 @@ def review(archive,external_margin=None,full=False):
         req(actual==expected,'missing physical pin(s)')
         clocks={}
         sta=report('sta.rpt')
+        pixel_names=[]
         for l in sta.splitlines():
             x=[t.strip() for t in l.split(';')]
-            if len(x)<6 or x[1] not in ('sys_clk','clk_25','hdmi_fwd') or x[2] not in ('Base','Generated'):continue
-            n,k,period,hz=x[1:5];req(n not in clocks,'ambiguous clock '+n);rate=50 if n=='sys_clk' else 25
-            req(float(period)==1000/rate and re.fullmatch(rf'{rate}(?:\.0+)? MHz',hz),'incorrect clock rate '+n);clocks[n]=rate
-        req(set(clocks)=={'sys_clk','clk_25','hdmi_fwd'},'missing system/HDMI clocks')
+            if len(x)<6 or x[2] not in ('Base','Generated'):continue
+            n,k,period,hz=x[1:5]
+            is_pixel=('wide_pixel' in n and 'pll' in n) if wide else n=='clk_25'
+            if n not in ('sys_clk','hdmi_fwd') and not is_pixel:continue
+            req(n not in clocks,'ambiguous clock '+n)
+            rate=50 if n=='sys_clk' else (27 if wide else 25)
+            m=re.fullmatch(r'(\d+(?:\.\d+)?) MHz',hz)
+            req(k==('Base' if n=='sys_clk' else 'Generated'),'unexpected clock derivation '+n)
+            if wide:
+                req(m is not None and abs(float(m[1])-rate)<=0.01 and abs(float(period)-1000/rate)<=0.010,'incorrect clock rate '+n)
+            else:
+                req(float(period)==1000/rate and m is not None and float(m[1])==rate,'incorrect clock rate '+n)
+            clocks[n]=rate
+            if is_pixel:pixel_names.append(n)
+        req(len(pixel_names)==1,'missing or ambiguous pixel PLL/divider clock')
+        pixel=pixel_names[0]
+        req(set(clocks)=={'sys_clk',pixel,'hdmi_fwd'},'missing system/HDMI clocks')
         timing=report('sta.summary')
         rows=re.findall(r"^Type\s*:\s*(.*?) Model (Setup|Hold|Recovery|Removal|Minimum Pulse Width) '([^']+)'\s*\nSlack\s*:\s*(\S+)\s*\nTNS\s*:\s*(\S+)",timing,re.M)
         req(len(rows)==len(re.findall(r'^Type\s*:',timing,re.M)),'unparsed timing entries')
         values={}
-        required={(c,k,n) for c in CORNERS for k,domains in [('Setup',tuple(clocks)),('Hold',tuple(clocks)),('Recovery',('sys_clk','clk_25')),('Removal',('sys_clk','clk_25')),('Minimum Pulse Width',('sys_clk','clk_25'))] for n in domains}
+        required={(c,k,n) for c in CORNERS for k,domains in [('Setup',tuple(clocks)),('Hold',tuple(clocks)),('Recovery',('sys_clk',pixel)),('Removal',('sys_clk',pixel)),('Minimum Pulse Width',('sys_clk',pixel))] for n in domains}
         for corner,kind,domain,slack,tns in rows:
             key=corner,kind,domain;req(key not in values,'duplicate timing entry');values[key]=finite_nonnegative(slack);req(float(tns)==0,'nonzero TNS '+str(key))
         req(required<=set(values),'incomplete FPGA timing corners')
@@ -124,9 +139,9 @@ def review(archive,external_margin=None,full=False):
             req(hps is None or hps==csv_hps,'HPS CSV conflicts with same-build STA summary')
             if hps is None:hps=csv_hps
         req(hps is not None,'missing HPS SDRAM timing margins in report or CSV')
-        result={'status':'critical_report_review_only','revision':rev,'fpga_pins':count,'hps_pins':120,'timing_checks':len(values),'hps_margin_rows':len(hps),'hps_margin_source':'same-build sta.rpt' if native else 'CSV','min_hps_setup_ns':min(x[0] for x in hps.values()),'min_hps_hold_ns':min(x[1] for x in hps.values() if x[1] is not None),'min_fpga_setup_ns':min(v for (_,k,d),v in values.items() if k=='Setup' and d in clocks),'min_fpga_hold_ns':min(v for (_,k,d),v in values.items() if k=='Hold' and d in clocks),'sof_sha256':hashlib.sha256(z.read(sof)).hexdigest(),'physical_access_allowed':False,'requires_ignored_assignments_and_unconstrained_paths_review':True}
+        result={'status':'critical_report_review_only','revision':rev,'pixel_clock_name':pixel,'pixel_clock_mhz':clocks[pixel],'fpga_pins':count,'hps_pins':120,'timing_checks':len(values),'hps_margin_rows':len(hps),'hps_margin_source':'same-build sta.rpt' if native else 'CSV','min_hps_setup_ns':min(x[0] for x in hps.values()),'min_hps_hold_ns':min(x[1] for x in hps.values() if x[1] is not None),'min_fpga_setup_ns':min(v for (_,k,d),v in values.items() if k=='Setup' and d in clocks),'min_fpga_hold_ns':min(v for (_,k,d),v in values.items() if k=='Hold' and d in clocks),'sof_sha256':hashlib.sha256(z.read(sof)).hexdigest(),'physical_access_allowed':False,'requires_ignored_assignments_and_unconstrained_paths_review':True}
         return result
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('report_zip',type=Path);p.add_argument('--hps-margin',type=Path);p.add_argument('--full',action='store_true',help='video-first full-board profile; never diagnostic approval');a=p.parse_args()
-    try:print(json.dumps(review(a.report_zip,a.hps_margin,a.full),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('report_zip',type=Path);p.add_argument('--hps-margin',type=Path);g=p.add_mutually_exclusive_group();g.add_argument('--full',action='store_true',help='video-first full-board profile; never diagnostic approval');g.add_argument('--wide',action='store_true',help='720x480 video-first fit-only profile');a=p.parse_args()
+    try:print(json.dumps(review(a.report_zip,a.hps_margin,a.full,a.wide),indent=2))
     except (ValueError,TypeError,KeyError,IndexError,OSError,zipfile.BadZipFile,RuntimeError) as e:sys.exit(f'FAIL: {e}')

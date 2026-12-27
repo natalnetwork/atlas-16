@@ -461,3 +461,13 @@ CDC, actual full PVT setup/hold and physical stress before
 release. Prior R3 result still awaited. Wide surface
 allocation and software-mode exposure must remain separate
 from legacy to avoid buffer overlap.
+
+M3w2 wide board interface and source/constraints fit-only package
+available, no real vendor PLL yet. Generate in Quartus Lite 25.1
+and send actual generated PLL plus fit/timing reports. 27 MHz
+derived hierarchy, clock phase/uncertainty, lock pulse width,
+CDC synchronizer identification/recovery/removal and all 50↔27
+MHz data paths need review. Do not replace exceptions with broad
+false paths or load bitstreams based on synthetic reports. HDMI
+VIC/receiver geometry, 27 MHz audio N/CTS and physical color-bus
+stress remain open; legacy timing-R3 result still awaited.

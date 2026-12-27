@@ -501,3 +501,14 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   structural feedback with actual terminal masking.
 - 227,565 actual guest/RTL checks; seven full SRAM scans,
   nine wiring mutants and one feedback mutant rejected.
+
+### M3w2 — separate wide full-board fit-only project
+- Opt-in 27 MHz PLL binding, synchronized qualification and
+  guarded DDR revoke/drain without automatic restart.
+- 34-transfer wide video-only ADV7513 configuration, 4:3
+  auto-VIC with HDMI audio disabled.
+- Separate QPF/QSF/SDC, exact original pin assignments,
+  fail-closed derived-PLL/forward-clock Tcl and actual-report
+  audit profile; no Quartus IP or programming file distributed publicly.
+- Portable private fit-only package; actual PLL generation and
+  full physical timing/HDMI acceptance pending.

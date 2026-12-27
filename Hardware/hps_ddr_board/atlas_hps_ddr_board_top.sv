@@ -2,7 +2,7 @@
 // Generated protected HPS system verified separately; actual full-board fit,
 // physical DDR reservation, audio/UART pin validation still required.
 // No raw HPS DDR Avalon port or external XSD pad is exposed.
-module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_LEGACY_GPIO_AUDIO=0) (
+module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_LEGACY_GPIO_AUDIO=0, WIDE_720=0) (
     input wire CLOCK_50,
     input wire [1:0] KEY,
     input wire [3:0] SW,
@@ -77,7 +77,20 @@ module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_L
     wire [31:0] core_rdata,host_core_rdata;
     atlas_ddr_full_profile profile(.client_hold(client_hold),.host_addr(host_addr),
         .cfg_base_line(cfg_base_line),.core_rdata(core_rdata),.host_core_rdata(host_core_rdata));
-    atlas_ddr_host_control control(.clk(CLOCK_50),.port_rst(port_reset_active),.host_addr(host_addr),.host_wdata(host_wdata),.host_write(host_write),.host_read(host_read),
+    wire wide_clk, pixel_clock_ready;
+    generate if(WIDE_720)begin:wide_pixel
+        wire pll_locked;
+        // Real IP only; generate atlas_pixel_pll in Quartus with 50 MHz refclk,
+        // 27 MHz outclk_0, zero phase, 50% duty, rst and locked enabled.
+        atlas_pixel_pll pll(.refclk(CLOCK_50),.rst(!KEY[0]||port_reset_active),
+            .outclk_0(wide_clk),.locked(pll_locked));
+        atlas_pixel_pll_guard qualify(.clk(CLOCK_50),.reset(!KEY[0]||port_reset_active),
+            .locked(pll_locked),.ready(pixel_clock_ready));
+    end else begin:legacy_pixel
+        assign wide_clk=1'b0;
+        assign pixel_clock_ready=1'b1;
+    end endgenerate
+    atlas_ddr_host_control control(.clk(CLOCK_50),.port_rst(port_reset_active),.clock_ready(pixel_clock_ready),.host_addr(host_addr),.host_wdata(host_wdata),.host_write(host_write),.host_read(host_read),
         .core_rdata(host_core_rdata),.host_rdata(host_rdata),.core_write(core_write),.core_read(core_read),
         .guard_enabled(guard_enabled),.guard_quiescent(guard_quiescent),.guard_config_rejected(guard_config_rejected),.client_drained(client_drained),
         .hps_ready(hps_ready),.cfg_verified(cfg_verified),.enable_request(enable_request),.quiesce_request(quiesce_request),.client_hold(client_hold),.cfg_base_line(cfg_base_line));
@@ -92,7 +105,7 @@ module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_L
     wire [1:0] legacy_audio;
     assign GPIO_0_AUDIO=ENABLE_LEGACY_GPIO_AUDIO?legacy_audio:2'bzz;
 
-    assign LED={audio_ready,client_drained,protocol_fault|guard_config_rejected|audio_fault_sticky|hdmi_failed,client_hold,guard_enabled,!port_reset_active};
+    assign LED={audio_ready,client_drained,protocol_fault|guard_config_rejected|audio_fault_sticky|hdmi_failed|!pixel_clock_ready,client_hold,guard_enabled,!port_reset_active};
     atlas_ddr_hps hps_sys(
         .clk_clk(CLOCK_50),.reset_reset_n(KEY[0]),
         .hps_0_f2h_cold_reset_req_reset_n(1'b1),.hps_0_f2h_debug_reset_req_reset_n(1'b1),
@@ -169,7 +182,7 @@ module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_L
         .hps_0_hps_io_hps_io_gpio_inst_GPIO54(HPS_KEY),
         .hps_0_hps_io_hps_io_gpio_inst_GPIO61(HPS_GSENSOR_INT)
     );
-    atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.HDMI_AUDIO_IRQ(ENABLE_HDMI_AUDIO),.PIXEL_PHASE_SHIFT(1)) core(.CLOCK_50(CLOCK_50),.KEY(core_key),.SW(SW),
+    atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.HDMI_AUDIO_IRQ(ENABLE_HDMI_AUDIO),.PIXEL_PHASE_SHIFT(1),.WIDE_720(WIDE_720)) core(.CLOCK_50(CLOCK_50),.CLOCK_27(wide_clk),.CLOCK_27_LOCKED(pixel_clock_ready),.KEY(core_key),.SW(SW),
         .HDMI_TX_CLK(core_pixel_clock),.HDMI_TX_DE(HDMI_TX_DE),.HDMI_TX_HS(HDMI_TX_HS),.HDMI_TX_VS(HDMI_TX_VS),.HDMI_TX_D(HDMI_TX_D),
         .GPIO_0_AUDIO(legacy_audio),.GPIO_1_UART_TX(GPIO_1_UART_TX),.GPIO_1_UART_RX(GPIO_1_UART_RX),.GPIO_1_MIDI_RX(GPIO_1_MIDI_RX),
         .SDRAM_A(),.SDRAM_DQ(),.SDRAM_BA(),.SDRAM_CAS_N(),.SDRAM_RAS_N(),.SDRAM_WE_N(),.SDRAM_CS_N(),.SDRAM_CKE(),.SDRAM_CLK(),.SDRAM_DQM(),
@@ -195,9 +208,31 @@ module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_L
             .ready(audio_ready),.config_ready(hdmi_ready),.clock_ready(clock_ready),.fault_sticky(audio_fault_sticky),.fault_event(audio_fault_event));
         assign hdmi_failed=audio_fault_sticky;
     end else begin: video_only
-        atlas_diag_hdmi_init hdmi(.clk(CLOCK_50),.rst(~KEY[0]),.scl_in(HDMI_I2C_SCL),.sda_in(HDMI_I2C_SDA),
+        atlas_diag_hdmi_init #(.WIDE_720(WIDE_720)) hdmi(.clk(CLOCK_50),.rst(~KEY[0]),.scl_in(HDMI_I2C_SCL),.sda_in(HDMI_I2C_SDA),
             .scl_low(scl_low),.sda_low(sda_low),.ready(hdmi_ready),.failed(hdmi_failed));
         assign audio_ready=1'b0;assign audio_fault_sticky=1'b0;assign audio_fault_event=1'b0;
         assign HDMI_MCLK=1'b0;assign HDMI_SCLK=1'b0;assign HDMI_LRCLK=1'b1;assign HDMI_I2S0=1'b0;
     end endgenerate
+endmodule
+
+
+// Loss of lock (including a pulse between system clocks) withdraws
+// qualification. Stretch loss across four system clocks, then pass that
+// level through two ordinary system-clock synchronizer stages. Never
+// feed an asynchronously clearing flop directly into the HPS request
+// admission logic. Requests accepted before revocation remain owned.
+// This reset reaches core and client hold, not the HPS transport reset.
+// Physical recovery/removal, synchronizer placement and lock behavior
+// are still part of the post-fit board acceptance.
+module atlas_pixel_pll_guard(input logic clk,reset,locked,output logic ready);
+    wire invalid=reset||!locked;
+    (* async_reg = "true" *)
+    logic [3:0] qualified=4'b0;
+    always_ff @(posedge clk or posedge invalid)
+        if(invalid)qualified<=4'b0;
+        else qualified<={qualified[2:0],1'b1};
+    (* async_reg = "true" *)
+    logic [1:0] lock_sync=2'b00;
+    always_ff @(posedge clk) lock_sync<={lock_sync[0],qualified[3]};
+    assign ready=lock_sync[1];
 endmodule

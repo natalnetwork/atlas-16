@@ -6,6 +6,7 @@
 module atlas_diag_hdmi_init #(
     parameter integer HALF_PERIOD=250, // 50 MHz -> 5 us phase advance
     parameter integer WAIT_TICKS=4000,
+    parameter WIDE_720=0, // video-only 480p 4:3 profile
     parameter AUDIO_PROFILE=0 // opt-in stereo LPCM profile, separate audio diagnostic
 )(
     input logic clk,rst,
@@ -25,8 +26,8 @@ module atlas_diag_hdmi_init #(
     logic [15:0] regpair;
     logic [7:0] tx_byte;
     wire tick=divider==HALF_PERIOD-1;
-    wire [5:0] video_index=AUDIO_PROFILE ? index-6'd1 : index;
-    localparam [5:0] LAST_INDEX=AUDIO_PROFILE ? 6'd46 : 6'd30;
+    wire [5:0] video_index=(AUDIO_PROFILE||WIDE_720) ? index-6'd1 : index;
+    localparam [5:0] LAST_INDEX=AUDIO_PROFILE ? 6'd46 : (WIDE_720 ? 6'd33 : 6'd30);
     always_comb begin
     case(video_index)
         6'd0: regpair=16'h9803;
@@ -41,7 +42,7 @@ module atlas_diag_hdmi_init #(
         6'd9: regpair=16'h4110;
         6'd10: regpair=16'h49A8;
         6'd11: regpair=16'h5510;
-        6'd12: regpair=16'h5608;
+        6'd12: regpair=(WIDE_720&&!AUDIO_PROFILE)?16'h5618:16'h5608;
         6'd13: regpair=16'h96F6;
         6'd14: regpair=16'h7307;
         6'd15: regpair=16'h761F;
@@ -60,12 +61,15 @@ module atlas_diag_hdmi_init #(
         6'd28: regpair=16'hDE10;
         6'd29: regpair=16'hE460;
         6'd30: regpair=16'hFA7D;
+        6'd31: regpair=16'h1700; // 4:3 input, passed sync/DE
+        6'd32: regpair=16'h3b00; // auto VIC/pixel repetition
         default: regpair=16'h0000;
     endcase
     // ADV7513 Rev.B programming guide: register fields, tables 55,
     // 62, 65 and main register map. Preserve legacy video-only sequence
     // exactly unless audio is explicitly enabled. Silence packets first;
     // the board wrapper will release this writer only after clock lock.
+    if(WIDE_720&&!AUDIO_PROFILE&&index==0)regpair=16'h4411; // silence audio before video config
     if(AUDIO_PROFILE)case(index)
         6'd0:  regpair=16'h4411; // disable NCTS/audio/audio InfoFrame; AVI on
         6'd32: regpair=16'h0A01; // automatic CTS, I2S, 256fs MCLK

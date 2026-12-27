@@ -1,0 +1,48 @@
+ATLAS16 — 720×480 FIT-ONLY (M3w2)
+==================================
+Separates Experiment, kein Update des bisherigen Timing-R3-Ordners.
+Keine SOF/RBF laden, keine SD-Karte ändern, kein MMIO. Nur Quartus-Fit.
+Kompilieren darf auch ohne angeschlossene DE10-Nano erfolgen.
+
+1. ZIP in einen NEUEN Ordner entpacken, Atlas-16-HPS-Wide-Fit.
+   Das bisherige Atlas-16-HPS-Full-Fit/R3 bleibt unverändert.
+2. In Quartus Prime Lite 25.1 das Projekt atlas_hps_wide_fit.qpf öffnen.
+   FPGA: Cyclone V 5CSEBA6U23I7 (bereits voreingestellt).
+3. Die echte PLL fehlt absichtlich, denn sie muss mit Quartus erzeugt werden.
+   In IP Catalog: Basic Functions / Clocks, PLLs and Resets / PLL /
+   Altera PLL (nicht Audio-PLL, nicht eine Verilog-Taktteiler-Fixture).
+   IP-Variation im Unterordner pll/ mit Modulname atlas_pixel_pll.
+   Referenztakt 50.000 MHz, EIN Ausgang outclk_0 = 27.000 MHz,
+   Phasenverschiebung 0, Tastverhältnis 50%, direkte Kompensation
+   (oder vom IP-Generator passend ausgewiesener Modus), keine dynamische
+   Rekonfiguration, kein Clock-Switchover. rst und locked aktivieren.
+   Generate HDL: Verilog für Synthese. Die tatsächlich erzielten
+   Frequenzen und PLL-Modus notieren. Erforderliche Ports:
+      input refclk, rst; output outclk_0, locked.
+   Die QIP mitsamt allen relativen Vendor-IP-Dateien muss erhalten bleiben.
+   Erwarteter Pfad relativ zum Projekt: pll/atlas_pixel_pll.qip.
+   Falls der Generator die QIP in einem anderen Unterordner erzeugt,
+   NICHT isoliert verschieben: den echten relativen QIP-Pfad in der
+   bestehenden QSF-Zeile anpassen (genau eine pixel-PLL-QIP-Zuweisung).
+   Keine PLL-Quelle durch ein Simulationsmodell ersetzen!
+4. Nach IP-Generierung im Projektordner:
+      quartus_sh --flow compile atlas_hps_wide_fit
+   Bei nicht gefundenem quartus_sh den vollständigen Installationspfad nutzen.
+   Falls Timing/SDC den PLL-Knoten nicht eindeutig erkennt, NICHT die
+   Fehlermeldung oder Constraints auskommentieren. Vollständige Meldungen
+   und die tatsächlich generierte PLL-QIP bzw. report_clocks zurückgeben.
+5. Bei abgeschlossener Kompilierung:
+      zip -r Atlas16-Wide-Fit-Ergebnis.zip output_files_HPS_WIDE pll
+   Bitte Archiv zurückgeben. Noch NICHT programmieren.
+   Das Archiv dient zum Abgleich des tatsächlichen 27-MHz-PLLs, aller
+   Setup-/Hold-/Recovery-/Removal-/Pulse-width-Modelle, der 172 Pins,
+   HPS-DDR-Timingwerte, nicht eingeschränkten Pfade/ignorierten
+   Zuweisungen und CDC. Positive Berichte allein ersetzen keinen
+   späteren physischen Bild- und Lasttest.
+
+Hardware bleibt 50 MHz Systemtakt, neuer 27 MHz Pixel-PLL,
+720×480 aktive Pixel, 858×525 gesamt, ca. 59,94 Hz, 4:3 HDMI.
+Classic 512×256 bleibt im Raster zentriert. Wide Farbmodus nutzt Q32.
+HPS DDR3 mit bewährtem geschützten 128-MiB-Fenster, KEIN externes XSD.
+Video-only: HDMI Audio deaktiviert. PCM-DMA im Core logisch vorhanden.
+Keine direkte DDR-Zugriffsfreigabe aus den Fit-Berichten.

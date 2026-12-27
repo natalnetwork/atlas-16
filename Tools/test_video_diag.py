@@ -50,6 +50,9 @@ def main():
                     subprocess.run([str(v) for v in compiler + ["-g2005-sv", "-s", top,
                         "-Ptb_diag_hdmi_init.AUDIO_PROFILE=1", "-o", binfile] + sources + tb], check=True)
                     subprocess.run([str(v) for v in simulator + [binfile]], check=True)
+                    subprocess.run([str(v) for v in compiler + ["-g2005-sv", "-s", top,
+                        "-Ptb_diag_hdmi_init.WIDE_720=1", "-o", binfile] + sources + tb], check=True)
+                    subprocess.run([str(v) for v in simulator + [binfile]], check=True)
             else:
                 print("PASS board top elaboration only (no Quartus or physical board).", flush=True)
 

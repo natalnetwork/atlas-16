@@ -450,3 +450,13 @@ for existing Timing-R3 and proposed wide profile, no false
 claims. Then wide graphics/OS runtime surface ownership and
 blitter/real physical memory benchmark. Independent NE2000
 M6n2d3b remains queued as documented.
+
+M3w2 720×480 separate video-only board profile, actual generated
+PLL port binding, qualification/revoke and HDMI I2C sequence RTL
+PASS. Private fit-only package can be compiled once its required
+real PLL is generated in Quartus Lite (50→27 MHz). Original R3
+results pending; no wide physical fit yet. Next: actual wide
+TimeQuest reports and CDC path review; if awaiting board data,
+sweep HPS synthetic service latency and resume NE2000 and OS
+steps. Never load any candidate image without positive PVT and
+hardware-gate review.

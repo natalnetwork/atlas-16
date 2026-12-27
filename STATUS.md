@@ -1183,3 +1183,22 @@ zero misses, 5,760 requests/172,800 beats, competitors
 mono both before/after clean. Actual wide blitter full
 172,800-word fill and wide top/guard tests pass. New PLL,
 board profile, HDMI/CDC/full physical timing remain open.
+
+## 2026-12-27 — M3w2 (getrenntes 720×480-Platinen-Fit-Profil)
+WIDE_720 im Board-Wrapper verbindet echten, separat zu generierenden
+50→27 MHz Pixeltakt-PLL. LOCKED über Vierflanken-Qualifikation und
+Zweiflop-Synchronisierer; Verlust widerruft DDR-Freigabe, hält Gast,
+wartet tatsächlichen Guard-/Client-Drain ab, löscht Staging, verhindert
+automatischen Restart. Test realer Guard/Client/Backend inklusive
+angenommenem nativem Write, kurzzeitigem Verlust, ARM/START-Recovery:
+48 Checks, 3 ARM-Pulse, 1 Write. Drei Mutationen (kurzer Lockverlust
+verloren, asynchrone Admission, Staging bei Lockverlust erhalten)
+abgewiesen. HDMI 34 I²C-Transaktionen wide video-only, 4:3/Auto-VIC,
+audio off; alte Sequenzen unverändert. Separates wide QPF/QSF/SDC mit
+real abgeleitetem PLL und invertiertem Ausgang, 52 FPGA-/304 HPS-
+Assignments unverändert. 9 Tcl-Fixture-Fälle, 9 synthetische Wide-
+Fit-Reportfälle, genaue Qsys-99-Port-Elaboration aller Board-Profile
+PASS. Privates Fit-only-ZIP aus exakt bestätigtem Qsys und aktuellem
+RTL, ohne generierten Pixel-PLL oder programmiertes Bitfile. Quartus
+Lite muss reale PLL generieren, anschließend Fit/Timing-Berichte
+überprüfen. Kein Hardware-PASS. Legacy R3 Ergebnis weiterhin offen.

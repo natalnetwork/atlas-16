@@ -8,6 +8,7 @@ module tb_ddr_host_control;
  wire [26:0] cfg_base_line;
  wire guard_enabled,guard_quiescent,guard_config_rejected,port_reset_active;
  reg client_drained=1;
+ wire clock_ready=1;
  reg req_valid=0,req_write=0,rsp_ready=0;reg [25:0] req_addr=0;reg [15:0] req_wdata=0;reg [5:0] req_len=1;
  wire req_ready,rsp_valid,rsp_error,rsp_last;wire [15:0] rsp_data;
  wire [26:0] av_address;wire [7:0] av_burstcount;wire av_read,av_write;wire [255:0] av_writedata;wire [31:0] av_byteenable;

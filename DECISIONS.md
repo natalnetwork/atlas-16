@@ -338,3 +338,16 @@ derive acceptance from the actual peer, not snapshot state or
 ready alone. Verify the flattened hierarchy and reject a mutation
 that reintroduces snapshot-dependent terminal valid. Distinct
 trusted administrative cancellation remains independent.
+
+### M3w2 — actual PLL-generated 27 MHz clock and separate fit
+Do not use a clock-enable or fractional toggling divider as
+a substitute for a real HDMI pixel clock. Cyclone V PLL IP
+must be generated and reviewed in Quartus. Keep legacy QSF/SDC
+unchanged and target 480p 4:3 video-only first. The HPS clock
+interlock revokes and drains, not automatic guest reboot or
+independent transport reset on loss. Synchronize stretched lock
+loss before host arbitration to avoid asynchronous acceptance
+signals. Derive the fitted PLL clock; missing/ambiguous targets
+or wrong period/phase/duty cause a constraint error. No blanket
+false paths; CDC and PVT follow actual fit. Audio transport
+stays simulated until its own 27 MHz N/CTS and physical gates.

@@ -2965,6 +2965,71 @@ der Legacy-Platinenstand bleibt unverändert,
 bis PLL, HDMI-Konfiguration und tatsächliche
 Setup-/Hold-Analyse das größere Profil freigeben.
 
+
+### 7.5.3 Vom 50-MHz-Oszillator zum echten 27-MHz-Pixeltakt
+
+Ein PLL (Phase-Locked Loop, Phasenregelkreis) enthält
+einen Phasen-/Frequenzvergleicher, einen geregelten
+Oszillator und Teiler in Rückkopplung. Im FPGA lässt
+man das Quartus-IP die realen PLL-Parameter wählen,
+statt einen unregelmäßig toggelnden Flipflop als
+vermeintlichen 27-MHz-Takt zu benutzen. Mit
+50 MHz Referenz und 27 MHz Ausgang liegen die
+Perioden bei 20 ns und etwa 37,037 ns.
+
+```mermaid
+flowchart TD
+    OSC["50 MHz Quarzoszillator"] --> SYS["Atlas-System / HPS DDR"]
+    OSC --> PLL["Cyclone V PLL: 27 MHz angefordert"]
+    PLL --> PIX["Pixelregister / 858 x 525 Raster"]
+    PIX --> INV["Invertierter HDMI-Takt"]
+    INV --> ADV["ADV7513"]
+    PLL --> LOCK["LOCKED: pulsgestreckt"]
+    LOCK --> SYNC["2 Systemtakt-Synchronisierer"]
+    SYNC --> HOST["HPS-Hoststeuerung: ARM / START"]
+    HOST --> DRAIN["Guard + Client-Bridge: Drain bei Verlust"]
+```
+
+Der [Board-Wrapper](../Hardware/hps_ddr_board/atlas_hps_ddr_board_top.sv)
+fasst kurze Lock-Verluste in einer vierstufigen
+Kette und synchronisiert die Freigabe über zwei
+weitere Flipflops. Das ergibt nominal sechs
+50-MHz-Flanken bis zur Freigabe bei stabilem LOCKED.
+Die HPS-Transaktionslogik erhält ein synchrones
+Zustandssignal. Bei erkanntem Lock-Verlust wird die
+Gast-CPU gehalten, die DDR-Freigabe widerrufen und
+ein bereits angenommener Speicherzugriff vollständig
+abgewickelt. Das ist kein Rückgängigmachen eines
+Schreibzugriffs: Die Reservierung bleibt bis zum
+Drain erhalten. Eine erneute PLL-Synchronisierung
+allein darf die CPU nicht wieder starten. Der
+[RTL-Versuch](../Hardware/tb_hps_wide_clock.sv)
+zeigt diesen Vorgang mit echtem Guard und Client-Bridge.
+
+Der ADV7513 erhält die 480p-4:3-Einstellung in einer
+34-Schreibtransaktionen umfassenden I²C-Sequenz:
+Audio-/NCTS-Pakete aus, RGB-AVI mit 4:3, automatische
+VIC-Erkennung. Der erwartete Videomodus-Code ist 2;
+die 720×480 Bildpunkte werden im 4:3-Modus nicht
+als quadratische Pixel dargestellt. Erst der
+reale Empfänger bestätigt das Bildformat. Die
+[ADV7513-Primärdokumentation](https://www.analog.com/media/en/technical-documentation/user-guides/adv7513_programming_guide.pdf)
+beschreibt die Register in §§4.3.3, 4.3.4 und 4.3.8.1.
+
+Das getrennte [720×480-Fit-Projekt](../Hardware/hps_ddr_board/START-WIDE-FIT.txt)
+verwendet echte PLL-IP und die aus dem Fit abgeleiteten
+Taktnetz-Constraints, nicht einen simulierten Oszillator.
+Rechenaufgabe: Bei 27 MHz und 858×525 Raster ergeben
+sich 27.000.000/(858×525) ≈ 59,94 Bilder/s. Warum ist
+das kein Beweis für die Versorgung des Zeilenpuffers?
+Weil die DDR-Transporte zusätzlich beliebig verzögert
+werden können. Auch der reale Übergang zwischen den
+50- und 27-MHz-Domänen ist mit dem alten 10-ns-Halbtakt
+nicht beschrieben. Erst TimeQuest und der Hardwaretest
+untersuchen die tatsächliche Taktverteilung, Setup/Hold,
+CDC und Bildstabilität. Der aktuelle Stand ist
+**Fit-Kandidat, noch keine Hardwarefreigabe**.
+
 ---
 
 # 8 Grafik-Coprozessor: Sprite Engine + Blitter
