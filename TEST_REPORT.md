@@ -1317,3 +1317,35 @@ no guest integration or physical claim.
   Jack 23 VM-Zeilen; Hack-Referenz 12, Map 9, beide Assembler 11,
   Grafik 5 und NE2000 8/9 Testmethoden PASS. Keine physische
   Hardwareaktion oder Produktions-RTL-Änderung.
+
+## 2026-12-27 — M6n1c3c2b1 standalone receive fault guard
+
+RED: no-op new interface shim failed conflicting-publication
+assertion; additional monitor-overflow acceptance test failed
+before monitor permission guard. GREEN: 65,748 checks, actual
+CPU port and complete 16,384-byte packet SRAM written and
+reread unchanged after fault/reset sequence. Both fault kinds,
+invalid 0/3, stopped/unowned, invalid geometry, monitor
+precedence, response drain, release/reset priority, fault/commit
+and fault/byte conflict, duplicate/late byte/publication guard,
+mask/unmask and independent W1C. RXE zeroes RSR, OVW retains
+prior RSR, both preserve CURR and unrelated sticky bits.
+Five mutated probes rejected by actual assertions: no one-fault
+latch, no RSR clear on RXE, OVW clears RSR, simultaneous fault/
+commit, monitor-overflow bypass.
+
+Fresh legacy/default and frame tests with asserted disabled
+fault input, 75,832 / 268,969 and 172,145 checks. Planner
+129,944; stage 432 / 521,385; writer 37 / 1,054,463;
+actual success publication 37 / 1,058,353 + 85 success guard;
+composed frontend 49 / 1,350,147 checks full SRAM after every
+frame: PASS. Yosys generic memory shape and check -assert,
+probe default/frame/RX-enabled, stage and frontend PASS, three
+payload memories unchanged; no latches. Python NIC 8/9,
+Hack reference 12 and canonical map 9 PASS, full
+Tools/test_hack_rtl.py exit 0. Existing Icarus constant-select
+and timer unique-case warnings; no Quartus, physical board
+or endpoint run. Book structure 219 local links, 37 Mermaid
+basic structures retained. Frontend still ties fault input
+inactive; no claim that real ingress rejection already updates
+ISR. Next c2b2 integration.

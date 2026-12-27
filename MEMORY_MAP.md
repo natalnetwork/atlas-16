@@ -187,3 +187,8 @@ at offset 0x10; controller NIC byte-address space independent
 of guest memory. IRQ routing/ABI extension still open; eight
 existing IRQ sources already assigned. Canonical schema, decoder
 and assembler symbols unchanged. Spec/atlas_ne2000_v1.md.
+
+M6n1c3c2b1: optional standalone probe has leased internal RXE/OVW
+publication; relative ISR bits 2/4, RSR clear/preserve respectively.
+Frontend not yet wired to these event signals. No canonical Atlas
+MMIO entry or IRQ source allocated.

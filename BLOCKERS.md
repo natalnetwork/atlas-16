@@ -300,3 +300,10 @@ ist keine freigegebene MMIO-/OS-API. Das Offline-Jack-Labor
 umgeht diese Lücken gezielt und prüft nur den tatsächlich
 verwendeten Teilbereich. Keine Änderung der Priorität des
 physischen Full-Fit-Timing-Blockers.
+
+M6n1c3c2b1 removes the missing register-bank RXE/OVW capability
+but not the receive scheduler integration. Current frontend
+still ties fault input inactive; c2b2 must translate actual
+accepted malformed/overflow decisions into leased event offers,
+no publication on stopped/busy/invalid-ring/filtered/canceled.
+TX, external endpoint and physical timing gates unchanged.

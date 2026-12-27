@@ -113,7 +113,7 @@ module atlas_ne2000_rx_frontend #(
         .frame_req_valid(frame_req_valid),.frame_req_ready(frame_req_ready),
         .frame_req_write(frame_req_write),.frame_addr(frame_addr),.frame_wdata(frame_wdata),
         .frame_rsp_valid(frame_rsp_valid),.frame_rsp_error(frame_rsp_error),.frame_rdata(frame_rdata),.frame_rsp_ready(frame_rsp_ready),
-        .frame_commit_valid(commit_valid),.frame_commit_ready(commit_ready),
+        .frame_fault_valid(1'b0),.frame_fault_kind(2'd1),.frame_fault_ready(),.frame_commit_valid(commit_valid),.frame_commit_ready(commit_ready),
         .frame_commit_next_page(commit_next_page),.frame_commit_status(commit_status),.frame_commit_count(commit_count),
         .rx_pstart(pstart),.rx_pstop(pstop),.rx_bnry(bnry),.rx_curr(curr),
         .rx_station_mac(station_mac),.rx_allow_broadcast(allow_broadcast),.rx_monitor(monitor),.rx_started(rx_started));

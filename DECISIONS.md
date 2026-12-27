@@ -170,3 +170,12 @@ sticky STOP cancels preclaim, never interrupts leased writes.
 No external backpressure between internal SRAM and commit.
 Keep error flags for a subsequent explicitly serialized step,
 rather than writing guest status asynchronously after release.
+
+### M6n1c3c2b1 — fault events inside the lease
+Use a distinct two-kind trusted handshake instead of reusing
+success descriptors or an asynchronous wrapper write after
+release. Share the one-publication latch and response drain
+barrier; malformed/overflow cannot advance the receive pointer.
+Defend geometry and monitor-mode constraints; the producer
+remains responsible for exact reason/precedence. Default off
+behavior and all port/address contracts remain unchanged.

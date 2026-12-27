@@ -908,3 +908,14 @@ ein konzeptioneller Erweiterungsausblick, kein Steckplan.
 Strukturprüfung aller lokalen Links, Anker, Fences, Tabellen und
 37 Mermaid-Grundstrukturen bestanden. Erster großer Buchstand,
 nicht endgültiges Lehr-/Programmierhandbuch oder Hardwarefreigabe.
+
+## 2026-12-27 — M6n1c3c2b1 standalone leased RXE/OVW publication
+
+Actual optional probe accepts RXE/OVW through a separate trusted
+handshake with shared single-publication guard and frozen valid
+ring. RXE sets ISR[2] and clears RSR; OVW sets ISR[4] and preserves
+RSR. No CURR/SRAM mutation; monitor blocks OVW, not malformed RXE.
+Conflicting fault/success/byte offers blocked, response drain,
+release/reset and mask/W1C verified. Frontend still ties inactive:
+next c2b2 integrate rejection reasons/precedence. No physical
+network or Atlas bus/IRQ changes.

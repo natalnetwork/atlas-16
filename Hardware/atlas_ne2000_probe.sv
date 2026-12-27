@@ -32,6 +32,11 @@ module atlas_ne2000_probe #(
     output logic frame_commit_ready,
     input logic [7:0] frame_commit_next_page,frame_commit_status,
     input logic [15:0] frame_commit_count,
+    // Separate trusted fault publication: 1=RXE (malformed), 2=OVW.
+    // Requires the same exclusive drained lease as a successful commit.
+    input logic frame_fault_valid,
+    input logic [1:0] frame_fault_kind,
+    output logic frame_fault_ready,
     output logic [7:0] rx_pstart,rx_pstop,rx_bnry,rx_curr,
     output logic [47:0] rx_station_mac,
     output logic rx_allow_broadcast,rx_monitor,rx_started
@@ -66,22 +71,27 @@ module atlas_ne2000_probe #(
     // trusted writer proves exact geometry and byte response completeness.
     // Defend the boundary against malformed descriptor shape, competing
     // requests, repeat publication, or an active byte response.
-    wire commit_shape=rx_pstart>8'h40&&rx_pstart<rx_pstop&&rx_pstop<=8'h80&&
-        rx_curr>=rx_pstart&&rx_curr<rx_pstop&&rx_bnry>=rx_pstart&&rx_bnry<rx_pstop&&
+    wire ring_shape=rx_pstart>8'h40&&rx_pstart<rx_pstop&&rx_pstop<=8'h80&&
+        rx_curr>=rx_pstart&&rx_curr<rx_pstop&&rx_bnry>=rx_pstart&&rx_bnry<rx_pstop;
+    wire commit_shape=ring_shape&&
         frame_commit_next_page>=rx_pstart&&frame_commit_next_page<rx_pstop&&
         frame_commit_next_page!=rx_curr&&frame_commit_next_page!=rx_bnry&&
         frame_commit_count>=16'd64&&frame_commit_count<=16'd1518&&
         !rx_monitor&&(frame_commit_status==8'h01||(frame_commit_status==8'h21&&rx_allow_broadcast));
-    assign frame_commit_ready=RX_ENABLED&&!rst&&frame_owned&&!frame_committed&&
-        frame_state==FR_IDLE&&!frame_end_valid&&!frame_req_valid&&rx_started&&commit_shape;
+    wire publish_ready=RX_ENABLED&&!rst&&frame_owned&&!frame_committed&&
+        frame_state==FR_IDLE&&!frame_end_valid&&!frame_req_valid&&rx_started;
+    assign frame_commit_ready=publish_ready&&commit_shape&&!frame_fault_valid;
+    assign frame_fault_ready=publish_ready&&ring_shape&&!frame_commit_valid&&
+        (frame_fault_kind==2'd1||(frame_fault_kind==2'd2&&!rx_monitor));
     wire commit_fire=frame_commit_valid&&frame_commit_ready;
+    wire fault_fire=frame_fault_valid&&frame_fault_ready;
     // CPU wins a simultaneous lease request. No lease while a DMA
     // descriptor is active or a CPU response has not drained.
     assign frame_begin_ready=ENABLE_FRAME&&!rst&&!frame_owned&&
         state==IDLE&&direction==NONE&&cr[1]&&!req_valid;
     assign frame_end_ready=ENABLE_FRAME&&!rst&&frame_owned&&frame_state==FR_IDLE;
     assign frame_req_ready=frame_end_ready&&!frame_end_valid&&
-        (!RX_ENABLED||(!frame_committed&&!frame_commit_valid));
+        (!RX_ENABLED||(!frame_committed&&!frame_commit_valid&&!frame_fault_valid));
     assign frame_rsp_valid=ENABLE_FRAME&&!rst&&frame_owned&&frame_state==FR_RESP;
     wire frame_accept=frame_req_valid&&frame_req_ready;
     wire frame_range=frame_addr>=RAM_START&&frame_addr<RAM_END;
@@ -148,7 +158,7 @@ module atlas_ne2000_probe #(
             frame_rsp_error<=0;frame_rdata<=0;
         end else if(ENABLE_FRAME) begin
             if(frame_begin_valid&&frame_begin_ready) begin frame_owned<=1;frame_committed<=0;end
-            if(commit_fire)frame_committed<=1;
+            if(commit_fire||fault_fire)frame_committed<=1;
             if(frame_end_valid&&frame_end_ready) frame_owned<=0;
             case(frame_state)
                 FR_IDLE: if(frame_accept) begin
@@ -265,6 +275,15 @@ module atlas_ne2000_probe #(
                 page1[7]<=frame_commit_next_page;
                 rsr<=frame_commit_status;
                 isr[0]<=1;
+            end
+            // A fault never changes CURR or SRAM. RXE clears RSR;
+            // OVW preserves the last receive status. Sticky ISR bits
+            // are independent and W1C remains exclusively CPU-owned.
+            if(fault_fire)begin
+                if(frame_fault_kind==2'd1)begin
+                    rsr<=0;
+                    isr[2]<=1;
+                end else isr[4]<=1;
             end
         end
     end

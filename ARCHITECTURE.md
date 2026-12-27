@@ -324,3 +324,14 @@ real lease-ready and ring state, snapshot actual filter,
 bounded source and claim wait, explicit source result.
 Error-register publication still separate, followed by TX
 and external HPS/CPU/IRQ integration. No physical change.
+
+### M6n1c3c2b1 — receive fault boundary
+
+A separate private ready/valid event port on the RX-enabled probe
+shares the same exclusive drained-lease publication latch as success.
+RXE clears RSR and sets ISR[2]; OVW preserves RSR and sets ISR[4].
+Neither changes CURR or SRAM. Both require valid frozen ring state;
+OVW requires monitor off. Release wins, conflicting event/byte
+offers are blocked, no CPU access or W1C races publication. This
+is a register-bank proof; current frontend still ties fault
+inactive pending c2b2 integration.

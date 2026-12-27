@@ -19,7 +19,7 @@ module tb_ne2000_rx_commit_guard;
     wire [7:0] rx_pstart,rx_pstop,rx_bnry,rx_curr;
     wire [47:0] rx_station_mac;
     wire rx_allow_broadcast,rx_monitor,rx_started;
-    atlas_ne2000_probe #(.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1)) dut(.*);
+    atlas_ne2000_probe #(.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1)) dut(.frame_fault_valid(1'b0),.frame_fault_kind(2'd0),.frame_fault_ready(),.*);
     always #5 clk=~clk;
     integer checks=0;
     task ck(input logic good,input string msg);

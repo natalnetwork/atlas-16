@@ -632,3 +632,41 @@ Revisit rejected-stage paths that bypass claim so geometry and
 error status are validated with ownership. Keep default
 writer/probe behavior and previous regression intact.
 TX and external integration remain subsequent milestones.
+
+## M6n1c3c2b1: drained-lease receive fault publication
+
+The optional RX-enabled probe now has a distinct private trusted
+`frame_fault_valid / frame_fault_ready / frame_fault_kind[1:0]`
+interface. Kind 1 is malformed receive (RXE), kind 2 overflow (OVW);
+0/3 are never acknowledged. Both kinds require actual valid ring
+geometry, started state, exclusive packet-SRAM lease, idle/drained
+byte interface, no previous publication and no reset/release.
+Overflow is additionally forbidden while monitor mode is enabled
+(the filter rejects such valid frames before checking free space).
+Malformed length can precede the filter, so RXE is allowed in
+monitor mode. A simultaneous fault and success offer blocks both;
+so does a simultaneous fault and byte request. Release wins.
+Fault and success share the same one-publication-per-lease latch,
+which also blocks all subsequent byte requests until release.
+
+| Accepted kind | RSR on handshake | ISR sticky bit | CURR / SRAM |
+|---|---|---|---|
+| 1 RXE | 0 | 2 | unchanged |
+| 2 OVW | unchanged | 4 | unchanged |
+
+No CPU transaction or W1C can race this publication. The existing
+IMR gates the level IRQ and W1C clears each bit independently;
+PRX/RDC and other pending bits are not otherwise modified. Reset
+clears register/publication state and retains SRAM as before.
+The guard checks geometry and ownership, not that the trusted
+producer correctly identified a malformed frame or insufficient
+space. No guest fault-write command is exposed.
+
+The existing front end and prior writer tests tie the new fault
+port inactive when RX is enabled; default/frame-only modes assert
+it without effect. Therefore **production ingress has not yet
+begun publishing rejection reasons**: c2b2 must wire the writer
+and frontend, serialize rejected-stage acquisition, honor actual
+ring/filter precedence and distinguish explicit abort/timeout
+from malformed input. No external connection, TX, MMIO or global
+IRQ mapping changed.

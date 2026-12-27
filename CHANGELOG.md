@@ -375,3 +375,11 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   korrigiert, chronologische Evidenz-/Handbuch-Roadmap ergänzt.
 - Alle 20 Kapitel und lokale Links/Tabellen/Fences strukturell
   geprüft. Kein produktiver RTL- oder Boardprofilwechsel.
+
+### M6n1c3c2b1 — leased receive error/overflow register publication
+- Add separate optional private kind-1 RXE / kind-2 OVW handshake
+  sharing successful-publication latch.
+- Preserve CURR/SRAM, preserve unrelated ISR, clear RSR on RXE
+  and preserve on OVW; enforce geometry/monitor and drain.
+- Guard-level integration test and mutations; previously verified
+  frontend behavior unchanged until next integration step.

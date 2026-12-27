@@ -223,3 +223,9 @@ Bibliotheken und Link-/Ladevertrag), anschließende native Jack-,
 Atlas BASIC- und C-Programmierhandbücher. Buch mit jedem
 relevanten Meilenstein fortführen; die physische Vollsystem-
 Platinenabnahme bleibt vorrangig.
+
+M6n1c3c2b1 complete: verified dedicated private leased RX fault
+register publication. M6n1c3c2b2: integrate with writer/front-end,
+including malformed/filtered admission and bounded waits for
+all results, recheck actual geometry/filter and suppress flags
+for intentional cancellation/source timeout. Then TX.

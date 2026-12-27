@@ -73,8 +73,8 @@ def main():
           "atlas_ne2000_rx_plan.sv",bench+".sv")]],check=True)
         subprocess.run(vv+[str(d/"writer"),f"+vectors={d/'vectors'}",f"+rows={rows}"],check=True)
         if args.publish:
-            guard="tb_ne2000_rx_commit_guard"
-            subprocess.run(cc+["-g2012","-s",guard,"-o",str(d/"guard"),str(args.probe),
-                            str(ROOT/"Hardware"/(guard+".sv"))],check=True)
-            subprocess.run(vv+[str(d/"guard")],check=True)
+            for guard in ("tb_ne2000_rx_commit_guard","tb_ne2000_rx_fault_guard"):
+                subprocess.run(cc+["-g2012","-s",guard,"-o",str(d/"guard"),str(args.probe),
+                                str(ROOT/"Hardware"/(guard+".sv"))],check=True)
+                subprocess.run(vv+[str(d/"guard")],check=True)
 if __name__=="__main__":main()

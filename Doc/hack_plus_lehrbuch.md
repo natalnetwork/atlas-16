@@ -6499,16 +6499,17 @@ Fehler, nicht fremde Registerwerte.
 | 0x1F | Registerreset, 0 lesen | ACK/no-op | gleich | 0 |
 
 Tx-Register und MAR sind Speicherplätze, kein Nachweis einer
-Sende- oder Multicastfunktion. RSR/CURR sind jetzt echt,
-RXE/OVW-Fehlerpublikation und TXP dagegen noch nicht.
+Sende- oder Multicastfunktion. RSR/CURR sind jetzt echte Register. Auch RXE/OVW können
+im isolierten Registerblock publiziert werden; ihre Anbindung
+an die Empfangsentscheidungen sowie TXP stehen noch aus.
 
 | Register | Implementierte Bits |
 |---|---|
 | CR | Bit0 STOP, Bit1 START (genau eins), Bit2 TXP im RTL nicht unterstützt; [5:3] DMA-Befehl, [7:6] Seite 0/1 |
-| ISR / IMR | Bit0 PRX; Bit1 PTX (geplant); Bit2 RXE (geplant); Bit3 TXE (geplant); Bit4 OVW (geplant); Bit5 CNT (kein Zählerereignis implementiert); Bit6 RDC; Bit7 RST nur ISR Status |
+| ISR / IMR | Bit0 PRX; Bit1 PTX (geplant); Bit2 RXE (isolierter Registerblock); Bit3 TXE (geplant); Bit4 OVW (isolierter Registerblock); Bit5 CNT (kein Zählerereignis implementiert); Bit6 RDC; Bit7 RST nur ISR Status |
 | DCR | Bit0 Wortbreite (0 Byte / 1 Wort); Bits1 und 4 nicht erlaubt (Byte-Order-Reversal, Auto-Init); andere Bits gespeichert, keine weitere Funktion versprochen |
 | RCR (RX-Option) | Bit2 AB Broadcast; Bit5 MON Monitor/drop; restliche Bits abgelehnt |
-| RSR | 0x01 Einzeladresse, 0x21 Broadcast nach gültigem Commit; 0 nach Reset |
+| RSR | 0x01 Einzeladresse, 0x21 Broadcast nach gültigem Commit; 0 nach Reset oder RXE; OVW verändert RSR nicht |
 | PAR0–5 | sechs Stationsadressbytes, in Netzwerk-Oktettreihenfolge |
 | PSTART/PSTOP/BNRY/CURR | jeweils eine 256-Byte-Seitennummer |
 | RSAR/RBCR | je zwei Bytes: Startadresse und verbleibende Bytezahl |
@@ -6642,10 +6643,28 @@ STOP vor Lease-Erwerb verwirft den angefangenen Auftrag auch bei
 späterem START. Nach Lease-Erwerb erfolgt internes Schreiben/
 Drain/Commit, erst dann hält das Frontend den Abschluss bis
 zur Annahme. 49 Offline-Frames mit 1.350.147 Prüfungen und
-vollständigem 16-KiB-Vergleich je Frame bestehen. RXE-/OVW-
-Fehlerflags sind noch offen: verworfene Frames liefern dem
-internen Quellprotokoll einen Abschlusscode, aber keine neuen
-Gast-Status-/IRQ-Bits.
+vollständigem 16-KiB-Vergleich je Frame bestehen.
+
+Der [Registerblock](../Hardware/atlas_ne2000_probe.sv) hat
+nun zusätzlich einen privaten Fehlerkanal mit zwei Ereignissen:
+RXE (ungültiger Empfang) setzt Bit 2 des ISR und löscht RSR;
+OVW (kein Platz im Ring) setzt Bit 4 und belässt RSR unverändert.
+Beide erfordern die exklusive Lease mit gültigem Ring und
+vollständig geleerter Byte-Schnittstelle. OVW ist im
+Monitorbetrieb gesperrt, RXE nicht. Erfolg und Fehler
+teilen ein Flipflop, das jede weitere Veröffentlichung und
+Byteoperation während derselben Lease sperrt. Bei gleichzeitigen
+Fehler- und Erfolgsangeboten oder Byteanforderungen wird
+keine angenommen; Freigabe und Reset haben Vorrang. Weder
+CURR noch der Paket-SRAM werden durch RXE/OVW verändert.
+W1C und IMR wirken wie bei PRX. Der
+[Fehler-Guard-Test](../Hardware/tb_ne2000_rx_fault_guard.sv)
+prüft diesen tatsächlichen CPU-Registerpfad einschließlich
+vollständigem 16-KiB-Schreib-/Rückleseumlauf nach Fehlern/Reset.
+
+Die Frontend-Anbindung des Fehlerkanals steht noch aus:
+verworfene Frames liefern bisher dem internen Quellprotokoll
+einen Abschlusscode, aber keine neuen Gast-Status-/IRQ-Bits.
 Die MMIO-Integration und IRQ-Zuteilung,
 der HPS-Transport und native Protokolle müssen erst
 implementiert und getestet werden. Die existierenden
@@ -6699,9 +6718,10 @@ einzigen freien Page-Abstand wird sogar ein
 einseitiger Frame verworfen, denn der nächste Header
 dürfte nicht auf BNRY liegen. Diese konservative
 Schutzregel ist bewusst strenger als manche Treiber-
-Interpretation. OVW ist im Python-Referenzmodell
-gesetzt, im tatsächlichen RTL-Registerpfad noch nicht
-implementiert. Die konkreten Fixture-Bytes und Erwartungen
+Interpretation. OVW ist im Python-Referenzmodell gesetzt, und
+der neue RTL-Registerblock kann das Bit isoliert veröffentlichen.
+Der zusammengesetzte Empfangspfad meldet den Überlauf bisher
+nur intern; dessen OVW-Verbindung ist der nächste Schritt. Die konkreten Fixture-Bytes und Erwartungen
 stehen in [test_atlas_ne2000_frames.py](../Tools/test_atlas_ne2000_frames.py).
 Test nur offline; keine Ethernet-Verbindung oder echte NIC
 erforderlich.
