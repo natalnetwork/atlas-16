@@ -28,20 +28,37 @@ def check_shape(data):
     return "PASS two 8192x8 collected memories, one clocked read and one clocked write each"
 
 
+def check_rx_stage(data):
+    cells=data["modules"]["atlas_ne2000_rx_stage"]["cells"]
+    mem=[(name,cell) for name,cell in cells.items() if cell["type"]=="$mem_v2"]
+    if len(mem)!=1 or mem[0][0]!="payload":
+        raise ValueError("expected exactly one payload memory")
+    parameters=mem[0][1]["parameters"]
+    expected={**EXPECTED,"SIZE":1514}
+    actual={k:int(parameters[k],2) for k in expected}
+    if actual!=expected or set(parameters["INIT"])!={"x"}:
+        raise ValueError(f"incompatible staging memory shape {actual}")
+    return "PASS 1514x8 payload memory, one clocked read and one clocked write"
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--yosys",default="yosys")
-    parser.add_argument("--source",type=Path,default=ROOT/"Hardware/atlas_ne2000_probe.sv")
+    parser.add_argument("--source",type=Path)
+    parser.add_argument("--rx-stage",action="store_true",help="collect standalone RX staging memory")
     parser.add_argument("--enable-frame",action="store_true",help="also collect the frame-capable datapath")
     args=parser.parse_args()
+    if args.rx_stage and args.enable_frame:
+        parser.error("--rx-stage and --enable-frame are mutually exclusive")
+    top="atlas_ne2000_rx_stage" if args.rx_stage else "atlas_ne2000_probe"
+    source=args.source or ROOT/"Hardware"/(top+".sv")
     with tempfile.TemporaryDirectory(prefix="atlas-ne2000-shape-") as tmp:
         out=Path(tmp)/"shape.json"
         # Quote paths for Yosys, and use no technology mapping.
-        command=(f'read_verilog -sv "{args.source.resolve()}"; '+
+        command=(f'read_verilog -sv "{source.resolve()}"; '+
                  ('chparam -set ENABLE_FRAME 1 atlas_ne2000_probe; ' if args.enable_frame else '')+
-                 'hierarchy -top atlas_ne2000_probe; proc; opt; memory -nomap; '
+                 f'hierarchy -top {top}; proc; opt; memory -nomap; '
                  f'opt; check -assert; write_json "{out}"')
         subprocess.run([args.yosys,"-Q","-T","-q","-p",command],cwd=ROOT,check=True)
-        print(check_shape(json.loads(out.read_text())))
+        print((check_rx_stage if args.rx_stage else check_shape)(json.loads(out.read_text())))
 
 if __name__=="__main__":main()

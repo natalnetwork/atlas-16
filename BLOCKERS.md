@@ -262,3 +262,9 @@ TX snapshots/completion, guest/HPS integration and physical
 timing. CPU-priority admission has no latency bound until the
 frame scheduler defines explicit fairness; frame owner is trusted
 to release after a bounded transaction.
+
+M6n1c3a validated receive staging/filter/FCS in isolation. Integration
+must impose bounded input cancellation, synchronize filter/geometry
+at commit, acquire SRAM lease, write header/payload/FCS with wrap,
+drain response and publish metadata only on success. TX, address/IRQ
+assignment and HPS/network transport remain open. No physical change.

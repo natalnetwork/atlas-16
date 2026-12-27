@@ -795,3 +795,14 @@ Hack-Orakel ausgeführt; Jack-Lehrbeispiel (kein nativer Compiler).
 Sechs gezielte RTL-Benches erneut PASS, einschließlich miss-
 freiem Q16-Farbframe mit zwei konkurrierenden Master-Fixtures.
 Keine Änderung an Timing-Freigabe; nächster Buchblock Sound.
+
+## 2026-12-27 — M6n1c3a NE2000 receive staging, filter and FCS
+
+Standalone bounded FCS-free frame input, descriptor snapshot, explicit
+LAST/abort and reset; exact unicast/broadcast/monitor filter, reflected
+CRC32, one synchronous payload RAM and accepted-result-only read.
+432 offline frame cases / 521,385 checks PASS, CRC/LAST mutants
+caught; earlier planner, lease and probe regression PASS.
+Generic memory-collection check passes. Next actual receive ring
+writer with ordered byte spans, SRAM lease and atomic CURR/ISR
+commit, then TX snapshot. No live network, allocation or timing release.

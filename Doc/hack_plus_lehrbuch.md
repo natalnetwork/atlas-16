@@ -5567,9 +5567,18 @@ Vergleiche prüfen insbesondere alle 16.384 Byte von beiden
 Seiten. Der [RX-Layout-Baustein](../Hardware/atlas_ne2000_rx_plan.sv)
 berechnet vor dem Schreiben Seitenbedarf, nächste Seite und
 die beiden Abschnitte an der Ringgrenze. 129.944 unabhängige
-Layout-Vektoren bestanden. Die eigentliche Paketprüfung, FCS,
-Datenübertragung und atomare Veröffentlichung von CURR/ISR
-sind dagegen noch nicht als Frame-Engine integriert.
+Layout-Vektoren bestanden. Der neue [RX-Paketpuffer](../Hardware/atlas_ne2000_rx_stage.sv)
+prüft unabhängig davon Länge, Paketende, Stationsadresse,
+Broadcast und Monitor-Modus. Er enthält 1.514×8 Bit synchronen
+Speicher. Jedes übernommene Byte aktualisiert die reflektierte
+CRC-32 (Polynom 0xEDB88320, Startwert 0xFFFFFFFF, abschließende
+Invertierung); der zukünftige Schreiber hängt die vier Bytes
+in Little-Endian-Reihenfolge an. Erst nach gültigem Paketende
+lassen sich Puffer und Metadaten lesen, verworfene Pakete nicht.
+Mit Python-zlib als CRC-Orakel bestanden 432 Frame-Fälle und
+521.385 Prüfungen einschließlich Stall, Abbruch und Reset.
+Datenübertragung in den Empfangsring und atomare Veröffentlichung
+von CURR/ISR sind noch nicht integriert.
 Die MMIO-Integration und IRQ-Zuteilung,
 der HPS-Transport und native Protokolle müssen erst
 implementiert und getestet werden. Die existierenden

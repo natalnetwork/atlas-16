@@ -334,3 +334,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   packet SRAM, exclusive CPU/remote-DMA arbitration; independent
   RX ring admission and wrap layout helper (172,145 + 129,944
   checks/vectors). No NIC mapping, frame engine or live network.
+
+- M6n1c3a: bounded private RX staging, exact destination filter,
+  length/LAST/abort validation, reflected CRC32, synchronous
+  accepted-payload read; 432 frames / 521,385 checks.

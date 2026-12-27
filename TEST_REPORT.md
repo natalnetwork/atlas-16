@@ -1106,3 +1106,26 @@ Gestresstes Frame: 131.072 Hits, 0 Misses; 4.096 Video-Requests,
 Absichtlich injizierter Backendfehler schwarze 131.072 Pixel,
 nachfolgend missfreier Mono-Frame. Keine neue physische Abnahme,
 keine native Jack-/BASIC-/C-API behauptet.
+
+## 2026-12-27 — M6n1c3a RX staging
+
+`python3 Tools/test_ne2000_rx_stage.py` (Icarus 12.0): 432
+independent offline frame cases / 521,385 checks PASS. CRC32 from
+Python zlib, station/group/broadcast/monitor filter, invalid short/long
+descriptor, early/missing LAST, explicit abort, accepted bytes read
+back, out-of-range indices, config snapshot, retained result and
+release priority; reset cancels midstream and pending result/read.
+CRC polynomial and bypass-LAST mutants fail actual assertions.
+Generic Yosys memory -nomap / opt / check -assert PASS, 1514x8
+uninitialized memory with one clocked read and one clocked write;
+existing probe shape PASS in both modes. Initial manual
+memory_dff/memory_collect without final opt left stale undriven
+intermediate wires; standard memory -nomap; opt flow reports zero
+problems. This is not a Quartus fit or timing check.
+Regression: 8 probe, 9 frame model, 129,944 layout vectors, 172,145
+frame lease checks, 75,832 port transactions / 268,969 checks, 9
+map and 12 Hack reference tests PASS. No live frames or board test.
+
+Full existing `Tools/test_hack_rtl.py --iverilog-root ...` also
+completed exit 0; existing Icarus constant-select sensitivity warnings
+remain. No new top-level integration is claimed.

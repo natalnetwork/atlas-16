@@ -281,3 +281,13 @@ after write completion, reset both peers together. Pure RX layout
 helper rejects invalid geometry/length/overflow, yields next page
 and up to two contiguous byte spans. No connection to HPS/network
 or guest register map yet.
+
+### M6n1c3a receive staging
+Private 1514-byte synchronous staging RAM accepts a length descriptor,
+snapshots the filter, explicitly checks LAST/abort and computes reflected
+CRC32 per accepted octet. Filtered/malformed frames cannot be read;
+accepted metadata and payload persist until result release. Independent
+indexed synchronous read gives the future ring writer complete validated
+bytes without exposing guest SRAM. Ring geometry/ownership is still a
+separate decision; the writer and atomic CURR/RSR/ISR publication are
+not connected. Stalled sources require a bounded scheduler timeout.

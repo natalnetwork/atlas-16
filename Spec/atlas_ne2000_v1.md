@@ -311,3 +311,61 @@ filtering, CRC32/FCS, bounded receive writer, atomic CURR/status/IRQ
 commit, then TX snapshot and matching completion; integrate the
 lease and geometry helper. Preserve the existing conservative
 frame-reference behavior, reset/drain, and standalone regressions.
+
+## M6n1c3a — bounded receive staging and FCS
+
+`Hardware/atlas_ne2000_rx_stage.sv` is a private single-clock helper
+between a future framed transport and the ring writer. It stages a
+maximum of 1514 bytes in one synchronous uninitialized 1514x8 RAM.
+It owns neither guest packet SRAM nor guest registers. Its caller is
+trusted internal logic, not the HPS or guest CPU directly.
+
+| Interface | Contract |
+|---|---|
+| start_valid/ready | one descriptor per rising edge in IDLE; 16-bit FCS-free length, station MAC in wire-octet order MSB first, AB and monitor snapshot |
+| byte_valid/ready, byte_last, byte_data | exactly one byte per handshake, LAST exactly at declared last octet, bubbles allowed |
+| abort_frame | cancels an active receive before any simultaneous byte; gives malformed result; producer stops offering that frame |
+| result_valid/ready | immutable result until consumed: 0 malformed/aborted, 1 filtered, 2 accepted |
+| frame_len, receive_status, fcs | valid on accepted result only, zero on rejection; status 0x01 station or 0x21 broadcast; CRC32 numeric, appended least-significant octet first |
+| read_req/read_ready/read_index | indexed synchronous read while accepted result held; no read when result_ready releases buffer |
+| read_valid/read_error/read_byte | one registered response pulse per accepted read; inactive/invalid data zero, full 16-bit index checked before truncation |
+
+A descriptor outside 60..1514 produces immediate malformed result
+with no byte acceptance. Early LAST or missing LAST on the declared
+last byte produces malformed result and terminates the stream. An
+explicit abort permits recovery if a source cannot supply more bytes;
+a trusted scheduler must impose its own bounded timeout on a stalled
+source. No auto-resynchronization or acceptance of surplus bytes:
+the producer must discard the rest of a malformed frame before issuing
+another descriptor. Synchronous reset discards partial/staged result,
+cancels the read pulse, hides old bytes, and never clears the RAM array.
+
+The destination test compares only the first six octets to PAR,
+rejecting non-broadcast group addresses even if PAR matches; broadcast
+requires AB, monitor always drops. Snapshotting the parameters at
+descriptor acceptance makes staging immune to later input changes;
+integration must either hold filter configuration stable through commit
+or revalidate against its chosen publication policy. The reflected
+bitwise CRC uses polynomial 0xedb88320, initial all ones and final
+complement (IEEE CRC-32). Each accepted byte updates the accumulator
+once, independent of stalls. This constructs rather than verifies FCS:
+the transport has already removed it. A future wire/driver error
+indication must be handled separately.
+
+Result acceptance does not mean a ring packet was delivered. The
+next helper consumes the staged block only after acquiring the
+exclusive packet-SRAM lease and rechecking the current ring/layout.
+Only complete successful writes may publish CURR, RSR and ISR;
+abort/reset must not expose partial packets. No NIC allocation,
+physical Ethernet, HPS endpoint, IRQ or CPU map changed.
+
+`Tools/test_ne2000_rx_stage.py`: 432 offline frame cases / 521,385
+checks with zlib CRC32 oracle, independent destination decisions,
+min/max length and wrap-related lengths, per-byte stalls, stable
+held result, snapshot filter changes, all accepted bytes read back,
+invalid read index/alias, early/missing LAST, explicit abort,
+midstream/result reset. CRC polynomial and LAST validation mutants
+both fail the actual comparison. `Tools/test_ne2000_memory_shape.py
+--rx-stage` confirms one 1514x8 clocked read/write memory and
+uninitialized contents in generic Yosys; no Quartus mapping or
+CRC critical-path timing claim.
