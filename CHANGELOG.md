@@ -326,3 +326,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Lehrbuch: vertiefte NAND-/CPU-Herleitung, HDL-Vergleich,
   historische Quellen, korrigierte ALU-Steuercodes, konkreter
   Instruktionstrace und eigenständiges geprüftes Gatterlabor.
+
+- M6n1c1: standalone synchronous NE2000 probe and remote-DMA RTL;
+  75,832 transactions / 268,969 comparisons passed.

@@ -261,3 +261,12 @@ will transport only complete FCS-free frame snapshots. TX retains
 ownership until a matching completion or explicit cancellation.
 Remote DMA and packet SRAM arbitration will be explicit in RTL.
 This reference is offline and retains the full system timing gate.
+
+### M6n1c1 standalone NIC synchronous probe
+One clock-domain ready/valid port / held response, explicit error,
+8,192x8 two SRAM byte lanes, synchronous data fetch stage (no
+array reset/async read). 17-bit widened descriptor check, tightly
+qualified accepted byte/word strobe, no partial write or alias.
+RAM retained on reset, pending response discarded, reset-port
+read clears only registers. No host memory or MMIO integrated.
+Frame arbitration and TX/RX ownership remain separate.

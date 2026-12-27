@@ -132,3 +132,12 @@ BNRY and next-header page, reject overflow atomically; use nonreused
 TX completion tokens across STOP/reset. Deliberately model exact
 unicast/broadcast and monitor instead of unsupported filters until
 verified. Keep offline reference independent of physical integration.
+
+### M6n1c1 staged RTL
+First independently implement the probe/DMA subset before
+adding frame SRAM ownership. Two byte banks enable mixed byte
+and word transfers without read-modify-write, one outstanding
+request prevents multiple side effects during backpressure.
+Use registered RAM response, no array reset; require Quartus
+fit to establish actual inferred blocks. No new address/IRQ
+assignment before integration.

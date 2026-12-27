@@ -249,3 +249,8 @@ M6n1b: packet ring/TX reference passes, but not a wire-level NIC:
 synchronous SRAM arbitration, canonical MMIO/interrupt allocation,
 native driver, negotiated HPS frame service, and physical timing
 and LAN tests remain. No change to full-board negative setup gate.
+
+M6n1c1: standalone probe RTL is verified; physical inference
+not tested. Actual RX/TX SRAM arbitration and frame ownership
+controller, canonical MMIO/IRQ allocation, HPS frame endpoint,
+native network stack and physical timing remain open.

@@ -748,3 +748,16 @@ atomic overflow/filtering/busy rejection, immutable TX frame and
 generation-safe completion. Prior eight probe/DMA tests PASS.
 No NIC hardware, canonical map assignment or live network.
 Next: M6n1c synchronous SRAM RTL with differential port tests.
+
+## 2026-12-27 — M6n1c1 NE2000 standalone probe RTL
+Synchronous dual-byte-lane packet SRAM, bounded 17-bit DMA
+descriptor validation, one request/response handshake and held
+response, register/IRQ/PROM/reset contract. 75,832 port
+transactions / 268,969 RTL comparisons PASS including full RAM,
+wrong high-byte mutation detected. Offline frame model remains
+independent. No actual frame RTL, MMIO/IRQ allocation or live
+network; physical timing gate remains open. Next M6n1c2
+frame SRAM ownership/arbitration and ring controller.
+Yosys generic memory-collection gate confirms two 8,192x8
+clocked memories (one read, one write each); not actual M10K
+fit or physical timing.

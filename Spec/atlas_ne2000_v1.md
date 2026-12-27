@@ -162,3 +162,86 @@ filtering, overflow and busy rejection, and 1,000 full-RAM comparison
 cases across all 10x10 CURR/BNRY page combinations and ten frame-length
 edge values. The previous probe/DMA suite remains independent.
 No live eth0, RAM/MMIO access, NIC RTL or network connection is added.
+
+## M6n1c1 — standalone synchronous probe / remote-DMA RTL
+
+The module `Hardware/atlas_ne2000_probe.sv` realizes the M6n1a
+subset only, independently of the M6n1b atomic frame model.
+No CPU address decode, clock crossing, automatic IRQ allocation,
+frame engine or actual Ethernet endpoint is present. The MAC
+parameter is an offline locally administered fixture; no live
+identity or uniqueness is implied.
+
+### Transaction interface (one clock domain)
+
+| Signal | Direction | Meaning |
+|---|---|---|
+| clk, rst | in | rising-edge state, synchronous active-high reset |
+| req_valid, req_ready | in, out | exactly one accepted port access when both high |
+| req_write, req_word | in | write (else read), 16-bit (else 8-bit) |
+| req_port | in, 5 bits | canonical NIC port offset, not Atlas address |
+| req_wdata | in, 16 bits | byte write requires upper byte zero |
+| rsp_valid, rsp_ready | out, in | hold one response until consumed |
+| rsp_rdata, rsp_error | out | zero-extended byte or word, explicit rejected access |
+| irq | out | active level, sticky ISR & IMR & 0x7f |
+
+An ordinary access produces a registered response; SRAM data
+reads have an additional registered response stage. Requests
+must remain stable until acceptance. While a response or SRAM
+read is pending, ready is false; the response data/error and
+IRQ status are stable until consumption or reset. A held valid
+does not repeat the accepted operation while busy. The master
+must retire the accepted request before offering a new one
+when ready is asserted again.
+
+The SRAM is two 8,192x8 independent byte lanes sharing the
+word index ptr[13:1], one synchronous read or write per lane
+per accepted data access. Little-endian byte order: odd byte
+writes route the low data byte into the upper lane, word
+writes route both. No reset or combinational reads on the
+arrays. Descriptor arithmetic is widened to 17 bits before
+validation; RSAR/RBCR/DCR changes that would alter an
+active transfer are rejected. The read pointer and count advance
+on the accepted data-port operation, not on response consumption.
+The PROM is generated from the MAC parameter and remains
+read-only. Word transfers require even address/count.
+
+Reset cancels pending responses, clears command/mask/descriptor
+state and leaves SRAM untouched. Requests during reset are not
+accepted. Reading port 0x1f resets registers with its own
+acknowledged response. Errors return zero with rsp_error,
+without a partial write or pointer advance. Page 0 configuration
+register writes are staging only; they have no frame effects
+and may be optimized out until the frame engine uses them.
+A downstream wrapper must respect the ready/valid contract
+and give error / reset precedence; do not connect the port
+directly to an unqualified CPU strobe.
+
+Verification: `python3 Tools/test_ne2000_probe_rtl.py` compares
+75,799 generated transactions to the independent Python probe,
+plus 33 directed reset/cancel/retention operations. Total
+75,832 transactions / 268,969 checks PASS in Icarus 12.0,
+including all 16 KiB SRAM cells in word and byte mode, PROM,
+IRQ, wrong widths and direction, range overflow, page isolation,
+descriptor mutation, random accesses, response backpressure
+and canceled synchronous read. Wrong high-lane mutation is
+caught by differential comparison. Existing probe/frame suites,
+memory map and Hack oracle pass. No Quartus fit or actual RAM
+inference claim.
+
+Next M6n1c2: add bounded deterministic frame SRAM ownership
+(read/write arbitration against remote DMA), then RX/TX ring
+controller, related IRQ sources and matching reset/drain
+contracts. Keep network exposure and canonical address window
+unallocated until M6n1d.
+
+Generic inference gate: `python3 Tools/test_ne2000_memory_shape.py`
+(Yosys 0.52) performs process conversion and memory collection
+without technology mapping. The two packet RAM lanes are each
+confirmed as an 8,192x8 memory, with single clocked read/write
+ports and uninitialized contents. A deliberately added
+asynchronous read port fails the shape gate. Moving a read
+to the late address can still collect into a clocked memory,
+but is rejected by differential functional tests. These are
+complementary checks; neither establishes actual M10K
+mapping, device utilization or TimeQuest slack.

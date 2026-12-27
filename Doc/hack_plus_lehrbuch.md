@@ -5131,8 +5131,16 @@ Im Offline-Referenzmodell wurden sämtliche Positionen eines
 10-Seiten-Rings (CURR/BNRY) mit zehn Paketlängengrenzen
 verglichen: 1.000 vollständige RAM-Vergleiche. Hinzu kommen
 FCS-, Remote-DMA-, Filter-, Überlauf- und TX-Abschlusstests.
-Das ist **noch kein Netzwerkbetrieb**. Der synchrone SRAM-
-RTL-Controller, die MMIO-Integration und IRQ-Zuteilung,
+Das ist **noch kein Netzwerkbetrieb**. Die neu hinzugekommene
+[Probe-/Remote-DMA-RTL](../Hardware/atlas_ne2000_probe.sv)
+verwendet 8.192×16 Bit synchronen SRAM in zwei Byte-Lanes.
+Ein valid/ready-Handshake akzeptiert genau einen Portzugriff;
+eine registrierte Antwort bleibt bei Backpressure stabil.
+Reset löscht Register und offene Antwort, nicht die SRAM-Zellen.
+75.832 Testtransaktionen / 268.969 Vergleiche mit dem
+unabhängigen Probe-Referenzmodell bestanden. Der eigentliche
+RX-/TX-Ringcontroller und die SRAM-Arbitrierung fehlen noch.
+Die MMIO-Integration und IRQ-Zuteilung,
 der HPS-Transport und native Protokolle müssen erst
 implementiert und getestet werden. Die existierenden
 acht IRQ-Quellen bleiben bis dahin unverändert.

@@ -1043,3 +1043,20 @@ against independent Hack reference. Prior 12 Hack reference and
 9 canonical memory-map tests PASS. Chapter links/TOC anchors
 and code fences checked. No physical gate count, NAND netlist
 or board timing claim.
+
+### M6n1c1 — standalone NIC RTL probe
+RED missing standalone RTL. GREEN Icarus: 75,799 generated
+independent-model transactions plus 33 directed operations,
+75,832 transactions and 268,969 checks. Full 16KiB byte/word
+read/write, mirrored PROM, page isolation, mask/W1C/error,
+widened descriptor bounds, active mutation rejection, held
+responses, canceled pending SRAM read, reset-inhibited write
+and memory retention. Wrong high-lane mutation detected.
+8 probe + 9 frame + 9 map + 12 Hack reference tests PASS.
+No Quartus inference, frame controller, CPU mapping, physical
+NIC or network assertion.
+Generic Yosys 0.52 collection also PASS (two uninitialized
+8,192x8 memories, one clocked read and one clocked write each,
+check -assert clean). Additional async read mutation rejected
+by shape; late-address mutation rejected by functional test.
+Quartus technology mapping/timing still unverified.
