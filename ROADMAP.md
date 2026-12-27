@@ -322,3 +322,15 @@ stopped, host malformed/abort before final, held final timeout,
 stale/overflow/receive events, quiesce at final/after writer
 ownership/results and shared reset; opening only when real
 owners drained. Then M6n2c trusted TX ordered capture/completion.
+
+M6n2b2b1 binds actual RX-only frontend to the session and host
+RX guards, tests real packet SRAM/status/IRQ and simultaneous
+terminal/revoke/open evidence. Next M6n2c1: define and verify a
+local trusted TX ordered host capture/release/completion guard,
+including cancellation before/after result release, exact session
+and ticket, no stale completion, and finite actual TX drain even
+with held guest response. Then compose both guards into combined
+NIC; prove session revoke blocks external traffic while all
+actual TX/RX ownership drains, no retroactive guest mutation.
+Still no real HPS/ETH0 transport, physical timing, or MMIO/IRQ
+assignment. Prior definitive hardware timing gate remains open.

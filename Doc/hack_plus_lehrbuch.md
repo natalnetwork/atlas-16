@@ -7236,6 +7236,74 @@ Verhalten des echten RX-Schreibers, Paket-SRAMs oder IRQs;
 diese Verbindung folgt im nächsten Schritt. Auch die
 physische Ethernet-Schnittstelle wird hier nicht angesprochen.
 
+### 18.3.7 Die Empfangsschaltung als Zusammenschaltung echter RTL-Module
+
+Die [RX-only-Zusammenschaltung](../Hardware/atlas_ne2000_host_rx_frontend.sv)
+verbindet die zuvor einzeln geprüften Bausteine im selben Takt.
+Der Host spricht ausschließlich mit der Transportsteuerung;
+die Gast-CPU behält ihren eigenen Register-/DMA-Port.
+
+```mermaid
+flowchart LR
+  H["Host: Sitzung, Sequenz, Byte, COMMIT"] --> S["Session guard"]
+  S -->|active und exakter Vergleich| G["RX guard: letztes Byte halten"]
+  H --> G
+  G -->|start / byte / abort| N["RX-Frontend: Filter, Stage, Writer"]
+  N -->|wirkliches done| G
+  G -->|drained| S
+  N --> R["NIC: 16 KiB Packet SRAM und Register"]
+  C["Gast-CPU: Registerzugriff, Remote DMA"] --> R
+  R -->|lokales IRQ| C
+```
+
+Der Schaltplan enthält die vollständige Empfangskette, aber
+noch **keine** Ethernet-Buchse oder neue MMIO-Adresse. TX ist
+explizit abgeschaltet, denn dessen Besitz- und Sendestatus
+müssen bei einer späteren kombinierten Sitzung ebenfalls
+entleert werden. Freigabe einer Host-Sitzung benötigt die
+lokale Entleerung und eine vertrauenswürdige Bestätigung,
+dass der externe Partner keine alten Angebote mehr liefert.
+Ein CPU-DMA-Transfer darf weiterhin aktiv sein; deshalb
+kann ein neuer Host-Auftrag trotz gültiger Sitzung mit
+NIC-Code 9 (busy) enden.
+
+Ein bewusst schwieriger Fall ist die Unterbrechung einer
+Sitzung während des Schreibens: vor dem letzten Byte wird
+der private Empfang abgebrochen, ohne PRX oder RXE zu setzen.
+Nach Weitergabe des letzten Bytes ist die Arbeit bereits dem
+NIC übergeben. Er kann den Ring aktualisieren und die
+Gast-CPU per PRX informieren, obwohl der alte Host keine
+Antwort mehr erhält. Das ist keine rückgängig gemachte
+Transaktion. Die neue Sitzung muss auf den tatsächlichen
+Abschluss warten.
+
+**Rechenbeispiel am maximalen Frame:** 1514 Bytes ohne FCS,
+vier Bytes Ringheader und vier Bytes CRC ergeben 1522 Bytes
+Speicherbedarf. Bei 256 Bytes pro Seite werden sechs Seiten
+belegt. Startet CURR bei 0x7F und sind PSTART=0x78 und
+PSTOP=0x80, ergibt der Umlauf:
+
+```text
+0x7F -> 0x78 -> 0x79 -> 0x7A -> 0x7B -> 0x7C -> nächstes CURR 0x7D
+Header: 21 7D EE 05
+        |  |  +---- Count = 0x05EE = 1518 (Payload + FCS)
+        |  +------- nächste Seite 0x7D
+        +---------- Broadcast-Status 0x21
+```
+
+Der Header beginnt bei 0x7F00 im NIC-Speicher; weitere
+Bytes laufen von 0x7FFF nach 0x7800. Der letzte FCS-Byte
+liegt bei 0x7CF1. Diese Adressen beziehen sich auf das
+interne NIC-SRAM, nicht auf den Gast-Adressraum.
+
+Der [Integrationstest](../Tools/test_ne2000_host_rx_frontend.py)
+nutzt die echte Gast-Registerschnittstelle und liest siebenmal
+den kompletten 16-KiB-Speicher zurück. 199.604 Bedingungen
+einschließlich der unabhängig mit zlib berechneten CRC,
+Ringadressen, PRX/OVW, IRQ, Timeouts und Sitzungswechsel
+wurden geprüft. Sechs absichtliche Verdrahtungsfehler
+werden erkannt. Keine Aussage über Physiktiming oder ETH0.
+
 ### 18.4 Wie ein Frame in den Ring gelangt
 
 ```text

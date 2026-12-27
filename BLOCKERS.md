@@ -375,3 +375,10 @@ controlled NIC peer. Bind actual combined NIC, prove real
 terminal timing and private stage abort behavior, guest-visible
 SRAM/IRQ and all local owner drain evidence. External HPS
 transport/session supervisor/CDC and physical release still open.
+
+M6n2b2b1 real RX-only binding proves actual RX source/writer drain
+and guest DMA/IRQ outcomes offline. The combined RX/TX session
+must additionally account for TX reservation/copy/pending ticket
+and held snapshot/terminal; RX start-ready alone does not prove
+combined local drain. External peer proof/fresh persistent session
+identity, HPS transport/CDC, canonical routing and timing remain.

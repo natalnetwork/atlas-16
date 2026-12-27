@@ -247,3 +247,7 @@ or global IRQ. Three compare predicates are local contracts only.
 M6n2b2a: RX bridge opcodes and 128-bit key are logical local
 envelope metadata, no defined wire encoding or assigned Atlas
 MMIO/HPS register address. One held last byte, no frame RAM.
+
+M6n2b2b1 binds local RX host envelopes to actual RX-only register
+and packet SRAM frontend; relative NIC ports unchanged. Session
+metadata still not guest MMIO or physical HPS address allocation.

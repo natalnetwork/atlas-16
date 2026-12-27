@@ -1770,3 +1770,32 @@ chapters checked. Controlled peer only for new bridge: actual
 guest register/SRAM/IRQ effects under that bridge still require
 M6n2b2b real NIC composition. No new physical timing release,
 HPS/ETH0 transaction or canonical MMIO/IRQ allocation.
+
+## M6n2b2b1 — actual host RX-only composition
+
+Tools/test_ne2000_host_rx_frontend.py --mutations:
+199,604 conditions, seven complete 16 KiB SRAM through real guest
+Remote DMA (114,688 bytes), independent zlib packet/FCS oracle.
+Actual stopped/busy descriptor rejects, matching malformed index
+and explicit abort, held-final real source timeout (terminal wins
+concurrent COMMIT), real DMA-held claim timeout, filtering and
+overflow. Wrong keys, replay and wrong ACK cannot release or mutate.
+Matching 60-byte packet produces real PRX/RSR/CURR and exact SRAM
+contents. Precommit quiesce discards private data; postcommit
+quiesce during actual exclusive RX write lease does not roll back
+guest PRX. Armed fresh session waits for writer to drain, then
+for peer evidence; held result revoked and stale previous session
+rejected. Shared reset cancels stage but retains packet SRAM.
+Maximum 1514-byte broadcast wraps ring 0x7f into 0x78, next 0x7d,
+count 1518, status 0x21, all exact packet and FCS bytes checked.
+Six wiring mutations rejected: local drain and peer proof bypass,
+abort disconnected, fabricated terminal, lost LAST, truncated
+session. New wrapper deliberately RX-only; no combined TX drain
+or physical traffic proven, no host/guest MMIO/global IRQ assigned.
+Generic Yosys hierarchy/proc/opt/memory_collect/check -assert
+PASS: two 8192x8 packet lanes and one 1514x8 private payload;
+three 16x8 register/ROM tables, no additional packet RAM or
+latches reported. Fresh actual combined RX/TX 135,359 and
+RX-only 72 frames/1,921,619 checks PASS; guard 31,258 PASS.
+Book structural verification 245 local links, 47 Mermaid blocks,
+20 chapters PASS. Not Quartus mapping or physical timing.

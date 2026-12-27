@@ -1052,3 +1052,15 @@ explicit commit, true peer terminal priority, ACK and revoke/drain.
 plus coordinated reset, 16 mutations rejected. Generic 241
 synchronous bits, no extra packet RAM. Real NIC producer/writer
 binding, HPS transport and timing remain open.
+
+## 2026-12-27 — M6n2b2b1 actual host RX frontend (RX-only)
+
+Real session guard drives the RX host fence and the actual NIC
+receiver/writer and guest port. No extra packet buffer. 199,604
+checks including seven complete 16 KiB guest-DMA SRAM scans,
+independent packet/FCS oracle, actual IRQ/RSR/CURR/ISR, six wiring
+mutations rejected. Precommit revoke/abort leaves SRAM unchanged;
+postcommit revoke drains the writer without undoing PRX. New session
+waits for actual RX drain and trusted peer proof. TX intentionally
+disabled in this composition. Combined TX lifecycle and drain,
+HPS/CDC/ETH0 route, guest MMIO/global IRQ and timing remain open.

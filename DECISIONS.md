@@ -287,3 +287,11 @@ Preserve actual NIC terminal code independently from host framing/
 abort cause; terminal wins concurrent input. Quiesce hides results
 and blocks offers but must continue internal drain; no new
 session until all live local owners have drained.
+
+### M6n2b2b1 — prove RX-only drain first
+Bind existing synchronous RX interfaces without adding packet RAM
+or modifying guest register/IRQ semantics. Use actual RX IDLE and
+start-ready as local receive drain evidence; leave TX explicitly
+disabled until its independent lifecycle can be guarded. Preserve
+guest side effects after actual commit; revoke only suppresses old
+host messages/results, not already accepted writes or PRX.

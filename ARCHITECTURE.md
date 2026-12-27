@@ -463,3 +463,18 @@ NIC terminal beats host offer, internal done_ready persists when
 revocation masks external handshakes; abort incomplete source only,
 after final forwarding drain actual terminal, no fabricated status.
 Standalone controlled-peer acceptance, actual NIC connection next.
+
+### M6n2b2b1 — real RX-only host composition
+
+atlas_ne2000_host_rx_frontend directly connects session guard
+to actual host RX guard and NIC RX frontend (ENABLE_TX=0).
+Session activation awaits RX guard IDLE plus actual frontend
+start-ready/no outstanding terminal. Guest register accesses and
+DMA remain on the existing local port, not session-authorized
+host messages. An accepted RX result owns no guest SRAM lease;
+exact host ACK releases its slot. Before LAST, revoke aborts the
+private stage; after LAST, actual NIC writer may complete and
+publish PRX even while host result is invisible. This boundary is
+not equivalent to a full NIC reset or undo. CPU port/DMA can still
+be in use while host is closed. No TX owner exists in this wrapper;
+do not generalize its drain predicate to ENABLE_TX=1.

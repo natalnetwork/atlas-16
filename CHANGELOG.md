@@ -465,3 +465,10 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Preserve actual NIC terminal/transport cause, exact result ACK,
   revoke abort/drain semantics. Verified actual guards with
   controlled peer; real NIC producer/writer composition next.
+
+### M6n2b2b1 — actual RX session/frontend composition
+- Bind real session and transport fences to RX-only NIC.
+- Real guest DMA and IRQ/status checked; seven full SRAM scans,
+  199,604 conditions and six failed wiring mutations.
+- Maximum-length broadcast wrap, real abort/timeout and
+  revoke/drain evidence. Combined TX ownership still open.
