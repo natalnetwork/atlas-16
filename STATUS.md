@@ -1152,3 +1152,16 @@ word and NIC verdicts, real shared SRAM contention, revoke
 and reset verified; twelve injected wiring regressions rejected.
 Flattened generic structure unchanged packet memory, no SCC
 or latches. Output readout, actual HPS CDC/ETH0 and timing open.
+
+## 2026-12-27 — M6n2d3a coherent local output view lane
+
+Bounded synchronous readback for RX result, TX descriptor and
+TX byte types; one immutable snapshot and one held word
+response. Exact full session/view token and source payload,
+ordered or repeated indexed reads, complete read mask before
+release, passive and consuming profiles explicitly distinct.
+16,224 RTL checks, 1,986 bus operations, 78 controlled byte
+consume edges and zero consumes for passive profiles; fourteen
+mutations rejected. Generic no RAM/latches/logic SCC.
+Real session guard with controlled typed source; actual shared
+NIC readout integration and physical HPS/CDC remain open.

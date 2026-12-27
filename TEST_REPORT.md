@@ -2028,3 +2028,37 @@ six altered wirings rejected; word-lane unit 19,596 checks,
 eleven altered wirings rejected, generic shape PASS.
 Existing Icarus constant-select RX plan warnings unchanged.
 Not real HPS bus/CDC or PHY throughput/timing evidence.
+
+## M6n2d3a — coherent local output view
+
+Tools/test_ne2000_host_view_lane.py --mutations --yosys:
+three actual profiles (70-bit RX result passive, 80-bit TX
+descriptor passive, 88-bit TX byte consumes) each 5,408 checks
+and 662 bus operations; total 16,224 / 1,986. Passive profiles
+zero consume edges; byte profile 78 actual controlled-source
+consume edges. Real session guard supplies accepted epoch.
+Exact full session/token, nonzero monotonic acquisition
+history, token saturation, zero padding, arbitrary read order,
+duplicate reads, invalid high index, complete read mask.
+Frozen historical word response survives actual source change
+during stall; changed identity, source session or non-key data
+invalidates view including simultaneous offered READ/RELEASE.
+Sticky stale even when identical bits reappear, exact DISCARD
+only, no stale source consume. One response slot, no overwrite,
+passive release distinct from actual source consume. Revoke
+wins exact otherwise-valid release; coordinated reset masks
+held response. Accepted consume followed by lost response
+ambiguous, old session reject prevents replay.
+Fourteen injected regressions rejected: wrong request or
+source session, invalid source, truncated view token, replay,
+low-only or ticket-only source compare, stale resurrection,
+word index alias, incomplete release, consume on discard or
+passive profile, response overwrite, revoked consume.
+Flattened generic Yosys check/signals: 432/442/450 synchronous
+FF bits, no inferred RAM, latch, async FF or SCC; explicit
+generate tie to constant zero confirmed on both passive
+source_consume ports. Adjacent regressions actual combined
+word frontend 143,759 checks, 3 SRAM scans and correct
+memory shape/zero SCC; real session guard 278,770 checks plus
+4,352 bit-equation checks PASS. Controlled source only, not
+actual NIC view binding or physical host bus/CDC proof.

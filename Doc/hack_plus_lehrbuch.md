@@ -7715,6 +7715,73 @@ und der sichere Taktübergang sind eigenständige
 Entwicklungsaufgaben. Auch die mögliche Geschwindigkeit
 der späteren HPS-Zugriffe ist noch nicht gemessen.
 
+### 18.3.14 Kohärentes Lesen eines mehrteiligen Resultats
+
+Auch der umgekehrte Weg braucht Schutz vor vermischten
+Wörtern. Wenn der Gast einen Sendebefehl abbricht,
+während der Host den Deskriptor liest, darf ein altes
+Ticket nicht mit dem nächsten Byte kombiniert werden.
+Der [Ausgabe-Snapshot](../Hardware/atlas_ne2000_host_view_lane.sv)
+speichert deshalb eine vollständige Beobachtung in einem
+begrenzten Registersatz. Die
+[Schnittstellenspezifikation](../Spec/atlas_ne2000_host_view_lane_v1.md)
+bezeichnet diese Beobachtung als View.
+
+```mermaid
+flowchart TD
+  A["ACQUIRE: vollständige aktuelle Quelle"] --> H["HELD: Schlüssel und Daten eingefroren"]
+  H -->|READ: indexierte Wörter| R["Registerantwort und Lesemaske"]
+  R --> H
+  H -->|Quelle ändert sich| S["STALE"]
+  H -->|vollständig, exakt, Quelle noch aktuell| F["RELEASE"]
+  S -->|exakter DISCARD| I["IDLE"]
+  H -->|DISCARD ohne Verbrauch| I
+  F --> I
+```
+
+Die drei vorgesehenen Quelltypen benötigen je drei
+32-Bit-Wörter: RX-Terminalresultat 70 Bit (64 Bit
+Sequenz, 4 Code und 2 Grund), TX-Deskriptor 80 Bit
+(64 Ticket und 16 Länge), TX-Byte 88 Bit (64 Ticket,
+16 Index und 8 Daten). Die restlichen Bits des letzten
+Worts erscheinen als Null. Ein zusätzlicher 64-Bit-
+View-Token gehört zur Leseoperation, nicht zum Paket.
+
+Eine konsistente, bereits registrierte Wortantwort
+bleibt stabil, auch wenn ihre ursprüngliche Quelle
+inzwischen verschwunden ist. Sie ist dann eine
+historische Beobachtung. Die Freigabe prüft erneut,
+ob Sitzung, Schlüssel **und alle eingefrorenen Daten**
+noch der tatsächlichen Quelle entsprechen. Eine einmal
+als veraltet erkannte View bleibt STALE, selbst wenn
+die Quelle später zufällig dieselben Bits zeigt.
+Nur DISCARD gibt ihren lokalen Speicher frei. Beim
+echten TX-Byte darf erst eine vollständig gelesene,
+noch aktuelle, exakt zugeordnete View das Byte
+verbrauchen. Die zwei passiven Views können grundsätzlich
+kein solches Signal erzeugen. Ihre Freigabe ist weder
+ein RX-Paket-ACK noch der TX-RELEASE-Befehl.
+
+In SystemVerilog wird der Unterschied als
+`generate if(CONSUME_ON_RELEASE) ... else ...`
+ausgedrückt. Der Parameter ist bei der Elaborierung
+bekannt. Daher enthält die passive Variante eine
+feste Null an source_consume statt eines zur Laufzeit
+umschaltbaren Verbrauchspfads. Genau diese konstante
+Verbindung wurde in der generischen Netzliste geprüft.
+
+Der [RTL-Test](../Tools/test_ne2000_host_view_lane.py)
+mit realer Sitzungssperre und kontrollierter Quelle
+prüft alle drei Bitbreiten: 16.224 Bedingungen,
+1.986 Wortoperationen und 78 zulässige Byte-Verbräuche,
+aber keinen Verbrauch für die passiven Views. Vierzehn
+absichtlich fehlerhafte Varianten werden abgewiesen.
+Die drei Rollen benötigen generisch 432, 442 und
+450 synchrone Flipflopbits, keinen zusätzlichen
+Paket-RAM. Die Verbindung mit den tatsächlichen
+NIC-Ausgängen und deren Abbruchkanten ist der
+nächste Integrationsschritt vor der HPS-Taktgrenze.
+
 ### 18.4 Wie ein Frame in den Ring gelangt
 
 ```text

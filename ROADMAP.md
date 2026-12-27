@@ -420,3 +420,19 @@ actual source may happen asynchronously in logical time
 Separate bounded single-clock proof then real shared NIC
 composition; still no canonical address, actual CDC/ETH0.
 R3 timing report and verified boot remain first priority.
+
+M6n2d3a bounded coherent output view verified. Next M6n2d3b
+bind three actual lanes (RX result 70 passive, TX descriptor
+80 passive, TX byte 88 consuming) to real word-command NIC.
+Add opt-in extra view drain to actual combined opening
+alongside both word lanes and actual RX/TX ownership; legacy
+direct/word-only profiles remain unchanged. Actual byte_ready
+only exact consuming view RELEASE; passive releases never
+RX ACK or TX release/complete. Verify real guest SRAM and
+IRQ; full descriptor/ticket/sequence/byte readback, changing
+source (guest STOP or packet ACK), accepted read response held
+while source disappears, no stale byte consumption, exact
+current packet/index and revoke/reset with concurrent lanes.
+Flatten structural loops and unchanged packet memory.
+Then coherent host register adapter, CDC and timing, not
+physical network yet. Actual Timing-R3 report remains priority.

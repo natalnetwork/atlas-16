@@ -440,3 +440,13 @@ word operations. Host request latency must ultimately fit NIC
 source/claim budgets or be handled by bounded staging/stream
 transport. CDC/peer reset proof, persistent session, HPS/ETH0,
 canonical routing and physical timing release remain.
+
+M6n2d3a local output snapshot/read mask and exact keyed release
+verified against controlled source and actual session guard.
+Still must bind real RX result, TX descriptor and held byte
+(including accepted-edge guest STOP), AND actual view drains,
+and verify that actual byte valid is independent of consume.
+Word response may be historical after source withdrawal; only
+a successful exact live release authorizes byte consumption.
+Coherent HPS transport, CDC, external session/peer evidence,
+canonical routing, actual ETH0 and hardware timing open.
