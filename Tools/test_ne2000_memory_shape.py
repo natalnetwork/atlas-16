@@ -85,7 +85,9 @@ def main():
     parser.add_argument("--enable-tx",action="store_true",help="collect optional TX reservation and byte lease")
     parser.add_argument("--tx-frontend",action="store_true",help="collect composed TX frontend")
     parser.add_argument("--full-frontend",action="store_true",help="collect combined RX/TX frontend")
+    parser.add_argument("--host-control",action="store_true",help="enable optional TX host admission and local abort")
     args=parser.parse_args()
+    if args.host_control and not args.tx_frontend:parser.error("--host-control requires --tx-frontend")
     if args.full_frontend:
         if any((args.enable_frame,args.enable_rx_commit,args.rx_stage,args.rx_frontend,args.tx_snapshot,args.enable_tx,args.tx_frontend)):
             parser.error("select independent combined frontend mode")
@@ -119,6 +121,7 @@ def main():
                  ('chparam -set ENABLE_RX_COMMIT 1 atlas_ne2000_probe; ' if args.enable_rx_commit or args.enable_tx else '')+
                  ('chparam -set ENABLE_TX 1 atlas_ne2000_probe; ' if args.enable_tx else '')+
                  ('chparam -set ENABLE_TX 1 atlas_ne2000_rx_frontend; ' if args.full_frontend else '')+
+                 ('chparam -set ENABLE_HOST_CONTROL 1 atlas_ne2000_tx_frontend; ' if args.host_control else '')+
                  f'hierarchy -top {top}; proc; opt; memory -nomap; '
                  f'opt; check -assert; write_json "{out}"')
         subprocess.run([args.yosys,"-Q","-T","-q","-p",command],cwd=ROOT,check=True)

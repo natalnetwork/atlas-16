@@ -8,7 +8,8 @@ module atlas_ne2000_probe #(
     parameter ENABLE_FRAME = 0, // internal frame SRAM owner; no network endpoint
     parameter ENABLE_RX_COMMIT = 0, // requires ENABLE_FRAME; trusted local writer only
     parameter ENABLE_TX = 0, // requires RX_ENABLED; offline internal copy only
-    parameter integer TX_TICKET_BITS = 64 // 1..64; reduced widths for saturation tests
+    parameter integer TX_TICKET_BITS = 64, // 1..64; reduced widths for saturation tests
+    parameter ENABLE_LOCAL_TX_ABORT = 0
 )(
     input  logic clk,rst,
     input  logic req_valid,req_write,req_word,
@@ -61,7 +62,11 @@ module atlas_ne2000_probe #(
     output logic tx_snapshot_ready,tx_snapshot_accepted,
     input logic tx_complete_valid,tx_complete_ok,
     input logic [63:0] tx_complete_ticket,
-    output logic tx_complete_ready,tx_complete_accepted
+    output logic tx_complete_ready,tx_complete_accepted,
+    // Optional trusted local cancellation (not external send completion).
+    input logic tx_local_abort_valid,
+    input logic [63:0] tx_local_abort_ticket,
+    output logic tx_local_abort_ready,tx_local_abort_accepted
 );
     localparam [1:0] IDLE=0,RAM_READ=1,RESP=2;
     localparam [1:0] NONE=0,DMA_READ=1,DMA_WRITE=2;
@@ -190,10 +195,10 @@ module atlas_ne2000_probe #(
     wire descriptor_ok=(prom_range||ram_range)&&(!dcr[0]||!(rsar[0]||rbcr[0]));
     // Cancellation follows the same legal accepted guest operation as
     // register mutation. Suppress stale consumer handshakes on that edge.
-    assign tx_cancel_now=TX_ENABLED&&accept&&port_width_ok&&
+    assign tx_cancel_now=tx_local_abort_accepted||(TX_ENABLED&&accept&&port_width_ok&&
         ((!req_write&&req_port==5'h1f)||
          (req_write&&req_port==0&&cmd_shape_ok&&value[0]&&
-          (!cmd_dma||(direction==NONE&&descriptor_ok))));
+          (!cmd_dma||(direction==NONE&&descriptor_ok)))));
 
     // Distinct trusted report and completion handshakes. All offers are
     // consumed on a free status edge (even stale/mismatched), and
@@ -203,8 +208,14 @@ module atlas_ne2000_probe #(
     // under continuous guest polling; never mutate a frozen response.
     wire status_slot=TX_ENABLED&&!rst&&!accept&&
         !frame_owned&&!tx_reserved&&!tx_owned;
-    assign tx_snapshot_ready=status_slot;
-    assign tx_complete_ready=status_slot;
+    // Exact local abort wins over snapshot report and normal completion,
+    // only after the actual reservation/lease has drained. Guest commands
+    // and RX lease still have priority. An invalid key does not block them.
+    assign tx_local_abort_ready=ENABLE_LOCAL_TX_ABORT&&status_slot;
+    assign tx_local_abort_accepted=tx_local_abort_valid&&tx_local_abort_ready&&
+        tx_pending&&tx_local_abort_ticket==tx_ticket;
+    assign tx_snapshot_ready=status_slot&&!tx_local_abort_accepted;
+    assign tx_complete_ready=status_slot&&!tx_local_abort_accepted;
     assign tx_snapshot_accepted=tx_snapshot_valid&&tx_snapshot_ready&&
         tx_pending&&!tx_armed&&tx_snapshot_ticket==tx_ticket;
     assign tx_complete_accepted=tx_complete_valid&&tx_complete_ready&&
@@ -374,6 +385,11 @@ module atlas_ne2000_probe #(
                 else begin
                     tx_pending<=0;tx_armed<=0;tsr<=8'h08;isr[3]<=1;
                 end
+            end
+            if(tx_local_abort_accepted)begin
+                // Internal ABT/TXE: local send was abandoned. This is
+                // not a claim about whether any external traffic occurred.
+                tx_pending<=0;tx_armed<=0;tsr<=8'h08;isr[3]<=1;
             end
             if(tx_complete_accepted)begin
                 tx_pending<=0;tx_armed<=0;

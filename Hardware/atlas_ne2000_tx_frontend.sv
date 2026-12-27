@@ -2,7 +2,8 @@
 // host endpoint or Atlas MMIO. Raw RX lease remains
 // available for future composed RX writer, not for untrusted host access.
 module atlas_ne2000_tx_frontend #(
-    parameter [47:0] MAC = 48'h024154160001
+    parameter [47:0] MAC = 48'h024154160001,
+    parameter ENABLE_HOST_CONTROL=0
 )(
     input  logic clk,rst,
     input  logic req_valid,req_write,req_word,
@@ -47,7 +48,15 @@ module atlas_ne2000_tx_frontend #(
     output logic [63:0] result_ticket,
     input logic complete_valid,complete_ok,
     input logic [63:0] complete_ticket,
-    output logic complete_ready,complete_accepted
+    output logic complete_ready,complete_accepted,
+    // Optional trusted session control, not a guest register or host opcode.
+    // Close admission before requesting a matching local abort. Keep the
+    // guest response and all existing SRAM leases intact until drained.
+    input logic host_admit,host_abort_valid,
+    input logic [63:0] host_abort_ticket,
+    output logic host_pending,host_cancel,host_drained,
+    output logic [63:0] host_ticket,
+    output logic host_abort_ready,host_abort_accepted
 );
     wire tx_reserved,tx_pending,tx_cancel_now,tx_armed;
     wire [63:0] tx_ticket;
@@ -59,6 +68,16 @@ module atlas_ne2000_tx_frontend #(
     wire [1:0] stage_result;
     wire [15:0] stage_len;
     wire [7:0] stage_byte;
+    wire local_abort_ready,local_abort_accepted,normal_complete_ready;
+    wire admission_open=!ENABLE_HOST_CONTROL||host_admit;
+    assign host_pending=tx_pending&&!rst;
+    assign host_ticket=host_pending?tx_ticket:64'b0;
+    assign host_cancel=tx_cancel_now&&!rst;
+    assign host_drained=!rst&&!tx_pending&&!tx_reserved&&!tx_owned&&
+        stage_start_ready&&!stage_read_valid&&!tx_rsp_valid;
+    assign host_abort_ready=ENABLE_HOST_CONTROL&&!host_admit&&local_abort_ready;
+    assign host_abort_accepted=local_abort_accepted;
+    assign complete_ready=admission_open&&normal_complete_ready;
     wire tx_snapshot_valid=stage_result_valid&&tx_pending&&!tx_armed&&!tx_cancel_now&&!rst;
     // Launch exactly once because the stage leaves IDLE on the first
     // reserved edge and the reservation clears before RESULT. Admission
@@ -78,7 +97,7 @@ module atlas_ne2000_tx_frontend #(
     assign read_valid=live_result&&stage_read_valid;
     assign read_error=read_valid&&stage_read_error;
     assign read_byte=read_valid?stage_byte:8'b0;
-    atlas_ne2000_probe #(.MAC(MAC),.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1),.ENABLE_TX(1))
+    atlas_ne2000_probe #(.MAC(MAC),.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1),.ENABLE_TX(1),.ENABLE_LOCAL_TX_ABORT(ENABLE_HOST_CONTROL))
         nic(
         .clk(clk),.rst(rst),.req_valid(req_valid),.req_write(req_write),
         .req_word(req_word),.req_port(req_port),.req_wdata(req_wdata),.req_ready(req_ready),
@@ -93,9 +112,11 @@ module atlas_ne2000_tx_frontend #(
         .rx_allow_broadcast(rx_allow_broadcast),.rx_monitor(rx_monitor),.rx_started(rx_started),
         .tx_ticket(tx_ticket),.tx_armed(tx_armed),.tx_snapshot_valid(tx_snapshot_valid),.tx_snapshot_ok(stage_result==2'd1),
         .tx_snapshot_ticket(tx_ticket),.tx_snapshot_ready(),.tx_snapshot_accepted(),
-        .tx_complete_valid(complete_valid),.tx_complete_ok(complete_ok),.tx_complete_ticket(complete_ticket),
-        .tx_complete_ready(complete_ready),.tx_complete_accepted(complete_accepted),
-        .tx_admit_ready(stage_start_ready),.tx_pending(tx_pending),.tx_cancel_now(tx_cancel_now),
+        .tx_complete_valid(complete_valid&&admission_open),.tx_complete_ok(complete_ok),.tx_complete_ticket(complete_ticket),
+        .tx_complete_ready(normal_complete_ready),.tx_complete_accepted(complete_accepted),
+        .tx_local_abort_valid(ENABLE_HOST_CONTROL&&!host_admit&&host_abort_valid),
+        .tx_local_abort_ticket(host_abort_ticket),.tx_local_abort_ready(local_abort_ready),.tx_local_abort_accepted(local_abort_accepted),
+        .tx_admit_ready(stage_start_ready&&admission_open),.tx_pending(tx_pending),.tx_cancel_now(tx_cancel_now),
         .tx_reserved(tx_reserved),.tx_tpsr(tx_tpsr),.tx_tbcr(tx_tbcr),
         .tx_begin_valid(tx_begin_valid),.tx_begin_ready(tx_begin_ready),
         .tx_end_valid(tx_end_valid),.tx_end_ready(tx_end_ready),.tx_owned(tx_owned),

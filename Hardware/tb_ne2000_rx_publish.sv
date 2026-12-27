@@ -79,7 +79,7 @@ module tb_ne2000_rx_publish #(parameter ENABLE_FAULT=0);
         .frame_fault_valid(fault_valid&&gate_fault),.frame_fault_kind(fault_kind),.frame_fault_ready(raw_fault_ready),.frame_commit_valid(commit_valid&&gate_commit),.frame_commit_ready(raw_commit_ready),
         .frame_commit_next_page(commit_next_page),.frame_commit_status(commit_status),.frame_commit_count(commit_count),
         .rx_pstart(pstart),.rx_pstop(pstop),.rx_bnry(bnry),.rx_curr(curr),
-        .rx_station_mac(station_mac),.rx_allow_broadcast(allow_broadcast),.rx_monitor(monitor),.rx_started(rx_started));
+        .rx_station_mac(station_mac),.rx_allow_broadcast(allow_broadcast),.rx_monitor(monitor),.rx_started(rx_started),.tx_local_abort_valid(1'b0),.tx_local_abort_ticket(64'b0),.tx_local_abort_ready(),.tx_local_abort_accepted());
 
     always #5 clk=~clk;
     integer checks=0,frames=0,i,j,k,f,n,rows,len,expect_result,expect_next,expect_status,expect_count,flags;

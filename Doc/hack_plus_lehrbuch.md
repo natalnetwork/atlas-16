@@ -7363,6 +7363,60 @@ Entleerungssignal muss auch die Phase vor dem fertigen
 Deskriptor und das nach RELEASE weiterhin offene TX-Ticket
 abdecken.
 
+### 18.3.9 Ein lokaler Sendeabbruch ist kein Netzwerkabschluss
+
+Im [TX-Frontend](../Hardware/atlas_ne2000_tx_frontend.sv)
+und [NIC-Registerblock](../Hardware/atlas_ne2000_probe.sv)
+kann die spätere Host-Sitzung die Annahme weiterer
+Gast-Sendeaufträge sperren. `ENABLE_HOST_CONTROL=0`
+erhält das bisherige Verhalten. Bei aktiviertem Profil
+steuert `host_admit` die Annahme neuer TXP-Kommandos
+und normaler Host-Abschlüsse. Das Sperren allein
+ändert keinen vorhandenen Auftrag.
+
+```mermaid
+flowchart TD
+  A["Gast schreibt CR.TXP"] --> B["Reservierung und gehaltene CPU-Antwort"]
+  B -->|CPU-Antwort angenommen| C["SRAM-Leselease und Kopie"]
+  C -->|Lease entleert| D["Privates Snapshot-Ergebnis"]
+  D -->|RELEASE| E["Snapshot frei, Ticket weiterhin pending"]
+  E -->|echter Host-Abschluss| F["PTX oder TXE"]
+  D -->|geschlossen + passender lokaler Abbruch| G["ABT / TXE"]
+  E -->|geschlossen + passender lokaler Abbruch| G
+  G --> H["Stage IDLE, kein TX-Ticket oder Lease"]
+  F --> H
+```
+
+Der lokale Abbruch ist ein separater vertrauenswürdiger
+Handshake mit dem vollständigen Ticket, nicht einfach
+ein erfundener negativer Netzwerkabschluss. Er wird
+nur angenommen, wenn die Zulassung geschlossen ist,
+keine CPU-Annahme gleichzeitig stattfindet und die
+reservierten SRAM-Zugriffe abgearbeitet sind. Er setzt
+TSR.ABT und ISR.TXE (jeweils Bit 3, Wert 0x08);
+ISR.PTX (Bit 1) wird dabei nicht gesetzt. Andere
+vorherige Ereignisse bleiben wie üblich bis W1C erhalten.
+OB und WANN ein externes Paket tatsächlich gesendet
+wurde, kann daraus nicht abgeleitet werden.
+
+Das Ausgangssignal `host_drained` umfasst alle
+TX-Besitzer, das offene Ticket und den privaten
+Kopierbaustein einschließlich seiner Lesepulse.
+Eine bereits abgearbeitete, aber vom Host noch
+nicht bestätigte Sendung bleibt pending, selbst wenn
+der private Paketpuffer schon freigegeben wurde. Auch
+eine noch nicht vom Gast angenommene TXP-Antwort kann
+die reservierte Kopie blockieren. In diesem Fall
+muss der Gast die Antwort annehmen oder eine separate
+koordinierte Wiederherstellung erfolgen.
+
+Der [Integrationstest](../Tools/test_ne2000_tx_lifecycle.py)
+prüft 50.485 Bedingungen am echten Gast-Registerport,
+einschließlich vollständigem 16-KiB-SRAM-Vergleich.
+Neun gezielte Verdrahtungs-/Logikfehler schlagen fehl.
+Die eigentliche Host-Sitzung mit diesem Frontend
+sowie die elektrische Ethernet-Anbindung fehlen noch.
+
 ### 18.4 Wie ein Frame in den Ring gelangt
 
 ```text

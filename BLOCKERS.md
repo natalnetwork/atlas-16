@@ -391,3 +391,11 @@ definitive external sink outcome. After session loss a locally
 pending ticket may need explicit cancel/reset; no invented
 completion or automatic retransmission. Actual integrated
 admission must prevent new guest TX reservations while draining.
+
+M6n2c2a real optional TX lifecycle and exact administrative abort
+verified. Session wrapper still needs actual guard binding and
+combined drain proof. Local abort waits for exclusive reservation/
+copy and RX lease to drain. If a guest TXP response is never
+consumed, reservation cannot progress; supervisor cannot force
+a false drain and may need a coordinated reset. No actual
+external sink outcome or physical timing proven.

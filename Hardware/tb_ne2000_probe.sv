@@ -20,7 +20,7 @@ module tb_ne2000_probe;
         .frame_req_ready(),.frame_rsp_valid(),.frame_rsp_error(),.frame_rdata(), .frame_fault_valid(1'b1),.frame_fault_kind(2'd1),.frame_fault_ready(),.frame_commit_valid(1'b1),.frame_commit_ready(),.frame_commit_next_page(8'h47),
         .frame_commit_status(8'h01),.frame_commit_count(16'd64),
         .rx_pstart(),.rx_pstop(),.rx_bnry(),.rx_curr(),.rx_station_mac(),
-        .rx_allow_broadcast(),.rx_monitor(),.rx_started(),.*);
+        .rx_allow_broadcast(),.rx_monitor(),.rx_started(),.tx_local_abort_valid(1'b0),.tx_local_abort_ticket(64'b0),.tx_local_abort_ready(),.tx_local_abort_accepted(),.*);
     always #5 clk=~clk;
     integer checks=0,transactions=0,cycles,stall,i,f,n,total;
     integer wr,word_mode,port,wdata,error_expected,rdata_expected,irq_expected;

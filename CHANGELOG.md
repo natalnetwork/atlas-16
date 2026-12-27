@@ -480,3 +480,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   completion while retaining actual drain requirement.
 - 17,135 controlled-peer checks, 14 rejected mutations, generic
   171 synchronous bits. Real TX lifecycle binding pending.
+
+### M6n2c2a — optional real TX lifecycle
+- Actual pending/ticket/cancel/drained from existing TX owners.
+- Opt-in session admission and exact local abort separate from
+  normal completion; preserves guest response and packet SRAM.
+- 50,485 real port/RTL checks, nine mutation rejections.

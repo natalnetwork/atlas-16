@@ -31,7 +31,7 @@ module tb_ne2000_tx_ticket;
     logic tx_snapshot_valid=0,tx_snapshot_ok=0,tx_complete_valid=0,tx_complete_ok=0;
     logic [63:0] tx_snapshot_ticket=0,tx_complete_ticket=0;
     // Small counter exercises saturation without ever forcing internal state.
-    atlas_ne2000_probe #(.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1),.ENABLE_TX(1),.TX_TICKET_BITS(3)) dut(.*);
+    atlas_ne2000_probe #(.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1),.ENABLE_TX(1),.TX_TICKET_BITS(3)) dut(.tx_local_abort_valid(1'b0),.tx_local_abort_ticket(64'b0),.tx_local_abort_ready(),.tx_local_abort_accepted(),.*);
     always #5 clk=~clk;
     integer checks=0,i,j,seq;
     logic [63:0] expected_ticket;

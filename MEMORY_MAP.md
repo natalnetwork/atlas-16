@@ -255,3 +255,9 @@ metadata still not guest MMIO or physical HPS address allocation.
 M6n2c1 TX host fence uses logical READ=0, RELEASE=1, COMPLETE=2
 and exact session/ticket, 16-bit index, one held byte. Internal
 transport metadata only, not a guest/HPS address allocation.
+
+M6n2c2a no new addresses. Opt-in closed admission rejects guest
+TXP command (existing port 0); trusted local cancellation of
+actual pending ticket sets existing TSR.ABT (port 4 read, bit 3)
+and sticky ISR.TXE (port 7, bit 3), not PTX. Separate internal
+administrative handshake, no guest/HPS address reserved here.

@@ -494,3 +494,21 @@ external results, discards only an owned snapshot, waits for
 authoritative peer drain. Cancel-masked pending identity and
 true local drain are required to avoid stale completions and
 premature session open. Real NIC binding still separate.
+
+### M6n2c2a — actual optional TX admission and local abort
+
+TX frontend ENABLE_HOST_CONTROL=1 gates guest TXP admission and
+normal trusted completion with host_admit. Default 0 preserves
+old standalone behavior. host_pending/host_ticket expose actual
+guest TXP and 64-bit ticket even after snapshot release.
+host_cancel is the actual accepted-edge legal STOP/reset or
+matching local administrative abort. host_drained requires no
+pending/reserved/owned TX, private stage IDLE, no stage read
+pulse or TX byte response. This is TX-only, not guest bus or RX
+drain. An unrelated held guest response can remain intact.
+Trusted host_abort requires admission closed and exact ticket;
+only accepted on free status slot, after exclusive leases drain.
+Matching local abandonment sets TSR.ABT and ISR.TXE, not PTX;
+no claim about whether any external traffic occurred. Guest
+request and RX owner retain priority. A held TXP guest response
+must actually drain before copy and cancellation can progress.

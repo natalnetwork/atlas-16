@@ -305,3 +305,16 @@ just ready. Cancel/revoke or ambiguous transport failure may
 require explicit local cancellation or coordinated reset; no
 invented TX result, retry, or claim that old transmission never
 happened. Drain must include actual peer pending ownership.
+
+### M6n2c2a — explicit local abandonment and actual drain
+
+Do not derive guest pending identity from immutable snapshot
+visibility. Expose actual lifecycle directly, gate new TXP and
+normal completion in optional controlled profile. Closing alone
+does not mutate the active packet. Explicit local abort, exact
+ticket and closed admission, waits for actual reservation and
+lease drain. Report local ABT/TXE without claiming external
+packet transmission succeeded or failed on the wire. Do not
+discard held guest responses or force lease release. If a
+guest response never drains, only separate coordinated recovery
+can unblock it; do not pretend progress or reset implicitly.

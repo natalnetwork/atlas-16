@@ -346,3 +346,15 @@ behavior. Explicit local recovery policy must not claim external
 send success after lost/ambiguous communication. M6n2c2b bind
 actual peer and test guest status/SRAM; then combined host session,
 HPS/CDC and physical integration. Timing still open.
+
+M6n2c2a verified opt-in real local TX lifecycle. Next M6n2c2b:
+compose actual session guard + host TX guard + real TX frontend
+ENABLE_HOST_CONTROL=1. Use real host_pending/ticket/cancel/drained
+ports, session active drives host_admit, explicit trusted matching
+administrative abort after session closed. Verify true guest TXP,
+complete indexed capture and release, PTX/TXE/IRQ, stale tickets,
+actual pre-copy/copy/held-result/after-release revoke and drain,
+shared reset, and full guest SRAM. No automatic external retry
+or unbounded claim of drain with a held guest TXP response;
+a coordinated reset is a separate recovery option. Then combine
+RX and TX on one NIC, actual HPS transport and timing.

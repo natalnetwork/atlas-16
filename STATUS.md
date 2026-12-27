@@ -1076,3 +1076,14 @@ alone is not completion. 17,135 checks, 3,843 peer reads,
 Generic 171 synchronous bits, no extra packet RAM. On cancellation,
 fault or revoked session, no invented TX result. Actual TX drain,
 admission and cancellation policy still require real NIC binding.
+
+## 2026-12-27 — M6n2c2a actual optional TX lifecycle and local abort
+
+Real TX frontend exports pending ticket, accepted-edge cancel
+and actual TX-only drain. Optional host control closes TXP and
+normal completion admission; matching trusted local abort may
+publish ABT/TXE only after reservation and leases drain. No
+invented external completion, no guest SRAM changes. 50,485
+actual guest/RTL checks, full 16 KiB SRAM reread, 9 mutations
+rejected. Legacy mode unchanged. Host guard binding and combined
+session, HPS/ETH0/CDC, canonical routing and timing still open.

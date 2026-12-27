@@ -1820,3 +1820,35 @@ identity, 16+16 length/index, 8 held byte, 3 state), no latch
 or RAM. Fresh actual host RX frontend 199,604, combined frontend
 135,359 and actual TX frontend 287,409 checks PASS. New TX fence
 still controlled peer; no actual guest TX status/sink proof.
+
+## M6n2c2a — actual optional TX lifecycle
+
+Tools/test_ne2000_tx_lifecycle.py --mutations PASS 50,485
+conditions. Actual guest register accesses and all 16 KiB of
+packet SRAM initialized/read back via Remote DMA. Closed TXP
+rejected without advancing ticket; accepted TXP held guest
+response blocks abort and copy; consume actual response, copy
+drains, exact admin abort wins unarmed report. Invalid/high-bit
+ticket and abort while admission open rejected. Snapshot release
+leaves actual pending and drain false, closed normal completion
+blocked; RX lease excludes local abort until released. Exact
+accepted abort masks held read/result, blocks competing normal
+completion, publishes ABT/TXE not PTX; W1C. Legal guest STOP
+wins same edge. Unrelated held guest read retains frozen data
+when status abort occurs, TX drain does not discard it. Fresh
+ticket completes normally; old rejected. Full 16 KiB SRAM retained.
+Nine mutations rejected: bypass admission, ignore pending in
+drain, abort while open, complete while closed, truncated ticket,
+reservation and RX lease bypass, missing cancel mask, false PTX.
+Generic Yosys check -assert PASS, two 8192x8 packet RAM lanes,
+one 1514x8 private payload plus three 16x8 tables; no new
+packet RAM or latch. No Quartus timing/actual host sink proof.
+Fresh legacy regressions: TX frontend 287,409; ticket 49,540;
+reservation 51,286; TX fault 49,277; TX snapshot 1,350,088;
+actual host RX 199,604; combined 135,359; RX-only and combined
+RX each 1,921,619; probe 268,969; raw frame SRAM 172,145;
+RX writer 1,054,463; RX publish fault 1,406,373 plus commit
+guard 85 and fault guard 65,748 checks PASS. Memory shape
+--tx-frontend --host-control and --full-frontend PASS with one
+clocked read/write per lane and stage. Book structure 250 local
+links, 49 basic Mermaid blocks and 20 chapters PASS.

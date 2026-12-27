@@ -46,7 +46,7 @@ module tb_ne2000_tx_snapshot;
         .frame_commit_status(8'b0),.frame_commit_count(16'b0),
         .frame_fault_valid(1'b0),.frame_fault_kind(2'b0),.frame_fault_ready(),
         .rx_pstart(pstart),.rx_pstop(pstop),.rx_bnry(bnry),.rx_curr(curr),
-        .rx_station_mac(),.rx_allow_broadcast(),.rx_monitor(),.rx_started());
+        .rx_station_mac(),.rx_allow_broadcast(),.rx_monitor(),.rx_started(),.tx_local_abort_valid(1'b0),.tx_local_abort_ticket(64'b0),.tx_local_abort_ready(),.tx_local_abort_accepted());
     always #5 clk=~clk;
     integer checks=0,frames=0,i,j,k,f,n,rows,st,sp,b,c,tx,len,flags,want,base;
     integer reads=0,accepted_rsp=0,claims=0,releases=0,wait_cycles;

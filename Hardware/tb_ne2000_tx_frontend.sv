@@ -30,7 +30,7 @@ module tb_ne2000_tx_frontend;
     logic complete_valid=0,complete_ok=0;
     logic [63:0] complete_ticket=0;
     logic [63:0] expected_ticket=0,saved_ticket=0;
-    atlas_ne2000_tx_frontend dut(.*);
+    atlas_ne2000_tx_frontend dut(.host_admit(1'b1),.host_abort_valid(1'b0),.host_abort_ticket(64'b0),.host_pending(),.host_cancel(),.host_drained(),.host_ticket(),.host_abort_ready(),.host_abort_accepted(),.*);
     always #5 clk=~clk;
     integer checks=0,i,j,n,frames=0,cycles,seen_reads;
     logic [7:0] expected_ram [0:16383],expected_frame[0:1513];

@@ -29,7 +29,7 @@ module tb_ne2000_rx_fault_guard;
         .tx_complete_ready(),.tx_complete_accepted(),
         .tx_admit_ready(1'b0),.tx_pending(),.tx_cancel_now(),.tx_reserved(),.tx_tpsr(),.tx_tbcr(),.tx_begin_valid(1'b1),.tx_end_valid(1'b1),
         .tx_begin_ready(),.tx_end_ready(),.tx_owned(),.tx_req_valid(1'b1),
-        .tx_addr(16'h4000),.tx_req_ready(),.tx_rsp_valid(),.tx_rsp_error(),.tx_rdata(),.tx_rsp_ready(1'b1),.*);
+        .tx_addr(16'h4000),.tx_req_ready(),.tx_rsp_valid(),.tx_rsp_error(),.tx_rdata(),.tx_rsp_ready(1'b1),.tx_local_abort_valid(1'b0),.tx_local_abort_ticket(64'b0),.tx_local_abort_ready(),.tx_local_abort_accepted(),.*);
     always #5 clk=~clk;
     integer checks=0;
     task ck(input logic good,input string msg);
