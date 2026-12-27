@@ -127,7 +127,7 @@ def main():
         assert "[get_registers {*clkgen|clk_div}]" in sdc
         assert "set_clock_groups -asynchronous" not in sdc
         print("PASS video clock/reset source wiring and constraint intent (not Quartus)", flush=True)
-        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_atlas_irq_top", "tb_atlas_irq_controller", "tb_hack_irq_cpu", "tb_irq_vblank_cdc", "tb_irq_device_events", "tb_atlas_pcm_voice", "tb_atlas_midi_rx", "tb_atlas_sound", "tb_atlas_i2s_tx", "tb_atlas_audio_mailbox", "tb_atlas_hdmi_audio_bridge", "tb_atlas_hdmi_audio_link", "tb_atlas_audio_top", "tb_atlas_uart", "tb_atlas_uart_top", "tb_atlas_rtc", "tb_atlas_rtc_top", "tb_hps_mailbox_loader", "tb_atlas_sector_transport", "tb_atlas_sector_mmio", "tb_atlas_storage_top", "tb_atlas_sprite_top", "tb_atlas_sprite_compositor", "tb_atlas_sprite_tile_loader", "tb_atlas_sprite_cache", "tb_atlas_sprite_pipeline", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox", "tb_vga_prefetch", "tb_vga_progress", "tb_vga_pipeline"):
+        for tb in ("tb_hack_cpu", "tb_hack_vectors", "tb_hack_memory", "tb_hack_sync_ram", "tb_hack_fetch", "tb_hps_keyboard", "tb_video_clock", "tb_atlas_mode", "tb_bank_window", "tb_cpu_bank", "tb_atlas_bank_top", "tb_atlas_video_top", "tb_atlas_xsd_top", "tb_atlas_irq_top", "tb_atlas_irq_controller", "tb_hack_irq_cpu", "tb_irq_vblank_cdc", "tb_irq_device_events", "tb_atlas_pcm_voice", "tb_atlas_midi_rx", "tb_atlas_sound", "tb_atlas_i2s_tx", "tb_atlas_audio_mailbox", "tb_atlas_hdmi_audio_bridge", "tb_atlas_hdmi_audio_link", "tb_atlas_audio_top", "tb_atlas_uart", "tb_atlas_uart_top", "tb_atlas_rtc", "tb_atlas_rtc_top", "tb_hps_mailbox_loader", "tb_atlas_sector_transport", "tb_atlas_sector_mmio", "tb_atlas_storage_top", "tb_atlas_sprite_top", "tb_atlas_sprite_compositor", "tb_atlas_sprite_tile_loader", "tb_atlas_sprite_cache", "tb_atlas_sprite_pipeline", "tb_scanout", "tb_vga_commit", "tb_vga_line_slot", "tb_vga_line_pool", "tb_vga_frame_mailbox", "tb_vga_prefetch", "tb_vga_progress", "tb_vga_pipeline"):
             image = work / f"{tb}.vvp"
             sources = [ROOT / "Hardware/hack_cpu.sv", ROOT / f"Hardware/{tb}.sv"]
             flags = []
@@ -137,6 +137,8 @@ def main():
                                ("hack_ram_a.sv", "mlab_sdp.sv"))
             if tb == "tb_hack_memory":
                 sources.append(ROOT / "Hardware/hack_ram.sv")
+            if tb == "tb_hack_sync_ram":
+                sources.extend(ROOT / "Hardware" / name for name in ("hack_ram.sv", "vga_ctrl_a.sv"))
             if tb == "tb_hps_keyboard":
                 sources.append(ROOT / "Hardware/hps_loader/hps_rom_loader.sv")
             if tb == "tb_hack_fetch":

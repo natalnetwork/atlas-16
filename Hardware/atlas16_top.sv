@@ -588,7 +588,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [23:0] classic_rgb, extended_rgb;
     logic [12:0] classic_fb_addr;
     logic [15:0] classic_fb_data;
-    vga_ctrl_a classic_vga (
+    vga_ctrl_a #(.SYNC_FB_READ(1)) classic_vga (
         .clk_25mhz(clk_25mhz), .rst(pixel_rst | hack_plus),
         .fb_rd_addr(classic_fb_addr), .fb_rd_data(classic_fb_data),
         .hsync(classic_hs), .vsync(classic_vs), .de(classic_de),
@@ -747,8 +747,9 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         end
     end
 
-    hack_ram ram_inst (
+    hack_ram #(.SYNC_READ(1)) ram_inst (
         .clk       (clk),
+        .fb_rd_clk (clk_25mhz),
         .rst       (rst),
         .hack_plus (hack_plus),
         .address   (cpu_mem_addr),

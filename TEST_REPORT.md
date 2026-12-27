@@ -971,3 +971,22 @@ conditional module-scope loop assignment. Icarus sprite cache
 Full C/Avalon/CPU/guard co-sim 433 checks repeated PASS.
 Await actual Quartus recompile; async_reg warnings must be audited
 with actual synchronizer locations and TimeQuest output.
+
+### M3h5f — synchronous local memory for Cyclone V
+Physical Quartus Analysis & Synthesis failed with Error 276003.
+The incomplete map report stops during elaboration; no specific
+uninferred-memory list was emitted. Source inspection identifies
+393,216 local data and mono-screen bits with asynchronous reads.
+Replace these full-top read ports with clocked M10K-style reads.
+CPU A has settled before FETCH; EXECUTE uses the registered word,
+so instruction cycle count and ISA are unchanged. The Classic
+scanout requests the next pixel address and aligns data at the
+existing RGB/sync output edge. No memory reset or relaxed
+Quartus register-limit setting; mixed-clock framebuffer collisions
+are not specified. Standalone legacy async decoder remains available.
+RED new synchronous contract unavailable; GREEN all 24,576 words
+and all 420,000 actual raster pixels plus sync, 864,581 checks.
+Full C/Avalon/CPU/guard co-sim 433 checks PASS, and actual mode,
+bank, video, XSD, IRQ, UART and storage top regressions PASS.
+Quartus memory inference, Fitter and timing still require actual
+device reports. Full native ROM and broad regression rerun pending.

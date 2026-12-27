@@ -22,7 +22,9 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module vga_ctrl_a (
+module vga_ctrl_a #(
+    parameter integer SYNC_FB_READ = 0 // request next pixel for registered RAM output
+) (
     input  logic        clk_25mhz,  // 25 MHz Pixeltakt
     input  logic        rst,
 
@@ -117,7 +119,15 @@ module vga_ctrl_a (
     // berechnet — außerhalb liest VGA aus zufälliger Adresse (kein Problem,
     // da Ausgabe durch pixel_out = 0 bei !in_image unterdrückt wird).
     // =========================================================================
-    assign fb_rd_addr = {img_y, img_x[8:4]};   // img_y*32 + img_x/16, 13 Bit
+    // Registered RAM sees the next pixel address at this edge; its
+    // output is consumed with the raster position on the following edge.
+    wire [9:0] next_h = h_cnt == H_TOTAL-1 ? 10'd0 : h_cnt+10'd1;
+    wire [9:0] next_v = h_cnt == H_TOTAL-1 ?
+        (v_cnt == V_TOTAL-1 ? 10'd0 : v_cnt+10'd1) : v_cnt;
+    wire [9:0] next_img_x = next_h-10'(IMG_X_OFF);
+    wire [9:0] next_img_y = next_v-10'(IMG_Y_OFF);
+    assign fb_rd_addr = SYNC_FB_READ != 0 ?
+        {next_img_y[7:0],next_img_x[8:4]} : {img_y,img_x[8:4]};
 
     logic pixel_val;
     assign pixel_val = fb_rd_data[img_x[3:0]];  // Bit 0 = linkster Pixel

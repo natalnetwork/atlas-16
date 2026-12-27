@@ -15,8 +15,11 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module hack_ram (
+module hack_ram #(
+    parameter integer SYNC_READ = 0 // 1 for two-phase CPU and synchronous display RAM
+) (
     input  logic        clk,
+    input  logic        fb_rd_clk, // pixel clock in synchronous mode
     input  logic        rst,
     input  logic        hack_plus,  // latched system mode; 0 isolates MMIO
 
@@ -58,13 +61,11 @@ module hack_ram (
     // Quartus inferiert M10K Block-RAMs
     // -------------------------------------------------------------------------
     localparam int RAM_SIZE = 16384;
-    logic [15:0] ram [0:RAM_SIZE-1];
+    (* ramstyle = "M10K, no_rw_check" *) logic [15:0] ram [0:RAM_SIZE-1];
     // CPU-visible storage for the existing mono Screen window. Only CPU
     // writes exist here; extended DMA/graphics coherence is not implemented.
-    logic [15:0] framebuffer [0:8191];
-    logic [15:0] fb_cpu_data;
-    assign fb_cpu_data = framebuffer[address[12:0]];
-    assign fb_rd_data = framebuffer[fb_rd_addr];
+    (* ramstyle = "M10K, no_rw_check" *) logic [15:0] framebuffer [0:8191];
+    logic [15:0] ram_cpu_data, fb_cpu_data;
 
     // -------------------------------------------------------------------------
     // Adressbereiche als lokale Parameter (verbessert Lesbarkeit)
@@ -78,12 +79,36 @@ module hack_ram (
     // -------------------------------------------------------------------------
     // Synchrones Schreiben in den RAM
     // -------------------------------------------------------------------------
-    always_ff @(posedge clk) begin
-        if (!rst && write_en && address <= RAM_END)
-            ram[address[13:0]] <= data_in;
-        if (fb_write)
-            framebuffer[address[12:0]] <= data_in;
-    end
+    generate if (SYNC_READ != 0) begin : sync_memory
+        // The CPU's FETCH edge reads data using the already-stable A register.
+        // EXECUTE consumes that registered result. No extra CPU cycles.
+        // No reset on the arrays: reset only suppresses stores.
+        always @(posedge clk) begin
+            if (!rst && write_en && address <= RAM_END)
+                ram[address[13:0]] <= data_in;
+            ram_cpu_data <= ram[address[13:0]];
+        end
+        // Port A performs CPU reads/writes; port B is read-only at pixel
+        // clock. A scan coincident with a write to its word may show either
+        // value (mixed-clock collision); next scan reads the committed word.
+        always @(posedge clk) begin
+            if (fb_write) framebuffer[address[12:0]] <= data_in;
+            fb_cpu_data <= framebuffer[address[12:0]];
+        end
+        always @(posedge fb_rd_clk)
+            fb_rd_data <= framebuffer[fb_rd_addr];
+    end else begin : legacy_async
+        // Compatibility with standalone single-cycle model tests; the
+        // synthesizable full system explicitly selects synchronous memory.
+        always @(posedge clk) begin
+            if (!rst && write_en && address <= RAM_END)
+                ram[address[13:0]] <= data_in;
+            if (fb_write) framebuffer[address[12:0]] <= data_in;
+        end
+        assign ram_cpu_data = ram[address[13:0]];
+        assign fb_cpu_data = framebuffer[address[12:0]];
+        assign fb_rd_data = framebuffer[fb_rd_addr];
+    end endgenerate
 
     // -------------------------------------------------------------------------
     // Framebuffer-Fenster weiterleten (kombinatorisch)
@@ -105,7 +130,7 @@ module hack_ram (
     // -------------------------------------------------------------------------
     always_comb begin
         if (address <= RAM_END)
-            data_out = ram[address[13:0]];
+            data_out = ram_cpu_data;
         else if (address >= FB_START && address <= FB_END)
             data_out = fb_cpu_data; // klassisches Screen-Readback
         else if (address == KBD_ADDR)

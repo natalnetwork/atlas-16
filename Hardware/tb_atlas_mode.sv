@@ -117,8 +117,8 @@ module tb_atlas_mode;
         addr=16'h6000; #1; ck(dut.cpu_mem_in===16'h41,"keyboard remains visible");
         bus_write(16'h1234,16'hca5e);
         bus_write(16'h4000,16'h8001);
-        addr=16'h1234; #1; ck(dut.cpu_mem_in===16'hca5e,"classic RAM");
-        addr=16'h4000; #1; ck(dut.cpu_mem_in===16'h8001,"classic screen CPU readback");
+        addr=16'h1234; tick; ck(dut.cpu_mem_in===16'hca5e,"classic RAM");
+        addr=16'h4000; tick; ck(dut.cpu_mem_in===16'h8001,"classic screen CPU readback");
         force dut.classic_vga.h_cnt=10'd64;
         force dut.classic_vga.v_cnt=10'd112;
         repeat(4) tick;
@@ -181,7 +181,7 @@ module tb_atlas_mode;
         release dut.vga_inst.h_cnt; release dut.vga_inst.v_cnt;
         addr=16'h6007; repeat(8) tick;
         ck(dut.cpu_mem_in===4,"last applied error through MMIO");
-        addr=16'h1234; #1; ck(dut.cpu_mem_in===16'hca5e,"shared RAM retained");
+        addr=16'h1234; tick; ck(dut.cpu_mem_in===16'hca5e,"shared RAM retained");
         // All physical 16-bit decoder inputs in both modes, including invalid
         // high-bit inputs: no device alias or overlap with the bank window.
         for(i=0;i<65536;i=i+1) begin
@@ -191,7 +191,7 @@ module tb_atlas_mode;
         ck(dut.hack_plus,"live DIP ignored in Hack+");
         board_reset;
         ck(!dut.hack_plus && dut.vga_mode===0 && audio===0 && tx===1,"reset returns to isolated classic");
-        addr=16'h4000; #1; ck(dut.cpu_mem_in===16'h8001,"screen survives mode reset");
+        addr=16'h4000; tick; ck(dut.cpu_mem_in===16'h8001,"screen survives mode reset");
         for(i=0;i<65536;i=i+1) begin
             addr=i; #1; ck(actual_selects===0,"classic no extension select");
         end
