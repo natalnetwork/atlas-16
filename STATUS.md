@@ -1268,3 +1268,14 @@ optionaler Doppel-Lesepuffer je 921.600/0 Pixel, 4.634.104
 Rasterchecks, 480 Quellzeilen, 3.200 PCM-Proben; Blitter/CPU
 auch unter Last bedient. Noch keine physische 74,25-MHz-Freigabe
 oder 854-Blitter-/Sprite-/OS-Integration.
+
+M5-ROM1: eigenständiger AtlasOS-ROM-Kaltstart in Classic-
+Testprofil (6.960 native Instruktionen, synthetisierbare
+BRAM-Initialisierung ohne HPS/externe DDR) komplett im RTL
+geprüft, HELP/VERSION über Taster, 640×480-Monochrom-Konsole.
+Testpaket an Benutzer übergeben; tatsächlicher Quartus-Fit
+und TimeQuest-Bericht müssen vor JTAG geprüft werden.
+Windows/Linux-Dateiaustausch über normalen FAT32-Ordner auf SD
+und Netzwerk als V1.0-Anforderung festgelegt. Gast AtlasFS
+bisher unveränderliches/read-only Image; physische HPS
+Sektor-/Dateiweiterleitung noch nicht aktiviert.

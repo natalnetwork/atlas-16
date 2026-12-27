@@ -544,3 +544,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Fixed 427-word aligned Q32 prefetch, coherent frame/progress CDC, three actual row slots and experimental 854 scaler connected.
 - Three complete 720p60 pixel simulations under blitter, PCM, CPU-style and sprite-tile load: each 4,634,104 assertions, 921,600 correct pixels/0 misses, exactly 6,720 commands/204,960 words/13,260 native reads.
 - No physical fit or programming; current physical projects remain unchanged.
+
+### M5-ROM1 — native Classic cold-ROM board test and exchange requirement
+- Separate standalone BRAM-initialized 6,960-word native AtlasOS shell image, actual CPU/RAM/HDMI and front-panel HELP/VERSION demo. No HPS/external DDR/SD pins.
+- Native cold boot 3,154,798 checks, full board wrapper 2,134,103 checks, 31 I2C writes, two real debounced demo commands. Separate fit-only package; real report audit pending.
+- V1.0 standard FAT32/Windows/Linux exchange folder and same-folder network access added to requirements; guest filesystem stays AtlasFS until native file-write bridge.

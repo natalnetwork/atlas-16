@@ -508,3 +508,11 @@ with serial and prefetch backend at D14/W2. Next fixed 427-word
 pitch blitter, actual 854 logical sprite geometry/IRQ and Classic/
 OS selection, then a complete top-level + separate physical
 74.25-MHz timing/HDMI profile. Keep issued legacy/480p projects.
+
+M5-ROM1 standalone cold-ROM Classic fit-only test package delivered;
+audit actual report before any board programming. Maintain the
+854×480 Hack+ candidate as separate next graphics profile.
+V1.0 cross-platform exchange: regular SD FAT32 folder accessible
+from Linux/Windows and via authenticated local network, HPS owns
+filesystem, map snapshot through verified sector service first.
+Native bidirectional file bridge/write semantics remain to build.

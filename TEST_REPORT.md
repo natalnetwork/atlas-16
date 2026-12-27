@@ -2295,3 +2295,27 @@ and board pin test passed. No new physical constraints claimed.
   3 independent 427×16 dual-clock RAMs in flattened pipeline.
   Existing QSF projects and production RTL unchanged.
   No physical DDR/clock/sprite/HDMI certification.
+
+## M5-ROM1 independent native initialized ROM diagnostic
+- Native basic shell 6,960 instructions, literal padded ROM
+  SHA256 8d3f98673ff2a616614cbfd66a321893c299d04be6553d7b24b79b2133438893.
+  Actual synchronous CPU/RAM/monochrome scanout cold-start
+  3,154,798 checks, 946,626 retired instructions, 131,072
+  image pixels, 13 acknowledged key presses and two genuine
+  HELP/VERSION responses; reset reboots same ROM.
+- Actual board-wrapper simulation 2,134,103 checks, 2
+  debounced button presses, 31 I2C transactions, inverted
+  forwarded clock; exact 40-pin fit project with no physical
+  HPS/SDRAM ports. Ten synthetic report audit fixtures PASS.
+- 18 verified ZIP entries exactly from checked source, no
+  bitstream, standalone project, no physical board programming.
+- Fresh full native ROM cold bootstrap --shell-run 87,062
+  checks (Classic 203,732, Plus 416,733 boot cycles, injected
+  clear failure 4,504). Functional screenshot real ROM 11,512
+  words; VERSION/MOUNT/RUN return 42.
+- Windows/Linux exchange offline prototype: 10 file safety and
+  round-trip cases, real guest functional MOUNT/TYPE/RUN and
+  exact export; C↔real Avalon/sector co-sim 28,463 checks,
+  18,640 reads, 2,849 writes, five read-only snapshot sectors,
+  denied guest write and unchanged SHA256. No live SD or network
+  configuration. Exchange preview ZIP seven verified entries.

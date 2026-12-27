@@ -1,0 +1,60 @@
+ATLAS16 — ROM-KALTSTARTTEST (AtlasOS 0.1, Classic-Testprofil)
+===========================================================
+
+Das ist ein SEPARATES, kleineres Testprojekt, nicht das vollständige
+Hack+ / HPS-DDR- oder neue 854x480-Projekt. Die echte native AtlasOS-
+Shell aus 6.960 16-Bit-Instruktionen wird beim Kompilieren in den
+Instruction-BRAM (ROM) initialisiert. Nach Reset führt die originale
+Hack-CPU die ROM-Instruktionen aus. Der Test verwendet nur FPGA-
+internen RAM/Screen und HDMI 640x480 mit der mittig dargestellten
+512x256-Monochrom-Konsole. Kein HPS, keine SD-Karte, kein externer
+RAM, keine USB-Tastatur. Das ROM ist für den Test per JTAG/.sof
+temporär im FPGA, nicht als permanente Flash-Programmierung.
+
+1) Paket in einen NEUEN Ordner entpacken; die bisherigen Projekte
+   und SD-Karten UNVERÄNDERT lassen. Quartus Lite muss für diesen
+   Schritt nicht mit dem FPGA verbunden sein.
+
+2) Im Terminal IN DIESEM Verzeichnis ausführen:
+
+   $HOME/altera_lite/25.1std/quartus/bin/quartus_sh --flow compile atlas_rom_diag
+
+   Alternativ atlas_rom_diag.qpf in Quartus Prime Lite öffnen und
+   Processing -> Start Compilation. Das Projekt wählt Cyclone V
+   5CSEBA6U23I7 und nutzt die bekannten DE10-Nano HDMI-Pins.
+
+3) NUR KOMPILIEREN, NICHT programmieren. Wenn fertig, im gleichen
+   Verzeichnis das folgende Archiv erzeugen:
+
+   zip -r Atlas16-ROM-Fit-Bericht.zip output_files_ROM
+
+   Schick mir dieses ZIP zurück. Ich prüfe den tatsächlichen Fitter,
+   sämtliche Zeitmodelle, Clocks, Pinzuordnungen und kritische
+   HDMI-/CDC-Pfade, bevor wir den .sof-Test freigeben. Dieses Paket
+   ist nicht physisch kompiliert; der RTL-Test ist bestanden.
+
+NACH erfolgreicher Fit-/Timing-Prüfung und gesonderter Freigabe:
+   - FPGA ausschalten, SD-Karte zunächst entfernen, damit kein
+     aktives HPS-Betriebssystem das separate Testdesign benutzt.
+   - DE10-Nano mit HDMI und USB-Blaster II verbinden, wieder
+     einschalten, .sof temporär via JTAG laden. Keine SD/Flash-
+     Programmierung und keine Änderung an den bisherigen Bildern.
+   - KEY0 (linker Reset-Taster laut Aufdruck): AtlasOS kalt booten.
+     Bildschirm zeigt ATLAS16 und den Prompt ATLAS>.
+   - SW0 unten (logisch 0): KEY1 drücken und loslassen -> HELP.
+   - SW0 oben  (logisch 1): KEY1 drücken und loslassen -> VERSION.
+     Schriftzug "ATLAS OS 0.1" und danach ATLAS> erwartet.
+     KEY1 ist ausschließlich für diese zwei Demo-Kommandos
+     belegt. Es ist kein USB-Tastaturtreiber.
+
+LED0 blinkt: Systemtakt.
+LED1 an: die CPU hat den nativen ROM-Kaltstart bestätigt.
+LED2 an: die native AtlasOS-Shell ist für Eingaben bereit.
+LED3 an: Boot- oder HDMI-I2C-Fehler (soll aus bleiben).
+LED4 an: Gast hat das Tasterkommando vollständig verarbeitet.
+LED5 an: HDMI-I2C-Konfiguration abgeschlossen.
+
+Die auf dem PC erzeugte Vorschau mit MOUNT und RUN verwendet
+dagegen das bereits vorhandene größere Hack+-ROM im Simulator
+mit virtuellem AtlasFS. Dieses kleine Hardwaretest-ROM hat bewusst
+nur HELP/VERSION, keine reale Speicherkarte oder HPS-Schnittstelle.

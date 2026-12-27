@@ -7055,6 +7055,121 @@ benötigen einen eigenen geprüften Vertrag.
 
 ---
 
+
+## 17.6 Der erste ROM-Kaltstart als separates FPGA-Testprojekt
+
+![Tatsächlicher AtlasOS-0.1-Bildschirm nach VERSION, MOUNT und RUN im funktionalen Simulator (logischer 512×256-Ausschnitt)](figures/atlasos-native-rom-screen.svg)
+
+Der Screenshot ist nicht gezeichnet worden, sondern aus den
+8.192 16-Bit-Worten des originalen AtlasOS-ROMs im Simulator
+entstanden. Die native Kommandozeile hat VERSION ausgeführt,
+ein virtuelles AtlasFS-Abbild eingebunden und das Beispielprogramm
+HELLO.ATX gestartet. Dessen Ergebnis 0x002A (dezimal 42)
+wird vom laufenden Gast ausgegeben. Ein grafischer Desktop ist
+noch Gegenstand der nächsten Entwicklungsstufen.
+
+Um einen ersten realen Kaltstart ohne Abhängigkeit von
+SDRAM, Linux-Boot und HPS-Brücke zu ermöglichen, haben wir
+ein separates Classic-Testprojekt für den DE10-Nano
+erstellt. Es benutzt dieselbe echte Hack-CPU, ihren
+Instruction-BRAM, den synchronen Arbeitsspeicher
+und den Monochrom-Bildspeicher.
+
+```mermaid
+flowchart TD
+    A["Quartus: rom_test.hex"] --> B["Initialisierter Instruction-BRAM"]
+    B --> C["Hack-CPU startet am PC 0"]
+    C --> D["Gast prüft und löscht Screen"]
+    D --> E["ATLAS16 / ATLAS>"]
+    F["KEY1 + SW0"] --> G["Keyboard-Ereignisse"]
+    G --> C
+    E --> H["Native HELP / VERSION Antwort"]
+```
+
+Der Compiler legt die 6.960 tatsächlichen Instruktionen
+des einfachen Shell-Profils im Instruction-ROM ab.
+Dieses Profil benötigt keinen HPS-Loader. Das sind
+keine vorgerenderten Buchstaben: Der Gast initialisiert
+seine eigene Schrift und schreibt die Pixel über die
+CPU in den Screen-RAM. Der Taster KEY1 löst einen echten
+Tastencode-Ablauf aus: SW0 wählt HELP oder VERSION.
+Der Test wartet nach jedem Zeichen darauf, dass der
+Gast das Ereignis quittiert. Ein gehaltenes Signal
+wird nicht als Folge beliebiger Tasten interpretiert.
+
+Die RTL-Tests haben mehr als drei Millionen Prüfungen
+bestanden, darunter den Kaltstart, einen vollständigen
+Bildschirm, zwei echte Gastkommandos und einen erneuten
+Kaltstart. Weitere zwei Millionen Prüfungen betreffen
+die Tasterentprellung und die Ansteuerung des HDMI-
+Bausteins im Board-Wrapper. Es handelt sich bislang
+um simulierte Schaltungen. Die TimeQuest-Berichte
+des neu gebauten FPGA-Projekts müssen vor dem Laden
+der .sof geprüft werden. Der Test verändert weder
+die Micro-SD-Karte noch das bisherige Hack+-Projekt.
+Der [Versuchsbericht](../Spec/atlas_os_rom_selftest.md)
+erklärt den sicheren Testablauf.
+
+## 17.7 Datenaustausch mit heutigen Windows- und Linux-Computern
+
+Eine Eigenentwicklung wird erst praktisch, wenn
+wir Dateien auf und von ihr übertragen können.
+Anstelle eines kompletten FAT32- oder ext4-Treibers
+in Hack-Assembler nutzen wir den vorhandenen ARM-
+Prozessor. Für Version 1.0 soll ein gewöhnlicher
+FAT32-Austauschordner auf der Atlas16-SD-Karte
+mit Windows und Linux direkt lesbar sein.
+Derselbe Ordner soll auch per Netzwerk erreichbar
+werden. Nur der HPS verwaltet das standardisierte
+Dateisystem; AtlasOS nutzt weiterhin seine
+kleine, eigene Dateischnittstelle.
+
+```mermaid
+flowchart LR
+    A["Windows / Linux PC"] --> B["Normaler Ordner auf FAT32-SD"]
+    A -. "später authentifiziertes Netzwerk" .-> B
+    B --> C["HPS: verifizierter AtlasFS-Snapshot"]
+    C --> D["Sektordienst / Mailbox"]
+    D --> E["AtlasOS: MOUNT, DIR, TYPE, RUN"]
+```
+
+In der ersten Ausbaustufe nimmt das plattformübergreifende
+Python-Werkzeug ganz gewöhnliche Dateien aus einem
+Ordner und erzeugt daraus ein neues geprüftes
+AtlasFS-Abbild. Dateinamen werden kanonisiert
+(Großbuchstaben, höchstens 16 ASCII-Zeichen).
+Doppelte Namen, Unterordner, Geräte und symbolische
+Links werden nicht einfach ignoriert oder verfolgt,
+sondern als Fehler behandelt. Auf Linux lautet
+der Aufruf beispielsweise:
+
+```text
+python3 atlas_exchange.py snapshot ATLAS-EXCHANGE exchange.img
+python3 atlas_exchange.py export exchange.img ATLAS-EXPORT
+```
+
+Unter Windows kann man dafür ebenfalls Python 3 verwenden
+(`py -3` anstelle von `python3`). Bestehende Dateien und Ordner
+werden nicht überschrieben; die Daten werden beim Import
+und Export bytegenau überprüft. Die eigenständige
+Windows-/Linux-Vorschau enthält ein Beispielabbild
+und den funktionalen AtlasOS-Simulator. Man kann damit
+eine PC-Textdatei über MOUNT und TYPE öffnen und ein
+übertragenes ATX1-Programm mit RUN ausführen.
+
+Der C-Sektordienst wurde zusätzlich mit dem tatsächlichen
+Avalon-MM und den RTL-Sektorregistern gekoppelt.
+Sämtliche Sektoren eines solchen Snapshots wurden
+gelesen und verglichen. Ein absichtlich angeforderter
+Gast-Schreibvorgang wird bei einem schreibgeschützten
+Abbild abgewiesen, dessen SHA256 unverändert bleibt.
+Das ist bereits eine überprüfte Austauschgrundlage.
+Die automatische Live-Anbindung des gewöhnlichen
+SD-Ordners und der bidirektionale Gast-Schreibzugriff
+sind noch zu implementieren. Der Austauschdienst
+darf weder einen aktiven Snapshot unbemerkt ersetzen
+noch ungefragt Netzwerkfreigaben aktivieren.
+
 # 18 Ethernet im Stil der NE2000
 
 ## 18.1 Warum eine historische Netzwerkkarte?

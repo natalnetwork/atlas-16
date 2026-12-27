@@ -1,0 +1,60 @@
+Atlas16 — PC-Dateiaustausch, erster funktionsfähiger Test
+=======================================================
+
+Windows und Linux sollen dieselben gewöhnlichen Dateien nutzen
+können. Das Ziel ist ein gemeinsamer FAT32-Ordner auf der Atlas16-
+SD-Karte, später auch über authentifizierten Netzwerkzugriff
+(SFTP/SMB). Diese erste Version ist ein OFFLINE-Import-/Export-Test
+und kein bereits montierter SD-/Netzwerkdienst des FPGA.
+
+1. Einen gewöhnlichen flachen Ordner ATLAS-EXCHANGE verwenden.
+   Kopiere zum Test deine Dateien mit Explorer oder Dateimanager
+   hinein. Die Beispiel-Dateien LETTER.TXT und HELLO.ATX sind
+   enthalten. AtlasFS v1: maximal 256 Dateien, 16 ASCII-Zeichen
+   pro Name, insgesamt knapp 16 MiB. Dateinamen werden in
+   Großbuchstaben umgewandelt; unzulässige oder doppelte Namen,
+   Unterordner, Symlinks und rohe Geräte werden abgewiesen.
+
+2. Erzeuge ein neues unveränderliches Abbild aus dem Ordner.
+
+   Linux:
+     python3 atlas_exchange.py snapshot ATLAS-EXCHANGE exchange.img
+
+   Windows (PowerShell):
+     py -3 atlas_exchange.py snapshot ATLAS-EXCHANGE exchange.img
+
+   Ein vorhandenes Image wird nicht überschrieben; bei einer neuen
+   Fassung einen neuen Namen verwenden. Während des Snapshots nicht
+   parallel bearbeiten. Originaldateien bleiben unverändert.
+
+3. Öffne Atlas-16-OS-Runtime-0.3.html im Browser. Wähle Hack+,
+   lade exchange.img über "AtlasFS-Abbild", starte, tippe:
+
+     MOUNT
+     DIR
+     TYPE LETTER.TXT
+     RUN HELLO.ATX
+
+   HELLO.ATX ist ein kleines natives ATX1-Demoprogramm; es gibt
+   "PC EXCHANGE DEMO" aus und liefert 0x002A. Für einen direkten
+   Versuch ohne Python liegt demo-exchange.img bereits bei.
+
+4. Extrahiere ein geprüftes Abbild jederzeit in einen NEUEN Ordner.
+
+   Linux:
+     python3 atlas_exchange.py export exchange.img ATLAS-EXPORT
+
+   Windows:
+     py -3 atlas_exchange.py export exchange.img ATLAS-EXPORT
+
+   Ein bestehender Zielordner und vorhandene Originaldateien werden
+   nicht überschrieben. Der aktuelle AtlasFS-Gastzugriff ist
+   schreibgeschützt. Export beweist den unveränderten Dateitransfer,
+   noch keinen vom AtlasOS erzeugten Datei-Writeback.
+
+Später auf dem realen DE10-Nano: Linux/HPS verwaltet die SD und
+den gemeinsamen normalen Ordner. Der validierte Snapshot wird
+über den HPS-Sektordienst als AtlasFS-Laufwerk bereitgestellt.
+Live-Aktualisierung, Gast-Schreibzugriff und Netzwerkdienst werden
+separat implementiert und geprüft. Diese Vorschau verändert
+keine SD-Karte, keinen FPGA, kein HPS und keine Netzfreigabe.
