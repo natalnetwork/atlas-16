@@ -1129,3 +1129,25 @@ map and 12 Hack reference tests PASS. No live frames or board test.
 Full existing `Tools/test_hack_rtl.py --iverilog-root ...` also
 completed exit 0; existing Icarus constant-select sensitivity warnings
 remain. No new top-level integration is claimed.
+
+## 2026-12-27 — Systembuch Block 4
+
+Kapitel 9: 35 kanonische Soundregister mit Reset 0 geprüft;
+relative Links, Codefences, PCM-/PSG-/I²S-Arithmetik geprüft.
+`python3 Doc/labs/check_audio_examples.py --jack`: zwei Assembly-
+Beispiele (24/45 Instruktionen), exakte Schreibfolgen, synthetische
+PCM-Erfolgs-/Fehlerfixture mit unabhängigem Hack-Orakel PASS;
+Host-Jack-Compiler erzeugt erwartete 26 VM-Zeilen PASS
+(JDK21-Modulcompiler mit -source/-target 17; ct.sym für
+--release 17 hier nicht verfügbar, keine JDK17-API-Abnahme).
+Kein native Memory.poke Link-/Laufzeittest oder Boardzugriff.
+9 MemoryMap-Tests PASS. Gezielte Icarus-Benches erneut PASS:
+PCM 1.107, MIDI 6, Sound 18.114, I²S 520, Audio-CDC 295,
+Bridge 535, Link 6.709, AV-Transport 2.485, tatsächliche Audio-
+IRQ-Top XSD-Modell 574 und Backend-unavailable 479, PCM-Port
+324; Audio-Diagnose 89.209 und AV-Board-Wrapper 3.377.219
+Checks (131.072 Pixel, 47 I²C-Schreibvorgänge, 51.865
+I²S-Bits, abstrakte PLL). Vorbestehende Icarus-Warnungen
+zu constant-select sensitivity und unhandled unique-case im
+unbenutzten Timer-Pfad; keine Abnahme echter PLL, Pins, Timing,
+HDMI-Sink oder Audioqualität. Kein Produktions-RTL geändert.

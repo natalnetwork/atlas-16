@@ -806,3 +806,16 @@ caught; earlier planner, lease and probe regression PASS.
 Generic memory-collection check passes. Next actual receive ring
 writer with ordered byte spans, SRAM lease and atomic CURR/ISR
 commit, then TX snapshot. No live network, allocation or timing release.
+
+## 2026-12-27 — Systembuch, Block 4: Sound, PCM, I²S und MIDI
+
+Kapitel 9 neu gefasst mit Primärquellen zu AY-3-8910, SID, Paula,
+OPL2/3, MIDI, I²S und ADV7513. Von Zähler und Phase über
+Bytepackung, FIFO/DMA, signed Mischer, CDC, Serialisierung bis
+zur IRQ-/Treiber-Referenz aller 35 Soundregister. Der gefittete
+Full-Fit-Stand ist Video-only; keine Sound-Ausgabe behauptet.
+Zwei Assembly-Labore (24/45 Instruktionen) mit MMIO-Trace und
+synthetischer Erfolgs-/Fehlerfixture geprüft. Host-Jack-Compiler
+übersetzt AudioProbe.jack in 26 VM-Zeilen, keine native
+AtlasOS-Laufzeit behauptet. Gezielte reale RTL-Benches erneut PASS.
+Nächster Buchblock: UART, RTC, Timer, Input und Interrupt.

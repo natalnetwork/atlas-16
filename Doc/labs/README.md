@@ -27,3 +27,11 @@ No exercise accesses a physical board, interfaces or live DDR. The
 SR-latch/master-slave diagrams in the book are functional teaching
 models; the RTL uses real clocked-register semantics rather than
 combinational feedback.
+
+## Sound-Registerlabor (Kapitel 9)
+
+- [audio_register_probe.asm](audio_register_probe.asm): isolierter PSG-Registertest, schreibt 0 / 25.000 / 3 und schaltet wieder stumm.
+- [pcm_byte_probe.asm](pcm_byte_probe.asm): vier synthetische Samplemarker, Adress-/Längen-/Rate-Programmierung, Statusabfrage und ACK. Nur in einer exklusiv reservierten Labor-RAM-Fixture ausführen.
+- [AudioProbe.jack](AudioProbe.jack): Host-Jack-Compiler-Beispiel, benötigt eine passende Memory.poke-Bibliothek; kein nativer AtlasOS-Aufruf.
+- `python3 Doc/labs/check_audio_examples.py --jack`: prüft Assembly-Wörter und MMIO-Schreibsequenzen mit dem Hack-Referenzmodell und expliziter Status-Fixture; optional Host-Java-Compiler → Jack-VM. Kein tatsächlicher MMIO-/DDR-Zugriff und keine Audioausgabe.
+- Tatsächliche RTL-Prüfung: `Hardware/tb_atlas_sound.sv`, `Hardware/tb_atlas_pcm_voice.sv`, `Hardware/tb_atlas_audio_top.sv`; siehe `Tools/test_hack_rtl.py` und Testbericht.

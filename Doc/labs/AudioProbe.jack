@@ -1,0 +1,15 @@
+// Host Jack-to-VM example. Requires a Memory.poke implementation on
+// Hack+ with the canonical MMIO map; not an AtlasOS native application.
+class AudioProbe {
+    function void start() {
+        do Memory.poke(25345, 0);
+        do Memory.poke(25344, 25000);
+        do Memory.poke(25345, 3);
+        return;
+    }
+    function void stop() {
+        do Memory.poke(25345, 0);
+        do Memory.poke(25344, 0);
+        return;
+    }
+}

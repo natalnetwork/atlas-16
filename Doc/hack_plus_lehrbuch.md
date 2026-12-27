@@ -3284,126 +3284,681 @@ nachbearbeitet und danach auf dem Board gemessen werden.
 
 # 9 Sound-Chip und MIDI
 
-> Die Beispiele erklären die Soundprinzipien; der aktuelle Sound-/PCM-/HDMI-Pfad und seine Testgrenzen stehen in Kapitel 16 und [sound_chip.sv](../Hardware/sound_chip.sv).
+Unser Ausgangspunkt ist die Frage: Wie wird aus einer 16-Bit-Instruktion
+eine Luftdruckschwingung, ohne dass die CPU für jedes einzelne
+Ausgabebit ein Programm abarbeiten muss? In Kapitel 5 hat uns
+die CPU beschäftigt, in Kapitel 8 die Entlastung durch Grafik-DMA.
+Bei Audio wird dieselbe Idee zur Echtzeitanforderung: Wenn ein
+Sample zu spät kommt, hören wir gegebenenfalls einen Aussetzer.
 
-## 9.1 Wie klingt ein Square Wave?
+> **Stand 27.12.2026:** Zwei Rechteckgeneratoren, vier PCM-Stimmen,
+> MIDI-Empfang und ein digitaler Misch-/I²S-Pfad sind in RTL
+> implementiert und simuliert. Die erste physisch gefittete
+> HPS-DDR-Vollsystemkonfiguration ist ausdrücklich **Video-only**:
+> HDMI-Audio und die externen Legacy-Audio-Ausgänge sind deaktiviert.
+> Die vollständige Timing- und reale AV-Abnahme stehen noch aus.
+> Der Soundchip ist weder eine bitgenaue SID-/Paula-/OPL-Emulation
+> noch ein fertiger MIDI-Synthesizer.
 
-Ein Square-Wave-Oszillator ist die einfachste Methode, einen Ton zu erzeugen:
+## 9.1 Von der Lautsprecherleitung zum programmierbaren Soundchip
 
+Ein einfacher Computer kann einen Ausgang zwischen zwei Pegeln
+umschalten. Verwendet die CPU dafür eine Warteschleife, ändert
+sich der Ton sofort, wenn andere Arbeit die Schleife unterbricht.
+Ein autonomer Zähler dagegen muss nur einmal programmiert werden.
+
+| Historische Station | Architektur und Bedeutung für Atlas |
+|---|---|
+| CPU-gesteuerter Einbit-Ton | Das Programm oder ein Timer setzt eine Leitung. Sehr wenig Hardware, aber einfache Wellenform und bei Software-Timing hohe CPU-Last. |
+| General Instrument AY-3-8910/8912, Datenhandbuch 1979 | Programmable Sound Generator (PSG): drei unabhängig einstellbare Tonperioden, Rauschgenerator, Hüllkurve und digitale Lautstärkestufen. Die CPU schreibt Register, der Chip erzeugt den Ton autonom. Das ist das Vorbild unserer beiden einfachen Rechteckkanäle, nicht ihrer Portbelegung. |
+| MOS Technology 6581 SID, Commodore 64 in den 1980ern | Drei Oszillatoren, mehrere Wellenformen, Hüllkurven und analoger Filter. Damit wird ein steuerbarer Synthesizer aus dem Tongenerator. Atlas übernimmt nicht die Filter oder SID-Register; eine spätere Erweiterung wäre ein eigenständiges Instrumentenmodul. |
+| Commodore Amiga / Paula, Mitte der 1980er | Vier 8-Bit-Audiokanäle mit DMA; der Speicher enthält Samplewerte statt reiner Tonfrequenzen. Pointer, Länge, Periode, Pegel und Geräteereignisse steuern die Ausgabe. Dieses Modell inspirierte die vier Atlas-PCM-Stimmen. Das historische Amiga-Format ist vorzeichenbehaftet; unser PCM ist unsigned und wird erst im Mischer zentriert. |
+| Yamaha YM3812 / OPL2, spätere 1980er | FM-Synthese: Operatoren mit Phasenentwicklung, Hüllkurven und Modulation; neun melodische Stimmen oder sechs plus Rhythmusgruppe. Ein Modulator verändert die Phase eines Trägers, wodurch komplexe Klangspektren entstehen. Keine Samplebibliothek nötig, aber wesentlich mehr Syntheselogik. |
+| Yamaha YMF262 / OPL3, Datenblatt 1994 | Erweiterte FM-Architektur mit Vierkanalausgabe und OPL2-Registerkompatibilität. Spätere digitale Audiopfade und PCM-Karten kombinieren Synthese, Samplewiedergabe und softwaregesteuerte Mischung. |
+
+Zeitgenössische Herstellerquellen (die verlinkten Scans sind
+Originalhandbücher, keine übernommenen Schaltungen):
+[General Instrument, AY-3-8910/8912 Data Manual (1979)](https://pub.intvprime.com/ba4ef/ie/Programming/AY-3-8910-8912-Programmable-Sound-Generator-Data-Manual.pdf);
+[Commodore MOS 6581 SID-Datenblatt](https://myoldcomputer.nl/Files/mos_6581_sid.pdf);
+[Commodore-Amiga Hardware Manual, Audio-Kapitel](https://retro-commodore.eu/files/downloads/amigamanuals-xiik.net/eBooks/Amiga%20Hardware%20Manual%20-%20eBook-ENG.pdf#page=135);
+[Yamaha YM3812](https://www.ardent-tool.com/datasheets/Yamaha_YM3812.pdf);
+[Yamaha YMF262](https://www.bitsavers.org/components/yamaha/YMF262_199411.pdf).
+
+Warum PSG **und** PCM? Zwei sehr kleine Zähler erlauben unmittelbare
+Signaltöne ohne Zugriff auf externen RAM. PCM kann beliebige
+eigene diskrete Samplewerte wiedergeben, solange Bus und FIFO sie
+rechtzeitig bereitstellen. ADSR, Rauschen, Instrumentenprogramme,
+Wavetable-Synthese und FM wären weitere Entwurfsentscheidungen.
+Insbesondere OPL hat derzeit weder ein implementiertes
+RTL-Modul noch einen zugeteilten Registerbereich: Die frühere
+Idee 0x7000–0x74FF kollidiert mit dem Bankfenster. Siehe
+[Memory Map](../MEMORY_MAP.md). Wir verbauen keine erfundene
+Soundkarte in der Software.
+
+## 9.2 Zwei Tongeneratoren aus Zähler, Register und Multiplexer
+
+Eine Rechteckschwingung mit 50 % Tastverhältnis entsteht, wenn
+die Phase in gleichen Abständen umklappt. Der gespeicherte Teiler
+N ist hier die Anzahl Systemtakte pro **Halbperiode**.
+
+```text
+clk (jede steigende Flanke)  1  2  3  4  5  6  7  8  9
+count bei N=3 (nach Flanke)  2  1  0  2  1  0  2  1  0
+phase                        1  1  1  0  0  0  1  1  1
+Amplitude                   +A +A +A -A -A -A +A +A +A
+                             <--- T/2 --->  T = 6 Takte
 ```
-Ausgabe: ‾‾‾‾|____|‾‾‾‾|____|‾‾‾‾|
-              ← T/2 →← T/2 →
-         Frequenz f = 1/T
+
+Der 16-Bit-Zähler besteht funktional aus einem Register,
+einem Subtrahierer (Addierer mit Zweierkomplement), einer
+Nullerkennung und einem Multiplexer. Bei Null lädt er N−1
+statt count−1. Ein Flipflop speichert das Phasenbit. Ein Inverter
+und Multiplexer wechseln es nur, wenn der Zähler abgelaufen ist.
+Die Schaltung benötigt keinen separaten Audio-Clock für jede Stimme.
+
+```mermaid
+flowchart LR
+  N["SQn_FREQ: N"] --> SUB["N−1"]
+  C["count-Register"] --> DEC["count−1"]
+  C --> ZERO["Nullerkennung"]
+  ZERO --> MUX["MUX Reload/Decrement"]
+  SUB --> MUX
+  DEC --> MUX
+  MUX --> C
+  ZERO --> P["Phasen-Flipflop"]
+  P --> NOT["NOT"]
+  NOT --> P
+  V["SQn_VOL[3:0] × 256"] --> SIGN["MUX ±A"]
+  P --> SIGN
+  SIGN --> MIX["Signierter Mischer"]
 ```
 
-Der Ausgang wechselt regelmäßig zwischen 0 und 1. Die Frequenz wird
-durch einen Zähler gesteuert: Zähle von N bis 0, dann toggle.
+Die reale Implementierung in [sound_chip.sv](../Hardware/sound_chip.sv)
+verwendet `generate` für zwei identische Instanzen:
 
 ```systemverilog
-// Square-Wave-Kanal (ein einzelner Kanal)
-// freq_div: Wert des Frequenzteilers
-// Ausgangsfrequenz = clk_freq / (2 * freq_div)
-// Beispiel: 50 MHz / (2 × 56818) ≈ 440 Hz (Kammerton A)
-module sq_oscillator (
-    input  logic        clk,
-    input  logic        rst,
-    input  logic [15:0] freq_div,
-    input  logic  [3:0] volume,
-    output logic        audio_out
-);
-    logic [15:0] counter;
-    logic        phase;
-
-    always_ff @(posedge clk) begin
-        if (rst || freq_div == 0) begin
-            counter   <= 16'h0;
-            phase     <= 1'b0;
-            audio_out <= 1'b0;
-        end else begin
-            if (counter == 0) begin
-                counter   <= freq_div - 1;
-                phase     <= ~phase;
-                // Lautstärke: volume=0 → aus, volume=15 → volle Lautstärke
-                audio_out <= phase & (volume != 4'h0);
-            end else begin
-                counter <= counter - 1;
-            end
-        end
-    end
-endmodule
+// Didaktisch gekürzter Auszug eines Kanals, nicht zusätzliches RTL.
+always_ff @(posedge clk) begin
+    if (rst || divider == 0) begin
+        count <= 0;
+        phase <= 0;
+    end else if (count == 0) begin
+        count <= divider - 16'd1;
+        phase <= ~phase;
+    end else count <= count - 16'd1;
+end
 ```
 
-## 9.2 PCM-Sample-Wiedergabe
+Takt `f_sys = 50 MHz` (nominal), somit
+`f_ton = f_sys/(2N)` für N=1..65535. N=0 hält den Kanal stumm,
+unabhängig vom Lautstärkeregister. Bei N=25.000 ergibt sich exakt
+1 kHz unter der Annahme eines genauen 50-MHz-Takts. Für 440 Hz
+ist N=56.818 ein Näherungswert; das sind zwar gültige 16-Bit-Daten,
+aber keine einzelne Hack-A-Instruktion (nur 15 Bit Literal).
+Bei N=1 toggelt die Logik mit 25 MHz; das bedeutet nicht, dass
+der 48-kHz-HDMI-Sink diesen Ton korrekt wiedergeben kann. Für
+hörbare Töne und Messungen bleibt man weit unter der Nyquist-Grenze.
 
-Mit PCM (Pulse Code Modulation) können echte Sounds aus dem SDRAM
-abgespielt werden. Ein PCM-Kanal liest Samples aus dem SDRAM und
-gibt sie über einen PWM-DAC aus:
+Amplitude `A = 256 × VOL[3:0]`: 0 stumm, 15 ergibt ±3840.
+Lautstärke ist **nicht** das Tastverhältnis. Der Mischer liefert
+die positive oder negative Amplitude passend zur Phase. Teiler
+und Pegel können im Betrieb geschrieben werden; eine neue
+Periode wird beim nächsten Reload eingelesen, der Pegel wirkt
+direkt. Es existiert keine zusätzliche Hüllkurvenautomatik.
+
+## 9.3 PCM: Abtastung, Quantisierung und Sample-Speicherung
+
+Pulse Code Modulation beschreibt ein Signal als Folge von
+Zahlenwerten. Einschreiben ist nicht gleich Abspielen:
+Jeder Zahlenwert benötigt einen Zeitpunkt und eine definierte
+Darstellung. Ein 8-Bit-unsigned-Sample reicht von 0 bis 255;
+die Nullachse der Atlas-PCM-Stimme liegt bei 128 (0x80).
+Das ist keine 8-Bit-PCM-kompatible Paula-Datei ohne Konvertierung.
+
+```text
+Wordadresse     15..8      7..0        Abspielreihenfolge
+0x0000400        00         80         Sample 0, Sample 1
+0x0000401        FF         80         Sample 2, Sample 3
+                                      [-128, 0, +127, 0] zentriert
+```
+
+Die **Wortadresse** bezieht sich auf den externen 26-Bit-RAM-Bus,
+nicht auf die CPU-MMIO- oder Bankfensteradresse. Das höherwertige
+Byte eines 16-Bit-Worts wird zuerst gespielt. Bei ungerader
+`LEN` wird nur das letzte High-Byte verwendet; das unbenutzte
+Low-Byte ist kein zusätzliches Sample. Ein Little-Endian-Host
+muss beim Packen auf die ausdrücklich definierte Reihenfolge
+achten, statt rohe Bytes blind umzudeuten.
+
+`RATE` ist der Abstand zwischen zwei Samplezeitpunkten in
+Systemtakten: `f_sample = 50.000.000 / RATE`. Bei RATE=1000
+sind es 50 kSample/s, nicht 1000 Hz. RATE=1042 ergibt rund
+47.984,6 Samples/s; diese Rate liegt nahe, aber nicht genau
+bei der späteren 48-kHz-HDMI-Transportfrequenz. RATE=0 und
+LEN=0 sind ungültig. Die Anzahl zu lesender Wörter beträgt
+`ceil(LEN/2)` (maximal 32.768). Eine verbreiterte Addition
+in [atlas_pcm_voice.sv](../Hardware/atlas_pcm_voice.sv)
+prüft, dass auch das letzte Wort in 0x0000000..0x3FFFFFF
+liegt. Eine ungültige Adresse darf nicht durch Abschneiden
+auf eine andere gültige Adresse aliasen.
+
+### 9.3.1 Datenfluss und Echtzeit
 
 ```mermaid
-graph LR
-    SDRAM -->|"Sample-Daten\n(8-bit pro Sample)"| FIFO["Sample FIFO\n(Puffer)"]
-    FIFO -->|"mit Abtastrate\nz.B. 44100 Hz"| PWM["PWM-DAC\n(Puls-Weiten-Modulation)"]
-    PWM --> LPF["Tiefpassfilter\n(RC-Glied)"]
-    LPF --> AUD([Lautsprecher])
+flowchart TD
+  CPU["Hack+ CPU: ADDR/LEN/RATE/VOL/CTRL"] --> V["4 × atlas_pcm_voice"]
+  V --> ARB["4-Stimmen Round Robin"]
+  ARB --> DMA["Audio-Master (global Master 3)"]
+  DMA --> DDR["Externer RAM: HPS-DDR (oder XSD-Fixture)"]
+  DDR --> DMA
+  DMA --> ARB
+  ARB --> FIFO["Je Stimme 4 × 16 Bit FIFO"]
+  FIFO --> BYTE["High/Low-Byte-MUX"]
+  RATE["Sampletimer"] --> BYTE
+  BYTE --> REG["sample + sample_valid"]
+  REG --> SCALE["(sample−128) × VOL / 8"]
+  SCALE --> SUM["19-Bit Mischsumme"]
+  PSG["2 Rechteck-Oszillatoren"] --> SUM
+  SUM --> OUT["16 Bit L = R"]
+  V --> IRQ["IRQ 0 Fault / IRQ 1 Blockgrenze"]
 ```
 
-**PWM-DAC:** Anstatt einen echten Digital-Analog-Wandler zu bauen,
-modulieren wir die Pulsweite eines digitalen Ausgangssignals.
-Ein einfaches RC-Tiefpassfilter am GPIO-Pin glättet das Signal
-zu einer analogen Spannung. Einfach und effektiv für FPGA-Projekte.
+`sound_chip.sv` verbindet vier Stimmen über einen eigenen
+[Einzelwort-Arbiter](../Hardware/atlas_mem_arbiter.sv) mit dem
+gemeinsamen [Burst-Arbiter](../Hardware/atlas_mem_burst_arbiter.sv).
+Innerhalb des Audiochips bleibt nur ein Speicherauftrag gleichzeitig
+beim Backend offen. Die Antwort muss der Stimme zugeordnet werden,
+die den Auftrag erteilt hat. Jede Stimme hat einen Ring-FIFO mit
+vier 16-Bit-Wörtern, Kopf, Ende und Belegungszähler. Die Kapazität
+beträgt also bis zu acht Samples, bei 50 kSample/s bis zu 160 µs
+Vorrat (kein garantierter Latenzbudget-Nachweis). Vier Stimmen
+zu je 50 kSample/s lesen ideal 200 kB/s reine Sample-Nutzdaten,
+d.h. 100.000 16-Bit-Wörter/s ohne Transaktionsoverhead.
+Der hohe Videobusbedarf und die Wartezeit sind getrennte Größen.
 
-## 9.3 MIDI — Musical Instrument Digital Interface
-
-MIDI (1983) ist ein serielles Protokoll zur Musiksteuerung:
-
-- **Baudrate:** 31.250 bps (fest, nicht konfigurierbar)
-- **Format:** 8N1 (8 Datenbits, kein Paritybit, 1 Stoppbit)
-- **Nachrichten:** Note On, Note Off, Pitch Bend, Program Change, ...
+Ein Startbefehl wird nur im Leerlauf mit gültiger vollständiger
+Konfiguration angenommen. Erst das Eintreffen eines Worts
+startet den periodischen Sampletimer; vorher bleibt der
+Ausgang neutral. Adressbasis, LEN, RATE und LOOP werden beim
+gültigen Start eingefroren. VOL bleibt live, so dass der Pegel
+während des Abspielens verändert werden kann.
 
 ```mermaid
-graph LR
-    MIDI_IN(["MIDI IN\n5-Pin DIN oder\n3.5mm TRS"]) -->|"seriell\n31250 Baud"| UART_M["MIDI-UART\n(31250 Baud)"]
-    UART_M -->|"Byte"| PARSER["MIDI-Parser\n(Status + Daten)"]
-    PARSER -->|"Note On\nNote=60 Vel=80"| WT["Wavetable-Engine"]
-    WT -->|"Sample-Adresse + Rate"| PCM["PCM-Kanal"]
-    PCM -->|"Audio"| AUD([Lautsprecher])
+stateDiagram-v2
+  [*] --> IDLE
+  IDLE --> OFFER: aktiv, Vorrat Platz, noch Fetch-Wörter
+  OFFER --> OFFER: ready = 0, Adresse bleibt stabil
+  OFFER --> WAIT: valid & ready
+  WAIT --> WAIT: Antwort noch nicht gültig
+  WAIT --> IDLE: gültige Antwort, Wort in FIFO
 ```
 
-### MIDI-Nachrichtenformat
+Der Fetch-Zustand ist unabhängig vom Sampletimer. STOP leert
+die Stimme und neutralisiert ihr Sample; im Zustand OFFER
+oder WAIT darf ein bereits angebotener Zugriff nicht einfach
+verschwinden. Die alte Antwort muss gedraint (angenommen und
+verworfen) werden. BUSY bleibt dabei gesetzt. Erst danach
+kann ein neuer Auftrag ohne Verwechselung beginnen.
+Ein ungültiger oder bereits beschäftigter Start setzt FAULT
+und erzeugt ein Ereignis; der bestehende Auftrag wird durch
+einen bloß zurückgewiesenen Start nicht ersetzt.
 
+Ist das FIFO zum Samplezeitpunkt leer, wird 0x80 ausgegeben,
+FAULT gesetzt und die Byteposition **nicht** weitergeschaltet.
+Beim nächsten Samplezeitpunkt wird erneut versucht; die
+Reihenfolge der Nutzbytes bleibt erhalten, die Echtzeitlücke
+ist dennoch hörbar beziehungsweise messbar. Ein Fehler vom
+Backend dagegen beendet die Stimme und setzt FAULT. Bei
+einem einmaligen Block bleibt der letzte Wert noch seine
+volle Periode stehen, danach wird die Stimme inaktiv.
+Bei LOOP=1 beginnt der eingefrorene Block erneut. In beiden
+Fällen gibt es ein Blockgrenzenereignis und das Sticky-Bit DONE.
+Das Signal `irq_refill` bezeichnet hier die **Blockgrenze**,
+keinen Interrupt für jedes einzeln nachgeladene FIFO-Wort.
+
+### 9.3.2 Signed arithmetic, Mischer und Ausgabe
+
+Die Hardware zentriert jedes Byte auf neun Bit signed:
+`c = signed({0,sample}) − 128`. Dann wird mit der 8-Bit-
+Lautstärke multipliziert. Durch neun Bit signed für den
+vorzeichenlos erweiterten Pegel bleibt 255 positiv.
+Das Produkt wird arithmetisch um drei Bit nach rechts
+geschoben (Division durch acht mit Abrundung bei negativen
+Werten). Ein logisch rechts schiebender Operator würde
+negative Produkte verfälschen.
+
+| PCM-Byte | Zentriert | VOL=255: signed Ergebnis |
+|---|---:|---:|
+| 0x00 | −128 | −4080 |
+| 0x80 | 0 | 0 |
+| 0xFF | +127 | +4048 |
+
+Die vier Stimmen werden nur bei `sample_valid` addiert.
+Dazu kommen bis zu zwei Rechteckkanäle mit ±3840. Somit
+liegt die rechnerische Gesamtsumme zwischen −24.000 und
++23.872. Das passt in das signed-16-Bit-Intervall
+−32.768..+32.767. Im aktuellen Mischschema ist deshalb
+keine Sättigungslogik erforderlich. Die 19-Bit-Zwischensumme
+wird erst am Ende auf 16 Bit reduziert. Werden später weitere
+Stimmen oder Gain-Stufen hinzugefügt, müssen Grenzberechnung,
+Clipping/Sättigung und Tests entsprechend erweitert werden.
+
+Die identischen digitalen Werte `mix_left` und `mix_right`
+sind ein **Mono-Mix auf zwei Kanälen**, kein Stereo-Panorama.
+Der Legacy-Pfad erzeugt aus `mix ^ 0x8000` über einen
+17-Bit-Akkumulator ein Einbit-Sigma-Delta-Signal. Seine mittlere
+Pulsdichte folgt dem um 32768 verschobenen Samplewert;
+es ist nicht der feste Duty-Cycle-PWM-Entwurf der frühen Buchfassung.
+Mathematisch gilt für den unteren 16-Bit-Akkumulator
+`a_next=(a+level) mod 65536`; der Übertrag ist das nächste
+Pulsbit (im RTL um einen Registertakt verzögert).
+Kein Lautsprecher oder 5-V-Signal gehört direkt an einen
+FPGA-GPIO. Für echte Analogausgabe wären ein freigegebener
+elektrischer Ausgang, Filter, DAC/Verstärker und Pegelprüfung
+nötig. In der HPS-DDR-Full-Fit-Konfiguration ist der Legacy-Pfad
+am Board deaktiviert; bei XSD ist GPIO0 für den Speicher reserviert.
+
+## 9.4 I²S, Clock-Domain Crossing und HDMI
+
+Das digitale I²S-Protokoll wurde bei Philips 1986 spezifiziert;
+der rekonstruierte [NXP-Standard UM11732](https://www.nxp.com/docs/en/user-manual/UM11732.pdf)
+beschreibt die Serialisierung mit einer Bit-Verzögerung
+zwischen Wortselektwechsel und MSB. Das ist keine PCM-Speicher-
+Schnittstelle. Der [ADV7513 Hardware User Guide](https://www.analog.com/media/en/technical-documentation/user-guides/ADV7513_Hardware_User_Guide.pdf#page=26)
+erläutert, wie der HDMI-Sender das digitale Audiosignal in
+Pakete für den HDMI-Link überführt. Der FPGA generiert keine
+analoge Audiowellenform auf dem HDMI-Kabel.
+
+```mermaid
+flowchart LR
+  SYS["50 MHz: Mischer L/R"] --> BOX["32-Bit Snapshot / Req-Ack CDC"]
+  BOX --> TX["12,288 MHz MCLK: I²S serializer"]
+  PLL["Audio-PLL + Lock"] --> TX
+  TX --> ADV["ADV7513 I²S0 / SCLK / LRCLK / MCLK"]
+  I2C["I²C Konfiguration + Freigabe"] --> ADV
+  ADV --> HDMI["HDMI A/V zum Sink"]
 ```
-Status-Byte:  1xxx xxxx  (Bit 7 = 1)
-  0x9n = Note On,  Kanal n
-  0x8n = Note Off, Kanal n
-  0xEn = Pitch Bend
 
-Daten-Bytes: 0xxx xxxx  (Bit 7 = 0)
-  Note On: [0x9n] [note 0-127] [velocity 0-127]
-  Beispiel: [0x90] [0x3C] [0x50]
-             Ch.0   C4    velocity=80
+Der I²S-Pfad enthält drei voneinander getrennte Zeitebenen:
+
+| Signal | Sollwert | Rolle |
+|---|---:|---|
+| MCLK | 12,288 MHz | Audio-PLL-Ausgang; kein aus angenähertem Logikteiler erzeugter Takt |
+| BCLK / SCLK | 3,072 MHz | MCLK/4: ein serielles Bit je Periodendauer |
+| LRCLK / WS | 48 kHz | BCLK/64: ein Links/Rechts-Paar mit zwei 32-Bit-Slots |
+
+Je Slot werden 16 Bits signed sample MSB zuerst übertragen,
+die übrigen Bitpositionen sind Null. LRCLK=0 bedeutet links,
+LRCLK=1 rechts. Der Datenwechsel erfolgt auf fallender
+BCLK-Flanke, der Empfänger tastet auf steigender Flanke ab.
+
+```text
+BCLK-Abtastposition im Slot:   0    1    2  ...  16  17 ... 31
+LRCLK                          L    L    L       L   L     L
+SDATA                          0  L15  L14 ...  L0   0 ...  0
+                               ^ ein Bit Abstand bis zum MSB
+Nächster Slot: LRCLK=1; dieselbe Reihenfolge für R15..R0.
 ```
 
-Die **Wavetable-Engine** ordnet jeder MIDI-Notennummer (0–127) eine
-Sample-Adresse im SDRAM zu. Mit 128 MB haben wir genug Platz für
-einen vollständigen General-MIDI-Soundsatz (~4–8 MB).
+Der Mischer und I²S laufen in verschiedenen Taktdomänen.
+Einzelne Synchronisierer auf jedem Bit eines Samples könnten
+Bits aus zwei verschiedenen Zeitpunkten zusammenmischen.
+[atlas_audio_mailbox.sv](../Hardware/atlas_audio_mailbox.sv)
+verwendet stattdessen ein Toggle-Anfrage-/Bestätigungsprotokoll:
+Die Audiodomäne toggelt eine Anfrage, die im Systemtakt über
+zwei Flipflops erfasst wird. Das System kopiert genau ein
+32-Bit-Stereopaar in ein Halteregister und bestätigt den
+Toggle. Die Audiodomäne übernimmt nach synchronisierter
+Bestätigung den stabilen Bus als Paar; das Ergebnis bleibt
+bis zur Annahme gültig. Eine weitere Anfrage ist erst
+danach möglich. Die Quell- und Zielseite benötigen
+gemeinsame Reset-Qualifikation und reale CDC-Pfadprüfung.
+Das RTL ist keine bandbegrenzte Resampling-Engine: Es
+übernimmt Momentaufnahmen des gehaltenen Mixwerts; die
+PCM-RATE und die feste HDMI-Samplerate bleiben unabhängig.
 
-## 9.4 Sound-Register (0x6300–0x6331)
+[atlas_i2s_tx.sv](../Hardware/atlas_i2s_tx.sv) übernimmt
+das komplette Paar beim Wechsel zum linken Slot. Ist
+noch kein gültiges Paar verfügbar, serialisiert es Null.
+Die erste Mailbox-Füllung gilt in
+[atlas_hdmi_audio_bridge.sv](../Hardware/atlas_hdmi_audio_bridge.sv)
+nicht als Fehler; danach wird ein Unterlauf als Ereignis
+in den Systemtakt übertragen. [atlas_hdmi_audio_link.sv](../Hardware/atlas_hdmi_audio_link.sv)
+setzt bei PLL-Lockverlust beide Taktdomänen zurück,
+mit asynchroner Assertion und je Domäne synchroner Freigabe.
+Die I²S-Leitungen gehen in den definierten Ruhezustand,
+MCLK selbst wird nicht durch ein Logikgatter unterbrochen.
 
-| Adresse | Register    | Beschreibung                            |
-|---------|-------------|-----------------------------------------|
-| 0x6300  | SQ0_FREQ    | Frequenzteiler Square-Wave Kanal 0      |
-| 0x6301  | SQ0_VOL     | Lautstärke Kanal 0 (0=stumm, 15=max)   |
-| 0x6302  | SQ1_FREQ    | Frequenzteiler Square-Wave Kanal 1      |
-| 0x6303  | SQ1_VOL     | Lautstärke Kanal 1                      |
-| 0x6310  | PCM0_ADDR_LO| PCM-Kanal 0: Sample-Adresse SDRAM (low) |
-| 0x6311  | PCM0_ADDR_HI| PCM-Kanal 0: Sample-Adresse SDRAM (high)|
-| 0x6312  | PCM0_LEN    | Sample-Länge in Bytes                   |
-| 0x6313  | PCM0_RATE   | Abtastrate-Teiler                       |
-| 0x6314  | PCM0_VOL    | Lautstärke (0–255)                      |
-| 0x6315  | PCM0_CTRL   | Bit 0: play,  Bit 1: loop               |
-| ...     | PCM1–PCM3   | identisch, Offset +6                    |
-| 0x6330  | MIDI_RX     | Empfangenes MIDI-Byte (read-only)       |
-| 0x6331  | MIDI_STATUS | Bit 0: RX_READY,  Bit 1: TX_READY      |
+[atlas_hdmi_av_transport.sv](../Hardware/atlas_hdmi_av_transport.sv)
+koordiniert die I²C-Initialisierung des HDMI-Senders
+und den Audiopfad; ein klebender Transportfehler verhindert
+bis zum Boardreset eine erneute Freigabe. Die unabhängige
+Audio-Diagnose und die Kombination aus Vollsystem und
+A/V-Transport sind verschiedene Abnahmeschritte. Das
+[HPS-DDR-Board-Top](../Hardware/hps_ddr_board/atlas_hps_ddr_board_top.sv)
+besitzt die optionale Audio-PLL-Instanz; die
+[Full-Fit-QSF](../Hardware/hps_ddr_board/atlas_hps_full_fit.qsf)
+setzt `ENABLE_HDMI_AUDIO=0` und `ENABLE_LEGACY_GPIO_AUDIO=0`.
+Ein gültiges SOF oder die erfolgreich geprüften 128 MiB DDR
+beweisen daher kein hörbares Audio.
+
+## 9.5 MIDI: Daten statt Klangwellen
+
+MIDI überträgt Steuerinformationen zwischen Instrumenten.
+Die [MIDI 1.0 Detailed Specification](https://midi.org/midi-1-0-detailed-specification)
+definiert Nachrichten; die [DIN-Elektrikspezifikation](https://midi.org/5-pin-din-electrical-specs)
+ist davon getrennt. MIDI 1.0 hat seit 1983 eine gemeinsame
+Instrumentenschnittstelle etabliert. MIDI ist weder PCM noch
+I²S: ein Note-On kann zum Auslösen eines Synthesizers dienen,
+enthält aber keine Samples.
+
+Der logische Empfänger [atlas_midi_rx.sv](../Hardware/atlas_midi_rx.sv)
+hat 31.250 Bit/s, 8N1, einen synchronisierten Eingang und
+einen Einbyte-Puffer. Bei 50 MHz sind das 1.600 SYS-Takte pro
+Bit, 32 µs/Bit, 320 µs für Start+8 Daten+Stop. Er prüft das
+Startbit in der Mitte, liest die acht Bits LSB zuerst jeweils
+nach einer Bitperiode und verlangt ein High-Stoppbit.
+
+```text
+Ruhe  Start  D0 D1 D2 D3 D4 D5 D6 D7  Stop
+  1     0     x  x  x  x  x  x  x  x    1
+         ^ Startmitte; Datenmitten jeweils 1600 SYS-Takte später
+```
+
+```mermaid
+stateDiagram-v2
+  IDLE --> START: fallender RX-Pegel
+  START --> IDLE: Mitte nicht Low
+  START --> DATA: Mitte Low
+  DATA --> DATA: je Bit, LSB zuerst
+  DATA --> STOP: 8 Bits
+  STOP --> IDLE: Byte oder Framing Error, IRQ 7
+```
+
+Bei gültigem Byte und freiem Puffer setzt er READY. Ist
+das vorige Byte noch ungelesen, bleibt dieses erhalten und
+OVERRUN wird gesetzt. Ein ungültiges Stoppbit setzt
+FRAMING_ERROR. Eine qualifizierte CPU-Leseoperation auf
+MIDI_RX löscht READY, MIDI_STATUS löscht nur die beiden
+Fehlerflags. Ein gleichzeitiger gültiger Empfang kann das
+gelesene Byte atomar ersetzen; ein neuer Fehler darf nicht
+durch gleichzeitiges Lesen verlorengehen. Es gibt keinen
+TX-Sender. GPIO_1_MIDI_RX ist der logische Eingang, kein
+fertiger DIN-MIDI-Anschluss. Die dafür nötige elektrisch
+normgerechte Empfangsstufe (Isolation/Pegel) muss als
+gesonderte Hardware geprüft werden.
+
+Ein späterer **Softwareparser** muss aus dem Bytestrom erst
+Nachrichten zusammensetzen. Beispiele einzelner Nachrichten
+(kein Musikstück):
+
+| Nachricht | Status | Datenbytes |
+|---|---|---|
+| Note Off | 0x8n | Notennummer, Velocity |
+| Note On | 0x9n | Notennummer, Velocity (0 entspricht Note Off) |
+| Control Change | 0xBn | Controller, Wert |
+| Program Change | 0xCn | Programmnummer |
+| Pitch Bend | 0xEn | LSB, MSB (14-Bit-Wert) |
+
+n=0..15 ist der kodierte Kanal, üblicherweise als Kanal 1..16
+angezeigt; Statusbytes haben Bit 7 gesetzt, Datenbytes
+nicht. Laufender Kanalstatus (Running Status) erlaubt bei
+passenden Kanalnachrichten, das wiederholte Statusbyte
+wegzulassen. Echtzeitnachrichten können dazwischen auftreten
+und dürfen die begonnene Nachricht nicht zerstören. System-
+Common-/SysEx-Behandlung, message lengths und Running-Status-
+Regeln müssen entsprechend der MIDI-Spezifikation umgesetzt
+werden. Bei Framing/Overrun muss der spätere Treiber
+unvollständige Nachrichten verwerfen und sauber neu
+synchronisieren. MIDI_RX selbst interpretiert **keine**
+Notennummer: Die Verbindung Note→Instrument→PCM-Adresse
+oder PSG-Teiler, Velocity, Mehrstimmigkeit und Note Off
+sind Aufgaben des geplanten Treibers/Synthesizers.
+
+## 9.6 Vollständige Sound-MMIO-Referenz
+
+Quelle: [kanonische Memory Map](../Spec/memory_map.json)
+und [sound_chip.sv](../Hardware/sound_chip.sv).
+Alle Adressen sind CPU-**Wortadressen** (kein ×2).
+Der Bereich 0x6300..0x6331 ist nur in Hack+ aktiv.
+Classic hält den Soundchip im erweiterten Reset und
+erzeugt dort keine Sound-DMA-/IRQ-Wirkung. Reads aus nicht
+implementierten Registern liefern im Gerät null, Writes ohne
+Wirkung. Alle aufgeführten Register resetten auf 0.
+
+| Name | Wortadresse | Zugriff | Bedeutung |
+|---|---|---|---|
+| SQ0_FREQ | 0x6300 | RW | N[15:0], 0 stumm |
+| SQ0_VOL | 0x6301 | RW | Bits 3:0, 0..15 |
+| SQ1_FREQ | 0x6302 | RW | N[15:0], 0 stumm |
+| SQ1_VOL | 0x6303 | RW | Bits 3:0, 0..15 |
+
+0x6304..0x630F sind unbenutzt. Die PCM-Register sind
+für alle vier Stimmen gleich aufgebaut. Basis
+`B(n)=0x6310+6n`:
+
+| Feld | Stimme 0 | Stimme 1 | Stimme 2 | Stimme 3 | Zugriff | Bits/Funktion |
+|---|---:|---:|---:|---:|---|---|
+| ADDR_LO | 0x6310 | 0x6316 | 0x631C | 0x6322 | RW | Wortbasis[15:0] |
+| ADDR_HI | 0x6311 | 0x6317 | 0x631D | 0x6323 | RW | Wortbasis[25:16] in Bits 9:0; [15:10] müssen null sein |
+| LEN | 0x6312 | 0x6318 | 0x631E | 0x6324 | RW | Anzahl Samplebytes, 1..65535 |
+| RATE | 0x6313 | 0x6319 | 0x631F | 0x6325 | RW | Takte je Sample, 1..65535 |
+| VOL | 0x6314 | 0x631A | 0x6320 | 0x6326 | RW | Bits 7:0, 0..255 |
+| CTRL | 0x6315 | 0x631B | 0x6321 | 0x6327 | RW | Write bit 0: 1=Start, 0=Stop; bit 1=Loop. Read bit 0=Active, bit 1=Loop-Schattenspeicher |
+
+SQ-/PCM-VOL ignorieren obere Bits bei der tatsächlichen
+Pegelberechnung; das rohe Schreibwort bleibt ablesbar.
+Bei CTRL werden höhere Bits nicht gespeichert. Während
+eine Stimme aktiv ist, wirken spätere ADDR/LEN/RATE-Schreibungen
+erst auf den nächsten gültigen Start. Das lesbare CTRL-Loop-Bit
+ist der gespeicherte letzte Schreibwert; die laufende Stimme
+verwendet den beim gültigen Start eingefrorenen LOOP-Wert.
+
+| Name | Wortadresse | Zugriff | Bedeutung |
+|---|---:|---|---|
+| PCM0_STATUS | 0x6328 | RO | Bit 0 ACTIVE, 1 BUSY, 2 DONE, 3 FAULT |
+| PCM1_STATUS | 0x6329 | RO | dieselben Bits für Stimme 1 |
+| PCM2_STATUS | 0x632A | RO | dieselben Bits für Stimme 2 |
+| PCM3_STATUS | 0x632B | RO | dieselben Bits für Stimme 3 |
+| PCM_ACK | 0x632C | WO | Write-1 in Bits 3:0 löscht DONE/FAULT je Stimme |
+| MIDI_RX | 0x6330 | RO | Bits 7:0 empfangenes Byte; Read löscht READY |
+| MIDI_STATUS | 0x6331 | RO | Bit 0 READY; Bit 1 immer 0 (TX nicht vorhanden); Bit 2 Framing; Bit 3 Overrun; Read löscht Fehlerbits |
+
+0x632D..0x632F sind unbenutzt. Ein read-only Datenregister
+kann einen alten Wert halten, obwohl READY=0; das ist kein
+zweites empfangenes Byte. PCM_STATUS-DONE/FAULT sind sticky,
+d.h. sie bleiben bis PCM_ACK oder neuem gültigem Start/Reset
+erhalten. DONE kann während LOOP aktiv sein. BUSY schließt
+das Drain eines abgebrochenen DMA-Zugriffs ein. Ein Treiber
+wartet daher auf BUSY=0 vor dem nächsten Start, nicht nur
+auf ACTIVE=0.
+
+### 9.6.1 IRQ-Quellen und Treibervertrag
+
+| Quelle | Maske | Auslöser und Quittierung |
+|---|---:|---|
+| 0 | 0x0001 | PCM-Fehler, optional HDMI-Audio-Transportfehler; PCM_STATUS lesen, die betroffenen Stimmen via PCM_ACK quittieren |
+| 1 | 0x0002 | PCM-Blockgrenze, einmalig oder Loop; DONE prüfen, Pufferbesitz beachten |
+| 7 | 0x0080 | MIDI-Byte/Framing/Overrun; STATUS nur einmal lesen und Ergebnis behalten, READY ggf. durch RX-Lesen konsumieren |
+
+Der [IRQ-Controller](../Hardware/atlas_irq_controller.sv)
+speichert Ereignisse getrennt von den Geräteflags
+(Kapitel 16). Ein PCM_ACK löscht daher nicht automatisch
+das zugehörige IRQ-Pending. Der Handler prüft Geräteursachen,
+quittiert diese, bestätigt die IRQ-Quelle in IRQ_ACK und
+kehrt über IRQ_RETURN zurück. Polling- und Interrupt-Treiber
+dürfen nicht unkoordiniert dasselbe Read-to-clear-Register
+lesen. Da mehrere Ereignisse in einem Pending-Bit
+zusammenfallen können, ist das Bit kein Ereigniszähler.
+Bei echtem HDMI-Lock-/Konfigurationsfehler ist das Gerät
+muted, ein PCM_ACK ersetzt keine Link-Neuqualifikation.
+
+## 9.7 Programmierlabor: vom MMIO-Befehl zur Sampleflanke
+
+Die begleitenden Programme liegen unter [Doc/labs](labs/README.md).
+Sie verwenden keine Musikaufnahme oder Melodie, sondern isolierte
+Register- und Samplemarker. Sie sind für eine kontrollierte
+RTL-Simulation beziehungsweise später einen freigegebenen
+Labortest gedacht. Kein vorhandener DDR-Puffer darf überschrieben
+werden; die normale Board-Konfiguration gibt noch keinen Ton aus.
+
+### 9.7.1 Hack-Assembly: Rechteckgenerator
+
+```asm
+@SQ0_VOL
+M=0       // zuerst stumm
+@25000
+D=A
+@SQ0_FREQ
+M=D       // 1 kHz bei 50 MHz
+@3
+D=A
+@SQ0_VOL
+M=D       // ±768
+```
+
+Die vollständige Datei
+[audio_register_probe.asm](labs/audio_register_probe.asm)
+wartet eine kurze Zählschleife und setzt am Ende beide
+Register wieder auf null. Die Schleife misst **keine**
+kalibrierte Dauer; sie dient der Beobachtung von Schreibflanken.
+Die tatsächliche Tonfrequenz wird vom Hardwarezähler, nicht
+von der Zahl der Instruktionen pro Sekunde bestimmt.
+Weil der Lautstärkewert zuerst 0 ist, gibt es keine
+ungewollte laute Ausgabe bei der Konfiguration.
+
+### 9.7.2 Hack-Assembly: Samplemarker und Fehlerbehandlung
+
+[pcm_byte_probe.asm](labs/pcm_byte_probe.asm) schreibt die
+vier synthetischen Testbytes 00 80 FF 80 in zwei ausdrücklich
+reservierte externe RAM-Wörter 0x400/0x401 über Bank 0.
+Hier ist das nur eine Testfixture, keine allgemeine
+Speicherallokation von AtlasOS. Es setzt ADDR_LO=0x400,
+ADDR_HI=0, LEN=4, RATE=1000 und VOL=255, startet die
+Stimme und wartet auf BUSY=0. R1 enthält danach STATUS
+(DONE=4 bei idealer Erfolgsfixture, FAULT=8 bei nicht
+verfügbarem Backend). Das Beispiel quittiert PCM_ACK bit 0.
+Ein produktiver Treiber braucht zusätzlich ein Zeitlimit,
+explizites Speicher-/Guard-Eigentum, Fehlerauswertung und
+Abbruch/Drain vor Wiederverwendung des Buffers.
+
+```sh
+python3 Software/tools/hackasm.py Doc/labs/audio_register_probe.asm -o /tmp/audio_probe.hack
+python3 Software/tools/hackasm.py Doc/labs/pcm_byte_probe.asm -o /tmp/pcm_probe.hack
+```
+
+Der separate [Full-Top-Test](../Hardware/tb_atlas_audio_top.sv)
+lädt tatsächlich ein Hack-Programm in das ROM, schreibt
+Samplewörter durch die CPU, überprüft die PCM-Byte-Reihenfolge,
+den Sampletimer und den Kontext bei IRQ-Eintritt/Return.
+Die XSD-Variante ist ein verzögertes Chipkommandomodell;
+die Variante ohne Backend erwartet einen Fehler statt
+scheinbar abgespielter Samples.
+
+### 9.7.3 Jack: dieselben Register aus einer Hochsprache
+
+In Jack arbeitet eine Funktion mit 16-Bit-Integern.
+Die Werte 25344 und 25345 sind die dezimalen Adressen
+0x6300 und 0x6301. `Memory.poke(address,value)` gehört
+zur ursprünglichen Nand2Tetris-Bibliothek. Hier verwenden wir
+diese Schnittstellenidee bewusst als Beispiel für MMIO –
+ein AtlasOS-Treiber muss ihre Bedeutung auf der Atlas-Hardware
+erst sicher bereitstellen.
+
+```jack
+class AudioProbe {
+    function void start() {
+        do Memory.poke(25345, 0);
+        do Memory.poke(25344, 25000);
+        do Memory.poke(25345, 3);
+        return;
+    }
+    function void stop() {
+        do Memory.poke(25345, 0);
+        do Memory.poke(25344, 0);
+        return;
+    }
+}
+```
+
+Datei [AudioProbe.jack](labs/AudioProbe.jack).
+Der vorhandene **Host**-Jack-Compiler
+[JackCompiler.java](../Software/atlas16/src/main/java/br/com/natalnetwork/atlas16/jack/JackCompiler.java)
+übersetzt dieses Beispiel in Stack-VM-Code. Zum Beispiel
+die zweite `do`-Anweisung:
+
+```text
+push constant 25344
+push constant 25000
+call Memory.poke 2
+pop temp 0
+```
+
+Zwei Argumente auf dem Stack, Aufruf der Funktion mit zwei
+Argumenten, danach Verwerfen ihres Rückgabewertes. Das
+ist die Verbindung zu Kapitel 13. Es belegt die Übersetzung
+des Jack-Listings in VM; **nicht** die Verfügbarkeit einer
+nativen Jack-Laufzeit mit MMIO unter AtlasOS. Die entsprechende
+Bibliothek und der Link-/Laufzeittest gehören zur späteren
+AtlasOS-Abnahme.
+
+Später soll dieselbe Übung als native Atlas-BASIC- und
+C-Beispiele in das Systembuch: typisierte Portadressen,
+blockierende und nichtblockierende Audio-API, Buffer-
+Eigentum und IRQ-Handler. Funktionsnamen, POKE-Befehle
+und ABI werden erst festgehalten, wenn diese tatsächlich
+implementiert und geprüft sind.
+
+## 9.8 Übungen und Abnahme
+
+1. **Frequenzteiler:** Berechne N für 2 kHz bei einem
+   50-MHz-Systemtakt. Lösung: 12.500; eine vollständige
+   Periode dauert 25.000 Takte.
+2. **Samplepacking:** Drei Bytes 10 80 F0, Dauer bei
+   RATE=1000? Lösung: SRAM-Wörter 0x1080 und 0xF000
+   (Low-Byte unbenutzt), LEN=3, 60 µs nominelle Wiedergabe
+   nach Auffüllen des FIFOs, wenn keine Unterläufe auftreten.
+3. **Grenzen:** Darf ein Block mit Basis 0x3FFFFFF und
+   LEN=3 starten? Nein: zwei Wörter nötig, das zweite
+   überschreitet die 26-Bit-Grenze. LEN=2 passt exakt.
+4. **IRQ/Vorrat:** Kann ein FIFO-Unterlauf mit IRQ 1
+   gleichgesetzt werden? Nein, IRQ 0 meldet Fault,
+   IRQ 1 Blockgrenze. Bei Loop bleibt ACTIVE gesetzt.
+5. **Mischung:** PCM-Byte 0x40 bei VOL=128 ergibt
+   (64−128)×128/8=−1024. Dazu PSG0 mit Phase=1 und VOL=3
+   ergibt −256, also 0xFF00 als 16-Bit-Zweierkomplement.
+6. **I²S:** Warum ist BCLK 64×LRCLK? Zwei 32-Bit-Slots
+   pro Paar; das enthaltene Sample hat nur 16 Nutzbits.
+   LRCLK-Wechsel und MSB dürfen nicht gleichzeitig liegen.
+7. **MIDI-Puffer:** Welches Zeitfenster gibt es bei lückenloser
+   Folge? Ein Byte alle 320 µs. Der Treiber muss die Einbyte-
+   Mailbox rechtzeitig bedienen; ein IRQ allein garantiert
+   das nicht. Bei Overrun wird das alte Byte erhalten.
+
+Testquellen und Ergebnisse stehen in
+[TEST_REPORT.md](../TEST_REPORT.md). Die beiden Assembly-Beispiele
+und die Jack-Übersetzung können unabhängig geprüft werden:
+
+```sh
+python3 Doc/labs/check_audio_examples.py --jack
+python3 Tools/test_audio_diag.py
+```
+
+Der erste Test prüft die CPU-Schreibfolge mit einer ausdrücklich
+synthetischen PCM-Statusfixture; der zweite benötigt Icarus und
+prüft tatsächlich die digitale Audio-Diagnoseschaltung. Beide
+werden ohne ein angeschlossenes Board ausgeführt.
+Die Prüfungen umfassen FIFO und Sampleposition,
+DMA-Drain, Fehlerfälle, IRQ/Classic-Isolation, genaue Pegel,
+MIDI-Framing und Overrun, I²S-Bitfolge, kohärente CDC-Paare
+und PLL-Lockverlust in der **logischen** Simulation.
+
+Der reale Debug-Pfad lautet: erst korrektes Registerverhalten,
+dann exakter Samplefluss am Mischer, dann qualifizierter
+PLL-/I²S-Takt, ADV7513-Konfiguration, gültige Pin- und
+Timing-Reports, schließlich reale HDMI-Ausgabe und
+gleichzeitige Bild-/Audio-/CPU-Last. Ein Soundtest im Simulator
+ersetzt diese Schritte nicht.
 
 ---
 
