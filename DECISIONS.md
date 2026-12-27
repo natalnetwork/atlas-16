@@ -149,3 +149,13 @@ Phase und Ereigniscoalescing. PAD_TRG ist ausschließlich zwei
 Triggerbytes, verbunden in PAD_BTN. Jack-Ausdrucksaufrufe nach
 reproduzierbarem Compiler-Red/Green korrigiert; Sprache/VM/OS
 erst nach eigenen Abnahmestufen als nativ bezeichnen.
+
+### M6n1c3c1 — receive register boundary
+Keep probe default unchanged; optional commit updates all
+three register fields at one edge only while exclusive lease
+is idle and owned, and blocks second commit/byte operation
+until release. CPU cannot write geometry/ack during the lease.
+Enabled geometry start/stop/CURR stop-only; RCR supports AB/MON,
+not broader unimplemented filtering. Trusted writer proves exact
+payload and planner; descriptor shape guard is not a replacement
+for those guarantees. Scheduler error policy remains separate.

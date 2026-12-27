@@ -57,7 +57,10 @@ module tb_ne2000_rx_writer;
         .frame_req_valid(frame_req_valid&&gate_req),.frame_req_ready(raw_req_ready),
         .frame_req_write(frame_req_write),.frame_addr(frame_addr),.frame_wdata(frame_wdata),
         .frame_rsp_valid(raw_rsp_valid),.frame_rsp_error(raw_rsp_error),.frame_rdata(frame_rdata),
-        .frame_rsp_ready(frame_rsp_ready&&gate_rsp));
+        .frame_rsp_ready(frame_rsp_ready&&gate_rsp), .frame_commit_valid(1'b1),.frame_commit_ready(),.frame_commit_next_page(8'h47),
+        .frame_commit_status(8'h01),.frame_commit_count(16'd64),
+        .rx_pstart(),.rx_pstop(),.rx_bnry(),.rx_curr(),.rx_station_mac(),
+        .rx_allow_broadcast(),.rx_monitor(),.rx_started());
 
     always #5 clk=~clk;
     integer checks=0,frames=0,i,j,k,f,n,rows,len,expect_result,expect_next,expect_status,expect_count,flags;

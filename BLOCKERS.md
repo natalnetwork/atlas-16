@@ -276,3 +276,10 @@ publishes CURR/RSR/ISR only on commit while lease owned, preserves
 register semantics and error/overflow flags, snapshots/rechecks
 MAC/RCR against actual staged frame; scheduler fairness, TX,
 MMIO/IRQ mapping and host service remain open.
+
+M6n1c3c1: actual atomic RX publication bank verified; production
+front end must instantiate the already-tested stage/writer/probe,
+bound waits and snapshot filter across admission, explicitly publish
+malformed RXE/overflow OVW per reference precedence without exposing
+uncommitted data. Then TX snapshot, HPS endpoint, address/IRQ policy.
+No change to overall physical full-system timing blocker.

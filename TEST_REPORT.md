@@ -1201,3 +1201,31 @@ CPU 59/59 synchron/async ROM, VBlank CDC 515/234, device events
 65595, actual IRQ top XSD=0/1 jeweils 1005 (je 3 entries/returns),
 mailbox loader 11. Bestehende Icarus Sensitivity/unique-case
 Warnungen bleiben; RTL-Simulation ersetzt keine Boardabnahme.
+
+## M6n1c3c1 — actual probe register publication (offline)
+
+`Tools/test_ne2000_rx_writer.py --publish --iverilog-root ...`
+37 frames / 1,058,353 checks PASS. CPU writes actual page0/page1
+registers and reads CURR/RSR/ISR after release; actual stage,
+writer and probe SRAM; 606,208 bytes independently read via
+remote DMA, masks and W1C, stopped-only writes, real filter
+change before claim, geometry sampled after claim, invalid/filtered/
+overflow/cancel/fault/reset all no publication. Held commit and
+atomic CURR/RSR/PRX checked at handshake; masked IRQ preserved.
+85 further guard checks PASS: invalid page/status/count, no lease,
+byte response drained, no duplicate commit or further byte
+acceptance, independent RDC/PRX, RSR survives W1C, release wins,
+reset. Mutants removing CURR update, PRX update or one-commit
+latch rejected by actual assertions. Legacy disabled publication
+writer 37/1,054,463 checks, frame SRAM172145, port75832/268969,
+layout129944, stage432/521385, Python probe8 and frame9,
+map9 and classic12 PASS. All generic Yosys memory shapes
+(default, frame-only, RX-commit and staging) PASS, check -assert.
+Existing Icarus planner constant-select message persists.
+Trusted test scheduler remains; RXE/OVW status, physical network
+and main MMIO/IRQ unimplemented.
+
+Full existing `Tools/test_hack_rtl.py --iverilog-root ...`
+also completed exit 0. No new top-level integration; previously
+noted Icarus sensitivity warnings remain. Chapter 18 links/fences
+verified.

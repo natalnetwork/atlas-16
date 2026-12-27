@@ -1,11 +1,12 @@
 // MIT — standalone Atlas NE2000 probe/remote-DMA subset.
-// No RX/TX frame engine, live Ethernet, CPU MMIO or host/DDR access.
+// Optional trusted RX publication; no TX engine, live Ethernet, CPU MMIO or host/DDR access.
 // A single request is accepted on valid && ready; response is held until
 // ready. Synchronous reset discards the response and clears registers,
 // retaining the packet SRAM. See Spec/atlas_ne2000_v1.md.
 module atlas_ne2000_probe #(
     parameter [47:0] MAC = 48'h024154160001, // offline locally administered fixture
-    parameter ENABLE_FRAME = 0 // internal frame SRAM owner; no network endpoint
+    parameter ENABLE_FRAME = 0, // internal frame SRAM owner; no network endpoint
+    parameter ENABLE_RX_COMMIT = 0 // requires ENABLE_FRAME; trusted local writer only
 )(
     input  logic clk,rst,
     input  logic req_valid,req_write,req_word,
@@ -26,13 +27,29 @@ module atlas_ne2000_probe #(
     input logic [7:0] frame_wdata,
     output logic frame_req_ready,frame_rsp_valid,frame_rsp_error,
     output logic [7:0] frame_rdata,
-    input logic frame_rsp_ready
+    input logic frame_rsp_ready,
+    input logic frame_commit_valid,
+    output logic frame_commit_ready,
+    input logic [7:0] frame_commit_next_page,frame_commit_status,
+    input logic [15:0] frame_commit_count,
+    output logic [7:0] rx_pstart,rx_pstop,rx_bnry,rx_curr,
+    output logic [47:0] rx_station_mac,
+    output logic rx_allow_broadcast,rx_monitor,rx_started
 );
     localparam [1:0] IDLE=0,RAM_READ=1,RESP=2;
     localparam [1:0] NONE=0,DMA_READ=1,DMA_WRITE=2;
     localparam [15:0] RAM_START=16'h4000,RAM_END=16'h8000;
     logic [1:0] state,direction;
-    logic [7:0] cr,isr,imr,dcr;
+    logic [7:0] cr,isr,imr,dcr,rsr;
+    localparam RX_ENABLED=ENABLE_FRAME&&ENABLE_RX_COMMIT;
+    assign rx_pstart=RX_ENABLED?page0[1]:8'b0;
+    assign rx_pstop=RX_ENABLED?page0[2]:8'b0;
+    assign rx_bnry=RX_ENABLED?page0[3]:8'b0;
+    assign rx_curr=RX_ENABLED?page1[7]:8'b0;
+    assign rx_station_mac=RX_ENABLED?{page1[1],page1[2],page1[3],page1[4],page1[5],page1[6]}:48'b0;
+    assign rx_allow_broadcast=RX_ENABLED&&page0[12][2];
+    assign rx_monitor=RX_ENABLED&&page0[12][5];
+    assign rx_started=RX_ENABLED&&!rst&&cr[1];
     logic [15:0] rsar,rbcr,ptr,remaining;
     logic [7:0] page0[0:15],page1[0:15];
     logic pending_word,pending_odd;
@@ -44,13 +61,27 @@ module atlas_ne2000_probe #(
     logic [7:0] lo_q,hi_q;
     localparam [1:0] FR_IDLE=0,FR_READ=1,FR_RESP=2;
     logic [1:0] frame_state;
-    logic frame_odd;
+    logic frame_odd,frame_committed;
+    // Publication is internal, not an externally writable register. The
+    // trusted writer proves exact geometry and byte response completeness.
+    // Defend the boundary against malformed descriptor shape, competing
+    // requests, repeat publication, or an active byte response.
+    wire commit_shape=rx_pstart>8'h40&&rx_pstart<rx_pstop&&rx_pstop<=8'h80&&
+        rx_curr>=rx_pstart&&rx_curr<rx_pstop&&rx_bnry>=rx_pstart&&rx_bnry<rx_pstop&&
+        frame_commit_next_page>=rx_pstart&&frame_commit_next_page<rx_pstop&&
+        frame_commit_next_page!=rx_curr&&frame_commit_next_page!=rx_bnry&&
+        frame_commit_count>=16'd64&&frame_commit_count<=16'd1518&&
+        !rx_monitor&&(frame_commit_status==8'h01||(frame_commit_status==8'h21&&rx_allow_broadcast));
+    assign frame_commit_ready=RX_ENABLED&&!rst&&frame_owned&&!frame_committed&&
+        frame_state==FR_IDLE&&!frame_end_valid&&!frame_req_valid&&rx_started&&commit_shape;
+    wire commit_fire=frame_commit_valid&&frame_commit_ready;
     // CPU wins a simultaneous lease request. No lease while a DMA
     // descriptor is active or a CPU response has not drained.
     assign frame_begin_ready=ENABLE_FRAME&&!rst&&!frame_owned&&
         state==IDLE&&direction==NONE&&cr[1]&&!req_valid;
     assign frame_end_ready=ENABLE_FRAME&&!rst&&frame_owned&&frame_state==FR_IDLE;
-    assign frame_req_ready=frame_end_ready&&!frame_end_valid;
+    assign frame_req_ready=frame_end_ready&&!frame_end_valid&&
+        (!RX_ENABLED||(!frame_committed&&!frame_commit_valid));
     assign frame_rsp_valid=ENABLE_FRAME&&!rst&&frame_owned&&frame_state==FR_RESP;
     wire frame_accept=frame_req_valid&&frame_req_ready;
     wire frame_range=frame_addr>=RAM_START&&frame_addr<RAM_END;
@@ -113,10 +144,11 @@ module atlas_ne2000_probe #(
     assign req_ready=!rst&&state==IDLE&&!frame_owned;
     always_ff @(posedge clk) begin
         if(rst) begin
-            frame_owned<=0;frame_state<=FR_IDLE;frame_odd<=0;
+            frame_owned<=0;frame_state<=FR_IDLE;frame_odd<=0;frame_committed<=0;
             frame_rsp_error<=0;frame_rdata<=0;
         end else if(ENABLE_FRAME) begin
-            if(frame_begin_valid&&frame_begin_ready) frame_owned<=1;
+            if(frame_begin_valid&&frame_begin_ready) begin frame_owned<=1;frame_committed<=0;end
+            if(commit_fire)frame_committed<=1;
             if(frame_end_valid&&frame_end_ready) frame_owned<=0;
             case(frame_state)
                 FR_IDLE: if(frame_accept) begin
@@ -140,7 +172,7 @@ module atlas_ne2000_probe #(
     // Reset task describes only registers, never RAM contents.
     task automatic reset_registers;
         begin
-            cr<=8'h21;isr<=8'h80;imr<=0;dcr<=0;
+            cr<=8'h21;isr<=8'h80;imr<=0;dcr<=0;rsr<=0;
             rsar<=0;rbcr<=0;ptr<=0;remaining<=0;direction<=NONE;
             for(i=0;i<16;i=i+1)begin page0[i]<=0;page1[i]<=0;end
         end
@@ -188,11 +220,16 @@ module atlas_ne2000_probe #(
                     end else if(req_port==5'h1f)begin
                         if(!req_write)reset_registers();
                     end else if(cr[7:6]==1)begin
-                        if(req_write)page1[req_port[3:0]]<=value;
+                        if(req_write)begin
+                            if(RX_ENABLED&&cr[1]&&req_port==7)rsp_error<=1;
+                            else page1[req_port[3:0]]<=value;
+                        end
                         else rsp_rdata<={8'h00,page1[req_port[3:0]]};
                     end else if(!req_write)begin
                         case(req_port)
+                            3:if(RX_ENABLED)rsp_rdata<={8'h00,page0[3]};else rsp_error<=1;
                             7:rsp_rdata<={8'h00,isr};
+                            12:if(RX_ENABLED)rsp_rdata<={8'h00,rsr};else rsp_error<=1;
                             8:rsp_rdata<={8'h00,ptr[7:0]};
                             9:rsp_rdata<={8'h00,ptr[15:8]};
                             default:rsp_error<=1;
@@ -207,7 +244,9 @@ module atlas_ne2000_probe #(
                             9:if(direction!=NONE)rsp_error<=1;else rsar[15:8]<=value;
                             10:if(direction!=NONE)rsp_error<=1;else rbcr[7:0]<=value;
                             11:if(direction!=NONE)rsp_error<=1;else rbcr[15:8]<=value;
-                            1,2,3,4,5,6,12,13:page0[req_port[3:0]]<=value;
+                            1,2:if(RX_ENABLED&&cr[1])rsp_error<=1;else page0[req_port[3:0]]<=value;
+                            12:if(RX_ENABLED&&(value&8'hdb)!=0)rsp_error<=1;else page0[12]<=value;
+                            3,4,5,6,13:page0[req_port[3:0]]<=value;
                             default:rsp_error<=1;
                         endcase
                     end
@@ -220,6 +259,13 @@ module atlas_ne2000_probe #(
                 RESP:if(rsp_ready)state<=IDLE;
                 default:state<=IDLE;
             endcase
+            // A lease excludes every CPU transaction; no concurrent guest
+            // ACK or config write can race this single-edge publication.
+            if(commit_fire)begin
+                page1[7]<=frame_commit_next_page;
+                rsr<=frame_commit_status;
+                isr[0]<=1;
+            end
         end
     end
 endmodule

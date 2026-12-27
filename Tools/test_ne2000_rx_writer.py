@@ -56,6 +56,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--iverilog-root",type=Path)
     parser.add_argument("--source",type=Path,default=ROOT/"Hardware/atlas_ne2000_rx_writer.sv")
+    parser.add_argument("--publish",action="store_true",help="exercise actual CPU-visible register publication")
+    parser.add_argument("--probe",type=Path,default=ROOT/"Hardware/atlas_ne2000_probe.sv")
     args=parser.parse_args()
     if args.iverilog_root:
         tool=args.iverilog_root.resolve();lib=tool/"lib/x86_64-linux-gnu/ivl"
@@ -65,8 +67,14 @@ def main():
         if not cc[0] or not vv[0]:parser.error("Icarus required")
     with tempfile.TemporaryDirectory() as d:
         d=Path(d);rows=generate(d/"vectors")
-        subprocess.run(cc+["-g2012","-s","tb_ne2000_rx_writer","-o",str(d/"writer"),str(args.source),
-          *[str(ROOT/"Hardware"/x) for x in ("atlas_ne2000_probe.sv","atlas_ne2000_rx_stage.sv",
-          "atlas_ne2000_rx_plan.sv","tb_ne2000_rx_writer.sv")]],check=True)
+        bench="tb_ne2000_rx_publish" if args.publish else "tb_ne2000_rx_writer"
+        subprocess.run(cc+["-g2012","-s",bench,"-o",str(d/"writer"),str(args.source),str(args.probe),
+          *[str(ROOT/"Hardware"/x) for x in ("atlas_ne2000_rx_stage.sv",
+          "atlas_ne2000_rx_plan.sv",bench+".sv")]],check=True)
         subprocess.run(vv+[str(d/"writer"),f"+vectors={d/'vectors'}",f"+rows={rows}"],check=True)
+        if args.publish:
+            guard="tb_ne2000_rx_commit_guard"
+            subprocess.run(cc+["-g2012","-s",guard,"-o",str(d/"guard"),str(args.probe),
+                            str(ROOT/"Hardware"/(guard+".sv"))],check=True)
+            subprocess.run(vv+[str(d/"guard")],check=True)
 if __name__=="__main__":main()

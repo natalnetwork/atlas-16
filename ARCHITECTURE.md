@@ -302,3 +302,16 @@ the test, which verifies full contents via CPU DMA. Register/
 ISR commit consumer and ring/filter ownership are still fixtures,
 not a new CPU-visible device. Error/reset leaves possible partial
 data only in uncommitted free pages; no commit follows an error.
+
+### M6n1c3c1 — internal receive publication boundary
+
+The optional NIC register bank accepts a single trusted RX
+commit only with exclusive drained packet SRAM ownership.
+The writer computes/executes the packet; the CPU-visible
+CURR/RSR/ISR.PRX update shares one edge, before lease release.
+Ring and filter outputs are actual probe configuration, not
+external HPS pins. An offline test scheduler connects those
+blocks; the synthesizable scheduler and error-event handling
+are the next integration. This is separate from the Atlas
+main bus and its eight interrupt sources; canonical memory
+map and global IRQ assignment unchanged.

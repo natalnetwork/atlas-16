@@ -846,3 +846,18 @@ Bezeichner. Nach minimaler Korrektur 68 VM-Zeilen exakt geprüft,
 Audio-Jack-Regressionsbeispiel weiterhin PASS. Host-Compiler,
 keine native Laufzeit. Full-RTL-Suite erneut PASS; keine physische
 UART-/USB-/Timing-Freigabe. Nächster Buchblock: HPS/Boot/Storage/OS/NIC.
+
+## 2026-12-27 — M6n1c3c1 optional NE2000 receive register publication
+
+Actual probe register bank now consumes the trusted writer's
+commit while the exclusive SRAM lease is owned and drained.
+CURR/RSR/ISR.PRX update atomically, IRQ mask/W1C and unrelated RDC
+preserved. One commit per lease, no subsequent byte requests.
+Actual CPU geometry/filter controls checked; PSTART/PSTOP/CURR
+stop-only; RCR AB/MON subset. Integrated offline bench 37 frames /
+1,058,353 checks, full SRAM reread after each; guard 85 checks.
+Three mutation checks fail as intended. Legacy unchanged and
+generic Yosys SRAM shapes PASS. Next production RX front end,
+bounded admission/filter snapshot and RXE/OVW policy; TX remains
+pending. No guest MMIO, system IRQ allocation, live network,
+or physical timing release.

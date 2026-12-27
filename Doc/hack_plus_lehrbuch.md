@@ -6333,10 +6333,23 @@ bereits geschriebene freie Seiten Daten enthalten, werden
 aber nicht als Paket veröffentlicht. In 37 Offline-Frames
 mit 1.054.463 Prüfungen wurden nach jedem Paket alle 16 KiB
 über den echten CPU-Remote-DMA-Port zurückgelesen. In dieser
-Fixture ist der Commit-Empfänger noch kein CPU-Registerblock:
-Die tatsächliche atomare Veröffentlichung von CURR/RSR/ISR
-und deren Fehler-/Interruptsemantik müssen noch integriert
-werden.
+ersten Fixture war der Commit-Empfänger noch kein CPU-Registerblock.
+Der nächste Stand ergänzt im optionalen Probe-Modus die echte
+Registerbank: CURR (Seite 1, Port 7), RSR (Seite 0, Port 12
+beim Lesen) und ISR.PRX (Seite 0, Port 7, Bit 0) ändern
+sich auf derselben Taktflanke. Die CPU kann ihre Register
+während der exklusiven SRAM-Lease nicht verändern oder
+quittieren. IMR.Bit0 maskiert das IRQ-Signal, nicht das
+Pending-Bit; W1C quittiert PRX ohne RSR oder RDC zu löschen.
+PSTART/PSTOP/CURR sind in diesem Modus nur bei STOP
+beschreibbar, RCR unterstützt nur AB und MON. Die
+Registerveröffentlichung wurde mit dem echten Stage-/Writer-/
+Probe-Datenpfad in 37 Offline-Frames und 1.058.353 Prüfungen
+geprüft, wiederum mit 16-KiB-Rücklesen nach jedem Frame.
+85 weitere Prüfungen decken den Commit-Guard ab.
+Der Produktions-Scheduler und die RXE-/OVW-Fehlerflags
+sind noch offen: verworfene Frames publizieren in der
+gegenwärtigen RTL-Fixture keine Metadaten.
 Die MMIO-Integration und IRQ-Zuteilung,
 der HPS-Transport und native Protokolle müssen erst
 implementiert und getestet werden. Die existierenden
@@ -6347,6 +6360,8 @@ acht IRQ-Quellen bleiben bis dahin unverändert.
 ```sh
 python3 Tools/test_atlas_ne2000.py
 python3 Tools/test_atlas_ne2000_frames.py
+# mit installiertem Icarus Verilog:
+python3 Tools/test_ne2000_rx_writer.py --publish
 ```
 
 Diese Tests benutzen keine reale Netzwerkschnittstelle.

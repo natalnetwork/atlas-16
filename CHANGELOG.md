@@ -350,3 +350,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Jack host compiler: preserve subroutine identifier across lookahead;
   exact regression for function, nested, object and implicit method
   calls. No guest runtime claim.
+
+- M6n1c3c1: optional real CURR/RSR/ISR.PRX publication over private
+  NIC SRAM lease, actual ring/filter register outputs and guarded
+  writes. Verified CPU-visible masked IRQ and W1C, 37 frames and
+  commit guard. Production RX scheduler and RXE/OVW not yet wired.

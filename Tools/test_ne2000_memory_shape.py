@@ -46,8 +46,9 @@ def main():
     parser.add_argument("--source",type=Path)
     parser.add_argument("--rx-stage",action="store_true",help="collect standalone RX staging memory")
     parser.add_argument("--enable-frame",action="store_true",help="also collect the frame-capable datapath")
+    parser.add_argument("--enable-rx-commit",action="store_true",help="collect RX publication and frame datapath")
     args=parser.parse_args()
-    if args.rx_stage and args.enable_frame:
+    if args.rx_stage and (args.enable_frame or args.enable_rx_commit):
         parser.error("--rx-stage and --enable-frame are mutually exclusive")
     top="atlas_ne2000_rx_stage" if args.rx_stage else "atlas_ne2000_probe"
     source=args.source or ROOT/"Hardware"/(top+".sv")
@@ -55,7 +56,8 @@ def main():
         out=Path(tmp)/"shape.json"
         # Quote paths for Yosys, and use no technology mapping.
         command=(f'read_verilog -sv "{source.resolve()}"; '+
-                 ('chparam -set ENABLE_FRAME 1 atlas_ne2000_probe; ' if args.enable_frame else '')+
+                 ('chparam -set ENABLE_FRAME 1 atlas_ne2000_probe; ' if args.enable_frame or args.enable_rx_commit else '')+
+                 ('chparam -set ENABLE_RX_COMMIT 1 atlas_ne2000_probe; ' if args.enable_rx_commit else '')+
                  f'hierarchy -top {top}; proc; opt; memory -nomap; '
                  f'opt; check -assert; write_json "{out}"')
         subprocess.run([args.yosys,"-Q","-T","-q","-p",command],cwd=ROOT,check=True)

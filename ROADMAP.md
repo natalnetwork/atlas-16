@@ -197,3 +197,8 @@ Der beim Beispiel gefundene Host-Jack-Aufruf-Parserfehler ist
 gezielt behoben; eine vollständige Jack-Sprachkonformität,
 VM-Übersetzung/OS-Laufzeit und physische Abnahme sind separate
 Meilensteine, nicht durch das Kompilieren bewiesen.
+
+M6n1c3c1 atomic successful receive publication is available in
+the optional standalone RTL register bank. M6n1c3c2 integrates
+the synthesizable scheduler and error/status policy before TX.
+No host or guest external allocation changes yet.

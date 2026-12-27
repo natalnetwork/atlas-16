@@ -448,3 +448,88 @@ assertions. Generic Yosys check reports zero problems, no
 latch or extra memory. CPU-visible atomic publication,
 filter+ring register ownership and complete status/IRQ
 integration remain the next step (M6n1c3c).
+
+## M6n1c3c1 — optional atomic receive register publication
+
+The standalone probe gains `ENABLE_RX_COMMIT=0` by default; the
+option is effective only with `ENABLE_FRAME=1`. No external memory
+or main CPU address has been allocated. Legacy probe and frame-only
+tests assert a commit input without effect when the option is off.
+The local CPU port in the enabled variant supplies these actual
+registers (relative device byte ports, not Atlas CPU word addresses):
+
+| Page / port | Read | Write / restriction |
+|---|---|---|
+| 0 / 1,2 | unsupported | PSTART, PSTOP only while stopped |
+| 0 / 3 | BNRY | BNRY, including while started and no lease |
+| 0 / 7 | ISR | W1C low seven bits, including PRX bit 0 |
+| 0 / 12 | RSR | RCR, only broadcast bit 2 and monitor bit 5 supported |
+| 0 / 15 | unsupported | IMR low seven bits |
+| 1 / 1–6 | PAR station bytes in wire order | writable while CPU owns port |
+| 1 / 7 | CURR | CURR only while stopped |
+
+All new register access restrictions apply only when publication is
+enabled. Reset clears RSR, PRX and other register fields (ISR.RST
+bit 7 is set); SRAM still retained. A read of RSR has no side effect;
+clearing ISR.PRX does not clear RSR or unrelated RDC. The mask gates
+the existing level interrupt; setting PRX while masked preserves
+the pending indication, unmasking exposes it.
+
+The probe exposes rx_pstart/pstop/bnry/curr, rx_station_mac
+(48-bit, first octet MSB), rx_allow_broadcast, rx_monitor and
+rx_started to a trusted local scheduler; they are not new external
+ports of the final board. Configuration is frozen from accepted
+exclusive lease to release because no CPU request can enter.
+The scheduler must compare the filter snapshot from the staging
+descriptor against actual current filter after acquisition. A
+changed filter rejects the staged packet; comparing equal values
+means the same filter semantics, not an epoch guarantee. Geometry
+is read from the exclusive owner after claim, not at staging time.
+
+Publication uses frame_commit_valid/ready and the writer's
+next_page/status/count descriptor. The trusted writer guarantees
+complete successful writes, response drain and exact page-plan.
+The consumer also guards descriptor shape: valid ring limits,
+next page inside ring distinct from CURR and BNRY, count 64..1518,
+status 0x01 station or 0x21 broadcast with AB allowed, monitor off.
+It accepts only while started, leased, byte interface idle, no
+simultaneous release or byte request, no prior commit in this lease,
+not reset. Release takes priority; simultaneous byte and commit
+requests are forbidden by the peer protocol (both blocked).
+An invalid descriptor is not acknowledged: this is an internal
+contract violation requiring coordinated recovery/reset, not a
+guest-accessible command. The guard does not independently prove
+the count corresponds to actual byte writes or recompute the
+planner; the trusted writer and scheduler enforce those invariants.
+
+On the one commit handshake edge, page1.CURR, RSR and ISR.PRX
+are updated together. The same edge latches frame_committed,
+which blocks another commit or byte request until end/next lease.
+No guest access or ACK can race publication; CPU reads the new
+metadata only after the lease is released. The byte data is therefore
+never advertised before its last response is accepted. Shared
+reset discards ownership/publication state and clears registers,
+but not previously written SRAM.
+
+Verification now connects the actual stage, writer, and register/
+SRAM probe in `tb_ne2000_rx_publish`. Its trusted test scheduler
+programs actual page-0/page-1 configuration through CPU register
+requests and snapshots the actual filter; it still controls stalls,
+cancellation and error injection. 37 offline frames / 1,058,353
+checks, entire 16-KiB CPU remote-DMA observation after each.
+In addition, the 85-check guard test covers invalid count/status/
+page, masked PRX and RDC independence, byte response backpressure,
+duplicate commit, priority of release, reset. Removing CURR,
+PRX or the one-commit guard causes assertion failures. Generic
+Yosys memory-shape collection still yields two 8192x8 clocked
+lanes; no physical Quartus/Fitter or timing claim.
+
+**Scope remaining (M6n1c3c2):** connect this validated interface in
+a synthesizable RX front end (not just the test scheduler), define
+bounded descriptor admission/cancellation and filter snapshot,
+RXE/OVW and precedence for stopped/DMA-busy/invalid geometry/
+malformed/filtered, then TX snapshot and transport. Failed writer
+results currently leave RSR/ISR unchanged except unrelated
+CPU operations; this differs from the reference overflow/malformed
+flags, intentionally deferred. No host transport or live Ethernet,
+global IRQ routing, CPU MMIO assignment or firmware driver yet.
