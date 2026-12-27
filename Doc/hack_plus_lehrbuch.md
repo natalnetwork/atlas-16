@@ -2422,786 +2422,863 @@ freigegebene Hardware (Kapitel 19).
 
 # 7 VGA- und HDMI-Ausgabe
 
-> Die älteren Listings erläutern den Rastergenerator. Der heutige Datenpfad verwendet [atlas_vga_pipeline.sv](../Hardware/atlas_vga_pipeline.sv) samt Burst-Prefetch und Frame-Commit; siehe Kapitel 16.
+## 7.1 Vom Elektronenstrahl zum Bildspeicher
 
-## 7.1 Grundlagen: Wie funktioniert ein Bildschirm?
+Ein Rasterbild entsteht aus einzelnen Bildpunkten. Schon beim
+Röhrenmonitor musste der Rechner die horizontale Zeile und den
+vertikalen Bildwechsel zeitlich vorgeben. Moderne Flachbildschirme
+empfangen digitale Pixel, aber die Folge von aktiver Bildzeit,
+horizontalem und vertikalem Blanking besteht fort. Ein Rechner
+kann an einer Speicheradresse Daten verändern, während ein
+zweiter Schaltungsteil sie kontinuierlich und in fester
+Reihenfolge zum Bildschirm überträgt.
 
-Ein Bildschirm zeigt Bilder durch **Zeilenweise Abtastung**:
-Der Elektronenstrahl (CRT) oder die Pixelsteuerung (LCD/HDMI) fährt
-jede Zeile von links nach rechts ab, dann zur nächsten Zeile.
+### 7.1.1 Historische Entwicklung: Zeichen, Bitplanes, Packed Pixels
 
-```mermaid
-graph LR
-    subgraph TIMING ["VGA Timing (vereinfacht)"]
-        ACTIVE["Aktiver Bereich\n512 × 256 Pixel"]
-        HFP["H-Front Porch"]
-        HSYNC["H-Sync\n(Zeilenrücklauf)"]
-        HBP["H-Back Porch"]
-        VFPO["V-Front Porch"]
-        VSYNC["V-Sync\n(Bildschirmrücklauf)"]
-        VBPO["V-Back Porch"]
-    end
-```
+Bei einfachen Textadaptern liest ein Rastercontroller nicht
+jedes Pixel aus dem RAM: Er liest Zeichennummer und Attribut
+und benutzt die Zeilennummer innerhalb des Zeichens zur Auswahl
+des Zeichengenerators. Das spart Speicher. Der 6845 ist ein
+historisches Beispiel eines programmierbaren Rastercontrollers.
+IBM erläuterte die CGA-kompatible 6845-Registerprogrammierung
+in seiner [Technical Reference von 1984, S. 33 ff.](https://bitsavers.org/pdf/ibm/pc/cards/Technical_Reference_Options_and_Adapters_Volume_3.pdf#page=37).
+Die CPU programmierte dort ein Index- und Datenregister;
+die Hardware erzeugte das zeitliche Raster.
 
-**HSYNC-Puls:** Signalisiert dem Monitor: "neue Zeile beginnt"
-**VSYNC-Puls:** Signalisiert: "neues Bild beginnt"
+Beim TMS9918A waren Zeichen-/Mustertabellen und Hardware-Sprites
+bereits Teil eines eigenen Videochips (Kapitel 8). Mit Bitplanes
+ließ sich Farbtiefe skalieren: Jede Ebene liefert ein Bit zur
+Farbnummer, beispielsweise vier parallele Bitplanes für 16
+Farbwerte. Die [IBM PS/2-Vorträge, Mai 1987, VGA-Abschnitt](https://www.bitsavers.org/pdf/ibm/pc/IBM_Personal_Computer_Seminar_Proceedings/PC_Seminar_V05_N04_198705.pdf#page=21)
+zeigen den Übergang zu VGA mit einer größeren Auswahl
+programmierbarer Grafikmodi und Farbzuordnung. Wichtig ist die
+Unterscheidung zwischen Farbindex und physischem RGB-Wert:
+Eine VGA-Palette ordnet einem Index einen RGB-Wert zu.
+Atlas RGB332 benutzt dagegen die acht Bits des Pixels direkt
+als RGB-Felder, also keine frei programmierbare 256-Farbpalette.
 
-Der DE10-Nano hat einen HDMI-Anschluss (ADV7513-Chip). Wir erzeugen
-parallele RGB-Daten + Sync-Signale und übergeben sie an den ADV7513.
+Der [Yamaha V9958 im LSI-Katalog 1989, S. 52](https://www.bitsavers.org/components/yamaha/1989_Yamaha_LSI_Condensed_Catalog.pdf#page=52)
+zeigt den weiteren Weg: Bitmapgrafik, größere Farbtiefe,
+mehr Spritefunktionen und eingebaute Grafikbefehle in einem
+Videochip. Spätere 2D-/3D-Grafikprozessoren erweitern dieses
+Prinzip um spezialisierte Renderpipelines und parallele
+Speicherzugriffe. Atlas ist bewusst ein 2D-Lerncomputer,
+kein VGA-Registerklon und kein 3D-Beschleuniger.
 
 ## 7.2 Framebuffer und Double Buffering
 
+### 7.2.1 Die drei tatsächlich vorhandenen Bildpfade
+
+| Betriebsart | Speicher | Layout | Farbausgabe |
+|---|---|---|---|
+| Classic (Hack) | lokales SCREEN, CPU 0x4000–0x5FFF | 512×256, 1 Bit pro Pixel, Bit 0 links | 0=schwarz, 1=weiß im Atlas |
+| Hack+, VGA_MODE=0 | externer Speicher ab aktivem FB_BASE | 512×256, 1 Bit pro Pixel, Bit 0 links | zwei RGB332-Farben |
+| Hack+, VGA_MODE=1 | externer Speicher ab aktivem FB_BASE | 512×256, 8 Bit pro Pixel, High-Byte links | 256 feste RGB332-Codes |
+
+„Hack+-Monochrom“ ist nicht der Classic-Modus. Der echte
+Top-Level [atlas16_top.sv](../Hardware/atlas16_top.sv) schaltet
+das Videosignal abhängig vom gelatchten Systemmodus zwischen
+dem lokalen [vga_ctrl_a.sv](../Hardware/vga_ctrl_a.sv) und
+dem erweiterten [vga_controller.sv](../Hardware/vga_controller.sv)
+um. In Classic nimmt das Video den lokalen SCREEN-Leseport,
+nicht den externen Bus. In Hack+ ist der externe Bildspeicher
+ein eigener Bereich; ein lokales SCREEN-Write wird nicht
+automatisch in den externen Framebuffer gespiegelt.
+
+### 7.2.2 Pixeladresse und Bit-/Byteauswahl
+
+```
+  1bpp: ein 16-Bit-Wort = 16 Pixel, Bit 0 steht links
+  Bit 0   Bit 1   Bit 2 ... Bit 15
+   x=0     x=1     x=2      x=15
+
+  8bpp: ein 16-Bit-Wort = 2 Pixel
+   15             8 7              0
+  |    gerades x   |    ungerades x |
+  |     RGB332     |      RGB332    |
+```
+
+| | 1bpp | 8bpp |
+|---|---:|---:|
+| Wörter pro Zeile | 32 | 256 |
+| Wörter pro Frame | 8192 | 65536 |
+| Bytes pro Frame | 16384 | 131072 |
+| Wortoffset (x,y) | 32*y + floor(x/16) | 256*y + floor(x/2) |
+| Auswahl im Wort | x mod 16 | High-Byte bei geradem x |
+
+Für den Punkt (17,3) ist der 1bpp-Offset 3*32+1=97
+(0x61) und Bit 1. Im Classic liegt das Wort also bei
+0x4061. Der entsprechende 8bpp-Punkt liegt bei
+3*256+8=776 (0x308) im Low-Byte. Bei RGB332 bedeutet
+das Wort 0xE003 einen roten linken und einen blauen
+rechten Pixel. Es ist keine Aussage über die Reihenfolge
+der Bytes auf einem HPS-Bus; die Pixelreihenfolge ist
+ausdrücklich durch die Bits im 16-Bit-Wort definiert.
+
+**RGB332-Logik:** Drei Bits Rot, drei Grün, zwei Blau.
+Das HDL vervielfältigt die Bits zur 8-Bit-Komponente:
+R = {r2,r1,r0,r2,r1,r0,r2,r1}; G entsprechend;
+B = {b1,b0,b1,b0,b1,b0,b1,b0}. Das ist billige
+Verdrahtung ohne Multiplikator, die Minimal- und Maximalwerte
+exakt abbildet.
+
+| RGB332 | R8 | G8 | B8 | Farbe |
+|---|---:|---:|---:|---|
+| 0x00 | 0 | 0 | 0 | Schwarz |
+| 0xE0 | 255 | 0 | 0 | Rot |
+| 0x1C | 0 | 255 | 0 | Grün |
+| 0x03 | 0 | 0 | 255 | Blau |
+| 0xFF | 255 | 255 | 255 | Weiß |
+
+### 7.2.3 Zwei Bilder im Speicher
+
+Die CPU und der Blitter zeichnen in den Backbuffer, während
+der Scanout Front liest. Nach Abschluss **aller** Writes wird
+die Darstellung an der nächsten Bildgrenze umgeschaltet.
+Danach gehört der alte Frontbuffer wieder dem Zeichner.
+Das verhindert das sichtbare Umspringen mitten im Bild
+(Tearing), aber nur wenn die Software die Eigentumsregel
+einhält: Das Hardware-Commit allein schützt den Frontbuffer
+nicht vor fremden DMA-/CPU-Writes.
+
 ```mermaid
-graph LR
-    subgraph CPU_WORK ["CPU / Blitter schreiben"]
-        BB["Back Buffer\n(Frame A im SDRAM)\nunsichtbar"]
-    end
-    subgraph VGA_DISPLAY ["VGA liest"]
-        FB["Front Buffer\n(Frame B im SDRAM)\nsichtbar"]
-    end
-    CPU_WORK -->|"FLIP:\nVGA_FB_BASE umschalten\n= 2 Register-Writes"| VGA_DISPLAY
+flowchart LR
+  CPU["CPU / Blitter"] --> B["Backbuffer (128 KiB)"]
+  F["Frontbuffer (128 KiB)"] --> V["Display DMA"]
+  B -. "nach Abschluss + COMMIT an Bildgrenze" .-> F
+  F -. "nach Acknowledge wieder frei" .-> B
 ```
 
-**Ohne Double Buffering:** Zeichnet die CPU während der VGA-Darstellung,
-sieht der Benutzer halbfertige Frames ("Tearing").
+Die [Grafik-Spezifikation M7a](../Spec/atlas_graphics_v1.md)
+schlägt dafür zwei softwareseitig reservierte Flächen mit
+Wortbasis 0x10000 und 0x20000 vor. Sie verwenden je 16
+Speicherbänke (Kapitel 6), dürfen aber nicht mit frei
+vergebenem Benutzer-RAM überlappen. Das ist zunächst ein
+Vertrag der geplanten Grafikbibliothek, kein bereits
+implementierter globaler Speicherschutz oder Desktop.
 
-**Mit Double Buffering:** CPU zeichnet immer in den unsichtbaren
-Back Buffer. Erst wenn ein Frame fertig ist, wird mit zwei
-Register-Schreibvorgängen umgeschaltet. Der VGA-Controller beginnt
-dann beim nächsten VSYNC mit dem neuen Buffer. Kein Tearing.
+## 7.3 Kompatibilitätsmodus (VGA_MODE = 0) und das Raster
 
-## 7.3 Kompatibilitätsmodus (VGA_MODE = 0)
+### 7.3.1 Zwei Zähler und sechs Vergleiche
+
+Der Pixeltakt im Entwurf ist 25 MHz aus dem 50-MHz-Systemtakt,
+also 40 ns pro Pixel. [atlas_video_clock.sv](../Hardware/atlas_video_clock.sv)
+teilt den Takt um zwei und hält den Divider auch während
+Reset in Betrieb; der Reset wird in der Pixeldomäne erst
+nach zwei Flanken freigegeben. Eine Option verschiebt die
+Dividerphase um 10 ns (tatsächlicher HPS-Board-Wrapper).
+Dies erfordert passende Clock-Constraints und ist
+keine alleinige Garantie für physische Timing Closure.
+
+| Horizontal ab h=0 | Dauer in Pixeltakten | Bereich |
+|---|---:|---|
+| aktive Bildzeit | 640 | 0–639 |
+| Front Porch | 16 | 640–655 |
+| HSYNC aktiv 0 | 96 | 656–751 |
+| Back Porch | 48 | 752–799 |
+| gesamt | 800 | |
+
+| Vertikal ab v=0 | Dauer in Zeilen | Bereich |
+|---|---:|---|
+| aktive Bildzeit | 480 | 0–479 |
+| Front Porch | 10 | 480–489 |
+| VSYNC aktiv 0 | 2 | 490–491 |
+| Back Porch | 33 | 492–524 |
+| gesamt | 525 | |
+
+```
+  h   0       64              575     639 656       752 799
+  DE  |============= aktive Zeit ======|__________________|
+  Bild        |<--- 512 Pixel --->|
+  HS  ─────────────────────────────────────┐         ┌─────
+                                          └─────────┘
+  v   0      112              367     479 490 492    524
+             |<--- 256 Bildzeilen -->|
+```
+
+Zwei 10-Bit-Zähler implementieren das Raster: bei h=799
+wird h null und v erhöht; bei v=524 beginnt der nächste
+Frame. Die sichtbare Atlas-Fläche ist genau h=64..575,
+v=112..367. DE ist im ganzen 640×480-Bereich aktiv, auch
+am schwarzen Rand. Die Ausgänge HS, VS, DE und RGB werden
+auf derselben Pixelflanke aus den **vorherigen** Zählerwerten
+registriert; dadurch bleiben die Signale zeitlich zueinander
+passend. Die 25 MHz ergeben 420.000 Takte/Frame,
+16,8 ms bzw. ca. 59,52 Hz. Die Zielgeometrie ist VGA-artig;
+kein Anspruch, dass jeder HDMI-Monitor exakt diesen
+Entwicklungstakt akzeptiert.
+
+### 7.3.2 Vom Raster zum HDMI-Kabel
 
 ```mermaid
-graph LR
-    OLD["Hack-Programm\nschreibt 1bpp\nan 0x4000–0x5FFF"]
-    CTRL["VGA-Controller\nVGA_MODE = 0"]
-    EXP["Bit-Expander:\nBit=0 → Farbe 0\nBit=1 → Farbe 1"]
-    MON([Monitor])
-
-    OLD --> CTRL --> EXP --> MON
+flowchart LR
+  C["Rasterzähler"] --> P["Pixel-/Farbauswahl"]
+  S["lokales SCREEN oder getaggter Zeilenpuffer"] --> P
+  P --> R["registriertes RGB888 + HS + VS + DE"]
+  C --> R
+  R --> H["ADV7513 auf dem Board"]
+  I["I2C-Konfiguration"] --> H
+  H --> M["HDMI / TMDS an Monitor"]
 ```
 
-Im Legacy-Modus interpretiert der Controller die 8.192 Worte bei
-`0x4000–0x5FFF` als 1-Bit-pro-Pixel-Daten (16 Pixel pro 16-bit-Wort).
-Das entspricht exakt dem Hack-Bildschirm aus [N2T] Kapitel 5, Abschn. 5.2.
+Der ADV7513 enthält den eigentlichen HDMI-Sender und
+empfängt parallele digitale Videodaten, Takt und Sync.
+Das [Herstellerdatenblatt Rev. B](https://www.analog.com/media/en/technical-documentation/data-sheets/adv7513.pdf)
+verdeutlicht die getrennten Video-, Audio- und I²C-Pfade.
+Das FPGA erzeugt hier keine eigene TMDS-Serialisierung.
+Der [HPS-DDR-Board-Wrapper](../Hardware/hps_ddr_board/atlas_hps_ddr_board_top.sv)
+gibt die invertierte Core-Pixeltaktphase an den Sender;
+die Capture-Flanke liegt damit gegenüber dem Update der
+RGB-Register. Das I²C-Interface ist Open-Drain: Der Treiber
+zieht Leitungen auf 0 oder lässt sie hochohmig. Die
+Initialisierungs-/AV-Module steuern den Sender; HDMI-Audio
+wird in Kapitel 9 erläutert.
 
-Im Atlas-16-Modus (`VGA_MODE = 1`) sind `0x4000–0xBFFF` ein 8bpp-
-Framebuffer (1 Byte = 1 Pixel, 256 Farben aus 24-bit Palette).
+## 7.4 Vollständige VGA-Registerreferenz (Hack+)
 
-## 7.4 VGA-Control-Register (0x6001–0x600F)
+Alle Adressen in den Registertabellen sind hexadezimale
+CPU-**Wortadressen** (z.B. 6001 = 0x6001). Die registergenaue
+Quelle ist [memory_map.json](../Spec/memory_map.json);
+der Lesemux und die Schreiblogik befinden sich in
+[atlas16_top.sv](../Hardware/atlas16_top.sv).
+Nur VGA_STATUS ist lesbar, andere VGA-Zugriffe lesen 0.
 
-| Adresse | Register       | Beschreibung                          |
-|---------|----------------|---------------------------------------|
-| 0x6001  | VGA_MODE       | 0 = Legacy 1bpp,  1 = Color 8bpp      |
-| 0x6002  | VGA_FB_BASE_LO | Framebuffer SDRAM-Adresse (low 16-bit) |
-| 0x6003  | VGA_FB_BASE_HI | Framebuffer SDRAM-Adresse (high 11-bit)|
-| 0x6004  | PALETTE_0      | Farbe für Bit=0 (Legacy)              |
-| 0x6005  | PALETTE_1      | Farbe für Bit=1 (Legacy)              |
-| 0x6006  | BORDER_COLOR   | Randfarbe                             |
+| Adresse | Register | R/W | Reset | benutzte Bits / Bedeutung |
+|---|---|---|---:|---|
+| 6001 | VGA_MODE | W | 0 | [0] 0=1bpp, 1=RGB332 |
+| 6002 | VGA_FB_BASE_LO | W | 0 | [15:0] untere Wortadressbits |
+| 6003 | VGA_FB_BASE_HI | W | 0 | [10:0] obere Wortadressbits; Bit 26 muss für gültigen Bereich 0 bleiben |
+| 6004 | PALETTE_0 | W | 0 | [7:0] RGB332 für Bit 0 in 1bpp |
+| 6005 | PALETTE_1 | W | FF | [7:0] RGB332 für Bit 1 in 1bpp |
+| 6006 | VGA_COMMIT | W | 0 | [0]=1 akzeptiert Snapshot, wenn nicht busy |
+| 6007 | VGA_STATUS | R | 0 | [0] busy, [1] rejected, [2] last applied invalid |
+| 6008–600F | keine definierten Register | — | — | keine Wirkung, liest null |
 
-## 7.5 SystemVerilog: vga_controller.sv
+Schreiben in MODE/BASE/PALETTE verändert **Shadow-Register**,
+nicht den laufenden Frame. [atlas_vga_commit.sv](../Hardware/atlas_vga_commit.sv)
+überträgt den gesamten 44-Bit-Snapshot über eine gebündelte
+CDC-Mailbox: Req-Toggle synchronisieren, Snapshot in der
+Pixeldomäne aufnehmen, bei frame_start anwenden, Ack
+zurück. Die Payload muss bis Ack stabil gehalten werden.
+Schreibt die CPU während busy einen weiteren Commit, wird
+er abgewiesen; rejected bleibt gesetzt bis zum nächsten
+akzeptierten Commit. Shadow darf währenddessen für einen
+späteren Commit verändert werden, ohne den bereits gesendeten
+Snapshot zu verändern. Invalid wird mit der Bestätigung der
+Anwendung sichtbar. Der Renderer prüft in erweiterter
+Arithmetik base + 8191 bzw. base + 65535 <= 0x3FFFFFF.
+Ungültige Frames fordern keine Bildwörter an.
 
-Der vollständige VGA-Controller implementiert beide Modi, den SDRAM-DMA-Prefetch
-und ab Kapitel 8 auch das Sprite-Compositing-Interface.
+| IRQ | Ereignis | Wirkung |
+|---:|---|---|
+| 3 | VBlank-Beginn am Rasterpunkt (0,480) | Ereignis per CDC zum IRQ-Controller |
+| — | Frame-Commit-Bestätigung | per VGA_STATUS abfragen, nicht gleich VBlank-IRQ |
+| — | Scanout underflow / Cachefehler | interne Diagnose, kein zusätzliches Gast-MMIO in obiger Karte |
 
-```systemverilog
-// =============================================================================
-// vga_controller.sv — VGA/HDMI-Controller für den Atlas 16
-//
-// Erzeugt ein 512×256 Pixel Bild mit zwei Modi:
-//   VGA_MODE = 0  Legacy Hack:  1bpp, 512×256, 2 Farben aus Palette
-//   VGA_MODE = 1  Atlas 16:     8bpp, 512×256, 256 Farben (RGB 3-3-2)
-//
-// Timing: 640×480 @ 60 Hz (Standard VGA), Pixeltakt 25,175 MHz
-// Das 512×256 Bild wird im 640×480-Rahmen zentriert dargestellt.
-// SDRAM-Kanal 1: DMA liest Framebuffer (kein CPU-Aufwand)
-// =============================================================================
-module vga_controller (
-    input  logic        clk_25mhz,
-    input  logic        rst,
-    // Konfiguration
-    input  logic        vga_mode,       // 0=1bpp Legacy, 1=8bpp Color
-    input  logic [26:0] fb_base,        // SDRAM Framebuffer-Basisadresse
-    input  logic  [7:0] palette_0,      // Legacy-Modus: Farbe für Bit=0
-    input  logic  [7:0] palette_1,      // Legacy-Modus: Farbe für Bit=1
-    // SDRAM-DMA-Interface (Kanal 1, read-only)
-    output logic [26:0] sdram_addr,
-    input  logic [15:0] sdram_data,
-    output logic        sdram_req,
-    input  logic        sdram_ack,
-    // HDMI/VGA-Ausgabe (an ADV7513)
-    output logic        hsync,
-    output logic        vsync,
-    output logic        de,
-    output logic  [7:0] r, g, b,
-    // Timing-Ausgaben (für Sprite Engine)
-    output logic  [9:0] hcount,
-    output logic  [9:0] vcount,
-    // Sprite-Compositor-Eingang (von sprite_engine)
-    input  logic  [7:0] sprite_pixel,
-    input  logic        sprite_valid
-);
-    // VGA 640×480 @ 60 Hz Timing-Parameter
-    localparam int H_ACTIVE = 640, H_FP = 16, H_SYNC = 96, H_BP = 48;
-    localparam int H_TOTAL  = H_ACTIVE + H_FP + H_SYNC + H_BP; // 800
-    localparam int V_ACTIVE = 480, V_FP = 10, V_SYNC = 2,  V_BP = 33;
-    localparam int V_TOTAL  = V_ACTIVE + V_FP + V_SYNC + V_BP; // 525
-    // 512×256 Bild zentriert im 640×480 Rahmen
-    localparam int IMG_W    = 512, IMG_H = 256;
-    localparam int IMG_X_OFF = (H_ACTIVE - IMG_W) / 2;   // 64
-    localparam int IMG_Y_OFF = (V_ACTIVE - IMG_H) / 2;   // 112
+Frame_start (0,0) und VBlank (0,480) sind verschieden.
+Der IRQ-Controller und die Quittierung folgen in Kapitel 10/16.
 
-    // Horizontaler und vertikaler Zähler
-    logic [9:0] h_cnt, v_cnt;
-    assign hcount = h_cnt;
-    assign vcount = v_cnt;
+### 7.4.1 Beispiel: fertigen RGB332-Backbuffer präsentieren
 
-    always_ff @(posedge clk_25mhz) begin
-        if (rst) begin
-            h_cnt <= '0;
-            v_cnt <= '0;
-        end else begin
-            if (h_cnt == H_TOTAL - 1) begin
-                h_cnt <= '0;
-                v_cnt <= (v_cnt == V_TOTAL - 1) ? '0 : v_cnt + 1;
-            end else
-                h_cnt <= h_cnt + 1;
-        end
-    end
+Voraussetzung: Die besessene Fläche ab Wortadresse 0x10000
+ist vollständig initialisiert und alle DMA-Schreibvorgänge
+sind bestätigt. Die folgende Registersequenz beweist beim
+Assemblieren die Symboladressen, nicht die physische
+Anzeigefunktion. Ein realer Treiber serialisiert die
+Commit-Anfragen und besitzt eine Zeitüberwachung.
 
-    // Sync-Signale (aktiv-niedrig bei Standard-VGA)
-    always_ff @(posedge clk_25mhz) begin
-        hsync <= ~(h_cnt >= (H_ACTIVE + H_FP) &&
-                   h_cnt <  (H_ACTIVE + H_FP + H_SYNC));
-        vsync <= ~(v_cnt >= (V_ACTIVE + V_FP) &&
-                   v_cnt <  (V_ACTIVE + V_FP + V_SYNC));
-    end
-
-    // Aktiver Bereich und Bildkoordinaten
-    logic h_active, v_active, pixel_active, in_image;
-    logic [8:0] img_x;
-    logic [7:0] img_y;
-
-    assign h_active    = (h_cnt < H_ACTIVE);
-    assign v_active    = (v_cnt < V_ACTIVE);
-    assign pixel_active = h_active && v_active;
-    assign in_image    = (h_cnt >= IMG_X_OFF && h_cnt < IMG_X_OFF + IMG_W) &&
-                         (v_cnt >= IMG_Y_OFF && v_cnt < IMG_Y_OFF + IMG_H);
-    assign img_x       = h_cnt[8:0] - IMG_X_OFF[8:0];
-    assign img_y       = v_cnt[7:0] - IMG_Y_OFF[7:0];
-    assign de          = pixel_active;
-
-    // SDRAM-Prefetch und Pixel-Schieberegister
-    logic [15:0] pixel_shift_reg;
-    logic  [3:0] shift_cnt;
-    logic [26:0] read_addr;
-    logic  [7:0] pixel_color;
-
-    always_ff @(posedge clk_25mhz) begin
-        if (rst) begin
-            shift_cnt <= '0;
-            read_addr <= fb_base;
-            sdram_req <= 1'b0;
-        end else begin
-            if (v_cnt == 0 && h_cnt == 0)
-                read_addr <= fb_base;
-            if (in_image) begin
-                if (shift_cnt == 0) begin
-                    sdram_req <= 1'b1;
-                    if (sdram_ack) begin
-                        pixel_shift_reg <= sdram_data;
-                        read_addr       <= read_addr + 1;
-                        sdram_req       <= 1'b0;
-                        shift_cnt       <= vga_mode ? 4'd2 : 4'd16;
-                    end
-                end else begin
-                    if (vga_mode) begin
-                        pixel_color     <= pixel_shift_reg[7:0];
-                        pixel_shift_reg <= {8'h00, pixel_shift_reg[15:8]};
-                    end else begin
-                        pixel_color     <= pixel_shift_reg[0] ? palette_1 : palette_0;
-                        pixel_shift_reg <= {1'b0, pixel_shift_reg[15:1]};
-                    end
-                    shift_cnt <= shift_cnt - 1;
-                end
-            end else
-                sdram_req <= 1'b0;
-        end
-    end
-
-    assign sdram_addr = read_addr;
-
-    // Sprite-Compositing und Farb-Dekodierung
-    // Sprite hat Vorrang vor Hintergrund wenn sprite_valid = 1
-    logic [7:0] final_color;
-    assign final_color = (in_image && sprite_valid) ? sprite_pixel : pixel_color;
-
-    // RGB 3-3-2 → 8-8-8 (Bit-Replikation für HDMI)
-    always_ff @(posedge clk_25mhz) begin
-        if (!pixel_active || !in_image) begin
-            r <= 8'h00; g <= 8'h00; b <= 8'h00;
-        end else begin
-            r <= {final_color[7:5], final_color[7:5], final_color[7:6]};
-            g <= {final_color[4:2], final_color[4:2], final_color[4:3]};
-            b <= {final_color[1:0], final_color[1:0], final_color[1:0],
-                  final_color[1:0]};
-        end
-    end
-
-endmodule
+```asm
+(BEFORE)
+@VGA_STATUS
+D=M
+@1
+D=D&A
+@BEFORE
+D;JNE
+@VGA_MODE
+M=1
+@VGA_FB_BASE_LO
+M=0
+@1
+D=A
+@VGA_FB_BASE_HI
+M=D
+@VGA_COMMIT
+M=1
+(WAIT_FRAME)
+@VGA_STATUS
+D=M
+@1
+D=D&A
+@WAIT_FRAME
+D;JNE
+@VGA_STATUS
+D=M
+@6
+D=D&A
+@FAIL
+D;JNE
+(OK)
+@OK
+0;JMP
+(FAIL)
+@FAIL
+0;JMP
 ```
+
+Der Maskenwert 6 kombiniert die Statusbits 1 und 2;
+erst nach busy=0 ist der angewendete Snapshot bestätigt.
+Erfolg bedeutet hier, dass die Konfiguration angewendet
+und nicht als ungültig erkannt wurde, nicht dass jeder
+Pixel rechtzeitig aus DDR geliefert werden konnte.
+
+
+## 7.5 SystemVerilog: zeitgerechter Scanout mit DDR
+
+Der [vga_controller.sv](../Hardware/vga_controller.sv) fordert
+aus einem Pixelkoordinatenwert ein bestimmtes Wort an.
+Dieser Lookup ist **kein** DDR-Handshake. Erst die
+[atlas_vga_pipeline.sv](../Hardware/atlas_vga_pipeline.sv)
+verbindet ihn mit dem Systembus.
+
+```mermaid
+flowchart LR
+  T["Raster/Frame-ID (25 MHz)"] --> F["Frame-Mailbox + Rasterfortschritt"]
+  F --> B["Burst-Prefetch Q16 (50 MHz)"]
+  B <--> A["Arbiter / DDR"]
+  B --> L0["Zeilen-Slot 0: 256 Wörter"]
+  B --> L1["Zeilen-Slot 1: 256 Wörter"]
+  L0 --> X["1 Pixel Lookahead + Tag-Prüfung"]
+  L1 --> X
+  X --> V["Renderer"]
+  T --> X
+```
+
+| Modul | Aufgabe | Takt |
+|---|---|---|
+| [atlas_vga_frame_mailbox](../Hardware/atlas_vga_frame_mailbox.sv) | kohärente Frame-ID, Mode, Basis, Fehler über CDC | Pixel/System |
+| [atlas_vga_progress](../Hardware/atlas_vga_progress.sv) | Frame-/Zeilenfortschritt an Producer melden | Pixel/System |
+| [atlas_vga_burst_prefetch](../Hardware/atlas_vga_burst_prefetch.sv) | Q16 Reads, abgelaufene Zeilen überspringen, alte Requests drainen | System |
+| [atlas_vga_line_slot](../Hardware/atlas_vga_line_slot.sv) | 256×16 RAM; ganze Zeile füllen, per Req/Ack übergeben | System/Pixel |
+| [atlas_vga_line_pool](../Hardware/atlas_vga_line_pool.sv) | zwei unabhängig gehaltene Slots, pro Zeile Auswahl fixieren | System/Pixel |
+| [vga_controller](../Hardware/vga_controller.sv) | genaue Wort-/Frame-Tags, Pixelbits, Zähler und RGB | Pixel |
+
+Ein Slot darf erst nach der letzten akzeptierten
+Speicherantwort publiziert werden. Nach der Übergabe gehört
+er dem Pixelconsumer; Producer darf ihn erst nach Ack
+erneut schreiben. Im Pool wird eine Zeile anhand von
+Frame-ID, Mode, Basis und Zeilennummer verifiziert. Der
+Lesepfad benötigt eine Taktflanke: h=63 liest das Wort
+für den ersten Bildpunkt h=64. Der Renderer prüft
+word_valid, word_frame und word_tag. Bei einem Miss
+zeichnet er den Hintergrund schwarz (ein passend getaggtes
+Sprite kann weiterhin sichtbar sein). Er wartet niemals
+auf DDR, denn der Monitor kann nicht angehalten werden.
+Der nächste korrekte Pixel bleibt am richtigen Ort.
+Ein Underflow bleibt bis Frame_start sichtbar.
+
+**Entwicklungstagebuch:** Die erste gemeinsame Busvariante
+lieferte bei identischer simulierter Konkurrenz nur
+1.024 richtige Pixel. Abgelaufene Zeilen wurden daraufhin
+übersprungen, was 33.280 richtige Pixel ergab; das war
+noch keine Lösung für alle 131.072 Bildpixel. Die weitere
+Umstellung auf begrenzte Read-Bursts (Q16 im Top) und
+vorausgefüllte Zeilenpuffer erlaubte anschließend missfreie
+Frame-Tests unter genau definierter simulierter Buslast.
+Der reine Scanout-Test umfasst mehr als elf Millionen
+Signal-/Rastervergleiche, nicht elf Millionen unabhängige
+Bildszenarien. Ein erneuter Test des aktuellen Scanout
+zählte 12.153.147 Prüfungen über 262.144 Bildpixel und
+sechs absichtlich eingefügte Misses.
+
+| Q16-Burst-Pipeline (Simulationsfixture) | richtige Bildpixel | bewusst fehlende Pixel |
+|---|---:|---:|
+| 1bpp | 131.072 | 0 |
+| 8bpp ohne dauernde Konkurrenz | 131.072 | 0 |
+| 8bpp mit verzögertem Backend + zwei Dauer-Mastern | 131.072 | 0 |
+| 8bpp mit eingespritztem Backendfehler | 0 | 131.072 (Schwarz) |
+| erneutes 1bpp nach Fehler | 131.072 | 0 |
+
+In Frame 3 waren es 4.096 Videoanfragen, 65.536
+Videowörter und 43.854 / 43.853 abgeschlossene
+Konkurrenten-Requests. Die vollständige Testreihe
+umfasste 6.300.030 Prüfungen. Die genaue Frame-3-Last
+ist nicht mit beliebiger realer Systemlast gleichzusetzen. Der separate 128-MiB-DDR-Diagnosetest
+war physisch erfolgreich; das Vollsystem muss jedoch noch
+die negative Setup-Marge korrigieren (Kapitel 19).
+Weder die 25 MHz Zielpixelrate noch die DDR-Diagnose
+belegen bereits missfreie reale Farbausgabe.
+
+**Rechenübung:** 131.072 Bytes × 59,52 Frames/s ≈
+7,80 MB/s rein für den Hintergrund. Dazu kommen
+Sprite-Lesezugriffe, CPU, Blitter, Ton und Controller-
+Overhead; die maximale Speicherlatenz pro Zeile ist
+entscheidender als eine isolierte Peak-Bandbreite.
+
+### 7.5.1 Programmieren: Hack und Jack
+
+Das folgende Classic-Beispiel setzt im lokalen SCREEN
+am Ursprung die ersten 16 Pixel auf Bit 1. Es lässt sich
+mit dem unveränderten Hack-Befehlssatz assemblieren:
+
+```asm
+@SCREEN
+M=-1
+(END)
+@END
+0;JMP
+```
+
+Ein einzelner Pixel in Original-Jack mit der Nand2Tetris-
+OS-Bibliothek: `do Screen.setColor(true);`,
+`do Screen.drawPixel(17, 3);`. Oder bewusst auf
+Wortebene `do Memory.poke(16481, 2);`: Das schreibt
+Bit 1 in Wort 0x4061 und löscht die übrigen 15 Bits,
+im Unterschied zum Zeichenaufruf mit Read/Modify/Write.
+Ein vollständiges kleines Jack-Programm für die Original-
+Nand2Tetris-OS-Umgebung (Project 12):
+
+```jack
+class Main {
+    function void main() {
+        do Screen.setColor(true);
+        do Screen.drawRectangle(16, 3, 31, 4);
+        return;
+    }
+}
+```
+
+Der Zeichenaufruf setzt die 16×2 Bildpunkte inklusive
+Endkoordinaten, die übrigen Pixel bleiben unverändert.
+Der Originalsimulator zeigt gesetzt üblicherweise schwarz,
+der Atlas-Classic-Renderer weiß. Der Speichervertrag ist
+derselbe; optische Polarität und Betriebssystembibliothek
+sind unterschiedliche Ebenen. Das Jack-Listing dient der
+Lehre, wurde mangels Jack-Compiler hier nicht neu übersetzt.
+Es ist kein Nachweis einer AtlasOS-Jack-Laufzeit. Das externe Hack+-Bild braucht
+Bankwechsel, Format und Commit; Atlas BASIC und C
+sollen später dieselbe High-Level-Grafikschnittstelle
+verwenden, sind **noch nicht** als native API verfügbar.
 
 ---
 
 # 8 Grafik-Coprozessor: Sprite Engine + Blitter
 
-> Die historischen Codebeispiele erklären das Prinzip. Die getesteten Implementierungen und Busverträge stehen in [blitter.sv](../Hardware/blitter.sv), [atlas_sprite_pipeline.sv](../Hardware/atlas_sprite_pipeline.sv) und Kapitel 16.
-
 ## 8.1 Was sind Hardware-Sprites?
 
-In frühen Spielen mussten Spielfiguren (Sprites) manuell in den
-Framebuffer gezeichnet werden — eine CPU-intensive Aufgabe. Moderne
-(und retro!) Grafik-Chips lösen das mit Hardware-Sprites:
+Ein Punkt, der sich vor einem Hintergrund bewegt, könnte
+vollständig in den Bildspeicher kopiert und bei jeder
+Bewegung wieder gelöscht werden. Ein Sprite ist eine andere
+Lösung: Der Hintergrund bleibt unverändert. Ein eigener
+Pixelpfad berechnet aus Position und Muster den sichtbaren
+Vordergrund. Das vermeidet einen kompletten Neuaufbau des
+Bildspeichers nur für bewegte Objekte.
 
-```mermaid
-graph TB
-    subgraph CPU_VIEW ["Was die CPU tut"]
-        WRITE["Schreibt einmal:\nSPRITE_0_X = 100\nSPRITE_0_Y = 50\nSPRITE_0_ADDR = 0x80000"]
-    end
-    subgraph HW_VIEW ["Was die Hardware tut (automatisch, jeden Frame)"]
-        FETCH["Liest Tile-Daten\naus SDRAM\n(DMA, keine CPU)"]
-        COMP["Compositing:\nSprite über\nHintergrund legen"]
-        DISP["VGA-Ausgabe"]
-    end
-    CPU_VIEW -->|"einmalig"| HW_VIEW
-    FETCH --> COMP --> DISP
-```
+Der [Texas Instruments TMS9918A Data Manual 1982, §2.4.5](https://www.bitsavers.org/components/ti/TMS9900/TMS9918A_TMS9928A_TMS9929A_Video_Display_Processors_Data_Manual_Nov82.pdf#page=34)
+beschreibt 32 Sprites, eine Attribut- und Mustertabelle
+sowie die Begrenzung auf vier sichtbare Sprites pro Zeile.
+Genau die Trennung von Position/Attribut und Pixelmuster
+ist für Atlas interessant. Der [Yamaha V9958](https://www.bitsavers.org/components/yamaha/1989_Yamaha_LSI_Condensed_Catalog.pdf#page=52)
+erweiterte den VDP-Ansatz; der Amiga besaß zusätzlich eine
+eigene DMA-Architektur für Sprites und einen Blitter.
+Unser Entwurf ist keine Replik eines dieser Chips:
+fest 16 Sprites, je 16×16 Pixel, RGB332, Color Key,
+Spiegelung und eine klare Reihenfolge. Keine Skalierung,
+Rotation, Kollisionsregister oder 3D. Begrenzte Größe
+macht Speicherbedarf und Abnahme überschaubar.
 
-**Ergebnis:** Die CPU schreibt nur Position + Tile-Adresse in Register.
-Die Hardware kümmert sich um alles andere — 0 CPU-Zyklen pro Frame.
+## 8.2 Sprite-Parameter und vollständige Registerkarte
 
-## 8.2 Sprite-Parameter
+Je Sprite (n=0..15) ist B=0x6100+8*n. Die sechs
+tatsächlich belegten Register sind Write-only, Reset 0.
+Die beiden übrigen Wortadressen je Sprite haben keine
+Wirkung; Lesen liefert 0. Die kanonische Karte listet
+alle 96 benannten Register einzeln, die Formel fasst nur
+identische Feldgruppen zusammen.
 
-Jeder der 16 Sprites hat folgende Eigenschaften:
+| Offset | Symbolmuster | Bits | Funktion |
+|---:|---|---|---|
+| 0 | SPRITE_n_X | [8:0] | Bild-X 0..511 |
+| 1 | SPRITE_n_Y | [7:0] | Bild-Y 0..255 |
+| 2 | SPRITE_n_ADDR_L | [15:0] | Basis des Musters (Wortadresse) |
+| 3 | SPRITE_n_ADDR_H | [9:0] | obere 10 Bits; eines von [15:10] gesetzt markiert ungültige Basis |
+| 4 | SPRITE_n_FLAGS | [3:0] | Bit 0 enable, 1 flip-X, 2 flip-Y, 3 hinter nichtschwarzem Hintergrund |
+| 5 | SPRITE_n_CKEY | [7:0] | transparente Farbe, Default 0 |
+| 6,7 | reserviert | — | keine Wirkung |
 
-| Parameter    | Bits | Beschreibung                            |
-|--------------|------|-----------------------------------------|
-| X-Position   | 9    | 0–511 (passt zur 512-Pixel-Breite)      |
-| Y-Position   | 8    | 0–255 (passt zur 256-Pixel-Höhe)        |
-| Tile-Adresse | 27   | SDRAM-Zeiger (zwei 16-bit Register)     |
-| Color-Key    | 8    | Dieser Farbindex = transparent          |
-| Flags        | 4    | aktiv, flip_x, flip_y, Priorität        |
-
-Sprite-Größe: **16×16 Pixel × 8bpp = 256 Byte pro Tile**
-
-### Sprite-Attribut-Register (0x6100–0x617F)
-
-```
-Sprite 0: Basisadresse 0x6100
-  0x6100  SPRITE_0_X      (9-bit X-Position)
-  0x6101  SPRITE_0_Y      (8-bit Y-Position)
-  0x6102  SPRITE_0_ADDR_LO (Tile-Adresse, Bits 15-0)
-  0x6103  SPRITE_0_ADDR_HI (Tile-Adresse, Bits 26-16)
-  0x6104  SPRITE_0_FLAGS  (Bit 0: aktiv, 1: flip_x, 2: flip_y, 3: prior.)
-  0x6105  SPRITE_0_CKEY   (Transparenzfarbe)
-  0x6106  reserviert
-  0x6107  reserviert
-
-Sprite 1: Basisadresse 0x6108  (je +8)
-...
-Sprite 15: Basisadresse 0x6178
-```
+Positionen sind relativ zum Atlas-Bild, nicht dem
+640×480-Raster. Überzählige X/Y-Bits werden im aktuellen
+RTL nicht als negative Koordinaten interpretiert,
+sondern abgeschnitten. Bei einer Basis über dem zulässigen
+26-Bit-Wortbereich oder einem 128-Wörter-Tile, das
+sein Ende überschreitet, wird das Tile als fehlerhaft
+markiert. Es besteht kein eigener Sprite-IRQ oder
+Gast-Statusregister für tile_errors / deadline_miss;
+diese Signale sind interne Diagnosen.
 
 ## 8.3 Priorität und Compositing
 
-```mermaid
-graph LR
-    BG["Hintergrund\n(Framebuffer)\nhinterst"] --> COMP
-    S15["Sprite 15"] --> COMP
-    S1["Sprite 1"] --> COMP
-    S0["Sprite 0\nvorderst"] --> COMP{"Compositing\n(pro Pixel)"}
-    COMP --> OUT["Pixel-Ausgabe\nan HDMI"]
+16×16×8 Bits = 256 Bytes je Tile, also 128 Wörter.
+Eine Tilezeile enthält acht Wörter. Für Bildschirm-
+koordinate (x,y), Spriteposition (sx,sy) und
+dx=x−sx, dy=y−sy tritt ein Sprite nur in Betracht,
+wenn dx,dy in 0..15 liegen. Bei horizontaler
+Spiegelung wird tx=15−dx, sonst tx=dx; ty entsprechend.
+
+```
+   Tile-Wortindex = 8*ty + floor(tx/2)
+   Pixel = high byte, wenn tx gerade, sonst low byte
+
+   Sprite 0 ── Treffer? ──┐
+   Sprite 1 ── Treffer? ──┤
+   ...                    ├─> Prioritätsmux ──> Sprite oder Hintergrund
+   Sprite 15 ─ Treffer? ──┘
 ```
 
-Pro Pixel entscheidet die Hardware: Ist Sprite 0 aktiv und der Pixel
-nicht transparent (Color-Key)? → Sprite 0. Sonst Sprite 1, etc.
+Für einen Sprite-Kandidaten müssen zusätzlich Cachetag
+und Rasterkoordinate stimmen sowie Enable und Present
+aktiv sein. CKEY blendet jeden Pixel genau dieser Farbe
+aus, unabhängig von dessen Position. Flag 3 („hinter
+Hintergrund“) unterdrückt einen Kandidaten, wenn der
+getaggte Hintergrund vorhanden und dessen RGB332-Farbe
+ungleich 0 ist. Sprite 0 ist der höchstpriorisierte gültige
+Kandidat; der erste passende Index 0..15 gewinnt.
+Die Sprite-Farbe wird nicht erneut als Hintergrund-Opacity
+verwendet, sonst entstünde eine kombinatorische Schleife.
+
+| Hintergrund | Sprite 0 | Sprite 1 | Ergebnis |
+|---|---|---|---|
+| 1C | E0, aktiv | FF, aktiv | E0 |
+| 1C | CKEY, transparent | FF, aktiv | FF |
+| 1C | E0, hinter BG | FF, aktiv | FF |
+| 00 | E0, hinter BG | FF, aktiv | E0 |
+| beliebig | falscher Frame | deaktiviert | Hintergrund |
+
+Zum Beispiel ergibt bei Spriteposition (10,20) der Pixel
+(13,25) ohne Spiegelung dx=3, dy=5, Index 41 (Low-Byte).
+Mit beiden Spiegelungen wird tx=12, ty=10, Index 86
+(High-Byte).
+
+Das ist genau die Funktion des
+[atlas_sprite_compositor.sv](../Hardware/atlas_sprite_compositor.sv).
+Die beiden Compositor-Instanzen im Pipeline-Modul berechnen
+zunächst die Speicherindex-Lookahead-Werte für den nächsten
+Pixel, dann den sichtbaren Pixel mit dem registrierten
+Cache-Ergebnis.
 
 ## 8.4 Der Blitter
 
-Der Blitter (Block Image Transferer) beschleunigt Rechteck-Operationen
-im Framebuffer asynchron — die CPU startet eine Operation und macht
-sofort weiter.
+### 8.4.1 Historisches Vorbild und Entwurfsentscheidung
 
-### State Machine
+Der Blitter (Block Image Transfer) verändert Speicherwerte,
+anders als ein Sprite-Compositor. Das
+[Amiga Hardware Reference Manual, 3. Auflage, Kapitel 6](https://www.ikod.se/wp-content/uploads/2020/08/Amiga_Hardware_Reference_Manual_3rd_Edition.pdf)
+beschreibt den Blitter im Agnus, der Blocktransfers, logische
+Kombinationen mehrerer Quellen und Linien unterstützt.
+Seine DMA-Zugriffe konkurrieren mit anderen DMA-Kanälen.
+Atlas übernimmt diese Idee der eigenständig laufenden
+Speicheroperation, nicht Amiga-Register, Bitplane-Format oder
+dessen vollständigen Funktionsumfang. Wir benutzen einen
+gepackten RGB332-Framebuffer mit fester Zeilenlänge von
+256 Wörtern. Das vereinfacht Wortoperationen und erlaubt
+FILL ohne Lesen des Zielworts für die volle Pixelpaarbreite.
 
-```mermaid
-stateDiagram-v2
-    [*] --> IDLE
-    IDLE --> SETUP : BLIT_START = 1
-    SETUP --> FILL_PIXEL : op = FILL
-    SETUP --> READ_PIXEL : op = COPY oder STAMP
-    READ_PIXEL --> WRITE_PIXEL : SDRAM-Daten bereit
-    WRITE_PIXEL --> READ_PIXEL : Pixel in Zeile übrig
-    WRITE_PIXEL --> NEXT_LINE : Zeile fertig
-    FILL_PIXEL --> NEXT_LINE : Zeile fertig
-    NEXT_LINE --> READ_PIXEL : Zeilen übrig (COPY/STAMP)
-    NEXT_LINE --> FILL_PIXEL : Zeilen übrig (FILL)
-    NEXT_LINE --> IDLE : alle Zeilen fertig → BLIT_BUSY = 0
-```
+### 8.4.2 Vollständige Blitter-Registertabelle
 
-### Blitter-Register (0x6200–0x620A)
+| Adresse | Register | Zugriff | Reset | Felder |
+|---|---|---|---:|---|
+| 6200 | BLIT_SRC_LO | RW | 0 | [15:0] Quell-Wortadresse |
+| 6201 | BLIT_SRC_HI | RW | 0 | [10:0] obere Wortadressbits (Bereichsprüfung!) |
+| 6202 | BLIT_DST_LO | RW | 0 | [15:0] Ziel-Wortadresse |
+| 6203 | BLIT_DST_HI | RW | 0 | [10:0] obere Wortadressbits |
+| 6204 | BLIT_WIDTH | RW | 512 | [15:0] Pixelbreite, zulässig 1..512 |
+| 6205 | BLIT_HEIGHT | RW | 256 | [15:0] Zeilen, zulässig 1..256 |
+| 6206 | BLIT_COLOR | RW | 0 | [7:0] Füllfarbe |
+| 6207 | BLIT_COLORKEY | RW | 0 | [7:0] transparente Quellfarbe |
+| 6208 | BLIT_OP | RW | 0 | [15:0] 0=COPY, 1=FILL, 2=STAMP |
+| 6209 | BLIT_START | W | 0 | [0]=1 startet im Leerlauf |
+| 620A | BLIT_BUSY | R | 0 | [0] busy, [1] sticky error |
 
-| Adresse | Register      | Beschreibung                            |
-|---------|---------------|-----------------------------------------|
-| 0x6200  | BLIT_SRC_LO   | Quell-Adresse SDRAM (Bits 15-0)         |
-| 0x6201  | BLIT_SRC_HI   | Quell-Adresse SDRAM (Bits 26-16)        |
-| 0x6202  | BLIT_DST_LO   | Ziel-Adresse SDRAM (Bits 15-0)          |
-| 0x6203  | BLIT_DST_HI   | Ziel-Adresse SDRAM (Bits 26-16)         |
-| 0x6204  | BLIT_WIDTH    | Breite in Pixeln (1–512)                |
-| 0x6205  | BLIT_HEIGHT   | Höhe in Zeilen (1–256)                  |
-| 0x6206  | BLIT_COLOR    | Füllfarbe (FILL-Operation)              |
-| 0x6207  | BLIT_COLORKEY | Transparenzfarbe (STAMP-Operation)      |
-| 0x6208  | BLIT_OP       | 0=COPY,  1=FILL,  2=STAMP               |
-| 0x6209  | BLIT_START    | Schreibe 1 → startet Operation          |
-| 0x620A  | BLIT_BUSY     | 1=läuft,  0=fertig (nur lesen)         |
+Das obere Adressregister speichert elf Bits; effektiver
+Speicherbus erlaubt 26 Bit insgesamt. Bit 26 als Teil
+einer ungültigen Adresse wird durch Bereichsprüfung
+abgewiesen, Bits 15:11 des High-Registers werden dagegen
+nicht gespeichert. Die Rechteckgrenzen werden **vor** dem
+ersten DMA geprüft. Während busy werden alle weiteren
+Schreibzugriffe einschließlich START ignoriert. Beim
+akzeptierten gültigen Start löscht sich der Fehlerstatus,
+beim ungültigen Start oder Backendfehler setzt er sich.
+Das IRQ-Ereignis ist genau ein Puls: Source 4 Fehler,
+Source 5 erfolgreiches Ende. BLIT_BUSY[1] ist kein
+dauernd erneut ausgelöster Interrupt.
 
-### 8.4.1 SystemVerilog: blitter.sv
-
-Der Blitter besitzt ein vollständiges CPU-Register-Interface und eine
-State Machine, die je nach Opcode verschiedene SDRAM-Zugriffsmuster ausführt.
-FILL braucht nur Schreibzugriffe, COPY benötigt je einen Lese- und Schreibzugriff
-pro Wort, STAMP führt eine Read-Modify-Write-Operation durch (Colorkey-Transparenz).
-
-```systemverilog
-// =============================================================================
-// blitter.sv — Asynchroner DMA-Blitter für Atlas 16
-//
-// COPY  (op=0): Rechteck von SRC nach DST kopieren
-// FILL  (op=1): Rechteck mit BLIT_COLOR füllen (kein Lesezugriff)
-// STAMP (op=2): Wie COPY, aber Colorkey-Pixel werden durch Ziel ersetzt
-//
-// SDRAM-Adressierung: 27-bit Wortadressen (16-bit Breite = 2 Pixel/Wort)
-// Framebuffer-Zeilenbreite: 256 Worte = 512 Pixel @ 8bpp
-// =============================================================================
-module blitter (
-    input  logic        clk,
-    input  logic        rst,
-    // CPU-Register-Interface
-    input  logic  [3:0] reg_addr,
-    input  logic [15:0] reg_wdata,
-    input  logic        reg_write,
-    output logic [15:0] reg_rdata,
-    // SDRAM-Interface (Kanal 0)
-    output logic [26:0] sdram_addr,
-    output logic        sdram_we,
-    output logic [15:0] sdram_wdata,
-    input  logic [15:0] sdram_rdata,
-    output logic        sdram_req,
-    input  logic        sdram_ack
-);
-    localparam logic [1:0] OP_COPY  = 2'd0;
-    localparam logic [1:0] OP_FILL  = 2'd1;
-    localparam logic [1:0] OP_STAMP = 2'd2;
-    localparam int FB_ROW_WORDS = 256; // 512 Pixel / 2 Pixel pro Wort
-
-    // Konfigurationsregister
-    logic [26:0] src_addr, dst_addr;
-    logic  [9:0] width_px;
-    logic  [7:0] height, fill_color, colorkey;
-    logic  [1:0] op;
-    logic        busy;
-    logic  [8:0] width_words; // ceil(width_px / 2)
-    assign width_words = width_px[0] ? (width_px[9:1] + 1'b1) : width_px[9:1];
-
-    always_ff @(posedge clk) begin
-        if (rst) begin
-            src_addr <= 27'h0; dst_addr <= 27'h0;
-            width_px <= 10'd512; height <= 8'd256;
-            fill_color <= 8'h00; colorkey <= 8'h00;
-            op <= OP_COPY;
-        end else if (reg_write && !busy) begin
-            unique case (reg_addr)
-                4'h0: src_addr[15:0]  <= reg_wdata;
-                4'h1: src_addr[26:16] <= reg_wdata[10:0];
-                4'h2: dst_addr[15:0]  <= reg_wdata;
-                4'h3: dst_addr[26:16] <= reg_wdata[10:0];
-                4'h4: width_px        <= reg_wdata[9:0];
-                4'h5: height          <= reg_wdata[7:0];
-                4'h6: fill_color      <= reg_wdata[7:0];
-                4'h7: colorkey        <= reg_wdata[7:0];
-                4'h8: op              <= reg_wdata[1:0];
-                default: ;
-            endcase
-        end
-    end
-
-    always_comb begin
-        unique case (reg_addr)
-            4'h0: reg_rdata = src_addr[15:0];
-            4'h1: reg_rdata = {5'h0, src_addr[26:16]};
-            4'h2: reg_rdata = dst_addr[15:0];
-            4'h3: reg_rdata = {5'h0, dst_addr[26:16]};
-            4'h4: reg_rdata = {6'h0, width_px};
-            4'h5: reg_rdata = {8'h0, height};
-            4'h6: reg_rdata = {8'h0, fill_color};
-            4'h7: reg_rdata = {8'h0, colorkey};
-            4'h8: reg_rdata = {14'h0, op};
-            4'h9: reg_rdata = 16'h0000;
-            4'ha: reg_rdata = {15'h0, busy};
-            default: reg_rdata = 16'h0000;
-        endcase
-    end
-
-    // State Machine
-    typedef enum logic [2:0] {
-        ST_IDLE, ST_FILL_REQ, ST_FILL_WAIT,
-        ST_COPY_RD_REQ, ST_COPY_RD_WAIT,
-        ST_COPY_WR_REQ, ST_COPY_WR_WAIT,
-        ST_NEXT
-    } blit_state_t;
-
-    blit_state_t   state;
-    logic [26:0]   cur_src, cur_dst;
-    logic  [8:0]   col_cnt;
-    logic  [7:0]   row_cnt;
-    logic [15:0]   rd_buf;
-    logic [26:0]   stamp_dst_save;
-    logic [15:0]   stamp_dst_buf;
-
-    // STAMP: Colorkey-Pixel durch Ziel ersetzen
-    logic [7:0] stamp_lo, stamp_hi;
-    assign stamp_lo = (rd_buf[7:0]  == colorkey) ? stamp_dst_buf[7:0]  : rd_buf[7:0];
-    assign stamp_hi = (rd_buf[15:8] == colorkey) ? stamp_dst_buf[15:8] : rd_buf[15:8];
-
-    always_ff @(posedge clk) begin
-        if (rst) begin
-            state <= ST_IDLE; busy <= 1'b0;
-        end else begin
-            unique case (state)
-                ST_IDLE: begin
-                    if (reg_write && reg_addr == 4'h9 && reg_wdata[0]) begin
-                        cur_src <= src_addr; cur_dst <= dst_addr;
-                        col_cnt <= {1'b0, width_words}; row_cnt <= height;
-                        busy    <= 1'b1;
-                        state   <= (op == OP_FILL) ? ST_FILL_REQ : ST_COPY_RD_REQ;
-                    end
-                end
-                ST_FILL_REQ:    state <= ST_FILL_WAIT;
-                ST_FILL_WAIT: begin
-                    if (sdram_ack) begin
-                        cur_dst <= cur_dst + 1'b1; col_cnt <= col_cnt - 1'b1;
-                        state   <= ST_NEXT;
-                    end
-                end
-                ST_COPY_RD_REQ: state <= ST_COPY_RD_WAIT;
-                ST_COPY_RD_WAIT: begin
-                    if (sdram_ack) begin
-                        rd_buf <= sdram_rdata; stamp_dst_save <= cur_dst;
-                        stamp_dst_buf <= 16'h0000; // vereinfacht (kein zweites RD)
-                        state  <= ST_COPY_WR_REQ;
-                    end
-                end
-                ST_COPY_WR_REQ: state <= ST_COPY_WR_WAIT;
-                ST_COPY_WR_WAIT: begin
-                    if (sdram_ack) begin
-                        cur_src <= cur_src + 1'b1; cur_dst <= cur_dst + 1'b1;
-                        col_cnt <= col_cnt - 1'b1; state   <= ST_NEXT;
-                    end
-                end
-                ST_NEXT: begin
-                    if (col_cnt == 9'h0) begin
-                        row_cnt <= row_cnt - 1'b1;
-                        col_cnt <= {1'b0, width_words};
-                        cur_src <= cur_src + (FB_ROW_WORDS - {18'h0, width_words});
-                        cur_dst <= cur_dst + (FB_ROW_WORDS - {18'h0, width_words});
-                        if (row_cnt == 8'h01) begin
-                            busy <= 1'b0; state <= ST_IDLE;
-                        end else
-                            state <= (op == OP_FILL) ? ST_FILL_REQ : ST_COPY_RD_REQ;
-                    end else
-                        state <= (op == OP_FILL) ? ST_FILL_REQ : ST_COPY_RD_REQ;
-                end
-                default: state <= ST_IDLE;
-            endcase
-        end
-    end
-
-    // SDRAM-Signale kombinatorisch
-    always_comb begin
-        sdram_req = 1'b0; sdram_we = 1'b0;
-        sdram_addr = cur_dst; sdram_wdata = 16'h0;
-        unique case (state)
-            ST_FILL_REQ: begin
-                sdram_req = 1'b1; sdram_we = 1'b1; sdram_addr = cur_dst;
-                sdram_wdata = {fill_color, fill_color};
-            end
-            ST_COPY_RD_REQ: begin
-                sdram_req = 1'b1; sdram_we = 1'b0; sdram_addr = cur_src;
-            end
-            ST_COPY_WR_REQ: begin
-                sdram_req = 1'b1; sdram_we = 1'b1; sdram_addr = stamp_dst_save;
-                sdram_wdata = (op == OP_STAMP) ? {stamp_hi, stamp_lo} : rd_buf;
-            end
-            default: ;
-        endcase
-    end
-
-endmodule
-```
-
-## 8.5 Hardware-Sprites: sprite_engine.sv
-
-Die Sprite Engine funktioniert nach dem **Scanline-Prinzip**:
+### 8.4.3 Datenpfade und Zustandsautomat
 
 ```mermaid
-sequenceDiagram
-    participant VGA  as VGA-Controller
-    participant SPR  as Sprite Engine
-    participant SDRAM as SDRAM (Kanal 2)
-
-    Note over VGA: H-Blank beginnt (hcount=640)
-    VGA  ->> SPR  : hcount=640, vcount=Y
-    loop Für jeden Sprite 0..15
-        SPR  ->> SPR  : Prüfe: ist Sprite auf Zeile Y+1 sichtbar?
-        alt Sichtbar
-            SPR  ->> SDRAM: Leseanfrage (8 Worte = 16 Pixel)
-            SDRAM-->> SPR : Tile-Zeilendaten
-            SPR  ->> SPR  : Speichere in line_buf[Sprite][0..15]
-        end
-    end
-    Note over VGA: Zeile Y+1 aktiv
-    loop Für jeden Pixel
-        VGA  ->> SPR  : hcount, vcount
-        SPR  ->> VGA  : sprite_pixel, sprite_valid
-        Note over VGA: Compositing: Sprite vor Hintergrund
-    end
+flowchart LR
+  S["SRC / DST / WIDTH / HEIGHT / OP"] --> Q["Bereichsprüfung + Zähler"]
+  Q --> B["DMA-Bridge / Shared Bus"]
+  B --> R["Quellwort-Register"]
+  B --> D["Zielwort-Register"]
+  R --> M["Pixelweiser MUX / Color Key"]
+  D --> M
+  C["Füllfarbe doppelt"] --> M
+  M --> B
+  Q --> I["DONE oder ERROR"]
 ```
 
-### Sprite-Priorität
+| Operation | vollständiges Pixelpaar | ungerades letztes Pixel |
+|---|---|---|
+| FILL | direkt {color,color} schreiben | Ziel lesen, Low-Byte erhalten |
+| COPY | Quelle lesen, ins Ziel schreiben | Quelle + Ziel lesen, Low-Byte erhalten |
+| STAMP | Quelle + Ziel lesen, Color Key je Byte vergleichen | zusätzlich Low-Byte erhalten |
 
-Sprite 0 hat die höchste Priorität. Wenn mehrere Sprites denselben Pixel
-überlagern, gewinnt der mit dem kleinsten Index.
+Beispiel: Quelle E003, Ziel 1CFF, Color Key E0.
+STAMP erhält links 1C und übernimmt rechts 03, also
+1C03. Ist es das letzte Wort einer ungeraden Breite,
+muss auch das rechte Zielbyte erhalten bleiben:
+Ergebnis 1CFF. FILL mit Farbbyte 03 und einem
+einzigen Pixel ergibt aus 1CFF den Wert 03FF.
+
+Wörter pro Rechteckzeile = ceil(width/2).
+Die Adressen steigen pro Wort um eins, nach dem letzten
+Wort einer Zeile um (256−word_width+1). Für ein
+Rechteck von 5×2 Pixeln ab Wort 0x10000 sind das
+drei Wörter pro Zeile: 0x10000..0x10002,
+0x10100..0x10102; Low-Byte in beiden letzten
+Wörtern bleibt erhalten.
+
+```text
+ IDLE -- START gültig --> WORD_START
+   ^                          |
+   |         FILL_REQ / COPY_RD_REQ / DST_RD_REQ
+   |                       WAIT auf Antwort
+   |                          |
+   |         ggf. DST_RD_REQ, COPY_WR_REQ / WAIT
+   |                          |
+   +-- letztes Wort -- NEXT_WORD --> WORD_START
+        Fehler: zurück zu IDLE + sticky error
+```
+
+Im echten [blitter.sv](../Hardware/blitter.sv) startet
+IDLE nur mit gültigem vollständigen Rechteck:
+last = base+(height−1)*256+word_width−1
+in 28-Bit-Arithmetik, maximal 0x3FFFFFF.
+FILL braucht keine gültige Quelle. Ein Fehler während
+einer laufenden Operation kann bereits geschriebene
+Wörter nicht rückgängig machen. Copy liest vor dem
+Schreiben des jeweiligen Worts, läuft jedoch nur
+vorwärts; für überlappende Quell-/Zielrechtecke ist
+kein memmove garantiert. Es gibt auch keine
+automatische Flächen-/Zeilen-Clippinglogik: Der
+Treiber muss die Grafikfläche und Zielgrenzen einhalten.
+Startposition ist wortausgerichtet, also gerades X.
+Das oben gezeigte Read/Modify/Write ist nicht atomar
+gegen fremde Schreibmaster. Der Treiber muss die
+Zielregion besitzen und Writer serialisieren.
+
+[atlas_dma_word_bridge.sv](../Hardware/atlas_dma_word_bridge.sv)
+setzt die Geräteanfrage in den ready/valid-Wortbus um;
+der Blitter ist Master 1. Er lässt die CPU außerhalb
+des gemeinsamen Speichers weiterlaufen; die CPU muss
+dann nicht jeden Pixel selbst berechnen.
+Für eine vollständige FILL-Fläche sind 65.536 logische
+Writes nötig. Selbst bei hypothetisch einem Write pro
+50-MHz-Takt wäre das mindestens 1,31 ms. Das RTL hat
+eigene Request-, Antwort- und Zustandswechsel und
+konkurriert um DDR, also ist diese Zahl nur eine
+theoretische Untergrenze und kein Benchmark. Bei COPY
+kommen mindestens 65.536 Reads hinzu, bei STAMP auch
+Ziel-Reads.
+
+### 8.4.4 Programmierbeispiel: rotes Pixelrechteck
+
+Das Beispiel zeigt die echte Registerfolge für ein
+5×2-Rechteck auf der Kandidatenfläche 0x10000.
+Es ist ein isoliertes Assembly-Lernlisting für Hack+
+und logisch auf die echte Schnittstelle abgestimmt;
+es darf erst im dafür freigegebenen Grafikprofil und
+in einer besessenen, nicht aktiven Fläche ausgeführt
+werden. Vor Start busy prüfen, anschließend **bitweise**
+auf busy und Fehler prüfen (Status kann 2 sein!).
+
+```asm
+(READY)
+@BLIT_BUSY
+D=M
+@1
+D=D&A
+@READY
+D;JNE
+@BLIT_DST_LO
+M=0
+@1
+D=A
+@BLIT_DST_HI
+M=D
+@5
+D=A
+@BLIT_WIDTH
+M=D
+@2
+D=A
+@BLIT_HEIGHT
+M=D
+@224
+D=A
+@BLIT_COLOR
+M=D
+@BLIT_OP
+M=1
+@BLIT_START
+M=1
+(WAIT)
+@BLIT_BUSY
+D=M
+@1
+D=D&A
+@WAIT
+D;JNE
+@BLIT_BUSY
+D=M
+@2
+D=D&A
+@FAIL
+D;JNE
+(OK)
+@OK
+0;JMP
+(FAIL)
+@FAIL
+0;JMP
+```
+
+Eine echte Betriebssystemroutine braucht zusätzlich
+Timeout-/Abbruchbehandlung, eine Flächenreservation
+und einen IRQ-Wartepfad, soweit vorhanden. Diese
+Schleife demonstriert Hardware-Polling; sie ist weder
+ein Treiber mit Scheduling noch eine Garantie, dass
+das Hardwareprofil bereit ist. Original-Jack könnte
+denselben Registerzugriff mit `Memory.poke(25092, 5)`
+(BLIT_WIDTH) und `Memory.peek(25098)` ausdrücken;
+in Jack werden Bits mit `&` geprüft. Ohne passende
+Hack+-Runtime und Treiber läuft das nicht als native
+AtlasOS-Anwendung. BASIC/C-Beispiele werden bei
+implementierter Sprach-/OS-API ergänzt, statt
+hypothetische Funktionsnamen als Standard zu erfinden.
+
+## 8.5 Hardware-Sprites: von Tile-DMA zur Pixelentscheidung
+
+Das historische Listing sprite_engine.sv zeigt einen
+früheren Ansatz. Der gültige Full-Top instanziiert
+tatsächlich [atlas_sprite_pipeline.sv](../Hardware/atlas_sprite_pipeline.sv)
+und die folgenden drei Module.
 
 ```mermaid
-graph LR
-    BG["Hintergrund\n(Framebuffer)"] --> MUX
-    S15["Sprite 15\n(niedrigste Prio)"] --> MUX
-    S1["Sprite 1"] --> MUX
-    S0["Sprite 0\n(höchste Prio)"] --> MUX{"Compositor\n(combinatorial)"}
-    MUX --> OUT["Pixel → HDMI"]
+flowchart LR
+  R["96 Sprite-Register"] --> S["Frame-Snapshot"]
+  S --> T["Tile Loader Q16"]
+  T <--> D["DDR / Master 4"]
+  T --> C["2 Cache-Bänke zu 16 Tiles"]
+  C --> P["Lookahead + Tag + Prioritätsmux"]
+  B["getaggter Hintergrund"] --> P
+  P --> V["Renderer Pixel"]
 ```
 
-### 8.5.1 SystemVerilog: sprite_engine.sv
+- [atlas_sprite_tile_loader.sv](../Hardware/atlas_sprite_tile_loader.sv):
+  bei angenommener Frame-Beschreibung wird der gesamte
+  Attributsatz erfasst. Pro aktivem Sprite 128 Worte, in
+  acht Q16-Bursts. Die Voraussetzungen werden vor
+  Trunkierung der Basis geprüft. Bei Fehler bleibt dieses
+  Tile ungültig. Bei Framewechsel werden akzeptierte oder
+  angebotene Bursts nicht einfach zurückgezogen, sondern
+  beendet und die alte Publikation verworfen.
+- [atlas_sprite_cache.sv](../Hardware/atlas_sprite_cache.sv):
+  getrennte Producer-/Consumer-Bank, 16 Tiles × 128 Wörter
+  pro Bank, also insgesamt 8 KiB Tile-RAM. Synchrones Lesen,
+  getaggt nach Frame und exakter Rasterkoordinate.
+  Gültigkeit und Besitz werden beim Reset aufgehoben;
+  ein altes RAM-Wort wird nicht allein durch Reset gelöscht.
+- [atlas_sprite_compositor.sv](../Hardware/atlas_sprite_compositor.sv):
+  16 Kandidaten vergleichen parallel die Koordinaten,
+  bestimmen die Tileindizes, prüfen Color Keys und wählen
+  die höchste Priorität. Zwei Instanzen in der Pipeline
+  trennen Lookahead und Ergebnis. Sprites sind im
+  8bpp-Modus sichtbar, nicht in Classic oder 1bpp.
+  Verpasster Cachetermin führt nicht zur Verwendung eines
+  alten Tiles mit falschem Frame-Tag.
 
-```systemverilog
-// =============================================================================
-// sprite_engine.sv — Hardware-Sprite-Engine für Atlas 16
-//
-// 16 Sprites, je 16×16 Pixel @ 8bpp
-// Fetch während H-Blank, Compositing während aktiver Bildzeit
-// SDRAM-Kanal 2 (niedrigste Priorität)
-// =============================================================================
-module sprite_engine (
-    input  logic        clk,        // 50 MHz Systemtakt
-    input  logic        rst,
-    // CPU-Register-Interface (0x6100–0x617F)
-    input  logic  [6:0] reg_addr,
-    input  logic [15:0] reg_wdata,
-    input  logic        reg_write,
-    // VGA-Timing (von vga_controller)
-    input  logic  [9:0] hcount,
-    input  logic  [9:0] vcount,
-    // SDRAM-DMA (Kanal 2)
-    output logic [26:0] sdram_addr,
-    input  logic [15:0] sdram_data,
-    output logic        sdram_req,
-    input  logic        sdram_ack,
-    // Compositor-Ausgabe
-    output logic  [7:0] sprite_pixel,
-    output logic        sprite_valid
-);
-    localparam int H_ACTIVE  = 640;
-    localparam int IMG_X_OFF = 64;
-    localparam int IMG_Y_OFF = 112;
-    localparam int IMG_W     = 512;
-    localparam int IMG_H     = 256;
-    localparam int NUM_SPRS  = 16;
-    localparam int SPR_SIZE  = 16;
-    localparam int ROW_WORDS = 8;   // 16 Pixel × 8bpp / 16-bit = 8 Worte
+16 komplette Tiles erfordern 4096 Byte pro Frame,
+bei 59,52 Hz rund 244 kB/s reine Payload zusätzlich zum
+8bpp-Hintergrund. Das schließt die Zugriffslatenzen und
+Buskontention nicht ein. Der Sprite-Cache vermeidet
+dennoch einen externen DDR-Zugriff pro Sprite und Pixel.
 
-    // Sprite-Attribut-Register: 16 Sprites × 8 Register
-    logic [15:0] spr_regs [0:127];
+### 8.5.1 Labor: vom Pixel zur Rechteckplanung
 
-    always_ff @(posedge clk) begin
-        integer j;
-        if (rst) begin
-            for (j = 0; j < 128; j = j + 1)
-                spr_regs[j] <= 16'h0000;
-        end else if (reg_write)
-            spr_regs[reg_addr] <= reg_wdata;
-    end
+Die erste Grafikbibliothek M7a1 enthält ein unabhängiges
+[Python-Modell](../Tools/atlas_graphics.py), das Clipping
+und Wortplanung abbildet. Beispiel:
 
-    // Zeilenpuffer: 16 Sprites × 16 Pixel
-    logic [7:0] line_buf [0:NUM_SPRS-1][0:SPR_SIZE-1];
-
-    // Attribute des aktuell zu fetchenden Sprites
-    logic [3:0]   fetch_spr;
-    logic [2:0]   fetch_word;
-    logic [3:0]   fetch_tile_row;
-    logic [8:0]   cur_spr_x;
-    logic [7:0]   cur_spr_y;
-    logic [26:0]  cur_tile_addr;
-    logic [3:0]   cur_flags;
-    logic         cur_active, cur_flip_x, cur_flip_y;
-
-    assign cur_spr_x     = spr_regs[{fetch_spr, 3'd0}][8:0];
-    assign cur_spr_y     = spr_regs[{fetch_spr, 3'd1}][7:0];
-    assign cur_tile_addr = {spr_regs[{fetch_spr, 3'd3}][10:0],
-                            spr_regs[{fetch_spr, 3'd2}][15:0]};
-    assign cur_flags     = spr_regs[{fetch_spr, 3'd4}][3:0];
-    assign cur_active    = cur_flags[0];
-    assign cur_flip_x    = cur_flags[1];
-    assign cur_flip_y    = cur_flags[2];
-
-    // Sichtbarkeitsprüfung für nächste Zeile
-    logic [9:0]  next_vcount;
-    logic [8:0]  next_img_y_ext, spr_y_ext;
-    logic        spr_on_line;
-    logic [3:0]  spr_tile_row;
-
-    assign next_vcount   = (vcount == 10'd524) ? 10'd0 : vcount + 10'd1;
-    assign next_img_y_ext = (next_vcount >= IMG_Y_OFF) ?
-                             next_vcount - IMG_Y_OFF : 9'h1FF;
-    assign spr_y_ext      = {1'b0, cur_spr_y};
-    assign spr_on_line    = cur_active &&
-                            (next_img_y_ext < IMG_H) &&
-                            (next_img_y_ext >= spr_y_ext) &&
-                            (next_img_y_ext <  spr_y_ext + SPR_SIZE);
-    assign spr_tile_row   = cur_flip_y ?
-                            (4'd15 - (next_img_y_ext[3:0] - cur_spr_y[3:0])) :
-                            (next_img_y_ext[3:0] - cur_spr_y[3:0]);
-
-    // SDRAM-Fetch-Adresse
-    logic [26:0] fetch_sdram_addr;
-    assign fetch_sdram_addr = cur_tile_addr +
-                              {23'h0, fetch_tile_row} * ROW_WORDS +
-                              {24'h0, fetch_word};
-
-    // Fetch-State-Machine
-    typedef enum logic [2:0] {
-        FS_IDLE, FS_SCAN, FS_FETCH_REQ,
-        FS_FETCH_WAIT, FS_FETCH_STORE, FS_NEXT_SPRITE
-    } fetch_state_t;
-
-    fetch_state_t fetch_state;
-
-    always_ff @(posedge clk) begin
-        integer p, q;
-        if (rst) begin
-            fetch_state <= FS_IDLE; fetch_spr <= 4'h0;
-            fetch_word  <= 3'h0; fetch_tile_row <= 4'h0;
-            for (p = 0; p < NUM_SPRS; p = p + 1)
-                for (q = 0; q < SPR_SIZE; q = q + 1)
-                    line_buf[p][q] <= 8'h00;
-        end else begin
-            unique case (fetch_state)
-                FS_IDLE: begin
-                    if (hcount == H_ACTIVE) begin
-                        fetch_spr <= 4'h0; fetch_state <= FS_SCAN;
-                    end
-                end
-                FS_SCAN: begin
-                    if (spr_on_line) begin
-                        fetch_word <= 3'h0; fetch_tile_row <= spr_tile_row;
-                        fetch_state <= FS_FETCH_REQ;
-                    end else
-                        fetch_state <= FS_NEXT_SPRITE;
-                end
-                FS_FETCH_REQ:  fetch_state <= FS_FETCH_WAIT;
-                FS_FETCH_WAIT: begin
-                    if (sdram_ack) fetch_state <= FS_FETCH_STORE;
-                end
-                FS_FETCH_STORE: begin
-                    // 2 Pixel pro Wort speichern (High = links, Low = rechts)
-                    if (cur_flip_x) begin
-                        line_buf[fetch_spr][15 - {1'b0, fetch_word, 1'b0}]
-                            <= sdram_data[15:8];
-                        line_buf[fetch_spr][15 - {1'b0, fetch_word, 1'b1}]
-                            <= sdram_data[7:0];
-                    end else begin
-                        line_buf[fetch_spr][{1'b0, fetch_word, 1'b0}]
-                            <= sdram_data[15:8];
-                        line_buf[fetch_spr][{1'b0, fetch_word, 1'b1}]
-                            <= sdram_data[7:0];
-                    end
-                    if (fetch_word == ROW_WORDS - 1)
-                        fetch_state <= FS_NEXT_SPRITE;
-                    else begin
-                        fetch_word  <= fetch_word + 1'b1;
-                        fetch_state <= FS_FETCH_REQ;
-                    end
-                end
-                FS_NEXT_SPRITE: begin
-                    if (fetch_spr == 4'd15)
-                        fetch_state <= FS_IDLE;
-                    else begin
-                        fetch_spr   <= fetch_spr + 1'b1;
-                        fetch_state <= FS_SCAN;
-                    end
-                end
-                default: fetch_state <= FS_IDLE;
-            endcase
-        end
-    end
-
-    assign sdram_req  = (fetch_state == FS_FETCH_REQ);
-    assign sdram_addr = fetch_sdram_addr;
-
-    // Kombinatorisches Compositing: Sprite 0 hat höchste Priorität
-    integer i;
-    logic [8:0] comp_img_x, comp_img_y;
-    logic       comp_in_image;
-
-    assign comp_img_x    = hcount[8:0] - IMG_X_OFF[8:0];
-    assign comp_img_y    = {1'b0, vcount[7:0]} - IMG_Y_OFF[8:0];
-    assign comp_in_image = (hcount >= IMG_X_OFF && hcount < IMG_X_OFF + IMG_W) &&
-                           (vcount >= IMG_Y_OFF && vcount < IMG_Y_OFF + IMG_H);
-
-    always_comb begin
-        sprite_pixel = 8'h00;
-        sprite_valid = 1'b0;
-        if (comp_in_image) begin
-            // Sprite 15 bis 0 prüfen (0 überschreibt → höchste Priorität)
-            for (i = 15; i >= 0; i = i - 1) begin
-                if (spr_regs[i*8 + 4][0]) begin  // aktiv?
-                    if (comp_img_x >= {1'b0, spr_regs[i*8][7:0]} &&
-                        comp_img_x <  {1'b0, spr_regs[i*8][7:0]} + SPR_SIZE) begin
-                        begin
-                            logic [3:0] px_idx;
-                            logic [7:0] px_col;
-                            px_idx = comp_img_x[3:0] - spr_regs[i*8][3:0];
-                            if (spr_regs[i*8+4][1]) px_idx = 4'd15 - px_idx;
-                            px_col = line_buf[i][px_idx];
-                            if (px_col != spr_regs[i*8+5][7:0]) begin
-                                sprite_pixel = px_col;
-                                sprite_valid = 1'b1;
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end
-
-endmodule
+```python
+from atlas_graphics import Rect, plan_fill, rgb332
+plan = plan_fill(0x10000, Rect(3, 15, 4, 2), rgb332(255,0,0))
+print(plan)
 ```
 
-> **Hinweis:** Die lokalen Variablendeklarationen (`logic px_idx`, `logic px_col`)
-> innerhalb des `always_comb`-Blocks sind eine Eigenschaft von SystemVerilog
-> (IEEE 1800). Quartus Prime unterstützt diese Syntax auch in der Lite-Edition.
-> Falls Syntheseprobleme auftreten, können diese Variablen alternativ auf
-> Modulebene deklariert werden.
+Beim ungeraden Start x=3 muss die erste Spalte je Zeile
+über CPU-Read/Modify/Write im Low-Byte gefüllt werden.
+Danach kann der Blitter den Rest (x=4..6, Breite 3)
+übernehmen. Erwartete Adressen: Edge 0x10F01,
+Blit 0x10F02; Höhe jeweils 2. Die rechte Nachbarspalte x=7
+bleibt erhalten. Das Modell clippt vorher an die Bildgrenze
+und denselben optionalen Clip-Rechteckvertrag, noch keine
+native Grafikbibliothek. Die native Umsetzung M7a2/M7a3
+und der spätere Desktop folgen erst nach den jeweiligen
+Abnahmeschritten.
+
+Reproduziere die Modelle und echte RTL-Tests:
+
+```sh
+python3 Tools/test_atlas_graphics.py
+python3 Tools/test_hack_rtl.py
+```
+
+Relevante Testbenches:
+[tb_blitter_dma](../Hardware/tb_blitter_dma.sv),
+[tb_vga_commit](../Hardware/tb_vga_commit.sv),
+[tb_vga_line_pool](../Hardware/tb_vga_line_pool.sv),
+[tb_vga_burst_pipeline](../Hardware/tb_vga_burst_pipeline.sv),
+[tb_atlas_sprite_compositor](../Hardware/tb_atlas_sprite_compositor.sv),
+[tb_atlas_sprite_pipeline](../Hardware/tb_atlas_sprite_pipeline.sv),
+[tb_vga_ddr_audio_sprite_pipeline](../Hardware/tb_vga_ddr_audio_sprite_pipeline.sv).
+Diese Tests isolieren erst die jeweilige Schaltung und
+prüfen schließlich die Kombination mit simuliertem
+Speicher und konkurrierenden Busmastern. Bei der erneuten
+isolierten Ausführung bestanden Frame-Commit (89),
+Line-Pool (11.921), Compositor (3.102) und Blitter
+(13.158 Vergleiche, 36 Blitter-Reads, 797 Writes,
+324 konkurrierende Requests). Das Python-Grafikmodell
+bestand fünf Testfunktionen mit 122 vollständigen
+Pixelvergleichsfällen plus Adress-/Farb-/Fehlertests.
+Die drei Assembly-Listings ließen sich in 32, 4 bzw.
+44 Maschinenwörter übersetzen. Das Classic-Beispiel
+wurde im unabhängigen Hack-Orakel ausgeführt; die
+anderen beiden sind geprüfte Assemblier-/Registerbeispiele,
+keine physisch ausgeführten Grafikprogramme. Ziehe beim
+Blitter gleiche und ungerade Pixelbreiten heran, vergleiche
+jedes Pixel mit einem unabhängigen Rastermodell und
+beobachte die beiden IRQ-Ereignisse. Beim Sprite
+ändere die Attribute während eines laufenden Frame,
+prüfe, dass der aktive Cache-Snapshot gleich bleibt,
+und schalte Flip-X, Flip-Y sowie CKEY einzeln.
+
+**Abnahme heute:** Die ermittelten RTL-Funktionen
+und der physische separate DDR-Test sind bestanden,
+aber es gibt noch keine Freigabe des physischen
+Atlas16-Farbmodus unter realer Buslast. Der Vollsystem-
+Fitter passt; die kritischen Timingpfade müssen
+nachbearbeitet und danach auf dem Board gemessen werden.
 
 ---
 

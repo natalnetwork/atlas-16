@@ -782,3 +782,16 @@ both ownership and boundary-page mutants fail. Generic memory
 collection unchanged in both modes. Actual packet staging/filter,
 CRC/writer/atomic CURR commit, TX engine, MMIO/IRQ allocation/HPS
 endpoint remain open; no new physical timing release.
+
+## 2026-12-27 — Systembuch, Block 3: Video und Grafik-Coprozessor
+
+Kapitel 7/8 neu gefasst: Classic/Hack+ getrennt, Pixelpacking,
+Raster-/HDMI-Signale, Frame-Commit, DDR-Prefetch und Slave-/Slot-
+Eigentum, vollständige VGA/Sprite/Blitter-Registerfelder,
+IRQ-Abgrenzung, Tile-Cache und Compositor, DMA-Operationen und
+Maskierung; Primärquellen zu 6845, TI-VDP, IBM VGA, Amiga, Yamaha
+und ADV7513. Drei Assembly-Listings übersetzt, Classic im
+Hack-Orakel ausgeführt; Jack-Lehrbeispiel (kein nativer Compiler).
+Sechs gezielte RTL-Benches erneut PASS, einschließlich miss-
+freiem Q16-Farbframe mit zwei konkurrierenden Master-Fixtures.
+Keine Änderung an Timing-Freigabe; nächster Buchblock Sound.

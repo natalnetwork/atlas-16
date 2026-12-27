@@ -1088,3 +1088,21 @@ tests PASS. Generic Yosys memory collection PASS with and without
 frame enable; planner proc/opt/check -assert 0 problems, only
 combinatorial cells. Existing Icarus constant-select sensitivity
 warning on planner; no failure. No Quartus or network assertion.
+
+## 2026-12-27 — Systembuch Block 3
+
+Dokumentation, kein neues RTL. Drei Buch-Assembly-Beispiele
+mit 32/4/44 Instruktionen übersetzt; Classic-Beispiel im
+unabhängigen Hack-Orakel setzt ausschließlich SCREEN-Wort 0
+auf 0xffff. 114 Registereinträge (7 VGA, 96 Sprite, 11 Blitter)
+und alle neuen relativen Links/Fences, Pixel-/Bank-/Tile-
+und Rechteckformeln geprüft. Python-Grafiktests 5 PASS (122
+differenzielle Pixel-Flächenfälle). Gezielte reale RTL-Benches
+Icarus PASS: frame commit 89, line pool 11.921, tagged scanout
+12.153.147, sprite compositor 3.102, blitter 13.158,
+Q16 burst pipeline 6.300.030 Checks/655.360 Bildpixel.
+Gestresstes Frame: 131.072 Hits, 0 Misses; 4.096 Video-Requests,
+65.536 Video-Wörter, 43.854/43.853 konkurrierende Antworten.
+Absichtlich injizierter Backendfehler schwarze 131.072 Pixel,
+nachfolgend missfreier Mono-Frame. Keine neue physische Abnahme,
+keine native Jack-/BASIC-/C-API behauptet.
