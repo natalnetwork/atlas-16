@@ -1060,3 +1060,14 @@ Generic Yosys 0.52 collection also PASS (two uninitialized
 check -assert clean). Additional async read mutation rejected
 by shape; late-address mutation rejected by functional test.
 Quartus technology mapping/timing still unverified.
+
+## 2026-12-27 — Lehrbuch Block 2
+
+Dokumentationsänderung, kein neuer RTL-Stand. 9 Memory-Map-Tests PASS;
+Bankrechenbeispiele an 32.768 Bankgrenzen und 16 Byteenable-Masken
+geprüft, Assemblerlisting mit sechs Instruktionen übersetzt
+(BANK_CTRL=0x6430, Fensteradresse=0x7123). Kapitelinterne
+Dateilinks und Code-Fences geprüft. Direkte Icarus-Simulation:
+HPS-DDR-Backend 48.557 Checks/1.012 Reads/17 Writes,
+DDR-Guard 37 Checks/vier native Kommandos, PASS.
+Keine neue Hardwareabnahme.

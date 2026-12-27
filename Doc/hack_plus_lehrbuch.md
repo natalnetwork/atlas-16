@@ -430,23 +430,45 @@ Registerübersicht findet sich in [MEMORY_MAP.md](../MEMORY_MAP.md).
 
 ## 4.1 Von der programmierbaren Logik zum DE10-Nano
 
-Die Geschichte des FPGA beginnt eigentlich vor dem FPGA. In den 1970er Jahren suchten Entwickler nach einer Möglichkeit, kundenspezifische Digitallogik schneller und billiger zu bauen als mit diskreten TTL-Bausteinen oder teuren Gate-Arrays. Ein wichtiger Zwischenschritt war das PAL (Programmable Array Logic), das 1978 von John Birkner und H. T. Chua bei Monolithic Memories eingeführt wurde: schnell, vergleichsweise günstig und gut für Prototypen, aber architektonisch noch eng begrenzt. Für größere Logik blieb in der Praxis meist nur der Weg über Gate-Arrays oder ASICs.
+Ein fest verdrahtetes TTL-Gatter (Kapitel 5) hat eine festgelegte
+Funktion. PLA und PAL ermöglichen dagegen die Programmierung von
+Produkttermen aus UND-/ODER-Logik, etwa für einen Adressdekoder.
+Die entscheidende Erweiterung liegt darin, auch die Verbindungen
+zwischen vielen Logik- und Speicherblöcken programmierbar zu machen.
 
-Der eigentliche FPGA-Gedanke wird heute klar Ross Freeman zugeschrieben. In seinem 1984 eingereichten und 1989 erteilten Patent beschrieb er einen Chip mit konfigurierbaren Logikelementen und konfigurierbaren Verbindungswegen — also genau den Kern dessen, was man heute unter einem FPGA versteht. Entscheidend war dabei nicht nur, dass einzelne Logikfunktionen gewählt werden konnten, sondern dass auch die Verschaltung auf dem Chip selbst per Konfigurationsdaten festgelegt wurde. Die National Inventors Hall of Fame führt Freeman deshalb ausdrücklich als Erfinder des FPGA.
+Das Patent [US4870302, Ross Freeman, Priorität 1984, erteilt 1989](https://patents.google.com/patent/US4870302A/en)
+zeigt diesen Aufbau mit konfigurierbaren Logikelementen und
+Verbindungswegen. Der XC2064 der frühen Xilinx-Generation setzte
+das Konzept 1985 in einer SRAM-konfigurierten Logikmatrix um.
+Der [Xilinx-Datenkatalog von 1989, S. 2-55 ff.](https://bitsavers.org/components/xilinx/_dataBooks/1989_Xilinx_Programmable_Gate_Array_Data_Book.pdf#page=84)
+spezifiziert 64 Logikblöcke in einem 8×8-Raster und 58 I/O-Blöcke.
+Bei
+SRAM-Konfiguration muss der FPGA nach dem Einschalten geladen werden.
+Im Unterschied dazu speichern andere Technologien die Konfiguration
+nichtflüchtig (z.B. Antifuse oder Flash).
 
-Der erste kommerzielle Durchbruch kam 1985 mit dem Xilinx XC2064. Dieser Baustein besaß 64 konfigurierbare Logikblöcke und 58 I/O-Blöcke und wurde mit etwa 1.000 bis 1.500 Gate-Äquivalenten beworben. Seine Konfiguration lag in SRAM-Zellen auf dem Chip und konnte aus externer nichtflüchtiger Speicherung geladen werden. Damit war das Gerät nach dem Einschalten neu ladbar und später auch neu konfigurierbar — ein fundamentaler Unterschied zu fest verdrahteter Logik. Xilinx positionierte den XC2064 ausdrücklich als schnellere und deutlich flexiblere Alternative zu kundenspezifischen ASIC-Entwicklungen; der Chip kostete bei Marktstart etwa 55 bis 80 US-Dollar, das Entwicklungssystem allerdings noch 12.000 US-Dollar.
+Mit wachsender Komplexität rückten spezialisierte Ressourcen in den
+Vordergrund: zunächst konfigurierbare Logik und Routing, später
+dedizierte Carry-Ketten, SRAM-Blöcke und DSP-Multiplizierer. Nios
+oder MicroBlaze sind Beispiele für Prozessoren in programmierbarer
+Logik (Softcores). Ein SoC-FPGA ergänzt sie um ein festes Hard
+Processor System (HPS). Auf dem DE10-Nano ist der ARM Cortex-A9
+nicht aus unseren HDL-Modulen synthetisiert. Der Atlas-Hack-Prozessor
+hingegen ist unsere eigene konfigurierbare Schaltung.
 
-Schon kurz danach wurde klar, dass es nicht nur eine FPGA-Schule geben würde. Actel brachte 1988 mit der ACT-1-Familie eine Architektur auf Basis von Antifuse-Technologie auf den Markt. Diese Bausteine waren nicht beliebig neu ladbar wie SRAM-FPGAs, boten dafür aber nichtflüchtige Konfiguration und andere Eigenschaften, die für bestimmte Industrie- und sicherheitsnahe Anwendungen attraktiv waren. Historisch wichtig ist das deshalb, weil sich hier bereits die bis heute gültige Trennung zeigt: FPGA ist kein einzelner Schaltungstrick, sondern eine ganze Klasse rekonfigurierbarer Architekturen.
+Der [Cyclone-V-Herstellerüberblick](https://docs.altera.com/r/docs/683694/current/cyclone-v-device-overview/summary-of-cyclone-v-features)
+beschreibt die heutige Kombination aus Logik, ALM-Registern, DSP,
+M10K-Speichern und HPS-Peripherie. Das einzelne DE10-Nano mit
+5CSEBA6U23I7 und 1 GiB DDR3 ist deshalb sowohl Entwicklungsplattform
+als auch Anschauungsobjekt für Hardware-/Software-Co-Design.
 
-In den 1990er Jahren wuchs der FPGA von der flexiblen „Glue Logic" zu einer ernsthaften Systemplattform heran. Bei Xilinx markierte besonders die XC4000-Familie einen Wendepunkt: Sie bot On-Chip-RAM, breitere Decoderstrukturen und deutlich verbesserte Arithmetikpfade, etwa über schnelle Carry-Logik. Damit wurden FPGAs nicht mehr nur zum Ersetzen kleiner TTL- oder PAL-Schaltungen verwendet, sondern zunehmend für Zählerketten, Zustandsautomaten, Buslogik, kleine Prozessorstrukturen und erste signalverarbeitende Datenpfade. Parallel stieg die Kapazität stark an; Altera vermarktete die FLEX-10K-Familie 1997 bereits mit Dichten bis 130.000 Gates und ausdrücklich als „system-on-a-chip"-Lösung.
-
-Der nächste große Schritt kam in den 2000er Jahren mit dem, was man rückblickend als Plattform-FPGA bezeichnen kann. Die Logikmatrix blieb zwar das Herzstück, aber hinzu kamen immer mehr spezialisierte Ressourcen: Block RAM, dedizierte Multiplikatoren, bessere Taktmanagement-Blöcke und später auch komplette Soft-Prozessoren wie MicroBlaze oder Nios. Gleichzeitig fielen die Einstiegskosten. Xilinx bewarb die Spartan-3-Familie mit bis zu 5 Millionen System Gates, bis zu 1,8 Mbit Block RAM, 18×18-Multiplikatoren und einem 99-Dollar-Starter-Kit. Spätestens hier wurde die FPGA-Technik nicht nur für Industriefirmen, sondern auch für Hochschulen, Labore und ambitionierte Einzelentwickler praktisch zugänglich.
-
-Die Linie zum DE10-Nano führt dann über die SoC-FPGAs. Altera stellte 2011 die Cyclone-V-SoC-Familie vor: ein Baustein, der Dual-Core-ARM-Cortex-A9-Prozessoren, Speichercontroller, Peripherie und FPGA-Fabric in einem einzigen Chip vereint. Für die kostensensitive Cyclone-V-SoC-Klasse nannte Altera bis zu 110.000 Logic Elements und positionierte sie ausdrücklich für Anwendungen wie Industrieantriebe, Fahrerassistenz und eingebettete Bildverarbeitung. Parallel verschob sich damit die Rolle des FPGA: Er war nicht mehr nur rekonfigurierbare Logik neben einer CPU, sondern wurde selbst Teil eines hybriden Rechensystems aus festem Prozessor und frei formbarer Hardware.
-
-Genau in diese Entwicklung gehört das DE10-Nano. Das Board verwendet ein Cyclone V SoC 5CSEBA6U23I7 mit 110K programmierbaren Logikelementen, Dual-Core ARM Cortex-A9, 1 GB DDR3, Gigabit Ethernet, microSD, USB und onboard USB-Blaster II. Terasic vermarktet es ausdrücklich als Development and Education Board. Historisch ist das bemerkenswert: Was 1985 noch ein relativ kleiner, teurer Spezialbaustein mit externer Entwicklungsumgebung war, erscheint hier als kompakte Lern- und Entwicklungsplattform, auf der man gleichzeitig digitale Schaltungen, Prozessoranbindung, Speicherzugriffe, Hardware/Software-Co-Design und sogar Linux auf dem Hard Processor System erlernen kann.
-
-Für ein Buch über den Atlas 16 ist das DE10-Nano deshalb fast ideal: Es steht am Ende einer etwa dreißigjährigen Entwicklung, in der aus programmierbarer Ersatzlogik erst rekonfigurierbare Systemlogik, dann Plattformlogik und schließlich ein vollständiges SoC-FPGA-Lehrsystem wurde. Anders gesagt: Der Atlas 16 läuft auf dem DE10-Nano nicht nur zufällig gut — die Plattform ist das Ergebnis genau jener technischen Evolution, die Freemans ursprüngliche Idee möglich gemacht hat.
+**Entwurfsentscheidung:** Statt den ARM als Emulator eines Hack+
+zu benutzen, implementieren wir die CPU und ihre zeitkritischen
+Grafik-/Audiopfade in der Fabric. Das HPS übernimmt Dienste, die mit
+einer kleinen 16-Bit-CPU unnötig schwer wären (Boot, Linux-Treiber,
+SD-Karte, Kommunikation). Die Architektur macht den Unterschied
+zwischen dem eigenen Prozessor und einem Host-Dienst sichtbar. Der
+volle physische Atlas16 ist noch nicht timing-freigegeben (Kapitel 19).
 
 ## 4.2 Von der Simulation zur echten Hardware
 
@@ -1869,193 +1891,294 @@ Ausführen in Quartus: `Simulation → Run Functional Simulation`
 
 # 6 Speicher: RAM, ROM und SDRAM
 
-> Die ersten Listings illustrieren den ursprünglichen Speicherpfad. Im aktuellen Vollsystem werden RAM und Screen synchron abgebildet; siehe [hack_ram.sv](../Hardware/hack_ram.sv) und Kapitel 6.2.
+## 6.1 Von der Speicherzelle zum adressierten Wort
 
-## 6.1 Block RAM (BRAM) im FPGA
+Kapitel 5 hat gezeigt, wie ein Flipflop ein Bit am Takt übernimmt.
+Ein 16-Bit-Register besteht funktional aus 16 solcher Zellen.
+Wie wird daraus RAM? Wir geben jedem Register eine Nummer und
+ergänzen zwei Schaltungen: Adressdekoder und Lesemultiplexer.
 
-Der Intel Cyclone V enthält **M10K-Blöcke** — eingebaute Speicher-
-module à 10.240 Bit. Sie sind schnell (1-Taktzyklus Zugriff), aber
-begrenzt in der Größe. Wir nutzen sie für ROM und schnellen RAM.
+### 6.1.1 Ein RAM4 aus Registern
 
-### 6.1.1 Instruction ROM
+Vier 16-Bit-Register benötigen 64 Zustandsbits. Zwei Adressbits
+wählen eines der vier Wörter. Mit Adresse A1:A0 und Schreibfreigabe
+WE ist beispielsweise das Lade-Signal L2 = WE ∧ A1 ∧ ¬A0.
 
-```systemverilog
-// ---------------------------------------------------------------
-// hack_rom.sv — Instruction Memory (ROM)
-//
-// Speichert das Hack-Programm als 16-bit Worte.
-// Wird beim Start vom HPS via Bridge befüllt.
-//
-// In der FPGA-Synthese wird ein M10K Block RAM verwendet.
-// ROM_DEPTH = 32768 → 32K × 16-bit = 64 KB für Instruktionen.
-// ---------------------------------------------------------------
-module hack_rom #(
-    parameter int ROM_DEPTH = 32768
-) (
-    input  logic        clk,
-    // Leseport (von der CPU)
-    input  logic [14:0] pc,
-    output logic [15:0] instruction,
-    // Schreibport (vom HPS-Loader)
-    input  logic [14:0] wr_addr,
-    input  logic [15:0] wr_data,
-    input  logic        wr_en
-);
-    // M10K inferieren: einfaches 2-Port-RAM
-    // Port A: Lesen (CPU), Port B: Schreiben (HPS-Loader)
-    logic [15:0] rom_mem [0:ROM_DEPTH-1];
+| A1 | A0 | gewähltes Wort | Load-Vektor bei WE=1 (L3..L0) |
+|---:|---:|---:|---:|
+| 0 | 0 | 0 | 0001 |
+| 0 | 1 | 1 | 0010 |
+| 1 | 0 | 2 | 0100 |
+| 1 | 1 | 3 | 1000 |
 
-    // Synchrones Lesen — 1 Taktzyklus Latenz
-    always_ff @(posedge clk) begin
-        instruction <= rom_mem[pc];
-    end
+Bei WE=0 sind alle vier Ladesignale null. Der Ausgangsmultiplexer
+wählt unabhängig davon eines der vier gespeicherten Wörter.
 
-    // Synchrones Schreiben (nur durch HPS-Loader beim Programmieren)
-    always_ff @(posedge clk) begin
-        if (wr_en)
-            rom_mem[wr_addr] <= wr_data;
-    end
-
-endmodule
+```text
+ A[1:0] ──┬──> 2:4-Decoder ──┬─ L0 ──> Register 0 ──┐
+ WE ──────┘                  ├─ L1 ──> Register 1 ──┤
+                             ├─ L2 ──> Register 2 ──┼─> MUX4 ──> Q[15:0]
+ D[15:0] ───────────────────>└─ L3 ──> Register 3 ──┘      ↑
+       D geht an ALLE Register                           A[1:0]
 ```
 
-### 6.1.2 Data RAM
+Beispiel: A=2, D=0x1234, WE=1 bei der steigenden Taktflanke.
+Nur Register 2 übernimmt das Wort. Danach liest A=2 den Wert
+0x1234. Der Speicherinhalt bleibt bestehen, bis ein neuer Schreib-
+zugriff erfolgt. Das ist das logische Prinzip, nicht die tatsächliche
+Transistorschaltung eines dichten SRAM-Chips.
+
+### 6.1.2 Von Kernspeicher über DRAM zu FPGA-BRAM
+
+Bei magnetischem Kernspeicher codiert die Magnetisierung eines
+kleinen Ringkerns das Bit. Ein Lesevorgang kann den Zustand
+zerstören; der Speichercontroller stellt ihn anschließend wieder her.
+1967 reichte Robert Dennard sein [IBM-Patent US3387286](https://patents.google.com/patent/US3387286A/en)
+für dynamische Halbleiterspeicherzellen ein. Die kompakte
+Ein-Transistor-/Kondensator-Variante ist ein Grundprinzip späterer DRAMs.
+
+Der Intel 1103 (1970) ist ein historisch bedeutendes frühes
+1024-Bit-DRAM. Wie der zeitgenössische [Intel-Datenkatalog 1978, S. 3-4 ff.](https://www.bitsavers.org/components/intel/_dataBooks/1978_Intel_Component_Data_Catalog.pdf)
+zeigt, war die Schnittstelle noch weit von einem heutigen
+einfachen SRAM-Port entfernt. Speicherleitungen, Auffrischung und
+Takt-/Steuerbedingungen mussten externe Schaltungen erzeugen.
+Das [Original der 1103-Werbung im Computer History Museum](https://www.computerhistory.org/revolution/digital-logic/12/280/1466)
+zeigt, gegen welche etablierte Speichertechnologie Intel antrat.
+Ein 16-Bit-Wort aus 1-Bit-Chips erforderte 16 Chips parallel.
+Heute integriert ein Chip Millionen bis Milliarden Bits und
+organisiert sie in Bänken, Zeilen und Spalten.
+
+```text
+ SRAM-Zelle (Prinzip)         DRAM-Zelle (1T1C-Prinzip)
+
+  Bitline   Bitline#              Wordline ── Gate
+     |          |                              |
+  Zugriff    Zugriff             Bitline ── Schalter ── C
+     |          |                                      |
+     Q <─INV── Q#                                 Referenz
+       ──INV─>
+      stabile Rückkopplung       Ladung nachlesen + auffrischen
+```
+
+SRAM hält den Zustand bei vorhandener Versorgung durch positive
+Rückkopplung; DRAM braucht periodische Auffrischung. SRAM ist
+für kleine schnelle Speicher sinnvoll. DRAM ermöglicht bei
+gleicher Chipfläche eine höhere Bitdichte. Beide sind flüchtig.
+ROM bezeichnet dagegen die *Nutzungsart* eines Speichers,
+nicht automatisch eine bestimmte physische Zelle. Der [Intel 1702A
+im Datenkatalog von 1975, S. 3-11 ff.](https://www.bitsavers.org/components/intel/_dataBooks/1975_Intel_Data_Catalog.pdf)
+speicherte 256 achtbittige Wörter und ließ sich außerhalb des
+normalen Lesebetriebs programmieren und per UV-Licht löschen.
+Zum Nachladen des Hack-Programms brauchen wir weder EPROM noch
+UV-Licht: Der HPS schreibt das FPGA-Block-RAM über einen
+gesonderten Port.
+
+### 6.1.3 Block-RAM statt tausender Flipflops
+
+Ein ALM ist nicht einfach ein einzelnes NAND-Gatter. Der [Cyclone-V-
+Hersteller](https://docs.altera.com/r/docs/683694/current/cyclone-v-device-overview/adaptive-logic-module)
+beschreibt teilbare LUT-Strukturen, Register und schnelle
+Arithmetikpfade. Für eine große, regelmäßig adressierte
+Speicherbank wäre eine Implementierung aus solchen Registern
+ineffizient: zusätzlich zu allen Zustandsbits entstünden große
+Dekoder und Lesemultiplexer. M10K-Blöcke enthalten physisch je
+10.240 Bit SRAM und eigene Adress-/Datenports, MLABs kleinere
+verteilte Speicher (siehe [Embedded Memory Modes](https://docs.altera.com/r/docs/683375/current/cyclone-v-device-handbook-volume-1-device-interfaces-and-integration/embedded-memory-modes)
+und [Konfigurationen](https://docs.altera.com/r/docs/683375/current/cyclone-v-device-handbook-volume-1-device-interfaces-and-integration/embedded-memory-configurations)).
+
+| Lokaler Speicher | Wörter × Wortbreite | Kapazität | logische Ports |
+|---|---:|---:|---|
+| Instruktions-ROM | 32768 × 16 | 64 KiB | CPU-Lesen, HPS-Schreiben |
+| Datenspeicher | 16384 × 16 | 32 KiB | CPU-Lesen/-Schreiben |
+| Classic Screen | 8192 × 16 | 16 KiB | CPU-Lesen/-Schreiben, Pixel-Lesen |
+
+Das ergibt 917.504 Speicherbits, aber nicht genau 90 M10K:
+Wortbreite, erlaubte Portmodi und Blockpackung können zusätzlichen
+Platz benötigen. Im vollständigen Fitter-Bericht sind 992.512
+eingebettete Bits und 149 RAM-Blöcke belegt; das umfasst auch
+andere Speicher. Die konkrete Zuordnung ist aus dem Fitter-Bericht
+abzulesen, nicht aus einer Division der Gesamtkapazität.
+
+### 6.1.4 Die echten Module und ihre Taktschnittstellen
+
+[Hardware/hack_rom.sv](../Hardware/hack_rom.sv) trennt den
+15-Bit-PC vom HPS-Schreibport. Der Worttyp ist 16 Bit. Es
+gibt kein Reset, das alle ROM-Wörter löscht; die HPS-Loader-Logik
+verhindert die gleichzeitige Ausführung eines halbfertigen Programms.
 
 ```systemverilog
-// =============================================================================
-// hack_ram.sv — Datenspeicher des Atlas 16
-//
-// Adressraum:
-//   0x0000–0x3FFF  RAM (32 KiB, Hack-kompatibel, entspricht [N2T] Kap. 5.2.3)
-//   0x4000–0x5FFF  Framebuffer-Fenster (Schreibzugriffe → VGA-Controller)
-//   0x6000         Keyboard (read-only, Hack-kompatibel)
-//   0x6001–0x7FFF  Peripherie-Register (→ Peripherie-Decoder im Toplevel)
-// =============================================================================
-module hack_ram (
-    input  logic        clk,
-    input  logic        rst,
-    input  logic [15:0] address,
-    input  logic [15:0] data_in,
-    input  logic        write_en,
-    output logic [15:0] data_out,
-    // Hack-kompatibler Keyboard-Eingang (0x6000)
-    input  logic [15:0] keyboard_in,
-    // Framebuffer-Fenster-Interface (0x4000–0x5FFF → VGA)
-    output logic [12:0] fb_addr,
-    output logic [15:0] fb_data,
-    output logic        fb_write,
-    // Peripherie-Bus-Interface (0x6001–0x7FFF)
-    output logic [15:0] per_addr,
-    output logic [15:0] per_data,
-    output logic        per_write,
-    input  logic [15:0] per_read
-);
-    localparam int RAM_SIZE = 16384;
-    localparam logic [15:0] RAM_END  = 16'h3FFF;
-    localparam logic [15:0] FB_START = 16'h4000;
-    localparam logic [15:0] FB_END   = 16'h5FFF;
-    localparam logic [15:0] KBD_ADDR = 16'h6000;
-    localparam logic [15:0] PER_END  = 16'h7FFF;
-
-    logic [15:0] ram [0:RAM_SIZE-1];
-
-    // Synchrones Schreiben in den RAM-Bereich
-    always_ff @(posedge clk) begin
-        if (write_en && address <= RAM_END)
-            ram[address[13:0]] <= data_in;
-    end
-
-    // Framebuffer-Fenster: Schreibzugriffe weiterleiten
-    assign fb_addr  = address[12:0];
-    assign fb_data  = data_in;
-    assign fb_write = write_en && (address >= FB_START) && (address <= FB_END);
-
-    // Peripherie-Bus: Zugriffe auf 0x6001–0x7FFF weiterleiten
-    assign per_addr  = address;
-    assign per_data  = data_in;
-    assign per_write = write_en && (address > KBD_ADDR) && (address <= PER_END);
-
-    // Lesemultiplexer
-    always_comb begin
-        if (address <= RAM_END)
-            data_out = ram[address[13:0]];
-        else if (address >= FB_START && address <= FB_END)
-            data_out = 16'h0000;    // Framebuffer: write-only für CPU
-        else if (address == KBD_ADDR)
-            data_out = keyboard_in;
-        else if (address <= PER_END)
-            data_out = per_read;    // Peripherie-Decoder liefert Wert
-        else
-            data_out = 16'hDEAD;
-    end
-
-endmodule
+// Aus dem echten Modul, auf den Speicherpfad reduziert:
+logic [15:0] rom_mem [0:ROM_DEPTH-1];
+always_ff @(posedge clk)
+    instruction <= rom_mem[pc];
+always_ff @(posedge clk)
+    if (wr_en) rom_mem[wr_addr] <= wr_data;
 ```
+
+[Hardware/hack_ram.sv](../Hardware/hack_ram.sv) besitzt die
+Variante SYNC_READ=1; [atlas16_top.sv](../Hardware/atlas16_top.sv)
+wählt sie ausdrücklich aus. Der ältere asynchrone Lesemodus bleibt
+für eigenständige Lehr-/Kompatibilitätstests bestehen. Der echte
+Fitter konnte zunächst die Speicher aus dem asynchronen
+Vollsystem nicht als RAM-Blöcke abbilden. Die Fehlermeldung
+276003 erklärte sich durch die zu große Zahl verbleibender
+Register. Eine Änderung der Speicherport-Semantik musste den
+bereits vorhandenen FETCH-/EXECUTE-Vertrag bewahren.
+
+| Flanke | PC / A | RAM-/ROM-Wirkung | CPU-Wirkung |
+|---|---|---|---|
+| FETCH | stabil | Instruktion und lokales M werden gelesen | noch keine Instruktionsausführung |
+| EXECUTE | Ergebnis des FETCH liegt an | ggf. Schreiben an die alte A-Adresse | A/D/PC werden aktualisiert |
+| nächster FETCH | neues A, neuer PC | neue Wörter werden gelesen | nächster Zyklus |
+
+Das getrennte SCREEN-Leseregister läuft am Pixeltakt; bei exakt
+gleichzeitigem Lesen und Schreiben desselben Wortes über beide
+Taktdomänen ist das Ergebnis der Kollision nicht definiert,
+der nächste Scan erhält den neuen Inhalt.
+Die CPU kann SCREEN auch zurücklesen. Reset verhindert Writes,
+löscht RAM und SCREEN nicht; der Software-Start muss benötigte
+Bereiche selbst initialisieren.
+
+**Adressdekoder:** Von den 15 CPU-Adressbits reichen im lokalen
+Bereich 14 für RAM, 13 für SCREEN. Ist Adresse 0x4012 gewählt,
+wird SCREEN-Offset 0x12 gelesen oder geschrieben, nicht RAM 0x12:
+die oberen Bits entscheiden über den Zielbaustein.
+
+```text
+ CPU-Adresse ───► Decoder ─┬─ 0000..3FFF → RAM (A[13:0])
+                          ├─ 4000..5FFF → SCREEN (A[12:0])
+                          ├─ 6000       → KBD (nur lesen)
+                          ├─ 6001..6FFF → MMIO (nur Hack+)
+                          └─ 7000..7FFF → Bankadapter (nur Hack+)
+ Die ausgewählte Quelle → Lesemultiplexer → M-Eingang der CPU
+```
+
+Die vollständige Zuordnung einschließlich aller reservierten
+Lücken steht in [Spec/memory_map.json](../Spec/memory_map.json).
+Adresse 0x6000 ist im Classic-Modus die letzte belegte
+Geräteadresse; reservierte Lesezugriffe ergeben null. Kein
+beliebiges Peripheriemodul darf auf die gleiche Schreibadresse
+reagieren. Der 16-Bit-Port des RAM-Moduls liefert bei außerhalb
+des 15-Bit-Raumes liegenden Adressen 0xDEAD; eine normale
+Hack-CPU kann solche Adressen nicht ausgeben.
+
+### 6.1.5 Übung: RAM-Port statt Einzelregister
+
+Skizziere einen Register-RAM8 und die Dekodierfunktion für Wort 7.
+Lösung: 3 Adressbits, L7 = WE ∧ A2 ∧ A1 ∧ A0.
+Warum muss die Assembler-Instruktion AM=D gleichzeitig
+den alten A-Wert für die Schreibadresse verwenden? Der
+CPU-Zustand und der Schreibzugriff werden an derselben
+EXECUTE-Flanke festgelegt. Vergleiche Kapitel 5 und
+[tb_hack_sync_ram.sv](../Hardware/tb_hack_sync_ram.sv).
 
 ## 6.2 SDRAM: Externer Hauptspeicher
 
-### 6.2.1 SRAM und DRAM
+### 6.2.1 Zeilen, Spalten und Burst
 
-Ein FPGA besitzt integrierte Speicherblöcke (M10K beim Cyclone V).
-Diese verhalten sich als statische, synchron angesprochene Speicher,
-eignen sich daher für ROM, RAM, Zeilenpuffer und kleine FIFO-Speicher.
-128 MiB passen nicht in diese Blöcke. DRAM speichert dagegen Bits als
-Ladung und benötigt periodische Auffrischung (Refresh). Zeilen werden
-aktiviert, Spalten adressiert, Daten gelesen oder geschrieben und
-Zeilen wieder geschlossen. Ein Controller muss Wartezeiten, Refresh
-und Datenrichtung korrekt koordinieren.
+Im SDR-SDRAM sind die Datenzellen nach Bank, Zeile und Spalte
+organisiert. Eine Zeile wird in den Sense-Amplifier-/Zeilenpuffer
+übernommen. READ und WRITE wählen Spalten daraus. Mehrere
+aufeinanderfolgende Daten eines Bursts nutzen dieselbe Zeile.
+PRECHARGE bereitet die Bank wieder auf einen Zeilenwechsel vor.
+REFRESH frischt die gespeicherten Ladungen auf.
+
+```text
+  Bank n   [Zeile 0...............]
+           [Zeile 1...............] ── ACT ──> Zeilenpuffer
+           [Zeile 2...............]                |
+                                                  READ + Spalte
+                                                   |
+                                             DQ0..DQ15
+```
+
+| Befehl | Wirkung | Relevante Wartebedingung |
+|---|---|---|
+| ACTIVATE | Zeile öffnen | tRCD bis zum READ/WRITE |
+| READ | Spalte und Burst lesen | CAS-Latenz bis erste Daten |
+| WRITE | Daten in aktive Zeile | tWR vor PRECHARGE |
+| PRECHARGE | Zeile schließen | tRP vor nächstem ACT |
+| AUTO REFRESH | Auffrischzyklus | tRFC, Refreshintervall einhalten |
+
+Diese Namen sind keine frei wählbaren Software-Delays; die
+Mindestabstände ergeben sich aus dem Datenblatt, dem Takt
+und der Controllerarchitektur. Bei 50 MHz dauert ein Takt
+20 ns; für eine beispielhafte Mindestzeit von 45 ns braucht
+man mindestens ceil(45/20)=3 Takte. Das ist ein Rechenbeispiel,
+keine bestätigte Einstellung für das konkrete Modul.
+SDR gibt Daten mit einer Taktflanke aus, DDR mit beiden
+Flanken; DDR3 verwendet darüber hinaus eigene Protokolle,
+Kalibrierung und spezialisierte Controller.
 
 ### 6.2.2 Zwei physische Backends, eine logische Schnittstelle
 
-Ursprünglich war das XS-D-v2.5-Modul am GPIO0-Header vorgesehen. Es
-besitzt zwei Speicherchips mit gemeinsamem 16-Bit-Datenpfad und
-separater Chipauswahl. Der [XSD-Pinplan](../Spec/XSD_V25_GPIO0.csv)
-und die [Recherche](SDRAM_XSD_V25_RESEARCH.md) dokumentieren
-den alternativen Controller. Physische Fehler bei der Inbetriebnahme
-sind nicht als Nachweis eines funktionierenden Moduls zu interpretieren.
+Ursprünglich war das XS-D-v2.5-Modul am GPIO0-Header vorgesehen.
+Nach [Original-XSD-Entwurfsanalyse](SDRAM_XSD_V25_RESEARCH.md)
+werden zwei 512-Mibit-Chips mit gemeinsamem 16-Bit-Datenpfad
+separat ausgewählt. Der [XSD-Pinplan](../Spec/XSD_V25_GPIO0.csv)
+dokumentiert die genaue Revision. Das [Alliance-Datenblatt
+AS4C32M16SB Rev.1.4](https://www.alliancememory.com/wp-content/uploads/AllianceMemory_512M_SDRAM_Bdie_AS4C32M16SB-7TXN-6TIN-7BIN__Rev1.4_June2024NK.pdf)
+beschreibt vier Bänke und Refresh. Wegen der Fehler am eigenen
+physischen XSD-Modul wurde dieses Profil nicht freigegeben;
+die Ursache (z.B. Moduldefekt, Timing oder Kontakt) bleibt offen.
 
-Das Referenzprofil verwendet stattdessen den auf dem DE10-Nano
-vorhandenen HPS-DDR3-Speicher. Der HPS reserviert 128 MiB exklusiv;
-ein separater, geschützter FPGA-DDR-Pfad übersetzt die logischen
-Wortadressen in Bus-/Burst-Zugriffe. Der Host darf diesen Bereich
-nicht zugleich als gewöhnlichen Linux-Arbeitsspeicher verwenden.
+Das alternative Referenzprofil verwendet den bereits vorhandenen
+HPS-DDR3-Speicher des DE10-Nano. Der ARM bootet Linux, dessen
+RAM-Zuordnung 128 MiB exklusiv für Atlas reserviert. Der FPGA
+greift über einen dedizierten HPS-DDR-Port darauf zu, nicht durch
+ein ARM-Programm pro Wort. Das erhält den 26-Bit-Adressvertrag.
+Kapitel 11 behandelt die Host-Schnittstelle.
 
 ```mermaid
 flowchart LR
   M["26-Bit-Wortadresse / 16-Bit-Daten"] --> A["Arbiter"]
   A --> G["DDR-Guard: Freigabe und Bereich"]
-  G --> B["DDR-Backend / Burst-Bridge"]
+  G --> B["DDR-Backend / Avalon-MM"]
   B --> D["HPS-DDR3, exklusiv 128 MiB"]
   A -. "alternatives Profil" .-> X["XSD-Controller"]
 ```
-
-Der eigenständige HPS-DDR-Diagnoseaufbau hat alle 67.108.864
-16-Bit-Wörter mit vier Patterns beschrieben und zurückgelesen:
-268.435.456 Schreib- und ebenso viele Leseprüfungen, null Fehler.
-Das ist ein realer Board-Nachweis für das separate Diagnoseprofil,
-kein Leistungs- oder Timingnachweis des vollständigen Computers.
 
 ### 6.2.3 Bank Switching: Wie passen 128 MiB zu einer 16-Bit-CPU?
 
 Die CPU sieht maximal 32.768 Wortadressen gleichzeitig. Ein
 4.096 Wörter (8 KiB) großes Fenster bei 0x7000–0x7FFF wird
-auf eine von 16.384 externen Bänken geschaltet. BANK_CTRL
-(Wortadresse 0x6430) enthält in Bits 13:0 die Banknummer,
-Bit 14 ist Schreibschutz, Bit 15 reserviert und liest null.
-Nach Reset ist Bank 0 ausgewählt.
+auf eine von 16.384 externen Bänken geschaltet. Ein Bankregister
+ersetzt also die oberen Adressbits. Das ähnelt dem Prinzip der
+Speichererweiterungen oberhalb eines begrenzten CPU-Adressraums;
+es ist keine paginierende MMU und kennt keine Prozessisolation.
 
-```
-physische Wortadresse = Banknummer × 4096 + (CPU-Adresse − 0x7000)
-physischer Byteoffset = 2 × physische Wortadresse
+| Adresse | Register/Bits | Zugriff | Reset/Verhalten |
+|---|---|---|---|
+| 0x6430 | BANK_CTRL[13:0] | R/W | 0; Bank 0–16383 |
+| 0x6430 | BANK_CTRL[14] | R/W | 0; 1 unterdrückt CPU-Fensterwrites |
+| 0x6430 | BANK_CTRL[15] | RAZ/WI | liest 0, Write ignoriert |
+| 0x7000–0x7FFF | externes Wort[15:0] | R/W | Inhalt nicht durch Reset definiert; Write-Protect siehe oben |
+
+RAZ/WI bedeutet Read As Zero / Write Ignored. Das Bankregister
+erzeugt keinen eigenen IRQ. Der Schutz gilt für das CPU-Fenster;
+er ist kein Schutz gegen andere DMA-Master. Eine unterdrückte
+Schreiboperation ist ein erfolgreicher No-op (kein Busfehler).
+Classic isoliert Register und Fenster vollständig.
+
+```text
+ BANK_CTRL[13:0]         Fensteradresse[11:0]
+         14 Bit    ┌───────────┐    12 Bit
+             ─────>│concatenate│<─────
+                   └─────┬─────┘
+                  26-Bit-Wortadresse
+
+word = bank * 4096 + (CPU-Adresse − 0x7000)
+byte = 2 * word
 ```
 
 Beispiel: Bank 5, CPU-Adresse 0x7123 ergibt Wortadresse
 0x5123 und Byteoffset 0xA246. Bank 16383, Fensterende
 0x7FFF ergibt 0x3FFFFFF als Wortadresse: 67.108.863,
-das letzte Wort des 128-MiB-Bereichs. Die CPU kann also die gesamten
-128 MiB erreichen, nur nicht alle gleichzeitig.
+das letzte Wort des 128-MiB-Bereichs.
 
 ```asm
+// Hack+; Beispiel für Zugriff in Bank 5; nicht mit physischem
+// DDR ausführen, bevor die volle Hardware dafür freigegeben ist.
 @5
 D=A
 @BANK_CTRL
@@ -2064,16 +2187,236 @@ M=D
 D=M
 ```
 
-Diese Folge ist für Hack+ gedacht; der Beispielassembler erkennt
-BANK_CTRL als symbolisches Register. Unter Classic bleiben
-Bankregister und Fenster wirkungslos. Der Blitter und andere
-DMA-Master verwenden direkt 26-Bit-Wortadressen und benötigen
-keinen Wechsel des CPU-Fensters.
+Der Projektassembler erkennt BANK_CTRL als Symbol. Andere
+Sprachen müssen denselben Adressraum respektieren. Ein
+Studienbeispiel für die Original-Jack-Sprache (Nand2Tetris-VM/
+OS, **nicht** als AtlasOS-Treiber freigegeben) ist
+`do Memory.poke(25648, 5);` gefolgt von
+`let value = Memory.peek(28963);`. Dabei ist `Memory`
+die Bibliothek des Nand2Tetris-OS; eine native Atlas-BASIC-/C-API
+ist noch nicht implementiert. Eine solche spätere API muss
+Bankwechsel und IRQ-Kontext schützen und Banknummern sichern
+und wiederherstellen, falls mehrere Treiber das Fenster nutzen.
+In Classic-Testumgebungen ist dieser Bankzugriff kein Nachweis
+eines externen RAMs.
 
-**Übung.** Warum ist ein Framebuffer von 128 KiB größer als das
-Bankfenster? Wie viele Bänke werden für einen 512×256-Framebuffer
-bei acht Bits pro Pixel benötigt? Lösung: 16 Bänke; jede enthält
-8 KiB, der Framebuffer 128 KiB.
+### 6.2.4 Was passiert mit einer CPU-Instruktion, die warten muss?
+
+[atlas_cpu_bank.sv](../Hardware/atlas_cpu_bank.sv) erkennt einen
+gültigen M-Zugriff im Bankfenster oder auf BANK_CTRL. Er hält die
+CPU an und erfasst die ursprüngliche Adresse. [atlas_bank_window.sv](../Hardware/atlas_bank_window.sv)
+speichert Bank und Schreibschutz und reicht die Anfrage am
+26-Bit-Port weiter. Beide arbeiten am Systemtakt.
+
+| CPU-Bridge-Zustand | Funktion |
+|---|---|
+| IDLE | Auswahl eines Bankzugriffs und Adressübernahme |
+| READ_SEND / READ_WAIT | Lesetransaktion anbieten / Ergebnis abwarten |
+| WRITE_PREP | ALU-Ergebnis nach erfasstem M-Operand übernehmen |
+| WRITE_SEND / WRITE_WAIT | Write anbieten / bestätigen |
+| DONE | hold fällt, genau eine Instruktion wird abgeschlossen |
+| FAILED | CPU bleibt bei Backendfehler stehen bis CPU-Reset |
+
+Bei M=M+1 wird zuerst das alte externe Wort gelesen, dann die
+ALU-Summe bestimmt und geschrieben. PC/A/D bleiben während
+hold unverändert. Ein Loader-Reset darf ein bereits angebotenes
+Backendkommando nicht zurückziehen. Die Bridge verwirft
+dessen Rückgabe nach dem Drain, bevor die neue CPU-Instruktion
+beginnt. Gemeinsamer Board-Reset ist ein eigener Vorgang.
+
+## 6.3 Der Bus: Wer bekommt wann Zugriff auf RAM?
+
+### 6.3.1 Ready/Valid auf Signalebene
+
+Ein Bus besteht nicht nur aus Adress- und Datenleitungen.
+Der Empfänger muss melden, wann er bereit ist; der Sender
+muss seine Anfrage bis zur Annahme stabil halten. Jede
+Richtung hat ihre eigene Flusskontrolle.
+
+```text
+Flanke              1      2      3      4      5      6
+req_valid           1      1      1      0      0      0
+req_ready           0      0      1      -      -      -
+req_addr            X      X      X      -      -      -
+Annahme             -      -     JA      -      -      -
+rsp_valid           0      0      0      1      1      1
+rsp_ready           -      -      -      0      0      1
+rsp_data            -      -      -      Q      Q      Q
+Antwortannahme      -      -      -      -      -     JA
+```
+
+X bezeichnet hier *denselben gültigen Adresswert*, Q dasselbe
+Antwortwort, nicht den HDL-Unbekanntwert x. Ein Sender darf
+nicht auf ready warten, bevor er überhaupt valid anbietet.
+Die Annahme ist exakt die steigende Taktflanke mit valid∧ready.
+Weder Angebot noch bloße Antwortgültigkeit zählt bereits als
+Transfer. Auch ein Write erhält eine Abschlussantwort.
+
+### 6.3.2 Fünf Master, ein Arbiter
+
+Im aktuellen Top [atlas16_top.sv](../Hardware/atlas16_top.sv)
+gibt es genau fünf Master; die Bitposition der zusammengesetzten
+Port-Vektoren bestimmt die Nummer.
+
+| Master-ID | Baustein | Richtung | Länge |
+|---:|---|---|---|
+| 0 | CPU-Bank | Lesen/Schreiben | 1 |
+| 1 | Blitter | Lesen/Schreiben | 1 |
+| 2 | Videoprefetch | Lesen | 1–32 |
+| 3 | Audio/PCM | Lesen | 1 |
+| 4 | Sprite-Kacheln | Lesen | 1–32 |
+
+```mermaid
+flowchart LR
+  C["CPU-Bank 0"] --> A
+  BL["Blitter 1"] --> A
+  V["Video 2"] --> A
+  S["PCM 3"] --> A
+  SP["Sprite 4"] --> A
+  A["Round-Robin / Eigentümerregister"] <--> D["Speicher-Backend"]
+  A --> R["Antwortpuffer: nur an gespeicherten Master"]
+```
+
+[atlas_mem_burst_arbiter.sv](../Hardware/atlas_mem_burst_arbiter.sv)
+arbeitet mit einem global ausstehenden Kommando. Eine
+Round-Robin-Suche beginnt bei next_master und überspringt
+nicht anfragende Teilnehmer. Nach Annahme wird owner gespeichert
+und next_master auf den Nachfolger gesetzt. Die Antwort
+geht ausschließlich an den Eigentümer, bis ihr letztes Wort
+vom Eigentümer angenommen ist.
+
+```text
+IDLE -- gültiges Kommando --> SEND -- Backend bereit --> STREAM
+  ^                                                      |
+  |------------- letztes Wort konsumiert ----------------|
+  |
+  +-- LOCAL_ERR (ungültige Länge/Adresse, keine DDR-Anfrage)
+STREAM -- fehlerhafte Framing-Antwort --> FAILED (nach Fehlerbeat)
+```
+
+Gültige Länge: 1..32 **Wörter**, kein Bytecount, keine
+Nullcodierung für 32. Schreibkommandos müssen Länge 1 haben.
+Vor der Weiterleitung berechnet das RTL die letzte Adresse
+mit 27 statt 26 Bits. Ein Leseauftrag bei 0x3FFFFFE mit
+Länge 3 wird deshalb abgewiesen, statt am Anfang des RAMs
+weiterzulesen. Ein Fehler vom Backend darf einen Burst
+vorzeitig mit error=1 und last=1 beenden. Ein fehlendes last
+oder ein vorzeitiges last ohne error verletzt das Protokoll;
+der Arbiter gibt einen Fehler aus und stoppt bis zum gemeinsamen
+Reset. Der interne Ein-Wort-Puffer lässt gleichzeitiges
+Konsumieren und erneutes Füllen zu.
+
+**Fairness ist keine Echtzeitgarantie.** Wenn alle anderen
+Master ständig anfragen, können vor einem wartenden Master 0
+höchstens vier andere Kommandos erteilt werden, sofern alle
+Beteiligten ihre Transfers beenden. Beim aktuellen Mastermix
+können diese zusammen bis zu 66 Wörter enthalten
+(1+32+1+32). Doch Refresh, Controllerlatenz und ein nicht
+konsumierter Antwortbeat können jeden Transfer verlängern.
+Daher brauchen Bild und Ton Vorlaufpuffer und messbare
+Deadline-Tests; faire Reihenfolge allein verhindert keine
+Bild-/Tonstörung. Kapitel 7–9 zeigen die jeweiligen Puffer.
+
+### 6.3.3 Vom 16-Bit-Wort zum 256-Bit-DDR-Port
+
+Das RTL [atlas_hps_ddr_backend.sv](../Hardware/atlas_hps_ddr_backend.sv)
+wandelt die logische Adresse in eine 32-Byte-Linienadresse
+(16 Atlas-Wörter) und einen Laneindex. Für ein zugelassenes
+Fenster mit Basis B (Linienadresse) gilt:
+
+```text
+line = B + (word >> 4)
+lane = word & 15
+bits = 16*lane +: 16
+byteenable für Write = 0x00000003 << (2*lane)
+```
+
+Beispiel: Wort 0x5123 hat Linienoffset 0x512 und Lane 3.
+Der Write benutzt Bits 63:48 und Byteenable 0xC0; die anderen
+30 Bytes der Zeile bleiben unangetastet. Lesen erhält die
+ganze 256-Bit-Linie und reicht die angeforderten Wörter einzeln
+weiter. Wird Lane 15 überschritten, fordert der Controller
+die nächste Linie an. Der Avalon-Port benutzt einzelne Linien
+(burstcount=1), auch wenn der logische Atlas-Read mehrere
+Wörter umfasst; daraus folgt gerade nicht eine feste
+Wortlatenz. waitrequest hält das Kommando stabil,
+readdatavalid meldet später den tatsächlichen Rücklauf.
+
+[atlas_hps_ddr_guard.sv](../Hardware/atlas_hps_ddr_guard.sv)
+besitzt kein für den Gast programmierbares Basisregister.
+Er erhält vom vertrauenswürdigen Host die geprüfte Reservierung
+und eine Freigabe. Drei Zustände regeln den Besitz:
+
+| Zustand | Neue Speicheroperationen | Bereits akzeptierte Operation |
+|---|---|---|
+| DISABLED | keine physischen Zugriffe; logischer Fehler möglich | keine |
+| ACTIVE | nach Bereichsprüfung zulässig | weiterführen |
+| DRAIN | gesperrt | Antwort bis zum letzten Beat abholen |
+
+Die Reservierung darf erst freigegeben werden, wenn quiescent
+bestätigt ist. Das ist eine Sicherheits- und Datenintegritäts-
+eigenschaft des Speichercontrollers, keine OS-Konvention.
+Der tatsächliche 128-MiB-Diagnosetest auf dem DE10-Nano hat
+67.108.864 Wörter mit vier Patterns beschrieben und zurückgelesen:
+268.435.456 Schreib- und ebenso viele Leseprüfungen, null Fehler.
+Der Guard wurde anschließend wieder geschlossen und Drain
+bestätigt. Das ist ein realer Board-Nachweis für das separate
+Diagnoseprofil, **kein** Leistungs- oder Timingnachweis des
+vollständigen Computers.
+
+### 6.3.4 Labor: Bankgrenzen und Bus-Eigentümer überprüfen
+
+Die folgenden Tests arbeiten ausschließlich in RTL-Simulation
+und benötigen keinen FPGA. Aus dem Repository-Wurzelverzeichnis
+mit installiertem Icarus:
+
+```sh
+python3 Tools/test_memory_map.py
+python3 Tools/test_hack_rtl.py
+iverilog -g2012 -s tb_hps_ddr_backend -o ddr-lab.vvp Hardware/atlas_hps_ddr_backend.sv Hardware/tb_hps_ddr_backend.sv
+vvp ddr-lab.vvp
+iverilog -g2012 -s tb_hps_ddr_guard -o guard-lab.vvp Hardware/atlas_hps_ddr_backend.sv Hardware/atlas_hps_ddr_guard.sv Hardware/tb_hps_ddr_guard.sv
+vvp guard-lab.vvp
+```
+
+Untersuche [tb_bank_window.sv](../Hardware/tb_bank_window.sv),
+[tb_cpu_bank.sv](../Hardware/tb_cpu_bank.sv),
+[tb_mem_burst_arbiter.sv](../Hardware/tb_mem_burst_arbiter.sv),
+[tb_hps_ddr_backend.sv](../Hardware/tb_hps_ddr_backend.sv)
+und [tb_hps_ddr_guard.sv](../Hardware/tb_hps_ddr_guard.sv).
+Spezifische Übungen:
+
+1. Rechne den ersten und letzten Offset der Bänke 0, 5 und
+   16383 in Byteadressen um. Begründe, warum Bank 16383,
+   Fensterende 0x7FFF bei Byteoffset 0x7FFFFFE endet
+   (das zweite Byte des Worts bei 0x7FFFFFF).
+2. Setze in der Simulation CPU-RSP-ready für mehrere Takte
+   auf null. Beobachte, dass owner, rsp_valid, Daten und
+   last stabil bleiben. Der nächste Master wartet auch bei
+   freiem Backend auf die konsumierte Abschlussantwort.
+3. Überlege, was bei einem 128-KiB-Farb-Framebuffer
+   (512×256×8 Bit) passiert: Er umfasst 16 Bänke. Ein
+   Videomaster adressiert ihn direkt und muss die CPU-Bank
+   nicht verändern. Welche Gefahr entstünde, wenn er
+   stattdessen den momentanen BANK_CTRL-Wert der CPU benutzt?
+4. Prüfe Lane 0, 3 und 15 mit dem Linienmodell. Byteenable
+   muss genau zwei Bits setzen. Byteoffset und Wortadresse
+   dürfen nicht verwechselt werden; eine fehlerhafte Maskierung
+   betrifft sonst benachbarte Pixel oder Daten.
+
+**Nachprüfbare Ergebnisse:** Der DDR-Backend-Test zählt 48.557
+Vergleiche, 1.012 Reads und 17 Writes; der Guard-Test 37
+Vergleiche und vier native Kommandos. Der Assembler übersetzt
+die sechs Instruktionen im Bankbeispiel (unter anderem 0x6430
+als A-Instruktion). Die 9 Memory-Map-Tests prüfen auch
+Register-/Fenstergeometrie und die erzeugten Bindings.
+
+**Abnahmegrenze:** Die RTL-Tests prüfen die logische Schnittstelle,
+Adressgrenzen, Buslast und Fehlerpfade. Die separat real geprüfte
+DDR-Diagnose und der gelungene Fitter sind wichtige weitere
+Schritte; erst positive Setup-/Hold-Margen aller relevanten
+Pfadgruppen und der echte Vollsystemtest machen daraus eine
+freigegebene Hardware (Kapitel 19).
 
 ---
 

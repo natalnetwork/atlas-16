@@ -761,3 +761,13 @@ frame SRAM ownership/arbitration and ring controller.
 Yosys generic memory-collection gate confirms two 8,192x8
 clocked memories (one read, one write each); not actual M10K
 fit or physical timing.
+
+## 2026-12-27 — Systembuch, Block 2: FPGA, Speicher und Bus
+
+Kapitel 4.1 und 6 auf reale RTL-Module und Primärquellen bezogen:
+Register-RAM, ROM/SRAM/DRAM, synchroner lokaler Speicher, Bankfenster,
+Ready/Valid, fünf Master, Burst-Fehler, 256-Bit DDR-Linien und Guard.
+Historische Listings durch aktuelle Erklärungen ersetzt. Assembler-
+Beispiel übersetzt; Jack-Beispiel als Nand2Tetris-Bibliothek eingeordnet.
+Keine Änderung an der physischen Timing-Freigabe. Nächster Buchblock:
+Video, Framebuffer, Blitter, Sprite und Grafikgeschichte.
