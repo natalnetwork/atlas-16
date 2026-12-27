@@ -101,3 +101,84 @@ scheduler/transport fixtures, not a physical DDR guarantee.
    actual DDR backend, examine Cyclone V memory inference, then
    new separate physical 74.25 MHz PLL/TimeQuest/HDMI profile.
    Existing R3 and previous 720×480 fit packages remain separate.
+
+## M3p3: actual logical raster mapper and tagged source row pool
+
+The independent experimental pixel controller
+`Hardware/experimental/atlas_854_scanout.sv` now emits the complete
+1280×720 active raster and positive syncs (H 1390..1429, V 725..729)
+within totals 1650×750, at an externally supplied nominal 74.25 MHz.
+These timing values follow [VESA DMT rev. 12, page 36 (CEA-861
+720p code 4)](https://ez.analog.com/cfs-filesystemfile/__key/communityserver-discussions-components-files/331/0250.vesa_5F00_dmt_5F00_1.12.pdf#page=36).
+No PLL, ADV7513 physical settings or board pin timing is asserted.
+H and V accumulators implement the exact rational mapping without
+division/multiplication in the RTL. A registered row base increases
+by 427 only when source y changes. Current word/epoch and a separate
+one-clock lookahead word/index/source-row/epoch describe a synchronous
+row RAM interface; there is no comb data bypass from current request.
+On a frame-start edge (H=0,V=720) snapshot the specified 26-bit
+framebuffer base from the 27-bit candidate input and validate
+the entire 204,960-word image against the aperture. Invalid
+configuration emits normal sync/DE with black pixels and no lookups.
+Frame tag and word tag must both match; wrong/missing reads are black
+without timing stalls, with per-pixel miss and sticky frame underflow.
+Logical-coordinate tagged sprite inputs can cover the black background
+using source x/y (actual sprite engine is not yet attached). The
+registered RGB888, DE and syncs refer to the same pre-edge coordinate.
+
+`atlas_854_line_slot` and `atlas_854_line_pool` implement actual
+three separate 427×16 dual-clock RAMs with the proven toggle/ack
+ownership structure. Each entire source row is committed before the
+pixel-side descriptor can become available; no writer can reuse
+the slot until release acknowledgement. Slots reject invalid range
+or source row and partial aborts don't publish. The pixel domain
+checks source row, epoch and exact row base (427×row shift/add).
+Selection of the first matching slot is locked for the whole
+logical source row, including blanking and the second repeated
+physical output line. Lower-index duplicate descriptors are
+discarded without replacing the selected source. Expired, wrong
+base or wrong epoch rows drain. On the final active pixel of the last
+physical repetition, emit a source-release pulse and advance the
+source-floor watermark during blanking. At every read, only a one-hot
+return is valid; otherwise fail black. Shared reset invalidates
+ownership/validity, no RAM array reset. Physical bundled-data,
+synchronizer placement, and RAM timing still require board review.
+
+The independent scanout bench compares all pixels/blanking in three
+full output rasters, including a legal maximum-base frame, an
+out-of-range black frame and a third frame with bad/missing tagged
+responses and source-coordinate sprites. The one-clock word fixture
+only responds to lookahead; the reference uses independent integer
+multiply/divide. Exact scaled coverage: all 409,920 source pixels,
+2,764,800 visible output pixels across 3 frames, expected four
+deliberate misses, ten sprite overlay output pixels, 480 source
+release pulses per frame. The row-pool bench physically instantiates
+scanout and the three RAM slots, asynchronously clocks the
+producer/consumer, streams all 480 source rows at the maximum
+framebuffer base, verifies every displayed pixel and slot reuse,
+then tests a duplicate arriving across repeated-line blanking,
+a duplicate within another output row, stale source/epoch,
+wrong base, overflowing span, aborted partial fill and shared
+reset. This producer is a deterministic word fixture, not DDR.
+
+Fresh verified results: mapper 54,715,149 assertions, 2,764,800
+visible outputs, all 409,920 unique source pixels, 4 injected expected
+misses, 10 valid sprite output pixels, 3 complete physical rasters;
+pool 3,354,195 assertions, 925,440 scored output pixels (full frame
+plus three selected lines), 208,476 source words stored, 488
+published rows including deliberate duplicates/stale descriptors,
+480 first-frame source releases, slot uses 161/168/161.
+Deliberate wrong x step, y step, row stride and early row release
+are rejected by the mapper oracle. A duplicate during repeated-row
+blanking rejects a mutant that unlocks ownership at horizontal
+blank; the missing-lock-on-new-row negative also fails independent
+pixel scoreboard. Generic Yosys check/assert and SCC checks pass;
+no multiply, divide, modulo or latch cell; exactly three inferred
+427×16 synchronous dual-clock RAMs with one write and one read port.
+Reproduction:
+
+    python3 Tools/test_atlas_854_video.py --mutants --yosys PATH_TO_YOSYS
+
+Next: actual frame descriptor/row progress/memory prefetch and
+integrated load test, then blitter/sprite/OS geometry and physical
+PLL/HDMI. Existing physical fits remain unchanged.

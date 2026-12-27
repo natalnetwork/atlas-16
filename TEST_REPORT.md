@@ -2249,3 +2249,28 @@ and board pin test passed. No new physical constraints claimed.
   pages, 62 Mermaid vector diagrams plus four IEC SVG, 237
   bookmarks, 257 repository links verified; new pages 66–68
   visually checked.
+
+## M3p3 independent 854 raster and real three logical row slots
+- Fresh 54,715,149 mapper assertions, 3 complete 1650×750
+  rasters / 2,764,800 visible outputs (valid/invalid/faulty),
+  all 409,920 source pixels represented, exactly four injected
+  expected misses and ten valid sprite overlays. Maximum legal
+  base, invalid base, midframe config write only commits next
+  blank, 480 source releases per frame, precise one-clock tagged
+  lookahead, no stalls, positive 720p60 timing.
+- Fresh row-pool 3,354,195 assertions, 925,440 scored visible
+  pixels (one full frame + 3 lines), 208,476 stores, 488 offered
+  rows including deliberately nested duplicates/stale descriptors,
+  480 correct first-frame releases and all three slots reused
+  161/168/161. Aborted partial and overflow never publish, shared
+  reset clears ownership. Previous early blank-unlock and
+  missing lock on new source row expose negative controls.
+- Four mapper mutations (x/y/stride/early release) rejected,
+  blank lock mutant rejected. Yosys generic no multiply/divide/
+  modulo/latch/SCC, exact three 427×16 dual-clock synchronous
+  RAMs, one read and one write each. Physical CDC and fit not
+  certified. No production RTL modifications.
+- Default legacy and wide fit project/pin/SDC fixture tests
+  rerun PASS. PDF refreshed to 179 pages, 63 Mermaid vector
+  diagrams plus four IEC SVG, 238 bookmarks, 258 repo links
+  verified, new pages 68–70 visually reviewed.

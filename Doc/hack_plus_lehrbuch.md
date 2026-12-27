@@ -3389,6 +3389,85 @@ beschreibt die gemessenen Profile, die beiden
 unterschiedlichen Puffertypen und die Abnahmekriterien.
 
 
+### 7.5.8 Ein echtes Pixelraster und drei unabhängige Zeilenspeicher
+
+Der Atlas16-Scanout für das neue Profil ist nun tatsächlich
+als SystemVerilog-Schaltung vorhanden. Er erzeugt ein
+720p60-Raster mit 1.650 Takten pro Rasterzeile und
+750 Zeilen pro Bild: 1.237.500 Pixeltakte. Während
+1.280 × 720 aktiven Pixeln wird ein logisches 854×480-
+Bild dargestellt. Die HDMI-Daten, das Datengültigkeitssignal sowie die positiven Horizontal- und Vertikal-
+Synchronimpulse werden gemeinsam an derselben Taktflanke
+registriert. Die physische 74,25-MHz-PLL ist damit
+noch nicht implementiert oder auf der Platine gemessen.
+
+Das Doppelpufferverfahren des nativen DDR-Ports ist
+von den drei logischen Zeilenspeichern zu unterscheiden.
+Jeder dieser drei kann eine vollständige Quellzeile
+mit 427 16-Bit-Worten aufnehmen. Der Produzent
+schreibt diese Worte im Systemtakt, der Verbraucher
+liest sie im Pixeltakt. Erst die vollständig
+geschriebene Zeile wird mit ihrer Bildnummer,
+Quellzeilennummer und Startadresse angeboten.
+
+```mermaid
+flowchart TD
+    A["System: freier Zeilenplatz"] --> B["427 Worte schreiben"]
+    B --> C["Toggle + unveränderliche Tags"]
+    C --> D["Pixel: synchronisierte Übernahme"]
+    D --> E["Wort für Ausgabe lesen"]
+    E --> F{"Letzte Wiederholung dieser Quellzeile?"}
+    F -->|Nein| E
+    F -->|Ja| G["Quittung zurück an System"]
+    G --> A
+```
+
+Der folgende Punkt ist wichtig: Die Schaltung vergibt
+einen Zeilenplatz für eine **logische** Quellzeile.
+Wenn zwei physische Ausgabezeilen dieselbe Quellzeile
+wiederholen, muss derselbe Puffer über die horizontale
+Austastlücke hinweg erhalten bleiben. Ein später
+eintreffender zweiter Puffer mit derselben Zeilen-
+nummer darf die erste Auswahl nicht ersetzen.
+Die Tests prüfen genau diese Situation mit unterschiedlich
+gefärbten doppelten Zeilen. Falsche Bildnummer,
+falsche Zeilenbasis, bereits abgelaufene Zeile
+und abgebrochene Teilfüllung werden verworfen.
+
+Die Adressrechnung ist wieder ein gutes Beispiel
+dafür, dass ein FPGA keine Rechenoperation als
+Software ausführt. Zum Überprüfen einer Quellen-
+zeilenadresse zerlegen wir die Zahl 427 in
+
+```text
+427 = 256 + 128 + 32 + 8 + 2 + 1
+```
+
+Es reichen also feste Bitverschiebungen und Addierer.
+Der laufende Bildgenerator addiert 427 nur beim
+Wechsel der logischen Zeile. Die neue Wortadresse
+wird schon einen Pixeltakt vorher angeboten, sodass
+ein synchroner Zeilen-RAM nicht kombinatorisch
+ausgelesen werden muss. Im Fall eines fehlenden
+oder falsch getaggten Wortes erscheint ein schwarzer
+Hintergrund statt eines verschobenen Rasters.
+
+Im isolierten RTL-Test werden drei vollständige
+physische Raster geprüft: 2.764.800 sichtbare
+Ausgabe-Pixel einschließlich einer absichtlich
+ungültigen Bildadresse sowie vier absichtlich
+fehlerhaft getaggter oder fehlender Wort-Antworten.
+Alle 409.920 Pixel des gültigen Quellbildes erscheinen.
+Anschließend füllt ein unabhängiger Produzent die
+drei tatsächlichen Dual-Clock-RAMs mit 480
+Quellzeilen und prüft das gesamte Bild einschließlich
+der Wiederholung. Dies ist ein aktiver Pixel-
+und RAM-Test, noch keine vollständige DDR-
+oder FPGA-Lastprüfung. Die
+[Testspezifikation](../Spec/atlas_video_854_profile.md)
+beschreibt die Schaltung und das genaue Prüfergebnis.
+
+
 ---
 
 # 8 Grafik-Coprozessor: Sprite Engine + Blitter

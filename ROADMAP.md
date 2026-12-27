@@ -493,3 +493,12 @@ mapping. Next M3p3 implement and verify independent raster/
 854 mapper; then three tagged row slots, actual combined pixel
 and DMA tests, geometry/blitter/OS, new physical PLL and fit.
 No change to the already delivered Quartus candidates.
+
+M3p3 isolated 854 source scanout/rational mapping and real
+three-slot tagged dual-clock source row pool pass independent
+complete-raster tests. Next M3p4 bind frame mailbox (constant
+color mode), source-floor progress CDC and fixed 427-word Q32
+aligned burst prefetch to the 3-slot pool; test cancel/drain,
+frame rollover and real shared DDR line-load + pixel scoreboards.
+Extend blitter/sprite geometry and Classic compatibility thereafter.
+No physical new profile without full Quartus/HDMI/DDR review.

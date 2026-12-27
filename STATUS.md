@@ -1250,3 +1250,12 @@ Drei logische Zeilenplätze: D14/W2 Vollast 480/480 rechtzeitig,
 Original-Backend 1.191 Takte kleinste Reserve, experimenteller
 Lesepuffer 1.554 Takte. Noch keine fertige Skalierung/physische
 720p-Ausgabe, bestehende Quartus-Pakete unverändert.
+
+M3p3: isolierte 854×480-RGB332-Ausgabeschaltung auf
+720p60-Raster vorhanden und pixelgenau getestet; echte
+drei getaggte 427×16-Dual-Clock-Quellzeilenspeicher mit
+Sperre über wiederholte Ausgabezeilen und exakt getrenntem
+Release. Drei komplette Raster geprüft; ein kompletter
+Rasterlauf über echte Quellzeilen-RAMs. Künftiger
+DDR-Prefetch/CDC-Front-End, Sprite/Blitter/OS-Geometrie und
+physische 74,25-MHz-PLL/HDMI-Prüfung noch offen.

@@ -534,3 +534,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Isolated two-native-line read FIFO overlaps native fetch and word delivery, exact guard semantics; 122,858 checks, 46 guard checks, six rejected mutations.
 - Native 720p60 D4 idle and three-row blitter+PCM load pass; full CPU/sprite/blit/audio contention still misses.
 - 854×480 logical / standard 720p60 output candidate with three logical source rows: D14 full load passes using old serial backend, 1,191 clocks minimum slack; overlapped FIFO 1,554. No production RTL or physical fit changes.
+
+### M3p3 — actual experimental 854×480 mapper and logical row pool
+- Standard 720p60 1650×750 pixel raster, exact rational nearest-neighbor mapping, 427-word stride, synchronous lookahead and epoch/address tags.
+- Independent three-frame pixel oracle, all 409,920 source pixels represented; three actual dual-clock 427×16 source rows, lock through repeated-line blanking, only final repetition releases.
+- No physical 74.25 MHz PLL, new HPS prefetch integration, blitter/sprite/OS geometry or FPGA release yet; existing profiles unchanged.
