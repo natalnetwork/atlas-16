@@ -1,30 +1,34 @@
 `timescale 1ns/1ps
 // Admission experiment, not a 720p display controller. Actual DDR guard,
 // bounded arbiter, four PCM voices and existing 720x480 blitter. Model a
-// two-line store with a line-start deadline; retain late work rather than
+// two- or three-row store with a line-start deadline; retain late work rather than
 // hiding misses by skipping rows. No physical PHY timing claim.
 module tb_ddr_video_line_budget #(
-    parameter integer PROFILE=60, READ_DELAY=4, WAIT_CYCLES=2, LOAD=2
+    parameter integer PROFILE=60, READ_DELAY=4, WAIT_CYCLES=2, LOAD=2, PREFETCH=0, SLOTS=2
 );
-    localparam integer WORDS=PROFILE==48?360:640, ROWS=PROFILE==48?480:720;
+    localparam integer WORDS=PROFILE==48?360:PROFILE==54?427:640, ROWS=(PROFILE==48||PROFILE==54)?480:720;
+    localparam integer OUT_ROWS=PROFILE==54?720:ROWS;
     localparam integer BLANK=PROFILE==48?45:30;
     // 50 MHz sys clocks per total raster line: 858/27MHz or
     // 1650/74.25MHz (60 Hz), 3300/74.25MHz (30 Hz).
-    localparam integer LINE_NUM=PROFILE==48?14300:PROFILE==60?10000:20000;
-    localparam integer RUN_CYCLES=((ROWS+BLANK)*LINE_NUM+8)/9;
+    localparam integer LINE_NUM=PROFILE==48?14300:(PROFILE==60||PROFILE==54)?10000:20000;
+    localparam integer RUN_CYCLES=((OUT_ROWS+BLANK)*LINE_NUM+8)/9;
     localparam [25:0] VIDEO_BASE=26'h200000, BLIT_BASE=26'h300000;
     reg sys=0,sr=1,arm=0,run=0;
     always #10 sys=~sys;
     integer sys_cycles=0,elapsed=0;
     function automatic integer deadline(input integer row);
-        deadline=((BLANK+row)*LINE_NUM+8)/9;
+        // Fallback 854x480 source is sampled into a standard 720p60
+        // physical raster. Output y maps to floor(2*y/3), so source row r
+        // first appears at ceil(3*r/2). No scaler is implemented here.
+        deadline=((BLANK+(PROFILE==54?(3*row+1)/2:row))*LINE_NUM+8)/9;
     endfunction
     function automatic [15:0] memory_word(input [25:0] a);
         memory_word=a[15:0]^{a[23:16]^8'had,{6'b010110,a[25:24]}};
     endfunction
     integer row=0,word_offset=0,received=0,on_time=0,video_req=0,video_rsp=0;
     integer min_slack=2147483647,max_late=0,slack;
-    integer display_row;
+    integer display_row,out_row;
     reg vpending=0; reg [5:0] vleft=0;
     wire vq,vr,vv,ve,vlast;
     wire [25:0] va=VIDEO_BASE+26'(row*WORDS+word_offset);
@@ -32,11 +36,12 @@ module tb_ddr_video_line_budget #(
     wire [5:0] vlen=(WORDS-word_offset)>vlimit?vlimit:6'(WORDS-word_offset);
     wire [15:0] vd;
     always_comb begin
-        display_row=elapsed<deadline(0)?-1:((elapsed*9-BLANK*LINE_NUM)/LINE_NUM);
+        out_row=elapsed<deadline(0)?-1:((elapsed*9-BLANK*LINE_NUM)/LINE_NUM);
+        display_row=out_row<0?-1:PROFILE==54?(2*out_row)/3:out_row;
     end
-    // Two slots initially prefill row 0 and 1 in vertical blanking.
+    // The logical slots initially prefill in vertical blanking.
     // Once scanning begins, release the previous row at the next line start.
-    assign vq=run&&!vpending&&row<ROWS&&row<=(display_row<0?1:display_row+1);
+    assign vq=run&&!vpending&&row<ROWS&&row<=(display_row<0?SLOTS-1:display_row+SLOTS-1);
     always @(posedge sys) if(!sr&&run)begin
         elapsed<=elapsed+1;
         if(vq&&vr)begin
@@ -190,6 +195,16 @@ module tb_ddr_video_line_budget #(
     integer delay_count=0,native_reads=0,native_video=0,native_writes=0,latency_min=1000000,latency_max=0;
     integer native_accept=0,native_expected_latency=0,latency;
     wire av_waitrequest=(sys_cycles%7>=1&&sys_cycles%7<=WAIT_CYCLES);
+    generate if(PREFETCH) begin: pipelined
+    atlas_hps_ddr_prefetch_guard backend(.clk(sys),.port_rst(sr),.hps_ready(1'b1),.cfg_verified(1'b1),
+        .enable_request(arm),.quiesce_request(1'b0),.cfg_base_line(27'h0400000),
+        .enabled(enabled),.quiescent(quiescent),.config_rejected(config_rejected),.port_reset_active(port_reset_active),
+        .req_valid(mq),.req_ready(mr),.req_addr(ma),.req_write(mw),.req_wdata(md),.req_len(mlen),
+        .rsp_valid(rv),.rsp_ready(rr),.rsp_data(rd),.rsp_error(re),.rsp_last(rlast),
+        .av_address(av_address),.av_burstcount(av_burstcount),.av_read(av_read),.av_write(av_write),
+        .av_writedata(av_writedata),.av_byteenable(av_byteenable),.av_waitrequest(av_waitrequest),
+        .av_readdatavalid(av_readdatavalid),.av_readdata(av_readdata));
+    end else begin: serialized
     atlas_hps_ddr_guard backend(.clk(sys),.port_rst(sr),.hps_ready(1'b1),.cfg_verified(1'b1),
         .enable_request(arm),.quiesce_request(1'b0),.cfg_base_line(27'h0400000),
         .enabled(enabled),.quiescent(quiescent),.config_rejected(config_rejected),.port_reset_active(port_reset_active),
@@ -198,6 +213,7 @@ module tb_ddr_video_line_budget #(
         .av_address(av_address),.av_burstcount(av_burstcount),.av_read(av_read),.av_write(av_write),
         .av_writedata(av_writedata),.av_byteenable(av_byteenable),.av_waitrequest(av_waitrequest),
         .av_readdatavalid(av_readdatavalid),.av_readdata(av_readdata));
+    end endgenerate
     always @(posedge sys) begin
         av_readdatavalid<=0;
         if(sr)begin sys_cycles<=0;pending<=0;end
@@ -236,7 +252,7 @@ module tb_ddr_video_line_budget #(
         end
     end
     initial begin
-        if(!(PROFILE==48||PROFILE==60||PROFILE==30)||LOAD<0||LOAD>2||READ_DELAY<0||READ_DELAY>128||WAIT_CYCLES<0||WAIT_CYCLES>6)$fatal(1,"bad fixture parameters");
+        if((SLOTS!=2&&SLOTS!=3)||(PREFETCH!=0&&PREFETCH!=1)||!(PROFILE==48||PROFILE==54||PROFILE==60||PROFILE==30)||LOAD<0||LOAD>2||READ_DELAY<0||READ_DELAY>128||WAIT_CYCLES<0||WAIT_CYCLES>6)$fatal(1,"bad fixture parameters");
         repeat(4) @(posedge sys);@(negedge sys);sr=0;arm=1;@(posedge sys);@(negedge sys);arm=0;
         if(LOAD!=0)begin
             bcfg(2,BLIT_BASE[15:0]);bcfg(3,{6'b0,BLIT_BASE[25:16]});
@@ -249,8 +265,10 @@ module tb_ddr_video_line_budget #(
            (LOAD!=0 && (audio_checks<1000||blit_complete==0))||
            (LOAD==2&&(cpu_rsp==0||sprite_words!=2048)))
             $fatal(1,"incomplete/inconsistent experiment");
-        if(on_time==ROWS && (video_req!=ROWS*((WORDS+31)/32)||video_rsp!=ROWS*WORDS||native_video!=ROWS*((WORDS+15)/16)))
+        if(on_time==ROWS && (video_req!=ROWS*((WORDS+31)/32)||video_rsp!=ROWS*WORDS||native_video!=(PROFILE==54?13260:ROWS*((WORDS+15)/16))))
             $fatal(1,"full-frame video traffic mismatch");
+        $display("LINE BACKEND prefetch=%0d",PREFETCH);
+        $display("LINE BUFFER slots=%0d",SLOTS);
         $display("LINE BUDGET profile=%0d D=%0d W=%0d load=%0d rows=%0d ontime=%0d complete=%0d missed=%0d slack_min=%0d late_max=%0d video_req=%0d video_words=%0d video_native=%0d blit_done=%0d blit_writes=%0d blit_irq=%0d cpu_reads=%0d sprite_words=%0d pcm_checks=%0d latency=%0d..%0d cycles=%0d",
             PROFILE,READ_DELAY,WAIT_CYCLES,LOAD,ROWS,on_time,received,ROWS-on_time,min_slack,max_late,
             video_req,video_rsp,native_video,blit_complete,native_writes,blit_irq,cpu_rsp,sprite_words,audio_checks,latency_min,latency_max,RUN_CYCLES);

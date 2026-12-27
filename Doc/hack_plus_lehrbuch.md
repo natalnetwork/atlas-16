@@ -3297,6 +3297,98 @@ enthält Ergebnisse, Randbedingungen und
 die konkreten Abnahmekriterien.
 
 
+### 7.5.7 Doppelter DDR-Lesepuffer und die Auflösung 854 × 480
+
+Ein zweiter 256-Bit-Puffer erlaubt uns, die nächste native
+Speicherzeile anzufordern, während die vorherige Zeile
+Wort für Wort ausgegeben wird. Nur ein nativer Lesezugriff
+darf gleichzeitig auf seine Antwort warten. Damit eine
+Antwort niemals einen belegten Puffer überschreibt,
+wird der Platz bereits bei Annahme der Anforderung
+reserviert. Der Zeiger auf die nächste Adresse ist
+ein Bit breiter als der native Adressraum: Nach der
+letzten zulässigen Speicherzeile muss ein Endwert entstehen,
+nicht ein ungewollter Sprung an die Adresse Null.
+
+```mermaid
+flowchart TD
+    A["Native DDR-Port: 256 Bit"] --> B["Puffer A: 16 Worte"]
+    A --> C["Puffer B: 16 Worte"]
+    B --> D["FIFO-Kopf / Wortwahl"]
+    C --> D
+    D --> E["Atlas16-Bus: 16 Bit"]
+    F["Belegung + reservierte Antwort ≤ 2"] --> A
+    E --> G["Zeile vollständig ausgegeben: Platz freigeben"]
+    G --> F
+```
+
+Der experimentelle DDR-Controller hat alle 122.858
+Prüfungen des unabhängigen Tests bestanden. Bei
+1280×720 @ 60 Hz ist das Bild-Lesen ohne Zusatzlast
+im D=4-Test jetzt vollständig möglich. Mit drei
+logischen Zeilenpuffern funktioniert es auch mit
+Blitter und Audio, doch unter zusätzlicher CPU- und
+Sprite-Last werden die Zeilenfristen weiterhin
+verfehlt. Wir möchten einen Desktop mit genügend
+Reserve für Fenster und Programme bauen, nicht nur
+einen leeren Bildspeicher auslesen.
+
+Unser Rückfallprofil für Version 1.0 ist daher
+854×480 in 256 Farben. Seine 409.920 Byte Bilddaten
+beanspruchen nur 44,48 Prozent des 720p-Bildspeichers.
+Der moderne Monitor erhält ein normgerechtes 1280×720-
+Signal mit 60 Hz, auf das die 854×480 logischen Pixel
+abgebildet werden sollen. Die eigentliche Skalierung
+wird erst im folgenden Schritt implementiert.
+
+Für jedes Ausgabe-Pixel (x,y) ergibt sich das
+Quellpixel aus den ganzzahligen Ausdrücken
+
+```text
+sx = floor(x * 427 / 640)
+sy = floor(y * 2 / 3)
+```
+
+Das ist keine Fließkomma-Multiplikation im FPGA.
+Ein kleiner Akkumulator addiert beispielsweise
+427 pro horizontalem Pixeltakt; erreicht die
+Summe 640, wird 640 abgezogen und sx erhöht.
+Vertikal werden abwechselnd zwei bzw. eine
+Ausgabezeile pro Quellzeile dargestellt. Wichtig:
+die Quellzeile darf erst nach ihrem letzten
+Ausgabezeilendurchlauf wieder befüllt werden.
+
+```mermaid
+flowchart LR
+    A["Quellzeile 0"] --> B["Ausgabezeilen 0 + 1"]
+    C["Quellzeile 1"] --> D["Ausgabezeile 2"]
+    E["Quellzeile 2"] --> F["Ausgabezeilen 3 + 4"]
+```
+
+Das abwechselnde Zeitfenster erklärt, weshalb
+zwei logische Zeilenplätze bei höherer Wartezeit
+trotz ausreichenden durchschnittlichen Durchsatzes
+nicht genügen. Drei logische Plätze (insgesamt
+2.562 Byte Bilddaten) erlauben das Vorladen über
+eine kurze Ausgabezeile hinweg. Dies ist unabhängig
+von den beiden nativen 256-Bit-Lesepuffern.
+
+Im Zeilenfristversuch mit drei logischen Plätzen
+besteht sogar der bisherige, serielle DDR-Controller
+alle 480 Zeilen bei D=14 unter voller modulierter
+Last. Er hat dabei 1.191 Systemtakte kleinste
+Fristenreserve. Der experimentelle Doppel-Lesepuffer
+erhöht diese Reserve auf 1.554 Takte, entsprechend
+31,08 µs bei 50 MHz. Alle 204.960 Videoworte und
+3.200 PCM-Samples stimmen; der tatsächliche
+Blitter führt 11.095 Wort-Schreiboperationen aus.
+Weitere Tests sind notwendig, bis echte
+Bildskalierung und 74,25-MHz-HDMI auf dem
+DE10-Nano laufen. Der [854×480-Versuchsbericht](../Spec/atlas_video_854_profile.md)
+beschreibt die gemessenen Profile, die beiden
+unterschiedlichen Puffertypen und die Abnahmekriterien.
+
+
 ---
 
 # 8 Grafik-Coprozessor: Sprite Engine + Blitter

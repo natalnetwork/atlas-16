@@ -1239,3 +1239,14 @@ Zeilen fristgerecht; 720p30 D11/W2 Vollast 720/720 fristgerecht,
 6.399 PCM-Proben. D12/D13/D14 Fristverletzung. Noch kein
 720p-Raster, kein geändertes physisches Build-Paket. Nächster
 Kandidat gepufferte/überlappende native DDR-Lesezugriffe.
+
+M3p2: Nativer Doppel-Lesepuffer isoliert verifiziert
+(122.858 Checks, sechs Mutanten zurückgewiesen, Guard 46 Checks).
+720p60 D4 ohne Last und mit Blitter/PCM bei drei Quellzeilen
+bestanden, volle Konkurrenzlast bleibt zu knapp. Rückfall nach
+Benutzerwunsch: 854×480 RGB332 als logischer Framebuffer,
+standardmäßiges 720p60 HDMI-Ausgabesignal als Skalierungsziel.
+Drei logische Zeilenplätze: D14/W2 Vollast 480/480 rechtzeitig,
+Original-Backend 1.191 Takte kleinste Reserve, experimenteller
+Lesepuffer 1.554 Takte. Noch keine fertige Skalierung/physische
+720p-Ausgabe, bestehende Quartus-Pakete unverändert.

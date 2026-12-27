@@ -484,3 +484,12 @@ test-first bounded coalesced/pipelined native reads (M3p2),
 verify capability/ownership/backpressure/revocation/drain and
 measure identical profiles, then true geometry, raster and PLL.
 Keep R3 and M3w2 board candidates and Classic unchanged.
+
+M3p2 user-selected fallback 854×480/60 Hz validated as a
+line-scheduler experiment with three logical source rows.
+Native 1280×720/60 remains later target, 854 preferred V1.0
+profile; output a standard 720p60 raster with nearest-neighbor
+mapping. Next M3p3 implement and verify independent raster/
+854 mapper; then three tagged row slots, actual combined pixel
+and DMA tests, geometry/blitter/OS, new physical PLL and fit.
+No change to the already delivered Quartus candidates.

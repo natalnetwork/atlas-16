@@ -9,6 +9,20 @@ CASE=(60,4,2,2)
 class ParserTests(unittest.TestCase):
     def test_pass(self):self.assertEqual(classify(PASS,0,CASE)['verdict'],'LINE_PASS')
     def test_deadline(self):self.assertEqual(classify(FAIL,0,CASE)['verdict'],'LINE_DEADLINE')
+    def test_backend(self):
+        self.assertEqual(classify("LINE BACKEND prefetch=1\n"+PASS,0,CASE,True)['prefetch'],True)
+        for log in (PASS,"LINE BACKEND prefetch=0\n"+PASS,"LINE BACKEND prefetch=1\nLINE BACKEND prefetch=1\n"+PASS):
+            with self.assertRaises(ValueError):classify(log,0,CASE,True)
+    def test_slots(self):
+        log="LINE BACKEND prefetch=1\nLINE BUFFER slots=3\n"+PASS
+        self.assertEqual(classify(log,0,CASE,True,3)['slots'],3)
+        for bad in (log.replace("slots=3","slots=2"),log.replace("LINE BUFFER slots=3\n","")):
+            with self.assertRaises(ValueError):classify(bad,0,CASE,True,3)
+    def test_fallback(self):
+        case=(54,4,2,2)
+        log=PASS.replace("profile=60","profile=54").replace("rows=720 ontime=720 complete=720","rows=480 ontime=480 complete=480").replace("video_req=14400 video_words=460800 video_native=28800","video_req=6720 video_words=204960 video_native=13260")
+        self.assertEqual(classify(log,0,case)['verdict'],'LINE_PASS')
+        with self.assertRaises(ValueError):classify(log.replace("video_native=13260","video_native=12960"),0,case)
     def test_mutants(self):
         for log,code,case in (
             (PASS,1,CASE),(PASS+PASS,0,CASE),(PASS+"FATAL: other\n",0,CASE),

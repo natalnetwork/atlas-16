@@ -529,3 +529,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - 720p60 is the preferred AtlasOS RGB332 mode; existing profiles remain fallback.
 - Actual DDR guard/arbiter, PCM and existing blitter under synthetic line deadlines: 480p controls pass, 720p60 D4 fails even without other masters; 720p30 D4/D8/D10/D11 full-load passes.
 - Test-only, no 720p renderer or physical programming. Next: overlap native reads and word delivery before geometry and clock changes.
+
+### M3p2 — overlapped native read FIFO and 854×480 V1.0 fallback
+- Isolated two-native-line read FIFO overlaps native fetch and word delivery, exact guard semantics; 122,858 checks, 46 guard checks, six rejected mutations.
+- Native 720p60 D4 idle and three-row blitter+PCM load pass; full CPU/sprite/blit/audio contention still misses.
+- 854×480 logical / standard 720p60 output candidate with three logical source rows: D14 full load passes using old serial backend, 1,191 clocks minimum slack; overlapped FIFO 1,554. No production RTL or physical fit changes.

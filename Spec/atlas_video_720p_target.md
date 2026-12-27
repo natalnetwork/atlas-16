@@ -143,3 +143,55 @@ with 19 misses; D14 remains overloaded. Correlated periodic
 service is not monotone; no untested latency or physical HPS
 guarantee follows. The monitor may not accept 720p30; the real
 HDMI mode remains to be tested. No production RTL was changed.
+
+## M3p2: overlap with an isolated native read FIFO
+
+The experimental `Hardware/experimental/atlas_hps_ddr_backend_prefetch.sv`
+retains one logical command and one outstanding native read. It can
+start the next native read as the head line streams data. Two 256-bit
+registers hold returned lines; the pending response reserves one slot.
+One native line per command remains the actual interface protocol,
+with no unverified multibeat assumption. The address counter includes
+one additional sentinel bit at the end of the 128 MiB aperture.
+The accepted logical address, length and certified base remain captured
+until the terminal response; writes are unchanged single-word masked
+operations. The isolated guard is an exact copy of the real guard
+except its module name and backend instance type; a unit test checks
+this invariant. There is no production source or board hierarchy
+change. The candidate is selected only by the explicit line fixture
+`--prefetch` switch.
+
+122,858 isolated checks, 1,104 native reads, 17 native writes,
+949 observed overlap cycles, 13,019 full-FIFO cycles, 21 simultaneous
+pop/push edges; all 16 residues and lengths 1..32, top aperture
+endings, malformed lengths/disabled reservation, immediate and
+delayed returns, response stalls, exact address order, masked write
+and neighboring lane checks. Guard test 46 checks and 4 native
+operations including revoked held prefetch, two buffered lines,
+drain and peer reset. Six deliberately broken implementations are
+rejected. Yosys generic flatten/proc/opt/check no problems, no SCCs,
+188 generic cells; no claim of fitted Quartus timing.
+
+| Mode | D | Load | Source rows buffered | On time / complete / target | Min slack (clocks) | Blitter words | Result |
+|---|---:|---:|---:|---|---:|---:|---|
+| 60 | 4 | 0 | 2 | 720 / 720 / 720 | 131 | 0 | LINE_PASS |
+| 60 | 4 | 1 | 2 | 389 / 720 / 720 | -27 | 17951 | LINE_DEADLINE |
+| 60 | 4 | 2 | 2 | 2 / 559 / 720 | -178902 | 12452 | LINE_DEADLINE |
+| 60 | 11 | 0 | 2 | 2 / 715 / 720 | -6340 | 0 | LINE_DEADLINE |
+| 60 | 11 | 2 | 2 | 2 / 438 / 720 | -313446 | 9620 | LINE_DEADLINE |
+| 60 | 14 | 2 | 2 | 2 / 393 / 720 | -364121 | 8579 | LINE_DEADLINE |
+| 48 | 14 | 2 | 2 | 480 / 480 / 480 | 356 | 13180 | LINE_PASS |
+| 30 | 14 | 2 | 2 | 720 / 720 / 720 | 177 | 19947 | LINE_PASS |
+| 60 | 4 | 1 | 3 | 720 / 720 / 720 | 1084 | 17949 | LINE_PASS |
+| 60 | 4 | 2 | 3 | 6 / 560 / 720 | -177854 | 12394 | LINE_DEADLINE |
+| 60 | 11 | 0 | 3 | 127 / 716 / 720 | -5229 | 0 | LINE_DEADLINE |
+
+The isolated overlap solves idle 720p60 D4, previously overloaded,
+and with three logical rows buffered it passes D4 blit+PCM load.
+D4 with the CPU-style saturated reads plus sprite load still fails
+even with three rows. D11 idle is likewise not sustained. This
+is a real simulated throughput improvement but not enough headroom
+to choose native 720p60 as the dependable V1.0 graphics mode.
+As agreed with the owner, the [854×480 fallback](atlas_video_854_profile.md)
+is the preferred next implementation, initially scaled to standard
+720p60 HDMI timing. Preserve native 720p60 as a later target.

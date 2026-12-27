@@ -2217,3 +2217,35 @@ and board pin test passed. No new physical constraints claimed.
 - Line traffic/source accuracy only; no physical real-time,
   raster rendering, refresh-rate compatibility or 720p blitter proof.
   Production RTL and issued Quartus candidates unchanged.
+
+## M3p2 isolated native two-line prefetch and logical 854 fallback
+
+- 122,858 isolated checks, 1,104 native reads, 17 writes,
+  949 overlap cycles, 13,019 full FIFO cycles, 21 simultaneous
+  pop/push edges. All offsets 0–15/lengths1–32, top aperture/end
+  sentinel, exact native address order, immediate/delayed replies,
+  backpressure, masked writes. Six mutations rejected.
+- Exact guard clone check, 46 guard checks, 4 accepted native
+  commands (revoked held prefetch, two buffered lines, drain).
+  Yosys generic 188 cells; zero check problems and SCCs.
+- Prefetch line-budget profiles: native 720p60 D4 idle PASS
+  720/720, min131 clocks; three row slots D4 blit+PCM PASS
+  720/720 min1084, full load still 6/720 on time; D11 idle
+  not sustained. 720p30 D14 full load PASS min177 clocks.
+- 854×480 source over standard 720p60 output scheduler, two
+  logical rows D4 PASS (94 clocks), D8/11/14 fail; three
+  logical rows D4/8/11/14 all PASS, exact 480 lines, 6720
+  logical commands, 204960 words, 13260 native reads.
+  Prefetch D14 min1554 clocks, 11095 blitter writes and CPU
+  reads, 2048 simulated sprite words, 3200 PCM checks.
+  Existing serial D4/11/14 three rows PASS, D14 min1191,
+  8411 blit/CPU completions. No physical scaler/HDMI claim.
+- Parser six test methods, original 13 negative controls and
+  strict backend/depth/fallback total checks. Existing backend
+  48,557 and guard 37 checks pass. Default full and wide
+  Quartus generator/pin/SDC fixture checks pass with no source
+  changes; no new fit/programming.
+- Fresh full Tools/test_hack_rtl.py exit 0. PDF refreshed to 177
+  pages, 62 Mermaid vector diagrams plus four IEC SVG, 237
+  bookmarks, 257 repository links verified; new pages 66–68
+  visually checked.
