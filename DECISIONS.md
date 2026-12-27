@@ -159,3 +159,14 @@ Enabled geometry start/stop/CURR stop-only; RCR supports AB/MON,
 not broader unimplemented filtering. Trusted writer proves exact
 payload and planner; descriptor shape guard is not a replacement
 for those guarantees. Scheduler error policy remains separate.
+
+### M6n1c3c2a — bounded ingress composition
+Use real probe lease-ready as initial admission predicate;
+accept+reject stopped, busy, invalid ring before consuming data.
+Own the ingress descriptor until result consumption. Capture
+actual MAC/AB/MON at descriptor handshake, recheck after claim.
+Separate consecutive-source-idle and blocked-claim limits;
+sticky STOP cancels preclaim, never interrupts leased writes.
+No external backpressure between internal SRAM and commit.
+Keep error flags for a subsequent explicitly serialized step,
+rather than writing guest status asynchronously after release.

@@ -208,3 +208,8 @@ ATX und NE2000 als detaillierte Referenz mit ASM-/Jack-Lab und
 ausgerechnetem Paket-/Datenträgerformat. Noch offene native
 Treiber-/Compiler-/Runtime-ABI und physische Abnahme separat
 ausgewiesen. Abschließender Buchabgleich folgt.
+
+M6n1c3c2a RX composition/scheduler verified offline; next
+M6n1c3c2b serialize RXE/OVW publication and admission/error
+precedence, then TX snapshot. Global IRQ/MMIO and host endpoint
+are still separate gates.

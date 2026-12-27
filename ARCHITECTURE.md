@@ -315,3 +315,12 @@ blocks; the synthesizable scheduler and error-event handling
 are the next integration. This is separate from the Atlas
 main bus and its eight interrupt sources; canonical memory
 map and global IRQ assignment unchanged.
+
+### M6n1c3c2a — composed RX ingress
+The new atlas_ne2000_rx_frontend connects the actual stage,
+writer/planner and RX-enabled probe without fixture-injected
+metadata. One descriptor at a time; initial admission from
+real lease-ready and ring state, snapshot actual filter,
+bounded source and claim wait, explicit source result.
+Error-register publication still separate, followed by TX
+and external HPS/CPU/IRQ integration. No physical change.

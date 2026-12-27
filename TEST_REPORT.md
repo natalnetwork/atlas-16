@@ -1256,3 +1256,34 @@ map und 9 NE2000 frame tests PASS. Verwendet nur Offline-
 Fixtures, kein physischer DDR-/SD-/Netz-Zugriff. Bestehende
 Icarus sensitivity / unique-case und Java source/target
 Warnungen bleiben. Native Jack/BASIC/C Runtime nicht behauptet.
+
+## M6n1c3c2a — bounded actual RX composition
+
+Tools/test_ne2000_rx_frontend.py: 49 offline frame cases /
+1,350,147 checks PASS, actual synthesizable module source path
+stage/writer/probe, independent planner and Python zlib FCS,
+802,816 CPU remote-DMA bytes compared after all cases including
+partial writes on shared reset. Source/claim limits 64/16
+for tests; min/max and boundaries/wrap, malformed lengths/LAST,
+stopped/busy/invalid ring precedence, simultaneous CPU request
+wins, exact final allowed idle byte, source timeout, DMA blocks
+claim and timeout/recovery, real MAC mutation, current BNRY
+at lease, STOP/restart cancels, abort wins source byte but
+does not interrupt lease, shared reset midwrite and held
+completion, result held and no replacement descriptor, consecutive unicast/broadcast in one ring without reset.
+Four mutants removing source timeout, claim timeout, filter
+compare, or stop latch rejected by assertions. Generic Yosys
+check -assert / memory collection default, frame, RX publish,
+stage and full composed front end pass; three large payload
+memories retain one clocked read/write each, no latch (small
+page registers/PROM separately collected). Existing Icarus
+constant-select warnings. No actual pin, timing or live
+network test; wrapper error results not yet RXE/OVW ISR bits.
+
+Earlier RX publication 37/1,058,353 + 85 guard, writer
+37/1,054,463, frame SRAM172145, port75832/268969,
+plan129944, stage432/521385, Python probe8 / frames9,
+map9 / Hack12, full Tools/test_hack_rtl.py exit 0.
+Actual shell-run boot again PASS 87,002 checks (11,512 words)
+with the new uninstantiated front-end source in RTL collection;
+no guest integration or physical claim.

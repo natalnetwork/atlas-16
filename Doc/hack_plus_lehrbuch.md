@@ -7124,9 +7124,22 @@ Registerveröffentlichung wurde mit dem echten Stage-/Writer-/
 Probe-Datenpfad in 37 Offline-Frames und 1.058.353 Prüfungen
 geprüft, wiederum mit 16-KiB-Rücklesen nach jedem Frame.
 85 weitere Prüfungen decken den Commit-Guard ab.
-Der Produktions-Scheduler und die RXE-/OVW-Fehlerflags
-sind noch offen: verworfene Frames publizieren in der
-gegenwärtigen RTL-Fixture keine Metadaten.
+Der nächste Schritt [RX-Frontend](../Hardware/atlas_ne2000_rx_frontend.sv)
+verbindet die drei echten Module in einem synthetisierbaren
+Empfangspfad. Der Descriptor wird vor der Byteannahme gegen
+den tatsächlichen Gerätezustand geprüft; laufende CPU-Zugriffe
+und DMA haben Vorrang. Der Filter wird beim Start gespeichert
+und nach Lease-Erwerb erneut verglichen. Zwei Zähler begrenzen
+fehlende Quellbytes und Wartezeit auf die Lease (Standard je
+4096 Systemtakte, noch keine physische Timinggarantie).
+STOP vor Lease-Erwerb verwirft den angefangenen Auftrag auch bei
+späterem START. Nach Lease-Erwerb erfolgt internes Schreiben/
+Drain/Commit, erst dann hält das Frontend den Abschluss bis
+zur Annahme. 49 Offline-Frames mit 1.350.147 Prüfungen und
+vollständigem 16-KiB-Vergleich je Frame bestehen. RXE-/OVW-
+Fehlerflags sind noch offen: verworfene Frames liefern dem
+internen Quellprotokoll einen Abschlusscode, aber keine neuen
+Gast-Status-/IRQ-Bits.
 Die MMIO-Integration und IRQ-Zuteilung,
 der HPS-Transport und native Protokolle müssen erst
 implementiert und getestet werden. Die existierenden
@@ -7194,6 +7207,7 @@ python3 Tools/test_atlas_ne2000.py
 python3 Tools/test_atlas_ne2000_frames.py
 # mit installiertem Icarus Verilog:
 python3 Tools/test_ne2000_rx_writer.py --publish
+python3 Tools/test_ne2000_rx_frontend.py
 ```
 
 Diese Tests benutzen keine reale Netzwerkschnittstelle.

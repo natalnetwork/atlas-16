@@ -533,3 +533,102 @@ results currently leave RSR/ISR unchanged except unrelated
 CPU operations; this differs from the reference overflow/malformed
 flags, intentionally deferred. No host transport or live Ethernet,
 global IRQ routing, CPU MMIO assignment or firmware driver yet.
+
+## M6n1c3c2a — composed bounded RX front end
+
+`Hardware/atlas_ne2000_rx_frontend.sv` composes the actual
+staging RAM, ring writer/planner and RX-enabled probe bank in
+synthesizable RTL; no test-only gate, injected filter value or
+commit fixture lies on this path. All four blocks share one clock
+and synchronous reset. The local CPU request/response port is the
+same tested probe contract. Still no mapping to the Atlas CPU
+MMIO bus, system IRQ, Ethernet wires or HPS endpoint.
+
+| Interface | Contract |
+|---|---|
+| start_valid/ready + start_len | One FCS-free frame descriptor; accepted only in ingress IDLE, even when descriptor will be rejected |
+| byte_valid/ready + byte_data/last | Only accepted while receiving; exactly one byte per handshake, LAST must match declared length |
+| abort_frame | During source reception only, wins a same-edge byte; result malformed/aborted; ignored after staging/result |
+| done_valid/ready + done_result[3:0] | Held terminal result, no next descriptor until consumed; no replacement on consumption edge |
+| req/rsp port, local irq | Actual probe, CPU port priority over initial admission and lease claims |
+
+Admission evaluates actual probe RX-started, frame-begin-ready and
+ring geometry in this order on the accepted descriptor edge.
+Stopped returns code 8; a CPU request (including coincident CPU
+access), active DMA or undrained CPU response returns 9;
+invalid ring returns 2. These reject before any byte acceptance,
+including when length is malformed. Otherwise snapshot actual
+MAC/AB/MON and start staging. The stage and wrapper both
+capture filter configuration at the same edge. An accepted
+frame rechecks the full snapshot after acquiring the lease;
+changed values return stale-filter code 4. Equal values are
+the same policy, not an epoch comparison. Filtered/malformed
+staging results still bypass lease, so their filter and error
+policy are not revalidated at publication in this phase.
+
+Result codes 0..7 retain the ring writer's meanings (malformed,
+filtered, invalid geometry, overflow, stale filter, canceled,
+I/O error, committed). 8 stopped at descriptor, 9 busy at
+descriptor, 10 idle source timeout are added at the wrapper
+boundary. Source timeout or explicit abort stops acceptance
+of the current stream; the producer must discard any surplus
+bytes before posting another descriptor. The wrapper does not
+try to resynchronize unframed data. A STOP or reset-port stop
+observed before lease is sticky and overrides completion with
+5 even if CPU START restores identical configuration before
+completion. STOP and explicit source abort take precedence
+over source timeout. CPU cannot change the probe while the
+lease is owned; an external source abort after staging is
+ignored and cannot interrupt packet writes. Synchronous shared
+reset discards ingress ownership and held result but retains
+already written SRAM. No new descriptor until done handshake,
+including if producer holds start_valid while result held.
+
+SOURCE_IDLE_CYCLES and CLAIM_WAIT_CYCLES default to 4096
+each (minimum effective 1). In reception the source counter
+counts consecutive missing bytes and resets on each accepted
+byte; a real byte on the final allowed idle edge wins timeout.
+A source that never offers a byte therefore terminates after
+the finite idle budget; an uninterrupted stream is bounded by
+1514 accepted octets. Maximum source wait grows with the
+declared length, not unbounded data. Claim counter counts
+blocked cycles while an accepted stage awaits ownership; at
+the limit cancel wins, and no bytes are written. A CPU DMA
+that finishes before timeout allows the frame to proceed.
+These are **logical cycles after descriptor acceptance**;
+no promise of availability before a descriptor handshake.
+After actual lease claim all peers are deterministic internal
+single-cycle/registered-response modules. Healthy maximum
+packet needs 7594 byte-work edges plus finite plan/commit/
+release/finish overhead; no external completion backpressure
+can block lease release. A held done only delays the next ingress.
+No 50-MHz hardware timing or host throughput claim.
+
+Offline test `Tools/test_ne2000_rx_frontend.py`: 49 frames,
+1,350,147 assertions, all 16 KiB CPU remote-DMA read after each
+(802,816 bytes) compared against independently planned packet
+with Python zlib CRC, plus partial-write retention on reset.
+Production RTL path tested at source/claim bounds 64/16:
+page/wrap and min/max lengths, malformed length/LAST, initial
+stopped/busy/invalid geometry precedence, actual CPU request
+priority, source timeout incl valid byte on final idle edge,
+DMA claim cancellation/recovery, actual filter mutation and
+BNRY update, stop/restart cancellation, explicit abort, abort
+after lease ignored, reset midwrite/held completion, masked PRX
+then W1C, consecutive unicast/broadcast in the same ring without reset. Four mutants (source timeout, claim timeout, filter
+comparison, stop latch) rejected by actual assertions.
+Generic Yosys check/shape passes three writable payload memories
+(2×8192×8 and 1514×8; each one clocked read/write) and no latch;
+small probe register arrays/PROM unchanged. No mapped FPGA
+resource/timing proof.
+
+**Remaining c2b:** failed receptions still leave RSR and ISR
+unchanged (besides legitimate concurrent CPU operations).
+The independent model requires RXE on malformed length and
+OVW on overflow, with the precise admission/filter precedence.
+Add an internal drained-lease error handshake, not an
+unserialized status write from a wrapper after lease release.
+Revisit rejected-stage paths that bypass claim so geometry and
+error status are validated with ownership. Keep default
+writer/probe behavior and previous regression intact.
+TX and external integration remain subsequent milestones.

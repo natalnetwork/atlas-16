@@ -879,3 +879,16 @@ ATX1 Result 42/4 Schritte und exaktes Volume offline geprüft.
 Neue Ausführung realer Host-/RTL-/Gasttests PASS. Physische
 DDR-Diagnose PASS, Full-Fit ohne Timingfreigabe. Nächster Buchblock:
 abschließender Konsistenz-/Link-/Didaktikabgleich.
+
+## 2026-12-27 — M6n1c3c2a composed bounded NE2000 RX front end
+
+Production synthesizable ingress instantiates actual staging,
+writer/planner, exclusive SRAM lease and CURR/RSR/PRX bank.
+Initial stopped/busy/invalid-ring precedence; actual filter
+snapshot, bounded source and pre-claim waits, stop/restart
+cancellation, fixed post-claim internal path, held result.
+49 offline frames / 1,350,147 checks, full packet SRAM reread
+after each; 4 mutants rejected. Generic memory collection
+passes three payload memories and no latches. Next RXE/OVW
+error publication while leased, then TX. No HPS endpoint,
+physical network, Atlas MMIO/global IRQ or timing release.

@@ -283,3 +283,10 @@ bound waits and snapshot filter across admission, explicitly publish
 malformed RXE/overflow OVW per reference precedence without exposing
 uncommitted data. Then TX snapshot, HPS endpoint, address/IRQ policy.
 No change to overall physical full-system timing blocker.
+
+M6n1c3c2a synthesizable RX front end and finite source/claim
+admission completed. Rejected/malformed/overflow paths currently
+report terminal result to local source without RXE/OVW guest
+status; add serialized lease-bound failure publication and
+verify actual reference precedence. TX, host transport, global
+IRQ/MMIO and physical full-fit timing remain open.

@@ -360,3 +360,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   DOS-/UNIX-/CP/M-/FDC-/Ethernet-Historie, AtlasFS v1/ATX1
   wire formats, vollständiger NE2000-Portunterumfang und
   verifizierte Sektor-HAL-/Jack-/ATX1-Labore.
+
+- M6n1c3c2a: synthesizable composed receive front end with actual
+  register filter snapshot, initial admission and finite source/
+  claim waits; 49 offline frames plus mutation and memory-shape
+  gates. Error flag publication and TX remain pending.

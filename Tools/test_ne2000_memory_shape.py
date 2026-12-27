@@ -40,6 +40,30 @@ def check_rx_stage(data):
         raise ValueError(f"incompatible staging memory shape {actual}")
     return "PASS 1514x8 payload memory, one clocked read and one clocked write"
 
+def check_rx_frontend(data):
+    memories={}
+    for name,module in data["modules"].items():
+        for cellname,cell in module["cells"].items():
+            if cell["type"] in ("$dlatch","$adlatch"):
+                raise ValueError(f"{name}.{cellname}: inferred latch")
+            if cell["type"]!="$mem_v2":
+                continue
+            p=cell["parameters"]
+            if cellname in ("ram_lo","ram_hi","payload"):
+                want={**EXPECTED,"SIZE":1514 if cellname=="payload" else 8192}
+                actual={k:int(p[k],2) for k in want}
+                if actual!=want or set(p["INIT"])!={"x"} or cellname in memories:
+                    raise ValueError(f"{name}.{cellname}: incompatible memory shape {actual}")
+                memories[cellname]=actual
+            elif int(p["SIZE"],2)>16:
+                # The probe already has two 16-entry register arrays and
+                # a small constant PROM lookup; no other large memory.
+                raise ValueError(f"{name}.{cellname}: unexpected large memory")
+    if set(memories)!={"ram_lo","ram_hi","payload"}:
+        raise ValueError(f"missing frontend memories: {memories.keys()}")
+    return "PASS composed RX frontend: two 8192x8 lanes and 1514x8 stage, no latches"
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--yosys",default="yosys")
@@ -47,20 +71,26 @@ def main():
     parser.add_argument("--rx-stage",action="store_true",help="collect standalone RX staging memory")
     parser.add_argument("--enable-frame",action="store_true",help="also collect the frame-capable datapath")
     parser.add_argument("--enable-rx-commit",action="store_true",help="collect RX publication and frame datapath")
+    parser.add_argument("--rx-frontend",action="store_true",help="collect composed RX frontend")
     args=parser.parse_args()
-    if args.rx_stage and (args.enable_frame or args.enable_rx_commit):
-        parser.error("--rx-stage and --enable-frame are mutually exclusive")
-    top="atlas_ne2000_rx_stage" if args.rx_stage else "atlas_ne2000_probe"
+    if (args.rx_stage and (args.enable_frame or args.enable_rx_commit or args.rx_frontend)) or (args.rx_frontend and (args.enable_frame or args.enable_rx_commit)):
+        parser.error("select an independent probe, stage or frontend mode")
+    top="atlas_ne2000_rx_frontend" if args.rx_frontend else "atlas_ne2000_rx_stage" if args.rx_stage else "atlas_ne2000_probe"
     source=args.source or ROOT/"Hardware"/(top+".sv")
     with tempfile.TemporaryDirectory(prefix="atlas-ne2000-shape-") as tmp:
         out=Path(tmp)/"shape.json"
         # Quote paths for Yosys, and use no technology mapping.
-        command=(f'read_verilog -sv "{source.resolve()}"; '+
+        sources=[source]
+        if args.rx_frontend:
+            sources.extend(ROOT/"Hardware"/(name+".sv") for name in
+                ("atlas_ne2000_rx_stage","atlas_ne2000_rx_writer","atlas_ne2000_rx_plan","atlas_ne2000_probe"))
+        files=" ".join(f'"{p.resolve()}"' for p in sources)
+        command=(f'read_verilog -sv {files}; '+
                  ('chparam -set ENABLE_FRAME 1 atlas_ne2000_probe; ' if args.enable_frame or args.enable_rx_commit else '')+
                  ('chparam -set ENABLE_RX_COMMIT 1 atlas_ne2000_probe; ' if args.enable_rx_commit else '')+
                  f'hierarchy -top {top}; proc; opt; memory -nomap; '
                  f'opt; check -assert; write_json "{out}"')
         subprocess.run([args.yosys,"-Q","-T","-q","-p",command],cwd=ROOT,check=True)
-        print((check_rx_stage if args.rx_stage else check_shape)(json.loads(out.read_text())))
+        print((check_rx_frontend if args.rx_frontend else check_rx_stage if args.rx_stage else check_shape)(json.loads(out.read_text())))
 
 if __name__=="__main__":main()
