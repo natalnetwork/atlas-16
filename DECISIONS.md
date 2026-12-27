@@ -117,3 +117,10 @@ AtlasOS client/terminal. The terminal is native AtlasOS software, not additional
 Integrate file operations, text editing, Hack/Hack+ assembler and
 disassembler, RUN and outbound SSH as a developer console. No external service exposure
 or new FPGA networking registers approved by this planning alone.
+
+## 2026-12-27 — period-appropriate NE2000
+Refine M6n: build an NE2000-compatible logical FPGA NIC (DP8390
+interface), with the HPS Ethernet backend instead of real ISA card,
+Token Ring hardware or a purely high-level socket proxy. Native
+AtlasOS driver/network stack, with modern HPS cryptography as a
+separate service. Preserve Classic and existing IRQ ABI.

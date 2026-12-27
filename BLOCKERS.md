@@ -239,3 +239,8 @@ M3h5g: Full design fits, but system setup -4.627 ns and pixel
 setup -1.752 ns at slow corners; targeted post-fit paths required.
 Verify clock routing, remaining sector RAM mapping and real
 setup/hold after any changes. Do not mask timing or load this SOF.
+
+M6n1a tested only offline; packet RX/TX and RTL absent,
+candidate aperture unallocated, all 8 IRQ sources already used,
+HPS frame endpoint and LAN exposure policy not implemented.
+No change to current failed full-system timing gate.

@@ -314,3 +314,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Recorded successful physical-device Fitter placement and failed
   setup sign-off. Shared single-address synchronous sector memory
   replaces duplicated indexed access, with original ownership latency.
+
+## M6n1a
+- Prioritize NE2000/DP8390 compatible FPGA NIC; existing HPS
+  Ethernet is the future frame backend, separate modern SSH/TLS.
+- First strict offline probe, PROM, DMA/IRQ reference and tests.

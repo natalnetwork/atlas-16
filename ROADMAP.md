@@ -13,7 +13,7 @@ lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 | M4a | Hack+ maskierbarer Interrupt-Controller, präziser CPU-Kontext Entry/Return, VBlank/Blitter, Timer, Sound/I/O nach Geräteabnahme; Classic unverändert | M4a1–3 Controller/CPU/MMIO/Timer/VBlank/Blitter logisch PASS; Audio/I/O und physische Abnahme offen; siehe Doc/HACK_PLUS_IRQ_PLAN.md |
 | M5 | Boot, ABI, HAL, Kernel auf Hack+; HPS nur Helfer; IRQ-ABI Voraussetzung | M5a Kaltstart, M5b Tastatur-/Timer-HAL, M5c sektorweises Lesen simulativ PASS; Dateisystem/Kernel offen (Software/os/README.md) |
 | M6 | CLI, Dateisystem, Programme, Ereignisse | M6a–M6c3b lesende native CLI logisch PASS; funktionaler OS-Runtime 0.2 mit echter Gast-ROM PASS; M6p1/M6p2 ATX1-Interpreter CPU-RTL PASS; M6p3 RUN-Shell und Runtime 0.3 funktional PASS, Schreiben offen (Doc/ATLAS_CLI_PLAN.md) |
-| M6n | Priorität: Ethernet/Internet und native AtlasOS-Entwicklerkonsole; integrierter Assembler/Disassembler, HPS-Socket-Transport, DNS, TCP, SSH/TLS; Classic unverändert | geplant; nach stabiler Hardware, Tastatur-/Dateisystemintegration vor GUI/BASIC/Writer vorziehen |
+| M6n | Priorität: NE2000-kompatibles FPGA-Ethernet und native AtlasOS-Entwicklerkonsole; Assembler/Disassembler, native Netzwerkprotokolle, HPS-SSH/TLS; Classic unverändert | M6n1a Probe-/Remote-DMA-Referenz PASS; RX/TX, RTL und HPS-Frame-Backend offen; vor GUI/BASIC/Writer |
 | M7 | Graphics Library, Window Manager, Window Toolkit, Desktop | M7a1 RGB332/Clipping-Referenzmodell PASS; native Grafikprimitiven, Present und GUI offen |
 | M8 | eigener Atlas BASIC Interpreter/VM, IDE; dokumentierter GFA-kompatibler Teilumfang | offen |
 | M9 | Systemprogramme, Diagnose, Beispielsoftware | offen |
@@ -149,22 +149,21 @@ M3h5e: full native ROM boot tool source and logical tests PASS; actual full fit 
 
 ## M6n — vorgezogene Netzwerkfunktionen
 Netzwerkzugang ist ein Kernziel vor der weiteren Desktopentwicklung.
-Der DE10-Nano nutzt seinen vorhandenen HPS-Ethernet-Controller und
-Linux-Netzwerkstack (physische Ethernet-Verbindung separat von
-Atlas-CPU-Netzwerkzugang). Kein zweiter paralleler Ethernet-MAC
-im FPGA und keine neue elektrische I/O-Belegung erforderlich.
-AtlasOS, Terminal, Textdarstellung und Anwendungen bleiben native
-Hack+-Programme. HPS übernimmt IP/DHCP/DNS und Socket-Transport
-statt komplexer TCP/IP-Implementierung in der 16-Bit-CPU.
+Der zeitgerechte NE2000/DP8390 wird als FPGA-NIC mit 16 KiB
+Paket-SRAM, Register-/Remote-DMA-Schnittstelle und IRQ nachgebildet.
+Der vorhandene HPS-Ethernet-Controller überträgt die Frames;
+keine zusätzliche PHY-/ISA-/Token-Ring-Hardware. AtlasOS, Treiber,
+Netzwerkprotokolle, Terminal und Anwendungen bleiben native
+Hack+-Programme. HPS-Socket/TLS/SSH-Helfer sind ergänzend möglich.
 
-- M6n1: versionierte, separat abgegrenzte Host/Guest-ABI; Discovery,
-  link status, bounded request/response transport, ownership,
-  timeout/cancel/reset, Classic-isolation. Reservierte Register erst
-  nach Prüfung der kanonischen CPU-Map und HPS-Apertur zuweisen.
-- M6n2: native AtlasOS-Socket-HAL und HPS-Service, kontrolliertes
-  Connect/Send/Receive/Close mit bounded lengths und backpressure;
-  zunächst Offline-/Loopback-Fixture und echte CPU-/RTL-Co-Simulation,
-  danach LAN-Verbindung auf dem geprüften Board.
+- M6n1a: NE2000-Probe, PROM, Register und Remote-DMA-Referenz PASS
+  (Spec/atlas_ne2000_v1.md). M6n1b RX-/TX-Ringmodell, M6n1c
+  synchrones SRAM-RTL und Differentialtests, M6n1d separate
+  Host/Guest-Frame-ABI und CPU-Map/IRQ, Classic-Isolation.
+- M6n2: native AtlasOS-Treiber und ARP/IPv4/ICMP/UDP, später
+  TCP/DHCP/DNS; HPS-L2-Frame-Service mit Eigentum, Limits,
+  Backpressure und Fehlern. Offline-/Loopback-Fixture, echte
+  CPU-/RTL-Co-Simulation, dann geprüfter LAN-Test.
 - M6n3: native AtlasOS-Entwicklerkonsole, keine separate Hardware.
   Native Kommandos ASSEMBLE und DISASSEMBLE (Hack/Hack+, exakte
   Syntax/Adressgrenzen, Ausgabe als Dateien), Dateiverwaltung

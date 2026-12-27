@@ -732,3 +732,11 @@ negative setup at system and pixel clocks; no programming or
 physical full-system boot authorization. Remaining sector buffer
 converted to one synchronous RAM access shape; protocol regression
 and native C/Avalon co-sim pass. Await critical path report.
+
+## 2026-12-27 — M6n1a NE2000 offline reference
+Prioritized period-appropriate network device, no change to physical
+timing gate. Independent NE2000 probe and remote-DMA reference,
+8 tests PASS (all 16 KiB byte addresses; 8,192 word writes/reads,
+PROM, IRQ, abort, invalid descriptor/direction/width, reset).
+RX/TX frame ownership model and RTL remain next while hardware
+timing report is awaited.

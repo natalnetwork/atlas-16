@@ -241,3 +241,14 @@ uses HPS transport with host-key verification. Classic has
 no visible extension or external network access. No hardware MAC
 duplication, pin changes, address assignments, or implemented API
 are implied by this design plan.
+
+### M6n1a — NE2000-compatible device reference
+The period-appropriate FPGA NIC replaces the earlier pure socket-only
+proposal. Host Ethernet is a future bounded frame transport, not a
+second physical MAC/PHY. Eight IRQ sources already allocated; proposed
+0x6500–0x651f aperture not yet assigned. Offline DP8390 probe/register/
+remote-DMA reference tests cover all 16,384 packet RAM byte addresses,
+duplicated station PROM, aligned little-endian word transfers and
+byte mode, interrupts, abort and strict out-of-range rejection.
+See Spec/atlas_ne2000_v1.md. TX/RX rings and synthesizable RTL remain
+future work, with no live interface or MMIO changes.

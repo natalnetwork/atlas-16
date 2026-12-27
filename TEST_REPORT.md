@@ -1010,3 +1010,15 @@ sector checks incl. back-to-back reads and invalid data isolation,
 Quartus inference/performance benefit remains to be demonstrated.
 The 25 MHz divider was not promoted to a global clock (1191 sinks);
 further targeted path report is needed before timing-specific changes.
+
+### M6n1a — NE2000 offline reference
+Primary National Semiconductor DP8390/AT-LANTIC references and
+independent driver probe behavior; original host model, no network
+connector or real MMIO. RED missing reference model; separate RED
+busy remote-DMA reissue accepted. GREEN 8 tests, all 16,384 byte
+addresses written/read as 8,192 words each, 32 duplicated PROM
+bytes, byte mode, reset/page isolation, W1C/mask/RDC, abort,
+consecutive and rejected DMA, descriptor boundaries and no alias.
+9 memory-map and 12 Hack reference tests PASS. Genuine TX/RX rings,
+CRC/collision behavior, RTL and full ISA-compatibility are absent,
+explicitly not a NIC hardware pass.

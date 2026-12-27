@@ -179,3 +179,11 @@ M7a1 candidate software-only Atlas Graphics surfaces: external
 word ranges 0x10000..0x1ffff and 0x20000..0x2ffff, each 128KiB.
 Do not allocate until opt-in graphics profile owns them explicitly.
 Monochrome external 0..8191 unchanged; no MMIO map changes.
+
+### M6n1a candidate network aperture (NOT allocated)
+0x6500–0x651F is currently reserved. Proposed NE2000-style 32
+word-port view, one byte register per word except 16-bit data port
+at offset 0x10; controller NIC byte-address space independent
+of guest memory. IRQ routing/ABI extension still open; eight
+existing IRQ sources already assigned. Canonical schema, decoder
+and assembler symbols unchanged. Spec/atlas_ne2000_v1.md.
