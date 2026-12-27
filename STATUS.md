@@ -740,3 +740,11 @@ timing gate. Independent NE2000 probe and remote-DMA reference,
 PROM, IRQ, abort, invalid descriptor/direction/width, reset).
 RX/TX frame ownership model and RTL remain next while hardware
 timing report is awaited.
+
+## 2026-12-27 — M6n1b NE2000 offline packet ownership
+Nine RX/TX reference tests PASS, including 1,000 full-SRAM ring
+position/length comparisons, independent FCS fixture, page wrap,
+atomic overflow/filtering/busy rejection, immutable TX frame and
+generation-safe completion. Prior eight probe/DMA tests PASS.
+No NIC hardware, canonical map assignment or live network.
+Next: M6n1c synchronous SRAM RTL with differential port tests.

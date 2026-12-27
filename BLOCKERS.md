@@ -244,3 +244,8 @@ M6n1a tested only offline; packet RX/TX and RTL absent,
 candidate aperture unallocated, all 8 IRQ sources already used,
 HPS frame endpoint and LAN exposure policy not implemented.
 No change to current failed full-system timing gate.
+
+M6n1b: packet ring/TX reference passes, but not a wire-level NIC:
+synchronous SRAM arbitration, canonical MMIO/interrupt allocation,
+native driver, negotiated HPS frame service, and physical timing
+and LAN tests remain. No change to full-board negative setup gate.

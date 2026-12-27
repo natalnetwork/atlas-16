@@ -113,3 +113,52 @@ No real network frames are sent or received in this model.
 
 Physical full-board boot remains the preceding gate. No changes
 to the active R2 image or already fitted full profile are implied.
+
+## M6n1b — packet ownership / FCS contract (offline)
+
+The independent extension `Tools/atlas_ne2000_frames.py` retains
+the probe model and adds bounded atomic RX and TX endpoints, not an
+electrical Ethernet controller. Frames passed across the future HPS
+endpoint are immutable Ethernet layer-2 bytes **without FCS**, 60 to
+1514 inclusive (untagged maximum). Short-frame padding, VLAN extensions,
+wire errors, collisions and multicast hash filtering are deferred.
+
+- PSTART/PSTOP define a half-open packet-page interval strictly inside
+  the NIC RAM, with the preceding bytes reserved for TX. PSTART, PSTOP
+  and CURR may only change while stopped. BNRY can advance while
+  running. Both BNRY and CURR must lie in the ring before use.
+- RX accepts the programmed PAR unicast address and broadcast only
+  with RCR.AB. Monitor mode drops frames. Other RCR bits are explicitly
+  unsupported. Stopped, active remote DMA, invalid ring, filtered,
+  invalid-frame, overflow and accepted outcomes are distinct.
+- RX writes a 4-byte header: receive status (PRX, plus group-address bit
+  for broadcast), next page, low/high byte count (frame plus FCS, no
+  header). Append IEEE reflected CRC-32 FCS little endian; wrap bytes
+  at PSTOP to PSTART. CURR advances by ceil((frame length + 8)/256).
+  The boundary page and potential next-header page remain guest-owned:
+  reject if the required next page reaches BNRY. No packet bytes or
+  CURR change on rejection. This conservative guard is intentional.
+- PRX, RXE and OVW latch in ISR with existing mask/W1C semantics.
+  The overflow reference permits retry after the guest frees pages and
+  clears OVW; actual DP8390 recovery/loopback/overrun procedure and
+  receive error counters are not modeled.
+- CR=0x26 (started, page zero, TXP, remote-DMA abort selection) submits
+  a TX only when no earlier TX or remote DMA is active. TPSR/TBCR
+  must describe a complete bounded frame within the TX partition.
+  A backend receives a snapshot and monotonically increasing ticket;
+  guest writes cannot change accepted bytes. CR.TXP remains visible
+  until matching completion. A success sets TSR.PTX and ISR.PTX,
+  a failure TSR.ABT and ISR.TXE. Duplicate/wrong/stale completions
+  are ignored. STOP and reset cancel the pending snapshot; reset
+  does not recycle tickets. No physical transmission acknowledgement
+  or timing is implied by the offline completion.
+- A single atomic ownership event is modeled at a time. Future RTL
+  must implement SRAM port arbitration, backpressure and reset/drain
+  behavior explicitly; ticket width/wrap must be bounded by protocol.
+
+Tests: `python3 Tools/test_atlas_ne2000_frames.py` uses known FCS
+fixture, transmit boundary/length/stale-ticket checks, receive wrap,
+filtering, overflow and busy rejection, and 1,000 full-RAM comparison
+cases across all 10x10 CURR/BNRY page combinations and ten frame-length
+edge values. The previous probe/DMA suite remains independent.
+No live eth0, RAM/MMIO access, NIC RTL or network connection is added.

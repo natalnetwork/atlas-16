@@ -1022,3 +1022,11 @@ consecutive and rejected DMA, descriptor boundaries and no alias.
 9 memory-map and 12 Hack reference tests PASS. Genuine TX/RX rings,
 CRC/collision behavior, RTL and full ISA-compatibility are absent,
 explicitly not a NIC hardware pass.
+
+### M6n1b — bounded offline packet ownership
+RED missing frame extension. GREEN 9 frame tests (1,000 ring
+position/length combinations, complete 16 KiB SRAM comparison on
+every RX attempt; independent bitwise FCS fixture), 8 existing
+probe/DMA tests. RX wrap/filter/length/overflow/remote-DMA exclusion;
+TX partition, snapshot, duplicate/stale/reset/stop completion and
+interrupt checks. Atomic host model only, no RTL/eth0.

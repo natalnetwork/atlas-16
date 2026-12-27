@@ -319,3 +319,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Prioritize NE2000/DP8390 compatible FPGA NIC; existing HPS
   Ethernet is the future frame backend, separate modern SSH/TLS.
 - First strict offline probe, PROM, DMA/IRQ reference and tests.
+
+- M6n1b: add deterministic NE2000 RX ring and TX ownership reference
+  with FCS, wrapped page layout, atomic overflow and completion tests.

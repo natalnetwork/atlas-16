@@ -124,3 +124,11 @@ interface), with the HPS Ethernet backend instead of real ISA card,
 Token Ring hardware or a purely high-level socket proxy. Native
 AtlasOS driver/network stack, with modern HPS cryptography as a
 separate service. Preserve Classic and existing IRQ ABI.
+
+### M6n1b bounded frame semantics
+Use FCS-free untagged frame snapshots (60–1514 bytes) at the host
+boundary; receive ring generates the FCS and packet header. Protect
+BNRY and next-header page, reject overflow atomically; use nonreused
+TX completion tokens across STOP/reset. Deliberately model exact
+unicast/broadcast and monitor instead of unsupported filters until
+verified. Keep offline reference independent of physical integration.

@@ -252,3 +252,12 @@ duplicated station PROM, aligned little-endian word transfers and
 byte mode, interrupts, abort and strict out-of-range rejection.
 See Spec/atlas_ne2000_v1.md. TX/RX rings and synthesizable RTL remain
 future work, with no live interface or MMIO changes.
+
+### M6n1b packet SRAM and frame boundary
+The NIC has an independent 16 KiB SRAM; its logical TX partition
+precedes the page-bounded RX ring. The bounded RX producer conserves
+guest-owned pages and appends the Ethernet FCS; the HPS endpoint
+will transport only complete FCS-free frame snapshots. TX retains
+ownership until a matching completion or explicit cancellation.
+Remote DMA and packet SRAM arbitration will be explicit in RTL.
+This reference is offline and retains the full system timing gate.
