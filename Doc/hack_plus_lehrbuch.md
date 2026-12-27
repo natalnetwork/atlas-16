@@ -6499,14 +6499,14 @@ Fehler, nicht fremde Registerwerte.
 | 0x1F | Registerreset, 0 lesen | ACK/no-op | gleich | 0 |
 
 Tx-Register und MAR sind Speicherplätze, kein Nachweis einer
-Sende- oder Multicastfunktion. RSR/CURR sind jetzt echte Register. Auch RXE/OVW können
-im isolierten Registerblock publiziert werden; ihre Anbindung
-an die Empfangsentscheidungen sowie TXP stehen noch aus.
+Sende- oder Multicastfunktion. RSR/CURR sind jetzt echte Register. Auch RXE/OVW werden
+im zusammengesetzten lokalen Empfangspfad veröffentlicht.
+TXP und die Anbindung an die Außenwelt stehen noch aus.
 
 | Register | Implementierte Bits |
 |---|---|
 | CR | Bit0 STOP, Bit1 START (genau eins), Bit2 TXP im RTL nicht unterstützt; [5:3] DMA-Befehl, [7:6] Seite 0/1 |
-| ISR / IMR | Bit0 PRX; Bit1 PTX (geplant); Bit2 RXE (isolierter Registerblock); Bit3 TXE (geplant); Bit4 OVW (isolierter Registerblock); Bit5 CNT (kein Zählerereignis implementiert); Bit6 RDC; Bit7 RST nur ISR Status |
+| ISR / IMR | Bit0 PRX; Bit1 PTX (geplant); Bit2 RXE; Bit3 TXE (geplant); Bit4 OVW; Bit5 CNT (kein Zählerereignis implementiert); Bit6 RDC; Bit7 RST nur ISR Status |
 | DCR | Bit0 Wortbreite (0 Byte / 1 Wort); Bits1 und 4 nicht erlaubt (Byte-Order-Reversal, Auto-Init); andere Bits gespeichert, keine weitere Funktion versprochen |
 | RCR (RX-Option) | Bit2 AB Broadcast; Bit5 MON Monitor/drop; restliche Bits abgelehnt |
 | RSR | 0x01 Einzeladresse, 0x21 Broadcast nach gültigem Commit; 0 nach Reset oder RXE; OVW verändert RSR nicht |
@@ -6679,10 +6679,31 @@ Rückleseumlauf nach jedem Frame). Absichtlicher Abbruch,
 Filter-/Geometrieänderung vor Lease und Reset bei
 gehaltenem Fehler sind abgedeckt.
 
-Die reale Frontend-Anbindung dieses optionalen Pfads
-steht noch aus: bisher liefert der zusammengesetzte
-Empfangspfad verworfene Frames nur als internen Abschlusscode,
-nicht als neue Gast-Status-/IRQ-Bits.
+Diese Verbindung ist jetzt auch im
+[zusammengesetzten RX-Frontend](../Hardware/atlas_ne2000_rx_frontend.sv)
+hergestellt. Der Quellabbruch erhält sein eigenes
+Flipflop; zusammen mit dem Timeout-Latch unterscheidet es
+absichtlichen Abbruch von tatsächlichem fehlerhaftem
+Empfang. Die Wartefrist für den exklusiven SRAM-Zugriff
+gilt jetzt auch für gefilterte oder fehlerhafte Ergebnisse.
+Ein späteres STOP vor der Lease verwirft den Auftrag.
+Nur ein fehlerhaftes Frame in einem gültigen Ring löst RXE
+aus, nur Platzmangel nach erfolgreichem Eingabe-/Filtertest
+OVW. Filterung, Abbruch, Timeout, ungültige Geometrie und
+veränderte Filterparameter lösen keinen Empfangsfehler aus.
+Die tatsächlichen ISR-Bits bleiben über aufeinanderfolgende
+Frames bis zu ihrer jeweiligen W1C-Quittierung gesetzt;
+die IMR bestimmt, ob ein lokaler IRQ entsteht.
+
+Der Produktionspfad hat 72 Offline-Frames mit 1.921.619
+Prüfungen einschließlich vollständigem 16-KiB-Rücklesen
+nach jedem Frame bestanden. Bewusst enthalten sind
+abgebrochene und verzögerte Frames, ungültige Ringgeometrie
+nach Start, Monitor, konkurrierende Gast-DMA sowie
+aufeinanderfolgende PRX/OVW/RXE-Ereignisse ohne Reset.
+Die Testdateien [Python-Referenz und Vektoren](../Tools/test_ne2000_rx_frontend.py)
+und [RTL-Testbench](../Hardware/tb_ne2000_rx_frontend.sv)
+zeigen die reproduzierbaren Prüfbedingungen.
 Die MMIO-Integration und IRQ-Zuteilung,
 der HPS-Transport und native Protokolle müssen erst
 implementiert und getestet werden. Die existierenden
@@ -6736,10 +6757,10 @@ einzigen freien Page-Abstand wird sogar ein
 einseitiger Frame verworfen, denn der nächste Header
 dürfte nicht auf BNRY liegen. Diese konservative
 Schutzregel ist bewusst strenger als manche Treiber-
-Interpretation. OVW ist im Python-Referenzmodell gesetzt, und
-der neue RTL-Registerblock kann das Bit isoliert veröffentlichen.
-Der zusammengesetzte Empfangspfad meldet den Überlauf bisher
-nur intern; dessen OVW-Verbindung ist der nächste Schritt. Die konkreten Fixture-Bytes und Erwartungen
+Interpretation. OVW wird sowohl im Python-Referenzmodell als
+auch im zusammengesetzten RTL-Empfangspfad gesetzt;
+kein CURR- oder RSR-Wechsel und keine Paket-SRAM-Änderung
+folgen aus diesem Überlauf. Die konkreten Fixture-Bytes und Erwartungen
 stehen in [test_atlas_ne2000_frames.py](../Tools/test_atlas_ne2000_frames.py).
 Test nur offline; keine Ethernet-Verbindung oder echte NIC
 erforderlich.

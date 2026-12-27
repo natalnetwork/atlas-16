@@ -196,3 +196,7 @@ MMIO entry or IRQ source allocated.
 M6n1c3c2b2a: opt-in writer now drives leased RXE/OVW in tested
 standalone stage/writer/probe fixture. Production frontend still
 default disabled. No actual Atlas address or IRQ assignment.
+
+M6n1c3c2b2b: production local RX frontend now publishes relative
+ISR.PRX/RXE/OVW and RSR with actual guest-port semantics. Candidate
+Atlas aperture 0x6500..0x651F and global IRQ stay unallocated.

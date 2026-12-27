@@ -188,3 +188,12 @@ malformed before filter, stale filter before filtered/accepted,
 overflow only for valid accepted frame. A stale filtered packet
 is dropped (result 4), never reconstructed from missing data.
 Trusted internal errors do not misrepresent malformed Ethernet.
+
+### M6n1c3c2b2b — composed source reason and bounded claim
+Distinguish intentional source abort and idle timeout from wire
+malformation at their actual receiving edge. Initial descriptor
+rejection unchanged. Apply blocked-claim limit to every
+nonsuppressed stage outcome, not only accepted payload. Keep
+source completion separate from sticky guest events and preserve
+real W1C/IRQ semantics across consecutive frames. TX and external
+address routing remain separate.

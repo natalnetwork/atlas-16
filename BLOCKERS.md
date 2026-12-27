@@ -314,3 +314,8 @@ Wire scheduler fault suppression before stage result, fault
 valid/ready/kind and claim timers for all new claimant results.
 Then real ingress rejection/CPU status/IRQ verification;
 no external endpoint, address/global IRQ or timing release.
+
+M6n1c3c2b2b closes local RX status/scheduler integration for
+supported frame subset. No TX engine yet, no HPS frame
+transport, no Atlas MMIO or global IRQ assignment, no real
+Ethernet. Full-system physical timing remains separate.

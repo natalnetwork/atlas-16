@@ -391,3 +391,10 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Hold leased RXE/OVW through actual register-bank handshake.
   Fault-enabled writer fixture tests exact status and SRAM;
   existing production frontend remains disabled until next step.
+
+### M6n1c3c2b2b — composed receive path with actual fault publication
+- Enable and wire optional fault writer in production local frontend.
+- Distinguish intentional abort/timeout from malformed wire input,
+  bound claim wait for every nonsuppressed stage outcome.
+- Verify cumulative actual CURR/RSR/ISR/IRQ/W1C and full SRAM
+  across receive success, overflow, malformed, filter and cancellation.

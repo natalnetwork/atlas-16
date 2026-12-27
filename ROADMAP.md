@@ -235,3 +235,10 @@ M6n1c3c2b2b wire all fault signals/enable, stable explicit source
 abort/timeout discrimination, bounded claim counter for every
 non-suppressed staged outcome, actual frontend differential
 and CPU-visible status tests. Then TX.
+
+M6n1c3c2b2b: production composed local RX ingress with fault
+policy verified. Next M6n1c4 TX snapshot: validate configured
+TPSR/TBCR range below PSTART and 60..1514-byte FCS-free frame;
+exclusive packet SRAM ownership, immutable staged bytes,
+token/cancellation and real PTX/TXE/TSR publication. Keep
+external endpoint and Atlas IRQ/MMIO mapping separate.

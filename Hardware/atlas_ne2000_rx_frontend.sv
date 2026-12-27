@@ -20,7 +20,8 @@ module atlas_ne2000_rx_frontend #(
     // 0 malformed/explicit source abort, 1 filtered, 2 invalid geometry,
     // 3 overflow, 4 stale filter, 5 canceled/claim timeout, 6 I/O error,
     // 7 committed, 8 stopped at descriptor, 9 busy at descriptor,
-    // 10 source idle timeout. No RXE/OVW publication yet.
+    // 10 source idle timeout. Actual malformed/overflow publish RXE/OVW
+    // only inside the exclusive drained lease; intentional abort/timeout do not.
     output logic [3:0] done_result,
     input logic req_valid,req_write,req_word,
     input logic [4:0] req_port,
@@ -38,7 +39,7 @@ module atlas_ne2000_rx_frontend #(
     localparam integer SW=$clog2(SOURCE_LIMIT+1),CW=$clog2(CLAIM_LIMIT+1);
     logic [SW-1:0] source_count;
     logic [CW-1:0] claim_count;
-    logic receiving,stop_seen,source_timed_out,ever_owned;
+    logic receiving,stop_seen,source_timed_out,source_aborted,ever_owned;
     logic [47:0] saved_mac;
     logic saved_ab,saved_mon;
 
@@ -50,6 +51,8 @@ module atlas_ne2000_rx_frontend #(
     wire [15:0] frame_addr;
     wire [7:0] frame_wdata,frame_rdata;
     wire commit_valid,commit_ready;
+    wire fault_valid,fault_ready;
+    wire [1:0] fault_kind;
     wire [7:0] commit_next_page,commit_status;
     wire [15:0] commit_count;
     wire stage_start_ready,stage_byte_ready,stage_valid,stage_ready;
@@ -78,6 +81,10 @@ module atlas_ne2000_rx_frontend #(
     assign byte_ready=!rst&&receiving_active&&stage_byte_ready;
     wire claim_expired=claim_count>=CW'(CLAIM_LIMIT);
     wire cancel_pending=stop_seen||!rx_started||claim_expired;
+    // The stage uses result 0 for both malformed input and intentional
+    // abort. Keep the explicit source reason until writer consumption.
+    // STOP takes precedence in done_result; no error event for cancellation.
+    wire suppress_fault=source_aborted||source_timed_out||stop_seen||!rx_started;
 
     atlas_ne2000_rx_stage stage(.clk(clk),.rst(rst),.abort_frame(stage_abort),
         .start_valid(start_fire&&admission_ok),.start_ready(stage_start_ready),.start_len(start_len),
@@ -87,8 +94,8 @@ module atlas_ne2000_rx_frontend #(
         .receive_status(stage_status),.fcs(stage_fcs),.read_req(stage_read_req),.read_index(stage_read_index),
         .read_ready(stage_read_ready),.read_valid(stage_read_valid),.read_error(stage_read_error),.read_byte(stage_read_byte));
 
-    atlas_ne2000_rx_writer writer(.clk(clk),.rst(rst),
-        .suppress_fault(1'b0),.fault_valid(),.fault_kind(),.fault_ready(1'b0),
+    atlas_ne2000_rx_writer #(.ENABLE_FAULT(1)) writer(.clk(clk),.rst(rst),
+        .suppress_fault(suppress_fault),.fault_valid(fault_valid),.fault_kind(fault_kind),.fault_ready(fault_ready),
         .stage_valid(stage_valid),.stage_ready(stage_ready),.stage_result(stage_result),
         .stage_len(stage_len),.stage_status(stage_status),.stage_fcs(stage_fcs),
         .stage_read_req(stage_read_req),.stage_read_index(stage_read_index),
@@ -114,7 +121,7 @@ module atlas_ne2000_rx_frontend #(
         .frame_req_valid(frame_req_valid),.frame_req_ready(frame_req_ready),
         .frame_req_write(frame_req_write),.frame_addr(frame_addr),.frame_wdata(frame_wdata),
         .frame_rsp_valid(frame_rsp_valid),.frame_rsp_error(frame_rsp_error),.frame_rdata(frame_rdata),.frame_rsp_ready(frame_rsp_ready),
-        .frame_fault_valid(1'b0),.frame_fault_kind(2'd1),.frame_fault_ready(),.frame_commit_valid(commit_valid),.frame_commit_ready(commit_ready),
+        .frame_fault_valid(fault_valid),.frame_fault_kind(fault_kind),.frame_fault_ready(fault_ready),.frame_commit_valid(commit_valid),.frame_commit_ready(commit_ready),
         .frame_commit_next_page(commit_next_page),.frame_commit_status(commit_status),.frame_commit_count(commit_count),
         .rx_pstart(pstart),.rx_pstop(pstop),.rx_bnry(bnry),.rx_curr(curr),
         .rx_station_mac(station_mac),.rx_allow_broadcast(allow_broadcast),.rx_monitor(monitor),.rx_started(rx_started));
@@ -126,11 +133,11 @@ module atlas_ne2000_rx_frontend #(
     always_ff @(posedge clk)begin
         if(rst)begin
             state<=IDLE;reject_result<=0;source_count<=0;claim_count<=0;
-            receiving<=0;stop_seen<=0;source_timed_out<=0;ever_owned<=0;
+            receiving<=0;stop_seen<=0;source_timed_out<=0;source_aborted<=0;ever_owned<=0;
             saved_mac<=0;saved_ab<=0;saved_mon<=0;
         end else case(state)
             IDLE:if(start_fire)begin
-                source_count<=0;claim_count<=0;stop_seen<=0;source_timed_out<=0;ever_owned<=0;
+                source_count<=0;claim_count<=0;stop_seen<=0;source_timed_out<=0;source_aborted<=0;ever_owned<=0;
                 if(!admission_ok)begin
                     receiving<=0;state<=REJECT;
                     reject_result<=!rx_started?4'd8:!frame_begin_ready?4'd9:4'd2;
@@ -145,12 +152,13 @@ module atlas_ne2000_rx_frontend #(
                 // a later START cannot resurrect the staged descriptor.
                 if(!ever_owned&&!writer_done_valid&&!rx_started)stop_seen<=1;
                 if(receiving_active)begin
+                    if(abort_frame)source_aborted<=1;
                     if(source_expire&&!abort_frame&&rx_started&&!stop_seen)source_timed_out<=1;
                     if(byte_ready&&byte_valid)source_count<=0;
                     else if(source_count<SW'(SOURCE_LIMIT))source_count<=source_count+1'b1;
                 end
                 if(stage_valid)receiving<=0;
-                if(stage_valid&&stage_result==2&&!ever_owned&&!frame_begin_ready&&claim_count<CW'(CLAIM_LIMIT))
+                if(stage_valid&&!(stage_result==0&&suppress_fault)&&!ever_owned&&!frame_begin_ready&&claim_count<CW'(CLAIM_LIMIT))
                     claim_count<=claim_count+1'b1;
                 if(writer_done_valid&&writer_done_ready)begin state<=IDLE;receiving<=0;end
             end

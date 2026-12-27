@@ -1379,3 +1379,37 @@ and timer unique-case warnings; no physical networking/Quartus.
 Book audit 220 local links, 37 Mermaid basic structures.
 Real frontend still uses default-disabled writer and fault ties
 pending the bounded claim and source suppression integration.
+
+## 2026-12-27 — M6n1c3c2b2b production local receive fault composition
+
+RED actual prior frontend failed CPU ISR expectation for OVW,
+port 07 expected 0x10 returned 0. GREEN 72 frames /
+1,921,619 checks, 1,179,648 packet SRAM bytes via actual CPU
+remote-DMA (full 16KiB per frame). All earlier success, wrap,
+full data, initial admission and reset fixtures retained.
+New malformed/filtered claim timeout/recovery, idle timeout
+and explicit abort with active DMA (no fault), STOP after
+staging, stale-filter/invalid current geometry precedence,
+monitor filter vs malformed, abort coincident descriptor
+ignored before source active, reset held error result, and
+back-to-back unicast/broadcast/OVW/RXE with actual cumulative
+ISR/RSR/CURR, masked IRQ and independent W1C. No packet
+mutation on wire rejection, source completion held/exclusive.
+Five RTL mutants rejected by actual assertions: disable
+fault writer, omit abort suppression, omit timeout suppression,
+only accepted stage claims counted (bounded completion fails),
+and remove sticky STOP latch.
+
+Fresh prior probe 75,832/268,969, frame172145, planner129944,
+stage432/521385, default writer37/1054463, actual success
+publication37/1058388 plus 85 success guard and 65,748
+fault guard, optional writer51/1406373 PASS. Generic Yosys
+default/frame/RX-enabled probe, stage and production composed
+frontend: check -assert, two 8192x8 lanes and 1514x8 stage
+unchanged, each one clocked read/write; no latches. Python
+NIC 8/9, Hack12 and map9, full Tools/test_hack_rtl.py exit0.
+Existing Icarus constant-select/unique-case warnings. Book
+structure 223 local links, 37 Mermaid basic structures.
+Local offline RX subset verified, not a physical network,
+TX implementation, HPS endpoint, Atlas MMIO/global IRQ
+or full-system timing release.

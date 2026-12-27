@@ -346,3 +346,14 @@ uses the actual new guard with a stable FAULT state until ack;
 no packet byte transfer occurs on these outcomes. CPU register
 faults are verified in the integrated writer fixture, not yet
 wired in the production frontend. Default writer behavior kept.
+
+### M6n1c3c2b2b — complete composed local ingress fault policy
+
+Production NIC ingress enables the opt-in fault writer and wires
+its exclusive drained-lease handshake to actual ISR/RSR.
+Intentional abort and idle timeout labeled separately from wire
+malformation; STOP remains sticky preclaim. Bounded claim timer
+applies every nonsuppressed outcome, including malformed and filtered.
+Actual ring/filter recheck inside ownership; RXE only valid
+leased malformed, OVW only capacity rejection after filter.
+No external endpoint, live Ethernet or Atlas MMIO/global IRQ.

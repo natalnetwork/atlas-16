@@ -17,6 +17,7 @@ module tb_ne2000_rx_frontend;
     always #5 clk=~clk;
     integer checks=0,frames=0,i,j,k,f,n,rows,len,expect_result,expect_next,expect_status,expect_count,flags;
     integer a,b,c,d,byte_count,addr,commits=0,writes=0,reads=0,terminal_wait;
+    integer prior_rsr=0,prior_isr=0,want_rsr,want_isr,event_bits;
     logic [7:0] payload [0:1514],expected_ram [0:16383],expected_packet[0:1521];
     string vectors;
     task ck(input logic good,input string msg);
@@ -28,7 +29,7 @@ module tb_ne2000_rx_frontend;
         @(negedge clk);req_valid=1;req_write=wr;req_word=word_mode;req_port=port;req_wdata=data;rsp_ready=0;
         #1;ck(req_ready,"CPU port readiness");tick();
         while(!rsp_valid)tick();
-        ck(!rsp_error&&rsp_rdata===want&&!dut.frame_owned,"CPU port response");
+        ck(!rsp_error&&rsp_rdata===want&&!dut.frame_owned,$sformatf("CPU port response port=%h wr=%b want=%h got=%h err=%b",port,wr,want,rsp_rdata,rsp_error));
         @(negedge clk);req_valid=0;rsp_ready=1;tick();ck(!rsp_valid,"response drained");
         @(negedge clk);rsp_ready=0;
     endtask
@@ -36,11 +37,11 @@ module tb_ne2000_rx_frontend;
         cpu(0,0,31,0,0);
         cpu(1,0,0,16'h21,0);
         cpu(1,0,1,16'(a),0);
-        cpu(1,0,2,16'(b),0);cpu(1,0,3,(flags&4)?16'(d):16'(c),0);cpu(1,0,12,4,0);
+        cpu(1,0,2,16'(b),0);cpu(1,0,3,(flags&4)?16'(d):16'(c),0);cpu(1,0,12,(flags&262144)?16'h20:16'h04,0);
         cpu(1,0,0,16'h61,0);
         cpu(1,0,1,2,0);cpu(1,0,2,8'h41,0);cpu(1,0,3,8'h54,0);
         cpu(1,0,4,8'h16,0);cpu(1,0,5,0,0);cpu(1,0,6,1,0);cpu(1,0,7,16'(d),0);
-        cpu(1,0,0,16'h22,0);cpu(1,0,15,(frames%2),0);
+        cpu(1,0,0,16'h22,0);cpu(1,0,15,(frames%2)?16'h15:0,0);
     endtask
     task descriptor(input [15:0] address,count,input bit write_op);
         cpu(1,0,14,1,0);cpu(1,0,8,{8'b0,address[7:0]},0);cpu(1,0,9,{8'b0,address[15:8]},0);
@@ -49,17 +50,18 @@ module tb_ne2000_rx_frontend;
     endtask
     task send_payload;
         @(negedge clk);start_valid=1;start_len=len;
+        if(flags&2097152)abort_frame=1;
         if(flags&4096)begin req_valid=1;req_write=0;req_word=0;req_port=0;req_wdata=0;end
         #1;ck(start_ready,"descriptor accepted");
         if(flags&4096)ck(req_ready,"CPU takes coincident request");
-        tick();@(negedge clk);start_valid=0;
+        tick();@(negedge clk);start_valid=0;abort_frame=0;
         if(flags&4096)begin
             req_valid=0;#1;ck(rsp_valid&&!rsp_error&&rsp_rdata==16'h22,"CPU wins admission race");
             rsp_ready=1;tick();@(negedge clk);rsp_ready=0;
         end
         // A stopped, busy, invalid geometry or invalid length descriptor
         // produces a completion without accepting any payload.
-        if(expect_result==8||expect_result==9||expect_result==2||len<60||len>1514)begin
+        if(expect_result==8||expect_result==9||(expect_result==2&&!(flags&65536))||len<60||len>1514)begin
             byte_valid=1;byte_data=8'hee;#1;ck(!byte_ready,"reject descriptor before payload");tick();
             @(negedge clk);byte_valid=0;
         end else begin : send_loop
@@ -71,6 +73,7 @@ module tb_ne2000_rx_frontend;
                     end
                     if(flags&(2|2048))descriptor(16'h4000,16'd2,0);
                     if(flags&4)cpu(1,0,3,16'(c),0);
+                    if(flags&65536)cpu(1,0,3,16'h40,0);
                     if(flags&1024)begin repeat(63)tick();@(negedge clk);end
                     if(flags&8)begin repeat(67)tick();@(negedge clk);disable send_loop;end
                     if(flags&32)begin cpu(1,0,0,16'h21,0);cpu(1,0,0,16'h22,0);disable send_loop;end
@@ -127,13 +130,17 @@ module tb_ne2000_rx_frontend;
             @(negedge clk);addr=d<<8;writes=0;reads=0;commits=0;
             if(flags&32768)begin
                 cpu(1,0,7,8'h40,0); // clear prior DMA completion only
-                cpu(0,0,12,0,1); // prior RSR retained, no reset
+                cpu(0,0,12,0,16'(prior_rsr)); // prior RSR retained, no reset
                 cpu(1,0,0,16'h62,0);cpu(0,0,7,0,16'(d));cpu(1,0,0,16'h22,0);
-            end else configure();
+                cpu(1,0,3,16'(c),0);
+            end else begin configure();prior_rsr=0;prior_isr=0;end
+            event_bits=expect_result==7?1:expect_result==3?16:expect_result==0&&!(flags&512)?4:0;
+            want_isr=prior_isr|event_bits;
+            want_rsr=event_bits==1?expect_status:event_bits==4?0:prior_rsr;
             if(flags&128)descriptor(16'h4000,16'd2,0);
             if(flags&256)cpu(1,0,0,16'h21,0);
             send_payload();
-            if(flags&2048)cpu(1,0,0,16'h22,0); // claim recovers within timeout
+            if(flags&(2048|131072))cpu(1,0,0,(flags&131072)?16'h21:16'h22,0); // claim recovers within timeout
             terminal_wait=0;
             while(!done_valid&&!((flags&64)&&writes==3))begin
                 tick();terminal_wait=terminal_wait+1;
@@ -147,13 +154,15 @@ module tb_ne2000_rx_frontend;
                 rst=1;tick();@(negedge clk);rst=0;#1;
                 ck(!dut.frame_owned&&!done_valid&&start_ready&&!irq,"shared reset discards partial ingress");
                 cpu(1,0,0,16'h22,0);
-            end else if(flags&16384)begin
-                ck(done_valid&&done_result==7&&commits==1&&writes==byte_count,"completed before shared reset");
+            end else if(flags&(16384|524288))begin
+                ck(done_valid&&done_result==expect_result&&commits==(expect_result==7)&&writes==byte_count,"completed before shared reset");
                 rst=1;tick();@(negedge clk);rst=0;#1;
                 ck(!dut.frame_owned&&!done_valid&&start_ready&&!irq,"held result reset");
-                cpu(1,0,0,16'h22,0);
+                cpu(0,0,7,0,16'h80);cpu(0,0,12,0,0);
+                cpu(1,0,0,16'h22,0);prior_rsr=0;prior_isr=0;
             end else begin
                 ck(done_valid&&done_result==expect_result,"terminal result");
+                ck(irq==((want_isr!=0)&&((flags&32768)!=0||(frames%2)!=0)),"actual masked IRQ at completion");
                 ck(commits==(expect_result==7),"publication policy");
                 ck(writes==byte_count,"exact writes or no mutation");
                 if(expect_result==7)ck(reads==len,"all frame bytes read");
@@ -164,12 +173,18 @@ module tb_ne2000_rx_frontend;
                 ck(!start_ready,"cannot replace result in same edge");tick();
                 @(negedge clk);start_valid=0;done_ready=0;#1;ck(!done_valid&&start_ready,"reusable");
                 // Abort deliberately busy DMA, or leave stopped state.
-                if(flags&(2|128|256))cpu(1,0,0,16'h22,0);
+                if(flags&(2|128|256|131072))cpu(1,0,0,16'h22,0);
                 cpu(1,0,0,16'h62,0);cpu(0,0,7,0,expect_result==7?16'(expect_next):16'(d));
-                cpu(1,0,0,16'h22,0);cpu(0,0,12,0,expect_result==7?16'(expect_status):0);
-                cpu(0,0,7,0,expect_result==7?1:0);
-                cpu(1,0,15,1,0);ck(irq==(expect_result==7),"IRQ masked then enabled");
-                cpu(1,0,7,1,0);ck(!irq,"PRX W1C");
+                cpu(1,0,0,16'h22,0);cpu(0,0,12,0,16'(want_rsr));
+                cpu(0,0,7,0,16'(want_isr));
+                cpu(1,0,15,16'h15,0);ck(irq==(want_isr!=0),"IRQ masked then enabled");
+                cpu(1,0,7,2,0);ck(irq==(want_isr!=0),"unrelated ACK does not clear receive events");
+                prior_rsr=want_rsr;prior_isr=want_isr;
+                if(!(flags&1048576))begin
+                    cpu(1,0,7,1,0);prior_isr=prior_isr&~1;ck(irq==(prior_isr!=0),"PRX W1C independent");
+                    cpu(1,0,7,16,0);prior_isr=prior_isr&~16;ck(irq==(prior_isr!=0),"OVW W1C independent");
+                    cpu(1,0,7,4,0);prior_isr=prior_isr&~4;ck(!irq,"RXE W1C independent");
+                end
             end
             abort_frame=0;descriptor(16'h4000,16'h4000,0);
             for(i=0;i<8192;i=i+1)cpu(0,1,16,0,{expected_ram[2*i+1],expected_ram[2*i]});

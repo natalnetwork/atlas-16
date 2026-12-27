@@ -932,3 +932,16 @@ frame. Actual source abort, stale/changed geometry/filter,
 overflow and reset while fault held covered. Default writer and
 production frontend still disabled. Next c2b2b real bounded
 frontend integration.
+
+## 2026-12-27 — M6n1c3c2b2b composed NE2000 receive fault path
+
+Enabled actual fault writer within production frontend; source
+abort/timeout discrimination, STOP precedence, bounded claim
+for malformed and filtered frames too. Actual ISR.RXE/OVW and
+RSR updated within drained lease, no guest fault effects on
+suppressed/canceled/stale/filtered/invalid-ring outcomes.
+72 offline frames / 1,921,619 checks and full 16-KiB guest
+packet-SRAM reread per frame, cumulative register/IRQ/W1C,
+monitor, contention, reset and restart. Local receive engine
+complete for this supported subset; TX, host transport, Atlas
+CPU/IRQ integration, physical timing/execution remain.

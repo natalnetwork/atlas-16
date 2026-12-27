@@ -715,3 +715,64 @@ inactive. Next c2b2b wires both sides and extends the bounded
 claim timer and source-abort/timeout discriminator to the real
 frontend. No external, CPU-address/IRQ allocation or physical
 network change.
+
+## M6n1c3c2b2b: production RX fault path composed
+
+The single-clock production frontend now selects ENABLE_FAULT=1
+and connects writer fault-valid/ready/kind to the actual NIC
+probe. The complete receive operation is inside the local
+stage/writer/probe composition. No HPS endpoint, real Ethernet,
+Atlas MMIO or global IRQ assigned.
+
+At descriptor acceptance the real NIC checks stopped, actual
+lease-ready (CPU request, active DMA or held CPU response wins),
+then current ring validity. These initial rejections consume
+no data and generate no receive events. If admitted, the
+frontend captures the actual filter and receives/decides the
+frame. The explicit source-aborted latch is set only while
+receiving active and the abort input is asserted. The existing
+source idle-timeout latch is separate. Both suppress malformed
+status if that is why the stage ended; STOP/reset-port stop
+takes precedence and remains sticky until source completion.
+An abort coincident with an initial descriptor but before the
+source is active does not abort the new descriptor. An abort
+after staging / exclusive acquisition cannot retract a packet.
+
+For all nonsuppressed stage outcomes, count consecutive
+blocked lease-admission edges up to CLAIM_WAIT_CYCLES (default
+4096, minimum 1). The bound now includes malformed/filtered
+stage results, not only accepted ones. When the bound expires,
+cancel before ownership without publishing an event; if a
+lease becomes ready within the bound, continue. Intentional
+abort and source timeout bypass claim, even with active DMA.
+A malformed stage must still revalidate actual ring geometry
+inside the lease before setting RXE. Filter changes reject
+both previously filtered and previously accepted packets;
+overflow is evaluated only after valid frame and filter.
+No external backpressure on the drained in-lease fault/commit
+path; the frontend holds final completion until source
+ready and cannot accept a replacement on that same edge.
+
+| Source terminal result | Guest event / RSR |
+|---|---|
+| 0 malformed descriptor/length/LAST | RXE / 0, valid leased ring required |
+| 0 explicit source abort | none / unchanged |
+| 1 filtered | none / unchanged |
+| 2 invalid geometry at either decision | none / unchanged |
+| 3 overflow | OVW / unchanged |
+| 4 stale filter | none / unchanged |
+| 5 cancelled / claim timeout | none / unchanged |
+| 6 internal I/O error | none / unchanged |
+| 7 committed | PRX / 0x01 or 0x21, advances CURR |
+| 8 stopped at descriptor | none / unchanged |
+| 9 busy at descriptor | none / unchanged |
+| 10 source idle timeout | none / unchanged |
+
+ISR is sticky across successive packets; mask only gates
+IRQ, W1C independently clears each bit. A wire receive
+fault never mutates SRAM or CURR; I/O error may leave
+uncommitted free-ring data as documented before. Shared
+reset clears controller state and held completion, not SRAM.
+This is a local offline receive path, not physical network
+validation. TX snapshot/completion, host frame transport
+and Atlas CPU address/global IRQ integration are next.
