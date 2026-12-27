@@ -234,3 +234,8 @@ Full fit: actual Quartus syntax errors on four inline genvar modules
 and IRQ conditional comb-loop variable patched. Behavioral tests
 pass; await actual complete recompile and reports. Do not ignore
 unrecognized async_reg warnings without Fitter/CDC review.
+
+M3h5g: Full design fits, but system setup -4.627 ns and pixel
+setup -1.752 ns at slow corners; targeted post-fit paths required.
+Verify clock routing, remaining sector RAM mapping and real
+setup/hold after any changes. Do not mask timing or load this SOF.

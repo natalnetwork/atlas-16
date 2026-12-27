@@ -35,10 +35,10 @@ module atlas_sector_transport (
         E_CANCEL=5,E_UNCERTAIN=6,E_EXHAUSTED=7;
     typedef enum logic [2:0] {IDLE,STAGE,QUEUED,CLAIMED,DONE,FAIL} state_t;
     state_t state;
-    logic [15:0] ram[0:255];
+    (* ramstyle = "M10K, no_rw_check" *) logic [15:0] ram[0:255];
     logic [255:0] cpu_seen,host_seen;
     logic [31:0] session,next_id;
-    logic [15:0] cpu_q,host_q;
+    logic [15:0] ram_q;
     wire match=host_session==req_session&&host_id==req_id;
     wire cancel_active=cpu_cmd_valid&&cpu_cmd==4&&(state==QUEUED||state==CLAIMED);
     assign busy=state==QUEUED||state==CLAIMED;
@@ -56,20 +56,21 @@ module atlas_sector_transport (
     assign host_action_ready=!rst&&!cancel_active&&match&&
         ((state==QUEUED&&host_action==0)||(state==CLAIMED&&(host_action==1||host_action==2)));
     assign host_arm_ready=!rst&&!armed&&state==IDLE&&!cpu_cmd_valid&&host_arm_session!=0;
-    assign cpu_rdata=cpu_rvalid?cpu_q:16'b0;
-    assign host_rdata=host_rvalid?host_q:16'b0;
+    assign cpu_rdata=cpu_rvalid?ram_q:16'b0;
+    assign host_rdata=host_rvalid?ram_q:16'b0;
     wire cpu_fire=cpu_io_valid&&cpu_io_ready;
     wire host_fire=host_io_valid&&host_io_ready;
-    // Single access per cycle by construction; synchronous read encourages
-    // embedded RAM inference rather than exposing asynchronous wide muxes.
-    always_ff @(posedge clk)begin
-        if(cpu_fire)begin
-            if(cpu_io_write)ram[cpu_index]<=cpu_wdata;
-            else cpu_q<=ram[cpu_index];
-        end else if(host_fire)begin
-            if(host_io_write)ram[host_index]<=host_wdata;
-            else host_q<=ram[host_index];
-        end
+    // CPU and host ownership states are mutually exclusive. Mux the
+    // request before the memory, rather than expressing two independent
+    // indexed read/write ports. Quartus sees one address, one read output,
+    // one write port; no simultaneous read/write value is observable.
+    wire ram_access=cpu_fire||host_fire;
+    wire [7:0] ram_addr=cpu_fire?cpu_index:host_index;
+    wire [15:0] ram_wdata=cpu_fire?cpu_wdata:host_wdata;
+    wire ram_write=ram_access&&(cpu_fire?cpu_io_write:host_io_write);
+    always @(posedge clk)begin
+        if(ram_write)ram[ram_addr]<=ram_wdata;
+        ram_q<=ram[ram_addr];
     end
     always_ff @(posedge clk)begin
         if(rst)begin

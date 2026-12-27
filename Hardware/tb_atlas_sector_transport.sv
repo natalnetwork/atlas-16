@@ -23,7 +23,10 @@ module tb_atlas_sector_transport;
     integer checks=0,i;
     reg [31:0] old_session,old_id;
     task ck(input logic yes,input string msg);begin checks=checks+1;if(yes!==1'b1)$fatal(1,"%s time=%t error=%h",msg,$time,error_code);end endtask
-    task tick;begin @(posedge clk);#1;end endtask
+    task tick;begin @(posedge clk);#1;
+        ck(!(crv&&hrv), "single shared SRAM cannot publish to both owners");
+        ck((crv||cd==0)&&(hrv||hd==0), "invalid owner read data zero");
+    end endtask
     task cpu_cmd(input[2:0] c,input[31:0] a);begin @(negedge clk);cv=1;cmd=c;lba=a;tick;@(negedge clk);cv=0;end endtask
     task arm(input[31:0] sess);begin @(negedge clk);hav=1;arm_session=sess;#1;ck(har,"arm accepted only idle/disarmed");tick;@(negedge clk);hav=0;ck(armed,"session armed");end endtask
     task cpu_write(input[7:0] index,input[15:0] value);begin @(negedge clk);civ=1;ciw=1;ci=index;cw=value;#1;ck(cr,"CPU stage permitted");tick;@(negedge clk);civ=0;end endtask
@@ -59,6 +62,15 @@ module tb_atlas_sector_transport;
         for(i=255;i>=0;i=i-1)h_write(8'(i),rp(8'(i)),old_session,old_id,1);
         h_write(128,rp(128),old_session,old_id,1);h_action(1,old_session,old_id,0,1);
         ck(done&&!error&&buffer_valid,"read publishes only complete data");for(i=0;i<256;i=i+1)cpu_read(8'(i),rp(8'(i)),1);
+        // Continuous CPU reads on adjacent clocks must not leak the other
+        // owner's previously sampled data or repeat a stale word.
+        @(negedge clk);civ=1;ciw=0;
+        for(i=0;i<256;i=i+1)begin
+            ci=8'(255-i);#1;ck(cr,"consecutive CPU request accepted");
+            tick;ck(crv&&cd===rp(ci)&&!hrv&&hd==0,"consecutive registered RAM data");
+            @(negedge clk);
+        end
+        civ=0;tick;ck(!crv&&cd==0,"read valid expires");
         cpu_cmd(0,0);cpu_read(0,0,0);
         // Missing data cannot be made complete by duplicate writes.
         cpu_cmd(2,1);claim;old_session=req_session;old_id=req_id;

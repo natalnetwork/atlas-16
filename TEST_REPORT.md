@@ -990,3 +990,23 @@ Full C/Avalon/CPU/guard co-sim 433 checks PASS, and actual mode,
 bank, video, XSD, IRQ, UART and storage top regressions PASS.
 Quartus memory inference, Fitter and timing still require actual
 device reports. Full native ROM and broad regression rerun pending.
+
+### M3h5g — actual full fit and sector RAM inference cleanup
+Actual Quartus 25.1 Standard Lite full fit completed: 9,410/41,910
+ALMs (22%), 13,780 registers, 992,512/5,662,720 embedded bits (18%),
+149/553 RAM blocks, 3/112 DSP blocks, 172 pins. Pin manifest and
+frequency checks passed before the numeric timing gate rejected setup.
+System worst -4.627 ns at slow -40 C; pixel worst -1.752 ns; HDMI
+setup +1.909 ns and hold +4.046 ns; native hard DDR 32 PVT rows
+min setup +0.165 ns and hold +0.076 ns. No full SOF release.
+Actual mapping confirms CPU RAM and framebuffer inferred; remaining
+uninferred sector RAM (4,096 bits) has multiple indexed read/write
+branches; Fitter lists 515-fanout address signals. Pre-mux the
+mutually exclusive CPU and HPS operations into exactly one
+synchronous RAM address, data and read register, without an extra
+protocol clock. RED inference-shape gate; GREEN gate and 6,612
+sector checks incl. back-to-back reads and invalid data isolation,
+1,320 indexed MMIO checks, 15,329 C-to-actual-Avalon co-sim checks.
+Quartus inference/performance benefit remains to be demonstrated.
+The 25 MHz divider was not promoted to a global clock (1191 sinks);
+further targeted path report is needed before timing-specific changes.

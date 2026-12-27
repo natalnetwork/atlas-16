@@ -309,3 +309,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - Full-fit Quartus compatibility: separate sprite genvars, explicit
   combinational IRQ priority encoder with unchanged priority.
+
+## M3h5g
+- Recorded successful physical-device Fitter placement and failed
+  setup sign-off. Shared single-address synchronous sector memory
+  replaces duplicated indexed access, with original ownership latency.

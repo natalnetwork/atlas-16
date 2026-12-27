@@ -724,3 +724,11 @@ priority chain and direct vector selection. Sprite cache 77,
 compositor 3102, frame pipeline 1686048, IRQ 131422 checks PASS;
 full C/RTL co-simulation 433 checks repeated PASS. Actual Quartus
 compilation still pending, not a Fitter/timing release.
+
+## 2026-12-27 — M3h5g full physical fit / setup gate
+Full-fit actual Fitter successful at 22% ALM / 18% memory bits.
+CPU RAM and framebuffer inferred as embedded memory. TimeQuest
+negative setup at system and pixel clocks; no programming or
+physical full-system boot authorization. Remaining sector buffer
+converted to one synchronous RAM access shape; protocol regression
+and native C/Avalon co-sim pass. Await critical path report.
