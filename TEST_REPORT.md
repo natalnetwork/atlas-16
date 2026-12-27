@@ -2198,3 +2198,22 @@ and board pin test passed. No new physical constraints claimed.
   IEC SVG diagrams, 235 bookmarks, inspected new pages 63–65
   and corrected assembler diagram page 104 (numbered labels had
   been parsed by Mermaid as Markdown lists).
+
+## M3p1 actual DDR line-budget test-only experiment
+
+17 cases, `Tools/test_ddr_video_line_budget.py`:
+- 480p D4 and D14 full load PASS 480/480 lines, minimum
+  567 and 203 clocks slack, native expected 11,040 per frame.
+- 720p60 D0 video-only PASS 720/720, min 125 clocks; D0/full,
+  D2/idle and blit+audio, D4/idle/blit+audio/full, D14/idle
+  all LINE_DEADLINE. D4/idle completes 673 lines in frame.
+- 720p30 full load D4/8/10/11 PASS 720/720 (D11 min 23 clocks,
+  460,800 exact video words, 28,800 native reads, 17,299
+  real blitter writes and 6,399 PCM samples).
+  D12/13/14 fail line-start deadline; actual frame completion
+  numbers and on-time counts in Spec/atlas_video_720p_target.md.
+- Three parser tests, 13 negative controls. Native corrupted data
+  and bad byte-enable mutation explicitly rejected.
+- Line traffic/source accuracy only; no physical real-time,
+  raster rendering, refresh-rate compatibility or 720p blitter proof.
+  Production RTL and issued Quartus candidates unchanged.

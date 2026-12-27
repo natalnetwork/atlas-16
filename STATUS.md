@@ -1230,3 +1230,12 @@ korrekt. D15/D16 explizite Video-Deadline-Verletzung. Fünf vollständige
 Profile je 953.344 Bildpixel, 12.808 PCM-Samples und alle Sprites.
 Default-RTL-Regression und formale Alignment-off-Äquivalenz PASS;
 kein geändertes Board-Fit-Paket, keine physische 720-Freigabe.
+
+M3p1: 1280×720 RGB332/16:9 als AtlasOS-Ziel. Der isolierte
+DDR-Zeilenfristtest bestätigt die Engstelle: 720p60 D4/W2 ohne
+Zusatzlast 673/720 Zeilen vollständig, nur zwei vorgefüllte
+Zeilen fristgerecht; 720p30 D11/W2 Vollast 720/720 fristgerecht,
+23 Takte kleinste Reserve, 17.299 echte Blitter-Schreibworte,
+6.399 PCM-Proben. D12/D13/D14 Fristverletzung. Noch kein
+720p-Raster, kein geändertes physisches Build-Paket. Nächster
+Kandidat gepufferte/überlappende native DDR-Lesezugriffe.

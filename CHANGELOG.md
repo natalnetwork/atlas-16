@@ -524,3 +524,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Opt-in Q32 first burst ends at a 16-word native boundary; preserve exact logical row data, held requests and cancellation/drain.
 - True native read counts 13,680 → 11,040 per complete aligned-base color frame (19.3% reduction).
 - Same W2 D12 test previously lost 77,868 pixels; aligned D12–14 pass. D15–16 remain deadline failures. Default board profile unchanged.
+
+### M3p1 — native 1280×720 desktop target, line-budget experiment
+- 720p60 is the preferred AtlasOS RGB332 mode; existing profiles remain fallback.
+- Actual DDR guard/arbiter, PCM and existing blitter under synthetic line deadlines: 480p controls pass, 720p60 D4 fails even without other masters; 720p30 D4/D8/D10/D11 full-load passes.
+- Test-only, no 720p renderer or physical programming. Next: overlap native reads and word delivery before geometry and clock changes.

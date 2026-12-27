@@ -3220,6 +3220,83 @@ Alignment-Parameter mit Yosys formal auf unverändertes
 Verhalten geprüft.
 
 
+### 7.5.6 Das Ziel für AtlasOS: 1280 × 720 im Format 16:9
+
+Die Auflösung von 1280 × 720 Pixeln ist ein sinnvoller
+Kompromiss für einen 16-Bit-Computer mit grafischer
+Benutzeroberfläche, Fensterverwaltung und modernem
+HDMI-Monitor. Wir behalten 256 Farben (RGB332) und
+speichern weiterhin je zwei Pixel in einem 16-Bit-Wort.
+Die Bildspeichergröße steigt von 337,5 KiB auf 900 KiB;
+zwei Bildspeicher benötigen zusammen nur rund 1,76 MiB.
+
+Bei 60 Hz sind es jedoch 55,3 MB/s reine Bilddaten.
+Unser 50-MHz-Wortbus kann theoretisch 100 MB/s
+transportieren, wenn in jedem Takt genau ein Wort
+übertragen wird. Ein kompletter neuer Bildinhalt bei
+jedem VBlank würde nochmals 55,3 MB/s für den
+Blitter benötigen. Zusammen sind das bereits mehr als
+100 MB/s. Ein Fenster, ein Mauszeiger oder ein
+Textcursor erfordern dagegen nicht, dass der gesamte
+Bildspeicher neu geschrieben wird.
+
+| Eigenschaft | 720×480 | 1280×720 @ 60 Hz | 1280×720 @ 30 Hz |
+|---|---:|---:|---:|
+| Pixeltakt | 27 MHz | 74,25 MHz | 74,25 MHz |
+| Systemtakte pro Rasterzeile | 1588,9 | 1111,1 | 2222,2 |
+| Nutzworte pro Zeile | 360 | 640 | 640 |
+| Native DDR-Lesezeilen pro Frame | 11.040 | 28.800 | 28.800 |
+| Rohdaten pro Sekunde | 20,7 MB | 55,3 MB | 27,65 MB |
+
+```mermaid
+flowchart TD
+    A["Heute: einzelner nativer DDR-Lesezugriff"] --> B["Auf 256-Bit-Antwort warten"]
+    B --> C["16 Worte nacheinander ausgeben"]
+    C --> A
+    D["Entwurf: mehrere native Zeilen vorladen"] --> E["Puffer A / Puffer B"]
+    E --> F["Worte ausgeben, nächste Zeile parallel laden"]
+    F --> D
+```
+
+Der 720p-Speicherlastversuch benutzt echte
+Atlas16-DDR- und Arbiter-RTL, den vorhandenen Blitter
+sowie die vier PCM-Kanäle. Die Videoanforderungen
+werden von einer zweizeiligen Fristen-Fixture
+erzeugt, noch nicht von einem fertigen 720p-
+Bildgenerator. Die Testdaten jedes einzelnen
+Lese- und Schreibvorgangs werden verglichen.
+Der Blitter zeichnet einen großen separaten
+720×480-Füllblock, um die reale Wort-DMA zu belasten;
+er wurde noch nicht auf 1280×720 erweitert.
+
+Bei 60 Hz und typischer simulierter DDR-Latenz
+D=4 schafft der aktuelle serielle Controller
+bereits ohne zusätzliche Last nur 673 von
+720 Zeilen vollständig bis zum Rasterende.
+Bei 30 Hz und derselben Last mit Blitter,
+PCM und zwei weiteren Testlasten werden
+alle 720 Zeilen rechtzeitig geladen, sogar
+bei D=11. Der Blitter verarbeitet in diesem
+letzten bestandenen Versuch 17.299 16-Bit-
+Worte (34.598 Pixel einer Fülloperation),
+während 460.800 Videoworte und 6.399
+PCM-Samples geprüft werden. Dies sind
+Fristen für vollständige Zeilen, keine
+Aussage über sichtbare Fehlpixel eines
+echten 720p-Rasters. Verspätete Zeilen werden
+bewusst weitergelesen, um fehlende dauerhafte
+Speicherleistung erkennbar zu machen.
+
+Für die angestrebten 60 Hz müssen wir die
+native DDR-Ausgabe parallelisieren. Wir wollen
+mehrere native Zeilen vorladen und damit
+Wartezeit und Ausgabe überlappen. Das ist
+der nächste Architekturversuch. Der
+[Versuchsbericht](../Spec/atlas_video_720p_target.md)
+enthält Ergebnisse, Randbedingungen und
+die konkreten Abnahmekriterien.
+
+
 ---
 
 # 8 Grafik-Coprozessor: Sprite Engine + Blitter

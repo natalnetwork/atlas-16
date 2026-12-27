@@ -476,3 +476,11 @@ Keep issued M3w2 fit package unchanged pending real 27 MHz PLL/STA
 and board evidence. Alignment remains off in core; separate fit
 candidate only after current hardware review. Next resume
 M6n2d3b actual NE2000 view-lane binding while waiting for reports.
+
+M3p1 native 1280×720 RGB332 16:9 is the chosen AtlasOS display
+target; 720p60 line admission fails with serialized backend at
+D4 even idle. 720p30 D11/W2 passes synthetic full load. Implement
+test-first bounded coalesced/pipelined native reads (M3p2),
+verify capability/ownership/backpressure/revocation/drain and
+measure identical profiles, then true geometry, raster and PLL.
+Keep R3 and M3w2 board candidates and Classic unchanged.
