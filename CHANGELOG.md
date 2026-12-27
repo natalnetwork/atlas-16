@@ -519,3 +519,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Nine four-frame passes; four measured color deadline failures,
   first sampled failure W2/D12. No new hardware or MMIO.
 - Document possible Q32 native-line alignment optimization.
+
+### M3w4 — optional native DDR-line-aligned video bursts
+- Opt-in Q32 first burst ends at a 16-word native boundary; preserve exact logical row data, held requests and cancellation/drain.
+- True native read counts 13,680 → 11,040 per complete aligned-base color frame (19.3% reduction).
+- Same W2 D12 test previously lost 77,868 pixels; aligned D12–14 pass. D15–16 remain deadline failures. Default board profile unchanged.

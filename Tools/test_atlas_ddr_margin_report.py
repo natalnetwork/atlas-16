@@ -27,6 +27,14 @@ class MarginTests(unittest.TestCase):
         self.assertEqual(result["frames"][2]["misses"],12)
     def test_pcm(self):
         self.assertEqual(classify("FATAL: fixture: PCM underrun/fault under competing load\n",1,4,2)["verdict"],"PCM_DEADLINE")
+    def test_alignment(self):
+        evidence=frames()+''.join(f"ALIGN FRAME {i} align=1 actual={n} expected={n}\n" for i,n in enumerate((512,11040,11040,512),1))
+        self.assertEqual(classify(evidence+PASS,0,4,2,True)["verdict"],"PASS")
+        for damaged in (evidence.replace("actual=11040","actual=13680"),
+                        evidence.replace("expected=11040","expected=13680"),
+                        evidence.replace("align=1","align=0"),frames(),
+                        evidence.replace("ALIGN FRAME 3","ALIGN FRAME 2")):
+            self.assertEqual(classify(damaged+PASS,0,4,2,True)["verdict"],"UNEXPECTED_FAILURE")
     def test_mutants(self):
         for log,code,d,w in (
             (frames(3)+PASS,0,4,2), # partial frame accounting

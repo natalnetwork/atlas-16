@@ -2170,3 +2170,31 @@ and board pin test passed. No new physical constraints claimed.
   diagrams plus four embedded IEC SVG drawings, 234 PDF bookmarks,
   all 226 relative links checked, all pages rendered/inspected and
   new PLL/margin pages 60–63 reviewed at higher resolution.
+
+## M3w4: native DDR-line-aligned Q32 (opt-in)
+
+- Isolated wide prefetch: 732,837 checks; 6,703 commands, 200,286
+  beats, 200,192 stores, 880 starts, 7 aborts. Complete aperture edge,
+  all 16 residues in both modes, two adjacent rows, exact ownership,
+  data/tags, error/stale/frame/cancel/drain/held command.
+- Three deliberately broken alignment implementations rejected;
+  Yosys check/SCC PASS for 222 generic cells (no latch/memory);
+  formal pre-change equivalence with alignment off: Q16 legacy
+  451 cells, Q7 legacy 451, Q32 wide 458; no unproven cells.
+- Real simulated native Avalon accept counters and independent
+  requested-range scoreboards agree: baseline 13,680 video lines;
+  candidate 11,040, both color frames, 19.3% fewer. Q32 logical
+  5,760 commands and 172,800 words unchanged.
+- Baseline D4 PASS and D12 VIDEO_DEADLINE 77,868 missed pixels
+  reproduced; aligned W2 D4,11,12,13,14 PASS, each 6,362,873
+  raster checks, 953,344 pixels, 12,808 PCM checks. D14 stressed
+  345,600/0, competitors 7,424 minimum, response 16..22 cycles.
+  D15 191,381/154,219 and D16 176,324/169,276 hits/misses,
+  explicit deadline failures (not full frame traffic).
+- Full fresh Tools/test_hack_rtl.py exit 0; margin report
+  parser five unittest methods including 5 alignment mutants plus
+  original 13 mutants. No physical board release or activation.
+- Updated PDF 174 pages, 59 rendered Mermaid diagrams plus four
+  IEC SVG diagrams, 235 bookmarks, inspected new pages 63–65
+  and corrected assembler diagram page 104 (numbered labels had
+  been parsed by Mermaid as Markdown lists).

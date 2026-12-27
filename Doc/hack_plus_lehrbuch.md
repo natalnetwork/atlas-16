@@ -3127,9 +3127,97 @@ erneut die überlappende DDR-Zeile. Statt 32+32+...
 könnte das erste Kommando 24 Worte holen, danach
 32er-Kommandos und zuletzt 16 Worte. Dadurch bliebe
 die Zahl der Video-Kommandos konstant, während
-doppelte native Leserunden entfielen. Das ist
-ein Entwurf für einen nachfolgenden RTL-Vergleich
-und noch kein geänderter Hardware-Fit-Stand.
+doppelte native Leserunden entfielen. Dies ist der Ausgangspunkt des folgenden
+Alignment-Experiments und noch kein geänderter
+Hardware-Fit-Stand.
+
+### 7.5.5 Native Burst-Grenzen: warum dieselbe DDR-Zeile zweimal lesen?
+
+Eine native DDR-Zeile des HPS-Ports ist 256 Bit breit;
+sie enthält 16 unserer 16-Bit-Worte. Um die Wirkung
+der Burst-Grenze sichtbar zu machen, nummerieren wir
+fünf Speicherzeilen mit A bis E. Beginnt ein Video-
+Kommando bei A8 und fordert 32 Worte, muss der
+Controller A, B und C lesen. Der nächste Burst beginnt
+bei C8 und benötigt C nochmals.
+
+```mermaid
+flowchart LR
+  subgraph FIXED["Starr: Q32"]
+    direction TB
+    F1["32 Worte A8 bis C7<br/>DDR-Lesen A · B · C"]
+    F2["32 Worte C8 bis E7<br/>DDR-Lesen C · D · E"]
+    F1 --> F2 --> F3["C wird zweimal gelesen"]
+  end
+  subgraph ALIGNED["Ausgerichtet: Q32"]
+    direction TB
+    G1["24 Worte A8 bis B15<br/>DDR-Lesen A · B"]
+    G2["32 Worte C0 bis D15<br/>DDR-Lesen C · D"]
+    G1 --> G2 --> G3["Keine doppelte Zeile"]
+  end
+  style F3 fill:#f9e1c8,stroke:#a56b33
+  style G3 fill:#ddf0df,stroke:#477c4e
+```
+
+Die Hardware braucht dafür keine neue Speicherbank,
+keinen zusätzlichen Cache und keinen schnelleren Takt.
+Die niederwertigen vier Bits der Wortadresse sind der
+Offset innerhalb der 16-Wort-Zeile. Der Preloader
+bildet die erste Burstanforderung mit
+
+```systemverilog
+wire [5:0] first_limit =
+    6'd32 - {2'b0, next_base[3:0]};
+```
+
+Die Konkatenation `{2'b0, next_base[3:0]}`
+erweitert vier Bits auf sechs. Die Subtraktion
+ergibt 17 bis 32 statt eines starren Bursts mit 32.
+Wie zuvor bleibt die gesamte Anforderung auf die
+restlichen Worte der Bildzeile begrenzt. Danach
+folgen normale 32-Wort-Bursts und zuletzt die
+verbleibenden Worte. Das Signal wird zusammen mit
+der Adresse gespeichert: solange Ready fehlt, dürfen
+sich weder Länge noch Adresse ändern. Bei einem
+Framewechsel wird ein bereits angebotenes Kommando
+weiter abgewickelt; Daten der alten Zeile werden
+verworfen, nicht in eine neue Zeile geschrieben.
+
+Bei einer ausgerichteten Framebuffer-Basis werden
+die geraden Bildzeilen mit 32, zehn weiteren
+32-Wort-Kommandos und acht Schlussworten gelesen.
+Die ungeraden beginnen acht Worte versetzt: 24,
+zehnmal 32 und schließlich 16. Es bleiben 12
+Kommandos pro Bildzeile und 360 Nutzworte.
+Das Rechenmodell beschreibt nur die Zahl der
+nativen DDR-Leseoperationen, nicht deren Latenz.
+
+Der zusätzliche Parameter `NATIVE_LINE_ALIGN`
+ist standardmäßig 0 und wird im physisch
+ausgelieferten Quartus-Projekt nicht aktiviert.
+Im Versuch mit Q32 werden alle 16 möglichen
+Startoffsets im Mono- und Farbmodus geprüft.
+Der bereits ausgegebene FPGA-Fit-Kandidat bleibt
+unverändert.
+
+**Ergebnis des RTL-Versuchs:** Beide vollständigen
+Farbframes benötigen nun 11.040 statt 13.680 native
+Leseoperationen, also 19,3 Prozent weniger.
+Unter derselben periodischen Speicherlast, die zuvor
+77.868 Fehlpixel verursachte, kommen nun alle
+345.600 Pixel rechtzeitig an; alle vier PCM-Stimmen
+und 16 Sprites bleiben korrekt. Die größte getestete
+bestandene Basislatenz steigt von D=11 auf D=14
+(16–22 Systemtakte nach Annahme, 320–440 ns).
+Ab D=15 wurden wieder Fehlpixel beobachtet.
+Das ist ein praktischer Gewinn aus der Organisation
+der Daten, ohne die Taktrate zu ändern. Es ist
+ausdrücklich noch keine Messung auf dem FPGA.
+Die vollständige [Messreihe](../Spec/atlas_video_720_profile.md)
+zeigt auch die fehlgeschlagenen Profile. Die
+vorherige Schaltung wurde bei deaktiviertem
+Alignment-Parameter mit Yosys formal auf unverändertes
+Verhalten geprüft.
 
 
 ---
@@ -5218,8 +5306,8 @@ kein Linker und kein Speicherallokator des Betriebssystems.
 
 ```mermaid
 flowchart LR
-    SRC["programm.asm"] --> P1["1. Durchlauf: Labels und ROM-Adressen"]
-    P1 --> P2["2. Durchlauf: Variablen, A- und C-Wörter"]
+    SRC["programm.asm"] --> P1["Durchlauf 1: Labels und ROM-Adressen"]
+    P1 --> P2["Durchlauf 2: Variablen, A- und C-Wörter"]
     P2 --> OUT[".hack: ein 16-Bit-Wort als Text pro Zeile"]
     MAP["kanonische Symboltabelle"] --> P1
 ```

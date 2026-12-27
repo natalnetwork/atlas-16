@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Native HPS DDR read latency fixture; no real HPS arbitration or DDR timing proof.
-module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4, WAIT_CYCLES=2);
+module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4, WAIT_CYCLES=2, ALIGN_NATIVE=0);
     reg sys=0,pix=0,sr=1,pr=1;
     always #10 sys=~sys; // 50 MHz
     always #18.518 pix=~pix; // approximately 27 MHz, independent phase
@@ -19,7 +19,7 @@ module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4
     wire [5:0] vlen;
     wire vlast,protocol_fault;
     wire [15:0] vd;
-    atlas_vga_pipeline #(.BURST_WORDS(QUANTUM),.WIDE_720(1)) pipe(.sys_clk(sys),.sys_rst(sr),.pixel_clk(pix),.pixel_rst(pr),
+    atlas_vga_pipeline #(.BURST_WORDS(QUANTUM),.WIDE_720(1),.NATIVE_LINE_ALIGN(ALIGN_NATIVE)) pipe(.sys_clk(sys),.sys_rst(sr),.pixel_clk(pix),.pixel_rst(pr),
         .frame_start(fs),.active_mode(am),.active_base(ab),.frame_id(frame_id),
         .config_error(ce),.hcount(h),.vcount(v),.word_valid(word_valid),.word_tag(word_tag),
         .word_frame(word_frame),.word_data(word_data),.busy(busy),.frame_error(error),.fault(fault),
@@ -55,6 +55,7 @@ module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4
     wire cr,cv,cerror,clast,cr2,cv2,cerror2,clast2;
     wire [15:0] cd,cd2;
     integer competitor_req=0,competitor_rsp=0,competitor2_req=0,competitor2_rsp=0,video_req=0,video_rsp=0,backend_req=0;
+    integer video_native_expected=0,video_native_actual=0;
     integer video_errors=0,backend_errors=0;
     integer sprite_req=0,sprite_rsp=0,sprite_pixels=0;
     function automatic integer xpos(input integer n);
@@ -115,6 +116,7 @@ module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4
             if(vq&&vr) begin
                 if(vlen==0 || vlen>QUANTUM) $fatal(1,"burst command outside quantum");
                 video_req<=video_req+1;
+                video_native_expected<=video_native_expected+(int'(va[3:0])+int'(vlen)+15)/16;
             end
             if(vv&&vready) begin video_rsp<=video_rsp+1; if(ve) video_errors<=video_errors+1; end
         end
@@ -236,6 +238,7 @@ module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4
             end
             if(av_write)$fatal(1,"read-only load emitted write");
             if(av_read&&!av_waitrequest)begin
+                if(bus.owner==2)video_native_actual<=video_native_actual+1;
                 model_checks<=model_checks+1;native_reads<=native_reads+1;
                 if(!enabled||pending||av_burstcount!=1||av_byteenable!=32'hffffffff||av_address<27'h0400000||av_address>=27'h0800000)$fatal(1,"native command invalid");
                 for(integer lane=0;lane<16;lane=lane+1)pending_data[lane*16+:16]=memory_word(26'((av_address-27'h0400000)*16+lane));
@@ -255,7 +258,7 @@ module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4
     endfunction
     task raster_frame(input [15:0] id,input logic c,input [25:0] base_addr,
                        input integer policy,input integer label_id);
-        integer x,y,yy_scan,a,hit,missing,req0,rsp0,comp0,comp20,cy0,err0,sreq0,srsp0,spix0,n,xx,yy;
+        integer x,y,yy_scan,a,hit,missing,req0,rsp0,comp0,comp20,cy0,err0,sreq0,srsp0,spix0,n,xx,yy,native0,expected0;
         reg inside_img;
         reg [15:0] word_value,tile_word;
         reg [7:0] color_value,texel;
@@ -265,6 +268,7 @@ module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4
         reg [9:0] pre_sx,pre_sy;
         begin
             hit=0; missing=0; req0=video_req; rsp0=video_rsp; comp0=competitor_rsp; comp20=competitor2_rsp; cy0=sys_cycles; err0=video_errors;
+            native0=video_native_actual;expected0=video_native_expected;
             sreq0=sprite_req;srsp0=sprite_rsp;spix0=sprite_pixels;
             // Starts at h=0/v=0 before frame-start edge. Coordinates derive
             // from independent loop, not DUT-generated address or RGB.
@@ -311,6 +315,8 @@ module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4
                 native_reads,model_checks,READ_DELAY);
             $display("SERVICE FRAME %0d delay=%0d wait_window=%0d latency_min=%0d latency_max=%0d wait_max=%0d wait_total=%0d native_responses=%0d pcm_checks=%0d sprite_miss=%0d",
                 label_id,READ_DELAY,WAIT_CYCLES,latency_min,latency_max,wait_max,wait_total,native_responses,audio_checks,smiss);
+            $display("ALIGN FRAME %0d align=%0d actual=%0d expected=%0d",label_id,ALIGN_NATIVE,
+                video_native_actual-native0,video_native_expected-expected0);
             ck(hit+missing==(c?345600:131072),"complete picture accounted");
             if(policy==0) ck(missing==0,"required miss-free frame");
             if(policy==1) ck(missing==0&&competitor_rsp>comp0&&competitor2_rsp>comp20,"stressed color must be miss-free and both competitors served");
@@ -318,6 +324,10 @@ module tb_vga_720_ddr_audio_sprite_pipeline #(parameter QUANTUM=16, READ_DELAY=4
             if(policy!=2) ck(video_rsp-rsp0==(c?172800:8192) &&
                 video_req-req0==(c?480:256)*(((c?360:32)+QUANTUM-1)/QUANTUM) &&
                 video_errors==err0,"complete frame exact burst/beat counts");
+            if(policy!=2)begin
+                ck(video_native_actual-native0==video_native_expected-expected0,"native video reads match accepted word ranges");
+                if(QUANTUM==32)ck(video_native_actual-native0==(c?(ALIGN_NATIVE?11040:13680):512),"full frame native traffic exact");
+            end
             ck(!fault&&!protocol_fault&&!smiss&&!sfault&&stile_errors==0,"no transport/protocol/sprite deadline fault");
             ck(sprite_req-sreq0==(c?128:0)&&sprite_rsp-srsp0==(c?2048:0),"sprite tile bursts and bytes per frame");
             ck((c&&sprite_pixels>spix0)||(!c&&sprite_pixels==spix0),"sprite presence only in color mode");

@@ -4,7 +4,7 @@
 // Memory port is a read-only 26-bit WORD-address request/response interface;
 // connect req_write=0 and req_wdata=0 at the common memory arbiter. No claim
 // of physical SDRAM/BRAM timing or real-time service guarantees.
-module atlas_vga_pipeline #(parameter integer BURST_WORDS=1, WIDE_720=0, ROW_BITS=8+WIDE_720) (
+module atlas_vga_pipeline #(parameter integer BURST_WORDS=1, WIDE_720=0, ROW_BITS=8+WIDE_720, NATIVE_LINE_ALIGN=0) (
     input logic sys_clk,sys_rst,pixel_clk,pixel_rst,
     input logic frame_start,active_mode,
     input logic [25:0] active_base,
@@ -63,7 +63,7 @@ module atlas_vga_pipeline #(parameter integer BURST_WORDS=1, WIDE_720=0, ROW_BIT
         .mem_rsp_data(mem_rsp_data),.mem_rsp_error(mem_rsp_error)
     );
     end else begin: burst_fetch
-    atlas_vga_burst_prefetch #(.BURST_WORDS(BURST_WORDS),.WIDE_720(WIDE_720)) prefetch(
+    atlas_vga_burst_prefetch #(.BURST_WORDS(BURST_WORDS),.WIDE_720(WIDE_720),.NATIVE_LINE_ALIGN(NATIVE_LINE_ALIGN)) prefetch(
         .clk(sys_clk),.rst(sys_rst),.frame_valid(desc_valid),.frame_ready(desc_ready),
         .frame_descriptor(descriptor),.frame_overrun(desc_overrun),
         .progress_valid(progress_valid),.progress_frame(progress_frame),.progress_floor(progress_floor),

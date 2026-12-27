@@ -1220,3 +1220,13 @@ sinnvoller Kandidat optionale Alignment-Burstgrenzen native 16 Worte,
 vorhergesagt 13.680→11.040 Video-Nativreads/Frame bei gleicher Nutzlast.
 Vergleich unter denselben Profilen, altes Fit-Paket unverändert.
 Echte R3/Wide-Fit-Berichte und physische Lastmessung weiter offen.
+
+M3w4 (logischer Alignment-Versuch): Bei 720×480 und Q32 kann
+die erste Burstlänge einer Zeile optional an der nativen 16-Wort-
+Grenze enden. Tatsächlich gemessene Video-Nativreads pro Farbframe
+13.680 → 11.040 bei unverändert 5.760 Kommandos und 172.800 Worten.
+W2 D12 zuvor 77.868 Fehlpixel, jetzt 0; D13/D14 ebenfalls vollständig
+korrekt. D15/D16 explizite Video-Deadline-Verletzung. Fünf vollständige
+Profile je 953.344 Bildpixel, 12.808 PCM-Samples und alle Sprites.
+Default-RTL-Regression und formale Alignment-off-Äquivalenz PASS;
+kein geändertes Board-Fit-Paket, keine physische 720-Freigabe.

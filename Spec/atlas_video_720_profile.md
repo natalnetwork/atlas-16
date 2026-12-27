@@ -277,3 +277,68 @@ W=6 forces acceptance phase zero and hence response 6 cycles in D=4;
 the result is faster than W=4 in this deterministic fixture. The
 correlation is why these sample points cannot certify an arbitrary
 latency or real-HPS service bound.
+
+### M3w4: optional Q32 native-line alignment
+
+The parameter `NATIVE_LINE_ALIGN=0` is added to the burst prefetcher and
+pipeline. Only Q32 may use it. The issued board/core profile does not
+opt in. For a scanline starting at word address A, let
+r = A mod 16 and N be the number of logical words. The first request
+length is min(N, 32-r); subsequent requests are min(remaining,32).
+The first request ends at a native line boundary unless the row
+already ends, and all full subsequent requests begin aligned. The
+existing slot ownership, offer immutability, cancellation/drain and
+terminal beat checks remain unchanged. Aligned framebuffer bases
+alternate r=0 and r=8 for 360-word rows; only the latter change.
+For arbitrary bases the number of native lines per row is
+ceil((r+N)/16), including the two boundary partial lines when needed.
+
+`tb_vga_burst_prefetch` exercises the wide maximum aperture (all 480
+color rows and all 256 mono rows, exact last address), 16 residues
+in both modes, two consecutive rows, exact word/tag/ownership,
+stall and cancellation/drain, stale row, ordinary error, malformed
+Last, protocol fail-stop and reset. Three injected faults (fixed
+chunk, wrong first residue, reapply first length to continuation)
+are rejected. Generic Yosys alignment-on checks report no SCC or
+latch. Alignment-off equivalence against the pre-change prefetcher
+is proven for Q16 legacy, Q7 legacy and Q32 wide, with 451, 451 and
+458 equivalence cells respectively.
+
+The combined 720 fixture separately counts the expected native
+reads by the word range of every accepted video command and the
+actual native reads by the bus owner's accepted Avalon reads.
+Compare, without overwriting existing evidence:
+
+    python3 Tools/atlas_ddr_margin.py BASE_LOG_DIR --run --jobs 2 --profile 4:2 --profile 12:2
+    python3 Tools/atlas_ddr_margin.py ALIGNED_LOG_DIR --run --jobs 4 --align-native --profile 4:2 --profile 11:2 --profile 12:2 --profile 16:2
+
+This remains synthetic service, not measured board timing.
+
+| D (W=2) | Fixed Q32 stressed misses | Aligned Q32 stressed misses | Aligned native video reads (stress) | Aligned verdict |
+|---:|---:|---:|---:|---|
+| 4 | 0 | 0 | 11,040 | PASS |
+| 11 | 0 | 0 | 11,040 | PASS |
+| 12 | 77,868 | 0 | 11,040 | PASS |
+| 13 | not measured | 0 | 11,040 | PASS |
+| 14 | not measured | 0 | 11,040 | PASS |
+| 15 | not measured | 154,219 | 10,419 | VIDEO_DEADLINE |
+| 16 | 182,170 | 169,276 | 9,732 | VIDEO_DEADLINE |
+
+The baseline D4 and D12 were repeated with actual native per-owner
+counters: each complete color frame consumed 13,680 video-native
+reads. The aligned passing frames consume 11,040 (exactly 2,640 fewer,
+19.3%), identical 5,760 logical commands and 172,800 words. All five
+passing aligned profiles complete 6,362,873 raster assertions
+(including eight new native-read count assertions), 953,344 logical
+pixels, 12,808 PCM samples, all 16 sprites and both saturated readers.
+D12 now passes with 8,263 completed reads per competing master versus
+7,032/7,031 before. Largest tested passing D rises from 11 to 14:
+observed native response 16..22 (320..440 ns at 50 MHz), wait up to
+two clocks; this is a 60 ns increase in sampled response limit in
+the same periodic service family, not a universal guarantee.
+D15 and D16 miss their deadline; some rows are skipped and their
+native read counts are therefore NOT full-frame traffic comparisons.
+No PCM/data/protocol failure observed until the explicit video
+deadline stops those runs. Full default RTL regression passes.
+The generic equivalence test with alignment off proves unchanged
+prefetch behavior, but is not a substitute for a Quartus timing report.

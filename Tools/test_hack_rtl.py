@@ -288,10 +288,11 @@ def main():
 
         # True slot fill with full and non-dividing burst quantum; verify
         # line tails, held commands, every confirmed beat and cancellation.
-        for quantum in (32, 7):
-            image = work / f"tb_vga_burst_prefetch_{quantum}.vvp"
+        for quantum,wide,align in ((32,0,0),(7,0,0),(32,1,1)):
+            image = work / f"tb_vga_burst_prefetch_{quantum}_{wide}_{align}.vvp"
             run_checked(compiler + ["-g2005-sv", "-s", "tb_vga_burst_prefetch",
-                                   f"-Ptb_vga_burst_prefetch.QUANTUM={quantum}", "-o", image] +
+                                   f"-Ptb_vga_burst_prefetch.QUANTUM={quantum}",
+                                   f"-Ptb_vga_burst_prefetch.WIDE={wide}",f"-Ptb_vga_burst_prefetch.ALIGN={align}","-o", image] +
                         [ROOT / "Hardware/atlas_vga_burst_prefetch.sv",
                          ROOT / "Hardware/atlas_vga_line_slot.sv",
                          ROOT / "Hardware/tb_vga_burst_prefetch.sv"])

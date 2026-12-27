@@ -469,3 +469,10 @@ service matrix; no production board change or R3 replacement unless
 verified separately. Physical PLL/fit/CDC reports and real bus load
 remain the release gate. Continue NE2000 view binding in independent
 subsequent cycles while awaiting hardware.
+
+M3w4 optional aligned Q32 experiment verified: D14/W2 pass vs
+D11/W2 highest tested baseline pass; 19.3% fewer native video reads.
+Keep issued M3w2 fit package unchanged pending real 27 MHz PLL/STA
+and board evidence. Alignment remains off in core; separate fit
+candidate only after current hardware review. Next resume
+M6n2d3b actual NE2000 view-lane binding while waiting for reports.

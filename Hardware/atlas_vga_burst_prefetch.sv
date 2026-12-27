@@ -5,7 +5,7 @@
 // offered command, drains every subsequent beat until terminal Last.
 // Invalid/error never publishes partial data; shared board reset only.
 // No physical SDRAM timing or deadline assertion.
-module atlas_vga_burst_prefetch #(parameter integer BURST_WORDS=32, WIDE_720=0, ROW_BITS=8+WIDE_720) (
+module atlas_vga_burst_prefetch #(parameter integer BURST_WORDS=32, WIDE_720=0, ROW_BITS=8+WIDE_720, NATIVE_LINE_ALIGN=0) (
     input logic clk,rst,
     input logic frame_valid,
     output logic frame_ready,
@@ -71,6 +71,12 @@ module atlas_vga_burst_prefetch #(parameter integer BURST_WORDS=32, WIDE_720=0, 
     wire [17:0] row_offset=mode?(WIDE_720?((wide_y<<8)+(wide_y<<6)+(wide_y<<5)+(wide_y<<3)):(wide_y<<8)):(wide_y<<5);
     wire [25:0] next_base=base+26'(row_offset);
     wire [8:0] new_line_words=mode?(WIDE_720?9'd360:9'd256):9'd32;
+    // Optional Q32/256-bit DDR path: end the first burst of each row at
+    // a native 16-word boundary. All subsequent full quanta are aligned.
+    // Default and other quantum sizes retain the original chunks.
+    localparam ALIGN_Q32=NATIVE_LINE_ALIGN && BURST_WORDS==32;
+    wire [5:0] first_limit=ALIGN_Q32?6'd32-{2'b0,next_base[3:0]}:QUANTUM;
+    wire [5:0] first_len=new_line_words>{3'b0,first_limit}?first_limit:new_line_words[5:0];
     wire choose_slot=!slot_start_ready[0];
     wire start_line=!rst && state==IDLE && frame_active && !cancel_now && (|slot_start_ready);
     wire put_word=!rst && state==STREAM && mem_rsp_valid && !cancelled && !cancel_now && !bad_beat;
@@ -117,8 +123,8 @@ module atlas_vga_burst_prefetch #(parameter integer BURST_WORDS=32, WIDE_720=0, 
             case(state)
                 IDLE: if(start_line) begin
                     slot<=choose_slot; address<=next_base;
-                    line_left<=new_line_words; chunk_len<=chunk(new_line_words);
-                    chunk_left<=chunk(new_line_words); cancelled<=0; state<=SEND;
+                    line_left<=new_line_words; chunk_len<=first_len;
+                    chunk_left<=first_len; cancelled<=0; state<=SEND;
                 end
                 SEND: if(mem_req_ready) state<=STREAM;
                 STREAM: if(mem_rsp_valid && mem_rsp_ready) begin

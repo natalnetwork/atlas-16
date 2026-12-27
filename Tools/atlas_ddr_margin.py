@@ -24,7 +24,9 @@ FATAL=re.compile(r"^FATAL: .*?: (.*)$",re.M)
 FRAME_FIELDS=("frame","mode","hits","misses","requests","responses","competitor1","competitor2","cycles","native_reads","model_checks","delay")
 SERVICE_FIELDS=("frame","delay","wait_window","latency_min","latency_max","wait_max","wait_total","native_responses","pcm_checks","sprite_miss")
 
-def classify(log,exitcode,delay,wait):
+ALIGN=re.compile(r"^ALIGN FRAME (\d+) align=(\d+) actual=(\d+) expected=(\d+)$",re.M)
+
+def classify(log,exitcode,delay,wait,align=None):
     frames=[dict(zip(FRAME_FIELDS,map(int,m.groups()))) for m in FRAME.finditer(log)]
     service=[dict(zip(SERVICE_FIELDS,map(int,m.groups()))) for m in SERVICE.finditer(log)]
     passes=list(PASS.finditer(log));fatal=FATAL.findall(log)
@@ -39,6 +41,13 @@ def classify(log,exitcode,delay,wait):
         f['native_reads']!=f['model_checks'] or not 0<=f['native_reads']-s['native_responses']<=1 or s['sprite_miss'] not in (0,1)
         for i,(f,s) in enumerate(zip(frames,service),1))):
         return result
+    alignment=[dict(zip(("frame","align","actual","expected"),map(int,m.groups()))) for m in ALIGN.finditer(log)]
+    if align is not None:
+        result['alignment']=alignment
+        if len(alignment)!=len(frames) or any(a['frame']!=i or a['align']!=int(align) for i,a in enumerate(alignment,1)):
+            return result
+        if exitcode==0 and any(a['actual']!=a['expected'] or a['actual']!=((11040 if align else 13680) if f['mode'] else 512) for a,f in zip(alignment,frames)):
+            return result
     if exitcode==0 and len(passes)==1 and not fatal and len(frames)==4:
         q,raster,pixels,model,beats,*samples,checks=map(int,passes[0].groups())
         if (q==32 and raster>6_000_000 and pixels==953344 and model==frames[-1]['model_checks'] and model>1000 and beats>5000 and
@@ -67,6 +76,7 @@ def main():
     p.add_argument('log_dir',type=Path)
     p.add_argument('--profile',type=profile,action='append',help='repeat to select service profiles; default thirteen-profile matrix')
     p.add_argument('--run',action='store_true',help='run simulations, never overwrite existing evidence')
+    p.add_argument('--align-native',action='store_true',help='opt-in aligned Q32 experiment; separate directory')
     p.add_argument('--jobs',type=int,default=1)
     p.add_argument('--json',type=Path)
     args=p.parse_args()
@@ -79,7 +89,7 @@ def main():
     def run(pr):
         d,w=pr;log,code=paths(d,w)
         with log.open('x') as f:
-            result=subprocess.run([sys.executable,str(ROOT/'Tools/test_atlas_ddr_load.py'),'--wide','--quantum','32','--read-delay',str(d),'--wait-cycles',str(w)],stdout=f,stderr=subprocess.STDOUT)
+            result=subprocess.run([sys.executable,str(ROOT/'Tools/test_atlas_ddr_load.py'),'--wide','--quantum','32','--read-delay',str(d),'--wait-cycles',str(w),*(['--align-native'] if args.align_native else [])],stdout=f,stderr=subprocess.STDOUT)
         with code.open('x') as f:f.write(f'{result.returncode}\n')
     if args.run:
         if any(x.exists() for d,w in profiles for x in paths(d,w)):p.error("refusing to overwrite existing evidence")
@@ -88,7 +98,7 @@ def main():
     print('delay  wait   verdict              idle hits/misses    stress hits/misses    native response (cycles)')
     for d,w in profiles:
         log,code=paths(d,w)
-        r=classify(log.read_text(),int(code.read_text()),d,w)
+        r=classify(log.read_text(),int(code.read_text()),d,w,True if args.align_native else None)
         results.append(r)
         idle=next((f for f in r['frames'] if f['frame']==2),None)
         stress=next((f for f in r['frames'] if f['frame']==3),None)
