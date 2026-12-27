@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="282" viewBox="0 0 760 282" role="img" aria-label="Grundgatter aus NAND">
+<style>text{font-family:DejaVu Sans,sans-serif;fill:#12304a}.title{font-size:21px;font-weight:700}.sub{font-size:12px;fill:#476378}.gate{fill:#fff;stroke:#12304a;stroke-width:2}.wire{stroke:#12304a;stroke-width:2;fill:none}.net{font-size:13px;font-weight:600;fill:#0b6378}.group{fill:#f4f8fa;stroke:#c6d6df;stroke-width:1}.num{font-size:11px;fill:#516779}</style>
+<rect width="760" height="282" fill="white"/>
+<text class="title" x="18" y="28">Grundgatter aus NAND</text>
+<text class="sub" x="18" y="47">Funktionsschaltung · gleiche Netznamen sind elektrisch verbunden · kein FPGA-Physiknetz</text>
+<rect class="group" x="12" y="65" width="231" height="96" rx="7"/>
+<text class="net" x="23" y="84">NOT</text>
+<path class="wire" d="M 55 110 H 100 M 55 132 H 100 M 154 121 H 194"/>
+<rect class="gate" x="100" y="100" width="46" height="42"/>
+<circle class="gate" cx="150" cy="121" r="4"/>
+<text x="123" y="125" font-size="17" text-anchor="middle">&amp;</text>
+<text class="net" x="52" y="106" text-anchor="end">a</text>
+<text class="net" x="52" y="129" text-anchor="end">a</text>
+<text class="net" x="197" y="117">y</text>
+<rect class="group" x="264" y="65" width="484" height="96" rx="7"/>
+<text class="net" x="275" y="84">AND</text>
+<path class="wire" d="M 306 110 H 351 M 306 132 H 351 M 405 121 H 445"/>
+<rect class="gate" x="351" y="100" width="46" height="42"/>
+<circle class="gate" cx="401" cy="121" r="4"/>
+<text x="374" y="125" font-size="17" text-anchor="middle">&amp;</text>
+<text class="net" x="303" y="106" text-anchor="end">a</text>
+<text class="net" x="303" y="129" text-anchor="end">b</text>
+<text class="net" x="448" y="117">t</text>
+<path class="wire" d="M 556 110 H 601 M 556 132 H 601 M 655 121 H 695"/>
+<rect class="gate" x="601" y="100" width="46" height="42"/>
+<circle class="gate" cx="651" cy="121" r="4"/>
+<text x="624" y="125" font-size="17" text-anchor="middle">&amp;</text>
+<text class="net" x="553" y="106" text-anchor="end">t</text>
+<text class="net" x="553" y="129" text-anchor="end">t</text>
+<text class="net" x="698" y="117">y</text>
+<rect class="group" x="12" y="174" width="736" height="96" rx="7"/>
+<text class="net" x="23" y="193">OR</text>
+<path class="wire" d="M 55 219 H 100 M 55 241 H 100 M 154 230 H 194"/>
+<rect class="gate" x="100" y="209" width="46" height="42"/>
+<circle class="gate" cx="150" cy="230" r="4"/>
+<text x="123" y="234" font-size="17" text-anchor="middle">&amp;</text>
+<text class="net" x="52" y="215" text-anchor="end">a</text>
+<text class="net" x="52" y="238" text-anchor="end">a</text>
+<text class="net" x="197" y="226">na</text>
+<path class="wire" d="M 306 219 H 351 M 306 241 H 351 M 405 230 H 445"/>
+<rect class="gate" x="351" y="209" width="46" height="42"/>
+<circle class="gate" cx="401" cy="230" r="4"/>
+<text x="374" y="234" font-size="17" text-anchor="middle">&amp;</text>
+<text class="net" x="303" y="215" text-anchor="end">b</text>
+<text class="net" x="303" y="238" text-anchor="end">b</text>
+<text class="net" x="448" y="226">nb</text>
+<path class="wire" d="M 556 219 H 601 M 556 241 H 601 M 655 230 H 695"/>
+<rect class="gate" x="601" y="209" width="46" height="42"/>
+<circle class="gate" cx="651" cy="230" r="4"/>
+<text x="624" y="234" font-size="17" text-anchor="middle">&amp;</text>
+<text class="net" x="553" y="215" text-anchor="end">na</text>
+<text class="net" x="553" y="238" text-anchor="end">nb</text>
+<text class="net" x="698" y="226">y</text>
+</svg>

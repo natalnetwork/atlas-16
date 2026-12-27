@@ -909,6 +909,14 @@ FPGA-Transistornetzliste.
 
 ### 5.0.2 Jeder Knoten: NOT, AND, OR, XOR und Multiplexer
 
+![NOT, AND und OR in IEC-Gatterdarstellung](figures/nand-grundgatter.svg)
+
+Das Rechteck mit & bezeichnet die AND-Funktion; der Kreis
+am Ausgang invertiert sie zu NAND. Gleich benannte
+Signale in den Schaltbildern sind mit demselben elektrischen
+Netz verbunden. So lassen sich alle Verbindungen ohne
+mehrdeutige Leitungskreuzungen nachvollziehen.
+
 Wir beschreiben alle folgenden Gatter nur mit NAND.
 Jede Zeile ist eine Verdrahtung, die zur gleichen
 Zeit wie die anderen Zeilen existiert.
@@ -945,6 +953,8 @@ flowchart LR
   V --> Y
 ```
 
+![XOR aus vier NAND-Gattern mit benannten Netzen](figures/xor-nand.svg)
+
 Rechne XOR für a=1 und b=0 durch:
 t=1, u=0, v=1, y=1. Bei a=b=1 ergibt sich t=0,
 u=v=1, y=0. Die vier NAND-Gatter implementieren
@@ -959,6 +969,8 @@ t  = NAND(a,ns)
 u  = NAND(b,s)
 y  = NAND(t,u)
 ```
+
+![Multiplexer mit vier NAND-Gattern](figures/mux-nand.svg)
 
 | s | Ausgewählter Eingang | y |
 |---:|---|---|
@@ -1053,6 +1065,8 @@ flowchart LR
   G --> O["NAND cout"]
   H --> O
 ```
+
+![Volladdierer: neun NAND-Gatter und vollständige Netzbezeichnungen](figures/volladdierer-nand.svg)
 
 Für a=1, b=0, cin=1 sind gbar=1, u=0,
 v=1, p=1, hbar=0, w=z=1, sum=0 und cout=1.

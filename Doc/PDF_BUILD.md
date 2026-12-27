@@ -1,0 +1,41 @@
+# Atlas16 Systembuch – PDF-Ausgabe
+
+Die [Markdown-Quelle](hack_plus_lehrbuch.md) bleibt für Versionskontrolle
+und Korrekturen erhalten. Die PDF-Ausgabe ist der lesbare Buchstand mit
+eingebetteten Vektordiagrammen, Seitenzahlen und PDF-Lesezeichen. Die
+GitHub-Datei [Atlas16-Lehrbuch.pdf](Atlas16-Lehrbuch.pdf) ist eine
+Entwicklungsedition, keine Freigabe der noch nicht fertig getesteten Hardware.
+
+## Reproduzierbar setzen
+
+Voraussetzungen: Pandoc, Python mit Playwright und PyMuPDF, Chromium und
+eine lokale Mermaid-Browserdistribution (getestet: Mermaid 11.4.1).
+Die Installation erfolgt getrennt vom Build; beim Setzen sind keine
+Netzwerkzugriffe erforderlich. Beispielsweise:
+
+```bash
+npm install --prefix ./pdf-tools --no-audit --no-fund mermaid@11.4.1
+python3 -m pip install playwright pymupdf
+python3 Doc/figures/draw_nand_schematics.py
+python3 Doc/build_book_pdf.py \
+    --chromium /path/to/chromium \
+    --mermaid ./pdf-tools/node_modules/mermaid/dist/mermaid.min.js \
+    --output Doc/Atlas16-Lehrbuch.pdf \
+    --ref atlas16-development
+```
+
+Der Build wandelt Mermaid-Blöcke in SVG um, passt breite Diagramme
+in separate Querformatseiten ein und rendert alle vorhandenen
+Schaltbild-SVGs. Die Dokumentseiten werden in zwei Durchläufen
+gesetzt, damit die Seitenzahlen im Inhaltsverzeichnis stimmen.
+Fehlgeschlagene Mermaid-Parser, fehlende Bilddateien, falsche
+Lesezeichenanzahl oder instabile Pagination führen zum Buildfehler.
+Das neben der PDF erzeugte `*.render.json` protokolliert die Bilder,
+Abmessungen, Seitenziele und gegebenenfalls Renderfehler.
+
+Vor einer PDF-Aktualisierung: Strukturtest
+`python3 Doc/labs/check_book_structure.py`, Anzahl gerenderter
+Diagramme mit der Quelle vergleichen, die PDF-Ansicht prüfen
+(alle Seitenübersichten, große Diagramme im Detail), Seitenziele
+und externe Linkpfade verifizieren. Die generierte PDF muss
+als selbstständige Datei ohne Mermaid oder Internet lesbar sein.
