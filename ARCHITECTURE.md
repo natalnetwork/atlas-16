@@ -212,3 +212,10 @@ M3h4k: independent dedicated diagnostic profile uses matching FPP x32
 compression format and a pinned configuration-specific host runner.
 Rechecks actual boot/window/owner/digest before writable mailbox;
 physical memory remains gated.
+
+M7a1: Atlas Graphics Library starts with a bounded 512x256 RGB332
+rectangle fill contract; two candidate dedicated 65536-word surfaces
+at word bases 0x10000/0x20000, distinct from Classic/Hack+ mono.
+Clip before address arithmetic, preserve neighboring pixels and
+serialize odd-left bank RMW with aligned blitter FILL. No implicit
+frame flip: native ownership, busy/error and frame commit follow.

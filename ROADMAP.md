@@ -13,7 +13,7 @@ lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 | M4a | Hack+ maskierbarer Interrupt-Controller, präziser CPU-Kontext Entry/Return, VBlank/Blitter, Timer, Sound/I/O nach Geräteabnahme; Classic unverändert | M4a1–3 Controller/CPU/MMIO/Timer/VBlank/Blitter logisch PASS; Audio/I/O und physische Abnahme offen; siehe Doc/HACK_PLUS_IRQ_PLAN.md |
 | M5 | Boot, ABI, HAL, Kernel auf Hack+; HPS nur Helfer; IRQ-ABI Voraussetzung | M5a Kaltstart, M5b Tastatur-/Timer-HAL, M5c sektorweises Lesen simulativ PASS; Dateisystem/Kernel offen (Software/os/README.md) |
 | M6 | CLI, Dateisystem, Programme, Ereignisse | M6a–M6c3b lesende native CLI logisch PASS; funktionaler OS-Runtime 0.2 mit echter Gast-ROM PASS; M6p1/M6p2 ATX1-Interpreter CPU-RTL PASS; M6p3 RUN-Shell und Runtime 0.3 funktional PASS, Schreiben offen (Doc/ATLAS_CLI_PLAN.md) |
-| M7 | Graphics Library, Window Manager, Window Toolkit, Desktop | offen |
+| M7 | Graphics Library, Window Manager, Window Toolkit, Desktop | M7a1 RGB332/Clipping-Referenzmodell PASS; native Grafikprimitiven, Present und GUI offen |
 | M8 | eigener Atlas BASIC Interpreter/VM, IDE; dokumentierter GFA-kompatibler Teilumfang | offen |
 | M9 | Systemprogramme, Diagnose, Beispielsoftware | offen |
 | M9a | Atlas Writer gemeinsame Textengine und Codeeditor | offen |

@@ -929,3 +929,12 @@ Atlas16 HPS (Buildroot 2021.02.4) OS display. Compared original
 shadow, SSH host private/public key, exact boot marker and inittab
 byte-for-byte, all unchanged. e2fsck read-only PASS. No live boot or
 credential/firmware changes.
+
+## 2026-12-27 M7a1 — bounded graphics geometry model
+`python3 Tools/test_atlas_graphics.py`: RED missing graphics planner
+five tests fail; GREEN five test methods PASS. 22 concrete edge
+and 100 seeded random cases (122 complete packed-word raster
+comparisons against per-pixel independent oracle), exact pixel-word,
+bank boundary, RGB332 quantization, odd-left stripe plan, right
+tail preservation, invalid surfaces/dimensions and no-op clipping.
+No hardware execution, MMIO, timing or physical DDR writes.

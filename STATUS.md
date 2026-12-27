@@ -691,3 +691,12 @@ are now Atlas16. Preserved Buildroot version and actual MiSTer
 kernel provenance. Offline patch tested against a copy of the
 actual dedicated boot rootfs; authentication, owner marker and
 init remain byte-identical. Current live diagnostic image unchanged.
+
+## 2026-12-27 — M7a1 Atlas Graphics Library geometry and RGB332
+Independent bounded rectangle planner for two candidate 512x256
+8bpp surfaces at 0x10000/0x20000 words, preserving monochrome
+buffer. Signed coordinates, safe clipping, odd-left CPU RMW
+strip and aligned BLIT_FILL with protected right neighbor.
+122 pixel-differential rendering cases, exact bank/word and RGB
+tests PASS. Host model only; native graphics primitive, surface
+ownership and frame-boundary present follow. No physical RAM claim.

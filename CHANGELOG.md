@@ -299,3 +299,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - HPS image branding: Atlas16 login/hostname alias and OS display
   metadata, retaining base OS/kernel provenance.
+
+- M7a1: Atlas Graphics Library bounded RGB332 rectangle fill planner,
+  clip/packing oracle and proposed double-buffer ranges.

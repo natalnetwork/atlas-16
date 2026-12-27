@@ -217,3 +217,7 @@ program management remain open.
 M3h4k: compressed FPP configuration file created, offline image
 verification only; actual FPGA manager operating, fresh boot
 reservation and closed mailbox state remain prerequisites.
+
+M7a1: reference geometry model passes; actual native bank/BLIT
+sequence, busy/error handling, frame ownership and physical
+graphics testing remain open.

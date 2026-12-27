@@ -174,3 +174,8 @@ filename prefix, output index and hexadecimal digit scratch. RAM9668
 onward is unreserved. In this profile RAM232 can also serve as the
 HELP queue's final NUL terminator, never while name parsing is active.
 No hardware map change.
+
+M7a1 candidate software-only Atlas Graphics surfaces: external
+word ranges 0x10000..0x1ffff and 0x20000..0x2ffff, each 128KiB.
+Do not allocate until opt-in graphics profile owns them explicitly.
+Monochrome external 0..8191 unchanged; no MMIO map changes.

@@ -96,3 +96,7 @@ guest-requested file path or resize.
 - Display name Atlas16 for the HPS appliance. Keep DNS hostname
   lowercase atlas16, original kernel release/base OS version, and
   upstream attribution; do not modify an in-progress physical test.
+
+- M7a1: a constrained RGB332 software surface contract, half-open
+  rectangle clipping and exact packed-word boundaries. Odd x handled
+  by serialized edge RMW and aligned blitter; no new hardware opcode.
