@@ -226,3 +226,13 @@ Gate result/read handshakes on actual accepted legal guest
 STOP/reset, not raw request bits; consume canceled result
 regardless of consumer readiness. Copy result release remains
 separate from later matched transmission completion.
+
+### M6n1c4c1 — never reuse a TX ticket in a local reset session
+Allocate from saturating sequence, no guest reset reuse; shared
+reset requires coordinated peers and future external session
+identity. Separate trusted snapshot report and later matching
+completion, accepted means mutation, ready consumes even stale
+report. Copy-failure TXE is not external send completion.
+Serialize register mutation with guest accepts and SRAM ownership,
+not held responses: a registered read can return its old value
+while a later status event updates the real register bank.

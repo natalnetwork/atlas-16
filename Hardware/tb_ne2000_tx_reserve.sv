@@ -26,7 +26,10 @@ module tb_ne2000_tx_reserve;
     wire [15:0] tx_tbcr;
     logic tx_begin_valid=0,tx_end_valid=0,tx_req_valid=0,tx_rsp_ready=0;
     logic [15:0] tx_addr=0;
-    atlas_ne2000_probe #(.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1),.ENABLE_TX(1)) dut(.*);
+    atlas_ne2000_probe #(.ENABLE_FRAME(1),.ENABLE_RX_COMMIT(1),.ENABLE_TX(1)) dut(.tx_ticket(),.tx_armed(),.tx_snapshot_valid(1'b0),.tx_snapshot_ok(1'b0),
+        .tx_snapshot_ticket(64'b0),.tx_snapshot_ready(),.tx_snapshot_accepted(),
+        .tx_complete_valid(1'b0),.tx_complete_ok(1'b0),.tx_complete_ticket(64'b0),
+        .tx_complete_ready(),.tx_complete_accepted(),.*);
     always #5 clk=~clk;
     integer checks=0,i,j;
     task ck(input logic good,input string msg);

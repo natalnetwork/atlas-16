@@ -265,3 +265,11 @@ snapshot exposure and matched token, cancel on legal STOP/reset
 with priority, distinguish internal copy failure from host TXE,
 TSR/ISR.PTX/TXE/IRQ/W1C semantics independently verified. Keep
 guest reset from recycling tickets, shared reset coordinated.
+
+M6n1c4c1 standalone actual ticket/status publication verified.
+M6n1c4c2 connect actual snapshot stage report to matching
+ticket, success result exposure only once armed, failure local
+TXE, completion channel accepts stale/early offers without
+mutation, cancel exposed data on actual STOP/reset/accepted
+completion. Then combine RX writer with TX frontend and offline
+endpoint. Preserve 64-bit token and separate future session ID.

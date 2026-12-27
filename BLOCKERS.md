@@ -340,3 +340,10 @@ Nonrepeating tickets, completion arming/status, guest
 STOP/reset cancellation of tickets, combined RX/TX frontend,
 HPS transport and Atlas address/global IRQ route remain.
 No timing or physical release.
+
+M6n1c4c1 standalone actual register/ticket publication verified.
+Actual TX frontend still ties off snapshot report and send
+completion, so no complete local NE2000 transmitter yet.
+Compose stage/ticket and cancellation, then combined RX/TX,
+offline host endpoint, Atlas address/global IRQ; future HPS
+session identity across shared reset. No physical timing release.

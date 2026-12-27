@@ -422,3 +422,11 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   stable result during guest overwrite or RX activity.
 - Actual accepted STOP/reset-port cancels held result and
   indexed reads atomically. No send completion yet.
+
+### M6n1c4c1 — ticketed guest send status
+- Actual TXP allocation, nonzero 64-bit monotonic saturation;
+  STOP/reset invalidates ticket without guest-reset reuse.
+- Trusted copy report and matching later completion; status,
+  independent ISR/IRQ mask/W1C, canceled/stale rejection.
+- Status can proceed alongside a frozen guest response;
+  accepted guest command and SRAM owners take priority.

@@ -1523,3 +1523,40 @@ exit0 with existing Icarus constant-select/unique-case warnings.
 Book structure 230 local links, 40 basic Mermaid structures,
 20 chapters checked. No Quartus, physical board, network,
 global address/IRQ or send completion claim.
+
+## 2026-12-27 — M6n1c4c1 actual probe TX tickets and send status
+
+`python3 Tools/test_ne2000_tx_ticket.py --iverilog-root <Icarus-root>`:
+49,540 actual guest-port/SRAM checks; direct controlled local
+lease peer and trusted report channels, not a physical send.
+Small three-bit sequence exhausts tickets 1..7, rejects further
+submission and guest reset reuse, permits new session only on
+shared reset. Default production width is 64; full-width wrong
+ticket including high-bit alias, zero, duplicate, early and
+stale offers ignored. Reservation blocks reporting, success
+report arms but cannot finish on the same edge, local copy
+failure ABT/TXE, actual matching success/failure publishes
+TSR/PTX/TXE, pending clears. CPU accepted STOP/reset-port wins
+against matching completion, later stale ignored; no mutation
+of already-latched CPU response while status proceeds on
+non-accept edge even with req_valid held. RX ownership blocks
+completion; actual PRX event coexists with PTX/TXE and selective
+W1C, mask gates sticky IRQ and W1C leaves TSR unchanged.
+Entire 16 KiB NIC SRAM reread after status tests unchanged.
+RED inert interface failed on first ticket; seven mutants
+rejected: reset reuse, wrap, premature completion, truncated
+ticket, omit accepted CPU priority, starvation during polling,
+wrong TX failure ISR. Generic Yosys check/assert no latch,
+two 8192x8 clocked read/write memories; default/frame/RX/TX
+probe, RX/TX frontend and TX snapshot shapes PASS.
+
+Fresh actual probe75,832/268,969, frame172,145, RX plan129,944,
+stage432/521,385, writer37/1,054,463, publication37/1,058,388
+and fault51/1,406,373 plus 85/65,748 guard, production RX
+72/1,921,619, TX plan512,126, snapshot42/1,350,088,
+reserve51,286, actual copy frontend10/286,948 all PASS.
+Python NIC8/9, Hack12 and map9, full test_hack_rtl.py exit0,
+existing Icarus constant-select/unique-case warnings. Book
+232 local links, 41 basic Mermaid structures, 20 chapters.
+Actual snapshot frontend reports/completion still tied off.
+No Quartus, physical board, network or global MMIO/IRQ action.

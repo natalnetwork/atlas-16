@@ -6831,10 +6831,69 @@ freigeben. Ein korrekt angenommener STOP oder ein
 Reset-Port-Lesezugriff verdrängt die gleichzeitige
 Ergebnis-/Leseanforderung, ein fehlerhafter STOP dagegen nicht.
 
-Ticket, TSR/ISR.PTX/TXE sowie HPS-Transport fehlen noch;
-die getrennte produktive RX-Schnittstelle bleibt TX-frei.
-Die geprüfte Kopie ist noch kein Sendeabschluss und keine
-echte Ethernet-Übertragung.
+### 18.3.2 Sendeticket, Status und Interrupt
+
+Der [optionale NIC-Registerblock](../Hardware/atlas_ne2000_probe.sv)
+besitzt inzwischen einen internen, 64 Bit breiten
+Auftragszähler. Jede gültige TXP-Annahme erhält eine neue
+Nummer, beginnend bei 1. STOP und der Gast-Resetport
+entwerten den offenen Auftrag, setzen den Zähler aber
+nicht zurück. Bei maximaler Nummer wird ein weiterer
+Auftrag abgelehnt, statt eine alte ID wiederzuverwenden.
+Ein gemeinsam zurückgesetztes FPGA beginnt eine neue
+lokale Sitzung; ein späterer HPS-Transport braucht darüber
+hinaus eine Sitzungskennung, damit alte Nachrichten
+nach einem Hardware-Neustart nicht verwechselt werden.
+
+```mermaid
+flowchart TD
+  A["TXP: Nummer vergeben, TSR=0"] --> C["SRAM reserviert / Kopie"]
+  C --> E{"Kopierergebnis passend?"}
+  E -->|Fehler| F["TXP löschen, TSR.ABT, ISR.TXE"]
+  E -->|Erfolg| R["Nummer scharfgeschaltet"]
+  R --> M{"Späteres Abschlussticket passt?"}
+  M -->|nein| R
+  M -->|Erfolg| S["TXP löschen, TSR.PTX, ISR.PTX"]
+  M -->|Fehler| F
+  R --> X["STOP / Reset: Nummer entwertet"]
+```
+
+Die Register beziehen sich hier auf NIC-relative
+Portnummern; die Atlas-MMIO-Adressen sind **noch nicht
+zugeteilt**.
+
+| Relativer Port | Richtung | Bedeutung im TX-fähigen Teilstand |
+|---|---|---|
+| 0x00 | Lesen | CR.Bit 2: TXP, Auftrag ausstehend |
+| 0x04, Seite 0 | Schreiben | TPSR, Startseite |
+| 0x04, Seite 0 | Lesen | TSR: 0x00 nach Annahme/Reset, 0x01 PTX, 0x08 ABT |
+| 0x07, Seite 0 | Lesen / W1C | ISR.Bit 1 PTX, Bit 3 TXE, getrennt von RX |
+| 0x0F, Seite 0 | Schreiben | IMR maskiert u. a. PTX/TXE, löscht keine Statusbits |
+
+Beispiel: Der Gast hat Nummer 5 angenommen, die SRAM-Kopie
+freigegeben und einen gültigen Kopiererfolg für Nummer 5
+erhalten. Ein Abschluss für Nummer 4 wird ohne Änderung
+verworfen. Ein anschließender passender Erfolg setzt
+TSR=0x01 und ISR.Bit 1. Eine W1C-Schreiboperation mit 0x02
+löscht nur PTX im ISR; TSR bleibt 0x01. Ein bereits
+angenommener, noch nicht quittierter CR-Lesezugriff behält
+seinen alten Antwortwert auch dann, wenn der neue
+Sendestatus inzwischen gespeichert wurde. Der Abschluss
+muss nicht auf eine Lücke zwischen allen Gastabfragen
+warten. Er darf aber nie mit einer gleichzeitig angenommenen
+Gast-Schreiboperation oder einem fremden SRAM-Besitz
+konkurrieren.
+
+Die [Ticket-Testbench](../Hardware/tb_ne2000_tx_ticket.sv)
+prüft 49.540 Bedingungen mit dem echten Gast-Registerblock
+und einem kontrollierten internen Kopier-/Abschluss-Peer;
+ein absichtlich auf drei Bits verkleinerter Zähler erreicht
+sämtliche sieben Tickets samt Sättigung. Falsche, zu frühe
+und veraltete Abschlüsse haben keine Registerwirkung.
+Die tatsächliche Snapshot-Schaltung muss noch mit diesen
+Berichts- und Abschlussports verbunden werden. Erst dann
+ist der lokale Sende-Lebenszyklus geschlossen; HPS-Transport
+und echte Ethernet-Übertragung bleiben weiterhin offen.
 
 ### 18.4 Wie ein Frame in den Ring gelangt
 

@@ -394,3 +394,14 @@ consumes canceled result even without readiness, and allows
 concurrent RX lease or guest DMA after release. Existing RX
 frontend unchanged. Local raw RX port remains trusted, no
 host/physical endpoint or send status.
+
+### M6n1c4c1 — ticketed completion in real probe
+Saturating nonzero sequence allocated on actual TXP acceptance;
+pending ticket invalidated by STOP/reset, counter reset only
+with shared hardware reset. Trusted snapshot report after
+drained lease either arms or fails local copy. Later matching
+completion publishes real register status atomically. Free
+status edge excludes guest accepts and owners, but not frozen
+CPU response, so polling cannot indefinitely block completion.
+Consume mismatches without mutation; no copy-release success.
+Snapshot wrapper ports tied off until next integrated step.

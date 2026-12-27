@@ -217,3 +217,10 @@ local trusted interfaces, not an allocated Atlas address. CR
 TXP remains pending after copy result release; accepted STOP
 or reset-port read cancels private result. No TSR/PTX/TXE
 or global IRQ allocated.
+
+M6n1c4c1 TX-enabled standalone probe only: relative page0 read
+offset 4 = TSR (0 on submit/reset, 0x01 PTX, 0x08 ABT), write
+offset4 still TPSR. ISR bits1 PTX,3 TXE sticky and mask/W1C
+independent; CR.TXP clears on matching completion, copy failure,
+STOP/reset. 64-bit ticket strictly internal, not guest address.
+No canonical Atlas MMIO/global IRQ allocation.

@@ -983,3 +983,16 @@ consumer cooperation. 10 complete offline copy cases,
 odd lengths, boundary/error indices, shared reset and restart.
 Ticket/TSR/PTX/TXE, complete RX/TX frontend, external endpoint
 and physical integration remain open.
+
+## 2026-12-27 — M6n1c4c1 actual TX tickets and register status
+
+Opt-in probe allocates nonrepeating bounded 64-bit ticket on
+guest TXP, preserves sequence across STOP/guest reset, rejects
+saturation and stale/wrong/early completion. Trusted successful
+copy report arms later completion; local copy failure and
+host-reported failure set ABT/TXE, success PTX. Actual guest
+TSR/ISR/IRQ/W1C tested; CPU accept and SRAM lease prioritized,
+already-frozen CPU response allows status without starvation.
+49,540 actual port checks, including full 16 KiB SRAM readback
+and exhaustive reduced-width sequence saturation. Actual
+snapshot wrapper still ties off reports; integration next.

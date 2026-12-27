@@ -7,7 +7,8 @@ module atlas_ne2000_probe #(
     parameter [47:0] MAC = 48'h024154160001, // offline locally administered fixture
     parameter ENABLE_FRAME = 0, // internal frame SRAM owner; no network endpoint
     parameter ENABLE_RX_COMMIT = 0, // requires ENABLE_FRAME; trusted local writer only
-    parameter ENABLE_TX = 0 // requires RX_ENABLED; offline internal copy only
+    parameter ENABLE_TX = 0, // requires RX_ENABLED; offline internal copy only
+    parameter integer TX_TICKET_BITS = 64 // 1..64; reduced widths for saturation tests
 )(
     input  logic clk,rst,
     input  logic req_valid,req_write,req_word,
@@ -52,13 +53,24 @@ module atlas_ne2000_probe #(
     input logic [15:0] tx_addr,
     output logic tx_req_ready,tx_rsp_valid,tx_rsp_error,
     output logic [7:0] tx_rdata,
-    input logic tx_rsp_ready
+    input logic tx_rsp_ready,
+    output logic [63:0] tx_ticket,
+    output logic tx_armed,
+    input logic tx_snapshot_valid,tx_snapshot_ok,
+    input logic [63:0] tx_snapshot_ticket,
+    output logic tx_snapshot_ready,tx_snapshot_accepted,
+    input logic tx_complete_valid,tx_complete_ok,
+    input logic [63:0] tx_complete_ticket,
+    output logic tx_complete_ready,tx_complete_accepted
 );
     localparam [1:0] IDLE=0,RAM_READ=1,RESP=2;
     localparam [1:0] NONE=0,DMA_READ=1,DMA_WRITE=2;
     localparam [15:0] RAM_START=16'h4000,RAM_END=16'h8000;
     logic [1:0] state,direction;
-    logic [7:0] cr,isr,imr,dcr,rsr;
+    logic [7:0] cr,isr,imr,dcr,rsr,tsr;
+    logic [TX_TICKET_BITS-1:0] tx_sequence;
+    // The full external width remains 64 even in reduced-width tests.
+    assign tx_ticket=tx_pending&&!rst?64'(tx_sequence):64'b0;
     localparam RX_ENABLED=ENABLE_FRAME&&ENABLE_RX_COMMIT;
     localparam TX_ENABLED=RX_ENABLED&&ENABLE_TX;
     wire tx_plan_valid;
@@ -170,7 +182,7 @@ module atlas_ne2000_probe #(
                       (value[1:0]==1||value[1:0]==2)&&(rd!=0&&rd!=3);
     wire cmd_dma=(rd==1||rd==2);
     wire tx_cmd_ok=TX_ENABLED&&value==8'h26&&cr[1]&&
-        direction==NONE&&!tx_pending&&tx_plan_valid&&tx_admit_ready;
+        direction==NONE&&!tx_pending&&tx_plan_valid&&tx_admit_ready&&!(&tx_sequence);
     // Widen before checking end to reject overflow.
     wire [16:0] dma_end={1'b0,rsar}+{1'b0,rbcr};
     wire prom_range=(rd==1&&rsar<32&&dma_end<=32);
@@ -182,6 +194,21 @@ module atlas_ne2000_probe #(
         ((!req_write&&req_port==5'h1f)||
          (req_write&&req_port==0&&cmd_shape_ok&&value[0]&&
           (!cmd_dma||(direction==NONE&&descriptor_ok))));
+
+    // Distinct trusted report and completion handshakes. All offers are
+    // consumed on a free status edge (even stale/mismatched), and
+    // accepted marks only a state-changing event. Guest acceptance and
+    // owned SRAM take priority. Already registered CPU responses are
+    // independent: allow status while RESP/RAM_READ to avoid starvation
+    // under continuous guest polling; never mutate a frozen response.
+    wire status_slot=TX_ENABLED&&!rst&&!accept&&
+        !frame_owned&&!tx_reserved&&!tx_owned;
+    assign tx_snapshot_ready=status_slot;
+    assign tx_complete_ready=status_slot;
+    assign tx_snapshot_accepted=tx_snapshot_valid&&tx_snapshot_ready&&
+        tx_pending&&!tx_armed&&tx_snapshot_ticket==tx_ticket;
+    assign tx_complete_accepted=tx_complete_valid&&tx_complete_ready&&
+        tx_pending&&tx_armed&&tx_complete_ticket==tx_ticket;
 
     function automatic [7:0] prom_byte(input [3:0] index);
         begin
@@ -238,7 +265,8 @@ module atlas_ne2000_probe #(
     // Reset task describes only registers, never RAM contents.
     task automatic reset_registers;
         begin
-            cr<=8'h21;isr<=8'h80;imr<=0;dcr<=0;rsr<=0;
+            cr<=8'h21;isr<=8'h80;imr<=0;dcr<=0;rsr<=0;tsr<=0;
+            tx_armed<=0;
             tx_reserved<=0;tx_pending<=0;tx_tpsr<=0;tx_tbcr<=0;
             rsar<=0;rbcr<=0;ptr<=0;remaining<=0;direction<=NONE;
             for(i=0;i<16;i=i+1)begin page0[i]<=0;page1[i]<=0;end
@@ -247,6 +275,8 @@ module atlas_ne2000_probe #(
     always_ff @(posedge clk) begin
         if(rst)begin
             reset_registers();
+            // Only coordinated shared hardware reset restarts sequence.
+            tx_sequence<=0;
             state<=IDLE;rsp_error<=0;rsp_rdata<=0;
             pending_word<=0;pending_odd<=0;
         end else begin
@@ -258,13 +288,14 @@ module atlas_ne2000_probe #(
                         if(!req_write)rsp_rdata<={8'h00,(cr|{5'b0,tx_pending,2'b0})};
                         else if(tx_cmd_ok)begin
                             cr<=8'h22;isr[7]<=0;
-                            tx_reserved<=1;tx_pending<=1;
+                            tx_reserved<=1;tx_pending<=1;tx_armed<=0;tsr<=0;
+                            tx_sequence<=tx_sequence+TX_TICKET_BITS'(1);
                             tx_tpsr<=page0[4];tx_tbcr<={page0[6],page0[5]};
                         end else if(!cmd_shape_ok||(cmd_dma&&
                                 (direction!=NONE||!descriptor_ok)))rsp_error<=1;
                         else begin
                             cr<=value;
-                            if(value[0])tx_pending<=0;
+                            if(value[0])begin tx_pending<=0;tx_armed<=0;end
                             isr[7]<=value[0];
                             if(cmd_dma)begin
                                 ptr<=rsar;remaining<=rbcr;
@@ -300,6 +331,7 @@ module atlas_ne2000_probe #(
                     end else if(!req_write)begin
                         case(req_port)
                             3:if(RX_ENABLED)rsp_rdata<={8'h00,page0[3]};else rsp_error<=1;
+                            4:if(TX_ENABLED)rsp_rdata<={8'h00,tsr};else rsp_error<=1;
                             7:rsp_rdata<={8'h00,isr};
                             12:if(RX_ENABLED)rsp_rdata<={8'h00,rsr};else rsp_error<=1;
                             8:rsp_rdata<={8'h00,ptr[7:0]};
@@ -333,6 +365,21 @@ module atlas_ne2000_probe #(
             endcase
             if(tx_end_valid&&tx_end_ready)begin
                 tx_reserved<=0;tx_tpsr<=0;tx_tbcr<=0;
+            end
+            // A good copy report arms only; its own edge cannot complete.
+            // A failed private copy reports ABT/TXE without a host event.
+            // No concurrent CPU write or RX publication in status_slot.
+            if(tx_snapshot_accepted)begin
+                if(tx_snapshot_ok)tx_armed<=1;
+                else begin
+                    tx_pending<=0;tx_armed<=0;tsr<=8'h08;isr[3]<=1;
+                end
+            end
+            if(tx_complete_accepted)begin
+                tx_pending<=0;tx_armed<=0;
+                tsr<=tx_complete_ok?8'h01:8'h08;
+                if(tx_complete_ok)isr[1]<=1;
+                else isr[3]<=1;
             end
             // A lease excludes every CPU transaction; no concurrent guest
             // ACK or config write can race this single-edge publication.

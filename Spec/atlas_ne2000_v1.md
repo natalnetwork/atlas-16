@@ -929,3 +929,57 @@ in private RAM are inaccessible absent a complete new copy.
 Completion tickets and actual status publication are the next
 separate gate; until then this offline composition cannot be
 exposed as a working Ethernet sender.
+
+## M6n1c4c1: actual probe TX tickets and send status
+
+The optional TX-enabled probe now allocates a nonzero monotonic
+sequence on accepted CR=0x26 only. The counter width is 64 bits
+by default (local test parameter TX_TICKET_BITS, 1..64);
+the exposed ticket and report/completion interfaces are always
+64 bits. Allocation starts at 1, stops at all-ones saturation,
+and refuses further TXP rather than recycling an identity.
+STOP and guest reset-port reads invalidate pending/armed state
+without resetting the sequence. Coordinated hardware reset
+resets sequence, pending and all local peers together; a future
+external endpoint additionally requires a non-repeating session
+identity across power cycles. The pending ticket output is
+zero when no pending TX or hardware reset is asserted.
+
+New trusted local snapshot-report and completion channels each
+have valid/ready and accepted. A valid/ready edge consumes an
+offer; accepted indicates an actual mutation for a matching
+pending ticket. Zero, wrong, high-bit alias, stale, duplicate,
+and early offers are ignored (consumed when the status port can
+service them). Both channels are blocked during TX reservation
+or RX/TX ownership and on a guest request-accept edge. They
+can operate while a registered guest response is held or a
+RAM read is returning: that response is frozen, and no new
+CPU register mutation occurs. This avoids starvation during
+continuous polling without racing guest W1C/STOP/reset. A
+simultaneous RX claim is harmless; no RX register publication
+occurs on that acquisition edge.
+
+A matching snapshot success report after copy release arms
+completion, with no status/IRQ event. A matching snapshot
+failure report before arming instead clears pending and sets
+TSR.ABT/ISR.TXE (local copy failure, not a reported host send).
+The trusted snapshot producer must prove complete bytes; this
+probe boundary verifies ticket, ownership/release, and phase,
+not the bytes themselves. Completion can first be accepted
+on a later edge with pending and armed set. Success clears
+pending/armed and sets TSR=0x01 and ISR bit1; failure sets
+TSR=0x08 and ISR bit3. TSR at page0 relative offset 4 is
+read-only in the TX-enabled probe (same offset written as TPSR).
+Submission clears TSR (not sticky ISR); STOP freezes last TSR,
+guest reset clears it. W1C and IRQ mask remain independent
+of both TSR and other ISR bits. RX-only/default probe still
+rejects TSR read. No unconditional success on copy release.
+
+The direct test peer claims/releases the real SRAM lease and
+supplies trusted reports, then exercises the actual guest
+register bank. The composed TX snapshot frontend currently
+ties off these new report/completion ports; no live endpoint,
+host transmit, or global MMIO/IRQ allocation. Next wire the
+actual stage success/failure to report, publish ticket with
+successful immutable data, accept matching consumer completion,
+and invalidate old exposed data on cancellation/completion.
