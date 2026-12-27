@@ -357,3 +357,16 @@ applies every nonsuppressed outcome, including malformed and filtered.
 Actual ring/filter recheck inside ownership; RXE only valid
 leased malformed, OVW only capacity rejection after filter.
 No external endpoint, live Ethernet or Atlas MMIO/global IRQ.
+
+### M6n1c4a — standalone TX partition and immutable snapshot
+
+Pure TX planner validates actual ring and widened exclusive end
+within [0x4000,PSTART<<8). Snapshot helper latches descriptor,
+claims sole NIC SRAM lease, revalidates current frozen ring,
+reads all accepted frame bytes into independent 1514x8 private
+memory, releases drained SRAM, exposes immutable indexed snapshot
+until release. Trusted scheduler bounds claim; no abort mid-copy
+except coordinated shared reset. CPU TXP acceptance must reserve
+ownership immediately in future integration; this fixture proves
+immutability only after actual lease acquisition, no register or
+host connection.

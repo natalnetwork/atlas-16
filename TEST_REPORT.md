@@ -1413,3 +1413,42 @@ structure 223 local links, 37 Mermaid basic structures.
 Local offline RX subset verified, not a physical network,
 TX implementation, HPS endpoint, Atlas MMIO/global IRQ
 or full-system timing release.
+
+## 2026-12-27 — M6n1c4a TX partition planner and isolated snapshot
+
+RED no-op planner failed valid TX descriptor case 1795; inert
+snapshot failed bounded completion. GREEN 512,126 pure
+descriptor comparisons, independent packet-last-byte page
+oracle across every partition size/TPSR encoding and exact end
+boundaries, every 16-bit length in a max-frame-capable partition,
+invalid/mixed geometries. Four planner mutants rejected: exclusive
+end off by one, allow below NIC SRAM, ignore BNRY geometry,
+allow short frames. Yosys generic combinational planner no
+state or RAM, check -assert.
+
+Actual probe/frame lease/guest DMA + private snapshot fixture:
+42 descriptors/frames, 1,350,088 checks, 688,128 bytes of full
+16KiB packet SRAM readback after all cases. Frozen TPSR/TBCR
+even if inputs subsequently changed, current ring revalidation,
+exact first through final byte, byte request/response stalls,
+claim hold/cancellation, invalid range, injected read error,
+reset midcopy/held read response/held complete result, late
+preclaim-cancel ignored once leased, restart. On success
+CPU rewrites all source bytes after snapshot lease release
+then reads every original byte from immutable private stage;
+invalid 16-bit indices rejected, read pulse and result release
+priority checked. Failed/reset copies inaccessible; no NIC SRAM
+write by helper. Five snapshot mutants rejected: live descriptor,
+skipped last byte, ignore response error, truncated index alias,
+cancel while owned. No actual TXP acceptance or status/IRQ
+yet; command-time reservation must be verified separately.
+
+Generic Yosys snapshot 1514x8 one clocked read/write, no latch
+or reset payload. Previous default/frame/RX-enabled probe,
+RX stage/composed frontend memory check PASS. Fresh
+composed RX72/1,921,619, writer enabled51/1,406,373 plus
+85 success and 65,748 fault guard, Python NIC8/9,
+Hack12/map9, full Tools/test_hack_rtl.py exit0.
+Existing Icarus constant-select/unique-case warnings. Book
+226 local links/38 basic Mermaid structures checked.
+No board/network/Quartus action or global address/IRQ change.

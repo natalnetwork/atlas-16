@@ -28,8 +28,8 @@ def check_shape(data):
     return "PASS two 8192x8 collected memories, one clocked read and one clocked write each"
 
 
-def check_rx_stage(data):
-    cells=data["modules"]["atlas_ne2000_rx_stage"]["cells"]
+def check_rx_stage(data,top="atlas_ne2000_rx_stage"):
+    cells=data["modules"][top]["cells"]
     mem=[(name,cell) for name,cell in cells.items() if cell["type"]=="$mem_v2"]
     if len(mem)!=1 or mem[0][0]!="payload":
         raise ValueError("expected exactly one payload memory")
@@ -72,15 +72,19 @@ def main():
     parser.add_argument("--enable-frame",action="store_true",help="also collect the frame-capable datapath")
     parser.add_argument("--enable-rx-commit",action="store_true",help="collect RX publication and frame datapath")
     parser.add_argument("--rx-frontend",action="store_true",help="collect composed RX frontend")
+    parser.add_argument("--tx-snapshot",action="store_true",help="collect standalone TX snapshot memory")
     args=parser.parse_args()
     if (args.rx_stage and (args.enable_frame or args.enable_rx_commit or args.rx_frontend)) or (args.rx_frontend and (args.enable_frame or args.enable_rx_commit)):
         parser.error("select an independent probe, stage or frontend mode")
-    top="atlas_ne2000_rx_frontend" if args.rx_frontend else "atlas_ne2000_rx_stage" if args.rx_stage else "atlas_ne2000_probe"
+    if args.tx_snapshot and any((args.enable_frame,args.enable_rx_commit,args.rx_stage,args.rx_frontend)):
+        parser.error("select independent TX snapshot mode")
+    top="atlas_ne2000_tx_snapshot" if args.tx_snapshot else "atlas_ne2000_rx_frontend" if args.rx_frontend else "atlas_ne2000_rx_stage" if args.rx_stage else "atlas_ne2000_probe"
     source=args.source or ROOT/"Hardware"/(top+".sv")
     with tempfile.TemporaryDirectory(prefix="atlas-ne2000-shape-") as tmp:
         out=Path(tmp)/"shape.json"
         # Quote paths for Yosys, and use no technology mapping.
         sources=[source]
+        if args.tx_snapshot:sources.append(ROOT/"Hardware/atlas_ne2000_tx_plan.sv")
         if args.rx_frontend:
             sources.extend(ROOT/"Hardware"/(name+".sv") for name in
                 ("atlas_ne2000_rx_stage","atlas_ne2000_rx_writer","atlas_ne2000_rx_plan","atlas_ne2000_probe"))
@@ -91,6 +95,11 @@ def main():
                  f'hierarchy -top {top}; proc; opt; memory -nomap; '
                  f'opt; check -assert; write_json "{out}"')
         subprocess.run([args.yosys,"-Q","-T","-q","-p",command],cwd=ROOT,check=True)
-        print((check_rx_frontend if args.rx_frontend else check_rx_stage if args.rx_stage else check_shape)(json.loads(out.read_text())))
+        data=json.loads(out.read_text())
+        if args.tx_snapshot:
+            for module in data["modules"].values():
+                assert not any(c["type"] in ("$dlatch","$adlatch") for c in module["cells"].values())
+            print(check_rx_stage(data,top)+"; TX snapshot has no latches")
+        else:print((check_rx_frontend if args.rx_frontend else check_rx_stage if args.rx_stage else check_shape)(data))
 
 if __name__=="__main__":main()

@@ -776,3 +776,69 @@ reset clears controller state and held completion, not SRAM.
 This is a local offline receive path, not physical network
 validation. TX snapshot/completion, host frame transport
 and Atlas CPU address/global IRQ integration are next.
+
+## M6n1c4a: TX partition planner and isolated snapshot helper
+
+`atlas_ne2000_tx_plan` validates the complete current ring geometry
+and TPSR/TBCR descriptor. TX starts at TPSR * 256, with TPSR in
+[0x40,PSTART), FCS-free length 60..1514. The 17-bit exclusive
+end must be <= PSTART * 256 (exact equality is permitted).
+No wrap in TX; no truncation/alias on invalid descriptor. Return
+valid plus the exact 16-bit address/length, both zero on invalid.
+Pure combinational helper, no control, state, RAM or register effects.
+
+`atlas_ne2000_tx_snapshot` is a private single-clock helper, not yet
+a TX command consumer. At start handshake it saves TPSR/TBCR.
+Once exclusive packet-SRAM ownership has been acknowledged it
+validates this descriptor against the current frozen geometry.
+It reads only one byte at a time through the actual frame lease
+interface, copies each error-free response to a private 1514x8
+clocked-write/read memory and requests no writes to the NIC.
+The packet is held in the private stage, not exposed to the
+consumer until the final response drains and the lease is released.
+
+| Result | Meaning |
+|---|---|
+| 0 | invalid geometry / descriptor |
+| 1 | complete immutable snapshot; length and indexed bytes valid |
+| 2 | canceled before claim (no packet read) |
+| 3 | internal ownership/read response error (partial private data inaccessible) |
+
+cancel_pending is a preclaim guard. The trusted scheduler must
+bound a blocked claim and provide bounded in-lease response
+service. Once acquired, the helper completes the copy/drain or
+reports an internal read error; a late cancel input cannot
+interrupt an outstanding SRAM read. Shared synchronous reset
+discards even partial or held complete snapshots and in-flight
+responses, retaining NIC SRAM and private storage bits (not their
+validity). A later layer cancels a held completed snapshot by
+consuming/discarding the result. Result valid remains stable
+until ready; no replacement descriptor on that same edge.
+Only successful result permits synchronous indexed read pulses.
+Full 16-bit index < length; out-of-range returns zero/error,
+no truncated alias. Result release wins over read. Source and
+consumer lifetimes do not hold the packet SRAM lease.
+
+The actual probe fixture validates byte order, address, response
+drain and immutable private bytes after rewriting original TX
+packet SRAM through CPU remote-DMA after lease release; 42
+offline frames / 1,350,088 checks, all 16 KiB guest-read after
+each. Tests vary saved descriptor, actual geometry, preclaim
+cancel, late cancel, backpressure, invalid range, injected read
+error, reset midcopy/held response/held complete result, and
+restart. The independent pure planner compares 512,126
+descriptors across every TX page code, partition/length boundaries,
+all 65,536 length values and mixed geometries.
+
+**Remaining atomicity gate:** Immutable copy is proved only once
+the helper receives exclusive SRAM ownership. The Python TX
+reference snapshots at accepted CPU TXP command. Actual future
+CR=0x26 acceptance must immediately reserve packet SRAM before any
+subsequent CPU access can mutate the packet, while still allowing
+the command response to drain. It must exclude RX lease acquisition
+and route the snapshot helper as sole authorized owner until copy
+release. This reservation must not depend on host consumer
+readiness. Implement TXP/TSR and matching completion with a
+nonrepeating bounded ticket in separate verified steps, preserving
+legacy RX and DMA. No CR.TXP acceptance, TSR/ISR.PTX/TXE effects,
+external endpoint or Atlas MMIO/global IRQ mapping in this helper.

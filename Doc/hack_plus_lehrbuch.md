@@ -6501,7 +6501,8 @@ Fehler, nicht fremde Registerwerte.
 Tx-Register und MAR sind Speicherplätze, kein Nachweis einer
 Sende- oder Multicastfunktion. RSR/CURR sind jetzt echte Register. Auch RXE/OVW werden
 im zusammengesetzten lokalen Empfangspfad veröffentlicht.
-TXP und die Anbindung an die Außenwelt stehen noch aus.
+TXP und die Anbindung an die Außenwelt stehen noch aus;
+ein erster isolierter TX-Snapshotpfad ist logisch verifiziert.
 
 | Register | Implementierte Bits |
 |---|---|
@@ -6708,6 +6709,61 @@ Die MMIO-Integration und IRQ-Zuteilung,
 der HPS-Transport und native Protokolle müssen erst
 implementiert und getestet werden. Die existierenden
 acht IRQ-Quellen bleiben bis dahin unverändert.
+
+### 18.3.1 TX: vom Gast-Speicher zur unveränderlichen Kopie
+
+Der Sendebereich liegt vor dem Empfangsring im selben
+NIC-Paket-SRAM. TPSR enthält die Startseite (256 Bytes je
+Seite), TBCR die Frame-Bytezahl ohne FCS. Der
+[TX-Planer](../Hardware/atlas_ne2000_tx_plan.sv) prüft
+den vollständigen Empfangsring und anschließend exakt
+`0x4000 <= TPSR*256 < TPSR*256+TBCR <= PSTART*256`,
+mit TBCR=60…1514. Für PSTART=0x46, TPSR=0x45
+und TBCR=256 ist das exklusive Ende 0x4600, also
+genau zulässig. 257 würde ein Byte des Empfangsrings
+überdecken und wird abgelehnt. Die Addition ist auf
+17 Bit erweitert; ein Überlauf kann nicht in einen
+scheinbar erlaubten Bereich zurückspringen.
+
+```mermaid
+flowchart LR
+  D["TPSR/TBCR"] --> P["Validierung aktueller Ring unter Lease"]
+  P --> Q["Read request / response: NIC-SRAM"]
+  Q --> B["Privater TX-Snapshot: 1514 Bytes"]
+  B --> C["Index-Leseport im Ergebniszustand"]
+  Q --> R["Letzte Antwort drain / Lease freigeben"]
+  R --> C
+```
+
+Der [Snapshot-Block](../Hardware/atlas_ne2000_tx_snapshot.sv)
+speichert TPSR/TBCR bei der internen Auftragsannahme.
+Nach exklusivem SRAM-Zugriff liest er die Framebytes
+nacheinander, kopiert sie in einen privaten synchronen
+1514×8-Bit-Speicher und gibt die Lease nach der letzten
+Antwort frei. Nur ein vollständiger Erfolg macht
+Länge und indizierte Lesedaten sichtbar. Ein fehlerhafter
+Index wird mit null und Fehler quittiert, nicht auf
+ein gültiges Byte umgebogen. Bei Abbruch vor der Lease,
+ungültiger Geometrie, Lesefehler oder gemeinsamem Reset
+bleiben unvollständige Kopien unzugänglich.
+
+Die [Testbench](../Hardware/tb_ne2000_tx_snapshot.sv)
+schreibt nach erfolgreicher Lease-Freigabe die ursprünglichen
+TX-Bytes über die reale Gast-DMA um. Die private Kopie
+muss trotzdem die alten Framebytes liefern. In 42
+Offline-Fällen (1.350.088 Prüfungen) wird zusätzlich der
+gesamte NIC-SRAM nach jedem Fall zurückgelesen; der Planer
+wurde mit 512.126 unabhängigen Deskriptoren geprüft.
+
+Noch fehlt die atomare Kopplung an CR=0x26: Schon bei
+Annahme des Gastbefehls muss der NIC den SRAM für TX
+reservieren, damit weder CPU noch RX den Inhalt vor
+der Kopie verändern können. Die Befehlsantwort muss
+weiterhin ablaufen können. TXP/TSR, passende
+Abschlusstickets und IRQ-Veröffentlichung werden in
+den folgenden Schritten implementiert. Die derzeitige
+isolierte Kopie beweist keine tatsächliche Ethernet-
+Übertragung und noch keine Annahme eines Gast-TXP.
 
 ### 18.4 Wie ein Frame in den Ring gelangt
 

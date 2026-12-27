@@ -319,3 +319,9 @@ M6n1c3c2b2b closes local RX status/scheduler integration for
 supported frame subset. No TX engine yet, no HPS frame
 transport, no Atlas MMIO or global IRQ assignment, no real
 Ethernet. Full-system physical timing remains separate.
+
+M6n1c4a: actual TX snapshot helper works behind trusted exclusive
+SRAM lease; guest CR=0x26 still rejected. Need command acceptance-
+time reservation (no CPU/RX race before snapshot), TXP/TSR,
+bounded unique tickets and completion/reset behavior. No live
+network, Atlas MMIO/global IRQ or physical timing change.

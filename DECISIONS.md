@@ -197,3 +197,12 @@ nonsuppressed stage outcome, not only accepted payload. Keep
 source completion separate from sticky guest events and preserve
 real W1C/IRQ semantics across consecutive frames. TX and external
 address routing remain separate.
+
+### M6n1c4a — isolate TX packet snapshot from guest SRAM
+Validate widened half-open transmit range below PSTART, then copy
+FCS-free packet into a synchronous private stage under the
+existing exclusive read lease. Host/consumer backpressure may
+hold the snapshot, never the NIC SRAM. Cancellation before
+claim is bounded by trusted scheduler; after ownership drain
+reads before release. CR.TXP reservation at acceptance, actual
+status and ticket completion remain an explicit later gate.

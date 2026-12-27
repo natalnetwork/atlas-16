@@ -945,3 +945,14 @@ packet-SRAM reread per frame, cumulative register/IRQ/W1C,
 monitor, contention, reset and restart. Local receive engine
 complete for this supported subset; TX, host transport, Atlas
 CPU/IRQ integration, physical timing/execution remain.
+
+## 2026-12-27 — M6n1c4a bounded TX planner and snapshot helper
+
+512,126 independent transmit partition cases pass. New private
+1514x8 TX snapshot stage claims actual packet-SRAM read lease,
+validates frozen ring, exact byte reads and drain before release.
+42 offline frames / 1,350,088 checks, full guest DMA readback
+after every frame; CPU rewrites original submitted bytes after
+release, private snapshot remains identical. No payload exposed
+on invalid/canceled/read-error/reset. Not yet actual guest TXP,
+ticket/status completion, RX/TX arbitration or HPS transport.

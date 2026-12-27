@@ -242,3 +242,11 @@ TPSR/TBCR range below PSTART and 60..1514-byte FCS-free frame;
 exclusive packet SRAM ownership, immutable staged bytes,
 token/cancellation and real PTX/TXE/TSR publication. Keep
 external endpoint and Atlas IRQ/MMIO mapping separate.
+
+M6n1c4a pure planner and isolated leased immutable TX snapshot
+complete. M6n1c4b next actual optional probe TXP command
+reservation/descriptor and ticket/TSR/ISR.PTX/TXE completion
+consumer (split into bounded substeps). Must reserve packet
+SRAM on accepted CPU command without blocking that response,
+exclude RX/CPU pending copy, then release after snapshot.
+Subsequent combined RX/TX frontend and offline host endpoint.

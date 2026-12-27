@@ -398,3 +398,11 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   bound claim wait for every nonsuppressed stage outcome.
 - Verify cumulative actual CURR/RSR/ISR/IRQ/W1C and full SRAM
   across receive success, overflow, malformed, filter and cancellation.
+
+### M6n1c4a — TX descriptor plan and private snapshot
+- Pure widened TX range check against current ring/partition.
+- Read-only exclusive NIC SRAM copy to private synchronous
+  1514-byte stage, bounded by trusted peers, independent
+  consumer backpressure after lease release.
+- Differential geometry/length vectors and real CPU-port
+  immutable snapshot/readback fixture. Guest TX command not wired.

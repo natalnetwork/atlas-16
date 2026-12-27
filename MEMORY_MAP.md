@@ -200,3 +200,7 @@ default disabled. No actual Atlas address or IRQ assignment.
 M6n1c3c2b2b: production local RX frontend now publishes relative
 ISR.PRX/RXE/OVW and RSR with actual guest-port semantics. Candidate
 Atlas aperture 0x6500..0x651F and global IRQ stay unallocated.
+
+M6n1c4a: pure NIC-local TX descriptor and snapshot helpers only.
+TPSR/TBCR are tested inputs in standalone fixture; existing CR
+TXP still unsupported. No Atlas address/IRQ allocation change.
