@@ -369,3 +369,82 @@ both fail the actual comparison. `Tools/test_ne2000_memory_shape.py
 --rx-stage` confirms one 1514x8 clocked read/write memory and
 uninitialized contents in generic Yosys; no Quartus mapping or
 CRC critical-path timing claim.
+
+## M6n1c3b — receive ring byte writer and commit boundary
+
+`Hardware/atlas_ne2000_rx_writer.sv` connects the staging read
+protocol, existing private probe SRAM lease and combinational RX
+planner. It writes one byte at a time; all peers share reset. The
+commit consumer is **not yet the CPU-visible register file**.
+The standalone test connects the real staging, planner and probe
+SRAM/CPU port but uses a trusted fixture for ring/filter and commit.
+No receive delivery, ISR bit or CURR register update is claimed.
+
+| Interface | Contract |
+|---|---|
+| stage_valid/result/len/status/fcs | stable staged result until consumed; accepted frame is held through write and commit |
+| stage_read_req/ready/index, read_valid/error/byte | one synchronous indexed read outstanding, ordered payload bytes only |
+| frame_begin_valid/ready | exclusive lease before reading geometry; cancel_pending suppresses claim and returns cancellation |
+| pstart/pstop/bnry/curr | sampled with planner after successful claim; must come from the leased register-owning peer |
+| filter_unchanged | trusted comparison of the staged filter snapshot to current configuration, evaluated only after claim |
+| frame_req_valid/ready, frame_addr/wdata | stable one-byte write until accepted; no subsequent request until response drains |
+| frame_rsp_valid/ready/error | drain each response first; error terminates without commit |
+| commit_valid/ready, next_page/status/count | one immutable publication descriptor, only while lease owned and after all successful responses; consumer atomically updates guest metadata on handshake |
+| frame_end_valid/ready | release after successful commit or drained error, never with byte in flight |
+| done_valid/ready/result | held completion after lease release and stage consumption; result codes below |
+
+Done codes: 0 malformed, 1 filtered, 2 invalid geometry,
+3 overflow, 4 stale filter, 5 canceled before claim, 6 I/O
+error, 7 commit completed. Rejected staging results (malformed
+or filtered) never claim SRAM. Other rejected descriptors
+or stale filter release the lease without a write. In particular,
+this helper does not implement the complete reference model's
+stopped/busy/invalid-ring precedence for filtered frames or their
+guest error flags; the future scheduler/commit consumer handles
+admission, status and IRQ policy explicitly.
+
+Accepted layout is latched once inside the lease, including
+the wrap address. Emitted packet is status, next page, count
+low/high, frame payload, then FCS low octet through high octet.
+A 16-bit address increments once per successful response;
+after the first span, if a second span is needed, it switches
+to PSTART. A read or write error aborts immediately after any
+outstanding operation drains. Partial writes are not rolled
+back, but remain in free pages and no commit is emitted.
+A shared reset clears writer/lease/staging and suppresses a
+pending publication; the physical RAM is retained. The next
+valid frame can replace uncommitted free-ring data.
+
+The writer's commit port must be consumed by the trusted local
+register bank on a single rising edge, before lease release.
+The receiving controller must not report successful publication
+until this handshake; the result code 7 is specifically a
+completed commit handshake, not an Ethernet acknowledgment.
+No timeout is embedded for the trusted RAM/read/commit peers;
+the integrated scheduler must prevent unbounded admission wait,
+cancel before ownership when necessary, and guarantee finite
+completion/drain once owned. Cancel is intentionally ignored
+after claim; destructive mid-frame cancellation must instead
+use coordinated reset. A healthy non-stalled payload takes
+five system edges per byte (select, indexed read, capture,
+write, response); header/FCS bytes take three each. For the
+maximum 1514-byte frame this is 7594 payload/header/FCS edges,
+plus acquisition/planning/commit/release overhead. This is a
+logical upper transaction count for the non-stalled fixture,
+not guaranteed real throughput, physical timing, or bus fairness.
+
+Verification: `Tools/test_ne2000_rx_writer.py` compares 37
+offline frames / 1,054,463 checks to a Python independent
+page-walk layout and zlib FCS. Actual probe SRAM and staging
+RTL: full 16,384-byte image read via CPU remote DMA after
+every frame (606,208 bytes total), correct TX/BNRY protection,
+lengths around page boundaries, wrap including 0x7fff end,
+broadcast/unicast/filter, malformed and stale filter,
+overflow/equal-boundary, canceled claim, request/response
+stalls and stable held commit, injected RAM write response
+and staging read error, shared reset midwrite/held commit
+and restart. No-wrap and early-commit mutants fail actual
+assertions. Generic Yosys check reports zero problems, no
+latch or extra memory. CPU-visible atomic publication,
+filter+ring register ownership and complete status/IRQ
+integration remain the next step (M6n1c3c).

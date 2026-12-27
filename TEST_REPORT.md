@@ -1151,3 +1151,27 @@ I²S-Bits, abstrakte PLL). Vorbestehende Icarus-Warnungen
 zu constant-select sensitivity und unhandled unique-case im
 unbenutzten Timer-Pfad; keine Abnahme echter PLL, Pins, Timing,
 HDMI-Sink oder Audioqualität. Kein Produktions-RTL geändert.
+
+## 2026-12-27 — M6n1c3b receive ring writer
+
+`python3 Tools/test_ne2000_rx_writer.py` with Icarus 12.0:
+37 offline frames / 1,054,463 checks PASS. Actual stage, layout,
+probe SRAM and CPU remote DMA; separate Python page-walk and
+zlib oracle. 606,208 bytes (all 16,384 per case) read via CPU.
+Test includes wrap to PSTART at page and physical RAM end,
+TX/boundary protection, invalid geometry/overflow and exact
+boundary, filtered/stale/malformed, pre-claim cancel, injected
+response/read errors, accepted request stalls and response stalls,
+held commit with response drained, reset during write and while
+commit held, restart. No-wrap mutant fails wrong ring address;
+early-commit mutant fails before all bytes acknowledged. Yosys
+proc/opt/check -assert 0 problems, no added RAM/latches. Register
+commit consumer is a fixture, no real NIC publishing/IRQ or network.
+Regression: 8 probe, 9 frame model tests; 129,944 layout vectors;
+172,145 exclusive SRAM checks; 75,832 port transactions/268,969
+checks; 432 staging cases/521,385 checks; 9 map and 12 Hack
+reference tests PASS. Existing Icarus constant-select sensitivity
+warning on combinatorial planner; no physical fit or timing claim.
+
+Full existing `Tools/test_hack_rtl.py --iverilog-root ...` completed
+exit 0; existing Icarus constant-select sensitivity warnings remain.

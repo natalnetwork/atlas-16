@@ -338,3 +338,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M6n1c3a: bounded private RX staging, exact destination filter,
   length/LAST/abort validation, reflected CRC32, synchronous
   accepted-payload read; 432 frames / 521,385 checks.
+
+- M6n1c3b: staged RX ring byte writer with leased geometry,
+  ordered header/payload/FCS, response drain and internal commit
+  boundary. 37 frames / 1,054,463 checks; CPU-visible publication
+  remains unintegrated.

@@ -819,3 +819,15 @@ synthetischer Erfolgs-/Fehlerfixture geprüft. Host-Jack-Compiler
 übersetzt AudioProbe.jack in 26 VM-Zeilen, keine native
 AtlasOS-Laufzeit behauptet. Gezielte reale RTL-Benches erneut PASS.
 Nächster Buchblock: UART, RTC, Timer, Input und Interrupt.
+
+## 2026-12-27 — M6n1c3b NE2000 receive ring writer
+
+Actual staging, ring plan and exclusive probe SRAM lease connected
+in offline RTL test; header/payload/FCS byte order, page wrapping,
+stable requests and drained responses; commit descriptor held until
+accepted, then lease released. 37 frames / 1,054,463 checks PASS,
+all 16 KiB SRAM read via CPU after each; reset/fault/cancellation
+and two mutants checked. Generic Yosys zero problems. CPU-visible
+commit consumer/ring/filter/IRQ registers still a fixture; next
+M6n1c3c atomic register publication, then TX snapshot. No live
+network, MMIO/IRQ allocation or physical timing release.

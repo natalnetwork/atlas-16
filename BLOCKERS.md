@@ -268,3 +268,11 @@ must impose bounded input cancellation, synchronize filter/geometry
 at commit, acquire SRAM lease, write header/payload/FCS with wrap,
 drain response and publish metadata only on success. TX, address/IRQ
 assignment and HPS/network transport remain open. No physical change.
+
+M6n1c3b private writer verified with real SRAM and staging. Its
+publication consumer and ring/filter inputs are a fixture, not
+CPU registers. Need optional probe frame mode that atomically
+publishes CURR/RSR/ISR only on commit while lease owned, preserves
+register semantics and error/overflow flags, snapshots/rechecks
+MAC/RCR against actual staged frame; scheduler fairness, TX,
+MMIO/IRQ mapping and host service remain open.

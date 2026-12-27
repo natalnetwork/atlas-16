@@ -159,7 +159,7 @@ Hack+-Programme. HPS-Socket/TLS/SSH-Helfer sind ergänzend möglich.
 - M6n1a: NE2000-Probe, PROM, Register und Remote-DMA-Referenz PASS
   (Spec/atlas_ne2000_v1.md). M6n1b RX-/TX-Ringmodell PASS (offline), M6n1c1
   synchrones Probe-/Remote-DMA-RTL PASS; M6n1c2 Frame-SRAM-Arbitrierung und RX-Layout PASS;
-  M6n1c3a RX-Paketpuffer/Filter/FCS PASS; M6n1c3b Ring-Writer mit atomarer Veröffentlichung, anschließend TX-Snapshot; M6n1d separate
+  M6n1c3a RX-Paketpuffer/Filter/FCS PASS; M6n1c3b Ring-Writer/Commit-Grenze PASS; M6n1c3c atomare Veröffentlichung in CPU-Register/ISR, anschließend TX-Snapshot; M6n1d separate
   Host/Guest-Frame-ABI und CPU-Map/IRQ, Classic-Isolation.
 - M6n2: native AtlasOS-Treiber und ARP/IPv4/ICMP/UDP, später
   TCP/DHCP/DNS; HPS-L2-Frame-Service mit Eigentum, Limits,

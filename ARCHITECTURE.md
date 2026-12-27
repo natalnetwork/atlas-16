@@ -291,3 +291,14 @@ indexed synchronous read gives the future ring writer complete validated
 bytes without exposing guest SRAM. Ring geometry/ownership is still a
 separate decision; the writer and atomic CURR/RSR/ISR publication are
 not connected. Stalled sources require a bounded scheduler timeout.
+
+### M6n1c3b RX sequential SRAM writer
+Complete staged frame -> acquire byte-granular SRAM lease ->
+sample leased ring geometry/filter identity -> plan -> write
+header/payload/little-endian CRC32 one byte/response at a time ->
+hold atomic commit descriptor -> release lease -> consume stage
+and report completion. The actual probe SRAM is exercised by
+the test, which verifies full contents via CPU DMA. Register/
+ISR commit consumer and ring/filter ownership are still fixtures,
+not a new CPU-visible device. Error/reset leaves possible partial
+data only in uncommitted free pages; no commit follows an error.

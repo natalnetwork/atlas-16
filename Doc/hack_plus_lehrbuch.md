@@ -6132,8 +6132,21 @@ in Little-Endian-Reihenfolge an. Erst nach gültigem Paketende
 lassen sich Puffer und Metadaten lesen, verworfene Pakete nicht.
 Mit Python-zlib als CRC-Orakel bestanden 432 Frame-Fälle und
 521.385 Prüfungen einschließlich Stall, Abbruch und Reset.
-Datenübertragung in den Empfangsring und atomare Veröffentlichung
-von CURR/ISR sind noch nicht integriert.
+Der [RX-Ring-Schreiber](../Hardware/atlas_ne2000_rx_writer.sv)
+verbindet nun Puffer, Seitenplaner und exklusive SRAM-Lease.
+Er schreibt Header, Nutzbytes und CRC in Reihenfolge, wechselt
+an PSTOP zu PSTART und wartet auf jede Antwort. Erst nach
+allen erfolgreich bestätigten Byte-Schreibvorgängen wird
+ein unveränderlicher Commit-Deskriptor ausgegeben, danach
+wird die Lease freigegeben. Bei Fehler oder Reset können
+bereits geschriebene freie Seiten Daten enthalten, werden
+aber nicht als Paket veröffentlicht. In 37 Offline-Frames
+mit 1.054.463 Prüfungen wurden nach jedem Paket alle 16 KiB
+über den echten CPU-Remote-DMA-Port zurückgelesen. In dieser
+Fixture ist der Commit-Empfänger noch kein CPU-Registerblock:
+Die tatsächliche atomare Veröffentlichung von CURR/RSR/ISR
+und deren Fehler-/Interruptsemantik müssen noch integriert
+werden.
 Die MMIO-Integration und IRQ-Zuteilung,
 der HPS-Transport und native Protokolle müssen erst
 implementiert und getestet werden. Die existierenden
