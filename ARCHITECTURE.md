@@ -572,3 +572,14 @@ before and after each ordered restricted sector transaction. Native
 Hack+ sees only the existing sector MMIO and KBD, not host paths, raw
 SD, or Linux filesystem internals. Physical host CLI remains gated;
 no unreviewed full profile activation or network configuration.
+
+### M5-API1 — shared language-neutral application ABI
+AtlasPython / Atlas C / Atlas BASIC / Jack should target one bounded
+guest ABI. The first implemented opt-in ATX2/2 format adds SYS18
+without changing the real Hack+ opcode set or any MMIO register.
+Native Assembler interpreter validates the entire executable before
+dispatch. Four API services use only private stack/output workspace.
+The Python dialect host compiler parses a restricted AST and emits
+ATX2; an eventual on-machine compiler uses the same service contract.
+Earlier ATX1 and physical ROMs remain unchanged. Other language
+compiler bindings and I/O services are explicitly future milestones.

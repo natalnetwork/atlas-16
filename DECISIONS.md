@@ -371,3 +371,13 @@ explicit run epoch; never replace the active file or auto-rearm a stale
 session. This deliberately trades immediate writable live mount for a
 bounded and independently testable transport. Direct guest writeback
 requires a distinct transaction/export contract and acceptance tests.
+
+### M5-API1 — compilation target, not CPython or third-party host calls
+Use one explicit AtlasOS API version independent of executable-format
+version and source-language syntax. A distinct ATX2 magic/version
+keeps previous ATX1 binaries and physical ROM profiles unchanged.
+Initial API uses stack words and transactionally buffered output,
+no raw pointers or MMIO. The first AtlasPython dialect compiles a
+narrow static grammar on a modern host, then executes its actual
+guest bytecode on AtlasOS. Atlas C and BASIC gain intrinsics to the
+same service IDs rather than independent hardware-dependent APIs.

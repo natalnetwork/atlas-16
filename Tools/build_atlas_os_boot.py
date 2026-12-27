@@ -32,8 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False):
-    program = program or shell_run
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False):
+    program = program or shell_run or api
     shell_dir = shell_dir or program
     shell_fs = shell_fs or shell_dir
     shell = shell or shell_fs
@@ -237,7 +237,11 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         run_source=(ROOT / "Software/os/shell_run.asm").read_text()
         source += "\n"+run_source.replace("{{RUN_RESPONSES}}",run_responses).replace("{{RUN_SUCCESS_QUEUE}}","\n".join(success_queue+digits))
     if program:
-        source += "\n" + (ROOT / "Software/os/atx.asm").read_text()
+        interpreter=(ROOT / "Software/os/atx.asm").read_text()
+        if api:
+            from atlas_api_rom import enable_api
+            interpreter=enable_api(interpreter,(ROOT / "Software/os/atx_api.asm").read_text())
+        source += "\n" + interpreter
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)
@@ -266,5 +270,6 @@ if __name__ == "__main__":
     cli.add_argument("--shell-dir", action="store_true", help="include native paginated DIR/MORE (implies shell-fs)")
     cli.add_argument("--program", action="store_true", help="include native ATX1 interpreter entry (not yet shell-dispatched)")
     cli.add_argument("--shell-run", action="store_true", help="native RUN through verified AtlasFS file and ATX1 interpreter")
+    cli.add_argument("--api",action="store_true",help="opt-in ATX2 SYS API (with --shell-run for RUN)")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api), sort_keys=True))

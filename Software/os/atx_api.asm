@@ -1,0 +1,33 @@
+// ATX2 API v1 opt-in native dispatcher. Only fully validated SYS operands
+// can reach this entry. No direct MMIO, pointers, host calls or side effects.
+(ATX_API_SYS)
+@9229
+D=M
+@1
+D=D-A
+@ATX_API_ABI_VERSION
+D;JEQ
+D=D-1
+@ATX_API_ONE
+D;JEQ
+D=D-1
+@ATX_API_ONE
+D;JEQ
+D=D-1
+@ATX_OP17
+D;JEQ
+@ATX_FORMAT
+0;JMP
+(ATX_API_ABI_VERSION)
+@256
+D=A
+@ATX_API_PUSH
+0;JMP
+(ATX_API_ONE)
+@1
+D=A
+(ATX_API_PUSH)
+@9229
+M=D
+@ATX_OP1
+0;JMP

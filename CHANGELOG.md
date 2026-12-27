@@ -558,3 +558,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 ### M5-EXCHANGE1 — native full-guest read-only file bridge
 - Bind HPS sector service to verified RUN and a single ROM epoch; check ordered access and input readback, no stale replay. Physical MMIO whitelist unchanged.
 - Real native full AtlasOS MOUNT, TYPE a PC text file, RUN imported ATX result 42 via actual C↔RTL ordered transport; framebuffer glyphs checked, image unchanged.
+
+### M5-API1 — shared AtlasOS API and AtlasPython 0.1
+- Explicit opt-in ATX2 SYS API 1.0; ATX1 and all old ROMs unchanged. Four native services (ABI/OS version, capabilities, buffered console).
+- Bounded host AtlasPython crosscompiler, editable HELLO.py (34 bytecode instructions), C API header and BASIC/Jack target mappings; C/BASIC/Jack compiler support not yet implemented.
+- Browser runtime 0.4 includes compiled AtlasPython API.ATX and older compatible ATX1 examples; output and return 42 verified.

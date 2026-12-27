@@ -1298,3 +1298,17 @@ MOUNT, TYPE LETTER.TXT und RUN HELLO.ATX erfolgreich, sechs Sektoren,
 Ergebnis 42, Schriftzeichen direkt im Framebuffer geprüft, 619.373
 Checks. Keine physische MMIO-/SD-/Netzwerkfreigabe. Physische HPS-CLI
 unverändert, echter FAT32-Ordner und authentifiziertes Netzwerk folgen.
+
+M5-API1: sprachneutrale AtlasOS API 1.0, opt-in ATX2/2 mit SYS18.
+Vier native Dienste ABI_VERSION, OS_VERSION, CAPABILITIES und
+CONSOLE_PUTC, gepufferte Ausgabe/strenge Formatvalidierung.
+AtlasPython 0.1 PC/HPS-Crosscompiler ist der erste Sprach-Client:
+ordentliche AST-Teilmenge, keine Python-Quellausführung auf dem Host.
+Beispiel HELLO.py → API.ATX (34 Instruktionen), Ausgabe und 42.
+API-Runtime 0.4 funktioniert im Browser-Modell, vorherige ROMs
+und ATX1 bleiben unverändert. C/BASIC/Jack-Bindings als Vertrag,
+Compiler-Anbindung und nativer AtlasPython-Compiler offen.
+Erweiterter API-Test im vollständigen tatsächlichen CPU/HPS-Sektor-RTL
+mit 11.579-Wort-ROM: 621.702 Prüfungen, MOUNT/TYPE/RUN aus normalem
+PC-Ordner, sechs Sektoren, echtes kompiliertes Python-Beispiel und
+Pixelvergleich PASS. Physische HPS-Verbindung noch nicht freigegeben.

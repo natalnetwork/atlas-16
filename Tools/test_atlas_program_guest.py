@@ -22,7 +22,7 @@ class Guarded(Hack):
         assert 9217<=address<9664, f"out of range write {address}"
         super().write(address,value)
 
-def check(m,rom,labels,raw,size=None,fs_status=12):
+def check(m,rom,labels,raw,size=None,fs_status=12,api=False):
     m.ram[44]=fs_status
     m.ram[131]=len(raw) if size is None else size
     packed=raw[:4096].ljust(4096,b"\x00")
@@ -38,7 +38,7 @@ def check(m,rom,labels,raw,size=None,fs_status=12):
     assert m.ram[:9217]==before[:9217] and m.ram[9664:]==before[9664:]
     try:
         if fs_status!=12 or size is not None: raise ProgramError("ATX_FORMAT")
-        expected=run(raw)
+        expected=run(raw,api=api)
     except ProgramError as exc:
         assert m.ram[9217]==STATUS[exc.code],(exc.code,m.ram[9217],raw[:32])
         assert m.ram[9218:9221]==[0,0,0],"fault published result/length/steps"
@@ -81,8 +81,10 @@ def program_cases():
     return cases
 
 def main():
+    import argparse
+    parser=argparse.ArgumentParser();parser.add_argument('--api',action='store_true');args=parser.parse_args()
     with tempfile.TemporaryDirectory() as td:
-        build_boot(td,program=True)
+        build_boot(td,program=True,api=args.api)
         words=[int(line,16) for line in (Path(td)/"atlas_boot.hex").read_text().splitlines()]
         labels=first_pass((Path(td)/"atlas_boot.asm").read_text().splitlines())
         baseline=Path(td)/"baseline"
@@ -91,7 +93,10 @@ def main():
         assert len(prior)==9385 and words[:len(prior)]==prior and labels["ATX_RUN"]==len(prior)
         m=Guarded();m.ram[9217:9664]=[0xdead]*447
         cases=program_cases()
-        for raw in cases:check(m,words,labels,raw)
+        if args.api:
+            from test_atlas_os_api import cases as api_cases,faults
+            cases += [raw for raw,_,_ in api_cases()]+[raw for raw,_ in faults()]
+        for raw in cases:check(m,words,labels,raw,api=args.api)
         for size in (0,15,4097,32768,65535):check(m,words,labels,b"",size=size)
         for status in (0,9,11,13):check(m,words,labels,image([(1,0),(0,0)]),fs_status=status)
         # Repeated successful run after failures cannot observe past locals/output.

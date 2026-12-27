@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile,subprocess,argparse,sys,struct,hashlib
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');args=cli.parse_args()
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');args=cli.parse_args();args.native_shell=args.native_shell or args.native_api
     hw=ROOT/'Hardware';tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl'
     with tempfile.TemporaryDirectory() as d:
         d=Path(d)
@@ -29,10 +29,15 @@ def main():
             (folder/'LETTER.TXT').write_bytes(b'WINDOWS AND LINUX SAY HELLO\n')
             ins=[i for c in b'PC EXCHANGE DEMO\n' for i in [(1,c),(17,0)]]+[(1,42),(0,0)]
             (folder/'HELLO.ATX').write_bytes(struct.pack('<4s6H',b'ATX1',1,16,len(ins),0,4096,0)+b''.join(struct.pack('<HH',*i) for i in ins))
+            if args.native_api:
+                sys.path.insert(0,str(ROOT/'Software/sdk'))
+                from atlas_python import compile_source
+                (folder/'HELLO.ATX').write_bytes(compile_source((ROOT/'Software/sdk/HELLO.py').read_text()))
             img=d/'native-exchange.img';snapshot_folder(folder,img)
-            build_boot(d/'native-rom',shell_run=True)
+            build_boot(d/'native-rom',shell_run=True,api=args.native_api)
             font=d/'font.hex';font.write_text(''.join(f'{w:04x}\n' for w in font_words()))
             command=[str(d/'test_ddr_full_guest_exchange'),str(d/'native-rom/atlas_boot.hex'),str(img),str(font)]
+            if args.native_api:command.append('HELLO ATLAS16')
         else:
             img=d/'exchange.img';command=[str(d/'test_ddr_full_host_cosim'),str(d/'guest.hex'),str(img)]
         digest=hashlib.sha256(img.read_bytes()).digest()

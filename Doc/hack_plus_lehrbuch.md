@@ -7256,6 +7256,93 @@ Prüfungen bestanden; das Abbild blieb bytegenau unverändert.
 Der DDR-Speicher in diesem Versuch ist ein kontrolliertes
 Simulationsmodell, nicht die physische SD-Karte oder HPS-Bridge.
 
+## 17.8 Ein Betriebssystem, mehrere Programmiersprachen
+
+Eine echte System-API trennt Anwendungsprogramme vom Aufbau
+des Rechners. Ein C-Programm soll nicht wissen müssen, an
+welcher Wortadresse der Bildschirm liegt, und ein BASIC-Programm
+soll denselben Zeichendienst verwenden können. AtlasPython, Atlas C,
+Atlas BASIC und Jack erhalten deshalb einen gemeinsamen, versionierten
+Aufrufvertrag. Die erste Ausbaustufe benutzt unseren Interpreter:
+Die CPU führt den in Hack-Assembler geschriebenen Kernel aus, und
+dieser interpretiert Anwendungscode in einem abgeschlossenen Format.
+
+```mermaid
+flowchart TD
+  A["AtlasPython 0.1"] --> B["ATX2 Compiler"]
+  C["Atlas C, BASIC, Jack: geplant"] -.-> B
+  B --> D["ATX2: PUSH / SYS / HALT"]
+  D --> E["AtlasOS: nativer Assembler-Dispatcher"]
+  E --> F["Konsolenpuffer"]
+  E --> G["Versions- / Fähigkeitsabfrage"]
+  F --> H["Erfolgreiches HALT veröffentlicht Ausgabe"]
+```
+
+Wir unterscheiden das Programmformat ATX2 von der logischen
+System-API 1.0. Alte ATX1-Programme bleiben gültig; eine neue
+opt-in-ROM-Version akzeptiert zusätzlich die Kombination ATX2/2.
+Der zusätzliche Interpreteropcode 18 heißt SYS, sein Operand
+ist die Nummer des Dienstes. Das ist **kein neuer Hardwarebefehl**.
+Der Interpreter prüft auch nicht erreichbare Instruktionen vor
+der Ausführung. 64 Stackwörter, 64 lokale Variablen, 256 Ausgabebytes
+und das Befehlsbudget bleiben unverändert begrenzt.
+
+| Dienst-ID | Funktion | Ergebnis |
+|---:|---|---|
+| 1 | ABI_VERSION | 0x0100 (API 1.0) |
+| 2 | OS_VERSION | 0x0001 (AtlasOS 0.1) |
+| 3 | CAPABILITIES | Bit 0: gepufferte Konsolenausgabe |
+| 4 | CONSOLE_PUTC | verbraucht ASCII-Zeichen, kein Rückgabewort |
+
+Eine Abfrage legt ihr Ergebnis auf den Stack. CONSOLE_PUTC
+nimmt ein Zeichen vom Stack und stellt es in den privaten
+Ausgabepuffer. Bei ungültigen Argumenten, vollem Stack oder
+Puffer scheitert die Ausführung; erst ein erfolgreicher HALT
+veröffentlicht die Ausgabe. So kann selbst ein fehlerhaftes
+Programm keine ungeprüften Hostzugriffe vornehmen. Dateizugriff,
+Grafik, Sound, Tastaturereignisse und Netzwerkdienste werden später
+mit eigenen überprüften Dienstverträgen ergänzt.
+
+### 17.8.1 AtlasPython 0.1 (erster tatsächlicher Sprach-Client)
+
+Der Python-Dialekt ist keine Portierung von CPython. Ein kleiner
+Compiler auf PC oder ARM-HPS nutzt den Python-Syntaxparser ausschließlich
+als Parser. Er führt den Quelltext nicht als Python-Programm aus.
+Er erlaubt nur ausdrücklich zugelassene Sprachkonstrukte und erzeugt
+ATX2-Worte. Der bisherige Assembler-Kernel führt diese aus. Das
+folgende echte Beispiel aus [HELLO.py](../Software/sdk/HELLO.py)
+kann mit dem [AtlasPython-Compiler](../Software/sdk/atlas_python.py)
+übersetzt und im AtlasOS-Simulator gestartet werden:
+
+```python
+import atlasos
+print("HELLO ATLAS16")
+result = 41 + atlasos.version()
+exit(result)
+```
+
+`atlasos.version()` übersetzt sich in SYS 2, `41` in PUSH 41,
+die Addition in ADD. Jeder Buchstabe von `print` wird als
+PUSH-Zeichen und SYS 4 erzeugt. Das Beispiel umfasst 34
+ATX2-Instruktionen und liefert 42. Die tatsächliche Version 0.1
+unterstützt ganzzahlige 16-Bit-Ausdrücke mit Addition und Subtraktion,
+lokale Zuweisungen, Zeichenkettenliterale für print und den Abschluss
+exit. Noch keine Schleifen, allgemeinen Funktionen, Python-Objekte
+oder fremde Module. Diese Beschränkung eröffnet den Weg für einen
+späteren eigenen kleinen Compiler oder Interpreter auf dem Atlas16.
+
+### 17.8.2 C, BASIC und Jack (Zielabbildungen)
+
+Der [Atlas-C-Header](../Software/sdk/atlasos.h) definiert die
+späteren Sprachintrinsics. Ein C-Compiler kann `atlasos_version()`
+direkt in SYS 2 übersetzen; das analoge BASIC `OSVERSION()` und
+Jack `AtlasOS.version()` benutzen denselben Dienst. Die Compiler-
+Anbindung dieser drei Sprachen ist noch nicht implementiert.
+Die gemeinsame [API-Spezifikation](../Spec/atlas_os_api_v1.md)
+unterscheidet die getesteten Dienste und die noch nicht zugewiesenen
+künftigen Funktionen. Die erste AtlasPython-Vorschau enthält ein
+eigenständiges Browser-Runtime-Paket mit dem echten neuen Gast-ROM.
+
 # 18 Ethernet im Stil der NE2000
 
 ## 18.1 Warum eine historische Netzwerkkarte?

@@ -1,4 +1,4 @@
-"""Pure, bounded ATX1 reference model. No host device/file calls."""
+"""Pure, bounded ATX1 / opt-in ATX2 reference model. No host device/file calls."""
 from dataclasses import dataclass
 import struct
 
@@ -18,6 +18,7 @@ class Program:
     instructions: tuple[tuple[int, int], ...]
     entry: int
     budget: int
+    version: int = 1
 
 @dataclass(frozen=True)
 class Result:
@@ -25,12 +26,12 @@ class Result:
     output: bytes
     steps: int
 
-def decode(image: bytes) -> Program:
+def decode(image: bytes, *, api=False) -> Program:
     """Validate the entire immutable image, not just reachable code."""
     if not isinstance(image, bytes) or not 16 <= len(image) <= MAX_IMAGE:
         raise ProgramError("ATX_FORMAT")
     magic, version, header, count, entry, budget, flags = struct.unpack_from("<4s6H", image)
-    if (magic != b"ATX1" or version != 1 or header != 16 or flags or
+    if ((magic,version)!=(b"ATX1",1) and not (api and (magic,version)==(b"ATX2",2)) or header != 16 or flags or
         not 1 <= count <= 1020 or not 0 <= entry < count or
         not 1 <= budget <= STEP_CAPACITY or len(image) != 16 + 4*count):
         raise ProgramError("ATX_FORMAT")
@@ -38,7 +39,9 @@ def decode(image: bytes) -> Program:
     for op, arg in instructions:
         if op == 1:  # every literal valid
             continue
-        if op in (13, 14):
+        if op == 18:
+            valid = version == 2 and 1 <= arg <= 4
+        elif op in (13, 14):
             valid = arg < count
         elif op in (15, 16):
             valid = arg < LOCAL_CAPACITY
@@ -46,14 +49,14 @@ def decode(image: bytes) -> Program:
             valid = 0 <= op <= 17 and arg == 0
         if not valid:
             raise ProgramError("ATX_FORMAT")
-    return Program(instructions, entry, budget)
+    return Program(instructions, entry, budget, version)
 
 def _signed(a: int) -> int:
     return a if a < 0x8000 else a - 0x10000
 
-def run(image: bytes) -> Result:
+def run(image: bytes, *, api=False) -> Result:
     """Return a result only after valid HALT; faults expose no buffered output."""
-    program = decode(image)
+    program = decode(image,api=api)
     stack: list[int] = []
     locals_ = [0] * LOCAL_CAPACITY
     output = bytearray()
@@ -70,6 +73,17 @@ def run(image: bytes) -> Result:
             if len(stack) != 1:
                 raise ProgramError("ATX_STACK")
             return Result(stack[0], bytes(output), steps)
+        if op == 18:
+            if arg in (1,2,3):
+                if len(stack)==STACK_CAPACITY:raise ProgramError("ATX_STACK")
+                stack.append({1:0x0100,2:0x0001,3:0x0001}[arg])
+            elif arg==4:
+                if not stack:raise ProgramError("ATX_STACK")
+                a=stack.pop()
+                if not (a==10 or 32<=a<=126) or len(output)==OUTPUT_CAPACITY:
+                    raise ProgramError("ATX_OUTPUT")
+                output.append(a)
+            continue
         if op in (1, 15, 3):
             if len(stack) == STACK_CAPACITY or (op == 3 and not stack):
                 raise ProgramError("ATX_STACK")

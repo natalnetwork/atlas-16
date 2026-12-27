@@ -528,3 +528,12 @@ protected immutable snapshot in a private HPS store, separate from the
 shared directory, with explicit version/activation and no replacement of
 a running guest image. Then qualify the actual full-board boot profile
 and authenticated file exchange. Native bidirectional writeback separate.
+
+M5-API1: language-neutral AtlasOS API requested for Atlas C, Atlas
+BASIC, AtlasPython and Jack. API 1.0 opt-in ATX2 SYS, four services,
+actual native interpreter and AtlasPython 0.1 host compiler tested.
+Next API capability groups: console/input, safe file handles and
+read-only file operations, clocks, graphics/sound and constrained
+network services. Extend AtlasPython grammar and implement C/BASIC/
+Jack compiler intrinsics. No unimplemented service IDs advertised.
+Native on-machine compiler and full physical ROM acceptance later.

@@ -2370,3 +2370,31 @@ M5-EXCHANGE1 — full actual RTL guest with protected C HPS media binding
   delivery after a real accepted write caused terminal link error; no
   retry, no keyboard/data write after fault, revoke/drain succeeded.
 - Fresh complete Tools/test_hack_rtl.py regression exited 0 (75 PASS lines; existing Icarus capability warnings). No production RTL modifications in this step.
+
+M5-API1 — versioned language-neutral AtlasOS API, opt-in
+- ATX2/2 SYS opcode18, checked service IDs 1..4; all previous ATX1
+  binaries/default ROMs unchanged. Four native services query ABI,
+  OS version, capabilities and buffered console PUTC. No new CPU
+  opcode or hardware address. Unknown syscall, magic/version mismatch
+  and unreachable malformed instructions rejected.
+- Reference tests 3 suites (8 explicit cases, 12 faults); Python SDK
+  3 and dialect 3 suites (16 unsupported source forms, capacity,
+  no overwrite, 16-bit arithmetic). Compiler parses bounded AST,
+  never executes source Python on host. HELLO.py → 34 instructions.
+- Actual independent guest assembly oracle: 216 cases, 10,578 words
+  vs 196 cases and 10,511 legacy words. Actual CPU RTL PASS 216
+  cases, 1,236,542 retired instructions; legacy 196 cases, 1,005,902
+  retired. Full shell opt-in ROM 11,579 words; legacy 11,512 and
+  exact prior browser runtime 0.3 build check PASS.
+- Exact API runtime HTML 0.4 DOM harness: real native MOUNT/RUN
+  API.ATX, HELLO ATLAS16, actual result 0x002A and framebuffer;
+  older ATX1 program still executes, Classic unavailable fallback.
+  User-facing ZIP contains eight validated entries, including runtime,
+  compiler, editable source, compiled ATX2 example and C contract.
+  No physical FPGA upload or new hardware programming approval.
+- Full actual C↔RTL HPS guest co-simulation with the 11,579-word
+  API-capable ROM and real compiler-generated AtlasPython file:
+  MOUNT, TYPE LETTER.TXT, RUN HELLO.ATX, six sectors,
+  HELLO ATLAS16 / RUN OK 0x002A framebuffer glyphs and result 42.
+  621,702 checks, 565,646 reads, 37,920 writes; image SHA256
+  unchanged. Synthetic DDR; no physical API/SD/network claim.

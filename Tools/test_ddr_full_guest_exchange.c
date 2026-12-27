@@ -55,7 +55,8 @@ static void text(unsigned row,unsigned col,const char *s,const uint16_t *font){
     }
 }
 int main(int argc,char **argv){
-    CHECK(argc==4);
+    CHECK(argc==4||argc==5);
+    const char *program_text=argc==5?argv[4]:"PC EXCHANGE DEMO";
     static uint16_t rom[32768],font[768];unsigned n=0,v;
     FILE *f=fopen(argv[1],"r");CHECK(f);
     while(fscanf(f,"%x",&v)==1){CHECK(n<32768&&v<=65535);rom[n++]=(uint16_t)v;}
@@ -79,7 +80,7 @@ int main(int argc,char **argv){
     command(&e,"MOUNT",1,6);CHECK(ram(189)==1&&ram(245)==2);text(1,0,"MOUNT OK",font);
     command(&e,"TYPE LETTER.TXT",2,7);text(3,0,"WINDOWS AND LINUX SAY HELLO",font);
     command(&e,"RUN HELLO.ATX",3,19);CHECK(ram(9217)==1&&ram(9218)==42);
-    text(6,0,"PC EXCHANGE DEMO",font);text(8,0,"RUN OK 0x002A",font);
+    text(6,0,program_text,font);text(8,0,"RUN OK 0x002A",font);
     CHECK(sectors==6);
     CHECK(atlas_ddr_full_revoke(&g,50)==ATLAS_DDR_OK&&!g.reservation_required);
     unsigned old=writes;

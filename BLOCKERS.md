@@ -488,3 +488,9 @@ pass through real RTL. Physical full fit/qualified HPS boot and dedicated
 mailbox evidence remain prerequisite; current physical launcher must not
 be widened on the basis of simulation. Shared FAT32 source/network service
 and bidirectional guest writeback are not yet implemented.
+
+M5-API1: first host AtlasPython compiler and native opt-in SYS API
+functional. Future on-machine Python compiler/interpreter and expanded
+C/BASIC/Jack compiler bindings still outstanding; no full CPython
+or host execution capability claimed. Actual full HPS/SD hardware
+release remains separately blocked on real fit and boot acceptance.

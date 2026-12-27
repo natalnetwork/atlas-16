@@ -110,3 +110,8 @@ successful output through the console. Shell state 9 consumes
 one byte per renderer handoff, and status tail reports hexadecimal
 return value; ATX faults publish no program bytes. Separate script
 tests actual instruction execution and real embedded runtime.
+
+## Later opt-in ATX2 profile
+The existing v1 format and default native ROM remain unchanged.
+A separate opt-in interpreter profile accepts ATX2/2 with SYS18 and
+a versioned language-neutral API; see atlas_os_api_v1.md.

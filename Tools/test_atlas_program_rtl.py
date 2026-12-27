@@ -8,6 +8,8 @@ from test_atlas_program_guest import program_cases, STATUS
 from test_atlas_program import image
 ROOT=Path(__file__).resolve().parents[1]
 def main():
+    import argparse
+    parser=argparse.ArgumentParser();parser.add_argument("--api",action="store_true");args=parser.parse_args()
     iverilog=ROOT.parent/"toolchain/iverilog/usr"
     if iverilog.exists():
         libs=iverilog/"lib/x86_64-linux-gnu/ivl"
@@ -17,13 +19,17 @@ def main():
         cc=[shutil.which("iverilog")];vm=[shutil.which("vvp")]
         if not cc[0] or not vm[0]:raise SystemExit("Install Icarus Verilog")
     with tempfile.TemporaryDirectory() as work:
-        p=Path(work);build_boot(p,program=True)
+        p=Path(work);build_boot(p,program=True,api=args.api)
         words=[int(line,16) for line in (p/"atlas_boot.hex").read_text().splitlines()]
         labels=first_pass((p/"atlas_boot.asm").read_text().splitlines())
         words[0:2]=[labels["ATX_RUN"],0xea87] # test reset trampoline @ATX_RUN; 0;JMP
         (p/"rtl-rom.hex").write_text("".join(f"{word:04x}\n" for word in words+[0]*(32768-len(words))))
         valid=image([(1,7),(0,0)])
-        cases=[(raw,len(raw),12) for raw in program_cases()]
+        raw_cases=program_cases()
+        if args.api:
+            from test_atlas_os_api import cases as api_cases,faults
+            raw_cases += [raw for raw,_,_ in api_cases()]+[raw for raw,_ in faults()]
+        cases=[(raw,len(raw),12) for raw in raw_cases]
         cases += [(b"",n,12) for n in (0,15,4097,32768,65535)]
         cases += [(valid,len(valid),s) for s in (0,9,11,13)]
         cases += [(image([(15,63),(0,0)]),24,12)]
@@ -34,7 +40,7 @@ def main():
                 data=struct.unpack(f"<{len(raw_words)//2}H",raw_words)
                 try:
                     if size!=len(raw) or status!=12:raise ProgramError("ATX_FORMAT")
-                    result=run(raw);expected=(1,result.value,len(result.output),result.steps);output=result.output
+                    result=run(raw,api=args.api);expected=(1,result.value,len(result.output),result.steps);output=result.output
                 except ProgramError as exc:
                     expected=(STATUS[exc.code],0,0,0);output=b""
                 out.write(" ".join(map(str,(status,size,len(data),*expected)))+"\n")
