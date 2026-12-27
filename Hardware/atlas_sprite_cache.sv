@@ -108,8 +108,9 @@ module atlas_sprite_cache (
         end
     end
     wire [255:0] bank_words[0:1];
-    generate for(genvar b=0;b<2;b=b+1)begin : bank_mem
-        for(genvar s=0;s<16;s=s+1)begin : tile
+    genvar b, s;
+    generate for(b=0;b<2;b=b+1)begin : bank_mem
+        for(s=0;s<16;s=s+1)begin : tile
             (* ramstyle = "M10K" *) logic [15:0] mem[0:127];
             logic [15:0] read_q;
             always_ff @(posedge sys_clk)

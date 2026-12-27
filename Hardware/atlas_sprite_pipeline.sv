@@ -35,7 +35,8 @@ module atlas_sprite_pipeline (
     wire [16*9-1:0] xs;
     wire [16*8-1:0] ys,keys;
     wire [16*4-1:0] flags;
-    generate for(genvar n=0;n<16;n=n+1)begin: attrs
+    genvar n;
+    generate for(n=0;n<16;n=n+1)begin: attrs
         assign xs[n*9+:9]=regs[n*8][8:0];
         assign ys[n*8+:8]=regs[n*8+1][7:0];
         assign bases[n*27+:27]={|regs[n*8+3][15:10],regs[n*8+3][9:0],regs[n*8+2]};

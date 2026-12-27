@@ -306,3 +306,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M3h4l: real dedicated HPS DDR3 full scan passed all four patterns.
 - M3h5e: distinct full-profile read-only probe and guarded fixed
   native ROM runner; separate sound genvar declarations.
+
+- Full-fit Quartus compatibility: separate sprite genvars, explicit
+  combinational IRQ priority encoder with unchanged priority.

@@ -23,7 +23,8 @@ module atlas_sprite_compositor (
     wire [9:0] img_y=vcount-10'd112;
     wire [15:0] candidate;
     wire [7:0] colors[0:15];
-    generate for(genvar g=0;g<16;g=g+1)begin: spr
+    genvar g;
+    generate for(g=0;g<16;g=g+1)begin: spr
         wire [9:0] x={1'b0,sprite_xs[g*9+:9]};
         wire [9:0] y={2'b0,sprite_ys[g*8+:8]};
         wire [3:0] flags=sprite_flags[g*4+:4];

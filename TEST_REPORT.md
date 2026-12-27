@@ -960,3 +960,14 @@ MMIO attempted by these binaries. Quartus Standard reported a
 sound_chip genvar syntax error; separate declarations were
 applied, actual sound RTL regression 18,114 checks PASS. Actual
 Quartus recompile still pending.
+
+### Real Quartus full-fit compatibility follow-up
+Actual map errors for inline genvar in sprite cache, compositor and
+pipeline, then Error 10166 for IRQ always_comb. Separate sprite
+genvar declarations and explicit IRQ priority encoder avoid
+conditional module-scope loop assignment. Icarus sprite cache
+77 checks, compositor 3102, frame pipeline 1,686,048 checks
+(6049 sprite pixels), IRQ controller 131,422 checks PASS.
+Full C/Avalon/CPU/guard co-sim 433 checks repeated PASS.
+Await actual Quartus recompile; async_reg warnings must be audited
+with actual synchronizer locations and TimeQuest output.

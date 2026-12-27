@@ -229,3 +229,8 @@ M3h5e: full boot tool source and unpinned build tested; actual
 full configuration digest, physical fit and operating/ATD1
 mailbox evidence required before any writable full mailbox.
 Interactive HPS input and media service not yet included.
+
+Full fit: actual Quartus syntax errors on four inline genvar modules
+and IRQ conditional comb-loop variable patched. Behavioral tests
+pass; await actual complete recompile and reports. Do not ignore
+unrecognized async_reg warnings without Fitter/CDC review.

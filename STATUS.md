@@ -714,3 +714,13 @@ host lifecycle and C/RTL synthetic DDR co-sim pass; ARM static
 cross-builds pass with no live access. Quartus genvar compatibility
 patch in sound source validated in 18114 sound RTL checks.
 Full-board real fit, new RBF pin and actual boot remain pending.
+
+## 2026-12-27 — full fit Quartus syntax and combinational cleanup
+Real Quartus reports rejected inline genvar declarations in sprite
+cache/compositor/pipeline; split declarations as for sound. IRQ
+controller's conditional module-scope loop variable triggered
+always_comb inference error; replace with explicit lowest-number
+priority chain and direct vector selection. Sprite cache 77,
+compositor 3102, frame pipeline 1686048, IRQ 131422 checks PASS;
+full C/RTL co-simulation 433 checks repeated PASS. Actual Quartus
+compilation still pending, not a Fitter/timing release.

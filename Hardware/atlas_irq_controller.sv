@@ -24,23 +24,27 @@ module atlas_irq_controller (
     logic [14:0] vectors[0:7];
     wire [7:0] eligible=mask&pending;
     wire [7:0] clear_pending=mmio_write&&mmio_offset==3 ? mmio_wdata[7:0] : 8'b0;
-    integer s,i;
-    logic found;
+    integer i;
     always_comb begin
-        irq_valid=0;irq_source=0;irq_vector=0;found=0;
+        irq_valid=0;irq_source=0;irq_vector=0;
         return_request=0;mmio_rdata=0;
         if(hack_plus&&!rst) begin
             // Any controller write serializes interrupt steering. A mask,
             // vector or ACK update is visible before the next eligibility
             // decision. Sources remain sticky even while masked/disabled.
             if(enable&&!in_service&&!mmio_write&&(|eligible)) begin
-                for(s=0;s<8;s=s+1) begin
-                    if(eligible[s]&&!found) begin
-                        irq_source=3'(s);found=1;
-                    end
-                end
-                irq_valid=found;
-                irq_vector=vectors[irq_source];
+                // Explicit priority encoder: no conditionally assigned
+                // module-scope for-loop variable (Quartus latch inference).
+                irq_valid=1;
+                if(eligible[0]) begin irq_source=0;irq_vector=vectors[0];end
+                else if(eligible[1]) begin irq_source=1;irq_vector=vectors[1];end
+                else if(eligible[2]) begin irq_source=2;irq_vector=vectors[2];end
+                else if(eligible[3]) begin irq_source=3;irq_vector=vectors[3];end
+                else if(eligible[4]) begin irq_source=4;irq_vector=vectors[4];end
+                else if(eligible[5]) begin irq_source=5;irq_vector=vectors[5];end
+                else if(eligible[6]) begin irq_source=6;irq_vector=vectors[6];end
+                else if(eligible[7]) begin irq_source=7;irq_vector=vectors[7];end
+                else irq_valid=0;
             end
             if(in_service&&mmio_write&&mmio_offset==5&&mmio_wdata[0])
                 return_request=1;
