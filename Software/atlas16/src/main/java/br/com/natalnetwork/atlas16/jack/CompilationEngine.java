@@ -172,8 +172,7 @@ public class CompilationEngine {
 
     private void compileDo() {
         eat(Keyword.DO);
-        advance();              // Bezeichner lesen, dann an compileSubroutineCall übergeben
-        compileSubroutineCall();
+        compileSubroutineCall(eatIdentifier());
         emit("pop temp 0");     // discard return value
         eat(';');
     }
@@ -229,10 +228,9 @@ public class CompilationEngine {
                     emit("pop pointer 1");
                     emit("push that 0");
                 } else if (peekSymbol('(') || peekSymbol('.')) {
-                    // subroutine call — push identifier back, delegate
-                    tok.pushBack();
-                    tok.advanceFull();  // re-read identifier
-                    compileSubroutineCall();
+                    // Peek mutates the token cursor; preserve the identifier
+                    // captured before lookahead instead of re-reading the delimiter.
+                    compileSubroutineCall(name);
                 } else {
                     pushVar(name);
                 }
@@ -240,9 +238,8 @@ public class CompilationEngine {
         }
     }
 
-    private void compileSubroutineCall() {
-        // current token is already the first identifier (class/object/subroutine name)
-        String first = tok.identifier();
+    private void compileSubroutineCall(String first) {
+        // Identifier already consumed; the next token is '.' or '('.
         int nArgs = 0;
 
         if (peekSymbol('.')) {

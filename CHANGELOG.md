@@ -343,3 +343,10 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   ordered header/payload/FCS, response drain and internal commit
   boundary. 37 frames / 1,054,463 checks; CPU-visible publication
   remains unintegrated.
+
+- Systembuch Block 5: Peripherie- und IRQ-Monographien, Primärquellen,
+  vollständige Registerfelder, ASM-/Jack-Labore; Gast- und HPS-UART
+  klar getrennt, RTC-Kalender und PAD_TRG korrigiert.
+- Jack host compiler: preserve subroutine identifier across lookahead;
+  exact regression for function, nested, object and implicit method
+  calls. No guest runtime claim.

@@ -3964,486 +3964,523 @@ ersetzt diese Schritte nicht.
 
 # 10 Weitere Peripherie
 
+Die CPU allein kennt weder Uhrzeit noch serielle Zeichen noch einen
+Joystick. In Kapitel 6 haben wir gesehen, wie ein Adressdecoder aus
+einer Wortadresse die Auswahlleitung eines Geräts macht. Jetzt
+untersuchen wir die Schaltungen hinter diesen Leitungen. Diese
+Register gelten im Hack+-Modus; der ursprüngliche Tastaturport
+bleibt auch im Classic-Modus gültig. Alle angegebenen Gastadressen
+sind **16-Bit-Wortadressen**, keine ARM-Byteadressen. Die verbindliche
+Quelle ist [memory_map.json](../Spec/memory_map.json).
+
 ## 10.1 UART Terminal
 
-Ein **UART** (Universal Asynchronous Receiver Transmitter) ist die
-einfachste Form serieller Kommunikation. Ein Startbit, 8 Datenbits,
-ein Stoppbit — kein Takt nötig, beide Seiten sind auf dieselbe
-Baudrate konfiguriert.
+### 10.1.1 Von der Fernschreibmaschine zum UART
 
+Bei der Fernschreibmaschine und später beim Modem musste ein Zeichen
+über eine serielle Leitung statt über acht parallele Datenleitungen
+reisen. Die Empfänger sollten dafür keinen gemeinsam geführten Takt
+benötigen: Ein Startbit gibt den zeitlichen Bezugspunkt, die vereinbarte
+Bitdauer gibt die Abtastzeitpunkte vor. Ein UART (Universal
+Asynchronous Receiver Transmitter) vereinigt Sender und Empfänger.
+
+Die IBM-PC-Generation verwendete UARTs der 8250-Familie für serielle
+Schnittstellen. Der 16450 und die spätere 16550-Familie behielten das
+Prinzip bei; entscheidend für schnellere Rechner war der Zeichen-FIFO:
+Die CPU muss nicht mehr nach jedem einzelnen Zeichen reagieren.
+Der [TI TL16C550D](https://www.ti.com/lit/ds/symlink/tl16c550d.pdf)
+besitzt konfigurierbare Daten-/Stopp-/Paritätsformate, Baudgenerator,
+FIFO und Modem-/Flusssteuerungssignale. Heute stecken solche Funktionen
+oft in einem SoC oder einem USB-Seriell-Adapter. Der Atlas-UART ist
+bewusst kleiner: kein 8250- oder 16550-Registerkompatibilitätsversprechen,
+kein Hardware-Handshake, kein FIFO, fester 8N1-Frame. Wir können daher
+bis zum Schieberegister jedes Element nachvollziehen. Einen FIFO
+können wir später anhand messbarer Überläufe begründen.
+
+### 10.1.2 Vom Datenbit zum Zeichen
+
+Das Byte 0x41 (ASCII A) wird least significant bit first gesendet.
+8N1 bedeutet 8 Datenbits, keine Parität, ein Stoppbit. Die Leitung
+ist im Leerlauf logisch 1.
+
+```text
+Zeit →     Idle Start D0 D1 D2 D3 D4 D5 D6 D7 Stop Idle
+Pegel        1    0    1  0  0  0  0  0  1  0   1    1
+                      |------- 0x41 ---------|
+Ein Bit: 434 Systemtakte, etwa 8,68 µs bei 50 MHz
 ```
-Leerlauf: ────────────────────────
-Start:          |____
-Datenbits:           [D0][D1][D2][D3][D4][D5][D6][D7]
-Stopp:                                               ‾|
+
+[UART-RTL](../Hardware/uart.sv) benutzt CLK_HZ/BAUD als ganzzahligen
+Teiler, normalerweise 50.000.000/115.200 = 434.
+Die tatsächliche Nennrate bei idealem 50-MHz-Takt ist damit rund
+115.207,37 Bit/s (Abweichung +0,0064 %), ein Frame besteht aus zehn
+Bitzeiten, etwa 86,8 µs; maximal etwa 11.520 Zeichen/s ohne zusätzliche
+Lücken. Das ist die Leitungsrate, keine garantierte Programmdatenrate.
+
+```mermaid
+flowchart LR
+    W["CPU: DATA schreiben"] --> S["8-Bit TX-Register"]
+    S --> M["Bit-MUX, Index 0…7"]
+    C["434-Takt-Countdown"] --> FSM["IDLE → START → DATA → STOP"]
+    FSM --> M --> TX["TX"]
+    RX["RX"] --> FF1["DFF 1"] --> FF2["DFF 2"]
+    FF2 --> F["Startmitte prüfen; Datenmitten; Stopp"]
+    F --> B["8-Bit-Schiebespeicher"]
+    B --> R["Ein-Byte-Mailbox und READY"]
+    R --> CPU["CPU: DATA lesen"]
 ```
 
-### UART-Register (0x6400–0x6401)
+Der Bitmultiplexer liest `tx_shift[tx_bit_idx]`; nach acht
+Datenbits folgt STOP, danach IDLE. Der Zähler lädt jeweils
+CLKS_PER_BIT-1 und arbeitet bis Null. Der Empfang verwendet
+[atlas_midi_rx.sv](../Hardware/atlas_midi_rx.sv) mit anderem
+Teiler statt einer zweiten Kopie der 8N1-Schaltung. Zwei
+Flipflops synchronisieren den externen Eingang. Die Mitte des
+Startbits muss noch 0 sein; danach wird jeweils in der Mitte
+eines Datenbits abgetastet. Ein Stoppbit mit 0 setzt den
+Framingfehler, das Zeichen wird nicht übernommen. Ein
+gültiges neues Byte bei ungeleertem Register setzt Overrun:
+Das alte Byte bleibt erhalten. Treffen Lesen und neuer
+gültiger Empfang zusammen, gewinnt der neue Empfang. Ein
+TX-Schreibversuch außerhalb IDLE wird nicht gespeichert,
+sondern setzt TX_OVERRUN. Im Reset liegt TX auf 1.
 
-| Adresse | Register    | Beschreibung                                       |
-|---------|-------------|----------------------------------------------------|
-| 0x6400  | UART_DATA   | Schreiben = Byte senden / Lesen = empfangenes Byte |
-| 0x6401  | UART_STATUS | Bit 0: TX_READY (bereit zum Senden)                |
-|         |             | Bit 1: RX_AVAILABLE (Byte empfangen)               |
+Achtung: Eine UART-Logikleitung ist noch keine RS-232- oder
+USB-Schnittstelle. Der [Boardentwurf](../Hardware/hps_ddr_board/atlas_hps_full_fit.qsf)
+weist GPIO_1_UART_TX und RX als 3,3-V-LVTTL aus. Die HPS-UART-
+Konsole am USB-Seriell-Anschluss ist ein *anderes* Gerät. An
+GPIO keine RS-232-Pegel anschließen; eine reale Verbindung benötigt
+geprüfte Pegel, Masse und Anschlussbelegung. Der vollständige
+Guest-UART ist logisch geprüft, aber noch nicht am Board abgenommen.
 
-### 10.1.1 SystemVerilog: uart.sv
+### 10.1.3 Vollständige Register und Treibervertrag
 
-Das CPU-Interface verwendet einen einzigen Adressbit:
-- `reg_addr = 0`: UART_DATA (schreiben = senden, lesen = empfangen)
-- `reg_addr = 1`: UART_STATUS (Bit 0 = TX_READY, Bit 1 = RX_AVAILABLE)
+| Adresse | Register | Zugriff | Reset | Bitfelder |
+|---|---|---|---|---|
+| 0x6400 | UART_DATA | RW | 0x0000 | 7:0 lesen = zuletzt empfangenes Byte; schreiben = senden; 15:8 lesen 0, schreiben ignoriert |
+| 0x6401 | UART_STATUS | RO | 0x0001 | 0 TX_READY; 1 RX_AVAILABLE; 2 RX_FRAMING; 3 RX_OVERRUN; 4 TX_OVERRUN; 15:5 = 0 |
 
-```systemverilog
-// =============================================================================
-// uart.sv — Serielles Terminal (UART, 8N1)
-// Standard: 115.200 Baud bei 50 MHz Systemtakt
-// =============================================================================
-module uart #(
-    parameter int CLK_HZ = 50_000_000,
-    parameter int BAUD   = 115_200
-) (
-    input  logic       clk,
-    input  logic       rst,
-    input  logic       rx,
-    output logic       tx,
-    // CPU-Interface (reg_addr: 0=DATA, 1=STATUS)
-    input  logic       reg_addr,
-    input  logic [7:0] reg_wdata,
-    input  logic       reg_write,
-    output logic [7:0] reg_rdata
-);
-    localparam int CLKS_PER_BIT = CLK_HZ / BAUD;  // 434 bei 50 MHz / 115200
+Ein DATA-Lesezugriff leert nur RX_AVAILABLE, der Datenwert
+selbst wird nicht gelöscht. Ein STATUS-Lesezugriff löscht
+die drei gespeicherten Fehlerflags, nicht die Ready-Bits.
+**Nur eine tatsächlich retirierte CPU-Instruktion mit
+M-Leseabsicht** erzeugt diesen Leseimpuls; ein Adresswert
+während FETCH oder HOLD darf keinen Empfang konsumieren.
+Siehe [atlas16_top.sv](../Hardware/atlas16_top.sv):
+`cpu_retire && cpu_read_intent && sel_uart && !bank_owned`.
+Ein neues Fehlerereignis gewinnt im selben Takt gegen das
+Löschen. STATUS-Schreiben hat keine Wirkung. IRQ-Quelle 6
+signalisiert Empfangsabschluss (auch Fehler), TX-Abschluss
+oder TX-Overrun; es gibt keine getrennten UART-Masken.
+Darum liest der Treiber STATUS **einmal** und speichert das
+Ergebnis, bevor er Bits einzeln testet.
 
-    // TX-Zustandsautomat
-    typedef enum logic [1:0] { TX_IDLE, TX_START, TX_DATA, TX_STOP } tx_state_t;
-    tx_state_t tx_state;
+Senden: STATUS & 1 abfragen; nur bei 1 DATA schreiben.
+Empfangen: STATUS speichern, Fehlerbits protokollieren,
+bei STATUS & 2 DATA lesen. Kein RX-FIFO: Bei dauerhaft
+voller Leitung muss der Treiber ein Zeichen rechtzeitig
+abholen. Ein IRQ-Handler muss auch TX-Abschluss als legitimes
+Ereignis ohne RX-Daten behandeln. IRQ_ACK quittiert nur den
+zentralen Controller. Ein gepufferter Terminaltreiber,
+Flusssteuerung sowie VT100-/ANSI-Interpretation sind
+weitere Softwareaufgaben; native AtlasOS-API noch nicht freigegeben.
 
-    logic [15:0] tx_clk_cnt;
-    logic  [2:0] tx_bit_idx;
-    logic  [7:0] tx_shift;
-    logic        tx_ready;
+**Labor.** [uart_echo_once.asm](labs/uart_echo_once.asm)
+wartet auf ein Byte und sendet dieses bei TX_READY zurück,
+speichert den ersten empfangsbereiten STATUS in R0 und das
+empfangene Byte in R1. Das ist ein isoliertes Bare-Metal-
+Unterrichtsprogramm, keine vollständige Terminalroutine;
+ein Produktionstreiber muss auch Fehlersituationen während
+des Wartens protokollieren. [PeripheralProbe.jack](labs/PeripheralProbe.jack)
+enthält den lesbaren Jack-Gegenpart für den einfachen
+Sendezustand (Memory.peek/poke aus der Nand2Tetris-
+Bibliothek, nicht eine bereits vorhandene native AtlasOS-ABI).
 
-    always_ff @(posedge clk) begin
-        if (rst) begin
-            tx_state <= TX_IDLE; tx <= 1'b1; tx_ready <= 1'b1;
-        end else begin
-            unique case (tx_state)
-                TX_IDLE: begin
-                    tx <= 1'b1; tx_ready <= 1'b1;
-                    if (reg_write && reg_addr == 1'b0) begin
-                        tx_shift <= reg_wdata; tx_clk_cnt <= CLKS_PER_BIT - 1;
-                        tx_ready <= 1'b0; tx_state <= TX_START;
-                    end
-                end
-                TX_START: begin
-                    tx <= 1'b0;
-                    if (tx_clk_cnt == 0) begin
-                        tx_clk_cnt <= CLKS_PER_BIT - 1;
-                        tx_bit_idx <= 3'h0; tx_state <= TX_DATA;
-                    end else tx_clk_cnt <= tx_clk_cnt - 1;
-                end
-                TX_DATA: begin
-                    tx <= tx_shift[tx_bit_idx];
-                    if (tx_clk_cnt == 0) begin
-                        tx_clk_cnt <= CLKS_PER_BIT - 1;
-                        if (tx_bit_idx == 3'd7) tx_state <= TX_STOP;
-                        else tx_bit_idx <= tx_bit_idx + 1;
-                    end else tx_clk_cnt <= tx_clk_cnt - 1;
-                end
-                TX_STOP: begin
-                    tx <= 1'b1;
-                    if (tx_clk_cnt == 0) tx_state <= TX_IDLE;
-                    else tx_clk_cnt <= tx_clk_cnt - 1;
-                end
-            endcase
-        end
-    end
-
-    // RX-Zustandsautomat (mit 2-FF-Eingangs-Synchronisierung)
-    typedef enum logic [1:0] { RX_IDLE, RX_START, RX_DATA, RX_STOP } rx_state_t;
-    rx_state_t rx_state;
-
-    logic [15:0] rx_clk_cnt;
-    logic  [2:0] rx_bit_idx;
-    logic  [7:0] rx_shift, rx_data;
-    logic        rx_available;
-    logic        rx_sync_0, rx_sync;
-
-    // 2 Flip-Flops gegen Metastabilität am Eingang
-    always_ff @(posedge clk) begin
-        rx_sync_0 <= rx; rx_sync <= rx_sync_0;
-    end
-
-    always_ff @(posedge clk) begin
-        if (rst) begin
-            rx_state <= RX_IDLE; rx_available <= 1'b0;
-        end else begin
-            unique case (rx_state)
-                RX_IDLE: begin
-                    rx_available <= 1'b0;
-                    if (!rx_sync) begin
-                        rx_clk_cnt <= CLKS_PER_BIT / 2;
-                        rx_state   <= RX_START;
-                    end
-                end
-                RX_START: begin
-                    if (rx_clk_cnt == 0) begin
-                        if (!rx_sync) begin
-                            rx_clk_cnt <= CLKS_PER_BIT - 1;
-                            rx_bit_idx <= 3'h0; rx_state <= RX_DATA;
-                        end else rx_state <= RX_IDLE;
-                    end else rx_clk_cnt <= rx_clk_cnt - 1;
-                end
-                RX_DATA: begin
-                    if (rx_clk_cnt == 0) begin
-                        rx_shift   <= {rx_sync, rx_shift[7:1]};
-                        rx_clk_cnt <= CLKS_PER_BIT - 1;
-                        if (rx_bit_idx == 3'd7) rx_state <= RX_STOP;
-                        else rx_bit_idx <= rx_bit_idx + 1;
-                    end else rx_clk_cnt <= rx_clk_cnt - 1;
-                end
-                RX_STOP: begin
-                    if (rx_clk_cnt == 0) begin
-                        if (rx_sync) begin
-                            rx_data <= rx_shift; rx_available <= 1'b1;
-                        end
-                        rx_state <= RX_IDLE;
-                    end else rx_clk_cnt <= rx_clk_cnt - 1;
-                end
-            endcase
-            // Lesen (reg_addr=0, kein Schreiben) löscht RX_AVAILABLE
-            if (!reg_addr && !reg_write)
-                rx_available <= 1'b0;
-        end
-    end
-
-    // Lesemultiplexer
-    always_comb begin
-        if (reg_addr == 1'b0)
-            reg_rdata = rx_data;
-        else
-            reg_rdata = {6'h0, rx_available, tx_ready};
-    end
-
-endmodule
-```
+**Übung.** Warum genügt eine FIFO-Füllstandsanzeige nicht, wenn
+die CPU zu lange keinen Speicherbus erhält? Bei der 1-Byte-
+Mailbox kommt nach ungefähr 86,8 µs das nächste Zeichen.
+Ohne Lesen des alten Bytes geht das neue verloren; ein
+16-Zeichen-FIFO würde mehr Latenz tolerieren, aber Überlast
+nicht beliebig lange auffangen.
 
 ## 10.2 Echtzeituhr (RTC)
 
-Die RTC-Werte kommen vom HPS-Linux (Systemzeit) und werden
-regelmäßig über die Mailbox aktualisiert. Der FPGA-Teil zählt
-Sekunden selbstständig weiter.
+### 10.2.1 Uhrzeit und Kalender statt bloßer Zeitintervalle
 
-### RTC-Register (0x6410–0x6415)
+Ein Zähler, der 50 Millionen Takte abzählt, kennt noch keine
+Schaltjahre. Ein Computer braucht neben monotonen Intervallen
+eine Kalenderuhr, beispielsweise für Dateizeitstempel. Frühe
+Systeme mussten die Zeit nach dem Einschalten oft neu erhalten.
+Das Motorola MC146818 verband Uhr, Alarm, periodische Ereignisse
+und CMOS-Speicher; die [Motorola-Anwendungsnotiz AN-856 (1982)](https://www.bitsavers.org/components/motorola/_appNotes/AN-0856_Low_Power_Considerations_MC146818.pdf)
+beschreibt unter anderem energiearmen Betrieb mit 32,768-kHz-
+Quarz. Im [IBM PC AT Technical Reference (1985)](https://bitsavers.trailing-edge.com/pdf/ibm/pc/at/6139362_PC_AT_Technical_Reference_Sep85.pdf#page=71)
+ist dieses Bauteil als Uhr und Konfigurationsspeicher dokumentiert.
+Spätere RTC-/SoC-Lösungen integrieren die Kalenderfunktion und
+oft eine separate Backup-Versorgung. Atlas benötigt kein zusätzliches
+batteriegepuffertes Modul für diesen Lehrentwurf: Linux kann die
+Uhr initialisieren, der FPGA zählt anschließend selbst weiter.
+Ohne gültige Host-Zeit oder nach Stromausfall ist der Resetwert
+keine Aussage über die reale Uhrzeit. Es gibt auch keine
+MC146818-Registerkompatibilität, Alarmfunktion oder Zeitzone.
 
-| Adresse | Register | Inhalt          |
-|---------|----------|-----------------|
-| 0x6410  | RTC_SEC  | Sekunden (0–59) |
-| 0x6411  | RTC_MIN  | Minuten (0–59)  |
-| 0x6412  | RTC_HOUR | Stunden (0–23)  |
-| 0x6413  | RTC_DAY  | Tag (1–31)      |
-| 0x6414  | RTC_MON  | Monat (1–12)    |
-| 0x6415  | RTC_YEAR | Jahr (z.B. 2026)|
+### 10.2.2 Zählerkaskade und Kalenderlogik
 
-### 10.2.1 SystemVerilog: rtc.sv
+[rtc.sv](../Hardware/rtc.sv) arbeitet synchron. Ein 26-Bit-
+Zähler reicht für 0…49.999.999. Der Vergleich mit TICKS_PER_SEC-1
+erzeugt genau einen Sekundenfortschritt und startet den Zähler
+bei Null neu. Die Zählerstufen sind Register mit Rückkopplung
+über Addierer, Vergleich und MUX.
 
-```systemverilog
-// =============================================================================
-// rtc.sv — Echtzeituhr (Real-Time Clock)
-// Die Zeit wird vom HPS/Linux über die Mailbox eingestellt.
-// Der FPGA-Teil zählt Sekunden selbstständig weiter.
-// =============================================================================
-module rtc (
-    input  logic        clk,        // 50 MHz
-    input  logic        rst,
-    input  logic  [2:0] reg_addr,   // Registerauswahl 0–5
-    output logic [15:0] reg_rdata,
-    // HPS-Update: upd_en = 1-Takt-Puls → Zeit übernehmen
-    input  logic  [7:0] upd_sec,
-    input  logic  [7:0] upd_min,
-    input  logic  [7:0] upd_hour,
-    input  logic        upd_en
-);
-    localparam int TICKS_PER_SEC = 50_000_000;
-    logic [25:0] tick_cnt;
-    logic        sec_tick;
-
-    always_ff @(posedge clk) begin
-        if (rst) begin
-            tick_cnt <= '0; sec_tick <= 1'b0;
-        end else begin
-            sec_tick <= 1'b0;
-            if (tick_cnt == TICKS_PER_SEC - 1) begin
-                tick_cnt <= '0; sec_tick <= 1'b1;
-            end else tick_cnt <= tick_cnt + 1;
-        end
-    end
-
-    logic [7:0] sec, min, hour, day, mon;
-    logic [15:0] year;
-
-    always_ff @(posedge clk) begin
-        if (rst) begin
-            sec <= 8'h00; min <= 8'h00; hour <= 8'h00;
-            day <= 8'h01; mon <= 8'h01; year <= 16'd2026;
-        end else if (upd_en) begin
-            sec <= upd_sec; min <= upd_min; hour <= upd_hour;
-        end else if (sec_tick) begin
-            if (sec == 8'd59) begin
-                sec <= 8'h00;
-                if (min == 8'd59) begin
-                    min <= 8'h00;
-                    hour <= (hour == 8'd23) ? 8'h00 : hour + 1;
-                end else min <= min + 1;
-            end else sec <= sec + 1;
-        end
-    end
-
-    always_comb begin
-        unique case (reg_addr)
-            3'd0: reg_rdata = {8'h00, sec};
-            3'd1: reg_rdata = {8'h00, min};
-            3'd2: reg_rdata = {8'h00, hour};
-            3'd3: reg_rdata = {8'h00, day};
-            3'd4: reg_rdata = {8'h00, mon};
-            3'd5: reg_rdata = year;
-            default: reg_rdata = 16'h0;
-        endcase
-    end
-endmodule
+```mermaid
+flowchart LR
+    CLK["50 MHz"] --> C["26-Bit Tick-Zähler"]
+    C --> EQ{"=49.999.999?"}
+    EQ -->|ja| SEC["Sekunde mod 60"]
+    SEC -->|Übertrag| MIN["Minute mod 60"]
+    MIN -->|Übertrag| H["Stunde mod 24"]
+    H -->|Übertrag| D["Tag"]
+    Y["Jahr"] --> L["Tage im Monat / Schaltjahr"]
+    MO["Monat"] --> L --> D
+    D -->|Übertrag| MO -->|Übertrag| Y
+    HOST["Gültige HPS-Zeit"] --> M["Update-MUX"]
+    M --> SEC
+    M --> D
 ```
+
+Die Funktion days_in_month setzt Februar auf 28 oder 29,
+April/Juni/September/November auf 30, die übrigen Monate
+auf 31. Gregorianisches Schaltjahr: durch 4 teilbar, außer
+durch 100 teilbar und nicht durch 400 teilbar. Also 1900
+kein, 2000 ein, 2100 kein Schaltjahr. Das Jahr läuft am
+Ende 9999 auf 1 zurück. Kein Schaltsekundenmodell.
+
+| Adresse | Register | Zugriff | Reset | Bitfelder / gültige Werte |
+|---|---|---|---|---|
+| 0x6410 | RTC_SEC | RO | 0 | 7:0 Sekunden 0–59; 15:8=0 |
+| 0x6411 | RTC_MIN | RO | 0 | 7:0 Minuten 0–59; 15:8=0 |
+| 0x6412 | RTC_HOUR | RO | 0 | 7:0 Stunden 0–23; 15:8=0 |
+| 0x6413 | RTC_DAY | RO | 1 | 7:0 Kalendertag 1–31, monatsabhängig |
+| 0x6414 | RTC_MON | RO | 1 | 7:0 Monat 1–12; 15:8=0 |
+| 0x6415 | RTC_YEAR | RO | 2026 | 15:0 Jahr 1–9999 |
+
+Keine BCD-Kodierung, keine Schreibwirkung für Gastregister,
+kein RTC-IRQ. Host-Zeit wird in zwei Mailbox-Registern
+bereitgestellt: relativ zum **Host-Mailbox-Registerfenster**
+Byteoffset 0x10 Stunde[23:16], Minute[15:8], Sekunde[7:0];
+0x34 Jahr[31:16], Monat[15:8], Tag[7:0]. CMD 0x03 übernimmt
+nur Uhrzeit, CMD 0x05 übernimmt gültige Uhrzeit und Datum
+gleichzeitig; ein gültiges Update gewinnt gegen den
+Sekundentick und setzt die Subsekundenphase zurück. Ein
+ungültiges Update hat keinen Effekt (ein anstehender
+normaler Tick findet trotzdem statt).
+Quelle: [hps_mailbox.sv](../Hardware/hps_mailbox.sv) und
+[rtc.sv](../Hardware/rtc.sv). Dies sind logische Offsets,
+keine Anleitung für direkten physischen Zugriff auf den
+DDR-geschützten Host.
+
+Der Gast liest sechs einzelne Register. Ein Zeitwechsel
+zwischen den Lesezugriffen kann eine widersprüchliche
+Kombination erzeugen. Ein einfacher Treiber liest die
+Sekunde, dann die übrigen Felder, dann erneut die Sekunde.
+Bei Differenz beginnt er erneut. Das funktioniert, wenn
+die Abtastung weniger als eine Minute dauert und kein
+gleichzeitiges willkürliches Host-Update die Zeit zurückstellt.
+Ein allgemein atomarer Snapshot braucht ein zusätzliches
+Protokoll (etwa eine Versionsnummer oder Latch). Noch
+nicht implementiert. Die Jack-Methode im Labor liest
+nur die Sekunde; sie behauptet keine atomare Kalenderzeit.
+
+**Übung:** 28.02.2000, 23:59:59 → 29.02.2000, 00:00:00.
+28.02.2100, 23:59:59 → 01.03.2100, 00:00:00.
+Prüfe beide Fälle in [tb_atlas_rtc.sv](../Hardware/tb_atlas_rtc.sv).
+Im realen Computer müssen Taktgenauigkeit, Uhrzeitquelle und
+Neustartverfahren separat abgenommen werden.
 
 ## 10.3 Timer
 
-### Timer-Register (0x6420–0x6423)
+### 10.3.1 Historischer PIT und der 16-Bit-Countdown
 
-| Adresse | Register   | Beschreibung                              |
-|---------|------------|-------------------------------------------|
-| 0x6420  | TMR_CNT    | Aktueller Zählerstand (read-only)         |
-| 0x6421  | TMR_RELOAD | Neustartswert nach Überlauf               |
-| 0x6422  | TMR_CTRL   | Bit 0: enable,  Bit 1: IRQ-enable         |
-| 0x6423  | TMR_STATUS | Bit 0: Überlauf (1=ja, Schreibe 1 löscht)|
+Der [Intel 8253/8253-5 (Peripheral Design Handbook, 1979)](https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=47)
+enthielt drei unabhängige 16-Bit-Zähler mit mehreren Modi.
+Der nachfolgende 8254/82C54 ergänzte Möglichkeiten des
+Auslesens und höhere Taktfrequenzen; siehe
+[Intels Funktionsübersicht](https://intel-vintage-developer.eu5.org/DESIGN/PERIPHRL/OVERVIEW/7178.HTM).
+Solche PITs dienten im PC unter anderem der Systemzeit,
+dem Speicherrefresh und dem Lautsprecher. Moderne SoCs
+integrieren Timer und oft mehrere Zeitbasen. Atlas verwendet
+vorerst den kleinsten periodischen Countdown, weder 8253-
+Treiberkompatibilität noch mehrere Kanäle. Der Unterschied
+zur RTC ist wesentlich: Der Timer misst Intervalle und
+meldet Ablaufereignisse, nicht das Datum.
 
-### 10.3.1 SystemVerilog: timer.sv
+[Timer-RTL](../Hardware/timer.sv): Ein 16-Bit-Register CNT
+wird bei Enable um 1 vermindert; bei Null wird RELOAD
+übernommen. Der Comparator liefert das Ablaufereignis,
+ein FF speichert das OVERFLOW-Bit. Ein zweiter FF-Block
+im IRQ-Controller hält das Ereignis auch bei gesperrtem
+Interrupt fest.
 
-```systemverilog
-// =============================================================================
-// timer.sv — Konfigurierbarer Countdown-Timer
-// Zählt von RELOAD bis 0, setzt bei Überlauf das Status-Flag.
-// =============================================================================
-module timer (
-    input  logic        clk,
-    input  logic        rst,
-    input  logic  [1:0] reg_addr,
-    input  logic [15:0] reg_wdata,
-    input  logic        reg_write,
-    output logic [15:0] reg_rdata
-);
-    logic [15:0] cnt, reload;
-    logic        enable, overflow;
-
-    always_ff @(posedge clk) begin
-        if (rst) begin
-            cnt <= 16'hFFFF; reload <= 16'hFFFF;
-            enable <= 1'b0;  overflow <= 1'b0;
-        end else begin
-            if (reg_write) begin
-                unique case (reg_addr)
-                    2'd1: reload <= reg_wdata;
-                    2'd2: enable <= reg_wdata[0];
-                    2'd3: if (reg_wdata[0]) overflow <= 1'b0;
-                    default: ;
-                endcase
-            end
-            if (enable) begin
-                if (cnt == 16'h0000) begin
-                    cnt <= reload; overflow <= 1'b1;
-                end else cnt <= cnt - 1;
-            end
-        end
-    end
-
-    always_comb begin
-        unique case (reg_addr)
-            2'd0: reg_rdata = cnt;
-            2'd1: reg_rdata = reload;
-            2'd2: reg_rdata = {15'h0, enable};
-            2'd3: reg_rdata = {15'h0, overflow};
-        endcase
-    end
-endmodule
+```text
+                +--------+
+RELOAD -------->|  MUX   |--> CNT-Register --> CNT-1 --+
+                | Z==0?  |<----------------------------+
+                +--------+      |
+                                +--> (CNT==0) AND Enable
+                                      |--> IRQ 2 event
+                                      +--> OVERFLOW FF
 ```
 
----
+| Adresse | Register | Zugriff | Reset | Bitfelder |
+|---|---|---|---|---|
+| 0x6420 | TMR_CNT | RO | 0xFFFF | 15:0 aktueller Zähler |
+| 0x6421 | TMR_RELOAD | RW | 0xFFFF | 15:0 Reloadwert |
+| 0x6422 | TMR_CTRL | RW | 0x0000 | Bit 0 Enable; Rest ignoriert/0 |
+| 0x6423 | TMR_STATUS | RW1C | 0x0000 | Bit 0 Overflow; 1 schreiben löscht, Rest ignoriert/0 |
+
+Wichtig: Ein RELOAD-Schreibzugriff lädt CNT nicht unmittelbar;
+Enable friert den bestehenden Wert ein bzw. lässt ihn weiterzählen.
+Die erste Phase nach Reset beginnt daher immer bei 65535.
+Eine laufende Null-Phase lädt den vorher gültigen RELOAD-Wert
+(selbst bei gleichzeitigem RELOAD-Schreiben). Danach beträgt
+die Periode (RELOAD+1)/50 MHz. Beispiel 49.999 → 50.000 Takte
+→ 1 ms; der erste Ablauf aus dem Reset dauert 65.536 Takte
+→ 1,31072 ms. Der größte Reload entspricht ebenfalls nur
+1,31072 ms, für eine Sekunde braucht der Treiber beispielsweise
+1000 Perioden der 1-ms-Einstellung. Er darf ein Pending-Bit
+nicht als verlustfreien Ereigniszähler missverstehen: Mehrere
+Abläufe werden zusammengefasst. Ein zu spät bedienter Tick
+lässt sich nicht allein aus dem Overflow-Bit rekonstruieren.
+Das Ablaufereignis entsteht bei Enable und CNT=0 für jede
+Periode auch bei schon gesetztem Overflow. Ablauf und W1C
+in derselben Flanke: Ablauf gewinnt.
+
+```text
+RELOAD=3 (eingeschwungener Zustand):
+Flanke   0    1    2    3    4    5
+CNT      3    2    1    0    3    2
+Event                       ^   (beim Übergang 0 → 3)
+```
+
+**Labor:** [timer_poll_once.asm](labs/timer_poll_once.asm)
+setzt RELOAD=49.999 über die 16-Bit-Konstante ~15536,
+aktiviert den Timer, wartet auf Overflow, deaktiviert ihn
+und löscht das Flag. Warum nicht `@49999`? Ein A-Befehl
+enthält nur 15 Bits. `@15536; D=A; D=!D` erzeugt 49999.
+Das Experiment erwartet einen vorherigen Reset und exklusiven
+Zugriff auf den Timer. Die IRQ-Maske bleibt im Reset aus.
+[PeripheralProbe.jack](labs/PeripheralProbe.jack) zeigt
+dieselbe 16-Bit-Konstante mit dem Jack-Komplementoperator
+`~`. Ein nativer Zeitscheduler ist spätere OS-Arbeit.
 
 ## 10.4 Eingabegeräte: Tastatur, Maus und Gamepad
 
-## 10.4.1 Überblick: USB über HPS
+### 10.4.1 Vom Kontakt zur Gastadresse
 
-Der DE10-Nano besitzt einen **USB-OTG-Port**, der direkt mit dem HPS
-(ARM Cortex-A9, Linux) verbunden ist — **nicht** mit dem FPGA-Fabric.
-Eine USB-Tastatur, ein Trackpad oder ein Xbox-Controller erscheinen
-deshalb als normale Linux-Eingabegeräte:
+Bei einer klassischen Computertastatur wird eine Matrix
+von Schaltern zeilenweise abgetastet; ein Controller
+entprellt und kodiert die Taste. Der PC AT hatte dafür
+einen eigenen Tastaturcontroller und serielle Tastaturkommunikation
+(siehe [IBM PC AT Technical Reference](https://bitsavers.trailing-edge.com/pdf/ibm/pc/at/6139362_PC_AT_Technical_Reference_Sep85.pdf)).
+Mechanische Mäuse lieferten Achsbewegungen, spätere
+serielle bzw. PS/2-Mäuse kodierte Bewegungsdaten. USB HID
+vereinheitlicht Gerätebeschreibungen und Reports; die
+[USB-IF HID-Spezifikation 1.11](https://www.usb.org/sites/default/files/hid1_11.pdf)
+definiert sogar Bootprotokolle für Tastatur und Maus.
+Ein USB-Interrupttransfer ist dabei nicht automatisch
+ein Interrupt für die Hack+-CPU.
+
+Atlas verwendet den HPS-USB-Controller und Linux-Treiber.
+Der FPGA braucht weder USB-Stack noch Tastaturmatrix-
+Scanner. [input_daemon.c](../Software/tools/input_daemon.c)
+liest Linux-evdev-Ereignisse (siehe
+[Kernel-Dokumentation](https://docs.kernel.org/input/event-codes.html))
+und übersetzt sie in einfache Gastzustände. Beim Start
+klassifiziert er Geräte anhand ihrer Fähigkeiten. Der
+Stage-A-Pfad unterstützt nur Tastatur, der erweiterte
+Pfad auch Maus und Gamepad. Der Gast hat keine direkte
+USB- oder Linux-API.
 
 ```mermaid
-graph LR
-    USB["USB-Hub\n(OTG-Port)"] --> KBD["Drahtlose Tastatur\n+ Trackpad"]
-    USB --> PAD["Xbox-Controller\n(Wireless USB)"]
-    KBD -->|HID-Treiber| LIN["Linux\n/dev/input/eventX"]
-    PAD -->|xpad-Treiber| LIN
-    LIN -->|input_daemon| BRIDGE["HPS-FPGA\nLightweight Bridge\n0xFF200000"]
-    BRIDGE --> FPGA["FPGA\nhps_mailbox.sv"]
-    FPGA -->|0x6000| KBD_REG["Hack-Keyboard\n(Hack-kompatibel)"]
-    FPGA -->|0x6440–| MOUSE_REG["Maus-Register"]
-    FPGA -->|0x6460–| PAD_REG["Gamepad-Register"]
+flowchart LR
+    K["USB-Tastatur / Maus / Pad"] --> H["HPS USB-Host / Linux"]
+    H --> E["evdev: EV_KEY / EV_REL / EV_ABS"]
+    E --> D["input_daemon: Tastencode, Position, Bitmasken"]
+    D --> B["Host-Mailbox, 32-Bit Byteoffsets"]
+    B --> FF["16-Bit Register im FPGA"]
+    FF --> AM["Gast-Wortadressdecoder"]
+    AM --> CPU["Hack+ CPU liest M"]
 ```
 
-Der `input_daemon` läuft als Linux-Prozess, liest alle drei Geräte
-gleichzeitig über `epoll` und schreibt den Zustand nach jeder Änderung
-in die Bridge-Register.
+Die Legacy-Stage-A- und Extended-Bridgelayouts sind
+unterschiedlich. Der Daemon verlangt explizite Moduswahl;
+das ist noch kein vollständiger Identitäts- und
+DDR-Sicherheitsnachweis. Die aktuelle R2-DDR-Diagnose
+ist kein startbereites Eingabegeräte-System. Ein neuer
+Full-Boot-Hostdienst muss nach gültigem Timing/Fit und
+sicherer Guest-Identifizierung integriert werden. Keine
+direkte Bridge-Programmierung anhand dieser Lernbeispiele.
 
-## 10.4.2 Tastatur (0x6000 — Hack-kompatibel)
+### 10.4.2 Vollständige Gastregister
 
-Die Tastatur ist **rückwärtskompatibel** zum Original-Hack-Computer.
-Adresse `0x6000` enthält den ASCII-Code der aktuell gedrückten Taste,
-oder 0 wenn keine Taste gedrückt ist. Das entspricht exakt der
-Spezifikation aus [N2T] Kapitel 5, Abschnitt 5.2.4.
+| Adresse | Register | Zugriff | Reset | Inhalt |
+|---|---|---|---|---|
+| 0x6000 | KBD | RO | 0x0000 | 16-Bit Tastencode, 0=keine Taste; Classic und Plus |
+| 0x6440 | MOUSE_X | RO | 256 | 16-Bit X, Daemon begrenzt auf 0…511 |
+| 0x6441 | MOUSE_Y | RO | 128 | 16-Bit Y, Daemon begrenzt auf 0…255 |
+| 0x6442 | MOUSE_BTN | RO | 0x0000 | 0 links, 1 rechts, 2 Mitte, 3 Touch; 15 verbunden |
+| 0x6460 | PAD_BTN | RO | 0x0000 | 16-Bit Tastenmaske, siehe unten |
+| 0x6461 | PAD_LEFT | RO | 0x8080 | 7:0 X, 15:8 Y |
+| 0x6462 | PAD_RIGHT | RO | 0x8080 | 7:0 X, 15:8 Y |
+| 0x6463 | PAD_TRG | RO | 0x0000 | 7:0 linker, 15:8 rechter Trigger |
 
-Zusätzlich zu den druckbaren ASCII-Zeichen unterstützt der Atlas 16
-die Sondertasten der Jack OS-Spezifikation:
+Es gibt **kein** separates Verbunden-Bit in PAD_TRG:
+Bit 15 gehört zum rechten Trigger. Der Daemon setzt
+PAD_BTN Bit 15. MOUSE_BTN Bits 14:4 sind von der
+Daemon-Konvention ungenutzt; die Mailbox selbst maskiert
+die Hostdaten nicht. Die Eingangswerte sind registerweise
+Zustandsspeicher, keine Ereignis-FIFOs, kein atomarer
+Mehrwort-Snapshot. Alle sind lesend nebenwirkungsfrei;
+Gastschreiben bewirkt keine Zustandsänderung.
+Quelle: [hack_ram.sv](../Hardware/hack_ram.sv),
+[atlas16_top.sv](../Hardware/atlas16_top.sv),
+[hps_mailbox.sv](../Hardware/hps_mailbox.sv).
+Die Eingabegeräte sind **keine** der acht IRQ-Quellen;
+Polling bleibt erforderlich. Weitere Treiberabstraktion
+und Chunk-/Ereignisprotokolle sind Zukunftsarbeit.
 
-| Code | Taste       | Code | Taste     |
-|------|-------------|------|-----------|
-| 128  | Enter       | 136  | Page Up   |
-| 129  | Backspace   | 137  | Page Down |
-| 130  | ← Links     | 138  | Einfg     |
-| 131  | ↑ Hoch      | 139  | Entf      |
-| 132  | → Rechts    | 140  | Escape    |
-| 133  | ↓ Runter    | 141  | F1        |
-| 134  | Home        | 142  | F2        |
-| 135  | End         | ...  | ...       |
+### 10.4.3 Tastatur: Zeichen sind keine Scancodes
 
-**Hack-Assembly: Taste prüfen**
+Linux KEY_A ist ein Tastensymbol, nicht der ASCII-Wert
+des Buchstabens. Der Daemon ordnet es abhängig von Shift
+und Capslock zu. Das aktuelle Layout verwendet US-
+ASCII-Zuordnung, keine deutsche oder Unicode-Tastatur.
+Bei mehreren Tasten wird die zuletzt gedrückte erkannte
+Taste angezeigt; beim Loslassen die zuvor gehaltene,
+wenn vorhanden. Autorepeat (evdev-Wert 2) ändert die
+Reihenfolge nicht. Bei SYN_DROPPED wird der gehaltene
+Zustand geleert; eine komplette evdev-Resynchronisation
+und robustes Hotplug-Verhalten bleiben offen. Ein
+Gastprogramm kann daher kurze Tastendrücke zwischen zwei
+Polls verpassen; es braucht für Texte eine Zustandsmaschine
+mit Press/Release und gegebenenfalls Software-Repeat.
+
+| Code | Taste | Code | Taste |
+|---|---|---|---|
+| 9 | Tab | 135 | Ende |
+| 128 | Enter | 136 | Page Up |
+| 129 | Backspace | 137 | Page Down |
+| 130 | Links | 138 | Insert |
+| 131 | Hoch | 139 | Delete |
+| 132 | Rechts | 140 | Escape |
+| 133 | Runter | 141–152 | F1–F12 |
+| 134 | Home | 32–126 | Druckbares ASCII |
+
 ```asm
 (WAIT_KEY)
-    @KBD               // 0x6000
+    @KBD
     D=M
     @WAIT_KEY
-    D;JEQ              // solange keine Taste gedrückt
-
-    // D enthält jetzt ASCII-Code der Taste
-    @65                // 'A'
-    D=D-A
-    @IS_A
     D;JEQ
-```
-
-## 10.4.3 Maus / Trackpad (0x6440–0x6442)
-
-Das Trackpad der Wireless-Tastatur erscheint in Linux als Standard-HID-Maus
-mit relativen Bewegungsereignissen. Der Daemon akkumuliert die Deltas zu
-einer absoluten Position im Bereich [0..511] × [0..255] (entspricht
-dem 512×256-Bildbereich des Atlas 16).
-
-| Adresse | Register   | Beschreibung                                  |
-|---------|------------|-----------------------------------------------|
-| 0x6440  | MOUSE_X    | Absolute X-Position (0–511)                   |
-| 0x6441  | MOUSE_Y    | Absolute Y-Position (0–255)                   |
-| 0x6442  | MOUSE_BTN  | Bit 0: Linke Taste, Bit 1: Rechte Taste       |
-|         |            | Bit 2: Mittlere Taste, Bit 3: Tap             |
-|         |            | Bit 15: Verbunden (1 = Maus vorhanden)        |
-
-**Hack-Assembly: Mausposition lesen und Pixel zeichnen**
-```asm
-    @MOUSE_X           // 0x6440
-    D=M                // D = Maus-X (0–511)
-    @cursor_x
-    M=D                // lokale Variable speichern
-
-    @MOUSE_Y           // 0x6441
-    D=M                // D = Maus-Y (0–255)
-    @cursor_y
+    @R2
     M=D
-
-    // Linke Maustaste gedrückt?
-    @MOUSE_BTN         // 0x6442
-    D=M
-    @1                 // Bit 0 = linke Taste
-    D=D&A
-    @DRAW_PIXEL
-    D;JNE              // JNE statt JGT für Bit-Test
 ```
 
-## 10.4.4 Gamepad (0x6460–0x6463)
+Dieses Fragment speichert einen Zeichenwert in R2; die
+Jack-Entsprechung ist `Keyboard.keyPressed()` in der
+ursprünglichen Nand2Tetris-Bibliothek oder Memory.peek(24576)
+im Lehrmodell. Das ist keine neue AtlasOS-Systemcallnummer.
 
-Ein Xbox-Controller (drahtlos via USB-Receiver) wird von Linuxs
-`xpad`-Treiber erkannt. Er erscheint als vollständiges evdev-Gerät
-mit Buttons, Analogachsen und Triggern.
+### 10.4.4 Maus und Gamepad: Bitfelder richtig lesen
 
-| Adresse | Register   | Beschreibung                                      |
-|---------|------------|---------------------------------------------------|
-| 0x6460  | PAD_BTN    | Button-Bitmask (s.u.)                             |
-| 0x6461  | PAD_LEFT   | Linker Stick: [7:0]=X, [15:8]=Y (0–255, M=128)   |
-| 0x6462  | PAD_RIGHT  | Rechter Stick: [7:0]=X, [15:8]=Y                 |
-| 0x6463  | PAD_TRG    | Trigger: [7:0]=LT, [15:8]=RT (0–255)             |
-|         |            | Bit 15: Verbunden                                 |
+Die Maus akkumuliert REL_X/REL_Y und begrenzt die Position.
+Start 256,128; +300,-150 wird zu 511,0. Der Daemon hat
+gegenwärtig kein robustes Absteck-/Wiederanschlussprotokoll;
+das Verbunden-Bit ist ein Zustandsindikator, kein
+garantierter Lebensnachweis. Bei Analogachsen normalisiert
+er mit (value-min)*255/(max-min), bei ungültigem Bereich
+auf 128. Die Rechnung setzt normal gültige Achsbereiche
+voraus; durch tatsächliche Geräte erst zu validieren,
+keine universelle Kalibrierung.
 
-**PAD_BTN Bit-Belegung:**
+| Bit | PAD_BTN | Bit | PAD_BTN |
+|---|---|---|---|
+| 0 | A | 8 | DPad hoch |
+| 1 | B | 9 | DPad runter |
+| 2 | X | 10 | DPad links |
+| 3 | Y | 11 | DPad rechts |
+| 4 | LB | 12 | Stick links drücken |
+| 5 | RB | 13 | Stick rechts drücken |
+| 6 | Start | 14 | Mode/Xbox |
+| 7 | Back | 15 | Verbunden |
 
-```
-Bit  0: A        Bit  4: LB (linke Schulter)   Bit  8: DPad ↑
-Bit  1: B        Bit  5: RB (rechte Schulter)  Bit  9: DPad ↓
-Bit  2: X        Bit  6: Start                 Bit 10: DPad ←
-Bit  3: Y        Bit  7: Back/Select           Bit 11: DPad →
-                 Bit 12: LS  Bit 13: RS  Bit 14: Xbox  Bit 15: Verbunden
-```
+Der Daemon verarbeitet die DPad-Achsen getrennt: eine
+vertikale und eine horizontale Richtung können gleichzeitig
+gesetzt sein. Für Pong kann man Bit 8 mit 256 maskieren.
+Für das High-Byte der Analogachse benötigt Hack keine
+Division, sofern nur ein Bereichstest gefragt ist:
+Bei Y<64 gilt auch (PAD_LEFT & 0xC000)==0. Die Konstante
+0xC000 erhält man als NOT 0x3FFF (Hack hat keine
+Shift-Instruktion und kein 16-Bit-`@49152`). Ein ganzer
+Y-Wert erfordert eine Softwareextraktion. X ist direkt
+mit 0x00FF isolierbar. Der Jack-Ausdruck für Y<64
+lautet `(Memory.peek(25697) & (~16383)) = 0`.
+Einzelne Register können sich zwischen Lesezugriffen ändern.
 
-**Hack-Assembly: Pong-Steuerung mit Gamepad**
-```asm
-// Schläger nach oben: DPad Hoch (Bit 8) ODER linker Stick oben (Y < 64)
-(MOVE_PADDLE)
-    @PAD_BTN           // 0x6460
-    D=M
-    @256               // Bit 8 = DPad Hoch
-    D=D&A
-    @MOVE_UP
-    D;JNE              // DPad Hoch gedrückt?
+**Übung:** PAD_BTN = 0x8101 bedeutet verbunden, DPad hoch
+und A gedrückt. PAD_TRG = 0xFF00 bedeutet rechter Trigger
+255, linker 0, unabhängig vom Verbindungszustand.
+Ein negativer 16-Bit-Jack-Wert ist daher kein Fehler; der
+Treiber muss das betreffende Bit maskieren.
 
-    // Linker Stick: Y < 64 → oben
-    @PAD_LEFT          // 0x6461
-    D=M
-    @255
-    D=D&A              // Low-Byte = X (ignorieren), High-Byte = Y
-    // Hinweis: für Y-Wert zunächst 8x nach rechts shiften (nicht direkt in Hack)
-    // Alternative: Y-Byte separat lesen mit Bit-Maske
-```
+## 10.5 Controller, Interrupt und Betriebssystem
 
-> **Hinweis zu Analogwerten in Hack:** Die 16-bit Hack-ALU kann keine
-> 8-bit Subfelder direkt extrahieren. Den Y-Anteil von PAD_LEFT berechnet
-> man mit: `M >> 8` ist in Hack nicht direkt möglich — stattdessen empfiehlt
-> sich, den Y-Wert in einem separaten Register zu speichern oder nur die
-> Digitaltasten (DPad + Buttons) für einfache Spiele zu nutzen.
+Die acht Quellen sowie den präzisen Eintritt und Rücksprung
+behandelt [Kapitel 16.4](#164-der-präzise-interrupt).
+Ein Terminal braucht eine Bytewarteschlange, ein Treiber
+für die RTC konsistente Snapshots, ein Timer eine
+nachgewiesen verlustfreie oder tolerante Zeitbasis und
+die Eingabegeräte eine zustandsbasierte Ereignisübersetzung.
+Die zukünftige AtlasOS-Treiberbibliothek soll diese
+Eigenschaften für Assembly, Jack, Atlas BASIC und C
+einheitlich kapseln. Keine noch nicht existierenden
+BASIC-/C-Systemfunktionen im Buch als ausführbare Befehle
+ausgeben. Die vorhandenen Jack-Programme werden auf dem
+Host zu VM übersetzt; eine vollständige native OS-Bibliothek,
+Linker-/Runtime-Unterstützung und ABI-Abnahme stehen aus.
 
-## 10.4.5 Mehrere Tasten gleichzeitig
+**Entwicklungstagebuch:** Beim Kompilieren der Jack-Beispiele
+fiel ein Fehler im vorhandenen Host-Compiler auf. In einem
+Ausdruck wie `Memory.peek(25601)` hatte Lookahead den
+aktuellen Token bereits auf den Punkt verschoben. Der
+Compiler verwendete ihn fälschlich als Klassennamen und
+gab `call ..peek 1` aus. Ein Aufruf über eine Objektvariable
+verlor zudem den impliziten Objektparameter. Die Korrektur
+in [CompilationEngine.java](../Software/atlas16/src/main/java/br/com/natalnetwork/atlas16/jack/CompilationEngine.java)
+reicht den **vor** dem Lookahead gespeicherten Bezeichner an
+die gemeinsame Aufrufroutine. Die Regression prüft das
+vollständige VM-Listing einschließlich verschachtelter,
+qualifizierter, Objekt- und impliziter Methodenaufrufe.
+Die 68 VM-Zeilen stimmen jetzt mit der erwarteten
+Stackkonvention überein; das ist keine Ausführung der
+nativen Jack-Laufzeit. Der frühere reine do-Aufruf-Test
+aus Kapitel 9 läuft weiterhin.
 
-Das Gamepad unterstützt nativ mehrere gleichzeitige Eingaben (Bitmask).
-Die Tastatur speichert nur **eine** Taste gleichzeitig (Hack-Einschränkung).
-Für Spiele, die mehrere Tasten brauchen (z.B. Diagonalbewegung), ist
-das **Gamepad die empfohlene Wahl**.
-
-```mermaid
-graph LR
-    subgraph Einfache_Spiele["Einfache Spiele (Snake, Pong)"]
-        KBD_SIMPLE["Tastatur\neine Taste = eine Richtung"]
-        PAD_DPAD["Gamepad DPad\n4 Richtungen, exklusiv"]
-    end
-    subgraph Komplexe_Spiele["Komplexe Spiele (Jump'n'Run)"]
-        PAD_ANALOG["Gamepad Analog + Buttons\nfließende Bewegung + Springen"]
-    end
-    subgraph Menüs["Menüs / Text"]
-        KBD_MENU["Tastatur\nText, ASCII-Eingabe"]
-        MOUSE_MENU["Maus/Trackpad\nCursor, Klicks"]
-    end
-```
+**Reproduzierbares Labor:**
+`python3 Doc/labs/check_peripheral_examples.py --jack`
+prüft die Assembly-Ausgaben in einer expliziten MMIO-Fixture
+und die Jack-VM-Kompilation. Physische Hardware, echte
+UART-Pegel und laufendes DDR werden dabei nicht berührt.
+Tatsächliche RTL-Prüfungen sind
+[tb_atlas_uart.sv](../Hardware/tb_atlas_uart.sv),
+[tb_atlas_uart_top.sv](../Hardware/tb_atlas_uart_top.sv),
+[tb_atlas_rtc.sv](../Hardware/tb_atlas_rtc.sv),
+[tb_atlas_rtc_top.sv](../Hardware/tb_atlas_rtc_top.sv),
+[tb_irq_device_events.sv](../Hardware/tb_irq_device_events.sv)
+und [tb_hps_keyboard.sv](../Hardware/tb_hps_keyboard.sv).
+Der Host-Test [test_input_daemon.py](../Tools/test_input_daemon.py)
+prüft Stage-A-ABI und Tastaturübersetzung, nicht jede
+physische USB-Gerätekombination.
 
 ---
 
@@ -5851,6 +5888,8 @@ steht noch aus.
 
 ## 16.4 Der präzise Interrupt
 
+### 16.4.1 Warum ein Interrupt-Controller?
+
 Ein Timer signalisiert einen Zeitpunkt, der Blitter das Ende
 eines Auftrags, die Soundhardware benötigt Samples und VBlank
 kennzeichnet die vertikale Austastlücke. Ohne Interrupt müsste
@@ -5858,29 +5897,129 @@ die CPU alle Register ständig abfragen. Ein Interrupt erlaubt
 hingegen, den normalen Ablauf nur an einer **Instruktionsgrenze**
 anzuhalten.
 
+Historisch konnte ein Gerät eine einzelne IRQ-Leitung des
+Prozessors ansteuern; bei mehreren Geräten musste Priorität
+und Vektorzuordnung hinzukommen. Der [Intel 8259A im
+Peripheral Design Handbook (1979)](https://bitsavers.trailing-edge.com/components/intel/_dataBooks/1979_Intel_Peripheral_Design_Handbook.pdf#page=95)
+konnte acht priorisierte, vektorisierte Quellen verwalten
+und mehrere Controller kaskadieren. Der 8259A war eine
+Weiterentwicklung des 8259; später integrierten PC-Chipsätze
+und Prozessoren wesentlich umfangreichere Interruptsysteme.
+Atlas hat ebenfalls acht Quellen, aber weder 8259A-
+Registerkompatibilität, Kaskadierung noch einen x86-
+Interrupt-Acknowledge-Bus. Im FPGA genügen acht Pending-
+Flipflops, acht Maskenbits, ein Prioritätsencoder, acht
+Vectorregister und eine Kontextstufe im CPU-Core.
+
+### 16.4.2 Vom einzelnen Gatter zum IRQ
+
+Für jede Quelle i gilt am Taktübergang:
+
+```text
+P_next[i] = (P[i] AND NOT ACK[i]) OR EVENT[i]
+eligible[i] = P[i] AND MASK[i]
+valid = enable AND NOT in_service AND NOT controller_write
+        AND OR_reduce(eligible)
+```
+
+Der niedrigstnummerierte gesetzte eligible-Eingang
+bestimmt den Vektor. Zeichne die Boolesche Funktion
+für Quelle 2 (E2 AND NOT E1 AND NOT E0) als NAND-Netz.
+Für alle acht wird daraus eine Prioritätskette, die in
+[atlas_irq_controller.sv](../Hardware/atlas_irq_controller.sv)
+durch ein explizites if/else dargestellt ist.
+
+```mermaid
+flowchart LR
+    EV["8 Ereignispulse"] --> OR["OR: neues Event gewinnt"]
+    P["8 Pending-FF"] --> AND["AND NOT IRQ_ACK"]
+    AND --> OR --> P
+    P --> EL["AND IRQ_MASK"]
+    EL --> ENC["Prioritätsencoder 0…7"]
+    ENC --> MUX["MUX: 8 × 15-Bit Vektoren"]
+    EN["Enable / nicht in_service / kein Controller-Write"] --> VALID["irq_valid"]
+    ENC --> VALID
+    MUX --> CPU["CPU-Retirement"]
+    VALID --> CPU
+    CPU --> SAVE["A, D, nächster PC sichern"]
+    CPU --> SVC["in_service + active_source"]
+```
+
+VBlank entsteht im Pixelsystem. Die Schaltung
+[atlas_irq_vblank.sv](../Hardware/atlas_irq_vblank.sv)
+invertiert ein Bit bei VBlank-Start (hcount=0, vcount=480);
+im Systemtakt durchläuft das Bit zwei synchronisierende
+FFs und wird mit dem vorherigen synchronisierten Wert
+XOR-verknüpft. So entsteht ein Systemtaktimpuls auch wenn
+die beiden Clocks verschiedene Phasen haben. Der Toggle
+ist kein allgemeiner asynchroner FIFO: Zwei Ereignisse
+vor der Erkennung könnten einander aufheben. Hier liegen
+ganze Frames dazwischen; beide Resetdomänen sind
+abgestimmt. Die reale CDC-/Timing-Abnahme bleibt erforderlich.
+
+### 16.4.3 Alle Register und Quellen
+
+| Adresse | Register | Zugriff | Reset | Bitfelder |
+|---|---|---|---|---|
+| 0x6470 | IRQ_CTRL | RW | 0 | Bit 0 global Enable |
+| 0x6471 | IRQ_MASK | RW | 0 | Bits 7:0 einzelne Quellen freigeben (1=erlaubt) |
+| 0x6472 | IRQ_PENDING | RO | 0 | Bits 7:0 latched Ereignisse |
+| 0x6473 | IRQ_ACK | WO | 0 | Bits 7:0 W1C für Pending |
+| 0x6474 | IRQ_STATUS | RO | 0 | Bit 0 in_service, Bit 1 irq_valid, Bits 10:8 aktive Quelle |
+| 0x6475 | IRQ_RETURN | WO | 0 | Bit 0 Rückkehr aus aktivem ISR-Kontext |
+| 0x6478 | IRQ_VECTOR0 | RW | 0 | Bits 14:0 Programmwortadresse |
+| 0x6479 | IRQ_VECTOR1 | RW | 0 | Bits 14:0 Programmwortadresse |
+| 0x647A | IRQ_VECTOR2 | RW | 0 | Bits 14:0 Programmwortadresse |
+| 0x647B | IRQ_VECTOR3 | RW | 0 | Bits 14:0 Programmwortadresse |
+| 0x647C | IRQ_VECTOR4 | RW | 0 | Bits 14:0 Programmwortadresse |
+| 0x647D | IRQ_VECTOR5 | RW | 0 | Bits 14:0 Programmwortadresse |
+| 0x647E | IRQ_VECTOR6 | RW | 0 | Bits 14:0 Programmwortadresse |
+| 0x647F | IRQ_VECTOR7 | RW | 0 | Bits 14:0 Programmwortadresse |
+
+Übrige Bits lesen 0, beim Schreiben ignoriert; 0x6476/7
+sind reserviert. ACK und RETURN lesen 0. Die aktive
+Quelle ist nur bei in_service=1 aussagekräftig. Maskierung
+oder globales Disable verhindern die Zustellung, nicht das
+Speichern neuer Ereignisse. Änderungen an den Controller-
+Registern serialisieren die Zustellung: Im Schreibzyklus
+ist irq_valid unterdrückt. Annahme eines IRQs löscht
+Pending **nicht** automatisch. Ein Ereignis in derselben
+Flanke wie ACK gewinnt. Kein Interruptzähler, mehrere
+Ereignisse derselben Quelle können zusammenfallen.
+
+| Quelle | Gerät | Ursprung des Pulses |
+|---|---|---|
+| 0 | Audio/HDMI-Audiofehler | Fehlerereignis, zusammengefasst |
+| 1 | PCM | Nachfüll-/Blockereignis |
+| 2 | Timer | aktiver Countdown bei Null |
+| 3 | VBlank | Frame-Austastbeginn, über CDC |
+| 4 | Blitter | Auftragsfehler |
+| 5 | Blitter | erfolgreicher Abschluss |
+| 6 | UART | RX-/TX-Abschluss und Fehler |
+| 7 | MIDI | Empfangsereignis |
+
+RTC, Tastatur, Maus, Gamepad und Storage haben derzeit
+keine eigene IRQ-Quelle. Auch die NE2000-Erweiterung hat
+noch keine reservierte Quellnummer. Die Nummern nicht
+willkürlich wiederverwenden: Sie sind Teil der
+Gast-Hardware-ABI.
+
+### 16.4.4 Präziser Eintritt und Rückkehr
+
 Im Hack+-Modus sichert der Core den *nach* der gerade vollständig
 retirierten Instruktion gültigen A-/D-Zustand und den nächsten PC.
 Eine bereits begonnene Speicheroperation wird nicht halb
 unterbrochen. Der PC übernimmt den Vektor. Ein M-Schreibbefehl
 an IRQ_RETURN stellt den gesicherten Kontext wieder her.
-Es gibt einen gespeicherten Kontext, zunächst keine Schachtelung.
-
-| Adresse | Register | Bedeutung |
-|---|---|---|
-| 0x6470 | IRQ_CTRL | Bit 0 global Enable |
-| 0x6471 | IRQ_MASK | Bits 7:0 einzelne Quellen freigeben |
-| 0x6472 | IRQ_PENDING | Latched Ereignisse |
-| 0x6473 | IRQ_ACK | Schreiben einer 1 löscht entsprechendes Pending-Bit |
-| 0x6474 | IRQ_STATUS | in_service, irq_valid, aktive Quelle |
-| 0x6475 | IRQ_RETURN | Bit 0 Rückkehr |
-| 0x6478–0x647F | IRQ_VECTOR0–7 | 15-Bit-Programmwortadressen |
-
-Die niedrigste gesetzte und freigegebene Quellnummer hat
-Priorität. Ein gleichzeitiges neues Ereignis gewinnt gegen
-das Löschen. Quellen 0 bis 7: Audio-/HDMI-Audiofehler,
-PCM-Nachfüllung, Timer, VBlank, Blitter-Fehler, Blitter-Fertig,
-UART, MIDI. VBlank stammt aus einer anderen Taktdomäne;
-es wird über eine explizite CDC-Schaltung übertragen.
+Es gibt einen gespeicherten Kontext (16+16+15=47 Datenbits
+und Valid-FF), zunächst keine Schachtelung. Andere RAM-Werte
+und Geräteänderungen werden nicht automatisch gerettet oder
+zurückgesetzt. Insbesondere SP, LCL, ARG, THIS und THAT
+sind RAM-Wörter; eine spätere OS-/Jack-/BASIC-/C-ISR-ABI
+muss den Umgang damit definieren. Ein einfaches ISR-Programm
+in Assembly kann A und D verwenden, weil beide automatisch
+restauriert werden. RETURN außerhalb eines aktiven Kontexts
+hat keine Rücksprungwirkung.
 
 ```mermaid
 sequenceDiagram
@@ -5891,22 +6030,73 @@ sequenceDiagram
     IRQ->>CPU: Vektor bei Enable und Maske
     Note over CPU: Letzte Instruktion vollständig beenden
     CPU->>CPU: A, D, nächster PC sichern
-    CPU->>IRQ: ACK der Quelle
-    CPU->>CPU: Handler ausführen
+    CPU->>DEV: Handler behandelt Gerätezustand
+    CPU->>IRQ: IRQ_ACK der Quelle
     CPU->>IRQ: IRQ_RETURN anfordern
     CPU->>CPU: A,D,PC restaurieren
 ```
 
-Die Vektoren werden vor globalem Enable eingerichtet.
-Quittierung und Behandlung des Geräteereignisses sind nicht
-identisch: Der Treiber muss auch den Geräteursprung korrekt
-behandeln. Reset und Classic deaktivieren den Mechanismus.
+Beispiel: CPU führt bei PC=100 den Befehl D=D+1 aus,
+D war 4; beim Retirement ist Vektor 500 gültig.
+Gesichert wird D=5, A unverändert, PC=101. Während ISR
+darf D=0 werden; nach IRQ_RETURN ist D=5 und PC=101.
+Bei HOLD gibt es kein Retirement, also keinen IRQ-Eintritt.
+Bei einer Sprunginstruktion muss dagegen deren tatsächliches
+Sprungziel gesichert werden, nicht PC+1.
+Quelle: [hack_cpu.sv](../Hardware/hack_cpu.sv).
+
+Ein Treiber initialisiert Vektoren, Masken und die
+Geräte, behandelt schon vorhandene Pending-Quellen
+und aktiviert erst zuletzt global. Er quittiert gezielt
+nur seine Quelle, nicht pauschal 0xFF; die Geräteflags
+(bei UART durch retired status read, bei Timer durch
+TMR_STATUS W1C) sind vom zentralen Pending verschieden.
+Ein Ereignis zwischen Statusbehandlung und IRQ_ACK kann
+mit einem älteren Pending-Bit zusammengefasst werden;
+ein robustes Treiberprotokoll muss die Gerätebedingungen
+erneut prüfen und die Coalescing-Grenzen berücksichtigen.
+CPU-/Loader-Reset löscht Controller und Kontext, Classic
+deaktiviert sie. Das ist noch kein präemptiver Scheduler,
+keine Speicherprotektion und kein Hardware-Taskwechsel.
+
+**Assembly-Labor:** Der tatsächlich im integrierten Test an
+ROM-Wortadresse 128 ausgeführte Handler ist als
+[timer_irq_handler.asm](labs/timer_irq_handler.asm) lesbar.
+
+```asm
+    @TMR_CTRL      // Timer stoppen, einmalige Demo
+    M=0
+    @TMR_STATUS
+    M=1            // Geräteflag W1C
+    @4             // IRQ 2 = 1 << 2
+    D=A
+    @IRQ_ACK
+    M=D            // Controllerflag quittieren
+    @32
+    M=1            // Fertig-Marker in Test-RAM
+    @IRQ_RETURN
+    M=1            // Hardware restauriert A,D,PC
+```
+
+Der zugehörige Test installiert Vektor 2=128, Maske 4,
+Reload=1000, startet Timer und IRQ, setzt D=0x1234 und
+wartet in einer Schleife; der Test beobachtet den exakten
+Kontext vor/nach Eintritt und Rückkehr. Das Skript aus
+Kapitel 10 vergleicht die zwölf assemblierten Wörter
+direkt mit den im RTL-Test geladenen Wörtern 128–139.
+Kein eigenständig bootfähiges Programm: Die Initialisierung
+und ROM-Platzierung übernimmt der Test.
 
 **Übung.** Ereignisse von Timer und VBlank treten gleichzeitig auf.
 Welche Quelle gewinnt? Quelle 2 (Timer). VBlank bleibt pending und
 kann nach Rückkehr und Quittierung des Timers bedient werden.
-Quelle: [IRQ-Controller](../Hardware/atlas_irq_controller.sv)
-und [CPU](../Hardware/hack_cpu.sv).
+Bleibt Timer pending, gewinnt er erneut; es gibt keine
+Rotationspriorität. Reproduzierbar mit den realen Benches
+[tb_atlas_irq_controller.sv](../Hardware/tb_atlas_irq_controller.sv),
+[tb_hack_irq_cpu.sv](../Hardware/tb_hack_irq_cpu.sv),
+[tb_atlas_irq_top.sv](../Hardware/tb_atlas_irq_top.sv).
+Die Simulation beweist die Logik, nicht den physisch
+geschlossenen 50/25-MHz-Takt.
 
 ---
 

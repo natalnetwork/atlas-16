@@ -188,3 +188,12 @@ physischer Fit/Timing/CDC plus realer LAN-Test. M6n vor M7–M9
 priorisieren, sobald das gebootete Grundsystem stabil ist. Reine
 Projektplanung; keine Netzwerkfähigkeit oder Hardwareabnahme
 vorwegnehmen.
+
+## Buch und Jack-Toolchain — Block 5
+
+UART, RTC, Timer, Input und IRQ als detaillierte Lehrreferenz
+mit Registern, Signalpfaden und überprüfbaren ASM-/Jack-Beispielen.
+Der beim Beispiel gefundene Host-Jack-Aufruf-Parserfehler ist
+gezielt behoben; eine vollständige Jack-Sprachkonformität,
+VM-Übersetzung/OS-Laufzeit und physische Abnahme sind separate
+Meilensteine, nicht durch das Kompilieren bewiesen.

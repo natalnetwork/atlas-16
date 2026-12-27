@@ -831,3 +831,18 @@ and two mutants checked. Generic Yosys zero problems. CPU-visible
 commit consumer/ring/filter/IRQ registers still a fixture; next
 M6n1c3c atomic register publication, then TX snapshot. No live
 network, MMIO/IRQ allocation or physical timing release.
+
+## 2026-12-27 — Systembuch, Block 5: UART, RTC, Timer, Input, IRQ
+
+Kapitel 10 und 16.4 neu gefasst: geschichtliche Quellen zu UART,
+8253/8254, MC146818, PC AT, HID und 8259A; vollständige 34
+Gastregister (inkl. KBD), Reset/Bitfelder, Treiberkontrakte,
+Countdown- und CDC-Diagramme, präziser IRQ und Grenzen.
+Labore: UART 24 Wörter, Timer 21 Wörter, ISR 12 Wörter identisch
+zum integrierten RTL-Test; 65.536 Analogmasken.
+Beim Jack-Beispiel echten Compilerfehler im Lookahead gefunden:
+qualifizierte, verschachtelte und Methodenaufrufe verloren den
+Bezeichner. Nach minimaler Korrektur 68 VM-Zeilen exakt geprüft,
+Audio-Jack-Regressionsbeispiel weiterhin PASS. Host-Compiler,
+keine native Laufzeit. Full-RTL-Suite erneut PASS; keine physische
+UART-/USB-/Timing-Freigabe. Nächster Buchblock: HPS/Boot/Storage/OS/NIC.

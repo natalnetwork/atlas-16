@@ -1175,3 +1175,29 @@ warning on combinatorial planner; no physical fit or timing claim.
 
 Full existing `Tools/test_hack_rtl.py --iverilog-root ...` completed
 exit 0; existing Icarus constant-select sensitivity warnings remain.
+
+## Systembuch Block 5 / Jack-Aufrufregression
+
+2026-12-27. Kapitel 10/16.4 mit 34 Registerzeilen einschließlich
+KBD gegen canonical map, relativen Links, Codefences und
+Baud-/Timerarithmetik verifiziert. `Doc/labs/check_peripheral_examples.py --jack`:
+UART 24 / Timer 21 ASM-Wörter; synthetische UART-Werte 0,65,255
+und status sequence, exakte Timer-MMIO-Stores, 65.536 vollständige
+Stick-Maskenkombinationen; 12 ISR-Wörter identisch mit tatsächlich
+im tb_atlas_irq_top an PC 128–139 geladenem Code. RED: Jack erzeugt
+call ..peek, call ..seconds, call ..readKey und verliert
+Objektargument; Ursache Peek verändert aktuellen Token vor dem
+Aufruf. GREEN: first identifier explizit weiterreichen, 68 exakte
+VM-Zeilen einschließlich nested/static/object/implicit calls.
+Kein nativer Link-/Laufzeitnachweis. Sound-Jack 26 VM-Zeilen und
+Audio-MMIO-Fixtures unverändert PASS. Java 21 jdk.compiler
+-source/-target 17 mit bestehender System-Module-Warnung.
+`Tools/test_assembler_bounds.py` 11 Testmethoden in Python und Java
+PASS; 9 memory-map und 12 Classic-Oracle PASS, Input-daemon echte
+Host-Fixtures PASS, Stage-A 34 Checks. Full `Tools/test_hack_rtl.py`
+exit 0; UART 40/40 (16/434 clocks per bit), top 5029 checks mit
+2 ISR-Eintritten/Rückkehr; RTC 104, top 13; IRQ-Controller 131422,
+CPU 59/59 synchron/async ROM, VBlank CDC 515/234, device events
+65595, actual IRQ top XSD=0/1 jeweils 1005 (je 3 entries/returns),
+mailbox loader 11. Bestehende Icarus Sensitivity/unique-case
+Warnungen bleiben; RTL-Simulation ersetzt keine Boardabnahme.

@@ -35,3 +35,20 @@ combinational feedback.
 - [AudioProbe.jack](AudioProbe.jack): Host-Jack-Compiler-Beispiel, benötigt eine passende Memory.poke-Bibliothek; kein nativer AtlasOS-Aufruf.
 - `python3 Doc/labs/check_audio_examples.py --jack`: prüft Assembly-Wörter und MMIO-Schreibsequenzen mit dem Hack-Referenzmodell und expliziter Status-Fixture; optional Host-Java-Compiler → Jack-VM. Kein tatsächlicher MMIO-/DDR-Zugriff und keine Audioausgabe.
 - Tatsächliche RTL-Prüfung: `Hardware/tb_atlas_sound.sv`, `Hardware/tb_atlas_pcm_voice.sv`, `Hardware/tb_atlas_audio_top.sv`; siehe `Tools/test_hack_rtl.py` und Testbericht.
+
+## UART, Timer, RTC und Eingaben (Kapitel 10)
+
+- [uart_echo_once.asm](uart_echo_once.asm) empfängt ein einzelnes Byte,
+  speichert den Zustand und wartet auf TX_READY vor dem Echo.
+- [timer_poll_once.asm](timer_poll_once.asm) zeigt das 16-Bit-Komplement
+  für Reload=49999 und das W1C-Protokoll; die erste Periode ist
+  länger als die nachfolgenden Perioden.
+- [PeripheralProbe.jack](PeripheralProbe.jack) zeigt Masken, Lesen und
+  Schreiben über die originale Jack-Memory-Schnittstelle sowie
+  verschachtelte Funktions- und Methodenaufrufe. Das ist eine
+  Host-Compiler-Übung, keine native AtlasOS-API.
+- `python3 Doc/labs/check_peripheral_examples.py --jack` verifiziert
+  24/21 Assembly-Wörter und 12 ISR-Wörter (direkter Vergleich mit dem RTL-Test), UART-/Timer-MMIO-Sequenzen mit einer
+  künstlichen Statusfixture, alle 65.536 Stick-Bitkombinationen,
+  sowie 68 erwartete VM-Zeilen. Die Fixture führt keine realen
+  I/O-Zugriffe durch. Die tatsächlichen RTL-Benches stehen in Kapitel 10.

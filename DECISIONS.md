@@ -141,3 +141,11 @@ request prevents multiple side effects during backpressure.
 Use registered RAM response, no array reset; require Quartus
 fit to establish actual inferred blocks. No new address/IRQ
 assignment before integration.
+
+### Systembuch Block 5 — Treibergrenzen und Sprachbeispiele
+Register-Lese-/Schreibnebenwirkungen dokumentieren, insbesondere
+UART retired reads, zwei getrennte IRQ-Quittierungen, Timer erste
+Phase und Ereigniscoalescing. PAD_TRG ist ausschließlich zwei
+Triggerbytes, verbunden in PAD_BTN. Jack-Ausdrucksaufrufe nach
+reproduzierbarem Compiler-Red/Green korrigiert; Sprache/VM/OS
+erst nach eigenen Abnahmestufen als nativ bezeichnen.

@@ -1,0 +1,36 @@
+// Host Jack compilation only; requires appropriate Memory library.
+class PeripheralProbe {
+    function boolean canSend() {
+        return (~((Memory.peek(25601) & 1) = 0));
+    }
+    function void sendA() {
+        while (~PeripheralProbe.canSend()) { }
+        do Memory.poke(25600,65);
+        return;
+    }
+    function int seconds() {
+        return Memory.peek(25616);
+    }
+    function void setTimerReload() {
+        do Memory.poke(25633, ~15536);
+        return;
+    }
+    function boolean padStickUp() {
+        return ((Memory.peek(25697) & (~16383)) = 0);
+    }
+    function int nested() {
+        return Memory.peek(PeripheralProbe.seconds());
+    }
+    function int objectCall(PeripheralProbe p) {
+        return p.readKey();
+    }
+    method int readKey() {
+        return Memory.peek(24576);
+    }
+    method int implicitCall() {
+        return readKey();
+    }
+    function int key() {
+        return Memory.peek(24576);
+    }
+}

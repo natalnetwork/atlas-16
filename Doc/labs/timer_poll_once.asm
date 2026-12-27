@@ -1,0 +1,24 @@
+// Isolated timer from reset. First interval starts at 65535.
+@15536
+D=A
+D=!D
+@TMR_RELOAD
+M=D
+@1
+D=A
+@TMR_CTRL
+M=D
+(WAIT_OVERFLOW)
+@TMR_STATUS
+D=M
+@1
+D=D&A
+@WAIT_OVERFLOW
+D;JEQ
+@TMR_CTRL
+M=0
+@TMR_STATUS
+M=1
+(HALT)
+@HALT
+0;JMP
