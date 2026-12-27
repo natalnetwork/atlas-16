@@ -89,3 +89,18 @@ Chromium's executable was missing in the development environment
 (the installed wrapper had no binary), so real browser QA remains
 unconfirmed. Run with a local Playwright Chromium or set
 ATLAS_CHROMIUM to a working executable.
+
+## Native OS Runtime 0.3 (ATX1)
+
+`python3 Software/simulator/build_plus.py --run` generates
+Atlas-16-OS-Runtime-0.3.html. The shell's real guest firmware invokes
+the native ATX1 interpreter only after AtlasFS checksum verification.
+Demo commands MOUNT, RUN HELLO.ATX, RUN COUNT.ATX print original
+text and a countdown via the guest console. Invalid RUN A.TXT
+reports ATX FORMAT; TYPE still displays the original text. The
+ATX sidebar displays the guest's published HALT result, not a JS
+emulated shell. `node Software/simulator/test_plus_run_dom.cjs`
+tests exact embedded scripts/ROM/image with deterministic DOM,
+both modes, success/fault pixels and timer. Version 0.2 is unchanged,
+and the default builder still generates it. No actual browser,
+board, physical timing, color or sound proof in this profile.

@@ -82,3 +82,9 @@ guest-requested file path or resize.
   ROM profile; preserve previous shell-dir image byte-for-byte.
   Use explicit trusted continuation and status, with no executable
   data RAM and no shell dispatch until M6p3.
+
+- M6p3: reuse verified filename lookup and file-read state machine
+  for RUN. Preserve mount on interpreter errors; discard all staged
+  output unless HALT succeeds. Report native hexadecimal return.
+  Distinct opt-in ROM and offline runtime 0.3; earlier profiles
+  remain byte-identical.

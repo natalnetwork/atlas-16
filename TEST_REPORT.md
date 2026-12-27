@@ -883,3 +883,25 @@ No vendor-memory or full-top physical timing claim; no live I/O.
 
 Regression: nine ATX host-model tests, 15 directory-cache/page oracle
 scenarios and both native shell ROM functional boots PASS.
+
+## 2026-12-27 M6p3 — Native RUN and Runtime 0.3
+RED no shell-run build profile; GREEN
+`python3 Tools/test_atlas_shell_run_oracle.py` 16 native guest
+shell scenarios PASS. `python3 Tools/test_atlas_os_boot.py --shell-run`
+**87,002 actual full-top RTL checks PASS**, 11512-word ROM, both
+Classic and Hack+ cold boot plus injected boot failure, real HPS
+keyboard and indexed sector mailbox. Exact screen pixels for
+RUN success (AB / 0xFACE), ATX OUTPUT fault (no partial output),
+ATX FORMAT, TYPE, missing file, invalid name, corrupt file
+checksum prevents execution, workspace sentinel, timer IRQ.
+Actual CPU, RAM decoder, shared backend RTL with synthetic memory
+only; no FPGA hardware or timing guarantee.
+
+`python3 Software/simulator/build_plus.py --run --check` and
+`node Software/simulator/test_plus_run_dom.cjs` PASS exact HTML
+0.3 embedded scripts/ROM/demo: MOUNT, HELLO.ATX return42,
+COUNT.ATX loop, exact output and return pixels, invalid program
+and TYPE, HELP, Classic fallback. Deterministic DOM harness, not
+actual browser performance. Prior 0.2 HTML reproducible byte-for-byte;
+prior 196 ATX native oracle, 15 directory oracle, 11 FS shell
+oracle, two functional boots and previous DOM smoke PASS.

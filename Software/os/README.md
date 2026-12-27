@@ -615,3 +615,34 @@ memory accesses. The same cases executed on real hack_cpu RTL with
 behavioral ROM/RAM and a test-only reset trampoline: 1,005,902 retired
 instructions, PASS. No real full top/physical board acceptance or
 shell RUN integration; those are next.
+
+## Optional M6p3 native RUN shell + runtime 0.3
+
+    python3 Tools/build_atlas_os_boot.py --shell-run build/atlas-run
+    python3 Tools/test_atlas_shell_run_oracle.py
+    python3 Tools/test_atlas_os_boot.py --shell-run
+
+RUN NAME accepts the same canonical case-insensitive AtlasFS filename
+grammar as TYPE and shares its serialized MOUNT, lookup, and complete
+verified READ path. No file bytes reach the interpreter on an I/O or
+checksum error. Each recognized RUN clears the prior ATX publication;
+VM format/runtime faults preserve a valid mount, media errors retain
+the existing mount-invalidating behavior. RUN alone reports RUN NAME.
+Successful execution streams the buffered ASCII bytes through the
+real guest console, followed by RUN OK and four uppercase hexadecimal
+return digits. Faults show ATX FORMAT, STACK, PC, BUDGET, or OUTPUT
+without prior program output. Outcomes 19..24 respectively success
+and the five ATX faults. Shell state 9 streams successful output.
+RAM9664..9667 are private dispatch/prefix/index/nibble scratch; application
+RAM starts at 9668. In this profile only, the 40-character HELP queue
+uses RAM232 for its NUL terminator, after filename scratch is inactive.
+Other profiles (including M6p2 interpreter-only) remain unchanged.
+No host execution, file writes or raw media access.
+
+The offline HTML runtime 0.3 embeds the actual 11512-word RUN ROM
+and an original demo image with HELLO.ATX (prints text, returns 42)
+and COUNT.ATX (native bounded loop counts 5 to 1). Open locally,
+Start in Hack+, MOUNT, RUN HELLO.ATX, RUN COUNT.ATX.
+Classic remains monochrome and cannot mount extended storage.
+Neither functional runtime nor RTL simulation proves physical DDR
+or HDMI timing.

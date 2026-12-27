@@ -209,3 +209,7 @@ No physical DDR permission follows from a host program test.
 M6p2: ATX1 guest validator/interpreter CPU RTL gate passed. RUN
 dispatch through real verified filesystem, full-top and runtime
 integration still open. No physical RAM access or timing conclusion.
+
+M6p3: RUN shell and functional offline runtime validated; physical
+board, timing, writable media, complete graphics/desktop and larger
+program management remain open.

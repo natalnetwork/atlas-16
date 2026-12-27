@@ -168,3 +168,9 @@ status; 9218..9220 result/output count/step count; 9221..9279
 private scratch/reserved; 9280..9343 operand stack; 9344..9407
 locals; 9408..9663 private ASCII output words. Unreserved application
 RAM starts at 9664. Prior ROM profiles and hardware MMIO unchanged.
+
+Opt-in shell-run profile adds RAM9664..9667 private RUN-selection,
+filename prefix, output index and hexadecimal digit scratch. RAM9668
+onward is unreserved. In this profile RAM232 can also serve as the
+HELP queue's final NUL terminator, never while name parsing is active.
+No hardware map change.

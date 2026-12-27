@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False):
+    program = program or shell_run
     shell_dir = shell_dir or program
     shell_fs = shell_fs or shell_dir
     shell = shell or shell_fs
@@ -139,16 +140,18 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                             f"@{160+i}","D=M",f"@{ord(ch.lower())}","D=D-A",f"@{fail}","D;JNE",f"({ok})"]
             matcher += [f"@SHELL_{command}","0;JMP",f"({fail})"]
         if shell_fs:
-            matcher += ["@157","D=M","@4","D=D-A","@SHELL_NOT_TYPE","D;JLT"]
-            for i,ch in enumerate("TYPE"):
-                ok=f"SHELL_TYPE_CHAR_{i}"
-                matcher += [f"@{160+i}","D=M",f"@{ord(ch)}","D=D-A",f"@{ok}","D;JEQ",
-                            f"@{160+i}","D=M",f"@{ord(ch.lower())}","D=D-A","@SHELL_NOT_TYPE","D;JNE",f"({ok})"]
-            matcher += ["@157","D=M","@5","D=D-A","@SHELL_TYPE_USAGE","D;JLE",
-                        "@157","D=M","@21","D=D-A","@SHELL_TYPE_USAGE","D;JGT",
-                        "@164","D=M","@32","D=D-A","@SHELL_TYPE_USAGE","D;JNE",
-                        "@SHELL_TYPE","0;JMP","(SHELL_NOT_TYPE)"]
-        queue_limit=40 if shell_fs else 32
+            for verb in (("TYPE","RUN") if shell_run else ("TYPE",)):
+                n=len(verb)
+                matcher += ["@157","D=M",f"@{n}","D=D-A",f"@SHELL_NOT_{verb}","D;JLT"]
+                for i,ch in enumerate(verb):
+                    ok=f"SHELL_{verb}_CHAR_{i}"
+                    matcher += [f"@{160+i}","D=M",f"@{ord(ch)}","D=D-A",f"@{ok}","D;JEQ",
+                                f"@{160+i}","D=M",f"@{ord(ch.lower())}","D=D-A",f"@SHELL_NOT_{verb}","D;JNE",f"({ok})"]
+                matcher += ["@157","D=M",f"@{n+1}","D=D-A",f"@SHELL_{verb}_USAGE","D;JLE",
+                            "@157","D=M",f"@{n+17}","D=D-A",f"@SHELL_{verb}_USAGE","D;JGT",
+                            f"@{160+n}","D=M","@32","D=D-A",f"@SHELL_{verb}_USAGE","D;JNE",
+                            f"@SHELL_{verb}","0;JMP",f"(SHELL_NOT_{verb})"]
+        queue_limit=41 if shell_run else 40 if shell_fs else 32
         def responses(entries):
             result=[]
             for name,outcome,message in entries:
@@ -159,7 +162,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                     result += [f"@{ord(ch)}","D=A",f"@{192+j}","M=D"]
                 result += [f"@{192+len(response)}","M=0","@SHELL_START_OUTPUT","0;JMP"]
             return "\n".join(result)
-        response_code=responses((("HELP",1,"VERSION MOUNT TYPE DIR MORE" if shell_dir else "HELP VERSION MOUNT TYPE" if shell_fs else "HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
+        response_code=responses((("HELP",1,"VERSION MOUNT TYPE DIR MORE RUN" if shell_run else "VERSION MOUNT TYPE DIR MORE" if shell_dir else "HELP VERSION MOUNT TYPE" if shell_fs else "HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
             ("UNKNOWN",3,"UNKNOWN COMMAND"),("TOO_LONG",4,"LINE TOO LONG"),("EMPTY",5,"")))
         fs_dispatch=[]
         if shell_fs:
@@ -167,6 +170,8 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 fs_dispatch += ["@155","D=M",f"@{state}","D=D-A",f"@{label}","D;JEQ"]
             if shell_dir:
                 fs_dispatch += ["@155","D=M","@8","D=D-A","@SHELL_DIR_STREAM","D;JEQ"]
+        if shell_run:
+            fs_dispatch += ["@155","D=M","@9","D=D-A","@SHELL_RUN_STREAM","D;JEQ"]
         shell_source=(ROOT/"Software/os/shell.asm").read_text()
         shell_source=shell_source.replace("{{SHELL_MATCHERS}}","\n".join(matcher)).replace("{{SHELL_RESPONSES}}",response_code)
         shell_source=shell_source.replace("{{SHELL_FS_DISPATCH}}","\n".join(fs_dispatch)).replace("{{SHELL_QUEUE_LIMIT}}",str(queue_limit))
@@ -184,6 +189,12 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             fs_source=(ROOT/"Software/os/shell_fs.asm").read_text()
             fs_source=fs_source.replace("{{SHELL_FS_HIGH_BYTE}}","\n".join(high)).replace("{{SHELL_FS_RESPONSES}}",filesystem_responses)
             fs_source=fs_source.replace("{{SHELL_DIR_MOUNT_RESET}}","@246\nM=0" if shell_dir else "")
+            if shell_run:
+                # The TYPE and RUN paths share the identical verified lookup/read path.
+                fs_source=fs_source.replace("(SHELL_TYPE)\n","(SHELL_TYPE)\n@9664\nM=0\n@5\nD=A\n@9665\nM=D\n(SHELL_FILE_COMMAND)\n")
+                fs_source=fs_source.replace("@157\nD=M\n@5\nD=D-A\n@93","@157\nD=M\n@9665\nD=D-M\n@93")
+                fs_source=fs_source.replace("@165\nD=A\n@232","@160\nD=A\n@9665\nD=D+M\n@232")
+                fs_source=fs_source.replace("// Only status12 permits any read of the staged data.\n","// Only status12 permits any read of the staged data.\n@9664\nD=M\n@SHELL_RUN_START\nD;JNE\n")
             source += "\n"+fs_source
         if shell_dir:
             dir_high=["@242","M=0"]
@@ -201,6 +212,30 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             dir_source=(ROOT/"Software/os/shell_dir.asm").read_text()
             dir_source=dir_source.replace("{{SHELL_DIR_HIGH_BYTE}}","\n".join(dir_high)).replace("{{SHELL_DIR_RESPONSES}}",dir_responses)
             source += "\n"+dir_source
+    if shell_run:
+        # Success message: native arithmetic converts the returned 16-bit value
+        # to four hexadecimal digits (no host formatting).
+        run_responses=responses((("RUN_BAD_FORMAT",20,"ATX FORMAT"),("RUN_BAD_STACK",21,"ATX STACK"),
+                                 ("RUN_BAD_PC",22,"ATX PC"),("RUN_BAD_BUDGET",23,"ATX BUDGET"),
+                                 ("RUN_BAD_OUTPUT",24,"ATX OUTPUT"),("RUN_USAGE_TEXT",11,"RUN NAME")))
+        # Begin status on a fresh line after the input or program output.
+        success_queue=[]
+        for i,ch in enumerate("\nRUN OK 0x0000\nATLAS> "):
+            success_queue += [f"@{ord(ch)}","D=A",f"@{192+i}","M=D"]
+        success_queue += ["@213","M=0"]
+        # In both cases the next prompt starts after the status line.
+        digits=[]
+        for nib in range(4):
+            digits += ["@9667","M=0"]
+            for bit in range(4):
+                mask=1<<(4*(3-nib)+bit)
+                skip=f"RUN_DIGIT_{nib}_{bit}"
+                digits += (["@32767","D=!A"] if mask==32768 else [f"@{mask}","D=A"])
+                digits += ["@9218","D=D&M",f"@{skip}","D;JEQ",f"@{1<<bit}","D=A","@9667","M=D+M",f"({skip})"]
+            decimal=f"RUN_DIGIT_DECIMAL_{nib}";done=f"RUN_DIGIT_DONE_{nib}"
+            digits += ["@9667","D=M","@10","D=D-A",f"@{decimal}","D;JLT","@9667","D=M","@55","D=D+A",f"@{done}","0;JMP",f"({decimal})","@9667","D=M","@48","D=D+A",f"({done})",f"@{202+nib}","M=D"]
+        run_source=(ROOT / "Software/os/shell_run.asm").read_text()
+        source += "\n"+run_source.replace("{{RUN_RESPONSES}}",run_responses).replace("{{RUN_SUCCESS_QUEUE}}","\n".join(success_queue+digits))
     if program:
         source += "\n" + (ROOT / "Software/os/atx.asm").read_text()
     lines = source.splitlines()
@@ -230,5 +265,6 @@ if __name__ == "__main__":
     cli.add_argument("--shell-fs", action="store_true", help="include native MOUNT/TYPE commands (implies shell)")
     cli.add_argument("--shell-dir", action="store_true", help="include native paginated DIR/MORE (implies shell-fs)")
     cli.add_argument("--program", action="store_true", help="include native ATX1 interpreter entry (not yet shell-dispatched)")
+    cli.add_argument("--shell-run", action="store_true", help="native RUN through verified AtlasFS file and ATX1 interpreter")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run), sort_keys=True))

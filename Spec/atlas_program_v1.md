@@ -101,3 +101,12 @@ Full opcode validation before execution and bounded memory passed
 196 host CPU-oracle and real CPU RTL cases. Caller must keep staging
 immutable during execution. Native shell dispatch/verified RUN and
 full board simulation remain M6p3.
+
+## M6p3 RUN integration
+
+Optional `--shell-run` invokes ATX_RUN only after the actual verified
+file read, shares filename validation with TYPE, and streams
+successful output through the console. Shell state 9 consumes
+one byte per renderer handoff, and status tail reports hexadecimal
+return value; ATX faults publish no program bytes. Separate script
+tests actual instruction execution and real embedded runtime.

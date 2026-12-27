@@ -289,3 +289,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - M6p2: native optional ATX1 guest interpreter, independent CPU
   oracle and actual CPU RTL fixture; shell RUN pending.
+
+- M6p3: native RUN NAME, verified-file ATX execution, atomic output,
+  native result/fault messages, offline Runtime 0.3 with two demo
+  executables.

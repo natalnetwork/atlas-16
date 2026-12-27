@@ -201,3 +201,9 @@ metadata are published after HALT, with output staged privately
 until success; no MMIO or host address can be computed by ATX code.
 Actual CPU RTL and independent oracle tested separately. The next
 integration is the serialized RUN command.
+
+M6p3: the serialized guest RUN dispatcher uses the existing native
+file lookup/read implementation, invokes bounded ATX on immutable
+staging, and streams successful output through the console mailbox.
+No host interpreter or hidden rendering of program results. RUN
+tail reports exact 16-bit return value and distinct guest faults.

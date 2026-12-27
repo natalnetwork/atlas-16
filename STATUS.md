@@ -664,3 +664,14 @@ bounded stack/locals/output, precise fault publication. Independent
 Hack instruction oracle and real CPU RTL (behavioral RAM/ROM)
 196 cases PASS, 1,005,902 RTL retired instructions. Shell RUN dispatch
 and full-top simulation next; no hardware claim.
+
+## 2026-12-27 — M6p3: native RUN and Runtime 0.3
+Opt-in 11512-word native guest ROM, RUN NAME shares verified read
+with TYPE. All program output is buffered until successful HALT;
+hexadecimal return value and distinct ATX faults displayed natively.
+16 independent guest shell oracle scenarios and exact embedded
+HTML 0.3 deterministic DOM tests PASS (two actual demo programs,
+TYPE, errors, HELP, Classic fallback). Physical FPGA not verified.
+Actual full-top RUN simulation: 87,002 checks PASS, including
+HPS sector/keyboard traffic, exact pixels, corrupt file rejects
+execution and timer IRQ. Runtime 0.3 is now an optional test build.
