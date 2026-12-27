@@ -516,3 +516,15 @@ V1.0 cross-platform exchange: regular SD FAT32 folder accessible
 from Linux/Windows and via authenticated local network, HPS owns
 filesystem, map snapshot through verified sector service first.
 Native bidirectional file bridge/write semantics remain to build.
+
+M5-ROM-FIT1 actual isolated ROM fit positive, temporary JTAG cold boot
+and HDMI prompt observed. Both HELP and VERSION confirmed. LED state still
+not reported; isolated milestone passed.
+M5-EXCHANGE1 guarded read-only HPS service: only verified running guest,
+one binding per ROM epoch, exact sector aperture and bounded key input.
+Physical CLI unchanged; integrate only after actual full-board proof.
+Next M5-EXCHANGE2: make the ordinary SD/network source folder produce a
+protected immutable snapshot in a private HPS store, separate from the
+shared directory, with explicit version/activation and no replacement of
+a running guest image. Then qualify the actual full-board boot profile
+and authenticated file exchange. Native bidirectional writeback separate.

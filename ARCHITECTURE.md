@@ -560,3 +560,15 @@ optimization candidate, not part of the current hardware. The test
 fixture now measures separate wait and read-response latency with a
 strict per-frame deadline; 9/13 synthetic profiles pass, 4 observed
 video deadline misses, no true HPS service bound.
+
+### M5-EXCHANGE1 — host-to-guest read-only file bridge
+
+A PC folder is a regular, standard-filesystem source owned by the HPS;
+its bounded validated AtlasFS snapshot is a separate immutable host file.
+The host full-profile lifecycle gives a successful RUN a fresh logical
+run epoch. The media binding is single-owner, pinned to that epoch and
+a read-only existing regular file, and checks active profile/ABI/RUN
+before and after each ordered restricted sector transaction. Native
+Hack+ sees only the existing sector MMIO and KBD, not host paths, raw
+SD, or Linux filesystem internals. Physical host CLI remains gated;
+no unreviewed full profile activation or network configuration.

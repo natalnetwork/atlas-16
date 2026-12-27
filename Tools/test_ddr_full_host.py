@@ -1,21 +1,42 @@
 #!/usr/bin/env python3
 """Full lifecycle mock, real profile-mux RTL, and C↔actual top co-simulation."""
 from pathlib import Path
-import tempfile,subprocess
+import tempfile,subprocess,argparse,sys,struct,hashlib
 ROOT=Path(__file__).resolve().parents[1]
 def main():
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');args=cli.parse_args()
     hw=ROOT/'Hardware';tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl'
     with tempfile.TemporaryDirectory() as d:
         d=Path(d)
-        for name in ('test_ddr_full_host','test_ddr_full_host_cosim'):
-            subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(ROOT/'Tools'/f'{name}.c'),str(ROOT/'Software/tools/atlas_ddr_full_host.c'),str(ROOT/'Software/tools/atlas_hps_loader.c'),'-o',str(d/name)],check=True)
+        for name in ('test_ddr_full_host','test_ddr_full_host_cosim','test_ddr_full_guest_exchange'):
+            subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(ROOT/'Tools'/f'{name}.c'),str(ROOT/'Software/tools/atlas_ddr_full_host.c'),str(ROOT/'Software/tools/atlas_hps_loader.c'),str(ROOT/'Software/tools/atlas_ddr_exchange.c'),str(ROOT/'Software/tools/atlas_sector_service.c'),str(ROOT/'Software/tools/atlas_disk_image.c'),'-o',str(d/name)],check=True)
         subprocess.run([str(d/'test_ddr_full_host')],check=True)
         p=d/'profile.vvp';subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-s','tb_ddr_full_profile','-o',str(p),str(hw/'atlas_ddr_full_profile.sv'),str(hw/'tb_ddr_full_profile.sv')],check=True)
         subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(p)],check=True)
         exe=d/'rtl.vvp';sources=sorted(x for x in hw.glob('*.sv') if not x.name.startswith('tb_'))
         subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-DATLAS_BEHAVIORAL_XSD_PHY','-I',str(hw),'-s','tb_ddr_full_host_cosim','-o',str(exe),*map(str,sources),str(hw/'hps_extended/atlas_hps_avalon_agent.sv'),str(hw/'tb_ddr_full_host_cosim.sv')],check=True)
         rtl=subprocess.Popen([str(tool/'bin/vvp'),'-M',str(lib),str(exe)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
-        host=subprocess.Popen([str(d/'test_ddr_full_host_cosim')],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
+        sys.path.insert(0,str(ROOT/'Software/tools'))
+        # Assemble using the repository assembler, not handwritten opcode guesses.
+        subprocess.run([sys.executable,str(ROOT/'Software/tools/hackasm.py'),str(ROOT/'Tools/atlas_exchange_guest.asm'),'-o',str(d/'guest.hack')],check=True)
+        (d/'guest.hex').write_text(''.join(f'{int(x,2):04x}\n' for x in (d/'guest.hack').read_text().splitlines()))
+        folder=d/'files';folder.mkdir();(folder/'LETTER.TXT').write_bytes(b'Atlas16 PC exchange\r\n')
+        subprocess.run([sys.executable,str(ROOT/'Software/tools/atlas_exchange.py'),'snapshot',str(folder),str(d/'exchange.img')],check=True)
+        if args.native_shell:
+            from build_atlas_os_boot import build_boot
+            from atlas_console_font import font_words
+            from atlas_exchange import snapshot_folder
+            (folder/'LETTER.TXT').write_bytes(b'WINDOWS AND LINUX SAY HELLO\n')
+            ins=[i for c in b'PC EXCHANGE DEMO\n' for i in [(1,c),(17,0)]]+[(1,42),(0,0)]
+            (folder/'HELLO.ATX').write_bytes(struct.pack('<4s6H',b'ATX1',1,16,len(ins),0,4096,0)+b''.join(struct.pack('<HH',*i) for i in ins))
+            img=d/'native-exchange.img';snapshot_folder(folder,img)
+            build_boot(d/'native-rom',shell_run=True)
+            font=d/'font.hex';font.write_text(''.join(f'{w:04x}\n' for w in font_words()))
+            command=[str(d/'test_ddr_full_guest_exchange'),str(d/'native-rom/atlas_boot.hex'),str(img),str(font)]
+        else:
+            img=d/'exchange.img';command=[str(d/'test_ddr_full_host_cosim'),str(d/'guest.hex'),str(img)]
+        digest=hashlib.sha256(img.read_bytes()).digest()
+        host=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
         try:
             assert rtl.stdin and rtl.stdout and host.stdin and host.stdout
             for line in host.stdout:
@@ -28,6 +49,8 @@ def main():
                 if not reply.startswith('R '):raise RuntimeError('RTL protocol failed: '+repr(reply))
                 host.stdin.write(reply[2:]);host.stdin.flush()
             assert host.wait(timeout=10)==0;rtl.stdin.close();assert rtl.wait(timeout=10)==0
+            assert hashlib.sha256(img.read_bytes()).digest()==digest
+            print("PASS read-only image SHA256 unchanged")
         finally:
             for proc in (rtl,host):
                 if proc.poll() is None:proc.kill();proc.wait()

@@ -549,3 +549,12 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Separate standalone BRAM-initialized 6,960-word native AtlasOS shell image, actual CPU/RAM/HDMI and front-panel HELP/VERSION demo. No HPS/external DDR/SD pins.
 - Native cold boot 3,154,798 checks, full board wrapper 2,134,103 checks, 31 I2C writes, two real debounced demo commands. Separate fit-only package; real report audit pending.
 - V1.0 standard FAT32/Windows/Linux exchange folder and same-folder network access added to requirements; guest filesystem stays AtlasFS until native file-write bridge.
+
+### M5-ROM-FIT1 — actual isolated ROM report review and cold boot
+- Real standalone ROM fit: 40/40 pins, 40 positive timing checks, initialized ROM in M10K, <1% ALMs.
+- Correct topology-specific TimeQuest gate; no clock or HDMI-path exception added. Verify explicit unconstrained external ports and initialized ROM report.
+- Actual DE10-Nano HDMI monitor displays ATLAS16 and ATLAS> from standalone native ROM; user confirms physical HELP and VERSION; full platform remains separate.
+
+### M5-EXCHANGE1 — native full-guest read-only file bridge
+- Bind HPS sector service to verified RUN and a single ROM epoch; check ordered access and input readback, no stale replay. Physical MMIO whitelist unchanged.
+- Real native full AtlasOS MOUNT, TYPE a PC text file, RUN imported ATX result 42 via actual C↔RTL ordered transport; framebuffer glyphs checked, image unchanged.

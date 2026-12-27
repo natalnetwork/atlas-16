@@ -7103,10 +7103,27 @@ Bildschirm, zwei echte Gastkommandos und einen erneuten
 Kaltstart. Weitere zwei Millionen Prüfungen betreffen
 die Tasterentprellung und die Ansteuerung des HDMI-
 Bausteins im Board-Wrapper. Es handelt sich bislang
-um simulierte Schaltungen. Die TimeQuest-Berichte
-des neu gebauten FPGA-Projekts müssen vor dem Laden
-der .sof geprüft werden. Der Test verändert weder
-die Micro-SD-Karte noch das bisherige Hack+-Projekt.
+zunächst um simulierte Schaltungen. Der anschließende
+reale Quartus-Lite-Fit (Cyclone V 5CSEBA6U23I7) vom
+27. Dezember 2026 bestätigte alle 40 Pinzuordnungen,
+die 32.768 × 16 Bit große initialisierte ROM-Struktur
+und sämtliche 40 gemeldeten Timing-Werte in vier
+PVT-Modellen: kleinste Setup-Reserve +6,557 ns,
+kleinste Hold-Reserve +0,166 ns. Kein illegaler oder
+unbeschränkter Takt. Der Fit benötigt 351 ALMs,
+389 Register und 112 M10K-Blöcke. Der externe
+asynchrone Reset und die I/O-Standardtreiberwarnungen
+sind keine endgültige Board-Timing-Abnahme. Beim
+anschließenden isolierten temporären JTAG-Kaltstart
+am 27. Dezember 2026 war auf dem echten HDMI-Monitor
+ATLAS16 mit dem nativen Prompt ATLAS> zu sehen.
+Anschließend bestätigte der Benutzer, dass beide
+Tasterkommandos HELP und VERSION auf dem echten
+Rechner funktionieren. Damit ist der erste native
+Hardware-ROM-Meilenstein bestanden, jedoch noch
+kein Vollsystemtest. Der Test verändert weder
+die Micro-SD-Karte noch
+das bisherige Hack+-Projekt.
 Der [Versuchsbericht](../Spec/atlas_os_rom_selftest.md)
 erklärt den sicheren Testablauf.
 
@@ -7169,6 +7186,75 @@ SD-Ordners und der bidirektionale Gast-Schreibzugriff
 sind noch zu implementieren. Der Austauschdienst
 darf weder einen aktiven Snapshot unbemerkt ersetzen
 noch ungefragt Netzwerkfreigaben aktivieren.
+
+### 17.7.1 Warum ein laufender Gast einen eigenen Medienvertrag braucht
+
+Der HPS darf nicht einfach eine Datei öffnen und beliebige
+FPGA-Register beschreiben. Unser Full-Profile besitzt zunächst
+einen verifizierten Speicherbereich und hält die CPU an. Erst
+ARM → START → ROM laden → RUN führt zu einem aktiven Gast.
+Jeder erfolgreiche RUN nach einem ROM-Ladevorgang eröffnet
+eine neue logische Laufnummer (Epoch). Der Dienst in
+[atlas_ddr_exchange.c](../Software/tools/atlas_ddr_exchange.c)
+bindet genau einen geöffneten, schreibgeschützten Snapshot
+an diese Laufnummer. Ein zweiter Dienst darf dieselbe Sitzung
+nicht übernehmen.
+
+```mermaid
+flowchart TD
+  A["ARM: geprüfter Speicherbereich"] --> B["START: CPU im Loader-Hold"]
+  B --> C["ROM laden und RUN bestätigen"]
+  C --> D["Neue Laufnummer"]
+  D --> E["Snapshot nur lesend öffnen"]
+  E --> F["HPS-Sektorservice, Token und LBA"]
+  F --> G["AtlasOS liest 512-Byte-Sektoren"]
+  G --> F
+  D --> H["Neues ROM / Halt / Linkfehler / REVOKE"]
+  F --> H
+  H --> I["Zugriff gesperrt; keine automatische Wiederholung"]
+```
+
+Vor und nach jedem Sektorregisterzugriff werden die
+Identität, ABI, vollständige DDR-Freigabe und der RUN-Status
+geprüft. Sektorregister liegen an HPS-Wortadressen 0x10–0x1A,
+nicht bei den gleichnamigen CPU-Wortadressen. Der getrennte
+Tastaturpfad schreibt nur einzelne erlaubte Hack-Tastencodes
+an HPS-Wort 5; die CPU liest KBD bei 0x6000. Für die erste
+Ausbaustufe werden druckbares ASCII, Enter, Backspace und
+Loslassen unterstützt. Der Hostdienst benutzt keine
+beliebigen MMIO-Adressen; er öffnet keinen physischen
+Speicher. Die bisherige physische Boot-CLI bleibt unverändert.
+Ein Reset, ein neuer ROM-Ladevorgang oder eine unklare
+Zugriffsbestätigung sperrt den Dienst. Das Schließen der
+Hostdatei ersetzt nicht den kontrollierten REVOKE des
+DDR-Besitzers.
+
+**Experiment:** Die kleine echte Hack+-Routine
+[atlas_exchange_guest.asm](../Tools/atlas_exchange_guest.asm)
+wartet auf das ARMED-Bit, fordert LBA 0 an und liest die ersten
+beiden Wörter des AtlasFS-Headers über die CPU-Register
+STORAGE_STATUS, STORAGE_INDEX und STORAGE_DATA. Sie speichert
+sie in RAM[123] und RAM[124]. Ein anschließendes Tastaturzeichen
+landet in RAM[125]. Der Host öffnet dabei ein normales,
+vom Python-Programm erzeugtes Snapshot-Image und bedient
+die echte Avalon-Sektortransport-RTL. Die RAM-Beobachtung
+existiert nur im Testbench; es gibt keinen Hardware-Debugzugriff.
+Die Datei bleibt unverändert. Ein absichtlicher WRITE auf
+LBA 0 wird vom Hostdienst zurückgewiesen. Ein neuer ROM-Lauf
+macht die alte Medienbindung ungültig.
+
+Anschließend haben wir das vollständige native OS mit 11.512
+ROM-Wörtern über denselben C-Loader und die tatsächliche
+CPU-/Avalon-/Sektor-/DDR-Guard-RTL gestartet. Keine direkten
+Testbench-Schreibzugriffe ersetzten die Gastbefehle. Mit
+normalen PC-Dateien als Quelle hat MOUNT zwei Sektoren gelesen,
+TYPE LETTER.TXT weitere zwei und RUN HELLO.ATX die letzten zwei.
+Das ATX-Programm lieferte dezimal 42. Auch jedes Zeichen der
+Textdatei und der Programmantwort wurde im tatsächlichen
+Framebufferspeicher mit der Schrift verglichen. 619.373
+Prüfungen bestanden; das Abbild blieb bytegenau unverändert.
+Der DDR-Speicher in diesem Versuch ist ein kontrolliertes
+Simulationsmodell, nicht die physische SD-Karte oder HPS-Bridge.
 
 # 18 Ethernet im Stil der NE2000
 

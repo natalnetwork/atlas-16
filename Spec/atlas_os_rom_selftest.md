@@ -121,4 +121,27 @@ a screenshot, not a fictional desktop; the vector crop is
 `Doc/figures/atlasos-native-rom-screen.svg`. Fresh full top RTL
 `Tools/test_atlas_os_boot.py --shell-run` passed 87,062 checks,
 Classic 203,732 and Plus 416,733 guest-boot cycles, deliberate
-Plus clear failure 4,504 cycles. No actual FPGA boot proof.
+Plus clear failure 4,504 cycles. No actual full Hack+ FPGA boot proof.
+
+## Physical isolated ROM acceptance, 27 December 2026
+
+Actual Quartus Lite 25.1 compilation succeeded. The fitted standalone
+profile has 351 ALMs, 389 registers, 112 M10K blocks, 40 exact active
+pins, and a 32768x16 initialized instruction ROM. Setup minimum
++6.557 ns, hold minimum +0.166 ns, all 40 reported timing entries
+positive at four PVTs, TNS zero. Three expected clocks verified;
+only the externally asynchronous KEY/SW/I2C and LED ports lack
+external input/output constraints. The clk_50 recovery/removal
+checks do not exist for the external KEY0 reset; the internal pixel
+reset checks are mandatory. The audit now checks this exact report
+topology, actual ROM geometry/MIF and external-port whitelist, not
+a blanket timing exception. Fifteen synthetic report cases pass.
+
+The user's photograph of the actual HDMI monitor showed the native
+ATLAS16 banner and ATLAS> prompt after the isolated JTAG procedure.
+The user then confirmed both HELP and VERSION commands worked.
+This is accepted as the first standalone native ROM and interactive
+command hardware milestone. No raw image or personal paths form part
+of the public repository. LED states were not reported; this is not
+evidence of physical USB keyboard, SD, HPS DDR full profile, audio,
+network, color geometry or overall 1.0 compliance.

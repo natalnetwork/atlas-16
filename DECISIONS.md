@@ -360,3 +360,14 @@ remain errors. Periodic jitter/wait correlation is not a worst-case
 guarantee. D12/W2 returns all words but misses the pixel deadline.
 Next compare optional alignment of Q32 bursts to native 16-word lines
 without changing the issued fit candidate until independently measured.
+
+### M5-EXCHANGE1 — common PC folder, one protected guest snapshot
+
+Use the HPS as the owner of the V1.0 SD FAT32 exchange folder and later
+an authenticated local network service, instead of implementing host
+FAT/ext4 parsing directly on the 16-bit guest in this milestone. Use a
+separate immutable verified AtlasFS image, opened read-only, with an
+explicit run epoch; never replace the active file or auto-rearm a stale
+session. This deliberately trades immediate writable live mount for a
+bounded and independently testable transport. Direct guest writeback
+requires a distinct transaction/export contract and acceptance tests.

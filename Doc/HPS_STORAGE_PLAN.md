@@ -267,3 +267,27 @@ validation remain required. Independent synthetic Stage A-schema
 fixture 10 checks PASS for good tuple and wrong width/direction,
 span/address, old endpoint, collision and absent physical mapping.
 No manufactured report or actual generated system is claimed.
+
+### M5-EXCHANGE1 — protected guest media attachment
+
+The full-profile software session records a live guest only after an
+acknowledged ROM load and RUN release, with a new run epoch. An invalid
+profile, link, or stopped guest invalidates permission. A ROM reload
+or revoke clears it before any operation, even if uncertain. This is a
+cooperative single-owner software session, not a hardware authorization token.
+
+The atlas_ddr_exchange wrapper binds an existing regular image opened
+read-only to one successful run epoch. It claims the slot once, uses
+the existing sector service over the same ordered bus, and checks
+full-profile state before and after each sector access. Read offsets
+0x10..0x1A, write offsets 0x14..0x18 only; no direct DDR or general
+MMIO. Keyboard word 5 accepts 0, printable ASCII, Enter and Backspace
+with readback and active-run checks. Reset/reload/revoke or uncertain
+link means no stale callback or automatic retry/rearm. Close is local;
+the caller must explicitly revoke/drain the guest before teardown.
+
+The existing physical MMIO CLI whitelist is unchanged. This layer is
+verified against simulated full RTL only. Actual full fit, boot,
+reservation and read-only mailbox checks remain prerequisite; regular
+FAT32 folder snapshot lifecycle, authenticated network sharing and
+transactional guest writeback remain independent steps.

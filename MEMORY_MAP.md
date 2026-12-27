@@ -289,3 +289,9 @@ M3w3 service measurement changes no MMIO, RAM addresses, frame pitch
 or production RTL. Native-line-aligned Q32 burst boundary selection is
 a proposed optimization only; it must not change guest-visible words
 or aperture bounds.
+
+M5-EXCHANGE1: no new CPU or host register numbers. Read-only host media
+binding uses existing HPS offsets 0x10..0x1A (writes only 0x14..0x18)
+with active ATD profile and new software ROM run epoch; keyboard word
+0x05 accepts allowed Hack keycodes with readback, guest KBD remains
+0x6000. Native MMIO physical launcher whitelist remains unchanged.

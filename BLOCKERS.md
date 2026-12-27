@@ -477,3 +477,14 @@ D12/W2 video-deadline failure, so no blanket 27-MHz service guarantee.
 Physical HPS service latency/distribution and actual display load still
 unmeasured. Optional alignment optimization could remove duplicate
 native reads; verify exact cost/timing in RTL and Quartus before release.
+
+M5-ROM-FIT1: isolated standalone ROM project actual fit and HDMI cold
+boot observed; user confirms HELP and VERSION both work. Keep
+separate from HPS DDR full-fit and wide graphics profiles. Do not treat
+this isolated fit as release 1.0 or a qualified full HPS bitstream.
+
+M5-EXCHANGE1 logical actual full guest and C HPS read-only media binding
+pass through real RTL. Physical full fit/qualified HPS boot and dedicated
+mailbox evidence remain prerequisite; current physical launcher must not
+be widened on the basis of simulation. Shared FAT32 source/network service
+and bidirectional guest writeback are not yet implemented.

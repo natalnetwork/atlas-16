@@ -2319,3 +2319,54 @@ and board pin test passed. No new physical constraints claimed.
   18,640 reads, 2,849 writes, five read-only snapshot sectors,
   denied guest write and unchanged SHA256. No live SD or network
   configuration. Exchange preview ZIP seven verified entries.
+
+M5-ROM-FIT1 — real standalone fitted report and cold boot
+- Quartus Lite 25.1: synthesis, fitter, assembler successful, final timing;
+  device 5CSEBA6U23I7, 40 exact active pins, 50/25/25 MHz clocks.
+- 40 timing entries across four PVTs, all positive and TNS 0.
+  Minimum setup +6.557 ns, hold +0.166 ns. Actual fitted instruction
+  ROM 32768x16 and generated MIF, 64 M10K; total M10K 112.
+- Audit initially demanded clk_50 recovery/removal despite only external
+  asynchronous KEY0 reset; corrected topology-specific requirement to
+  internal clk_25 recovery/removal, retaining all other corners and checks.
+  Exact unconstrained ports, zero illegal/unconstrained clocks and ROM
+  MIF/geometry checks now required. Fifteen synthetic cases PASS and
+  actual fit report PASS. Human review still required, no automated
+  board programming permission inferred. Default drive/slew and unrecognized
+  async_reg warnings documented; final hardware timing signoff not claimed.
+- Physical monitor photograph on 27 December 2026 20:38 local shows
+  ATLAS16 and native ATLAS> prompt after temporary JTAG procedure. No
+  raw private photograph or personal paths published. This verifies
+  standalone Classic ROM startup and HDMI output, not external memory,
+  Hack+ full platform or keyboard/storage.
+- User subsequently confirmed both physical HELP and VERSION button
+  commands completed successfully. Standalone native Classic ROM milestone
+  PASS. LED telemetry, actual SD/USB keyboard and full Hack+ not tested.
+
+M5-EXCHANGE1 — full actual RTL guest with protected C HPS media binding
+- C full lifecycle mock: 114 checks; real full-profile RTL: 66 checks.
+  Live RUN invalidated on halt/reload/revoke, uncertain revoke retains
+  reservation. Read-only native media path and exact keyboard readback.
+- Real 11,512-instruction AtlasOS loaded with actual C full-profile
+  loader via ordered Avalon-MM. Native MOUNT (2 sectors), TYPE LETTER.TXT
+  (2 sectors), RUN HELLO.ATX (2 sectors, returned 42). Actual CPU MMIO,
+  sector transport, full capability guard and simulated native DDR.
+  619,373 C assertions, 563,528 reads, 37,719 writes, six sectors, exact
+  framebuffer glyphs and unchanged read-only snapshot SHA256. No
+  injected guest writes or direct host RAM access. First test's final
+  framebuffer assertion used the wrong rows for the explicit newline;
+  checked actual shell implementation and preexisting functional oracle,
+  corrected expected rows 6 and 8, fresh full run PASS.
+- Disk image 77 checks; sector service 7,104 checks; ten portable folder
+  safety cases; separate sector co-sim 28,463 checks; functional shell
+  exchange and byte-exact export PASS. Existing CLI rejects non-ARM and
+  wrong scopes. Physical MMIO whitelist unchanged. No actual user media
+  writes, network share or physical HPS DDR acceptance.
+- Native 97-word test guest (small assembled sector/key/fault fixture):
+  80,250 C checks, 78,674 reads and 1,414 writes, actual header words
+  read by CPU, actual keyboard character, denied complete guest WRITE
+  (ATLAS_IMAGE_READ_ONLY) with no snapshot mutation. Reload invalidated
+  old binding; after fresh epoch, deliberately uncertain data-register
+  delivery after a real accepted write caused terminal link error; no
+  retry, no keyboard/data write after fault, revoke/drain succeeded.
+- Fresh complete Tools/test_hack_rtl.py regression exited 0 (75 PASS lines; existing Icarus capability warnings). No production RTL modifications in this step.

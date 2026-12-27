@@ -1279,3 +1279,22 @@ Windows/Linux-Dateiaustausch über normalen FAT32-Ordner auf SD
 und Netzwerk als V1.0-Anforderung festgelegt. Gast AtlasFS
 bisher unveränderliches/read-only Image; physische HPS
 Sektor-/Dateiweiterleitung noch nicht aktiviert.
+
+M5-ROM-FIT1: tatsächlicher alleinstehender Classic-ROM-Fit erfolgreich.
+40/40 Pins, 40 positive TimeQuest-Werte über vier PVT-Modelle,
+Setup +6.557 ns, Hold +0.166 ns, 351 ALMs, 389 Register,
+112 M10K, 32768x16 initialisiertes ROM. Audit verlangt den internen
+Pixel-Reset-Recovery/Removal-Pfad; der externe KEY0-Reset hat keinen
+getakteten Eingangspfad. Unconstrained Ports exakt Taster/SW/I2C/LED,
+keine unbeschränkten Clocks oder HDMI-Daten. Isolierter temporärer
+JTAG-Kaltstart erfolgreich: tatsächliches Foto des DE10-Nano-Monitors
+zeigt ATLAS16 und den ATLAS>-Prompt. Benutzer bestätigt HELP und VERSION erfolgreich.
+
+M5-EXCHANGE1: C-Host bindet einen unveränderlichen regulären Snapshot
+an den verifizierten RUN-Lebenszyklus und eine neue ROM-Laufnummer.
+Reale native 11.512-Wort-AtlasOS-ROM über C-Loader, tatsächliche
+Avalon-Agent/CPU/Sektortransport/DDR-Guard-RTL, synthetische DDR:
+MOUNT, TYPE LETTER.TXT und RUN HELLO.ATX erfolgreich, sechs Sektoren,
+Ergebnis 42, Schriftzeichen direkt im Framebuffer geprüft, 619.373
+Checks. Keine physische MMIO-/SD-/Netzwerkfreigabe. Physische HPS-CLI
+unverändert, echter FAT32-Ordner und authentifiziertes Netzwerk folgen.

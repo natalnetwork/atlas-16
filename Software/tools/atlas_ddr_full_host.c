@@ -85,14 +85,26 @@ static int load_write(void *ctx,unsigned a,uint32_t v){
     if(!loader_ready(s))return -1;
     return s->bus.write(s->bus.context,a,v);
 }
+bool atlas_ddr_full_guest_active(atlas_ddr_full_session *s){
+    uint32_t profile,status;
+    if(!s||!s->guest_running)return false;
+    if(s->phase==RELEASED&&s->reservation_required&&
+       state(s->bus,&profile,&status)==ATLAS_DDR_OK&&active(profile,status)&&(status&3u)==1u)return true;
+    s->guest_running=false;return false;
+}
 atlas_load_result atlas_ddr_full_load(atlas_ddr_full_session *s,const uint16_t *words,size_t count,bool release){
-    if(!loader_ready(s))return ATLAS_LOAD_HOLD_UNCONFIRMED;
+    if(s)s->guest_running=false;
+    if(!loader_ready(s)||s->run_epoch==UINT64_MAX)return ATLAS_LOAD_HOLD_UNCONFIRMED;
     atlas_sector_bus bounded={s,load_read,load_write};
     atlas_load_result r=atlas_hps_load_rom(bounded,words,count,release);
+    if(r==ATLAS_LOAD_OK&&release){
+        ++s->run_epoch;s->exchange_claimed=false;s->guest_running=true;
+    }
     if(r!=ATLAS_LOAD_OK&&r!=ATLAS_LOAD_ARGUMENT)s->phase=FAULT;
     return r;
 }
 atlas_ddr_diag_result atlas_ddr_full_revoke(atlas_ddr_full_session *s,unsigned polls){
+    if(s)s->guest_running=false;
     if(!s||!polls||!s->reservation_required)return ATLAS_DDR_ARGUMENT;
     uint32_t profile,status;atlas_sector_bus bus=s->bus;
     if(state(bus,&profile,&status)!=ATLAS_DDR_OK)return ATLAS_DDR_REVOKE_UNCERTAIN;
