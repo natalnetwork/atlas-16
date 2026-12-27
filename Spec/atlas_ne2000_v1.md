@@ -1065,3 +1065,18 @@ Acceptance:
   generic memory collection, two 8192x8 lanes and two 1514x8
   private memories; one clocked read/write per memory, no latches.
   Not a Cyclone V mapping or timing sign-off.
+
+## M6n2a: offline host-link reference
+
+The [local host-link contract](atlas_ne2000_host_link_v1.md)
+and [executable reference](../Tools/atlas_ne2000_host_endpoint.py)
+define strict direction-specific session/sequence and session/ticket
+identity, bounded one-frame slots, ordered bytes, result retention
+and phase-specific timeout. The trusted sink can accept exactly
+once per definitive outcome, or backpressure without side effects;
+ambiguous sink failure quarantines TX until a new coordinated
+session. Link loss invalidates old envelopes without inventing NIC
+status; no raw host address is exposed. Reference uses the independent
+untimed NIC model, not actual RTL or real networking. Wire encoding,
+synthesizable bridge, persistent session provisioning, actual HPS
+transport, IRQ and hardware timing remain open.

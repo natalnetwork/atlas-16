@@ -255,3 +255,15 @@ to cover a maximum-length TX copy while preserving a finite
 timeout for undrained CPU responses. TX consumer readiness is
 not an SRAM lease; no host or wire authorization follows from
 local readiness.
+
+### M6n2a — make transport identity and delivery stages explicit
+
+Use separate typed RX and TX keys, each with a nonzero 64-bit
+session plus nonwrapping transaction ID. Session lifetime
+belongs to trusted supervisor; volatile restart cannot establish
+global uniqueness. Received bytes cannot act as control messages.
+One bounded frame in each direction and exact acknowledgement
+rather than queue growth. TX success follows definitive trusted
+sink outcome, not capture/release; after ambiguous failure do not
+guess success, retry, or claim exactly-once external delivery.
+No direct MMIO/ETH0 in the functional model.

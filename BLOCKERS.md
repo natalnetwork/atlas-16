@@ -357,3 +357,9 @@ M6n1d actual local TX and RX now share a single NIC and packet SRAM,
 with both independent private stages verified offline. No external
 endpoint/session proof or canonical MMIO/IRQ allocation yet.
 Physical Ethernet/host transport and Quartus timing remain open.
+
+M6n2a offline functional endpoint reference verified. Real
+session fence still needs synthesizable accepted-edge logic;
+supervisor fresh-ID provisioning across FPGA/host reset, real
+RX/TX bridge, wire encoding, HPS transport/CDC, live Ethernet,
+canonical guest MMIO/global IRQ and Quartus timing remain open.

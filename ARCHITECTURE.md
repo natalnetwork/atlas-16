@@ -426,3 +426,17 @@ reservation/lease is exclusive, RX claims after TX releases, and
 completion waits for RX to drain. Default claim budget 8192 clocks
 when TX enabled, 4096 otherwise; held CPU response can still
 cause bounded cancellation. Default RX-only ties TX interface off.
+
+### M6n2a — host-link functional reference
+
+Host boundary has two direction-specific 128-bit keys (64-bit
+supervisor session plus RX sequence or NIC TX ticket). One
+bounded FCS-free frame of 60..1514 bytes per direction, ordered
+capture and explicit terminal acknowledgement; model has separate
+RX source/claim timeout events. On TX, exact capture/release
+precedes trusted sink, terminal completion held across backpressure.
+Definitive sink result never retries the same frame; exception
+or ambiguous return quarantines TX until new session. Link loss
+disables current session without inventing guest status.
+Untimed independent NIC model is not a hardware transport.
+See [host-link contract](Spec/atlas_ne2000_host_link_v1.md).

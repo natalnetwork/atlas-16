@@ -6994,6 +6994,78 @@ mit 1.921.619 Prüfungen bestehen in beiden Konfigurationen.
 Der HPS-Transport, die kanonische Atlas-MMIO-/IRQ-Zuordnung
 und physische Ethernet-Übertragung sind weiterhin offen.
 
+### 18.3.4 Vom NIC zum HPS: Sitzung, Paket und Quittung
+
+Der nächste Schritt ist kein zusätzlicher ISA-Steckplatz und
+noch keine echte Ethernet-Verbindung. Der HPS soll später die
+physische Schnittstelle bedienen. Zwischen ihm und dem
+Atlas-NIC benötigen wir ein klar definiertes Transportprotokoll,
+das Daten nicht mit Steuerbefehlen verwechselt. Der
+[Host-Link-Vertrag](../Spec/atlas_ne2000_host_link_v1.md)
+ist zunächst ein funktionales Offline-Modell.
+
+Stellen wir uns vor, vor dem Neustart war ein Sendeauftrag
+mit Ticket 1 offen. Nach einem gemeinsamen Hardware-Reset
+beginnt der lokale Zähler wieder bei 1. Wenn eine verspätete
+Antwort nur die Nummer 1 enthielte, könnte sie irrtümlich
+den neuen Auftrag quittieren. Deshalb wird der vollständige
+Schlüssel aus zwei 64-Bit-Feldern gebildet: Sitzung
+und Ticket (beim Empfang Sitzung und eigene Folgenummer).
+Die beiden Richtungen besitzen verschiedene Nachrichtentypen.
+
+```mermaid
+flowchart LR
+  A["Alte Sitzung 17, TX-Ticket 1"] --> S["Vergleich beider 64-Bit-Felder"]
+  B["Aktive Sitzung 18, TX-Ticket 1"] --> S
+  S --> X["Keine Übereinstimmung: alte Quittung verwerfen"]
+  C["Sitzung 18, TX-Ticket 1"] --> M["Passender Abschluss nach kompletter Kopie"]
+  M --> D["NIC: PTX oder TXE"]
+```
+
+Die Sitzung muss ein vertrauenswürdiger Supervisor zuteilen.
+Ein flüchtiger Zähler allein überlebt keinen Stromausfall.
+Nach einem Verbindungsverlust wird die alte Sitzung deaktiviert;
+neue Daten benötigen eine neue Sitzung. Wir dürfen aus dem
+Verbindungsverlust keinen erfundenen Sendestatus ableiten.
+
+| Empfänger / Sender | Gelieferte Daten | Verpflichtung |
+|---|---|---|
+| RX-Quelle | Sitzung, Folgenummer, Länge 60–1514 | FCS-freie Bytes in aufsteigender Indexfolge |
+| RX-Datenport | Identität, Index, Byte, LAST | Genau ein akzeptierter Schritt; LAST nur beim letzten Byte |
+| RX-Ergebnis | Identität, tatsächlicher Ergebniscode | Bis passender Quittung halten |
+| TX-Kopierer | Sitzung, Ticket, Länge, private Bytes | Vollständigen unveränderlichen Frame bereitstellen |
+| TX-Verbraucher | Passendes Ticket und definitive Erfolgs-/Fehlerantwort | Erst nach vollständiger Übernahme abschließen |
+
+Ein Beispiel mit 60 Bytes: Index 0 bis 58 erhalten LAST=0,
+Index 59 LAST=1. Ein zweites Byte mit Index 58 oder ein
+verfrühtes LAST bricht genau diese unvollständige Übertragung ab.
+Eine Nachricht einer alten Sitzung dagegen darf die aktive
+Übertragung nicht abbrechen. Die Modelle begrenzen beide
+Richtungen auf jeweils einen Frame; wartet ein Verbraucher,
+vergrößern wir nicht unendlich den Speicherbedarf.
+
+Eine wichtige Unterscheidung beim Senden: Die Freigabe des
+privaten Puffers besagt nur, dass der Verbraucher die Kopie
+vollständig übernommen hat. Erst ein definitives Ergebnis des
+vertrauenswürdigen Senders darf als PTX oder TXE beim Gast
+erscheinen. Wenn der Sender eine unklare Rückmeldung liefert
+oder während der Übergabe ausfällt, wird nicht blind erneut
+gesendet; im Modell wird die TX-Seite bis zur neuen Sitzung
+gesperrt. Ein bereits extern akzeptierter Frame kann nicht
+durch einen späteren Reset zurückgeholt werden.
+
+Der [Python-Referenztest](../Tools/test_ne2000_host_endpoint.py)
+prüft 17 Fälle einschließlich zehn ausgewählter Frame-Längen,
+Bytegrenzen, Neuverbindung mit wiederverwendeter lokaler
+Ticketnummer und beide Richtungen gleichzeitig. Er verwendet
+den unabhängigen funktionalen NIC, nicht das echte
+SystemVerilog-Frontend oder physische Netzwerkhardware.
+Die Umsetzung der akzeptierten Taktschritte, reale Schnittstelle,
+Clock-Domain-Crossing, Treiber und MMIO-Zuordnung folgen.
+Die Sitzung schützt vor veralteten Nachrichten, nicht vor einem
+bösartigen privilegierten HPS-Prozess; Zugriffsschutz braucht
+eine eigene technische Prüfung.
+
 ### 18.4 Wie ein Frame in den Ring gelangt
 
 ```text

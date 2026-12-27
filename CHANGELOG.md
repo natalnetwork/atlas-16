@@ -445,3 +445,10 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   claim wait covers max-length TX copy, CPU and lease priority.
 - Verify concurrent RX admission/staging and TX copy, held snapshot,
   matching completion, timeout, reset and full SRAM contents.
+
+### M6n2a — offline host-link functional contract
+- Strict session/transaction keys, bounded source and consumer,
+  exact framing, source/claim timeout and retained acknowledgement.
+- Fake transport to independent NIC model tests immutable TX,
+  reset/session replay, delayed completion, link loss, sink fault
+  quarantine and true guest register/SRAM outcomes without networking.

@@ -290,3 +290,14 @@ host-side model and fake transport; prove stale or malformed
 session/ticket messages cannot mutate NIC state. No live ETH0,
 TAP, sockets, global Atlas MMIO or IRQ until the corresponding
 validated transport and integration gates.
+
+M6n2a typed host-link functional reference and contract verified.
+Next M6n2b1: synthesizable local session fence for independent
+trusted activation/quiesce versus shared reset; reject zero, reused
+or stale session while hardware lifetime persists. A trusted
+supervisor still must issue fresh IDs across hardware restarts;
+not authorization to activate on a real board. Then M6n2b2 RX
+descriptor/byte bridge into actual combined NIC, preserve actual
+result/abort/claim behavior and check replay against SRAM and
+guest status. M6n2c ordered TX and exact matched completion
+integration; later real HPS transport/CDC, address/IRQ, board timing.

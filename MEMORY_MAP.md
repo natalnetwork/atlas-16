@@ -234,3 +234,8 @@ M6n1d: RX/TX relative NIC ports now share one actual local register
 bank and one 16 KiB NIC SRAM. No new or changed canonical Atlas
 address or global IRQ assignment. Two local private 1514-byte
 stages and 64-bit ticket are internal, not guest address space.
+
+M6n2a: host-link logical envelopes have session/sequence or
+session/ticket fields, length and ordered bytes. These are
+transport metadata, not canonical guest addresses or a physical
+HPS register map. No address or global IRQ assigned.

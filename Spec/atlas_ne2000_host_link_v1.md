@@ -1,0 +1,212 @@
+# Atlas16 NE2000 local host-link contract (M6n2a)
+
+## Scope and trust boundary
+
+The combined local NIC (M6n1d) is already a tested single-clock
+RTL block. This document describes the **next, offline functional
+contract** for connecting its framed interfaces to the HPS, rather
+than wiring a physical ISA NIC. It is not a wire encoding, a
+published MMIO layout, a Linux driver, an authentication protocol,
+a clock-domain crossing design, or a hardware/timing release.
+
+The executable reference is
+[`Tools/atlas_ne2000_host_endpoint.py`](../Tools/atlas_ne2000_host_endpoint.py).
+`OfflineNicPort` calls the untimed independent
+[NE2000FrameModel](../Tools/atlas_ne2000_frames.py) for guest-visible
+receive and send effects. It deliberately does not execute actual
+RTL, map memory, use sockets/TAP or touch a host network interface.
+The actual RTL still has its existing exclusive SRAM leases and
+cycle-level arbitration; this reference stages a whole RX frame
+before its atomic receive call. The future bridge must map that
+contract onto the actual RX stream and cancellation semantics,
+including accepted guest STOP/reset and claim ownership. It cannot
+infer cycle-level correctness from this model.
+
+Only the trusted local link supervisor may establish a session,
+signal link loss or coordinated reset, or decide a timeout. The
+host endpoint owns its private RX/TX buffers; the sink is a trusted,
+bounded, non-reentrant consumer. An Ethernet payload is data, never
+a descriptor, reset request, MMIO operation or completion command.
+There is no raw NIC SRAM or bus-master address in an envelope.
+Matching session/ticket proves identity, **not authentication** of
+a malicious privileged HPS process. Privilege isolation and mapping
+must be established separately. No live ETH0/TAP access is in scope.
+
+## Identities and lifetime
+
+All numeric envelope fields have exact integer types and bounds,
+never coercion, wraparound or implicit interpretation of Boolean
+values as integers. There are two direction-specific 128-bit keys:
+
+| Field | Width | Meaning |
+|---|---:|---|
+| session | 64 | Nonzero session established by trusted supervisor |
+| RX sequence | 64 | Nonzero producer sequence, strictly increasing within session |
+| TX ticket | 64 | Nonzero actual NIC ticket, unique in its local reset session |
+
+The key is the pair, not merely the low 32 bits or the local
+ticket. RX and TX keys have distinct types even when numerically
+equal. Sequence exhaustion rejects new source submissions; no wrap.
+Guest STOP/reset-port cancels the real pending TX but does not
+recycle its ticket. A coordinated shared hardware reset may restart
+NIC ticket numbering at 1; therefore a **fresh session** is
+mandatory. The fake port only accepts a higher session than its
+last accepted one, rejects zero/out-of-range/reused IDs, discards
+both stages and resets the NIC while retaining packet SRAM.
+An independent power loss destroys volatile counters. The real
+supervisor must guarantee non-reuse across restarts wherever old
+messages might remain (or demonstrate complete coordinated drain);
+the transient Python sequence alone is not that guarantee.
+
+A trusted link-loss event disables the current session, discards
+transport state without touching NIC registers or SRAM, and prevents
+further RX descriptors, TX capture or completion. Reconnection
+requires a coordinated reset with a fresh session. The caller must
+not assume an in-flight packet was sent or received just because
+the link was lost. Pending guest TX is not fabricated as PTX/TXE.
+The fake host synchronizes to the new session before each local
+step, discarding old buffers/decisions rather than replaying them.
+One HostEndpoint instance owns each direction for a coordinated
+session; replacing a process mid-session is not a recovery protocol.
+Start a new coordinated session instead.
+A mismatched reset request is rejected without changing the model;
+a disconnected link remains disconnected if no fresh ID is available.
+
+## RX: one frame from host to guest
+
+Logical envelope (not binary serialization):
+
+| Message | Fields | Meaning |
+|---|---|---|
+| RxDescriptor | RxKey, length:u16 60..1514 | FCS-free Ethernet bytes, one slot |
+| RxByte | RxKey, index:u16, value:u8, last:bool | Exactly ordered byte, last iff index=length-1 |
+| RX abort | RxKey | Discard current unpublished stage |
+| RX commit | RxKey | Only after exact entire frame; atomically call fake NIC |
+| RxResult | RxKey, status | Retained until exact matching acknowledgement |
+
+At descriptor acceptance the receiver advances a high-water mark;
+duplicates/replays, including an aborted sequence, can never create
+a second transaction. A greater sequence may skip numbers. A new
+valid descriptor is busy while bytes or a previous result occupy
+the single slot. The descriptor is rejected before receiving payload
+if malformed. Invalid/mismatched key cannot mutate another stage.
+Matching malformed index, byte, or LAST (including duplicate,
+missing or extra byte) discards the current stage with transport-error,
+without calling the NIC. Each accepted byte advances exactly once.
+Backpressure does not advance either side. The host retains only
+one immutable source frame, the fake receiver at most one 1514-byte
+partial frame, and one result. A result is held until acknowledgement
+with its exact RX key. There is no implicit resubmission.
+
+The fake port uses distinct control outcomes: **ok** (operation
+accepted), **busy** (unchanged, retry valid offer), **stale**
+(wrong/retired identity), **invalid** (malformed; matching malformed
+byte terminates only its own stage). Data read returns a byte or
+None (no accepted beat), never implicit zero. Receive terminal
+outcomes are descriptive strings in the reference, not wire codes:
+
+| Terminal status | Meaning / actual local RTL relation |
+|---|---|
+| accepted | NIC reference accepted; local RX result 7 / PRX |
+| filtered | NIC reference filtered; RTL result 1 |
+| invalid-ring | NIC reference invalid geometry; RTL result 2 |
+| overflow | NIC reference ring full; RTL result 3 / OVW |
+| stopped | NIC reference stopped at atomic receive; RTL result 8 at admission |
+| busy | NIC reference DMA busy at atomic receive; RTL result 9 at admission |
+| invalid | NIC reference malformed packet; normally unreachable after strict validation; actual RTL genuine malformed result 0 / RXE |
+| aborted | Transport intentional cancel, no NIC call; RTL intentional preclaim abort result 0 without RXE |
+| source-timeout | Trusted timeout during incomplete frame, no NIC call; RTL 10 |
+| claim-timeout | Trusted timeout after exact capture before commit, no NIC call; RTL 5 |
+| transport-error | Transport framing fault; no NIC call, distinct from NIC RXE |
+| stale / invalid (local producer result) | Envelope rejected before admission, no NIC call |
+
+The actual RTL also produces stale-filter (4), cancellation (5)
+and local I/O error (6); there is no corresponding timed reference
+event here. In the future real transport, propagate the actual
+terminal result, do not infer PRX from transport acknowledgement.
+A real abort after writer lease has been acquired cannot undo
+published NIC bytes; the synchronous fake commit has no interval
+between admission to the atomic NIC call and its result.
+
+The real bridge can avoid a third complete frame RAM by withholding
+the final validated byte and LAST from the NIC until the explicit
+RX commit is accepted. Earlier accepted bytes reside only in the
+existing NIC private stage. This is a proposed optimization, not a
+verified implementation. Before that final beat, malformed data or
+transport cancellation must drive intentional abort rather than
+genuine malformed RX. The actual NIC can reject an admission or
+time out while waiting for the host; these actual terminal results
+must take precedence over an optimistic transport state. After
+the final beat and actual writer ownership, a host abort cannot
+roll back the NIC. Alternatively, buffer the full host frame before
+forwarding if timing/ownership make this simpler. Both approaches
+must be tested against real RTL, not inferred from the fake port.
+
+## TX: one immutable frame from guest to host
+
+| Message | Fields | Meaning |
+|---|---|---|
+| TxDescriptor | TxKey, length:u16 60..1514 | Advertised only for valid private snapshot |
+| TX indexed read | TxKey, index:u16 | Host contract consumes in increasing order |
+| TX release | TxKey | Only after all bytes consumed; not completion |
+| TxCompletion | TxKey, success:bool | Trusted local sink definitive outcome |
+
+The fake port obtains a descriptor from the NIC reference's immutable
+pending frame. Each read validates current session, ticket, full index,
+range, ordering and readiness. Any premature release/completion is
+busy and does not change NIC status; stale or malformed completions
+do not modify guest state. Guest may rewrite its source packet SRAM
+after snapshot release while the captured bytes remain immutable.
+The host validates descriptor, gathers at most 1514 bytes in order,
+then releases the private snapshot; only now may it call its sink.
+This models a trusted consumer of the existing actual TX result
+interface, which supports arbitrary indexed reads. The host-link
+contract intentionally uses a simpler ordered subset.
+
+The sink receives exactly one immutable Python bytes frame and its
+full key. Its return **None means no acceptance and no side effect**;
+it may be offered again. A Boolean True/False is the definitive
+accepted outcome, success/failure, respectively. Host retains only
+the matching completion decision through downstream backpressure;
+it never re-submits a frame after either Boolean result. The fake
+port accepts completion only after a fully read/released live
+ticket, then calls the NIC model's actual completion method
+(PTX/TXE, TSR). A wrong or stale ticket is not a new send.
+An exception or non-Boolean/non-None sink return is ambiguous:
+the host discards its pending local bytes and quarantines TX until
+a trusted new session, with no fabricated success or blind retry.
+A new guest TX command or STOP alone does not clear this quarantine.
+Already accepted external effects cannot be undone by subsequent
+guest STOP/reset or transport loss. The future asynchronous HPS
+transport must preserve this distinction rather than promise
+exactly-once delivery across crashes. There is no async socket,
+network submission or external retry logic in this model.
+
+Both direction buffers can coexist, and each host step performs
+at most a descriptor offer, one byte, one release/commit, one
+sink invocation, or one completion/ack. A sink invocation itself
+must be bounded; no unbounded queue or sleep is hidden in the
+reference. Backpressure and explicit phase-specific timeout inputs
+are tested; physical wait budgets and CDC are future work.
+
+## Acceptance and next steps
+
+Run `python3 Tools/test_ne2000_host_endpoint.py` and
+`python3 Tools/test_ne2000_host_endpoint_mutations.py`. The functional
+tests exercise real NIC reference register/DMA effects and full
+SRAM comparisons, session change with reused local ticket, release/
+completion ordering, malformed/wrong-direction fields, replays,
+backpressure, exact LAST, source and claim timeouts, TX quarantine,
+guest STOP, coordinated reset, link loss, max-length frames and
+simultaneous independent directions.
+
+M6n2b: implement a standalone synthesizable session/descriptor fence
+for the actual `atlas_ne2000_rx_frontend` with TX enabled. Define
+accepted-edge semantics for session activation/quiesce and trusted
+fresh-ID provisioning, RX sequence/index/length, stream abort and
+terminal acknowledgement; verify actual RTL SRAM and guest status
+under malformed/replayed messages and held response. Split TX
+ordered capture/release/completion integration into subsequent
+bounded tested steps. Wire real host transport, CDC, canonical
+MMIO/global IRQ and actual ETH0 only after corresponding gates;
+no port/address allocation or physical timing claim here.

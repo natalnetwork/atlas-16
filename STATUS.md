@@ -1020,3 +1020,14 @@ completion waits for RX lease, independent guest IRQ/status observed.
 135,359 combined checks and 72 RX cases/1,921,619 checks in each
 configuration. External endpoint, global route and hardware timing
 still open.
+
+## 2026-12-27 — M6n2a offline host-link contract and functional reference
+
+Strict typed RX/TX envelopes, paired 64-bit session and sequence/ticket,
+one frame per direction, byte ordering/length validation and held
+results. Actual guest-visible reference NIC effects only on complete
+RX and matched TX finish after capture/release. Backpressure, stale
+tickets after reset, link loss, ambiguous sink quarantine, boundaries
+and timeout phases tested in 17 functional cases plus 10 length
+subcases. No actual RTL bridge, live network, host MMIO or physical
+release yet.

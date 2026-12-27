@@ -1644,3 +1644,43 @@ exit 0 with pre-existing Icarus constant-select/unique-case
 warnings. Book 237 local links and 43 basic Mermaid structures,
 20 chapters checked. Host endpoint, live transport, canonical
 MMIO/global IRQ, Quartus mapping and hardware timing remain open.
+
+## 2026-12-27 — M6n2a host-link functional reference (offline)
+
+`python3 Tools/test_ne2000_host_endpoint.py`: 17 unittest methods,
+including ten selected FCS-free frame length subcases (60, 61,
+127, 255, 256, 257, 512, 1024, 1513, 1514). Real independent
+NE2000FrameModel guest registers and packet SRAM via the fake
+trusted port. Full 16 KiB snapshots verify no mutation on invalid,
+stale, malformed, incomplete or canceled RX and old TX completion.
+Independent CRC and ring header/body comparisons at max RX length;
+source overwritten via guest DMA after original TX snapshot, both
+immutable payload and actual TX status verified. Combined functional
+RX/TX, independent IRQ bits, ordered capture, early completion/release
+rejection, read/byte/commit/completion backpressure, held result
+acceleration not assumed, no resubmission after definitive sink
+outcome. Wrong direction, bool-vs-int, width/range, replay, stale
+session with same numerical ticket, malformed index/LAST/byte,
+duplicate final and acknowledgement, sequence saturation,
+coordinate reset preserving NIC SRAM, host reset invalidates
+pending work, link loss leaves NIC state unchanged until fresh
+session. Distinct source/claim timeout, not actual elapsed clocks.
+Ambiguous sink exception or non-bool outcome quarantines TX; no
+guest PTX/TXE fabricated, no repeat sink call, guest STOP alone
+does not clear quarantine. RED missing model, then reproduced
+ambiguous retry, byte backpressure/phase and link loss cases,
+GREEN with fixes. Reproducible
+`python3 Tools/test_ne2000_host_endpoint_mutations.py` rejects all
+12 deliberate regressions (session RX/TX, early completion/release,
+RX duplicate index/ack/replay/partial commit, sink retry,
+wrong timeout phase, disconnect changing NIC, discarded pending
+completion). Python byte compilation successful.
+
+Fresh Python NIC8/9, Hack12, canonical map9 PASS. Actual existing
+RTL combined 135,359, RX default and TX-enabled each 72 frames /
+1,921,619 checks, standalone TX 10 frames / 287,409 checks.
+Full test_hack_rtl.py exit0 with existing Icarus constant-select
+and unique-case warnings. Book 239 local links, 44 basic Mermaid
+structures, 20 chapters checked. No new production RTL,
+binary wire encoding, real MMIO, HPS/ETH0 networking, live device,
+physical mapping or timing test in this functional milestone.
