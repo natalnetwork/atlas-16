@@ -458,3 +458,10 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   activation proofs, same-edge quiesce/reset match inhibition.
 - Directed/random cycle oracle and fourteen deliberate mutations,
   generic synchronous 64+2 bit storage verified; no NIC binding.
+
+### M6n2b2a — synthesizable local RX transport fence
+- Strict session/sequence and byte framing, final-byte register
+  withheld until explicit commit; no duplicate private frame RAM.
+- Preserve actual NIC terminal/transport cause, exact result ACK,
+  revoke abort/drain semantics. Verified actual guards with
+  controlled peer; real NIC producer/writer composition next.

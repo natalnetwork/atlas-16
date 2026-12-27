@@ -302,3 +302,117 @@ Test with actual ready/valid backpressure and both old/current
 session/sequence on each accepted edge, including quiesce on a
 coincident byte/commit/result edge, result drain while externally
 closed, and opening backpressured until internal ownership has drained.
+
+## M6n2b2a: synthesizable RX envelope/ownership fence
+
+[`atlas_ne2000_host_rx_guard.sv`](../Hardware/atlas_ne2000_host_rx_guard.sv)
+implements the final-byte hold approach described above. The
+testbench connects the **actual session guard** to the new module
+and a controlled NIC-like peer, not the actual NIC writer. All
+signals are in the same clock domain; this remains a logical
+interface, not a physical wire format or allocated register map.
+
+| Host port | Meaning |
+|---|---|
+| msg_valid, msg_ready | One synchronous envelope offer / accepted edge; valid independent of ready |
+| msg_op[2:0] | 0 BEGIN, 1 BYTE, 2 COMMIT, 3 ABORT, 4 ACK; 5–7 invalid |
+| msg_session[63:0], msg_sequence[63:0] | Full current session and nonzero RX sequence |
+| msg_length[15:0] | BEGIN length, 60–1514 bytes |
+| msg_index[15:0], msg_data[7:0], msg_last | BYTE index, value, LAST exactly iff index=length−1 |
+| msg_accepted, msg_rejected | Mutually exclusive combinational verdict of consumed message (valid&&ready) |
+| result_valid, result_session, result_sequence | Held terminal identity, masked when externally closed |
+| result_code[3:0] | Exact terminal code from NIC (0–10 in current actual frontend) |
+| result_transport[1:0] | 0 normal, 1 explicit precommit abort, 2 malformed matching byte |
+
+Unused fields are ignored by opcode; no binary envelope encoding or
+register address is defined. The controller responds to an offered
+valid independent of producer readiness. Here ready is offer-dependent
+(not an invitation for the source to wait for ready before asserting
+valid). Host keeps valid and the entire envelope stable until a
+handshake or session revocation. A fresh valid descriptor in IDLE
+requires the actual NIC start handshake on the same edge; only then
+does RX sequence high-water advance. Stale/zero sequence, invalid
+length, wrong session, or unknown operation are consumed with reject
+without altering a different live stage. A valid fresh new BEGIN while
+one transaction/result occupies the slot is backpressured. High-water
+survives ACK and aborted/rejected-at-NIC transactions and resets only
+on the accepted fresh session edge when drained; it cannot wrap.
+
+The seven major cases (six encoded states) are:
+
+| State / case | Host action | NIC ownership or effect |
+|---|---|---|
+| IDLE | valid fresh BEGIN | real start handshake, freeze keys/length |
+| STREAM | exact nonfinal BYTE | byte handshake follows actual ready |
+| STREAM → HELD | valid final BYTE with LAST | save byte locally; do not offer it to NIC |
+| HELD → WAIT_DONE | matching COMMIT | forward saved byte with LAST only on real ready edge |
+| STREAM/HELD → WAIT_DONE | matching ABORT or matching malformed BYTE | intentional abort pulse; wait actual terminal |
+| WAIT_DONE / DRAIN | reject offers or close | after final byte do not undo NIC work; on revoke drain internally |
+| RESULT | exact ACK | release held result; no replay of sequence |
+
+Early matching COMMIT in STREAM is backpressured, so an incorrect
+host holding such an offer may ultimately encounter a genuine
+NIC source timeout; producer should not issue it before all bytes
+are accepted. In HELD, any extra matching BYTE is malformed and
+requests intentional abort before LAST forwarding. The host can
+capture the final byte even if NIC byte_ready is low (single byte
+register). COMMIT then maintains immutable data and LAST with
+stable host valid until actual readiness. No additional frame RAM.
+After final forwarding, a repeated COMMIT/ABORT/BYTE is rejected
+without retracting the accepted final beat. Wrong identity always
+rejects without aborting another source. Matching transport framing
+errors consume a rejected byte, issue an intentional abort, and
+record transport reason 2; accepted explicit abort records 1.
+The actual terminal code is retained independently, and may for
+example be 5 or 10 rather than the expected abort code 0 if
+another NIC event takes precedence.
+
+For an owned source, NIC done_valid has priority over simultaneous
+host byte/commit/abort: no new host handshake or NIC byte valid
+on the terminal edge. NIC done_ready is true in STREAM, HELD,
+WAIT_DONE, DRAIN even when external session is closed. Once a NIC
+result is consumed, hold exact code and key for matching ACK if
+session still live; never synthesize PRX from transport acceptance.
+Only RESULT exposes code/cause/identity; all zero when invalid.
+Transport does not generate an IRQ or manipulate packet SRAM.
+
+The session guard's active/session/open_accepted and rx_match connect
+to this module's session_active/active_session/session_open/session_match.
+With revoke or coordinated reset, external activity and result
+visibility suppressed on the same edge. Revoke in STREAM/HELD
+requests intentional abort if NIC done not already offered;
+revoke after accepted final byte must not abort NIC writer.
+DRAIN preserves internal done_ready and discards old terminal
+results. A result already held in RESULT is simply discarded on
+revoke. After DRAIN or RESULT disposal, new session can be
+opened only with guard's trusted peer proof and actual drained
+evidence. The bridge's drained requires IDLE, no unexpected
+NIC done and NIC start_ready; a system with additional TX/other
+owners must AND their own drain evidence into the guard too.
+Coordinated reset resets both peers; unilateral reset is not
+a supported recovery mechanism.
+
+Acceptance: `python3 Tools/test_ne2000_host_rx_guard.py` with
+optional `--mutations` and `--yosys` runs the real session/RX
+fences and independent controlled NIC peer. 31,258 checks,
+36 accepted NIC descriptors, 9177 forwarded bytes, 22 LAST,
+8 intentional abort edges, 35 terminal drains and one shared
+reset cancellation. Continuous-valid bursts with pseudo-random
+peer stalls, exact bytes and LAST across frame boundaries,
+all actual terminal codes 0–10 passed through, no final byte
+before commit, malformed matching byte and full-width aliases,
+revoke before/after final/while result/while unaccepted descriptor,
+and terminal winning over simultaneous offer or revoke.
+Sixteen deliberately broken RTL variants rejected. Generic
+Yosys storage 241 synchronous FF bits (one 8-bit data register,
+three 64-bit keys/history plus length/index/state/result), no
+inferred latch, packet RAM or asynchronous FF.
+
+**Next M6n2b2b:** bind these exact ports to the actual combined NIC,
+use the existing private RX stage and writer, verify complete
+packet SRAM/header/FCS, IRQ and CURR/RSR across malformed,
+backpressure, early rejection, source timeout, revocation and
+guest STOP/reset. The controlled peer's passed handshake tests
+are not proof of actual NIC behavior. Physical HPS transport,
+persistent session IDs, CDC, canonical MMIO/IRQ allocation,
+Ethernet and timing remain open.

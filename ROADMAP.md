@@ -312,3 +312,13 @@ to terminate the pending transport, do not manufacture PRX.
 Then M6n2b2b connect actual RX scheduler/writer and verify guest
 SRAM/IRQ; M6n2c TX capture/release/complete; actual HPS supervisor,
 CDC and physical integration later.
+
+M6n2b2a local host RX guard and actual session guard verified
+against controlled NIC peer. Next M6n2b2b: compose real combined
+NIC frontend with this guard, leave TX controlled locally (not
+live host yet), prove complete SRAM and FCS/RSR/CURR/IRQ
+independently with guest DMA. Exercise actual admission busy/
+stopped, host malformed/abort before final, held final timeout,
+stale/overflow/receive events, quiesce at final/after writer
+ownership/results and shared reset; opening only when real
+owners drained. Then M6n2c trusted TX ordered capture/completion.

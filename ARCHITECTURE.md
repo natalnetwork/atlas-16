@@ -452,3 +452,14 @@ comparators for RX/TX/completion. Quiesce retains history; hardware
 reset clears it and requires fresh external provisioning. Not yet
 wired to actual NIC, local drain and peer reset proof remain
 supervisor contracts, not actual verified hardware signals.
+
+### M6n2b2a — RX envelope and ownership fence
+One host offer channel with explicit BEGIN/BYTE/COMMIT/ABORT/ACK,
+current session and nonzero sequence, full index and LAST proof.
+Sends all nonfinal data to existing intended NIC private stage;
+stores only last byte before matching COMMIT. Separate actual NIC
+terminal code and transport-cause bits, exact held result/ACK.
+NIC terminal beats host offer, internal done_ready persists when
+revocation masks external handshakes; abort incomplete source only,
+after final forwarding drain actual terminal, no fabricated status.
+Standalone controlled-peer acceptance, actual NIC connection next.

@@ -243,3 +243,7 @@ HPS register map. No address or global IRQ assigned.
 M6n2b1: standalone session guard uses internal 64-bit high-water
 and two state bits, no allocated guest MMIO/HPS register address
 or global IRQ. Three compare predicates are local contracts only.
+
+M6n2b2a: RX bridge opcodes and 128-bit key are logical local
+envelope metadata, no defined wire encoding or assigned Atlas
+MMIO/HPS register address. One held last byte, no frame RAM.

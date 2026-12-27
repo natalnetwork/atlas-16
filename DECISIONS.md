@@ -277,3 +277,13 @@ authorization on its own edge while retaining high-water.
 Opening evidence is not a substitute for explicit later link-loss
 notification. No assumption of non-reuse across power-cycle or
 independent reset; enforce it in the external supervisor.
+
+### M6n2b2a — withhold LAST rather than duplicate frame RAM
+Forward nonfinal bytes under real peer ready, capture final byte
+in one register, then forward final only on matching explicit
+commit. Matching malformed precommit input intentional abort,
+wrong identity rejected without mutation. After final no rollback.
+Preserve actual NIC terminal code independently from host framing/
+abort cause; terminal wins concurrent input. Quiesce hides results
+and blocks offers but must continue internal drain; no new
+session until all live local owners have drained.

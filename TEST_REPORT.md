@@ -1723,3 +1723,50 @@ local links,45 basic Mermaid structures,20 chapters checked.
 No actual guard/NIC data or completion binding, real proof of
 drain/peer reset, HPS/ETH0 activity, canonical MMIO/IRQ allocation,
 or physical mapping/timing claim.
+
+## 2026-12-27 — M6n2b2a local host RX envelope fence
+
+`Tools/test_ne2000_host_rx_guard.py` actual session guard and RX
+bridge RTL with independent controlled synchronous NIC peer:
+31,258 checked conditions, 36 accepted NIC descriptors, 9177
+forwarded bytes, 22 LAST, 8 intentional abort edges, 35 terminal
+drains plus one coordinated reset cancellation. Exact byte/payload
+and LAST order checked at each accepted NIC edge. Frame lengths
+including 60,61,63,64,247,248,249,255,256,503,504,505,1024,
+1513,1514; continuous-valid bursts with deterministic changing
+peer readiness, descriptor/byte/final-commit backpressure.
+Strict length, nonzero/replayed/full-width sequence, wrong
+session and full-width index/ACK aliases, invalid op, early COMMIT,
+duplicate/missing/premature LAST and extra byte before final.
+A matching malformed byte intentionally aborts before final
+forwarding, a wrong key does not abort. Final byte stored
+despite NIC backpressure, forwarded once only upon matching
+COMMIT at actual readiness. No retracting postcommit abort.
+All actual peer terminal codes 0..10 retained, separate transport
+reason, terminal wins simultaneous valid or malformed host input
+and quiesce. Result held across unrelated ACK and new descriptor,
+open blocked until actual drain, revoke stalled unaccepted BEGIN
+without abort, revoke incomplete held final with abort, no abort
+postcommit, discard held/old terminal after revoke and continue
+internal done_ready. Sequence MAX accepted once, replays denied,
+fresh session restarts sequence, shared reset cancels both peers.
+RED inert bridge rejected first invalid envelope. --mutations
+rejects 16 deliberate regressions (replayed sequence, truncated
+sequence/index, ignored index/LAST, forward final early, early
+commit, terminal priority, drop drain, no revoke abort,
+abort after commit, forget history, fail to reset new session
+history, fabricated code, wrong cause, leaked result).
+Generic Yosys check 241 synchronous FF bits, including one
+8-bit held data byte, three 64-bit key/history registers and
+other state/count/status; no latch, RAM or asynchronous FF.
+
+Fresh standalone session 30,566 / 278,770, teaching comparator
+4352, host functional17 / 12 mutants, NIC Python8/9, Hack12,
+map9 PASS. Existing actual combined 135,359, RX both modes each
+72 / 1,921,619, TX10 / 287,409 PASS. Full test_hack_rtl.py
+exit0 with pre-existing Icarus constant-select/unique-case
+warnings. Book 243 local links,46 basic Mermaid structures,20
+chapters checked. Controlled peer only for new bridge: actual
+guest register/SRAM/IRQ effects under that bridge still require
+M6n2b2b real NIC composition. No new physical timing release,
+HPS/ETH0 transaction or canonical MMIO/IRQ allocation.

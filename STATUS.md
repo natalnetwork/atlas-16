@@ -1042,3 +1042,13 @@ rejected; generic storage 66 synchronous bits, no latches or RAM.
 Actual NIC port binding, coordinated drain proof, persistent
 supervisor session identity, live HPS transport/CDC and timing
 remain open.
+
+## 2026-12-27 — M6n2b2a local host RX envelope fence
+
+Actual session guard and new RX bridge connected to controlled NIC
+peer; full identity and ordered framing, final byte held until
+explicit commit, true peer terminal priority, ACK and revoke/drain.
+31,258 checked conditions; 36 descriptors, 22 LAST, 35 terminals
+plus coordinated reset, 16 mutations rejected. Generic 241
+synchronous bits, no extra packet RAM. Real NIC producer/writer
+binding, HPS transport and timing remain open.

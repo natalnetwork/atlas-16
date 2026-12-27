@@ -7160,6 +7160,82 @@ muss der vertrauenswürdige Supervisor weiter dafür sorgen,
 dass keine externe alte Sitzung wiederverwendet wird;
 das flüchtige Register allein kann das nicht leisten.
 
+### 18.3.6 Empfang: Das letzte Byte als Freigabeschranke
+
+Der [RX-Transportbaustein](../Hardware/atlas_ne2000_host_rx_guard.sv)
+ist der nächste reale RTL-Baustein. Eine naheliegende Lösung
+wäre ein weiterer vollständiger 1514-Byte-Puffer, um die
+Übertragung zu prüfen. Wir können aber den bereits vorhandenen
+privaten RX-Speicher des NIC nutzen. Der Transport gibt
+das letzte Byte erst bei einem ausdrücklich bestätigten
+COMMIT weiter. Bis dahin kann der NIC noch keinen
+vollständigen Frame veröffentlichen. Das spart eine weitere
+Paket-RAM-Kopie.
+
+```mermaid
+flowchart TD
+  A["IDLE: BEGIN mit Sitzung, Folgenummer, Länge"] --> B["STREAM: Bytes 0 bis Länge-2"]
+  B --> C["HELD: letztes Byte im 8-Bit-Register"]
+  C -->|COMMIT und NIC ready| D["WAIT_DONE: LAST weitergegeben"]
+  B -->|Fehler / ABORT| E["WAIT_DONE: absichtlicher Abbruch"]
+  C -->|Fehler / ABORT| E
+  D --> F["RESULT: tatsächlichen NIC-Code halten"]
+  E --> F
+  F -->|passendes ACK| A
+  D -->|quiesce| G["DRAIN: nur internen Abschluss annehmen"]
+  G --> A
+```
+
+Der Eingangsport unterscheidet fünf Operationen: BEGIN=0,
+BYTE=1, COMMIT=2, ABORT=3 und ACK=4. Das sind interne
+logische Werte, **keine MMIO-Adressen**. BEGIN setzt
+Sitzung, Folgenummer und Länge. Bei BYTE müssen Nummer,
+Index und LAST exakt stimmen. Ein falscher Schlüssel
+berührt den aktiven Auftrag nicht; ein fehlerhafter Byte-Index
+des passenden Auftrags löst vor Weitergabe von LAST einen
+absichtlichen Abbruch aus. Beim ACK muss dieselbe vollständige
+Identität wie beim gespeicherten Ergebnis vorliegen.
+
+Beispiel für einen 60-Byte-Frame: Die Indizes 0–58 werden
+nur im gemeinsamen Takt mit `byte_valid && byte_ready`
+weitergegeben. Der Index 59 mit LAST=1 wird angenommen, aber
+im einzelnen 8-Bit-Register festgehalten. Ein weiterer
+Byte-Versuch mit gleichem Schlüssel ist jetzt ein Fehler.
+Erst das passende COMMIT bietet dieses gespeicherte Byte
+mit LAST an; falls der NIC noch nicht bereit ist, bleiben
+Wert und LAST beim Angebot unverändert. Damit gibt es noch
+keine Aussage über erfolgreichen Empfang. Erst der NIC
+selbst entscheidet über Filter, freien Ringplatz, Schreiben
+und PRX oder Fehler. Die Transportursache (0 normal,
+1 expliziter Abbruch, 2 fehlerhafte Bytefolge) bleibt getrennt
+vom tatsächlichen NIC-Ergebniscode.
+
+Die Zustandsmaschine hat sechs codierte Zustände: IDLE,
+STREAM, HELD, WAIT_DONE, DRAIN und RESULT. Beim Entzug
+der Sitzung sind neue externe Handshakes und gehaltene
+Ergebnisse sofort gesperrt. Ein bereits begonnener NIC-Auftrag
+muss aber intern beendet werden: vor LAST absichtlich abbrechen,
+nach LAST auf den tatsächlichen Abschluss warten. Das Signal
+`nic_done_ready` bleibt für diesen alten internen Auftrag
+aktiv, auch wenn nach außen keine Sitzung mehr gültig ist.
+Erst nach Entleerung darf die Sitzungssperre eine neue
+Sitzungsnummer zulassen.
+
+Der [RTL-Test](../Tools/test_ne2000_host_rx_guard.py)
+prüft 31.258 Bedingungen, 36 angenommene Deskriptoren
+und 9177 weitergeleitete Bytes, darunter 22 vollständige LAST-
+Übernahmen, Abbrüche, verzögerte Handshakes, falsche Schlüssel
+und alle aktuellen NIC-Ergebniscodes. Sechzehn absichtlich
+veränderte Schaltungen werden abgelehnt. Generisch ergeben
+sich 241 synchron getaktete Registerbits, einschließlich
+der drei 64-Bit-Identitäts-/Historienregister und des einzelnen
+Datenbytes; kein zusätzliches Paket-RAM und kein Latch.
+Die Testbench verwendet die reale Sitzungssperre, aber einen
+kontrollierten NIC-Gegenpart. Sie beweist noch nicht das
+Verhalten des echten RX-Schreibers, Paket-SRAMs oder IRQs;
+diese Verbindung folgt im nächsten Schritt. Auch die
+physische Ethernet-Schnittstelle wird hier nicht angesprochen.
+
 ### 18.4 Wie ein Frame in den Ring gelangt
 
 ```text

@@ -369,3 +369,9 @@ establish actual frontend drain or peer reset by itself; must bind
 the predicates to RX/TX actions and supply trusted coherent evidence
 and fresh session provisioning across hardware resets. No actual
 physical transport, memory allocation or timing sign-off.
+
+M6n2b2a standalone actual session/RX fence verified against
+controlled NIC peer. Bind actual combined NIC, prove real
+terminal timing and private stage abort behavior, guest-visible
+SRAM/IRQ and all local owner drain evidence. External HPS
+transport/session supervisor/CDC and physical release still open.
