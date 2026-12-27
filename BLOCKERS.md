@@ -254,3 +254,11 @@ M6n1c1: standalone probe RTL is verified; physical inference
 not tested. Actual RX/TX SRAM arbitration and frame ownership
 controller, canonical MMIO/IRQ allocation, HPS frame endpoint,
 native network stack and physical timing remain open.
+
+M6n1c2: private frame SRAM lease and RX layout verified; no
+assembled frame engine yet. Need shared reset/packet staging,
+destination and FCS handling, ring write/atomic publish,
+TX snapshots/completion, guest/HPS integration and physical
+timing. CPU-priority admission has no latency bound until the
+frame scheduler defines explicit fairness; frame owner is trusted
+to release after a bounded transaction.

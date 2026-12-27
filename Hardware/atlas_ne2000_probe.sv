@@ -4,7 +4,8 @@
 // ready. Synchronous reset discards the response and clears registers,
 // retaining the packet SRAM. See Spec/atlas_ne2000_v1.md.
 module atlas_ne2000_probe #(
-    parameter [47:0] MAC = 48'h024154160001 // offline locally administered fixture
+    parameter [47:0] MAC = 48'h024154160001, // offline locally administered fixture
+    parameter ENABLE_FRAME = 0 // internal frame SRAM owner; no network endpoint
 )(
     input  logic clk,rst,
     input  logic req_valid,req_write,req_word,
@@ -15,7 +16,17 @@ module atlas_ne2000_probe #(
     input  logic rsp_ready,
     output logic rsp_error,
     output logic [15:0] rsp_rdata,
-    output logic irq
+    output logic irq,
+    // Optional internal frame engine lease. No external pin, CPU or HPS
+    // mapping. Frame owner may use only NIC SRAM bytes; no host address.
+    input logic frame_begin_valid,frame_end_valid,
+    output logic frame_begin_ready,frame_end_ready,frame_owned,
+    input logic frame_req_valid,frame_req_write,
+    input logic [15:0] frame_addr,
+    input logic [7:0] frame_wdata,
+    output logic frame_req_ready,frame_rsp_valid,frame_rsp_error,
+    output logic [7:0] frame_rdata,
+    input logic frame_rsp_ready
 );
     localparam [1:0] IDLE=0,RAM_READ=1,RESP=2;
     localparam [1:0] NONE=0,DMA_READ=1,DMA_WRITE=2;
@@ -31,7 +42,21 @@ module atlas_ne2000_probe #(
     // No reset on arrays, no asynchronous read or host-memory alias.
     logic [7:0] ram_lo[0:8191],ram_hi[0:8191];
     logic [7:0] lo_q,hi_q;
-    wire [12:0] ram_addr=ptr[13:1];
+    localparam [1:0] FR_IDLE=0,FR_READ=1,FR_RESP=2;
+    logic [1:0] frame_state;
+    logic frame_odd;
+    // CPU wins a simultaneous lease request. No lease while a DMA
+    // descriptor is active or a CPU response has not drained.
+    assign frame_begin_ready=ENABLE_FRAME&&!rst&&!frame_owned&&
+        state==IDLE&&direction==NONE&&cr[1]&&!req_valid;
+    assign frame_end_ready=ENABLE_FRAME&&!rst&&frame_owned&&frame_state==FR_IDLE;
+    assign frame_req_ready=frame_end_ready&&!frame_end_valid;
+    assign frame_rsp_valid=ENABLE_FRAME&&!rst&&frame_owned&&frame_state==FR_RESP;
+    wire frame_accept=frame_req_valid&&frame_req_ready;
+    wire frame_range=frame_addr>=RAM_START&&frame_addr<RAM_END;
+    wire frame_rd=frame_accept&&frame_range&&!frame_req_write;
+    wire frame_wr=frame_accept&&frame_range&&frame_req_write;
+    wire [12:0] ram_addr=frame_owned?frame_addr[13:1]:ptr[13:1];
     wire [15:0] step = req_word ? 16'd2 : 16'd1;
     wire accept=req_valid&&req_ready;
     wire port_width_ok=(!req_word||req_port==5'h10) &&
@@ -41,16 +66,18 @@ module atlas_ne2000_probe #(
                  (req_word==dcr[0]) && remaining>=step;
     wire ram_cycle=accept&&port_width_ok&&req_port==5'h10&&data_ok&&
                    ptr>=RAM_START&&ptr<RAM_END;
-    wire ram_rd=ram_cycle&&!req_write;
+    wire ram_rd=(ram_cycle&&!req_write)||frame_rd;
     wire ram_wr=ram_cycle&&req_write;
-    wire lo_we=ram_wr&&(req_word||!ptr[0]);
-    wire hi_we=ram_wr&&(req_word||ptr[0]);
+    wire lo_we=(ram_wr&&(req_word||!ptr[0]))||(frame_wr&&!frame_addr[0]);
+    wire hi_we=(ram_wr&&(req_word||ptr[0]))||(frame_wr&&frame_addr[0]);
+    wire [7:0] lo_data=frame_owned?frame_wdata:req_wdata[7:0];
+    wire [7:0] hi_data=frame_owned?frame_wdata:(req_word?req_wdata[15:8]:req_wdata[7:0]);
     always_ff @(posedge clk) begin
-        if(lo_we) ram_lo[ram_addr]<=req_wdata[7:0];
+        if(lo_we) ram_lo[ram_addr]<=lo_data;
         else if(ram_rd) lo_q<=ram_lo[ram_addr];
     end
     always_ff @(posedge clk) begin
-        if(hi_we) ram_hi[ram_addr]<=req_word?req_wdata[15:8]:req_wdata[7:0];
+        if(hi_we) ram_hi[ram_addr]<=hi_data;
         else if(ram_rd) hi_q<=ram_hi[ram_addr];
     end
 
@@ -81,7 +108,31 @@ module atlas_ne2000_probe #(
     endfunction
     wire [7:0] prom_value=prom_byte(ptr[4:1]);
 
-    assign req_ready=!rst&&state==IDLE;
+    // The frame lease excludes *all* CPU accesses, including reset-port
+    // and config writes. Frame state/addresses are internal, never MMIO.
+    assign req_ready=!rst&&state==IDLE&&!frame_owned;
+    always_ff @(posedge clk) begin
+        if(rst) begin
+            frame_owned<=0;frame_state<=FR_IDLE;frame_odd<=0;
+            frame_rsp_error<=0;frame_rdata<=0;
+        end else if(ENABLE_FRAME) begin
+            if(frame_begin_valid&&frame_begin_ready) frame_owned<=1;
+            if(frame_end_valid&&frame_end_ready) frame_owned<=0;
+            case(frame_state)
+                FR_IDLE: if(frame_accept) begin
+                    frame_rsp_error<=!frame_range;frame_rdata<=0;
+                    if(frame_rd) begin frame_odd<=frame_addr[0];frame_state<=FR_READ;end
+                    else frame_state<=FR_RESP;
+                end
+                FR_READ: begin
+                    frame_rdata<=frame_odd?hi_q:lo_q;
+                    frame_state<=FR_RESP;
+                end
+                FR_RESP: if(frame_rsp_ready)frame_state<=FR_IDLE;
+                default: frame_state<=FR_IDLE;
+            endcase
+        end
+    end
     assign rsp_valid=!rst&&state==RESP;
     assign irq=!rst&&|(isr&imr&8'h7f);
 

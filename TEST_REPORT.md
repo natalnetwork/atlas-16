@@ -1071,3 +1071,20 @@ Dateilinks und Code-Fences geprüft. Direkte Icarus-Simulation:
 HPS-DDR-Backend 48.557 Checks/1.012 Reads/17 Writes,
 DDR-Guard 37 Checks/vier native Kommandos, PASS.
 Keine neue Hardwareabnahme.
+
+## 2026-12-27 — M6n1c2 NE2000 frame ownership and RX planner
+
+Icarus PASS: frame lease 172,145 checks; whole 16 KiB cross-port
+read/write; active DMA exclusion, CPU collision, bounds, held
+responses, release priority, reset cancellation, retained RAM.
+RX layout 129,944 independent page-walk comparisons, including
+invalid geometry/count, every CURR/BNRY combination of five
+ring sizes, page-edge lengths, wrap and protected next page.
+Allow-CPU-while-owned and greater-than-not-greater-or-equal
+overflow mutants rejected at actual assertions. Previous probe
+75,832 transactions / 268,969 checks PASS (frame disabled with
+asserted frame request). 8 probe, 9 frame, 9 map, 12 Hack reference
+tests PASS. Generic Yosys memory collection PASS with and without
+frame enable; planner proc/opt/check -assert 0 problems, only
+combinatorial cells. Existing Icarus constant-select sensitivity
+warning on planner; no failure. No Quartus or network assertion.

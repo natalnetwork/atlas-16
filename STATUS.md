@@ -771,3 +771,14 @@ Historische Listings durch aktuelle Erklärungen ersetzt. Assembler-
 Beispiel übersetzt; Jack-Beispiel als Nand2Tetris-Bibliothek eingeordnet.
 Keine Änderung an der physischen Timing-Freigabe. Nächster Buchblock:
 Video, Framebuffer, Blitter, Sprite und Grafikgeschichte.
+
+## 2026-12-27 — M6n1c2 NE2000 frame SRAM ownership and RX layout
+
+Optional exclusive frame-byte port sharing both existing SRAM lanes.
+CPU/remote DMA exclusion, claim/release, response drain and reset
+tested in 172,145 checks with cross-port reads/writes of every byte.
+RX ring geometry/layout planner 129,944 independent cases PASS;
+both ownership and boundary-page mutants fail. Generic memory
+collection unchanged in both modes. Actual packet staging/filter,
+CRC/writer/atomic CURR commit, TX engine, MMIO/IRQ allocation/HPS
+endpoint remain open; no new physical timing release.

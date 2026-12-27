@@ -5,7 +5,12 @@ module tb_ne2000_probe;
     logic [15:0] req_wdata=0;
     wire req_ready,rsp_valid,rsp_error,irq;
     wire [15:0] rsp_rdata;
-    atlas_ne2000_probe #(.MAC(48'h024154160001)) dut(.*);
+    atlas_ne2000_probe #(.MAC(48'h024154160001)) dut(
+        .frame_begin_valid(1'b1),.frame_end_valid(1'b0),
+        .frame_req_valid(1'b1),.frame_req_write(1'b1),.frame_addr(16'h4000),
+        .frame_wdata(8'hff),.frame_rsp_ready(1'b1),
+        .frame_begin_ready(),.frame_end_ready(),.frame_owned(),
+        .frame_req_ready(),.frame_rsp_valid(),.frame_rsp_error(),.frame_rdata(),.*);
     always #5 clk=~clk;
     integer checks=0,transactions=0,cycles,stall,i,f,n,total;
     integer wr,word_mode,port,wdata,error_expected,rdata_expected,irq_expected;

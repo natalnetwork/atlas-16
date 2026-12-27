@@ -5482,7 +5482,17 @@ eine registrierte Antwort bleibt bei Backpressure stabil.
 Reset löscht Register und offene Antwort, nicht die SRAM-Zellen.
 75.832 Testtransaktionen / 268.969 Vergleiche mit dem
 unabhängigen Probe-Referenzmodell bestanden. Der eigentliche
-RX-/TX-Ringcontroller und die SRAM-Arbitrierung fehlen noch.
+RX-/TX-Ringcontroller fehlt noch. Ein optionaler
+interner Frame-Port teilt sich jetzt genau dieselben SRAM-Lanes:
+CPU und Remote-DMA sind während einer Frame-Operation gesperrt;
+Freigabe erst nach vollständiger Antwortannahme. 172.145
+Vergleiche prüfen insbesondere alle 16.384 Byte von beiden
+Seiten. Der [RX-Layout-Baustein](../Hardware/atlas_ne2000_rx_plan.sv)
+berechnet vor dem Schreiben Seitenbedarf, nächste Seite und
+die beiden Abschnitte an der Ringgrenze. 129.944 unabhängige
+Layout-Vektoren bestanden. Die eigentliche Paketprüfung, FCS,
+Datenübertragung und atomare Veröffentlichung von CURR/ISR
+sind dagegen noch nicht als Frame-Engine integriert.
 Die MMIO-Integration und IRQ-Zuteilung,
 der HPS-Transport und native Protokolle müssen erst
 implementiert und getestet werden. Die existierenden

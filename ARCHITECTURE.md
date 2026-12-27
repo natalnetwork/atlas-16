@@ -270,3 +270,14 @@ qualified accepted byte/word strobe, no partial write or alias.
 RAM retained on reset, pending response discarded, reset-port
 read clears only registers. No host memory or MMIO integrated.
 Frame arbitration and TX/RX ownership remain separate.
+
+### M6n1c2 internal frame ownership and layout
+Optional private frame-byte lease arbitrates the same two 8-bit
+SRAM lanes; CPU requests have idle claim priority, no lease when
+DMA active, CPU fully blocked while frame owns, release only
+after response drain. Internal frame engine still to be built;
+must bound its own lease duration, publish complete packets only
+after write completion, reset both peers together. Pure RX layout
+helper rejects invalid geometry/length/overflow, yields next page
+and up to two contiguous byte spans. No connection to HPS/network
+or guest register map yet.

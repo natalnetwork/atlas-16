@@ -245,3 +245,69 @@ to the late address can still collect into a clocked memory,
 but is rejected by differential functional tests. These are
 complementary checks; neither establishes actual M10K
 mapping, device utilization or TimeQuest slack.
+
+## M6n1c2 — internal frame SRAM lease and receive layout
+
+The probe's optional `ENABLE_FRAME=1` parameter enables a private
+single-clock byte port sharing the existing two synchronous SRAM
+lanes. Default zero leaves all frame requests inert. It does not
+expose any host or CPU address, or a mechanism to select other memory.
+
+| Interface | Contract |
+|---|---|
+| frame_begin_valid/ready | claim on an edge, only started, DMA inactive, CPU state IDLE and no CPU request |
+| frame_owned | exclusive ownership; all CPU requests blocked, even reset-port reads and configuration |
+| frame_req_valid/ready | one byte access to NIC address 0x4000..0x7fff; read/write selected by frame_req_write |
+| frame_rsp_valid/ready | one stable response until consumed; invalid range returns error and zero, no write |
+| frame_end_valid/ready | release only with no pending byte operation or response; takes precedence over new RAM access |
+
+CPU wins simultaneous idle claim/request, and a pending CPU DMA
+descriptor must finish or abort before a claim. This policy may
+delay a frame indefinitely under continuous CPU demand; a later
+bounded frame scheduler must decide admission/fairness. Ownership
+is held across the whole *trusted internal* frame operation, not
+released between individual bytes. There is no timer, autonomous
+end, or complete frame admission mechanism in this module.
+A frame controller and probe must share synchronous reset. Reset
+drops ownership/pending response without erasing any SRAM: partial
+physical writes before reset are not rolled back. The future ring
+controller publishes CURR/status only after complete successful
+packet writes; it must not expose stale/partial packets after
+reset or failure. No partially written frame is yet deliverable.
+The CPU-facing probe/register behavior is otherwise unchanged.
+
+`Hardware/atlas_ne2000_rx_plan.sv` independently implements the
+M6n1b RX ring geometry and byte layout. Accept only 0x40 < PSTART <
+PSTOP <= 0x80 with both BNRY and CURR in the ring, and frame length
+60..1514. The number of pages is ceil((length+8)/256); reject when
+it reaches the forward distance from CURR to BNRY, including
+the next header page. Accepted descriptors produce the next page,
+header byte count (length+4), initial NIC byte address, number
+of bytes before PSTOP, and remaining bytes at PSTART. A 9-bit
+page calculation prevents address alias; a single subtraction
+wraps the accepted next page because accepted pages are strictly
+fewer than the ring size. Result encoding: 0 invalid ring,
+1 invalid length, 2 overflow, 3 accepted. All output fields
+other than result are zero for rejections. Neither destination
+filtering, FCS construction, SRAM writer nor ISR/CURR commit
+is wired into this helper yet.
+
+Verification: `Tools/test_ne2000_frame_ram.py` 172,145 checks;
+all 16,384 bytes written through CPU, read and rewritten by
+frame owner, read back via CPU, includes invalid address alias,
+backpressure, simultaneous claim/CPU, active DMA, end priority,
+queued CPU request, reset cancellation and disabled feature
+(probe regression). `Tools/test_ne2000_rx_plan.py` 129,944
+independent geometry/length vectors using a page walk, not
+the RTL arithmetic. Mutants allowing CPU access during ownership
+and allowing next-page==BNRY both fail. The generic memory shape
+gate passes with and without ENABLE_FRAME (one clocked read/write
+per byte lane). Generic Yosys check of planner: zero problems,
+no state/storage cells. These results are not physical inference,
+timing or actual Ethernet proof.
+
+Next: M6n1c3 frame controller with packet input staging, destination
+filtering, CRC32/FCS, bounded receive writer, atomic CURR/status/IRQ
+commit, then TX snapshot and matching completion; integrate the
+lease and geometry helper. Preserve the existing conservative
+frame-reference behavior, reset/drain, and standalone regressions.

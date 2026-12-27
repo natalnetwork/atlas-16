@@ -329,3 +329,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - M6n1c1: standalone synchronous NE2000 probe and remote-DMA RTL;
   75,832 transactions / 268,969 comparisons passed.
+
+- M6n1c2: optional byte-granular frame ownership of existing
+  packet SRAM, exclusive CPU/remote-DMA arbitration; independent
+  RX ring admission and wrap layout helper (172,145 + 129,944
+  checks/vectors). No NIC mapping, frame engine or live network.
