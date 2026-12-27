@@ -322,3 +322,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - M6n1b: add deterministic NE2000 RX ring and TX ownership reference
   with FCS, wrapped page layout, atomic overflow and completion tests.
+
+- Lehrbuch: vertiefte NAND-/CPU-Herleitung, HDL-Vergleich,
+  historische Quellen, korrigierte ALU-Steuercodes, konkreter
+  Instruktionstrace und eigenständiges geprüftes Gatterlabor.

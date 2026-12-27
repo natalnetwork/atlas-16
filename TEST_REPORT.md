@@ -1030,3 +1030,16 @@ every RX attempt; independent bitwise FCS fixture), 8 existing
 probe/DMA tests. RX wrap/filter/length/overflow/remote-DMA exclusion;
 TX partition, snapshot, duplicate/stale/reset/stop completion and
 interrupt checks. Atomic host model only, no RTL/eth0.
+
+### Lehrbuch-Labor 1 — NAND, ALU und Register (2026-12-27)
+Separate `Doc/labs/nand_to_alu.sv` and `tb_nand_to_alu.sv`;
+not in any Board project. RED missing lab modules; GREEN Icarus
+12.0: 9,238 complete comparisons (16 gate/full-adder tuples,
+9,216 actual hack_alu versus structural NAND ALU vectors,
+6 register load/hold/reset checks). Isolated XOR NAND→AND
+mutation detected by the truth test, original source PASS.
+Six instruction trace rows and simultaneous AM/JMP checked
+against independent Hack reference. Prior 12 Hack reference and
+9 canonical memory-map tests PASS. Chapter links/TOC anchors
+and code fences checked. No physical gate count, NAND netlist
+or board timing claim.

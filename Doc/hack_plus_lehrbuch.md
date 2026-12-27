@@ -73,6 +73,27 @@ Mein besonderer Dank gilt **Noam Nisan** und **Shimon Schocken** für *The Eleme
 > Implementierung und Build sind die verlinkten Quellen im Repository,
 > nicht abgeschriebene Listings aus dem Buch.
 
+> **Die langfristige Idee dieses Systembuchs:** Ein zusammenhängendes
+> Lehr-, Entwicklungs- und Nachschlagewerk im Geist der umfassenden
+> 16-Bit-Computer-Handbücher. Zu Hardware und Maschinensprache kommen
+> später die vollständige AtlasOS-Architektur (Boot, Treiber, Kernel,
+> Prozesse, Dateisystem und API), Atlas BASIC (Sprachentwurf, Grammatik,
+> Parser, Laufzeit, Beispiele) und der C-Compiler (Lexer, Parser,
+> Typen, Codegenerierung, ABI und Toolchain). Jede Ebene erhält
+> technische Erklärungen, konkrete Quelltextpfade, historische
+> Einordnung, Übungen und Nachweise. Jedes Peripheriegerät erhält
+> ein eigenes Referenzkapitel nach dem Vorbild klassischer großer
+> 16-Bit-Systemhandbücher: Schaltung und Signalablauf, Registerkarte
+> mit Adressen, Bitfeldern, Resetwerten, IRQs, Datenformaten, Fehlern
+> und Timing; Treiber, Betriebssystemaufrufe und vollständige Beispiele
+> in Hack-Assembly, Jack, Atlas BASIC und C, soweit die jeweilige
+> Schnittstelle und Sprache tatsächlich verfügbar sind. Der native
+> OS-, BASIC- und C-Teil folgt denselben Erklärprinzipien vom
+> Einzelelement bis zum Gesamtsystem (z.B. Scanner, Parser,
+> Laufzeitbibliothek, Codegenerator und konkrete Maschinenwörter). Noch nicht implementierte
+> Funktionen stehen ausdrücklich im Ausblick; keine zukünftige
+> Implementierung wird als bereits abgeschlossen beschrieben.
+
 ## Teil I – Grundlagen und Entwicklungsumgebung
 1. [Umgebung einrichten](#1-umgebung-einrichten)
 2. [Motivation und Ziel](#2-motivation-und-ziel)
@@ -458,194 +479,777 @@ graph TB
     end
 ```
 
-**Logic Element (LE):** Besteht aus einer *Look-Up-Table* (LUT) und einem
-*Flip-Flop*. Eine LUT-4 kann jede beliebige Boolesche Funktion mit 4
-Eingängen berechnen — also jeden Logikgatter-Typ, den du aus Nand2Tetris
-kennst, und mehr.
+**Adaptive Logic Module (ALM):** Die generische LUT-4 oben illustriert das Prinzip einer Wahrheitstabelle. Der tatsächliche Cyclone V verwendet eine teilbare LUT-Struktur mit bis zu acht Eingängen und vier Registern pro ALM sowie dedizierte Arithmetikpfade. Quartus kann mehrere logische Funktionen in eine ALM packen. [Herstellerbeschreibung](https://docs.altera.com/r/docs/683694/current/cyclone-v-device-overview/adaptive-logic-module).
 
 **Block RAM (BRAM):** Eingebaute Speicherblöcke. Auf dem Cyclone V sind
 das M10K-Blöcke à 10 Kbit. Wir verwenden sie für ROM und schnellen RAM.
 
-**PLL (Phase-Locked Loop):** Erzeugt stabile Taktsignale beliebiger
-Frequenz aus dem 50-MHz-Eingangsoszillator des DE10-Nano.
+**PLL (Phase-Locked Loop):** Erzeugt aus dem Referenztakt weitere Taktsignale innerhalb der zulässigen Multiplikator-, Teiler-, Frequenz- und Jittergrenzen.
 
 ## 4.4 Wie kommt die Schaltung in den FPGA?
 
 ```mermaid
 graph LR
-    SV["SystemVerilog\n.sv Dateien"] -->|"Synthese\n(Quartus)"| NETZ["Netzliste\n(Logikgatter)"]
+    SV["SystemVerilog\n.sv Dateien"] -->|"Synthese\n(Quartus)"| NETZ["Netzliste\n(Logik und FPGA-Primitiven)"]
     NETZ -->|"Place & Route\n(Quartus Fitter)"| MAP["Belegungsplan\n(welches LE für was)"]
     MAP -->|"Bitstream-\nGenerierung"| BIT["Bitstream\n.sof Datei"]
     BIT -->|"JTAG\n(USB Blaster)"| FPGA["FPGA\nkonfiguriert"]
 ```
 
 **Synthese:** Quartus übersetzt SystemVerilog in eine Netzliste aus
-primitiven Logikgattern (AND, OR, NOT, Flip-Flops).
+logischen Funktionen und Zustands-/Speicherstrukturen. Die Technologiemapping-Phase ordnet sie verfügbaren FPGA-Primitiven zu.
 
-**Place & Route (Fitter):** Der Fitter weist jedem Gatter ein konkretes
-Logic Element auf dem Chip zu und verbindet sie über das Routing-Netz.
+**Place & Route (Fitter):** Der Fitter packt und platziert die Funktionen in ALMs, RAM-, DSP- und anderen Blöcken und verbindet sie über das Routing-Netz. Mehrere Funktionsgatter können in einer einzigen ALM zusammenfallen.
 
 **Bitstream:** Eine Binärdatei, die beschreibt, wie alle LUTs und
 Verbindungen konfiguriert sind. Beim Einschalten oder auf Befehl wird
 sie in den FPGA geladen.
 
-## 4.5 Von Hack HDL über VHDL und Verilog zu SystemVerilog
+## 4.5 Vier Arten, dieselbe Schaltung zu beschreiben
 
-Wer aus dem Nand2Tetris-Kurs kommt, kennt bereits eine Hardware Description Language — nämlich Hack HDL. Der Weg von dort zu SystemVerilog ist kürzer als er aussieht, wenn man versteht welche Probleme die einzelnen Sprachen jeweils gelöst haben.
+Eine HDL ist eine Beschreibung von Hardware. Sie ist keine gewöhnliche
+Programmiersprache, in der eine CPU einen Befehl nach dem anderen
+abarbeitet. Die Beschreibung wird entweder als Ereignismodell simuliert
+oder in eine physische Schaltung übersetzt. Ein AND-Gatter wird also
+nicht pro Schleifendurchlauf aufgerufen: Es liegt als Schaltung vor
+und sein Ausgang folgt den Eingängen nach der Gatterlaufzeit.
 
-### Hack HDL — das didaktische Minimum
+Vergleiche vier **äquivalente kombinatorische** Beschreibungen
+von y = a AND b. Die Schnittstellennamen sind hier frei gewählt;
+sie bestimmen keine physischen Pins.
 
-Hack HDL wurde für den Nand2Tetris-Kurs entworfen: einfach, lesbar, ohne Mehrdeutigkeiten. Ein Chip ist eine Blackbox mit Eingängen, Ausgängen und einer Liste von Teilchips.
+### Hack-HDL – Hierarchie von Teilchips
 
-```
-// Hack HDL: ein einfaches AND-Gatter
-CHIP And {
-    IN  a, b;
-    OUT out;
-
+```text
+CHIP LehrAnd {
+    IN a, b;
+    OUT y;
     PARTS:
-    Nand(a=a, b=b, out=nandOut);
-    Nand(a=nandOut, b=nandOut, out=out);
+    Nand(a=a, b=b, out=t);
+    Nand(a=t, b=t, out=y);
 }
 ```
 
-Hack HDL beschreibt ausschließlich **kombinatorische Logik** durch Verdrahtung. Takt und Zustand existieren implizit nur im DFF-Primitiv. Das reicht für ein Lehrbuch — für echte Hardware nicht.
+Der linke Name innerhalb der Klammern benennt jeweils einen Port
+des Teilchips, der rechte das angeschlossene Signal im übergeordneten
+Chip. `t` ist ein interner Draht. Beide Nand-Instanzen bestehen
+gleichzeitig. Nicht der Simulator-Aufruf, sondern die Verdrahtung
+definiert die Logik. Der in Nand2Tetris eingebaute DFF besitzt
+dagegen einen Zustand; dessen Takt wird vom Simulator verwaltet.
+Siehe die Originalaufgaben [Boolean Logic](https://www.nand2tetris.org/project01)
+und [Memory](https://www.nand2tetris.org/project03).
 
-### VHDL — der europäische Weg (1987)
+### Klassisches Verilog – Netz und kontinuierliche Zuweisung
 
-VHDL (VHSIC Hardware Description Language) entstand im Auftrag des US-Verteidigungsministeriums und wurde 1987 als IEEE-Standard verabschiedet. VHDL ist streng typisiert, verbose und hat klare Trennung zwischen Schnittstelle (`entity`) und Implementierung (`architecture`).
+```verilog
+module lehr_and(input wire a, b, output wire y);
+    wire t;
+    nand(t, a, b);
+    nand(y, t, t);
+endmodule
+```
+
+`module`/ `endmodule` begrenzen einen Schaltungsbaustein,
+`input` und `output` definieren seine Schnittstelle. `wire`
+ist ein Netz. Das Verilog-Gatterprimitiv `nand` hat seinen
+Ausgang als ersten Anschluss. Man kann dieselbe Funktion
+direkt als `assign y = a & b;` schreiben. IEEE 1364 war der
+Verilog-Sprachstandard, der später in SystemVerilog integriert
+wurde. Quelle: [IEEE 1364-2005](https://standards.ieee.org/ieee/1625/3641/).
+
+### SystemVerilog – RTL mit Typ- und Prozessabsicht
+
+```systemverilog
+module lehr_and(input logic a, b, output logic y);
+    always_comb begin
+        y = a & b;
+    end
+endmodule
+```
+
+`logic` ist ein vierwertiger Datentyp (0, 1, X, Z); er
+ersetzt nicht automatisch alle Netztypen. Hier hat `y` genau
+einen prozeduralen Treiber. `always_comb` beschreibt einen
+kombinatorischen Prozess mit impliziter Sensitivität und
+zusätzlichen Regeln, insbesondere vollständiger Zuweisung
+und exklusiver prozeduraler Treiberschaft. Bei einer einfachen
+Funktion ist `assign y = a & b;` noch direkter.
+
+IEEE 1800-2005 führte die SystemVerilog-Erweiterungen ein;
+die 2009-Fassung vereinigte Verilog und SystemVerilog in
+einem Standard. Quelle: [IEEE 1800-2009](https://standards.ieee.org/ieee/1800/3989/).
+Das Atlas-Projekt orientiert sich an einer für Quartus 25.1
+und Icarus geeigneten RTL-Teilmenge, nicht am gesamten
+Sprachumfang. Nicht jedes standardkonforme Konstrukt ist
+synthesefähig oder von jedem Werkzeug identisch unterstützt.
+
+### VHDL – explizite Schnittstelle und Architektur
 
 ```vhdl
--- VHDL: dasselbe AND-Gatter
-entity And_Gate is
-    port (a : in  std_logic;
-          b : in  std_logic;
-          out : out std_logic);
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity lehr_and is
+  port (a, b : in std_logic;
+        y : out std_logic);
 end entity;
 
-architecture rtl of And_Gate is
+architecture rtl of lehr_and is
 begin
-    out <= a and b;
+  y <= a and b;
 end architecture;
 ```
 
-VHDL wird heute vor allem in Europa und in sicherheitskritischen Anwendungen (Luftfahrt, Rüstung) eingesetzt. Die Ausdrücklichkeit der Sprache ist Stärke und Schwäche zugleich.
+`entity` definiert die Schnittstelle, `architecture`
+die Implementierung. Die Signalzuweisung `<=` ist hier
+konkurrent (außerhalb eines Prozesses), nicht etwa eine
+Flankenbeschreibung. `std_logic` benennt ein mehrwertiges
+Logiksignal. VHDL ist als IEEE 1076 standardisiert,
+siehe [Sprachstandard](https://standards.ieee.org/ieee/1076/5179/).
+VHDL ist keine Vorstufe von Verilog; beide Sprachen
+entstanden für die Beschreibung realer digitaler Systeme.
+Atlas verwendet SystemVerilog für seine eigene RTL.
 
-### Verilog — der amerikanische Weg (1984/1995)
+## 4.6 Bausteine, Instanzen und Busse
 
-Verilog entstand 1984 bei Gateway Design Automation als interne Simulationssprache und wurde 1995 als IEEE 1364 standardisiert. Die Syntax ist C-ähnlich, kompakter als VHDL, aber mit Fallstricken: Der Unterschied zwischen `reg` und `wire` verwirrt Einsteiger bis heute, und `always @(*)` für kombinatorische Logik ist fehleranfällig.
-
-```verilog
-// Verilog: AND-Gatter und ein Register
-module example (
-    input  clk,
-    input  a, b,
-    output reg q
-);
-    wire and_out;
-    assign and_out = a & b;        // kombinatorisch: wire + assign
-
-    always @(posedge clk)          // sequentiell: reg + always
-        q <= and_out;
-endmodule
-```
-
-Verilog dominiert in den USA und in der Halbleiterindustrie. Viele Open-Source-FPGA-Tools (Yosys, nextpnr) verwenden es als primäre Eingabesprache.
-
-### SystemVerilog — die Vereinigung (2005/2009/2012)
-
-SystemVerilog (IEEE 1800) ist eine Obermenge von Verilog, die 2005 standardisiert wurde. Es beseitigt die wichtigsten Fallstricke und fügt für die Synthese entscheidende Verbesserungen hinzu:
-
-- `logic` ersetzt `reg`/`wire` — ein Typ für alles
-- `always_ff` und `always_comb` machen die Absicht explizit
-- `typedef`, `enum`, `struct` für lesbareren Code
-- Parameter mit Typen statt nackter Zahlen
+Die folgenden Beispiele sind bewusst klein. Die Verweise führen
+zu den tatsächlich verwendeten Konstrukten in der Atlas-RTL.
 
 ```systemverilog
-// SystemVerilog: dasselbe Beispiel, sauber
-module example (
-    input  logic clk,
-    input  logic a, b,
-    output logic q
+module bitwahl #(parameter integer W=16) (
+    input  logic [W-1:0] a, b,
+    input  logic         sel,
+    output logic [W-1:0] y
 );
-    logic and_out;
-
-    always_comb                    // Synthesizer weiß: das ist ein Gatter
-        and_out = a & b;
-
-    always_ff @(posedge clk)       // Synthesizer weiß: das ist ein Flip-Flop
-        q <= and_out;
+    assign y = sel ? b : a;
 endmodule
 ```
 
-### Der Vergleich: Hack HDL → SystemVerilog
+- `#(parameter integer W=16)`: Ein Parameter ist bei Elaboration
+  festgelegt; er ist kein zur Laufzeit veränderliches Register.
+- `[W-1:0]`: gepackter W-Bit-Vektor, bei W=16 Bits 15 bis 0.
+- `sel ? b : a`: Multiplexer; wählt bei sel=0 den ersten Input.
+- `assign`: kontinuierliche Zuweisung.
+- `bitwahl #(.W(8)) auswahl(.a(r), .b(s), .sel(wahl), .y(d));`:
+  Einbettung des Moduls mit acht parallelen Datenbits; kein Funktionsaufruf.
 
-Für Leser die aus Nand2Tetris kommen, ist die Übersetzung fast mechanisch:
+Im [hack_cpu.sv](../Hardware/hack_cpu.sv) sitzt ein realer
+ALU-Baustein mit benannten Ports. `alu_y` wählt den zweiten
+Operanden aus A oder Memory; dies ist genau ein solches MUX-Prinzip.
 
-| Hack HDL | SystemVerilog |
+Ausdrücke über feste Wortbreiten muss man bewusst lesen:
+
+| Ausdruck | Bedeutung |
 |---|---|
-| `CHIP Name {` | `module Name (` |
-| `IN a, b;` | `input logic a, b,` |
-| `OUT out;` | `output logic out` |
-| `PARTS:` | *(entfällt — direkte Beschreibung)* |
-| `And(a=x, b=y, out=z);` | `assign z = x & y;` |
-| `DFF(in=d, out=q);` | `always_ff @(posedge clk) q <= d;` |
-| `Mux(a=x, b=y, sel=s, out=z);` | `assign z = s ? y : x;` |
-| `}` | `endmodule` |
+| `16'h002A` | 16 Bit, hexadezimal, Wert 42 |
+| `6'b000010` | 6 Bit binär, Wert 2 (Hack ALU ADD) |
+| `word[15]` | höchstes bzw. Vorzeichenbit |
+| `word[14:0]` | niederwertige 15 Bit, z.B. Hack-Adresse |
+| `{1'b0, word[14:0]}` | expandiert die Adresse ohne Vorzeichen |
+| `&`, `|`, `^`, `~` | bitweises AND, OR, XOR, NOT |
+| `&&`, `||`, `!` | boolesche Verknüpfungen, ein Logikergebnis |
+| `|word` | Reduktion: ist mindestens ein Bit gesetzt? |
+| `$signed(word)` | dieselben Bits als vorzeichenbehaftet interpretieren |
 
-Der wichtigste konzeptionelle Unterschied: In Hack HDL gibt es keinen expliziten Takt — der DFF ist ein Primitiv das den Takt unsichtbar verwaltet. In SystemVerilog ist der Takt ein normales Signal, das du selbst verdrahtest. Das gibt dir mehr Kontrolle, verlangt aber auch mehr Verständnis dafür was im Chip tatsächlich passiert.
+Die 16-Bit-Addition arbeitet modulo 65.536, damit ist
+0xFFFF + 0x0001 = 0x0000. Bei signed Interpretation ist
+0xFFFF gleich −1; unsigned gleich 65.535. Vergleiche,
+Überträge und Breite von Zwischenergebnissen müssen
+explizit festgelegt werden, sonst ist das Bitmuster
+zwar legal, die Aussage aber falsch.
 
-Dieses Buch verwendet ausschließlich **SystemVerilog IEEE 1800-2005** — die Version die von Quartus Prime Lite vollständig unterstützt wird und gleichzeitig auf allen gängigen Open-Source-Toolchains (Yosys, nextpnr) synthetisierbar ist.
-
-## 4.6 Kombinatorische vs. sequentielle Logik in SystemVerilog
-
-Diesen Unterschied kennst du aus [N2T] Kapitel 3 (Sequential Logic).
-In SystemVerilog drücken wir ihn explizit aus:
+### 4.6.1 Wiederholung durch generate
 
 ```systemverilog
-// Kombinatorische Logik: always_comb
-// Verhält sich wie ein Gatter — reagiert sofort auf Eingaben
-// Entspricht den "Part"-Chips in Hack HDL (NAND, AND, MUX, etc.)
-always_comb begin
-    y = a & b;   // AND-Gatter
-end
+genvar i;
+generate
+    for (i=0; i<16; i=i+1) begin: bitmux
+        lab_mux m(a[i], b[i], sel, y[i]);
+    end
+endgenerate
+```
 
-// Sequentielle Logik: always_ff
-// Speichert einen Wert — ändert sich NUR bei Taktflanke
-// Entspricht dem DFF (Data Flip-Flop) aus Nand2Tetris Kapitel 4
+Hier entstehen bei Elaboration sechzehn Bausteine mit
+eigenen Netzen. Es gibt keinen Schleifenzähler im späteren
+Chip. Im Gegensatz dazu ist ein `for` in einem Taktprozess
+eine Beschreibung, die der Synthesizer je nach Struktur
+in parallele Hardware überführt. Eine FLIP-Flop-Kette
+entsteht nicht schon dadurch, dass eine Schleife im Programm
+steht. Unser Quartus 25.1 akzeptierte bei Sound und
+Sprite-Modulen die Inline-`genvar`-Form nicht; getrennte
+Deklaration und Schleife behoben den Fehler. Siehe
+[sound_chip.sv](../Hardware/sound_chip.sv).
+Das ist ein Parser-/Werkzeugproblem, keine Änderung der
+Logik.
+
+### 4.6.2 Auswahl und Vollständigkeit
+
+```systemverilog
+always_comb begin
+    result = 16'h0000;
+    case (operation)
+        2'b00: result = a & b;
+        2'b01: result = a + b;
+        default: result = 16'h0000;
+    endcase
+end
+```
+
+Die Standardzuweisung und der `default` machen den
+Ausgang für jeden Eingabepfad definiert. Fehlt bei einem
+Pfad eine Zuweisung, müsste der alte Wert erhalten bleiben:
+ein unbeabsichtigter Latch. Das führte in der Entwicklung
+des [IRQ-Controllers](../Hardware/atlas_irq_controller.sv)
+zu einem Quartus-Fehler bei einer bedingt benutzten
+Schleifenvariable. Eine explizite Prioritätsauswahl machte
+die kombinatorische Absicht eindeutig.
+
+## 4.7 Zustand, Takt und Reset
+
+```systemverilog
 always_ff @(posedge clk) begin
     if (rst)
-        q <= 1'b0;     // synchroner Reset
-    else
-        q <= d;        // DFF: q(t) = d(t-1)
+        q <= 16'h0000;
+    else if (load)
+        q <= d;
 end
 ```
 
-> **Wichtig:** In SystemVerilog-2005 wird der Unterschied durch
-> `always_comb` und `always_ff` sichtbar gemacht — der Synthesizer
-> weiß sofort, was ein Gatter und was ein Flip-Flop ist.
-> Niemals `always @(*)` für kombinatorisch oder `always @(posedge clk)`
-> für sequentiell ohne diese Keywords verwenden.
+Dieser Block beschreibt einen Satz Register mit
+synchronem Reset und Ladefreigabe. Bei der steigenden
+Taktflanke wird zuerst Reset ausgewertet, dann load.
+Ist keines aktiv, bleibt q erhalten. Der mathematische
+Zustand q(t+1) wird aus den Eingaben vor der Flanke
+berechnet.
 
-## 4.7 Das `logic`-Typ
-
-Verilog kennt `reg` und `wire` — eine häufige Fehlerquelle.
-SystemVerilog vereinfacht das:
+`=` ist eine blockierende Zuweisung; für die Berechnung
+kombinatorischer Zwischenergebnisse im Prozess
+ist sie sinnvoll. `<=` ist in einem Verilog-/
+SystemVerilog-Taktprozess nichtblockierend: Die rechte
+Seite wird aus dem alten Zustand ausgewertet, die
+Zustandsänderung später gemeinsam vorgenommen. Beispiel:
 
 ```systemverilog
-logic        single_bit;     // 1-bit Signal (reg oder wire, egal)
-logic [15:0] data_bus;       // 16-bit Bus
-logic [26:0] sdram_address;  // 27-bit SDRAM-Adresse
+always_ff @(posedge clk) begin
+    q1 <= d;
+    q2 <= q1;
+end
 ```
 
-`logic` kann überall verwendet werden, wo früher `reg` oder `wire`
-nötig war. Der Synthesizer entscheidet selbst.
+Nach der ersten Flanke nimmt q1 den Eingang an, q2 den
+vorherigen q1-Wert. Nach der folgenden Flanke kann q2
+den neuen Wert sehen. Die Initialisierung ist nicht
+implizit garantiert. Bei `always_ff @(posedge clk or posedge rst)`
+wäre Reset hingegen asynchron; der Ausgang kann sich
+auch ohne Clock ändern. Reset-Freigabe in unterschiedlichen
+Taktdomänen erfordert besondere Prüfung. Klassisches Verilog
+kann mit `always @(posedge clk)` bzw. `always @*` dieselbe
+Hardware beschreiben; SystemVerilog spezifiziert die
+Designabsicht stärker. Der Takt selbst darf nicht durch
+beliebige kombinatorische Gatter glitchbehaftet werden.
+
+### 4.7.1 Speicher als Array
+
+```systemverilog
+logic [15:0] mem [0:4095];
+always_ff @(posedge clk) begin
+    if (wr) mem[addr] <= data;
+    rd <= mem[addr];
+end
+```
+
+Der gepackte Index `[15:0]` bezeichnet das Wort,
+der ungepackte Index `[0:4095]` die 4.096 Wortplätze.
+Das sind 65.536 Bits oder 8 KiB. Der Lesewert folgt
+nach der Taktflanke, nicht unmittelbar. Bei gleichzeitigem
+Lesen/Schreiben derselben Adresse muss der Vertrag
+(read-first/write-first bzw. bei gemischten Takten
+möglicherweise undefiniert) ausdrücklich zum RAM-Typ
+und dessen Instanz passen.
+
+Das Array darf nicht unbedacht komplett per Reset
+gelöscht werden: Dann kann der Synthesizer statt
+M10K-Speichern Tausende Flipflops erzeugen. Genau das
+führte zunächst zu einem Ressourcenfehler im Atlas.
+Die Top-Variante [hack_ram.sv](../Hardware/hack_ram.sv)
+liest danach synchron und verhindert Stores während Reset.
+Sie garantiert keine Nullbytes für alle RAM-Adressen
+unmittelbar nach Hardware-Reset. Die ROM-/RAM-Geometrie
+in Kapitel 6 bezieht sich auf Wörter, nicht Byteadressen.
+
+### 4.7.2 Clock Domain Crossing (CDC)
+
+```
+Domäne A           Domäne B, eigener Takt
+ Quelle ─────► FF 1 ─────► FF 2 ─────► Empfänger
+               ↑           ↑
+           Takt B       Takt B
+```
+
+Ein asynchron eintreffendes Signal kann die Setup-/Hold-
+Zeiten des ersten Flipflops verletzen und vorübergehend
+nicht eindeutig 0 oder 1 sein (Metastabilität). Ein
+zweistufiger Synchronisierer reduziert die Wahrscheinlichkeit,
+dass dies bis zum Empfänger durchschlägt. Er garantiert
+aber weder, dass ein kurzer Puls erkannt wird, noch
+konsistente Mehrbitdaten. Dazu sind z.B. Toggle/Handshake,
+stabile Daten bis Ack oder asynchrone FIFOs nötig.
+In Atlas ist [atlas_irq_vblank.sv](../Hardware/atlas_irq_vblank.sv)
+ein konkreter Übergang zwischen Pixel-/Systemtakt.
+Simulation allein beweist weder Metastabilitäts-Festigkeit
+noch die physische Platzierung.
+
+### 4.7.3 Testbench ist nicht Hardware
+
+```systemverilog
+initial begin
+    a = 1; b = 0;
+    #1;
+    assert (y === 1'b0) else $fatal(1,"AND falsch");
+    $finish;
+end
+```
+
+`initial` startet die Sequenz in der Simulation,
+`#1` wartet eine Zeiteinheit; `===` vergleicht auch
+X/Z exakt. `assert` prüft das beobachtete Resultat.
+`$fatal` beendet bei Fehler; `$finish` beendet den Test.
+Ein FPGA erzeugt dadurch keine physische Sekunde,
+keine Textausgabe und keinen Prüfer von selbst.
+Einige FPGA-Synthesewerkzeuge erlauben spezielle
+Initialisierungskonstrukte für RAMs; das ist kein
+allgemeines Syntheseversprechen für beliebige Testbenches.
+Die Labordatei in [Kapitel 5](#5-die-hack-cpu-in-systemverilog)
+verwendet diese Trennung.
+
+### 4.7.4 Drei unterschiedliche Fehlerklassen
+
+1. **Parser oder Elaboration:** Kennt das Werkzeug die Syntax,
+   Module, Typen und Instanzen? Ein erfolgreicher Fix für
+   eine Inline-`genvar`-Deklaration beweist noch nicht,
+   dass die Funktion korrekt ist.
+2. **Synthese/Fitter:** Kann die Logik in die realen Ressourcen
+   abgebildet werden? Ein Test mit asynchronem RAM kann
+   logisch stimmen, aber keine eingebetteten RAM-Blöcke
+   zulassen.
+3. **Timing:** Werden nach der Platzierung alle Taktfristen
+   erfüllt? Ein negativer Setup-Slack ist ein echter
+   ungelöster Fehler, auch bei erfolgreicher Simulation und
+   passendem Ressourcenverbrauch. Ein voller Build
+   ist noch kein freigegebener Bitstream.
 
 ---
+
 
 # 5 Die Hack-CPU in SystemVerilog
 
 > Die folgenden Listings erklären die ursprüngliche Logik. Die tatsächlich verwendete CPU mit synchronem ROM, Hold und Interrupt-Erweiterung steht in [hack_cpu.sv](../Hardware/hack_cpu.sv); siehe Kapitel 16.
+
+## 5.0 Von der Schaltalgebra zum Rechner – ein praktischer Grundkurs
+
+### 5.0.1 Warum ein NAND-Gatter?
+
+Digitaltechnik begann nicht beim Mikroprozessor. Mit Relais, deren
+Kontakte sich elektrisch schließen und öffnen lassen, kann man
+eine boolesche Aussage durch eine Schaltung ausdrücken.
+Claude Shannon zeigte in seinem 1938 veröffentlichten
+[Aufsatz über Relais- und Schaltkreise](https://ieeexplore.ieee.org/abstract/document/5057767/),
+wie sich solche Netzwerke mathematisch analysieren und vereinfachen
+lassen. Ein Kontakt in Reihe mit einem zweiten entspricht bei
+geschlossenem Stromkreis einem AND, parallele Kontakte einem OR.
+Bei Transistoren sind die physikalischen Details anders, die
+booleschen Zusammenhänge bleiben.
+
+Ein konkretes Beispiel aus der Ära der diskreten Computerlogik
+ist der [Texas Instruments SN7400](https://www.ti.com/product/SN7400):
+vier bipolare 2-Eingang-NAND-Gatter in einem IC. Spätere TTL-
+Familien wie LS und S sowie CMOS-Varianten wie HC behielten diese
+logische Funktion, änderten aber u.a. Leistungsaufnahme,
+Geschwindigkeit und elektrische Grenzwerte. Der [SN74ACT00](https://www.ti.com/product/SN74ACT00-Q1)
+ist ein Beispiel für CMOS mit TTL-kompatiblen Eingängen.
+Gleiche Wahrheitstabelle bedeutet nicht gleiche Spannung,
+Ausgangsstrom oder Pin-Kompatibilität. Historische ICs
+werden hier nicht unmittelbar an das FPGA angeschlossen.
+
+| A | B | AND | NAND | OR | XOR |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 0 | 0 | 1 | 0 | 0 |
+| 0 | 1 | 0 | 1 | 1 | 1 |
+| 1 | 0 | 0 | 1 | 1 | 1 |
+| 1 | 1 | 1 | 0 | 1 | 0 |
+
+NAND(a,b) = ¬(a ∧ b). Daraus lassen sich alle
+kombinatorischen booleschen Funktionen aufbauen. Wir
+verwenden NAND deshalb als *didaktisches* elementares
+Gatter. Eine echte CMOS-NAND-Stufe lässt sich als zwei
+parallel geschaltete p-Kanal-Transistoren zum positiven
+Versorgungspotenzial und zwei n-Kanal-Transistoren in
+Reihe zur Masse denken. Erst wenn beide Eingänge logisch
+hoch sind, ist der Pull-down leitend. Das ist eine
+vereinfachte Funktionsbeschreibung, keine elektrische
+FPGA-Transistornetzliste.
+
+### 5.0.2 Jeder Knoten: NOT, AND, OR, XOR und Multiplexer
+
+Wir beschreiben alle folgenden Gatter nur mit NAND.
+Jede Zeile ist eine Verdrahtung, die zur gleichen
+Zeit wie die anderen Zeilen existiert.
+
+```text
+NOT(a):
+  y = NAND(a,a)
+
+AND(a,b):
+  t = NAND(a,b)
+  y = NAND(t,t)
+
+OR(a,b):
+  na = NAND(a,a)
+  nb = NAND(b,b)
+  y  = NAND(na,nb)
+
+XOR(a,b):
+  t = NAND(a,b)
+  u = NAND(a,t)
+  v = NAND(b,t)
+  y = NAND(u,v)
+```
+
+```mermaid
+flowchart LR
+  A["a"] --> T["NAND t"]
+  B["b"] --> T
+  A --> U["NAND u"]
+  T --> U
+  B --> V["NAND v"]
+  T --> V
+  U --> Y["NAND y"]
+  V --> Y
+```
+
+Rechne XOR für a=1 und b=0 durch:
+t=1, u=0, v=1, y=1. Bei a=b=1 ergibt sich t=0,
+u=v=1, y=0. Die vier NAND-Gatter implementieren
+den Unterschied der beiden Eingänge.
+
+Der Multiplexer ist der elektronische Wechselschalter.
+Bei s=0 wird a, bei s=1 b ausgewählt.
+
+```text
+ns = NAND(s,s)
+t  = NAND(a,ns)
+u  = NAND(b,s)
+y  = NAND(t,u)
+```
+
+| s | Ausgewählter Eingang | y |
+|---:|---|---|
+| 0 | a | a |
+| 1 | b | b |
+
+Der Demultiplexer verteilt dagegen Eingang d auf zwei
+Ausgänge: y0 = d ∧ ¬s, y1 = d ∧ s. Ein Decoder für
+z.B. zwei Adressbits erzeugt vier solche Auswahl-
+terme (00, 01, 10, 11). Genau dieses Prinzip entscheidet
+später, welcher RAM-Bereich oder welches I/O-Register
+angesprochen wird.
+
+**Übung:** Welche NAND-Knotenwerte liefert der MUX bei
+a=0, b=1, s=1? ns=0, t=1, u=0, y=1. Bei s=0
+sind ns=1, t=1, u=1, y=0.
+
+### 5.0.3 Der Halbaddierer
+
+Wir addieren zunächst nur zwei einzelne Bits. 1 + 1
+ergibt im Binärsystem 10: ein Summenbit 0 und einen
+Übertrag 1. XOR liefert das Summenbit; AND liefert
+den Übertrag.
+
+| A | B | Summe | Übertrag |
+|---:|---:|---:|---:|
+| 0 | 0 | 0 | 0 |
+| 0 | 1 | 1 | 0 |
+| 1 | 0 | 1 | 0 |
+| 1 | 1 | 0 | 1 |
+
+```
+ a ─┬─────► XOR ───► sum
+ b ─┤
+    └─────► AND ───► carry
+```
+
+Mit dem vorherigen XOR- und AND-Aufbau kann jedes
+Element des Halbaddierers auf NAND zurückgeführt werden.
+
+### 5.0.4 Der Volladdierer und seine neun NAND-Gatter
+
+In einer mehrstelligen Addition kommt ein dritter Eingang
+hinzu: cin ist der Übertrag aus der niedrigeren Stelle.
+Der Volladdierer berechnet p = a XOR b, s = p XOR cin,
+cout = (a AND b) OR (p AND cin).
+
+| a | b | cin | s | cout |
+|---:|---:|---:|---:|---:|
+| 0 | 0 | 0 | 0 | 0 |
+| 0 | 0 | 1 | 1 | 0 |
+| 0 | 1 | 0 | 1 | 0 |
+| 0 | 1 | 1 | 0 | 1 |
+| 1 | 0 | 0 | 1 | 0 |
+| 1 | 0 | 1 | 0 | 1 |
+| 1 | 1 | 0 | 0 | 1 |
+| 1 | 1 | 1 | 1 | 1 |
+
+Mit gemeinsam genutzten Zwischensignalen genügen neun
+NAND-Gatter (siehe auch [Labormodul](labs/nand_to_alu.sv)):
+
+```text
+gbar = NAND(a,b)
+u    = NAND(a,gbar)
+v    = NAND(b,gbar)
+p    = NAND(u,v)
+hbar = NAND(p,cin)
+w    = NAND(p,hbar)
+z    = NAND(cin,hbar)
+sum  = NAND(w,z)
+cout = NAND(gbar,hbar)
+```
+
+```mermaid
+flowchart LR
+  A["a"] --> G["NAND gbar"]
+  B["b"] --> G
+  A --> U["NAND u"]
+  G --> U
+  B --> V["NAND v"]
+  G --> V
+  U --> P["NAND p"]
+  V --> P
+  P --> H["NAND hbar"]
+  C["cin"] --> H
+  P --> W["NAND w"]
+  H --> W
+  C --> Z["NAND z"]
+  H --> Z
+  W --> S["NAND sum"]
+  Z --> S
+  G --> O["NAND cout"]
+  H --> O
+```
+
+Für a=1, b=0, cin=1 sind gbar=1, u=0,
+v=1, p=1, hbar=0, w=z=1, sum=0 und cout=1.
+Die binäre Summe ist 10, wie erwartet.
+
+### 5.0.5 Vom Ein-Bit-Addierer zum 16-Bit-Wort
+
+```text
+ cin=0
+   │
+   ▼
+ [FA 0] ─c1─► [FA 1] ─c2─► ... ─c15─► [FA 15] ─► c16
+   │             │                         │
+  s0            s1                        s15
+```
+
+Jeder FA erhält a[i], b[i] und den eingehenden Übertrag.
+Wir beginnen am niederwertigsten Bit i=0. In einem
+einfachen Ripple-Carry-Addierer läuft die Übertragsinformation
+im schlechtesten Fall durch alle Stellen. Beispiel:
+0x00FF + 1. Erst werden Bits 0 bis 7 von 1 auf 0 gesetzt;
+Bit 8 empfängt den Übertrag, wird 1 und stoppt die Kette.
+Das Ergebnis ist 0x0100. Hack verwendet feste 16 Bit;
+ein Übertrag c16 wird verworfen. 0xFFFF + 1 ergibt 0.
+
+Historisch wurden solche arithmetischen Funktionen
+auch als spezialisierte TTL-Bausteine angeboten. Die
+[74LS181-ALU](https://www.ti.com/lit/ds/symlink/sn54ls181.pdf)
+bearbeitet jeweils vier Bits; mehrere ICs lassen sich
+über Übertragssignale zu breiteren Datenpfaden verbinden.
+Dazu gab es separate Carry-Lookahead-Bausteine der
+182-Familie für schnellere Übertragsbildung.
+Beim FPGA steht ein anderer Weg offen:
+Die Cyclone-V-ALM enthält dedizierte Addierer
+und schnelle interne Übertragsverbindungen
+([Herstellerbeschreibung](https://docs.altera.com/r/docs/683375/current/cyclone-v-device-handbook-volume-1-device-interfaces-and-integration/arithmetic-mode)).
+Darum darf unsere Produktions-RTL einfach `x2 + y2`
+schreiben; Quartus kann die passende Hardware abbilden.
+Neun NAND je Volladdierer sind eine Rechenhilfe,
+keine Aussage über die Anzahl physischer FPGA-Gatter.
+
+### 5.0.6 Zustand aus Rückkopplung: SR-Latch, D-Latch und DFF
+
+Ein NAND ist zustandslos. Werden zwei NAND-Ausgänge
+gegenseitig zurückgeführt, entsteht ein Speicher mit
+zwei stabilen Zuständen:
+
+```mermaid
+flowchart LR
+  S["S̅"] --> N1["NAND 1"]
+  R["R̅"] --> N2["NAND 2"]
+  N1 --> Q["Q"]
+  N2 --> QB["Q̅"]
+  Q --> N2
+  QB --> N1
+```
+
+Q = NAND(S̅,Q̅), Q̅ = NAND(R̅,Q). S̅ und R̅
+sind aktiv-low. Der Querbalken bezeichnet invertierte
+Logik.
+
+| S̅ | R̅ | Q nach Einschwingen | Funktion |
+|---:|---:|---|---|
+| 0 | 1 | 1 | Set |
+| 1 | 0 | 0 | Reset |
+| 1 | 1 | bisheriges Q | Halten |
+| 0 | 0 | ungültiger Zustand | vermeiden |
+
+Warum hält 1,1 den Zustand? Wenn Q zuvor 1 und Q̅
+0 war, liefern NAND(1,0)=1 und NAND(1,1)=0
+wieder dieselben Werte. Für den anderen Zustand
+gilt es umgekehrt. Bei der Freigabe des verbotenen
+Zustands kann ein reales Latch unbestimmt werden.
+
+Ein D-Latch vermeidet die verbotene Kombination im
+idealen stabilen Fall: S̅=NAND(D,E), R̅=NAND(¬D,E).
+Bei E=1 folgt Q dem Eingang; bei E=0 bleibt das
+letzte Q gespeichert.
+
+```text
+          D ──────► NAND(D,E)      ───► S̅ ┐
+          D ─NOT──► NAND(NOT D,E) ───► R̅ ├► SR-Latch ► Q
+          E ────────────────► beide       ┘
+```
+
+Zwei gegensinnig freigegebene D-Latches bilden das
+funktionale Master-Slave-Modell eines flankengesteuerten DFF:
+
+```
+  D ─► [Master: E = NOT clk] ─► [Slave: E = clk] ─► Q
+```
+
+Vor der steigenden Flanke ist der Master transparent,
+der Slave hält. Bei der Flanke sperrt der Master;
+der Slave übernimmt dessen gespeicherten Wert.
+Der reale Schaltkreis verlangt Setup-/Hold-Zeiten,
+nicht-überlappende interne Steuersignale bzw. eine
+geeignete Flipflop-Implementierung. Die gezeichnete
+Rückkopplung ist ein Lernmodell! Ein **wirkliches**
+FPGA-Design soll nicht durch beliebige asynchrone
+NAND-Schleifen oder invertierte frei erzeugte Takte
+nachgebaut werden. Es nutzt die dedizierten Flipflops.
+Nand2Tetris behandelt den DFF als eingebautes Primitiv;
+in SystemVerilog entspricht die übliche synchrone
+RTL-Beschreibung `always_ff @(posedge clk) q <= d;`.
+Das historische [SN74LS74A-Datenblatt](https://www.ti.com/product/SN74LS74A)
+zeigt ein reales 2-DFF-IC mit zusätzlichem asynchronem
+Preset/Clear. Die spätere CMOS-Variante [SN74HC74](https://www.ti.com/product/SN74HC74)
+ist funktionsverwandt, aber elektrisch anders.
+
+### 5.0.7 Ein Register, ein Program Counter, ein RAM
+
+Ein Register mit Ladefreigabe besteht funktional aus
+einem MUX und DFF pro Bit. Bei load=0 wird Q selbst
+als D-Eingang gewählt, bei load=1 der neue Datenwert.
+
+```mermaid
+flowchart LR
+  D["D"] --> M["MUX"]
+  L["load"] --> M
+  M --> FF["DFF"]
+  CLK["clk"] --> FF
+  FF --> Q["Q"]
+  Q --> M
+```
+
+Sechzehn parallele Elemente bilden das A- oder
+D-Register des Hack, fünfzehn das Adressregister PC.
+Ein programmierbarer Zähler hat zusätzlich einen
+Addierer (+1) und Multiplexer, die zwischen Halten,
+Inkrementieren, Laden und Reset wählen:
+
+```
+                 +1
+                 ↑
+ aktueller PC ───┴────► MUX ─► 15 DFF ─► neuer PC
+ Sprungziel ──────────► │
+ Null ─────────────────► │
+             Steuerung: Hold, Jump, Reset
+```
+
+Bei einer Blockade verändert sich PC nicht; nach
+der nächsten vollständig ausgeführten Instruktion
+erhält er normalerweise PC+1 modulo 32.768.
+Ein Sprung ersetzt PC durch die Adresse aus A.
+Viele adressierbare Register ergeben RAM: Ein
+Decoder selektiert das zu schreibende Wort, der
+Lesemultiplexer liefert das ausgewählte Wort.
+Praktisch verwenden wir eingebettete synchrone
+M10K-RAM-Blöcke statt 16.384 einzeln beschriebenen
+RAM-Registern. Instruktions-ROM hat im Atlas 32.768
+Worte ×16 Bit = 64 KiB und einen kontrollierten
+Host-Ladeport, der im normalen Gastbetrieb inaktiv
+bleibt.
+
+**Historischer Zusammenhang:** Die Aufteilung einer
+CPU in Datenpfad und Steuerwerk existierte vor
+einzelnen Mikroprozessorchips. Intel stellte 1971
+seinen programmierbaren 4004 für ein Rechnersystem
+aus vier Chips vor; der 8008 (1972) und 8080 (1974)
+erweiterten das Anwendungsfeld zu 8-Bit-Systemen,
+der 8086 (1978) brachte die 16-Bit-x86-Linie.
+Quellen: [Intel zum 4004](https://timeline.intel.com/1971/the-first-programmable-microprocessor%3A-the-4004),
+[Intel zum 8008](https://www.intel.com/content/www/us/en/history/virtual-vault/articles/the-8008.html),
+[Intel zum 8080](https://timeline.intel.com/1974/launching-a-classic%3A-the-8080),
+[Intels historische Prozessortabelle](https://www.intel.com/pressroom/kits/quickrefyr.htm).
+Nicht alle dieser CPUs besitzen dieselbe Architektur;
+Hack ist kein Nachbau des 8086. Die gemeinsame Idee
+ist, dass Maschinenbefehle Rechenweg und Datenbewegung
+steuern, statt für jede Anwendung neue Schaltungen
+zu verdrahten. Bereits IBM System/360 (1964) zeigte
+den Wert einer gemeinsamen programmseitigen Architektur
+über unterschiedliche Hardwaremodelle hinweg
+([Herstellerhistorie](https://www.ibm.com/history/system-360)).
+Entsprechend ist die Classic-Kompatibilität ein bewusstes
+Designziel des Atlas und kein zufälliger Nebeneffekt.
+
+### 5.0.8 Das Praktikum: echte RTL mit einem NAND-Modell vergleichen
+
+[Lab-Quelltext](labs/nand_to_alu.sv) und
+[Testbench](labs/tb_nand_to_alu.sv) sind ein eigenständiges
+Lernmodell, nicht Bestandteil des Boardbuilds. Sie bilden
+alle kombinatorischen ALU-Stufen mit NANDs nach. Das
+16-Bit-Resultat sowie zr/ng werden gegen die reale,
+kompaktere `hack_alu`-Instanz verglichen. Das
+Registermodell wird separat mit Clock, Reset und load
+getestet.
+
+Vom Repository-Root aus unter Linux/Windows mit einer
+installierten Icarus-Verilog-Toolchain:
+
+```sh
+iverilog -g2005-sv -s tb_nand_to_alu -o atlas-lab.vvp Hardware/hack_cpu.sv Doc/labs/nand_to_alu.sv Doc/labs/tb_nand_to_alu.sv
+vvp atlas-lab.vvp
+```
+
+Beobachtet: **9.238 vollständige Vergleiche PASS**
+(16 Gatter-/Volladdierer-Eingangstupel,
+64 Steuerkombinationen ×12×12 Operanden,
+6 Registerprüfungen). Die originale CPU-Referenzsuite
+prüft zusätzlich dokumentierte ALU-Funktionen und
+Instruktionssemantik. Das Lab zeigt funktionale
+Äquivalenz auf ausgewählten Testvektoren, keine
+elektrische Äquivalenz jedes Transistors und keinen
+formalen Beweis aller 2³² Operandenpaare.
+
+**Übung:** Ändere ausschließlich die Laborkopie so,
+dass der letzte NAND im XOR irrtümlich ein AND ist.
+Der Test muss nun fehlschlagen. Stelle den ursprünglichen
+Zustand wieder her. In einer späteren Übung kannst du
+einen Breakpoint der [Classic Runtime](../Software/simulator/Atlas-16-Classic-Runtime-0.1.html)
+benutzen, um A, D, PC bei einem Maschinenbefehl
+zu beobachten. So unterscheiden wir Gatterfunktion
+und Instruktionsverhalten.
+
 
 ## 5.1 Wiederholung: Was macht die Hack-CPU?
 
@@ -672,7 +1276,7 @@ Bits 14–0: 15-bit Wert
 Effekt: A ← Wert
 ```
 
-Beispiel: `@42` → binär `000000000101010` → A = 42
+Beispiel: `@42` → binär `0000000000101010` → A = 42
 
 ### C-Instruction
 
@@ -699,19 +1303,25 @@ Sie nimmt zwei 16-bit Operanden x und y sowie 6 Steuerbits
 (zx, nx, zy, ny, f, no) und berechnet daraus eine Ausgabe:
 
 | zx | nx | zy | ny | f | no | Funktion |
-|----|----|----|----|---|----|----------|
-|  1 |  0 |  1 |  0 | 1 |  0 | 0        |
-|  1 |  1 |  1 |  1 | 1 |  1 | 1        |
-|  1 |  1 |  1 |  0 | 1 |  0 | -1       |
-|  0 |  0 |  1 |  1 | 0 |  0 | x        |
-|  1 |  1 |  0 |  0 | 0 |  0 | y        |
-|  0 |  0 |  1 |  1 | 0 |  1 | !x       |
-|  0 |  1 |  1 |  1 | 1 |  1 | -x       |
-|  0 |  1 |  1 |  1 | 1 |  0 | x-1      |
-|  0 |  0 |  0 |  1 | 1 |  1 | x+y      |
-|  0 |  1 |  0 |  0 | 1 |  1 | x-y      |
-|  0 |  0 |  0 |  1 | 0 |  0 | x&y      |
-|  0 |  1 |  0 |  1 | 0 |  1 | x\|y     |
+|---:|---:|---:|---:|---:|---:|---|
+| 1 | 0 | 1 | 0 | 1 | 0 | 0 |
+| 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+| 1 | 1 | 1 | 0 | 1 | 0 | −1 |
+| 0 | 0 | 1 | 1 | 0 | 0 | x |
+| 1 | 1 | 0 | 0 | 0 | 0 | y |
+| 0 | 0 | 1 | 1 | 0 | 1 | NOT x |
+| 1 | 1 | 0 | 0 | 0 | 1 | NOT y |
+| 0 | 0 | 1 | 1 | 1 | 1 | −x |
+| 1 | 1 | 0 | 0 | 1 | 1 | −y |
+| 0 | 1 | 1 | 1 | 1 | 1 | x+1 |
+| 1 | 1 | 0 | 1 | 1 | 1 | y+1 |
+| 0 | 0 | 1 | 1 | 1 | 0 | x−1 |
+| 1 | 1 | 0 | 0 | 1 | 0 | y−1 |
+| 0 | 0 | 0 | 0 | 1 | 0 | x+y |
+| 0 | 1 | 0 | 0 | 1 | 1 | x−y |
+| 0 | 0 | 0 | 1 | 1 | 1 | y−x |
+| 0 | 0 | 0 | 0 | 0 | 0 | x AND y |
+| 0 | 1 | 0 | 1 | 0 | 1 | x OR y |
 
 → Vollständige Tabelle in [N2T] Kapitel 2, Abschnitt 2.2.
 
@@ -730,6 +1340,172 @@ graph LR
     NO --> ZR["zr = (out==0)"]
     NO --> NG["ng = out[15]"]
 ```
+
+### 5.2.1 Die ALU-Stufen am konkreten Signal
+
+Die echte [hack_alu](../Hardware/hack_cpu.sv) arbeitet
+ohne eigene Taktleitung. Ihre Eingänge x und y sind
+16 Bit breit, comp ist ein 6-Bit-Vektor.
+Die Zuweisung
+`assign {zx, nx, zy, ny, f, no} = comp;`
+zerlegt comp[5:0] in sechs Leitungen. Das ist keine
+Softwareliste: sechzehn Datenleitungen pro Operand
+und die Steuerleitungen existieren parallel.
+
+Beispiel x=D=21 (0x0015), y=A=21, comp=000010
+(addieren):
+
+| Leitung | Wert | Erklärung |
+|---|---|---|
+| x1 | 0x0015 | zx=0, x bleibt |
+| x2 | 0x0015 | nx=0, keine Invertierung |
+| y1 | 0x0015 | zy=0, y bleibt |
+| y2 | 0x0015 | ny=0, keine Invertierung |
+| fout | 0x002A | f=1, Summe 42 |
+| pre_out | 0x002A | no=0 |
+| zr/ng | 0 / 0 | nicht null, Vorzeichenbit null |
+
+Subtraktion benötigt keinen eigenständigen Subtrahierer.
+Beispielsweise comp=010011 für x−y:
+x2=NOT x, y2=y, fout=(~x+y) modulo 65536,
+pre_out=NOT fout. Mit ~x=−x−1 gilt
+~(~x+y)=−(−x−1+y)−1=x−y. Beispiel x=21, y=42
+liefert 0xFFEB, als Zweierkomplement −21,
+also zr=0 und ng=1. Das ALU-Flag ng ist das
+höchste Bit, kein separater Overflow-Indikator.
+
+Die 18 dokumentierten Logikfunktionen der Tabelle
+sind eine Auswahl aus den 64 möglichen Steuerworten.
+Der Assembler legt das a-Bit zusätzlich fest,
+separat von comp[5:0]. Die beiden Rechenpfade
+ADD und AND und die MUXe reichen damit aus;
+die Auswahl vermeidet eine komplexe Befehlsdekodierung
+in der ALU selbst. Die eigentliche Addition wird in
+der Hardwarebeschreibung als `+` formuliert,
+während das vorstehende NAND-Labor die funktionale
+Struktur offenlegt.
+
+### 5.2.2 Der Datenpfad der tatsächlichen CPU
+
+```mermaid
+flowchart TB
+  ROM["ROM: 16-Bit-Instruktion"] --> DEC["Decoder: A / C, a, comp, dest, jump"]
+  AR["A-Register: 16 Bit"] --> AM["A oder M – MUX"]
+  AR --> ADDR["Low 15 Bits – Datenadresse"]
+  ADDR --> MEM["RAM / Screen / MMIO"]
+  MEM --> AM
+  DR["D-Register: 16 Bit"] --> X["x"]
+  AM --> Y["y"]
+  X --> ALU["hack_alu"]
+  Y --> ALU
+  DEC --> ALU
+  ALU --> OUT["16-Bit-Resultat"]
+  OUT --> W["Ziel-MUXe / Store beim retire"]
+  W --> AR
+  W --> DR
+  W --> MEM
+  ALU --> FLAGS["zr/ng"]
+  FLAGS --> J["Sprungdecoder"]
+  DEC --> J
+  AR --> J
+  J --> PC["PC: 15 Bit, +1 / Sprung"]
+  DEC --> W
+  PC --> ROM
+```
+
+Der MUX für den PC benutzt das alte A-Register.
+Bei einer A-Instruktion kommt die neue A-Belegung
+direkt aus instruction[14:0]. Bei einer C-Instruktion
+legt dest fest, ob A, D und/oder M die ALU-Ausgabe
+übernehmen. Die in der RTL definierten Netze
+`next_a`, `next_d`, `next_pc` beschreiben den
+Zustand nach Abschluss desselben Befehls; ein
+`always_ff` übernimmt sie bei der nächsten
+zuständigen Flanke.
+
+Für eine C-Instruktion sind die Sprungbits keine
+Adresse, sondern eine Bedingungsmaske: JGT erfordert
+!ng && !zr, JEQ erfordert zr, JLT erfordert ng;
+ein unbedingt gewählter Sprung ignoriert beide.
+Der Sprungdecoder ist kombinatorisch; der PC
+verändert sich dennoch erst an der Flanke.
+
+#### Ein vollständiges Programm verfolgen
+
+```asm
+@21
+D=A
+@21
+D=D+A
+@0
+M=D
+```
+
+| PC vor Retire | Instruktion | Maschinenwort | A danach | D danach | RAM[0] |
+|---:|---|---|---:|---:|---:|
+| 0 | @21 | 0x0015 | 21 | 0 | 0* |
+| 1 | D=A | 0xEC10 | 21 | 21 | 0* |
+| 2 | @21 | 0x0015 | 21 | 21 | 0* |
+| 3 | D=D+A | 0xE090 | 21 | 42 | 0* |
+| 4 | @0 | 0x0000 | 0 | 42 | 0* |
+| 5 | M=D | 0xE308 | 0 | 42 | 42 |
+
+* Die Tabelle startet in einer bewusst genullten
+  Simulationsfixture. Physisch ist der RAM nach Reset
+  nicht pauschal null. Für diesen Programmablauf
+  spielt der alte RAM[0]-Wert keine Rolle.
+
+Bei `D=D+A` (0xE090) sind die Bits:
+111 | 0 | 000010 | 010 | 000. Also C-Befehl,
+zweiter Operand A, ADD, Ziel D, kein Sprung.
+Beim Befehl `M=D` ist die Zielmaske 001; die
+Schreibfreigabe wird aus `retire && mem_write_intent`
+gebildet. Der in Kapitel 4 beschriebene Multiplexer
+und die Flipflops reichen aus, die ganze
+Maschineninstruktion nachzuvollziehen.
+
+**Übung:** Vor einer C-Instruktion sei A=100 und D=42.
+`AM=D;JMP` speichert 42 in RAM[100], setzt A=42 und
+springt nach PC=100, nicht nach 42. Grund: Adresse
+und Sprungziel verwenden das alte A, die neuen
+Zielregister übernehmen erst an der Flanke den
+Ausgabewert. Das ist besonders wichtig bei der
+Kompatibilitätsprüfung.
+
+### 5.2.3 FETCH, EXECUTE und Hold: der Übergang zu echter Hardware
+
+Im Top-Level werden `SYNC_ROM=1`, `STALLABLE=1` und
+`IRQ_EXT=1` für die CPU-Instanz gewählt. Classic-Modus
+inhibiert die IRQ-Erweiterung. Die Instruktions-ROM
+[liest synchron](../Hardware/hack_rom.sv): Ein anliegender
+PC wird erst an der Flanke in einen Instruktionswert
+übersetzt. Analog liest der synchron konfigurierte
+[hack_ram](../Hardware/hack_ram.sv) die schon stabile
+Adresse A. Die CPU hat deshalb die zusätzlichen
+FETCH-/EXECUTE-Phasen.
+
+| Phase vor Flanke | Hold | Aktion |
+|---|---:|---|
+| FETCH | 0 | ROM und lokaler RAM lesen; Übergang zu EXECUTE |
+| EXECUTE | 0 | Instruktion vollständig übernehmen, ggf. Store; FETCH |
+| FETCH | 1 | Phasenzustand/Register halten |
+| EXECUTE | 1 | kein Retire, kein Store, Register und Phase halten |
+
+Bei einer externen Transaktion hält der Controller
+den passenden gelesenen M-Wert bis Retire. Die ALU bleibt
+kombinatorisch; die CPU führt nicht erneut einen
+Schreibpuls aus, solange sie blockiert ist. Die
+extra Flipflop-Zustände `saved_a`, `saved_d`,
+`saved_pc` und `context_valid` werden nur in der
+IRQ-Erweiterung verwendet; die eigentliche Hack-ALU
+hat sich dadurch nicht verändert. Zur präzisen
+IRQ-Eintritts- und Rückkehrsemantik siehe Kapitel 16.4.
+
+Damit verstehen wir, warum der Atlas keinen komplett
+neuen Prozessor brauchte, um große Speicher und Geräte
+anzubinden: Der sichtbare Befehlsvertrag bleibt stabil,
+die internen Zeit- und Busverträge werden erweitert.
+
 
 ## 5.3 SystemVerilog-Implementierung
 
