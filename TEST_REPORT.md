@@ -868,3 +868,18 @@ Host model only; no new MMIO, native execution or hardware proof.
 
 Regression: 10 AtlasFS host tests, 15 directory-cache/page oracle
 scenarios and both native shell ROM functional boots PASS.
+
+## 2026-12-27 M6p2 — actual ATX guest assembly
+RED prior build rejects program profile. GREEN
+`python3 Tools/test_atlas_program_guest.py` 196 cases PASS on the
+actual assembled 10511-word ROM, including all operations, signed and
+wrapping math, repeat local isolation, malformed unreachable code,
+max image/stack/output/budget, precondition and fault publication,
+guarded reads and writes. Prior 9385-word shell-dir ROM byte-identical.
+`python3 Tools/test_atlas_program_rtl.py` same 196 cases PASS on
+actual hack_cpu RTL, 1,005,902 retired instructions with behavioral
+ROM/RAM, test-only reset trampoline and address assertions.
+No vendor-memory or full-top physical timing claim; no live I/O.
+
+Regression: nine ATX host-model tests, 15 directory-cache/page oracle
+scenarios and both native shell ROM functional boots PASS.

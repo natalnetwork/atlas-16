@@ -162,3 +162,9 @@ Genaue Bitdefinitionen und Besitzvertrag: Doc/HPS_STORAGE_PLAN.md.
 Classic liest 0 und ignoriert Writes; CPU-/Board-/Modusreset disarmt
 die Sitzung. 0x6487..0x6FFF bleiben reserviert. 190 Register,
 147 Symbole; alter Assembler-Symbolhash weiterhin unverändert.
+
+Opt-in ATX1 program ROM only: RAM9216 trusted return PC; 9217
+status; 9218..9220 result/output count/step count; 9221..9279
+private scratch/reserved; 9280..9343 operand stack; 9344..9407
+locals; 9408..9663 private ASCII output words. Unreserved application
+RAM starts at 9664. Prior ROM profiles and hardware MMIO unchanged.

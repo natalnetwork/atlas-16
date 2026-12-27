@@ -205,3 +205,7 @@ separately after diagnostic gate.
 M6p1: ATX1 reference contract tested; actual guest validator/interpreter,
 verified RUN dispatch, native RTL and runtime acceptance are open.
 No physical DDR permission follows from a host program test.
+
+M6p2: ATX1 guest validator/interpreter CPU RTL gate passed. RUN
+dispatch through real verified filesystem, full-top and runtime
+integration still open. No physical RAM access or timing conclusion.

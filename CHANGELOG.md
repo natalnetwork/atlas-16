@@ -286,3 +286,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - M6p1: add ATX1 versioned fixed instruction format and reference model
   with strict parser, bounded private execution and buffered output.
+
+- M6p2: native optional ATX1 guest interpreter, independent CPU
+  oracle and actual CPU RTL fixture; shell RUN pending.

@@ -87,3 +87,17 @@ output validity/capacity. No instruction executes after a fault.
 - Subsequent BASIC can target the format or a later explicitly versioned
   extension. A bytecode compiler, file writes and native ROM loading
   are separate work.
+
+## M6p2 guest implementation status
+
+The optional `--program` ROM appends `Software/os/atx.asm` to the
+unchanged shell-dir ROM. Trusted entry ATX_RUN consumes filesystem
+status 12 (verified data), size RAM131 and staging RAM4096..6143.
+RAM9216 is a trusted caller return PC, not an ATX-controlled address.
+Status/result/count/step count are RAM9217..9220, workspace ends at
+9663. Only status 1 publishes the buffered output and result; failures
+2..6 correspond in order to FORMAT, STACK, PC, BUDGET, OUTPUT.
+Full opcode validation before execution and bounded memory passed
+196 host CPU-oracle and real CPU RTL cases. Caller must keep staging
+immutable during execution. Native shell dispatch/verified RUN and
+full board simulation remain M6p3.

@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False):
+    shell_dir = shell_dir or program
     shell_fs = shell_fs or shell_dir
     shell = shell or shell_fs
     console = console or shell
@@ -200,6 +201,8 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             dir_source=(ROOT/"Software/os/shell_dir.asm").read_text()
             dir_source=dir_source.replace("{{SHELL_DIR_HIGH_BYTE}}","\n".join(dir_high)).replace("{{SHELL_DIR_RESPONSES}}",dir_responses)
             source += "\n"+dir_source
+    if program:
+        source += "\n" + (ROOT / "Software/os/atx.asm").read_text()
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)
@@ -226,5 +229,6 @@ if __name__ == "__main__":
     cli.add_argument("--shell", action="store_true", help="include native basic command shell (implies console)")
     cli.add_argument("--shell-fs", action="store_true", help="include native MOUNT/TYPE commands (implies shell)")
     cli.add_argument("--shell-dir", action="store_true", help="include native paginated DIR/MORE (implies shell-fs)")
+    cli.add_argument("--program", action="store_true", help="include native ATX1 interpreter entry (not yet shell-dispatched)")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program), sort_keys=True))

@@ -574,3 +574,44 @@ full 256-entry cache, empty, page transitions, cache failure, banner/
 inactive preservation; MOUNT/TYPE ROM byte-identical and prior
 directory/shell filesystem oracle regressions PASS. Read-only
 native shell foundation usable in simulation, not physical boot.
+
+## Optional M6p2 ATX1 interpreted program engine
+
+    python3 Tools/build_atlas_os_boot.py --program build/atlas-program
+    python3 Tools/test_atlas_program_guest.py
+    python3 Tools/test_atlas_program_rtl.py
+
+This opt-in profile appends the native interpreter to the complete,
+byte-identical 9385-word shell-dir ROM (10511 words total). No RUN
+command or automatic launch exists yet. The kernel caller will be
+responsible for serialized ownership of the verified AtlasFS file
+staging buffer and trusted return address. Entry ATX_RUN checks file
+status 12, length, entire little-endian ATX1 header/code before
+executing. The interpreter is real Hack assembly; no host program
+execution, MMIO or data RAM execution.
+
+| RAM word(s) | Program-profile-only use |
+|---|---|
+| 9216 | trusted kernel return PC |
+| 9217 | status 0 running, 1 successful HALT, 2 format, 3 stack, 4 PC, 5 budget, 6 output |
+| 9218..9220 | result, output byte count, ATX steps (zero on error) |
+| 9221..9279 | private interpreter scratch/reserved |
+| 9280..9343 | 64-word stack |
+| 9344..9407 | 64 zero-initialized private locals |
+| 9408..9663 | 256 buffered ASCII bytes, one byte per word |
+| 9664..16383 | unreserved application RAM |
+
+A fault returns status with zero result, output count and steps;
+private memory is not published. Only HALT with exactly one stack
+value sets success after the result fields are written. Local storage,
+stack depth and output length reset at every invocation. Full static
+validation includes unreachable operands and uses bounded absolute
+instruction indices. PUTC only stages LF/printable ASCII, and no
+kernel MMIO can be addressed. See Spec/atlas_program_v1.md.
+
+M6p2 verification: host reference and independent Hack CPU instruction
+oracle agree for 196 actual assembled guest cases with guarded
+memory accesses. The same cases executed on real hack_cpu RTL with
+behavioral ROM/RAM and a test-only reset trampoline: 1,005,902 retired
+instructions, PASS. No real full top/physical board acceptance or
+shell RUN integration; those are next.

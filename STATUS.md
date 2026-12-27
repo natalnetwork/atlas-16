@@ -656,3 +656,11 @@ This is a host specification/model, no guest or physical execution.
 Next: guest-native ATX1 validator/interpreter in an opt-in ROM profile,
 then RUN in the existing verified file shell. HPS DDR remains gated
 on active bitstream and real physical diagnostics.
+
+## 2026-12-27 — M6p2: native ATX1 guest interpreter
+Opt-in program profile appends actual Hack assembly to byte-identical
+shell-dir ROM; 10511 words total. Full validation before execution,
+bounded stack/locals/output, precise fault publication. Independent
+Hack instruction oracle and real CPU RTL (behavioral RAM/ROM)
+196 cases PASS, 1,005,902 RTL retired instructions. Shell RUN dispatch
+and full-top simulation next; no hardware claim.

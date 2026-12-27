@@ -193,3 +193,11 @@ stack/locals/output have explicit bounds. No direct MMIO/host/device
 calls. The reference model is independent of the future native
 interpreter. The shell can publish an application's buffered text and
 return value only on verified HALT. See Spec/atlas_program_v1.md.
+
+M6p2 implements the ATX1 contract in native Hack assembly as an
+opt-in ROM suffix. Trusted caller owns immutable verified staging
+and continuation; program workspace is 9216..9663 only. Result
+metadata are published after HALT, with output staged privately
+until success; no MMIO or host address can be computed by ATX code.
+Actual CPU RTL and independent oracle tested separately. The next
+integration is the serialized RUN command.

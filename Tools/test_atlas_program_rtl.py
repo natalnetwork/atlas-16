@@ -1,0 +1,45 @@
+"""Run actual assembled ATX1 guest on the real CPU RTL and bounded RAM fixture."""
+from pathlib import Path
+import tempfile, struct, shutil, subprocess
+from build_atlas_os_boot import build_boot
+from hackasm import first_pass
+from atlas_program import run, ProgramError
+from test_atlas_program_guest import program_cases, STATUS
+from test_atlas_program import image
+ROOT=Path(__file__).resolve().parents[1]
+def main():
+    iverilog=ROOT.parent/"toolchain/iverilog/usr"
+    if iverilog.exists():
+        libs=iverilog/"lib/x86_64-linux-gnu/ivl"
+        cc=[str(iverilog/"bin/iverilog"),"-B",str(libs)]
+        vm=[str(iverilog/"bin/vvp"),"-M",str(libs)]
+    else:
+        cc=[shutil.which("iverilog")];vm=[shutil.which("vvp")]
+        if not cc[0] or not vm[0]:raise SystemExit("Install Icarus Verilog")
+    with tempfile.TemporaryDirectory() as work:
+        p=Path(work);build_boot(p,program=True)
+        words=[int(line,16) for line in (p/"atlas_boot.hex").read_text().splitlines()]
+        labels=first_pass((p/"atlas_boot.asm").read_text().splitlines())
+        words[0:2]=[labels["ATX_RUN"],0xea87] # test reset trampoline @ATX_RUN; 0;JMP
+        (p/"rtl-rom.hex").write_text("".join(f"{word:04x}\n" for word in words+[0]*(32768-len(words))))
+        valid=image([(1,7),(0,0)])
+        cases=[(raw,len(raw),12) for raw in program_cases()]
+        cases += [(b"",n,12) for n in (0,15,4097,32768,65535)]
+        cases += [(valid,len(valid),s) for s in (0,9,11,13)]
+        cases += [(image([(15,63),(0,0)]),24,12)]
+        with (p/"atx.vec").open("w") as out:
+            out.write(f"{len(cases)}\n")
+            for raw,size,status in cases:
+                raw_words=raw[:4096];raw_words+=b"\x00"*(len(raw_words)%2)
+                data=struct.unpack(f"<{len(raw_words)//2}H",raw_words)
+                try:
+                    if size!=len(raw) or status!=12:raise ProgramError("ATX_FORMAT")
+                    result=run(raw);expected=(1,result.value,len(result.output),result.steps);output=result.output
+                except ProgramError as exc:
+                    expected=(STATUS[exc.code],0,0,0);output=b""
+                out.write(" ".join(map(str,(status,size,len(data),*expected)))+"\n")
+                out.write(" ".join(f"{word:04x}" for word in data)+"\n")
+                out.write(" ".join(f"{byte:04x}" for byte in output)+"\n")
+        subprocess.run(cc+["-g2005-sv","-s","tb_atx_guest","-o",str(p/"tb"),str(ROOT/"Hardware/hack_cpu.sv"),str(ROOT/"Hardware/tb_atx_guest.sv")],check=True)
+        subprocess.run(vm+[str(p/"tb"),f"+rom={p/'rtl-rom.hex'}",f"+fixture={p/'atx.vec'}",f"+return_pc={labels['KEY_POLL']}"],check=True,timeout=120)
+if __name__=="__main__":main()

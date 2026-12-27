@@ -77,3 +77,8 @@ guest-requested file path or resize.
   from data RAM. Use bounded private resources and transactional
   buffered text; reserve guest workspace only in a new opt-in ROM
   profile. Keep AtlasFS v1 unchanged and read-only; no new HW opcodes.
+
+- M6p2: append the native ATX interpreter only in the opt-in program
+  ROM profile; preserve previous shell-dir image byte-for-byte.
+  Use explicit trusted continuation and status, with no executable
+  data RAM and no shell dispatch until M6p3.
