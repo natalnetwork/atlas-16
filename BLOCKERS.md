@@ -347,3 +347,8 @@ completion, so no complete local NE2000 transmitter yet.
 Compose stage/ticket and cancellation, then combined RX/TX,
 offline host endpoint, Atlas address/global IRQ; future HPS
 session identity across shared reset. No physical timing release.
+
+M6n1c4c2 local standalone TX lifecycle verified; actual RX writer
+still in a separate RX-only frontend. Need combined RX/TX
+contention and real offline host endpoint, future session
+identity, Atlas address/global IRQ route and board timing.

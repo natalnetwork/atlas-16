@@ -6890,10 +6890,53 @@ und einem kontrollierten internen Kopier-/Abschluss-Peer;
 ein absichtlich auf drei Bits verkleinerter Zähler erreicht
 sämtliche sieben Tickets samt Sättigung. Falsche, zu frühe
 und veraltete Abschlüsse haben keine Registerwirkung.
-Die tatsächliche Snapshot-Schaltung muss noch mit diesen
-Berichts- und Abschlussports verbunden werden. Erst dann
-ist der lokale Sende-Lebenszyklus geschlossen; HPS-Transport
-und echte Ethernet-Übertragung bleiben weiterhin offen.
+Der [TX-Verbund](../Hardware/atlas_ne2000_tx_frontend.sv)
+verbindet diese Ports nun mit der echten privaten
+Snapshot-Schaltung. Das Kopierergebnis wird zuerst intern
+als Bericht zur passenden Auftragsnummer verarbeitet.
+Erst nach erfolgreicher Scharfschaltung darf der lokale
+Verbraucher den Frame, die Länge und das Ticket sehen.
+Ein Lesefehler im Kopierer meldet stattdessen ABT/TXE;
+die unvollständigen Bytes und das Ticket werden nicht
+als gültige Kopie angeboten.
+
+```mermaid
+flowchart LR
+  A["Gast: TXP"] --> B["Paket-SRAM reserviert"]
+  B --> C["Privater Kopierer"]
+  C --> D["Freigabe der SRAM-Lease"]
+  D --> E["Interner Bericht mit Ticket"]
+  E -->|Erfolg| F["Ticket und immutable Bytes sichtbar"]
+  E -->|Fehler| X["TSR.ABT / ISR.TXE"]
+  F --> G["Optional: Kopie freigeben"]
+  F --> H["Späterer passender Abschluss"]
+  G --> H
+  H --> I["Tatsächlicher Gast-Sendestatus"]
+```
+
+Dieser Ablauf erlaubt dem Gast und RX, den gemeinsamen
+Paket-SRAM nach der Freigabe wieder zu benutzen. Der
+Verbraucher kann die privaten Bytes zwischenlagern und
+die Kopie freigeben, bevor später das passende
+Abschlussticket eintrifft. Ein zeitgleich angenommener
+STOP hat Vorrang; ein ungültiges, veraltetes oder zu
+frühes Abschlussticket ändert keinen Gaststatus. Beim
+wirklich angenommenen Abschluss erlischt auch die
+Sichtbarkeit einer noch gehaltenen Kopie.
+
+Die [Verbundtests](../Hardware/tb_ne2000_tx_frontend.sv)
+prüfen zehn vollständige Kopierfälle mit 287.409
+Bedingungen. Zusätzlich erzwingt die
+[Fehlerinjektion](../Tools/test_ne2000_tx_frontend.py)
+einen Antwortfehler an der tatsächlichen Kopierschnittstelle:
+49.277 Prüfungen, einschließlich des gesamten NIC-SRAM,
+bestätigen TXE ohne freigegebene Teilkopie.
+
+Der lokale Sende-Lebenszyklus ist damit für den
+implementierten Teilumfang geschlossen. Die gemeinsame
+Komposition mit dem vollständigen RX-Schreiber, der
+HPS-Transport und die physische Ethernet-Übertragung
+sind weiterhin offen.
 
 ### 18.4 Wie ein Frame in den Ring gelangt
 

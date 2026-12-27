@@ -236,3 +236,12 @@ report. Copy-failure TXE is not external send completion.
 Serialize register mutation with guest accepts and SRAM ownership,
 not held responses: a registered read can return its old value
 while a later status event updates the real register bank.
+
+### M6n1c4c2 — distinguish raw copy completion from exposed ticket
+Offer stage result to actual probe before exposing immutable
+payload. Do not let eager ready discard unreported stage.
+Matching report arms the later completion; local copy failure
+is a guest TXE without host ticket/payload exposure. Cancel
+and accepted completion invalidate read/result handshakes
+on the same edge; pending ticket may survive private result
+release until later matching completion.

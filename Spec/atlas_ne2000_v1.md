@@ -983,3 +983,46 @@ host transmit, or global MMIO/IRQ allocation. Next wire the
 actual stage success/failure to report, publish ticket with
 successful immutable data, accept matching consumer completion,
 and invalidate old exposed data on cancellation/completion.
+
+## M6n1c4c2: actual local TX lifecycle through immutable snapshot
+
+The TX frontend now connects the actual snapshot-stage result
+to the probe report channel for its still-pending ticket. A
+complete stage with result 1 reports success; any other stage
+result reports local failure. The report is offered only while
+pending, unarmed and not canceled. A guest request accepted at
+the first free SRAM edge (especially STOP/reset) wins; a held
+CPU response does not prevent the report. An early matching host
+completion on the report edge is consumed but not accepted.
+
+Only after the probe arms the pending ticket does the successful
+private snapshot become externally visible (result_valid,
+result=1, length, result_ticket, indexed read port). The public
+ticket is zero outside a valid result. Consumer ready while the
+raw result waits for its report must not discard that result.
+A successful copy is not send completion. Consumer can release
+private bytes, save its 64-bit ticket and complete later. Or a
+matching accepted completion can discard an already held
+snapshot. Wrong/stale/early completion offers are consumed
+without state mutation on a free status edge; no host result
+becomes a guest event until valid armed match.
+
+Accepted completion and actual legal STOP/reset take priority
+over result consumption and read acceptance/pulses on that edge.
+The stage discards any held result independent of consumer
+readiness. Response-error copy failure is reported internally
+as ABT/TXE, never exposed as a payload or ticket. Shared reset
+invalidates both producer and consumer session, resets the
+sequence, and never authorizes reuse of a stale external
+completion from a previous hardware session. A future endpoint
+must carry a distinct session identity, or be provably reset and
+drained together. Local completion source must hold valid and
+ticket independently of result_valid (no combinational loop);
+it must actually consume/copy frame bytes before reporting
+success. No PHY, host networking, CPU MMIO or global IRQ route.
+
+This closes the local supported standalone TX lifecycle. The
+raw RX lease on this TX frontend remains a trusted internal
+interface; the production RX-only frontend still uses a
+TX-disabled probe. Composition of actual RX stage and writer
+with this TX frontend is next.

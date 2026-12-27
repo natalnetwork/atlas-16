@@ -273,3 +273,11 @@ TXE, completion channel accepts stale/early offers without
 mutation, cancel exposed data on actual STOP/reset/accepted
 completion. Then combine RX writer with TX frontend and offline
 endpoint. Preserve 64-bit token and separate future session ID.
+
+M6n1c4c2 local standalone TX lifecycle verified.
+Next M6n1d: combine real RX stage/writer with TX frontend
+under same actual NIC SRAM/registers, retain default RX-only
+configuration, verify concurrent staging/claims, CPU polling,
+TX snapshot exposure/consumer wait vs RX writer, shared
+reset/STOP and bounded arbitration. Then offline host endpoint,
+MMIO/IRQ mapping and physical fit/timing.

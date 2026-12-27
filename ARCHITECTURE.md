@@ -405,3 +405,13 @@ status edge excludes guest accepts and owners, but not frozen
 CPU response, so polling cannot indefinitely block completion.
 Consume mismatches without mutation; no copy-release success.
 Snapshot wrapper ports tied off until next integrated step.
+
+### M6n1c4c2 — actual closed local TX lifecycle
+Raw stage report offers associated pending ticket only before
+arming; successful report exposes result and indexed bytes on
+later edge. Stage waits for report regardless of consumer ready.
+Local report failure publishes TXE and discards private result.
+Completion uses separate matching ticket, and accepted completion
+or actual legal guest cancel suppresses result/read on that edge.
+Consumer can release result before send completion. Raw RX lease
+retained for next real RX/TX composition, no external endpoint.

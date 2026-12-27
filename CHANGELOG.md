@@ -430,3 +430,11 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   independent ISR/IRQ mask/W1C, canceled/stale rejection.
 - Status can proceed alongside a frozen guest response;
   accepted guest command and SRAM owners take priority.
+
+### M6n1c4c2 — close local TX lifecycle
+- Actual immutable copy reports matching ticket to probe before
+  consumer exposure. Eager ready cannot drop unreported copy.
+- Successful matched completion, local-copy failure and legal
+  cancellation publish actual guest state or discard snapshot.
+- Verify standalone TX guest status, byte error and full SRAM
+  independently of host/network hardware.

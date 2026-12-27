@@ -1,5 +1,5 @@
 // MIT — offline guest-port TX snapshot composition; no wire transmission,
-// host endpoint, Atlas MMIO or send completion. Raw RX lease remains
+// host endpoint or Atlas MMIO. Raw RX lease remains
 // available for future composed RX writer, not for untrusted host access.
 module atlas_ne2000_tx_frontend #(
     parameter [47:0] MAC = 48'h024154160001
@@ -43,9 +43,14 @@ module atlas_ne2000_tx_frontend #(
     input logic read_req,
     input logic [15:0] read_index,
     output logic read_ready,read_valid,read_error,
-    output logic [7:0] read_byte
+    output logic [7:0] read_byte,
+    output logic [63:0] result_ticket,
+    input logic complete_valid,complete_ok,
+    input logic [63:0] complete_ticket,
+    output logic complete_ready,complete_accepted
 );
-    wire tx_reserved,tx_pending,tx_cancel_now;
+    wire tx_reserved,tx_pending,tx_cancel_now,tx_armed;
+    wire [63:0] tx_ticket;
     wire [7:0] tx_tpsr,tx_rdata;
     wire [15:0] tx_tbcr,tx_addr;
     wire tx_begin_valid,tx_begin_ready,tx_end_valid,tx_end_ready,tx_owned;
@@ -54,11 +59,18 @@ module atlas_ne2000_tx_frontend #(
     wire [1:0] stage_result;
     wire [15:0] stage_len;
     wire [7:0] stage_byte;
+    wire tx_snapshot_valid=stage_result_valid&&tx_pending&&!tx_armed&&!tx_cancel_now&&!rst;
     // Launch exactly once because the stage leaves IDLE on the first
     // reserved edge and the reservation clears before RESULT. Admission
     // requires an idle stage, and CPU response drain is independent of
     // stage/consumer readiness. No pre-claim timeout can strand a lease.
-    wire live_result=tx_pending&&!tx_cancel_now&&!rst;
+    // Do not release an unreported stage on consumer ready. A matching
+    // success report arms on its own edge; a failed copy reports TXE
+    // internally and pending clears. On cancellation/completion all
+    // external snapshot handshakes are suppressed on that edge.
+    wire keep_stage=tx_pending&&!tx_cancel_now&&!complete_accepted&&!rst;
+    wire live_result=keep_stage&&tx_armed;
+    assign result_ticket=result_valid?tx_ticket:64'b0;
     assign result_valid=live_result&&stage_result_valid;
     assign result=result_valid?stage_result:2'b0;
     assign frame_len=result_valid?stage_len:16'b0;
@@ -79,10 +91,10 @@ module atlas_ne2000_tx_frontend #(
         .frame_fault_valid(frame_fault_valid),.frame_fault_kind(frame_fault_kind),.frame_fault_ready(frame_fault_ready),.rx_pstart(rx_pstart),
         .rx_pstop(rx_pstop),.rx_bnry(rx_bnry),.rx_curr(rx_curr),.rx_station_mac(rx_station_mac),
         .rx_allow_broadcast(rx_allow_broadcast),.rx_monitor(rx_monitor),.rx_started(rx_started),
-        .tx_ticket(),.tx_armed(),.tx_snapshot_valid(1'b0),.tx_snapshot_ok(1'b0),
-        .tx_snapshot_ticket(64'b0),.tx_snapshot_ready(),.tx_snapshot_accepted(),
-        .tx_complete_valid(1'b0),.tx_complete_ok(1'b0),.tx_complete_ticket(64'b0),
-        .tx_complete_ready(),.tx_complete_accepted(),
+        .tx_ticket(tx_ticket),.tx_armed(tx_armed),.tx_snapshot_valid(tx_snapshot_valid),.tx_snapshot_ok(stage_result==2'd1),
+        .tx_snapshot_ticket(tx_ticket),.tx_snapshot_ready(),.tx_snapshot_accepted(),
+        .tx_complete_valid(complete_valid),.tx_complete_ok(complete_ok),.tx_complete_ticket(complete_ticket),
+        .tx_complete_ready(complete_ready),.tx_complete_accepted(complete_accepted),
         .tx_admit_ready(stage_start_ready),.tx_pending(tx_pending),.tx_cancel_now(tx_cancel_now),
         .tx_reserved(tx_reserved),.tx_tpsr(tx_tpsr),.tx_tbcr(tx_tbcr),
         .tx_begin_valid(tx_begin_valid),.tx_begin_ready(tx_begin_ready),
@@ -98,7 +110,7 @@ module atlas_ne2000_tx_frontend #(
         .frame_req_valid(tx_req_valid),.frame_req_write(),.frame_addr(tx_addr),.frame_wdata(),
         .frame_req_ready(tx_req_ready),.frame_rsp_valid(tx_rsp_valid),.frame_rsp_ready(tx_rsp_ready),
         .frame_rsp_error(tx_rsp_error),.frame_rdata(tx_rdata),
-        .result_valid(stage_result_valid),.result_ready(result_ready||!live_result),
+        .result_valid(stage_result_valid),.result_ready((result_ready&&result_valid)||!keep_stage),
         .result(stage_result),.frame_len(stage_len),
         .read_req(read_req&&live_result),.read_index(read_index),.read_ready(stage_read_ready),
         .read_valid(stage_read_valid),.read_error(stage_read_error),.read_byte(stage_byte));

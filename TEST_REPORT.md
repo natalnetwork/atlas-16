@@ -1560,3 +1560,43 @@ existing Icarus constant-select/unique-case warnings. Book
 232 local links, 41 basic Mermaid structures, 20 chapters.
 Actual snapshot frontend reports/completion still tied off.
 No Quartus, physical board, network or global MMIO/IRQ action.
+
+## 2026-12-27 — M6n1c4c2 local actual TX lifecycle
+
+`python3 Tools/test_ne2000_tx_frontend.py --iverilog-root <Icarus-root>`:
+10 complete actual copy cases, 287,409 checks; 8 primary
+payload lengths60,61,255,256,257,1024,1513,1514. Every primary
+case rewrites original packet via actual guest DMA and checks
+all private bytes, invalid full-width indices, and full16KiB
+guest SRAM. Held CPU response and pending CPU polls, actual
+copy lease drain, matching successful stage report before
+ticket/payload visibility; early matching completion on report
+edge consumed but not accepted, eager ready cannot discard
+unreported stage. Wrong/stale/high-bit tickets ignored,
+actual guest status success/failure, mask/IRQ/W1C, result
+release prior to matched completion, result/read pulse
+invalidated on accepted completion. Same-edge STOP/reset-port
+wins over completion (with and without result-ready), rejected
+STOP no cancellation; STOP queued before report, reset midcopy
+and held result, restart and nonrepeating actual default-width
+tickets across guest resets. Shared reset starts coordinated
+new session. `--fault` test-only injection at actual stage
+response port while real NIC response drains: 49,277 checks,
+no payload/ticket exposed, actual ABT/TXE, stale completion
+rejected, full SRAM unchanged. RED inert scaffold failed on
+premature unarmed exposure. Seven mutants rejected: no report,
+premature exposure, eager release, no completion/cancel gating,
+failure reported as success, wrong ticket. Yosys generic
+composed TX RAM shape two 8192x8 plus 1514x8, one clocked
+read/write each, no latch; all legacy shapes PASS.
+
+Fresh actual probe75,832/268,969, frame172,145, RX plan129,944,
+stage432/521,385, writer37/1,054,463, publication37/1,058,388
+and fault51/1,406,373 plus85/65,748 guard, production RX
+72/1,921,619, TX plan512,126, isolated snapshot42/1,350,088,
+reserve51,286, ticket49,540 all PASS. Python NIC8/9, Hack12,
+map9, full test_hack_rtl.py exit0 with existing Icarus
+constant-select/unique-case warnings. Book 235 local links,
+42 basic Mermaid structures, 20 chapters checked. Combined
+actual RX/TX frontend, offline host endpoint and global
+address/IRQ integration not yet implemented; no physical action.

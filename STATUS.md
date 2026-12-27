@@ -996,3 +996,15 @@ already-frozen CPU response allows status without starvation.
 49,540 actual port checks, including full 16 KiB SRAM readback
 and exhaustive reduced-width sequence saturation. Actual
 snapshot wrapper still ties off reports; integration next.
+
+## 2026-12-27 — M6n1c4c2 complete local standalone TX lifecycle
+
+Actual guest command, immutable stage, report and matched
+completion now joined. Only armed copy exposes its ticket/bytes;
+completion or legal STOP/reset discards held result on the
+accepted edge, consumer release alone is not send completion.
+Local byte-response error publishes TXE without exposing bytes.
+10 complete copy cases, 287,409 checks with actual guest status,
+and 49,277 checks on injected stage response error. Combined
+RX/TX frontend, offline host endpoint and physical/global
+integration remain.

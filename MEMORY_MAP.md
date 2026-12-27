@@ -224,3 +224,8 @@ offset4 still TPSR. ISR bits1 PTX,3 TXE sticky and mask/W1C
 independent; CR.TXP clears on matching completion, copy failure,
 STOP/reset. 64-bit ticket strictly internal, not guest address.
 No canonical Atlas MMIO/global IRQ allocation.
+
+M6n1c4c2: actual local TX snapshot and matching completion now
+drive previous relative CR.TXP/TSR/ISR.PTX/TXE semantics, no new
+canonical Atlas addresses or global IRQ allocation. Ticket is
+trusted local endpoint metadata, not a guest register.
