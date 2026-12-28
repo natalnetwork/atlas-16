@@ -2846,7 +2846,8 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   1,440 releases, 20,160 video requests, 614,880 video words,
   39,780 native reads, 57,326 blitter and 56,653 CPU completions,
   6,144 sprite words, 9,628 PCM samples; modeled latency 6..12.
-  D14/W2 rerun pending at checkpoint.
+  D14/W2 also exited 0: identical count and zero misses,
+  25,909 blitter and 25,266 CPU completions, latency 16..22.
 - Exact lookahead/scaler regression exited 0: 54,715,149 checks,
   2,764,800 outputs, 409,920 unique source pixels, 4 deliberately
   injected misses, 10 sprite hits, 3 frames. Native mode decode

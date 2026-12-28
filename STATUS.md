@@ -1524,4 +1524,6 @@ Classic native screen, guest text, real DDR graphics+sprite
 pixel and protected revoke PASS. Physical binding pending;
 combined real 16-sprite/4-PCM/854-blitter load D4/W2
 PASS: 26,856,914 checks, 2,764,800 pixels, zero misses,
-6,144 sprite tile words, 9,628 PCM samples; D14 rerun pending.
+6,144 sprite tile words, 9,628 PCM samples; D14/W2 also
+PASS: identical check/pixel/sample counts, zero misses,
+25,909 blitter and 25,266 CPU completions, latency 16..22.
