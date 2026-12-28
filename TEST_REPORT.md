@@ -3279,3 +3279,10 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   bounds checked, pages 177–179 visually reviewed; existing
   personal foreword/front matter unchanged. PDF SHA256
   217468290798be3fb7b7ea9b6c24d773bc3c9e0664c709fc77a5f15012fd199d.
+- Completed full native protected SDK control-flow exchange,
+  actual compiled LOOPDEMO.BAS in read-only AtlasFS. MOUNT/TYPE/
+  RUN prints 12345, returns 42, DIR; 595,525 C checks,
+  534,311 reads, 33,356 writes, six verified sectors.
+  2,262,009 guarded DDR native renderer words, 140,030 modeled
+  green lines; native cells verified, immutable image and revoke,
+  exit 0. This is integrated RTL/C simulation, not FPGA timing.

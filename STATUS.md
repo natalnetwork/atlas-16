@@ -1843,3 +1843,10 @@ writes, 64 patch writes, 93,471 native reads, 1,444,541 video words,
 passed MOUNT and all four RUN programs using the existing
 Exchange Runtime 0.8. Physical board acceptance still separate.
 Full guarded native HPS text-control-flow RUN regression is running.
+
+SDK 0.2 native compiled LOOPDEMO full guarded integrated HPS/C/RTL
+RUN accepted: MOUNT, TYPE, RUN (12345 and return 42), DIR,
+595,525 checks / 534,311 reads / 33,356 writes / 6 sectors;
+2,262,009 real guarded DDR renderer word responses and 140,030
+modeled native green lines. Exact native text, immutable image
+and protected revoke; physical board still separate.
