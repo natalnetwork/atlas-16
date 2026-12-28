@@ -104,3 +104,13 @@ tests exact embedded scripts/ROM/image with deterministic DOM,
 both modes, success/fault pixels and timer. Version 0.2 is unchanged,
 and the default builder still generates it. No actual browser,
 board, physical timing, color or sound proof in this profile.
+
+### Text Runtime 0.5.1 fullscreen preview
+Open the downloaded self-contained HTML in Firefox/Chrome, not a
+small embedded preview. The Vollbild button requests browser fullscreen
+and keeps 1× or larger integer physical pixel scale (including DPR),
+with scrolling rather than font downscaling if the viewport is too small.
+If fullscreen is denied by an iframe, it expands the panel locally.
+Escape exits fallback/fullscreen. Same exact native text ROM as 0.5;
+no FPGA timing or device changes. Rebuild with build_text854.py --fullscreen.
+Real Chromium 1920×1080 passed 1708×960 at 2× and native boot.

@@ -568,3 +568,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Import exact open Terminus 8×14 bitmap font and OFL, strict fixed-cell Latin-1 subset. Proportional fonts only restricted in the text mode; FreeSans Regular preferred for graphical UI.
 - Experimental 106×34 dual-clock double-buffered text plane, no DDR scanout, accurate text palette, rational 854→720p raster verified over two published frames.
 - Native Hack terminal assembly, experimental bounded text aperture, cursor and scroll, full opt-in AtlasOS Runtime 0.5 with four-column DIR, 112 names per page and API RUN compatibility. Prior ROMs unchanged; physical new profile not approved.
+
+### Text Runtime 0.5.1
+- Browser fullscreen, integer physical pixel scaling and scrollable fallback for embedded previews. Same native guest ROM, actual Chromium fullscreen 2× verified.

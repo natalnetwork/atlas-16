@@ -2427,3 +2427,11 @@ M5-TEXT1 — real 854×480 fixed-cell text plane and native console
   pages 112+112+32, every name and column, MORE completion. Previous
   Runtime 0.3/0.4 exact build, native API RTL and RUN regressions pass.
   No physical FPGA upload, full top integration or final timing claimed.
+
+M5-TEXT1 UI hotfix 0.5.1: same guest ROM, native integer scaling and
+fullscreen button; denied embedded iframe fallback and Escape. DOM
+checks cover 1920×1080→1708×960, 1280×720→854×480, small-viewport
+scrolling, DPR2 and fallback. Actual Chromium at 1920×1080 booted
+native AtlasOS and reported genuine fullscreen and 1708×960 canvas
+(2× pixel scale). Exact HTML 0.5.1 MOUNT/DIR/RUN API regression PASS;
+previous 0.5 remains exact and unchanged.

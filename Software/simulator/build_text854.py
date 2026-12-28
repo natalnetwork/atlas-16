@@ -4,7 +4,7 @@ import argparse,base64,json,re,tempfile,html
 from pathlib import Path
 from build_plus import build,ROOT,build_boot
 
-def build_text():
+def build_text(fullscreen=False):
     here=Path(__file__).parent
     template=build(api=True)
     with tempfile.TemporaryDirectory() as td:
@@ -27,9 +27,23 @@ def build_text():
     template=template.replace('Offline · Nur lesendes AtlasFS · Kein FPGA-Timing','Offline · 106×34 · AtlasFS nur lesen · Kein FPGA-Timing')
     license_text=html.escape((ROOT/'Software/fonts/Terminus-OFL.txt').read_text())
     template=template.replace('</main><script>','<details class="muted"><summary>Font: Atlas Text 8×14, aus Terminus Font 4.48 (OFL 1.1)</summary><pre style="white-space:pre-wrap">'+license_text+'</pre></details></main><script>',1)
+    if fullscreen:
+        css="""/* 854x480 preview at native/integer sizes in fullscreen */
+#terminalPanel:fullscreen,#terminalPanel.fullscreen-fallback{display:flex;flex-direction:column;align-items:safe center;justify-content:safe center;overflow:auto;background:#000;padding:8px;box-sizing:border-box;width:100%;height:100%;}
+#terminalPanel.fullscreen-fallback{position:fixed;inset:0;z-index:10000;}
+#terminalPanel:fullscreen .screen,#terminalPanel.fullscreen-fallback .screen{border:0;border-radius:0;overflow:visible;flex:none;box-shadow:none;max-width:none;}
+#terminalPanel:fullscreen canvas,#terminalPanel.fullscreen-fallback canvas{max-width:none;image-rendering:pixelated;}
+#terminalPanel:fullscreen .controls,#terminalPanel.fullscreen-fallback .controls{justify-content:center;flex:none;}
+#terminalPanel:fullscreen p.muted,#terminalPanel.fullscreen-fallback p.muted{display:none;}
+"""
+        template=template.replace('</style>',css+'</style>',1)
+        template=template.replace('AtlasOS Text Runtime 0.5','AtlasOS Text Runtime 0.5.1')
+        template=template.replace('<section class="panel"><div class="screen">','<section class="panel" id="terminalPanel"><div class="screen">',1)
+        template=template.replace('<button id="reset">Reset</button>','<button id="reset">Reset</button><button id="fullscreen">Vollbild</button><span id="pixelScale" class="muted"></span>',1)
+        template=template.replace('</script></body></html>','</script><script>\n'+(here/'fullscreen.js').read_text()+'\n</script></body></html>')
     return template
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');a=p.parse_args();out=Path(__file__).with_name('Atlas-16-OS-Runtime-0.5.html');rendered=build_text()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');p.add_argument('--fullscreen',action='store_true');a=p.parse_args();out=Path(__file__).with_name('Atlas-16-OS-Runtime-0.5.1.html' if a.fullscreen else 'Atlas-16-OS-Runtime-0.5.html');rendered=build_text(a.fullscreen)
  if a.check:
   if out.read_text()!=rendered:raise SystemExit('runtime 0.5 differs')
  else:out.write_text(rendered)
