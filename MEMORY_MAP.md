@@ -541,3 +541,9 @@ committed frame bank 210/211 is read-only.
 M5-APP3c candidate: exclusive bank 212 external words
 0xD4000..0xD4FFF (3,604 shadow words), shell lifecycle scratch
 2990..2999 and dispatch states 13/14/15.
+
+M5-APP3d candidate font A/B banks 213/214, external words
+0xD5000..0xD6FFF. Local 3000/3001 font ready/selector,
+3002..3018 font load, 3020..3035 glyph ABI/metrics, 3040..3095
+GUI draw/geometry scratch, 3100..3102 mode wait/hit fault.
+Shell state16 bounded GUI-to-TEXT acknowledged transition.

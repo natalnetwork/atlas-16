@@ -1015,3 +1015,13 @@ native shadow/MMIO directly. Caller still owns shell lifecycle.
 M5-APP3c links native ATX3 TEXT launch behind verified file
 dispatch; renderer retries busy, key events remain serialized,
 and shell transcript is restored from reserved bank 212.
+
+M5-APP3d: AFN1 4,006-byte local font resource checks all glyphs
+before inactive-bank copy/readback. Native GUI frame is validated
+in full; shared ROM FILL/GLYPH draws only non-front surface and
+sets ready token after restore. Existing PRESENT confirms frame
+and source. Dynamic hit uses protected committed frame, half-open
+bounds, last button wins, view overlays. Coherent mouse state
+cancels drag/gaps and dispatches native ACTION after release.
+F1 dispatches genuine MODE for BOTH, preserves same app state;
+ESC acknowledges TEXT before shell transcript restoration.

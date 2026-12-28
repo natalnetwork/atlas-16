@@ -2116,3 +2116,12 @@ cases including genuine editor/BASIC, verified file parser, corrupt
 file rejection, ESC/console restore and legacy ATX1. Full compact
 desktop profile links at 28,430 words (4,338 free); combined runtime
 and physical acceptance still open. GUI lifecycle not yet complete.
+
+M5-APP3d: opt-in ROM-resident GUI frame renderer, protected AFN1
+font resource, FONT/RUNGUI commands, coherent pointer/button ACTION,
+F1 dual-mode transition and ESC shell restoration. Full linked
+31,468 words, 1,300 free; exact actual ROM browser and extracted
+SDK 0.4 tested, including own compiled BOTH application from a
+separate verified disk. No on-target compiler/native IDE or
+physical acceptance. Text full-top RTL run in progress, first
+five complete frames checked at this checkpoint.

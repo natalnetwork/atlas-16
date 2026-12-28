@@ -3750,3 +3750,35 @@ retry, real key translation, saved shadow and APP CLOSED/prompt
 publication. Legacy ATX1 passed in linked profile and 16 original
 RUN oracle fixtures. Full compact desktop plus app links at
 28,430 words; combined RTL/physical release still open.
+
+M5-APP2d2 long combined streamlined cursor+scene RTL completed:
+PASS 44,027,929 checks, 8,266 boot writes, 204,960 clear words,
+160,064 draw words, 317,219 DDR reads, 4,726,890 native video
+words, 231 timer IRQs, 128 cursor writes / 256 cursor beats,
+monitor ingress/LIST/rejection and pointer close. This was the
+cursor+scene profile without new app shell, not physical.
+M5-APP3c full top TEXT shell RTL fixture launched against 28,430
+word linked profile; actual MOUNT and first five complete editor
+frames observed (22,382,208 checks so far). Remaining acceptance
+pending at this checkpoint; no final PASS claim.
+
+M5-APP3d actual Hack AFN1 font tests PASS 229 cases per font
+(FreeSans 1,190,380, Liberation Mono 1,178,370 Hack instructions),
+95 masks and metrics, independent RGB332, corrupt fields and
+copy/select fault rollback. GUI renderer 29 cases each (FreeSans
+4,402,456, Liberation Mono 4,368,599 instructions) including
+actual native copied frames, independent whole back surfaces,
+malformed/duplicate-action metadata, failure/non-publication.
+Linked native GUI shell PASS 19 cases / 4,895,942 instructions:
+FONT, RUNGUI, pointer actions/rearm/drag cancel, F1 native MODE,
+editor state, ESC restoration and hit priority. Exact full ROM
+31,468 words SHA256 0424668bf20214f774beca1d02e9485fc07abe1a59536333debcaeaf1bf0ddc7.
+Prior all-compact no-app 24,750 words hash unchanged (cfe359...),
+legacy RUN 16 and shell 18 scenarios PASS. Offline actual full
+ROM browser PASS MOUNT/FONT, exact GUI RGB332 and TEXT frames,
+pointer, F1, arrow/delete, ESC restores shell, legacy RUN,
+no unmodeled I/O or network. Extracted SDK 0.4 checks every
+digest, actual own compiled 62-instruction BOTH application
+mounted via new AtlasFS image, FONT/RUNGUI/F1/ESC, no overwrite,
+logical BEEP and monitor PASS. New 259-page PDF 290 bookmarks,
+522 links, 94 Mermaid and actual native GUI screenshot.

@@ -946,3 +946,10 @@ renderer using shared ROM controls and coordinate-to-action mapping.
 M5-APP3c opt-in TEXT RUN linked and software-oracle tested.
 Next full RTL shell/AtlasFS/keyboard/text plane integration,
 then native GUI widgets and event routing, and full fit.
+
+M5-APP3d native TEXT/GUI/BOTH lifecycle and shared widgets tested
+in full linked functional ROM. Next complete full-top TEXT RTL
+run, then actual GUI font/renderer/pointer RTL acceptance, optimize
+repaint bandwidth and unified full fit; implement app writeback,
+native editor language service and on-target BASIC. Keep V1.0
+board acceptance separate; no claim that M10 is completed.

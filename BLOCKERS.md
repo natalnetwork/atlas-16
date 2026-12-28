@@ -836,3 +836,9 @@ remain open. Do not equate isolated renderer with a complete OS.
 M5-APP3c linked candidate still requires combined actual RTL
 execution through sector transport and physical fit. GUI mode
 and app save/IDE still open, no version 1.0 claim.
+
+M5-APP3d combined GUI candidate uses 31,468/32,768 ROM words.
+Native GUI full RTL timing/DDR/physical fit, damage redraw,
+app file writeback and native IDE/compiler remain open. Full
+TEXT RTL actual top run passed MOUNT and five frames so far,
+not yet completed; browser is functional not hardware.

@@ -4,12 +4,13 @@ import argparse,base64,json,re,tempfile,hashlib,html
 from pathlib import Path
 from build_plus import ROOT,build_boot
 
-def build(font,output,sdk_image=None,font_license=None):
+def build(font,output,sdk_image=None,font_license=None,apps=False):
     here=Path(__file__).parent
     template=(here/"Atlas-16-OS-Runtime-0.8-Exchange.html").read_text()
     with tempfile.TemporaryDirectory() as td:
         build_boot(td,desktop_font=font,desktop_pointer=True,desktop_cursor=True,
-                   desktop_compact=True,sound_test=True,monitor_import=True)
+                   desktop_compact=True,sound_test=True,monitor_import=True,
+                   cursor_compact=apps,scene_compact=apps,shell_compact=apps,app_gui=apps)
         rom=(Path(td)/"atlas_boot.hex").read_bytes()
         words=[int(line,16) for line in rom.splitlines()]
         reference=(Path(td)/"Atlas16-Desktop-Shell-Reference-720p.png").read_bytes()
@@ -61,8 +62,48 @@ reset();requestAnimationFrame(frame);''')
         font_details+='<details class="muted"><summary>Desktopfont: GNU FreeSans, Lizenz und Herkunft</summary><pre style="white-space:pre-wrap">'+html.escape(Path(font_license).read_text())+'</pre><p>Quellfont: Debian fonts-freefont-ttf_20120503-10_all.deb; GNU FreeFont Projekt: https://savannah.gnu.org/projects/freefont/</p></details>'
     template,n=re.subn(r'<details class="muted"><summary>Font: Atlas Text 8×14,.*?</details>',lambda _:font_details,template,count=1,flags=re.S);assert n==1
     template=template.replace('</main><script>','<details class="muted"><summary>Desktop-Vorschau: echtes ROM, funktionales Geräte-Modell</summary><p>Native 1280×720 Ausgabe mit 854×480 RGB332-Framebuffer beziehungsweise 106×34 Textzellen. Keine FPGA-Timing-, Audio-, Ethernet- oder USB-Abnahme.</p></details></main><script>',1)
+    if apps:
+        if sdk_image is None:raise ValueError("app runtime needs explicit AtlasFS image")
+        from atlasfs import parse_image
+        names={e.name for e in parse_image(Path(sdk_image).read_bytes()).entries}
+        if not {"ATLAS.FNT","EDIT.ATX","COUNTER.ATX"}<=names:raise ValueError("missing app/font data in image")
+        template=template.replace("AtlasOS Desktop Runtime 0.9 Preview","AtlasOS Native App Runtime 0.10 Preview")
+        template=template.replace("SDK02","APPS04")
+        template=template.replace("Desktop-Test: Start → DESKTOP, Maus bewegen; X oben rechts oder Esc kehrt zum Textmodus zurück. Symbole melden Auswahl, öffnen noch keine Anwendungen.",
+          "App-Test: Start → MOUNT → FONT ATLAS.FNT → RUNGUI COUNTER.ATX. Klicke +/−, F1 wechselt TEXT/GUI, Esc kehrt in die Konsole zurück. RUN EDIT.ATX startet den Editor im TEXT-Modus.")
+        template=template.replace("DESKTOP startet den tatsächlichen Gast-Desktop. X oder Esc kehrt in den Textmodus zurück. BASIC, Python, C und die übrigen Symbole erzeugen bisher Auswahlereignisse, keine geöffneten Anwendungen.",
+          "RUN und RUNGUI starten tatsächliche ATX3-Gastprogramme. F1 wechselt bei BOTH-Anwendungen den Modus, Esc schließt die App. FONT ATLAS.FNT lädt die geprüfte Schriftressource. DESKTOP-Symbole bleiben Auswahlereignisse.")
+        template=template.replace("DESKTOP\nMOUNT\nDIR\nRUN LOOPDEMO.ATX\nRUN NUMDEMO.ATX\nRUN JACK.ATX\nRUN HELLO.ATX",
+          "MOUNT\nFONT ATLAS.FNT\nRUNGUI COUNTER.ATX\nRUN EDIT.ATX\nRUNGUI EDIT.ATX\nRUN LOOPDEMO.ATX\nDESKTOP")
+        template=template.replace('placeholder="DESKTOP"','placeholder="MOUNT / FONT ATLAS.FNT"')
+        old='function keyCode(e){return e.key==="Escape"?140:e.key==="Enter"?128:e.key==="Backspace"?129:e.key.length===1&&e.key.charCodeAt(0)>=32&&e.key.charCodeAt(0)<=126?e.key.charCodeAt(0):0;}'
+        new='function keyCode(e){const codes={Escape:140,Enter:128,Backspace:129,ArrowLeft:130,ArrowUp:131,ArrowRight:132,ArrowDown:133,Home:134,End:135,Delete:139,F1:141};return codes[e.key]||((e.key.length===1&&e.key.charCodeAt(0)>=32&&e.key.charCodeAt(0)<=126)?e.key.charCodeAt(0):0);}'
+        assert template.count(old)==1
+        template=template.replace(old,new)
+        # Native HAL exposes current key, not queue. Keep browser app input
+        # separate and bounded, only inject once actual guest can consume it.
+        old="let importActive=false,importCancelled=false;"
+        assert template.count(old)==1
+        template=template.replace(old,old+"let appInput=[];function appActive(){return [13,14,16].includes(cpu.mem[155]);}",1)
+        template=template.replace("function reset(){running=false;queue=[];keyPhase=0;","function reset(){running=false;queue=[];appInput=[];keyPhase=0;")
+        old="if(keyPhase===0&&queue.length&&cpu.mem[155]===1){oldKeyCount=cpu.mem[24];cpu.keyboard=queue.shift();keyPhase=1;}"
+        assert template.count(old)==1
+        template=template.replace(old,'''if(cpu.mem[155]===1)appInput=[];
+ if(keyPhase===0&&!queue.length&&appInput.length&&cpu.mem[155]===14){oldKeyCount=cpu.mem[24];cpu.keyboard=appInput.shift();keyPhase=1;}
+ else if(keyPhase===0&&queue.length&&cpu.mem[155]===1){oldKeyCount=cpu.mem[24];cpu.keyboard=queue.shift();keyPhase=1;}''')
+        old='if(k){e.preventDefault();if(!queue.length&&!keyPhase&&!e.repeat)cpu.keyboard=k;}'
+        assert template.count(old)==1
+        template=template.replace(old,'if(k){e.preventDefault();if(appActive()){if(!e.repeat&&appInput.length<64)appInput.push(k);}else if(!queue.length&&!keyPhase&&!e.repeat)cpu.keyboard=k;}')
+        template=template.replace('if(keyCode(e)&&!queue.length&&!keyPhase){','if(keyCode(e)&&!appActive()&&!queue.length&&!keyPhase){')
+        template=template.replace('cpu.mem[155]===1?"Bereit":cpu.mem[155]===0?"Startet":"Arbeitet ("+cpu.mem[155]+")"',
+          'cpu.mem[155]===1?"Bereit":cpu.mem[155]===14?"App bereit ("+(cpu.mem[2805]===2?"GUI":"TEXT")+")":cpu.mem[155]===0?"Startet":"Arbeitet ("+cpu.mem[155]+")"')
+        template=template.replace('<dt>Desktop-Auswahl</dt>','<dt>App-Ereignis</dt><dd id="appEvent">—</dd><dt>Desktop-Auswahl</dt>',1)
+        old='$("commands").textContent=String(cpu.mem[187]);'
+        assert template.count(old)==1
+        template=template.replace(old,old+'$("appEvent").textContent=appActive()?"ATX3 · "+cpu.mem[2804]:"—";',1)
+        template=template.replace('value="500000"','value="1000000"').replace('max="500000"','max="2000000"')
     output.write_text(template)
     output.with_suffix(".reference.png").write_bytes(reference)
     print("ROM words",len(words),"SHA256",hashlib.sha256(rom).hexdigest())
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license)
+    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps)

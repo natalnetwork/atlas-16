@@ -226,3 +226,23 @@ Esc, drag cancellation, and SDK RUNs. The browser device model
 is functional: simple register handshakes and nominal VBlank,
 no physical DDR latency, HDMI, USB, audio waveform, Ethernet
 or FPGA timing acceptance. No host execution or disk writes.
+
+## Native App Runtime 0.10 preview
+
+New opt-in build uses actual full ROM 31,468 words (with local
+FreeSans source), FONT/RUNGUI and app-switch F1:
+
+```sh
+python Tools/build_atlas_app_disk.py --font /path/to/FreeSans.ttf APPS04.IMG
+python Software/simulator/build_desktop_preview.py --apps --font /path/to/FreeSans.ttf \
+  --sdk-image APPS04.IMG --font-license /path/to/font-copyright Atlas16-Native-App-Runtime-0.10.html
+python Software/simulator/test_native_app_runtime_browser.py Atlas16-Native-App-Runtime-0.10.html \
+  --font /path/to/FreeSans.ttf --chromium /path/to/chromium
+```
+
+Open locally, Start, MOUNT, FONT ATLAS.FNT, RUNGUI COUNTER.ATX.
+Click +/-; F1 switches both modes without losing state, ESC restores
+the shell. RUN EDIT.ATX starts the actual native editor. This is
+a functional model of hardware and immutable disk; not physical
+timing, audio waveform, Ethernet, or writeable storage. Earlier
+runtime builds remain unchanged by default.

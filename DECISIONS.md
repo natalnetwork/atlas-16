@@ -753,3 +753,10 @@ console lifecycle need separate integration and tests.
 M5-APP3c uses a reserved bank for saved console rather than
 overlapping local RAM; route TEXT-only and BOTH apps into
 TEXT first. GUI-only native launch will follow separate tests.
+
+M5-APP3d: font masks are a checked resource, not duplicated
+widget code or untrusted native pointers. All widget layout,
+input routing and geometry stay ROM-resident. Choose deterministic
+whole-glyph clip and full backframe redraw first; optimize after
+correctness and real hardware performance measurements. No new
+RTL/MMIO needed for the logical GUI candidate.

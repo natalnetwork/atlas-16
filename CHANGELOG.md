@@ -828,3 +828,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - M5-APP3c: opt-in native TEXT RUN, translated keyboard events,
   protected shell shadow backup and ESC restoration.
+
+- M5-APP3d: shared native GUI backframe renderer, validated
+  protected AFN1 resource, FONT/RUNGUI, pointer ACTION, F1 and
+  ESC. Exact real-ROM Runtime 0.10 / native app SDK 0.4.
+- System book 17.11 explains bank ownership, widgets, font masks
+  and actual BASIC/editor workflow; new 259-page PDF.

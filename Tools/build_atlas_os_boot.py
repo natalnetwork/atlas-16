@@ -32,7 +32,10 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False):
+    if app_gui:
+        if desktop_font is None or not desktop_pointer:raise ValueError('native app GUI requires desktop font and pointer')
+        app_text=True
     if app_text:display720=True
     if monitor_import:monitor_symbols=True
     if monitor_symbols:monitor=True
@@ -167,7 +170,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                             f"@{160+i}","D=M",f"@{ord(ch.lower())}","D=D-A",f"@{fail}","D;JNE",f"({ok})"]
             matcher += [f"@SHELL_{label}","0;JMP",f"({fail})"]
         if shell_fs:
-            for verb in (("TYPE","RUN") if shell_run else ("TYPE",)):
+            for verb in (("TYPE","RUNGUI","RUN","FONT") if app_gui else ("TYPE","RUN") if shell_run else ("TYPE",)):
                 n=len(verb)
                 matcher += ["@157","D=M",f"@{n}","D=D-A",f"@SHELL_NOT_{verb}","D;JLT"]
                 for i,ch in enumerate(verb):
@@ -204,7 +207,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                         result += [f"@{ord(ch)}","D=A",f"@{192+j}","M=D"]
                     result += [f"@{192+len(response)}","M=0","@SHELL_START_OUTPUT","0;JMP"]
             return "\n".join(result)
-        response_code=responses((("HELP",1,"MOUNT DIR TYPE RUN MODE DESKTOP" if desktop_font is not None else "MOUNT TYPE DIR MORE RUN MODE" if display720 else "VERSION MOUNT TYPE DIR MORE RUN" if shell_run else "VERSION MOUNT TYPE DIR MORE" if shell_dir else "HELP VERSION MOUNT TYPE" if shell_fs else "HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
+        response_code=responses((("HELP",1,"MOUNT DIR RUN RUNGUI FONT MODE" if app_gui else "MOUNT DIR TYPE RUN MODE DESKTOP" if desktop_font is not None else "MOUNT TYPE DIR MORE RUN MODE" if display720 else "VERSION MOUNT TYPE DIR MORE RUN" if shell_run else "VERSION MOUNT TYPE DIR MORE" if shell_dir else "HELP VERSION MOUNT TYPE" if shell_fs else "HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
             ("UNKNOWN",3,"UNKNOWN COMMAND"),("TOO_LONG",4,"LINE TOO LONG"),("EMPTY",5,"")))
         fs_dispatch=[]
         if shell_fs:
@@ -229,12 +232,17 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             for state,label in ((13,"SHELL_APP_RENDER"),(14,"SHELL_APP_KEY"),(15,"KEY_POLL")):
                 fs_dispatch += ["@155","D=M",f"@{state}","D=D-A",f"@{label}","D;JEQ"]
             response_code += "\n"+responses((("APP_ERROR",68,"APP ERROR"),("APP_DONE",69,"APP CLOSED")))
+        if app_gui:
+            fs_dispatch += ["@155","D=M","@16","D=D-A","@SHELL_APP_MODE_WAIT","D;JEQ"]
+            response_code += "\n"+responses((("FONT_OK",70,"FONT LOADED"),("FONT_ERROR",71,"FONT ERROR"),
+                ("FONT_REQUIRED",72,"LOAD FONT FIRST"),("FONT_USAGE",11,"FONT NAME"),("RUNGUI_USAGE",11,"RUNGUI NAME")))
         if sound_test:
             fs_dispatch += ["@155","D=M","@11","D=D-A","@SHELL_BEEP_WAIT","D;JEQ"]
             response_code += "\n"+responses((("BEEP_OK",49,"SOUND TEST DONE"),("BEEP_BUSY",50,"SOUND BUSY"),("BEEP_TIMEOUT",51,"SOUND TIMEOUT")))
         if monitor:response_code += "\n"+responses((("MON_SYNTAX",54,"MONITOR SYNTAX"),("MON_USAGE",55,"ASM WORD / DISASM HEX"),("MON_MONITOR",55,"ASM/DISASM PUT/LIST LABEL CLR" if monitor_symbols else "ASM/DISASM PUT/LIST LEN CLR"),("MON_CLEARED",58,"MONITOR CLEARED"),("MON_FULL",60,"MONITOR FULL"),("MON_RANGE",61,"MONITOR RANGE")))
         if monitor_symbols:response_code += "\n"+responses((("MON_FORWARD",62,"FORWARD LABEL"),("MON_DEFINED",63,"LABEL DEFINED"),("MON_UNDEFINED",64,"UNDEFINED LABEL"),("MON_UNRESOLVED",65,"UNRESOLVED LABEL"),("MON_DUPLICATE",66,"DUPLICATE LABEL"),("MON_SYMFULL",67,"SYMBOL TABLE FULL")))
         shell_source=(ROOT/"Software/os/shell.asm").read_text()
+        if app_gui:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@3000\nM=0\n@3001\nM=0\n",1)
         if monitor_symbols:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@14143\nM=0\n",1)
         if monitor:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@14140\nM=0\n@14141\nM=0\n",1)
         if desktop_font is not None:
@@ -353,6 +361,9 @@ D;JNE
 0;JMP
 (SHELL_RUN_LEGACY)
 """
+            if app_gui:
+                dispatch="@9664\nD=M\n@2\nD=D-A\n@SHELL_FONT_READ\nD;JEQ\n"+dispatch
+                dispatch=dispatch.replace("(SHELL_RUN_LEGACY)\n","(SHELL_RUN_LEGACY)\n@9664\nD=M\n@3\nD=D-A\n@SHELL_APP_ERROR\nD;JEQ\n",1)
             run_source=run_source.replace(anchor,anchor+dispatch,1)
         if graphics_api:
             old="(SHELL_RUN_RETURN)\n"
@@ -387,7 +398,11 @@ D;JNE
                         source += "\n"+cursor_asm(compact=cursor_compact)
                         desktop_source=desktop_source.replace("(DESKTOP_POINTER_ENTRY_READY)\n","(DESKTOP_POINTER_ENTRY_READY)\n@DESKTOP_CURSOR_ENTRY_READY\nD=A\n@14087\nM=D\n@GFX_CURSOR_INIT\n0;JMP\n(DESKTOP_CURSOR_ENTRY_READY)\n",1)
                         pointer_shell=pointer_shell.replace("(DESKTOP_POINTER_POLLED)\n","(DESKTOP_POINTER_POLLED)\n@DESKTOP_CURSOR_UPDATED\nD=A\n@14087\nM=D\n@GFX_CURSOR_UPDATE\n0;JMP\n(DESKTOP_CURSOR_UPDATED)\n",1)
-                    source += "\n"+input_asm()+"\n"+(ROOT/"Software/os/desktop_mouse_sample.asm").read_text()+"\n"+pointer_shell
+                    input_source=input_asm()
+                    if app_gui:
+                        from atlas_atx3_gui_shell import input_hook
+                        input_source=input_hook(input_source)
+                    source += "\n"+input_source+"\n"+(ROOT/"Software/os/desktop_mouse_sample.asm").read_text()+"\n"+pointer_shell
                 source += "\n"+desktop_source
                 source += "\n"+draw_asm(desktop_scene,compact=desktop_compact,streamline=scene_compact)
                 raster720(render(desktop_scene)).save(output/"Atlas16-Desktop-Shell-Reference-720p.png")
@@ -398,8 +413,13 @@ D;JNE
     if app_text:
         from atlas_atx3_banked import source as app_source
         source += "\n"+app_source()
-        for name in ("atx3_text_render.asm","shell_atx3_text.asm"):
-            source += "\n"+(ROOT/"Software/os"/name).read_text()
+        source += "\n"+(ROOT/"Software/os/atx3_text_render.asm").read_text()
+        if app_gui:
+            from atlas_atx3_gui_shell import source as gui_shell
+            for name in ("atx3_gui_font.asm","atx3_gui_render.asm"):
+                source += "\n"+(ROOT/"Software/os"/name).read_text()
+            source += "\n"+gui_shell(cursor=desktop_cursor)
+        else:source += "\n"+(ROOT/"Software/os/shell_atx3_text.asm").read_text()
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)
@@ -444,5 +464,6 @@ if __name__ == "__main__":
     cli.add_argument("--monitor-symbols",action="store_true",help="EXPERIMENTAL named labels and deferred fixups; implies --monitor")
     cli.add_argument("--monitor-import",action="store_true",help="EXPERIMENTAL validated PUTHEX staging; implies --monitor-symbols")
     cli.add_argument("--app-text",action="store_true",help="EXPERIMENTAL native ATX3 TEXT shell lifecycle")
+    cli.add_argument("--app-gui",action="store_true",help="EXPERIMENTAL native ATX3 GUI, FONT, RUNGUI and F1 mode switch")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui), sort_keys=True))

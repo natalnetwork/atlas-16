@@ -9467,6 +9467,211 @@ Programmierer kann zwischen TEXT, GUI und BOTH wählen und einen
 gemeinsamen Anwendungszustand verwenden. Die spätere native
 IDE soll diese Arbeitsschritte im System zusammenführen.
 
+## 17.11 Ein natives Anwendungsfenster: von ATX3 zum Bildschirmpixel
+
+Bis zu diesem Schritt konnten wir den BASIC-Compiler und AtlasEdit
+bereits mit einem isolierten Anwendungsinterpreter erproben. Nun wird
+das Anwendungsmodell in die eigentliche AtlasOS-ROM eingebunden.
+Der Unterschied ist grundlegend: Der Browser zeichnet nicht mehr
+selbst anhand einer Liste von HTML-Steuerelementen. Die Gast-CPU
+liest und interpretiert die Programmdatei; dieselben nativen
+ROM-Routinen erzeugen das Textbild oder schreiben den grafischen
+Framebuffer. Das funktionale Browser-Gerätemodell ersetzt lediglich
+die Busgeräte, den Bildschirmspeicher und die Eingaberegister.
+
+### 17.11.1 Die Eigentumsfrage: wem gehört der Speicher?
+
+Ein Benutzerprogramm kann nicht beliebig auf physische DDR-Adressen
+oder die Grafikregister schreiben. Der verifizierte ATX3-Loader legt
+die maximal 2048 Programmwörter in zwei lokalen Bereichen ab.
+Die Ereignisroutine arbeitet mit einer lokalen Kopie des bisherigen
+Zustands. Je zwei externe 4K-Wort-Bänke (Zustand A/B, Präsentation A/B)
+bilden einen kleinen transaktionalen Speicher. Auf den aktiven
+Snapshot darf nur lesend zugegriffen werden. Nach einem erfolgreichen
+Ereignis mit YIELD wird der bisher inaktive Snapshot vollständig
+übernommen. Die beiden Selektoren wechseln gemeinsam erst nach dem
+Rücklesen des ursprünglichen Bankregisters.
+
+```mermaid
+flowchart TD
+  F["AtlasFS: geprüfte ATX3-Datei"] --> L["Loader: getrennte Programmkopie"]
+  L --> E["Ereignis: START / KEY / ACTION / MODE"]
+  A["Aktiver Zustand: schreibgeschützt"] --> E
+  E --> W["Lokaler Arbeitszustand und inaktiver Frame"]
+  W --> V{"YIELD erfolgreich?"}
+  V -->|nein| A
+  V -->|ja| C["Paar aus Zustand und Frame veröffentlichen"]
+  C --> T["TEXT: 106 x 34 Zellen"]
+  C --> G["GUI: gemeinsamer ROM-Renderer"]
+  T --> P["Vollständiger Text-Backbuffer"]
+  G --> Q["Inaktives RGB332-Bild"]
+  P --> H["Bestätigter Bildwechsel"]
+  Q --> H
+```
+
+| Bank | Externe Wortadresse | Zweck |
+|---|---|---|
+| 208/209 | 0xD0000–0xD1FFF | Zustand A/B |
+| 210/211 | 0xD2000–0xD3FFF | Frame A/B |
+| 212 | 0xD4000–0xD4FFF | Sicherung der 3604 Konsolenzellen |
+| 213/214 | 0xD5000–0xD6FFF | Fontressource A/B |
+
+Die lokalen Wörter 2784–2793 enthalten den Loader-Vertrag,
+2800–2849 die Ereignissteuerung; 2928–2963 dienen dem Text-Renderer
+und 2990–2999 der Konsolensicherung. Bank 212 sichert den Text der
+Shell, bevor ein Programm das Anzeigefeld übernimmt. ESC gibt diesen
+Text und die ursprüngliche Cursorposition wieder frei. Es gibt
+unverändert keine beschreibbare Gast-Dateisystem-Schnittstelle.
+
+Die vollständigen [Speicher- und Ereignisregeln](../Spec/atlas_atx3_banked_profile.md)
+beschreiben die genauen Grenzen. Das [Bankmodell](../Tools/atlas_atx3_banked.py)
+und der [Text-Renderer](../Software/os/atx3_text_render.asm) führen sie
+als tatsächlichen Hack-Maschinencode aus. 84 Rendererfälle wurden im
+unabhängigen Instruktionsmodell geprüft; auf CPU-/Bank-/720p-Text-RTL
+wurden zehn vollständige Frames mit 108.120 Zellenvergleichen
+(Shadow, Staging und bestätigtes Frontbild) geprüft.
+
+### 17.11.2 Das System zeichnet die Steuerelemente
+
+Eine Anwendung stellt mit LABEL, BUTTON und TEXTVIEW nur
+typisierte Zeichen- und Geometriedaten bereit. Das ROM überprüft
+die record copy: maximal 32 Datensätze, 3504 Zeichenwörter,
+gültige ASCII-Bereiche, Geometrie, eindeutige Action-IDs und
+Cursorposition. Ein fehlerhaftes Bild wird nicht veröffentlicht.
+Der GUI-Renderer erzeugt den Hintergrund, Labels, Buttons
+mit Rand und Lichtkante sowie das Textfeld mit Cursor über die
+bereits vorhandenen FILL- und GLYPH-Routinen. Buttons werden in
+Reihenfolge gezeichnet, das Textfeld liegt darüber. Bei Buttons
+wird ein nicht vollständig in den Innenbereich passendes Zeichen
+weggelassen; dies ist eine deterministische erste Clip-Regel.
+
+```mermaid
+flowchart TD
+  D["Kopierter Frame mit LABEL, BUTTON, TEXTVIEW"] --> V["Alle Geometrien und Zeichen prüfen"]
+  V --> R["ROM: Layout und gemeinsame Widgets"]
+  F["Geprüfte AFN1-Schriftmaske"] --> R
+  R --> B["FILL: Rechteck, Hintergrund, Rahmen"]
+  R --> G["GLYPH: transparente Pixelmaske"]
+  B --> I["Inaktiver DDR-Framebuffer A oder B"]
+  G --> I
+  I --> P["PRESENT: Framegrenzen abwarten"]
+  P --> S["RGB332-Scanout -> 720p"]
+  M["Kohärente Mausposition"] --> H["ROM: Hit-Test, Press/Drag/Release"]
+  H --> A["ACTION-ID an Anwendung"]
+```
+
+Der [GUI-Renderer](../Software/os/atx3_gui_render.asm) enthält keine
+anwendungsspezifische Zähler- oder Editorfunktion. Der Programmierer
+gibt beispielsweise nur BUTTON 12, 30, 80, 30, 1, "+" an.
+Das Betriebssystem zeichnet den Button. Für einen Maus-Klick
+prüft es das halboffene Rechteck, hier 12 <= x < 92 und
+30 <= y < 60. Nur Press und Release im selben gültigen Bereich
+erzeugen ACTION 1; ein Ziehen aus dem Bereich, eine unterbrochene
+Abfolge oder eine neue Verbindung mit gedrückter Taste wird
+verworfen. Bei Überlappungen gilt der zuletzt gezeichnete Button,
+das Textfeld nimmt Vorrang ein. Damit braucht BASIC keinen
+Mausgeräte-Treiber und keine eigene Zeichenschleife für das Widget.
+
+### 17.11.3 Schrift als Daten, nicht als Programmcode
+
+Die native Festbreitenschrift des TEXT-Modus bleibt 12 x 21 Pixel.
+Anders die proportionalen GUI-Labels: Die lokale TTF-Datei wird beim
+PC-Build als AFN1-Ressource in 4006 Bytes übersetzt. Sie besteht aus
+acht Headerwörtern und 95 Datensätzen mit je 21 Wörtern:
+
+| Wort im Datensatz | Bedeutung |
+|---|---|
+| 0, 1 | Glyphenbreite und -höhe, 1..16 |
+| 2, 3 | linke und obere Versetzung, -16..16 |
+| 4 | Vorschub zum nächsten Zeichen, 1..32 |
+| 5–20 | 16 Zeilenmasken, Bit 0 ist links |
+
+Eine Maske 0b00000101 bedeutet zum Beispiel: Im betreffenden
+Glyphen-Zeilenabschnitt leuchten die Spalten 0 und 2, nicht
+Spalte 1. Die GLYPH-Routine wandelt maximal zusammenhängende
+gesetzte Bits in waagerechte FILL-Abschnitte um. Der Blitter
+füllt diese im inaktiven Bildspeicher. Die proportionale
+Vorschubbreite bestimmt anschließend die Position des nächsten
+Zeichens; das Textfeld verwendet für einen berechenbaren
+Caret ein festes 16-Pixel-Raster mit dynamischer Zeilenhöhe.
+
+FONT ATLAS.FNT prüft die komplette Datei und deren Masken:
+Bits außerhalb der angegebenen Breite oder Zeilen nach der
+angegebenen Höhe müssen Null sein. Erst danach wird die Ressource
+in die inaktive Font-Bank geschrieben und jedes Wort rückgelesen.
+Die Grafik-Routinen lesen eine geprüfte Maske aus der aktiven
+Font-Bank, stellen das zuvor benutzte Bankregister wieder her
+und rufen die gemeinsamen nativen Rechteck-/Zeichenroutinen auf.
+Schriftmasken selbst sind also austauschbare Daten, die
+Steuerelemente sind wie beabsichtigt im OS-ROM enthalten.
+
+Die [AFN1-Spezifikation und GUI-Schnittstelle](../Spec/atlas_atx3_gui_candidate.md),
+der [Fontkonverter](../Tools/atlas_atx3_gui_font.py) und der
+[native Loader/Glyphenadapter](../Software/os/atx3_gui_font.asm)
+erlauben die direkte Nachverfolgung jedes Feldes. 95 Glyphen aus
+FreeSans Regular und Liberation Mono Bold wurden unabhängig
+gegen die tatsächlichen Maschineninstruktionen geprüft.
+
+### 17.11.4 Eigene Anwendungen im nativen AtlasOS
+
+Das PC-Testabbild APPS04.IMG enthält die geprüfte Schriftressource,
+AtlasEdit, den BASIC-Zähler, BUFFER, ARITH sowie die bisherigen
+ATX2-Lernprogramme. Es wird in der funktionalen AtlasOS-Runtime
+0.10 automatisch bereitgestellt. Folgende Befehle laufen durch
+die echte Gast-ROM (nicht über Browser-Buttons für Programme):
+
+```text
+MOUNT
+FONT ATLAS.FNT
+RUNGUI COUNTER.ATX
+```
+
+Klicke + und -; der Zustand bleibt beim Wechsel mit F1 zwischen
+GUI und TEXT erhalten. ESC restauriert die Konsole. Danach kann
+RUN EDIT.ATX bzw. RUNGUI EDIT.ATX den nativen Editor aufrufen.
+Pfeiltasten, Home, End, Delete, Backspace und Enter werden
+in die portable ATX3-Ereignissprache übersetzt. Ein TEXT- oder
+GUI-only-Programm ignoriert F1; BOTH erlaubt den Wechsel.
+
+So lässt sich eine eigene BASIC-Datei in der
+Programmiereditor-Vorschau schreiben und auf dem PC übersetzen:
+
+```bash
+python3 sdk/atlas_basic.py --app MEINPROG.BAS MEINPROG.ATX3
+python3 sdk/atlasfs.py pack MEIN.IMG MEINPROG.ATX=MEINPROG.ATX3 ATLAS.FNT=ATLAS.FNT
+```
+
+Dann MEIN.IMG im Browser laden, Start, MOUNT, FONT ATLAS.FNT,
+RUNGUI MEINPROG.ATX (für ein BOTH- oder GUI-Programm) bzw.
+RUN MEINPROG.ATX. Für eine TEXT-App ist die Fontdatei nicht
+erforderlich. Die 8.3-artigen Namen sind hier lediglich
+praktische kurze Namen, keine DOS-Filesystem-Kompatibilitätszusage.
+
+**Abnahme und Grenzen:** Die opt-in Gesamt-ROM mit Desktop,
+Monitor, Cursor, Sound-Test, TEXT- und GUI-Anwendungen umfasst
+31.468 Wörter, 1300 Wörter ROM-Reserve. 29 native GUI-Rasterfälle
+vergleichen die RGB332-Backbuffer gegen eine unabhängige Referenz;
+19 weitere Fälle führen FONT, GUI-Start, Mausaktionen, F1 und ESC
+im verknüpften Hack-Programm aus. Die reale Offline-Browserprüfung
+durchläuft das vollständige native Gastprogramm einschließlich
+Dateizugriffen, Maus und Tastatur; separate RTL- und physische
+Prüfungen bleiben erforderlich. Insbesondere das schnelle
+inkrementelle Neuzeichnen statt eines kompletten Framebuffers,
+SD-Schreibzugriff, native Syntax-/Einrückhilfe und ein auf dem Atlas
+laufender BASIC-Interpreter/Compiler sind noch nicht fertig.
+Der PC-Crosscompiler bleibt die nachgewiesene Übersetzungsmethode.
+
+![AtlasEdit im tatsächlich verknüpften Gast-ROM (funktionales 720p-Gerätemodell, keine physische FPGA-Aufnahme). Die sichtbaren Home-/End-Buttons, das Textfeld und der Cursor werden von den gemeinsamen ROM-Routinen gezeichnet.](figures/native-atlasedit-gui-runtime.png)
+
+**Laboraufgabe:** Starte den Editor im TEXT-Modus, gib zwei Zeilen
+ein und wechsle mit F1 in GUI. Setze den Caret mit dem Home-Button
+an den Anfang und wechsle zurück. Erkläre anhand der Abbildung
+und des Bankmodells, warum der Inhalt nicht noch einmal eingelesen
+oder zwischen zwei Anwendungen kopiert werden muss. Prüfe danach,
+ob ESC den vorherigen Shell-Text unverändert wiederherstellt.
+Der Bildwechsel belegt die Trennung von Anwendungszustand und
+Präsentation; er ist keine Aussage über die reale DDR-Bandbreite.
+
 # 18 Ethernet im Stil der NE2000
 
 ## 18.1 Warum eine historische Netzwerkkarte?
