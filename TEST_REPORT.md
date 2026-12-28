@@ -3363,3 +3363,29 @@ Actual unchanged NIC regression re-run separately: view profile
 191,464 checks / 11 mutations rejected; default profile 143,759
 checks / 12 mutations rejected; both generic memory shape and
 zero SCC/latches confirmed.
+
+M6n2d4b: `python3 Tools/test_ne2000_host_envelope_frontend.py
+--mutations --yosys yosys` PASS 126,574 checks, 24,992
+envelope operations, 1,585 keyed actual message verdicts,
+1,514 TX bytes, one full RX frame and one 16-KiB SRAM scan.
+Real packet contents and FCS, guest PRX/PTX, immutable TX
+snapshot under later source overwrite, full indices, separate
+lookup/ACK/release/completion, passive result/descriptor views,
+held rejected envelope owner, guest STOP on actual RELEASE
+peer edge, revoke before peer edge and after accepted byte,
+retained pending ticket and exact abort, peer-proof admission
+and coordinated reset exercised. Eight deliberate binding
+mutations rejected. Generic synthesis zero SCC/latches and
+exactly two 8192x8 plus two 1514x8 synchronous memories.
+Legacy actual NIC profiles re-run: 191,464 / 11 mutations
+(view), 143,759 / 12 mutations (direct), both memory shapes.
+Isolated envelope 1,624 checks, 13 mutations, 286 FF bits
+re-run. No physical timing, HPS CDC or network access.
+
+Technical book 235 pages, 272 PDF bookmarks, 483 links,
+86 Mermaid diagrams and 10 additional figures. Complete
+thumbnail overview and detailed new section pages 227–229
+reviewed; bounds and internal link page ranges pass. Prior
+personal front matter and preceding source byte-identical.
+PDF SHA256
+94ebb3dd5443b791b408b7a7d9425d355b968864e04ad20fac01f89d2d77b58c.

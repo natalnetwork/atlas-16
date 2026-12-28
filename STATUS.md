@@ -1903,3 +1903,13 @@ Full epoch/token/op/index response identity, selected-lane
 ownership, passive exact word-result lookup, immutable held
 responses and fault/revoke behavior. This is not yet bound
 to the actual NIC/session guard and not a physical gateway.
+
+M6n2d4b actual five-lane NE2000 local envelope composition PASS:
+126,574 checks, 24,992 envelope operations, 1,585 keyed actual
+verdicts, 1,514 immutable TX bytes and complete RX/FCS/SRAM scan.
+Eight deliberately broken bindings reject. Envelope drain is
+the eighth owner in actual session admission. Guest STOP defeats
+actual consuming release, revoke retains pending TX ticket
+until exact trusted abort; new session needs peer reset proof.
+Generic synthesis retains original four synchronous memories.
+No guest MMIO allocation, physical HPS transport/CDC or ETH0 yet.

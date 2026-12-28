@@ -696,3 +696,8 @@ M6n2d4a envelope controlled-peer verification does not establish
 actual NIC admission, physical throughput or CDC. New envelope
 must be included in real session supervision before transport
 integration; no address allocation or live ETH0 operation yet.
+
+M6n2d4b resolves actual synchronous NIC admission/binding
+verification. External clock crossing, transport latency,
+HPS-side register/doorbell map and real Ethernet service still
+unverified. No physical network or programming permission.

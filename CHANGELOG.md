@@ -754,3 +754,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Add NE2000 local five-lane envelope and controlled-peer fixture
   with full-width identity/mutation and generic synthesis checks.
   No production NIC, board wiring or guest memory-map change.
+
+- Connect the validated local five-lane envelope to actual NE2000
+  packet SRAM and session guard; test full TX/RX, FCS, STOP,
+  retained ticket, exact abort, revoke and reset. Document the
+  eighth transport owner in the technical textbook.

@@ -9,8 +9,8 @@ RTL=("atlas_ne2000_probe","atlas_ne2000_rx_frontend","atlas_ne2000_tx_frontend",
      "atlas_ne2000_host_rx_guard","atlas_ne2000_host_tx_guard",
      "atlas_ne2000_host_full_frontend","atlas_ne2000_host_word_lane","atlas_ne2000_host_view_lane")
 MUTANTS={
-    "omit_rx_word_drain":(".transport_drained((&word_drained)&&(&view_drained))",".transport_drained(word_drained[1]&&(&view_drained))"),
-    "omit_tx_word_drain":(".transport_drained((&word_drained)&&(&view_drained))",".transport_drained(word_drained[0]&&(&view_drained))"),
+    "omit_rx_word_drain":(".transport_drained((&word_drained)&&(&view_drained)&&(!ENABLE_EXTERNAL_DRAIN||external_drained))",".transport_drained(word_drained[1]&&(&view_drained)&&(!ENABLE_EXTERNAL_DRAIN||external_drained))"),
+    "omit_tx_word_drain":(".transport_drained((&word_drained)&&(&view_drained)&&(!ENABLE_EXTERNAL_DRAIN||external_drained))",".transport_drained(word_drained[0]&&(&view_drained)&&(!ENABLE_EXTERNAL_DRAIN||external_drained))"),
     "bypass_word_drain":(".ENABLE_TRANSPORT_DRAIN(1)",".ENABLE_TRANSPORT_DRAIN(0)"),
     "truncate_rx_sequence":(".rx_msg_sequence(rx_payload[63:0])",".rx_msg_sequence({32'b0,rx_payload[31:0]})"),
     "truncate_tx_ticket":(".msg_ticket(tx_payload[63:0])",".msg_ticket({32'b0,tx_payload[31:0]})"),
@@ -24,9 +24,9 @@ MUTANTS={
 }
 
 VIEW_MUTANTS={
-    "omit_rx_view_drain":(".transport_drained((&word_drained)&&(&view_drained))",".transport_drained((&word_drained)&&(&view_drained[2:1]))"),
-    "omit_descriptor_view_drain":(".transport_drained((&word_drained)&&(&view_drained))",".transport_drained((&word_drained)&&view_drained[2]&&view_drained[0])"),
-    "omit_byte_view_drain":(".transport_drained((&word_drained)&&(&view_drained))",".transport_drained((&word_drained)&&(&view_drained[1:0]))"),
+    "omit_rx_view_drain":(".transport_drained((&word_drained)&&(&view_drained)&&(!ENABLE_EXTERNAL_DRAIN||external_drained))",".transport_drained((&word_drained)&&(&view_drained[2:1])&&(!ENABLE_EXTERNAL_DRAIN||external_drained))"),
+    "omit_descriptor_view_drain":(".transport_drained((&word_drained)&&(&view_drained)&&(!ENABLE_EXTERNAL_DRAIN||external_drained))",".transport_drained((&word_drained)&&view_drained[2]&&view_drained[0]&&(!ENABLE_EXTERNAL_DRAIN||external_drained))"),
+    "omit_byte_view_drain":(".transport_drained((&word_drained)&&(&view_drained)&&(!ENABLE_EXTERNAL_DRAIN||external_drained))",".transport_drained((&word_drained)&&(&view_drained[1:0])&&(!ENABLE_EXTERNAL_DRAIN||external_drained))"),
     "truncate_rx_view_sequence":(".source_payload({rx_result_transport,rx_result_code,rx_result_sequence})",".source_payload({rx_result_transport,rx_result_code,32'b0,rx_result_sequence[31:0]})"),
     "wrong_rx_view_code":(".source_payload({rx_result_transport,rx_result_code,rx_result_sequence})",".source_payload({rx_result_transport,~rx_result_code,rx_result_sequence})"),
     "wrong_descriptor_length":(".source_payload({descriptor_length,descriptor_ticket})",".source_payload({~descriptor_length,descriptor_ticket})"),

@@ -454,3 +454,8 @@ M6n2d4a lane IDs 0–4 and envelope operations are local transport
 fields, not guest RAM addresses, HPS MMIO offsets or IRQ numbers.
 No memory map changes; physical allocation follows actual
 composition and CDC design review.
+
+M6n2d4b confirms actual local lane 0/1 commands and 2/3/4
+views, operation 8 passive numeric result lookup; this
+transport numbering is not an HPS address or guest port.
+No guest memory map change and no physical HPS mapping.

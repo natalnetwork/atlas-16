@@ -10575,10 +10575,44 @@ erfolgreich. Die generische Netzliste beider Varianten enthält
 keine kombinatorische Schleife und weiterhin genau zwei
 8192×8 Bit Paket-Bänke und zwei 1514×8 Bit Paketpuffer.
 Es handelt sich um tatsächlich ausgeführte synchrone RTL-Logik,
-nicht um einen realen HPS- oder Ethernet-Test. Der nächste
-Schritt ist ein begrenztes Transportformat für alle fünf Lanes,
-danach die geprüfte Taktgrenze, Adresszuordnung und der HPS-Dienst.
-Insbesondere gibt es noch keinen fertig nutzbaren SSH-Client.
+nicht um einen realen HPS- oder Ethernet-Test.
+
+#### 18.3.14b Ein gemeinsames Transportfach
+
+[atlas_ne2000_host_envelope_frontend.sv](../Hardware/atlas_ne2000_host_envelope_frontend.sv)
+setzt ein registriertes Fach vor alle fünf Lanes. Es speichert Lane
+(3 Bit), Sitzung und Token (je 64 Bit), Operation (4 Bit),
+Index (16 Bit) und Daten (32 Bit). Nur die gewählte Lane bekommt
+`valid`. Deren Antwort mit vollständiger Identität bleibt
+bis `ready` unverändert.
+
+```mermaid
+flowchart TB
+ H["Host: Anfrage / Antwort"] <-->|valid / ready| E["Ein registriertes Fach"]
+ E <-->|eine Lane| L["0 RX-Befehl / 1 TX-Befehl<br/>2 RX-Resultat / 3 TX-Deskriptor<br/>4 TX-Byte"]
+ E --> D["Fach frei"]
+ L --> P["Sieben NIC-/Lane-Freigaben"]
+ D --> U["UND: Sitzungsfreigabe"]
+ P --> U
+```
+
+Auch eine abgelehnte, noch nicht abgeholte Anfrage ist der achte
+Besitzer: selbst ein untätiger NIC ist dann nicht freigegeben.
+Operation 8 fragt ein Wort-Befehlsresultat passiv ab (1 = angenommen,
+2 = abgelehnt, 3 = Protokollfehler) und ersetzt weder ACK noch
+Paketabschluss. SUBMIT bestätigt nur die Assemblierung; Resultat
+1 bestätigt die Befehlsannahme, keine Übertragung auf dem Draht.
+Geht die Antwort nach TX-Byte-Verbrauch verloren, darf der Host
+nicht blind wiederholen. Widerruf und ein gesonderter, exakt
+zugeordneter Abbruch eines noch besessenen Tickets sind erforderlich.
+
+[RTL-Test](../Tools/test_ne2000_host_envelope_frontend.py):
+126.574 Prüfungen, 24.992 Operationen, 1.585 Befehlsresultate,
+1.514 TX-Bytes, ein vollständiger 16-KiB-SRAM-Vergleich inkl.
+RX-Header und FCS; acht fehlerhafte Verschaltungen erkannt.
+Das einzelne Fach benötigt generisch 286 Flipflop-Bits.
+Taktgrenze, Adresszuordnung, Durchsatz und HPS-Dienst sind offen;
+noch kein physischer Ethernet-Test oder SSH-Client.
 
 ### 18.4 Wie ein Frame in den Ring gelangt
 

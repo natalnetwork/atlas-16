@@ -634,3 +634,10 @@ its canonical syntax, with equivalent behavior.
   lookup, never implicit ACK. Mismatched peer identity faults
   until revocation; do not replay lost replies after session loss.
   Compare physical throughput only after actual binding.
+
+- Bind the envelope in a dedicated wrapper, not in the default
+  direct NIC profile; force views and optional external drain.
+  Preserve legacy tests with external drain zero (ignored by
+  default). Keep actual accepted session-open as sole epoch
+  authority. A lost accepted TX-byte reply never proves TX
+  completion; wait for real pending ticket and trusted abort.

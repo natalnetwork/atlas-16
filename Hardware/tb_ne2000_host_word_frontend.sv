@@ -7,6 +7,7 @@ module tb_ne2000_host_word_frontend #(parameter integer WITH_VIEWS=0);
     wire req_ready,rsp_valid,rsp_error,irq;
     wire [15:0] rsp_rdata;
     logic quiesce=0,peer_reset_confirmed=1,open_valid=0;
+    logic external_drained=0; // legacy profile must ignore the added optional port
     logic [63:0] open_session=0;
     wire active,open_ready,open_accepted,open_rejected,drained;
     wire [63:0] active_session;

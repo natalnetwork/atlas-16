@@ -881,3 +881,12 @@ passive result lookup by full session/token and protocol fault
 latch. See `Spec/atlas_ne2000_host_envelope_v1.md`. A single
 slot deliberately trades parallel lane throughput for ownership
 clarity; measured physical performance remains open.
+
+Actual M6n2d4b envelope frontend forces ENABLE_VIEWS=1,
+ENABLE_EXTERNAL_DRAIN=1 on one shared NIC. Its ordinary host
+ports expose only the registered envelope; no unkeyed direct
+byte consumption. Actual guard's accepted open installs the
+envelope epoch; the eighth owner (envelope drain) participates
+in the actual local admissibility condition. Privileged
+quiesce, peer reset confirmation and trusted ticket abort
+remain separate, outside the ordinary transport.

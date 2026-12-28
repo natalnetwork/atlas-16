@@ -6,9 +6,11 @@
 module atlas_ne2000_host_word_frontend #(
     parameter integer SOURCE_IDLE_CYCLES=4096,
     parameter integer TX_CLAIM_WAIT_CYCLES=8192,
-    parameter integer ENABLE_VIEWS=0
+    parameter integer ENABLE_VIEWS=0,
+    parameter integer ENABLE_EXTERNAL_DRAIN=0
 )(
     input logic clk,rst,quiesce,peer_reset_confirmed,open_valid,
+    input logic external_drained,
     input logic [63:0] open_session,
     output logic active,open_ready,open_accepted,open_rejected,drained,
     output logic [63:0] active_session,
@@ -141,7 +143,7 @@ module atlas_ne2000_host_word_frontend #(
         .clk(clk),.rst(rst),.quiesce(quiesce),.peer_reset_confirmed(peer_reset_confirmed),
         .open_valid(open_valid),.open_session(open_session),.active(active),.active_session(active_session),
         .open_ready(open_ready),.open_accepted(open_accepted),.open_rejected(open_rejected),
-        .drained(drained),.transport_drained((&word_drained)&&(&view_drained)),
+        .drained(drained),.transport_drained((&word_drained)&&(&view_drained)&&(!ENABLE_EXTERNAL_DRAIN||external_drained)),
         .msg_valid(tx_offer_valid),.msg_op(tx_payload[82:81]),.msg_session(tx_offer_session),
         .msg_ticket(tx_payload[63:0]),.msg_index(tx_payload[79:64]),.msg_ok(tx_payload[80]),
         .msg_ready(tx_peer_ready),.msg_accepted(tx_peer_accepted),.msg_rejected(tx_peer_rejected),

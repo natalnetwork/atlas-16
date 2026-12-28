@@ -765,3 +765,10 @@ complete. M6n2d4b: bind to actual five-lane NIC, include envelope
 drain in accepted fresh session admission, test full command/view
 flows, guest STOP and ambiguous revoke with actual sources.
 Only then choose physical HPS bus map and coherent CDC.
+
+M6n2d4b actual five-lane local envelope binding verified. Next
+M6n2d5: coherent bounded external handoff, separate trusted
+supervisor and transport request/response ownership. Specify
+explicit full identity and loss/drain/reset handshake, test
+independent clock rates before choosing HPS address mapping.
+Actual native AV fit evidence remains the primary hardware gate.

@@ -36,3 +36,42 @@ not reset; it must be composed with all real NIC/lane and external
 transport drains and may not be used alone to reopen. Lost verdicts
 after an accepted side effect are ambiguous; never automatically replay.
 No timeout, MMIO access, live networking or physical timing claim.
+
+## M6n2d4b binding to actual NIC
+
+`Hardware/atlas_ne2000_host_envelope_frontend.sv` connects the complete
+five-lane slot to one real shared NIC. The two lower lanes map RX/TX
+word operations and exact result lookup; the three upper lanes map RX
+result/TX descriptor/TX byte views. Word readback data is zero.
+There are no externally exposed raw view or direct byte-ready ports.
+The inherited word frontend has `ENABLE_EXTERNAL_DRAIN=0` by default;
+the envelope wrapper sets it to 1 and connects the actual envelope
+drain to the real session guard in addition to the previous seven
+NIC/lane drains. Only actual `open_accepted` installs the epoch.
+A rejected local response alone therefore owns the aggregate drain,
+even while all seven underlying owners are idle. Host fault aggregates
+the envelope, word lanes and existing NIC fault indications. Fault
+handling still requires supervisor quiesce and, where necessary, exact
+trusted abort; it does not manufacture a wire completion.
+
+The public-interface fixture (no direct host packet side-channel)
+passes 126,574 checks, 24,992 envelope operations and 1,585 actual
+keyed message verdicts. It sends a real 60-byte RX frame, observes its
+RX terminal view and IRQ, verifies the full ring/SRAM including FCS;
+reads every byte of a real 1514-byte immutable TX snapshot after
+rewriting its source, verifies separate release/completion and IRQ.
+It tests exact keyed op8, rejection, passive view release, guest STOP
+on the actual consuming release edge, masked revocation before
+the peer edge and after a real accepted byte consume, retained old TX
+ticket, keyed trusted abort, fresh peer reset proof, and coordinated
+reset. Eight intentionally broken bindings are rejected. Generic
+synthesis has no SCC/latches and keeps exactly two 8192x8 and two
+1514x8 synchronous memories. Both existing direct profiles and
+isolated envelope tests pass unchanged.
+
+Run `python3 Tools/test_ne2000_host_envelope_frontend.py --mutations
+--yosys yosys` with Icarus 12.0/Yosys 0.23. The synchronous local
+operation latency is not the future shared HPS bus/CDC latency. Before
+physical address allocation, decide coherent transport handshake and
+external supervisor drain/error recovery; no live Ethernet or board
+timing result is claimed.
