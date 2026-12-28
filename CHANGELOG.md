@@ -582,3 +582,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Standalone 8076-word native diagnostic, synchronous CPU/ROM/RAM, two full text banks and exact 720p RGB/sync output in RTL. New 37-write ADV7513 video profile; legacy/480p/audio sequences unchanged.
 - Deterministic 23-entry fit-only source package, 38 known board pin mappings, conservative derived-clock timing checks; 18 synthetic fit-report cases. Vendor PLL and hardware timing/display acceptance pending.
 - Lehrbuch §7.5.10: raster arithmetic, PLL feedback and lock, HDMI parallel/serial path, timing diagram, I²C/AVI registers, native RTL screenshot and optional discrete teaching-machine concept. Explicit PDF scaling prevents accidental whole-book shrink from large raster images.
+
+### M5-EXCHANGE2 — explicit, versioned PC-file snapshots
+- Linux `atlas_exchange.py publish`: pinned regular source inventory, private native catalogue, deterministic SHA256 names, exclusive staging and atomic no-replacement publication; no active image pointer.
+- Existing portable snapshot/export commands and guarded C RUN-epoch binding unchanged. New catalogue tests and native host/RTL fixture exercising a second publication while the original medium remains active.
+- Book §17.7.2 explains why separate source and media versions matter, publication sequence, limitations, and a small reproducible experiment.

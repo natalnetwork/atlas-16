@@ -11,6 +11,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import stat
 import sys
 
@@ -88,6 +89,106 @@ def snapshot_folder(folder,output):
                 'mapping':dict(sorted(mapping.items())),'read_only_guest_snapshot':True}
     except FormatError as e:raise ExchangeError(str(e)) from e
 
+def _open_directory(path):
+    # The administrator supplies the two roots and trusted parent paths.
+    # Pin the final directory and never follow a final symlink.
+    expected=folder_identity(path)
+    fd=os.open(path,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW|os.O_CLOEXEC)
+    info=os.fstat(fd)
+    if (info.st_dev,info.st_ino)!=expected:
+        os.close(fd)
+        raise ExchangeError('directory changed during open')
+    return fd,expected
+
+def _linux_inventory(fd):
+    names=sorted(os.listdir(fd))
+    if len(names)>MAX_FILES:raise ExchangeError('exchange directory exceeds AtlasFS file limit')
+    found={};device=os.fstat(fd).st_dev
+    for basename in names:
+        name=canonical(basename)
+        if name in found:raise ExchangeError('filename collision')
+        info=os.stat(basename,dir_fd=fd,follow_symlinks=False)
+        if not stat.S_ISREG(info.st_mode) or info.st_dev!=device or info.st_nlink!=1:
+            raise ExchangeError('exchange requires ordinary single-link files on the source filesystem')
+        found[name]=(basename,(info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns))
+    return found
+
+def publish_snapshot(folder,catalog):
+    """Linux/HPS-only content-addressed publication; no guest activation.
+
+    Source may be FAT32; catalogue must be an administrator-owned private
+    native Linux directory supporting hard links and directory fsync.
+    As with the portable helper, pause concurrent source editing.
+    """
+    if not sys.platform.startswith('linux') or not hasattr(os,'O_PATH'):
+        raise ExchangeError('versioned catalogue requires Linux')
+    root,store=Path(folder),Path(catalog)
+    root_real,store_real=root.resolve(),store.resolve()
+    if (root_real.is_relative_to(store_real) or store_real.is_relative_to(root_real)):
+        raise ExchangeError('source and catalogue must be separate directories')
+    source_fd,source_id=_open_directory(root)
+    try:
+        catalog_fd,catalog_id=_open_directory(store)
+        try:
+            info=os.fstat(catalog_fd)
+            if info.st_uid!=os.geteuid() or info.st_mode&0o077:
+                raise ExchangeError('catalogue must belong to publisher and have private permissions (0700)')
+            if catalog_id==source_id:raise ExchangeError('source and catalogue must be separate')
+            initial=_linux_inventory(source_fd)
+            files={};mapping={};remaining=MAX_BYTES
+            for name,(basename,sig) in initial.items():
+                path=Path(f'/proc/self/fd/{source_fd}')/basename
+                if sig[2]>remaining or signature(path)!=sig:
+                    raise ExchangeError('exchange source changed or exceeds image capacity')
+                data=read_regular(path,remaining,expected_signature=sig)
+                if signature(path)!=sig:
+                    raise ExchangeError('exchange source changed during read')
+                files[name]=data;mapping[basename]=name;remaining-=len(data)
+            if _linux_inventory(source_fd)!=initial or folder_identity(root)!=source_id:
+                raise ExchangeError('exchange directory changed while snapshotting')
+            image=build_image(files);volume=parse_image(image)
+            if {e.name:e.data for e in volume.entries}!=files:
+                raise ExchangeError('snapshot verification failed')
+            digest=hashlib.sha256(image).hexdigest();filename=digest+'.atlasfs'
+            if folder_identity(store)!=catalog_id:
+                raise ExchangeError('catalogue directory changed')
+            # Stage completely, fsync, make read-only; publish the final name
+            # atomically by linking it, without replacing an existing inode.
+            temp='.stage-'+secrets.token_hex(16)
+            fd=os.open(temp,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_CLOEXEC,
+                       0o600,dir_fd=catalog_fd)
+            try:
+                with os.fdopen(fd,'wb') as out:
+                    out.write(image);out.flush()
+                    os.fchmod(out.fileno(),0o444)
+                    os.fsync(out.fileno())
+                try:
+                    os.link(temp,filename,src_dir_fd=catalog_fd,dst_dir_fd=catalog_fd,
+                            follow_symlinks=False)
+                    created=True
+                except FileExistsError:
+                    # Never trust an existing name without checking the bytes
+                    # and file type. In particular never follow a symlink.
+                    path=Path(f'/proc/self/fd/{catalog_fd}')/filename
+                    existing=os.stat(filename,dir_fd=catalog_fd,follow_symlinks=False)
+                    if (not stat.S_ISREG(existing.st_mode) or
+                        existing.st_uid!=os.geteuid() or existing.st_mode&0o222 or
+                        read_regular(path)!=image):
+                        raise ExchangeError('existing catalogue version is not the verified read-only image')
+                    created=False
+            finally:
+                os.unlink(temp,dir_fd=catalog_fd)
+            os.fsync(catalog_fd)
+            if folder_identity(store)!=catalog_id:
+                raise ExchangeError('catalogue directory changed')
+            return {'filename':filename,'sha256':digest,'files':len(files),
+                    'sectors':volume.total_sectors,'mapping':dict(sorted(mapping.items())),
+                    'created':created,'read_only_guest_snapshot':True,
+                    'activation':'explicit-new-run-only'}
+        finally:os.close(catalog_fd)
+    except FormatError as e:raise ExchangeError(str(e)) from e
+    finally:os.close(source_fd)
+
 def export_image(image,destination):
     destination=Path(destination)
     try:
@@ -108,11 +209,15 @@ def main(argv=None):
     sub=cli.add_subparsers(dest='command',required=True)
     pack=sub.add_parser('snapshot',help='ordinary flat host folder to new immutable AtlasFS image')
     pack.add_argument('folder',type=Path);pack.add_argument('output',type=Path)
+    pub=sub.add_parser('publish',help='Linux-only: publish a content-addressed snapshot to private catalogue')
+    pub.add_argument('folder',type=Path);pub.add_argument('catalog',type=Path)
     exp=sub.add_parser('export',help='validated image to a new ordinary folder')
     exp.add_argument('image',type=Path);exp.add_argument('destination',type=Path)
     a=cli.parse_args(argv)
     try:
-        result=snapshot_folder(a.folder,a.output) if a.command=='snapshot' else export_image(a.image,a.destination)
+        if a.command=='snapshot':result=snapshot_folder(a.folder,a.output)
+        elif a.command=='publish':result=publish_snapshot(a.folder,a.catalog)
+        else:result=export_image(a.image,a.destination)
         print(json.dumps(result,indent=2));return 0
     except (ExchangeError,OSError) as exc:
         print(f'atlas-exchange: {exc}',file=sys.stderr);return 2

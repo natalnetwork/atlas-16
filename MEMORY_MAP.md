@@ -311,3 +311,8 @@ scratch 13604..13618; 13618 stores a diagnostic completion marker.
 All other experimental MMIO returns zero, no HPS/DDR/storage
 or additional canonical register allocation. The diagnostic is
 not the full Hack+ profile.
+
+M5-EXCHANGE2: no new CPU/HPS addresses or activation command. The
+content-addressed Linux catalogue is a host-filesystem producer only;
+the existing read-only RUN-epoch service and physical whitelist remain
+unchanged. A new snapshot is not a new guest media binding.

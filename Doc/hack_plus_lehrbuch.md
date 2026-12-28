@@ -7481,6 +7481,93 @@ Prüfungen bestanden; das Abbild blieb bytegenau unverändert.
 Der DDR-Speicher in diesem Versuch ist ein kontrolliertes
 Simulationsmodell, nicht die physische SD-Karte oder HPS-Bridge.
 
+### 17.7.2 Versionen statt eines veränderlichen Laufwerks
+
+Was geschieht, wenn auf dem PC jemand eine Textdatei ändert,
+während AtlasOS gerade ihre Sektoren liest? Würde das alte
+Abbild in-place überschrieben, könnten das Verzeichnis und
+die gelesenen Daten unterschiedlichen Versionen entstammen.
+Das Betriebssystem sähe ein scheinbar defektes Laufwerk.
+Deshalb trennen wir den Arbeitsordner vom Medienkatalog.
+
+```mermaid
+flowchart LR
+  A["FAT32: offene PC-Dateien"] --> B["Inventar / begrenzter Lesezugriff"]
+  B --> C["AtlasFS: Verzeichnis und Sektoren prüfen"]
+  C --> D["Private Linux-Stagingdatei"]
+  D --> E["fsync, Modus 0444, atomarer Link"]
+  E --> F["SHA256.atlasfs Version 1"]
+  E --> G["SHA256.atlasfs Version 2"]
+  F --> H["RUN 1: bereits geöffnetes Medium"]
+  G -. "erst ausdrücklich im neuen RUN wählen" .-> I["RUN 2"]
+```
+
+Der Linux/HPS-Publisher erweitert
+[atlas_exchange.py](../Software/tools/atlas_exchange.py)
+um den Befehl `publish`. Der Administrator stellt zwei getrennte
+Verzeichnisse bereit; der Katalog selbst ist privat (0700),
+gehört dem Publisher und liegt auf einem Linux-Dateisystem mit
+Hardlink- und Verzeichnis-fsync-Unterstützung (z. B. ext4).
+Die Quelldateien können auf FAT32 liegen. Der Katalog ist
+nicht der gemeinsam beschreibbare PC-Ordner. Elternpfade und
+Mount-Konfiguration werden vom Administrator kontrolliert.
+Für einen gewöhnlichen Linux-PC-Test:
+
+```text
+mkdir -m 700 atlas-katalog
+python3 atlas_exchange.py publish ATLAS-EXCHANGE atlas-katalog
+```
+
+Der Publisher öffnet den Quellordner ohne symbolischen Link,
+hält dessen Verzeichnisdeskriptor fest und inventarisiert
+die flachen Dateinamen. Jeder regulären Datei werden Gerät,
+Inode, Länge, Änderungs- und Metadatenzeit zugeordnet.
+Der eigentliche Lesezugriff prüft dieselbe Identität am
+geöffneten Dateideskriptor, nicht nur am Dateinamen.
+Hardlinks, symbolische Links, fremde Geräte, Unterordner,
+Namenskollisionen und Größenüberschreitungen werden abgelehnt.
+Das Inventar wird nach dem Lesen erneut verglichen.
+Bearbeitungen während des Imports sind trotzdem zu pausieren:
+Das ist kein transaktionaler FAT32-Snapshot und schützt
+nicht gegen einen privilegierten Administrator, der bewusst
+die Medien verändert.
+
+Das fertige Bild wird erneut geparst. Sein SHA256 bestimmt
+den Dateinamen. Eine exklusive temporäre Datei wird vollständig
+geschrieben und auf 0444 (nur lesbar) gesetzt;
+`fsync` sichert anschließend Daten und Dateimetadaten. Erst ein atomarer
+Hardlink erzeugt den endgültigen Namen auf demselben Dateisystem.
+Ein bereits vorhandener Name wird nicht ersetzt; wiederholter
+identischer Inhalt wird bytegenau geprüft und wiederverwendet.
+Ein Fehler darf keine erfolgreiche Veröffentlichung vortäuschen.
+Die temporäre Datei wird entfernt, das Katalogverzeichnis
+synchronisiert. SHA256 ist hier eine Inhaltskennung,
+kein kryptografischer Herkunftsnachweis.
+
+**Experiment:** Erzeuge ein Image und notiere `filename` aus
+dem JSON-Bericht. Ändere LETTER.TXT im gemeinsam genutzten Ordner,
+wiederhole den Befehl und vergleiche die beiden Images.
+Das erste behält seine Daten, das zweite enthält die Änderung.
+Die Ausgabe `activation: explicit-new-run-only` erinnert daran,
+dass der Publisher keine MMIO-Register berührt, keine CPU
+startet und keine aktive Epoch neu bindet. Das folgende
+Experiment kann beide Versionen im Simulator öffnen:
+Der ältere Gast liest weiterhin den ursprünglichen Inhalt.
+
+Der [Linux-Katalogtest](../Tools/test_atlas_exchange_catalog.py)
+prüft unter anderem stabile Kennungen, beschädigte Bilder,
+Links, parallel geänderte Quelldateien und einen simulierten
+Fehler beim atomaren Veröffentlichen. Der native C/RTL-Test
+([Testtreiber](../Tools/test_ddr_full_host.py),
+Option `--native-catalog`) veröffentlicht die zweite Version
+erst nach Bindung des ersten Mediums an den laufenden Gast.
+619.374 Prüfungen bestanden: MOUNT, TYPE mit dem alten Text,
+RUN mit Ergebnis 42, sechs Sektoren und sicherer REVOKE;
+der alte SHA256 blieb unverändert. Diese Trennung ist die Grundlage für einen späteren
+Netzwerkdienst. Automatische Aktualisierung, authentifizierter
+Netzwerktransport, Linux-Startintegration und Gast-Schreibzugriff
+sind noch keine freigegebenen Funktionen.
+
 ## 17.8 Ein Betriebssystem, mehrere Programmiersprachen
 
 Eine echte System-API trennt Anwendungsprogramme vom Aufbau

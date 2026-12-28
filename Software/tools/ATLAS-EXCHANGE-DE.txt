@@ -58,3 +58,26 @@ den gemeinsamen normalen Ordner. Der validierte Snapshot wird
 Live-Aktualisierung, Gast-Schreibzugriff und Netzwerkdienst werden
 separat implementiert und geprüft. Diese Vorschau verändert
 keine SD-Karte, keinen FPGA, kein HPS und keine Netzfreigabe.
+
+Versionierter Linux-Katalog (M5-EXCHANGE2, noch keine Board-Freigabe)
+------------------------------------------------------------------
+Auf Linux kann ein privater, vom Publisher besessener Ordner
+auf einem nativen Dateisystem (z.B. ext4, nicht FAT32) getrennt
+vom gemeinsamen Quellordner angelegt werden:
+
+  mkdir -m 700 atlas-katalog
+  python3 atlas_exchange.py publish ATLAS-EXCHANGE atlas-katalog
+
+Der JSON-Bericht nennt filename, SHA256, created und die explizite
+Aktivierungsgrenze. Gleicher Inhalt ergibt dieselbe Datei, neue
+Inhalte eine neue Datei. Zwischen den Importen können normale
+Windows-/Linux-Dateien bearbeitet werden; während eines Imports
+die Bearbeitung pausieren. Das Image <sha256>.atlasfs hat Modus
+0444 und wird atomar unter diesem neuen Namen sichtbar. Das ist
+kein Signaturnachweis und setzt den privaten Katalog voraus.
+Ein bereits laufender Gast behält sein geöffnetes Medium.
+Die zweite Version wird nicht automatisch aktiviert; der
+HPS-Dienst muss sie nach einem ausdrücklich neuen RUN auswählen.
+Es wird keine Netzfreigabe, kein HPS-Dienst und kein MMIO-Zugriff
+eingerichtet. Auf Windows bleibt der portable snapshot-Befehl
+verfügbar.

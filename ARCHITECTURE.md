@@ -623,3 +623,18 @@ and enables AVI only at the end. Existing legacy 25/27 MHz profiles
 are unchanged. Actual synchronous Hack CPU+ROM+RAM runs the native
 diagnostic text driver and publishes two banks. No HPS/DDR/audio
 pins. Logic-only 74.25 MHz fixture excluded from physical package.
+
+### M5-EXCHANGE2 — versioned, private HPS snapshot catalogue
+
+A regular flat FAT32/host source folder is separate from a private
+publisher-owned Linux catalogue (0700, native hardlink/fsync support).
+The Linux `publish` command pins directory and regular-file identity,
+bounds the inventory and validates the finished AtlasFS image.
+A SHA256 filename names immutable content; a fully written,
+fsynced 0444 staging inode is linked under the final name atomically,
+without replacement, then staging is removed and directory synced.
+Existing versions are reused only after exact byte verification.
+The publisher does not send MMIO, rearm media or select an active image.
+The C service retains its pinned descriptor for the current RUN epoch.
+Trusted configured parent paths, paused source edits and a trusted
+private catalogue are prerequisites, not a hostile-admin security claim.

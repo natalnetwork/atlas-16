@@ -514,3 +514,10 @@ CDC, physical monitor/VIC and board timing still pending.
 The isolated 38-pin candidate is not the full HPS system and
 its behavioral PLL is excluded from all synthesis sources.
 No physical programming or raw HPS access authorization.
+
+M5-EXCHANGE2: offline Linux versioned catalogue producer is separate from
+the SD/network source folder and existing media binding. Need real HPS
+runtime/dependencies, private native filesystem and approved activation
+workflow plus actual full-board fit/boot acceptance. No automatic
+synchronization, authenticated network daemon or guest file writeback
+yet; do not launch physical services from host regression evidence.

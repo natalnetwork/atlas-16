@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile,subprocess,argparse,sys,struct,hashlib
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');cli.add_argument('--native-text854',action='store_true');args=cli.parse_args();args.native_api=args.native_api or args.native_text854;args.native_shell=args.native_shell or args.native_api
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');cli.add_argument('--native-text854',action='store_true');cli.add_argument('--native-catalog',action='store_true');args=cli.parse_args();args.native_api=args.native_api or args.native_text854;args.native_shell=args.native_shell or args.native_api or args.native_catalog
     hw=ROOT/'Hardware';tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl'
     with tempfile.TemporaryDirectory() as d:
         d=Path(d)
@@ -29,7 +29,7 @@ def main():
         if args.native_shell:
             from build_atlas_os_boot import build_boot
             from atlas_console_font import font_words
-            from atlas_exchange import snapshot_folder
+            from atlas_exchange import snapshot_folder,publish_snapshot
             (folder/'LETTER.TXT').write_bytes(b'WINDOWS AND LINUX SAY HELLO\n')
             ins=[i for c in b'PC EXCHANGE DEMO\n' for i in [(1,c),(17,0)]]+[(1,42),(0,0)]
             (folder/'HELLO.ATX').write_bytes(struct.pack('<4s6H',b'ATX1',1,16,len(ins),0,4096,0)+b''.join(struct.pack('<HH',*i) for i in ins))
@@ -37,19 +37,35 @@ def main():
                 sys.path.insert(0,str(ROOT/'Software/sdk'))
                 from atlas_python import compile_source
                 (folder/'HELLO.ATX').write_bytes(compile_source((ROOT/'Software/sdk/HELLO.py').read_text()))
-            img=d/'native-exchange.img';snapshot_folder(folder,img)
+            if args.native_catalog:
+                catalog=d/'catalog';catalog.mkdir(mode=0o700)
+                first=publish_snapshot(folder,catalog);img=catalog/first['filename']
+            else:
+                img=d/'native-exchange.img';snapshot_folder(folder,img)
             build_boot(d/'native-rom',shell_run=True,api=args.native_api,text854=args.native_text854)
             font=d/'font.hex';font.write_text(''.join(f'{w:04x}\n' for w in font_words()))
             command=[str(d/'test_ddr_full_guest_exchange'),str(d/'native-rom/atlas_boot.hex'),str(img),str(font)]
             if args.native_api:command.append('HELLO ATLAS16')
+            elif args.native_catalog:command.append('PC EXCHANGE DEMO')
             if args.native_text854:command.append('--text854')
+            if args.native_catalog:command.append('--catalog')
         else:
             img=d/'exchange.img';command=[str(d/'test_ddr_full_host_cosim'),str(d/'guest.hex'),str(img)]
         digest=hashlib.sha256(img.read_bytes()).digest()
         host=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
         try:
             assert rtl.stdin and rtl.stdout and host.stdin and host.stdout
+            catalog_published=False
             for line in host.stdout:
+                if line=='PUBLISH\n':
+                    assert args.native_catalog and not catalog_published
+                    (folder/'LETTER.TXT').write_bytes(b'NEW SNAPSHOT NOT ACTIVE\n')
+                    second=publish_snapshot(folder,catalog)
+                    assert second['created'] and second['sha256']!=first['sha256']
+                    assert hashlib.sha256(img.read_bytes()).digest()==digest
+                    catalog_published=True
+                    host.stdin.write('1\n');host.stdin.flush()
+                    continue
                 rtl.stdin.write(line);rtl.stdin.flush();reply=rtl.stdout.readline()
                 while reply.startswith('WARNING: ') and 'timer.sv:65: value is unhandled for priority or unique case statement' in reply:
                     scope=rtl.stdout.readline()
@@ -60,6 +76,7 @@ def main():
                 host.stdin.write(reply[2:]);host.stdin.flush()
             assert host.wait(timeout=10)==0;rtl.stdin.close();assert rtl.wait(timeout=10)==0
             assert hashlib.sha256(img.read_bytes()).digest()==digest
+            assert not args.native_catalog or catalog_published
             print("PASS read-only image SHA256 unchanged")
         finally:
             for proc in (rtl,host):

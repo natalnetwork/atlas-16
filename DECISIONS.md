@@ -415,3 +415,14 @@ integer divider or behavioral source in the physical project.
 Use strict derived clock checks and retain the board skew
 assumption as provisional, not measured. The independent
 report audit is a preliminary gate, never programming approval.
+
+### M5-EXCHANGE2 — content-addressed images, no active pointer
+
+Choose an atomic no-replacement hardlink on a private native Linux
+filesystem, rather than writing or renaming over a current image.
+The PC-facing FAT32 exchange folder is not that catalogue.
+Deterministic bytes give deterministic SHA256 filenames; no mutable
+"latest" file, no auto-rearm and no new network service. A hash names
+content, not the publisher's identity. Existing catalogue objects must
+be regular, read-only and byte-identical. Linux-only publisher;
+portable snapshot/export remains available to Windows.

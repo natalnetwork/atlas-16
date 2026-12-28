@@ -150,8 +150,13 @@ def parse_image(image: bytes | bytearray) -> Volume:
     return Volume(total, tuple(entries))
 
 
-def read_regular(path: Path, limit: int = MAX_BYTES) -> bytes:
+def read_regular(path: Path, limit: int = MAX_BYTES, *, expected_signature=None) -> bytes:
     """Bounded immutable read; avoid following links or opening raw devices."""
+    def verify_expected(info):
+        if expected_signature is not None:
+            sig=(info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns)
+            if sig!=expected_signature or info.st_nlink!=1:
+                raise FormatError(f"input identity or metadata changed: {path}")
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0) | getattr(os,"O_BINARY",0)
     # On Linux pin a metadata-only descriptor first, just as the real
     # C media layer does. No device or FIFO is opened for I/O.
@@ -162,6 +167,7 @@ def read_regular(path: Path, limit: int = MAX_BYTES) -> bytes:
             identity = os.fstat(anchor)
             if not stat.S_ISREG(identity.st_mode) or identity.st_size > limit:
                 raise FormatError(f"not a bounded regular input file: {path}")
+            verify_expected(identity)
             fd = os.open(f"/proc/self/fd/{anchor}", os.O_RDONLY | os.O_CLOEXEC)
         finally:
             os.close(anchor)
@@ -182,7 +188,9 @@ def read_regular(path: Path, limit: int = MAX_BYTES) -> bytes:
             info = os.fstat(stream.fileno())
             if info.st_size > limit:
                 raise FormatError(f"input too large: {path}")
+        verify_expected(info)
         data = stream.read(limit+1)
+        verify_expected(os.fstat(stream.fileno()))
         if len(data) != info.st_size or len(data) > limit:
             raise FormatError(f"input changed or too large: {path}")
         return data

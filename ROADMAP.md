@@ -567,3 +567,11 @@ actual 720p display acceptance integrate the same clock, reset,
 video mux and full Hack+ HPS DDR lifecycle. Keep prior physical
 profiles unchanged. While waiting, continue M5-EXCHANGE2 or
 independent API/graphics work.
+
+M5-EXCHANGE2: content-addressed private native Linux image catalogue,
+separate from ordinary FAT32 source; explicit new-run-only activation.
+Next: qualify HPS filesystem/runtime and the real physical full-board
+profile, then implement explicit version selection in the authorized
+launcher with validated boot evidence. Network transfer authentication
+and guest-writeback remain independent steps. While waiting on physical
+fit, continue API/language or graphics work.

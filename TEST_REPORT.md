@@ -2496,3 +2496,40 @@ M5-TEXT720-FIT — isolated native text720 fit-only
   six new section pages visually reviewed. 9.27 pt body text (the
   initial large PNG without print max-width caused global shrink,
   corrected before release).
+
+M5-EXCHANGE2 — content-addressed catalogue / active guest isolation
+- `python3 Tools/test_atlas_exchange_catalog.py`: 10/10 Linux cases,
+  deterministic identity, new content creates new inode, pinned old
+  descriptor unchanged, damaged existing content and symlink rejected,
+  source symlink/hardlink rejected, private/separate roots, failed link
+  cleans staging, change during read, inventory signature mismatch,
+  two actual simultaneous identical publishers and CLI activation flag.
+  New CLI failed first before implementation; signature contract also
+  failed first before the descriptor-based metadata checks were added.
+- `python3 Tools/test_atlas_exchange.py`, `test_atlasfs.py`: 10/10 each.
+  `test_atlas_exchange_native.py`: native functional guest MOUNT, TYPE,
+  RUN and exact export PASS. Portable preview package verified all seven
+  entries; SHA256 99c263de16c5b1b4ae275712263da9c6da4af66918c65a2f7f289e4142063eec.
+- `python3 Tools/test_atlas_exchange_sector_cosim.py`: actual C service/
+  sector Avalon RTL 28,463 comparisons/checks, 18,640 reads, 2,849 writes,
+  five sectors, denied guest write and unchanged image SHA PASS.
+- `python3 Tools/test_ddr_full_host.py`: C lifecycle 114, profile 66,
+  actual Avalon/full guest/guard test 80,250 checks, 78,674 reads,
+  1,414 writes, same image SHA PASS.
+- `python3 Tools/test_ddr_full_host.py --native-catalog`:
+  actual C HPS loader, read-only media binding, native CPU, sector
+  transport, framebuffer and modeled DDR; second version physically
+  created on host only after first media descriptor is armed. Native
+  original content MOUNT=6, TYPE=7 (old glyphs exact), RUN=19/42.
+  619,374 checks, 563,528 reads, 37,719 writes, six completed
+  sectors; explicit revoke and unchanged old SHA256 PASS. Red fixture
+  initially rejected new catalogue option at argc validation.
+  Existing Icarus constant-select/unique-case implementation notices
+  and timer unique-case startup warning remain; no new test failures.
+  This is co-simulation, not physical DDR/HPS/SD/network acceptance.
+- System book §17.7.2 pp. 154–156: 205 pages, 253 bookmarks,
+  72 rendered Mermaid diagrams, eight figures, 281 repository links,
+  305 source local links; no rendering errors or outside-page blocks.
+  All page overviews and new pages reviewed; final revision pixel
+  identical on 204 pages, changed p.156 visually checked. PDF SHA256
+  899ac4a15f43d8ba9bc922a46d7177619bf420f2a625e19763c3a4fc78e42ffb.

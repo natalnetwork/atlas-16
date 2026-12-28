@@ -1354,3 +1354,17 @@ alle Timing-Corners, keine pauschalen Ausnahmen. Keine
 Quartus-/Hardware-/Programmierfreigabe. Lehrbuch §7.5.10
 enthält vollständige Rasterrechnung, Signal-/PLL-/HDMI-Diagramme,
 Register, Timingbudget, echtes RTL-Bild, diskreten Nachbau.
+
+M5-EXCHANGE2: Linux/HPS-Publisher für getrennten privaten,
+inhaltsadressierten Snapshot-Katalog. Ordner und Quelldateien
+identitäts- und größenbegrenzt geprüft, kein Link/Overwrite,
+fertiges 0444-Image atomar unter SHA256 bekanntgegeben.
+10 Katalogfälle, 10 portable Austauschfälle, 10 AtlasFS-Fälle,
+native JS-ROM-Routine und tatsächlicher C/RTL-Test bestanden.
+Nach RUN/Bindung des ersten Images neue Version veröffentlicht:
+11.512 ROM-Wörter, MOUNT, TYPE LETTER.TXT (unverändert alter
+Text), RUN HELLO.ATX=42, sechs Sektoren, 619.374 Prüfungen,
+563.528 Reads, 37.719 Writes, alter SHA256 unverändert
+und kontrollierter REVOKE. Kein automatisches Umschalten,
+keine neue physische HPS-Berechtigung, SD/Network-Integration
+und Gast-Writeback weiter offen. Lehrbuch §17.7.2 ergänzt.

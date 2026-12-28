@@ -71,8 +71,13 @@ static void text(unsigned row,unsigned col,const char *s,const uint16_t *font){
     }
 }
 int main(int argc,char **argv){
-    CHECK(argc==4||argc==5||argc==6);
-    text854=argc==6&&strcmp(argv[5],"--text854")==0;CHECK(argc!=6||text854);
+    CHECK(argc>=4&&argc<=7);
+    bool catalog=false;
+    for(int arg=5;arg<argc;++arg){
+        if(strcmp(argv[arg],"--text854")==0&&!text854)text854=true;
+        else if(strcmp(argv[arg],"--catalog")==0&&!catalog)catalog=true;
+        else CHECK(false);
+    }
     const char *program_text=argc>=5?argv[4]:"PC EXCHANGE DEMO";
     static uint16_t rom[32768],font[768];unsigned n=0,v;
     FILE *f=fopen(argv[1],"r");CHECK(f);
@@ -93,6 +98,12 @@ int main(int argc,char **argv){
     for(;i<1000&&ram(155)!=1;++i)tick(1000);
     CHECK(i<1000&&ram(16)==0x1601&&ram(20)==2);
     CHECK(atlas_ddr_exchange_arm(&e,&g,argv[2],0x7e1420u)==ATLAS_SERVICE_ARMED);
+    if(catalog){
+        // Test harness only: publish the next immutable version after the
+        // existing read-only descriptor has been bound to this run.
+        puts("PUBLISH");fflush(stdout);
+        unsigned acknowledged;CHECK(scanf("%u",&acknowledged)==1&&acknowledged==1);
+    }
     if(text854){published(&e);cell_text(0,0,"ATLAS16");cell_text(1,0,"ATLAS> ");}else text(0,0,"ATLAS> ",font);
     command(&e,"MOUNT",1,6);CHECK(ram(189)==1&&ram(245)==2);if(text854)cell_text(2,0,"MOUNT OK");else text(1,0,"MOUNT OK",font);
     command(&e,"TYPE LETTER.TXT",2,7);if(text854)cell_text(4,0,"WINDOWS AND LINUX SAY HELLO");else text(3,0,"WINDOWS AND LINUX SAY HELLO",font);
