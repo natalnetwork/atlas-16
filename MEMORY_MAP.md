@@ -513,3 +513,10 @@ state A; 10304–12415 state B; 12416–16179 frame B. Frame
 header 4 + 32×8 descriptors + 3504 copied text words. Pair frame
 and state by one committed bank selector. This overlaps current
 combined OS memory, NOT a global map or physical MMIO change.
+
+BASIC App 0.3 uses only the existing isolated ATX3 private
+state/memory: up to 52 scalar locals, four FOR bound slots
+52–55, eight arithmetic/format scratch 56–63. Private memory
+words 0–5 numeric formatting buffer, checked arrays then immutable
+literal strings; declared total <=2048. No new physical or
+combined ROM RAM mapping.

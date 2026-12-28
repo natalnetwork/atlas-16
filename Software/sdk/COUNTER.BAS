@@ -1,0 +1,34 @@
+REM Atlas BASIC interactive app: one persistent count, two presentations.
+APP BOTH
+DIM COUNT
+ON START
+  COUNT = 0
+ENDON
+ON KEY
+  IF EVENTVALUE() = 43 THEN
+    COUNT = COUNT + 1
+  ELSE
+    IF EVENTVALUE() = 45 THEN
+      COUNT = COUNT - 1
+    ENDIF
+  ENDIF
+ENDON
+ON ACTION
+  IF EVENTVALUE() = 1 THEN
+    COUNT = COUNT + 1
+  ELSE
+    IF EVENTVALUE() = 2 THEN
+      COUNT = COUNT - 1
+    ENDIF
+  ENDIF
+ENDON
+DRAW TEXT
+  LABEL 1, 1, "Atlas BASIC Counter (+/-)"
+  LABEL 1, 3, COUNT
+ENDDRAW
+DRAW GUI
+  LABEL 12, 8, "Atlas BASIC Counter"
+  BUTTON 12, 30, 80, 30, 1, "+"
+  BUTTON 100, 30, 80, 30, 2, "-"
+  LABEL 12, 80, COUNT
+ENDDRAW

@@ -1,0 +1,177 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AtlasEdit | Programmier-Preview</title><style>
+:root{color-scheme:dark;--bg:#141918;--panel:#202927;--border:#44524d;--fg:#e9f1ea;--accent:#a9e3b2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+main{max-width:1390px;padding:24px;margin:auto}header{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+h1{font-size:30px;margin:0}p{line-height:1.55}.tag{border:1px solid var(--border);padding:7px 10px;color:var(--accent);border-radius:8px;font-size:12px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);padding:12px;margin:14px 0;border-radius:8px;border:1px solid var(--border)}
+button,select,input{background:#304039;color:var(--fg);border:1px solid #53675b;font:inherit;padding:8px 12px;border-radius:5px}
+button:disabled{opacity:.42}button[aria-pressed=true]{background:var(--accent);color:#14261b;font-weight:650}button:hover:not(:disabled){filter:brightness(1.13)}
+canvas{display:block;width:100%;height:auto;max-width:1280px;image-rendering:pixelated;outline:none;border:1px solid #53675b;margin:auto;background:#000;cursor:text}canvas:focus{box-shadow:0 0 0 2px var(--accent)}
+.status{font:13px ui-monospace,monospace;color:#bbd1bd;padding-top:10px;display:flex;gap:24px;flex-wrap:wrap}
+.muted{color:#a6b9ad;font-size:13px}.error{color:#ffb1a7;font-size:13px;min-height:1.2em}
+@media(max-width:700px){main{padding:10px}h1{font-size:24px}}
+</style></head>
+<body><main><header><div><h1>AtlasEdit · Programmieren</h1><p class="muted">Ein Dokument, zwei gleichberechtigte Oberflächen.</p></div><div class="tag">Native Hack+-Editorlogik · Host-Sprachassistenz</div></header>
+<div class="toolbar" role="group" aria-label="Anwendungsprofil und Präsentation">
+<button id="text" aria-pressed="true">Textmodus</button><button id="gui" aria-pressed="false">Grafikmodus</button>
+<label>Profil <select id="profile"><option value="both">BOTH</option><option value="text">TEXT</option><option value="gui">GUI</option></select></label>
+<button id="new">Neue Instanz (Dokument leeren)</button><button id="export">Quelltext exportieren</button>
+</div>
+<div class="toolbar" role="group" aria-label="Programmieren">
+<label>Dateiname <input id="filename" type="text" value="UNTITLED.BAS" size="16" maxlength="80"></label>
+<label>Quelltext öffnen <input id="source" type="file"></label>
+<label><input id="autoindent" type="checkbox" checked> Automatisch einrücken</label>
+<label>Syntax-Setup <input id="setup_file" type="file" accept=".json,application/json"></label>
+<button id="save_setup">Setup exportieren</button><span id="setup_status" class="muted">Standard-Setup</span>
+</div>
+<canvas id="screen" width="1280" height="720" tabindex="0" aria-label="AtlasEdit Editor, hier schreiben"></canvas>
+<div class="status"><span id="mode"></span><span id="language"></span><span id="doc"></span><span id="event"></span></div><p id="error" class="error" aria-live="polite"></p>
+<p class="muted">Die Dateiendung bestimmt die Sprache. Enter rückt sprachgerecht ein/aus; Tab bzw. Shift+Tab helfen beim manuellen Ein-/Ausrücken. Codefarben und Regeln werden aus dem editierbaren JSON-Setup geladen (BASIC, Python, C, Jack und Hack-Assembler). Quelltextimport und -export sind PC-Dateifunktionen; maximal 1024 ASCII-Zeichen, Tabulatoren werden beim Import durch die jeweilige Einrückungsbreite ersetzt. Die eigentliche Dokumentbearbeitung läuft auf dem echten isolierten Hack+-ROM im Emulator. Syntaxfarben, Dateiauswahl und Einrückungsassistenz sind derzeit Hostfunktionen, die ausschließlich echte Editor-Tastenereignisse auslösen. Native ROM-Steuerlemente, AtlasFS-Speichern und On-Target-Compiler sind noch offen.</p>
+<details><summary>Text-Bitmapfont</summary><pre class="muted" style="white-space:pre-wrap">@@FONT_LICENSE@@</pre></details>
+</main><script>@@VM@@</script><script>@@LANG@@</script><script>
+"use strict";
+AtlasAppReference.configure(@@ROM@@);
+const appImages=@@IMAGES@@,font=@@FONT@@;
+const langEngine=AtlasEditLanguages;let setup=langEngine.validate(@@SETUP@@);
+const {AppMachine,TEXT,GUI}=AtlasAppReference;
+const $=id=>document.getElementById(id),screen=$("screen"),ctx=screen.getContext("2d",{alpha:false});
+let app,last="START",profile="both",sourceSequence=0,setupSequence=0;
+const language=()=>langEngine.detect(setup,$("filename").value);
+function binary(name){return Uint8Array.from(atob(appImages[name]),c=>c.charCodeAt(0));}
+function status(){const f=app.frame;
+ $("text").disabled=!(app.program.flags&TEXT);$("gui").disabled=!(app.program.flags&GUI);
+ $("text").setAttribute("aria-pressed",f.mode===TEXT);$("gui").setAttribute("aria-pressed",f.mode===GUI);
+ $("mode").textContent="Profil "+profile.toUpperCase()+" · "+(f.mode===TEXT?"TEXT 106 × 34":"GUI 854 × 480");
+ $("doc").textContent=f.view.text.length+" / 1024 Zeichen · Cursor "+f.view.caret;
+ $("language").textContent=language().name;
+ $("event").textContent=last+" · "+app.instructions.toLocaleString("de-DE")+" Hack-Instruktionen";
+}
+function rows(text,caret,cols){
+ let lines=[""],indices=[[]],r=0,c=0,cr=0,cc=0;
+ for(let i=0;i<=text.length;i++){
+  if(c===cols){lines.push("");indices.push([]);r++;c=0;}
+  if(i===caret){cr=r;cc=c;}
+  if(i===text.length)break;
+  const ch=text[i];
+  if(ch==="\n"){lines.push("");indices.push([]);r++;c=0;}
+  else{lines[r]+=ch;indices[r].push(i);c++;}
+ }
+ return {lines,indices,cr,cc};
+}
+const BLUE="#0000aa",YELLOW="#ffff00";
+function textMode(f){
+ screen.width=1280;screen.height=720;
+ ctx.fillStyle=BLUE;ctx.fillRect(0,0,1280,720);
+ function glyph(x,y,ch,fg,bg){
+  const px=4+x*12,py=3+y*21,c=ch.charCodeAt(0);
+  ctx.fillStyle=bg;ctx.fillRect(px,py,12,21);ctx.fillStyle=fg;
+  for(let j=0;j<21;j++){let mask=font[c*32+j]||0;for(let i=0;i<12;i++)if(mask&(2048>>>i))ctx.fillRect(px+i,py+j,1,1);}
+ }
+ function line(x,y,s,fg=YELLOW,bg=BLUE){for(let i=0;i<s.length&&x+i<106;i++)glyph(x+i,y,s[i],fg,bg);}
+ for(const l of f.labels)line(l.x,l.y,l.text);
+ const [x,y,w,h]=f.viewport,r=rows(f.view.text,f.view.caret,w),top=Math.max(0,r.cr-h+1);
+ const kinds=langEngine.lex(f.view.text,language()),colors=setup.colors.text;
+ for(let i=0;i<h;i++){const t=r.lines[top+i]||"",ix=r.indices[top+i]||[];
+  for(let j=0;j<t.length&&j<w;j++)glyph(x+j,y+i,t[j],colors[kinds[ix[j]]]||YELLOW,BLUE);
+ }
+ if(r.cr>=top&&r.cr<top+h&&r.cc<w)glyph(x+r.cc,y+r.cr-top,r.lines[r.cr]?.[r.cc]||" ",BLUE,YELLOW);
+}
+function guiMode(f){
+ screen.width=854;screen.height=480;ctx.imageSmoothingEnabled=false;
+ const paper="#dfdfdf",edge="#242424",blue="#064da0",white="#fff",ink="#101010";
+ ctx.fillStyle="#28674d";ctx.fillRect(0,0,854,480);
+ ctx.fillStyle="#090909";ctx.fillRect(0,0,854,24);
+ ctx.fillStyle=paper;ctx.fillRect(1,1,852,478);
+ ctx.fillStyle=blue;ctx.fillRect(2,2,850,23);
+ ctx.font="bold 14px monospace";ctx.textBaseline="top";
+ for(const l of f.labels){ctx.fillStyle=l.y<25?white:ink;ctx.fillText(l.text,l.x,l.y);}
+ for(const b of f.buttons){ctx.fillStyle=edge;ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle="#bcbcbc";ctx.fillRect(b.x+1,b.y+1,b.w-2,b.h-2);ctx.fillStyle=white;ctx.fillRect(b.x+1,b.y+1,b.w-2,1);ctx.fillRect(b.x+1,b.y+1,1,b.h-2);ctx.fillStyle=ink;ctx.fillText(b.text,b.x+Math.max(4,(b.w-ctx.measureText(b.text).width)/2),b.y+8);}
+ const [x,y,w,h]=f.viewport;ctx.fillStyle=edge;ctx.fillRect(x,y,w,h);ctx.fillStyle="#fafafa";ctx.fillRect(x+2,y+2,w-4,h-4);
+ ctx.save();ctx.beginPath();ctx.rect(x+3,y+3,w-6,h-6);ctx.clip();ctx.font="14px monospace";
+ const cw=ctx.measureText("M").width,ch=17,cols=Math.floor((w-16)/cw),lines=Math.floor((h-14)/ch);
+ const r=rows(f.view.text,f.view.caret,cols),top=Math.max(0,r.cr-lines+1);
+ const kinds=langEngine.lex(f.view.text,language()),colors=setup.colors.gui;
+ for(let i=0;i<lines;i++){const t=r.lines[top+i]||"",ix=r.indices[top+i]||[];
+  for(let j=0;j<t.length;j++){ctx.fillStyle=colors[kinds[ix[j]]]||ink;ctx.fillText(t[j],x+7+j*cw,y+6+i*ch);}
+ }
+ if(r.cr>=top&&r.cr<top+lines){ctx.fillStyle=blue;ctx.fillRect(x+7+r.cc*cw,y+5+(r.cr-top)*ch,2,ch);}
+ ctx.restore();
+}
+function render(){const f=app.frame;if(f.mode===TEXT)textMode(f);else guiMode(f);status();}
+function event(fn,description){try{fn();last=description;$("error").textContent="";render();screen.focus({preventScroll:true});}catch(e){$("error").textContent=e.code||e.message;}}
+function start(name){sourceSequence++;profile=name;app=new AppMachine(binary(name));last="START";$("error").textContent="";render();screen.focus({preventScroll:true});}
+$("text").onclick=()=>event(()=>app.switch(TEXT),"MODE TEXT");
+$("gui").onclick=()=>event(()=>app.switch(GUI),"MODE GUI");
+$("new").onclick=()=>start($("profile").value);
+function download(text,name,type){
+ const a=document.createElement("a"),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),500);
+}
+$("export").onclick=()=>download(app.frame.view.text,($("filename").value||"UNTITLED.BAS").replace(/[\\/:*?"<>|\x00-\x1f]/g,"_"),"text/plain;charset=us-ascii");
+$("filename").oninput=()=>render();
+$("save_setup").onclick=()=>download(JSON.stringify(setup,null,2)+"\n","atlas_edit_languages.json","application/json");
+$("setup_file").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;const seq=++setupSequence;
+ try{if(file.size>65536)throw Error("Setup: maximal 65536 Byte");const next=langEngine.validate(JSON.parse(await file.text()));
+  if(seq===setupSequence){setup=next;$("setup_status").textContent=file.name;$("error").textContent="";render();}
+ }catch(err){if(seq===setupSequence)$("error").textContent="Setup: "+err.message;}
+ if(seq===setupSequence)e.target.value="";
+};
+$("source").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;const seq=++sourceSequence;
+ try{
+  if(file.size>16384)throw Error("Quelltext maximal 1024 ASCII-Zeichen");
+  const source=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer()).replace(/\r\n?/g,"\n").replace(/\t/g," ".repeat(langEngine.detect(setup,file.name).indent.size));
+  if(source.length>1024||Array.from(source).some(c=>c!=="\n"&&(c.charCodeAt(0)<32||c.charCodeAt(0)>126)))throw Error("Quelltext maximal 1024 ASCII-Zeichen");
+  if(seq!==sourceSequence)return;
+  // Build a new guest instance; previous document is unchanged on import fault.
+  const next=new AppMachine(binary(profile),app.frame.mode);
+  for(const c of source)next.key(c.charCodeAt(0));
+  app=next;$("filename").value=file.name;last="IMPORT";$("error").textContent="";render();screen.focus({preventScroll:true});
+ }catch(err){if(seq===sourceSequence)$("error").textContent=err.code||err.message;}
+ if(seq===sourceSequence)e.target.value="";
+};
+function replaceIndent(start,oldIndent,targetIndent,caret){
+ if(oldIndent===targetIndent)return;
+ for(let i=start;i<caret;i++)app.key(256);
+ for(let i=0;i<oldIndent;i++)app.key(260);
+ for(let i=0;i<targetIndent;i++)app.key(32);
+ const content=Math.max(0,caret-start-oldIndent);
+ for(let i=0;i<content;i++)app.key(257);
+}
+function smartEnter(){
+ if(!$("autoindent").checked){app.key(10);return;}
+ const v=app.frame.view,p=langEngine.indentPlan(v.text,v.caret,language());
+ const delta=p.atEnd?p.targetIndent-p.oldIndent:0;
+ if(v.text.length+delta+1+p.nextIndent>1024){app.key(10);return;}
+ if(p.atEnd)replaceIndent(p.start,p.oldIndent,p.targetIndent,v.caret);
+ app.key(10);for(let i=0;i<p.nextIndent;i++)app.key(32);
+}
+function tabKey(reverse){
+ const v=app.frame.view,step=language().indent.size,start=v.caret===0?0:v.text.lastIndexOf("\n",v.caret-1)+1;
+ const indent=v.text.slice(start).match(/^ */)[0].length;
+ if(reverse){replaceIndent(start,indent,Math.max(0,indent-step),v.caret);return;}
+ const n=step-((v.caret-start)%step);
+ if(v.text.length+n<=1024)for(let i=0;i<n;i++)app.key(32);
+}
+const keyMap={Enter:10,Backspace:8,ArrowLeft:256,ArrowRight:257,ArrowUp:261,ArrowDown:262,Home:258,End:259,Delete:260};
+// The document captures editor keys even when focus is body or a
+// non-editing control. Native select/text inputs retain their own keys;
+// Enter/Space on buttons still activate accessible native controls.
+document.addEventListener("keydown",e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
+ const target=e.target instanceof Element?e.target:null;
+ if(target&&target.closest("input,textarea,select,[contenteditable=true]"))return;
+ if(target&&target.closest("button")&&(e.key==="Enter"||e.key===" "||e.key==="Tab"))return;
+ if(e.key==="Tab"){e.preventDefault();event(()=>tabKey(e.shiftKey),e.shiftKey?"OUTDENT":"INDENT");return;}
+ let k=keyMap[e.key];if(k===undefined&&e.key.length===1){const n=e.key.charCodeAt(0);if(n>=32&&n<=126)k=n;}
+ if(k!==undefined){e.preventDefault();event(()=>k===10?smartEnter():app.key(k),"KEY "+k);}
+},true);
+window.addEventListener("focus",()=>{const el=document.activeElement;if(!el||el===document.body||el===document.documentElement)screen.focus({preventScroll:true});});
+screen.addEventListener("paste",e=>{e.preventDefault();const text=(e.clipboardData?.getData("text")||"").replace(/\r\n?/g,"\n");event(()=>{for(const ch of text.slice(0,1024)){const v=ch.charCodeAt(0);if(v===10||(v>=32&&v<=126))app.key(v);}},"PASTE");});
+screen.addEventListener("pointerdown",e=>{screen.focus({preventScroll:true});if(app.frame.mode!==GUI)return;const r=screen.getBoundingClientRect(),x=(e.clientX-r.left)*854/r.width,y=(e.clientY-r.top)*480/r.height;
+ const b=app.frame.buttons.find(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
+ if(b){e.preventDefault();event(()=>app.action(b.action),"ACTION "+b.action);}
+});
+start("both");globalThis.atlasEditState=()=>({profile,filename:$("filename").value,language:language().id,frame:app.frame,memory:app.memory,highlight:langEngine.lex(app.frame.view.text,language())});
+</script></body></html>

@@ -172,13 +172,21 @@ def main(argv=None):
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('source',type=Path);cli.add_argument('output',type=Path)
     cli.add_argument('--graphics-reference',action='store_true',help='emit draft SYS 5..9; requires future graphics ROM')
+    cli.add_argument('--app',action='store_true',help='compile an APP TEXT/GUI/BOTH program to ATX3')
+    cli.add_argument('--budget',type=int,default=None,help='ATX3 event instruction budget (default 32767)')
     args=cli.parse_args(argv)
     try:
         with args.source.open('rb') as stream:raw=stream.read(16385)
         if len(raw)>16384:raise BasicError('source too large')
-        data=compile_source(raw.decode('ascii'),graphics=args.graphics_reference)
+        if args.app:
+            if args.graphics_reference:raise BasicError('--app and --graphics-reference are mutually exclusive')
+            from atlas_basic_app import compile_app
+            data=compile_app(raw.decode('ascii'),budget=32767 if args.budget is None else args.budget)
+        else:
+            if args.budget is not None:raise BasicError('--budget requires --app')
+            data=compile_source(raw.decode('ascii'),graphics=args.graphics_reference)
         with args.output.open('xb') as stream:stream.write(data)
-        print(f'Atlas BASIC: {(len(data)-16)//4} instructions -> {args.output.name}')
+        print(f'Atlas BASIC: {(len(data)-(24 if args.app else 16))//4} instructions -> {args.output.name}')
     except (ValueError,OSError) as exc:
         print(f'Atlas BASIC: {exc}',file=sys.stderr);return 2
     return 0

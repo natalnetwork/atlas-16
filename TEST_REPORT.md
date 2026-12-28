@@ -3678,3 +3678,28 @@ ten exact synchronization chains, four memories and zero SCC/latches.
 - ROM budget reproducible via Tools/report_atlas_rom_budget.py;
   unchanged 31,251-word combined hash; isolated code 2,101 words.
   No combined integration, physical hardware or renderer proof.
+
+## M8-BASIC-APP03 / programming editor preview
+- 18 invalid source cases + four invalid budgets and exclusive output.
+  Native oracle 41 events / 5,746,445 Hack instructions; actual RTL
+  26 images / 41 events / 6,444,390 retires incl loads/trampolines,
+  exact state/full frame. Signed arithmetic/word wrap, checked
+  arrays, budget rollback, frozen FOR bound, numeric formatting,
+  profiles and authorized actions. Existing BASIC 7, control 6
+  and numeric 4 regressions pass.
+- Real Chromium offline generic runner loaded actual compiled
+  custom file, Counter/Buffer/Arith, invalid file retained previous
+  instance, empty frame and profile guards passed.
+- Five language setup lexical rules, comments/strings/numbers,
+  explicit/colon/braces/none indentation, exact THEN/start
+  cursor and custom/invalid config. Real Chromium native editor
+  path BASIC/Python indent, filetype, setup import rollback,
+  mode change, PC export and arrow focus. Host syntax presentation,
+  native guest document edits.
+- Extracted SDK 0.3: 20 entries, SHA verification, all examples
+  rebuilt identical, real browser source typed/exported then
+  extracted PC compiler emitted own 232-instruction program,
+  actual isolated native runtime showed 7 in TEXT and GUI.
+- PDF 254 pages, 285 bookmarks, 514 links, 92 rendered Mermaid
+  diagrams +10 figures, zero diagram errors; visual checks and
+  unchanged prior front matter pages 2–5. New 17.10 pp188–195.

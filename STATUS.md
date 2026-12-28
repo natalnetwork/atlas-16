@@ -2073,3 +2073,20 @@ Default combined ROM unchanged; native renderer/integration next.
 Actual ROM audit: 31,251/32,768 existing, new core 2,101, naive
 append exceeds by 584 even before renderer. Common widget code
 must be ROM-resident; protected app data memory layout to reconcile.
+
+M8-BASIC-APP03 / M9 programming preview: actual BASIC App dialect
+PC crosscompiler, APP TEXT/GUI/BOTH with persistent handlers,
+checked DIM scalars/arrays, IF/WHILE/FOR, modular multiplication/
+bitwise expressions, number/string labels, text views, buttons.
+41 compiled native Hack event cases / 26 images, CPU RTL
+6,444,390 retires incl loads, exact state/frame; valid examples
+COUNTER, BUFFER, ARITH. No combined ROM change.
+Native-command offline runner accepts compiled ATX3 local files.
+Programming editor preview: native document/caret/key handling,
+host language setup JSON, five language lexers, source import/export,
+automatic BASIC/Python and C/Jack indent rules. Actual extracted
+SDK end-to-end typed source, exported, compiled, loaded in TEXT/GUI.
+Main technical PDF updated: 254 pages, 92 diagrams, chapter
+17.10 reference; unchanged personal front matter. Native ROM
+renderer, integrated lexer/IDE, AtlasFS save and On-Target compiler
+still open; no complete GFA compatibility claim.

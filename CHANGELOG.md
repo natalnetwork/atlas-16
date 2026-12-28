@@ -810,3 +810,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M5-APP2c: native copied typed UI and real AtlasEdit TEXT/GUI/BOTH
   running on actual CPU RTL; standalone Hack-instruction emulator
   browser preview, opt-in and separate from shipped combined ROM.
+
+- M8-BASIC-APP03: actual interactive BASIC compiler, tested native
+  CPU execution, offline app runtime and programming editor
+  preview with editable language setup, SDK 0.3 and book chapter.

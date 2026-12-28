@@ -141,3 +141,20 @@ HELLO.ATX and JACK.ATX. Load this image in the existing offline
 Exchange Runtime 0.8, Start, MOUNT, RUN JACK.ATX. Result 42,
 console 12345. BARDEMO requires the separately qualified
 graphics profile. See the restricted grammar in Spec/atlas_languages_02.md.
+
+## Atlas BASIC App 0.3 (isolierter ATX3-Entwicklungsstand)
+
+Neben den bestehenden ATX2-Batchprogrammen können Sie nun interaktive
+BASIC-Apps mit APP TEXT/GUI/BOTH und persistenten Ereignisblöcken übersetzen:
+
+```sh
+python3 atlas_basic.py --app COUNTER.BAS COUNTER.ATX3
+```
+
+COUNTER, BUFFER und ARITH sind eigenständige Beispielquellen.
+Die [Sprachreferenz](../../Spec/atlas_basic_app_03.md), die
+[Programmiereditor-Konfiguration](../../Spec/atlas_edit_programming_preview.md)
+und Kapitel 17.10 im Lehrbuch erläutern den Umfang.
+Das separate SDK 0.3 enthält Offline-App-Runtime und AtlasEdit-
+Programmier-Vorschau; echter isolierter Hack-CPU-Maschinencode
+mit Canvas-Darstellung, keine FPGA-Gesamt-ROM-Freigabe.

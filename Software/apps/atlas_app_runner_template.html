@@ -1,0 +1,128 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas16 | Native App Runtime</title>
+<style>
+:root{color-scheme:dark;--bg:#141918;--panel:#202927;--border:#44524d;--fg:#e9f1ea;--accent:#a9e3b2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+main{max-width:1390px;padding:24px;margin:auto}header{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+h1{font-size:30px;margin:0}p{line-height:1.55}.tag{border:1px solid var(--border);padding:7px 10px;color:var(--accent);border-radius:8px;font-size:12px}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel);padding:12px;margin:14px 0;border-radius:8px;border:1px solid var(--border)}
+button,select,input{background:#304039;color:var(--fg);border:1px solid #53675b;font:inherit;padding:8px 12px;border-radius:5px}
+button:disabled{opacity:.42}button[aria-pressed=true]{background:var(--accent);color:#14261b;font-weight:650}button:hover:not(:disabled){filter:brightness(1.13)}
+canvas{display:block;width:100%;height:auto;max-width:1280px;image-rendering:pixelated;outline:none;border:1px solid #53675b;margin:auto;background:#000;cursor:default}canvas:focus{box-shadow:0 0 0 2px var(--accent)}
+.status{font:13px ui-monospace,monospace;color:#bbd1bd;padding-top:10px;display:flex;gap:24px;flex-wrap:wrap}
+.muted{color:#a6b9ad;font-size:13px}.error{color:#ffb1a7;font-size:13px;min-height:1.2em}
+@media(max-width:700px){main{padding:10px}h1{font-size:24px}}
+</style></head>
+<body><main>
+<header><div><h1>Atlas16 App Runtime</h1><p class="muted">Eigene Atlas BASIC Programme laden und ausführen.</p></div><div class="tag">ATX3 · echter Hack+-Maschinencode · isolierter ROM-Test</div></header>
+<div class="toolbar" role="group" aria-label="Anwendungssteuerung">
+<label>Beispiel <select id="example"><option>COUNTER</option><option>BUFFER</option><option>ARITH</option></select></label>
+<button id="load_example">Beispiel starten</button>
+<label>Eigene ATX3-Datei <input id="file" type="file" accept=".atx3,.atx,application/octet-stream"></label>
+<button id="reset">App neu starten</button><button id="text" aria-pressed="true">Textmodus</button><button id="gui" aria-pressed="false">Grafikmodus</button>
+</div>
+<canvas id="screen" width="1280" height="720" tabindex="0" aria-label="Laufende Atlas16 Anwendung"></canvas>
+<div class="status"><span id="name"></span><span id="mode"></span><span id="event"></span></div><p id="error" class="error" aria-live="polite"></p>
+<p class="muted">COUNTER: +/− oder die GUI-Buttons; BUFFER: Buchstaben tippen; ARITH: berechnete Zahlen. Eigene Programmdateien mit <code>python3 atlas_basic.py --app NAME.BAS NAME.ATX3</code> erzeugen. Das HTML enthält den isolierten Hack-CPU-Emulator, den echten kompilierten nativen ATX3-Loader sowie die Event- und UI-Routinen. Canvas stellt ausschließlich die publizierten RAM-Deskriptoren dar. Noch kein integrierter AtlasOS-ROM-Pixelrenderer, kein echter FPGA- oder Dateisystem-Schreibtest.</p>
+<details><summary>Text-Bitmapfont</summary><pre class="muted" style="white-space:pre-wrap">@@FONT_LICENSE@@</pre></details>
+</main><script>@@VM@@</script><script>
+"use strict";
+AtlasAppReference.configure(@@ROM@@);
+const examples=@@EXAMPLES@@,font=@@FONT@@;
+const {AppMachine,TEXT,GUI}=AtlasAppReference;
+const $=id=>document.getElementById(id),screen=$("screen"),ctx=screen.getContext("2d",{alpha:false});
+let app,image,name,last="START",loadSequence=0;
+function binary(key){return Uint8Array.from(atob(examples[key]),c=>c.charCodeAt(0));}
+function status(){const f=app.frame;
+ $("name").textContent=name+" · "+["","TEXT","GUI","BOTH"][app.program.flags];
+ $("text").disabled=!(app.program.flags&TEXT);$("gui").disabled=!(app.program.flags&GUI);
+ $("text").setAttribute("aria-pressed",f.mode===TEXT);$("gui").setAttribute("aria-pressed",f.mode===GUI);
+ $("mode").textContent=f.mode===TEXT?"TEXT 106 × 34":"GUI 854 × 480";
+ $("event").textContent=last+" · "+app.instructions.toLocaleString("de-DE")+" Hack-Instruktionen";
+}
+function rows(text,caret,cols){
+ let lines=[""],r=0,c=0,cr=0,cc=0;
+ for(let i=0;i<=text.length;i++){
+  if(c===cols){lines.push("");r++;c=0;}
+  if(i===caret){cr=r;cc=c;}
+  if(i===text.length)break;
+  if(text[i]==="\n"){lines.push("");r++;c=0;}
+  else{lines[r]+=text[i];c++;}
+ }return {lines,cr,cc};
+}
+const BLUE="#0000aa",YELLOW="#ffff00";
+function renderText(f){
+ screen.width=1280;screen.height=720;ctx.fillStyle=BLUE;ctx.fillRect(0,0,1280,720);
+ function glyph(x,y,ch,fg,bg){
+  const px=4+x*12,py=3+y*21,c=ch.charCodeAt(0);
+  ctx.fillStyle=bg;ctx.fillRect(px,py,12,21);ctx.fillStyle=fg;
+  for(let j=0;j<21;j++){let mask=font[c*32+j]||0;for(let i=0;i<12;i++)if(mask&(2048>>>i))ctx.fillRect(px+i,py+j,1,1);}
+ }
+ function line(x,y,s,w=106-x,fg=YELLOW,bg=BLUE){for(let i=0;i<s.length&&i<w;i++)glyph(x+i,y,s[i],fg,bg);}
+ for(const l of f.labels)line(l.x,l.y,l.text);
+ if(f.view){
+  const [x,y,w,h]=f.viewport,r=rows(f.view.text,f.view.caret,w),top=Math.max(0,r.cr-h+1);
+  ctx.fillStyle=BLUE;ctx.fillRect(4+x*12,3+y*21,w*12,h*21);
+  for(let i=0;i<h;i++)line(x,y+i,r.lines[top+i]||"",w);
+  if(r.cr>=top&&r.cr<top+h&&r.cc<w)glyph(x+r.cc,y+r.cr-top,r.lines[r.cr]?.[r.cc]||" ",BLUE,YELLOW);
+ }
+}
+function clip(x,y,w,h,fn){ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();fn();ctx.restore();}
+function renderGUI(f){
+ screen.width=854;screen.height=480;ctx.imageSmoothingEnabled=false;
+ const paper="#dfdfdf",edge="#242424",blue="#064da0",ink="#101010";
+ ctx.fillStyle=paper;ctx.fillRect(0,0,854,480);
+ ctx.font="14px sans-serif";ctx.textBaseline="top";
+ for(const l of f.labels){ctx.fillStyle=ink;ctx.fillText(l.text,l.x,l.y);}
+ for(const b of f.buttons)clip(b.x,b.y,b.w,b.h,()=>{
+  ctx.fillStyle=edge;ctx.fillRect(b.x,b.y,b.w,b.h);
+  if(b.w>2&&b.h>2){ctx.fillStyle="#bcbcbc";ctx.fillRect(b.x+1,b.y+1,b.w-2,b.h-2);ctx.fillStyle="#fff";ctx.fillRect(b.x+1,b.y+1,b.w-2,1);ctx.fillRect(b.x+1,b.y+1,1,b.h-2);}
+  ctx.fillStyle=ink;ctx.fillText(b.text,b.x+Math.max(1,(b.w-ctx.measureText(b.text).width)/2),b.y+Math.max(1,(b.h-14)/2));
+ });
+ if(f.view){
+  const [x,y,w,h]=f.viewport;ctx.fillStyle=edge;ctx.fillRect(x,y,w,h);
+  if(w>2&&h>2){ctx.fillStyle="#fafafa";ctx.fillRect(x+1,y+1,w-2,h-2);}
+  if(w>8&&h>8)clip(x+2,y+2,w-4,h-4,()=>{
+   ctx.font="14px monospace";const cw=ctx.measureText("M").width,ch=17,cols=Math.max(1,Math.floor((w-10)/cw)),n=Math.max(1,Math.floor((h-8)/ch));
+   const r=rows(f.view.text,f.view.caret,cols),top=Math.max(0,r.cr-n+1);
+   ctx.fillStyle=ink;for(let i=0;i<n;i++)ctx.fillText(r.lines[top+i]||"",x+4,y+4+i*ch);
+   if(r.cr>=top&&r.cr<top+n){ctx.fillStyle=blue;ctx.fillRect(x+4+r.cc*cw,y+4+(r.cr-top)*ch,2,ch);}
+  });
+ }
+}
+function render(){const f=app.frame;if(f.mode===TEXT)renderText(f);else renderGUI(f);status();}
+function event(fn,description){try{fn();last=description;$("error").textContent="";render();screen.focus({preventScroll:true});}catch(e){$("error").textContent=e.code||e.message;}}
+function start(bytes,label){const next=new AppMachine(bytes);app=next;image=bytes;name=label;last="START";$("error").textContent="";render();screen.focus({preventScroll:true});}
+function loadExample(){loadSequence++;const key=$("example").value;start(binary(key),key+".ATX3");}
+$("load_example").onclick=()=>event(loadExample,"START");
+$("reset").onclick=()=>event(()=>{loadSequence++;start(image,name);},"START");
+$("text").onclick=()=>event(()=>app.switch(TEXT),"MODE TEXT");
+$("gui").onclick=()=>event(()=>app.switch(GUI),"MODE GUI");
+$("file").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const seq=++loadSequence;
+ try{if(file.size>4096)throw Error("APP_FORMAT: maximal 4096 Byte");
+  const bytes=new Uint8Array(await file.arrayBuffer());if(seq===loadSequence)start(bytes,file.name);
+ }catch(err){if(seq===loadSequence)$("error").textContent=err.code||err.message;}
+ e.target.value="";
+};
+const keys={Enter:10,Backspace:8,ArrowLeft:256,ArrowRight:257,ArrowUp:261,ArrowDown:262,Home:258,End:259,Delete:260};
+document.addEventListener("keydown",e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
+ const t=e.target instanceof Element?e.target:null;
+ if(t&&t.closest("input,textarea,select,[contenteditable=true]"))return;
+ if(t&&t.closest("button")&&(e.key==="Enter"||e.key===" "))return;
+ let v=keys[e.key];if(v===undefined&&e.key.length===1){const n=e.key.charCodeAt(0);if(n>=32&&n<=126)v=n;}
+ if(v!==undefined){e.preventDefault();event(()=>app.key(v),"KEY "+v);}
+},true);
+window.addEventListener("focus",()=>{const el=document.activeElement;if(!el||el===document.body||el===document.documentElement)screen.focus({preventScroll:true});});
+screen.addEventListener("pointerdown",e=>{
+ screen.focus({preventScroll:true});if(app.frame.mode!==GUI)return;
+ const r=screen.getBoundingClientRect(),x=(e.clientX-r.left)*854/r.width,y=(e.clientY-r.top)*480/r.height;
+ const inside=b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h;
+ if(app.frame.viewport){const [x0,y0,w,h]=app.frame.viewport;if(inside({x:x0,y:y0,w,h}))return;}
+ const b=[...app.frame.buttons].reverse().find(inside);
+ if(b){e.preventDefault();event(()=>app.action(b.action),"ACTION "+b.action);}
+});
+loadExample();globalThis.atlasAppState=()=>({name,frame:app.frame,memory:app.memory,instructions:app.instructions});
+</script></body></html>

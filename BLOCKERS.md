@@ -811,3 +811,10 @@ Combined ROM requires size and RAM-layout work; native pixel
 renderers, window manager, CLI/desktop launcher, AtlasFS save,
 and high-level language bindings still open. Existing combined
 ROM/board acceptance unchanged. Browser Canvas not FPGA video.
+
+M8-BASIC-APP03 resolves initial high-level ATX3 app compilation and
+a reproducible PC authoring pipeline (native editor, source file
+export, crosscompile, native guest app runner). Full AtlasOS ROM
+integration/renderer, native file saving and syntax/indent services,
+On-Target compiler/interpreter remain incomplete; language dialect
+0.3 is deliberately bounded. No hardware or physical release proof.

@@ -1,9 +1,10 @@
 """Generate exact independently checked native event fixtures, run real CPU RTL."""
 from pathlib import Path
-import tempfile,struct,shutil,subprocess
+import tempfile,struct,shutil,subprocess,argparse
 from test_atx3_native_event import ROOT,Native,assembled,run_cases,first_pass,second_pass,FRAME_BASES,FRAME_WORDS
 from test_atx3_native_ui import run_ui_cases
 def main():
+    parser=argparse.ArgumentParser();parser.add_argument("--basic-only",action="store_true");args=parser.parse_args()
     cc=[shutil.which("iverilog")];vm=[shutil.which("vvp")]
     tool=ROOT.parent/"toolchain/iverilog/usr"
     if tool.exists():
@@ -21,8 +22,12 @@ def main():
             m=self.m;bank=m.ram[166];base=(8192,10304)[bank];fb=FRAME_BASES[bank]
             self.events.append(((kind,mode,value,expected,m.ram[165],bank),tuple(m.ram[base:base+64+m.mem]),tuple(m.ram[fb:fb+FRAME_WORDS])))
             return num
-    count,cycles=run_cases(*assembled(),factory=Recorded)
-    ui_count,ui_cycles=run_ui_cases(*assembled(),factory=Recorded)
+    if args.basic_only:
+        from test_atlas_basic_app import run_basic_cases
+        run_basic_cases(*assembled(),factory=Recorded)
+    else:
+        run_cases(*assembled(),factory=Recorded)
+        run_ui_cases(*assembled(),factory=Recorded)
     with tempfile.TemporaryDirectory() as td:
         p=Path(td)
         src=["@143","A=M","0;JMP"]

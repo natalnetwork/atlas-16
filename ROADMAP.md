@@ -917,3 +917,12 @@ Native text/graphics pixel rendering from typed RAM frame,
 input event routing/launcher and real file save follow. Keep
 both modes on one app state, shared resident widgets and
 compiler bindings. No default combined ROM change yet.
+
+M8-BASIC-APP03: first usable interactive BASIC crosscompiler/SDK
+and documented explicit dialect available in isolated native
+guest, plus configuration-based programming editor preview.
+Continue M5-APP2d/M7 ROM compactness and RAM placement, native
+renderer/launcher and integrated editor file/lexer/IDE. Extend
+BASIC toward defined 1.0, native compiler/interpreter and
+language services; migrate host syntax/indent assist to ROM/OS
+services where practical. Do not equate browser Canvas with FPGA.

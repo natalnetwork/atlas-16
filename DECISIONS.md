@@ -727,3 +727,10 @@ switch through same selector. Measure exact ROM spans before
 integrating; new 2,101 words plus old 31,251 exceed 32K by 584
 before further UI/launcher code. Compact common routines and
 resident data; reconcile isolated RAM ownership with existing OS.
+
+Choose Atlas BASIC as first documented high-level app dialect.
+Keep existing batch ATX2 distinct from new opt-in APP ATX3.
+Compiler provides checked array bounds, shared formatter and
+common TEXT/GUI event model, not app-specific widget renderer.
+Configurable language syntax/indent setup is declarative JSON;
+host preview explicitly separate from future native IDE.

@@ -981,3 +981,11 @@ ASCII/LF, one viewport, unique action IDs and prior-frame action
 authorization checked in actual Hack assembly. Host preview
 emulates Hack CPU; Canvas only interprets committed data, no
 host ATX3 instruction execution in native option.
+
+M8-BASIC-APP03: host scanner/parser + checked compiler targets
+unchanged native ATX3 event/typed UI ABI. Declared array accesses
+checked before bytecode MLOAD/MSTORE; whole event rolls back
+fault. Shared per-executable numeric formatting routine, no host
+evaluation or raw I/O. Host programming preview reads guest text
+for configurable lexical coloring; actual insertions occur via
+native guest KEY events. Native renderer/lexer/FS still separate.

@@ -9132,6 +9132,341 @@ Spaltengrenzen und MORE. RUN API.ATX liefert weiterhin 42. Das ist
 eine echte Gast-ROM-Ausführung im funktionalen CPU-/Gerätemodell,
 nicht bloß ein gezeichnetes Bildschirmdesign.
 
+## 17.10 Atlas BASIC App 0.3 — eigene Programme mit Text- und Grafikmodus
+
+Zum ersten Mal kann der Anwender eine interaktive Anwendung in einer
+Hochsprache notieren, auf dem PC übersetzen und denselben ATX3-Code
+im Text- wie im Grafikmodus ausführen. Atlas BASIC ist ein bewusst kleiner,
+GFA-inspirierter Dialekt. Er ist weder vollständig GFA-kompatibel noch
+ein nativer BASIC-Interpreter. Der aktuelle Crosscompiler benötigt
+Python 3.10+ auf dem PC. Sein Ergebnis ist ein tatsächlich auf dem
+Hack+-Befehlssatz ausgeführtes Programm für das isolierte ATX3-ROM;
+die Einbindung in das vollständige AtlasOS und das reale FPGA-Bild
+sind noch nicht abgenommen.
+
+### 17.10.1 Vom Quelltext zum Betriebssystem
+
+```mermaid
+flowchart TB
+    A["BASIC-Quelltext .BAS"] --> B["Scanner und Parser auf dem PC"]
+    B --> C["ATX3: Header und 16-Bit-Opcodes"]
+    C --> D["Nativer Hack+-Loader"]
+    D --> E["Ereignis: START / KEY / ACTION / MODE"]
+    E --> F["Private Arbeitsbank: Variablen und Speicher"]
+    F --> G["ROM-Dienste: UI_BEGIN / LABEL / TEXT_VIEW / BUTTON"]
+    G --> H["UI_PRESENT und YIELD"]
+    H --> I["Atomar publizierte UI-Daten"]
+    I --> J["Heute: Canvas-Vorschau; künftig: nativer Pixelrenderer"]
+```
+
+Der Scanner trennt Bezeichner, Zahlen, Operatoren und Zeichenketten.
+Der Parser verarbeitet die Grammatik ohne Host-Evaluation. Die
+Codegenerierung ordnet Variablen lokalen 16-Bit-Slots zu, reserviert
+geprüfte Arrays und literalen Text im privaten Anwendungsspeicher
+und trägt die Sprungziele der strukturierten Kontrollblöcke ein.
+Der ROM-Loader akzeptiert nur ein vollständig geprüftes ATX3-Abbild;
+kein Quelltext kann ungeprüfte CPU-Adressen oder Geräteports ansprechen.
+
+```basic
+APP BOTH
+DIM COUNT
+ON KEY
+  IF EVENTVALUE() = 43 THEN
+    COUNT = COUNT + 1
+  ENDIF
+ENDON
+ON ACTION
+  IF EVENTVALUE() = 1 THEN
+    COUNT = COUNT + 1
+  ENDIF
+ENDON
+DRAW TEXT
+  LABEL 1, 1, "Zaehler (+)"
+  LABEL 1, 3, COUNT
+ENDDRAW
+DRAW GUI
+  LABEL 12, 8, "Zaehler"
+  BUTTON 12, 30, 80, 30, 1, "+"
+  LABEL 12, 80, COUNT
+ENDDRAW
+```
+
+Dieses Beispiel zeigt die wesentliche Architektur: Beide DRAW-Blöcke
+lesen denselben Zähler. Ein Tastendruck '+' (ASCII 43) und ein GUI-Button
+mit Aktionsnummer 1 erhöhen denselben persistenten Wert. Der Programmierer
+zeichnet die Standardschaltfläche nicht selbst. Er übergibt Position,
+Ausdehnung, ID und Text an den gemeinsamen ATX3-UI-Dienst. Ein MODE-Ereignis
+wechselt die Darstellung, nicht den Anwendungsspeicher.
+
+### 17.10.2 Sprachreferenz und Datentypen
+
+Der Compiler ignoriert Groß-/Kleinschreibung für Schlüsselwörter und
+Bezeichner. Pro Zeile steht genau eine Anweisung. Leerzeilen, Einrückung
+mit Leerzeichen/Tabs und ganze Kommentarzeilen mit REM oder Apostroph
+sind erlaubt; keine Zeilennummern, Doppelpunkt-Trennung oder
+Kommentare am Anweisungsende. Bezeichner beginnen mit einem Buchstaben,
+enthalten Buchstaben, Ziffern und Unterstrich und sind höchstens
+32 Zeichen lang; reservierte Wörter sind ausgeschlossen.
+
+```text
+APP TEXT | GUI | BOTH
+DIM NAME
+DIM ARRAY(anzahl)
+ON START | KEY | ACTION | MODE
+  Anweisungen
+ENDON
+DRAW TEXT | GUI
+  Anweisungen
+ENDDRAW
+```
+
+APP steht am Anfang; DIM vor ON und DRAW. Jeder Ereignisblock darf
+höchstens einmal vorkommen und ist optional. DRAW ist für jede im APP
+genannte Oberfläche verpflichtend; für BOTH genau einmal TEXT und
+einmal GUI. ON-Blöcke stehen vor DRAW. ON ACTION ist in TEXT-only nicht
+erlaubt. Auf jedem Ereignis wird erst der passende ON-Block, dann der
+DRAW-Block ausgeführt. Variablen beginnen bei START mit Null und
+bleiben nach erfolgreichen Ereignissen erhalten. DRAW darf ebenfalls
+rechnen; üblich ist jedoch, Änderungen in ON und Ausgabe in DRAW zu
+trennen.
+
+| Konstrukt | Beispiel | Wirkung |
+|---|---|---|
+| Wortvariable | DIM X | dauerhaftes 16-Bit-Wort |
+| Festes Array | DIM BUF(8) | 8 Wortzellen, Index 0–7 |
+| Zuweisung | LET X = 5 | Wortwert, LET optional |
+| Arrayzugriff | BUF(2) = 65 | geprüftes Element schreiben |
+| Arrayausdruck | X = BUF(I) | geprüftes Element lesen |
+| Zahlenliteral | 0 bis 65535 | Wort, Hex-Literale noch nicht erlaubt |
+| Textliteral | "Hallo" | ASCII, doppelte Anführungszeichen innerhalb verdoppeln |
+| Konstante | TRUE, FALSE | 65535 bzw. 0 |
+| Konstante | TEXT, GUI, BOTH | 1, 2, 3 |
+| Konstante | START, KEY, ACTION, MODE | 0, 1, 2, 3 |
+| Abfrage | EVENTKIND() | Art des aktuellen Ereignisses |
+| Abfrage | EVENTVALUE() | Tastencode oder Action-ID, sonst 0 |
+| Abfrage | DISPLAYMODE() | TEXT=1, GUI=2 |
+
+Alle arithmetischen Werte sind 16-Bit-Wörter modulo 65.536.
+Addition, Subtraktion und Multiplikation wickeln bei Überlauf um:
+65535 + 2 = 1. Die Zweierkomplementinterpretation reicht von
+-32768 bis 32767; Vergleiche mit <, <=, >, >= verwenden diese
+vorzeichenbehaftete Ordnung, = und <> vergleichen die Bitmuster.
+Eine nicht-null Zahl gilt in einer Bedingung als wahr.
+
+| Reihenfolge (hoch nach niedrig) | Operatoren | Ergebnis |
+|---|---|---|
+| 1 | Klammern, unäres - und NOT | Gruppierung, Negation, bitweises Komplement |
+| 2 | * | Produkt modulo 65536 |
+| 3 | + und - | Summe/Differenz modulo 65536 |
+| 4 | AND | bitweises UND |
+| 5 | XOR | bitweises exklusives ODER |
+| 6 | OR | bitweises ODER |
+| Bedingung | =, <>, <, <=, >, >= | ein Vergleich zweier Ausdrücke |
+
+Die binären Operatoren einer Stufe sind linksassoziativ. AND, XOR und
+OR sind Wortoperatoren, nicht kurzschließende logische Operatoren.
+Vergleiche gehören in IF/WHILE-Bedingungen, nicht in allgemeine
+Wertausdrücke. Division, Modulo, freie Stringobjekte, Unterprogramme,
+GOTO, absteigendes FOR oder STEP und rohe Speicher-/Geräteadressen sind
+in diesem Dialekt noch nicht definiert. Der bisherige ATX2-BASIC-
+Batchdialekt mit PRINT/EXIT bleibt separat erhalten.
+
+### 17.10.3 Bedingungen und Schleifen
+
+```basic
+IF X < 10 THEN
+  X = X + 1
+ELSE
+  X = 0
+ENDIF
+
+WHILE X < 5
+  X = X + 1
+WEND
+
+FOR I = 0 TO 7
+  BUF(I) = 65 + I
+NEXT I
+```
+
+Alle Variablen müssen zuvor DIM-deklariert sein. FOR initialisiert die
+Schleifenvariable, berechnet danach den Endwert einmal und speichert
+diesen intern. Die Schleife ist aufsteigend, einschließlich Endwert.
+Ein Startwert größer als der Endwert führt zu null Durchläufen.
+Nach dem Rumpf beendet der Compiler die Schleife bei erreichtem oder
+überschrittenem Endwert, statt bei +32767 überzulaufen. Eine Zuweisung
+an die Schleifenvariable während der Schleife wird von der
+Schleifensteuerung gesehen. WHILE kann beliebig oft laufen, innerhalb
+des Ereignisbudgets.
+
+Das Produkt wird nicht vom Host berechnet. Der Compiler emittiert
+eine Schleife mit Bitmaske 1, 2, 4, …, 0x8000: Ist das Bit des zweiten
+Faktors gesetzt, addiert die Routine den aktuellen ersten Faktor zum
+Ergebnis. Danach verdoppelt sie Faktor und Maske. Nach 16
+Iterationen ist die Maske Null. Das Modulo-Verhalten entsteht direkt
+aus der 16-Bit-ALU.
+
+### 17.10.4 UI-Dienste, Zeichenpuffer und Tastencodes
+
+| BASIC-Anweisung (nur DRAW) | Funktion |
+|---|---|
+| LABEL x,y,"Text" | kopierter ASCII-Text, max. 80 Zeichen |
+| LABEL x,y,ausdruck | vorzeichenbehaftete Dezimalzahl |
+| LABELU x,y,ausdruck | vorzeichenlose Dezimalzahl |
+| LABELBUF x,y,BUF,laenge | kopierter Arraytext, max. 80 |
+| TEXTVIEW x,y,w,h,"Text",cursor | kopierter Text mit Cursor |
+| TEXTVIEW x,y,w,h,BUF,laenge,cursor | max. 1024 Zeichen, Arraygrenze geprüft |
+| BUTTON x,y,w,h,id,"Text" | GUI-Schaltfläche mit eindeutiger ID ungleich Null |
+
+Eine Ansicht enthält höchstens 32 Elemente, davon höchstens eine
+TEXTVIEW. TEXT-Koordinaten sind Zellen (106×34); GUI-Koordinaten
+logische Pixel (854×480). Rechtecke müssen vollständig innerhalb
+der Grenzen liegen. Die Cursorposition ist ein Zeichenindex von Null
+bis einschließlich Textlänge. Label- und Buttontexte erlauben
+druckbare ASCII-Zeichen 32–126; TEXTVIEW zusätzlich LF=10. Ein
+Zeichenpuffer ist ein Array mit einem Zeichen pro 16-Bit-Wort.
+Arrayindex und -länge werden bereits durch die generierte Anwendung
+geprüft, dann durch die nativen Dienste zusätzlich im Anwendungsspeicher
+begrenzt; kein Zugriff auf Nachbararrays durch Indexüberlauf.
+
+| Ereignis | EVENTVALUE() |
+|---|---|
+| START / MODE | 0, aktueller Modus per DISPLAYMODE() |
+| KEY | ASCII 32–126, Backspace 8, Enter 10 |
+| KEY (Pfeil) | links 256, rechts 257, oben 261, unten 262 |
+| KEY (weitere) | Home 258, End 259, Delete 260 |
+| ACTION | ID einer im vorherigen GUI-Frame publizierten Schaltfläche |
+
+Der Compiler generiert UI_BEGIN, UI_PRESENT und YIELD automatisch.
+Jedes Ereignis startet mit einer leeren temporären Operandenliste; es
+arbeitet auf einer privaten Arbeitsbank. Bei einem Fehler in
+Speichergrenzen, Stack, Geometrie, Budget oder Aktion bleibt der
+vorherige publizierte Zustand vollständig erhalten. Die ROM-Dienste
+kopieren Zeichen beim LABEL/TEXTVIEW/BUTTON-Aufruf; spätere Änderungen
+am Zeichenpuffer verfälschen das frühere Widget nicht. Für
+Numerik verwendet der Compiler eine gemeinsame Dezimalroutine pro
+Anwendung: Vorzeichen, wiederholte Subtraktion von Zehnerpotenzen,
+Umwandlung der Ziffer in ASCII (48 + Ziffer), danach Kopie über LABEL.
+Mehrere Labels teilen denselben sechs Wort großen Formatpuffer,
+ohne sich gegenseitig zu überschreiben.
+
+```mermaid
+flowchart TB
+  S["Publizierte Bank A: Zustand und UI"] --> E["Ereignis kopiert Zustand in Bank B"]
+  E --> H["Handler und DRAW erzeugen Daten"]
+  H --> Y{"YIELD erfolgreich?"}
+  Y -->|"nein"| S
+  Y -->|"ja"| B["Bank B gemeinsam publizieren"]
+  B --> J["Nächstes Ereignis arbeitet auf Bank A"]
+```
+
+### 17.10.5 Grenzen, Übersetzung und eigene Versuche
+
+Die absichtlich beschränkten Ressourcen machen Fehler reproduzierbar.
+
+| Ressource | Grenze |
+|---|---|
+| Quelltext | 16.384 ASCII-Zeichen, 4.096 Tokens |
+| Skalare | 52 lokale Wörter |
+| FOR-Blöcke | 4 verschachtelte Schleifengrenzen |
+| IF/WHILE/FOR | 32 verschachtelte Kontrollblöcke |
+| Ausdruck | 48 Verschachtelungsebenen; Operandenstack zur Laufzeit 64 |
+| Array | 1–1.024 Wörter je Array |
+| gesamter privater Speicher | 2.048 Wörter, gemeinsam für Arrays, Literaltexte und 6 Formatwörter |
+| ATX3-Code | 1.018 Instruktionen, Datei höchstens 4.096 Bytes |
+| Ereignis | Standard 32.767 ATX3-Instruktionen, konfigurierbar 1–32.767 |
+
+Ein überzähliger Index, zum Beispiel BUF(8) bei DIM BUF(8), führt zur
+Laufzeit zum kontrollierten APP_MEMORY-Fehler, nicht zum nächsten
+Objekt. Unbekannte oder nicht deklarierte Namen, ungültige Operatoren,
+fehlendes ENDIF, unpassendes NEXT, doppelte Ereignisblöcke und
+Kapazitätsüberschreitungen werden bereits beim Übersetzen abgewiesen.
+
+```sh
+python3 Software/sdk/atlas_basic.py --app Software/sdk/COUNTER.BAS COUNTER.ATX3
+python3 Software/sdk/atlas_basic.py --app Software/sdk/BUFFER.BAS BUFFER.ATX3
+python3 Software/sdk/atlas_basic.py --app Software/sdk/ARITH.BAS ARITH.ATX3
+python3 Tools/build_atlas_app_runner.py AtlasApp-Runtime.html
+```
+
+Unter Windows kann `py -3` anstelle von `python3` verwendet werden.
+Die Zieldatei darf noch nicht existieren: Der Compiler überschreibt
+sie nicht. Öffnen Sie AtlasApp-Runtime.html lokal im Browser und
+wählen Sie das Beispiel oder Ihre neue ATX3-Datei. Der Browser
+führt echte Hack-Maschinenwörter des isolierten nativen Loaders
+und Interpreters aus. Die Canvas-Darstellung ist noch kein
+echtes AtlasOS-Video. Der PC-Crosscompiler ist auch noch keine
+BASIC-Kommandozeile, die auf dem FPGA selbst übersetzt.
+
+| Testprogramm | Soll |
+|---|---|
+| COUNTER.BAS | +/− und GUI-Buttons ändern denselben Zähler; Moduswechsel erhält Wert |
+| BUFFER.BAS | ABCD, ein Buchstabe verändert das zweite Zeichen; TEXT/GUI teilen Puffer |
+| ARITH.BAS | -32768, 65535, 5, -5, 1, 10 untereinander |
+
+**Übung:** Ergänzen Sie den Zähler um eine Reset-Taste (neue Action-ID
+3) im GUI und die Tastaturtaste R (ASCII 82) im ON KEY. Fügen Sie im
+ON ACTION eine IF-Abfrage ein, die COUNT auf Null setzt, und prüfen
+Sie nach MODE-Wechsel denselben Wert. Erstellen Sie anschließend ein
+Array der Größe 4 und schreiben Sie absichtlich Index 4: Die
+Anwendung muss mit APP_MEMORY abbrechen, ohne den vorherigen Frame zu
+verändern.
+
+Die tatsächlichen Quellen sind der [BASIC-App-Compiler](../Software/sdk/atlas_basic_app.py),
+die [BASIC-CLI](../Software/sdk/atlas_basic.py), das [Zählerbeispiel](../Software/sdk/COUNTER.BAS),
+der [Textpuffer](../Software/sdk/BUFFER.BAS), das [Arithmetikbeispiel](../Software/sdk/ARITH.BAS),
+der [native ATX3-Vertrag](../Spec/atlas_atx3_native_isolated.md)
+und die [Sprachspezifikation](../Spec/atlas_basic_app_03.md).
+Die [Compilerprüfung](../Tools/test_atlas_basic_app.py) testet unter
+anderem negative Syntax, Bereichsfehler, vorzeichenbehaftete
+Grenzwerte und Modewechsel. 41 Ereignisse aus 26 tatsächlich
+übersetzten BASIC-Images wurden auf der echten CPU-RTL mit
+6.444.390 retirierenden Instruktionen (einschließlich Loader und
+Trampolinen) geprüft, mit exaktem veröffentlichten Zustand und
+UI-Frame. Das ist ein belegter Logiktest, keine physische
+FPGA- oder kombinierte ROM-Abnahme.
+
+### 17.10.6 AtlasEdit als Programmiereditor (Vorschau)
+
+Der [Editor-Sprachassistent](../Software/apps/atlas_edit_languages.js)
+verwendet die Dateiendung des aktuellen Dokuments: .BAS für Atlas BASIC,
+.PY für AtlasPython, .C/.H für Atlas C, .JACK für Jack und .ASM für
+Hack-Assembler. Die Syntaxregeln, Farbschemata, Kommentar- und
+Stringregeln sowie Einrückungsbreiten stehen in einer
+[editierbaren Setup-Datei](../Software/apps/atlas_edit_languages.json).
+Der Scanner unterscheidet Schlüsselwörter, Intrinsics, Konstanten,
+Zahlen, Strings, Kommentare und Operatoren; ein Wort innerhalb eines
+Kommentars oder Strings ist kein Steuerbefehl. Die Voreinstellung
+verwendet zwei Leerzeichen für BASIC-Blöcke und vier für Python,
+C und Jack. Bei BASIC steuert zum Beispiel IF ... THEN den Aufbau
+eines Blocks, ELSE rückt die aktuelle Zeile zurück und die folgende
+wieder ein, ENDIF reduziert die Blocktiefe. C und Jack benutzen
+geschweifte Klammern; bei Python löst der Doppelpunkt die Einrückung
+aus und ELSE/ELIF erhalten eine lexikalische Ausrückhilfe.
+
+In der aktuellen **Programmier-Vorschau** wird der tatsächlich native
+Hack+-Editorbytecode ausgeführt. Die Auswahl der PC-Datei, die
+Konfigurationsprüfung und die farbige Canvas-Darstellung laufen noch
+auf dem Host. Automatische Einrückung verändert das Dokument nur
+durch tatsächliche Gast-Tastenereignisse. Beim Import werden
+CRLF-Zeilenenden normalisiert und Tabulatoren in Leerzeichen
+umgewandelt; der Gasteditor hält maximal 1024 ASCII-Zeichen.
+Dateiauswahl und Export betreffen ausdrücklich den PC, nicht AtlasFS.
+Die Setup-Datei akzeptiert ausschließlich geprüfte deklarative Regeln,
+keine Skripte oder frei geladene Module. Die vollständige
+[native Integration und Setup-Spezifikation](../Spec/atlas_edit_programming_preview.md)
+trennt die heute geprüfte Vorschau von zukünftigen ROM- und
+Dateidiensten. Hervorgehobene Wörter sind keine Zusage vollständiger
+Kompatibilität mit den jeweiligen Originalsprachen.
+
+**Arbeitsablauf:** AtlasEdit-Programmier-Vorschau öffnen, einen
+BASIC-Quelltext eingeben oder COUNTER.BAS laden. Den Quelltext auf
+dem PC exportieren, mit dem BASIC-Crosscompiler als ATX3 übersetzen
+und die neue Programmdatei im AtlasApp-Runtime laden. Ein
+Programmierer kann zwischen TEXT, GUI und BOTH wählen und einen
+gemeinsamen Anwendungszustand verwenden. Die spätere native
+IDE soll diese Arbeitsschritte im System zusammenführen.
+
 # 18 Ethernet im Stil der NE2000
 
 ## 18.1 Warum eine historische Netzwerkkarte?
@@ -11485,7 +11820,7 @@ die Tabelle ist kein pauschales Abnahmeprotokoll der Geräte.
 | Peripherie & Bus | Registerkarten, Routinen, Zeitdiagramme, Geschichte | vollständige physische Messwerte, alle Treiberzustände und Systemaufrufe je Gerät |
 | AtlasOS | native ROM, Shell, HAL, AtlasFS, ATX | Prozesse, Applikations-ABI, vollständige Grafik-/Netz-/Dateidienste und Desktop |
 | Jack | Compiler- und erste End-to-End-Labore | vollständige VM-Konformität, Jack-Sys/Memory/Math, Gast-Link-/Ladevertrag |
-| Atlas BASIC | Ziel, noch keine native Implementierung | Syntax, Tokenisierung, Auswertung, Interpreter/Runtime, Beispiele |
+| Atlas BASIC | Kapitel 17.10, PC-Crosscompiler und echte isolierte ATX3-Ausführung | native Integration, Datei-I/O, On-Target-Compiler/Interpreter und erweiterte Sprachbibliothek |
 | C | späterer Softwaremeilenstein | Sprachumfang, Typen, ABI, Front-/Backend, Linker, Bibliotheken |
 
 Zu einer endgültigen Ausgabe gehören reproduzierbare
