@@ -736,3 +736,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Add preliminary read-only native-pointer 720p/48kHz AV fit archive
   audit and German review checklist; preserve existing profiles and
   distinguish synthetic tests from real Quartus and board acceptance.
+
+- Bind three optional coherent NE2000 output views to shared actual
+  NIC word-command frontend; separate passive/consuming release,
+  all five transport drains and actual guest STOP/reset/revoke.

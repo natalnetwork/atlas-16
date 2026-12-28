@@ -860,3 +860,16 @@ console SYS4 with power-of-ten subtraction, not an OS syscall or
 native CPU divider. Jack's restricted front end is separate from
 its original VM/Hack compiler. Runtime budgets and transactional
 publication unchanged.
+
+### Optional NE2000 local host readout
+
+The shared local NE2000 word-command frontend has two inbound
+assembled word lanes and three outbound coherent snapshot view
+lanes (RX terminal, TX descriptor, TX byte). All share the same
+trusted epoch and NIC packet SRAM. Only the TX byte readout's
+successful RELEASE consumes a real byte; passive view release
+never advances packet ownership. With ENABLE_VIEWS=0 the prior
+direct typed interface remains. With ENABLE_VIEWS=1 all five
+lane drains and both NIC drains qualify fresh session opening.
+See `Spec/atlas_ne2000_host_view_lane_v1.md`. This is synchronous
+offline RTL, not a physical interconnect.

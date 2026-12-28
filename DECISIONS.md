@@ -620,3 +620,10 @@ its canonical syntax, with equivalent behavior.
   margins and exact Qsys custom source receipt. Never infer board
   programming permission from parser PASS; manually review fitted
   sources and timing/CDC/initialization/ignored assignments first.
+
+- NE2000 view binding is opt-in; retain direct typed word profile at
+  default. Keep passive RX/descriptor view release distinct from
+  actual RX ACK, TX release and TX completion. In view mode consume
+  actual TX byte only with lane-2 accepted RELEASE. Include every
+  output view drain in the actual session guard. Defer physical
+  CDC/HPS register/board mapping.

@@ -7,10 +7,10 @@ RTL=("atlas_ne2000_probe","atlas_ne2000_rx_frontend","atlas_ne2000_tx_frontend",
      "atlas_ne2000_rx_stage","atlas_ne2000_rx_plan","atlas_ne2000_rx_writer",
      "atlas_ne2000_tx_plan","atlas_ne2000_tx_snapshot","atlas_ne2000_session_guard",
      "atlas_ne2000_host_rx_guard","atlas_ne2000_host_tx_guard",
-     "atlas_ne2000_host_full_frontend","atlas_ne2000_host_word_lane")
+     "atlas_ne2000_host_full_frontend","atlas_ne2000_host_word_lane","atlas_ne2000_host_view_lane")
 MUTANTS={
-    "omit_rx_word_drain":(".transport_drained(&word_drained)",".transport_drained(word_drained[1])"),
-    "omit_tx_word_drain":(".transport_drained(&word_drained)",".transport_drained(word_drained[0])"),
+    "omit_rx_word_drain":(".transport_drained((&word_drained)&&(&view_drained))",".transport_drained(word_drained[1]&&(&view_drained))"),
+    "omit_tx_word_drain":(".transport_drained((&word_drained)&&(&view_drained))",".transport_drained(word_drained[0]&&(&view_drained))"),
     "bypass_word_drain":(".ENABLE_TRANSPORT_DRAIN(1)",".ENABLE_TRANSPORT_DRAIN(0)"),
     "truncate_rx_sequence":(".rx_msg_sequence(rx_payload[63:0])",".rx_msg_sequence({32'b0,rx_payload[31:0]})"),
     "truncate_tx_ticket":(".msg_ticket(tx_payload[63:0])",".msg_ticket({32'b0,tx_payload[31:0]})"),
@@ -23,9 +23,23 @@ MUTANTS={
     "wrong_rx_peer_verdict":(".peer_accepted(rx_peer_accepted),.peer_rejected(rx_peer_rejected)",".peer_accepted(rx_peer_rejected),.peer_rejected(rx_peer_accepted)"),
 }
 
-def run(cc,vv,source,path,negative=False):
+VIEW_MUTANTS={
+    "omit_rx_view_drain":(".transport_drained((&word_drained)&&(&view_drained))",".transport_drained((&word_drained)&&(&view_drained[2:1]))"),
+    "omit_descriptor_view_drain":(".transport_drained((&word_drained)&&(&view_drained))",".transport_drained((&word_drained)&&view_drained[2]&&view_drained[0])"),
+    "omit_byte_view_drain":(".transport_drained((&word_drained)&&(&view_drained))",".transport_drained((&word_drained)&&(&view_drained[1:0]))"),
+    "truncate_rx_view_sequence":(".source_payload({rx_result_transport,rx_result_code,rx_result_sequence})",".source_payload({rx_result_transport,rx_result_code,32'b0,rx_result_sequence[31:0]})"),
+    "wrong_rx_view_code":(".source_payload({rx_result_transport,rx_result_code,rx_result_sequence})",".source_payload({rx_result_transport,~rx_result_code,rx_result_sequence})"),
+    "wrong_descriptor_length":(".source_payload({descriptor_length,descriptor_ticket})",".source_payload({~descriptor_length,descriptor_ticket})"),
+    "truncate_byte_index":(".source_payload({byte_data,byte_index,byte_ticket})",".source_payload({byte_data,8'b0,byte_index[7:0],byte_ticket})"),
+    "wrong_byte_data":(".source_payload({byte_data,byte_index,byte_ticket})",".source_payload({~byte_data,byte_index,byte_ticket})"),
+    "direct_byte_bypass":("ENABLE_VIEWS?view_consume[2]:byte_ready","ENABLE_VIEWS?(view_consume[2]||byte_ready):byte_ready"),
+    "no_view_consume":("ENABLE_VIEWS?view_consume[2]:byte_ready","ENABLE_VIEWS?1'b0:byte_ready"),
+    "wrong_byte_view_session":(".source_valid(byte_valid),.source_session(byte_session)",".source_valid(byte_valid),.source_session({32'b0,byte_session[31:0]})"),
+}
+
+def run(cc,vv,source,path,negative=False,views=0):
     out=path/"nic"
-    cmd=cc+["-g2012","-s","tb_ne2000_host_word_frontend","-o",str(out),str(source)]
+    cmd=cc+["-g2012","-s","tb_ne2000_host_word_frontend","-P",f"tb_ne2000_host_word_frontend.WITH_VIEWS={views}","-o",str(out),str(source)]
     subprocess.run(cmd+[str(HW/(x+".sv")) for x in (*RTL,"tb_ne2000_host_word_frontend")],check=True)
     result=subprocess.run(vv+[str(out)],cwd=path,capture_output=True,text=True,timeout=60)
     if negative:
@@ -33,10 +47,11 @@ def run(cc,vv,source,path,negative=False):
         print(result.stdout.splitlines()[0])
     else:
         print(result.stdout,end="");result.check_returncode()
-def shape(yosys,source,path):
+def shape(yosys,source,path,views=0):
     out=path/"shape.json"
     files=(source,*[HW/(x+".sv") for x in RTL])
     cmd="read_verilog -sv "+" ".join(f'"{p.resolve()}"' for p in files)+"; "
+    cmd+=f"chparam -set ENABLE_VIEWS {views} atlas_ne2000_host_word_frontend; "
     cmd+="hierarchy -check -top atlas_ne2000_host_word_frontend; flatten; proc; opt; memory -nomap; opt; check -assert; scc -expect 0; "
     cmd+=f'write_json "{out}"'
     result=subprocess.run([yosys,"-Q","-T","-q","-p",cmd],capture_output=True,text=True,timeout=120)
@@ -60,6 +75,7 @@ def main():
     parser.add_argument("--source",type=Path,default=HW/"atlas_ne2000_host_word_frontend.sv")
     parser.add_argument("--yosys")
     parser.add_argument("--mutations",action="store_true")
+    parser.add_argument("--views",action="store_true")
     args=parser.parse_args()
     if args.iverilog_root:
         tool=args.iverilog_root.resolve();lib=tool/"lib/x86_64-linux-gnu/ivl"
@@ -72,13 +88,14 @@ def main():
         before=bytes.fromhex("024154160001")+bytes((k*17+23)&255 for k in range(54))
         packet=bytes((1,0x47,64,0))+before+zlib.crc32(before).to_bytes(4,"little")
         (path/"packet.hex").write_text(packet.hex("\n")+"\n")
-        run(cc,vv,args.source,path)
-        if args.yosys:shape(args.yosys,args.source,path)
+        run(cc,vv,args.source,path,views=int(args.views))
+        if args.yosys:shape(args.yosys,args.source,path,int(args.views))
         if args.mutations:
             original=args.source.read_text()
-            for name,(old,new) in MUTANTS.items():
+            mutations=VIEW_MUTANTS if args.views else MUTANTS
+            for name,(old,new) in mutations.items():
                 assert original.count(old)==1,(name,old)
                 mutant=path/(name+".sv");mutant.write_text(original.replace(old,new))
-                print("Reject",name);run(cc,vv,mutant,path,True)
-            print(f"PASS {len(MUTANTS)} deliberate wiring regressions rejected")
+                print("Reject",name);run(cc,vv,mutant,path,True,views=int(args.views))
+            print(f"PASS {len(mutations)} deliberate wiring regressions rejected")
 if __name__=="__main__":main()

@@ -1858,3 +1858,18 @@ video/MCLK/SCLK, four PVT timing summaries, same-report 32 DDR margins,
 Qsys ABI-1.1 receipt and exact custom-source hashes. 28 synthetic cases
 PASS (two nominal including rounded MHz, 26 defects rejected). No real
 new Quartus report or board acceptance; no physical access approval.
+
+## 2026-12-28 — M6n2d3b actual NE2000 output-view composition
+
+Optional ENABLE_VIEWS binds real RX terminal, TX descriptor and
+TX held byte to 70/80/88-bit coherent local view lanes. Five
+transport drains and two actual NIC drains fence local reopen.
+Actual 191,464 RTL checks, 12,591 word operations, 387 RX /
+1,643 TX peer handshakes, three complete SRAM scans, 13,171
+view operations and 1,634 consumed bytes; exact packet/IRQ,
+passive releases, stale historical responses, each isolated
+drain, same-edge guest STOP, all three held views, reset and
+revoke/reopen passed. 11 injected binding defects rejected;
+legacy 143,759 checks and 12 prior defects rejected unchanged.
+Generic flattened memory shape unchanged, no SCC/latches.
+No canonical address/CDC/HPS transport/ETH0 or real fit yet.

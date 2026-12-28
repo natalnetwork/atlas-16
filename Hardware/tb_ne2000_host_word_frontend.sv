@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Actual word assembly to shared real NIC and guest packet SRAM.
-module tb_ne2000_host_word_frontend;
+module tb_ne2000_host_word_frontend #(parameter integer WITH_VIEWS=0);
     logic clk=0,rst=1,req_valid=0,req_write=0,req_word=0,rsp_ready=0;
     logic [4:0] req_port=0;
     logic [15:0] req_wdata=0;
@@ -34,7 +34,15 @@ module tb_ne2000_host_word_frontend;
     wire [63:0] rx_result_session,rx_result_sequence;
     wire [3:0] rx_result_code;
     wire [1:0] rx_result_transport;
-    atlas_ne2000_host_word_frontend #(.SOURCE_IDLE_CYCLES(512)) dut(.*);
+    logic [2:0] view_req_valid=0,view_rsp_ready=0;
+    logic [191:0] view_req_session=0,view_req_token=0;
+    logic [8:0] view_req_op=0;
+    logic [47:0] view_req_index=0;
+    wire [2:0] view_req_ready,view_rsp_valid,view_rsp_accepted,view_current,view_stale,view_drained;
+    wire [191:0] view_rsp_session,view_rsp_token;
+    wire [8:0] view_rsp_op;
+    wire [95:0] view_rsp_data;
+    atlas_ne2000_host_word_frontend #(.SOURCE_IDLE_CYCLES(512),.ENABLE_VIEWS(WITH_VIEWS)) dut(.*);
     always #5 clk=~clk;
     integer checks=0,i,j,cycles,frames=0;
     logic [7:0] expected_ram [0:16383],payload[0:59],packet[0:67],expected_frame[0:1513];
@@ -76,7 +84,8 @@ module tb_ne2000_host_word_frontend;
     endtask
 
     logic [63:0] sid,token[0:1];
-    integer operations=0,rx_offers=0,tx_offers=0,ram_scans=0;
+    logic [63:0] vtoken[0:2];
+    integer operations=0,rx_offers=0,tx_offers=0,ram_scans=0,view_ops=0,view_bytes=0;
     localparam [63:0] SEQ=64'h100000001;
     always @(posedge clk)begin
         if(dut.rx_offer_valid&&dut.rx_peer_ready)rx_offers=rx_offers+1;
@@ -86,8 +95,9 @@ module tb_ne2000_host_word_frontend;
         @(negedge clk);open_valid=0;tick();
         @(negedge clk);open_session=key;open_valid=1;#1;
         ck(open_ready&&open_accepted&&!open_rejected,"fresh session accepted only after drain");
-        tick();ck(active&&active_session==key&&word_drained==2'b11,"actual session and two lanes active");
+        tick();ck(active&&active_session==key&&word_drained==2'b11&&view_drained==3'b111,"actual session and all transport lanes active");
         @(negedge clk);open_valid=0;sid=key;token[0]=64'h100000000;token[1]=64'h100000000;
+        vtoken[0]=64'h200000000;vtoken[1]=64'h300000000;vtoken[2]=64'h400000000;
     endtask
     task automatic word_hold(input integer lane,input [63:0] s,t,input [2:0] op,input [15:0] index,input [31:0] data,input bit accept);
         @(negedge clk);
@@ -143,12 +153,53 @@ module tb_ne2000_host_word_frontend;
         integer q;
         for(q=0;q<count;q=q+1)receive_offer(1,seq,q,payload[q],q==59,1);
     endtask
+    task automatic view_hold(input integer lane,input [63:0] session_id,key,input [2:0] op,input [15:0] index,input bit accept,input [31:0] data);
+        @(negedge clk);view_req_valid[lane]=1;view_req_session[64*lane+:64]=session_id;
+        view_req_token[64*lane+:64]=key;view_req_op[3*lane+:3]=op;view_req_index[16*lane+:16]=index;
+        #1;ck(view_req_ready[lane],"view request ready");tick();
+        ck(view_rsp_valid[lane]&&view_rsp_accepted[lane]==accept&&view_rsp_session[64*lane+:64]==session_id&&
+            view_rsp_token[64*lane+:64]==key&&view_rsp_op[3*lane+:3]==op&&view_rsp_data[32*lane+:32]===data&&!view_req_ready[lane],
+            $sformatf("view response lane=%0d op=%d idx=%d expected=%b data=%h actual=%h",lane,op,index,accept,data,view_rsp_data[32*lane+:32]));
+        @(negedge clk);view_req_valid[lane]=0;view_ops=view_ops+1;
+    endtask
+    task automatic view_response(input integer lane);
+        @(negedge clk);view_rsp_ready[lane]=1;tick();ck(!view_rsp_valid[lane],"view response acknowledged");
+        @(negedge clk);view_rsp_ready[lane]=0;
+    endtask
+    task automatic view_cmd(input integer lane,input [63:0] session_id,key,input [2:0] op,input [15:0] index,input bit accept,input [31:0] data);
+        view_hold(lane,session_id,key,op,index,accept,data);view_response(lane);
+    endtask
+    task automatic view_begin(input integer lane);
+        vtoken[lane]=vtoken[lane]+1;
+        view_cmd(lane,sid,vtoken[lane],0,0,1,0);ck(view_current[lane]&&!view_drained[lane]&&!drained,"actual view captured, owner not drained");
+    endtask
+    task automatic view_payload(input integer lane,input [95:0] data);
+        view_begin(lane);
+        view_cmd(lane,sid,vtoken[lane],2,0,0,0); // incomplete release
+        view_cmd(lane,sid,vtoken[lane],1,16'h8000,0,0);
+        view_cmd(lane,sid,vtoken[lane]^64'h100000000,1,0,0,0);
+        view_cmd(lane,sid,vtoken[lane],1,2,1,data[95:64]);
+        view_cmd(lane,sid,vtoken[lane],1,0,1,data[31:0]);
+        view_cmd(lane,sid,vtoken[lane],1,1,1,data[63:32]);
+        view_cmd(lane,sid,vtoken[lane],2,0,1,0);
+        ck(view_drained[lane],"exact view release drained response and snapshot");
+    endtask
     task automatic receive_result(input [63:0] seq,input [3:0] code,input [1:0] reason);
         integer q;
         q=0;while(!rx_result_valid)begin tick();q=q+1;if(q>9000)$fatal(1,"RX terminal timeout");end
         ck(rx_result_session==sid&&rx_result_sequence==seq&&rx_result_code==code&&rx_result_transport==reason,"actual RX result separate from transport");
+        if(WITH_VIEWS)begin
+            view_payload(0,{26'b0,reason,code,seq});ck(rx_result_valid,"passive result view leaves actual terminal owned");
+            // Hold historical READ across actual packet ACK; no stale consume.
+            view_begin(0);view_hold(0,sid,vtoken[0],1,0,1,seq[31:0]);
+        end
         receive_offer(4,seq^64'h100000000,0,0,0,2);ck(rx_result_valid,"wrong high sequence cannot release actual result");
         receive_offer(4,seq,0,0,0,1);ck(!rx_result_valid,"exact packet ACK releases actual result");
+        if(WITH_VIEWS)begin
+            ck(view_rsp_valid[0]&&view_rsp_data[31:0]==seq[31:0]&&view_stale[0]&&!view_current[0]&&!drained,"held historical RX word survives ACK, stale owner blocks drain");
+            view_response(0);view_cmd(0,sid,vtoken[0],2,0,0,0);
+            view_cmd(0,sid,vtoken[0],3,0,1,0);ck(view_drained[0],"exact stale discard");
+        end
     endtask
     task submit_tx(input bit drain_response);
         @(negedge clk);req_valid=1;req_write=1;req_word=0;req_port=0;req_wdata=16'h26;#1;
@@ -161,13 +212,25 @@ module tb_ne2000_host_word_frontend;
         cycles=0;
         while(!descriptor_valid)begin tick();ck(host_pending&&host_ticket==ticket&&!drained,"actual pending copy");cycles=cycles+1;if(cycles>3*length+32)$fatal(1,"descriptor timeout");end
         ck(descriptor_session==sid&&descriptor_ticket==ticket&&descriptor_length==length&&!fault,"actual keyed descriptor");
+        if(WITH_VIEWS)begin
+            view_payload(1,{16'b0,16'(length),ticket});
+            ck(descriptor_valid&&host_pending,"descriptor view release not actual TX release");
+        end
     endtask
     task automatic consume_byte(input [63:0] ticket,input integer index);
         integer q;
         q=0;while(!byte_valid)begin tick();q=q+1;if(q>5)$fatal(1,"byte timeout");end
         ck(byte_session==sid&&byte_ticket==ticket&&byte_index==index&&byte_data==expected_frame[index],"actual immutable TX byte");
-        @(negedge clk);byte_ready=1;tick();ck(!byte_valid,"one byte consumed");
-        @(negedge clk);byte_ready=0;
+        if(WITH_VIEWS)begin
+            // The legacy direct ready input is not a bypass in view mode.
+            @(negedge clk);byte_ready=1;tick();ck(byte_valid,"direct byte_ready cannot consume view-mode byte");
+            @(negedge clk);byte_ready=0;
+            view_payload(2,{8'b0,expected_frame[index],16'(index),ticket});
+            ck(!byte_valid,"exact consuming release consumed one byte");view_bytes=view_bytes+1;
+        end else begin
+            @(negedge clk);byte_ready=1;tick();ck(!byte_valid,"one byte consumed");
+            @(negedge clk);byte_ready=0;
+        end
     endtask
     task capture(input [63:0] ticket,input integer start_index,length);
         for(j=start_index;j<length;j=j+1)begin
@@ -179,8 +242,9 @@ module tb_ne2000_host_word_frontend;
         ck(!active&&word_req_ready==0&&word_rsp_valid==0&&word_result_valid==0&&!descriptor_valid&&!byte_valid&&!rx_result_valid,
            "same-edge revoke masks all host word and actual NIC outputs");
         ck(!dut.rx_offer_valid&&!dut.tx_offer_valid,"no old envelope crosses quiesce edge");
+        if(WITH_VIEWS)ck(view_req_ready==0&&view_rsp_valid==0&&view_current==0,"revoke masks all three views before edge");
         tick();@(negedge clk);quiesce=0;open_valid=0;
-        ck(word_drained==2'b11,"both local word lanes drained after revoke");
+        ck(word_drained==2'b11&&view_drained==3'b111,"all local transport lanes drained after revoke");
     endtask
     task wait_drain;
         cycles=0;
@@ -231,6 +295,9 @@ module tb_ne2000_host_word_frontend;
         receive_result(SEQ+1,7,0);expected_rx(16'h0700,8'h48);
         ck(word_rsp_valid[1]&&byte_valid&&byte_index==0&&byte_data==expected_frame[0],"RX ownership did not overwrite held TX byte or response");
         word_response(1);transport_ack(1);consume_byte(1,0);capture(1,1,1514);
+        if(WITH_VIEWS)begin
+            view_begin(1);view_hold(1,sid,vtoken[1],1,2,1,1514);
+        end
         send(1,tx_envelope(1,1,0,0),1);ck(host_pending&&!descriptor_valid&&!drained,"release is not TX completion");
         // Local SUBMIT finishes before actual completion can win SRAM status.
         stage(1,tx_envelope(2,1,0,1));
@@ -241,7 +308,13 @@ module tb_ne2000_host_word_frontend;
         repeat(5)begin tick();ck(word_rsp_valid[1]&&!word_result_valid[1]&&dut.tx_offer_valid,"frozen offer under shared owner");end
         result_check(1,1);ck(word_rsp_valid[1]&&!host_pending,"actual completion distinct from frozen transport response");
         word_response(1);transport_ack(1);receive_result(SEQ+2,7,0);expected_rx(16'h0800,8'h49);
-        cpu(0,0,7,0,0,3);ck(irq,"actual PRX + PTX");cpu(1,0,7,1,0,0);ck(irq,"PTX persists");cpu(1,0,7,2,0,0);ck(!irq&&drained,"both directions retired");
+        cpu(0,0,7,0,0,3);ck(irq,"actual PRX + PTX");cpu(1,0,7,1,0,0);ck(irq,"PTX persists");cpu(1,0,7,2,0,0);
+        if(WITH_VIEWS)begin
+            ck(!host_pending&&!irq&&!rx_result_valid&&word_drained==3&&view_drained==3'b101&&!drained,"stale descriptor alone blocks aggregate drain");
+            ck(view_rsp_valid[1]&&view_rsp_data[63:32]==1514&&view_stale[1],"historical descriptor length stable across actual release/completion");
+            view_response(1);view_cmd(1,sid,vtoken[1],2,0,0,0);view_cmd(1,sid,vtoken[1],3,0,1,0);
+        end
+        ck(!irq&&drained,"both directions retired");
         verify_ram();ram_scans=ram_scans+1;cpu(1,0,7,16'h7f,0,0);
         // Revoke while an incomplete RX COMMIT offer and separate TX stage exist.
         receive_offer(0,SEQ+3,0,0,0,1);bytes_frame(SEQ+3,2);
@@ -271,6 +344,7 @@ module tb_ne2000_host_word_frontend;
         @(negedge clk);host_abort_valid=0;wait_drain();ck(!open_ready,"peer proof independently required");
         @(negedge clk);peer_reset_confirmed=1;#1;ck(open_ready&&open_accepted,"fresh open only after actual drain and proof");
         tick();@(negedge clk);open_valid=0;sid=64'h300000001;token[0]=64'h100000000;token[1]=64'h100000000;
+        vtoken[0]=64'h200000000;vtoken[1]=64'h300000000;vtoken[2]=64'h400000000;
         expected_rx(16'h0900,8'h4a);cpu(0,0,7,0,0,9);ck(irq,"committed PRX survives exact local ABT");
         cpu(1,0,7,8,0,0);ck(irq,"PRX persists after TXE W1C");cpu(1,0,7,1,0,0);ck(!irq,"IRQ clear");
         verify_ram();ram_scans=ram_scans+1;cpu(1,0,7,16'h7f,0,0);
@@ -286,7 +360,56 @@ module tb_ne2000_host_word_frontend;
         establish(64'h400000001);submit_tx(1);wait_frame(1,60);capture(1,0,60);
         send(1,tx_envelope(1,1,0,0),1);send(1,tx_envelope(2,1,0,0),1);
         cpu(0,0,7,0,0,8);ck(drained&&irq,"fresh session TX ticket1 with definitive TXE");
-        $display("PASS real word frontend %0d checks, %0d bus ops, %0d RX/%0d TX peer handshakes, %0d SRAM scans",checks,operations,rx_offers,tx_offers,ram_scans);$finish;
+        if(WITH_VIEWS)begin
+            // Same-edge guest STOP must beat otherwise valid consuming release.
+            cpu(1,0,7,16'h7f,0,0);submit_tx(1);wait_frame(2,60);
+            send(1,tx_envelope(0,2,0,0),1);
+            cycles=0;while(!byte_valid)begin tick();cycles=cycles+1;if(cycles>5)$fatal(1,"STOP byte timeout");end
+            view_begin(2);
+            view_cmd(2,sid,vtoken[2],1,0,1,2);
+            view_cmd(2,sid,vtoken[2],1,1,1,0);
+            view_cmd(2,sid,vtoken[2],1,2,1,{8'b0,expected_ram[0],16'b0});
+            @(negedge clk);req_valid=1;req_write=1;req_word=0;req_port=0;req_wdata=16'h21;
+            view_req_valid[2]=1;view_req_session[191:128]=sid;view_req_token[191:128]=vtoken[2];
+            view_req_op[8:6]=2;view_req_index[47:32]=0;
+            #1;ck(req_ready&&view_req_ready[2]&&!byte_valid,"same edge STOP precludes held byte consume");
+            tick();ck(view_rsp_valid[2]&&!view_rsp_accepted[2]&&view_stale[2],"STOP rejects otherwise complete RELEASE");
+            @(negedge clk);req_valid=0;rsp_ready=1;view_req_valid[2]=0;
+            tick();@(negedge clk);rsp_ready=0;view_response(2);
+            cycles=0;while(!dut.full.tx_drained)begin tick();cycles=cycles+1;if(cycles>1000)$fatal(1,"STOP drain timeout");end
+            ck(!host_pending&&word_drained==3&&view_drained==3'b011&&!drained,"stale byte view alone blocks aggregate drain");
+            view_cmd(2,sid,vtoken[2],3,0,1,0);ck(drained,"stale byte discard restores drain");
+            revoke();wait_drain();establish(64'h500000001);
+            view_cmd(2,64'h400000001,vtoken[2]+1,0,0,0,0);
+            ck(view_drained==3'b111&&drained,"reopen prevents stale view request");
+            // All three independent snapshots and their responses can coexist;
+            // coordinated reset must mask them and restore all local drains.
+            configure(8'h40,60);receive_offer(0,SEQ,0,0,0,1);bytes_frame(SEQ,60);
+            receive_offer(2,SEQ,0,0,0,1);
+            cycles=0;while(!rx_result_valid)begin tick();cycles=cycles+1;if(cycles>9000)$fatal(1,"RX timeout");end
+            submit_tx(1);cycles=0;while(!descriptor_valid)begin tick();cycles=cycles+1;if(cycles>1000)$fatal(1,"TX desc timeout");end
+            send(1,tx_envelope(0,descriptor_ticket,0,0),1);
+            cycles=0;while(!byte_valid)begin tick();cycles=cycles+1;if(cycles>5)$fatal(1,"TX byte timeout");end
+            view_begin(0);view_begin(1);view_begin(2);
+            view_hold(0,sid,vtoken[0],1,0,1,SEQ[31:0]);
+            view_hold(1,sid,vtoken[1],1,2,1,60);
+            view_hold(2,sid,vtoken[2],1,2,1,{8'b0,expected_ram[0],16'b0});
+            ck(view_rsp_valid==7&&view_current==7&&view_drained==0&&!drained,"all three held simultaneously");
+            @(negedge clk);rst=1;#1;
+            ck(view_req_ready==0&&view_rsp_valid==0&&view_current==0&&!byte_valid&&!active,"reset masks all three held views");
+            tick();@(negedge clk);rst=0;tick();
+            ck(drained&&view_drained==7&&word_drained==3&&!active,"coordinated reset drains full composition");
+            configure(8'h40,60);establish(64'h600000001);
+            receive_offer(0,SEQ,0,0,0,1);bytes_frame(SEQ,60);receive_offer(2,SEQ,0,0,0,1);
+            cycles=0;while(!rx_result_valid)begin tick();cycles=cycles+1;if(cycles>9000)$fatal(1,"RX timeout");end
+            view_begin(0);view_hold(0,sid,vtoken[0],1,0,1,SEQ[31:0]);
+            receive_offer(4,SEQ,0,0,0,1);ck(view_rsp_valid[0]&&view_stale[0]&&!drained,"stale result before revoke");
+            stage(1,tx_envelope(0,1,0,0));ck(!word_drained[1],"independent staged TX with held view");
+            revoke();wait_drain();establish(64'h700000001);
+            view_cmd(0,64'h600000001,64'h200000001,1,0,0,0);
+            ck(drained&&view_drained==7,"old historical response cannot reappear after revoke/reopen");
+        end
+        $display("PASS real word frontend %0d checks, %0d bus ops, %0d RX/%0d TX peer handshakes, %0d SRAM scans, %0d view ops, %0d consumed bytes",checks,operations,rx_offers,tx_offers,ram_scans,view_ops,view_bytes);$finish;
     end
     initial begin #20000000;$fatal(1,"watchdog");end
 endmodule

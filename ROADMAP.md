@@ -741,3 +741,10 @@ evidence, then preliminary read-only `--native-pointer` audit and
 independent fitted Qsys/SDC/CDC/PLL/memory review. Do not load SOF
 until specifically reviewed. No new hardware features required for
 this gate.
+
+M6n2d3b actual three output views now verified against the shared
+word-command NIC. Next M6n2d4: bounded local transport envelope for
+five lanes with stable full-session/token request and response,
+explicit drain and loss semantics, verified synthetic service
+before CDC or bus address allocation. Physical native AV fit
+and boot evidence remain the primary board gate.

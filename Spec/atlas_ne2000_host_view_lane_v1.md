@@ -113,3 +113,58 @@ actual NIC or other transport lanes are drained. The external
 supervisor must include them all along with peer proof and
 persistent session freshness. No autonomous timeout or
 physical transfer rate is established by this module.
+
+## M6n2d3b: verified composition with actual NIC
+
+`Hardware/atlas_ne2000_host_word_frontend.sv` now has an opt-in
+`ENABLE_VIEWS=1` profile. Its three view request/response lanes use
+flat little-lane-order vectors, independent of the two word-command
+lanes. Each 64-bit session/token pair remains full-width. Each view
+has exactly three 32-bit words; unused high bits are zero.
+
+| Lane | Source payload concatenation (MSB first) | Release |
+|---:|---|---|
+| 0 | transport reason, terminal code, RX sequence | passive |
+| 1 | TX length, TX ticket | passive |
+| 2 | byte, full index, TX ticket | consume exactly one held byte |
+
+Only lane 2's accepted consume can drive the actual NIC byte-ready in
+view mode. The legacy direct byte-ready input is ignored in that mode;
+the typed outputs remain observable for local diagnostics. The
+default parameter zero ties off every view output, keeps direct
+byte-ready behavior, and contributes no output view owner.
+An actual RX terminal ACK, TX snapshot release and TX completion
+remain separate accepted word-command messages. Each of the five
+transport lanes and both NIC directions contributes to the aggregate
+session drain; no shortcut from an idle NIC substitutes for a
+stale or held view. The independent session guard remains the
+single authority for opening a new local epoch.
+
+Actual shared RX/TX frontend verification:
+191,464 checks, 12,591 word operations, 387 RX / 1,643 TX peer
+handshakes, three complete 16-KiB SRAM scans and 13,171 view
+operations (1,634 byte consumes). Actual packet and FCS contents,
+guest IRQ, passive release, wrong high token/indices, immutable
+TX bytes, stale views held across actual ACK/completion, individual
+drain ownership, guest STOP on the same edge as a fully read release,
+concurrent view responses, reset and revoke/reopen are exercised.
+11 deliberately broken bindings fail. Default direct word-command
+profile retains 143,759 checks and rejects all 12 known wiring
+mutations. Generic flattened synthesis reports no combinational SCC,
+no latch, exactly two 8192x8 and two 1514x8 memories with synchronous
+read/write ports in both profiles. Neither timing nor physical
+implementation is established.
+
+Run separately from the project root (Icarus 12.0, Yosys 0.23):
+
+```sh
+python3 Tools/test_ne2000_host_word_frontend.py --views --mutations --yosys yosys
+python3 Tools/test_ne2000_host_word_frontend.py --mutations --yosys yosys
+```
+
+Next gate: define a bounded transport envelope for these five
+synchronous request/response lanes, retain explicit session and
+response ownership across reset, and verify it locally against
+this actual NIC. Only then design reviewed address allocation,
+CDC and HPS service binding; no physical network access, socket,
+TAP or permission to change ETH0 is provided here.

@@ -676,3 +676,8 @@ The new preliminary report parser passed only synthetic fixtures.
 Generated Qsys HDL and fitted source/memory packing, constrained and
 unconstrained paths, reset/CDC and ignored assignments still need
 independent review. No automatic programming/MMIO permission.
+
+NE2000 local view integration no longer blocks on typed output.
+The complete host transport, canonical address/IRQ mapping,
+clock-domain crossing, actual HPS service and physical ETH0
+are not yet implemented/tested. No live network or board claims.

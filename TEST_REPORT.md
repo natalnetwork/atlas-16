@@ -3295,3 +3295,22 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   diagnostic 19, full 6, wide 9, text 25, standalone ROM 15 fixture
   cases; generated pointer Qsys exact source and prepare tests.
   No executable FPGA access or actual timing claimed.
+
+- M6n2d3b actual local NE2000 view profile:
+  191,464 checks / 12,591 command-word operations / 387 RX and
+  1,643 TX peer edges / 3 whole packet SRAM scans / 13,171 view
+  operations / 1,634 exact byte consumes; 11 deliberate wiring
+  failures detected. In particular direct byte-ready ignored,
+  passive view release distinct from real command ACK,
+  same-edge guest STOP rejects release, each stale owner independently
+  prevents drain. All three simultaneous held responses reset,
+  stale result plus staged TX revoke, reopen rejects old epoch.
+- Legacy same fixture 143,759 checks, 11,700 command operations,
+  262 RX / 1,641 TX peer edges, 3 SRAM scans, 12 mutants rejected.
+  Independent view lanes 16,224 checks/14 mutants,
+  word lanes 19,596 checks/11 mutants. Yosys 0.23 flattened both
+  word frontend profiles: 8192x8 twice, 1514x8 twice, synchronous
+  single RD/WR, no inferred latch or combinational SCC.
+  Icarus 12.0 simulation; not Quartus fitting, board or ETH0 test.
+
+- Direct combined host frontend regression: 180,621 checks, six full SRAM scans.
