@@ -512,3 +512,8 @@ zero. Require complete back frames and staged API commands;
 defer presentation until trusted completion after interpreter
 success. Commit ACK is not proof of old reader retirement.
 Prior API 1.0 retains exactly the existing SYS service IDs.
+
+M7a2a-NATIVE854-CLIP: use fixed binary contribution tests in pure
+Hack code, not expensive repeated addition/division, while keeping
+the clip preflight side-effect free. Signed clipping uses opposite-
+sign addition only and available-space subtraction for positives.

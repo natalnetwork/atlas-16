@@ -593,3 +593,7 @@ M7a-NATIVE854-PLAN: geometry/reference only; trusted native FILL
 driver, actual byte/word preservation and frame commit/retirement
 are still required. Do not assign the proposed SYS IDs or claim
 a desktop until guest implementation and independent tests exist.
+
+M7a2a-NATIVE854-CLIP: pure guest helper complete; hardware-backed
+RMW/FILL, timeout, bank restore and exact front/retires remain
+open; new graphics OS services not yet active.

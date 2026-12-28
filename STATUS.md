@@ -1558,3 +1558,11 @@ including native max, odd edges, first bank crossing, clips and
 draft defines staged drawing, back-surface ownership, ACK versus
 retirement, deferred presentation and cross-language bindings.
 No actual native drawing or new SYS service claimed yet.
+
+M7a2a-NATIVE854-CLIP: real guest Hack assembly clip/address helper,
+RAM13700..13714 private scratch, no MMIO. Independent 279 input
+cases and actual Hack CPU RTL 7,112 assertions PASS. Repeated-add
+baseline max 13,103 retired instructions failed 500-instruction
+budget; unrolled split-bank shift-add max 333 (445 ROM words incl.
+test wrapper). True 427-word pitch and high/low lane, bounded
+signed clipping without overflow. Not linked into AtlasOS yet.

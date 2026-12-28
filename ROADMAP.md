@@ -660,3 +660,9 @@ surface allocation tested. Implement native trusted kernel FILL
 driver first, then frame commit/retirement and exact guest
 differential test through actual MMIO/DDR, then staged graphics
 API/SDK and desktop. See Spec/atlas_os_graphics_api_draft.md.
+
+M7a2a-NATIVE854-CLIP: pure guest clip/bank address routine tested
+on actual CPU (279 cases, max 333 instructions). Next trusted
+driver uses outputs for serialized odd-left CPU RMW + FILL with
+bank restore, bounded completion/errors and actual DDR oracle.
+Do not expose new application SYS until driver and framing proven.

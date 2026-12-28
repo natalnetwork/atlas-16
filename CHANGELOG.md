@@ -662,3 +662,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   bank-crossing/edge/random differential tests.
 - Draft native kernel graphics driver and common language API,
   with explicit back-surface ownership and deferred publication.
+
+### M7a2a-NATIVE854-CLIP
+- Implement pure trusted Hack native clip/relative bank helper,
+  safely handles extremes and carries. Optimize bounded binary
+  shift-add, actual CPU RTL differential checks pass.

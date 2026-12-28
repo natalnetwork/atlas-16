@@ -2916,3 +2916,16 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   odd-left/right and first bank-boundary examples, 82 native
   independent full-buffer comparisons including 60 seeded clips.
   No native kernel code or physical allocation in this step.
+
+## 2026-12-28 — M7a2a-NATIVE854-CLIP
+- RED guest clip source missing. GREEN baseline clip/address
+  on 279 independent cases (reference and actual Hack RTL
+  62,232 assertions, max 13,103 clocks).
+- RED baseline exceeded 500 retired-instruction threshold;
+  GREEN fixed bit contribution shift-add, 445 ROM words with
+  test harness, 279 actual guest instruction-level oracle
+  cases and 7,112 actual Hack RTL assertions, max 333 clocks.
+  Includes unsigned oversized dimensions/color, signed extremes,
+  zero/empty, last pixel, bank boundary, odd/even and seeded
+  cases. All writes confined to trusted scratch; no MMIO or
+  physical DDR transactions, no kernel/ATX linkage yet.

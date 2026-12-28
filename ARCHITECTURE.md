@@ -753,3 +753,8 @@ candidate logical back surfaces above reset scanout, bank-aligned,
 owns bank/MMIO/blitter and frame commit; untrusted ATX programs
 must stage typed bounded drawing commands, executed only after
 successful HALT. Candidate API remains a draft.
+
+M7a2a-NATIVE854-CLIP: real Hack assembly preflight uses private
+kernel scratch, split 4096-word bank address with fixed constant
+shift-add (no new ISA operations). It never accesses MMIO or
+framebuffer; the separate future renderer enforces back ownership.

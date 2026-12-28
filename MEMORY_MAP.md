@@ -375,3 +375,9 @@ surface ranges (logical word addresses) A=0x40000..0x7209f,
 B=0x80000..0xb209f, each 204,960 words; reset scanout
 0..0x3209f remains distinct. No new MMIO or physical allocation.
 Do not mix prior 512/720 geometry candidate allocations.
+
+M7a2a-NATIVE854-CLIP: proposed opt-in OS scratch 13700..13714,
+not part of new MMIO. Inputs x/y/w/h/color, trusted return PC,
+status, clip rectangle, relative bank and in-bank word with
+byte parity; see Spec/atlas_graphics_v1.md. Current boot ROM
+does not yet reserve or call this helper; no ATX heap access.

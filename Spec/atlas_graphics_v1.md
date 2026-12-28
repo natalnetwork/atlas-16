@@ -95,3 +95,43 @@ serialized CPU read/modify/write of the low byte.
 Next hardware-backed driver contract is described separately in
 [AtlasOS native graphics API draft](atlas_os_graphics_api_draft.md).
 No new guest API service is implemented by this planner.
+
+### M7a2a — bounded native guest clip/address helper
+
+[graphics_native_clip.asm](../Software/os/graphics_native_clip.asm)
+implements the first *pure* trusted graphics helper as real Hack
+assembly, not a Python-only planner. It has not yet been linked into
+the public AtlasOS boot ROM or exposed through SYS.
+
+| RAM word | Meaning |
+|---:|---|
+| 13700..13704 | x, y (signed 16-bit), w, h (0..32767), RGB332 (0..255), read only |
+| 13705 | trusted caller return PC |
+| 13706 | status: 0 visible, 1 clipped empty, 2 invalid |
+| 13707..13710 | clipped x, y, width, height |
+| 13711 | relative 4096-word bank (add surface A=64 or B=128) |
+| 13712 | relative word within bank 0..4095 |
+| 13713 | low-byte flag (x odd) |
+| 13714 | reserved scratch |
+
+Nonempty rectangles compute offset = y×427 + floor(x/2). Invalid
+and empty rectangles zero all outputs before return. Positive x/y
+are clipped using available space = limit − origin before comparing
+extent (no overflowing addition); negative origin + positive extent
+fits signed 16 bits, so calculate visible extent then clamp. Nine
+fixed y bit tests add constant contributions 427×2^k in split
+bank/in-bank form, carrying at 4096; nine x-bit tests form floor(x/2)
+without an instruction-set extension. A final carry handles the
+bank boundary. No read/write outside private scratch, no allocator,
+no graphics MMIO and no direct memory authority.
+
+The earlier repeated-add implementation took up to 13,103 retired
+instructions on the independent cases and failed a 500-instruction
+budget. The current unrolled shift-add path is acyclic and, including
+the test wrapper, occupies 445 ROM words; 279 independent signed/
+unsigned, boundary and random cases took at most 333 instructions
+in the Hack reference and actual single-cycle CPU RTL. 7,112 RTL
+assertions passed including complete input preservation, output tuple
+and write bounds. This is not a measured full-system GPU throughput.
+Next step use the helper to implement bank-safe RMW/FILL and guarded
+frame ownership in an opt-in trusted test ROM.
