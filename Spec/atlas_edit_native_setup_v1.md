@@ -359,3 +359,22 @@ newline without partial indentation mutation.
 Native filename extension lookup, actual file open/save and full
 hardware qualification remain separate milestones. The current
 document is unsaved; no SD writes are performed.
+
+## Native NEW command (experimental NEW1)
+NEW takes a canonical AtlasFS filename of 1..16 ASCII characters,
+normalizes it through the same shell name checker and selects its
+last extension using the verified EDITOR.ASE resource. Unknown or
+missing extension selects profile 0 (plain). The result selects
+L0.ASP through L5.ASP, whose declared profile ID must match the
+manifest. Both resources are read and validated through the
+existing AtlasFS transport; a truncated manifest, missing profile
+or matching file checksum with wrong profile ID fails before app
+launch. A successful setup then resolves and loads EDIT.ATX.
+These extra numeric aliases are produced by atlas_editor_setup_pack
+with --resident and allow manual named SETUP resources to remain
+available.
+
+NEW creates an empty unsaved buffer; it does not open the filename
+from disk or associate it with a persistent save target yet. No
+writes to the image, no new file, no replacement of existing data.
+The selected profile remains active after the app closes.

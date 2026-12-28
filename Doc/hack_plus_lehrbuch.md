@@ -12460,3 +12460,27 @@ Profildienste erbrachte 91.728 Prüfungen. Die neue Kandidaten-ROM
 belegt 32.676 von 32.768 Worten. Die automatische Profilauswahl bei
 Dateinamen, Laden und Speichern, vollständige RTL-Integration und
 die Abnahme am realen FPGA sind weiterhin offen.
+
+### Automatische Profilauswahl bei einem neuen Dokument
+
+Der Befehl `NEW TEST.BAS` erzeugt einen leeren, noch nicht
+gespeicherten Editorpuffer. Die Shell prüft zunächst den Dateinamen
+wie bei einer normalen AtlasFS-Abfrage. Danach liest sie die
+Konfigurationsdatei EDITOR.ASE über denselben geprüften Dateipfad.
+Der Lexer erhält nicht den Dateinamen als Programmcode, sondern nur
+die daraus ermittelte Profilnummer. Für BASIC ist das Profil 1,
+für Python 2, C 3, Jack 4, Hack-Assembler 5; sonst 0 (Standard).
+Die Datei L1.ASP bis L5.ASP bzw. L0.ASP muss die passende
+Profilnummer und gültige Setup-Daten besitzen, ehe AtlasEdit startet.
+Ein falsches Profil oder eine verkürzte Manifestdatei wird abgewiesen.
+So lässt sich die Zuordnung unabhängig von der Editoranwendung
+ändern, ohne diese neu zu übersetzen. Die manuelle Auswahl SETUP
+bleibt möglich.
+
+Der Entwicklungsstand belegt 32.626 ROM-Wörter. Die automatische
+Auswahl und Einrückung für sieben Dateinamen wurde im funktionalen
+Gastmodell geprüft; zusätzlich wurden drei beschädigte oder fehlende
+Setup-Ressourcen abgewiesen. Das SDK enthält die editierbare
+JSON-Datei, die Werkzeuge zum Erzeugen der Setup-Pakete und eine
+Testliste. Das Speichern und Laden vorhandener Dokumente im Gast
+ist noch nicht implementiert.

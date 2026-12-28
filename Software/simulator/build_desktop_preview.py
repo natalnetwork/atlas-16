@@ -4,14 +4,15 @@ import argparse,base64,json,re,tempfile,hashlib,html
 from pathlib import Path
 from build_plus import ROOT,build_boot
 
-def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=False):
+def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=False,native_editor_services=False):
+    if native_editor_services and not native_basic:raise ValueError("editor runtime requires native BASIC/GUI profile")
     if native_basic and not apps:raise ValueError("unified native BASIC runtime requires apps")
     here=Path(__file__).parent
     template=(here/"Atlas-16-OS-Runtime-0.8-Exchange.html").read_text()
     with tempfile.TemporaryDirectory() as td:
         build_boot(td,desktop_font=font,desktop_pointer=True,desktop_cursor=True,
                    desktop_compact=True,sound_test=True,monitor_import=True,
-                   cursor_compact=apps,scene_compact=apps,shell_compact=apps,app_gui=apps,native_basic=native_basic)
+                   cursor_compact=apps,scene_compact=apps,shell_compact=apps,app_gui=apps,native_basic=native_basic,native_editor_services=native_editor_services)
         rom=(Path(td)/"atlas_boot.hex").read_bytes()
         words=[int(line,16) for line in rom.splitlines()]
         reference=(Path(td)/"Atlas16-Desktop-Shell-Reference-720p.png").read_bytes()
@@ -110,8 +111,15 @@ reset();requestAnimationFrame(frame);''')
         template=template.replace("App-Test: Start → MOUNT → FONT ATLAS.FNT → RUNGUI COUNTER.ATX.","Programmieren: Start → MOUNT → BASIC COUNT.BAS (Quelltext direkt im Atlas). Danach FONT ATLAS.FNT → RUNGUI COUNTER.ATX.")
         template=template.replace("MOUNT\nFONT ATLAS.FNT\nRUNGUI COUNTER.ATX","MOUNT\nBASIC COUNT.BAS\nBASIC BAD.BAS\nFONT ATLAS.FNT\nRUNGUI COUNTER.ATX")
         template=template.replace("RUN und RUNGUI starten tatsächliche ATX3-Gastprogramme.","BASIC NAME.BAS interpretiert die begrenzte numerische Quelltextsprache mit WHILE und IF in der Gast-ROM. RUN und RUNGUI starten tatsächliche ATX3-Gastprogramme.")
+    if native_editor_services:
+        required={"EDITOR.ASE",*(f"L{i}.ASP" for i in range(6))}
+        if not required<=names:raise ValueError("native editor profile resources missing")
+        template=template.replace("AtlasOS Native App Runtime 0.11 Preview","AtlasOS Native Editor Runtime 0.12 Preview")
+        template=template.replace("APPS05","APPS06")
+        template=template.replace("RUN EDIT.ATX startet den Editor im TEXT-Modus.","NEW TEST.BAS startet einen leeren nativen Editor mit automatisch gewähltem BASIC-Profil. Der Puffer ist ungespeichert.")
+        template=template.replace("RUN EDIT.ATX\nRUNGUI EDIT.ATX","NEW TEST.BAS\nNEW TEST.PY")
     output.write_text(template)
     output.with_suffix(".reference.png").write_bytes(reference)
     print("ROM words",len(words),"SHA256",hashlib.sha256(rom).hexdigest())
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("--native-basic",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps,a.native_basic)
+    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("--native-basic",action="store_true");p.add_argument("--native-editor-services",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps,a.native_basic,a.native_editor_services)

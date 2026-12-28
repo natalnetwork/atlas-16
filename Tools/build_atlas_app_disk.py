@@ -13,9 +13,10 @@ from atlas_basic import compile_source as basic
 from atlas_jack import compile_source as jack
 from atlasfs import build_image,parse_image
 
-def files(font,native_basic=False):
+def files(font,native_basic=False,native_editor_services=False):
+    if native_editor_services and not native_basic:raise ValueError("editor disk requires native BASIC profile")
     sdk=ROOT/"Software/sdk"
-    data={"ATLAS.FNT":encode_font(import_font(font,size=14,codepoints=range(32,127))),"EDIT.ATX":editor_image()}
+    data={"ATLAS.FNT":encode_font(import_font(font,size=14,codepoints=range(32,127))),"EDIT.ATX":editor_image(smart=native_editor_services)}
     for stem in ("COUNTER","BUFFER","ARITH"):
         data[stem+".ATX"]=compile_app((sdk/(stem+".BAS")).read_text())
     for stem in ("HELLO","LOOPDEMO","NUMDEMO"):
@@ -23,15 +24,19 @@ def files(font,native_basic=False):
     data["JACK.ATX"]=jack((sdk/"LOOPDEMO.jack").read_text())
     if native_basic:
         for name in ("COUNT.BAS","BAD.BAS"):data[name]=(sdk/name).read_bytes()
+    if native_editor_services:
+        import json
+        from atlas_editor_setup_pack import build_files
+        data.update(build_files(json.loads((ROOT/"Software/apps/atlas_edit_languages.json").read_text()),resident=True))
     return data
 
-def build(font,native_basic=False):
-    data=files(font,native_basic);disk=build_image(data)
+def build(font,native_basic=False,native_editor_services=False):
+    data=files(font,native_basic,native_editor_services);disk=build_image(data)
     assert {e.name:e.data for e in parse_image(disk).entries}==data
     return disk
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--font",required=True,type=Path);p.add_argument("output",type=Path);p.add_argument("--native-basic",action="store_true");a=p.parse_args()
-    data=build(a.font,a.native_basic)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--font",required=True,type=Path);p.add_argument("output",type=Path);p.add_argument("--native-basic",action="store_true");p.add_argument("--native-editor-services",action="store_true");a=p.parse_args()
+    data=build(a.font,a.native_basic,a.native_editor_services)
     with a.output.open("xb") as f:f.write(data)
     print(f"PASS native app disk {len(data)//512} sectors, SHA256 {hashlib.sha256(data).hexdigest()}")
 if __name__=="__main__":main()

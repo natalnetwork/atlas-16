@@ -224,7 +224,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             matcher += [f"@SHELL_{label}","0;JMP",f"({fail})"]
         if shell_fs:
             verbs=(("TYPE","RUNGUI","RUN","FONT","BASIC") if app_gui and native_basic else ("TYPE","RUNGUI","RUN","FONT") if app_gui else ("TYPE","RUN","BASIC") if native_basic else ("TYPE","RUN") if shell_run else ("TYPE",))
-            if native_editor_services:verbs+=("SETUP",)
+            if native_editor_services:verbs+=("SETUP","NEW",)
             for verb in verbs:
                 n=len(verb)
                 matcher += ["@157","D=M",f"@{n}","D=D-A",f"@SHELL_NOT_{verb}","D;JLT"]
@@ -413,6 +413,9 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 anchor="(SHELL_FILE_COMMAND)\n"
                 assert fs_source.count(anchor)==1
                 fs_source=fs_source.replace(anchor,anchor+"@9698\nM=0\n@9905\nM=0\n@9909\nM=0\n@9912\nM=0\n",1)
+            if native_editor_services:
+                from atlas_editor_resident import new_filename_fs
+                fs_source=new_filename_fs(fs_source)
             source += "\n"+fs_source
         if shell_dir:
             dir_high=["@242","M=0"]
@@ -495,6 +498,8 @@ D;JNE
             anchor="(SHELL_RUN_START)\n"
             assert run_source.count(anchor)==1
             run_source=run_source.replace(anchor,anchor+"@9664\nD=M\n@5\nD=D-A\n@SHELL_SETUP_READ\nD;JEQ\n",1)
+            from atlas_editor_resident import new_filename_run
+            run_source=new_filename_run(run_source)
         if graphics_api:
             old="(SHELL_RUN_RETURN)\n"
             if run_source.count(old)!=1:raise ValueError("graphics shell return anchor drift")
@@ -588,8 +593,8 @@ D;JNE
         for name in ("shell_native_basic.asm","native_basic_control.asm","native_basic_condition.asm","native_basic_line.asm","native_basic_expr.asm"):
             source += "\n"+(ROOT/"Software/os"/name).read_text()
     if native_editor_services:
-        from atlas_editor_resident import resident_source,setup_shell_source,editor_renderer_source,editor_plan_source
-        source += "\n"+resident_source()+setup_shell_source()+editor_renderer_source()+editor_plan_source()
+        from atlas_editor_resident import resident_source,setup_shell_source,editor_renderer_source,editor_plan_source,new_filename_source
+        source += "\n"+resident_source()+setup_shell_source()+editor_renderer_source()+editor_plan_source()+new_filename_source()
         from atlas_rom_peephole import compact
         source=compact(source)
     lines = source.splitlines()

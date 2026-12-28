@@ -21,16 +21,18 @@ def encode_bundle(setup,profile):
     total=10+len(word)+len(rules)+len(indent)+len(theme)
     if total>1792:raise ValueError("native profile bundle exceeds exclusive staging")
     return [0x5341,0x3150,1,profile,total,len(word),len(rules),len(indent),len(theme),0,*word,*rules,*indent,*theme]
-def build_files(setup):
+def build_files(setup,resident=False):
     def pack(w):return struct.pack("<"+"H"*len(w),*w)
     data={"EDITOR.ASE":pack(encode_extensions(setup))}
     data.update({name+".ASP":pack(encode_bundle(setup,i)) for i,name in enumerate(NAMES)})
+    if resident:
+        data.update({f"L{i}.ASP":data[name+".ASP"] for i,name in enumerate(NAMES)})
     return data
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("setup",type=Path);p.add_argument("output_directory",type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("setup",type=Path);p.add_argument("output_directory",type=Path);p.add_argument("--resident",action="store_true",help="Include filename-selected L0..L5.ASP aliases");a=p.parse_args()
     raw=a.setup.read_bytes()
     if len(raw)>65536:raise SystemExit("setup exceeds 64 KiB")
-    try:data=build_files(json.loads(raw))
+    try:data=build_files(json.loads(raw),resident=a.resident)
     except (ValueError,TypeError) as e:raise SystemExit(str(e))
     a.output_directory.mkdir(parents=True,exist_ok=False)
     for name,value in data.items():(a.output_directory/name).write_bytes(value)

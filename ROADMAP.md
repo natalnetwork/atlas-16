@@ -1035,3 +1035,13 @@ SETUP currently selects the profile. Next reclaim resident words
 and implement verified filename extension selection, then native
 open/save and user test package. The new editor bytecode service
 is experimental and does not change standard SDK0.5.1.
+
+M7-EDIT-NEW1: verified automatic extension detection in actual
+NEW command, six profiles, 32,626-word experimental ROM. SDK0.6
+candidate includes native setup resource compiler, manual/automatic
+selection and updated cumulative checklist. Next implement native
+open/save with checked immutable snapshot and explicit writable
+backend (no write permission inferred), or a safe PC export bridge;
+reclaim additional ROM and advance BASIC source features and common
+widget API. M10 remains incomplete; physical integration and network
+remain separate.

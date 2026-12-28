@@ -4007,3 +4007,22 @@ disk, 17,952,058 functional cycles. Smart Enter independent planner
 states in BASIC/Python/C/Jack/Hack, TEXT/GUI, exact text/caret and
 unchanged disk, 81,897,897 functional cycles. Functional CPU/device
 model is not full-top RTL or physical FPGA timing qualification.
+
+M7-EDIT-NEW1 final 32,626-word ROM: actual CPU RTL six profiles/20
+stage attempts PASS 990,818 retires, 260,920 reads, 132,803 writes,
+91,728 checks, 6,686 external reads/2,449 writes. Host 923,147 steps,
+47,760 protected RAM comparisons. Manual SETUP shell 4,828,116 cycles.
+Native renderer 17,884,578 cycles, actual smart Enter 36 doc states
+81,516,281 cycles. Actual native NEW test seven names across six
+profiles, exact blank buffer and smart Enter, 33,820,862 functional
+cycles; wrong profile 2,699,052, truncated manifest 2,344,223,
+missing profile 2,433,097, previous profile retained in all three
+failures. Every fixture read-only and no unmodeled reads/writes.
+SDK 0.6 re-opened, all 82 entries and digests, setup bytes reproduced
+from the actual packaged JSON/tools. Exact embedded ROM/disk
+18,084,785 functional cycles (BASIC and Python filename selection,
+syntax, TEXT/GUI frame, font, directory and BASIC/COUNTER); same
+embedded core with custom 128-entry image 11,125,104 cycles (long
+BASIC, monitor, own BOTH app, static GUI raster). Browser DOM
+verification unavailable (Chromium executable absent); no physical
+FPGA qualification.

@@ -891,3 +891,12 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M7-EDIT-ENTER1: opt-in SYS40 read-only plan fields; trusted Enter
   event computes native lexical prefix, editor applies indentation
   and newline as one capacity-checked document mutation.
+
+- M7-ROM4: compare-chain delta updates only for exclusively owned
+  ordinary RAM, and unaliased common ATX3 push continuation; verified
+  resident test retained, 308 words recovered.
+- M7-EDIT-NEW1: NEW NAME auto-selects validated ASE1 extension and
+  matching ASP1 bundle via the existing verified file read path.
+  Creates unsaved blank document only. SDK0.6 candidate builds
+  native resources from editable JSON; packaged functional core
+  passes both editor and existing SDK regression.

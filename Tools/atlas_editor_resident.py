@@ -427,3 +427,158 @@ def editor_vm_patch(s):
     old="(A3E_SYS)\n"
     assert s.count(old)==1
     return s.replace(old,old+"@2811\nD=M\n@40\nD=D-A\n@EDITOR_SYS_PLAN\nD;JEQ\n",1)
+
+def new_filename_fs(fs_source):
+    """Reuse exact verified AtlasFS read dispatch for manifest/profile/app."""
+    anchor="(SHELL_NAME_OK)\n";assert fs_source.count(anchor)==1
+    fs_source=fs_source.replace(anchor,anchor+"""@9664
+D=M
+@6
+D=D-A
+@EDITOR_NEW_PACK
+D;JNE
+@235
+D=M
+@6776
+D=D+A
+@9914
+M=D
+@236
+D=M
+@9914
+A=M
+M=D
+(EDITOR_NEW_PACK)
+""",1)
+    anchor="@SHELL_TYPE_CHAR\nD;JGT\n@3\nD=A\n@43"
+    assert fs_source.count(anchor)==1
+    fs_source=fs_source.replace(anchor,"""@SHELL_TYPE_CHAR
+D;JGT
+@9664
+D=M
+@6
+D=D-A
+@EDITOR_NEW_MANIFEST_LOOKUP
+D;JEQ
+(EDITOR_NEW_LOOKUP)
+@3
+D=A
+@43""",1)
+    return fs_source
+
+def new_filename_run(run_source):
+    anchor="(SHELL_RUN_START)\n";assert run_source.count(anchor)==1
+    run_source=run_source.replace(anchor,anchor+"""@9664
+D=M
+@6
+D=D-A
+@EDITOR_NEW_MANIFEST_READ
+D;JEQ
+D=D-1
+@EDITOR_NEW_PROFILE_READ
+D;JEQ
+""",1)
+    return run_source
+
+def new_filename_source():
+    """NEW filename is deliberately a blank buffer, never a disk write."""
+    def lookup(label,length,words,flag=None):
+        code=[f"({label})"]
+        if flag is not None:code.extend([f"@{flag}","D=A","@9664","M=D"])
+        code += [f"@{length}","D=A","@93","M=D"]
+        for a,w in enumerate(words+[0]*(8-len(words)),94):
+            if w is None:continue
+            if w:code += [f"@{w}","D=A",f"@{a}","M=D"]
+            else:code += [f"@{a}","M=0"]
+        return "\n".join(code+["@EDITOR_NEW_LOOKUP","0;JMP"])+"\n"
+    return """(SHELL_NEW_USAGE)
+@SHELL_INVALID_NAME
+0;JMP
+(SHELL_NEW)
+@6
+D=A
+@9664
+M=D
+@4
+D=A
+@9665
+M=D
+@SHELL_FILE_COMMAND
+0;JMP
+(EDITOR_NEW_MANIFEST_LOOKUP)
+@93
+D=M
+@6841
+M=D
+"""+lookup("EDITOR_NEW_MANIFEST_NAME",10,[0x4445,0x5449,0x524f,0x412e,0x4553])+"""(EDITOR_NEW_MANIFEST_READ)
+@131
+D=M
+@12
+D=D-A
+@SHELL_SETUP_ERROR
+D;JLT
+@4099
+D=M
+@6840
+M=D
+D=D+M
+@131
+D=D-M
+@SHELL_SETUP_ERROR
+D;JNE
+@EDITOR_NEW_DETECTED
+D=A
+@6843
+M=D
+@EXTENSION_DETECT
+0;JMP
+(EDITOR_NEW_DETECTED)
+@6844
+D=M
+@1
+D=D-A
+@SHELL_SETUP_ERROR
+D;JNE
+@6845
+D=M
+@9915
+M=D
+@48
+D=D+A
+@94
+M=D
+"""+("MD=D+M\n"*8)+"""@76
+D=D+A
+@94
+M=D
+"""+lookup("EDITOR_NEW_PROFILE_LOOKUP",6,[None,0x412e,0x5053],7)+"""(EDITOR_NEW_PROFILE_READ)
+@131
+D=M
+@20
+D=D-A
+@SHELL_SETUP_ERROR
+D;JLT
+@9915
+D=M
+@9675
+M=D
+@EDITOR_NEW_PROFILE_LOADED
+D=A
+@9676
+M=D
+@SETUP_LOAD
+0;JMP
+(EDITOR_NEW_PROFILE_LOADED)
+@9677
+D=M
+@3
+D=D-A
+@SHELL_APP_QUARANTINE
+D;JEQ
+@9677
+D=M
+@1
+D=D-A
+@SHELL_SETUP_ERROR
+D;JNE
+"""+lookup("EDITOR_NEW_APP_LOOKUP",8,[0x4445,0x5449,0x412e,0x5854],1)

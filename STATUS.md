@@ -2294,3 +2294,17 @@ five languages and view switches, 81,897,897 cycles; read-only disk.
 Standard SDK0.5.1 remains separately qualified. Automatic document
 filename selection, native open/save, real full-top and board
 acceptance, and more ROM capacity remain open.
+
+## 2026-12-28 — M7-EDIT-NEW1 / SDK 0.6 candidate
+Actual native NEW NAME automatically selects a configured language
+using verified EDITOR.ASE and L0..L5.ASP; wrong-profile, truncated
+manifest and missing-resource cases reject without starting app.
+Manual SETUP still works. NEW is a blank unsaved editor, not opening
+or saving files. Private-RAM compare chains and exact ATX3 push-tail
+compaction recover another 308 words; integrated ROM 32,626 words
+(142 free). All prior native color/indent and resident CPU RTL tests
+rerun, 91,728 guarded checks. SDK0.6 exact archive, 82 entries:
+resource rebuild byte-identical, embedded ROM+disk tested with
+BASIC/Python NEW, syntax, TEXT/GUI roundtrip and prior BASIC/GUI/
+monitor/128-entry directory regression. No browser DOM or board
+qualification. SDK0.5.1 remains conservative comparison baseline.
