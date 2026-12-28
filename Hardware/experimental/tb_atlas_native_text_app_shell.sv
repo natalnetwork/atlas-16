@@ -243,6 +243,7 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
    end
  endtask
  integer prev,writes_before,basic_row;
+ reg [15:0] dir_before[0:2303];
  initial begin
    $readmemh("app-rom.hex",rom);$readmemh("app-disk.hex",disk);if(GUI_TEST)$readmemh("app-gui.hex",gfx_expected);else $readmemh("app-cells.hex",expected);
    if(GUI_TEST)for(integer i=0;i<SPAN;i=i+1)begin gfx_a[i]=16'hdead;gfx_b[i]=16'hdead;end
@@ -260,6 +261,7 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
    ck(dut.ram_inst.ram[189]===1,"mounted");
    $display("native app shell mounted");$fflush();
    if(NATIVE_BASIC_TEST)begin
+     for(integer i=0;i<2304;i=i+1)dir_before[i]=dut.ram_inst.ram[6912+i];
      prev=dut.ram_inst.ram[187];basic_row=dut.ram_inst.ram[13605];writes_before=app_writes;
      command("BASIC COUNT.BAS");feed(1,0);
      for(integer i=0;i<SOURCE_N;i=i+1)feed(SOURCE_LBA+i,0);
@@ -268,6 +270,7 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
      transcript_line(basic_row+1,"0");transcript_line(basic_row+2,"1");transcript_line(basic_row+3,"2");
      transcript_line(basic_row+4,"-32768");transcript_line(basic_row+5,"BASIC OK 42");transcript_line(basic_row+6,"ATLAS> ");
      ck(app_writes==writes_before&&dut.ram_inst.ram[189]===1,"BASIC source no app bank or mount mutation");
+     for(integer i=0;i<2304;i=i+1)ck(dut.ram_inst.ram[6912+i]===dir_before[i],"BASIC directory cache preserved");
      $display("native BASIC structured source and exact text passed, %0d checks",checks);$fflush();
      prev=dut.ram_inst.ram[187];basic_row=dut.ram_inst.ram[13605];command("BASIC BAD.BAS");feed(1,0);
      for(integer i=0;i<FAIL_N;i=i+1)feed(FAIL_LBA+i,0);
@@ -275,6 +278,7 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
      ck(dut.ram_inst.ram[9990]===4&&dut.ram_inst.ram[9991]===0&&dut.ram_inst.ram[9992]===0&&dut.ram_inst.ram[9993]===2,"failed source output withheld");
      transcript_line(basic_row+1,"BASIC ERROR 4 LINE 2");transcript_line(basic_row+2,"ATLAS> ");
      ck(app_writes==writes_before,"failed source cannot touch app bank");
+     for(integer i=0;i<2304;i=i+1)ck(dut.ram_inst.ram[6912+i]===dir_before[i],"failed BASIC directory cache preserved");
      prev=dut.ram_inst.ram[187];command("RUN LEGACY.ATX");feed(1,0);feed(LEGACY_LBA,0);
      shell_done(19,prev);ck(dut.ram_inst.ram[9218]===42&&app_writes==writes_before,"legacy result after BASIC");
    end

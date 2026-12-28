@@ -3980,3 +3980,17 @@ reads/5,505 writes,35 selections,3,065 published words. Stage PASS
 6 profiles/16 attempts,927,963 retires,240,038 reads,120,903 writes,
 35,690 checks,5,494 external reads/2,449 writes. Host combined 3,888
 ROM words,17 stage cases/927,882 steps. Isolated synthetic banks.
+
+Prior 32,079-word integrated native BASIC+GUI full-top actual RTL
+PASS: 69,326,997 checks,2 frames/409,920 cell checks,1,696 restore
+checks,24 sectors,10,779 app reads/5,971 writes,549 timer IRQs,
+14,598,233 retired instructions,15 commits. It is an earlier
+ROM, not the current SDK. New compact full-top run pending.
+M7-EDIT-RESIDENT1: experimental 32,657-word full linked ROM actual
+CPU RTL fixture six profiles/20 stage attempts,994,901 retires,
+261,888 guarded reads,132,803 writes,91,728 checks,6,686 external
+reads/2,449 writes; host 927,149 steps,47,760 protected RAM checks.
+Actual functional guest SETUP command PASS verified AtlasFS two
+valid profiles, bad header/checksum rejection and rollback,
+directory cache, bank restore and unchanged read-only disk,
+4,876,407 cycles. No actual editor UI or physical bank acceptance.

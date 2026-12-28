@@ -878,3 +878,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   names; preserves committed font identity/metrics. SDK0.5.1.
 - M7-EDIT-SETUP2: common exact header/section validation and compact
   ASCII operator ranges; isolated 3,888-word service.
+
+- M7-EDIT-RESIDENT1: explicit opt-in resident editor service map,
+  verified AtlasFS SETUP resource loading, exact native CPU RTL
+  service chain and functional shell validation. UI binding pending.
+- Earlier complete native BASIC/GUI full-top RTL PASS recorded;
+  newer SDK0.5.1 full-top regression started with cache checks.

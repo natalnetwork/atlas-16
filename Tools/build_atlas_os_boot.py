@@ -59,7 +59,8 @@ def compact_banner_asm(words):
                      "@R10","M=0","@R11","M=0","@R14","D=M","M=0","@FAIL","D;JNE"])
     return commands
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False):
+    if native_editor_services and not (native_basic and app_gui):raise ValueError("resident editor service candidate requires complete BASIC/GUI profile")
     if scene_text_runs is None:scene_text_runs=bool(native_basic and app_gui)
     if scene_text_runs:scene_table=True
     if shared_hex is None:shared_hex=bool(native_basic and app_gui)
@@ -222,7 +223,9 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                                 f"@{160+i}","D=M",f"@{ord(ch.lower())}","D=D-A",f"@{fail}","D;JNE",f"({ok})"]
             matcher += [f"@SHELL_{label}","0;JMP",f"({fail})"]
         if shell_fs:
-            for verb in (("TYPE","RUNGUI","RUN","FONT","BASIC") if app_gui and native_basic else ("TYPE","RUNGUI","RUN","FONT") if app_gui else ("TYPE","RUN","BASIC") if native_basic else ("TYPE","RUN") if shell_run else ("TYPE",)):
+            verbs=(("TYPE","RUNGUI","RUN","FONT","BASIC") if app_gui and native_basic else ("TYPE","RUNGUI","RUN","FONT") if app_gui else ("TYPE","RUN","BASIC") if native_basic else ("TYPE","RUN") if shell_run else ("TYPE",))
+            if native_editor_services:verbs+=("SETUP",)
+            for verb in verbs:
                 n=len(verb)
                 matcher += ["@157","D=M",f"@{n}","D=D-A",f"@SHELL_NOT_{verb}","D;JLT"]
                 for i,ch in enumerate(verb):
@@ -316,6 +319,8 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         if native_basic:
             fs_dispatch += ["@155","D=M","@17","D=D-A","@SHELL_BASIC_STREAM","D;JEQ"]
             response_code += "\n"+responses((("BASIC_USAGE_TEXT",11,"BASIC NAME"),("BASIC_MODE",75,"BASIC NEEDS TEXT")))
+        if native_editor_services:
+            response_code += "\n"+responses((("SETUP_USAGE",11,"SETUP NAME"),("SETUP_OK",76,"SETUP LOADED"),("SETUP_ERROR",77,"SETUP ERROR")))
         if sound_test:
             fs_dispatch += ["@155","D=M","@11","D=D-A","@SHELL_BEEP_WAIT","D;JEQ"]
             response_code += "\n"+responses((("BEEP_OK",49,"SOUND TEST DONE"),("BEEP_BUSY",50,"SOUND BUSY"),("BEEP_TIMEOUT",51,"SOUND TIMEOUT")))
@@ -323,6 +328,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         if monitor_symbols:response_code += "\n"+responses((("MON_FORWARD",62,"FORWARD LABEL"),("MON_DEFINED",63,"LABEL DEFINED"),("MON_UNDEFINED",64,"UNDEFINED LABEL"),("MON_UNRESOLVED",65,"UNRESOLVED LABEL"),("MON_DUPLICATE",66,"DUPLICATE LABEL"),("MON_SYMFULL",67,"SYMBOL TABLE FULL")))
         shell_source=(ROOT/"Software/os/shell.asm").read_text()
         if app_gui:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@3000\nM=0\n@3001\nM=0\n",1)
+        if native_editor_services:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@9668\nM=0\n@9678\nM=0\n@9698\nM=0\n",1)
         if monitor_symbols:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@14143\nM=0\n",1)
         if monitor:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@14140\nM=0\n@14141\nM=0\n",1)
         if desktop_font is not None:
@@ -401,6 +407,12 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 fs_source=fs_source.replace("@157\nD=M\n@5\nD=D-A\n@93","@157\nD=M\n@9665\nD=D-M\n@93")
                 fs_source=fs_source.replace("@165\nD=A\n@232","@160\nD=A\n@9665\nD=D+M\n@232")
                 fs_source=fs_source.replace("// Only status12 permits any read of the staged data.\n","// Only status12 permits any read of the staged data.\n@9664\nD=M\n@SHELL_RUN_START\nD;JNE\n")
+            if native_editor_services:
+                # The verified file staging overlaps private editor tables;
+                # no caller may regard a previously staged profile as live.
+                anchor="(SHELL_FILE_COMMAND)\n"
+                assert fs_source.count(anchor)==1
+                fs_source=fs_source.replace(anchor,anchor+"@9698\nM=0\n",1)
             source += "\n"+fs_source
         if shell_dir:
             dir_high=["@242","M=0"]
@@ -479,6 +491,10 @@ D;JNE
             anchor="(SHELL_RUN_START)\n"
             assert run_source.count(anchor)==1
             run_source=run_source.replace(anchor,anchor+"@9664\nD=M\n@4\nD=D-A\n@SHELL_BASIC_START\nD;JEQ\n",1)
+        if native_editor_services:
+            anchor="(SHELL_RUN_START)\n"
+            assert run_source.count(anchor)==1
+            run_source=run_source.replace(anchor,anchor+"@9664\nD=M\n@5\nD=D-A\n@SHELL_SETUP_READ\nD;JEQ\n",1)
         if graphics_api:
             old="(SHELL_RUN_RETURN)\n"
             if run_source.count(old)!=1:raise ValueError("graphics shell return anchor drift")
@@ -537,6 +553,8 @@ D;JNE
                         from atlas_atx3_gui_shell import input_hook
                         input_source=input_hook(input_source)
                     source += "\n"+input_source+"\n"+(ROOT/"Software/os/desktop_mouse_sample.asm").read_text()+"\n"+pointer_shell
+                if native_editor_services:
+                    desktop_source=desktop_source.replace("(SHELL_DESKTOP)\n","(SHELL_DESKTOP)\n@9698\nM=0\n",1)
                 source += "\n"+desktop_source
                 source += "\n"+draw_asm(scene(font_pack,escape=True,text_runs=True) if scene_text_runs else desktop_scene,compact=desktop_compact,streamline=scene_compact,table=scene_table)
                 raster720(render(desktop_scene)).save(output/"Atlas16-Desktop-Shell-Reference-720p.png")
@@ -557,6 +575,9 @@ D;JNE
     if native_basic:
         for name in ("shell_native_basic.asm","native_basic_control.asm","native_basic_condition.asm","native_basic_line.asm","native_basic_expr.asm"):
             source += "\n"+(ROOT/"Software/os"/name).read_text()
+    if native_editor_services:
+        from atlas_editor_resident import resident_source,setup_shell_source
+        source += "\n"+resident_source()+setup_shell_source()
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)
@@ -609,5 +630,6 @@ if __name__ == "__main__":
     cli.add_argument("--shell-packed-responses",action="store_true",default=None,help="EXPERIMENTAL packed static shell response literals")
     cli.add_argument("--scene-text-runs",action="store_true",default=None,help="EXPERIMENTAL static text-run scene")
     cli.add_argument("--shared-hex",action="store_true",default=None,help="EXPERIMENTAL shared native hex formatter")
+    cli.add_argument("--native-editor-services",action="store_true",help="EXPERIMENTAL dormant resident editor language services, no UI binding")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui,native_basic=args.native_basic,banner_compact=args.banner_compact,scene_table=args.scene_table,match_compact=args.match_compact,shell_packed_responses=args.shell_packed_responses,scene_text_runs=args.scene_text_runs,shared_hex=args.shared_hex), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui,native_basic=args.native_basic,banner_compact=args.banner_compact,scene_table=args.scene_table,match_compact=args.match_compact,shell_packed_responses=args.shell_packed_responses,scene_text_runs=args.scene_text_runs,shared_hex=args.shared_hex,native_editor_services=args.native_editor_services), sort_keys=True))

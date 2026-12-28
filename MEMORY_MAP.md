@@ -611,3 +611,14 @@ trusted continuation3139. The loader stages theme at its final
 document restores former committed class count/indent plan; setup
 readiness remains invalidated by load. All addresses remain
 isolated test-only until a separate resident mapping is qualified.
+
+M7-EDIT-RESIDENT1 opt-in complete ROM candidate uses source256..1279,
+class work1280..2303, ASW/ASP/ASE staging4096..5119 (resident max1024
+words), committed classes5120..6143, ASL6144..6243, ASI6244..6755,
+theme6756..6775, token6776..6839, word/extension scratch6840..6866,
+setup metadata/scratch9668..9748, lexer/indent scratch9749..9904.
+Directory, console shadow, committed code and font metadata
+unchanged in guarded fixtures. SETUP profile loader bound to
+existing verified read path; source/class binding to real editor
+still pending. No new physical addresses; banks215/216 remain
+candidate reservation only. See Spec/atlas_edit_native_setup_v1.md.

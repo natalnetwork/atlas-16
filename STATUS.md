@@ -2264,3 +2264,18 @@ open. Prior 32,079-word full-top run source+font+GUI frame1 verified,
 remaining frame/exit pending; compact image needs separate full top.
 Technical book Markdown updated; previous 265-page PDF retained
 because browser renderer dependencies are unavailable in this workspace.
+
+## 2026-12-28 — M7-EDIT-RESIDENT1 and prior union full-top PASS
+Experimental complete 32,657-word resident ROM (111 free) links
+all six editor language services with explicit non-overlapping
+ownership. Actual full-ROM CPU RTL fixture PASS six profiles,
+20 stage attempts, 91,728 checks; real functional guest SETUP
+command verifies AtlasFS bytes, two profile loads, corrupt
+header/checksum rollback and unchanged DIR cache. No app renderer
+syntax/indent binding yet; standard SDK0.5.1 remains 28,282 words.
+Prior 32,079-word integrated BASIC/GUI full-top actual RTL PASS
+69,326,997 checks, two frames, 409,920 cell checks, 1,696 restore
+checks, 24 sectors, 10,779 app reads/5,971 writes,549 timer IRQs,
+14,598,233 retirements,15 commits. This is the previous image,
+not the relocated SDK0.5.1. New 28,282-word compact full-top test
+launched with exact BASIC directory cache guard.

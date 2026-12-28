@@ -1020,3 +1020,11 @@ words. Next explicit resident ownership mapping (no directory or
 console overlap) and exact setup/profile file binding, native
 renderer colors and indent mutation; not yet integrated. M8
 directory cache ownership bug fixed, SDK0.5.1 functional test.
+
+M7-EDIT-RESIDENT1 all six native editor language services now link
+in experimental 32,657-word BASIC/GUI ROM with verified SETUP
+resource load and guarded RAM ownership. Only 111 words free.
+Next reclaim further ROM (verified peephole compaction or more
+shared routines), integrate real document identity/ASE1 selection,
+native color rendering and indentation mutation, then checked
+file save. Standard SDK0.5.1 remains separate until tested.

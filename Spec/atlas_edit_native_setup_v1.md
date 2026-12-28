@@ -270,3 +270,65 @@ not a changed language rule. Combined isolated fixture 3,888 ROM
 words (previous 4,271); actual CPU RTL loader 38 cases and stage/
 lexer/indent six-profile chain repeated successfully. No resident
 editor integration or physical memory allocation yet.
+
+## M7-EDIT-RESIDENT1 experimental combined placement and SETUP
+
+The new opt-in build flag `--native-editor-services` requires the
+complete native BASIC/GUI profile. It links all six native services
+without replacing any existing resident widget or language. Current
+reference build is 32,657 words, 111 free. The separately packaged
+SDK0.5.1 still uses the 28,282-word standard image without this
+experimental option. No physical bank allocation or board release.
+
+`Tools/atlas_editor_resident.py` relocates the audited isolated ASM
+address literals, with a specific exception for the original shared
+6500 ASL-boundary/quote-scratch literal. The resident limit is 1,024
+ASP1 words (2,048 bytes) and 1,024 ASW1 words; the isolated packer's
+larger 1,792-word format remains valid only for the isolated profile.
+All six current default bundles are within the resident limit. Files
+above the resident limit fail before bank selection.
+
+| Local words | Resident editor ownership |
+| --- | --- |
+| 256..1279 | immutable source and exclusive load raw snapshot |
+| 1280..2303 | working classes |
+| 4096..5119 | ASP1/ASE1 verified-file staging, ASW1 |
+| 5120..6143 | committed classes |
+| 6144..6243 | ASL1 |
+| 6244..6755 | ASI1 |
+| 6756..6775 | ASC1 |
+| 6776..6839 | word / filename token |
+| 6840..6866 | word/extension controls and scratch |
+| 9668..9748 | persistent setup metadata and loader scratch |
+| 9749..9904 | lexer/indent controls and scratch |
+
+Persistent profile metadata is outside BASIC's 256..4095
+exclusive workspace. Closed-app source/working classes can be reused
+only during serialized analysis; the validated code/active state
+banks, directory cache 6912..9215, font metadata 3000/3001/3034/3035
+and console shadow 10000..13603 are untouched. Filesystem staging
+and DESKTOP invalidate stageReady (9698); any future caller must
+re-stage before relying on data. Active setup banks 215/216 continue
+to be candidate synthetic ownership only.
+
+The optional shell `SETUP BASIC.ASP` uses existing checked AtlasFS
+lookup and sector read, checks minimum header length, and derives
+the exact profile ID from the validated native bundle header.
+SETUP LOADED (76), SETUP ERROR (77), SETUP NAME (usage 11);
+checksum failure remains the existing READ ERROR (13), unknown
+bank restoration uses the existing shell quarantine. No partial
+publication, arbitrary bank ID, device write or source execution.
+ASE1 extension selection, stage, lex and indent services are resident
+and separately tested, but the shell does not yet invoke these
+for an actual AtlasEdit document. Syntax colors, automatic indent
+mutation, file saving and renderer binding remain open.
+
+Actual complete-ROM CPU RTL used a fixture reset trampoline to call
+all six profile service chains; 20 stage attempts, 994,901 retires,
+261,888 guarded reads,132,803 guarded writes,91,728 checks,6,686
+external reads /2,449 writes. Host actual instruction model: 927,149
+steps,47,760 protected RAM comparisons. The functional guest runtime
+also exercised MOUNT, SETUP valid BASIC and Python bundles, corrupt
+header rollback, bad sector checksum rejection, DIR and unchanged
+read-only disk: 4,876,407 cycles. These are isolated CPU/synthetic
+bank and functional core results, not full top or physical acceptance.
