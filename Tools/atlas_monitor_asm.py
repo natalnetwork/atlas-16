@@ -106,16 +106,17 @@ def monitor_asm():
 def monitor_matchers():
     """Only exact command or space-delimited argument; command case folded."""
     a=[]
-    for verb in ("ASM","DISASM","MONITOR"):
+    for verb in ("ASM","DISASM","PUT","LIST","MONLEN","MONCLR","MONITOR","LEN","CLR"):
         n=len(verb);fail=f"SHELL_MON_NOT_{verb}"
         a += ["@157","D=M",f"@{n}","D=D-A",f"@{fail}","D;JLT"]
         for i,c in enumerate(verb):
             ok=f"SHELL_MON_{verb}_{i}"
             a += [f"@{160+i}","D=M",f"@{ord(c)}","D=D-A",f"@{ok}","D;JEQ",
                   f"@{160+i}","D=M",f"@{ord(c.lower())}","D=D-A",f"@{fail}","D;JNE",f"({ok})"]
-        a += ["@157","D=M",f"@{n}","D=D-A","@SHELL_MON_USAGE","D;JEQ"]
-        if verb=="MONITOR":a += [f"@{fail}","0;JMP"]
-        else:a += [f"@{160+n}","D=M","@32","D=D-A",f"@{fail}","D;JNE",
+        if verb in ("MONLEN","MONCLR","MONITOR","LEN","CLR"):
+            a += ["@157","D=M",f"@{n}","D=D-A",f"@SHELL_MON_{dict(LEN='MONLEN',CLR='MONCLR').get(verb,verb)}","D;JEQ",f"@{fail}","0;JMP"]
+        else:a += ["@157","D=M",f"@{n}","D=D-A","@SHELL_MON_USAGE","D;JEQ"]
+        if verb not in ("MONLEN","MONCLR","MONITOR","LEN","CLR"):a += [f"@{160+n}","D=M","@32","D=D-A",f"@{fail}","D;JNE",
                    "@157","D=M",f"@{n+1}","D=D-A","@SHELL_MON_USAGE","D;JLE",
                    f"@SHELL_MON_{verb}","0;JMP"]
         a += [f"({fail})"]
@@ -128,7 +129,34 @@ def monitor_shell_asm():
     def jump(name):emit("@"+name+" 0;JMP")
     def literal_at(s,addr):
         for i,ch in enumerate(s):emit(f"@{ord(ch)} D=A @{addr+i} M=D")
+    # Every persistent count is untrusted before indexing the private buffer.
+    label("SHELL_MON_BUFFER_CHECK")
+    emit("@14140 D=M @SHELL_MON_RANGE D;JLT @128 D=D-A @SHELL_MON_RANGE D;JGT @14140 D=M @14142 A=M 0;JMP")
+    label("SHELL_MON_MONCLR")
+    emit("@14140 M=0");jump("SHELL_MON_CLEARED")
+    label("SHELL_MON_MONLEN")
+    emit("@SHELL_MON_LEN_OK D=A @14142 M=D @SHELL_MON_BUFFER_CHECK 0;JMP")
+    label("SHELL_MON_LEN_OK")
+    emit("@14110 M=D @3 D=A @14141 M=D");jump("SHELL_MON_DIS_EXEC")
+    label("SHELL_MON_LIST")
+    emit("@SHELL_MON_LIST_COUNT_OK D=A @14142 M=D @SHELL_MON_BUFFER_CHECK 0;JMP")
+    label("SHELL_MON_LIST_COUNT_OK")
+    emit("@157 D=M @4 D=D-A @157 M=D @64 D=A @160 M=D @14132 M=1")
+    label("SHELL_MON_LIST_COPY")
+    emit("@14132 D=M @157 D=D-M @SHELL_MON_LIST_PARSE D;JEQ @14132 D=M @164 A=D+A D=M @14133 M=D @14132 D=M @160 D=D+A @14134 M=D @14133 D=M @14134 A=M M=D @14132 M=M+1")
+    jump("SHELL_MON_LIST_COPY")
+    label("SHELL_MON_LIST_PARSE")
+    emit("@SHELL_MON_LIST_PARSED D=A @14112 M=D @MON_ASSEMBLE 0;JMP")
+    label("SHELL_MON_LIST_PARSED")
+    emit("@14111 D=M @SHELL_MON_SYNTAX D;JEQ @14110 D=M @14140 D=D-M @SHELL_MON_RANGE D;JGE @14110 D=M @14200 A=D+A D=M @14110 M=D @2 D=A @14141 M=D")
+    jump("SHELL_MON_DIS_EXEC")
+    label("SHELL_MON_PUT")
+    emit("@SHELL_MON_PUT_COUNT_OK D=A @14142 M=D @SHELL_MON_BUFFER_CHECK 0;JMP")
+    label("SHELL_MON_PUT_COUNT_OK")
+    emit("@128 D=D-A @SHELL_MON_FULL D;JEQ @14141 M=1");jump("SHELL_MON_COPY_INIT")
     label("SHELL_MON_ASM")
+    emit("@14141 M=0")
+    label("SHELL_MON_COPY_INIT")
     # Copy argument to the bounded input buffer, lower addresses first.
     emit("@157 D=M @4 D=D-A @157 M=D @14132 M=0")
     label("SHELL_MON_COPY")
@@ -137,7 +165,12 @@ def monitor_shell_asm():
     label("SHELL_MON_CALL_ASM")
     emit("@SHELL_MON_ASM_DONE D=A @14112 M=D @MON_ASSEMBLE 0;JMP")
     label("SHELL_MON_ASM_DONE")
-    emit("@14111 D=M @SHELL_MON_SYNTAX D;JEQ @52 D=A @188 M=D")
+    emit("@14111 D=M @SHELL_MON_SYNTAX D;JEQ @14141 D=M @SHELL_MON_SINGLE D;JEQ")
+    # Append exactly once only after successful assembly and validated count.
+    emit("@14140 D=M @14200 D=D+A @14134 M=D @14110 D=M @14134 A=M M=D @14140 M=M+1 @56 D=A @188 M=D")
+    jump("SHELL_MON_ASM_OUTPUT")
+    label("SHELL_MON_SINGLE");emit("@52 D=A @188 M=D")
+    label("SHELL_MON_ASM_OUTPUT")
     literal_at("\n0x",192)
     # Four nibbles, high to low; masks avoid signed shift or new opcodes.
     for nibble in range(3,-1,-1):
@@ -151,7 +184,7 @@ def monitor_shell_asm():
         emit(f"@14132 D=M @10 D=D-A @{alpha} D;JGE @14132 D=M @48 D=D+A @{store} 0;JMP")
         label(alpha);emit("@14132 D=M @55 D=D+A");label(store);emit(f"@{195+3-nibble} M=D")
     literal_at("\nATLAS> ",199);emit("@207 M=0");jump("SHELL_START_OUTPUT")
-    label("SHELL_MON_DISASM")
+    label("SHELL_MON_DISASM");emit("@14141 M=0")
     # Four literal HEX digits, optionally 0x prefix. Everything else is rejected.
     emit("@157 D=M @11 D=D-A @SHELL_MON_DIS_SHORT D;JEQ @157 D=M @13 D=D-A @SHELL_MON_SYNTAX D;JNE @167 D=M @48 D=D-A @SHELL_MON_SYNTAX D;JNE @168 D=M @120 D=D-A @SHELL_MON_DIS_LONG D;JEQ @168 D=M @88 D=D-A @SHELL_MON_SYNTAX D;JNE")
     label("SHELL_MON_DIS_LONG");emit("@169 D=A");jump("SHELL_MON_HEX_INIT")
@@ -166,9 +199,17 @@ def monitor_shell_asm():
     label("SHELL_MON_HEX_LOWER")
     emit("@14134 D=M @97 D=D-A @SHELL_MON_SYNTAX D;JLT @5 D=D-A @SHELL_MON_SYNTAX D;JGT @14134 D=M @87 D=D-A")
     label("SHELL_MON_HEX_ACC")
-    emit("@14134 M=D @14110 D=M D=D+M M=D D=D+M M=D D=D+M M=D D=D+M @14134 D=D+M @14110 M=D @14132 M=M+1 @14133 MD=M-1 @SHELL_MON_HEX_LOOP D;JGT @SHELL_MON_DIS_DONE D=A @14112 M=D @MON_DISASSEMBLE 0;JMP")
+    emit("@14134 M=D @14110 D=M D=D+M M=D D=D+M M=D D=D+M M=D D=D+M @14134 D=D+M @14110 M=D @14132 M=M+1 @14133 MD=M-1 @SHELL_MON_HEX_LOOP D;JGT")
+    label("SHELL_MON_DIS_EXEC");emit("@SHELL_MON_DIS_DONE D=A @14112 M=D @MON_DISASSEMBLE 0;JMP")
     label("SHELL_MON_DIS_DONE")
-    emit("@14111 D=M @SHELL_MON_SYNTAX D;JEQ @53 D=A @188 M=D @10 D=A @192 M=D @14120 D=A @14132 M=D @193 D=A @14133 M=D")
+    emit("@14111 D=M @SHELL_MON_SYNTAX D;JEQ @14141 D=M @3 D=D-A @SHELL_MON_LEN_OUTPUT D;JEQ @14141 D=M @2 D=D-A @SHELL_MON_LIST_OUTPUT D;JEQ @53 D=A @188 M=D")
+    jump("SHELL_MON_DIS_OUTPUT")
+    label("SHELL_MON_LIST_OUTPUT");emit("@57 D=A @188 M=D")
+    label("SHELL_MON_DIS_OUTPUT")
+    emit("@10 D=A @192 M=D @14120 D=A @14132 M=D @193 D=A @14133 M=D")
+    jump("SHELL_MON_DIS_COPY")
+    label("SHELL_MON_LEN_OUTPUT");emit("@59 D=A @188 M=D")
+    literal_at("\nWORDS ",192);emit("@14121 D=A @14132 M=D @199 D=A @14133 M=D")
     label("SHELL_MON_DIS_COPY")
     emit("@14132 A=M D=M @SHELL_MON_DIS_PROMPT D;JEQ @14133 A=M M=D @14132 M=M+1 @14133 M=M+1")
     jump("SHELL_MON_DIS_COPY")

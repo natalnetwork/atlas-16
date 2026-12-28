@@ -421,7 +421,11 @@ No new hardware MMIO or application SYS.
 | 14113..14119 | Parser, token and output pointer scratch |
 | 14120..14131 | NUL-terminated canonical disassembled mnemonic (max. 11 chars) |
 | 14132..14139 | Shell argument/hex conversion scratch |
+| 14140 | Staged program valid word count (0..128); reset to zero |
+| 14141..14142 | Shell mode and trusted internal buffer check return |
+| 14200..14327 | Private staged program (128 words; only count-valid entries exposed) |
 
 Existing line RAM 157/160..183 and response RAM 188/192..232 are
 reused. Shell outcomes 52 ASM success, 53 DISASM success, 54 invalid
-or noncanonical word, 55 usage. No new MMIO registers or RAM mapping.
+or noncanonical word, 55 usage, 56 PUT, 57 LIST, 58 CLR, 59 LEN,
+60 full, 61 range/corrupt count. No new MMIO or executable mapping.

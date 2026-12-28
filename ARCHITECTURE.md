@@ -819,6 +819,8 @@ separators before constructing the destination, ALU and jump bit
 fields. The reverse path checks the prefix and canonical control fields,
 then writes a bounded NUL-terminated mnemonic. Assembly is generated
 from the project ISA tables; runtime execution is on the guest CPU.
+The private 128-word program buffer adds append, indexed disassembly,
+count and logical clear. Count checks precede address calculation;
+append validates the mnemonic before writing exactly one word.
 No arbitrary memory access, instruction execution, or storage writes
-are authorized by the monitor. A later program buffer and verified
-file/loader ABI are separate milestones.
+are authorized by the monitor. Verified file/loader ABI remains separate.

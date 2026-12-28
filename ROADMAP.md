@@ -711,3 +711,8 @@ M6 monitor: native single-word ASM/DISASM host-oracle and linked shell
 PASS. Next protected keyboard/console RTL acceptance, then bounded
 program buffer with append/list/clear, labels and symbol relocation;
 verified file export/import and execution contracts remain separate.
+
+M6 monitor stage buffer: append, indexed canonical disassembly,
+logical clear and bounded count PASS guest/RTL CPU test.
+Next symbols/relocation and a validated exchange file format;
+do not expose direct execution or filesystem writes prematurely.

@@ -708,3 +708,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   single-word translation and rejection of undefined encodings.
   Preserve default ROM; check compact desktop/cursor/sound/monitor
   combination below 32K instruction words.
+
+- Add optional 128-word monitor program staging (PUT/LIST/LEN/CLR).
+  Verify full and corrupt bounds in actual synchronous-fetch CPU RTL
+  using the linked shell and a guarded RAM fixture.

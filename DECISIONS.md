@@ -569,3 +569,11 @@ addressable hardware. Accept canonical mnemonics and reject undefined
 encodings; stage program editing, symbols and file export separately.
 Inherited text console uses the bounded output queue and ordinary
 keyboard scheduler. ROM budget is checked in the combined profile.
+
+### Native monitor phase 2
+
+Use a fixed 128-word private staging buffer to avoid unbounded RAM
+allocation or code execution. Only canonical translated words append;
+LIST takes a zero-based bounded index, never a memory address.
+Clear resets the valid count and does not overwrite unrelated RAM.
+A file format and loader remain separate reviewed contracts.

@@ -7772,7 +7772,8 @@ siehe [Simulator-README](../Software/simulator/README.md).
 Ein Monitor ist ein kleines Systemprogramm zum Untersuchen
 von Maschinenbefehlen und später auch von Speicher und Registern.
 Die experimentelle AtlasOS-Shell enthält mit `--monitor` bereits
-einen nativen Assembler und Disassembler für **ein Maschinenwort**.
+einen nativen Assembler und Disassembler für **ein Maschinenwort**
+sowie einen kleinen Programmpuffer.
 Das ist keine Übersetzung durch den angeschlossenen PC: Die
 Routinen laufen als Hack-Assemblercode auf der Gast-CPU.
 
@@ -7801,6 +7802,8 @@ definierte Kodierungen ab, anstatt einen erfundenen Befehl anzuzeigen.
 | 14113–14119 | Parser und Zeichenzeiger |
 | 14120–14131 | Ergebnispuffer, maximal elf Zeichen plus Null |
 | 14132–14139 | Kommando- und Hexadezimalumwandlung |
+| 14140–14142 | Anzahl und interner Prüfzustand |
+| 14200–14327 | 128 reservierte Programmwörter |
 
 Der Monitor nutzt die vorhandene Shell-Warteschlange und führt
 das betrachtete Maschinenwort niemals aus. Die vollständige
@@ -7813,10 +7816,20 @@ Kodierungen und numerische Grenzen. Beispiele selbst überprüfen:
 python3 Tools/build_atlas_os_boot.py build/atlas-monitor --monitor
 python3 Tools/test_atlas_monitor_guest.py
 python3 Tools/test_atlas_monitor_shell.py
+python3 Tools/test_atlas_monitor_buffer_rtl.py
 ```
 
-Die nächste Etappe erweitert die Einwortübersetzung um
-Programmpuffer, Symbole, Dateiverwaltung und einen Texteditor.
+Mit `PUT @42` und `PUT D=A` werden zwei übersetzte Wörter
+in den Programmpuffer geschrieben. `LIST 1` zeigt `D=A`,
+`MONLEN` meldet `WORDS 2`, `MONCLR` leert ihn logisch.
+Der erste Eintrag hat Index 0. Ein voller Puffer oder ungültiger
+Index wird abgewiesen; nach dem Löschen sind alte Wörter
+nicht mehr adressierbar. Die RTL-CPU-Prüfung mit synchronem
+ROM-Lesezugriff und Test-RAM prüft 155 Kommandos, darunter
+Puffergrenzen und absichtlich beschädigte Zählerwerte.
+
+Die nächste Etappe ergänzt Symbole, Dateiverwaltung und
+einen Texteditor.
 Serielle Ausgabe sowie TCP-/SSH-Verbindungen sind geplant.
 Schreiben von Dateien und das Laden echter nativer ROM-Programme
 benötigen einen eigenen geprüften Vertrag. Die Einwortübersetzung

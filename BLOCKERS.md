@@ -644,3 +644,8 @@ The native single-word monitor is guest code, not yet a writable
 program editor. Need bounded staging before any load or execution;
 protected keyboard and console RTL test and physical FPGA fit remain
 separate from the host-instruction oracle. No network terminal yet.
+
+A private bounded monitor program buffer now passes the logical and
+actual CPU RTL tests. No external program file read/write/execute
+contract yet; full keyboard/console co-simulation and physical test
+are still separate.

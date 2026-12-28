@@ -3101,3 +3101,25 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   changed pages 160–161 visually inspected. Front matter unchanged;
   all other Markdown chapters byte-identical. PDF SHA256
   a598715cd6bb3a8fe803a8d2044d369aeb19e5f85fe8e2629ff7d7f2fffb497f.
+
+### Native monitor staging (phase 2)
+
+- RED: count not initialized and missing LEN alias. GREEN:
+  `Tools/test_atlas_monitor_buffer.py`, actual assembled shell,
+  128 words, 103,173 retirements, full/range/corrupt count cases;
+  exactly one program word written on successful PUT, zero on
+  invalid, full, inspection, and logical clear.
+- `Tools/test_atlas_monitor_buffer_rtl.py`: actual synchronous-fetch
+  `hack_cpu` with fixture RAM and test-only PC reset trampoline;
+  155 full commands, 6,820 comparisons, 102,201 retirements,
+  9,048 RAM writes with address guard, no non-RAM read.
+  Distinguish this CPU RTL proof from entire board/DDR.
+- Regression: 35,402 single-word cases, 4,330,095 retirements;
+  linked shell 10 commands, 6,494 retirements, 14,209-word monitor ROM.
+  Compact Liberation Mono desktop/cursor/BEEP/monitor combined 29,671
+  words, deterministic header SHA256
+  fdfe357c53d0d30ca64bb8ea3f42c3cdb23ec2bc5c0d7139cfe83e57a5bd60c9.
+- Book 17.5 staging update: 228 pages, 266 bookmarks, 464 links,
+  83 diagrams, all text bounds checked, pages 160–161 visually reviewed;
+  existing front matter unchanged. PDF SHA256
+  b8635a78a89838dead5bd97bf65cc7f0556e27c14a74f8e712b5c58fae6e9764.

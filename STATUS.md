@@ -1769,3 +1769,13 @@ Native text monitor ROM 13,146 words; integrated compact desktop,
 cursor and BEEP with repository Liberation Mono font 28,608 words.
 Physical FPGA, full program buffering/symbols/file save/SSH still open.
 Native guarded RTL keyboard/console co-simulation is a separate gate.
+
+M6 monitor program staging: PUT/LIST/MONLEN/MONCLR (+ LEN/CLR)
+use an isolated 128-word buffer. Invalid syntax, range and corrupt
+count do not write it; full buffer rejects append; logical clear
+makes stale words inaccessible. Actual linked Hack oracle 103,173
+retirements; actual synchronous ROM RTL CPU 155 commands, 6,820
+comparisons, 102,201 retirements and 9,048 checked RAM writes,
+no non-RAM reads. Combined compact desktop/cursor/BEEP/monitor
+29,671 words (Liberation Mono). Full guarded keyboard/console
+test is separately in progress; no real hardware access.

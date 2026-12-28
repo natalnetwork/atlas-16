@@ -211,8 +211,9 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         if sound_test:
             fs_dispatch += ["@155","D=M","@11","D=D-A","@SHELL_BEEP_WAIT","D;JEQ"]
             response_code += "\n"+responses((("BEEP_OK",49,"SOUND TEST DONE"),("BEEP_BUSY",50,"SOUND BUSY"),("BEEP_TIMEOUT",51,"SOUND TIMEOUT")))
-        if monitor:response_code += "\n"+responses((("MON_SYNTAX",54,"MONITOR SYNTAX"),("MON_USAGE",55,"ASM WORD / DISASM HEX")))
+        if monitor:response_code += "\n"+responses((("MON_SYNTAX",54,"MONITOR SYNTAX"),("MON_USAGE",55,"ASM WORD / DISASM HEX"),("MON_MONITOR",55,"ASM/DISASM PUT/LIST LEN CLR"),("MON_CLEARED",58,"MONITOR CLEARED"),("MON_FULL",60,"MONITOR FULL"),("MON_RANGE",61,"MONITOR RANGE")))
         shell_source=(ROOT/"Software/os/shell.asm").read_text()
+        if monitor:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@14140\nM=0\n@14141\nM=0\n",1)
         if desktop_font is not None:
             old="@24\nD=M\n@156\nM=D\n// HPS input daemon"
             if shell_source.count(old)!=1:raise ValueError("desktop keyboard anchor drift")
