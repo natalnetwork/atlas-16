@@ -1953,3 +1953,11 @@ four-phase run/ACK/drain, loss and fresh peer proof,
 PDF 240 pages, 275 bookmarks, 494 links, 88 Mermaid
 diagrams plus 10 other figures. Existing manuscript bytes
 outside the insertion and front matter retained.
+
+M6n2d6a: isolated trusted NIC-clock administrative endpoint,
+separate from ordinary commands. Epoch and 64-bit monotonic
+ID, immutable keyed replies, loss priority, stop/drain, registered
+revoke/reset, independently qualified peer proof, exact retained
+ticket abort, fresh OPEN and explicit RUN. 344 controlled-endpoint
+checks, 14 deliberate defects rejected; generic synthesis clean.
+No actual NIC binding or physical HPS adapter yet.

@@ -473,3 +473,8 @@ local. No guest register addresses or HPS aperture assigned.
 M6n2d5c changes only a control launch register and timing
 candidate. No software-visible memory map, guest IRQ routing
 or HPS register address assigned.
+
+M6n2d6a isolated supervisor is a NIC-clock control interface,
+not an ordinary envelope opcode or guest MMIO region. No
+physical HPS address allocated; independent transport and
+trusted authority must be designed and verified first.

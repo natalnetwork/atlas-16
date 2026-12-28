@@ -721,3 +721,8 @@ clock and register adapter, actual post-map/fit node and
 clock ownership, full per-bit timing, reset recovery/removal,
 synchronizer placement and MTBF still required. Do not
 use candidate for board programming.
+
+M6n2d6a trusted NIC-clock control endpoint is isolated only.
+Actual dual-clock binding, true peer-reset source, independent
+admin CDC (not reset by ordinary transport loss), HPS adapter
+and physical timing/ETH0 acceptance remain open.

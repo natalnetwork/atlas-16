@@ -926,3 +926,10 @@ inputs. Four independent local release chains; reset downstream
 recovery/removal remains timed. Review-only candidate in
 Hardware/ne2000_cdc_fit, no board integration; see
 Spec/atlas_ne2000_cdc_timing_candidate_v1.md.
+
+M6n2d6a proposed NE2000 control plane: optional NIC-domain
+`atlas_ne2000_supervisor` independent of the ordinary envelope.
+One command/reply slot keyed by epoch and full-width command ID;
+loss and explicit reset/revoke invalidate administrative epoch.
+Separate trusted peer proof and exact ticket abort gate recovery.
+See `Spec/atlas_ne2000_supervisor_v1.md`. No HPS/guest address.

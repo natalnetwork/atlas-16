@@ -782,3 +782,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   loss/restart ownership and 375-path timing calculation.
   Re-render PDF with two additional figures; preserve
   original front matter and all existing manuscript text.
+
+- M6n2d6a: isolated trusted NE2000 admin endpoint, contract,
+  controlled-endpoint fixture, 14 fault mutations and generic
+  synthesis check. Separate from actual NIC/data plane for now.

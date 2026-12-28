@@ -3455,3 +3455,18 @@ out-of-page word/invalid internal-link targets. All page
 thumbnails and new pages 228-234 reviewed. Front matter
 pages 2-5 exact extracted text, all original Markdown
 bytes preserved except insertion of sections 18.3.14c-e.
+
+M6n2d6a: `Tools/test_ne2000_supervisor.py --mutations --yosys yosys`,
+Icarus 12.0 / Yosys 0.23. 344 explicit comparisons, 3 modeled
+opens, 1 exact ticket abort, 1 normal revoke. Deliberate
+proof-during-reset defect reproduced before correction; 14
+functional mutations rejected in accepted test. Epoch saturation
+injected only in testbench. Generic synthesis no undriven nets,
+SCCs or latches. Model is synchronous; actual frontend binding
+and physical privileged HPS transport not yet proven.
+Unmodified actual ordinary dual-clock frontend regression passed
+126,674 comparisons, 24,984 operations, 1,585 keyed verdicts,
+1,514 TX bytes, one RX frame and full packet SRAM scan; generic
+synthesis preserved four synchronous packet memories and exact
+control synchronizer chains. Existing Icarus constant-select
+sensitivity warnings in rx_plan unchanged.

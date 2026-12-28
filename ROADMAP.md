@@ -807,3 +807,9 @@ Technical book block M6n2d5a-c reflected in PDF sections
 separate from ordinary request adapter, exact stop/drain/
 peer-reset/revoke/fresh-session protocol, no live HPS access
 until offline tests and real physical acceptance.
+
+M6n2d6a isolated administrative command contract implemented
+and tested. Next M6n2d6b bind supervisor to actual dual-clock
+NE2000 frontend, test normal stop/resume and loss with actual
+retained ticket, then independent admin CDC and external
+peer-reset proof/physical adapter. No physical operations.

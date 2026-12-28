@@ -667,3 +667,11 @@ its canonical syntax, with equivalent behavior.
   bundled data. Candidate max/min and skew budgets derive
   from real destination clock, with independent routed-delay
   inequality and TimeQuest endpoint coverage mandatory.
+
+M6n2d6a: keep administrative transport independent of ordinary
+packet loss/reset, and distinguish admission verdict from a
+current drain proof. Monotonic IDs reject already accepted
+requests, invalidation epochs reject stale queued commands,
+and epoch overflow locks out rather than wrapping. Registered
+revoke/reset avoids feedback through actual active/drained;
+true peer reset is an external trusted input, not inferred.
