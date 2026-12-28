@@ -3741,3 +3741,12 @@ Actual synchronous CPU / bank / window / retired TEXT MMIO /
 108,120 exact stage, shadow and acknowledged front cell checks,
 4,291,870 guest clocks and 1,990,511 retires. No physical
 hardware or full combined OS acceptance.
+
+M5-APP3c linked native TEXT shell PASS 18 cases, 2,649,190
+Hack instructions counted in selected lifecycle paths. Actual
+native file checksum parser connected to dispatch, corrupt file
+rejected, GUI-only/wrong mode/malformed image rejected, busy then
+retry, real key translation, saved shadow and APP CLOSED/prompt
+publication. Legacy ATX1 passed in linked profile and 16 original
+RUN oracle fixtures. Full compact desktop plus app links at
+28,430 words; combined RTL/physical release still open.

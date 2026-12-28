@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False):
+    if app_text:display720=True
     if monitor_import:monitor_symbols=True
     if monitor_symbols:monitor=True
     if monitor:text854=True
@@ -224,6 +225,10 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 response_code=response_code.replace("(SHELL_MODE_TEXT_OK)\n","(SHELL_MODE_TEXT_OK)\n@14084\nM=0\n@DESKTOP_POINTER_TEXT_READY\nD=A\n@14070\nM=D\n@GFX_DESKTOP_INPUT_INIT\n0;JMP\n(DESKTOP_POINTER_TEXT_READY)\n",1)
         if desktop_cursor:
             response_code=response_code.replace("(DESKTOP_POINTER_TEXT_READY)\n","(DESKTOP_POINTER_TEXT_READY)\n@DESKTOP_CURSOR_TEXT_HIDDEN\nD=A\n@14087\nM=D\n@GFX_CURSOR_HIDE\n0;JMP\n(DESKTOP_CURSOR_TEXT_HIDDEN)\n",1)
+        if app_text:
+            for state,label in ((13,"SHELL_APP_RENDER"),(14,"SHELL_APP_KEY"),(15,"KEY_POLL")):
+                fs_dispatch += ["@155","D=M",f"@{state}","D=D-A",f"@{label}","D;JEQ"]
+            response_code += "\n"+responses((("APP_ERROR",68,"APP ERROR"),("APP_DONE",69,"APP CLOSED")))
         if sound_test:
             fs_dispatch += ["@155","D=M","@11","D=D-A","@SHELL_BEEP_WAIT","D;JEQ"]
             response_code += "\n"+responses((("BEEP_OK",49,"SOUND TEST DONE"),("BEEP_BUSY",50,"SOUND BUSY"),("BEEP_TIMEOUT",51,"SOUND TIMEOUT")))
@@ -323,6 +328,32 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             decimal=f"RUN_DIGIT_DECIMAL_{nib}";done=f"RUN_DIGIT_DONE_{nib}"
             digits += ["@9667","D=M","@10","D=D-A",f"@{decimal}","D;JLT","@9667","D=M","@55","D=D+A",f"@{done}","0;JMP",f"({decimal})","@9667","D=M","@48","D=D+A",f"({done})",f"@{202+nib}","M=D"]
         run_source=(ROOT / "Software/os/shell_run.asm").read_text()
+        if app_text:
+            anchor="(SHELL_RUN_START)\n"
+            assert run_source.count(anchor)==1
+            dispatch="""@131
+D=M
+@4
+D=D-A
+@SHELL_RUN_LEGACY
+D;JLT
+@4096
+D=M
+@21569
+D=D-A
+@SHELL_RUN_LEGACY
+D;JNE
+@4097
+D=M
+@13144
+D=D-A
+@SHELL_RUN_LEGACY
+D;JNE
+@SHELL_APP_BEGIN
+0;JMP
+(SHELL_RUN_LEGACY)
+"""
+            run_source=run_source.replace(anchor,anchor+dispatch,1)
         if graphics_api:
             old="(SHELL_RUN_RETURN)\n"
             if run_source.count(old)!=1:raise ValueError("graphics shell return anchor drift")
@@ -364,6 +395,11 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             from atlas_api_rom import enable_api
             interpreter=enable_api(interpreter,(ROOT / "Software/os/atx_api.asm").read_text())
         source += "\n" + interpreter
+    if app_text:
+        from atlas_atx3_banked import source as app_source
+        source += "\n"+app_source()
+        for name in ("atx3_text_render.asm","shell_atx3_text.asm"):
+            source += "\n"+(ROOT/"Software/os"/name).read_text()
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)
@@ -407,5 +443,6 @@ if __name__ == "__main__":
     cli.add_argument("--monitor",action="store_true",help="EXPERIMENTAL native one-word ASM/DISASM; implies --text854")
     cli.add_argument("--monitor-symbols",action="store_true",help="EXPERIMENTAL named labels and deferred fixups; implies --monitor")
     cli.add_argument("--monitor-import",action="store_true",help="EXPERIMENTAL validated PUTHEX staging; implies --monitor-symbols")
+    cli.add_argument("--app-text",action="store_true",help="EXPERIMENTAL native ATX3 TEXT shell lifecycle")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text), sort_keys=True))

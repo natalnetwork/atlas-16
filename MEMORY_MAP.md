@@ -537,3 +537,7 @@ M5-APP3b candidate reserves RAM 2928 return, 2929 status,
 2930..2963 renderer scratch. Existing text shadow 10000..13603
 and trusted flush scratch 13609..13613 unchanged. Active
 committed frame bank 210/211 is read-only.
+
+M5-APP3c candidate: exclusive bank 212 external words
+0xD4000..0xD4FFF (3,604 shadow words), shell lifecycle scratch
+2990..2999 and dispatch states 13/14/15.

@@ -749,3 +749,7 @@ do not expose new native app profile to board until integrated.
 M5-APP3b uses existing native text plane and fixed-width cells
 instead of another framebuffer or new hardware. Native GUI and
 console lifecycle need separate integration and tests.
+
+M5-APP3c uses a reserved bank for saved console rather than
+overlapping local RAM; route TEXT-only and BOTH apps into
+TEXT first. GUI-only native launch will follow separate tests.

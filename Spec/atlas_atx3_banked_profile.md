@@ -97,3 +97,26 @@ verified 10 complete frames (108,120 cell comparisons over shadow,
 stage and acknowledged front) from genuine AtlasEdit and BASIC apps,
 including busy rejection. Full shell launch/exit, saving the shell
 shadow and GUI presentation remain separate integration work.
+
+## TEXT shell lifecycle candidate (M5-APP3c)
+
+Opt-in --app-text links the loader, VM, renderer and lifecycle into
+the normal ROM. Only after the verified file-read status does RUN
+dispatch ATX3 magic rather than ATX1/2. Current candidate supports
+TEXT and BOTH apps launched in TEXT; a GUI-only app or display
+already in graphics mode is rejected. START runs before any text
+presentation. Bank 212 (0xD4000..0xD4FFF) is exclusively reserved
+for 3,604 saved shell shadow words; every save write is read back,
+restoration uses write protection and checks the original selector.
+Text console cursor/attributes remain intact. A failed restore can
+reset the console; unknown bank ownership quarantines the shell
+until reset rather than allowing later file operations.
+
+State 13 retries busy rendering, state 14 accepts translated Hack
+keyboard codes (including arrows, Home/End/Delete), state 15
+quarantines uncertain bank ownership. ESC restores the shell and
+queues APP CLOSED through the normal native console. No arbitrary
+mode switching or GUI actions in this candidate; no file save from
+apps. ROM test 12,626 words with compact shell; full compact desktop,
+sound and monitor profile links at 28,430 words, 4,338 free.
+Combined link is not a full RTL/Quartus or hardware pass.

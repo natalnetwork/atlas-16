@@ -832,3 +832,7 @@ run is pending at this checkpoint. No board test authorization.
 M5-APP3b native TEXT renderer tested, but combined shell execution,
 console shadow ownership, GUI rendering and physical acceptance
 remain open. Do not equate isolated renderer with a complete OS.
+
+M5-APP3c linked candidate still requires combined actual RTL
+execution through sector transport and physical fit. GUI mode
+and app save/IDE still open, no version 1.0 claim.

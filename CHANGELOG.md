@@ -825,3 +825,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - M5-APP3b: native banked TEXT renderer with viewport, wrap,
   caret scrolling and verified whole-frame publication.
+
+- M5-APP3c: opt-in native TEXT RUN, translated keyboard events,
+  protected shell shadow backup and ESC restoration.

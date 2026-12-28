@@ -1011,3 +1011,7 @@ before touching shadow, ordered label/view drawing, wraps and
 scrolls to caret, restores saved bank, and delegates publication
 to existing whole-frame text flush. User programs never access
 native shadow/MMIO directly. Caller still owns shell lifecycle.
+
+M5-APP3c links native ATX3 TEXT launch behind verified file
+dispatch; renderer retries busy, key events remain serialized,
+and shell transcript is restored from reserved bank 212.

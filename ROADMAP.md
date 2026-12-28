@@ -942,3 +942,7 @@ M5-APP3b isolated native TEXT renderer completed. Next integrate
 TEXT-only RUN lifecycle (verified file, save console shadow, native
 START/KEY events, retry busy and ESC restores shell), then GUI
 renderer using shared ROM controls and coordinate-to-action mapping.
+
+M5-APP3c opt-in TEXT RUN linked and software-oracle tested.
+Next full RTL shell/AtlasFS/keyboard/text plane integration,
+then native GUI widgets and event routing, and full fit.

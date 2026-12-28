@@ -2110,3 +2110,9 @@ and Atlas BASIC frames through Hack CPU, bank window, text MMIO
 and native 720p dual-bank text plane. 10 complete frames, 108,120
 exact cell comparisons. 881 ROM words; 4,888 arithmetic combined
 words remain. Not yet linked into shell; no physical board release.
+
+M5-APP3c opt-in native TEXT RUN candidate linked: 18 actual Hack
+cases including genuine editor/BASIC, verified file parser, corrupt
+file rejection, ESC/console restore and legacy ATX1. Full compact
+desktop profile links at 28,430 words (4,338 free); combined runtime
+and physical acceptance still open. GUI lifecycle not yet complete.
