@@ -804,3 +804,10 @@ explicitly faults unsupported SYS36..38 in this subset, not
 released native app. No board, timing, filesystem writing or
 combined ROM acceptance; high-level source bindings still
 design only.
+
+M5-APP2c resolves native typed descriptor/immutable copy and
+ACTION dispatch. Actual editor bytecode runs in isolated profile.
+Combined ROM requires size and RAM-layout work; native pixel
+renderers, window manager, CLI/desktop launcher, AtlasFS save,
+and high-level language bindings still open. Existing combined
+ROM/board acceptance unchanged. Browser Canvas not FPGA video.

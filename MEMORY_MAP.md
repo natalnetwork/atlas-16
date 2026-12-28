@@ -505,3 +505,11 @@ addresses; NOT simultaneously reserved in combined AtlasOS):
 (64 locals plus up to 2048 app words each).
 Typed UI frame layout still to be designed; no physical
 register-map change. See Spec/atlas_atx3_native_isolated.md.
+
+M5-APP2c isolated profile supersedes M5-APP2a/b scratch addresses:
+144–153 loader; 160–209 events; 256–4019 frame A; 4020–4083
+stack; 4096–6143 source; 6144–8191 copied executable; 8192–10303
+state A; 10304–12415 state B; 12416–16179 frame B. Frame
+header 4 + 32×8 descriptors + 3504 copied text words. Pair frame
+and state by one committed bank selector. This overlaps current
+combined OS memory, NOT a global map or physical MMIO change.

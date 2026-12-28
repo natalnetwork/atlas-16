@@ -720,3 +720,10 @@ All language clients target the same bytecode/OS service ABI;
 same-bytecode performance can be measured, not inferred for
 interpreted source. Preserve existing functionality while
 reviewing 32K ROM usage and compact resident data/routines.
+
+M5-APP2c: shared typed UI data fully implemented in isolated native
+loader/event interpreter; no per-app renderer. Frame and memory
+switch through same selector. Measure exact ROM spans before
+integrating; new 2,101 words plus old 31,251 exceed 32K by 584
+before further UI/launcher code. Compact common routines and
+resident data; reconcile isolated RAM ownership with existing OS.

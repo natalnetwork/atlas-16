@@ -57,11 +57,11 @@ def expect(raw,n,s):
 class Guarded(Hack):
     def read(self,a):
         a &= 32767
-        assert a in (44,131,9000) or 9001<=a<9010 or 4096<=a<self.bound,("read",a,self.pc)
+        assert a in (44,131,144) or 145<=a<154 or 4096<=a<self.bound,("read",a,self.pc)
         return super().read(a)
     def write(self,a,v):
         a &= 32767
-        assert 9001<=a<9010 or 6144<=a<self.copybound,("write",a,self.pc)
+        assert 145<=a<154 or 6144<=a<self.copybound,("write",a,self.pc)
         super().write(a,v)
 
 def check(m,rom,labels,raw,n,s):
@@ -70,7 +70,7 @@ def check(m,rom,labels,raw,n,s):
     m.ram[44]=s;m.ram[131]=n
     data=raw[:4096].ljust(4096,b"\xA5")
     m.ram[4096:6144]=struct.unpack("<2048H",data)
-    m.ram[9000]=labels["RETURN"]
+    m.ram[144]=labels["RETURN"]
     before=m.ram[:]
     m.pc=labels["ATX3_LOAD"]
     for cycles in range(150000):
@@ -78,12 +78,11 @@ def check(m,rom,labels,raw,n,s):
         if m.pc==labels["RETURN"]:break
     else:raise AssertionError("bounded loader exceeded instruction quota")
     want=expect(raw,n,s)
-    assert m.ram[9001]==want,(raw[:32].hex(),n,s,m.ram[9001],want)
+    assert m.ram[145]==want,(raw[:32].hex(),n,s,m.ram[145],want)
     if want==1:
         assert m.ram[6144:m.copybound]==before[4096:m.bound]
-    assert m.ram[:6144]==before[:6144]
-    assert m.ram[m.copybound:9001]==before[m.copybound:9001]
-    assert m.ram[9010:]==before[9010:]
+    assert m.ram[:145]==before[:145] and m.ram[154:6144]==before[154:6144]
+    assert m.ram[m.copybound:]==before[m.copybound:]
     return cycles+1
 
 def main():

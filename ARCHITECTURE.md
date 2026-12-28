@@ -973,3 +973,11 @@ state bank; publish bank/mode/status only on empty-stack YIELD
 after sealed frame. No application address escapes bounded
 memory/stack. Typed UI items explicitly not implemented yet
 and native code not included in combined ROM.
+
+M5-APP2c full native copied UI: paired state and 3,764-word frame
+banks select together at YIELD. Fixed eight-word typed descriptor,
+relative string offsets, 3,504-word copied payload. Geometry,
+ASCII/LF, one viewport, unique action IDs and prior-frame action
+authorization checked in actual Hack assembly. Host preview
+emulates Hack CPU; Canvas only interprets committed data, no
+host ATX3 instruction execution in native option.

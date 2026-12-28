@@ -1,7 +1,8 @@
 """Generate exact independently checked native event fixtures, run real CPU RTL."""
 from pathlib import Path
 import tempfile,struct,shutil,subprocess
-from test_atx3_native_event import ROOT,Native,assembled,run_cases,first_pass,second_pass
+from test_atx3_native_event import ROOT,Native,assembled,run_cases,first_pass,second_pass,FRAME_BASES,FRAME_WORDS
+from test_atx3_native_ui import run_ui_cases
 def main():
     cc=[shutil.which("iverilog")];vm=[shutil.which("vvp")]
     tool=ROOT.parent/"toolchain/iverilog/usr"
@@ -17,10 +18,11 @@ def main():
             self.image=image;self.events=[];apps.append(self)
         def event(self,kind,mode,value,expected,oracle=None):
             num=super().event(kind,mode,value,expected,oracle)
-            m=self.m;bank=m.ram[9106];base=(10000,12112)[bank]
-            self.events.append(((kind,mode,value,expected,m.ram[9105],bank),tuple(m.ram[base:base+64+m.mem])))
+            m=self.m;bank=m.ram[166];base=(8192,10304)[bank];fb=FRAME_BASES[bank]
+            self.events.append(((kind,mode,value,expected,m.ram[165],bank),tuple(m.ram[base:base+64+m.mem]),tuple(m.ram[fb:fb+FRAME_WORDS])))
             return num
     count,cycles=run_cases(*assembled(),factory=Recorded)
+    ui_count,ui_cycles=run_ui_cases(*assembled(),factory=Recorded)
     with tempfile.TemporaryDirectory() as td:
         p=Path(td)
         src=["@143","A=M","0;JMP"]
@@ -35,8 +37,8 @@ def main():
                 n=len(a.image)//2
                 out.write(f"{n} {a.m.mem} {len(a.events)}\n")
                 out.write(hexwords(struct.unpack(f"<{n}H",a.image)))
-                for hdr,state in a.events:
-                    out.write(" ".join(map(str,hdr))+"\n");out.write(hexwords(state))
+                for hdr,state,frame in a.events:
+                    out.write(" ".join(map(str,hdr))+"\n");out.write(hexwords(state));out.write(hexwords(frame))
         subprocess.run(cc+["-g2005-sv","-s","tb_atx3_event","-o",str(p/"tb"),str(ROOT/"Hardware/hack_cpu.sv"),str(ROOT/"Hardware/tb_atx3_event.sv")],check=True)
-        subprocess.run(vm+[str(p/"tb"),f"+rom={p/'rom.hex'}",f"+fixture={p/'vectors'}",f"+return_pc={labels['RETURN']}",f"+load_pc={labels['ATX3_LOAD']}",f"+event_pc={labels['ATX3_EVENT']}"],check=True,timeout=120)
+        subprocess.run(vm+[str(p/"tb"),f"+rom={p/'rom.hex'}",f"+fixture={p/'vectors'}",f"+return_pc={labels['RETURN']}",f"+load_pc={labels['ATX3_LOAD']}",f"+event_pc={labels['ATX3_EVENT']}"],check=True,timeout=300)
 if __name__=="__main__":main()

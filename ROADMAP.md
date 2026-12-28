@@ -907,3 +907,13 @@ files. Measure ROM allocation and compact/merge shared
 routines, investigate separate resident read-only data
 placement, then establish a supported ROM plan. Do not solve
 the budget by making applications carry their own widgets.
+
+M5-APP2c native isolated typed UI/actual editor passed. Next
+M5-APP2d/M7: rework ROM size and actual RAM ownership for coexistence
+with shell/filesystem/graphics. Measure compact desktop scene
+(9,325 words), repeated shell responses (2,889), cursor
+literal upload (1,412), test unchanged features/pixels.
+Native text/graphics pixel rendering from typed RAM frame,
+input event routing/launcher and real file save follow. Keep
+both modes on one app state, shared resident widgets and
+compiler bindings. No default combined ROM change yet.

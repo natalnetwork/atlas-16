@@ -3660,3 +3660,21 @@ ten exact synchronization chains, four memories and zero SCC/latches.
   builder/combined ROM or hardware changes. Behavioral RAM.
   Icarus existing hack_cpu.sv constant-select advisory.
 - Build/test commands in Spec/atlas_atx3_native_isolated.md.
+
+## M5-APP2c isolated native UI acceptance
+- 1,683 relocation loader fixtures and CPU RTL unchanged.
+- 310 event-core cases / 1,091,087 Hack instructions;
+  281 full UI events / 13,306,187 Hack instructions checked
+  against Python model: actual unmodified editor TEXT/GUI/BOTH,
+  exact copied strings, complete 32-item/3,504-word frame,
+  mode/profile/caret/actions, invalid bounds/ASCII, rollback.
+- CPU RTL 300 images / 591 events / 15,164,199 retires incl
+  load/trampoline; exact full committed frame bank and state,
+  guards on all writes (inactive only), no MMIO.
+- Browser native ROM exact comparison 1,800 events,
+  99,609,219 Hack instructions. Real Chromium full UI/focus,
+  action, export/offline regression passed. Previous reference
+  R2 rebuilt byte-identical; native preview opt-in only.
+- ROM budget reproducible via Tools/report_atlas_rom_budget.py;
+  unchanged 31,251-word combined hash; isolated code 2,101 words.
+  No combined integration, physical hardware or renderer proof.

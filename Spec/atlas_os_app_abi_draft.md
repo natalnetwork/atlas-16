@@ -158,3 +158,17 @@ once; a web page cannot intercept browser address-bar key input.
 Tested both modes from explicit body focus, four arrows, same
 document/caret, no vertical browser scrolling, 1,800 matched
 Python/JS events including UP/DOWN, independent profile checks.
+
+### Native isolated implementation update (M5-APP2c)
+
+The original ATX3 proposal/host examples above are now implemented by
+a real assembled Hack CPU loader and interactive interpreter in a
+separate experimental profile. The exact unchanged editor images run
+in both modes against real CPU RTL; typed text/button descriptors and
+copied characters are atomically published together with app state.
+See [native isolated contract](atlas_atx3_native_isolated.md).
+The browser native preview executes those Hack instructions and only
+uses Canvas to present the published RAM frame. Actual on-guest pixel
+rendering, integrated OS/window manager, file writing and language
+bindings remain incomplete. Shared desktop-control code belongs in
+ROM, not each application's executable.

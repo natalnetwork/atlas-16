@@ -806,3 +806,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M5-APP2a/b: actual Hack assembly ATX3 format loader and
   isolated event core with double-banked private state and
   bounded empty-frame transaction, model and CPU RTL tests.
+
+- M5-APP2c: native copied typed UI and real AtlasEdit TEXT/GUI/BOTH
+  running on actual CPU RTL; standalone Hack-instruction emulator
+  browser preview, opt-in and separate from shipped combined ROM.

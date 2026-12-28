@@ -16,10 +16,10 @@ module tb_atx3_load;
   reg [15:0] wordval;
   task pulse; begin #1; clk=1; #1; clk=0; #1; end endtask
   always @(posedge clk) if(!rst) begin
-    if(insn[15] && insn[12] && !(addr==44 || addr==131 || (addr>=9000 && addr<9010) || (addr>=4096 && addr<bound)))
+    if(insn[15] && insn[12] && !(addr==44 || addr==131 || (addr>=144 && addr<154) || (addr>=4096 && addr<bound)))
       $fatal(1,"invalid native loader read case %0d addr %h pc %h",i,addr,pc);
     if(we) begin
-      if(!((addr>=9001 && addr<9010) || (addr>=6144 && addr<dest_limit)))
+      if(!((addr>=145 && addr<154) || (addr>=6144 && addr<dest_limit)))
         $fatal(1,"invalid native loader write case %0d addr %h pc %h",i,addr,pc);
       ram[addr]<=dout;
     end
@@ -35,7 +35,7 @@ module tb_atx3_load;
     for(i=0;i<count;i=i+1) begin
       rc=$fscanf(f,"%d %d %d %d",s,n,words,expected);
       if(rc!=4 || words<0 || words>2048) $fatal(1,"bad header");
-      ram[44]=s; ram[131]=n; ram[9000]=ret;
+      ram[44]=s; ram[131]=n; ram[144]=ret;
       bound=4096+((n/2<words)?n/2:words);
       dest_limit=6144+((expected==1)?words:0);
       for(j=0;j<words;j=j+1) begin
@@ -45,7 +45,7 @@ module tb_atx3_load;
       rst=1; pulse; rst=0;
       cycles=0;
       while(pc!==ret && cycles<150005) begin pulse; cycles=cycles+1;end
-      if(pc!==ret || ram[9001]!==expected) $fatal(1,"result mismatch case %0d status %0d exp %0d pc %h",i,ram[9001],expected,pc);
+      if(pc!==ret || ram[145]!==expected) $fatal(1,"result mismatch case %0d status %0d exp %0d pc %h",i,ram[145],expected,pc);
       if(expected==1)
         for(j=0;j<words;j=j+1) if(ram[6144+j]!==ram[4096+j]) $fatal(1,"copy mismatch case %0d word %0d",i,j);
       total=total+cycles;

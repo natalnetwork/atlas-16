@@ -2061,3 +2061,15 @@ arithmetic/locals/memory/stack/branch/budget and rollback proven.
 Empty UI frame only: SYS36–38 explicitly unsupported. Actual
 AtlasEdit remains host-only until typed UI services/rendering;
 no combined ROM or physical fit change. See native spec.
+
+M5-APP2c: genuine native ATX3 typed UI/AtlasEdit, isolated ROM.
+All 591 CPU-RTL events across 300 images (15,164,199 instructions),
+including actual unmodified editor TEXT/GUI/BOTH bytecode. Full
+copied label/textview/button frames and prior-frame ACTION
+authorization verified, rollback and maximum 3,504 character words.
+Native browser CPU simulator passed 1,800 exact oracle events
+(99,609,219 actual Hack instructions) and Chromium editor test.
+Default combined ROM unchanged; native renderer/integration next.
+Actual ROM audit: 31,251/32,768 existing, new core 2,101, naive
+append exceeds by 584 even before renderer. Common widget code
+must be ROM-resident; protected app data memory layout to reconcile.
