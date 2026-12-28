@@ -2657,3 +2657,55 @@ R2 physical result unchanged. No native font timing claim yet.
   raster pages to previous verified PDF: only pp79/81/82 changed,
   visually inspected; no out-of-page boxes or render errors.
   SHA256 caacbe6b6ff5a90098e71898ca3f4f2786f3df929dc75e18db63f263ed002986.
+
+M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
+- Original Liberation Mono Bold 2.1.5, embedded SIL OFL 1.1 copyright
+  Google/Red Hat, source exact SHA256
+  ddce09ee3483b2d5faf61f0baba8592e76e0ac6dd4ab36683e5334c288bf5eef.
+  Font derivative Atlas Native Bold, Pillow 13.0.0 / FreeType 2.14.3,
+  selected preview anchor (1,16), 18 px threshold128. All printable
+  ASCII/Latin-1 bounds fit, 98,304 individual bits compared against
+  independent raster, exact 8192-row rebuild PASS. ROM SHA256
+  3745ca54293576992607ff5a4a4f8e80ec516d8c7054e2a0c50af0d77589d4c7.
+- Test-first native board builder failed before native option,
+  then `python3 Tools/test_text720_native_diag.py`: actual
+  synchronous CPU/ROM/RAM, native coordinates, glyph ROM, text bank
+  and R2 output wrapper; 8,056 ROM words / padded SHA256
+  75f27c2f8325677e8378094ae2da420eff830824e744afeb91936825d9405b59.
+  6,375,338 checks PASS, 921,600 RGB/DE/HS/VS visible pixels,
+  two complete banks, short lock loss immediate blank and I2C NACK.
+  Actual RTL image 1280×720 SHA256
+  7bd6f4d5d8773a87b5073394d4ba3eea1e4ddd7d5b3bd5d0502a8cceb0d35b3a.
+- `test_text720_native_package.py`: exact old R2 pin and I/O
+  assignments, SDC same except new native renderer hierarchy;
+  24 deterministic verified entries SHA256
+  ddc9112cb9bb0f9bad2f8bbb2045b87e9adc7ca837d84135b068742326d7d532.
+  No vendor PLL or bitstream distributed. Old R2 ROM rebuild same
+  SHA256 77ae55b01ee72004877a4827690e2aeaf18834ca8fadf4858deb299dcd531052.
+- Fit audit `--native` requires native ROM filename and cannot
+  confuse legacy font evidence; 25 synthetic cases PASS, actual
+  older R2 evidence still passes default scaled audit. New actual
+  fit/STA not available on development host; user compiling new
+  project; only fit requested, no programming yet.
+- Book §7.5.10 pp81–82: direct native font ROM/geometry, actual
+  RTL raster and new fit procedure. 211 pages, 255 bookmarks,
+  74 Mermaid diagrams, nine figures, 289 repository links,
+  313 source local links. All-page overviews/revised pages
+  inspected; no out-of-page boxes/errors. PDF SHA256
+  8f4c27028ac53dd0edaf5387ec367973d4f30e19316ae6b1f3beb90943d6cf47.
+- Actual first native candidate synthesis failed at
+  atlas_720_cell_coords.sv line 33: Quartus lexed the adjacent '?'
+  after a sized decimal literal as part of the numeric token.
+  Corrected spacing before ternary separator; new regression catches
+  unseparated literal/ternary before compilation. Physical re-fit
+  requested. This is a lexical portability correction, not a timing
+  exception or changed counter logic.
+- HF1 regression red (literal adjacency), now exact native grid
+  7,095,711 and full board wrapper 6,375,338 checks repeat PASS,
+  same image SHA256 7bd6f4d5d8773a87b5073394d4ba3eea1e4ddd7d5b3bd5d0502a8cceb0d35b3a.
+  Updated deterministic native package SHA256
+  edb58bdd6a1ba541e6b1f11418bd26836848ac5c1283c941c9d1ff8ec848c342.
+  User applied equivalent one-line local edit; new fit pending.
+  Book HF1 updated p.82 only (all other raster pages identical),
+  checked p.82 in detail and no clipping; PDF SHA256
+  f342082dc137451ad3d8f77fa98d00af4081f0c3d1131e27be6fa53a5561df67.

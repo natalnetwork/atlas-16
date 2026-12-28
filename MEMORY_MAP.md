@@ -332,3 +332,7 @@ physical HPS DDR address or MMIO access authorization.
 M5-TEXT720-NATIVE-GRID1: independent physical grid coordinate
 generator uses the existing 3,604 cell-word address space,
 0..3603, and changes no MMIO or host address.
+
+M5-TEXT720-NATIVE-FIT1: same 3,604 text cells/16-bit attributes
+and same experimental CPU text MMIO 0x6080..0x6083. Font ROM
+8192×12 bits internal to text renderer, no CPU/HPS address.

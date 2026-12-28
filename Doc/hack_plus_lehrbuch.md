@@ -3749,8 +3749,41 @@ drei vertikale je Seite; 1272×714 aktive Zellpixel. Zähler
 für die 12 Spaltenpixel und 21 Zeilenpixel ersetzen Divisionen
 auf dem kritischen Signalpfad; nach jeder 21. Zeile steigt die
 Basisadresse um 106 Wörter. Über alle 1650×750 Rasterpositionen
-bestanden 7.095.711 RTL-Prüfungen. Diese neue Geometrie ist
-noch nicht mit dem Font-ROM und dem bestätigten Boardtop verbunden.
+bestanden 7.095.711 RTL-Prüfungen. Diese neue Geometrie wurde anschließend mit einem separaten
+nativen Text-Renderer verbunden, nicht mit dem bereits
+bestandenen Projekt vermischt. Die Schriftwahl fiel auf den
+kräftigen **Atlas Native Bold**-Rasterfont, abgeleitet vom
+unveränderten Liberation Mono Bold 2.1.5 (SIL OFL).
+Die 12×21-Zelle enthält das exakt ausgewählte einfarbige
+Glyphenraster (18 px, Baseline 16, Schwelle 128), ohne nachträgliche
+Vergrößerung. Das ROM nutzt 256 Zeichen × 32 Zeilen mit jeweils
+12 Bits, davon 21 sichtbare Zeilen und 11 Nullzeilen. Die 5-Bit-
+Glyphenzeile und der 8-Bit-Zeichencode bilden die ROM-Adresse.
+Ein vollständiger Vergleich aller 98.304 ROM-Bits mit dem
+ursprünglichen gerasterten Font bestand.
+
+Der [neue Renderer](../Hardware/experimental/atlas_720_text_mode.sv)
+verwendet unverändert die Zwei-Bank-Publikation und die 3.604
+16-Bit-Zellwörter. Zeichencode und Attribute werden wie bisher
+aus dem Text-RAM geholt, der synchrone Font-ROM und die Palette
+bilden alle 12 realen Pixel der Glyphenzeile ab. Die gemeinsame
+R2-Ausgangsregisterstufe bleibt erhalten. Der echte CPU/ROM-
+Boardwrapper-Test des neuen Kandidaten lief mit 8.056 ROM-Wörtern,
+zwei vollständigen Textbänken und 6.375.338 Prüfungen PASS:
+alle 921.600 aktiven Pixel, Sync/DE, kurze Lockverluste und
+I²C-NACK. Das nächste Bild ist der tatsächliche neue RTL-Frame.
+
+![Nativer 720p-Rasterausgang, Atlas Native Bold](figures/atlas-text720-native-rtl.png)
+
+Das [neue Fit-Projekt](../Hardware/text720_native_selftest/START-HIER.txt)
+übernimmt die bereits erzeugte Vendor-PLL, dieselben 38 Pinzuordnungen
+und die R2-Clock-/CDC-/HDMI-Bedingungen mit angepasstem
+Renderer-Instanzpfad. Der erste Syntheseversuch zeigte einen Lexer-Fallstrick:
+Quartus interpretierte das direkt an `10'd749` angehängte Fragezeichen
+als Teil des Zahlenliterals. Trennendes Leerzeichen vor dem
+ternären Operator behebt das ohne Logikänderung. Seine tatsächliche Quartus-Timingprüfung
+und der Monitorvergleich stehen noch aus; die positive Abnahme
+der alten skalierten Variante ist nicht übertragbar.
 Der Report ist noch keine Bestätigung der elektrischen
 Signalqualität oder der vollständigen Atlas16-Hardware. Die
 MTBF-Berechnung des Werkzeugs erreicht für ausgewertete Ketten

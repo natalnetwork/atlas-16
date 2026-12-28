@@ -459,3 +459,10 @@ HDMI acceptance. Real monitor showed the second native frame but
 fractionally rescaled text was disliked. Prefer direct native
 720p fixed cells (12×21; 106×34) over non-integer glyph scaling.
 Font choice from native pixel previews, then dedicated raster tests.
+
+M5-TEXT720-NATIVE-FIT1: choose user-approved Liberation Mono Bold
+18px binary raster as Atlas Native Bold, 12×21 native cells.
+Retain existing cell count and APIs; separate physical fit
+candidate from working scaled R2, carry over actual vendor PLL
+and exact output-register/CDC constraint architecture without
+changing the prior accepted configuration.

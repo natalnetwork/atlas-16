@@ -1430,3 +1430,21 @@ Sync-Raster und Frame-Publikationsgrenze. Vollständiges
 unabhängiges Pixel-/Index-/Sync-/Reset-Orakel: 7.095.711 Checks PASS.
 Noch nicht an Font-ROM/Textbank/Board gebunden; Nutzer-Schriftwahl
 offen. Bereits physisch bestandener R2-Top unverändert.
+
+M5-TEXT720-NATIVE-FIT1: Nutzer wählte C (Liberation Mono Bold).
+Unveränderte OFL-Datei 2.1.5 mit Lizenz und neue eindeutig benannte
+Atlas Native Bold ROM-Konvertierung: exakt gewählte 12×21
+1-Bit-Zellen, 256 × 32 Zeilen à 12 Bits, 98.304 Bitvergleiche
+bitgenau PASS. Normales Zell-/MMIO-Protokoll 106×34 bleibt gleich.
+Neue separate native atlas_720_text_mode und eigener Fit-Ordner,
+vorheriger physischer R2 unverändert. Tatsächlicher synchroner
+CPU/ROM/RAM, 8.056 native ROM-Wörter, zwei Textbänke, vollständiges
+1280×720-RGB/DE/HS/VS-Orakel: 6.375.338 Checks/921.600 Pixel,
+Lockverlust und NACK PASS. Rasterbild, 24-Entry-Fit-Quellen
+ausgeliefert, bestehende reale PLL soll kopiert werden.
+Neue physische Quartus-Runde/Monitor-Schriftprobe ausstehend.
+
+M5-TEXT720-NATIVE-FIT1-HF1: erster echter Syntheseversuch stoppte
+mit Error 10170 (Quartus Zahlenliteral direkt vor ternärem '?').
+Leerzeichen im nativen Knotenzähler ergänzt, gleiche Logik;
+Neukompilierung am Benutzer-PC angefordert.

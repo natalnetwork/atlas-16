@@ -26,3 +26,26 @@ Only the text-mode system font accepts strict fixed cells. Graphics
 mode and Writer can use proportional or monospaced fonts separately;
 FreeSans Regular is an initial preferred proportional GUI typeface,
 not an imported or rasterized graphics-mode font at this milestone.
+
+## Atlas Native Bold 12×21 (direct 720p experimental text)
+- User selected native C preview, Liberation Mono Bold style.
+- Original unmodified Liberation Mono Bold 2.1.5 font under SIL OFL
+  1.1 (embedded copyright Google 2010/Red Hat 2012); included under
+  `liberation-mono-2.1.5-bold.ttf` and corresponding
+  `Liberation-OFL.txt`. Source project https://github.com/liberationfonts/liberation-fonts.
+- Original font SHA256:
+  ddce09ee3483b2d5faf61f0baba8592e76e0ac6dd4ab36683e5334c288bf5eef.
+- Derived 1-bit font has distinct name **Atlas Native Bold**; original
+  origin acknowledged without using a reserved name for the derivative.
+  OFL applies to derivative glyph data as well as original font.
+- Exact approved C raster: Pillow 13.0.0, FreeType 2.14.3, size 18 px,
+  baseline anchor ls at (1,16) inside 12×21 native cell. Threshold
+  >=128, MSB-left, no resample, all printable ASCII and Latin-1 glyphs
+  checked for bounding-box fit. NUL blank; undefined controls use '?'.
+- 256 glyph slots × 32 rows, each 12 bits. Last 11 rows zero; 8,192
+  hex rows, SHA256 3745ca54293576992607ff5a4a4f8e80ec516d8c7054e2a0c50af0d77589d4c7.
+- Rebuild with `python3 Tools/build_atlas_native_font.py
+  Software/fonts/liberation-mono-2.1.5-bold.ttf native.hex` (new path).
+  Exact reading/rendering is verified by `Tools/test_atlas_native_font.py`.
+  Prior accepted 8×14 Terminus profile unchanged; this is a separate
+  native 720p candidate, not an update to a physical FPGA automatically.

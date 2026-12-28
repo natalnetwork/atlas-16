@@ -1,0 +1,31 @@
+ATLAS16 — NATIVE 1280x720 TEXT / FIT-ONLY
+========================================
+Separates neues Projekt, nicht das bereits bestandene 854x480->720p
+R2-Projekt überschreiben. Gleiche 106x34 Zeichen und native Hack-ROM-
+Diagnose; neue direkte 12x21-Pixel-Zellen statt fraktionaler Skalierung.
+Atlas Native Bold ist der exakt gewählte 1-Bit-Rasterfont, abgeleitet
+aus unverändert mitgeliefertem Liberation Mono Bold 2.1.5 (OFL).
+Kein HPS, DDR, Audio, SD, USB oder vollständiges AtlasOS.
+
+1. ZIP in einen NEUEN Ordner entpacken (Atlas-16-Text720-Native-Fit).
+2. Den bereits funktionsfähigen echten Vendor-PLL-Ordner aus
+   Atlas-16-Text720-Fit/pll in dieses neue Projekt kopieren.
+   Keine Neugenerierung nötig. Erwartet: pll/atlas_text_pixel_pll.qip
+   plus zugehörige HDL/IP-Dateien. Tatsächlich 74.242424 MHz,
+   Referenz 50 MHz, Phase 0, Duty 50%, realer Integer-N-Modus.
+3. Quartus-Projekt atlas_text720_diag.qpf öffnen und nur kompilieren:
+   /home/USER/altera_lite/25.1std/quartus/bin/quartus_sh --flow compile atlas_text720_diag
+   (USER durch eigenen Linux-Benutzernamen ersetzen oder quartus_sh
+   verwenden, wenn der Suchpfad bereits gesetzt ist.)
+4. Danach auch bei Fehler:
+   zip -r Atlas16-Text720-Native-Fit-Ergebnis.zip output_files_TEXT720 pll
+
+   NICHT programmieren, bevor die neuen tatsächlichen Timingwerte,
+   Pinbelegung, ROM/RAM, CDC und Ausgangsregister geprüft wurden.
+   Der bisherige R2-Monitorpass gilt nicht automatisch für dieses Projekt.
+
+Neue Anzeige: native 1280x720, 106x34 Zellen mit 12x21 Pixeln,
+gelb auf dunkelblau, Latin-1, keine horizontale/vertikale Resampling-
+Stufe. Erwartete Daten: zweite native bank, LAST ROW.
+LED0 blinkt, LED1 PLL qualifiziert, LED2 I2C fertig,
+LED3 Fehler aus, LED4 gültige Bank, LED5 beide Publikationen fertig.

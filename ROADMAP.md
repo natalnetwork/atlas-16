@@ -608,3 +608,8 @@ passed whole-raster checks. Next integrate chosen bitmap glyph
 format with text bank/ownership/renderer, preserve old default
 and same MMIO, verify complete native RGB frame; then separate
 candidate physical fit and display test. Full HPS after that.
+
+M5-TEXT720-NATIVE-FIT1: exact C font, complete native renderer
+and full physical-profile RTL test PASS. Separate fit package
+delivered; next actual new TimeQuest and physical monitor font
+acceptance, then full HPS profile using chosen native text mode.

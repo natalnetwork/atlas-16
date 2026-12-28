@@ -6,7 +6,7 @@ from test_atlas_rom_fit_audit import fixture
 ROOT=Path(__file__).resolve().parents[1]
 TOP='atlas_text720_diag_top';REV='atlas_text720_diag';PLL='pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk';VCO='pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~FRACTIONAL_PLL|vcoph[0]'
 def main():
-    cases=(None,'wrong_revision','negative','missing_corner','bad_pll','bad_forward','duplicate_pll','missing_pll','bad_pin','unexpected','missing_pin','unconstrained_clock','unconstrained_hdmi','no_font','missing_rom','missing_pixel_reset','missing_vco','bad_vco','bad_phase','bad_master','no_qip','duplicate')
+    cases=(None,'wrong_revision','negative','missing_corner','bad_pll','bad_forward','duplicate_pll','missing_pll','bad_pin','unexpected','missing_pin','unconstrained_clock','unconstrained_hdmi','no_font','missing_rom','missing_pixel_reset','missing_vco','bad_vco','bad_phase','bad_master','no_qip','duplicate','native','native_wrong_font','legacy_wrong_font')
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);base=d/'base.zip';fixture(base)
         with zipfile.ZipFile(base) as z:data0={i.filename:z.read(i) for i in z.infolist()}
@@ -40,7 +40,9 @@ def main():
                         if defect=='unconstrained_clock':data=data.replace(b'Unconstrained Clocks ; 0 ; 0',b'Unconstrained Clocks ; 1 ; 1')
                         if defect=='unconstrained_hdmi':data=data.replace(b'LED[0] ; No output delay',b'HDMI_TX_D[0] ; No output delay')
                     if name.endswith('.map.rpt'):
-                        if defect!='no_font':data+=b'; atlas_text8x14.hex ; yes ; Auto-Found Hexadecimal (Intel-Format) File ;\n'
+                        if defect!='no_font':
+                            font=b'atlas_native12x21.hex' if defect in ('native','legacy_wrong_font') else b'atlas_text8x14.hex'
+                            data+=b'; '+font+b' ; yes ; Auto-Found Hexadecimal (Intel-Format) File ;\n'
                         if defect=='missing_rom':data=data.replace(b'rom_test.hex ; yes',b'rom_test.hex ; no')
                     if name.endswith('.pin'):
                         if defect=='bad_pin':data=data.replace(b'KEY0 : AH17',b'KEY0 : Y24')
@@ -56,9 +58,10 @@ def main():
                     z.writestr(name,data)
                 if defect!='no_qip':z.writestr('pll/atlas_text_pixel_pll.qip',b'# synthetic fixture only')
                 if defect=='duplicate':z.writestr('other/'+REV+'.sof',b'fixture')
-            r=subprocess.run([sys.executable,str(ROOT/'Tools/audit_text720_fit.py'),str(dest)],capture_output=True,text=True)
-            assert (r.returncode==0)==(defect is None),(defect,r.stdout,r.stderr)
-            if defect is None:
+            r=subprocess.run([sys.executable,str(ROOT/'Tools/audit_text720_fit.py'),str(dest)]+(['--native'] if defect in ('native','native_wrong_font') else []),capture_output=True,text=True)
+            assert (r.returncode==0)==(defect in (None,'native')),(defect,r.stdout,r.stderr)
+            if defect in (None,'native'):
                 j=json.loads(r.stdout);assert j['fpga_pins']==38 and j['pixel_clock_mhz']==74.24 and j['physical_access_allowed'] is False
-    print('PASS 22 synthetic text720 fit evidence cases')
+                assert j['profile']==('native720' if defect=='native' else 'scaled854')
+    print('PASS 25 synthetic text720 fit evidence cases')
 if __name__=='__main__':main()

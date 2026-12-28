@@ -6,8 +6,9 @@ from audit_hps_ddr_fit import pinrows,finite_nonnegative,req,CORNERS
 ROOT=Path(__file__).resolve().parents[1]
 QSF=ROOT/'Hardware/text720_selftest/atlas_text720_diag.qsf'
 REV='atlas_text720_diag';TOP='atlas_text720_diag_top'
-def review(path):
-    expected={n:(ball,'input' if n in ('CLOCK_50','KEY0') else 'bidir' if n.startswith('HDMI_I2C_') else 'output','3.3-v lvttl') for ball,n in re.findall(r'^set_location_assignment PIN_(\w+) -to (\S+)$',QSF.read_text(),re.M)}
+def review(path,*,native=False):
+    qsf=ROOT/'Hardware/text720_native_selftest/atlas_text720_diag.qsf' if native else QSF
+    expected={n:(ball,'input' if n in ('CLOCK_50','KEY0') else 'bidir' if n.startswith('HDMI_I2C_') else 'output','3.3-v lvttl') for ball,n in re.findall(r'^set_location_assignment PIN_(\w+) -to (\S+)$',qsf.read_text(),re.M)}
     req(len(expected)==38 and len({v[0] for v in expected.values()})==38,'invalid reference pins')
     with zipfile.ZipFile(path) as z:
         folder=None
@@ -27,7 +28,7 @@ def review(path):
         qips=[i for i in z.infolist() if not i.is_dir() and Path(i.filename).name=='atlas_text_pixel_pll.qip']
         req(len(qips)==1 and 0<qips[0].file_size<1000000,'missing/ambiguous vendor QIP')
         map_report=report('map.rpt')
-        for f in ('rom_test.hex','atlas_text8x14.hex'):
+        for f in ('rom_test.hex','atlas_native12x21.hex' if native else 'atlas_text8x14.hex'):
             req(re.search(rf'^;\s*{re.escape(f)}\s*;\s*yes\s*;',map_report,re.M),f'{f} not reported')
         # Must inspect actual fitted ROM, two text banks, glyph ROM and
         # initialization files manually before any physical programming.
@@ -88,11 +89,11 @@ def review(path):
         for c,k,n,s,t in rows:
             key=c,k,n;req(key not in values,'duplicate timing entry');values[key]=finite_nonnegative(s);req(math.isfinite(float(t)) and float(t)==0,'nonzero TNS '+str(key))
         req(required<=set(values),'incomplete FPGA timing corners')
-        return dict(status='preliminary_critical_report_review_only',revision=REV,fpga_pins=len(actual),clocks=clocks,pixel_clock_name=pix,pixel_clock_mhz=clocks[pix],timing_checks=len(values),
+        return dict(status='preliminary_critical_report_review_only',revision=REV,profile='native720' if native else 'scaled854',fpga_pins=len(actual),clocks=clocks,pixel_clock_name=pix,pixel_clock_mhz=clocks[pix],timing_checks=len(values),
                     min_setup_ns=min(v for (_,k,_),v in values.items() if k=='Setup'),min_hold_ns=min(v for (_,k,_),v in values.items() if k=='Hold'),
                     sof_sha256=hashlib.sha256(z.read(sof)).hexdigest(),physical_access_allowed=False,
                     requires_manual_PLL_mode_phase_duty_memory_packing_init_CDC_and_unconstrained_paths_review=True)
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('report_zip',type=Path);a=p.parse_args()
-    try:print(json.dumps(review(a.report_zip),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('report_zip',type=Path);p.add_argument('--native',action='store_true');a=p.parse_args()
+    try:print(json.dumps(review(a.report_zip,native=a.native),indent=2))
     except (ValueError,TypeError,KeyError,IndexError,OSError,zipfile.BadZipFile,RuntimeError) as e:sys.exit(f'FAIL: {e}')

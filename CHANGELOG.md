@@ -612,3 +612,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 ### M5-TEXT720-NATIVE-GRID1 — native cell coordinate generator
 - Isolated native 12×21 cell grid; 106×34, margins 4/3 per edge, increment-only arithmetic.
 - Full 720p raster test: 7,095,711 checks, 908,208 grid pixels, 34 rows, reset and sync; existing accepted R2 unchanged.
+
+### M5-TEXT720-NATIVE-FIT1 — user-selected Atlas Native Bold
+- Actual 2.1.5 Liberation Mono Bold original under OFL, 98,304 exact font-bit regression; distinct derived ROM name.
+- Direct 12×21 text cells, two-bank/MMIO/protocol intact; native 720p full CPU/board RTL test, 6,375,338 checks and native image.
+- Separate 24-entry fit-only project reuses previously generated PLL; accepted scaled R2 untouched, new physical test pending.

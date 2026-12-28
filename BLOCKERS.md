@@ -544,3 +544,7 @@ resolved by actual second native frame. Visual font acceptance
 not met; propose native pixel-grid glyphs instead of fractional
 854→720 scale. User choice, native renderer/ROM and new timing
 test pending. Separate whole HPS profile still unqualified.
+
+M5-TEXT720-NATIVE-FIT1: candidate's full native RGB raster test
+positive; actual new Quartus fit/STA/monitor readability necessary.
+Do not infer physical release from R2 scaled-profile results.

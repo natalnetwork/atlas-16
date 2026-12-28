@@ -30,7 +30,7 @@ module atlas_720_cell_coords(
             hsync<=0;vsync<=0;de<=0;
         end else begin
             hcount<=line_end?11'd0:hcount+1'b1;
-            if(line_end)vcount<=vcount==10'd749?10'd0:vcount+1'b1;
+            if(line_end)vcount<=vcount==10'd749 ? 10'd0:vcount+1'b1;
             hsync<=hcount>=11'd1390&&hcount<11'd1430;
             vsync<=vcount>=10'd725&&vcount<10'd730;
             de<=active;

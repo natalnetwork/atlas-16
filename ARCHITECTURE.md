@@ -683,3 +683,14 @@ No synthesis-time divider/multiplier required for critical raster
 path. Registered sync/DE preserve legacy raster alignment; native
 cell addresses use same 3,604-word contract. Not connected to
 fit/board profile; font glyphs and bank integration next.
+
+M5-TEXT720-NATIVE-FIT1: native 12×21 direct text plane, original
+two-bank protocol and MMIO unchanged. Native coordinates produce
+a cell address and 4-bit glyph X / 5-bit glyph Y; synchronous
+cell RAM supplies char/attribute, synchronous 8192×12 font ROM
+indexed by 8+5 bits and palette produce RGB; same sync pipeline
+and shared R2 output FF. Font is a distinct 1-bit Atlas Native
+Bold conversion of Liberation Mono Bold 2.1.5 under OFL; no
+resampling. Separate fit project and ROM; accepted scaled R2
+profile remains exactly intact. Real timing/device acceptance
+must be repeated for the new native profile.

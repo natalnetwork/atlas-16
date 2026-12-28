@@ -1,8 +1,10 @@
 """Standalone native text-grid arithmetic and 720p raster test."""
 from pathlib import Path
-import tempfile,subprocess
+import tempfile,subprocess,re
 ROOT=Path(__file__).resolve().parents[1]
 HW=ROOT/'Hardware/experimental'
+source=(HW/'atlas_720_cell_coords.sv').read_text()
+assert not re.search(r"\d+'[dDhHbBoO][0-9a-fA-F_]+\?",source), 'Quartus literal/ternary ambiguity'
 tool=ROOT.parent/'toolchain/iverilog/usr'
 lib=tool/'lib/x86_64-linux-gnu/ivl'
 with tempfile.TemporaryDirectory() as td:
