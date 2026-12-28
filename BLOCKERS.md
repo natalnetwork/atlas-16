@@ -779,3 +779,11 @@ reset detector latency must not allow stale ingress writes.
 Full new hierarchy clock/reset audit and real post-fit STA
 still needed; original three-clock candidate is not a fit
 qualification for this profile.
+
+M6n2d7d updated generic structure/candidate complete;
+post-fit exact node identities, clock objects, bundled-data
+delay/skew, actual reset-source ancestry/pulse/recovery/removal
+and sample MTBF, registered reset mask propagation still
+require hardware evidence. Candidate adds no reset exceptions.
+Source ingress atomicity, authorized HPS mapping, unique
+lifetime and independent real service retirement proof open.

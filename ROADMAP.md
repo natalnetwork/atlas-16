@@ -868,3 +868,13 @@ owner port domain and no HPS-only reset path into retained
 state. Then coherent protected register staging and read-only
 snapshot/retire ingress, actual external service proof and
 boot-lifetime provisioning. No physical MMIO/network use.
+
+M6n2d7d retained-profile generic CDC/reset audit and candidate
+complete. Next M6n2d8a: protected source-clock word adapter
+for coherent admin offer/retire staging and immutable read-only
+reconciliation snapshot; explicit lifetime/generation and
+stage transaction identity, full-word writes, no partial
+commit, old staging invalidated on ingress fence, no guessed
+retries, real owner handshake. No physical address/MMIO until
+trusted protected HPS bridge and unique boot token/independent
+peer proof are specified and verified.

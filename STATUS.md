@@ -2029,3 +2029,14 @@ session after fresh proof, old service cannot retire/replay.
 Nine binding defects rejected, four synchronous packet memories
 and prior 961 payload bits/ten synchronizers retained. No board
 binding, physical ingress or external proof provider.
+
+M6n2d7d generic retained-profile structural inventory:
+971 functional crossings, two registered reset origins with
+20 origin/sink entries, one raw shared-ARST capture, 55
+nonclock/nonroot-reset primary port domains, 793 retained
+owner bits in admin clock; all exact paths and masks reviewed.
+18 structural mutants rejected. Nested review-only TimeQuest
+candidate preflights owner/loss registers and prior exact
+collections; 22 synthetic calls, 14 bad selections rejected.
+Actual RTL regression unchanged; real STA and protected
+HPS ingress not yet provided.

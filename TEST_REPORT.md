@@ -3575,3 +3575,16 @@ ten exact synchronization chains, four memories and zero SCC/latches.
   chains, four packet memories; no SCCs/latches/undriven nets.
   Isolated owner and HPS loss regressions pass. Physical ingress,
   reset ancestry, CDC/STA, external proof and ETH0 not yet qualified.
+
+### M6n2d7d — retained-profile structural CDC and constraint candidate
+- Yosys 0.23: 971 functional paths (961 data + ten scalar controls);
+  20 registered reset origin/sink entries (two origins, same ten
+  sinks), one raw shared capture ARST, six mailbox release chains,
+  separate five loss-monitor bits, 55 port domains, 793 owner bits.
+  18 structural mutants rejected; exact local owner wire alias order.
+- Mock Tcl: 22 constraint calls; 14 negative selections rejected
+  without applying any. Prior candidate fixture passes unchanged;
+  no reset exception or blanket asynchronous clock group.
+- Actual retained NIC regression 127,009 functional, 306,247
+  wire samples, 42 admin takes/replies and owner correspondence,
+  four synchronous packet memories. No board fit or physical STA.
