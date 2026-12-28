@@ -8597,9 +8597,50 @@ löscht es bei Herausziehen, trennt nach ungültiger Stichprobe und
 unterdrückt eine beim Verbinden bereits gedrückte Taste. Die
 [Assembler-Orakelprüfung](../Tools/test_atlas_desktop_input_guest.py)
 verglich 3.158 Stichproben und 436.523 Instruktionen gegen das
-unabhängige Zustandsmodell. Die Shell-Anbindung, physische USB-Maus,
-Zeiger als Sprite und echte Menüaktionen sind noch nicht freigegeben. Siehe die
+unabhängige Zustandsmodell. Die optionale Shell-Anbindung erkennt Klicks ohne Tastaturereignis.
+Das Schließfeld verwendet dieselbe quittierte Textmodus-Rückkehr
+wie ESC. Disk und übrige Bereiche melden lediglich ihre IDs; kein
+Programmstart. Die vollständige RTL-Prüfung und physische USB-Maus
+stehen noch aus. Siehe die
 [genaue Schnittstelle](../Spec/atlas_desktop_pointer.md).
+
+### Der Mauszeiger gehört dem Sprite-Prozessor
+
+Ein Hardwarezeiger verändert den Fensterhintergrund nicht. Der
+Bildschirm kann weiter Daten aus dem Bildspeicher lesen, während
+ein anderer Busmaster die Kachel des Zeigers lädt. Dafür ist im
+optionalen Cursor-Profil Sprite 0 reserviert, die höchste
+Darstellungspriorität. Seine sechs Register werden erst durch
+0xC016 an 0x6106 gemeinsam veröffentlicht, damit ein Bildwechsel
+nicht alte X- und neue Y-Koordinaten mischt. 0x6107 liefert die
+Kennung für diese zusätzliche Funktion. Alle anderen Sprites
+bleiben unverändert.
+
+```mermaid
+flowchart LR
+ A["Gast: X, Y und Sichtbarkeit"] --> B["Sprite 0 Schattenregister"]
+ B --> C["COMMIT: atomare Übernahme"]
+ C --> D["Kachel-DMA und Frame-Cache"]
+ E["128 Wörter: 16×16 RGB332"] --> D
+ D --> F["Pixel-Kompositor: Hintergrund oder Zeiger"]
+```
+
+Die original gezeichnete schwarze/weiße Zeigerkachel enthält
+16×16 Pixel, also 128 Wörter. Magenta (0xE3) ist transparent.
+Der Gast lädt die Kachel in Bank 192 bei logischer Wortadresse
+0xC0000, prüft jedes Wort und stellt den vorherigen Bankwert wieder
+her; ohne passende Kennung erfolgen keine Kachelschreibzugriffe.
+Die [Zeiger-Routine](../Software/os/desktop_cursor.asm) und
+[ihr Generator](../Tools/atlas_desktop_cursor_asm.py) belegen
+zusammen mit dem FreeSans Desktop-ROM 30.031 ROM-Wörter.
+
+Der tatsächliche native Sprite-Rastertest bestand 9.280.575
+Prüfungen, 12.122 sichtbare Sprite-Pixel und 4.096 Kachelwort-
+Antworten für alle 16 Sprites in zwei Bildern. Die atomare
+Positionsänderung erfolgte während des Kachelladens, ohne ein
+gemischtes Bild. Die vollständige CPU/DDR/HDMI-Zeigerprüfung
+läuft noch; ein physischer Mauszeiger ist keine zugesicherte
+Funktion dieses Entwicklungsstands.
 
 ## 17.9 Ein eigener Textmodus wie bei den klassischen Heimcomputern
 

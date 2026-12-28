@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Actual opt-in AtlasOS desktop command, keyboard guard and Escape-to-text.
-module tb_atlas_native_desktop_shell #(parameter ROM_WORDS=28000,FONT_FILE="atlas_native12x21.hex");
+module tb_atlas_native_desktop_shell #(parameter ROM_WORDS=28000,FONT_FILE="atlas_native12x21.hex",POINTER_MODE=0);
  reg clk=0,pix=0;always #10 clk=~clk;always #6.7340067 pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -15,7 +15,7 @@ module tb_atlas_native_desktop_shell #(parameter ROM_WORDS=28000,FONT_FILE="atla
  wire av_waitrequest=cycle%7==1;
  wire hs,vs,de;wire [23:0] rgb;
  atlas_hps_ddr_guard guard(.*);
- atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.NATIVE_720P(1),.NATIVE_FONT_FILE(FONT_FILE))
+ atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.NATIVE_720P(1),.NATIVE_POINTER_MMIO(POINTER_MODE),.NATIVE_FONT_FILE(FONT_FILE))
   dut(.CLOCK_50(clk),.CLOCK_27(1'b0),.CLOCK_27_LOCKED(1'b0),.CLOCK_720P(pix),.CLOCK_720P_LOCKED(1'b1),
     .KEY(key),.SW(sw),.HDMI_TX_CLK(),.HDMI_TX_HS(hs),.HDMI_TX_VS(vs),.HDMI_TX_DE(de),.HDMI_TX_D(rgb),
     .GPIO_0_AUDIO(),.GPIO_1_UART_TX(),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),
@@ -99,6 +99,12 @@ module tb_atlas_native_desktop_shell #(parameter ROM_WORDS=28000,FONT_FILE="atla
     wait(dut.ram_inst.ram[23]===0);
    end
  endtask
+ task mouse_event(input[9:0] x,input[8:0] y,input[3:0] buttons,input logic connected);
+  begin
+    host_write(14,{8'ha6,connected,buttons,y,x});
+    repeat(2500)tick();
+  end
+ endtask
  task published;
   begin
     wait(dut.native_display.path.text_front_valid&&dut.ram_inst.ram[13619]===0&&dut.ram_inst.ram[13609]===0);
@@ -133,8 +139,22 @@ module tb_atlas_native_desktop_shell #(parameter ROM_WORDS=28000,FONT_FILE="atla
   ck(de&&rgb===want&&!dut.vga_scanout_underflow,"actual desktop shell pixel");
   writes_before=draw_writes;key_event("X");
   ck(dut.ram_inst.ram[157]===0&&dut.ram_inst.ram[14051]===1&&dut.native_display.path.active_mode&&draw_writes==writes_before,"ordinary key cannot reach hidden CLI");
-  key_event(140);wait(dut.ram_inst.ram[187]===2&&dut.ram_inst.ram[155]===1);#1;published();
+  if(POINTER_MODE)begin
+    ck(dut.ram_inst.ram[14084]===1&&dut.ram_inst.ram[14083]===0&&dut.ram_inst.ram[14078]===0,"pointer init after present");
+    mouse_event(600,95,1,1);mouse_event(600,95,0,1);
+    ck(dut.ram_inst.ram[14083]===0&&dut.ram_inst.ram[14078]===1,"held reconnect does not click");
+    mouse_event(60,100,1,1);mouse_event(60,100,0,1);
+    ck(dut.ram_inst.ram[14082]===8&&dut.ram_inst.ram[14083]===1&&dut.native_display.path.active_mode,"disk semantic event only");
+    mouse_event(600,95,1,1);mouse_event(60,100,1,1);mouse_event(600,95,0,1);
+    ck(dut.ram_inst.ram[14083]===1&&dut.native_display.path.active_mode,"drag cancels");
+    mouse_event(600,95,1,1);mouse_event(600,95,0,0);mouse_event(600,95,0,1);
+    ck(dut.ram_inst.ram[14083]===1,"disconnect cancels");
+    mouse_event(600,95,1,1);mouse_event(600,95,0,1);
+    ck(dut.ram_inst.ram[14082]===1&&dut.ram_inst.ram[14083]===2,"close semantic event");
+  end else key_event(140);
+  wait(dut.ram_inst.ram[187]===2&&dut.ram_inst.ram[155]===1);#1;published();
   ck(dut.ram_inst.ram[188]===40&&dut.ram_inst.ram[14051]===0&&!dut.native_display.path.active_mode&&draw_writes==writes_before,"Escape confirmed TEXT and releases keyboard guard");
+  if(POINTER_MODE)ck(dut.ram_inst.ram[14084]===0&&dut.ram_inst.ram[14078]===0,"acknowledged text disconnects pointer");
   @(negedge clk);quiesce_request=1;wait(quiescent);#1;ck(!enabled,"protected revoke");
   $display("PASS actual native desktop shell %0d checks, %0d boot writes, %0d clear writes, %0d draw writes, %0d DDR reads, %0d video words, %0d timer IRQs",checks,reset_writes,clear_writes,draw_writes,reads,video_beats,irq_accepts);$finish;
  end

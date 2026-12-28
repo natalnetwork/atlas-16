@@ -62,6 +62,9 @@ class MemoryMapTests(unittest.TestCase):
             self.assertEqual(syms.pop(name),value)
         for i,name in enumerate(("CMD","STATUS","LBA_LO","LBA_HI","INDEX","DATA","ERROR")):
             self.assertEqual(syms.pop("STORAGE_"+name),0x6480+i)
+        for name,address in {"MOUSE_META":0x6443,"SPRITE_0_COMMIT":0x6106,"SPRITE_0_CAP":0x6107}.items():
+            self.assertEqual(syms.pop(name),address)
+        self.assertEqual(next(r for r in self.map["regions"] if r["name"]=="mouse_meta")["profile"],"native_pointer")
         # Original M1h symbol map fingerprint (all legacy aliases and masks).
         self.assertEqual(hashlib.sha256(json.dumps(syms,sort_keys=True,separators=(",",":")).encode()).hexdigest(),
                          "64d4a5326627e465bdec425fae53517dd5c8e423a6f720abeebd9cd250c90357")

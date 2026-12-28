@@ -1696,3 +1696,20 @@ state + generated hit-test over shared 10 regions, 3,158 sample
 sequences, 436,523 retired oracle instructions, exact event/state,
 invalid/torn metadata, drag cancellation and held reconnect PASS.
 No shell hookup or cursor yet.
+
+M7d native pointer shell: actual assembled opt-in shell polls without
+keyboard, detects semantic events, close via acknowledged TEXT,
+ESC priority and drag/held reconnect cancellation. Other event IDs
+only, no app launches. Baseline FreeSans desktop 27,864 words and
+graphics ROM unchanged. Actual full pointer shell RTL test running.
+
+M7d optional cursor: exact capability/atomic descriptor 0x6106/6107,
+19 checks incl default legacy and other sprite independence. Native
+854-to-720p sprite raster 9,280,575 checks, 12,122 overlay pixels,
+256 bursts/4,096 words PASS; atomic move during frame load. Actual
+assembled fixed tile upload/readback 128 words, protected bank
+restoration, no unsupported writes, atomic moves/hide PASS. Actual
+assembled shell cursor + DESKTOP/close/ESC PASS, FreeSans ROM 30,031
+words. Canonical map regenerated Python/Java/RTL (193 registers,
+150 symbols, 9 tests, original symbol fingerprint). Full CPU/guard/
+DDR cursor raster actual test running. Physical USB/fit pending.

@@ -26,7 +26,7 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0, TEXT854_MMIO=0, DISPLAY720_MMIO=0, NATIVE_720P=0, NATIVE_POINTER_MMIO=0,
+module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0, TEXT854_MMIO=0, DISPLAY720_MMIO=0, NATIVE_720P=0, NATIVE_POINTER_MMIO=0, NATIVE_CURSOR_MMIO=0,
     parameter NATIVE_FONT_FILE="atlas_native12x21.hex",parameter integer NATIVE_LITERAL_FONT=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
@@ -433,7 +433,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // Adress-Dekodierung
     logic sel_vga, sel_sprites, sel_blitter, sel_sound, sel_irq;
     logic sel_uart, sel_rtc, sel_timer, sel_bank, sel_mailbox;
-    logic sel_mouse, sel_pad, sel_storage;
+    logic sel_mouse, sel_mouse_meta, sel_pad, sel_storage;
 
     // BEGIN GENERATED CPU DECODER (Spec/memory_map.json)
     logic sel_bank_window; // decoded, physical backing pending
@@ -445,7 +445,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     assign sel_rtc = hack_plus && ((cpu_mem_addr >= 16'h6410) && (cpu_mem_addr <= 16'h6415));
     assign sel_timer = hack_plus && ((cpu_mem_addr >= 16'h6420) && (cpu_mem_addr <= 16'h6423));
     assign sel_bank = hack_plus && (cpu_mem_addr == 16'h6430);
-    assign sel_mouse = hack_plus && (cpu_mem_addr >= 16'h6440) && ((cpu_mem_addr <= 16'h6442) || ((NATIVE_720P!=0&&NATIVE_POINTER_MMIO!=0)&&cpu_mem_addr==16'h6443));
+    assign sel_mouse = hack_plus && ((cpu_mem_addr >= 16'h6440) && (cpu_mem_addr <= 16'h6442));
+    assign sel_mouse_meta = hack_plus && (NATIVE_720P!=0 && NATIVE_POINTER_MMIO!=0) && (cpu_mem_addr == 16'h6443);
     assign sel_mailbox = hack_plus && ((cpu_mem_addr >= 16'h6450) && (cpu_mem_addr <= 16'h6457));
     assign sel_pad = hack_plus && ((cpu_mem_addr >= 16'h6460) && (cpu_mem_addr <= 16'h6463));
     assign sel_irq = hack_plus && ((cpu_mem_addr >= 16'h6470) && (cpu_mem_addr <= 16'h647F));
@@ -785,6 +786,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     atlas_sprite_pipeline #(.WIDE_720(WIDE_720),.NATIVE_854(NATIVE_720P)) spr_inst (
         .sys_clk(clk), .sys_rst(ext_rst), .pixel_clk(clk_25mhz), .pixel_rst(video_rst | !pixel_hack_plus),
         .reg_addr(cpu_mem_addr[6:0]), .reg_wdata(cpu_mem_out), .reg_write(per_write && sel_sprites),
+        .cursor_disable(hps_cpu_halt||hps_cpu_rst||!hack_plus),
         .frame_start(vga_frame_start), .frame_id(vga_frame_id), .active_mode(vga_active_mode),
         .config_error(vga_config_error), .hcount(vga_hcount), .vcount(vga_vcount),
         .background_opaque(vga_background_opaque),
@@ -861,6 +863,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         per_rd_mux = 16'h0000;
         if (sel_vga && cpu_mem_addr==16'h6007)
                          per_rd_mux = {13'b0,vga_invalid,vga_rejected,vga_busy};
+        if (sel_sprites && cpu_mem_addr==16'h6107 && NATIVE_720P && NATIVE_POINTER_MMIO && NATIVE_CURSOR_MMIO) per_rd_mux = 16'hc016;
         if (sel_uart)    per_rd_mux = {8'h0, uart_rd};
         if (sel_rtc)     per_rd_mux = rtc_rd;
         if (sel_timer)   per_rd_mux = tmr_rd;
@@ -876,10 +879,10 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
                 16'h6440: per_rd_mux = hps_mouse_x;
                 16'h6441: per_rd_mux = hps_mouse_y;
                 16'h6442: per_rd_mux = hps_mouse_btn;
-                16'h6443: per_rd_mux = hps_mouse_meta;
                 default:  per_rd_mux = 16'h0000;
             endcase
         end
+        if (sel_mouse_meta) per_rd_mux = hps_mouse_meta;
         // Gamepad-Register (read-only für CPU)
         if (sel_pad) begin
             unique case (cpu_mem_addr)

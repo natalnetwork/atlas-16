@@ -45,6 +45,8 @@ public final class Symbols {
         t.put("SPRITE_0_ADDR_H", 0x6103);
         t.put("SPRITE_0_FLAGS", 0x6104);
         t.put("SPRITE_0_CKEY", 0x6105);
+        t.put("SPRITE_0_COMMIT", 0x6106);
+        t.put("SPRITE_0_CAP", 0x6107);
         t.put("SPRITE_1_X", 0x6108);
         t.put("SPRITE_1_Y", 0x6109);
         t.put("SPRITE_1_ADDR_L", 0x610A);
@@ -118,6 +120,7 @@ public final class Symbols {
         t.put("MOUSE_X", 0x6440);
         t.put("MOUSE_Y", 0x6441);
         t.put("MOUSE_BTN", 0x6442);
+        t.put("MOUSE_META", 0x6443);
         t.put("PAD_BTN", 0x6460);
         t.put("PAD_LEFT", 0x6461);
         t.put("PAD_RIGHT", 0x6462);

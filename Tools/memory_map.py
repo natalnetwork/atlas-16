@@ -38,6 +38,7 @@ def validate(m):
     selects = set()
     for r in m["regions"]:
         name,lo,hi = r["name"],r["start"],r["end"]
+        if "profile" in r:require(r["profile"]=="native_pointer" and (name,lo,hi)==("mouse_meta",0x6443,0x6443),"unknown optional decoder")
         require(0<=lo<=hi<32768, f"invalid range {r}")
         require(all(x is None for x in layout[lo:hi+1]), f"overlap: {name} {lo:04x}")
         layout[lo:hi+1] = [name]*(hi-lo+1)
@@ -126,7 +127,8 @@ public final class Symbols {
         if "select" not in r: continue
         lo,hi=r["start"],r["end"]
         cond=f"cpu_mem_addr == 16'h{lo:04X}" if lo==hi else f"(cpu_mem_addr >= 16'h{lo:04X}) && (cpu_mem_addr <= 16'h{hi:04X})"
-        decoder+=f"    assign {r['select']} = hack_plus && ({cond});\n"
+        profile=" && (NATIVE_720P!=0 && NATIVE_POINTER_MMIO!=0)" if r.get("profile")=="native_pointer" else ""
+        decoder+=f"    assign {r['select']} = hack_plus{profile} && ({cond});\n"
     decoder+=e
     top=re.sub(re.escape(b)+r".*?"+re.escape(e),lambda _:decoder,top,flags=re.S)
     require(b in top and begin in py,"cannot locate generated region")

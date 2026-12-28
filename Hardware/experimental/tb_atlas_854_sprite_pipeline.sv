@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Actual source-rational lookahead, sprite loader/cache/compositor,
 // actual graphics scanout. Tile memory fixture, not DDR physical test.
-module tb_atlas_854_sprite_pipeline;
+module tb_atlas_854_sprite_pipeline #(parameter ATOMIC=0);
     reg sys=0,pix=0,sr=1,pr=1,wr=0;
     always #10 sys=~sys;always #6.734 pix=~pix;
     reg [6:0] ra=0;reg [15:0] wd=0;
@@ -39,8 +39,8 @@ module tb_atlas_854_sprite_pipeline;
       .word_valid(1'b1),.word_tag(word_addr),.word_frame(frame),.word_data(16'h0001),
       .sprite_valid(valid),.sprite_frame(tag),.sprite_x(sx),.sprite_y(sy[8:0]),.sprite_pixel(pixel),
       .hsync(),.vsync(),.de(),.r(r),.g(g),.b(b),.underflow(),.pixel_miss(),.background_opaque(bg_opaque));
-    atlas_sprite_pipeline #(.NATIVE_854(1)) dut(.sys_clk(sys),.sys_rst(sr),.pixel_clk(pix),.pixel_rst(pr),
-      .reg_addr(ra),.reg_wdata(wd),.reg_write(wr),.frame_start(fs),.frame_id(frame),
+    atlas_sprite_pipeline #(.NATIVE_854(1),.CURSOR_ATOMIC(ATOMIC)) dut(.sys_clk(sys),.sys_rst(sr),.pixel_clk(pix),.pixel_rst(pr),
+      .reg_addr(ra),.reg_wdata(wd),.reg_write(wr),.cursor_disable(1'b0),.frame_start(fs),.frame_id(frame),
       .active_mode(1'b1),.config_error(1'b0),.hcount(x_now),.vcount({1'b0,y_now}),.background_opaque(bg_opaque),
       .native_current_valid(current_valid),.native_look_valid(look_valid),.native_look_x(x_look),.native_look_y({1'b0,y_look}),
       .native_first_active(h==0&&v==0),
@@ -88,7 +88,7 @@ module tb_atlas_854_sprite_pipeline;
             ck(x_now==x&&y_now==y,"actual rational source coordinate");
             bg=x%2;expected=bg;
             for(n=0;n<16;n=n+1)begin
-                dx=x-xpos(n,int'(frame));dy=y-ypos(n);
+                dx=x-xpos(n,int'(frame));dy=y-((ATOMIC&&n==0&&frame==2)?16:ypos(n));
                 if(!found&&dx>=0&&dx<16&&dy>=0&&dy<16&&(!(n%2)||!bg))begin
                     tx=(n%2)?15-dx:dx;ty=((n/2)%2)?15-dy:dy;
                     base=32'h100000+n*128+ty*8+tx/2;
@@ -112,8 +112,15 @@ module tb_atlas_854_sprite_pipeline;
             reg_write(7'(i*8+2),16'(32'h100000+i*128));reg_write(7'(i*8+3),16'h0010);
             reg_write(7'(i*8+4),{12'b0,flags(i)});reg_write(7'(i*8+5),0);
         end
+        if(ATOMIC)reg_write(6,16'hc016);
         @(negedge pix);pr=0;
         wait(req_valid);reg_write(0,32);
+        if(ATOMIC)begin
+            ck(dut.xs[9:0]==0&&dut.ys[8:0]==0,"shadow x remains invisible");
+            reg_write(1,16);
+            ck(dut.xs[9:0]==0&&dut.ys[8:0]==0,"shadow y remains invisible");
+            reg_write(6,16'hc016);
+        end
         wait(frame==2&&h==1649&&v==719);@(negedge pix);
         ck(reqs==256&&beats==4096&&hits>5000,"all 16 tiles per frame and visible overlay");
         $display("PASS native 854 sprite raster %0d checks %0d scaled sprite pixels req=%0d beats=%0d",checks,hits,reqs,beats);$finish;

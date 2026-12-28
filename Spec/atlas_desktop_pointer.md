@@ -83,4 +83,40 @@ GFX_DESKTOP_INPUT_POLL consumes the coherent sample and emits only
 a semantic event. No writable MMIO. Generated hit-test assembly uses
 the exact half-open region boundaries from atlas_desktop_layout.py.
 Actual assembled independent oracle PASS, 3,158 samples/436,523
-instructions; shell integration and actual sprite still pending.
+instructions. An explicit --desktop-pointer build now polls even
+when no keyboard event arrives, arms after a successful Desktop
+presentation, and routes the close event to acknowledged MODE TEXT.
+Other regions are semantic events only (last ID 14082, sequence
+14083, desktop interactive gate 14084); ESC retains priority.
+Host oracle real assembled shell PASS, full actual shell RTL pending.
+
+## Optional reserved atomic sprite zero cursor
+
+A separate NATIVE_CURSOR_MMIO=1 (requires native pointer and native
+720p) and --desktop-cursor ROM opt-in preserve the old default.
+Only sprite 0 changes from immediate registers to shadow descriptor
+writes; write 0xC016 at 0x6106 to commit all six words together.
+Read-only 0x6107 gives 0xC016 only for the matching opt-in. All other
+sprites retain immediate registers. Halt/reset/Classic clear just the
+live cursor and shadow. The loader samples the committed descriptor
+at a frame boundary, so no mixed x/y pair is visible.
+
+Logical 128-word cursor tile 0x0c0000..0x0c007f (bank 192, aperture
+0x7000..0x707f) does not overlap reset, A or B surfaces. The remaining
+gap is not generally allocatable. AtlasOS writes its original 16×16
+black/white RGB332 arrow with magenta 0xE3 as the transparent key,
+verifies every word and restores full bank selector. It commits
+sprite disabled before upload; no writes when hardware capability
+is absent. Cursor move updates x/y/enable atomically, unchanged
+position causes no re-commit, invalid/disconnect and confirmed
+TEXT transition hide it. RAM 14085..92 is private cursor scratch.
+Guest cannot infer physical DDR ownership from this logical map.
+
+Verified: atomic descriptor unit (19 checks), real native 854-to-720p
+sprite raster (9,280,575 checks, 12,122 overlay pixels, all 16 sprites
+with two frames/4,096 tile data words), actual assembled cursor
+oracle (128 exact tile writes, unsupported/no writes, readback error,
+restored bank), complete assembled shell with optional cursor and
+semantic close. FreeSans opt-in ROM 30,031 words. Full CPU/guard/DDR
+cursor raster and actual full shell pointer tests in progress; no
+physical mouse/cursor fit, USB daemon or app launches claimed.

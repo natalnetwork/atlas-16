@@ -32,7 +32,9 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False):
+    if desktop_cursor and not desktop_pointer:raise ValueError("native cursor requires --desktop-pointer")
+    if desktop_pointer and desktop_font is None:raise ValueError("native desktop pointer requires --desktop-font")
     if desktop_font is not None:graphics_api=True
     if graphics_api:display720=True
     if display720:text854=True
@@ -67,6 +69,10 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         source=source.replace("(BANNER)\n","(BANNER)\n@GFX_BOOT_DONE\nD=A\n@13745\nM=D\n@GFX_NATIVE_INIT\n0;JMP\n(GFX_BOOT_DONE)\n",1)
     if desktop_font is not None:
         source=source.replace("(GFX_BOOT_DONE)\n","(GFX_BOOT_DONE)\n@14051\nM=0\n",1)
+        if desktop_pointer:
+            source=source.replace("(GFX_BOOT_DONE)\n","(GFX_BOOT_DONE)\n@14084\nM=0\n@14082\nM=0\n@14083\nM=0\n@DESKTOP_POINTER_BOOT_READY\nD=A\n@14070\nM=D\n@GFX_DESKTOP_INPUT_INIT\n0;JMP\n(DESKTOP_POINTER_BOOT_READY)\n",1)
+    if desktop_cursor:
+        source=source.replace("(DESKTOP_POINTER_BOOT_READY)\n","(DESKTOP_POINTER_BOOT_READY)\n@14088\nM=0\n@14091\nM=0\n",1)
     source = source.replace("{{AFTER_READY}}", "@KERNEL_START\n0;JMP" if services else "")
     source = source.replace("{{SERVICES_ASM}}", (ROOT / "Software/os/services.asm").read_text() if services else "")
     source = source.replace("{{SERVICE_NEXT}}", "SECTOR_STEP" if storage else "KEY_POLL")
@@ -191,11 +197,19 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         if desktop_font is not None:
             response_code=response_code.replace("(SHELL_MODE_TEXT_OK)\n","(SHELL_MODE_TEXT_OK)\n@14051\nM=0\n",1)
             response_code += "\n"+responses((("DESKTOP_OK",47,"DESKTOP OK"),("DESKTOP_ERROR",48,"DESKTOP ERROR - ESC")))
+            if desktop_pointer:
+                response_code=response_code.replace("(SHELL_MODE_TEXT_OK)\n","(SHELL_MODE_TEXT_OK)\n@14084\nM=0\n@DESKTOP_POINTER_TEXT_READY\nD=A\n@14070\nM=D\n@GFX_DESKTOP_INPUT_INIT\n0;JMP\n(DESKTOP_POINTER_TEXT_READY)\n",1)
+        if desktop_cursor:
+            response_code=response_code.replace("(DESKTOP_POINTER_TEXT_READY)\n","(DESKTOP_POINTER_TEXT_READY)\n@DESKTOP_CURSOR_TEXT_HIDDEN\nD=A\n@14087\nM=D\n@GFX_CURSOR_HIDE\n0;JMP\n(DESKTOP_CURSOR_TEXT_HIDDEN)\n",1)
         shell_source=(ROOT/"Software/os/shell.asm").read_text()
         if desktop_font is not None:
             old="@24\nD=M\n@156\nM=D\n// HPS input daemon"
             if shell_source.count(old)!=1:raise ValueError("desktop keyboard anchor drift")
             shell_source=shell_source.replace(old,"@24\nD=M\n@156\nM=D\n@14051\nD=M\n@SHELL_DESKTOP_KEY\nD;JNE\n// HPS input daemon",1)
+            if desktop_pointer:
+                old="D;JNE\n@24\nD=M\n@156\nD=D-M\n@KEY_POLL"
+                if shell_source.count(old)!=1:raise ValueError("pointer polling anchor drift")
+                shell_source=shell_source.replace(old,"D;JNE\n@14051\nD=M\n@SHELL_DESKTOP_POINTER_POLL\nD;JNE\n@24\nD=M\n@156\nD=D-M\n@KEY_POLL",1)
         shell_source=shell_source.replace("{{SHELL_MATCHERS}}","\n".join(matcher)).replace("{{SHELL_RESPONSES}}",response_code)
         shell_source=shell_source.replace("{{SHELL_FS_DISPATCH}}","\n".join(fs_dispatch)).replace("{{SHELL_QUEUE_LIMIT}}",str(queue_limit))
         source += "\n"+shell_source
@@ -284,7 +298,21 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 font_pack=import_font(desktop_font,size=14)
                 desktop_scene=scene(font_pack,escape=True)
                 source += "\n"+(ROOT/"Software/os/graphics_native_glyph.asm").read_text()
-                source += "\n"+(ROOT/"Software/os/graphics_desktop_shell.asm").read_text()
+                desktop_source=(ROOT/"Software/os/graphics_desktop_shell.asm").read_text()
+                if desktop_pointer:
+                    from atlas_desktop_input_asm import input_asm
+                    desktop_source=desktop_source.replace("(SHELL_DESKTOP)\n","(SHELL_DESKTOP)\n@14084\nM=0\n",1)
+                    old="@14051\nM=1\n@SHELL_DESKTOP_OK"
+                    if desktop_source.count(old)!=1:raise ValueError("pointer entry anchor drift")
+                    desktop_source=desktop_source.replace(old,"@DESKTOP_POINTER_ENTRY_READY\nD=A\n@14070\nM=D\n@GFX_DESKTOP_INPUT_INIT\n0;JMP\n(DESKTOP_POINTER_ENTRY_READY)\n@14082\nM=0\n@14083\nM=0\n@14084\nM=1\n"+old,1)
+                    pointer_shell=(ROOT/"Software/os/desktop_pointer_shell.asm").read_text()
+                    if desktop_cursor:
+                        from atlas_desktop_cursor_asm import cursor_asm
+                        source += "\n"+cursor_asm()
+                        desktop_source=desktop_source.replace("(DESKTOP_POINTER_ENTRY_READY)\n","(DESKTOP_POINTER_ENTRY_READY)\n@DESKTOP_CURSOR_ENTRY_READY\nD=A\n@14087\nM=D\n@GFX_CURSOR_INIT\n0;JMP\n(DESKTOP_CURSOR_ENTRY_READY)\n",1)
+                        pointer_shell=pointer_shell.replace("(DESKTOP_POINTER_POLLED)\n","(DESKTOP_POINTER_POLLED)\n@DESKTOP_CURSOR_UPDATED\nD=A\n@14087\nM=D\n@GFX_CURSOR_UPDATE\n0;JMP\n(DESKTOP_CURSOR_UPDATED)\n",1)
+                    source += "\n"+input_asm()+"\n"+(ROOT/"Software/os/desktop_mouse_sample.asm").read_text()+"\n"+pointer_shell
+                source += "\n"+desktop_source
                 source += "\n"+draw_asm(desktop_scene)
                 raster720(render(desktop_scene)).save(output/"Atlas16-Desktop-Shell-Reference-720p.png")
         elif api:
@@ -324,5 +352,7 @@ if __name__ == "__main__":
     cli.add_argument("--text854",action="store_true",help="experimental native text-plane console, implies --api --shell-run, requires text MMIO")
     cli.add_argument("--graphics-api",action="store_true",help="EXPERIMENTAL opt-in ownership and staged native graphics API; implies --display720")
     cli.add_argument("--desktop-font",type=Path,help="EXPERIMENTAL DESKTOP/ESC shell profile using a local licensed font; implies --graphics-api")
+    cli.add_argument("--desktop-pointer",action="store_true",help="EXPERIMENTAL semantic native pointer, needs --desktop-font and matching ABI 1.1 hardware")
+    cli.add_argument("--desktop-cursor",action="store_true",help="EXPERIMENTAL atomic sprite zero cursor; needs --desktop-pointer and matching cursor capability")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor), sort_keys=True))

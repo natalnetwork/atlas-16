@@ -73,8 +73,11 @@ and the reset scanout:
 | Reset scanout/scratch | 0x00000..0x3209f | 204,960 words |
 | Native surface A | 0x40000..0x7209f | 204,960 words |
 | Native surface B | 0x80000..0xb209f | 204,960 words |
+| Opt-in cursor tile | 0xc0000..0xc007f | 128 words |
 
-The gaps are not automatically allocatable; sprite tile experiments
+The optional cursor allocation is exclusive to the native desktop
+profile (see atlas_desktop_pointer.md). The other gaps are not
+automatically allocatable; sprite tile experiments
 have used 0x100000 and later. All bases are 4096-word aligned, so
 the first bank window of each lies exactly at 0x7000. Neither native
 surface overlaps the reset scanout, which continues to fetch even

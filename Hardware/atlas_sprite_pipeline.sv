@@ -1,11 +1,12 @@
 // Sprite register snapshot + Q16 tile DMA + frame-tagged dual-bank
 // pixel cache + coordinate compositor. System/pixel domains share
 // board/mode reset with independently released synchronizers.
-module atlas_sprite_pipeline #(parameter integer WIDE_720=0, NATIVE_854=0, X_BITS=9+(WIDE_720||NATIVE_854), Y_BITS=8+(WIDE_720||NATIVE_854)) (
+module atlas_sprite_pipeline #(parameter integer WIDE_720=0, NATIVE_854=0, X_BITS=9+(WIDE_720||NATIVE_854), Y_BITS=8+(WIDE_720||NATIVE_854), CURSOR_ATOMIC=0) (
     input logic sys_clk,sys_rst,pixel_clk,pixel_rst,
     input logic [6:0] reg_addr,
     input logic [15:0] reg_wdata,
     input logic reg_write,
+    input logic cursor_disable, // only opt-in native cursor profile
     input logic frame_start,
     input logic [15:0] frame_id,
     input logic active_mode,config_error,
@@ -31,9 +32,23 @@ module atlas_sprite_pipeline #(parameter integer WIDE_720=0, NATIVE_854=0, X_BIT
     input logic mem_rsp_error,mem_rsp_last
 );
     logic [15:0] regs[0:127];
+    logic [15:0] cursor_live[0:5];
+    localparam ATOMIC_CURSOR=CURSOR_ATOMIC&&NATIVE_854;
     always_ff @(posedge sys_clk)begin
-        if(sys_rst)for(integer r=0;r<128;r=r+1)regs[r]<=0;
-        else if(reg_write&&reg_addr[2:0]<6)regs[reg_addr]<=reg_wdata;
+        if(sys_rst)begin
+            for(integer r=0;r<128;r=r+1)regs[r]<=0;
+            for(integer r=0;r<6;r=r+1)cursor_live[r]<=0;
+        end else begin
+            if(reg_write&&reg_addr[2:0]<6)regs[reg_addr]<=reg_wdata;
+            // Sprite zero shadow registers publish all six words atomically.
+            // No legacy behavior change; other sprites retain immediate writes.
+            if(ATOMIC_CURSOR)begin
+                if(cursor_disable)begin
+                    for(integer r=0;r<6;r=r+1)begin regs[r]<=0;cursor_live[r]<=0;end
+                end else if(reg_write&&reg_addr==7'h06&&reg_wdata==16'hc016)
+                    for(integer r=0;r<6;r=r+1)cursor_live[r]<=regs[r];
+            end
+        end
     end
     wire [16*27-1:0] bases;
     wire [16*X_BITS-1:0] xs;
@@ -42,11 +57,19 @@ module atlas_sprite_pipeline #(parameter integer WIDE_720=0, NATIVE_854=0, X_BIT
     wire [16*4-1:0] flags;
     genvar n;
     generate for(n=0;n<16;n=n+1)begin: attrs
-        assign xs[n*X_BITS+:X_BITS]=regs[n*8][X_BITS-1:0];
-        assign ys[n*Y_BITS+:Y_BITS]=regs[n*8+1][Y_BITS-1:0];
-        assign bases[n*27+:27]={|regs[n*8+3][15:10],regs[n*8+3][9:0],regs[n*8+2]};
-        assign flags[n*4+:4]=regs[n*8+4][3:0];
-        assign keys[n*8+:8]=regs[n*8+5][7:0];
+        if(n==0&&ATOMIC_CURSOR)begin: atomic
+            assign xs[n*X_BITS+:X_BITS]=cursor_live[0][X_BITS-1:0];
+            assign ys[n*Y_BITS+:Y_BITS]=cursor_live[1][Y_BITS-1:0];
+            assign bases[n*27+:27]={|cursor_live[3][15:10],cursor_live[3][9:0],cursor_live[2]};
+            assign flags[n*4+:4]=cursor_live[4][3:0];
+            assign keys[n*8+:8]=cursor_live[5][7:0];
+        end else begin: immediate
+            assign xs[n*X_BITS+:X_BITS]=regs[n*8][X_BITS-1:0];
+            assign ys[n*Y_BITS+:Y_BITS]=regs[n*8+1][Y_BITS-1:0];
+            assign bases[n*27+:27]={|regs[n*8+3][15:10],regs[n*8+3][9:0],regs[n*8+2]};
+            assign flags[n*4+:4]=regs[n*8+4][3:0];
+            assign keys[n*8+:8]=regs[n*8+5][7:0];
+        end
     end endgenerate
     wire frame_valid,frame_ready,overrun;
     wire [43:0] desc;
