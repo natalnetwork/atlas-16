@@ -18,19 +18,19 @@ from test_atlas_graphics_execute import A,B,SPAN
 W,H=854,480
 PAPER,EDGE,CHROME,HILITE,WHITE,INK,BLUE=0xdb,0x24,0xb6,0xff,0xff,0,0x16
 
-def raster(frame,font):
+def raster(frame,font,view_colors=None):
     pix=bytearray([PAPER])*(W*H);asc=font.ascent;lh=max(17,font.ascent+font.descent)
     def rect(x,y,w,h,c):
         assert 0<=x<x+w<=W and 0<=y<y+h<=H
         for row in range(y,y+h):pix[row*W+x:row*W+x+w]=bytes([c])*w
-    def glyph(ch,pen,baseline,clip=None):
+    def glyph(ch,pen,baseline,clip=None,color=INK):
         g=font.glyphs[ord(ch)];x=pen+g.left;y=baseline+g.top
         if clip is not None:
             a,b,c,d=clip
             if x<a or y<b or x+g.width>c or y+g.height>d:return g.advance
         for dy,mask in enumerate(g.rows[:g.height]):
             for dx in range(g.width):
-                if mask>>dx&1 and 0<=x+dx<W and 0<=y+dy<H:pix[(y+dy)*W+x+dx]=INK
+                if mask>>dx&1 and 0<=x+dx<W and 0<=y+dy<H:pix[(y+dy)*W+x+dx]=color
         return g.advance
     def text(t,x,y,clip=None):
         for ch in t:
@@ -56,8 +56,8 @@ def raster(frame,font):
                 else:c+=1
             cr,cc=coords[frame.view.caret];top=max(0,cr-rows+1)
             clip=(x+4,y+4,x+w-4,y+h-4)
-            for (r,c),ch in zip(coords,frame.view.text):
-                if top<=r<top+rows and ch!="\n":glyph(ch,x+4+c*16,y+4+(r-top)*lh+asc,clip)
+            for i,((r,c),ch) in enumerate(zip(coords,frame.view.text)):
+                if top<=r<top+rows and ch!="\n":glyph(ch,x+4+c*16,y+4+(r-top)*lh+asc,clip,INK if view_colors is None else view_colors[i])
             rect(x+4+cc*16,y+4+(cr-top)*lh,2,lh,BLUE)
     return bytes(pix)
 

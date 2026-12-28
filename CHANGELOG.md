@@ -884,3 +884,10 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   service chain and functional shell validation. UI binding pending.
 - Earlier complete native BASIC/GUI full-top RTL PASS recorded;
   newer SDK0.5.1 full-top regression started with cache checks.
+
+- M7-EDIT-COLOR1: conservative Hack assembly compaction and real
+  native syntax rendering in TEXT/GUI, exact application identity,
+  verified profile, guarded editor payload and plain fallback.
+- M7-EDIT-ENTER1: opt-in SYS40 read-only plan fields; trusted Enter
+  event computes native lexical prefix, editor applies indentation
+  and newline as one capacity-checked document mutation.

@@ -98,3 +98,332 @@ D;JEQ
 @SHELL_SETUP_ERROR
 0;JMP
 """
+
+def editor_renderer_source():
+    """Trusted syntax pass over the already-validated copied ATX3 view.
+
+    9905 editor filename identity; 9906 frame payload pointer; 9907 len;
+    9908 trusted return; 9909 result (0 plain,1 classified,2 uncertain
+    bank ownership). 9910 TEXT color multiply scratch. This path is
+    serialized after app event commit, before view raster publication.
+    """
+    return """(EDITOR_LEX_VIEW)
+@9909
+M=0
+@9905
+D=M
+@EDITOR_LEX_RETURN
+D;JEQ
+@9906
+D=M
+@EDITOR_LEX_RETURN
+D;JLT
+@28932
+D=D-A
+@EDITOR_LEX_RETURN
+D;JLT
+@9907
+D=M
+@EDITOR_LEX_RETURN
+D;JLT
+@1024
+D=D-A
+@EDITOR_LEX_RETURN
+D;JGT
+@9906
+D=M
+@32436
+D=A-D
+@9907
+D=D-M
+@EDITOR_LEX_RETURN
+D;JLT
+@9668
+D=M
+@1
+D=D-A
+@EDITOR_LEX_PROFILE_A
+D;JEQ
+D=D-1
+@EDITOR_LEX_RETURN
+D;JNE
+@9673
+D=M
+@EDITOR_LEX_PROFILE
+0;JMP
+(EDITOR_LEX_PROFILE_A)
+@9670
+D=M
+(EDITOR_LEX_PROFILE)
+@9675
+M=D
+@EDITOR_LEX_STAGED
+D=A
+@9676
+M=D
+@SETUP_STAGE
+0;JMP
+(EDITOR_LEX_STAGED)
+@9677
+D=M
+@3
+D=D-A
+@EDITOR_LEX_UNCERTAIN
+D;JEQ
+@9677
+D=M
+@1
+D=D-A
+@EDITOR_LEX_RETURN
+D;JNE
+@9698
+D=M
+@EDITOR_LEX_RETURN
+D;JEQ
+// SETUP_STAGE restores the caller's protected frame bank before return.
+@9906
+D=M
+@9686
+M=D
+@256
+D=A
+@9687
+M=D
+@9907
+D=M
+@9688
+M=D
+@EDITOR_LEX_COPIED
+D=A
+@9689
+M=D
+@SL_COPY
+0;JMP
+(EDITOR_LEX_COPIED)
+@9701
+D=M
+@9759
+M=D
+@100
+D=A
+@9760
+M=D
+@9907
+D=M
+@9761
+M=D
+@EDITOR_LEX_DONE
+D=A
+@9762
+M=D
+@DOCUMENT_LEX
+0;JMP
+(EDITOR_LEX_DONE)
+@9763
+D=M
+@1
+D=D-A
+@EDITOR_LEX_RETURN
+D;JNE
+@9764
+D=M
+@9907
+D=D-M
+@EDITOR_LEX_RETURN
+D;JNE
+@9909
+M=1
+@EDITOR_LEX_RETURN
+0;JMP
+(EDITOR_LEX_UNCERTAIN)
+@2
+D=A
+@9909
+M=D
+(EDITOR_LEX_RETURN)
+@9908
+A=M
+0;JMP
+"""
+
+def editor_identity_patch(s):
+    """Only the verified exact file name EDIT.ATX opts into editor colors."""
+    anchor="(SHELL_APP_BEGIN)\n"
+    assert s.count(anchor)==1
+    code=["@9905","M=0","@93","D=M","@8","D=D-A","@EDITOR_ID_DONE","D;JNE"]
+    for a,word in zip(range(94,98),(0x4445,0x5449,0x412e,0x5854)):
+        code += [f"@{a}","D=M",f"@{word}","D=D-A","@EDITOR_ID_DONE","D;JNE"]
+    code += ["@9905","M=1","(EDITOR_ID_DONE)"]
+    s=s.replace(anchor,anchor+"\n".join(code)+"\n",1)
+    for label in ("SHELL_APP_RESTORE_OK","SHELL_APP_QUARANTINE"):
+        anchor=f"({label})\n";assert s.count(anchor)==1
+        s=s.replace(anchor,anchor+"@9905\nM=0\n@9909\nM=0\n@9912\nM=0\n",1)
+    anchor="(SHELL_APP_SEND_KEY)\n@2803\nM=D\n"
+    assert s.count(anchor)==1
+    s=s.replace(anchor,anchor+"@9912\nM=0\n@2803\nD=M\n@10\nD=D-A\n@EDITOR_KEY_READY\nD;JNE\n@EDITOR_KEY_READY\nD=A\n@9913\nM=D\n@EDITOR_PLAN_PREP\n0;JMP\n(EDITOR_KEY_READY)\n",1)
+    anchor="(SHELL_APP_KEY_DONE)\n";assert s.count(anchor)==1
+    s=s.replace(anchor,anchor+"@9912\nM=0\n",1)
+    return s
+
+def _lex_call(offset,length,caret,ret,bad):
+    return "\n".join([f"@{offset}","D=M","@28932","D=D+A","@9906","M=D",
+        f"@{length}","D=M","@9907","M=D",f"@{caret}","D=M","@9911","M=D",f"@{ret}","D=A","@9908","M=D",
+        "@EDITOR_LEX_VIEW","0;JMP",f"({ret})","@9909","D=M","@2","D=D-A",f"@{bad}","D;JEQ"])+"\n"
+
+def text_color_patch(s):
+    anchor="(A3T_VIEW_RECORD)\n";assert s.count(anchor)==1
+    s=s.replace(anchor,anchor+_lex_call(2946,2947,2945,"A3T_SYNTAX_READY","A3T_BAD"),1)
+    anchor="(A3T_DRAW_ADDR)\n@2952\nM=D\n@2961\nD=M\n@7680\nD=D+A\n@2952"
+    assert s.count(anchor)==1
+    code=["(A3T_DRAW_ADDR)","@2952","M=D","@9909","D=M","@A3T_SYNTAX_PLAIN","D;JEQ",
+          "@2947","D=M","@2954","D=D-M","@5120","A=D+A","D=M","@6760","A=D+A","D=M","@9910","M=D"]
+    code += ["MD=D+M"]*8
+    code += ["@4096","D=D+A","@A3T_SYNTAX_CHAR","0;JMP","(A3T_SYNTAX_PLAIN)","@7680","D=A",
+             "(A3T_SYNTAX_CHAR)","@2961","D=D+M","@2952"]
+    return s.replace(anchor,"\n".join(code),1)
+
+def gui_color_patch(s):
+    anchor="(AG_VIEW_REC)\n";assert s.count(anchor)==1
+    s=s.replace(anchor,anchor+_lex_call(3057,3058,3056,"AG_SYNTAX_READY","AG_BAD"),1)
+    anchor="(AG_VIEW_POSITION)\n";assert s.count(anchor)==1
+    code=["@3025","M=0","@9909","D=M","@AG_SYNTAX_COLOR_DONE","D;JEQ","@3058","D=M","@3062","D=D-M",
+          "@5120","A=D+A","D=M","@6768","A=D+A","D=M","@3025","M=D","(AG_SYNTAX_COLOR_DONE)"]
+    s=s.replace(anchor,anchor+"\n".join(code)+"\n",1)
+    anchor="@AG_TEXT_GLYPH\nD=A\n@3080\nM=D\n@AG_SINGLE";assert s.count(anchor)==1
+    s=s.replace(anchor,"@3025\nM=0\n"+anchor,1)
+    anchor="@3025\nM=0\n@AG_GLYPH_LOADED";assert s.count(anchor)==1
+    return s.replace(anchor,"@AG_GLYPH_LOADED",1)
+
+def editor_plan_source():
+    """Compute one guarded Enter plan before the app event overwrites work RAM.
+
+    9911 last validated view caret, 9912 one-event plan-ready flag,
+    9913 trusted shell continuation. The renderer's immutable source and
+    staged tables remain live until the next serialized app event.
+    """
+    return """(EDITOR_PLAN_PREP)
+@9905
+D=M
+@EDITOR_PLAN_RETURN
+D;JEQ
+@9909
+D=M
+@1
+D=D-A
+@EDITOR_PLAN_RETURN
+D;JNE
+@9698
+D=M
+@EDITOR_PLAN_RETURN
+D;JEQ
+// INDENT_PLAN requires classes for the exact prefix up to the caret.
+@9911
+D=M
+@9761
+M=D
+@EDITOR_PLAN_PREFIX
+D=A
+@9762
+M=D
+@DOCUMENT_LEX
+0;JMP
+(EDITOR_PLAN_PREFIX)
+@9763
+D=M
+@1
+D=D-A
+@EDITOR_PLAN_RETURN
+D;JNE
+@9907
+D=M
+@9809
+M=D
+@9911
+D=M
+@9810
+M=D
+@9703
+D=M
+@9811
+M=D
+@EDITOR_PLAN_DONE
+D=A
+@9812
+M=D
+@INDENT_PLAN
+0;JMP
+(EDITOR_PLAN_DONE)
+@9813
+D=M
+@1
+D=D-A
+@EDITOR_PLAN_RETURN
+D;JNE
+@9912
+M=1
+(EDITOR_PLAN_RETURN)
+@9913
+A=M
+0;JMP
+// SYS40: pop plan field index 0..6, push read-only value. Never
+// expose plan fields outside the current authorized Enter event.
+(EDITOR_SYS_PLAN)
+@EDITOR_SYS_PLAN_POP
+D=A
+@2816
+M=D
+@A3E_POP
+0;JMP
+(EDITOR_SYS_PLAN_POP)
+@2817
+D=M
+@A3E_UI
+D;JLT
+@6
+D=D-A
+@A3E_UI
+D;JGT
+@9912
+D=M
+@EDITOR_SYS_PLAN_ZERO
+D;JEQ
+@2801
+D=M
+@1
+D=D-A
+@EDITOR_SYS_PLAN_ZERO
+D;JNE
+@2803
+D=M
+@10
+D=D-A
+@EDITOR_SYS_PLAN_ZERO
+D;JNE
+@2817
+D=M
+@9813
+A=D+A
+D=M
+@EDITOR_SYS_PLAN_PUSH
+0;JMP
+(EDITOR_SYS_PLAN_ZERO)
+D=0
+(EDITOR_SYS_PLAN_PUSH)
+@2817
+M=D
+@A3E_SYS_KIND_DONE
+D=A
+@2816
+M=D
+@A3E_PUSH
+0;JMP
+"""
+
+def editor_vm_patch(s):
+    """Expand only the experimental resident loader/API to SYS40."""
+    old="(ATX3_CHECK_SYS)\n@2790\nD=M\n@ATX3_BAD\nD;JLT\n@32\nD=D-A\n@ATX3_BAD\nD;JLT\n@7\n"
+    assert s.count(old)==1
+    s=s.replace(old,old.replace("@7\n","@8\n"),1)
+    old="(A3E_SYS)\n"
+    assert s.count(old)==1
+    return s.replace(old,old+"@2811\nD=M\n@40\nD=D-A\n@EDITOR_SYS_PLAN\nD;JEQ\n",1)

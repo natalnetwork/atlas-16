@@ -3994,3 +3994,16 @@ Actual functional guest SETUP command PASS verified AtlasFS two
 valid profiles, bad header/checksum rejection and rollback,
 directory cache, bank restore and unchanged read-only disk,
 4,876,407 cycles. No actual editor UI or physical bank acceptance.
+
+M7-EDIT-COLOR1/ENTER1: final 32,676-word linked ROM actual CPU RTL
+PASS six profiles/20 stage attempts, 992,754 retires, 261,888 reads,
+132,803 writes, 91,728 checks, 6,686 external reads/2,449 writes.
+Host fixture 925,079 instructions/47,760 protected RAM comparisons.
+Verified guest SETUP shell 4,828,915 functional cycles; actual
+syntax render TEXT/GUI exact full cells/raster, correct EDIT.ATX
+identity, no-setup fallback, edit reclassifies, F1/ESC and read-only
+disk, 17,952,058 functional cycles. Smart Enter independent planner
+17 cases/both modes; integrated native guest 36 exact document
+states in BASIC/Python/C/Jack/Hack, TEXT/GUI, exact text/caret and
+unchanged disk, 81,897,897 functional cycles. Functional CPU/device
+model is not full-top RTL or physical FPGA timing qualification.

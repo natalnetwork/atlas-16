@@ -328,7 +328,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         if monitor_symbols:response_code += "\n"+responses((("MON_FORWARD",62,"FORWARD LABEL"),("MON_DEFINED",63,"LABEL DEFINED"),("MON_UNDEFINED",64,"UNDEFINED LABEL"),("MON_UNRESOLVED",65,"UNRESOLVED LABEL"),("MON_DUPLICATE",66,"DUPLICATE LABEL"),("MON_SYMFULL",67,"SYMBOL TABLE FULL")))
         shell_source=(ROOT/"Software/os/shell.asm").read_text()
         if app_gui:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@3000\nM=0\n@3001\nM=0\n",1)
-        if native_editor_services:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@9668\nM=0\n@9678\nM=0\n@9698\nM=0\n",1)
+        if native_editor_services:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@9668\nM=0\n@9678\nM=0\n@9698\nM=0\n@9905\nM=0\n@9909\nM=0\n@9912\nM=0\n",1)
         if monitor_symbols:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@14143\nM=0\n",1)
         if monitor:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@14140\nM=0\n@14141\nM=0\n",1)
         if desktop_font is not None:
@@ -412,7 +412,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 # no caller may regard a previously staged profile as live.
                 anchor="(SHELL_FILE_COMMAND)\n"
                 assert fs_source.count(anchor)==1
-                fs_source=fs_source.replace(anchor,anchor+"@9698\nM=0\n",1)
+                fs_source=fs_source.replace(anchor,anchor+"@9698\nM=0\n@9905\nM=0\n@9909\nM=0\n@9912\nM=0\n",1)
             source += "\n"+fs_source
         if shell_dir:
             dir_high=["@242","M=0"]
@@ -564,20 +564,34 @@ D;JNE
         source += "\n" + interpreter
     if app_text:
         from atlas_atx3_banked import source as app_source
-        source += "\n"+app_source()
-        source += "\n"+(ROOT/"Software/os/atx3_text_render.asm").read_text()
+        app_core=app_source()
+        if native_editor_services:
+            from atlas_editor_resident import editor_vm_patch
+            app_core=editor_vm_patch(app_core)
+        source += "\n"+app_core
+        text_renderer=(ROOT/"Software/os/atx3_text_render.asm").read_text()
+        if native_editor_services:
+            from atlas_editor_resident import text_color_patch,gui_color_patch,editor_identity_patch
+            text_renderer=text_color_patch(text_renderer)
+        source += "\n"+text_renderer
         if app_gui:
             from atlas_atx3_gui_shell import source as gui_shell
             for name in ("atx3_gui_font.asm","atx3_gui_render.asm"):
-                source += "\n"+(ROOT/"Software/os"/name).read_text()
-            source += "\n"+gui_shell(cursor=desktop_cursor)
+                renderer=(ROOT/"Software/os"/name).read_text()
+                if native_editor_services and name=="atx3_gui_render.asm":renderer=gui_color_patch(renderer)
+                source += "\n"+renderer
+            shell_app=gui_shell(cursor=desktop_cursor)
+            if native_editor_services:shell_app=editor_identity_patch(shell_app)
+            source += "\n"+shell_app
         else:source += "\n"+(ROOT/"Software/os/shell_atx3_text.asm").read_text()
     if native_basic:
         for name in ("shell_native_basic.asm","native_basic_control.asm","native_basic_condition.asm","native_basic_line.asm","native_basic_expr.asm"):
             source += "\n"+(ROOT/"Software/os"/name).read_text()
     if native_editor_services:
-        from atlas_editor_resident import resident_source,setup_shell_source
-        source += "\n"+resident_source()+setup_shell_source()
+        from atlas_editor_resident import resident_source,setup_shell_source,editor_renderer_source,editor_plan_source
+        source += "\n"+resident_source()+setup_shell_source()+editor_renderer_source()+editor_plan_source()
+        from atlas_rom_peephole import compact
+        source=compact(source)
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)

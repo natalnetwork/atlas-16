@@ -51,7 +51,7 @@ class Frame:
 def encode(code,flags,text_entry,gui_entry,memory_words,budget):
     return struct.pack("<4s10H",b"ATX3",3,HEADER,len(code),flags,text_entry,gui_entry,memory_words,budget,0,0)+b"".join(struct.pack("<HH",*i) for i in code)
 
-def decode(image):
+def decode(image,*,editor_services=False):
     if not isinstance(image,bytes) or not HEADER<=len(image)<=4096:raise AppError("APP_FORMAT")
     magic,version,header,n,flags,t,g,mem,budget,r0,r1=struct.unpack_from("<4s10H",image)
     if (magic!=b"ATX3" or version!=3 or header!=HEADER or not 1<=n<=MAX_CODE or flags not in (TEXT,GUI,BOTH)
@@ -61,7 +61,7 @@ def decode(image):
     code=tuple(struct.iter_unpack("<HH",image[HEADER:]))
     for op,arg in code:
         if op==1:continue
-        if op==18:valid=32<=arg<=39
+        if op==18:valid=32<=arg<=(40 if editor_services else 39)
         elif op in (13,14):valid=arg<n
         elif op in (15,16):valid=arg<64
         else:valid=op in (*range(2,13),19,20,21) and arg==0
@@ -72,8 +72,9 @@ def _signed(x):return x if x<32768 else x-65536
 def _key(x):return isinstance(x,int) and (x in (8,10,256,257,258,259,260,261,262) or 32<=x<=126)
 
 class AppMachine:
-    def __init__(self,image,mode=None):
-        self.program=decode(image)
+    def __init__(self,image,mode=None,*,editor_services=False):
+        self.program=decode(image,editor_services=editor_services)
+        self.editor_services=editor_services
         self._memory=(0,)*self.program.memory_words;self._locals=(0,)*64
         self.frame=None
         if mode is None:mode=TEXT if self.program.flags&TEXT else GUI
@@ -83,13 +84,19 @@ class AppMachine:
     def key(self,value):
         if not _key(value):raise AppError("APP_EVENT")
         return self._dispatch(self.frame.mode,KEY,value)
+    def key_with_indent(self,plan):
+        """Reference host equivalent of the opt-in read-only Enter event plan."""
+        if not self.editor_services:raise AppError("APP_EVENT")
+        values=(1,plan["start"],plan["end"],int(plan["atEnd"]),plan["oldIndent"],plan["targetIndent"],plan["nextIndent"])
+        if any(not isinstance(x,int) or not 0<=x<=1024 for x in values) or values[5]>256 or values[6]>256:raise AppError("APP_EVENT")
+        return self._dispatch(self.frame.mode,KEY,10,editor_plan=values)
     def action(self,value):
         if self.frame.mode!=GUI or not isinstance(value,int) or value not in {x.action for x in self.frame.buttons}:raise AppError("APP_EVENT")
         return self._dispatch(GUI,ACTION,value)
     def switch(self,mode):
         if mode==self.frame.mode:return self.frame
         return self._dispatch(mode,MODE,0)
-    def _dispatch(self,mode,kind,value):
+    def _dispatch(self,mode,kind,value,editor_plan=None):
         p=self.program
         if mode not in (TEXT,GUI) or not p.flags&mode:raise AppError("APP_MODE")
         pc=p.text_entry if mode==TEXT else p.gui_entry
@@ -123,6 +130,10 @@ class AppMachine:
                 return self.frame
             if op==18:
                 if arg<=34:push({32:kind,33:value,34:mode}[arg])
+                elif arg==40:
+                    index,=popn(1)
+                    if index>6:raise AppError("APP_UI")
+                    push(editor_plan[index] if editor_plan is not None and kind==KEY and value==10 else 0)
                 elif arg==35:
                     if begun:raise AppError("APP_UI")
                     begun=True

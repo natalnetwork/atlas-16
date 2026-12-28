@@ -332,3 +332,30 @@ also exercised MOUNT, SETUP valid BASIC and Python bundles, corrupt
 header rollback, bad sector checksum rejection, DIR and unchanged
 read-only disk: 4,876,407 cycles. These are isolated CPU/synthetic
 bank and functional core results, not full top or physical acceptance.
+
+## Resident UI binding (experimental COLOR1/ENTER1)
+The optional resident editor candidate links with BASIC and GUI in
+32,676 words. Verified SETUP remains the profile selection entry.
+Only the normalized verified EDIT.ATX file gets syntax/indent
+services; another name with identical bytes does not. No committed
+profile or invalid view extent gives plain color fallback. The
+protected frame bank is restored; uncertain restore aborts rendering.
+TEXT uses configured palette indices, GUI uses configured view ink
+only. Labels, buttons and caret retain their original rendering.
+The document source extent is at most 1,024 words.
+
+During a trusted Enter event, the resident lexer classifies the
+prefix ending at the caret and prepares the indentation plan. The
+experimental app syscall SYS40 consumes one selector (0..6) and
+returns one field (ready/status, leading start, leading end, at end,
+old indent, target indent, next indent). Invalid selector rejects
+the call; outside the authorized current Enter plan returns zero.
+The plan readiness is cleared per key and after event. Default
+ATX3 decoders do not admit this extension. EDIT.ATX smart build
+applies a single capacity-checked suffix shift, indentation and
+newline; if the full operation cannot fit it falls back to ordinary
+newline without partial indentation mutation.
+
+Native filename extension lookup, actual file open/save and full
+hardware qualification remain separate milestones. The current
+document is unsaved; no SD writes are performed.

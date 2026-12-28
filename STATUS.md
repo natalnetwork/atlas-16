@@ -2279,3 +2279,18 @@ checks, 24 sectors, 10,779 app reads/5,971 writes,549 timer IRQs,
 14,598,233 retirements,15 commits. This is the previous image,
 not the relocated SDK0.5.1. New 28,282-word compact full-top test
 launched with exact BASIC directory cache guard.
+
+## 2026-12-28 — M7-EDIT-COLOR1 / M7-EDIT-ENTER1
+Experimental linked BASIC/GUI/editor ROM now 32,676 words (92 spare).
+Conservative local peephole compaction recovers 385 words before
+adding actual TEXT/GUI syntax and smart Enter. Syntax colors come
+from the verified resident configuration and exact EDIT.ATX identity;
+other applications and unconfigured editor remain plain. Smart Enter
+uses the resident lexical prefix/indent plan and single atomic
+document mutation in opt-in editor bytecode. Native functional
+guest tests: all six profile chain CPU RTL 91,728 checks; actual
+syntax renderer 17,952,058 cycles; 36 exact document states across
+five languages and view switches, 81,897,897 cycles; read-only disk.
+Standard SDK0.5.1 remains separately qualified. Automatic document
+filename selection, native open/save, real full-top and board
+acceptance, and more ROM capacity remain open.

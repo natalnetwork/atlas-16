@@ -1028,3 +1028,10 @@ Next reclaim further ROM (verified peephole compaction or more
 shared routines), integrate real document identity/ASE1 selection,
 native color rendering and indentation mutation, then checked
 file save. Standard SDK0.5.1 remains separate until tested.
+
+M7-EDIT-COLOR1/ENTER1: actual native TEXT and GUI syntax and atomic
+smart Enter integrated in opt-in 32,676-word ROM. Manual verified
+SETUP currently selects the profile. Next reclaim resident words
+and implement verified filename extension selection, then native
+open/save and user test package. The new editor bytecode service
+is experimental and does not change standard SDK0.5.1.

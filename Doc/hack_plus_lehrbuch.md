@@ -12429,3 +12429,34 @@ abgenommene Hardware ausgegeben werden.
 ---
 
 *Atlas 16 — Ein Computer, der aus Nand2Tetris herauswächst.*
+
+## Technischer Nachtrag: Syntaxfarben und Einrückung im nativen AtlasEdit
+
+Die Syntaxfarbe ist keine Eigenschaft des gespeicherten Zeichens.
+Ein gemeinsamer Lexer weist jedem Zeichen des Dokuments eine Klasse
+zu. Die Textausgabe verbindet das Zeichen mit dem konfigurierten
+Farbindex; die grafische Darstellung nutzt denselben Index als
+Vordergrundfarbe. Damit bleiben beide Ansichten eines Dokuments
+konsistent. Die über AtlasFS geprüfte Setup-Datei bestimmt Schlüsselwörter,
+Kommentare und Farbklassen; ohne gültiges Profil bleibt der Text
+einfarbig. Der native Editor ist an die geprüfte Programmidentität
+gebunden, nicht bloß an zufällig gleich aussehenden Bytecode.
+
+Beim Drücken der Eingabetaste erhält die Anwendung aus dem ROM
+einen Einrückungsplan für den Text bis zum Cursor. Der Plan legt fest,
+welcher Einzug ersetzt wird und wie viele Leerzeichen die neue Zeile
+erhält. Erst wenn der gesamte Vorgang in den vorhandenen Speicher
+passt, verschiebt AtlasEdit den nachfolgenden Text und ändert den
+Einzug zusammen mit dem Zeilenumbruch. Das verhindert halbfertige
+Änderungen in einem fast vollen Puffer. Im experimentellen ABI ist
+dies eine nur lesende Dienstfunktion SYS40 für den aktuellen
+Enter-Vorgang. Die reguläre SDK-Version bleibt unverändert.
+
+Der Funktionssimulator prüfte 36 Dokumentzustände in BASIC, Python,
+C, Jack und Hack-Assembler einschließlich Ansichtswechseln.
+Syntaxfarben wurden gegen unabhängig berechnete Zeichenklassen und
+Pixelbilder verglichen. Ein separater CPU-RTL-Test der residenten
+Profildienste erbrachte 91.728 Prüfungen. Die neue Kandidaten-ROM
+belegt 32.676 von 32.768 Worten. Die automatische Profilauswahl bei
+Dateinamen, Laden und Speichern, vollständige RTL-Integration und
+die Abnahme am realen FPGA sind weiterhin offen.

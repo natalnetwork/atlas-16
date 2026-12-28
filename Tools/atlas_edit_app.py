@@ -5,7 +5,7 @@ from pathlib import Path
 import argparse
 from atlas_app import TEXT,GUI,BOTH,encode,decode
 
-def editor_image(flags=BOTH):
+def editor_image(flags=BOTH,*,smart=False):
     if flags not in (TEXT,GUI,BOTH):raise ValueError("profile")
     ops=[];labels={};fix=[]
     def emit(op,arg=0):ops.append((op,arg))
@@ -42,7 +42,7 @@ def editor_image(flags=BOTH):
     for value,target in ((8,"backspace"),(256,"left"),(257,"right"),(258,"home"),(259,"end"),(260,"delete")):
         load(2);push(value);emit(11);jz("not_"+target);j(target);mark("not_"+target)
     # Insert printable ASCII or newline only, rejected key no change.
-    load(2);push(10);emit(11);jz("printable");j("insert")
+    load(2);push(10);emit(11);jz("printable");j("smart_enter" if smart else "insert")
     mark("printable");load(2);push(32);emit(12);jz("upper");j("render")
     mark("upper");push(126);load(2);emit(12);jz("insert");j("render")
     mark("insert");load(0);push(1024);emit(12);jz("render")
@@ -63,6 +63,53 @@ def editor_image(flags=BOTH):
     mark("right");load(1);load(0);emit(12);jz("render");load(1);push(1);emit(5);store(1);j("render")
     mark("home");push(0);store(1);j("render")
     mark("end");load(0);store(1);j("render")
+    if smart:
+        # SYS40 is only accepted by the opt-in editor-service ROM.
+        # It returns validated immutable Enter-plan fields for this event,
+        # or zeros if no plan is available. All document writes happen in
+        # this one ordinary ATX3 transaction; no partial event sequence.
+        # 11=start,12=oldIndent,13=targetIndent,14=nextIndent,15=atEnd,
+        # 16=indent delta,17=suffix boundary/fill end,18=insertion size.
+        mark("smart_enter");push(0);sys(40);jz("insert")
+        for field,local in ((1,11),(4,12),(5,13),(6,14),(3,15)):
+            push(field);sys(40);store(local)
+        # Defensive checks if the host offers an invalid plan.
+        for local in (11,12,13,14):
+            load(local);push(0);emit(12);jz("smart_nonneg_"+str(local));j("insert");mark("smart_nonneg_"+str(local))
+        for local in (13,14):
+            push(256);load(local);emit(12);jz("smart_bound_"+str(local));j("insert");mark("smart_bound_"+str(local))
+        load(1);load(11);emit(12);jz("smart_start_ok");j("insert")
+        mark("smart_start_ok");load(1);load(11);emit(6);load(12);emit(12);jz("smart_old_ok");j("insert")
+        mark("smart_old_ok");load(15);jz("smart_mid");j("smart_target")
+        mark("smart_mid");load(12);store(13)
+        mark("smart_target");load(13);load(12);emit(6);store(16)
+        # As in the programming preview, insufficient space falls back
+        # to a single newline (or no-op when the buffer is already full).
+        push(1024);load(0);load(16);emit(5);push(1);emit(5);load(14);emit(5);emit(12);jz("smart_capacity_ok");j("insert")
+        mark("smart_capacity_ok");load(16);jz("smart_insert")
+        load(11);load(12);emit(5);store(17)
+        load(16);push(0);emit(12);jz("smart_right");j("smart_left")
+        mark("smart_right");load(0);store(4)
+        mark("smart_right_loop");load(17);load(4);emit(12);jz("smart_fill")
+        load(4);push(1);emit(6);store(4)
+        load(4);load(16);emit(5);load(4);emit(19);emit(20);j("smart_right_loop")
+        mark("smart_left");load(17);store(4)
+        mark("smart_left_loop");load(4);load(0);emit(12);jz("smart_fill")
+        load(4);load(16);emit(5);load(4);emit(19);emit(20)
+        load(4);push(1);emit(5);store(4);j("smart_left_loop")
+        mark("smart_fill");load(11);store(4);load(11);load(13);emit(5);store(17)
+        mark("smart_fill_loop");load(4);load(17);emit(12);jz("smart_adjust")
+        load(4);push(32);emit(20);load(4);push(1);emit(5);store(4);j("smart_fill_loop")
+        mark("smart_adjust");load(0);load(16);emit(5);store(0);load(1);load(16);emit(5);store(1)
+        mark("smart_insert");load(14);push(1);emit(5);store(18);load(0);store(4)
+        mark("smart_insert_loop");load(1);load(4);emit(12);jz("smart_newline")
+        load(4);push(1);emit(6);store(4)
+        load(4);load(18);emit(5);load(4);emit(19);emit(20);j("smart_insert_loop")
+        mark("smart_newline");load(1);push(10);emit(20)
+        load(1);push(1);emit(5);store(4);load(1);load(18);emit(5);store(17)
+        mark("smart_new_spaces");load(4);load(17);emit(12);jz("smart_commit")
+        load(4);push(32);emit(20);load(4);push(1);emit(5);store(4);j("smart_new_spaces")
+        mark("smart_commit");load(0);load(18);emit(5);store(0);load(17);store(1);j("render")
     # Up/down operates on logical lines, not frontend-specific wrapping.
     # Preserve preferred column through runs of vertical movement,
     # including a TEXT<->GUI switch and clipping against shorter lines.
@@ -107,7 +154,7 @@ def editor_image(flags=BOTH):
     mark("publish");sys(39);emit(21)
     for i,t in fix:ops[i]=(ops[i][0],labels[t])
     raw=encode(ops,flags,labels.get("text",65535),labels.get("gui",65535),2048,32767)
-    decode(raw);return raw
+    decode(raw,editor_services=smart);return raw
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("output",type=Path);p.add_argument("--profile",choices=["text","gui","both"],default="both");a=p.parse_args()
-    a.output.write_bytes(editor_image({"text":TEXT,"gui":GUI,"both":BOTH}[a.profile]));print("AtlasEdit ATX3",a.output.stat().st_size,"bytes")
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("output",type=Path);p.add_argument("--profile",choices=["text","gui","both"],default="both");p.add_argument("--smart",action="store_true",help="opt-in native editor plan service required");a=p.parse_args()
+    a.output.write_bytes(editor_image({"text":TEXT,"gui":GUI,"both":BOTH}[a.profile],smart=a.smart));print("AtlasEdit ATX3",a.output.stat().st_size,"bytes")
