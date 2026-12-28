@@ -575,3 +575,11 @@ profile, then implement explicit version selection in the authorized
 launcher with validated boot evidence. Network transfer authentication
 and guest-writeback remain independent steps. While waiting on physical
 fit, continue API/language or graphics work.
+
+M5-API2: first Atlas BASIC 0.1 host grammar/lexer/parser and three
+query intrinsics plus literal PRINT, shared ATX2 target. Next independent
+OS API work: bounded keyboard/console operations or safe file handles
+with explicit capabilities, then language control flow and numeric
+formatting. Atlas C and Jack intrinsic bindings still outstanding;
+native editor/compiler later. Continue real TEXT720/HPS physical
+qualification separately.

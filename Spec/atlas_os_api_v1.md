@@ -3,8 +3,8 @@
 Goal: a single guest application binary interface for Atlas C,
 Atlas BASIC, AtlasPython and Jack. Do not copy the hardware register
 map into each language runtime. The guest OS is the implementation,
-and compilers emit the same bounded service requests. Actual C and
-BASIC compilers are future work. The first Python dialect compiles
+and compilers emit the same bounded service requests. Atlas C and Jack
+compiler bindings are future work. The first BASIC and Python dialects compile
 on a PC/HPS to native guest bytecode; it does not embed CPython.
 
 ## Backward-compatible executable version
@@ -45,7 +45,7 @@ physical test ROM is not replaced or approved by these simulations.
 
 ## Language mapping
 
-| API | AtlasPython 0.1 (working) | Atlas C (target) | Atlas BASIC (target) | Jack (target) |
+| API | AtlasPython 0.1 (working) | Atlas C (target) | Atlas BASIC 0.1 (working) | Jack (target) |
 |---|---|---|---|---|
 | ABI_VERSION | atlasos.abi_version() | atlasos_abi_version() | OSABIVER() | AtlasOS.abiVersion() |
 | OS_VERSION | atlasos.version() | atlasos_version() | OSVERSION() | AtlasOS.version() |
@@ -60,6 +60,11 @@ three API queries and terminal exit(expression). Missing exit returns
 zero. Source bounded to 16 KiB, AST nodes 4096, expression depth 64,
 64 locals, emitted code and output capped. No loops, functions,
 objects or arbitrary calls yet; these are milestones, not promises.
+
+Atlas BASIC has a small independent line-based lexer/parser and emits
+the same ATX2 through the common SDK; see [grammar and limits](atlas_basic_01.md).
+OSABIVER()/OSCAPS() are implemented, with ABIVERSION()/CAPABILITIES() aliases.
+No change to the API service IDs or physical launcher.
 
 ## Further API evolution
 

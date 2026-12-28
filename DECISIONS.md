@@ -426,3 +426,12 @@ Deterministic bytes give deterministic SHA256 filenames; no mutable
 content, not the publisher's identity. Existing catalogue objects must
 be regular, read-only and byte-identical. Linux-only publisher;
 portable snapshot/export remains available to Windows.
+
+### M5-API2 — Atlas BASIC and AtlasPython share a binary contract
+
+Use a distinct line lexer/parser for a bounded word-oriented BASIC
+dialect; no line-number or GFA compatibility promise. Source text stays
+data. Produce the same ATX2 bytecode as the already accepted AtlasPython
+example instead of adding CPU opcodes or native RAM access. First BASIC
+compiler is host-side; editor, loops and a native compiler remain later
+software milestones, not hardware changes.

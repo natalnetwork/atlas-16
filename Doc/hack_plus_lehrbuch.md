@@ -7582,7 +7582,8 @@ dieser interpretiert Anwendungscode in einem abgeschlossenen Format.
 ```mermaid
 flowchart TD
   A["AtlasPython 0.1"] --> B["ATX2 Compiler"]
-  C["Atlas C, BASIC, Jack: geplant"] -.-> B
+  J["Atlas BASIC 0.1"] --> B
+  C["Atlas C, Jack: geplant"] -.-> B
   B --> D["ATX2: PUSH / SYS / HALT"]
   D --> E["AtlasOS: nativer Assembler-Dispatcher"]
   E --> F["Konsolenpuffer"]
@@ -7643,17 +7644,120 @@ exit. Noch keine Schleifen, allgemeinen Funktionen, Python-Objekte
 oder fremde Module. Diese Beschränkung eröffnet den Weg für einen
 späteren eigenen kleinen Compiler oder Interpreter auf dem Atlas16.
 
-### 17.8.2 C, BASIC und Jack (Zielabbildungen)
+### 17.8.2 Atlas BASIC 0.1: der zweite tatsächliche Sprach-Client
+
+Wir beginnen mit einer sehr kleinen, strukturierten, GFA-inspirierten
+BASIC-Syntax ohne Zeilennummern. Das ist noch kein vollständiges GFA
+BASIC und kein direkt auf dem Atlas16 laufender Editor oder Compiler.
+Der [Compiler](../Software/sdk/atlas_basic.py) läuft auf einem modernen
+PC und erzeugt dieselben ATX2-Instruktionen wie AtlasPython.
+Hier ist das tatsächliche Programm [HELLO.BAS](../Software/sdk/HELLO.BAS):
+
+```basic
+PRINT "HELLO ATLAS16"
+LET RESULT = 41 + OSVERSION()
+EXIT RESULT
+```
+
+```mermaid
+flowchart TD
+  A["Quellzeile: LET RESULT = 41 + OSVERSION()"] --> B["Lexer: LET | RESULT | = | 41 | + | OSVERSION | ( | )"]
+  B --> C["Parser: Zuweisung und Ausdruck"]
+  C --> D["Symboltabelle: RESULT -> Slot 0"]
+  C --> E["Stackcode: PUSH 41, SYS 2, ADD"]
+  D --> F["STORE 0"]
+  E --> F
+  F --> G["ATX2-Datei; EXIT RESULT -> LOAD 0, HALT"]
+  G --> H["Native AtlasOS-CPU interpretiert die Worte"]
+```
+
+Der Lexer zerlegt den Text in Namen, Dezimalzahlen, Zeichenketten
+und Satzzeichen. Ein Parser mit rekursivem Abstieg verarbeitet
+die folgenden Regeln. Die Groß-/Kleinschreibung von Kommandos
+und Namen ist unerheblich. Ein Name muss vor dem ersten Lesen
+zugewiesen werden; ein lokaler Slot umfasst ein 16-Bit-Wort.
+
+| Grammatikregel | Bedeutung |
+|---|---|
+| `[LET] name = ausdruck` | Zuweisung, LET optional |
+| `PRINT "Text"` | ASCII-Zeichen und LF in Konsolenpuffer |
+| `EXIT ausdruck` | gibt genau ein Wort zurück |
+| `ausdruck = faktor { (+ oder -) faktor }` | linksassoziative Summe oder Differenz |
+| `faktor = Zahl, Name, (ausdruck), -faktor oder Abfrage` | enge Bindung von Klammern und Minus |
+| `OSVERSION(), OSABIVER(), OSCAPS()` | existierende SYS-Abfragen 2, 1, 3 |
+| `REM Text` oder führendes Apostroph | Kommentar, kein Code |
+
+Die Alternativnamen ABIVERSION() und CAPABILITIES() stehen ebenfalls
+zur Verfügung. Ein Anführungszeichen innerhalb eines String-Literals
+wird mit zwei Anführungszeichen dargestellt. Die exakte
+[Grammatik und Grenzen](../Spec/atlas_basic_01.md)
+definieren auch die Fehlerfälle. Eingaben sind auf 16.384 ASCII-Zeichen
+und 4.096 Tokens beschränkt; 64 lokale Variablen, 48 Verschachtelungsebenen,
+1.020 Bytecode-Instruktionen und 256 Ausgabebytes bleiben feste Grenzen.
+Arithmetik erfolgt modulo 65.536. Unbekannte Syntax und uninitialisierte
+Variablen werden schon beim Übersetzen abgewiesen.
+
+Der Compiler führt die Quelle nicht auf dem PC aus. Er benutzt denselben
+[AtlasProgram-Emitter](../Software/sdk/atlas_os_api.py), der aus
+Sprachelementen Opcode/Operand-Paare erzeugt. Die 14 Zeichen einschließlich
+Zeilenumbruch brauchen 28 Instruktionen. Damit ergibt das Beispiel
+insgesamt 34 Instruktionen und einen 16-Byte-Header, also 152 Byte.
+Seine letzten sechs Instruktionen sehen folgendermaßen aus
+(der erste Wert ist jeweils der Opcode, der zweite der Operand):
+
+| Bytecode-Wörter (hex) | Bedeutung | Stack/Slot danach |
+|---|---|---|
+| 0001 0029 | PUSH 41 | 41 |
+| 0012 0002 | SYS 2, OS-Version | 41, 1 |
+| 0005 0000 | ADD | 42 |
+| 0010 0000 | STORE Slot 0 | leer; Slot 0 = 42 |
+| 000F 0000 | LOAD Slot 0 | 42 |
+| 0000 0000 | HALT | Ergebnis 42 |
+
+Die Wörter werden little-endian abgelegt; PUSH 41 sind die vier Bytes
+`01 00 29 00`. Das ist noch kein Hack-Maschinenwort: Erst der native
+Assembler-Interpreter der AtlasOS-ROM-Fassung liest diese Bytes,
+prüft sie und führt sie mithilfe der Hack-CPU aus. Das äquivalente
+AtlasPython-Programm erzeugt exakt dieselben 152 Byte. Die CPU kann
+also nie aus dem Bytecode heraus erkennen, in welcher der beiden
+Sprachen das Programm geschrieben wurde.
+
+**Experiment:** Entpacke die BASIC-Vorschau, öffne Runtime 0.5.1 und
+lade DEMO.ATLASFS. Nach Start zeigt MOUNT das Laufwerk an,
+DIR die zwei Dateien, TYPE HELLO.BAS den Originalquelltext.
+RUN HELLO.ATX liefert HELLO ATLAS16 und RUN OK 0x002A. Für eigene
+Programme (Python 3.10+ auf PC):
+
+```text
+python3 atlas_basic.py HELLO.BAS HELLO.ATX
+python3 atlasfs.py pack MYDISK.ATLASFS HELLO.ATX=HELLO.ATX
+```
+
+Auf Windows ist `py -3` eine Alternative zu `python3`. Beide
+Werkzeuge schreiben nur neue Ausgabedateien. Im echten Browser wurde
+der vollständige Dateiauswahl-/MOUNT-/DIR-/TYPE-/RUN-Ablauf inklusive
+Vollbild getestet. Auf dem tatsächlichen CPU-RTL wurden die
+BASIC-Beispiele gemeinsam mit den bisherigen ATX1/ATX2-Fällen
+gegen das unabhängige Ergebnis verglichen: 225 Programmläufe,
+1.359.999 ausgeführte Hack-Instruktionen bestanden. Anschließend
+führte das native AtlasOS mit 11.579 ROM-Wörtern das BASIC-Programm
+über den tatsächlichen C-HPS-Loader, Avalon-Sektortransport und
+CPU-RTL aus: 621.702 Prüfungen, sechs Sektoren, exakte Ausgabe,
+Ergebnis 42 und sicheres REVOKE. Das ist noch keine physische
+FPGA-/SD-Freigabe.
+
+### 17.8.3 C und Jack (Zielabbildungen)
 
 Der [Atlas-C-Header](../Software/sdk/atlasos.h) definiert die
 späteren Sprachintrinsics. Ein C-Compiler kann `atlasos_version()`
-direkt in SYS 2 übersetzen; das analoge BASIC `OSVERSION()` und
-Jack `AtlasOS.version()` benutzen denselben Dienst. Die Compiler-
-Anbindung dieser drei Sprachen ist noch nicht implementiert.
+direkt in SYS 2 übersetzen; das analoge BASIC `OSVERSION()` ist
+bereits implementiert, Jack `AtlasOS.version()` ist geplant.
+Die Compiler-Anbindung von C und Jack ist noch nicht implementiert.
 Die gemeinsame [API-Spezifikation](../Spec/atlas_os_api_v1.md)
 unterscheidet die getesteten Dienste und die noch nicht zugewiesenen
-künftigen Funktionen. Die erste AtlasPython-Vorschau enthält ein
-eigenständiges Browser-Runtime-Paket mit dem echten neuen Gast-ROM.
+künftigen Funktionen. Auch Atlas BASIC und AtlasPython sollen
+noch Schleifen, Funktionen, Ein-/Ausgabe, einen Editor und eine
+on-machine Übersetzung erhalten; heute sind es kleine Host-Compiler.
 
 ## 17.9 Ein eigener Textmodus wie bei den klassischen Heimcomputern
 

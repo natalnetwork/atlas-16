@@ -638,3 +638,12 @@ The publisher does not send MMIO, rearm media or select an active image.
 The C service retains its pinned descriptor for the current RUN epoch.
 Trusted configured parent paths, paused source edits and a trusted
 private catalogue are prerequisites, not a hostile-admin security claim.
+
+### M5-API2 — second bounded source-language client
+
+Atlas BASIC 0.1 uses an independent ASCII line lexer and recursive
+descent parser (not Python AST). Case-insensitive local identifiers,
+strict grammar, initialized local slots, word expressions and literal
+PRINT emit the existing AtlasProgram ATX2 operations. Source never
+executes on the host. Existing API IDs, ROM, instruction decoder and
+physical HPS launcher unchanged; GFA-inspired syntax is not compatibility.

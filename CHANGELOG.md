@@ -587,3 +587,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Linux `atlas_exchange.py publish`: pinned regular source inventory, private native catalogue, deterministic SHA256 names, exclusive staging and atomic no-replacement publication; no active image pointer.
 - Existing portable snapshot/export commands and guarded C RUN-epoch binding unchanged. New catalogue tests and native host/RTL fixture exercising a second publication while the original medium remains active.
 - Book §17.7.2 explains why separate source and media versions matter, publication sequence, limitations, and a small reproducible experiment.
+
+### M5-API2 — first working Atlas BASIC 0.1 host compiler
+- Bounded case-insensitive ASCII lexer and recursive-descent grammar: assignment, word expressions, literal PRINT, EXIT, three native API queries.
+- Actual ATX2 compiler via shared SDK, identical HELLO bytes to AtlasPython, new CLI tests and CPU/RTL cases. Updated native C/RTL and offline browser acceptance fixtures.
+- Portable BASIC preview with source, compiler, existing Runtime 0.5.1, AtlasFS tools and demo image. Full BASIC/GFA compatibility, on-machine compiler and board deployment not claimed.
+- System book §17.8.2: token/grammar diagram, stack and word-level bytecode example, runnable workflow.

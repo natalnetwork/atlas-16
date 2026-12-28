@@ -23,7 +23,29 @@ file is overwritten. On the first API-capable AtlasOS ROM, transfer
 HELLO.ATX via the normal AtlasFS snapshot, MOUNT then RUN HELLO.ATX.
 It prints HELLO ATLAS16, calls atlasos.version(), and returns 42.
 
-## Planned Atlas C and Atlas BASIC compiler bindings
+## Working Atlas BASIC 0.1 dialect
+
+This small GFA-inspired structured syntax compiles to exactly the same
+ATX2 bytecode and existing native OS API as AtlasPython. It is not
+GFA BASIC compatible and is not an on-machine interpreter.
+
+    PRINT "HELLO ATLAS16"
+    LET RESULT = 41 + OSVERSION()
+    EXIT RESULT
+
+Build on a modern PC or HPS with Python 3.10+:
+
+    python3 atlas_basic.py HELLO.BAS HELLO.ATX
+
+Keywords/variables are case-insensitive. LET is optional; assignment
+requires a 16-bit integer expression with +, -, unary minus or
+parentheses. PRINT accepts an ASCII literal and appends LF; EXIT
+returns a word. OSVERSION(), OSABIVER() and OSCAPS() map to the same
+three existing native queries; ABIVERSION() and CAPABILITIES() are
+aliases. See the repository Spec/atlas_basic_01.md for the grammar.
+No loops, procedures, numeric PRINT, editor or on-machine compiler yet.
+
+## Planned Atlas C and Jack compiler bindings
 
 The atlasos.h declarations define the target intrinsic signatures.
 They do not yet link against a native compiler runtime. An eventual
@@ -36,14 +58,8 @@ Atlas C example is:
         return 41 + atlasos_version();
     }
 
-An analogous Atlas BASIC target syntax (proposal, not an accepted
-parser grammar yet) is:
-
-    PRINT "HELLO ATLAS16"
-    EXIT 41 + OSVERSION()
-
 Jack's future AtlasOS class will map version(), abiVersion(),
 capabilities(), and putChar(c) to the same SYS service IDs. The
 existing Jack compiler and old native examples do not implement
-these new intrinsics yet. The initial Python dialect is the first
-working source-language client, not a promise of all three compilers.
+these new intrinsics yet. Atlas BASIC and AtlasPython are the first
+working source-language clients; C and Jack mappings remain targets.

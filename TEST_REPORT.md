@@ -2533,3 +2533,34 @@ M5-EXCHANGE2 — content-addressed catalogue / active guest isolation
   All page overviews and new pages reviewed; final revision pixel
   identical on 204 pages, changed p.156 visually checked. PDF SHA256
   899ac4a15f43d8ba9bc922a46d7177619bf420f2a625e19763c3a4fc78e42ffb.
+
+M5-API2 — Atlas BASIC 0.1 compiler through actual CPU and PC runtime
+- Test-first new compiler missing; canonical OSABIVER/OSCAPS query
+  regression failed before aliases were added. Final
+  `python3 Tools/test_atlas_basic.py`: 7 test groups PASS,
+  nine independent successful programs, 29 rejected source forms,
+  case-insensitive local symbols, deterministic equivalent AtlasPython
+  image (152 bytes), implicit return, CLI new output/no overwrite.
+  Python dialect, SDK and API suites: 3/3 tests each PASS.
+- `python3 Tools/test_atlas_program_rtl.py --api`: 225 actual native
+  CPU RTL ATX1/ATX2 cases including nine BASIC-compiled programs,
+  1,359,999 retired Hack instructions PASS. Earlier Icarus constant-select
+  notices, no failures. No altered CPU or interpreter ABI.
+- `python3 Tools/test_ddr_full_host.py --native-basic`: real C loader,
+  ordered sector transport, full CPU and actual native 11,579-word
+  ROM/framebuffer with modeled DDR. 621,702 checks, 565,646 reads,
+  37,920 writes, six sectors, MOUNT=6, TYPE=7, RUN=19 (42), exact old
+  text and program glyphs; image SHA unchanged and revoke PASS.
+  Existing unique-case simulation notices / timer startup warnings.
+- Deterministic preview 8 entries SHA256
+  3df784f551657f19ae614f4c26efb03d1b989bfc81b52c971d0d2f76c869bb4c;
+  extracted actual CLI compiles 34 instructions and rebuilds
+  DEMO.ATLASFS byte-identical. Real Chromium actual delivered
+  Runtime 0.5.1 file input, MOUNT/DIR two files/TYPE HELLO.BAS/
+  RUN HELLO.ATX=42/fullscreen 2x PASS. Verified screenshot.
+  No physical SD/HPS/FPGA claim; no new CPU/host register addresses.
+- Book §17.8.2 pp.158–160: 208 pages, 254 bookmarks, 73 Mermaid,
+  eight figures, 286 repository links, 309 source local links;
+  all page overviews and changed component pages 157–161 visually
+  inspected; no out-of-page text/image bounds or rendering errors.
+  PDF SHA256 1b792c774c1e9af276e66978700dd50367a546f68d06bed90e8631dd5be9fc84.

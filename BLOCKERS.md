@@ -521,3 +521,9 @@ runtime/dependencies, private native filesystem and approved activation
 workflow plus actual full-board fit/boot acceptance. No automatic
 synchronization, authenticated network daemon or guest file writeback
 yet; do not launch physical services from host regression evidence.
+
+M5-API2: first host Atlas BASIC compiler runs in the functional/runtime
+and RTL profiles, no on-machine interpreter/compiler yet. C/Jack
+compiler bindings, BASIC general control flow, numeric formatting,
+interactive input/editor and further OS API capabilities pending.
+Physical 720p/HPS/SD timing and boot acceptance remain independent.

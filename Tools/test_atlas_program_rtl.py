@@ -29,6 +29,12 @@ def main():
         if args.api:
             from test_atlas_os_api import cases as api_cases,faults
             raw_cases += [raw for raw,_,_ in api_cases()]+[raw for raw,_ in faults()]
+            from test_atlas_basic import cases as basic_cases, compile_source
+            for source,value,output in basic_cases():
+                raw=compile_source(source)
+                result=run(raw,api=True)
+                assert (result.value,result.output)==(value,output)
+                raw_cases.append(raw)
         cases=[(raw,len(raw),12) for raw in raw_cases]
         cases += [(b"",n,12) for n in (0,15,4097,32768,65535)]
         cases += [(valid,len(valid),s) for s in (0,9,11,13)]

@@ -316,3 +316,7 @@ M5-EXCHANGE2: no new CPU/HPS addresses or activation command. The
 content-addressed Linux catalogue is a host-filesystem producer only;
 the existing read-only RUN-epoch service and physical whitelist remain
 unchanged. A new snapshot is not a new guest media binding.
+
+M5-API2: Atlas BASIC compiler adds no CPU/HPS register address, opcode
+or SYS service. It emits the existing ATX2 16-bit words and uses the
+same 64 interpreter local slots, stack and output window as AtlasPython.

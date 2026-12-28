@@ -1368,3 +1368,17 @@ Text), RUN HELLO.ATX=42, sechs Sektoren, 619.374 Prüfungen,
 und kontrollierter REVOKE. Kein automatisches Umschalten,
 keine neue physische HPS-Berechtigung, SD/Network-Integration
 und Gast-Writeback weiter offen. Lehrbuch §17.7.2 ergänzt.
+
+M5-API2: Atlas BASIC 0.1 kleiner nativer ATX2-Sprach-Client (Host-
+Compiler), GFA-inspirierte Syntax, kein GFA-kompatibler Interpreter.
+ASCII Lexer, rekursiver Parser und 16-Bit-Ausdrücke, LET/PRINT/EXIT,
+OSVERSION/OSABIVER/OSCAPS und Aliasnamen. HELLO.BAS erzeugt exakt
+dieselben 152 Programmbytes wie AtlasPython: 34 Instruktionen, Ergebnis
+42, keine neue ABI/CPU/ROM-Version. 7 Compiler-Testgruppen, tatsächliche
+CPU-RTL 225 Fälle/1.359.999 Instruktionen, vollständige C/RTL CPU/Loader/
+Sektor-Co-Simulation 11.579 native ROM-Wörter, MOUNT/TYPE/RUN=42,
+621.702 Checks, 565.646 Reads, 37.920 Writes, sechs Sektoren, SHA
+unverändert, REVOKE. Tatsächlicher Chromium mit ausgeliefertem Image
+MOUNT/DIR/TYPE HELLO.BAS/RUN HELLO.ATX und Vollbild PASS.
+Portables BASIC-Paket, Lehrbuch §17.8.2; noch kein integrierter Editor,
+on-machine Compiler, volle BASIC-Funktionalität oder Board-Freigabe.
