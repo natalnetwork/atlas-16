@@ -7,14 +7,20 @@ from atlas_edit_app import editor_image
 from test_atlas_basic_app import COUNTER,compile_app
 from test_atlas_program import image
 from test_atx3_text_render import expected
+from test_atx3_gui_render import raster
+from atlas_atx3_gui_font import encode_font
+from atlas_graphics_font import import_font
+from atlas_app import GUI
 from atlasfs import build_image,parse_image
 from build_atlas_os_boot import build_boot
+from hackasm import first_pass
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("output",type=Path);p.add_argument("--font",required=True,type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("output",type=Path);p.add_argument("--font",required=True,type=Path);p.add_argument("--gui",action="store_true");a=p.parse_args()
     d=a.output.resolve();d.mkdir(parents=True,exist_ok=False)
     edit=editor_image();basic=compile_app(COUNTER)
-    disk=build_image({"EDIT.ATX":edit,"COUNTER.ATX":basic,"BAD.ATX":edit[:-1],"LEGACY.ATX":image([(1,42),(0,0)])})
+    font=import_font(a.font,size=14,codepoints=range(32,127))
+    disk=build_image({"ATLAS.FNT":encode_font(font),"COUNTER.ATX":basic} if a.gui else {"EDIT.ATX":edit,"COUNTER.ATX":basic,"BAD.ATX":edit[:-1],"LEGACY.ATX":image([(1,42),(0,0)])})
     entries={e.name:e for e in parse_image(disk).entries}
     def words(path,data):path.write_text("".join(f"{w:04x}\n" for w in data))
     words(d/"app-disk.hex",struct.unpack(f"<{len(disk)//2}H",disk))
@@ -22,8 +28,11 @@ def main():
     for raw,keys in ((edit,[65,10,66,256]),(basic,[43,45])):
         m=AppMachine(raw,TEXT);cells.extend(expected(m.frame));frame_count+=1
         for key in keys:m.key(key);cells.extend(expected(m.frame));frame_count+=1
-    words(d/"app-cells.hex",cells)
-    meta=build_boot(d,desktop_font=a.font,desktop_pointer=True,desktop_cursor=True,desktop_compact=True,cursor_compact=True,scene_compact=True,shell_compact=True,sound_test=True,monitor_import=True,app_text=True)
+    if a.gui:
+        m=AppMachine(basic,GUI);pixels=raster(m.frame,font);m.action(1);pixels+=raster(m.frame,font);frame_count=2
+        words(d/"app-gui.hex",[(pixels[i]<<8)|pixels[i+1] for i in range(0,len(pixels),2)])
+    else:words(d/"app-cells.hex",cells)
+    meta=build_boot(d,desktop_font=a.font,desktop_pointer=True,desktop_cursor=True,desktop_compact=True,cursor_compact=True,scene_compact=True,shell_compact=True,sound_test=True,monitor_import=True,app_text=True,app_gui=a.gui)
     (d/"app-rom.hex").write_bytes((d/"atlas_boot.hex").read_bytes())
     print(f"Full linked app ROM {meta['rom_words']} words, {len(disk)//512} sectors, {frame_count} expected frames",flush=True)
     tool=ROOT.parent/"toolchain/iverilog/usr";lib=tool/"lib/x86_64-linux-gnu/ivl"
@@ -32,9 +41,10 @@ def main():
     if not cc[0] or not vm[0]:raise SystemExit("Install Icarus Verilog")
     hw=ROOT/"Hardware";exp=hw/"experimental";top="tb_atlas_native_text_app_shell"
     src=[*sorted(x for x in hw.glob("*.sv") if not x.name.startswith("tb_")),*sorted(exp.glob("atlas_*.sv")),exp/(top+".sv")]
-    params=dict(ROM_WORDS=meta["rom_words"],FONT_FILE=f'"{exp/"atlas_native12x21.hex"}"',SECTOR_COUNT=len(disk)//512,FRAME_COUNT=frame_count,
-        EDIT_LBA=entries["EDIT.ATX"].first_lba,EDIT_N=entries["EDIT.ATX"].sectors,BASIC_LBA=entries["COUNTER.ATX"].first_lba,BASIC_N=entries["COUNTER.ATX"].sectors,
-        BAD_LBA=entries["BAD.ATX"].first_lba,BAD_N=entries["BAD.ATX"].sectors,LEGACY_LBA=entries["LEGACY.ATX"].first_lba)
+    params=dict(ROM_WORDS=meta["rom_words"],KEY_POLL_PC=first_pass((d/"atlas_boot.asm").read_text().splitlines())["KEY_POLL"],FONT_FILE=f'"{exp/"atlas_native12x21.hex"}"',SECTOR_COUNT=len(disk)//512,FRAME_COUNT=frame_count,
+        BASIC_LBA=entries["COUNTER.ATX"].first_lba,BASIC_N=entries["COUNTER.ATX"].sectors,GUI_TEST=int(a.gui))
+    if a.gui:params.update(FONT_LBA=entries["ATLAS.FNT"].first_lba,FONT_N=entries["ATLAS.FNT"].sectors)
+    else:params.update(EDIT_LBA=entries["EDIT.ATX"].first_lba,EDIT_N=entries["EDIT.ATX"].sectors,BAD_LBA=entries["BAD.ATX"].first_lba,BAD_N=entries["BAD.ATX"].sectors,LEGACY_LBA=entries["LEGACY.ATX"].first_lba)
     exe=d/"app-shell.vvp"
     subprocess.run(cc+["-g2012","-I",str(hw),"-s",top]+[f"-P{top}.{k}={v}" for k,v in params.items()]+["-o",str(exe),*map(str,src)],check=True)
     subprocess.run(vm+[str(exe)],cwd=d,check=True,timeout=3600)

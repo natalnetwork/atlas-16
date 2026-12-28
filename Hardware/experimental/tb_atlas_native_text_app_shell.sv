@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Full linked ROM, real HPS mailbox sector service, native banked TEXT apps.
-module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atlas_native12x21.hex",POINTER_MODE=1,CURSOR_MODE=1,SECTOR_COUNT=17,FRAME_COUNT=8,EDIT_LBA=11,EDIT_N=5,BASIC_LBA=7,BASIC_N=4,BAD_LBA=2,BAD_N=5,LEGACY_LBA=16);
+module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atlas_native12x21.hex",POINTER_MODE=1,CURSOR_MODE=1,SECTOR_COUNT=17,FRAME_COUNT=8,EDIT_LBA=11,EDIT_N=5,BASIC_LBA=7,BASIC_N=4,BAD_LBA=2,BAD_N=5,LEGACY_LBA=16,GUI_TEST=0,FONT_LBA=2,FONT_N=8,KEY_POLL_PC=0);
  reg clk=0,pix=0;always #10 clk=~clk;always #6.7340067 pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -26,12 +26,18 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
     .HPS_DDR_REQ_ADDR(req_addr),.HPS_DDR_REQ_WDATA(req_wdata),.HPS_DDR_REQ_LEN(req_len),
     .HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready));
 
- localparam APP_BASE=32'hd0000,APP_SIZE=5*4096,BACKUP_BASE=32'hd4000,SPAN=204960;
+ localparam APP_BASE=32'hd0000,APP_SIZE=(GUI_TEST?7:5)*4096,BACKUP_BASE=32'hd4000,SPAN=204960,A_BASE=32'h40000,B_BASE=32'h80000,CURSOR_BASE=32'hc0000;
  reg [15:0] rom[0:ROM_WORDS-1],reset_words[0:8191],app_words[0:APP_SIZE-1];
  reg [15:0] disk[0:SECTOR_COUNT*256-1],expected[0:FRAME_COUNT*3604-1],saved[0:3603];
  integer checks=0,reads=0,boot_writes=0,app_reads=0,app_writes=0,backup_writes=0,backup_reads=0,irq_accepts=0,retired=0;
  integer relative,wa,lane,enabled_count,phase=0,sector_id=1,sector_count=0,frame_count=0;
  integer saved_backups=0,restore_checks=0,app_cells=0,text_commits=0;
+ reg [15:0] gfx_a[0:(GUI_TEST?SPAN:1)-1],gfx_b[0:(GUI_TEST?SPAN:1)-1],cursor_tile[0:127];
+ reg [15:0] gfx_expected[0:(GUI_TEST?FRAME_COUNT*SPAN:1)-1];
+ integer gui_writes=0,gui_reads=0,cursor_writes=0;
+ function automatic logic in_gui(input integer address);
+   in_gui=GUI_TEST&&((address>=A_BASE&&address<A_BASE+SPAN)||(address>=B_BASE&&address<B_BASE+SPAN));
+ endfunction
  task ck(input logic yes,input string message);
    if(yes!==1'b1)$fatal(1,"%s phase=%0d PC=%h state=%h frame=%d sector=%d t=%t",message,phase,dut.cpu_pc,dut.ram_inst.ram[155],frame_count,sector_count,$time);
    else checks=checks+1;
@@ -46,6 +52,9 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
  function automatic [15:0] lookup(input integer address);
    if(address<8192)lookup=reset_words[address];
    else if(address>=APP_BASE&&address<APP_BASE+APP_SIZE)lookup=app_words[address-APP_BASE];
+   else if(GUI_TEST&&address>=A_BASE&&address<A_BASE+SPAN)lookup=gfx_a[address-A_BASE];
+   else if(GUI_TEST&&address>=B_BASE&&address<B_BASE+SPAN)lookup=gfx_b[address-B_BASE];
+   else if(GUI_TEST&&address>=CURSOR_BASE&&address<CURSOR_BASE+128)lookup=cursor_tile[address-CURSOR_BASE];
    else lookup=16'hffff;
  endfunction
  function automatic [15:0] front_cell(input integer i);
@@ -61,7 +70,8 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
        relative=(av_address-27'h0400000)*16;
        if(av_read)begin
          ck(!pending&&!av_write&&av_byteenable==32'hffffffff,"native read protocol");
-         ck(relative<SPAN||(relative>=APP_BASE&&relative<APP_BASE+APP_SIZE),"only reset/video or reserved app reads");
+         ck(relative<SPAN||(relative>=APP_BASE&&relative<APP_BASE+APP_SIZE)||in_gui(relative)||(GUI_TEST&&relative>=CURSOR_BASE&&relative<CURSOR_BASE+128),"only reset/video or reserved app reads");
+         if(in_gui(relative))gui_reads<=gui_reads+1;
          if(relative>=APP_BASE)app_reads<=app_reads+1;
          for(integer j=0;j<16;j=j+1)pending_data[j*16+:16]=lookup(relative+j);
          pending<=1;reads<=reads+1;
@@ -72,10 +82,17 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
          ck(enabled_count==1,"one native word");
          wa=relative+lane;
          if(phase==0)begin ck(wa<8192,"boot scratch writes only");reset_words[wa]<=av_writedata[lane*16+:16];boot_writes<=boot_writes+1;end
-         else begin
+         else if(in_gui(wa))begin
+           ck(dut.vga_active_base!=(wa>=B_BASE?B_BASE:A_BASE),"only draw to inactive GUI surface");
+           if(wa>=B_BASE)gfx_b[wa-B_BASE]<=av_writedata[lane*16+:16];else gfx_a[wa-A_BASE]<=av_writedata[lane*16+:16];
+           gui_writes<=gui_writes+1;
+         end else if(GUI_TEST&&wa>=CURSOR_BASE&&wa<CURSOR_BASE+128)begin
+           ck(dut.spr_inst.flags[3:0]==0,"cursor shape writes hidden");
+           cursor_tile[wa-CURSOR_BASE]<=av_writedata[lane*16+:16];cursor_writes<=cursor_writes+1;
+         end else begin
            ck(wa>=APP_BASE&&wa<APP_BASE+APP_SIZE,"bounded app write");
            app_words[wa-APP_BASE]<=av_writedata[lane*16+:16];app_writes<=app_writes+1;
-           if(wa>=BACKUP_BASE)begin
+           if(wa>=BACKUP_BASE&&wa<BACKUP_BASE+4096)begin
              ck(wa-BACKUP_BASE<3604,"backup body bounds");
              ck(av_writedata[lane*16+:16]===dut.ram_inst.ram[10000+wa-BACKUP_BASE],"backup exact source");
              backup_writes<=backup_writes+1;
@@ -94,15 +111,15 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
      // Check ownership at CPU bank request boundary, not inferred from
      // delayed backing-line response. No hidden suppressed active writes.
      if(dut.bank_req_valid&&dut.bank_req_ready&&dut.bank_req_addr[15:12]==7&&dut.bank_window.bank_index>=208)begin
-       ck(phase!=0&&dut.bank_window.bank_index<=212,"app window bank range");
+       ck(phase!=0&&dut.bank_window.bank_index<=(GUI_TEST?214:212),"app window bank range");
        if(dut.bank_req_write)begin
          ck(!dut.bank_window.write_protect,"app write not suppressed");
          ck(dut.bank_window.bank_index==209-dut.ram_inst.ram[2806]||
             dut.bank_window.bank_index==211-dut.ram_inst.ram[2806]||
-            dut.bank_window.bank_index==212,"inactive state/frame or backup write");
+            dut.bank_window.bank_index==212||(GUI_TEST&&dut.bank_window.bank_index>=213&&(dut.ram_inst.ram[3000]!=1||dut.bank_window.bank_index!=213+dut.ram_inst.ram[3001])),"inactive state/frame, font or backup write");
        end else begin
          if(dut.bank_window.bank_index==208+dut.ram_inst.ram[2806]||
-            dut.bank_window.bank_index==210+dut.ram_inst.ram[2806])
+            dut.bank_window.bank_index==210+dut.ram_inst.ram[2806]||(GUI_TEST&&dut.ram_inst.ram[3000]==1&&dut.bank_window.bank_index==213+dut.ram_inst.ram[3001]))
            ck(dut.bank_window.write_protect,"active read only");
          if(dut.bank_window.bank_index==212)begin
            ck(dut.bank_req_addr[11:0]<3604,"backup aperture bounds");
@@ -166,6 +183,29 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
      $display("native app frame %0d complete, %0d checks",frame_count,checks);$fflush();
    end
  endtask
+ task gui_frame;
+   begin
+     wait(dut.ram_inst.ram[155]===14&&dut.native_display.path.active_mode&&!dut.native_display.path.mode_busy);#1;
+     ck(dut.ram_inst.ram[2804]===1&&dut.ram_inst.ram[2805]===2&&dut.ram_inst.ram[13744]===0,"native GUI event presented");
+     ck(dut.vga_active_base==A_BASE||dut.vga_active_base==B_BASE,"known native GUI front");
+     for(integer i=0;i<SPAN;i=i+1)begin
+       ck((dut.vga_active_base==A_BASE?gfx_a[i]:gfx_b[i])===gfx_expected[frame_count*SPAN+i],"actual complete GUI framebuffer");
+       app_cells=app_cells+1;
+     end
+     frame_count=frame_count+1;
+     $display("native GUI frame %0d complete, %0d checks",frame_count,checks);$fflush();
+   end
+ endtask
+ task pointer_event(input[9:0] x,input[8:0] y,input[3:0] buttons);
+   reg[15:0] seq;
+   begin
+     host_write(14,{8'ha6,1'b1,buttons,y,x});seq=dut.hps_mouse_meta;
+     wait(dut.ram_inst.ram[14061]===seq);#1;
+     // Wait for input state machine to complete, or for an accepted
+     // click to dispatch the next native event.
+     wait(dut.cpu_pc===15'(KEY_POLL_PC));#1;
+   end
+ endtask
  task backup_snapshot;
    begin
      ck(backup_writes==(saved_backups+1)*3604,"exactly one full backup per successful launch");
@@ -194,7 +234,9 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
  endtask
  integer prev,writes_before;
  initial begin
-   $readmemh("app-rom.hex",rom);$readmemh("app-disk.hex",disk);$readmemh("app-cells.hex",expected);
+   $readmemh("app-rom.hex",rom);$readmemh("app-disk.hex",disk);if(GUI_TEST)$readmemh("app-gui.hex",gfx_expected);else $readmemh("app-cells.hex",expected);
+   if(GUI_TEST)for(integer i=0;i<SPAN;i=i+1)begin gfx_a[i]=16'hdead;gfx_b[i]=16'hdead;end
+   for(integer i=0;i<128;i=i+1)cursor_tile[i]=16'hdead;
    for(integer i=0;i<8192;i=i+1)reset_words[i]=16'hf00d;
    for(integer i=0;i<APP_SIZE;i=i+1)app_words[i]=16'hdead;
    for(integer i=0;i<16384;i=i+1)dut.ram_inst.ram[i]=16'hf00d;
@@ -207,6 +249,20 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
    prev=dut.ram_inst.ram[187];command("MOUNT");feed(0,0);feed(1,0);shell_done(6,prev);
    ck(dut.ram_inst.ram[189]===1,"mounted");
    $display("native app shell mounted");$fflush();
+   if(GUI_TEST)begin
+     prev=dut.ram_inst.ram[187];command("FONT ATLAS.FNT");feed(1,0);
+     for(integer i=0;i<FONT_N;i=i+1)feed(FONT_LBA+i,0);
+     shell_done(70,prev);
+     ck(dut.ram_inst.ram[3000]===1&&dut.ram_inst.ram[3001]===0,"native AFN1 published");
+     $display("native font resource loaded");$fflush();
+     prev=dut.ram_inst.ram[187];command("RUNGUI COUNTER.ATX");feed(1,0);
+     for(integer i=0;i<BASIC_N;i=i+1)feed(BASIC_LBA+i,0);
+     gui_frame();backup_snapshot();
+     pointer_event(40,45,0);pointer_event(40,45,1);pointer_event(40,45,0);
+     gui_frame();ck(dut.ram_inst.ram[2803]===1,"real button action");
+     app_exit(prev);
+     ck(frame_count==FRAME_COUNT&&gui_writes>=2*SPAN&&gui_reads>0&&cursor_writes==128&&irq_accepts>0,"GUI scanout/cursor/IRQ exercised");
+   end else begin
    prev=dut.ram_inst.ram[187];command("RUN EDIT.ATX");feed(1,0);
    for(integer i=0;i<EDIT_N;i=i+1)feed(EDIT_LBA+i,0);
    app_frame();backup_snapshot();
@@ -225,9 +281,10 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
    prev=dut.ram_inst.ram[187];command("RUN COUNTER.ATX");feed(1,0);
    for(integer i=0;i<BASIC_N;i=i+1)feed(BASIC_LBA+i,i==0);
    shell_done(13,prev);ck(dut.ram_inst.ram[189]===0&&app_writes==writes_before,"bad checksum rejected before launch");
+   end
    ck(frame_count==FRAME_COUNT&&irq_accepts>0&&app_reads>0&&app_writes>0,"full app fixture covered");
    @(negedge clk);quiesce_request=1;wait(quiescent);#1;ck(!enabled,"protected revoke");
-   $display("PASS actual AtlasOS native app shell %0d checks, %0d frames %0d cell checks, %0d restore checks, %0d sectors, %0d app reads %0d app writes, %0d timer IRQs %0d retire, %0d commits",checks,frame_count,app_cells,restore_checks,sector_count,app_reads,app_writes,irq_accepts,retired,text_commits);
+   $display("PASS actual AtlasOS native app shell profile GUI=%d %0d checks, %0d frames %0d cell checks, %0d restore checks, %0d sectors, %0d app reads %0d app writes, %0d timer IRQs %0d retire, %0d commits",GUI_TEST,checks,frame_count,app_cells,restore_checks,sector_count,app_reads,app_writes,irq_accepts,retired,text_commits);
    $finish;
  end
  initial begin #1200000000;$fatal(1,"native app shell timeout phase=%d frame=%d sector=%d",phase,frame_count,sector_count);end

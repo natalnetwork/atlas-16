@@ -834,3 +834,10 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   ESC. Exact real-ROM Runtime 0.10 / native app SDK 0.4.
 - System book 17.11 explains bank ownership, widgets, font masks
   and actual BASIC/editor workflow; new 259-page PDF.
+
+- M5-APP3c actual combined TEXT lifecycle RTL 44,743,691 checks
+  completed; extended actual full-top native GUI fixture.
+- M6n protected relative admin and packet MMIO adapters plus real
+  three-clock NIC binding; coherent view, exact ACK/retirement,
+  independent fences and fail-closed loss/recovery, functional tests
+  and register specifications. Physical binding still open.

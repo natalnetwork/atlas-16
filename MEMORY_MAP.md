@@ -547,3 +547,12 @@ M5-APP3d candidate font A/B banks 213/214, external words
 3002..3018 font load, 3020..3035 glyph ABI/metrics, 3040..3095
 GUI draw/geometry scratch, 3100..3102 mode wait/hit fault.
 Shell state16 bounded GUI-to-TEXT acknowledged transition.
+
+### M6n host-only relative NE2000 register windows
+The admin and ordinary packet adapters each expose six-bit **word**
+offsets (not guest NE2000 ports, not a physical HPS base address).
+Register controls and frozen multiword views are specified in
+`Spec/atlas_ne2000_admin_mmio_v1.md` and
+`Spec/atlas_ne2000_packet_mmio_v1.md`. These windows remain
+unallocated in physical HPS address space until protected bridge,
+lease provisioning and reset evidence are defined.

@@ -3782,3 +3782,31 @@ digest, actual own compiled 62-instruction BOTH application
 mounted via new AtlasFS image, FONT/RUNGUI/F1/ESC, no overwrite,
 logical BEEP and monitor PASS. New 259-page PDF 290 bookmarks,
 522 links, 94 Mermaid and actual native GUI screenshot.
+
+M5-APP3c long combined native TEXT shell RTL completed:
+PASS 44,743,691 checks / 8 frames / 57,664 exact cell comparisons /
+1,060 restore checks / 26 sectors / 24,649 app reads / 18,900 app
+writes / 382 timer IRQs / 10,283,458 retires / 21 commits. Full real
+ROM 28,430 words, HPS mailbox, AtlasFS, native editor and counter,
+malformed/legacy/checksum rejection and text-plane restoration.
+M5-APP3d GUI full top fixture extended to load actual font resource,
+RUNGUI, button/pointer and ESC. Compiled and actual MOUNT/FONT
+observed; final GUI RTL run still pending, not claimed PASS.
+
+M6n protected relative MMIO: `test_ne2000_admin_mmio.py`,
+`test_ne2000_admin_mmio_frontend.py`, `test_ne2000_packet_mmio.py`,
+`test_ne2000_mmio_frontend.py`. Isolated administrative owner
+17,089 compares, 3,540 bus requests/3,538 replies, 67 actual wire
+takes/replies, 18 mutants; actual admin NIC 132,079 compares,
+1,514 TX bytes, RX/FCS, complete 16 KiB SRAM, 424,620 wire checks,
+14 exact allocations and retirements, eight mutants. Isolated
+packet adapter 8,905 checks, 69 takes/66 releases, 22 mutants.
+Dual actual NIC 228,753 checks, 1,636 ordinary ops/8 admin ops,
+56,414 ordinary and 816 admin bus transfers, 1,635 takes/1,634
+releases, one intentional loss, 60 TX bytes and one RX/FCS,
+whole NIC SRAM scan. Final byte/COMMIT failed at 2,048-cycle
+source idle fixture, passes at explicitly selected 16,384-cycle
+budget. No on-board timing, real Linux or ETH0 throughput claim.
+All four relative-MMIO hierarchies passed generic Yosys synthesis
+(no latches, undriven nets or combinational SCCs); dual wrapper
+rejected seven independently injected binding defects.

@@ -953,3 +953,17 @@ run, then actual GUI font/renderer/pointer RTL acceptance, optimize
 repaint bandwidth and unified full fit; implement app writeback,
 native editor language service and on-target BASIC. Keep V1.0
 board acceptance separate; no claim that M10 is completed.
+
+M5-APP3c full compact native TEXT application/AtlasFS/keyboard
+RTL gate passed (44,743,691 checks). GUI actual font/pointer/frame
+RTL fixture in progress, not yet accepted. Next M7 native writeback
+and language-service hooks; extend documented BASIC 1.0 and move
+interpreter/compiler onto guest. Maintain a separate physical V1.0
+acceptance matrix and existing SDK 0.4 package.
+
+M6n protected relative MMIO: isolated admin and ordinary adapters
+and dual composed actual NIC pass. Next host service codec and
+mock driver, then trusted lease/session provisioner and physical
+Avalon binding; explicit Linux latency/watchdog budget, guest network
+stack and ETH0 qualification still required. No absolute address
+allocation or live board operations at this stage.

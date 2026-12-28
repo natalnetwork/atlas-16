@@ -760,3 +760,13 @@ input routing and geometry stay ROM-resident. Choose deterministic
 whole-glyph clip and full backframe redraw first; optimize after
 correctness and real hardware performance measurements. No new
 RTL/MMIO needed for the logical GUI candidate.
+
+M6n: separate protected ordinary/admin ingress ports; do not make
+reading a mailbox consume it. Exact ACK after full coherent readout
+keeps actual drain semantics valid across service loss, ordinary
+STOP and replacement. Do not equate transport loss with external
+Ethernet side-effect cancellation. Use trusted greater accepted
+session for local recovery; no auto-replay. Keep physical base
+addresses unassigned until authorization, CDC and measured service
+latency are validated. MMIO multiword exchange needs explicit
+RX final-byte/COMMIT idle-budget analysis.

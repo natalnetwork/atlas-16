@@ -842,3 +842,14 @@ Native GUI full RTL timing/DDR/physical fit, damage redraw,
 app file writeback and native IDE/compiler remain open. Full
 TEXT RTL actual top run passed MOUNT and five frames so far,
 not yet completed; browser is functional not hardware.
+
+M6n update: relative protected admin/ordinary MMIO implemented in
+isolated and composed actual RTL; no physical access path yet.
+Remaining: trusted boot lifetime/session/lease provisioner, independent
+fence and CDC evidence, host bus codec/service, actual Avalon/bridge
+address and reset binding, and measured Linux latency/ETH0. The
+raw-envelope timeout budget cannot be assumed adequate for multiword
+MMIO; 2,048-cycle stress fixture failed last-byte commit, explicit
+16,384-cycle budget passed. Do not use board or network until verified.
+M5-APP3c full TEXT RTL completed; native GUI full top still pending and
+physical native 720p plus complete system timing acceptance remains open.

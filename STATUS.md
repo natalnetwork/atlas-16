@@ -2125,3 +2125,27 @@ SDK 0.4 tested, including own compiled BOTH application from a
 separate verified disk. No on-target compiler/native IDE or
 physical acceptance. Text full-top RTL run in progress, first
 five complete frames checked at this checkpoint.
+
+## 2026-12-28 — M5-APP3c RTL / M6n protected relative MMIO
+The previously long-running compact native TEXT application test
+finished: 44,743,691 actual RTL checks, eight full frames (57,664
+cell checks), 1,060 restore checks, 26 sectors, 24,649 app reads,
+18,900 app writes, 382 timer IRQs, 10,283,458 retired instructions,
+21 commits. Real 28,430-word ROM, MOUNT/RUN, editor/counter, malformed
+and legacy application handling, checksum failure, and shell restore.
+The separate 31,468-word native GUI full RTL test is underway:
+actual MOUNT and FONT resource load observed, later frame/input and
+restore results pending. No new physical board acceptance.
+
+NE2000: two isolated protected register adapters and their actual
+retained three-clock NIC composition pass functional simulation:
+admin 17,089; actual admin+NIC 132,079; packet 8,905; dual actual
+NIC 228,753 comparisons. Separate protected leases and clock domains,
+coherent readout, exact ownership/retirement, held reply delays STOP,
+loss is ambiguous (no invented ACK), trusted greater-session recovery.
+Generic synthesis and mutation results recorded in TEST_REPORT.
+No physical bridge, authorized HPS provisioning, ETH0 packet send
+or actual Ethernet acceptance. Need portable transport-service
+driver, real clock-domain provisioning and measured idle budget,
+bridge integration, then safe physical validation. SDK 0.4 test
+checklist remains the user-facing consolidated package.

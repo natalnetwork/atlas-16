@@ -1025,3 +1025,17 @@ bounds, last button wins, view overlays. Coherent mouse state
 cancels drag/gaps and dispatches native ACTION after release.
 F1 dispatches genuine MODE for BOTH, preserves same app state;
 ESC acknowledges TEXT before shell transcript restoration.
+
+### Protected NE2000 relative host endpoints (M6n)
+Two independent 32-bit word-relative register ports: retained
+administrative owner in a_clk and ordinary packet envelope in h_clk.
+Each stages complete immutable requests, captures a coherent snapshot
+and consumes a reply only through an exact retirement/ACK. Holding
+the ordinary mailbox result is observable by the real supervisor:
+normal STOP cannot falsely finish. Hardware loss can erase a
+transport result, recorded locally as LOST; only actual greater
+session authority and observed empty mailbox allow bookkeeping
+recovery. The wrapper does not implement external proof or raw
+bridge authorization. No absolute MMIO map. See
+`Spec/atlas_ne2000_admin_mmio_v1.md` and
+`Spec/atlas_ne2000_packet_mmio_v1.md`.
