@@ -3511,3 +3511,22 @@ or latches. Initial fixture reset held across all three
 clocks to avoid uninitialized simulation at first admin edge.
 Existing Icarus rx_plan sensitivity warning unchanged.
 No actual physical reset/STA/HPS/ETH0 qualification.
+
+M6n2d6d `Tools/test_ne2000_three_clock_inventory.py --mutations
+--inventory three-clock-inventory.json --yosys yosys`: 971
+functional registered crossings (961 data + 10 control),
+ten separate reset_q sink entries, primary loss same sink
+set, both only via exact mailbox_reset; six release chains,
+51 explicit nonclock/nonroot-reset port domains, eleven
+ordinary output mask groups. Nine deliberate structural
+defects rejected. Synthetic three-clock Tcl fixture: exact
+ten control cuts and 4 × 3 bundle constraints, all endpoint
+and clock identities preflight, nine invalid cases rejected
+before any timing call. Unchanged ordinary-only fixture:
+six controls/two bundles and eight bad cases passed again.
+No real STA, resets or board timing verified.
+Unmodified actual three-clock RTL regression passed again:
+126,863 functional checks, 24,987 ordinary ops, 41 admin ops,
+1,585 keyed verdicts, 1,514 TX bytes, RX/FCS and full SRAM scan,
+306,119 privileged wire samples; 961 ordered bundled bits,
+ten exact synchronization chains, four memories and zero SCC/latches.

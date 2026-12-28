@@ -1986,3 +1986,12 @@ fresh peer proof recover safely. 126,863 functional checks,
 41 admin ops, six integration defects rejected, 961 data
 bits and ten synchronizer chains verified generically.
 Physical binding/clock inventory remains open.
+
+M6n2d6d generic three-clock CDC inventory: exact 971 functional
+registered crossings (961 bundled data + 10 control), separate
+10 ordinary-reset sink entries from reset_q and loss through
+mailbox_reset, six release chains and exact port ownership.
+Nine structural defects rejected; review-only TimeQuest
+candidate preflights all endpoints and three distinct clocks,
+22 synthetic constraint calls and nine bad cases rejected.
+No physical reset timing or actual STA yet.

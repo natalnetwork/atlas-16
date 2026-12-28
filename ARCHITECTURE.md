@@ -956,3 +956,11 @@ Trusted admin uses a_clk, ordinary data h_clk, NIC/guest clk.
 Epoch query is keyed STALE snapshot, not raw epoch bus.
 Ordinary reset cannot reset admin transport nor real TX
 pending ticket. See `Spec/atlas_ne2000_three_clock_frontend_v1.md`.
+
+M6n2d6d exact generic three-clock audit: 961 data + ten
+control functional paths; ten separate reset-related generic
+sink entries via ordinary mailbox_reset. Six local release
+chains, 51 nonclock/nonroot-reset port domains; no foreign
+raw output except intentional ordinary reset mask. Review-only
+candidate has ten scalar cuts and four full data budgets.
+See `Spec/atlas_ne2000_three_clock_timing_candidate_v1.md`.

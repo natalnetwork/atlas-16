@@ -833,3 +833,10 @@ profile (expected 961 data + ten control paths), establish
 review-only timing candidate for actual three-clock hierarchy;
 then trusted peer-loss/reset and service lifetime design,
 actual HPS register adapter and physical acceptance.
+
+M6n2d6d complete generic three-clock crossing and reset
+inventory, review-only timing candidate. Next update technical
+book block for supervisor/admin CDC and three-clock evidence;
+then trusted physical peer loss/reset and admin service
+monotonic-ID/restart reconciliation contract, HPS adapter,
+post-fit timing/ETH0 acceptance.

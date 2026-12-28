@@ -491,3 +491,7 @@ M6n2d6c2 actual three-clock profile exposes logical request/
 reply ports only. No physical HPS address or new guest
 MMIO allocation. Admin epoch discovery crosses the mailbox,
 not a raw status bus.
+
+M6n2d6d generic crossing inventory and review-only timing
+candidate add no physical address or guest port. The three
+clock objects and actual HPS mapping remain unassigned.

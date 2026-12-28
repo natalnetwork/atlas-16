@@ -798,3 +798,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M6n2d6c2: actual three-clock supervised NIC, full packet
   fixture with independent administrative response, queued
   stale command and real retained-ticket recovery.
+
+- M6n2d6d: exact generic three-clock CDC and reset audit,
+  optional per-path JSON export, review-only timing candidate
+  and synthetic command/collection fixture.

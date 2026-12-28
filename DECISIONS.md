@@ -697,3 +697,11 @@ admin bypass; separate trusted admin source and ordinary
 host clocks. Use explicit epoch discovery and immutable
 keyed responses, not unsynchronized NIC status. Preserve
 packet and admin ownership semantics across ordinary loss.
+
+M6n2d6d: distinguish 971 functional crossings from intentional
+ordinary reset fanout (ten generic sequential-input sink
+entries, shared EN/ARST counted once). Prove reset_q/loss
+cannot bypass the reset net and admin reset remains separate.
+No broad clock or reset cut; preflight exact endpoints/clock
+identity and all six reset release chains. Physical reset
+pulse, recovery/removal and mask timing remain review gates.

@@ -745,3 +745,11 @@ Target-specific crossing inventory, full clock/reset timing,
 actual trusted peer loss/reset source, admin-only service
 restart and durable ID, HPS adapter and physical network
 acceptance open. No physical address or board fit claimed.
+
+M6n2d6d generic inventory and review-only candidate complete.
+Actual post-fit hierarchy, distinct real clocks, per-bit
+setup/uncertainty, skew and delay, six release chains and ten
+ordinary reset sink groups require separate physical review.
+No reset fanout exception applied. Genuine peer reset/loss
+source, durable admin ID and service-restart reconciliation,
+actual HPS/ETH0 still open.
