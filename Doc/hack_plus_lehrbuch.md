@@ -10912,6 +10912,339 @@ vertrauenswürdiger Supervisor und eine echte Ethernet-
 Verbindung. Keine dieser Abnahmeprüfungen wird durch
 einen erfolgreichen digitalen Test ersetzt.
 
+#### 18.3.14f Eine eigene Verwaltung für den Netzwerkcontroller
+
+Bis hierher kann ein Rechner auf der Host-Seite die
+NE2000-Paketdaten austauschen. Aber wer darf eine Verbindung
+öffnen, stoppen oder nach einem Fehler wieder freigeben?
+Bei einem historischen PC war die Zuständigkeit für den
+Netzwerkadapter eine Aufgabe des Treibers und der
+Betriebssystemumgebung. Im Atlas16 kommen unabhängige
+Taktbereiche und ein möglicher Ausfall des Host-Dienstes hinzu.
+Deshalb trennen wir den gewöhnlichen Paketverkehr von einer
+privilegierten Verwaltung. Ein Gastprogramm auf der Hack+-CPU
+erhält keine neuen Verwaltungsbefehle über die NE2000-I/O-Ports.
+
+Der [Supervisor](../Spec/atlas_ne2000_supervisor_v1.md) ist
+zunächst ein Schaltwerk im NIC-Takt. In einem Register steht
+die aktuelle **Epoche** (Gültigkeitsgeneration), in einem
+anderen die bisher größte akzeptierte Befehlsnummer (ID).
+Beide sind 64 Bit breit. Im Gegensatz zum 16-Bit-Datenwort der
+CPU sind dies Identifikatoren, keine Adressen des Gast-RAM.
+Ein gleicher oder kleinerer Befehlszähler ist niemals ein
+neuer Befehl. Auch ein syntaktisch gültiger, aber fachlich
+abgelehnter neuer Befehl verbraucht seine Nummer. Die Epoche
+beginnt bei 1. Eine neu erkannte Verlustflanke sowie ein
+erfolgreicher RESET oder REVOKE machen die alte Epoche
+ungültig. Der ID-Zähler bleibt dabei erhalten. Ist die
+Epoche bei lauter Einsen angekommen, führt die nächste
+Invalidierung zur Sperre bis zum koordinierten Systemreset,
+nicht zum Überlauf auf eine wiederverwendete Generation.
+
+| Opcode / Befehl | Argument und Wirkung |
+|---|---|
+| 0 / STATUS | 0; Zustand abfragen |
+| 1 / STOP | 0; keine neuen normalen Angebote zulassen |
+| 2 / REVOKE | 0; nur gestoppt, vollständig geleert und aktiv: Sitzung widerrufen |
+| 3 / RESET | 0; gewöhnlichen Transport zurücksetzen und stoppen |
+| 4 / ABORT | exaktes, tatsächlich offenes Ticket; nur inaktiv, gestoppt, mit frischem externem Beweis und tatsächlicher Annahme |
+| 5 / OPEN | neue, größere Sitzungsnummer; nur inaktiv, vollständig geleert, gestoppt, mit frischem Beweis und tatsächlicher Annahme |
+| 6 / RUN | 0; aktiven gestoppten Transport wieder freigeben |
+| 7 / frei | Reserviert; Ablehnung |
+
+Die Antwort trägt den vollständigen Schlüssel aus Epoche, ID,
+Opcode und Argument. Ergebnis 0 heißt angenommen (OK),
+1 abgelehnt (REFUSED), 2 veraltet (STALE); 3 ist reserviert.
+Ein veralteter Schlüssel löst keine Wirkung aus. STATUS mit
+Epoche=0, ID=0, Argument=0 liefert bewusst STALE mit der
+aktuellen Epoche und einem Zustandsschnappschuss. So erfährt
+der Verwaltungsdienst die Epoche ohne einen unsicheren
+asynchronen Mehrbitbus und ohne die höchste ID zu verändern.
+Eine verlorene Befehls-ID lässt sich daraus nicht rekonstruieren.
+
+Die acht Statusbits in der Antwort sind von MSB zu LSB:
+Erschöpfung der Epoche, Verlust, gültiger Reset-Beweis,
+Stop-Anforderung, Transport gestoppt, Gesamtentleerung,
+Sitzung aktiv und Ticket ausstehend. Sitzung und Ticket
+stehen in eigenen 64-Bit-Feldern. Alle drei beschreiben den
+Zustand **vor** der Wirkung des angenommenen Befehls. Die
+zusätzlich ausgegebene resultierende Epoche ist dagegen
+die Epoche nach Annahme.
+
+Beispiel: STOP liefert OK und kann zugleich im Status
+Stop=0 zeigen. Das ist korrekt: Die Antwort ist ein
+Protokoll der Annahmeflanke, kein laufender Messwert.
+Erst eine spätere STATUS-Abfrage und der tatsächliche
+Stopp-Handshake zeigen, dass die Übertragung ruht.
+Ein nicht abgeholtes Paketresultat oder ein stillstehender
+Host-Takt können einen normalen Stopp beliebig verzögern.
+
+```mermaid
+flowchart TD
+  CMD["Anfrage: Epoche, ID, Opcode, Argument"] --> L{"Verlust aktiv?"}
+  L -->|Ja| BLOCK["Sperren, keine Annahme"]
+  L -->|Nein| F{"Schlüssel frisch?"}
+  F -->|Nein| ST["STALE: keine Aktion"]
+  F -->|Ja| ID["ID speichern"]
+  ID --> P{"Argument und reale Bedingungen erfüllt?"}
+  P -->|Nein| REF["REFUSED"]
+  P -->|Ja| ACT["Aktion an realen NIC / Transport"]
+  ACT --> OK["OK nur bei geforderter Annahme"]
+  ST --> R["Unveränderliches Antwortregister"]
+  REF --> R
+  OK --> R
+  SNAP["Zustand an Annahmeflanke"] --> R
+```
+
+STOP ist eine Zulassungssperre und kein Beweis, dass alle
+Paketoperationen beendet sind. REVOKE fordert gehaltenen
+Stop, Gesamtentleerung und aktive Sitzung. RESET darf den
+gewöhnlichen Transport abrupt zurücksetzen und widerrufen;
+er setzt jedoch weder den ganzen NIC noch das
+Verwaltungsregister zurück. Beide Aktionen erzeugen einen
+registrierten Ein-Takt-Impuls. Eine kombinatorische Leitung
+vom Entleerungsprädikat direkt zum Reset könnte über den
+NIC zurück auf dasselbe Prädikat wirken und eine Schleife
+bilden. Das D-Flipflop trennt diese Rückkopplung zeitlich.
+Ein OK zu RESET oder REVOKE ist noch kein Beweis abgeschlossener
+Wiederherstellung.
+
+Ein äußerer Verlust stoppt und sperrt den gewöhnlichen
+Kanal sofort. Der Supervisor wartet nach dessen Ende
+auf mindestens eine NIC-Flanke mit externem Reset-Beweis
+=0 und anschließend eine mit Beweis=1. Ein schon vorher
+gesetzter Beweis wird nicht weiterverwendet. Ein unabhängiger
+Dienst muss tatsächlich bestätigen, dass der alte Partner
+und seine noch offenen Aufträge stillgelegt wurden.
+Die leere lokale Mailbox allein ist kein solcher Beweis.
+
+Warum wird ein beim Ausfall möglicherweise gesendetes Paket
+nicht einfach wiederholt? Der Empfänger könnte es schon
+gesehen haben, obwohl uns die Antwort fehlt. ABORT darf
+nur das exakt erhaltene Ticket und erst bei frischer
+unabhängiger Bestätigung ausbuchen. Es behauptet nicht,
+dass das alte Paket niemals angekommen ist. Ein vorübergehender
+STOP kann dagegen mit RUN eine noch offene logische Operation
+fortsetzen, ohne eine neue Sitzung zu erfinden.
+
+Die RTL-Module
+[`atlas_ne2000_supervisor.sv`](../Hardware/atlas_ne2000_supervisor.sv)
+und
+[`atlas_ne2000_supervised_frontend.sv`](../Hardware/atlas_ne2000_supervised_frontend.sv)
+bilden die getrennte Verwaltung und die Verbindung mit dem
+wirklichen NIC. Die eigentliche Vertrauensgrenze muss später
+in Hardware und Host-Treiber festgelegt werden.
+
+#### 18.3.14g Drei Taktbereiche, zwei unabhängige Briefkästen
+
+Der nächste Schritt setzt für Verwaltungsdienst und
+gewöhnlichen Paketdienst verschiedene Takte voraus.
+`h_clk` bedient die gewöhnlichen Umschläge, `a_clk` die
+Verwaltung, `clk` den NIC, seine Gast-I/O und den Supervisor.
+Die [Dreitakt-Spezifikation](../Spec/atlas_ne2000_three_clock_frontend_v1.md)
+beschreibt die folgende Zusammenschaltung.
+
+```mermaid
+flowchart TD
+  H["Paketdienst: h_clk"] <-->|"183 / 186 Bit"| OM["Normale Mailbox"]
+  A["Verwaltung: a_clk"] <-->|"195 / 397 Bit"| AM["Admin-Mailbox"]
+  OM <--> N["NIC und Paket-SRAM: clk"]
+  AM <--> S["Supervisor: clk"]
+  S -->|"Stop / Reset / Open / Abort"| N
+  N -->|"echte Annahme / Drain / Ticket"| S
+  G["Hack+ Gast-I/O: clk"] <--> N
+  L["Unabhängiger Verlust und Beweis: clk"] --> S
+  R["Koordinierter Systemreset"] --> OM
+  R --> AM
+```
+
+Die Verwaltung muss gerade dann erreichbar bleiben, wenn
+der normale Datenweg verloren geht. Die zwei Mailboxen
+haben deshalb eigene Senderegister, Toggle-Synchronisierer
+und Rückantwortregister; nur der koordinierte Systemreset
+löscht beide gemeinsam. Die Datenleitung des Paketsystems
+wird nicht als privilegierter Nebenkanal missbraucht.
+Der [Admin-CDC-Vertrag](../Spec/atlas_ne2000_admin_cdc_v1.md)
+legt die Bitindizes exakt fest.
+
+| Anfrage (195 Bit) | Bedeutung |
+|---|---|
+| 194:131 | Epoche |
+| 130:67 | ID |
+| 66:3 | Argument |
+| 2:0 | Opcode |
+
+| Antwort (397 Bit) | Bedeutung |
+|---|---|
+| 396:333 | ursprüngliche Epoche |
+| 332:269 | ursprüngliche ID |
+| 268:205 | ursprüngliches Argument |
+| 204:141 | resultierende Epoche |
+| 140:138 | Opcode |
+| 137:136 | Ergebnis |
+| 135:128 | Status |
+| 127:64 | aktive Sitzung im Schnappschuss |
+| 63:0 | Ticket im Schnappschuss |
+
+Die SystemVerilog-Schreibweise `[194:131]` bezeichnet
+einen zusammenhängenden Abschnitt des Vektors mit dem
+höchstwertigen Bit zuerst: 194 − 131 + 1 = 64.
+Bei 195 bzw. 397 Leitungen wäre es falsch, jede Leitung
+für sich durch zwei Flipflops zu schicken und die
+Ergebnisse sofort als neues Wort zu interpretieren.
+Stattdessen halten die Senderegister das komplette Wort
+stabil. Die Synchronisation des einzelnen Steuer-Toggles
+erlaubt die gemeinsame Übernahme der Datenbank. Physisch
+muss das Wort rechtzeitig und kohärent ankommen; die
+Timing-Prüfung folgt im nächsten Abschnitt.
+
+Ein subtiler Fehler tritt auf, wenn ein alter Befehl
+noch im Admin-Briefkasten wartet und während eines
+Verlustsignals sein Valid dauerhaft auf 1 steht. Der
+Supervisor erwartet nach dem Verlust zunächst eine Flanke
+mit Valid=0 (erneute Angebotsbereitschaft). Ohne diese
+Flanke würden beide Seiten endlos aufeinander warten.
+In
+[`atlas_ne2000_admin_cdc.sv`](../Hardware/atlas_ne2000_admin_cdc.sv)
+sperren wir darum Valid **und** Ready symmetrisch bis
+mindestens zu einer NIC-Flanke nach Ende des Verlusts.
+Der alte Auftrag bleibt im Register und wird danach dem
+Supervisor vorgelegt. Er erhält ein echtes STALE, keine
+lokal erfundene Empfangsbestätigung.
+
+```text
+NIC-Flanke       0  1  2  3  4  5  6  ...
+Verlust          0  1  1  0  0  0  0
+Anfrage wartet   1  1  1  1  1  0  0
+Valid am NIC     1  0  0  0  1  0  0
+                          A  B
+A: Wiederbereitschaft (Valid=0), B: Annahme → STALE
+```
+
+Die erste Flanke zeigt hier nur ein früheres Angebot ohne
+Annahme; die Darstellung ist eine idealisierte logische
+Taktfolge, keine gemessene Laufzeit. Die Rückrichtung
+wird **nicht** auf diese Weise gesperrt: Ein schon angenommener
+Befehl behält seine ursprüngliche Antwort während des
+Verlusts. Ein angehaltener Verwaltungstakt hält diese Antwort
+stabil, während der normale Paketdienst weiterarbeiten kann.
+`a_drained` bedeutet lediglich, dass der lokale
+Verwaltungs-Sendeplatz leer ist. Es beweist gerade nicht,
+dass NIC, Paketspeicher oder der normale Transport entleert sind.
+
+**Labor.** Ein realer Test erzeugt anhand von Gast-I/O ein
+TX-Ticket 3, liest die unveränderlichen Paketdaten, nimmt eine
+Freigabe an und lässt die gewöhnliche Antwort verloren gehen.
+Gleichzeitig bleibt ein älterer STATUS der Verwaltung erhalten.
+Eine alte ABORT-Epoche, ein falsches Ticket und ein veralteter
+Beweis werden abgelehnt. Erst der frische Beweis und das
+exakte Ticket führen zum tatsächlichen ABORT. Anschließend
+kann eine größere Sitzungsnummer angenommen werden.
+Das ist mehr als ein Test mit künstlich gesetztem
+`accepted=1`: Der wirkliche RTL-NIC und seine Paketspeicher
+nehmen an der Transaktion teil.
+
+#### 18.3.14h Was muss der Fitter für drei Takte nachweisen?
+
+Das neue Profil
+[`atlas_ne2000_three_clock_frontend.sv`](../Hardware/atlas_ne2000_three_clock_frontend.sv)
+hat exakt folgende registrierte funktionale Übergänge
+in der generisch synthetisierten Netzliste.
+
+| Quelle → Ziel | Bits bzw. Einzelpfade |
+|---|---:|
+| h_clk → clk, normale Anfrage | 183 |
+| clk → h_clk, normale Antwort | 186 |
+| a_clk → clk, Verwaltungsanfrage | 195 |
+| clk → a_clk, Verwaltungsantwort | 397 |
+| normal: Toggle, lokale Freigaben | 4 |
+| normal: RUN und ACK | 2 |
+| Verwaltung: Toggle, lokale Freigaben | 4 |
+| **Summe** | **971** |
+
+961 Datenbits und zehn Einzelbit-Steuerpfade sind somit
+beschrieben. Es gibt keinen funktionalen Direktpfad
+zwischen h_clk und a_clk. Der Strukturtest verfolgt
+auch Enable-, D- und Reset-Eingänge sowie Speicheranschlüsse.
+Er prüft 51 primäre Port-Taktzuordnungen ohne Takt- und
+Systemreset-Ports und sechs lokale zweistufige Reset-
+Freigabeketten: je zwei für normalen Briefkasten, normale
+RUN-Steuerung und Admin-Briefkasten. Eine erste
+Synchronisierungsstufe treibt ausschließlich die zweite.
+
+Zusätzlich gibt es zehn Reset-bezogene Eingangs-Einträge
+im generischen Netzplan: Vom registrierten
+Supervisor-Ausgang `reset_q` und vom NIC-lokalen
+Verlustsignal über dasselbe normale `mailbox_reset`-Netz
+zu fünf Enable-, drei D- und zwei asynchronen
+Reset-Eingängen des Host-Taktbereichs. Gemeinsam genutzte
+Vektor-Anschlüsse zählen hier nur einmal. Das sind keine
+zehn nachgewiesenen physischen Leitungen. Elf gewöhnliche
+Ausgangsgruppen werden bei Reset sofort maskiert; die
+Admin-Mailbox bleibt allein vom koordinierten Systemreset
+abhängig. Diese zusätzlichen Pfade dürfen nicht pauschal
+als False Paths verschwinden.
+
+Die [Timing-Spezifikation](../Spec/atlas_ne2000_three_clock_timing_candidate_v1.md)
+und die
+[TimeQuest-Vorlage](../Hardware/ne2000_cdc_fit/atlas_ne2000_three_clock_candidate.tcl)
+prüfen vor jeder Ausnahme alle exakten Registerkollektionen,
+drei verschiedene real definierte Takte, sechs lokale
+Freigabeketten und das registrierte Reset-Signal.
+Es werden zehn Einzelbit-False-Paths nur zur jeweils ersten
+Synchronisierungsstufe und zwölf Datenbeschränkungen für
+vier vollständige Bündel (Max-Delay, Min-Delay, Max-Skew)
+erstellt. Keine pauschalen Taktgruppen- oder Reset-Ausnahmen.
+
+| Bündel | Beispiel T in ns | Max ns | Min ns | Skew ns |
+|---|---:|---:|---:|---:|
+| normale Anfrage | 20 | 10 | −20 | 5 |
+| normale Antwort | 13 | 6,5 | −13 | 3,25 |
+| Admin-Anfrage | 20 | 10 | −20 | 5 |
+| Admin-Antwort | 17 | 8,5 | −17 | 4,25 |
+
+T ist die beispielhafte Empfängerperiode. Die Faktoren sind
+0,5, −1 und 0,25. Diese drei Perioden sind nur Testwerte der
+Tcl-Prüfung, keine festgelegten Hardwaretakte.
+Tatsächliche Pfadzeit, Setup und Unsicherheit müssen
+zusammen unter dem Ziel einer Empfängerperiode bleiben.
+Reset-Impulsdauer, Recovery/Removal, Platzierung und MTBF
+müssen am echten Baustein überprüft werden.
+
+**Prüfstand 28.12.2026.** Der isolierte Supervisor-Test
+erfüllte 344 Vergleiche und erkannte 14 absichtliche
+Fehler. Der eigenständige Admin-CDC-Test bestand 4.238
+Vergleiche mit 617 abgeschlossenen Antworten (618 Annahmen,
+eine Antwort absichtlich durch Systemreset verworfen);
+neun Mutanten wurden erkannt. Der kombinierte Zweitakt-
+NIC bestand 126.783 Vergleiche. Das Dreitaktprofil bestand
+126.863 funktionale Vergleiche, 24.987 normale und 41
+Verwaltungsoperationen, 1.585 schlüsselgebundene
+normale Resultate, 1.514 unveränderte TX-Bytes, einen
+RX-Frame mit FCS und den vollständigen 16-KiB-Paketspeicher.
+306.119 zusätzliche Vergleiche kontrollierten die tatsächlichen
+Verbindungen zwischen Supervisor und NIC. Sechs
+Verdrahtungsfehler und neun Strukturfehler wurden erkannt.
+Vier synchrone Paketspeicher blieben bei generischer Synthese
+erhalten. Die positive Tcl-Prüfung lieferte exakt 22
+Constraint-Aufrufe; neun defekte Takt-/Endpunktfälle wurden
+vor dem ersten Constraint abgelehnt.
+
+```sh
+python3 Tools/test_ne2000_supervisor.py --mutations --yosys yosys
+python3 Tools/test_ne2000_admin_cdc.py --mutations --yosys yosys
+python3 Tools/test_ne2000_three_clock_frontend.py --mutations --yosys yosys
+python3 Tools/test_ne2000_three_clock_inventory.py --mutations --yosys yosys
+```
+
+**Noch nicht nachgewiesen:** echte unabhängige HPS-Verlust-
+und Reset-Erkennung, dauerhafte Verwaltungs-ID bei
+eigenständigem Dienstneustart, vertrauenswürdiger
+Registeradapter, tatsächliche Takte, Quartus-Fit,
+physische Signallaufzeiten und Ethernet über ETH0.
+Die Prüfung ist ein digitaler RTL- und Struktur-Nachweis,
+kein Netzwerk- oder Hardware-Abnahmetest.
+
 ### 18.4 Wie ein Frame in den Ring gelangt
 
 ```text
