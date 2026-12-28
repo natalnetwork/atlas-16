@@ -587,3 +587,10 @@ ASI1 rules6656..7167, plan control6560..6655; ASE1 extension table
 4096..5119, filename6144..6207. Overlap normal ROM workspace and
 text shadow; none allocated in normal AtlasOS until relocation
 and protected immutable setup/profile ownership. No physical map.
+
+M7-EDIT-SETUP1 isolated candidate only: banks 215/216 for ASP1 setup
+A/B, metadata 3110..3120, scratch 3121..3190, stage ready/identity
+3140..3145, raw load snapshot 8192..9983 (exclusive; overlaps former
+lexer workspace), stage 4096..6143 and theme 6248..6267. No physical
+bank allocation. Must relocate/assign all exclusive workspaces before
+normal AtlasOS use. See Spec/atlas_edit_native_setup_v1.md.

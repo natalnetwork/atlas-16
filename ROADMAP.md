@@ -1000,3 +1000,10 @@ data profile bundle/load and verified immutable publication; native
 editor source identity/save, actual class span color and indent event
 integration, ROM compaction and real top fixture. No new user tests
 required until integration.
+
+M7-EDIT-SETUP1 isolated protected native configuration publication
+and active snapshot chain implemented; five languages plus plain
+are validated through actual CPU RTL. Next solve resident ROM and
+RAM ownership (retain BASIC and GUI), connect real AtlasFS file
+identity and verified setup loading, then native color rendering and
+indent mutation events; no native editor integration claimed yet.

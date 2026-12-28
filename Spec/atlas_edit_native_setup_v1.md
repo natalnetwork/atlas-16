@@ -186,3 +186,69 @@ placement, not silent removal of shared GUI or BASIC. Next protected
 verified profile bundle/load and publication, immutable source/lex
 snapshot, native document file identity and editor event/render
 integration. No physical SD/MMIO or board acceptance.
+
+## ASP1 protected setup publication and staging
+
+The **editable source** remains Software/apps/atlas_edit_languages.json.
+Tools/atlas_editor_setup_pack.py compiles it into EDITOR.ASE and six
+data-only binary files (PLAIN.ASP, BASIC.ASP, PYTHON.ASP, C.ASP,
+JACK.ASP, HACK.ASP); no executable bytes or host filesystem paths.
+Run from the root:
+
+    python Tools/atlas_editor_setup_pack.py Software/apps/atlas_edit_languages.json out-editor-setup
+
+Output directory must not yet exist. Binary files are little-endian
+16-bit words. ASP1 header is ten words:
+
+| Word | Meaning |
+| --- | --- |
+| 0,1 | 0x5341, 0x3150 (ASP1) |
+| 2 | version 1 |
+| 3 | exact profile ID, 0..5 |
+| 4 | total words, 10..1792 |
+| 5 | ASW1 word count |
+| 6 | ASL1 word count, exactly 100 |
+| 7 | ASI1 word count |
+| 8 | ASC1 word count, exactly 20 |
+| 9 | reserved, zero |
+
+The four contiguous sections follow in that order. The loader
+accepts only a trusted staged file (marker RAM20=2, verified AtlasFS
+status RAM44=12, exact even byte length RAM131). It validates header,
+bounds and every section with the actual native validators before
+selecting the inactive bank. Candidate external banks 215 and 216
+are **test-only**, disjoint from ATX3 banks 208..214; no physical map
+allocation. Each word is written to the inactive bank then compared
+against the original snapshot with bank write protection enabled.
+The original bank selector must be restored and read back before
+publication; active metadata is never rewritten on a failed load.
+Generation is nonzero and cannot wrap. A failed selector restoration
+sets sticky quarantine; no further bank accesses until trusted reset.
+
+ABI: RAM3110 active A/B selector (0 none, 1 A, 2 B), RAM3111..3113
+and 3114..3116 are generation/profile/length for A and B; 3117 exact
+requested profile, 3118 trusted return PC, 3119 status (1 valid, 2
+rejected, 3 quarantined), 3120 sticky quarantine. Scratch 3121..3190.
+SETUP_LOAD overwrites exclusive local snapshot 8192..9983 and may
+overwrite former lexical workspace; it **always clears** stageReady
+RAM3140, including on failure. No caller may reuse classes/plan after
+load without a fresh stage and document analysis.
+
+SETUP_STAGE snapshots the active protected bank, restores the old
+selector before validation, validates all sections again and exposes
+local immutable ASW1 (4096 onward), ASL1 (6400..6499), ASI1
+(6656 onward) and ASC1 (6248..6267). Existing source, committed
+classes and published plan survive stage success and failure.
+Only status 1 plus stageReady=1 authorizes use of the staged data;
+RAM3141..3145 expose generation/profile/word/rule/indent counts.
+The trusted editor must explicitly invalidate/re-stage when changing
+file identity or profile. This is a serial, exclusive isolated
+service: not yet called by the resident editor or actual AtlasFS.
+
+The isolated test fixtures execute the load, stage, native document
+lexer and native indentation plan on the same real Hack CPU RTL
+against a synthetic two-bank window. The fixture injects bad
+section data, selection/write/readback failures and restoration
+failure, and compares actual staged config, lexical classes and plan
+against the independently maintained JS editor. It must not be used
+to diagnose or modify a physical device.

@@ -862,3 +862,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M7-EDIT-LEX2/INDENT1: full isolated native lexical and indentation
   pipeline for configured five families, data-only extension selector,
   actual CPU RTL and independent JS oracle. No guest UI binding yet.
+
+- M7-EDIT-SETUP1: compile one editable JSON to ASE1 + six ASP1
+  data profiles; native protected load, inactive-bank readback,
+  atomic publication and active snapshot chain tested in isolation.

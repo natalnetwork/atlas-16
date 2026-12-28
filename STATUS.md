@@ -2224,3 +2224,13 @@ lexer + indent + extension selection now implemented, actual CPU RTL
 all five profiles and edited JSON. Data-only ASL1/ASI1/ASE1 validated,
 no editor rendering or file write binding yet. ROM isolated routines
 need budget/ownership work. SDK0.5 remains delivered and unchanged.
+
+## 2026-12-28 — M7-EDIT-SETUP1
+Protected native ASP1 loader and stage validated on actual CPU RTL:
+38 load cases, six complete profile chains and 16 stage attempts,
+exact stage data/class/indent checks and injected failure rollback.
+Editable JSON compiles to six ASP1 files and ASE1 manifest. Isolated
+service image is 4,271 words including fixture trampoline; this
+does not fit current 689-word resident margin. Native editor
+rendering, real file-service binding, RAM ownership, and shared
+resident ROM compaction remain open. No new user test package.

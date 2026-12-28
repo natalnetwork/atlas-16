@@ -1069,3 +1069,11 @@ masks feed native indent; extension detection selects exact profile.
 Independent JS editor reference and actual CPU RTL compared.
 Native UI integration requires immutable setup and source identity,
 shared class spans, and current ROM/RAM budget work.
+
+M7-EDIT-SETUP1: single editable language JSON compiles to ASE1 and
+six ASP1 data bundles. Isolated native protected loader validates
+all four sections, stages inactive candidate bank, verifies every
+word under write protection, restores selector and commits one word
+last. A new stage snapshots the active bank for native lexical and
+indent services, preserving committed document and result state.
+No resident editor binding, physical allocation or live I/O.

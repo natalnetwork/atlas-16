@@ -3911,3 +3911,17 @@ lexer/indent regression PASS, exact IF terminator boundary fixed.
 Cloud interruption lost previous live full-top jobs; restored
 verified source and re-launched exact 32079-word union RTL.
 No claim of new full board acceptance or native editor color.
+
+M7-EDIT-SETUP1 isolated actual CPU RTL (synthetic banked memory):
+test_atlas_native_setup_load.py --rtl PASS 38 cases, 939,002 retires,
+304,367 guarded reads,164,140 writes,4,293 external reads / 5,505
+external writes,35 selections,3,065 published words. All six
+profiles, customized JSON, malformed header/sections, selector and
+readback failures; previous published metadata retained on failure,
+stage readiness invalidated and quarantine verified.
+test_atlas_native_setup_stage.py --rtl PASS six complete load-stage-
+lexer-indent profile chains, 16 stage attempts,928,834 retires,
+240,219 reads,120,834 writes,35,690 checks,5,494 external reads /
+2,449 writes. Host actual instruction model: 17 attempts,928,753
+steps,4,271 ROM words incl all isolated services and trampoline.
+These are not full-top or physical board tests.
