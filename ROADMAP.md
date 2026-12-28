@@ -748,3 +748,9 @@ five lanes with stable full-session/token request and response,
 explicit drain and loss semantics, verified synthetic service
 before CDC or bus address allocation. Physical native AV fit
 and boot evidence remain the primary board gate.
+
+Combined compact desktop, BEEP and monitor ROM oracle verified;
+full guarded CPU/DDR/720p integrated simulation pending. Finish
+this acceptance separately and review the actual native AV fit
+before board programming. Future expansion must respect 1,517
+remaining words in the local FreeSans build.

@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Actual opt-in AtlasOS desktop command, keyboard guard and Escape-to-text.
-module tb_atlas_native_desktop_shell #(parameter ROM_WORDS=28000,FONT_FILE="atlas_native12x21.hex",POINTER_MODE=0,CURSOR_MODE=0,KEY_POLL_PC=0);
+module tb_atlas_native_desktop_shell #(parameter ROM_WORDS=28000,FONT_FILE="atlas_native12x21.hex",POINTER_MODE=0,CURSOR_MODE=0,KEY_POLL_PC=0,COMBINED_MODE=0);
  reg clk=0,pix=0;always #10 clk=~clk;always #6.7340067 pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -111,6 +111,16 @@ module tb_atlas_native_desktop_shell #(parameter ROM_WORDS=28000,FONT_FILE="atla
     wait(dut.ram_inst.ram[23]===0);
    end
  endtask
+ task shell_command(input string command,input [15:0] result);
+   reg [15:0] previous;
+   begin
+    previous=dut.ram_inst.ram[187];
+    for(integer j=0;j<command.len();j=j+1)key_event({8'b0,command[j]});
+    key_event(128);
+    wait(dut.ram_inst.ram[187]!==previous&&dut.ram_inst.ram[155]===1);#1;published();
+    ck(dut.ram_inst.ram[188]===result&&!dut.native_display.path.active_mode,"combined actual shell command result");
+   end
+ endtask
  task mouse_event(input[9:0] x,input[8:0] y,input[3:0] buttons,input logic connected);
   reg[15:0] published;
   begin
@@ -185,6 +195,16 @@ module tb_atlas_native_desktop_shell #(parameter ROM_WORDS=28000,FONT_FILE="atla
   ck(dut.ram_inst.ram[188]===40&&dut.ram_inst.ram[14051]===0&&!dut.native_display.path.active_mode&&draw_writes==writes_before,"Escape confirmed TEXT and releases keyboard guard");
   if(POINTER_MODE)ck(dut.ram_inst.ram[14084]===0&&dut.ram_inst.ram[14078]===0,"acknowledged text disconnects pointer");
   if(CURSOR_MODE)ck(dut.spr_inst.flags[3:0]===0&&cursor_writes==128&&cursor_reads>0&&cursor_beats>=128&&!dut.sprite_sys_fault&&!dut.sprite_deadline_miss,"cursor hidden after confirmed TEXT, no repeated tile writes");
+  if(COMBINED_MODE)begin
+     ck(ROM_WORDS<32768&&dut.ram_inst.ram[14140]===0,"combined ROM and empty monitor stage");
+     shell_command("PUTHEX 002A",56);
+     ck(dut.ram_inst.ram[14140]===1&&dut.ram_inst.ram[14200]===42&&dut.ram_inst.ram[14624]===0,"actual stored canonical word after desktop");
+     shell_command("LIST 0",57);
+     ck(dut.ram_inst.ram[14140]===1&&dut.ram_inst.ram[14200]===42,"LIST leaves word intact");
+     shell_command("PUTHEX 8000",54);
+     ck(dut.ram_inst.ram[14140]===1&&dut.ram_inst.ram[14200]===42,"invalid canonical word rejected after desktop");
+     $display("combined ROM monitor ingress/LIST/rejection PASS");$fflush();
+  end
   @(negedge clk);quiesce_request=1;wait(quiescent);#1;ck(!enabled,"protected revoke");
   $display("PASS actual native desktop shell %0d checks, %0d boot writes, %0d clear writes, %0d draw writes, %0d DDR reads, %0d video words, %0d timer IRQs, %0d cursor writes, %0d cursor beats",checks,reset_writes,clear_writes,draw_writes,reads,video_beats,irq_accepts,cursor_writes,cursor_beats);$finish;
  end

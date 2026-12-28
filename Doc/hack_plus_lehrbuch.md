@@ -8976,6 +8976,36 @@ und QIP-Dateiverweise. Ein erfolgreiches Quellpaket oder eine
 simulierte Schnittstelle ersetzt weder die echte PLL-Erzeugung noch
 die Laufzeitanalyse in Quartus oder den realen Test des DE10-Nano.
 
+#### Ein gemeinsames ROM statt isolierter Demonstrationsprogramme
+
+Im kompakten optionalen Gesamtprofil teilen sich Desktop, Mauszeiger,
+BEEP und der Monitor einschließlich PUTHEX und symbolischer Marken
+das gleiche echte AtlasOS-ROM. Der
+[Linker](../Tools/build_atlas_os_boot.py) baut die Routinen zusammen
+statt mehrere sich gegenseitig ausschließende Testprogramme zu
+erzeugen. Mit lokalem FreeSans-Regular-Font beträgt der Umfang
+31.251 von 32.768 möglichen 16-Bit-Wörtern: 1.517 Wörter Reserve
+(3.034 Bytes). Die alternative, bereits mitgelieferte Liberation-Mono-
+Schrift benötigt in dieser Variante 31.262 Wörter.
+
+Ein [zusätzlicher Test der assemblierten Maschine](../Tools/test_atlas_combined_rom.py)
+hat für beide Schriftprofile die gesamte tatsächliche Gastlogik
+ausgeführt. Beim FreeSans-Profil wurden 1.729.805 Instruktionen
+und alle 204.960 Framebuffer-Wörter mit einer unabhängigen
+Darstellungsreferenz verglichen. Ein zuvor im Monitor gespeichertes
+Programmwort und eine aufgelöste Sprungmarke blieben beim Aufrufen
+und Schließen des Desktops erhalten. Der Gast setzte die Cursor-Kachel,
+ignorierte eine versteckte Tastatureingabe, kehrte über das quittierte
+Textmodus-Protokoll zurück und erkannte eine ungültige PUTHEX-Kodierung.
+BEEP verwendete in genau diesem ROM die isolierten PSG-Register und
+schaltete den Ton nach 200 Gast-Timerticks auch beim Zählerüberlauf aus.
+Das Zeitverhalten wurde dabei im funktionalen Modell vorgegeben;
+dies ist keine physische Tonmessung. Für das gleiche ROM ist ein
+[zusammengesetzter CPU-/DDR-/Display-RTL-Test](../Tools/test_atlas_desktop_shell_rtl.py)
+vorbereitet; seine vollständige Ausführung ist noch nicht als
+abgeschlossen belegt. Der separate native AV-Fit und reale HDMI-
+Audio-/USB-Maus-Tests bleiben eigenständige Abnahmen.
+
 ## 17.9 Ein eigener Textmodus wie bei den klassischen Heimcomputern
 
 Der bisherige monochrome Treiber belegte für ein 5×7-Pixel-Zeichen
@@ -10388,14 +10418,13 @@ privaten Paketpuffer, keine zusätzliche RAM-Kopie
 oder kombinatorische Schleife.
 
 Das Lesen der RX-Resultate, TX-Deskriptoren und
-gehaltenen TX-Bytes durch den späteren HPS ist bislang
-noch keine definierte Wort-Transaktion. Besonders ein
-TX-Byte darf erst dann verbraucht werden, wenn der
-Host tatsächlich das richtige Paket und den richtigen
-Byteindex gelesen hat. Diese kohärente Rückrichtung
-und der sichere Taktübergang sind eigenständige
-Entwicklungsaufgaben. Auch die mögliche Geschwindigkeit
-der späteren HPS-Zugriffe ist noch nicht gemessen.
+gehaltenen TX-Bytes war in dieser ersten Variante noch
+keine definierte Wort-Transaktion. Besonders ein TX-Byte
+darf erst dann verbraucht werden, wenn der Host tatsächlich
+das richtige Paket und den richtigen Byteindex gelesen hat.
+Die folgenden Abschnitte ergänzen diese lokale Rückrichtung;
+der sichere Taktübergang zum HPS und die erreichbare
+Geschwindigkeit der HPS-Zugriffe bleiben offen.
 
 ### 18.3.14 Kohärentes Lesen eines mehrteiligen Resultats
 
@@ -10463,6 +10492,81 @@ Die drei Rollen benötigen generisch 432, 442 und
 Paket-RAM. Die Verbindung mit den tatsächlichen
 NIC-Ausgängen und deren Abbruchkanten ist der
 nächste Integrationsschritt vor der HPS-Taktgrenze.
+
+#### 18.3.14a Die kohärente Rückrichtung am tatsächlichen NIC
+
+Die im vorigen Abschnitt zunächst mit einer kontrollierten Quelle
+geprüften Views sind inzwischen in der
+[realen Zusammenschaltung](../Hardware/atlas_ne2000_host_word_frontend.sv)
+optional verbunden. `ENABLE_VIEWS=1` ergänzt die zwei eingehenden
+Wort-Assembler um drei ausgehende Lesefächer. Bei Parameter 0
+bleibt die ältere direkte Schnittstelle erhalten. Beide Profile
+verwenden denselben NIC mit demselben Paket-RAM.
+
+```mermaid
+flowchart TB
+ H["Späterer Host: Wortanforderung und Antwort"]
+ H --> W0["RX-Befehle: 108 Bit"]
+ H --> W1["TX-Befehle: 83 Bit"]
+ W0 --> R["RX-Guard"]
+ W1 --> T["TX-Guard"]
+ R --> N["Gemeinsamer NIC / Paket-RAM"]
+ T --> N
+ R --> V0["View 0: RX-Resultat 70 Bit"]
+ T --> V1["View 1: Deskriptor 80 Bit"]
+ T --> V2["View 2: Byte 88 Bit"]
+ V0 --> H
+ V1 --> H
+ V2 --> H
+ V2 -->|exaktes RELEASE| T
+```
+
+**Beispiel:** Der TX-Guard hält Ticket 0x00000001, Byteindex 256
+(0x0100), Datenwert 0xA5. View 2 liefert folgende Wörter.
+Der 64-Bit-View-Token und die Sitzung sind zusätzlich erforderlich
+und nicht in diesen drei Datenwörtern enthalten.
+
+| Index des READ | 32-Bit-Wert | Inhalt |
+|---:|---|---|
+| 0 | 0x00000001 | Ticket niederwertige Hälfte |
+| 1 | 0x00000000 | Ticket höherwertige Hälfte |
+| 2 | 0x00A50100 | Byte, vollständiger 16-Bit-Index; acht Nullbits oben |
+
+Lese zuerst Wort 2, dann 0, dann 1. Die Lesemaske lautet
+nacheinander 100, 101, 111. READ verändert den NIC-Zeiger nicht.
+Erst das vollständige RELEASE mit genau dem zuvor akzeptierten
+View-Token kann ein einziges Byte verbrauchen, sofern die Quelle
+noch aktuell ist. Mit einem versehentlich auf acht Bit gekürzten
+Index würde 256 wie 0 erscheinen; der Integrationstest erkennt
+genau diesen Fehler. Ein RX-Terminalresultat oder ein TX-Deskriptor
+ist dagegen ein passives Lesefach. Dessen RELEASE gibt nur
+das Lesefach frei, nicht den Paketbesitz.
+
+Die sieben Freigaben (zwei Wort-Assembler, drei Views,
+RX- und TX-NIC) werden funktional mit UND verknüpft:
+`drained = rx_drained & tx_drained & (&word_drained) & (&view_drained)`.
+Die beiden Reduktionsoperatoren prüfen alle Bits ihres jeweiligen
+Vektors; zusammen entspricht das einem UND aus sieben Eingängen.
+Die FPGA-Implementierung ist nicht zwingend eine Schaltung aus
+sechs diskreten UND-Gattern. Eine noch gehaltene alte Antwort
+kann die Freigabe blockieren, obwohl die Paket-RAM-Richtungen
+nicht mehr arbeiten. Bei Gast-STOP gewinnt die tatsächliche
+Abbruchkante: RELEASE darf auch nach drei erfolgreichen READs
+kein Byte verbrauchen.
+
+Der [gemeinsame Integrationstest](../Tools/test_ne2000_host_word_frontend.py)
+bestand 191.464 Prüfungen, 13.171 View-Operationen, 1.634
+exakte Byte-Verbräuche und drei vollständige SRAM-Vergleiche.
+Elf absichtlich fehlerhafte Verschaltungen wurden erkannt;
+auch alle 143.759 Prüfungen des älteren Wortprofils blieben
+erfolgreich. Die generische Netzliste beider Varianten enthält
+keine kombinatorische Schleife und weiterhin genau zwei
+8192×8 Bit Paket-Bänke und zwei 1514×8 Bit Paketpuffer.
+Es handelt sich um tatsächlich ausgeführte synchrone RTL-Logik,
+nicht um einen realen HPS- oder Ethernet-Test. Der nächste
+Schritt ist ein begrenztes Transportformat für alle fünf Lanes,
+danach die geprüfte Taktgrenze, Adresszuordnung und der HPS-Dienst.
+Insbesondere gibt es noch keinen fertig nutzbaren SSH-Client.
 
 ### 18.4 Wie ein Frame in den Ring gelangt
 

@@ -3314,3 +3314,21 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   Icarus 12.0 simulation; not Quartus fitting, board or ETH0 test.
 
 - Direct combined host frontend regression: 180,621 checks, six full SRAM scans.
+
+- Combined exact ROM oracle: FreeSans 31,251 words, 1,729,805
+  retirements, 204,960 exact framebuffer words, named monitor
+  fixup/PUTHEX and staging retention, cursor/guard/close/text
+  and isolated BEEP wrap and stop in the same binary.
+  SHA256 hex 61eec57aea55ffd5db9507fac5c4430b9ad46727ff3ebd2dc35ef53e0229c69d.
+  Fallback Liberation Mono 31,262 words, 1,649,382 retirements,
+  same checks; hex SHA256 d4906c9a47e888eebfb3e47cb89b260fb78ea39acedc846ac6ceb23563e40667.
+  Previous compact pointer, BEEP, PUTHEX and four graphics baseline
+  oracle regressions PASS. Exact same FreeSans ROM supplied to
+  full native CPU/DDR/720p simulation (ongoing, not yet PASS);
+  combined test additionally checks actual post-desktop guest
+  monitor staging and rejection.
+- Textbook sections 17.8 and 18.3 updated, 234 pages / 271 PDF
+  bookmarks / 482 links / 85 Mermaid diagrams. All text bounds
+  and all page thumbnails, detail pages 184, 185, 225–227
+  reviewed. Original personal foreword and all preceding
+  Markdown contents byte-identical; TOC page numbers updated.

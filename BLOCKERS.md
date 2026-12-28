@@ -681,3 +681,8 @@ NE2000 local view integration no longer blocks on typed output.
 The complete host transport, canonical address/IRQ mapping,
 clock-domain crossing, actual HPS service and physical ETH0
 are not yet implemented/tested. No live network or board claims.
+
+Combined 31,251-word local FreeSans ROM passes the assembled
+guest oracle, but full actual compact integrated test is still
+running. No claim of full current RTL desktop acceptance or
+physical audio, mouse, Ethernet or timing release.

@@ -740,3 +740,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Bind three optional coherent NE2000 output views to shared actual
   NIC word-command frontend; separate passive/consuming release,
   all five transport drains and actual guest STOP/reset/revoke.
+
+- Add exact combined compact desktop/monitor/BEEP ROM oracle and
+  actual combined native desktop/PUTHEX fixture; integrated long
+  RTL test pending. Extend textbook with ROM capacity and actual
+  NE2000 view binding evidence and diagram, preserve personal
+  foreword and unrelated chapters.

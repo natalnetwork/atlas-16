@@ -1873,3 +1873,14 @@ revoke/reopen passed. 11 injected binding defects rejected;
 legacy 143,759 checks and 12 prior defects rejected unchanged.
 Generic flattened memory shape unchanged, no SCC/latches.
 No canonical address/CDC/HPS transport/ETH0 or real fit yet.
+
+Combined compact AtlasOS ROM (pointer/cursor/BEEP/monitor incl
+PUTHEX): exact FreeSans build 31,251 of 32,768 words, 1,517 free.
+Assembled guest oracle PASS 1,729,805 retirements and 204,960
+framebuffer comparisons, monitor stage preserved across desktop,
+coherent cursor/close and BEEP timer wrap in same linked code.
+Fallback Liberation Mono 31,262 words, 1,649,382 retirements
+and same functional tests PASS. Exact FreeSans hex bytes match
+the new full actual CPU/DDR/720p combined fixture input.
+The integrated RTL run has started; full result remains pending.
+No new physical test or programming permission.
