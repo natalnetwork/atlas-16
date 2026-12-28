@@ -670,3 +670,9 @@ crosscompilers rather than on-machine compilers/interpreters.
 No full C/Python/Jack/GFA BASIC compatibility; arbitrary program
 execution, pointers/objects and native writable filesystem
 remain separate. Physically qualified 720p/AV remains open.
+
+Native pointer integrated fit still needs real Quartus 25.1 output.
+The new preliminary report parser passed only synthetic fixtures.
+Generated Qsys HDL and fitted source/memory packing, constrained and
+unconstrained paths, reset/CDC and ignored assignments still need
+independent review. No automatic programming/MMIO permission.

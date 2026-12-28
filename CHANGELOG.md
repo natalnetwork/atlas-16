@@ -732,3 +732,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   shared decimal formatting and first restricted Jack ATX2 front end.
   Existing guest API/ROM unchanged; actual CPU and graphics RTL,
   portable deterministic ZIP and native browser RUN tested.
+
+- Add preliminary read-only native-pointer 720p/48kHz AV fit archive
+  audit and German review checklist; preserve existing profiles and
+  distinguish synthetic tests from real Quartus and board acceptance.

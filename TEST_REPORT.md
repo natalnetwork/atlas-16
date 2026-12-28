@@ -3286,3 +3286,12 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   2,262,009 guarded DDR native renderer words, 140,030 modeled
   green lines; native cells verified, immutable image and revoke,
   exit 0. This is integrated RTL/C simulation, not FPGA timing.
+
+- Native-pointer fit-report audit: 28 synthetic archive cases, two
+  nominal (including rounding of printed MHz) and 26 rejection cases.
+  Checked scoped PLL lineage, forwarding and phase/rate, DDR timing
+  from same report, pin map, Qsys receipt source hashes and ABI,
+  missing/duplicate/mixed evidence and stale revision. Regressions:
+  diagnostic 19, full 6, wide 9, text 25, standalone ROM 15 fixture
+  cases; generated pointer Qsys exact source and prepare tests.
+  No executable FPGA access or actual timing claimed.

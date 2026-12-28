@@ -1850,3 +1850,11 @@ RUN accepted: MOUNT, TYPE, RUN (12345 and return 42), DIR,
 2,262,009 real guarded DDR renderer word responses and 140,030
 modeled native green lines. Exact native text, immutable image
 and protected revoke; physical board still separate.
+
+Native pointer report-review gate: offline parser now recognizes the
+distinct 720p/48kHz AV and pointer revision. It checks the 172 expected
+physical pins, scoped video/audio PLL lineage and waveforms, forwarded
+video/MCLK/SCLK, four PVT timing summaries, same-report 32 DDR margins,
+Qsys ABI-1.1 receipt and exact custom-source hashes. 28 synthetic cases
+PASS (two nominal including rounded MHz, 26 defects rejected). No real
+new Quartus report or board acceptance; no physical access approval.

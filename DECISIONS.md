@@ -614,3 +614,9 @@ Keep first Jack-to-ATX2 subset distinct from full Jack-to-VM
 compiler. Make SDK packages deterministic and reproduce the
 same guest binaries on all three original languages; Jack uses
 its canonical syntax, with equivalent behavior.
+
+- Native-pointer first fit is an evidence-only milestone. Reuse the
+  existing HPS audit and require distinct PLLs, same-report DDR PVT
+  margins and exact Qsys custom source receipt. Never infer board
+  programming permission from parser PASS; manually review fitted
+  sources and timing/CDC/initialization/ignored assignments first.

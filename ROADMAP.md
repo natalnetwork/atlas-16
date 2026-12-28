@@ -735,3 +735,9 @@ interpreter; 4-rectangle loop actual native RTL passed. Next
 extend language subset carefully (FOR, arrays, callable routines
 or compiler overlay) without consuming base OS ROM. Physical
 fit remains the primary hardware gate.
+
+Next physical gate: return native-pointer source-only Quartus fit
+evidence, then preliminary read-only `--native-pointer` audit and
+independent fitted Qsys/SDC/CDC/PLL/memory review. Do not load SOF
+until specifically reviewed. No new hardware features required for
+this gate.
