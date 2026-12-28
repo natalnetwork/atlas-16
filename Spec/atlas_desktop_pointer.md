@@ -120,3 +120,19 @@ restored bank), complete assembled shell with optional cursor and
 semantic close. FreeSans opt-in ROM 30,031 words. Full CPU/guard/DDR
 cursor raster and actual full shell pointer tests in progress; no
 physical mouse/cursor fit, USB daemon or app launches claimed.
+
+## Linux evdev frame producer (no device access)
+
+The pure atlas_mouse_input decoder accepts the selected relative
+device's records and a caller-supplied callback. It uses saturating
+64-bit arithmetic, groups X/Y/buttons in one SYN_REPORT sample and
+ignores irrelevant wheel/repeat events. SYN_DROPPED publishes a
+disconnect, discards the incomplete batch until the next SYN_REPORT
+and requires the caller to reacquire actual button state before
+resynchronizing. A device detach releases the connection; a failed
+sink is terminal (no hidden retry). The actual C/RTL fixture calls the
+protected atlas_ddr_exchange_mouse API as its sink, not a separate
+physical mapping. UBSan host fixture and 88,774 full protected
+C/native RTL checks PASS, including real guest input, dropped frame,
+resync, immutable disk and revoke. Selecting/opening a real evdev device
+and draining kernel queues safely in a live service remain separate.

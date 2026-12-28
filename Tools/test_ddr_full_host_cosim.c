@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <linux/input-event-codes.h>
+#include "../Software/tools/atlas_mouse_input.h"
 #include "../Software/tools/atlas_ddr_full_host.h"
 #include "../Software/tools/atlas_ddr_exchange.h"
 static unsigned checks,reads,writes;
@@ -12,6 +14,9 @@ static int bw(void *ctx,unsigned a,uint32_t v){
  (void)ctx;++writes;(void)tx(1,a,v);
  if(a==ATLAS_HPS_DATA&&fail_data_delivery){fail_data_delivery=false;return -1;}
  return 0;
+}
+static int mouse_sink(void *ctx,uint16_t x,uint16_t y,uint16_t buttons){
+ return atlas_ddr_exchange_mouse(ctx,x,y,buttons);
 }
 int main(int argc,char **argv){
  CHECK(argc==3||(argc==4&&!strcmp(argv[3],"--pointer")));
@@ -60,7 +65,23 @@ int main(int argc,char **argv){
      (void)tx(5,0,1000);
      CHECK(tx(3,128,0)==3&&tx(3,129,0)==4&&tx(3,130,0)==0);
      CHECK(tx(3,127,0)!=meta&&(tx(3,127,0)&0xc000u)==0xc000u);
-     fprintf(stderr,"PASS native atomic mouse and coherent guest sample\n");
+     atlas_mouse_input mouse=ATLAS_MOUSE_INPUT_INIT;
+     CHECK(atlas_mouse_attach(&mouse,mouse_sink,&e,0)==0);
+     unsigned report_before=writes;
+     CHECK(atlas_mouse_event(&mouse,EV_REL,REL_X,-1000)==0);
+     CHECK(atlas_mouse_event(&mouse,EV_REL,REL_Y,1000)==0);
+     CHECK(atlas_mouse_event(&mouse,EV_KEY,BTN_LEFT,1)==0&&writes==report_before);
+     CHECK(atlas_mouse_event(&mouse,EV_SYN,SYN_REPORT,0)==0&&writes==report_before+1);
+     (void)tx(5,0,1000);
+     CHECK(tx(3,128,0)==0&&tx(3,129,0)==479&&tx(3,130,0)==0x8001);
+     CHECK(atlas_mouse_event(&mouse,EV_SYN,SYN_DROPPED,0)==0);
+     (void)tx(5,0,1000);CHECK(tx(3,130,0)==0);
+     CHECK(atlas_mouse_event(&mouse,EV_SYN,SYN_REPORT,0)==2);
+     CHECK(atlas_mouse_resync(&mouse,1)==0);
+     (void)tx(5,0,1000);CHECK(tx(3,130,0)==0x8001);
+     CHECK(atlas_mouse_disconnect(&mouse)==0);
+     (void)tx(5,0,1000);CHECK(tx(3,130,0)==0);
+     fprintf(stderr,"PASS native atomic mouse, evdev frame and coherent guest sample\n");
  }else CHECK(atlas_ddr_exchange_mouse(&e,10,20,0x8001)!=0&&writes==before_key);
  before_key=writes;
  CHECK(atlas_ddr_exchange_key(&e,0xffff)!=0&&writes==before_key);

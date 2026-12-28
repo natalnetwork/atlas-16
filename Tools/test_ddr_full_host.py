@@ -16,7 +16,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         d=Path(d)
         for name in ('test_ddr_full_host','test_ddr_full_host_cosim','test_ddr_full_guest_exchange'):
-            subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(ROOT/'Tools'/f'{name}.c'),str(ROOT/'Software/tools/atlas_ddr_full_host.c'),str(ROOT/'Software/tools/atlas_hps_loader.c'),str(ROOT/'Software/tools/atlas_ddr_exchange.c'),str(ROOT/'Software/tools/atlas_sector_service.c'),str(ROOT/'Software/tools/atlas_disk_image.c'),'-o',str(d/name)],check=True)
+            subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(ROOT/'Tools'/f'{name}.c'),str(ROOT/'Software/tools/atlas_ddr_full_host.c'),str(ROOT/'Software/tools/atlas_hps_loader.c'),str(ROOT/'Software/tools/atlas_ddr_exchange.c'),str(ROOT/'Software/tools/atlas_mouse_input.c'),str(ROOT/'Software/tools/atlas_sector_service.c'),str(ROOT/'Software/tools/atlas_disk_image.c'),'-o',str(d/name)],check=True)
         subprocess.run([str(d/'test_ddr_full_host')],check=True)
         p=d/'profile.vvp';subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-s','tb_ddr_full_profile','-o',str(p),str(hw/'atlas_ddr_full_profile.sv'),str(hw/'tb_ddr_full_profile.sv')],check=True)
         subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(p)],check=True)

@@ -1713,3 +1713,9 @@ assembled shell cursor + DESKTOP/close/ESC PASS, FreeSans ROM 30,031
 words. Canonical map regenerated Python/Java/RTL (193 registers,
 150 symbols, 9 tests, original symbol fingerprint). Full CPU/guard/
 DDR cursor raster actual test running. Physical USB/fit pending.
+
+M7d relative evdev input decoder: UBSan host test PASS (sat arithmetic,
+SYN_REPORT atomic batch, dropped frame disconnect/reacquire, terminal
+sink fault); actual decoder→protected exchange→Avalon/CPU RTL
+88,774 checks, 86,323 reads, 2,123 writes, immutable image and revoke.
+No real device open/scan or physical MMIO added.
