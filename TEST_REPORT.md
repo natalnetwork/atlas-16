@@ -3883,3 +3883,15 @@ reproducible sample. No personal preface update.
 Exact TEXT profile full top fixture running, actual MOUNT observed.
 New exact union full top fixture (--native-basic --gui) launched
 against 32079-word ROM, checks pending; not hardware acceptance.
+
+M7-EDIT-LEX1: test_atlas_native_word_class.py --rtl PASS 1,270 cases,
+19,372,585 actual Hack CPU retires, 3,808,923 guarded reads,
+1,819,178 writes, 313 ROM words incl trampoline. Five language
+families, exact word/case/line-start membership, edited extension
+and keyword, invalid config/token and transactional error. Host
+test_atlas_native_edit_colors.py PASS 272 canonical palette colors,
+16 config colors, changed/invalid theme, exact RTL palette list.
+test_atlas_native_theme_validate.py --rtl PASS 41 actual CPU
+cases, 6,205 retires, 1,160 reads, 364 writes, 79 ROM words incl
+fixture trampoline. Theme table read-only, no publication.
+Isolated setup data routines only, no guest editor/renderer binding.

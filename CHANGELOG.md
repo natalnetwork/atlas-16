@@ -853,3 +853,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - ROM-owned compact banner/desktop scene/folded command matchers
   fit unified GUI + BASIC profile (32,079 words); offline browser
   source and GUI application tests, full new system RTL/FPGA pending.
+
+- M7-EDIT-LEX1: data-only native identifier classifier and theme
+  validator, actual CPU RTL; editable JSON conversion for five
+  profiles and fixed TEXT/RGB332 palette. Native renderer/editor
+  syntax and indentation integration remains open.

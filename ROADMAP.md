@@ -986,3 +986,10 @@ functional proof; full top RTL/both-mode fit for new union remains
 to qualify. Next native source string/variable extension, improved
 ROM budget, actual editor file-service integration and syntax/indent
 language service; continue hardware and network steps independently.
+
+M7-EDIT-LEX1 isolated data-only ASW1 word classifier and ASC1 theme
+validator tested through actual CPU RTL. Next full native line lexer
+with comment/string/number and multiline state, trusted immutable
+setup load and fixed-palette foreground color/indent UI integration.
+No native syntax highlighting claimed yet; preserve existing
+host-configurable programming preview while migrating.

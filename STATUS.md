@@ -2204,3 +2204,11 @@ image, MOUNT/FONT/RUNGUI/F1/ESC, BEEP/monitor, no external traffic.
 Book 265 pages. This is a new functional testable step; no FPGA
 programming file or claim of 1.0 completion. New exact union full top
 fixture launched; original TEXT BASIC top fixture already mounted.
+
+M7-EDIT-LEX1 isolated native setup foundation (not editor integration):
+ASW1 configured five-profile identifier classes and ASCII fold,
+ASC1 quantized TEXT/RGB332 theme. Actual WORD_CLASS CPU RTL 1,270
+cases, 19,372,585 retires; actual theme validator 41 cases, 6,205
+retires; editable JSON word/extension/color tests. Full lexer,
+immutable configuration load and application color/indent services
+still required. Current SDK0.5 remains unchanged; no new user test.

@@ -574,3 +574,9 @@ its table in 4096..6143 in exclusive phase; folded matcher copy
 4708..4731 during shell dispatch. Compact cold banner uses already
 cleared workspace 32..179 and zeroes it before ready. No physical
 map allocation or live access.
+
+M7-EDIT-LEX1 **test-only** ASW1 setup table 4096..6143, token
+6144..6207, control/scratch 6220..6246; ASC1 theme uses first
+20 table words. Overlaps BASIC/ATX staging, must not be linked or
+allocated without exclusive protected setup placement. See
+Spec/atlas_edit_native_setup_v1.md. No physical register allocation.
