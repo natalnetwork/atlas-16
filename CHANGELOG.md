@@ -701,3 +701,5 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Opt-in DESKTOP and Esc guard logically tested; normal 11,881-word
   graphics ROM byte-identical. Desktop raster and keyboard actual
   acceptance separate, no physical release.
+- Explicit protected Escape input verified in actual C/RTL guest;
+  desktop hit-test/pointer reference with shared geometry added.

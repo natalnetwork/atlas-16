@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import argparse,hashlib,json,sys
 from PIL import Image
 from atlas_graphics_font import import_font
+from atlas_desktop_layout import WINDOW,LANGUAGE_BUTTONS
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'Software/tools'))
 from hackasm import first_pass,second_pass
@@ -62,7 +63,7 @@ def scene(font,*,escape=False):
     label(59,296,'BASIC',white,center=True)
     # Main information window; shadow strips instead of drawing a hidden
     # full second window, preserving native bus budget.
-    x,y,ww,hh=232,83,390,285
+    x,y,ww,hh=WINDOW
     rect(x+6,y+hh,ww,6,shadow);rect(x+ww,y+6,6,hh,shadow)
     rect(x,y,ww,hh,ink);rect(x+2,y+2,ww-4,hh-4,paper)
     rect(x+2,y+2,ww-4,24,title);label(x+12,y+19,'AtlasOS',white)
@@ -74,7 +75,7 @@ def scene(font,*,escape=False):
     label(x+18,y+137,'RAM   128 MiB DDR3',ink)
     label(x+18,y+161,'Video RGB332',ink)
     label(x+18,y+193,'Languages',shadow)
-    for bx,text in ((x+18,'BASIC'),(x+136,'Python'),(x+254,'C')):
+    for bx,text in LANGUAGE_BUTTONS:
         rect(bx,y+205,100,34,ink);rect(bx+1,y+206,98,32,chrome)
         rect(bx+1,y+206,98,1,white);rect(bx+1,y+207,1,29,white)
         label(bx+50,y+226,text,ink,center=True)

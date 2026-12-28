@@ -702,3 +702,7 @@ host-oracle verified, actual native complete raster and integrated
 keyboard/IRQ tests running. Then real interactive focus, mouse
 cursor/hit-testing, file browser and applications; no false
 clickable demo. Physical 720p timing/AV test stays separate.
+M7d input reference: Esc140 protected exchange actual C/RTL PASS.
+Pure pointer geometry and click lifecycle PASS; design native
+coherent HPS sample publication, cursor sprite, and first real
+menu/terminal click actions after desktop shell test.

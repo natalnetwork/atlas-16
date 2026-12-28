@@ -1669,3 +1669,10 @@ FreeSans, host model exact A/B frames, DESKTOP/ESC guarded input,
 timer/ownership failures; validated 11,881 graphics ROM bytes
 unchanged. Complete actual integrated desktop shell test pending.
 No interactive menu or app launch claimed. Physical AV fit pending.
+M7d input preparation: bounded protected exchange accepts Hack
+Esc140 (adjacent unknown special codes still refused), actual
+C/RTL guest-capture regression 80,252 checks PASS. Pointer
+reference uses logical 854×480 saturating movement, shared desktop
+regions and left press/release same-region with drag/disconnect/
+invalid-sample cancellation. Four test methods PASS; no host MMIO,
+native mouse or menu actions yet.

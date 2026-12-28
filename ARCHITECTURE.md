@@ -803,3 +803,10 @@ guards ordinary CLI keyboard while GUI is displayed. Esc invokes
 existing acknowledged MODE TEXT and only success releases guard.
 No general window manager, interactive button semantics, arbitrary
 application pointers or public physical bitstream yet.
+First interactive input planning: existing raw daemon's 512x256
+mouse clamp must not be reused for native 854×480. Protected exchange
+explicitly admits Esc140; no broad MMIO/key expansion. Pure pointer
+model shares logical desktop hit regions, waits left press/release
+same region and cancels any uncertain drag/disconnect/invalid
+sample. Native mouse snapshot, cursor sprite ownership and app
+routing are new independent gates.

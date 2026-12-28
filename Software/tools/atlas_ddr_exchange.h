@@ -18,6 +18,7 @@ typedef struct {
 atlas_service_result atlas_ddr_exchange_arm(atlas_ddr_exchange *exchange,
     atlas_ddr_full_session *guest,const char *snapshot,uint32_t token);
 atlas_service_result atlas_ddr_exchange_poll(atlas_ddr_exchange *exchange);
+/* Released key, printable ASCII, Enter/Backspace and explicit Esc140. */
 int atlas_ddr_exchange_key(atlas_ddr_exchange *exchange,uint16_t key);
 void atlas_ddr_exchange_close(atlas_ddr_exchange *exchange);
 #endif

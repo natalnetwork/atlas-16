@@ -51,7 +51,9 @@ atlas_service_result atlas_ddr_exchange_poll(atlas_ddr_exchange *e){
     return r;
 }
 int atlas_ddr_exchange_key(atlas_ddr_exchange *e,uint16_t k){
-    if(!(k==0||(k>=32&&k<=126)||k==128||k==129)||!alive(e)||!e->service.armed||e->service.faulted)return -1;
+    // Escape (Hack code 140) is the explicit desktop-to-TEXT event.
+    // Do not broaden the allowlist to arbitrary special or MMIO values.
+    if(!(k==0||(k>=32&&k<=126)||k==128||k==129||k==140)||!alive(e)||!e->service.armed||e->service.faulted)return -1;
     atlas_sector_bus b=e->guest->bus;uint32_t actual;
     if(b.write(b.context,KEYBOARD,k)||!alive(e)||
        b.read(b.context,KEYBOARD,&actual)||actual!=k||!alive(e)){

@@ -3067,3 +3067,13 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   occurrences, 190 balanced fences, 102 tables. All text bounds
   and page overviews, changed pages 175–177 visually reviewed.
   SHA256 4a8654ba62b91c18c06bb0ff96efc5384d9ba34019e420717214fed57b5cb4b2.
+- Escape protection regression RED actual C exchange rejects 140;
+  GREEN only explicit Esc140 newly admitted, unknown 139/141/ffff
+  refused without writes; true guest captures 140, read-only media/
+  stale epoch/revoke tests remain PASS (80,252 C checks, 78,674 reads,
+  1,414 writes). No raw physical mapping introduced.
+- Pointer reference RED missing module; GREEN four methods testing
+  half-open desktop regions, native/legacy saturating movement,
+  single click on same-region release, drag-out/disconnect/invalid
+  sample and reconnect/held button cancellation. Actual desktop
+  draw/shell oracle regressions after shared layout refactor PASS.

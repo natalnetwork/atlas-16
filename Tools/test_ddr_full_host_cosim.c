@@ -44,8 +44,13 @@ int main(int argc,char **argv){
  CHECK(result==ATLAS_SERVICE_COMPLETE);
  CHECK(tx(2,4,0)==((uint32_t)expected[0]|(uint32_t)expected[1]<<8));
  CHECK(tx(2,7,0)==((uint32_t)expected[2]|(uint32_t)expected[3]<<8));
- CHECK(atlas_ddr_exchange_key(&e,0xffff)!=0);
- CHECK(atlas_ddr_exchange_key(&e,'X')==0&&tx(2,8,0)=='X');
+ unsigned before_key=writes;
+ CHECK(atlas_ddr_exchange_key(&e,0xffff)!=0&&writes==before_key);
+ CHECK(atlas_ddr_exchange_key(&e,139)!=0&&writes==before_key);
+ CHECK(atlas_ddr_exchange_key(&e,141)!=0&&writes==before_key);
+ // Desktop Escape is the explicit next bounded event; all other
+ // new special codes remain rejected. Real guest captures 140.
+ CHECK(atlas_ddr_exchange_key(&e,140)==0&&tx(2,8,0)==140);
  CHECK(atlas_ddr_exchange_key(&e,0)==0);
  result=ATLAS_SERVICE_IDLE;
  for(unsigned i=0;i<100&&result==ATLAS_SERVICE_IDLE;i++){

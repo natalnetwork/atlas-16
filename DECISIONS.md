@@ -555,3 +555,8 @@ and actual core executor acceptance are complete.
   Use actual 854 logical pixels scaled to native 720p, exact
   observer reference and complete-frame comparison. Preserve
   validated normal graphics ROM as a distinct build profile.
+- Esc140 on the protected exchange is an explicit bounded key; do
+  not admit arbitrary special codes or bypass session/epoch checks.
+  Use shared logical 854×480 desktop geometry for mouse hit tests,
+  not 1280×720 HDMI physical positions or legacy 512×256 clamp.
+  Trigger no actions for uncertain sample or drag-out.

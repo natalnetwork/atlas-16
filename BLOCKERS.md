@@ -635,3 +635,7 @@ keyboard actual RTL tests remain open; host oracle only so far.
 No new app graphics text SYS or window manager exists. FreeSans
 local source required for preferred font; no new GPL font software
 redistributed. Physical native AV timing and board remain open.
+Mouse input remains reference-only. Existing legacy raw input
+daemon is not native geometry nor a protected full-profile
+transport. Need coherent bounded native mouse publication and
+actual cursor/app click test, not raw MMIO access.
