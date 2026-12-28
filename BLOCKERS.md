@@ -691,3 +691,8 @@ Full compact combined native RTL run is complete; the previous
 entry's pending simulation is resolved. Actual real Quartus
 full fit, HDMI audio and USB mouse, HPS boot and Ethernet are
 still open, not covered by simulation.
+
+M6n2d4a envelope controlled-peer verification does not establish
+actual NIC admission, physical throughput or CDC. New envelope
+must be included in real session supervision before transport
+integration; no address allocation or live ETH0 operation yet.

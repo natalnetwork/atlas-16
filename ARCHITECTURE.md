@@ -873,3 +873,11 @@ direct typed interface remains. With ENABLE_VIEWS=1 all five
 lane drains and both NIC drains qualify fresh session opening.
 See `Spec/atlas_ne2000_host_view_lane_v1.md`. This is synchronous
 offline RTL, not a physical interconnect.
+
+M6n2d4a adds an optional transport-neutral single-slot local
+envelope, not yet wired to the real NIC. Five selected word/view
+lanes, one immutable request and response, exact full identity,
+passive result lookup by full session/token and protocol fault
+latch. See `Spec/atlas_ne2000_host_envelope_v1.md`. A single
+slot deliberately trades parallel lane throughput for ownership
+clarity; measured physical performance remains open.

@@ -627,3 +627,10 @@ its canonical syntax, with equivalent behavior.
   actual TX byte only with lane-2 accepted RELEASE. Include every
   output view drain in the actual session guard. Defer physical
   CDC/HPS register/board mapping.
+
+- Begin NE2000 host envelope with one synchronous registered
+  transaction slot, immutable complete identity and selected peer
+  response. Preserve command verdict as a separate passive keyed
+  lookup, never implicit ACK. Mismatched peer identity faults
+  until revocation; do not replay lost replies after session loss.
+  Compare physical throughput only after actual binding.

@@ -750,3 +750,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Record exact compact combined ROM full native RTL acceptance,
   monitor command verification after closing desktop, and
   update corresponding technical textbook evidence.
+
+- Add NE2000 local five-lane envelope and controlled-peer fixture
+  with full-width identity/mutation and generic synthesis checks.
+  No production NIC, board wiring or guest memory-map change.

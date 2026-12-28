@@ -3350,3 +3350,16 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   technical PDF; inspected those and page overview. Personal
   foreword unchanged. SHA256
   65ae5a4e3540fa8dedd7a7964f018a08c6112715266a109e885bf008d4efcb52.
+
+M6n2d4a: `python3 Tools/test_ne2000_host_envelope.py --mutations
+--yosys yosys` (Icarus 12.0, Yosys 0.23): PASS 1,624 checks,
+all 13 envelope mutations rejected; generic 286 synchronous
+FF bits, zero RAM, latches and combinational SCC. Five controlled
+peer lanes, held request/response, high session/token, full index,
+wrong opcode, selected-only response, exact passive result lookup
+codes 1–3, early/other reply, fault retention and revoke in three
+phases. No real NIC envelope binding or CDC yet.
+Actual unchanged NIC regression re-run separately: view profile
+191,464 checks / 11 mutations rejected; default profile 143,759
+checks / 12 mutations rejected; both generic memory shape and
+zero SCC/latches confirmed.

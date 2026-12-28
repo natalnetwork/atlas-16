@@ -759,3 +759,9 @@ Combined compact 31,251-word native desktop/monitor full RTL run
 is now complete. Next board gate remains source-only native AV
 fit report and independent review. Avoid adding base-ROM features
 until fitting/physical acceptance, use overlays for applications.
+
+M6n2d4a local single-slot envelope synthetic peer verification
+complete. M6n2d4b: bind to actual five-lane NIC, include envelope
+drain in accepted fresh session admission, test full command/view
+flows, guest STOP and ambiguous revoke with actual sources.
+Only then choose physical HPS bus map and coherent CDC.

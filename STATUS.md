@@ -1894,3 +1894,12 @@ click/drag/disconnect, acknowledged TEXT and post-desktop native
 PUTHEX/LIST/rejection. Protected revoke, simulation exit 0.
 BEEP is linked in this ROM, separate isolated digital tests;
 no physical fit, sound, USB or Ethernet acceptance.
+
+M6n2d4a synchronous local NE2000 single-slot envelope
+implemented and tested against five controlled peers. 1,624 RTL
+checks, 13 deliberate mutations rejected, 286 synchronous FF
+bits and no RAM/latch/combinational SCC in generic synthesis.
+Full epoch/token/op/index response identity, selected-lane
+ownership, passive exact word-result lookup, immutable held
+responses and fault/revoke behavior. This is not yet bound
+to the actual NIC/session guard and not a physical gateway.

@@ -449,3 +449,8 @@ is inline ATX2 and reserves interpreter-local indices 61..63
 only for programs using it (residue, digit and leading flag).
 Programs not using decimal formatting retain all 64 local slots.
 Branch operands are instruction indices, not native RAM addresses.
+
+M6n2d4a lane IDs 0–4 and envelope operations are local transport
+fields, not guest RAM addresses, HPS MMIO offsets or IRQ numbers.
+No memory map changes; physical allocation follows actual
+composition and CDC design review.
