@@ -613,3 +613,23 @@ M5-TEXT720-NATIVE-FIT1: exact C font, complete native renderer
 and full physical-profile RTL test PASS. Separate fit package
 delivered; next actual new TimeQuest and physical monitor font
 acceptance, then full HPS profile using chosen native text mode.
+
+M5-TEXT720-NATIVE-FIT1-ACTUAL: isolated fit passed. User accepted
+scaled 854×480/Terminus fallback; native physical readability not
+yet observed. Next: native full logical integration, MODE command
+and shared 720p raster with 854×480 graphics, then GUI and shared API.
+Sound and blitter remain required for V1.0; repeat simultaneous
+graphics/audio/blitter/DDR stress and separate physical gates.
+
+M5-MODE720-EXPERIMENTAL: hardware source selection, experimental
+CPU register decode and native ROM command implemented/tested in
+isolated and instruction-level cases. Bind to the actual 854×480
+DDR video master and native 720p text on the common pixel raster,
+then desktop drawing/window service and one common language API.
+Keep legacy profile/Classic unchanged; verify sprite, PCM, IRQ,
+blitter and storage bus activity together in full RTL.
+
+M3p-BLITTER854: opt-in 427-word pitch and 854×480 bounds
+verified for FILL/COPY/STAMP. Use this exact pitch when
+binding the real 854 scanout/bus, not the 360-word older
+720×480 geometry. Physical load and new top integration pending.

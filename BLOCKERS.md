@@ -548,3 +548,21 @@ test pending. Separate whole HPS profile still unqualified.
 M5-TEXT720-NATIVE-FIT1: candidate's full native RGB raster test
 positive; actual new Quartus fit/STA/monitor readability necessary.
 Do not infer physical release from R2 scaled-profile results.
+
+M5-TEXT720-NATIVE-FIT1-ACTUAL: previous isolated native fit blocker
+resolved. 720p native monitor appearance not yet verified (latest
+photo from old scaled fallback); no further overnight hardware
+test needed. Full HPS native 720p/video/DDR/audio timing remains open.
+User reports HDMI audio works; combined four-voice and graphics/bus
+load acceptance remains independent.
+
+M5-MODE720-EXPERIMENTAL: local source selector and guest command
+implemented; actual HPS DDR-backed 854 graphics master must still
+replace the source-only test fixture and be checked with native
+text, full HPS guard/revoke, blitter/audio/sprites, pin/STA and
+real monitor. No full-board programming.
+
+M3p-BLITTER854: standalone 854×480 blitter geometry verified;
+not yet wired to actual common 720p top with 854 DDR raster
+and all DMA masters. Do not equate complete local FILL with
+measured physical DDR fill latency.

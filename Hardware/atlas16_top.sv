@@ -26,7 +26,7 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0, TEXT854_MMIO=0) (
+module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0, TEXT854_MMIO=0, DISPLAY720_MMIO=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -100,7 +100,12 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     output logic TEXT854_MMIO_SELECT,TEXT854_MMIO_WRITE,TEXT854_MMIO_RST,
     output logic [1:0] TEXT854_MMIO_OFFSET,
     output logic [15:0] TEXT854_MMIO_WDATA,
-    input logic [15:0] TEXT854_MMIO_RDATA
+    input logic [15:0] TEXT854_MMIO_RDATA,
+    // Optional source-selection aperture, not enabled by legacy profiles.
+    output logic DISPLAY720_MMIO_SELECT,DISPLAY720_MMIO_WRITE,DISPLAY720_MMIO_RST,
+    output logic DISPLAY720_MMIO_OFFSET,
+    output logic [15:0] DISPLAY720_MMIO_WDATA,
+    input logic [15:0] DISPLAY720_MMIO_RDATA
 );
     // =========================================================================
     // Globale Signale
@@ -444,6 +449,13 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     assign TEXT854_MMIO_OFFSET = TEXT854_MMIO_SELECT ? cpu_mem_addr[1:0] : 2'b0;
     assign TEXT854_MMIO_WDATA = TEXT854_MMIO_SELECT ? cpu_mem_out : 16'b0;
 
+    assign DISPLAY720_MMIO_RST = !DISPLAY720_MMIO || cpu_rst_combined || ext_rst;
+    assign DISPLAY720_MMIO_SELECT = !DISPLAY720_MMIO_RST &&
+        cpu_mem_addr >= 16'h6084 && cpu_mem_addr <= 16'h6085;
+    assign DISPLAY720_MMIO_WRITE = DISPLAY720_MMIO_SELECT && per_write;
+    assign DISPLAY720_MMIO_OFFSET = DISPLAY720_MMIO_SELECT && cpu_mem_addr[0];
+    assign DISPLAY720_MMIO_WDATA = DISPLAY720_MMIO_SELECT ? cpu_mem_out : 16'b0;
+
     // =========================================================================
     // VGA-Konfigurationsregister
     // =========================================================================
@@ -769,6 +781,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         if (sel_irq)     per_rd_mux = irq_rd;
         if (sel_storage) per_rd_mux = storage_rd;
         if (TEXT854_MMIO_SELECT) per_rd_mux = TEXT854_MMIO_RDATA;
+        if (DISPLAY720_MMIO_SELECT) per_rd_mux = DISPLAY720_MMIO_RDATA;
         if (sel_sound)   per_rd_mux = snd_rd;
         if (sel_blitter) per_rd_mux = blit_rd;
         // Maus-Register (read-only für CPU)

@@ -646,3 +646,17 @@ Start in Hack+, MOUNT, RUN HELLO.ATX, RUN COUNT.ATX.
 Classic remains monochrome and cannot mount extended storage.
 Neither functional runtime nor RTL simulation proves physical DDR
 or HDMI timing.
+
+### Experimental fixed-720p MODE shell profile
+
+`python3 Tools/build_atlas_os_boot.py out --display720` builds the
+opt-in text-console/API ROM with `MODE`, `MODE TEXT` and
+`MODE GRAPHICS`. The two set commands require the optional capability
+word at 0x6085 and write 0x6084 once. A cooperative bounded wait checks
+the actual acknowledged source; a rejected or timed-out change returns
+an error instead of success. With the graphics source selected the text
+console still exists off-screen; type MODE TEXT to return. The standard
+ROM and legacy 854 console profiles retain their original code.
+See [display ABI](../../Spec/atlas_display_720_v1.md) for precise
+register bits, reset and test limits. No physical full 720p HPS profile
+or shared GUI/language API is implied by this experimental shell.

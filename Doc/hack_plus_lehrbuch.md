@@ -3781,9 +3781,19 @@ und die R2-Clock-/CDC-/HDMI-Bedingungen mit angepasstem
 Renderer-Instanzpfad. Der erste Syntheseversuch zeigte einen Lexer-Fallstrick:
 Quartus interpretierte das direkt an `10'd749` angehängte Fragezeichen
 als Teil des Zahlenliterals. Trennendes Leerzeichen vor dem
-ternären Operator behebt das ohne Logikänderung. Seine tatsächliche Quartus-Timingprüfung
-und der Monitorvergleich stehen noch aus; die positive Abnahme
-der alten skalierten Variante ist nicht übertragbar.
+ternären Operator behebt das ohne Logikänderung. Die anschließende
+reale Quartus-25.1-Fit-/TimeQuest-Runde des nativen, isolierten
+Projekts bestand alle 44 Zeitprüfungen (TNS stets null):
+Setup +1,472 ns, Hold +0,168 ns, Recovery +8,566 ns,
+Removal +0,459 ns, minimale Pulsbreite +0,612 ns.
+Belegt sind 371 ALMs, 345 Register, 140 M10K-Blöcke,
+1.131.136 RAM-Bits und eine PLL (74,242424 MHz); alle 27
+HDMI-Ausgangsregister wurden in I/O-Zellen gepackt. Der Bericht
+erkennt den nativen 8192×12-Glyphen-ROM und beide Textbanken.
+Das echte Monitorbild der alten skalierten Terminus-Variante ist
+als Rückfallmodus akzeptiert. Ein Foto mit den neuen Bezeichnungen
+»1280 × 720 native pixels« / »Atlas Native Bold« fehlt noch;
+die native Anzeigequalität darf nicht aus dem Fit abgeleitet werden.
 Der Report ist noch keine Bestätigung der elektrischen
 Signalqualität oder der vollständigen Atlas16-Hardware. Die
 MTBF-Berechnung des Werkzeugs erreicht für ausgewertete Ketten
@@ -3794,6 +3804,62 @@ Taster-, I²C- und LED-Pfade sowie noch nicht gemessene
 Leitungslaufzeiten sind bei einer späteren Serienfreigabe
 gesondert zu betrachten. Das komplette HPS/DDR-System muss
 ebenfalls als eigener Fit abgenommen werden.
+
+#### MODE: Text und Grafik ohne neuen Pixeltakt
+
+AtlasOS soll per `MODE TEXT` und `MODE GRAPHICS` umschalten.
+`MODE` fragt den tatsächlich bestätigten Zustand ab. Dafür ist
+nicht das klassische Hack/Hack+-DIP-Bit und auch nicht das
+Grafiklayoutregister bei 0x6001 zuständig: der Monitor soll
+weiterhin denselben 1280×720-Raster mit 1650×750 Gesamtpositionen
+sehen. Statt einen Takt umzuschalten, wählen wir nur die
+RGB-Datenquelle im vertikalen Dunkelintervall.
+
+```mermaid
+flowchart TD
+    K["AtlasOS MODE"] --> W["0x6084 Auftrag 0/1"]
+    W --> S["50 MHz: Auftrag halten / Busy"]
+    S --> C["2 FF: Pixel-Domäne"]
+    C --> V["VBlank: Quelle übernehmen"]
+    T["Nativer Text 12x21"] --> M["RGB-Mux"]
+    G["854x480 RGB332 Scanout"] --> D["2 Pixelregister"]
+    D --> M
+    V --> M
+    T --> H["Gemeinsames HS/VS/DE"]
+    M --> H
+    H --> O["HDMI 720p"]
+    V --> A["2 FF: Quittung zurück"]
+    A --> R["0x6085 Status"]
+    R --> K
+```
+
+Der [experimentelle Umschalter](../Hardware/experimental/atlas_720_display_select.sv)
+verwendet einen D-Flipflop für das gehaltene Anforderungsbit,
+zwei Synchronizer-FF pro Richtung und einen D-FF für die
+ausgewählte Quelle. Das neue [MMIO-Paar](../Hardware/experimental/atlas_720_display_mmio.sv)
+liegt außerhalb der kanonischen Hardwarekarte und ist nur
+bei aktiviertem Hack+-Profil sichtbar:
+
+| Wortadresse | Zugriff | Bedeutung |
+|---|---|---|
+| 0x6084 | W | 0 = Text, 1 = Grafik; andere Werte werden verworfen |
+| 0x6085 | R | Bit 15 Fähigkeit; Bit 2 aktive Quelle; Bit 1 Reject; Bit 0 Busy |
+
+Die zwei Pixeltakte Pipeline-Differenz zwischen 854-Scanout
+und nativer Glyphen-ROM-Ausgabe werden auf der Grafikseite
+mit zwei RGB-Registern ausgeglichen. Der Textpfad liefert
+unabhängig vom Modus die unveränderten Sync-/DE-Signale.
+Der Registerstatus bestätigt nur die Quellenauswahl, nicht
+fehlerfreie DDR-Pixel. Die [ROM-Routine](../Software/os/shell_mode720.asm)
+wartet kooperativ auf die Quittung, prüft das gelesene
+Modusbit und meldet fehlende Fähigkeit, Busy, Fehler oder
+Timeout. Bei einem Timeout kann ein bereits angenommener
+Auftrag noch ausstehen; eine weitere Abfrage ist nötig.
+Die [ABI-Spezifikation](../Spec/atlas_display_720_v1.md)
+trennt diesen experimentellen Stand von der endgültigen
+physischen Freigabe. Gemeinsame C-, BASIC-, Jack- und
+AtlasPython-API-Aufrufe werden erst mit dem echten
+Grafikdienst implementiert, nicht als fiktive Beispiele.
 
 #### I²C konfiguriert das Gerät, nicht jeden Pixel
 
@@ -3992,6 +4058,17 @@ dessen vollständigen Funktionsumfang. Wir benutzen einen
 gepackten RGB332-Framebuffer mit fester Zeilenlänge von
 256 Wörtern. Das vereinfacht Wortoperationen und erlaubt
 FILL ohne Lesen des Zielworts für die volle Pixelpaarbreite.
+Das Grundprofil bleibt bei 512×256 (256 Wörter/Zeile).
+Für 720×480 sind es 360, für die neue optionale
+854×480-Grafikfläche 427 Wörter/Zeile. Das physische
+720p-Timing von 1280×720 ändert diesen Speicherabstand nicht.
+Der Blitter berechnet 427 als 256+128+32+8+2+1 über
+Verschiebungen und Additionen; seine Rechteckprüfung bleibt
+auf 26-Bit-Wortadressen beschränkt. Der neue 854-RTL-Test
+prüfte alle 204.960 FILL-Wörter am Ende des Adressraums
+sowie COPY, transparentes STAMP und ungerade Randpixel
+(205.016 Prüfungen). Das ist noch kein Buslast- oder
+Zeitmesswert für die reale neue Grafikhardware.
 
 ### 8.4.2 Vollständige Blitter-Registertabelle
 
@@ -4650,7 +4727,12 @@ besitzt die optionale Audio-PLL-Instanz; die
 [Full-Fit-QSF](../Hardware/hps_ddr_board/atlas_hps_full_fit.qsf)
 setzt `ENABLE_HDMI_AUDIO=0` und `ENABLE_LEGACY_GPIO_AUDIO=0`.
 Ein gültiges SOF oder die erfolgreich geprüften 128 MiB DDR
-beweisen daher kein hörbares Audio.
+beweisen daher kein hörbares Audio. Der Hardwaretester
+meldete am 28.12. funktionierende HDMI-Tonausgabe auf dem realen
+Board. Welcher Bitstream, welche Kanalzahl und welches Signal
+getestet wurden, ist dabei nicht protokolliert. Der kombinierte
+720p-Vollsystemtest mit vier PCM-Kanälen, Blitter und Grafik-DMA
+bleibt ein eigener Abnahmeschritt.
 
 ## 9.5 MIDI: Daten statt Klangwellen
 

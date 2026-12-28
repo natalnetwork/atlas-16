@@ -2709,3 +2709,84 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   Book HF1 updated p.82 only (all other raster pages identical),
   checked p.82 in detail and no clipping; PDF SHA256
   f342082dc137451ad3d8f77fa98d00af4081f0c3d1131e27be6fa53a5561df67.
+
+## 2026-12-28 — M5-TEXT720-NATIVE-FIT1-ACTUAL
+- Actual native Quartus 25.1 successful completion, correct revision,
+  38 pin matches and all TNS zero. 44 setup/hold/recovery/removal/pulse
+  checks; minima +1.472/+0.168/+8.566/+0.459/+0.612 ns.
+- 371 ALMs, 345 registers, 140 M10K, 1,131,136 block bits, one PLL;
+  native 8192×12 glyph ROM and both 3604×16 dual-clock text RAMs.
+  27/27 fast output-register packing, matched PLL M49/N3/C11,
+  74.242424 MHz, 50% duty, zero phase, inverted forwarded clock.
+- No production MTBF or electrical timing guarantee. Existing I/O
+  drive/slew warnings and incompletely constrained external signals
+  remain. Native monitor test pending; latest observed image showed
+  old scaled Terminus variant, accepted as fallback by user.
+- HDMI audio output reported audible on real board by user; exact
+  bitstream, four-voice workload, sample count and timing not verified
+  by that observation. Combined native-profile test still required.
+
+## 2026-12-28 — M5-MODE720-EXPERIMENTAL
+- New mode selector unit 140 checks, asynchronous relative clocks,
+  two-register graphics alignment, sync invariant, frame boundary
+  request/ack, invalid/busy, reset and idempotent cases PASS.
+- Actual mode command/status facade and selector 15 checks PASS.
+  Exhaustive real top Hack+/Classic opt-in/on/off decode and reset
+  285,718 checks each (571,436 total) PASS.
+- Independent Hack instruction oracle for assembled MODE parser
+  15 scenarios: case, exact parse, status, busy, unsupported,
+  mismatch, failure and timeout; existing shell 18 scenarios PASS.
+- Rebuilt previous boot-only, shell, API and text854 profiles
+  byte-identical to prior builder. New opt-in display ROM 10,055
+  instructions; no canonical map or physical host whitelist change.
+- PDF 213 pages, 256 bookmarks, 75 Mermaid diagrams, 317 source
+  local links, 406 PDF link annotations; all-page visual overview,
+  revised pages 82–84 and bounds inspected, zero render errors.
+- Native 720p text integration through actual full-top CPU, protected
+  C loader/guard, synthetic DDR, ordered read-only AtlasFS sector
+  service and native renderer: 560,231 C checks, 502,925 reads,
+  30,494 writes, six sectors, 9,101 guest ROM words, MOUNT/TYPE/
+  RUN=42/DIR, verified every cell and 252 native output pixels of the
+  actual first directory glyph. Read-only image digest unchanged,
+  revoke/guard checked. This is not a physical full-board HDMI test.
+- Original full `Tools/test_hack_rtl.py` regression exited 0;
+  canonical map 9 tests, cold boot 75,258 checks, 25 synthetic fit
+  audit fixtures all PASS. Known Icarus constant-select/unique-case
+  warnings remain; do not infer Quartus hardware timing.
+- Final audio-observation PDF revision: 213 pages, 256 bookmarks,
+  75 Mermaid diagrams, 406 PDF link annotations. 208 pages pixel
+  identical to reviewed first render; pages 82/85/99/100/168
+  inspected individually. No clipped block bounds. Final SHA256
+  61ee8b6f131b04da9c9ed970c2a99b20bc0c0fc072eac35f41f7425df57f24a8.
+
+## 2026-12-28 — M3p-BLITTER854
+- RED test requested missing NATIVE_854 parameter; GREEN
+  actual 854×480 geometry test 205,016 comparisons,
+  204,996 transactions (21 reads, 204,975 writes), entire
+  204,960-word FILL reaching exactly 0x3FFFFFF, rejection
+  of overflow/illegal dimensions without any transfers,
+  odd last-column, COPY and transparent STAMP over three rows.
+- 720×480 172,856 checks/172,836 transactions, same old
+  geometry and new STAMP extension. Original 512×256 DMA,
+  concurrent master and failure regression 13,158 PASS.
+- All are RTL fixtures, not a physical RAM/HDMI or bus-load
+  measurement. The actual board top still uses legacy geometry.
+- Final 854-blitter book revision: 213 pages, 256 bookmarks,
+  75 Mermaid diagrams, 406 PDF link annotations. 206 pages
+  raster-identical to reviewed audio revision; pages 82/85/87–90/168
+  inspected individually; all text block bounds valid, render errors
+  zero. Final PDF supersedes previous SHA:
+  06c7cabfb4c881c11ab1f112582c9e81d8b92960f00530522219c854b526690d.
+- Full MODE profile `python3 Tools/test_ddr_full_host.py
+  --native-text720 --native-mode` exited 0: 10,055 guest ROM
+  words, 640,869 C checks, 570,672 reads, 33,438 writes,
+  six sectors. MOUNT/TYPE/RUN=42/DIR, native 252-pixel glyph
+  oracle, MODE reports TEXT, lowercase mode graphics selects
+  actual green RGB pixel from real 854 scanout, MODE reports
+  GRAPHICS, MODE TEXT acknowledged, MODE 9 rejected with
+  unknown command, protected revoke and immutable image SHA
+  verified. The graphics fixture supplies constant synthetic
+  data rather than a new DDR video master; text/graphics
+  common raster assertion held. This is a logical full CPU/
+  host/mode-source test, not physical video fit or real DDR
+  graphics/PCM/blitter simultaneous-load acceptance.

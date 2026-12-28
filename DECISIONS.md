@@ -466,3 +466,20 @@ Retain existing cell count and APIs; separate physical fit
 candidate from working scaled R2, carry over actual vendor PLL
 and exact output-register/CDC constraint architecture without
 changing the prior accepted configuration.
+
+M5-TEXT720-NATIVE-FIT1-ACTUAL: retain the old scaled 854×480
+Terminus profile as fallback, user accepted it for a scaled mode.
+Prefer direct native 1280×720 text for AtlasOS; physical font
+acceptance remains open. Use one fixed HDMI timing when switching
+sources; do not reprogram FPGA or switch raw clocks.
+
+M5-MODE720-EXPERIMENTAL: separate source selection from VGA
+layout. Prefer fixed 720p sync over dynamic clock reconfiguration
+and mode register independent of text bank publication. Unknown
+profiles stay inert; do not claim a new mode until actual ack.
+The command/status path is opt-in until full DDR/HDMI verification.
+
+M3p-BLITTER854: match logical 854×480 framebuffer, not the
+1280×720 physical raster, to avoid mismatched row strides.
+Keep all three explicit, tested geometry profiles; the old
+bitstreams and default register contract are unchanged.

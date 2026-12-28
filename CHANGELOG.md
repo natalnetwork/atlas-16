@@ -617,3 +617,21 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Actual 2.1.5 Liberation Mono Bold original under OFL, 98,304 exact font-bit regression; distinct derived ROM name.
 - Direct 12×21 text cells, two-bank/MMIO/protocol intact; native 720p full CPU/board RTL test, 6,375,338 checks and native image.
 - Separate 24-entry fit-only project reuses previously generated PLL; accepted scaled R2 untouched, new physical test pending.
+
+### M5-TEXT720-NATIVE-FIT1-ACTUAL — isolated native timing
+- Actual 44/44 positive Quartus timing checks; native font ROM and
+  output packing verified; native monitor acceptance pending.
+- Preserve physically visible scaled fallback.
+
+### M5-MODE720-EXPERIMENTAL
+- Add frame-safe 720p source selector and optional mode command/status
+  aperture, with synchronous native text/graphics alignment.
+- Add native AtlasOS MODE commands and independent bounded/error oracle.
+- Keep existing ROM builds bit-identical; add native full-top test
+  path, and system-book diagram for the mode register handshake.
+
+### M3p-BLITTER854
+- Add opt-in 854×480 blitter bounds and 427-word pitch.
+- Full-frame upper-address FILL, odd-tail preservation, COPY
+  and transparent STAMP pass for both 720 and 854 geometries;
+  original DMA regression passes.

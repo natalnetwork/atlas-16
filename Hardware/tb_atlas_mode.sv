@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_atlas_mode #(parameter PIXEL_PHASE_SHIFT=0, TEXT_PROFILE=0);
+module tb_atlas_mode #(parameter PIXEL_PHASE_SHIFT=0, TEXT_PROFILE=0, DISPLAY_PROFILE=0);
     reg clk=0;
     always #10 clk=~clk;
     reg [1:0] key=2'b11;
@@ -16,8 +16,8 @@ module tb_atlas_mode #(parameter PIXEL_PHASE_SHIFT=0, TEXT_PROFILE=0);
 `ifdef OLD_MODE_TOP
     atlas16_top dut(.CLOCK_50(clk), .KEY(key),
 `else
-    atlas16_top #(.PIXEL_PHASE_SHIFT(PIXEL_PHASE_SHIFT),.TEXT854_MMIO(TEXT_PROFILE)) dut(.CLOCK_50(clk), .KEY(key),
-        .TEXT854_MMIO_RDATA(16'ha5c3),
+    atlas16_top #(.PIXEL_PHASE_SHIFT(PIXEL_PHASE_SHIFT),.TEXT854_MMIO(TEXT_PROFILE),.DISPLAY720_MMIO(DISPLAY_PROFILE)) dut(.CLOCK_50(clk), .KEY(key),
+        .TEXT854_MMIO_RDATA(16'ha5c3),.DISPLAY720_MMIO_RDATA(16'h8004),
 `endif
 `ifndef OLD_MODE_TOP
         .SW(sw),
@@ -206,12 +206,19 @@ module tb_atlas_mode #(parameter PIXEL_PHASE_SHIFT=0, TEXT_PROFILE=0);
             if(TEXT_PROFILE&&i>=16'h6080&&i<=16'h6083)
                 ck(dut.TEXT854_MMIO_SELECT&&actual_selects==0&&dut.TEXT854_MMIO_OFFSET==addr[1:0]&&dut.cpu_mem_in===16'ha5c3,"text aperture exact read and no overlap");
             else ck(!dut.TEXT854_MMIO_SELECT&&!dut.TEXT854_MMIO_WRITE&&dut.TEXT854_MMIO_OFFSET==0&&dut.TEXT854_MMIO_WDATA==0,"text aperture unselected");
+            if(DISPLAY_PROFILE&&i>=16'h6084&&i<=16'h6085)
+                ck(dut.DISPLAY720_MMIO_SELECT&&!dut.TEXT854_MMIO_SELECT&&actual_selects==0&&dut.DISPLAY720_MMIO_OFFSET==addr[0]&&dut.cpu_mem_in===16'h8004,"display aperture exact read and no overlap");
+            else ck(!dut.DISPLAY720_MMIO_SELECT&&!dut.DISPLAY720_MMIO_WRITE&&dut.DISPLAY720_MMIO_OFFSET==0&&dut.DISPLAY720_MMIO_WDATA==0,"display aperture unselected");
 
         end
         @(negedge clk);addr=16'h6082;data=16'hbeef;wr=1;#1;
         ck(dut.TEXT854_MMIO_WRITE==TEXT_PROFILE,"text aperture write gating");
         ck(dut.TEXT854_MMIO_WDATA==(TEXT_PROFILE?16'hbeef:16'h0),"text aperture write data");
+        addr=16'h6084;data=16'h1234;#1;
+        ck(dut.DISPLAY720_MMIO_WRITE==DISPLAY_PROFILE,"display write gating");
+        ck(dut.DISPLAY720_MMIO_WDATA==(DISPLAY_PROFILE?16'h1234:16'h0),"display write data");
         key[0]=0;repeat(4)tick();
+        ck(dut.DISPLAY720_MMIO_RST&&!dut.DISPLAY720_MMIO_SELECT&&!dut.DISPLAY720_MMIO_WRITE,"board reset isolates display");
         ck(dut.TEXT854_MMIO_RST&&!dut.TEXT854_MMIO_SELECT&&!dut.TEXT854_MMIO_WRITE,"board reset isolates text");
         @(negedge clk);wr=0;key[0]=1;repeat(8)tick();
         sw[0]=0; repeat(8) tick;
@@ -220,7 +227,7 @@ module tb_atlas_mode #(parameter PIXEL_PHASE_SHIFT=0, TEXT_PROFILE=0);
         ck(!dut.hack_plus && dut.vga_mode===0 && audio===0 && tx===1,"reset returns to isolated classic");
         addr=16'h4000; tick; ck(dut.cpu_mem_in===16'h8001,"screen survives mode reset");
         for(i=0;i<65536;i=i+1) begin
-            addr=i; #1; ck(actual_selects===0&&!dut.TEXT854_MMIO_SELECT&&!dut.TEXT854_MMIO_WRITE,"classic no extension select");
+            addr=i; #1; ck(actual_selects===0&&!dut.TEXT854_MMIO_SELECT&&!dut.TEXT854_MMIO_WRITE&&!dut.DISPLAY720_MMIO_SELECT&&!dut.DISPLAY720_MMIO_WRITE,"classic no extension select");
         end
         // Release the synthetic bus. Actual ROM writes through HPS mailbox,
         // then CPU executes ordinary Hack instructions in selected classic mode.

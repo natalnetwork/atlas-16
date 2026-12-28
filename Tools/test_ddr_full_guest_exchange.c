@@ -7,7 +7,7 @@
 #include <string.h>
 #include "../Software/tools/atlas_ddr_exchange.h"
 static unsigned checks,reads,writes,sectors;
-static bool text854;
+static bool text854,native720,mode720;
 #define CHECK(x) do{++checks;if(!(x)){fprintf(stderr,"FAIL native exchange line %d: %s\n",__LINE__,#x);exit(1);}}while(0)
 static uint32_t tx(unsigned op,unsigned index,uint32_t value){
     printf("%x %x %x\n",op,index,value);fflush(stdout);
@@ -71,11 +71,13 @@ static void text(unsigned row,unsigned col,const char *s,const uint16_t *font){
     }
 }
 int main(int argc,char **argv){
-    CHECK(argc>=4&&argc<=7);
+    CHECK(argc>=4&&argc<=8);
     bool catalog=false;
     for(int arg=5;arg<argc;++arg){
         if(strcmp(argv[arg],"--text854")==0&&!text854)text854=true;
+        else if(strcmp(argv[arg],"--text720")==0&&!text854){text854=true;native720=true;}
         else if(strcmp(argv[arg],"--catalog")==0&&!catalog)catalog=true;
+        else if(strcmp(argv[arg],"--mode720")==0&&!mode720)mode720=true;
         else CHECK(false);
     }
     const char *program_text=argc>=5?argv[4]:"PC EXCHANGE DEMO";
@@ -113,6 +115,14 @@ int main(int argc,char **argv){
         command(&e,"DIR",4,16);CHECK(ram(246)==2);
         cell_text(0,0,"HELLO.ATX");cell_text(0,26,"LETTER.TXT");cell_text(1,0,"ATLAS> ");
         for(unsigned j=0;j<3604;++j){unsigned c=tx(6,j,0);CHECK((c&0xff00)==0x1e00&&(c&0xff)>=32);}
+        if(native720)CHECK(tx(8,0,0)==252);
+        if(mode720){
+            command(&e,"MODE",5,40);CHECK(tx(9,0,0)==0x8000);
+            command(&e,"mode graphics",6,41);CHECK(tx(9,1,0)==0x8004);
+            command(&e,"MODE",7,41);CHECK(tx(9,1,0)==0x8004);
+            command(&e,"MODE TEXT",8,40);CHECK(tx(9,0,0)==0x8000);
+            command(&e,"MODE 9",9,3);CHECK(tx(9,0,0)==0x8000);
+        }
     }else{text(6,0,program_text,font);text(8,0,"RUN OK 0x002A",font);}
     CHECK(sectors==6);
     CHECK(atlas_ddr_full_revoke(&g,50)==ATLAS_DDR_OK&&!g.reservation_required);

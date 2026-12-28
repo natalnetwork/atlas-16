@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Real Atlas top + full profile + capability controller + guarded
 // synthetic native DDR model. No physical HPS memory.
-module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, FONT_FILE="atlas_text8x14.hex");
+module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, MODE_PROFILE=0, FONT_FILE="atlas_text8x14.hex");
  reg clk=0;always #10 clk=~clk;
  reg port_rst=1;wire [4:0] host_addr;wire [31:0] host_wdata,host_rdata;wire host_write,host_read;
  reg [4:0] avs_addr=0;reg [31:0] avs_wdata=0;reg avs_read=0,avs_write=0;
@@ -17,7 +17,20 @@ module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, FONT_FILE="atlas_text8
  wire [15:0] text_wdata,text_rdata,observed_cell;
  reg [31:0] op,index,data,result;
  wire [3:0] text_status;
- atlas16_top #(.USE_HPS_DDR(1),.PIXEL_PHASE_SHIFT(1),.HPS_BOOT_HALT(1),.TEXT854_MMIO(TEXT_PROFILE)) dut(
+ wire text_pixel_clk,native_de,native_hs,native_vs;
+ wire [10:0] native_h;
+ wire [9:0] native_v;
+ wire [23:0] native_rgb;
+ wire mode_sel,mode_write,mode_rst,mode_offset;
+ wire [15:0] mode_wdata,mode_rdata;
+ wire mode_busy,mode_reject,mode_active,display_de,display_hs,display_vs;
+ wire [23:0] display_rgb;
+ reg [11:0] native_font[0:8191];
+ generate if(TEXT_PROFILE==2)begin:native_reference
+  initial $readmemh(FONT_FILE,native_font);
+ end endgenerate
+ atlas16_top #(.USE_HPS_DDR(1),.PIXEL_PHASE_SHIFT(1),.HPS_BOOT_HALT(1),.TEXT854_MMIO(TEXT_PROFILE!=0),.DISPLAY720_MMIO(MODE_PROFILE)) dut(
+  .DISPLAY720_MMIO_SELECT(mode_sel),.DISPLAY720_MMIO_WRITE(mode_write),.DISPLAY720_MMIO_RST(mode_rst),.DISPLAY720_MMIO_OFFSET(mode_offset),.DISPLAY720_MMIO_WDATA(mode_wdata),.DISPLAY720_MMIO_RDATA(mode_rdata),
   .TEXT854_MMIO_SELECT(text_sel),.TEXT854_MMIO_WRITE(text_write),.TEXT854_MMIO_OFFSET(text_offset),
   .TEXT854_MMIO_WDATA(text_wdata),.TEXT854_MMIO_RST(text_rst),.TEXT854_MMIO_RDATA(text_rdata),.CLOCK_50(clk),.KEY({1'b1,!client_hold}),.SW(4'b1),
   .HDMI_TX_CLK(),.HDMI_TX_DE(),.HDMI_TX_HS(),.HDMI_TX_VS(),.HDMI_TX_D(),.GPIO_0_AUDIO(),.GPIO_1_UART_TX(),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),
@@ -38,15 +51,55 @@ module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, FONT_FILE="atlas_text8
     .cpu_addr(text_offset),.cpu_wdata(text_wdata),.cpu_rdata(text_rdata),
     .stage_start(start),.stage_put(put),.stage_commit(commit),.stage_abort(abort),.stage_data(stage_data),
     .stage_ready(ready),.put_ready(put_ready),.pending(pending),.reject(reject),.stage_count(count));
+  assign text_pixel_clk=pixel_clk;
+  if(TEXT_PROFILE==2)begin:native
+   atlas_720_text_mode #(.FONT_FILE(FONT_FILE)) plane(.sys_clk(clk),.sys_rst(text_rst),.pixel_clk(pixel_clk),.pixel_rst(pixel_reset[1]),
+    .stage_start(start),.stage_put(put),.stage_commit(commit),.stage_abort(abort),.stage_data(stage_data),
+    .stage_ready(ready),.put_ready(put_ready),.pending(pending),.reject(reject),.stage_count(count),
+    .front_valid(front_valid),.front_bank(front_bank),.hcount(native_h),.vcount(native_v),
+    .hs(native_hs),.vs(native_vs),.de(native_de),.r(native_rgb[23:16]),.g(native_rgb[15:8]),.b(native_rgb[7:0]));
+   assign observed_cell=front_valid && index<3604?(front_bank?plane.text1[index]:plane.text0[index]):16'hffff;
+  end else begin:scaled
   atlas_854_text_mode #(.FONT_FILE(FONT_FILE)) plane(.sys_clk(clk),.sys_rst(text_rst),.pixel_clk(pixel_clk),.pixel_rst(pixel_reset[1]),
     .stage_start(start),.stage_put(put),.stage_commit(commit),.stage_abort(abort),.stage_data(stage_data),
     .stage_ready(ready),.put_ready(put_ready),.pending(pending),.reject(reject),.stage_count(count),
     .front_valid(front_valid),.front_bank(front_bank),.hcount(),.vcount(),.source_x(),.source_y(),
     .hs(),.vs(),.de(),.r(),.g(),.b());
   assign observed_cell=front_valid && index<3604?(front_bank?plane.text1[index]:plane.text0[index]):16'hffff;
+  assign {native_h,native_v,native_de,native_hs,native_vs,native_rgb}=0;
+  end
   assign text_status={front_valid,reject,pending,ready};
  end else begin:no_text_plane
   assign text_rdata=16'hffff;assign observed_cell=16'hffff;assign text_status=0;
+  assign {text_pixel_clk,native_h,native_v,native_de,native_hs,native_vs,native_rgb}=0;
+ end endgenerate
+ generate if(MODE_PROFILE)begin:mode_plane
+   wire req;wire [15:0] mode_value;
+   wire [10:0] gx;wire [9:0] gy;
+   wire [25:0] word_addr;wire [15:0] frame_id;
+   wire [23:0] graphics_rgb;
+   // Actual 854 scanout, recognizable constant synthetic framebuffer.
+   // This is NOT a second physical or HPS-DDR graphics master.
+   atlas_854_scanout graphics(.pixel_clk(text_pixel_clk),.pixel_rst(text_plane.pixel_reset[1]),.fb_base(27'd0),
+     .hcount(gx),.vcount(gy),.frame_start(),.frame_id(frame_id),.active_base(),.config_error(),.source_x(),.source_y(),
+     .source_floor(),.source_row_base(),.source_release(),.word_needed(),.word_addr(word_addr),.look_needed(),.look_addr(),
+     .look_y(),.look_index(),.look_frame(),.word_valid(1'b1),.word_tag(word_addr),.word_frame(frame_id),.word_data(16'h1c1c),
+     .sprite_valid(1'b0),.sprite_frame(16'd0),.sprite_x(10'd0),.sprite_y(9'd0),.sprite_pixel(8'd0),
+     .hsync(),.vsync(),.de(),.r(graphics_rgb[23:16]),.g(graphics_rgb[15:8]),.b(graphics_rgb[7:0]),
+     .underflow(),.pixel_miss(),.background_opaque());
+   always @(posedge text_pixel_clk)if(!text_plane.pixel_reset[1])begin
+     if(gx!==native_h||gy!==native_v)$fatal(1,"common raster alignment");
+   end
+   atlas_720_display_mmio mmio(.rst(mode_rst),.cpu_select(mode_sel),.cpu_write(mode_write),.cpu_offset(mode_offset),
+     .cpu_wdata(mode_wdata),.cpu_rdata(mode_rdata),.request(req),.requested_mode(mode_value),
+     .busy(mode_busy),.reject(mode_reject),.active_mode(mode_active));
+   atlas_720_display_select selector(.sys_clk(clk),.sys_rst(mode_rst),.pixel_clk(text_pixel_clk),.pixel_rst(text_plane.pixel_reset[1]),
+     .request(req),.requested_mode(mode_value),.frame_start(native_h==0&&native_v==720),
+     .text_hs(native_hs),.text_vs(native_vs),.text_de(native_de),.text_rgb(native_rgb),.graphics_rgb(graphics_rgb),
+     .busy(mode_busy),.reject(mode_reject),.active_mode(mode_active),.hs(display_hs),.vs(display_vs),.de(display_de),.rgb(display_rgb));
+ end else begin:no_mode
+   assign mode_rdata=0;assign {mode_busy,mode_reject,mode_active}=0;
+   assign {display_hs,display_vs,display_de,display_rgb}={native_hs,native_vs,native_de,native_rgb};
  end endgenerate
  wire [26:0] av_address;wire [7:0] av_burstcount;wire av_read,av_write;wire [255:0] av_writedata;wire [31:0] av_byteenable;
  reg [255:0] av_readdata=0,delayed=0;reg av_readdatavalid=0,pending=0;integer cycles=0,native_writes=0,native_reads=0,checks=0,retired=0;
@@ -71,6 +124,32 @@ module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, FONT_FILE="atlas_text8
    end
   end
  end
+ // Read-only pixel observation of the published first DIR glyph H.
+ // Compare actual RGB from the independent native renderer to the source
+ // font and absolute 720p cell geometry, not to the renderer's internals.
+ task native_dir_glyph(output reg [31:0] count);
+  integer x,y,lit,dark;
+  reg [11:0] glyph;
+  reg [23:0] expected;
+  begin
+   count=0;lit=0;dark=0;
+   wait(native_h==0&&native_v==0);
+   for(y=0;y<21;y=y+1)begin
+    // Output is delayed two pixel edges relative to input raster.
+    wait(native_v==y+3&&native_h==4);
+    glyph=native_font[72*32+y];
+    for(x=0;x<12;x=x+1)begin
+     wait(native_v==y+3&&native_h==x+7);
+     #0.001;
+     expected=glyph[11-x]?24'hffff00:24'h0000aa;
+     ck(display_de&&!display_hs&&!display_vs&&display_rgb===expected,"native 720p guest glyph pixel");
+     if(glyph[11-x])lit=lit+1;else dark=dark+1;
+     count=count+1;
+    end
+   end
+   ck(lit>0&&dark>0&&count==252,"actual native font foreground/background");
+  end
+ endtask
  integer rc;
  initial begin
   for(integer j=0;j<8192;j=j+1)words[j]=16'hf00d;
@@ -91,8 +170,17 @@ module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, FONT_FILE="atlas_text8
       3:begin ck(index<16384,"RAM observation bounds");result={16'b0,dut.ram_inst.ram[index]};end
       4:begin ck(index<8192,"framebuffer observation bounds");result={16'b0,words[index]};end
       5:begin ck(data<=100000,"bounded tick");repeat(data)tick();end
-      6:begin ck(TEXT_PROFILE&&index<3604,"text cell observation bounds");result={16'b0,observed_cell};end
-      7:begin ck(TEXT_PROFILE,"text status observation profile");result={28'b0,text_status};end
+      6:begin ck(TEXT_PROFILE!=0&&index<3604,"text cell observation bounds");result={16'b0,observed_cell};end
+      7:begin ck(TEXT_PROFILE!=0,"text status observation profile");result={28'b0,text_status};end
+      8:begin ck(TEXT_PROFILE==2&&text_status==9,"native glyph published");native_dir_glyph(result);end
+      9:begin
+        ck(MODE_PROFILE!=0&&!mode_busy&&!mode_reject&&mode_active==index[0],"actual mode acknowledged");
+        if(index==1)begin
+          wait(native_h==100&&native_v==100);#0.001;
+          ck(display_de&&!display_hs&&!display_vs&&display_rgb===24'h00ff00,"actual selected 854 graphics pixel");
+        end
+        result={16'd0,1'b1,12'b0,mode_active,mode_reject,mode_busy};
+      end
       default:$fatal(1,"invalid operation");
     endcase
     $display("R %08h",result);$fflush();rc=$fscanf(32'h80000000,"%h %h %h",op,index,data);

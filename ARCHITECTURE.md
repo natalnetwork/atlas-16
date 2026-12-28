@@ -694,3 +694,24 @@ Bold conversion of Liberation Mono Bold 2.1.5 under OFL; no
 resampling. Separate fit project and ROM; accepted scaled R2
 profile remains exactly intact. Real timing/device acceptance
 must be repeated for the new native profile.
+
+M5-TEXT720-NATIVE-FIT1-ACTUAL: physical isolated text fit passed;
+this is not full HPS board integration. Keep qualified scaled
+854×480 text fallback isolated. The upcoming source-selection ABI
+uses one fixed 720p raster, not a dynamic clock mux or PLL change.
+
+M5-MODE720-EXPERIMENTAL: `atlas_720_display_select` uses held
+single-bit request/ack with two FF in each direction and frame-boundary
+source selection. Both sources share reset and timing; RGB332 graphic
+scanout is two stages shallower than native text, so delay RGB two
+cycles and keep native HS/VS/DE canonical. Separate optional
+display MMIO aperture at 0x6084..0x6085 only in opt-in Hack+.
+No clock switch/PLL mux, memory access authorization or production
+physical timing claim. Software/os/shell_mode720.asm reads capability,
+waits for ack in foreground state 10 and reports actual mode or error.
+
+M3p-BLITTER854: blitter opt-in `NATIVE_854` selects 427-word
+pitch, 854 maximum pixels, 480 lines; shift-add range check
+427=256+128+32+8+2+1. Retain 26-bit address-domain guard
+and 9-bit word/row counters. The existing 720×480 and original
+512×256 geometries are unchanged.

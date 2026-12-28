@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False):
+    if display720:text854=True
     if text854:shell_run=True;api=True
     program = program or shell_run or api
     shell_dir = shell_dir or program
@@ -133,14 +134,16 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         if text854:source += "\n"+(ROOT/"Software/os/text854.asm").read_text()
     if shell:
         matcher=[]
-        for command in (("HELP","VERSION","MOUNT","DIR","MORE") if shell_dir else ("HELP","VERSION","MOUNT") if shell_fs else ("HELP","VERSION")):
-            fail=f"SHELL_NOT_{command}"
+        commands=(("HELP","VERSION","MOUNT","DIR","MORE") if shell_dir else ("HELP","VERSION","MOUNT") if shell_fs else ("HELP","VERSION"))
+        mode_commands=(("MODE","MODE"),("MODE TEXT","MODE_TEXT"),("MODE GRAPHICS","MODE_GRAPHICS")) if display720 else ()
+        for command,label in tuple((c,c) for c in commands)+mode_commands:
+            fail=f"SHELL_NOT_{label}"
             matcher += ["@157","D=M",f"@{len(command)}","D=D-A",f"@{fail}","D;JNE"]
             for i,ch in enumerate(command):
-                ok=f"SHELL_{command}_CHAR_{i}"
+                ok=f"SHELL_{label}_CHAR_{i}"
                 matcher += [f"@{160+i}","D=M",f"@{ord(ch)}","D=D-A",f"@{ok}","D;JEQ",
                             f"@{160+i}","D=M",f"@{ord(ch.lower())}","D=D-A",f"@{fail}","D;JNE",f"({ok})"]
-            matcher += [f"@SHELL_{command}","0;JMP",f"({fail})"]
+            matcher += [f"@SHELL_{label}","0;JMP",f"({fail})"]
         if shell_fs:
             for verb in (("TYPE","RUN") if shell_run else ("TYPE",)):
                 n=len(verb)
@@ -164,7 +167,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                     result += [f"@{ord(ch)}","D=A",f"@{192+j}","M=D"]
                 result += [f"@{192+len(response)}","M=0","@SHELL_START_OUTPUT","0;JMP"]
             return "\n".join(result)
-        response_code=responses((("HELP",1,"VERSION MOUNT TYPE DIR MORE RUN" if shell_run else "VERSION MOUNT TYPE DIR MORE" if shell_dir else "HELP VERSION MOUNT TYPE" if shell_fs else "HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
+        response_code=responses((("HELP",1,"MOUNT TYPE DIR MORE RUN MODE" if display720 else "VERSION MOUNT TYPE DIR MORE RUN" if shell_run else "VERSION MOUNT TYPE DIR MORE" if shell_dir else "HELP VERSION MOUNT TYPE" if shell_fs else "HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
             ("UNKNOWN",3,"UNKNOWN COMMAND"),("TOO_LONG",4,"LINE TOO LONG"),("EMPTY",5,"")))
         fs_dispatch=[]
         if shell_fs:
@@ -174,10 +177,15 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 fs_dispatch += ["@155","D=M","@8","D=D-A","@SHELL_DIR_STREAM","D;JEQ"]
         if shell_run:
             fs_dispatch += ["@155","D=M","@9","D=D-A","@SHELL_RUN_STREAM","D;JEQ"]
+        if display720:
+            fs_dispatch += ["@155","D=M","@10","D=D-A","@SHELL_MODE_WAIT","D;JEQ"]
+            response_code += "\n"+responses((("MODE_TEXT_OK",40,"MODE TEXT"),("MODE_GRAPHICS_OK",41,"MODE GRAPHICS"),
+                ("MODE_UNSUPPORTED",42,"MODE UNSUPPORTED"),("MODE_BUSY",43,"MODE BUSY"),("MODE_ERROR",44,"MODE ERROR"),("MODE_TIMEOUT",45,"MODE TIMEOUT")))
         shell_source=(ROOT/"Software/os/shell.asm").read_text()
         shell_source=shell_source.replace("{{SHELL_MATCHERS}}","\n".join(matcher)).replace("{{SHELL_RESPONSES}}",response_code)
         shell_source=shell_source.replace("{{SHELL_FS_DISPATCH}}","\n".join(fs_dispatch)).replace("{{SHELL_QUEUE_LIMIT}}",str(queue_limit))
         source += "\n"+shell_source
+        if display720:source += "\n"+(ROOT/"Software/os/shell_mode720.asm").read_text()
         if shell_fs:
             high=["@242","M=0"]
             for bit in range(8,16):
@@ -273,6 +281,7 @@ if __name__ == "__main__":
     cli.add_argument("--program", action="store_true", help="include native ATX1 interpreter entry (not yet shell-dispatched)")
     cli.add_argument("--shell-run", action="store_true", help="native RUN through verified AtlasFS file and ATX1 interpreter")
     cli.add_argument("--api",action="store_true",help="opt-in ATX2 SYS API (with --shell-run for RUN)")
+    cli.add_argument("--display720",action="store_true",help="experimental MODE command and source-selection aperture, implies --text854")
     cli.add_argument("--text854",action="store_true",help="experimental native text-plane console, implies --api --shell-run, requires text MMIO")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720), sort_keys=True))

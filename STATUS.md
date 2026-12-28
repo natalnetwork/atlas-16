@@ -1448,3 +1448,47 @@ M5-TEXT720-NATIVE-FIT1-HF1: erster echter Syntheseversuch stoppte
 mit Error 10170 (Quartus Zahlenliteral direkt vor ternärem '?').
 Leerzeichen im nativen Knotenzähler ergänzt, gleiche Logik;
 Neukompilierung am Benutzer-PC angefordert.
+
+M5-TEXT720-NATIVE-FIT1-ACTUAL: isolierter nativer 1280×720
+Quartus-Fit nach HF1 bestanden. 44/44 Timing-Prüfungen positiv,
+TNS null, Setup +1.472 ns/Hold +0.168 ns, 38 Pins abgeglichen,
+27/27 HDMI-Ausgangsregister gepackt, 371 ALMs/345 Register/
+140 M10K (1,131,136 Bits)/1 PLL, 74.242424 MHz. Die native
+Monitor-Schriftprobe ist noch offen; das jüngste Foto wies
+weiterhin die alte 854×480/Terminus-Variante aus. Diese
+bleibt als akzeptierter Rückfallmodus bestehen.
+
+M5-MODE720-EXPERIMENTAL: native fixed-720p text/graphics choice
+with bounded status and no PLL change. Separate experimental
+RTL selector, decoder aperture/command-status facade and
+AtlasOS shell ROM flag --display720 implement MODE, MODE TEXT,
+MODE GRAPHICS; 140 selector/15 MMIO tests, 571,436 exhaustive
+Classic/Hack+ decoder checks and 15 independent assembled-ROM
+parser/status/failure cases PASS. The default and previous ROM
+images are byte-identical. Real DDR-backed 854 scanout and full
+physical shared raster/board integration remain open.
+
+M5-TEXT720-FULL-LOGICAL: native direct-font text path bound
+in full HPS host/CPU/sector-service co-simulation. 9,101 ROM words;
+MOUNT, TYPE, RUN returns 42, DIR and all text cells plus 252
+actual output glyph pixels verified. 560,231 C checks, six sectors,
+read-only image unchanged and revoke. No physical full-board or
+actual 854 DDR graphics integration claimed.
+
+M3p-BLITTER854: optionale native 854×480-RGB332-Geometrie für
+den künftigen gemeinsamen 720p-Modus. 427 Wörter pro Zeile,
+204.960 Wörter pro Vollbild. Echte Rechteck-/DMA-Fixture
+205.016 Checks PASS, inklusive vollständigem FILL an der
+obersten gültigen DDR-Adresse, Bereichsfehler ohne DMA,
+COPY/STAMP und ungeraden Randpixeln. 720×480-Regression
+172.856 und bisheriger 512×256-Blitter-DMA 13.158 PASS.
+Top-/Busbindung des 854-Profils folgt.
+
+M5-MODE720-FULL-LOGICAL: 10,055-word opt-in ROM, native
+text plane, real protected HPS/CPU/MMIO and actual 854 scanout
+with synthetic constant green framebuffer, same raster/selector.
+640,869 C checks, 570,672 reads/33,438 writes/six sectors PASS:
+MOUNT, TYPE, RUN=42, DIR, MODE (text), mode graphics,
+MODE (graphics), MODE TEXT, invalid MODE 9, revoke and image
+hash unchanged. Actual selected graphics RGB pixel and native
+glyph pixels checked. Not the real shared 854 DDR raster yet.

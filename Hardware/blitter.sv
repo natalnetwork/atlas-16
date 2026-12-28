@@ -45,7 +45,7 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module blitter #(parameter integer WIDE_720=0) (
+module blitter #(parameter integer WIDE_720=0, NATIVE_854=0) (
     input  logic        clk,
     input  logic        rst,
 
@@ -72,7 +72,10 @@ module blitter #(parameter integer WIDE_720=0) (
     output logic        irq_error
 );
     localparam logic [15:0] OP_COPY=16'd0, OP_FILL=16'd1, OP_STAMP=16'd2;
-    localparam logic [26:0] ROW_WORDS=WIDE_720?27'd360:27'd256;
+    // Optional 854x480 color geometry; old 512/720 profiles unchanged.
+    localparam logic [26:0] ROW_WORDS=NATIVE_854?27'd427:(WIDE_720?27'd360:27'd256);
+    localparam logic [15:0] MAX_WIDTH=NATIVE_854?16'd854:(WIDE_720?16'd720:16'd512);
+    localparam logic [15:0] MAX_HEIGHT=(NATIVE_854||WIDE_720)?16'd480:16'd256;
     logic [26:0] src_addr,dst_addr;
     // Retain full software inputs so illegal high bits cannot alias a valid size/op.
     logic [15:0] width_px,height,op;
@@ -83,20 +86,25 @@ module blitter #(parameter integer WIDE_720=0) (
     logic [27:0] last_offset,src_last,dst_last;
     logic valid_rect;
     assign width_words=width_px[9:1]+{8'b0,width_px[0]};
-    assign last_offset=(WIDE_720?((rows_before<<8)+(rows_before<<6)+(rows_before<<5)+(rows_before<<3)):(rows_before<<8))+{19'b0,width_words}-28'd1;
+    // 427 = 256+128+32+8+2+1; 360 = 256+64+32+8.
+    // The full-size rows_before remains 28 bits even for invalid input.
+    wire [27:0] row_offset=NATIVE_854?
+        ((rows_before<<8)+(rows_before<<7)+(rows_before<<5)+(rows_before<<3)+(rows_before<<1)+rows_before):
+        (WIDE_720?((rows_before<<8)+(rows_before<<6)+(rows_before<<5)+(rows_before<<3)):(rows_before<<8));
+    assign last_offset=row_offset+{19'b0,width_words}-28'd1;
     assign src_last={1'b0,src_addr}+last_offset;
     assign dst_last={1'b0,dst_addr}+last_offset;
     // Preflight the entire rectangle before the first write; no partial
     // transfer caused by 27-bit arithmetic wrap or the 26-bit backend limit.
-    assign valid_rect=width_px>=1 && width_px<=(WIDE_720?720:512) &&
-                      height>=1 && height<=(WIDE_720?480:256) &&
+    assign valid_rect=width_px>=1 && width_px<=MAX_WIDTH &&
+                      height>=1 && height<=MAX_HEIGHT &&
                       (op==OP_COPY || op==OP_FILL || op==OP_STAMP) &&
                       dst_last<=28'h3ffffff &&
                       (op==OP_FILL || src_last<=28'h3ffffff);
 
     always_ff @(posedge clk) begin
         if(rst) begin
-            src_addr<=0; dst_addr<=0; width_px<=WIDE_720?16'd720:16'd512; height<=WIDE_720?16'd480:16'd256;
+            src_addr<=0; dst_addr<=0; width_px<=MAX_WIDTH; height<=MAX_HEIGHT;
             fill_color<=0; colorkey<=0; op<=OP_COPY;
         end else if(reg_write && !busy) begin
             case(reg_addr)

@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Wide profile arithmetic and actual word request/response protocol.
 // Independent address/data oracle; local synthetic word store, no PHY.
-module tb_blitter_wide;
+module tb_blitter_wide #(parameter PROFILE_854=0);
     reg clk=0; always #5 clk=~clk;
     reg rst=1,reg_write=0;
     reg [3:0] ra=0;
@@ -13,11 +13,15 @@ module tb_blitter_wide;
     reg [15:0] rdata=0;
     reg response=0;
     reg pending=0;
+    reg [26:0] pending_addr=0;
     integer cycles=0,checks=0,requests=0,reads=0,writes=0,done_irqs=0,error_irqs=0;
     integer stage=0,idx=0;
-    localparam [26:0] BASE=27'h3fd5d00;
+    localparam integer WIDTH=PROFILE_854?854:720;
+    localparam integer PITCH=WIDTH/2;
+    localparam integer WORDS=PITCH*480;
+    localparam [26:0] BASE=27'h4000000-WORDS;
     assign ready=!pending&&(cycles%5!=2);
-    blitter #(.WIDE_720(1)) dut(.clk(clk),.rst(rst),.reg_addr(ra),.reg_wdata(wd),.reg_write(reg_write),.reg_rdata(status),
+    blitter #(.WIDE_720(!PROFILE_854),.NATIVE_854(PROFILE_854)) dut(.clk(clk),.rst(rst),.reg_addr(ra),.reg_wdata(wd),.reg_write(reg_write),.reg_rdata(status),
         .sdram_addr(addr),.sdram_we(we),.sdram_wdata(wdata),.sdram_rdata(rdata),.sdram_req(req),
         .sdram_ready(ready),.sdram_ack(response),.sdram_error(1'b0),.irq_done(done),.irq_error(err));
     task ck(input logic ok,input string msg);
@@ -36,20 +40,30 @@ module tb_blitter_wide;
                 case(stage)
                     1:ck(we&&addr==BASE+idx&&wdata==16'ha5a5,"full wide fill sequential, exact maximum DDR word");
                     // one odd pixel width at the last column, three rows.
-                    2:ck(addr==27'h200000+(idx/2)*360+359&&we==(idx%2==1)&&
-                           (!we||wdata==16'h6cda),"odd high pixel preserves existing low byte with 360-word pitch");
+                    2:ck(addr==27'h200000+(idx/2)*PITCH+PITCH-1&&we==(idx%2==1)&&
+                           (!we||wdata==16'h6cda),"odd high pixel preserves existing low byte with profile word pitch");
                     // Copy two words per row, source and destination independent pitch.
                     3:case(idx%4)
-                        0:ck(!we&&addr==27'h100000+(idx/4)*360,"copy source first word");
-                        1:ck(we&&addr==27'h110000+(idx/4)*360&&wdata==16'h12da,"copy target first word");
-                        2:ck(!we&&addr==27'h100001+(idx/4)*360,"copy source second word");
-                        3:ck(we&&addr==27'h110001+(idx/4)*360&&wdata==16'h12da,"copy target second word");
+                        0:ck(!we&&addr==27'h100000+(idx/4)*PITCH,"copy source first word");
+                        1:ck(we&&addr==27'h110000+(idx/4)*PITCH&&wdata==16'h12da,"copy target first word");
+                        2:ck(!we&&addr==27'h100001+(idx/4)*PITCH,"copy source second word");
+                        3:ck(we&&addr==27'h110001+(idx/4)*PITCH&&wdata==16'h12da,"copy target second word");
+                    endcase
+                    // Transparent high byte, opaque low byte; odd tail
+                    // preserves the low destination byte on each row.
+                    4:case(idx%6)
+                        0:ck(!we&&addr==27'h300000+(idx/6)*PITCH,"stamp source first word");
+                        1:ck(!we&&addr==27'h310000+(idx/6)*PITCH,"stamp destination first read");
+                        2:ck(we&&addr==27'h310000+(idx/6)*PITCH&&wdata==16'habda,"stamp transparent high, opaque low");
+                        3:ck(!we&&addr==27'h300001+(idx/6)*PITCH,"stamp source tail");
+                        4:ck(!we&&addr==27'h310001+(idx/6)*PITCH,"stamp tail destination read");
+                        5:ck(we&&addr==27'h310001+(idx/6)*PITCH&&wdata==16'habcd,"stamp tail preserves both bytes");
                     endcase
                     default:ck(0,"invalid job emitted DMA");
                 endcase
-                idx=idx+1;pending<=1;
+                idx=idx+1;pending<=1;pending_addr<=addr;
             end
-            if(pending&&cycles%3!=1)begin response<=1;rdata<=16'h12da;pending<=0;end
+            if(pending&&cycles%3!=1)begin response<=1;rdata<=(stage==4&&pending_addr>=27'h310000)?16'habcd:16'h12da;pending<=0;end
         end
     end
     task tick;@(posedge clk);#1;@(negedge clk);#1;endtask
@@ -71,16 +85,17 @@ module tb_blitter_wide;
     endtask
     initial begin
         tick();rst=0;
-        ra=4;#1;ck(status==720,"wide default width");ra=5;#1;ck(status==480,"wide default height");
-        rect(0,BASE,720,480,1,8'ha5);run(1,172800,0);
-        rect(0,BASE+1,720,480,1,0);run(0,0,1);
-        rect(0,0,721,480,1,0);run(0,0,1);
-        rect(0,0,720,481,1,0);run(0,0,1);
+        ra=4;#1;ck(status==WIDTH,"wide default width");ra=5;#1;ck(status==480,"wide default height");
+        rect(0,BASE,WIDTH,480,1,8'ha5);run(1,WORDS,0);
+        rect(0,BASE+1,WIDTH,480,1,0);run(0,0,1);
+        rect(0,0,WIDTH+1,480,1,0);run(0,0,1);
+        rect(0,0,WIDTH,481,1,0);run(0,0,1);
         rect(0,0,16'h0401,480,1,0);run(0,0,1);
-        rect(0,0,720,16'h0200,1,0);run(0,0,1);
-        rect(0,27'h200000+359,1,3,1,8'h6c);run(2,6,0);
+        rect(0,0,WIDTH,16'h0200,1,0);run(0,0,1);
+        rect(0,27'h200000+PITCH-1,1,3,1,8'h6c);run(2,6,0);
         rect(27'h100000,27'h110000,4,3,0,0);run(3,12,0);
-        $display("PASS wide blitter %0d checks %0d requests %0d reads %0d writes",checks,requests,reads,writes);$finish;
+        rect(27'h300000,27'h310000,3,3,2,0);cfg(7,16'h12);run(4,18,0);
+        $display("PASS %0d-wide blitter %0d checks %0d requests %0d reads %0d writes",WIDTH,checks,requests,reads,writes);$finish;
     end
     initial begin #30000000;$fatal(1,"wide blitter watchdog");end
 endmodule

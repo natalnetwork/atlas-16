@@ -336,3 +336,18 @@ generator uses the existing 3,604 cell-word address space,
 M5-TEXT720-NATIVE-FIT1: same 3,604 text cells/16-bit attributes
 and same experimental CPU text MMIO 0x6080..0x6083. Font ROM
 8192×12 bits internal to text renderer, no CPU/HPS address.
+
+M5-MODE720-EXPERIMENTAL: opt-in 0x6084 W MODE (0 text, 1 graphics)
+and 0x6085 R STATUS (15 capability, 2 acknowledged source,
+1 reject, 0 busy; other bits zero). No production map allocation.
+`atlas16_top.DISPLAY720_MMIO=0` default and Classic isolate both.
+Reset returns to text; pending writes cannot overwrite in-flight
+request. The existing text-bank and graphics-layout registers stay
+unchanged. Native shell state 10 and RAM13623..13624 are reserved
+in the experimental MODE ROM only. See Spec/atlas_display_720_v1.md.
+
+M3p-BLITTER854: optional geometry parameter NATIVE_854 changes
+only blitter width/height reset and allowed ranges to 854/480,
+row pitch 427 logical words. Existing CPU register addresses,
+byte order, IRQ, invalid-address and legacy profiles unchanged;
+not yet enabled in the board top.
