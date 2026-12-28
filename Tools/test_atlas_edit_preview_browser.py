@@ -31,6 +31,20 @@ def main():
         page.keyboard.press("Backspace");assert view()["text"]==original["text"]
         page.keyboard.press("End");assert view()["caret"]==len(original["text"])
         if a.screenshots:page.screenshot(path=str(a.screenshots/"atlas-edit-text.png"))
+        # Reproduce focus on the document (outside canvas) and ensure
+        # arrow-key navigation does not scroll the page or lose the app.
+        page.evaluate("document.body.tabIndex=-1;document.body.focus();window.scrollTo(0,0)")
+        before_scroll=page.evaluate("window.scrollY")
+        page.keyboard.press("ArrowUp")
+        assert view()["caret"]==len("Hallo Atlas16")
+        assert page.evaluate("window.scrollY")==before_scroll and page.evaluate("document.activeElement.id")=="screen"
+        page.keyboard.press("ArrowDown");assert view()==original
+        page.keyboard.press("ArrowLeft");assert view()["caret"]==len(original["text"])-1
+        page.keyboard.press("ArrowRight");assert view()==original
+        page.locator("#gui").click()
+        page.evaluate("document.body.focus()")
+        page.keyboard.press("ArrowUp");assert view()["caret"]==len("Hallo Atlas16")
+        page.keyboard.press("ArrowDown");assert view()==original
         # Explicit one-mode apps show unavailable frontend without reloading the document.
         page.locator("#profile").select_option("gui");assert view()==original
         page.locator("#new").click();assert page.locator("#text").is_disabled() and page.evaluate("atlasEditState().frame.mode")==2

@@ -3632,3 +3632,16 @@ ten exact synchronization chains, four memories and zero SCC/latches.
   enforced one-mode profiles, explicit PC TXT export. Offline,
   no network or JS errors. Reference only, no native guest
   interpreter, AtlasFS write or physical timing claim.
+
+### AtlasEdit reference R2 — user keyboard feedback
+- Four-arrow native app bytecode events (UP=261, DOWN=262);
+  preferred logical column across unequal-length lines/mode changes,
+  bounds, Home/End document-relative. BOTH image 2,528 bytes.
+- Document-level capture in HTML, focus restore without scroll,
+  native select/text controls retain keyboard behavior. Browser
+  test forces body focus and verifies all arrows, no page scroll,
+  TEXT and GUI editor state. 1,800 exact Python/JS events incl.
+  vertical navigation plus actual browser profile/export test PASS.
+- User-delivered R2 HTML SHA256
+  f332a8320cf5f1877af2090e72d8c8725a4cd8e62438242d1127043c5dd3041d;
+  still host reference, not current native guest interpreter.

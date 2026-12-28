@@ -20,7 +20,7 @@ canvas{display:block;width:100%;height:auto;max-width:1280px;image-rendering:pix
 </div>
 <canvas id="screen" width="1280" height="720" tabindex="0" aria-label="AtlasEdit Editor, hier schreiben"></canvas>
 <div class="status"><span id="mode"></span><span id="doc"></span><span id="event"></span></div><p id="error" class="error" aria-live="polite"></p>
-<p class="muted">Klick in den Editor, dann tippen. ASCII, Enter, Pfeiltasten links/rechts, Pos1/Ende (Dokumentanfang/-ende), Entf und Backspace. Wechsel zwischen TEXT und GUI behält Text und Cursor. Profilwechsel startet nur mit „Neue Instanz“ ein neues Dokument. Export schreibt eine TXT-Datei auf den PC, nicht auf AtlasFS. Der Browser führt den echten ATX3-Anwendungsbytecode in einer Referenz-VM aus; der native AtlasOS-Interpreter und die Datei-/Fensterdienste sind noch nicht implementiert.</p>
+<p class="muted">Klick in den Editor, dann tippen. ASCII, Enter, alle vier Pfeiltasten, Pos1/Ende (Dokumentanfang/-ende), Entf und Backspace. Wechsel zwischen TEXT und GUI behält Text und Cursor. Profilwechsel startet nur mit „Neue Instanz“ ein neues Dokument. Export schreibt eine TXT-Datei auf den PC, nicht auf AtlasFS. Der Browser führt den echten ATX3-Anwendungsbytecode in einer Referenz-VM aus; der native AtlasOS-Interpreter und die Datei-/Fensterdienste sind noch nicht implementiert.</p>
 <details><summary>Text-Bitmapfont</summary><pre class="muted" style="white-space:pre-wrap">@@FONT_LICENSE@@</pre></details>
 </main><script>@@VM@@</script><script>
 "use strict";
@@ -83,18 +83,27 @@ function guiMode(f){
  ctx.restore();
 }
 function render(){const f=app.frame;if(f.mode===TEXT)textMode(f);else guiMode(f);status();}
-function event(fn,description){try{fn();last=description;$("error").textContent="";render();screen.focus();}catch(e){$("error").textContent=e.code||e.message;}}
-function start(name){profile=name;app=new AppMachine(binary(name));last="START";render();screen.focus();}
+function event(fn,description){try{fn();last=description;$("error").textContent="";render();screen.focus({preventScroll:true});}catch(e){$("error").textContent=e.code||e.message;}}
+function start(name){profile=name;app=new AppMachine(binary(name));last="START";render();screen.focus({preventScroll:true});}
 $("text").onclick=()=>event(()=>app.switch(TEXT),"MODE TEXT");
 $("gui").onclick=()=>event(()=>app.switch(GUI),"MODE GUI");
 $("new").onclick=()=>start($("profile").value);
 $("export").onclick=()=>{const a=document.createElement("a");const u=URL.createObjectURL(new Blob([app.frame.view.text],{type:"text/plain;charset=us-ascii"}));a.href=u;a.download="ATLAS-EDIT.TXT";a.click();setTimeout(()=>URL.revokeObjectURL(u),500);};
-const keyMap={Enter:10,Backspace:8,ArrowLeft:256,ArrowRight:257,Home:258,End:259,Delete:260};
-screen.addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;let k=keyMap[e.key];if(k===undefined&&e.key.length===1){const n=e.key.charCodeAt(0);if(n>=32&&n<=126)k=n;}
+const keyMap={Enter:10,Backspace:8,ArrowLeft:256,ArrowRight:257,ArrowUp:261,ArrowDown:262,Home:258,End:259,Delete:260};
+// The document captures editor keys even when focus is body or a
+// non-editing control. Native select/text inputs retain their own keys;
+// Enter/Space on buttons still activate accessible native controls.
+document.addEventListener("keydown",e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey||e.isComposing)return;
+ const target=e.target instanceof Element?e.target:null;
+ if(target&&target.closest("input,textarea,select,[contenteditable=true]"))return;
+ if(target&&target.closest("button")&&(e.key==="Enter"||e.key===" "))return;
+ let k=keyMap[e.key];if(k===undefined&&e.key.length===1){const n=e.key.charCodeAt(0);if(n>=32&&n<=126)k=n;}
  if(k!==undefined){e.preventDefault();event(()=>app.key(k),"KEY "+k);}
-});
+},true);
+window.addEventListener("focus",()=>{const el=document.activeElement;if(!el||el===document.body||el===document.documentElement)screen.focus({preventScroll:true});});
 screen.addEventListener("paste",e=>{e.preventDefault();const text=(e.clipboardData?.getData("text")||"").replace(/\r\n?/g,"\n");event(()=>{for(const ch of text.slice(0,1024)){const v=ch.charCodeAt(0);if(v===10||(v>=32&&v<=126))app.key(v);}},"PASTE");});
-screen.addEventListener("pointerdown",e=>{screen.focus();if(app.frame.mode!==GUI)return;const r=screen.getBoundingClientRect(),x=(e.clientX-r.left)*854/r.width,y=(e.clientY-r.top)*480/r.height;
+screen.addEventListener("pointerdown",e=>{screen.focus({preventScroll:true});if(app.frame.mode!==GUI)return;const r=screen.getBoundingClientRect(),x=(e.clientX-r.left)*854/r.width,y=(e.clientY-r.top)*480/r.height;
  const b=app.frame.buttons.find(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
  if(b){e.preventDefault();event(()=>app.action(b.action),"ACTION "+b.action);}
 });

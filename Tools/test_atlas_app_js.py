@@ -13,7 +13,7 @@ def main():
         raw=editor_image(flags);app=AppMachine(raw,TEXT if flags&TEXT else GUI)
         events=[];expected=[]
         for i in range(600):
-            op,value=rng.choice([("key",rng.choice([8,10,256,257,258,259,260]+list(range(32,127)))),("switch",rng.choice([TEXT,GUI])),("action",rng.choice([1,2,99]))])
+            op,value=rng.choice([("key",rng.choice([8,10,256,257,258,259,260,261,262]+list(range(32,127)))),("switch",rng.choice([TEXT,GUI])),("action",rng.choice([1,2,99]))])
             events.append((op,value))
             error=None
             try:getattr(app,op)(value)

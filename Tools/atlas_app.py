@@ -69,7 +69,7 @@ def decode(image):
     return App(flags,t,g,mem,budget,code)
 
 def _signed(x):return x if x<32768 else x-65536
-def _key(x):return isinstance(x,int) and (x in (8,10,256,257,258,259,260) or 32<=x<=126)
+def _key(x):return isinstance(x,int) and (x in (8,10,256,257,258,259,260,261,262) or 32<=x<=126)
 
 class AppMachine:
     def __init__(self,image,mode=None):

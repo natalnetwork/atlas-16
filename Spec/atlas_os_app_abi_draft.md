@@ -138,3 +138,23 @@ python Tools/test_atlas_edit_preview_browser.py AtlasEdit-App-Reference.html \
   --chromium /path/to/chromium
 python Tools/atlas_edit_app.py AtlasEdit.ATX3 --profile both
 ```
+
+### R2 keyboard navigation and focus
+
+Extend the draft key table: UP=261, DOWN=262. AtlasEdit preserves
+the preferred logical column over consecutive vertical movements,
+clamps at shorter newline-delimited lines, and returns to the
+preferred column at a later longer line. TEXT↔GUI switch preserves
+this state as well. Other key movement/editing resets the
+preferred-column run; top/bottom are bounded. Home/End still
+document-relative. Soft wrapping is presentation only.
+R2 BOTH executable is 2,528 bytes, within the same 4096-byte
+file cap. The HTML reference captures editor keys at document
+level (unless native editing/select control or button activation
+requires them), prevents browser default scrolling, returns focus
+without scrolling, and forwards all four arrows into bytecode.
+If the operating system/browser chrome has focus, click the page
+once; a web page cannot intercept browser address-bar key input.
+Tested both modes from explicit body focus, four arrows, same
+document/caret, no vertical browser scrolling, 1,800 matched
+Python/JS events including UP/DOWN, independent profile checks.

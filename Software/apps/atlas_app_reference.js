@@ -29,7 +29,7 @@ function decode(bytes){
  return Object.freeze({flags,text_entry:t,gui_entry:g,memory_words:mem,budget,code:Object.freeze(code)});
 }
 const signed=x=>x<32768?x:x-65536;
-const keyValid=x=>Number.isInteger(x)&&([8,10,256,257,258,259,260].includes(x)||(x>=32&&x<=126));
+const keyValid=x=>Number.isInteger(x)&&([8,10,256,257,258,259,260,261,262].includes(x)||(x>=32&&x<=126));
 class AppMachine{
  constructor(image,mode){
   this.program=decode(image);this._memory=new Uint16Array(this.program.memory_words);this._locals=new Uint16Array(64);this.frame=null;

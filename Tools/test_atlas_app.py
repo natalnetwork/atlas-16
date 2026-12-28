@@ -33,6 +33,19 @@ def main():
         old=one.frame;throws(lambda:one.switch(other),"APP_MODE")
         assert one.frame==old and old.view.text=="a"
         throws(lambda:AppMachine(editor_image(mode),other),"APP_MODE")
+    # Vertical movement follows logical newline-separated lines and
+    # retains preferred column through shorter lines and a mode switch.
+    nav=AppMachine(raw,TEXT)
+    for ch in "012345\nab\nABCDEFG":nav.key(ord(ch))
+    nav.key(256);nav.key(256);assert nav.frame.view.caret==15
+    nav.key(261);assert nav.frame.view.caret==9 # shorter line clamp
+    nav.switch(GUI);nav.key(261);assert nav.frame.view.caret==5
+    nav.key(262);assert nav.frame.view.caret==9
+    nav.key(262);assert nav.frame.view.caret==15
+    nav.key(262);assert nav.frame.view.caret==15 # last line no-op
+    nav.key(256);nav.key(261);nav.key(261);assert nav.frame.view.caret==4
+    nav.key(258);nav.key(261);assert nav.frame.view.caret==0
+    nav.key(262);assert nav.frame.view.caret==7
     # Full capacity is bounded; editing at start moves all words and
     # deleting restores a free slot, without spilling into labels.
     cap=AppMachine(raw,TEXT)
