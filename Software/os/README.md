@@ -727,3 +727,36 @@ address, symbols, labels, instruction execution, filesystem write,
 or network terminal is exposed.
 The default ROM is unchanged; opt-in monitor+compact desktop and
 sound firmware remain under the 32768-word ROM limit.
+
+### Optional named labels and forward references
+
+```sh
+python3 Tools/build_atlas_os_boot.py build/atlas-symbols --monitor-symbols
+python3 Tools/test_atlas_monitor_symbols.py
+python3 Tools/test_atlas_monitor_symbols_rtl.py
+```
+
+The separate optional symbol profile implies `--monitor`; the
+existing single-word/buffer ROM remains byte-identical. Names contain
+one to eight uppercase letters, digits or underscore, beginning with
+a letter. There are 16 user labels; classical R0–R15, SP, LCL, ARG,
+THIS, THAT, SCREEN and KBD resolve immediately and cannot be redefined.
+
+```text
+PUT @EXIT
+LIST 0
+PUT 0;JMP
+LABEL EXIT
+LIST 0
+```
+
+The first PUT stores a zero placeholder and pending symbol tag,
+LIST refuses to show it as a resolved @0. LABEL sets its value to
+the current word count (2) and patches matching entries only.
+The final LIST prints @2. Duplicate labels, invalid names, full
+symbol table, corrupt count and invalid addresses are rejected.
+CLR logically discards both staged words and symbol entries.
+No variables, file writes or arbitrary instruction execution.
+The browser Symbol Runtime 0.7 may explicitly export a resolved
+buffer as a standard ASCII .hack file; this is a PC download of
+guest words, not a native guest disk write.

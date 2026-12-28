@@ -141,3 +141,27 @@ Vollbild for integer physical pixel scaling. The older 0.5 and
 
 This models native text, Hack+/HAL and read-only AtlasFS only; no
 hardware graphic mode, sound, physical HDMI/DDR or timing guarantee.
+
+### Symbol Runtime 0.7 with .hack export
+
+Open [Atlas-16-OS-Runtime-0.7-Symbols.html](Atlas-16-OS-Runtime-0.7-Symbols.html)
+offline. This is a separate optional named-label guest ROM. Example:
+
+    PUT @EXIT
+    LIST 0
+    PUT 0;JMP
+    LABEL EXIT
+    LIST 0
+
+The first LIST reports UNRESOLVED LABEL, the second prints @2.
+Use **.hack exportieren** to download the two actual machine words
+as a conventional 16-bit ASCII binary file. The export is disabled
+while any reference is unresolved or the buffer is empty/corrupt.
+No guest writes or host code execution occur on export. This is
+browser file exchange, not a physical AtlasFS write.
+
+    python3 Software/simulator/build_text854.py --monitor-symbols --check
+    node Software/simulator/test_monitor_export.cjs
+    python3 Software/simulator/test_monitor_symbols_browser.py --chromium /path/to/chromium
+
+Existing 0.5, 0.5.1 and 0.6 HTML files remain unchanged.

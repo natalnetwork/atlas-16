@@ -719,3 +719,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - Release offline Monitor Runtime 0.6 with actual guest monitor ROM,
   integer fullscreen text pixels and program count; browser tested.
+
+- Full guarded native program staging keyboard/console regression
+  passes; optional named labels and forward fixups verified in
+  actual CPU RTL, offline Symbol Runtime 0.7 with explicit .hack export.

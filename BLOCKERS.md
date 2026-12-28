@@ -653,3 +653,9 @@ are still separate.
 The single-word monitor full guarded keyboard/console co-simulation
 is now passed. Bounded staging CPU RTL passed; the separate full
 staging keyboard/console fixture and physical acceptance remain.
+
+Full staged monitor keyboard/console co-simulation now passed
+(548,391 checks, zero sectors, immutable image and revoke).
+Named-label CPU RTL passed; full named-label protected exchange
+run pending. Symbol Runtime 0.7 can export resolved words in the
+browser only. Native disk import/export and execution remain separate.

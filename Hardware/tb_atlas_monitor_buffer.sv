@@ -1,7 +1,7 @@
 // Actual synchronous-fetch Hack CPU executing a linked AtlasOS ROM.
 // Only the test fixture's reset trampoline and keyboard input RAM are injected.
 `timescale 1ns/1ps
-module tb_atlas_monitor_buffer #(parameter integer ROM_WORDS=32768);
+module tb_atlas_monitor_buffer #(parameter integer ROM_WORDS=32768, SYMBOL_PROFILE=0);
     logic clk=0,rst=1;
     always #5 clk=~clk;
     logic [15:0] rom[0:32767],ram[0:16383],instruction;
@@ -24,7 +24,9 @@ module tb_atlas_monitor_buffer #(parameter integer ROM_WORDS=32768);
             if(!(mem_addr==155||mem_addr==156||mem_addr==157||mem_addr==158||
                  mem_addr==159||mem_addr==188||(mem_addr>=160&&mem_addr<=183)||
                  (mem_addr>=192&&mem_addr<=232)||(mem_addr>=14110&&mem_addr<=14145)||
-                 (mem_addr>=14200&&mem_addr<=14327)))
+                 (mem_addr>=14200&&mem_addr<=14327)||
+                 (SYMBOL_PROFILE && ((mem_addr>=14146&&mem_addr<=14169)||
+                     (mem_addr>=14464&&mem_addr<=14751)))))
                 $fatal(1,"unexpected guest write %0d",mem_addr);
             ram[mem_addr] <= mem_out;
             writes <= writes+1;
@@ -51,7 +53,8 @@ module tb_atlas_monitor_buffer #(parameter integer ROM_WORDS=32768);
     endtask
     string romfile,vecfile;
     integer f,rv,init_pc,idle_pc,dispatch_pc,output_pc,ncases,n,idx,cmd_len,
-            result,count_expected,addr_expected,value_expected,injected_count,temp;
+            result,count_expected,addr_expected,value_expected,injected_count,temp,
+            symbol_expected,writes_expected,inject_symbols,expected_tag;
     initial begin
         if(!$value$plusargs("ROM=%s",romfile)||!$value$plusargs("VEC=%s",vecfile))$fatal;
         for(idx=0;idx<32768;idx=idx+1)rom[idx]=0;
@@ -60,12 +63,17 @@ module tb_atlas_monitor_buffer #(parameter integer ROM_WORDS=32768);
         f=$fopen(vecfile,"r");if(!f)$fatal;
         rv=$fscanf(f,"%d %d %d %d %d",init_pc,idle_pc,dispatch_pc,output_pc,ncases);
         if(rv!=5)$fatal;
-        ram[14140]=16'hffff;run(init_pc,idle_pc);
-        if(ram[14140]!==0)$fatal(1,"init failed");
+        ram[14140]=16'hffff;ram[14143]=16'hffff;run(init_pc,idle_pc);
+        if(ram[14140]!==0||(SYMBOL_PROFILE&&ram[14143]!==0))$fatal(1,"init failed");
         for(n=0;n<ncases;n=n+1) begin
             rv=$fscanf(f,"%d %d %d %d %d %d",cmd_len,result,count_expected,addr_expected,value_expected,injected_count);
             if(rv!=6)$fatal(1,"vector header %0d",n);
             if(injected_count>=0)ram[14140]=injected_count;
+            if(SYMBOL_PROFILE)begin
+                rv=$fscanf(f,"%d %d %d",symbol_expected,writes_expected,inject_symbols);
+                if(rv!=3)$fatal(1,"symbol vector header");
+                if(inject_symbols>=0)ram[14143]=inject_symbols;
+            end
             ram[157]=cmd_len;ram[158]=0;ram[188]=0;
             for(idx=0;idx<24;idx=idx+1)begin
                 rv=$fscanf(f,"%d",temp);if(rv!=1)$fatal;ram[160+idx]=temp;
@@ -81,7 +89,18 @@ module tb_atlas_monitor_buffer #(parameter integer ROM_WORDS=32768);
                 if(ram[192+idx]!==temp[15:0])$fatal(1,"case %0d output idx=%0d val=%h expected=%h",n,idx,ram[192+idx],temp);
                 checks=checks+1;
             end
-            if(addr_expected<0)begin
+            if(SYMBOL_PROFILE)begin
+                if(ram[14143]!==symbol_expected[15:0]||store_count!=writes_expected)
+                    $fatal(1,"symbol count or fixup stores mismatch case %0d",n);
+                checks=checks+2;
+                for(idx=0;idx<count_expected;idx=idx+1)begin
+                    rv=$fscanf(f,"%d %d",temp,expected_tag);if(rv!=2)$fatal;
+                    if(ram[14200+idx]!==temp[15:0]||ram[14624+idx]!==expected_tag[15:0])
+                        $fatal(1,"case %0d program %0d word %h tag %h expected %h/%h",
+                            n,idx,ram[14200+idx],ram[14624+idx],temp,expected_tag);
+                    checks=checks+2;
+                end
+            end else if(addr_expected<0)begin
                 if(store_count!=0)$fatal(1,"unexpected program write at case %0d",n);
             end else if(store_count!=1||store_addr!=addr_expected||store_value!=value_expected||
                         ram[addr_expected]!==value_expected[15:0])
@@ -89,7 +108,7 @@ module tb_atlas_monitor_buffer #(parameter integer ROM_WORDS=32768);
             checks=checks+1;
         end
         $fclose(f);
-        $display("PASS RTL native monitor buffer: %0d commands, %0d comparisons, %0d retirements, %0d guarded RAM writes",ncases,checks,steps,writes);
+         $display("PASS RTL native monitor (symbol profile %0d): %0d commands, %0d comparisons, %0d retirements, %0d guarded RAM writes",SYMBOL_PROFILE,ncases,checks,steps,writes);
         $finish;
     end
 endmodule

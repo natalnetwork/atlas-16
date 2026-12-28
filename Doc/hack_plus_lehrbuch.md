@@ -7829,9 +7829,62 @@ Ein voller Puffer oder ungültiger
 Index wird abgewiesen; nach dem Löschen sind alte Wörter
 nicht mehr adressierbar. Die RTL-CPU-Prüfung mit synchronem
 ROM-Lesezugriff und Test-RAM prüft 155 Kommandos, darunter
-Puffergrenzen und absichtlich beschädigte Zählerwerte.
+Puffergrenzen und absichtlich beschädigte Zählerwerte. Im vollständigen RTL-System mit
+HPS-Testdienst wurden die Tastatur, diese Befehle und die
+Textausgabe danach mit 548.391 Prüfungen bestätigt; es gab keine
+Sektorübertragung und keine Änderung des Testdateisystems.
 
-Die nächste Etappe ergänzt Symbole, Dateiverwaltung und
+### Marken und Vorwärtsreferenzen
+
+Bei einem klassischen Zwei-Pass-Assembler werden Marken zuerst
+gesammelt und anschließend beim Erzeugen der Maschinenwörter
+aufgelöst. Das interaktive Werkzeug erhält Befehle nacheinander.
+Deshalb verwaltet das zusätzliche Profil `--monitor-symbols`
+16 benannte Marken und je ein Korrekturkennzeichen pro
+Programmwort. Eine Marke ist eine ROM-Wortadresse, keine
+RAM-Adresse. Im Monitor sind Namen auf acht Zeichen beschränkt
+(Großbuchstaben, Ziffern und Unterstrich, erster Buchstabe A–Z).
+Die klassischen Symbole R0 bis R15, SP, LCL, ARG, THIS, THAT,
+SCREEN und KBD sind vordefiniert und können nicht überschrieben
+werden.
+
+~~~
+ATLAS> PUT @EXIT
+FORWARD LABEL
+ATLAS> LIST 0
+UNRESOLVED LABEL
+ATLAS> PUT 0;JMP
+0xEA87
+ATLAS> LABEL EXIT
+LABEL DEFINED
+ATLAS> LIST 0
+@2
+~~~
+
+Beim ersten PUT wird ein Platzhalter mit einem Verweis auf die
+noch undefinierte Marke gespeichert. Nach dem zweiten PUT hat
+der Puffer zwei Wörter. LABEL EXIT speichert den Wert 2 und
+korrigiert ausschließlich die auf EXIT verweisenden Wörter.
+Aus der vorherigen 0 wird die A-Instruktion 0x0002.
+
+| Private Wortadresse | Feld |
+|---|---|
+| 14143 | Anzahl der Marken, 0 bis 16 |
+| 14464–14623 | 16 Einträge: Länge, acht Zeichen, Wert |
+| 14624–14751 | 128 Korrekturkennzeichen: 0 = aufgelöst |
+
+Die RTL-CPU-Prüfung enthält 183 Kommandos, darunter die
+Korrektur sämtlicher 128 Wörter und die Prüfung jeder gültigen
+Adresse und ihres Kennzeichens. In der
+[Symbol Runtime 0.7](../Software/simulator/Atlas-16-OS-Runtime-0.7-Symbols.html)
+kann der Benutzer die vollständig aufgelösten Wörter mit
+„.hack exportieren“ als 16-stellige ASCII-Binärzahlen herunterladen.
+Dabei liest der Browser nur den Programmpuffer; das ist noch
+kein Schreibzugriff des AtlasOS auf das physische Dateisystem.
+Nicht aufgelöste Marken oder ungültige Wörter verhindern den
+Export.
+
+Die nächste Etappe ergänzt native Dateiverwaltung und
 einen Texteditor.
 Serielle Ausgabe sowie TCP-/SSH-Verbindungen sind geplant.
 Schreiben von Dateien und das Laden echter nativer ROM-Programme

@@ -429,3 +429,17 @@ Existing line RAM 157/160..183 and response RAM 188/192..232 are
 reused. Shell outcomes 52 ASM success, 53 DISASM success, 54 invalid
 or noncanonical word, 55 usage, 56 PUT, 57 LIST, 58 CLR, 59 LEN,
 60 full, 61 range/corrupt count. No new MMIO or executable mapping.
+
+Optional `--monitor-symbols` extends the private monitor, not MMIO:
+
+| Decimal word(s) | Role |
+|---|---|
+| 14143 | Valid symbol count (0..16) |
+| 14144..14159 | Current tag, action, parser and patch scan scratch |
+| 14464..14623 | 16 fixed 10-word entries: name length, 8 chars, value (-1 unresolved) |
+| 14624..14751 | 128 fixup tags, one per staged word; zero resolved, 1..16 pending symbol index+1 |
+
+A fixup never points to an arbitrary address: its physical RAM
+address is derived from the validated staged-word index. Shell
+outcomes 62 forward label, 63 defined, 64 undefined, 65 unresolved,
+66 duplicate, 67 full symbol table.

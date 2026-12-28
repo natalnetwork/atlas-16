@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, sound_test=False, monitor=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, sound_test=False, monitor=False, monitor_symbols=False):
+    if monitor_symbols:monitor=True
     if monitor:text854=True
     if sound_test:graphics_api=True
     if desktop_compact and desktop_font is None:raise ValueError("compact desktop requires --desktop-font")
@@ -175,7 +176,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                             f"@SHELL_{verb}","0;JMP",f"(SHELL_NOT_{verb})"]
         if monitor:
             from atlas_monitor_asm import monitor_asm,monitor_matchers,monitor_shell_asm
-            matcher += monitor_matchers()
+            matcher += monitor_matchers(monitor_symbols)
         queue_limit=41 if shell_run else 40 if shell_fs else 32
         def responses(entries):
             result=[]
@@ -211,8 +212,10 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         if sound_test:
             fs_dispatch += ["@155","D=M","@11","D=D-A","@SHELL_BEEP_WAIT","D;JEQ"]
             response_code += "\n"+responses((("BEEP_OK",49,"SOUND TEST DONE"),("BEEP_BUSY",50,"SOUND BUSY"),("BEEP_TIMEOUT",51,"SOUND TIMEOUT")))
-        if monitor:response_code += "\n"+responses((("MON_SYNTAX",54,"MONITOR SYNTAX"),("MON_USAGE",55,"ASM WORD / DISASM HEX"),("MON_MONITOR",55,"ASM/DISASM PUT/LIST LEN CLR"),("MON_CLEARED",58,"MONITOR CLEARED"),("MON_FULL",60,"MONITOR FULL"),("MON_RANGE",61,"MONITOR RANGE")))
+        if monitor:response_code += "\n"+responses((("MON_SYNTAX",54,"MONITOR SYNTAX"),("MON_USAGE",55,"ASM WORD / DISASM HEX"),("MON_MONITOR",55,"ASM/DISASM PUT/LIST LABEL CLR" if monitor_symbols else "ASM/DISASM PUT/LIST LEN CLR"),("MON_CLEARED",58,"MONITOR CLEARED"),("MON_FULL",60,"MONITOR FULL"),("MON_RANGE",61,"MONITOR RANGE")))
+        if monitor_symbols:response_code += "\n"+responses((("MON_FORWARD",62,"FORWARD LABEL"),("MON_DEFINED",63,"LABEL DEFINED"),("MON_UNDEFINED",64,"UNDEFINED LABEL"),("MON_UNRESOLVED",65,"UNRESOLVED LABEL"),("MON_DUPLICATE",66,"DUPLICATE LABEL"),("MON_SYMFULL",67,"SYMBOL TABLE FULL")))
         shell_source=(ROOT/"Software/os/shell.asm").read_text()
+        if monitor_symbols:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@14143\nM=0\n",1)
         if monitor:shell_source=shell_source.replace("(SHELL_INIT)\n","(SHELL_INIT)\n@14140\nM=0\n@14141\nM=0\n",1)
         if desktop_font is not None:
             old="@24\nD=M\n@156\nM=D\n// HPS input daemon"
@@ -225,7 +228,10 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         shell_source=shell_source.replace("{{SHELL_MATCHERS}}","\n".join(matcher)).replace("{{SHELL_RESPONSES}}",response_code)
         shell_source=shell_source.replace("{{SHELL_FS_DISPATCH}}","\n".join(fs_dispatch)).replace("{{SHELL_QUEUE_LIMIT}}",str(queue_limit))
         source += "\n"+shell_source
-        if monitor:source += "\n"+monitor_asm()+monitor_shell_asm()
+        if monitor:source += "\n"+monitor_asm()+monitor_shell_asm(monitor_symbols)
+        if monitor_symbols:
+            from atlas_monitor_symbol_asm import monitor_symbol_asm
+            source += "\n"+monitor_symbol_asm()
         if sound_test:source += "\n"+(ROOT/"Software/os/shell_sound_test.asm").read_text()
         if display720:
             mode_source=(ROOT/"Software/os/shell_mode720.asm").read_text()
@@ -371,5 +377,6 @@ if __name__ == "__main__":
     cli.add_argument("--desktop-compact",action="store_true",help="EXPERIMENTAL share identical glyph setup routines in ROM")
     cli.add_argument("--sound-test",action="store_true",help="EXPERIMENTAL bounded PSG0 BEEP shell diagnostic")
     cli.add_argument("--monitor",action="store_true",help="EXPERIMENTAL native one-word ASM/DISASM; implies --text854")
+    cli.add_argument("--monitor-symbols",action="store_true",help="EXPERIMENTAL named labels and deferred fixups; implies --monitor")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,sound_test=args.sound_test,monitor=args.monitor), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols), sort_keys=True))

@@ -716,3 +716,9 @@ M6 monitor stage buffer: append, indexed canonical disassembly,
 logical clear and bounded count PASS guest/RTL CPU test.
 Next symbols/relocation and a validated exchange file format;
 do not expose direct execution or filesystem writes prematurely.
+
+M6 named labels/fixups: 16 slots, classic predefined names,
+deferred forward references with exact bounded patching pass guest
+and actual CPU RTL. Browser .hack export of fully resolved words
+passes actual download. Next native read-only program import followed
+by a reviewed file/export and execution ABI; avoid unverified writes.

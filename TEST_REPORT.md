@@ -3159,3 +3159,39 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   links/83 diagrams, all text bounds and changed page 161 verified;
   unchanged original front matter. SHA256
   e13063ad5f26ee25526046d12fd34cb4801106af029d75835a73591ac97b8183.
+
+### Native label and forward-reference stage
+
+- Full prior monitor buffer C/HPS/RTL passed at entry to this cycle:
+  six real keyboard commands, exact staged RAM and native text,
+  548,391 checks / 482,025 reads / 42,712 writes / 0 sectors,
+  immutable read-only image and revoke.
+- RED missing optional build flag, named-label help and header CLI.
+  GREEN actual linked guest test, all classic predefined names,
+  duplicate/name/range/capacity guards, multi-symbol selective fixup,
+  full 128-word patch: 201,255 retirements, ROM 15,678 words.
+- GREEN actual synchronous CPU RTL (fixture RAM, no non-RAM
+  read, bounded writes): 183 commands / 25,778 comparisons /
+  151,075 retirements / 13,857 guarded RAM writes. Every valid
+  staged word/tag checked after every command; base buffer
+  155-command regression PASS. Complete protected symbol
+  keyboard/console integration run pending (previous help text build,
+  identical symbol data path).
+- Combined deterministic compact GUI/cursor/BEEP/symbols header
+  with repository Liberation Mono 31,140 words, SHA256
+  246249825dcfa9f413ee47d0feabb74c0f6e2a727f8b6eb950e5290a1112ac2a.
+  Matching local FreeSans 31,129 words, LE SHA256
+  eec52c86157c640dd6e5399a08c1a592289693cc8ae71a48175098bcf489fea5;
+  generated font/ROM not redistributed.
+- Actual real Chromium Symbol Runtime 0.7 11 keyboard commands,
+  unresolved/duplicate and range rejection, exact 2× fullscreen,
+  MOUNT/RUN ATX2 42, and explicit downloaded two-word .hack
+  with no guest memory change. Zero external HTTP requests,
+  JavaScript errors, unmodeled writes. Node export bounds and
+  all 65,536 encoding classification count verified.
+  Old 0.5, 0.5.1 and 0.6 builds byte-identical.
+- Symbol runtime HTML SHA256 b48f4ddf28ea11886489fab4017a87cf8ca6d88b245a152b4020fae92198c37b;
+  book 17.5 updated and PDF rebuilt (229 pages, 267 bookmarks,
+  467 links, 83 diagrams), all text bounds and modified page 161
+  visually checked, non-monitor manuscript and front matter unchanged.
+  PDF SHA256 85d71944ad86e085bcf637832f797507ed112d4f857b8a49b8d7874c9a6c7b1f.

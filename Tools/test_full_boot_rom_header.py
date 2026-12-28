@@ -31,6 +31,16 @@ with tempfile.TemporaryDirectory() as td:
     monitor_cli=p/"monitor-cli.h"
     subprocess.run([sys.executable,str(script),str(monitor_cli),"--desktop-font",str(font),"--desktop-pointer","--desktop-cursor","--desktop-compact","--sound-test","--monitor"],check=True)
     assert monitor_cli.read_bytes()==e.read_bytes()
+    opts["monitor_symbols"]=True
+    syms=p/"symbols.h";syms2=p/"symbols2.h"
+    count,digest=build_header(syms,**opts)
+    assert build_header(syms2,**opts)==(count,digest) and syms2.read_bytes()==syms.read_bytes()
+    build_boot(p/"symbols",**opts)
+    assert [int(x,16) for x in re.findall(r"0x[0-9a-f]{4}",syms.read_text())]==[int(x,16) for x in (p/"symbols/atlas_boot.hex").read_text().splitlines()] and count<32768
+    symcli=p/"symbols-cli.h"
+    subprocess.run([sys.executable,str(script),str(symcli),"--desktop-font",str(font),"--desktop-pointer","--desktop-cursor","--desktop-compact","--sound-test","--monitor-symbols"],check=True)
+    assert symcli.read_bytes()==syms.read_bytes()
+    print(f"Monitor symbols+desktop+cursor+BEEP: {count} ROM words, SHA256 {digest}")
     try:build_header(a)
     except ValueError:pass
     else:raise AssertionError('overwrote ROM')

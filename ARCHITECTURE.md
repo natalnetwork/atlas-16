@@ -824,3 +824,16 @@ count and logical clear. Count checks precede address calculation;
 append validates the mnemonic before writing exactly one word.
 No arbitrary memory access, instruction execution, or storage writes
 are authorized by the monitor. Verified file/loader ABI remains separate.
+
+### Monitor symbol relocation
+
+An opt-in 16-entry name table and parallel 128-entry fixup table
+separate symbolic names from machine words. PUT of an unknown name
+reserves a symbol and stages a zero placeholder with nonzero tag.
+LABEL records the current word count and patches only matching valid
+indices, clearing their tags. LIST refuses unresolved entries;
+CLR logically drops both tables. The classic predefined names are
+reserved. The offline browser can export only a fully resolved,
+canonical and bounded buffer as ASCII binary .hack, reading the
+fixed RAM region once on an explicit download click; no guest file
+or instruction execution changes.

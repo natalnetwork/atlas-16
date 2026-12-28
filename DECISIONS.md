@@ -577,3 +577,15 @@ allocation or code execution. Only canonical translated words append;
 LIST takes a zero-based bounded index, never a memory address.
 Clear resets the valid count and does not overwrite unrelated RAM.
 A file format and loader remain separate reviewed contracts.
+
+### Monitor phase 3: labels and export
+
+Use a separate optional named-label profile to preserve the exact
+previous monitor ROM. A fixed 16-slot table and per-word fixup tags
+make forward references possible without arbitrary pointers or heap.
+Bounded restricted name grammar; reserved classic names cannot be
+redefined. The browser export copies fully resolved native words as
+standard .hack ASCII only on explicit user action. Reject unresolved,
+out-of-range and noncanonical words. No execution or writeable
+AtlasFS claim. Combined ROM is still below 32K, but further library
+features need budget measurement.

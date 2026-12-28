@@ -103,10 +103,10 @@ def monitor_asm():
     label("MON_DIS_BAD");emit("@14120 M=0 @14111 M=0 @14112 A=M 0;JMP")
     return "\n".join(a)+"\n"
 
-def monitor_matchers():
+def monitor_matchers(symbols=False):
     """Only exact command or space-delimited argument; command case folded."""
     a=[]
-    for verb in ("ASM","DISASM","PUT","LIST","MONLEN","MONCLR","MONITOR","LEN","CLR"):
+    for verb in ("ASM","DISASM","PUT","LIST","MONLEN","MONCLR","MONITOR","LEN","CLR")+(("LABEL",) if symbols else ()):
         n=len(verb);fail=f"SHELL_MON_NOT_{verb}"
         a += ["@157","D=M",f"@{n}","D=D-A",f"@{fail}","D;JLT"]
         for i,c in enumerate(verb):
@@ -122,7 +122,7 @@ def monitor_matchers():
         a += [f"({fail})"]
     return a
 
-def monitor_shell_asm():
+def monitor_shell_asm(symbols=False):
     a=[]
     def emit(s):a.extend(s.split())
     def label(name):a.append("("+name+")")
@@ -133,7 +133,9 @@ def monitor_shell_asm():
     label("SHELL_MON_BUFFER_CHECK")
     emit("@14140 D=M @SHELL_MON_RANGE D;JLT @128 D=D-A @SHELL_MON_RANGE D;JGT @14140 D=M @14142 A=M 0;JMP")
     label("SHELL_MON_MONCLR")
-    emit("@14140 M=0");jump("SHELL_MON_CLEARED")
+    emit("@14140 M=0")
+    if symbols:emit("@14143 M=0")
+    jump("SHELL_MON_CLEARED")
     label("SHELL_MON_MONLEN")
     emit("@SHELL_MON_LEN_OK D=A @14142 M=D @SHELL_MON_BUFFER_CHECK 0;JMP")
     label("SHELL_MON_LEN_OK")
@@ -148,7 +150,10 @@ def monitor_shell_asm():
     label("SHELL_MON_LIST_PARSE")
     emit("@SHELL_MON_LIST_PARSED D=A @14112 M=D @MON_ASSEMBLE 0;JMP")
     label("SHELL_MON_LIST_PARSED")
-    emit("@14111 D=M @SHELL_MON_SYNTAX D;JEQ @14110 D=M @14140 D=D-M @SHELL_MON_RANGE D;JGE @14110 D=M @14200 A=D+A D=M @14110 M=D @2 D=A @14141 M=D")
+    emit("@14111 D=M @SHELL_MON_SYNTAX D;JEQ @14110 D=M @14140 D=D-M @SHELL_MON_RANGE D;JGE")
+    if symbols:
+        emit("@14110 D=M @14624 A=D+A D=M @SHELL_MON_RANGE D;JLT @16 D=D-A @SHELL_MON_RANGE D;JGT @14110 D=M @14624 A=D+A D=M @SHELL_MON_UNRESOLVED D;JNE")
+    emit("@14110 D=M @14200 A=D+A D=M @14110 M=D @2 D=A @14141 M=D")
     jump("SHELL_MON_DIS_EXEC")
     label("SHELL_MON_PUT")
     emit("@SHELL_MON_PUT_COUNT_OK D=A @14142 M=D @SHELL_MON_BUFFER_CHECK 0;JMP")
@@ -163,11 +168,19 @@ def monitor_shell_asm():
     emit("@14132 D=M @157 D=D-M @SHELL_MON_CALL_ASM D;JEQ @14132 D=M @164 A=D+A D=M @14133 M=D @14132 D=M @160 D=D+A @14134 M=D @14133 D=M @14134 A=M M=D @14132 M=M+1")
     jump("SHELL_MON_COPY")
     label("SHELL_MON_CALL_ASM")
+    if symbols:
+        emit("@14144 M=0 @160 D=M @64 D=D-A @SHELL_MON_NUMERIC D;JNE @157 D=M @1 D=D-A @SHELL_MON_NUMERIC D;JLE @161 D=M @48 D=D-A @MON_SYM_WORD D;JLT @9 D=D-A @MON_SYM_WORD D;JGT")
+        label("SHELL_MON_NUMERIC")
     emit("@SHELL_MON_ASM_DONE D=A @14112 M=D @MON_ASSEMBLE 0;JMP")
     label("SHELL_MON_ASM_DONE")
     emit("@14111 D=M @SHELL_MON_SYNTAX D;JEQ @14141 D=M @SHELL_MON_SINGLE D;JEQ")
     # Append exactly once only after successful assembly and validated count.
-    emit("@14140 D=M @14200 D=D+A @14134 M=D @14110 D=M @14134 A=M M=D @14140 M=M+1 @56 D=A @188 M=D")
+    emit("@14140 D=M @14200 D=D+A @14134 M=D @14110 D=M @14134 A=M M=D")
+    if symbols:
+        emit("@14140 D=M @14624 D=D+A @14134 M=D @14144 D=M @14134 A=M M=D")
+    emit("@14140 M=M+1")
+    if symbols:emit("@14144 D=M @SHELL_MON_FORWARD D;JNE")
+    emit("@56 D=A @188 M=D")
     jump("SHELL_MON_ASM_OUTPUT")
     label("SHELL_MON_SINGLE");emit("@52 D=A @188 M=D")
     label("SHELL_MON_ASM_OUTPUT")

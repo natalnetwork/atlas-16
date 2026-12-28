@@ -1795,3 +1795,14 @@ count from guest RAM. Real Chromium browser passed ten commands,
 including native ASM/DISASM, two PUT words, LIST/LEN/CLR, invalid
 index, MOUNT and RUN API.ATX returning 42; 2× fullscreen, no external
 requests or unmodeled writes. Older runtime 0.5/0.5.1 unchanged.
+
+M6 monitor staging full guarded HPS/C/RTL PASS: PUT, LIST, LEN,
+CLR and invalid index, 548,391 checks / 482,025 reads / 42,712
+writes / 0 sectors, exact native glyph cells, immutable image and
+revoke. Named-label profile adds 16 bounded classic-style names,
+forward references and per-word fixups. Native CPU RTL 183
+commands / 25,778 comparisons / 151,075 retirements, including
+patching every one of 128 words. Full symbol exchange test separate.
+Symbol Runtime 0.7 actual browser exercises 11 guest commands and
+exports exactly two resolved words as a .hack text file; invalid
+or unresolved buffers blocked. Older runtimes unchanged.

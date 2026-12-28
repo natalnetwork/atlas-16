@@ -4,12 +4,13 @@ import argparse,base64,json,re,tempfile,html
 from pathlib import Path
 from build_plus import build,ROOT,build_boot
 
-def build_text(fullscreen=False,monitor=False):
+def build_text(fullscreen=False,monitor=False,monitor_symbols=False):
+    monitor=monitor or monitor_symbols
     fullscreen=fullscreen or monitor
     here=Path(__file__).parent
     template=build(api=True)
     with tempfile.TemporaryDirectory() as td:
-        build_boot(td,text854=True,monitor=monitor)
+        build_boot(td,text854=True,monitor=monitor,monitor_symbols=monitor_symbols)
         words=[int(line,16) for line in (Path(td)/'atlas_boot.hex').read_text().splitlines()]
     font=bytes.fromhex((ROOT/'Hardware/experimental/atlas_text8x14.hex').read_text())
     assert len(font)==4096
@@ -49,9 +50,21 @@ def build_text(fullscreen=False,monitor=False):
         template=template.replace('<dt>Befehle</dt>','<dt>Monitor-Wörter (max. 128)</dt><dd id="monwords">0</dd><dt>Befehle</dt>')
         template=template.replace('$("commands").textContent=String(cpu.mem[187]);','$("commands").textContent=String(cpu.mem[187]);$("monwords").textContent=String(cpu.mem[14140]);')
         template=template.replace("Das Eingabefeld sendet einzelne Tastendrücke","Der Monitor bearbeitet nur einen privaten Programmpuffer; Ausführung und Dateispeicherung sind noch nicht freigegeben. Das Eingabefeld sendet einzelne Tastendrücke")
+    if monitor_symbols:
+        template=template.replace("AtlasOS Monitor Runtime 0.6","AtlasOS Symbol Runtime 0.7")
+        template=template.replace("Monitor: ASM D=M+1;JGT","Monitor: PUT @EXIT")
+        template=template.replace("PUT @42\nPUT D=A\nLIST 1\nLEN\nCLR","PUT @EXIT\nLIST 0\nPUT 0;JMP\nLABEL EXIT\nLIST 0\nLEN\nCLR")
+        template=template.replace('<dt>Monitor-Wörter (max. 128)</dt>','<dt>Labels (max. 16)</dt><dd id="monsymbols">0</dd><dt>Monitor-Wörter (max. 128)</dt>')
+        template=template.replace('$("monwords").textContent=String(cpu.mem[14140]);','$("monwords").textContent=String(cpu.mem[14140]);$("monsymbols").textContent=String(cpu.mem[14143]);')
+        template=template.replace("Der Monitor bearbeitet nur einen privaten Programmpuffer;","Der Monitor unterstützt benannte Labels und spätere Auflösung von Vorwärtsreferenzen, jedoch nur in einem privaten Programmpuffer;")
+        template=template.replace('</script><script>\nconst ROM=','</script><script>\n'+(here/'monitor_export.js').read_text()+'\n</script><script>\nconst ROM=',1)
+        template=template.replace('<button id="send">Tippen &amp; Enter</button>','<button id="send">Tippen &amp; Enter</button><button id="exportHack" disabled title="Nur vollständig aufgelöste Wörter">.hack exportieren</button>',1)
+        template=template.replace('$("send").disabled=!!queue.length||!!keyPhase||cpu.mem[155]!==1;','$("send").disabled=!!queue.length||!!keyPhase||cpu.mem[155]!==1;$("exportHack").disabled=$("send").disabled||!AtlasMonitorExport.valid(cpu.mem);',1)
+        template=template.replace('$("send").onclick=send;','$("exportHack").onclick=()=>{if(queue.length||keyPhase||cpu.mem[155]!==1)return;try{const text=AtlasMonitorExport.makeHackFile(cpu.mem);const url=URL.createObjectURL(new Blob([text],{type:"text/plain"}));const a=document.createElement("a");a.href=url;a.download="atlas16-monitor.hack";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){$("error").textContent=e.message;}};$("send").onclick=send;',1)
+        template=template.replace("Ausführung und Dateispeicherung sind noch nicht freigegeben.","Aufgelöste Wörter können als klassische .hack-Datei exportiert werden; direkte Ausführung und Gast-Dateisystem-Schreibzugriff bleiben gesperrt.",1)
     return template
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');p.add_argument('--fullscreen',action='store_true');p.add_argument('--monitor',action='store_true');a=p.parse_args();out=Path(__file__).with_name('Atlas-16-OS-Runtime-0.6-Monitor.html' if a.monitor else 'Atlas-16-OS-Runtime-0.5.1.html' if a.fullscreen else 'Atlas-16-OS-Runtime-0.5.html');rendered=build_text(a.fullscreen,a.monitor)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');p.add_argument('--fullscreen',action='store_true');p.add_argument('--monitor',action='store_true');p.add_argument('--monitor-symbols',action='store_true');a=p.parse_args();out=Path(__file__).with_name('Atlas-16-OS-Runtime-0.7-Symbols.html' if a.monitor_symbols else 'Atlas-16-OS-Runtime-0.6-Monitor.html' if a.monitor else 'Atlas-16-OS-Runtime-0.5.1.html' if a.fullscreen else 'Atlas-16-OS-Runtime-0.5.html');rendered=build_text(a.fullscreen,a.monitor,a.monitor_symbols)
  if a.check:
   if out.read_text()!=rendered:raise SystemExit('runtime 0.5 differs')
  else:out.write_text(rendered)
