@@ -15,7 +15,9 @@ def report(font):
           ("desktop",{"desktop_font":font,"desktop_compact":True}),
           ("pointer",{"desktop_font":font,"desktop_pointer":True,"desktop_cursor":True,"desktop_compact":True}),
           ("combined",{"desktop_font":font,"desktop_pointer":True,"desktop_cursor":True,"desktop_compact":True,"sound_test":True,"monitor_import":True}),
-          ("combined_cursor_compact",{"desktop_font":font,"desktop_pointer":True,"desktop_cursor":True,"desktop_compact":True,"cursor_compact":True,"sound_test":True,"monitor_import":True})
+          ("combined_cursor_compact",{"desktop_font":font,"desktop_pointer":True,"desktop_cursor":True,"desktop_compact":True,"cursor_compact":True,"sound_test":True,"monitor_import":True}),
+          ("combined_scene_compact",{"desktop_font":font,"desktop_pointer":True,"desktop_cursor":True,"desktop_compact":True,"cursor_compact":True,"scene_compact":True,"sound_test":True,"monitor_import":True}),
+          ("combined_all_compact",{"desktop_font":font,"desktop_pointer":True,"desktop_cursor":True,"desktop_compact":True,"cursor_compact":True,"scene_compact":True,"shell_compact":True,"sound_test":True,"monitor_import":True})
         ]
         rows={}
         for name,options in profiles:
@@ -34,6 +36,10 @@ def report(font):
                     isolated_atx3_words=native,naive_append_overflow_words=max(0,words+native-32768),
                     compact_cursor_saved_words=words-rows["combined_cursor_compact"]["words"],
                     compact_cursor_naive_merge_free_words=32768-rows["combined_cursor_compact"]["words"]-native,
+                    compact_scene_saved_words=rows["combined_cursor_compact"]["words"]-rows["combined_scene_compact"]["words"],
+                    compact_shell_saved_words=rows["combined_scene_compact"]["words"]-rows["combined_all_compact"]["words"],
+                    all_compact_free_words=32768-rows["combined_all_compact"]["words"],
+                    all_compact_naive_merge_free_words=32768-rows["combined_all_compact"]["words"]-native,
                     spans=spans,font_sha256=hashlib.sha256(Path(font).read_bytes()).hexdigest(),
                     note="Naive append is an arithmetic lower-bound exercise, not a linked executable; actual RAM map, native renderer/launcher/widget services and hardware fit remain unsolved.")
 if __name__=="__main__":

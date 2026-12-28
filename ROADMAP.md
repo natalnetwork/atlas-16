@@ -931,3 +931,9 @@ M5-APP2d1 recovered 641 ROM words in optional cursor profile.
 Naive ATX3 merge leaves only 57 words; compact generated desktop
 scene and duplicated shell responses further before native UI
 renderer/launcher and reconcile banked app state.
+
+M5-APP2d2 / M5-APP3a recovered 6,501 combined ROM words with
+three independent opt-in compact profiles; banked app state
+and copied frames have a tested isolated profile. Next implement
+native TEXT renderer, then GUI and shell launch/exit ownership,
+and validate combined ROM on actual RTL before a new fit.

@@ -994,3 +994,14 @@ M5-APP2d1 compact cursor candidate: 60 fixed word runs,
 shared sequential write/readback and unchanged fail/restore path;
 temporarily reuse dead previous-position and shape continuation
 scratch only during serialized hidden initialization.
+
+M5-APP2d2 shares static render callbacks and groups identical
+literal stores; caches only ABI-preserved inputs and active glyph
+masks, invalidating rectangle arguments after glyph calls. Static
+shell messages use common newline/prompt suffix. Both opt-in.
+
+M5-APP3a keeps active native app state/frame in read-only selected
+external bank during a serialized event. Copies state to protected
+local work area; only inactive banks written, validate restore of
+original bank selector before committing paired snapshot and mode.
+Separate staged and executable image; see Spec/atlas_atx3_banked_profile.md.

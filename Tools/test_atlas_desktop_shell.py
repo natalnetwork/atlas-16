@@ -19,12 +19,12 @@ class DesktopShellModel(ShellModel):
         if a==0x6084 and v==1:self.mode_requests.append(1)
         return super().write(a,v)
 def main():
-    cli=argparse.ArgumentParser();cli.add_argument("--font",type=Path,default=FONT);a=cli.parse_args()
+    cli=argparse.ArgumentParser();cli.add_argument("--font",type=Path,default=FONT);cli.add_argument("--scene-compact",action="store_true");cli.add_argument("--shell-compact",action="store_true");a=cli.parse_args()
     with tempfile.TemporaryDirectory() as td:
         p=Path(td);base=p/'base';d=p/'desktop'
         build_boot(base,graphics_api=True)
         assert hashlib.sha256((base/'atlas_boot.hack').read_bytes()).hexdigest()=='362513815e727aef55e78f520d485472961f8f1a7f2f53a3d2eb0afcf5654830'
-        build_boot(d,desktop_font=a.font)
+        build_boot(d,desktop_font=a.font,scene_compact=a.scene_compact,shell_compact=a.shell_compact)
         rom=[int(w,16) for w in (d/'atlas_boot.hex').read_text().splitlines()]
         labels=first_pass((d/'atlas_boot.asm').read_text().splitlines())
         assert len(rom)<32768

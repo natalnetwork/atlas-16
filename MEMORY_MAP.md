@@ -524,3 +524,11 @@ combined ROM RAM mapping.
 M5-APP2d1 opt-in cursor initialization temporarily reuses
 14089/90 (previous x/y while invisible) and 14093 (serialized
 shape return) as pointer/count/return, no new RAM/MMIO.
+
+M5-APP3a isolated tested candidate: state work 256..2367,
+image overflow 2368..2783, loader 2784..2793, event
+2800..2849, stack 2850..2913, bank scratch 2914..2916;
+reserved future renderer 2917..3839; sector 3840..4095,
+staging 4096..6143, executable primary 14752..16383.
+External banks 208/209 state, 210/211 frame. No physical
+mapping release; precise profile in Spec/atlas_atx3_banked_profile.md.

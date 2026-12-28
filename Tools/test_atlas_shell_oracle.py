@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent Hack instruction oracle for keyboard -> guest shell -> console."""
 from pathlib import Path
-import tempfile
+import tempfile,argparse
 from build_atlas_os_boot import build_boot
 from hackasm import first_pass
 from test_atlas_console_oracle import ConsoleOracle, run
@@ -34,8 +34,9 @@ def screen_text(m,row,col,text):
             assert m.active()[addr]==font_words()[(ord(ch)-32)*8+y],(row,col+i,ch)
 
 def main():
+    p=argparse.ArgumentParser();p.add_argument("--compact",action="store_true");a=p.parse_args()
     with tempfile.TemporaryDirectory() as td:
-        build_boot(td,shell=True)
+        build_boot(td,shell=True,shell_compact=a.compact)
         rom=[int(line,16) for line in (Path(td)/"atlas_boot.hex").read_text().splitlines()]
         labels=first_pass((Path(td)/"atlas_boot.asm").read_text().splitlines())
         count=0

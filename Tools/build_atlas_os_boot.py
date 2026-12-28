@@ -32,11 +32,12 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False):
     if monitor_import:monitor_symbols=True
     if monitor_symbols:monitor=True
     if monitor:text854=True
     if sound_test:graphics_api=True
+    if scene_compact and desktop_font is None:raise ValueError('compact scene requires --desktop-font')
     if desktop_compact and desktop_font is None:raise ValueError("compact desktop requires --desktop-font")
     if cursor_compact and not desktop_cursor:raise ValueError('compact cursor requires --desktop-cursor')
     if desktop_cursor and not desktop_pointer:raise ValueError("native cursor requires --desktop-pointer")
@@ -186,9 +187,21 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 response="\n"+(message+"\n" if message else "")+"ATLAS> "
                 if len(response)>=queue_limit:raise ValueError("shell response exceeds queue")
                 result += [f"(SHELL_{name})",f"@{outcome}","D=A","@188","M=D"]
-                for j,ch in enumerate(response):
-                    result += [f"@{ord(ch)}","D=A",f"@{192+j}","M=D"]
-                result += [f"@{192+len(response)}","M=0","@SHELL_START_OUTPUT","0;JMP"]
+                if shell_compact:
+                    # Only the message payload varies. Queue positions are
+                    # fixed RAM words, so share repeated character literals.
+                    # Scratch 159 is the existing queue cursor, reset by
+                    # SHELL_START_OUTPUT before the foreground scheduler runs.
+                    groups={}
+                    for j,ch in enumerate(message):groups.setdefault(ord(ch),[]).append(193+j)
+                    for ch,addresses in groups.items():
+                        result += [f"@{ch}","D=A"]
+                        for addr in addresses:result += [f"@{addr}","M=D"]
+                    result += [f"@{193+len(message)}","D=A","@159","M=D","@SHELL_SHARED_PROMPT","0;JMP"]
+                else:
+                    for j,ch in enumerate(response):
+                        result += [f"@{ord(ch)}","D=A",f"@{192+j}","M=D"]
+                    result += [f"@{192+len(response)}","M=0","@SHELL_START_OUTPUT","0;JMP"]
             return "\n".join(result)
         response_code=responses((("HELP",1,"MOUNT DIR TYPE RUN MODE DESKTOP" if desktop_font is not None else "MOUNT TYPE DIR MORE RUN MODE" if display720 else "VERSION MOUNT TYPE DIR MORE RUN" if shell_run else "VERSION MOUNT TYPE DIR MORE" if shell_dir else "HELP VERSION MOUNT TYPE" if shell_fs else "HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
             ("UNKNOWN",3,"UNKNOWN COMMAND"),("TOO_LONG",4,"LINE TOO LONG"),("EMPTY",5,"")))
@@ -230,6 +243,16 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         shell_source=shell_source.replace("{{SHELL_MATCHERS}}","\n".join(matcher)).replace("{{SHELL_RESPONSES}}",response_code)
         shell_source=shell_source.replace("{{SHELL_FS_DISPATCH}}","\n".join(fs_dispatch)).replace("{{SHELL_QUEUE_LIMIT}}",str(queue_limit))
         source += "\n"+shell_source
+        if shell_compact:
+            # All static responses start with LF. Nonempty payload gets its
+            # own LF before the common prompt. No dynamic source or pointer
+            # derived from untrusted input: only build-time queue lengths.
+            prompt=["(SHELL_SHARED_PROMPT)","@10","D=A","@192","M=D",
+                    "@159","D=M","@193","D=D-A","@SHELL_SHARED_PROMPT_CHARS","D;JEQ",
+                    "@10","D=A","@159","A=M","M=D","@159","M=M+1","(SHELL_SHARED_PROMPT_CHARS)"]
+            for ch in "ATLAS> ":prompt += [f"@{ord(ch)}","D=A","@159","A=M","M=D","@159","M=M+1"]
+            prompt += ["@159","A=M","M=0","@SHELL_START_OUTPUT","0;JMP"]
+            source += "\n"+"\n".join(prompt)
         if monitor:source += "\n"+monitor_asm()+monitor_shell_asm(monitor_symbols,monitor_import)
         if monitor_symbols:
             from atlas_monitor_symbol_asm import monitor_symbol_asm
@@ -335,7 +358,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                         pointer_shell=pointer_shell.replace("(DESKTOP_POINTER_POLLED)\n","(DESKTOP_POINTER_POLLED)\n@DESKTOP_CURSOR_UPDATED\nD=A\n@14087\nM=D\n@GFX_CURSOR_UPDATE\n0;JMP\n(DESKTOP_CURSOR_UPDATED)\n",1)
                     source += "\n"+input_asm()+"\n"+(ROOT/"Software/os/desktop_mouse_sample.asm").read_text()+"\n"+pointer_shell
                 source += "\n"+desktop_source
-                source += "\n"+draw_asm(desktop_scene,compact=desktop_compact)
+                source += "\n"+draw_asm(desktop_scene,compact=desktop_compact,streamline=scene_compact)
                 raster720(render(desktop_scene)).save(output/"Atlas16-Desktop-Shell-Reference-720p.png")
         elif api:
             from atlas_api_rom import enable_api
@@ -376,6 +399,8 @@ if __name__ == "__main__":
     cli.add_argument("--desktop-font",type=Path,help="EXPERIMENTAL DESKTOP/ESC shell profile using a local licensed font; implies --graphics-api")
     cli.add_argument("--desktop-pointer",action="store_true",help="EXPERIMENTAL semantic native pointer, needs --desktop-font and matching ABI 1.1 hardware")
     cli.add_argument("--desktop-cursor",action="store_true",help="EXPERIMENTAL atomic sprite zero cursor; needs --desktop-pointer and matching cursor capability")
+    cli.add_argument("--shell-compact",action="store_true",help="EXPERIMENTAL shared static shell response prompt")
+    cli.add_argument("--scene-compact",action="store_true",help="EXPERIMENTAL shared native scene dispatch and ABI-preserved setup")
     cli.add_argument("--cursor-compact",action="store_true",help="EXPERIMENTAL cursor run-length upload")
     cli.add_argument("--desktop-compact",action="store_true",help="EXPERIMENTAL share identical glyph setup routines in ROM")
     cli.add_argument("--sound-test",action="store_true",help="EXPERIMENTAL bounded PSG0 BEEP shell diagnostic")
@@ -383,4 +408,4 @@ if __name__ == "__main__":
     cli.add_argument("--monitor-symbols",action="store_true",help="EXPERIMENTAL named labels and deferred fixups; implies --monitor")
     cli.add_argument("--monitor-import",action="store_true",help="EXPERIMENTAL validated PUTHEX staging; implies --monitor-symbols")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import), sort_keys=True))

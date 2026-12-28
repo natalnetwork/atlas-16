@@ -1,0 +1,140 @@
+// Actual synchronous Hack CPU + bank bridge + bank adapter, delayed
+// synthetic four-bank DDR backing for the relocated ATX3 candidate.
+// No full-top hardware/physical DDR claim.
+`timescale 1ns/1ps
+module tb_atx3_banked;
+  logic clk=0,rst=1,cpu_rst=1,loading=1;
+  logic [14:0] pc;
+  logic [15:0] inst,addr,alu,bank_data;
+  logic hold,owned,fault,valid,ri,wi,retire,legacy_we;
+  logic qv,qr,qw,sv,sr,se;
+  logic [15:0] qa,qd,sd;
+  logic mv,mr,mw,rv,rr,re;
+  logic [25:0] ma,saved_addr;
+  logic [15:0] md,rd,saved_data;
+  logic pending=0,saved_write,saved_error;
+  integer delay_count=0,clock_count=0,reads=0,writes=0,retired=0;
+  reg [15:0] localram[0:16383],external[0:16383];
+  wire [15:0] local_data=addr<16384 ? localram[addr] : 16'hxxxx;
+  integer f,apps,i,j,k,l,n,mem,nevents,kind,mode,val,want,committed,bank,marker,inject;
+  integer load_pc,event_pc,init_pc,ret,active,cycles,total,event_count,ext_index,cap,banknum;
+  reg [1023:0] romfile,fixture;
+  reg [15:0] wordval;
+  hack_rom rom(.clk(clk),.pc(pc),.instruction(inst),.wr_addr(15'h0),.wr_data(16'h0),.wr_en(1'b0));
+  hack_cpu #(.SYNC_ROM(1),.STALLABLE(1)) cpu(.clk(clk),.rst(rst|cpu_rst),
+    .hold(hold),.instruction(inst),.mem_in(owned?bank_data:local_data),
+    .mem_out(alu),.mem_addr(addr),.mem_write(legacy_we),.instruction_valid(valid),
+    .mem_read_intent(ri),.mem_write_intent(wi),.retire(retire),.pc(pc));
+  atlas_cpu_bank bridge(.clk(clk),.rst(rst),.cpu_rst(cpu_rst),.hack_plus(1'b1),
+    .instruction_valid(valid),.mem_read_intent(ri),.mem_write_intent(wi),.mem_addr(addr),
+    .mem_out(alu),.hold(hold),.bank_owned(owned),.bank_mem_in(bank_data),.fault(fault),
+    .req_valid(qv),.req_ready(qr),.req_addr(qa),.req_write(qw),.req_wdata(qd),
+    .rsp_valid(sv),.rsp_ready(sr),.rsp_rdata(sd),.rsp_error(se));
+  atlas_bank_window window(.clk(clk),.rst(rst),.hack_plus(1'b1),
+    .cpu_req_valid(qv),.cpu_req_ready(qr),.cpu_req_addr(qa),.cpu_req_write(qw),
+    .cpu_req_wdata(qd),.cpu_rsp_valid(sv),.cpu_rsp_ready(sr),.cpu_rsp_rdata(sd),.cpu_rsp_error(se),
+    .mem_req_valid(mv),.mem_req_ready(mr),.mem_req_addr(ma),.mem_req_write(mw),.mem_req_wdata(md),
+    .mem_rsp_valid(rv),.mem_rsp_ready(rr),.mem_rsp_rdata(rd),.mem_rsp_error(re));
+  assign mr=!pending && !rv && clock_count%3!=0;
+  function automatic logic code_address(input logic [15:0] a);
+   begin code_address=(a>=14752 && a<14752+(n<1632?n:1632)) ||
+     (n>1632 && a>=2368 && a<2368+n-1632);end
+  endfunction
+  task pulse; begin #1; clk=1; #1; clk=0; #1; end endtask
+  task run;
+    begin
+      cpu_rst=1; pulse;cpu_rst=0;
+      cycles=0;
+      while(pc!==ret && !fault && cycles<12000000) begin pulse;cycles=cycles+1;end
+      if(inject) begin
+        if(!fault || pc===ret) $fatal(1,"expected bank fail-stop app=%d event=%d",i,k);
+      end else if(pc!==ret || fault) $fatal(1,"banked guest timeout/fault app=%d event=%d pc=%h",i,k,pc);
+      total=total+cycles;
+    end
+  endtask
+  always @(posedge clk) begin
+    clock_count<=clock_count+1;
+    if(rst) begin pending<=0;rv<=0;rd<=0;re<=0;end
+    else begin
+      if(mv&&mr) begin
+        banknum=ma[25:12];cap=(banknum<210)?64+mem:3764;
+        if(loading || banknum<208 || banknum>211 || ma[11:0]>=cap) $fatal(1,"external bounds %h",ma);
+        if(mw && (banknum!=(208+1-active) && banknum!=(210+1-active))) $fatal(1,"active bank write %h",ma);
+        if(!mw && (banknum==(208+active) || banknum==(210+active)) && !window.write_protect) $fatal(1,"active read without WP");
+        if(mw && window.write_protect) $fatal(1,"protected backend write");
+        pending<=1;saved_addr<=ma;saved_write<=mw;saved_data<=md;
+        saved_error<=inject && mw && banknum==(208+1-active) && ma[11:0]==3;
+        delay_count<=2+(clock_count%3);
+        if(mw)writes<=writes+1;else reads<=reads+1;
+      end
+      if(pending) begin
+        if(delay_count>0)delay_count<=delay_count-1;
+        else begin
+          pending<=0;rv<=1;re<=saved_error;
+          ext_index=(saved_addr[25:12]-208)*4096+saved_addr[11:0];
+          rd<=external[ext_index];
+          if(saved_write&&!saved_error)external[ext_index]<=saved_data;
+        end
+      end
+      if(rv&&rr)rv<=0;
+    end
+    if(!rst&&!cpu_rst) begin
+      if(retire)retired<=retired+1;
+      if(hold&&(retire||legacy_we))$fatal(1,"retire during hold");
+      // Even a write suppressed by the adapter would violate the
+      // trusted native owner's invariant if aimed at a published bank.
+      if(qv&&qr&&qw&&qa[15:12]==4'h7&&
+        (window.bank_index==208+active||window.bank_index==210+active))
+        $fatal(1,"attempted active write");
+      if(retire&&ri&&!owned&&!(addr==143 || (loading&&(addr==20||addr==44||addr==131||
+        (addr>=4096&&addr<4096+n)||(addr>=2784&&addr<2794))) ||
+        (!loading&&(addr==20||addr==2785||code_address(addr)||(addr>=2800&&addr<2850)||
+          (addr>=2850&&addr<2914)||(addr>=2914&&addr<2917)||(addr>=256&&addr<320+mem)))))
+        $fatal(1,"local read addr=%h pc=%h loading=%d app=%d event=%d",addr,pc,loading,i,k);
+      if(legacy_we&&!owned) begin
+        if(!((loading&&((addr>=2785&&addr<2794)||code_address(addr)))||
+          (!loading&&((addr>=2804&&addr<2850)||(addr>=2850&&addr<2914)||(addr>=2914&&addr<2917)||(addr>=256&&addr<320+mem)))))
+          $fatal(1,"local write addr=%h pc=%h app=%d event=%d",addr,pc,i,k);
+        localram[addr]<=alu;
+      end
+    end
+  end
+  initial begin
+    if(!$value$plusargs("rom=%s",romfile)||!$value$plusargs("fixture=%s",fixture)||
+       !$value$plusargs("return_pc=%d",ret)||!$value$plusargs("load_pc=%d",load_pc)||
+       !$value$plusargs("event_pc=%d",event_pc)||!$value$plusargs("init_pc=%d",init_pc))$fatal(1,"missing fixture arguments");
+    $readmemh(romfile,rom.rom_mem);
+    f=$fopen(fixture,"r");if(!f||$fscanf(f,"%d",apps)!=1)$fatal(1,"bad fixture");
+    total=0;event_count=0;inject=0;
+    for(i=0;i<apps;i=i+1) begin
+      rst=1;cpu_rst=1;pulse;rst=0;inject=0;loading=1;active=0;
+      for(j=0;j<16384;j=j+1)begin localram[j]=16'hdead;external[j]=16'hdead;end
+      if($fscanf(f,"%d %d %d",n,mem,nevents)!=3||n<12||n>2048||mem<1||mem>2048)$fatal(1,"bad header");
+      for(j=0;j<n;j=j+1)begin if($fscanf(f,"%h",wordval)!=1)$fatal(1,"bad word");localram[4096+j]=wordval;end
+      // Initialize actual selector using actual CPU, not a hierarchy write.
+      localram[143]=init_pc;run;
+      if(window.bank_index!=14'h567||!window.write_protect)$fatal(1,"bank init");
+      localram[20]=2;localram[44]=12;localram[131]=2*n;localram[2784]=ret;localram[143]=load_pc;run;
+      if(localram[2785]!==1)$fatal(1,"loader failed app %d",i);
+      for(j=0;j<n;j=j+1)
+        if((j<1632?localram[14752+j]:localram[2368+j-1632])!==localram[4096+j])$fatal(1,"split copy mismatch");
+      for(j=4096;j<6144;j=j+1)localram[j]=16'hdead;
+      loading=0;localram[2805]=0;localram[2806]=0;localram[143]=event_pc;
+      for(k=0;k<nevents;k=k+1)begin
+        if($fscanf(f,"%d %d %d %d %d %d %d %d",kind,mode,val,want,committed,bank,marker,inject)!=8)$fatal(1,"bad event");
+        localram[20]=marker;localram[2800]=ret;localram[2801]=kind;localram[2802]=mode;localram[2803]=val;
+        active=localram[2806];run;
+        if(localram[2804]!==want||localram[2805]!==committed||localram[2806]!==bank)$fatal(1,"committed result mismatch app=%d event=%d actual %d %d %d expected %d %d %d",i,k,localram[2804],localram[2805],localram[2806],want,committed,bank);
+        if(!inject&&(window.bank_index!=14'h567||!window.write_protect))$fatal(1,"bank not restored");
+        for(l=0;l<64+mem;l=l+1)
+          if($fscanf(f,"%h",wordval)!=1||external[bank*4096+l]!==wordval)$fatal(1,"state mismatch app=%d event=%d word=%d",i,k,l);
+        for(l=0;l<3764;l=l+1)
+          if($fscanf(f,"%h",wordval)!=1||external[(2+bank)*4096+l]!==wordval)$fatal(1,"frame mismatch app=%d event=%d word=%d",i,k,l);
+        event_count=event_count+1;
+      end
+    end
+    $fclose(f);
+    $display("PASS banked ATX3 synchronous CPU/bridge/window %0d images %0d events, %0d clocks, %0d retires, %0d external reads %0d writes, injected fail-stop",apps,event_count,total,retired,reads,writes);
+    $finish;
+  end
+endmodule

@@ -739,3 +739,9 @@ M5-APP2d1 preserve exact default combined ROM. Opt-in compact
 cursor data setup reduces repeated literal code with common
 readback loop; retain each write, read and fail/restore
 semantics. No feature or board gate removed.
+
+M5-APP2d2: preserve legacy ROM default, retain exact rendering,
+ordered publication, and failure handling in optional scene/shell
+compact profiles. M5-APP3a: use real bank window and paired
+immutable committed state/frame instead of overlapping shell RAM;
+do not expose new native app profile to board until integrated.

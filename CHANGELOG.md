@@ -817,3 +817,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 - M5-APP2d1: optional RLE cursor upload, 641 words saved,
   exhaustive actual assembled readback equivalence tested.
+
+- M5-APP2d2: optional generated desktop scene and static shell
+  compression; total combined 6,501 words recovered.
+- M5-APP3a: isolated banked ATX3 implementation with protected
+  committed snapshots, transactional publication and real CPU RTL.

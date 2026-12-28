@@ -105,7 +105,72 @@ def store(lines,address,value):
     value&=65535
     if value in (0,1,65535):lines.extend([f'@{address}',f'M={-1 if value==65535 else value}'])
     else:lines.extend([f'@{value if value<32768 else 65535-value}', 'D=A' if value<32768 else 'D=!A',f'@{address}','M=D'])
-def draw_asm(commands,*,compact=False):
+def _grouped_store(lines,fields):
+    """Fixed RAM fields only: share D loads for identical word literals."""
+    groups={}
+    for address,value in fields:
+        groups.setdefault(value&65535,[]).append(address)
+    for value,addresses in groups.items():
+        if value in (0,1,65535):
+            for address in addresses:store(lines,address,value)
+        else:
+            lines += [f'@{value if value<32768 else 65535-value}', 'D=A' if value<32768 else 'D=!A']
+            for address in addresses:lines += [f'@{address}','M=D']
+
+def streamline_draw_asm(commands):
+    """Trusted static call stream; only cache parameters preserved by ABI.
+
+    Every entry starts with unknown input state: first glyph and first
+    rectangle initialize all active fields. GFX_NATIVE_GLYPH preserves
+    glyph inputs/rows, but clobbers rectangle inputs via FILL. Rectangle
+    FILL preserves its inputs and does not touch glyph inputs. Abort on
+    first nonzero status, so no cached setup survives a failed invocation.
+    """
+    lines=['(GFX_DEMO_DRAW)'];masks={};glyph_values={};rect_values={};last_shape=None
+    def changed(values,fields):
+        dirty=[]
+        for a,v in fields:
+            if values.get(a)!=v:dirty.append((a,v));values[a]=v
+        _grouped_store(lines,dirty)
+    def call(label,i):
+        ret=f'GFX_DEMO_STREAM_RET_{i}'
+        lines.extend([f'@{ret}','D=A','@14093','M=D',f'@{label}','0;JMP',f'({ret})'])
+    for i,c in enumerate(commands):
+        if isinstance(c,GlyphDraw):
+            changed(glyph_values,[(14000,c.x),(14001,c.y),(14004,c.color)])
+            # Only the active rows belong to the GFX_NATIVE_GLYPH read
+            # contract; explicitly publish every active row on a new mask.
+            shape=(c.w,c.h,tuple(c.rows[:c.h]))
+            if not (1<=c.w<=16 and 1<=c.h<=16 and len(shape[2])==c.h):
+                raise ValueError('invalid static glyph dimensions')
+            if shape==last_shape:
+                call('GFX_DEMO_STREAM_GLYPH',i)
+            else:
+                if shape not in masks:masks[shape]=len(masks)
+                call(f'GFX_DEMO_STREAM_SHAPE_{masks[shape]}',i)
+                last_shape=shape
+            rect_values.clear()
+        elif isinstance(c,Rect):
+            changed(rect_values,[(13700+j,v) for j,v in enumerate((c.x,c.y,c.w,c.h,c.color))])
+            call('GFX_DEMO_STREAM_RECT',i)
+        else:raise ValueError('unknown static draw command')
+    lines.extend(['D=0','(GFX_DEMO_DRAW_RESULT)','@14050','M=D','@14048','A=M','0;JMP'])
+    for (w,h,rows),i in masks.items():
+        lines.append(f'(GFX_DEMO_STREAM_SHAPE_{i})')
+        _grouped_store(lines,[(14002,w),(14003,h)]+[(14032+j,v) for j,v in enumerate(rows)])
+        lines.extend(['@GFX_DEMO_STREAM_GLYPH','0;JMP'])
+    # Shared wrapper sets the actual native driver's trusted return and
+    # checks status before jumping to the next compile-time continuation.
+    for stem,ret,status,driver in (
+        ('GLYPH',14005,14006,'GFX_NATIVE_GLYPH'),
+        ('RECT',13720,13723,'GFX_NATIVE_FILL')):
+        done=f'GFX_DEMO_STREAM_{stem}_DONE'
+        lines.extend([f'(GFX_DEMO_STREAM_{stem})',f'@{done}','D=A',f'@{ret}','M=D',f'@{driver}','0;JMP',
+            f'({done})',f'@{status}','D=M','@GFX_DEMO_DRAW_RESULT','D;JNE','@14093','A=M','0;JMP'])
+    return '\n'.join(lines)+'\n'
+
+def draw_asm(commands,*,compact=False,streamline=False):
+    if streamline:return streamline_draw_asm(commands)
     lines=['(GFX_DEMO_DRAW)'];masks={}
     for i,c in enumerate(commands):
         glyph=isinstance(c,GlyphDraw);base=14000 if glyph else 13700
@@ -187,9 +252,9 @@ M=-1
 @GFX_DEMO_STOP
 0;JMP
 """
-def build(font_path,out):
+def build(font_path,out,*,streamline=False):
     font=import_font(font_path,size=14);commands=scene(font);logical=render(commands)
-    source=BOOT+draw_asm(commands)+'\n'+'\n'.join((ROOT/'Software/os'/n).read_text() for n in
+    source=BOOT+draw_asm(commands,streamline=streamline)+'\n'+'\n'.join((ROOT/'Software/os'/n).read_text() for n in
         ('graphics_native_init.asm','graphics_native_present.asm','graphics_native_glyph.asm','graphics_native_clip.asm','graphics_native_fill.asm'))
     lines=source.splitlines();symbols=first_pass(lines);before=dict(symbols);bits=second_pass(lines,symbols)
     if symbols!=before or len(bits)>32768:raise ValueError('unsafe or oversized desktop ROM')

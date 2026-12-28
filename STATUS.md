@@ -2096,3 +2096,11 @@ words (combined exact 31,251 -> 30,610); 131 assembled legacy/
 compact equivalence cases incl all readback fault positions,
 actual pointer shell PASS; default build byte-identical.
 Full compact cursor RTL run pending; not hardware release.
+
+M5-APP2d2 / M5-APP3a: optional cursor, scene and static-shell
+compression reduces combined ROM from 31,251 to 24,750 words
+(default unchanged). Banked ATX3 candidate isolated ROM 2,249
+words, leaving 5,769 combined budget before renderer/launcher.
+Banked application state/frame transactions passed 637 native
+oracle events and synchronous CPU/bridge/window RTL with 59
+events. No combined app launcher or hardware release yet.

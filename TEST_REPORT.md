@@ -3711,3 +3711,23 @@ compact FreeSans pointer shell regressions PASS. Default
 combined ROM hex SHA unchanged; opt-in 30,610 words, 641 saved.
 Full compact cursor RTL/DDR/video regression launched, result
 pending at this checkpoint, no physical acceptance.
+
+M5-APP2d2: compact scene actual Hack code verified both
+204,960-word buffers against independent raster for FreeSans
+and Liberation Mono, with error aborts; synthetic cache
+cases verified all 15 injected failure positions. Compact
+shell 182 assembled static responses across seven profiles;
+18 direct shell scenarios both modes. Actual compact pointer
+and desktop shell event regressions PASS. Exact combined
+31,251 -> 24,750 words, default unchanged. Prior compact
+cursor full RTL PASS 3,623,804 checks. Combined cursor +
+streamlined scene full RTL still running.
+
+M5-APP3a: banked ATX3 native loader 1,684 cases, 706,918
+instructions; 637 events, 28,573,861 instructions including
+maximum 1,018-instruction image and split, restoration and
+active snapshot checks. Synchronous actual CPU, bridge and
+window RTL PASS 29 images, 59 events, 17,860,068 clocks,
+8,595,945 retires, 29,544 external reads, 38,237 writes
+and injected external fail-stop. Synthetic delayed external
+memory only, not physical board acceptance.

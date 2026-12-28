@@ -7,8 +7,8 @@ from atlas_desktop_demo import build
 ROOT=Path(__file__).resolve().parents[1]
 def main():
     cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('output',type=Path)
-    cli.add_argument('--font',type=Path,default=ROOT/'Software/fonts/liberation-mono-2.1.5-bold.ttf');a=cli.parse_args()
-    d=a.output.resolve();meta=build(a.font,d)
+    cli.add_argument('--font',type=Path,default=ROOT/'Software/fonts/liberation-mono-2.1.5-bold.ttf');cli.add_argument('--streamline',action='store_true');a=cli.parse_args()
+    d=a.output.resolve();meta=build(a.font,d,streamline=a.streamline)
     hw=ROOT/'Hardware';exp=hw/'experimental';tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl'
     sources=[*sorted(x for x in hw.glob('*.sv') if not x.name.startswith('tb_')),*sorted(exp.glob('atlas_*.sv'))]
     top='tb_atlas_native_desktop';exe=d/'desktop.vvp'

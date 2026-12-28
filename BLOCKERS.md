@@ -823,3 +823,8 @@ M5-APP2d1 no combined ROM integration yet: compact candidate
 30,610 words, isolated ATX3 2,101 leaves 57 before rendering.
 Further code density and RAM placement required; actual compact
 cursor RTL/physical fit separate.
+
+M5-APP2d2 / M5-APP3a: compact ROM budget and isolated banked
+state are now demonstrated; renderer, loader integration and
+shell lifecycle remain open. Combined streamlined desktop RTL
+run is pending at this checkpoint. No board test authorization.
