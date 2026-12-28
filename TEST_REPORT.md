@@ -3731,3 +3731,13 @@ window RTL PASS 29 images, 59 events, 17,860,068 clocks,
 8,595,945 retires, 29,544 external reads, 38,237 writes
 and injected external fail-stop. Synthetic delayed external
 memory only, not physical board acceptance.
+
+M5-APP3b: 84 actual Hack-renderer oracle cases, 5,439,518
+instructions: independent expected grids, 3,604 cells each,
+AtlasEdit/BASIC, clipping/wrap/scroll/caret, corrupt frame,
+unavailable/busy, bank select/restore and stage-count failure.
+Actual synchronous CPU / bank / window / retired TEXT MMIO /
+720p text plane PASS 2 images, 12 events, 10 accepted frames,
+108,120 exact stage, shadow and acknowledged front cell checks,
+4,291,870 guest clocks and 1,990,511 retires. No physical
+hardware or full combined OS acceptance.

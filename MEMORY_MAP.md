@@ -532,3 +532,8 @@ reserved future renderer 2917..3839; sector 3840..4095,
 staging 4096..6143, executable primary 14752..16383.
 External banks 208/209 state, 210/211 frame. No physical
 mapping release; precise profile in Spec/atlas_atx3_banked_profile.md.
+
+M5-APP3b candidate reserves RAM 2928 return, 2929 status,
+2930..2963 renderer scratch. Existing text shadow 10000..13603
+and trusted flush scratch 13609..13613 unchanged. Active
+committed frame bank 210/211 is read-only.

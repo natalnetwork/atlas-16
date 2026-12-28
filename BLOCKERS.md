@@ -828,3 +828,7 @@ M5-APP2d2 / M5-APP3a: compact ROM budget and isolated banked
 state are now demonstrated; renderer, loader integration and
 shell lifecycle remain open. Combined streamlined desktop RTL
 run is pending at this checkpoint. No board test authorization.
+
+M5-APP3b native TEXT renderer tested, but combined shell execution,
+console shadow ownership, GUI rendering and physical acceptance
+remain open. Do not equate isolated renderer with a complete OS.

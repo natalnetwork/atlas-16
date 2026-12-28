@@ -2104,3 +2104,9 @@ words, leaving 5,769 combined budget before renderer/launcher.
 Banked application state/frame transactions passed 637 native
 oracle events and synchronous CPU/bridge/window RTL with 59
 events. No combined app launcher or hardware release yet.
+
+M5-APP3b: native TEXT renderer candidate verified actual AtlasEdit
+and Atlas BASIC frames through Hack CPU, bank window, text MMIO
+and native 720p dual-bank text plane. 10 complete frames, 108,120
+exact cell comparisons. 881 ROM words; 4,888 arithmetic combined
+words remain. Not yet linked into shell; no physical board release.

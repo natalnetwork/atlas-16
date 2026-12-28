@@ -54,3 +54,46 @@ restores selector. A partial inactive bank is never published. Hardware
 bus fault is pre-existing fail-stop, not a resumable error guarantee.
 The renderer, once integrated, must read published frame while owning
 selector and restore it; no application state or code may alias it.
+
+## Native text presentation candidate (M5-APP3b)
+
+The ROM routine ATX3_TEXT_RENDER accepts only the validated Hack+
+profile, loaded ATX3, committed TEXT mode and applied TEXT display.
+It checks staging readiness before touching the bank or shadow. A
+trusted caller serializes native events and presentation, owns the
+text shadow and supplies return PC at RAM 2928. RAM 2929 returns
+0 accepted stage commit, 1 busy (retry), 2 deterministic failure or
+3 unavailable/wrong mode. Scratch 2930..2963 is exclusively reserved
+while rendering. The routine preserves state, executable code and
+both external frame banks, and restores the bank selector including
+its original write-protect bit before any text-plane MMIO write.
+
+The active frame is read through the bank window with write protection.
+A bounded first pass checks header, maximum 32 records, contiguous
+payload offsets and exact sum, one optional text view, geometry,
+ASCII, caret and lengths. It rejects GUI button records in TEXT.
+Only after complete validation does it clear the 106 x 34 cells
+in RAM 10000..13603, draw clipped labels in order and overlay the
+text viewport. Soft wrap occurs before a character at column width,
+including end of input; LF starts the next logical row. The caret
+determines vertical scrolling. The cursor inverts the attribute
+without changing the original character. Background is 0x1e20;
+normal attribute 0x1e, cursor 0xe1, matching the yellow/blue shell.
+The existing TEXT854_FLUSH publishes every 3,604-word shadow to
+the back bank; the hardware acknowledges at the frame boundary.
+Accepted commit is not physical HDMI acceptance. Invalid preflight
+or metadata does not change shadow or displayed cells. A restoration
+or stage failure can dirty the shadow but cannot publish an incomplete
+frame; the caller must handle the error and restore its own shadow.
+
+Measured standalone renderer size is 881 words; 4,888 words remain
+in the arithmetic compact combined budget after banked interpreter
+and renderer, not yet linked or full-fit. Actual 84 direct native
+cases and 5,439,518 Hack instructions checked independent text-cell
+results, clipping, wrap, end caret, full payload, malformed records,
+bank select/restore failures and staging failures. Actual synchronous
+CPU / delayed bank window / retired text MMIO / native 720p plane
+verified 10 complete frames (108,120 cell comparisons over shadow,
+stage and acknowledged front) from genuine AtlasEdit and BASIC apps,
+including busy rejection. Full shell launch/exit, saving the shell
+shadow and GUI presentation remain separate integration work.

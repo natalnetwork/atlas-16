@@ -822,3 +822,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   compression; total combined 6,501 words recovered.
 - M5-APP3a: isolated banked ATX3 implementation with protected
   committed snapshots, transactional publication and real CPU RTL.
+
+- M5-APP3b: native banked TEXT renderer with viewport, wrap,
+  caret scrolling and verified whole-frame publication.

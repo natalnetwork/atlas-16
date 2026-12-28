@@ -745,3 +745,7 @@ ordered publication, and failure handling in optional scene/shell
 compact profiles. M5-APP3a: use real bank window and paired
 immutable committed state/frame instead of overlapping shell RAM;
 do not expose new native app profile to board until integrated.
+
+M5-APP3b uses existing native text plane and fixed-width cells
+instead of another framebuffer or new hardware. Native GUI and
+console lifecycle need separate integration and tests.

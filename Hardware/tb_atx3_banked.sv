@@ -2,7 +2,7 @@
 // synthetic four-bank DDR backing for the relocated ATX3 candidate.
 // No full-top hardware/physical DDR claim.
 `timescale 1ns/1ps
-module tb_atx3_banked;
+module tb_atx3_banked #(parameter RENDER_TEST=0);
   logic clk=0,rst=1,cpu_rst=1,loading=1;
   logic [14:0] pc;
   logic [15:0] inst,addr,alu,bank_data;
@@ -15,7 +15,57 @@ module tb_atx3_banked;
   logic pending=0,saved_write,saved_error;
   integer delay_count=0,clock_count=0,reads=0,writes=0,retired=0;
   reg [15:0] localram[0:16383],external[0:16383];
-  wire [15:0] local_data=addr<16384 ? localram[addr] : 16'hxxxx;
+  wire [15:0] local_data=addr<16384 ? localram[addr] : text_select ? text_rdata :
+    (RENDER_TEST && addr==24709 ? 16'h8000 : 16'hxxxx);
+  logic rendering=0,pixel_clk=0,pixel_rst=1;
+  wire text_select=RENDER_TEST && rendering && addr>=24704 && addr<=24707;
+  wire [15:0] text_rdata,stage_data;
+  wire stage_start,stage_put,stage_commit,stage_abort,stage_ready,put_ready,pending_text,reject_text;
+  wire [11:0] stage_count;
+  wire front_valid,front_bank;
+  integer text_pc,render_status,render_count=0,cell_checks=0,puts=0,starts=0,commits=0;
+  reg [15:0] expected_cells[0:3603];
+  reg [1023:0] fontfile;
+  generate if(RENDER_TEST)begin:text_test
+    always #0.7 pixel_clk=~pixel_clk;
+    atlas_854_text_mmio regs(.clk(clk),.rst(rst),.cpu_select(text_select),
+      .cpu_write(legacy_we),.cpu_addr(addr[1:0]),.cpu_wdata(alu),.cpu_rdata(text_rdata),
+      .stage_start(stage_start),.stage_put(stage_put),.stage_commit(stage_commit),
+      .stage_abort(stage_abort),.stage_data(stage_data),.stage_ready(stage_ready),
+      .put_ready(put_ready),.pending(pending_text),.reject(reject_text),.stage_count(stage_count));
+    atlas_720_text_mode #(.FONT_FILE("atlas_native12x21.hex")) plane(
+      .sys_clk(clk),.sys_rst(rst),.pixel_clk(pixel_clk),.pixel_rst(pixel_rst),
+      .stage_start(stage_start),.stage_put(stage_put),.stage_commit(stage_commit),
+      .stage_abort(stage_abort),.stage_data(stage_data),.stage_ready(stage_ready),
+      .put_ready(put_ready),.pending(pending_text),.reject(reject_text),.stage_count(stage_count),
+      .front_valid(front_valid),.front_bank(front_bank));
+    always @(posedge clk) if(!rst)begin
+      if(stage_start)begin
+        if(!stage_ready || puts!=0) $fatal(1,"bad text START");
+        starts=starts+1;
+      end
+      if(stage_put)begin
+        if(!put_ready||puts>=3604||stage_data!==expected_cells[puts])
+          $fatal(1,"text stage word %d app %d event %d actual=%h expected=%h",puts,i,k,stage_data,expected_cells[puts]);
+        puts=puts+1;cell_checks=cell_checks+1;
+      end
+      if(stage_commit)begin
+        if(puts!=3604||stage_count!=3604) $fatal(1,"bad text commit");
+        commits=commits+1;puts=0;
+      end
+      if(stage_abort||reject_text)$fatal(1,"unexpected text rejection");
+    end
+    task check_front;
+      integer c;
+      begin
+        for(c=0;c<3604;c=c+1)begin
+          if((front_bank?plane.text1[c]:plane.text0[c])!==expected_cells[c])
+            $fatal(1,"published cell mismatch %d",c);
+          cell_checks=cell_checks+1;
+        end
+      end
+    endtask
+  end endgenerate
   integer f,apps,i,j,k,l,n,mem,nevents,kind,mode,val,want,committed,bank,marker,inject;
   integer load_pc,event_pc,init_pc,ret,active,cycles,total,event_count,ext_index,cap,banknum;
   reg [1023:0] romfile,fixture;
@@ -58,6 +108,7 @@ module tb_atx3_banked;
     else begin
       if(mv&&mr) begin
         banknum=ma[25:12];cap=(banknum<210)?64+mem:3764;
+        if(rendering && (mw || banknum!=210+active || !window.write_protect))$fatal(1,"renderer window ownership");
         if(loading || banknum<208 || banknum>211 || ma[11:0]>=cap) $fatal(1,"external bounds %h",ma);
         if(mw && (banknum!=(208+1-active) && banknum!=(210+1-active))) $fatal(1,"active bank write %h",ma);
         if(!mw && (banknum==(208+active) || banknum==(210+active)) && !window.write_protect) $fatal(1,"active read without WP");
@@ -86,16 +137,19 @@ module tb_atx3_banked;
       if(qv&&qr&&qw&&qa[15:12]==4'h7&&
         (window.bank_index==208+active||window.bank_index==210+active))
         $fatal(1,"attempted active write");
-      if(retire&&ri&&!owned&&!(addr==143 || (loading&&(addr==20||addr==44||addr==131||
+      if(retire&&ri&&!owned&&!(addr==143 ||
+        (rendering&&(addr==20||addr==2785||addr==2805||addr==2806||addr==24709||text_select||
+         (addr>=2928&&addr<2998)||(addr>=10000&&addr<13604)||(addr>=13609&&addr<=13613))) || (loading&&(addr==20||addr==44||addr==131||
         (addr>=4096&&addr<4096+n)||(addr>=2784&&addr<2794))) ||
         (!loading&&(addr==20||addr==2785||code_address(addr)||(addr>=2800&&addr<2850)||
           (addr>=2850&&addr<2914)||(addr>=2914&&addr<2917)||(addr>=256&&addr<320+mem)))))
         $fatal(1,"local read addr=%h pc=%h loading=%d app=%d event=%d",addr,pc,loading,i,k);
       if(legacy_we&&!owned) begin
-        if(!((loading&&((addr>=2785&&addr<2794)||code_address(addr)))||
+        if(!((rendering&&(text_select||(addr>=2929&&addr<2998)||(addr>=10000&&addr<13604)||(addr>=13609&&addr<=13613)))||
+          (loading&&((addr>=2785&&addr<2794)||code_address(addr)))||
           (!loading&&((addr>=2804&&addr<2850)||(addr>=2850&&addr<2914)||(addr>=2914&&addr<2917)||(addr>=256&&addr<320+mem)))))
           $fatal(1,"local write addr=%h pc=%h app=%d event=%d",addr,pc,i,k);
-        localram[addr]<=alu;
+        if(!text_select)localram[addr]<=alu;
       end
     end
   end
@@ -103,11 +157,12 @@ module tb_atx3_banked;
     if(!$value$plusargs("rom=%s",romfile)||!$value$plusargs("fixture=%s",fixture)||
        !$value$plusargs("return_pc=%d",ret)||!$value$plusargs("load_pc=%d",load_pc)||
        !$value$plusargs("event_pc=%d",event_pc)||!$value$plusargs("init_pc=%d",init_pc))$fatal(1,"missing fixture arguments");
+    if(RENDER_TEST && !$value$plusargs("text_pc=%d",text_pc))$fatal(1,"missing text entry");
     $readmemh(romfile,rom.rom_mem);
     f=$fopen(fixture,"r");if(!f||$fscanf(f,"%d",apps)!=1)$fatal(1,"bad fixture");
     total=0;event_count=0;inject=0;
     for(i=0;i<apps;i=i+1) begin
-      rst=1;cpu_rst=1;pulse;rst=0;inject=0;loading=1;active=0;
+      rst=1;cpu_rst=1;pixel_rst=1;pulse;rst=0;inject=0;loading=1;active=0;
       for(j=0;j<16384;j=j+1)begin localram[j]=16'hdead;external[j]=16'hdead;end
       if($fscanf(f,"%d %d %d",n,mem,nevents)!=3||n<12||n>2048||mem<1||mem>2048)$fatal(1,"bad header");
       for(j=0;j<n;j=j+1)begin if($fscanf(f,"%h",wordval)!=1)$fatal(1,"bad word");localram[4096+j]=wordval;end
@@ -131,10 +186,45 @@ module tb_atx3_banked;
         for(l=0;l<3764;l=l+1)
           if($fscanf(f,"%h",wordval)!=1||external[(2+bank)*4096+l]!==wordval)$fatal(1,"frame mismatch app=%d event=%d word=%d",i,k,l);
         event_count=event_count+1;
+        if(RENDER_TEST)begin
+          if($fscanf(f,"%d",render_status)!=1)$fatal(1,"missing text status");
+          if(render_status==0)for(l=0;l<3604;l=l+1)
+            if($fscanf(f,"%h",expected_cells[l])!=1)$fatal(1,"missing text cell");
+          if(render_status>=0)begin
+            active=bank;rendering=1;localram[143]=text_pc;localram[2928]=ret;
+            run;
+            if(localram[2929]!==render_status)$fatal(1,"render status actual=%d expected=%d",localram[2929],render_status);
+            if(window.bank_index!=14'h567||!window.write_protect)$fatal(1,"render bank not restored");
+            if(render_status==0)begin
+              for(l=0;l<3604;l=l+1)begin
+                if(localram[10000+l]!==expected_cells[l])$fatal(1,"shadow mismatch");
+                cell_checks=cell_checks+1;
+              end
+              // First commit: pixel reset holds acknowledgment back. A
+              // second call must return busy without opening a new stage.
+              if(pixel_rst)begin
+                if(!pending_text)$fatal(1,"missing pending text");
+                run;if(localram[2929]!==1||!pending_text)$fatal(1,"busy renderer");
+                pixel_rst=0;
+              end
+              cpu_rst=1;
+              cycles=0;
+              while(!stage_ready&&cycles<2000000)begin pulse;cycles=cycles+1;end
+              if(!stage_ready||!front_valid)$fatal(1,"text publication timeout");
+              text_test.check_front;
+              render_count=render_count+1;
+            end
+            rendering=0;localram[143]=event_pc;
+          end
+        end
       end
     end
     $fclose(f);
-    $display("PASS banked ATX3 synchronous CPU/bridge/window %0d images %0d events, %0d clocks, %0d retires, %0d external reads %0d writes, injected fail-stop",apps,event_count,total,retired,reads,writes);
+    $display("PASS banked ATX3 synchronous CPU/bridge/window %0d images %0d events, %0d clocks, %0d retires, %0d external reads %0d writes, %s",apps,event_count,total,retired,reads,writes, RENDER_TEST ? "renderer fixture" : "injected fail-stop");
+    if(RENDER_TEST)begin
+      if(starts!=commits||commits!=render_count)$fatal(1,"unexpected text publication count");
+      $display("PASS native ATX3 TEXT actual CPU/bank/window/MMIO/720p plane %0d accepted frames, %0d exact cell checks",render_count,cell_checks);
+    end
     $finish;
   end
 endmodule

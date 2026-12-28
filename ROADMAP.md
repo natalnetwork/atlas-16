@@ -937,3 +937,8 @@ three independent opt-in compact profiles; banked app state
 and copied frames have a tested isolated profile. Next implement
 native TEXT renderer, then GUI and shell launch/exit ownership,
 and validate combined ROM on actual RTL before a new fit.
+
+M5-APP3b isolated native TEXT renderer completed. Next integrate
+TEXT-only RUN lifecycle (verified file, save console shadow, native
+START/KEY events, retry busy and ESC restores shell), then GUI
+renderer using shared ROM controls and coordinate-to-action mapping.

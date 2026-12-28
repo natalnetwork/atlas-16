@@ -1005,3 +1005,9 @@ external bank during a serialized event. Copies state to protected
 local work area; only inactive banks written, validate restore of
 original bank selector before committing paired snapshot and mode.
 Separate staged and executable image; see Spec/atlas_atx3_banked_profile.md.
+
+M5-APP3b renderer performs defensive copied-frame validation
+before touching shadow, ordered label/view drawing, wraps and
+scrolls to caret, restores saved bank, and delegates publication
+to existing whole-frame text flush. User programs never access
+native shadow/MMIO directly. Caller still owns shell lifecycle.
