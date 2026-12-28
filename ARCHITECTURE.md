@@ -837,3 +837,15 @@ reserved. The offline browser can export only a fully resolved,
 canonical and bounded buffer as ASCII binary .hack, reading the
 fixed RAM region once on an explicit download click; no guest file
 or instruction execution changes.
+
+### Validated hex ingress and browser exchange
+
+The optional native PUTHEX stage shares the canonical disassembly
+validator. On success it appends one already encoded word and
+sets tag zero, otherwise all staged words remain unchanged.
+The browser exchange profile validates all lines before keyboard
+input and requires an empty program/symbol buffer; it cannot
+silently replace a program. Each word enters via ordinary shell
+key events and is verified against the guest's returned result,
+count, word and resolved tag. Cancellation leaves a confirmed
+prefix. Physical media writes and execution remain separate.

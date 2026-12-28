@@ -659,3 +659,7 @@ Full staged monitor keyboard/console co-simulation now passed
 Named-label CPU RTL passed; full named-label protected exchange
 run pending. Symbol Runtime 0.7 can export resolved words in the
 browser only. Native disk import/export and execution remain separate.
+
+Full named-label protected keyboard/console test now passes.
+No physical FPGA fit or actual board program-loader proof follows
+from this; .hack browser ingress/egress remains offline simulation.

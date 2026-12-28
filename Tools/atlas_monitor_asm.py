@@ -103,10 +103,10 @@ def monitor_asm():
     label("MON_DIS_BAD");emit("@14120 M=0 @14111 M=0 @14112 A=M 0;JMP")
     return "\n".join(a)+"\n"
 
-def monitor_matchers(symbols=False):
+def monitor_matchers(symbols=False,hex_import=False):
     """Only exact command or space-delimited argument; command case folded."""
     a=[]
-    for verb in ("ASM","DISASM","PUT","LIST","MONLEN","MONCLR","MONITOR","LEN","CLR")+(("LABEL",) if symbols else ()):
+    for verb in ("ASM","DISASM","PUT","LIST","MONLEN","MONCLR","MONITOR","LEN","CLR")+(("LABEL",) if symbols else ())+(("PUTHEX",) if hex_import else ()):
         n=len(verb);fail=f"SHELL_MON_NOT_{verb}"
         a += ["@157","D=M",f"@{n}","D=D-A",f"@{fail}","D;JLT"]
         for i,c in enumerate(verb):
@@ -122,7 +122,7 @@ def monitor_matchers(symbols=False):
         a += [f"({fail})"]
     return a
 
-def monitor_shell_asm(symbols=False):
+def monitor_shell_asm(symbols=False,hex_import=False):
     a=[]
     def emit(s):a.extend(s.split())
     def label(name):a.append("("+name+")")
@@ -197,7 +197,14 @@ def monitor_shell_asm(symbols=False):
         emit(f"@14132 D=M @10 D=D-A @{alpha} D;JGE @14132 D=M @48 D=D+A @{store} 0;JMP")
         label(alpha);emit("@14132 D=M @55 D=D+A");label(store);emit(f"@{195+3-nibble} M=D")
     literal_at("\nATLAS> ",199);emit("@207 M=0");jump("SHELL_START_OUTPUT")
+    if hex_import:
+        label("SHELL_MON_PUTHEX")
+        emit("@SHELL_MON_PUTHEX_COUNT_OK D=A @14142 M=D @SHELL_MON_BUFFER_CHECK 0;JMP")
+        label("SHELL_MON_PUTHEX_COUNT_OK")
+        emit("@128 D=D-A @SHELL_MON_FULL D;JEQ @4 D=A @14141 M=D @14144 M=0")
+        jump("SHELL_MON_HEX_PARSE")
     label("SHELL_MON_DISASM");emit("@14141 M=0")
+    if hex_import:label("SHELL_MON_HEX_PARSE")
     # Four literal HEX digits, optionally 0x prefix. Everything else is rejected.
     emit("@157 D=M @11 D=D-A @SHELL_MON_DIS_SHORT D;JEQ @157 D=M @13 D=D-A @SHELL_MON_SYNTAX D;JNE @167 D=M @48 D=D-A @SHELL_MON_SYNTAX D;JNE @168 D=M @120 D=D-A @SHELL_MON_DIS_LONG D;JEQ @168 D=M @88 D=D-A @SHELL_MON_SYNTAX D;JNE")
     label("SHELL_MON_DIS_LONG");emit("@169 D=A");jump("SHELL_MON_HEX_INIT")
@@ -215,6 +222,7 @@ def monitor_shell_asm(symbols=False):
     emit("@14134 M=D @14110 D=M D=D+M M=D D=D+M M=D D=D+M M=D D=D+M @14134 D=D+M @14110 M=D @14132 M=M+1 @14133 MD=M-1 @SHELL_MON_HEX_LOOP D;JGT")
     label("SHELL_MON_DIS_EXEC");emit("@SHELL_MON_DIS_DONE D=A @14112 M=D @MON_DISASSEMBLE 0;JMP")
     label("SHELL_MON_DIS_DONE")
+    if hex_import:emit("@14141 D=M @4 D=D-A @SHELL_MON_ASM_DONE D;JEQ")
     emit("@14111 D=M @SHELL_MON_SYNTAX D;JEQ @14141 D=M @3 D=D-A @SHELL_MON_LEN_OUTPUT D;JEQ @14141 D=M @2 D=D-A @SHELL_MON_LIST_OUTPUT D;JEQ @53 D=A @188 M=D")
     jump("SHELL_MON_DIS_OUTPUT")
     label("SHELL_MON_LIST_OUTPUT");emit("@57 D=A @188 M=D")

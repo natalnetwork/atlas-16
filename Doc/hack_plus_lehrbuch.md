@@ -7884,6 +7884,24 @@ kein Schreibzugriff des AtlasOS auf das physische Dateisystem.
 Nicht aufgelöste Marken oder ungültige Wörter verhindern den
 Export.
 
+Die [Exchange Runtime 0.8](../Software/simulator/Atlas-16-OS-Runtime-0.8-Exchange.html)
+ergänzt in einem eigenen ROM-Profil auch die Gegenrichtung.
+Die .hack-Datei muss aus 1 bis 128 gültigen 16-Bit-Binärzeilen
+bestehen. Erst nach Prüfung der gesamten Datei werden ihre
+Wörter einzeln als `PUTHEX`-Kommandos über die Gasttastatur
+gesendet. Das gastseitige Programm prüft jedes Wort nochmals
+mit der Disassembler-Routine, schreibt genau ein gültiges
+Wort und bestätigt den neuen Pufferstand. Der Browser greift
+nicht schreibend auf den Programmspeicher zu.
+
+Ein vorhandenes Programm wird dabei nicht automatisch gelöscht.
+Der Anwender exportiert es gegebenenfalls zuerst und gibt
+`CLR` ein. Bei einem Abbruch bleibt der bereits bestätigte
+Anfang des Programms erhalten. Diese Wiederverwendung der
+Kommandozeile vermittelt denselben Ein- und Ausgabeweg wie
+bei der manuellen Eingabe; sie ist kein Ersatz für einen
+späteren nativen Dateisystemtreiber.
+
 Die nächste Etappe ergänzt native Dateiverwaltung und
 einen Texteditor.
 Serielle Ausgabe sowie TCP-/SSH-Verbindungen sind geplant.

@@ -165,3 +165,28 @@ browser file exchange, not a physical AtlasFS write.
     python3 Software/simulator/test_monitor_symbols_browser.py --chromium /path/to/chromium
 
 Existing 0.5, 0.5.1 and 0.6 HTML files remain unchanged.
+
+### Exchange Runtime 0.8: explicit .hack import/export
+
+Open [Atlas-16-OS-Runtime-0.8-Exchange.html](Atlas-16-OS-Runtime-0.8-Exchange.html)
+offline. Use the sidebar to select a conventional Hack .hack file,
+then **Importieren**. 1–128 canonical 16-bit ASCII lines (LF/CRLF)
+are accepted; malformed, reserved or oversized inputs are rejected
+as a whole before any input is sent to the guest. Import is enabled
+only for an empty program and label buffer. Export unsaved work
+first if needed, then explicitly type CLR; import never clears
+the buffer automatically.
+
+The browser sends one actual `PUTHEX` keyboard command per word,
+waits for the guest result and verifies the staged word and zero
+fixup tag. Cancel stops after the current command; any confirmed
+prefix remains available for examination/export. A .hack export
+is a PC file download, not a guest filesystem write or run command.
+At desktop widths the canvas is a 1:1 854×480 surface; Vollbild
+remains available for larger integer scaling.
+
+    python3 Software/simulator/build_text854.py --monitor-import --check
+    node Software/simulator/test_monitor_import.cjs
+    python3 Software/simulator/test_monitor_import_browser.py --chromium /path/to/chromium
+
+Previous runtimes remain reproducible and byte-identical.

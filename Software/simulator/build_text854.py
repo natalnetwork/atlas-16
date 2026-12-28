@@ -4,13 +4,14 @@ import argparse,base64,json,re,tempfile,html
 from pathlib import Path
 from build_plus import build,ROOT,build_boot
 
-def build_text(fullscreen=False,monitor=False,monitor_symbols=False):
+def build_text(fullscreen=False,monitor=False,monitor_symbols=False,monitor_import=False):
+    monitor_symbols=monitor_symbols or monitor_import
     monitor=monitor or monitor_symbols
     fullscreen=fullscreen or monitor
     here=Path(__file__).parent
     template=build(api=True)
     with tempfile.TemporaryDirectory() as td:
-        build_boot(td,text854=True,monitor=monitor,monitor_symbols=monitor_symbols)
+        build_boot(td,text854=True,monitor=monitor,monitor_symbols=monitor_symbols,monitor_import=monitor_import)
         words=[int(line,16) for line in (Path(td)/'atlas_boot.hex').read_text().splitlines()]
     font=bytes.fromhex((ROOT/'Hardware/experimental/atlas_text8x14.hex').read_text())
     assert len(font)==4096
@@ -62,9 +63,25 @@ def build_text(fullscreen=False,monitor=False,monitor_symbols=False):
         template=template.replace('$("send").disabled=!!queue.length||!!keyPhase||cpu.mem[155]!==1;','$("send").disabled=!!queue.length||!!keyPhase||cpu.mem[155]!==1;$("exportHack").disabled=$("send").disabled||!AtlasMonitorExport.valid(cpu.mem);',1)
         template=template.replace('$("send").onclick=send;','$("exportHack").onclick=()=>{if(queue.length||keyPhase||cpu.mem[155]!==1)return;try{const text=AtlasMonitorExport.makeHackFile(cpu.mem);const url=URL.createObjectURL(new Blob([text],{type:"text/plain"}));const a=document.createElement("a");a.href=url;a.download="atlas16-monitor.hack";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(e){$("error").textContent=e.message;}};$("send").onclick=send;',1)
         template=template.replace("Ausführung und Dateispeicherung sind noch nicht freigegeben.","Aufgelöste Wörter können als klassische .hack-Datei exportiert werden; direkte Ausführung und Gast-Dateisystem-Schreibzugriff bleiben gesperrt.",1)
+    if monitor_import:
+        template=template.replace("AtlasOS Symbol Runtime 0.7","AtlasOS Exchange Runtime 0.8")
+        exchange_css="""main{max-width:1380px}.layout{grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+#terminalPanel:not(:fullscreen):not(.fullscreen-fallback) .screen{max-width:874px;margin:auto}
+#terminalPanel:not(:fullscreen):not(.fullscreen-fallback) canvas{width:854px;max-width:100%;height:auto}
+@media(max-width:1320px){.layout{grid-template-columns:1fr}}
+"""
+        template=template.replace('</style>',exchange_css+'</style>',1)
+        template=template.replace("Monitor: PUT @EXIT","Monitor: PUTHEX 002A")
+        template=template.replace('<h2>AtlasFS-Abbild</h2>','<h2>.hack importieren</h2><p class="muted">Nur bei leerem Programm- und Markenpuffer (ggf. vorher exportieren und CLR eingeben). Die Datei wird vollständig geprüft, danach sendet der Browser native PUTHEX-Befehle.</p><div class="controls"><input type="file" id="importHackFile" accept=".hack,text/plain" aria-label=".hack-Datei auswählen"><button id="importHack" disabled>Importieren</button><button id="importCancel" disabled>Abbrechen</button></div><p id="importStatus" class="muted" aria-live="polite"></p><h2>AtlasFS-Abbild</h2>',1)
+        template=template.replace('</script><script>\nconst ROM=','</script><script>\n'+(here/'monitor_import.js').read_text()+'\n</script><script>\nconst ROM=',1)
+        template=template.replace('let cpu,running=false,diskBytes=DEMO,queue=[],keyPhase=0,oldKeyCount=0,last=0;','let cpu,running=false,diskBytes=DEMO,queue=[],keyPhase=0,oldKeyCount=0,last=0;let importActive=false,importCancelled=false;',1)
+        template=template.replace('$("exportHack").disabled=$("send").disabled||!AtlasMonitorExport.valid(cpu.mem);','$("exportHack").disabled=$("send").disabled||!AtlasMonitorExport.valid(cpu.mem);updateMonitorImportControls();',1)
+        template=template.replace('$("screen").onkeydown=e=>{let k=','$("screen").onkeydown=e=>{if(importActive){e.preventDefault();return;}let k=',1)
+        template=template.replace('$("screen").onkeyup=e=>{if(keyCode','$("screen").onkeyup=e=>{if(importActive){e.preventDefault();return;}if(keyCode',1)
+        template=template.replace('reset();requestAnimationFrame(frame);',(here/'monitor_import_ui.js').read_text()+'\nreset();requestAnimationFrame(frame);',1)
     return template
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');p.add_argument('--fullscreen',action='store_true');p.add_argument('--monitor',action='store_true');p.add_argument('--monitor-symbols',action='store_true');a=p.parse_args();out=Path(__file__).with_name('Atlas-16-OS-Runtime-0.7-Symbols.html' if a.monitor_symbols else 'Atlas-16-OS-Runtime-0.6-Monitor.html' if a.monitor else 'Atlas-16-OS-Runtime-0.5.1.html' if a.fullscreen else 'Atlas-16-OS-Runtime-0.5.html');rendered=build_text(a.fullscreen,a.monitor,a.monitor_symbols)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');p.add_argument('--fullscreen',action='store_true');p.add_argument('--monitor',action='store_true');p.add_argument('--monitor-symbols',action='store_true');p.add_argument('--monitor-import',action='store_true');a=p.parse_args();out=Path(__file__).with_name('Atlas-16-OS-Runtime-0.8-Exchange.html' if a.monitor_import else 'Atlas-16-OS-Runtime-0.7-Symbols.html' if a.monitor_symbols else 'Atlas-16-OS-Runtime-0.6-Monitor.html' if a.monitor else 'Atlas-16-OS-Runtime-0.5.1.html' if a.fullscreen else 'Atlas-16-OS-Runtime-0.5.html');rendered=build_text(a.fullscreen,a.monitor,a.monitor_symbols,a.monitor_import)
  if a.check:
   if out.read_text()!=rendered:raise SystemExit('runtime 0.5 differs')
  else:out.write_text(rendered)

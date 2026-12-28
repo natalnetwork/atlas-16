@@ -760,3 +760,17 @@ No variables, file writes or arbitrary instruction execution.
 The browser Symbol Runtime 0.7 may explicitly export a resolved
 buffer as a standard ASCII .hack file; this is a PC download of
 guest words, not a native guest disk write.
+
+### Optional native hexadecimal ingress
+
+`--monitor-import` implies the named-label monitor, and exposes
+`PUTHEX 002A` / `PUTHEX 0x002A`. Four hex digits are converted
+to one word and the guest's native canonical disassembler checks
+the encoding before the word is committed. It then appends exactly
+one word and clears that slot's pending tag. Invalid, full and
+corrupt ranges are rejected. This is not a guest disk driver;
+a PC or protected keyboard transport can deliver words through
+ordinary monitor commands. Test the real guest/CPU RTL with:
+
+    python3 Tools/test_atlas_monitor_hex_import.py
+    python3 Tools/test_atlas_monitor_symbols_rtl.py --hex-import

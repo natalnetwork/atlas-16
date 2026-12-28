@@ -722,3 +722,9 @@ deferred forward references with exact bounded patching pass guest
 and actual CPU RTL. Browser .hack export of fully resolved words
 passes actual download. Next native read-only program import followed
 by a reviewed file/export and execution ABI; avoid unverified writes.
+
+M6 optional PUTHEX ingress: canonical machine word validation in
+native guest and actual synchronous-fetch CPU RTL. Browser import
+requires empty staging and uses verified guest keyboard commands.
+Next physical PC exchange test after board fit; native disk writer
+and verified execution policy remain separate.

@@ -1806,3 +1806,20 @@ patching every one of 128 words. Full symbol exchange test separate.
 Symbol Runtime 0.7 actual browser exercises 11 guest commands and
 exports exactly two resolved words as a .hack text file; invalid
 or unresolved buffers blocked. Older runtimes unchanged.
+
+Exchange Runtime 0.8 adds bounded .hack import through native
+PUTHEX. File checked in entirety; program/symbol buffer must be
+empty, each keyboard command is verified, cancellation retains
+confirmed words. Actual linked guest and synchronous RTL CPU
+140 commands, 23,576 comparisons, 143,079 retirements, 14,313
+guarded RAM writes PASS. Browser small import/export, malformed
+input, nonempty guard and cancellation passed. 128-word browser
+test separately running. No guest filesystem writes or hardware
+execution. Combined FreeSans compact optional import profile
+31,251 words, leaving 1,517 words in the 32K ROM.
+
+Named-label protected HPS/C/RTL full keyboard/console exchange
+now PASS, 608,173 checks / 534,380 reads / 47,141 writes / zero
+sectors, immutable test image and revoke. This was the initial
+symbol ROM (15,670 words, before eight-word usage-text change);
+the symbol data path is unchanged in the latest build.

@@ -589,3 +589,13 @@ standard .hack ASCII only on explicit user action. Reject unresolved,
 out-of-range and noncanonical words. No execution or writeable
 AtlasFS claim. Combined ROM is still below 32K, but further library
 features need budget measurement.
+
+### Exchange profile
+
+Keep PC-side bounded .hack validation separate from native
+PUTHEX validation. Import only into an explicitly empty monitor
+buffer rather than discarding unsaved work. Queue native commands,
+confirm each result and stop safely on failure or cancellation;
+never poke guest program RAM from JavaScript. The same standard
+ASCII .hack format can round-trip through the offline browser.
+This is not a new physical storage protocol.

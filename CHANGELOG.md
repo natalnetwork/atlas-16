@@ -723,3 +723,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Full guarded native program staging keyboard/console regression
   passes; optional named labels and forward fixups verified in
   actual CPU RTL, offline Symbol Runtime 0.7 with explicit .hack export.
+
+- Optional native PUTHEX and offline Exchange Runtime 0.8, guarded
+  complete-file validation, guest-command import, no silent clear,
+  explicit download and improved normal-size integer pixel display.

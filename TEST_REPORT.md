@@ -3195,3 +3195,40 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   467 links, 83 diagrams), all text bounds and modified page 161
   visually checked, non-monitor manuscript and front matter unchanged.
   PDF SHA256 85d71944ad86e085bcf637832f797507ed112d4f857b8a49b8d7874c9a6c7b1f.
+
+### Native PUTHEX ingress and offline exchange
+
+- RED missing profile flag, header CLI and bounded import parser.
+- GREEN actual linked guest 141,545 retirements, ROM 15,800 words:
+  valid words, malformed/reserved words, full/corrupt count,
+  exactly one word with cleared tag per successful PUTHEX.
+- GREEN actual synchronous-fetch CPU RTL 140 commands / 23,576
+  comparisons / 143,079 retirements / 14,313 checked RAM writes;
+  base symbols RTL regression remains PASS.
+- Actual header CLI import profile with compact desktop/cursor/BEEP
+  and repository Liberation Mono 31,262 words LE SHA256
+  b9a09020269251e1ea7813991f91798c0bce24c3adfd17277763f2c323b94125;
+  same locally supplied FreeSans 31,251 words LE SHA256
+  5b6867ac189a320f479251cb3b05dd8e85c1fa8fa1112da21e2de87698115a61.
+- Node strict bounded .hack parser LF/CRLF, malformed and noncanonical
+  input rejected before guest input, maximum 128 accepted.
+- Actual Chromium small-file round trip: malformed whole file
+  causes zero commands, 3 actual PUTHEX commands / exact guest words
+  and downloaded bytes, nonempty guard and cancellation. The 128-word
+  actual browser test is separately running.
+- Actual full protected named-label exchange completed, 7 keyboard
+  commands with unresolved forward reference, exact patch, reserved
+  SCREEN symbol and CLR. 608,173 C checks, 534,380 reads,
+  47,141 writes, zero sectors, exact native console cells,
+  immutable test disk and clean revoke. Initial symbol build,
+  unchanged functional path after usage-text-only ROM update.
+- Final exchange UI layout test at 1920×1080: native 854-pixel
+  wide canvas without fractional scaling; 3-word explicit import,
+  export round trip and cancellation repeated successfully.
+- Exchange Runtime 0.8 HTML SHA256
+  09f94aa7cd48f736ba0282075c7f7c0990af0bb1c5bed099382a34c776bb9301.
+  Book chapter 17.5 includes actual input/validation contract;
+  229 pages, 267 bookmarks, 468 links, 83 diagrams, all text
+  bounds checked, modified pages 161–162 visually reviewed.
+  Preexisting front matter and all other chapter source unchanged.
+  PDF SHA256 2e85c707433558c8b2fe9f281de15bc97cd35b7181bea13bed7106ab4b0bba30.

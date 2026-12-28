@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Actual synchronous-fetch guest RTL; independent label/fixup expectations."""
-import shutil,subprocess,tempfile
+import argparse,shutil,subprocess,tempfile
 from pathlib import Path
 from build_atlas_os_boot import build_boot
 from hackasm import first_pass
@@ -39,7 +39,25 @@ def vectors():
     program.append(42);tags.append(0);add("PUT @42",56,"0x002A",1)
     add("LIST 0",57,"@42")
     return rows
+def hex_vectors():
+    rows=[];program=[]
+    def add(cmd,status,msg,writes=0):
+        rows.append((cmd,status,msg,0,writes,-1,[(w,0) for w in program]))
+    for word in (0,0x7fff,0xea87,0xfdd1,0xec10,0x6000):
+        program.append(word);add(f"PUTHEX {word:04x}",56,f"0x{word:04X}",1)
+    program.append(42);add("puthex 0x002a",56,"0x002A",1)
+    for value in ("8000","FFFF","DFFF","123","12345","Q123","0xZZZZ"):
+        add("PUTHEX "+value,54,"MONITOR SYNTAX")
+    add("LIST 3",57,"D=M+1;JGT")
+    for word in range(len(program),128):
+        program.append(word);add(f"PUTHEX {word:04X}",56,f"0x{word:04X}",1)
+    add("PUTHEX 1234",60,"MONITOR FULL")
+    add("LIST 127",57,"@127")
+    program.clear();add("CLR",58,"MONITOR CLEARED")
+    add("LIST 0",61,"MONITOR RANGE")
+    return rows
 def main():
+    cli=argparse.ArgumentParser();cli.add_argument("--hex-import",action="store_true");args=cli.parse_args()
     tool=ROOT.parent/"toolchain/iverilog/usr";lib=tool/"lib/x86_64-linux-gnu/ivl"
     if (tool/"bin/iverilog").exists():
         iv=[str(tool/"bin/iverilog"),"-B",str(lib)];vvp=[str(tool/"bin/vvp"),"-M",str(lib)]
@@ -47,9 +65,9 @@ def main():
         iv=[shutil.which("iverilog")];vvp=[shutil.which("vvp")]
         if not all(iv+vvp):raise SystemExit("Icarus Verilog required")
     with tempfile.TemporaryDirectory() as d:
-        p=Path(d);build=build_boot(p,monitor_symbols=True)
+        p=Path(d);build=build_boot(p,monitor_symbols=True,monitor_import=args.hex_import)
         labels=first_pass((p/"atlas_boot.asm").read_text().splitlines())
-        rows=vectors()
+        rows=hex_vectors() if args.hex_import else vectors()
         with (p/"symbols.vec").open("w") as f:
             f.write(" ".join(str(labels[x]) for x in ("SHELL_INIT","KEY_POLL","SHELL_DISPATCH","SHELL_START_OUTPUT"))+f" {len(rows)}\n")
             for cmd,status,msg,symbols,writes,inject,program in rows:

@@ -41,6 +41,13 @@ with tempfile.TemporaryDirectory() as td:
     subprocess.run([sys.executable,str(script),str(symcli),"--desktop-font",str(font),"--desktop-pointer","--desktop-cursor","--desktop-compact","--sound-test","--monitor-symbols"],check=True)
     assert symcli.read_bytes()==syms.read_bytes()
     print(f"Monitor symbols+desktop+cursor+BEEP: {count} ROM words, SHA256 {digest}")
+    opts["monitor_import"]=True
+    imported=p/"import.h"
+    count,digest=build_header(imported,**opts)
+    importcli=p/"import-cli.h"
+    subprocess.run([sys.executable,str(script),str(importcli),"--desktop-font",str(font),"--desktop-pointer","--desktop-cursor","--desktop-compact","--sound-test","--monitor-import"],check=True)
+    assert importcli.read_bytes()==imported.read_bytes() and count<32768
+    print(f"Monitor import+desktop+cursor+BEEP: {count} ROM words, SHA256 {digest}")
     try:build_header(a)
     except ValueError:pass
     else:raise AssertionError('overwrote ROM')
