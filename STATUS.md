@@ -1823,3 +1823,9 @@ now PASS, 608,173 checks / 534,380 reads / 47,141 writes / zero
 sectors, immutable test image and revoke. This was the initial
 symbol ROM (15,670 words, before eight-word usage-text change);
 the symbol data path is unchanged in the latest build.
+
+Exchange Runtime 0.8 maximum-size actual browser import now PASS:
+all 128 words transferred via native keyboard PUTHEX, checked
+in guest RAM and exported byte-exact. This long run used identical
+input logic before final native-size canvas layout update; final
+layout/small-file round trip also passed separately.

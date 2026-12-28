@@ -3232,3 +3232,8 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   bounds checked, modified pages 161–162 visually reviewed.
   Preexisting front matter and all other chapter source unchanged.
   PDF SHA256 2e85c707433558c8b2fe9f281de15bc97cd35b7181bea13bed7106ab4b0bba30.
+- Completion: real Chromium full-size 128-word browser test
+  exit 0. Each staged word inspected and downloaded .hack file
+  compared byte-for-byte, in addition to malformed/nonempty/
+  cancellation checks. Prior UI layout build, identical input
+  and export code; final layout tested in separate 3-word run.
