@@ -494,3 +494,10 @@ functional. Future on-machine Python compiler/interpreter and expanded
 C/BASIC/Jack compiler bindings still outstanding; no full CPython
 or host execution capability claimed. Actual full HPS/SD hardware
 release remains separately blocked on real fit and boot acceptance.
+
+M5-TEXT1: actual isolated renderer, native text driver and full OS
+functional runtime verified. Need integration into optional full Hack+
+text MMIO and actual native full HPS/SD path, plus physical 854 logical
+→ 720p PLL/CDC/HDMI fit and board test. Current Classic ROM remains the
+only accepted isolated physical AtlasOS console; do not program
+experimental text raster from simulation proof alone.

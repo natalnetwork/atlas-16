@@ -7343,6 +7343,92 @@ unterscheidet die getesteten Dienste und die noch nicht zugewiesenen
 künftigen Funktionen. Die erste AtlasPython-Vorschau enthält ein
 eigenständiges Browser-Runtime-Paket mit dem echten neuen Gast-ROM.
 
+## 17.9 Ein eigener Textmodus wie bei den klassischen Heimcomputern
+
+Der bisherige monochrome Treiber belegte für ein 5×7-Pixel-Zeichen
+eine 16×8-Zelle. Das ergab 32 Spalten und wenig Abstand zwischen
+Zeilen. Für die logischen 854×480 Pixel wählen wir nun einen echten
+Bitmapfont aus der Linux-Welt: **Atlas Text 8×14**, eine unveränderte
+Glyphenform des [Terminus-Fonts](https://terminus-font.sourceforge.net/)
+in einem eigens benannten ROM-Format. Die importierte Fontmatrix hat
+acht Pixel feste Breite und vierzehn Pixel Höhe. Bei 96 dpi entspricht
+das rechnerisch 10,5 Punkt. Die Versalien des Originals belegen meist
+zehn Rasterzeilen; die Unterlängen und Akzente bleiben vollständig.
+Der Import prüft jedes einzelne Glyphenraster, insbesondere feste
+Schrittweite, Höhe, Bitmapbytes, Anordnung und Zeichensatzabdeckung.
+Der [Originalfont und seine OFL-Lizenz](../Software/fonts/README.md)
+sind separat im Projekt enthalten. Proportionale Schriften sind nur
+für diesen Textmodus ausgeschlossen; für den Grafikmodus und Writer
+ist FreeSans Regular eine bevorzugte Ausgangsschrift.
+
+Bei 854×480 entstehen 106 Spalten und 34 Zeilen, also 3.604 Zellen.
+In der Mitte liegen 848×476 aktive Textpixel, links und rechts je
+drei sowie oben und unten je zwei Randpixel. Jede Zelle ist ein
+16-Bit-Wort: acht Bit Zeichen, vier Bit Vordergrund und vier Bit
+Hintergrund. Die CPC-inspirierte Voreinstellung ist gelb auf dunkelblau.
+Im [Amstrad-CPC6128-Handbuch, Bildschirmabschnitt](https://www.cpcwiki.eu/manuals/AmstradCPC6128-hypertext-en-Sinewalker.pdf#page=62)
+werden Vorder- und Hintergrund als PEN und PAPER beschrieben.
+Der CPC selbst zeichnete den Text in sein Bitmap; unser eigener
+Character-Plane erspart dagegen die externen Framebuffer-Transfers.
+Die historische Farbidee wird übernommen, nicht der CPC-ROM-Font.
+
+```mermaid
+flowchart TD
+  A["Native Hack+ Konsole"] --> B["RAM-Schatten 106 × 34 Wörter"]
+  B --> C["TEXT-DATA / vollständige Publikation"]
+  C --> D["Back-Bank: 3.604 × 16 Bit"]
+  D --> E["Bankwechsel in vertikaler Austastung"]
+  E --> F["Front-Bank: Zeichen und Attribute"]
+  G["Fixer Font-ROM 256 × 16 Bytes"] --> H["Glyphenzeile und Palette"]
+  F --> H
+  H --> I["854 × 480 logisch → 1280 × 720 HDMI"]
+```
+
+Die aktive Textbank wird vom Pixeltakt gelesen; die CPU schreibt
+ausschließlich in die andere Bank. Erst 3.604 vollständige Wörter
+erlauben einen Commit. Die beiden Taktbereiche geben ihren Besitz
+über einen synchronisierten Bankwechsel ab. Zwei synchrone
+RAM-Bänke und ein Font-ROM benötigen zusammen 148.096 Speicherbits
+(etwa 18 KiB), ohne externen DDR-Verkehr für die Textdarstellung.
+Die 16 Einträge der Palette werden als RGB332-Werte gespeichert.
+Gelb ergibt 0xFC, Dunkelblau 0x02; das entspricht bei der Ausgabe
+FFFF00 bzw. 0000AA, also der nächsten verfügbaren blauen RGB332-Stufe
+zur historischen Farbe. Der Rand nutzt ebenfalls Dunkelblau.
+
+### Der tatsächlich ausgeführte native Treiber
+
+In [text854.asm](../Software/os/text854.asm) initialisiert der
+Hack-Prozessor den RAM-Schatten, setzt Zeichen und verarbeitet
+Zeilenumbruch, Wagenrücklauf, Rücktaste und Scrollen. Das neue
+[Text-MMIO](../Hardware/experimental/atlas_854_text_mmio.sv) ist
+ein experimentelles Vier-Wort-Fenster (relative Register:
+Befehl, Status, Daten, Wortzahl). Der native Treiber publiziert
+ein komplettes Bild erst bei freier Back-Bank und prüft die
+tatsächlich akzeptierte Wortzahl. Ein beschäftigtes Gerät gibt
+einen Fehlerstatus zurück, ohne einen neuen Auftrag zu schreiben.
+Die jetzige physische Atlas16-Top-Integration bleibt ein eigener
+Schritt, damit das bereits getestete ROM unverändert bleibt.
+
+Die tatsächliche RTL-Simulation hat zwei vollständige publizierte
+720p-Bilder ohne Farbpixelfehler geprüft (10.203.505 Prüfungen),
+einschließlich aller Ränder, Bankwechsel und 16-Farben-Attribute.
+Vier absichtlich fehlerhafte Varianten wurden zurückgewiesen.
+Ein zweiter Versuch lässt die tatsächliche Hack-CPU den nativen
+Assembler-Treiber ausführen, prüft 7.208 publizierte Zellen, den
+gesamten Textschatten, Busy-Verhalten und zwei Bankwechsel
+(2.608.162 Prüfungen). Diese Ergebnisse sind noch keine Quartus-
+Timing- oder physische HDMI-Freigabe für den neuen Textmodus.
+
+![Native AtlasOS-Konsole: echtes Runtime-0.5-Bild nach DIR und RUN](figures/atlas-text-runtime05.svg)
+
+Die eigenständige Runtime 0.5 führt erstmals das vollständige native
+AtlasOS mit dem neuen Texttreiber aus. DIR verwendet vier 26-Zeichen-
+Spalten und bis zu 112 Namen pro Seite. Eine Testabbildung mit 256
+Einträgen bewies drei Seiten (112, 112 und 32 Einträge), korrekte
+Spaltengrenzen und MORE. RUN API.ATX liefert weiterhin 42. Das ist
+eine echte Gast-ROM-Ausführung im funktionalen CPU-/Gerätemodell,
+nicht bloß ein gezeichnetes Bildschirmdesign.
+
 # 18 Ethernet im Stil der NE2000
 
 ## 18.1 Warum eine historische Netzwerkkarte?

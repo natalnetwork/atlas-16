@@ -563,3 +563,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Explicit opt-in ATX2 SYS API 1.0; ATX1 and all old ROMs unchanged. Four native services (ABI/OS version, capabilities, buffered console).
 - Bounded host AtlasPython crosscompiler, editable HELLO.py (34 bytecode instructions), C API header and BASIC/Jack target mappings; C/BASIC/Jack compiler support not yet implemented.
 - Browser runtime 0.4 includes compiled AtlasPython API.ATX and older compatible ATX1 examples; output and return 42 verified.
+
+### M5-TEXT1 — fixed text mode with CPC-inspired colors
+- Import exact open Terminus 8×14 bitmap font and OFL, strict fixed-cell Latin-1 subset. Proportional fonts only restricted in the text mode; FreeSans Regular preferred for graphical UI.
+- Experimental 106×34 dual-clock double-buffered text plane, no DDR scanout, accurate text palette, rational 854→720p raster verified over two published frames.
+- Native Hack terminal assembly, experimental bounded text aperture, cursor and scroll, full opt-in AtlasOS Runtime 0.5 with four-column DIR, 112 names per page and API RUN compatibility. Prior ROMs unchanged; physical new profile not approved.

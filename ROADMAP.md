@@ -537,3 +537,11 @@ read-only file operations, clocks, graphics/sound and constrained
 network services. Extend AtlasPython grammar and implement C/BASIC/
 Jack compiler intrinsics. No unimplemented service IDs advertised.
 Native on-machine compiler and full physical ROM acceptance later.
+
+M5-TEXT1 isolated 854 text RTL, actual native Hack driver and opt-in
+full functional OS text Runtime 0.5 pass. Fixed system font applies
+only to text; proportional graphics fonts later. Next integrate the
+experimental text MMIO into explicitly optional Hack+ top, qualify
+full actual C-HPS/CPU/sector/text RTL and frame display. Extend actual
+854 blitter/sprite/GUI geometry separately; physical 74.25MHz PLL,
+HDMI and full-board pin/timing acceptance still required.

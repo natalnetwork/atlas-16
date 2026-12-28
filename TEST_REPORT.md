@@ -2398,3 +2398,32 @@ M5-API1 — versioned language-neutral AtlasOS API, opt-in
   HELLO ATLAS16 / RUN OK 0x002A framebuffer glyphs and result 42.
   621,702 checks, 565,646 reads, 37,920 writes; image SHA256
   unchanged. Synthetic DDR; no physical API/SD/network claim.
+
+M5-TEXT1 — real 854×480 fixed-cell text plane and native console
+- Unmodified Terminus 4.48 regular 8×14 source BDF and OFL. Verified
+  1,354 glyphs all fixed 8×14, 191 printable ISO-8859-1 glyphs plus
+  deterministic control fallback, 4,096-byte MSB-left font ROM.
+  3 font-import test suites including 10 malformed/proportional
+  mutants and missing Latin glyph; exact ROM deterministic.
+- Actual 854→720p raster RTL: 10,203,505 assertions, 921,600
+  captured physical-output pixels, one blank and two complete
+  published frames. Each pixel/coordinate/sync and bank transition
+  checked with independent oracle. Partial/extra/conflicting stage
+  rejected; four mutants (partial/unframed publish, reversed glyph,
+  short glyph row) rejected. Exact captured image SHA256
+  1667fb130122cd983d370d3f0f43f2816f188fd777df832425d262b562222c3d.
+- Generic Yosys check/assert no SCC/mul/div/mod/latch; 202 cells,
+  exactly two 3604x16 RAMs with independent write/read clocks,
+  one synchronous 4096x8 glyph ROM. No physical RAM packing/timing claim.
+- Native real Hack CPU asynchronous test RAM/ROM + experimental MMIO
+  + actual text-mode RTL: 3,358-word test program, 2,608,162 checks,
+  2,499,749 retired (including idle) and 90,384 writes; 7,208 native
+  published cell words, independent shadow oracle, busy/scroll/wrap/
+  CR/backspace/Latin-1, all writes bounded, 921,600 captured pixels.
+  Native output SHA256 58dd1e2fadac46edb96d5299aa5c03a0863fec32dfd893c2770c8d6fc0d961f8.
+- Separate native full OS text-profile ROM 9,101 words in exact HTML
+  Runtime 0.5 functional device model: boot, MOUNT, DIR four columns,
+  RUN imported AtlasPython API result 42. Maximum 256-file directory
+  pages 112+112+32, every name and column, MORE completion. Previous
+  Runtime 0.3/0.4 exact build, native API RTL and RUN regressions pass.
+  No physical FPGA upload, full top integration or final timing claimed.

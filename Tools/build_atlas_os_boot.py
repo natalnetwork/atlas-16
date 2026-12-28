@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False):
+    if text854:shell_run=True;api=True
     program = program or shell_run or api
     shell_dir = shell_dir or program
     shell_fs = shell_fs or shell_dir
@@ -121,14 +122,15 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             font_init.extend([f"@{address}","M=0"] if word == 0 else
                              [f"@{word}","D=A",f"@{address}","M=D"])
         prompt_init = []
-        for i,ch in enumerate("ATLAS> "):
+        for i,ch in enumerate("ATLAS16\nATLAS> " if text854 else "ATLAS> "):
             label=f"CONSOLE_PROMPT_{i}"
             prompt_init.extend([f"@{ord(ch)}","D=A","@145","M=D",f"@{label}","D=A","@152","M=D","@CONSOLE_PUT","0;JMP",f"({label})"])
-        console_source=(ROOT / "Software/os/console.asm").read_text()
+        console_source=(ROOT / ("Software/os/console_text854.asm" if text854 else "Software/os/console.asm")).read_text()
         console_source=console_source.replace("{{FONT_INIT}}","\n".join(font_init)).replace("{{PROMPT_INIT}}","\n".join(prompt_init))
         if shell:
             console_source=console_source.replace("@KEY_POLL\n","@SHELL_STEP\n")
         source += "\n"+console_source
+        if text854:source += "\n"+(ROOT/"Software/os/text854.asm").read_text()
     if shell:
         matcher=[]
         for command in (("HELP","VERSION","MOUNT","DIR","MORE") if shell_dir else ("HELP","VERSION","MOUNT") if shell_fs else ("HELP","VERSION")):
@@ -209,7 +211,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                     page_code += [f"@{ord(ch)}","D=A",f"@{192+j}","M=D"]
                 page_code += [f"@{192+len(message)}","M=0","@SHELL_START_OUTPUT","0;JMP"]
                 dir_responses += "\n"+"\n".join(page_code)
-            dir_source=(ROOT/"Software/os/shell_dir.asm").read_text()
+            dir_source=(ROOT/("Software/os/shell_dir_text854.asm" if text854 else "Software/os/shell_dir.asm")).read_text()
             dir_source=dir_source.replace("{{SHELL_DIR_HIGH_BYTE}}","\n".join(dir_high)).replace("{{SHELL_DIR_RESPONSES}}",dir_responses)
             source += "\n"+dir_source
     if shell_run:
@@ -271,5 +273,6 @@ if __name__ == "__main__":
     cli.add_argument("--program", action="store_true", help="include native ATX1 interpreter entry (not yet shell-dispatched)")
     cli.add_argument("--shell-run", action="store_true", help="native RUN through verified AtlasFS file and ATX1 interpreter")
     cli.add_argument("--api",action="store_true",help="opt-in ATX2 SYS API (with --shell-run for RUN)")
+    cli.add_argument("--text854",action="store_true",help="experimental native text-plane console, implies --api --shell-run, requires text MMIO")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854), sort_keys=True))

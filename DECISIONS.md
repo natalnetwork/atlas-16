@@ -381,3 +381,12 @@ no raw pointers or MMIO. The first AtlasPython dialect compiles a
 narrow static grammar on a modern host, then executes its actual
 guest bytecode on AtlasOS. Atlas C and BASIC gain intrinsics to the
 same service IDs rather than independent hardware-dependent APIs.
+
+### M5-TEXT1 — text-only monospace constraint
+Use true Linux fixed 8×14 Terminus bitmap and yellow/dark blue
+CPC-inspired theme, not a resampled or cropped scalable glyph set.
+106×34 cells, complete Latin-1 display. Separate dedicated text plane
+with frame-coherent double buffering avoids external DDR read load.
+Graphics and Writer may later use proportional fonts (FreeSans Regular
+initial preferred UI font). Existing selected physical profile not
+changed; text-specific ROM and runtime are opt-in.

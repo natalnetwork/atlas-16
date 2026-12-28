@@ -583,3 +583,12 @@ The Python dialect host compiler parses a restricted AST and emits
 ATX2; an eventual on-machine compiler uses the same service contract.
 Earlier ATX1 and physical ROMs remain unchanged. Other language
 compiler bindings and I/O services are explicitly future milestones.
+
+### M5-TEXT1 — dedicated fixed-cell text plane
+Independent experimental 854 logical display with 106×34 cells, each
+16-bit word char/fg/bg. Two 3604×16 dual-clock banks and a 4096×8
+synchronous font ROM, strict ownership and frame-latched publication.
+Native text shadow/terminal driver uses four provisional MMIO words,
+not integrated into production hardware map yet. New full functional
+OS text profile keeps old Classic/Hack+ ROMs untouched. GUI/graphics
+may use proportional fonts, separate from fixed text system font.

@@ -1312,3 +1312,16 @@ Erweiterter API-Test im vollständigen tatsächlichen CPU/HPS-Sektor-RTL
 mit 11.579-Wort-ROM: 621.702 Prüfungen, MOUNT/TYPE/RUN aus normalem
 PC-Ordner, sechs Sektoren, echtes kompiliertes Python-Beispiel und
 Pixelvergleich PASS. Physische HPS-Verbindung noch nicht freigegeben.
+
+M5-TEXT1: feste 8×14-Textzelle auf logischen 854×480 (106×34,
+3.604 Zeichen) mit geprüftem Terminus-BDF, ISO-8859-1 und
+CPC-inspiriert gelb/dunkelblau. Zwei synchrone Text-RAM-Bänke und
+Glyphen-ROM ohne externen DDR-Verkehr für Text; 10.203.505 reale
+RTL-Prüfungen, 921.600 aufgezeichnete Pixel, zwei vollständige
+veröffentlichte Frames und vier Mutanten abgelehnt. Nativer Hack-
+Assembler-MMIO-Treiber: 2.608.162 Prüfungen, zwei volle Textflächen,
+Scroll/Wrap/CR/Backspace. Vollständiges opt-in AtlasOS-ROM (9.101
+Wörter) in Runtime 0.5: MOUNT, DIR vierspaltig, RUN API.ATX=42.
+256-Dateien-Test 112+112+32. Physische Integration des neuen
+Textmodus, Quartus und 74.25MHz-Timing offen. Grafikmodus darf
+proportionale Schriften nutzen; FreeSans Regular bevorzugt.
