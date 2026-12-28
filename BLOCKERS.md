@@ -701,3 +701,9 @@ M6n2d4b resolves actual synchronous NIC admission/binding
 verification. External clock crossing, transport latency,
 HPS-side register/doorbell map and real Ethernet service still
 unverified. No physical network or programming permission.
+
+M6n2d5a proves digital two-clock mailbox behavior against a
+controlled peer and generic synchronizer shape only. Cannot
+infer MTBF, physical bundled-data delay/skew or actual
+Cyclone-V timing. Actual NIC CDC binding and trusted supervisor
+drain/loss handoff still block any physical HPS address/service.

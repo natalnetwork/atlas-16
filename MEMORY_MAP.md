@@ -459,3 +459,7 @@ M6n2d4b confirms actual local lane 0/1 commands and 2/3/4
 views, operation 8 passive numeric result lookup; this
 transport numbering is not an HPS address or guest port.
 No guest memory map change and no physical HPS mapping.
+
+M6n2d5a opaque 183-bit request and 186-bit response mailbox
+has no allocated HPS address, doorbell or guest port. Widths
+are full future envelope fields, not a bus register map.

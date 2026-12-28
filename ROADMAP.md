@@ -772,3 +772,11 @@ supervisor and transport request/response ownership. Specify
 explicit full identity and loss/drain/reset handshake, test
 independent clock rates before choosing HPS address mapping.
 Actual native AV fit evidence remains the primary hardware gate.
+
+M6n2d5a two-clock mailbox isolated verification complete.
+M6n2d5b: bind complete packed request/reply to actual envelope
+NIC under different clocks. Normal transport stop and observed
+both-domain drain must precede fresh session admission; devise
+separate trusted quiesce/reset/loss handshake, no implicit
+replay and no premature session reopening. Only after actual
+binding plan physical bundled-data timing constraints.

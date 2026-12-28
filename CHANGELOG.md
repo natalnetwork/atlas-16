@@ -759,3 +759,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   packet SRAM and session guard; test full TX/RX, FCS, STOP,
   retained ticket, exact abort, revoke and reset. Document the
   eighth transport owner in the technical textbook.
+
+- Add isolated coherent two-clock mailbox with full envelope
+  widths, reset-release proof, controlled-peer tests and
+  structural chain/fanout audits. No actual NIC CDC or physical
+  mapping change.

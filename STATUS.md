@@ -1913,3 +1913,13 @@ actual consuming release, revoke retains pending TX ticket
 until exact trusted abort; new session needs peer reset proof.
 Generic synthesis retains original four synchronous memories.
 No guest MMIO allocation, physical HPS transport/CDC or ETH0 yet.
+
+M6n2d5a isolated coherent two-clock NE2000 mailbox PASS:
+40,770 RTL checks and 1,554 completed transactions at six
+clock ratios, including stopped clocks, full 183/186-bit
+payloads, held responses, stop admission and coordinated
+reset/loss. 12 functional and three structural faulty variants
+rejected; generic 757 FF bits, four two-stage control chains,
+two reset-release chains, exact bundled capture, no RAM/latches/SCC.
+No real NIC CDC binding, actual supervisor drain crossing or
+physical HPS timing/addresses yet.

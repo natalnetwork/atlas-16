@@ -3389,3 +3389,22 @@ reviewed; bounds and internal link page ranges pass. Prior
 personal front matter and preceding source byte-identical.
 PDF SHA256
 94ebb3dd5443b791b408b7a7d9425d355b968864e04ad20fac01f89d2d77b58c.
+
+M6n2d5a: `python3 Tools/test_ne2000_cdc_mailbox.py --mutations
+--yosys yosys` (Icarus 12.0 / Yosys 0.23) PASS six ratios
+5:7, 7:5, 3:19, 17:3, 5:5 and 11:13. 40,770 checks and
+1,554 complete transactions; 259 per ratio. Each ratio's
+non-identical counts (263 host requests, 261 peer requests,
+260 peer responses, 259 host responses) explicitly represent
+coordinated resets with discarded outstanding state. Full
+183/186 bits, varied stalls, stopped clock on either side,
+admission inhibit, remote reset-release proof, immediate mask
+and four lost-verdict phases tested. Twelve functional mutants
+and three first-stage fanout mutants rejected. Generic shape
+757 FF bits, exact four control chains/two reset release
+chains and all bundled payload capture connections checked,
+zero RAM/latch/SCC. No actual NIC CDC binding or physical
+timing/MTBF claim.
+Actual unchanged envelope/NIC fixture rerun: 126,574 checks,
+24,992 operations, 8 binding mutations rejected, four synchronous
+memories and zero combination SCC/latches verified.

@@ -890,3 +890,14 @@ envelope epoch; the eighth owner (envelope drain) participates
 in the actual local admissibility condition. Privileged
 quiesce, peer reset confirmation and trusted ticket abort
 remain separate, outside the ordinary transport.
+
+A transport-neutral bounded CDC mailbox (M6n2d5a) has a
+183-bit immutable launch/capture request and 186-bit
+response, synchronized control toggles and coordinated
+async-assert/sync-release reset in each domain. The host can
+inhibit new admissions and drain its one outstanding reply;
+destination's local drain alone cannot prove unseen source
+requests are absent. No independent bit synchronizers on
+payload; physical bundle constraints and separate trusted
+supervisor handoff remain to be designed. See
+`Spec/atlas_ne2000_cdc_mailbox_v1.md`.

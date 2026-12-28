@@ -641,3 +641,11 @@ its canonical syntax, with equivalent behavior.
   default). Keep actual accepted session-open as sole epoch
   authority. A lost accepted TX-byte reply never proves TX
   completion; wait for real pending ticket and trusted abort.
+
+- Choose one coherent bundled-data CDC request/reply slot before
+  physical mapping; hold launch banks until full round trip.
+  Synchronize control toggles, not individual payload bits.
+  Coordinate reset across both clocks; inhibit host admission
+  for normal drain, never infer global drain from destination
+  alone. Actual NIC loss handling and peer reset proof remain
+  separate trusted protocol; lost verdicts are ambiguous.
