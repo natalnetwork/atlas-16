@@ -4,11 +4,12 @@ import argparse,base64,json,re,tempfile,html
 from pathlib import Path
 from build_plus import build,ROOT,build_boot
 
-def build_text(fullscreen=False):
+def build_text(fullscreen=False,monitor=False):
+    fullscreen=fullscreen or monitor
     here=Path(__file__).parent
     template=build(api=True)
     with tempfile.TemporaryDirectory() as td:
-        build_boot(td,text854=True)
+        build_boot(td,text854=True,monitor=monitor)
         words=[int(line,16) for line in (Path(td)/'atlas_boot.hex').read_text().splitlines()]
     font=bytes.fromhex((ROOT/'Hardware/experimental/atlas_text8x14.hex').read_text())
     assert len(font)==4096
@@ -41,9 +42,16 @@ def build_text(fullscreen=False):
         template=template.replace('<section class="panel"><div class="screen">','<section class="panel" id="terminalPanel"><div class="screen">',1)
         template=template.replace('<button id="reset">Reset</button>','<button id="reset">Reset</button><button id="fullscreen">Vollbild</button><span id="pixelScale" class="muted"></span>',1)
         template=template.replace('</script></body></html>','</script><script>\n'+(here/'fullscreen.js').read_text()+'\n</script></body></html>')
+    if monitor:
+        template=template.replace("AtlasOS Text Runtime 0.5.1","AtlasOS Monitor Runtime 0.6")
+        template=template.replace("AtlasPython: RUN API.ATX","Monitor: ASM D=M+1;JGT")
+        template=template.replace("RUN API.ATX\nHELP","RUN API.ATX\nHELP\n\nMONITOR\nASM @42\nDISASM FDD1\nPUT @42\nPUT D=A\nLIST 1\nLEN\nCLR")
+        template=template.replace('<dt>Befehle</dt>','<dt>Monitor-Wörter (max. 128)</dt><dd id="monwords">0</dd><dt>Befehle</dt>')
+        template=template.replace('$("commands").textContent=String(cpu.mem[187]);','$("commands").textContent=String(cpu.mem[187]);$("monwords").textContent=String(cpu.mem[14140]);')
+        template=template.replace("Das Eingabefeld sendet einzelne Tastendrücke","Der Monitor bearbeitet nur einen privaten Programmpuffer; Ausführung und Dateispeicherung sind noch nicht freigegeben. Das Eingabefeld sendet einzelne Tastendrücke")
     return template
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');p.add_argument('--fullscreen',action='store_true');a=p.parse_args();out=Path(__file__).with_name('Atlas-16-OS-Runtime-0.5.1.html' if a.fullscreen else 'Atlas-16-OS-Runtime-0.5.html');rendered=build_text(a.fullscreen)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');p.add_argument('--fullscreen',action='store_true');p.add_argument('--monitor',action='store_true');a=p.parse_args();out=Path(__file__).with_name('Atlas-16-OS-Runtime-0.6-Monitor.html' if a.monitor else 'Atlas-16-OS-Runtime-0.5.1.html' if a.fullscreen else 'Atlas-16-OS-Runtime-0.5.html');rendered=build_text(a.fullscreen,a.monitor)
  if a.check:
   if out.read_text()!=rendered:raise SystemExit('runtime 0.5 differs')
  else:out.write_text(rendered)

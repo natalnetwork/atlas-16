@@ -7822,7 +7822,10 @@ python3 Tools/test_atlas_monitor_buffer_rtl.py
 Mit `PUT @42` und `PUT D=A` werden zwei übersetzte Wörter
 in den Programmpuffer geschrieben. `LIST 1` zeigt `D=A`,
 `MONLEN` meldet `WORDS 2`, `MONCLR` leert ihn logisch.
-Der erste Eintrag hat Index 0. Ein voller Puffer oder ungültiger
+Der erste Eintrag hat Index 0. In der eigenständigen
+[Monitor Runtime 0.6](../Software/simulator/Atlas-16-OS-Runtime-0.6-Monitor.html)
+lässt sich dieselbe ROM offline im Browser ausprobieren.
+Ein voller Puffer oder ungültiger
 Index wird abgewiesen; nach dem Löschen sind alte Wörter
 nicht mehr adressierbar. Die RTL-CPU-Prüfung mit synchronem
 ROM-Lesezugriff und Test-RAM prüft 155 Kommandos, darunter

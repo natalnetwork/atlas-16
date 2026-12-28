@@ -3142,3 +3142,20 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   twice yields 29,660 words and LE SHA256
   e136e07bf073a6e5e3293f5004c273af9350c2de0f1f3c878b1d055a99609cc5.
   Font and generated mask/ROM header are not redistributed.
+
+### Monitor Runtime 0.6
+
+- RED missing runtime HTML. GREEN rebuild/check both existing
+  text runtimes and new monitor HTML; old outputs byte-identical.
+- Real Chromium (two runs) via actual UI: 10 keyboard commands,
+  precise guest console text and staged words 0x002A/0xEC10,
+  count reset and range rejection, immutable demonstration disk,
+  MOUNT / RUN API.ATX => 42, 2× fullscreen at 1920×1080.
+  Zero external requests, JS errors or unmodeled writes.
+- HTML SHA256 880a5b807935aed8699d7ed7e90ac1d78425519af625fa6d6b8e3d9d53633213.
+  Captured native monitor screen at 1708×960 (integer 2×), not
+  a physical board screenshot.
+- Linked in book 17.5; rebuilt PDF 228 pages/266 bookmarks/466
+  links/83 diagrams, all text bounds and changed page 161 verified;
+  unchanged original front matter. SHA256
+  e13063ad5f26ee25526046d12fd34cb4801106af029d75835a73591ac97b8183.

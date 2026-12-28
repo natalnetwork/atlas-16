@@ -1788,3 +1788,10 @@ protected keyboard/console fixture launched separately.
 The actual header CLI is now tested as well as its Python helper.
 With locally supplied FreeSans Regular the compact combined
 desktop/cursor/BEEP/monitor profile is 29,660 words, deterministic.
+
+Monitor Runtime 0.6: standalone offline HTML embeds the exact
+native monitor ROM, with 854×480 text mode, fullscreen and program
+count from guest RAM. Real Chromium browser passed ten commands,
+including native ASM/DISASM, two PUT words, LIST/LEN/CLR, invalid
+index, MOUNT and RUN API.ATX returning 42; 2× fullscreen, no external
+requests or unmodeled writes. Older runtime 0.5/0.5.1 unchanged.

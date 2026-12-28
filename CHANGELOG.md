@@ -716,3 +716,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Verify the actual full ROM header CLI (default and --monitor),
   protected single-word keyboard/console exchange and local
   FreeSans combined ROM size; add full staging exchange fixture.
+
+- Release offline Monitor Runtime 0.6 with actual guest monitor ROM,
+  integer fullscreen text pixels and program count; browser tested.

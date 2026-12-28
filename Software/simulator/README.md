@@ -114,3 +114,30 @@ If fullscreen is denied by an iframe, it expands the panel locally.
 Escape exits fallback/fullscreen. Same exact native text ROM as 0.5;
 no FPGA timing or device changes. Rebuild with build_text854.py --fullscreen.
 Real Chromium 1920×1080 passed 1708×960 at 2× and native boot.
+
+### Monitor Runtime 0.6 (offline)
+
+Open [Atlas-16-OS-Runtime-0.6-Monitor.html](Atlas-16-OS-Runtime-0.6-Monitor.html)
+in a desktop browser and click Start. The keyboard sends genuine
+guest input to the embedded monitor ROM; JavaScript does not assemble
+or disassemble monitor commands. Try:
+
+    ASM D=M+1;JGT
+    DISASM FDD1
+    PUT @42
+    PUT D=A
+    LIST 1
+    LEN
+    CLR
+
+The sidebar displays the count from actual guest RAM. The buffer
+is volatile and not executable, and no host filesystem writes occur.
+Mounting the read-only demo and running API.ATX still works. Use
+Vollbild for integer physical pixel scaling. The older 0.5 and
+0.5.1 HTML files remain byte-identical.
+
+    python3 Software/simulator/build_text854.py --monitor --check
+    python3 Software/simulator/test_monitor_browser.py --chromium /path/to/chromium
+
+This models native text, Hack+/HAL and read-only AtlasFS only; no
+hardware graphic mode, sound, physical HDMI/DDR or timing guarantee.
