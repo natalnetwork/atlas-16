@@ -1039,3 +1039,14 @@ recovery. The wrapper does not implement external proof or raw
 bridge authorization. No absolute MMIO map. See
 `Spec/atlas_ne2000_admin_mmio_v1.md` and
 `Spec/atlas_ne2000_packet_mmio_v1.md`.
+
+### Isolated native BASIC interpreter (M8-BASIC-NATIVE1)
+Three Hack assembly routines parse a bounded source stream, classify
+a line, and evaluate arithmetic using bounded value/operator stacks.
+Assignment commits only after a fully valid expression; batch PRINT
+collects numeric words in a private buffer and publishes count only
+on success. No new CPU instruction, ATX opcode or MMIO service.
+The experimental work area overlaps OS file staging: see
+`Spec/atlas_basic_native_01.md`; do not link in full ROM without
+relocation/ownership proof. This numeric interpreter complements,
+not replaces, the existing ATX3 app crosscompiler.

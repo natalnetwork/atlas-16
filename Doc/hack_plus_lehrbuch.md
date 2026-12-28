@@ -9672,6 +9672,146 @@ ob ESC den vorherigen Shell-Text unverändert wiederherstellt.
 Der Bildwechsel belegt die Trennung von Anwendungszustand und
 Präsentation; er ist keine Aussage über die reale DDR-Bandbreite.
 
+
+## 17.12 Atlas BASIC direkt auf dem eigenen Prozessor
+
+Die in Kapitel 17.10 beschriebene Übersetzung eines BASIC-Programms
+erzeugt seine ATX-Datei bislang am PC. Bei einem Heimcomputer der
+1980er Jahre erwartete man dagegen, direkt am Rechner ein Programm
+eingeben und ausführen zu können. Atlas BASIC erhält daher zusätzlich
+einen eigenen Quelltextinterpreter. Die folgende **isolierte
+Entwicklungsstufe** ist bereits in echtem Hack-CPU-RTL geprüft,
+aber noch nicht in die gemeinsame Betriebssystem-ROM eingebunden.
+
+### 17.12.1 Vom ASCII-Zeichen zum Zahlenwert
+
+Ein Interpreter führt nicht den BASIC-Text als Maschinenbefehl aus.
+Zunächst muss er dessen Bedeutung ermitteln. Die Ziffernfolge
+`32768` besteht im Speicher aus den ASCII-Codes 51, 50, 55, 54
+und 56. Die Routine zieht pro Zeichen 48 ab und bildet
+den Zwischenwert n durch n_neu = 10n + z. Eine Hack-CPU
+hat keinen direkten Befehl für die Multiplikation mit zehn.
+Sie verdoppelt zunächst n, speichert 2n und addiert
+diesen Wert vier weitere Male. Vorher ist zu prüfen: beträgt
+n mehr als 6553 oder bei genau 6553 die Ziffer mehr als fünf,
+ist die Dezimalkonstante zu groß. Die Prüfung erfolgt vor der
+modularen 16-Bit-Operation. Führende Nullen sind im Rahmen der
+Zeilenlänge erlaubt.
+
+Die Verrechnung eines Ausdrucks braucht zwei Stapelspeicher, je
+64 Wörter: einen für Zahlenwerte, einen für Operatoren. Die
+Operatoren bestimmen, wann Zahlen vom Stapel entnommen werden.
+Bei `1+2*3` wartet das Plus, bis die Multiplikation abgeschlossen
+ist. Die beiden Werte 2 und 3 liefern 6, danach entsteht 7.
+
+```mermaid
+flowchart TD
+    S["Quelltext 1+2*3"] --> T["Zeichen lesen"]
+    T --> V["Wert erwartet: Zahl, Variable, Minus, Klammer"]
+    V --> VS["Wertstapel"]
+    V --> O["Operator erwartet: + - * oder )"]
+    O --> OS["Operatorstapel mit Vorrang"]
+    VS --> R["Passenden Operator ausführen"]
+    OS --> R
+    R --> VS
+    R --> E["Korrektes Ende: genau ein Wert"]
+    E --> X["Ergebnis veröffentlichen"]
+    V --> F["Fehler: Ergebnis unverändert"]
+    O --> F
+```
+
+Eine Dezimalzahl von 65535 entspricht allen gesetzten Bits
+eines Wortes. `65535+1` ergibt daher 0. Dagegen ist die
+Dezimalkonstante `65536` ungültig. Unterscheide diese beiden
+Fälle: einmal arbeitet die 16-Bit-ALU ganz bewusst modular,
+einmal wäre bereits die Eingabe nicht im gültigen Zahlenbereich.
+
+### 17.12.2 Der erste native Sprachumfang
+
+```basic
+REM Das erste native BASIC-Programm
+LET A = 7
+LET B = A * 6
+PRINT B
+EXIT B
+```
+
+Dieses Quellprogramm erzeugt bei der isolierten Interpreterprüfung
+einen numerischen Ausgabewert 42 und einen Rückgabewert 42.
+Das ist kein PC-seitig erzeugter ATX-Bytecode. Die eigentliche
+Syntaxanalyse und Verarbeitung erfolgen im Hack-Maschinenprogramm.
+Noch gibt es keinen integrierten `BASIC`-Shellbefehl oder
+Ausgabetreiber dieses Interpreters. Das PRINT-Ergebnis ist
+zunächst ein 16-Bit-Wort in einem privaten Ausgabepuffer.
+
+| Element | Derzeitiger nativer Sprachumfang |
+|---|---|
+| Variablen | A bis Z, Groß- und Kleinbuchstaben gleichwertig; vor Lesen zuweisen |
+| Arithmetik | Addition, Subtraktion, Multiplikation, unäres Minus, Klammern |
+| Zeilen | LET optional, numerisches PRINT, numerisches EXIT, REM und Apostroph-Kommentar |
+| Grenzen | 2048 ASCII-Zeichen, höchstens 256 Zeilen, je 128 Zeichen, 64 numerische Ausgaben |
+| Irrtümer | Syntax, übergroße Konstante, undefinierte Variable, Kapazitätsgrenze |
+
+Die Programmroutine kopiert jeweils eine Zeile in ihren
+Arbeitsbereich. Die Ausdrucksroutine benutzt ihre beiden Stapel
+und liefert entweder einen Wert oder einen Fehler. Nur beim
+erfolgreichen LET darf die Variablentabelle verändert werden.
+Beim erfolgreichen Programmende wird die Zahl der fertigen
+PRINT-Wörter veröffentlicht. Bei einem Fehler bleiben Anzahl
+und Rückgabewert null, selbst wenn vorher schon PRINT ausgeführt
+wurde. Der Puffer ist kein Konsolenausgabegerät.
+
+```mermaid
+flowchart LR
+    A["ASCII-Programm"] --> B["Zeile kopieren"]
+    B --> C["Anweisung erkennen"]
+    C --> D["Ausdruck auswerten"]
+    D --> E["LET: Variable"]
+    D --> F["PRINT: privater Puffer"]
+    D --> G["EXIT oder Ende"]
+    E --> B
+    F --> B
+    G --> H["Ergebnis und Anzahl freigeben"]
+    C --> I["Fehlerstatus und Zeilennummer"]
+    D --> I
+```
+
+Die drei Routinen benötigen zusammen im isolierten Test-ROM
+1179 Wörter einschließlich vier Test-Trampolinwörtern.
+Die [Spezifikation](../Spec/atlas_basic_native_01.md) dokumentiert
+die Adressen des Test-Arbeitsbereichs und alle Statuscodes.
+Die reguläre ROM-Platzierung und der Schutz der Datenbereiche
+müssen vor der Integration erneut geprüft werden.
+
+### 17.12.3 Labor: Fehler erkennen und Transaktionen verstehen
+
+Vergleiche `LET A = 65535+1` mit `LET A = 65536`. Das erste
+Programm darf A auf 0 setzen; das zweite darf A nicht ändern.
+Führe in der Testumgebung anschließend `PRINT A` aus und
+erkläre, weshalb ein Fehler mitten im Ausdruck die Variable
+nicht überschreiben darf. Ergänze einen Fall mit `PRINT Z`,
+bevor Z zugewiesen wurde, und einen Fall mit Klammern.
+
+```bash
+python3 Tools/test_atlas_native_basic_expr.py --rtl
+python3 Tools/test_atlas_native_basic_line.py --rtl
+python3 Tools/test_atlas_native_basic_program.py --rtl
+```
+
+Die drei Prüfungen decken 353 Ausdrücke, 516 aufeinanderfolgende
+Anweisungszeilen und 23 vollständige numerische Programme ab.
+Die tatsächliche CPU retirierte dabei 830.894, 501.636 bzw.
+271.459 Instruktionen. Zugriffe auf den Quelltext und die
+Arbeitsbereiche sind im RTL-Test begrenzt; das Originalprogramm
+darf nicht überschrieben werden. Dies ist ein reproduzierbarer
+erster Interpreterkern. Vergleiche, Schleifen, längere
+Variablennamen, Zeichenketten, das Laden aus AtlasFS, die native
+Konsolenausgabe und eine integrierte Programmierumgebung kommen
+in weiteren Schritten hinzu. Der bisherige Atlas BASIC
+App-Crosscompiler behält seinen größeren, dokumentierten
+Sprachumfang und bleibt für TEXT/GUI/BOTH-Anwendungen nutzbar.
+
+
 # 18 Ethernet im Stil der NE2000
 
 ## 18.1 Warum eine historische Netzwerkkarte?

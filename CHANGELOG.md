@@ -841,3 +841,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   three-clock NIC binding; coherent view, exact ACK/retirement,
   independent fences and fail-closed loss/recovery, functional tests
   and register specifications. Physical binding still open.
+
+- M8-BASIC-NATIVE1: isolated actual Hack numeric source interpreter
+  expression, line and program runner; tests and precise language
+  contract. First on-target execution of source without PC compile,
+  not yet integrated into AtlasOS. Expanded teaching section 17.12.

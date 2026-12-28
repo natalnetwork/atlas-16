@@ -2149,3 +2149,19 @@ or actual Ethernet acceptance. Need portable transport-service
 driver, real clock-domain provisioning and measured idle budget,
 bridge integration, then safe physical validation. SDK 0.4 test
 checklist remains the user-facing consolidated package.
+
+## 2026-12-28 — M8-BASIC-NATIVE1
+First directly executed BASIC source interpreter foundation (isolated
+actual classic Hack CPU RTL); expression, line and batch runner.
+26 A–Z variables, case insensitive, numeric assignments/PRINT/EXIT,
+comments, decimal, unary minus and parentheses, + - * with 16-bit
+wrap. Bounded source 2048 ASCII words, 256 lines, 128 chars per line,
+64 numeric output words, no partial visible output on failure.
+353 expression cases (830,894 retires), 516 sequential lines
+(501,636), 23 programs (271,459), guarded real CPU accesses PASS.
+1179 words including test trampoline. Private work area overlaps
+existing filesystem staging; not yet linked or a complete native
+language/app compiler. Source-level comparisons/conditions/loops,
+strings, longer names, filesystem load, console formatting, editor
+integration and verified combined ROM placement remain. ATX3 app
+crosscompiler SDK 0.4 remains testable and unchanged.

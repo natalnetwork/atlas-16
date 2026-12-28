@@ -967,3 +967,12 @@ mock driver, then trusted lease/session provisioner and physical
 Avalon binding; explicit Linux latency/watchdog budget, guest network
 stack and ETH0 qualification still required. No absolute address
 allocation or live board operations at this stage.
+
+M8-BASIC-NATIVE1 isolated directly executing BASIC numeric source
+interpreter foundation passed actual CPU RTL: expressions, assignments,
+PRINT, EXIT, comments and bounded multiline runner. Next implement
+comparisons/structured control flow with a source-line index and
+strict execution budget, then strings/identifiers and native console
+and file load. Plan isolated editor/native BASIC profile before
+combined ROM, because existing file-staging RAM overlaps. No claim
+that first full native interactive interpreter or M10 is complete.

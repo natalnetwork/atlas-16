@@ -556,3 +556,9 @@ Register controls and frozen multiword views are specified in
 `Spec/atlas_ne2000_packet_mmio_v1.md`. These windows remain
 unallocated in physical HPS address space until protected bridge,
 lease provisioning and reset evidence are defined.
+
+M8-BASIC-NATIVE1 uses a **test-only** local address profile 4096–4575
+and 6144–8191; these addresses overlap current OS data staging and
+are not reserved in the combined ROM. See the isolated exact ABI
+in `Spec/atlas_basic_native_01.md`. Relocate or use an exclusive
+phase/banked placement before normal runtime integration.

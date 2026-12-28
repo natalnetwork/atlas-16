@@ -853,3 +853,9 @@ MMIO; 2,048-cycle stress fixture failed last-byte commit, explicit
 16,384-cycle budget passed. Do not use board or network until verified.
 M5-APP3c full TEXT RTL completed; native GUI full top still pending and
 physical native 720p plus complete system timing acceptance remains open.
+
+M8 update: isolated BASIC source interpreter arithmetic/line/program
+core tested in actual CPU RTL. No full control flow, strings, editor
+or native file/console integration yet. ROM footprint 1175 routine
+words plus trampoline; isolated RAM overlaps file staging. Need
+ownership/placement and combined ROM fit before release.

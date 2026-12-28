@@ -3810,3 +3810,17 @@ budget. No on-board timing, real Linux or ETH0 throughput claim.
 All four relative-MMIO hierarchies passed generic Yosys synthesis
 (no latches, undriven nets or combinational SCCs); dual wrapper
 rejected seven independently injected binding defects.
+
+M8-BASIC-NATIVE1 actual Hack RTL (isolated behavioral RAM):
+`test_atlas_native_basic_expr.py --rtl`: 353 cases, 830,894 retired,
+187,801 guarded reads, 72,597 writes; 523 ROM words incl trampoline.
+`test_atlas_native_basic_line.py --rtl`: 516 lines, 501,636
+retired, 100,728 reads, 39,790 writes, 330 assignment writes; 981
+ROM words. Sequential variables/result and kind match expected,
+failed or nonassignment lines never write variables.
+`test_atlas_native_basic_program.py --rtl`: 23 programs, 271,459
+retired, 52,640 bounded reads, 26,779 writes. 1179 ROM words incl
+fixture trampoline. Source length/line/output boundaries, CRLF,
+failure rollback of published output, EXIT stops, repeated runs
+clear variables. No host-evaluated expression execution, no MMIO,
+no combined AtlasOS or physical board claim.
