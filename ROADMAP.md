@@ -676,3 +676,20 @@ safe cold/reload front initialization and explicitly opt-in
 native AtlasOS ROM, wire only successful executor publication,
 desktop demo and further window/compositor API. C/Jack target
 bindings remain planned; do not report them as compilers.
+
+M7b2-NATIVE-GFX-BOOT-CANDIDATE: isolated ownership init, warm reload
+fixture and explicit --graphics-api shell linker added. Assembled
+instruction-model acceptance and old ROM byte compatibility PASS.
+Complete warm reload RTL, actual language executor and full
+AtlasFS/IRQ/graphics co-simulation, then compact desktop demo and
+text drawing primitives before board fit and C/Jack binding claims.
+
+M5-ATLAS-C-0.1: PC C subset parser and shared ATX2 codegen/console/
+graphics-reference intrinsic binding implemented; byte parity
+with BASIC/Python. Next after actual kernel graphics acceptance:
+desktop demo and text drawing, expand grammar/Jack binding as
+independent software milestones. Full C89 compiler, pointers,
+arrays, functions, loops and on-machine tooling remain open.
+Native ownership reload and staged-language actual RTL gates
+passed. The remaining independent shell/AtlasFS/timer IRQ
+co-simulation is the next release gate; then desktop text/UI.

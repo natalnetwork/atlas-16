@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Real Atlas top + full profile + capability controller + guarded
 // synthetic native DDR model. No physical HPS memory.
-module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, MODE_PROFILE=0, INTEGRATED_NATIVE=0, FONT_FILE="atlas_text8x14.hex");
+module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, MODE_PROFILE=0, INTEGRATED_NATIVE=0, GFX_PROFILE=0, FONT_FILE="atlas_text8x14.hex");
  reg clk=0;always #10 clk=~clk;
  reg integrated_pix=0;always #6.7340067 integrated_pix=~integrated_pix;
  reg port_rst=1;wire [4:0] host_addr;wire [31:0] host_wdata,host_rdata;wire host_write,host_read;
@@ -119,6 +119,11 @@ module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, MODE_PROFILE=0, INTEGR
  wire [26:0] av_address;wire [7:0] av_burstcount;wire av_read,av_write;wire [255:0] av_writedata;wire [31:0] av_byteenable;
  reg [255:0] av_readdata=0,delayed=0;reg av_readdatavalid=0,pending=0;integer cycles=0,native_writes=0,native_reads=0,checks=0,retired=0,real_video_beats=0,green_lines=0;
  wire av_waitrequest=(cycles%5==1);reg [15:0] words[0:8191];
+ localparam GFX_A_LINE=27'h0404000,GFX_SPAN=204960;
+ reg [15:0] gfx_words[0:(GFX_PROFILE?GFX_SPAN:1)-1];
+ reg gfx_patch_seen[0:(GFX_PROFILE?GFX_SPAN:1)-1];
+ integer gfx_clear=0,gfx_patch=0,gfx_timer_irqs=0,gfx_index,gfx_row,gfx_pair,gfx_lane;
+ reg [15:0] gfx_expected;
  atlas_hps_ddr_guard guard(.clk(clk),.port_rst(port_rst),.hps_ready(hps_ready),.cfg_verified(cfg_verified),.enable_request(enable_request),.quiesce_request(quiesce_request),.cfg_base_line(cfg_base_line),.enabled(guard_enabled),.quiescent(guard_quiescent),.config_rejected(guard_config_rejected),.port_reset_active(port_reset_active),.req_valid(req_valid),.req_write(req_write),.req_ready(req_ready),.req_addr(req_addr),.req_wdata(req_wdata),.req_len(req_len),.rsp_ready(rsp_ready),.rsp_valid(rsp_valid),.rsp_error(rsp_error),.rsp_last(rsp_last),.rsp_data(rsp_data),.av_address(av_address),.av_burstcount(av_burstcount),.av_read(av_read),.av_write(av_write),.av_writedata(av_writedata),.av_byteenable(av_byteenable),.av_waitrequest(av_waitrequest),.av_readdatavalid(av_readdatavalid),.av_readdata(av_readdata));
  task ck(input logic condition,input string msg);begin checks=checks+1;if(condition!==1'b1)$fatal(1,"%s time %t",msg,$time);end endtask
  task tick;begin @(posedge clk);#1;end endtask
@@ -128,6 +133,10 @@ module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, MODE_PROFILE=0, INTEGR
  endtask
  always @(posedge clk)begin
   cycles<=cycles+1;av_readdatavalid<=0;if(dut.cpu_retire)retired<=retired+1;
+  if(GFX_PROFILE&&gfx_clear>0&&!client_hold&&!dut.hps_cpu_halt)begin
+    ck(dut.irq_ctrl.enable&&dut.irq_ctrl.mask==8'h04,"native graphics keeps trusted timer IRQ enabled");
+    if(dut.cpu_irq_accept)begin ck(dut.irq_source==2,"only native timer IRQ accepted");gfx_timer_irqs<=gfx_timer_irqs+1;end
+  end
   if(INTEGRATED_NATIVE&&dut.video_mem_rsp_valid&&dut.video_mem_rsp_ready)begin
     if(!client_hold)ck(!dut.video_mem_rsp_error,"actual native video response without error");
     real_video_beats<=real_video_beats+1;
@@ -141,10 +150,38 @@ module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, MODE_PROFILE=0, INTEGR
     if(av_read)begin
       native_reads<=native_reads+1;
       if(INTEGRATED_NATIVE&&av_address>=27'h0400200&&av_address<27'h0400000+27'd12810)green_lines<=green_lines+1;
-      for(integer j=0;j<16;j=j+1)delayed[j*16+:16]=(av_address<27'h0400200) ? words[(av_address-27'h0400000)*16+j] : (INTEGRATED_NATIVE?16'h1c1c:16'b0);
+      for(integer j=0;j<16;j=j+1)begin
+        if(GFX_PROFILE&&av_address>=GFX_A_LINE&&av_address<GFX_A_LINE+27'd12810)
+          delayed[j*16+:16]=gfx_words[(av_address-GFX_A_LINE)*16+j];
+        else delayed[j*16+:16]=(av_address<27'h0400200) ? words[(av_address-27'h0400000)*16+j] : (INTEGRATED_NATIVE?16'h1c1c:16'b0);
+      end
       pending<=1;
     end
-    else begin native_writes<=native_writes+1;ck(av_address<27'h0400200,"only bounded framebuffer write");ck($countones(av_byteenable)==2,"one native word write");for(integer j=0;j<16;j=j+1)if(av_byteenable[j*2+:2]==3)words[(av_address-27'h0400000)*16+j]<=av_writedata[j*16+:16];end
+    else begin
+      native_writes<=native_writes+1;
+      ck($countones(av_byteenable)==2,"one native word write");
+      if(GFX_PROFILE&&av_address>=GFX_A_LINE&&av_address<GFX_A_LINE+27'd12810)begin
+        ck(dut.vga_active_base!=26'h40000,"drawing only non-front A");
+        gfx_lane=-1;
+        for(integer j=0;j<16;j=j+1)if(av_byteenable[j*2+:2]==3)gfx_lane=j;
+        ck(gfx_lane>=0,"paired native word strobe");
+        gfx_index=(av_address-GFX_A_LINE)*16+gfx_lane;
+        if(gfx_clear<GFX_SPAN)begin
+          ck(gfx_index==gfx_clear,"full graphics clear in exact order");
+          gfx_expected=16'h0303;gfx_clear<=gfx_clear+1;
+        end else begin
+          gfx_row=gfx_index/427;gfx_pair=(gfx_index%427)*2;
+          ck(gfx_row>=100&&gfx_row<104&&gfx_pair<108&&gfx_pair+1>=101&&!gfx_patch_seen[gfx_index],"unique native rectangle word");
+          gfx_expected={(gfx_pair>=101&&gfx_pair<108)?8'he0:8'h03,(gfx_pair+1>=101&&gfx_pair+1<108)?8'he0:8'h03};
+          gfx_patch_seen[gfx_index]<=1;gfx_patch<=gfx_patch+1;
+        end
+        ck(av_writedata[gfx_lane*16+:16]===gfx_expected,"independent RGB332 word oracle");
+        gfx_words[gfx_index]<=av_writedata[gfx_lane*16+:16];
+      end else begin
+        ck(av_address<27'h0400200,"only bounded reset framebuffer write");
+        for(integer j=0;j<16;j=j+1)if(av_byteenable[j*2+:2]==3)words[(av_address-27'h0400000)*16+j]<=av_writedata[j*16+:16];
+      end
+    end
    end
   end
  end
@@ -177,6 +214,7 @@ module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, MODE_PROFILE=0, INTEGR
  integer rc;
  initial begin
   for(integer j=0;j<8192;j=j+1)words[j]=16'hf00d;
+  if(GFX_PROFILE)for(integer j=0;j<GFX_SPAN;j=j+1)begin gfx_words[j]=16'hdead;gfx_patch_seen[j]=0;end
   for(integer j=0;j<16384;j=j+1)dut.ram_inst.ram[j]=16'hf00d;
   repeat(4)tick();@(negedge clk);port_rst=0;repeat(8)tick();
   rc=$fscanf(32'h80000000,"%h %h %h",op,index,data);
@@ -201,7 +239,11 @@ module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, MODE_PROFILE=0, INTEGR
         ck(MODE_PROFILE!=0&&!mode_busy&&!mode_reject&&mode_active==index[0],"actual mode acknowledged");
         if(index==1)begin
           wait(native_h==100&&native_v==100);#0.001;
-          ck(display_de&&!display_hs&&!display_vs&&display_rgb===24'h00ff00,"actual selected 854 graphics pixel");
+          if(GFX_PROFILE)begin
+            ck(display_de&&!display_hs&&!display_vs&&display_rgb===24'h0000ff&&dut.vga_active_base===26'h40000,"actual compiled blue framebuffer pixel");
+            wait(native_h==158&&native_v==151);#0.001;
+            ck(display_de&&!display_hs&&!display_vs&&display_rgb===24'hff0000&&!dut.vga_scanout_underflow,"actual compiled red rectangle pixel");
+          end else ck(display_de&&!display_hs&&!display_vs&&display_rgb===24'h00ff00,"actual selected 854 graphics pixel");
         end
         if(INTEGRATED_NATIVE&&index==1)ck(real_video_beats>0&&green_lines>0&&!dut.vga_scanout_underflow,
           "actual guarded native video and no underflow");
@@ -212,6 +254,11 @@ module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, MODE_PROFILE=0, INTEGR
           2:begin repeat(10)tick();result=32'(client_hold&&guard_quiescent&&client_drained&&!guard_enabled);end
           default:$fatal(1,"native observation");
       endcase end
+      11:begin ck(GFX_PROFILE&&INTEGRATED_NATIVE,"graphics oracle observation");
+        case(index)
+          0:result=gfx_clear;1:result=gfx_patch;2:result=gfx_timer_irqs;
+          default:$fatal(1,"graphics observation");
+        endcase end
       default:$fatal(1,"invalid operation");
     endcase
     $display("R %08h",result);$fflush();rc=$fscanf(32'h80000000,"%h %h %h",op,index,data);

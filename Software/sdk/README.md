@@ -45,24 +45,36 @@ three existing native queries; ABIVERSION() and CAPABILITIES() are
 aliases. See the repository Spec/atlas_basic_01.md for the grammar.
 No loops, procedures, numeric PRINT, editor or on-machine compiler yet.
 
-## Planned Atlas C and Jack compiler bindings
+## Atlas C 0.1 cross-compiler and planned Jack bindings
 
-The atlasos.h declarations define the target intrinsic signatures.
-They do not yet link against a native compiler runtime. An eventual
-Atlas C example is:
+Atlas C 0.1 is a real, deliberately bounded modern-host C subset.
+It is not yet full ANSI C, a standard-library implementation, or an
+on-machine development environment. Install the optional local parser:
+
+    python3 -m pip install -r requirements-c.txt
+    python3 atlas_c.py HELLO.c HELLO.ATX
+
+The compiler parses int main(void), initialized scalar 16-bit locals,
+assignment, +/-, return and allowed API calls, as data with pycparser.
+It never runs C on the host, invokes a C preprocessor, reads arbitrary
+headers or evaluates user code. Only the two local AtlasOS include
+contracts are recognized. C word arithmetic has explicitly documented
+modular semantics. No pointers, loops, arrays, functions or strings yet.
 
     #include "atlasos.h"
     int main(void) {
-        const char *s = "HELLO ATLAS16\n";
-        while (*s) atlasos_putc(*s++);
-        return 41 + atlasos_version();
+        int result = 41 + atlasos_version();
+        atlasos_putc('A');
+        atlasos_putc(10);
+        return result;
     }
 
-Jack's future AtlasOS class will map version(), abiVersion(),
-capabilities(), and putChar(c) to the same SYS service IDs. The
-existing Jack compiler and old native examples do not implement
-these new intrinsics yet. Atlas BASIC and AtlasPython are the first
-working source-language clients; C and Jack mappings remain targets.
+The output is the same ATX2 form as AtlasPython and Atlas BASIC.
+The reference interpreter returns 42 and prints A followed by LF.
+For Jack, the new API intrinsic binding remains planned:
+AtlasOS.version(), AtlasOS.abiVersion(), AtlasOS.capabilities(),
+AtlasOS.putChar(c) target the same SYS service IDs. The existing Jack
+compiler and old native examples do not implement these intrinsics yet.
 
 ### Experimental graphics reference profile (not the normal ROM)
 
@@ -73,18 +85,22 @@ graphics reference and stage test, not on the current hardware ROM:
 
     python3 atlas_python.py GFXDEMO.py demo-python.atx --graphics-reference
     python3 atlas_basic.py GFXDEMO.BAS demo-basic.atx --graphics-reference
+    python3 atlas_c.py GFXDEMO.c demo-c.atx --graphics-reference
     cmp demo-python.atx demo-basic.atx
+    cmp demo-python.atx demo-c.atx
 
 The reference interpreter returns typed queued rectangles only after
 a successful HALT and PRESENT seal, with no host/device effects.
-The test-only guest ATX stage implements identical behavior in
-Hack assembly. The trusted executor is a separate experimental
-path through real FILL/presentation routines. PC compilation is
-not an Atlas16-native Python/BASIC interpreter.
+The test guest ATX stage and trusted executor implement identical
+behavior in Hack assembly; actual full native core test passed
+12,103,504 checks, full clear and patch, and real modeled pixels.
+The opt-in --graphics-api ROM is an experimental kernel linkage;
+normal boot artifacts and physical board remain separately qualified.
+PC compilation is not an on-machine compiler or interpreter.
 
-Proposed C declarations/constants are in atlasos_graphics_draft.h;
-Jack target calls are AtlasOS.gfxWidth(), AtlasOS.gfxHeight(),
+Atlas C now uses the declarations in atlasos_graphics_draft.h in its
+explicit graphics-reference profile; Jack target calls are AtlasOS.gfxWidth(), AtlasOS.gfxHeight(),
 AtlasOS.gfxClear(color), AtlasOS.fillRect(x,y,w,h,color),
-AtlasOS.present(). Neither compiler binding is implemented yet.
+AtlasOS.present(). The Jack compiler binding remains a target, not implemented yet.
 See ../../Spec/atlas_os_graphics_api_draft.md for precise ABI and
 bounds.

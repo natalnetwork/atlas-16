@@ -8306,12 +8306,145 @@ Die [vertrauenswürdige Ausführung](../Software/os/graphics_native_execute.asm)
 verwendet dagegen die FILL- und PRESENT-Routinen und
 wurde im Instruktionsmodell inklusive Fehlerverwerfung geprüft.
 
-Für Atlas C sind die [geplanten Deklarationen](../Software/sdk/atlasos_graphics_draft.h)
-angelegt, und in Jack sollen `AtlasOS.gfxClear`,
-`AtlasOS.fillRect` und `AtlasOS.present` dieselben
-Aufrufe erzeugen. Die beiden Compilerbindungen sind
-noch nicht implementiert. Die vollständige Board- und
-Boot-ROM-Integration bleiben eigene Abnahmeschritte.
+Im vollständigen nativen Kern wurden anschließend 12.103.504
+Prüfungen ausgeführt: 204.960 Wörter Hintergrund, 16 Patch-Wörter,
+95.660 DDR-Leseanforderungen und 1.478.559 Video-Wortantworten.
+Eine fehlerhafte Warteschlange wurde ohne Bildaufbau verworfen;
+beim gültigen Auftrag erschienen die erwarteten blauen und
+roten Pixel im RTL-Modell. Das ist noch kein physischer HDMI-Test.
+
+[Atlas C 0.1](../Software/sdk/atlas_c.py) akzeptiert nun dieselben
+[Grafik-Intrinsics](../Software/sdk/atlasos_graphics_draft.h)
+im ausdrücklichen Referenzprofil. Die C-Beispieldatei
+[GFXDEMO.c](../Software/sdk/GFXDEMO.c) erzeugt exakt dieselben
+35 ATX2-Instruktionen und dieselbe Datei wie BASIC und Python.
+In Jack sollen `AtlasOS.gfxClear`, `AtlasOS.fillRect` und
+`AtlasOS.present` dieselben Aufrufe erzeugen; diese
+Compilerbindung ist noch nicht implementiert. Die
+vollständige Board- und Boot-ROM-Abnahme bleibt getrennt.
+
+### 17.8.4 Warum ein CPU-Neustart noch kein Grafik-Neustart ist
+
+Die CPU lebt auf einer anderen Reset-Domäne als der Bildschirm.
+Beim Laden einer neuen ROM-Version hält das HPS den Hack+-Kern an;
+die VGA-Konfiguration, die physische Rasterzeit und die bereits
+angenommenen Speichertransfers laufen jedoch weiter. Der native
+[Quellenwähler](../Hardware/experimental/atlas_720_shared_display.sv)
+fordert beim CPU-Halt automatisch TEXT an, aber der Hintergrund-
+Framebuffer kann weiterhin auf Fläche A oder B zeigen. Auch wenn
+RAM-Wort 13722 zufällig null enthält, folgt daraus nicht, dass
+Fläche A frei ist. Das ist ein Beispiel dafür, warum eine
+Hardwarequittierung von einer Softwarevariable zu unterscheiden ist.
+
+Der experimentelle [Initialisierungstreiber](../Software/os/graphics_native_init.asm)
+markiert den Bildspeicher zunächst als unbekannt. Er benutzt
+denselben begrenzten Wartehelfer wie PRESENT, ohne auch nur ein
+Pixel zu schreiben.
+
+```mermaid
+flowchart TD
+  R["CPU-ROM-Neustart"] --> Q["Front unbekannt; Quarantäne"]
+  Q --> M["MODE TEXT quittiert"]
+  M --> I["Alter Blitter und VGA-Commit idle"]
+  I --> C["VGA RGB332 Basis 0 commit"]
+  C --> V["ACK plus zwei VBlank-Ereignisse"]
+  V --> T{"TEXT noch bestätigt?"}
+  T -->|ja| B["Front=Reset; A/B frei"]
+  T -->|nein| F["Quarantäne bleibt"]
+  Q -. "Fehler / Timeout" .-> F
+  C -. "Fehler / Timeout" .-> F
+```
+
+Der neue, ausdrücklich experimentelle ROM-Build mit
+`--graphics-api` bindet den Treiber vor der Bereitschaftsmeldung
+ein. Die Grafikfähigkeit wird nur dann angezeigt, wenn native
+Hardware und sichere Eigentümerschaft vorliegen. Quarantäne lässt
+die CPU im bestehenden Text-Kernel weiterarbeiten, aber Grafik-
+Operationen und MODE GRAPHICS scheitern kontrolliert. Die neue
+Shell-Antwort ATX GFX (Status 46) ist von einem formatfehlerhaften
+Programm (Status 20) getrennt. Die gewöhnlichen Boot-Profile bleiben
+byte-identisch.
+
+**Timer und Interrupts:** Die erste isolierte PRESENT-Routine
+forderte global abgeschaltete IRQs. Eine echte Betriebssystem-
+Anwendung soll die Zeit nicht verlieren, während sie auf den
+Blitter oder einen Bildwechsel wartet. Der experimentelle
+Shell-Adapter darf deshalb genau den installierten Timer-Handler
+`TIMER_ISR` (IRQ-Quelle 2, Maske 4) weiterlaufen lassen.
+Sein Handler ändert nur die privaten Wörter 21 und 22 sowie
+Timer-Register; die CPU muss A, D und PC präzise restaurieren.
+VBlank (Maske 8) bleibt für den Polling-Treiber reserviert.
+Ein anderer Vektor, eine andere aktive Maske oder laufender ISR
+führt vor dem Schreiben in die Rückfläche zu einem Fehler.
+Die vollständige IRQ-Abnahme erfolgt mit dem nativen RTL-Kern,
+dem DDR-Modell und einem echten ATX-Dateiaufruf.
+
+Für Studierende: Erkläre, warum das Löschen des einzelnen
+Pending-Bits 8 nicht zugleich IRQ 2 quittieren darf. Lege beim
+Start einen falschen Front-Wert in den RAM; prüfe mit
+[dem unabhängigen Instruktionsmodell](../Tools/test_atlas_native_graphics_init.py),
+dass ohne tatsächliche Quittierungen kein Besitz veröffentlicht
+wird. Die 17 Initialisierungsfälle einschließlich
+Zeitüberschreitungen wurden logisch geprüft. Ein separater
+[echter RTL-Test](../Tools/test_atlas_native_graphics_init_rtl.py)
+lud bei laufendem alten Bildspeicher A über HPS ein anderes ROM
+in die angehaltene CPU. Der alte A-Reader war beim Wechsel noch
+aktiv. Anschließend wurden TEXT und Basis null nach vier
+VBlank-Ereignissen bestätigt; der alte Reader lieferte danach
+keine weiteren A-Leseanforderungen. 9.702.665 Prüfungen,
+119.340 DDR-Leseanforderungen und 1.844.640 Video-Wortantworten
+bei insgesamt neun VBlanks, ohne einen externen Schreibzugriff,
+bestanden. Das ist die logische Abnahme der Besitzinitialisierung,
+nicht des physischen FPGA-Takts.
+
+Der [ROM-Orakeltest](../Tools/test_atlas_native_graphics_rom.py)
+prüft zusätzlich den Aufrufpfad, alte ROM-Hashes, Fehlerantworten
+und verzögerte Ausgabe. Die vollständige AtlasFS-/Timer-IRQ-
+Integration und physische Hardwareabnahme bleiben eigene Ziele.
+
+### 17.8.5 Atlas C: von C-Syntax zu ATX2
+
+Der erste [C-Frontend-Entwurf](../Spec/atlas_c_01.md) ist
+ein funktionierender, bewusst kleiner Crosscompiler. Auf dem PC
+analysiert pycparser die C-Syntax und erzeugt einen abstrakten
+Syntaxbaum. Der Atlas-Compiler akzeptiert ausschließlich die
+definierte Teilmenge, weist lokalen Variablen Speicherplätze
+zu und ruft für den Codegenerator denselben ATX2-Emitter auf
+wie die beiden anderen Sprachen. Es gibt dabei keine Ausführung
+des C-Programms auf dem PC, keine beliebigen Include-Dateien
+und keinen Host-Präprozessor. Die beiden bekannten Header sind
+Deklarationen der AtlasOS-Aufrufe.
+
+```c
+#include "atlasos.h"
+int main(void) {
+    int result = 41 + atlasos_version();
+    atlasos_putc('A');
+    atlasos_putc(10);
+    return result;
+}
+```
+
+Die beiden Aufrufe geben A und einen Zeilenumbruch aus. Der
+Rückgabewert ist 42. Der native Interpreter sieht keine C-Syntax,
+sondern Stackmaschinenbefehle: SYS 2 fragt die Betriebssystem-
+Version ab, ADD addiert 41, STORE schreibt den lokalen Slot,
+SYS 4 gibt ein Zeichen aus und HALT schließt mit einem
+Rückgabewort ab. Die Werte sind im Atlas-Dialekt 16 Bit breit;
+Addition und Subtraktion laufen modulo 65.536 über. Das ist
+eine bewusst definierte Teilmenge, kein Anspruch auf vollständige
+ANSI-C-Semantik, insbesondere nicht bei vorzeichenbehaftetem
+Überlauf.
+
+Auf dem modernen PC: Installiere optional pycparser 3.00 aus
+der [Anforderungsliste](../Software/sdk/requirements-c.txt) und
+übersetze die [Beispieldatei](../Software/sdk/HELLO.c). Der
+[Test](../Tools/test_atlas_c.py) prüft die tatsächlichen
+API-Ergebnisse, identischen Code für alle drei Sprachen,
+Grenzen und die Ablehnung nicht unterstützter Syntax.
+Zeiger, Arrays, Schleifen, Funktionen, Strings und eine
+Standardbibliothek sind spätere Compiler-Meilensteine.
+Ein eigener Compiler direkt auf dem Atlas bleibt ebenfalls offen.
 
 ## 17.9 Ein eigener Textmodus wie bei den klassischen Heimcomputern
 

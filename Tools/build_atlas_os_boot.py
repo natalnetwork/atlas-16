@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False):
+    if graphics_api:display720=True
     if display720:text854=True
     if text854:shell_run=True;api=True
     program = program or shell_run or api
@@ -61,6 +62,8 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                          "D=M", "@R11", "D=D-M", "@FAIL", "D;JNE"])
     commands += ["@R11", "M=0"]
     source = (ROOT / "Software/os/boot.asm.in").read_text().replace("{{BANNER_ASM}}", "\n".join(commands))
+    if graphics_api:
+        source=source.replace("(BANNER)\n","(BANNER)\n@GFX_BOOT_DONE\nD=A\n@13745\nM=D\n@GFX_NATIVE_INIT\n0;JMP\n(GFX_BOOT_DONE)\n",1)
     source = source.replace("{{AFTER_READY}}", "@KERNEL_START\n0;JMP" if services else "")
     source = source.replace("{{SERVICES_ASM}}", (ROOT / "Software/os/services.asm").read_text() if services else "")
     source = source.replace("{{SERVICE_NEXT}}", "SECTOR_STEP" if storage else "KEY_POLL")
@@ -185,7 +188,11 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         shell_source=shell_source.replace("{{SHELL_MATCHERS}}","\n".join(matcher)).replace("{{SHELL_RESPONSES}}",response_code)
         shell_source=shell_source.replace("{{SHELL_FS_DISPATCH}}","\n".join(fs_dispatch)).replace("{{SHELL_QUEUE_LIMIT}}",str(queue_limit))
         source += "\n"+shell_source
-        if display720:source += "\n"+(ROOT/"Software/os/shell_mode720.asm").read_text()
+        if display720:
+            mode_source=(ROOT/"Software/os/shell_mode720.asm").read_text()
+            if graphics_api:
+                mode_source=mode_source.replace("(SHELL_MODE_GRAPHICS)\n","(SHELL_MODE_GRAPHICS)\n@13747\nD=M\n@SHELL_MODE_ERROR\nD;JNE\n@13722\nD=M\n@SHELL_MODE_ERROR\nD;JLT\n@2\nD=D-A\n@SHELL_MODE_ERROR\nD;JGT\n",1)
+            source += "\n"+mode_source
         if shell_fs:
             high=["@242","M=0"]
             for bit in range(8,16):
@@ -228,6 +235,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         run_responses=responses((("RUN_BAD_FORMAT",20,"ATX FORMAT"),("RUN_BAD_STACK",21,"ATX STACK"),
                                  ("RUN_BAD_PC",22,"ATX PC"),("RUN_BAD_BUDGET",23,"ATX BUDGET"),
                                  ("RUN_BAD_OUTPUT",24,"ATX OUTPUT"),("RUN_USAGE_TEXT",11,"RUN NAME")))
+        if graphics_api:run_responses += "\n"+responses((("RUN_BAD_GRAPHICS",46,"ATX GFX"),))
         # Begin status on a fresh line after the input or program output.
         success_queue=[]
         for i,ch in enumerate("\nRUN OK 0x0000\nATLAS> "):
@@ -245,10 +253,21 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             decimal=f"RUN_DIGIT_DECIMAL_{nib}";done=f"RUN_DIGIT_DONE_{nib}"
             digits += ["@9667","D=M","@10","D=D-A",f"@{decimal}","D;JLT","@9667","D=M","@55","D=D+A",f"@{done}","0;JMP",f"({decimal})","@9667","D=M","@48","D=D+A",f"({done})",f"@{202+nib}","M=D"]
         run_source=(ROOT / "Software/os/shell_run.asm").read_text()
+        if graphics_api:
+            old="(SHELL_RUN_RETURN)\n"
+            if run_source.count(old)!=1:raise ValueError("graphics shell return anchor drift")
+            run_source=run_source.replace(old,old+"@GFX_SHELL_DISPATCH\n0;JMP\n(GFX_SHELL_RESUME)\n@9217\nD=M\n@7\nD=D-A\n@SHELL_RUN_BAD_GRAPHICS\nD;JEQ\n",1)
         source += "\n"+run_source.replace("{{RUN_RESPONSES}}",run_responses).replace("{{RUN_SUCCESS_QUEUE}}","\n".join(success_queue+digits))
     if program:
         interpreter=(ROOT / "Software/os/atx.asm").read_text()
-        if api:
+        if graphics_api:
+            from atlas_api_rom import enable_native_graphics_stage,allow_trusted_timer_present
+            interpreter=enable_native_graphics_stage(interpreter,(ROOT/"Software/os/atx_graphics_stage.asm").read_text())
+            driver=(ROOT/"Software/os/graphics_native_present.asm").read_text()
+            source += "\n"+allow_trusted_timer_present(driver)
+            for name in ("graphics_native_clip.asm","graphics_native_fill.asm","graphics_native_init.asm","graphics_native_execute.asm","graphics_native_shell.asm"):
+                source += "\n"+(ROOT/"Software/os"/name).read_text()
+        elif api:
             from atlas_api_rom import enable_api
             interpreter=enable_api(interpreter,(ROOT / "Software/os/atx_api.asm").read_text())
         source += "\n" + interpreter
@@ -283,5 +302,6 @@ if __name__ == "__main__":
     cli.add_argument("--api",action="store_true",help="opt-in ATX2 SYS API (with --shell-run for RUN)")
     cli.add_argument("--display720",action="store_true",help="experimental MODE command and source-selection aperture, implies --text854")
     cli.add_argument("--text854",action="store_true",help="experimental native text-plane console, implies --api --shell-run, requires text MMIO")
+    cli.add_argument("--graphics-api",action="store_true",help="EXPERIMENTAL opt-in ownership and staged native graphics API; implies --display720")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api), sort_keys=True))

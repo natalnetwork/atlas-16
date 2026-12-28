@@ -2975,3 +2975,54 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
 - PDF 220 pages, 259 bookmarks, 425 links, 79 rendered diagrams,
   all text blocks within page bounds; changed pages visually
   inspected. SHA256 976c77363463fbec8c5defb9211f533998fc9bfe851bbd05be5ddc7882f99d70.
+
+- RED no native init routine; GREEN 17 actual assembled guest init
+  cases, max 3,408,163 retired instructions (intentional timeout).
+  Old surface A/B/reset, old request busy, unsupported IRQ/ISR,
+  wrong/rejected MODE, VGA rejection, old/current busy and lost
+  VBlank budgets, final TEXT readback, no framebuffer write.
+- RED missing graphics_api build keyword; GREEN actual 11,881-word
+  assembled ROM with four precise old ROM SHA256 baselines checked,
+  three boot hook conditions, dynamic capability/geometry, native
+  staged successful A/B, malformed/unavailable/IRQ/error discard,
+  deferred output, MODE GRAPHICS quarantine preflight. Host model,
+  not real IRQ timing. Existing API/VM/SDK/Python/BASIC regressions
+  4+9+3+3+7 test methods, MODE 15, RUN 16, executor and PRESENT19,
+  init17 plus opt-in ROM oracle passed together.
+- Real C/RTL graphics-only fixture added, with actual guarded
+  complete 204,960 word clear/16 patch word oracle, actual pixel
+  checks, timer IRQ monitor and AtlasFS RUN bad/good plus MODE TEXT.
+  Compile check and C -Werror compilation passed; full execution
+  acceptance not yet asserted.
+- Actual full native graphics API test finished exit 0:
+  12,103,504 checks; malformed batch rejected, 204,960 ordered
+  clear writes, 16 exact patch writes, 95,660 native reads,
+  1,478,559 real video words and 8 VBlanks, expected RGB pixels
+  and protected revoke. Test-only assembled ATX stage/executor
+  wrapper, not the complete shell ROM or physical timing.
+- Atlas C 0.1 RED missing compiler import; GREEN five test
+  methods, bounded syntax/rejections, API values and no-overwrite.
+  CLI output for C/BASIC/Python GFXDEMO byte-identical ATX2
+  35 instructions, SHA256 c343d0a1543f2bcc81f46af48b935b8d09b65fc6bd6341eb89d8cc5c4c0fb9c6.
+  Existing graphics/API/Python/BASIC 4+3+3+7 methods re-run PASS.
+- Actual warm ROM replacement exit 0: 9,702,665 checks, 119,340
+  DDR reads (66,300 A / 53,040 reset), 1,844,640 video words,
+  9 VBlanks. HPS loader halts CPU and replaces ROM while
+  previous A config remains live; init confirms TEXT/base
+  zero across 4 VBlanks, old A reads retire, no DDR writes;
+  protected revoke PASS. Simulated DDR not physical board.
+- Both C examples also pass host C99 -pedantic -Werror syntax
+  checking, without linking/executing host code.
+- Integrated native normal 10,055-word AtlasOS files-only run
+  exit 0: MOUNT result6, TYPE result7, RUN result19/value42,
+  DIR result16, 6 completed sectors; native 720p glyph pixels,
+  595,237 checks, 534,064 reads, 33,356 writes, 2,262,009 actual
+  native video word responses, 140,030 modeled green native lines.
+  Read-only image SHA unchanged, protected revoke PASS.
+- Current default full C lifecycle fixture regression re-run exit 0:
+  80,250 checks, 78,674 reads, 1,414 writes, immutable image PASS.
+- Updated PDF: 222 pages, 261 bookmarks, 436 links, 80 rendered
+  Mermaid diagrams; 344 local links, 80 external link occurrences,
+  189 balanced fences, 102 tables; all text blocks within page
+  boundaries, all page overviews and pages 173–175 inspected.
+  SHA256 624ab2c7a9a59dc396eabb7b66d78bd86340e7b1c5061a745393d2cfa692c5d6.

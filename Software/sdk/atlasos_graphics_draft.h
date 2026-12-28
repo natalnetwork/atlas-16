@@ -1,10 +1,10 @@
 #ifndef ATLASOS_GRAPHICS_DRAFT_H
 #define ATLASOS_GRAPHICS_DRAFT_H
 /* Atlas C target contract, experimental graphics ABI 1.1.
- * This header is not a linked host library and is not yet an implemented
- * Atlas C compiler binding. The explicit test/reference profile uses
+ * This header is not a linked host library. Atlas C 0.1 accepts it only
+ * with the experimental graphics reference profile, which uses
  * the same SYS operands as Atlas BASIC and AtlasPython. */
-#include <stdint.h>
+#include "atlasos.h"
 #define ATLASOS_GRAPHICS_ABI_DRAFT 0x0101u
 #define ATLASOS_CAP_GRAPHICS_DRAFT 0x0002u
 #define ATLASOS_SYS_GFX_WIDTH_DRAFT 5u

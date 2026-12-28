@@ -526,3 +526,20 @@ Untrusted bytecode only stages typed commands; executor consumes
 successful sealed batch before caller publication. Keep new APIs
 explicit reference/test-only until safe boot/reload initialization
 and actual core executor acceptance are complete.
+
+- CPU-only ROM reload cannot imply VGA ownership. Restore TEXT and
+  reset/scratch base zero by coherent acknowledgements and retirement,
+  never just zero RAM flags. Prior graphics can still be fetched with
+  text selected, so source acknowledgement alone cannot free a surface.
+- Opt-in native shell graphics API 1.1 admission: quarantine and
+  hardware capability checked at run time; normal ROM bytes unchanged.
+  Native shell retains timer IRQ service, strictly conditional on
+  exact mask4 and trusted TIMER_ISR vector2; no general ISR assumed.
+  VBlank remains masked, separate ACKs preserve unrelated pending bits.
+  Host instruction oracle verifies dispatch; dedicated actual RTL
+  concurrency/AtlasFS test must pass before release.
+- Atlas C 0.1 is a bounded crosscompiler subset using a pinned
+  optionally installed C syntax parser rather than pretending
+  full C89 or translating arbitrary C into Python. Same ATX2
+  emitter and explicit graphics profile; strict unsupported
+  syntax errors, no arbitrary header access or execution.

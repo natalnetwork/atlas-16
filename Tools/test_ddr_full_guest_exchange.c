@@ -7,7 +7,7 @@
 #include <string.h>
 #include "../Software/tools/atlas_ddr_exchange.h"
 static unsigned checks,reads,writes,sectors;
-static bool text854,native720,mode720,integrated_native,mode_only,files_only;
+static bool text854,native720,mode720,integrated_native,mode_only,files_only,graphics_only;
 #define CHECK(x) do{++checks;if(!(x)){fprintf(stderr,"FAIL native exchange line %d: %s\n",__LINE__,#x);exit(1);}}while(0)
 static uint32_t tx(unsigned op,unsigned index,uint32_t value){
     printf("%x %x %x\n",op,index,value);fflush(stdout);
@@ -56,11 +56,12 @@ static void command(atlas_ddr_exchange *e,const char *s,unsigned count,unsigned 
     for(const char *p=s;*p;++p)key(e,(unsigned char)*p);
     key(e,128);
     unsigned i=0;
-    for(;i<3000;++i){
+    const unsigned limit=graphics_only?15000u:3000u;
+    for(;i<limit;++i){
         pump(e,1000);
         if(ram(155)==1&&ram(187)==count&&ram(146)==0&&ram(147)!=1)break;
     }
-    CHECK(i<3000);CHECK(ram(188)==outcome);CHECK(ram(157)==0&&ram(158)==0);
+    CHECK(i<limit);CHECK(ram(188)==outcome);CHECK(ram(157)==0&&ram(158)==0);
     if(text854)published(e);
     fprintf(stderr,"native command %s: result %u, completed sectors %u\n",s,outcome,sectors);
 }
@@ -81,11 +82,13 @@ int main(int argc,char **argv){
         else if(strcmp(argv[arg],"--integrated-native")==0&&!integrated_native)integrated_native=true;
         else if(strcmp(argv[arg],"--mode-only")==0&&!mode_only)mode_only=true;
         else if(strcmp(argv[arg],"--files-only")==0&&!files_only)files_only=true;
+        else if(strcmp(argv[arg],"--graphics-only")==0&&!graphics_only)graphics_only=true;
         else CHECK(false);
     }
     CHECK(!integrated_native||(native720&&mode720));
     CHECK(!(mode_only&&files_only)&&(!(mode_only||files_only)||integrated_native));
     CHECK(!mode_only||!catalog);
+    CHECK(!graphics_only||(integrated_native&&!mode_only&&!files_only&&!catalog));
     const char *program_text=argc>=5?argv[4]:"PC EXCHANGE DEMO";
     static uint16_t rom[32768],font[768];unsigned n=0,v;
     FILE *f=fopen(argv[1],"r");CHECK(f);
@@ -103,8 +106,10 @@ int main(int argc,char **argv){
     fprintf(stderr,"loaded %u native AtlasOS instructions\n",n);
     atlas_ddr_exchange e=ATLAS_DDR_EXCHANGE_INIT;
     unsigned i=0;
-    for(;i<1000&&ram(155)!=1;++i)tick(1000);
-    CHECK(i<1000&&ram(16)==0x1601&&ram(20)==2);
+    const unsigned boot_limit=graphics_only?15000u:1000u;
+    for(;i<boot_limit&&ram(155)!=1;++i)tick(1000);
+    CHECK(i<boot_limit&&ram(16)==0x1601&&ram(20)==2);
+    if(graphics_only)CHECK(ram(13722)==2&&ram(13747)==0&&ram(13746)==0&&tx(9,0,0)==0x8000);
     CHECK(atlas_ddr_exchange_arm(&e,&g,argv[2],0x7e1420u)==ATLAS_SERVICE_ARMED);
     if(catalog){
         // Test harness only: publish the next immutable version after the
@@ -113,7 +118,31 @@ int main(int argc,char **argv){
         unsigned acknowledged;CHECK(scanf("%u",&acknowledged)==1&&acknowledged==1);
     }
     if(text854){published(&e);cell_text(0,0,"ATLAS16");cell_text(1,0,"ATLAS> ");}else text(0,0,"ATLAS> ",font);
-    if(mode_only){
+    if(graphics_only){
+        command(&e,"MOUNT",1,6);CHECK(ram(189)==1&&ram(245)==2);
+        command(&e,"RUN BAD.ATX",2,46);
+        CHECK(ram(9217)==7&&ram(9218)==0&&ram(9219)==0&&ram(13963)==0);
+        CHECK(tx(11,0,0)==0&&tx(11,1,0)==0&&tx(9,0,0)==0x8000);
+        command(&e,"RUN HELLO.ATX",3,19);
+        CHECK(ram(9217)==1&&ram(9218)==42&&ram(9219)==12);
+        CHECK(ram(13722)==0&&ram(13747)==0&&ram(13963)==0&&ram(13744)==0);
+        CHECK(tx(11,0,0)==204960u&&tx(11,1,0)==16u&&tx(11,2,0)>0);
+        CHECK(tx(9,1,0)==0x8004);
+        command(&e,"MODE TEXT",4,40);CHECK(tx(9,0,0)==0x8000);
+        // Hidden console output already published, then displayed on MODE TEXT.
+        bool saw_graphics=false,saw_return=false,saw_fault=false;
+        const char *messages[3]={"GRAPHICS OK","RUN OK 0x002A","ATX GFX"};
+        bool *found[3]={&saw_graphics,&saw_return,&saw_fault};
+        for(unsigned row=0;row<34u;++row)
+            for(unsigned m=0;m<3u;++m){
+                bool equal=true;
+                for(unsigned col=0;messages[m][col];++col)
+                    if(tx(6,row*106+col,0)!=(0x1e00u|(unsigned char)messages[m][col])){equal=false;break;}
+                if(equal)*found[m]=true;
+            }
+        CHECK(saw_graphics&&saw_return&&saw_fault);
+        fprintf(stderr,"PASS native graphics shell: exact full clear and patch, IRQs=%u, visible graphics and restored text\n",tx(11,2,0));
+    }else if(mode_only){
         command(&e,"MODE",1,40);CHECK(tx(9,0,0)==0x8000);
         command(&e,"mode graphics",2,41);CHECK(tx(9,1,0)==0x8004);
         command(&e,"MODE",3,41);CHECK(tx(9,1,0)==0x8004);
@@ -149,6 +178,6 @@ int main(int argc,char **argv){
     unsigned old=writes;
     CHECK(atlas_ddr_exchange_poll(&e)==ATLAS_SERVICE_LINK_ERROR&&atlas_ddr_exchange_key(&e,65)!=0&&writes==old);
     atlas_ddr_exchange_close(&e);
-    fprintf(stderr,"PASS real native AtlasOS %s through ordered C HPS exchange service: %u checks, %u reads %u writes %u sectors\n",mode_only?"MODE and native graphics":files_only?"MOUNT TYPE RUN 42 DIR and native glyphs":"MOUNT TYPE RUN 42 and framebuffer glyphs",checks,reads,writes,sectors);
+    fprintf(stderr,"PASS real native AtlasOS %s through ordered C HPS exchange service: %u checks, %u reads %u writes %u sectors\n",graphics_only?"AtlasFS RUN graphics and timer IRQs":mode_only?"MODE and native graphics":files_only?"MOUNT TYPE RUN 42 DIR and native glyphs":"MOUNT TYPE RUN 42 and framebuffer glyphs",checks,reads,writes,sectors);
     return 0;
 }

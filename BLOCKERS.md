@@ -609,3 +609,21 @@ Native FILL/PRESENT and MODE-only co-simulation gates are
 resolved. Full graphics language executor RTL, native files-only
 regression, safe boot initialization and ROM linkage, board
 Quartus fit/HDMI/audio acceptance remain separate open gates.
+
+M7b2: explicit experimental native graphics ROM now assembles and
+passes instruction-model tests. No default boot change. Warm reload
+actual RTL, actual full language batch and full AtlasFS C/RTL
+graphics-only test including precise Timer ISR remain independent
+acceptance gates. Do not distribute or program an unfit image.
+Actual isolated language-to-native-graphics executor gate is resolved
+(exit 0, 12,103,504 checks). Full boot/shell/AtlasFS/IRQ and actual
+warm reload result remain independent. Atlas C syntax subset exists
+but full ISO C semantics, native execution environment and Jack API
+compiler are not implemented.
+Warm CPU-only ROM replacement ownership gate resolved (actual
+native guarded RTL, 9,702,665 checks). Full graphics shell
+AtlasFS/Timer IRQ integration and physical fit remain open.
+Normal native OS files-only regression resolved (595,237 checks,
+MOUNT/TYPE/RUN42/DIR/native glyphs) in addition to earlier separate
+MODE-only run. Candidate graphics ROM's actual AtlasFS/IRQ integration
+and physical hardware acceptance remain separate.

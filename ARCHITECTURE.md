@@ -767,3 +767,21 @@ queues 32 typed drawing records without MMIO, commits metadata
 only on valid HALT; future shell defers result until trusted
 executor completes. Actual queue stage verified real CPU RTL.
 No new hardware MMIO or application raw pointer; boot linkage pending.
+
+M7b2 graphics ownership bootstrap: VGA config/scanout are board-clock
+state and do not reset when HPS halts/reloads the CPU. The native source
+selector automatically requests TEXT during hold, but the old graphics
+base and read pipeline persist. Trusted init quarantines first, confirms
+TEXT, waits old writer/commit idle, commits RGB332 base zero, observes
+two distinct post-ACK VBlanks and verifies TEXT again before declaring
+both A/B available. It writes no framebuffer. Candidate explicit
+--graphics-api boot linkage executes this before ready; default profiles
+remain byte-identical. Graphics stage reports runtime ownership and
+valid native capability, RUN publication waits for trusted executor.
+Only the exact installed timer mask/vector is permitted while foreground
+graphics runs; VBlank is masked for independent foreground polling.
+The actual concurrent timer/DDR/AtlasFS integration is a separate test.
+Atlas C 0.1 frontend parses one C main(void) AST (pycparser,
+modern host) and emits the same 16-bit ATX2 ISA/SYS as BASIC
+and Python. No host execution, preprocessor, file or pointer
+access. Graphics profile explicitly opt-in; code parity verified.

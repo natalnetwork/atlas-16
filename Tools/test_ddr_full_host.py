@@ -4,7 +4,8 @@ from pathlib import Path
 import tempfile,subprocess,argparse,sys,struct,hashlib
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');cli.add_argument('--native-text854',action='store_true');cli.add_argument('--native-text720',action='store_true');cli.add_argument('--native-mode',action='store_true');cli.add_argument('--integrated-native',action='store_true');split=cli.add_mutually_exclusive_group();split.add_argument('--mode-only',action='store_true');split.add_argument('--files-only',action='store_true');cli.add_argument('--native-catalog',action='store_true');cli.add_argument('--native-basic',action='store_true');args=cli.parse_args();
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');cli.add_argument('--native-text854',action='store_true');cli.add_argument('--native-text720',action='store_true');cli.add_argument('--native-mode',action='store_true');cli.add_argument('--integrated-native',action='store_true');split=cli.add_mutually_exclusive_group();split.add_argument('--mode-only',action='store_true');split.add_argument('--files-only',action='store_true');split.add_argument('--graphics-only',action='store_true');cli.add_argument('--native-catalog',action='store_true');cli.add_argument('--native-basic',action='store_true');args=cli.parse_args();
+    if args.graphics_only:args.integrated_native=True
     if (args.mode_only or args.files_only) and not args.integrated_native:cli.error("split native tests require --integrated-native")
     if args.integrated_native:args.native_text720=True;args.native_mode=True
     if args.native_text854 and args.native_text720:cli.error("select one text renderer")
@@ -32,6 +33,7 @@ def main():
         if args.integrated_native:
             sources=sorted(set(sources)|set(exp.glob('atlas_*.sv')))
             text_args.append('-Ptb_ddr_full_host_cosim.INTEGRATED_NATIVE=1')
+            if args.graphics_only:text_args.append('-Ptb_ddr_full_host_cosim.GFX_PROFILE=1')
         subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012',*text_args,'-DATLAS_BEHAVIORAL_XSD_PHY' ,'-I',str(hw),'-s','tb_ddr_full_host_cosim','-o',str(exe),*map(str,sources),str(hw/'hps_extended/atlas_hps_avalon_agent.sv'),str(hw/'tb_ddr_full_host_cosim.sv')],check=True)
         rtl=subprocess.Popen([str(tool/'bin/vvp'),'-M',str(lib),str(exe)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
         sys.path.insert(0,str(ROOT/'Software/tools'))
@@ -56,12 +58,17 @@ def main():
                     from atlas_python import compile_source
                     source=ROOT/'Software/sdk/HELLO.py'
                 (folder/'HELLO.ATX').write_bytes(compile_source(source.read_text()))
+            if args.graphics_only:
+                from atlas_python import compile_source as compile_graphics
+                (folder/'HELLO.ATX').write_bytes(compile_graphics((ROOT/'Software/sdk/GFXDEMO.py').read_text(),graphics=True))
+                (folder/'BAD.ATX').write_bytes(compile_graphics('import atlasos\natlasos.gfx_clear(3)\nexit(42)',graphics=True))
+                (folder/'LETTER.TXT').unlink()
             if args.native_catalog:
                 catalog=d/'catalog';catalog.mkdir(mode=0o700)
                 first=publish_snapshot(folder,catalog);img=catalog/first['filename']
             else:
                 img=d/'native-exchange.img';snapshot_folder(folder,img)
-            build_boot(d/'native-rom',shell_run=True,api=args.native_api,text854=text_profile,display720=args.native_mode)
+            build_boot(d/'native-rom',shell_run=True,api=args.native_api,text854=text_profile,display720=args.native_mode,graphics_api=args.graphics_only)
             font=d/'font.hex';font.write_text(''.join(f'{w:04x}\n' for w in font_words()))
             command=[str(d/'test_ddr_full_guest_exchange'),str(d/'native-rom/atlas_boot.hex'),str(img),str(font)]
             if args.native_api:command.append('HELLO ATLAS16')
@@ -72,6 +79,7 @@ def main():
             if args.integrated_native:command.append('--integrated-native')
             if args.mode_only:command.append('--mode-only')
             if args.files_only:command.append('--files-only')
+            if args.graphics_only:command.append('--graphics-only')
         else:
             img=d/'exchange.img';command=[str(d/'test_ddr_full_host_cosim'),str(d/'guest.hex'),str(img)]
         digest=hashlib.sha256(img.read_bytes()).digest()

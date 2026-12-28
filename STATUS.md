@@ -1607,3 +1607,36 @@ Legacy full C lifecycle regression PASS: 80,250 checks.
 Files-only integrated rerun and native language-to-graphics full
 RTL execution remain outstanding. Graphics API is not in the
 default boot ROM.
+
+M7b2-NATIVE-GFX-BOOT-CANDIDATE: passed 17 actual assembled native
+ownership-init cases (max 3,408,163 instructions deliberate timeout).
+Added opt-in 11,881-word graphics ROM; default/legacy/API1.0/display720
+profiles byte-identical. Host model passed cold/unsupported/failed
+boot hooks, A/B RUN, fault discard, no premature console publication,
+runtime capability/dimensions, quarantine MODE guard and exact
+Timer ISR mask/vector preflight. Actual warm CPU-only reload and
+full native graphics language/file/IRQ integration tests are separate
+gates; no board/desktop release claimed.
+
+M7b-NATIVE-GFX-EXECUTOR actual complete RTL stage-to-render PASS:
+12,103,504 checks, 204,960 full clear words, 16 patch words, 95,660
+native reads, 1,478,559 video words, 8 VBlanks; malformed batch
+rejected before drawing, correct blue/red pixels, protected revoke.
+Test-only wrapper used real SDK bytecode, not full shell ROM.
+M5-ATLAS-C-0.1: bounded C syntax crosscompiler into shared
+ATX2; five test methods PASS. Three language GFXDEMO examples
+generate byte-identical 35 instructions. Not full ANSI C or an
+on-machine compiler; Jack OS API binding remains open.
+
+Native CPU-only HPS ROM replacement ownership PASS on actual
+RTL/guard: 9,702,665 checks, 119,340 DDR reads (A 66,300,
+reset 53,040), 1,844,640 video words, 9 VBlanks. Old A live
+at reload, TEXT/base zero and quarantine release confirmed,
+old A reads stopped and protected revoke; zero external writes.
+Integrated native normal ROM files-only PASS: MOUNT, TYPE LETTER.TXT,
+RUN HELLO.ATX returning 42, DIR and actual native glyphs, six
+completed read-only sectors; 595,237 C checks, 534,064 reads,
+33,356 writes, 2,262,009 native video word replies, 140,030
+modeled green lines. Revoke and immutable image checksum PASS.
+Combined with separate MODE-only PASS, normal native OS functional
+co-simulation complete; physical board still pending.

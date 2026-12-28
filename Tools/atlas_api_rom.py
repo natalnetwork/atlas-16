@@ -202,3 +202,75 @@ M=D
 @9216
 """)
     return source
+
+
+def enable_native_graphics_stage(source,extension):
+    """Opt-in native shell variant: runtime ownership gates graphics services."""
+    source=enable_graphics_stage(source,extension)
+    def replace(old,new):
+        nonlocal source
+        if source.count(old)!=1:raise ValueError("native graphics capability anchor drift")
+        source=source.replace(old,new,1)
+    def available(failure):
+        return f"""@13747
+D=M
+@{failure}
+D;JNE
+@13722
+D=M
+@{failure}
+D;JLT
+@2
+D=D-A
+@{failure}
+D;JGT
+@24709
+D=M
+@{failure}
+D;JGE
+"""
+    for name,value,unavailable in (('CAPS',3,1),('WIDTH',854,0),('HEIGHT',480,0)):
+        label='ATX_GFX_'+name
+        # HEIGHT falls through to PUSH in the stage-only source.
+        old=f"({label})\n@{value}\nD=A\n"
+        if name!='HEIGHT':old+="@ATX_GFX_PUSH\n0;JMP\n"
+        fail=label+'_UNAVAILABLE'
+        replace(old,f"({label})\n"+available(fail)+f"""@{value}
+D=A
+@ATX_GFX_PUSH
+0;JMP
+({fail})
+@{unavailable}
+D=A
+@ATX_GFX_PUSH
+0;JMP
+""")
+    for name in ('CLEAR','RECT','PRESENT'):
+        label=f'(ATX_GFX_{name})\n'
+        replace(label,label+available('ATX_GFX_ERROR'))
+    return source
+
+
+def allow_trusted_timer_present(source):
+    """Native shell exclusively owns timer ISR; VBlank remains masked."""
+    old="@IRQ_CTRL\nD=M\n@GFX_PRESENT_UNSUPPORTED\nD;JNE\n"
+    new="""@IRQ_CTRL
+D=M
+@GFX_PRESENT_IRQ_OK
+D;JEQ
+@IRQ_MASK
+D=M
+@4
+D=D-A
+@GFX_PRESENT_UNSUPPORTED
+D;JNE
+@IRQ_VECTOR2
+D=M
+@TIMER_ISR
+D=D-A
+@GFX_PRESENT_UNSUPPORTED
+D;JNE
+(GFX_PRESENT_IRQ_OK)
+"""
+    if source.count(old)!=1:raise ValueError("trusted timer present anchor drift")
+    return source.replace(old,new,1)

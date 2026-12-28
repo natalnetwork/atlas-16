@@ -1,0 +1,2 @@
+# Optional modern-host parser for Atlas C 0.1 only.
+pycparser==3.00

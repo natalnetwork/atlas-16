@@ -390,3 +390,13 @@ boot allocation, no hardware MMIO): 13720..13740 FILL ABI,
 13970..13973 executor loop/address temps. See graphics draft and
 native geometry docs. Existing hardware bank/blitter/VGA/MODE
 and IRQ addresses unmodified.
+
+M7b2 candidate graphics bootstrap reuses 13745 (trusted return PC),
+13746 (result 0/2/4/5), 13744 token, 13722 front state (3 unknown,
+2 reset/scratch), 13747 quarantine and 13748..13753 bounded poll scratch.
+No new hardware MMIO. The opt-in graphics ROM SYS1 reports 0x0101;
+SYS3 reports 3 only for usable native ownership, otherwise 1.
+SYS5/6 return 854/480 when available, else zero. SYS7..9 fail
+closed on unavailable/unknown ownership. Shell RUN error 46 ATX GFX
+maps interpreter/returned renderer result 7; MODE GRAPHICS rejected
+on quarantined or invalid front. API1.0 normal ROM unchanged.

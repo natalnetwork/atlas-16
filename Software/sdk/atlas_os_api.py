@@ -47,6 +47,11 @@ class AtlasProgram:
     def gfx_clear(self):self._graphics_sys(SYS_GFX_CLEAR)
     def fill_rect(self):self._graphics_sys(SYS_GFX_FILL_RECT)
     def present(self):self._graphics_sys(SYS_GFX_PRESENT)
+    def console_putc(self):
+        """Emit PUTC for one already-stacked guest word."""
+        if self._output>=256:raise ValueError("output capacity")
+        self._emit(18,SYS_CONSOLE_PUTC)
+        self._output+=1
     def console_write(self,text):
         if not isinstance(text,str) or any(not(c=='\n' or 32<=ord(c)<=126) for c in text):
             raise ValueError("printable ASCII or LF required")

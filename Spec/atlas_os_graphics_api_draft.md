@@ -163,3 +163,30 @@ front state is empty. Alternatively restrict initial boot to a verified
 fresh HPS capability/board-reset sequence until the recovery routine
 is complete. The OS caller must withhold console/result publication
 until executor success; native test wrapper does this explicitly.
+
+## Candidate native shell linkage (explicit opt-in only)
+
+See [ownership bootstrap](atlas_native_graphics_boot.md). The isolated
+native PRESENT core test passed (8,624,952 checks, 106,084 native reads,
+1,639,680 video words, 8 VBlanks). The new candidate --graphics-api
+build is deliberately not the normal boot ROM: init quarantines until
+TEXT, prior blitter/commit idle, scratch base zero ACK and two post-ACK
+VBlanks. Runtime capability reflects ownership; unavailability returns
+zero dimensions and graphics error for drawing/present. The shell
+uses error outcome 46 (ATX GFX), postpones print/return until the
+executor completes, and allows the exact trusted timer ISR without
+disabling global interrupts. MODE GRAPHICS rejects quarantine.
+
+17 actual assembled init instruction-model cases and the opt-in
+11,881-word ROM model (four unchanged baseline hashes, boot hooks,
+A/B and error paths, query compatibility, MODE gating, timer
+preflight) passed. Complete native AtlasFS/C/RTL/IRQ validation and
+physical graphics timing are separate gates; the existence of an
+explicit build option is not a hardware release.
+
+The isolated actual language executor now passed full native RTL
+(12,103,504 checks, exact 204,960+16 writes and actual modeled
+pixels). Atlas C 0.1 crosscompiler now implements the target
+intrinsics in its explicit reference profile; C, BASIC and Python
+GFXDEMO emit exactly the same 35-instruction file. Jack binding,
+actual boot/shell/IRQ and physical board still separate gates.

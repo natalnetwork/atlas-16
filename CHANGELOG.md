@@ -682,3 +682,14 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   passed. Graphics queue execution harness supplied for the
   still-pending complete native language API verification.
 - Illustrated PDF refreshed to 220 pages, 79 rendered diagrams.
+
+- Added quarantined native ownership initialization and opt-in graphics
+  shell ROM candidate, including runtime capability and explicit ATX GFX
+  error, trusted timer-only interrupt admission. Verified four baseline
+  ROM hashes unchanged, 17 init instruction cases and new ROM oracle.
+- Actual native SDK batch execution passed full RTL/guard/video
+  oracle; added working Atlas C 0.1 bounded crosscompiler and
+  C sample programs, byte-identical graphics executable.
+- Normal native file co-simulation and actual warm ownership reload
+  passed. Illustrated PDF extended to 222 pages with C frontend,
+  ownership recovery and native graphics verification.
