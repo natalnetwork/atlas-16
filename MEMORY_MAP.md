@@ -580,3 +580,10 @@ M7-EDIT-LEX1 **test-only** ASW1 setup table 4096..6143, token
 20 table words. Overlaps BASIC/ATX staging, must not be linked or
 allocated without exclusive protected setup placement. See
 Spec/atlas_edit_native_setup_v1.md. No physical register allocation.
+
+M7-EDIT-LEX2 test-only ASL1 rules6400..6499, lexer control6510..6559,
+source7168..8191, classes working8192..9215 and committed9216..10239.
+ASI1 rules6656..7167, plan control6560..6655; ASE1 extension table
+4096..5119, filename6144..6207. Overlap normal ROM workspace and
+text shadow; none allocated in normal AtlasOS until relocation
+and protected immutable setup/profile ownership. No physical map.

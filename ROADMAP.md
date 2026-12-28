@@ -993,3 +993,10 @@ with comment/string/number and multiline state, trusted immutable
 setup load and fixed-palette foreground color/indent UI integration.
 No native syntax highlighting claimed yet; preserve existing
 host-configurable programming preview while migrating.
+
+M7-EDIT-LEX2/INDENT1 full configured native lexical/indent pipeline
+and extension selection pass isolated real CPU RTL. Next protected
+data profile bundle/load and verified immutable publication; native
+editor source identity/save, actual class span color and indent event
+integration, ROM compaction and real top fixture. No new user tests
+required until integration.

@@ -2212,3 +2212,15 @@ cases, 19,372,585 retires; actual theme validator 41 cases, 6,205
 retires; editable JSON word/extension/color tests. Full lexer,
 immutable configuration load and application color/indent services
 still required. Current SDK0.5 remains unchanged; no new user test.
+
+## 2026-12-28 — M7-EDIT-LEX2 / INDENT1
+Restored local checkout from verified cumulative private bundle after
+cloud workspace interruption; public branch and main verified unchanged.
+Two previous long full-top native BASIC runs were interrupted; partial
+TEXT source output evidence retained (13,380,675 checks), no final
+PASS. Exact new union full top restarted. Independent native document
+lexer + indent + extension selection now implemented, actual CPU RTL
+69/98/82 chained/59 tests, full JS reference class and plan comparison,
+all five profiles and edited JSON. Data-only ASL1/ASI1/ASE1 validated,
+no editor rendering or file write binding yet. ROM isolated routines
+need budget/ownership work. SDK0.5 remains delivered and unchanged.

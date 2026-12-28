@@ -3895,3 +3895,19 @@ test_atlas_native_theme_validate.py --rtl PASS 41 actual CPU
 cases, 6,205 retires, 1,160 reads, 364 writes, 79 ROM words incl
 fixture trampoline. Theme table read-only, no publication.
 Isolated setup data routines only, no guest editor/renderer binding.
+
+M7-EDIT-LEX2: test_atlas_native_document_lex.py --rtl PASS 69 cases,
+3,521,606 retires,740,615 guarded reads,340,431 writes,70,656
+committed spans/rollback checks,1670 ROM words incl WORD_CLASS.
+test_atlas_native_indent.py --rtl PASS 98 cases,1,189,915 retires,
+234,686 reads,88,617 writes,5,046 class/plan checks,1388 words.
+--chain --rtl PASS 82 cases,8,974,248 retires,1,822,800 reads,
+853,071 writes,4,933 plan/class checks,3066 words incl trampoline.
+Independent JS exact source/class/plan oracle with five profiles,
+custom extension/words/delimiters/indent and malformed input,
+max source. Native extension detector actual RTL PASS 59 cases,
+74,918 retires,15,577 reads,6,832 writes,285 words. Host existing
+lexer/indent regression PASS, exact IF terminator boundary fixed.
+Cloud interruption lost previous live full-top jobs; restored
+verified source and re-launched exact 32079-word union RTL.
+No claim of new full board acceptance or native editor color.

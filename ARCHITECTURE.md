@@ -1061,3 +1061,11 @@ cleared kernel workspace, immutable static desktop scene table in
 exclusive file staging, folded command copy preserving original.
 All GUI/ATX3 widget code remains resident. No new CPU instruction,
 physical port, or privilege. See Spec/atlas_basic_native_01.md.
+
+M7-EDIT-LEX2/INDENT1 data-only staged source lexer and indentation
+planner execute existing configured literal rules on the Hack CPU,
+with transactional class/plan publication. Comment and string
+masks feed native indent; extension detection selects exact profile.
+Independent JS editor reference and actual CPU RTL compared.
+Native UI integration requires immutable setup and source identity,
+shared class spans, and current ROM/RAM budget work.

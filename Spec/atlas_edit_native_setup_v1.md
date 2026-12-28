@@ -92,3 +92,97 @@ native editor renderer tests and combined ROM/RAM budget (689 words
 in the current union, insufficient for complete native service).
 Current SDK 0.5 still uses host programming assistance and native
 guest text editor without highlighting. No physical MMIO allocation.
+
+## ASL1 full literal document lexer
+
+Tools/atlas_lex_setup.py produces ASL1 (100 words) followed by ASW1,
+from one filename-selected JSON profile. Header words: magic AS L1,
+version 1, exact rules length100, line delimiter count 0..8, block
+pair count 0..4, ordinary quote mask (double=bit0/apostrophe=bit1),
+triple quote mask, escape 0 none/1 doubled/2 backslash, hex 0/1,
+number suffix bitmask u/U/l/L, exact ASW1 word count. After header
+12 words, eight 5-word line delimiters and four 10-word block pairs,
+each literal length1..4 and four ASCII character words with zero
+padding. Unused descriptors and final eight reserved words zero.
+No arbitrary regex or executable configuration.
+
+Native DOCUMENT_LEX validates all rule descriptors and complete
+ASW1 even for an empty source, then source ASCII (printable plus
+TAB/CR/LF) before building class spans. Literal precedence matches
+existing JS lexer: ordered block then line comments, triple before
+single quotes, configured escaping, exact word and line-start
+comment rules, decimal/hex with valid prefix and configured suffix,
+operators. Unterminated block/triple strings extend through EOF;
+ordinary quote stops before LF. Full-document state, maximum1024
+words; no mutation. Class numeric order plain0, keyword1, builtin2,
+constant3, number4, string5, comment6, operator7. On invalid input,
+prior published classes and count unchanged. Isolated rules6400..6499,
+source7168..8191, work classes8192..9215, published9216..10239.
+6510 ASW1 length,6511 rules length,6512 source length,6513 return,
+6514 status,6515 published count; scratch6500..6504,6516..6559.
+Uses WORD_CLASS with private token buffer; no native renderer binding.
+
+## ASI1 indentation planner
+
+Tools/atlas_indent_setup.py compiles one selected profile. Header
+magic AS I1, version1, total words (9..512), kind (none0, explicit1,
+colon2, braces3), indentation width1..8, fold0/1, count0..128,
+conditional terminator length0..64 followed by ASCII words.
+Records: flag mask (open bit0, close bit1, middle bit2), identifier
+length1..64, characters. Merge overlapping words (OR flags).
+Native INDENT_PLAN consumes full immutable source and exact
+committed lexical class prefix for the caret (count == caret);
+validates input/rules. Treats string and comment chars as spaces
+but preserves LF. Prior rows derive depth or last nonblank raw
+leading spaces. Explicit BASIC handles open/close/middle and exact
+conditional terminator; braces use row delta and leading closes;
+colon Python uses configured opener + terminal colon and middle
+dedent; plain/Hack keep leading spaces. At midline preserve raw
+leading spaces according to existing editor contract; target/next
+clamp 0..256. No document edits, typed KEY events or renderer yet.
+Returns six fields: current start/end, atEnd, oldIndent,target,next.
+Table6656..7167; 6560 source len,6561 caret,6562 table words,
+6563 return,6564 status,6565..6570 committed plan,6571..6655 scratch.
+All committed fields preserved on error. Exact THEN token boundary
+and configurable fold also fixed in host preview lexer helper.
+
+## ASE1 native filename detection
+
+Tools/atlas_extension_setup.py emits manifest of all five profiles:
+plain0, BASIC1, Python2, C3, Jack4, Hack5. Header AS E1, version1,
+total words6..1024, count0..80, reserved0. Record profile1..5,
+suffix length1..12 (without dot), ASCII lowercase alphanumeric.
+Native EXTENSION_DETECT accepts 1..64 printable filename chars,
+selects exact last-dot suffix case-insensitively; bare/trailing dot,
+unknown suffix -> plain0. Dotfile names follow JS detector. Validates
+all records including after a match, rejects multiple matching
+records as ambiguous and malformed data without publishing result.
+Table4096..5119, filename6144..6207, controls as WORD_CLASS.
+No file I/O or native setup publication yet.
+
+### Evidence
+
+- Native document lex actual CPU RTL 69 cases, 3,521,606 retires,
+  740,615 guarded reads / 340,431 writes, 70,656 full committed
+  class and rollback checks; 1,670 ROM words incl word classifier
+  and trampoline. Independent existing JavaScript lexer across
+  all five languages, plain and edited setup, max document and
+  unterminated quotes/comments, malformed rules and word tables.
+- Native indent actual CPU RTL 98 cases, 1,189,915 retires,
+  234,686 reads / 88,617 writes, 5,046 plan/class checks; 1,388 words.
+- Actual chained lexer + indentation CPU RTL 82 valid cases,
+  8,974,248 retires, 1,822,800 reads / 853,071 writes, 4,933
+  plan/class checks; 3,066 words incl trampoline. Actual native
+  prefix classification feeds native plan, not expected classes.
+- Native ASE1 filename detector actual CPU RTL 59 cases,74,918
+  retires,15,577 reads/6,832 writes;285 ROM words incl trampoline.
+  Extension customization and malformed/conflicting table, exact
+  JS detection. Host lexer/indent regression PASS.
+
+All scratch is test-only and overlaps current normal OS workspace.
+Current union has 689 ROM words free; these isolated routines need
+additional compaction or a deliberately approved software/runtime
+placement, not silent removal of shared GUI or BASIC. Next protected
+verified profile bundle/load and publication, immutable source/lex
+snapshot, native document file identity and editor event/render
+integration. No physical SD/MMIO or board acceptance.

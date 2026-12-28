@@ -110,7 +110,7 @@ function indentPlan(text,caret,p){
  const current=clean[clean.length-1],prev=clean.slice(0,-1);
  const fold=s=>p.caseInsensitive?s.toUpperCase():s;
  const first=s=>fold(s.trim().match(/^[A-Za-z_][A-Za-z0-9_]*/)?.[0]||"");
- const opens=s=>p.indent.open.map(fold).includes(first(s))&&(first(s)!=="IF"||!p.indent.ifEnd||fold(s.trim().match(/[A-Za-z_][A-Za-z0-9_]*$/)?.[0]||"")===fold(p.indent.ifEnd));
+ const opens=s=>p.indent.open.map(fold).includes(first(s))&&(first(s)!=="IF"||!p.indent.ifEnd||fold(s.trim().match(/(?:^|[^A-Za-z0-9_])([A-Za-z_][A-Za-z0-9_]*)$/)?.[1]||"")===fold(p.indent.ifEnd));
  const closes=s=>p.indent.close.map(fold).includes(first(s));
  const middle=s=>p.indent.middle.map(fold).includes(first(s));
  let target=oldIndent,next=oldIndent;
@@ -130,7 +130,7 @@ function indentPlan(text,caret,p){
   const orig=text.slice(0,start).split("\n");orig.pop();
   let prevIndent=-1;for(let i=prev.length-1;i>=0;i--)if(prev[i].trim()){prevIndent=countLeading(orig[i]||"");break;}
   if(atEnd&&middle(current)&&oldIndent>0&&prevIndent<=oldIndent)target=Math.max(0,oldIndent-size);
-  next=target+size*Number(p.indent.open.includes(first(current))&&current.trimEnd().endsWith(":"));
+  next=target+size*Number(p.indent.open.map(fold).includes(first(current))&&current.trimEnd().endsWith(":"));
  }
  return {start,end,atEnd,oldIndent,targetIndent:Math.min(256,target),nextIndent:Math.min(256,next)};
 }

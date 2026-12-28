@@ -858,3 +858,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   validator, actual CPU RTL; editable JSON conversion for five
   profiles and fixed TEXT/RGB332 palette. Native renderer/editor
   syntax and indentation integration remains open.
+
+- M7-EDIT-LEX2/INDENT1: full isolated native lexical and indentation
+  pipeline for configured five families, data-only extension selector,
+  actual CPU RTL and independent JS oracle. No guest UI binding yet.

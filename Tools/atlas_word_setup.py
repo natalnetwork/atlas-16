@@ -9,6 +9,9 @@ from pathlib import Path
 IDS={"basic","python","c","jack","hack"}
 WORD=re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}\Z")
 EXT=re.compile(r"\.[a-z0-9]{1,12}\Z",re.I)
+def filename_extension(filename):
+    name=str(filename).lower();i=name.rfind(".")
+    return name[i:] if i>=0 else ""
 def encode_profile(setup,filename):
     if not isinstance(setup,dict) or setup.get("version")!=1 or not isinstance(setup.get("languages"),list) or len(setup["languages"])!=5:raise ValueError("invalid setup version/languages")
     profiles={};exts={}
@@ -22,7 +25,7 @@ def encode_profile(setup,filename):
         if not isinstance(p.get("words"),dict) or not isinstance(p.get("comments"),dict):raise ValueError("word/comment data missing")
         for words in [p["words"].get(k) for k in ("keyword","builtin","constant")]+[p["comments"].get("lineWords")]:
             if not isinstance(words,list) or len(words)>256 or any(not isinstance(w,str) or not WORD.fullmatch(w) for w in words):raise ValueError("invalid identifier")
-    ext=Path(filename).suffix.lower();p=exts.get(ext)
+    ext=filename_extension(filename);p=exts.get(ext)
     entries=[];seen=set()
     if p:
         fold=lambda s:s.upper() if p["caseInsensitive"] else s
