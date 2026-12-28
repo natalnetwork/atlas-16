@@ -482,3 +482,7 @@ trusted authority must be designed and verified first.
 M6n2d6b optional supervised frontend uses only local NIC-clock
 control ports at this stage. No HPS register address, new guest
 port or privilege mapping is established.
+
+M6n2d6c1 independent trusted admin mailbox is a clock-crossing
+interface, not an address or untrusted software-visible register.
+No HPS MMIO binding or guest map allocation.

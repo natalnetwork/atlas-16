@@ -682,3 +682,12 @@ pending ticket, session and ready instead of synthesizing
 predictive values in the wrapper. Distinguish the immutable
 administrative reply from live epoch/status even across loss.
 Only coordinated system reset clears both independent owners.
+
+M6n2d6c1: use the proven one-slot bundled mailbox separately
+for trusted administrative traffic, only coordinated full
+system reset; gate both request handshake directions through
+the required post-loss rearm edge. A queued stale request
+returns an actual keyed STALE verdict rather than disappearing.
+Already accepted response is immutable and can cross during
+loss. Discovery uses zero epoch/ID STATUS; admin ID allocation
+must remain monotonic for coordinated lifetime.

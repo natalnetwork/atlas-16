@@ -790,3 +790,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M6n2d6b: actual supervised NE2000 dual-clock composition
   and packet/recovery fixture, privileged wire binding checks.
   No physical HPS interface or guest map change.
+
+- M6n2d6c1: independent 195/397-bit admin CDC and actual
+  supervisor fixture, ordinary loss/rearm/response retention;
+  no physical adapter or admin-only reset.

@@ -733,3 +733,9 @@ safe epoch discovery, genuine peer-reset source, real HPS
 adapter and updated crossing/Quartus timing inventory still
 required. Existing ordinary CDC candidate was not for this
 composed hierarchy; do not apply it blindly.
+
+M6n2d6c1 admin CDC only accepts coordinated system reset.
+Independent admin-service restart/reset reconciliation or
+durable command ID provisioning, real trusted peer-loss/reset
+source, actual three-clock profile, complete target CDC timing
+and physical HPS/ETH0 remain unresolved.

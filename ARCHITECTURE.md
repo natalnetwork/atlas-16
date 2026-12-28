@@ -941,3 +941,11 @@ session, ticket, acceptance and ready feed back directly to
 the supervisor. Its one-slot administrative reply survives
 ordinary transport reset; actual TX ownership persists too.
 See `Spec/atlas_ne2000_supervised_frontend_v1.md`.
+
+M6n2d6c1 optional `atlas_ne2000_admin_cdc`: independent
+trusted administrative clock, request 195 bits, reply 397
+bits, reuse single-transaction mailbox; ordinary loss fences
+NIC-domain offer through one post-loss low-valid edge but
+does not reset administrative transport. No raw admin state
+bus crosses; STALE zero-ID epoch query provides keyed snapshot.
+See `Spec/atlas_ne2000_admin_cdc_v1.md`.

@@ -820,3 +820,9 @@ and reply transport, surviving ordinary loss, with explicit
 fresh epoch discovery/response semantics. Trusted peer-loss and
 reset evidence source, target-specific timing and actual adapter
 remain separate prerequisites; no live board/network action.
+
+M6n2d6c1 isolated administrator CDC with actual supervisor
+passed. Next M6n2d6c2 bind to actual supervised NIC, independent
+admin/ordinary/NIC clocks, real packet ownership and both held
+response paths under loss. Then combined CDC inventory and
+trusted peer-reset/physical HPS service design. No live network.

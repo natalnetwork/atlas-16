@@ -3483,3 +3483,16 @@ packet memories. Existing rx_plan Icarus sensitivity warning
 unchanged. Isolated supervisor regression: 344 checks,
 fourteen mutations rejected; generic synthesis also clean.
 Actual admin CDC, physical HPS and peer evidence still open.
+
+M6n2d6c1 `Tools/test_ne2000_admin_cdc.py --mutations --yosys yosys`
+Icarus 12.0/Yosys 0.23: 4,238 assertions, 617 completed and
+618 accepted administrative operations (one discarded by
+coordinated reset), one exact modeled abort, 512 randomized
+stale requests across three ratios, clock pause and loss
+before/after command acceptance. Nine mutations rejected,
+including stuck queued request without rearm gap and lost
+reply when response gated by loss. Generic synthesis: 592
+ordered payload bits, four two-stage synchronizers, no
+undriven signals, SCC or latches. Actual isolated supervisor
+344 checks and fourteen mutations rerun, passed. No actual
+three-clock NIC or physical timing yet.

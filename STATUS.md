@@ -1969,3 +1969,11 @@ actual pending TX ticket requires fresh peer evidence and
 exact abort, and normal stop/revoke waits for aggregate drain.
 Separate asynchronous admin transport and physical HPS/ETH0
 still open.
+
+M6n2d6c1 independent admin CDC: 195 request/397 reply bits
+over dedicated clock, coordinated system reset only. Local
+loss forces low-valid rearm gap without discarding queued
+command or accepted reply; epoch discovery through read-only
+STALE response, no raw asynchronous state. 4,238 checks,
+617 completed transactions, nine defects rejected. Actual
+supervisor with controlled NIC; composed three-clock test next.
