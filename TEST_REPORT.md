@@ -3123,3 +3123,22 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   83 diagrams, all text bounds checked, pages 160–161 visually reviewed;
   existing front matter unchanged. PDF SHA256
   b8635a78a89838dead5bd97bf65cc7f0556e27c14a74f8e712b5c58fae6e9764.
+
+### Native monitor guarded exchange and actual header CLI
+
+- Full native text monitor co-simulation passed (five keyboard
+  commands, including invalid assembly and reserved encoding,
+  exact native text cells). 507,097 C checks / 445,708 reads /
+  39,571 writes / 0 sectors; exact read-only image SHA and revoke.
+  This is the tested single-word build, not a physical FPGA test.
+- Separate `--monitor-buffer-only` exchanges PUT/LIST/LEN/CLR
+  through the real keyboard and checks staged RAM words and text;
+  full RTL run is pending.
+- RED actual header CLI omitted new argparse switch (default CLI
+  AttributeError and --monitor rejected). GREEN actual default and
+  opt-in CLI subprocess outputs byte-identical to Python helper.
+  Local FreeSans 20120503-10 font source matches prior SHA256.
+  Actual command-line combined compact desktop/cursor/BEEP/monitor
+  twice yields 29,660 words and LE SHA256
+  e136e07bf073a6e5e3293f5004c273af9350c2de0f1f3c878b1d055a99609cc5.
+  Font and generated mask/ROM header are not redistributed.

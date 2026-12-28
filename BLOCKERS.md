@@ -649,3 +649,7 @@ A private bounded monitor program buffer now passes the logical and
 actual CPU RTL tests. No external program file read/write/execute
 contract yet; full keyboard/console co-simulation and physical test
 are still separate.
+
+The single-word monitor full guarded keyboard/console co-simulation
+is now passed. Bounded staging CPU RTL passed; the separate full
+staging keyboard/console fixture and physical acceptance remain.

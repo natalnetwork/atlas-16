@@ -712,3 +712,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Add optional 128-word monitor program staging (PUT/LIST/LEN/CLR).
   Verify full and corrupt bounds in actual synchronous-fetch CPU RTL
   using the linked shell and a guarded RAM fixture.
+
+- Verify the actual full ROM header CLI (default and --monitor),
+  protected single-word keyboard/console exchange and local
+  FreeSans combined ROM size; add full staging exchange fixture.

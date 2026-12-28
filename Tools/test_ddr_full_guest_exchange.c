@@ -7,7 +7,7 @@
 #include <string.h>
 #include "../Software/tools/atlas_ddr_exchange.h"
 static unsigned checks,reads,writes,sectors;
-static bool text854,native720,mode720,integrated_native,mode_only,files_only,graphics_only,monitor_only;
+static bool text854,native720,mode720,integrated_native,mode_only,files_only,graphics_only,monitor_only,monitor_buffer_only;
 #define CHECK(x) do{++checks;if(!(x)){fprintf(stderr,"FAIL native exchange line %d: %s\n",__LINE__,#x);exit(1);}}while(0)
 static uint32_t tx(unsigned op,unsigned index,uint32_t value){
     printf("%x %x %x\n",op,index,value);fflush(stdout);
@@ -84,12 +84,13 @@ int main(int argc,char **argv){
         else if(strcmp(argv[arg],"--files-only")==0&&!files_only)files_only=true;
         else if(strcmp(argv[arg],"--graphics-only")==0&&!graphics_only)graphics_only=true;
         else if(strcmp(argv[arg],"--monitor-only")==0&&!monitor_only)monitor_only=true;
+        else if(strcmp(argv[arg],"--monitor-buffer-only")==0&&!monitor_buffer_only)monitor_buffer_only=true;
         else CHECK(false);
     }
     CHECK(!integrated_native||(native720&&mode720));
     CHECK(!(mode_only&&files_only)&&(!(mode_only||files_only)||integrated_native));
     CHECK(!mode_only||!catalog);
-    CHECK(!monitor_only||(native720&&!catalog&&!graphics_only&&!mode_only&&!files_only));
+    CHECK(!(monitor_only||monitor_buffer_only)||(native720&&!catalog&&!graphics_only&&!mode_only&&!files_only));
     CHECK(!graphics_only||(integrated_native&&!mode_only&&!files_only&&!catalog));
     const char *program_text=argc>=5?argv[4]:"PC EXCHANGE DEMO";
     static uint16_t rom[32768],font[768];unsigned n=0,v;
@@ -120,7 +121,26 @@ int main(int argc,char **argv){
         unsigned acknowledged;CHECK(scanf("%u",&acknowledged)==1&&acknowledged==1);
     }
     if(text854){published(&e);cell_text(0,0,"ATLAS16");cell_text(1,0,"ATLAS> ");}else text(0,0,"ATLAS> ",font);
-    if(monitor_only){
+    if(monitor_buffer_only){
+        command(&e,"PUT @42",1,56);CHECK(ram(14140)==1&&ram(14200)==42);
+        command(&e,"PUT D=A",2,56);CHECK(ram(14140)==2&&ram(14201)==0xec10);
+        command(&e,"LIST 1",3,57);CHECK(ram(14140)==2);
+        command(&e,"LEN",4,59);CHECK(ram(14140)==2);
+        command(&e,"CLR",5,58);CHECK(ram(14140)==0);
+        command(&e,"LIST 0",6,61);CHECK(ram(14140)==0);
+        const char *messages[]={"0x002A","0xEC10","D=A","WORDS 2","MONITOR CLEARED","MONITOR RANGE"};
+        bool found[6]={false,false,false,false,false,false};
+        for(unsigned row=0;row<34;++row)
+            for(unsigned j=0;j<6;++j){
+                bool equal=true;
+                for(unsigned c=0;messages[j][c];++c)
+                    if(tx(6,row*106+c,0)!=(0x1e00u|(unsigned char)messages[j][c])){equal=false;break;}
+                if(equal)found[j]=true;
+            }
+        for(unsigned j=0;j<6;++j)CHECK(found[j]);
+        CHECK(sectors==0);
+        fprintf(stderr,"PASS actual native monitor staging via keyboard and native console cells\n");
+    }else if(monitor_only){
         command(&e,"ASM @32767",1,52);
         command(&e,"ASM D=M+1;JGT",2,52);
         command(&e,"DISASM 0xFDD1",3,53);
@@ -187,7 +207,7 @@ int main(int argc,char **argv){
         }
     }else{text(6,0,program_text,font);text(8,0,"RUN OK 0x002A",font);}
     }
-    CHECK(sectors==((mode_only||monitor_only)?0:6));
+    CHECK(sectors==((mode_only||monitor_only||monitor_buffer_only)?0:6));
     if(integrated_native){
         uint32_t beats=tx(10,0,0),lines=tx(10,1,0);
         CHECK(beats>204960u&&lines>12810u);
@@ -198,6 +218,6 @@ int main(int argc,char **argv){
     unsigned old=writes;
     CHECK(atlas_ddr_exchange_poll(&e)==ATLAS_SERVICE_LINK_ERROR&&atlas_ddr_exchange_key(&e,65)!=0&&writes==old);
     atlas_ddr_exchange_close(&e);
-    fprintf(stderr,"PASS real native AtlasOS %s through ordered C HPS exchange service: %u checks, %u reads %u writes %u sectors\n",monitor_only?"ASM/DISASM and native console":graphics_only?"AtlasFS RUN graphics and timer IRQs":mode_only?"MODE and native graphics":files_only?"MOUNT TYPE RUN 42 DIR and native glyphs":"MOUNT TYPE RUN 42 and framebuffer glyphs",checks,reads,writes,sectors);
+    fprintf(stderr,"PASS real native AtlasOS %s through ordered C HPS exchange service: %u checks, %u reads %u writes %u sectors\n",monitor_buffer_only?"PUT/LIST/LEN/CLR and native console":monitor_only?"ASM/DISASM and native console":graphics_only?"AtlasFS RUN graphics and timer IRQs":mode_only?"MODE and native graphics":files_only?"MOUNT TYPE RUN 42 DIR and native glyphs":"MOUNT TYPE RUN 42 and framebuffer glyphs",checks,reads,writes,sectors);
     return 0;
 }

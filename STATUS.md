@@ -1779,3 +1779,12 @@ comparisons, 102,201 retirements and 9,048 checked RAM writes,
 no non-RAM reads. Combined compact desktop/cursor/BEEP/monitor
 29,671 words (Liberation Mono). Full guarded keyboard/console
 test is separately in progress; no real hardware access.
+
+M6 native monitor full guarded HPS/C/RTL integration for the
+single-word profile PASS: five real keyboard commands, native
+console cells, 507,097 checks, 445,708 reads, 39,571 writes, no
+sectors, immutable image and successful revoke. Buffer-only
+protected keyboard/console fixture launched separately.
+The actual header CLI is now tested as well as its Python helper.
+With locally supplied FreeSans Regular the compact combined
+desktop/cursor/BEEP/monitor profile is 29,660 words, deterministic.

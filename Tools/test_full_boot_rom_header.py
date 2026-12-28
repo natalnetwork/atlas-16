@@ -1,4 +1,4 @@
-import re,tempfile
+import re,tempfile,subprocess,sys
 from pathlib import Path
 from build_full_boot_rom_header import build_header
 from build_atlas_os_boot import build_boot
@@ -24,6 +24,13 @@ with tempfile.TemporaryDirectory() as td:
     build_boot(p/"monitor",**opts)
     assert [int(x,16) for x in re.findall(r"0x[0-9a-f]{4}",e.read_text())]==[int(x,16) for x in (p/"monitor/atlas_boot.hex").read_text().splitlines()] and count<32768
     print(f"Monitor+desktop+cursor+BEEP: {count} ROM words, SHA256 {digest}")
+    script=Path(__file__).with_name("build_full_boot_rom_header.py")
+    default_cli=p/"default-cli.h"
+    subprocess.run([sys.executable,str(script),str(default_cli)],check=True)
+    assert default_cli.read_bytes()==a.read_bytes()
+    monitor_cli=p/"monitor-cli.h"
+    subprocess.run([sys.executable,str(script),str(monitor_cli),"--desktop-font",str(font),"--desktop-pointer","--desktop-cursor","--desktop-compact","--sound-test","--monitor"],check=True)
+    assert monitor_cli.read_bytes()==e.read_bytes()
     try:build_header(a)
     except ValueError:pass
     else:raise AssertionError('overwrote ROM')
