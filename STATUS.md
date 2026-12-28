@@ -2308,3 +2308,14 @@ resource rebuild byte-identical, embedded ROM+disk tested with
 BASIC/Python NEW, syntax, TEXT/GUI roundtrip and prior BASIC/GUI/
 monitor/128-entry directory regression. No browser DOM or board
 qualification. SDK0.5.1 remains conservative comparison baseline.
+
+## 2026-12-28 — M8-BASIC-DIV1
+Optional native BASIC signed integer division now executes in the
+guest ROM, truncates toward zero, shares multiplication precedence,
+and reports division by zero as status 8 without emitting partial
+program output. Classic two's-complement wrap preserves -32768/-1
+as -32768. Actual CPU RTL PASS 623 expression cases, 1,296,972
+retirements; real linked native BASIC shell plus editor PASS
+7,607,193 functional cycles. Full editor union 32,723 words (45
+spare). Stable SDK0.5.1/0.6 builds are unchanged; opt-in division
+is a separate candidate, not another user package yet.

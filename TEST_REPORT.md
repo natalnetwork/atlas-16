@@ -4026,3 +4026,13 @@ embedded core with custom 128-entry image 11,125,104 cycles (long
 BASIC, monitor, own BOTH app, static GUI raster). Browser DOM
 verification unavailable (Chromium executable absent); no physical
 FPGA qualification.
+
+M8-BASIC-DIV1: actual CPU RTL 623 expression cases, 1,296,972
+retired instructions, 310,263 guarded reads, 119,617 writes; host
+reference 622 ROM-word expression fixture. 250 seeded arbitrary
+16-bit operand pairs plus signed edge, precedence and zero-divisor
+cases. Actual complete ROM guest file command 7,607,193 functional
+cycles: signed result, control-flow comparison, exact output, error
+8 line diagnostics, no partial output, preserved directory/font,
+automatic NEW after BASIC, unchanged read-only disk. Candidate
+32723 ROM words, old default 32626. No FPGA claim.

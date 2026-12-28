@@ -1045,3 +1045,10 @@ backend (no write permission inferred), or a safe PC export bridge;
 reclaim additional ROM and advance BASIC source features and common
 widget API. M10 remains incomplete; physical integration and network
 remain separate.
+
+M8-BASIC-DIV1: signed /, exact precedence and divide-by-zero atomic
+error pass native CPU RTL and real functional shell, 32,723 words
+in the editor union. Next recover ROM or move scalable interpreter
+features behind the existing native OS API; add counted loops and
+strings with explicit resource bounds. No new SDK or physical
+acceptance from this opt-in candidate.

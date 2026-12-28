@@ -12484,3 +12484,31 @@ Setup-Ressourcen abgewiesen. Das SDK enthält die editierbare
 JSON-Datei, die Werkzeuge zum Erzeugen der Setup-Pakete und eine
 Testliste. Das Speichern und Laden vorhandener Dokumente im Gast
 ist noch nicht implementiert.
+
+### Ganzzahlige Division in Atlas BASIC (experimentelle Erweiterung)
+
+Die Hack-ALU enthält keinen Divisionsoperator. Die Software kann
+eine Division dennoch als Folge von Additionen, Subtraktionen,
+Vergleichen und Sprüngen ausführen. Die neue optionale Routine
+zerlegt den Betrag des Dividenden in seine 16 Binärstellen. Pro
+Runde verdoppelt sie den bisherigen Rest, fügt die nächste Stelle
+hinzu und prüft, ob der Divisor hineinpasst. Wenn ja, zieht sie
+ihn ab und setzt das nächste Quotientenbit. Die 16 Wiederholungen
+sind unabhängig von der Größe des Ergebnisses. Die Vorzeichen
+werden vor und nach der Rechnung behandelt; -32768 ist als
+Betrag 32768 im vorzeichenlosen 16-Bit-Wort darstellbar. Der Rest
+kann nach dem Verdoppeln höchstens 65535 betragen.
+
+```basic
+PRINT 9 / 2
+PRINT -9 / 2
+PRINT 1 + 12 / 3 * 2
+```
+
+Die Ausgabe lautet 4, -4 und 9. Das Ergebnis wird gegen null
+abgeschnitten. Division durch null ist der Fehler 8, auch in
+einer IF-Bedingung. Bereits gepufferte Ausgaben eines fehlerhaften
+Programms erscheinen nicht auf dem Bildschirm. 623 Ausdrucksfälle
+wurden auf dem CPU-RTL geprüft, einschließlich vorzeichenbehafteter
+Grenzwerte. Diese Funktion ist noch nicht im ausgelieferten SDK 0.6
+aktiviert; der neue ROM-Kandidat belegt 32.723 Wörter.

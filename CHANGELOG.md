@@ -900,3 +900,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   Creates unsaved blank document only. SDK0.6 candidate builds
   native resources from editable JSON; packaged functional core
   passes both editor and existing SDK regression.
+
+- M8-BASIC-DIV1: opt-in restoring 16-round signed integer division
+  in native BASIC, with truncation toward zero, exact precedence
+  and status 8 zero-divisor error. Existing SDK builds unchanged.

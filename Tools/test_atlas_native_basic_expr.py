@@ -14,7 +14,7 @@ END=4448
 SENTINEL=0xa55a
 MASK=65535
 
-def cases():
+def cases(division=False):
     r=random.Random(162026)
     variables=[r.randrange(65536) for _ in range(26)]
     # Only Z is unassigned. Zero is a valid assigned value.
@@ -35,6 +35,15 @@ def cases():
           ("A+b",variables[1]),("9 - - 4",13),("1\t+\t2",3),("("*63+"1"+")"*63,1),
           ("0"*128,0),("1"+" "*127,1),("65535*65535",1),("32768*2",0),
           ("1*2*3*4*5*6",720)]
+    if division:good += [("1/2",0),("9/2",4),("-9/2",65532),("9/-2",65532),
+          ("-9/-2",4),("-32768/-1",32768),("-32768/-32768",1),("32767/-32768",0),
+          ("-32768/1",32768),("32767/32767",1),("1+12/3*2",9),("20/3/2",3),
+          ("7*8/4+5",19),("20/(3+2)",4),("65535/2",0),("65534/65535",2)]
+    def signed(n):return n if n<32768 else n-65536
+    for _ in range(250 if division else 0):
+        a,b=r.randrange(65536),r.randrange(1,65536)
+        x,y=signed(a),signed(b);q=(abs(x)//abs(y))*(-1 if (x<0)!=(y<0) else 1)
+        good.append((f"{a}/{b}",q&MASK))
     for _ in range(300):
         s,v=tree(r.randrange(1,5))
         if len(s)<=128:good.append((s,v))
@@ -44,6 +53,8 @@ def cases():
          ("65536",3),("99999",3),("100000",3),("655350",3),
          ("Z",4),("z+1",4),("-"*65+"1",5),("("*64+"1",2),
          ("1"*129,2),("1\x00",2),("1\x7f",2),("1\uffff",2),("1\u0080",2)]
+    if division:
+        bad.remove(("1/2",2));bad.extend([("1/0",8),("0/0",8),("3/(2-2)",8),("1/",2),("/1",2)])
     out=[(list(map(ord,s)),1,val) for s,val in good]+[(list(map(ord,s)),stat,SENTINEL) for s,stat in bad]
     return variables,valid,out
 
@@ -57,15 +68,19 @@ class GuardCPU(Hack):
         assert a in (CTRL+1,CTRL+2) or SCRATCH<=a<END,("write",a,self.pc)
         super().write(a,v)
 
-def assembled():
-    src=["@BASIC_EXPR","0;JMP","(RETURN)","@RETURN","0;JMP"]+SRC.read_text().splitlines()
+def assembled(division=False):
+    source=SRC.read_text()
+    if division:
+        from atlas_basic_division import enable_division
+        source=enable_division(source)
+    src=["@BASIC_EXPR","0;JMP","(RETURN)","@RETURN","0;JMP"]+source.splitlines()
     labels=first_pass(src);sym=labels.copy();rom=[int(w,2) for w in second_pass(src,sym)]
     assert sym==labels,(sym.keys()-labels.keys())
     return rom,labels
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--rtl",action="store_true");args=p.parse_args()
-    rom,l=assembled();v,valid,fixtures=cases();steps=0
+    p=argparse.ArgumentParser();p.add_argument("--rtl",action="store_true");p.add_argument("--division",action="store_true");args=p.parse_args()
+    rom,l=assembled(args.division);v,valid,fixtures=cases(args.division);steps=0
     for i,(source,want,result) in enumerate(fixtures):
         m=GuardCPU();m.ram[BASE:END]=[0xdead]*(END-BASE)
         m.ram[BASE:BASE+min(128,len(source))]=source[:128]

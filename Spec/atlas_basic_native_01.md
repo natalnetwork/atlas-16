@@ -213,3 +213,18 @@ font metadata. The SDK0.5.1 exact embedded core integration test runs
 an independently packed 128-entry volume, DIR, BASIC, MORE, FONT,
 ASM/DISASM, custom BOTH app, F1/ESC and complete static DESKTOP raster.
 No browser UI or physical FPGA timing qualification is implied.
+
+### Optional M8-BASIC-DIV1: signed integer division
+Build flag `--native-basic-division` enables `/` at the same
+precedence as multiplication, left associative. Operands are signed
+16-bit words, quotient truncated toward zero, result wraps modulo
+65536. For example `PRINT -9/2` prints -4, `PRINT 9/-2` prints -4,
+`PRINT 1+12/3*2` prints 9. -32768/-1 wraps to -32768.
+Division by zero reports status 8, including inside a condition;
+the program's previously buffered print output is not published.
+A separate opt-in extension avoids changing already distributed
+SDK0.5.1/0.6 builds. The routine uses sixteen restoring binary
+division rounds, no native multiply/divide instruction, scratch
+4294..4298 and 4300 only. CPU RTL expression fixture passed 623
+cases; the linked full editor/BASIC functional guest passed file
+evaluation, fault rollback, and preserved font and directory.
