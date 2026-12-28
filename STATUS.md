@@ -2051,3 +2051,13 @@ Python model and JS reference agree on 1,800 complete event
 frames/errors/private memories; browser proved mode switch keeps
 document/caret, editor and host TXT export work offline. Native
 Hack+ interpreter and AtlasFS save not implemented yet.
+
+M5-APP2a/b: first native ATX3 loader and bounded event core in
+Hack assembly (isolated profile). Actual CPU RTL validated all
+1,683 image cases (230 valid, 1,453 rejected), and 310 events
+on 261 images (1,573,727 retired instructions incl loads).
+Exact image copy, bounded state banks, event/profile validation,
+arithmetic/locals/memory/stack/branch/budget and rollback proven.
+Empty UI frame only: SYS36–38 explicitly unsupported. Actual
+AtlasEdit remains host-only until typed UI services/rendering;
+no combined ROM or physical fit change. See native spec.

@@ -802,3 +802,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M6n2d6d: exact generic three-clock CDC and reset audit,
   optional per-path JSON export, review-only timing candidate
   and synthetic command/collection fixture.
+
+- M5-APP2a/b: actual Hack assembly ATX3 format loader and
+  isolated event core with double-banked private state and
+  bounded empty-frame transaction, model and CPU RTL tests.

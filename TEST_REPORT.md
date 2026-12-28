@@ -3645,3 +3645,18 @@ ten exact synchronization chains, four memories and zero SCC/latches.
 - User-delivered R2 HTML SHA256
   f332a8320cf5f1877af2090e72d8c8725a4cd8e62438242d1127043c5dd3041d;
   still host reference, not current native guest interpreter.
+
+## M5-APP2a/b native ATX3 isolated loader/event core
+- Loader 1,683 cases (230 valid, 1,453 invalid), independent
+  decode/actual assembly oracle 657,057 Hack instructions,
+  max 72,658, real CPU RTL 660,423 incl trampoline.
+- Event core 310 events (261 images), 1,077,730 Hack oracle
+  instructions; actual CPU RTL 1,573,727 incl loads/trampolines.
+  Exact committed words and mode, inactive bank writes only;
+  reject stack/PC/budget/memory/event/mode/UI faults. Real
+  AtlasEdit image validates but typed rendering explicitly
+  faults unsupported; no native editor release yet.
+- Isolated native code 1,367 ROM words, no default boot
+  builder/combined ROM or hardware changes. Behavioral RAM.
+  Icarus existing hack_cpu.sv constant-select advisory.
+- Build/test commands in Spec/atlas_atx3_native_isolated.md.

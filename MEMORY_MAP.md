@@ -495,3 +495,13 @@ not a raw status bus.
 M6n2d6d generic crossing inventory and review-only timing
 candidate add no physical address or guest port. The three
 clock objects and actual HPS mapping remain unassigned.
+
+M5-APP2a/b test-only native application profile (decimal word
+addresses; NOT simultaneously reserved in combined AtlasOS):
+44 status, 131 actual size, 4096–6143 packed source,
+6144–8191 validated image, 9000–9009 loader control/scratch,
+9100–9149 event control/scratch, 9200–9263 stack,
+10000–12111 and 12112–14223 two private state banks
+(64 locals plus up to 2048 app words each).
+Typed UI frame layout still to be designed; no physical
+register-map change. See Spec/atlas_atx3_native_isolated.md.

@@ -705,3 +705,18 @@ cannot bypass the reset net and admin reset remains separate.
 No broad clock or reset cut; preflight exact endpoints/clock
 identity and all six reset release chains. Physical reset
 pulse, recovery/removal and mask timing remain review gates.
+
+M5-APP2a/b: isolate ATX3 from shipped ATX1/2 and combined ROM.
+Verify whole input before authorized executable copy, use
+explicit trusted serialized caller and bounded bank staging.
+Preserve old published state on any event fault. Avoid fake
+UI success: only empty frame seal/yield accepted until typed
+UI implemented; unsupported services return dedicated fault.
+
+AtlasOS desktop common controls (windows/dialogs/menus/buttons/
+scrollbars/text fields, focus and rendering) are ROM-resident
+shared services, not bundled implementations per application.
+All language clients target the same bytecode/OS service ABI;
+same-bytecode performance can be measured, not inferred for
+interpreted source. Preserve existing functionality while
+reviewing 32K ROM usage and compact resident data/routines.

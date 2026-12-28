@@ -796,3 +796,11 @@ Do not present browser reference as a native guest app or
 claim combined ROM integration. Existing ATX1/2 and desktop
 runtime remain intact. 32K ROM free budget 1,517 words requires
 a separate native design/compactness review.
+
+M5-APP2a/b: native loader/event core independently verified;
+typed label/text view/button descriptors, copied text, ACTION
+authorization and renderer/input remain open. Real AtlasEdit
+explicitly faults unsupported SYS36..38 in this subset, not
+released native app. No board, timing, filesystem writing or
+combined ROM acceptance; high-level source bindings still
+design only.

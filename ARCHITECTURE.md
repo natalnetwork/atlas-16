@@ -964,3 +964,12 @@ chains, 51 nonclock/nonroot-reset port domains; no foreign
 raw output except intentional ordinary reset mask. Review-only
 candidate has ten scalar cuts and four full data budgets.
 See `Spec/atlas_ne2000_three_clock_timing_candidate_v1.md`.
+
+M5-APP2a/b isolated ATX3 native execution: serialized loader
+validates complete staged packed image before copying exact
+words to immutable execution staging. Native event core reads
+only validated copy; writes inactive private locals/memory
+state bank; publish bank/mode/status only on empty-stack YIELD
+after sealed frame. No application address escapes bounded
+memory/stack. Typed UI items explicitly not implemented yet
+and native code not included in combined ROM.

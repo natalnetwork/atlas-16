@@ -890,3 +890,20 @@ Existing combined ROM has only 1,517 free words; assess compact
 matcher/ROM layout or separate opt-in kernel before integration,
 do not silently change the existing physical profile. NE2000
 protected staging adapter remains separate pending work.
+
+M5-APP2c next: transactional typed UI frame banks/copies and
+full event/action checks; demonstrate actual unmodified AtlasEdit
+ATX3 program in native Hack CPU RTL across TEXT/GUI switch,
+arrows/edits/widgets, then real renderers/input/filesystem and
+high-level compiler bindings with separate text/graphics entry
+functions. Isolated 1,367-word loader/event baseline exists.
+The shipped combined ROM still has only 1,517 words left;
+avoid silently replacing its existing functions. Assess memory
+layout and code overlay/compactness before integration.
+
+ROM requirement: common desktop controls and event dispatch
+remain resident in the OS ROM, independent of application
+files. Measure ROM allocation and compact/merge shared
+routines, investigate separate resident read-only data
+placement, then establish a supported ROM plan. Do not solve
+the budget by making applications carry their own widgets.
