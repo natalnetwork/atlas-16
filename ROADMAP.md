@@ -555,3 +555,15 @@ If necessary keep the test profile explicitly Hack+ text-only,
 rather than pretending that existing Classic physical raster
 has the new clock. No change to already-issued fit packages.
 Then actual board and same-folder exchange acceptance.
+
+M5-TEXT720-FIT isolated native ROM text/HDMI profile passed all
+6.375.338 logical board-wrapper checks; fit-only package prepared
+using the known pin subset and requested real vendor PLL.
+Next review real Quartus PLL/IP, 38 pins, memory initialization,
+all setup/hold/recovery/removal/pulse-width/corner reports and
+unconstrained/ignored assignments. If fit passes and separately
+approved, next temporary JTAG board display test. Only after
+actual 720p display acceptance integrate the same clock, reset,
+video mux and full Hack+ HPS DDR lifecycle. Keep prior physical
+profiles unchanged. While waiting, continue M5-EXCHANGE2 or
+independent API/graphics work.

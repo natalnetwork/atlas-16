@@ -2462,3 +2462,37 @@ M5-TEXT2 — full logic top / native OS / actual HPS sector / text plane
   front-bank words, not the physical RGB waveform; isolated raster
   already exercised every output pixel in M5-TEXT1. No physical
   PLL/SD/HDMI or real HPS memory accessed.
+
+M5-TEXT720-FIT — isolated native text720 fit-only
+- RED HDMI init fixture missing HD_720P parameter; GREEN exact
+  37 I2C writes, ACK/NACK/stuck-SCL tests 78 checks. Legacy 25 MHz,
+  wide and audio variants 66/72/98 checks respectively, unchanged
+  transaction values. New 0x3B reserved bit preserved; RGB 16:9 full
+  range announced, auto-VIC expected but not read from real device.
+- RED missing board wrapper; GREEN actual synchronous Hack CPU,
+  read-only initialized instruction ROM and RAM, native 8076-word
+  test program, real 854 text MMIO and renderer, qualified behavioral
+  PLL and I2C target. 6,375,338 checks, exactly 7,208 staged cells and
+  two complete banks, all 3,604 final words, 1,237,500 total raster
+  positions, 921,600 active HDMI RGB output pixels plus sync/DE.
+  Sub-system-clock lock loss immediately blanks output, CPU resets,
+  requalification with NACK remains black. Exact repeat PASS, image
+  PNG SHA256 04f199e11cc188465faea6543b279bf729d2ff4648f866c8383beb3128850012.
+  Native ROM padded SHA256 77ae55b01ee72004877a4827690e2aeaf18834ca8fadf4858deb299dcd531052.
+- Static known 38-pin and derived-clock SDC checks; deterministic
+  fit-only ZIP, 23 entries, SHA256 cd1381aed3e3766cdc1ec574f24f19f573bcea7e056fcf51ed186b1d7c13a015.
+  No programming binary, vendor QIP absent until generated; behavioral
+  PLL excluded. 18 positive/mutated synthetic preliminary fit-audit
+  cases pass; real report still requires full manual review.
+- Previous 854 text raster regression 10,203,505 and CPU/native
+  console 2,608,162 checks, exact prior image hashes unchanged;
+  nine memory-map tests PASS. No physical PLL, timing, FPGA or monitor
+  acceptance claimed.
+- Isolated prior native Classic ROM unchanged functional behavior:
+  3,154,798 core / 2,134,103 board-wrapper checks PASS, 31 I2C writes,
+  both demo commands. New PDF: explicit 90% scale, 203 pages, 252
+  bookmarks, 71 Mermaid diagrams and eight image figures; no render
+  errors or out-of-page text/image bounds, all-page overview and
+  six new section pages visually reviewed. 9.27 pt body text (the
+  initial large PNG without print max-width caused global shrink,
+  corrected before release).

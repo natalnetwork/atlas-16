@@ -3518,6 +3518,231 @@ können daher mit dem nächsten Schritt
 fortfahren, haben aber noch kein physisch
 freigegebenes FPGA-Design.
 
+### 7.5.10 Vom Pixeltakt über den HDMI-Sender zum Monitor
+
+Der Textmodus ist ein gutes Labor für den gesamten physikalischen
+Bildpfad. Seine 106 × 34 Zeichen belegen 854 × 480 logische Pixel;
+der Monitor erhält aber ein normiertes 1.280 × 720-Raster. Der
+[Linux-DRM-Moduskatalog (VIC 4)](https://github.com/torvalds/linux/blob/v6.12/drivers/gpu/drm/drm_edid.c)
+enthält genau dieselben Rastergrenzen wie unsere
+[atlas_854_scanout.sv](../Hardware/experimental/atlas_854_scanout.sv).
+VIC bedeutet Video Identification Code. Das Bild ist progressiv:
+jede Zeile wird in jedem Bild vollständig übertragen.
+
+| Rasterabschnitt | Horizontal (Pixeltakte) | Vertikal (Zeilen) |
+|---|---:|---:|
+| Sichtbar / DE aktiv | 0–1279 (1280) | 0–719 (720) |
+| Vordere Austastlücke (Front Porch) | 1280–1389 (110) | 720–724 (5) |
+| Synchronimpuls, positiv | 1390–1429 (40) | 725–729 (5) |
+| Hintere Austastlücke (Back Porch) | 1430–1649 (220) | 730–749 (20) |
+| Gesamt | 1650 | 750 |
+
+Die Austastlücken stammen historisch aus der Zeit der Röhrenmonitore:
+sie gaben dem Strahl Zeit zum Rücklauf. Auch ein Digitalmonitor braucht
+die vereinbarten Rastergrenzen und erhält in der Austastung
+Steuerinformationen. DE (Data Enable) wird nur im aktiven Bereich
+gesetzt, HS einmal pro Zeile, VS einmal pro Bild. Aus der Tabelle
+leiten wir ohne Schätzung ab:
+
+```text
+Bildtakt fV = 60 Hz
+Zeilentakt fH = 750 × 60 = 45.000 Hz
+Pixeltakt fP = 1.650 × 45.000 = 74.250.000 Hz
+Tpixel = 1/fP ≈ 13,468 ns
+Tzeile = 1/45.000 ≈ 22,222 µs
+Tbild = 1/60 ≈ 16,667 ms
+Aktiv: 1280 × 720 × 60 = 55.296.000 Pixel/s
+```
+
+Ein Wechsel der logischen Auflösung allein ändert den physikalischen
+Pixeltakt keineswegs. 854 wächst auf 1280 per rationalem Abtastschritt,
+480 auf 720. Deshalb wird bei der einfachen Nearest-Neighbor-Skalierung
+ein logischer Bildpunkt teils einmal, teils zweimal angezeigt. Ein
+8-Pixel-Zeichen kommt im Mittel etwa auf 12 Ausgabepixel Breite;
+einzelne Striche können unterschiedlich breit erscheinen. Das ist
+keine Font-Verfälschung in der Zeichen-ROM, sondern eine Folge der
+nicht ganzzahligen Skalierung.
+
+![Exakte Rasterabschnitte, DE/HS/VS und invertierter HDMI-Takt](figures/atlas-720p-timing.svg)
+
+#### Wie eine PLL ihren Takt erzeugt
+
+Der Quarzoszillator des DE10-Nano liefert 50 MHz. Ein Flipflop kann
+diesen Takt halbieren, wie im Classic-Profil. Für 74,25 MHz genügt
+ein einfacher binärer Teiler nicht. Eine Phase-Locked Loop (PLL)
+vergleicht die Phase eines geteilten Referenztakts mit ihrem
+geteilten internen Oszillatortakt. Der Regler korrigiert die
+Oszillatorfrequenz, bis beide phasenstarr gekoppelt sind. Ideal gilt:
+
+```text
+fVCO = fref × M / N
+fout = fVCO / C = fref × M / (N × C)
+fout / fref = 74,25 / 50 = 297 / 200
+```
+
+M, N und C sind reale PLL-Zähler, nicht frei erfundene Werte.
+Die Cyclone-V-PLL bietet auch einen Fractional-Modus mit zusätzlichem
+Bruchanteil im Rückkopplungsfaktor. Das IP-Werkzeug wählt, abhängig
+von den erlaubten VCO-Frequenzen und Zählern, einen tatsächlich
+realisierbaren Satz. Das [Cyclone-V Device Handbook, Kapitel 4](https://www.intel.com/programmable/technical-pdfs/683375.pdf#page=95)
+beschreibt diesen Aufbau. Wir fordern in Quartus 50 MHz Referenz,
+74,250 MHz Ausgang, Nullphase, 50 % Tastverhältnis sowie rst und
+locked an. Wir behaupten keine konkreten Teilfaktoren oder einen
+bereits physisch gemessenen Takt, solange das Vendor-IP nicht
+generiert und gefittet wurde.
+
+```mermaid
+flowchart TD
+    O["50 MHz Referenz"] --> N["Referenzteiler N"]
+    N --> P["Phasen- und Frequenzvergleicher"]
+    P --> L["Regler / Schleifenfilter"]
+    L --> V["Geregelter Oszillator VCO"]
+    V --> M["Rückkopplungsteiler M"]
+    M --> P
+    V --> C["Ausgangsteiler C"]
+    C --> Q["74,25 MHz geforderter Pixeltakt"]
+    P --> K["Lock-Erkennung"]
+    K --> R["Qualifikation und Reset"]
+```
+
+Warum ist das LOCKED-Signal wichtig? Eine PLL ist nach Einschalten
+oder Referenztaktstörung zunächst nicht synchron. Ohne Lock darf
+der Bildpfad keinen gültigen Datenstrom vortäuschen. Im
+[isolierten 720p-Testtop](../Hardware/text720_selftest/atlas_text720_diag_top.sv)
+löscht ein Lock-Verlust auch dann die Freigabekette, wenn er kürzer
+als ein Systemtakt ist. Vier aufeinanderfolgende 50-MHz-Flanken
+qualifizieren den neuen Lock, zwei Pixelflanken geben den
+Pixelreset frei. Der CPU- und Textzustand beginnt neu. Der
+weitergeleitete Takt wird nicht durch ein Logikgatter abgeschaltet:
+er wird invertiert weitergereicht. Bei Reset werden RGB, DE und
+Sync-Daten gesperrt. Der vollständige HPS-Guard bleibt ein eigener
+Integrationsschritt; er muss bei Lock-Verlust zusätzlich laufende
+Speichertransaktionen drainen.
+
+#### Der elektrische Bildpfad und das Halbtaktbudget
+
+```mermaid
+flowchart TD
+    A["Pixeltakt und Zähler h/v"] --> B["Logische Koordinaten 854 x 480"]
+    B --> C["Zeichen-RAM: Zeichen + Attribut"]
+    C --> D["Synchroner Font-ROM: Glyphenzeile"]
+    D --> E["Bitwahl und RGB332-Palette"]
+    E --> F["RGB888 + DE + HS + VS registriert"]
+    A --> G["HDMI_TX_CLK invertiert"]
+    F --> H["27 parallele FPGA-Ausgänge"]
+    G --> I["ADV7513 auf DE10-Nano"]
+    H --> I
+    J["50 MHz: I2C-Konfiguration"] --> I
+    I --> K["TMDS: 3 Datenpaare + Taktpaar"]
+    K --> L["HDMI-Monitor"]
+```
+
+Das FPGA sendet 24 parallele Farb-Bits (8 je R, G, B), DE, HS,
+VS und den separaten Pixeltakt an einen fertigen HDMI-Transmitter.
+Alle Pixel- und Steuersignale erfahren dieselbe zweistufige
+Pipeline-Verzögerung; so bleibt das Farbbild gegenüber HS und DE
+ausgerichtet. Der
+[ADV7513](https://www.analog.com/media/en/technical-documentation/data-sheets/ADV7513.pdf)
+formt den parallelen RGB-Datenstrom in die drei seriellen,
+differentiellen TMDS-Kanäle um, mit einem vierten Taktpaar.
+Bei 8 Bit pro Farbkomponente bildet TMDS während der aktiven
+Bildübertragung ein 10-Bit-Symbol pro Kanal; 74,25 MHz ergeben
+742,5 Mbit/s pro Datenpaar. Während der Austastung werden andere
+Steuer- und Paketsymbole gesendet. Der FPGA muss also keine eigene
+Hochgeschwindigkeitsserialisierung für die HDMI-Leitung bauen.
+
+Die Datenregister ändern ihren Zustand mit dem steigenden
+Pixeltakt. Der ADV7513 sieht den invertierten weitergeleiteten
+Takt und übernimmt seine Eingänge nominell auf der halben
+Periode dazwischen, etwa 6,734 ns. Clock-to-output-Verzögerung,
+Laufzeit und Schieflage von Takt gegenüber den 27 Datenleitungen,
+PLL-Jitter und die Eingangs-Setup-/Hold-Zeit verringern dieses
+Budget. Die [SDC-Datei](../Hardware/text720_selftest/atlas_text720_diag.sdc)
+fordert reale abgeleitete PLL- und HDMI-Clocks, nicht ein
+ideales simuliertes Taktnetz. Sie rechnet vorläufig mit 1,8 ns
+Setup und 1,3 ns Hold aus dem ADV7513-Datenblatt plus einer
+2-ns-Platinen-Skew-Annahme, die nicht als gemessene Eigenschaft
+des Boards zu verstehen ist. Die tatsächliche Clock-Phase am
+Eingang des Senders hängt auch von dessen interner Takteinstellung
+ab. Setup und Hold müssen in allen PVT-Modellen (Prozess,
+Spannung, Temperatur) passen.
+
+#### I²C konfiguriert das Gerät, nicht jeden Pixel
+
+Über den 50-MHz-Systembereich wird der HDMI-IC durch einen
+Open-Drain-I²C-Master angesprochen. Ein Schreibvorgang überträgt
+die 7-Bit-Geräteadresse 0x39 plus Write-Bit (das Adressbyte
+ist also 0x72), die Registeradresse und den Registerwert.
+Nach jedem Byte erwartet der Master ein ACK. NACK oder blockiertes
+SCL beenden den Versuch mit Fehler und freigegebenen Busleitungen.
+Die 37 Schreibvorgänge für den neuen Videomodus im
+[atlas_diag_hdmi_init.sv](../Hardware/video_selftest/atlas_diag_hdmi_init.sv)
+bauen auf dem bisherigen Board-Init auf:
+
+| Register | Wert | Bedeutung im neuen Profil |
+|---|---|---|
+| 0x44 | 0x01 | AVI, Audio- und N/CTS-Pakete vor Konfiguration aus |
+| 0x17 | 0x02 | Eingabe 16:9, externe DE/Sync weiterverwenden |
+| 0x55 | 0x10 | RGB, aktive Bildformatinformation |
+| 0x56 | 0x28 | 16:9, aktives Format entspricht dem Bildformat |
+| 0x57 | 0x08 | RGB-Vollbereich angekündigt |
+| 0x3B | 0x80 | automatische VIC-/Pixelrepetition, reserviertes Bit 7 = 1 |
+| 0x4A | 0x80 | automatische Paketprüfsumme, kein Update-Hold |
+| 0x44 | 0x11 | AVI-Pakete an, Audio/N/CTS bleiben aus |
+
+Der [ADV7513 Programming Guide, Rev. B](https://www.analog.com/media/en/technical-documentation/user-guides/ADV7513_Programming_Guide.pdf)
+erläutert diese Register in §§4.3.2, 4.3.4, 4.3.8.1 und der
+Main Register Map. Beim neuen Test soll der Transmitter aus
+dem stabilen Raster automatisch VIC 4 erkennen. Die AVI-
+Information benennt das Bildformat, nicht den Taktgenerator.
+DDC/EDID und Hot-Plug-Detect am Stecker sind davon zu unterscheiden:
+der aktuelle Write-only-Diagnosetest liest weder die EDID des
+Monitors noch den erkannten VIC zurück. Ein ACK beweist lediglich,
+dass das beschriebene Gerät auf dem Bus antwortete. Empfängermodus,
+Full-Range-Auslegung und echtes Bild bedürfen des physischen Tests.
+
+#### Das isolierte Hardwarelabor und der diskrete Nachbau
+
+Der Test-ROM mit 8.076 nativen Worten verwendet echte synchrone
+Instruction- und Daten-RAMs und den nativen Texttreiber. Er
+publiziert zwei vollständige Textbänke, ohne HPS, externes DDR
+oder Audio. Die [RTL-Prüfung](../Tools/test_text720_diag.py)
+verglich 6.375.338 Bedingungen, darunter alle 921.600 aktiven
+RGB-Ausgabepixel samt Sync/DE, sowie einen kurzen Lock-Verlust und
+einen NACK nach neuer Taktqualifikation. Die unten gezeigte
+Ausgabe stammt aus diesen RTL-Ausgangsdaten, nicht aus einer
+gezeichneten Oberfläche. Die PLL in der Simulation ist ein
+Verhaltensmodell; die separat erzeugte [Fit-Anleitung](../Hardware/text720_selftest/START-HIER.txt)
+verlangt das reale Quartus-IP, Timing-Berichte und Pinabgleich.
+Die bisherige 25-/27-MHz-Hardware bleibt unverändert.
+
+![Tatsächlich simulierte native 720p-Ausgabe des neuen Diagnose-ROM](figures/atlas-text720-rtl.png)
+
+Ein diskreter Atlas16-Lehrcomputer wäre keineswegs sinnlos.
+NAND, MUX, Register, ALU und Bus lassen sich funktional aus
+CMOS-Logik (beispielsweise 74HC) und SRAM aufbauen; ein EEPROM
+kann als nachschlagbare kombinatorische Wahrheitstabelle oder als
+ROM dienen, ersetzt jedoch kein getaktetes Register. Die FPGA-
+LUTs sind ebenfalls programmierbare kombinatorische Logik,
+die Flipflops und RAMs übernehmen den Zustand. Ein langsamerer
+didaktischer Nachbau mit modularen, selbst herstellbaren Platinen
+und Oszilloskop-Messpunkten bleibt deshalb möglich. Der 74,25-MHz-
+Takt, DDR3 und differentielles HDMI benötigen aber kontrollierte
+Leitungsimpedanzen, passende Taktverteilung und Spezialbausteine.
+Ein Nachbau auf selbst geätzten Platinen sollte diese Bausteine
+als fertige Module auslagern und nicht die vollständige FPGA-
+Systemgeschwindigkeit versprechen.
+
+**Übung:** Wie viele Bits pro Sekunde liefert der parallele
+24-Bit-Videobus in der sichtbaren Bildzeit? Antwort:
+55.296.000 × 24 = 1.327.104.000 bit/s aggregiert über die
+24 Leitungen, nicht pro Leitung. Der TMDS-Sender verarbeitet
+zusätzlich die Austastzeit und die Codierung. Für den
+Halbtaktvergleich berechne 6,734 − 3,8 = 2,934 ns
+als rein idealisierte Setup-Restzeit vor den internen
+FPGA-Verzögerungen; das ist keine erzielte TimeQuest-Reserve.
+
+
 
 # 8 Grafik-Coprozessor: Sprite Engine + Blitter
 

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="630" viewBox="0 0 1000 630" role="img" aria-labelledby="title description">
+ <title id="title">Atlas16 720p60 Raster- und HDMI-Takt</title>
+ <desc id="description">Horizontale und vertikale Rasterabschnitte sowie die Datenübergabe zwischen FPGA und ADV7513. Zeitabschnitte nicht maßstäblich.</desc>
+ <style>text{font-family:DejaVu Sans,Arial,sans-serif;fill:#12304a;font-size:17px}.title{font-size:23px;font-weight:bold}.small{font-size:14px}.label{font-weight:bold}.guide{stroke:#9bb8c8;stroke-dasharray:4 4;stroke-width:1.2}.wave{stroke:#14758a;stroke-width:3;fill:none}.data{fill:#e8f4f7;stroke:#23738b;stroke-width:1.5}.sync{fill:#cce5f0;stroke:#23738b;stroke-width:1.5}.blank{fill:#eef3f6;stroke:#23738b;stroke-width:1.5}</style>
+ <rect width="1000" height="630" fill="white"/>
+ <text x="20" y="35" class="title">1. Rasterzeile (1.650 Pixeltakte = 22,222 µs)</text>
+ <text x="20" y="60" class="small">Abschnitte schematisch, nicht maßstäblich; positive HS/VS-Polarität.</text>
+ <rect x="160" y="78" width="425" height="50" class="data"/><rect x="585" y="78" width="115" height="50" class="blank"/><rect x="700" y="78" width="105" height="50" class="sync"/><rect x="805" y="78" width="175" height="50" class="blank"/>
+ <text x="372" y="100" text-anchor="middle" class="label">1.280 aktive Pixel</text><text x="372" y="119" text-anchor="middle" class="small">h = 0 … 1279</text><text x="642" y="99" text-anchor="middle">Vorlauf</text><text x="642" y="119" text-anchor="middle" class="small">110</text><text x="752" y="99" text-anchor="middle">HS</text><text x="752" y="119" text-anchor="middle" class="small">40</text><text x="892" y="99" text-anchor="middle">Nachlauf</text><text x="892" y="119" text-anchor="middle" class="small">220</text>
+ <path class="guide" d="M160 128 V205 M585 128 V205 M700 128 V205 M805 128 V205 M980 128 V205"/>
+ <text x="22" y="157" class="label">DE</text><path class="wave" d="M125 167 H160 V144 H585 V167 H980"/>
+ <text x="22" y="197" class="label">HS</text><path class="wave" d="M125 205 H700 V182 H805 V205 H980"/>
+ <text x="160" y="225" text-anchor="middle" class="small">0</text><text x="585" y="225" text-anchor="middle" class="small">1280</text><text x="700" y="225" text-anchor="middle" class="small">1390</text><text x="805" y="225" text-anchor="middle" class="small">1430</text><text x="975" y="225" text-anchor="end" class="small">1650 → 0</text>
+ <text x="20" y="263" class="title">2. Bild (750 Zeilen = 16,667 ms)</text>
+ <rect x="160" y="280" width="425" height="50" class="data"/><rect x="585" y="280" width="115" height="50" class="blank"/><rect x="700" y="280" width="105" height="50" class="sync"/><rect x="805" y="280" width="175" height="50" class="blank"/>
+ <text x="372" y="301" text-anchor="middle" class="label">720 aktive Zeilen</text><text x="372" y="321" text-anchor="middle" class="small">v = 0 … 719</text><text x="642" y="301" text-anchor="middle">Vorlauf</text><text x="642" y="321" text-anchor="middle" class="small">5</text><text x="752" y="301" text-anchor="middle">VS</text><text x="752" y="321" text-anchor="middle" class="small">5</text><text x="892" y="301" text-anchor="middle">Nachlauf</text><text x="892" y="321" text-anchor="middle" class="small">20</text>
+ <path class="guide" d="M160 330 V371 M585 330 V371 M700 330 V371 M805 330 V371 M980 330 V371"/>
+ <text x="22" y="361" class="label">VS</text><path class="wave" d="M125 371 H700 V348 H805 V371 H980"/>
+ <text x="160" y="390" text-anchor="middle" class="small">0</text><text x="585" y="390" text-anchor="middle" class="small">720</text><text x="700" y="390" text-anchor="middle" class="small">725</text><text x="805" y="390" text-anchor="middle" class="small">730</text><text x="980" y="390" text-anchor="end" class="small">750 → 0</text>
+ <text x="20" y="432" class="title">3. Taktübergabe am FPGA-Ausgang (Prinzip)</text>
+ <text x="22" y="473" class="label">Pixel CLK</text><path class="wave" d="M185 480 H220 V460 H390 V480 H560 V460 H730 V480 H900 V460 H980"/>
+ <text x="22" y="516" class="label">HDMI CLK</text><path class="wave" d="M185 503 H220 V523 H390 V503 H560 V523 H730 V503 H900 V523 H980"/>
+ <text x="22" y="559" class="label">RGB / DE / Sync</text><rect x="220" y="540" width="340" height="31" class="data"/><rect x="560" y="540" width="340" height="31" class="data"/>
+ <text x="390" y="561" text-anchor="middle">Pixel n stabil</text><text x="730" y="561" text-anchor="middle">Pixel n+1 stabil</text><path class="guide" d="M220 452 V578 M390 452 V578 M560 452 V578 M730 452 V578"/>
+ <text x="220" y="596" text-anchor="middle" class="small">Launch</text><text x="390" y="596" text-anchor="middle" class="small">Sample</text><text x="560" y="596" text-anchor="middle" class="small">Launch</text><text x="730" y="596" text-anchor="middle" class="small">Sample</text>
+ <text x="20" y="620" class="small">Halbperiode ≈ 6,734 ns. Reale Laufzeit, Setup/Hold, Skew und PLL-Jitter reduzieren die Reserve.</text>
+</svg>

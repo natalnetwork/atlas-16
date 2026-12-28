@@ -39,3 +39,10 @@ Diagramme mit der Quelle vergleichen, die PDF-Ansicht prüfen
 (alle Seitenübersichten, große Diagramme im Detail), Seitenziele
 und externe Linkpfade verifizieren. Die generierte PDF muss
 als selbstständige Datei ohne Mermaid oder Internet lesbar sein.
+
+Die Druckskalierung ist ausdrücklich auf 90 % festgelegt; auch
+Pandoc-Bilder außerhalb von figure sind auf die Seitenbreite
+begrenzt. So kann etwa das native 1280×720-Rasterbild nicht
+versehentlich die Schrift des gesamten Buchs verkleinern.
+Die Fließtextgröße beträgt in der aktuellen PDF nominell
+9,27 pt. Die Seitenzahl darf sich mit dem Layout verändern.

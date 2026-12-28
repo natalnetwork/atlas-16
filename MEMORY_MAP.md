@@ -304,3 +304,10 @@ latched Hack+ only: 0x6080 W command (1 START, 2 COMMIT, 3 ABORT),
 reserved status/count bits zero. Default parameter zero and Classic
 both isolate all four words. No host register or physical MMIO
 whitelist change. Text renderer and pixel clock are separate.
+
+M5-TEXT720-FIT: isolated diagnostic CPU uses the same experimental
+0x6080..0x6083 text aperture and native shadow RAM 10000..13603,
+scratch 13604..13618; 13618 stores a diagnostic completion marker.
+All other experimental MMIO returns zero, no HPS/DDR/storage
+or additional canonical register allocation. The diagnostic is
+not the full Hack+ profile.

@@ -1,0 +1,60 @@
+ATLAS16 — 106x34 TEXT / HDMI 720p60 FIT-ONLY
+===========================================
+Separater nativer Diagnose-ROM, NICHT der vollständige AtlasOS/Hack+
+oder ein Update bisheriger Projekte. Nur FPGA-interne ROM/RAM,
+Text-MMIO, zwei 3604-Wort-Bänke, Glyphen-ROM und HDMI. Kein HPS,
+kein DDR, keine SD-Karte, kein Audio und keine USB-Tastatur.
+Das echte Hack-Programm publiziert zwei komplette Textbilder.
+Kein physisches Timing oder FPGA-Programmierung aus der Simulation
+ableiten. Der erste Schritt ist ausschließlich Quartus-Kompilierung.
+
+1. ZIP in einen NEUEN Ordner entpacken. Das bisherige Atlas16-ROM-
+   Projekt und alle SD-Karten unverändert lassen. Quartus Lite 25.1
+   starten und atlas_text720_diag.qpf öffnen.
+   Das Projekt wählt Cyclone V 5CSEBA6U23I7 und 38 bekannte
+   DE10-Nano-Pins (CLOCK_50, KEY0, HDMI, LED).
+
+2. Echte PLL mit IP Catalog erzeugen:
+   Basic Functions / Clocks, PLLs and Resets / PLL / Altera PLL.
+   Modulname atlas_text_pixel_pll, Ausgabe im Unterordner pll/.
+   Referenz 50.000 MHz; EIN Ausgang outclk_0 = 74.250 MHz,
+   Phasenverschiebung 0, Duty cycle 50%, direkte Kompensation
+   (oder der Generator weist den geeigneten Modus aus).
+   rst und locked aktivieren. Keine dynamische Rekonfiguration,
+   kein Clock-Switchover. Der Generator bestimmt den realen
+   M/N/C- bzw. Fractional-Modus und die erreichte Frequenz:
+   notieren / Report aufheben. Verilog-Synthese-HDL erzeugen.
+   Erwartete Schnittstelle:
+     input refclk, rst; output outclk_0, locked.
+   QIP samt allen relativen IP-Dateien aufheben. QSF erwartet
+   pll/atlas_text_pixel_pll.qip. Falls Quartus die QIP an einem
+   anderen Ort erzeugt, nur den tatsächlichen relativen QIP-Pfad
+   in der bestehenden QSF-Zuweisung anpassen. Niemals eine
+   Simulationstaktquelle anstelle echter PLL-Hardware nutzen.
+
+3. Nur kompilieren, noch nicht programmieren:
+      quartus_sh --flow compile atlas_text720_diag
+   Bei nicht gefundenem Befehl den vollständigen installierten
+   Quartus-Pfad verwenden. Ist der PLL-Takt im SDC nicht eindeutig
+   erkennbar oder nicht exakt genug, die Fehlermeldung samt
+   report_clocks und erzeugter IP zurückgeben, nicht umgehen.
+   Bei negativer Timing-Reserve NICHT programmieren.
+
+4. Aus dem Projektordner nach dem Build / auch im Fehlerfall:
+      zip -r Atlas16-Text720-Fit-Ergebnis.zip output_files_TEXT720 pll
+   Bitte Archiv zurückgeben. Ich prüfe reale PLL-Frequenz/Phase,
+   Pinbelegung, alle PVT Timing-Corners, ROM/Block-RAM-Inferenz,
+   nicht eingeschränkte Pfade sowie CDC/Reset. Das Projekt
+   wird erst nach gesonderter Prüfung zum temporären JTAG-Test
+   freigegeben. Keine SD/Flash-Programmierung.
+
+Erwartetes Bild beim später freigegebenen Board-Test:
+   gelbe 106x34-Schrift auf dunkelblau, Latin-1, Linienende,
+   letzte Textzeile, 720p-Anzeige am Monitor. KEY0 startet neu.
+   LED0 blinkt: 50-MHz-Systemtakt. LED1: qualifizierter PLL-Lock.
+   LED2: HDMI-I2C-Sequenz komplett. LED3: Fehler (aus).
+   LED4: Textbank gültig. LED5: beide native Publikationen beendet.
+   Ohne PLL-Lock sind RGB und DE/Sync gesperrt; ohne erfolgreiches
+   I2C bleiben RGB-Daten schwarz. LED2 bedeutet keine bestätigte
+   Monitorverbindung. Das Oszilloskop/der Monitor-Test folgt
+   nach positiver Fitprüfung, nicht aus diesem ZIP allein.

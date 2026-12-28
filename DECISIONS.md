@@ -401,3 +401,17 @@ permits native full-guest integration verification with the
 actual HPS ordered sector service and text RAM banks, while
 deferring the physical pixel PLL, pin assignment and timing
 qualification to a separately named candidate.
+
+### M5-TEXT720-FIT — qualify the HDMI clock without external memory
+
+Start with a separately named 38-pin, FPGA-only native text-ROM
+candidate instead of combining new PLL, external DDR, HPS and
+software in one first fit. Text is entirely local BRAM, so any
+first physical display/timing failure cannot be attributed to
+DDR service or the network. The existing HPS/Classic packages
+stay independent. Let the actual Quartus Altera PLL generator
+choose achievable dividers/fractional mode; no fabricated
+integer divider or behavioral source in the physical project.
+Use strict derived clock checks and retain the board skew
+assumption as provisional, not measured. The independent
+report audit is a preliminary gate, never programming approval.

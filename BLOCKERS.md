@@ -506,3 +506,11 @@ M5-TEXT2: logical full native text path passes. Still need physical
 74.25 MHz clock generation, qualification, safe reset and HDMI
 configuration/mux, actual pin/TimeQuest audit and full-board test.
 No expanded physical launcher or HPS raw-memory access authorization.
+
+M5-TEXT720-FIT: no installed Quartus on development host. Real
+74.250 MHz PLL IP must be generated and achieved output, phase,
+duty and mode reviewed; fitter/TimeQuest, real M10K allocation,
+CDC, physical monitor/VIC and board timing still pending.
+The isolated 38-pin candidate is not the full HPS system and
+its behavioral PLL is excluded from all synthesis sources.
+No physical programming or raw HPS access authorization.

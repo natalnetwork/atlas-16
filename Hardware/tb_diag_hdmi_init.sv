@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_diag_hdmi_init #(parameter AUDIO_PROFILE=0, WIDE_720=0);
+module tb_diag_hdmi_init #(parameter AUDIO_PROFILE=0, WIDE_720=0, HD_720P=0);
     reg clk=0,rst=1;
     always #10 clk=~clk;
     wire scl_low,sda_low,ready,failed;
@@ -8,14 +8,14 @@ module tb_diag_hdmi_init #(parameter AUDIO_PROFILE=0, WIDE_720=0);
     reg ack_drive=0,ack_enable=1,stretch=0;
     assign scl=scl_low||stretch?1'b0:1'bz;
     assign sda=sda_low||ack_drive?1'b0:1'bz;
-    atlas_diag_hdmi_init #(.HALF_PERIOD(8),.WAIT_TICKS(20),.AUDIO_PROFILE(AUDIO_PROFILE),.WIDE_720(WIDE_720)) dut(.clk(clk),.rst(rst),
+    atlas_diag_hdmi_init #(.HALF_PERIOD(8),.WAIT_TICKS(20),.AUDIO_PROFILE(AUDIO_PROFILE),.WIDE_720(WIDE_720),.HD_720P(HD_720P)) dut(.clk(clk),.rst(rst),
         .scl_in(scl),.sda_in(sda),.scl_low(scl_low),.sda_low(sda_low),.ready(ready),.failed(failed));
     reg active=0;
     integer count=0,transactions=0,checks=0;
     reg [23:0] received=0;
     reg [15:0] expected_regs[0:50];
     integer j;
-    localparam TRANSACTIONS=AUDIO_PROFILE?47:(WIDE_720?34:31);
+    localparam TRANSACTIONS=HD_720P?37:(AUDIO_PROFILE?47:(WIDE_720?34:31));
     task ck(input logic yes,input string msg);
         begin checks=checks+1; if(yes!==1'b1) $fatal(1,"%s count=%0d transactions=%0d",msg,count,transactions); end
     endtask
@@ -59,6 +59,16 @@ module tb_diag_hdmi_init #(parameter AUDIO_PROFILE=0, WIDE_720=0);
             expected_regs[32]=16'h1700;
             expected_regs[33]=16'h3b00;
         end
+        if(HD_720P)begin
+            expected_regs[12]=16'h5628;
+            for(j=30;j>=0;j=j-1) expected_regs[j+1]=expected_regs[j];
+            expected_regs[0]=16'h4401;
+            expected_regs[32]=16'h1702;
+            expected_regs[33]=16'h3b80;
+            expected_regs[34]=16'h5708;
+            expected_regs[35]=16'h4a80;
+            expected_regs[36]=16'h4411;
+        end
         if(AUDIO_PROFILE)begin
             // Audio disabled before any legacy video writes; complete
             // stereo LPCM settings before N/CTS and sample packets enabled.
@@ -79,7 +89,7 @@ module tb_diag_hdmi_init #(parameter AUDIO_PROFILE=0, WIDE_720=0);
         ck(failed&&!ready&&!scl_low&&!sda_low,"NACK releases bus and flags error");
         ack_enable=1; stretch=1; reset; wait(ready||failed); #1;
         ck(failed&&!ready&&!scl_low&&!sda_low,"stuck SCL timeout releases drivers");
-        $display("PASS diagnostic HDMI init audio=%0d wide=%0d %0d checks (logic-only slave fixture)",AUDIO_PROFILE,WIDE_720,checks); $finish;
+        $display("PASS diagnostic HDMI init audio=%0d wide=%0d 720p=%0d %0d checks (logic-only slave fixture)",AUDIO_PROFILE,WIDE_720,HD_720P,checks); $finish;
     end
     initial begin #2000000; $fatal(1,"diagnostic I2C timeout"); end
 endmodule

@@ -3,7 +3,7 @@
 // frame banks with explicit ownership: no pixel/system RAM collisions.
 // Both domains share board reset assertion; release may be independently
 // synchronized. Physical CDC, M10K and timing still require Quartus.
-module atlas_854_text_mode #(parameter FONT_FILE="atlas_text8x14.hex")(
+module atlas_854_text_mode #(parameter FONT_FILE="atlas_text8x14.hex", parameter USE_LITERAL_FONT=0)(
     input logic sys_clk,sys_rst,pixel_clk,pixel_rst,
     input logic stage_start,stage_put,stage_commit,stage_abort,
     input logic [15:0] stage_data,
@@ -109,7 +109,11 @@ module atlas_854_text_mode #(parameter FONT_FILE="atlas_text8x14.hex")(
     logic [2:0] x0,x1;
     logic [7:0] attr1,font_q;
     (* ramstyle = "M10K" *) logic [7:0] font_rom[0:4095];
-    initial $readmemh(FONT_FILE,font_rom);
+    generate if(USE_LITERAL_FONT)begin:fit_font
+        initial $readmemh("atlas_text8x14.hex",font_rom);
+    end else begin:model_font
+        initial $readmemh(FONT_FILE,font_rom);
+    end endgenerate
     // Each array has a single synchronous pixel-port reader and a single
     // independent system-port writer. Ownership excludes concurrent access.
     always_ff @(posedge pixel_clk)begin

@@ -1338,3 +1338,19 @@ Spalten und publiziertem Prompt PASS. 560.230 Host-Prüfungen,
 finalen Zellattribute geprüft, Image-SHA unverändert, sichere
 Revocation. Kein neuer physischer HDMI-Mux, keine Quartus-
 oder Board-Freigabe; bestehende Profile unverändert.
+
+M5-TEXT720-FIT: separater physischer Fit-Kandidat für 854×480-Text
+auf 1280×720p60 (74,250 MHz, 1650×750) ohne HPS/SDRAM/Audio.
+Tatsächlicher synchroner Hack-CPU/ROM/RAM, 8076 native Wörter,
+zwei vollständige Textpublikationen, 6.375.338 RTL-Prüfungen,
+alle 921.600 aktiven RGB/DE/HS/VS-Pixel exakt, kurze LOCK-Verluste
+und erneute I2C-NACK-Sperre. Vier HDMI-Konfigurationsprofile:
+78/72/98/66 Checks; neue 37-Registerfolge RGB/16:9/full range,
+auto VIC 4 erwartet, kein physischer VIC/EDID-Nachweis. Fit-Paket
+38 bereits bekannte Boardpins, 23 deterministische Quellen,
+reale Vendor-PLL muss in Quartus 25.1 erzeugt werden. Neue
+SDC verlangt echten 74,25-MHz-derived clock und Phase/Duty,
+alle Timing-Corners, keine pauschalen Ausnahmen. Keine
+Quartus-/Hardware-/Programmierfreigabe. Lehrbuch §7.5.10
+enthält vollständige Rasterrechnung, Signal-/PLL-/HDMI-Diagramme,
+Register, Timingbudget, echtes RTL-Bild, diskreten Nachbau.

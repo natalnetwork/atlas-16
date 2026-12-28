@@ -576,3 +576,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Default-off experimental four-word port, exact address/mode/reset isolation; exhaustive full decoder regression.
 - Actual guarded full C HPS service, native 9,101-word ROM, CPU, sector MMIO and real dual-clock text RAM co-simulation: MOUNT, TYPE, RUN compiled AtlasPython=42, DIR two entries in separate columns, safe revoke and unchanged read-only media.
 - System book adds precise register table and explains reset/read/write qualification; physical HDMI/PLL remains separate.
+
+### M5-TEXT720-FIT — separate native 720p fit candidate and book
+- 50-MHz reference / requested real 74.25-MHz PLL, lock-qualified reset, inverted forwarded clock, explicit black RGB until transmitter configured.
+- Standalone 8076-word native diagnostic, synchronous CPU/ROM/RAM, two full text banks and exact 720p RGB/sync output in RTL. New 37-write ADV7513 video profile; legacy/480p/audio sequences unchanged.
+- Deterministic 23-entry fit-only source package, 38 known board pin mappings, conservative derived-clock timing checks; 18 synthetic fit-report cases. Vendor PLL and hardware timing/display acceptance pending.
+- Lehrbuch §7.5.10: raster arithmetic, PLL feedback and lock, HDMI parallel/serial path, timing diagram, I²C/AVI registers, native RTL screenshot and optional discrete teaching-machine concept. Explicit PDF scaling prevents accidental whole-book shrink from large raster images.

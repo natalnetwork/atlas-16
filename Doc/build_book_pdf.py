@@ -48,6 +48,9 @@ th,td {padding:1.7mm 1.6mm;border:0.5pt solid #bacbd4;vertical-align:top;overflo
 tbody tr:nth-child(even) {background:#f0f5f7;}
 tr {break-inside:avoid;}
 figcaption {font:8.5pt/1.35 "Noto Sans","DejaVu Sans",sans-serif;color:#345566;text-align:center;margin:2mm 0 0;}
+/* Pandoc GFM can emit bare p > img instead of figure. Without this
+   rule a new full-resolution raster silently shrinks the entire print. */
+img {max-width:100%;height:auto;}
 figure {margin:4mm 0;break-inside:avoid;text-align:center;}
 figure svg, figure img {display:block;margin:auto;max-width:100%;max-height:216mm;object-fit:contain;}
 figure.wide {page:wide;break-before:page;break-after:page; margin:0;min-height:145mm;display:flex;flex-direction:column;justify-content:center;align-items:center;}
@@ -152,7 +155,7 @@ def main():
             }}""",{"ref":args.ref})
             page.emulate_media(media="print")
             def print_book():
-                page.pdf(path=str(out),print_background=True,prefer_css_page_size=True,display_header_footer=True,
+                page.pdf(path=str(out),print_background=True,prefer_css_page_size=True,scale=0.90,display_header_footer=True,
                     header_template='<div style="font:8px Arial;color:#4a6575;width:100%;margin:0 17mm;text-align:right;">ATLAS16 · SYSTEMBUCH</div>',
                     footer_template='<div style="font:8px Arial;color:#4a6575;width:100%;margin:0 17mm;display:flex;justify-content:space-between"><span>Entwicklungsedition · vor Version 1.0</span><span class="pageNumber"></span></div>',
                     margin={"top":"18mm","bottom":"19mm","left":"17mm","right":"17mm"},outline=True,tagged=True)

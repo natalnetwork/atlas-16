@@ -606,3 +606,20 @@ and release synchronously to its own clock. Existing physical HDMI
 mux, PLL and shipping legacy ROM/profile are unchanged. The logical
 co-simulation instantiates the actual text MMIO and raster with a
 separate 74.25 MHz simulated clock and no physical DDR.
+
+### M5-TEXT720-FIT — isolated 854 text to native 720p60
+
+A new fit-only board wrapper uses a separate vendor PLL, requested
+50 MHz reference / 74.250 MHz output, 0-degree phase, 50% duty.
+Four qualified reference edges release system reset after LOCKED;
+two pixel edges independently release pixel reset. Loss asserts
+reset even for a short pulse, suppresses RGB/DE/sync; clock is
+forwarded inverted, not gated in fabric. The ADV7513 needs actual
+external HS/VS/DE to detect the input mode; black RGB until the
+single I2C owner finishes. New 37-write HDMI video-only sequence
+disables AVI/audio while programming, selects RGB 16:9 full-range,
+automatic VIC/pixel repetition with 0x3B reserved bit preserved,
+and enables AVI only at the end. Existing legacy 25/27 MHz profiles
+are unchanged. Actual synchronous Hack CPU+ROM+RAM runs the native
+diagnostic text driver and publishes two banks. No HPS/DDR/audio
+pins. Logic-only 74.25 MHz fixture excluded from physical package.
