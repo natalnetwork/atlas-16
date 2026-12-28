@@ -746,3 +746,10 @@ Legacy video-only and older AV profiles keep their exact sequences.
 HPS generated guard/agent and electrical assignments unchanged.
 Separate review-only native-fit QSF requires both vendor QIPs,
 font ROM file and real TimeQuest/pin/DDR/monitor/sink evidence.
+
+M7a-NATIVE854-PLAN: retain legacy planners; native desktop
+candidate logical back surfaces above reset scanout, bank-aligned,
+427-word rows, 204,960 words/surface. Future trusted OS driver
+owns bank/MMIO/blitter and frame commit; untrusted ATX programs
+must stage typed bounded drawing commands, executed only after
+successful HALT. Candidate API remains a draft.

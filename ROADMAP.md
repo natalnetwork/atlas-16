@@ -654,3 +654,9 @@ prepared. Actual Quartus fit, all corners/CDC/DDR, monitor and sound
 remain user-side gates. Next software step: full native AtlasOS ROM
 through actual shared DDR raster and ordered host storage service,
 then hardware-backed GUI drawing and one language API.
+
+M7a-NATIVE854-PLAN: native 854 planner and candidate disjoint
+surface allocation tested. Implement native trusted kernel FILL
+driver first, then frame commit/retirement and exact guest
+differential test through actual MMIO/DDR, then staged graphics
+API/SDK and desktop. See Spec/atlas_os_graphics_api_draft.md.

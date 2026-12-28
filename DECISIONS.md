@@ -505,3 +505,10 @@ Add source-synchronous video launch FFs as in the isolated timing
 profile, constrain SCLK/LRCLK/I2S from the actual audio PLL as
 provisional timing intent. No broad cross-domain exemptions until
 actual fitted endpoints and bundle/reset contracts are reviewed.
+
+M7a-NATIVE854-PLAN: place both future GUI surfaces above the
+continuously read reset scanout, not overlapping its default base
+zero. Require complete back frames and staged API commands;
+defer presentation until trusted completion after interpreter
+success. Commit ACK is not proof of old reader retirement.
+Prior API 1.0 retains exactly the existing SYS service IDs.

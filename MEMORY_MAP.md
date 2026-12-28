@@ -369,3 +369,9 @@ regions. Native board profile selects existing experimental
 427-word stride. Existing sound registers/IRQ remain unchanged;
 HDMI transport fault feeds existing audio IRQ path via a
 registered event. HPS protected capability protocol unchanged.
+
+M7a-NATIVE854-PLAN: software-only candidate exclusive native
+surface ranges (logical word addresses) A=0x40000..0x7209f,
+B=0x80000..0xb209f, each 204,960 words; reset scanout
+0..0x3209f remains distinct. No new MMIO or physical allocation.
+Do not mix prior 512/720 geometry candidate allocations.

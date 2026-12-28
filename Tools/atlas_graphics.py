@@ -17,6 +17,11 @@ LEGACY=Geometry(WIDTH,HEIGHT,ROW_WORDS,SURFACE_BASES)
 # Candidate exclusive software allocation for the experimental wide
 # profile. Legacy and wide graphics allocations must not coexist.
 WIDE_720=Geometry(720,480,360,(0x10000,0x40000))
+# Native 720p output uses an 854x480 logical surface. Both candidate
+# surfaces lie above the default boot scanout (0..0x3209f), remain
+# bank-aligned and do not overlap the prospective sprite tile region.
+# Software ownership only; no reservation/permission is created here.
+NATIVE_854=Geometry(854,480,427,(0x40000,0x80000))
 
 def require(condition,message):
     if not condition:raise ValueError(message)
@@ -54,7 +59,7 @@ class FillPlan:
     blit:Blit|None=None
 
 def validate_surface(base,geometry=LEGACY):
-    require(geometry in (LEGACY,WIDE_720),'unknown graphics geometry')
+    require(geometry in (LEGACY,WIDE_720,NATIVE_854),'unknown graphics geometry')
     require(integer(base) and base in geometry.bases,'not an Atlas graphics surface')
 
 def pixel_word(base,x,y,geometry=LEGACY):

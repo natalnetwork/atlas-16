@@ -73,6 +73,40 @@ class GraphicsTests(unittest.TestCase):
         with self.assertRaises(ValueError):pixel_word(0x20000,0,0,WIDE_720)
         with self.assertRaises(ValueError):pixel_word(a,720,479,WIDE_720)
         with self.assertRaises(ValueError):pixel_word(a,719,480,WIDE_720)
+    def test_native_854_geometry(self):
+        from atlas_graphics import NATIVE_854
+        a,b=NATIVE_854.bases
+        self.assertEqual((NATIVE_854.width,NATIVE_854.height,NATIVE_854.row_words),(854,480,427))
+        self.assertEqual((a,b),(0x40000,0x80000))
+        span=204960
+        self.assertLessEqual(span,a)
+        self.assertLessEqual(a+span,b)
+        self.assertLessEqual(b+span,0x100000)
+        for base in (a,b):
+            self.assertEqual(pixel_word(base,853,479,NATIVE_854),
+                (base+span-1,False,(base+span-1)>>12,0x7000+((base+span-1)&0xfff)))
+            self.assertEqual(pixel_word(base,0,1,NATIVE_854),(base+427,True,(base+427)>>12,0x7000+427))
+            # Row 9 contains the first bank boundary after base.
+            self.assertEqual(pixel_word(base,505,9,NATIVE_854),(base+4095,False,(base+4095)>>12,0x7fff))
+            self.assertEqual(pixel_word(base,506,9,NATIVE_854),(base+4096,True,(base+4096)>>12,0x7000))
+            for rect in (Rect(0,0,854,480),Rect(853,479,1,1),Rect(852,479,1,1),
+                         Rect(852,479,32767,32767),Rect(505,9,4,2),Rect(-5,-3,14,12),
+                         Rect(-32768,-32768,32767,32767),Rect(32767,0,32767,1)):
+                self.assert_fill(base,rect,0x9a,geometry=NATIVE_854)
+            for rect,clip in ((Rect(0,0,854,480),Rect(853,479,1,1)),
+                              (Rect(0,0,854,480),Rect(1,1,851,477)),
+                              (Rect(-3,-3,500,500),Rect(600,200,254,280))):
+                self.assert_fill(base,rect,0x37,clip,geometry=NATIVE_854)
+        for base in (0,0x10000,0x40001,0x720a0,0x100000):
+            with self.assertRaises(ValueError):pixel_word(base,0,0,NATIVE_854)
+        with self.assertRaises(ValueError):pixel_word(a,854,479,NATIVE_854)
+        with self.assertRaises(ValueError):pixel_word(a,853,480,NATIVE_854)
+        with self.assertRaises(ValueError):pixel_word(a,0,0,LEGACY)
+        rng=random.Random(854)
+        for _ in range(60):
+            r=Rect(rng.randrange(-900,1000),rng.randrange(-500,600),rng.randrange(1100),rng.randrange(700))
+            clip=Rect(rng.randrange(-200,900),rng.randrange(-100,500),rng.randrange(900),rng.randrange(500))
+            self.assert_fill(rng.choice((a,b)),r,rng.randrange(256),clip,geometry=NATIVE_854)
     def test_rejects_bad_inputs(self):
         for base,rect,c in [(0,Rect(0,0,1,1),1),(0x10001,Rect(0,0,1,1),1),
                              (0x10000,Rect(32768,0,1,1),1),(0x10000,Rect(0,0,-1,1),1),

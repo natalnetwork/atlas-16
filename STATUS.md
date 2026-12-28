@@ -1548,3 +1548,13 @@ checks, 28,444 native reads, 3,545 slots, 3,412 nonzero, 100 I2C
 writes. Held an accepted native read across raw pixel-PLL drop,
 proved guard/client remained unquiescent until its real reply,
 then proved explicit re-arm required after relock.
+
+M7a-NATIVE854-PLAN: tested geometry planner now supports candidate
+bank-aligned native surfaces 0x40000..0x7209f and
+0x80000..0xb209f, distinct from reset scanout and older modes.
+Independent packed-pixel differential oracle: seven test methods
+including native max, odd edges, first bank crossing, clips and
+60 seeded native random cases PASS. New graphics driver/API
+draft defines staged drawing, back-surface ownership, ACK versus
+retirement, deferred presentation and cross-language bindings.
+No actual native drawing or new SYS service claimed yet.

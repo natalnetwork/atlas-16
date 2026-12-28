@@ -2909,3 +2909,10 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   short PLL loss while accepted command is stalled, guard/client
   remain owned until the reply; no automatic memory regrant.
 - Full original RTL suite final exit 0 (92 PASS lines).
+
+## 2026-12-28 — M7a-NATIVE854-PLAN
+- RED native profile test missing NATIVE_854; GREEN seven unit
+  methods (legacy, wide, native), exact 427-word stride/last pixel,
+  odd-left/right and first bank-boundary examples, 82 native
+  independent full-buffer comparisons including 60 seeded clips.
+  No native kernel code or physical allocation in this step.

@@ -58,3 +58,40 @@ frame-boundary commit; verify exact pixels under simulated bus
 load before physical release. M7b: window drawing, dirty regions
 and event handling; M7c: widgets, focus, access by guest programs
 through explicit safe operations rather than direct MMIO.
+
+## M7a-NATIVE854 geometry and surface ownership
+
+The old geometry remains available in legacy/WIDE profiles. The native
+720p profile is now a distinct 854×480 *logical* RGB332 pixel surface
+with 427 words per row, 204,960 words (409,920 bytes) per surface.
+The candidate double-buffer allocation is exclusive to the future
+native desktop software profile, separate from both legacy allocations
+and the reset scanout:
+
+| Owner | Inclusive logical word range | Size |
+|---|---|---:|
+| Reset scanout/scratch | 0x00000..0x3209f | 204,960 words |
+| Native surface A | 0x40000..0x7209f | 204,960 words |
+| Native surface B | 0x80000..0xb209f | 204,960 words |
+
+The gaps are not automatically allocatable; sprite tile experiments
+have used 0x100000 and later. All bases are 4096-word aligned, so
+the first bank window of each lies exactly at 0x7000. Neither native
+surface overlaps the reset scanout, which continues to fetch even
+when text is selected. This is **logical guest allocation only**; it
+does not establish any physical HPS memory reservation.
+
+The reference planner now implements and independently compares
+NATIVE_854, preserving both older profiles. Final pixel (853,479)
+is the low byte of base+204959; row 9, x=505 is the low byte of
+base+4095 (last word of bank), x=506 is the high byte of base+4096
+(next bank, aperture 0x7000). The odd-left CPU edge and DMA FILL
+must each step 427 words per row. For 16-bit code, clip first in a
+widened or saturating calculation, then advance row pointer using
+a carry into the high word. The blitter handles odd final width
+without corrupting the next pixel; the odd first x requires the
+serialized CPU read/modify/write of the low byte.
+
+Next hardware-backed driver contract is described separately in
+[AtlasOS native graphics API draft](atlas_os_graphics_api_draft.md).
+No new guest API service is implemented by this planner.

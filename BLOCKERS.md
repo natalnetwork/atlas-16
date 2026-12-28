@@ -588,3 +588,8 @@ The owner confirmed earlier HDMI sound, but this combined native AV
 profile still needs its own physical monitor/audio/DDR load tests.
 No programming, boot configuration changes or DDR access granted
 by the fit package or behavioral tests.
+
+M7a-NATIVE854-PLAN: geometry/reference only; trusted native FILL
+driver, actual byte/word preservation and frame commit/retirement
+are still required. Do not assign the proposed SYS IDs or claim
+a desktop until guest implementation and independent tests exist.

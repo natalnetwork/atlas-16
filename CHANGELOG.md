@@ -656,3 +656,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   exact board and generated-interface checks, modeled full board
   with actual guest ROM and digital I2S/HDMI pin observations.
 - System book chapter 9.4.1 and new AV timing diagram.
+
+### M7a-NATIVE854-PLAN
+- Add native logical 854×480/427-word planner profile and exact
+  bank-crossing/edge/random differential tests.
+- Draft native kernel graphics driver and common language API,
+  with explicit back-surface ownership and deferred publication.
