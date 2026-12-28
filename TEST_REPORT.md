@@ -2929,3 +2929,49 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   zero/empty, last pixel, bank boundary, odd/even and seeded
   cases. All writes confined to trusted scratch; no MMIO or
   physical DDR transactions, no kernel/ATX linkage yet.
+
+## 2026-12-28 — M7a2b/M7a3/M7b
+- RED trusted FILL source missing; GREEN actual guest instruction
+  oracle 70 cases, 212,739 compared changed words incl. partial
+  edge on DMA error/timeout, maximum 5,243,399 instructions
+  (deliberate timeout path). Bank WP restored on returned paths.
+- Actual native CPU + real bank/blitter/guard under modeled DDR:
+  12 edge/clip/invalid/ownership cases + Classic, 92,876 checks,
+  519 writes, 1,125 native reads, 9,821 video words, 485 CPU bank
+  reads, five DMA reads. Actual full fill 1 case + Classic:
+  8,471,976 checks, 204,960 exact writes, 48,647 native reads,
+  751,947 video word responses. Both exited 0, no physical claim.
+- RED PRESENT missing then preflight busy/IRQ failure;
+  GREEN 19 instruction-model cases including valid A/B,
+  rejected front/invalid token, busy/mode busy/blitter busy,
+  IRQ enabled/in-service, commit/error/timeout, two post-ACK
+  VBlanks, MODE error/timeout and quarantine. Max 3,408,281
+  retired instructions (deliberate timeout).
+- Opt-in reference graphics API 4 test methods incl. transactional
+  errors, queue length, exact SDK byte equality, malformed syntax.
+  Existing reference/program/API/SDK/BASIC suites 9+3+3+7 PASS.
+- Test-only actual ATX stage 231 independent instruction-model
+  cases, max 521,135 instructions; actual Hack CPU RTL 231
+  cases, 1,348,972 retired instructions, 436,649 assertions.
+  Read/write bounds verified; no MMIO or release-ROM linkage.
+- Trusted executor host instruction model PASS: successful A and
+  B complete batches, no batch, stage fault, DMA failure,
+  previous front unchanged. Actual complete native board-core
+  graphics execution and retirement are separate acceptance gates.
+- Native presentation full-core actual trusted guest PASS:
+  8,624,952 checks; 106,084 native reads (reset=13,260,
+  A=53,040, B=39,784), 16 patch writes, 1,639,680 video
+  words, 8 VBlanks; guarded A display remained intact
+  until B commit and retirement. Simulation, not FPGA timing.
+- Integrated native MODE-only ordered C/HPS/real RTL PASS:
+  MODE TEXT, GRAPHICS, readback, TEXT, invalid mode, revoke;
+  412,161 checks, 360,186 reads, 30,256 writes, 2,665,761
+  actual guarded DDR video word responses, 165,490 modeled
+  green native lines. Immutable read-only image SHA verified.
+  Files-only separate regression pending.
+- Legacy full C lifecycle and native sector/keyboard/revoke
+  regression PASS 80,250 checks, 78,674 reads and 1,414 writes;
+  immutable image SHA unchanged.
+- PDF 220 pages, 259 bookmarks, 425 links, 79 rendered diagrams,
+  all text blocks within page bounds; changed pages visually
+  inspected. SHA256 976c77363463fbec8c5defb9211f533998fc9bfe851bbd05be5ddc7882f99d70.

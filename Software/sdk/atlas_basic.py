@@ -15,7 +15,8 @@ class BasicError(ValueError):
 
 TOKEN = re.compile(r'(?P<string>"(?:[^"\r\n]|"")*")|'
                    r'(?P<number>[0-9]+)|(?P<name>[A-Za-z][A-Za-z0-9_]*)|'
-                   r'(?P<symbol>[=()+-])', re.ASCII)
+                   r'(?P<symbol>[=()+,-])', re.ASCII)
+GRAPHICS_RESERVED=frozenset(('GFXWIDTH','GFXHEIGHT','GFXCLEAR','FILLRECT','PRESENT'))
 RESERVED = frozenset(('LET','PRINT','EXIT','REM','OSVERSION','OSABIVER','OSCAPS','ABIVERSION','CAPABILITIES'))
 
 def tokenize(line):
@@ -33,8 +34,8 @@ def tokenize(line):
     return tokens
 
 class _Line:
-    def __init__(self,tokens,program,variables):
-        self.tokens=tokens;self.at=0;self.p=program;self.variables=variables
+    def __init__(self,tokens,program,variables,graphics=False):
+        self.tokens=tokens;self.at=0;self.p=program;self.variables=variables;self.graphics=graphics
     def peek(self):
         return self.tokens[self.at] if self.at<len(self.tokens) else ('end','')
     def take(self):
@@ -69,6 +70,7 @@ class _Line:
                 queries={'OSVERSION':self.p.os_version,'OSABIVER':self.p.abi_version,
                          'OSCAPS':self.p.capabilities,'ABIVERSION':self.p.abi_version,
                          'CAPABILITIES':self.p.capabilities}
+                if self.graphics:queries.update(GFXWIDTH=self.p.gfx_width,GFXHEIGHT=self.p.gfx_height)
                 if value in queries:
                     self.require('symbol','(');self.require('symbol',')');queries[value]()
                 elif value in self.variables:self.p.load(self.variables[value])
@@ -79,12 +81,21 @@ class _Line:
             kind,value=self.take()
             if kind!='string':raise BasicError('PRINT requires a literal')
             self.end();self.p.console_write(value[1:-1].replace('""','"')+'\n')
+        elif self.graphics and self.accept('name','GFXCLEAR'):
+            self.expression();self.end();self.p.gfx_clear()
+        elif self.graphics and self.accept('name','FILLRECT'):
+            for i in range(5):
+                if i:self.require('symbol',',')
+                self.expression()
+            self.end();self.p.fill_rect()
+        elif self.graphics and self.accept('name','PRESENT'):
+            self.end();self.p.present()
         elif self.accept('name','EXIT'):
             self.expression();self.end();self.p.halt();return True
         else:
             self.accept('name','LET')
             kind,name=self.take()
-            if kind!='name' or name in RESERVED or len(name)>32:
+            if kind!='name' or name in RESERVED or (self.graphics and name in GRAPHICS_RESERVED) or len(name)>32:
                 raise BasicError('invalid variable name')
             self.require('symbol','=');self.expression();self.end()
             if name not in self.variables:
@@ -93,11 +104,11 @@ class _Line:
             self.p.store(self.variables[name])
         return False
 
-def compile_source(source):
+def compile_source(source, *, graphics=False):
     if (not isinstance(source,str) or len(source)>16384 or
         any(not(c in '\t\r\n' or 32<=ord(c)<=126) for c in source)):
         raise BasicError('source must be ASCII text, at most 16384 bytes')
-    program=AtlasProgram();variables={};ended=False;token_count=0
+    program=AtlasProgram(graphics=graphics);variables={};ended=False;token_count=0
     for number,line in enumerate(source.splitlines(),1):
         line=line.strip(' \t')
         if not line or line.startswith("'") or re.match(r'^REM(?:[ \t]|$)',line,re.IGNORECASE):
@@ -106,7 +117,7 @@ def compile_source(source):
             if ended:raise BasicError('no statements after EXIT')
             tokens=tokenize(line);token_count+=len(tokens)
             if token_count>4096:raise BasicError('source complexity limit')
-            ended=_Line(tokens,program,variables).statement()
+            ended=_Line(tokens,program,variables,graphics).statement()
         except ValueError as exc:
             raise BasicError(f'line {number}: {exc}') from exc
     try:
@@ -117,11 +128,12 @@ def compile_source(source):
 def main(argv=None):
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('source',type=Path);cli.add_argument('output',type=Path)
+    cli.add_argument('--graphics-reference',action='store_true',help='emit draft SYS 5..9; requires future graphics ROM')
     args=cli.parse_args(argv)
     try:
         with args.source.open('rb') as stream:raw=stream.read(16385)
         if len(raw)>16384:raise BasicError('source too large')
-        data=compile_source(raw.decode('ascii'))
+        data=compile_source(raw.decode('ascii'),graphics=args.graphics_reference)
         with args.output.open('xb') as stream:stream.write(data)
         print(f'Atlas BASIC: {(len(data)-16)//4} instructions -> {args.output.name}')
     except (ValueError,OSError) as exc:

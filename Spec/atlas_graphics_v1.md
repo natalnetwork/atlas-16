@@ -135,3 +135,62 @@ assertions passed including complete input preservation, output tuple
 and write bounds. This is not a measured full-system GPU throughput.
 Next step use the helper to implement bank-safe RMW/FILL and guarded
 frame ownership in an opt-in trusted test ROM.
+
+### M7a2b — trusted native FILL implementation
+
+[graphics_native_fill.asm](../Software/os/graphics_native_fill.asm)
+calls the verified preflight helper, requires the native display
+capability plus a trusted candidate surface ID and distinct current
+front ID. Neither arbitrary external addresses nor Classic accesses
+are accepted. Checks idle before modifying the back. The routine
+does not commit a frame; a returned successful status only certifies
+that its requested rectangle completed (clipped empty is a no-op).
+
+| RAM word | Role |
+|---:|---|
+| 13720 | Trusted return PC |
+| 13721 | Draw target A=0 or B=1 |
+| 13722 | Current front A=0, B=1, reset/scratch=2; other values rejected |
+| 13723 | 0 completed, 1 invalid, 2 unsupported/ownership, 3 busy, 4 blitter error, 5 timeout |
+| 13724..13740 | Private bank/address/edge/counter scratch |
+
+Odd first x causes one serialized CPU read-modify-write per clipped
+row; preserve high byte and save/restore selector including WP.
+Remaining rectangle uses real blitter FILL with 427-word pitch;
+odd right width preserves the neighboring byte. Translate the absolute
+bank into native 27-bit destination low/high via constant bit
+contributions. Poll BUSY/error for bounded 16×32767 iterations.
+If the bank transport faults, the CPU currently fail-stops before
+retirement, so no returned status or selector restoration is possible;
+host-controlled recovery is required. A DMA error/timeout can leave
+the back surface partially written and must not publish it.
+
+The actual native core test independently checked every accepted
+native 16-bit write and protected address, 12 cases + Classic:
+92,876 assertions, 519 writes, 1,125 native reads, 9,821 concurrent
+video words, 485 CPU bank reads and five blitter odd-tail reads.
+Full 854×480 actual core test: 8,471,976 checks, 204,960 writes,
+48,647 native reads and 751,947 concurrent video word responses;
+all packed pixel values verified, Classic inert. This is simulated
+service timing (entire test ~61.3 ms), not real hardware throughput.
+
+### M7a3 candidate — frame presentation (test-only)
+
+The trusted [present routine](../Software/os/graphics_native_present.asm)
+requires completed-frame token RAM13744=1, target/front 13721/13722,
+trusted return PC 13745. Status 13746: 0 success, 1 invalid/token,
+2 unsupported/IRQ active, 3 busy, 4 post-request reject/error,
+5 timeout; 13747 quarantine, 13748..13753 private poll scratch.
+It checks IRQ_CTRL and IRQ_STATUS in-service disabled, blitter,
+VGA and MODE idle. A valid request consumes the ready token; frame
+ACK alone is insufficient to recycle old front. Clear VBlank IRQ
+bit 3, wait an event, clear again and wait the next distinct event
+(the first could be the same event crossing CDC). Then request
+MODE GRAPHICS and require explicit acknowledged source. Post-request
+uncertainty sets current front=3, quarantine=1 so FILL refuses all
+further drawing. This conservative synchronous prototype favors
+correctness over minimum latency; a later event-based compositor may
+remove extra waits only with verified retirement semantics.
+The instruction oracle tested 19 scenarios (including busy and
+timeout); actual full-core presentation/reader-retirement test is
+a separate acceptance gate.

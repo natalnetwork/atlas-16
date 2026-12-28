@@ -11,13 +11,13 @@ from atlas_os_api import AtlasProgram
 
 class DialectError(ValueError):pass
 
-def compile_source(source):
+def compile_source(source, *, graphics=False):
     if not isinstance(source,str) or len(source.encode('utf-8'))>16384:
         raise DialectError('source too large or not text')
     try:tree=ast.parse(source,mode='exec')
     except (SyntaxError,ValueError,RecursionError) as e:raise DialectError('invalid AtlasPython syntax') from e
     if sum(1 for _ in ast.walk(tree))>4096:raise DialectError('source complexity limit')
-    p=AtlasProgram();local={};imported=False;ended=False
+    p=AtlasProgram(graphics=graphics);local={};imported=False;ended=False
     def expr(n,depth=0):
         if depth>64:raise DialectError('expression depth limit')
         if isinstance(n,ast.Constant) and type(n.value) is int:p.push(n.value)
@@ -31,6 +31,7 @@ def compile_source(source):
         elif (imported and isinstance(n,ast.Call) and not n.args and not n.keywords and
               isinstance(n.func,ast.Attribute) and isinstance(n.func.value,ast.Name) and n.func.value.id=='atlasos'):
             methods={'version':p.os_version,'abi_version':p.abi_version,'capabilities':p.capabilities}
+            if graphics:methods.update(gfx_width=p.gfx_width,gfx_height=p.gfx_height)
             if n.func.attr not in methods:raise DialectError('unknown OS service')
             methods[n.func.attr]()
         else:raise DialectError('unsupported expression or unknown variable')
@@ -49,6 +50,16 @@ def compile_source(source):
                 if len(local)==64:raise DialectError('local variable capacity')
                 local[name]=len(local)
             p.store(local[name])
+        elif (graphics and imported and isinstance(s,ast.Expr) and isinstance(s.value,ast.Call)
+              and isinstance(s.value.func,ast.Attribute) and isinstance(s.value.func.value,ast.Name)
+              and s.value.func.value.id=='atlasos' and not s.value.keywords):
+            call=s.value
+            methods={'gfx_clear':(1,p.gfx_clear),'fill_rect':(5,p.fill_rect),'present':(0,p.present)}
+            if call.func.attr not in methods:raise DialectError('unknown graphics statement')
+            n,method=methods[call.func.attr]
+            if len(call.args)!=n:raise DialectError('wrong graphics argument count')
+            for arg in call.args:expr(arg)
+            method()
         elif (isinstance(s,ast.Expr) and isinstance(s.value,ast.Call) and
               isinstance(s.value.func,ast.Name) and len(s.value.args)==1 and not s.value.keywords):
             call=s.value
@@ -62,12 +73,12 @@ def compile_source(source):
     return p.to_bytes()
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('source',type=Path);parser.add_argument('output',type=Path);args=parser.parse_args()
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('source',type=Path);parser.add_argument('output',type=Path);parser.add_argument('--graphics-reference',action='store_true',help='emit draft SYS 5..9; requires future graphics ROM');args=parser.parse_args()
     try:
         # Bounded ordinary source read; explicit new output, no overwrite.
         with args.source.open('rb') as f:raw=f.read(16385)
         if len(raw)>16384:raise DialectError('source too large')
-        data=compile_source(raw.decode('utf-8'))
+        data=compile_source(raw.decode('utf-8'),graphics=args.graphics_reference)
         with args.output.open('xb') as f:f.write(data)
         print(f'AtlasPython: {(len(data)-16)//4} instructions -> {args.output.name}')
     except (ValueError,OSError) as exc:print(f'AtlasPython: {exc}',file=sys.stderr);return 2

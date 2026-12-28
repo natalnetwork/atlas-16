@@ -105,3 +105,100 @@ D;JEQ
 (ATX_OP0)
 """)
     return source+"\n"+extension
+
+
+def enable_graphics_stage(source,extension):
+    """Test-only graphics SYS batch extension; no released boot option.
+    Queue metadata is initialized on every run and discarded on all faults.
+    The staged commands are not executed or presented by this interpreter.
+    """
+    source=enable_api(source,extension)
+    def replace(old,new):
+        nonlocal source
+        if source.count(old)!=1:raise ValueError("ATX graphics stage anchor drift")
+        source=source.replace(old,new,1)
+    replace("""(ATX_API_VALIDATE)
+@9234
+D=M
+@ATX_FORMAT
+D;JEQ
+@9229
+D=M
+@ATX_FORMAT
+D;JLE
+@4
+""","""(ATX_API_VALIDATE)
+@9234
+D=M
+@ATX_FORMAT
+D;JEQ
+@9229
+D=M
+@ATX_FORMAT
+D;JLE
+@9
+""")
+    replace("(ATX_RUN)\n","""(ATX_RUN)
+// Count/sealed/staging cursor/committed are private graphics metadata.
+@13960
+M=0
+@13961
+M=0
+@13800
+D=A
+@13962
+M=D
+@13963
+M=0
+""")
+    replace("""(ATX_OP0)
+@9225
+D=M
+@1
+D=D-A
+@ATX_STACK
+D;JNE
+@9280
+""","""(ATX_OP0)
+@9225
+D=M
+@1
+D=D-A
+@ATX_STACK
+D;JNE
+@13960
+D=M
+@ATX_GFX_HALT_NO_BATCH
+D;JEQ
+@13961
+D=M
+@ATX_GFX_ERROR
+D;JEQ
+@13963
+M=1
+(ATX_GFX_HALT_NO_BATCH)
+@9280
+""")
+    replace("""(ATX_RETURN)
+@9216
+""","""(ATX_RETURN)
+@9217
+D=M
+@1
+D=D-A
+@ATX_GFX_RETURN
+D;JEQ
+@13960
+M=0
+@13961
+M=0
+@13963
+M=0
+@13800
+D=A
+@13962
+M=D
+(ATX_GFX_RETURN)
+@9216
+""")
+    return source

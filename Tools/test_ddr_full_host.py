@@ -4,7 +4,9 @@ from pathlib import Path
 import tempfile,subprocess,argparse,sys,struct,hashlib
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');cli.add_argument('--native-text854',action='store_true');cli.add_argument('--native-text720',action='store_true');cli.add_argument('--native-mode',action='store_true');cli.add_argument('--native-catalog',action='store_true');cli.add_argument('--native-basic',action='store_true');args=cli.parse_args();
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');cli.add_argument('--native-text854',action='store_true');cli.add_argument('--native-text720',action='store_true');cli.add_argument('--native-mode',action='store_true');cli.add_argument('--integrated-native',action='store_true');split=cli.add_mutually_exclusive_group();split.add_argument('--mode-only',action='store_true');split.add_argument('--files-only',action='store_true');cli.add_argument('--native-catalog',action='store_true');cli.add_argument('--native-basic',action='store_true');args=cli.parse_args();
+    if (args.mode_only or args.files_only) and not args.integrated_native:cli.error("split native tests require --integrated-native")
+    if args.integrated_native:args.native_text720=True;args.native_mode=True
     if args.native_text854 and args.native_text720:cli.error("select one text renderer")
     if args.native_mode and not args.native_text720:cli.error("native MODE requires native text720")
     text_profile=args.native_text854 or args.native_text720;args.native_api=args.native_api or text_profile or args.native_basic;args.native_shell=args.native_shell or args.native_api or args.native_catalog
@@ -27,6 +29,9 @@ def main():
                 if args.native_mode:
                     sources += [exp/n for n in ('atlas_720_display_mmio.sv','atlas_720_display_select.sv')]
                     text_args.append('-Ptb_ddr_full_host_cosim.MODE_PROFILE=1')
+        if args.integrated_native:
+            sources=sorted(set(sources)|set(exp.glob('atlas_*.sv')))
+            text_args.append('-Ptb_ddr_full_host_cosim.INTEGRATED_NATIVE=1')
         subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012',*text_args,'-DATLAS_BEHAVIORAL_XSD_PHY' ,'-I',str(hw),'-s','tb_ddr_full_host_cosim','-o',str(exe),*map(str,sources),str(hw/'hps_extended/atlas_hps_avalon_agent.sv'),str(hw/'tb_ddr_full_host_cosim.sv')],check=True)
         rtl=subprocess.Popen([str(tool/'bin/vvp'),'-M',str(lib),str(exe)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
         sys.path.insert(0,str(ROOT/'Software/tools'))
@@ -64,6 +69,9 @@ def main():
             if text_profile:command.append('--text720' if args.native_text720 else '--text854')
             if args.native_catalog:command.append('--catalog')
             if args.native_mode:command.append('--mode720')
+            if args.integrated_native:command.append('--integrated-native')
+            if args.mode_only:command.append('--mode-only')
+            if args.files_only:command.append('--files-only')
         else:
             img=d/'exchange.img';command=[str(d/'test_ddr_full_host_cosim'),str(d/'guest.hex'),str(img)]
         digest=hashlib.sha256(img.read_bytes()).digest()

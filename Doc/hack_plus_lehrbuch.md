@@ -4458,6 +4458,82 @@ nachbearbeitet und danach auf dem Board gemessen werden.
 
 ---
 
+### 8.5.2 Nativer Rechteck-Treiber und getrennte Bildflächen
+
+Für das neue 854×480-Raster enthält ein Bild 204.960
+externe 16-Bit-Wörter, also 409.920 Bytes. Die Zeile hat
+427 Wörter, nicht 360 oder 256. Das unveränderte Resetbild
+liegt bei Wort 0. Die beiden zukünftigen, ausschließlich
+vom Grafik-Kernel verwalteten Flächen sind bewusst davon
+getrennt:
+
+| Fläche | Wortadresse Anfang | Wortadresse Ende einschließlich |
+|---|---|---|
+| Reset-/Hilfsbild | 0x00000 | 0x3209F |
+| A | 0x40000 | 0x7209F |
+| B | 0x80000 | 0xB209F |
+
+Das ist logischer Speicher, keine neue physische DDR-Reservierung.
+Die [native Geometrie](../Spec/atlas_graphics_v1.md) wurde
+mit 82 unabhängigen Vergleichen geprüft. Die Originalprofile
+bleiben unverändert.
+
+Der [echte Hack-Assembler-Helfer](../Software/os/graphics_native_clip.asm)
+nimmt x und y als signed 16-Bit-Worte, Breite und Höhe
+als 0..32.767 und RGB332 als 0..255. Er schneidet das
+Rechteck ohne signed Überlauf zu. Für einen positiven
+Ursprung vergleicht er die Breite mit 854−x, statt x+w zu
+addieren. Bei negativem Ursprung haben die Summanden
+entgegengesetzte Vorzeichen. Der relative Wortindex ist
+`y*427+floor(x/2)`. Neun Bitprüfungen addieren die
+Konstanten 427×2^k, getrennt nach 4096-Wort-Bank und Rest.
+Die bisherige wiederholte Addition benötigte im Test
+bis zu 13.103 Befehle, die neue Variante nur bis zu 333.
+279 Fälle und 7.112 Bedingungen auf der wirklichen CPU-RTL
+bestanden; der Helfer enthält noch keinen Zugriff auf MMIO.
+
+Der [native Rechteck-Treiber](../Software/os/graphics_native_fill.asm)
+verwendet anschließend dieselben Ergebnisse und prüft die
+vom Kernel ausgewählte Rückfläche, die Capability und den
+Blitter-Busy-Zustand. Bei ungeradem x wird zunächst pro
+Zeile das bestehende Wort gelesen und nur dessen niedriges
+Byte überschrieben. Der hohe Pixelwert bleibt unverändert.
+Danach erhält der Blitter die verbleibende gerade
+Startkoordinate; bei ungerader Restbreite schützt er
+selbstständig das letzte Nachbarpixel.
+
+```mermaid
+flowchart TD
+  IN["x,y,w,h,RGB332"] --> CL["Clip + Bank/Offset"]
+  CL --> B{"Backfläche erlaubt? Blitter frei?"}
+  B -->|nein| F["Fehler, keine Freigabe"]
+  B -->|ja| O{"x ungerade?"}
+  O -->|ja| CPU["BANK_CTRL sichern / low-byte RMW / wiederherstellen"]
+  O -->|nein| DMA["FILL mit geradem Start"]
+  CPU --> DMA
+  DMA --> DONE{"Busy=0 und Error=0?"}
+  DONE -->|ja| BACK["Backfläche fertig; noch nicht sichtbar"]
+  DONE -->|nein| F
+```
+
+Der echte HPS-DDR-/CPU-/Blitter-RTL-Test füllte alle 204.960
+Wörter einer vollständigen Fläche und verglich 8.471.976
+Bedingungen, dabei wurden parallel 751.947 Video-Wortantworten
+gezählt. Weitere zwölf Fälle einschließlich Clip,
+Bankgrenze, ungerader Kanten und Classic-Isolation
+zählten 92.876 Bedingungen und 519 veränderte Wörter.
+Diese Speichermodelldaten sind keine Messung der Bildrate
+auf echter Hardware.
+
+Wird ein CPU-Bankzugriff durch einen Backendfehler gestoppt,
+bleibt die CPU vor Retirement angehalten. Dann kann Software
+den ursprünglichen Bankselektor nicht mehr selbst
+wiederherstellen; der HPS muss kontrolliert eingreifen.
+Der Blitter hat dagegen einen auslesbaren Errorstatus. Ein
+Timeout bedeutet auch dort nicht, dass alle Daten geschrieben
+wurden. In keinem Fehlerfall darf die Rückfläche als
+vollständiger neuer Frame freigegeben werden.
+
 # 9 Sound-Chip und MIDI
 
 Unser Ausgangspunkt ist die Frage: Wie wird aus einer 16-Bit-Instruktion
@@ -8157,6 +8233,85 @@ unterscheidet die getesteten Dienste und die noch nicht zugewiesenen
 künftigen Funktionen. Auch Atlas BASIC und AtlasPython sollen
 noch Schleifen, Funktionen, Ein-/Ausgabe, einen Editor und eine
 on-machine Übersetzung erhalten; heute sind es kleine Host-Compiler.
+
+### 17.8.3 Ein gemeinsamer Grafikauftrag für BASIC und Python
+
+Das erweiterte [Grafik-API-Profil 1.1](../Spec/atlas_os_graphics_api_draft.md)
+ist derzeit ausdrücklich ein Test-/Referenzprofil, noch keine
+freigegebene AtlasOS-ROM-Option. Der alte ROM erkennt nur die
+bisherigen SYS-Operanden 1–4 und lehnt Programme mit neuen
+Operanden korrekt ab. Beide neuen Compiler erzeugen bei
+expliziter Profilwahl exakt dieselben ATX2-Worte:
+
+| SYS | Dienst | Stapelargumente |
+|---:|---|---|
+| 5 | GFX_WIDTH | → 854 |
+| 6 | GFX_HEIGHT | → 480 |
+| 7 | GFX_CLEAR | RGB332 → |
+| 8 | GFX_FILL_RECT | x, y, w, h, RGB332 → |
+| 9 | GFX_PRESENT | → |
+
+Das erste Programm muss den vollständigen Hintergrund
+definieren. Andernfalls könnten alte, nicht initialisierte
+Pixel in den sichtbaren Frame geraten. Die Warteschlange
+enthält maximal 32 Aufträge mit je fünf Worten. Erst
+GFX_PRESENT versiegelt sie, erst ein fehlerfreies HALT
+autorisiert die Übergabe an den Kernel. Ein Programm,
+das nach PRESENT einen ungültigen Befehl ausführt,
+publiziert deshalb keine unvollständige Rückfläche.
+
+```mermaid
+flowchart LR
+  A["Atlas BASIC / AtlasPython"] --> B["ATX2 SYS 5–9"]
+  B --> Q["32×5 Wörter: validierte Queue"]
+  Q --> H{"PRESENT + HALT erfolgreich?"}
+  H -->|nein| X["alles verwerfen"]
+  H -->|ja| K["Kernel: Clip / CPU-Edge / Blitter"]
+  K --> C{"alle Aufträge vollständig?"}
+  C -->|nein| X
+  C -->|ja| V["VGA_COMMIT / VBlank / MODE"]
+```
+
+**Tatsächlicher Atlas BASIC-Quelltext** (PC-Crosscompiler
+mit `--graphics-reference`):
+
+```basic
+GFXCLEAR 3
+FILLRECT 101,100,7,4,224
+PRESENT
+PRINT "GRAPHICS OK"
+EXIT 42
+```
+
+**Derselbe Auftrag in AtlasPython**:
+
+```python
+import atlasos
+atlasos.gfx_clear(3)
+atlasos.fill_rect(101,100,7,4,224)
+atlasos.present()
+print("GRAPHICS OK")
+exit(42)
+```
+
+3 ist RGB332-Blau und 224 Rot. Beide Dateien ergeben
+byte-identischen ATX2-Code. Die [Referenztests](../Tools/test_atlas_graphics_api.py)
+prüften Stackgrenzen, Queuegrenzen, Fehler und Sprachgleichheit.
+Der [tatsächliche Gastinterpreter](../Software/os/atx_graphics_stage.asm)
+wurde separat auf der realen CPU-RTL ausgeführt: 231 Fälle,
+1.348.972 retired instructions und 436.649 Prüfungen;
+alle Speicherzugriffe auf die eingegrenzten RAM-Bereiche
+blieben korrekt. Er führt **keine** MMIO-Zugriffe aus.
+Die [vertrauenswürdige Ausführung](../Software/os/graphics_native_execute.asm)
+verwendet dagegen die FILL- und PRESENT-Routinen und
+wurde im Instruktionsmodell inklusive Fehlerverwerfung geprüft.
+
+Für Atlas C sind die [geplanten Deklarationen](../Software/sdk/atlasos_graphics_draft.h)
+angelegt, und in Jack sollen `AtlasOS.gfxClear`,
+`AtlasOS.fillRect` und `AtlasOS.present` dieselben
+Aufrufe erzeugen. Die beiden Compilerbindungen sind
+noch nicht implementiert. Die vollständige Board- und
+Boot-ROM-Integration bleiben eigene Abnahmeschritte.
 
 ## 17.9 Ein eigener Textmodus wie bei den klassischen Heimcomputern
 

@@ -381,3 +381,12 @@ not part of new MMIO. Inputs x/y/w/h/color, trusted return PC,
 status, clip rectangle, relative bank and in-bank word with
 byte parity; see Spec/atlas_graphics_v1.md. Current boot ROM
 does not yet reserve or call this helper; no ATX heap access.
+
+M7a2b/M7a3/M7b experimental private OS scratch (not default
+boot allocation, no hardware MMIO): 13720..13740 FILL ABI,
+13744..13753 presentation/retirement, 13762 trusted executor return,
+13800..13959 32 five-word staged graphics commands,
+13960..13969 count/seal/cursor/commit and staging temps,
+13970..13973 executor loop/address temps. See graphics draft and
+native geometry docs. Existing hardware bank/blitter/VGA/MODE
+and IRQ addresses unmodified.

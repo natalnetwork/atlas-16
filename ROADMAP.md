@@ -666,3 +666,13 @@ on actual CPU (279 cases, max 333 instructions). Next trusted
 driver uses outputs for serialized odd-left CPU RMW + FILL with
 bank restore, bounded completion/errors and actual DDR oracle.
 Do not expose new application SYS until driver and framing proven.
+
+M7a2b-NATIVE854-FILL: actual driver and native core word oracle
+PASS for edge/Classic/full-frame cases. M7a3 PRESENT candidate
+and M7b staged graphics API reference/SDK/CPU stage implemented
+with tested instruction model. Complete actual integrated present
+retirement and trusted executor core tests; then implement
+safe cold/reload front initialization and explicitly opt-in
+native AtlasOS ROM, wire only successful executor publication,
+desktop demo and further window/compositor API. C/Jack target
+bindings remain planned; do not report them as compilers.

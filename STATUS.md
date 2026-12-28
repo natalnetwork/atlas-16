@@ -1566,3 +1566,44 @@ baseline max 13,103 retired instructions failed 500-instruction
 budget; unrolled split-bank shift-add max 333 (445 ROM words incl.
 test wrapper). True 427-word pitch and high/low lane, bounded
 signed clipping without overflow. Not linked into AtlasOS yet.
+
+M7a2b-NATIVE854-FILL: trusted actual guest assembly, not linked
+default boot; odd-left CPU bank RMW, full WP selector restore,
+actual blitter FILL, odd trailing byte preserved, preflight
+Classic/ownership/idle validation, bounded error/timeout.
+70 host instruction tests 212,739 independently compared
+words including DMA error and timeout. Actual native core
+12 cases + Classic, 92,876 checks, 519 writes, 1,125 native
+reads, 9,821 video responses, 485 CPU bank reads, five blitter
+odd-tail reads. Full 854x480 actual native core PASS:
+8,471,976 checks, 204,960 writes, 48,647 native reads,
+751,947 video responses. No physical throughput claim.
+
+M7a3-PRESENT-CANDIDATE: trusted frame token, separate VGA
+commit ACK, two distinct post-ACK VBlank observations,
+MODE graphics acknowledgement, quarantine on uncertainty;
+19 actual guest instruction model cases PASS. Full-core
+retirement test remains a separate pending check.
+
+M7b-GFX-API-STAGE: explicit reference-only SYS5..9 API 1.1,
+bounded 32-command transactional batch, matching PC BASIC/
+AtlasPython compilers and C/Jack target contract. API 1.0
+tests unchanged PASS (9+3+3+7 methods), new API 4 methods.
+Actual guest stage-only 231 independent instruction cases
+and 1,348,972 real CPU RTL retired instructions / 436,649
+assertions PASS. Trusted executor candidate host instruction
+model PASS for complete A/B batches, errors and no graphics
+batch; actual full-core execution/ROM linkage remains pending.
+
+M7a3-PRESENT native core PASS: real FILL/PRESENT guest
+routines with guarded A/B DDR and distinct old-frame retirement,
+8,624,952 checks, 106,084 native reads, 16 patch writes,
+1,639,680 video words and 8 VBlanks. No physical board claim.
+Integrated native AtlasOS MODE-only ordered C/HPS co-simulation
+PASS: 412,161 checks, 360,186 reads, 30,256 writes, 2,665,761
+actual native video replies and 165,490 green native lines;
+MODE TEXT/GRAPHICS/readback/invalid and revoke validated.
+Legacy full C lifecycle regression PASS: 80,250 checks.
+Files-only integrated rerun and native language-to-graphics full
+RTL execution remain outstanding. Graphics API is not in the
+default boot ROM.

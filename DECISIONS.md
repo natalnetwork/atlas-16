@@ -517,3 +517,12 @@ M7a2a-NATIVE854-CLIP: use fixed binary contribution tests in pure
 Hack code, not expensive repeated addition/division, while keeping
 the clip preflight side-effect free. Signed clipping uses opposite-
 sign addition only and available-space subtraction for positives.
+
+M7a2b/M7a3/M7b: implement native FILL as trusted machine code,
+preserve bank WP and odd edge/neighbor values. Model full-frame
+completion separately from physical timing. First PRESENT uses
+conservative VBlank retirement and quarantine on unknown front.
+Untrusted bytecode only stages typed commands; executor consumes
+successful sealed batch before caller publication. Keep new APIs
+explicit reference/test-only until safe boot/reload initialization
+and actual core executor acceptance are complete.

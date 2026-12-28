@@ -120,3 +120,46 @@ Initially SDK and ROM operate on an OS-managed full-screen demo,
 not arbitrary app windows. Later compositor should assign per-window
 clipping and opaque handles, handle input/focus and publish dirty
 regions; APIs must remain local and not route through host UI calls.
+
+## Implemented test/reference slices (not a released OS graphics ROM)
+
+The FILL driver is now actual guest assembly with independently checked
+native DDR word effects, including full 854×480 fill and Classic isolation.
+A CPU bank bus failure is fail-stop before retirement: software cannot
+return an error or restore the selector after such a fault. Host recovery
+must preserve the reservation and reset/drain in order. A blitter error
+or timeout is a returned failure; do not present the partially painted
+back surface. The present candidate has a tested instruction-level
+preflight, VBlank acknowledgement and quarantine contract (full-core
+retirement test remains separate until its result passes).
+
+The explicit host reference API implements the proposed SYS 5..9
+operand set only with api=True, graphics=True; API 1.0 remains byte-
+compatible. Its immutable Result.graphics tuple is produced only
+after a valid HALT with a sealed batch. The PC AtlasPython/Atlas BASIC
+compilers expose the experimental --graphics-reference switch and
+generate byte-identical programs, but the normal boot ROM rejects
+these operands. C header/Jack mappings are target contracts.
+
+The actual guest ATX stage is independently assembled by the test
+harness, not selected by a released boot option. Its private RAM
+13800..13959 contains up to 32 five-word records; 13960 count,
+13961 sealed, 13962 next pointer, 13963 committed, 13964..13969
+temporary arguments. 231 independent guest and CPU RTL cases pass.
+Faults clear metadata and expose no queue/result. No MMIO is mapped
+by this staging step. The trusted executor candidate consumes the
+batch only if the interpreter succeeded, validates full first CLEAR,
+chooses the non-front surface, invokes actual FILL and PRESENT,
+and clears result/queue on returned driver error. It is verified in
+the instruction model; full-core executor test and production
+boot/loader integration still gates. Scratch 13762 trusted return,
+13970..13973 executor loop/address temporaries.
+
+Before exposing --graphics-api in a native boot ROM, implement a
+trusted cold/reload initialization that restores known reset scanout
+base zero and TEXT with frame acknowledgements and reader retirement.
+A CPU-only ROM reload is not a board reset; never just assume A/B
+front state is empty. Alternatively restrict initial boot to a verified
+fresh HPS capability/board-reset sequence until the recovery routine
+is complete. The OS caller must withhold console/result publication
+until executor success; native test wrapper does this explicitly.

@@ -8,9 +8,17 @@ SYS_OS_VERSION=2
 SYS_CAPABILITIES=3
 SYS_CONSOLE_PUTC=4
 CAP_CONSOLE=1
+# Opt-in graphics reference draft; existing released ROM accepts 1..4.
+SYS_GFX_WIDTH=5
+SYS_GFX_HEIGHT=6
+SYS_GFX_CLEAR=7
+SYS_GFX_FILL_RECT=8
+SYS_GFX_PRESENT=9
+CAP_GRAPHICS=2
 
 class AtlasProgram:
-    def __init__(self):
+    def __init__(self, *, graphics=False):
+        self._graphics=graphics
         self._ins=[]
         self._output=0
         self._halted=False
@@ -31,6 +39,14 @@ class AtlasProgram:
     def abi_version(self):self._emit(18,SYS_ABI_VERSION)
     def os_version(self):self._emit(18,SYS_OS_VERSION)
     def capabilities(self):self._emit(18,SYS_CAPABILITIES)
+    def _graphics_sys(self,service):
+        if not self._graphics:raise ValueError("graphics reference profile not enabled")
+        self._emit(18,service)
+    def gfx_width(self):self._graphics_sys(SYS_GFX_WIDTH)
+    def gfx_height(self):self._graphics_sys(SYS_GFX_HEIGHT)
+    def gfx_clear(self):self._graphics_sys(SYS_GFX_CLEAR)
+    def fill_rect(self):self._graphics_sys(SYS_GFX_FILL_RECT)
+    def present(self):self._graphics_sys(SYS_GFX_PRESENT)
     def console_write(self,text):
         if not isinstance(text,str) or any(not(c=='\n' or 32<=ord(c)<=126) for c in text):
             raise ValueError("printable ASCII or LF required")

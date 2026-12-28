@@ -758,3 +758,12 @@ M7a2a-NATIVE854-CLIP: real Hack assembly preflight uses private
 kernel scratch, split 4096-word bank address with fixed constant
 shift-add (no new ISA operations). It never accesses MMIO or
 framebuffer; the separate future renderer enforces back ownership.
+
+M7a2b/M7a3/M7b: trusted native clip/FILL driver owns bank and
+blitter writes, protects active front. Presentation candidate waits
+coherent config and MODE acknowledgements plus conservative distinct
+VBlank events; post-request errors quarantine ownership. ATX stage
+queues 32 typed drawing records without MMIO, commits metadata
+only on valid HALT; future shell defers result until trusted
+executor completes. Actual queue stage verified real CPU RTL.
+No new hardware MMIO or application raw pointer; boot linkage pending.

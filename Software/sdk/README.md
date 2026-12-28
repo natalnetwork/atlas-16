@@ -63,3 +63,28 @@ capabilities(), and putChar(c) to the same SYS service IDs. The
 existing Jack compiler and old native examples do not implement
 these new intrinsics yet. Atlas BASIC and AtlasPython are the first
 working source-language clients; C and Jack mappings remain targets.
+
+### Experimental graphics reference profile (not the normal ROM)
+
+The opt-in host compilers currently accept the same bounded full-frame
+graphics commands. These emit SYS operands 5–9, which the ordinary
+API 1.0 ROM correctly rejects. Use only in the explicitly identified
+graphics reference and stage test, not on the current hardware ROM:
+
+    python3 atlas_python.py GFXDEMO.py demo-python.atx --graphics-reference
+    python3 atlas_basic.py GFXDEMO.BAS demo-basic.atx --graphics-reference
+    cmp demo-python.atx demo-basic.atx
+
+The reference interpreter returns typed queued rectangles only after
+a successful HALT and PRESENT seal, with no host/device effects.
+The test-only guest ATX stage implements identical behavior in
+Hack assembly. The trusted executor is a separate experimental
+path through real FILL/presentation routines. PC compilation is
+not an Atlas16-native Python/BASIC interpreter.
+
+Proposed C declarations/constants are in atlasos_graphics_draft.h;
+Jack target calls are AtlasOS.gfxWidth(), AtlasOS.gfxHeight(),
+AtlasOS.gfxClear(color), AtlasOS.fillRect(x,y,w,h,color),
+AtlasOS.present(). Neither compiler binding is implemented yet.
+See ../../Spec/atlas_os_graphics_api_draft.md for precise ABI and
+bounds.

@@ -667,3 +667,18 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Implement pure trusted Hack native clip/relative bank helper,
   safely handles extremes and carries. Optimize bounded binary
   shift-add, actual CPU RTL differential checks pass.
+
+### M7a2b/M7a3/M7b native graphics candidates
+- Actual trusted FILL with CPU odd-edge RMW, bank restore,
+  real native full-frame/edge/Classic differential checks.
+- Bounded PRESENT with VBlank retirement and quarantine,
+  instruction-level oracle verified.
+- Reference-only common SYS5..9 staged graphics ABI, matching
+  Python/BASIC SDK output, actual guest queue stage CPU tests
+  and candidate trusted executor; production boot linkage pending.
+
+- Native real-guest FILL/PRESENT full-RTL simulation completed;
+  guarded frame retirement and ordered native MODE regression
+  passed. Graphics queue execution harness supplied for the
+  still-pending complete native language API verification.
+- Illustrated PDF refreshed to 220 pages, 79 rendered diagrams.

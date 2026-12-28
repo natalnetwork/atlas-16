@@ -597,3 +597,15 @@ a desktop until guest implementation and independent tests exist.
 M7a2a-NATIVE854-CLIP: pure guest helper complete; hardware-backed
 RMW/FILL, timeout, bank restore and exact front/retires remain
 open; new graphics OS services not yet active.
+
+M7a3/M7b: actual presentation and full staged language execution
+core tests are separate from passed FILL and stage CPU RTL.
+Boot linkage must establish known front ownership; CPU-only ROM
+reload is not a hardware reset. Current CPU bank error is fail-stop
+requiring host-controlled recovery. No new graphics services
+enabled in current release ROM, no physical fit/monitor claim.
+
+Native FILL/PRESENT and MODE-only co-simulation gates are
+resolved. Full graphics language executor RTL, native files-only
+regression, safe boot initialization and ROM linkage, board
+Quartus fit/HDMI/audio acceptance remain separate open gates.
