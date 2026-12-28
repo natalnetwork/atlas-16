@@ -190,3 +190,39 @@ remains available for larger integer scaling.
     python3 Software/simulator/test_monitor_import_browser.py --chromium /path/to/chromium
 
 Previous runtimes remain reproducible and byte-identical.
+
+## Desktop Runtime 0.9 preview (native combined guest ROM)
+
+`build_desktop_preview.py` builds an offline HTML preview (and
+reference PNG) from the actual combined compact pointer/cursor/
+BEEP/monitor ROM. Pass a local licensed font; the verified
+FreeSans from Debian fonts-freefont-ttf 20120503-10 has SHA256
+0b602f2825b30f9faa772c2ca25b1ce05b6255c9bf02dd8ca088ae51f9f737bb.
+The exact FreeSans ROM has 31,251 words and hex-file SHA256
+61eec57aea55ffd5db9507fac5c4430b9ad46727ff3ebd2dc35ef53e0229c69d,
+matching the full native RTL fixture. Optional SDK02 image is
+embedded just like R3; optional supplied font copyright/license
+is displayed in the HTML. The general-purpose Runtime 0.8 is
+unchanged.
+
+```sh
+python Software/simulator/build_desktop_preview.py --font /path/to/FreeSans.ttf \
+  --font-license /path/to/font-copyright --sdk-image /path/to/SDK02.IMG \
+  Atlas16-Desktop-Preview.html
+python Software/simulator/test_desktop_preview_browser.py Atlas16-Desktop-Preview.html \
+  --reference Atlas16-Desktop-Preview.reference.png --sdk --chromium /path/to/chromium
+```
+
+Open locally, Start, type DESKTOP. Move the pointer, click Disk
+or other targets, see actual semantic event in the side panel.
+Drag between targets cancels. X or Escape returns to TEXT via
+the guest's mode command. Other buttons do not open applications
+yet. MOUNT and native SDK RUN still work. Native 1280×720 text
+uses the actual 12×21 bitmap, graphics uses 854×480 RGB332 scaled
+with the real coordinate ratios. The browser test checked raw
+canvas pixels against the separately generated reference raster
+exactly, as well as native cursor, semantic pointer event, X/
+Esc, drag cancellation, and SDK RUNs. The browser device model
+is functional: simple register handshakes and nominal VBlank,
+no physical DDR latency, HDMI, USB, audio waveform, Ethernet
+or FPGA timing acceptance. No host execution or disk writes.

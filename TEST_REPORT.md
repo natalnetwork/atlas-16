@@ -3603,3 +3603,19 @@ ten exact synchronization chains, four memories and zero SCC/latches.
   RUNs (mixed-case filename included) with no file input and with
   explicit file input, full-screen/no network, SDK02 restore button
   after loading another image. No hardware or disk writes.
+
+### Desktop Runtime 0.9 preview — actual guest ROM
+- Exact FreeSans compact combined 31,251-word ROM, hex SHA256
+  61eec57aea55ffd5db9507fac5c4430b9ad46727ff3ebd2dc35ef53e0229c69d
+  (matches full actual RTL fixture), functional native display,
+  FILL, frame commit, cursor tile and coherent pointer MMIO in
+  browser. No scripted desktop geometry/region hit testing.
+- Actual extracted HTML: boot, DESKTOP, raw 1280×720 canvas
+  exactly equal 720p reference (921,600 pixels), native cursor
+  and real Disk semantic event, drag cancellation, actual
+  window X and ESC return to TEXT, 1× native fullscreen.
+  Embedded SDK MOUNT and LOOPDEMO/NUMDEMO/JACK RUN verified after
+  close; no unmodeled reads/writes, text rejection, external
+  requests or JS errors. Buttons currently produce semantic
+  events rather than applications. No physical timing, sound
+  waveform, USB or network model. Generic Runtime 0.8 unchanged.
