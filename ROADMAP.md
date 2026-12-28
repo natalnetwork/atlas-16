@@ -754,3 +754,8 @@ full guarded CPU/DDR/720p integrated simulation pending. Finish
 this acceptance separately and review the actual native AV fit
 before board programming. Future expansion must respect 1,517
 remaining words in the local FreeSans build.
+
+Combined compact 31,251-word native desktop/monitor full RTL run
+is now complete. Next board gate remains source-only native AV
+fit report and independent review. Avoid adding base-ROM features
+until fitting/physical acceptance, use overlays for applications.

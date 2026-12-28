@@ -746,3 +746,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   RTL test pending. Extend textbook with ROM capacity and actual
   NE2000 view binding evidence and diagram, preserve personal
   foreword and unrelated chapters.
+
+- Record exact compact combined ROM full native RTL acceptance,
+  monitor command verification after closing desktop, and
+  update corresponding technical textbook evidence.

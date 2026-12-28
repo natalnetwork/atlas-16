@@ -3332,3 +3332,21 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   and all page thumbnails, detail pages 184, 185, 225–227
   reviewed. Original personal foreword and all preceding
   Markdown contents byte-identical; TOC page numbers updated.
+
+- Completed exact combined FreeSans ROM 31,251-word actual
+  native RTL test: 44,025,010 checks, 8,266 boot writes,
+  204,960 clear writes, 160,064 draw writes, 317,219 reads,
+  4,726,890 video words, 231 timer IRQs, 128 cursor writes,
+  256 cursor beats. All 204,960 framebuffer words and actual
+  pixels, ignored hidden CLI input, held-connect/drag/disconnect
+  cancellation, semantic disk and close, acknowledged TEXT;
+  native keyboard PUTHEX 002A, LIST 0 and syntax rejection
+  of PUTHEX 8000 after GUI. Protected revoke, COMPACT_EXIT=0.
+  BEEP linked; its digital timing separately exercised in
+  isolated CPU/PSG fixture, no physical HDMI audio claim.
+- Updated technical PDF: still 234 pages, 271 bookmarks, 481
+  links, 85 Mermaid diagrams, no text bounds violations. Exactly
+  pages 183–185 differ in extracted text from the previous
+  technical PDF; inspected those and page overview. Personal
+  foreword unchanged. SHA256
+  65ae5a4e3540fa8dedd7a7964f018a08c6112715266a109e885bf008d4efcb52.

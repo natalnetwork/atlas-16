@@ -1884,3 +1884,13 @@ and same functional tests PASS. Exact FreeSans hex bytes match
 the new full actual CPU/DDR/720p combined fixture input.
 The integrated RTL run has started; full result remains pending.
 No new physical test or programming permission.
+
+Combined compact FreeSans 31,251-word ROM full actual native
+CPU/DDR/720p test PASS: 44,025,010 checks, 8,266 boot writes,
+204,960 clear and 160,064 draw writes, 317,219 protected DDR reads,
+4,726,890 video words, 231 timer IRQs, exact full framebuffer,
+128 cursor writes and 256 sprite responses, actual cursor pixels,
+click/drag/disconnect, acknowledged TEXT and post-desktop native
+PUTHEX/LIST/rejection. Protected revoke, simulation exit 0.
+BEEP is linked in this ROM, separate isolated digital tests;
+no physical fit, sound, USB or Ethernet acceptance.

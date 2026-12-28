@@ -686,3 +686,8 @@ Combined 31,251-word local FreeSans ROM passes the assembled
 guest oracle, but full actual compact integrated test is still
 running. No claim of full current RTL desktop acceptance or
 physical audio, mouse, Ethernet or timing release.
+
+Full compact combined native RTL run is complete; the previous
+entry's pending simulation is resolved. Actual real Quartus
+full fit, HDMI audio and USB mouse, HPS boot and Ethernet are
+still open, not covered by simulation.

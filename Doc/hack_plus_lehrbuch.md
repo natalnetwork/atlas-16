@@ -8895,8 +8895,9 @@ verglich 3.173 Stichproben und 496.876 Instruktionen gegen das
 unabhängige Zustandsmodell. Die optionale Shell-Anbindung erkennt Klicks ohne Tastaturereignis.
 Das Schließfeld verwendet dieselbe quittierte Textmodus-Rückkehr
 wie ESC. Disk und übrige Bereiche melden lediglich ihre IDs; kein
-Programmstart. Die vollständige RTL-Prüfung und physische USB-Maus
-stehen noch aus. Siehe die
+Programmstart. Die vollständige RTL-Prüfung wurde inzwischen im kombinierten
+ROM durchgeführt (siehe unten); die physische USB-Maus steht
+noch aus. Siehe die
 [genaue Schnittstelle](../Spec/atlas_desktop_pointer.md).
 
 ### Der Mauszeiger gehört dem Sprite-Prozessor
@@ -8942,8 +8943,8 @@ bestand 3.623.804 Prüfungen, 128 exakte Kachelschreibvorgänge
 (keine Änderung des Bildspeichers), 54.775 geschützte Lesezugriffe,
 144 Kachellesen und 256 Sprite-Datenwörter. Tatsächliche simulierte
 Pixel bestätigten Umriss, Transparenz, Bewegung und Ausblenden.
-Die vollständige Desktop-Zeiger-Shell wird separat geprüft; ein
-physischer Mauszeiger ist noch nicht nachgewiesen.
+Die vollständige Desktop-Zeiger-Shell wurde danach separat geprüft
+(siehe unten); ein physischer Mauszeiger ist noch nicht nachgewiesen.
 
 ### Vom Linux-Eingabeereignis zur Gast-Maus
 
@@ -8961,7 +8962,8 @@ Mailboxtreiber bestand 88.774 Prüfungen. Der erweiterte Test mit
 Klickzustandsautomat und Terminaltastatur bestand nach der endgültigen Korrektur 126.449 Prüfungen.
 Die erste vollständige Shell-Simulation deckte den erwähnten
 Sequenzwechsel-Fehler auf; die Korrektur ist in der realen CPU
-gezielt nachgeprüft, die gesamte neue Cursor-Shell läuft noch.
+gezielt nachgeprüft; die vollständige neue Cursor-Shell bestand
+anschließend den kombinierten Test (siehe unten).
 Ein optionaler Hostdienst wurde mit einem künstlichen Terminal
 und Eingabestrom geprüft. Er öffnet nur einen ausdrücklich
 gewählten relativen Maus-Gerätepfad, nicht alle Eingaben, und
@@ -9000,11 +9002,21 @@ Textmodus-Protokoll zurück und erkannte eine ungültige PUTHEX-Kodierung.
 BEEP verwendete in genau diesem ROM die isolierten PSG-Register und
 schaltete den Ton nach 200 Gast-Timerticks auch beim Zählerüberlauf aus.
 Das Zeitverhalten wurde dabei im funktionalen Modell vorgegeben;
-dies ist keine physische Tonmessung. Für das gleiche ROM ist ein
-[zusammengesetzter CPU-/DDR-/Display-RTL-Test](../Tools/test_atlas_desktop_shell_rtl.py)
-vorbereitet; seine vollständige Ausführung ist noch nicht als
-abgeschlossen belegt. Der separate native AV-Fit und reale HDMI-
-Audio-/USB-Maus-Tests bleiben eigenständige Abnahmen.
+dies ist keine physische Tonmessung. Für exakt dieselben ROM-Wörter bestand anschließend der
+[zusammengesetzte CPU-/DDR-/Display-RTL-Test](../Tools/test_atlas_desktop_shell_rtl.py)
+44.025.010 Prüfungen: 204.960 Hintergrund- und 160.064
+Zeichenschreibvorgänge, 317.219 geschützte DDR-Lesezugriffe und
+4.726.890 Videowort-Antworten. 231 Timer-IRQs liefen während des
+Bildaufbaus weiter. Der Test verglich den gesamten Bildspeicher,
+prüfte echte gerenderte Pixel, die 128 Zeiger-Kachelwörter und
+256 Sprite-Datenwörter sowie Klick, Abbruch durch Ziehen,
+Verbindungsunterbrechung und bestätigte Rückkehr zur Textkonsole.
+Anschließend führte die CPU über die tatsächliche Gasttastatur
+PUTHEX 002A, LIST 0 und die Ablehnung von PUTHEX 8000 aus.
+Der integrierte Test endete mit geschützter Speicherfreigabe;
+das verlinkte BEEP wurde in diesem langen Test nicht als
+200-ms-Ton ausgeführt. Der separate native AV-Fit und reale
+HDMI-Audio-/USB-Maus-Tests bleiben eigenständige Abnahmen.
 
 ## 17.9 Ein eigener Textmodus wie bei den klassischen Heimcomputern
 
