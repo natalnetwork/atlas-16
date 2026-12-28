@@ -8399,8 +8399,17 @@ nicht des physischen FPGA-Takts.
 
 Der [ROM-Orakeltest](../Tools/test_atlas_native_graphics_rom.py)
 prüft zusätzlich den Aufrufpfad, alte ROM-Hashes, Fehlerantworten
-und verzögerte Ausgabe. Die vollständige AtlasFS-/Timer-IRQ-
-Integration und physische Hardwareabnahme bleiben eigene Ziele.
+und verzögerte Ausgabe. Anschließend führte der vollständige
+[AtlasFS-/Timer-IRQ-Co-Simulationstest](../Tools/test_ddr_full_host.py)
+den echten nativen ROM-Code und C-HPS-Dienst aus. MOUNT, ein
+absichtlich unvollständiger RUN (Status 46), der gültige RUN
+(Rückgabe 42) und MODE TEXT waren erfolgreich. Der vollständige
+Hintergrund und der rote Patch stimmten; die native Anzeige
+lieferte die erwarteten Pixel. Bei aktivem Timer wurden 170
+Interrupts angenommen, 754.613 C-Prüfungen und sechs gelesene
+Sektoren verifiziert, ohne das Datenträgerabbild zu verändern.
+Damit ist die logische Integration geprüft. Die physische
+Hardwareabnahme bleibt ein eigenes Ziel.
 
 ### 17.8.5 Atlas C: von C-Syntax zu ATX2
 
@@ -8445,6 +8454,92 @@ Grenzen und die Ablehnung nicht unterstützter Syntax.
 Zeiger, Arrays, Schleifen, Funktionen, Strings und eine
 Standardbibliothek sind spätere Compiler-Meilensteine.
 Ein eigener Compiler direkt auf dem Atlas bleibt ebenfalls offen.
+
+### 17.8.6 Proportionale Grafikschrift und der erste Desktop
+
+Die Text-Treiber arbeiten in festen Zellen. Ein Grafikfenster dagegen
+soll einen schmalen Buchstaben i nicht genau so breit darstellen wie
+ein W. Deshalb besitzt eine Grafik-Glyphe außer Breite und Höhe
+einen horizontalen Versatz, einen Versatz zur Grundlinie und ein
+eigenes Vorschubmaß. Die Pixelmaske ist binär: 1 bedeutet Vordergrund,
+0 lässt den darunterliegenden Bildpunkt unverändert. Die native
+Grafiksoftware akzeptiert hier zunächst bis zu 16×16 Pixel pro Glyphe;
+größere oder antialiasierte Schriften benötigen später weitere
+Darstellungsprimitive.
+
+```mermaid
+flowchart TD
+  F["Lokale TTF/OTF-Schrift"] --> M["Metriken: Breite, Grundlinie, Vorschub"]
+  F --> B["Bis zu 16 maskierte Zeilen"]
+  M --> G["GFX_NATIVE_GLYPH: x, y, Farbe"]
+  B --> G
+  G --> V{"Alle Masken und Besitz gültig?"}
+  V -->|nein| X["Fehler ohne neue Publikation"]
+  V -->|ja| R["Zusammenhängende 1-Bits pro Zeile"]
+  R --> D["FILL-Spannen / CPU-RMW an Kanten"]
+  D --> A["Rückfläche A oder B"]
+  A --> P["Erst nach vollständigem Bild: PRESENT"]
+```
+
+Ein Beispiel: Die Maske 0b01011 in einer fünf Pixel breiten
+Zeile bezeichnet bei unserem Format mit Bit 0 links die Pixel
+x=0,1,3. Daraus entstehen zwei Rechteckaufträge, Länge zwei
+ab x=0 und Länge eins ab x=3. Der vorhandene FILL-Treiber
+sorgt für das korrekte gepackte RGB332-Wort, auch an einer
+ungeraden Kante oder einer BANK-Grenze. Die
+[neue Gast-Routine](../Software/os/graphics_native_glyph.asm)
+prüft zunächst alle aktiven Maskenzeilen und alle Maße. In
+RAM 14000 bis 14006 liegen Koordinaten, Maße, Farbe, Rückkehradresse
+und Status; die 16 Zeilen liegen fest in RAM 14032 bis 14047.
+Es gibt keine frei übergebbaren Zeiger. Der
+[RTL-Test](../Tools/test_atlas_native_glyph_rtl.py)
+prüfte auch echte Zeichen, negative Koordinaten, Bildkanten,
+benachbarte Bytes sowie die Classic-Isolation.
+
+Für die bevorzugte GUI-Schrift FreeSans Regular verwenden wir
+eine lokale Originaldatei aus dem
+[GNU-FreeFont-Paket](https://packages.debian.org/bookworm/fonts-freefont-ttf)
+des Debian-Projekts (Version 20120503-10); Paketprüfsumme stimmte
+mit dem veröffentlichten Wert überein. Die Fontdaten selbst
+bleiben getrennt von unserem Quellcode. Der
+[Grafik-Fontimporter](../Tools/atlas_graphics_font.py) erzeugte
+bei 14 logischen Pixeln alle 191 druckbaren ASCII-/Latin-1-Masken.
+4.277 Vordergrundpixel wurden unabhängig verglichen; W hat einen
+Vorschub von 13 Pixeln, i nur drei. Die tatsächlichen nativen
+Glyphenprüfungen mit dem lokal erzeugten Schriftprofil umfassten
+253.165 Prüfungen und 42.975 Video-Wortantworten. Die feste
+Textmodus-Schrift bleibt unverändert. Siehe auch die
+[Font-Herkunft und Lizenz](../Software/fonts/README.md).
+
+![Referenzbild des ersten AtlasOS-Desktops: native 854×480-RGB332-Kommandos, exakt auf 1280×720 abgebildet. Noch keine physische Bildschirmaufnahme.](figures/atlas-desktop-reference-720p.png)
+
+*Abbildung: Berechnetes Referenzbild aus den nativen Draw-Aufträgen;
+keine physische Bildschirmaufnahme. FreeSans Regular, 854×480
+logisch auf 1280×720 abgebildet.*
+
+Unser erster Desktop benutzt dieselben geprüften Rechteck- und
+Glyphentreiber. Die Licht- und Schattenkanten, die Menübalken und
+die Fensterflächen sind bewusst einfach wie bei einem grafischen
+16-Bit-System der damaligen Zeit. Die Anzeige wird vollständig auf
+der Rückfläche aufgebaut, selbst wenn der aktuelle Frame noch gelesen
+wird. Das [Desktop-Szenenprogramm](../Tools/atlas_desktop_demo.py)
+erzeugt tatsächliche Hack+-Assembly-Aufrufe, kein Bild als
+Ersatz für den Prozessor. Im unabhängigen Maschinenmodell wurden
+alle 204.960 Wörter des zusammengesetzten Bildes verglichen; ein
+Grafikfehler im zweiten Auftrag verhinderte die Darstellung.
+
+Der experimentelle ROM-Build mit lokalem Font ergänzt den Shell-
+Befehl DESKTOP. ESC (Hack-Tastencode 140) führt erst nach
+Quittierung von MODE TEXT zurück. Andere Tasten werden in der
+Grafikansicht verworfen, damit keine versehentlichen unsichtbaren
+Shell-Befehle ausgeführt werden. Die Menüs und Schaltflächen sind
+in diesem Stand noch reine Anzeige, keine funktionsfähigen
+Anwendungsstarter. Der lokale FreeSans-Build belegt 27.864
+ROM-Wörter; das bestehende geprüfte Grafik-ROM bleibt
+unverändert bei 11.881. Die vollständigen nativen Desktop-
+Raster- und Shell-Tastentests werden separat ausgeführt.
+Vor einem physischen Hardwaretest sind weiterhin der echte
+Quartus-Fit, die PLL/CDC- und HDMI-Audioabnahme erforderlich.
 
 ## 17.9 Ein eigener Textmodus wie bei den klassischen Heimcomputern
 

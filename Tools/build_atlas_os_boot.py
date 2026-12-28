@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None):
+    if desktop_font is not None:graphics_api=True
     if graphics_api:display720=True
     if display720:text854=True
     if text854:shell_run=True;api=True
@@ -64,6 +65,8 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
     source = (ROOT / "Software/os/boot.asm.in").read_text().replace("{{BANNER_ASM}}", "\n".join(commands))
     if graphics_api:
         source=source.replace("(BANNER)\n","(BANNER)\n@GFX_BOOT_DONE\nD=A\n@13745\nM=D\n@GFX_NATIVE_INIT\n0;JMP\n(GFX_BOOT_DONE)\n",1)
+    if desktop_font is not None:
+        source=source.replace("(GFX_BOOT_DONE)\n","(GFX_BOOT_DONE)\n@14051\nM=0\n",1)
     source = source.replace("{{AFTER_READY}}", "@KERNEL_START\n0;JMP" if services else "")
     source = source.replace("{{SERVICES_ASM}}", (ROOT / "Software/os/services.asm").read_text() if services else "")
     source = source.replace("{{SERVICE_NEXT}}", "SECTOR_STEP" if storage else "KEY_POLL")
@@ -139,6 +142,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         matcher=[]
         commands=(("HELP","VERSION","MOUNT","DIR","MORE") if shell_dir else ("HELP","VERSION","MOUNT") if shell_fs else ("HELP","VERSION"))
         mode_commands=(("MODE","MODE"),("MODE TEXT","MODE_TEXT"),("MODE GRAPHICS","MODE_GRAPHICS")) if display720 else ()
+        if desktop_font is not None:mode_commands+=(("DESKTOP","DESKTOP"),)
         for command,label in tuple((c,c) for c in commands)+mode_commands:
             fail=f"SHELL_NOT_{label}"
             matcher += ["@157","D=M",f"@{len(command)}","D=D-A",f"@{fail}","D;JNE"]
@@ -170,7 +174,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                     result += [f"@{ord(ch)}","D=A",f"@{192+j}","M=D"]
                 result += [f"@{192+len(response)}","M=0","@SHELL_START_OUTPUT","0;JMP"]
             return "\n".join(result)
-        response_code=responses((("HELP",1,"MOUNT TYPE DIR MORE RUN MODE" if display720 else "VERSION MOUNT TYPE DIR MORE RUN" if shell_run else "VERSION MOUNT TYPE DIR MORE" if shell_dir else "HELP VERSION MOUNT TYPE" if shell_fs else "HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
+        response_code=responses((("HELP",1,"MOUNT DIR TYPE RUN MODE DESKTOP" if desktop_font is not None else "MOUNT TYPE DIR MORE RUN MODE" if display720 else "VERSION MOUNT TYPE DIR MORE RUN" if shell_run else "VERSION MOUNT TYPE DIR MORE" if shell_dir else "HELP VERSION MOUNT TYPE" if shell_fs else "HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
             ("UNKNOWN",3,"UNKNOWN COMMAND"),("TOO_LONG",4,"LINE TOO LONG"),("EMPTY",5,"")))
         fs_dispatch=[]
         if shell_fs:
@@ -184,7 +188,14 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             fs_dispatch += ["@155","D=M","@10","D=D-A","@SHELL_MODE_WAIT","D;JEQ"]
             response_code += "\n"+responses((("MODE_TEXT_OK",40,"MODE TEXT"),("MODE_GRAPHICS_OK",41,"MODE GRAPHICS"),
                 ("MODE_UNSUPPORTED",42,"MODE UNSUPPORTED"),("MODE_BUSY",43,"MODE BUSY"),("MODE_ERROR",44,"MODE ERROR"),("MODE_TIMEOUT",45,"MODE TIMEOUT")))
+        if desktop_font is not None:
+            response_code=response_code.replace("(SHELL_MODE_TEXT_OK)\n","(SHELL_MODE_TEXT_OK)\n@14051\nM=0\n",1)
+            response_code += "\n"+responses((("DESKTOP_OK",47,"DESKTOP OK"),("DESKTOP_ERROR",48,"DESKTOP ERROR - ESC")))
         shell_source=(ROOT/"Software/os/shell.asm").read_text()
+        if desktop_font is not None:
+            old="@24\nD=M\n@156\nM=D\n// HPS input daemon"
+            if shell_source.count(old)!=1:raise ValueError("desktop keyboard anchor drift")
+            shell_source=shell_source.replace(old,"@24\nD=M\n@156\nM=D\n@14051\nD=M\n@SHELL_DESKTOP_KEY\nD;JNE\n// HPS input daemon",1)
         shell_source=shell_source.replace("{{SHELL_MATCHERS}}","\n".join(matcher)).replace("{{SHELL_RESPONSES}}",response_code)
         shell_source=shell_source.replace("{{SHELL_FS_DISPATCH}}","\n".join(fs_dispatch)).replace("{{SHELL_QUEUE_LIMIT}}",str(queue_limit))
         source += "\n"+shell_source
@@ -267,6 +278,15 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             source += "\n"+allow_trusted_timer_present(driver)
             for name in ("graphics_native_clip.asm","graphics_native_fill.asm","graphics_native_init.asm","graphics_native_execute.asm","graphics_native_shell.asm"):
                 source += "\n"+(ROOT/"Software/os"/name).read_text()
+            if desktop_font is not None:
+                from atlas_graphics_font import import_font
+                from atlas_desktop_demo import scene,draw_asm,render,raster720
+                font_pack=import_font(desktop_font,size=14)
+                desktop_scene=scene(font_pack,escape=True)
+                source += "\n"+(ROOT/"Software/os/graphics_native_glyph.asm").read_text()
+                source += "\n"+(ROOT/"Software/os/graphics_desktop_shell.asm").read_text()
+                source += "\n"+draw_asm(desktop_scene)
+                raster720(render(desktop_scene)).save(output/"Atlas16-Desktop-Shell-Reference-720p.png")
         elif api:
             from atlas_api_rom import enable_api
             interpreter=enable_api(interpreter,(ROOT / "Software/os/atx_api.asm").read_text())
@@ -303,5 +323,6 @@ if __name__ == "__main__":
     cli.add_argument("--display720",action="store_true",help="experimental MODE command and source-selection aperture, implies --text854")
     cli.add_argument("--text854",action="store_true",help="experimental native text-plane console, implies --api --shell-run, requires text MMIO")
     cli.add_argument("--graphics-api",action="store_true",help="EXPERIMENTAL opt-in ownership and staged native graphics API; implies --display720")
+    cli.add_argument("--desktop-font",type=Path,help="EXPERIMENTAL DESKTOP/ESC shell profile using a local licensed font; implies --graphics-api")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font), sort_keys=True))

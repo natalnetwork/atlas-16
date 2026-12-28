@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Native AtlasOS desktop display demo: trusted guest draw commands.
+
+Produces a standalone experimental ROM and exact host reference raster.
+No physical programming, OS filesystem update, or new application SYS.
+"""
+from pathlib import Path
+from dataclasses import dataclass
+import argparse,hashlib,json,sys
+from PIL import Image
+from atlas_graphics_font import import_font
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'Software/tools'))
+from hackasm import first_pass,second_pass
+W,H=854,480
+@dataclass(frozen=True)
+class Rect:
+    x:int;y:int;w:int;h:int;color:int
+@dataclass(frozen=True)
+class GlyphDraw:
+    x:int;y:int;w:int;h:int;color:int
+    rows:tuple[int,...]
+
+def scene(font,*,escape=False):
+    """Original low-color desktop chrome, deterministic logical geometry."""
+    cmds=[]
+    ink=0x00;white=0xff;paper=0xdb;chrome=0xb6;shadow=0x49
+    desktop=0x2d;title=0x0a;yellow=0xfc
+    def rect(x,y,w,h,c):
+        if not (w>0 and h>0 and 0<=x<x+w<=W and 0<=y<y+h<=H and 0<=c<=255):raise ValueError('scene rectangle outside frame')
+        cmds.append(Rect(x,y,w,h,c))
+    def label(x,y,text,c,*,center=False):
+        if center:x-=sum(font.glyphs[ord(ch)].advance for ch in text)//2
+        for ch in text:
+            g=font.glyphs[ord(ch)];gx=x+g.left;gy=y+g.top
+            if any(g.rows):
+                if not (0<=gx<gx+g.width<=W and 0<=gy<gy+g.height<=H):raise ValueError('scene glyph outside frame')
+                cmds.append(GlyphDraw(gx,gy,g.width,g.height,c,g.rows))
+            x+=g.advance
+    # The first full-screen CLEAR establishes every back pixel.
+    rect(0,0,W,H,desktop)
+    rect(0,0,W,26,paper);rect(0,25,W,1,ink)
+    rect(0,0,118,25,title);label(12,17,'ATLAS16',white)
+    label(132,17,'File',ink);label(196,17,'Tools',ink);label(262,17,'System',ink)
+    label(774,17,'Hack+',ink)
+    # Bottom status bar, deliberately static in this milestone.
+    rect(0,454,W,26,paper);rect(0,454,W,1,ink)
+    label(12,472,'AtlasOS 0.1',ink);label(690,472,'854x480 / 720p',ink)
+    if escape:label(W//2,472,'Esc: text mode',ink,center=True)
+    # Disk icon (original geometric design).
+    rect(35,63,48,36,ink);rect(37,65,44,32,chrome)
+    rect(42,65,32,10,title);rect(48,69,19,3,paper)
+    rect(44,84,29,10,paper);rect(49,86,19,2,shadow)
+    label(59,117,'Disk',white,center=True)
+    # Terminal icon, amber-on-blue screen.
+    rect(34,143,50,36,ink);rect(37,146,44,28,title)
+    label(43,164,'>_',yellow);rect(54,179,10,5,ink);rect(44,184,30,3,chrome)
+    label(59,205,'Terminal',white,center=True)
+    # A source-code document.
+    rect(41,234,36,44,ink);rect(43,236,32,40,paper);rect(43,236,32,10,title)
+    rect(48,250,20,2,shadow);rect(48,256,15,2,shadow);rect(48,262,18,2,shadow)
+    label(59,296,'BASIC',white,center=True)
+    # Main information window; shadow strips instead of drawing a hidden
+    # full second window, preserving native bus budget.
+    x,y,ww,hh=232,83,390,285
+    rect(x+6,y+hh,ww,6,shadow);rect(x+ww,y+6,6,hh,shadow)
+    rect(x,y,ww,hh,ink);rect(x+2,y+2,ww-4,hh-4,paper)
+    rect(x+2,y+2,ww-4,24,title);label(x+12,y+19,'AtlasOS',white)
+    rect(x+ww-23,y+5,17,17,chrome);label(x+ww-14,y+18,'X',ink,center=True)
+    label(x+18,y+52,'Atlas16',ink)
+    label(x+18,y+76,'Hack+ Computer',shadow)
+    rect(x+18,y+87,ww-36,1,shadow)
+    label(x+18,y+113,'CPU   Hack+ / 16 bit',ink)
+    label(x+18,y+137,'RAM   128 MiB DDR3',ink)
+    label(x+18,y+161,'Video RGB332',ink)
+    label(x+18,y+193,'Languages',shadow)
+    for bx,text in ((x+18,'BASIC'),(x+136,'Python'),(x+254,'C')):
+        rect(bx,y+205,100,34,ink);rect(bx+1,y+206,98,32,chrome)
+        rect(bx+1,y+206,98,1,white);rect(bx+1,y+207,1,29,white)
+        label(bx+50,y+226,text,ink,center=True)
+    label(x+18,y+270,'Native GUI demo',shadow)
+    return cmds
+
+def render(commands):
+    pixels=bytearray(W*H)
+    for c in commands:
+        if isinstance(c,Rect):
+            stride=bytes([c.color])*c.w
+            for y in range(c.y,c.y+c.h):pixels[y*W+c.x:y*W+c.x+c.w]=stride
+        else:
+            for yy,row in enumerate(c.rows[:c.h]):
+                for xx in range(c.w):
+                    if row>>xx&1:pixels[(c.y+yy)*W+c.x+xx]=c.color
+    return bytes(pixels)
+def rgb332(c):
+    r=c>>5;g=(c>>2)&7;b=c&3
+    return bytes(((r<<5)|(r<<2)|(r>>1),(g<<5)|(g<<2)|(g>>1),b*85))
+def raster720(logical):
+    if len(logical)!=W*H:raise ValueError('incorrect native raster size')
+    palette=tuple(rgb332(c) for c in range(256));xmap=[x*427//640 for x in range(1280)]
+    raw=b''.join(b''.join(palette[logical[(y*2//3)*W+x]] for x in xmap) for y in range(720))
+    return Image.frombytes('RGB',(1280,720),raw)
+def store(lines,address,value):
+    value&=65535
+    if value in (0,1,65535):lines.extend([f'@{address}',f'M={-1 if value==65535 else value}'])
+    else:lines.extend([f'@{value if value<32768 else 65535-value}', 'D=A' if value<32768 else 'D=!A',f'@{address}','M=D'])
+def draw_asm(commands):
+    lines=['(GFX_DEMO_DRAW)']
+    for i,c in enumerate(commands):
+        glyph=isinstance(c,GlyphDraw);base=14000 if glyph else 13700
+        for j,v in enumerate((c.x,c.y,c.w,c.h,c.color)):store(lines,base+j,v)
+        if glyph:
+            for j,v in enumerate(c.rows):store(lines,14032+j,v)
+        ret=14005 if glyph else 13720;status=14006 if glyph else 13723;label=f'GFX_DEMO_DRAW_{i}'
+        lines.extend([f'@{label}','D=A',f'@{ret}','M=D',
+                      '@GFX_NATIVE_GLYPH' if glyph else '@GFX_NATIVE_FILL','0;JMP',f'({label})',f'@{status}','D=M','@GFX_DEMO_DRAW_RESULT','D;JNE'])
+    lines.extend(['D=0','(GFX_DEMO_DRAW_RESULT)','@14050','M=D','@14048','A=M','0;JMP'])
+    return '\n'.join(lines)+'\n'
+
+BOOT="""// Experimental native desktop display ROM, not an interactive OS.
+@14049
+M=0
+@GFX_DEMO_INIT_DONE
+D=A
+@13745
+M=D
+@GFX_NATIVE_INIT
+0;JMP
+(GFX_DEMO_INIT_DONE)
+@13746
+D=M
+@GFX_DEMO_FAILED
+D;JNE
+@13721
+M=0
+@GFX_DEMO_DRAW_DONE
+D=A
+@14048
+M=D
+@GFX_DEMO_DRAW
+0;JMP
+(GFX_DEMO_DRAW_DONE)
+@14050
+D=M
+@GFX_DEMO_FAILED
+D;JNE
+@13744
+M=1
+@GFX_DEMO_PRESENT_DONE
+D=A
+@13745
+M=D
+@GFX_NATIVE_PRESENT
+0;JMP
+(GFX_DEMO_PRESENT_DONE)
+@13746
+D=M
+@GFX_DEMO_FAILED
+D;JNE
+@14049
+M=1
+@GFX_DEMO_STOP
+0;JMP
+(GFX_DEMO_FAILED)
+@14050
+M=D
+@13744
+M=0
+@14049
+M=-1
+(GFX_DEMO_STOP)
+@GFX_DEMO_STOP
+0;JMP
+"""
+def build(font_path,out):
+    font=import_font(font_path,size=14);commands=scene(font);logical=render(commands)
+    source=BOOT+draw_asm(commands)+'\n'+'\n'.join((ROOT/'Software/os'/n).read_text() for n in
+        ('graphics_native_init.asm','graphics_native_present.asm','graphics_native_glyph.asm','graphics_native_clip.asm','graphics_native_fill.asm'))
+    lines=source.splitlines();symbols=first_pass(lines);before=dict(symbols);bits=second_pass(lines,symbols)
+    if symbols!=before or len(bits)>32768:raise ValueError('unsafe or oversized desktop ROM')
+    out=Path(out);out.mkdir(parents=True,exist_ok=False)
+    (out/'desktop.asm').write_text(source)
+    (out/'desktop.hack').write_text('\n'.join(bits)+'\n')
+    (out/'desktop.hex').write_text(''.join(f'{int(w,2):04x}\n' for w in bits))
+    (out/'expected.hex').write_text(''.join(f'{(logical[i]<<8)|logical[i+1]:04x}\n' for i in range(0,len(logical),2)))
+    raster720(logical).save(out/'Atlas16-Desktop-Reference-720p.png')
+    meta={'rom_words':len(bits),'rectangles':sum(isinstance(c,Rect) for c in commands),'glyphs':sum(isinstance(c,GlyphDraw) for c in commands),
+          'font':font.family+' '+font.style,'font_sha256':font.source_sha256,'logical_sha256':hashlib.sha256(logical).hexdigest(),
+          'reference_only':True,'interactive':False}
+    (out/'meta.json').write_text(json.dumps(meta,indent=2)+'\n')
+    return meta
+def main():
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('output',type=Path);cli.add_argument('--font',type=Path,default=ROOT/'Software/fonts/liberation-mono-2.1.5-bold.ttf')
+    a=cli.parse_args();print(json.dumps(build(a.font,a.output),indent=2))
+if __name__=='__main__':main()

@@ -400,3 +400,13 @@ SYS5/6 return 854/480 when available, else zero. SYS7..9 fail
 closed on unavailable/unknown ownership. Shell RUN error 46 ATX GFX
 maps interpreter/returned renderer result 7; MODE GRAPHICS rejected
 on quarantined or invalid front. API1.0 normal ROM unchanged.
+
+M7c glyph trusted RAM 14000..14004 x,y,w,h,color, 14005 return,
+14006 status, 14007..14023 scratch, mask rows 14032..14047.
+Mask LSB left, w/h 1..16, no application pointer. 14024 fixture
+notification only. M7d desktop trusted draw return 14048, isolated
+demo completion 14049 (0 running, 1 complete, ffff failure),
+14050 result, opt-in shell input guard 14051 initialized zero.
+Shell outcomes 47 DESKTOP OK, 48 DESKTOP ERROR - ESC. Key 140
+escapes to confirmed MODE TEXT; other desktop keys ignored.
+No new hardware MMIO or application SYS.

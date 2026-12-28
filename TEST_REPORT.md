@@ -3026,3 +3026,44 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   189 balanced fences, 102 tables; all text blocks within page
   boundaries, all page overviews and pages 173–175 inspected.
   SHA256 624ab2c7a9a59dc396eabb7b66d78bd86340e7b1c5061a745393d2cfa692c5d6.
+
+- Full actual native graphics shell C co-simulation completed exit 0:
+  MOUNT 6/2 sectors, RUN BAD.ATX 46/4 sectors no draw, RUN HELLO.ATX
+  19/42/6 sectors, MODE TEXT 40 with hidden text restored. Exactly
+  204,960 clear and 16 patch writes, actual native RGB pixels,
+  170 accepted timer IRQs, 754,613 checks, 670,548 reads, 38,838
+  writes, 4,305,441 video words, 190,950 modeled green lines.
+  Protected revoke and immutable image SHA unchanged.
+- Native glyph RED missing routine; GREEN actual guest 97 host
+  cases, 1,758 exact changed words, 852,270 instructions, max
+  valid/preflight 39,922. Multi-span, bit15, prevalidation of all
+  rows, clipping, packed-byte preservation, back/quarantine/Classic
+  isolation, injected error/timeout. Actual guard/native RTL 14 cases
+  + Classic exit0: 153,314 checks, 104 writes, 1,597 reads, 23,535
+  video replies, 25 bank/49 DMA reads. Optional real FreeSans input
+  actual 17 cases + Classic exit0: 253,165 checks, 178 writes,
+  2,913 reads, 42,975 video replies, 59 bank/74 DMA reads.
+- Native graphics font importer RED absent, GREEN all 191 masks
+  compared to independent full-canvas raster for included
+  Liberation Mono Bold (5,874 pixels) and separate local FreeSans
+  Regular (4,277 pixels); deterministic JSON, reject invalid
+  codepoints/size, no output overwrite. W/i advances 8/8 and 13/3.
+- Desktop scene RED absent, GREEN actual assembled FreeSans draw
+  208 operations, 15,420 ROM words, 204,960 exact final words,
+  1,620,520 instructions; injected second draw failure discarded.
+  RGB332 exact preview scaling. Fallback 209 ops, 15,256 ROM,
+  1,541,347 instructions. Standalone full native DDR/raster harness
+  compiled and currently running, not yet passed.
+- Desktop shell RED missing desktop_font flag, GREEN actual
+  27,864-word FreeSans and 27,690-word fallback assembled models:
+  two exact complete A/B frames, old A preserved, ignore non-Esc
+  while graphical, MODE TEXT acknowledgement releases guard,
+  failed draw/IRQ/ownership fail closed. Existing graphics ROM
+  exact SHA unchanged, old build regression PASS. Actual integrated
+  desktop shell RTL fixture launched, not yet passed.
+- Desktop/font update PDF: 225 pages, 262 bookmarks, 444 links,
+  81 rendered diagrams including glyph-to-FILL and captured
+  reference desktop image; 351 local links, 81 external link
+  occurrences, 190 balanced fences, 102 tables. All text bounds
+  and page overviews, changed pages 175–177 visually reviewed.
+  SHA256 4a8654ba62b91c18c06bb0ff96efc5384d9ba34019e420717214fed57b5cb4b2.

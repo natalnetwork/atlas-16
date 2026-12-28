@@ -660,3 +660,40 @@ ROM and legacy 854 console profiles retain their original code.
 See [display ABI](../../Spec/atlas_display_720_v1.md) for precise
 register bits, reset and test limits. No physical full 720p HPS profile
 or shared GUI/language API is implied by this experimental shell.
+
+## Explicit native graphics API shell profile
+
+    python3 Tools/build_atlas_os_boot.py build/atlas-gfx --graphics-api
+
+This 11,881-word candidate links native TEXT/reset-base recovery,
+ATX2 graphics API 1.1, trusted back-buffer drawing and frame
+presentation. With the actual native 854×480 graphics / 720p
+renderer and protected DDR model, full C-HPS co-simulation passed
+MOUNT, malformed RUN (ATX GFX, 46), valid RUN (42, RGB332 blue/red
+pixels), 170 accepted Timer IRQs and MODE TEXT restoring native
+console output. The normal --display720 ROM remains byte-identical.
+No physical Quartus/HDMI timing or DDR permission follows from this
+test. Do not use a candidate ROM on unverified hardware.
+
+## Experimental desktop shell and flexible graphics font
+
+The desktop generator is a separate optional profile; it retains the
+ordinary AtlasOS commands and extends them with DESKTOP and Escape
+to the acknowledged text source. Use a locally installed licensed
+font, e.g. FreeSans Regular, for the preferred proportional GUI:
+
+    python3 Tools/build_atlas_os_boot.py build/atlas-desktop \
+        --desktop-font /usr/share/fonts/truetype/freefont/FreeSans.ttf
+
+The host importer requires Pillow and fontTools (tested versions
+13.0.0 and 4.61.1). It does not modify the installed font or read
+arbitrary files except the explicit font input. The builder generates
+ROM source/hex and a 1280×720 reference PNG. The font software is not
+bundled; see [font provenance](../fonts/README.md).
+The separate glyph driver preserves transparent pixels and packed-byte
+neighbors. FreeSans ROM 27,864 words; host tests prove exact A/B
+frames, keyboard guard, Escape acknowledgement and failure handling.
+Actual full native desktop raster and shell tests remain separate from
+the already passed graphics API and glyph core tests; menus/icons
+remain display-only. See [desktop design](../../Spec/atlas_desktop_demo_01.md)
+and [glyph ABI](../../Spec/atlas_native_glyph.md).

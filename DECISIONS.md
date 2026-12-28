@@ -543,3 +543,15 @@ and actual core executor acceptance are complete.
   full C89 or translating arbitrary C into Python. Same ATX2
   emitter and explicit graphics profile; strict unsupported
   syntax errors, no arbitrary header access or execution.
+
+- Graphical text is variable-width transparency, not fixed text cells.
+  First implementation uses proven FILL runs; masks prevalidated,
+  transparent packed byte neighbors preserved. Proportional metrics
+  imported at 14 logical px, FreeSans Regular local preferred;
+  keep text font unchanged. Keep separate GPL font software out of
+  MIT repository, locally source/generate from licensed font.
+- Desktop first milestone is actual guest rendering and a guarded
+  DESKTOP/Esc entry/return, not fabricated clickable menu actions.
+  Use actual 854 logical pixels scaled to native 720p, exact
+  observer reference and complete-frame comparison. Preserve
+  validated normal graphics ROM as a distinct build profile.

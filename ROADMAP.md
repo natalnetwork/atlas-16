@@ -693,3 +693,12 @@ arrays, functions, loops and on-machine tooling remain open.
 Native ownership reload and staged-language actual RTL gates
 passed. The remaining independent shell/AtlasFS/timer IRQ
 co-simulation is the next release gate; then desktop text/UI.
+
+M7b2 full native graphics shell/AtlasFS/timer RTL gate PASS.
+M7c transparent native glyph incl. real local proportional FreeSans
+RTL checked; next optimize only if performance measured.
+M7d first desktop display and optional DESKTOP/Esc shell entry
+host-oracle verified, actual native complete raster and integrated
+keyboard/IRQ tests running. Then real interactive focus, mouse
+cursor/hit-testing, file browser and applications; no false
+clickable demo. Physical 720p timing/AV test stays separate.

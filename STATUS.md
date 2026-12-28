@@ -1640,3 +1640,32 @@ completed read-only sectors; 595,237 C checks, 534,064 reads,
 modeled green lines. Revoke and immutable image checksum PASS.
 Combined with separate MODE-only PASS, normal native OS functional
 co-simulation complete; physical board still pending.
+
+M7b2 candidate full graphics shell actual native C/HPS/RTL PASS:
+MOUNT, malformed RUN BAD.ATX -> 46/no writes, valid RUN HELLO.ATX
+-> 19/value42, exact full 204,960 clear + 16 patch words and
+actual blue/red display, then MODE TEXT restores hidden output.
+170 accepted Timer IRQs with global enable retained; 754,613
+C checks, 670,548 reads, 38,838 writes, 6 sectors, 4,305,441
+video word replies / 190,950 green native lines, immutable disk
+and revoke PASS. This qualifies logical native graphics ROM,
+not physical board timing or interactive GUI.
+
+M7c transparent native glyph: host actual assembled 97 cases,
+1,758 exact words, 852,270 instructions; actual RTL 14 cases +
+Classic, 153,314 checks, 104 writes, 1,597 reads and 23,535
+video words. Real FreeSans masks optional: 17 cases + Classic,
+253,165 checks, 178 writes, 2,913 reads, 42,975 video words.
+191 FreeSans Regular 14px masks rasterized from local font
+with independent 4,277 foreground pixels; W/i advances 13/3.
+No new font software distributed or text-mode font altered.
+
+M7d desktop display: actual FreeSans guest draw model 208 ops,
+15,420 draw ROM words, 204,960 exact words, 1,620,520 retired
+instructions, failure discard. Standalone presented ROM 15,833
+words; actual complete DDR and native full-raster test pending.
+Opt-in --desktop-font PATH full shell ROM 27,864 words with
+FreeSans, host model exact A/B frames, DESKTOP/ESC guarded input,
+timer/ownership failures; validated 11,881 graphics ROM bytes
+unchanged. Complete actual integrated desktop shell test pending.
+No interactive menu or app launch claimed. Physical AV fit pending.

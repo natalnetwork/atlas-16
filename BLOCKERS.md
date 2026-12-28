@@ -627,3 +627,11 @@ Normal native OS files-only regression resolved (595,237 checks,
 MOUNT/TYPE/RUN42/DIR/native glyphs) in addition to earlier separate
 MODE-only run. Candidate graphics ROM's actual AtlasFS/IRQ integration
 and physical hardware acceptance remain separate.
+
+Full native graphics shell/AtlasFS/timer integration resolved
+(754,613 C checks, 170 IRQs). Transparent glyph/FreeSans RTL
+resolved. New isolated desktop full-frame and opt-in shell
+keyboard actual RTL tests remain open; host oracle only so far.
+No new app graphics text SYS or window manager exists. FreeSans
+local source required for preferred font; no new GPL font software
+redistributed. Physical native AV timing and board remain open.

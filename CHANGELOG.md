@@ -693,3 +693,11 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Normal native file co-simulation and actual warm ownership reload
   passed. Illustrated PDF extended to 222 pages with C frontend,
   ownership recovery and native graphics verification.
+
+- Complete native graphics shell and precise Timer IRQ co-sim passed.
+- Actual variable-width transparent glyph renderer passed native RTL,
+  including externally generated real FreeSans masks; local font
+  importer and standalone/opt-in desktop GUI drawing candidate added.
+- Opt-in DESKTOP and Esc guard logically tested; normal 11,881-word
+  graphics ROM byte-identical. Desktop raster and keyboard actual
+  acceptance separate, no physical release.

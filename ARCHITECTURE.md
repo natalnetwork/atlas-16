@@ -785,3 +785,21 @@ Atlas C 0.1 frontend parses one C main(void) AST (pycparser,
 modern host) and emits the same 16-bit ATX2 ISA/SYS as BASIC
 and Python. No host execution, preprocessor, file or pointer
 access. Graphics profile explicitly opt-in; code parity verified.
+
+M7c native graphical glyph is a bounded 16x16-or-smaller transparent
+mask, bit0 left. It validates all active rows (bits beyond width zero)
+and dimensions before writing any pixels, enumerates maximal
+foreground runs per row, calls verified FILL for each. Existing bank
+selector preservation, clipped bounds, packed byte and failure
+semantics reused. Proportional metrics (bearing, baseline, advance)
+are independent of the fixed text ROM. Local TTF input is rasterized
+on modern host, checked against cmap and mask bounds. No new MMIO/SYS.
+
+M7d desktop scene builder emits actual trusted guest rect/glyph calls,
+full CLEAR first, then frame PRESENT after all success. Display-only
+scene includes current CPU/RAM/video/language facts and retro chrome.
+Opt-in shell selects non-front, runs same guarded timer contract, and
+guards ordinary CLI keyboard while GUI is displayed. Esc invokes
+existing acknowledged MODE TEXT and only success releases guard.
+No general window manager, interactive button semantics, arbitrary
+application pointers or public physical bitstream yet.
