@@ -1935,3 +1935,13 @@ old open and fresh peer-reset level transition enforced.
 Ten deliberate functional defects rejected; generic supervisor
 sync chains and original four synchronous memories verified.
 No physical timing, real HPS adapter or live networking.
+
+M6n2d5c full-profile CDC inventory and review-only TimeQuest
+candidate: 375 exact registered cross-domain dependencies
+(369 data plus six control), four release chains, no extra
+cross-domain sequential inputs. Registered run launch replaces
+combinational decode; unchanged full RTL test 126,674 checks,
+10 functional variants rejected, five structural variants
+rejected. Tcl fixture validates all endpoint identities and
+clocks, both full bundle budgets, eight bad selections rejected.
+No actual board QSF connection, target clock, fit or timing proof.

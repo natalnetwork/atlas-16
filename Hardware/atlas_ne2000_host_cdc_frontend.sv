@@ -63,7 +63,20 @@ module atlas_ne2000_host_cdc_frontend #(
     localparam [1:0] STOPPED=0,START=1,RUNNING=2,STOP_WAIT=3;
     logic [1:0] state;
     logic ack;
-    wire run_enable=!mailbox_reset&&d_control_up&&(state==START||state==RUNNING);
+    // A dedicated NIC-clock launch flop avoids combinational state
+    // decoder/reset glitches at the host synchronizer input. Reset is
+    // asserted by the local release chain; its deassertion is local-clock
+    // synchronous and its recovery/removal must remain timed.
+    logic run_enable;
+    always_ff @(posedge clk or negedge d_control_up)begin
+        if(!d_control_up)run_enable<=0;
+        else case(state)
+            STOPPED:if(active&&!stop)run_enable<=1;
+            START:if(ack_sync[1]&&(stop||!active))run_enable<=0;
+            RUNNING:if(stop||!active)run_enable<=0;
+            default:run_enable<=0;
+        endcase
+    end
     always_ff @(posedge h_clk)begin
         if(!h_control_up)begin run_sync<=0;ack<=0;end
         else begin

@@ -3427,3 +3427,20 @@ single-clock actual envelope fresh regression 126,574 checks,
 24,992 operations and eight negative variants. Icarus known
 rx_plan constant-select sensitivity warning; accepted models
 compile and run. No physical electrical/timing/MTBF evidence.
+
+## M6n2d5c full-profile crossing inventory
+Yosys 0.23 flattened actual complete profile: 375 exact
+register-crossing paths, 369 direct payload bits and six
+single-bit first stages, four local reset-release chains.
+Conservative walk includes sequential D, enable/reset and
+memory paths; five deliberate structural faults rejected:
+unregistered run decode, first-stage fanout, permuted
+payload, foreign-clock enable and wrong reset stage.
+Full actual dual-clock bench rerun after registering run:
+126,674 checks, 24,984 ops, 1,585 keyed verdicts,
+1,514 TX bytes, RX/FCS and 16 KiB SRAM; all ten functional
+mutations rejected, four synchronous packet memories.
+Tcl synthetic TimeQuest-selection fixture passes positive
+case with 13/20 ns periods, rejects eight bad endpoint/clock
+cases before exception calls. No real STA command execution,
+routed physical timing, MTBF or board acceptance.

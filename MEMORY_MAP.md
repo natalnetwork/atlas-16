@@ -469,3 +469,7 @@ packed bit ranges are documented in
 `Spec/atlas_ne2000_host_cdc_frontend_v1.md`, not software
 MMIO offsets. Trusted supervisor signals remain NIC-clock
 local. No guest register addresses or HPS aperture assigned.
+
+M6n2d5c changes only a control launch register and timing
+candidate. No software-visible memory map, guest IRQ routing
+or HPS register address assigned.

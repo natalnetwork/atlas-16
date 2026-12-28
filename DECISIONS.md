@@ -660,3 +660,10 @@ its canonical syntax, with equivalent behavior.
   low/high peer confirmation and new session, not a stale
   level or held old open. Keep administration NIC-domain
   local until separately designed and verified.
+
+- Register the NIC-domain run-control launch rather than sending
+  a combinational state decode. Constrain eventual six exact
+  first-stage paths only; never cut full clock groups or
+  bundled data. Candidate max/min and skew budgets derive
+  from real destination clock, with independent routed-delay
+  inequality and TimeQuest endpoint coverage mandatory.

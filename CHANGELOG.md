@@ -770,3 +770,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   but preserves pending ticket; fresh peer confirmation and
   actual new epoch required. Verify full TX/RX and SRAM;
   no physical mapping or board network enablement.
+
+- Register NIC run control; audit exact 375 cross-clock
+  dependencies and five structural mutations. Add opt-in
+  TimeQuest constraint procedure with exact register/clock
+  preflight, six scoped control exceptions and two complete
+  bounded data bundles, synthetic Tcl test and acceptance spec.

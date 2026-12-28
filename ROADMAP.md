@@ -792,3 +792,12 @@ from ordinary register/doorbell adapter. No physical MMIO,
 networking or board reconfiguration approved by this step.
 Update educational book with the actual four-phase handshake
 and explicit timing/ownership limits.
+
+M6n2d5c exact digital CDC inventory/constraint candidate done.
+Actual TimeQuest node coverage, delay/skew, reset and MTBF
+are physical acceptance tasks, not simulated results. Next
+technical book block: actual two-clock stop/drain/epoch
+handoff, registered run, full 375 paths and timing budget;
+preserve personal foreword pending author approval. Then
+M6n2d6 trusted HPS supervisory transport and actual peer
+reset/freshness protocol, split from ordinary register adapter.

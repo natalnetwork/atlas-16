@@ -916,3 +916,13 @@ without erasing pending NIC ticket or high-water ID; exact
 abort, fresh confirmed-peer level transition and newer session
 are required. No physical HPS interface or timing claim.
 See `Spec/atlas_ne2000_host_cdc_frontend_v1.md`.
+
+M6n2d5c uses registered NIC run launch (no decoder crossing),
+six exact single-bit stage-0 synchronizers and stable direct
+183+186-bit launch/capture paths. Generic full-profile
+dependency inventory is exactly 375 registered cross-clock
+edges, including enable/reset input audit, excluding external
+inputs. Four independent local release chains; reset downstream
+recovery/removal remains timed. Review-only candidate in
+Hardware/ne2000_cdc_fit, no board integration; see
+Spec/atlas_ne2000_cdc_timing_candidate_v1.md.

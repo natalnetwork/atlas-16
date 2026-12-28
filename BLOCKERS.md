@@ -714,3 +714,10 @@ recovery/removal and MTBF are not yet qualified; separate
 HPS administrative transport must demonstrate actual reset
 and stopped/drained proof, not merely set a confirmation bit.
 Need eventual Quartus/DE10 acceptance for actual link.
+
+M6n2d5c offline inventory and candidate SDC ready for
+eventual physical profile, not active in a QSF. Real HPS
+clock and register adapter, actual post-map/fit node and
+clock ownership, full per-bit timing, reset recovery/removal,
+synchronizer placement and MTBF still required. Do not
+use candidate for board programming.
