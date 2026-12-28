@@ -13,11 +13,22 @@ QPF='QUARTUS_VERSION = "25.1"\nPROJECT_REVISION = "atlas_hps_full_fit"\n'
 # Exclude old Stage A top, standalone diagnostics and offline-only NE2000
 # work until the NIC acquires an actual canonical core/HPS route.
 EXCLUDE={'atlas_hps_ddr_guard.sv','atlas_hps_ddr_backend.sv','atlas_hps_ddr_diag_core.sv','atlas_xsd_full_memtest.sv','atlas_xsd_memtest_screen.sv','atlas_diag_snapshot.sv','hack_top_a.sv','hack_ram_a.sv','mlab_sdp.sv'}
-def source_paths():
+NATIVE_RTL = (
+    'atlas_720_cell_coords.sv','atlas_720_classic_scanout.sv','atlas_720_display_mmio.sv',
+    'atlas_720_display_select.sv','atlas_720_shared_display.sv','atlas_720_text_mode.sv',
+    'atlas_854_burst_prefetch.sv','atlas_854_line_pool.sv','atlas_854_line_slot.sv',
+    'atlas_854_pipeline.sv','atlas_854_progress.sv','atlas_854_scanout.sv','atlas_854_text_mmio.sv',
+)
+def source_paths(native=False):
     src={p.name:p for p in HW.glob('*.sv') if not p.name.startswith(('tb_', 'atlas_ne2000_')) and p.name not in EXCLUDE}
     for p in (BOARD/'atlas_hps_ddr_board_top.sv',HW/'video_selftest/atlas_diag_hdmi_init.sv'):
         assert p.is_file() and p.name not in src
         src[p.name]=p
+    if native:
+        for name in NATIVE_RTL:
+            p=HW/'experimental'/name
+            assert p.is_file() and name not in src
+            src[name]=p
     return dict(sorted(src.items()))
 
 def render_qsf():
@@ -108,10 +119,82 @@ derive_clock_uncertainty
 # simply to obtain a green result. AV is intentionally not enabled.
 """
 
+NATIVE_QPF=QPF.replace("atlas_hps_full_fit","atlas_hps_native_fit")
+def render_native_qsf():
+    q=(render_qsf()
+        .replace("# Review-only full Atlas+ source fit: external XSD absent; no programming.",
+                 "# Review-only native 720p AV Hack+ source fit; no programming.")
+        .replace("output_files_HPS_FULL","output_files_HPS_NATIVE")
+        .replace("atlas_hps_full_fit.sdc","atlas_hps_native_fit.sdc")
+        .replace("# First full profile is video-only, no PLL or external legacy audio.",
+                 "# Actual two Quartus IP PLLs required, plus atlas_native12x21.hex in project root.\n"
+                 "set_global_assignment -name QIP_FILE pll/atlas_text_pixel_pll.qip\n"
+                 "set_global_assignment -name QIP_FILE pll/atlas_audio_pll.qip\n"
+                 "set_parameter -name NATIVE_720P 1")
+        .replace("set_parameter -name ENABLE_HDMI_AUDIO 0","set_parameter -name ENABLE_HDMI_AUDIO 1"))
+    q+='\n# One coherent video launch register per external data/control signal.\n'
+    for port in ('HDMI_TX_HS','HDMI_TX_VS','HDMI_TX_DE',*(f'HDMI_TX_D[{i}]' for i in range(24))):
+        q+=f'set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to {port}\n'
+    q+='\n# Native raster/MMIO source set; no test fixtures.\n'
+    for n in NATIVE_RTL:q+=f'set_global_assignment -name SYSTEMVERILOG_FILE rtl/{n}\n'
+    return q
+
+def render_native_sdc():
+    return """# REVIEW-ONLY: native 720p + 48kHz HDMI AV. Real TimeQuest evidence required.
+create_clock -name sys_clk -period 20.000 [get_ports CLOCK_50]
+derive_pll_clocks
+# Scope both clocks to their respective FPGA PLL instances. HPS clocks
+# are not substitutes. Check real fitted clock identity and waveform.
+proc atlas_native_pll {pattern mhz tolerance} {
+    set candidates [get_clocks $pattern]
+    if {[get_collection_size $candidates] != 1} {error "Atlas16 missing/ambiguous PLL: $pattern"}
+    foreach_in_collection candidate $candidates {
+        set period [get_clock_info -period $candidate]
+        set waveform [get_clock_info -waveform $candidate]
+        set target [get_clock_info -targets $candidate]
+        set name [get_clock_info -name $candidate]
+    }
+    if {abs($period - 1000.0/$mhz) > $tolerance} {error "Atlas16 unexpected PLL frequency: $name"}
+    if {abs([lindex $waveform 0]) > 0.10 || abs([lindex $waveform 1]-[lindex $waveform 0]-$period/2.0) > 0.10} {error "Atlas16 PLL phase/duty mismatch: $name"}
+    if {[get_collection_size $target] != 1} {error "Atlas16 PLL target missing/ambiguous: $name"}
+    return [list $name $target]
+}
+lassign [atlas_native_pll {*native_pixel*PLL_OUTPUT_COUNTER|divclk} 74.25 0.002] pix_name pix_target
+# Small PLL frequency tolerance for 48kHz nominal PCM; report actual
+# MCLK and resulting sample rate. Do not substitute a logic clock.
+lassign [atlas_native_pll {*av*PLL_OUTPUT_COUNTER|divclk} 12.288 0.050] aud_name aud_target
+if {$pix_name eq $aud_name} {error "Atlas16 video/audio PLL clocks aliased"}
+create_generated_clock -name hdmi_fwd -source $pix_target -master_clock $pix_name -divide_by 1 -invert [get_ports HDMI_TX_CLK]
+set hdmi_data [get_ports {HDMI_TX_D[*] HDMI_TX_DE HDMI_TX_HS HDMI_TX_VS}]
+if {[get_collection_size $hdmi_data] != 27} {error "Incomplete HDMI video port collection"}
+# ADV7513 Rev B p.3: 1.8ns setup, 1.3ns hold, provisional +/-2ns PCB skew.
+set_output_delay -clock [get_clocks hdmi_fwd] -max 3.8 $hdmi_data
+set_output_delay -clock [get_clocks hdmi_fwd] -min -3.3 $hdmi_data
+create_generated_clock -name hdmi_audio_mclk -source $aud_target -master_clock $aud_name -divide_by 1 [get_ports HDMI_MCLK]
+# RTL I2S serializer: reset divider=0/BCLK=0, nominal first rising
+# BCLK on second MCLK rising edge, falling on fourth. Data/LR change
+# on falling BCLK only. Clock-enable and reset-phase paths must be
+# reviewed in actual STA; keep conservative MCLK analysis, no waiver.
+create_generated_clock -name hdmi_audio_sclk -source $aud_target -master_clock $aud_name -edges {3 7 11} [get_ports HDMI_SCLK]
+set audio_data [get_ports {HDMI_I2S0 HDMI_LRCLK}]
+if {[get_collection_size $audio_data] != 2} {error "Incomplete HDMI audio data port collection"}
+# ADV7513 Rev B p.4: 2ns setup, 2ns hold for I2S and LRCLK.
+# Provisional +/-2ns board skew envelope, to be verified on hardware.
+set_output_delay -clock [get_clocks hdmi_audio_sclk] -max 4.0 $audio_data
+set_output_delay -clock [get_clocks hdmi_audio_sclk] -min -4.0 $audio_data
+derive_clock_uncertainty
+# First full native fit: no broad groups, false paths or multicycle rules.
+# Enumerate actual fitted CDC synchronizers and reset recovery endpoints,
+# then constrain only the reviewed first-stage endpoints/bundle contracts.
+# Report all corners, DDR, IO, clocks, unconstrained paths and ignored
+# assignments. Negative slack or an ambiguous clock blocks programming.
+"""
+
 def main():
     for name,content in [
         ('atlas_hps_full_fit.qsf',render_qsf()),('atlas_hps_full_fit.sdc',render_sdc()),('atlas_hps_full_fit.qpf',QPF),
-        ('atlas_hps_wide_fit.qsf',render_wide_qsf()),('atlas_hps_wide_fit.sdc',render_wide_sdc()),('atlas_hps_wide_fit.qpf',WIDE_QPF)
+        ('atlas_hps_wide_fit.qsf',render_wide_qsf()),('atlas_hps_wide_fit.sdc',render_wide_sdc()),('atlas_hps_wide_fit.qpf',WIDE_QPF),
+        ('atlas_hps_native_fit.qsf',render_native_qsf()),('atlas_hps_native_fit.sdc',render_native_sdc()),('atlas_hps_native_fit.qpf',NATIVE_QPF)
     ]:
         (BOARD/name).write_text(content)
 if __name__=='__main__':main()

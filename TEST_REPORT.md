@@ -2857,3 +2857,55 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   updated display and sprite pages individually reviewed, text
   bounds valid, zero diagram rendering errors. SHA-256:
   5108c15270c96dd027c9b5bd7b3cafbe552973bbcfec711141f4d2d5eff8ec45.
+
+## 2026-12-28 — M3p-NATIVE720-AV-BOARD
+- RED simultaneous HD_720P/AUDIO_PROFILE register trace failed at
+  write index 35; GREEN 50 exact writes, 104 checks incl. NACK and
+  stuck-SCL timeout. Other profiles 66 (legacy), 98 (old AV), 72
+  (wide video-only), 78 (HD video-only), all PASS.
+- HD AV transport RED incomplete profile. GREEN 4,145 checks,
+  237 slots, two fault events, no I2C before qualified pixel clock,
+  pixel-loss mute/reconfigure, audio PLL-loss sticky and NACK.
+  Old AV 2,485 checks, 147 slots, two fault events; actual core
+  PCM and IRQ 324 checks. Native video launch RED missing module,
+  GREEN 413 checks incl. signal coherence, blanking and relock.
+- Existing actual-Qsys port-contract gate caught four 32->1-bit
+  reset expression warnings from native integer parameter.
+  Explicit boolean comparisons preserve behavior and eliminate
+  truncation. Updated source regex tests to require boolean.
+- Actual generated HPS metadata and exact port declarations
+  reviewed: 99 ports, 64 reused HPS hard-I/O bindings, no exposed
+  XSD, 304 HPS electrical assignments and exact 52 FPGA pins.
+  Legacy video, legacy AV, wide, native video and native AV
+  wrapper elaborations passed with explicit simulation PLLs.
+  Existing provision control 37, diagnostic core 554, wide PLL
+  qualification/drain 48 checks PASS.
+- Native project: exact 27 video output FF assignments; 13 Tcl
+  fixture cases on actual SDC syntax/selection logic (not
+  TimeQuest), full original and wide project pins/constraints
+  checks PASS. Two real PLL IPs absent until user generation.
+- Actual native AV board simulation exited 0: 82 assembled guest
+  words, real Avalon agent + control + guard + CPU + DDR pipeline,
+  modeled native DDR and PLLs, I2C sink + digital I2S receiver.
+  64,265 assertions, 28,442 native reads, 3,544 audio slots,
+  3,410 nonzero L/R slots, 100 I2C writes incl. relock.
+  Actual output-pin native glyph (252 pixels), selected guarded
+  graphics pixel and signed PCM, raw lock loss blanking and
+  relock cannot restore DDR lease. No vendor HPS simulation.
+- Private portable fit package exact 66 RTL files, native project
+  QSF/SDC/QPF, font and license, generated Qsys review plus
+  packaged-source elaboration PASS; no bitstreams or simulation
+  PLL fixtures. 2,124,803 bytes, SHA-256
+  266fc4f9e00eba221d218e220e9f55a009256b959810daa6069b5ede1969440f.
+  This is not Quartus fitting or programming authorization.
+- Book rebuilt: 216 pages, 257 bookmarks, 417 PDF links,
+  77 rendered diagrams; structural check PASS, all page
+  thumbnails and new chapter pp.100–102 visual audit PASS,
+  all text blocks within bounds, zero render errors. SHA-256:
+  c6a6d346ca9a568d0ae9ffa94414b654f1a8b2a7df5e847bd5e05e09449d2293.
+- Final stricter board fixture exited 0: 64,302 checks,
+  28,444 native reads, 3,545 audio slots, 3,412 nonzero L/R,
+  100 I2C writes. Force waitrequest before a real native read,
+  short PLL loss while accepted command is stalled, guard/client
+  remain owned until the reply; no automatic memory regrant.
+- Full original RTL suite final exit 0 (92 PASS lines).

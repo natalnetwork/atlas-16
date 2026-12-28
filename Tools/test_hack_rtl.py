@@ -111,7 +111,7 @@ def main():
             clock_instance = r"atlas_video_clock\s+" if top == "hack_top_a" else r"atlas_video_clock\s*#\(\.PHASE_SHIFT_10NS\(PIXEL_PHASE_SHIFT\)\)\s+"
             clock_routes = r"\),\s*\.clk_25mhz\(clk_25mhz\),\s*\.pixel_rst\(pixel_rst\)\)" if top == "hack_top_a" else r"\),\s*\.clk_25mhz\(legacy_clk\),\s*\.pixel_rst\(legacy_pixel_rst\)\)"
             assert re.search(clock_instance + r"clkgen\s*\(\s*\.clk_50mhz\(clk\),\s*\.board_rst\(" + source + clock_routes, top_text), top
-            pixel_reset = r"pixel_rst" if top == "hack_top_a" else r"video_rst \| !pixel_hack_plus \| NATIVE_720P"
+            pixel_reset = r"pixel_rst" if top == "hack_top_a" else r"video_rst \| !pixel_hack_plus \| \(NATIVE_720P!=0\)"
             renderer = r"vga_ctrl_a\s+" if top == "hack_top_a" else r"vga_controller\s*#\(\.WIDE_720\(WIDE_720\)\)\s+"
             assert re.search(renderer + r"vga_inst\s*\(\s*\.clk_25mhz\s*\(clk_25mhz\),\s*\.rst\s*\(" + pixel_reset + r"\)", top_text), top
             if top == "atlas16_top":
@@ -129,7 +129,7 @@ def main():
                 assert "assign clk_25mhz=CLOCK_27;" in top_text and "assign clk_25mhz=CLOCK_720P;" in top_text
                 assert ".PIXEL_PHASE_SHIFT(1)" in (ROOT / "Hardware/hps_ddr_board/atlas_hps_ddr_board_top.sv").read_text()
                 assert ".board_rst(board_rst), .dip(SW[0])" in top_text
-                assert ".system_rst(rst)" in top_text and ".rst(video_rst | pixel_hack_plus | NATIVE_720P)" in top_text
+                assert ".system_rst(rst)" in top_text and ".rst(video_rst | pixel_hack_plus | (NATIVE_720P!=0))" in top_text
         qsf = (ROOT / "Hardware/stage_a/hack.qsf").read_text()
         sdc = (ROOT / "Hardware/stage_a/hack.sdc").read_text()
         assert "SYSTEMVERILOG_FILE ../atlas_video_clock.sv" in qsf

@@ -493,3 +493,15 @@ Classic keeps original word layout and requires no DDR.
 Native sprites use real rational logical lookahead rather
 than approximate x+1; new opt-in geometry changes neither
 legacy VGA nor Classic. Physical profile needs separate fit.
+
+M3p-NATIVE720-AV-BOARD: retain the demonstrated standalone native
+pixel PLL arrangement, add independent audio PLL rather than
+deriving an inaccurate audio clock from 50 MHz by fabric logic.
+Reuse the existing stereo configuration sequence following HD
+fields; disable packets before programming and enable AVI/NCTS/
+audio together only on the last write. Keep audio mute while
+configuration is invalid; pixel relock cannot grant memory access.
+Add source-synchronous video launch FFs as in the isolated timing
+profile, constrain SCLK/LRCLK/I2S from the actual audio PLL as
+provisional timing intent. No broad cross-domain exemptions until
+actual fitted endpoints and bundle/reset contracts are reviewed.

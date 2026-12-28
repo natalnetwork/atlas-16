@@ -1,0 +1,53 @@
+ATLAS16 — NATIVES 720p + HDMI-AUDIO / FIT-ONLY
+==============================================
+Neues Projekt. Das bereits getestete Text-Diagnoseprojekt bleibt
+unverändert. Keine SOF/RBF laden, kein MMIO, keine SD-Karte ändern.
+Kompilierung ohne angeschlossenen FPGA möglich.
+
+1. In NEUEN Ordner Atlas-16-HPS-Native-Fit entpacken.
+2. Echte, bereits geprüfte Pixel-PLL aus bisherigem
+   Atlas-16-Text720-Native-Fit/pll wiederverwenden: kopiere den
+   vollständigen Ordnerinhalt in den neuen pll/-Ordner, einschließlich
+   aller relativen IP-Dateien. Der erwartete Pfad lautet
+   pll/atlas_text_pixel_pll.qip. Erreicht laut vorherigem Fit:
+   74.242424 MHz, Referenz 50 MHz, Phase 0, 50% Tastverhältnis.
+3. Zweite echte PLL in Quartus Prime Lite 25.1 erzeugen.
+   Projekt atlas_hps_native_fit.qpf öffnen; Cyclone V 5CSEBA6U23I7.
+   IP Catalog > Basic Functions > Clocks, PLLs and Resets > PLL >
+   Altera PLL, IP-Variation im Unterordner pll/atlas_audio_pll.
+   Modulname atlas_audio_pll. Referenz 50.000 MHz, ein Ausgang
+   outclk_0 = 12.288 MHz, 0 Grad, 50% Tastverhältnis,
+   keine dynamische Rekonfiguration/kein Clock-Switchover,
+   Eingänge refclk/rst, Ausgänge outclk_0/locked.
+   Generate HDL, Verilog für Synthese. Tatsächlich erzielte
+   Frequenz notieren. Erwartet pll/atlas_audio_pll.qip plus alle
+   zugehörigen Dateien. Wird eine QIP anders platziert, nur den
+   tatsächlichen relativen QIP-Pfad in der QSF anpassen, niemals
+   die Vendor-IP einzeln verschieben oder ein Simulationsmodell
+   verwenden. Keine zusätzlichen doppelten QIP-Zuweisungen.
+   Beide Projekt-PLLs sind zwingend erforderlich, auch für den Fit.
+4. Im neuen Projektordner kompilieren:
+      ~/altera_lite/25.1std/quartus/bin/quartus_sh --flow compile atlas_hps_native_fit
+   Falls der Fitter/TimeQuest einen falschen oder uneindeutigen
+   PLL-Takt meldet, die Meldung zurückgeben. SDC NICHT auskommentieren.
+5. Auch bei Fehler Ergebnis liefern:
+      zip -r Atlas16-HPS-Native-Fit-Ergebnis.zip output_files_HPS_NATIVE pll
+   Nur die Kompilierung, noch keine Programmierung. Falls Ausgabeordner
+   nicht existiert, bitte stattdessen den vollständigen Fehlertext.
+
+Das Projekt hat exakt dieselben überprüften FPGA-/HPS-Pinzuweisungen
+wie die bisherigen geschützten HPS-DDR-Builds. Das externe XSD bleibt
+ausgebaut; GPIO0-Audio bleibt hochohmig. Eingebaute 128-MiB-Reservierung
+ist eine getrennte, zwingende HPS-Boot-Voraussetzung und wird durch
+Fit/Programmierdateien nicht freigegeben.
+Native HDMI: 1280×720, 1650×750 Gesamtraster, ca. 60 Hz; Text 106×34,
+12×21 Pixel je Zelle, Grafik 854×480 RGB332 (427 Wörter pro Zeile),
+Classic 512×256 zentriert 2×. Systemtakt 50 MHz. Audio über ADV7513:
+12.288 MHz MCLK, 3.072 MHz SCLK, 48 kHz Stereo, 16 Bit in 32-Bit-Slots.
+Vier PCM-Stimmen und Blitter wurden gemeinsam im RTL-Speichermodell
+getestet. Das ist noch keine tatsächliche FPGA-/HDMI-/DDR-Abnahme.
+
+LED0 Port-Reset inaktiv; LED1 Guard aktiv; LED2 Client-Halt;
+LED3 Protokoll-, Guard-, HDMI-/Audio- oder Pixel-PLL-Fehler;
+LED4 Client drained; LED5 AV ready. Vollständige HPS-Freigabe und
+AtlasOS-ROM-Laden sind spätere Schritte, nicht Teil dieses Fit-Tests.

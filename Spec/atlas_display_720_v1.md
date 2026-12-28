@@ -114,3 +114,20 @@ The wrapper requires a qualified pixel clock and common board reset;
 physical PLL generation, new full-board QSF/SDC/CDC, ADV7513 720p/AV
 configuration, real monitor and real DDR/combined A/V timing evidence
 remain gates, separate from logical verification.
+
+## Full board native AV candidate (fit-only)
+atlas_hps_native_fit is independent of legacy full/wide profiles.
+The board wrapper selects NATIVE_720P=1, ENABLE_HDMI_AUDIO=1,
+ENABLE_LEGACY_GPIO_AUDIO=0 and uses actual two PLL QIPs, an
+output-register bank of 27 video signals, and the native ROM font.
+Canonical frame timing remains 1650×750 total; actual pixel PLL
+frequency must be reported (standalone measured 74.242424 MHz).
+MCLK nominal 12.288 MHz, SCLK MCLK/4, LRCLK SCLK/64. One I2C
+owner configures 50 exact writes for simultaneous HD video/PCM;
+no packet-enable write before the final complete profile.
+Raw lock loss asynchronously blanks native output, while system
+qualification withdraws DDR admission without resetting its HPS
+peer. The existing guard drains accepted operations. Relock does
+not re-arm the reservation. Source timing checks and board fixture
+are logical only; actual generated clock/CDC/IO/DDR and physical
+monitor/audio evidence remain required.

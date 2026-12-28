@@ -84,4 +84,13 @@ def main():
             text=True,capture_output=True,check=True)
         assert not re.search(r'Port \d+ .*expects|not a port|Padding|Pruning',compile.stderr),compile.stderr
         print('PASS 720x480 board source elaborates with exact HPS interface and simulation-only pixel PLL fixture; NO real PLL or fit')
+        native_sources=sorted((hw/'experimental').glob('atlas_*.sv'))
+        for av in (0,1):
+            compile=subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-I',str(hw),'-DATLAS_BEHAVIORAL_XSD_PHY',
+              '-s','atlas_hps_ddr_board_top','-Patlas_hps_ddr_board_top.NATIVE_720P=1',f'-Patlas_hps_ddr_board_top.ENABLE_HDMI_AUDIO={av}',
+              '-o',str(d/f'full-board-native-{av}.vvp'),str(stub),str(fullpath),*map(str,sources),*map(str,native_sources),
+              str(hw/'video_selftest/atlas_diag_hdmi_init.sv'),str(hw/'sim/atlas_text_pixel_pll_fixture.sv'),
+              str(hw/'sim/atlas_audio_pll_fixture.sv')],text=True,capture_output=True,check=True)
+            assert not re.search(r'Port \d+ .*expects|not a port|Padding|Pruning',compile.stderr),compile.stderr
+            print(f'PASS native 720p board AV={av} source elaboration with actual HPS port contract and simulation PLLs; NOT fit')
 if __name__=='__main__':main()

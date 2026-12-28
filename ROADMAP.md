@@ -645,3 +645,12 @@ actual physical Quartus and monitor/audio approval later.
 Desktop/OS shared drawing API can build against verified
 854 pitch, MODE and existing IRQ/Blitter, without claiming
 physical timing.
+
+M3p-NATIVE720-AV-BOARD: separate native combined AV board source,
+exact HPS interface/pins, dual real vendor PLL requirements, external
+27-signal launch bank and 50-write HDMI register profile verified
+through behavioral board fixture. Portable private FIT-ONLY ZIP
+prepared. Actual Quartus fit, all corners/CDC/DDR, monitor and sound
+remain user-side gates. Next software step: full native AtlasOS ROM
+through actual shared DDR raster and ordered host storage service,
+then hardware-backed GUI drawing and one language API.

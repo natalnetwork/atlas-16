@@ -362,3 +362,10 @@ uses DDR-free fixed 720p rendering at 2×. Legacy Hack+ 1bpp
 and video profiles stay separately available. Native sprite
 positions x10/y9 and limits 854×480; blitter reset width854,
 height480, pitch427 words. No HPS physical whitelist change.
+
+M3p-NATIVE720-AV-BOARD: no additional guest MMIO or memory
+regions. Native board profile selects existing experimental
+0x6080..0x6085 text/mode registers, fixed 854×480 RGB332 and
+427-word stride. Existing sound registers/IRQ remain unchanged;
+HDMI transport fault feeds existing audio IRQ path via a
+registered event. HPS protected capability protocol unchanged.

@@ -674,7 +674,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     wire [9:0] native_sprite_look_x;
     wire [8:0] native_sprite_look_y;
     vga_ctrl_a #(.SYNC_FB_READ(1),.WIDE_720(WIDE_720)) classic_vga (
-        .clk_25mhz(clk_25mhz), .rst(video_rst | pixel_hack_plus | NATIVE_720P),
+        .clk_25mhz(clk_25mhz), .rst(video_rst | pixel_hack_plus | (NATIVE_720P!=0)),
         .fb_rd_addr(legacy_classic_addr), .fb_rd_data(classic_fb_data),
         .hsync(legacy_classic_hs), .vsync(legacy_classic_vs), .de(legacy_classic_de),
         .hdmi_d(legacy_classic_rgb), .hcount(), .vcount()
@@ -686,7 +686,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
 
     vga_controller #(.WIDE_720(WIDE_720)) vga_inst (
         .clk_25mhz   (clk_25mhz),
-        .rst         (video_rst | !pixel_hack_plus | NATIVE_720P),
+        .rst         (video_rst | !pixel_hack_plus | (NATIVE_720P!=0)),
         .vga_mode    (vga_pixel_config[43]),
         .fb_base     (vga_pixel_config[42:16]),
         .palette_0   (vga_pixel_config[15:8]),
@@ -711,7 +711,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     );
 
     atlas_vga_pipeline #(.BURST_WORDS(WIDE_720?32:16),.WIDE_720(WIDE_720)) video_pipeline (
-        .sys_clk(clk), .sys_rst(ext_rst|NATIVE_720P), .pixel_clk(clk_25mhz), .pixel_rst(video_rst | !pixel_hack_plus | NATIVE_720P),
+        .sys_clk(clk), .sys_rst(ext_rst|(NATIVE_720P!=0)), .pixel_clk(clk_25mhz), .pixel_rst(video_rst | !pixel_hack_plus | (NATIVE_720P!=0)),
         .frame_start(legacy_frame_start), .active_mode(legacy_active_mode), .active_base(legacy_active_base),
         .frame_id(legacy_frame_id), .config_error(legacy_cfg_error),
         .hcount(legacy_hcount), .vcount(legacy_vcount),

@@ -2,7 +2,7 @@
 // Generated protected HPS system verified separately; actual full-board fit,
 // physical DDR reservation, audio/UART pin validation still required.
 // No raw HPS DDR Avalon port or external XSD pad is exposed.
-module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_LEGACY_GPIO_AUDIO=0, WIDE_720=0) (
+module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_LEGACY_GPIO_AUDIO=0, WIDE_720=0, NATIVE_720P=0, I2C_HALF=250, I2C_WAIT=4000) (
     input wire CLOCK_50,
     input wire [1:0] KEY,
     input wire [3:0] SW,
@@ -77,8 +77,20 @@ module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_L
     wire [31:0] core_rdata,host_core_rdata;
     atlas_ddr_full_profile profile(.client_hold(client_hold),.host_addr(host_addr),
         .cfg_base_line(cfg_base_line),.core_rdata(core_rdata),.host_core_rdata(host_core_rdata));
-    wire wide_clk, pixel_clock_ready;
-    generate if(WIDE_720)begin:wide_pixel
+    wire wide_clk,native_clk,pixel_clock_ready,native_lock_raw;
+    generate if(NATIVE_720P)begin:native_pixel
+        // Vendor IP, same measured standalone candidate output. This is
+        // the one fixed 720p pixel clock for Classic, Text and Graphics.
+        wire pll_locked;
+        atlas_text_pixel_pll pll(.refclk(CLOCK_50),.rst(!KEY[0]||port_reset_active),
+            .outclk_0(native_clk),.locked(pll_locked));
+        atlas_pixel_pll_guard qualify(.clk(CLOCK_50),.reset(!KEY[0]||port_reset_active),
+            .locked(pll_locked),.ready(pixel_clock_ready));
+        assign native_lock_raw=pll_locked;
+        assign wide_clk=1'b0;
+    end else if(WIDE_720)begin:wide_pixel
+        assign native_clk=1'b0;
+        assign native_lock_raw=1'b1;
         wire pll_locked;
         // Real IP only; generate atlas_pixel_pll in Quartus with 50 MHz refclk,
         // 27 MHz outclk_0, zero phase, 50% duty, rst and locked enabled.
@@ -88,13 +100,17 @@ module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_L
             .locked(pll_locked),.ready(pixel_clock_ready));
     end else begin:legacy_pixel
         assign wide_clk=1'b0;
+        assign native_clk=1'b0;
+        assign native_lock_raw=1'b1;
         assign pixel_clock_ready=1'b1;
     end endgenerate
     atlas_ddr_host_control control(.clk(CLOCK_50),.port_rst(port_reset_active),.clock_ready(pixel_clock_ready),.host_addr(host_addr),.host_wdata(host_wdata),.host_write(host_write),.host_read(host_read),
         .core_rdata(host_core_rdata),.host_rdata(host_rdata),.core_write(core_write),.core_read(core_read),
         .guard_enabled(guard_enabled),.guard_quiescent(guard_quiescent),.guard_config_rejected(guard_config_rejected),.client_drained(client_drained),
         .hps_ready(hps_ready),.cfg_verified(cfg_verified),.enable_request(enable_request),.quiesce_request(quiesce_request),.client_hold(client_hold),.cfg_base_line(cfg_base_line));
-    wire core_pixel_clock;
+    wire scl_low,sda_low,hdmi_ready,hdmi_failed;
+    wire core_pixel_clock,core_hs,core_vs,core_de;
+    wire [23:0] core_rgb;
     // Preserve client reset/drain boundary. Normal CPU starts held even
     // after DDR capability START; host must load ROM before explicit RUN.
     wire [1:0] core_key={KEY[1],KEY[0]&&!client_hold};
@@ -182,8 +198,8 @@ module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_L
         .hps_0_hps_io_hps_io_gpio_inst_GPIO54(HPS_KEY),
         .hps_0_hps_io_hps_io_gpio_inst_GPIO61(HPS_GSENSOR_INT)
     );
-    atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.HDMI_AUDIO_IRQ(ENABLE_HDMI_AUDIO),.PIXEL_PHASE_SHIFT(1),.WIDE_720(WIDE_720)) core(.CLOCK_50(CLOCK_50),.CLOCK_27(wide_clk),.CLOCK_27_LOCKED(pixel_clock_ready),.KEY(core_key),.SW(SW),
-        .HDMI_TX_CLK(core_pixel_clock),.HDMI_TX_DE(HDMI_TX_DE),.HDMI_TX_HS(HDMI_TX_HS),.HDMI_TX_VS(HDMI_TX_VS),.HDMI_TX_D(HDMI_TX_D),
+    atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.HDMI_AUDIO_IRQ(ENABLE_HDMI_AUDIO),.PIXEL_PHASE_SHIFT(1),.WIDE_720(WIDE_720&&!NATIVE_720P),.NATIVE_720P(NATIVE_720P),.NATIVE_LITERAL_FONT(1)) core(.CLOCK_50(CLOCK_50),.CLOCK_27(wide_clk),.CLOCK_27_LOCKED(pixel_clock_ready),.CLOCK_720P(native_clk),.CLOCK_720P_LOCKED(pixel_clock_ready),.KEY(core_key),.SW(SW),
+        .HDMI_TX_CLK(core_pixel_clock),.HDMI_TX_DE(core_de),.HDMI_TX_HS(core_hs),.HDMI_TX_VS(core_vs),.HDMI_TX_D(core_rgb),
         .GPIO_0_AUDIO(legacy_audio),.GPIO_1_UART_TX(GPIO_1_UART_TX),.GPIO_1_UART_RX(GPIO_1_UART_RX),.GPIO_1_MIDI_RX(GPIO_1_MIDI_RX),
         .SDRAM_A(),.SDRAM_DQ(),.SDRAM_BA(),.SDRAM_CAS_N(),.SDRAM_RAS_N(),.SDRAM_WE_N(),.SDRAM_CS_N(),.SDRAM_CKE(),.SDRAM_CLK(),.SDRAM_DQM(),
         .HPS_LW_ADDR(host_addr),.HPS_LW_WDATA(host_wdata),.HPS_LW_WRITE(core_write),.HPS_LW_READ(core_read),.HPS_LW_RDATA(core_rdata),
@@ -192,23 +208,30 @@ module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_L
         .HPS_DDR_REQ_ADDR(req_addr),.HPS_DDR_REQ_WDATA(req_wdata),.HPS_DDR_REQ_LEN(req_len),
         .HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready),
         .AUDIO_PCM_LEFT(pcm_left),.AUDIO_PCM_RIGHT(pcm_right),.AUDIO_PCM_ENABLE(audio_enable),.HDMI_AUDIO_FAULT_EVENT(audio_fault_event));
-    assign HDMI_TX_CLK=~core_pixel_clock;
+    generate if(NATIVE_720P)begin:native_output
+        atlas_native720_hdmi_out output_bank(.pixel_clk(core_pixel_clock),
+            .invalid(!KEY[0]||port_reset_active||!native_lock_raw||!pixel_clock_ready),
+            .config_ready(hdmi_ready),.hs(core_hs),.vs(core_vs),.de(core_de),.rgb(core_rgb),
+            .tx_clk(HDMI_TX_CLK),.tx_hs(HDMI_TX_HS),.tx_vs(HDMI_TX_VS),.tx_de(HDMI_TX_DE),.tx_rgb(HDMI_TX_D));
+    end else begin:legacy_output
+        assign HDMI_TX_CLK=~core_pixel_clock;
+        assign {HDMI_TX_HS,HDMI_TX_VS,HDMI_TX_DE,HDMI_TX_D}={core_hs,core_vs,core_de,core_rgb};
+    end endgenerate
     // One I2C owner in either elaboration profile. AV requires the real
     // generated 12.288 MHz PLL; the source-only wrapper has no physical
     // QSF yet. A host simulation fixture is never an FPGA PLL substitute.
-    wire scl_low,sda_low,hdmi_ready,hdmi_failed;
     assign HDMI_I2C_SCL=scl_low?1'b0:1'bz;assign HDMI_I2C_SDA=sda_low?1'b0:1'bz;
     generate if(ENABLE_HDMI_AUDIO)begin: av
         wire audio_mclk,pll_locked,clock_ready;
         atlas_audio_pll pll(.refclk(CLOCK_50),.rst(!KEY[0]||port_reset_active),.outclk_0(audio_mclk),.locked(pll_locked));
-        atlas_hdmi_av_transport av_owner(.sys_clk(CLOCK_50),.board_rst(!KEY[0]||port_reset_active),
-            .pll_mclk(audio_mclk),.pll_locked(pll_locked),.audio_enable(audio_enable),.pcm_left(pcm_left),.pcm_right(pcm_right),
+        atlas_hdmi_av_transport #(.HD_720P(NATIVE_720P),.I2C_HALF(I2C_HALF),.I2C_WAIT(I2C_WAIT)) av_owner(.sys_clk(CLOCK_50),.board_rst(!KEY[0]||port_reset_active),
+            .pll_mclk(audio_mclk),.pll_locked(pll_locked),.video_ready(pixel_clock_ready),.audio_enable(audio_enable),.pcm_left(pcm_left),.pcm_right(pcm_right),
             .scl_in(HDMI_I2C_SCL),.sda_in(HDMI_I2C_SDA),.scl_low(scl_low),.sda_low(sda_low),
             .hdmi_mclk(HDMI_MCLK),.hdmi_sclk(HDMI_SCLK),.hdmi_lrclk(HDMI_LRCLK),.hdmi_i2s0(HDMI_I2S0),
             .ready(audio_ready),.config_ready(hdmi_ready),.clock_ready(clock_ready),.fault_sticky(audio_fault_sticky),.fault_event(audio_fault_event));
         assign hdmi_failed=audio_fault_sticky;
     end else begin: video_only
-        atlas_diag_hdmi_init #(.WIDE_720(WIDE_720)) hdmi(.clk(CLOCK_50),.rst(~KEY[0]),.scl_in(HDMI_I2C_SCL),.sda_in(HDMI_I2C_SDA),
+        atlas_diag_hdmi_init #(.WIDE_720(WIDE_720),.HD_720P(NATIVE_720P),.HALF_PERIOD(I2C_HALF),.WAIT_TICKS(I2C_WAIT)) hdmi(.clk(CLOCK_50),.rst(~KEY[0]||(NATIVE_720P&&!pixel_clock_ready)),.scl_in(HDMI_I2C_SCL),.sda_in(HDMI_I2C_SDA),
             .scl_low(scl_low),.sda_low(sda_low),.ready(hdmi_ready),.failed(hdmi_failed));
         assign audio_ready=1'b0;assign audio_fault_sticky=1'b0;assign audio_fault_event=1'b0;
         assign HDMI_MCLK=1'b0;assign HDMI_SCLK=1'b0;assign HDMI_LRCLK=1'b1;assign HDMI_I2S0=1'b0;
@@ -235,4 +258,31 @@ module atlas_pixel_pll_guard(input logic clk,reset,locked,output logic ready);
     logic [1:0] lock_sync=2'b00;
     always_ff @(posedge clk) lock_sync<={lock_sync[0],qualified[3]};
     assign ready=lock_sync[1];
+endmodule
+
+
+// Native external launch bank: one extra pixel cycle for the complete
+// parallel bus, retaining the native timing and pixel alignment.
+// Pixel-clock release is synchronous; any loss of raw/qualified lock
+// asynchronously blanks the pins. No fabric gate or mux on the clock.
+module atlas_native720_hdmi_out(
+    input logic pixel_clk,invalid,config_ready,hs,vs,de,
+    input logic [23:0] rgb,
+    output wire tx_clk,
+    output logic tx_hs=0,tx_vs=0,tx_de=0,
+    output logic [23:0] tx_rgb=0
+);
+    (* async_reg = "true" *) logic [1:0] pixel_reset_pipe=2'b11;
+    (* async_reg = "true" *) logic [1:0] hdmi_ready_sync=0;
+    wire pixel_rst=pixel_reset_pipe[1];
+    assign tx_clk=~pixel_clk;
+    always_ff @(posedge pixel_clk or posedge invalid)
+        if(invalid)pixel_reset_pipe<=2'b11;
+        else pixel_reset_pipe<={pixel_reset_pipe[0],1'b0};
+    always_ff @(posedge pixel_clk or posedge pixel_rst)
+        if(pixel_rst)hdmi_ready_sync<=0;
+        else hdmi_ready_sync<={hdmi_ready_sync[0],config_ready};
+    always_ff @(posedge pixel_clk or posedge pixel_rst)
+        if(pixel_rst)begin tx_hs<=0;tx_vs<=0;tx_de<=0;tx_rgb<=0;end
+        else begin tx_hs<=hs;tx_vs<=vs;tx_de<=de;tx_rgb<=hdmi_ready_sync[1]?rgb:24'd0;end
 endmodule

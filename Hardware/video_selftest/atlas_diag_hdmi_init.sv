@@ -8,7 +8,7 @@ module atlas_diag_hdmi_init #(
     parameter integer WAIT_TICKS=4000,
     parameter WIDE_720=0, // video-only 480p 4:3 profile
     parameter AUDIO_PROFILE=0, // opt-in stereo LPCM profile, separate audio diagnostic
-    parameter HD_720P=0 // isolated 1280x720p60 video-only profile; takes precedence
+    parameter HD_720P=0 // 1280x720p60; combines with AUDIO_PROFILE
 )(
     input logic clk,rst,
     input logic scl_in,sda_in,
@@ -28,7 +28,8 @@ module atlas_diag_hdmi_init #(
     logic [7:0] tx_byte;
     wire tick=divider==HALF_PERIOD-1;
     wire [5:0] video_index=(HD_720P||AUDIO_PROFILE||WIDE_720) ? index-6'd1 : index;
-    localparam [5:0] LAST_INDEX=HD_720P ? 6'd36 : AUDIO_PROFILE ? 6'd46 : (WIDE_720 ? 6'd33 : 6'd30);
+    wire [5:0] audio_index=HD_720P ? index-6'd3 : index;
+    localparam [5:0] LAST_INDEX=(HD_720P&&AUDIO_PROFILE) ? 6'd49 : HD_720P ? 6'd36 : AUDIO_PROFILE ? 6'd46 : (WIDE_720 ? 6'd33 : 6'd30);
     always_comb begin
     case(video_index)
         6'd0: regpair=16'h9803;
@@ -71,8 +72,10 @@ module atlas_diag_hdmi_init #(
     // exactly unless audio is explicitly enabled. Silence packets first;
     // the board wrapper will release this writer only after clock lock.
     if(!HD_720P&&WIDE_720&&!AUDIO_PROFILE&&index==0)regpair=16'h4411; // silence audio before video config
-    if(!HD_720P&&AUDIO_PROFILE)case(index)
-        6'd0:  regpair=16'h4411; // disable NCTS/audio/audio InfoFrame; AVI on
+    if(!HD_720P&&AUDIO_PROFILE&&index==0)regpair=16'h4411; // audio/NCTS off; AVI on
+    // Reuse the stereo sequence after the HD-specific timing fields.
+    // The 3 extra HD fields are 0x17, 0x3B, 0x57; no interim packet enable.
+    if(AUDIO_PROFILE)case(audio_index)
         6'd32: regpair=16'h0A01; // automatic CTS, I2S, 256fs MCLK
         6'd33: regpair=16'h0B2E; // external MCLK, rising sample, fixed bits
         6'd34: regpair=16'h0C84; // configured fs, I2S0 only, standard I2S
@@ -90,7 +93,7 @@ module atlas_diag_hdmi_init #(
         6'd46: regpair=16'h4479; // enable audio/NCTS/AVI/audio InfoFrame
         default: ;
     endcase
-    // New video-only profile: suppress AVI/audio packets while programming,
+    // HD profile: suppress AVI/audio packets while programming,
     // pass external HS/VS/DE, 16:9 / RGB full range, auto VIC/repetition.
     // 0x3B[7] is reserved at 1; 0x4A[7] enables automatic checksum.
     // Programming Guide Rev B sections 4.3.2/4.3.4/4.3.8.1 and main map.
@@ -99,8 +102,8 @@ module atlas_diag_hdmi_init #(
         6'd32:regpair=16'h1702;
         6'd33:regpair=16'h3B80;
         6'd34:regpair=16'h5708;
-        6'd35:regpair=16'h4A80;
-        6'd36:regpair=16'h4411;
+        6'd35:if(!AUDIO_PROFILE)regpair=16'h4A80;
+        6'd36:if(!AUDIO_PROFILE)regpair=16'h4411;
         default:;
     endcase
     end

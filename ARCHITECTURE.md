@@ -732,3 +732,17 @@ coordinates including repeated pixels, exact frame tags, and
 physical first-active marker. Blitter stride 427; VBlank
 interrupt from common frame-start, not logical scaled y.
 Physical board PLL/AV/constraints remain separate.
+
+M3p-NATIVE720-AV-BOARD: separate opt-in HPS board firmware combines
+native 720p and HDMI PCM. Two vendor PLLs (50 MHz reference; nominal
+74.25 MHz pixel and 12.288 MHz audio) supply independent domains.
+Native output bank registers 27 video signals coherently and blanks
+on raw/qualified pixel-lock loss; forwarded clock is inverted, never
+fabric-gated. HPS admission remains qualified in the system domain,
+drains accepted operations and requires explicit re-arm. Single AV
+I2C owner uses 50 writes for HD+Audio; configure after both PLLs
+qualify; pixel relock reconfigures while audio PLL remains running.
+Legacy video-only and older AV profiles keep their exact sequences.
+HPS generated guard/agent and electrical assignments unchanged.
+Separate review-only native-fit QSF requires both vendor QIPs,
+font ROM file and real TimeQuest/pin/DDR/monitor/sink evidence.

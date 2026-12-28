@@ -1527,3 +1527,24 @@ PASS: 26,856,914 checks, 2,764,800 pixels, zero misses,
 6,144 sprite tile words, 9,628 PCM samples; D14/W2 also
 PASS: identical check/pixel/sample counts, zero misses,
 25,909 blitter and 25,266 CPU completions, latency 16..22.
+
+M3p-NATIVE720-AV-BOARD: actual native core bound to the opt-in HPS
+board wrapper, same 52 FPGA pin assignments and 304 hard-HPS
+electrical assignments, exact 99 Qsys ports. Separate physical
+fit project uses real pixel/audio PLLs, native font and external
+27-signal registered launch. 413 launch checks PASS. Combined
+HD AV I2C 104 checks (50 exact writes including disable first and
+enable last); existing profiles unchanged. AV transport HD=1
+4,145 checks, 237 slots, two fault events PASS, older AV transport
+2,485 checks. Actual full board with real agent/guard/core,
+simulation PLLs/DDR/HDMI target and 82 guest ROM words:
+64,265 checks, 28,442 native reads, 3,544 I2S slots (3,410
+nonzero), 100 I2C writes including pixel relock, actual native
+glyph/DDR color and signed PCM, no automatic DDR lease on relock.
+Private native FIT-ONLY package passed exact 66-file RTL
+elaboration; physical PLL IP and Quartus timing remain pending.
+Final native board stricter stall/relock test also PASS: 64,302
+checks, 28,444 native reads, 3,545 slots, 3,412 nonzero, 100 I2C
+writes. Held an accepted native read across raw pixel-PLL drop,
+proved guard/client remained unquiescent until its real reply,
+then proved explicit re-arm required after relock.

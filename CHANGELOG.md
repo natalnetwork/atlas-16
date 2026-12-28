@@ -646,3 +646,13 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Adapt sprite loader/cache/compositor to actual scaled
   next logical coordinates and frame tags; legacy profiles
   remain unchanged.
+
+### M3p-NATIVE720-AV-BOARD
+- Native combined AV board wrapper with independent pixel/audio
+  PLLs, qualified lock and coherent 27-signal launch bank.
+- ADV7513 HD+audio 50-write sequence, shared packet enabling only
+  at final write and pixel-loss mute/reconfigure; old profiles intact.
+- Standalone native fit QSF/SDC and private package generator,
+  exact board and generated-interface checks, modeled full board
+  with actual guest ROM and digital I2S/HDMI pin observations.
+- System book chapter 9.4.1 and new AV timing diagram.

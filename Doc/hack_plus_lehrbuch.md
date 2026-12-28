@@ -3927,9 +3927,10 @@ Video-Wortantworten, 28.898 nativen Modell-Reads (16
 davon Sprite-Reads) und der tatsächlichen Sprite-
 Überlagerung auf dem ausgewählten Grafikpixel.
 Der DDR-Guard wurde vor dem Kernreset entleert.
-Das ist CPU-/Bus-/RTL-Abnahme auf dem Speichermodell;
-der spätere reale Board-Top benötigt den qualifizierten
-Pixeltakt, AV-Konfiguration und neue physische Timingprüfung.
+Das ist CPU-/Bus-/RTL-Abnahme auf dem Speichermodell.
+Im neuen separaten HPS-Board-Profil sind qualifizierter
+Pixeltakt und AV-Initialisierung inzwischen gebunden;
+physische Timingprüfung und Hardwareabnahme fehlen noch.
 
 
 
@@ -3941,7 +3942,7 @@ die 7-Bit-Geräteadresse 0x39 plus Write-Bit (das Adressbyte
 ist also 0x72), die Registeradresse und den Registerwert.
 Nach jedem Byte erwartet der Master ein ACK. NACK oder blockiertes
 SCL beenden den Versuch mit Fehler und freigegebenen Busleitungen.
-Die 37 Schreibvorgänge für den neuen Videomodus im
+Die 37 Schreibvorgänge für den neuen reinen Videomodus im
 [atlas_diag_hdmi_init.sv](../Hardware/video_selftest/atlas_diag_hdmi_init.sv)
 bauen auf dem bisherigen Board-Init auf:
 
@@ -4821,6 +4822,106 @@ Board. Welcher Bitstream, welche Kanalzahl und welches Signal
 getestet wurden, ist dabei nicht protokolliert. Der kombinierte
 720p-Vollsystemtest mit vier PCM-Kanälen, Blitter und Grafik-DMA
 bleibt ein eigener Abnahmeschritt.
+
+### 9.4.1 Gemeinsame native 720p-Ausgabe mit HDMI-Audio
+
+Das neue [native HPS-Fit-Profil](../Hardware/hps_ddr_board/atlas_hps_native_fit.qsf)
+setzt gleichzeitig `NATIVE_720P=1`, `ENABLE_HDMI_AUDIO=1`
+und lässt GPIO0-Audio deaktiviert. Der historische Video-only-Fit
+bleibt davon unberührt. Das Board-Top enthält zwei echte
+Quartus-IP-Instanzen, nicht zwei in Logik erzeugte Taktteiler.
+
+```mermaid
+flowchart LR
+  REF["50 MHz Quarz"] --> P1["Pixel-PLL 74,25 MHz"]
+  REF --> P2["Audio-PLL 12,288 MHz"]
+  REF --> SYS["CPU / DDR-Guard / Mischer"]
+  P1 --> PG["Lock qualifizieren"]
+  PG --> SYS
+  P1 --> PIX["Native Raster / 27 Ausgangs-FF"]
+  SYS --> PIX
+  P2 --> I2S["Req/Ack + I²S"]
+  SYS --> I2S
+  PG --> CFG["Ein I²C-Besitzer / 50 Writes"]
+  P2 --> CFG
+  CFG --> PIX
+  PIX --> ADV["ADV7513"]
+  I2S --> ADV
+  CFG --> ADV
+```
+
+Die Ausgabebank `atlas_native720_hdmi_out` erfasst alle
+27 Signale (24 RGB und HS, VS, DE) auf derselben Pixelflanke.
+Dadurch wird die gesamte Ausgabe um genau einen Pixeltakt
+verzögert, nicht aber RGB gegen Sync verschoben. Der
+invertiert weitergeleitete HDMI-Takt tastet die Bank
+eine halbe Periode später ab. Roh-Lock-Verlust setzt
+die Bank asynchron auf Null, die Freigabe erfolgt nach
+zwei lokalen Pixeltakten. Die CPU-/DDR-Freigabe wird
+getrennt im 50-MHz-Bereich synchron entzogen; bereits
+akzeptierte Speichertransfers gehören bis zum terminalen
+Resultat dem Guard. Erneuter PLL-Lock ist keine neue
+DDR-Berechtigung.
+
+Die kombinierte Initialisierung des ADV7513 beginnt erst
+mit qualifiziertem Pixel- **und** Audiotakt. Das tatsächliche
+Bildraster läuft nach Freigabe und Start des Atlas-Kerns.
+Es gibt nur **einen** Schreiber auf dem I²C-Bus. Beim Profil
+HD+Audio bleiben die 35 gemeinsamen HD-Schritte einschließlich
+des anfänglichen Paketstopps erhalten; 15 zusätzliche
+Audio-Writes ersetzen den Video-only-Abschluss. Die Reihenfolge
+der letzten Audio-Schritte lässt sich direkt im RTL verfolgen:
+
+| Index (0-basiert) | Register/Wert | Zweck |
+|---:|---|---|
+| 0 | 0x44=0x01 | AVI, N/CTS und Audio-Pakete aus |
+| 32–34 | 0x17=0x02, 0x3B=0x80, 0x57=0x08 | 16:9, automatische VIC, RGB-Vollbereich |
+| 35–38 | 0x0A=0x01, 0x0B=0x2E, 0x0C=0x84, 0x0E=0x01 | I²S0, externer MCLK, automatisches CTS, Stereo |
+| 39–41 | 0x12=0x20, 0x13=0x00, 0x14=0x02 | Kanalstatus: 48 kHz, 16 Bit LPCM |
+| 42–48 | 0x4A und 0x73–0x77 | InfoFrame vorbereiten und gemeinsam publizieren |
+| 49 | 0x44=0x79 | AVI, N/CTS und Audio-Pakete erst jetzt an |
+
+Ein Pixel-Lock-Verlust unterbricht die AV-Freigabe und
+veranlasst die komplette erneute Konfiguration, nicht aber
+einen willkürlichen Reset der Audio-PLL. Alte I²S-Samplepaare
+dürfen im Transport noch auslaufen; anschließend wird Null
+gesendet. Ein Audio-PLL-/Transportfehler dagegen bleibt
+bis zum Boardreset gespeichert. Der [I²C-/AV-Test](../Tools/test_atlas_hdmi_av_transport.py)
+verglich exakt alle 50 Writes (104 Bedingungen), 4.145
+Bedingungen am seriellen Audiosignal einschließlich
+237 Slots, Lock-Verlust, Relock und NACK sowie 413
+Bedingungen der synchronen Video-Ausgabebank. Die
+bisherigen Profile behalten ihre eigenen Registerfolgen.
+Ein Test durch das [tatsächliche Board-Top](../Tools/test_native_av_board.py)
+verband den echten Avalon-Agenten, DDR-Guard, CPU und
+Audio-Pinpfad mit simulierten PLLs und Speicher. Der
+82-Wort-Test-ROM erzeugte native Schrift, wechselte auf
+DDR-Grafik und lieferte gleichzeitig signierte I²S-Samples.
+64.265 Prüfungen, 28.442 native Modell-Reads, 3.544
+Audio-Slots und 100 I²C-Writes (einschließlich erneutem
+Lock) bestanden. Das ist kein gemessener HDMI-Sink.
+
+**Timingübung:** Gemäß [ADV7513-Datenblatt Rev. B, S. 4](https://www.analog.com/media/en/technical-documentation/data-sheets/adv7513.pdf#page=4)
+benötigen sowohl I²S0 als auch LRCLK mindestens 2 ns Setup
+und 2 ns Hold gegenüber der SCLK-Abtastflanke. Der nominale
+halbe SCLK-Zyklus ist 162,76 ns. Der erste neue SDC-Entwurf
+verwendet 4 ns für Setup und −4 ns für Hold als vorläufige
+Grenzen mit einer angenommenen ±2-ns-Leitungsreserve.
+Das ist noch keine gemessene Platinenreserve. Der generierte
+SCLK wird aus dem echten Audio-PLL-Takt abgeleitet; der
+RTL-Teiler startet mit Null und wechselt BCLK erst bei
+gesetztem Divider-Bit. In TimeQuest muss insbesondere
+die durch Clock-Enables und Reset bedingte Phase überprüft
+werden. Ein Modell oder eine bestandene SDC-Tcl-Fixture
+garantiert keine echten FPGA-Register- und Pinpfade.
+
+Der [Fit-Ordner](../Hardware/hps_ddr_board/START-NATIVE-FIT.txt)
+verlangt die tatsächlich erzeugten Pixel- und Audio-QIPs,
+vollständige Takt-/Pin-/RAM-/Timingberichte und eine gesonderte
+Freigabe vor dem Programmieren. Weder die externe
+SDRAM-Steckkarte noch ein GPIO-Analoganschluss sind dafür
+notwendig. Eine tatsächliche Bild-/Tonabnahme erfolgt erst
+danach auf dem realen Gerät.
 
 ## 9.5 MIDI: Daten statt Klangwellen
 

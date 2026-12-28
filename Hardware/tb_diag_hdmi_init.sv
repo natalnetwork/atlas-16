@@ -15,7 +15,7 @@ module tb_diag_hdmi_init #(parameter AUDIO_PROFILE=0, WIDE_720=0, HD_720P=0);
     reg [23:0] received=0;
     reg [15:0] expected_regs[0:50];
     integer j;
-    localparam TRANSACTIONS=HD_720P?37:(AUDIO_PROFILE?47:(WIDE_720?34:31));
+    localparam TRANSACTIONS=(HD_720P&&AUDIO_PROFILE)?50:HD_720P?37:(AUDIO_PROFILE?47:(WIDE_720?34:31));
     task ck(input logic yes,input string msg);
         begin checks=checks+1; if(yes!==1'b1) $fatal(1,"%s count=%0d transactions=%0d",msg,count,transactions); end
     endtask
@@ -69,7 +69,7 @@ module tb_diag_hdmi_init #(parameter AUDIO_PROFILE=0, WIDE_720=0, HD_720P=0);
             expected_regs[35]=16'h4a80;
             expected_regs[36]=16'h4411;
         end
-        if(AUDIO_PROFILE)begin
+        if(AUDIO_PROFILE&&!HD_720P)begin
             // Audio disabled before any legacy video writes; complete
             // stereo LPCM settings before N/CTS and sample packets enabled.
             for(j=30;j>=0;j=j-1) expected_regs[j+1]=expected_regs[j];
@@ -82,6 +82,18 @@ module tb_diag_hdmi_init #(parameter AUDIO_PROFILE=0, WIDE_720=0, HD_720P=0);
             expected_regs[42]=16'h7500; expected_regs[43]=16'h7600;
             expected_regs[44]=16'h7700; expected_regs[45]=16'h4a80;
             expected_regs[46]=16'h4479;
+        end
+        if(HD_720P&&AUDIO_PROFILE)begin
+            // Common HD video settings remain at 0..34; append complete
+            // stereo LPCM settings without an intermediate packet enable.
+            expected_regs[35]=16'h0a01; expected_regs[36]=16'h0b2e;
+            expected_regs[37]=16'h0c84; expected_regs[38]=16'h0e01;
+            expected_regs[39]=16'h1220; expected_regs[40]=16'h1300;
+            expected_regs[41]=16'h1402; expected_regs[42]=16'h4aa0;
+            expected_regs[43]=16'h7301; expected_regs[44]=16'h7400;
+            expected_regs[45]=16'h7500; expected_regs[46]=16'h7600;
+            expected_regs[47]=16'h7700; expected_regs[48]=16'h4a80;
+            expected_regs[49]=16'h4479;
         end
         reset; wait(ready||failed); #1; ck(ready&&!failed&&transactions==TRANSACTIONS,"successful complete config");
         ck(!scl_low&&!sda_low,"lines released at completion");

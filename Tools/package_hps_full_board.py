@@ -5,13 +5,13 @@ Use only owner-supplied generated Qsys; never publish its contents.
 from pathlib import Path
 import argparse,hashlib,shutil,subprocess,sys,tempfile,re,zipfile
 from verify_hps_ddr_generated import review
-from generate_hps_full_board_project import render_qsf,render_sdc,QPF,source_paths,render_wide_qsf,render_wide_sdc,WIDE_QPF
+from generate_hps_full_board_project import render_qsf,render_sdc,QPF,source_paths,render_wide_qsf,render_wide_sdc,WIDE_QPF,render_native_qsf,render_native_sdc,NATIVE_QPF
 ROOT=Path(__file__).resolve().parents[1]
 HW=ROOT/'Hardware'
 def require(ok,msg):
     if not ok:raise ValueError(msg)
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('generated_root',type=Path);p.add_argument('output_zip',type=Path);p.add_argument('--wide',action='store_true',help='separate 720x480 fit-only project, owner must generate PLL');a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('generated_root',type=Path);p.add_argument('output_zip',type=Path);profiles=p.add_mutually_exclusive_group();profiles.add_argument('--wide',action='store_true',help='separate 720x480 fit-only project, owner must generate PLL');profiles.add_argument('--native',action='store_true',help='separate native 720p/HDMI audio fit-only project, owner must supply both PLLs');a=p.parse_args()
     root=a.generated_root.resolve(strict=True);out=a.output_zip.absolute()
     require(not out.exists(),'refusing to overwrite package')
     stem=root/'atlas_ddr_hps';synth=stem/'synthesis';v=synth/'atlas_ddr_hps.v'
@@ -23,14 +23,15 @@ def main():
     subprocess.run([sys.executable,str(ROOT/'Tools/test_full_board_pins.py')],check=True)
     subprocess.run([sys.executable,str(ROOT/'Tools/test_hps_ddr_board.py'),str(v)],check=True)
     if a.wide:subprocess.run([sys.executable,str(ROOT/'Tools/test_wide_board_project.py')],check=True)
-    package_name='Atlas-16-HPS-Wide-Fit' if a.wide else 'Atlas-16-HPS-Full-Fit'
-    revision='atlas_hps_wide_fit' if a.wide else 'atlas_hps_full_fit'
+    if a.native:subprocess.run([sys.executable,str(ROOT/'Tools/test_native_board_project.py')],check=True)
+    package_name='Atlas-16-HPS-Native-Fit' if a.native else 'Atlas-16-HPS-Wide-Fit' if a.wide else 'Atlas-16-HPS-Full-Fit'
+    revision='atlas_hps_native_fit' if a.native else 'atlas_hps_wide_fit' if a.wide else 'atlas_hps_full_fit'
     with tempfile.TemporaryDirectory() as d:
         work=Path(d)/package_name;rtl=work/'rtl';qsys=work/'qsys';rtl.mkdir(parents=True);qsys.mkdir()
-        (work/(revision+'.qsf')).write_text(render_wide_qsf() if a.wide else render_qsf())
-        (work/(revision+'.sdc')).write_text(render_wide_sdc() if a.wide else render_sdc())
-        (work/(revision+'.qpf')).write_text(WIDE_QPF if a.wide else QPF)
-        for n,src in source_paths().items():shutil.copyfile(src,rtl/n)
+        (work/(revision+'.qsf')).write_text(render_native_qsf() if a.native else render_wide_qsf() if a.wide else render_qsf())
+        (work/(revision+'.sdc')).write_text(render_native_sdc() if a.native else render_wide_sdc() if a.wide else render_sdc())
+        (work/(revision+'.qpf')).write_text(NATIVE_QPF if a.native else WIDE_QPF if a.wide else QPF)
+        for n,src in source_paths(native=a.native).items():shutil.copyfile(src,rtl/n)
         for name in ('atlas_ddr_hps.qsys','atlas_ddr_hps.sopcinfo'):shutil.copyfile(root/name,qsys/name)
         generated=qsys/'atlas_ddr_hps';generated.mkdir()
         shutil.copyfile(stem/'atlas_ddr_hps.cmp',generated/'atlas_ddr_hps.cmp')
@@ -45,6 +46,17 @@ def main():
             (work/'pll/PLL-GENERIEREN.txt').write_text(
                 'Generate the actual Cyclone V atlas_pixel_pll IP here. No simulation fixture is packaged.\n'
                 'Required QIP path: pll/atlas_pixel_pll.qip (relative to project root). See START-HIER.txt.\n')
+        if a.native:
+            (work/'START-HIER.txt').write_text((HW/'hps_ddr_board/START-NATIVE-FIT.txt').read_text())
+            (work/'pll').mkdir()
+            (work/'pll/PLL-GENERIEREN.txt').write_text(
+                'Use actual generated Quartus FPGA PLL IP only. Required paths:\n'
+                'pll/atlas_text_pixel_pll.qip and pll/atlas_audio_pll.qip. See START-HIER.txt.\n')
+            shutil.copyfile(HW/'experimental/atlas_native12x21.hex',work/'atlas_native12x21.hex')
+            font=work/'FONT-QUELLE';font.mkdir()
+            for n in ('Liberation-OFL.txt','README.md','liberation-mono-2.1.5-bold.ttf'):
+                shutil.copyfile(ROOT/'Software/fonts'/n,font/n)
+            shutil.copyfile(ROOT/'Tools/build_atlas_native_font.py',font/'build_atlas_native_font.py')
         # Elaborate the *packaged* HDL set, not a broader working tree
         # that could accidentally hide a missing source. This test uses
         # only the actual generated interface declaration as a stub.
@@ -53,13 +65,13 @@ def main():
         stub=Path(d)/'qsys_stub.v'
         stub.write_text('module atlas_ddr_hps(\n'+',\n'.join(f'{direction} wire '+(f'[{width-1}:0] ' if width>1 else '')+name for name,(direction,width) in ports.items())+'\n); endmodule\n')
         tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl'
-        fixture=([str(HW/'sim/atlas_pixel_pll_fixture.sv')] if a.wide else [])
-        profile=(['-Patlas_hps_ddr_board_top.WIDE_720=1'] if a.wide else [])
+        fixture=([str(HW/'sim/atlas_text_pixel_pll_fixture.sv'),str(HW/'sim/atlas_audio_pll_fixture.sv')] if a.native else [str(HW/'sim/atlas_pixel_pll_fixture.sv')] if a.wide else [])
+        profile=(['-Patlas_hps_ddr_board_top.NATIVE_720P=1','-Patlas_hps_ddr_board_top.ENABLE_HDMI_AUDIO=1'] if a.native else ['-Patlas_hps_ddr_board_top.WIDE_720=1'] if a.wide else [])
         result=subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-I',str(rtl),'-DATLAS_BEHAVIORAL_XSD_PHY','-s','atlas_hps_ddr_board_top','-o',str(Path(d)/'package.vvp'),str(stub),*profile,*fixture,*map(str,sorted(rtl.glob('*.sv')))],text=True,capture_output=True)
         require(result.returncode==0,result.stderr)
         require(not re.search(r'Port \d+ .*expects|not a port|Padding|Pruning',result.stderr),'packaged source port mismatch')
         print('PASS exact packaged RTL source set elaboration; NOT Quartus fitting')
-        if a.wide:
+        if a.wide or a.native:
             require(not any('fixture' in str(x) for x in work.rglob('*')),'simulation fixture leaked into wide package')
             require(not any(x.suffix in ('.sof','.rbf') for x in work.rglob('*')),'programming file leaked into fit-only package')
         files={str(f.relative_to(work)):hashlib.sha256(f.read_bytes()).hexdigest() for f in work.rglob('*') if f.is_file()}

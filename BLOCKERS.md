@@ -576,3 +576,15 @@ new Quartus fit/CDC and timing/DDR/sound/monitor evidence.
 Yosys structural regression tool unavailable in current
 development environment; do not infer synthesis or RAM
 packing from logical RTL. No physical programming.
+
+M3p-NATIVE720-AV-BOARD: native full-system FIT-ONLY project prepared
+with exact existing protected HPS system and board pin assignments.
+Requires actual generated pixel and audio PLL IP, full real Quartus
+fit, unique derived clock targets/actual frequency, all setup/hold/
+recovery/removal/pulse width corners, IO assignments and DDR reports.
+Only after exact fitted CDC endpoints are reviewed can narrow
+first-stage constraints be considered; no blind exceptions.
+The owner confirmed earlier HDMI sound, but this combined native AV
+profile still needs its own physical monitor/audio/DDR load tests.
+No programming, boot configuration changes or DDR access granted
+by the fit package or behavioral tests.
