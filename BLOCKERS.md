@@ -639,3 +639,8 @@ Mouse input remains reference-only. Existing legacy raw input
 daemon is not native geometry nor a protected full-profile
 transport. Need coherent bounded native mouse publication and
 actual cursor/app click test, not raw MMIO access.
+
+The native single-word monitor is guest code, not yet a writable
+program editor. Need bounded staging before any load or execution;
+protected keyboard and console RTL test and physical FPGA fit remain
+separate from the host-instruction oracle. No network terminal yet.

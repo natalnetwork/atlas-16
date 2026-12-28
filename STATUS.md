@@ -1759,3 +1759,13 @@ Actual CPU/IRQ/PSG accelerated timer fixture PASS 796,204 checks,
 audio measurement. Existing native AV source fit includes
 HDMI I2S and blitter; user confirms monitor supports HDMI audio,
 physical Atlas16 audio test still pending.
+
+M6 native developer monitor phase 1: opt-in `--monitor` implements
+ASM / DISASM for single canonical Hack words directly on the guest,
+plus MONITOR usage. 35,402 actual assembled cases / 4,330,095
+instruction retirements checked, including all reserved and
+noncanonical C encodings; linked shell 10 cases / 6,330 instructions.
+Native text monitor ROM 13,146 words; integrated compact desktop,
+cursor and BEEP with repository Liberation Mono font 28,608 words.
+Physical FPGA, full program buffering/symbols/file save/SSH still open.
+Native guarded RTL keyboard/console co-simulation is a separate gate.

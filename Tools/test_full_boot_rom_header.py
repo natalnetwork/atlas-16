@@ -17,6 +17,13 @@ with tempfile.TemporaryDirectory() as td:
     build_boot(p/'cursor',**opts)
     actual=[int(x,16) for x in re.findall(r'0x[0-9a-f]{4}',c.read_text())]
     assert actual==[int(x,16) for x in (p/'cursor/atlas_boot.hex').read_text().splitlines()] and count<32768
+    opts.update(desktop_compact=True,sound_test=True,monitor=True)
+    e=p/"monitor.h";f=p/"monitor2.h"
+    count,digest=build_header(e,**opts)
+    assert build_header(f,**opts)==(count,digest) and e.read_bytes()==f.read_bytes()
+    build_boot(p/"monitor",**opts)
+    assert [int(x,16) for x in re.findall(r"0x[0-9a-f]{4}",e.read_text())]==[int(x,16) for x in (p/"monitor/atlas_boot.hex").read_text().splitlines()] and count<32768
+    print(f"Monitor+desktop+cursor+BEEP: {count} ROM words, SHA256 {digest}")
     try:build_header(a)
     except ValueError:pass
     else:raise AssertionError('overwrote ROM')

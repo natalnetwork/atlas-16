@@ -7,7 +7,7 @@
 #include <string.h>
 #include "../Software/tools/atlas_ddr_exchange.h"
 static unsigned checks,reads,writes,sectors;
-static bool text854,native720,mode720,integrated_native,mode_only,files_only,graphics_only;
+static bool text854,native720,mode720,integrated_native,mode_only,files_only,graphics_only,monitor_only;
 #define CHECK(x) do{++checks;if(!(x)){fprintf(stderr,"FAIL native exchange line %d: %s\n",__LINE__,#x);exit(1);}}while(0)
 static uint32_t tx(unsigned op,unsigned index,uint32_t value){
     printf("%x %x %x\n",op,index,value);fflush(stdout);
@@ -83,11 +83,13 @@ int main(int argc,char **argv){
         else if(strcmp(argv[arg],"--mode-only")==0&&!mode_only)mode_only=true;
         else if(strcmp(argv[arg],"--files-only")==0&&!files_only)files_only=true;
         else if(strcmp(argv[arg],"--graphics-only")==0&&!graphics_only)graphics_only=true;
+        else if(strcmp(argv[arg],"--monitor-only")==0&&!monitor_only)monitor_only=true;
         else CHECK(false);
     }
     CHECK(!integrated_native||(native720&&mode720));
     CHECK(!(mode_only&&files_only)&&(!(mode_only||files_only)||integrated_native));
     CHECK(!mode_only||!catalog);
+    CHECK(!monitor_only||(native720&&!catalog&&!graphics_only&&!mode_only&&!files_only));
     CHECK(!graphics_only||(integrated_native&&!mode_only&&!files_only&&!catalog));
     const char *program_text=argc>=5?argv[4]:"PC EXCHANGE DEMO";
     static uint16_t rom[32768],font[768];unsigned n=0,v;
@@ -118,7 +120,25 @@ int main(int argc,char **argv){
         unsigned acknowledged;CHECK(scanf("%u",&acknowledged)==1&&acknowledged==1);
     }
     if(text854){published(&e);cell_text(0,0,"ATLAS16");cell_text(1,0,"ATLAS> ");}else text(0,0,"ATLAS> ",font);
-    if(graphics_only){
+    if(monitor_only){
+        command(&e,"ASM @32767",1,52);
+        command(&e,"ASM D=M+1;JGT",2,52);
+        command(&e,"DISASM 0xFDD1",3,53);
+        command(&e,"ASM @32768",4,54);
+        command(&e,"DISASM 8000",5,54);
+        const char *messages[]={"0x7FFF","0xFDD1","D=M+1;JGT","MONITOR SYNTAX"};
+        bool found[4]={false,false,false,false};
+        for(unsigned row=0;row<34;++row)
+            for(unsigned j=0;j<4;++j){
+                bool equal=true;
+                for(unsigned c=0;messages[j][c];++c)
+                    if(tx(6,row*106+c,0)!=(0x1e00u|(unsigned char)messages[j][c])){equal=false;break;}
+                if(equal)found[j]=true;
+            }
+        for(unsigned j=0;j<4;++j)CHECK(found[j]);
+        CHECK(sectors==0);
+        fprintf(stderr,"PASS actual native monitor via keyboard and native console cells\n");
+    }else if(graphics_only){
         command(&e,"MOUNT",1,6);CHECK(ram(189)==1&&ram(245)==2);
         command(&e,"RUN BAD.ATX",2,46);
         CHECK(ram(9217)==7&&ram(9218)==0&&ram(9219)==0&&ram(13963)==0);
@@ -167,7 +187,7 @@ int main(int argc,char **argv){
         }
     }else{text(6,0,program_text,font);text(8,0,"RUN OK 0x002A",font);}
     }
-    CHECK(sectors==(mode_only?0:6));
+    CHECK(sectors==((mode_only||monitor_only)?0:6));
     if(integrated_native){
         uint32_t beats=tx(10,0,0),lines=tx(10,1,0);
         CHECK(beats>204960u&&lines>12810u);
@@ -178,6 +198,6 @@ int main(int argc,char **argv){
     unsigned old=writes;
     CHECK(atlas_ddr_exchange_poll(&e)==ATLAS_SERVICE_LINK_ERROR&&atlas_ddr_exchange_key(&e,65)!=0&&writes==old);
     atlas_ddr_exchange_close(&e);
-    fprintf(stderr,"PASS real native AtlasOS %s through ordered C HPS exchange service: %u checks, %u reads %u writes %u sectors\n",graphics_only?"AtlasFS RUN graphics and timer IRQs":mode_only?"MODE and native graphics":files_only?"MOUNT TYPE RUN 42 DIR and native glyphs":"MOUNT TYPE RUN 42 and framebuffer glyphs",checks,reads,writes,sectors);
+    fprintf(stderr,"PASS real native AtlasOS %s through ordered C HPS exchange service: %u checks, %u reads %u writes %u sectors\n",monitor_only?"ASM/DISASM and native console":graphics_only?"AtlasFS RUN graphics and timer IRQs":mode_only?"MODE and native graphics":files_only?"MOUNT TYPE RUN 42 DIR and native glyphs":"MOUNT TYPE RUN 42 and framebuffer glyphs",checks,reads,writes,sectors);
     return 0;
 }

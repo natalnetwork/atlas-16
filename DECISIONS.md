@@ -560,3 +560,12 @@ and actual core executor acceptance are complete.
   Use shared logical 854×480 desktop geometry for mouse hit tests,
   not 1280×720 HDMI physical positions or legacy 512×256 clamp.
   Trigger no actions for uncertain sample or drag-out.
+
+### Native monitor phase 1
+
+Use an opt-in single-word translator rather than a host RPC or native
+code execution. It teaches the exact Hack bit fields and has no new
+addressable hardware. Accept canonical mnemonics and reject undefined
+encodings; stage program editing, symbols and file export separately.
+Inherited text console uses the bounded output queue and ordinary
+keyboard scheduler. ROM budget is checked in the combined profile.

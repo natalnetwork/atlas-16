@@ -410,3 +410,18 @@ demo completion 14049 (0 running, 1 complete, ffff failure),
 Shell outcomes 47 DESKTOP OK, 48 DESKTOP ERROR - ESC. Key 140
 escapes to confirmed MODE TEXT; other desktop keys ignored.
 No new hardware MMIO or application SYS.
+
+### Native monitor private RAM (optional `--monitor`)
+
+| Decimal word(s) | Role |
+|---|---|
+| 14110 | Assembled instruction or input word for disassembly |
+| 14111 | Success (1) or syntax/encoding error (0) |
+| 14112 | Trusted internal return address |
+| 14113..14119 | Parser, token and output pointer scratch |
+| 14120..14131 | NUL-terminated canonical disassembled mnemonic (max. 11 chars) |
+| 14132..14139 | Shell argument/hex conversion scratch |
+
+Existing line RAM 157/160..183 and response RAM 188/192..232 are
+reused. Shell outcomes 52 ASM success, 53 DISASM success, 54 invalid
+or noncanonical word, 55 usage. No new MMIO registers or RAM mapping.

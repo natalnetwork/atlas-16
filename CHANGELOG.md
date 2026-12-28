@@ -703,3 +703,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   acceptance separate, no physical release.
 - Explicit protected Escape input verified in actual C/RTL guest;
   desktop hit-test/pointer reference with shared geometry added.
+
+- Add optional native ASM/DISASM/MONITOR commands, canonical Hack
+  single-word translation and rejection of undefined encodings.
+  Preserve default ROM; check compact desktop/cursor/sound/monitor
+  combination below 32K instruction words.

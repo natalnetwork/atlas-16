@@ -810,3 +810,15 @@ model shares logical desktop hit regions, waits left press/release
 same region and cancels any uncertain drag/disconnect/invalid
 sample. Native mouse snapshot, cursor sprite ownership and app
 routing are new independent gates.
+
+### M6 native monitor conversion
+
+The optional shell dispatch recognizes ASM/DISASM and MONITOR.
+The guest parses bounded input in Hack assembly, validates length and
+separators before constructing the destination, ALU and jump bit
+fields. The reverse path checks the prefix and canonical control fields,
+then writes a bounded NUL-terminated mnemonic. Assembly is generated
+from the project ISA tables; runtime execution is on the guest CPU.
+No arbitrary memory access, instruction execution, or storage writes
+are authorized by the monitor. A later program buffer and verified
+file/loader ABI are separate milestones.

@@ -706,3 +706,8 @@ M7d input reference: Esc140 protected exchange actual C/RTL PASS.
 Pure pointer geometry and click lifecycle PASS; design native
 coherent HPS sample publication, cursor sprite, and first real
 menu/terminal click actions after desktop shell test.
+
+M6 monitor: native single-word ASM/DISASM host-oracle and linked shell
+PASS. Next protected keyboard/console RTL acceptance, then bounded
+program buffer with append/list/clear, labels and symbol relocation;
+verified file export/import and execution contracts remain separate.

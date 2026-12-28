@@ -32,7 +32,8 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, sound_test=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, sound_test=False, monitor=False):
+    if monitor:text854=True
     if sound_test:graphics_api=True
     if desktop_compact and desktop_font is None:raise ValueError("compact desktop requires --desktop-font")
     if desktop_cursor and not desktop_pointer:raise ValueError("native cursor requires --desktop-pointer")
@@ -172,6 +173,9 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                             "@157","D=M",f"@{n+17}","D=D-A",f"@SHELL_{verb}_USAGE","D;JGT",
                             f"@{160+n}","D=M","@32","D=D-A",f"@SHELL_{verb}_USAGE","D;JNE",
                             f"@SHELL_{verb}","0;JMP",f"(SHELL_NOT_{verb})"]
+        if monitor:
+            from atlas_monitor_asm import monitor_asm,monitor_matchers,monitor_shell_asm
+            matcher += monitor_matchers()
         queue_limit=41 if shell_run else 40 if shell_fs else 32
         def responses(entries):
             result=[]
@@ -207,6 +211,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         if sound_test:
             fs_dispatch += ["@155","D=M","@11","D=D-A","@SHELL_BEEP_WAIT","D;JEQ"]
             response_code += "\n"+responses((("BEEP_OK",49,"SOUND TEST DONE"),("BEEP_BUSY",50,"SOUND BUSY"),("BEEP_TIMEOUT",51,"SOUND TIMEOUT")))
+        if monitor:response_code += "\n"+responses((("MON_SYNTAX",54,"MONITOR SYNTAX"),("MON_USAGE",55,"ASM WORD / DISASM HEX")))
         shell_source=(ROOT/"Software/os/shell.asm").read_text()
         if desktop_font is not None:
             old="@24\nD=M\n@156\nM=D\n// HPS input daemon"
@@ -219,6 +224,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         shell_source=shell_source.replace("{{SHELL_MATCHERS}}","\n".join(matcher)).replace("{{SHELL_RESPONSES}}",response_code)
         shell_source=shell_source.replace("{{SHELL_FS_DISPATCH}}","\n".join(fs_dispatch)).replace("{{SHELL_QUEUE_LIMIT}}",str(queue_limit))
         source += "\n"+shell_source
+        if monitor:source += "\n"+monitor_asm()+monitor_shell_asm()
         if sound_test:source += "\n"+(ROOT/"Software/os/shell_sound_test.asm").read_text()
         if display720:
             mode_source=(ROOT/"Software/os/shell_mode720.asm").read_text()
@@ -363,5 +369,6 @@ if __name__ == "__main__":
     cli.add_argument("--desktop-cursor",action="store_true",help="EXPERIMENTAL atomic sprite zero cursor; needs --desktop-pointer and matching cursor capability")
     cli.add_argument("--desktop-compact",action="store_true",help="EXPERIMENTAL share identical glyph setup routines in ROM")
     cli.add_argument("--sound-test",action="store_true",help="EXPERIMENTAL bounded PSG0 BEEP shell diagnostic")
+    cli.add_argument("--monitor",action="store_true",help="EXPERIMENTAL native one-word ASM/DISASM; implies --text854")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,sound_test=args.sound_test), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,sound_test=args.sound_test,monitor=args.monitor), sort_keys=True))

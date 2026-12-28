@@ -7767,15 +7767,60 @@ Der letzte Test benötigt Icarus Verilog; die Runtime selbst
 benötigt weder Python noch Internet. Für weitere Details
 siehe [Simulator-README](../Software/simulator/README.md).
 
-## 17.5 Die native Entwicklerkonsole (nächste Etappe)
+## 17.5 Die native Entwicklerkonsole
 
-Die geplante Konsole baut auf der bestehenden Shell auf:
-ASSEMBLE, DISASSEMBLE, Dateiverwaltung, ein kleiner Texteditor,
-RUN und ein Terminal mit serieller Ausgabe sowie TCP-/SSH-Verbindungen.
-Ziel ist, Quelltext auf AtlasOS zu erstellen und zu untersuchen,
-nicht einen separaten Hardware-Terminalcomputer zu bauen.
+Ein Monitor ist ein kleines Systemprogramm zum Untersuchen
+von Maschinenbefehlen und später auch von Speicher und Registern.
+Die experimentelle AtlasOS-Shell enthält mit `--monitor` bereits
+einen nativen Assembler und Disassembler für **ein Maschinenwort**.
+Das ist keine Übersetzung durch den angeschlossenen PC: Die
+Routinen laufen als Hack-Assemblercode auf der Gast-CPU.
+
+~~~
+ATLAS> ASM @32767
+0x7FFF
+ATLAS> ASM D=M+1;JGT
+0xFDD1
+ATLAS> DISASM FDD1
+D=M+1;JGT
+~~~
+
+Beim letzten C-Befehl ist die Bitfolge
+`111 | 1 | 110111 | 010 | 001`: C-Präfix, M-Operand,
+ALU-Steuerbits, Ziel D und Sprungbedingung JGT.
+Der Parser prüft zunächst die Trennzeichen, vergleicht
+die Teilzeichenketten mit den kanonischen ISA-Tabellen und addiert
+die drei disjunkten Bitfelder zum C-Präfix. Bei einem A-Befehl
+wird die Dezimalzahl vor jeder Multiplikation auf Überlauf geprüft.
+Der Disassembler zerlegt das Wort mit Bitmasken; er lehnt nicht
+definierte Kodierungen ab, anstatt einen erfundenen Befehl anzuzeigen.
+
+| Privater RAM-Bereich (Wortadresse) | Aufgabe |
+|---|---|
+| 14110–14112 | Maschinenwort, Status, Rücksprungadresse |
+| 14113–14119 | Parser und Zeichenzeiger |
+| 14120–14131 | Ergebnispuffer, maximal elf Zeichen plus Null |
+| 14132–14139 | Kommando- und Hexadezimalumwandlung |
+
+Der Monitor nutzt die vorhandene Shell-Warteschlange und führt
+das betrachtete Maschinenwort niemals aus. Die vollständige
+Codeerzeugung ist in [atlas_monitor_asm.py](../Tools/atlas_monitor_asm.py)
+nachvollziehbar. Der unabhängige Hack-Befehlsoracle prüft alle
+1.792 kanonischen C-Kombinationen in beiden Richtungen, ungültige
+Kodierungen und numerische Grenzen. Beispiele selbst überprüfen:
+
+```sh
+python3 Tools/build_atlas_os_boot.py build/atlas-monitor --monitor
+python3 Tools/test_atlas_monitor_guest.py
+python3 Tools/test_atlas_monitor_shell.py
+```
+
+Die nächste Etappe erweitert die Einwortübersetzung um
+Programmpuffer, Symbole, Dateiverwaltung und einen Texteditor.
+Serielle Ausgabe sowie TCP-/SSH-Verbindungen sind geplant.
 Schreiben von Dateien und das Laden echter nativer ROM-Programme
-benötigen einen eigenen geprüften Vertrag.
+benötigen einen eigenen geprüften Vertrag. Die Einwortübersetzung
+ist kein neuer Hardwareblock und keine Freigabe des echten FPGA.
 
 ---
 

@@ -3077,3 +3077,27 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   single click on same-region release, drag-out/disconnect/invalid
   sample and reconnect/held button cancellation. Actual desktop
   draw/shell oracle regressions after shared layout refactor PASS.
+
+### Native monitor phase 1
+
+- RED: missing monitor generator and optional boot/header flags.
+- GREEN: `Tools/test_atlas_monitor_guest.py` executes the actual
+  assembled translator against the independent Hack CPU interpreter.
+  35,402 cases / 4,330,095 retired instructions / 3,022-word fixture,
+  all 1,792 canonical C forms in both directions, every reserved or
+  noncanonical negative instruction word rejected, numeric A limits.
+  Writes restricted to the private monitor RAM range.
+- GREEN: `Tools/test_atlas_monitor_shell.py`, actual linked dispatch
+  10 commands, 6,330 retired instructions; exact output queue and
+  existing unknown-command behavior. Monitor ROM 13,146 words.
+- GREEN: deterministic C ROM header regression, combined compact
+  desktop/cursor/BEEP/monitor 28,608 words with bundled Liberation
+  Mono (little-endian SHA256
+  6495e0f452c5db071317b6f2d59a09d0c2d038777f33917dc66d8020d210a92d).
+  No physical board proof. Protected RTL keyboard/console gate running.
+- Default native text ROM byte-identical to preceding checkpoint
+  (9,101 words). Book chapter 17.5 revised and PDF rebuilt: 228 pages,
+  266 bookmarks, 464 links, 83 diagrams, no out-of-bounds text;
+  changed pages 160–161 visually inspected. Front matter unchanged;
+  all other Markdown chapters byte-identical. PDF SHA256
+  a598715cd6bb3a8fe803a8d2044d369aeb19e5f85fe8e2629ff7d7f2fffb497f.
