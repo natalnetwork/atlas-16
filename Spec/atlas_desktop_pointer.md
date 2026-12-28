@@ -13,6 +13,10 @@ window, icon and menu geometry. Pointer reference receives only logical
 sample x,y,buttons (left bit0, right1, middle2, touch3, connected15).
 Unknown bits, out-of-range or disconnected sample invalidates a pending
 click; reconnect with button down must not click until release/repress.
+A changing but still-capable/valid atomic sequence is transient, not
+a disconnect. Retry without mutating click state; an unseen sequence
+gap greater than one (mod 16384) cancels and rearms to avoid hidden
+drag/disconnect. Snapshot transport is not an event FIFO.
 Trigger a semantic region ID only on left press followed by release in
 the same region; cancel on drag out, no autorepeat. No actual menu
 action or process launch in this reference.
@@ -60,8 +64,8 @@ Avalon agent rejects that address.
 Guest reads meta-before, x, y, buttons, meta-after; accepts only
 capable+valid equal metadata. At most a few retired instructions
 separate the reads, far fewer than 16384 possible hardware writes;
-reject changing metadata, bounds and unknown button bits instead of
-dispatching a click. Single-owner protected host exchange checks
+retry a changing valid sequence, reject invalid capability/validity,
+bounds and unknown button bits instead of dispatching a click. Single-owner protected host exchange checks
 current epoch, active verified guest, service state, signature,
 range and exact packed readback, with no physical mapping added.
 
@@ -82,8 +86,9 @@ return 14079..81. GFX_DESKTOP_INPUT_INIT centers and invalidates;
 GFX_DESKTOP_INPUT_POLL consumes the coherent sample and emits only
 a semantic event. No writable MMIO. Generated hit-test assembly uses
 the exact half-open region boundaries from atlas_desktop_layout.py.
-Actual assembled independent oracle PASS, 3,158 samples/436,523
-instructions. An explicit --desktop-pointer build now polls even
+Actual assembled independent oracle PASS, 3,173 samples/496,876
+instructions including changing-valid retry, invalid second metadata,
+sequence gap and wrap. An explicit --desktop-pointer build now polls even
 when no keyboard event arrives, arms after a successful Desktop
 presentation, and routes the close event to acknowledged MODE TEXT.
 Other regions are semantic events only (last ID 14082, sequence
@@ -117,8 +122,12 @@ sprite raster (9,280,575 checks, 12,122 overlay pixels, all 16 sprites
 with two frames/4,096 tile data words), actual assembled cursor
 oracle (128 exact tile writes, unsupported/no writes, readback error,
 restored bank), complete assembled shell with optional cursor and
-semantic close. FreeSans opt-in ROM 30,031 words. Full CPU/guard/DDR
-cursor raster and actual full shell pointer tests in progress; no
+semantic close. FreeSans full opt-in ROM 30,077 words; optional
+shared-mask compact variant 24,112 words. Full real CPU/guard/DDR native cursor raster PASS 3,623,804 checks,
+128 exact tile writes, 54,775 guarded line reads, 144 tile line
+reads, 256 sprite beats, actual black/white/transparent pixels
+at original/moved/hidden positions and protected revoke. Actual
+full desktop pointer/cursor shell tests in progress; no
 physical mouse/cursor fit, USB daemon or app launches claimed.
 
 ## Linux evdev frame producer (no device access)
@@ -136,3 +145,47 @@ physical mapping. UBSan host fixture and 88,774 full protected
 C/native RTL checks PASS, including real guest input, dropped frame,
 resync, immutable disk and revoke. Selecting/opening a real evdev device
 and draining kernel queues safely in a live service remain separate.
+
+## Separate source-only board fit
+
+The native board source profile now has explicit NATIVE_POINTER and
+NATIVE_CURSOR defaults 0. A dedicated Platform Designer component
+atlas_hps_avalon_agent_pointer fixes ABI 1.1; only endpoint kind differs
+from the protected Qsys derivative, all DDR/HPS links identical.
+Generated metadata review requires correct ABI and wrapper instance,
+then exact custom HDL files and QIP refs. Source-only package uses
+the previously reviewed 99-port declaration shape for elaboration,
+not vendor simulation. The owner must generate real Qsys and both PLLs
+and return fit/STA evidence; no bitstream or MMIO approval implied.
+
+## Transient updates, compact glyph ROM and interactive host candidate
+
+Full native pointer shell R1 exposed a real race: when a new atomic
+sample arrived between the metadata reads, treating it as disconnect
+could lose an otherwise legitimate click. Diagnostic real CPU test
+reproduced it. The sample helper now returns 2 for transient valid
+metadata change; the pointer retains state and retries. Actual
+C/native RTL final rerun verified Disk, Close and drag-cancel through real
+retired guest code: 126,449 checks, 120,171 reads, 5,287 writes,
+immutable snapshot and revoke. Unseen sequence gaps trigger conservative rearm;
+wrap is handled modulo 16384. The full shell fixture waits for
+the guest-accepted sequence and actual KEY_POLL return. Compact
+desktop glyph shape subroutines write all shape values and mask rows
+on every call; this saves ROM without changing the scene. Separate
+host oracle matched every 204,960 framebuffer word with real FreeSans,
+including failure discard. Full compact cursor shell RTL pending.
+
+An explicitly built full interactive HPS tool now has a separate
+allowlist for bounded sector/keyboard/native pointer words. It does
+not open a real device in tests. It refuses non-ARM, requires fixed
+ROM and exact reviewed RBF/boot/reservation/owner, checks ABI 1.1 and
+closed guard before writes and enables service only after guest RUN.
+Read-only snapshot; terminal keyboard bounded queue and 40-ms
+press/release, unsupported escape sequences ignored; relative mouse
+requires explicit /dev/input/eventN with relative axes and no keyboard
+key capabilities, never scans/grabs. A dropped input closes its queue;
+no automatic reopen. 600-second Ctrl-C session, periodic live proof,
+restore terminal and no input retries when proof/transport uncertain.
+Synthetic tty/pipe/allowlist/UBSan and non-ARM CLI tests passed,
+ARM branch syntax checked only. No live device access, ARM binary
+or programming authorization yet.

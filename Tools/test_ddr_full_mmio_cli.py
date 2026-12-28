@@ -21,4 +21,18 @@ with tempfile.TemporaryDirectory() as d:
         assert r.returncode==(3 if writes else 2)
         r=subprocess.run(args[:-1],capture_output=True,text=True);assert r.returncode==2
         r=subprocess.run([str(target),'--run-confirmed-r2',uuid,digest,'--erase-verified-atlas-window'],capture_output=True);assert r.returncode==2
+    extra=['-DATLAS_ENABLE_FULL_BOOT','-DATLAS_ENABLE_FULL_EXCHANGE','-DATLAS_ROM_HEADER="'+str(h)+'"']
+    exchange_sources=[str(src/n) for n in ('atlas_full_mmio_policy.c','atlas_ddr_interactive.c','atlas_ddr_exchange.c','atlas_sector_service.c','atlas_disk_image.c','atlas_linux_mouse.c','atlas_mouse_input.c','atlas_terminal_input.c')]
+    target=p/'interactive'
+    subprocess.run(common+extra+exchange_sources+['-o',str(target)],check=True)
+    args=[str(target),'--boot-confirmed-full',uuid,digest,'--start-exchange','fixture.img','-']
+    r=subprocess.run(args,capture_output=True,text=True)
+    assert r.returncode==3 and 'ARM HPS' in r.stderr and 'no MMIO opened' in r.stderr
+    for bad in (args[:-1],args+['extra'],[str(target),'--start-exchange',uuid,digest,'fixture.img','-']):
+        assert subprocess.run(bad,capture_output=True,text=True).returncode==2
+    legacy=p/'boot'
+    assert subprocess.run([str(legacy),*args[1:]],capture_output=True,text=True).returncode==2
+    # Compile-time ARM-gated branch syntax on host only; not a native ARM binary.
+    subprocess.run(common+extra+exchange_sources+['-D__arm__','-fsyntax-only'],check=True)
+    print('PASS optional interactive CLI closed on non-ARM, exact arguments; ARM branch syntax checked only')
     print('PASS full-profile probe and fixed-ROM boot CLI reject non-ARM targets and wrong scopes')

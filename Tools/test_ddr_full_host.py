@@ -16,7 +16,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         d=Path(d)
         for name in ('test_ddr_full_host','test_ddr_full_host_cosim','test_ddr_full_guest_exchange'):
-            subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(ROOT/'Tools'/f'{name}.c'),str(ROOT/'Software/tools/atlas_ddr_full_host.c'),str(ROOT/'Software/tools/atlas_hps_loader.c'),str(ROOT/'Software/tools/atlas_ddr_exchange.c'),str(ROOT/'Software/tools/atlas_mouse_input.c'),str(ROOT/'Software/tools/atlas_sector_service.c'),str(ROOT/'Software/tools/atlas_disk_image.c'),'-o',str(d/name)],check=True)
+            subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(ROOT/'Tools'/f'{name}.c'),str(ROOT/'Software/tools/atlas_ddr_full_host.c'),str(ROOT/'Software/tools/atlas_hps_loader.c'),str(ROOT/'Software/tools/atlas_ddr_exchange.c'),str(ROOT/'Software/tools/atlas_mouse_input.c'),str(ROOT/'Software/tools/atlas_terminal_input.c'),str(ROOT/'Software/tools/atlas_sector_service.c'),str(ROOT/'Software/tools/atlas_disk_image.c'),'-o',str(d/name)],check=True)
         subprocess.run([str(d/'test_ddr_full_host')],check=True)
         p=d/'profile.vvp';subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-s','tb_ddr_full_profile','-o',str(p),str(hw/'atlas_ddr_full_profile.sv'),str(hw/'tb_ddr_full_profile.sv')],check=True)
         subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(p)],check=True)
@@ -43,7 +43,18 @@ def main():
         guest_source=ROOT/'Tools/atlas_exchange_guest.asm'
         if args.native_pointer:
             source=guest_source.read_text()
-            hook="""(WAIT_KEY)
+            hook="""@132
+M=0
+@133
+M=0
+@MOUSE_INIT_DONE
+D=A
+@14070
+M=D
+@GFX_DESKTOP_INPUT_INIT
+0;JMP
+(MOUSE_INIT_DONE)
+(WAIT_KEY)
 @MOUSE_TEST_DONE
 D=A
 @14056
@@ -72,10 +83,27 @@ D=M
 @130
 M=D
 (MOUSE_TEST_KEY)
+@MOUSE_INPUT_RETURN
+D=A
+@14070
+M=D
+@GFX_DESKTOP_INPUT_POLL
+0;JMP
+(MOUSE_INPUT_RETURN)
+@14071
+D=M
+@MOUSE_INPUT_NO_EVENT
+D;JEQ
+@132
+M=D
+@133
+M=M+1
+(MOUSE_INPUT_NO_EVENT)
 """
             if source.count("(WAIT_KEY)\n")!=1:raise ValueError('mouse guest anchor drift')
             source=source.replace("(WAIT_KEY)\n",hook,1)
-            guest_source=d/'pointer-guest.asm';guest_source.write_text(source+'\n'+(ROOT/'Software/os/desktop_mouse_sample.asm').read_text())
+            guest_source=d/'pointer-guest.asm';from atlas_desktop_input_asm import input_asm
+            guest_source.write_text(source+'\n'+(ROOT/'Software/os/desktop_mouse_sample.asm').read_text()+'\n'+input_asm())
         subprocess.run([sys.executable,str(ROOT/'Software/tools/hackasm.py'),str(guest_source),'-o',str(d/'guest.hack')],check=True)
         (d/'guest.hex').write_text(''.join(f'{int(x,2):04x}\n' for x in (d/'guest.hack').read_text().splitlines()))
         folder=d/'files';folder.mkdir();(folder/'LETTER.TXT').write_bytes(b'Atlas16 PC exchange\r\n')

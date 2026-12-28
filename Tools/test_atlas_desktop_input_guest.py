@@ -30,6 +30,13 @@ def main():
         (60,100,0x8001,0xc003,0xc003),(60,100,0x8000,0xc004,0xc004),
         (60,100,0x8001,0xc005,0xc005),(60,100,0x8000,0xc006,0xc007),
         (60,100,0x8001,0xc008,0xc008),(60,100,0x8000,0xc009,0xc009)])
+    cases.extend([(60,100,0x8000,0xc010,0xc010),(60,100,0x8001,0xc011,0xc011),
+        (60,100,0x8000,0xc011,0xc012),(60,100,0x8000,0xc012,0xc012),
+        (60,100,0x8001,0xc013,0xc013),(60,100,0x8000,0xc013,0x8000),
+        (60,100,0x8000,0xc014,0xc014)])
+    cases.extend([(60,100,0x8000,0xc020,0xc020),(60,100,0x8001,0xc021,0xc021),
+        (60,100,0x8000,0xc023,0xc023),(60,100,0x8001,0xc024,0xc024),(60,100,0x8000,0xc025,0xc025),
+        (60,100,0x8000,0xffff,0xffff),(60,100,0x8001,0xc000,0xc000),(60,100,0x8000,0xc001,0xc001)])
     rng=random.Random(0xa716)
     points=[(x+w//2,y+h//2) for _,x,y,w,h in HIT_REGIONS]+[(853,479),(854,0),(0,480),(65535,10),(0,0)]
     for n in range(3000):
@@ -43,7 +50,7 @@ def main():
         src.write_text('@INIT_DONE\nD=A\n@14070\nM=D\n@GFX_DESKTOP_INPUT_INIT\n0;JMP\n(INIT_DONE)\n@INIT_DONE\n0;JMP\n@POLL_DONE\nD=A\n@14070\nM=D\n@GFX_DESKTOP_INPUT_POLL\n0;JMP\n(POLL_DONE)\n@POLL_DONE\n0;JMP\n'+input_asm()+'\n'+(ROOT/'Software/os/desktop_mouse_sample.asm').read_text())
         subprocess.run([sys.executable,str(ROOT/'Software/tools/hackasm.py'),str(src),'-o',str(out)],check=True)
         rom=[int(w,2) for w in out.read_text().splitlines()]
-        m=Machine();ref=Pointer();steps=0
+        m=Machine();ref=Pointer();steps=0;previous=None
         def execute(start,done):
             nonlocal steps
             m.pc=start
@@ -56,7 +63,14 @@ def main():
         for x,y,b,meta,end in cases:
             m.reads.clear();m.values={0x6440:x,0x6441:y,0x6442:b};m.meta=[meta,end]
             coherent=meta&0xc000==0xc000 and meta==end
-            event=ref.sample(x,y,b) if coherent else ref.sample(-1,0,0)
+            transient=meta&0xc000==0xc000 and end&0xc000==0xc000 and meta!=end
+            if coherent:
+                if ref.connected and previous is not None and ((meta-previous)&0x3fff)>1:
+                    ref.sample(-1,0,0) # unseen reports may conceal a drag or disconnect
+                event=ref.sample(x,y,b)
+                previous=meta if ref.connected else None
+            elif transient:event=None
+            else:event=ref.sample(-1,0,0);previous=None
             execute(8,14)
             result=[IDS.get(event,0),int(ref.connected),int(ref.down),int(ref.armed),IDS.get(ref.pressed,0),ref.x,ref.y,int(ref.connected)]
             assert m.ram[14071:14079]==result,((x,y,b,hex(meta),hex(end)),m.ram[14071:14079],result)

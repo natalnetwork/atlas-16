@@ -2,7 +2,7 @@
 // Generated protected HPS system verified separately; actual full-board fit,
 // physical DDR reservation, audio/UART pin validation still required.
 // No raw HPS DDR Avalon port or external XSD pad is exposed.
-module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_LEGACY_GPIO_AUDIO=0, WIDE_720=0, NATIVE_720P=0, I2C_HALF=250, I2C_WAIT=4000) (
+module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_LEGACY_GPIO_AUDIO=0, WIDE_720=0, NATIVE_720P=0, NATIVE_POINTER=0, NATIVE_CURSOR=0, I2C_HALF=250, I2C_WAIT=4000) (
     input wire CLOCK_50,
     input wire [1:0] KEY,
     input wire [3:0] SW,
@@ -198,7 +198,7 @@ module atlas_hps_ddr_board_top #(parameter integer ENABLE_HDMI_AUDIO=0, ENABLE_L
         .hps_0_hps_io_hps_io_gpio_inst_GPIO54(HPS_KEY),
         .hps_0_hps_io_hps_io_gpio_inst_GPIO61(HPS_GSENSOR_INT)
     );
-    atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.HDMI_AUDIO_IRQ(ENABLE_HDMI_AUDIO),.PIXEL_PHASE_SHIFT(1),.WIDE_720(WIDE_720&&!NATIVE_720P),.NATIVE_720P(NATIVE_720P),.NATIVE_LITERAL_FONT(1)) core(.CLOCK_50(CLOCK_50),.CLOCK_27(wide_clk),.CLOCK_27_LOCKED(pixel_clock_ready),.CLOCK_720P(native_clk),.CLOCK_720P_LOCKED(pixel_clock_ready),.KEY(core_key),.SW(SW),
+    atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.HDMI_AUDIO_IRQ(ENABLE_HDMI_AUDIO),.PIXEL_PHASE_SHIFT(1),.WIDE_720(WIDE_720&&!NATIVE_720P),.NATIVE_720P(NATIVE_720P),.NATIVE_POINTER_MMIO(NATIVE_POINTER&&NATIVE_720P),.NATIVE_CURSOR_MMIO(NATIVE_CURSOR&&NATIVE_POINTER&&NATIVE_720P),.NATIVE_LITERAL_FONT(1)) core(.CLOCK_50(CLOCK_50),.CLOCK_27(wide_clk),.CLOCK_27_LOCKED(pixel_clock_ready),.CLOCK_720P(native_clk),.CLOCK_720P_LOCKED(pixel_clock_ready),.KEY(core_key),.SW(SW),
         .HDMI_TX_CLK(core_pixel_clock),.HDMI_TX_DE(core_de),.HDMI_TX_HS(core_hs),.HDMI_TX_VS(core_vs),.HDMI_TX_D(core_rgb),
         .GPIO_0_AUDIO(legacy_audio),.GPIO_1_UART_TX(GPIO_1_UART_TX),.GPIO_1_UART_RX(GPIO_1_UART_RX),.GPIO_1_MIDI_RX(GPIO_1_MIDI_RX),
         .SDRAM_A(),.SDRAM_DQ(),.SDRAM_BA(),.SDRAM_CAS_N(),.SDRAM_RAS_N(),.SDRAM_WE_N(),.SDRAM_CS_N(),.SDRAM_CKE(),.SDRAM_CLK(),.SDRAM_DQM(),

@@ -3,6 +3,7 @@
 #include <string.h>
 #include <linux/input-event-codes.h>
 #include "../Software/tools/atlas_mouse_input.h"
+#include "../Software/tools/atlas_terminal_input.h"
 #include "../Software/tools/atlas_ddr_full_host.h"
 #include "../Software/tools/atlas_ddr_exchange.h"
 static unsigned checks,reads,writes;
@@ -15,6 +16,12 @@ static int bw(void *ctx,unsigned a,uint32_t v){
  if(a==ATLAS_HPS_DATA&&fail_data_delivery){fail_data_delivery=false;return -1;}
  return 0;
 }
+static void trace_mouse(const char *tag){
+    uint32_t v[9];for(unsigned i=0;i<9;i++)v[i]=tx(3,14071+i,0);
+    unsigned meta=tx(3,14061,0),last=tx(3,132,0),seq=tx(3,133,0);
+    fprintf(stderr,"mouse %s meta=%x event=%u connected=%u down=%u armed=%u pressed=%u x=%u y=%u visible=%u hit=%u last=%u count=%u\n",tag,meta,v[0],v[1],v[2],v[3],v[4],v[5],v[6],v[7],v[8],last,seq);
+}
+static int key_sink(void *ctx,uint16_t key){return atlas_ddr_exchange_key(ctx,key);}
 static int mouse_sink(void *ctx,uint16_t x,uint16_t y,uint16_t buttons){
  return atlas_ddr_exchange_mouse(ctx,x,y,buttons);
 }
@@ -30,9 +37,9 @@ int main(int argc,char **argv){
  CHECK(atlas_ddr_full_load(&s,rom,sizeof rom/sizeof *rom,true)==ATLAS_LOAD_OK);
  CHECK(tx(2,4,0)==42&&tx(2,5,0)==42&&tx(2,0,0)==1&&tx(2,3,0)>0);
  // Fresh guest load invalidates the first run; no media is attached yet.
- uint16_t exchange_rom[256];unsigned count=0,x;
+ uint16_t exchange_rom[2048];unsigned count=0,x;
  FILE *f=fopen(argv[1],"r");CHECK(f!=NULL);
- while(fscanf(f,"%x",&x)==1){CHECK(count<256&&x<=0xffff);exchange_rom[count++]=(uint16_t)x;}
+ while(fscanf(f,"%x",&x)==1){CHECK(count<2048&&x<=0xffff);exchange_rom[count++]=(uint16_t)x;}
  CHECK(feof(f)&&fclose(f)==0&&count>0);
  atlas_ddr_exchange e=ATLAS_DDR_EXCHANGE_INIT;
  atlas_disk_image image=ATLAS_DISK_IMAGE_INIT;uint8_t expected[512];
@@ -58,11 +65,11 @@ int main(int argc,char **argv){
  CHECK(atlas_ddr_exchange_mouse(&e,1,2,1)!=0&&writes==before_key);
  if(pointer){
      CHECK(atlas_ddr_exchange_mouse(&e,853,479,0x8005)==0);
-     (void)tx(5,0,1000);
+     (void)tx(5,0,4000);
      CHECK(tx(3,128,0)==853&&tx(3,129,0)==479&&tx(3,130,0)==0x8005);
      unsigned meta=tx(3,127,0);CHECK((meta&0xc000u)==0xc000u);
      CHECK(atlas_ddr_exchange_mouse(&e,3,4,0)==0);
-     (void)tx(5,0,1000);
+     (void)tx(5,0,4000);
      CHECK(tx(3,128,0)==3&&tx(3,129,0)==4&&tx(3,130,0)==0);
      CHECK(tx(3,127,0)!=meta&&(tx(3,127,0)&0xc000u)==0xc000u);
      atlas_mouse_input mouse=ATLAS_MOUSE_INPUT_INIT;
@@ -72,16 +79,30 @@ int main(int argc,char **argv){
      CHECK(atlas_mouse_event(&mouse,EV_REL,REL_Y,1000)==0);
      CHECK(atlas_mouse_event(&mouse,EV_KEY,BTN_LEFT,1)==0&&writes==report_before);
      CHECK(atlas_mouse_event(&mouse,EV_SYN,SYN_REPORT,0)==0&&writes==report_before+1);
-     (void)tx(5,0,1000);
+     (void)tx(5,0,4000);
      CHECK(tx(3,128,0)==0&&tx(3,129,0)==479&&tx(3,130,0)==0x8001);
      CHECK(atlas_mouse_event(&mouse,EV_SYN,SYN_DROPPED,0)==0);
-     (void)tx(5,0,1000);CHECK(tx(3,130,0)==0);
+     (void)tx(5,0,4000);CHECK(tx(3,130,0)==0);
      CHECK(atlas_mouse_event(&mouse,EV_SYN,SYN_REPORT,0)==2);
      CHECK(atlas_mouse_resync(&mouse,1)==0);
-     (void)tx(5,0,1000);CHECK(tx(3,130,0)==0x8001);
+     (void)tx(5,0,4000);CHECK(tx(3,130,0)==0x8001);
      CHECK(atlas_mouse_disconnect(&mouse)==0);
-     (void)tx(5,0,1000);CHECK(tx(3,130,0)==0);
-     fprintf(stderr,"PASS native atomic mouse, evdev frame and coherent guest sample\n");
+     (void)tx(5,0,4000);CHECK(tx(3,130,0)==0);
+     // Real native guest semantic event state, no model substitution.
+     trace_mouse("before");
+     CHECK(tx(3,133,0)==0);
+     CHECK(atlas_ddr_exchange_mouse(&e,60,100,0x8000)==0);(void)tx(5,0,4000);trace_mouse("sample-3");
+     CHECK(atlas_ddr_exchange_mouse(&e,60,100,0x8001)==0);(void)tx(5,0,4000);trace_mouse("sample-4");
+     CHECK(atlas_ddr_exchange_mouse(&e,60,100,0x8000)==0);(void)tx(5,0,4000);trace_mouse("sample-5");
+     CHECK(tx(3,132,0)==8&&tx(3,133,0)==1);
+     CHECK(atlas_ddr_exchange_mouse(&e,600,95,0x8001)==0);(void)tx(5,0,4000);trace_mouse("sample-7");
+     CHECK(atlas_ddr_exchange_mouse(&e,60,100,0x8001)==0);(void)tx(5,0,4000);trace_mouse("sample-8");
+     CHECK(atlas_ddr_exchange_mouse(&e,600,95,0x8000)==0);(void)tx(5,0,4000);trace_mouse("sample-9");
+     CHECK(tx(3,133,0)==1);
+     CHECK(atlas_ddr_exchange_mouse(&e,600,95,0x8001)==0);(void)tx(5,0,4000);trace_mouse("sample-11");
+     CHECK(atlas_ddr_exchange_mouse(&e,600,95,0x8000)==0);(void)tx(5,0,4000);trace_mouse("sample-12");
+     CHECK(tx(3,132,0)==1&&tx(3,133,0)==2);
+     fprintf(stderr,"PASS native atomic mouse, evdev frame, coherent guest and semantic click/drag/cancel\n");
  }else CHECK(atlas_ddr_exchange_mouse(&e,10,20,0x8001)!=0&&writes==before_key);
  before_key=writes;
  CHECK(atlas_ddr_exchange_key(&e,0xffff)!=0&&writes==before_key);
@@ -89,8 +110,17 @@ int main(int argc,char **argv){
  CHECK(atlas_ddr_exchange_key(&e,141)!=0&&writes==before_key);
  // Desktop Escape is the explicit next bounded event; all other
  // new special codes remain rejected. Real guest captures 140.
- CHECK(atlas_ddr_exchange_key(&e,140)==0&&tx(2,8,0)==140);
- CHECK(atlas_ddr_exchange_key(&e,0)==0);
+ if(pointer){
+     atlas_terminal_input term={0};unsigned no_special=writes;
+     CHECK(atlas_terminal_feed(&term,27,0)==0&&atlas_terminal_feed(&term,'[',1)==0&&atlas_terminal_feed(&term,'A',2)==0);
+     CHECK(atlas_terminal_tick(&term,40,key_sink,&e)==0&&writes==no_special);
+     CHECK(atlas_terminal_feed(&term,27,50)==0&&atlas_terminal_tick(&term,79,key_sink,&e)==0&&writes==no_special);
+     CHECK(atlas_terminal_tick(&term,80,key_sink,&e)==0&&tx(2,8,0)==140);
+     CHECK(atlas_terminal_tick(&term,120,key_sink,&e)==0);
+ }else{
+     CHECK(atlas_ddr_exchange_key(&e,140)==0&&tx(2,8,0)==140);
+     CHECK(atlas_ddr_exchange_key(&e,0)==0);
+ }
  result=ATLAS_SERVICE_IDLE;
  for(unsigned i=0;i<100&&result==ATLAS_SERVICE_IDLE;i++){
      (void)tx(5,0,500);result=atlas_ddr_exchange_poll(&e);

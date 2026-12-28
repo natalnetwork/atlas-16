@@ -1719,3 +1719,43 @@ SYN_REPORT atomic batch, dropped frame disconnect/reacquire, terminal
 sink fault); actual decoder→protected exchange→Avalon/CPU RTL
 88,774 checks, 86,323 reads, 2,123 writes, immutable image and revoke.
 No real device open/scan or physical MMIO added.
+
+M7d actual full native CPU/DDR cursor raster PASS 3,623,804 checks,
+128 exact tile writes only, 54,775 guarded line reads, 144 tile line
+reads, 256 sprite beats; actual HDMI original/moved/hidden pixels,
+transparency and revoke. Initial fixture needed known +3 registered
+pixel delay, rerun PASS. Full combined desktop cursor shell test now
+running. Separate pointer ABI 1.1 fixed Qsys component (1286 Avalon
+checks), protected topology unchanged, synthetic generated metadata +
+source/QIP review passed, source-fit ZIP 90 files elaborated against
+reviewed 99-port interface stub. Real Quartus/Qsys/PLL and physical
+testing not done.
+
+M7d actual pointer state race fixed: changing still-valid sequence
+must retry, not disconnect. R1 actual full pointer shell missed click;
+short real CPU fixture reproduced, R3 actual C/native RTL 124,745
+checks PASS including Disk/Close/drag cancellation, terminal parser,
+read-only media and revoke. Final R4 with conservative skipped-sequence
+rearm and wrap 126,449 actual C/native RTL checks PASS; 3,173 assembled host samples / 496,876
+instructions PASS. Corrected full shell waits sequence+KEY_POLL.
+Shared glyph mask setup optional --desktop-compact: FreeSans
+standard full opt-in 30,077 words, compact 24,112 words; exact
+204,960 framebuffer words and failure discard verified (9,943 draw
+test ROM words; 1,622,023 retired instructions). Full compact
+cursor shell RTL test running. Actual HPS interactive source:
+separate MMIO allowlist, opt-in fixed ROM/ABI/pinned-boot guard,
+explicit relative event node, read-only snapshot, bounded terminal
+key queue, 600s/periodic proof, terminal restoration, fail-closed.
+Synthetic tty/pipe/UBSan/CLI and ARM syntax PASS; no real physical
+device access or ARM runnable release yet.
+
+M4 sound diagnostic addendum: optional --sound-test BEEP shell,
+PSG0 50MHz/(2*25000)=1kHz, ±768 digital amplitude, 200ms owned
+timer cooperative hold; busy/foreign IRQ abort and bounded
+silent timeout. Actual assembled independent guest oracle PASS.
+Actual CPU/IRQ/PSG accelerated timer fixture PASS 796,204 checks,
+12 oscillator transitions with exact 25,000-clock half-period and
+200 actual timer ticks, exact silence before/after; not a physical
+audio measurement. Existing native AV source fit includes
+HDMI I2S and blitter; user confirms monitor supports HDMI audio,
+physical Atlas16 audio test still pending.

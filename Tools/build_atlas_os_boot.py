@@ -32,7 +32,9 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, sound_test=False):
+    if sound_test:graphics_api=True
+    if desktop_compact and desktop_font is None:raise ValueError("compact desktop requires --desktop-font")
     if desktop_cursor and not desktop_pointer:raise ValueError("native cursor requires --desktop-pointer")
     if desktop_pointer and desktop_font is None:raise ValueError("native desktop pointer requires --desktop-font")
     if desktop_font is not None:graphics_api=True
@@ -149,6 +151,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         commands=(("HELP","VERSION","MOUNT","DIR","MORE") if shell_dir else ("HELP","VERSION","MOUNT") if shell_fs else ("HELP","VERSION"))
         mode_commands=(("MODE","MODE"),("MODE TEXT","MODE_TEXT"),("MODE GRAPHICS","MODE_GRAPHICS")) if display720 else ()
         if desktop_font is not None:mode_commands+=(("DESKTOP","DESKTOP"),)
+        if sound_test:mode_commands+=(("BEEP","BEEP"),)
         for command,label in tuple((c,c) for c in commands)+mode_commands:
             fail=f"SHELL_NOT_{label}"
             matcher += ["@157","D=M",f"@{len(command)}","D=D-A",f"@{fail}","D;JNE"]
@@ -201,6 +204,9 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 response_code=response_code.replace("(SHELL_MODE_TEXT_OK)\n","(SHELL_MODE_TEXT_OK)\n@14084\nM=0\n@DESKTOP_POINTER_TEXT_READY\nD=A\n@14070\nM=D\n@GFX_DESKTOP_INPUT_INIT\n0;JMP\n(DESKTOP_POINTER_TEXT_READY)\n",1)
         if desktop_cursor:
             response_code=response_code.replace("(DESKTOP_POINTER_TEXT_READY)\n","(DESKTOP_POINTER_TEXT_READY)\n@DESKTOP_CURSOR_TEXT_HIDDEN\nD=A\n@14087\nM=D\n@GFX_CURSOR_HIDE\n0;JMP\n(DESKTOP_CURSOR_TEXT_HIDDEN)\n",1)
+        if sound_test:
+            fs_dispatch += ["@155","D=M","@11","D=D-A","@SHELL_BEEP_WAIT","D;JEQ"]
+            response_code += "\n"+responses((("BEEP_OK",49,"SOUND TEST DONE"),("BEEP_BUSY",50,"SOUND BUSY"),("BEEP_TIMEOUT",51,"SOUND TIMEOUT")))
         shell_source=(ROOT/"Software/os/shell.asm").read_text()
         if desktop_font is not None:
             old="@24\nD=M\n@156\nM=D\n// HPS input daemon"
@@ -213,6 +219,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         shell_source=shell_source.replace("{{SHELL_MATCHERS}}","\n".join(matcher)).replace("{{SHELL_RESPONSES}}",response_code)
         shell_source=shell_source.replace("{{SHELL_FS_DISPATCH}}","\n".join(fs_dispatch)).replace("{{SHELL_QUEUE_LIMIT}}",str(queue_limit))
         source += "\n"+shell_source
+        if sound_test:source += "\n"+(ROOT/"Software/os/shell_sound_test.asm").read_text()
         if display720:
             mode_source=(ROOT/"Software/os/shell_mode720.asm").read_text()
             if graphics_api:
@@ -313,7 +320,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                         pointer_shell=pointer_shell.replace("(DESKTOP_POINTER_POLLED)\n","(DESKTOP_POINTER_POLLED)\n@DESKTOP_CURSOR_UPDATED\nD=A\n@14087\nM=D\n@GFX_CURSOR_UPDATE\n0;JMP\n(DESKTOP_CURSOR_UPDATED)\n",1)
                     source += "\n"+input_asm()+"\n"+(ROOT/"Software/os/desktop_mouse_sample.asm").read_text()+"\n"+pointer_shell
                 source += "\n"+desktop_source
-                source += "\n"+draw_asm(desktop_scene)
+                source += "\n"+draw_asm(desktop_scene,compact=desktop_compact)
                 raster720(render(desktop_scene)).save(output/"Atlas16-Desktop-Shell-Reference-720p.png")
         elif api:
             from atlas_api_rom import enable_api
@@ -354,5 +361,7 @@ if __name__ == "__main__":
     cli.add_argument("--desktop-font",type=Path,help="EXPERIMENTAL DESKTOP/ESC shell profile using a local licensed font; implies --graphics-api")
     cli.add_argument("--desktop-pointer",action="store_true",help="EXPERIMENTAL semantic native pointer, needs --desktop-font and matching ABI 1.1 hardware")
     cli.add_argument("--desktop-cursor",action="store_true",help="EXPERIMENTAL atomic sprite zero cursor; needs --desktop-pointer and matching cursor capability")
+    cli.add_argument("--desktop-compact",action="store_true",help="EXPERIMENTAL share identical glyph setup routines in ROM")
+    cli.add_argument("--sound-test",action="store_true",help="EXPERIMENTAL bounded PSG0 BEEP shell diagnostic")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,sound_test=args.sound_test), sort_keys=True))

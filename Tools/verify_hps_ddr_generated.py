@@ -15,8 +15,8 @@ def check_port(interface,expected,clock,reset):
     ps=interface.findall('port');actual={p.findtext('role'):(p.findtext('direction'),int(p.findtext('width'))) for p in ps}
     require(len(ps)==len(actual) and actual==expected,'wrong native Avalon port roles/directions/widths')
 
-def review(metadata:Path,hdl:Path):
-    outcome=verify_mailbox(metadata,hdl,module_name=MODULE)
+def review(metadata:Path,hdl:Path,native_pointer=False):
+    outcome=verify_mailbox(metadata,hdl,module_name=MODULE,native_pointer=native_pointer)
     root=ET.parse(metadata).getroot()
     require(not any(m.get('kind')=='altera_jtag_avalon_master' for m in root.findall('.//module')),'raw JTAG master still generated')
     guard=root.findall('.//module[@name="ddr_guard"]');require(len(guard)==1 and guard[0].get('kind')=='atlas_hps_ddr_guard','missing guarded master')
@@ -50,6 +50,6 @@ def review(metadata:Path,hdl:Path):
     return outcome
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('sopcinfo',type=Path);p.add_argument('generated_verilog',type=Path);a=p.parse_args()
-    try:print(json.dumps(review(a.sopcinfo,a.generated_verilog),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('sopcinfo',type=Path);p.add_argument('generated_verilog',type=Path);p.add_argument('--native-pointer',action='store_true');a=p.parse_args()
+    try:print(json.dumps(review(a.sopcinfo,a.generated_verilog,a.native_pointer),indent=2))
     except (ValueError,TypeError,OSError,ET.ParseError) as e:sys.exit(f'FAIL: {e}')

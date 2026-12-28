@@ -1,0 +1,47 @@
+ATLAS16 — NATIVES 720p + AUDIO + MAUS / FIT-ONLY
+================================================
+Dieses neue Quellprojekt ergänzt die native HDMI-Hardware um die
+optionale Mailbox ABI 1.1 und den atomaren Sprite-Zeiger. Es ist noch
+KEINE Programmierfreigabe. Der FPGA muss nicht angeschlossen sein.
+Keine SOF/RBF laden, keine SD-Karte und kein MMIO verändern.
+
+1. In einen NEUEN Ordner Atlas-16-HPS-Native-Pointer-Fit entpacken.
+2. Kopiere aus deinem vorherigen nativen Atlas16-Fit den vollständigen
+   PLL-Ordnerinhalt unverändert nach pll/. Erwartet sind
+   pll/atlas_text_pixel_pll.qip und pll/atlas_audio_pll.qip
+   mit allen zugehörigen IP-Dateien. Es sind echte Quartus-IP-Dateien,
+   keine Simulationsmodelle.
+   Pixel-PLL: 50 MHz Referenz, 74.25 MHz Ziel (bisher 74.242424 MHz
+   erreicht), 0 Grad, 50% Tastverhältnis.
+   Audio-PLL: 50 MHz Referenz, 12.288 MHz Ziel (MCLK für 48 kHz PCM),
+   0 Grad, 50% Tastverhältnis. Beide haben refclk/rst, outclk_0/locked.
+   Wenn die Audio-PLL noch fehlt: IP Catalog > Basic Functions >
+   Clocks, PLLs and Resets > PLL > Altera PLL, Name atlas_audio_pll,
+   Verilog Synthese, keine dynamische Rekonfiguration/kein Switchover.
+3. Im neuen Projektordner diese eine Zeile ausführen:
+      bash BUILD-NATIVE-POINTER-FIT.sh
+   Das Skript nutzt ~/altera_lite/25.1std/quartus, erzeugt das neue
+   Qsys-System lokal, prüft die ABI-1.1-Komponente, geschützte DDR-
+   Anbindung und alle vier eigenen generierten HDL-Dateien auf
+   exakte Übereinstimmung und kompiliert dann den vollständigen Fit.
+   Bei einem anderen Quartus-Pfad:
+      QUARTUS_ROOTDIR=/pfad/zu/quartus bash BUILD-NATIVE-POINTER-FIT.sh
+
+4. Ergebnis packen (auch bei Abbruch):
+      zip -r Atlas16-Native-Pointer-Fit-Ergebnis.zip output_files_HPS_NATIVE_POINTER pll qsys/qsys-generate.log qsys-review.json compile.log
+   Falls der Ausgabeordner fehlt, bitte Fehlertext/Log statt ZIP
+   zurückgeben. Keine SOF laden. Das Ergebnis muss vor jeder
+   Programmierung auf Setup/Hold, CDC, PLL, DDR, Pin- und Taktzuweisung
+   geprüft werden. Keine SDC auskommentieren.
+
+Dieses Paket enthält nur Quellcode, keine fremden generierten IP,
+keine Bitstreams und keine Simulations-PLL. Qsys-Pointer-Ausgabe
+muss erst mit dem realen Quartus 25.1 erzeugt werden.
+
+Gleiche DE10-Nano Cyclone-V-Verbindungen und GPIO-Pins wie beim
+bisherigen nativen Fit. Externes XSD bleibt ausgebaut. HPS-DDR3
+Reservierung und geprüfter HPS-Start sind getrennte notwendige
+Voraussetzungen. HDMI 720p 60 Hz, logische Grafik 854x480 RGB332,
+Text 106x34, Sound und Blitter. Die echte CPU/DDR/HDMI-Zeiger-
+Simulation hat Kachel, Bewegung, Transparenz und Ausblenden geprüft;
+physische USB-Maus, HDMI-Audio, Fit und HPS-Start bleiben unbestätigt.

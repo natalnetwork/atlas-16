@@ -5266,6 +5266,30 @@ Eigentum und IRQ-Handler. Funktionsnamen, POKE-Befehle
 und ABI werden erst festgehalten, wenn diese tatsächlich
 implementiert und geprüft sind.
 
+### 9.7.1 Erster AtlasOS-Tontest: BEEP
+
+Der optionale ROM-Befehl BEEP (Build-Option --sound-test) benutzt
+den vorhandenen Rechteckgenerator 0, keinen Musikplayer. Bei
+50 MHz Systemtakt und Teiler 25.000 entsteht eine Rechteckfrequenz
+von 1.000 Hz, denn die Phase kippt erst nach jeder halben Periode.
+Lautstärke 3 ergibt eine digitale Amplitude ±768 (etwa −32,6 dBFS).
+Andere Stimmen bleiben unangetastet; läuft bereits ein Signal auf
+Kanal 0 oder ist der Timer nicht exklusiv durch AtlasOS eingerichtet,
+antwortet der Befehl SOUND BUSY. Nach 200 Millisekunden Timerzeit
+setzt er Frequenz und Lautstärke auf null. Eine begrenzte
+Ersatzwartezeit stellt auch bei ausbleibendem Timer den Ton ab.
+Die [Assembler-Routine](../Software/os/shell_sound_test.asm)
+und der [Gast-Orakeltest](../Tools/test_atlas_beep_shell.py)
+prüften den Teiler, die 200 Zeitmarken einschließlich
+16-Bit-Überlauf, die Ablehnung konkurrierender IRQ-Konfiguration
+und das sichere Verstummen. Der [tatsächliche CPU/IRQ/PSG-Test](../Tools/test_atlas_beep_rtl.py)
+bestand 796.204 Prüfungen: 12 Oszillatorflanken mit exakt
+25.000 Systemtakten pro Halbperiode, 200 echte Timerereignisse
+(mit verkürztem Timerintervall für die Simulation) und Nullpegel
+vor/nach dem Test. Die physische HDMI-Audioausgabe
+muss am Monitor noch mit dem tatsächlichen FPGA-Build abgenommen
+werden.
+
 ## 9.8 Übungen und Abnahme
 
 1. **Frequenzteiler:** Berechne N für 2 kHz bei einem
@@ -8547,7 +8571,7 @@ Befehl DESKTOP. ESC (Hack-Tastencode 140) führt erst nach
 Quittierung von MODE TEXT zurück. Andere Tasten werden in der
 Grafikansicht verworfen, damit keine versehentlichen unsichtbaren
 Shell-Befehle ausgeführt werden. Die Menüs und Schaltflächen sind
-in diesem Stand noch reine Anzeige, keine funktionsfähigen
+in diesem Stand weitgehend reine Anzeige, keine funktionsfähigen
 Anwendungsstarter. Der lokale FreeSans-Build belegt 27.864
 ROM-Wörter; das bestehende geprüfte Grafik-ROM bleibt
 unverändert bei 11.881. Der vollständige native Desktop-Rastertest ist bestanden. Der
@@ -8568,8 +8592,12 @@ die Avalon-Mailbox um ABI 1.1. Ein einziges 32-Bit-Wort enthält
 Signatur A6, Verbindungsbit, vier Tastenbits, neun Y-Bits und zehn
 X-Bits. Der Gast sieht weiterhin seine drei 16-Bit-Register bei
 0x6440 bis 0x6442 und zusätzlich MOUSE_META bei 0x6443 mit gültigem
-Zustand und 14-Bit-Sequenz. Mit Meta vor und nach den Einzelwerten
-verwirft er gemischte oder ungültige Stichproben.
+Zustand und 14-Bit-Sequenz. Mit Meta vor und nach den Einzelwerten erkennt er gemischte
+Stichproben. Bleiben beide Metawerte gültig, wiederholt er die
+Abfrage ohne einen Klick zu verlieren. Ist ein Gültigkeitsbit
+verloren oder wurden mehrere Sequenzen übersprungen, wird der
+bisherige Klick verworfen und neu aktiviert. Ein echter RTL-Test
+legte diese wichtige Unterscheidung offen.
 
 ```mermaid
 flowchart LR
@@ -8596,7 +8624,7 @@ Er erzeugt ein Klickereignis erst beim Loslassen im selben Bereich,
 löscht es bei Herausziehen, trennt nach ungültiger Stichprobe und
 unterdrückt eine beim Verbinden bereits gedrückte Taste. Die
 [Assembler-Orakelprüfung](../Tools/test_atlas_desktop_input_guest.py)
-verglich 3.158 Stichproben und 436.523 Instruktionen gegen das
+verglich 3.173 Stichproben und 496.876 Instruktionen gegen das
 unabhängige Zustandsmodell. Die optionale Shell-Anbindung erkennt Klicks ohne Tastaturereignis.
 Das Schließfeld verwendet dieselbe quittierte Textmodus-Rückkehr
 wie ESC. Disk und übrige Bereiche melden lediglich ihre IDs; kein
@@ -8632,15 +8660,54 @@ Der Gast lädt die Kachel in Bank 192 bei logischer Wortadresse
 her; ohne passende Kennung erfolgen keine Kachelschreibzugriffe.
 Die [Zeiger-Routine](../Software/os/desktop_cursor.asm) und
 [ihr Generator](../Tools/atlas_desktop_cursor_asm.py) belegen
-zusammen mit dem FreeSans Desktop-ROM 30.031 ROM-Wörter.
+zusammen mit dem FreeSans Desktop-ROM 30.077 ROM-Wörter.
+Ein zusätzlicher kompakter Build fasst identische Glyph-Setup-
+Routinen zusammen und benötigt nur 24.112 ROM-Wörter. Damit
+werden 5.965 Wörter für künftige Programme frei. Die unabhängig
+verglichene Bildausgabe bleibt in allen 204.960 Wörtern identisch.
 
 Der tatsächliche native Sprite-Rastertest bestand 9.280.575
 Prüfungen, 12.122 sichtbare Sprite-Pixel und 4.096 Kachelwort-
 Antworten für alle 16 Sprites in zwei Bildern. Die atomare
 Positionsänderung erfolgte während des Kachelladens, ohne ein
 gemischtes Bild. Die vollständige CPU/DDR/HDMI-Zeigerprüfung
-läuft noch; ein physischer Mauszeiger ist keine zugesicherte
-Funktion dieses Entwicklungsstands.
+bestand 3.623.804 Prüfungen, 128 exakte Kachelschreibvorgänge
+(keine Änderung des Bildspeichers), 54.775 geschützte Lesezugriffe,
+144 Kachellesen und 256 Sprite-Datenwörter. Tatsächliche simulierte
+Pixel bestätigten Umriss, Transparenz, Bewegung und Ausblenden.
+Die vollständige Desktop-Zeiger-Shell wird separat geprüft; ein
+physischer Mauszeiger ist noch nicht nachgewiesen.
+
+### Vom Linux-Eingabeereignis zur Gast-Maus
+
+Eine relative USB-Maus sendet nicht die absolute Position des
+Zeigers, sondern kleine X/Y-Änderungen und Tastenzustände. Der
+[evdev-Decoder](../Software/tools/atlas_mouse_input.c) addiert
+mit ausreichend breiter Arithmetik und begrenzt auf 0..853
+und 0..479. Erst SYN_REPORT bildet daraus eine zusammengehörige
+Stichprobe. SYN_DROPPED bedeutet einen verlorenen Ereignisblock:
+Der Gast erhält eine Trennung, der unvollständige Block wird
+verworfen und beim Wiederverbinden muss der wahre Tastenzustand
+neu abgefragt werden. Das vermeidet erfundene Klicks.
+Der vollständige C/RTL-Test mit diesem Decoder und dem geschützten
+Mailboxtreiber bestand 88.774 Prüfungen. Der erweiterte Test mit
+Klickzustandsautomat und Terminaltastatur bestand nach der endgültigen Korrektur 126.449 Prüfungen.
+Die erste vollständige Shell-Simulation deckte den erwähnten
+Sequenzwechsel-Fehler auf; die Korrektur ist in der realen CPU
+gezielt nachgeprüft, die gesamte neue Cursor-Shell läuft noch.
+Ein optionaler Hostdienst wurde mit einem künstlichen Terminal
+und Eingabestrom geprüft. Er öffnet nur einen ausdrücklich
+gewählten relativen Maus-Gerätepfad, nicht alle Eingaben, und
+bedient ein schreibgeschütztes AtlasFS-Austauschabbild.
+Noch kein realer USB-Gerätepfad oder Live-MMIO wurde geöffnet.
+
+Die separate [native Qsys-Quellvariante](../Tools/prepare_hps_ddr.py)
+verwendet denselben geschützten Speichercontroller und ein neues
+festes ABI-1.1-Endpunktmodul. Die [Prüfung](../Tools/review_pointer_qsys_files.py)
+vergleicht erzeugte Verbindungsmetadaten, Wrapper, eigene HDL-Dateien
+und QIP-Dateiverweise. Ein erfolgreiches Quellpaket oder eine
+simulierte Schnittstelle ersetzt weder die echte PLL-Erzeugung noch
+die Laufzeitanalyse in Quartus oder den realen Test des DE10-Nano.
 
 ## 17.9 Ein eigener Textmodus wie bei den klassischen Heimcomputern
 

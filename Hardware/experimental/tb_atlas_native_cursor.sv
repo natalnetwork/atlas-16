@@ -72,8 +72,11 @@ module tb_atlas_native_cursor #(parameter ROM_WORDS=1700,FONT_FILE="atlas_native
   integer px,py;
   begin
     px=(sx*640+426)/427;py=(sy*3+1)/2;
-    wait(dut.native_display.path.hcount==px&&dut.native_display.path.vcount==py);
-    #0.001;ck(de&&rgb===rgb332(colour)&&!dut.vga_scanout_underflow,"actual cursor/scaler pixel");
+    // Scanout plus shared selector has three registered pixel stages.
+    wait(dut.native_display.path.hcount==px+3&&dut.native_display.path.vcount==py);
+    #0.001; if(!(de&&rgb===rgb332(colour)&&!dut.vga_scanout_underflow))
+      $display("cursor pixel logical=%0d,%0d h=%0d v=%0d got=%h expected=%h de=%b underflow=%b",sx,sy,px+3,py,rgb,rgb332(colour),de,dut.vga_scanout_underflow);
+    ck(de&&rgb===rgb332(colour)&&!dut.vga_scanout_underflow,"actual cursor/scaler pixel");
   end
  endtask
  initial begin

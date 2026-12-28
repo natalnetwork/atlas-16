@@ -190,11 +190,22 @@ derive_clock_uncertainty
 # assignments. Negative slack or an ambiguous clock blocks programming.
 """
 
+POINTER_QPF=NATIVE_QPF.replace("atlas_hps_native_fit","atlas_hps_native_pointer_fit")
+def render_pointer_qsf():
+    return (render_native_qsf()
+        .replace("output_files_HPS_NATIVE","output_files_HPS_NATIVE_POINTER")
+        .replace("atlas_hps_native_fit.sdc","atlas_hps_native_pointer_fit.sdc")
+        .replace("set_parameter -name NATIVE_720P 1","set_parameter -name NATIVE_720P 1\nset_parameter -name NATIVE_POINTER 1\nset_parameter -name NATIVE_CURSOR 1")
+        .replace("# Review-only native 720p AV Hack+ source fit; no programming.","# Review-only native desktop AV + pointer ABI 1.1 source fit; no programming."))
+def render_pointer_sdc():
+    return render_native_sdc()
+
 def main():
     for name,content in [
         ('atlas_hps_full_fit.qsf',render_qsf()),('atlas_hps_full_fit.sdc',render_sdc()),('atlas_hps_full_fit.qpf',QPF),
         ('atlas_hps_wide_fit.qsf',render_wide_qsf()),('atlas_hps_wide_fit.sdc',render_wide_sdc()),('atlas_hps_wide_fit.qpf',WIDE_QPF),
-        ('atlas_hps_native_fit.qsf',render_native_qsf()),('atlas_hps_native_fit.sdc',render_native_sdc()),('atlas_hps_native_fit.qpf',NATIVE_QPF)
+        ('atlas_hps_native_fit.qsf',render_native_qsf()),('atlas_hps_native_fit.sdc',render_native_sdc()),('atlas_hps_native_fit.qpf',NATIVE_QPF),
+        ('atlas_hps_native_pointer_fit.qsf',render_pointer_qsf()),('atlas_hps_native_pointer_fit.sdc',render_pointer_sdc()),('atlas_hps_native_pointer_fit.qpf',POINTER_QPF)
     ]:
         (BOARD/name).write_text(content)
 if __name__=='__main__':main()

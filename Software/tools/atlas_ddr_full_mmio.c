@@ -21,6 +21,14 @@
 #include <sys/file.h>
 #include <sys/sysmacros.h>
 #include "atlas_ddr_full_host.h"
+#ifdef ATLAS_ENABLE_FULL_EXCHANGE
+#ifndef ATLAS_ENABLE_FULL_BOOT
+#error interactive exchange requires fixed reviewed boot ROM
+#endif
+#include "atlas_full_mmio_policy.h"
+#include "atlas_ddr_interactive.h"
+#include "atlas_linux_mouse.h"
+#endif
 
 #ifndef ATLAS_EXPECTED_RBF_SHA256
 #define ATLAS_EXPECTED_RBF_SHA256 ""
@@ -34,9 +42,15 @@ static bool live(const char *boot,const char *digest){
     return geteuid()==0&&!strcmp(digest,ATLAS_EXPECTED_RBF_SHA256)&&
         boot_profile()&&boot_id_matches(boot)&&expected_rbf_matches(digest)&&other_ddr_users_absent();
 }
+typedef struct { volatile uint32_t *base; bool interactive; } full_mmio;
 static int read_full(void *ctx,unsigned a,uint32_t *value){
+    full_mmio *m=ctx;
+#ifdef ATLAS_ENABLE_FULL_EXCHANGE
+    if(!atlas_full_read_allowed(m->interactive,a))return -1;
+#else
     if(a!=0&&a!=1&&a!=2&&a!=3&&a!=11&&a!=30&&a!=31)return -1;
-    volatile const uint32_t *p=ctx;
+#endif
+    volatile const uint32_t *p=m->base;
     __asm__ volatile("dmb sy" ::: "memory");*value=p[a];__asm__ volatile("dmb sy" ::: "memory");
     return 0;
 }
@@ -59,21 +73,50 @@ static void *open_mailbox(bool writable){
 #define ROM_WORDS (sizeof(atlas_boot_rom)/sizeof(atlas_boot_rom[0]))
 _Static_assert(ROM_WORDS>0&&ROM_WORDS<=32768,"ROM capacity");
 static int write_full(void *ctx,unsigned a,uint32_t v){
+    full_mmio *m=ctx;
+#ifdef ATLAS_ENABLE_FULL_EXCHANGE
+    if(!atlas_full_write_allowed(m->interactive,ROM_WORDS,a,v))return -1;
+#else
     if(!((a==0&&(v==0xa716dd11u||v==0xa716dd12u||v==0xa716dd13u||v==2||v==4||v==6))||
          (a==2&&v<ROM_WORDS)||(a==3&&(v<=65535u||v==0x30000000u))))return -1;
-    volatile uint32_t *p=ctx;
+#endif
+    volatile uint32_t *p=m->base;
     __asm__ volatile("dmb sy" ::: "memory");p[a]=v;__asm__ volatile("dsb sy" ::: "memory");
     return 0;
 }
 static volatile sig_atomic_t stopped=0;
 static void handle_stop(int sig){(void)sig;stopped=1;}
-static int boot_guest(const char *boot,const char *digest){
+#ifdef ATLAS_ENABLE_FULL_EXCHANGE
+typedef struct { const char *boot,*digest; } live_proof;
+static bool proof_live(void *ctx){live_proof *p=ctx;return live(p->boot,p->digest);}
+#endif
+static int boot_guest(const char *boot,const char *digest,const char *snapshot,const char *mouse_path){
     if(!live(boot,digest)||!isatty(STDIN_FILENO)){
         fputs("FAIL: full boot proof/interactive session not established; no writable MMIO opened.\n",stderr);return 3;
     }
+#ifdef ATLAS_ENABLE_FULL_EXCHANGE
+    if(snapshot){
+        atlas_disk_image check=ATLAS_DISK_IMAGE_INIT;
+        if(!mouse_path||(strcmp(mouse_path,"-")&&!atlas_linux_mouse_path(mouse_path))||
+           atlas_image_open(&check,snapshot,false)!=ATLAS_IMAGE_OK){
+            fputs("FAIL: snapshot or explicitly selected relative mouse path invalid; no writable MMIO opened.\n",stderr);return 3;
+        }
+        atlas_image_close(&check);
+    }
+#else
+    (void)snapshot;(void)mouse_path;
+#endif
     void *p=open_mailbox(true);
     if(p==MAP_FAILED){fputs("FAIL: dedicated full mailbox unavailable.\n",stderr);return 4;}
-    atlas_sector_bus bus={p,read_full,write_full};
+    full_mmio mapped={.base=p};atlas_sector_bus bus={&mapped,read_full,write_full};
+#ifdef ATLAS_ENABLE_FULL_EXCHANGE
+    if(snapshot){
+        uint32_t abi=0;
+        if(atlas_ddr_full_probe(bus)!=ATLAS_DDR_OK||read_full(&mapped,30,&abi)||abi!=0x00010001u){
+            munmap(p,MAP_SIZE);fputs("FAIL: ABI 1.1 or closed guard no longer confirmed; no writes.\n",stderr);return 5;
+        }
+    }
+#endif
     atlas_ddr_full_session session=ATLAS_DDR_FULL_SESSION_INIT;
     struct sigaction action={0};action.sa_handler=handle_stop;sigemptyset(&action.sa_mask);
     sigaction(SIGINT,&action,NULL);sigaction(SIGTERM,&action,NULL);sigaction(SIGHUP,&action,NULL);
@@ -85,19 +128,36 @@ static int boot_guest(const char *boot,const char *digest){
     if(arm==ATLAS_DDR_OK&&!stopped)start=atlas_ddr_full_start(&session,100000);
     if(start==ATLAS_DDR_OK&&!stopped)load=atlas_ddr_full_load(&session,atlas_boot_rom,ROM_WORDS,true);
     printf("arm_result=%d start_result=%d load_result=%d rom_words=%zu\n",arm,start,load,(size_t)ROM_WORDS);fflush(stdout);
+    int exchange_rc=0;
     if(load==ATLAS_LOAD_OK&&!stopped){
+#ifdef ATLAS_ENABLE_FULL_EXCHANGE
+        if(snapshot){
+            live_proof context={boot,digest};
+            mapped.interactive=true;
+            exchange_rc=atlas_ddr_interactive_run(&session,snapshot,mouse_path,&stopped,proof_live,&context);
+            mapped.interactive=false;
+        }else
+#endif
+        {
         puts("Guest RUN acknowledged. Observe HDMI. No host keyboard or storage service in this initial boot tool.");
         puts("Press Enter to revoke (600-second maximum).");fflush(stdout);
         struct pollfd term={.fd=STDIN_FILENO,.events=POLLIN};(void)poll(&term,1,600000);
+        }
     }
     atlas_ddr_diag_result revoke=ATLAS_DDR_OK;
-    if(session.reservation_required)revoke=atlas_ddr_full_revoke(&session,100000);
+    if(session.reservation_required){
+#ifdef ATLAS_ENABLE_FULL_EXCHANGE
+        if(snapshot&&!live(boot,digest))revoke=ATLAS_DDR_REVOKE_UNCERTAIN;
+        else
+#endif
+        revoke=atlas_ddr_full_revoke(&session,100000);
+    }
     munmap(p,MAP_SIZE);
     printf("revoke_result=%d reservation_retained_by_boot_profile=yes\n",revoke);fflush(stdout);
     if(revoke!=ATLAS_DDR_OK||session.reservation_required){
         fputs("FAIL: revoke uncertain; KEEP memory reserved and do not reload the FPGA.\n",stderr);return 6;
     }
-    return load==ATLAS_LOAD_OK?0:5;
+    return load==ATLAS_LOAD_OK&&!exchange_rc?0:5;
 }
 #endif
 #endif
@@ -109,10 +169,18 @@ int main(int argc,char **argv){
 #else
     bool boot=false;
 #endif
-    if(!inspect&&!boot){
+#ifdef ATLAS_ENABLE_FULL_EXCHANGE
+    bool exchange=argc==7&&!strcmp(argv[1],"--boot-confirmed-full")&&!strcmp(argv[4],"--start-exchange");
+#else
+    bool exchange=false;
+#endif
+    if(!inspect&&!boot&&!exchange){
         fprintf(stderr,"usage: %s --inspect-full-mailbox BOOT-ID EXPECTED-RBF-SHA256\n",argv[0]);
 #ifdef ATLAS_ENABLE_FULL_BOOT
         fprintf(stderr,"or: %s --boot-confirmed-full BOOT-ID EXPECTED-RBF-SHA256 --start-guest\n",argv[0]);
+#endif
+#ifdef ATLAS_ENABLE_FULL_EXCHANGE
+        fprintf(stderr,"or: %s --boot-confirmed-full BOOT-ID EXPECTED-RBF-SHA256 --start-exchange SNAPSHOT.img /dev/input/eventN-or--\n",argv[0]);
 #endif
         return 2;
     }
@@ -124,14 +192,18 @@ int main(int argc,char **argv){
     if(lock<0||flock(lock,LOCK_EX|LOCK_NB)){if(lock>=0)close(lock);fputs("FAIL: diagnostic owner lock unavailable.\n",stderr);return 3;}
     void *p=open_mailbox(false);
     if(p==MAP_FAILED){close(lock);fputs("FAIL: read-only full mailbox unavailable.\n",stderr);return 4;}
-    atlas_sector_bus bus={p,read_full,NULL};
+    full_mmio mapped={.base=p};atlas_sector_bus bus={&mapped,read_full,NULL};
     atlas_ddr_diag_result r=atlas_ddr_full_probe(bus);
+    if(exchange){
+        uint32_t abi=0;
+        if(read_full(&mapped,30,&abi)||abi!=0x00010001u)r=ATLAS_DDR_ABI_MISMATCH;
+    }
     munmap(p,MAP_SIZE);
     printf("full_probe_result=%d\n",r);fflush(stdout);
     if(r!=ATLAS_DDR_OK){close(lock);fputs("FAIL: full ATD1 guard not stable/closed; no writes.\n",stderr);return 5;}
     puts("PASS: verified full ATD1 identity, closed and drained guard; no MMIO writes in probe.");
 #ifdef ATLAS_ENABLE_FULL_BOOT
-    if(boot){int rc=boot_guest(argv[2],argv[3]);close(lock);return rc;}
+    if(boot||exchange){int rc=boot_guest(argv[2],argv[3],exchange?argv[5]:NULL,exchange?argv[6]:NULL);close(lock);return rc;}
 #endif
     close(lock);return 0;
 #else

@@ -10,6 +10,13 @@ with tempfile.TemporaryDirectory() as td:
     words=[int(x,16) for x in (p/'native/atlas_boot.hex').read_text().splitlines()]
     output=[int(x,16) for x in re.findall(r'0x[0-9a-f]{4}',a.read_text())]
     assert output==words and len(output)==n
+    font=Path(__file__).resolve().parents[1]/'Software/fonts/liberation-mono-2.1.5-bold.ttf'
+    opts=dict(desktop_font=font,desktop_pointer=True,desktop_cursor=True)
+    c=p/'cursor.h';d=p/'cursor2.h';count,digest=build_header(c,**opts)
+    assert build_header(d,**opts)==(count,digest) and c.read_bytes()==d.read_bytes()
+    build_boot(p/'cursor',**opts)
+    actual=[int(x,16) for x in re.findall(r'0x[0-9a-f]{4}',c.read_text())]
+    assert actual==[int(x,16) for x in (p/'cursor/atlas_boot.hex').read_text().splitlines()] and count<32768
     try:build_header(a)
     except ValueError:pass
     else:raise AssertionError('overwrote ROM')

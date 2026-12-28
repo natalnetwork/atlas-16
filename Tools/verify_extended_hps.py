@@ -28,12 +28,13 @@ PORTS={
 def require(condition,message):
     if not condition:raise ValueError(message)
 
-def verify(metadata:Path,verilog:Path,module_name=MODULE):
+def verify(metadata:Path,verilog:Path,module_name=MODULE,native_pointer=False):
     spec=json.loads(SPEC.read_text())
     root=ET.parse(metadata).getroot()
     require(root.get("name")==module_name,"wrong generated system name")
     agent=root.findall(".//module[@name='extended_mailbox']")
-    require(len(agent)==1 and agent[0].get("kind")==spec["component"],"extended agent missing")
+    kind=spec["component"]+("_pointer" if native_pointer else "")
+    require(len(agent)==1 and agent[0].get("kind")==kind,"extended agent missing or wrong ABI profile")
     require(not root.findall(".//module[@name='rom_loader']"),"Stage A endpoint still present")
     endpoint=spec["instance"]+".slave"
     relative=int(spec["bridge_offset"],0)
@@ -81,6 +82,8 @@ def verify(metadata:Path,verilog:Path,module_name=MODULE):
     source=verilog.read_text()
     clean=re.sub(r"/\*.*?\*/|//[^\n]*","",source,flags=re.S)
     require(re.search(rf"\bmodule\s+{re.escape(module_name)}\s*\(",clean),"wrong generated Verilog module")
+    if native_pointer:
+        require(len(re.findall(r"\b"+re.escape(kind)+r"\s+extended_mailbox\s*\(",clean))==1,"native pointer wrapper not instantiated")
     # Qsys generated style: independent ANSI or body declarations.
     for name,(direction,width) in PORTS.items():
         pattern=rf"\b(input|output|inout)\s+(?:(?:wire|logic|reg)\s+)?(?:\[\s*(\d+)\s*:\s*(\d+)\s*\]\s*)?{name}\b"
@@ -92,6 +95,7 @@ def verify(metadata:Path,verilog:Path,module_name=MODULE):
     require(not re.search(r"\brom_ctrl_\w+",clean),"old generated ROM conduit present")
     return {
         "status":"metadata_review_only",
+        "mailbox_abi": "1.1" if native_pointer else "1.0",
         "candidate_physical_base":spec["candidate_physical_base"],
         "span_bytes":span,
         "metadata_sha256":hashlib.sha256(metadata.read_bytes()).hexdigest(),

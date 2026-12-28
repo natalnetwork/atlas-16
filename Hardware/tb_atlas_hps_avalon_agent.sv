@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Independent HPS Avalon interface scoreboard. One accepted command,
 // ordered response and exactly one raw mailbox strobe for valid access.
-module tb_atlas_hps_avalon_agent #(parameter NATIVE_POINTER=0);
+module tb_atlas_hps_avalon_agent #(parameter NATIVE_POINTER=0,POINTER_WRAPPER=0);
     reg clk=0,rst=1;always #10 clk=~clk;
     reg [4:0] addr=0;
     reg [31:0] wd=0;
@@ -16,11 +16,19 @@ module tb_atlas_hps_avalon_agent #(parameter NATIVE_POINTER=0);
     reg [31:0] mem[0:31];
     wire [31:0] md=mem[ma];
     integer checks=0,reads=0,writes=0,i,j,oldr,oldw;
+    generate if(POINTER_WRAPPER)begin: fixed_pointer
+    atlas_hps_avalon_agent_pointer dut(.clk(clk),.rst(rst),.avs_address(addr),.avs_writedata(wd),
+        .avs_byteenable(be),.avs_read(rd),.avs_write(wr),.avs_waitrequest(waitrequest),
+        .avs_readdata(data),.avs_readdatavalid(rv),.avs_writeresponsevalid(wv),.avs_response(response),
+        .mailbox_addr(ma),.mailbox_wdata(mw),.mailbox_read(mr),.mailbox_write(mwr),
+        .mailbox_rdata(md),.protocol_fault(fault));
+    end else begin: generic_agent
     atlas_hps_avalon_agent #(.NATIVE_POINTER(NATIVE_POINTER)) dut(.clk(clk),.rst(rst),.avs_address(addr),.avs_writedata(wd),
         .avs_byteenable(be),.avs_read(rd),.avs_write(wr),.avs_waitrequest(waitrequest),
         .avs_readdata(data),.avs_readdatavalid(rv),.avs_writeresponsevalid(wv),.avs_response(response),
         .mailbox_addr(ma),.mailbox_wdata(mw),.mailbox_read(mr),.mailbox_write(mwr),
         .mailbox_rdata(md),.protocol_fault(fault));
+    end endgenerate
     task ck(input logic good,input string msg);begin checks=checks+1;if(good!==1'b1)$fatal(1,"%s a=%h t=%t",msg,addr,$time);end endtask
     always @(posedge clk) begin
         if(rst)begin reads<=0;writes<=0;for(j=0;j<32;j=j+1)mem[j]<=32'h0;end

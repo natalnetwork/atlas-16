@@ -1,7 +1,7 @@
 // Native coherent mouse sample helper; no writable MMIO.
-// 14056 trusted return, 14057 status 0 stable / 1 unavailable,
+// 14056 trusted return, 14057 status 0 stable / 1 unavailable / 2 transient,
 // 14058 x, 14059 y, 14060 buttons, 14061 accepted meta.
-// Scratch 14062..14065. On invalid/torn sample zero outputs.
+// Scratch 14062..14066. Invalid/torn zero outputs, transient retry.
 (DESKTOP_MOUSE_SAMPLE)
 @MOUSE_META
 D=M
@@ -27,9 +27,19 @@ D=M
 M=D
 @MOUSE_META
 D=M
+@DESKTOP_MOUSE_INVALID
+D;JGE
+@14066
+M=D
+@16384
+D=D&A
+@DESKTOP_MOUSE_INVALID
+D;JEQ
+@14066
+D=M
 @14062
 D=D-M
-@DESKTOP_MOUSE_INVALID
+@DESKTOP_MOUSE_TRANSIENT
 D;JNE
 @14063
 D=M
@@ -82,9 +92,17 @@ M=D
 M=0
 @DESKTOP_MOUSE_RETURN
 0;JMP
+(DESKTOP_MOUSE_TRANSIENT)
+@2
+D=A
+@14057
+M=D
+@DESKTOP_MOUSE_CLEAR
+0;JMP
 (DESKTOP_MOUSE_INVALID)
 @14057
 M=1
+(DESKTOP_MOUSE_CLEAR)
 @14058
 M=0
 @14059

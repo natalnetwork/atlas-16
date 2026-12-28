@@ -58,5 +58,16 @@ def main():
             assert (r.returncode==0)==(defect is None),(defect,r.stdout,r.stderr)
             if defect is None:assert json.loads(r.stdout)['physical_access_allowed'] is False
             else:assert 'FAIL' in r.stderr,(defect,r.stderr)
+        # Explicit pointer version is not accepted as legacy, nor vice versa.
+        fixture(m,v,None)
+        root=ET.parse(m);root.getroot().find("module[@name='extended_mailbox']").set("kind","atlas_hps_avalon_agent_pointer")
+        root.write(m,encoding="utf-8")
+        legacy=subprocess.run([sys.executable,str(VERIFY),str(m),str(v)],capture_output=True,text=True)
+        missing=subprocess.run([sys.executable,str(VERIFY),str(m),str(v),"--native-pointer"],capture_output=True,text=True)
+        assert legacy.returncode and missing.returncode and "not instantiated" in missing.stderr
+        v.write_text(v.read_text().replace("endmodule","atlas_hps_avalon_agent_pointer extended_mailbox(); endmodule"))
+        result=subprocess.run([sys.executable,str(VERIFY),str(m),str(v),"--native-pointer"],capture_output=True,text=True)
+        assert result.returncode==0 and json.loads(result.stdout)["mailbox_abi"]=="1.1"
+        assert json.loads(result.stdout)["physical_access_allowed"] is False
     print(f'PASS protected generated metadata review {len(defects)} synthetic cases')
 if __name__=='__main__':main()

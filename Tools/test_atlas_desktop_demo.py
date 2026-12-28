@@ -8,7 +8,7 @@ from atlas_desktop_demo import scene,render,raster720,draw_asm,Rect,GlyphDraw
 from test_atlas_graphics_execute import ExecutionModel,A,SPAN
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    cli=argparse.ArgumentParser();cli.add_argument('--font',type=Path,default=ROOT/'Software/fonts/liberation-mono-2.1.5-bold.ttf');a=cli.parse_args()
+    cli=argparse.ArgumentParser();cli.add_argument('--font',type=Path,default=ROOT/'Software/fonts/liberation-mono-2.1.5-bold.ttf');cli.add_argument('--compact',action='store_true');a=cli.parse_args()
     pack=import_font(a.font,size=14)
     commands=scene(pack)
     assert isinstance(commands[0],Rect) and (commands[0].x,commands[0].y,commands[0].w,commands[0].h)==(0,0,854,480)
@@ -31,10 +31,12 @@ def main():
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);src=d/'draw.asm';out=d/'draw.hack'
         wrapper='@DONE\nD=A\n@14048\nM=D\n@GFX_DEMO_DRAW\n0;JMP\n(DONE)\n@DONE\n0;JMP\n'
-        src.write_text(wrapper+draw_asm(commands)+'\n'+'\n'.join((ROOT/'Software/os'/n).read_text() for n in ('graphics_native_glyph.asm','graphics_native_clip.asm','graphics_native_fill.asm')))
+        src.write_text(wrapper+draw_asm(commands,compact=a.compact)+'\n'+'\n'.join((ROOT/'Software/os'/n).read_text() for n in ('graphics_native_glyph.asm','graphics_native_clip.asm','graphics_native_fill.asm')))
         subprocess.run([sys.executable,str(ROOT/'Software/tools/hackasm.py'),str(src),'-o',str(out)],check=True)
         rom=[int(w,2) for w in out.read_text().splitlines()]
         assert len(rom)<32768
+        if a.compact:
+            assert len(draw_asm(commands,compact=True).splitlines())<len(draw_asm(commands).splitlines())*0.85
         def execute(error_at=0):
             m=ExecutionModel(error_at=error_at);m.ram[13721]=0;m.ram[13722]=2;m.ram[13747]=0
             for steps in range(4_000_000):

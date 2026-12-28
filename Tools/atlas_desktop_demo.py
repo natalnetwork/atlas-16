@@ -105,17 +105,31 @@ def store(lines,address,value):
     value&=65535
     if value in (0,1,65535):lines.extend([f'@{address}',f'M={-1 if value==65535 else value}'])
     else:lines.extend([f'@{value if value<32768 else 65535-value}', 'D=A' if value<32768 else 'D=!A',f'@{address}','M=D'])
-def draw_asm(commands):
-    lines=['(GFX_DEMO_DRAW)']
+def draw_asm(commands,*,compact=False):
+    lines=['(GFX_DEMO_DRAW)'];masks={}
     for i,c in enumerate(commands):
         glyph=isinstance(c,GlyphDraw);base=14000 if glyph else 13700
-        for j,v in enumerate((c.x,c.y,c.w,c.h,c.color)):store(lines,base+j,v)
-        if glyph:
-            for j,v in enumerate(c.rows):store(lines,14032+j,v)
+        if compact and glyph:
+            # Every setup writes all shape inputs, independent of previous
+            # scratch. Repeated masks share ROM, no arbitrary data pointer.
+            for j,v in ((0,c.x),(1,c.y),(4,c.color)):store(lines,base+j,v)
+            shape=(c.w,c.h,c.rows)
+            if shape not in masks:masks[shape]=len(masks)
+            label=f'GFX_DEMO_SHAPE_READY_{i}'
+            lines.extend([f'@{label}','D=A','@14093','M=D',f'@GFX_DEMO_SHAPE_{masks[shape]}','0;JMP',f'({label})'])
+        else:
+            for j,v in enumerate((c.x,c.y,c.w,c.h,c.color)):store(lines,base+j,v)
+            if glyph:
+                for j,v in enumerate(c.rows):store(lines,14032+j,v)
         ret=14005 if glyph else 13720;status=14006 if glyph else 13723;label=f'GFX_DEMO_DRAW_{i}'
         lines.extend([f'@{label}','D=A',f'@{ret}','M=D',
                       '@GFX_NATIVE_GLYPH' if glyph else '@GFX_NATIVE_FILL','0;JMP',f'({label})',f'@{status}','D=M','@GFX_DEMO_DRAW_RESULT','D;JNE'])
     lines.extend(['D=0','(GFX_DEMO_DRAW_RESULT)','@14050','M=D','@14048','A=M','0;JMP'])
+    for (w,h,rows),i in masks.items():
+        lines.append(f'(GFX_DEMO_SHAPE_{i})')
+        store(lines,14002,w);store(lines,14003,h)
+        for j,v in enumerate(rows):store(lines,14032+j,v)
+        lines.extend(['@14093','A=M','0;JMP'])
     return '\n'.join(lines)+'\n'
 
 BOOT="""// Experimental native desktop display ROM, not an interactive OS.

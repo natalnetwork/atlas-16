@@ -2,7 +2,8 @@
 // 14071 event (0 none, 1..10 semantic ID); 14072 connected,
 // 14073 left down, 14074 armed, 14075 pressed region,
 // 14076/77 logical x/y, 14078 cursor visible, 14079 hit,
-// 14080 current left, 14081 hit return. Input sample scratch 14056..65.
+// 14080 current left, 14081 hit return. Input sample scratch 14056..66.
+// 14067 previous accepted sequence; gaps cancel/rearm.
 (GFX_DESKTOP_INPUT_INIT)
 @427
 D=A
@@ -13,6 +14,8 @@ D=A
 @14077
 M=D
 (GFX_DESKTOP_INPUT_DISCONNECT)
+@14067
+M=0
 @14071
 M=0
 @14072
@@ -41,6 +44,12 @@ M=D
 @DESKTOP_MOUSE_SAMPLE
 0;JMP
 (GFX_DESKTOP_INPUT_SAMPLE_DONE)
+@14057
+D=M
+@2
+D=D-A
+@GFX_DESKTOP_INPUT_RETURN
+D;JEQ
 @14057
 D=M
 @GFX_DESKTOP_INPUT_DISCONNECT
@@ -72,10 +81,35 @@ M=D
 (GFX_DESKTOP_INPUT_HIT_DONE)
 @14072
 D=M
+@GFX_DESKTOP_INPUT_NEW_CONNECTION
+D;JEQ
+// Snapshot is not a FIFO. If more than one publication elapsed,
+// an unseen drag/disconnect might have occurred; rearm safely.
+@14061
+D=M
+@14067
+D=D-M
+@16383
+D=D&A
+@1
+D=D-A
+@GFX_DESKTOP_INPUT_NEW_CONNECTION
+D;JGT
+@14061
+D=M
+@14067
+M=D
 @GFX_DESKTOP_INPUT_CONNECTED
-D;JNE
+0;JMP
+(GFX_DESKTOP_INPUT_NEW_CONNECTION)
+@14061
+D=M
+@14067
+M=D
 @14072
 M=1
+@14074
+M=0
 @14075
 M=0
 @14080
