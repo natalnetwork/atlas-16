@@ -826,3 +826,10 @@ passed. Next M6n2d6c2 bind to actual supervised NIC, independent
 admin/ordinary/NIC clocks, real packet ownership and both held
 response paths under loss. Then combined CDC inventory and
 trusted peer-reset/physical HPS service design. No live network.
+
+M6n2d6c2 actual three-clock profile verified offline. Next
+inventory all crossings and resets in the flattened composed
+profile (expected 961 data + ten control paths), establish
+review-only timing candidate for actual three-clock hierarchy;
+then trusted peer-loss/reset and service lifetime design,
+actual HPS register adapter and physical acceptance.

@@ -794,3 +794,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M6n2d6c1: independent 195/397-bit admin CDC and actual
   supervisor fixture, ordinary loss/rearm/response retention;
   no physical adapter or admin-only reset.
+
+- M6n2d6c2: actual three-clock supervised NIC, full packet
+  fixture with independent administrative response, queued
+  stale command and real retained-ticket recovery.

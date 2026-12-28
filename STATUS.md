@@ -1977,3 +1977,12 @@ command or accepted reply; epoch discovery through read-only
 STALE response, no raw asynchronous state. 4,238 checks,
 617 completed transactions, nine defects rejected. Actual
 supervisor with controlled NIC; composed three-clock test next.
+
+M6n2d6c2 actual optional three-clock NIC: independent admin,
+ordinary and NIC clocks. Keyed admin snapshots survive normal
+packet loss and halted admin clock, queued stale command
+returns real STALE verdict, actual exact ticket abort and
+fresh peer proof recover safely. 126,863 functional checks,
+41 admin ops, six integration defects rejected, 961 data
+bits and ten synchronizer chains verified generically.
+Physical binding/clock inventory remains open.

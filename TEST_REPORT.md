@@ -3496,3 +3496,18 @@ ordered payload bits, four two-stage synchronizers, no
 undriven signals, SCC or latches. Actual isolated supervisor
 344 checks and fourteen mutations rerun, passed. No actual
 three-clock NIC or physical timing yet.
+
+M6n2d6c2 `Tools/test_ne2000_three_clock_frontend.py --mutations --yosys yosys`
+Icarus 12.0/Yosys 0.23: 126,863 functional comparisons
+(final count includes explicit equality of actual admin totals),
+24,987 ordinary ops, 41 administrative ops (41 actual takes,
+41 replies), 1,585 keyed verdicts, 1,514 real immutable TX bytes,
+RX/FCS, full SRAM scan. 306,119 additional privileged wire
+samples; six deliberate integration faults rejected. Generic
+synthesis confirms 961 ordered payload bits, ten exact
+two-stage control synchronizers with sole first-stage fanout,
+four synchronous packet memories; no undriven signals, SCCs
+or latches. Initial fixture reset held across all three
+clocks to avoid uninitialized simulation at first admin edge.
+Existing Icarus rx_plan sensitivity warning unchanged.
+No actual physical reset/STA/HPS/ETH0 qualification.

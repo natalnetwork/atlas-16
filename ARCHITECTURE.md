@@ -949,3 +949,10 @@ NIC-domain offer through one post-loss low-valid edge but
 does not reset administrative transport. No raw admin state
 bus crosses; STALE zero-ID epoch query provides keyed snapshot.
 See `Spec/atlas_ne2000_admin_cdc_v1.md`.
+
+M6n2d6c2 actual `atlas_ne2000_three_clock_frontend` combines
+two distinct bundled mailboxes with NIC-local supervisor.
+Trusted admin uses a_clk, ordinary data h_clk, NIC/guest clk.
+Epoch query is keyed STALE snapshot, not raw epoch bus.
+Ordinary reset cannot reset admin transport nor real TX
+pending ticket. See `Spec/atlas_ne2000_three_clock_frontend_v1.md`.

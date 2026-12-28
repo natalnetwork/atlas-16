@@ -486,3 +486,8 @@ port or privilege mapping is established.
 M6n2d6c1 independent trusted admin mailbox is a clock-crossing
 interface, not an address or untrusted software-visible register.
 No HPS MMIO binding or guest map allocation.
+
+M6n2d6c2 actual three-clock profile exposes logical request/
+reply ports only. No physical HPS address or new guest
+MMIO allocation. Admin epoch discovery crosses the mailbox,
+not a raw status bus.

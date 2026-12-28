@@ -691,3 +691,9 @@ returns an actual keyed STALE verdict rather than disappearing.
 Already accepted response is immutable and can cross during
 loss. Discovery uses zero epoch/ID STATUS; admin ID allocation
 must remain monotonic for coordinated lifetime.
+
+M6n2d6c2: bind admin CDC and actual supervisor without raw
+admin bypass; separate trusted admin source and ordinary
+host clocks. Use explicit epoch discovery and immutable
+keyed responses, not unsynchronized NIC status. Preserve
+packet and admin ownership semantics across ordinary loss.

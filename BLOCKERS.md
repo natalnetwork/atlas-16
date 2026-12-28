@@ -739,3 +739,9 @@ Independent admin-service restart/reset reconciliation or
 durable command ID provisioning, real trusted peer-loss/reset
 source, actual three-clock profile, complete target CDC timing
 and physical HPS/ETH0 remain unresolved.
+
+M6n2d6c2 actual three-clock optional NIC is offline only.
+Target-specific crossing inventory, full clock/reset timing,
+actual trusted peer loss/reset source, admin-only service
+restart and durable ID, HPS adapter and physical network
+acceptance open. No physical address or board fit claimed.
