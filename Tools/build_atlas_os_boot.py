@@ -32,12 +32,13 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False):
     if monitor_import:monitor_symbols=True
     if monitor_symbols:monitor=True
     if monitor:text854=True
     if sound_test:graphics_api=True
     if desktop_compact and desktop_font is None:raise ValueError("compact desktop requires --desktop-font")
+    if cursor_compact and not desktop_cursor:raise ValueError('compact cursor requires --desktop-cursor')
     if desktop_cursor and not desktop_pointer:raise ValueError("native cursor requires --desktop-pointer")
     if desktop_pointer and desktop_font is None:raise ValueError("native desktop pointer requires --desktop-font")
     if desktop_font is not None:graphics_api=True
@@ -329,7 +330,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                     pointer_shell=(ROOT/"Software/os/desktop_pointer_shell.asm").read_text()
                     if desktop_cursor:
                         from atlas_desktop_cursor_asm import cursor_asm
-                        source += "\n"+cursor_asm()
+                        source += "\n"+cursor_asm(compact=cursor_compact)
                         desktop_source=desktop_source.replace("(DESKTOP_POINTER_ENTRY_READY)\n","(DESKTOP_POINTER_ENTRY_READY)\n@DESKTOP_CURSOR_ENTRY_READY\nD=A\n@14087\nM=D\n@GFX_CURSOR_INIT\n0;JMP\n(DESKTOP_CURSOR_ENTRY_READY)\n",1)
                         pointer_shell=pointer_shell.replace("(DESKTOP_POINTER_POLLED)\n","(DESKTOP_POINTER_POLLED)\n@DESKTOP_CURSOR_UPDATED\nD=A\n@14087\nM=D\n@GFX_CURSOR_UPDATE\n0;JMP\n(DESKTOP_CURSOR_UPDATED)\n",1)
                     source += "\n"+input_asm()+"\n"+(ROOT/"Software/os/desktop_mouse_sample.asm").read_text()+"\n"+pointer_shell
@@ -375,10 +376,11 @@ if __name__ == "__main__":
     cli.add_argument("--desktop-font",type=Path,help="EXPERIMENTAL DESKTOP/ESC shell profile using a local licensed font; implies --graphics-api")
     cli.add_argument("--desktop-pointer",action="store_true",help="EXPERIMENTAL semantic native pointer, needs --desktop-font and matching ABI 1.1 hardware")
     cli.add_argument("--desktop-cursor",action="store_true",help="EXPERIMENTAL atomic sprite zero cursor; needs --desktop-pointer and matching cursor capability")
+    cli.add_argument("--cursor-compact",action="store_true",help="EXPERIMENTAL cursor run-length upload")
     cli.add_argument("--desktop-compact",action="store_true",help="EXPERIMENTAL share identical glyph setup routines in ROM")
     cli.add_argument("--sound-test",action="store_true",help="EXPERIMENTAL bounded PSG0 BEEP shell diagnostic")
     cli.add_argument("--monitor",action="store_true",help="EXPERIMENTAL native one-word ASM/DISASM; implies --text854")
     cli.add_argument("--monitor-symbols",action="store_true",help="EXPERIMENTAL named labels and deferred fixups; implies --monitor")
     cli.add_argument("--monitor-import",action="store_true",help="EXPERIMENTAL validated PUTHEX staging; implies --monitor-symbols")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import), sort_keys=True))

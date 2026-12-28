@@ -814,3 +814,6 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M8-BASIC-APP03: actual interactive BASIC compiler, tested native
   CPU execution, offline app runtime and programming editor
   preview with editable language setup, SDK 0.3 and book chapter.
+
+- M5-APP2d1: optional RLE cursor upload, 641 words saved,
+  exhaustive actual assembled readback equivalence tested.

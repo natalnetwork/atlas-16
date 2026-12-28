@@ -520,3 +520,7 @@ state/memory: up to 52 scalar locals, four FOR bound slots
 words 0–5 numeric formatting buffer, checked arrays then immutable
 literal strings; declared total <=2048. No new physical or
 combined ROM RAM mapping.
+
+M5-APP2d1 opt-in cursor initialization temporarily reuses
+14089/90 (previous x/y while invisible) and 14093 (serialized
+shape return) as pointer/count/return, no new RAM/MMIO.

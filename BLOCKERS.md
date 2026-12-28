@@ -818,3 +818,8 @@ export, crosscompile, native guest app runner). Full AtlasOS ROM
 integration/renderer, native file saving and syntax/indent services,
 On-Target compiler/interpreter remain incomplete; language dialect
 0.3 is deliberately bounded. No hardware or physical release proof.
+
+M5-APP2d1 no combined ROM integration yet: compact candidate
+30,610 words, isolated ATX3 2,101 leaves 57 before rendering.
+Further code density and RAM placement required; actual compact
+cursor RTL/physical fit separate.

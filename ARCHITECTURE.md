@@ -989,3 +989,8 @@ fault. Shared per-executable numeric formatting routine, no host
 evaluation or raw I/O. Host programming preview reads guest text
 for configurable lexical coloring; actual insertions occur via
 native guest KEY events. Native renderer/lexer/FS still separate.
+
+M5-APP2d1 compact cursor candidate: 60 fixed word runs,
+shared sequential write/readback and unchanged fail/restore path;
+temporarily reuse dead previous-position and shape continuation
+scratch only during serialized hidden initialization.

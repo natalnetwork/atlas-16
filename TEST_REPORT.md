@@ -3703,3 +3703,11 @@ ten exact synchronization chains, four memories and zero SCC/latches.
 - PDF 254 pages, 285 bookmarks, 514 links, 92 rendered Mermaid
   diagrams +10 figures, zero diagram errors; visual checks and
   unchanged prior front matter pages 2–5. New 17.10 pp188–195.
+
+M5-APP2d1 actual assembled equivalence: 131 cases, all 128
+readback failures + two unsupported capabilities + success;
+same ordered writes/state/commits/bank. Guest cursor and actual
+compact FreeSans pointer shell regressions PASS. Default
+combined ROM hex SHA unchanged; opt-in 30,610 words, 641 saved.
+Full compact cursor RTL/DDR/video regression launched, result
+pending at this checkpoint, no physical acceptance.

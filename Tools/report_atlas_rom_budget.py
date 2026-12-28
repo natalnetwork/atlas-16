@@ -14,7 +14,8 @@ def report(font):
           ("api",{"api":True}),("graphics",{"graphics_api":True}),
           ("desktop",{"desktop_font":font,"desktop_compact":True}),
           ("pointer",{"desktop_font":font,"desktop_pointer":True,"desktop_cursor":True,"desktop_compact":True}),
-          ("combined",{"desktop_font":font,"desktop_pointer":True,"desktop_cursor":True,"desktop_compact":True,"sound_test":True,"monitor_import":True})
+          ("combined",{"desktop_font":font,"desktop_pointer":True,"desktop_cursor":True,"desktop_compact":True,"sound_test":True,"monitor_import":True}),
+          ("combined_cursor_compact",{"desktop_font":font,"desktop_pointer":True,"desktop_cursor":True,"desktop_compact":True,"cursor_compact":True,"sound_test":True,"monitor_import":True})
         ]
         rows={}
         for name,options in profiles:
@@ -31,6 +32,8 @@ def report(font):
             spans[name]={"start":labs[first],"end_exclusive":labs[last],"words":labs[last]-labs[first]}
         return dict(profiles=rows,capacity_words=32768,combined_free_words=32768-words,
                     isolated_atx3_words=native,naive_append_overflow_words=max(0,words+native-32768),
+                    compact_cursor_saved_words=words-rows["combined_cursor_compact"]["words"],
+                    compact_cursor_naive_merge_free_words=32768-rows["combined_cursor_compact"]["words"]-native,
                     spans=spans,font_sha256=hashlib.sha256(Path(font).read_bytes()).hexdigest(),
                     note="Naive append is an arithmetic lower-bound exercise, not a linked executable; actual RAM map, native renderer/launcher/widget services and hardware fit remain unsolved.")
 if __name__=="__main__":

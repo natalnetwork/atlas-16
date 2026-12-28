@@ -5,7 +5,7 @@ import subprocess,sys,argparse
 from atlas_desktop_cursor_asm import cursor_asm,cursor_words
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    cli=argparse.ArgumentParser();cli.add_argument('output',type=Path);a=cli.parse_args()
+    cli=argparse.ArgumentParser();cli.add_argument('output',type=Path);cli.add_argument('--compact',action='store_true');a=cli.parse_args()
     d=a.output.resolve();d.mkdir(parents=True,exist_ok=False)
     src=d/'cursor.asm';out=d/'cursor.hack'
     src.write_text('''
@@ -82,7 +82,7 @@ M=D
 (CURSOR_HIDDEN)
 @CURSOR_HIDDEN
 0;JMP
-'''+cursor_asm())
+'''+cursor_asm(compact=a.compact))
     subprocess.run([sys.executable,str(ROOT/'Software/tools/hackasm.py'),str(src),'-o',str(out)],check=True)
     rom=[int(w,2) for w in out.read_text().splitlines()]
     (d/'cursor.hex').write_text(''.join(f'{w:04x}\n' for w in rom))

@@ -2090,3 +2090,9 @@ Main technical PDF updated: 254 pages, 92 diagrams, chapter
 17.10 reference; unchanged personal front matter. Native ROM
 renderer, integrated lexer/IDE, AtlasFS save and On-Target compiler
 still open; no complete GFA compatibility claim.
+
+M5-APP2d1: optional compact cursor literal upload saves 641 ROM
+words (combined exact 31,251 -> 30,610); 131 assembled legacy/
+compact equivalence cases incl all readback fault positions,
+actual pointer shell PASS; default build byte-identical.
+Full compact cursor RTL run pending; not hardware release.

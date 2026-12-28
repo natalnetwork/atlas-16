@@ -926,3 +926,8 @@ renderer/launcher and integrated editor file/lexer/IDE. Extend
 BASIC toward defined 1.0, native compiler/interpreter and
 language services; migrate host syntax/indent assist to ROM/OS
 services where practical. Do not equate browser Canvas with FPGA.
+
+M5-APP2d1 recovered 641 ROM words in optional cursor profile.
+Naive ATX3 merge leaves only 57 words; compact generated desktop
+scene and duplicated shell responses further before native UI
+renderer/launcher and reconcile banked app state.

@@ -734,3 +734,8 @@ Compiler provides checked array bounds, shared formatter and
 common TEXT/GUI event model, not app-specific widget renderer.
 Configurable language syntax/indent setup is declarative JSON;
 host preview explicitly separate from future native IDE.
+
+M5-APP2d1 preserve exact default combined ROM. Opt-in compact
+cursor data setup reduces repeated literal code with common
+readback loop; retain each write, read and fail/restore
+semantics. No feature or board gate removed.

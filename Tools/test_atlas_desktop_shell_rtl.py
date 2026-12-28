@@ -10,11 +10,11 @@ from hackasm import first_pass
 ROOT=Path(__file__).resolve().parents[1]
 def main():
     cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('output',type=Path)
-    cli.add_argument('--font',type=Path,default=ROOT/'Software/fonts/liberation-mono-2.1.5-bold.ttf');cli.add_argument("--pointer",action="store_true");cli.add_argument("--cursor",action="store_true");cli.add_argument("--compact",action="store_true");cli.add_argument("--combined",action="store_true",help="exact compact pointer+cursor+BEEP+PUTHEX ROM");a=cli.parse_args();
+    cli.add_argument('--font',type=Path,default=ROOT/'Software/fonts/liberation-mono-2.1.5-bold.ttf');cli.add_argument("--pointer",action="store_true");cli.add_argument("--cursor",action="store_true");cli.add_argument("--compact",action="store_true");cli.add_argument("--cursor-compact",action="store_true");cli.add_argument("--combined",action="store_true",help="exact compact pointer+cursor+BEEP+PUTHEX ROM");a=cli.parse_args();
     if a.combined:a.cursor=True;a.compact=True
     if a.cursor:a.pointer=True
     d=a.output.resolve();d.mkdir(parents=True,exist_ok=False)
-    meta=build_boot(d,desktop_font=a.font,desktop_pointer=a.pointer,desktop_cursor=a.cursor,desktop_compact=a.compact,sound_test=a.combined,monitor_import=a.combined);(d/'desktop.hex').write_bytes((d/'atlas_boot.hex').read_bytes())
+    meta=build_boot(d,desktop_font=a.font,desktop_pointer=a.pointer,desktop_cursor=a.cursor,desktop_compact=a.compact,cursor_compact=a.cursor_compact,sound_test=a.combined,monitor_import=a.combined);(d/'desktop.hex').write_bytes((d/'atlas_boot.hex').read_bytes())
     print(f"ROM words={meta['rom_words']} combined={a.combined}",flush=True)
     if a.cursor:(d/"cursor-tile.hex").write_text("".join(f"{w:04x}\n" for w in cursor_words()))
     expected=render(scene(import_font(a.font,size=14),escape=True))

@@ -25,11 +25,11 @@ class Model(DesktopShellModel):
             self.reads+=1;return self.sample[a-0x6440]
         return super().read(a)
 def main():
-    cli=argparse.ArgumentParser();cli.add_argument("--cursor",action="store_true");cli.add_argument("--compact",action="store_true");args=cli.parse_args()
+    cli=argparse.ArgumentParser();cli.add_argument("--cursor",action="store_true");cli.add_argument("--compact",action="store_true");cli.add_argument("--cursor-compact",action="store_true");cli.add_argument("--font",type=Path,default=FONT);args=cli.parse_args()
     with tempfile.TemporaryDirectory() as d:
         p=Path(d);base=p/'base';new=p/'new'
-        build_boot(base,desktop_font=FONT)
-        build_boot(new,desktop_font=FONT,desktop_pointer=True,desktop_compact=args.compact,**({"desktop_cursor":True} if args.cursor else {}))
+        build_boot(base,desktop_font=args.font)
+        build_boot(new,desktop_font=args.font,desktop_pointer=True,desktop_compact=args.compact,cursor_compact=args.cursor_compact,**({"desktop_cursor":True} if args.cursor else {}))
         assert (base/'atlas_boot.hex').read_bytes()!=(new/'atlas_boot.hex').read_bytes()
         labels=first_pass((new/'atlas_boot.asm').read_text().splitlines())
         rom=[int(w,16) for w in (new/'atlas_boot.hex').read_text().splitlines()]
