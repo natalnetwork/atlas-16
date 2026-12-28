@@ -2234,3 +2234,12 @@ service image is 4,271 words including fixture trampoline; this
 does not fit current 689-word resident margin. Native editor
 rendering, real file-service binding, RAM ownership, and shared
 resident ROM compaction remain open. No new user test package.
+
+M7-ROM2 compact candidate: exact used scene table bulk-clear and
+shared cursor packed-color constant stubs recover 653 resident ROM
+words (32,079 -> 31,426; margin 1,342). Unchanged scene raster,
+204,960 exact words for each back surface, poisoned re-entry and
+three failure paths; 131 cursor cases preserve readback/write order
+and fault behavior. Combined BASIC shell host fixture PASS 17 cases.
+SDK0.5 distributed image remains unchanged; compact candidate still
+needs new full-top RTL evidence.

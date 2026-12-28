@@ -195,7 +195,14 @@ def table_draw_asm(commands):
     limit=end+len(data)
     if base+len(stream)!=end or limit>6144:raise ValueError("static desktop table exceeds staging")
     lines=["// Exclusive ROM-owned static scene, RAM4096..6143.", "(GFX_DEMO_DRAW)"]
-    _grouped_store(lines,list(enumerate(stream+data,base)))
+    # The entire exclusive table is rebuilt each time. Clear only its
+    # exact used span, then emit nonzero literals. This saves two ROM
+    # words for every zero-valued field, without assuming RAM reset.
+    if limit>base:lines.extend([f"@{base}","D=A","@14097","M=D","(GFX_TABLE_CLEAR)",
+                  "@14097","A=M","M=0","@14097","MD=M+1",
+                  f"@{limit}","D=D-A","@GFX_TABLE_CLEAR","D;JLT",
+                  "(GFX_TABLE_CLEAR_DONE)"])
+    _grouped_store(lines,[(a,v) for a,v in enumerate(stream+data,base) if v&65535])
     lines.extend(["@4096","D=A","@14097","M=D","(GFX_TABLE_NEXT)",
                   "@14097","D=M",f"@{end}","D=D-A","@GFX_TABLE_OK","D;JEQ","@GFX_TABLE_BAD","D;JGT",
                   "@14097","A=M","D=M","@14098","M=D","@14097","M=M+1",

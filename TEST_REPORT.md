@@ -3925,3 +3925,16 @@ lexer-indent profile chains, 16 stage attempts,928,834 retires,
 2,449 writes. Host actual instruction model: 17 attempts,928,753
 steps,4,271 ROM words incl all isolated services and trampoline.
 These are not full-top or physical board tests.
+
+M7-ROM2: test_atlas_scene_table.py reference FreeSans PASS 220 draws,
+6,390 streamed -> 4,669 table ROM words (previous table 5,142),
+204,960 exact words on both back surfaces and unchanged old front,
+poisoned table reload, three DMA failure paths. Raster SHA256
+fecf1a97ad40c36e8f337136ea868a2c713ccd1b55e09a381be3acb121c527f6.
+test_atlas_cursor_compact.py PASS 131 cases with exact write/readback
+order (all 128 fault positions and capability cases), 1,528 original
+-> 707 compact words (previous compact 887).
+test_atlas_native_basic_shell.py --union PASS 17 cases, 1,803,104
+actual Hack instruction model steps, whole union 31,426 words.
+These are host instruction-model tests, not new full-top RTL or
+DE10 acceptance.

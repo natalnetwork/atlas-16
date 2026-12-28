@@ -32,13 +32,21 @@ def cursor_asm(*,compact=False):
         # Previous x/y (14089/90) are unobserved until next successful move;
         # shared shape continuation 14093 is free after the serialized draw.
         code += ['@28672','D=A','@14089','M=D']
+        # There are just seven distinct packed pixel pairs; share their
+        # constant-loading stubs. Keep the original run order and exact
+        # write/readback/fail-stop behavior, not a bulk overwrite.
+        colors={w:i for i,w in enumerate(sorted(set(cursor_words())))}
         for i,(w,group) in enumerate(groupby(cursor_words())):
             n=len(list(group));ret=f'GFX_CURSOR_RUN_DONE_{i}'
+            code += ['@14090','M=1'] if n==1 else [f'@{n}','D=A','@14090','M=D']
+            code += [f'@{ret}','D=A','@14093','M=D',f'@GFX_CURSOR_COLOR_{colors[w]}','0;JMP',f'({ret})']
+        code += ['@GFX_CURSOR_TILE_DONE','0;JMP']
+        for w,i in colors.items():
+            code += [f'(GFX_CURSOR_COLOR_{i})']
             if w in (0,65535):code += ['@14086','M=0' if w==0 else 'M=-1']
             else:code += ([f'@{w}','D=A'] if w<32768 else [f'@{65535-w}','D=!A'])+['@14086','M=D']
-            code += ['@14090','M=1'] if n==1 else [f'@{n}','D=A','@14090','M=D']
-            code += [f'@{ret}','D=A','@14093','M=D','@GFX_CURSOR_RUN','0;JMP',f'({ret})']
-        code += ['@GFX_CURSOR_TILE_DONE','0;JMP','(GFX_CURSOR_RUN)',
+            code += ['@GFX_CURSOR_RUN','0;JMP']
+        code += ['(GFX_CURSOR_RUN)',
             '@14086','D=M','@14089','A=M','M=D','D=M','@14086','D=D-M',
             '@GFX_CURSOR_TILE_FAILED','D;JNE','@14089','M=M+1',
             '@14090','MD=M-1','@GFX_CURSOR_RUN','D;JGT',

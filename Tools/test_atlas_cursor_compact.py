@@ -21,6 +21,7 @@ def run(rom,ret,cap,fail):
 def main():
     old,ret=image(False);new,ret2=image(True)
     assert len(new)<len(old)-500,(len(new),len(old))
+    assert len(new)<760,(len(new),"shared constant color stubs must save at least 127 additional words")
     cases=[(0xc016,-1),(0,-1),(0xc015,-1)]+[(0xc016,n) for n in range(128)]
     for cap,fail in cases:
         a=run(old,ret,cap,fail);b=run(new,ret2,cap,fail)

@@ -1007,3 +1007,9 @@ are validated through actual CPU RTL. Next solve resident ROM and
 RAM ownership (retain BASIC and GUI), connect real AtlasFS file
 identity and verified setup loading, then native color rendering and
 indent mutation events; no native editor integration claimed yet.
+
+M7-ROM2: combined resident margin increases from 689 to 1,342
+words while retaining BASIC/GUI/cursor/monitor. More compaction
+required for the 4,271-word native editor setup/lex/indent service
+and UI glue; next candidate: shared compact monitor mnemonic
+encoding/decode without changing its complete assembly dialect.

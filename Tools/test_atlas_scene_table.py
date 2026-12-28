@@ -14,6 +14,10 @@ def main():
     s=wrapper+(draw_asm(cmds,streamline=True) if a.legacy_red else draw_asm(cmds,table=True))+'\n'+'\n'.join((ROOT/"Software/os"/n).read_text() for n in ("graphics_native_glyph.asm","graphics_native_clip.asm","graphics_native_fill.asm"))
     labels=first_pass(s.splitlines());sym=labels.copy();new=[int(w,2) for w in second_pass(s.splitlines(),sym)];assert sym==labels
     assert len(new)<len(old)-900,(len(old),len(new),"scene table must reduce resident ROM")
+    if not a.legacy_red:
+        # New initialization must avoid one store instruction pair per zero.
+        assert "(GFX_TABLE_CLEAR)" in s and "(GFX_TABLE_CLEAR_DONE)" in s
+        if a.font.name=="FreeSans.ttf":assert len(new)<=4692,(len(new),"scene table bulk clear must save at least 450 reference words")
     x,t1=execute(old,lo);y,t2=execute(new,labels);pix=render(cmds);expected=[(pix[i]<<8)|pix[i+1] for i in range(0,len(pix),2)]
     assert y.ram[14050]==0 and x.writes==y.writes and [y.writes[A+i] for i in range(SPAN)]==expected
     # Rebuild from poisoned table on second entry, preserve original front.

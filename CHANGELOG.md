@@ -866,3 +866,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M7-EDIT-SETUP1: compile one editable JSON to ASE1 + six ASP1
   data profiles; native protected load, inactive-bank readback,
   atomic publication and active snapshot chain tested in isolation.
+
+- M7-ROM2: clear exact used static scene table once and emit only
+  nonzero fields; share seven cursor pixel-pair constant stubs.
+  Preserve graphics and cursor behavior, recover 653 ROM words.
