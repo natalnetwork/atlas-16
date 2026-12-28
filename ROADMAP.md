@@ -878,3 +878,15 @@ commit, old staging invalidated on ingress fence, no guessed
 retries, real owner handshake. No physical address/MMIO until
 trusted protected HPS bridge and unique boot token/independent
 peer proof are specified and verified.
+
+User-directed app/Editor priority: ATX3 executable reference and
+AtlasEdit dual-mode prototype verified. Next implement separate
+native Hack+ ATX3 event interpreter profile, maintaining original
+ATX1/2 byte-exact and strictly bounded app-private memory/event
+workspace, validated code before execution, state rollback on
+fault. Then genuine native TEXT/UI rendering and GUI window/
+widget services, integrate app launcher and compiler bindings.
+Existing combined ROM has only 1,517 free words; assess compact
+matcher/ROM layout or separate opt-in kernel before integration,
+do not silently change the existing physical profile. NE2000
+protected staging adapter remains separate pending work.

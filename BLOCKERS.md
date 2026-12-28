@@ -787,3 +787,12 @@ and sample MTBF, registered reset mask propagation still
 require hardware evidence. Candidate adds no reset exceptions.
 Source ingress atomicity, authorized HPS mapping, unique
 lifetime and independent real service retirement proof open.
+
+ATX3 interactive application contract currently host-reference
+only. Native Hack+ interpreter, loader/event scheduler, actual
+window/text services, bounded persistent document memory,
+AtlasFS write/save and language compiler emission remain open.
+Do not present browser reference as a native guest app or
+claim combined ROM integration. Existing ATX1/2 and desktop
+runtime remain intact. 32K ROM free budget 1,517 words requires
+a separate native design/compactness review.

@@ -2040,3 +2040,14 @@ candidate preflights owner/loss registers and prior exact
 collections; 22 synthetic calls, 14 bad selections rejected.
 Actual RTL regression unchanged; real STA and protected
 HPS ingress not yet provided.
+
+AtlasOS interactive app model/AtlasEdit (user priority):
+separate draft ATX3 host reference, TEXT/GUI/BOTH entry profiles,
+persistent private memory, event-scoped bounded execution and
+transactional UI publication. Actual 2,016-byte BOTH AtlasEdit
+bytecode uses shared model, 1,024-character editing, labels,
+text view and GUI action widgets; two one-mode alternatives.
+Python model and JS reference agree on 1,800 complete event
+frames/errors/private memories; browser proved mode switch keeps
+document/caret, editor and host TXT export work offline. Native
+Hack+ interpreter and AtlasFS save not implemented yet.

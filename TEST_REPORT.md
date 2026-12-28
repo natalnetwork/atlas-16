@@ -3619,3 +3619,16 @@ ten exact synchronization chains, four memories and zero SCC/latches.
   requests or JS errors. Buttons currently produce semantic
   events rather than applications. No physical timing, sound
   waveform, USB or network model. Generic Runtime 0.8 unchanged.
+
+### ATX3 interactive reference / AtlasEdit (28 Dec 2026)
+- Actual 2,016-byte BOTH editor image assembled using generic
+  memory LOAD/STORE and UI SYS; TEXT-only and GUI-only images.
+  Python validates manifests/all instructions, full-width bounds,
+  event/mode restrictions, 1024 chars and model rollback.
+- Independent JS reference compared 1,800 seeded events with exact
+  Python error, immutable frame and full 2048-word private memory.
+- Embedded actual ATX3 images in browser: same document/caret
+  after TEXT↔GUI switch, generic GUI widget action, editing,
+  enforced one-mode profiles, explicit PC TXT export. Offline,
+  no network or JS errors. Reference only, no native guest
+  interpreter, AtlasFS write or physical timing claim.
