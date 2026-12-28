@@ -1995,3 +1995,14 @@ Nine structural defects rejected; review-only TimeQuest
 candidate preflights all endpoints and three distinct clocks,
 22 synthetic constraint calls and nine bad cases rejected.
 No physical reset timing or actual STA yet.
+
+M6n2d7a independent HPS loss candidate: actual existing Qsys
+source routes hps_0.h2f_reset to DDR guard port_reset_active.
+Reviewed primary Cyclone V reset documentation; this is loss
+indication, not external peer drain/reset proof. Isolated NIC
+loss monitor captures asynchronous source reset across stopped
+clock, re-synchronizes it and registers combined service loss.
+147 checks, 29 episodes against actual supervisor; six
+behavioral and four structural defects rejected. Existing
+supervisor/admin/actual three-clock NIC and Qsys source tests
+pass. No board binding, generated reset ancestry or STA claim.

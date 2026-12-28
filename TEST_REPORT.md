@@ -3530,3 +3530,19 @@ Unmodified actual three-clock RTL regression passed again:
 1,585 keyed verdicts, 1,514 TX bytes, RX/FCS and full SRAM scan,
 306,119 privileged wire samples; 961 ordered bundled bits,
 ten exact synchronization chains, four memories and zero SCC/latches.
+
+### M6n2d7a — HPS reset loss indication (offline)
+- Source-only protected Qsys path hps_0.h2f_reset -> ddr_guard.reset_sink
+  -> port_reset_active checked; no direct reset export or board changes.
+- Icarus 12.0: 147 explicit assertions, 29 qualified loss episodes:
+  sub-period and halted-clock reset, held/reset reassertion, overlapping
+  service loss, real supervisor epoch increments, immutable STATUS reply,
+  stale proof rejection, OPEN refused until separate fresh proof.
+- Six behavior mutations and four generic structural mutations rejected.
+  Yosys 0.23: exact two asynchronous hold and two synchronous sample bits,
+  registered loss OR; no raw/first-stage bypass or combinational SCC.
+- Regression: supervisor 344 checks/14 mutants; admin CDC 4,238 checks/
+  9 mutants; actual three-clock 126,863 functional and 306,119 wire
+  correspondence samples; protected Qsys source test. No physical
+  proof, generated Qsys or STA. Existing RX-plan Icarus sensitivity
+  warning unchanged.

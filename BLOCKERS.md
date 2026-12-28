@@ -753,3 +753,12 @@ ordinary reset sink groups require separate physical review.
 No reset fanout exception applied. Genuine peer reset/loss
 source, durable admin ID and service-restart reconciliation,
 actual HPS/ETH0 still open.
+
+M6n2d7a HPS reset candidate is independent of NIC-generated
+reset at the Qsys source level; generated reset-controller
+ancestry, real assertion width/recovery/removal, ingress
+fencing during qualification latency remain open. HPS reset
+release cannot establish external peer retirement. Service
+loss indication still needs real trusted monitor and a
+separate peer-proof provider. Retained admin ID/reconciliation
+and physical HPS/ETH0 remain unimplemented.

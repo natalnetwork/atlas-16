@@ -840,3 +840,12 @@ book block for supervisor/admin CDC and three-clock evidence;
 then trusted physical peer loss/reset and admin service
 monotonic-ID/restart reconciliation contract, HPS adapter,
 post-fit timing/ETH0 acceptance.
+
+M6n2d7a candidate independent hardware loss monitor and source
+reset ancestry check passed offline. Next M6n2d7b: FPGA-resident
+trusted administration owner retaining monotonic IDs and one
+immutable pending command/result across HPS-only loss; formalize
+read-only restart reconciliation and acknowledge only a matching
+key. Keep proof input separate from loss and ordinary mailbox.
+Physical protected register ingress, real external service
+isolation/retirement evidence, target CDC/STA still open.
