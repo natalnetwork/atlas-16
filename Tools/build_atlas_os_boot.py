@@ -32,7 +32,37 @@ def expected_screen():
 def literal(value):
     return [f"@{value}", "D=A"] if value < 32768 else [f"@{65535-value}", "D=!A"]
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False):
+def compact_banner_asm(words):
+    """Cold-start-only offset/value table. Same checked writes and order."""
+    fields=[];count=0
+    for offset,value in enumerate(words):
+        if not value:continue
+        if offset>=4096:raise ValueError("banner must fit in bank 0")
+        fields.extend((offset,value));count+=1
+    if not count or len(fields)>224:raise ValueError("banner table exceeds cleared bootstrap workspace")
+    groups={}
+    for addr,value in enumerate(fields,32):groups.setdefault(value,[]).append(addr)
+    commands=["// Cold-start exclusive banner table, no persistent RAM ABI."]
+    for value,addresses in groups.items():
+        commands.extend(literal(value))
+        for addr in addresses:commands.extend((f"@{addr}","M=D"))
+    commands.extend(["@32","D=A","@R10","M=D",f"@{count}","D=A","@R14","M=D","(BANNER_TABLE_NEXT)",
+                     "@R10","A=M","D=M","@R12","D=D+M","@R13","M=D",
+                     "@R10","M=M+1","A=M","D=M","@R11","M=D",
+                     "@R13","A=M","M=D","D=M","@R11","D=D-M","@BANNER_TABLE_FAIL","D;JNE",
+                     "@R10","M=M+1","@R14","MD=M-1","@BANNER_TABLE_NEXT","D;JGT",
+                     "@BANNER_TABLE_CLEAR","0;JMP","(BANNER_TABLE_FAIL)","@R14","M=1",
+                     # Table lives in already-cleared cold workspace only.
+                     # Restore it to zero on success or banner readback fault.
+                     "(BANNER_TABLE_CLEAR)","@32","D=A","@R10","M=D","(BANNER_TABLE_ZERO)",
+                     "@R10","A=M","M=0","@R10","MD=M+1",f"@{32+len(fields)}","D=D-A","@BANNER_TABLE_ZERO","D;JLT",
+                     "@R10","M=0","@R11","M=0","@R14","D=M","M=0","@FAIL","D;JNE"])
+    return commands
+
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False):
+    if native_basic:
+        if app_gui:banner_compact=True;scene_table=True;match_compact=True
+        display720=True;shell_compact=True
     if app_gui:
         if desktop_font is None or not desktop_pointer:raise ValueError('native app GUI requires desktop font and pointer')
         app_text=True
@@ -41,6 +71,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
     if monitor_symbols:monitor=True
     if monitor:text854=True
     if sound_test:graphics_api=True
+    if scene_table and desktop_font is None:raise ValueError("scene table requires --desktop-font")
     if scene_compact and desktop_font is None:raise ValueError('compact scene requires --desktop-font')
     if desktop_compact and desktop_font is None:raise ValueError("compact desktop requires --desktop-font")
     if cursor_compact and not desktop_cursor:raise ValueError('compact cursor requires --desktop-cursor')
@@ -75,6 +106,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                          *literal(value), "@R11", "M=D", "@R13", "A=M", "M=D",
                          "D=M", "@R11", "D=D-M", "@FAIL", "D;JNE"])
     commands += ["@R11", "M=0"]
+    if banner_compact:commands=compact_banner_asm(words)
     source = (ROOT / "Software/os/boot.asm.in").read_text().replace("{{BANNER_ASM}}", "\n".join(commands))
     if graphics_api:
         source=source.replace("(BANNER)\n","(BANNER)\n@GFX_BOOT_DONE\nD=A\n@13745\nM=D\n@GFX_NATIVE_INIT\n0;JMP\n(GFX_BOOT_DONE)\n",1)
@@ -157,6 +189,18 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         if text854:source += "\n"+(ROOT/"Software/os/text854.asm").read_text()
     if shell:
         matcher=[]
+        if match_compact:
+            # Fold a private bounded copy once. Original shell text remains
+            # untouched for filenames and monitor operands.
+            matcher += """@157 D=M @24 D=D-A @SHELL_TOO_LONG D;JGT
+@185 M=0 @4708 D=A @159 M=D
+(SHELL_FOLD_NEXT) @185 D=M @157 D=D-M @SHELL_FOLD_DONE D;JEQ
+@185 D=M @160 A=D+A D=M @186 M=D
+@97 D=D-A @SHELL_FOLD_KEEP D;JLT @25 D=D-A @SHELL_FOLD_KEEP D;JGT
+@186 D=M @32 D=D-A @SHELL_FOLD_STORE 0;JMP
+(SHELL_FOLD_KEEP) @186 D=M
+(SHELL_FOLD_STORE) @159 A=M M=D @159 M=M+1 @185 M=M+1 @SHELL_FOLD_NEXT 0;JMP
+(SHELL_FOLD_DONE)""".split()
         commands=(("HELP","VERSION","MOUNT","DIR","MORE") if shell_dir else ("HELP","VERSION","MOUNT") if shell_fs else ("HELP","VERSION"))
         mode_commands=(("MODE","MODE"),("MODE TEXT","MODE_TEXT"),("MODE GRAPHICS","MODE_GRAPHICS")) if display720 else ()
         if desktop_font is not None:mode_commands+=(("DESKTOP","DESKTOP"),)
@@ -166,24 +210,30 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             matcher += ["@157","D=M",f"@{len(command)}","D=D-A",f"@{fail}","D;JNE"]
             for i,ch in enumerate(command):
                 ok=f"SHELL_{label}_CHAR_{i}"
-                matcher += [f"@{160+i}","D=M",f"@{ord(ch)}","D=D-A",f"@{ok}","D;JEQ",
-                            f"@{160+i}","D=M",f"@{ord(ch.lower())}","D=D-A",f"@{fail}","D;JNE",f"({ok})"]
+                if match_compact:
+                    matcher += [f"@{4708+i}","D=M",f"@{ord(ch)}","D=D-A",f"@{fail}","D;JNE"]
+                else:
+                    matcher += [f"@{160+i}","D=M",f"@{ord(ch)}","D=D-A",f"@{ok}","D;JEQ",
+                                f"@{160+i}","D=M",f"@{ord(ch.lower())}","D=D-A",f"@{fail}","D;JNE",f"({ok})"]
             matcher += [f"@SHELL_{label}","0;JMP",f"({fail})"]
         if shell_fs:
-            for verb in (("TYPE","RUNGUI","RUN","FONT") if app_gui else ("TYPE","RUN") if shell_run else ("TYPE",)):
+            for verb in (("TYPE","RUNGUI","RUN","FONT","BASIC") if app_gui and native_basic else ("TYPE","RUNGUI","RUN","FONT") if app_gui else ("TYPE","RUN","BASIC") if native_basic else ("TYPE","RUN") if shell_run else ("TYPE",)):
                 n=len(verb)
                 matcher += ["@157","D=M",f"@{n}","D=D-A",f"@SHELL_NOT_{verb}","D;JLT"]
                 for i,ch in enumerate(verb):
                     ok=f"SHELL_{verb}_CHAR_{i}"
-                    matcher += [f"@{160+i}","D=M",f"@{ord(ch)}","D=D-A",f"@{ok}","D;JEQ",
-                                f"@{160+i}","D=M",f"@{ord(ch.lower())}","D=D-A",f"@SHELL_NOT_{verb}","D;JNE",f"({ok})"]
+                    if match_compact:
+                        matcher += [f"@{4708+i}","D=M",f"@{ord(ch)}","D=D-A",f"@SHELL_NOT_{verb}","D;JNE"]
+                    else:
+                        matcher += [f"@{160+i}","D=M",f"@{ord(ch)}","D=D-A",f"@{ok}","D;JEQ",
+                                    f"@{160+i}","D=M",f"@{ord(ch.lower())}","D=D-A",f"@SHELL_NOT_{verb}","D;JNE",f"({ok})"]
                 matcher += ["@157","D=M",f"@{n+1}","D=D-A",f"@SHELL_{verb}_USAGE","D;JLE",
                             "@157","D=M",f"@{n+17}","D=D-A",f"@SHELL_{verb}_USAGE","D;JGT",
                             f"@{160+n}","D=M","@32","D=D-A",f"@SHELL_{verb}_USAGE","D;JNE",
                             f"@SHELL_{verb}","0;JMP",f"(SHELL_NOT_{verb})"]
         if monitor:
             from atlas_monitor_asm import monitor_asm,monitor_matchers,monitor_shell_asm
-            matcher += monitor_matchers(monitor_symbols,monitor_import)
+            matcher += monitor_matchers(monitor_symbols,monitor_import,folded_base=4708 if match_compact else None)
         queue_limit=41 if shell_run else 40 if shell_fs else 32
         def responses(entries):
             result=[]
@@ -207,7 +257,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                         result += [f"@{ord(ch)}","D=A",f"@{192+j}","M=D"]
                     result += [f"@{192+len(response)}","M=0","@SHELL_START_OUTPUT","0;JMP"]
             return "\n".join(result)
-        response_code=responses((("HELP",1,"MOUNT DIR RUN RUNGUI FONT MODE" if app_gui else "MOUNT DIR TYPE RUN MODE DESKTOP" if desktop_font is not None else "MOUNT TYPE DIR MORE RUN MODE" if display720 else "VERSION MOUNT TYPE DIR MORE RUN" if shell_run else "VERSION MOUNT TYPE DIR MORE" if shell_dir else "HELP VERSION MOUNT TYPE" if shell_fs else "HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
+        response_code=responses((("HELP",1,"MOUNT DIR RUN RUNGUI BASIC FONT" if native_basic and app_gui else "MOUNT DIR TYPE RUN BASIC MODE" if native_basic else "MOUNT DIR RUN RUNGUI FONT MODE" if app_gui else "MOUNT DIR TYPE RUN MODE DESKTOP" if desktop_font is not None else "MOUNT TYPE DIR MORE RUN MODE" if display720 else "VERSION MOUNT TYPE DIR MORE RUN" if shell_run else "VERSION MOUNT TYPE DIR MORE" if shell_dir else "HELP VERSION MOUNT TYPE" if shell_fs else "HELP VERSION"),("VERSION",2,"ATLAS OS 0.1"),
             ("UNKNOWN",3,"UNKNOWN COMMAND"),("TOO_LONG",4,"LINE TOO LONG"),("EMPTY",5,"")))
         fs_dispatch=[]
         if shell_fs:
@@ -236,6 +286,9 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             fs_dispatch += ["@155","D=M","@16","D=D-A","@SHELL_APP_MODE_WAIT","D;JEQ"]
             response_code += "\n"+responses((("FONT_OK",70,"FONT LOADED"),("FONT_ERROR",71,"FONT ERROR"),
                 ("FONT_REQUIRED",72,"LOAD FONT FIRST"),("FONT_USAGE",11,"FONT NAME"),("RUNGUI_USAGE",11,"RUNGUI NAME")))
+        if native_basic:
+            fs_dispatch += ["@155","D=M","@17","D=D-A","@SHELL_BASIC_STREAM","D;JEQ"]
+            response_code += "\n"+responses((("BASIC_USAGE_TEXT",11,"BASIC NAME"),("BASIC_MODE",75,"BASIC NEEDS TEXT")))
         if sound_test:
             fs_dispatch += ["@155","D=M","@11","D=D-A","@SHELL_BEEP_WAIT","D;JEQ"]
             response_code += "\n"+responses((("BEEP_OK",49,"SOUND TEST DONE"),("BEEP_BUSY",50,"SOUND BUSY"),("BEEP_TIMEOUT",51,"SOUND TIMEOUT")))
@@ -365,6 +418,10 @@ D;JNE
                 dispatch="@9664\nD=M\n@2\nD=D-A\n@SHELL_FONT_READ\nD;JEQ\n"+dispatch
                 dispatch=dispatch.replace("(SHELL_RUN_LEGACY)\n","(SHELL_RUN_LEGACY)\n@9664\nD=M\n@3\nD=D-A\n@SHELL_APP_ERROR\nD;JEQ\n",1)
             run_source=run_source.replace(anchor,anchor+dispatch,1)
+        if native_basic:
+            anchor="(SHELL_RUN_START)\n"
+            assert run_source.count(anchor)==1
+            run_source=run_source.replace(anchor,anchor+"@9664\nD=M\n@4\nD=D-A\n@SHELL_BASIC_START\nD;JEQ\n",1)
         if graphics_api:
             old="(SHELL_RUN_RETURN)\n"
             if run_source.count(old)!=1:raise ValueError("graphics shell return anchor drift")
@@ -404,7 +461,7 @@ D;JNE
                         input_source=input_hook(input_source)
                     source += "\n"+input_source+"\n"+(ROOT/"Software/os/desktop_mouse_sample.asm").read_text()+"\n"+pointer_shell
                 source += "\n"+desktop_source
-                source += "\n"+draw_asm(desktop_scene,compact=desktop_compact,streamline=scene_compact)
+                source += "\n"+draw_asm(desktop_scene,compact=desktop_compact,streamline=scene_compact,table=scene_table)
                 raster720(render(desktop_scene)).save(output/"Atlas16-Desktop-Shell-Reference-720p.png")
         elif api:
             from atlas_api_rom import enable_api
@@ -420,6 +477,9 @@ D;JNE
                 source += "\n"+(ROOT/"Software/os"/name).read_text()
             source += "\n"+gui_shell(cursor=desktop_cursor)
         else:source += "\n"+(ROOT/"Software/os/shell_atx3_text.asm").read_text()
+    if native_basic:
+        for name in ("shell_native_basic.asm","native_basic_control.asm","native_basic_condition.asm","native_basic_line.asm","native_basic_expr.asm"):
+            source += "\n"+(ROOT/"Software/os"/name).read_text()
     lines = source.splitlines()
     symbols = first_pass(lines)
     before = dict(symbols)
@@ -465,5 +525,9 @@ if __name__ == "__main__":
     cli.add_argument("--monitor-import",action="store_true",help="EXPERIMENTAL validated PUTHEX staging; implies --monitor-symbols")
     cli.add_argument("--app-text",action="store_true",help="EXPERIMENTAL native ATX3 TEXT shell lifecycle")
     cli.add_argument("--app-gui",action="store_true",help="EXPERIMENTAL native ATX3 GUI, FONT, RUNGUI and F1 mode switch")
+    cli.add_argument("--native-basic",action="store_true",help="EXPERIMENTAL source BASIC file command in TEXT profile")
+    cli.add_argument("--banner-compact",action="store_true",help="EXPERIMENTAL ROM-owned checked cold banner table")
+    cli.add_argument("--scene-table",action="store_true",help="EXPERIMENTAL compact ROM-owned static desktop scene table")
+    cli.add_argument("--match-compact",action="store_true",help="EXPERIMENTAL folded bounded command matcher")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui,native_basic=args.native_basic,banner_compact=args.banner_compact,scene_table=args.scene_table,match_compact=args.match_compact), sort_keys=True))

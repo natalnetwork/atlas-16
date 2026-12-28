@@ -3832,3 +3832,54 @@ randoms, all six comparisons, arithmetic truth, invalid/chained
 conditions, prefixed source start). Expression source length restored
 on every exit. 841 words including expression routine and trampoline.
 Not yet linked into BASIC IF/WHILE statements or full ROM.
+
+M5-APP3d original 31,468-word actual native GUI app shell RTL PASS:
+55,680,602 checks, two frames / 409,920 framebuffer word comparisons,
+636 restore checks, 16 sectors, 10,779 app reads, 5,971 app writes,
+416 timer IRQs, 11,266,068 retires, seven commits. Actual AFN1
+resource, button interaction and ESC restoration. Synthetic guarded
+DDR, not physical board. Original profile, not new union.
+
+M8-BASIC-NATIVE2 test_atlas_native_basic_control.py --rtl: 105
+programs, 2,222,980 retires, 481,679 guarded reads, 210,946 writes,
+7,049 index words. Old runner RED rejected IF; actual Hack code
+prevalidates structure, strict execution budget and no partial
+published output. Compact 7-word index does not overlap console.
+test_atlas_native_basic_shell.py and --union: 17 each, 1,793,952
+and 1,803,104 Hack instructions; signed decimal output, mode gates,
+checksum rejection, source numeric/legacy ATX/native TEXT app.
+Full TEXT native BASIC top RTL fixture launched, pending.
+test_atlas_scene_table.py: actual assembled renderer, 220 draws,
+6,390 -> 5,142 words including drivers (1,248 saved), 204,960
+exact words each A/B, three error paths, 1,717,593/1,755,883/
+1,751,099 instructions, raster SHA256
+fecf1a97ad40c36e8f337136ea868a2c713ccd1b55e09a381be3acb121c527f6.
+test_atlas_boot_table.py: 1,485 -> 688 words (-797), identical
+screen fixture; test_atlas_os_boot.py --banner-compact actual RTL
+75,254 checks, both modes and injected failure. A first experiment
+violated untouched application RAM; corrected by table in cold
+workspace 32..179, cleared before ready, test then PASS.
+test_atlas_shell_match_compact.py: 354 dispatch comparisons,
+31468 -> 30744 in original GUI build (-724), original input intact.
+New GUI+BASIC union 32079 words SHA256
+9d20f2c0b09c8e23e5d909706b49ce9fb12b55d48de74848c118be2160d17044,
+32768-32079=689 words available. Existing old TEXT/GUI
+oracles PASS 18/19 cases, GUI image hash unchanged.
+Offline full union browser: BASIC COUNT.BAS outputs 0,1,2,30,4 and
+42; BAD.BAS error 4 line 2 with no partial output. MOUNT/FONT,
+native exact GUI/TEXT frames, button and keyboard, editor/F1/ESC,
+legacy RUN; no page errors, network or unmodeled I/O.
+Offline union desktop test also PASS pixel-exact 1280x720 raster,
+full-screen, cursor and Disk selection, drag cancellation, real X/ESC,
+SDK LOOPDEMO/NUMDEMO/JACK. Extracted SDK 0.5 all 61 entry digests
+verified; own BASIC source and separately compiled 62-instruction
+BOTH app contained in same custom image, source returns 7 and
+prints 0/2/4, FONT/RUNGUI/F1/ESC, BEEP/monitor logical tests,
+no overwrite/external traffic or unmodeled I/O. Consolidated package
+SHA256 cce6a6bd46d8f257bbe3c3b23a1e2e7d704632c39e7c4a24e34c0bdd3c489a56.
+Technical PDF 265 pages / 297 bookmarks / 523 links / 97 rendered
+Mermaid diagrams, new §§17.12.4–6 with actual source screen and
+reproducible sample. No personal preface update.
+Exact TEXT profile full top fixture running, actual MOUNT observed.
+New exact union full top fixture (--native-basic --gui) launched
+against 32079-word ROM, checks pending; not hardware acceptance.

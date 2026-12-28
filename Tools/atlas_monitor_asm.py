@@ -103,7 +103,7 @@ def monitor_asm():
     label("MON_DIS_BAD");emit("@14120 M=0 @14111 M=0 @14112 A=M 0;JMP")
     return "\n".join(a)+"\n"
 
-def monitor_matchers(symbols=False,hex_import=False):
+def monitor_matchers(symbols=False,hex_import=False,folded_base=None):
     """Only exact command or space-delimited argument; command case folded."""
     a=[]
     for verb in ("ASM","DISASM","PUT","LIST","MONLEN","MONCLR","MONITOR","LEN","CLR")+(("LABEL",) if symbols else ())+(("PUTHEX",) if hex_import else ()):
@@ -111,8 +111,11 @@ def monitor_matchers(symbols=False,hex_import=False):
         a += ["@157","D=M",f"@{n}","D=D-A",f"@{fail}","D;JLT"]
         for i,c in enumerate(verb):
             ok=f"SHELL_MON_{verb}_{i}"
-            a += [f"@{160+i}","D=M",f"@{ord(c)}","D=D-A",f"@{ok}","D;JEQ",
-                  f"@{160+i}","D=M",f"@{ord(c.lower())}","D=D-A",f"@{fail}","D;JNE",f"({ok})"]
+            if folded_base is not None:
+                a += [f"@{folded_base+i}","D=M",f"@{ord(c)}","D=D-A",f"@{fail}","D;JNE"]
+            else:
+                a += [f"@{160+i}","D=M",f"@{ord(c)}","D=D-A",f"@{ok}","D;JEQ",
+                      f"@{160+i}","D=M",f"@{ord(c.lower())}","D=D-A",f"@{fail}","D;JNE",f"({ok})"]
         if verb in ("MONLEN","MONCLR","MONITOR","LEN","CLR"):
             a += ["@157","D=M",f"@{n}","D=D-A",f"@SHELL_MON_{dict(LEN='MONLEN',CLR='MONCLR').get(verb,verb)}","D;JEQ",f"@{fail}","0;JMP"]
         else:a += ["@157","D=M",f"@{n}","D=D-A","@SHELL_MON_USAGE","D;JEQ"]

@@ -13,7 +13,7 @@ from test_atx3_gui_render import raster
 from atlas_graphics_font import import_font
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("html",type=Path);p.add_argument("--chromium",required=True,type=Path);p.add_argument("--font",required=True,type=Path);p.add_argument("--screenshots",type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("html",type=Path);p.add_argument("--chromium",required=True,type=Path);p.add_argument("--font",required=True,type=Path);p.add_argument("--screenshots",type=Path);p.add_argument("--native-basic",action="store_true");a=p.parse_args()
     f=import_font(a.font,size=14,codepoints=range(32,127))
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=str(a.chromium.resolve()),args=["--no-sandbox"])
@@ -59,7 +59,20 @@ def main():
             page.wait_for_function("old=>cpu.mem[187]===old+1&&cpu.mem[155]===1&&cpu.mem[188]===69&&!cpu.graphics&&!cpu.textPending&&!cpu.mem[13619]",arg=old,timeout=60000)
             txt=page.evaluate("Array.from({length:34},(_,i)=>String.fromCharCode(...cpu.textFront.slice(i*106,(i+1)*106).map(w=>w&255)))")
             assert any("APP CLOSED" in r for r in txt)
-        command("MOUNT",6);command("FONT ATLAS.FNT",70)
+        command("MOUNT",6)
+        if a.native_basic:
+            row=page.evaluate("cpu.mem[13605]")
+            command("BASIC COUNT.BAS",73)
+            assert page.evaluate("Array.from(cpu.mem.slice(9990,9994))")==[1,42,5,0]
+            text=page.evaluate("Array.from({length:34},(_,i)=>String.fromCharCode(...cpu.textFront.slice(i*106,(i+1)*106).map(w=>w&255)))")
+            assert [r.rstrip() for r in text[row+1:row+8]]==["0","1","2","30","4","BASIC OK 42","ATLAS>"],text[row:row+8]
+            capture("Native-BASIC-source")
+            row=page.evaluate("cpu.mem[13605]")
+            command("BASIC BAD.BAS",74)
+            assert page.evaluate("Array.from(cpu.mem.slice(9990,9994))")==[4,0,0,2]
+            text=page.evaluate("Array.from({length:34},(_,i)=>String.fromCharCode(...cpu.textFront.slice(i*106,(i+1)*106).map(w=>w&255)))")
+            assert [r.rstrip() for r in text[row+1:row+3]]==["BASIC ERROR 4 LINE 2","ATLAS>"]
+        command("FONT ATLAS.FNT",70)
         app=AppMachine(compile_app(COUNTER),GUI);send("RUNGUI COUNTER.ATX");pixels(app);capture("Native-BASIC-GUI")
         click(40,45);app.action(1);pixels(app)
         click(120,45);app.action(2);pixels(app)

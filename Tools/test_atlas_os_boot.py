@@ -13,7 +13,7 @@ from atlasfs_shell_dir_fixture import write_shell_dir_fixture
 from atlasfs_shell_run_fixture import write_shell_run_fixture
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument("--services",action="store_true");cli.add_argument("--storage",action="store_true");cli.add_argument("--filesystem",action="store_true");cli.add_argument("--directory",action="store_true");cli.add_argument("--lookup",action="store_true");cli.add_argument("--file-read",action="store_true");cli.add_argument("--console",action="store_true");cli.add_argument("--shell",action="store_true");cli.add_argument("--shell-fs",action="store_true");cli.add_argument("--shell-dir",action="store_true");cli.add_argument("--shell-run",action="store_true");args=cli.parse_args();args.shell_dir=args.shell_dir or args.shell_run
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument("--services",action="store_true");cli.add_argument("--storage",action="store_true");cli.add_argument("--filesystem",action="store_true");cli.add_argument("--directory",action="store_true");cli.add_argument("--lookup",action="store_true");cli.add_argument("--file-read",action="store_true");cli.add_argument("--console",action="store_true");cli.add_argument("--shell",action="store_true");cli.add_argument("--shell-fs",action="store_true");cli.add_argument("--shell-dir",action="store_true");cli.add_argument("--shell-run",action="store_true");cli.add_argument("--banner-compact",action="store_true");args=cli.parse_args();args.shell_dir=args.shell_dir or args.shell_run
     hw=ROOT/'Hardware';tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl'
     if (tool/'bin/iverilog').is_file():
         iverilog=[str(tool/'bin/iverilog'),'-B',str(lib)]
@@ -23,7 +23,7 @@ def main():
             raise SystemExit('Install Icarus Verilog (iverilog and vvp) first.')
         iverilog=['iverilog'];vvp=['vvp']
     with tempfile.TemporaryDirectory() as d:
-        d=Path(d);result=build_boot(d, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir,shell_run=args.shell_run)
+        d=Path(d);result=build_boot(d, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir,shell_run=args.shell_run,banner_compact=args.banner_compact)
         assert result['rom_words']<32768 and result['banner_nonzero_words']>0
         source=sorted(x for x in hw.glob('*.sv') if not x.name.startswith('tb_'))
         exe=d/'boot.vvp'

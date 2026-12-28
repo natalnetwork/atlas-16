@@ -114,3 +114,77 @@ Hack CPU 1,813 cases, 2,725,811 retires, 563,839 guarded reads,
 random pairs, signed-edge cross-product, arithmetic truth, malformed
 conditions, prefixed source ranges. 841 ROM words including expression
 routine and trampoline.
+
+## 0.2 structured program and unified shell candidate
+
+native_basic_control.asm builds an exclusive line index **before**
+executing source. It supports the earlier numeric statements plus
+IF condition THEN / ELSE / ENDIF; WHILE condition / WEND.
+Conditions are the previously documented expression or signed
+comparison. Keyword boundaries are exact, horizontal whitespace and
+ASCII case fold accepted. IF/WHILE require nonempty condition; THEN final
+token. ELSE/ENDIF/WEND must be standalone. Maximum block depth 32.
+Pre-pass validates ASCII, line boundaries and complete nested block
+structure including after EXIT or in skipped blocks. Normal statement
+syntax and arithmetic in nonexecuted branches are not evaluated.
+False IF jumps to ELSE body or after ENDIF; reached ELSE jumps after
+ENDIF; false WHILE jumps after WEND; WEND jumps to WHILE condition.
+Caller supplies reachable-line budget 1..8192, every reached ordinary,
+control or blank line consumes one. Status 7 indicates budget exhausted,
+diagnostic current line and zero result/output count. EXIT immediately
+stops execution after successful structural prepass. Bounded nested
+loops, no dynamic native code or device access.
+
+The earlier isolated numeric program entry is preserved. New structured
+entry BASIC_CONTROL uses the same 4480..4485 result ABI, 4600 read-only
+budget, 4601..4640 scratch, 4641..4672 structural stack. Compact 7-word
+records at 8192..9983: source offset, length, kind (0 ordinary,
+1 IF, 2 ELSE, 3 ENDIF, 4 WHILE, 5 WEND), condition start, condition
+end-exclusive, target record pointer, diagnostic line. Targets patched
+only by pre-pass, never by BASIC source addresses. The record region
+stays below native console shadow 10000. 105 programs, 2,222,980 actual
+Hack CPU RTL retires, 481,679 guarded reads, 210,946 writes, 7,049
+index word comparisons against independent structural oracle.
+
+### Native BASIC shell and shared ROM profile
+
+BASIC NAME.BAS is a TEXT-mode command, verified AtlasFS read path
+and 2048-byte unpack limit. No explicit PC compilation needed for
+this numeric dialect. Guest unpacks little-endian file bytes from
+4096..6143 into 6144..8191 before the interpreter reuses packed
+file/ATX work area. No filesystem operation during execution,
+timer IRQ only touches private HAL words. Fixed 2048 reached-line
+budget for shell. No partial output on error; signed decimal
+formatter produces -32768..32767. BASIC OK <return> or
+BASIC ERROR <status> LINE <1-based line> followed by prompt.
+Outside TEXT or busy mode: BASIC NEEDS TEXT. File errors use
+existing MOUNT/READ errors, no interpreter result.
+
+Native shell status publication 9990..9993 (status, return, count,
+error line) is disjoint from file staging, index and text shadow.
+Cleared at each valid BASIC/usage command; set only after actual
+interpreter returns. Core 4482..4485 may contain staged file bytes
+before execution and is not public shell status. Source staging and
+ATX work are exclusive foreground; subsequent RUN initializes
+its own state. Shell scratch 4673..4707; state17 cooperative
+console output. No change to physical address map or application
+ATX3 ABI. Program source is read-only throughout execution.
+
+Build profile --native-basic with compact TEXT apps: 31,832 ROM
+words. Union with --app-gui selects compact checked cold banner,
+static desktop scene and bounded folded shell matchers; 32,079 words,
+689 spare (FreeSans Regular 14 px test font). Shared GUI widgets
+remain ROM-resident; desktop tables reinitialized only during DESKTOP,
+folded command copy leaves original input unchanged. The GUI/TEXT
+ATX3 crosscompiler continues to work, but the native numeric source
+interpreter cannot yet create or run APP/ON/DRAW source directly.
+Further language expansion, editing in guest, source compiler and
+SD writes remain open. No claim of full GFA BASIC.
+
+Linked shell oracles: 17 cases each TEXT and unified, 1,793,952 and
+1,803,104 actual Hack instructions, repeated native BASIC/RUN/native
+TEXT app, real AtlasFS checksum and corrupt file rejection, signed
+numeric output, mode gates, budget. Offline unified full ROM browser
+tested BASIC COUNT.BAS and BAD.BAS followed by native GUI/TEXT
+applications; direct source and app events do not overlap.
+Full physical FPGA/timing acceptance remains open.

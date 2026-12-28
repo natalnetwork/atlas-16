@@ -4,13 +4,14 @@ import argparse,base64,json,re,tempfile,hashlib,html
 from pathlib import Path
 from build_plus import ROOT,build_boot
 
-def build(font,output,sdk_image=None,font_license=None,apps=False):
+def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=False):
+    if native_basic and not apps:raise ValueError("unified native BASIC runtime requires apps")
     here=Path(__file__).parent
     template=(here/"Atlas-16-OS-Runtime-0.8-Exchange.html").read_text()
     with tempfile.TemporaryDirectory() as td:
         build_boot(td,desktop_font=font,desktop_pointer=True,desktop_cursor=True,
                    desktop_compact=True,sound_test=True,monitor_import=True,
-                   cursor_compact=apps,scene_compact=apps,shell_compact=apps,app_gui=apps)
+                   cursor_compact=apps,scene_compact=apps,shell_compact=apps,app_gui=apps,native_basic=native_basic)
         rom=(Path(td)/"atlas_boot.hex").read_bytes()
         words=[int(line,16) for line in rom.splitlines()]
         reference=(Path(td)/"Atlas16-Desktop-Shell-Reference-720p.png").read_bytes()
@@ -102,8 +103,15 @@ reset();requestAnimationFrame(frame);''')
         assert template.count(old)==1
         template=template.replace(old,old+'$("appEvent").textContent=appActive()?"ATX3 · "+cpu.mem[2804]:"—";',1)
         template=template.replace('value="500000"','value="1000000"').replace('max="500000"','max="2000000"')
+    if native_basic:
+        if not {"COUNT.BAS","BAD.BAS"}<=names:raise ValueError("native BASIC source missing from disk")
+        template=template.replace("AtlasOS Native App Runtime 0.10 Preview","AtlasOS Native App Runtime 0.11 Preview")
+        template=template.replace("APPS04","APPS05")
+        template=template.replace("App-Test: Start → MOUNT → FONT ATLAS.FNT → RUNGUI COUNTER.ATX.","Programmieren: Start → MOUNT → BASIC COUNT.BAS (Quelltext direkt im Atlas). Danach FONT ATLAS.FNT → RUNGUI COUNTER.ATX.")
+        template=template.replace("MOUNT\nFONT ATLAS.FNT\nRUNGUI COUNTER.ATX","MOUNT\nBASIC COUNT.BAS\nBASIC BAD.BAS\nFONT ATLAS.FNT\nRUNGUI COUNTER.ATX")
+        template=template.replace("RUN und RUNGUI starten tatsächliche ATX3-Gastprogramme.","BASIC NAME.BAS interpretiert die begrenzte numerische Quelltextsprache mit WHILE und IF in der Gast-ROM. RUN und RUNGUI starten tatsächliche ATX3-Gastprogramme.")
     output.write_text(template)
     output.with_suffix(".reference.png").write_bytes(reference)
     print("ROM words",len(words),"SHA256",hashlib.sha256(rom).hexdigest())
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps)
+    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("--native-basic",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps,a.native_basic)

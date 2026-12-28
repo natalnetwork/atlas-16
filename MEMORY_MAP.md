@@ -562,3 +562,15 @@ and 6144–8191; these addresses overlap current OS data staging and
 are not reserved in the combined ROM. See the isolated exact ABI
 in `Spec/atlas_basic_native_01.md`. Relocate or use an exclusive
 phase/banked placement before normal runtime integration.
+
+M8-BASIC-NATIVE2: optional combined foreground BASIC ownership:
+4096..6143 verified file/line/scratch (packed file expanded first),
+6144..8191 immutable ASCII source, 8192..9983 compact line index,
+4641..4672 structural stack, 4673..4707 shell decimal/unpack scratch,
+9990..9993 published BASIC result metadata. All are reused ATX
+workspace except metadata, no app simultaneously active; console
+shadow 10000..13603 never overwritten. Static DESKTOP reinitializes
+its table in 4096..6143 in exclusive phase; folded matcher copy
+4708..4731 during shell dispatch. Compact cold banner uses already
+cleared workspace 32..179 and zeroes it before ready. No physical
+map allocation or live access.

@@ -859,3 +859,11 @@ core tested in actual CPU RTL. No full control flow, strings, editor
 or native file/console integration yet. ROM footprint 1175 routine
 words plus trampoline; isolated RAM overlaps file staging. Need
 ownership/placement and combined ROM fit before release.
+
+Original GUI profile actual full RTL complete. New union with native
+BASIC fits logical 32K instruction ROM, 689-word margin; no new
+Quartus fit/physical acceptance. Future language growth needs
+further compaction or a deliberate architecture extension, not
+silent feature removal. Native numeric BASIC lacks strings, long
+names, FOR, native app source compilation, native editor language
+services and guest file writes. Full new TEXT/GUI top proof pending.

@@ -846,3 +846,10 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   expression, line and program runner; tests and precise language
   contract. First on-target execution of source without PC compile,
   not yet integrated into AtlasOS. Expanded teaching section 17.12.
+
+- M5-APP3d actual full GUI app/OS RTL PASS 55,680,602 checks.
+- M8-BASIC-NATIVE2 native structured numeric source, verified BASIC
+  filename shell command, signed decimal and strict errors.
+- ROM-owned compact banner/desktop scene/folded command matchers
+  fit unified GUI + BASIC profile (32,079 words); offline browser
+  source and GUI application tests, full new system RTL/FPGA pending.

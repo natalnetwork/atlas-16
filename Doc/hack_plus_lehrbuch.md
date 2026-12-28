@@ -9812,6 +9812,165 @@ App-Crosscompiler behält seinen größeren, dokumentierten
 Sprachumfang und bleibt für TEXT/GUI/BOTH-Anwendungen nutzbar.
 
 
+
+### 17.12.4 Strukturierte Programme: Schleifen und Bedingungen
+
+Die erste isolierte Interpreterstufe ist inzwischen um
+strukturierte Anweisungen erweitert worden. Der Atlas benötigt
+nichts anderes als den Quelltext. Wir beginnen mit einem
+Zähler, der für den Sonderfall 3 das Zehnfache ausgibt:
+
+```basic
+REM COUNT.BAS
+LET A = 0
+WHILE A < 5
+  IF A = 3 THEN
+    PRINT A * 10
+  ELSE
+    PRINT A
+  ENDIF
+  A = A + 1
+WEND
+EXIT 42
+```
+
+Der Ablauf erzeugt die Zahlen 0, 1, 2, 30, 4 und liefert 42
+als Rückgabewert. Das Schlüsselwort LET ist bei einer
+Zuweisung optional. Der Interpreter unterstützt die Vergleiche
+=, <>, <, <=, > und >= sowie einen alleinstehenden
+arithmetischen Ausdruck als Bedingung (0 bedeutet falsch,
+jeder andere Wert wahr). Vergleiche sind vorzeichenbehaftet,
+Gleichheit vergleicht die Wortwerte direkt. Gerade der
+Vergleich -32768 < 32767 darf nicht durch eine überlaufende
+Subtraktion falsch werden. Sind die Vorzeichen verschieden,
+ist die negative Zahl kleiner. Nur bei gleichem Vorzeichen
+darf die ALU die Differenz zur Ordnung benutzen.
+
+**Wie weiß die CPU, wohin sie springen soll?** Vor der
+Ausführung baut sie eine Zeilentabelle auf. Jeder Eintrag
+enthält sieben Wörter: Anfangsposition im Quelltext, Länge,
+Anweisungstyp, Anfang und Ende des Bedingungsausdrucks,
+Sprungziel und die originale Zeilennummer. Ein zweiter,
+kleiner Stapel merkt sich die geöffneten Blöcke. ELSE
+verbindet den offenen IF-Eintrag mit dem alternativen Zweig,
+ENDIF schließt den Block, WEND verweist auf die zugehörige
+WHILE-Bedingung. Es werden keine vorgeblichen RAM-Adressen
+oder Sprungbefehle aus dem BASIC-Quelltext ausgeführt.
+
+```mermaid
+flowchart TD
+    A["WHILE A < 5"] -->|wahr| B["IF A = 3 THEN"]
+    A -->|falsch| G["EXIT 42"]
+    B -->|wahr| C["PRINT A*10"]
+    B -->|falsch| D["PRINT A"]
+    C --> E["A = A+1"]
+    D --> E
+    E --> F["WEND"]
+    F --> A
+```
+
+Das Stapelverfahren prüft zunächst die Verschachtelung
+vollständig. Maximal 32 offene Blöcke sind erlaubt. Ein
+falsch platziertes WEND, ein doppeltes ELSE oder ein fehlendes
+ENDIF sind Syntaxfehler, auch wenn der betreffende Zweig
+nicht ausgeführt würde. Der Inhalt einer nicht erreichten
+normalen Anweisung wird dagegen nicht ausgewertet. Das ist
+ein bewusst einfacher Quelltextinterpreter, kein vollständiger
+Compiler mit statischer Analyse.
+
+Die Routine erlaubt pro Aufruf ein festes Ausführungsbudget.
+Das Shellkommando BASIC erlaubt 2048 erreichte Zeilen,
+einschließlich Kontrollzeilen und Leerzeilen. So endet auch
+eine Endlosschleife mit Fehler 7 statt unendlich weiterzulaufen.
+Die maximale Quelltextgröße beträgt 2048 ASCII-Zeichen, höchstens
+256 Zeilen zu je 128 Zeichen und höchstens 64 numerische
+Ausgaben. Bei einem Fehler darf kein unfertiger PRINT-Puffer
+sichtbar werden. Die Zeilennummer führt zur Fehlerstelle.
+
+### 17.12.5 Das Programm auf AtlasOS ausführen
+
+Im gemeinsamen opt-in ROM stehen nun BASIC und die
+ATX3-Programme in derselben Firmware nebeneinander.
+Die bereitgestellte Runtime 0.11 enthält beide Pfade und
+das eingebaute Testabbild APPS05.IMG.
+
+```text
+MOUNT
+BASIC COUNT.BAS
+BASIC BAD.BAS
+FONT ATLAS.FNT
+RUNGUI COUNTER.ATX
+```
+
+COUNT.BAS wird als ASCII-Quelltext aus AtlasFS über die
+verifizierte Leseoperation geladen und auf dem Hack-Prozessor
+interpretiert. BAD.BAS enthält eine Zuweisung mit noch
+undefinierter Variable in Zeile 2: Der Interpreter meldet
+BASIC ERROR 4 LINE 2, ohne den davor berechneten Wert auszugeben.
+Im Anschluss startet RUNGUI das bisherige, vom App-Crosscompiler
+erzeugte ATX3-Programm. F1 und ESC sind unverändert verfügbar.
+Damit muss man nicht zwischen einer Firmware für BASIC und
+einer Firmware für den Desktop wählen. Für eigene kleine
+TEXT/GUI/BOTH-Anwendungen bleibt der PC-Crosscompiler
+vorerst der Weg; der native numerische Interpreter versteht
+noch keine APP/ON/DRAW-Anweisungen.
+
+Zum Versuch ohne Crosscompiler speichere eine ASCII-Datei
+MEIN.BAS auf dem PC (oder exportiere sie aus der
+Programmiereditor-Vorschau) und erstelle eine neue, read-only
+AtlasFS-Datei:
+
+```bash
+python3 sdk/atlasfs.py pack MEIN.IMG MEIN.BAS=MEIN.BAS
+```
+
+Lade MEIN.IMG in Runtime 0.11, drücke Start, gib MOUNT ein
+und dann BASIC MEIN.BAS. Es wird keine ATX-Datei übersetzt
+und kein PC-Interpreter ausgeführt. Nur das Laden des
+Abbilds erfolgt im PC-Gerätemodell. Die echte Hardwareabnahme
+dieser Firmware ist weiterhin offen.
+
+![Native Quelltextausführung in der gemeinsamen Runtime 0.11 (unveränderter Bildschirmausschnitt der tatsächlichen Gast-ROM im funktionalen PC-Gerätemodell).](figures/native-basic-source-runtime.png)
+
+### 17.12.6 Platz für BASIC und GUI im 32K-ROM
+
+Die ursprüngliche volle GUI-ROM umfasst 31.468 Wörter. Erst
+drei zusätzliche Kompaktierungen machen den gemeinsamen
+Stand mit dem strukturierten Quelltextinterpreter möglich:
+
+| Arbeit | Gewinn an ROM-Wörtern |
+|---|---:|
+| Boot-Banner als geprüfte Tabelle im temporären Start-Arbeitsbereich | 797 |
+| Statische Desktop-Szene als kompakte, von ROM initialisierte Tabelle | 1248 |
+| Befehlsvergleich mit einmaliger Großschreibung einer privaten Kopie | 724 |
+
+Die Desktop-Tabelle enthält nur konstante, vertrauenswürdige
+Geometrie und Glyphenmasken. Sie wird bei jeder DESKTOP-Ausführung
+neu erzeugt und nutzt exklusiv den zuvor freien Datei-Arbeitsbereich;
+die Treiber zeichnen weiterhin genau dieselbe Rastergrafik.
+Der Boot-Banner benutzt ausschließlich den ohnehin gelöschten
+Start-Arbeitsbereich und räumt ihn wieder auf. Die ursprüngliche
+Shell-Eingabe bleibt beim Großschreiben unverändert erhalten,
+damit Dateinamen und Monitorargumente nach wie vor korrekt
+interpretiert werden. Der neue gemeinsame Stand benötigt
+32.079 Wörter, 689 sind frei. Weitere Sprachfunktionen
+brauchen erneut ein sorgfältiges ROM-Budget.
+
+Die vollständige vorherige native GUI-ROM hat inzwischen
+den echten RTL-Gesamttest mit 55.680.602 Prüfungen
+bestanden: zwei vollständige GUI-Framebuffer, 409.920
+Wortvergleiche, reale Mausaktion, FONT-Laden und Rückkehr
+zur Konsole, 416 Timer-IRQs. Der neue kombinierte
+BASIC/GUI-Stand ist logisch im Offline-Browser mit der
+echten verknüpften ROM geprüft. Die 105 isolierten strukturierten
+BASIC-Programme führten 2.222.980 echte CPU-RTL-Instruktionen
+aus; der unabhängige Test verglich außerdem 7.049 Zeilenindexwörter.
+Die kompakte Boot-Version bestand den tatsächlichen
+RTL-Kaltstart in beiden Modi inklusive Fehlerfall (75.254
+Prüfungen). Diese Ergebnisse sind noch keine physische
+Cyclone-V- und HDMI-Timingabnahme.
+
+
 # 18 Ethernet im Stil der NE2000
 
 ## 18.1 Warum eine historische Netzwerkkarte?

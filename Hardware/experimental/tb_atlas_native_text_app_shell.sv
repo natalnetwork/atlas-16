@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Full linked ROM, real HPS mailbox sector service, native banked TEXT apps.
-module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atlas_native12x21.hex",POINTER_MODE=1,CURSOR_MODE=1,SECTOR_COUNT=17,FRAME_COUNT=8,EDIT_LBA=11,EDIT_N=5,BASIC_LBA=7,BASIC_N=4,BAD_LBA=2,BAD_N=5,LEGACY_LBA=16,GUI_TEST=0,FONT_LBA=2,FONT_N=8,KEY_POLL_PC=0);
+module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atlas_native12x21.hex",POINTER_MODE=1,CURSOR_MODE=1,SECTOR_COUNT=17,FRAME_COUNT=8,EDIT_LBA=11,EDIT_N=5,BASIC_LBA=7,BASIC_N=4,BAD_LBA=2,BAD_N=5,LEGACY_LBA=16,GUI_TEST=0,FONT_LBA=2,FONT_N=8,KEY_POLL_PC=0,NATIVE_BASIC_TEST=0,SOURCE_LBA=2,SOURCE_N=1,FAIL_LBA=3,FAIL_N=1);
  reg clk=0,pix=0;always #10 clk=~clk;always #6.7340067 pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -232,7 +232,17 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
      $display("native shell restored after app %0d",saved_backups);$fflush();
    end
  endtask
- integer prev,writes_before;
+ task transcript_line(input integer row,input string message);
+   reg [15:0] c;
+   begin
+     ck(row>=0&&row<34,"native BASIC transcript row");
+     for(integer i=0;i<message.len();i=i+1)begin
+       c=front_cell(row*106+i);
+       ck(c[7:0]===message[i]&&c===dut.ram_inst.ram[10000+row*106+i],"native BASIC exact published glyph");
+     end
+   end
+ endtask
+ integer prev,writes_before,basic_row;
  initial begin
    $readmemh("app-rom.hex",rom);$readmemh("app-disk.hex",disk);if(GUI_TEST)$readmemh("app-gui.hex",gfx_expected);else $readmemh("app-cells.hex",expected);
    if(GUI_TEST)for(integer i=0;i<SPAN;i=i+1)begin gfx_a[i]=16'hdead;gfx_b[i]=16'hdead;end
@@ -249,6 +259,25 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
    prev=dut.ram_inst.ram[187];command("MOUNT");feed(0,0);feed(1,0);shell_done(6,prev);
    ck(dut.ram_inst.ram[189]===1,"mounted");
    $display("native app shell mounted");$fflush();
+   if(NATIVE_BASIC_TEST)begin
+     prev=dut.ram_inst.ram[187];basic_row=dut.ram_inst.ram[13605];writes_before=app_writes;
+     command("BASIC COUNT.BAS");feed(1,0);
+     for(integer i=0;i<SOURCE_N;i=i+1)feed(SOURCE_LBA+i,0);
+     shell_done(73,prev);
+     ck(dut.ram_inst.ram[9990]===1&&dut.ram_inst.ram[9991]===42&&dut.ram_inst.ram[9992]===4&&dut.ram_inst.ram[9993]===0,"native BASIC result publication");
+     transcript_line(basic_row+1,"0");transcript_line(basic_row+2,"1");transcript_line(basic_row+3,"2");
+     transcript_line(basic_row+4,"-32768");transcript_line(basic_row+5,"BASIC OK 42");transcript_line(basic_row+6,"ATLAS> ");
+     ck(app_writes==writes_before&&dut.ram_inst.ram[189]===1,"BASIC source no app bank or mount mutation");
+     $display("native BASIC structured source and exact text passed, %0d checks",checks);$fflush();
+     prev=dut.ram_inst.ram[187];basic_row=dut.ram_inst.ram[13605];command("BASIC BAD.BAS");feed(1,0);
+     for(integer i=0;i<FAIL_N;i=i+1)feed(FAIL_LBA+i,0);
+     shell_done(74,prev);
+     ck(dut.ram_inst.ram[9990]===4&&dut.ram_inst.ram[9991]===0&&dut.ram_inst.ram[9992]===0&&dut.ram_inst.ram[9993]===2,"failed source output withheld");
+     transcript_line(basic_row+1,"BASIC ERROR 4 LINE 2");transcript_line(basic_row+2,"ATLAS> ");
+     ck(app_writes==writes_before,"failed source cannot touch app bank");
+     prev=dut.ram_inst.ram[187];command("RUN LEGACY.ATX");feed(1,0);feed(LEGACY_LBA,0);
+     shell_done(19,prev);ck(dut.ram_inst.ram[9218]===42&&app_writes==writes_before,"legacy result after BASIC");
+   end
    if(GUI_TEST)begin
      prev=dut.ram_inst.ram[187];command("FONT ATLAS.FNT");feed(1,0);
      for(integer i=0;i<FONT_N;i=i+1)feed(FONT_LBA+i,0);
@@ -262,6 +291,10 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
      gui_frame();ck(dut.ram_inst.ram[2803]===1,"real button action");
      app_exit(prev);
      ck(frame_count==FRAME_COUNT&&gui_writes>=2*SPAN&&gui_reads>0&&cursor_writes==128&&irq_accepts>0,"GUI scanout/cursor/IRQ exercised");
+   end else if(NATIVE_BASIC_TEST)begin
+     prev=dut.ram_inst.ram[187];command("RUN COUNTER.ATX");feed(1,0);
+     for(integer i=0;i<BASIC_N;i=i+1)feed(BASIC_LBA+i,0);
+     app_frame();backup_snapshot();app_exit(prev);
    end else begin
    prev=dut.ram_inst.ram[187];command("RUN EDIT.ATX");feed(1,0);
    for(integer i=0;i<EDIT_N;i=i+1)feed(EDIT_LBA+i,0);
@@ -281,6 +314,11 @@ module tb_atlas_native_text_app_shell #(parameter ROM_WORDS=28000,FONT_FILE="atl
    prev=dut.ram_inst.ram[187];command("RUN COUNTER.ATX");feed(1,0);
    for(integer i=0;i<BASIC_N;i=i+1)feed(BASIC_LBA+i,i==0);
    shell_done(13,prev);ck(dut.ram_inst.ram[189]===0&&app_writes==writes_before,"bad checksum rejected before launch");
+   end
+   if(NATIVE_BASIC_TEST)begin
+     prev=dut.ram_inst.ram[187];writes_before=app_writes;command("BASIC COUNT.BAS");feed(1,0);
+     for(integer i=0;i<SOURCE_N;i=i+1)feed(SOURCE_LBA+i,i==0);
+     shell_done(13,prev);ck(dut.ram_inst.ram[189]===0&&app_writes==writes_before&&dut.ram_inst.ram[9990]===0&&dut.ram_inst.ram[9992]===0,"bad checksum rejected before BASIC");
    end
    ck(frame_count==FRAME_COUNT&&irq_accepts>0&&app_reads>0&&app_writes>0,"full app fixture covered");
    @(negedge clk);quiesce_request=1;wait(quiescent);#1;ck(!enabled,"protected revoke");

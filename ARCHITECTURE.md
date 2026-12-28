@@ -1050,3 +1050,14 @@ The experimental work area overlaps OS file staging: see
 `Spec/atlas_basic_native_01.md`; do not link in full ROM without
 relocation/ownership proof. This numeric interpreter complements,
 not replaces, the existing ATX3 app crosscompiler.
+
+M8-BASIC-NATIVE2: source index and block matching prepass, structured
+IF/ELSE/ENDIF and WHILE/WEND with reached-line execution budget.
+Compact 7-word records below text shadow, exclusive BASIC shell reuses
+verified file/ATX staging, result metadata disjoint. Signed decimal
+formatter uses private numeric buffer and cooperative output.
+Union ROM with GUI is opt-in: ROM-owned cold banner table in already
+cleared kernel workspace, immutable static desktop scene table in
+exclusive file staging, folded command copy preserving original.
+All GUI/ATX3 widget code remains resident. No new CPU instruction,
+physical port, or privilege. See Spec/atlas_basic_native_01.md.

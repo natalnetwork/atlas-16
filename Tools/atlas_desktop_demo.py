@@ -169,7 +169,64 @@ def streamline_draw_asm(commands):
             f'({done})',f'@{status}','D=M','@GFX_DEMO_DRAW_RESULT','D;JNE','@14093','A=M','0;JMP'])
     return '\n'.join(lines)+'\n'
 
-def draw_asm(commands,*,compact=False,streamline=False):
+def table_draw_asm(commands):
+    """ROM-owned compact static scene, reload in exclusive foreground.
+
+    Zero header denotes a rectangle, otherwise a trusted mask table pointer.
+    RAM4096..6143 is file/ATX staging, reused only during DESKTOP draw when
+    no file/app transaction is active. Each invocation rebuilds all used
+    words; no persistent table or app-owned values are trusted.
+    """
+    base=4096
+    end=base+sum(4 if isinstance(c,GlyphDraw) else 6 for c in commands)
+    stream=[];masks={};data=[]
+    for c in commands:
+        if isinstance(c,Rect):
+            stream.extend((0,c.x,c.y,c.w,c.h,c.color))
+        elif isinstance(c,GlyphDraw):
+            shape=(c.w,c.h,tuple(c.rows[:c.h]))
+            if not (1<=c.w<=16 and 1<=c.h<=16 and len(shape[2])==c.h):
+                raise ValueError("invalid static glyph dimensions")
+            if shape not in masks:
+                masks[shape]=end+len(data)
+                data.extend((c.w,c.h,*shape[2]))
+            stream.extend((masks[shape],c.x,c.y,c.color))
+        else:raise ValueError("unknown static draw command")
+    limit=end+len(data)
+    if base+len(stream)!=end or limit>6144:raise ValueError("static desktop table exceeds staging")
+    lines=["// Exclusive ROM-owned static scene, RAM4096..6143.", "(GFX_DEMO_DRAW)"]
+    _grouped_store(lines,list(enumerate(stream+data,base)))
+    lines.extend(["@4096","D=A","@14097","M=D","(GFX_TABLE_NEXT)",
+                  "@14097","D=M",f"@{end}","D=D-A","@GFX_TABLE_OK","D;JEQ","@GFX_TABLE_BAD","D;JGT",
+                  "@14097","A=M","D=M","@14098","M=D","@14097","M=M+1",
+                  "@14098","D=M","@GFX_TABLE_RECT","D;JEQ",
+                  # Glyph record has x,y,color after header; verify enough words.
+                  "@14097","D=M","@3","D=D+A",f"@{end}","D=D-A","@GFX_TABLE_BAD","D;JGT",
+                  # Mask pointer must allow width and height in trusted mask table.
+                  "@14098","D=M",f"@{end}","D=D-A","@GFX_TABLE_BAD","D;JLT",
+                  "@14098","D=M",f"@{max(0,limit-2)}","D=D-A","@GFX_TABLE_BAD","D;JGT"])
+    for dest in (14000,14001,14004):
+        lines.extend(["@14097","A=M","D=M",f"@{dest}","M=D","@14097","M=M+1"])
+    lines.extend(["@14098","A=M","D=M","@14002","M=D",
+                  "@14098","M=M+1","A=M","D=M","@14003","M=D","@14099","M=D",
+                  "@GFX_TABLE_BAD","D;JLE","@16","D=D-A","@GFX_TABLE_BAD","D;JGT",
+                  "@14098","M=M+1","D=M","@14099","D=D+M",f"@{limit}","D=D-A","@GFX_TABLE_BAD","D;JGT",
+                  "@14032","D=A","@14100","M=D","(GFX_TABLE_ROWS)",
+                  "@14098","A=M","D=M","@14100","A=M","M=D",
+                  "@14098","M=M+1","@14100","M=M+1","@14099","MD=M-1","@GFX_TABLE_ROWS","D;JGT",
+                  "@GFX_TABLE_GLYPH_DONE","D=A","@14005","M=D","@GFX_NATIVE_GLYPH","0;JMP",
+                  "(GFX_TABLE_GLYPH_DONE)","@14006","D=M","@GFX_DEMO_DRAW_RESULT","D;JNE","@GFX_TABLE_NEXT","0;JMP",
+                  "(GFX_TABLE_RECT)","@14097","D=M","@5","D=D+A",f"@{end}","D=D-A","@GFX_TABLE_BAD","D;JGT"])
+    for dest in range(13700,13705):
+        lines.extend(["@14097","A=M","D=M",f"@{dest}","M=D","@14097","M=M+1"])
+    lines.extend(["@GFX_TABLE_RECT_DONE","D=A","@13720","M=D","@GFX_NATIVE_FILL","0;JMP",
+                  "(GFX_TABLE_RECT_DONE)","@13723","D=M","@GFX_DEMO_DRAW_RESULT","D;JNE","@GFX_TABLE_NEXT","0;JMP",
+                  "(GFX_TABLE_BAD)","D=1","@GFX_DEMO_DRAW_RESULT","0;JMP",
+                  "(GFX_TABLE_OK)","D=0","(GFX_DEMO_DRAW_RESULT)","@14050","M=D","@14048","A=M","0;JMP"])
+    return "\n".join(lines)+"\n"
+
+def draw_asm(commands,*,compact=False,streamline=False,table=False):
+    if table:return table_draw_asm(commands)
     if streamline:return streamline_draw_asm(commands)
     lines=['(GFX_DEMO_DRAW)'];masks={}
     for i,c in enumerate(commands):

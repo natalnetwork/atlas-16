@@ -2171,3 +2171,36 @@ Hack CPU RTL, 1,813 comparisons/truth/error cases. Signed ordering
 across -32768/32767 safe, restore source length and no variable or
 source mutation. Next integrate structured IF/ELSE/ENDIF and
 WHILE/WEND with verified source index and execution budget.
+
+## 2026-12-28 — M5-APP3d GUI full RTL acceptance / M8-BASIC-NATIVE2
+Actual 31,468-word GUI profile full RTL completed: PASS 55,680,602
+checks, two complete GUI frames (409,920 framebuffer word comparisons),
+636 console restore checks, 16 sectors, 10,779 app reads, 5,971 app
+writes, 416 timer IRQs, 11,266,068 retires, seven commits. Real FONT,
+RUNGUI, button click, ESC restoration and guarded DDR. Not physical.
+This is the previously published original GUI profile, not yet
+the new 32,079-word union on full top RTL.
+
+Native BASIC structured pre-pass + IF/ELSE/ENDIF, WHILE/WEND,
+signed conditions, strict budget and error line passed 105 programs,
+2,222,980 actual Hack CPU RTL retires, 7,049 indexed words checked.
+Native BASIC file command in TEXT shell uses verified AtlasFS source,
+signed decimal output, zero partial result on failure. 17 linked
+TEXT cases, 1,793,952 actual Hack steps; combined GUI+BASIC 17 cases,
+1,803,104, retains legacy RUN and native TEXT app. Full isolated TEXT
+profile RTL fixture launched, final acceptance pending. Union ROM
+32,079 words, 689 free: compact checked banner saved 797 (75,254
+actual cold boot checks), ROM-owned scene table saved 1,248 (exact
+A/B raster and failure paths), folded matchers saved 724 (354
+dispatch comparisons, original buffer preserved). Independent
+offline browser: native BASIC outputs and failure plus full actual
+GUI/TEXT app frames, F1, mouse, editor and ESC; full new union
+hardware timing/RTL acceptance still open. Source BASIC numeric
+batch and PC BASIC app crosscompiler remain explicitly distinct.
+
+SDK 0.5 / Runtime 0.11 consolidated PC package verified extracted:
+own native numeric BASIC source and compiled BOTH app in same custom
+image, MOUNT/FONT/RUNGUI/F1/ESC, BEEP/monitor, no external traffic.
+Book 265 pages. This is a new functional testable step; no FPGA
+programming file or claim of 1.0 completion. New exact union full top
+fixture launched; original TEXT BASIC top fixture already mounted.

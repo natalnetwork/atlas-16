@@ -1,0 +1,2 @@
+PRINT 99
+LET A = Z

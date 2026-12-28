@@ -976,3 +976,13 @@ strict execution budget, then strings/identifiers and native console
 and file load. Plan isolated editor/native BASIC profile before
 combined ROM, because existing file-staging RAM overlaps. No claim
 that first full native interactive interpreter or M10 is complete.
+
+M5-APP3d original linked full GUI RTL passed 55,680,602 checks,
+two complete guest frames, real button/ESC and console restore.
+M8-BASIC-NATIVE2 structured source interpreter with verified file
+command linked into TEXT profile and same union with GUI widgets,
+32,079 ROM words in reference font configuration. Offline browser
+functional proof; full top RTL/both-mode fit for new union remains
+to qualify. Next native source string/variable extension, improved
+ROM budget, actual editor file-service integration and syntax/indent
+language service; continue hardware and network steps independently.

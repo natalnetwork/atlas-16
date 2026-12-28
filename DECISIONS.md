@@ -770,3 +770,12 @@ session for local recovery; no auto-replay. Keep physical base
 addresses unassigned until authorization, CDC and measured service
 latency are validated. MMIO multiword exchange needs explicit
 RX final-byte/COMMIT idle-budget analysis.
+
+M8-NATIVE2: build and match all structured control records before
+execution, bound reached lines, preserve private output until success.
+Separate published status outside staging; no host eval/compile
+for BASIC source. Keep app compiler distinct. Reuse exclusive
+foreground RAM and compact static ROM initialization to fit native
+GUI + numeric BASIC in one profile rather than remove widgets or
+expand physical CPU. Compact banner must not overwrite application
+RAM even on failed verification.
