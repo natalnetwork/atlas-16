@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Deterministic offline SDK 0.2 package; exact native ATX2 demo image."""
-import argparse,hashlib,sys,zipfile
+import argparse,base64,hashlib,re,sys,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"Software/tools"))
@@ -19,7 +19,6 @@ def package(output):
         data["spec/"+n]=(ROOT/"Spec"/n).read_bytes()
     data["sdk/README.md"]=data["sdk/README.md"].replace(b"../../Spec/",b"../spec/")
     html="Atlas-16-OS-Runtime-0.8-Exchange.html"
-    data[html]=(ROOT/"Software/simulator"/html).read_bytes()
     files={}
     for stem,output_bytes in (("HELLO",b"HELLO ATLAS16\n"),("LOOPDEMO",b"12345\n"),("NUMDEMO",b"-32768\n32768\n")):
         variants=[f((sdk/(stem+ext)).read_text()) for f,ext in [(basic,".BAS"),(python,".py"),(c,".c")]]
@@ -38,13 +37,30 @@ def package(output):
     data["graphics/BARDEMO.ATX"]=gfx[0]
     data["SDK02.IMG"]=build_image(files)
     assert {e.name:e.data for e in parse_image(data["SDK02.IMG"]).entries}==files
+    # Specialize only the packaged runtime's initial image, not its
+    # CPU model/ROM or the general-purpose Exchange runtime in the repo.
+    runtime=(ROOT/"Software/simulator"/html).read_text()
+    embedded=base64.b64encode(data["SDK02.IMG"]).decode("ascii")
+    runtime,count=re.subn(r'(const DEMO=Uint8Array.from\(atob\(")[A-Za-z0-9+/=]+(")',lambda m:m.group(1)+embedded+m.group(2),runtime)
+    assert count==1,"expected single default image"
+    assert runtime.count("Demo-Abbild (nur lesen)")==2
+    runtime=runtime.replace("Demo-Abbild (nur lesen)","SDK02.IMG (eingebaut, nur lesen)")
+    for old,new in [
+        ('<button id="demo">Demo laden</button>','<button id="demo">SDK02 laden</button>'),
+        ('MOUNT\nDIR\nMORE\nTYPE A.TXT\nRUN HELLO.ATX\nRUN COUNT.ATX\nRUN API.ATX',
+         'MOUNT\nDIR\nRUN LOOPDEMO.ATX\nRUN NUMDEMO.ATX\nRUN JACK.ATX\nRUN HELLO.ATX'),
+        ('placeholder="Monitor: PUTHEX 002A"','placeholder="MOUNT / RUN LOOPDEMO.ATX"'),
+    ]:
+        assert runtime.count(old)==1,old
+        runtime=runtime.replace(old,new)
+    data[html]=runtime.encode("utf-8")
     data["START-HIER.txt"]=(
         "ATLAS16 — SDK 0.2: BASIC, Python, C und erster Jack-Client\n\n"
         "1. ZIP entpacken, Atlas-16-OS-Runtime-0.8-Exchange.html im Browser öffnen.\n"
-        "2. Rechts unter AtlasFS-Abbild die mitgelieferte SDK02.IMG auswählen.\n"
-        "3. Start, MOUNT, dann RUN LOOPDEMO.ATX. Erwartet: 12345 und RUN OK 0x002A.\n"
+        "2. SDK02.IMG ist bereits im Browser eingebaut. Kein manuelles Einlegen nötig.\n"
+        "3. Start → MOUNT → DIR → RUN LOOPDEMO.ATX. Erwartet: 12345 und RUN OK 0x002A.\n"
         "4. RUN NUMDEMO.ATX zeigt -32768 und 32768. RUN JACK.ATX zeigt die gleiche Schleife. RUN HELLO.ATX ist der Basistest.\n\n"
-        "SDK02.IMG enthält ATX2-Gastprogramme. Der .hack-Monitor-Import ist separat.\nDer Browser ist nur ein funktionales\n"
+        "SDK02.IMG enthält ATX2-Gastprogramme. Mit SDK02 laden jederzeit wiederherstellen. Der .hack-Monitor-Import ist separat.\nDer Browser ist nur ein funktionales\n"
         "CPU-Modell. Keine physische Hardwarefreigabe, kein FPGA-Timing, keine SD-Schreibzugriffe.\n\n"
         "Eigenes Programm auf dem PC übersetzen (im Verzeichnis sdk):\n"
         "  python3 atlas_basic.py LOOPDEMO.BAS MYPROG.ATX\n"

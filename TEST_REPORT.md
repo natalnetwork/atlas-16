@@ -3588,3 +3588,18 @@ ten exact synchronization chains, four memories and zero SCC/latches.
 - Actual retained NIC regression 127,009 functional, 306,247
   wire samples, 42 admin takes/replies and owner correspondence,
   four synchronous packet memories. No board fit or physical STA.
+
+### SDK 0.2 R3 — packaged runtime default-media usability fix
+- Delivered R2 archive verified: all four ATX2 programs in SDK02.IMG;
+  manual image selection MOUNT/RUN worked in browser. Generic default
+  demo image instead contained A.TXT/API.ATX/COUNT.ATX and not the
+  three SDK demo names, so loading the HTML without image selection
+  could produce file-not-found. R3 specializes the packaged HTML
+  default image and label/button/help only, not its guest ROM/CPU
+  model or the general-purpose Exchange runtime.
+- Exact embedded bytes equal standalone SDK02.IMG; deterministic
+  package 45 entries, 8cd092c17bad6b37c44b995796c5c71acc7b3e4d66758f5cac840fceaf3e446e SHA256.
+  Tested four extracted compilers; browser MOUNT/DIR and all four
+  RUNs (mixed-case filename included) with no file input and with
+  explicit file input, full-screen/no network, SDK02 restore button
+  after loading another image. No hardware or disk writes.

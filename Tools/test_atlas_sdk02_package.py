@@ -1,5 +1,5 @@
 """Build package, exercise extracted compilers and validate immutable SDK disk."""
-import tempfile,subprocess,sys,zipfile
+import tempfile,subprocess,sys,zipfile,re,base64
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"Software/tools"))
@@ -27,6 +27,11 @@ def main():
         jdest=p/"jack.ATX"
         subprocess.run([sys.executable,str(sdk/"atlas_jack.py"),str(sdk/"LOOPDEMO.jack"),str(jdest)],check=True)
         assert jdest.read_bytes()==entries["JACK.ATX"]
-        assert (root/"Atlas-16-OS-Runtime-0.8-Exchange.html").read_bytes()==(ROOT/"Software/simulator/Atlas-16-OS-Runtime-0.8-Exchange.html").read_bytes()
+        html=(root/"Atlas-16-OS-Runtime-0.8-Exchange.html").read_text()
+        match=re.search(r'const DEMO=Uint8Array.from\(atob\("([A-Za-z0-9+/=]+)"\)',html)
+        assert match and base64.b64decode(match.group(1))==image.read_bytes(),"SDK runtime must embed exact SDK02.IMG by default"
+        assert 'id="diskname" class="muted">SDK02.IMG (eingebaut, nur lesen)' in html
+        assert "SDK02 laden" in html and "RUN LOOPDEMO.ATX" in html and "RUN NUMDEMO.ATX" in html and "RUN JACK.ATX" in html
+        assert "TYPE A.TXT" not in html and "RUN COUNT.ATX" not in html
         print("PASS deterministic extracted SDK 0.2 ZIP, four actual CLI compilers, disk entries and outputs")
 if __name__=="__main__":main()
