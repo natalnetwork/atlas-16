@@ -1945,3 +1945,11 @@ combinational decode; unchanged full RTL test 126,674 checks,
 rejected. Tcl fixture validates all endpoint identities and
 clocks, both full bundle budgets, eight bad selections rejected.
 No actual board QSF connection, target clock, fit or timing proof.
+
+Technical textbook update, 28 Dec: sections 18.3.14c-e
+teach the actual two-clock mailbox, complete bit fields,
+four-phase run/ACK/drain, loss and fresh peer proof,
+375 crossing inventory and candidate timing budget.
+PDF 240 pages, 275 bookmarks, 494 links, 88 Mermaid
+diagrams plus 10 other figures. Existing manuscript bytes
+outside the insertion and front matter retained.

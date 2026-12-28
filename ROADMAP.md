@@ -801,3 +801,9 @@ handoff, registered run, full 375 paths and timing budget;
 preserve personal foreword pending author approval. Then
 M6n2d6 trusted HPS supervisory transport and actual peer
 reset/freshness protocol, split from ordinary register adapter.
+
+Technical book block M6n2d5a-c reflected in PDF sections
+18.3.14c-e. Next M6n2d6: trusted HPS supervisory transport
+separate from ordinary request adapter, exact stop/drain/
+peer-reset/revoke/fresh-session protocol, no live HPS access
+until offline tests and real physical acceptance.

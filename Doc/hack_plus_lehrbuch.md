@@ -10614,6 +10614,304 @@ Das einzelne Fach benötigt generisch 286 Flipflop-Bits.
 Taktgrenze, Adresszuordnung, Durchsatz und HPS-Dienst sind offen;
 noch kein physischer Ethernet-Test oder SSH-Client.
 
+#### 18.3.14c Zwei Takte: ein Paket darf nicht auseinanderfallen
+
+Die NE2000-Erweiterung braucht eine Grenze zwischen dem Host,
+der später Ethernet über den HPS bereitstellt, und dem Atlas-NIC,
+der die Buszyklen der Hack+-CPU verarbeitet. Beide Seiten können
+verschiedene Takte haben. Ein Flipflop kann in seiner Setup-/
+Hold-Zone ein wechselndes Signal nicht zuverlässig als 0 oder 1
+erfassen. Sein Ausgang kann vorübergehend metastabil werden.
+Eine RTL-Simulation mit idealen Digitalflanken zeigt diesen
+analogen Zustand nicht.
+
+Ein zweistufiger Synchronisierer gibt einem Signal Zeit,
+sich zu stabilisieren: Die erste Stufe darf ausschließlich die
+zweite speisen. Aber 183 einzelne Zweiflop-Ketten stellen
+nicht sicher, dass alle Bits desselben Wortes im selben Takt
+übernommen werden. Ein Token aus zwei Transaktionen wäre
+ebenso falsch wie eine falsche Byteadresse.
+
+Die Lösung ist eine Mailbox mit einem Datenbündel (*bundled
+data*). Nicht die Datenbits, sondern nur die Buchung des ganzen
+Fachs wird synchronisiert. Die Nutzdaten liegen während des
+Taktübergangs unverändert in einem Senderegister.
+
+```mermaid
+flowchart TB
+ A["Host: h_launch<br/>183 Bit stabil"] -->|"Datenbündel"| C["NIC: d_capture<br/>183 Bit"]
+ T["Host: req_toggle<br/>1 Bit"] --> S["NIC: request_sync<br/>2 D-FF"]
+ S -->|"Übernahme freigeben"| C
+ C --> F["Anfrage an NIC-Fach"]
+ F --> R["Antwort: spiegelbildlich<br/>186 Bit + reply_toggle"]
+```
+
+[atlas_ne2000_cdc_mailbox.sv](../Hardware/atlas_ne2000_cdc_mailbox.sv)
+kennt keine Ethernet-Befehle: nur ein belegtes oder freies
+Fach, zwei Taktbereiche, zwei Datenregister pro Richtung und
+je einen 1-Bit-Wechselanzeiger (Toggle).
+[atlas_ne2000_host_cdc_frontend.sv](../Hardware/atlas_ne2000_host_cdc_frontend.sv)
+legt die tatsächlichen Feldpositionen fest. Sie sind keine
+CPU-Speicheradressen, sondern Bitnummern in zwei lokalen
+Transportvektoren.
+
+| Feld (MSB zuerst) | Anfrage h_launch | Antwort d_launch |
+|---|---:|---:|
+| Lane (3 Bit) | 182:180 | 185:183 |
+| Sitzung (64 Bit) | 179:116 | 182:119 |
+| Token (64 Bit) | 115:52 | 118:55 |
+| Operation (4 Bit) | 51:48 | 54:51 |
+| Index (16 Bit) | 47:32 | 50:35 |
+| Angenommen (1 Bit) | — | 34 |
+| Daten (32 Bit) | 31:0 | 33:2 |
+| Resultat (2 Bit) | — | 1:0 |
+| **Summe** | **183 Bit** | **186 Bit** |
+
+Ein `valid && ready` auf der Host-Seite übernimmt die
+vollständige Anfrage und invertiert `req_toggle`. Die Daten
+bleiben stabil, bis der Host die Antwort abholt. Auf NIC-Seite
+vergleicht die Zustandsmaschine die zweite Synchronisierungsstufe
+mit `d_seen` (zuletzt bearbeiteter Wechsel). Bei Ungleichheit
+lädt sie das lokale Empfangsregister und bietet es dem
+tatsächlichen Fünf-Lane-Fach an. Erst nach dessen Antwort
+wechselt `reply_toggle` auf den Wert von `d_seen`.
+Die Antwort bleibt im Senderegister, bis eine spätere neu
+angenommene Anfrage bearbeitet wird. Ein Host, der seine
+Antwort noch nicht abholt, kann keine zweite Anfrage
+überholen lassen.
+
+**Flankenlabor.** Der folgende verkürzte RTL-Ausschnitt zeigt
+das Prinzip aus der Mailbox. Reset- und Betriebsfreigaben der
+vollständigen Datei sind weggelassen; es ist kein
+eigenständiges Modul.
+
+```systemverilog
+// NIC-Takt: zwei D-Flipflops.
+request_sync <= {request_sync[0], req_toggle};
+
+// Im Zustand D_IDLE, an einer späteren NIC-Flanke:
+if (request_sync[1] != d_seen) begin
+    d_capture <= h_launch;
+    d_seen <= request_sync[1];
+    d_state <= D_OFFER;
+end
+```
+
+Die Nichtblockierungszuweisung `<=` bedeutet: Alle rechten
+Seiten benutzen die vor der Flanke vorhandenen Werte.
+Nehmen wir einen Anfragewechsel 0→1, vollständig freigegebene
+Takte und anfangs `request_sync=00`, `d_seen=0` an:
+
+| NIC-Flanke | Sync vorher | Sync nachher | Aktion des Fachs |
+|---|---|---|---|
+| n | 00 | 01 | noch keine |
+| n+1 | 01 | 11 | noch keine (alte Stufe 1 = 0) |
+| n+2 | 11 | 11 | 183 Bit erfassen, d_seen=1 |
+| später | 11 | 11 | angebotene Anfrage bearbeiten |
+
+Dies ist der früheste digitale Ablauf, keine garantierte
+Übertragungsdauer. Eine ungünstige Phasenlage oder ein erst
+später stabiler Synchronisiererausgang verzögert die Übernahme.
+Der Host wartet auf das Echo des Wechselbits und darf seinen
+Puffer währenddessen nicht verändern. Die Rückrichtung
+funktioniert spiegelbildlich.
+
+#### 18.3.14d Stoppen ist ein Handshake, kein Schalter am Datenbus
+
+Warum reicht es nicht, auf NIC-Seite ein freies Fach zu
+sehen? Der Host könnte eben eine Anfrage abgeschickt haben,
+deren Wechselbit noch im Synchronisierer steckt. Oder der NIC
+hat die Antwort längst abgeschickt, während sie im Host-Fach
+auf `ready` wartet. Atlas unterscheidet lokales Freisein vom
+**nachgewiesenen Abschluss beider Seiten**.
+
+Der gewöhnliche Host-Datenverkehr und die vertrauenswürdige
+Sitzungsverwaltung sind getrennt. Letztere bleibt in diesem
+Entwurf vollständig im NIC-Takt. Sie benutzt ein eigenes
+Vierphasen-Protokoll mit zwei synchronisierten Einzelbits,
+RUN und ACK. Dies ist nicht derselbe Handshake wie der
+Anfrage-/Antwort-Toggle.
+
+```mermaid
+sequenceDiagram
+ participant N as NIC-Steuerung
+ participant H as Host-Fach
+ N->>H: RUN = 1 (durch 2 D-FF)
+ H-->>N: ACK = 1 (durch 2 D-FF)
+ Note over N,H: RUNNING - Anfragen und Antworten
+ N->>H: RUN = 0 (durch 2 D-FF)
+ Note over H: Keine neue Anfrage, letzte Antwort abholen
+ H-->>N: ACK = 0 (erst nach h_drained)
+ Note over N: STOPPED plus d_drained plus nic_drained
+```
+
+| Zustand | Aufgabe | Wechselbedingung |
+|---|---|---|
+| STOPPED | keinen neuen Verkehr zulassen | aktive Sitzung, stop=0 |
+| START | RUN=1; auf Host warten | synchronisiertes ACK=1 |
+| RUNNING | normale Anforderungen | stop=1 oder Sitzung inaktiv |
+| STOP_WAIT | RUN=0; letzte Antwort auslaufen lassen | synchronisiertes ACK=0 |
+
+Wird bereits in START ein Stopp verlangt, darf die Steuerung
+nicht sofort ein vermeintlich freies Fach melden. Sie muss
+erst ACK=1 beobachten, bevor sie RUN zurücknimmt. Ein altes
+ACK=0 kann noch aus dem vorigen Umlauf stammen. Die letzte
+Anfrage, die der Host vor der Beobachtung von RUN=0
+angenommen hat, darf fertig werden. Der Host bestätigt
+ACK=0 erst, wenn keine neuen Anfragen mehr akzeptiert werden
+und sein Fach einschließlich letzter Antwort frei ist.
+
+Im NIC-Takt wird `stopped` erst wahr, wenn der Umlauf
+abgeschlossen **und** die Ziel-Mailbox frei ist. Das
+eigentliche `drained` setzt zusätzlich `nic_drained` voraus:
+alle Lanes, Envelope und realer Paketbesitz sind freigegeben.
+Ein angefangener mehrteiliger Befehl oder noch besessener
+TX-Deskriptor kann dies blockieren. Bei stillstehendem
+Host-Takt kann die Steuerung beliebig lange warten.
+
+**Verlust ist kein normaler Stopp.** Liefert der NIC ein
+TX-Byte und geht die Antwort beim Host verloren, ist der
+wirkliche Byteverbrauch nicht rückgängig gemacht. Der alte
+Token darf nicht automatisch erneut ausgeführt werden.
+Ein koordinierter `transport_reset` sperrt die gewöhnlichen
+Transportrichtungen sofort und widerruft die Sitzung mit
+der NIC-Flanke. NIC und ausstehendes TX-Ticket werden
+bewusst **nicht** zurückgesetzt. Ein vertrauenswürdiger,
+exakt zum Ticket passender Abbruch, vollständiges Auslaufen
+und danach eine größere Sitzungs-ID sind erforderlich.
+
+Ein altes gesetztes `peer_reset_confirmed` zählt nicht als
+neuer Nachweis: Die Verwaltung muss es nach dem Widerruf
+zunächst zurücknehmen und anschließend für die tatsächlich
+zurückgesetzte Gegenseite neu bestätigen. Auch ein
+gehaltenes altes `open_valid` wird nicht wieder bewaffnet.
+Die physische Reset-Steuerung und der administrative
+HPS-Kanal sind noch nicht implementiert. Der
+[Schnittstellenvertrag](../Spec/atlas_ne2000_host_cdc_frontend_v1.md)
+dokumentiert das exakte Verhalten.
+
+#### 18.3.14e Timing-Nachweis: von 375 Pfaden zum Fitter
+
+Seit M6n2d5c kommt RUN aus einem eigenen NIC-Flipflop,
+nicht direkt aus der kombinatorischen Zustandsdekodierung.
+Das vermeidet mögliche Umschaltimpulse am Eingang der
+ersten Synchronisierungsstufe. In der generischen Netzliste
+sind exakt folgende registerbasierte Übergänge zu finden:
+
+| Richtung/Pfad | Anzahl |
+|---|---:|
+| Anfrage-Senderegister → Empfangsregister | 183 |
+| Antwort-Senderegister → Empfangsregister | 186 |
+| Anfrage- und Antwort-Toggle | 2 |
+| je Freigabebeweis der Mailbox-Taktbereiche | 2 |
+| RUN und ACK der Stopp-Steuerung | 2 |
+| **Summe** | **375** |
+
+Dazu kommen vier lokale Reset-Freigabeketten aus je zwei
+Flipflops. Reset kann asynchron wirksam werden, seine genaue
+Freigabe erfolgt taktgebunden; nachfolgende Reset-Pfade
+bleiben zeitlich beschränkt. Der
+[Strukturtest](../Tools/test_ne2000_cdc_inventory.py)
+verfolgt Registerausgänge durch kombinatorische Logik zu
+Dateneingängen, Enable- und Reset-Eingängen der Register
+und untersucht auch die Speicheranschlüsse. Er vergleicht
+die erlaubten Übergänge Bit für Bit. Externe Eingänge und
+verlegte FPGA-Leitungen sind nicht Teil dieses Nachweises.
+
+Ein ruhiges Datenbündel braucht eine Zeitgrenze: Ein Datenbit
+könnte wegen einer langen Leitung später eintreffen als das
+synchronisierte Steuerbit. Das Flankenlabor zeigt im
+frühesten idealen Fall ungefähr zwei Empfängerperioden zwischen
+Start und Übernahme. Für die physische Abnahme lautet das
+konservative Ziel: Clock-to-Q + Datenpfad-Verzögerung +
+Setup-Zeit + Reserve für relative Taktlaufzeit, Unsicherheit
+und Bauteilvariation < **eine Empfängerperiode**. Die Daten
+bleiben stabil, bis das Protokoll die Freigabe erteilt.
+
+Die [SDC/Tcl-Vorlage](../Hardware/ne2000_cdc_fit/atlas_ne2000_cdc_candidate.tcl)
+für Quartus TimeQuest verlangt beide tatsächlich definierten
+Takte sowie alle Register mit exakten Namen und korrekter
+Taktzugehörigkeit. Fehlende Register oder falsche Takte
+führen zum Abbruch, bevor Timing-Ausnahmen angewendet werden.
+
+| SDC-Anweisung | Zweck im Entwurf |
+|---|---|
+| set_false_path | nur sechs Pfade zum ersten Einzelbit-Synchronisierer |
+| set_max_delay | je Datenbündel: höchstens 0,5 × Empfängerperiode |
+| set_min_delay | je Datenbündel: −1 × Empfängerperiode als Ausnahme zur willkürlichen Beziehung unabhängiger Takte |
+| set_max_skew | je Datenbündel: höchstens 0,25 × Empfängerperiode Differenz |
+
+Alle 369 Nutzdatenpfade bleiben beschränkt. Keine
+`set_clock_groups`-Ausnahme schaltet die ganze Taktgrenze ab.
+Skew allein genügt nicht: Wenn alle Bits gleichzeitig, aber
+zu spät eintreffen, ist der Skew klein und die Daten sind
+trotzdem falsch. Max-/Min-Delay enthalten außerdem
+Taktlaufzeiteffekte; der wirkliche Signalpfad muss zusätzlich
+anhand der Berichte geprüft werden. Negative Min-Delay-Werte
+sind keine physisch negativen Leitungsverzögerungen.
+Die Hold-Sicherheit beruht auf dem Halten der Senderegister.
+
+**Rechenübung.** Nur im Beispiel nehmen wir 13 ns für den
+Host-Takt und 20 ns für den NIC-Takt an. Die beiden
+Max-Delay-Grenzen betragen 10 ns (H→N) und 6,5 ns (N→H),
+die Skew-Grenzen 5 ns und 3,25 ns, die Min-Delay-Ausnahmen
+−20 ns und −13 ns. Welche Aussage folgt, wenn auf der
+H→N-Strecke alle Bits nach 21 ns eintreffen, ihre
+gegenseitige Abweichung aber nur 0,1 ns ausmacht?
+Der Skew ist gut, doch schon die Datenlaufzeit überschreitet
+das konservative 20-ns-Ziel für die komplette Pfadzeit.
+Der Pfad ist nicht abgenommen. Das Beispiel legt keine
+realen Atlas16-Taktfrequenzen fest.
+
+Die [Timing-Spezifikation](../Spec/atlas_ne2000_cdc_timing_candidate_v1.md)
+enthält Signalnamen, Rechenannahmen und Abnahmeplan
+einschließlich realer Setup-/Hold- und Recovery-/Removal-
+Reserven. Sie stützt sich auf die Standard-Edition-
+Dokumentation zu
+[Max-Delay](https://resources.altera.com/quartushelp/15.1/analyze/sta/sta_db_set_max_delay.htm),
+[Max-Skew](https://resources.altera.com/quartushelp/17.0/tafs/tafs/tcl_pkg_sdc_ext_ver_1.0_cmd_set_max_skew.htm)
+und
+[Synchronisiererkennung](https://docs.altera.com/r/docs/683323/18.1/quartus-prime-standard-edition-user-guide-design-recommendations/identifying-synchronizers-for-metastability-analysis).
+Einen MTBF-Wert (mittlere Zeit zwischen Ausfällen durch
+Metastabilität) darf man erst aus dem konkreten FPGA,
+dessen Taktfrequenzen, Schaltaktivität, Platzierung und
+verfügbarer Auflösungszeit ableiten.
+
+**Stand 28.12.2026:** Der isolierte Zweitakt-Mailbox-Test
+bestand 40.770 Vergleiche bei sechs Taktverhältnissen.
+Der verbundene NE2000
+[Integrationstest](../Tools/test_ne2000_host_cdc_frontend.py)
+bestand 126.674 Prüfungen und 24.984 Operationen:
+1.585 Befehlsresultate, 1.514 unveränderte TX-Bytes,
+ein RX-Frame mit FCS und ein vollständiger 16-KiB-SRAM-Vergleich.
+Ein angehaltener Host-Takt, eine nicht abgeholte Antwort,
+schneller Start/Stopp und ein verlorenes TX-Resultat sind
+Gegenstand der Prüfung. Zehn absichtlich fehlerhafte
+Funktionsvarianten und fünf strukturelle Fehlervarianten
+wurden erkannt. Die generische Synthese behält dieselben
+vier synchronen Paketspeicher. Der Tcl-Test prüfte die
+Auswahl und Rechnung für synthetische Taktobjekte, nicht
+den Quartus-Fitter.
+
+**Nachmachen** (im Repository-Root, mit Icarus Verilog,
+Yosys und Tcl):
+
+```sh
+python3 Tools/test_ne2000_cdc_mailbox.py
+python3 Tools/test_ne2000_host_cdc_frontend.py --mutations --yosys yosys
+python3 Tools/test_ne2000_cdc_inventory.py --mutations
+cd Hardware/ne2000_cdc_fit
+tclsh tb_ne2000_constraints.tcl good atlas_ne2000_cdc_candidate.tcl
+tclsh tb_ne2000_constraints.tcl wrong_clock atlas_ne2000_cdc_candidate.tcl
+```
+
+Der letzte Aufruf muss `Rejected wrong_clock` melden.
+**Offen** bleiben physische Quartus-Zuordnung, verlegte
+Signale, Takt- und Reset-Qualifikation, HPS-Registeradapter,
+vertrauenswürdiger Supervisor und eine echte Ethernet-
+Verbindung. Keine dieser Abnahmeprüfungen wird durch
+einen erfolgreichen digitalen Test ersetzt.
+
 ### 18.4 Wie ein Frame in den Ring gelangt
 
 ```text

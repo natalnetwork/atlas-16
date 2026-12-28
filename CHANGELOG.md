@@ -776,3 +776,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   TimeQuest constraint procedure with exact register/clock
   preflight, six scoped control exceptions and two complete
   bounded data bundles, synthetic Tcl test and acceptance spec.
+
+- Extend German technical textbook with mailbox bit map,
+  sample RTL/clock-edge table, four-phase run/ACK sequence,
+  loss/restart ownership and 375-path timing calculation.
+  Re-render PDF with two additional figures; preserve
+  original front matter and all existing manuscript text.

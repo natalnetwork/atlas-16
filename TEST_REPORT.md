@@ -3444,3 +3444,14 @@ Tcl synthetic TimeQuest-selection fixture passes positive
 case with 13/20 ns periods, rejects eight bad endpoint/clock
 cases before exception calls. No real STA command execution,
 routed physical timing, MTBF or board acceptance.
+
+Atlas16 technical book: structure PASS 275 heading anchors,
+392 local links, 84 external occurrences, 204 fences,
+111 tables/911 rows, 88 Mermaid structures and all 20
+chapters. Chromium 156.0.8078.159, Mermaid 11.4.1:
+240-page PDF, 275 bookmarks, 494 links, all 88 Mermaid
+and 10 other figures embedded, no render errors or
+out-of-page word/invalid internal-link targets. All page
+thumbnails and new pages 228-234 reviewed. Front matter
+pages 2-5 exact extracted text, all original Markdown
+bytes preserved except insertion of sections 18.3.14c-e.
