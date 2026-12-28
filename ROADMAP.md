@@ -849,3 +849,13 @@ read-only restart reconciliation and acknowledge only a matching
 key. Keep proof input separate from loss and ordinary mailbox.
 Physical protected register ingress, real external service
 isolation/retirement evidence, target CDC/STA still open.
+
+M6n2d7b isolated admin owner passes. Next M6n2d7c: connect
+retained owner to actual three-clock NIC admin CDC, using
+loss monitor for independent reset indication and separately
+trusted a_clk ingress fence. Reconcile real pending packet
+ticket/accepted admin reply across HPS-only loss and stale
+service replacement; exact retire and actual STATUS discovery.
+No direct live MMIO/board/network action. Then inventory new
+reset/CDC paths and design coherent protected register ingress,
+boot lifetime provisioning and external isolation proof.

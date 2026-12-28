@@ -3546,3 +3546,15 @@ ten exact synchronization chains, four memories and zero SCC/latches.
   correspondence samples; protected Qsys source test. No physical
   proof, generated Qsys or STA. Existing RX-plan Icarus sensitivity
   warning unchanged.
+
+### M6n2d7b — retained administration owner (offline)
+- Isolated source-clock owner: 3,121 explicit comparisons, 265 wire
+  takes and 265 synthetic keyed wire responses with 256 high-entropy
+  round trips, fences before/after take and after reply, new service
+  generation, replay prevention, exact result/retire keys, retained
+  retired snapshot, identity lockout and full-width saturation.
+- 19 deliberate defects rejected; generic synthesis no latches,
+  undriven nets or SCCs. Existing independent HPS loss monitor
+  (147 checks/10 mutants), admin CDC (4,238 checks/9 mutants), and
+  actual three-clock NIC (126,863 checks, 306,119 wire samples) pass
+  separately. No actual integrated owner/NIC or physical proof yet.

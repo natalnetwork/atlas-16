@@ -762,3 +762,11 @@ release cannot establish external peer retirement. Service
 loss indication still needs real trusted monitor and a
 separate peer-proof provider. Retained admin ID/reconciliation
 and physical HPS/ETH0 remain unimplemented.
+
+M6n2d7b retained source-clock owner does not yet provide
+actual authenticated ingress, unique boot token generation
+or any physical service-loss/peer-proof provider. Lifetime
+must be nonzero and unique even across FPGA power loss;
+generation tags alone are not authorization. Actual three-clock
+NIC composition, coherent physical read-only view and staged
+MMIO atomicity, reset ancestry and timing still unresolved.

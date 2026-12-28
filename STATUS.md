@@ -2006,3 +2006,14 @@ clock, re-synchronizes it and registers combined service loss.
 behavioral and four structural defects rejected. Existing
 supervisor/admin/actual three-clock NIC and Qsys source tests
 pass. No board binding, generated reset ancestry or STA claim.
+
+M6n2d7b FPGA-retained administration owner: source-clock
+64-bit allocator, one immutable 195-bit command and 397-bit
+response, full-key retirement, retained last snapshot after
+retirement, fenced generation and full-lifetime token.
+Does not replay on service loss; old offers, wrong keys and
+reserved results fail closed. 3,121 comparisons, 265 wire
+transactions against controlled endpoint; 19 defects rejected.
+Generic synthesis passes. Actual admin CDC binding next;
+unique external boot lifetime and protected physical ingress
+are not yet provisioned.
