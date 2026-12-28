@@ -3680,13 +3680,15 @@ Pixel-Clock gewählt. Der nachfolgende Fitter-Lauf bestand mit
 400 ALMs, 335 Registern, 132 M10K-RAM-Blöcken, einer PLL und
 38 belegten FPGA-Signalpins. Der Timingbericht war dennoch negativ.
 
-| Tatsächliche Prüfung, schlechtester Corner | Reserve vor R2 |
-|---|---:|
-| Setup Pixel-Domäne | −6,008 ns |
-| Setup System-Domäne | −5,520 ns |
-| Setup HDMI-Ausgänge | −1,969 ns |
-| Recovery der Pixel-Resetkette | −5,040 ns |
-| Hold (Minimum aller Corners) | +0,166 ns |
+| Tatsächliche Prüfung, schlechtester Corner | Reserve R1 | Reserve R2 |
+|---|---:|---:|
+| Setup Pixel-Domäne | −6,008 ns | +6,131 ns |
+| Setup System-Domäne | −5,520 ns | +5,559 ns |
+| Setup HDMI-Ausgänge | −1,969 ns | +1,495 ns |
+| Recovery der Pixel-Resetkette | −5,040 ns | +9,552 ns |
+| Hold (Minimum aller Corners) | +0,166 ns | +0,162 ns |
+| Removal (Minimum aller Corners) | +0,437 ns | +0,330 ns |
+| Mindestimpulsbreite | +0,612 ns | +0,612 ns |
 
 Fmax für ausschließlich gleich getaktete Registerpfade betrug
 67,24 MHz im System und 108,66 MHz im Pixelbereich. Die
@@ -3722,9 +3724,43 @@ Deshalb registrieren wir nun RGB, HS, VS und DE gemeinsam
 direkt vor dem Ausgang, mit asynchroner Schwarz-/Reset-
 Assertion und schnellem Ausgangsregister als Fitter-Vorgabe.
 Der erneute RTL-Test enthielt 6.375.338 Prüfungen, alle
-921.600 aktiven Pixel waren byteidentisch. Die tatsächliche
-Timingfreigabe nach R2 bleibt jedoch offen; die alten negativen
-Reports dürfen nicht als bestandene Prüfung interpretiert werden.
+921.600 aktiven Pixel waren byteidentisch. Der anschließende echte Quartus-Fit von R2
+bestätigte die Korrektur: **alle 44 Timing-Prüfungen in den vier
+PVT-Modellen sind positiv, Total Negative Slack ist null**.
+Der Fitter platzierte alle 27 Ausgangsregister wie gefordert
+und nutzte 395 ALMs, 371 Register, 132 M10K-RAM-Blöcke und eine PLL.
+Der vorgesehene 74,242424-MHz-Pixeltakt blieb unverändert. Die
+gleichgetakteten Fmax-Werte betrugen nun im Slow-100-°C-Modell
+69,39 bzw. 137,72 MHz; sie sind keine Freigabe für eine
+höhere System- oder Pixelclock.
+
+Der isolierte, temporäre JTAG-Monitortest wurde durchgeführt.
+Auf einem echten Monitor erschien der zweite native, gelb-blaue
+Textframe mit Latin-1-Zeichen, Spalten- und letzter-Zeile-Test.
+Damit ist der Bildpfad praktisch sichtbar bestätigt, allerdings
+ohne separate Messung von EDID/VIC oder LED-/Reset-Zuständen.
+Die vom 854×480-Quellraster umgerechnete Schrift wirkte unruhig
+und zu dünn. Als nächster Designschritt wird ein Bitmapfont
+direkt im nativen 1280×720-Raster erprobt, ohne fraktionale
+Skalierung; eine 12×21-Zelle erhält 106×34 Zeichen. Der
+[Native-Zellkoordinatengenerator](../Hardware/experimental/atlas_720_cell_coords.sv)
+ist bereits separat geprüft: vier horizontale Randpixel je Seite,
+drei vertikale je Seite; 1272×714 aktive Zellpixel. Zähler
+für die 12 Spaltenpixel und 21 Zeilenpixel ersetzen Divisionen
+auf dem kritischen Signalpfad; nach jeder 21. Zeile steigt die
+Basisadresse um 106 Wörter. Über alle 1650×750 Rasterpositionen
+bestanden 7.095.711 RTL-Prüfungen. Diese neue Geometrie ist
+noch nicht mit dem Font-ROM und dem bestätigten Boardtop verbunden.
+Der Report ist noch keine Bestätigung der elektrischen
+Signalqualität oder der vollständigen Atlas16-Hardware. Die
+MTBF-Berechnung des Werkzeugs erreicht für ausgewertete Ketten
+ihre Anzeigegrenze von einer Milliarde Jahren; bei 3 von 14
+erkannten Ketten war keine Berechnung möglich. Dieser Wert
+ist keine Zuverlässigkeitsgarantie. Unbeschränkte externe
+Taster-, I²C- und LED-Pfade sowie noch nicht gemessene
+Leitungslaufzeiten sind bei einer späteren Serienfreigabe
+gesondert zu betrachten. Das komplette HPS/DDR-System muss
+ebenfalls als eigener Fit abgenommen werden.
 
 #### I²C konfiguriert das Gerät, nicht jeden Pixel
 

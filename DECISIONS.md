@@ -446,3 +446,16 @@ and HDMI analysis. Move gating before a common output FF and request
 fast output register placement; preserve asynchronous blank assertion.
 Do not declare a physical pass until all revised timing, CDC/MTBF,
 pin and I/O packing reports have been reviewed.
+
+R2 actual fit demonstrates benefit of registering the whole parallel
+HDMI output and focusing exceptions on the verified first-stage CDC
+endpoints, rather than reducing the FPGA display clock. All four
+timing corners passed. Accept specifically the isolated volatile
+JTAG experiment, with physical display observation as a separate
+gate; not the HPS full profile or production reliability.
+
+M5-TEXT720-DISPLAY: separate font design acceptance from functional
+HDMI acceptance. Real monitor showed the second native frame but
+fractionally rescaled text was disliked. Prefer direct native
+720p fixed cells (12×21; 106×34) over non-integer glyph scaling.
+Font choice from native pixel previews, then dedicated raster tests.

@@ -599,3 +599,16 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Select actual generated pixel divider (exclude VCO); exact six first-stage/reset path exceptions proven by real path reports, Quartus synchronizer assignments.
 - Shared registered RGB/HS/VS/DE, immediate blanking on lock loss, request fast output registers. Same 6,375,338 logical tests and exact output image.
 - Fit-audit fixture handles real VCO/divider/master/phase and forwarded inverted clock; no physical permission.
+
+### M5-TEXT720-FIT-R2-ACTUAL — actual timing gate passed
+- Real Quartus 25.1 map, fit, assembler, STA successful; 44/44 nonnegative timing checks across four PVT corners; 27/27 HDMI signal output FFs packed.
+- 395 ALMs, 371 registers, 132 M10K, 38 pins, real 74.242424 MHz PLL.
+- Isolated temporary JTAG experiment authorized after report review; observed monitor result remains a separate gate.
+
+### M5-TEXT720-DISPLAY — real JTAG monitor milestone
+- Actual native second text frame displayed on a physical monitor; no SD/flash or full HPS test.
+- Typography not accepted on monitor. Next experiment: 106×34 cells directly in native 720p, no fractional font resampling.
+
+### M5-TEXT720-NATIVE-GRID1 — native cell coordinate generator
+- Isolated native 12×21 cell grid; 106×34, margins 4/3 per edge, increment-only arithmetic.
+- Full 720p raster test: 7,095,711 checks, 908,208 grid pixels, 34 rows, reset and sync; existing accepted R2 unchanged.

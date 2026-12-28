@@ -532,3 +532,15 @@ M5-TEXT720-FIT-R2: R1 fit/assembler complete but setup/recovery negative;
 patched three targeted project files, logical data unchanged. Need
 actual R2 post-fit positive timing, precise CDC exception evidence,
 MTBF and I/O packing. No physical programming authorization.
+
+M5-TEXT720-FIT-R2-ACTUAL: actual timing gate for isolated temporary
+JTAG test passed, replacing previous R1/R2 pending fit blocker.
+Need actual monitor/LED/reset observation; then separate full HPS
+text/clock/DDR integration and new physical timing acceptance.
+No production MTBF or electrical/measured skew claim.
+
+M5-TEXT720-DISPLAY: prior isolated monitor observation blocker
+resolved by actual second native frame. Visual font acceptance
+not met; propose native pixel-grid glyphs instead of fractional
+854→720 scale. User choice, native renderer/ROM and new timing
+test pending. Separate whole HPS profile still unqualified.

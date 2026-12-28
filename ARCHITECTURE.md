@@ -661,3 +661,25 @@ fabric output gate from the external half-period timing path.
 Request actual fast-output FF placement for the 27 signals, not clock.
 Precise derived output-counter clock selection distinguishes VCO.
 R2 is simulation-verified only until the replacement fit is reviewed.
+
+M5-TEXT720-FIT-R2-ACTUAL: actual fitted isolated profile retains
+74.242424 MHz PLL and inverted HDMI clock; all 27 video output FFs
+packed by the Fitter. 395 ALMs, 371 registers, 132 M10K and one PLL.
+All 44 timing values in four PVT corners positive. The physical
+scope is the isolated FPGA-only diagnostic; a temporary JTAG
+monitor test is permitted after manual review, not a production
+board/SD/full HPS design release.
+
+M5-TEXT720-DISPLAY: actual isolated JTAG monitor showed native
+second published bank. Keep the existing accepted physical variant
+separate. Proposed direct 1280×720 text grid 106×34 (12×21 native
+cell) can preserve the existing 3,604-word text MMIO contract
+while eliminating glyph resampling; not yet implemented or fitted.
+
+M5-TEXT720-NATIVE-GRID1: separate experimental atlas_720_cell_coords
+implements 12x21 physical cells, 106x34 grid, horizontal border
+4+4 and vertical 3+3, incremental glyph counters and row base.
+No synthesis-time divider/multiplier required for critical raster
+path. Registered sync/DE preserve legacy raster alignment; native
+cell addresses use same 3,604-word contract. Not connected to
+fit/board profile; font glyphs and bank integration next.

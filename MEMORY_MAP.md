@@ -324,3 +324,11 @@ same 64 interpreter local slots, stack and output window as AtlasPython.
 M5-TEXT720-FIT-R2: no new CPU/HPS register address. One shared pixel
 output register stage changes only the latency of all 27 video
 signals together, not their format or guest memory map.
+
+M5-TEXT720-FIT-R2-ACTUAL: no address changes. Only the isolated
+text ROM/BRAM profile passed the actual R2 fit/STA; it provides no
+physical HPS DDR address or MMIO access authorization.
+
+M5-TEXT720-NATIVE-GRID1: independent physical grid coordinate
+generator uses the existing 3,604 cell-word address space,
+0..3603, and changes no MMIO or host address.

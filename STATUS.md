@@ -1398,3 +1398,35 @@ FAST_OUTPUT_REGISTER, echte Quartus-Synchronizer-Assignments.
 6.375.338 RTL-Prüfungen PASS, alle 921.600 aktiven Pixel und PNG SHA
 bytegleich. R2-Patch enthält nur drei Projektdateien, kein PLL-Ersatz.
 Neue echte Quartus-Timingprüfung ausstehend; keine Programmierfreigabe.
+
+M5-TEXT720-FIT-R2-ACTUAL: Quartus 25.1 Lite Synthese, Fitter,
+Assembler und TimeQuest bestanden am isolierten 720p-Testprofil.
+395 ALMs/371 Register/132 M10K/38 Pins/1 PLL; tatsächlicher
+Integer-N-Pixeltakt 74,242424 MHz mit 50 % Duty, 27/27 Video-
+Ausgangsregister gepackt. Alle 44 STA-Einträge in vier PVT-Corners
+positiv, TNS überall 0: global min Setup +1,495 ns, Hold
++0,162 ns, Recovery +9,552 ns, Removal +0,330 ns, Puls +0,612 ns.
+Pin-/ROM-/Font-/Clock-Audit PASS. Temporärer JTAG-Monitortest
+nach manueller Prüfung freigegeben; tatsächliche Anzeige und
+LED-/Reset-Beobachtung noch ausstehend. Kein HPS/SD/Flash
+oder Gesamt-Hack+-Release freigegeben.
+
+M5-TEXT720-DISPLAY: physischer temporärer JTAG-Monitortest R2
+bestanden; echter Monitor zeigt den zweiten nativen Textframe
+einschließlich Latin-1 und LAST ROW (Benutzertest/Fotobeobachtung).
+Kein separater LED-/Reset-/EDID/VIC-/Oszilloskopnachweis.
+Schrifterscheinung im realen Monitor nicht akzeptiert:
+854×480→720p fraktionales Raster, dünne/unruhige Glyphen.
+Designvorschlag native 1280×720 Festzellen 12×21, 106×34,
+keine Skalierung, kräftiger Bitmapfont. Drei native Pixel-
+Vorschauen dem Benutzer vorgelegt; Auswahl und neue
+Hardware-/Timing-/Lesbarkeitsprüfung vor Integration.
+
+M5-TEXT720-NATIVE-GRID1: separate RTL für direkte 720p-Zellkoordinate,
+106×34 × 12×21, 4px horizontal/3px vertikal Rand; exakt 1272×714
+Zellpixel (908.208). Inkrementelle Pixel-/Spalten-/Glyphenzeilen-
+Zähler ohne Multiplikation/Division, vorhandener 1650×750
+Sync-Raster und Frame-Publikationsgrenze. Vollständiges
+unabhängiges Pixel-/Index-/Sync-/Reset-Orakel: 7.095.711 Checks PASS.
+Noch nicht an Font-ROM/Textbank/Board gebunden; Nutzer-Schriftwahl
+offen. Bereits physisch bestandener R2-Top unverändert.

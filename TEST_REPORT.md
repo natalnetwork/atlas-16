@@ -2599,3 +2599,61 @@ M5-TEXT720-FIT-R2 — actual first fit and logical corrective patch
   and revised chapter pages inspected, no outside-page bounds or
   rendering errors. PDF SHA256
   aac478cbe6b25c9811fb6ef08e0e53a3961cd5120ac931743d59e8d359d55f63.
+
+M5-TEXT720-FIT-R2-ACTUAL — actual user Quartus 25.1 post-fit evidence
+- Revision atlas_text720_diag, final Cyclone V 5CSEBA6U23I7;
+  map/fit/assembler successful. 395/41,910 ALMs, 371 registers,
+  38/314 signal pins, 1,065,600 memory bits, 132/553 M10K, one PLL.
+  Both 3604x16 text banks dual clock, 4096x8 font ROM, 32768x16
+  program ROM and RAM/framebuffer inferred. ROM/font initialization
+  files reported. Exact 38 active pin mappings/dirs/3.3-V standards.
+  All 27 video fast output registers actually packed, not just assigned.
+- Real derived VCO (internal) and integer-N output divider: 50 MHz
+  reference, M49/N3/C11, achieved 74.242424 MHz, reported period
+  13.469 ns, 50% duty, zero phase; forwarded clock inverted with
+  the correct master. 4 PVT corners: 44 timing entries, all TNS 0.
+  Global minimum setup +1.495 ns, hold +0.162 ns, recovery +9.552 ns,
+  removal +0.330 ns, minimum pulse width +0.612 ns. Slow-100C
+  same-domain Fmax 69.39 MHz sys, 137.72 MHz pixel; not a new
+  frequency release. Actual HDMI setup min +1.495 ns.
+- STA read SDC OK, no unconstrained clocks; sole unconstrained input/
+  output ports are KEY0, I2C and LEDs (3/8 respectively). CDC exact
+  endpoint-scoped first-stage exceptions as in R2; downstream
+  stages and HDMI path remain timed. Transfer summary includes path-
+  based false paths in counts. Metastability reported 14 chains,
+  0.214 fraction unavailable, shortest 1; worst-case computed
+  estimate capped 1e9 years. Not production MTBF verification.
+  Default drive strength/slew I/O warning remains; not measured
+  board skew or signal integrity. Reused actual vendor PLL from
+  prior generated IP, not published as project source.
+- Preliminary audit on combined actual R2 outputs and verified
+  existing PLL PASS; manual reviewed fit/STA/ROM/pin/packing.
+  Only temporary FPGA JTAG monitor experiment approved.
+  SOF SHA256 03f02318f2ebcfa8bd9f1b16dd3cd84f56dc4262c38d9908b9f592a1c5010927.
+  Do not publish user bitstream, IP or reports. Physical display
+  observation, production/whole HPS design acceptance pending.
+
+M5-TEXT720-DISPLAY: actual user-operated temporary JTAG monitor
+test reported successful; private photo inspected, shows second native
+diagnostic text frame (yellow on blue), embedded Roman alphabet,
+Latin-1 accented and punctuation examples, column line and LAST ROW.
+No EDID/VIC/LED/reset measurement or separate production approval.
+Font aesthetic rejected by user; physical image path passed but
+readability/typography design acceptance remains incomplete.
+The native 12×21-cell pixel previews are design-only, not new RTL.
+
+M5-TEXT720-NATIVE-GRID1: `python3 Tools/test_atlas_720_cell_coords.py`
+test-first missing module, then 7,095,711 comparisons PASS over entire
+1650×750 raster. All 908,208 grid pixels, exact quotient/remainder
+oracle for 12×21 cell, 34 rows, 0..3603 cell index, border null index,
+frame publication pulse, delayed HS/VS/DE and reset. The RTL uses
+incremental counters and row-base addition rather than reference
+division or modulo. Not connected to framebuffer/ROM/board; existing
+R2 physical result unchanged. No native font timing claim yet.
+- Book §7.5.10: R1/R2 actual margin table, physical observation
+  with font critique, and native grid coordinate rationale. 210
+  pages, 255 bookmarks, 74 Mermaid diagrams, eight figures,
+  287 repository links and 310 source local links. Compared all
+  raster pages to previous verified PDF: only pp79/81/82 changed,
+  visually inspected; no out-of-page boxes or render errors.
+  SHA256 caacbe6b6ff5a90098e71898ca3f4f2786f3df929dc75e18db63f263ed002986.

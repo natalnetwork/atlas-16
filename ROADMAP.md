@@ -589,3 +589,22 @@ R2 RTL/constraint patch tested. Next: re-fit R2 using existing real
 vendor PLL, review all corners, actual precise exceptions, recognized
 synchronizer chains and fast output packing; only then isolated
 temporary JTAG/monitor qualification. No physical programming yet.
+
+M5-TEXT720-FIT-R2-ACTUAL: real fit timing gate passed (44/44,
+all TNS zero); temporary isolated 720p JTAG monitor test next.
+Once observed, adapt the qualified clock/output-register/CDC
+approach to the full HPS Hack+ profile; test logic first,
+separate physical fit/clock/reset/pins/DDR/ROM/mailbox release.
+No programming into configuration flash or SD changes.
+
+M5-TEXT720-DISPLAY: real second native text frame observed;
+isolated 720p display path milestone passes, typography rejected.
+Next: native 720p fixed-cell renderer (candidate 12×21 / 106×34),
+compare fonts and preserve exact cell protocol. Verify new native
+raster and physical fit separately; full HPS integration follows.
+
+M5-TEXT720-NATIVE-GRID1: standalone native coordinate generator
+passed whole-raster checks. Next integrate chosen bitmap glyph
+format with text bank/ownership/renderer, preserve old default
+and same MMIO, verify complete native RGB frame; then separate
+candidate physical fit and display test. Full HPS after that.
