@@ -4,7 +4,8 @@ from pathlib import Path
 import tempfile,subprocess,argparse,sys,struct,hashlib
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');cli.add_argument('--native-text854',action='store_true');cli.add_argument('--native-text720',action='store_true');cli.add_argument('--native-mode',action='store_true');cli.add_argument('--integrated-native',action='store_true');split=cli.add_mutually_exclusive_group();split.add_argument('--mode-only',action='store_true');split.add_argument('--files-only',action='store_true');split.add_argument('--graphics-only',action='store_true');split.add_argument('--monitor-only',action='store_true');split.add_argument('--monitor-buffer-only',action='store_true');split.add_argument('--monitor-symbols-only',action='store_true');split.add_argument('--native-pointer',action='store_true');cli.add_argument('--native-catalog',action='store_true');cli.add_argument('--native-basic',action='store_true');args=cli.parse_args();
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');cli.add_argument('--native-text854',action='store_true');cli.add_argument('--native-text720',action='store_true');cli.add_argument('--native-mode',action='store_true');cli.add_argument('--integrated-native',action='store_true');split=cli.add_mutually_exclusive_group();split.add_argument('--mode-only',action='store_true');split.add_argument('--files-only',action='store_true');split.add_argument('--graphics-only',action='store_true');split.add_argument('--monitor-only',action='store_true');split.add_argument('--monitor-buffer-only',action='store_true');split.add_argument('--monitor-symbols-only',action='store_true');split.add_argument('--native-pointer',action='store_true');cli.add_argument('--native-catalog',action='store_true');cli.add_argument('--native-basic',action='store_true');cli.add_argument('--native-control',action='store_true');args=cli.parse_args();
+    if args.native_control:args.native_basic=True
     if args.monitor_only or args.monitor_buffer_only or args.monitor_symbols_only:args.native_text720=True
     if args.graphics_only or args.native_pointer:args.integrated_native=True
     if (args.mode_only or args.files_only) and not args.integrated_native:cli.error("split native tests require --integrated-native")
@@ -120,7 +121,7 @@ M=M+1
                 sys.path.insert(0,str(ROOT/'Software/sdk'))
                 if args.native_basic:
                     from atlas_basic import compile_source
-                    source=ROOT/'Software/sdk/HELLO.BAS'
+                    source=ROOT/'Software/sdk'/('LOOPDEMO.BAS' if args.native_control else 'HELLO.BAS')
                 else:
                     from atlas_python import compile_source
                     source=ROOT/'Software/sdk/HELLO.py'
@@ -138,7 +139,7 @@ M=M+1
             build_boot(d/'native-rom',shell_run=True,api=args.native_api,text854=text_profile,display720=args.native_mode,graphics_api=args.graphics_only,monitor=args.monitor_only or args.monitor_buffer_only,monitor_symbols=args.monitor_symbols_only)
             font=d/'font.hex';font.write_text(''.join(f'{w:04x}\n' for w in font_words()))
             command=[str(d/'test_ddr_full_guest_exchange'),str(d/'native-rom/atlas_boot.hex'),str(img),str(font)]
-            if args.native_api:command.append('HELLO ATLAS16')
+            if args.native_api:command.append('12345' if args.native_control else 'HELLO ATLAS16')
             elif args.native_catalog:command.append('PC EXCHANGE DEMO')
             if text_profile:command.append('--text720' if args.native_text720 else '--text854')
             if args.native_catalog:command.append('--catalog')

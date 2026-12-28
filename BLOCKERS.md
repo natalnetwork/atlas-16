@@ -663,3 +663,10 @@ browser only. Native disk import/export and execution remain separate.
 Full named-label protected keyboard/console test now passes.
 No physical FPGA fit or actual board program-loader proof follows
 from this; .hack browser ingress/egress remains offline simulation.
+
+SDK 0.2 now supports structured control flow, word printing and
+a restricted Jack ATX2 client. These remain modern-host
+crosscompilers rather than on-machine compilers/interpreters.
+No full C/Python/Jack/GFA BASIC compatibility; arbitrary program
+execution, pointers/objects and native writable filesystem
+remain separate. Physically qualified 720p/AV remains open.

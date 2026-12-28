@@ -82,7 +82,7 @@ def program_cases():
 
 def main():
     import argparse
-    parser=argparse.ArgumentParser();parser.add_argument('--api',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--api',action='store_true');parser.add_argument('--control-flow-only',action='store_true');args=parser.parse_args();args.api=args.api or args.control_flow_only
     with tempfile.TemporaryDirectory() as td:
         build_boot(td,program=True,api=args.api)
         words=[int(line,16) for line in (Path(td)/"atlas_boot.hex").read_text().splitlines()]
@@ -93,7 +93,13 @@ def main():
         assert len(prior)==9385 and words[:len(prior)]==prior and labels["ATX_RUN"]==len(prior)
         m=Guarded();m.ram[9217:9664]=[0xdead]*447
         cases=program_cases()
-        if args.api:
+        if args.control_flow_only:
+            from test_atlas_control_flow import success_cases,fault_cases
+            from test_atlas_numeric_print import success_cases as numeric_cases
+            from atlas_basic import compile_source as compile_basic
+            from test_atlas_jack_sdk import success_cases as jack_cases,fault_cases as jack_faults
+            cases=[raw for raw,_,_ in success_cases()+numeric_cases()+jack_cases()]+fault_cases()+jack_faults()+[compile_basic('X=0\nPRINT 42\nWHILE 1\n X=X+1\nWEND\nEXIT X')]
+        elif args.api:
             from test_atlas_os_api import cases as api_cases,faults
             cases += [raw for raw,_,_ in api_cases()]+[raw for raw,_ in faults()]
         for raw in cases:check(m,words,labels,raw,api=args.api)

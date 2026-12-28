@@ -1829,3 +1829,17 @@ all 128 words transferred via native keyboard PUTHEX, checked
 in guest RAM and exported byte-exact. This long run used identical
 input logic before final native-size canvas layout update; final
 layout/small-file round trip also passed separately.
+
+SDK 0.2: structured IF/ELSE/WHILE, signed and explicit C unsigned
+word comparisons, dynamic PUTC and signed/unsigned decimal output
+for BASIC/Python/C using the unchanged ATX2 ABI. New restricted
+Jack-to-ATX2 front end (separate from the full Jack→VM compiler),
+scalar locals, let/if/while/do/return and whitelisted OS intrinsics.
+41 actual guest/RTL CPU cases PASS, 3,547,205 retired instructions.
+Four-rectangle graphics loop from common SDK actual native
+graphics/DDR/scanout RTL PASS: 11,931,624 checks, 204,960 clear
+writes, 64 patch writes, 93,471 native reads, 1,444,541 video words,
+8 VBlanks. Browser SDK package with immutable AtlasFS image
+passed MOUNT and all four RUN programs using the existing
+Exchange Runtime 0.8. Physical board acceptance still separate.
+Full guarded native HPS text-control-flow RUN regression is running.

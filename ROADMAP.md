@@ -728,3 +728,10 @@ native guest and actual synchronous-fetch CPU RTL. Browser import
 requires empty staging and uses verified guest keyboard commands.
 Next physical PC exchange test after board fit; native disk writer
 and verified execution policy remain separate.
+
+M8/M9 language SDK 0.2: structured loops/branches, numeric output
+and restricted Jack ATX2 client verified with unchanged guest
+interpreter; 4-rectangle loop actual native RTL passed. Next
+extend language subset carefully (FOR, arrays, callable routines
+or compiler overlay) without consuming base OS ROM. Physical
+fit remains the primary hardware gate.

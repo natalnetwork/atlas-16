@@ -8607,9 +8607,144 @@ der [Anforderungsliste](../Software/sdk/requirements-c.txt) und
 [Test](../Tools/test_atlas_c.py) prüft die tatsächlichen
 API-Ergebnisse, identischen Code für alle drei Sprachen,
 Grenzen und die Ablehnung nicht unterstützter Syntax.
-Zeiger, Arrays, Schleifen, Funktionen, Strings und eine
-Standardbibliothek sind spätere Compiler-Meilensteine.
+Zeiger, Arrays, Funktionen, Strings und eine Standardbibliothek
+sind spätere Compiler-Meilensteine. Strukturierte Schleifen und
+Verzweigungen sind in Version 0.2 (folgender Abschnitt) realisiert.
 Ein eigener Compiler direkt auf dem Atlas bleibt ebenfalls offen.
+
+### 17.8.5a SDK 0.2: Kontrollfluss und Zahlenausgabe
+
+Die vier Sprach-Frontends verwenden weiterhin denselben
+ATX2-Interpreter und dieselben Systemaufrufe. Für Schleifen
+und bedingte Anweisungen sind keine zusätzlichen Gatter,
+CPU-Opcodes oder Betriebssystemdienste erforderlich. Der
+Compiler erzeugt Sprungziele als absolute ATX-Instruktions-
+indizes und setzt zunächst unbekannte Ziele nach Übersetzung
+der Blöcke ein. Ein JMP springt unbedingt, ein JZ entnimmt
+die Bedingung vom Stapel und springt bei Null.
+
+```basic
+LET I=1
+LET TOTAL=0
+LET RESULT=0
+WHILE I <= 5
+  TOTAL=TOTAL+I
+  PUTC 48+I
+  I=I+1
+WEND
+IF TOTAL = 15 THEN
+  RESULT=42
+ELSE
+  RESULT=0
+ENDIF
+PUTC 10
+EXIT RESULT
+```
+
+Die [BASIC-](../Software/sdk/LOOPDEMO.BAS),
+[Python-](../Software/sdk/LOOPDEMO.py) und
+[C-Beispiele](../Software/sdk/LOOPDEMO.c) erzeugen
+byte-identische 38 ATX2-Instruktionen (168 Byte einschließlich
+Header). Nach 118 interpretierten Instruktionen erscheint
+12345 mit Zeilenumbruch, und der Rückgabewert ist 42.
+
+```mermaid
+flowchart TD
+ A["0–5: I, TOTAL, RESULT initialisieren"] --> B["6–10: I <= 5 prüfen"]
+ B --> C{"11: JZ 25"}
+ C -->|ungleich Null| D["12–23: Summe, Ausgabe, I erhöhen"]
+ D --> E["24: JMP 6"]
+ E --> B
+ C -->|Null| F["25–28: TOTAL = 15, JZ 32"]
+ F --> G["29–33: RESULT wählen"]
+ G --> H["34–37: LF, LOAD RESULT, HALT"]
+```
+
+Die vorhandene EQ- und LT-Operation liefert intern FFFF
+für wahr und 0000 für falsch. Für I <= 5 wird zuerst das
+Gegenteil (5 < I) mit LT geprüft und das Ergebnis negiert.
+Bei explizit vorzeichenlosen C-Vergleichen kippt der Compiler
+das Vorzeichenbit beider Wörter vor dem vorzeichenbehafteten
+LT. Dadurch wird aus der vorzeichenlosen Reihenfolge eine
+vorzeichenbehaftete, ohne neuen ALU-Befehl. BASIC und
+AtlasPython vergleichen dagegen die 16-Bit-Wörter bei
+Größenvergleichen als Zweierkomplementzahlen.
+
+| Sprache | Schleife | Dezimalzahl (signed) | Einzelzeichen |
+|---|---|---|---|
+| BASIC | WHILE … WEND | PRINT X | PUTC X |
+| AtlasPython | while x: | print(x) | atlasos.putc(x) |
+| Atlas C | while(x){…} | atlasos_print_int(x) | atlasos_putc(x) |
+| Atlas Jack | while(x){…} | do AtlasOS.printInt(x); | do AtlasOS.putChar(x); |
+
+Die Dezimalformatierung erzeugt der gemeinsame Compiler als
+kleine ATX-Routine. Die lokalen Plätze 61–63 werden für Rest,
+Ziffer und Kennzeichen der ersten ausgegebenen Ziffer
+reserviert. Beginnend mit 10000 zieht eine Schleife die
+jeweilige Zehnerpotenz ab, zählt die Ziffer und gibt
+48 + Ziffer über den vorhandenen SYS 4 aus. Führende Nullen
+werden unterdrückt. Die letzte Ziffer wird immer ausgegeben.
+Bei negativen Zahlen wird vorweg das Minuszeichen ausgegeben
+und anschließend der Betrag berechnet. So benötigt das
+NUMDEMO weder einen Divide-Opcode noch einen neuen
+Betriebssystemdienst. Die drei gleichwertigen
+[NUMDEMO-Quellen](../Software/sdk/NUMDEMO.BAS) erzeugen
+298 ATX2-Instruktionen und geben -32768 und 32768 aus.
+
+Runtime-Limits bleiben unverändert: 4096 ATX-Instruktionen,
+64 private lokale Wörter (61 bei Zahlenformatierung) und
+256 Byte transaktionale Ausgabe. Eine Endlosschleife erzeugt
+einen Budgetfehler und veröffentlicht keine teilweise Ausgabe.
+
+#### Der erste Jack-Client
+
+Das [Jack-Frontend](../Software/sdk/atlas_jack.py) übersetzt
+eine bewusst kleine Jack-Teilmenge direkt nach ATX2. Dieser
+Client ist nicht der vollständige vorhandene Jack→VM-Compiler.
+Er verwendet die üblichen Jack-Anweisungen let, do, if,
+while und return mit lokalen skalaren Variablen.
+
+```jack
+class Main {
+    function int main() {
+        var int i;
+        let i = 1;
+        while (i < 6) {
+            do AtlasOS.putChar(48 + i);
+            let i = i + 1;
+        }
+        do AtlasOS.putChar(10);
+        return 42;
+    }
+}
+```
+
+Das mitgelieferte [LOOPDEMO.jack](../Software/sdk/LOOPDEMO.jack)
+berechnet zusätzlich wie die anderen Beispiele die Summe und
+prüft sie. Jack kennt kein <=; stattdessen wird i < 6 verwendet.
+Die Ausgabe und das Ergebnis sind identisch, die Übersetzung
+benötigt 36 ATX2-Instruktionen. true ist in Jack das Wort FFFF;
+false ist Null. Integerkonstanten sind gemäß der Jack-Syntax
+auf 32767 beschränkt, deshalb wird -32768 in NUMDEMO als
+-32767-1 geschrieben.
+
+Die vier Crosscompiler laufen weiterhin auf dem PC; die
+Prüfungen verwenden das tatsächliche native AtlasOS-ATX2-ROM.
+Das [BARDEMO](../Software/sdk/BARDEMO.BAS) erzeugt durch eine
+Schleife vier Rechtecke. Hier wurden im vollständigen
+Grafik-RTL mit DDR-Modell 11.931.624 Prüfungen bestanden,
+darunter 204.960 Löschschreibvorgänge, 64 exakte
+Änderungsschreibvorgänge und die Ausgabe der erwarteten
+Farbpixel. Das betrifft die logische Schaltung, nicht
+die physische HDMI-/RAM-Zeitmessung.
+41 getrennte Fälle durchliefen den CPU-RTL-Prüfaufbau, mit
+3.547.205 ausgeführten Hack-Instruktionen und geprüften
+Speichergrenzen. Der
+[SDK-0.2-Sprachvertrag](../Spec/atlas_languages_02.md) enthält
+weitere Grammatik-, Typ- und Fehlerdetails sowie praktische
+Übungen. Der native Dateisystemtreiber, eine
+On-Machine-Entwicklungsumgebung und ein vollständiger ANSI-C-
+bzw. Jack-Compiler bleiben weitere Entwicklungsschritte.
 
 ### 17.8.6 Proportionale Grafikschrift und der erste Desktop
 

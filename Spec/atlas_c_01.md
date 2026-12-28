@@ -1,5 +1,8 @@
 # Atlas C 0.1: first bounded cross-compiler subset
 
+> Historical 0.1 grammar. The tested structured control and numeric output
+> extension is documented in [Atlas SDK 0.2](atlas_languages_02.md).
+
 Goal: executable C source through the same ATX2 OS API as Atlas BASIC
 and AtlasPython. This is deliberately restricted C syntax, not full C89
 or a native on-machine compiler; no C standard library. The parser is

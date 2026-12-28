@@ -1,0 +1,7 @@
+class Main { function int main() {
+ var int x;
+ let x = -32767 - 1;
+ do AtlasOS.printInt(x);
+ do AtlasOS.printWord(x);
+ return 42;
+} }

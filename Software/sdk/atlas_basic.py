@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC 0.1: small, structured BASIC dialect -> native ATX2.
+"""Atlas BASIC 0.2: small, structured BASIC dialect -> native ATX2.
 
 It parses source on the host as data. No eval, host imports, host I/O
 instructions or native BASIC interpreter on the Atlas16 are implied.
@@ -15,9 +15,9 @@ class BasicError(ValueError):
 
 TOKEN = re.compile(r'(?P<string>"(?:[^"\r\n]|"")*")|'
                    r'(?P<number>[0-9]+)|(?P<name>[A-Za-z][A-Za-z0-9_]*)|'
-                   r'(?P<symbol>[=()+,-])', re.ASCII)
+                   r'(?P<symbol><=|>=|<>|[<>=()+,-])', re.ASCII)
 GRAPHICS_RESERVED=frozenset(('GFXWIDTH','GFXHEIGHT','GFXCLEAR','FILLRECT','PRESENT'))
-RESERVED = frozenset(('LET','PRINT','EXIT','REM','OSVERSION','OSABIVER','OSCAPS','ABIVERSION','CAPABILITIES'))
+RESERVED = frozenset(('LET','PRINT','EXIT','REM','OSVERSION','OSABIVER','OSCAPS','ABIVERSION','CAPABILITIES','IF','THEN','ELSE','ENDIF','WHILE','WEND','PUTC','PRINTU'))
 
 def tokenize(line):
     tokens=[];at=0
@@ -34,8 +34,8 @@ def tokenize(line):
     return tokens
 
 class _Line:
-    def __init__(self,tokens,program,variables,graphics=False):
-        self.tokens=tokens;self.at=0;self.p=program;self.variables=variables;self.graphics=graphics
+    def __init__(self,tokens,program,variables,graphics=False,depth=0):
+        self.tokens=tokens;self.at=0;self.p=program;self.variables=variables;self.graphics=graphics;self.depth=depth
     def peek(self):
         return self.tokens[self.at] if self.at<len(self.tokens) else ('end','')
     def take(self):
@@ -76,11 +76,21 @@ class _Line:
                 elif value in self.variables:self.p.load(self.variables[value])
                 else:raise BasicError('unknown variable or unsupported intrinsic')
             else:raise BasicError('word expression required')
+    def condition(self):
+        self.expression()
+        mapping={"=":"==","<>":"!=","<":"<","<=":"<=",">":">",">=":">="}
+        if self.peek()[0]=='symbol' and self.peek()[1] in mapping:
+            op=self.take()[1];self.expression();self.p.compare(mapping[op])
     def statement(self):
         if self.accept('name','PRINT'):
-            kind,value=self.take()
-            if kind!='string':raise BasicError('PRINT requires a literal')
-            self.end();self.p.console_write(value[1:-1].replace('""','"')+'\n')
+            if self.peek()[0]=='string':
+                _,value=self.take()
+                self.end();self.p.console_write(value[1:-1].replace('""','"')+'\n')
+            else:self.expression();self.end();self.p.console_print_word()
+        elif self.accept('name','PRINTU'):
+            self.expression();self.end();self.p.console_print_word(signed=False)
+        elif self.accept('name','PUTC'):
+            self.expression();self.end();self.p.console_putc()
         elif self.graphics and self.accept('name','GFXCLEAR'):
             self.expression();self.end();self.p.gfx_clear()
         elif self.graphics and self.accept('name','FILLRECT'):
@@ -91,6 +101,7 @@ class _Line:
         elif self.graphics and self.accept('name','PRESENT'):
             self.end();self.p.present()
         elif self.accept('name','EXIT'):
+            if self.depth:raise BasicError('EXIT is only allowed at top level')
             self.expression();self.end();self.p.halt();return True
         else:
             self.accept('name','LET')
@@ -99,6 +110,7 @@ class _Line:
                 raise BasicError('invalid variable name')
             self.require('symbol','=');self.expression();self.end()
             if name not in self.variables:
+                if self.depth:raise BasicError('initialize variables before control blocks')
                 if len(self.variables)==64:raise BasicError('local variable capacity')
                 self.variables[name]=len(self.variables)
             self.p.store(self.variables[name])
@@ -108,18 +120,49 @@ def compile_source(source, *, graphics=False):
     if (not isinstance(source,str) or len(source)>16384 or
         any(not(c in '\t\r\n' or 32<=ord(c)<=126) for c in source)):
         raise BasicError('source must be ASCII text, at most 16384 bytes')
-    program=AtlasProgram(graphics=graphics);variables={};ended=False;token_count=0
+    program=AtlasProgram(graphics=graphics);variables={};ended=False;token_count=0;lines=[]
     for number,line in enumerate(source.splitlines(),1):
         line=line.strip(' \t')
-        if not line or line.startswith("'") or re.match(r'^REM(?:[ \t]|$)',line,re.IGNORECASE):
-            continue
+        if not line or line.startswith("'") or re.match(r'^REM(?:[ \t]|$)',line,re.IGNORECASE):continue
         try:
-            if ended:raise BasicError('no statements after EXIT')
             tokens=tokenize(line);token_count+=len(tokens)
             if token_count>4096:raise BasicError('source complexity limit')
-            ended=_Line(tokens,program,variables,graphics).statement()
-        except ValueError as exc:
-            raise BasicError(f'line {number}: {exc}') from exc
+            lines.append((number,tokens))
+        except ValueError as exc:raise BasicError(f'line {number}: {exc}') from exc
+    def block(pos,depth=0,stops=()):
+        nonlocal ended
+        if depth>32:raise BasicError('control nesting limit')
+        while pos<len(lines):
+            number,tokens=lines[pos]
+            marker=tokens[0][1] if tokens[0][0]=='name' else ''
+            if marker in ('ELSE','ENDIF','WEND'):
+                if marker not in stops or len(tokens)!=1:raise BasicError(f'line {number}: unexpected {marker}')
+                return pos,marker
+            try:
+                if ended:raise BasicError('no statements after EXIT')
+                parser=_Line(tokens,program,variables,graphics,depth)
+                if parser.accept('name','IF'):
+                    parser.condition();parser.require('name','THEN');parser.end()
+                    skip=program.jump_if_zero()
+                    pos,marker=block(pos+1,depth+1,('ELSE','ENDIF'))
+                    if marker=='ELSE':
+                        done=program.jump();program.patch(skip)
+                        pos,marker=block(pos+1,depth+1,('ENDIF',))
+                        if marker!='ENDIF':raise BasicError('missing ENDIF')
+                        program.patch(done)
+                    elif marker=='ENDIF':program.patch(skip)
+                    else:raise BasicError('missing ENDIF')
+                elif parser.accept('name','WHILE'):
+                    start=program.position();parser.condition();parser.end()
+                    done=program.jump_if_zero()
+                    pos,marker=block(pos+1,depth+1,('WEND',))
+                    if marker!='WEND':raise BasicError('missing WEND')
+                    program.jump(start);program.patch(done)
+                else:ended=parser.statement()
+            except ValueError as exc:raise BasicError(f'line {number}: {exc}') from exc
+            pos+=1
+        return pos,None
+    block(0)
     try:
         if not ended:program.push(0);program.halt()
         return program.to_bytes()

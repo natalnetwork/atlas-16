@@ -9,7 +9,7 @@ from test_atlas_program import image
 ROOT=Path(__file__).resolve().parents[1]
 def main():
     import argparse
-    parser=argparse.ArgumentParser();parser.add_argument("--api",action="store_true");args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument("--api",action="store_true");parser.add_argument("--control-flow-only",action="store_true");args=parser.parse_args();args.api=args.api or args.control_flow_only
     iverilog=ROOT.parent/"toolchain/iverilog/usr"
     if iverilog.exists():
         libs=iverilog/"lib/x86_64-linux-gnu/ivl"
@@ -26,7 +26,13 @@ def main():
         (p/"rtl-rom.hex").write_text("".join(f"{word:04x}\n" for word in words+[0]*(32768-len(words))))
         valid=image([(1,7),(0,0)])
         raw_cases=program_cases()
-        if args.api:
+        if args.control_flow_only:
+            from test_atlas_control_flow import success_cases,fault_cases
+            from test_atlas_numeric_print import success_cases as numeric_cases
+            from atlas_basic import compile_source as compile_basic
+            from test_atlas_jack_sdk import success_cases as jack_cases,fault_cases as jack_faults
+            raw_cases=[raw for raw,_,_ in success_cases()+numeric_cases()+jack_cases()]+fault_cases()+jack_faults()+[compile_basic('X=0\nPRINT 42\nWHILE 1\n X=X+1\nWEND\nEXIT X')]
+        elif args.api:
             from test_atlas_os_api import cases as api_cases,faults
             raw_cases += [raw for raw,_,_ in api_cases()]+[raw for raw,_ in faults()]
             from test_atlas_basic import cases as basic_cases, compile_source

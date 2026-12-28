@@ -37,7 +37,7 @@ class BasicTests(unittest.TestCase):
                          python('import atlasos\nprint("HELLO ATLAS16")\nresult=41+atlasos.version()\nexit(result)'))
         with self.assertRaises(ProgramError):run(compile_source('EXIT 42'))
     def test_invalid_is_a_diagnostic(self):
-        for source in ['PRINT 5','PRINT "Ä"','PRINT "unclosed','PRINT "x";','PRINT "x":EXIT 0',
+        for source in ['PRINT TRUE','PRINT "Ä"','PRINT "unclosed','PRINT "x";','PRINT "x":EXIT 0',
                        'LET X=Y','LET PRINT=1','OSVERSION=1','X=65536','EXIT 1\nEXIT 2',
                        'EXIT OSVERSION(1)','EXIT ABS(1)','EXIT 2*3','X=0xFF','10 PRINT "X"',
                        'FOR I=1 TO 5','OPEN "anything"','X=__import__("os")','EXIT (1+2',

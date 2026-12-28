@@ -599,3 +599,18 @@ confirm each result and stop safely on failure or cancellation;
 never poke guest program RAM from JavaScript. The same standard
 ASCII .hack format can round-trip through the offline browser.
 This is not a new physical storage protocol.
+
+### SDK 0.2 and first Jack client
+
+Extend host language front ends rather than growing the base OS
+ROM. Structured, bounded control uses existing ATX2 branch
+opcodes with checked fixups. Require top-level variable
+initialization/declarations and terminal return, exclude arbitrary
+host calls and nested returns. For explicit unsigned C comparisons
+flip bit 15 before signed LT; preserve documented modular words.
+Format decimal digits using existing bounded arithmetic and
+transactional SYS4, reserving three interpreter-local slots.
+Keep first Jack-to-ATX2 subset distinct from full Jack-to-VM
+compiler. Make SDK packages deterministic and reproduce the
+same guest binaries on all three original languages; Jack uses
+its canonical syntax, with equivalent behavior.

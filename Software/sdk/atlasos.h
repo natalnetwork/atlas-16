@@ -1,7 +1,7 @@
 #ifndef ATLASOS_H
 #define ATLASOS_H
 /* Atlas C target contract, API v1. Not a host libc implementation.
- * Atlas C 0.1 bounded cross-compiler maps these symbols to ATX2 SYS intrinsics.
+ * Atlas C 0.2 bounded cross-compiler maps these symbols to ATX2 SYS intrinsics.
  * All returns are 16-bit guest words. PUTC takes ASCII/LF, returns void
  * and traps on invalid character or full output buffer. */
 #include <stdint.h>
@@ -15,4 +15,7 @@ uint16_t atlasos_abi_version(void);
 uint16_t atlasos_version(void);
 uint16_t atlasos_capabilities(void);
 void atlasos_putc(uint16_t code);
+/* Compiler-generated decimal formatting helpers; no new SYS IDs. */
+void atlasos_print_int(int16_t value);
+void atlasos_print_word(uint16_t value);
 #endif

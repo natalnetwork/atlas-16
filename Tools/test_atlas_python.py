@@ -14,7 +14,7 @@ class DialectTests(unittest.TestCase):
         self.assertEqual(run(compile_source(src),api=True).value,65535)
         self.assertEqual(run(compile_source('print("OK")'),api=True).value,0)
     def test_unsupported(self):
-        for text in ['import os','import atlasos as a','open("x","w")','print(1)','print("Ä")',
+        for text in ['import os','import atlasos as a','open("x","w")','print(True)','print("Ä")',
                      'x = y','x=65536','exit(0)\nprint("later")','for x in []: pass','x = 2 * 3',
                      'atlasos.version()','print("x",end="")','x = "a"','x = __import__("os")',
                      'exit(1)\nexit(2)','exit(atlasos.version())','import atlasos\nimport atlasos']:

@@ -3,8 +3,7 @@
 Goal: a single guest application binary interface for Atlas C,
 Atlas BASIC, AtlasPython and Jack. Do not copy the hardware register
 map into each language runtime. The guest OS is the implementation,
-and compilers emit the same bounded service requests. Atlas C and Jack
-compiler bindings are future work. The first BASIC and Python dialects compile
+and compilers emit the same bounded service requests. Atlas C and the separate restricted Jack-to-ATX2 client now have bounded crosscompilers. The first BASIC and Python dialects compile
 on a PC/HPS to native guest bytecode; it does not embed CPython.
 
 ## Backward-compatible executable version
@@ -45,7 +44,7 @@ physical test ROM is not replaced or approved by these simulations.
 
 ## Language mapping
 
-| API | AtlasPython 0.1 (working) | Atlas C (target) | Atlas BASIC 0.1 (working) | Jack (target) |
+| API | AtlasPython 0.1 (working) | Atlas C (working subset) | Atlas BASIC 0.1 (working) | Jack (working subset) |
 |---|---|---|---|---|
 | ABI_VERSION | atlasos.abi_version() | atlasos_abi_version() | OSABIVER() | AtlasOS.abiVersion() |
 | OS_VERSION | atlasos.version() | atlasos_version() | OSVERSION() | AtlasOS.version() |
@@ -77,3 +76,6 @@ bridge, then memory management and process/app services. IDs for these
 groups are not assigned until specified and tested. File/network calls
 must not bypass existing AtlasFS mount, host exclusivity or capability
 checks; faults must have well-defined publication/transaction semantics.
+
+The [SDK 0.2 extension](atlas_languages_02.md) adds compiled structured IF/WHILE
+and decimal formatting using existing ATX instructions and SYS4. No API change.

@@ -727,3 +727,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Optional native PUTHEX and offline Exchange Runtime 0.8, guarded
   complete-file validation, guest-command import, no silent clear,
   explicit download and improved normal-size integer pixel display.
+
+- SDK 0.2: bounded IF/ELSE/WHILE, signed/unsigned comparison,
+  shared decimal formatting and first restricted Jack ATX2 front end.
+  Existing guest API/ROM unchanged; actual CPU and graphics RTL,
+  portable deterministic ZIP and native browser RUN tested.

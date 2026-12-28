@@ -443,3 +443,9 @@ A fixup never points to an arbitrary address: its physical RAM
 address is derived from the validated staged-word index. Shell
 outcomes 62 forward label, 63 defined, 64 undefined, 65 unresolved,
 66 duplicate, 67 full symbol table.
+
+SDK 0.2 adds no guest physical addresses or MMIO. Numeric printing
+is inline ATX2 and reserves interpreter-local indices 61..63
+only for programs using it (residue, digit and leading flag).
+Programs not using decimal formatting retain all 64 local slots.
+Branch operands are instruction indices, not native RAM addresses.

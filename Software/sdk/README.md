@@ -1,19 +1,18 @@
-# AtlasOS API SDK (first, opt-in API v1 profile)
+# AtlasOS SDK 0.2 (existing opt-in ATX2 / API v1 profile)
 
 The shared contract is independent of the source language. Existing ATX1
 files and the previously delivered ROMs remain unchanged. The new
 experimental AtlasOS ROM profile supports ATX2 and calls four native
 services. No physical deployment has been accepted yet.
 
-## Working AtlasPython 0.1 dialect
+## Working AtlasPython 0.2 dialect
 
 This is a compiler running on a modern PC or HPS, not CPython on
 the Hack+ CPU. The output is a genuine bounded executable for the
 native AtlasOS ATX2 interpreter. Supported statements are intentionally
 small: import atlasos, assignment of 16-bit integer expressions,
-print of an ASCII literal (newline), exit(word); addition/subtraction
-wrap modulo 65536. Three OS query expressions are supported. No loops,
-functions, full Python objects or host filesystem/network calls yet.
+print of an ASCII literal or signed decimal word (newline), exit(word); addition/subtraction
+wrap modulo 65536. Three OS query expressions and structured if/else/while are supported. No general functions, full Python objects or host filesystem/network calls yet.
 Program source is parsed as data; no Python eval/exec.
 
     python3 atlas_python.py HELLO.py HELLO.ATX
@@ -23,7 +22,7 @@ file is overwritten. On the first API-capable AtlasOS ROM, transfer
 HELLO.ATX via the normal AtlasFS snapshot, MOUNT then RUN HELLO.ATX.
 It prints HELLO ATLAS16, calls atlasos.version(), and returns 42.
 
-## Working Atlas BASIC 0.1 dialect
+## Working Atlas BASIC 0.2 dialect
 
 This small GFA-inspired structured syntax compiles to exactly the same
 ATX2 bytecode and existing native OS API as AtlasPython. It is not
@@ -39,15 +38,15 @@ Build on a modern PC or HPS with Python 3.10+:
 
 Keywords/variables are case-insensitive. LET is optional; assignment
 requires a 16-bit integer expression with +, -, unary minus or
-parentheses. PRINT accepts an ASCII literal and appends LF; EXIT
+parentheses. PRINT accepts an ASCII literal or signed numeric expression and appends LF; EXIT
 returns a word. OSVERSION(), OSABIVER() and OSCAPS() map to the same
 three existing native queries; ABIVERSION() and CAPABILITIES() are
 aliases. See the repository Spec/atlas_basic_01.md for the grammar.
-No loops, procedures, numeric PRINT, editor or on-machine compiler yet.
+IF/ELSE/ENDIF, WHILE/WEND, PUTC and PRINTU are available in 0.2. No procedures, editor or on-machine compiler yet.
 
-## Atlas C 0.1 cross-compiler and planned Jack bindings
+## Atlas C 0.2 cross-compiler and first Jack client
 
-Atlas C 0.1 is a real, deliberately bounded modern-host C subset.
+Atlas C 0.2 is a real, deliberately bounded modern-host C subset.
 It is not yet full ANSI C, a standard-library implementation, or an
 on-machine development environment. Install the optional local parser:
 
@@ -55,11 +54,11 @@ on-machine development environment. Install the optional local parser:
     python3 atlas_c.py HELLO.c HELLO.ATX
 
 The compiler parses int main(void), initialized scalar 16-bit locals,
-assignment, +/-, return and allowed API calls, as data with pycparser.
+assignment, +/-, braced if/else/while, return and allowed API calls, as data with pycparser.
 It never runs C on the host, invokes a C preprocessor, reads arbitrary
 headers or evaluates user code. Only the two local AtlasOS include
 contracts are recognized. C word arithmetic has explicitly documented
-modular semantics. No pointers, loops, arrays, functions or strings yet.
+modular semantics. No pointers, arrays, additional functions or strings yet.
 
     #include "atlasos.h"
     int main(void) {
@@ -71,10 +70,7 @@ modular semantics. No pointers, loops, arrays, functions or strings yet.
 
 The output is the same ATX2 form as AtlasPython and Atlas BASIC.
 The reference interpreter returns 42 and prints A followed by LF.
-For Jack, the new API intrinsic binding remains planned:
-AtlasOS.version(), AtlasOS.abiVersion(), AtlasOS.capabilities(),
-AtlasOS.putChar(c) target the same SYS service IDs. The existing Jack
-compiler and old native examples do not implement these intrinsics yet.
+A separate first Jack-to-ATX2 client now implements these OS calls; see below. The existing full Jack-to-VM compiler remains a separate tool.
 
 ### Experimental graphics reference profile (not the normal ROM)
 
@@ -101,6 +97,47 @@ PC compilation is not an on-machine compiler or interpreter.
 Atlas C now uses the declarations in atlasos_graphics_draft.h in its
 explicit graphics-reference profile; Jack target calls are AtlasOS.gfxWidth(), AtlasOS.gfxHeight(),
 AtlasOS.gfxClear(color), AtlasOS.fillRect(x,y,w,h,color),
-AtlasOS.present(). The Jack compiler binding remains a target, not implemented yet.
+AtlasOS.present(). The separate Jack-to-ATX2 front end now implements these opt-in graphics bindings as well.
 See ../../Spec/atlas_os_graphics_api_draft.md for precise ABI and
 bounds.
+
+
+### Shared structured control and numeric output (0.2)
+
+Compile LOOPDEMO.BAS, LOOPDEMO.py, or LOOPDEMO.c to ATX2 on the PC.
+All produce the same executable, print 12345 and return 42. IF and
+WHILE use JZ/JMP with absolute instruction-index fixups. Comparisons
+use the existing two's-complement word EQ/LT operations; C unsigned
+comparisons transform the sign bit before LT. Runtime budget remains
+4,096, console output is transactional.
+
+NUMDEMO prints -32768 and 32768. BASIC PRINT / PRINTU, Python print(word)
+/ atlasos.print_u16(word), C atlasos_print_int / atlasos_print_word
+share the same inline decimal formatter; it uses existing PUTC
+only. It reserves local slots 61–63, so programs using numeric
+output have up to 61 user variables. BARDEMO uses a four-iteration
+graphics loop; its ATX2 SYS5–9 requires the graphics profile.
+See [the 0.2 contract](../../Spec/atlas_languages_02.md).
+
+
+### First restricted Jack ATX2 client
+
+```sh
+python3 atlas_jack.py LOOPDEMO.jack JACK.ATX
+```
+
+The optional static subset recognizes class Main/function int main,
+scalar var declarations, let, braced if/else/while, do and return.
+It supports canonical Jack word operators and whitelisted AtlasOS
+version/abiVersion/capabilities, putChar/printText/printInt/printWord
+and graphics-reference calls. No arrays, objects, additional functions,
+methods, constructors or general String objects. Numeric literals
+remain 0..32767 as in Jack; BOOLEAN true is 0xFFFF. This is a
+separate host front end, not the original Java Jack-to-VM compiler,
+and is not a complete Jack implementation.
+
+The packaged SDK02.IMG contains LOOPDEMO.ATX, NUMDEMO.ATX,
+HELLO.ATX and JACK.ATX. Load this image in the existing offline
+Exchange Runtime 0.8, Start, MOUNT, RUN JACK.ATX. Result 42,
+console 12345. BARDEMO requires the separately qualified
+graphics profile. See the restricted grammar in Spec/atlas_languages_02.md.

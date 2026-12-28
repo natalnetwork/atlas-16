@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas C 0.1: bounded C syntax cross-compiler, not full ANSI C.
+"""Atlas C 0.2: bounded C syntax cross-compiler, not full ANSI C.
 
 Parse source as data with pycparser; no file preprocessor or host
 execution. Emit the common AtlasOS ATX2 instruction stream.
@@ -53,7 +53,7 @@ def compile_source(source,*,graphics=False):
     if (not isinstance(param,c_ast.Typename) or not isinstance(param.type,c_ast.TypeDecl) or
         not isinstance(param.type.type,c_ast.IdentifierType) or param.type.type.names!=['void'] or param.quals or main.param_decls):
         raise DialectError('main takes no arguments')
-    p=AtlasProgram(graphics=graphics);locals_={};ended=False;statements=False
+    p=AtlasProgram(graphics=graphics);locals_={};unsigned_locals=set();ended=False;statements=False
     def value(n):
         if n.type=='char':
             raw=n.value
@@ -90,27 +90,62 @@ def compile_source(source,*,graphics=False):
             if args or name not in methods:raise DialectError('unknown value intrinsic or invalid arguments')
             methods[name]()
         else:raise DialectError('unsupported expression or unknown local')
-    for n in main.body.block_items or []:
+    def unsigned_word(n,depth=0):
+        if depth>64:raise DialectError('expression depth limit')
+        if isinstance(n,c_ast.ID):return n.name in unsigned_locals
+        if isinstance(n,c_ast.Constant):return n.type=='unsigned int'
+        if isinstance(n,c_ast.BinaryOp):return unsigned_word(n.left,depth+1) or unsigned_word(n.right,depth+1)
+        if isinstance(n,c_ast.UnaryOp):return unsigned_word(n.expr,depth+1)
+        if isinstance(n,c_ast.FuncCall):return True # typed AtlasOS word-returning intrinsic
+        return False
+    def condition(n):
+        if isinstance(n,c_ast.BinaryOp) and n.op in ('==','!=','<','<=','>','>='):
+            unsigned=n.op not in ('==','!=') and (unsigned_word(n.left) or unsigned_word(n.right))
+            expr(n.left)
+            if unsigned:p.push(0x8000);p.xor()
+            expr(n.right)
+            if unsigned:p.push(0x8000);p.xor()
+            p.compare(n.op)
+        else:expr(n)
+    def control_body(n,depth):
+        if not isinstance(n,c_ast.Compound):raise DialectError('explicit braces required for control blocks')
+        for s in n.block_items or []:statement(s,depth)
+    def statement(n,depth=0):
+        nonlocal ended,statements
+        if depth>32:raise DialectError('control nesting limit')
         if ended:raise DialectError('no statement after return')
         if isinstance(n,c_ast.Decl):
-            if (statements or n.name is None or n.name in locals_ or n.name.startswith('_') or n.name.startswith('atlasos_') or
+            if (depth or statements or n.name is None or n.name in locals_ or n.name.startswith('_') or n.name.startswith('atlasos_') or
                 n.name=='main' or not n.name.isascii() or n.init is None or n.quals or n.storage or n.funcspec or n.bitsize or n.align or
                 not isinstance(n.type,c_ast.TypeDecl) or n.type.quals or not isinstance(n.type.type,c_ast.IdentifierType) or
                 tuple(n.type.type.names) not in _TYPES or len(locals_)>=64):
                 raise DialectError('initialized scalar declarations before statements only')
             expr(n.init);locals_[n.name]=len(locals_);p.store(locals_[n.name])
+            if 'unsigned' in n.type.type.names or 'uint16_t' in n.type.type.names:unsigned_locals.add(n.name)
+        elif isinstance(n,c_ast.If):
+            statements=True;condition(n.cond);skip=p.jump_if_zero()
+            control_body(n.iftrue,depth+1)
+            if n.iffalse is not None:
+                done=p.jump();p.patch(skip)
+                control_body(n.iffalse,depth+1);p.patch(done)
+            else:p.patch(skip)
+        elif isinstance(n,c_ast.While):
+            statements=True;start=p.position();condition(n.cond);done=p.jump_if_zero()
+            control_body(n.stmt,depth+1);p.jump(start);p.patch(done)
         elif isinstance(n,c_ast.Assignment) and n.op=='=' and isinstance(n.lvalue,c_ast.ID) and n.lvalue.name in locals_:
             statements=True;expr(n.rvalue);p.store(locals_[n.lvalue.name])
         elif isinstance(n,c_ast.FuncCall):
-            statements=True;name,args=call_parts(n);methods={'atlasos_putc':(1,p.console_putc)}
+            statements=True;name,args=call_parts(n);methods={'atlasos_putc':(1,p.console_putc),'atlasos_print_int':(1,p.console_print_word),'atlasos_print_word':(1,lambda:p.console_print_word(signed=False))}
             if graphics and 'atlasos_graphics_draft.h' in headers:
                 methods.update(atlasos_gfx_clear=(1,p.gfx_clear),atlasos_fill_rect=(5,p.fill_rect),atlasos_present=(0,p.present))
             if name not in methods or len(args)!=methods[name][0]:raise DialectError('unknown void intrinsic or invalid arguments')
             for a in args:expr(a)
             methods[name][1]()
         elif isinstance(n,c_ast.Return) and n.expr is not None:
+            if depth:raise DialectError('return is only allowed at top level')
             statements=True;expr(n.expr);p.halt();ended=True
         else:raise DialectError('unsupported C statement')
+    for node in main.body.block_items or []:statement(node)
     if not ended:raise DialectError('explicit final return required')
     return p.to_bytes()
 

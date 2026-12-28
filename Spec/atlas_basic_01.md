@@ -1,5 +1,8 @@
 # Atlas BASIC 0.1 — source language and compiler contract
 
+> Historical 0.1 grammar. The tested structured control and numeric output
+> extension is documented in [Atlas SDK 0.2](atlas_languages_02.md).
+
 A small, GFA-inspired structured syntax, not a GFA BASIC compatibility
 implementation and not a full native on-machine interpreter. The
 compiler runs on a modern PC or HPS with Python 3.10+ and produces ATX2

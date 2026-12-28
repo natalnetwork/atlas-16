@@ -3237,3 +3237,45 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   compared byte-for-byte, in addition to malformed/nonempty/
   cancellation checks. Prior UI layout build, identical input
   and export code; final layout tested in separate 3-word run.
+
+### SDK 0.2 structured loops, numeric output and Jack
+
+- RED missing shared branch emitter, control constructs, numeric
+  helper and Jack ATX2 front end. GREEN existing SDK tests and
+  936 signed/unsigned boundary/random comparison cases across
+  compilers; exact equivalent BASIC/Python/C loop bytecode (38
+  instructions, 118 ATX steps, 12345 + LF and return 42).
+  Invalid scopes, conditions, branches, budgets and host syntax
+  rejected. Existing successful straight-line programs unchanged.
+- Numeric signed/unsigned formatting uses ordinary ATX arithmetic and
+  SYS4, boundary words and reserved scratch guard PASS; NUMDEMO
+  298 instructions/1040 guest ATX steps outputs -32768 and 32768.
+- Jack restricted source: HELLO and BARDEMO byte-identical with
+  equivalent BASIC; Jack LOOPDEMO standard i<6 outputs the same
+  12345 and 42; NUMDEMO uses legal -32767-1 spelling. Strict
+  rejects unsupported calls, objects, syntax, literal/range and
+  invalid scopes; budget failure transactional.
+- Focused actual guest/RTL CPU (test trampoline, guarded data RAM)
+  41 cases, 3,547,205 retired Hack instructions PASS, with
+  successful loop/decimal/Jack, budget faults and memory confinement.
+- Actual native graphics/DDR/scanout loop BARDEMO from equivalent
+  BASIC/Python/C bytecode (Jack graphics equivalent proven):
+  11,931,624 checks, 204,960 full clear writes, 64 exact patch
+  writes for four rectangles, 93,471 native reads, 1,444,541
+  video words and 8 VBlanks. Exact sampled pixels and protected
+  revoke PASS. No physical board claim.
+- SDK 0.2 ZIP deterministic, 45 entries, all extracted four
+  compilers actual CLI checks, validated immutable image.
+  SHA256 256094320245e8d47cf98cb8e85b7433247057c763a0abe36860cb80bed4e8df.
+  Real Chromium with actual final extracted package, MOUNT and
+  RUN LOOPDEMO, NUMDEMO, JACK, HELLO, all return 42 and exact
+  native console output; fullscreen/zero external requests,
+  JS errors or unmodeled writes. Existing Exchange 0.8 runtime
+  unchanged. Full separate native HPS keyboard/sector RUN
+  regression pending.
+- Technical book 17.8.5a control flow/decimal/Jack, actual
+  instruction-index diagram and graphics-loop evidence.
+  PDF 231 pages / 269 bookmarks / 476 links / 84 diagrams,
+  bounds checked, pages 177–179 visually reviewed; existing
+  personal foreword/front matter unchanged. PDF SHA256
+  217468290798be3fb7b7ea9b6c24d773bc3c9e0664c709fc77a5f15012fd199d.

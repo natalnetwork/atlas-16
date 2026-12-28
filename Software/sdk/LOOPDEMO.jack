@@ -1,0 +1,16 @@
+class Main {
+ function int main() {
+   var int i, total, result;
+   let i = 1;
+   let total = 0;
+   let result = 0;
+   while (i < 6) {
+     let total = total + i;
+     do AtlasOS.putChar(48 + i);
+     let i = i + 1;
+   }
+   if (total = 15) { let result = 42; } else { let result = 0; }
+   do AtlasOS.putChar(10);
+   return result;
+ }
+}

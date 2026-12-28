@@ -1,0 +1,13 @@
+class Main { function int main() {
+ var int x, i;
+ let x = 10;
+ let i = 0;
+ do AtlasOS.gfxClear(3);
+ while (i < 4) {
+    do AtlasOS.fillRect(x,20,7,4,224);
+    let x = x+10;
+    let i = i+1;
+ }
+ do AtlasOS.present();
+ return 42;
+} }

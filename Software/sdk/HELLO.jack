@@ -1,0 +1,8 @@
+class Main {
+ function int main() {
+   var int result;
+   do AtlasOS.printText("HELLO ATLAS16");
+   let result = 41 + AtlasOS.version();
+   return result;
+ }
+}

@@ -849,3 +849,14 @@ silently replace a program. Each word enters via ordinary shell
 key events and is verified against the guest's returned result,
 count, word and resolved tag. Cancellation leaves a confirmed
 prefix. Physical media writes and execution remain separate.
+
+### SDK 0.2 control flow and formatted output
+
+All four host front ends emit existing ATX2. Branch fixups are
+absolute instruction indices; serialization rejects dangling or
+out-of-range targets. IF/WHILE compile to EQ/LT/NOT, JZ and JMP.
+Decimal formatting uses three private ATX local slots and existing
+console SYS4 with power-of-ten subtraction, not an OS syscall or
+native CPU divider. Jack's restricted front end is separate from
+its original VM/Hack compiler. Runtime budgets and transactional
+publication unchanged.

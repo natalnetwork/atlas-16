@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AtlasPython 0.1: deliberately small static dialect -> ATX2 bytecode.
+"""AtlasPython 0.2: deliberately small static dialect -> ATX2 bytecode.
 
 Uses Python's AST parser as a convenience, never eval/exec or import code
 from the program. Compilation runs on a modern host; execution is native
@@ -35,27 +35,51 @@ def compile_source(source, *, graphics=False):
             if n.func.attr not in methods:raise DialectError('unknown OS service')
             methods[n.func.attr]()
         else:raise DialectError('unsupported expression or unknown variable')
-    for s in tree.body:
+    def condition(n):
+        if isinstance(n,ast.Compare):
+            ops={ast.Eq:"==",ast.NotEq:"!=",ast.Lt:"<",ast.LtE:"<=",ast.Gt:">",ast.GtE:">="}
+            if len(n.ops)!=1 or len(n.comparators)!=1 or type(n.ops[0]) not in ops:
+                raise DialectError('one word comparison required')
+            expr(n.left);expr(n.comparators[0]);p.compare(ops[type(n.ops[0])])
+        else:expr(n)
+    def statement(s,depth=0):
+        nonlocal imported,ended
+        if depth>32:raise DialectError('control nesting limit')
         if ended:raise DialectError('no statements after exit')
         if isinstance(s,ast.Import):
-            if imported or len(s.names)!=1 or s.names[0].name!='atlasos' or s.names[0].asname:
+            if depth or imported or len(s.names)!=1 or s.names[0].name!='atlasos' or s.names[0].asname:
                 raise DialectError('only import atlasos is supported once')
             imported=True
+        elif isinstance(s,ast.If):
+            condition(s.test);skip=p.jump_if_zero()
+            for nested in s.body:statement(nested,depth+1)
+            if s.orelse:
+                done=p.jump();p.patch(skip)
+                for nested in s.orelse:statement(nested,depth+1)
+                p.patch(done)
+            else:p.patch(skip)
+        elif isinstance(s,ast.While):
+            if s.orelse:raise DialectError('while-else is unsupported')
+            start=p.position();condition(s.test);done=p.jump_if_zero()
+            for nested in s.body:statement(nested,depth+1)
+            p.jump(start);p.patch(done)
         elif isinstance(s,ast.Assign) and len(s.targets)==1 and isinstance(s.targets[0],ast.Name):
             name=s.targets[0].id
             if name in ('atlasos','print','exit') or name.startswith('_') or not name.isascii():
                 raise DialectError('reserved or unsupported variable name')
             expr(s.value)
             if name not in local:
+                if depth:raise DialectError('initialize variables before control blocks')
                 if len(local)==64:raise DialectError('local variable capacity')
                 local[name]=len(local)
             p.store(local[name])
-        elif (graphics and imported and isinstance(s,ast.Expr) and isinstance(s.value,ast.Call)
+        elif (imported and isinstance(s,ast.Expr) and isinstance(s.value,ast.Call)
               and isinstance(s.value.func,ast.Attribute) and isinstance(s.value.func.value,ast.Name)
               and s.value.func.value.id=='atlasos' and not s.value.keywords):
             call=s.value
-            methods={'gfx_clear':(1,p.gfx_clear),'fill_rect':(5,p.fill_rect),'present':(0,p.present)}
-            if call.func.attr not in methods:raise DialectError('unknown graphics statement')
+            methods={'putc':(1,p.console_putc),'print_u16':(1,lambda:p.console_print_word(signed=False))}
+            if graphics:methods.update(gfx_clear=(1,p.gfx_clear),fill_rect=(5,p.fill_rect),present=(0,p.present))
+            if call.func.attr not in methods:raise DialectError('unknown OS statement')
             n,method=methods[call.func.attr]
             if len(call.args)!=n:raise DialectError('wrong graphics argument count')
             for arg in call.args:expr(arg)
@@ -63,12 +87,15 @@ def compile_source(source, *, graphics=False):
         elif (isinstance(s,ast.Expr) and isinstance(s.value,ast.Call) and
               isinstance(s.value.func,ast.Name) and len(s.value.args)==1 and not s.value.keywords):
             call=s.value
-            if call.func.id=='print' and isinstance(call.args[0],ast.Constant) and isinstance(call.args[0].value,str):
-                p.console_write(call.args[0].value+'\n')
+            if call.func.id=='print':
+                if isinstance(call.args[0],ast.Constant) and isinstance(call.args[0].value,str):p.console_write(call.args[0].value+'\n')
+                else:expr(call.args[0]);p.console_print_word()
             elif call.func.id=='exit':
+                if depth:raise DialectError('exit is only allowed at top level')
                 expr(call.args[0]);p.halt();ended=True
-            else:raise DialectError('only print("literal") or exit(word) are statements')
+            else:raise DialectError('only print(literal or word) or exit(word) are statements')
         else:raise DialectError('unsupported statement')
+    for s in tree.body:statement(s)
     if not ended:p.push(0);p.halt()
     return p.to_bytes()
 
