@@ -20,7 +20,7 @@ atlas_load_result atlas_hps_load_rom(atlas_sector_bus bus,const uint16_t *words,
     uint32_t magic,abi;
     if(bus.read(bus.context,MB_ID,&magic)||bus.read(bus.context,MB_ABI,&abi))
         return ATLAS_LOAD_LINK_ERROR;
-    if(magic!=0x41543136u||abi!=0x00010000u)return ATLAS_LOAD_ABI_MISMATCH;
+    if(magic!=0x41543136u||(abi!=0x00010000u&&abi!=0x00010001u))return ATLAS_LOAD_ABI_MISMATCH;
     if(bus.write(bus.context,MB_CMD,HALT)||!held(bus))
         return ATLAS_LOAD_HOLD_UNCONFIRMED;
     for(size_t i=0;i<count;++i){

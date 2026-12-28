@@ -1,13 +1,13 @@
 `timescale 1ns/1ps
 // Real Atlas top + full profile + capability controller + guarded
 // synthetic native DDR model. No physical HPS memory.
-module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, MODE_PROFILE=0, INTEGRATED_NATIVE=0, GFX_PROFILE=0, FONT_FILE="atlas_text8x14.hex");
+module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, MODE_PROFILE=0, INTEGRATED_NATIVE=0, GFX_PROFILE=0, NATIVE_POINTER=0, FONT_FILE="atlas_text8x14.hex");
  reg clk=0;always #10 clk=~clk;
  reg integrated_pix=0;always #6.7340067 integrated_pix=~integrated_pix;
  reg port_rst=1;wire [4:0] host_addr;wire [31:0] host_wdata,host_rdata;wire host_write,host_read;
  reg [4:0] avs_addr=0;reg [31:0] avs_wdata=0;reg avs_read=0,avs_write=0;
  wire waitrequest,rv,wv,agent_fault;wire [31:0] avs_rdata;wire [1:0] avs_response;
- atlas_hps_avalon_agent agent(.clk(clk),.rst(port_rst),.avs_address(avs_addr),.avs_writedata(avs_wdata),.avs_byteenable(4'hf),.avs_read(avs_read),.avs_write(avs_write),.avs_waitrequest(waitrequest),.avs_readdata(avs_rdata),.avs_readdatavalid(rv),.avs_writeresponsevalid(wv),.avs_response(avs_response),.mailbox_addr(host_addr),.mailbox_wdata(host_wdata),.mailbox_read(host_read),.mailbox_write(host_write),.mailbox_rdata(host_rdata),.protocol_fault(agent_fault));
+ atlas_hps_avalon_agent #(.NATIVE_POINTER(NATIVE_POINTER)) agent(.clk(clk),.rst(port_rst),.avs_address(avs_addr),.avs_writedata(avs_wdata),.avs_byteenable(4'hf),.avs_read(avs_read),.avs_write(avs_write),.avs_waitrequest(waitrequest),.avs_readdata(avs_rdata),.avs_readdatavalid(rv),.avs_writeresponsevalid(wv),.avs_response(avs_response),.mailbox_addr(host_addr),.mailbox_wdata(host_wdata),.mailbox_read(host_read),.mailbox_write(host_write),.mailbox_rdata(host_rdata),.protocol_fault(agent_fault));
  wire hps_ready,cfg_verified,enable_request,quiesce_request,client_hold,client_drained;
  wire [26:0] cfg_base_line;wire guard_enabled,guard_quiescent,guard_config_rejected,port_reset_active;
  wire [31:0] core_rdata,host_core_rdata;wire core_write,core_read;
@@ -31,7 +31,7 @@ module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, MODE_PROFILE=0, INTEGR
  generate if(TEXT_PROFILE==2)begin:native_reference
   initial $readmemh(FONT_FILE,native_font);
  end endgenerate
- atlas16_top #(.USE_HPS_DDR(1),.PIXEL_PHASE_SHIFT(1),.HPS_BOOT_HALT(1),.TEXT854_MMIO(TEXT_PROFILE!=0),.DISPLAY720_MMIO(MODE_PROFILE),.NATIVE_720P(INTEGRATED_NATIVE),.NATIVE_FONT_FILE(FONT_FILE)) dut(
+ atlas16_top #(.USE_HPS_DDR(1),.PIXEL_PHASE_SHIFT(1),.HPS_BOOT_HALT(1),.TEXT854_MMIO(TEXT_PROFILE!=0),.DISPLAY720_MMIO(MODE_PROFILE),.NATIVE_720P(INTEGRATED_NATIVE),.NATIVE_POINTER_MMIO(NATIVE_POINTER),.NATIVE_FONT_FILE(FONT_FILE)) dut(
   .DISPLAY720_MMIO_SELECT(mode_sel),.DISPLAY720_MMIO_WRITE(mode_write),.DISPLAY720_MMIO_RST(mode_rst),.DISPLAY720_MMIO_OFFSET(mode_offset),.DISPLAY720_MMIO_WDATA(mode_wdata),.DISPLAY720_MMIO_RDATA(mode_rdata),
   .TEXT854_MMIO_SELECT(text_sel),.TEXT854_MMIO_WRITE(text_write),.TEXT854_MMIO_OFFSET(text_offset),
   .TEXT854_MMIO_WDATA(text_wdata),.TEXT854_MMIO_RST(text_rst),.TEXT854_MMIO_RDATA(text_rdata),.CLOCK_50(clk),.KEY({1'b1,!client_hold}),.SW(4'b1),

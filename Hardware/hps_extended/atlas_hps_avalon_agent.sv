@@ -2,7 +2,7 @@
 // aperture, one command in flight, ordered 32-bit read/write responses.
 // Same clk/reset domain as raw HPS_LW mailbox. No physical mapping here.
 // Partial writes are rejected (zero byteenable is a successful no-op).
-module atlas_hps_avalon_agent (
+module atlas_hps_avalon_agent #(parameter NATIVE_POINTER=0) (
     input logic clk,rst,
     input logic [4:0] avs_address,
     input logic [31:0] avs_writedata,
@@ -27,7 +27,7 @@ module atlas_hps_avalon_agent (
     logic [3:0] saved_be;
     logic saved_read,saved_write;
     logic [1:0] result_status,exec_status;
-    wire mapped=(saved_addr<=5'h0d)||(saved_addr>=5'h10&&saved_addr<=5'h1a);
+    wire mapped=(saved_addr<=5'h0d)||(NATIVE_POINTER&&saved_addr==5'h0e)||(saved_addr>=5'h10&&saved_addr<=5'h1a);
     wire identity=(saved_addr==ABI_ADDR)||(saved_addr==ID_ADDR);
     always_comb begin
         exec_status=OKAY;
@@ -61,7 +61,7 @@ module atlas_hps_avalon_agent (
                     if(exec_status!=OKAY)protocol_fault<=1;
                     else if(saved_read)begin
                         if(saved_addr==ID_ADDR)result_data<=32'h41543136; // ASCII AT16
-                        else if(saved_addr==ABI_ADDR)result_data<=32'h00010000;
+                        else if(saved_addr==ABI_ADDR)result_data<=NATIVE_POINTER ? 32'h00010001 : 32'h00010000;
                         else if(mapped)result_data<=mailbox_rdata;
                     end
                     state<=RESP;

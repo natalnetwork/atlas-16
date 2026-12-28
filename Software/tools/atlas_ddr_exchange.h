@@ -20,5 +20,8 @@ atlas_service_result atlas_ddr_exchange_arm(atlas_ddr_exchange *exchange,
 atlas_service_result atlas_ddr_exchange_poll(atlas_ddr_exchange *exchange);
 /* Released key, printable ASCII, Enter/Backspace and explicit Esc140. */
 int atlas_ddr_exchange_key(atlas_ddr_exchange *exchange,uint16_t key);
+/* Coherent native pointer packet, logical coordinates 0..853/0..479;
+ * bits 0..3 buttons, 15 connected. Native signature required. */
+int atlas_ddr_exchange_mouse(atlas_ddr_exchange *exchange,uint16_t x,uint16_t y,uint16_t buttons);
 void atlas_ddr_exchange_close(atlas_ddr_exchange *exchange);
 #endif

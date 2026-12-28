@@ -55,7 +55,7 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module hps_mailbox #(parameter RESET_HALT=0) (
+module hps_mailbox #(parameter RESET_HALT=0, NATIVE_MOUSE=0) (
     input  logic        clk,
     input  logic        rst,
 
@@ -104,6 +104,7 @@ module hps_mailbox #(parameter RESET_HALT=0) (
     output logic [15:0] mouse_x,    // Absolute X-Position (0–511)
     output logic [15:0] mouse_y,    // Absolute Y-Position (0–255)
     output logic [15:0] mouse_btn,  // Buttons + connected-Flag
+    output logic [15:0] mouse_meta, // native capability, valid, sequence
 
     // -------------------------------------------------------------------------
     // Gamepad (→ CPU 0x6460–0x6463)
@@ -141,6 +142,11 @@ module hps_mailbox #(parameter RESET_HALT=0) (
     // Eingabe-Register (nur von HPS geschrieben)
     logic [15:0] mb_kbd;
     logic [15:0] mb_mouse_x, mb_mouse_y, mb_mouse_btn;
+    logic [31:0] mb_mouse_packed;
+    logic [13:0] mb_mouse_seq;
+    logic mb_mouse_valid;
+    wire packed_mouse_ok=hps_wdata[31:24]==8'ha6&&hps_wdata[9:0]<10'd854&&
+        hps_wdata[18:10]<9'd480&&(hps_wdata[23]||hps_wdata[22:19]==4'd0);
     logic [15:0] mb_pad_btn, mb_pad_left, mb_pad_right, mb_pad_trg;
 
     // =========================================================================
@@ -160,6 +166,7 @@ module hps_mailbox #(parameter RESET_HALT=0) (
             mb_mouse_x  <= 16'd256;  // Start: Mitte des 512er-Bildbereichs
             mb_mouse_y  <= 16'd128;  // Start: Mitte des 256er-Bildbereichs
             mb_mouse_btn<= 16'h0000;
+            mb_mouse_packed<=32'ha6000000;mb_mouse_seq<=0;mb_mouse_valid<=0;
             mb_pad_btn  <= 16'h0000;
             mb_pad_left <= 16'h8080; // Start: beide Sticks in Mittelposition
             mb_pad_right<= 16'h8080;
@@ -184,19 +191,45 @@ module hps_mailbox #(parameter RESET_HALT=0) (
             rtc_update_date<=hps_write&&hps_addr==0&&hps_wdata[7:0]==CMD_RTC_DATETIME;
             if (hps_write) begin
                 unique case (hps_addr)
-                    5'h00: mb_cmd       <= hps_wdata[7:0];
+                    5'h00: begin
+                        mb_cmd<=hps_wdata[7:0];
+                        if(NATIVE_MOUSE!=0&&(hps_wdata[7:0]==CMD_HALT||hps_wdata[7:0]==CMD_RESET||hps_wdata[7:0]==CMD_RUN))begin
+                            mb_mouse_valid<=0;mb_mouse_seq<=mb_mouse_seq+1'b1;
+                        end
+                    end
                     5'h02: mb_addr      <= hps_wdata[14:0];
                     5'h03: mb_data      <= hps_wdata[15:0];
                     5'h04: mb_rtc       <= hps_wdata[23:0];
                     5'h05: mb_kbd       <= hps_wdata[15:0];
-                    5'h06: mb_mouse_x   <= hps_wdata[15:0];
-                    5'h07: mb_mouse_y   <= hps_wdata[15:0];
-                    5'h08: mb_mouse_btn <= hps_wdata[15:0];
+                    5'h06: begin
+                        mb_mouse_x<=hps_wdata[15:0];
+                        if(NATIVE_MOUSE!=0)begin mb_mouse_valid<=0;mb_mouse_seq<=mb_mouse_seq+1'b1;end
+                    end
+                    5'h07: begin
+                        mb_mouse_y<=hps_wdata[15:0];
+                        if(NATIVE_MOUSE!=0)begin mb_mouse_valid<=0;mb_mouse_seq<=mb_mouse_seq+1'b1;end
+                    end
+                    5'h08: begin
+                        mb_mouse_btn<=hps_wdata[15:0];
+                        if(NATIVE_MOUSE!=0)begin mb_mouse_valid<=0;mb_mouse_seq<=mb_mouse_seq+1'b1;end
+                    end
                     5'h09: mb_pad_btn   <= hps_wdata[15:0];
                     5'h0A: mb_pad_left  <= hps_wdata[15:0];
                     5'h0B: mb_pad_right <= hps_wdata[15:0];
                     5'h0C: mb_pad_trg   <= hps_wdata[15:0];
                     5'h0D: mb_rtc_date  <= hps_wdata;
+                    // Separate native optional word, no legacy address moves.
+                    // A stale/invalid packet never updates coordinates.
+                    5'h0E: if(NATIVE_MOUSE!=0)begin
+                        mb_mouse_seq<=mb_mouse_seq+1'b1;
+                        mb_mouse_valid<=packed_mouse_ok&&!cpu_halt&&!cpu_rst;
+                        if(packed_mouse_ok&&!cpu_halt&&!cpu_rst)begin
+                            mb_mouse_x<={6'b0,hps_wdata[9:0]};
+                            mb_mouse_y<={7'b0,hps_wdata[18:10]};
+                            mb_mouse_btn<={hps_wdata[23],11'b0,hps_wdata[22:19]};
+                            mb_mouse_packed<=hps_wdata;
+                        end
+                    end
                     default: ;
                 endcase
             end
@@ -225,6 +258,7 @@ module hps_mailbox #(parameter RESET_HALT=0) (
             5'h0B:   hps_rdata = {16'h0, mb_pad_right};
             5'h0C:   hps_rdata = {16'h0, mb_pad_trg};
             5'h0D:   hps_rdata = mb_rtc_date;
+            5'h0E:   hps_rdata = NATIVE_MOUSE!=0?mb_mouse_packed:32'b0;
             default: hps_rdata = 32'h0;
         endcase
     end
@@ -247,6 +281,7 @@ module hps_mailbox #(parameter RESET_HALT=0) (
     assign mouse_x   = mb_mouse_x;
     assign mouse_y   = mb_mouse_y;
     assign mouse_btn = mb_mouse_btn;
+    assign mouse_meta = NATIVE_MOUSE!=0?{1'b1,mb_mouse_valid,mb_mouse_seq}:16'b0;
     assign pad_btn   = mb_pad_btn;
     assign pad_left  = mb_pad_left;
     assign pad_right = mb_pad_right;

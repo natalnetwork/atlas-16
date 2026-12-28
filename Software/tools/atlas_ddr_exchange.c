@@ -1,7 +1,7 @@
 #include "atlas_ddr_exchange.h"
 #include <stddef.h>
 
-enum { KEYBOARD=5 };
+enum { KEYBOARD=5, MOUSE_PACKED=14, MAILBOX_ABI=30 };
 static bool alive(atlas_ddr_exchange *e){
     return e&&!e->closed&&e->guest&&e->epoch==e->guest->run_epoch&&
         atlas_ddr_full_guest_active(e->guest);
@@ -57,6 +57,27 @@ int atlas_ddr_exchange_key(atlas_ddr_exchange *e,uint16_t k){
     atlas_sector_bus b=e->guest->bus;uint32_t actual;
     if(b.write(b.context,KEYBOARD,k)||!alive(e)||
        b.read(b.context,KEYBOARD,&actual)||actual!=k||!alive(e)){
+        atlas_ddr_exchange_close(e);return -1;
+    }
+    return 0;
+}
+int atlas_ddr_exchange_mouse(atlas_ddr_exchange *e,uint16_t x,uint16_t y,uint16_t buttons){
+    if(x>=854u||y>=480u||(buttons&0x7ff0u)||(!(buttons&0x8000u)&&(buttons&15u))||
+       !alive(e)||!e->service.armed||e->service.faulted)return -1;
+    atlas_sector_bus b=e->guest->bus;uint32_t actual;
+    // A legacy profile never receives a transaction to the reserved word.
+    if(b.read(b.context,MAILBOX_ABI,&actual)||!alive(e)){
+        atlas_ddr_exchange_close(e);return -1;
+    }
+    if(actual!=0x00010001u)return -1;
+    if(b.read(b.context,MOUSE_PACKED,&actual)||!alive(e)){
+        atlas_ddr_exchange_close(e);return -1;
+    }
+    if((actual>>24)!=0xa6u)return -1;
+    uint32_t packet=0xa6000000u|((buttons&0x8000u)?0x00800000u:0u)|
+                    ((uint32_t)(buttons&15u)<<19)|((uint32_t)y<<10)|x;
+    if(b.write(b.context,MOUSE_PACKED,packet)||!alive(e)||
+       b.read(b.context,MOUSE_PACKED,&actual)||actual!=packet||!alive(e)){
         atlas_ddr_exchange_close(e);return -1;
     }
     return 0;

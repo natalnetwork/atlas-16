@@ -4,13 +4,14 @@ from pathlib import Path
 import tempfile,subprocess,argparse,sys,struct,hashlib
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');cli.add_argument('--native-text854',action='store_true');cli.add_argument('--native-text720',action='store_true');cli.add_argument('--native-mode',action='store_true');cli.add_argument('--integrated-native',action='store_true');split=cli.add_mutually_exclusive_group();split.add_argument('--mode-only',action='store_true');split.add_argument('--files-only',action='store_true');split.add_argument('--graphics-only',action='store_true');cli.add_argument('--native-catalog',action='store_true');cli.add_argument('--native-basic',action='store_true');args=cli.parse_args();
-    if args.graphics_only:args.integrated_native=True
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');cli.add_argument('--native-text854',action='store_true');cli.add_argument('--native-text720',action='store_true');cli.add_argument('--native-mode',action='store_true');cli.add_argument('--integrated-native',action='store_true');split=cli.add_mutually_exclusive_group();split.add_argument('--mode-only',action='store_true');split.add_argument('--files-only',action='store_true');split.add_argument('--graphics-only',action='store_true');split.add_argument('--native-pointer',action='store_true');cli.add_argument('--native-catalog',action='store_true');cli.add_argument('--native-basic',action='store_true');args=cli.parse_args();
+    if args.graphics_only or args.native_pointer:args.integrated_native=True
     if (args.mode_only or args.files_only) and not args.integrated_native:cli.error("split native tests require --integrated-native")
     if args.integrated_native:args.native_text720=True;args.native_mode=True
     if args.native_text854 and args.native_text720:cli.error("select one text renderer")
     if args.native_mode and not args.native_text720:cli.error("native MODE requires native text720")
     text_profile=args.native_text854 or args.native_text720;args.native_api=args.native_api or text_profile or args.native_basic;args.native_shell=args.native_shell or args.native_api or args.native_catalog
+    if args.native_pointer:args.native_shell=False
     hw=ROOT/'Hardware';tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl'
     with tempfile.TemporaryDirectory() as d:
         d=Path(d)
@@ -34,11 +35,48 @@ def main():
             sources=sorted(set(sources)|set(exp.glob('atlas_*.sv')))
             text_args.append('-Ptb_ddr_full_host_cosim.INTEGRATED_NATIVE=1')
             if args.graphics_only:text_args.append('-Ptb_ddr_full_host_cosim.GFX_PROFILE=1')
+            if args.native_pointer:text_args.append('-Ptb_ddr_full_host_cosim.NATIVE_POINTER=1')
         subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012',*text_args,'-DATLAS_BEHAVIORAL_XSD_PHY' ,'-I',str(hw),'-s','tb_ddr_full_host_cosim','-o',str(exe),*map(str,sources),str(hw/'hps_extended/atlas_hps_avalon_agent.sv'),str(hw/'tb_ddr_full_host_cosim.sv')],check=True)
         rtl=subprocess.Popen([str(tool/'bin/vvp'),'-M',str(lib),str(exe)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
         sys.path.insert(0,str(ROOT/'Software/tools'))
         # Assemble using the repository assembler, not handwritten opcode guesses.
-        subprocess.run([sys.executable,str(ROOT/'Software/tools/hackasm.py'),str(ROOT/'Tools/atlas_exchange_guest.asm'),'-o',str(d/'guest.hack')],check=True)
+        guest_source=ROOT/'Tools/atlas_exchange_guest.asm'
+        if args.native_pointer:
+            source=guest_source.read_text()
+            hook="""(WAIT_KEY)
+@MOUSE_TEST_DONE
+D=A
+@14056
+M=D
+@DESKTOP_MOUSE_SAMPLE
+0;JMP
+(MOUSE_TEST_DONE)
+@14057
+D=M
+@MOUSE_TEST_KEY
+D;JNE
+@14061
+D=M
+@127
+M=D
+@14058
+D=M
+@128
+M=D
+@14059
+D=M
+@129
+M=D
+@14060
+D=M
+@130
+M=D
+(MOUSE_TEST_KEY)
+"""
+            if source.count("(WAIT_KEY)\n")!=1:raise ValueError('mouse guest anchor drift')
+            source=source.replace("(WAIT_KEY)\n",hook,1)
+            guest_source=d/'pointer-guest.asm';guest_source.write_text(source+'\n'+(ROOT/'Software/os/desktop_mouse_sample.asm').read_text())
+        subprocess.run([sys.executable,str(ROOT/'Software/tools/hackasm.py'),str(guest_source),'-o',str(d/'guest.hack')],check=True)
         (d/'guest.hex').write_text(''.join(f'{int(x,2):04x}\n' for x in (d/'guest.hack').read_text().splitlines()))
         folder=d/'files';folder.mkdir();(folder/'LETTER.TXT').write_bytes(b'Atlas16 PC exchange\r\n')
         subprocess.run([sys.executable,str(ROOT/'Software/tools/atlas_exchange.py'),'snapshot',str(folder),str(d/'exchange.img')],check=True)
@@ -82,6 +120,7 @@ def main():
             if args.graphics_only:command.append('--graphics-only')
         else:
             img=d/'exchange.img';command=[str(d/'test_ddr_full_host_cosim'),str(d/'guest.hex'),str(img)]
+            if args.native_pointer:command.append('--pointer')
         digest=hashlib.sha256(img.read_bytes()).digest()
         host=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
         try:

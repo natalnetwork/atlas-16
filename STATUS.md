@@ -1663,11 +1663,18 @@ No new font software distributed or text-mode font altered.
 M7d desktop display: actual FreeSans guest draw model 208 ops,
 15,420 draw ROM words, 204,960 exact words, 1,620,520 retired
 instructions, failure discard. Standalone presented ROM 15,833
-words; actual complete DDR and native full-raster test pending.
+words; actual complete DDR and native full-raster PASS: 28,755,325
+checks, 204,960 clear + 159,882 draw writes, 254,829 guarded
+DDR reads, 3,894,240 video words, 19 VBlanks, 921,600 HDMI
+raster pixels, every framebuffer word matched, revoke PASS.
+Captured PNG pixel-identical to independent reference; not board.
 Opt-in --desktop-font PATH full shell ROM 27,864 words with
 FreeSans, host model exact A/B frames, DESKTOP/ESC guarded input,
 timer/ownership failures; validated 11,881 graphics ROM bytes
-unchanged. Complete actual integrated desktop shell test pending.
+unchanged. Complete actual integrated shell PASS: 39,714,851 checks,
+8,266 boot writes, 204,960 clear + 160,064 draw writes,
+264,173 DDR reads, 3,909,185 video words, 231 timer IRQs, exact
+framebuffer, hidden-key guard, confirmed Escape to TEXT and revoke.
 No interactive menu or app launch claimed. Physical AV fit pending.
 M7d input preparation: bounded protected exchange accepts Hack
 Esc140 (adjacent unknown special codes still refused), actual
@@ -1676,3 +1683,16 @@ reference uses logical 854×480 saturating movement, shared desktop
 regions and left press/release same-region with drag/disconnect/
 invalid-sample cancellation. Four test methods PASS; no host MMIO,
 native mouse or menu actions yet.
+
+M7d native pointer transport (opt-in only): matching Avalon ABI 1.1 and
+guest MOUSE_META, atomic packed host update, sequence wrap, invalid
+packet/raw split/HALT invalidation, coherent read-only assembly sample.
+Actual mailbox 32,800 checks; Avalon legacy/native 1,274/1,286 checks;
+C↔actual native guarded top 88,631 checks; legacy 80,269 checks,
+immutable disk and revoke PASS. No physical mouse or cursor sprite yet.
+
+M7d desktop input guest: actual independent assembled native pointer
+state + generated hit-test over shared 10 regions, 3,158 sample
+sequences, 436,523 retired oracle instructions, exact event/state,
+invalid/torn metadata, drag cancellation and held reconnect PASS.
+No shell hookup or cursor yet.

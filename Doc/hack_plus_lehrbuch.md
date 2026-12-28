@@ -8511,11 +8511,25 @@ Glyphenprüfungen mit dem lokal erzeugten Schriftprofil umfassten
 Textmodus-Schrift bleibt unverändert. Siehe auch die
 [Font-Herkunft und Lizenz](../Software/fonts/README.md).
 
-![Referenzbild des ersten AtlasOS-Desktops: native 854×480-RGB332-Kommandos, exakt auf 1280×720 abgebildet. Noch keine physische Bildschirmaufnahme.](figures/atlas-desktop-reference-720p.png)
+Das [berechnete Referenzbild mit ESC-Hinweis](figures/atlas-desktop-reference-720p.png)
+zeigt die Shell-Variante; die folgende Abbildung stammt direkt
+aus der eigenständigen RTL-Demonstration.
 
-*Abbildung: Berechnetes Referenzbild aus den nativen Draw-Aufträgen;
-keine physische Bildschirmaufnahme. FreeSans Regular, 854×480
-logisch auf 1280×720 abgebildet.*
+![Tatsächlich im RTL-Simulator erfasster nativer AtlasOS-Desktop, 1280×720.](figures/atlas-desktop-rtl-720p.png)
+
+*Abbildung: Echte Ausgabe des simulierten Hack+-Systems entlang CPU,
+Blitter, geschütztem DDR, Bildgrenze und 720p-Raster. Kein Foto des
+DE10-Nano. Die eigenständige Desktop-Demonstration enthält noch
+keinen ESC-Hinweis der Shell-Variante.*
+
+Im [vollständigen RTL-Test](../Tools/test_atlas_desktop_demo_rtl.py)
+stimmten alle 204.960 logischen Bildwörter und 921.600 ausgegebenen
+HDMI-Pixel mit dem unabhängig berechneten Bild überein. Die
+28.755.325 Prüfungen umfassten 204.960 Löschschreibvorgänge,
+159.882 weitere Zeichenschreibvorgänge, 254.829 geschützte DDR-
+Lesezugriffe, 3.894.240 Videowörter und 19 Bildgrenzen. Der
+gesamte native Bildpfad ist damit im Modell belegt; eine echte
+Hardwareaufnahme und der Quartus-Fit fehlen weiterhin.
 
 Unser erster Desktop benutzt dieselben geprüften Rechteck- und
 Glyphentreiber. Die Licht- und Schattenkanten, die Menübalken und
@@ -8536,10 +8550,56 @@ Shell-Befehle ausgeführt werden. Die Menüs und Schaltflächen sind
 in diesem Stand noch reine Anzeige, keine funktionsfähigen
 Anwendungsstarter. Der lokale FreeSans-Build belegt 27.864
 ROM-Wörter; das bestehende geprüfte Grafik-ROM bleibt
-unverändert bei 11.881. Die vollständigen nativen Desktop-
-Raster- und Shell-Tastentests werden separat ausgeführt.
+unverändert bei 11.881. Der vollständige native Desktop-Rastertest ist bestanden. Der
+[integrierte Shell-Test](../Tools/test_atlas_desktop_shell_rtl.py)
+prüfte 39.714.851 Ereignisse, 231 Timer-Interrupts, alle 204.960
+Bildwörter, 160.064 weitere Zeichenschreibvorgänge, die Unterdrückung
+gewöhnlicher Tasten und die quittierte Rückkehr in den Textmodus
+mit ESC. Auch der geschützte Speicherzugriff wurde beendet.
 Vor einem physischen Hardwaretest sind weiterhin der echte
 Quartus-Fit, die PLL/CDC- und HDMI-Audioabnahme erforderlich.
+
+### Mausport: eine atomare Veröffentlichung statt dreier Einzelwerte
+
+Das klassische getrennte Schreiben von X, Y und Taste kann zu einem
+Mischzustand führen, wenn der Gast mitten in einem Update liest.
+Deshalb ergänzt die native, ausdrücklich aktivierte Mausvariante
+die Avalon-Mailbox um ABI 1.1. Ein einziges 32-Bit-Wort enthält
+Signatur A6, Verbindungsbit, vier Tastenbits, neun Y-Bits und zehn
+X-Bits. Der Gast sieht weiterhin seine drei 16-Bit-Register bei
+0x6440 bis 0x6442 und zusätzlich MOUSE_META bei 0x6443 mit gültigem
+Zustand und 14-Bit-Sequenz. Mit Meta vor und nach den Einzelwerten
+verwirft er gemischte oder ungültige Stichproben.
+
+```mermaid
+flowchart LR
+ A["HPS: geschützter Host-Dienst"] --> B["Avalon ABI 1.1"]
+ B --> C["Atomarer 32-Bit-Mauswert"]
+ C --> D["X, Y, Buttons + Sequenz"]
+ D --> E["Hack+: Meta vor/nach Daten"]
+ E --> F["Gültig: konsistenter Klickzustand"]
+ E --> G["Ungültig: verwerfen"]
+```
+
+Die alte ABI 1.0 weist den reservierten Mausport weiterhin ab.
+Der neue Dienst prüft deshalb zuerst die ABI, dann Signatur,
+Grenzen, laufende Gast-Epoche und den exakten Rücklesewert. Der
+[Assembler-Mausleser](../Software/os/desktop_mouse_sample.asm)
+nutzt ausschließlich Lesezugriffe und verwirft unzulässige Werte.
+32.800 Mailbox-Prüfungen einschließlich Sequenzüberlauf sowie
+1.274 und 1.286 Avalon-Prüfungen für beide Varianten bestanden.
+Der vollständige C/RTL-Test bestätigte 88.631 Prüfungen mit der
+neuen Maus, der Legacy-Test 80.269 Prüfungen ohne Mausport.
+Der [eigenständige Gast-Zustandsautomat](../Software/os/desktop_pointer_state.asm)
+kennt zehn semantische Bereiche mit halb offenen Rechtecken.
+Er erzeugt ein Klickereignis erst beim Loslassen im selben Bereich,
+löscht es bei Herausziehen, trennt nach ungültiger Stichprobe und
+unterdrückt eine beim Verbinden bereits gedrückte Taste. Die
+[Assembler-Orakelprüfung](../Tools/test_atlas_desktop_input_guest.py)
+verglich 3.158 Stichproben und 436.523 Instruktionen gegen das
+unabhängige Zustandsmodell. Die Shell-Anbindung, physische USB-Maus,
+Zeiger als Sprite und echte Menüaktionen sind noch nicht freigegeben. Siehe die
+[genaue Schnittstelle](../Spec/atlas_desktop_pointer.md).
 
 ## 17.9 Ein eigener Textmodus wie bei den klassischen Heimcomputern
 

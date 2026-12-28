@@ -26,7 +26,7 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0, TEXT854_MMIO=0, DISPLAY720_MMIO=0, NATIVE_720P=0,
+module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0, TEXT854_MMIO=0, DISPLAY720_MMIO=0, NATIVE_720P=0, NATIVE_POINTER_MMIO=0,
     parameter NATIVE_FONT_FILE="atlas_native12x21.hex",parameter integer NATIVE_LITERAL_FONT=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
@@ -193,7 +193,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [15:0] hps_rtc_year;
     // Eingabegeräte (aus Mailbox → CPU-MMIO)
     logic [15:0] hps_kbd_key;
-    logic [15:0] hps_mouse_x, hps_mouse_y, hps_mouse_btn;
+    logic [15:0] hps_mouse_x, hps_mouse_y, hps_mouse_btn,hps_mouse_meta;
     logic [15:0] hps_pad_btn, hps_pad_left, hps_pad_right, hps_pad_trg;
 
     assign cpu_rst_combined = rst | hps_cpu_rst | hps_cpu_halt | hps_rom_wr_en;
@@ -445,7 +445,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     assign sel_rtc = hack_plus && ((cpu_mem_addr >= 16'h6410) && (cpu_mem_addr <= 16'h6415));
     assign sel_timer = hack_plus && ((cpu_mem_addr >= 16'h6420) && (cpu_mem_addr <= 16'h6423));
     assign sel_bank = hack_plus && (cpu_mem_addr == 16'h6430);
-    assign sel_mouse = hack_plus && ((cpu_mem_addr >= 16'h6440) && (cpu_mem_addr <= 16'h6442));
+    assign sel_mouse = hack_plus && (cpu_mem_addr >= 16'h6440) && ((cpu_mem_addr <= 16'h6442) || ((NATIVE_720P!=0&&NATIVE_POINTER_MMIO!=0)&&cpu_mem_addr==16'h6443));
     assign sel_mailbox = hack_plus && ((cpu_mem_addr >= 16'h6450) && (cpu_mem_addr <= 16'h6457));
     assign sel_pad = hack_plus && ((cpu_mem_addr >= 16'h6460) && (cpu_mem_addr <= 16'h6463));
     assign sel_irq = hack_plus && ((cpu_mem_addr >= 16'h6470) && (cpu_mem_addr <= 16'h647F));
@@ -568,7 +568,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .hps_offset(HPS_LW_ADDR[3:0]),.hps_wdata(HPS_LW_WDATA),
         .hps_rdata(hps_storage_rdata)
     );
-    hps_mailbox #(.RESET_HALT(HPS_BOOT_HALT)) mailbox_inst (
+    hps_mailbox #(.RESET_HALT(HPS_BOOT_HALT),.NATIVE_MOUSE(NATIVE_720P&&NATIVE_POINTER_MMIO)) mailbox_inst (
         .clk        (clk),
         .rst        (rst),
         .hps_addr   (HPS_LW_ADDR),
@@ -590,6 +590,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .mouse_x    (hps_mouse_x),
         .mouse_y    (hps_mouse_y),
         .mouse_btn  (hps_mouse_btn),
+        .mouse_meta (hps_mouse_meta),
         .pad_btn    (hps_pad_btn),
         .pad_left   (hps_pad_left),
         .pad_right  (hps_pad_right),
@@ -875,6 +876,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
                 16'h6440: per_rd_mux = hps_mouse_x;
                 16'h6441: per_rd_mux = hps_mouse_y;
                 16'h6442: per_rd_mux = hps_mouse_btn;
+                16'h6443: per_rd_mux = hps_mouse_meta;
                 default:  per_rd_mux = 16'h0000;
             endcase
         end

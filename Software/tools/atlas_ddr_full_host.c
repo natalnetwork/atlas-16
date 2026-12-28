@@ -10,7 +10,7 @@ static atlas_ddr_diag_result state(atlas_sector_bus bus,uint32_t *profile,uint32
     uint32_t a,b;
     if(bus.read(bus.context,IDENT,&a)||bus.read(bus.context,ABI,&b)||
        bus.read(bus.context,CMD,profile)||bus.read(bus.context,STATUS,status))return ATLAS_DDR_LINK_ERROR;
-    return a==0x41543136u&&b==0x10000u&&(*profile&0xffffff00u)==0x41544400u&&
+    return a==0x41543136u&&(b==0x10000u||b==0x10001u)&&(*profile&0xffffff00u)==0x41544400u&&
         (*status&0xff000000u)==0xd3000000u?ATLAS_DDR_OK:ATLAS_DDR_ABI_MISMATCH;
 }
 static bool base_eq(atlas_sector_bus bus,uint32_t expected){

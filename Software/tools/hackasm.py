@@ -148,6 +148,7 @@ PREDEFINED = {
     'MOUSE_X': 0x6440,
     'MOUSE_Y': 0x6441,
     'MOUSE_BTN': 0x6442,
+    'MOUSE_META': 0x6443,
     'PAD_BTN': 0x6460,
     'PAD_LEFT': 0x6461,
     'PAD_RIGHT': 0x6462,

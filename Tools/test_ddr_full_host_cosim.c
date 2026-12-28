@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "../Software/tools/atlas_ddr_full_host.h"
 #include "../Software/tools/atlas_ddr_exchange.h"
 static unsigned checks,reads,writes;
@@ -13,7 +14,8 @@ static int bw(void *ctx,unsigned a,uint32_t v){
  return 0;
 }
 int main(int argc,char **argv){
- CHECK(argc==3);
+ CHECK(argc==3||(argc==4&&!strcmp(argv[3],"--pointer")));
+ bool pointer=argc==4;
  atlas_sector_bus bus={.read=br,.write=bw};atlas_ddr_full_session s=ATLAS_DDR_FULL_SESSION_INIT;
  atlas_ddr_window_proof p={.byte_base=0x08000000,.size_bytes=0x08000000,.kernel_reserved=true,.no_map=true,.exclusive_owner=true,.bridge_ready=true,.firmware_clear=true,.verified_bitstream=true};
  const uint16_t rom[]={42,0xec10,0x7000,0xe308,0x7000,0xfc10,123,0xe308,8,0xea87};
@@ -45,6 +47,22 @@ int main(int argc,char **argv){
  CHECK(tx(2,4,0)==((uint32_t)expected[0]|(uint32_t)expected[1]<<8));
  CHECK(tx(2,7,0)==((uint32_t)expected[2]|(uint32_t)expected[3]<<8));
  unsigned before_key=writes;
+ CHECK(atlas_ddr_exchange_mouse(&e,854,1,0x8001)!=0&&writes==before_key);
+ CHECK(atlas_ddr_exchange_mouse(&e,0,480,0x8001)!=0&&writes==before_key);
+ CHECK(atlas_ddr_exchange_mouse(&e,1,2,0x8010)!=0&&writes==before_key);
+ CHECK(atlas_ddr_exchange_mouse(&e,1,2,1)!=0&&writes==before_key);
+ if(pointer){
+     CHECK(atlas_ddr_exchange_mouse(&e,853,479,0x8005)==0);
+     (void)tx(5,0,1000);
+     CHECK(tx(3,128,0)==853&&tx(3,129,0)==479&&tx(3,130,0)==0x8005);
+     unsigned meta=tx(3,127,0);CHECK((meta&0xc000u)==0xc000u);
+     CHECK(atlas_ddr_exchange_mouse(&e,3,4,0)==0);
+     (void)tx(5,0,1000);
+     CHECK(tx(3,128,0)==3&&tx(3,129,0)==4&&tx(3,130,0)==0);
+     CHECK(tx(3,127,0)!=meta&&(tx(3,127,0)&0xc000u)==0xc000u);
+     fprintf(stderr,"PASS native atomic mouse and coherent guest sample\n");
+ }else CHECK(atlas_ddr_exchange_mouse(&e,10,20,0x8001)!=0&&writes==before_key);
+ before_key=writes;
  CHECK(atlas_ddr_exchange_key(&e,0xffff)!=0&&writes==before_key);
  CHECK(atlas_ddr_exchange_key(&e,139)!=0&&writes==before_key);
  CHECK(atlas_ddr_exchange_key(&e,141)!=0&&writes==before_key);
@@ -64,6 +82,7 @@ int main(int argc,char **argv){
  unsigned reloaded=writes;
  CHECK(atlas_ddr_exchange_poll(&e)==ATLAS_SERVICE_LINK_ERROR);
  CHECK(atlas_ddr_exchange_key(&e,'X')!=0&&writes==reloaded);
+ CHECK(atlas_ddr_exchange_mouse(&e,0,0,0)!=0&&writes==reloaded);
  // Uncertain delivery after a real data-register write must be terminal,
  // not auto-replayed. Attach a fresh media token after the fresh ROM.
  atlas_ddr_exchange e2=ATLAS_DDR_EXCHANGE_INIT;
@@ -76,11 +95,13 @@ int main(int argc,char **argv){
  unsigned faulted=writes;
  CHECK(atlas_ddr_exchange_poll(&e2)==ATLAS_SERVICE_LINK_ERROR);
  CHECK(atlas_ddr_exchange_key(&e2,65)!=0&&writes==faulted);
+ CHECK(atlas_ddr_exchange_mouse(&e2,0,0,0)!=0&&writes==faulted);
  atlas_ddr_exchange_close(&e2);
  CHECK(atlas_ddr_full_revoke(&s,50)==ATLAS_DDR_OK&&!s.reservation_required&&tx(2,2,0)==0);
  unsigned before=writes;
  CHECK(atlas_ddr_exchange_poll(&e)==ATLAS_SERVICE_LINK_ERROR);
  CHECK(atlas_ddr_exchange_key(&e,'X')!=0&&writes==before);
+ CHECK(atlas_ddr_exchange_mouse(&e,0,0,0)!=0&&writes==before);
  atlas_ddr_exchange_close(&e);
  fprintf(stderr,"PASS full C lifecycle + real native sector read and keyboard + revoke; actual Avalon/Atlas CPU/guard/synthetic DDR, %u checks, %u reads %u writes\n",checks,reads,writes);return 0;
 }
