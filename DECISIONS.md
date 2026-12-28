@@ -483,3 +483,13 @@ M3p-BLITTER854: match logical 854×480 framebuffer, not the
 1280×720 physical raster, to avoid mismatched row strides.
 Keep all three explicit, tested geometry profiles; the old
 bitstreams and default register contract are unchanged.
+
+M3p-NATIVE720-SHARED: retain two complete continuously running
+rasters on one common qualified pixel clock; the selector
+changes only RGB and acknowledges frame boundary. CPU-only
+halt cannot reset outstanding DDR or raster, so abort only
+partial text ownership and restore text on safe boundary.
+Classic keeps original word layout and requires no DDR.
+Native sprites use real rational logical lookahead rather
+than approximate x+1; new opt-in geometry changes neither
+legacy VGA nor Classic. Physical profile needs separate fit.

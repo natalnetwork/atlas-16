@@ -1492,3 +1492,36 @@ MOUNT, TYPE, RUN=42, DIR, MODE (text), mode graphics,
 MODE (graphics), MODE TEXT, invalid MODE 9, revoke and image
 hash unchanged. Actual selected graphics RGB pixel and native
 glyph pixels checked. Not the real shared 854 DDR raster yet.
+
+M3p-NATIVE720-SHARED: actual native text and 854×480 DDR
+graphics pipeline use one common 720p raster/selector; three
+frames (blank/native glyphs/DDR graphics) at each of two modeled
+service latency profiles passed 21,327,313 comparisons, zero
+misses, 614,880 video words, simultaneous four PCM voices
+(9,628 samples), real 854 blitter and synthetic CPU/sprite load.
+Four-frame CPU hold recovery PASS 28,436,419 checks, 819,840
+video words, no misses. The 854 line prefetch master remains
+read-only and guard-owned. No physical HPS/DDR/HDMI claim.
+
+M3p-NATIVE720-CLASSIC: direct centered 2× 512×256 screen
+at fixed 1280×720, original synchronous screen RAM and
+LSB-left word format, 3,712,503 assertions PASS. New
+opt-in VGA configuration profile has exact 854 bounds;
+native and legacy commit 89 checks each PASS.
+
+M3p-NATIVE720-TOP: opt-in actual atlas16_top CLOCK_720P/
+qualified lock, native Classic and Hack+ modes, two MMIO
+apertures, actual shared video master, new 854 blitter and
+common frame VBlank IRQ integrated. Initial sprite-disabled
+test 2,605,638 assertions, actual HPS guard/CPU/ROM and
+text glyph/DDR pixel/Classic/revoke passed. Later native
+sprite path adapted to true scaler lookahead and enabled;
+standalone real tile pipeline 9,280,573 checks, 12,122
+scaled sprite pixels, 4,096 tile words PASS. Final actual
+native core with sprite 2,641,430 checks, 28,898 native
+reads incl. 16 sprite native reads, 446,431 video beats,
+Classic native screen, guest text, real DDR graphics+sprite
+pixel and protected revoke PASS. Physical binding pending;
+combined real 16-sprite/4-PCM/854-blitter load D4/W2
+PASS: 26,856,914 checks, 2,764,800 pixels, zero misses,
+6,144 sprite tile words, 9,628 PCM samples; D14 rerun pending.

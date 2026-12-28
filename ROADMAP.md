@@ -633,3 +633,15 @@ M3p-BLITTER854: opt-in 427-word pitch and 854×480 bounds
 verified for FILL/COPY/STAMP. Use this exact pitch when
 binding the real 854 scanout/bus, not the 360-word older
 720×480 geometry. Physical load and new top integration pending.
+
+M3p-NATIVE720-SHARED: common native text/actual DDR graphics
+raster and real five-master stress passed in logical model;
+four-frame CPU hold recovery, native Classic, exact VGA bounds,
+854 blitter and sprite adaptation. Actual core opt-in source
+and new qualified pixel clock bound. Complete final sprite
+full-top/stress and regressions, then a separate HPS board
+native 720p PLL/HDMI AV and output-register/CDC fit package;
+actual physical Quartus and monitor/audio approval later.
+Desktop/OS shared drawing API can build against verified
+854 pitch, MODE and existing IRQ/Blitter, without claiming
+physical timing.

@@ -21,6 +21,7 @@ module atlas_854_scanout(
     output logic [25:0] word_addr,
     output logic look_needed,
     output logic [25:0] look_addr,
+    output logic [9:0] look_x,
     output logic [8:0] look_y,look_index,
     output logic [15:0] look_frame,
     input logic word_valid,
@@ -68,6 +69,7 @@ module atlas_854_scanout(
     assign word_needed=!pixel_rst&&active&&!config_error;
     assign word_addr=word_needed?source_row_base+{17'b0,source_x[9:1]}:26'd0;
     assign look_needed=!pixel_rst&&!config_error&&next_h<11'd1280&&next_v<10'd720;
+    assign look_x=look_needed?next_x:10'd0;
     assign look_y=look_needed?next_y:9'd0;
     assign look_index=look_needed?next_x[9:1]:9'd0;
     assign look_addr=look_needed?next_row_base+{17'b0,next_x[9:1]}:26'd0;

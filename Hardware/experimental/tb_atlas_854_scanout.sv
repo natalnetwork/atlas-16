@@ -7,7 +7,7 @@ module tb_atlas_854_scanout;
     localparam [26:0] MAX_BASE=27'h3fcdf60;
     reg [26:0] fb_base=MAX_BASE;
     wire [10:0] hcount;
-    wire [9:0] vcount,source_x;
+    wire [9:0] vcount,source_x,look_x;
     wire [8:0] source_y,source_floor,look_y,look_index;
     wire frame_start,config_error,source_release,word_needed,look_needed;
     wire [15:0] frame_id,look_frame;
@@ -114,8 +114,8 @@ module tb_atlas_854_scanout;
                     // in blanking, so neither should request a word.
                     check(look_needed==look_on,"exact one-edge lookahead enable");
                     if(look_on)begin
-                        check(look_y==sy(yn)&&look_index==sx(xn)/2&&look_addr==addr(base,xn,yn)&&look_frame==f,"lookahead address/row/index/epoch");
-                    end else check(look_addr==0,"no address outside configured image");
+                        check(look_x==sx(xn)&&look_y==sy(yn)&&look_index==sx(xn)/2&&look_addr==addr(base,xn,yn)&&look_frame==f,"lookahead address/row/index/epoch");
+                    end else check(look_addr==0&&look_x==0,"no address outside configured image");
                     check(word_needed==(on_screen&&valid_config),"current word request gate");
                     bg=0;hit=0;should_sprite=0;k=bad_kind(x,y);
                     if(on_screen)begin

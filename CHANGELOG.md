@@ -635,3 +635,14 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Full-frame upper-address FILL, odd-tail preservation, COPY
   and transparent STAMP pass for both 720 and 854 geometries;
   original DMA regression passes.
+
+### M3p-NATIVE720-SHARED
+- Bind real 854 graphics prefetch and native text/mode on
+  one fixed 720p raster; simulated D4/D14 shared loads and
+  CPU hold recovery pass without missed pixels.
+- Add fixed-720p centered Classic scanout and exact 854
+  configuration range; actual opt-in Atlas core and real
+  DDR video master, 854 blitter and native VBlank.
+- Adapt sprite loader/cache/compositor to actual scaled
+  next logical coordinates and frame tags; legacy profiles
+  remain unchanged.

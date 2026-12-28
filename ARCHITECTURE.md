@@ -715,3 +715,20 @@ pitch, 854 maximum pixels, 480 lines; shift-add range check
 427=256+128+32+8+2+1. Retain 26-bit address-domain guard
 and 9-bit word/row counters. The existing 720×480 and original
 512×256 geometries are unchanged.
+
+M3p-NATIVE720-SHARED: one common qualified pixel clock and
+raster, actual native text plus 854 DDR scanout/3-row buffer/
+Q32 master/mode mux in atlas_720_shared_display. Keep GPU
+read requests and bank ownership consistent across source
+switch; VGA source is fixed 854 RGB332, Classic original
+screen rendered at exact 2x to 1024×512 centered. CPU-only
+hold gates MMIO and aborts partial text ownership; if graphics
+is active, request text at next safe frame, without separate
+graphics/DDR reset. Board-domain reset still coordinates all
+domains. Optional core parameter NATIVE_720P=1 uses qualified
+CLOCK_720P/LOCKED; normal 25/27 MHz defaults unaffected.
+Native sprite pipeline sees actual scaler current/next logical
+coordinates including repeated pixels, exact frame tags, and
+physical first-active marker. Blitter stride 427; VBlank
+interrupt from common frame-start, not logical scaled y.
+Physical board PLL/AV/constraints remain separate.

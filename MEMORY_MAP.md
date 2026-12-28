@@ -351,3 +351,14 @@ only blitter width/height reset and allowed ranges to 854/480,
 row pitch 427 logical words. Existing CPU register addresses,
 byte order, IRQ, invalid-address and legacy profiles unchanged;
 not yet enabled in the board top.
+
+M3p-NATIVE720-SHARED: opt-in NATIVE_720P core binds experimental
+0x6080..0x6085 text/mode internally (no new addresses).
+0x6001 graphics layout default 1 (RGB332), exact 854×480
+range base..base+204959; mode 0 or overflow yields invalid
+status and no video DMA, not silent reinterpretation. Classic
+screen/KBD/ISA unchanged; original 512×256 1bpp screen
+uses DDR-free fixed 720p rendering at 2×. Legacy Hack+ 1bpp
+and video profiles stay separately available. Native sprite
+positions x10/y9 and limits 854×480; blitter reset width854,
+height480, pitch427 words. No HPS physical whitelist change.

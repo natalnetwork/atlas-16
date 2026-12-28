@@ -3861,6 +3861,78 @@ physischen Freigabe. Gemeinsame C-, BASIC-, Jack- und
 AtlasPython-API-Aufrufe werden erst mit dem echten
 Grafikdienst implementiert, nicht als fiktive Beispiele.
 
+Der [gemeinsame native Renderer](../Hardware/experimental/atlas_720_shared_display.sv)
+verbindet inzwischen den echten 854-Scanout und dessen
+DDR-Zeilenpuffer mit dem nativen Textpfad. Die Simulation
+des gemeinsamen Fünf-Master-Arbiters umfasst vier PCM-Stimmen,
+den auf 427 Wörter Zeilenbreite umgestellten Blitter und
+zusätzliche CPU-/Sprite-Last. Zwei modellierte DDR-Latenzen
+(6–12 und 16–22 Systemtakte) bestanden je 21.327.313
+Vergleiche, drei vollständige 720p-Bilder ohne Fehlpixel:
+zuerst noch schwarzer Text, danach native Glyphen und
+anschließend die DDR-Grafik. Eine vierte Bildfolge prüfte
+den CPU-Halt: Text-MMIO wird gesperrt, eine unvollständige
+Textbank verworfen und der Textmodus erst im nächsten
+Dunkelintervall wieder aktiv. Der gemeinsame Raster und
+angenommene DDR-Transfers laufen weiter (28.436.419 Prüfungen).
+Das sind **logische** Tests mit modelliertem DDR, keine
+Messwerte des physischen Speichercontrollers.
+
+```mermaid
+flowchart LR
+  B["CPU Bank / Blitter"] --> A["5-Master-Arbiter"]
+  S["4 PCM / Sprite"] --> A
+  R["854 Zeilen-Prefetch"] --> A
+  A --> G["HPS-DDR Guard"]
+  G --> D["DDR-Backend"]
+  D --> R
+  R --> Q["3 Zeilen-RAMs"]
+  Q --> M["854 Scanout"]
+  T["Native Text-RAM / Font"] --> X["MODE-Mux"]
+  M --> X
+  X --> V["Gemeinsamer 720p-Output"]
+```
+
+Auch der Classic-Modus erhält im neuen opt-in Profil
+denselben festen HDMI-Takt: Der
+[Classic-Renderer](../Hardware/experimental/atlas_720_classic_scanout.sv)
+vergrößert das ursprüngliche 512×256-Bild exakt um Faktor
+zwei, also 1024×512, mit horizontalem Rand 128 und
+vertikalem Rand 104 Pixel. Für Pixel `(h,v)` im Bild
+gilt `x=(h-128)/2`, `y=(v-104)/2`; Wortadresse
+`y*32+x/16`, Bit `x mod 16`. Diese Divisionen durch
+Zweierpotenzen sind im RTL Ausschnitte von Leitungen.
+Es bleibt dieselbe synchrone Bildschirm-RAM-Schnittstelle,
+keine DDR-Anforderung und keine Änderung am Hack-Programm.
+Die vollständige Rasterprüfung bestätigte 524.288
+Classic-Bildpixel und insgesamt 3.712.503 Vergleiche.
+Die VGA-Konfigurationsschnittstelle des nativen Hack+-
+Profils setzt RGB332 voraus: Modusbit 1, Basis plus
+204.959 Wörter muss in der 26-Bit-Adresse liegen.
+Eine 0-Konfiguration wird im neuen Profil explizit
+abgewiesen; Classic-Mono bleibt separat verfügbar.
+
+Das neue opt-in `NATIVE_720P` des
+[Atlas16-Kerns](../Hardware/atlas16_top.sv) verbindet den
+Renderer mit dem tatsächlichen geschützten Video-Master
+des vorhandenen Arbiters. Ein echtes, über das HPS-ROM-
+Ladeprotokoll übertragenes
+[74-Wort-Testprogramm](../Tools/atlas_native720_top_probe.asm)
+ließ die CPU eine komplette Textbank erzeugen, die
+Grafikquelle umschalten und ein Sprite aus einem eigenen
+DDR-Tile-Bereich darstellen. Im vollständigen RTL-Kern
+bestanden 2.641.430 Prüfungen, inklusive Classic-
+Bildschirmwort, 252 exakten Glyphenpixeln, 446.431
+Video-Wortantworten, 28.898 nativen Modell-Reads (16
+davon Sprite-Reads) und der tatsächlichen Sprite-
+Überlagerung auf dem ausgewählten Grafikpixel.
+Der DDR-Guard wurde vor dem Kernreset entleert.
+Das ist CPU-/Bus-/RTL-Abnahme auf dem Speichermodell;
+der spätere reale Board-Top benötigt den qualifizierten
+Pixeltakt, AV-Konfiguration und neue physische Timingprüfung.
+
+
+
 #### I²C konfiguriert das Gerät, nicht jeden Pixel
 
 Über den 50-MHz-Systembereich wird der HDMI-IC durch einen
@@ -4041,6 +4113,22 @@ Die beiden Compositor-Instanzen im Pipeline-Modul berechnen
 zunächst die Speicherindex-Lookahead-Werte für den nächsten
 Pixel, dann den sichtbaren Pixel mit dem registrierten
 Cache-Ergebnis.
+
+Beim 854×480-Quellbild ist das nächste HDMI-Pixel nicht
+notwendigerweise das nächste logische Pixel: bei der
+rationalen Skalierung können x oder y wiederholt werden.
+Der neue native Spritepfad bekommt deshalb den tatsächlichen
+`look_x/look_y`-Wert samt Gültigkeit direkt vom Scanout.
+Ein EEPROM-artiger Lookup oder synchroner Tile-RAM benötigt
+einen Lesetakt; das aktuelle Bildpixel wird nur mit exakt
+passendem Frame- und Koordinaten-Tag überlagert. Die Sprite-
+Positionen sind 10 Bit für x (bis 853), 9 Bit für y (bis 479).
+Ein Test mit echtem Tile-Loader, Zwei-Bank-Cache, 16
+Sprites, überlappenden und abgeschnittenen Kanten sowie
+dem echten 854→720-Raster zählte 9.280.573 Prüfungen,
+12.122 skalierte Sprite-Pixel und 4.096 gelesene Tile-Wörter
+über zwei vollständige Frames. Diese neue Geometrie
+verändert die alten 512/720-Modi nicht.
 
 ## 8.4 Der Blitter
 

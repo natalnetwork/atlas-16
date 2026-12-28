@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_vga_commit;
+module tb_vga_commit #(parameter NATIVE_854=0);
     reg sys=0,pix=0,sr=1,pr=1,commit=0,frame=0;
     always #5 sys=~sys;
     always #13 pix=~pix;
@@ -7,9 +7,9 @@ module tb_vga_commit;
     wire busy,rejected,invalid;
     wire [43:0] cfg;
     reg [43:0] rendered;
-    always @(posedge pix) if(pr) rendered<=44'h000000000ff;
+    always @(posedge pix) if(pr) rendered<=DEFAULT_CFG;
                          else if(frame) rendered<=cfg;
-    atlas_vga_commit dut(.sys_clk(sys),.sys_rst(sr),.commit(commit),
+    atlas_vga_commit #(.NATIVE_854(NATIVE_854)) dut(.sys_clk(sys),.sys_rst(sr),.commit(commit),
         .shadow(shadow),.busy(busy),.rejected(rejected),.invalid(invalid),
         .pixel_clk(pix),.pixel_rst(pr),.frame_start(frame),.pixel_config(cfg));
     integer checks=0,i;
@@ -27,9 +27,10 @@ module tb_vga_commit;
     task wait_ack(input logic err);
         begin repeat(6) st; ck(!busy && invalid===err,"ack and matching last-applied error"); end
     endtask
-    localparam [43:0] DEFAULT_CFG={1'b0,27'h0,8'h00,8'hff};
-    localparam [43:0] GOOD={1'b1,27'h3ff0000,8'h13,8'he7};
-    localparam [43:0] BAD={1'b1,27'h3ff0001,8'h51,8'h17};
+    localparam [43:0] DEFAULT_CFG={NATIVE_854!=0,27'h0,8'h00,8'hff};
+    localparam [26:0] LAST_BASE=NATIVE_854?27'h4000000-27'd204960:27'h3ff0000;
+    localparam [43:0] GOOD={1'b1,LAST_BASE,8'h13,8'he7};
+    localparam [43:0] BAD={1'b1,LAST_BASE+27'd1,8'h51,8'h17};
     localparam [43:0] MONO={1'b0,27'h3ffe000,8'ha3,8'h5c};
     initial begin
         repeat(4) pt;
@@ -48,14 +49,14 @@ module tb_vga_commit;
         repeat(5) pt; ck(rendered===GOOD,"bad config deferred");
         boundary(BAD); wait_ack(1);
         send(MONO); ck(busy&&invalid,"old error stays until apply");
-        repeat(5) pt; boundary(MONO); wait_ack(0);
+        repeat(5) pt; boundary(MONO); wait_ack(NATIVE_854!=0);
         // Repeated snapshots, modifying live shadow with unrelated bits.
         for(i=0;i<20;i=i+1) begin
-            send({i[0],27'h123456+i[26:0],i[7:0],~i[7:0]});
+            send({NATIVE_854?1'b1:i[0],27'h123456+i[26:0],i[7:0],~i[7:0]});
             ck(busy,"busy for each new toggle");
             @(negedge sys); shadow=~shadow;
             repeat(5) pt;
-            boundary({i[0],27'h123456+i[26:0],i[7:0],~i[7:0]});
+            boundary({NATIVE_854?1'b1:i[0],27'h123456+i[26:0],i[7:0],~i[7:0]});
             wait_ack(0);
         end
         // Coincide frame_start with the destination's capture edge.
@@ -76,8 +77,8 @@ module tb_vga_commit;
         repeat(4) pt; ck(!busy&&!rejected&&!invalid,"shared reset clears state");
         @(negedge sys); sr=0; @(negedge pix); pr=0;
         repeat(5) pt; boundary(DEFAULT_CFG); wait_ack(0);
-        send(MONO); repeat(5) pt; boundary(MONO); wait_ack(0);
-        $display("PASS frame commit %0d checks",checks); $finish;
+        send(MONO); repeat(5) pt; boundary(MONO); wait_ack(NATIVE_854!=0);
+        $display("PASS frame commit native854=%0d %0d checks",NATIVE_854,checks); $finish;
     end
     initial begin #100000; $fatal(1,"timeout"); end
 endmodule

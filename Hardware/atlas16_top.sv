@@ -26,7 +26,8 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0, TEXT854_MMIO=0, DISPLAY720_MMIO=0) (
+module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0, TEXT854_MMIO=0, DISPLAY720_MMIO=0, NATIVE_720P=0,
+    parameter NATIVE_FONT_FILE="atlas_native12x21.hex",parameter integer NATIVE_LITERAL_FONT=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -34,6 +35,10 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // Legacy physical top leaves these unused at WIDE_720=0.
     input  logic        CLOCK_27,
     input  logic        CLOCK_27_LOCKED,
+    // Opt-in fixed native 720p clock. Board wrapper must qualify PLL;
+    // no dynamic clock switching or physical pin binding in this module.
+    input  logic        CLOCK_720P,
+    input  logic        CLOCK_720P_LOCKED,
     input  logic        CLOCK_50,       // 50 MHz Systemtakt
     input  logic  [1:0] KEY,            // KEY[0] = Reset (aktiv-niedrig)
     input  logic  [3:0] SW,             // SW[0]: logical mode, pin constraints pending
@@ -116,7 +121,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
 
     assign clk = CLOCK_50;
     logic board_rst, hack_plus, ext_rst;
-    assign board_rst = ~KEY[0] | (USE_HPS_DDR && HPS_DDR_PORT_RST) | (WIDE_720 && !CLOCK_27_LOCKED);
+    assign board_rst = ~KEY[0] | (USE_HPS_DDR && HPS_DDR_PORT_RST) | ((!NATIVE_720P && WIDE_720 && !CLOCK_27_LOCKED) || (NATIVE_720P && !CLOCK_720P_LOCKED));
     atlas_mode mode_select (.clk(clk), .board_rst(board_rst), .dip(SW[0]),
                             .hack_plus(hack_plus), .system_rst(rst));
     assign ext_rst = rst | !hack_plus;
@@ -127,7 +132,13 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     wire legacy_clk,legacy_pixel_rst;
     atlas_video_clock #(.PHASE_SHIFT_10NS(PIXEL_PHASE_SHIFT)) clkgen (.clk_50mhz(clk), .board_rst(rst),
                               .clk_25mhz(legacy_clk), .pixel_rst(legacy_pixel_rst));
-    generate if(WIDE_720)begin:external_27
+    generate if(NATIVE_720P)begin:external_720p
+        (* async_reg = "true" *) logic [1:0] reset_pipe=2'b11;
+        assign clk_25mhz=CLOCK_720P; // historical name; qualified 74.242 MHz
+        always_ff @(posedge CLOCK_720P or posedge rst)
+            if(rst)reset_pipe<=2'b11;else reset_pipe<={reset_pipe[0],1'b0};
+        assign pixel_rst=reset_pipe[1];
+    end else if(WIDE_720)begin:external_27
         (* async_reg = "true" *) logic [1:0] reset_pipe=2'b11;
         assign clk_25mhz=CLOCK_27; // historic internal name; actual 27 MHz
         always_ff @(posedge CLOCK_27 or posedge rst)
@@ -442,14 +453,14 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     assign sel_bank_window = hack_plus && ((cpu_mem_addr >= 16'h7000) && (cpu_mem_addr <= 16'h7FFF));
     // END GENERATED CPU DECODER
 
-    assign TEXT854_MMIO_RST = !TEXT854_MMIO || cpu_rst_combined || ext_rst;
+    assign TEXT854_MMIO_RST = !(TEXT854_MMIO||NATIVE_720P) || cpu_rst_combined || ext_rst;
     assign TEXT854_MMIO_SELECT = !TEXT854_MMIO_RST &&
         cpu_mem_addr >= 16'h6080 && cpu_mem_addr <= 16'h6083;
     assign TEXT854_MMIO_WRITE = TEXT854_MMIO_SELECT && per_write;
     assign TEXT854_MMIO_OFFSET = TEXT854_MMIO_SELECT ? cpu_mem_addr[1:0] : 2'b0;
     assign TEXT854_MMIO_WDATA = TEXT854_MMIO_SELECT ? cpu_mem_out : 16'b0;
 
-    assign DISPLAY720_MMIO_RST = !DISPLAY720_MMIO || cpu_rst_combined || ext_rst;
+    assign DISPLAY720_MMIO_RST = !(DISPLAY720_MMIO||NATIVE_720P) || cpu_rst_combined || ext_rst;
     assign DISPLAY720_MMIO_SELECT = !DISPLAY720_MMIO_RST &&
         cpu_mem_addr >= 16'h6084 && cpu_mem_addr <= 16'h6085;
     assign DISPLAY720_MMIO_WRITE = DISPLAY720_MMIO_SELECT && per_write;
@@ -464,7 +475,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic  [7:0] vga_palette_0, vga_palette_1;
     logic vga_busy, vga_rejected, vga_invalid, vga_frame_start;
     logic [43:0] vga_pixel_config;
-    atlas_vga_commit #(.WIDE_720(WIDE_720)) config_mailbox (
+    atlas_vga_commit #(.WIDE_720(WIDE_720),.NATIVE_854(NATIVE_720P)) config_mailbox (
         .sys_clk(clk), .sys_rst(ext_rst),
         .commit(per_write && sel_vga && cpu_mem_addr==16'h6006 && cpu_mem_out[0]),
         .shadow({vga_mode,vga_fb_base,vga_palette_0,vga_palette_1}),
@@ -475,7 +486,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
 
     always_ff @(posedge clk) begin
         if (ext_rst) begin
-            vga_mode      <= 1'b0;
+            vga_mode      <= NATIVE_720P!=0;
             vga_fb_base   <= 27'h0;
             vga_palette_0 <= 8'h00;
             vga_palette_1 <= 8'hFF;
@@ -644,11 +655,29 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [23:0] classic_rgb, extended_rgb;
     logic [12:0] classic_fb_addr;
     logic [15:0] classic_fb_data;
+    wire legacy_classic_hs,legacy_classic_vs,legacy_classic_de;
+    wire [23:0] legacy_classic_rgb;
+    wire [12:0] legacy_classic_addr;
+    wire legacy_extended_hs,legacy_extended_vs,legacy_extended_de;
+    wire [23:0] legacy_extended_rgb;
+    wire legacy_frame_start,legacy_active_mode,legacy_cfg_error,legacy_underflow;
+    wire [15:0] legacy_frame_id;
+    wire [25:0] legacy_active_base,legacy_word_addr;
+    wire legacy_word_needed,legacy_background;
+    wire [9:0] legacy_hcount,legacy_vcount;
+    wire legacy_prefetch_busy,legacy_prefetch_error,legacy_prefetch_fault;
+    wire legacy_video_req,legacy_video_rsp_ready;
+    wire [25:0] legacy_video_addr;
+    wire [5:0] legacy_video_len;
+    wire [15:0] native_text_rdata,native_mode_rdata;
+    wire native_sprite_look_valid,native_sprite_first_active;
+    wire [9:0] native_sprite_look_x;
+    wire [8:0] native_sprite_look_y;
     vga_ctrl_a #(.SYNC_FB_READ(1),.WIDE_720(WIDE_720)) classic_vga (
-        .clk_25mhz(clk_25mhz), .rst(video_rst | pixel_hack_plus),
-        .fb_rd_addr(classic_fb_addr), .fb_rd_data(classic_fb_data),
-        .hsync(classic_hs), .vsync(classic_vs), .de(classic_de),
-        .hdmi_d(classic_rgb), .hcount(), .vcount()
+        .clk_25mhz(clk_25mhz), .rst(video_rst | pixel_hack_plus | NATIVE_720P),
+        .fb_rd_addr(legacy_classic_addr), .fb_rd_data(classic_fb_data),
+        .hsync(legacy_classic_hs), .vsync(legacy_classic_vs), .de(legacy_classic_de),
+        .hdmi_d(legacy_classic_rgb), .hcount(), .vcount()
     );
     assign HDMI_TX_HS = pixel_hack_plus ? extended_hs : classic_hs;
     assign HDMI_TX_VS = pixel_hack_plus ? extended_vs : classic_vs;
@@ -657,54 +686,110 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
 
     vga_controller #(.WIDE_720(WIDE_720)) vga_inst (
         .clk_25mhz   (clk_25mhz),
-        .rst         (video_rst | !pixel_hack_plus),
+        .rst         (video_rst | !pixel_hack_plus | NATIVE_720P),
         .vga_mode    (vga_pixel_config[43]),
         .fb_base     (vga_pixel_config[42:16]),
         .palette_0   (vga_pixel_config[15:8]),
         .palette_1   (vga_pixel_config[7:0]),
-        .word_needed (vga_word_needed),
-        .word_addr   (vga_word_addr),
-        .frame_id    (vga_frame_id), .frame_start(vga_frame_start), .active_mode(vga_active_mode),
-        .active_base (vga_active_base), .config_error(vga_config_error),
-        .underflow(vga_scanout_underflow), .pixel_miss(),
+        .word_needed (legacy_word_needed),
+        .word_addr   (legacy_word_addr),
+        .frame_id    (legacy_frame_id), .frame_start(legacy_frame_start), .active_mode(legacy_active_mode),
+        .active_base (legacy_active_base), .config_error(legacy_cfg_error),
+        .underflow(legacy_underflow), .pixel_miss(),
         .word_valid  (vga_word_valid), .word_tag(vga_word_tag), .word_frame(vga_word_frame), .word_data(vga_word_data),
-        .hsync       (extended_hs),
-        .vsync       (extended_vs),
-        .de          (extended_de),
-        .r           (extended_rgb[23:16]),
-        .g           (extended_rgb[15:8]),
-        .b           (extended_rgb[7:0]),
-        .hcount      (vga_hcount),
-        .vcount      (vga_vcount),
-        .background_opaque(vga_background_opaque),
+        .hsync       (legacy_extended_hs),
+        .vsync       (legacy_extended_vs),
+        .de          (legacy_extended_de),
+        .r           (legacy_extended_rgb[23:16]),
+        .g           (legacy_extended_rgb[15:8]),
+        .b           (legacy_extended_rgb[7:0]),
+        .hcount      (legacy_hcount),
+        .vcount      (legacy_vcount),
+        .background_opaque(legacy_background),
         .sprite_pixel(sprite_pixel_out), .sprite_valid(sprite_valid_out), .sprite_frame(sprite_frame_out),
         .sprite_x(sprite_x_out), .sprite_y(sprite_y_out)
     );
 
     atlas_vga_pipeline #(.BURST_WORDS(WIDE_720?32:16),.WIDE_720(WIDE_720)) video_pipeline (
-        .sys_clk(clk), .sys_rst(ext_rst), .pixel_clk(clk_25mhz), .pixel_rst(video_rst | !pixel_hack_plus),
-        .frame_start(vga_frame_start), .active_mode(vga_active_mode), .active_base(vga_active_base),
-        .frame_id(vga_frame_id), .config_error(vga_config_error),
-        .hcount(vga_hcount), .vcount(vga_vcount),
+        .sys_clk(clk), .sys_rst(ext_rst|NATIVE_720P), .pixel_clk(clk_25mhz), .pixel_rst(video_rst | !pixel_hack_plus | NATIVE_720P),
+        .frame_start(legacy_frame_start), .active_mode(legacy_active_mode), .active_base(legacy_active_base),
+        .frame_id(legacy_frame_id), .config_error(legacy_cfg_error),
+        .hcount(legacy_hcount), .vcount(legacy_vcount),
         .word_valid(vga_word_valid), .word_tag(vga_word_tag),
         .word_frame(vga_word_frame), .word_data(vga_word_data),
-        .busy(vga_prefetch_busy), .frame_error(vga_prefetch_error), .fault(vga_prefetch_fault),
-        .mem_req_valid(video_mem_req_valid), .mem_req_ready(video_mem_req_ready),
-        .mem_req_addr(video_mem_req_addr), .mem_req_len(video_mem_req_len), .mem_rsp_valid(video_mem_rsp_valid),
-        .mem_rsp_ready(video_mem_rsp_ready), .mem_rsp_data(video_mem_rsp_data), .mem_rsp_error(video_mem_rsp_error), .mem_rsp_last(video_mem_rsp_last), .mem_protocol_fault(memory_protocol_fault)
+        .busy(legacy_prefetch_busy), .frame_error(legacy_prefetch_error), .fault(legacy_prefetch_fault),
+        .mem_req_valid(legacy_video_req), .mem_req_ready(video_mem_req_ready&&!NATIVE_720P),
+        .mem_req_addr(legacy_video_addr), .mem_req_len(legacy_video_len), .mem_rsp_valid(video_mem_rsp_valid&&!NATIVE_720P),
+        .mem_rsp_ready(legacy_video_rsp_ready), .mem_rsp_data(video_mem_rsp_data), .mem_rsp_error(video_mem_rsp_error), .mem_rsp_last(video_mem_rsp_last), .mem_protocol_fault(memory_protocol_fault)
     );
 
+    generate if(NATIVE_720P)begin:native_display
+        wire [10:0] classic_h,physical_h;
+        wire [9:0] classic_v,physical_v,logical_x;
+        wire [8:0] logical_y;
+        atlas_720_classic_scanout classic_path(
+            .pixel_clk(clk_25mhz),.pixel_rst(video_rst|pixel_hack_plus),.fb_rd_addr(classic_fb_addr),
+            .fb_rd_data(classic_fb_data),.hcount(classic_h),.vcount(classic_v),
+            .hs(classic_hs),.vs(classic_vs),.de(classic_de),.rgb(classic_rgb));
+        // A mode-zero commit is explicitly invalid in the fixed RGB332
+        // profile; use the out-of-range base so scanout suppresses reads.
+        wire [26:0] native_base=vga_pixel_config[43]?vga_pixel_config[42:16]:27'h7ffffff;
+        atlas_720_shared_display #(.FONT_FILE(NATIVE_FONT_FILE),.USE_LITERAL_FONT(NATIVE_LITERAL_FONT)) path(
+            .sys_clk(clk),.sys_rst(ext_rst),.pixel_clk(clk_25mhz),.pixel_rst(video_rst|!pixel_hack_plus),
+            .client_hold(cpu_rst_combined),.fb_base(native_base),
+            .text_select(TEXT854_MMIO_SELECT),.text_write(TEXT854_MMIO_WRITE),.text_offset(TEXT854_MMIO_OFFSET),
+            .text_wdata(TEXT854_MMIO_WDATA),.text_rdata(native_text_rdata),
+            .mode_select(DISPLAY720_MMIO_SELECT),.mode_write(DISPLAY720_MMIO_WRITE),.mode_offset(DISPLAY720_MMIO_OFFSET),
+            .mode_wdata(DISPLAY720_MMIO_WDATA),.mode_rdata(native_mode_rdata),
+            .hcount(physical_h),.vcount(physical_v),.source_x(logical_x),.source_y(logical_y),.source_floor(),
+            .frame_start(vga_frame_start),.config_error(vga_config_error),.source_release(),.word_needed(vga_word_needed),
+            .frame_id(vga_frame_id),.active_base(vga_active_base),.word_addr(vga_word_addr),
+            .underflow(vga_scanout_underflow),.pixel_miss(),.background_opaque(vga_background_opaque),
+            .sprite_valid(sprite_valid_out),.sprite_frame(sprite_frame_out),.sprite_x(sprite_x_out),
+            .sprite_y(sprite_y_out[8:0]),.sprite_pixel(sprite_pixel_out),
+            .sprite_look_valid(native_sprite_look_valid),.sprite_look_x(native_sprite_look_x),.sprite_look_y(native_sprite_look_y),
+            .graphics_hs(),.graphics_vs(),.graphics_de(),.graphics_rgb(),.text_h(),.text_v(),.text_front_valid(),
+            .hs(extended_hs),.vs(extended_vs),.de(extended_de),.rgb(extended_rgb),
+            .video_busy(vga_prefetch_busy),.frame_error(vga_prefetch_error),.video_fault(vga_prefetch_fault),
+            .mem_req_valid(video_mem_req_valid),.mem_req_ready(video_mem_req_ready),.mem_req_addr(video_mem_req_addr),
+            .mem_req_len(video_mem_req_len),.mem_rsp_valid(video_mem_rsp_valid),.mem_rsp_ready(video_mem_rsp_ready),
+            .mem_rsp_data(video_mem_rsp_data),.mem_rsp_error(video_mem_rsp_error),
+            .mem_rsp_last(video_mem_rsp_last),.mem_protocol_fault(memory_protocol_fault));
+        assign native_sprite_first_active=physical_h==0&&physical_v==0;
+        assign vga_hcount=logical_x;
+        assign vga_vcount={1'b0,logical_y};
+        assign vga_active_mode=!vga_config_error;
+    end else begin:legacy_display
+        assign {classic_hs,classic_vs,classic_de,classic_rgb,classic_fb_addr}=
+               {legacy_classic_hs,legacy_classic_vs,legacy_classic_de,legacy_classic_rgb,legacy_classic_addr};
+        assign {extended_hs,extended_vs,extended_de,extended_rgb}=
+               {legacy_extended_hs,legacy_extended_vs,legacy_extended_de,legacy_extended_rgb};
+        assign {vga_frame_start,vga_frame_id,vga_active_mode,vga_active_base,vga_config_error,
+                vga_scanout_underflow,vga_background_opaque,vga_word_needed,vga_word_addr,vga_hcount,vga_vcount}=
+               {legacy_frame_start,legacy_frame_id,legacy_active_mode,legacy_active_base,legacy_cfg_error,
+                legacy_underflow,legacy_background,legacy_word_needed,legacy_word_addr,legacy_hcount,legacy_vcount};
+        assign {vga_prefetch_busy,vga_prefetch_error,vga_prefetch_fault}=
+               {legacy_prefetch_busy,legacy_prefetch_error,legacy_prefetch_fault};
+        assign {video_mem_req_valid,video_mem_req_addr,video_mem_req_len,video_mem_rsp_ready}=
+               {legacy_video_req,legacy_video_addr,legacy_video_len,legacy_video_rsp_ready};
+        assign native_text_rdata=0;
+        assign native_mode_rdata=0;
+        assign {native_sprite_look_valid,native_sprite_first_active,native_sprite_look_x,native_sprite_look_y}=0;
+    end endgenerate
     assign HDMI_TX_CLK = clk_25mhz;
 
     // =========================================================================
     // Sprite Engine instanziieren
     // =========================================================================
-    atlas_sprite_pipeline #(.WIDE_720(WIDE_720)) spr_inst (
+    atlas_sprite_pipeline #(.WIDE_720(WIDE_720),.NATIVE_854(NATIVE_720P)) spr_inst (
         .sys_clk(clk), .sys_rst(ext_rst), .pixel_clk(clk_25mhz), .pixel_rst(video_rst | !pixel_hack_plus),
         .reg_addr(cpu_mem_addr[6:0]), .reg_wdata(cpu_mem_out), .reg_write(per_write && sel_sprites),
         .frame_start(vga_frame_start), .frame_id(vga_frame_id), .active_mode(vga_active_mode),
         .config_error(vga_config_error), .hcount(vga_hcount), .vcount(vga_vcount),
-        .background_opaque(vga_background_opaque), .sprite_pixel(sprite_pixel_out), .sprite_valid(sprite_valid_out),
+        .background_opaque(vga_background_opaque),
+        .native_current_valid(vga_word_needed),.native_look_valid(native_sprite_look_valid),
+        .native_look_x(native_sprite_look_x),.native_look_y({1'b0,native_sprite_look_y}),
+        .native_first_active(native_sprite_first_active),.sprite_pixel(sprite_pixel_out), .sprite_valid(sprite_valid_out),
         .sprite_frame(sprite_frame_out), .sprite_x(sprite_x_out), .sprite_y(sprite_y_out),
         .sys_fault(sprite_sys_fault), .deadline_miss(sprite_deadline_miss), .tile_errors(sprite_tile_errors),
         .mem_req_valid(sprite_mem_req_valid), .mem_req_ready(sprite_mem_req_ready),
@@ -720,7 +805,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [26:0] blit_dma_addr;
     logic blit_dma_write, blit_dma_req, blit_dma_ready, blit_dma_done, blit_dma_error;
 
-    blitter #(.WIDE_720(WIDE_720)) blit_inst (
+    blitter #(.WIDE_720(WIDE_720),.NATIVE_854(NATIVE_720P)) blit_inst (
         .clk        (clk),
         .rst       (ext_rst),
         .reg_addr   (cpu_mem_addr[3:0]),
@@ -754,7 +839,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // CPU-reset/loader reset clears saved context AND pending/enable/mask.
     atlas_irq_vblank vblank_cross(.sys_clk(clk),.sys_rst(ext_rst),
         .pixel_clk(clk_25mhz),.pixel_rst(video_rst|!pixel_hack_plus),
-        .vblank_start(vga_hcount==0&&vga_vcount==480),.irq_event(vblank_irq));
+        .vblank_start(NATIVE_720P?vga_frame_start:(vga_hcount==0&&vga_vcount==480)),.irq_event(vblank_irq));
     atlas_irq_controller irq_ctrl(.clk(clk),.rst(cpu_rst_combined),.hack_plus(hack_plus),
         .source_events({snd_midi_irq,uart_irq,blit_done_irq,blit_error_irq,vblank_irq,timer_irq,snd_refill_irq,(snd_fault_irq|hdmi_audio_irq)}),
         .mmio_write(per_write&&sel_irq),.mmio_offset(cpu_mem_addr[3:0]),
@@ -780,8 +865,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         if (sel_timer)   per_rd_mux = tmr_rd;
         if (sel_irq)     per_rd_mux = irq_rd;
         if (sel_storage) per_rd_mux = storage_rd;
-        if (TEXT854_MMIO_SELECT) per_rd_mux = TEXT854_MMIO_RDATA;
-        if (DISPLAY720_MMIO_SELECT) per_rd_mux = DISPLAY720_MMIO_RDATA;
+        if (TEXT854_MMIO_SELECT) per_rd_mux = NATIVE_720P?native_text_rdata:TEXT854_MMIO_RDATA;
+        if (DISPLAY720_MMIO_SELECT) per_rd_mux = NATIVE_720P?native_mode_rdata:DISPLAY720_MMIO_RDATA;
         if (sel_sound)   per_rd_mux = snd_rd;
         if (sel_blitter) per_rd_mux = blit_rd;
         // Maus-Register (read-only für CPU)

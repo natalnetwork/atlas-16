@@ -3,7 +3,7 @@
 // per sprite; words supply high byte then low byte. Validity is tagged
 // by frame and exact raster coordinate; no stale/monochrome overlay.
 // Cache/Pipeline ownership and board memory mapping follow separately.
-module atlas_sprite_compositor #(parameter integer WIDE_720=0, X_BITS=9+WIDE_720, Y_BITS=8+WIDE_720) (
+module atlas_sprite_compositor #(parameter integer WIDE_720=0, NATIVE_854=0, X_BITS=9+(WIDE_720||NATIVE_854), Y_BITS=8+(WIDE_720||NATIVE_854)) (
     input logic enabled,color_mode,background_opaque,
     input logic [9:0] hcount,vcount,
     input logic [15:0] frame_id,cache_frame,present,
@@ -18,10 +18,10 @@ module atlas_sprite_compositor #(parameter integer WIDE_720=0, X_BITS=9+WIDE_720
     output logic [15:0] sprite_frame,
     output logic [9:0] pixel_x,pixel_y
 );
-    wire inside_image=WIDE_720?(hcount<720&&vcount<480):(hcount>=64&&hcount<576&&vcount>=112&&vcount<368);
+    wire inside_image=NATIVE_854?(hcount<854&&vcount<480):(WIDE_720?(hcount<720&&vcount<480):(hcount>=64&&hcount<576&&vcount>=112&&vcount<368));
     wire frame_ok=enabled&&color_mode&&inside_image&&frame_id==cache_frame;
-    wire [9:0] img_x=hcount-(WIDE_720?10'd0:10'd64);
-    wire [9:0] img_y=vcount-(WIDE_720?10'd0:10'd112);
+    wire [9:0] img_x=hcount-((WIDE_720||NATIVE_854)?10'd0:10'd64);
+    wire [9:0] img_y=vcount-((WIDE_720||NATIVE_854)?10'd0:10'd112);
     wire [15:0] candidate;
     wire [7:0] colors[0:15];
     genvar g;

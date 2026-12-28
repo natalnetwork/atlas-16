@@ -19,15 +19,21 @@ blanking. Source is a single-bit level transferred through two
 synchronizer stages, frozen until the ack comes back. Apply only at the
 start of vertical blank. No PLL reconfiguration or asynchronous clock mux.
 The mode change does not erase either source or authorize framebuffer
-access. The real 854 DDR pipeline and blitter/audio concurrent workload
-require a further end-to-end binding; a constant graphics fixture does
-not substitute for that.
+access. The real 854 DDR pipeline now has an opt-in common display wrapper;
+the native top binds that same read-only master to the existing shared
+arbiter and protected HPS-DDR interface. All raster/DDR results below
+are behavioral RTL simulations, not physical DDR or HDMI timing.
+The earlier constant graphics fixture was only a staged diagnostic.
 
 ## Experimental CPU word addresses (opt-in Hack+)
 These addresses are outside the canonical production map, just after the
 existing optional 0x6080..0x6083 text aperture. The default profile and
-Classic keep them inert. The new opt-in decoder uses
+Classic keep them inert. The independent opt-in decoder uses
 `atlas16_top.DISPLAY720_MMIO=1`; when not connected, do not enable it.
+The integrated `NATIVE_720P=1` core enables both mode and text
+apertures internally, using a separate external qualified
+`CLOCK_720P` and `CLOCK_720P_LOCKED`. The old 25/27 MHz profiles
+remain default and independently usable.
 
 | Address | Name | Access | Fields / reset |
 |---|---|---|---|
@@ -38,8 +44,11 @@ Writes to read-only status are inert. Invalid / while-busy mode commands
 set reject without replacing the pending request; a valid idle command
 clears reject. A same-mode command is idempotent. Ack means source change
 at the frame boundary, not a graphics underflow, electrical or DDR PASS.
-Both domains must reset together; reset cancels outstanding selection
-and returns to text. A future board fit must explicitly constrain and
+Board-domain reset cancels outstanding selection and returns to text.
+A CPU-only loader/halt/reset is different: gate guest MMIO, abort only
+an unfinished text fill, drain already accepted frame publication and
+video requests, and request text at the next safe boundary. Do not
+reset the physical raster mid-frame. A future board fit must explicitly constrain and
 review the first synchronizer stages and forwarded clock.
 
 ## Native shell
@@ -79,3 +88,29 @@ Outcome values 40 TEXT, 41 GRAPHICS, 42 UNSUPPORTED, 43 BUSY,
    common 720p timing; qualify all four PCM voices, blitter, sprites and
    storage under bus load, and Classic isolation. Full board fit, real
    monitor, HDMI audio and physical DDR access checks remain separate.
+
+
+## Integrated native profile (logical)
+The 854 graphics source is RGB332 only, 427 16-bit words per row.
+In this opt-in profile the VGA layout register resets to 1; committing
+mode 0 or a base past `0x4000000 - 204960` is explicitly invalid
+and suppresses graphics DMA. Legacy VGA layout semantics are unchanged.
+Classic uses its original screen RAM without DDR and renders 512×256
+at exact 2× scale centered within the same native 1280×720 raster
+(128×104 margins). Bit 0 is the leftmost pixel; a set bit is white,
+matching the old renderer. No Classic ISA, RAM or KBD address changes.
+
+The actual shared bus includes five existing masters: CPU bank, blitter,
+video, four-voice PCM service, sprite tile DMA. Blitter pitch must be
+427 in native RGB332, not the old 360-word 720×480 pitch. Logical source
+coordinates, not physical HDMI coordinates, address sprite tiles. For
+repeated scaled pixels, the actual scaler exports the next logical x/y
+and-valid; sprite SRAM is synchronous, so cache reads occur one physical
+pixel early with exact frame and coordinate tags. The native VBlank IRQ
+uses the common physical frame boundary. The source selector does not
+gate or restart the graphics read stream.
+
+The wrapper requires a qualified pixel clock and common board reset;
+physical PLL generation, new full-board QSF/SDC/CDC, ADV7513 720p/AV
+configuration, real monitor and real DDR/combined A/V timing evidence
+remain gates, separate from logical verification.

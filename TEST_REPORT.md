@@ -2790,3 +2790,69 @@ M5-TEXT720-NATIVE-FIT1 — native 1280×720 selected C font candidate
   common raster assertion held. This is a logical full CPU/
   host/mode-source test, not physical video fit or real DDR
   graphics/PCM/blitter simultaneous-load acceptance.
+
+## 2026-12-28 — M3p-NATIVE720-SHARED
+- RED missing wrapper; first test font path was truncated because
+  parameter inherited integer type, corrected as string. Early
+  multi-frame test had zero video responses / all raw pixels missed:
+  diagnostic found testbench protocol_fault=z from implicit
+  generate-scoped net (declaration later). Moved explicit wire
+  before generate, added early 5,000-cycle progress gate and exact
+  per-pixel failure detail. Never bypassed actual DDR pipeline.
+- GREEN actual common display wrapper, same system/pixel clocks,
+  read-only video master via real frame CDC/row prefetch/guard,
+  five-master stress including real four PCM voices, real 854
+  blitter, CPU/synthetic sprite load. D4/W2 and D14/W2 each
+  21,327,313 raster/status checks, 2,764,800 active pixels,
+  0 misses, 1,440 row releases, 20,160 video commands, 614,880
+  words/39,780 native reads, 9,628 PCM samples, 2,048 synthetic
+  tile words. Blitter completions 57,685/26,218, CPU 57,027/25,589;
+  model native latency 6..12/16..22 clocks. Three exact selected
+  frames (black, native text, DDR graphics).
+- CPU hold recovery variant D4/W2 28,436,419 checks, four
+  frames (including restored text), 3,686,400 active pixels,
+  no misses, 26,880 video requests, 819,840 words/53,040 native
+  reads, 76,755 blitter completions, 76,096 CPU, 12,824 PCM
+  samples. Partial text fill abandoned; in-flight transfers
+  preserved, selected source restored only at frame boundary.
+- Legacy original 854 D4/W2 test 4,634,104 checks PASS
+  (921,600 pixels, 0 misses, 6,720 video commands, 204,960 words).
+- Exact native Classic screen 3,712,503 checks, 524,288
+  2x pixels incl. reset/sync. Legacy and native VGA config
+  commits 89 checks each; valid maximum and one-past invalid.
+- First actual native core test, before sprite integration,
+  2,605,638 checks, 28,426 native reads, 439,383 video beats;
+  actual HPS guard/ROM-loader CPU, Classic screen, 252 native
+  text glyph pixels, actual MODE graphics and data from native
+  DDR model; safe quiesce before core reset. No physical PHY.
+- Native sprite two-frame standalone real loader/cache/scaler
+  9,280,573 checks, 12,122 scaled sprite pixels, 256 bursts/
+  4,096 words, priority/flips/key/right-bottom clipping PASS.
+- Canonical memory map 9 PASS. Full original RTL regression
+  passed before sprite adaptation; final rerun also exited 0
+  (92 PASS lines).
+  Generic Yosys shape test not run: executable unavailable.
+- Final actual opt-in native Atlas core plus sprite test
+  `Tools/test_atlas_native720_top.py` exited 0: 74 assembled
+  CPU words loaded by real HPS mailbox, 2,641,430 checks,
+  28,898 native model reads including 16 sprite native reads,
+  446,431 video beats. Classic actual screen 2× pixels and
+  no DDR, guest native 252-pixel glyph, mode graphics with
+  actual DDR pattern, actual sprite overlay/tag and protected
+  quiesce before board reset. No physical board binding.
+- Final real sixteen-sprite + actual 854 DDR + four PCM + actual
+  854 blitter + synthetic CPU D4/W2 workload exited 0:
+  26,856,914 checks, 2,764,800 active pixels, 0 misses,
+  1,440 releases, 20,160 video requests, 614,880 video words,
+  39,780 native reads, 57,326 blitter and 56,653 CPU completions,
+  6,144 sprite words, 9,628 PCM samples; modeled latency 6..12.
+  D14/W2 rerun pending at checkpoint.
+- Exact lookahead/scaler regression exited 0: 54,715,149 checks,
+  2,764,800 outputs, 409,920 unique source pixels, 4 deliberately
+  injected misses, 10 sprite hits, 3 frames. Native mode decode
+  test also exited 0; wide board pin/SDC fixture (9 cases) PASS.
+- Book PDF rebuilt: 214 pp, 256 bookmarks, 411 links, 76 rendered
+  diagrams; structure checker PASS, all page thumbnails audited,
+  updated display and sprite pages individually reviewed, text
+  bounds valid, zero diagram rendering errors. SHA-256:
+  5108c15270c96dd027c9b5bd7b3cafbe552973bbcfec711141f4d2d5eff8ec45.

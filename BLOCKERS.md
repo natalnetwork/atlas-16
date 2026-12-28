@@ -566,3 +566,13 @@ M3p-BLITTER854: standalone 854×480 blitter geometry verified;
 not yet wired to actual common 720p top with 854 DDR raster
 and all DMA masters. Do not equate complete local FILL with
 measured physical DDR fill latency.
+
+M3p-NATIVE720-SHARED: logical shared 854 DDR graphics and
+native mode path now pass multi-frame modeled-load tests.
+Actual native source-level core has an alternate qualified
+clock, but no physical HPS 720p board configuration yet.
+Need real PLL/AV I2C and output register constraints, exact
+new Quartus fit/CDC and timing/DDR/sound/monitor evidence.
+Yosys structural regression tool unavailable in current
+development environment; do not infer synthesis or RAM
+packing from logical RTL. No physical programming.
