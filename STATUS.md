@@ -2165,3 +2165,9 @@ language/app compiler. Source-level comparisons/conditions/loops,
 strings, longer names, filesystem load, console formatting, editor
 integration and verified combined ROM placement remain. ATX3 app
 crosscompiler SDK 0.4 remains testable and unchanged.
+
+M8-BASIC-NATIVE1b isolated numeric condition engine tested in real
+Hack CPU RTL, 1,813 comparisons/truth/error cases. Signed ordering
+across -32768/32767 safe, restore source length and no variable or
+source mutation. Next integrate structured IF/ELSE/ENDIF and
+WHILE/WEND with verified source index and execution budget.

@@ -3824,3 +3824,11 @@ fixture trampoline. Source length/line/output boundaries, CRLF,
 failure rollback of published output, EXIT stops, repeated runs
 clear variables. No host-evaluated expression execution, no MMIO,
 no combined AtlasOS or physical board claim.
+
+M8-BASIC-NATIVE1b isolated relational evaluator actual CPU RTL:
+1,813 cases, 2,725,811 retires, 563,839 guarded reads, 210,920
+writes. Independent signed oracle (+/- extrema cross-product,
+randoms, all six comparisons, arithmetic truth, invalid/chained
+conditions, prefixed source start). Expression source length restored
+on every exit. 841 words including expression routine and trampoline.
+Not yet linked into BASIC IF/WHILE statements or full ROM.

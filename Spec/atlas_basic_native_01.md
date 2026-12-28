@@ -94,3 +94,23 @@ source-line index, longer identifiers/string values, native numeric
 formatting and console, editor language service and program file
 load, then real UI/API bindings or on-target ATX3 compile. Full
 combined ROM, RAM bank placement, V1.0 fit and hardware remain open.
+
+### Isolated condition routine, preparation for structured statements
+
+`native_basic_condition.asm` accepts a numeric expression or one
+top-level =, <>, <, <=, >, >= comparison. Signed ordering checks the
+signs before subtracting, avoiding overflow in comparisons such as
+-32768 < 32767; equality is raw 16-bit. No chained comparison or
+relational operators within parentheses. Input length in 4280
+and start cursor 4284; return PC 4580, status 4581, committed truth
+4582 (0/0xffff); 4583..4595 scratch. Restores original source length,
+preserves prior truth on failure, does not mutate variables or text.
+Still no integrated IF/WHILE statement execution; this routine is
+not linked in the numeric batch runner.
+
+`python3 Tools/test_atlas_native_basic_condition.py --rtl`: actual
+Hack CPU 1,813 cases, 2,725,811 retires, 563,839 guarded reads,
+210,920 guarded writes. Independent signed oracle, all six comparisons,
+random pairs, signed-edge cross-product, arithmetic truth, malformed
+conditions, prefixed source ranges. 841 ROM words including expression
+routine and trampoline.
