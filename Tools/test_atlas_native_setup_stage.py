@@ -20,13 +20,14 @@ class CPU(LoadCPU):
         super().write(a,v)
 def assembled(rtl=False):
     src=(["@R13","A=M","0;JMP"] if rtl else [])+["(RETURN)","@RETURN","0;JMP"]
-    for p in (SRC,ROOT/"Software/os/native_setup_load.asm",ROOT/"Software/os/native_document_lex.asm",ROOT/"Software/os/native_word_class.asm",ROOT/"Software/os/native_indent_plan.asm",ROOT/"Software/os/native_theme_validate.asm"):
+    for p in (SRC,ROOT/"Software/os/native_setup_load.asm",ROOT/"Software/os/native_document_lex.asm",ROOT/"Software/os/native_word_class.asm",ROOT/"Software/os/native_indent_plan.asm"):
         src+=p.read_text().splitlines()
     labels=first_pass(src);sym=labels.copy();rom=[int(w,2) for w in second_pass(src,sym)];assert sym==labels,(sym.keys()-labels.keys())
     return rom,labels
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("--rtl",action="store_true");args=ap.parse_args()
     cfg=json.loads(CONFIG.read_text());rom,l=assembled();m=CPU();steps=0;count=0
+    assert len(rom)<=3900,(len(rom),"shared setup loader/stage validation must fit 3900 words")
     docs=[(0,"a.txt","  hello 42"),(1,"a.bas","IF 1 THEN\n  PRINT \"ENDIF\"\n  ELSE"),(2,"a.py","def f():\n    if 1:\n        else:"),
           (3,"a.c","int main(){ /* } */\n return 0;"),(4,"a.jack","class M {\n  function void f() {"),(5,"a.asm","  @SCREEN\n  D=M;JNE")]
     script="""const fs=require('fs');const L=require(process.argv[1]);const input=JSON.parse(fs.readFileSync(0,'utf8'));process.stdout.write(JSON.stringify(input.docs.map(x=>{const p=L.detect(L.validate(input.setup),x[1]),s=x[2];return {classes:L.lex(s,p),plan:L.indentPlan(s,s.length,p)}})));"""

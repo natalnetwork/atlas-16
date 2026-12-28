@@ -20,8 +20,8 @@ module tb_native_basic_control;
             if(!((addr>=4096&&addr<4224)||(addr>=4224&&addr<4276)||
                  (addr>=4280&&addr<=4301)||(addr>=4320&&addr<4448)||(addr>=4450&&addr<=4475)||
                  (addr>=4480&&addr<=4485)||(addr>=4512&&addr<4576)||(addr>=4580&&addr<=4595)||
-                 (addr>=4600&&addr<=4672)||(addr>=6144&&addr<6144+n&&addr<8192)||
-                 (addr>=8192&&addr<8192+7*ram[4602]&&addr<9984)))
+                 (addr>=4600&&addr<=4672)||(addr>=256&&addr<256+n&&addr<2304)||
+                 (addr>=2304&&addr<2304+7*ram[4602]&&addr<4096)))
                 $fatal(1,"invalid source/index/scratch read program %0d addr %h pc %h",i,addr,pc);
             reads=reads+1;
         end
@@ -29,7 +29,7 @@ module tb_native_basic_control;
             if(!((addr>=4096&&addr<4276)||(addr>=4280&&addr<=4301)||
                  (addr>=4320&&addr<4448)||(addr>=4450&&addr<=4475)||
                  (addr>=4482&&addr<=4485)||(addr>=4512&&addr<4576)||(addr>=4580&&addr<=4595)||
-                 (addr>=4601&&addr<=4672)||(addr>=8192&&addr<8192+7*ram[4602]&&addr<9984)||
+                 (addr>=4601&&addr<=4672)||(addr>=2304&&addr<2304+7*ram[4602]&&addr<4096)||
                  (addr>=10240&&addr<10272)))
                 $fatal(1,"invalid native BASIC control write program %0d addr %h pc %h",i,addr,pc);
             ram[addr]<=dout;writes=writes+1;
@@ -43,10 +43,10 @@ module tb_native_basic_control;
         for(j=0;j<16384;j=j+1)ram[j]=16'hdead;
         for(i=0;i<count;i=i+1)begin
             if($fscanf(f,"%d %d %d %d %d %d %d",n,budget,status,result,nout,errline,nidx)!=7)$fatal(1,"bad case");
-            for(j=6144;j<8192;j=j+1)ram[j]=16'hdead;
+            for(j=256;j<2304;j=j+1)ram[j]=16'hdead;
             for(j=0;j<n&&j<2048;j=j+1)begin
                 if($fscanf(f,"%h",wordval)!=1)$fatal(1,"bad source");
-                ram[6144+j]=wordval;
+                ram[256+j]=wordval;
             end
             ram[4480]=ret;ram[4481]=n;ram[4482]=0;ram[4483]=99;ram[4484]=99;ram[4485]=99;ram[4600]=budget;
             rst=1;pulse;rst=0;cycles=0;
@@ -57,7 +57,7 @@ module tb_native_basic_control;
                 if($fscanf(f,"%h",wordval)!=1||ram[4512+j]!==wordval)$fatal(1,"output mismatch case %0d word %0d",i,j);
             end
             for(j=0;j<nidx;j=j+1)begin
-                if($fscanf(f,"%h",wordval)!=1||ram[8192+j]!==wordval)$fatal(1,"index mismatch case %0d word %0d",i,j);
+                if($fscanf(f,"%h",wordval)!=1||ram[2304+j]!==wordval)$fatal(1,"index mismatch case %0d word %0d",i,j);
                 idx_checks=idx_checks+1;
             end
             total=total+cycles;

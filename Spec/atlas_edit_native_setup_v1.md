@@ -252,3 +252,21 @@ section data, selection/write/readback failures and restoration
 failure, and compares actual staged config, lexical classes and plan
 against the independently maintained JS editor. It must not be used
 to diagnose or modify a physical device.
+
+### M7-EDIT-SETUP2 compact common validation
+
+SETUP_LOAD and SETUP_STAGE share exact header validation (raw header
+4096, expected length 3124), one section staging and validation path
+(raw snapshot base 3137, trusted continuation 3139, result flag 3133).
+The isolated bank/load protections and publication rules are unchanged.
+Both validate the ASC1 theme at the final table location 6248..6267;
+the standalone THEME_VALIDATE routine remains available independently.
+Later sections copy first; forward ASW1 copy cannot overwrite an
+unread section. Empty document validation saves/restores prior
+count and plan even when a section is rejected. Loader still
+invalidates stage readiness and owns its exclusive raw snapshot.
+Operator literals are compared as seven exact sorted ASCII ranges,
+not a changed language rule. Combined isolated fixture 3,888 ROM
+words (previous 4,271); actual CPU RTL loader 38 cases and stage/
+lexer/indent six-profile chain repeated successfully. No resident
+editor integration or physical memory allocation yet.

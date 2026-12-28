@@ -91,7 +91,7 @@ def expected_index(source):
         idx=len(records)
         if idx>=256:return None
         records.append([start,len(line),kind,a,b,0,idx+1])
-        ptr=lambda i:8192+7*i
+        ptr=lambda i:2304+7*i
         if kind in (1,4):
             if len(stack)>=32:return None
             stack.append(idx)
@@ -111,13 +111,13 @@ class GuardCPU(Hack):
         a &= 32767
         assert (4096<=a<4276 or 4280<=a<=4301 or 4320<=a<4448 or
                 4450<=a<=4475 or 4480<=a<=4500 or 4512<=a<4576 or
-                4580<=a<=4595 or 4600<=a<=4672 or 6144<=a<9984),("read",a,self.pc)
+                4580<=a<=4595 or 4600<=a<=4672 or 256<=a<4096),("read",a,self.pc)
         return super().read(a)
     def write(self,a,v):
         a &= 32767
         assert (4096<=a<4276 or 4280<=a<=4301 or 4320<=a<4448 or
                 4450<=a<=4475 or 4482<=a<=4500 or 4512<=a<4576 or
-                4580<=a<=4595 or 4601<=a<=4672 or 8192<=a<9984),("write",a,self.pc)
+                4580<=a<=4595 or 4601<=a<=4672 or 2304<=a<4096),("write",a,self.pc)
         super().write(a,v)
 
 def assembled(legacy=False):
@@ -131,7 +131,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument("--rtl",action="store_true");p.add_argument("--legacy-red",action="store_true");args=p.parse_args()
     rom,l=assembled(args.legacy_red);m=GuardCPU();steps=0
     for s,budget,status,ret,out,errline in fixtures():
-        words=list(map(ord,s));m.ram[6144:8192]=[0xdead]*2048;m.ram[6144:6144+min(2048,len(words))]=words[:2048]
+        words=list(map(ord,s));m.ram[256:2304]=[0xdead]*2048;m.ram[256:256+min(2048,len(words))]=words[:2048]
         m.ram[4480:4486]=[l["RETURN"],len(words),0,99,99,99];m.ram[4600]=budget;m.pc=0
         for n in range(1500000):
             m.step(rom[m.pc])
@@ -140,10 +140,10 @@ def main():
         steps+=n+1;got=m.ram[4482:4486]
         assert got==[status,ret,len(out),errline],(s[:100],budget,got,[status,ret,len(out),errline])
         assert m.ram[4512:4512+len(out)]==out,(s,out,m.ram[4512:4512+len(out)])
-        assert m.ram[6144:6144+min(2048,len(words))]==words[:2048]
+        assert m.ram[256:256+min(2048,len(words))]==words[:2048]
         assert m.ram[4600]==budget
         index=expected_index(s) if 1<=budget<=8192 else None
-        if index is not None and not args.legacy_red:assert m.ram[8192:8192+len(index)]==index,(s,m.ram[8192:8192+len(index)],index)
+        if index is not None and not args.legacy_red:assert m.ram[2304:2304+len(index)]==index,(s,m.ram[2304:2304+len(index)],index)
     print(f"PASS native BASIC structured control {len(fixtures())} programs, {steps} actual Hack instruction steps, {len(rom)} ROM words")
     if args.rtl:
         tool=ROOT.parent/"toolchain/iverilog/usr";lib=tool/"lib/x86_64-linux-gnu/ivl"

@@ -28,7 +28,7 @@ module tb_native_setup_load;
                     $fatal(1,"unprotected setup read case %0d bank %h addr %h",i,bank,addr);
                 ext_reads=ext_reads+1;
             end else if(!((addr==20||addr==44||addr==131||addr==16'h6430)||(addr>=3110&&addr<=3190)||
-                          (addr>=4096&&addr<6208)||(addr>=6220&&addr<=6246)||(addr>=6400&&addr<7168)||
+                          (addr>=4096&&addr<6208)||(addr>=6220&&addr<=6267)||(addr>=6400&&addr<7168)||
                           (addr>=8192&&addr<9984)))
                 $fatal(1,"invalid setup load read case %0d addr %h pc %h",i,addr,pc);
             reads=reads+1;
@@ -46,7 +46,7 @@ module tb_native_setup_load;
                 else bank_b[addr[11:0]]<=dout^((fault==2&&addr[11:0]==at)?16'd1:16'd0);
                 ext_writes=ext_writes+1;
             end else begin
-                if(!((addr>=3110&&addr<=3190)||(addr>=4096&&addr<6208)||(addr>=6220&&addr<=6246)||
+                if(!((addr>=3110&&addr<=3190)||(addr>=4096&&addr<6208)||(addr>=6220&&addr<=6267)||
                      (addr>=6400&&addr<7168)||(addr>=8192&&addr<9984)))
                     $fatal(1,"invalid setup load write case %0d addr %h pc %h",i,addr,pc);
                 // Metadata commit is permitted only with old bank restored,

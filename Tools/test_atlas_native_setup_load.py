@@ -12,7 +12,7 @@ CONFIG=ROOT/"Software/apps/atlas_edit_languages.json";SRC=ROOT/"Software/os/nati
 BANKS=(215,216);WP=0x4000;LIMIT=1792
 def assembled():
     src=["@SETUP_LOAD","0;JMP","(RETURN)","@RETURN","0;JMP"]
-    for p in (SRC,ROOT/"Software/os/native_document_lex.asm",ROOT/"Software/os/native_word_class.asm",ROOT/"Software/os/native_indent_plan.asm",ROOT/"Software/os/native_theme_validate.asm"):
+    for p in (SRC,ROOT/"Software/os/native_document_lex.asm",ROOT/"Software/os/native_word_class.asm",ROOT/"Software/os/native_indent_plan.asm"):
         src+=p.read_text().splitlines()
     labels=first_pass(src);sym=labels.copy();rom=[int(w,2) for w in second_pass(src,sym)];assert sym==labels,(sym.keys()-labels.keys())
     return rom,labels
@@ -49,7 +49,7 @@ class CPU(Hack):
             b=self.bank&0x3fff
             assert b in BANKS and self.bank&WP,("external read not protected",self.bank,a)
             self.reads+=1;return self.banks[b][a-28672]
-        assert a in (20,44,131) or 3110<=a<=3190 or 4096<=a<6208 or 6220<=a<=6246 or 6400<=a<7168 or 8192<=a<9984,("unexpected native read",a,self.pc)
+        assert a in (20,44,131) or 3110<=a<=3190 or 4096<=a<6208 or 6220<=a<=6267 or 6400<=a<7168 or 8192<=a<9984,("unexpected native read",a,self.pc)
         return super().read(a)
     def write(self,a,v):
         v&=65535
@@ -63,7 +63,7 @@ class CPU(Hack):
             assert self.ram[3110]==0 or b!=214+self.ram[3110],"active setup written"
             off=a-28672;assert off<LIMIT
             self.banks[b][off]=v^(1 if off==self.corrupt else 0);self.writes+=1;return
-        assert 3110<=a<=3190 or 4096<=a<6208 or 6220<=a<=6246 or 6400<=a<7168 or 8192<=a<9984,("unexpected native write",a,self.pc)
+        assert 3110<=a<=3190 or 4096<=a<6208 or 6220<=a<=6267 or 6400<=a<7168 or 8192<=a<9984,("unexpected native write",a,self.pc)
         super().write(a,v)
 def main():
     arg=argparse.ArgumentParser();arg.add_argument("--rtl",action="store_true");args=arg.parse_args()

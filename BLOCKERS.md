@@ -867,3 +867,10 @@ further compaction or a deliberate architecture extension, not
 silent feature removal. Native numeric BASIC lacks strings, long
 names, FOR, native app source compilation, native editor language
 services and guest file writes. Full new TEXT/GUI top proof pending.
+
+M7-ROM3/M8-RAM: compact 28,282-word full candidate needs new full-top
+and physical board acceptance. The model-tested SDK0.5.1 can be
+tested locally; browser UI retest in the cloud is blocked by missing
+Chromium and unavailable official download. Technical PDF regeneration
+likewise needs the browser/Mermaid dependencies; updated Markdown
+and SDK technical addendum retain the proven content meanwhile.

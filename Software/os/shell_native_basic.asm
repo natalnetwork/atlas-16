@@ -87,7 +87,7 @@ M=D
 D=A
 @4704
 M=D
-@6144
+@256
 D=A
 @4705
 M=D
@@ -218,6 +218,24 @@ M=M-1
 @SB_UNPACK
 0;JMP
 (SB_EXECUTE)
+// The line index reuses closed-app/sector scratch. Preserve only
+// persistent AFN1 identity and metrics while BASIC owns that area.
+@3000
+D=M
+@9994
+M=D
+@3001
+D=M
+@9995
+M=D
+@3034
+D=M
+@9996
+M=D
+@3035
+D=M
+@9997
+M=D
 @2048
 D=A
 @4600
@@ -229,6 +247,22 @@ M=D
 @BASIC_CONTROL
 0;JMP
 (SB_EXEC_RETURN)
+@9994
+D=M
+@3000
+M=D
+@9995
+D=M
+@3001
+M=D
+@9996
+D=M
+@3034
+M=D
+@9997
+D=M
+@3035
+M=D
 @9664
 M=0
 @4482

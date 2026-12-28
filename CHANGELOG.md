@@ -870,3 +870,11 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M7-ROM2: clear exact used static scene table once and emit only
   nonzero fields; share seven cursor pixel-pair constant stubs.
   Preserve graphics and cursor behavior, recover 653 ROM words.
+
+- M7-ROM3: injective 5-bit monitor mnemonic codec, triple-packed
+  static response words, shared desktop text-run glyph metrics and
+  shared hexadecimal formatter. Exact instruction/queue/raster tests.
+- M8-RAM: structured BASIC no longer aliases mounted directory
+  names; preserves committed font identity/metrics. SDK0.5.1.
+- M7-EDIT-SETUP2: common exact header/section validation and compact
+  ASCII operator ranges; isolated 3,888-word service.

@@ -35,6 +35,8 @@ def fixtures():
       ("x.c","/*"+"x"*1021+"*",cfg),("x.py","'"+ "x"*1023,cfg),
       ("x.bas","\t\r\n   REM only\nA REM B\n",cfg),
     ]
+    for f in ("x.txt","x.bas","x.py","x.c","x.jack","x.asm"):
+        docs.append((f,"\n".join(chr(c) for c in range(32,127)),cfg))
     r=random.Random(1629)
     parts=["IF","REM","D","return","while","_x","x123","0x","0xff","42","1U"," ", "\t","\n","#","//","/*","*/",'"',"'", "\\", "'''", '"""',"+",";" ,"("]
     for i in range(25):

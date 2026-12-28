@@ -565,10 +565,11 @@ phase/banked placement before normal runtime integration.
 
 M8-BASIC-NATIVE2: optional combined foreground BASIC ownership:
 4096..6143 verified file/line/scratch (packed file expanded first),
-6144..8191 immutable ASCII source, 8192..9983 compact line index,
+256..2303 immutable ASCII source, 2304..4095 compact line index,
 4641..4672 structural stack, 4673..4707 shell decimal/unpack scratch,
-9990..9993 published BASIC result metadata. All are reused ATX
-workspace except metadata, no app simultaneously active; console
+9990..9993 published BASIC result metadata, 9994..9997 saved AFN1
+ready/bank/ascent/lineheight. Reused closed-app and sector work
+area only after verified read; no app/FS transaction simultaneously active; console
 shadow 10000..13603 never overwritten. Static DESKTOP reinitializes
 its table in 4096..6143 in exclusive phase; folded matcher copy
 4708..4731 during shell dispatch. Compact cold banner uses already
@@ -594,3 +595,19 @@ A/B, metadata 3110..3120, scratch 3121..3190, stage ready/identity
 lexer workspace), stage 4096..6143 and theme 6248..6267. No physical
 bank allocation. Must relocate/assign all exclusive workspaces before
 normal AtlasOS use. See Spec/atlas_edit_native_setup_v1.md.
+
+
+M7-ROM3: trusted static text-run scene scratch 14097..14103 (pen,
+baseline, count plus table pointers); records and shared glyph
+metrics in exclusive staging 4096..6143. Native monitor compact
+mnemonic codec uses existing private 14113..14119 and 14132..14135.
+Packed shell responses and shared hexadecimal formatter reuse
+157..159 and prefix cell192, all restored by ordinary output path.
+No new physical register map.
+
+M7-EDIT-SETUP2 shares ASP header/section validation; raw base3137,
+trusted continuation3139. The loader stages theme at its final
+6248..6267, the same as active-bank stage. Validation of the empty
+document restores former committed class count/indent plan; setup
+readiness remains invalidated by load. All addresses remain
+isolated test-only until a separate resident mapping is qualified.

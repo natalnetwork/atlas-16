@@ -2243,3 +2243,24 @@ three failure paths; 131 cursor cases preserve readback/write order
 and fault behavior. Combined BASIC shell host fixture PASS 17 cases.
 SDK0.5 distributed image remains unchanged; compact candidate still
 needs new full-top RTL evidence.
+
+## 2026-12-28 — M7-ROM3 / M8-BASIC-NATIVE2 RAM ownership
+Compact monitor exact mnemonic codec, packed static shell responses,
+text-run desktop and shared hex formatter reduce the complete
+BASIC+GUI candidate to 28,282 words (4,486 spare), no features
+removed. The previous 32,079-word SDK0.5 image remains historic.
+BASIC formerly overlapped the mounted directory cache; reproduced
+and repaired by 256..4095 exclusive source/index placement, with AFN1
+persistent metadata saved/restored. Full isolated CPU RTL passed
+105 structured programs and 7,049 index words; linked shell 19 cases.
+SDK0.5.1 exact extracted embedded Node CPU/device integration passed
+128-entry directory + MORE after 206-line BASIC, preserved loaded
+font, monitor, custom BOTH app GUI/F1/ESC, complete static raster.
+Browser UI retest blocked by missing Chromium executable; official
+Playwright browser download was unavailable. No new board test.
+M7-EDIT-SETUP2 shared validation and operator ranges now 3,888 isolated
+ROM words, exact tests pass. Resident editor mapping and binding still
+open. Prior 32,079-word full-top run source+font+GUI frame1 verified,
+remaining frame/exit pending; compact image needs separate full top.
+Technical book Markdown updated; previous 265-page PDF retained
+because browser renderer dependencies are unavailable in this workspace.

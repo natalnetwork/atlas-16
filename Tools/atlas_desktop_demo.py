@@ -22,7 +22,12 @@ class GlyphDraw:
     x:int;y:int;w:int;h:int;color:int
     rows:tuple[int,...]
 
-def scene(font,*,escape=False):
+@dataclass(frozen=True)
+class TextRun:
+    x:int;y:int;color:int
+    glyphs:tuple
+
+def scene(font,*,escape=False,text_runs=False):
     """Original low-color desktop chrome, deterministic logical geometry."""
     cmds=[]
     ink=0x00;white=0xff;paper=0xdb;chrome=0xb6;shadow=0x49
@@ -32,12 +37,17 @@ def scene(font,*,escape=False):
         cmds.append(Rect(x,y,w,h,c))
     def label(x,y,text,c,*,center=False):
         if center:x-=sum(font.glyphs[ord(ch)].advance for ch in text)//2
+        start=x;glyphs=[]
         for ch in text:
             g=font.glyphs[ord(ch)];gx=x+g.left;gy=y+g.top
             if any(g.rows):
                 if not (0<=gx<gx+g.width<=W and 0<=gy<gy+g.height<=H):raise ValueError('scene glyph outside frame')
-                cmds.append(GlyphDraw(gx,gy,g.width,g.height,c,g.rows))
+                if text_runs:
+                    glyphs.append((g.width,g.height,g.left,g.top,g.advance,*g.rows[:g.height]))
+                else:cmds.append(GlyphDraw(gx,gy,g.width,g.height,c,g.rows))
+            elif text_runs:glyphs.append((0,0,0,0,g.advance))
             x+=g.advance
+        if text_runs and glyphs:cmds.append(TextRun(start,y,c,tuple(glyphs)))
     # The first full-screen CLEAR establishes every back pixel.
     rect(0,0,W,H,desktop)
     rect(0,0,W,26,paper);rect(0,25,W,1,ink)
@@ -232,8 +242,73 @@ def table_draw_asm(commands):
                   "(GFX_TABLE_OK)","D=0","(GFX_DEMO_DRAW_RESULT)","@14050","M=D","@14048","A=M","0;JMP"])
     return "\n".join(lines)+"\n"
 
+def run_table_draw_asm(commands):
+    """Exclusive ROM scene with shared metrics and sequential text runs.
+
+    Rect records are unchanged (header zero). A text run carries header
+    one, pen x, baseline y, color, count and fixed glyph-record pointers.
+    Each immutable glyph record has width,height,left,top,advance,rows.
+    A blank glyph advances the pen without making a native draw call.
+    """
+    base=4096
+    end=base+sum(6 if isinstance(c,Rect) else 5+len(c.glyphs) for c in commands)
+    stream=[];data=[];masks={}
+    for c in commands:
+        if isinstance(c,Rect):stream.extend((0,c.x,c.y,c.w,c.h,c.color));continue
+        if not isinstance(c,TextRun) or not 1<=len(c.glyphs)<=64:raise ValueError("invalid static text run")
+        stream.extend((1,c.x,c.y,c.color,len(c.glyphs)))
+        for g in c.glyphs:
+            w,h,left,top,advance,*rows=g
+            if not (0<=w<=16 and 0<=h<=16 and bool(w)==bool(h) and -16<=left<=16 and -16<=top<=16 and 1<=advance<=32 and len(rows)==h):
+                raise ValueError("invalid static glyph record")
+            if any(row<0 or row>=1<<w for row in rows):raise ValueError("invalid static glyph mask")
+            if g not in masks:masks[g]=end+len(data);data.extend(g)
+            stream.append(masks[g])
+    limit=end+len(data)
+    if base+len(stream)!=end or limit>6144:raise ValueError("static run scene exceeds staging")
+    lines=["// Exclusive trusted text-run scene RAM4096..6143; scratch14097..14103.","(GFX_DEMO_DRAW)"]
+    if limit>base:
+        lines.extend([f"@{base}","D=A","@14097","M=D","(GFX_RUN_CLEAR)",
+                      "@14097","A=M","M=0","@14097","MD=M+1",f"@{limit}","D=D-A","@GFX_RUN_CLEAR","D;JLT"])
+    _grouped_store(lines,[(a,v) for a,v in enumerate(stream+data,base) if v&65535])
+    lines.extend(["@4096","D=A","@14097","M=D","(GFX_RUN_NEXT)",
+                  "@14097","D=M",f"@{end}","D=D-A","@GFX_RUN_OK","D;JEQ","@GFX_RUN_BAD","D;JGT",
+                  "@14097","A=M","D=M","@14097","M=M+1","@GFX_RUN_RECT","D;JEQ",
+                  "@1","D=D-A","@GFX_RUN_BAD","D;JNE",
+                  "@14097","D=M","@4","D=D+A",f"@{end}","D=D-A","@GFX_RUN_BAD","D;JGT"])
+    for dest in (14101,14102,14004,14103):
+        lines.extend(["@14097","A=M","D=M",f"@{dest}","M=D","@14097","M=M+1"])
+    lines.extend(["@14103","D=M","@GFX_RUN_BAD","D;JLE","@64","D=D-A","@GFX_RUN_BAD","D;JGT",
+                  "@14103","D=M","@14097","D=D+M",f"@{end}","D=D-A","@GFX_RUN_BAD","D;JGT",
+                  "(GFX_RUN_GLYPH)","@14097","A=M","D=M","@14098","M=D","@14097","M=M+1",
+                  "@14098","D=M",f"@{end}","D=D-A","@GFX_RUN_BAD","D;JLT",
+                  "@14098","D=M",f"@{max(0,limit-5)}","D=D-A","@GFX_RUN_BAD","D;JGT",
+                  "@14098","A=M","D=M","@14002","M=D","@GFX_RUN_BAD","D;JLT","@16","D=D-A","@GFX_RUN_BAD","D;JGT",
+                  "@14098","M=M+1","A=M","D=M","@14003","M=D","@14099","M=D","@GFX_RUN_BAD","D;JLT","@16","D=D-A","@GFX_RUN_BAD","D;JGT",
+                  "@14098","M=M+1","A=M","D=M","@14101","D=D+M","@14000","M=D",
+                  "@14098","M=M+1","A=M","D=M","@14102","D=D+M","@14001","M=D",
+                  "@14098","M=M+1","A=M","D=M","@GFX_RUN_BAD","D;JLE","@32","D=D-A","@GFX_RUN_BAD","D;JGT",
+                  "@14098","A=M","D=M","@14101","M=D+M","@14098","M=M+1",
+                  "@14002","D=M","@GFX_RUN_NONBLANK","D;JNE","@14003","D=M","@GFX_RUN_BAD","D;JNE","@GFX_RUN_ADVANCE","0;JMP",
+                  "(GFX_RUN_NONBLANK)","@14003","D=M","@GFX_RUN_BAD","D;JEQ",
+                  "@14098","D=M","@14099","D=D+M",f"@{limit}","D=D-A","@GFX_RUN_BAD","D;JGT",
+                  "@14032","D=A","@14100","M=D","(GFX_RUN_ROWS)",
+                  "@14098","A=M","D=M","@14100","A=M","M=D",
+                  "@14098","M=M+1","@14100","M=M+1","@14099","MD=M-1","@GFX_RUN_ROWS","D;JGT",
+                  "@GFX_RUN_DRAW_DONE","D=A","@14005","M=D","@GFX_NATIVE_GLYPH","0;JMP",
+                  "(GFX_RUN_DRAW_DONE)","@14006","D=M","@GFX_DEMO_DRAW_RESULT","D;JNE",
+                  "(GFX_RUN_ADVANCE)","@14103","MD=M-1","@GFX_RUN_GLYPH","D;JGT","@GFX_RUN_NEXT","0;JMP",
+                  "(GFX_RUN_RECT)","@14097","D=M","@5","D=D+A",f"@{end}","D=D-A","@GFX_RUN_BAD","D;JGT"])
+    for dest in range(13700,13705):
+        lines.extend(["@14097","A=M","D=M",f"@{dest}","M=D","@14097","M=M+1"])
+    lines.extend(["@GFX_RUN_RECT_DONE","D=A","@13720","M=D","@GFX_NATIVE_FILL","0;JMP",
+                  "(GFX_RUN_RECT_DONE)","@13723","D=M","@GFX_DEMO_DRAW_RESULT","D;JNE","@GFX_RUN_NEXT","0;JMP",
+                  "(GFX_RUN_BAD)","D=1","@GFX_DEMO_DRAW_RESULT","0;JMP","(GFX_RUN_OK)","D=0",
+                  "(GFX_DEMO_DRAW_RESULT)","@14050","M=D","@14048","A=M","0;JMP"])
+    return "\n".join(lines)+"\n"
+
 def draw_asm(commands,*,compact=False,streamline=False,table=False):
-    if table:return table_draw_asm(commands)
+    if table:return run_table_draw_asm(commands) if any(isinstance(c,TextRun) for c in commands) else table_draw_asm(commands)
     if streamline:return streamline_draw_asm(commands)
     lines=['(GFX_DEMO_DRAW)'];masks={}
     for i,c in enumerate(commands):

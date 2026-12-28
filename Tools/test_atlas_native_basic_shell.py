@@ -67,8 +67,18 @@ def main():
             (b"PRINT 7\nIF 1 THEN",["BASIC ERROR 2 LINE 2","ATLAS> "],2,74),
             (b"WHILE 1\nWEND",["BASIC ERROR 7 LINE 1","ATLAS> "],7,74),
             (b"PRINT 1\x00",["BASIC ERROR 2 LINE 1","ATLAS> "],2,74),
+            (b"\n"*200+b"PRINT 7",["7","BASIC OK 0","ATLAS> "],1,73),
+            (b"\n"*200+b"PRINT Z",["BASIC ERROR 4 LINE 201","ATLAS> "],4,74),
             (b"",["BASIC OK 0","ATLAS> "],1,73)):
-            m=TextShell();request(m);old=m.ram[10000:13604];stage(m,raw)
+            m=TextShell();request(m);old=m.ram[10000:13604]
+            # MOUNT has already validated and cached the directory names.
+            # BASIC must never overwrite that cache or the MORE cursor.
+            cache=[(i*137+0x5a5a)&65535 for i in range(2304)]
+            m.ram[6912:9216]=cache;m.ram[245]=256;m.ram[246]=112
+            for a,v in zip((3000,3001,3034,3035),(1,1,13,16)):m.ram[a]=v
+            stage(m,raw)
+            assert m.ram[6912:9216]==cache and m.ram[245:247]==[256,112],"BASIC clobbered mounted directory snapshot"
+            assert [m.ram[a] for a in (3000,3001,3034,3035)]==[1,1,13,16],"BASIC clobbered loaded font metadata"
             assert m.ram[9990]==st and m.ram[189]==1
             if st!=1:assert m.ram[9991:9993]==[0,0]
             assert m.ram[10000:13604]==old,"interpreter clobbered console shadow"

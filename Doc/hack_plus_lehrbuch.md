@@ -9971,6 +9971,75 @@ Prüfungen). Diese Ergebnisse sind noch keine physische
 Cyclone-V- und HDMI-Timingabnahme.
 
 
+### 17.12.7 RAM-Besitz und ROM-Kompaktierung (SDK 0.5.1)
+
+Ein zunächst übersehener Fehler des ersten gemeinsamen ROM-Stands
+zeigt, warum ein Adressplan genauso wichtig wie ein korrektes
+Rechenwerk ist. Der Zeilenindex von BASIC begann bei RAM 8192;
+der beim MOUNT geprüfte Verzeichnis-Cache benutzt 6912 bis 9215.
+Beide Bereiche überlappten sich. Ein einfaches BASIC-Programm
+konnte dadurch den nächsten DIR- oder MORE-Aufruf beschädigen,
+obwohl dessen Zähler weiterhin gültig aussah.
+
+| Adresse (dezimal, Wort) | Bedeutung jetzt |
+|---|---|
+| 256–2303 | maximal 2048 unveränderliche ASCII-Quellzeichen |
+| 2304–4095 | 256 Zeilenindex-Einträge zu je 7 Wörtern |
+| 4096–6143 | geprüfte Dateidaten bzw. temporärer Parser-Arbeitsbereich |
+| 6912–9215 | Verzeichnis-Cache, von BASIC nicht mehr beschrieben |
+| 9990–9993 | veröffentlichter BASIC-Status, Rückgabewert, Anzahl, Fehlerzeile |
+| 9994–9997 | vorübergehend gesicherte vier AFN1-Schriftfelder |
+
+Der Interpreter läuft exklusiv, nachdem der Datei-Leseauftrag
+beendet ist. Das ursprüngliche ATX-Programm und der Sektorpuffer
+dürfen erst dann als temporäres RAM verwendet werden. Die
+persistente Schriftinformation (Bereitschaft, Bank, Aufstieg,
+Zeilenhöhe) wird vor BASIC gesichert und bei jeder Rückkehr,
+auch nach einem Fehler, wiederhergestellt. Ein späteres RUN
+lädt erneut das geprüfte Programm. Ein 128-Einträge-Test mit
+DIR, einem 206-Zeilen-BASIC-Programm und MORE sowie anschließender
+BOTH-Anwendung prüft genau diese Grenze.
+
+| Kompaktierung | Ersparnis gegenüber vorherigem gemeinsamen Stand |
+|---|---:|
+| Szenentabelle einmal exakt löschen, Cursor-Farbwerte teilen | 653 |
+| Kanonische Monitor-Mnemonik in 5-Bit-Zeichen | 1395 |
+| Drei statische Shell-Zeichen pro ROM-Literal | 940 |
+| Gemeinsame Desktop-Textläufe mit Glyphenmetriken | 476 |
+| Gemeinsame HEX-Ausgabe für RUN und Monitor | 365 |
+| AFN1-Schriftfelder sichern und wiederherstellen | −32 |
+| **Neuer gemeinsamer Stand** | **28.282 ROM-Wörter, 4.486 frei** |
+
+Die Kompaktierung des Monitors ist kein geänderter Befehlssatz.
+Ein exakt geprüftes Alphabet erhält pro Zeichen einen eindeutigen
+5-Bit-Wert; maximal drei Zeichen passen in ein 15-Bit-A-Literal.
+Beispielsweise wird eine Folge von drei Codes c0, c1, c2 als
+c0 × 1024 + c1 × 32 + c2 gespeichert. Null dient nur zur Auffüllung;
+ein fremdes Zeichen wird abgelehnt, nicht durch Bitabschneiden
+in ein gültiges Zeichen verwandelt. Die Disassemblierung benutzt
+die inverse Zuordnung. Sämtliche 65.536 Instruktionswörter, inklusive
+ungültiger C-Codierungen, und 6.290 Quelltextproben liefen auf der
+tatsächlichen CPU-RTL: 2.276.978 Prüfungen, 20.790.569 Retirements.
+
+Die Textlauf-Tabelle enthält Startkoordinate, Grundlinie, Farbe
+und Glyphenfolge. Eine Schriftzeichenform (Breite, Höhe, Bearing,
+Vorschub, Maskenzeilen) ist nur einmal gespeichert. Ein Leerzeichen
+ändert nur den Vorschub, nicht das Raster. Der bestehende native
+Blitter-/Glyphenpfad bleibt zuständig. Beide Backbuffer lieferten
+je 204.960 exakt verglichene Wörter und dieselben Ergebnisse bei
+vier absichtlich eingefügten DMA-Fehlern.
+
+Die neue BASIC-RAM-Zuordnung bestand erneut 105 tatsächliche
+CPU-RTL-Programme und 7.049 Wortvergleiche des Zeilenindex.
+Der verpackte Simulator führte mit seinem echten Gast-ROM diese
+Korrekturen und die statische Desktop-Szene im funktionalen
+Gerätemodell aus. Eine physische FPGA-, HDMI- oder DDR-Timing-
+Abnahme folgt daraus nicht. Die Syntax-/Einrückungsdienste sind
+weiterhin isoliert geprüft, noch nicht als Gasteditorfunktion
+aktiviert.
+
+
+
 # 18 Ethernet im Stil der NE2000
 
 ## 18.1 Warum eine historische Netzwerkkarte?

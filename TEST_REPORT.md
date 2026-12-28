@@ -3938,3 +3938,45 @@ test_atlas_native_basic_shell.py --union PASS 17 cases, 1,803,104
 actual Hack instruction model steps, whole union 31,426 words.
 These are host instruction-model tests, not new full-top RTL or
 DE10 acceptance.
+
+M7-ROM3 compact monitor: test_atlas_monitor_guest.py PASS 39,467
+cases, 8,823,345 host instruction steps, 1,627 ROM words incl
+trampoline. Actual synchronous CPU test_atlas_monitor_mnemonics_rtl
+PASS 71,826 vectors (all 65,536 word disassemblies and 6,290
+assembly probes), 2,276,978 checks, 20,790,569 retires, 3,450,068
+guarded reads, 2,994,267 guarded writes, 1,615 ROM words incl fixture.
+Native monitor buffer/symbol RTL PASS 155/183 commands, 6,820/25,778
+checks; native shell, buffer, label and PUTHEX host regressions pass.
+
+Packed static shell responses PASS 59 whole-RAM/queue scenarios,
+940 words saved. Static scene runs PASS 220 visible draws /65
+records, 476 words saved, both 204,960-word back surfaces exact,
+four injected DMA fault positions, unchanged raster SHA256
+fecf1a97ad40c36e8f337136ea868a2c713ccd1b55e09a381be3acb121c527f6.
+Shared hexadecimal formatter PASS 1,686 exact native queue cases,
+365 words saved. Prior compact cursor actual full RTL PASS 3,623,804
+checks, 128 tile writes,54,775 reads,144 tile line reads,256 sprite
+beats. The complete compact candidate needs fresh full-top RTL.
+
+M8-RAM fix: test reproduced BASIC replacing directory snapshot.
+Relocated source/index and four committed AFN1 metadata saves:
+test_atlas_native_basic_control.py --rtl PASS 105 programs,
+2,222,980 retires,481,679 reads,210,946 writes,7,049 index words.
+Linked native BASIC shell --union PASS 19 cases,2,053,447 host
+instruction steps,28,282 resident words. SDK0.5.1 archive exact
+embedded Node core PASS 11,268,228 functional cycles: 128 cached
+names, DIR+206-line BASIC+MORE with exact cache and font preservation,
+ASM/DISASM, own compiled BOTH app GUI/F1/ESC, exact full static raster,
+unchanged read-only image, zero unmodeled reads/writes. Browser UI
+retest unavailable (Chromium executable absent; official download
+failed). No physical FPGA claim.
+
+M7-EDIT-SETUP2: common header/section validators, operator exact
+ranges. Actual CPU RTL lexer PASS 75 cases,7,724,102 retires,
+1,577,485 reads,739,977 writes,76,800 complete class/rollback checks;
+includes all printable ASCII across six profiles. Load PASS
+38 cases,898,301 retires,296,205 reads,160,101 writes,4,293 external
+reads/5,505 writes,35 selections,3,065 published words. Stage PASS
+6 profiles/16 attempts,927,963 retires,240,038 reads,120,903 writes,
+35,690 checks,5,494 external reads/2,449 writes. Host combined 3,888
+ROM words,17 stage cases/927,882 steps. Isolated synthetic banks.

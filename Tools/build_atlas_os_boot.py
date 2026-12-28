@@ -59,7 +59,12 @@ def compact_banner_asm(words):
                      "@R10","M=0","@R11","M=0","@R14","D=M","M=0","@FAIL","D;JNE"])
     return commands
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None):
+    if scene_text_runs is None:scene_text_runs=bool(native_basic and app_gui)
+    if scene_text_runs:scene_table=True
+    if shared_hex is None:shared_hex=bool(native_basic and app_gui)
+    if shell_packed_responses is None:shell_packed_responses=bool(native_basic and app_gui)
+    if shell_packed_responses:shell_compact=True
     if native_basic:
         if app_gui:banner_compact=True;scene_table=True;match_compact=True
         display720=True;shell_compact=True
@@ -241,7 +246,29 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 response="\n"+(message+"\n" if message else "")+"ATLAS> "
                 if len(response)>=queue_limit:raise ValueError("shell response exceeds queue")
                 result += [f"(SHELL_{name})",f"@{outcome}","D=A","@188","M=D"]
-                if shell_compact:
+                # Pack three characters per positive 15-bit ROM literal.
+                # A..Z map to 1..26; zero padding/terminator is reserved.
+                # Any other character (e.g. the version number) takes the
+                # existing exact literal path. Short responses use grouping.
+                alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ -/.:"
+                codes={c:i+1 for i,c in enumerate(alphabet)}
+                count=(len(message)+2)//3
+                old_cost=2*len(message)+2*len(set(message))+6
+                packed_cost=4*count+12
+                if shell_packed_responses and message and all(c in codes for c in message) and packed_cost<old_cost:
+                    # Packed input lives in the tail of the *same* eventual
+                    # payload. For L chars, C=ceil(L/3), and packet k<C:
+                    # 3*k <= L-C+k; forward expansion never overwrites an
+                    # unread packed word. The sentinel at 193+L is replaced
+                    # by the normal shared LF/prompt, with no trailing writes.
+                    base=193+len(message)-count
+                    for i in range(count):
+                        chunk=message[3*i:3*i+3]
+                        word=sum(codes[c]<<(10-5*j) for j,c in enumerate(chunk))
+                        result += [f"@{word}","D=A",f"@{base+i}","M=D"]
+                    result += [f"@{193+len(message)}","M=0",f"@{base}","D=A","@158","M=D",
+                               "@193","D=A","@159","M=D","@SHELL_PACKED_NEXT","0;JMP"]
+                elif shell_compact:
                     # Only the message payload varies. Queue positions are
                     # fixed RAM words, so share repeated character literals.
                     # Scratch 159 is the existing queue cursor, reset by
@@ -319,7 +346,33 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             for ch in "ATLAS> ":prompt += [f"@{ord(ch)}","D=A","@159","A=M","M=D","@159","M=M+1"]
             prompt += ["@159","A=M","M=0","@SHELL_START_OUTPUT","0;JMP"]
             source += "\n"+"\n".join(prompt)
-        if monitor:source += "\n"+monitor_asm()+monitor_shell_asm(monitor_symbols,monitor_import)
+            if shell_packed_responses:
+                # The foreground output path already clears RAM157..159
+                # before polling. RAM192 is republished as LF by the shared
+                # prompt. Leave every other RAM word and trailing queue cell
+                # exactly as the literal response implementation does.
+                decode=["(SHELL_PACKED_NEXT)","@158","A=M","D=M","@SHELL_SHARED_PROMPT","D;JEQ",
+                        "@157","M=D","@158","M=M+1","(SHELL_PACKED_CHAR)","@157","D=M","@SHELL_PACKED_NEXT","D;JEQ","@192","M=0"]
+                for i in range(5):
+                    skip=f"SHELL_PACKED_BIT_{i}"
+                    decode += [f"@{1<<(10+i)}","D=A","@157","D=D&M",f"@{skip}","D;JEQ",f"@{1<<i}","D=A","@192","M=D+M",f"({skip})"]
+                decode += ["@192","D=M","@27","D=D-A","@SHELL_PACKED_ALPHA","D;JLT"]
+                symbols=" -/.:"
+                for i,c in enumerate(symbols):
+                    hit=f"SHELL_PACKED_PUNCT_{i}"
+                    if i:decode += ["@1","D=D-A"]
+                    decode += [f"@{hit}","D;JEQ"]
+                # All packed words are ROM literals and the packet expansion
+                # has no arbitrary-address writes; this path is unreachable.
+                decode += ["@SHELL_SHARED_PROMPT","0;JMP",
+                           "(SHELL_PACKED_ALPHA)","@192","D=M","@64","D=D+A","@SHELL_PACKED_EMIT","0;JMP"]
+                for i,c in enumerate(symbols):
+                    decode += [f"(SHELL_PACKED_PUNCT_{i})",f"@{ord(c)}","D=A","@SHELL_PACKED_EMIT","0;JMP"]
+                decode += ["(SHELL_PACKED_EMIT)","@159","A=M","M=D","@159","M=M+1","@157","D=M"]
+                for _ in range(5):decode += ["D=D+M","M=D"]
+                decode += ["@32767","D=D&A","@157","M=D","@SHELL_PACKED_CHAR","0;JMP"]
+                source += "\n"+"\n".join(decode)
+        if monitor:source += "\n"+monitor_asm()+monitor_shell_asm(monitor_symbols,monitor_import,shared_hex=shared_hex)
         if monitor_symbols:
             from atlas_monitor_symbol_asm import monitor_symbol_asm
             source += "\n"+monitor_symbol_asm()
@@ -379,15 +432,19 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         success_queue += ["@213","M=0"]
         # In both cases the next prompt starts after the status line.
         digits=[]
-        for nib in range(4):
-            digits += ["@9667","M=0"]
-            for bit in range(4):
-                mask=1<<(4*(3-nib)+bit)
-                skip=f"RUN_DIGIT_{nib}_{bit}"
-                digits += (["@32767","D=!A"] if mask==32768 else [f"@{mask}","D=A"])
-                digits += ["@9218","D=D&M",f"@{skip}","D;JEQ",f"@{1<<bit}","D=A","@9667","M=D+M",f"({skip})"]
-            decimal=f"RUN_DIGIT_DECIMAL_{nib}";done=f"RUN_DIGIT_DONE_{nib}"
-            digits += ["@9667","D=M","@10","D=D-A",f"@{decimal}","D;JLT","@9667","D=M","@55","D=D+A",f"@{done}","0;JMP",f"({decimal})","@9667","D=M","@48","D=D+A",f"({done})",f"@{202+nib}","M=D"]
+        if shared_hex:
+            digits += ["@9218","D=M","@157","M=D","@202","D=A","@159","M=D",
+                       "@SHELL_HEX_WORD","0;JMP","(SHELL_RUN_HEX_DONE)"]
+        else:
+            for nib in range(4):
+                digits += ["@9667","M=0"]
+                for bit in range(4):
+                    mask=1<<(4*(3-nib)+bit)
+                    skip=f"RUN_DIGIT_{nib}_{bit}"
+                    digits += (["@32767","D=!A"] if mask==32768 else [f"@{mask}","D=A"])
+                    digits += ["@9218","D=D&M",f"@{skip}","D;JEQ",f"@{1<<bit}","D=A","@9667","M=D+M",f"({skip})"]
+                decimal=f"RUN_DIGIT_DECIMAL_{nib}";done=f"RUN_DIGIT_DONE_{nib}"
+                digits += ["@9667","D=M","@10","D=D-A",f"@{decimal}","D;JLT","@9667","D=M","@55","D=D+A",f"@{done}","0;JMP",f"({decimal})","@9667","D=M","@48","D=D+A",f"({done})",f"@{202+nib}","M=D"]
         run_source=(ROOT / "Software/os/shell_run.asm").read_text()
         if app_text:
             anchor="(SHELL_RUN_START)\n"
@@ -427,6 +484,26 @@ D;JNE
             if run_source.count(old)!=1:raise ValueError("graphics shell return anchor drift")
             run_source=run_source.replace(old,old+"@GFX_SHELL_DISPATCH\n0;JMP\n(GFX_SHELL_RESUME)\n@9217\nD=M\n@7\nD=D-A\n@SHELL_RUN_BAD_GRAPHICS\nD;JEQ\n",1)
         source += "\n"+run_source.replace("{{RUN_RESPONSES}}",run_responses).replace("{{RUN_SUCCESS_QUEUE}}","\n".join(success_queue+digits))
+        if shared_hex:
+            # Both callers own the foreground output queue. Scratch
+            # 157..159 is cleared by SHELL_START_OUTPUT as before.
+            # Destructively shift a *copy* of the result, never 9218/14110.
+            code=["(SHELL_HEX_WORD)","@158","M=0"]
+            for i in range(4):
+                skip=f"SHELL_HEX_WORD_SKIP_{i}"
+                code += (["@32767","D=!A"] if i==3 else [f"@{1<<(12+i)}","D=A"])
+                code += ["@157","D=D&M",f"@{skip}","D;JEQ",f"@{1<<i}","D=A","@158","M=D+M",f"({skip})"]
+            code += ["@158","D=M","@10","D=D-A","@SHELL_HEX_WORD_DEC","D;JLT",
+                     "@158","D=M","@55","D=D+A","@SHELL_HEX_WORD_EMIT","0;JMP",
+                     "(SHELL_HEX_WORD_DEC)","@158","D=M","@48","D=D+A",
+                     "(SHELL_HEX_WORD_EMIT)","@159","A=M","M=D","@159","M=M+1","@157","D=M"]
+            for _ in range(4):code += ["D=D+M","M=D"]
+            if monitor:
+                code += ["@188","D=M","@19","D=D-A","@SHELL_HEX_WORD_RUN","D;JEQ",
+                         "@159","D=M","@199","D=D-A","@SHELL_HEX_WORD","D;JLT","@SHELL_MON_HEX_DONE","0;JMP",
+                         "(SHELL_HEX_WORD_RUN)"]
+            code += ["@159","D=M","@206","D=D-A","@SHELL_HEX_WORD","D;JLT","@SHELL_RUN_HEX_DONE","0;JMP"]
+            source += "\n"+"\n".join(code)
     if program:
         interpreter=(ROOT / "Software/os/atx.asm").read_text()
         if graphics_api:
@@ -461,7 +538,7 @@ D;JNE
                         input_source=input_hook(input_source)
                     source += "\n"+input_source+"\n"+(ROOT/"Software/os/desktop_mouse_sample.asm").read_text()+"\n"+pointer_shell
                 source += "\n"+desktop_source
-                source += "\n"+draw_asm(desktop_scene,compact=desktop_compact,streamline=scene_compact,table=scene_table)
+                source += "\n"+draw_asm(scene(font_pack,escape=True,text_runs=True) if scene_text_runs else desktop_scene,compact=desktop_compact,streamline=scene_compact,table=scene_table)
                 raster720(render(desktop_scene)).save(output/"Atlas16-Desktop-Shell-Reference-720p.png")
         elif api:
             from atlas_api_rom import enable_api
@@ -529,5 +606,8 @@ if __name__ == "__main__":
     cli.add_argument("--banner-compact",action="store_true",help="EXPERIMENTAL ROM-owned checked cold banner table")
     cli.add_argument("--scene-table",action="store_true",help="EXPERIMENTAL compact ROM-owned static desktop scene table")
     cli.add_argument("--match-compact",action="store_true",help="EXPERIMENTAL folded bounded command matcher")
+    cli.add_argument("--shell-packed-responses",action="store_true",default=None,help="EXPERIMENTAL packed static shell response literals")
+    cli.add_argument("--scene-text-runs",action="store_true",default=None,help="EXPERIMENTAL static text-run scene")
+    cli.add_argument("--shared-hex",action="store_true",default=None,help="EXPERIMENTAL shared native hex formatter")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui,native_basic=args.native_basic,banner_compact=args.banner_compact,scene_table=args.scene_table,match_compact=args.match_compact), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui,native_basic=args.native_basic,banner_compact=args.banner_compact,scene_table=args.scene_table,match_compact=args.match_compact,shell_packed_responses=args.shell_packed_responses,scene_text_runs=args.scene_text_runs,shared_hex=args.shared_hex), sort_keys=True))

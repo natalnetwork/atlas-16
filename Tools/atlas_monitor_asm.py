@@ -11,12 +11,48 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location("atlas_hackasm",ROOT/"Software/tools/hackasm.py")
 isa=importlib.util.module_from_spec(spec);spec.loader.exec_module(isa)
 
-def monitor_asm():
+def monitor_asm(*,compact=True):
     a=[]
     def emit(s):a.extend(s.split())
     def label(name):a.append("("+name+")")
     def jump(name):emit("@"+name+" 0;JMP")
+    # Exact, injective 5-bit character code (zero reserved for padding).
+    # Three left-aligned positions fit a positive 15-bit Hack A literal.
+    # All characters outside this alphabet are rejected before packing;
+    # neither ASCII truncation nor hashes can alias a legal mnemonic.
+    alphabet=sorted(set("".join(isa.DEST_TABLE)+"".join(isa.COMP_TABLE)+"".join(isa.JUMP_TABLE)))
+    codes={char:i+1 for i,char in enumerate(alphabet)}
+    assert len(codes)<=31
+    def key(token):
+        assert len(token)<=3
+        return sum(codes[ch]<<(10-5*i) for i,ch in enumerate(token))
+    def compare_chain(entries,stem,miss):
+        # D is the exact unsigned key/ASCII value. Successive subtraction
+        # of nonnegative differences preserves equality at every entry.
+        # Each cumulative subtraction is at most 32767; no signed test.
+        prev=0
+        for i,(value,_) in enumerate(entries):
+            delta=value-prev;prev=value
+            assert 0<=delta<=32767
+            if delta:emit(f"@{delta} D=D-A")
+            emit(f"@{stem}_{i} D;JEQ")
+        jump(miss)
     def match_table(name,table,start,length,shift,done):
+        if compact:
+            entries=sorted((key(token),int(bits,2)<<shift) for token,bits in table.items())
+            assert len({k for k,_ in entries})==len(entries)
+            packed=f"MON_{name}_PACKED";stem=f"MON_{name}_KEY"
+            # Scratch 14132..14135 is no longer live after shell copies
+            # its argument. The original source offsets and length remain
+            # untouched for the following grammar fields.
+            emit(f"@{length} D=M @MON_BAD D;JLT @3 D=D-A @MON_BAD D;JGT @{start} D=M @160 D=D+A @14133 M=D @{length} D=D+M @14134 M=D")
+            emit(f"@{packed} D=A @14132 M=D");jump("MON_PACK_TOKEN")
+            label(packed)
+            emit(f"@{done} D=A @14132 M=D @14119 D=M")
+            compare_chain(entries,stem,"MON_BAD")
+            for i,(_,value) in enumerate(entries):
+                label(f"{stem}_{i}");emit(f"@{value} D=A");jump("MON_MATCH_HIT")
+            return
         for i,(token,bits) in enumerate(table.items()):
             fail=f"MON_{name}_MISS_{i}"
             emit(f"@{length} D=M @{len(token)} D=D-A @{fail} D;JNE")
@@ -71,6 +107,23 @@ def monitor_asm():
         for ch in chars:
             emit(f"@{ord(ch)} D=A @14113 A=M M=D @14113 M=M+1")
     def decode(name,table,mask,shift,done,prefix="",suffix=""):
+        if compact:
+            entries=sorted((int(bits,2)<<shift,token) for token,bits in table.items())
+            stem=f"MON_DIS_{name}_KEY";ret=f"MON_DIS_{name}_SUFFIX" if suffix else done
+            if prefix:
+                # The jump code 000 has no delimiter and no token.
+                # All other codes get the validated canonical delimiter.
+                emit(f"@14110 D=M @{mask} D=D&A @{done} D;JEQ")
+                put_chars(prefix)
+            emit(f"@{ret} D=A @14132 M=D @14110 D=M @{mask} D=D&A")
+            compare_chain(entries,stem,"MON_DIS_BAD")
+            for i,(_,token) in enumerate(entries):
+                label(f"{stem}_{i}")
+                if token:emit(f"@{key(token)} D=A");jump("MON_UNPACK_TOKEN")
+                else:jump(done)
+            if suffix:
+                label(ret);put_chars(suffix);jump(done)
+            return
         emit(f"@14110 D=M @{mask} D=D&A @14114 M=D")
         for i,(token,bits) in enumerate(table.items()):
             fail=f"MON_DIS_{name}_MISS_{i}"
@@ -101,6 +154,34 @@ def monitor_asm():
     jump("MON_DIS_GOOD")
     label("MON_DIS_GOOD");emit("@14113 A=M M=0 @14111 M=1 @14112 A=M 0;JMP")
     label("MON_DIS_BAD");emit("@14120 M=0 @14111 M=0 @14112 A=M 0;JMP")
+    if compact:
+        # Fixed three iterations, left-aligned, zero-padded. RAM14133 is
+        # the source pointer, 14134 is its validated exclusive end,
+        # 14135 the remaining slots, 14119 the packed token, 14132 return.
+        label("MON_PACK_TOKEN");emit("@14119 M=0 @3 D=A @14135 M=D")
+        label("MON_PACK_SLOT");emit("@14119 D=M")
+        for _ in range(5):emit("D=D+M M=D")
+        emit("@14133 D=M @14134 D=D-M @MON_PACK_NEXT D;JEQ @14133 A=M D=M")
+        char_entries=[(ord(ch),codes[ch]) for ch in alphabet]
+        compare_chain(char_entries,"MON_PACK_CHAR","MON_BAD")
+        for i,(_,value) in enumerate(char_entries):
+            label(f"MON_PACK_CHAR_{i}");emit(f"@{value} D=A");jump("MON_PACK_DIGIT")
+        label("MON_PACK_DIGIT");emit("@14119 M=D+M @14133 M=M+1")
+        label("MON_PACK_NEXT");emit("@14135 MD=M-1 @MON_PACK_SLOT D;JGT @14132 A=M 0;JMP")
+        label("MON_MATCH_HIT");emit("@14110 M=D+M @14132 A=M 0;JMP")
+        # Canonical packed key is a ROM literal, not a guest-controlled
+        # pointer. Shift left by five and mask out bit 15 each step.
+        # The nonzero top digit maps back to one exact ASCII character.
+        label("MON_UNPACK_TOKEN");emit("@14119 M=D")
+        label("MON_UNPACK_NEXT");emit("@14119 D=M @MON_UNPACK_DONE D;JEQ @31744 D=D&A")
+        unpack_entries=[(codes[ch]<<10,ord(ch)) for ch in alphabet]
+        compare_chain(unpack_entries,"MON_UNPACK_CHAR","MON_DIS_BAD")
+        for i,(_,value) in enumerate(unpack_entries):
+            label(f"MON_UNPACK_CHAR_{i}");emit(f"@{value} D=A");jump("MON_UNPACK_EMIT")
+        label("MON_UNPACK_EMIT");emit("@14113 A=M M=D @14113 M=M+1 @14119 D=M")
+        for _ in range(5):emit("D=D+M M=D")
+        emit("@32767 D=D&A @14119 M=D");jump("MON_UNPACK_NEXT")
+        label("MON_UNPACK_DONE");emit("@14132 A=M 0;JMP")
     return "\n".join(a)+"\n"
 
 def monitor_matchers(symbols=False,hex_import=False,folded_base=None):
@@ -125,7 +206,7 @@ def monitor_matchers(symbols=False,hex_import=False,folded_base=None):
         a += [f"({fail})"]
     return a
 
-def monitor_shell_asm(symbols=False,hex_import=False):
+def monitor_shell_asm(symbols=False,hex_import=False,shared_hex=False):
     a=[]
     def emit(s):a.extend(s.split())
     def label(name):a.append("("+name+")")
@@ -188,17 +269,21 @@ def monitor_shell_asm(symbols=False,hex_import=False):
     label("SHELL_MON_SINGLE");emit("@52 D=A @188 M=D")
     label("SHELL_MON_ASM_OUTPUT")
     literal_at("\n0x",192)
-    # Four nibbles, high to low; masks avoid signed shift or new opcodes.
-    for nibble in range(3,-1,-1):
-        emit("@14132 M=0")
-        for bit in range(4):
-            pos=4*nibble+bit;skip=f"SHELL_MON_HEX_SKIP_{pos}"
-            emit("@32767 D=!A" if pos==15 else f"@{1<<pos} D=A")
-            emit(f"@14110 D=D&M @{skip} D;JEQ @{1<<bit} D=A @14132 M=D+M")
-            label(skip)
-        alpha=f"SHELL_MON_NIBBLE_ALPHA_{nibble}";store=f"SHELL_MON_NIBBLE_STORE_{nibble}"
-        emit(f"@14132 D=M @10 D=D-A @{alpha} D;JGE @14132 D=M @48 D=D+A @{store} 0;JMP")
-        label(alpha);emit("@14132 D=M @55 D=D+A");label(store);emit(f"@{195+3-nibble} M=D")
+    if shared_hex:
+        emit("@14110 D=M @157 M=D @195 D=A @159 M=D");jump("SHELL_HEX_WORD")
+        label("SHELL_MON_HEX_DONE")
+    else:
+        # Four nibbles, high to low; masks avoid signed shift or new opcodes.
+        for nibble in range(3,-1,-1):
+            emit("@14132 M=0")
+            for bit in range(4):
+                pos=4*nibble+bit;skip=f"SHELL_MON_HEX_SKIP_{pos}"
+                emit("@32767 D=!A" if pos==15 else f"@{1<<pos} D=A")
+                emit(f"@14110 D=D&M @{skip} D;JEQ @{1<<bit} D=A @14132 M=D+M")
+                label(skip)
+            alpha=f"SHELL_MON_NIBBLE_ALPHA_{nibble}";store=f"SHELL_MON_NIBBLE_STORE_{nibble}"
+            emit(f"@14132 D=M @10 D=D-A @{alpha} D;JGE @14132 D=M @48 D=D+A @{store} 0;JMP")
+            label(alpha);emit("@14132 D=M @55 D=D+A");label(store);emit(f"@{195+3-nibble} M=D")
     literal_at("\nATLAS> ",199);emit("@207 M=0");jump("SHELL_START_OUTPUT")
     if hex_import:
         label("SHELL_MON_PUTHEX")

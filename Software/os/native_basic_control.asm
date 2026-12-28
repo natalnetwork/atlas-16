@@ -1,7 +1,7 @@
 // Atlas BASIC structured source execution, isolated profile.
  // ABI: 4480..4485 as BASIC_PROGRAM; 4600 input execution line budget
- // 1..8192, read-only. Scratch 4601..4640; source 6144..8191 immutable.
- // Index 8192..9983, 256 records, 7 words: start, length, kind,
+ // 1..8192, read-only. Scratch 4601..4640; source 256..2303 immutable.
+ // Index 2304..4095, 256 records, 7 words: start, length, kind,
  // condition start/end, target pointer, diagnostic line.
  // Structural stack 4641..4672, max depth 32. No device I/O.
  // Status 7 = reachable line budget exhausted. All structure is
@@ -41,7 +41,7 @@ D;JLE
 D=D-A
 @BCF_LIMIT
 D;JGT
-@8192
+@2304
 D=A
 @4605
 M=D
@@ -76,7 +76,7 @@ D=D-M
 D;JEQ
 @4601
 D=M
-@6144
+@256
 A=D+A
 D=M
 @4617
@@ -143,7 +143,7 @@ D=D-M
 D;JEQ
 @4601
 D=M
-@6144
+@256
 A=D+A
 D=M
 @10
@@ -1065,7 +1065,7 @@ M=D
 D=M
 @4625
 M=D
-@8192
+@2304
 D=A
 @4605
 M=D
@@ -1162,7 +1162,7 @@ D;JEQ
 D=M
 @4610
 D=D+M
-@6144
+@256
 A=D+A
 D=M
 @4617

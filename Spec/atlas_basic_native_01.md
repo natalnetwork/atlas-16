@@ -138,11 +138,11 @@ loops, no dynamic native code or device access.
 The earlier isolated numeric program entry is preserved. New structured
 entry BASIC_CONTROL uses the same 4480..4485 result ABI, 4600 read-only
 budget, 4601..4640 scratch, 4641..4672 structural stack. Compact 7-word
-records at 8192..9983: source offset, length, kind (0 ordinary,
+records at 2304..4095 (formerly 8192..9983): source offset, length, kind (0 ordinary,
 1 IF, 2 ELSE, 3 ENDIF, 4 WHILE, 5 WEND), condition start, condition
 end-exclusive, target record pointer, diagnostic line. Targets patched
 only by pre-pass, never by BASIC source addresses. The record region
-stays below native console shadow 10000. 105 programs, 2,222,980 actual
+stays below the console shadow and the mounted directory cache; it reuses closed-app/sector scratch only after verified file read. 105 programs, 2,222,980 actual
 Hack CPU RTL retires, 481,679 guarded reads, 210,946 writes, 7,049
 index word comparisons against independent structural oracle.
 
@@ -151,7 +151,7 @@ index word comparisons against independent structural oracle.
 BASIC NAME.BAS is a TEXT-mode command, verified AtlasFS read path
 and 2048-byte unpack limit. No explicit PC compilation needed for
 this numeric dialect. Guest unpacks little-endian file bytes from
-4096..6143 into 6144..8191 before the interpreter reuses packed
+4096..6143 into 256..2303 before the interpreter reuses packed
 file/ATX work area. No filesystem operation during execution,
 timer IRQ only touches private HAL words. Fixed 2048 reached-line
 budget for shell. No partial output on error; signed decimal
@@ -161,7 +161,7 @@ Outside TEXT or busy mode: BASIC NEEDS TEXT. File errors use
 existing MOUNT/READ errors, no interpreter result.
 
 Native shell status publication 9990..9993 (status, return, count,
-error line) is disjoint from file staging, index and text shadow.
+error line) is disjoint from file staging, index and text shadow. RAM9994..9997 temporarily preserve the four persistent AFN1 fields (3000,3001,3034,3035) across structured BASIC; no active app or sector transaction overlaps this phase.
 Cleared at each valid BASIC/usage command; set only after actual
 interpreter returns. Core 4482..4485 may contain staged file bytes
 before execution and is not public shell status. Source staging and
@@ -188,3 +188,28 @@ numeric output, mode gates, budget. Offline unified full ROM browser
 tested BASIC COUNT.BAS and BAD.BAS followed by native GUI/TEXT
 applications; direct source and app events do not overlap.
 Full physical FPGA/timing acceptance remains open.
+
+
+### 0.2.1 foreground ownership correction and compact ROM
+
+The old structured source and index positions 6144..8191 and 8192..9983
+overlapped the mounted directory cache 6912..9215. A subsequent DIR or
+MORE could read overwritten names while the validated count remained
+unchanged. The reduced fixture reproduced it before the correction.
+Structured interpreter source is now 256..2303, index 2304..4095.
+The separate original BASIC_PROGRAM isolated numerical entry retains
+its original mapping. The structured shell executes only after the
+verified read completes; the sector buffer and unloaded app work area
+may be reused. Save committed AFN1 marker, bank selector, ascent and
+line height at 9994..9997 before indexing and restore on every return.
+No change to the ABI, physical MMIO or language grammar.
+
+The current complete candidate links at 28,282 words, 4,486 free;
+the 32,079-word SDK 0.5 image is historical. The 105 control cases
+were rerun after relocation on actual CPU RTL (2,222,980 retires,
+7,049 exact index words), the linked shell 19 cases include success
+and failure beyond 200 source lines, poisoned directory and loaded
+font metadata. The SDK0.5.1 exact embedded core integration test runs
+an independently packed 128-entry volume, DIR, BASIC, MORE, FONT,
+ASM/DISASM, custom BOTH app, F1/ESC and complete static DESKTOP raster.
+No browser UI or physical FPGA timing qualification is implied.

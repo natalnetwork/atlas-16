@@ -1013,3 +1013,10 @@ words while retaining BASIC/GUI/cursor/monitor. More compaction
 required for the 4,271-word native editor setup/lex/indent service
 and UI glue; next candidate: shared compact monitor mnemonic
 encoding/decode without changing its complete assembly dialect.
+
+M7-ROM3: complete native BASIC+GUI candidate 28,282 ROM words,
+4,486 margin. Shared native setup/lex/indent service 3,888 isolated
+words. Next explicit resident ownership mapping (no directory or
+console overlap) and exact setup/profile file binding, native
+renderer colors and indent mutation; not yet integrated. M8
+directory cache ownership bug fixed, SDK0.5.1 functional test.
