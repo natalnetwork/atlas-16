@@ -859,3 +859,12 @@ service replacement; exact retire and actual STATUS discovery.
 No direct live MMIO/board/network action. Then inventory new
 reset/CDC paths and design coherent protected register ingress,
 boot lifetime provisioning and external isolation proof.
+
+M6n2d7c actual retained owner/monitor/NIC RTL integrated and
+tested. Next M6n2d7d: exact updated clock/reset/port inventory
+for this hierarchy, registered loss additional reset fanout,
+asynchronous capture and resynchronizer constraints, source
+owner port domain and no HPS-only reset path into retained
+state. Then coherent protected register staging and read-only
+snapshot/retire ingress, actual external service proof and
+boot-lifetime provisioning. No physical MMIO/network use.

@@ -770,3 +770,12 @@ must be nonzero and unique even across FPGA power loss;
 generation tags alone are not authorization. Actual three-clock
 NIC composition, coherent physical read-only view and staged
 MMIO atomicity, reset ancestry and timing still unresolved.
+
+M6n2d7c actual optional profile has no external proof
+provider, authenticated HPS ingress or unique boot-lifetime
+provisioning. a_clk ingress fence must be established by trusted
+adapter and held over a source edge even if stopped. Raw HPS
+reset detector latency must not allow stale ingress writes.
+Full new hierarchy clock/reset audit and real post-fit STA
+still needed; original three-clock candidate is not a fit
+qualification for this profile.

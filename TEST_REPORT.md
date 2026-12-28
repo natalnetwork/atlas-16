@@ -3558,3 +3558,20 @@ ten exact synchronization chains, four memories and zero SCC/latches.
   (147 checks/10 mutants), admin CDC (4,238 checks/9 mutants), and
   actual three-clock NIC (126,863 checks, 306,119 wire samples) pass
   separately. No actual integrated owner/NIC or physical proof yet.
+
+### M6n2d7c — actual retained-owner three-clock NE2000 (offline)
+- 127,009 functional checks, 24,987 ordinary operations, 42
+  administrative allocations/wire takes/replies/actual NIC takes/replies,
+  1,585 keyed ordinary verdicts, 1,514 immutable TX bytes,
+  one RX/FCS and full 16 KiB packet-SRAM comparison.
+- 306,247 extra actual wire correspondence samples. Real ticket 3,
+  halted a_clk, held STATUS across HPS reset, replacement generation,
+  retained exact retirement, rejected stale offer, queued old ABORT
+  before CDC take and packet-service loss both yield real STALE,
+  actual accepted STATUS survives loss before capture; fresh proof
+  and exact ABORT then greater OPEN. New coordinated lifetime.
+- Nine deliberate binding defects rejected; generic synthesis
+  retains 961 existing payload bits, ten prior synchronization
+  chains, four packet memories; no SCCs/latches/undriven nets.
+  Isolated owner and HPS loss regressions pass. Physical ingress,
+  reset ancestry, CDC/STA, external proof and ETH0 not yet qualified.

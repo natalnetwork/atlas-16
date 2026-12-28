@@ -2017,3 +2017,15 @@ transactions against controlled endpoint; 19 defects rejected.
 Generic synthesis passes. Actual admin CDC binding next;
 unique external boot lifetime and protected physical ingress
 are not yet provisioned.
+
+M6n2d7c actual retained-owner three-clock NIC optional profile:
+FPGA owner allocates all admin IDs and retains exact key/reply;
+HPS candidate loss independently qualifies in NIC domain,
+trusted a_clk ingress fence remains separate from peer proof.
+127,009 functional checks, 42 real admin transactions, 306,247
+wire comparisons, real ticket 3 survives loss and stale owner-
+queued ABORT receives actual STALE. Exact ABORT then greater
+session after fresh proof, old service cannot retire/replay.
+Nine binding defects rejected, four synchronous packet memories
+and prior 961 payload bits/ten synchronizers retained. No board
+binding, physical ingress or external proof provider.
