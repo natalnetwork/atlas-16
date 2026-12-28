@@ -30,7 +30,7 @@ module tb_atlas_text720_top;
  end
  reg [15:0] expected_a[0:3603],expected_b[0:3603];
  reg [7:0] font[0:4095];
- reg [26:0] exp0=0,exp1=0,exp2=0;
+ reg [26:0] exp0=0,exp1=0,exp2=0,exp3=0;
  integer eh,ev,x,y,index,fh;
  reg [15:0] cw;reg [7:0] glyph,color;
  function automatic [7:0] pal(input integer k);begin
@@ -74,10 +74,10 @@ module tb_atlas_text720_top;
           glyph=font[cw[7:0]*16+(y-2)%14];color=glyph[7-((x-3)%8)]?pal(cw[11:8]):pal(cw[15:12]);
        end
      end
-     exp2=exp1;exp1=exp0;exp0={eh>=1390&&eh<1430,ev>=725&&ev<730,eh<1280&&ev<720,
+     exp3=exp2;exp2=exp1;exp1=exp0;exp0={eh>=1390&&eh<1430,ev>=725&&ev<730,eh<1280&&ev<720,
        color[7:5],color[7:5],color[7:6],color[4:2],color[4:2],color[4:3],{4{color[1:0]}}};
      #0.001;
-     ck({HDMI_TX_HS,HDMI_TX_VS,HDMI_TX_DE,HDMI_TX_D}===exp2,"actual HDMI RGB/sync pixel");
+     ck({HDMI_TX_HS,HDMI_TX_VS,HDMI_TX_DE,HDMI_TX_D}===exp3,"registered HDMI RGB/sync pixel");
      ck(HDMI_TX_CLK===1'b0,"forward clock opposite launch edge");
      if(HDMI_TX_DE)begin $fwrite(fh,"%c%c%c",HDMI_TX_D[23:16],HDMI_TX_D[15:8],HDMI_TX_D[7:0]);pixels=pixels+1;end
    end

@@ -527,3 +527,8 @@ and RTL profiles, no on-machine interpreter/compiler yet. C/Jack
 compiler bindings, BASIC general control flow, numeric formatting,
 interactive input/editor and further OS API capabilities pending.
 Physical 720p/HPS/SD timing and boot acceptance remain independent.
+
+M5-TEXT720-FIT-R2: R1 fit/assembler complete but setup/recovery negative;
+patched three targeted project files, logical data unchanged. Need
+actual R2 post-fit positive timing, precise CDC exception evidence,
+MTBF and I/O packing. No physical programming authorization.

@@ -58,3 +58,12 @@ Erwartetes Bild beim später freigegebenen Board-Test:
    I2C bleiben RGB-Daten schwarz. LED2 bedeutet keine bestätigte
    Monitorverbindung. Das Oszilloskop/der Monitor-Test folgt
    nach positiver Fitprüfung, nicht aus diesem ZIP allein.
+
+R2 (aus tatsächlichem R1-Fit abgeleitet):
+Der erste Quartus-Fit erzeugte 74.242424 MHz (Integer-N, 49/3/11),
+aber zeigte negative Setup-/Recovery-Pfade in den ersten CDC-Stufen
+und am HDMI-Ausgang. Die neue SDC wählt exakt den PLL-Output-Counter
+und enthält sechs eng begrenzte Ausnahmen, keine Clock-Groups.
+Die neue Ausgangsregisterstufe wird per FAST_OUTPUT_REGISTER platziert.
+Die RTL-Pixelprüfung bleibt exakt. R2 weiterhin nur Fit-Kandidat;
+neue PLL-/Pin-/Timing-/Exception-/MTBF-Berichte müssen geprüft werden.

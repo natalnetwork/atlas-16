@@ -435,3 +435,14 @@ data. Produce the same ATX2 bytecode as the already accepted AtlasPython
 example instead of adding CPU opcodes or native RAM access. First BASIC
 compiler is host-side; editor, loops and a native compiler remain later
 software milestones, not hardware changes.
+
+### M5-TEXT720-FIT-R2 — targeted path exceptions, not timing suppression
+
+Use real vendor-derived VCO and output-divider names (R1 failed an
+ambiguous wildcard). From the actual fitted path details cut only the
+four first-stage asynchronous data endpoints and two reset release
+chain endpoints, guarded by unique collections, retaining same-domain
+and HDMI analysis. Move gating before a common output FF and request
+fast output register placement; preserve asynchronous blank assertion.
+Do not declare a physical pass until all revised timing, CDC/MTBF,
+pin and I/O packing reports have been reviewed.

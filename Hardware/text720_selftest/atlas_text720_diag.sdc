@@ -3,7 +3,7 @@ create_clock -name sys_clk -period 20.000 [get_ports CLOCK_50]
 derive_pll_clocks
 # One actual generated output clock from the real vendor PLL. Deliberately
 # reject absent or ambiguous names rather than fabricate an ideal clock.
-set candidates [get_clocks {*pll*}]
+set candidates [get_clocks {*PLL_OUTPUT_COUNTER|divclk}]
 if {[get_collection_size $candidates] != 1} {error "Atlas16 text720 PLL clock missing or ambiguous; inspect report_clocks"}
 foreach_in_collection candidate $candidates {
     set pll_period [get_clock_info -period $candidate]
@@ -24,7 +24,33 @@ if {[get_collection_size $hdmi_data] != 27} {error "Incomplete HDMI data/control
 set_output_delay -clock [get_clocks hdmi_fwd] -max 3.8 $hdmi_data
 set_output_delay -clock [get_clocks hdmi_fwd] -min -3.3 $hdmi_data
 derive_clock_uncertainty
-# No blanket clock groups, false paths, or multicycle exceptions.
+# No blanket clock groups or multicycle exceptions.
+# The actual first fit showed only the five interdomain data paths
+# entering these four first-stage FFs. The two reset release checks
+# terminate at the async assertion of pixel_reset_pipe.
+# Exact node selection must succeed; stage-to-stage and HDMI remain timed.
+proc atlas_text720_one_reg {name} {
+    set selected [get_registers $name]
+    if {[get_collection_size $selected] != 1} {error "Atlas16 text720 expected exactly one register: $name"}
+    return $selected
+}
+set sys [get_clocks sys_clk]
+set pix [get_clocks $pll_name]
+set ready0 [atlas_text720_one_reg {hdmi_ready_sync[0]}]
+set request0 [atlas_text720_one_reg {atlas_text720_diag_core:core|atlas_854_text_mode:text_plane|req_sync[0]}]
+set ack0 [atlas_text720_one_reg {atlas_text720_diag_core:core|atlas_854_text_mode:text_plane|ack_sync[0]}]
+set front0 [atlas_text720_one_reg {front_valid_sync[0]}]
+set q3 [atlas_text720_one_reg {sys_qualified[3]}]
+set reset0 [atlas_text720_one_reg {pixel_reset_pipe[0]}]
+set reset1 [atlas_text720_one_reg {pixel_reset_pipe[1]}]
+set_false_path -from $sys -to $ready0
+set_false_path -from $sys -to $request0
+set_false_path -from $pix -to $ack0
+set_false_path -from $pix -to $front0
+# Source drives only the asynchronous preset of this reset-release chain.
+# Recovery/removal of downstream reset remains clock-timed.
+set_false_path -from $q3 -to $reset0
+set_false_path -from $q3 -to $reset1
 # Review the actual reset, synchronizer, memory and HDMI timing paths,
 # PVT corners, recovery/removal, pulse width, ignored assignments,
 # and unconstrained external KEY0/I2C/indicators. Fit is not board proof.

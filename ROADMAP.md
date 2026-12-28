@@ -583,3 +583,9 @@ with explicit capabilities, then language control flow and numeric
 formatting. Atlas C and Jack intrinsic bindings still outstanding;
 native editor/compiler later. Continue real TEXT720/HPS physical
 qualification separately.
+
+M5-TEXT720-FIT-R2: actual R1 fit succeeded, negative STA identified,
+R2 RTL/constraint patch tested. Next: re-fit R2 using existing real
+vendor PLL, review all corners, actual precise exceptions, recognized
+synchronizer chains and fast output packing; only then isolated
+temporary JTAG/monitor qualification. No physical programming yet.

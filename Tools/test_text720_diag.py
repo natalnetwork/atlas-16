@@ -20,7 +20,8 @@ def static_check():
     assert qsf.count('QIP_FILE pll/atlas_text_pixel_pll.qip')==1
     assert 'derive_pll_clocks' in sdc and '1000.0/74.25' in sdc and '> 0.002' in sdc
     assert '-invert [get_ports HDMI_TX_CLK]' in sdc and 'set_output_delay' in sdc
-    assert not re.search(r'^\s*(set_false_path|set_clock_groups|set_multicycle_path)\b',sdc,re.M)
+    assert not re.search(r'^\s*(set_clock_groups|set_multicycle_path)\b',sdc,re.M)
+    assert len(re.findall(r'^set_false_path\b',sdc,re.M))==6
     sources=[(P/n).resolve() for n in re.findall(r'^set_global_assignment -name SYSTEMVERILOG_FILE (\S+)$',qsf,re.M)]
     assert len(sources)==9 and all(f.is_file() and 'fixture' not in f.name for f in sources)
     return sources

@@ -3587,9 +3587,11 @@ von den erlaubten VCO-Frequenzen und Zählern, einen tatsächlich
 realisierbaren Satz. Das [Cyclone-V Device Handbook, Kapitel 4](https://www.intel.com/programmable/technical-pdfs/683375.pdf#page=95)
 beschreibt diesen Aufbau. Wir fordern in Quartus 50 MHz Referenz,
 74,250 MHz Ausgang, Nullphase, 50 % Tastverhältnis sowie rst und
-locked an. Wir behaupten keine konkreten Teilfaktoren oder einen
-bereits physisch gemessenen Takt, solange das Vendor-IP nicht
-generiert und gefittet wurde.
+locked an. Der erste reale Quartus-Fit wählte Integer-N,
+M=49, N=3, C=11. Daraus folgen etwa 816,667 MHz intern und
+74,242424 MHz am Ausgang (−0,0102 % gegenüber Soll).
+TimeQuest zeigt 13,469 ns Periodendauer und 50 % Tastverhältnis.
+Das ist eine Werkzeugrechnung, noch keine Oszilloskopmessung.
 
 ```mermaid
 flowchart TD
@@ -3627,7 +3629,7 @@ flowchart TD
     B --> C["Zeichen-RAM: Zeichen + Attribut"]
     C --> D["Synchroner Font-ROM: Glyphenzeile"]
     D --> E["Bitwahl und RGB332-Palette"]
-    E --> F["RGB888 + DE + HS + VS registriert"]
+    E --> F["RGB888 + DE + HS + VS / Ausgangs-FF R2"]
     A --> G["HDMI_TX_CLK invertiert"]
     F --> H["27 parallele FPGA-Ausgänge"]
     G --> I["ADV7513 auf DE10-Nano"]
@@ -3640,8 +3642,9 @@ flowchart TD
 Das FPGA sendet 24 parallele Farb-Bits (8 je R, G, B), DE, HS,
 VS und den separaten Pixeltakt an einen fertigen HDMI-Transmitter.
 Alle Pixel- und Steuersignale erfahren dieselbe zweistufige
-Pipeline-Verzögerung; so bleibt das Farbbild gegenüber HS und DE
-ausgerichtet. Der
+Pipeline-Verzögerung im Renderer und seit Revision R2 zusätzlich
+eine gemeinsame Ausgangsregisterstufe. So bleibt das Farbbild
+gegenüber HS und DE ausgerichtet. Der
 [ADV7513](https://www.analog.com/media/en/technical-documentation/data-sheets/ADV7513.pdf)
 formt den parallelen RGB-Datenstrom in die drei seriellen,
 differentiellen TMDS-Kanäle um, mit einem vierten Taktpaar.
@@ -3666,6 +3669,62 @@ des Boards zu verstehen ist. Die tatsächliche Clock-Phase am
 Eingang des Senders hängt auch von dessen interner Takteinstellung
 ab. Setup und Hold müssen in allen PVT-Modellen (Prozess,
 Spannung, Temperatur) passen.
+
+#### Aus dem Labor: Warum ein bestandener Fit noch nicht genügt
+
+Der erste reale Fitter-Lauf mit generierter PLL stoppte zunächst,
+weil die alte SDC sowohl den internen VCO als auch den eigentlichen
+Ausgangstakt auswählte. Der konkrete, vom Werkzeug erzeugte
+PLL_OUTPUT_COUNTER/divclk wurde daher als eindeutig zu prüfender
+Pixel-Clock gewählt. Der nachfolgende Fitter-Lauf bestand mit
+400 ALMs, 335 Registern, 132 M10K-RAM-Blöcken, einer PLL und
+38 belegten FPGA-Signalpins. Der Timingbericht war dennoch negativ.
+
+| Tatsächliche Prüfung, schlechtester Corner | Reserve vor R2 |
+|---|---:|
+| Setup Pixel-Domäne | −6,008 ns |
+| Setup System-Domäne | −5,520 ns |
+| Setup HDMI-Ausgänge | −1,969 ns |
+| Recovery der Pixel-Resetkette | −5,040 ns |
+| Hold (Minimum aller Corners) | +0,166 ns |
+
+Fmax für ausschließlich gleich getaktete Registerpfade betrug
+67,24 MHz im System und 108,66 MHz im Pixelbereich. Die
+Detailberichte wiesen fünf negative Datenpfade zwischen den
+beiden Clocks ausschließlich zu den ersten FFs der vier
+Synchronisatorketten nach. Ein aus der PLL abgeleiteter Takt
+hat nicht automatisch an jedem beliebigen Systemtakt eine
+brauchbare Setup-Phase: in diesem Fall lagen zwei Flanken im
+untersuchten Verhältnis nur etwa 0,407 ns auseinander.
+
+```mermaid
+flowchart LR
+  A["Quell-FF"] --> B["Stufe 0 / asynchroner Übergang"] --> C["Stufe 1 / getaktet"]
+  C --> D["Empfängerlogik"]
+  B -. "R2: nur dieser Eingangspfad ausgenommen" .-> E["CDC"]
+  C -. "Stufe-zu-Stufe bleibt geprüft" .-> F["Timing / MTBF"]
+```
+
+R2 nimmt genau diese vier ersten Stufen und die beiden
+asynchronen Reset-Synchronisationspfade aus der normalen
+Flankenprüfung heraus. Reset wird weiterhin sofort
+assertiert, aber synchron in der Pixeldomäne freigegeben.
+Alle nachfolgenden Registerpfade und die HDMI-Setup-/Hold-
+Bedingungen bleiben geprüft; es gibt keine pauschalen
+Clock-Group-Ausnahmen. Die wirklichen Quartus-
+Synchronisatorzuweisungen ersetzen für die Timingoptimierung
+die vom Werkzeug nicht verstandenen generischen HDL-Attribute.
+
+Am HDMI-Ausgang führte vor R2 ein zusätzliches Freigabegatter
+direkt auf die Pins. Zeit zum nächsten invertierten Takt
+ging in dieser Logik und der internen Verdrahtung verloren.
+Deshalb registrieren wir nun RGB, HS, VS und DE gemeinsam
+direkt vor dem Ausgang, mit asynchroner Schwarz-/Reset-
+Assertion und schnellem Ausgangsregister als Fitter-Vorgabe.
+Der erneute RTL-Test enthielt 6.375.338 Prüfungen, alle
+921.600 aktiven Pixel waren byteidentisch. Die tatsächliche
+Timingfreigabe nach R2 bleibt jedoch offen; die alten negativen
+Reports dürfen nicht als bestandene Prüfung interpretiert werden.
 
 #### I²C konfiguriert das Gerät, nicht jeden Pixel
 

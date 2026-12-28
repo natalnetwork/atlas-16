@@ -42,20 +42,33 @@ def review(path):
                 actual[name]=x
             elif d.casefold() in ('input','output','bidir','inout'):req(False,'unexpected active pin '+name)
         req(actual==expected,'missing physical pin(s)')
-        clocks={};sta=report('sta.rpt')
+        clocks={};clock_rows={};sta=report('sta.rpt')
         for line in sta.splitlines():
             x=[t.strip() for t in line.split(';')]
             if len(x)<6 or x[2] not in ('Base','Generated'):continue
             n,k,period,hz=x[1:5]
             req(n not in clocks,'ambiguous clock '+n)
-            rate=50 if n=='sys_clk' else 74.25
-            req(n in ('sys_clk','hdmi_fwd') or ('pll' in n.lower() and k=='Generated'),'unexpected clock '+n)
             m=re.fullmatch(r'(\d+(?:\.\d+)?) MHz',hz)
-            req(k==('Base' if n=='sys_clk' else 'Generated') and m and abs(float(m[1])-rate)<=0.011 and abs(float(period)-1000/rate)<=0.002,'bad clock '+n)
-            clocks[n]=float(m[1])
-        pixel=[n for n in clocks if n not in ('sys_clk','hdmi_fwd')]
-        req(len(pixel)==1 and set(clocks)=={'sys_clk','hdmi_fwd',pixel[0]},'missing/ambiguous pixel PLL clock')
-        pix=pixel[0]
+            req(m and float(period)>0 and math.isfinite(float(period)),'invalid clock '+n)
+            req(k==('Base' if n=='sys_clk' else 'Generated'),'bad clock type '+n)
+            clocks[n]=float(m[1]);clock_rows[n]=x
+        pixel=[n for n in clocks if n.endswith('~PLL_OUTPUT_COUNTER|divclk')]
+        vcos=[n for n in clocks if n.endswith('~FRACTIONAL_PLL|vcoph[0]')]
+        req(len(pixel)==len(vcos)==1 and set(clocks)=={'sys_clk','hdmi_fwd',pixel[0],vcos[0]},'missing/ambiguous derived PLL clock')
+        pix=pixel[0];vco=vcos[0]
+        for n,rate in [('sys_clk',50),('hdmi_fwd',74.25),(pix,74.25)]:
+            req(abs(clocks[n]-rate)<=0.011 and abs(float(clock_rows[n][3])-1000/rate)<=0.002,'bad clock '+n)
+        # Actual vendor integer-N chain: VCO is an internal clock, not a
+        # second 74.25 MHz pixel clock. Require the exact reported chain,
+        # and distinguish the rounded printed MHz from the period.
+        vr,pr,fr=clock_rows[vco],clock_rows[pix],clock_rows['hdmi_fwd']
+        req(all(len(row)>=18 for row in (vr,pr,fr)),'missing PLL waveform/master evidence')
+        req(vr[15]=='sys_clk' and pr[15]==vco and fr[15]==pix,'wrong clock master chain')
+        req(vr[14]=='false' and pr[14]=='false' and fr[14]=='true','wrong clock inversion')
+        req(vr[8:10]==['6','98'] and pr[8:10]==['11','1'] and fr[8:10]==['1','1'],'unexpected PLL ratio')
+        req(abs(float(vr[3])-20*3/49)<=0.001 and abs(clocks[vco]-1000/float(vr[3]))<=0.02,'bad VCO period/frequency')
+        req(abs(float(pr[5]))<=0.1 and abs(float(pr[6])-float(pr[3])/2)<=0.1 and abs(float(pr[7])-50)<=0.1,'bad pixel waveform')
+        req(abs(float(fr[5])-float(pr[3])/2)<=0.1 and abs(float(fr[6])-float(pr[3]))<=0.1,'bad forwarded waveform')
         for label in ('Illegal Clocks','Unconstrained Clocks'):
             matches=re.findall(rf'^;\s*{label}\s*;\s*(\d+)\s*;\s*(\d+)\s*;',sta,re.M)
             req(matches==[('0','0')],f'{label} missing/nonzero')
@@ -70,7 +83,7 @@ def review(path):
         timing=report('sta.summary')
         rows=re.findall(r"^Type\s*:\s*(.*?) Model (Setup|Hold|Recovery|Removal|Minimum Pulse Width) '([^']+)'\s*\nSlack\s*:\s*(\S+)\s*\nTNS\s*:\s*(\S+)",timing,re.M)
         req(len(rows)==len(re.findall(r'^Type\s*:',timing,re.M)),'unparsed timing checks')
-        required={(c,k,n) for c in CORNERS for k,domains in [('Setup',tuple(clocks)),('Hold',tuple(clocks)),('Recovery',(pix,)),('Removal',(pix,)),('Minimum Pulse Width',('sys_clk',pix))] for n in domains}
+        required={(c,k,n) for c in CORNERS for k,domains in [('Setup',('sys_clk',pix,'hdmi_fwd')),('Hold',('sys_clk',pix,'hdmi_fwd')),('Recovery',(pix,)),('Removal',(pix,)),('Minimum Pulse Width',('sys_clk',pix,vco))] for n in domains}
         values={}
         for c,k,n,s,t in rows:
             key=c,k,n;req(key not in values,'duplicate timing entry');values[key]=finite_nonnegative(s);req(math.isfinite(float(t)) and float(t)==0,'nonzero TNS '+str(key))

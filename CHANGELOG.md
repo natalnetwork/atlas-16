@@ -593,3 +593,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - Actual ATX2 compiler via shared SDK, identical HELLO bytes to AtlasPython, new CLI tests and CPU/RTL cases. Updated native C/RTL and offline browser acceptance fixtures.
 - Portable BASIC preview with source, compiler, existing Runtime 0.5.1, AtlasFS tools and demo image. Full BASIC/GFA compatibility, on-machine compiler and board deployment not claimed.
 - System book §17.8.2: token/grammar diagram, stack and word-level bytecode example, runnable workflow.
+
+### M5-TEXT720-FIT-R2 — physical-report-driven clock/CDC/HDMI patch
+- Actual R1 Fitter successful; all four timing corners still negative.
+- Select actual generated pixel divider (exclude VCO); exact six first-stage/reset path exceptions proven by real path reports, Quartus synchronizer assignments.
+- Shared registered RGB/HS/VS/DE, immediate blanking on lock loss, request fast output registers. Same 6,375,338 logical tests and exact output image.
+- Fit-audit fixture handles real VCO/divider/master/phase and forwarded inverted clock; no physical permission.

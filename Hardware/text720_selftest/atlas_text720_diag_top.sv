@@ -5,8 +5,9 @@ module atlas_text720_diag_top #(
 )(
     input wire CLOCK_50,KEY0,
     output wire [5:0] LED,
-    output wire HDMI_TX_CLK,HDMI_TX_HS,HDMI_TX_VS,HDMI_TX_DE,
-    output wire [23:0] HDMI_TX_D,
+    output wire HDMI_TX_CLK,
+    output logic HDMI_TX_HS=0,HDMI_TX_VS=0,HDMI_TX_DE=0,
+    output logic [23:0] HDMI_TX_D=0,
     inout wire HDMI_I2C_SCL,HDMI_I2C_SDA
 );
     wire board_rst=!KEY0;
@@ -44,10 +45,19 @@ module atlas_text720_diag_top #(
     always_ff @(posedge pix_clk or posedge pixel_rst)
         if(pixel_rst)hdmi_ready_sync<=0;
         else hdmi_ready_sync<={hdmi_ready_sync[0],ready};
-    assign HDMI_TX_HS=!pixel_rst&&hs;
-    assign HDMI_TX_VS=!pixel_rst&&vs;
-    assign HDMI_TX_DE=!pixel_rst&&de;
-    assign HDMI_TX_D=(!pixel_rst&&hdmi_ready_sync[1])?rgb:24'd0;
+    // Register the entire bus together: the external half-cycle now
+    // starts at the output FF, not after a fabric gate. Asynchronous
+    // assertion retains immediate blanking on lock loss; release is
+    // synchronized by pixel_reset_pipe. HS/VS/DE continue before I2C
+    // ready so the transmitter can detect the timing.
+    always_ff @(posedge pix_clk or posedge pixel_rst) begin
+        if(pixel_rst)begin
+            HDMI_TX_HS<=0;HDMI_TX_VS<=0;HDMI_TX_DE<=0;HDMI_TX_D<=0;
+        end else begin
+            HDMI_TX_HS<=hs;HDMI_TX_VS<=vs;HDMI_TX_DE<=de;
+            HDMI_TX_D<=hdmi_ready_sync[1]?rgb:24'd0;
+        end
+    end
 
     (* async_reg = "true" *) logic [1:0] front_valid_sync=0;
     logic [24:0] heartbeat;

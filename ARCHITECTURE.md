@@ -647,3 +647,17 @@ strict grammar, initialized local slots, word expressions and literal
 PRINT emit the existing AtlasProgram ATX2 operations. Source never
 executes on the host. Existing API IDs, ROM, instruction decoder and
 physical HPS launcher unchanged; GFA-inspired syntax is not compatibility.
+
+### M5-TEXT720-FIT-R2 — real-report-driven timing correction
+
+Actual R1 post-fit negative setup paths: five data paths to first
+synchronizer stages across the 50/74.242424 MHz domains; two
+recovery paths to asynchronous preset of the pixel-reset release
+chain. Exact endpoint-scoped exceptions preserve downstream timing,
+and explicit Quartus synchronizer identification is enabled.
+A synchronous common RGB/HS/VS/DE output stage with asynchronously
+asserted blanking (release already pixel-synchronized) removes the
+fabric output gate from the external half-period timing path.
+Request actual fast-output FF placement for the 27 signals, not clock.
+Precise derived output-counter clock selection distinguishes VCO.
+R2 is simulation-verified only until the replacement fit is reviewed.

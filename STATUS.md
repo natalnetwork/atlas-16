@@ -1382,3 +1382,19 @@ unverändert, REVOKE. Tatsächlicher Chromium mit ausgeliefertem Image
 MOUNT/DIR/TYPE HELLO.BAS/RUN HELLO.ATX und Vollbild PASS.
 Portables BASIC-Paket, Lehrbuch §17.8.2; noch kein integrierter Editor,
 on-machine Compiler, volle BASIC-Funktionalität oder Board-Freigabe.
+
+M5-TEXT720-FIT-R2: realer R1-Fitter mit generierter Integer-N-PLL
+74,242424 MHz (M49/N3/C11), 400 ALMs, 335 Registern, 132 M10K,
+38 Pins und 1 PLL durchgelaufen. Vier STA-Corners nicht positiv;
+min Setup −6,008 ns (Pixel), −5,520 ns (System), HDMI −1,969 ns,
+Recovery −5,040 ns. Hold/Removal/Pulse Width positiv. Detaillierte
+Pfade ermitteln vier erste CDC-Stufen (fünf Datenpfade), zwei
+asynchrone Reset-Sync-Pfade und kombinatorischen HDMI-Ausgang.
+R2 selektiert echten PLL-Output-Counter, exakt sechs auf einzelne
+Synchronisator-Endpunkte begrenzte Ausnahmen; nachgelagerte Stufen,
+Reset, HDMI weiterhin zeitgeprüft. Gemeinsame zusätzliche 27-Bit
+HDMI-Ausgangsregisterstufe mit sofortiger Reset-Assertion und
+FAST_OUTPUT_REGISTER, echte Quartus-Synchronizer-Assignments.
+6.375.338 RTL-Prüfungen PASS, alle 921.600 aktiven Pixel und PNG SHA
+bytegleich. R2-Patch enthält nur drei Projektdateien, kein PLL-Ersatz.
+Neue echte Quartus-Timingprüfung ausstehend; keine Programmierfreigabe.

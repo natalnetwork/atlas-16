@@ -98,3 +98,41 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../experimental/atlas_854_text_mm
 set_global_assignment -name SYSTEMVERILOG_FILE ../video_selftest/atlas_diag_hdmi_init.sv
 set_global_assignment -name SYSTEMVERILOG_FILE atlas_text720_diag_core.sv
 set_global_assignment -name SYSTEMVERILOG_FILE atlas_text720_diag_top.sv
+
+# Register-to-pin timing: all video outputs, not the forwarded clock.
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_HS
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_VS
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_DE
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[0]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[1]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[2]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[3]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[4]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[5]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[6]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[7]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[8]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[9]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[10]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[11]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[12]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[13]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[14]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[15]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[16]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[17]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[18]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[19]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[20]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[21]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[22]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[23]
+
+# Real Quartus synchronizer assignments; verify chain detection/MTBF.
+set_global_assignment -name OPTIMIZE_FOR_METASTABILITY ON
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -to hdmi_ready_sync[*]
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -to front_valid_sync[*]
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -to *|req_sync[*]
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -to *|ack_sync[*]
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -to pixel_reset_pipe[*]
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -to sys_qualified[*]

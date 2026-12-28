@@ -2564,3 +2564,38 @@ M5-API2 — Atlas BASIC 0.1 compiler through actual CPU and PC runtime
   all page overviews and changed component pages 157–161 visually
   inspected; no out-of-page text/image bounds or rendering errors.
   PDF SHA256 1b792c774c1e9af276e66978700dd50367a546f68d06bed90e8631dd5be9fc84.
+
+M5-TEXT720-FIT-R2 — actual first fit and logical corrective patch
+- Actual R1 map success, 400 ALMs/335 regs/38 pins/132 M10K/1 PLL,
+  assembler success; real Integer-N VCO M=49/N=3/div11, 50 MHz reference,
+  74.242424 MHz output, 0 phase/50% duty, inversion correct. Worst
+  setup pixel −6.008 ns and sys −5.520 ns; HDMI −1.969 ns;
+  recovery −5.040 ns; hold +0.166, removal +0.437, pulse width +0.612
+  global worst. Same-domain Fmax 67.24/108.66 MHz. Detailed paths:
+  hdmi_ready_sync[0] (2), req_sync[0], ack_sync[0], front_valid_sync[0],
+  recovery sys_qualified[3] to pixel_reset_pipe[0]/[1].
+  No physical permission; user reports private, no vendor IP published.
+- New static SDC tests failed initially, now 4 groups PASS incl Tcl
+  fixture for exact actual clock/CDC nodes, six scoped exceptions,
+  missing/duplicate clock/target/period/phase rejection. No blanket
+  clock groups or multicycle. Exact 27 FAST_OUTPUT_REGISTER assignments,
+  real Quartus synchronizer identification. Synthesis tool unavailable
+  in development environment; actual R2 fit still awaited.
+- Full real synchronous CPU/ROM/RAM, text framebuffer and board wrapper
+  test after added output stage: 6,375,338 comparisons, all 921,600
+  active pixels, RGB/DE/HS/VS and forwarded clock, brief loss immediate
+  blanking and I2C NACK PASS. PPM/PNG unchanged, SHA256
+  04f199e11cc188465faea6543b279bf729d2ff4648f866c8383beb3128850012.
+  Native ROM hash unchanged 77ae55b01ee72004877a4827690e2aeaf18834ca8fadf4858deb299dcd531052.
+- Three-file R2 patch source-only delivered, SHA256
+  865e36a661741ae9df19d9cf56c6a15a857805f4f5ffcb6d7109ea2736a6e675.
+  Audit 22 synthetic mutant cases PASS; actual combined R1 evidence
+  now correctly rejects negative -6.008 ns after authentic VCO chain
+  and pin/ROM/clock checks, without assuming the VCO is a pixel clock.
+  No actual R2 timing accept yet.
+- System book §7.5.10 pp.75–82 (actual timing laboratory pp.79–81),
+  210 pages, 255 bookmarks, 74 Mermaid diagrams, eight figures,
+  286 repository links, 309 source local links. All page overviews
+  and revised chapter pages inspected, no outside-page bounds or
+  rendering errors. PDF SHA256
+  aac478cbe6b25c9811fb6ef08e0e53a3961cd5120ac931743d59e8d359d55f63.
