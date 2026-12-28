@@ -764,3 +764,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   widths, reset-release proof, controlled-peer tests and
   structural chain/fanout audits. No actual NIC CDC or physical
   mapping change.
+
+- Bind actual NE2000 envelope across two clocks; enforce
+  four-phase host stop and response drain, loss revokes NIC
+  but preserves pending ticket; fresh peer confirmation and
+  actual new epoch required. Verify full TX/RX and SRAM;
+  no physical mapping or board network enablement.

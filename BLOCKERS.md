@@ -707,3 +707,10 @@ controlled peer and generic synchronizer shape only. Cannot
 infer MTBF, physical bundled-data delay/skew or actual
 Cyclone-V timing. Actual NIC CDC binding and trusted supervisor
 drain/loss handoff still block any physical HPS address/service.
+
+M6n2d5b closes actual ordinary NIC-domain CDC RTL binding.
+Physical route delays, skew, synchronizer placement,
+recovery/removal and MTBF are not yet qualified; separate
+HPS administrative transport must demonstrate actual reset
+and stopped/drained proof, not merely set a confirmation bit.
+Need eventual Quartus/DE10 acceptance for actual link.

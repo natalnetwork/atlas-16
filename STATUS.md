@@ -1923,3 +1923,15 @@ rejected; generic 757 FF bits, four two-stage control chains,
 two reset-release chains, exact bundled capture, no RAM/latches/SCC.
 No real NIC CDC binding, actual supervisor drain crossing or
 physical HPS timing/addresses yet.
+
+M6n2d5b real two-clock NE2000 envelope/NIC PASS:
+126,674 RTL checks, 24,984 full host operations, 1,585 keyed
+verdicts, 1,514 TX bytes, one actual RX/FCS and full SRAM scan.
+Normal stop requires four-phase admission/drain round trip;
+held replies, stopped host clock, rapid start-stop block
+premature readiness. Loss revokes NIC without resetting
+pending TX ticket; exact abort, newer session, withdrawal of
+old open and fresh peer-reset level transition enforced.
+Ten deliberate functional defects rejected; generic supervisor
+sync chains and original four synchronous memories verified.
+No physical timing, real HPS adapter or live networking.

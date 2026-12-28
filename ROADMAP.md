@@ -780,3 +780,15 @@ both-domain drain must precede fresh session admission; devise
 separate trusted quiesce/reset/loss handshake, no implicit
 replay and no premature session reopening. Only after actual
 binding plan physical bundled-data timing constraints.
+
+M6n2d5b actual two-clock binding and NIC-domain stop/loss
+supervisor interface complete in offline RTL. M6n2d5c:
+derive physical constraint inventory for stable request/reply
+bundles and marked control/reset synchronizers; validate exact
+launch/capture paths and tool constraints without claiming
+Quartus fit. Then define trusted HPS administration transport
+and software reset/drain/fresh session protocol separately
+from ordinary register/doorbell adapter. No physical MMIO,
+networking or board reconfiguration approved by this step.
+Update educational book with the actual four-phase handshake
+and explicit timing/ownership limits.

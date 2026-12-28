@@ -649,3 +649,14 @@ its canonical syntax, with equivalent behavior.
   for normal drain, never infer global drain from destination
   alone. Actual NIC loss handling and peer reset proof remain
   separate trusted protocol; lost verdicts are ambiguous.
+
+- Bind full-width ordinary envelope through actual CDC profile,
+  retaining default legacy direct and synchronous profiles.
+  Use NIC-domain four-phase run/ack protocol rather than an
+  independently synchronized destination idle hint. Host ACK
+  stays high until stop gate closes and final reply retires.
+  Explicit transport-reset loss revokes actual NIC session
+  but does not reset real packet ownership. Require fresh
+  low/high peer confirmation and new session, not a stale
+  level or held old open. Keep administration NIC-domain
+  local until separately designed and verified.

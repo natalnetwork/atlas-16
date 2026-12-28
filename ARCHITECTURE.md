@@ -901,3 +901,18 @@ requests are absent. No independent bit synchronizers on
 payload; physical bundle constraints and separate trusted
 supervisor handoff remain to be designed. See
 `Spec/atlas_ne2000_cdc_mailbox_v1.md`.
+
+M6n2d5b `atlas_ne2000_host_cdc_frontend` connects complete
+183/186-bit ordinary envelope across host and NIC clock domains.
+Four-phase supervisor control: run through two host flops,
+ACK high for observed run and held until host admission stopped
+AND its final reply consumed; ACK through two NIC flops.
+START must observe ACK high before withdrawing run, even if
+stop requested early. STOP_WAIT must observe ACK low before
+STOPPED; destination local drain and actual NIC/envelope drain
+also required for fresh open. The trusted admin/guest interface
+remains NIC-clock local. Transport reset revokes actual session
+without erasing pending NIC ticket or high-water ID; exact
+abort, fresh confirmed-peer level transition and newer session
+are required. No physical HPS interface or timing claim.
+See `Spec/atlas_ne2000_host_cdc_frontend_v1.md`.

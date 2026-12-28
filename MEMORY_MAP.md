@@ -463,3 +463,9 @@ No guest memory map change and no physical HPS mapping.
 M6n2d5a opaque 183-bit request and 186-bit response mailbox
 has no allocated HPS address, doorbell or guest port. Widths
 are full future envelope fields, not a bus register map.
+
+M6n2d5b binds all envelope fields to actual two-clock RTL;
+packed bit ranges are documented in
+`Spec/atlas_ne2000_host_cdc_frontend_v1.md`, not software
+MMIO offsets. Trusted supervisor signals remain NIC-clock
+local. No guest register addresses or HPS aperture assigned.

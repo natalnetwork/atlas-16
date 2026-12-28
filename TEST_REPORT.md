@@ -3408,3 +3408,22 @@ timing/MTBF claim.
 Actual unchanged envelope/NIC fixture rerun: 126,574 checks,
 24,992 operations, 8 binding mutations rejected, four synchronous
 memories and zero combination SCC/latches verified.
+
+## M6n2d5b actual dual-clock envelope
+Icarus 12.0: `Tools/test_ne2000_host_cdc_frontend.py`
+126,674 assertions, 24,984 complete ordinary operations,
+1,585 actual keyed verdicts, 1,514 immutable TX bytes, one
+RX frame/FCS and one 16 KiB full guest SRAM scan. Host/NIC
+half clocks 7/5 then 3/5 ns, hostile held reply, source pause
+and quick START/STOP, actual accepted TX-byte verdict loss,
+retained ticket, reset-proof withdrawal and held-open tests.
+Ten functional mutants rejected; stale peer confirmation
+failure independently observed before implementation.
+Yosys 0.23: exact two supervisor control synchronizer
+shift chains/first-stage fanout, no SCC/latches, original
+four sync packet RAMs. Isolated mailbox fresh regression
+40,770 checks/1,554 transactions, 12+3 negative variants;
+single-clock actual envelope fresh regression 126,574 checks,
+24,992 operations and eight negative variants. Icarus known
+rx_plan constant-select sensitivity warning; accepted models
+compile and run. No physical electrical/timing/MTBF evidence.
