@@ -1325,3 +1325,16 @@ Wörter) in Runtime 0.5: MOUNT, DIR vierspaltig, RUN API.ATX=42.
 256-Dateien-Test 112+112+32. Physische Integration des neuen
 Textmodus, Quartus und 74.25MHz-Timing offen. Grafikmodus darf
 proportionale Schriften nutzen; FreeSans Regular bevorzugt.
+
+M5-TEXT2: optionaler Textanschluss am tatsächlichen Hack+-Top
+(`TEXT854_MMIO=1`, Default aus, Classic isoliert). Vollständiger
+64K-Wortadressvergleich je Modus einschließlich Reset und
+Nichtüberlappung. Tatsächlicher C-HPS-Loader/Guard/Avalon/CPU/
+Sektortransport plus Text-MMIO und realer dualer Text-RAM bei
+simuliertem 74,25-MHz-Pixeltakt: 9.101 native ROM-Wörter;
+MOUNT, TYPE LETTER.TXT, RUN HELLO.ATX=42 und DIR mit getrennten
+Spalten und publiziertem Prompt PASS. 560.230 Host-Prüfungen,
+502.925 Reads, 30.494 Writes, sechs Sektoren, alle 3.604
+finalen Zellattribute geprüft, Image-SHA unverändert, sichere
+Revocation. Kein neuer physischer HDMI-Mux, keine Quartus-
+oder Board-Freigabe; bestehende Profile unverändert.

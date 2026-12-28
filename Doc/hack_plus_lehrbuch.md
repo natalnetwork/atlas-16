@@ -7377,7 +7377,7 @@ flowchart TD
   A["Native Hack+ Konsole"] --> B["RAM-Schatten 106 × 34 Wörter"]
   B --> C["TEXT-DATA / vollständige Publikation"]
   C --> D["Back-Bank: 3.604 × 16 Bit"]
-  D --> E["Bankwechsel in vertikaler Austastung"]
+  D --> E["Bankwechsel an der Bildgrenze"]
   E --> F["Front-Bank: Zeichen und Attribute"]
   G["Fixer Font-ROM 256 × 16 Bytes"] --> H["Glyphenzeile und Palette"]
   F --> H
@@ -7406,8 +7406,31 @@ Befehl, Status, Daten, Wortzahl). Der native Treiber publiziert
 ein komplettes Bild erst bei freier Back-Bank und prüft die
 tatsächlich akzeptierte Wortzahl. Ein beschäftigtes Gerät gibt
 einen Fehlerstatus zurück, ohne einen neuen Auftrag zu schreiben.
-Die jetzige physische Atlas16-Top-Integration bleibt ein eigener
-Schritt, damit das bereits getestete ROM unverändert bleibt.
+Der neue optionale Anschluss im [Atlas16-Top](../Hardware/atlas16_top.sv)
+verbindet dieses Fenster mit dem echten Hack+-Prozessor. Der
+Standardparameter `TEXT854_MMIO=0` lässt die bisherige Hardwarekarte
+unverändert; Classic sieht weiterhin nur Null im reservierten Bereich.
+Der Anschluss führt Select, Write, Offset, Write-/Read-Daten und Reset
+heraus; das eigentliche Videogerät liegt weiterhin separat. Das alte
+HDMI-Signal des Hauptmoduls wird nicht verändert.
+
+| Wortadresse (nur TEXT854_MMIO=1 und Hack+) | Aktion | Bedeutung |
+|---|---|---|
+| 0x6080 | W | 1 START, 2 COMMIT, 3 ABORT; andere Werte ungültig |
+| 0x6081 | R | Bit 0 bereit, Bit 1 Daten bereit, Bit 2 Commit wartet, Bit 3 Fehler; sonst Null |
+| 0x6082 | W | ein 16-Bit-Zeichenwort an den sequentiellen Back-Bank-Port |
+| 0x6083 | R | angenommene Wortzahl 0–3.604; nach Commit/Reset Null |
+
+Der Selektor vergleicht die vollständige 16-Bit-Adresse, nicht nur
+die niedrigen Bits. Sein Write-Strobe ist zusätzlich durch den
+bestehenden CPU-MMIO-Schreibimpuls qualifiziert. Der CPU-Loaderreset,
+Halt, ROM-Write, Boardreset und der Classic-Modus halten das Textgerät
+im Reset. Dies setzt die Bankbesitz- und Validitätsmetadaten zurück,
+nicht den Inhalt der RAM-Zellen. Der Pixeltakt erhält die
+Resetfreigabe getrennt über zwei Flipflops. Die Prüfung umfasst
+alle 65.536 Adresswerte, auch nicht gültige hohe Adressbits.
+Der Versuch verbindet noch keinen physischen 74,25-MHz-PLL oder
+HDMI-Ausgang; bestehende Boardprofile bleiben unverändert.
 
 Die tatsächliche RTL-Simulation hat zwei vollständige publizierte
 720p-Bilder ohne Farbpixelfehler geprüft (10.203.505 Prüfungen),
@@ -7418,6 +7441,11 @@ Assembler-Treiber ausführen, prüft 7.208 publizierte Zellen, den
 gesamten Textschatten, Busy-Verhalten und zwei Bankwechsel
 (2.608.162 Prüfungen). Diese Ergebnisse sind noch keine Quartus-
 Timing- oder physische HDMI-Freigabe für den neuen Textmodus.
+Im vollständigen Logiksystem lief danach das 9.101-Wort-ROM
+über den echten C-HPS-Lader und Sektordienst: MOUNT, TYPE,
+RUN HELLO.ATX mit Ergebnis 42 sowie DIR. In 560.230 Hostprüfungen
+wurden auch die publizierten Zeichen und alle 3.604 Zellattribute
+geprüft; das Gastmedium blieb bytegenau unverändert.
 
 ![Native AtlasOS-Konsole: echtes Runtime-0.5-Bild nach DIR und RUN](figures/atlas-text-runtime05.svg)
 

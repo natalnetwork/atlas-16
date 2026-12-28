@@ -390,3 +390,14 @@ with frame-coherent double buffering avoids external DDR read load.
 Graphics and Writer may later use proportional fonts (FreeSans Regular
 initial preferred UI font). Existing selected physical profile not
 changed; text-specific ROM and runtime are opt-in.
+
+### M5-TEXT2 — opt-in aperture before changing the board HDMI mux
+
+Keep the canonical board address map and issued fit packages
+unchanged. Expose a compile-time-default-disabled CPU text port
+on the full logic top, rather than automatically changing video
+mode or introducing a new runtime physical DMA access. This
+permits native full-guest integration verification with the
+actual HPS ordered sector service and text RAM banks, while
+deferring the physical pixel PLL, pin assignment and timing
+qualification to a separately named candidate.

@@ -2435,3 +2435,30 @@ scrolling, DPR2 and fallback. Actual Chromium at 1920×1080 booted
 native AtlasOS and reported genuine fullscreen and 1708×960 canvas
 (2× pixel scale). Exact HTML 0.5.1 MOUNT/DIR/RUN API regression PASS;
 previous 0.5 remains exact and unchanged.
+
+M5-TEXT2 — full logic top / native OS / actual HPS sector / text plane
+- RED: full C/RTL text-profile fixture could not elaborate before
+  optional top aperture was implemented (missing TEXT854_MMIO).
+- GREEN: exhaustive complete 16-bit decoder and text-port selection,
+  exactly four addresses, no overlap, Classic/default-off and board
+  reset isolation; mode fixtures 220,179 / 220,173 / 220,179 checks.
+  Complete `Tools/test_hack_rtl.py` regression exit 0 (92 PASS lines).
+  Regenerated-map consistency initially detected the experimental
+  select inside the generated section; it was moved outside. Nine
+  canonical memory-map tests pass, generated declarations unchanged.
+- `Tools/test_ddr_full_host.py --native-text854`: actual full host
+  lifecycle, Avalon agent, protected native ROM load, real Hack CPU,
+  DDR guard with synthetic DDR, ordered sector transport, real text
+  MMIO + dual-clock text banks, simulated 74.25 MHz pixel clock.
+  Loaded 9,101 words; boot banner/prompt, MOUNT 6, TYPE LETTER.TXT 7,
+  RUN HELLO.ATX 19 and native result 42, DIR 16 at two columns,
+  correct cell text and all 3,604 final cell attributes, six sectors,
+  revoke and stale-session denial, unchanged image SHA256. C host:
+  560,230 checks, 502,925 reads, 30,494 writes; exit 0.
+  Existing timer startup unique-case warnings only, no test errors.
+  Default `Tools/test_ddr_full_host.py` PASS 80,250 checks, 78,674 reads,
+  1,414 writes, image unchanged. Functional 256-entry pagination and
+  exact HTML 0.5.1 DOM regression PASS. Integrated test observes real
+  front-bank words, not the physical RGB waveform; isolated raster
+  already exercised every output pixel in M5-TEXT1. No physical
+  PLL/SD/HDMI or real HPS memory accessed.

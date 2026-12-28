@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Real Atlas top + full profile + capability controller + guarded
 // synthetic native DDR model. No physical HPS memory.
-module tb_ddr_full_host_cosim;
+module tb_ddr_full_host_cosim #(parameter TEXT_PROFILE=0, FONT_FILE="atlas_text8x14.hex");
  reg clk=0;always #10 clk=~clk;
  reg port_rst=1;wire [4:0] host_addr;wire [31:0] host_wdata,host_rdata;wire host_write,host_read;
  reg [4:0] avs_addr=0;reg [31:0] avs_wdata=0;reg avs_read=0,avs_write=0;
@@ -13,12 +13,41 @@ module tb_ddr_full_host_cosim;
  atlas_ddr_full_profile profile(.*);
  atlas_ddr_host_control ctl(.clk(clk),.port_rst(port_reset_active),.clock_ready(1'b1),.host_addr(host_addr),.host_wdata(host_wdata),.host_write(host_write),.host_read(host_read),.core_rdata(host_core_rdata),.host_rdata(host_rdata),.core_write(core_write),.core_read(core_read),.guard_enabled(guard_enabled),.guard_quiescent(guard_quiescent),.guard_config_rejected(guard_config_rejected),.client_drained(client_drained),.hps_ready(hps_ready),.cfg_verified(cfg_verified),.enable_request(enable_request),.quiesce_request(quiesce_request),.client_hold(client_hold),.cfg_base_line(cfg_base_line));
  wire req_valid,req_write,req_ready,rsp_valid,rsp_error,rsp_last,rsp_ready;wire [25:0] req_addr;wire [15:0] req_wdata,rsp_data;wire [5:0] req_len;
- atlas16_top #(.USE_HPS_DDR(1),.PIXEL_PHASE_SHIFT(1),.HPS_BOOT_HALT(1)) dut(.CLOCK_50(clk),.KEY({1'b1,!client_hold}),.SW(4'b1),
+ wire text_sel,text_write,text_rst;wire [1:0] text_offset;
+ wire [15:0] text_wdata,text_rdata,observed_cell;
+ reg [31:0] op,index,data,result;
+ wire [3:0] text_status;
+ atlas16_top #(.USE_HPS_DDR(1),.PIXEL_PHASE_SHIFT(1),.HPS_BOOT_HALT(1),.TEXT854_MMIO(TEXT_PROFILE)) dut(
+  .TEXT854_MMIO_SELECT(text_sel),.TEXT854_MMIO_WRITE(text_write),.TEXT854_MMIO_OFFSET(text_offset),
+  .TEXT854_MMIO_WDATA(text_wdata),.TEXT854_MMIO_RST(text_rst),.TEXT854_MMIO_RDATA(text_rdata),.CLOCK_50(clk),.KEY({1'b1,!client_hold}),.SW(4'b1),
   .HDMI_TX_CLK(),.HDMI_TX_DE(),.HDMI_TX_HS(),.HDMI_TX_VS(),.HDMI_TX_D(),.GPIO_0_AUDIO(),.GPIO_1_UART_TX(),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),
   .SDRAM_A(),.SDRAM_DQ(),.SDRAM_BA(),.SDRAM_CAS_N(),.SDRAM_RAS_N(),.SDRAM_WE_N(),.SDRAM_CS_N(),.SDRAM_CKE(),.SDRAM_CLK(),.SDRAM_DQM(),
   .HPS_LW_ADDR(host_addr),.HPS_LW_WDATA(host_wdata),.HPS_LW_WRITE(core_write),.HPS_LW_READ(core_read),.HPS_LW_RDATA(core_rdata),
   .HPS_DDR_PORT_RST(port_reset_active),.HPS_DDR_CLIENT_DRAINED(client_drained),.HPS_DDR_REQ_VALID(req_valid),.HPS_DDR_REQ_WRITE(req_write),.HPS_DDR_REQ_READY(req_ready),
   .HPS_DDR_REQ_ADDR(req_addr),.HPS_DDR_REQ_WDATA(req_wdata),.HPS_DDR_REQ_LEN(req_len),.HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready));
+ // Real separate renderer, only in the opt-in profile. The production
+ // top's old HDMI signal remains unchanged; no board PLL is assumed.
+ generate if(TEXT_PROFILE)begin:text_plane
+  reg pixel_clk=0;always #6.7340067 pixel_clk=~pixel_clk;
+  reg [1:0] pixel_reset=2'b11;
+  always @(posedge pixel_clk or posedge text_rst)
+    if(text_rst)pixel_reset<=2'b11;else pixel_reset<={pixel_reset[0],1'b0};
+  wire start,put,commit,abort,ready,put_ready,pending,reject,front_valid,front_bank;
+  wire [15:0] stage_data;wire [11:0] count;
+  atlas_854_text_mmio mmio(.clk(clk),.rst(text_rst),.cpu_select(text_sel),.cpu_write(text_write),
+    .cpu_addr(text_offset),.cpu_wdata(text_wdata),.cpu_rdata(text_rdata),
+    .stage_start(start),.stage_put(put),.stage_commit(commit),.stage_abort(abort),.stage_data(stage_data),
+    .stage_ready(ready),.put_ready(put_ready),.pending(pending),.reject(reject),.stage_count(count));
+  atlas_854_text_mode #(.FONT_FILE(FONT_FILE)) plane(.sys_clk(clk),.sys_rst(text_rst),.pixel_clk(pixel_clk),.pixel_rst(pixel_reset[1]),
+    .stage_start(start),.stage_put(put),.stage_commit(commit),.stage_abort(abort),.stage_data(stage_data),
+    .stage_ready(ready),.put_ready(put_ready),.pending(pending),.reject(reject),.stage_count(count),
+    .front_valid(front_valid),.front_bank(front_bank),.hcount(),.vcount(),.source_x(),.source_y(),
+    .hs(),.vs(),.de(),.r(),.g(),.b());
+  assign observed_cell=front_valid && index<3604?(front_bank?plane.text1[index]:plane.text0[index]):16'hffff;
+  assign text_status={front_valid,reject,pending,ready};
+ end else begin:no_text_plane
+  assign text_rdata=16'hffff;assign observed_cell=16'hffff;assign text_status=0;
+ end endgenerate
  wire [26:0] av_address;wire [7:0] av_burstcount;wire av_read,av_write;wire [255:0] av_writedata;wire [31:0] av_byteenable;
  reg [255:0] av_readdata=0,delayed=0;reg av_readdatavalid=0,pending=0;integer cycles=0,native_writes=0,native_reads=0,checks=0,retired=0;
  wire av_waitrequest=(cycles%5==1);reg [15:0] words[0:8191];
@@ -42,7 +71,7 @@ module tb_ddr_full_host_cosim;
    end
   end
  end
- integer rc;reg [31:0] op,index,data,result;
+ integer rc;
  initial begin
   for(integer j=0;j<8192;j=j+1)words[j]=16'hf00d;
   for(integer j=0;j<16384;j=j+1)dut.ram_inst.ram[j]=16'hf00d;
@@ -62,6 +91,8 @@ module tb_ddr_full_host_cosim;
       3:begin ck(index<16384,"RAM observation bounds");result={16'b0,dut.ram_inst.ram[index]};end
       4:begin ck(index<8192,"framebuffer observation bounds");result={16'b0,words[index]};end
       5:begin ck(data<=100000,"bounded tick");repeat(data)tick();end
+      6:begin ck(TEXT_PROFILE&&index<3604,"text cell observation bounds");result={16'b0,observed_cell};end
+      7:begin ck(TEXT_PROFILE,"text status observation profile");result={28'b0,text_status};end
       default:$fatal(1,"invalid operation");
     endcase
     $display("R %08h",result);$fflush();rc=$fscanf(32'h80000000,"%h %h %h",op,index,data);

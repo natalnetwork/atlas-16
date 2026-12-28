@@ -545,3 +545,13 @@ experimental text MMIO into explicitly optional Hack+ top, qualify
 full actual C-HPS/CPU/sector/text RTL and frame display. Extend actual
 854 blitter/sprite/GUI geometry separately; physical 74.25MHz PLL,
 HDMI and full-board pin/timing acceptance still required.
+
+M5-TEXT2 optional full logic CPU text aperture and complete
+native C-HPS exchange / CPU / text-plane co-simulation pass.
+Next: separate fit-only 854-source/720p HDMI text profile with
+real 74.25 MHz vendor PLL and explicit lock/revocation, verified
+AVI infoframe/HDMI timing, complete pins and TimeQuest audit.
+If necessary keep the test profile explicitly Hack+ text-only,
+rather than pretending that existing Classic physical raster
+has the new clock. No change to already-issued fit packages.
+Then actual board and same-folder exchange acceptance.

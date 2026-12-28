@@ -295,3 +295,12 @@ binding uses existing HPS offsets 0x10..0x1A (writes only 0x14..0x18)
 with active ATD profile and new software ROM run epoch; keyboard word
 0x05 accepts allowed Hack keycodes with readback, guest KBD remains
 0x6000. Native MMIO physical launcher whitelist remains unchanged.
+
+M5-TEXT2 — experimental opt-in CPU text aperture (not allocated in
+the canonical production map). `atlas16_top.TEXT854_MMIO=1` in
+latched Hack+ only: 0x6080 W command (1 START, 2 COMMIT, 3 ABORT),
+0x6081 R status (bits 0 ready, 1 put-ready, 2 pending, 3 reject),
+0x6082 W cell word, 0x6083 R accepted count. Read CMD/DATA is zero,
+reserved status/count bits zero. Default parameter zero and Classic
+both isolate all four words. No host register or physical MMIO
+whitelist change. Text renderer and pixel clock are separate.

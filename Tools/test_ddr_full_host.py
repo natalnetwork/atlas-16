@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile,subprocess,argparse,sys,struct,hashlib
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');args=cli.parse_args();args.native_shell=args.native_shell or args.native_api
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('--native-shell',action='store_true');cli.add_argument('--native-api',action='store_true');cli.add_argument('--native-text854',action='store_true');args=cli.parse_args();args.native_api=args.native_api or args.native_text854;args.native_shell=args.native_shell or args.native_api
     hw=ROOT/'Hardware';tool=ROOT.parent/'toolchain/iverilog/usr';lib=tool/'lib/x86_64-linux-gnu/ivl'
     with tempfile.TemporaryDirectory() as d:
         d=Path(d)
@@ -14,7 +14,11 @@ def main():
         p=d/'profile.vvp';subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-s','tb_ddr_full_profile','-o',str(p),str(hw/'atlas_ddr_full_profile.sv'),str(hw/'tb_ddr_full_profile.sv')],check=True)
         subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(p)],check=True)
         exe=d/'rtl.vvp';sources=sorted(x for x in hw.glob('*.sv') if not x.name.startswith('tb_'))
-        subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012','-DATLAS_BEHAVIORAL_XSD_PHY','-I',str(hw),'-s','tb_ddr_full_host_cosim','-o',str(exe),*map(str,sources),str(hw/'hps_extended/atlas_hps_avalon_agent.sv'),str(hw/'tb_ddr_full_host_cosim.sv')],check=True)
+        text_args=[]
+        if args.native_text854:
+            exp=hw/'experimental';sources += [exp/n for n in ('atlas_854_scanout.sv','atlas_854_text_mode.sv','atlas_854_text_mmio.sv')]
+            text_args=['-Ptb_ddr_full_host_cosim.TEXT_PROFILE=1',f'-Ptb_ddr_full_host_cosim.FONT_FILE="{exp/"atlas_text8x14.hex"}"']
+        subprocess.run([str(tool/'bin/iverilog'),'-B',str(lib),'-g2012',*text_args,'-DATLAS_BEHAVIORAL_XSD_PHY' ,'-I',str(hw),'-s','tb_ddr_full_host_cosim','-o',str(exe),*map(str,sources),str(hw/'hps_extended/atlas_hps_avalon_agent.sv'),str(hw/'tb_ddr_full_host_cosim.sv')],check=True)
         rtl=subprocess.Popen([str(tool/'bin/vvp'),'-M',str(lib),str(exe)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
         sys.path.insert(0,str(ROOT/'Software/tools'))
         # Assemble using the repository assembler, not handwritten opcode guesses.
@@ -34,10 +38,11 @@ def main():
                 from atlas_python import compile_source
                 (folder/'HELLO.ATX').write_bytes(compile_source((ROOT/'Software/sdk/HELLO.py').read_text()))
             img=d/'native-exchange.img';snapshot_folder(folder,img)
-            build_boot(d/'native-rom',shell_run=True,api=args.native_api)
+            build_boot(d/'native-rom',shell_run=True,api=args.native_api,text854=args.native_text854)
             font=d/'font.hex';font.write_text(''.join(f'{w:04x}\n' for w in font_words()))
             command=[str(d/'test_ddr_full_guest_exchange'),str(d/'native-rom/atlas_boot.hex'),str(img),str(font)]
             if args.native_api:command.append('HELLO ATLAS16')
+            if args.native_text854:command.append('--text854')
         else:
             img=d/'exchange.img';command=[str(d/'test_ddr_full_host_cosim'),str(d/'guest.hex'),str(img)]
         digest=hashlib.sha256(img.read_bytes()).digest()

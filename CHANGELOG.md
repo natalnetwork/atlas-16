@@ -571,3 +571,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 
 ### Text Runtime 0.5.1
 - Browser fullscreen, integer physical pixel scaling and scrollable fallback for embedded previews. Same native guest ROM, actual Chromium fullscreen 2× verified.
+
+### M5-TEXT2 — native text aperture in full logic top
+- Default-off experimental four-word port, exact address/mode/reset isolation; exhaustive full decoder regression.
+- Actual guarded full C HPS service, native 9,101-word ROM, CPU, sector MMIO and real dual-clock text RAM co-simulation: MOUNT, TYPE, RUN compiled AtlasPython=42, DIR two entries in separate columns, safe revoke and unchanged read-only media.
+- System book adds precise register table and explains reset/read/write qualification; physical HDMI/PLL remains separate.

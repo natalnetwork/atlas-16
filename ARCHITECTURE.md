@@ -592,3 +592,17 @@ Native text shadow/terminal driver uses four provisional MMIO words,
 not integrated into production hardware map yet. New full functional
 OS text profile keeps old Classic/Hack+ ROMs untouched. GUI/graphics
 may use proportional fonts, separate from fixed text system font.
+
+### M5-TEXT2 — optional full-top text port
+
+The top exports an explicitly gated four-word CPU aperture to the
+separate experimental renderer. The mode latch and complete CPU word
+address participate in select; an existing retired, non-bank CPU
+MMIO strobe qualifies all writes. Default-off or reset deselects
+the port, zeroes output address/data and holds the external device
+in reset. Loader/reset/halt resets text publication metadata.
+The external pixel reset must assert together with that reset
+and release synchronously to its own clock. Existing physical HDMI
+mux, PLL and shipping legacy ROM/profile are unchanged. The logical
+co-simulation instantiates the actual text MMIO and raster with a
+separate 74.25 MHz simulated clock and no physical DDR.

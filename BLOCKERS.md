@@ -501,3 +501,8 @@ text MMIO and actual native full HPS/SD path, plus physical 854 logical
 → 720p PLL/CDC/HDMI fit and board test. Current Classic ROM remains the
 only accepted isolated physical AtlasOS console; do not program
 experimental text raster from simulation proof alone.
+
+M5-TEXT2: logical full native text path passes. Still need physical
+74.25 MHz clock generation, qualification, safe reset and HDMI
+configuration/mux, actual pin/TimeQuest audit and full-board test.
+No expanded physical launcher or HPS raw-memory access authorization.

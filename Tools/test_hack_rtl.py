@@ -248,6 +248,8 @@ def main():
             if tb == "tb_atlas_mode":
                 run_checked(compiler + ["-g2005-sv","-s",tb,"-Ptb_atlas_mode.PIXEL_PHASE_SHIFT=1","-o",image] + sources)
                 run_checked(simulator + [image])
+                run_checked(compiler + ["-g2005-sv","-s",tb,"-Ptb_atlas_mode.TEXT_PROFILE=1","-o",image] + sources)
+                run_checked(simulator + [image])
             if tb == "tb_atlas_uart":
                 run_checked(compiler + ["-g2005-sv","-s",tb,"-Ptb_atlas_uart.BIT_CYCLES=434","-o",image] + sources)
                 run_checked(simulator + [image])

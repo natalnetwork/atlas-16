@@ -7,6 +7,7 @@
 #include <string.h>
 #include "../Software/tools/atlas_ddr_exchange.h"
 static unsigned checks,reads,writes,sectors;
+static bool text854;
 #define CHECK(x) do{++checks;if(!(x)){fprintf(stderr,"FAIL native exchange line %d: %s\n",__LINE__,#x);exit(1);}}while(0)
 static uint32_t tx(unsigned op,unsigned index,uint32_t value){
     printf("%x %x %x\n",op,index,value);fflush(stdout);
@@ -27,15 +28,29 @@ static void key(atlas_ddr_exchange *e,unsigned code){
     uint16_t before=ram(24);
     CHECK(atlas_ddr_exchange_key(e,code)==0);
     unsigned i=0;
-    for(;i<50;++i){
+    unsigned limit=text854?250:50;
+    for(;i<limit;++i){
         pump(e,500);
         if(ram(156)!=(uint16_t)before&&ram(146)==0&&ram(147)!=1)break;
     }
-    CHECK(i<50);
+    CHECK(i<limit);
     pump(e,1200);
     CHECK(atlas_ddr_exchange_key(e,0)==0);
-    for(i=0;i<50&&ram(23)!=0;++i)pump(e,500);
-    CHECK(i<50);
+    for(i=0;i<limit&&ram(23)!=0;++i)pump(e,500);
+    CHECK(i<limit);
+}
+static void published(atlas_ddr_exchange *e){
+    for(unsigned i=0;i<300;++i){
+        unsigned st=tx(7,0,0);
+        CHECK(!(st&4));
+        if(st==9&&ram(13619)==0&&ram(13609)==0)return;
+        if(e)pump(e,10000);else tick(10000);
+    }
+    CHECK(false);
+}
+static void cell_text(unsigned row,unsigned col,const char *s){
+    CHECK(row<34&&col+strlen(s)<=106);
+    for(unsigned i=0;s[i];++i)CHECK(tx(6,row*106+col+i,0)==(0x1e00u|(unsigned char)s[i]));
 }
 static void command(atlas_ddr_exchange *e,const char *s,unsigned count,unsigned outcome){
     for(const char *p=s;*p;++p)key(e,(unsigned char)*p);
@@ -46,6 +61,7 @@ static void command(atlas_ddr_exchange *e,const char *s,unsigned count,unsigned 
         if(ram(155)==1&&ram(187)==count&&ram(146)==0&&ram(147)!=1)break;
     }
     CHECK(i<3000);CHECK(ram(188)==outcome);CHECK(ram(157)==0&&ram(158)==0);
+    if(text854)published(e);
     fprintf(stderr,"native command %s: result %u, completed sectors %u\n",s,outcome,sectors);
 }
 static void text(unsigned row,unsigned col,const char *s,const uint16_t *font){
@@ -55,12 +71,13 @@ static void text(unsigned row,unsigned col,const char *s,const uint16_t *font){
     }
 }
 int main(int argc,char **argv){
-    CHECK(argc==4||argc==5);
-    const char *program_text=argc==5?argv[4]:"PC EXCHANGE DEMO";
+    CHECK(argc==4||argc==5||argc==6);
+    text854=argc==6&&strcmp(argv[5],"--text854")==0;CHECK(argc!=6||text854);
+    const char *program_text=argc>=5?argv[4]:"PC EXCHANGE DEMO";
     static uint16_t rom[32768],font[768];unsigned n=0,v;
     FILE *f=fopen(argv[1],"r");CHECK(f);
     while(fscanf(f,"%x",&v)==1){CHECK(n<32768&&v<=65535);rom[n++]=(uint16_t)v;}
-    CHECK(feof(f)&&fclose(f)==0&&n>10000);
+    CHECK(feof(f)&&fclose(f)==0&&(text854?n>9000:n>10000));
     f=fopen(argv[3],"r");CHECK(f);
     for(unsigned j=0;j<768;j++){CHECK(fscanf(f,"%x",&v)==1&&v<=65535);font[j]=(uint16_t)v;}
     CHECK(fclose(f)==0);
@@ -76,11 +93,16 @@ int main(int argc,char **argv){
     for(;i<1000&&ram(155)!=1;++i)tick(1000);
     CHECK(i<1000&&ram(16)==0x1601&&ram(20)==2);
     CHECK(atlas_ddr_exchange_arm(&e,&g,argv[2],0x7e1420u)==ATLAS_SERVICE_ARMED);
-    text(0,0,"ATLAS> ",font);
-    command(&e,"MOUNT",1,6);CHECK(ram(189)==1&&ram(245)==2);text(1,0,"MOUNT OK",font);
-    command(&e,"TYPE LETTER.TXT",2,7);text(3,0,"WINDOWS AND LINUX SAY HELLO",font);
+    if(text854){published(&e);cell_text(0,0,"ATLAS16");cell_text(1,0,"ATLAS> ");}else text(0,0,"ATLAS> ",font);
+    command(&e,"MOUNT",1,6);CHECK(ram(189)==1&&ram(245)==2);if(text854)cell_text(2,0,"MOUNT OK");else text(1,0,"MOUNT OK",font);
+    command(&e,"TYPE LETTER.TXT",2,7);if(text854)cell_text(4,0,"WINDOWS AND LINUX SAY HELLO");else text(3,0,"WINDOWS AND LINUX SAY HELLO",font);
     command(&e,"RUN HELLO.ATX",3,19);CHECK(ram(9217)==1&&ram(9218)==42);
-    text(6,0,program_text,font);text(8,0,"RUN OK 0x002A",font);
+    if(text854){
+        cell_text(7,0,program_text);cell_text(9,0,"RUN OK 0x002A");
+        command(&e,"DIR",4,16);CHECK(ram(246)==2);
+        cell_text(0,0,"HELLO.ATX");cell_text(0,26,"LETTER.TXT");cell_text(1,0,"ATLAS> ");
+        for(unsigned j=0;j<3604;++j){unsigned c=tx(6,j,0);CHECK((c&0xff00)==0x1e00&&(c&0xff)>=32);}
+    }else{text(6,0,program_text,font);text(8,0,"RUN OK 0x002A",font);}
     CHECK(sectors==6);
     CHECK(atlas_ddr_full_revoke(&g,50)==ATLAS_DDR_OK&&!g.reservation_required);
     unsigned old=writes;

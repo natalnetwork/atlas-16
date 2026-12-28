@@ -26,7 +26,7 @@
 // Lizenz: MIT
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
-module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0) (
+module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0, TEXT854_MMIO=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -94,7 +94,13 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // system-clock event; default legacy profiles never consume the input.
     output logic [15:0] AUDIO_PCM_LEFT,AUDIO_PCM_RIGHT,
     output logic AUDIO_PCM_ENABLE,
-    input logic HDMI_AUDIO_FAULT_EVENT
+    input logic HDMI_AUDIO_FAULT_EVENT,
+    // Optional experimental native 854 text aperture, separate clocked
+    // renderer. Not connected in released physical profiles.
+    output logic TEXT854_MMIO_SELECT,TEXT854_MMIO_WRITE,TEXT854_MMIO_RST,
+    output logic [1:0] TEXT854_MMIO_OFFSET,
+    output logic [15:0] TEXT854_MMIO_WDATA,
+    input logic [15:0] TEXT854_MMIO_RDATA
 );
     // =========================================================================
     // Globale Signale
@@ -431,6 +437,13 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     assign sel_bank_window = hack_plus && ((cpu_mem_addr >= 16'h7000) && (cpu_mem_addr <= 16'h7FFF));
     // END GENERATED CPU DECODER
 
+    assign TEXT854_MMIO_RST = !TEXT854_MMIO || cpu_rst_combined || ext_rst;
+    assign TEXT854_MMIO_SELECT = !TEXT854_MMIO_RST &&
+        cpu_mem_addr >= 16'h6080 && cpu_mem_addr <= 16'h6083;
+    assign TEXT854_MMIO_WRITE = TEXT854_MMIO_SELECT && per_write;
+    assign TEXT854_MMIO_OFFSET = TEXT854_MMIO_SELECT ? cpu_mem_addr[1:0] : 2'b0;
+    assign TEXT854_MMIO_WDATA = TEXT854_MMIO_SELECT ? cpu_mem_out : 16'b0;
+
     // =========================================================================
     // VGA-Konfigurationsregister
     // =========================================================================
@@ -755,6 +768,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         if (sel_timer)   per_rd_mux = tmr_rd;
         if (sel_irq)     per_rd_mux = irq_rd;
         if (sel_storage) per_rd_mux = storage_rd;
+        if (TEXT854_MMIO_SELECT) per_rd_mux = TEXT854_MMIO_RDATA;
         if (sel_sound)   per_rd_mux = snd_rd;
         if (sel_blitter) per_rd_mux = blit_rd;
         // Maus-Register (read-only für CPU)

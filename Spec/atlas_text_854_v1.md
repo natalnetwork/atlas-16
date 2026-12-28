@@ -21,7 +21,7 @@ Use two independent synchronous character-RAM banks (3,604 × 16 each)
 and one 4,096 × 8 synchronous glyph ROM. Firmware supplies a complete
 back-bank frame in exact sequential order, then commits. No pixel
 read/write collision: publication toggles a bank ownership bit, held
-until synchronized acknowledgment at vertical blank. The system cannot
+until synchronized acknowledgment at the next frame boundary. The system cannot
 write while commit is pending; only the bank not displayed can be
 modified. Incomplete commit, out-of-order/extra operation or conflicting
 commands are rejected without publishing partial content. A full new
@@ -41,8 +41,10 @@ profile need physical validation; no previous ROM/bitstream changes.
 
 ## Native software driver and candidate aperture
 
-Experimental test aperture 0x6080..0x6083 (CPU word addresses), not yet
-in the canonical production top/map:
+Experimental aperture 0x6080..0x6083 (CPU word addresses). The
+full logic top optionally exports it with `TEXT854_MMIO=1`; the
+canonical production map and issued board profiles are unchanged.
+Default-off and Classic isolate all four addresses:
 
 | Offset | Access | Meaning |
 |---|---|---|
@@ -67,6 +69,17 @@ and shell-run). Native DIR pages contain up to 112 names, four 26-column
 fields, 28 rows; MORE resumes the validated directory cache. The
 experimental functional browser device models explicit frame commit,
 not real timing. The previous physical ROMs and legacy browser runtimes
-are unmodified. Later integrate the aperture and pixel path into an
-explicit new 854 Hack+ hardware profile; no board pin/PLL/bitstream
-is implied by the isolated RTL or native driver test.
+are unmodified. The optional full logic top exposes SELECT, WRITE,
+RST, OFFSET, WDATA and RDATA. RST is asserted when disabled, in
+Classic, during system reset, CPU reset/halt or ROM loading.
+The address must exactly match all 16 bits; WRITE is additionally
+qualified by the existing non-bank CPU write strobe. The outgoing
+offset/data are zero while unselected. The external text device
+must share reset assertion and qualify release in its own pixel
+domain. The logical full-top C-HPS fixture connects the actual
+text MMIO and raster with a separate simulated 74.25 MHz clock,
+and observes published text words read-only. This does not route
+the new output to physical HDMI or imply board pin/PLL/bitstream
+acceptance. Reproduce with `python3 Tools/test_ddr_full_host.py --native-text854`.
+A separately named physical 854 Hack+ profile must qualify that
+clock and output path.
