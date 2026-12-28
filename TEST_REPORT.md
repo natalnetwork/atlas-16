@@ -3470,3 +3470,16 @@ Unmodified actual ordinary dual-clock frontend regression passed
 synthesis preserved four synchronous packet memories and exact
 control synchronizer chains. Existing Icarus constant-select
 sensitivity warnings in rx_plan unchanged.
+
+M6n2d6b `Tools/test_ne2000_supervised_frontend.py --mutations --yosys yosys`
+Icarus 12.0 / Yosys 0.23: 126,783 behavioral comparisons,
+24,986 ordinary ops, 34 administrative ops, 1,585 keyed
+verdicts, 1,514 real immutable TX bytes, one RX/FCS frame,
+one full 16 KiB SRAM scan. 305,833 extra wire correspondence
+samples. Eight binding faults rejected (six by correspondence,
+two by actual loss mask). Synthesis: no undriven signals,
+SCCs or latches, exact control synchronizers, four synchronous
+packet memories. Existing rx_plan Icarus sensitivity warning
+unchanged. Isolated supervisor regression: 344 checks,
+fourteen mutations rejected; generic synthesis also clean.
+Actual admin CDC, physical HPS and peer evidence still open.

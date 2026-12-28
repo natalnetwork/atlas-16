@@ -813,3 +813,10 @@ and tested. Next M6n2d6b bind supervisor to actual dual-clock
 NE2000 frontend, test normal stop/resume and loss with actual
 retained ticket, then independent admin CDC and external
 peer-reset proof/physical adapter. No physical operations.
+
+M6n2d6b bound and exercised actual supervisor + ordinary NIC
+CDC. Next M6n2d6c: independently clocked administrative command
+and reply transport, surviving ordinary loss, with explicit
+fresh epoch discovery/response semantics. Trusted peer-loss and
+reset evidence source, target-specific timing and actual adapter
+remain separate prerequisites; no live board/network action.

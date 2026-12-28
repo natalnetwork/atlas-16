@@ -933,3 +933,11 @@ One command/reply slot keyed by epoch and full-width command ID;
 loss and explicit reset/revoke invalidate administrative epoch.
 Separate trusted peer proof and exact ticket abort gate recovery.
 See `Spec/atlas_ne2000_supervisor_v1.md`. No HPS/guest address.
+
+M6n2d6b `atlas_ne2000_supervised_frontend` composes actual
+ordinary two-clock NIC with the local administrative endpoint.
+No raw privileged inputs in the ordinary port. Actual drain,
+session, ticket, acceptance and ready feed back directly to
+the supervisor. Its one-slot administrative reply survives
+ordinary transport reset; actual TX ownership persists too.
+See `Spec/atlas_ne2000_supervised_frontend_v1.md`.

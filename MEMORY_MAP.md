@@ -478,3 +478,7 @@ M6n2d6a isolated supervisor is a NIC-clock control interface,
 not an ordinary envelope opcode or guest MMIO region. No
 physical HPS address allocated; independent transport and
 trusted authority must be designed and verified first.
+
+M6n2d6b optional supervised frontend uses only local NIC-clock
+control ports at this stage. No HPS register address, new guest
+port or privilege mapping is established.

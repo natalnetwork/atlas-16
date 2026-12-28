@@ -675,3 +675,10 @@ requests, invalidation epochs reject stale queued commands,
 and epoch overflow locks out rather than wrapping. Registered
 revoke/reset avoids feedback through actual active/drained;
 true peer reset is an external trusted input, not inferred.
+
+M6n2d6b: isolate all raw privileged controls inside the optional
+supervised wrapper. The actual NIC provides acceptance, drain,
+pending ticket, session and ready instead of synthesizing
+predictive values in the wrapper. Distinguish the immutable
+administrative reply from live epoch/status even across loss.
+Only coordinated system reset clears both independent owners.

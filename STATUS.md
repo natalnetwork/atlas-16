@@ -1961,3 +1961,11 @@ revoke/reset, independently qualified peer proof, exact retained
 ticket abort, fresh OPEN and explicit RUN. 344 controlled-endpoint
 checks, 14 deliberate defects rejected; generic synthesis clean.
 No actual NIC binding or physical HPS adapter yet.
+
+M6n2d6b actual optional supervised NE2000: separate trusted
+NIC-clock administrative endpoint bound to real dual-clock
+ordinary frontend. Held admin STATUS survives ordinary loss,
+actual pending TX ticket requires fresh peer evidence and
+exact abort, and normal stop/revoke waits for aggregate drain.
+Separate asynchronous admin transport and physical HPS/ETH0
+still open.

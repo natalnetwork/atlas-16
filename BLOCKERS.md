@@ -726,3 +726,10 @@ M6n2d6a trusted NIC-clock control endpoint is isolated only.
 Actual dual-clock binding, true peer-reset source, independent
 admin CDC (not reset by ordinary transport loss), HPS adapter
 and physical timing/ETH0 acceptance remain open.
+
+M6n2d6b actual optional supervisor/NIC binding tested offline.
+Independent privileged admin CDC with complete bundles,
+safe epoch discovery, genuine peer-reset source, real HPS
+adapter and updated crossing/Quartus timing inventory still
+required. Existing ordinary CDC candidate was not for this
+composed hierarchy; do not apply it blindly.
