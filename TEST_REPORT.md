@@ -4303,3 +4303,25 @@ reproduced as build prerequisite. SDK0.13 archive 126 byte-checked
 members SHA256 2c22612fb8d3ef849a175a3c536803e210f899006b86fdfb692881603c6d330e;
 280-page systembook, 106 rendered diagrams and 15-page BASIC manual.
 Physical FPGA, SD and printer not exercised.
+
+M10-ROMBANK4 logical full-top probe: 624548 checks, 33606 retires,
+2 genuine native timer IRQ entries/returns, 7 selector attempts.
+Held loading, exact per-retire fetch across 3 pages, selector readback,
+late echo mismatch, early release, live load rejection, legacy ROM
+command isolation, noncommon IRQ trap, overlay-origin selector trap,
+held recovery, Classic hold verified. Default Verilator full top
+boot-hold 11 checks; IRQ 1005 checks / 3 entries and returns passed.
+Physical memory-map validation 9 tests, full and native/wide project
+static electrical/source/timing intent tests passed; QSF adds only
+definition of existing overlay module to source list. No Quartus STA
+or board access. Exact native text guest harness passed as below.
+
+M10-ROMBANK4 exact SDK0.13 guest on logical full top with guarded
+synthetic DDR, native 720p renderer and ordered read-only host sector
+mailbox passed: 29465163 checks, 9333059 actual retirements, 79
+selector writes, 332 common timer IRQs, 31 sectors, 315249 DDR reads/
+10269 writes. Verified all 2003 AFN1 words; array return 55, string
+return 7, bounds/undefined 10/4 and zero published outputs; cache and
+font unchanged, monitor forward fixup exact. Separate invalid profile
+selector collision test: 45 checks, never retires. Actual physical
+transport/GUI integration, Quartus fit and timing remain open.

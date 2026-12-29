@@ -2548,3 +2548,16 @@ retires). Actual native files, old guest UI, monitor, font errors,
 invalid config, copy/sidecar 64-line output passed. SDK0.13 archive
 126 byte-checked members, 15-page BASIC manual, 280-page technical
 book. PC-only preview, no hardware programming or physical writes.
+
+M10-ROMBANK4: optional logical atlas16_top overlay fetch, explicit
+held loader and retirement selector, common-only IRQ and fault trap.
+Actual full top linked 3-page probe passed 624548 checks, 33606 retires,
+2 real IRQ returns, 7 selector attempts; default flat boot hold and
+IRQ regressions pass. Canonical physical HPS/MMIO mapping not assigned,
+production default flat; no FPGA fit or board claim.
+
+M10-ROMBANK4 exact SDK0.13 native TEXT logical guest passed:
+29465163 checks, 9333059 retires, 79 bank selector writes, 332 IRQs,
+31 sectors, 315249 guarded DDR reads and 10269 writes. Native boot,
+MOUNT, exact font, integer arrays/strings, atomic failures and monitor
+fixup on actual core/overlay/720p renderer; no physical access.

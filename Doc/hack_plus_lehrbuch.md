@@ -13075,3 +13075,69 @@ Hack-CPU mit RTL-Overlay bestanden 467 BASIC-Programme mit
 Im tatsächlichen Chromium wurden die direkte BASIC-Ausführung
 in TEXT/GUI, Fehler, Abbruch, unveränderter Editor und unverändertes
 Abbild geprüft. Der technische Stand ist noch keine DE10-Nano-Freigabe.
+
+### Logische Integration des bankgeschalteten ROM in den Atlas-16-Top
+
+Die bereits isoliert geprüfte Instruktionsbank wurde nun auch in
+`atlas16_top.sv` als ausdrückliche Entwicklungsoption integriert.
+Der Standardaufbau verwendet weiterhin das unveränderte flache
+ROM und den bisherigen HPS-Lader. Die optionale Variante erhält
+ihre Ladebefehle nur über separate logische Testsignale im
+Systemtakt; daraus sind weder reale Avalon-Adressen noch neue
+FPGA-Pins abgeleitet worden.
+
+```mermaid
+flowchart TD
+    HOST["Logischer Loader: HALT, WRITE, VERIFY"] --> STORE["Instruktionsspeicher"]
+    STORE --> CPU["Hack+ CPU"]
+    CPU --> SEL["Geprüfter Bankselektor"]
+    SEL --> STORE
+    IRQ["IRQ-Controller"] --> CHECK["Vektor im gemeinsamen ROM?"]
+    CHECK -->|Ja| CPU
+    CHECK -->|Nein| TRAP["CPU-Halt"]
+```
+
+Der Loader hält die CPU, schreibt die vollständige Abbildung und
+liest jedes Wort zur Kontrolle zurück. Erst die erfolgreiche
+Verifikation erlaubt COMMIT und späteren Betriebsstart.
+Ein vorzeitiges Freigeben oder ein falsches letztes Echowort
+verhindert die Veröffentlichung. Ein unbeabsichtigter alter
+ROM-Ladebefehl aus der flachen HPS-Schnittstelle kann den
+neuen Speicher nicht überschreiben.
+
+Der Bankselektor ist kein gewöhnliches RAM-Register: ein Wechsel
+ist nur beim Abschluss einer Instruktion aus dem gemeinsamen
+ROM und außerhalb einer gespeicherten Interruptbehandlung
+erlaubt. Da die IRQ-Routine immer aus der gemeinsamen Bank
+ausgeführt werden muss, darf ihr Vektor nicht auf das variable
+Instruktionsfenster zeigen. Ein unzulässiger Zugriff oder
+IRQ-Vektor führt im experimentellen Top zu einem Halt. Erst der
+vertrauenswürdige Host kann die CPU erneut halten und neu starten.
+
+Der tatsächliche logische Gesamt-Top im Simulator bestand
+624.548 Prüfungen, darunter das Schreiben und Verifizieren
+aller drei Bankbereiche, 33.606 Instruktionsabschlüsse, zwei
+echte Timer-Interrupts mit Rückkehr in dieselbe Bank und
+die Abweisung unzulässiger Zugriffe. Auch der alte
+flache Boot-Halt und die ursprüngliche IRQ-Top-Prüfung liefen
+weiterhin erfolgreich. Die ursprünglichen Pin- und Timing-
+Definitionen bleiben unverändert. Damit ist die Verdrahtung
+funktional nachgewiesen; erst die noch ausstehende HPS-
+Anbindung und der reale Quartus-Fit bestimmen die tatsächliche
+Implementierbarkeit des neuen Instruktionsspeichers im FPGA.
+
+Der unveränderte dreibankige SDK0.13-Gast wurde anschließend auch
+auf dem logischen Gesamt-Top gestartet. Das Testmodell enthält den
+tatsächlichen nativen 720p-Renderer, den geschützten DDR-Controller
+mit synthetischem Speicher und die bestehende HPS-Sektor-Mailbox
+für schreibgeschützte Abbilddateien. Es prüfte 29.465.163
+Bedingungen, darunter 9.333.059 tatsächlich abgeschlossene
+Instruktionen, 79 Bankselektorzugriffe, 332 Timer-Interrupts,
+31 Sektoren und alle 2.003 Wörter der geladenen AFN1-Schrift.
+ARRAY.BAS lieferte 55, STRINGS.BAS 7, die Fehlerbeispiele
+meldeten 10 und 4 ohne vorher gepufferte Ausgabe. Der Monitor
+löste eine Vorwärtsreferenz korrekt auf. Damit ist der native
+Text- und BASIC-Pfad auch auf dem zugehörigen vollständigen
+logischen RTL-Aufbau belegt. Grafik-/Audio-Lasttests der neuen
+ROM-Variante und die tatsächliche physische Abnahme stehen
+weiterhin aus.

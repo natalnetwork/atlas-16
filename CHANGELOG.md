@@ -987,3 +987,8 @@ Added native bounded zero-based arrays, immutable A$ string variables
 and LEN, editable native LEN syntax highlighting, direct BASIC test
 from the actual editor in a second isolated guest, no export/remount
 needed. 15-page programming manual and updated 280-page systembook.
+
+### M10-ROMBANK4 experimental
+Opt-in instruction overlay wired to logical full top, held loader,
+retirement selector, common IRQ and trusted recovery trap. Legacy
+flat default and physical pins unchanged.

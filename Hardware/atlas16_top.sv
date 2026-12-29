@@ -27,7 +27,8 @@
 // HDL:    SystemVerilog IEEE 1800-2005
 // =============================================================================
 module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0, TEXT854_MMIO=0, DISPLAY720_MMIO=0, NATIVE_720P=0, NATIVE_POINTER_MMIO=0, NATIVE_CURSOR_MMIO=0,
-    parameter NATIVE_FONT_FILE="atlas_native12x21.hex",parameter integer NATIVE_LITERAL_FONT=0) (
+    parameter NATIVE_FONT_FILE="atlas_native12x21.hex",parameter integer NATIVE_LITERAL_FONT=0,
+    parameter integer INSTRUCTION_OVERLAY=0, parameter logic [15:0] OVERLAY_SELECTOR_FIXTURE=16'h64a0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -110,7 +111,19 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     output logic DISPLAY720_MMIO_SELECT,DISPLAY720_MMIO_WRITE,DISPLAY720_MMIO_RST,
     output logic DISPLAY720_MMIO_OFFSET,
     output logic [15:0] DISPLAY720_MMIO_WDATA,
-    input logic [15:0] DISPLAY720_MMIO_RDATA
+    input logic [15:0] DISPLAY720_MMIO_RDATA,
+    // Opt-in logical instruction-store loader, SYSTEM CLOCK domain only.
+    // These are not physical pins or allocated HPS/Avalon registers.
+    // Default build ignores drives and exposes no selector.
+    input logic OVERLAY_HOST_HOLD,
+    input logic [4:0] OVERLAY_LOAD_CMD,
+    input logic [2:0] OVERLAY_LOAD_PAGES,
+    input logic [15:0] OVERLAY_LOAD_ADDR,OVERLAY_LOAD_DATA,
+    output logic OVERLAY_IMAGE_READY,OVERLAY_CPU_BLOCKED,OVERLAY_LOAD_ACTIVE,OVERLAY_VERIFY_PENDING,OVERLAY_LOADER_FAULT,
+    output logic [15:0] OVERLAY_WRITTEN_WORDS,OVERLAY_VERIFIED_WORDS,
+    output logic [2:0] OVERLAY_PUBLISHED_PAGES,
+    output logic [1:0] OVERLAY_SELECTED_PAGE,
+    output logic OVERLAY_SELECTOR_FAULT,OVERLAY_IRQ_FAULT,OVERLAY_TRAP
 );
     // =========================================================================
     // Globale Signale
@@ -178,7 +191,10 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic        cpu_hold, cpu_instruction_valid, cpu_read_intent, cpu_write_intent, cpu_retire;
     logic        bank_owned, bank_fault;
     logic [15:0] bank_read_data, local_read_data;
-    assign cpu_mem_in = bank_owned ? bank_read_data : local_read_data;
+    logic overlay_selector_access;
+    logic [15:0] overlay_selector_rdata;
+    assign cpu_mem_in = bank_owned ? bank_read_data :
+                        overlay_selector_access ? overlay_selector_rdata : local_read_data;
 
     // =========================================================================
     // HPS Mailbox → CPU Reset/Halt + Eingabegeräte
@@ -196,12 +212,13 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [15:0] hps_mouse_x, hps_mouse_y, hps_mouse_btn,hps_mouse_meta;
     logic [15:0] hps_pad_btn, hps_pad_left, hps_pad_right, hps_pad_trg;
 
-    assign cpu_rst_combined = rst | hps_cpu_rst | hps_cpu_halt | hps_rom_wr_en;
+    assign cpu_rst_combined = rst | hps_cpu_rst | hps_cpu_halt |
+        (INSTRUCTION_OVERLAY ? OVERLAY_CPU_BLOCKED : hps_rom_wr_en);
 
     // =========================================================================
     // Hack-CPU instanziieren
     // =========================================================================
-    logic irq_valid,cpu_irq_accept,cpu_irq_return_request,cpu_irq_return_commit,cpu_irq_context_valid,irq_in_service;
+    logic irq_valid,irq_raw_valid,cpu_irq_accept,cpu_irq_return_request,cpu_irq_return_commit,cpu_irq_context_valid,irq_in_service;
     logic [2:0] irq_source,irq_active_source;
     logic [14:0] irq_vector;
     logic [15:0] irq_rd;
@@ -415,14 +432,61 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // =========================================================================
     // Instruction ROM instanziieren
     // =========================================================================
+    logic [15:0] legacy_instruction;
+    // Keep the existing instance and default hierarchy unchanged. In the
+    // opt-in profile its output and write enable are disconnected.
     hack_rom rom_inst (
         .clk         (clk),
         .pc          (cpu_pc),
-        .instruction (cpu_instruction),
+        .instruction (legacy_instruction),
         .wr_addr     (hps_rom_addr),
         .wr_data     (hps_rom_data),
-        .wr_en       (hps_rom_wr_en)
+        .wr_en       (hps_rom_wr_en && !INSTRUCTION_OVERLAY)
     );
+    generate if(INSTRUCTION_OVERLAY)begin:instruction_overlay_candidate
+        // This address remains a linker fixture; never bind it to a new
+        // physical MMIO aperture without separate review. An invalid
+        // parameter or Classic selection holds the CPU fail-closed.
+        localparam bit FIXTURE_VALID=OVERLAY_SELECTOR_FIXTURE>=16'h6487 &&
+                                    OVERLAY_SELECTOR_FIXTURE<16'h7000;
+        wire store_blocked,irq_forward;
+        wire external_cpu_reset=rst||hps_cpu_rst||hps_cpu_halt;
+        wire store_hold=OVERLAY_HOST_HOLD&&hack_plus&&FIXTURE_VALID;
+        assign overlay_selector_access=hack_plus&&FIXTURE_VALID&&
+                                      cpu_mem_addr==OVERLAY_SELECTOR_FIXTURE;
+        assign OVERLAY_CPU_BLOCKED=store_blocked||external_cpu_reset||
+                                    !hack_plus||!FIXTURE_VALID||OVERLAY_TRAP;
+        assign irq_valid=irq_forward&&!OVERLAY_TRAP;
+        // A bad selector or noncommon IRQ vector stops the processor. The
+        // trap survives the resulting CPU reset and is cleared by trusted
+        // board/host reset or an explicit held recovery, not by guest code.
+        always_ff @(posedge clk)begin
+            if(rst||OVERLAY_HOST_HOLD||hps_cpu_rst||hps_cpu_halt)OVERLAY_TRAP<=0;
+            else if(OVERLAY_SELECTOR_FAULT||OVERLAY_IRQ_FAULT)OVERLAY_TRAP<=1;
+        end
+        atlas_instruction_overlay store(
+            .clk(clk),.rst(rst),.cpu_reset(external_cpu_reset),.hack_plus(hack_plus&&FIXTURE_VALID),
+            .host_hold(store_hold),.load_cmd(OVERLAY_LOAD_CMD),.load_pages(OVERLAY_LOAD_PAGES),
+            .load_addr(OVERLAY_LOAD_ADDR),.load_data(OVERLAY_LOAD_DATA),.image_ready(OVERLAY_IMAGE_READY),
+            .cpu_blocked(store_blocked),.load_active(OVERLAY_LOAD_ACTIVE),.verify_pending(OVERLAY_VERIFY_PENDING),
+            .loader_fault(OVERLAY_LOADER_FAULT),.written_words(OVERLAY_WRITTEN_WORDS),
+            .verified_words(OVERLAY_VERIFIED_WORDS),.published_pages(OVERLAY_PUBLISHED_PAGES),
+            .pc(cpu_pc),.instruction(cpu_instruction),
+            .selector_write(cpu_mem_write&&cpu_retire&&overlay_selector_access&&!bank_owned),
+            .selector_wdata(cpu_mem_out),.selector_rdata(overlay_selector_rdata),.selected_page(OVERLAY_SELECTED_PAGE),
+            .selector_fault(OVERLAY_SELECTOR_FAULT),.irq_context_valid(cpu_irq_context_valid),
+            .irq_request(irq_raw_valid),.irq_vector(irq_vector),.irq_forward(irq_forward),.irq_fault(OVERLAY_IRQ_FAULT));
+    end else begin:instruction_flat_default
+        assign cpu_instruction=legacy_instruction;
+        assign irq_valid=irq_raw_valid;
+        assign overlay_selector_access=0;assign overlay_selector_rdata=0;
+        assign OVERLAY_IMAGE_READY=0;assign OVERLAY_CPU_BLOCKED=0;
+        assign OVERLAY_LOAD_ACTIVE=0;assign OVERLAY_VERIFY_PENDING=0;assign OVERLAY_LOADER_FAULT=0;
+        assign OVERLAY_WRITTEN_WORDS=0;assign OVERLAY_VERIFIED_WORDS=0;
+        assign OVERLAY_PUBLISHED_PAGES=0;assign OVERLAY_SELECTED_PAGE=0;
+        assign OVERLAY_SELECTOR_FAULT=0;assign OVERLAY_IRQ_FAULT=0;assign OVERLAY_TRAP=0;
+    end endgenerate
+
 
     // =========================================================================
     // Peripherie-Decoder (Memory-Mapped IO)
@@ -847,7 +911,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .source_events({snd_midi_irq,uart_irq,blit_done_irq,blit_error_irq,vblank_irq,timer_irq,snd_refill_irq,(snd_fault_irq|hdmi_audio_irq)}),
         .mmio_write(per_write&&sel_irq),.mmio_offset(cpu_mem_addr[3:0]),
         .mmio_wdata(cpu_mem_out),.mmio_rdata(irq_rd),
-        .irq_valid(irq_valid),.irq_source(irq_source),.irq_vector(irq_vector),
+        .irq_valid(irq_raw_valid),.irq_source(irq_source),.irq_vector(irq_vector),
         .irq_accept(cpu_irq_accept),.in_service(irq_in_service),.active_source(irq_active_source),
         .return_request(cpu_irq_return_request),.return_commit(cpu_irq_return_commit));
 
@@ -902,7 +966,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .hack_plus (hack_plus),
         .address   (cpu_mem_addr),
         .data_in   (cpu_mem_out),
-        .write_en  (cpu_mem_write && !bank_owned),
+        .write_en  (cpu_mem_write && !bank_owned && !overlay_selector_access),
         .data_out  (local_read_data),
         .keyboard_in(hps_kbd_key),  // ASCII-Code der aktuellen Taste (0x6000)
         .fb_addr   (fb_wr_addr),

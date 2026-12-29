@@ -173,3 +173,57 @@ BASIC/file/font/history/desktop behavior, actual 373 bank changes
 in interleaved commands. Verilator 5.032 supports the unmodified
 SystemVerilog CPU casts; Icarus 11 failed elaboration on those casts.
 No production hardware address or physical top/fit claim.
+
+### Opt-in logical full top binding (M10-ROMBANK4)
+
+`atlas16_top.INSTRUCTION_OVERLAY=0` remains the default. The original
+flat ROM instance/hierarchy, HPS load and reset path, CPU IRQ path and
+canonical memory map are unchanged in default mode; additional logical
+ports are unbound in production board wrappers. In opt-in mode the
+flat ROM output is disconnected and the legacy flat loader write
+cannot modify or restart the overlay guest. The standalone transactional
+instruction store is connected to the actual synchronous CPU fetch,
+guarded CPU retirement selector and CPU reset. Only an explicit held,
+staged, word-for-word write/readback and commit publishes the image.
+Host hold/release and loader ports are logical system-clock test signals,
+not an allocated HPS/Avalon register aperture or physical pins.
+
+The linker fixture selector (default 0x64A0) must be in reserved
+0x6487..0x6FFF, Hack+ selected, only in the opt-in top; it bypasses
+normal bank/data/peripheral write. The data bank window is unchanged.
+Classic mode or invalid selector fixture holds the CPU; this is not a
+Classic-compatible banked image. IRQ vectors must remain in common
+instruction ROM, and a selector request must retire from foreground
+common ROM, never in the saved IRQ context. A rejected selector or
+noncommon IRQ request latches a top-level CPU trap. Trusted held
+recovery or CPU/board reset clears the trap, while a board reset
+invalidates publication. Legacy loader commands while opt-in is
+running cannot overwrite its published image. No canonical address
+or physically usable HPS bridge is allocated by this fixture.
+
+Actual Verilator top probe: staged and verified 3-page image, early
+release and last corrupted echo failed closed; exact synchronous fetch,
+all 3 page signatures and CPU selector readbacks, 2 genuine timer IRQ
+entries/returns with bank unchanged, invalid high IRQ vector and an
+overlay-origin selector rejected/trapped, explicit held recovery,
+malformed live load ignored and Classic hold. 624548 checks, 33606
+retirements, 7 attempted selector writes. Default flat boot-hold test
+11 checks; default Hack+ IRQ top 1005 checks, 3 entries/returns.
+Default fit QSF source lists now include the already-existing overlay
+module so generated source inventories match; placement, pins,
+parameters, electrical assignments and timing constraints unchanged.
+No Quartus synthesis, fit/STA, HPS bridge or physical acceptance claim.
+
+Exact SDK0.13 three-page native TEXT guest now booted on this actual
+logical top with the native 720p text renderer, guarded synthetic DDR,
+read-only sequenced HPS sector mailbox and no physical access.
+29,465,163 checks, 9,333,059 exact fetched retirements, 79 bank
+selector writes, 332 common timer IRQs, 31 sector transfers,
+315,249 guarded DDR reads and 10,269 writes (8,266 boot scratch and
+2,003 checked font words). MOUNT revalidated all three directory
+sectors per lookup; FONT ATLAS.FNT compared all 2003 words.
+ARRAY.BAS result 55, STRINGS.BAS result 7, ARRERR/STRERR status
+10/4 with zero published outputs, directory cache/font identity
+preserved, and actual monitor forward reference fixed on page 2.
+The invalid selector fixture colliding with storage was also
+held fail-closed in 45 checks. GUI/audio/physical boot still open.

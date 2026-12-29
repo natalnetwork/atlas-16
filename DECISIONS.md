@@ -829,3 +829,9 @@ and native APP syntax remain explicit future work. Direct test uses
 a second functional Hack+ guest and independent one-file image rather
 than overwriting original editor state or pretending to run source on
 the target while an active app owns its workspace.
+
+M10-ROMBANK4: integrate the existing instruction store into the real
+CPU top behind default-off parameter, keep legacy loader hierarchy for
+non-overlay builds. Logical loader ports and selector fixture remain
+unbound to board/Avalon. Runtime illegal selector and noncommon IRQ
+latch a halt; explicit host-held recovery only. No pin or timing waiver.

@@ -1134,3 +1134,13 @@ actual editor code identity; it constructs a canonical independent
 single-file image and drives actual native MOUNT/BASIC in another
 CPU model. Native console entry is read for full output. No primary
 guest mutation, host BASIC evaluation, or filesystem writes.
+
+### Optional logical instruction overlay full top
+INSTRUCTION_OVERLAY=0 preserves flat top behavior and hierarchy.
+Opt-in connects the verified held instruction store to actual fetch
+and common-only IRQ forwarding; foreground retirement owns selector
+write to a test fixture address in the reserved unmapped region.
+Normal local/data-bank/peripheral path is isolated. IRQ vector outside
+common or a prohibited selector traps the CPU until trusted recovery.
+Logical system-clock loader ports are deliberately not physically
+mapped. Production wrapper still selects the flat default.

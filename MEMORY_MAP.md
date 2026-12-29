@@ -680,3 +680,9 @@ it overlaps closed editor working/class staging, never active app
 or file service. No new physical or guest-exposed register. The
 decoder and BASIC language never accept caller-supplied raw RAM
 addresses.
+
+M10-ROMBANK4: opt-in logical top-only linker fixture selector 0x64A0
+in existing reserved space. Default physical decoder and canonical
+register map unchanged. Explicit SYSTEM clock loader ports do not
+allocate an HPS address or physical pins. Noncommon IRQ and illegal
+selector trap only when opt-in; data bank and flat ROM remain separate.

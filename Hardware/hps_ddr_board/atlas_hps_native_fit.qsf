@@ -28,6 +28,7 @@ set_global_assignment -name SYSTEMVERILOG_FILE rtl/atlas_hdmi_audio_link.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/atlas_hdmi_av_transport.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/atlas_hps_ddr_board_top.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/atlas_i2s_tx.sv
+set_global_assignment -name SYSTEMVERILOG_FILE rtl/atlas_instruction_overlay.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/atlas_irq_controller.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/atlas_irq_vblank.sv
 set_global_assignment -name SYSTEMVERILOG_FILE rtl/atlas_mem_arbiter.sv

@@ -931,3 +931,8 @@ and timing, trusted physical partition automount, writable filesystem,
 WRITER.CONF, printer, on-target interactive INPUT and complete native
 APP compilation remain open. Direct editor test is a browser adapter,
 not a new target-native IDE syscall.
+
+M10-ROMBANK4 logical top probe and exact banked SDK0.13 native TEXT
+guest pass. Production HPS bridge mapping, host image loader/lease,
+full GUI/device regression and Quartus fit/timing still open. No new physical bitstream or board boot update.
+Default project source inventory regenerated; actual board remains flat.

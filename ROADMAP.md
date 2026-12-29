@@ -1166,3 +1166,9 @@ complete additional language primitives within documented limits
 appropriate), converge native/API and App BASIC capabilities; protect
 and integrate banked ROM loader in logical full top, retain flat
 hardware path and perform separate physical timing qualification.
+
+M10-ROMBANK4 logical full top verified with linked 3-page probe and
+real timer IRQ, legacy paths unchanged. Next independent milestones:
+extend exact banked guest regression beyond TEXT, host loader typed transport
+and authenticated image/epoch, separately reviewed physical HPS
+bridge and fit/timing. No actual board automatic load permitted yet.
