@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import unquote
 from collections import Counter
 import re
+import argparse
 import unicodedata
 
 DOC = Path(__file__).resolve().parents[1]
@@ -60,7 +61,11 @@ def check_diagram(start,body):
         assert sum(x.strip().startswith("subgraph ") for x in body)==sum(x.strip()=="end" for x in body),start
 
 def main():
-    lines,blocks=outside_fences(BOOK)
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source",type=Path,default=BOOK)
+    parser.add_argument("--volume",choices=("system","basic"),default="system")
+    args=parser.parse_args();book=args.source.resolve()
+    lines,blocks=outside_fences(book)
     anchors=headings(lines)
     links=Counter()
     tables=rows=0
@@ -72,10 +77,10 @@ def main():
                 links["external"]+=1
                 continue
             path,sep,frag=target.partition("#")
-            file=(BOOK.parent/unquote(path)).resolve() if path else BOOK
+            file=(book.parent/unquote(path)).resolve() if path else book
             assert file.exists(),(i,"missing path",target)
             if sep:
-                target_anchors=anchors if file==BOOK else headings(outside_fences(file)[0])
+                target_anchors=anchors if file==book else headings(outside_fences(file)[0])
                 assert unquote(frag) in target_anchors,(i,"missing anchor",target)
             links["local"]+=1
         if line.startswith("|") and line.endswith("|"):
@@ -92,9 +97,17 @@ def main():
     for i,b in diagrams:check_diagram(i,b)
     # Main part must retain all 20 numbered chapter headings, in order.
     numbered=[int(m.group(1)) for _,l in lines if (m:=re.match(r"^# (\d+) ",l))]
-    assert numbered==list(range(1,21)),numbered
+    if args.volume=="system":
+        assert numbered==list(range(1,21)),numbered
+        section_summary="20 chapters"
+    else:
+        lessons=[int(m.group(1)) for _,l in lines if (m:=re.match(r"^## Lektion (\d+) ",l))]
+        assert lessons==list(range(1,17)),lessons
+        refs=[int(m.group(1)) for _,l in lines if (m:=re.match(r"^## (\d+)\. ",l))]
+        assert refs==list(range(1,38)),refs
+        section_summary="16 beginner lessons, 37 reference chapters"
     print(f"PASS {len(anchors)} heading anchors, {links['local']} local links, {links['external']} external link occurrences (not fetched), "
-          f"{len(blocks)} balanced fences, {tables} tables/{rows} rows, {len(diagrams)} basic Mermaid structures, 20 chapters")
+          f"{len(blocks)} balanced fences, {tables} tables/{rows} rows, {len(diagrams)} basic Mermaid structures, {section_summary}")
 
 if __name__=="__main__":
     main()

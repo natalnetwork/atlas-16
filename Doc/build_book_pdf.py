@@ -111,16 +111,24 @@ def main():
     parser.add_argument("--mermaid",required=True,type=Path)
     parser.add_argument("--output",required=True,type=Path)
     parser.add_argument("--ref",default="atlas16-development",help="GitHub ref for relative source links")
+    parser.add_argument("--volume",choices=("system","basic"),default="system",help="Cover and header identity; system default unchanged")
     parser.add_argument("--source",type=Path,default=DOC/"hack_plus_lehrbuch.md")
     args=parser.parse_args()
     source=args.source.resolve()
-    body=subprocess.check_output(["pandoc","-f","gfm","-t","html5","--wrap=none",str(source)],text=True)
+    basic=args.volume=="basic"
+    volume_label="Atlas BASIC" if basic else "Systembuch"
+    page_title="Atlas BASIC – Programmieren von Anfang an" if basic else "Atlas16 – Lehrbuch und Bauanleitung"
+    subject="Atlas BASIC – eigenständige Entwicklungsedition" if basic else "Atlas16 Systembuch – Entwicklungsedition"
+    header_label="ATLAS16 · ATLAS BASIC" if basic else "ATLAS16 · SYSTEMBUCH"
+    # BASIC uses literal dollar-suffix string names, not TeX delimiters.
+    dialect="gfm-tex_math_dollars-tex_math_gfm" if basic else "gfm"
+    body=subprocess.check_output(["pandoc","-f",dialect,"-t","html5","--wrap=none",str(source)],text=True)
     # First section forms a title page, retaining all original text and attribution.
     pos=body.index('<h1 id="vorwort">')
     cover=body[:pos].strip()
     if cover.endswith("<hr />"):cover=cover[:-6]
-    cover='<section class="cover"><p class="eyebrow">Systembuch · Entwicklungsedition</p>'+cover+f'<p class="stamp">Atlas16 • Dokumentstand {html.escape(args.ref[:12])} • Systembuch vor Release 1.0</p></section>'
-    page_html='<!doctype html><html lang="de"><head><meta charset="UTF-8"><title>Atlas16 – Lehrbuch und Bauanleitung</title><style>'+CSS+'</style></head><body>'+cover+body[pos:]+'</body></html>'
+    cover=f'<section class="cover"><p class="eyebrow">{volume_label} · Entwicklungsedition</p>'+cover+f'<p class="stamp">Atlas16 • Dokumentstand {html.escape(args.ref[:12])} • {volume_label} vor Release 1.0</p></section>'
+    page_html='<!doctype html><html lang="de"><head><meta charset="UTF-8"><title>'+html.escape(page_title)+'</title><style>'+CSS+'</style></head><body>'+cover+body[pos:]+'</body></html>'
     out=args.output.resolve();out.parent.mkdir(parents=True,exist_ok=True)
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=str(args.chromium.resolve()),args=["--no-sandbox","--disable-dev-shm-usage","--allow-file-access-from-files"])
@@ -156,7 +164,7 @@ def main():
             page.emulate_media(media="print")
             def print_book():
                 page.pdf(path=str(out),print_background=True,prefer_css_page_size=True,scale=0.90,display_header_footer=True,
-                    header_template='<div style="font:8px Arial;color:#4a6575;width:100%;margin:0 17mm;text-align:right;">ATLAS16 · SYSTEMBUCH</div>',
+                    header_template=f'<div style="font:8px Arial;color:#4a6575;width:100%;margin:0 17mm;text-align:right;">{header_label}</div>',
                     footer_template='<div style="font:8px Arial;color:#4a6575;width:100%;margin:0 17mm;display:flex;justify-content:space-between"><span>Entwicklungsedition · vor Version 1.0</span><span class="pageNumber"></span></div>',
                     margin={"top":"18mm","bottom":"19mm","left":"17mm","right":"17mm"},outline=True,tagged=True)
             print_book()
@@ -171,8 +179,8 @@ def main():
                 page.evaluate("""dest=>{for(let a of document.querySelectorAll('li > a[href^="#"]')){
                     let key=decodeURIComponent(a.getAttribute('href').substring(1));
                     if(!(key in dest))continue;
-                    let span=a.parentElement.querySelector('.toc-page');
-                    if(!span){span=document.createElement('span');span.className='toc-page';a.parentElement.appendChild(span);}
+                    let span=a.nextElementSibling;
+                    if(!span?.classList.contains('toc-page')){span=document.createElement('span');span.className='toc-page';a.after(span);}
                     span.textContent=dest[key];
                 }}""",dest)
                 print_book()
@@ -187,7 +195,7 @@ def main():
                 for i,(entry,title) in enumerate(zip(toc,titles)):
                     # Change only title, retain the original destination.
                     if entry[1]!=title:pdf.set_toc_item(i,title=title)
-                meta=pdf.metadata;meta["author"]="Sebastian Schwiebert";meta["subject"]="Atlas16 Systembuch – Entwicklungsedition";pdf.set_metadata(meta)
+                meta=pdf.metadata;meta["author"]="Sebastian Schwiebert";meta["subject"]=subject;pdf.set_metadata(meta)
                 pdf.saveIncr()
             report["toc_destinations"]=destinations()
             out.with_suffix(".render.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")

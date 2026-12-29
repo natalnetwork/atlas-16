@@ -1219,3 +1219,12 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Distinct source request/historical-reader gates, retained
   monotonic floors, sticky provisioning fault, no replay.
 - Verified with real retained source allocator; not physical NIC binding.
+
+### Separate Atlas BASIC textbook (SDK 0.32)
+- Created independent illustrated entry-level volume with 16 tested
+  lessons, solutions, reference/index and historic implementation.
+- Moved language-specific chapters out of system handbook; retained
+  shared operating system and hardware architecture and links.
+- Correct SDK32 runtime and disk labels; explicit native vs APP vs ATX2.
+- Verified the actual native lesson programs and browser screenshots;
+  existing SDK32 archive unchanged.

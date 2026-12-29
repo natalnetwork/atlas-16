@@ -3003,3 +3003,12 @@ reset, canceled/malformed prepared grants never replayed.
 19 functional + six structural mutants rejected. Generic 930 FF,
 384 bundled bits, seven control chains. Candidate Tcl mock only.
 Actual three-lane service/authority binding, HPS/ETH0/FPGA open.
+
+Documentation split approved 29 Dec: Atlas BASIC is now a
+standalone illustrated beginner textbook and reference
+(Doc/AtlasBASIC-Handbuch.md / .pdf), with 16 introductory lessons,
+37 reference chapters, full APP 0.11 grammar and transferred
+historical design. Shared OS/VM/hardware remain in the system
+book. Exact lesson sources verified against native interpreter/
+App engines; exact extracted SDK32 browser Hello World/editor
+and GUI counter checked offline. No new physical or SDK release.

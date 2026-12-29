@@ -8,6 +8,7 @@ Hack+ adds memory banking, graphics, sound, interrupts and peripherals.
 ## Start here
 
 - [System textbook (illustrated PDF, German)](Doc/Atlas16-Lehrbuch.pdf)
+- [Atlas BASIC – beginner textbook, language and system reference (German PDF)](Doc/AtlasBASIC-Handbuch.pdf) · [tested example source files](Doc/basic_examples)
 - [Current engineering status](STATUS.md) · [Roadmap](ROADMAP.md) · [Test evidence](TEST_REPORT.md)
 - [Architecture](ARCHITECTURE.md) · [Memory and register map](MEMORY_MAP.md)
 - [AtlasOS ROM and commands](Software/os/README.md)

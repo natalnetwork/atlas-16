@@ -1,0 +1,10 @@
+DIM A(3)
+A(0)=5
+A(1)=7
+A(2)=9
+S=0
+FOR I=0 TO 2
+  S=S+A(I)
+NEXT I
+PRINT S
+EXIT S

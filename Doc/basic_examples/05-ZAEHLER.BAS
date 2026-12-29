@@ -1,0 +1,6 @@
+A=3
+WHILE A>0
+  PRINT A
+  A=A-1
+WEND
+EXIT 0

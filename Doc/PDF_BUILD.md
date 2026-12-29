@@ -46,3 +46,31 @@ begrenzt. So kann etwa das native 1280×720-Rasterbild nicht
 versehentlich die Schrift des gesamten Buchs verkleinern.
 Die Fließtextgröße beträgt in der aktuellen PDF nominell
 9,27 pt. Die Seitenzahl darf sich mit dem Layout verändern.
+
+
+## Separater Atlas-BASIC-Band
+
+Die [Lehrbuchquelle](AtlasBASIC-Handbuch.md) ist ein eigenständiger
+Einstiegs-, Referenz- und Entwicklungsband zum SDK 0.32. Sie übernimmt den
+sprachspezifischen Entwicklungsweg aus dem Systembuch, ohne die vorhandenen
+versionierten SDK-Handbuchquellen umzuschreiben. Das Systembuch enthält
+weiterhin die gemeinsame Hardware, AtlasOS- und VM-Architektur.
+
+```bash
+python3 Doc/build_book_pdf.py \
+    --chromium /path/to/chromium \
+    --mermaid ./pdf-tools/node_modules/mermaid/dist/mermaid.min.js \
+    --source Doc/AtlasBASIC-Handbuch.md --volume basic \
+    --output Doc/AtlasBASIC-Handbuch.pdf --ref atlas16-development
+python3 Doc/labs/check_book_structure.py --volume basic --source Doc/AtlasBASIC-Handbuch.md
+python3 Tools/test_atlas_basic_book_examples.py
+```
+
+Die BASIC-Quelle behandelt Dollar-Suffixe als literale Textzeichen und nicht
+als TeX-Mathematik. Beide PDFs nutzen dieselbe Layout- und Diagrammengine;
+der Bandname, die Metadaten und laufenden Kopfzeilen werden getrennt gesetzt.
+Die geprüften Beispiele stehen unter Doc/basic_examples. Für aktuelle
+Screenshots und den ersten UI-Test kann der exakt ausgelieferte SDK32-ZIP
+mit Software/simulator/test_basic_book_sdk32_browser.py im abgeschotteten
+Offline-Chromium getestet werden. Das historische SDK32-Paket bleibt
+unverändert; zukünftige SDK-Ausgaben sollten den separaten Band verlinken.

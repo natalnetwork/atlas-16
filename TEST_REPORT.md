@@ -5490,3 +5490,28 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
 - Mock candidate `Hardware/ne2000_cdc_fit/atlas_ne2000_grant_candidate.tcl` seven exact scalar first-stage cuts and two complete receiver-clock budgets, nine invalid selections rejected before applying any exception. Not vendor TimeQuest/STA.
 - Original actual source allocator/adapter PASS 223 assertions, 33 accesses, 32 replies, 1 packet/ACK; 13 functional mutations rejected and generic synthesis. Independent randomized allocator model 6,000 cycles, 24,000 exact observations, 241 allocations, 210 revocations, 261 sticky faults. Actual remote NIC grant integration remains a separate step.
 - Book structure PASS 364 anchors, 441 local links, 154 diagrams; 343 pages and prior 341 normalized page texts identical. Last two pages visually checked, render metadata errors empty.
+
+### Atlas BASIC beginner volume and system-book separation
+- 16 complete source examples checked against the verbatim printed
+  code: ten native programs / 163,231 Hack instructions, five APPs
+  / 13 native events / 581,444 Hack instructions with byte-identical
+  Python and browser compiler output, one legacy ATX2 reference
+  example (OSVERSION=1, ABI=256, capabilities=1, EXIT=0).
+  Native numeric INPUT resume, bounds/overflow, lexically exact
+  output, division-zero withheld output, APP fault rollback, TEXT/
+  GUI switching, native event and widget queries exercised.
+- Exact SDK32 archive SHA256 verified, Runtime 0.38 opened in
+  offline Chromium; NEW WELT.BAS and actual guest keyboard entry,
+  BASIC testen produced Hello World / BASIC OK 0. Actual GUI
+  counter preview, immutable primary document/disk and no HTTP
+  requests or JS errors verified. Three actual screenshot crops
+  embedded in lessons; no hardware or new runtime build claim.
+- Source separation preserves transferred language-development
+  chapters, retains common system/ABI and 20 numbered system
+  chapters, no BASIC program listings in the system handbook.
+  Personal foreword and acknowledgements unchanged.
+- Final PDF regeneration and inspection: BASIC volume 104 pages,
+  115 bookmarks, 39 rendered diagrams; system volume 292 pages,
+  328 bookmarks, 124 rendered diagrams. All pages visually inspected
+  in contact sheets, selected lessons at reading scale; internal PDF
+  destinations valid, no blank pages and no render errors.

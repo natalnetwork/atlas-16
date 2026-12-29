@@ -1406,3 +1406,11 @@ quiescence from actual NIC plus three transport stop proofs.
 Independent genuine local peer confirmation for grant and
 NIC session opening; never synthesize peer proof from drain.
 Typed host service and physical HPS/ETH0 integration follow.
+
+Documentation decision 29 Dec: maintain an independent Atlas BASIC
+beginner textbook, teaching system services explicitly (native
+console, APP profiles, ROM widgets, event queries, ATX2 OS calls,
+storage and memory limits). Keep design history and language
+reference there; system handbook retains shared OS/ABI architecture.
+Future SDK editions should link the separate current volume.
+M6n2d15b actual NIC authority binding remains next technical step.

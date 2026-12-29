@@ -1,0 +1,5 @@
+APP TEXT
+DRAW TEXT
+  LABEL 1,1,"Hallo Atlas"
+  LABEL 1,3,42
+ENDDRAW

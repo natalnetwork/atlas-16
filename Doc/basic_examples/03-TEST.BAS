@@ -1,0 +1,7 @@
+A=12
+IF A>=10 THEN
+  PRINT "Gross"
+ELSE
+  PRINT "Klein"
+ENDIF
+EXIT 0
