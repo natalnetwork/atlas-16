@@ -5319,3 +5319,14 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   three RX/FCS frames, 1,694 TX bytes; max 1514 RX/TX and exact
   offline loopback. This extended regression uses the pre-existing
   relative exchange path (not monitor per-word observation).
+
+### M6n2d13a — pre-effect RX block stage
+- RED missing stage; GREEN 3,432 assertions, 855 accepted operations,
+  854 consumed replies (one fenced); 11 semantic mutants rejected.
+  All byte-enable residues, minimum/maximum frames 60/61/63/1514,
+  exact 379 word snapshot and masked unused bytes; no holes, early
+  seal, overwrite, stale request/read or partial upload exposure.
+- Initial muxed RAM read inferred asynchronous; corrected independent
+  registered read port. Generic Yosys 0.52 one memory 379x32 with one
+  clocked read/write, no latch/SCC/undriven nets. No FPGA fit.
+- Standalone local stage only, never actual RX descriptor/packet/ETH0.

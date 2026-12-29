@@ -1157,3 +1157,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - No cached authorization without status, no implicit release/rebind.
 - Actual guarded RX passes original fixture deadline without changing
   any production watchdog. Bulk throughput remains pending.
+
+### M6n2d13a — optional local RX block snapshot
+- Bounded contiguous 32-bit upload and immutable complete seal.
+- Exact tagged request/reader, stale/partial/early-seal rejection.
+- 379x32 single synchronous read/write memory; no NIC effect.

@@ -1334,3 +1334,8 @@ M6n2d12c retains one exclusive coherent view for one lease and observes
 actual status instead of rereading six identity words for every guard
 check. Sticky invalidation and exact accepted request/reader tags
 remain unchanged. Explicit release only after known view ownership.
+
+M6n2d13a optional source-domain full-frame staging, contiguous
+little-endian 32-bit words and exact byte mask; seal publishes only
+complete local snapshot. No NIC submission or wire effect, no
+default profile changes. One clocked-read/clocked-write 379x32 RAM.

@@ -15529,3 +15529,27 @@ geprüft: weiterhin korrektes TIMEOUT ohne Rahmenübernahme.
 Die physische HPS-/ETH0-Datenrate ist noch nicht qualifiziert. Der nächste sinnvolle Schritt bleibt eine
 sicher gebundene Blockübertragung, nicht das pauschale Verlängern
 des Watchdogs.
+
+#### Ethernet: ein Rahmen als Folge von 32-Bit-Wörtern
+
+Der neue optionale Modulbaustein
+`atlas_ne2000_bulk_rx_stage.sv` erprobt die nächste
+Transportstufe. Statt jedes einzelne Paketbyte über viele
+Wortoperationen zu übertragen, kann ein vollständiger Rahmen
+zunächst in einem lokalen FPGA-Puffer abgelegt werden. Ein
+Ethernet-Rahmen von 1514 Bytes benötigt dafür 379 kleine
+32-Bit-Wörter; im letzten Wort sind nur die ersten zwei Bytes
+gültig. Der Upload muss lückenlos und in der richtigen Reihenfolge
+erfolgen. Erst nach allen gültigen Worten macht SEAL die lokale
+Kopie unveränderlich. Beim Widerruf kann dieser noch nicht
+übergebene Puffer verworfen werden.
+
+Dies ist noch keine echte NIC-Rahmenübernahme. Der davon getrennte
+Eigentums- und Übergabeautomat zur tatsächlichen NIC muss danach
+sicherstellen, dass ein bereits angenommener Rahmen niemals einfach
+vergessen oder erneut eingereicht wird. 3.432 gerichtete Prüfungen
+und elf absichtlich fehlerhafte Varianten kontrollierten die lokale
+Pufferlogik. Ein unabhängiges getaktetes RAM-Leseregister führte in
+der generischen Synthese zu einem 379×32-Speicher mit einem
+getakteten Lese- und einem getakteten Schreibport. Tatsächlicher
+Durchsatz und physischer Fit sind weiterhin offen.

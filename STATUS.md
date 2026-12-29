@@ -2894,3 +2894,10 @@ Guarded TX immutable 60-byte snapshot/PTX also PASS; combined
 wrapper extended direct stress PASS 6,781,028 checks incl max RX/TX.
 Diagnostic 4,096-clock fixture still safely times out (47,401 checks,
 zero actual bytes/commit/IRQ); default RTL unchanged. No physical access.
+
+M6n2d13a: optional local h_clk RX block snapshot stage, no NIC effect.
+3,432 assertions, 855 accesses/854 replies (one fenced), eleven
+deliberate mutants rejected. Exact 60/61/63/1514-byte snapshots,
+all final byte masks, stale requester/reader and partial discard.
+Generic one 379x32 memory with one clocked read and write port.
+Actual bulk handoff, CDC and physical Ethernet remain open.

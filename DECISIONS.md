@@ -1000,3 +1000,8 @@ M6n2d12c: use held coherent status for one lease, not an unchecked
 cached grant. Actual diagnostic max idle 98,738 -> 15,589 clocks,
 existing 16,384-clock fixture passes, default 4,096 still not
 qualified. Do not raise production deadlines; bulk path remains needed.
+
+M6n2d13a separate pre-effect block upload before actual NIC ownership.
+Contiguous canonical words and immutable seal, both source and reader
+exact tags; a fenced local snapshot may be discarded, but no claim
+about a later already accepted NIC descriptor is made.

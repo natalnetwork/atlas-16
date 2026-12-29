@@ -1083,3 +1083,7 @@ RX (max 15,589), but not default 4,096 (separate tight fixture TIMEOUT, no commi
 or real wire throughput.
 External role binding, source CDC and protected bulk transport remain
 necessary; no production timeout/profile change.
+
+M6n2d13a local block snapshot only; no actual NIC handoff yet. Real
+retained descriptor ownership and protected CDC/scheduler, physical
+HPS/ETH0 map, bulk throughput and FPGA fit remain open.

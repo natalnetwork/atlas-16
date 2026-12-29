@@ -821,3 +821,7 @@ M6n2d12b optional privileged *relative* observer port (16 words):
 word 0 probe/control, 1 snapshot status, 2–7 six little-endian
 identity words, 8–15 rejected. No guest or physical HPS aperture
 allocated. Snapshot is separate control/identity registers, not RAM.
+
+M6n2d13a optional local 379x32 RX staging memory (1514 bytes rounded
+to word). Not guest memory or a physical HPS aperture. High-level
+relative operation port, no physical mapping.

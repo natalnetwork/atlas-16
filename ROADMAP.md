@@ -1329,3 +1329,8 @@ M6n2d12c improves per-word authority check cost without changing
 ownership rules. Use the measured remaining deadline gap to guide
 actual burst/FIFO transport; 4,096-clock default and physical
 throughput unqualified.
+
+M6n2d13a pre-effect 32-bit block RX staging solved logically. Next
+explicit leased handoff from immutable full snapshot into actual NIC
+guard, retain accepted ownership and no replay across fence. Do not
+claim a wire throughput result from standalone staging.
