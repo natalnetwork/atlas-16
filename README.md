@@ -9,10 +9,11 @@ Hack+ adds memory banking, graphics, sound, interrupts and peripherals.
 
 - [System textbook (illustrated PDF, German)](Doc/Atlas16-Lehrbuch.pdf)
 - [Atlas BASIC – beginner textbook, language and system reference (German PDF)](Doc/AtlasBASIC-Handbuch.pdf) · [tested example source files](Doc/basic_examples)
+- [Atlas C – independent beginner textbook (0.3, German PDF)](Doc/AtlasC-Handbuch.pdf) · [language specification](Spec/atlas_c_03.md)
 - [Current engineering status](STATUS.md) · [Roadmap](ROADMAP.md) · [Test evidence](TEST_REPORT.md)
 - [Architecture](ARCHITECTURE.md) · [Memory and register map](MEMORY_MAP.md)
 - [AtlasOS ROM and commands](Software/os/README.md)
-- [BASIC, AtlasPython and Atlas C 0.1 host SDK](Software/sdk/README.md)
+- [BASIC, AtlasPython and Atlas C host SDK](Software/sdk/README.md)
 - [Offline text-mode Runtime 0.5.1](Software/simulator/Atlas-16-OS-Runtime-0.5.1.html)
   (download HTML and open locally; functional simulation, not real FPGA timing)
 - [Desktop reference and experimental native demo](Spec/atlas_desktop_demo_01.md)

@@ -63,7 +63,7 @@ def check_diagram(start,body):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source",type=Path,default=BOOK)
-    parser.add_argument("--volume",choices=("system","basic"),default="system")
+    parser.add_argument("--volume",choices=("system","basic","c"),default="system")
     args=parser.parse_args();book=args.source.resolve()
     lines,blocks=outside_fences(book)
     anchors=headings(lines)
@@ -100,12 +100,16 @@ def main():
     if args.volume=="system":
         assert numbered==list(range(1,21)),numbered
         section_summary="20 chapters"
-    else:
+    elif args.volume=="basic":
         lessons=[int(m.group(1)) for _,l in lines if (m:=re.match(r"^## Lektion (\d+) ",l))]
         assert lessons==list(range(1,17)),lessons
         refs=[int(m.group(1)) for _,l in lines if (m:=re.match(r"^## (\d+)\. ",l))]
         assert refs==list(range(1,38)),refs
         section_summary="16 beginner lessons, 37 reference chapters"
+    else:
+        lessons=[int(m.group(1)) for _,l in lines if (m:=re.match(r"^# Lektion (\d+) ",l))]
+        assert lessons==list(range(1,7)),lessons
+        section_summary="6 beginner lessons"
     print(f"PASS {len(anchors)} heading anchors, {links['local']} local links, {links['external']} external link occurrences (not fetched), "
           f"{len(blocks)} balanced fences, {tables} tables/{rows} rows, {len(diagrams)} basic Mermaid structures, {section_summary}")
 

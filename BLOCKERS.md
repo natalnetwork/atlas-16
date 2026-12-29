@@ -1144,3 +1144,8 @@ M6n2d15b trusted source allocation and actual local owner drain bound
 to single three-lane NIC in RTL; production lifetime/peer proof,
 unified physical timing candidate, Quartus endpoint/STA/fit,
 HPS/ETH0 and M10 physical acceptance are still open.
+
+M11a console crosscompiler tested; no multiplication/division,
+arrays, multi-function ABI, native compiler or C ATX3 dual-mode
+app support yet. Physical 1.0 and M10 gates remain unchanged;
+C03 kit is emulator-only and contains no programming image.

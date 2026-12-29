@@ -111,15 +111,21 @@ def main():
     parser.add_argument("--mermaid",required=True,type=Path)
     parser.add_argument("--output",required=True,type=Path)
     parser.add_argument("--ref",default="atlas16-development",help="GitHub ref for relative source links")
-    parser.add_argument("--volume",choices=("system","basic"),default="system",help="Cover and header identity; system default unchanged")
+    parser.add_argument("--volume",choices=("system","basic","c"),default="system",help="Cover and header identity; system default unchanged")
     parser.add_argument("--source",type=Path,default=DOC/"hack_plus_lehrbuch.md")
     args=parser.parse_args()
     source=args.source.resolve()
     basic=args.volume=="basic"
-    volume_label="Atlas BASIC" if basic else "Systembuch"
-    page_title="Atlas BASIC – Programmieren von Anfang an" if basic else "Atlas16 – Lehrbuch und Bauanleitung"
-    subject="Atlas BASIC – eigenständige Entwicklungsedition" if basic else "Atlas16 Systembuch – Entwicklungsedition"
-    header_label="ATLAS16 · ATLAS BASIC" if basic else "ATLAS16 · SYSTEMBUCH"
+    if args.volume=="c":
+        volume_label="Atlas C"
+        page_title="Atlas C – Programmieren von Anfang an"
+        subject="Atlas C – eigenständige Entwicklungsedition"
+        header_label="ATLAS16 · ATLAS C"
+    else:
+        volume_label="Atlas BASIC" if basic else "Systembuch"
+        page_title="Atlas BASIC – Programmieren von Anfang an" if basic else "Atlas16 – Lehrbuch und Bauanleitung"
+        subject="Atlas BASIC – eigenständige Entwicklungsedition" if basic else "Atlas16 Systembuch – Entwicklungsedition"
+        header_label="ATLAS16 · ATLAS BASIC" if basic else "ATLAS16 · SYSTEMBUCH"
     # BASIC uses literal dollar-suffix string names, not TeX delimiters.
     dialect="gfm-tex_math_dollars-tex_math_gfm" if basic else "gfm"
     body=subprocess.check_output(["pandoc","-f",dialect,"-t","html5","--wrap=none",str(source)],text=True)

@@ -44,9 +44,9 @@ three existing native queries; ABIVERSION() and CAPABILITIES() are
 aliases. See the repository Spec/atlas_basic_01.md for the grammar.
 IF/ELSE/ENDIF, WHILE/WEND, PUTC and PRINTU are available in 0.2. No procedures, editor or on-machine compiler yet.
 
-## Atlas C 0.2 cross-compiler and first Jack client
+## Atlas C 0.3 cross-compiler and first Jack client
 
-Atlas C 0.2 is a real, deliberately bounded modern-host C subset.
+Atlas C 0.3 is a real, deliberately bounded modern-host C subset.
 It is not yet full ANSI C, a standard-library implementation, or an
 on-machine development environment. Install the optional local parser:
 
@@ -54,11 +54,15 @@ on-machine development environment. Install the optional local parser:
     python3 atlas_c.py HELLO.c HELLO.ATX
 
 The compiler parses int main(void), initialized scalar 16-bit locals,
-assignment, +/-, braced if/else/while, return and allowed API calls, as data with pycparser.
+assignment, +/-, bitwise and logical expressions, braced if/else/while/for,
+loop break/continue, stand-alone increments, compound assignments, return and
+allowed API calls, as data with pycparser.
 It never runs C on the host, invokes a C preprocessor, reads arbitrary
 headers or evaluates user code. Only the two local AtlasOS include
 contracts are recognized. C word arithmetic has explicitly documented
-modular semantics. No pointers, arrays, additional functions or strings yet.
+modular semantics. No pointers, arrays, additional functions or general string storage yet.
+Only atlasos_print_text accepts an ASCII/LF literal and emits its bytes.
+See ../../Spec/atlas_c_03.md and ../../Doc/AtlasC-Handbuch.md.
 
     #include "atlasos.h"
     int main(void) {

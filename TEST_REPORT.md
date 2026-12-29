@@ -5547,3 +5547,35 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   structure checks passed; prior pages 1–291 text-identical, final
   pages 292–293 visually inspected, valid links and no render errors.
   Separate Atlas BASIC volume and SDK32 remain byte-identical.
+
+### M11a — Atlas C 0.3 console crosscompiler
+- RED new Tools/test_atlas_c_m11.py failed on former unsupported
+  for, bool/bit expressions and text (79 expected errors); GREEN
+  four test methods, 80 explicit positive cases (including three
+  files and one lesson example), invalid source and guest budget
+  tests, original Hack assembly execution with bounded memory.
+  Actual reference and guest tests include signed/unsigned edge
+  cases, exact C 0/1 Boolean results, short-circuit step counts,
+  nested loops/continue step/break, wrap, bitwise and literal output.
+- Independent actual Hack CPU RTL fixture `--c-m11-only`: 91 cases
+  (80 successful, one budget fault, 10 format/FS/additional cases),
+  985,774 actual retired instructions. Existing 41 control-flow
+  guest and RTL scenarios re-run, 3,547,205 CPU instructions.
+  C, control, numeric print, BASIC, Python, Jack and OS API suites
+  also pass (31 test methods). Old common example byte parity retained.
+  Host GCC C89 syntax check for all three new sample files passed;
+  no user C host execution. Existing CPU Icarus sensitivity warnings.
+- Exact SDK32 ZIP source digest checked; 18-member C03 kit with
+  byte-identical unchanged Runtime 0.38 and all 84 original disk
+  resource bytes plus three C sources and three compiled ATX files.
+  Actual offline Chromium tests for CHELLO, CSUM, CBITS prove native
+  result 0/42/1, exact console buffer and screen rows. Extracted
+  packaged CLI compiles a new OWN program, denies existing output;
+  extracted AtlasFS tool creates a new copy, refuses overwrite;
+  actual guest RUN OWN.ATX returns 7, visible exact text. Original
+  disk immutable, no JS errors, network or unmodeled device access.
+- Separate AtlasC-Handbuch.pdf: 10 pages, 6 lessons, 11 bookmarks,
+  7 TOC destinations, 3 rendered diagrams, all pages visually
+  inspected, source/link checks PASS, no renderer errors. Existing
+  BASIC and system PDF bytes unchanged. No physical fit/board or
+  complete ISO C compiler claim.

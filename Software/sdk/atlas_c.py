@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas C 0.2: bounded C syntax cross-compiler, not full ANSI C.
+"""Atlas C 0.3: bounded C syntax cross-compiler, not full ANSI C.
 
 Parse source as data with pycparser; no file preprocessor or host
 execution. Emit the common AtlasOS ATX2 instruction stream.
@@ -53,7 +53,7 @@ def compile_source(source,*,graphics=False):
     if (not isinstance(param,c_ast.Typename) or not isinstance(param.type,c_ast.TypeDecl) or
         not isinstance(param.type.type,c_ast.IdentifierType) or param.type.type.names!=['void'] or param.quals or main.param_decls):
         raise DialectError('main takes no arguments')
-    p=AtlasProgram(graphics=graphics);locals_={};unsigned_locals=set();ended=False;statements=False
+    p=AtlasProgram(graphics=graphics);locals_={};unsigned_locals=set();ended=False;statements=False;loops=[]
     def value(n):
         if n.type=='char':
             raw=n.value
@@ -75,13 +75,28 @@ def compile_source(source,*,graphics=False):
         if depth>64:raise DialectError('expression depth limit')
         if isinstance(n,c_ast.Constant):p.push(value(n))
         elif isinstance(n,c_ast.ID) and n.name in locals_:p.load(locals_[n.name])
-        elif isinstance(n,c_ast.BinaryOp) and n.op in ('+','-'):
+        elif isinstance(n,c_ast.BinaryOp) and n.op in ('+','-','&','|','^'):
             expr(n.left,depth+1);expr(n.right,depth+1)
-            (p.add if n.op=='+' else p.sub)()
-        elif isinstance(n,c_ast.UnaryOp) and n.op in ('+','-'):
+            {'+':p.add,'-':p.sub,'&':p.bit_and,'|':p.bit_or,'^':p.xor}[n.op]()
+        elif isinstance(n,c_ast.BinaryOp) and n.op in ('==','!=','<','<=','>','>='):
+            comparison(n,depth);p.push(1);p.bit_and()
+        elif isinstance(n,c_ast.BinaryOp) and n.op in ('&&','||'):
+            # JZ consumes the left word. Both paths leave one C int
+            # (0 or 1), never a VM Boolean FFFF. Still compile/check
+            # every source operand even when its execution is skipped.
+            expr(n.left,depth+1);zero=p.jump_if_zero()
+            if n.op=='&&':
+                expr(n.right,depth+1);truth_word();done=p.jump()
+                p.patch(zero);p.push(0);p.patch(done)
+            else:
+                p.push(1);done=p.jump();p.patch(zero)
+                expr(n.right,depth+1);truth_word();p.patch(done)
+        elif isinstance(n,c_ast.UnaryOp) and n.op in ('+','-','~','!'):
             if n.op=='-':p.push(0)
             expr(n.expr,depth+1)
             if n.op=='-':p.sub()
+            elif n.op=='~':p.bit_not()
+            elif n.op=='!':p.push(0);p.compare('==');p.push(1);p.bit_and()
         elif isinstance(n,c_ast.FuncCall):
             name,args=call_parts(n)
             methods={'atlasos_version':p.os_version,'atlasos_abi_version':p.abi_version,'atlasos_capabilities':p.capabilities}
@@ -94,19 +109,56 @@ def compile_source(source,*,graphics=False):
         if depth>64:raise DialectError('expression depth limit')
         if isinstance(n,c_ast.ID):return n.name in unsigned_locals
         if isinstance(n,c_ast.Constant):return n.type=='unsigned int'
-        if isinstance(n,c_ast.BinaryOp):return unsigned_word(n.left,depth+1) or unsigned_word(n.right,depth+1)
-        if isinstance(n,c_ast.UnaryOp):return unsigned_word(n.expr,depth+1)
+        if isinstance(n,c_ast.BinaryOp):
+            if n.op in ('==','!=','<','<=','>','>=','&&','||'):return False
+            return unsigned_word(n.left,depth+1) or unsigned_word(n.right,depth+1)
+        if isinstance(n,c_ast.UnaryOp):return n.op!='!' and unsigned_word(n.expr,depth+1)
         if isinstance(n,c_ast.FuncCall):return True # typed AtlasOS word-returning intrinsic
         return False
+    def truth_word():
+        p.push(0);p.compare('!=');p.push(1);p.bit_and()
+    def comparison(n,depth=0):
+        unsigned=n.op not in ('==','!=') and (unsigned_word(n.left,depth+1) or unsigned_word(n.right,depth+1))
+        expr(n.left,depth+1)
+        if unsigned:p.push(0x8000);p.xor()
+        expr(n.right,depth+1)
+        if unsigned:p.push(0x8000);p.xor()
+        p.compare(n.op)
     def condition(n):
+        # Preserve the original direct comparison bytecode in statement
+        # conditions. Only a comparison used as a value needs C 0/1.
         if isinstance(n,c_ast.BinaryOp) and n.op in ('==','!=','<','<=','>','>='):
-            unsigned=n.op not in ('==','!=') and (unsigned_word(n.left) or unsigned_word(n.right))
-            expr(n.left)
-            if unsigned:p.push(0x8000);p.xor()
-            expr(n.right)
-            if unsigned:p.push(0x8000);p.xor()
-            p.compare(n.op)
+            comparison(n)
         else:expr(n)
+    def update(n):
+        if isinstance(n,c_ast.Assignment) and n.op in ('=','+=','-=','&=','|=','^=') and isinstance(n.lvalue,c_ast.ID) and n.lvalue.name in locals_:
+            slot=locals_[n.lvalue.name]
+            if n.op!='=':p.load(slot)
+            expr(n.rvalue)
+            if n.op!='=':{'+=':p.add,'-=':p.sub,'&=':p.bit_and,'|=':p.bit_or,'^=':p.xor}[n.op]()
+            p.store(slot)
+        elif isinstance(n,c_ast.UnaryOp) and n.op in ('++','--','p++','p--') and isinstance(n.expr,c_ast.ID) and n.expr.name in locals_:
+            slot=locals_[n.expr.name];p.load(slot);p.push(1)
+            (p.add if '+' in n.op else p.sub)();p.store(slot)
+        else:raise DialectError('only scalar assignment or stand-alone increment/decrement supported')
+    def loop_body(body,depth):
+        frame=([],[]);loops.append(frame)
+        try:control_body(body,depth+1)
+        finally:loops.pop()
+        return frame
+    def literal_text(n):
+        if not isinstance(n,c_ast.Constant) or n.type!='string' or not n.value.startswith('"') or not n.value.endswith('"'):
+            raise DialectError('explicit ASCII string literal required')
+        raw=n.value[1:-1];out=[];i=0
+        while i<len(raw):
+            char=raw[i];i+=1
+            if char=='\\':
+                if i==len(raw) or raw[i] not in _ESCAPES:raise DialectError('unsupported string escape')
+                char=chr(_ESCAPES[raw[i]]);i+=1
+            # No implicit C string storage or terminator; only console bytes.
+            if char!='\n' and not 32<=ord(char)<=126:raise DialectError('printable ASCII or LF required')
+            out.append(char)
+        return ''.join(out)
     def control_body(n,depth):
         if not isinstance(n,c_ast.Compound):raise DialectError('explicit braces required for control blocks')
         for s in n.block_items or []:statement(s,depth)
@@ -131,16 +183,39 @@ def compile_source(source,*,graphics=False):
             else:p.patch(skip)
         elif isinstance(n,c_ast.While):
             statements=True;start=p.position();condition(n.cond);done=p.jump_if_zero()
-            control_body(n.stmt,depth+1);p.jump(start);p.patch(done)
-        elif isinstance(n,c_ast.Assignment) and n.op=='=' and isinstance(n.lvalue,c_ast.ID) and n.lvalue.name in locals_:
-            statements=True;expr(n.rvalue);p.store(locals_[n.lvalue.name])
+            breaks,continues=loop_body(n.stmt,depth)
+            for pos in continues:p.patch(pos,start)
+            p.jump(start);p.patch(done)
+            for pos in breaks:p.patch(pos)
+        elif isinstance(n,c_ast.For):
+            statements=True
+            if n.init is not None:update(n.init)
+            start=p.position()
+            if n.cond is None:p.push(1)
+            else:condition(n.cond)
+            done=p.jump_if_zero()
+            breaks,continues=loop_body(n.stmt,depth)
+            step=p.position()
+            for pos in continues:p.patch(pos,step)
+            if n.next is not None:update(n.next)
+            p.jump(start);p.patch(done)
+            for pos in breaks:p.patch(pos)
+        elif isinstance(n,(c_ast.Break,c_ast.Continue)):
+            if not loops:raise DialectError('break/continue require enclosing loop')
+            statements=True;loops[-1][0 if isinstance(n,c_ast.Break) else 1].append(p.jump())
+        elif isinstance(n,(c_ast.Assignment,c_ast.UnaryOp)):
+            statements=True;update(n)
         elif isinstance(n,c_ast.FuncCall):
             statements=True;name,args=call_parts(n);methods={'atlasos_putc':(1,p.console_putc),'atlasos_print_int':(1,p.console_print_word),'atlasos_print_word':(1,lambda:p.console_print_word(signed=False))}
             if graphics and 'atlasos_graphics_draft.h' in headers:
                 methods.update(atlasos_gfx_clear=(1,p.gfx_clear),atlasos_fill_rect=(5,p.fill_rect),atlasos_present=(0,p.present))
-            if name not in methods or len(args)!=methods[name][0]:raise DialectError('unknown void intrinsic or invalid arguments')
-            for a in args:expr(a)
-            methods[name][1]()
+            if name=='atlasos_print_text':
+                if len(args)!=1:raise DialectError('print_text requires exactly one literal')
+                p.console_write(literal_text(args[0]))
+            else:
+                if name not in methods or len(args)!=methods[name][0]:raise DialectError('unknown void intrinsic or invalid arguments')
+                for a in args:expr(a)
+                methods[name][1]()
         elif isinstance(n,c_ast.Return) and n.expr is not None:
             if depth:raise DialectError('return is only allowed at top level')
             statements=True;expr(n.expr);p.halt();ended=True

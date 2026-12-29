@@ -1,0 +1,82 @@
+"""Produce a compact standalone C compiler kit using the unmodified SDK32 runtime."""
+import argparse,hashlib,sys,zipfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(ROOT/'Software/sdk'),str(ROOT/'Software/tools'),str(ROOT/'Tools')]
+from atlas_c import compile_source
+from atlasfs import parse_image,update_copy
+from atlas_program import run
+SDK_SHA="49e9c195fd22e5977923624c9ddb3a8ae27a82dd79dca52c15b3fb32af53d69a"
+DISK_SHA="3310e5f00160be81514cc9757e129400f7b84ba7c2c63678e94fcde9a41f4f51"
+RUNTIME_NAME="Atlas16-Desktop-Runtime-0.38.html"
+PREFIX="Atlas-C-0.3/"
+EXPECTED={"CHELLO":(0,b"Hello Atlas16!\n"),"CSUM":(42,b"Summe ohne 3:\n12\n"),
+          "CBITS":(1,b"Bit 2 gesetzt, Bit 1 frei.\n1\n")}
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def package(sdk,output):
+    assert sha(sdk.read_bytes())==SDK_SHA
+    with zipfile.ZipFile(sdk) as z:
+        prefix="Atlas-Native-App-SDK-0.32/"
+        members={i.filename[len(prefix):]:z.read(i) for i in z.infolist()}
+        assert all(i.filename.startswith(prefix) for i in z.infolist())
+        assert len(members)==len(z.infolist()) and z.testzip() is None
+        for line in members["SHA256SUMS.txt"].decode().splitlines():
+            digest,name=line.split("  ",1);assert sha(members[name])==digest
+    prior=members["APPS32.IMG"];assert sha(prior)==DISK_SHA
+    old={e.name:e.data for e in parse_image(prior).entries}
+    updates={}
+    for name,(value,out) in EXPECTED.items():
+        source=(ROOT/'Software/sdk'/(name+".c")).read_bytes()
+        raw=compile_source(source.decode());r=run(raw,api=True)
+        assert (r.value,r.output)==(value,out)
+        updates[name+".C"]=source;updates[name+".ATX"]=raw
+    disk=update_copy(prior,updates)
+    assert {e.name:e.data for e in parse_image(disk).entries}==old|updates
+    files={RUNTIME_NAME:members[RUNTIME_NAME],"C03.IMG":disk}
+    for name in EXPECTED:
+        files["examples/"+name+".c"]=updates[name+".C"]
+        files["examples/"+name+".ATX"]=updates[name+".ATX"]
+    for name in ("atlas_c.py","atlas_os_api.py","atlasos.h","atlasos_graphics_draft.h","requirements-c.txt"):
+        files["sdk/"+name]=(ROOT/"Software/sdk"/name).read_bytes()
+    files["sdk/atlasfs.py"]=(ROOT/"Software/tools/atlasfs.py").read_bytes()
+    files["Handbuch/AtlasC-Handbuch.pdf"]=(ROOT/"Doc/AtlasC-Handbuch.pdf").read_bytes()
+    files["Handbuch/atlas_c_03.md"]=(ROOT/"Spec/atlas_c_03.md").read_bytes()
+    files["START-HIER.txt"]="""ATLAS C 0.3 — M11a / Offline-Emulator
+Unveränderte Runtime 0.38 des SDK 0.32. Kein neuer ROM-Build,
+keine FPGA-Programmierung, kein nativer Compiler.
+
+1. ZIP vollständig entpacken.
+2. Atlas16-Desktop-Runtime-0.38.html im Browser öffnen.
+3. AtlasFS-Abbild auswählen: C03.IMG (nicht Demo laden).
+4. Start drücken, automatische Einbindung abwarten.
+5. RUN CHELLO.ATX -> Hello Atlas16!, Ergebnis 0.
+   RUN CSUM.ATX   -> Summe ohne 3: / 12, Ergebnis 42.
+   RUN CBITS.ATX  -> Bit 2 gesetzt, Bit 1 frei. / 1, Ergebnis 1.
+   Alle Quelldateien stehen auch im Ordner examples.
+
+Eigene Programme: PC-Zeilen in Terminal im entpackten Ordner:
+  python3 -m venv .venv
+  . .venv/bin/activate
+  python -m pip install -r sdk/requirements-c.txt
+  python sdk/atlas_c.py examples/CHELLO.c OWN.ATX
+  python sdk/atlasfs.py copy C03.IMG OWN.IMG OWN.ATX=OWN.ATX
+Windows CMD: py -3 -m venv .venv, dann .venv\\Scripts\\activate
+und dieselben python-Zeilen. Compiler/Image-Werkzeug erzeugen
+nur neue Dateien, niemals Original oder physische Datenträger
+überschreiben. Im Emulator OWN.IMG auswählen, Start, RUN OWN.ATX.
+
+Handbuch/AtlasC-Handbuch.pdf: sechs Einstiegslektionen ohne
+Vorwissen. atlas_c_03.md: implementierter Sprachumfang.
+Noch keine vollständige ANSI-C-Implementierung, keine GUI-Apps,
+kein direkter Hardwarezugriff. Atlas BASIC und Systembuch separat.
+""".encode()
+    files["SHA256SUMS.txt"]="".join(f"{sha(v)}  {k}\n" for k,v in sorted(files.items())).encode()
+    with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
+        for name,val in sorted(files.items()):
+            info=zipfile.ZipInfo(PREFIX+name);info.compress_type=zipfile.ZIP_DEFLATED;z.writestr(info,val)
+    with zipfile.ZipFile(output) as z:
+        assert not z.testzip()
+        assert all(z.read(PREFIX+n)==b for n,b in files.items())
+    print("PASS C03 kit",len(files),"members; original SDK32 runtime byte-identical;",len(old),"original disk entries byte-identical, six C entries added; SHA256",sha(output.read_bytes()))
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);a=p.parse_args();package(a.sdk,a.output)

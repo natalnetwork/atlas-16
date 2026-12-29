@@ -1,0 +1,260 @@
+# Atlas C – Programmieren von Anfang an
+### Ein eigenständiges Lehrbuch zum Atlas16
+
+**Autor:** Sebastian Schwiebert
+
+**Technische Fortschreibung:** ChatGPT, OpenAI
+
+**Entwicklungsedition:** Atlas C 0.3 · SDK 0.32 · Dezember 2026
+
+Von der ersten Textausgabe bis zum selbst verstandenen Systemaufruf.
+
+- Schritt-für-Schritt-Einstieg ohne vorausgesetzte Programmierkenntnisse.
+- Praktische Programme auf dem Atlas16-Emulator.
+- Einblicke in die 16-Bit-Architektur, das Betriebssystem und den Compiler.
+
+> Dies ist die erste M11-Entwicklungsedition. Atlas C ist ein bewusst kleiner C89-inspirierter Dialekt. Kompiliert wird auf dem PC, ausgeführt wird auf der emulierten Hack+-CPU. Die endgültige FPGA-Abnahme, native C-Entwicklungsumgebung und Desktop-Apps folgen.
+
+# Vorwort
+
+C entstand als Sprache für systemnahe Software. Ein C-Programm kann einen einzelnen Wert berechnen, einen Text ausgeben oder später ein komplettes Anwendungsprogramm bilden. In diesem Buch bauen wir genau dieses Verständnis auf. Ausgangspunkt ist der Atlas16 und seine von Nand2Tetris inspirierte Hack+-Architektur.
+
+Im [Systemhandbuch](Atlas16-Lehrbuch.pdf) wird erklärt, wie aus Gattern, Registern, Speicher und Bussen ein Computer entsteht. [Atlas BASIC](AtlasBASIC-Handbuch.pdf) ist ein eigenständiger Einstieg in eine weitere Sprache des Computers. Dieses Buch setzt weder das eine noch das andere voraus.
+
+Der erste C-Compiler erzeugt ATX2-Programme. Diese Sprache und das benutzte ROM-System bleiben bewusst begrenzt: Der Compiler ist noch kein vollständiges ANSI C, kennt keine Standardbibliothek und implementiert derzeit keine C-GUI. Die Beispiele funktionieren im PC-Emulator; nicht für einen Hardwaretest auf den FPGA übertragen.
+
+# Inhaltsverzeichnis
+
+- [Lektion 1 – Das erste Programm](#lektion-1--das-erste-programm)
+- [Lektion 2 – Zahlen und Zuweisungen](#lektion-2--zahlen-und-zuweisungen)
+- [Lektion 3 – Entscheidungen und Schleifen](#lektion-3--entscheidungen-und-schleifen)
+- [Lektion 4 – 16 Bits und bitweise Operationen](#lektion-4--16-bits-und-bitweise-operationen)
+- [Lektion 5 – Die Schnittstelle zum Betriebssystem](#lektion-5--die-schnittstelle-zum-betriebssystem)
+- [Lektion 6 – Aus dem Quelltext wird ein Programm](#lektion-6--aus-dem-quelltext-wird-ein-programm)
+- [Sprachreferenz und Grenzen](#sprachreferenz-und-grenzen)
+
+# Lektion 1 – Das erste Programm
+
+Ein Programm besteht aus Anweisungen. Wirklich ausgeführt werden am Ende nur die Maschinenbefehle des Prozessors. C ist eine Hochsprache, in der wir die Aufgabe in lesbaren Anweisungen beschreiben.
+
+Entpacke den Atlas-C-Entwicklungsbausatz 0.3. Öffne die mitgelieferte Atlas16-Desktop-Runtime-0.38.html in deinem Browser. Wähle den Datenträger C03.IMG aus und drücke Start. Das ist eine neue Kopie des SDK32-Datenträgers mit drei C-Beispielen. Kein Originaldatenträger wird verändert.
+
+An der Eingabeaufforderung ATLAS> gib ein:
+
+```text
+RUN CHELLO.ATX
+```
+
+Der Rechner zeigt Hello Atlas16! und die erfolgreiche ATX-Ausführung. Die Quelldatei [CHELLO.c](../Software/sdk/CHELLO.c) sieht so aus:
+
+```c
+#include "atlasos.h"
+
+int main(void) {
+    atlasos_print_text("Hello Atlas16!\n");
+    return 0;
+}
+```
+
+| Teil | Bedeutung |
+|---|---|
+| #include "atlasos.h" | Vereinbarung über die verfügbaren AtlasOS-Aufrufe. |
+| int main(void) | Startfunktion ohne Argumente, Ergebnis ist eine 16-Bit-Zahl. |
+| { } | Begrenzen einen zusammengehörigen Anweisungsblock. |
+| atlasos_print_text(...) | Gibt den Text zwischen geraden Anführungszeichen aus. |
+| \n | Erzeugt ein Zeilenende. Keine zusätzliche Zeile ohne dieses Zeichen. |
+| ; | Beendet die Anweisung. |
+| return 0; | Programm endet erfolgreich mit dem Ergebniswort 0. |
+
+**Übung:** Ändere den Text in „Guten Morgen!“ (nur ASCII-Zeichen im C-Programm), kompiliere analog zu Lektion 6 und führe die neue ATX-Datei aus.
+
+**Lösung:** Die Zeile lautet `atlasos_print_text("Guten Morgen!\n");`.
+
+# Lektion 2 – Zahlen und Zuweisungen
+
+Eine Variable ist ein Name für einen veränderlichen Wert. In C geben wir den Typ an. Atlas C 0.3 erlaubt nur skalare 16-Bit-Wörter – also einzelne Zahlen –, die vor den Anweisungen deklariert und initialisiert werden.
+
+```c
+#include "atlasos.h"
+
+int main(void) {
+    int a = 12;
+    int b = 30;
+    int result = 0;
+    result = a + b;
+    atlasos_print_int(result);
+    return result;
+}
+```
+
+Die Ausgabe ist 42. AtlasOS erhält ebenfalls das Ergebniswort 42. Die Anweisung `result = a + b;` liest zuerst beide Werte, addiert sie und speichert die Summe unter result. Dabei wird kein neuer Speicherbereich belegt; wir verwenden denselben bereits angelegten Variablenplatz.
+
+```mermaid
+flowchart LR
+ A["a = 12"] --> X["Addition"]
+ B["b = 30"] --> X
+ X --> R["result = 42"]
+ R --> O["Dezimal ausgeben"]
+```
+
+Mit `a += 2;` schreibst du kürzer `a = a + 2;`. Die Anweisung `a++;` beziehungsweise `++a;` erhöht den Wert um eins; beide sind hier gleichwertig, weil sie nicht als Teil eines Ausdrucks zulässig sind. Entsprechend verringern -- und -=.
+
+Wichtig: `=` speichert, `==` vergleicht. In einem Ausdruck ist `a == b` genau 1, wenn gleich, sonst 0. Die Compilerentwicklung unterstützt noch kein `int a; a = ...;` ohne vorangegangene Initialisierung und keinen Zuweisungsausdruck.
+
+**Übung:** Ändere result nach der Addition mit `result -= 10;` und gib erst dann aus. **Lösung:** 32.
+
+# Lektion 3 – Entscheidungen und Schleifen
+
+Eine Bedingung entscheidet, ob etwas geschieht. In C ist eine Zahl ungleich Null wahr, Null falsch. Innerhalb von geschweiften Klammern liegen alle Anweisungen, die davon abhängen.
+
+```c
+if (a == 12) {
+    atlasos_print_text("Ja\n");
+} else {
+    atlasos_print_text("Nein\n");
+}
+```
+
+Die for-Schleife lässt einen bestimmten Vorgang wiederholt ausführen. In `for (i = 1; i <= 5; i++)` wird zunächst i auf 1 gesetzt, dann vor jeder Runde geprüft, danach i um eins erhöht. Die Variable muss schon vor dem Schleifenkopf deklariert sein.
+
+```mermaid
+flowchart TD
+ A["i = 1"] --> B{"i <= 5?"}
+ B -->|Ja| C["Inhalt, dann i++"]
+ C --> B
+ B -->|Nein| E["Weiter"]
+```
+
+Mit break verlässt du die innerste Schleife; continue überspringt den Rest der aktuellen Runde. Bei for geht es beim Erhöhungsschritt weiter, bei while bei der Bedingung. Das folgende vollständige Programm [CSUM.c](../Software/sdk/CSUM.c) ist im Datenträger C03.IMG enthalten.
+
+```c
+#include "atlasos.h"
+
+int main(void) {
+    int i = 0;
+    int sum = 0;
+    for (i = 1; i <= 5; i++) {
+        if (i == 3) {
+            continue;
+        }
+        sum += i;
+    }
+    atlasos_print_text("Summe ohne 3:\n");
+    atlasos_print_int(sum);
+    return 42;
+}
+```
+
+`RUN CSUM.ATX` zeigt die Summe 12 (1+2+4+5) und das Ergebniswort 42. Bei i=3 durchläuft die CPU zwar den Schleifentest, führt aber die Addition nicht aus.
+
+**Übung:** Ersetze continue durch break. **Lösung:** Die Schleife endet bereits bei i=3, Summe 3.
+
+# Lektion 4 – 16 Bits und bitweise Operationen
+
+Der Atlas16 arbeitet mit Wörtern aus 16 Bits. Ein Bit ist entweder 0 oder 1. So entstehen 65536 verschiedene Bitmuster. Die Zahl 1 ist beispielsweise 0000000000000001, die Zahl 4 ist 0000000000000100.
+
+Ein unsigned int interpretiert die Wörter als 0 bis 65535. Ein int interpretiert bei vorzeichenbehafteten Vergleichen und Ausgaben das oberste Bit als Vorzeichen: -32768 bis 32767. Das Bitmuster bleibt identisch. Atlas C 0.3 nutzt modularen Wortüberlauf, bewusst anders als das vollständige ISO C bei vorzeichenbehaftetem Überlauf.
+
+| Zeichen | Operation | Beispiel |
+|---|---|---|
+| & | UND, Bit in beiden gesetzt | 5 & 4 = 4 |
+| \| | ODER, mindestens eines gesetzt | 5 ODER 2 = 7 |
+| ^ | XOR, genau eines gesetzt | 5 ^ 4 = 1 |
+| ~ | alle Bits umkehren | ~0 = 65535 |
+| && | logisches UND, zweiter Ausdruck nur falls nötig | 2 && 7 = 1 |
+| \|\| | logisches ODER, zweiter Ausdruck nur falls nötig | 0 ODER 7 = 1 |
+| ! | logische Negation | !0 = 1 |
+
+Ein typisches systemnahes Muster ist ein Statuswort mit mehreren unabhängig gesetzten Bits. Wir können eins einschalten oder ausschalten, ohne die anderen Werte zu verändern. In [CBITS.c](../Software/sdk/CBITS.c) dienen die Bits als Übungsdaten, nicht als Zugriff auf ein echtes Geräte-Register.
+
+```c
+#include "atlasos.h"
+
+int main(void) {
+    unsigned int flags = 0;
+    flags |= 0x0004U;
+    flags |= 0x0001U;
+    if ((flags & 0x0004U) != 0 && (flags & 0x0002U) == 0) {
+        atlasos_print_text("Bit 2 gesetzt, Bit 1 frei.\n");
+    }
+    flags &= ~0x0004U;
+    atlasos_print_word(flags);
+    return (flags == 1);
+}
+```
+
+Nach dem Setzen von Bit 2 und Bit 0 enthält flags 5. Der UND-Test sieht Bit 2; Bit 1 fehlt. Nach dem Löschen von Bit 2 bleibt 1. Der Rückgabewert ist ebenfalls 1. Die U-Suffixe legen die ausdrücklich vorzeichenlose Interpretation fest.
+
+**Übung:** Setze zusätzlich Bit 1. **Lösung:** `flags |= 0x0002U;`. Der Bedingungsblock wird nicht ausgeführt; nach Löschen von Bit 2 bleibt 3.
+
+# Lektion 5 – Die Schnittstelle zum Betriebssystem
+
+Ein C-Programm muss für eine Textausgabe nicht selbst einen Pixel oder ein HDMI-Signal erzeugen. Es benutzt einen Systemdienst. Das ROM ist der Instruktionsspeicher mit den fest eingebauten Routinen; RAM ist der Speicher für veränderliche Daten, etwa das Ergebnis einer Rechnung.
+
+```mermaid
+flowchart LR
+ P["PC: C-Compiler"] --> I["ATX2"]
+ I --> V["ROM: SYS4"]
+ V --> T["Puffer und Bildschirm"]
+```
+
+Das Betriebssystem legt die Bedeutung eines Systemaufrufs fest. Der Compiler übersetzt beispielsweise atlasos_putc in einen ATX2-SYS-Befehl mit der Nummer 4. Die native ROM-Routine erhält einen Wert vom Gast-Stack und erzeugt daraus ein Zeichen im Ausgabepuffer. Dadurch braucht ein Programm nicht zu wissen, wo der Bildschirmcontroller liegt.
+
+| Funktion | SYS-Nr. | Rückgabe oder Wirkung |
+|---|---|---|
+| atlasos_abi_version() | 1 | Versionswort der Schnittstelle, 256 = 0x0100 |
+| atlasos_version() | 2 | OS-Versionswort, aktuell 1 im Referenzprofil |
+| atlasos_capabilities() | 3 | Fähigkeiten: Bit 0 für Konsolenausgabe |
+| atlasos_putc(code) | 4 | Ein ASCII-Zeichen oder LF, kein Wert |
+| atlasos_print_text("...") | 4 mehrfach | Literale Textbytes, kein implizites LF |
+| atlasos_print_int(value) | 4 mehrfach | Vorzeichenbehaftete Dezimalzahl und LF |
+| atlasos_print_word(value) | 4 mehrfach | Vorzeichenlose Dezimalzahl und LF |
+
+API bedeutet *Application Programming Interface*: vereinbarte Funktionsnamen und deren Wirkung. ABI bedeutet *Application Binary Interface*: genaue binäre Darstellung, Systemdienstnummern und Datenübergabe. Eine API kann in C und BASIC ähnlich aussehen; beide müssen sich bei der übersetzten Binärdatei an dieselbe ABI halten.
+
+Atlas C unterstützt derzeit keine direkten I/O-Register, Zeiger, Dateizugriffe, Interruptbehandlung oder GUI-Widgets. Der ältere opt-in Grafik-Referenzmodus nutzt experimentelle SYS5–9 und ist nicht mit dem echten aktuellen Desktop-App-Profil (ATX3) gleichzusetzen.
+
+**Übung:** Schreibe `atlasos_print_word(atlasos_abi_version());`. Erwartet: 256. Warum ist das nicht die Hardwaretaktfrequenz? Weil es eine Versionsnummer der Schnittstelle ist.
+
+# Lektion 6 – Aus dem Quelltext wird ein Programm
+
+Die Datei .c ist für Menschen lesbar. Der Crosscompiler erzeugt daraus eine .ATX-Datei. Der Compiler arbeitet auf dem PC, der Atlas16 führt das Ergebnis aus. Du kannst bereits vorhandene ATX-Dateien ohne Installation eines Compilers im Emulator laden.
+
+Für eigene Programme benötigst du Python 3 auf dem PC und die mitgelieferte Requirements-Datei. Öffne ein Terminal im entpackten C-Bausatz.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r sdk/requirements-c.txt
+python sdk/atlas_c.py examples/CHELLO.c OWN.ATX
+python sdk/atlasfs.py copy C03.IMG OWN.IMG OWN.ATX=OWN.ATX
+```
+
+Unter Windows verwende `py -3 -m venv .venv` und `.venv\Scripts\activate` (CMD); nach Aktivierung dieselben python-Befehle. Im Browser wähle OWN.IMG statt C03.IMG, Start, dann RUN OWN.ATX. Wenn du erneut kompilierst, benutze einen neuen Dateinamen oder archiviere deinen bisherigen eigenen Output. Der Compiler und der Image-Editor überschreiben absichtlich keine alten Dateien.
+
+Hinter den Kulissen zerlegt die Syntaxanalyse den Text in eine Baumstruktur. Daraus erzeugt der Codegenerator nummerierte ATX-Anweisungen. Beispiel return 42: PUSH 42 lädt ein Wort auf den Stack, HALT übergibt das Ergebnis an AtlasOS. Ein Stack ist ein Stapelspeicher: Zuletzt abgelegt bedeutet zuerst wieder gelesen.
+
+```text
+C-Quelltext: return 42;
+ATX:        PUSH 42 (1, 42)
+            HALT    (0, 0)
+```
+
+Die ATX2-Datei enthält einen 16-Byte-Kopf und je vier Bytes pro Instruktion: 16-Bit-Opcode und 16-Bit-Operand im Little-Endian-Format. Das heißt, beim Wort 42 (0x002A) steht das niederwertige Byte 2A zuerst. Das ist noch kein direkter Hack-Maschinenbefehl. Erst der native ATX-Interpreter im ROM führt die Instruktion aus.
+
+# Sprachreferenz und Grenzen
+
+Die vollständige, überprüfbare [technische Referenz Atlas C 0.3](../Spec/atlas_c_03.md) beschreibt die implementierte Grammatik. Dieser Stand akzeptiert exakt int main(void), initialisierte lokale int/unsigned/16-Bit-Variablen, skalare Zuweisungen, braced if/else/while/for, break/continue innerhalb von Schleifen und eine explizite abschließende return-Anweisung. Groß-/Kleinschreibung ist relevant. Kommentare `/* ... */` und `//` werden verarbeitet. Keine allgemeinen Funktionen außerhalb main, Multiplikation/Division, Arrays, Zeiger, Stringvariablen, dynamische Speicherverwaltung oder Präprozessor.
+
+| Grenze | Wert |
+|---|---:|
+| Quelltext in UTF-8 | 16 KiB |
+| Lokale 16-Bit-Variablen | 64 (61 bei Zahlenausgabe) |
+| Stack | 64 Wörter |
+| ATX-Instruktionsdatei | max. 1.020 Instruktionen |
+| Ausführungsbudget | 4.096 ATX-Schritte |
+| Ausgabepuffer | 256 Byte |
+
+Ein unbegrenztes Programm wie `for (;;) {}` kann übersetzt werden. Der Gast beendet es mit einem Budgetfehler und veröffentlicht keinen scheinbar erfolgreichen Rückgabewert oder eine teilweise Ausgabe. Fehler bei der Übersetzung erzeugen keine gültige ATX-Datei. Fehler beim Ausführen gehören dagegen zum Laufzeitverhalten des ATX-Interpreters.
+
+Diese Ausgabe ist ein erster eigenständiger C-Band, der mit M11 weiterwächst. Als nächste Stufen folgen weitere numerische Operationen, Speicherstrukturen und Funktionsaufrufe sowie die Anbindung an die gemeinsame AtlasOS-App-API für TEXT und GUI. Erst dann entsteht eine wesentlich umfassendere C-Entwicklungsumgebung.

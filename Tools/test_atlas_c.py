@@ -39,11 +39,11 @@ class AtlasC(unittest.TestCase):
         with self.assertRaises(ProgramError):run(raw,api=True)
     def test_rejects_unsupported(self):
         cases=['return x;','int *p=0; return 0;','int x[2]; return 0;','int x; return x;',
-          'int x=0; int x=1; return x;','int x=0; x+=1; return x;','return 1*2;',
+          'int x=0; int x=1; return x;','int x=0; x*=1; return x;','return 1*2;',
           'return 65536;','return 1.0;','return (int)1;','return main();',
           'return atlasos_version(1);','atlasos_putc(); return 0;','atlasos_putc("A"); return 0;',
           'atlasos_gfx_clear(2); return 0;','return 0; atlasos_putc(1);',
-          'for(;;){} return 0;','if(1)return 1; return 0;','return 0; int x=1;',
+          'for(int x=0;x<2;x++){} return 0;','if(1)return 1; return 0;','return 0; int x=1;',
           'atlasos_putc(65); int a=1; return a;', 'int a=1; return;',
           'atlasos_putc(65);','return atlasos_putc(65);','int _x=0; return _x;',
           '_Alignas(8) int x=1; return x;', 'return 0x10000U;','return 1L;','return \'AB\';']

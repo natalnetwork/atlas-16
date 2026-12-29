@@ -1421,3 +1421,15 @@ three lanes as one transaction, 28 scalars and nine data bundles;
 independent exact endpoints, clock role and reset recovery review.
 Then trustworthy physical provisioned lifetime/peer and typed host
 service exercise. No HPS/ETH0 live access or physical M10 signoff.
+
+M11 now started before physical M10 acceptance per the revised
+1.0 plus M11 objective. M11a Atlas C 0.3 console subset tested,
+independent beginner textbook and C kit provided. Next M11b:
+implement bounded integer multiplication/division/modulus and
+shifts with precise 16-bit semantics, actual guest tests; then
+arrays, functions and explicit ABI, followed by the shared
+ATX3 TEXT/GUI application profile. Begin with existing compiled
+bytecode/ROM rather than new hardware, and keep native compiler
+distinct from the PC crosscompiler. Continue 1.0 physical
+integration/acceptance preparation in alternating cycles.
+Next hardware step still M6n2d15c combined timing preflight.

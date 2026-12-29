@@ -1450,3 +1450,12 @@ Grant raw peer and NIC raw peer are independent trusted synchronous
 sidebands. The common transport reset does not reset allocator or
 actual NIC owners. Digital audit 2,391 bundle bits, 28 exact scalar
 chains and 20 reset-release names; no other host/NIC crossings.
+
+M11a Atlas C 0.3 extends the existing ATX2 PC crosscompiler,
+not the hardware: typed scalar values and exact signed/unsigned
+relational ordering, expression-level C truth normalization
+0/1, short circuit, scalar assignment/update, C89-style for
+with per-loop break/continue fixups. Literal text expands to
+PUSH/SYS4, no pointer/string storage or OS change. Actual guest
+interpreter remains native Hack assembly. ATX3 GUI API and
+native C compilation are separate subsequent milestones.

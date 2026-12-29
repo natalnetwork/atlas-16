@@ -74,3 +74,18 @@ Screenshots und den ersten UI-Test kann der exakt ausgelieferte SDK32-ZIP
 mit Software/simulator/test_basic_book_sdk32_browser.py im abgeschotteten
 Offline-Chromium getestet werden. Das historische SDK32-Paket bleibt
 unverändert; zukünftige SDK-Ausgaben sollten den separaten Band verlinken.
+
+## Separater Atlas-C-Band
+
+```sh
+python3 Doc/build_book_pdf.py \
+    --chromium /path/to/chromium \
+    --mermaid ./pdf-tools/node_modules/mermaid/dist/mermaid.min.js \
+    --source Doc/AtlasC-Handbuch.md --volume c \
+    --output Doc/AtlasC-Handbuch.pdf --ref atlas16-development
+python3 Doc/labs/check_book_structure.py --volume c --source Doc/AtlasC-Handbuch.md
+```
+
+Die eigenständige C-Entwicklungsedition beginnt mit sechs
+getesteten Einsteigerlektionen und der ATX2-Systemdienstreferenz.
+Die beiden bisherigen Bandprofile bleiben unverändert.

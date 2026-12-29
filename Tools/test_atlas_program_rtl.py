@@ -9,7 +9,7 @@ from test_atlas_program import image
 ROOT=Path(__file__).resolve().parents[1]
 def main():
     import argparse
-    parser=argparse.ArgumentParser();parser.add_argument("--api",action="store_true");parser.add_argument("--control-flow-only",action="store_true");args=parser.parse_args();args.api=args.api or args.control_flow_only
+    parser=argparse.ArgumentParser();parser.add_argument("--api",action="store_true");parser.add_argument("--control-flow-only",action="store_true");parser.add_argument("--c-m11-only",action="store_true");args=parser.parse_args();args.api=args.api or args.control_flow_only or args.c_m11_only
     iverilog=ROOT.parent/"toolchain/iverilog/usr"
     if iverilog.exists():
         libs=iverilog/"lib/x86_64-linux-gnu/ivl"
@@ -26,7 +26,12 @@ def main():
         (p/"rtl-rom.hex").write_text("".join(f"{word:04x}\n" for word in words+[0]*(32768-len(words))))
         valid=image([(1,7),(0,0)])
         raw_cases=program_cases()
-        if args.control_flow_only:
+        if args.c_m11_only:
+            from test_atlas_c_m11 import success_cases,cw
+            from atlas_c import compile_source
+            raw_cases=[compile_source(source) for source,_,_ in success_cases()]
+            raw_cases += [compile_source(cw('atlasos_print_text("x"); for(;;){} return 0;'))]
+        elif args.control_flow_only:
             from test_atlas_control_flow import success_cases,fault_cases
             from test_atlas_numeric_print import success_cases as numeric_cases
             from atlas_basic import compile_source as compile_basic

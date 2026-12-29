@@ -3023,3 +3023,16 @@ bits, 2,391 bundled bits, 28 controls/20 reset names, unchanged RAM.
 Transport reset retains actual writer/TX owner and lease floors.
 No physical or live network enable; combined physical timing
 candidate, production provisioning and typed host service open.
+
+M11a started in parallel with the physical 1.0 acceptance preparation:
+Atlas C 0.3 scalar console crosscompiler, C89-style braced for,
+break/continue, compound assignments and stand-alone ++/--, short
+circuit C truth values 0/1, bitwise operators, literal text intrinsic.
+Uses existing ATX2/SYS1–4 and unchanged ROM. Native isolated
+CPU RTL: 91 cases/985,774 retired instructions. Existing 41
+control/API/Jack regression cases/3,547,205 instructions passed.
+Compact C03 kit: original SDK32 offline runtime, all 84 files on
+disk unchanged plus six C resources; three programs plus a custom
+C program compiled/copied using extracted CLI tools actually ran
+through the browser guest. Separate C beginner PDF 10 pages.
+No full C89, pointers, native compiler, ATX3 C app or FPGA release.

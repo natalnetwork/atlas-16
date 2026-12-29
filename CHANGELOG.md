@@ -1236,3 +1236,12 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   actual full owner/transport drain and separate genuine local peer
   proofs, persistent floors and owner retention across transport reset.
 - Added six-ratio RTL and flattened CDC audit with mutation fixtures.
+
+### M11a — Atlas C 0.3
+- Extended the existing C console crosscompiler with C89-style
+  for, break/continue, scalar updates/bitwise operators, 0/1
+  comparison values and short-circuit logic, literal text output.
+- Exact SDK32 offline runtime tested with three new C examples
+  and a custom program built with the extracted CLI kit.
+- Separate Atlas C beginner textbook (six lessons) and technical
+  language reference; no change to ROM, SDK32 itself or hardware.

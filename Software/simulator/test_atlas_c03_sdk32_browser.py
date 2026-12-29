@@ -1,0 +1,87 @@
+"""Test the exact extracted C kit with its unchanged SDK32 native runtime."""
+import argparse,subprocess,sys,tempfile,zipfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+ROOT=Path(__file__).resolve().parents[2]
+sys.path[:0]=[str(ROOT/'Tools'),str(ROOT/'Software/sdk'),str(ROOT/'Software/tools')]
+from package_atlas_c03 import EXPECTED,PREFIX,RUNTIME_NAME,SDK_SHA,DISK_SHA,sha
+from atlasfs import parse_image
+from atlas_c import compile_source
+def run(kit,source_sdk,chromium):
+    assert sha(source_sdk.read_bytes())==SDK_SHA
+    with zipfile.ZipFile(source_sdk) as z:
+        orig=z.read("Atlas-Native-App-SDK-0.32/"+RUNTIME_NAME)
+        before=z.read("Atlas-Native-App-SDK-0.32/APPS32.IMG")
+    assert sha(before)==DISK_SHA
+    with tempfile.TemporaryDirectory() as td:
+        d=Path(td)
+        with zipfile.ZipFile(kit) as z:
+            entries={i.filename[len(PREFIX):]:z.read(i) for i in z.infolist()}
+            assert all(i.filename.startswith(PREFIX) for i in z.infolist())
+            assert len(entries)==len(z.infolist()) and z.testzip() is None
+            for line in entries["SHA256SUMS.txt"].decode().splitlines():
+                digest,n=line.split("  ",1);assert sha(entries[n])==digest
+        assert entries[RUNTIME_NAME]==orig
+        disk=entries["C03.IMG"]
+        original={e.name:e.data for e in parse_image(before).entries}
+        actual={e.name:e.data for e in parse_image(disk).entries}
+        for name in EXPECTED:
+            assert actual.pop(name+".C")==entries["examples/"+name+".c"]
+            assert actual.pop(name+".ATX")==compile_source(entries["examples/"+name+".c"].decode())
+        assert actual==original
+        for name,val in entries.items():
+            if name.startswith(("sdk/","examples/")):
+                path=d/name;path.parent.mkdir(exist_ok=True);path.write_bytes(val)
+        html=d/RUNTIME_NAME;html.write_bytes(orig);img=d/"C03.IMG";img.write_bytes(disk)
+        # Reproduce the exact copy/compile workflow documented in the kit,
+        # using the extracted tools, not the repo originals.
+        edited=d/"OWN.c";edited.write_text('#include "atlasos.h"\nint main(void){atlasos_print_text("Own C program!\\n");return 7;}\n')
+        own=d/"OWN.ATX";copy=d/"OWN.IMG"
+        command=[sys.executable,str(d/"sdk/atlas_c.py"),str(edited),str(own)]
+        subprocess.run(command,check=True,capture_output=True)
+        want=compile_source(edited.read_text());assert own.read_bytes()==want
+        assert subprocess.run(command,capture_output=True).returncode==2 and own.read_bytes()==want
+        image_command=[sys.executable,str(d/"sdk/atlasfs.py"),"copy",str(img),str(copy),"OWN.ATX="+str(own)]
+        subprocess.run(image_command,check=True,capture_output=True)
+        own_disk=copy.read_bytes()
+        assert img.read_bytes()==disk
+        assert subprocess.run(image_command,capture_output=True).returncode!=0 and copy.read_bytes()==own_disk
+        assert {e.name:e.data for e in parse_image(own_disk).entries}=={e.name:e.data for e in parse_image(disk).entries}|{"OWN.ATX":want}
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(executable_path=str(chromium.resolve()),args=['--no-sandbox','--disable-dev-shm-usage'])
+            p=browser.new_page(viewport={'width':1920,'height':1080})
+            errors=[];external=[]
+            p.on('pageerror',lambda e:errors.append(str(e)))
+            p.on('request',lambda r:external.append(r.url) if r.url.startswith(('http:','https:')) else None)
+            p.route('http**',lambda r:r.abort())
+            p.goto(html.as_uri());p.locator('#disk').set_input_files(str(img))
+            p.wait_for_function("document.getElementById('diskname').textContent.startsWith('C03.IMG')",timeout=60000)
+            p.locator('#run').click()
+            p.wait_for_function('cpu.mem[189]===1&&cpu.mem[3000]===1&&cpu.mem[155]===1&&!cpu.textPending&&!cpu.mem[13619]',timeout=60000)
+            assert p.evaluate('Array.from(cpu.disk)')==list(disk)
+            def screen():
+                return p.evaluate('Array.from({length:34},(_,i)=>String.fromCharCode(...cpu.textFront.slice(i*106,(i+1)*106).map(w=>w&255)).trimEnd())')
+            for name,(value,expected) in EXPECTED.items():
+                old=p.evaluate('cpu.mem[187]')
+                p.locator('#command').fill("RUN "+name+".ATX");p.locator('#send').click()
+                p.wait_for_function('old=>cpu.mem[187]===old+1&&cpu.mem[155]===1&&!cpu.textPending&&!cpu.mem[13619]&&!cpu.modeDelay&&!cpu.vgaDelay',arg=old,timeout=60000)
+                assert p.evaluate('cpu.mem[188]')==19 and p.evaluate('cpu.mem[9218]')==value,(name,screen())
+                output=p.evaluate('Array.from(cpu.mem.slice(9408,9408+cpu.mem[9219]))')
+                assert bytes(output)==expected,(name,bytes(output),screen())
+                for line in expected.decode().splitlines():assert line in screen(),(name,line,screen())
+                print(name,value,expected)
+            assert p.evaluate('Array.from(cpu.disk)')==list(disk)
+            p.locator('#disk').set_input_files(str(copy))
+            p.wait_for_function("document.getElementById('diskname').textContent.startsWith('OWN.IMG')",timeout=60000)
+            p.locator('#run').click()
+            p.wait_for_function('cpu.mem[189]===1&&cpu.mem[3000]===1&&cpu.mem[155]===1&&!cpu.textPending&&!cpu.mem[13619]',timeout=60000)
+            old=p.evaluate('cpu.mem[187]');p.locator('#command').fill("RUN OWN.ATX");p.locator('#send').click()
+            p.wait_for_function('old=>cpu.mem[187]===old+1&&cpu.mem[155]===1&&!cpu.textPending&&!cpu.mem[13619]&&!cpu.modeDelay&&!cpu.vgaDelay',arg=old,timeout=60000)
+            assert p.evaluate('cpu.mem[188]')==19 and p.evaluate('cpu.mem[9218]')==7 and "Own C program!" in screen()
+            assert p.evaluate('Array.from(cpu.disk)')==list(own_disk) and img.read_bytes()==disk
+            assert p.evaluate('cpu.unmodeledReads===0 && cpu.unmodeledWrites===0')
+            assert not errors and not external,(errors,external)
+            browser.close()
+    print("PASS exact original SDK32 runtime: three native C03 ATX2 programs plus individually compiled OWN using packaged CLI and fresh image copy; exact result words/console; no changes to disk, no external network or JS errors")
+if __name__=="__main__":
+    a=argparse.ArgumentParser(description=__doc__);a.add_argument("kit",type=Path);a.add_argument("sdk",type=Path);a.add_argument("--chromium",type=Path,required=True);x=a.parse_args();run(x.kit,x.sdk,x.chromium)

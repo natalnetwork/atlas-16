@@ -119,7 +119,7 @@ class ControlFlow(unittest.TestCase):
         for compile_,sources in [
             (python,["if 1:\n x=0\nexit(x)","x=0\nwhile x:\n exit(1)","x=0\nwhile x:\n x=x-1\nelse:\n x=1","x=0\nif 1<2<3:\n x=2","x=0\nif x and 1:\n x=2","x=0\nwhile x:\n break"]),
             (basic,["IF 1 THEN\n X=0\nENDIF\nEXIT X","X=0\nWHILE X\n EXIT 1\nWEND","X=0\nIF X THEN\n X=1","X=0\nELSE\nX=1","WHILE 1\nWEND\nWEND","X=0\nIF 1 < 2 < 3 THEN\n X=1\nENDIF"]),
-            (c,[cw("if(1){int x=0;} return 0;"),cw("if(1){return 1;} return 0;"),cw("int x=0; while(x) x=x-1; return x;"),cw("int x=0; if(x&&1){x=1;} return x;"),cw("while(1){break;} return 0;")])]:
+            (c,[cw("if(1){int x=0;} return 0;"),cw("if(1){return 1;} return 0;"),cw("int x=0; while(x) x=x-1; return x;"),cw("int x=0; if(x&&unknown){x=1;} return x;"),cw("break; return 0;")])]:
             for source in sources:
                 with self.subTest(source=source),self.assertRaises(ValueError):compile_(source)
     def test_branch_fixup_safety(self):

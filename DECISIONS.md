@@ -1092,3 +1092,11 @@ old reader. Use real aggregate owner/transport drain as grant
 quiescence, not a local idle approximation. Distinct raw peer
 confirmations for grant and actual NIC session. No address or
 hardware integration change.
+
+M11a: start C as a bounded C89-inspired PC crosscompiler while
+M10 physical acceptance remains open. Preserve ATX2 prior
+program bytes and shared OS service numbers. New C comparison
+values are 0/1, not the internal FFFF/0 branch representation;
+short circuit still validates both source operands. No arbitrary
+pointer or host file features. Maintain a separate C beginner
+volume and clearly identify limits and PC vs guest execution.
