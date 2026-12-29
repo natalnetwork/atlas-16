@@ -13827,3 +13827,93 @@ und die Freigabe der vorherigen Taste, bevor er den nächsten
 Tastencode übergibt. Er prüft keine Dezimalwerte und
 verändert das Gastprogramm nicht. Der physische FPGA-Test
 bleibt ein separater Schritt.
+
+### SDK 0.17: Beschriftete Eingabeaufforderungen
+
+Eine Eingabeaufforderung soll kommunizieren, welche Zahl
+der Anwender eingeben soll. Der vorherige INPUT-Befehl
+zeigte lediglich den Namen der Variable an. Da normale
+PRINT-Records erst nach erfolgreichem Programmende
+ausgegeben werden, erhält INPUT eine optionale statische
+Beschriftung. Die Syntax bleibt ein kleiner eigener
+BASIC-Dialekt; das Semikolon trennt Literal und numerische
+Zielvariable.
+
+```basic
+INPUT "Celsius";C
+F=C*9/5+32
+PRINT F
+EXIT 0
+```
+
+Die Quelltextzeile enthält bereits die Zeichen für Celsius.
+Der Parser muss deshalb keinen neuen dynamischen
+Zeichenkettenspeicher implementieren. Er prüft das Literal,
+behandelt gedoppelte Anführungszeichen und zählt höchstens
+64 angezeigte ASCII-Zeichen. Die ursprüngliche Rohzeichen-
+Position und Rohzeichenanzahl bleiben erhalten. Nach
+Erkennen des schließenden Anführungszeichens muss ein
+Semikolon folgen; anschließend verarbeitet die bisherige
+Routine genau eine numerische Variable. Fehlerhafte
+Beschriftungen werden als Syntaxfehler der Eingabezeile
+zurückgemeldet.
+
+```mermaid
+flowchart LR
+   A["Quellzeile mit Literal"] --> B["Prüfe ASCII, Quotes, ; und Variable"]
+   B --> C["Start + Quellenoffset und Rohlänge"]
+   C --> D["Suspendierung: Quelltext bleibt unverändert"]
+   D --> E["Phase 10: Zeichen nativ ausgeben"]
+   E --> F["Normaler Frage-Prompt und Text-Commit"]
+   F --> G["Native Tastatur, validieren"]
+   G -->|ungültig| E
+```
+
+Die Quelltextbasis liegt im RAM ab 256. Der Zeilenindex
+liefert den Zeilenanfang in 4623, der Parser den
+relativen Anfang in 5871. Diese beiden Offsets werden
+mit 256 addiert und ergeben den absoluten, geprüften
+Zeiger in 5869. RAM 5870 speichert die rohe Länge.
+Die Phase 10 des Shell-Zustands 19 verwendet für die
+Ausgabe einen eigenen Cursor 5873 und die verbleibende
+Rohzeichenanzahl 5874. Ein doppeltes Anführungszeichen
+reduziert den Zähler um zwei, erzeugt aber nur ein
+sichtbares Zeichen. Nach der Ausgabe der Beschriftung
+folgen ein Leerzeichen und der bisherige Frage-Prompt.
+Ein ungültiger Dezimalwert setzt nur den Ausgabecursor
+und die Eingabepufferlänge zurück, nicht die Variable
+und nicht die Kontrollstruktur des laufenden Programms.
+
+Die Spezifikation einschließlich aller sieben neuen
+privaten RAM-Wörter steht in
+[Spec/atlas_basic_native_input_prompt_v1.md](../Spec/atlas_basic_native_input_prompt_v1.md).
+Die zusätzliche BASIC-ROM-Logik umfasst 212 Wörter;
+gemeinsamer ROM-Bereich und andere Seiten sind unverändert.
+Der aktuelle Stand belegt 21.793 gemeinsame Wörter und
+5.589 / 6.611 / 2.886 Wörter auf den drei Seiten.
+Die vorangegangene SDK16-Abbildung einschließlich
+Datenträger und Browser-HTML ist exakt reproduzierbar.
+
+Der isolierte native Parser prüfte in 142.787
+Instruktionsschritte die leere Beschriftung, doppelte
+Anführungszeichen, Grenzlängen, verschachtelte
+Schleifen, Abbruch und Syntaxfehler; die bisherigen
+numeric INPUT- und 377 funktionalen BASIC-Fälle
+bestanden weiterhin. Die synchrone RTL-CPU führte
+erneut 647 bisherige Programme aus. Die aktuelle
+Browserprüfung bestätigt die nativ erzeugten
+Beschriftungen, Wiederholung bei ungültiger Zahl und
+Ausgabe aus dem zweiten Editor-Gast in TEXT sowie GUI.
+
+Ein fokussierter Prüflauf des vollständigen logischen TEXT-Tops
+mit dem exakt geladenen SDK17-ROM und ATO1 bestand 52.732.741
+Prüfungen, 16.594.300 Instruktionsabschlüsse, 616 Timer-Interrupts
+und 32 gelesene Sektoren. Über die native HPS-Testtastatur wurden
+die vollständig veröffentlichten Beschriftungen, gedoppelte
+Anführungszeichen, die Wiederholung bei ungültiger Zahl,
+20 + 22 = 42 und der Fehlerfall einer fehlenden Trennung
+geprüft. Auch unbeschriftetes INPUT und der Monitor der
+dritten ROM-Seite funktionierten weiterhin. Dieser neue
+fokussierte Gesamttest ergänzt die 647 RTL-Regressionsprogramme
+und den umfangreicheren SDK16-Gesamttest; eine physische
+FPGA-Abnahme wurde damit nicht durchgeführt.

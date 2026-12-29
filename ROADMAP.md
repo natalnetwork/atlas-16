@@ -1213,3 +1213,7 @@ editor. Continue bounded numeric/string functions or explicit
 language/app unification. Dynamic string heap, string INPUT and
 native APP compiler remain separate milestones. Physical hardware
 acceptance remains independently open.
+
+Native INPUT literal labels integrated, preserving SDK16 behavior;
+continue bounded string/numeric functions or shared native app API.
+Full physical banked ROM / HPS / board qualification still independent.

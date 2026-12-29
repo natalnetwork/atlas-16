@@ -4506,3 +4506,35 @@ transport/GUI integration, Quartus fit and timing remain open.
   entry point. BASIC manual 19 pages; system book 293 pages, 113
   rendered diagrams, 322 bookmarks, 542 links; new pages visually
   inspected; previous body retained. No SOF/RBF.
+
+### SDK0.17 optional literal INPUT labels
+- RED exact SDK16 Chromium fixture syntax2 line1, isolated SDK16
+  prefixed fixture syntax2 line2. GREEN literal parser descriptors,
+  immutable source and quote/empty/length/loop/error cases 142787
+  Hack steps, prior INPUT + 277 decimal fixtures/171519 steps,
+  377 prior functional cases/5991188 steps.
+- Actual isolated CPU RTL 96784 steps/20788 guarded reads/10965 writes.
+  Exact synchronous linked 647-program regression 22283554 clocks,
+  11141777 retires, 2410895 reads/1140948 writes, 7049 index words,
+  147456 loader checks. Exact previous SDK16 ROM/disk/HTML reproduced.
+- Actual Chromium custom prompt quote/retry/result42, direct editor
+  TEXT and GUI, precise syntax error, source immutable. Exact image
+  e58b245986e57356323aa1e93577ec9e921724c5558cdd3fafea6b9620d1c204,
+  disk 4959a3fe68c9c3d129f5c2fc9f7b3d3af2e673a8bf5c6fe3f25b390ead856810.
+- Final focused full native TEXT exact top via ATO1: 52732741
+  checks, 16594300 retires, 29184 bank selections, 616 IRQs, 32
+  read-only sectors, 553929 protected DDR reads/10269 writes.
+  Native custom prompt quote/retry result42, malformed syntax2 line2
+  with no Withheld, plain INPUT result42, preserved font/directory,
+  third-bank monitor, drained and revoked lease. Focused new-feature
+  suite; SDK16 previously ran full 82435934 checks. 647 exact linked
+  regression and previous browser fast input, INPUT, string/slice,
+  Hello/cancel/profiles, desktop/history and Writer fonts/PDF passed.
+  Verilator elaboration warnings nonfatal; no actual hardware or fit.
+- Final SDK0.17 PC ZIP 180 byte-verified members, SHA256
+  44435edf1625e5df83e8434b31babe4bcc3bc078ec988d235a1bd179bc012e78.
+  Extracted SHA256SUMS pass; actual Chromium custom prompt and
+  rapid plain INPUT tests on extracted HTML passed. BASIC manual
+  20 pages; system book 295 pages, 114 rendered diagrams,
+  323 bookmarks, 543 links; changed pages visually inspected;
+  prior book body preserved. No new SOF/RBF.

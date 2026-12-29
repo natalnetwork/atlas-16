@@ -719,3 +719,8 @@ ASCII, 5857 length, 5858 parse status, 5859 same-bank decimal return,
 5860..5865 conversion scratch, 5866 shell phase, 5867 overflow,
 5868 input pointer. Shell state155=19; RAM9664 stays owned until final
 result. Public BASIC result 9990..9993 = 12,0,0,0 while waiting.
+
+SDK0.17 optional INPUT label private RAM5869 absolute source pointer,
+5870 raw length, 5871 line offset, 5872 decoded count, 5873 display
+cursor, 5874 raw remaining, 5875 character scratch. No new physical
+MMIO. Shell phase10 emits label before SDK16 standard question.

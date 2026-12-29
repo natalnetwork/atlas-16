@@ -1023,3 +1023,7 @@ SDK0.16: native numeric INPUT, strict retry/overflow and backspace,
 native cancellation; cooperative shell and text publication, editor
 second-guest prompt in TEXT/GUI. INPUT keyword in editable setup,
 INPUT.BAS and INERR.BAS examples, current PC manual/checklist.
+
+SDK0.17 opt-in literal labels on numeric INPUT, quote decoding, 64
+displayed-character bound, same native retry and cancellation.
+PROMPT.BAS and PRMERR.BAS; prior SDK16 profile byte-identical.

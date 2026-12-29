@@ -90,7 +90,8 @@ def test_html(html,image,addresses,*,fast_raster=False):
     if fast_raster:model+="\n"+(ROOT/"Software/simulator/native_desktop_fast_raster.js").read_text()+"\n"
     return html.replace(anchor,model,1).replace("Runtime 0.17 Preview","Banked ROM experiment (functional model; not released)")
 
-def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=False,basic_strings=False,editor_test=False,basic_slices=False,basic_compare=False,basic_input=False):
+def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=False,basic_strings=False,editor_test=False,basic_slices=False,basic_compare=False,basic_input=False,basic_prompt=False):
+    if basic_prompt and not basic_input:raise ValueError("literal prompt requires SDK0.16 profile")
     if basic_input and not basic_compare:raise ValueError("INPUT requires SDK0.15 profile")
     if basic_compare and not basic_slices:raise ValueError('string relations require SDK0.14 profile')
     if basic_slices and not (basic_strings and editor_test):raise ValueError('slices require SDK0.13 direct-test candidate')
@@ -115,7 +116,7 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
                 sound_test=True,monitor_import=True,app_text=True,app_gui=True,native_basic=True,native_editor_services=True,
                 native_basic_division=True,shell_key_match=True,native_basic_compact=True,native_editor_open=True,
                 native_basic_unpack_safe=True,rom_tail_merge=True,native_basic_for=True,native_basic_text=True,native_writer=True,
-                desktop_launcher_history=True,source_only=True,fast_glyph=True,native_basic_arrays=basic_arrays,native_basic_strings=basic_strings,native_basic_slices=basic_slices,native_basic_string_compare=basic_compare,native_basic_input=basic_input)
+                desktop_launcher_history=True,source_only=True,fast_glyph=True,native_basic_arrays=basic_arrays,native_basic_strings=basic_strings,native_basic_slices=basic_slices,native_basic_string_compare=basic_compare,native_basic_input=basic_input,native_basic_input_prompt=basic_prompt)
             image,manifest,labels,report,gates=partition((extension/"atlas_boot.asm").read_text(),extended=True,monitor_page=monitor_page)
         else:image,manifest,labels,report,gates=partition((tmp/"atlas_boot.asm").read_text())
     with zipfile.ZipFile(sdk) as z:
@@ -156,7 +157,9 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
             for name in ("CMP.BAS","CMPERR.BAS"):resources[name]=(ROOT/"Software/sdk"/name).read_bytes()
         if basic_input:
             for name in ("INPUT.BAS","INERR.BAS"):resources[name]=(ROOT/"Software/sdk"/name).read_bytes()
-        disk=build_image(resources);disk_name="APPS16.IMG" if basic_input else "APPS15.IMG" if basic_compare else "APPS14.IMG" if basic_slices else "APPS13.IMG" if basic_arrays else "APPS12.IMG"
+        if basic_prompt:
+            for name in ("PROMPT.BAS","PRMERR.BAS"):resources[name]=(ROOT/"Software/sdk"/name).read_bytes()
+        disk=build_image(resources);disk_name="APPS17.IMG" if basic_prompt else "APPS16.IMG" if basic_input else "APPS15.IMG" if basic_compare else "APPS14.IMG" if basic_slices else "APPS13.IMG" if basic_arrays else "APPS12.IMG"
         pattern=r'const DEMO=Uint8Array.from\(atob\("([A-Za-z0-9+/=]+)"\)'
         model,n=re.subn(pattern,lambda _: 'const DEMO=Uint8Array.from(atob("'+base64.b64encode(disk).decode()+'")',model,count=1)
         if n!=1:raise ValueError("candidate embedded disk anchor")
@@ -209,6 +212,10 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
             model=once(model,'if(appActive()){if(!e.repeat&&appInput.length<64)appInput.push(k);}else if(!queue.length&&!keyPhase&&!e.repeat)cpu.keyboard=k;',
                 'if(appActive()||(cpu.mem[155]===19&&cpu.mem[5866]===6)){if(!e.repeat&&appInput.length<64)appInput.push(k);}else if(cpu.mem[155]!==19&&!queue.length&&!keyPhase&&!e.repeat)cpu.keyboard=k;')
             report["native_basic_input"]=True
+        if basic_prompt:
+            model=model.replace("APPS16","APPS17").replace("0.22 (SDK 0.16 banked emulator preview)","0.23 (SDK 0.17 banked emulator preview)")
+            model=once(model,'BASIC INPUT.BAS\nBASIC BAD.BAS','BASIC INPUT.BAS\nBASIC PROMPT.BAS\nBASIC BAD.BAS')
+            report["native_basic_input_prompt"]=True
         report["sdk_disk_sha256"]=sha(disk)
         report["native_writer_words"]=len(writer_words)
     output=Path(output);output.mkdir(exist_ok=False)
@@ -230,6 +237,6 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
     return report
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");p.add_argument("--monitor-page",action="store_true");p.add_argument("--basic-arrays",action="store_true");p.add_argument("--basic-strings",action="store_true");p.add_argument("--editor-test",action="store_true");p.add_argument("--basic-slices",action="store_true");p.add_argument("--basic-compare",action="store_true");p.add_argument("--basic-input",action="store_true");a=p.parse_args()
-    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell,monitor_page=a.monitor_page,basic_arrays=a.basic_arrays,basic_strings=a.basic_strings,editor_test=a.editor_test,basic_slices=a.basic_slices,basic_compare=a.basic_compare,basic_input=a.basic_input),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");p.add_argument("--monitor-page",action="store_true");p.add_argument("--basic-arrays",action="store_true");p.add_argument("--basic-strings",action="store_true");p.add_argument("--editor-test",action="store_true");p.add_argument("--basic-slices",action="store_true");p.add_argument("--basic-compare",action="store_true");p.add_argument("--basic-input",action="store_true");p.add_argument("--basic-prompt",action="store_true");a=p.parse_args()
+    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell,monitor_page=a.monitor_page,basic_arrays=a.basic_arrays,basic_strings=a.basic_strings,editor_test=a.editor_test,basic_slices=a.basic_slices,basic_compare=a.basic_compare,basic_input=a.basic_input,basic_prompt=a.basic_prompt),indent=2))
 if __name__=="__main__":main()

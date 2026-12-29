@@ -872,3 +872,7 @@ decimal parser accepts only a bounded signed scalar; bad input
 re-prompts, Esc cancels and records source line. A visible native text
 commit precedes key acceptance. Same guest semantics in direct editor
 TEXT and GUI; host forwards keys only, never evaluates numeric source.
+
+SDK0.17: explicit literal INPUT "label";A instead of making ordinary
+PRINT immediate. Keeps transactional output/error semantics, avoids
+dynamic allocation, enables useful interactive calculator prompts.

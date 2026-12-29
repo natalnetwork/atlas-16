@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Exact banked guest, native 720p display and guarded synthetic DDR, read-only host sector task.
-module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES_TEST=0,COMPARE_TEST=0,INPUT_TEST=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8,SLICE_DIR=1,SLICE_LBA=0,SLERR_DIR=1,SLERR_LBA=0,CMP_DIR=1,CMP_LBA=0,CMPERR_DIR=1,CMPERR_LBA=0,INPUT_DIR=1,INPUT_LBA=0,INERR_DIR=1,INERR_LBA=0);
+module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES_TEST=0,COMPARE_TEST=0,INPUT_TEST=0,PROMPT_TEST=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8,SLICE_DIR=1,SLICE_LBA=0,SLERR_DIR=1,SLERR_LBA=0,CMP_DIR=1,CMP_LBA=0,CMPERR_DIR=1,CMPERR_LBA=0,INPUT_DIR=1,INPUT_LBA=0,INERR_DIR=1,INERR_LBA=0,PROMPT_DIR=1,PROMPT_LBA=0,PRMERR_DIR=1,PRMERR_LBA=0);
  reg clk=0,pix=0;always #10 clk=~clk;always #6.7340067 pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -287,6 +287,24 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
      $display("native INPUT cancel and error transactional");$fflush();
    end
  endtask
+ task prompt_cases;
+   begin
+     prev=dut.ram_inst.ram[187];base_writes=writes;
+     command("BASIC PROMPT.BAS");for(integer i=1;i<=DIR_SECTORS;i=i+1)feed(i,0);
+     feed(PROMPT_LBA,0);input_ready(0,1,"First value ? A: ");
+     command("32768");input_ready(0,1,"First value ? A: ");
+     ck(dut.ram_inst.ram[4250]===0,"literal prompt retry no assignment");
+     command("20");input_ready(1,2,"He said \"yes\" ? B: ");
+     command("22");input_finish(1,42,2,0);
+     find_text("20");find_text("22");find_text("BASIC OK 42");
+     $display("native literal prompt quote/retry result42");$fflush();
+     basic("PRMERR.BAS",PRMERR_DIR,PRMERR_LBA,2,0,0,2);absent_text("Withheld");
+     input_start("INPUT.BAS",INPUT_LBA);command("20");input_ready(1,3,"? B: ");
+     command("22");input_finish(1,42,3,0);
+     find_text("Before");find_text("BASIC OK 42");
+     $display("native plain INPUT still works in prompt profile");$fflush();
+   end
+ endtask
  task desktop_and_audio;
    integer sx,sy,index,prev_response,original_draws;
    logic[15:0] word_value;
@@ -367,6 +385,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
     ck(dut.ram_inst.ram[3000]===1&&font_writes==2003,"font validated");
     for(integer i=0;i<2003;i=i+1)ck(model[(213+dut.ram_inst.ram[3001])*4096+i]===disk[FONT_LBA*256+i],"exact independent font bytes");
     phase=2;
+    if(PROMPT_TEST)prompt_cases();else begin
     basic("ARRAY.BAS",ARRAY_DIR,ARRAY_LBA,1,55,9,0);
     find_text("Squares:");find_text("25");find_text("Sum:");find_text("BASIC OK 55");
     basic("STRINGS.BAS",STRING_DIR,STRING_LBA,1,7,4,0);
@@ -384,6 +403,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
       basic("CMPERR.BAS",CMPERR_DIR,CMPERR_LBA,2,0,0,3);find_text("BASIC ERROR 2 LINE 3");absent_text("Withheld");
     end
     if(INPUT_TEST)input_cases();
+    end
     prev=dut.ram_inst.ram[187];command("PUT @EXIT");shell_done(62,prev);
     prev=dut.ram_inst.ram[187];command("PUT 0;JMP");shell_done(56,prev);
     prev=dut.ram_inst.ram[187];command("LABEL EXIT");shell_done(63,prev);
@@ -392,7 +412,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
     if(GUI_AUDIO_TEST)ck(irq_accepts>0,"actual timer IRQs during graphics and sound");
     @(negedge clk);overlay_hold=1;typed_lease=0;quiesce_request=1;wait(quiescent);#1;ck(!enabled&&overlay_blocked,"drained protected synthetic DDR");
     if(TYPED_LOADER)begin ck(!overlay_ready&&typed_phase==6&&typed_digest==0,"typed lease revoked after guest, no publication");$display("Typed exact guest SHA %h",pinned_digest);end
-    $display("PASS exact SDK%s on actual logical native top %0d checks, %0d retires, %0d bank switches, %0d IRQs, %0d sectors, %0d DDR reads/%0d writes",INPUT_TEST?"0.16":COMPARE_TEST?"0.15":SLICES_TEST?"0.14":"0.13",checks,retired,bank_entries,irq_accepts,sector_count,reads,writes);$finish;
+    $display("PASS exact SDK%s on actual logical native top %0d checks, %0d retires, %0d bank switches, %0d IRQs, %0d sectors, %0d DDR reads/%0d writes",PROMPT_TEST?"0.17-focused":INPUT_TEST?"0.16":COMPARE_TEST?"0.15":SLICES_TEST?"0.14":"0.13",checks,retired,bank_entries,irq_accepts,sector_count,reads,writes);$finish;
  end
  initial begin #(GUI_AUDIO_TEST||INPUT_TEST?64'd3600000000:64'd1800000000);$fatal(1,"banked guest timeout PC=%h state=%d sector=%d phase=%d",dut.cpu_pc,dut.ram_inst.ram[155],sector_count,phase);end
 endmodule

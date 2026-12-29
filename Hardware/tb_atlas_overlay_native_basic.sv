@@ -1,7 +1,7 @@
 // Actual synchronous Hack CPU, verified overlay store, exact partitioned
 // SDK0.11 BASIC routines; only reset fixture and return trampoline patched.
 `timescale 1ns/1ps
-module tb_atlas_overlay_native_basic #(parameter integer PAGE_COUNT=2, parameter integer ARRAY_TEST=0, parameter integer STRING_TEST=0, parameter integer SLICE_TEST=0, parameter integer COMPARE_TEST=0, parameter integer INPUT_TEST=0);
+module tb_atlas_overlay_native_basic #(parameter integer PAGE_COUNT=2, parameter integer ARRAY_TEST=0, parameter integer STRING_TEST=0, parameter integer SLICE_TEST=0, parameter integer COMPARE_TEST=0, parameter integer INPUT_TEST=0, parameter integer PROMPT_TEST=0);
     localparam integer ROM_WORDS=24576+PAGE_COUNT*8192;
     localparam [2:0] LOAD_PAGES=PAGE_COUNT;
     reg clk=0,rst=1,cpu_reset=1,host_hold=1;
@@ -49,7 +49,7 @@ module tb_atlas_overlay_native_basic #(parameter integer PAGE_COUNT=2, parameter
             if(!gate_access(addr)&&!((addr>=4096&&addr<4224)||(addr>=4224&&addr<4276)||
                  (addr>=4280&&addr<=4301)||(addr>=4320&&addr<4448)||(addr>=4450&&addr<=4475)||
                  (addr>=4480&&addr<=4485)||(addr>=4512&&addr<4576)||(addr>=4580&&addr<=4595)||
-                 (addr>=4600&&addr<=4688)||(addr>=4800&&addr<4864)||(ARRAY_TEST&&addr>=4864&&addr<5728)||(STRING_TEST&&addr>=5728&&addr<5820)||(SLICE_TEST&&addr>=5820&&addr<5834)||(COMPARE_TEST&&addr>=5834&&addr<5847)||(INPUT_TEST&&addr>=5847&&addr<=5868)||(addr>=256&&addr<256+n&&addr<2304)||
+                 (addr>=4600&&addr<=4688)||(addr>=4800&&addr<4864)||(ARRAY_TEST&&addr>=4864&&addr<5728)||(STRING_TEST&&addr>=5728&&addr<5820)||(SLICE_TEST&&addr>=5820&&addr<5834)||(COMPARE_TEST&&addr>=5834&&addr<5847)||(INPUT_TEST&&addr>=5847&&addr<=5868)||(PROMPT_TEST&&addr>=5869&&addr<=5875)||(addr>=256&&addr<256+n&&addr<2304)||
                  (addr>=2304&&addr<2304+7*ram[4602]&&addr<4096)))
                 $fatal(1,"overlay invalid BASIC read case %0d addr %h pc %h",i,addr,pc);
             reads=reads+1;
@@ -58,7 +58,7 @@ module tb_atlas_overlay_native_basic #(parameter integer PAGE_COUNT=2, parameter
             if(!gate_access(addr)&&!((addr>=4096&&addr<4276)||(addr>=4280&&addr<=4301)||
                  (addr>=4320&&addr<4448)||(addr>=4450&&addr<=4475)||
                  (addr>=4482&&addr<=4485)||(addr>=4512&&addr<4576)||(addr>=4580&&addr<=4595)||
-                 (addr>=4601&&addr<=4688)||(addr>=4800&&addr<4864)||(ARRAY_TEST&&addr>=4864&&addr<5728)||(STRING_TEST&&addr>=5728&&addr<5820)||(SLICE_TEST&&addr>=5820&&addr<5834)||(COMPARE_TEST&&addr>=5834&&addr<5847)||(INPUT_TEST&&addr>=5847&&addr<=5868)||(addr>=2304&&addr<2304+7*ram[4602]&&addr<4096)||
+                 (addr>=4601&&addr<=4688)||(addr>=4800&&addr<4864)||(ARRAY_TEST&&addr>=4864&&addr<5728)||(STRING_TEST&&addr>=5728&&addr<5820)||(SLICE_TEST&&addr>=5820&&addr<5834)||(COMPARE_TEST&&addr>=5834&&addr<5847)||(INPUT_TEST&&addr>=5847&&addr<=5868)||(PROMPT_TEST&&addr>=5869&&addr<=5875)||(addr>=2304&&addr<2304+7*ram[4602]&&addr<4096)||
                  (addr>=10240&&addr<10272)))
                 $fatal(1,"overlay invalid BASIC write case %0d addr %h pc %h",i,addr,pc);
             if(addr==16'h64a0)begin
@@ -96,6 +96,7 @@ module tb_atlas_overlay_native_basic #(parameter integer PAGE_COUNT=2, parameter
             if(SLICE_TEST)for(j=5820;j<5834;j=j+1)ram[j]=16'hdead;
             if(COMPARE_TEST)for(j=5834;j<5847;j=j+1)ram[j]=16'hdead;
             if(INPUT_TEST)for(j=5847;j<=5868;j=j+1)ram[j]=16'hdead;
+            if(PROMPT_TEST)for(j=5869;j<=5875;j=j+1)ram[j]=16'hdead;
             ram[4480]=ret;ram[4481]=n;ram[4482]=0;ram[4483]=99;ram[4484]=99;ram[4485]=99;ram[4600]=budget;
             cpu_reset=1;pulse;cpu_reset=0;cycles=0;
             while(pc!==ret&&cycles<3000000)begin pulse;cycles=cycles+1;end

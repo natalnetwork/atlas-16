@@ -970,3 +970,7 @@ SDK0.16 closes native single numeric scalar INPUT in the PC candidate;
 string INPUT, dynamic concatenation, nested strings and native APP
 compilation not implemented. Full physical banked-ROM integration,
 HPS/CDC qualification and FPGA fit/board acceptance remain open.
+
+SDK0.17 closes static INPUT prompt labels for numeric scalar input.
+String INPUT, dynamic strings/concatenation and native APP compiler
+remain separate; no physical FPGA fit claim.

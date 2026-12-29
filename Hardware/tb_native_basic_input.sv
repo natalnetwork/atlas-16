@@ -1,6 +1,6 @@
 // Cooperative isolated native BASIC INPUT test caller; no board/peripheral access.
 `timescale 1ns/1ps
-module tb_native_basic_input;
+module tb_native_basic_input #(parameter integer PROMPT_TEST=0);
   reg clk=0,rst=1;
   wire [14:0] pc;
   wire [15:0] addr,dout;
@@ -17,7 +17,7 @@ module tb_native_basic_input;
     guard=(a>=4096&&a<4276)||(a>=4280&&a<=4301)||(a>=4320&&a<4448)||
       (a>=4450&&a<=4475)||(a>=4480&&a<=4485&&(!wr||a>=4482))||
       (a>=4512&&a<4576)||(a>=4580&&a<=4595)||(a>=4600&&a<=4688&&(!wr||a>=4601))||
-      (a>=4800&&a<=5865)||(a>=2304&&a<2304+7*ram[4602]&&a<4096)||
+      (a>=4800&&a<=5865)||(PROMPT_TEST&&a>=5869&&a<=5875)||(a>=2304&&a<2304+7*ram[4602]&&a<4096)||
       (!wr&&a>=256&&a<256+n);
   endfunction
   always @(posedge clk)if(!rst)begin
@@ -74,6 +74,16 @@ module tb_native_basic_input;
       if(ram[5858]!==16'(valid)||ram[5849]!==16'(expected))$fatal(1,"decimal %s status %h value %h",value,ram[5858],ram[5849]);
     end
   endtask
+  task label_raw(input string expected);
+    integer q;
+    begin
+      if(ram[5870]!==16'(expected.len()))$fatal(1,"prompt raw length");
+      if(expected.len()>0)begin
+        if(ram[5869]<256||ram[5869]+ram[5870]>256+n)$fatal(1,"prompt descriptor source bounds");
+        for(q=0;q<expected.len();q=q+1)if(ram[ram[5869]+q]!==16'(expected[q]))$fatal(1,"prompt raw source mismatch");
+      end
+    end
+  endtask
   initial begin
     if(!$value$plusargs("rom=%s",romfile)||!$value$plusargs("return_pc=%d",ret))$fatal(1,"args");
     $readmemh(romfile,rom);
@@ -98,6 +108,16 @@ module tb_native_basic_input;
     decimal("000001",1,1);decimal("-00001",1,65535);
     decimal("32768",2,48879);decimal("-32769",2,48879);
     decimal("1234567",2,48879);decimal("1x",2,48879);decimal("+",2,48879);decimal("",2,48879);
+    if(PROMPT_TEST)begin
+      start("PRINT 7\nINPUT \"First value\";A\nINPUT \"He said \"\"yes\"\"\";B\nEXIT A+B",40);
+      suspended(0,2);label_raw("First value");resume(20);
+      suspended(1,3);label_raw("He said \"\"yes\"\"");resume(22);checkresult(1,42,1,0);
+      start("INPUT \"\";A\nINPUT \"lower Case\";Z\nINPUT B\nEXIT Z",40);
+      suspended(0,1);label_raw("");resume(0);suspended(25,2);label_raw("lower Case");resume(42);
+      suspended(1,3);label_raw("");resume(0);checkresult(1,42,0,0);
+      start("PRINT 8\nINPUT \"bad\" A",40);checkresult(2,0,0,2);
+      start("INPUT \"cancel\";A",40);suspended(0,1);label_raw("cancel");cancel;checkresult(11,0,0,1);
+    end
     $display("PASS isolated native INPUT actual CPU RTL %0d steps %0d reads %0d writes",steps,reads,writes);
     $finish;
   end

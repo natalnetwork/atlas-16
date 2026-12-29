@@ -76,7 +76,7 @@ class ForCPU(GuardCPU):
         if 4673<=a<4688:return super(GuardCPU,self).write(a,v)
         return super().write(a,v)
 
-def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False,interactive_input=False):
+def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False,interactive_input=False,input_prompt=False):
     from atlas_basic_control_compact import compact_control
     if enabled:from atlas_basic_for import enable_for
     from atlas_basic_division import enable_division
@@ -114,6 +114,10 @@ def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,st
             if not string_compare:raise ValueError("interactive input requires string comparison profile")
             from atlas_basic_input import enable_input_line,enable_input_control,append_input_decimal
             code={"native_basic_control.asm":lambda x:append_input_decimal(enable_input_control(x)),"native_basic_line.asm":enable_input_line}.get(name,lambda x:x)(code)
+        if input_prompt:
+            if not interactive_input:raise ValueError("literal INPUT prompt requires interactive input")
+            from atlas_basic_input_prompt import enable_prompt_line,enable_prompt_control
+            code={"native_basic_control.asm":enable_prompt_control,"native_basic_line.asm":enable_prompt_line}.get(name,lambda x:x)(code)
         src+=code.splitlines()
     labels=first_pass(src);sym=labels.copy();rom=[int(w,2) for w in second_pass(src,sym)];assert sym==labels
     return rom,labels

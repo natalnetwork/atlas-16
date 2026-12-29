@@ -1194,3 +1194,8 @@ transactional PRINT remains deferred until success. Native HAL event count
 and console shadow commit interlock at phase7/6. The direct editor uses a
 second copy guest, waits for input asynchronously, feeds only actual keys.
 See Spec/atlas_basic_native_input_v1.md; no board release.
+
+SDK0.17 opt-in INPUT literal label: immutable validated source descriptor
+resolved only at suspension; native shell phase10 echoes decoded
+literal, then prior phase7/6 prompt commit barrier. No dynamic heap,
+no change of PRINT transaction semantics or native numeric parsing.

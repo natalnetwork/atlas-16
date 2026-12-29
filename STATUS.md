@@ -2644,3 +2644,16 @@ Final exact native TEXT top via protected ATO1: 82435934 checks,
 backspace, result42, cancellation and atomic post-input error all
 passed, protected lease revoked. Browser fast typing queued via HAL
 and tested; previous SDK15 ROM/disk/HTML byte-identical.
+
+SDK0.17 candidate literal INPUT label, native parser/immutable
+descriptor, native console prompt repeat. Isolated native 142787
+steps and previous 277 decimal/377 functional tests; isolated
+CPU RTL 96784 steps; exact linked regressions 647 programs,
+11141777 retires. Actual browser shell and TEXT/GUI direct prompt
+tests passed. Common 21793, pages 5589/6611/2886, free9490.
+SDK0.17 focused exact native TEXT top via ATO1 passed 52732741
+checks, 16594300 retires, 29184 bank switches, 616 IRQs, 32 sectors,
+553929 DDR reads/10269 writes. Label quote/retry result42, malformed
+label status2/line2, plain INPUT result42, monitor and revoked lease.
+647 exact linked regressions and previous browser features passed.
+PC preview only.
