@@ -4845,3 +4845,20 @@ transport/GUI integration, Quartus fit and timing remain open.
   before the appended section. All four affected pages visually
   inspected; zero diagram rendering errors. Private preface
   approval unchanged.
+
+## M10-ROMBANK8 exact SDK24 full native logical integration
+
+PASS source-copy CDC (Verilog bytes from opt-in Qsys source),
+relative ATB1 bridge and ATO1 through the actual banked Hack+
+native top, pinned unchanged SDK24 ROM + APPS24. Synthetic host
+clock half-period 7 ns/device 10 ns; no actual AXI/HPS hardware.
+49,152 exact words staged/read back, real SHA verified; 98,308
+typed replies, 897,073 reads / 1,572,928 writes exactly equal
+on host and target, drained; no direct typed bypass. Legacy
+release held until matching RUN ACK; actual guest boot/MOUNT/FONT,
+three TEXT and two GUI raw frames independently compared, real key,
+mouse/button, F1 round trip, shell restoration, unchanged directory,
+monitor and spent lease rejection after revoke. 84,926,607 checks,
+15,583,548 retires, 642 switches, 582 IRQs, 28 sectors,
+856,038 synthetic DDR reads / 434,979 writes. Verilator 5.032.
+No new physical generation, board, timing acceptance or programming.

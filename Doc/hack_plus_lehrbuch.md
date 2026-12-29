@@ -14779,3 +14779,17 @@ benötigte Bündelprüfung verdecken. Solange die wirklichen
 TimeQuest-Endpunkte und Reserven nicht vorliegen, darf aus
 den Simulations-Taktverhältnissen keine physische
 Taktfreigabe abgeleitet werden.
+
+Der abschließende logische Gesamtversuch verbindet die
+unveränderten, aus dem neuen Quellprofil kopierten CDC-Module
+mit ATB1, ATO1 und dem tatsächlichen Hack+-System. Alle 49.152
+ROM-Wörter des SDK 0.24 wurden geschrieben, zurückgelesen und
+mit ihrem vorgegebenen SHA-256 verglichen. 98.308 typisierte
+Antworten sowie 897.073 Lese- und 1.572.928 Schreibtransfers
+waren auf beiden Seiten des CDC identisch. Anschließend bootete
+der Gast, lud sein Programm aus dem virtuellen Dateisystem und
+führte den Zähler mit Tastatur, Maus sowie dem Wechsel TEXT/GUI
+aus. Die abschließende Freigaberücknahme ließ keinen erneuten
+Lease zu. 84.926.607 logische Prüfungen bestanden. Das zeigt
+die durchgehende Architektur, aber noch nicht die tatsächliche
+von Quartus erzeugte AXI-Verbindung oder den physischen FPGA.

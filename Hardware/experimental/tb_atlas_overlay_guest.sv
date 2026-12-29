@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Exact banked guest, native 720p display and guarded synthetic DDR, read-only host sector task.
-module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES_TEST=0,COMPARE_TEST=0,INPUT_TEST=0,PROMPT_TEST=0,MOD_TEST=0,STRING_INPUT_TEST=0,VAL_TEST=0,STR_TEST=0,CONCAT_TEST=0,CHR_TEST=0,APP_PREVIEW_TEST=0,APP_RENDER_OK_PC=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8,SLICE_DIR=1,SLICE_LBA=0,SLERR_DIR=1,SLERR_LBA=0,CMP_DIR=1,CMP_LBA=0,CMPERR_DIR=1,CMPERR_LBA=0,INPUT_DIR=1,INPUT_LBA=0,INERR_DIR=1,INERR_LBA=0,PROMPT_DIR=1,PROMPT_LBA=0,PRMERR_DIR=1,PRMERR_LBA=0,MOD_DIR=1,MOD_LBA=0,MODERR_DIR=1,MODERR_LBA=0,STRIN_DIR=1,STRIN_LBA=0,SIEMPTY_DIR=1,SIEMPTY_LBA=0,VAL_DIR=1,VAL_LBA=0,VALERR_DIR=1,VALERR_LBA=0,STR_DIR=1,STR_LBA=0,STRCAP_DIR=1,STRCAP_LBA=0,CONCAT_DIR=1,CONCAT_LBA=0,CONCAP_DIR=1,CONCAP_LBA=0,CHR_DIR=1,CHR_LBA=0,CHRERR_DIR=1,CHRERR_LBA=0,COUNTER_DIR=1,COUNTER_LBA=0,COUNTER_N=1);
+module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,REGISTER_CDC_TEST=0,GUI_AUDIO_TEST=0,SLICES_TEST=0,COMPARE_TEST=0,INPUT_TEST=0,PROMPT_TEST=0,MOD_TEST=0,STRING_INPUT_TEST=0,VAL_TEST=0,STR_TEST=0,CONCAT_TEST=0,CHR_TEST=0,APP_PREVIEW_TEST=0,APP_RENDER_OK_PC=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8,SLICE_DIR=1,SLICE_LBA=0,SLERR_DIR=1,SLERR_LBA=0,CMP_DIR=1,CMP_LBA=0,CMPERR_DIR=1,CMPERR_LBA=0,INPUT_DIR=1,INPUT_LBA=0,INERR_DIR=1,INERR_LBA=0,PROMPT_DIR=1,PROMPT_LBA=0,PRMERR_DIR=1,PRMERR_LBA=0,MOD_DIR=1,MOD_LBA=0,MODERR_DIR=1,MODERR_LBA=0,STRIN_DIR=1,STRIN_LBA=0,SIEMPTY_DIR=1,SIEMPTY_LBA=0,VAL_DIR=1,VAL_LBA=0,VALERR_DIR=1,VALERR_LBA=0,STR_DIR=1,STR_LBA=0,STRCAP_DIR=1,STRCAP_LBA=0,CONCAT_DIR=1,CONCAT_LBA=0,CONCAP_DIR=1,CONCAP_LBA=0,CHR_DIR=1,CHR_LBA=0,CHRERR_DIR=1,CHRERR_LBA=0,COUNTER_DIR=1,COUNTER_LBA=0,COUNTER_N=1);
  reg clk=0,pix=0;always #10 clk=~clk;always #6.7340067 pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -32,16 +32,60 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
  logic [2:0] typed_req_pages=0;
  logic [15:0] typed_req_addr=0,typed_req_word=0;
  logic [255:0] typed_req_digest=0,pinned_digest=0;
+ // Optional source-profile composition: relative Avalon master ->
+ // exact exported CDC -> ATB1 -> ATO1 -> actual guest ROM/CPU.
+ // Host clock and reset are simulated; no physical HPS or MMIO address.
+ logic h_clk=0,cdc_reset=1,h_avs_read=0,h_avs_write=0;
+ always #7 if(REGISTER_CDC_TEST)h_clk=~h_clk;
+ logic [5:0] h_avs_address=0;
+ logic [3:0] h_avs_byteenable=15;
+ logic [31:0] h_avs_writedata=0;
+ wire [31:0] h_avs_readdata;
+ wire h_avs_waitrequest,h_protocol_fault,h_armed,h_drained,d_drained,d_session_ready,cdc_lease;
+ wire [5:0] d_avs_address;
+ wire d_avs_read,d_avs_write,d_avs_waitrequest;
+ wire [3:0] d_avs_byteenable;
+ wire [31:0] d_avs_writedata,d_avs_readdata;
+ wire r_req,r_rsp_ready;
+ wire [3:0] r_opcode;
+ wire [31:0] r_epoch,r_seq;
+ wire [2:0] r_pages;
+ wire [15:0] r_addr,r_word;
+ wire [255:0] r_digest;
+ wire effective_lease=REGISTER_CDC_TEST?cdc_lease:typed_lease;
+ integer cdc_host_reads=0,cdc_host_writes=0,cdc_target_reads=0,cdc_target_writes=0,cdc_replies=0;
+ generate if(REGISTER_CDC_TEST)begin:register_ingress
+   atlas_overlay_register_cdc crossing(.h_clk(h_clk),.d_clk(clk),.reset(cdc_reset),.lease_request(typed_lease),
+      .h_avs_address(h_avs_address),.h_avs_read(h_avs_read),.h_avs_write(h_avs_write),.h_avs_byteenable(h_avs_byteenable),.h_avs_writedata(h_avs_writedata),
+      .h_avs_readdata(h_avs_readdata),.h_avs_waitrequest(h_avs_waitrequest),.h_protocol_fault(h_protocol_fault),.h_armed(h_armed),.h_drained(h_drained),
+      .d_drained(d_drained),.d_session_ready(d_session_ready),.target_lease_valid(cdc_lease),
+      .d_avs_address(d_avs_address),.d_avs_read(d_avs_read),.d_avs_write(d_avs_write),.d_avs_byteenable(d_avs_byteenable),
+      .d_avs_writedata(d_avs_writedata),.d_avs_readdata(d_avs_readdata),.d_avs_waitrequest(d_avs_waitrequest));
+   atlas_overlay_register_bridge bridge(.clk(clk),.rst(dut.rst),.lease_valid(cdc_lease),
+      .avs_address(d_avs_address),.avs_read(d_avs_read),.avs_write(d_avs_write),.avs_byteenable(d_avs_byteenable),
+      .avs_writedata(d_avs_writedata),.avs_readdata(d_avs_readdata),.avs_waitrequest(d_avs_waitrequest),
+      .req_valid(r_req),.req_ready(typed_req_ready),.req_opcode(r_opcode),.req_epoch(r_epoch),.req_sequence(r_seq),
+      .req_pages(r_pages),.req_address(r_addr),.req_word(r_word),.req_digest(r_digest),
+      .rsp_valid(typed_rsp_valid),.rsp_ready(r_rsp_ready),.rsp_epoch(typed_rsp_epoch),.rsp_sequence(typed_rsp_seq),
+      .rsp_code(typed_rsp_code),.rsp_word(typed_rsp_word),.capability(typed_capability),.current_epoch(typed_epoch),.next_sequence(typed_seq),
+      .phase(typed_phase),.verified_digest(typed_digest),.host_hold(typed_hold),.image_ready(overlay_ready),.cpu_blocked(overlay_blocked),
+      .load_active(overlay_active),.verify_pending(verify_pending),.loader_fault(loader_fault),.written_words(written),.verified_words(verified),.published_pages(pages));
+   always @(posedge clk)if((d_avs_read||d_avs_write)&&!d_avs_waitrequest)begin
+      ck(!(d_avs_read&&d_avs_write)&&d_avs_byteenable==15,"canonical source-profile target access");
+      if(d_avs_read)cdc_target_reads<=cdc_target_reads+1;
+      else cdc_target_writes<=cdc_target_writes+1;
+   end
+ end endgenerate
  assign store_hold=TYPED_LOADER?typed_hold:overlay_hold;
  assign store_cmd=TYPED_LOADER?typed_cmd:overlay_cmd;
  assign store_pages=TYPED_LOADER?typed_load_pages:3'd3;
  assign store_addr=TYPED_LOADER?typed_addr:overlay_addr;
  assign store_data=TYPED_LOADER?typed_data:overlay_data;
  generate if(TYPED_LOADER)begin:typed
-   atlas_overlay_transport transport(.clk(clk),.rst(dut.rst),.lease_valid(typed_lease),
-    .req_valid(typed_req),.req_ready(typed_req_ready),.req_opcode(typed_opcode),.req_epoch(typed_req_epoch),.req_sequence(typed_req_seq),
-    .req_pages(typed_req_pages),.req_address(typed_req_addr),.req_word(typed_req_word),.req_digest(typed_req_digest),
-    .rsp_valid(typed_rsp_valid),.rsp_ready(typed_rsp_ready),.rsp_epoch(typed_rsp_epoch),.rsp_sequence(typed_rsp_seq),
+   atlas_overlay_transport transport(.clk(clk),.rst(dut.rst),.lease_valid(effective_lease),
+    .req_valid(REGISTER_CDC_TEST?r_req:typed_req),.req_ready(typed_req_ready),.req_opcode(REGISTER_CDC_TEST?r_opcode:typed_opcode),.req_epoch(REGISTER_CDC_TEST?r_epoch:typed_req_epoch),.req_sequence(REGISTER_CDC_TEST?r_seq:typed_req_seq),
+    .req_pages(REGISTER_CDC_TEST?r_pages:typed_req_pages),.req_address(REGISTER_CDC_TEST?r_addr:typed_req_addr),.req_word(REGISTER_CDC_TEST?r_word:typed_req_word),.req_digest(REGISTER_CDC_TEST?r_digest:typed_req_digest),
+    .rsp_valid(typed_rsp_valid),.rsp_ready(REGISTER_CDC_TEST?r_rsp_ready:typed_rsp_ready),.rsp_epoch(typed_rsp_epoch),.rsp_sequence(typed_rsp_seq),
     .rsp_code(typed_rsp_code),.rsp_word(typed_rsp_word),.capability(typed_capability),.current_epoch(typed_epoch),.next_sequence(typed_seq),
     .phase(typed_phase),.verified_digest(typed_digest),.host_hold(typed_hold),.load_cmd(typed_cmd),.load_pages(typed_load_pages),
     .load_addr(typed_addr),.load_data(typed_data),.image_ready(overlay_ready),.cpu_blocked(overlay_blocked),.load_active(overlay_active),
@@ -83,10 +127,52 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
  task loader(input logic[4:0] c,input logic[15:0] a,w);
    begin @(negedge clk);overlay_cmd=c;overlay_addr=a;overlay_data=w;tick();end
  endtask
+ task cdc_access(input logic rd,input logic[5:0] address,input logic[31:0] data,output logic[31:0] value);
+   integer wait_count;
+   begin
+     @(negedge h_clk);h_avs_address=address;h_avs_writedata=data;h_avs_read=rd;h_avs_write=!rd;
+     wait_count=0;@(posedge h_clk);
+     while(h_avs_waitrequest&&wait_count<256)begin @(posedge h_clk);wait_count++;end
+     ck(!h_avs_waitrequest&&!h_protocol_fault,"relative host completion");
+     value=h_avs_readdata;
+     @(negedge h_clk);h_avs_read=0;h_avs_write=0;
+     if(rd)cdc_host_reads++;else cdc_host_writes++;
+   end
+ endtask
+ task cdc_wr(input logic[5:0] address,input logic[31:0] data);
+   logic[31:0] unused;
+   begin cdc_access(0,address,data,unused);end
+ endtask
+ task cdc_rd(input logic[5:0] address,output logic[31:0] data);
+   begin cdc_access(1,address,0,data);end
+ endtask
+ task cdc_command(input logic[3:0] op,input logic[2:0] n,input logic[15:0] a,w,input logic[255:0] digest);
+   logic[31:0] e,s,reply,image_status,x;
+   integer polls;
+   begin
+     cdc_rd(3,e);cdc_rd(4,s);
+     cdc_wr(16,{25'b0,n,op});cdc_wr(17,e);cdc_wr(18,s);cdc_wr(19,{w,a});
+     for(integer j=0;j<8;j++)cdc_wr(6'(20+j),digest[255-32*j-:32]);
+     cdc_rd(14,x);ck(x==32'hfff,"source-profile complete typed staging");
+     cdc_wr(28,32'h474f2121);
+     cdc_rd(1,image_status);polls=0;
+     while(!image_status[2]&&polls<400)begin cdc_rd(1,image_status);polls++;end
+     ck(image_status[2]&&image_status[1]&&!image_status[3]&&image_status[0],"source-profile reply visible");
+     if(op==6)ck(image_status[4]&&image_status[5]&&overlay_blocked&&typed_hold,"source-profile RUN still held until matching ACK");
+     cdc_rd(30,reply);ck(reply==e+(op==1?1:0),"source-profile reply epoch");
+     cdc_rd(31,reply);ck(reply==s,"source-profile reply sequence");
+     cdc_rd(32,reply);ck(reply=={(op==4?w:16'd0),12'b0,4'd0},"source-profile reply word/status");
+     cdc_wr(33,e+(op==1?1:0));cdc_wr(34,s);cdc_wr(35,32'h41434b21);
+     cdc_rd(1,x);ck(!x[1]&&!x[2]&&!x[3],"source-profile reply retired once");
+     cdc_rd(4,x);ck(x==(op==1?0:s+1),"source-profile next sequence");
+     cdc_replies++;
+   end
+ endtask
  task typed_command(input logic[3:0] op,input logic[2:0] n,input logic[15:0] a,w,input logic[255:0] digest);
    integer wait_count;
    logic[31:0] epoch,seq;
    begin
+     if(REGISTER_CDC_TEST)cdc_command(op,n,a,w,digest);else begin
      @(negedge clk);ck(typed_req_ready&&!typed_rsp_valid,"typed transport ready");
      epoch=typed_epoch;seq=typed_seq;typed_opcode=op;typed_req_epoch=epoch;typed_req_seq=seq;
      typed_req_pages=n;typed_req_addr=a;typed_req_word=w;typed_req_digest=digest;typed_req=1;tick();
@@ -97,6 +183,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
      @(negedge clk);typed_rsp_ready=1;tick();
      @(negedge clk);typed_rsp_ready=0;
      ck(typed_seq==(op==1?0:seq+1)&&!typed_rsp_valid,"typed acknowledgement consumed");
+     end
    end
  endtask
  function automatic [15:0] front_cell(input integer i);
@@ -489,7 +576,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
      $display("PASS exact SDK0.13 GUI/audio: %0d framebuffer words, %0d HDMI pixels, %0d cursor writes, %0d 1 kHz transitions, %0d audio clocks",SPAN,desktop_pixels,cursor_writes,transitions,audio_cycles);$fflush();
    end
  endtask
- reg[1023:0] romfile,diskfile,framefile,cursorfile,appfile;
+ reg[1023:0] romfile,diskfile,framefile,cursorfile,appfile; logic[31:0] cdc_status_test;
  initial begin
     if(!$value$plusargs("ROM=%s",romfile)||!$value$plusargs("DISK=%s",diskfile))$fatal;
     $readmemh(romfile,rom);$readmemh(diskfile,disk);
@@ -508,12 +595,20 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
     wait(enabled);@(negedge clk);key[0]=1;repeat(10)tick();ck(dut.hack_plus&&dut.hps_cpu_halt&&overlay_blocked,"loader halt");
     if(TYPED_LOADER)begin
       if(!$value$plusargs("PIN=%h",pinned_digest))$fatal(1,"external exact image pin required");
-      @(negedge clk);typed_lease=1;repeat(2)tick();
+      if(REGISTER_CDC_TEST)begin
+        @(negedge clk);cdc_reset=0;repeat(20)tick();ck(d_session_ready&&!cdc_lease,"source-profile fresh idle/no lease");
+        cdc_rd(0,cdc_status_test);ck(cdc_status_test==32'h41544231,"relative ATB1 identity");
+        cdc_rd(2,cdc_status_test);ck(cdc_status_test==32'h41544f31,"relative ATO1 capability");
+        cdc_rd(1,cdc_status_test);ck(!cdc_status_test[0]&&cdc_status_test[4]&&cdc_status_test[5],"source-profile held before grant");
+        @(negedge clk);typed_lease=1;repeat(20)tick();ck(cdc_lease,"fresh independent simulated supervisor grant");
+      end else begin @(negedge clk);typed_lease=1;repeat(2)tick();end
       ck(typed_capability==32'h41544f31&&typed_phase==0&&typed_hold,"typed boot capability");
       typed_command(1,0,0,0,0);typed_command(2,3,0,0,pinned_digest);
       for(integer i=0;i<ROM_WORDS;i=i+1)begin typed_command(3,0,i,rom[i],0);ck(written==i+1&&!overlay_ready,"typed stage exact SDK");end
+      if(REGISTER_CDC_TEST)begin $display("Source-profile exact staged %0d words",ROM_WORDS);$fflush();end
       for(integer i=0;i<ROM_WORDS;i=i+1)begin typed_command(4,0,i,rom[i],0);ck(verified==i+1&&!overlay_ready,"typed actual exact SDK readback");end
       ck(typed_phase==3&&typed_digest==pinned_digest,"device verified independently pinned SHA");
+      if(REGISTER_CDC_TEST)begin $display("Source-profile exact readback and native SHA");$fflush();end
       typed_command(5,0,0,0,0);ck(overlay_ready&&overlay_blocked&&typed_phase==4&&pages==3,"typed publish exact SDK while held");
       host_write(0,6);ck(overlay_blocked&&typed_hold&&!dut.hps_cpu_halt,"legacy host release cannot bypass typed hold");
       typed_command(6,0,0,0,0);ck(!overlay_blocked&&!typed_hold&&typed_phase==5,"typed run releases actual guest");
@@ -560,6 +655,16 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
     ck(dut.ram_inst.ram[14200]===2&&dut.ram_inst.ram[14201]===16'hea87,"native third page monitor fixup");
     ck(bank_entries>10&&irq_accepts>0,"bank and IRQ exercised");end
     if(GUI_AUDIO_TEST)ck(irq_accepts>0,"actual timer IRQs during graphics and sound");
+    if(REGISTER_CDC_TEST)begin
+      @(negedge clk);typed_lease=0;repeat(8)tick();cdc_rd(1,cdc_status_test);
+      ck(!cdc_status_test[0]&&cdc_status_test[4]&&cdc_status_test[5]&&!cdc_status_test[6]&&typed_digest==0,"source-profile independent revoke holds and clears verified image");
+      @(negedge clk);typed_lease=1;repeat(12)tick();cdc_rd(1,cdc_status_test);
+      ck(!cdc_status_test[0]&&!cdc_lease&&overlay_blocked,"source-profile spent lease cannot rearm");
+      @(negedge clk);typed_lease=0;repeat(8)tick();
+      ck(h_drained&&d_drained&&!h_protocol_fault&&cdc_host_reads==cdc_target_reads&&cdc_host_writes==cdc_target_writes,"source-profile exact drained transfer counts");
+      ck(cdc_replies==2*ROM_WORDS+4,"source-profile exact typed command count");
+      $display("PASS source-profile async ATB1 ingress %0d typed replies, %0d host/target reads, %0d host/target writes",cdc_replies,cdc_host_reads,cdc_host_writes);$fflush();
+    end
     @(negedge clk);overlay_hold=1;typed_lease=0;quiesce_request=1;wait(quiescent);#1;ck(!enabled&&overlay_blocked,"drained protected synthetic DDR");
     if(TYPED_LOADER)begin ck(!overlay_ready&&typed_phase==6&&typed_digest==0,"typed lease revoked after guest, no publication");$display("Typed exact guest SHA %h",pinned_digest);end
     $display("PASS exact SDK%s on actual logical native top %0d checks, %0d retires, %0d bank switches, %0d IRQs, %0d sectors, %0d DDR reads/%0d writes",APP_PREVIEW_TEST?"0.24-app":CHR_TEST?"0.23-focused":CONCAT_TEST?"0.22-focused":STR_TEST?"0.21-focused":VAL_TEST?"0.20-focused":STRING_INPUT_TEST?"0.19-focused":MOD_TEST?"0.18-focused":PROMPT_TEST?"0.17-focused":INPUT_TEST?"0.16":COMPARE_TEST?"0.15":SLICES_TEST?"0.14":"0.13",checks,retired,bank_entries,irq_accepts,sector_count,reads,writes);$finish;

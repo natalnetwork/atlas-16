@@ -2748,3 +2748,9 @@ Standard HDL checked for 36 AXI wires/reset ancestry. Portable
 source-only reviewer ZIP passes deterministic package checks.
 Both exact CDC ratios rerun, 14,460,189 logical checks passed.
 New generated Qsys/fit/physical access remains unverified.
+
+M10-ROMBANK8 full native synthetic source-copy integration PASS:
+84,926,607 logical checks, 98,308 typed replies, exact full SDK24
+49,152-word image readback/SHA and real native APP TEXT/GUI roundtrip.
+Host and target transfer counts equal, spent lease cannot rearm.
+Actual generated HPS fabric and real board still unqualified.

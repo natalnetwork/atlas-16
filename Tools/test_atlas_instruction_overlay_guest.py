@@ -7,7 +7,8 @@ sys.path.insert(0,str(ROOT/"Software/tools"))
 from atlasfs import parse_image
 SDK13_DESKTOP_FONT_SHA="0b602f2825b30f9faa772c2ca25b1ce05b6255c9bf02dd8ca088ae51f9f737bb"
 def main():
-    a=argparse.ArgumentParser(description=__doc__);a.add_argument("candidate",type=Path);a.add_argument("--typed-loader",action="store_true");a.add_argument("--slices",action="store_true");a.add_argument("--compare",action="store_true");a.add_argument("--input",action="store_true");a.add_argument("--prompt",action="store_true");a.add_argument("--mod",action="store_true");a.add_argument("--string-input",action="store_true");a.add_argument("--val",action="store_true");a.add_argument("--str",action="store_true");a.add_argument("--concat",action="store_true");a.add_argument("--chr",action="store_true");a.add_argument("--app-preview",action="store_true");a.add_argument("--gui-audio",action="store_true");a.add_argument("--desktop-font",type=Path);a.add_argument("--expected-sha256");a.add_argument("--verilator",type=Path,required=True);opt=a.parse_args()
+    a=argparse.ArgumentParser(description=__doc__);a.add_argument("candidate",type=Path);a.add_argument("--typed-loader",action="store_true");a.add_argument("--register-cdc",action="store_true");a.add_argument("--slices",action="store_true");a.add_argument("--compare",action="store_true");a.add_argument("--input",action="store_true");a.add_argument("--prompt",action="store_true");a.add_argument("--mod",action="store_true");a.add_argument("--string-input",action="store_true");a.add_argument("--val",action="store_true");a.add_argument("--str",action="store_true");a.add_argument("--concat",action="store_true");a.add_argument("--chr",action="store_true");a.add_argument("--app-preview",action="store_true");a.add_argument("--gui-audio",action="store_true");a.add_argument("--desktop-font",type=Path);a.add_argument("--expected-sha256");a.add_argument("--verilator",type=Path,required=True);opt=a.parse_args()
+    if opt.register_cdc and not (opt.typed_loader and opt.app_preview):raise ValueError("relative CDC requires typed SDK24 APP profile")
     if opt.chr and not opt.concat:raise ValueError("CHR$ requires concat profile")
     if opt.concat and not opt.str:raise ValueError("concat requires STR$ profile")
     if opt.str and not opt.val:raise ValueError("STR$ requires VAL profile")
@@ -37,7 +38,7 @@ def main():
     if opt.app_preview:targets.update({"COUNTER":"COUNTER.ATX"})
     labels=json.loads((c/"labels.json").read_text())
     assert labels["KEY_POLL"][0] is None
-    params=[f"-GTYPED_LOADER={int(opt.typed_loader)}",f"-GSLICES_TEST={int(opt.slices)}",f"-GCOMPARE_TEST={int(opt.compare)}",f"-GINPUT_TEST={int(opt.input)}",f"-GPROMPT_TEST={int(opt.prompt)}",f"-GMOD_TEST={int(opt.mod)}",f"-GSTRING_INPUT_TEST={int(opt.string_input)}",f"-GVAL_TEST={int(opt.val)}",f"-GSTR_TEST={int(opt.str)}",f"-GCONCAT_TEST={int(opt.concat)}",f"-GCHR_TEST={int(opt.chr)}",f"-GAPP_PREVIEW_TEST={int(opt.app_preview)}",f"-GAPP_RENDER_OK_PC={labels['SHELL_APP_RENDER_OK'][1]}",f"-GGUI_AUDIO_TEST={int(opt.gui_audio)}",f"-GKEY_POLL_PC={labels['KEY_POLL'][1]}",f"-GSECTOR_COUNT={len(disk)//512}",f"-GDIR_SECTORS={max(1,(len(vol.entries)+15)//16)}",f'-GFONT_FILE="{exp/"atlas_native12x21.hex"}"']
+    params=[f"-GTYPED_LOADER={int(opt.typed_loader)}",f"-GREGISTER_CDC_TEST={int(opt.register_cdc)}",f"-GSLICES_TEST={int(opt.slices)}",f"-GCOMPARE_TEST={int(opt.compare)}",f"-GINPUT_TEST={int(opt.input)}",f"-GPROMPT_TEST={int(opt.prompt)}",f"-GMOD_TEST={int(opt.mod)}",f"-GSTRING_INPUT_TEST={int(opt.string_input)}",f"-GVAL_TEST={int(opt.val)}",f"-GSTR_TEST={int(opt.str)}",f"-GCONCAT_TEST={int(opt.concat)}",f"-GCHR_TEST={int(opt.chr)}",f"-GAPP_PREVIEW_TEST={int(opt.app_preview)}",f"-GAPP_RENDER_OK_PC={labels['SHELL_APP_RENDER_OK'][1]}",f"-GGUI_AUDIO_TEST={int(opt.gui_audio)}",f"-GKEY_POLL_PC={labels['KEY_POLL'][1]}",f"-GSECTOR_COUNT={len(disk)//512}",f"-GDIR_SECTORS={max(1,(len(vol.entries)+15)//16)}",f'-GFONT_FILE="{exp/"atlas_native12x21.hex"}"']
     for k,n in targets.items():
         i,e=next((i,e) for i,e in enumerate(vol.entries) if e.name==n)
         params.extend([f"-G{k}_DIR={1+i//16}",f"-G{k}_LBA={e.first_lba}"])
@@ -74,6 +75,14 @@ def main():
             text_frame("text0");app.key(43);text_frame("text1");app.switch(GUI);gui_frame("gui1");app.action(1);gui_frame("gui2");app.switch(TEXT);text_frame("text2")
             extra.extend([f"+APP_{name.upper()}={p/(name+'.hex')}" for name in ("text0","text1","gui1","gui2","text2")])
         sources=[hw/"hack_cpu.sv",hw/"atlas16_top.sv",exp/"tb_atlas_overlay_guest.sv"]
+        if opt.register_cdc:
+            from prepare_overlay_qsys import derive,COMPONENT,SOURCE_FILES
+            profile=p/"source_profile";derive(profile)
+            ip=profile/"ip"/COMPONENT
+            for name in SOURCE_FILES:
+                assert (ip/name).read_bytes()==(hw/name).read_bytes()
+                sources.append(ip/name)
+
         subprocess.run([str(opt.verilator.resolve()),"--binary","--timing","-Wno-fatal","--top-module","tb_atlas_overlay_guest","--Mdir",str(p/"obj"),"-j","2","-I"+str(hw),"-y",str(hw),"-y",str(exp),*params,*map(str,sources)],check=True,timeout=300)
-        subprocess.run([str(p/"obj/Vtb_atlas_overlay_guest"),f"+ROM={p/'rom.hex'}",f"+DISK={p/'disk.hex'}",*([f"+PIN={opt.expected_sha256}"] if opt.typed_loader else []),*extra],check=True,timeout=1200 if opt.input else 900 if opt.gui_audio else 600)
+        subprocess.run([str(p/"obj/Vtb_atlas_overlay_guest"),f"+ROM={p/'rom.hex'}",f"+DISK={p/'disk.hex'}",*([f"+PIN={opt.expected_sha256}"] if opt.typed_loader else []),*extra],check=True,timeout=1200 if opt.input or opt.register_cdc else 900 if opt.gui_audio else 600)
 if __name__=="__main__":main()
