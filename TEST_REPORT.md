@@ -5629,3 +5629,19 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   BASIC editor test and native GUI counter preview also pass.
   Original source and disk remain immutable, no JS/network errors
   or unmodeled device access. No hardware fit/physical release.
+
+DOS1b native fixture (not production ROM):
+- Independent Hack and actual CPU RTL agree for 364 calls, 133 directory
+  sectors, exact 17-word results; optimized 10,050,970 CPU retires vs
+  26,054,778 full-sector fingerprint comparison in the Hack oracle.
+  Fixture 2,608 vs 2,590 ROM words. Max tested matched call 1,215,060
+  retires over all 16 directory sectors.
+- 65,537-byte and empty files, full 256-name volume, ordered name/index,
+  late error, failed remount, old/wrong-owner tokens, request mutation,
+  untrusted admin ops, same-sum node/name and size/checksum mutation,
+  independent CRC reference, corrupt cache, status-last and raw-status
+  demotion. No premature result or data-sector access.
+- Two targeted gate bypass mutations fail independent oracle; in-flight
+  duplicate dispatcher attempt leaves snapshot unchanged. Prior DOS1a
+  both generated assembly profiles byte-identical; 1,845-call regression,
+  34 existing lookup fixtures, 10 AtlasFS tests pass. No board testing.

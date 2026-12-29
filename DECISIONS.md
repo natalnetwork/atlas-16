@@ -1107,3 +1107,12 @@ Retain standalone compatibility entry points. No wildcard fallback
 for absent/aliased registers, no blanket clock-group/reset cuts,
 and no rollback claim if a vendor command fails after application
 begins. A failed STA session must be discarded and restarted.
+
+DOS1b: reuse the validated actual parser instead of inventing metadata
+from a nine-word name cache or changing its stride. Owner-bound match
+must be re-proven by exact directory order/name and metadata fingerprint;
+status written last, errors revoke all handles. CRC fingerprint covers
+only five variable metadata words per slot because all others are
+checked exactly by the parser and cache comparison. Retain full-sector
+comparison profile for measured evidence. CRC is not authentication;
+immutable media lease and real protected metadata snapshot remain gates.

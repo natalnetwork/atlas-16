@@ -1155,3 +1155,9 @@ actual authorized-core/grant post-fit names, clocks, physical
 data path and reset recovery/removal/MTBF review, trustworthy
 HPS lifetime and peer inputs, typed host service and ETH0 backend,
 and combined M10 real-board acceptance remain open.
+
+DOS1b isolated parser/iterator verified; real AtlasOS allocation and
+protected metadata cache, immutable-media lease, public typed owner
+dispatcher, streamed data-file handles and transactional writes remain
+open. Complete revalidation per result is not the final performance
+strategy. No physical SD/HPS storage or FPGA acceptance claimed.

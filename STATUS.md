@@ -3096,3 +3096,13 @@ Z-order. Shared typed parent-child validation covers add, reparent,
 import and export. Standalone and embedded browser tests verify actual
 generated BASIC, native START/ACTION and exact disk-copy integration.
 No new ROM, FPGA bitstream or unrestricted native widget layering.
+
+DOS1b co-resident native metadata candidate combines actual DIR/LOOKUP
+parser and DOS1a iterator; verified mount snapshots, immutable name cache
+and metadata CRC, exact name/index binding, atomic result/status-last,
+all-owner revocation on invalid directory or transport. 364 calls and
+133 directory sectors in actual CPU RTL, 10,050,970 retired instructions
+(26,054,778 full-sector comparison, independent Hack oracle); 2,608
+fixture words. Two integrity-gate mutations rejected. No public SYS,
+data-sector reads/writes or new ROM/FPGA image. Real protected metadata
+snapshot, immutable-media lease and final ROM/RAM allocation remain open.

@@ -1478,3 +1478,10 @@ M7r1b: eight mouse-resize handles verified in PC Resource Designer.
 Sebastian reconfirmed the final designer is a visual assistant within
 the native AtlasEdit application (source/design view, auto language
 selection, separate editable resource and generated source).
+
+DOS1b isolated actual directory-parser metadata/iterator binding verified.
+Next AtlasDOS step: protect a bounded metadata snapshot (256 × 5 words)
+in an explicitly reviewed data-bank window, avoid repeated full scans for
+interactive listings, bind trusted mount/owner lifecycle and disjoint ROM
+overlay/RAM, then typed app read-only handles and bounded data reads.
+Retain existing filename-cache stride, no public SYS before full tests.

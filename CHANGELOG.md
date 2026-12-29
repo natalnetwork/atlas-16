@@ -1279,3 +1279,10 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 ### M7r1b — Resource Designer 0.2
 - Eight drag-resize handles on selected widgets, opposite anchored edge, live logical geometry and bounded parent/child geometry, atomic undo.
 - Browser tests resize in both standalone and embedded AtlasEdit PC preview; generated BASIC/ATX3 uses exact updated geometry. Current native ROM unchanged.
+
+### DOS1b — isolated validated metadata path
+- Actual native directory revalidation ties an owner-bound iterator
+  match to its ordered cached name and checked extent/32-bit size.
+- Metadata fingerprint, status-last publication, mount/handle revocation
+  and read-only bounded sector traversal; no released application ABI.
+- Actual CPU RTL 364 calls, 10,050,970 retires; no new ROM or bitstream.

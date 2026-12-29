@@ -9,8 +9,7 @@ GEMDOS historically provided a directory search iterator (fsfirst/fsnext).
 AtlasDOS adopts the useful concept, with independent per-application state
 rather than the original 68000 DTA/ABI. This first layer returns **names and
 directory indices only**: the existing validated name cache stores nine
-words per entry, not file sizes. A later checked metadata/file-extent
-lookup must supply the size word pair. The index is private to the kernel,
+words per entry, not file sizes. The separate [DOS1b metadata candidate](atlas_dos_metadata_native_v1.md) now checks the size word pair and extent in a co-resident parser fixture; the public OS binding remains open. The index is private to the kernel,
 not a user-supplied sector or persistent file identifier.
 
 ## Semantics
@@ -114,8 +113,8 @@ token wrap exhaustion, mount and owner revocation, invalid masks,
 empty and repeated END. Hardware fixture rejects any unintended reads/
 writes outside private placement or read-only cache.
 
-Next: bind the trusted lifecycle/metadata path to the exact current
-banked guest ROM and validated parser, allocate disjoint private state,
+Next: bind the verified isolated DOS1b lifecycle/metadata path to the
+actual banked guest ROM, allocate disjoint private state,
 define versioned request/return slots and capability/handle policy
 for ATX3, test app termination and aborted events. File open/read/close
 and byte-size discovery must precede public file-service release;

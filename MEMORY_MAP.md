@@ -895,3 +895,11 @@ Runtime 0.39 optional native DIR filter: private 13763..13778
 13999 pending scan. Reused exclusive 238..243, 250..252, 254
 trusted scratch. Directory cache 6912..9215 immutable; no
 physical/MMIO allocation or on-media modification.
+
+DOS1b test-only co-resident layout: existing directory parser/cache
+20..245 and 6912..9215; fixture dispatcher 249; mode/index 250/260;
+header snapshot 263..267; CRC scratch 280..290 and 32 retained words
+320..351; staged result 400..416; relocated DOS1a words 1000..1088
+and four records 1200..1327. Existing sector buffer 3840..4095.
+These overlap real editor/app workspace; no real RAM or MMIO reservation.
+Future protected external-bank metadata snapshot not yet assigned.

@@ -7,14 +7,16 @@ import re
 from pathlib import Path
 ADDRESS={
     "OP":32,"OWNER":33,"HANDLE":34,"COUNT_IN":35,"MASK_LEN":36,"MASK_IN":37,
-    "STATUS":59,"RESULT_HANDLE":60,"RESULT_INDEX":61,"RESULT_NAME":62,
+    "STATUS":59,"RESULT_HANDLE":60,"RESULT_INDEX":61,"RESULT_NAME":62,"RESULT_END":71,
     "HIGH_WATER":72,"MOUNTED":73,"COUNT":74,"SLOT":75,"PTR":76,"DST":77,
     "LEFT":78,"CH":79,"INDEX":80,"CACHE_PTR":81,"PACK_PTR":82,"PACKED":83,
     "HIGH":84,"DOT":85,"MASK_PTR":86,"NAME_PTR":87,"LAST_STAR":88,
     "RETRY":89,"MASK_CHAR":90,"BUFFER":100,
     "SLOTS":256,"SLOTS_END":384,"CACHE":6912,"SLOT_SIZE":32,
 }
-def source(*,fast_decode=True):
+def source(*,fast_decode=True,layout=None):
+    address=ADDRESS if layout is None else layout
+    if set(address)!=set(ADDRESS):raise ValueError("incomplete test layout")
     def block(s):return s.strip()+"\n"
     code=block("""
 (DOS_CALL)
@@ -29,7 +31,7 @@ A=M
 M=0
 @PTR
 MD=M+1
-@71
+@RESULT_END
 D=D-A
 @DOS_CLEAR_RESULT
 D;JLT
@@ -612,7 +614,7 @@ D;JGT
         code+=f"(DOS_{label})\n"
         if label=="CORRUPT":
             code+="@MOUNTED\nM=0\n@COUNT\nM=0\n"
-            for slot in range(256,384,32):code+=f"@{slot}\nM=0\n"
+            for slot in range(address["SLOTS"],address["SLOTS_END"],address["SLOT_SIZE"]):code+=f"@{slot}\nM=0\n"
         code+=f"@{value}\nD=A\n@STATUS\nM=D\n@DOS_RETURN\n0;JMP\n"
     code+="(DOS_RETURN)\n@DOS_RETURN\n0;JMP\n"
-    return re.sub(r"@([A-Z_]+)\b",lambda m:"@"+str(ADDRESS[m.group(1)]) if m.group(1) in ADDRESS else m.group(0),code)
+    return re.sub(r"@([A-Z_]+)\b",lambda m:"@"+str(address[m.group(1)]) if m.group(1) in address else m.group(0),code)

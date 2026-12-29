@@ -1469,3 +1469,12 @@ release peer-up launch identities may overlap cross-role sets.
 28 scalar first cuts and nine full receive-clock budgets; no cut
 through data banks, second stages or reset. Candidate source only,
 actual TimeQuest endpoint mapping and physical fit still required.
+
+DOS1b is a source-only co-resident native parser+search fixture.
+The trusted mount revokes old handles before cache refresh, and captures
+validated header, ordered names and 32-word maximum metadata CRC table.
+Matching STEP reuses actual LOOKUP, compares the full immutable name
+snapshot and metadata fingerprint, and publishes typed internal metadata
+only after complete validation (status last). CRC is a corruption check,
+not authentication; an immutable-media lease is required. No exposed
+raw LBA/address, no data writes. See Spec/atlas_dos_metadata_native_v1.md.
