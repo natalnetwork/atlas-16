@@ -1361,3 +1361,11 @@ word order, final byte mask, only real RELEASE/COMPLETE acceptance.
 Extra private word drain is additional, never substitute, for all
 actual owners/peer proof. Registered offer evidence separates
 completion from its own snapshot visibility (flattened SCC fixed).
+
+M6n2d14a optional stage CDC bridge: 315-bit tagged request and
+302-bit exact echoed response use existing coordinated one-owner
+mailbox. Destination separately checks local authority before stage
+accept. Sticky source invalidation quarantines old grant, old raw
+reply privately drained, mismatched echo sticky fault. Status
+distinguishes no acceptance from accepted pre-effect but lost
+observation. No NIC launch or physical addressing.

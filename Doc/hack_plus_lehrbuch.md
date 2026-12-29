@@ -15690,3 +15690,49 @@ kein erfundener Abschluss. Die generische Synthese ergab
 313 zusätzliche Registerbits und keinen zusätzlichen RAM.
 Der physische Bus- und Ethernet-Durchsatz ist daraus noch
 nicht ableitbar.
+
+#### Ein Wort über zwei Taktbereiche transportieren
+
+Der Empfangspuffer besitzt zunächst nur eine lokale
+Schnittstelle. Für die spätere Verbindung mit dem ARM-Teil
+des FPGA muss eine Anforderung vollständig von einem Taktbereich
+in den anderen gelangen. `atlas_ne2000_bulk_stage_cdc.sv`
+verwendet dafür die bereits geprüfte Toggle-Mailbox.
+
+Das Anforderungsregister mit 315 Bits enthält neben dem Wort
+auch die drei vollständigen Besitzerkennungen und Rahmenfelder.
+Das Rückgaberegister mit 302 Bits spiegelt diese Kennungen
+und den tatsächlichen Status.
+
+```mermaid
+flowchart TD
+ H["Host: 315-Bit-Launchregister"] -->|"Stabile Daten"| D["NIC-Takt: Capture und lokale Freigabe prüfen"]
+ H -->|"Toggle über 2 Flipflops"| D
+ D --> S["Privater RX-Wortpuffer"]
+ S --> R["302-Bit-Rückgaberegister"]
+ R -->|"Stabile Daten und Rückgabe-Toggle"| A["Host: Echo und Leser prüfen"]
+```
+
+Die mehrbitigen Daten werden nicht bitweise synchronisiert.
+Ihre Register werden so lange gehalten, bis das Steuer-Toggle
+den zweiten Taktbereich erreicht und dieser die vollständige
+Nachricht übernommen hat. Beide Taktbereiche prüfen ihre
+jeweils lokal bereitgestellte, zusammengehörige Kennung.
+Ein zurückkehrendes Ergebnis ist historische Information
+über die Annahme der Operation, keine noch gültige
+Fernfreigabe. Ein verlorener Besitzer kann den alten Auftrag
+nicht durch erneutes Senden einfach wiederholen.
+
+Der Test verband die Mailbox mit dem tatsächlichen privaten
+Wortpuffer. In sechs unterschiedlichen Taktverhältnissen
+bestanden 19.265 Prüfungen. In jedem Lauf wurden alle
+379 Wörter eines 1514-Byte-Rahmens geschrieben und gelesen.
+Auch angehaltene Takte, widerrufene Besitzer, verlorene
+Rückgaben und ein verfälschtes Echo wurden geprüft. Die
+generische Synthese bestätigt die vollständigen Launch-
+und Capture-Register, die vier Synchronisierketten sowie
+keine weiteren direkten Taktbereichsübergänge. Eine echte
+Quartus-Timingprüfung muss später die Laufzeit und den
+Versatz der Mehrbit-Bündel gegenüber den Steuerpfaden
+nachweisen; digitales RTL allein beweist weder Metastabilität
+noch physische Ethernet-Geschwindigkeit.

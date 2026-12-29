@@ -1101,3 +1101,8 @@ M6n2d13d local TX word packing completed with actual guard and RX
 contention, no duplicate packet RAM. Protected source/observer
 cross-clock integration and production HPS map/role, Quartus fit,
 timing and physical Ethernet acceptance remain independently open.
+
+M6n2d14a protected pre-effect stage CDC proven in digital RTL only.
+Actual full NIC binding/launch and TX/terminal CDC, trusted local
+authority provision, routed bundled-data constraints and physical
+HPS register/ETH0 acceptance remain open.

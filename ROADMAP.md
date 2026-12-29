@@ -1355,3 +1355,10 @@ across independently clocked domains with exact per-edge identity
 and explicit bounded mailbox ownership/drain; reuse existing
 supervisor/authority. No physical register apertures or hardware
 profile changes before verified vendor and role acceptance.
+
+M6n2d14a actual pre-effect stage crossing verified independently of
+NIC. Bind same exclusive destination stage port to actual combined
+frontend, requiring round-trip stage transport stop/drain before
+local launch; preserve actual NIC on transport revoke/reset.
+Then address protected terminal and TX word path and coordinated
+management, physical constraints/privilege separately.

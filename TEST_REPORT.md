@@ -5385,3 +5385,18 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   17 mutants incl extra drain, RX-only 177,376 tests/16 mutants.
   Existing constant-select Icarus notices in rx_plan. No physical
   vendor fit, HPS mapping or ETH0.
+
+### M6n2d14a — actual RX stage across two clocks
+- RED missing protected bridge; GREEN 19,265 actual stage assertions
+  across six half-clock ratios, 4,764 host accepts/4,746 visible
+  replies, 4,734 actual stage accepts/4,728 stage replies. Full
+  1514 snapshot every word, exact final mask, source/dest/reader
+  full tags, stopped clocks, stop admission only, delayed old
+  reply same-grant revival, pre/postaccept revoke and late reply
+  distinction, coordinated isolated reset. Corrupted echo 18 checks.
+- 21 deliberate functional mutants, 3 structural raw crossing
+  mutants rejected. Generic 1,833 FF bits, exact 315/302 bundled
+  launch/capture bits, four control and four reset-release chains,
+  no other raw crossing/undriven/latch/RAM/SCC. Original mailbox
+  regression 40,770 checks, 1,554 transactions/12 functional+3
+  structural mutants. No actual NIC or physical fit/HPS/ETH0.

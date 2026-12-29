@@ -1180,3 +1180,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Exact contiguous words and final mask, real TX/RX completion
   contention, stale/partial/fault/STOP/revoke safeguards.
 - Synthesis-only offer feedback fixed and mutation-checked.
+
+### M6n2d14a — protected local pre-effect RX stage CDC
+- Exact complete tagged envelopes with existing mailbox.
+- Sticky source loss, destination before/after acceptance distinction,
+  mismatched echo fault; generic raw-crossing check and six ratios.

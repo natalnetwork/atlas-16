@@ -1028,3 +1028,10 @@ ticket cannot. Use registered progress evidence for outgoing guard
 offers rather than combinational snapshot visibility (feedback
 detected in flattened synthesis). All default physical profiles
 and deadlines unchanged.
+
+M6n2d14a reuse existing one-owner bundled mailbox, never sample
+raw remote authority. Exact coherent local source/destination
+authority supplied by trusted management; status reports historic
+actual pre-effect acceptance, not current remote permission.
+Loss while outstanding quarantines old source grant, no silent
+retry. Four-phase stop/drain needed before actual launch.

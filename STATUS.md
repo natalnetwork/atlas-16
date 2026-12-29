@@ -2929,3 +2929,13 @@ mutant rejected. Actual completion held 327 clocks behind RX.
 Generic +313 FF bits, no extra RAM. Initial SCC fixed by independent
 registered offer proof; no SCC/latch/undriven afterward. Exact
 private extra drain included, physical HPS/ETH0/CDC remain open.
+
+M6n2d14a: protected pre-effect RX stage crossing reuses actual
+coordinated mailbox (315/302 bits) with exact local authority at
+both ends and independent reader, sticky loss quarantine, complete
+echo verification. 6 clock ratios 19,265 checks; 4,764 source and
+4,734 actual stage accepts, dropped/denied/lost replies distinguished.
+Corrupt echo fault fixture 18 checks, 21 functional +3 structural
+mutants rejected. Generic 1,833 FF bits, exact bundled registers,
+no other raw cross-domain dependency/latch/RAM/SCC. No NIC launch,
+physical mapped access or Quartus timing claim.

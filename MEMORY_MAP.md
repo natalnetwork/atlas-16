@@ -841,3 +841,7 @@ M6n2d13d optional TX word envelope is local sideband, three full
 identity tags, ticket and 9-bit word index, 32-bit data and 4-bit
 byte mask. One register accumulator, no extra RAM or assigned
 guest/HPS physical address. Guest NIC register/ring map unchanged.
+
+M6n2d14a local cross-clock stage envelope uses 315-bit request and
+302-bit response with independent identity/reader, not an actual
+HPS address or guest register. Packet stage unchanged.
