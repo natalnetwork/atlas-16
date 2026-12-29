@@ -36,7 +36,7 @@ flowchart TD
   H --> HW["Hack+ / Blitter / HDMI / Geräte / HPS"]
 ```
 
-Arbeitsnamen, keine bereits vergebene ABI-ID. „AtlasGEM“ kann als gemeinsamer Name der grafischen Schichten AtlasAES und AtlasVDI dienen. Alle allgemeinen Desktop-Steuerelemente bleiben im ROM. Die APIs arbeiten mit kontrollierten Handles sowie explizit begrenzten Datenpuffern, nicht mit Hardwareadressen. Der native Konsoleninterpreter und die verschiedenen Compiler bleiben getrennte Sprachclients, die nur dieselben OS-Semantiken verwenden, wenn implementiert. Die Hardware-Revision muss dafür nicht verändert werden.
+Arbeitsnamen, keine bereits vergebene ABI-ID. Bis zu einer geklärten Namensentscheidung verwenden wir beschreibend „Atlas16 Graphics & Application Services“ für die grafischen Schichten. GEM ist das historische Vorbild, kein Produktname oder Kompatibilitätsversprechen für Atlas 16. Alle allgemeinen Desktop-Steuerelemente bleiben im ROM. Die APIs arbeiten mit kontrollierten Handles sowie explizit begrenzten Datenpuffern, nicht mit Hardwareadressen. Der native Konsoleninterpreter und die verschiedenen Compiler bleiben getrennte Sprachclients, die nur dieselben OS-Semantiken verwenden, wenn implementiert. Die Hardware-Revision muss dafür nicht verändert werden.
 
 ### Bereits vorhanden, keine neue ABI versprechen
 
@@ -63,6 +63,33 @@ Die niedrigere API kann unter späteren Bibliotheksnamen sichtbar werden, aber B
 ### AtlasVDI – Zeichenbibliothek
 
 Erweiterung in Schritten: zuerst Rechteck, Linie und kontrollierter Text, später Kreis, Icons, Rasterkopie, Clipping und Fontauswahl. Vorschläge VDI_LINE x1,y1,x2,y2, VDI_FILLRECT x,y,w,h,color, VDI_TEXT x,y,text$, VDI_CLIP x,y,w,h, VDI_WIDTH(), VDI_HEIGHT(). Aufträge sind Teil eines validierbaren Frames oder eines separat spezifizierten Grafikpuffers. Farbwerte, Koordinaten, Rechtecke, maximale Auftragszahl und Font-/Bitmapressourcen prüfen. Keine Gastschreibzugriffe auf Framebuffer oder Blitter-Register. ROM kann für den Blitter intern optimieren und seinen Abschluss abwarten, ohne Programmiersprachen anzupassen.
+
+### Historisches Performance-Vorbild: NVDI
+
+Die Brüder Sven und Wilfried Behne entwickelten NVDI als schnelleren
+Ersatz für Ataris VDI. Das [Interview mit Sven Behne von 1995](https://www.atarimania.com/mags/pdf/atari-world-issue-04.pdf#page=38)
+beschreibt den Ausgangspunkt: Die vorhandene Text- und Grafikausgabe
+nutzte die Möglichkeiten des Atari nicht vollständig. Die
+[originale ASH-Produktseite](https://www.application-systems.de/nvdi/index.html)
+beschreibt später die Grafikbeschleunigung, Treiber, skalierbare Fonts
+und Druckausgabe. Das [NVDI-3-Handbuch](https://www.atarimania.com/st/files/NVDI-3-_2b_manual.pdf)
+erläutert unter anderem das Font-Caching (PDF S. 7) und die beschleunigte
+GEMDOS-Textausgabe (PDF S. 6). Die [TOS-Referenz](https://freemint.github.io/tos.hyp/de/VDI_fundamentals.html)
+dokumentiert auch Offscreen-Bitmaps, Treibergrenzen und Koordinaten.
+
+**Eigene Atlas-Entwurfsziele:** (1) Rechtecke, Rasterkopien und Scrollen
+bei geeigneter Größe durch geprüfte Blitter-Aufträge; (2) nur ungültig
+gewordene Regionen neu zeichnen, Clipping und Fensterüberlappung
+berücksichtigen; (3) begrenzter Glyphcache mit eindeutigem Font-, Größe-,
+Stil- und Generationsschlüssel; (4) gleiche Zeichenauftrags-Semantik für
+Bildschirm und künftigen Druckpfad, aber getrennte Treiber; (5) messbare
+Verbesserung unter echter Last. Benchmark jeweils gleiche Auflösung,
+Font, Inhalt, Anzahl betroffener Pixel und Ereignisse: CPU-Instruktionen,
+Blitter-Befehle, DDR-Transfers, Eingabe-zu-Darstellung und 60-Hz-Deadline
+(16,67 ms). Referenzrendering und optimierter Pfad müssen denselben
+Bildinhalt liefern. Erst danach physische Messwerte nennen. Keine
+Übernahme von NVDI-Code, Schnittstellen oder ungesicherten
+Leistungsversprechen.
 
 ### AtlasDOS – Dateisystem und Betriebssystem
 
@@ -99,7 +126,7 @@ Verbindlicher Ist-Pfad: BASIC-Quelltext -> APP-Crosscompiler -> ATX3 -> geprüft
 
 ## 4. Reihenfolge
 
-1. Erledigt im Emulator: DIR-Masken sind spezifiziert und nativ getestet. Nächster Schritt: Matcher-Verhalten in der eigenen AtlasDOS-Suche identisch absichern, ohne den Shell-Suchzustand zu teilen.
+1. Erledigt im Emulator: DIR-Masken sind spezifiziert und nativ getestet. Eigener isolierter nativer AtlasDOS-Suchkern (DOS1a) mit getrennten Besitzer-Handles ist [geprüft](atlas_dos_find_native_v1.md); öffentlicher App-Aufruf und Größenmetadaten folgen.
 2. AtlasDOS lesende Directory-Iteratoren und Dateihandles als erste neue gemeinsame Systembibliothek (exakt definierte Puffer und Status; keine Schreibpfade).
 3. AtlasAES im bestehenden ATX3-System festschreiben: zunächst vorhandene Events/Widgets als benannte Gruppen, dann Fenster-/Menü-/Dialogerweiterung.
 4. AtlasVDI zeichnende Dienste mit geprüften Renderaufträgen; Messung von Blitterleistung und Clipping.

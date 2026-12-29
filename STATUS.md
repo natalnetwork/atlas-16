@@ -3061,3 +3061,12 @@ and scratch disjoint from numeric print; previous 80 cases byte-identical.
 and exact extracted SDK32 browser checks pass. No new ROM or hardware.
 Division/remainder, arrays/functions and shared AtlasOS library bindings
 remain separate steps; no claim of complete C89 or physical acceptance.
+
+DOS1a independent native AtlasDOS iterator verified in isolated Hack
+and actual CPU RTL (1,845 calls, 6,529,286 baseline versus 1,752,222
+optimized CPU retires, identical outputs/cache; 731 optimized words).
+Four owner-bound handle records, no token reuse, mount and owner
+lifecycle revocation; one entry per step with exact DIR-mask semantics.
+No public SYS binding, file metadata/read/write or allocated ROM/RAM
+placement; validated parser cache fixture passes. NVDI historical
+performance model documented separately from Atlas implementation.

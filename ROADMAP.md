@@ -1454,3 +1454,11 @@ Next C increment: bounded signed/unsigned division and remainder;
 specify divide-by-zero behavior before assigning any new ABI or
 run-time fault. Then arrays/functions and AtlasGEM/AtlasDOS API.
 Current AtlasGEM/AtlasDOS architecture is planned, not a released ABI.
+
+29 Dec priority agreed: AtlasDOS and shared ROM-resident graphics/
+application services first. DOS1a isolated iterator native CPU RTL
+passed; next actual mount/metadata and trusted app dispatcher binding,
+then read-only file handles, persistent transaction-safe write format.
+Use GEM/GFA BASIC as historical functional references and NVDI as
+performance inspiration, with own ABI and measured visual workloads.
+Continue hardware integration and M11 in independent cycles.

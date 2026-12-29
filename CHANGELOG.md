@@ -1266,3 +1266,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Added modular 16-bit multiplication, left and signed/unsigned right shifts and compound assignments with explicitly defined large counts.
 - No new native opcode, ROM change or OS ABI; 4 private scratch words, exact previous 80 programs byte-identical.
 - C04 offline kit: four examples, original SDK32 runtime and 84 disk entries unchanged. Tested CMATH and fresh compiler output; 87 real CPU RTL cases, 3,240,781 retired instructions. C book 12 pages and 4 diagrams.
+
+### DOS1a — isolated native AtlasDOS directory iterator
+- Four independently owned handles, monotonic no-wrap tokens, mount/owner revocation, one cached entry per cooperative step, exact existing DIR mask semantics.
+- Optimized packed-name decoder reduces identical 1,845-call workload from 6,529,286 to 1,752,222 actual CPU RTL instructions (73.16% reduction); 731 ROM words, isolated placement only.
+- NVDI historical sources and own performance goals recorded; no new public SYS numbers or physical/SDK release.

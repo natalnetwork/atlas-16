@@ -91,7 +91,7 @@ Dieses Vorgehen orientiert sich an der didaktischen Stärke des GFA-BASIC-3.0-Ha
   - [37. Groß- und Kleinschreibung](#37-groß--und-kleinschreibung)
 - [Teil IV · Vollständige Referenz des App-Profils](#teil-iv--vollständige-referenz-des-app-profils)
   - [Vollständige App-Grammatik und Systemdienste](#vollständige-app-grammatik-und-systemdienste)
-  - [AtlasGEM und AtlasDOS: Aufbau der Systembibliotheken](#atlasgem-und-atlasdos-aufbau-der-systembibliotheken)
+  - [Grafik- und Dateidienste: Aufbau der Systembibliotheken](#grafik--und-dateidienste-aufbau-der-systembibliotheken)
   - [Ein Werkstattprogramm in zwei Darstellungen](#ein-werkstattprogramm-in-zwei-darstellungen)
   - [Historische Literatur](#historische-literatur)
 - [Teil V · Der Entwicklungsweg und die Implementierung](#teil-v--der-entwicklungsweg-und-die-implementierung)
@@ -2024,13 +2024,13 @@ LF ist im expliziten TEXTVIEW-Puffer erlaubt. Rechtecke sind
 halbopen; Bereichs- und Zustandsfehler führen zu atomarer Verwerfung.
 
 
-## AtlasGEM und AtlasDOS: Aufbau der Systembibliotheken
+## Grafik- und Dateidienste: Aufbau der Systembibliotheken
 
 ### Vom Atari zum Atlas
 
 GFA BASIC auf dem Atari ST verdeutlicht, wie eine Sprache mit dem Betriebssystem zusammenarbeiten kann. GEMDOS vermittelt den Datei- und Konsolenzugriff, VDI zeichnet geräteunabhängig, AES verwaltet Ereignisse, Fenster, Menüs und Dialoge. BIOS und XBIOS sind hardwarenahe Dienste. Diese Trennung macht den Quelltext einer Anwendung unabhängig von zahlreichen Details des angeschlossenen Geräts.
 
-Atlas 16 soll dieselben Aufgaben in einer eigenen, 16-Bit-gerechten Architektur lösen. AtlasGEM bezeichnet die Zusammenarbeit von AtlasAES und AtlasVDI; AtlasDOS ist die Ebene der Datei- und Konsolendienste. AtlasBIOS/HAL vermittelt kontrolliert zwischen ROM und Hardware. Dies ist ein **Entwurf**, keine bereits implementierte Atari-kompatible API. Es werden weder fremde Systemaufrufnummern noch rohe Zeiger übernommen. Die Schnittstellen sind für BASIC, C, Python und Jack vorgesehen, sobald die jeweiligen Bindings überprüft sind.
+Atlas 16 soll dieselben Aufgaben in einer eigenen, 16-Bit-gerechten Architektur lösen. Die Arbeitsnamen AtlasAES und AtlasVDI bezeichnen die Anwendungs- und Grafikdienste; AtlasDOS ist die Ebene der Datei- und Konsolendienste. GEM bleibt ausdrücklich das historische Vorbild, nicht unser Produktname. Die Ähnlichkeit der Aufgabenverteilung ist gewollt, die Umsetzung und Schnittstellen sind unsere eigenen. AtlasBIOS/HAL vermittelt kontrolliert zwischen ROM und Hardware. Dies ist ein **Entwurf**, keine bereits implementierte Atari-kompatible API. Es werden weder fremde Systemaufrufnummern noch rohe Zeiger übernommen. Die Schnittstellen sind für BASIC, C, Python und Jack vorgesehen, sobald die jeweiligen Bindings überprüft sind.
 
 ```mermaid
 flowchart TD
@@ -2054,13 +2054,55 @@ flowchart TD
 
 Die existierenden ATX3-Systemdienste (SYS 32 bis 39) bleiben unverändert. Das ältere ATX2-Profil mit SYS 1 bis 4 ist separat. Eine neue Bibliothek benötigt eine definierte Nummerntabelle, geprüfte Argumente und klar getrennte Fehlerfälle. Es ist nicht erforderlich, dass BASIC-Programme direkt in Framebuffer, Gerätespeicher oder Register schreiben.
 
+### Warum sich ein schnellerer Bildschirm wie ein schnellerer Rechner anfühlt
+
+Auf dem Atari ST erledigten GEM-Dienste die Darstellung. Sven und Wilfried
+Behne veröffentlichten 1990 erstmals NVDI, einen Ersatz für die originalen
+Grafikfunktionen. Der wesentliche Gedanke ist für uns heute ebenso wertvoll:
+Wenn eine Textzeile schneller gezeichnet wird, werden auch die
+Textverarbeitung, der Dateimanager und der Programmiereditor schneller
+bedienbar, ohne dass wir jedes Programm neu schreiben müssen.
+
+Die [damalige Produktseite von Application Systems Heidelberg](https://www.application-systems.de/nvdi/index.html)
+beschreibt Grafik-, Treiber-, Font- und Druckfunktionen. Das
+[Interview mit Sven Behne von 1995](https://www.atarimania.com/mags/pdf/atari-world-issue-04.pdf#page=38)
+erklärt den Ausgangspunkt des Projekts. Das
+[NVDI-3-Handbuch](https://www.atarimania.com/st/files/NVDI-3-_2b_manual.pdf)
+erläutert unter anderem die Zwischenspeicherung vorbereiteter Schriftzeichen.
+
+Stell dir ein Fenster mit zwanzig Zeilen vor. Ein Tastendruck ändert
+einen Buchstaben. Statt zwanzig Zeilen neu zu zeichnen, wollen wir
+nur den betroffenen Bereich aktualisieren. Beim Scrollen kann der
+Blitter den bestehenden Inhalt verschieben; anschließend wird nur
+die neu sichtbare Zeile gezeichnet. Häufig benutzte Buchstaben können
+aus vorbereiteten Glyphen gezeichnet werden, statt ihre Form jedes Mal
+neu zu berechnen. Diese Verfahren sind **Atlas-Entwurfsziele**, noch
+keine vollständige Leistungsabnahme. Die gemeinsamen ROM-Dienste
+sollen dieselben Zeichenaufträge für alle Anwendungen entgegennehmen.
+
+```mermaid
+flowchart TD
+ E["Ein Tastendruck"] --> A["Anwendung meldet geänderten Bereich"]
+ A --> B["ROM: sichtbare Teilfläche bestimmen"]
+ B --> C["Glyphcache / Blitter"]
+ C --> D["Nur betroffene Pixel aktualisieren"]
+ D --> F["Vollständiges Bild bleibt sichtbar"]
+```
+
+Wir prüfen bei jeder Optimierung nicht nur das Tempo, sondern ebenso
+das Ergebnis. Zwei Versionen müssen dieselben Zeichen, Farben und
+Positionen anzeigen. Die Zahl der ausgeführten CPU-Instruktionen,
+die Speicherübertragungen und die tatsächliche Latenz am Bildschirm
+sind unterschiedliche Messgrößen. Deshalb behaupten wir noch keine
+allgemeine Verdoppelung der Geschwindigkeit.
+
 ### Beispiel eines künftigen AtlasDOS-Dienstes (noch nicht ausführbar)
 
-**Aufgabe:** Dateien anhand einer Maske finden. **Konzeptsyntax:** DOS_FIND_OPEN(mask) liefert Status und Suchhandle; DOS_FIND_NEXT(handle) liefert Status, Name und Dateigröße; DOS_FIND_CLOSE(handle) gibt den Suchzustand frei. Das Handle ist eine vom System vergebene Kennung, keine Speicheradresse. Die Dateigröße wird als zwei 16-Bit-Wörter übertragen, damit auch Werte über 65535 darstellbar sind. Ein fälschbares oder abgelaufenes Handle wird abgewiesen.
+**Aufgabe:** Dateien anhand einer Maske finden. **Konzeptsyntax:** DOS_FIND_OPEN(mask) liefert Status und Suchhandle; DOS_FIND_NEXT(handle) liefert Status, Name und Dateigröße; DOS_FIND_CLOSE(handle) gibt den Suchzustand frei. Das Handle ist eine vom System vergebene Kennung, keine Speicheradresse. Die Dateigröße wird als zwei 16-Bit-Wörter übertragen, damit auch Werte über 65535 darstellbar sind. Ein fremdes, ungültiges oder abgelaufenes Handle wird abgewiesen.
 
 **Parameter:** Die Maske verwendet dieselben Regeln wie DIR in Runtime 0.39. Der Name und die Größe stammen ausschließlich aus der geprüften AtlasFS-Liste. AtlasFS v1 ist flach und schreibgeschützt. Unbekannte Datei, ungültige Maske, Ende der Suche und ungültiges Handle sind getrennte Fehler- bzw. Endzustände.
 
-**Versuch ohne neue API:** Suche in der Shell mit DIR *.BAS und blättere bei Bedarf mit MORE. Dieses Verhalten lässt sich bereits beobachten. Die oben beschriebenen Funktionen sind dagegen noch nicht als BASIC-Befehle verfügbar.
+**Versuch ohne neue API:** Suche in der Shell mit DIR *.BAS und blättere bei Bedarf mit MORE. Dieses Verhalten lässt sich bereits beobachten. Die oben beschriebenen Funktionen sind dagegen noch nicht als BASIC-Befehle verfügbar. Ein [isolierter nativer Suchkern](../Spec/atlas_dos_find_native_v1.md) ist bereits auf der echten CPU-RTL geprüft: vier unabhängige Suchhandles, Gültigkeitsprüfung bei einem Besitzer- oder Mountwechsel und dieselben Suchregeln. In einem identischen Test mit 1.845 Aufrufen sank die Zahl der Instruktionen von 6.529.286 auf 1.752.222, weil die obere ASCII-Bytehälfte ohne wiederholte Subtraktion gelesen wird. Das ist eine Messung des Suchkerns, nicht des gesamten Rechners; Größenmetadaten und die App-Schnittstelle folgen noch.
 
 Die vollständigen geplanten Verträge und unabhängigen Tests stehen im [Bibliotheksentwurf](../Spec/atlas_os_gem_libraries_design_v1.md).
 
@@ -4912,7 +4954,7 @@ Wo findest du schnell eine Erklärung? Die Lektionen sind der Einstieg, die numm
 
 | Stichwort | Wo nachschlagen? |
 |---|---|
-| AtlasAES, AtlasVDI, AtlasDOS, AtlasBIOS | [Systembibliotheken](#atlasgem-und-atlasdos-aufbau-der-systembibliotheken) |
+| AtlasAES, AtlasVDI, AtlasDOS, AtlasBIOS | [Systembibliotheken](#grafik--und-dateidienste-aufbau-der-systembibliotheken) |
 | APP, TEXT, GUI, BOTH, DRAW | [Lektion 11](#lektion-11--was-ist-der-unterschied-zwischen-interpreter-und-compiler), [Lektion 12](#lektion-12--ereignisse-und-die-zwei-präsentationen), [Referenz 2](#2-grammatik-und-daten) |
 | Array, DIM, Index | [Lektion 6](#lektion-6--eine-liste-im-speicher), [Referenz 11](#11-native-arrays-ein-wert-an-jeder-adresse) |
 | ASC, CHR$, ASCII | [Lektion 7](#lektion-7--text-besteht-ebenfalls-aus-daten), [Referenz 15](#15-zeichenkettenfunktionen-left-right-mid-asc), [Referenz 25](#25-ein-zeichen-erzeugen-chrausdruck) |
