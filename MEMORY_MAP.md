@@ -746,3 +746,7 @@ only when complete length fits. No extra permanent heap.
 SDK0.22 concat reuses 5900..5931 for up to16 pointer/raw length
 pairs; exclusive scratch 5887..5899, no concurrent VAL. Copies
 validated spans into 5932..6143 arena only after complete check.
+
+M10-ROMBANK7 async ATB1 crossing retains existing relative 64-word
+window. No new canonical HPS address or guest MMIO. Device-clock
+effective lease is shared by ATB1/ATO1 and external to guest registers.

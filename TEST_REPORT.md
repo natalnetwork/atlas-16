@@ -4689,3 +4689,29 @@ transport/GUI integration, Quartus fit and timing remain open.
   test passed. 25-page BASIC manual, 304-page book, 119 diagrams,
   328 bookmarks, 545 links, previous 302 pages extracted text
   unchanged; new pages visually verified. No new SOF/RBF.
+
+### M10-ROMBANK7 async relative ATB1
+- RED missing wrapper test; direct initial ratio passes, added
+  stopped-host reset fails on stale raw armed register; GREEN
+  source-qualified armed/fault synchronization. Replaced periodic
+  wait stimulus (reverse clock phase resonance) with one guaranteed
+  target wait cycle per access. Back-to-back/partial/dual accesses,
+  stable payload under stalls; malformed host payload and stale
+  held strobes, fresh lease and exact destination RUN ACK revoke.
+- Actual ATB1/ATO1/SHA/overlay two full one-page images per ratio,
+  independent pin 41d961672c369507bed5c3db35ad6f455cc4c8dd3ad4919c17cb578d80f87e76.
+  7/11 ns half-periods: 7238286 checks, 131079 typed replies,
+  1063029 reads/2097300 writes at both host and target, 3160328
+  stalls, 28443357 device cycles. 13/5 ns: 7221903 checks, 131079
+  replies, 1054828 reads/2097300 writes each, 3152128 stalls,
+  61466911 device cycles. Each full image correspondence exact.
+  Standalone lint clean; no physical timing or actual HPS access.
+  Full/native/wide project inventory unchanged, all tests passed.
+- Previous unmodified direct ATB1 same-clock regression
+  also passed 4327928 checks, 131081 replies, 1312959
+  reads/2097349 writes, 6820665 cycles. New default generator
+  exclusion verified all three relevant project tests byte-stable.
+- Technical book 306 pages, 121 diagrams, 329 bookmarks and
+  545 links, previous 304 pages extracted text unchanged.
+  New diagrams and pages visually verified. No SDK ROM/disk
+  change, SDK0.22 remains the latest PC test artifact.

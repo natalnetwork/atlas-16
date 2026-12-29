@@ -1046,3 +1046,7 @@ immutable arena allocation, exact capacity and syntax tests.
 SDK0.22 candidate native string concatenation for typed
 assignment and PRINT, combined INPUT/STR example, capacity and
 snapshot protection. Supports up to16 operands and raw quote pairs.
+
+M10-ROMBANK7 logical ATB1 independent-clock transport, host-held
+waitrequest, coordinated reset/fresh idle, trusted lease regrant fence.
+Default physical project explicitly excludes candidate.

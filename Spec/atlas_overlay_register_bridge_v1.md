@@ -134,3 +134,7 @@ Final direct regression: 4327928 checks, 131081 typed replies,
 one-page images. A backpressured request is flushed on lease loss;
 even a correctly staged RUN ACK on the same edge as lease loss
 cannot release the CPU.
+
+M10-ROMBANK7 adds an independent logical wrapper for this unchanged
+relative slave, documented in [atlas_overlay_register_cdc_v1.md](atlas_overlay_register_cdc_v1.md).
+The wrapper remains outside the default physical profiles.

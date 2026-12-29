@@ -900,3 +900,9 @@ SDK0.22 concatenation restricted to literal/scalar typed
 operands, explicit intermediate variables for functions.
 16 descriptors reuse exclusive input buffer. Expand raw bound
 to212 for slice/compare while preserving individual span checks.
+
+M10-ROMBANK7 reuse verified bundled-data CDC for individual relative
+bus accesses, not unsynchronized multiword status. Reset-qualified
+host armed/fault levels; fresh idle and fresh trusted low-before-high
+grant; spent lease requires coordinated reset. Host bus must abort
+upstream transaction on reset. Never claim clock-ratio simulation is STA.

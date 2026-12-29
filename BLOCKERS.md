@@ -994,3 +994,8 @@ physical FPGA tests remain open.
 SDK0.22 leaves 357 words in BASIC page1. Larger native language
 features need safe repartition to other existing ROM space;
 native APP compiler, string arrays, GC and physical tests open.
+
+M10-ROMBANK7 logical CDC does not bind actual HPS/Qsys, does not
+prove external outstanding traffic flushed, and has no physical
+bundled-data max-delay/skew or TimeQuest acceptance. Default profiles
+remain excluded; no physical access, no claimed new programming file.

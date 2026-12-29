@@ -2715,3 +2715,12 @@ SDK0.22 focused exact ATO1 native TEXT top passed 34651525 checks,
 10760967 retires, 8770 bank switches, 382 IRQs, 27 sectors,
 368289 reads/10269 writes. Concatenation output snapshots,
 capacity error, monitor and protected lease revoke verified.
+
+M10-ROMBANK7 logical relative ATB1 CDC candidate exists; actual
+ATB1, ATO1 and overlay store tested through unrelated clocks.
+Physical address and Qsys integration remain explicitly unassigned.
+M10-ROMBANK7 7238286 + 7221903 = 14460189 logical RTL checks
+at the two unrelated clock ratios; 131079 typed replies per ratio,
+two complete pinned images per ratio, exact host/target accesses.
+Stale host armed with clock stopped across reset caught and fixed.
+Physical address/Qsys/STA and board acceptance remains open.

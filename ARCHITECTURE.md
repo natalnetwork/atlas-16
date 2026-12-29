@@ -1225,3 +1225,10 @@ descriptor only after capacity check; no new hardware.
 Native BASIC concatenation uses a transactional two-phase
 descriptor list and copy. No allocation until all source/arena
 spans, decoded/raw lengths and final capacity are checked.
+
+M10-ROMBANK7 logical relative ATB1 CDC places a single outstanding
+44-bit request/32-bit response mailbox below unchanged same-clock
+ATB1/ATO1. Trusted device-clock lease request is fresh-low-before-high
+after coordinated reset; spent lease cannot regrant without reset.
+Host must observe fresh idle, holds access through waitrequest, and
+protocol fault revokes effective lease. Physical address/profile not assigned.

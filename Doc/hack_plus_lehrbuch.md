@@ -14370,3 +14370,101 @@ DDR-Sperre bestätigt. Der BASIC-ROM-
 Bank verbleiben nur 357 Wörter.
 SDK21 ist bytegenau reproduzierbar.
 Keine physische FPGA-Freigabe.
+
+### M10-ROMBANK7: Ein Registerzugriff zwischen zwei Taktbereichen
+
+Der ARM-Teil (HPS) und die Atlas-CPU
+müssen nicht vom gleichen Takt abhängen.
+Ein direktes Synchronisieren von 32
+einzelnen Datenleitungen wäre gefährlich:
+ein Empfänger könnte ein Wort aus
+verschiedenen Zeitpunkten zusammensetzen.
+Für den Instruktionslader verwenden wir
+daher einen geordneten Briefkasten.
+
+```mermaid
+flowchart LR
+    A["Host Takt: relative Adresse, Daten, Stroben"] --> B["44-Bit Launch-Register"]
+    B --> C["2-FF Anforderungs-Toggle"]
+    B -. "stabiler Datenpfad" .-> D["44-Bit Capture-Register"]
+    C --> D
+    D --> E["ATB1 und ATO1: Atlas-Takt"]
+    E --> F["32-Bit Antwort-Register"]
+    F --> G["2-FF Antwort-Toggle"]
+    F -. "stabiler Datenpfad" .-> H["Host Antwort-Register"]
+    G --> H
+```
+
+Der Master hält einen Zugriff, bis
+waitrequest im Host-Takt freigegeben
+wird. Der 44-Bit Auftrag umfasst sechs
+relative Adressbits, zwei Stroben,
+vier Byte-Enables und 32 Datenbits.
+Die Nutzdaten bleiben unverändert,
+während ein einzelnes Steuerbit die
+beiden Synchronisierer durchläuft.
+
+Auf der Atlas-Seite wird ATB1 genau
+einmal angesprochen, sobald dessen
+Warteanforderung endet. Die eigentliche
+ATO1-Lade- und Hash-Prüfung bleibt im
+Atlas-Takt, mit der gleichen vertrauens-
+würdigen Freigabe. Ein Schreib- oder
+Leseregister ist keine Berechtigung
+zur Freigabe des Prozessors.
+
+```mermaid
+flowchart TD
+    R["Koordinierter Transport-Reset"] --> H["Host muss Leerlauf zeigen"]
+    R --> D["Atlas wartet auf frischen Freigabewunsch"]
+    H --> S["Synchronisierte Host-Bereitschaft"]
+    D --> T["Freigabewunsch erst 0, dann 1"]
+    S --> L["Vertrauenswürdige Session"]
+    T --> L
+    L --> F["Freigabe entzogen / Host-Protokollfehler"]
+    F --> X["CPU halten, Ladezustand widerrufen"]
+    X --> R
+```
+
+Ein Fehlerfall aus dem konkreten Labor:
+Wenn der Host-Takt während des gesamten
+Resets steht, kann ein nur synchron
+gelöschtes Register seine alte Bereitschaft
+behalten. Der erste Test entdeckte diese
+falsche Wiederfreigabe. Die Korrektur
+überträgt das lokal reset-qualifizierte
+Signal, nicht den alten Registerwert.
+Der neue Versuch prüft absichtlich auch
+langsamen und schnellen Host-Takt,
+Wartezyklen und den Abbruch unmittelbar
+vor der RUN-Quittierung.
+
+Die Schaltung steht in
+Hardware/atlas_overlay_register_cdc.sv
+und benutzt den bereits geprüften
+NE2000-CDC-Briefkasten als generischen
+Transport. Die relativen Indizes bleiben
+unverändert, aber eine tatsächliche
+Qsys-HPS-Adresse wird hier nicht vergeben.
+Der derzeitige Standard-FPGA-Build
+enthält diesen Versuch ausdrücklich
+nicht. Elektrotechnisch sind noch die
+Bündeldaten-Laufzeit und -Skew,
+Reset-Recovery/Removal und die realen
+TimeQuest-Berichte zu prüfen.
+
+Zwei unabhängige RTL-Versuchsreihen
+prüften die reale Registerbrücke,
+den ATO1-Lader, die SHA-256-Berechnung
+und den Instruktionsspeicher:
+7.238.286 und 7.221.903 Prüfungen,
+jeweils 131.079 typisierte Antworten.
+Jede Reihe übertrug zwei vollständige
+Einseiten-Abbilder und las jedes
+Wort zurück. Bei der zweiten Freigabe
+traf der Berechtigungsverlust genau
+auf die richtige RUN-Quittierung;
+der Prozessor blieb gesperrt.
+Die Summe 14.460.189 bezieht sich
+auf logische RTL-Prüfungen, nicht
+auf elektrische Messwerte.

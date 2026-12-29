@@ -1238,3 +1238,8 @@ composition / app workflow and integrated hardware qualification.
 SDK0.22 candidate: native string literal/scalar concatenation
 and long slice/compare. BASIC page1 7835/8192; next prioritize
 bank repartition/shared APP API instead of ad hoc language growth.
+
+M10-ROMBANK7 logical asynchronous relative ATB1 ingress and fresh
+trusted lease. Next physical step reviewed generated Qsys LW
+address/clock/reset ancestry and separate opt-in fit/STA; upstream
+reset/drain proof and board validation remain required.
