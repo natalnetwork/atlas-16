@@ -845,3 +845,8 @@ guest/HPS physical address. Guest NIC register/ring map unchanged.
 M6n2d14a local cross-clock stage envelope uses 315-bit request and
 302-bit response with independent identity/reader, not an actual
 HPS address or guest register. Packet stage unchanged.
+
+M6n2d14b optional stage CDC transports only pre-effect RX words;
+the 193-bit stop-grant bundle is control evidence, not guest or
+HPS address. Actual launch/terminal/TX local sidebands and all
+guest registers unchanged.

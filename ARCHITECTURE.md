@@ -1369,3 +1369,11 @@ accept. Sticky source invalidation quarantines old grant, old raw
 reply privately drained, mismatched echo sticky fault. Status
 distinguishes no acceptance from accepted pre-effect but lost
 observation. No NIC launch or physical addressing.
+
+M6n2d14b actual combined NIC stage CDC wrapper: distinct source/
+NIC clocks, four-phase run/ack/independent startup idle proof,
+no additional packet RAM: one 193-bit healthy stop-grant bundle
+captured after falling ack. Matching destination authority and real
+round-trip drain required for local launch. Transport reset fences
+rather than resets actual NIC; retained accepted writer/TX owner
+and separate peer/drain evidence. Local TX/terminal not cross-domain.

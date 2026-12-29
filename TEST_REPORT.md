@@ -5400,3 +5400,22 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   no other raw crossing/undriven/latch/RAM/SCC. Original mailbox
   regression 40,770 checks, 1,554 transactions/12 functional+3
   structural mutants. No actual NIC or physical fit/HPS/ETH0.
+
+### M6n2d14b — actual combined NIC protected stage CDC
+- RED missing wrapper; GREEN 742,038 checks, 24 full 16 KiB
+  SRAM scans across six independent clock ratios. 9,840 accepted
+  RX bytes, 18 COMMIT/12 ACK. Full 1514-byte FCS/wrap, exact
+  60-byte frames, held reply with halted host denies launch,
+  stop during START, high grant mismatch and quarantined source,
+  stale peer proof. Six-byte precommit loss no PRX; actual
+  accepted writer and TX ticket retained on transport loss,
+  explicit local old TX abort; real PRX/TXE, fresh session no replay.
+- Startup asymmetric reset release fixed by independent registered
+  idle proof. 13 functional and 4 structural mutants rejected.
+  Generic 4,441 FF bits; 315/302/193 exact bundled capture bits,
+  seven controls, six reset-release names, identical underlying
+  memory shapes, no other raw crossing/undriven/SCC/latch.
+- Candidate Tcl mock 7 first-stage cuts, 3 complete bundle budgets
+  (810 bits), 9 bad endpoint/clock cases rejected before any cuts.
+  Existing constant-select Icarus notices in rx_plan. No actual
+  Quartus/TimeQuest, physical timing, HPS/ETH0, launch/TX CDC.

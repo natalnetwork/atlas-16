@@ -1106,3 +1106,9 @@ M6n2d14a protected pre-effect stage CDC proven in digital RTL only.
 Actual full NIC binding/launch and TX/terminal CDC, trusted local
 authority provision, routed bundled-data constraints and physical
 HPS register/ETH0 acceptance remain open.
+
+M6n2d14b actual combined NIC staging CDC and local launch stop
+proof resolved in digital tests. Protected cross-clock launch/
+terminal/TX, production authority provisioning, exact routed
+constraints, Quartus fit/time closure and physical HPS/ETH0
+remain independent; Tcl candidate is mock-tested only.

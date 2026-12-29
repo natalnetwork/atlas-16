@@ -2939,3 +2939,13 @@ Corrupt echo fault fixture 18 checks, 21 functional +3 structural
 mutants rejected. Generic 1,833 FF bits, exact bundled registers,
 no other raw cross-domain dependency/latch/RAM/SCC. No NIC launch,
 physical mapped access or Quartus timing claim.
+
+M6n2d14b: protected staging CDC bound to actual combined NIC.
+742,038 assertions across six clock ratios, 24 complete SRAM scans,
+9,840 actual RX bytes, 18 COMMIT/12 ACK; full max packet FCS and
+ring wrap. Stop roundtrip plus exact healthy recorded 193-bit grant
+before local launch. Startup idle proof exact; precommit transport
+loss no PRX, postcommit real writer and old TX ticket retained.
+13 functional/4 structural defects rejected. Generic 4,441 FF bits,
+810 exact bundled capture bits, existing memory shapes unchanged.
+Candidate Tcl mock pass; no physical TimeQuest/FPGA/HPS/ETH0.

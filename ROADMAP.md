@@ -1362,3 +1362,10 @@ frontend, requiring round-trip stage transport stop/drain before
 local launch; preserve actual NIC on transport revoke/reset.
 Then address protected terminal and TX word path and coordinated
 management, physical constraints/privilege separately.
+
+M6n2d14b optional actual NIC behind protected stage CDC verified;
+launch/terminal and TX word path still local. Next protect actual
+launch/terminal transaction and TX word envelope across clocks,
+without treating transport reset as permission to repeat an
+accepted NIC operation. Preserve exact ticket/authority/drain
+and independent management channel; perform vendor timing review.

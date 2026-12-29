@@ -1035,3 +1035,10 @@ authority supplied by trusted management; status reports historic
 actual pre-effect acceptance, not current remote permission.
 Loss while outstanding quarantines old source grant, no silent
 retry. Four-phase stop/drain needed before actual launch.
+
+M6n2d14b: actual local launch only after completed four-phase stage
+transport stop/drain plus matching recorded healthy source grant.
+Destination empty alone is insufficient; capture exact grant
+with falling ack, not live raw source signals. Startup independent
+idle proof, fresh peer confirmation, retain actual old owners on
+transport reset. No physical alias/clock/pin assumptions.

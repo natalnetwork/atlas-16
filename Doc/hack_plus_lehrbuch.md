@@ -15736,3 +15736,49 @@ Quartus-Timingprüfung muss später die Laufzeit und den
 Versatz der Mehrbit-Bündel gegenüber den Steuerpfaden
 nachweisen; digitales RTL allein beweist weder Metastabilität
 noch physische Ethernet-Geschwindigkeit.
+
+#### Geprüfter Stopp vor dem tatsächlichen Empfang
+
+Mit der optionalen `atlas_ne2000_bulk_stage_cdc_frontend.sv`
+wurde die geschützte Wortstrecke an die echte NE2000-Logik
+angeschlossen. Ein bereits im privaten Puffer versiegelter
+Rahmen darf erst dann an den NIC übergeben werden, wenn
+die Host-Seite keine weiteren Anforderungen mehr annimmt,
+ihre letzte Rückgabe verarbeitet hat und dieser Zustand
+nachweisbar im NIC-Takt angekommen ist.
+
+```mermaid
+flowchart TD
+ A["RUN: Host kann Wortpuffer befüllen"] --> B["STOP anfordern"]
+ B --> C["Host-Gate schließen, letzte Rückgabe quittieren"]
+ C --> D["Fallendes ACK mit 193-Bit-Freigabekennung"]
+ D --> E["NIC: Stopp und exakte Kennung prüfen"]
+ E --> F["Lokales BEGIN / COMMIT am tatsächlichen RX-Guard"]
+```
+
+Der fallende ACK-Übergang überträgt zusätzlich einen
+gehaltenen Satz aus drei 64-Bit-Kennungen und einem
+Gültigkeitsbit. So ist nachweisbar, mit welchem gesunden
+Besitzer die Wortstrecke abgeschlossen wurde. Ein leerer
+Empfänger allein reicht nicht: Ein Auftrag kann sich noch
+zwischen den beiden synchronisierten Taktflanken befinden.
+Beim ersten Test der verschiedenen Taktverhältnisse zeigte
+sich zudem, dass die beiden Reset-Freigaben nicht zwangsläufig
+auf derselben lokalen Flanke ankommen. Ein gesondert
+registriertes Idle-Signal beseitigt diese Verwechslung.
+
+In sechs Taktverhältnissen bestanden 742.038 Prüfungen
+und 24 vollständige Vergleiche des Gast-Paketspeichers.
+Unter anderem wurde ein maximaler Rahmen mit korrekter
+FCS und Ringumlauf aufgenommen. Ein Reset allein der
+Wortstrecke ließ einen bereits angenommenen tatsächlichen
+RX-Schreibauftrag und einen alten TX-Besitzer bestehen.
+Erst deren reale Abwicklung ermöglichte einen neuen
+Besitzer. Der RX-Quellen-Watchdog wurde nicht verlängert.
+
+Für die drei Datenbündel (315, 302 und 193 Bit) liegt
+ein Timing-Kandidat mit vollständiger Endpunktprüfung
+und nur sieben Ausnahmen für erste Synchronisierstufen
+vor. Er ist bisher ausschließlich mit nachgebildeten
+Timing-Tool-Aufrufen geprüft; Routing, Taktgrenzen,
+physische HPS-Adressen und Ethernet-Port bleiben offen.

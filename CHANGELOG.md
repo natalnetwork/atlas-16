@@ -1185,3 +1185,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Exact complete tagged envelopes with existing mailbox.
 - Sticky source loss, destination before/after acceptance distinction,
   mismatched echo fault; generic raw-crossing check and six ratios.
+
+### M6n2d14b — actual NIC behind protected stage CDC
+- Host run/stop and exact grant capture before local actual launch.
+- Six ratios, max packet/FCS and actual retained owners under loss.
+- Review-only exact endpoint timing candidate, mock tested.
