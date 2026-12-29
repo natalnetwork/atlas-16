@@ -5605,3 +5605,27 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   previous 293 pages text-identical; page 294 visually checked,
   internal destinations valid, no render errors. BASIC and C
   textbook binaries unchanged.
+
+### Runtime 0.39 — native directory masks
+- RED new guest shell test lacked native_dir_glob; GREEN native assembled
+  DIR/ MORE across classic and Hack+ console modes, multiple leading,
+  internal and consecutive stars, ?, case folding, exact/full-width
+  names, extensionless *.*, no-match, invalid mask and plain DIR,
+  immutable cache and paginated match count. Legacy DIR cache test
+  passes 15 scenarios; legacy shell FS oracle and packed prefix matcher
+  regression pass (2,343 input lines, 2,367 actual CPU vectors,
+  871,138 retired instructions; 354 folded dispatcher cases).
+- Exact linked SDK32 baseline ROM SHA bcb5dc82668a315e0da12729890cf588818208ca95341cbfbbe9bee3e1954caa
+  reproduced; new candidate ROM SHA
+  199b24b7ade1f44eb4beabe2a0817a2d80d8035b4e2f489602babbd1ad4df5d0.
+  Common 23,621/24,576, page lengths 5589/6621/2886 unchanged.
+- Actual linked common-ROM CPU RTL 14 mask scan fixtures, 3,526,408
+  retired instructions, expected bitmap/count and immutable cache
+  with guarded reads/writes. Native shell text output and pagination
+  independently verified by the exact offline Runtime 0.39 Chromium
+  fixture with original 84 files and constructed maximum 256 files,
+  including multi-page W*.BAS and *.*, no missing/duplicate matches.
+  Previous LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT, new HELLO
+  BASIC editor test and native GUI counter preview also pass.
+  Original source and disk remain immutable, no JS/network errors
+  or unmodeled device access. No hardware fit/physical release.

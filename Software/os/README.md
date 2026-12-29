@@ -774,3 +774,12 @@ ordinary monitor commands. Test the real guest/CPU RTL with:
 
     python3 Tools/test_atlas_monitor_hex_import.py
     python3 Tools/test_atlas_monitor_symbols_rtl.py --hex-import
+
+## DIR wildcard extension (native Runtime 0.39)
+`DIR *.BAS`, `DIR W*.*`, `DIR TEST?.C` and `DIR *.*` now
+filter the validated directory snapshot case-insensitively in the
+guest. MORE continues the same mask; DIR without an argument
+lists everything. NO MATCHES and INVALID MASK are explicit.
+The optional banked emulator profile extends the native shell,
+preserves the SDK32 disk and is not a board programming file.
+See [mask contract](../../Spec/atlas_dir_glob_v1.md).

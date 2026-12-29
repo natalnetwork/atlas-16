@@ -1442,3 +1442,9 @@ the source-only Platform Designer integration and physically verified
 clock endpoints. No board QSF inclusion until reviewed; no invented
 MMIO addresses or physical signoff. Next independent language cycle:
 M11b integer arithmetic in the existing bounded C compiler.
+
+Runtime 0.39 native DIR wildcard request completed in the
+current opt-in banked emulator profile; legacy profile unchanged.
+Preserve this when advancing M10/1.0; physical timing and board
+acceptance still open. Include practical mask examples in next
+independent BASIC textbook revision.

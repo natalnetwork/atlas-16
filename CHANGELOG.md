@@ -1255,3 +1255,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   regressions pass, no QSF/SDC physical inclusion.
 - Clarified public README quickstart for SDK32 Runtime 0.38,
   C03 preview and separate M10 source/board path. Old runtime historical.
+
+### Runtime 0.39 — native directory masks
+- Added DOS-inspired native DIR filtering with * and ?, case-insensitive,
+  MORE retaining the original match set, invalid/no-match feedback.
+- Immutable cache and original SDK32 disk; exact base ROM reproduction,
+  bounded scan one entry per cooperative iteration, no host filter.

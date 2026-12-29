@@ -27,6 +27,7 @@ EXIT 0
 ```
 
 Click **BASIC testen**; expected output is Hello World and BASIC OK 0.
+Optional Runtime 0.39 DIR-only update: `DIR *.BAS`, `DIR W*.*`, `DIR TEST?.C` and `MORE`; the original SDK32 disk remains unchanged. See the [native mask contract](Spec/atlas_dir_glob_v1.md).
 For the desktop enter `DESKTOP`; the Editor, Writer, Calc and Terminal
 launchers are functional in the current emulator. Exporting/saving an
 edited IMG is a separate exercise. See the

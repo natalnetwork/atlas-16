@@ -59,7 +59,7 @@ def compact_banner_asm(words):
                      "@R10","M=0","@R11","M=0","@R14","D=M","M=0","@FAIL","D;JNE"])
     return commands
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False,native_writer=False,desktop_launcher_history=False,source_only=False,fast_glyph=False,native_basic_arrays=False,native_basic_strings=False,native_basic_slices=False,native_basic_string_compare=False,native_basic_input=False,native_basic_input_prompt=False,native_basic_mod=False,native_basic_string_input=False,native_basic_val=False,native_basic_str=False,native_basic_concat=False,native_basic_chr=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False,native_writer=False,desktop_launcher_history=False,source_only=False,fast_glyph=False,native_basic_arrays=False,native_basic_strings=False,native_basic_slices=False,native_basic_string_compare=False,native_basic_input=False,native_basic_input_prompt=False,native_basic_mod=False,native_basic_string_input=False,native_basic_val=False,native_basic_str=False,native_basic_concat=False,native_basic_chr=False,native_dir_glob=False):
     if desktop_launcher_history and not (source_only and native_writer and desktop_cursor and app_gui):raise ValueError("launcher/history is opt-in banked source only")
     if native_writer and not native_editor_open:raise ValueError("Writer requires native OPEN")
     if native_basic_chr and not native_basic_concat:raise ValueError("CHR$ requires concat candidate")
@@ -239,7 +239,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         if sound_test:mode_commands+=(("BEEP","BEEP"),)
         for command,label in tuple((c,c) for c in commands)+mode_commands:
             fail=f"SHELL_NOT_{label}"
-            matcher += ["@157","D=M",f"@{len(command)}","D=D-A",f"@{fail}","D;JNE"]
+            matcher += ["@157","D=M",f"@{len(command)}","D=D-A",f"@{fail}","D;JLT" if native_dir_glob and command=="DIR" else "D;JNE"]
             for i,ch in enumerate(command):
                 ok=f"SHELL_{label}_CHAR_{i}"
                 if match_compact:
@@ -433,7 +433,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 ("BAD_VOLUME",14,"BAD VOLUME"),("FS_BUSY",15,"STORAGE BUSY")))
             fs_source=(ROOT/"Software/os/shell_fs.asm").read_text()
             fs_source=fs_source.replace("{{SHELL_FS_HIGH_BYTE}}","\n".join(high)).replace("{{SHELL_FS_RESPONSES}}",filesystem_responses)
-            fs_source=fs_source.replace("{{SHELL_DIR_MOUNT_RESET}}","@246\nM=0" if shell_dir else "")
+            fs_source=fs_source.replace("{{SHELL_DIR_MOUNT_RESET}}",("@246\nM=0\n@13995\nM=0\n@13999\nM=0" if native_dir_glob else "@246\nM=0") if shell_dir else "")
             if shell_run:
                 # The TYPE and RUN paths share the identical verified lookup/read path.
                 fs_source=fs_source.replace("(SHELL_TYPE)\n","(SHELL_TYPE)\n@9664\nM=0\n@5\nD=A\n@9665\nM=D\n(SHELL_FILE_COMMAND)\n")
@@ -459,7 +459,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 done=f"SHELL_DIR_HIGH_{bit}"
                 dir_high += ([f"@{1<<bit}","D=A"] if bit<15 else ["@32767","D=!A"])
                 dir_high += ["@241","D=D&M",f"@{done}","D;JEQ",f"@{1<<(bit-8)}","D=A","@242","M=D+M",f"({done})"]
-            dir_responses=responses((("DIR_END",17,"END OF DIRECTORY"),("DIR_EMPTY",18,"EMPTY DIRECTORY")))
+            dir_responses=responses((("DIR_END",17,"END OF DIRECTORY"),("DIR_EMPTY",18,"EMPTY DIRECTORY")) + ((("DIR_MASK_ERROR",11,"INVALID MASK"),("DIR_NO_MATCH",18,"NO MATCHES")) if native_dir_glob else ()))
             for label,message in (("DIR_PAGE_MORE","MORE\nATLAS> "),("DIR_PAGE_DONE","ATLAS> ")):
                 page_code=[f"(SHELL_{label})","@16","D=A","@188","M=D"]
                 for j,ch in enumerate(message):
@@ -468,6 +468,9 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 dir_responses += "\n"+"\n".join(page_code)
             dir_source=(ROOT/("Software/os/shell_dir_text854.asm" if text854 else "Software/os/shell_dir.asm")).read_text()
             dir_source=dir_source.replace("{{SHELL_DIR_HIGH_BYTE}}","\n".join(dir_high)).replace("{{SHELL_DIR_RESPONSES}}",dir_responses)
+            if native_dir_glob:
+                from atlas_dir_glob import patch_dir
+                dir_source=patch_dir(dir_source,text854)
             source += "\n"+dir_source
     if shell_run:
         # Success message: native arithmetic converts the returned 16-bit value
@@ -760,6 +763,7 @@ if __name__ == "__main__":
     cli.add_argument("--shell", action="store_true", help="include native basic command shell (implies console)")
     cli.add_argument("--shell-fs", action="store_true", help="include native MOUNT/TYPE commands (implies shell)")
     cli.add_argument("--shell-dir", action="store_true", help="include native paginated DIR/MORE (implies shell-fs)")
+    cli.add_argument("--native-dir-glob",action="store_true",help="opt-in native DIR mask filtering")
     cli.add_argument("--program", action="store_true", help="include native ATX1 interpreter entry (not yet shell-dispatched)")
     cli.add_argument("--shell-run", action="store_true", help="native RUN through verified AtlasFS file and ATX1 interpreter")
     cli.add_argument("--api",action="store_true",help="opt-in ATX2 SYS API (with --shell-run for RUN)")
@@ -797,4 +801,4 @@ if __name__ == "__main__":
     cli.add_argument("--native-basic-text",action="store_true",help="EXPERIMENTAL native PRINT ASCII literals")
     cli.add_argument("--native-writer",action="store_true",help="EXPERIMENTAL plain native Writer/WOPEN")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui,native_basic=args.native_basic,banner_compact=args.banner_compact,scene_table=args.scene_table,match_compact=args.match_compact,shell_packed_responses=args.shell_packed_responses,scene_text_runs=args.scene_text_runs,shared_hex=args.shared_hex,native_editor_services=args.native_editor_services,native_basic_division=args.native_basic_division,shell_key_match=args.shell_key_match,native_basic_compact=args.native_basic_compact,native_editor_open=args.native_editor_open,native_basic_unpack_safe=args.native_basic_unpack_safe,rom_tail_merge=args.rom_tail_merge,native_basic_for=args.native_basic_for,native_basic_text=args.native_basic_text,native_writer=args.native_writer), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui,native_basic=args.native_basic,banner_compact=args.banner_compact,scene_table=args.scene_table,match_compact=args.match_compact,shell_packed_responses=args.shell_packed_responses,scene_text_runs=args.scene_text_runs,shared_hex=args.shared_hex,native_editor_services=args.native_editor_services,native_basic_division=args.native_basic_division,shell_key_match=args.shell_key_match,native_basic_compact=args.native_basic_compact,native_editor_open=args.native_editor_open,native_basic_unpack_safe=args.native_basic_unpack_safe,rom_tail_merge=args.rom_tail_merge,native_basic_for=args.native_basic_for,native_basic_text=args.native_basic_text,native_writer=args.native_writer,native_dir_glob=args.native_dir_glob), sort_keys=True))

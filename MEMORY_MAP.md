@@ -886,3 +886,12 @@ M6n2d15b composition preserves the actual NE2000 register and
 SRAM map. Grant (384 bundled crossing bits) plus three ordinary
 lanes (2,007 bits) are internal CDC registers: none are new guest
 MMIO or assigned HPS addresses. Physical routing remains open.
+
+Runtime 0.39 optional native DIR filter: private 13763..13778
+256-bit match bitmap, 13779..13795 decoded filename + NUL,
+13796 extension-present, 13798..13799 matcher cursors;
+13974..13994 validated mask + NUL, 13995 filtered flag,
+13996 remaining match count, 13997/13998 bitmap pointer/bit,
+13999 pending scan. Reused exclusive 238..243, 250..252, 254
+trusted scratch. Directory cache 6912..9215 immutable; no
+physical/MMIO allocation or on-media modification.

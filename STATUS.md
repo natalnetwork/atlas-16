@@ -3046,3 +3046,10 @@ audited; 97 Tcl mock fixtures (89 rejected) incl. 19 new negative
 cases with zero attempted exception calls. Actual predecessor
 NIC RTL/synthesis rerun identical. README explicitly separates
 SDK32, C03 and physical M10. No vendor fit/timing or live route.
+
+Runtime 0.39 opt-in DIR wildcard update: native case-insensitive
+* and ? selection, trailing .* for extensionless names, page
+mask retained by MORE, explicit no-match and invalid mask
+messages. Exact SDK32 base ROM reproduced; banked linked
+common 23,621/24,576, page lengths unchanged, original APPS32
+disk unchanged. PC-emulator only, no physical board claim.
