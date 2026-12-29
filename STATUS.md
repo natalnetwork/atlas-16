@@ -2910,3 +2910,12 @@ SRAM scans, 60/61/63/1514-byte exact packets/FCS, 16 mutants.
 Precommit six-byte revoke discards; accepted commit survives revoke
 until actual writer drains. No TX in this standalone composition,
 physical HPS/ETH0/CDC/combined qualification remain open.
+
+M6n2d13c: optional combined shared NIC with the same bulk RX scheduler
+and exact-tag ordinary TX snapshot. PASS 287,202 checks, 10 complete
+SRAM scans, 1,634 exact TX bytes, 16 mutations. 59 real RX bytes
+during TX SRAM copy; actual TX completion waited 327 clocks through
+RX writer. Same-edge terminal ACK/completion, revocation of both
+owners with independent drain/peer proof. Generic memory shapes
+unchanged plus RX word RAM; standalone default remains RX-only.
+No external CDC, bulk TX or physical HPS/ETH0 acceptance yet.

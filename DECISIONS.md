@@ -1012,3 +1012,10 @@ matching sealed length before any BEGIN. Retire only on exact actual
 terminal ACK, then discard stage. Local error visibly distinct.
 Fence can discard pre-effect stage but never retract real accepted
 writer. Keep deadlines/default physical profiles unchanged.
+
+M6n2d13c: reuse the existing combined guard/arbiter through an opt-in
+parameter, not an additional NIC. TX ordinary data/reader exact
+tags separately checked; local admin cancellation remains trusted
+and distinct. Keep RX-only default, existing 4096 source-idle and
+full-duplex 8192 claim budgets (not a relaxed production deadline),
+all physical profiles untouched.

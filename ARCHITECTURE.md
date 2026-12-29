@@ -1346,3 +1346,10 @@ preflight, sequential word/byte scheduler and exact terminal/ACK.
 Session bound to full lifetime/lease/session at opening; changed
 identity quiesces real guard, not just uploader. No NIC data path
 bypass, no default profile changes.
+
+M6n2d13c optional ENABLE_TX selects the existing full-duplex frontend
+under the same local scheduler. No new NIC register bank, writer or
+packet SRAM. Independent full authority tags on TX request and
+descriptor/byte reader; wrong reader masks all metadata/data and
+byte consumption. Shared session quiesce plus actual RX, TX and
+transport drain; local supervisor cancellation distinct from TX op.

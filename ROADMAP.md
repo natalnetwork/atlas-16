@@ -1341,3 +1341,10 @@ add a similarly bounded TX snapshot transfer; ensure source/reader
 identity and accepted write ownership survive all clock/lease fences.
 Do not enable default hardware profile or conflate local clocks with
 physical wire performance.
+
+M6n2d13c combined optional local guard integration verified. Next
+provide a bounded TX word/block snapshot extraction path that uses
+the actual guard's immutable captured bytes, exact ticket/lease,
+explicit completion and retained drain. Then bind protected bulk
+transport across independent HPS and NIC clocks without changing
+production watchdogs or existing physical profiles.

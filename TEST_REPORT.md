@@ -5348,3 +5348,19 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   original RX frontend 199,604 checks/6 mutants PASS. Existing
   Icarus constant-select sensitivity notices in unchanged rx_plan.
   No physical FPGA fit/HPS/ETH0 test.
+
+### M6n2d13c — combined local guarded RX/TX
+- RED missing opt-in configuration; GREEN 287,202 actual RTL checks,
+  10 complete 16 KiB SRAM scans, 13 RX BEGIN/2,124 bytes/11 COMMIT/
+  10 ACK, 1,634 immutable TX bytes. 59 RX bytes overlapped a real TX
+  SRAM copy, TX completion waited 327 clocks through real RX writer;
+  same-edge independent terminal ACK/completion. Both real owners
+  retained on revoke; wrong admin ticket and stale reader/tag/ticket
+  rejected, old TX locally cancelled, peer proof before reopen.
+- 16 combined deliberate mutations; unchanged standalone RX-only
+  behavior 177,376 checks/6 scans/16 mutations. Original actual
+  host full frontend 180,621 checks/6 scans/6 mutations PASS.
+- Generic Yosys both modes differential underlying memory shapes
+  exact plus one synchronous 379x32 RX word RAM, no SCC/latch/
+  undriven nets. Existing constant-select Icarus notices in rx_plan.
+  No physical FPGA fit/HPS/ETH0; no new default hardware profile.

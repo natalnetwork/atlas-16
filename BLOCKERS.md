@@ -1092,3 +1092,7 @@ M6n2d13b resolves local source-idle budget for tested real RX-only
 configuration at unchanged 4,096 clocks. Still absent: combined
 RX/TX arbiter integration, actual protected cross-clock uploader,
 physical bridge/address/role, Quartus fit and ETH0 acceptance.
+
+M6n2d13c combined local RX/TX ownership and exact TX byte path now
+verified. Bulk TX export, protected cross-clock uploader/reader,
+actual HPS bridge/register map/privilege and Quartus/ETH0 remain open.

@@ -1,8 +1,10 @@
 // MIT — optional synchronous block-uploader to actual RX guard.
-// RX-only local composition, no physical or cross-clock access.
+// RX-only default, optional shared RX/TX composition. No physical or CDC.
 module atlas_ne2000_bulk_rx_handoff #(
     parameter integer SOURCE_IDLE_CYCLES=4096,
-    parameter integer CLAIM_WAIT_CYCLES=4096
+    parameter integer CLAIM_WAIT_CYCLES=4096,
+    parameter integer ENABLE_TX=0,
+    parameter integer TX_CLAIM_WAIT_CYCLES=8192
 )(
     input logic clk,rst,ingress_fence,service_authorized,peer_reset_confirmed,open_valid,
     input logic [63:0] open_session,boot_lifetime,lease_token,authorized_session,
@@ -30,6 +32,24 @@ module atlas_ne2000_bulk_rx_handoff #(
     output logic [63:0] terminal_frame,
     output logic [3:0] terminal_code,
     output logic [1:0] terminal_transport,
+    // Optional ordinary TX guard envelope; independent exact source/reader tags.
+    input logic tx_req_valid,
+    input logic [1:0] tx_req_op,
+    input logic [63:0] tx_req_lifetime,tx_req_lease,tx_req_session,tx_req_ticket,
+    input logic [15:0] tx_req_index,
+    input logic tx_req_ok,
+    output logic tx_req_ready,tx_req_accepted,tx_req_rejected,tx_req_denied,
+    input logic [63:0] tx_rsp_lifetime,tx_rsp_lease,tx_rsp_session,
+    output logic tx_descriptor_valid,tx_byte_valid,tx_fault,
+    output logic [63:0] tx_descriptor_session,tx_descriptor_ticket,tx_byte_session,tx_byte_ticket,
+    output logic [15:0] tx_descriptor_length,tx_byte_index,
+    output logic [7:0] tx_byte_data,
+    input logic tx_byte_ready,
+    // These are trusted local supervisor lines, not ordinary TX operations.
+    input logic host_abort_valid,
+    input logic [63:0] host_abort_ticket,
+    output logic host_pending,host_abort_ready,host_abort_accepted,
+    output logic [63:0] host_ticket,
     input logic req_valid,req_write,req_word,
     input logic [4:0] req_port,
     input logic [15:0] req_wdata,
@@ -118,21 +138,77 @@ module atlas_ne2000_bulk_rx_handoff #(
             else if(state==WAIT_RESULT&&actual_terminal&&take_terminal)begin msg_valid=1;msg_op=4;end
         end
     end
-    atlas_ne2000_host_rx_frontend #(.SOURCE_IDLE_CYCLES(SOURCE_IDLE_CYCLES),
-        .CLAIM_WAIT_CYCLES(CLAIM_WAIT_CYCLES)) nic(
-        .clk(clk),.rst(rst),.quiesce(quiesce),.peer_reset_confirmed(peer_reset_confirmed),
-        .open_valid(open_valid&&open_match),.open_session(open_session),
-        .open_ready(nic_open_ready),.open_accepted(open_accepted),.open_rejected(open_rejected),
-        .active(active),.active_session(active_session),.drained(nic_drained),
-        .msg_valid(msg_valid),.msg_op(msg_op),.msg_session(bound_session),.msg_sequence(frame_q),
-        .msg_length({5'b0,length_q}),.msg_index({5'b0,pos}),.msg_data(msg_data),.msg_last(msg_last),
-        .msg_ready(msg_ready),.msg_accepted(msg_accepted),.msg_rejected(msg_rejected),
-        .result_valid(result_valid),.result_session(result_session),.result_sequence(result_sequence),
-        .result_code(result_code),.result_transport(result_transport),
-        .req_valid(req_valid),.req_write(req_write),.req_word(req_word),.req_port(req_port),
-        .req_wdata(req_wdata),.req_ready(req_ready),.rsp_valid(rsp_valid),.rsp_error(rsp_error),
-        .rsp_ready(rsp_ready),.rsp_rdata(rsp_rdata),.irq(irq)
-    );
+    generate if(ENABLE_TX)begin: full
+        wire tx_req_exact=tx_req_lifetime==bound_lifetime&&tx_req_lease==bound_lease&&tx_req_session==bound_session;
+        wire tx_rsp_exact=tx_rsp_lifetime==bound_lifetime&&tx_rsp_lease==bound_lease&&tx_rsp_session==bound_session;
+        wire tx_request_allowed=live&&tx_req_exact;
+        wire tx_response_allowed=live&&tx_rsp_exact;
+        wire tx_ready_i,tx_accepted_i,tx_rejected_i,descriptor_valid_i,byte_valid_i,tx_fault_i;
+        wire [63:0] descriptor_session_i,descriptor_ticket_i,byte_session_i,byte_ticket_i;
+        wire [15:0] descriptor_length_i,byte_index_i;
+        wire [7:0] byte_data_i;
+        assign tx_req_ready=tx_request_allowed&&tx_ready_i;
+        assign tx_req_accepted=tx_request_allowed&&tx_accepted_i;
+        assign tx_req_rejected=tx_request_allowed&&tx_rejected_i;
+        assign tx_req_denied=tx_req_valid&&!tx_request_allowed;
+        assign tx_descriptor_valid=tx_response_allowed&&descriptor_valid_i;
+        assign tx_byte_valid=tx_response_allowed&&byte_valid_i;
+        assign tx_fault=tx_response_allowed&&tx_fault_i;
+        assign tx_descriptor_session=tx_descriptor_valid?descriptor_session_i:64'b0;
+        assign tx_descriptor_ticket=tx_descriptor_valid?descriptor_ticket_i:64'b0;
+        assign tx_descriptor_length=tx_descriptor_valid?descriptor_length_i:16'b0;
+        assign tx_byte_session=tx_byte_valid?byte_session_i:64'b0;
+        assign tx_byte_ticket=tx_byte_valid?byte_ticket_i:64'b0;
+        assign tx_byte_index=tx_byte_valid?byte_index_i:16'b0;
+        assign tx_byte_data=tx_byte_valid?byte_data_i:8'b0;
+        atlas_ne2000_host_full_frontend #(.SOURCE_IDLE_CYCLES(SOURCE_IDLE_CYCLES),
+            .TX_CLAIM_WAIT_CYCLES(TX_CLAIM_WAIT_CYCLES),.ENABLE_TRANSPORT_DRAIN(1)) nic(
+            .clk(clk),.rst(rst),.quiesce(quiesce),.peer_reset_confirmed(peer_reset_confirmed),
+            .open_valid(open_valid&&open_match),.open_session(open_session),
+            .transport_drained(!busy&&!external_pending),
+            .open_ready(nic_open_ready),.open_accepted(open_accepted),.open_rejected(open_rejected),
+            .active(active),.active_session(active_session),.drained(nic_drained),
+            .msg_valid(tx_req_valid&&tx_request_allowed),.msg_op(tx_req_op),
+            .msg_session(tx_req_session),.msg_ticket(tx_req_ticket),.msg_index(tx_req_index),.msg_ok(tx_req_ok),
+            .msg_ready(tx_ready_i),.msg_accepted(tx_accepted_i),.msg_rejected(tx_rejected_i),
+            .descriptor_valid(descriptor_valid_i),.descriptor_session(descriptor_session_i),
+            .descriptor_ticket(descriptor_ticket_i),.descriptor_length(descriptor_length_i),
+            .byte_valid(byte_valid_i),.byte_ready(tx_byte_ready&&tx_response_allowed),
+            .byte_session(byte_session_i),.byte_ticket(byte_ticket_i),.byte_index(byte_index_i),.byte_data(byte_data_i),
+            .fault(tx_fault_i),.host_abort_valid(host_abort_valid),.host_abort_ticket(host_abort_ticket),
+            .host_pending(host_pending),.host_ticket(host_ticket),.host_abort_ready(host_abort_ready),
+            .host_abort_accepted(host_abort_accepted),
+            .rx_msg_valid(msg_valid),.rx_msg_op(msg_op),.rx_msg_session(bound_session),.rx_msg_sequence(frame_q),
+            .rx_msg_length({5'b0,length_q}),.rx_msg_index({5'b0,pos}),.rx_msg_data(msg_data),.rx_msg_last(msg_last),
+            .rx_msg_ready(msg_ready),.rx_msg_accepted(msg_accepted),.rx_msg_rejected(msg_rejected),
+            .rx_result_valid(result_valid),.rx_result_session(result_session),.rx_result_sequence(result_sequence),
+            .rx_result_code(result_code),.rx_result_transport(result_transport),
+            .req_valid(req_valid),.req_write(req_write),.req_word(req_word),.req_port(req_port),
+            .req_wdata(req_wdata),.req_ready(req_ready),.rsp_valid(rsp_valid),.rsp_error(rsp_error),
+            .rsp_ready(rsp_ready),.rsp_rdata(rsp_rdata),.irq(irq)
+        );
+    end else begin: rx_only
+        assign tx_req_ready=0;assign tx_req_accepted=0;assign tx_req_rejected=0;
+        assign tx_req_denied=tx_req_valid;assign tx_descriptor_valid=0;assign tx_byte_valid=0;assign tx_fault=0;
+        assign tx_descriptor_session=0;assign tx_descriptor_ticket=0;assign tx_descriptor_length=0;
+        assign tx_byte_session=0;assign tx_byte_ticket=0;assign tx_byte_index=0;assign tx_byte_data=0;
+        assign host_pending=0;assign host_ticket=0;assign host_abort_ready=0;assign host_abort_accepted=0;
+        atlas_ne2000_host_rx_frontend #(.SOURCE_IDLE_CYCLES(SOURCE_IDLE_CYCLES),
+            .CLAIM_WAIT_CYCLES(CLAIM_WAIT_CYCLES)) nic(
+            .clk(clk),.rst(rst),.quiesce(quiesce),.peer_reset_confirmed(peer_reset_confirmed),
+            .open_valid(open_valid&&open_match),.open_session(open_session),
+            .open_ready(nic_open_ready),.open_accepted(open_accepted),.open_rejected(open_rejected),
+            .active(active),.active_session(active_session),.drained(nic_drained),
+            .msg_valid(msg_valid),.msg_op(msg_op),.msg_session(bound_session),.msg_sequence(frame_q),
+            .msg_length({5'b0,length_q}),.msg_index({5'b0,pos}),.msg_data(msg_data),.msg_last(msg_last),
+            .msg_ready(msg_ready),.msg_accepted(msg_accepted),.msg_rejected(msg_rejected),
+            .result_valid(result_valid),.result_session(result_session),.result_sequence(result_sequence),
+            .result_code(result_code),.result_transport(result_transport),
+            .req_valid(req_valid),.req_write(req_write),.req_word(req_word),.req_port(req_port),
+            .req_wdata(req_wdata),.req_ready(req_ready),.rsp_valid(rsp_valid),.rsp_error(rsp_error),
+            .rsp_ready(rsp_ready),.rsp_rdata(rsp_rdata),.irq(irq)
+        );
+    end endgenerate
     always_ff @(posedge clk)begin
         if(rst)begin bound<=0;bound_lifetime<=0;bound_lease<=0;bound_session<=0;end
         else if(quiesce)bound<=0;

@@ -1,5 +1,5 @@
 `timescale 1ns/1ps
-module tb_ne2000_bulk_rx_handoff;
+module tb_ne2000_bulk_rx_handoff #(parameter integer ENABLE_TX=0);
     logic clk=0,rst=1,req_valid=0,req_write=0,req_word=0,rsp_ready=0;
     logic [4:0] req_port=0;logic [15:0] req_wdata=0;
     wire req_ready,rsp_valid,rsp_error,irq;wire [15:0] rsp_rdata;
@@ -19,7 +19,27 @@ module tb_ne2000_bulk_rx_handoff;
     logic [63:0] terminal_lifetime=64'h100000004,terminal_lease=64'h200000005,terminal_session=0;
     wire launch_ready,launch_denied,terminal_valid,terminal_local_error,busy;
     wire [63:0] terminal_frame;wire [3:0] terminal_code;wire [1:0] terminal_transport;
-    atlas_ne2000_bulk_rx_handoff dut(.*);
+    logic tx_req_valid=0,tx_req_ok=0,tx_byte_ready=0;
+    logic [1:0] tx_req_op=0;
+    logic [15:0] tx_req_index=0;
+    logic [63:0] tx_req_lifetime=0,tx_req_lease=0,tx_req_session=0,tx_req_ticket=0;
+    logic [63:0] tx_rsp_lifetime=0,tx_rsp_lease=0,tx_rsp_session=0;
+    wire tx_req_ready,tx_req_accepted,tx_req_rejected,tx_req_denied;
+    wire tx_descriptor_valid,tx_byte_valid,tx_fault;
+    wire [63:0] tx_descriptor_session,tx_descriptor_ticket,tx_byte_session,tx_byte_ticket;
+    wire [15:0] tx_descriptor_length,tx_byte_index;
+    wire [7:0] tx_byte_data;
+    logic host_abort_valid=0;logic [63:0] host_abort_ticket=0;
+    wire host_pending,host_abort_ready,host_abort_accepted;wire [63:0] host_ticket;
+    atlas_ne2000_bulk_rx_handoff #(.ENABLE_TX(ENABLE_TX)) dut(.*);
+    wire actual_frame_owned,actual_tx_owned;
+    generate if(ENABLE_TX)begin
+        assign actual_frame_owned=dut.full.nic.nic.frame_owned;
+        assign actual_tx_owned=dut.full.nic.nic.with_tx.nic.tx_owned;
+    end else begin
+        assign actual_frame_owned=dut.rx_only.nic.nic.frame_owned;
+        assign actual_tx_owned=0;
+    end endgenerate
     always #5 clk=~clk;
     integer checks=0,i,j,cycles,frames=0,ram_scans=0;
     logic [7:0] expected_ram [0:16383],payload[0:59],packet[0:67],odd61[0:68],odd63[0:70],maximum[0:1521];
@@ -73,6 +93,9 @@ module tb_ne2000_bulk_rx_handoff;
         launch_lifetime=boot_lifetime;terminal_lifetime=boot_lifetime;
         stage_req_lease=lease_token;stage_rsp_lease=lease_token;
         launch_lease=lease_token;terminal_lease=lease_token;
+        tx_req_lifetime=boot_lifetime;tx_rsp_lifetime=boot_lifetime;
+        tx_req_lease=lease_token;tx_rsp_lease=lease_token;
+        tx_req_session=authorized_session;tx_rsp_session=authorized_session;
     endtask
     task stage_op(input [2:0] op,input [63:0] id,input [10:0] len,input [8:0] index,
                   input [31:0] value,input [3:0] be,input bit error);
@@ -111,7 +134,7 @@ module tb_ne2000_bulk_rx_handoff;
     endtask
     integer cycles_to_result=0,max_cycles=0;
     integer begins=0,bytes_accepted=0,commits=0,acks=0,frame_bytes=0,max_source_gap=0,source_gap=0;
-    integer frame_len;
+    integer frame_len,rx_bytes_during_tx=0,tx_completion_wait=0;
     bit source_owned=0;
     always @(posedge clk)begin
         if(rst||!active)begin source_owned=0;source_gap=0;end
@@ -126,6 +149,7 @@ module tb_ne2000_bulk_rx_handoff;
                     ck(dut.msg_data===frame_byte(frame_len,frame_bytes),"exact actual guard payload");
                     if(source_gap>max_source_gap)max_source_gap=source_gap;
                     source_gap=0;bytes_accepted=bytes_accepted+1;frame_bytes=frame_bytes+1;
+                    if(actual_tx_owned)rx_bytes_during_tx=rx_bytes_during_tx+1;
                 end
                 2:begin
                     ck(source_owned&&frame_bytes==frame_len,"commit precisely complete frame");
@@ -156,7 +180,7 @@ module tb_ne2000_bulk_rx_handoff;
         repeat(3)tick();
         @(negedge clk);terminal_ready=1;tick();@(negedge clk);terminal_ready=0;
         cycles=0;while(busy)begin tick();cycles=cycles+1;if(cycles>40)$fatal(1,"cleanup timeout");end
-        ck(!terminal_valid&&drained,"actual ACK and cleanup completed");
+        ck(!terminal_valid&&(drained||host_pending),"actual ACK and cleanup completed");
     endtask
     task revoke(input bit after_commit);
         @(negedge clk);lease_token=lease_token+1;#1;
@@ -164,6 +188,145 @@ module tb_ne2000_bulk_rx_handoff;
         tick();ck(!busy,"private stage discarded on fence");
         cycles=0;while(!drained)begin tick();ck(!terminal_valid,"old result masked during drain");cycles=cycles+1;if(cycles>10000)$fatal(1,"drain timeout");end
         ck(irq==after_commit,"committed result survives revoke only if actual owner accepted");
+    endtask
+    task submit_tx;
+        @(negedge clk);req_valid=1;req_write=1;req_word=0;req_port=0;req_wdata=16'h26;#1;
+        ck(req_ready,"TXP admitted by actual guest port");tick();
+        ck(rsp_valid&&!rsp_error&&!req_ready&&!tx_descriptor_valid,"accepted TXP reserves SRAM");
+        @(negedge clk);req_valid=0;rsp_ready=1;tick();@(negedge clk);rsp_ready=0;
+    endtask
+    task wait_tx(input [63:0] ticket,input integer length);
+        cycles=0;
+        while(!tx_descriptor_valid)begin tick();ck(host_pending&&host_ticket==ticket&&!drained,"actual pending copy");cycles=cycles+1;if(cycles>3*length+32)$fatal(1,"descriptor timeout");end
+        ck(tx_descriptor_session==authorized_session&&tx_descriptor_ticket==ticket&&tx_descriptor_length==length&&!tx_fault,"actual keyed descriptor");
+        tx_req_ticket=ticket;
+    endtask
+    task tx_offer(input [1:0] op,input [15:0] idx,input bit ok,input integer verdict);
+        @(negedge clk);tx_req_valid=1;tx_req_op=op;tx_req_index=idx;tx_req_ok=ok;#1;
+        ck(tx_req_ready==(verdict!=0)&&tx_req_accepted==(verdict==1)&&tx_req_rejected==(verdict==2)&&!tx_req_denied,"actual TX offer");
+        tick();@(negedge clk);tx_req_valid=0;
+    endtask
+    integer total_tx_bytes=0;
+    task tx_capture(input integer length,input bit changed,input bit test_tags);
+        integer k;reg [7:0] want;
+        if(test_tags)begin
+            for(k=0;k<3;k=k+1)begin
+                @(negedge clk);
+                tx_req_lifetime=boot_lifetime^(k==0?64'h100000000:64'b0);
+                tx_req_lease=lease_token^(k==1?64'h100000000:64'b0);
+                tx_req_session=authorized_session^(k==2?64'h100000000:64'b0);
+                tx_req_valid=1;tx_req_op=0;tx_req_index=0;#1;
+                ck(!tx_req_ready&&!tx_req_accepted&&!tx_req_rejected&&tx_req_denied,"wrong exact TX request identity");
+                tick();@(negedge clk);tx_req_valid=0;
+            end
+            tags();
+            tx_req_ticket=tx_req_ticket^64'h100000000;tx_offer(0,0,0,2);
+            tx_req_ticket=tx_req_ticket^64'h100000000;
+            for(k=0;k<3;k=k+1)begin
+                @(negedge clk);
+                tx_rsp_lifetime=boot_lifetime^(k==0?64'h100000000:64'b0);
+                tx_rsp_lease=lease_token^(k==1?64'h100000000:64'b0);
+                tx_rsp_session=authorized_session^(k==2?64'h100000000:64'b0);#1;
+                ck(!tx_descriptor_valid&&tx_descriptor_session==0&&tx_descriptor_ticket==0&&tx_descriptor_length==0&&!tx_fault,"wrong TX descriptor reader masked");tick();
+            end
+            @(negedge clk);tags();
+        end
+        for(k=0;k<length;k=k+1)begin
+            want=changed?(k[0]?8'h5a:8'ha5):pattern(k);
+            tx_offer(0,k,0,1);cycles=0;
+            while(!tx_byte_valid)begin tick();cycles=cycles+1;if(cycles>8)$fatal(1,"TX byte timeout");end
+            ck(tx_byte_session==authorized_session&&tx_byte_ticket==tx_req_ticket&&tx_byte_index==k&&tx_byte_data==want,"actual immutable snapshot byte");
+            if(k==0&&test_tags)begin
+                // Leave valid data held while three stale readers attempt to consume it.
+                @(negedge clk);tx_byte_ready=1;tx_rsp_lifetime=boot_lifetime^64'h100000000;#1;
+                ck(!tx_byte_valid&&tx_byte_session==0&&tx_byte_ticket==0&&tx_byte_index==0&&tx_byte_data==0,"wrong lifetime byte hidden");tick();
+                @(negedge clk);tx_rsp_lifetime=boot_lifetime;tx_rsp_lease=lease_token^64'h100000000;#1;
+                ck(!tx_byte_valid&&tx_byte_data==0,"wrong lease byte hidden");tick();
+                @(negedge clk);tx_rsp_lease=lease_token;tx_rsp_session=authorized_session^64'h100000000;#1;
+                ck(!tx_byte_valid&&tx_byte_data==0,"wrong session byte hidden");tick();
+                @(negedge clk);tx_byte_ready=0;tags();#1;
+                ck(tx_byte_valid&&tx_byte_index==k&&tx_byte_data==want,"old readers cannot consume held byte");
+            end
+            @(negedge clk);tx_byte_ready=1;tick();ck(!tx_byte_valid,"exact TX byte consumed once");
+            @(negedge clk);tx_byte_ready=0;total_tx_bytes=total_tx_bytes+1;
+        end
+        tx_offer(1,0,0,1);ck(host_pending&&!drained&&!tx_descriptor_valid,"snapshot released, actual TX remains pending");
+    endtask
+    task duplex_cases;
+        // Start fresh at conventional ring, preserve SRAM from RX-only tests.
+        cpu(1,0,7,16'h7f,0,0);revoke(0);
+        open_link(64'h600000001);tags();
+        configure(8'h40,1514);cpu(1,0,15,16'h1f,0,0);
+        descriptor(16'h4000,1514,1);
+        for(i=0;i<757;i=i+1)begin
+            cpu(1,1,16,{pattern(i*2+1),pattern(i*2)},0,0);
+            expected_ram[i*2]=pattern(i*2);expected_ram[i*2+1]=pattern(i*2+1);
+        end
+        cpu(1,0,7,16'h7f,0,0);
+        upload(1,60,1);launch(1,60);
+        cycles=0;while(begins<9)begin tick();cycles=cycles+1;if(cycles>100)$fatal(1,"RX before TX");end
+        submit_tx(); // actual max length TX copy owns SRAM while RX stage streams
+        terminal(1,7,0);ck(irq&&host_pending&&!drained,"PRX while actual TX remains owned");
+        for(j=0;j<68;j=j+1)expected_ram[16'h0600+j]=packet[j];
+        wait_tx(1,1514);
+        // Guest updates source after snapshot; captured bytes must remain immutable.
+        descriptor(16'h4000,1514,1);
+        for(i=0;i<757;i=i+1)begin
+            cpu(1,1,16,16'h5aa5,0,0);expected_ram[i*2]=8'ha5;expected_ram[i*2+1]=8'h5a;
+        end
+        cpu(1,0,7,16'h40,0,0);// clear RDC from source rewrite only
+        tx_capture(1514,0,1);
+        // A terminal offer remains backpressured during the actual RX writer.
+        upload(2,60,1);launch(2,60);
+        cycles=0;while(!actual_frame_owned)begin tick();cycles=cycles+1;if(cycles>1000)$fatal(1,"no RX claim");end
+        @(negedge clk);tx_req_valid=1;tx_req_op=2;tx_req_ok=1;#1;
+        cycles=0;while(!tx_req_ready)begin ck(!tx_req_accepted&&host_pending&&!drained,"actual RX writer blocks TX completion");tick();cycles=cycles+1;if(cycles>1000)$fatal(1,"TX completion starvation");end
+        ck(tx_req_accepted&&cycles>0,"actual TX completion accepted after writer");tx_completion_wait=cycles;tick();@(negedge clk);tx_req_valid=0;
+        terminal(2,7,0);
+        for(j=0;j<68;j=j+1)expected_ram[16'h0700+j]=j==1?8'h48:packet[j];
+        cpu(0,0,7,0,0,3);ck(irq&&drained,"independent PRX and PTX");
+        cpu(1,0,7,1,0,0);ck(irq,"PTX survives PRX W1C");cpu(1,0,7,2,0,0);ck(!irq,"PTX W1C");verify_ram();cpu(1,0,7,16'h7f,0,0);
+        // Both actual owners live across revoke; explicit admin cancellation,
+        // never the stale source, retires old TX. RX commits independently.
+        cpu(1,0,5,60,0,0);cpu(1,0,6,0,0,0);
+        submit_tx();wait_tx(2,60);tx_capture(60,1,0);
+        upload(3,60,1);launch(3,60);
+        cycles=0;while(!actual_frame_owned)begin tick();cycles=cycles+1;if(cycles>1000)$fatal(1,"RX before revoke");end
+        @(negedge clk);lease_token=lease_token+1;#1;
+        ck(!active&&!launch_ready&&!terminal_valid&&!tx_descriptor_valid&&!tx_byte_valid&&!tx_req_ready,"both directions masked before revoke edge");
+        tick();ck(!busy&&host_pending&&!drained&&!host_abort_ready,"private stage cleared but both real leases remain");
+        // New trusted session and lease cannot reopen while actual old TX pending.
+        @(negedge clk);authorized_session=64'h700000001;open_session=authorized_session;open_valid=0;tick();
+        @(negedge clk);open_valid=1;#1;
+        repeat(5)begin ck(!open_ready&&!active&&!terminal_valid&&!tx_descriptor_valid,"old writer blocks new session");tick();end
+        cycles=0;while(!host_abort_ready)begin tick();ck(!open_ready&&!active&&!terminal_valid,"old writer drains privately");cycles=cycles+1;if(cycles>1000)$fatal(1,"writer drain");end
+        ck(!drained&&!open_ready&&host_pending,"old TX independently blocks new session");
+        @(negedge clk);peer_reset_confirmed=0;host_abort_ticket=64'h100000002;host_abort_valid=1;#1;
+        ck(!host_abort_accepted&&host_pending,"wrong high administrative ticket cannot cancel");tick();
+        @(negedge clk);host_abort_ticket=2;#1;
+        ck(host_abort_accepted,"explicit local TX administrative cancel");tick();@(negedge clk);host_abort_valid=0;
+        cycles=0;while(!drained)begin tick();ck(!open_ready,"peer proof still blocks new session");cycles=cycles+1;if(cycles>1000)$fatal(1,"combined drain");end
+        ck(!open_ready,"peer proof required");@(negedge clk);peer_reset_confirmed=1;#1;
+        ck(open_ready&&open_accepted,"fresh session only after both drains/peer proof");tick();@(negedge clk);open_valid=0;tags();
+        for(j=0;j<68;j=j+1)expected_ram[16'h0800+j]=j==1?8'h49:packet[j];
+        cpu(0,0,7,0,0,9);ck(irq,"committed RX survives administrative TX error");
+        cpu(1,0,7,8,0,0);ck(irq,"PRX survives TXE W1C");cpu(1,0,7,1,0,0);ck(!irq,"PRX W1C");verify_ram();
+        upload(1,60,1);launch(1,60);terminal(1,7,0);
+        for(j=0;j<68;j=j+1)expected_ram[16'h0900+j]=j==1?8'h4a:packet[j];
+        verify_ram();cpu(1,0,7,16'h7f,0,0);
+        // Same-edge independent terminal acknowledgments, in the fresh lease.
+        submit_tx();wait_tx(3,60);tx_capture(60,1,0);
+        upload(2,60,1);launch(2,60);
+        cycles=0;while(!terminal_valid)begin tick();cycles=cycles+1;if(cycles>1000)$fatal(1,"simultaneous terminals");end
+        @(negedge clk);terminal_ready=1;tx_req_valid=1;tx_req_op=2;tx_req_ok=1;#1;
+        ck(terminal_valid&&terminal_code==7&&tx_req_accepted&&dut.msg_accepted&&dut.msg_op==4,"RX ACK and TX completion accepted on same clock");
+        tick();@(negedge clk);terminal_ready=0;tx_req_valid=0;
+        cycles=0;while(!drained)begin tick();cycles=cycles+1;if(cycles>40)$fatal(1,"two terminal drains");end
+        ck(!terminal_valid&&!host_pending&&!tx_descriptor_valid,"independent terminal retirement");
+        for(j=0;j<68;j=j+1)expected_ram[16'h0a00+j]=j==1?8'h4b:packet[j];
+        cpu(0,0,7,0,0,3);verify_ram();
+        ck(total_tx_bytes==1634&&begins==13&&bytes_accepted==2124&&commits==11&&acks==10&&rx_bytes_during_tx>0&&tx_completion_wait>0,"full duplex exact accepted operation counts");
+        $display("PASS combined shared ownership: %0d RX bytes during actual TX SRAM copy, TX completion waited %0d clocks",rx_bytes_during_tx,tx_completion_wait);
     endtask
     initial begin
         $readmemh("packet.hex",packet);$readmemh("maximum.hex",maximum);
@@ -224,7 +387,7 @@ module tb_ne2000_bulk_rx_handoff;
         @(negedge clk);open_valid=1;#1;ck(open_ready&&open_rejected&&!open_accepted,"same session cannot reopen with new lease");tick();
         @(negedge clk);open_valid=0;
         open_link(64'h400000001);tags();upload(1,60,1);launch(1,60);
-        cycles=0;while(!dut.nic.nic.frame_owned)begin tick();cycles=cycles+1;if(cycles>1000)$fatal(1,"no writer owner");end
+        cycles=0;while(!actual_frame_owned)begin tick();cycles=cycles+1;if(cycles>1000)$fatal(1,"no writer owner");end
         revoke(1);
         ck(begins==5&&commits==3&&acks==3,"accepted commit owned by writer, no fabricated ACK");
         for(j=0;j<68;j=j+1)expected_ram[16'h0700+j]=j==1?8'h48:packet[j];
@@ -244,7 +407,11 @@ module tb_ne2000_bulk_rx_handoff;
         for(j=0;j<1522;j=j+1)expected_ram[j<256?16'h3f00+j:16'h3800+j-256]=maximum[j];
         verify_ram();
         ck(begins==8&&bytes_accepted==1824&&commits==6&&acks==6&&max_source_gap<=5,"all accepted boundaries and bounded local byte gap");
-        $display("PASS actual bulk RX handoff: %0d checks, %0d complete SRAM scans, max terminal clocks %0d, max source gap %0d, begins %0d bytes %0d commits %0d ACKs %0d",checks,ram_scans,max_cycles,max_source_gap,begins,bytes_accepted,commits,acks);$finish;
+        if(ENABLE_TX)duplex_cases();
+        else begin
+            @(negedge clk);tx_req_valid=1;#1;ck(tx_req_denied&&!tx_req_ready&&!tx_descriptor_valid&&!tx_byte_valid&&!host_pending,"disabled TX denied");
+        end
+        $display("PASS actual bulk RX handoff: %0d checks, %0d complete SRAM scans, max terminal clocks %0d, max source gap %0d, begins %0d bytes %0d commits %0d ACKs %0d ENABLE_TX %0d TX bytes %0d",checks,ram_scans,max_cycles,max_source_gap,begins,bytes_accepted,commits,acks,ENABLE_TX,total_tx_bytes);$finish;
     end
     initial begin #200000000;$fatal(1,"timeout");end
 endmodule

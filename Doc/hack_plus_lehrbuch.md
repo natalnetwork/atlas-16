@@ -15598,3 +15598,47 @@ des Ring-Schreibers. Bei angenommenen 50 MHz wären das
 197,54 µs zusätzlich zum Upload; das ist keine gemessene
 Ethernet-Datenrate. Der kombinierte TX/RX-Betrieb,
 Taktübergänge und reale HPS-Anbindung stehen noch aus.
+
+#### Empfang und Versand mit demselben Paket-SRAM
+
+Die Option `ENABLE_TX` des Bulk-RX-Moduls schaltet auf den
+bereits vorhandenen vollständigen NE2000-Hostpfad um. Sie
+verwendet denselben lokalen Empfangsautomaten und dieselbe
+einzige Registerbank. Zwei 8192×8-Speicher bilden gemeinsam
+den 16-KiB-Paketspeicher; die beiden privaten 1514×8-Stufen
+für Empfang und Versand bleiben unverändert. Neu hinzugekommen
+war nur der 379×32-Wortpuffer aus dem vorherigen Abschnitt.
+
+```mermaid
+flowchart TD
+ RX["Versiegelter RX-Wortpuffer"] --> RG["RX-Wächter"]
+ TX["TX-Snapshot-Reader"] --> TG["TX-Wächter"]
+ RG --> AR["Gemeinsamer SRAM-Arbiter"]
+ TG --> AR
+ AR --> RAM["16 KiB Paket-SRAM"]
+ AR --> IRQ["Gast-Register: PRX / PTX"]
+```
+
+Der Arbiter verhindert gleichzeitig schreibende Besitzer.
+Ein Empfangsrahmen kann aber schon privat eingelesen werden,
+während ein Sendepaket aus dem gemeinsam genutzten RAM in
+seinen Snapshot kopiert wird. Die abgeschlossene TX-Kopie
+bleibt unverändert, auch wenn der Gast ihren ursprünglichen
+Speicherbereich überschreibt. Beim Widerruf müssen beide
+realen Besitzer unabhängig abgewickelt werden. Ein neuer
+Leser muss Lebenszeit, Lease, Sitzung und erforderlichenfalls
+Paket-Ticket exakt nachweisen. Eine alte, weiter anliegende
+Ready-Leitung darf kein Byte aus der neuen Sitzung konsumieren.
+
+Im logischen Versuch wurden 59 Empfangsbytes tatsächlich
+während des TX-Kopiervorgangs angenommen. Der TX-Abschluss
+musste umgekehrt 327 Takte auf den realen RX-Schreiber warten.
+Sogar der RX-Terminal-ACK und der TX-Abschluss auf derselben
+Taktflanke wurden geprüft. 287.202 Prüfungen und zehn
+vollständige SRAM-Vergleiche bestanden; 1.634 TX-Bytes wurden
+exakt gelesen. Die beiden bisherigen Claim-Budgets blieben
+unverändert: 4.096 Takte für den reinen RX-Test, 8.192 für
+die kombinierte Logik. Der eigentliche Quellen-Watchdog
+bleibt in beiden Fällen bei 4.096 Takten. Die Wortübertragung
+in TX-Richtung und der geschützte Übergang zum HPS stehen
+noch aus. Es handelt sich nicht um eine Messung am Ethernet-Port.

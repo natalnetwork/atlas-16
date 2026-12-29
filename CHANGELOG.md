@@ -1168,3 +1168,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   60/61/63/1514-byte frames and real terminal handling.
 - Source/reader identity and pre-/postcommit revocation verified.
 - No default HPS or physical network route enabled.
+
+### M6n2d13c — combined local guarded bulk RX and ordinary TX
+- Shared immutable RX stage scheduler with optional full-duplex NIC.
+- Real contention, exact TX snapshot, simultaneous terminals,
+  separate drain and exact-tag readers verified.
+- No physical HPS, CDC or network route enabled.

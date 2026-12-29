@@ -831,3 +831,8 @@ signals, distinct from guest NE2000 registers and stage operations.
 No assigned HPS physical aperture, no additional packet RAM beyond
 existing 379x32 pre-effect staging store. Existing guest ring
 publication and register addresses unchanged.
+
+M6n2d13c local TX per-byte guard envelope and supervisor sideband
+are synchronous optional ports, not mapped into guest memory or
+physical HPS aperture. Existing full-duplex packet and stage RAM
+shapes unchanged, one optional 379x32 RX word stage.

@@ -14,6 +14,7 @@ def main():
     parser.add_argument("--iverilog-root",type=Path)
     parser.add_argument("--source",type=Path,default=ROOT/"Hardware/atlas_ne2000_bulk_rx_handoff.sv")
     parser.add_argument("--mutations",action="store_true")
+    parser.add_argument("--duplex",action="store_true")
     parser.add_argument("--yosys",type=Path)
     args=parser.parse_args()
     if args.iverilog_root:
@@ -37,8 +38,8 @@ def main():
         Path(d,"maximum.hex").write_text(packet.hex("\n")+"\n")
         def run(source, negative=False):
             binary=Path(d,"nic")
-            subprocess.run(cc+["-g2012","-s","tb_ne2000_bulk_rx_handoff","-o",str(binary),str(source),
-              *[str(ROOT/"Hardware"/(x+".sv")) for x in ("atlas_ne2000_bulk_rx_stage","atlas_ne2000_host_rx_frontend","atlas_ne2000_rx_frontend","atlas_ne2000_session_guard","atlas_ne2000_host_rx_guard","atlas_ne2000_probe","atlas_ne2000_rx_stage",
+            subprocess.run(cc+["-g2012","-s","tb_ne2000_bulk_rx_handoff",f"-Ptb_ne2000_bulk_rx_handoff.ENABLE_TX={int(args.duplex)}","-o",str(binary),str(source),
+              *[str(ROOT/"Hardware"/(x+".sv")) for x in ("atlas_ne2000_bulk_rx_stage","atlas_ne2000_host_rx_frontend","atlas_ne2000_host_full_frontend","atlas_ne2000_host_tx_guard","atlas_ne2000_rx_frontend","atlas_ne2000_session_guard","atlas_ne2000_host_rx_guard","atlas_ne2000_probe","atlas_ne2000_rx_stage",
               "atlas_ne2000_rx_plan","atlas_ne2000_rx_writer","atlas_ne2000_tx_frontend","atlas_ne2000_tx_plan",
               "atlas_ne2000_tx_snapshot","tb_ne2000_bulk_rx_handoff")]],check=True)
             out=subprocess.run(vv+[str(binary)],cwd=d,capture_output=True,text=True,timeout=60)
@@ -68,6 +69,25 @@ def main():
                 ("wrong terminal code","?result_code:4'b0","?4'd7:4'b0"),
                 ("early cleanup","if(take_terminal&&msg_accepted)state<=DROP_SEND","if(take_terminal&&msg_accepted)state<=IDLE"),
             )
+            if args.duplex:
+                replacements=(
+                    ("TX request wrong lifetime","tx_req_lifetime==bound_lifetime","1'b1"),
+                    ("TX request wrong lease","tx_req_lease==bound_lease","1'b1"),
+                    ("TX request wrong session","tx_req_session==bound_session","1'b1"),
+                    ("TX ticket truncation",".msg_ticket(tx_req_ticket)",".msg_ticket({32'b0,tx_req_ticket[31:0]})"),
+                    ("TX response wrong lifetime","tx_rsp_lifetime==bound_lifetime","1'b1"),
+                    ("TX response wrong lease","tx_rsp_lease==bound_lease","1'b1"),
+                    ("TX response wrong session","tx_rsp_session==bound_session","1'b1"),
+                    ("TX descriptor ticket disclosure","tx_descriptor_valid?descriptor_ticket_i:64'b0","descriptor_ticket_i"),
+                    ("TX byte disclosure","tx_byte_valid?byte_data_i:8'b0","byte_data_i"),
+                    ("TX stale reader consumes byte",".byte_ready(tx_byte_ready&&tx_response_allowed)",".byte_ready(tx_byte_ready)"),
+                    ("TX stale admin ticket truncation",".host_abort_ticket(host_abort_ticket)",".host_abort_ticket({32'b0,host_abort_ticket[31:0]})"),
+                    ("TX fake pending drain",".host_pending(host_pending)",".host_pending()"),
+                    ("RX LAST lost in combined",".rx_msg_last(msg_last)",".rx_msg_last(1'b0)"),
+                    ("RX ACK not combined",".rx_msg_accepted(msg_accepted)",".rx_msg_accepted()"),
+                    ("authority fence bypass","(bound&&!bound_same)","(bound&&boot_lifetime!=bound_lifetime)"),
+                    ("actual TX completion hidden",".msg_accepted(tx_accepted_i)",".msg_accepted()"),
+                )
             for name,old,new in replacements:
                 assert original.count(old)==1,(name,old)
                 mutant=Path(d,"mutant.sv")
@@ -78,11 +98,11 @@ def main():
             top="atlas_ne2000_bulk_rx_handoff"
             out=Path(d,"net.json")
             sources=[args.source]+[ROOT/"Hardware"/(x+".sv") for x in (
-                "atlas_ne2000_bulk_rx_stage","atlas_ne2000_host_rx_frontend","atlas_ne2000_rx_frontend",
+                "atlas_ne2000_bulk_rx_stage","atlas_ne2000_host_rx_frontend","atlas_ne2000_host_full_frontend","atlas_ne2000_host_tx_guard","atlas_ne2000_rx_frontend",
                 "atlas_ne2000_session_guard","atlas_ne2000_host_rx_guard","atlas_ne2000_probe","atlas_ne2000_rx_stage",
                 "atlas_ne2000_rx_plan","atlas_ne2000_rx_writer","atlas_ne2000_tx_frontend","atlas_ne2000_tx_plan",
                 "atlas_ne2000_tx_snapshot")]
-            script="read_verilog -sv "+" ".join(map(str,sources))+f"; hierarchy -check -top {top}; proc; flatten; opt; memory -nomap; opt; check -assert; scc -expect 0; write_json {out}"
+            script="read_verilog -sv "+" ".join(map(str,sources))+f"; chparam -set ENABLE_TX {int(args.duplex)} {top}; hierarchy -check -top {top}; proc; flatten; opt; memory -nomap; opt; check -assert; scc -expect 0; write_json {out}"
             subprocess.run([str(args.yosys.resolve()),"-Q","-T","-p",script],check=True,stdout=subprocess.DEVNULL)
             cells=json.loads(out.read_text())["modules"][top]["cells"]
             assert not any("latch" in c["type"].lower() for c in cells.values())
@@ -91,5 +111,17 @@ def main():
                 return tuple(int(p[k],2) for k in ("SIZE","WIDTH","RD_PORTS","WR_PORTS","RD_CLK_ENABLE","WR_CLK_ENABLE"))
             stage=[shape(p) for n,p in memories if n.startswith("stage.")]
             assert stage==[(379,32,1,1,1,1)],stage
-            print("PASS generic flattened RX composition; memories:",[(n,shape(p)) for n,p in memories])
+            # Compare actual underlying NIC memories against independently
+            # elaborated unchanged baseline, apart from the one word stage.
+            baseline="atlas_ne2000_host_full_frontend" if args.duplex else "atlas_ne2000_host_rx_frontend"
+            raw=Path(d,"baseline.json")
+            baseline_script="read_verilog -sv "+" ".join(map(str,sources[1:]))+f"; hierarchy -check -top {baseline}; proc; flatten; opt; memory -nomap; opt; check -assert; scc -expect 0; write_json {raw}"
+            subprocess.run([str(args.yosys.resolve()),"-Q","-T","-p",baseline_script],check=True,stdout=subprocess.DEVNULL)
+            base_cells=json.loads(raw.read_text())["modules"][baseline]["cells"]
+            def memory_shapes(cs):
+                return sorted(shape(c["parameters"]) for c in cs.values() if c["type"]=="$mem_v2")
+            expected=memory_shapes(base_cells)+[(379,32,1,1,1,1)]
+            actual=memory_shapes(cells)
+            assert sorted(expected)==actual,(expected,actual)
+            print("PASS generic flattened composition, unchanged underlying NIC memories + one RX block RAM; ENABLE_TX",int(args.duplex),"shapes:",actual)
 if __name__=="__main__":main()
