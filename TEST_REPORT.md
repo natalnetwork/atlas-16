@@ -4325,3 +4325,52 @@ return 7, bounds/undefined 10/4 and zero published outputs; cache and
 font unchanged, monitor forward fixup exact. Separate invalid profile
 selector collision test: 45 checks, never retires. Actual physical
 transport/GUI integration, Quartus fit and timing remain open.
+
+### M10-ROMBANK5 logical typed loader and actual readback SHA
+- Independent hashlib SHA vectors: 15 messages, 108 blocks, 7145 checks,
+  including padding boundaries, input perturbation during busy and reset.
+- Real overlay store + typed transport: 3342943 checks, 557136 responses,
+  245759 successful echoed words. All four extents, independent SHA
+  over actual readback, bad consistent WRITE/CHECK data detected,
+  wrong echo, early COMMIT/RUN, wrong addresses, duplicate/stale epochs,
+  live write rejection, response stalls, lease loss mid-hash and at RUN
+  acknowledgement, abort and board reset (volatile epoch).
+- Real host client through Verilated actual logical top: 344084 requests;
+  separate trusted SHA pin before any command; held default, explicit RUN;
+  linked foreground signatures 101/202/303, 35000 retired instructions
+  after release, 3 selector writes, native timer entry and return.
+  Forged epoch, mutated echo and lost RUN acknowledgement each cause
+  verified held/unpublished/drained lease revocation. An adapter that
+  failed to revoke was detected as unconfirmed, not reported safe; a
+  disconnected lease issues no new command.
+- Exact SDK0.13 typed full native TEXT guest: 30766862 checks, 9506881
+  retirements, 79 selectors, 332 IRQs, 31 sectors, 328509 guarded DDR
+  reads/10269 writes. Device pin
+  3c6d04f81ecdfd8c7c121d57e569f7ee8287bbb66791080f3d65e154234714a6.
+  Actual independently pinned SHA and exact every word readback, legacy
+  hold release cannot override ATO1 hold, protected synthetic DDR,
+  exact AFN1/font/BASIC arrays & strings, atomic errors, monitor fixup,
+  lease revoked at end. No physical access.
+- Canonical map 9 tests and full/native/wide board project tests pass;
+  default QSF deliberately excludes new unbound modules (no pin, timing
+  or resource change). Physical Quartus fit/STA and real board untested.
+- Separate exact SDK0.13 GUI/PSG typed-full-top profile:
+  86457538 checks, 14511859 retirements, 3 selectors, 532 actual
+  timer IRQs, 488641 protected synthetic DDR reads and 373232
+  writes. Verified all 204960 RGB332 854x480 framebuffer words,
+  159878 draw writes, 921600 actual 720p HDMI-path pixels, no
+  underflow in the compared frame, 128 exact cursor tile words,
+  pointer close returned TEXT; BEEP actual normal timer (not
+  accelerated fixture), 400 oscillator half-period transitions
+  at 25000 system-clock edges, 10833322 monitored audio clocks,
+  signed +/-768 stereo and silent stop. First negative GUI
+  run used the wrong text-mode font oracle (Liberation Mono Bold);
+  actual SDK0.13 screenshot independently matched the FreeSans
+  oracle exactly (0 differing pixels). Correct pinned FreeSans
+  yields the exact RTL comparison; wrong font now rejected before
+  compiling. No physical HDMI I2S, electrical timing or board.
+- Regression: isolated four-page store 762205 checks/143 retires,
+  linked logical full-top 624548 checks/33606 retires, invalid
+  selector fixture 45, flat boot-hold 11 and IRQ 1005 checks.
+  Standalone ATO1+SHA Verilator lint --Wall clean. No generic
+  synthesized physical timing claim.

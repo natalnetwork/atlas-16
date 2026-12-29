@@ -13141,3 +13141,210 @@ Text- und BASIC-Pfad auch auf dem zugehörigen vollständigen
 logischen RTL-Aufbau belegt. Grafik-/Audio-Lasttests der neuen
 ROM-Variante und die tatsächliche physische Abnahme stehen
 weiterhin aus.
+
+### ATO1: Wie ein ROM-Abbild zuverlässig geladen wird
+
+Das bisherige wortweise Vergleichen beantwortet die Frage, ob der
+Speicher dieselben Werte enthält, die beim Lesen erwartet wurden.
+Es beantwortet noch nicht die zweite Frage: Handelt es sich um das
+richtige, als zusammengehörig geprüfte Programm? Wenn auf beiden
+Wegen derselbe Fehler auftritt, kann der erste Vergleich bestehen.
+Deshalb erhält die experimentelle Atlas16-Ladeschnittstelle einen
+zweiten, unabhängigen Prüfpfad.
+
+Der PC beziehungsweise später der vertrauenswürdige HPS übergibt eine
+vorher geprüfte Abbildung samt festgelegtem SHA-256-Prüfwert. Der
+Prüfwert muss aus einer unabhängigen vertrauenswürdigen Quelle stammen;
+ein manipuliertes Abbild mit seinem eigenen neu berechneten Prüfwert
+ist damit nicht automatisch vertrauenswürdig. Im vorliegenden
+Entwicklungsstand ist dies ein Integritätsverfahren, keine digitale
+Signatur und kein zertifiziertes Secure-Boot-Verfahren.
+
+Der Controller `atlas_overlay_transport.sv` und der
+Instruktionsspeicher `atlas_instruction_overlay.sv` befinden sich
+im selben Systemtakt. Die Befehlsnummern der logischen Schnittstelle
+stehen noch nicht für reale Speicheradressen. Der Host hält
+Befehlsdaten und `req_valid` stabil, bis an einer steigenden
+Taktflanke auch `req_ready` gesetzt ist. Danach gehört dem
+Controller dieser eine Auftrag. Die Antwort bleibt mit
+`rsp_valid` stabil, bis der Host `rsp_ready` bestätigt; während
+dieser Zeit kann kein zweiter Auftrag angenommen werden.
+
+| Befehl | Wirkung |
+|---|---|
+| HALT | CPU halten, alte Veröffentlichung aufheben, neue Epoche beginnen |
+| BEGIN | Seitenzahl und erwarteten SHA-256-Prüfwert erfassen |
+| WRITE | Genau ein Wort in aufsteigender Adressfolge schreiben |
+| CHECK | Tatsächlich gelesenes Wort vergleichen, in Prüfsumme einbeziehen |
+| COMMIT | Erst nach vollständigem, gültigem Hash das Abbild veröffentlichen |
+| RUN | CPU erst bei bestätigter Antwort freigeben |
+| ABORT | Kandidaten verwerfen, CPU weiterhin halten |
+
+Die **Epoche** ist die Nummer eines Ladeversuchs; die
+**Sequenznummer** bezeichnet die nächste Nachricht innerhalb
+dieser Epoche. Nach HALT beginnt die neue Sequenz bei null.
+Eine wiederholte oder verspätete Nachricht kann dadurch nicht
+irrtümlich das nächste Instruktionswort schreiben. Beide Nummern
+sind 32 Bit breit. Das System lässt sie nicht umlaufen.
+Allerdings sind sie flüchtig: Nach einem vollständigen Board-Reset
+muss der äußere Transport alte Nachrichten verwerfen und eine
+neue vertrauenswürdige Verbindung aufbauen. Sinkt das
+Freigabesignal dieser Verbindung, wird der angefangene
+Ladeversuch sofort widerrufen, auch wenn gerade eine
+RUN-Antwort wartet.
+
+```mermaid
+flowchart TD
+    HOST["Host: geprüftes Abbild + SHA-256-Pin"] --> CTRL["ATO1 hält CPU, schreibt und liest ROM"]
+    CTRL --> SHA["Wortvergleich und SHA-256 über Rücklesebytes"]
+    SHA --> MATCH{"Stimmt der Prüfwert?"}
+    MATCH -->|Ja| COMMIT["COMMIT: veröffentlicht, CPU hält"]
+    MATCH -->|Nein| ABORT["Abbruch: CPU hält, Abbild ungültig"]
+    COMMIT --> RUN["Bestätigtes RUN: CPU freigeben"]
+```
+
+
+#### Vom 16-Bit-Wort zum 256-Bit-Prüfwert
+
+SHA-256 verwendet 512-Bit-Blöcke und arithmetische Operationen
+auf 32-Bit-Wörtern. Die Atlas-Instruktionsabbildung verwendet
+Little Endian. Ein Wort `0x1234` wird in der Datei daher als
+Bytepaar `34 12` abgelegt. Genau diese Reihenfolge übernimmt
+der Controller beim Einfügen in den 512-Bit-Block. Würden die
+Bytes vertauscht, wäre der resultierende Prüfwert trotz
+richtiger 16-Bit-Werte ein anderer.
+
+```mermaid
+flowchart LR
+    W["0x1234: gelesenes 16-Bit-Wort"] --> LE["Bytes 34 12"]
+    LE --> B["32 Atlas-Wörter = 512-Bit-Block"]
+    B --> C["SHA-256: 64 Runden"]
+    H["Vorheriger 256-Bit-Zustand"] --> C
+    C --> NEXT["Neuer 256-Bit-Zustand"]
+```
+
+Der Blockkern `atlas_sha256_block.sv` nutzt acht 32-Bit-
+Arbeitsregister und einen rollierenden Speicher für 16 Wörter
+des Nachrichtenplans. Durch Addition modulo 2³², XOR,
+AND, NOT und Rotation entsteht in je einem Takt eine
+Kompressionsrunde. Nach 64 Runden werden die Arbeitswerte
+zu den Eingangs-Zustandswerten addiert. Das Ergebnis bildet
+den Eingangszustand des nächsten Blocks. Die Algorithmen
+stammen aus dem offenen Standard
+[NIST FIPS 180-4](https://csrc.nist.gov/files/pubs/fips/180-4/final/docs/fips180-4.pdf),
+Abschnitte 5 und 6.
+
+Eine dreiseitige Atlas-Abbildung umfasst 49.152 Wörter
+beziehungsweise 98.304 Bytes. Das sind 1.536 vollständige
+64-Byte-Blöcke. Der abschließende Block enthält ein Byte
+`0x80`, 55 Nullbytes und am Ende die 64-Bit-Darstellung
+der Nachrichtenlänge in Bit: 786.432 beziehungsweise
+`0x00000000000C0000`. Insgesamt benötigt der Blockkern
+1.537 × 64 = 98.368 reine Rundentakte. Bei angenommenen
+50 MHz entsprechen sie rund 1,97 ms. Latenzen für
+Lesezugriffe, Handshakes, CPU-Steuerung und die Übertragung
+durch den Host kommen hinzu. Ob diese Logik den Takt
+im Cyclone V wirklich erreicht, muss die spätere
+Quartus-Timingprüfung zeigen.
+
+#### Prüflabor: bewusst falsche Abbildung
+
+Die Prüfsuite erzeugt die Sollwerte unabhängig mit Python
+`hashlib`. In 15 Testnachrichten (108 Blöcke, 7.145 einzelne
+Vergleiche) überprüft sie die Kompression, die
+Padding-Grenzen, lange Nachrichten und den Abbruch durch
+Reset. In einem zweiten Experiment werden für jede der
+vier zulässigen Instruktionsspeichergrößen alle Wörter
+geschrieben und zurückgelesen. In einem negativen Test
+wird das letzte Wort absichtlich sowohl bei WRITE als
+auch bei CHECK durch denselben falschen Wert ersetzt:
+der Wortvergleich besteht, aber der SHA-Prüfwert stimmt
+nicht. Die CPU bleibt angehalten und die Abbildung
+wird nicht veröffentlicht. Der reale RTL-Speicher bestand
+3.342.943 Prüfungen bei 557.136 abgeschlossenen Antworten.
+
+Der Python-Hostclient prüft ergänzend vor jedem Ladeversuch
+die unveränderlichen Abbildungsbytes, den extern festgelegten
+Prüfwert und die genaue ATO1-Nachrichtenfolge. Er vergleicht
+jedes tatsächliche Echowort und berechnet aus diesen Bytes
+seinen eigenen SHA-256-Wert. Bei ungültiger Antwort oder
+Timeout widerruft er die Verbindung statt blind den Befehl
+zu wiederholen, denn ein verlorenes RUN-Echo könnte bedeuten,
+dass die CPU bereits gestartet ist. In einer
+Co-Simulation mit der tatsächlichen Atlas16-RTL wurden
+344.084 Nachrichten und drei solche Widerrufe geprüft. Dabei
+wurde auch der Fall erkannt, in dem eine äußere Schnittstelle
+den Widerruf nicht wirklich ausführte: ein angehaltener, aber
+noch aktiver Ladevorgang darf nicht als sicher verworfen gelten.
+
+Die unveränderte SDK0.13-Abbildung wurde anschließend mit
+diesem Controller in den logischen Gesamt-Top geladen und
+erst nach erfolgreichem Hash sowie RUN gestartet. Der
+native Text-, BASIC-, Schrift- und Monitorpfad bestand
+30.766.862 einzelne Prüfungen (9.506.881 abgeschlossene
+Instruktionen, 79 Bankwechsel, 332 echte Timer-IRQs,
+31 Sektoren, 328.509 geschützte DDR-Lesezugriffe und 10.269
+Schreibzugriffe). Der alte HPS-Halt konnte die neue
+ATO1-Sperre nicht umgehen. Die simulierte Speicherreservierung
+wurde anschließend wieder ordnungsgemäß stillgelegt.
+
+Die detaillierte Signal- und Befehlstabelle steht in der
+[Spezifikation ATO1](../Spec/atlas_overlay_transport_v1.md).
+Die Hardwaretests arbeiten ausschließlich mit einem
+simulierten logischen Top, nicht mit einer HPS-Adresse,
+echten GPIO-Pins, einer SD-Karte oder einer physischen
+Programmierung. Für die spätere Inbetriebnahme sind die
+äußere 32-Bit-Übertragung, der Reset-/CDC-Pfad, die
+vertrauenswürdige Verbindung und die reale
+Quartus-Ressourcen- und Timingabnahme noch zu qualifizieren.
+
+#### Native Desktop-Bildprüfung: Schriftart ist nicht nur Geschmack
+
+Beim unabhängigen Bildvergleich muss das Modell dieselbe
+Schriftquelle verwenden wie die erzeugte ROM. In der ersten
+Prüfung wurde versehentlich die feste Textmodus-Schrift
+Liberation Mono Bold in das grafische Referenzbild eingesetzt.
+Das SDK0.13-Desktop verwendet dagegen FreeSans.
+Der Vergleich fiel erwartungsgemäß fehl, obwohl der
+Grafikspeicher vollständig beschrieben worden war. Mit der
+korrekten, separat geprüften FreeSans-Datei stimmen das
+gesamte RGB332-Framebuffer-Abbild (204.960 16-Bit-Wörter)
+und alle 921.600 aktiven HDMI-Pixel bei 1280 × 720 überein.
+Der native Mauszeiger wurde als Sprite eingeblendet und
+das Schließen des Fensters führte wieder in den Textmodus.
+
+Diese Abnahme führt der tatsächliche logische Gesamt-Top
+mit synchroner Hack+-CPU, ATO1-Lader, realem Video-/Sprite-
+Pfad und geschütztem synthetischem DDR aus. Sie prüft
+kein physisch angeschlossenes HDMI-Gerät. Der Test
+verlangt jetzt den SHA-256-Prüfwert der genauen
+FreeSans-Schriftdatei und weist eine versehentliche
+Textmodus-Schrift schon vor der lang laufenden Simulation
+zurück. Damit lässt sich die Abweichung im Modell von
+einem Fehler im Grafikpfad unterscheiden.
+
+Der gleiche unveränderte SDK0.13-Gast führte danach den
+Befehl BEEP vollständig im nativen RTL aus. Der
+Oszillator verwendet bei 50 MHz einen Halbperiodenteiler
+von 25.000 und erzeugt damit einen Ton von 1 kHz.
+Die Lautstärke 3 entspricht einem vorzeichenbehafteten
+Mischerausgang von +768 und −768; beide Stereokanäle
+sind gleich. Die 200-ms-Softwarezeitsteuerung wird
+vom tatsächlichen Timer-IRQ getragen, nicht vom
+Host simuliert. Gemessen wurden 400 Umschaltungen,
+danach waren Frequenz- und Lautstärkeregister sowie
+beide PCM-Ausgänge wieder null.
+
+Der vollständig überprüfte Bild-/Ton-Lauf enthält
+86.457.538 einzelne Bedingungen, 14.511.859
+Instruktionsabschlüsse, 532 Timer-Interrupts,
+488.641 DDR-Lesezugriffe und 373.232 DDR-Schreibzugriffe.
+Das Bild ist in diesem Test der 854 × 480 große
+RGB332-Grafikmodus, der im realen nativen RTL auf
+1280 × 720 zum HDMI-Ausgang gerastert wird; es ist
+nicht mit einem nativen 1280 × 720 großen Grafik-
+Framebuffer zu verwechseln. Das Audiosignal wurde
+am digitalen PCM-Ausgang des Kerns geprüft, nicht
+am physischen HDMI-I²S-Pfad oder einem Lautsprecher.
+Die physische FPGA-, Speicher-, HDMI- und
+Timingabnahme bleibt daher separat.

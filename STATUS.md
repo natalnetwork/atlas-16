@@ -2561,3 +2561,29 @@ M10-ROMBANK4 exact SDK0.13 native TEXT logical guest passed:
 31 sectors, 315249 guarded DDR reads and 10269 writes. Native boot,
 MOUNT, exact font, integer arrays/strings, atomic failures and monitor
 fixup on actual core/overlay/720p renderer; no physical access.
+
+M10-ROMBANK5: ATO1 logical same-clock typed protocol and full actual
+instruction-memory SHA256 over verified readback. One outstanding
+request; volatile epoch, exact sequence, hold/commit/acknowledged RUN,
+lease loss revokes/discards. Independently pinned immutable image and
+actual readback host hash. SHA engine 7145 checks, 15 messages and 108
+blocks. Actual typed store 3342943 checks, 557136 responses, 245759
+verified words across 1..4 extents and corruption/lease/reset cases.
+Python host client to actual logical Atlas16 RTL: 344084 typed
+requests, 3 confirmed lease revocations and one detected unconfirmed
+revocation, exact 101/202/303 bank
+signatures and genuine timer IRQ/return. Exact SDK0.13 typed full
+native TEXT with protected synthetic DDR: 30766862 checks, 9506881
+retires, 79 selectors, 332 IRQs, 31 sectors, 328509 reads/10269 writes,
+native font/BASIC/monitor and lease revocation pass. No physical HPS
+mapping, CDC, synthesis, timing, board programming or new hardware ZIP.
+
+M10-ROMBANK5 additional exact SDK0.13 GUI/PSG logical full-top run:
+86457538 checks, 14511859 retirements, 3 bank selections, 532 real
+timer IRQs, 488641 guarded DDR reads/373232 writes. All 204960
+logical RGB332 framebuffer words, all 921600 active 720p HDMI-path
+pixels, 128 cursor tile writes, actual pointer close to TEXT, then
+400 real 1-kHz signed stereo PSG transitions (200 ms, silent stop)
+passed. Graphic source remains 854x480 scaled to 720p, not native
+1280x720 framebuffer. PCM mix output only; physical HDMI I2S,
+actual board timing and desktop app integration remain open.

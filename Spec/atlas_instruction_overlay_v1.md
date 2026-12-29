@@ -227,3 +227,11 @@ ARRAY.BAS result 55, STRINGS.BAS result 7, ARRERR/STRERR status
 preserved, and actual monitor forward reference fixed on page 2.
 The invalid selector fixture colliding with storage was also
 held fail-closed in 45 checks. GUI/audio/physical boot still open.
+
+### ATO1 typed held loader (M10-ROMBANK5)
+
+A separate same-clock controller adds exact epoch/sequence handshakes,
+externally pinned SHA-256 over **actual verified readback words**, and
+RUN only after matching response consumption. The transport and SHA
+compressor remain unbound in production physical profiles. See
+[ATO1 protocol and host contract](atlas_overlay_transport_v1.md).

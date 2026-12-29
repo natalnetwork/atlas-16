@@ -1144,3 +1144,20 @@ Normal local/data-bank/peripheral path is isolated. IRQ vector outside
 common or a prohibited selector traps the CPU until trusted recovery.
 Logical system-clock loader ports are deliberately not physically
 mapped. Production wrapper still selects the flat default.
+
+### M10-ROMBANK5: typed logical loader and actual readback SHA
+
+The opt-in ATO1 controller accepts exactly one typed command and returns
+one immutable acknowledgement. A trusted HALT selects a fresh volatile
+epoch, then ordered WRITE and CHECK cover the exact image extent. The
+store exposes the actual synchronously read and compared word; the SHA
+compressor hashes its LE bytes, not the incoming request. Only the
+independently pinned 256-bit digest permits COMMIT; RUN is distinct,
+accepted only while the published image is still held and released
+only on response consumption. Lease loss holds/revokes even at RUN
+acknowledgement; stale epoch/sequence cannot mutate live memory. The
+host client independently validates canonical image, true readback
+digest and all phase/identity results. The fixed SHA rounds are a
+logical implementation, not a Cyclone V fit or timing estimate.
+No canonical HPS allocation, CDC, physical binding or new programmer
+file. Existing flat boot and QSF source inventory preserved.

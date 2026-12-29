@@ -120,7 +120,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     input logic [2:0] OVERLAY_LOAD_PAGES,
     input logic [15:0] OVERLAY_LOAD_ADDR,OVERLAY_LOAD_DATA,
     output logic OVERLAY_IMAGE_READY,OVERLAY_CPU_BLOCKED,OVERLAY_LOAD_ACTIVE,OVERLAY_VERIFY_PENDING,OVERLAY_LOADER_FAULT,
-    output logic [15:0] OVERLAY_WRITTEN_WORDS,OVERLAY_VERIFIED_WORDS,
+    output logic [15:0] OVERLAY_WRITTEN_WORDS,OVERLAY_VERIFIED_WORDS,OVERLAY_VERIFIED_DATA,
     output logic [2:0] OVERLAY_PUBLISHED_PAGES,
     output logic [1:0] OVERLAY_SELECTED_PAGE,
     output logic OVERLAY_SELECTOR_FAULT,OVERLAY_IRQ_FAULT,OVERLAY_TRAP
@@ -470,7 +470,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
             .load_addr(OVERLAY_LOAD_ADDR),.load_data(OVERLAY_LOAD_DATA),.image_ready(OVERLAY_IMAGE_READY),
             .cpu_blocked(store_blocked),.load_active(OVERLAY_LOAD_ACTIVE),.verify_pending(OVERLAY_VERIFY_PENDING),
             .loader_fault(OVERLAY_LOADER_FAULT),.written_words(OVERLAY_WRITTEN_WORDS),
-            .verified_words(OVERLAY_VERIFIED_WORDS),.published_pages(OVERLAY_PUBLISHED_PAGES),
+            .verified_words(OVERLAY_VERIFIED_WORDS),.verified_read_data(OVERLAY_VERIFIED_DATA),.published_pages(OVERLAY_PUBLISHED_PAGES),
             .pc(cpu_pc),.instruction(cpu_instruction),
             .selector_write(cpu_mem_write&&cpu_retire&&overlay_selector_access&&!bank_owned),
             .selector_wdata(cpu_mem_out),.selector_rdata(overlay_selector_rdata),.selected_page(OVERLAY_SELECTED_PAGE),
@@ -482,7 +482,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         assign overlay_selector_access=0;assign overlay_selector_rdata=0;
         assign OVERLAY_IMAGE_READY=0;assign OVERLAY_CPU_BLOCKED=0;
         assign OVERLAY_LOAD_ACTIVE=0;assign OVERLAY_VERIFY_PENDING=0;assign OVERLAY_LOADER_FAULT=0;
-        assign OVERLAY_WRITTEN_WORDS=0;assign OVERLAY_VERIFIED_WORDS=0;
+        assign OVERLAY_WRITTEN_WORDS=0;assign OVERLAY_VERIFIED_WORDS=0;assign OVERLAY_VERIFIED_DATA=0;
         assign OVERLAY_PUBLISHED_PAGES=0;assign OVERLAY_SELECTED_PAGE=0;
         assign OVERLAY_SELECTOR_FAULT=0;assign OVERLAY_IRQ_FAULT=0;assign OVERLAY_TRAP=0;
     end endgenerate

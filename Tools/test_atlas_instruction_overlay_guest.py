@@ -1,17 +1,23 @@
-"""Actual logical full top exact SDK0.13 boot + read-only machine code BASIC."""
-import argparse,subprocess,tempfile,struct,sys,json
+"""Exact SDK0.13 logical native TEXT/BASIC or GUI/PSG RTL, optional typed loader."""
+import argparse,subprocess,tempfile,struct,sys,json,hashlib
 from pathlib import Path
 from atlas_instruction_image import verify_image
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"Software/tools"))
 from atlasfs import parse_image
+SDK13_DESKTOP_FONT_SHA="0b602f2825b30f9faa772c2ca25b1ce05b6255c9bf02dd8ca088ae51f9f737bb"
 def main():
-    a=argparse.ArgumentParser(description=__doc__);a.add_argument("candidate",type=Path);a.add_argument("--verilator",type=Path,required=True);opt=a.parse_args()
+    a=argparse.ArgumentParser(description=__doc__);a.add_argument("candidate",type=Path);a.add_argument("--typed-loader",action="store_true");a.add_argument("--gui-audio",action="store_true");a.add_argument("--desktop-font",type=Path);a.add_argument("--expected-sha256");a.add_argument("--verilator",type=Path,required=True);opt=a.parse_args()
+    if opt.gui_audio and (opt.desktop_font is None or hashlib.sha256(opt.desktop_font.read_bytes()).hexdigest()!=SDK13_DESKTOP_FONT_SHA):
+        raise ValueError("exact SDK0.13 GUI oracle requires the original pinned FreeSans.ttf (SHA-256 "+SDK13_DESKTOP_FONT_SHA+")")
+    if opt.typed_loader and not opt.expected_sha256:raise ValueError("externally pinned exact SHA-256 required")
     c=opt.candidate;raw=(c/"instruction_store.rom16le").read_bytes()
-    m=json.loads((c/"manifest.json").read_text());verify_image(raw,m,m["image_sha256"])
+    m=json.loads((c/"manifest.json").read_text());verify_image(raw,m,opt.expected_sha256 or m["image_sha256"])
     disk=(c/"APPS13.IMG").read_bytes();vol=parse_image(disk);hw=ROOT/"Hardware";exp=hw/"experimental"
     targets={"ARRAY":"ARRAY.BAS","ARRERR":"ARRERR.BAS","STRING":"STRINGS.BAS","STRERR":"STRERR.BAS","FONT":"ATLAS.FNT"}
-    params=[f"-GSECTOR_COUNT={len(disk)//512}",f"-GDIR_SECTORS={max(1,(len(vol.entries)+15)//16)}",f'-GFONT_FILE="{exp/"atlas_native12x21.hex"}"']
+    labels=json.loads((c/"labels.json").read_text())
+    assert labels["KEY_POLL"][0] is None
+    params=[f"-GTYPED_LOADER={int(opt.typed_loader)}",f"-GGUI_AUDIO_TEST={int(opt.gui_audio)}",f"-GKEY_POLL_PC={labels['KEY_POLL'][1]}",f"-GSECTOR_COUNT={len(disk)//512}",f"-GDIR_SECTORS={max(1,(len(vol.entries)+15)//16)}",f'-GFONT_FILE="{exp/"atlas_native12x21.hex"}"']
     for k,n in targets.items():
         i,e=next((i,e) for i,e in enumerate(vol.entries) if e.name==n)
         params.extend([f"-G{k}_DIR={1+i//16}",f"-G{k}_LBA={e.first_lba}"])
@@ -20,7 +26,16 @@ def main():
         p=Path(d)
         for name,content in [("rom",raw),("disk",disk)]:
             (p/(name+".hex")).write_text("".join(f"{w:04x}\n" for w in struct.unpack(f"<{len(content)//2}H",content)))
+        extra=[]
+        if opt.gui_audio:
+            from atlas_desktop_demo import render,scene
+            from atlas_graphics_font import import_font
+            from atlas_desktop_cursor_asm import cursor_words
+            expected=render(scene(import_font(opt.desktop_font,size=14),escape=True,launcher=True))
+            (p/"frame.hex").write_text("".join(f"{expected[i]<<8|expected[i+1]:04x}\n" for i in range(0,len(expected),2)))
+            (p/"cursor.hex").write_text("".join(f"{w:04x}\n" for w in cursor_words()))
+            extra=[f"+FRAME={p/'frame.hex'}",f"+CURSOR={p/'cursor.hex'}"]
         sources=[hw/"hack_cpu.sv",hw/"atlas16_top.sv",exp/"tb_atlas_overlay_guest.sv"]
         subprocess.run([str(opt.verilator.resolve()),"--binary","--timing","-Wno-fatal","--top-module","tb_atlas_overlay_guest","--Mdir",str(p/"obj"),"-j","2","-I"+str(hw),"-y",str(hw),"-y",str(exp),*params,*map(str,sources)],check=True,timeout=300)
-        subprocess.run([str(p/"obj/Vtb_atlas_overlay_guest"),f"+ROM={p/'rom.hex'}",f"+DISK={p/'disk.hex'}"],check=True,timeout=600)
+        subprocess.run([str(p/"obj/Vtb_atlas_overlay_guest"),f"+ROM={p/'rom.hex'}",f"+DISK={p/'disk.hex'}",*([f"+PIN={opt.expected_sha256}"] if opt.typed_loader else []),*extra],check=True,timeout=900 if opt.gui_audio else 600)
 if __name__=="__main__":main()

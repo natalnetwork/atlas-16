@@ -835,3 +835,12 @@ CPU top behind default-off parameter, keep legacy loader hierarchy for
 non-overlay builds. Logical loader ports and selector fixture remain
 unbound to board/Avalon. Runtime illegal selector and noncommon IRQ
 latch a halt; explicit host-held recovery only. No pin or timing waiver.
+
+M10-ROMBANK5: choose a 64-round iterative SHA-256 block compressor over
+hashing only the host's intended bytes. Compute from captured, successful
+RTL memory readback; retain independent host hash and immutable external
+pin. Separate COMMIT from explicitly acknowledged RUN. Volatile epoch and
+sequence enforce in-session order, not anti-replay across cold reset;
+a fresh trusted external lease and flushed outer transport are required.
+No physical HPS address, CDC or new board profile inferred. Default QSF
+excludes these standalone logical modules until separate qualification.

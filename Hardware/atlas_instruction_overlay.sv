@@ -7,7 +7,7 @@ module atlas_instruction_overlay (
     input logic [2:0] load_pages,
     input logic [15:0] load_addr,load_data,
     output logic image_ready,cpu_blocked,load_active,verify_pending,loader_fault,
-    output logic [15:0] written_words,verified_words,
+    output logic [15:0] written_words,verified_words,verified_read_data,
     output logic [2:0] published_pages,
     input logic [14:0] pc,
     output logic [15:0] instruction,
@@ -61,7 +61,7 @@ module atlas_instruction_overlay (
     always_ff @(posedge clk) begin
         if(rst)begin
             image_ready<=0;load_active<=0;verify_pending<=0;loader_fault<=0;
-            written_words<=0;verified_words<=0;published_pages<=0;
+            written_words<=0;verified_words<=0;verified_read_data<=0;published_pages<=0;
             candidate_pages<=0;target_words<=0;expected_word<=0;
         end else if(!host_hold)begin
             // Early release cannot run a partially loaded image.
@@ -72,7 +72,7 @@ module atlas_instruction_overlay (
         end else if(verify_pending)begin
             if(load_cmd!=0||instruction!==expected_word)fail_candidate();
             else begin
-                verified_words<=verified_words+16'd1;verify_pending<=0;
+                verified_words<=verified_words+16'd1;verified_read_data<=instruction;verify_pending<=0;
             end
         end else if(load_cmd!=0)begin
             case(load_cmd)
@@ -82,7 +82,7 @@ module atlas_instruction_overlay (
                         image_ready<=0;published_pages<=0;
                         candidate_pages<=load_pages;
                         target_words<=COMMON_WORDS+{load_pages,13'b0};
-                        written_words<=0;verified_words<=0;expected_word<=0;
+                        written_words<=0;verified_words<=0;verified_read_data<=0;expected_word<=0;
                         load_active<=1;loader_fault<=0;
                     end
                 end

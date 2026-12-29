@@ -936,3 +936,15 @@ M10-ROMBANK4 logical top probe and exact banked SDK0.13 native TEXT
 guest pass. Production HPS bridge mapping, host image loader/lease,
 full GUI/device regression and Quartus fit/timing still open. No new physical bitstream or board boot update.
 Default project source inventory regenerated; actual board remains flat.
+
+M10-ROMBANK5 eliminates the logical pinned-loader ordering gap, not the
+physical boot gap. ATO1 has no canonical HPS aperture, no CDC or outer
+lease generation/flush upon cold reset, and no Quartus resource/timing
+qualification. A digest pin is trusted input (not a signature).
+The legacy diagnostic/flat board profile remains the only prior
+physical baseline; do not program the new banked logical candidate.
+Logical native launcher full frame, mouse close and actual timer PSG
+passed; direct HPS/SD, file-backed GUI application/physical HDMI I2S,
+four-channel concurrent DMA and Quartus physical acceptance still
+require separate qualification. The existing user SDK0.13 ZIP remains
+PC-only, no new physical programming file has been produced.

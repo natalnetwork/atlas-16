@@ -686,3 +686,10 @@ in existing reserved space. Default physical decoder and canonical
 register map unchanged. Explicit SYSTEM clock loader ports do not
 allocate an HPS address or physical pins. Noncommon IRQ and illegal
 selector trap only when opt-in; data bank and flat ROM remain separate.
+
+ATO1 is a **relative typed signal protocol**, documented in
+`Spec/atlas_overlay_transport_v1.md`. Its 0x41544F31 capability word
+identifies the logical protocol, not an address. The native 15-bit
+instruction PC, reserved selector fixture and canonical guest I/O map
+are unchanged. No HPS addresses have been assigned to ATO1; default
+legacy board and actual MMIO remain unchanged.

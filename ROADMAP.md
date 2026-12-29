@@ -1172,3 +1172,16 @@ real timer IRQ, legacy paths unchanged. Next independent milestones:
 extend exact banked guest regression beyond TEXT, host loader typed transport
 and authenticated image/epoch, separately reviewed physical HPS
 bridge and fit/timing. No actual board automatic load permitted yet.
+
+M10-ROMBANK5 logical ATO1: typed epoch/sequence, actual readback SHA
+and host pin/acknowledged RUN verified. Next: relative 32-bit bus
+staging/capability discovery with a trusted outer lease and reset/CDC
+review; only after this, review Qsys bridge address plan and separate
+Quartus candidate and native GUI/audio/physical acceptance. No automatic
+board programming or boot update.
+Exact logical GUI/PSG launcher acceptance is now present: full
+854x480 RGB332 frame scaled to 720p and actual mouse close plus
+normal-timer digital PCM tone. Next logical graphics tests should
+extend to file-backed Editor/Writer/Calc launches through real
+sector mailbox, shared GUI API and concurrent graphics/PCM DMA,
+not conflate standalone tone with four-channel physical playback.

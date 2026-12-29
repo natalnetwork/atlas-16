@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Exact banked guest, native 720p display and guarded synthetic DDR, read-only host sector task.
-module tb_atlas_overlay_guest #(parameter ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8);
+module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8);
  reg clk=0,pix=0;always #10 clk=~clk;always #6.7340067 pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -13,28 +13,61 @@ module tb_atlas_overlay_guest #(parameter ROM_WORDS=49152,FONT_FILE="atlas_nativ
  reg [255:0] av_readdata=0,pending_data;
  reg av_readdatavalid=0,pending=0;integer cycle=0;
  wire av_waitrequest=cycle%7==1;
- wire hs,vs,de;wire [23:0] rgb;
+ wire hs,vs,de;wire [23:0] rgb;wire[15:0] left,right;
  atlas_hps_ddr_guard guard(.*);
  logic overlay_hold=1;logic [4:0] overlay_cmd=0;
  logic [15:0] overlay_addr=0,overlay_data=0;
  wire overlay_ready,overlay_blocked,overlay_active,verify_pending,loader_fault,selector_fault,irq_fault,trap;
- wire [15:0] written,verified;wire [2:0] pages;wire [1:0] selected;
+ wire [15:0] written,verified,overlay_readback;wire [2:0] pages;wire [1:0] selected;
+ wire store_hold,typed_hold,typed_req_ready,typed_rsp_valid;
+ wire [4:0] store_cmd,typed_cmd;
+ wire [2:0] store_pages,typed_load_pages;
+ wire [15:0] store_addr,store_data,typed_addr,typed_data,typed_rsp_word;
+ wire [31:0] typed_capability,typed_epoch,typed_seq,typed_rsp_epoch,typed_rsp_seq;
+ wire [3:0] typed_phase,typed_rsp_code;
+ wire [255:0] typed_digest;
+ logic typed_lease=0,typed_req=0,typed_rsp_ready=0;
+ logic [3:0] typed_opcode=0;
+ logic [31:0] typed_req_epoch=0,typed_req_seq=0;
+ logic [2:0] typed_req_pages=0;
+ logic [15:0] typed_req_addr=0,typed_req_word=0;
+ logic [255:0] typed_req_digest=0,pinned_digest=0;
+ assign store_hold=TYPED_LOADER?typed_hold:overlay_hold;
+ assign store_cmd=TYPED_LOADER?typed_cmd:overlay_cmd;
+ assign store_pages=TYPED_LOADER?typed_load_pages:3'd3;
+ assign store_addr=TYPED_LOADER?typed_addr:overlay_addr;
+ assign store_data=TYPED_LOADER?typed_data:overlay_data;
+ generate if(TYPED_LOADER)begin:typed
+   atlas_overlay_transport transport(.clk(clk),.rst(dut.rst),.lease_valid(typed_lease),
+    .req_valid(typed_req),.req_ready(typed_req_ready),.req_opcode(typed_opcode),.req_epoch(typed_req_epoch),.req_sequence(typed_req_seq),
+    .req_pages(typed_req_pages),.req_address(typed_req_addr),.req_word(typed_req_word),.req_digest(typed_req_digest),
+    .rsp_valid(typed_rsp_valid),.rsp_ready(typed_rsp_ready),.rsp_epoch(typed_rsp_epoch),.rsp_sequence(typed_rsp_seq),
+    .rsp_code(typed_rsp_code),.rsp_word(typed_rsp_word),.capability(typed_capability),.current_epoch(typed_epoch),.next_sequence(typed_seq),
+    .phase(typed_phase),.verified_digest(typed_digest),.host_hold(typed_hold),.load_cmd(typed_cmd),.load_pages(typed_load_pages),
+    .load_addr(typed_addr),.load_data(typed_data),.image_ready(overlay_ready),.cpu_blocked(overlay_blocked),.load_active(overlay_active),
+    .verify_pending(verify_pending),.loader_fault(loader_fault),.written_words(written),.verified_words(verified),
+    .verified_read_data(overlay_readback),.published_pages(pages));
+ end endgenerate
  atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.NATIVE_720P(1),.NATIVE_POINTER_MMIO(1),.NATIVE_CURSOR_MMIO(1),.NATIVE_FONT_FILE(FONT_FILE),.INSTRUCTION_OVERLAY(1))
   dut(.CLOCK_50(clk),.CLOCK_27(1'b0),.CLOCK_27_LOCKED(1'b0),.CLOCK_720P(pix),.CLOCK_720P_LOCKED(1'b1),
     .KEY(key),.SW(sw),.HDMI_TX_CLK(),.HDMI_TX_HS(hs),.HDMI_TX_VS(vs),.HDMI_TX_DE(de),.HDMI_TX_D(rgb),
-    .GPIO_0_AUDIO(),.GPIO_1_UART_TX(),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),
+    .AUDIO_PCM_LEFT(left),.AUDIO_PCM_RIGHT(right),.HDMI_AUDIO_FAULT_EVENT(1'b0),.GPIO_0_AUDIO(),.GPIO_1_UART_TX(),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),
     .SDRAM_A(),.SDRAM_DQ(),.SDRAM_BA(),.SDRAM_CAS_N(),.SDRAM_RAS_N(),.SDRAM_WE_N(),.SDRAM_CS_N(),.SDRAM_CKE(),.SDRAM_CLK(),.SDRAM_DQM(),
     .HPS_LW_ADDR(ha),.HPS_LW_WDATA(hd),.HPS_LW_WRITE(hw),.HPS_LW_READ(1'b0),.HPS_LW_RDATA(hr),
     .HPS_DDR_PORT_RST(port_reset_active),.HPS_DDR_CLIENT_DRAINED(client_drained),
     .HPS_DDR_REQ_VALID(req_valid),.HPS_DDR_REQ_WRITE(req_write),.HPS_DDR_REQ_READY(req_ready),
     .HPS_DDR_REQ_ADDR(req_addr),.HPS_DDR_REQ_WDATA(req_wdata),.HPS_DDR_REQ_LEN(req_len),
     .HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready),
-    .OVERLAY_HOST_HOLD(overlay_hold),.OVERLAY_LOAD_CMD(overlay_cmd),.OVERLAY_LOAD_PAGES(3'd3),.OVERLAY_LOAD_ADDR(overlay_addr),.OVERLAY_LOAD_DATA(overlay_data),
+    .OVERLAY_HOST_HOLD(store_hold),.OVERLAY_LOAD_CMD(store_cmd),.OVERLAY_LOAD_PAGES(store_pages),.OVERLAY_LOAD_ADDR(store_addr),.OVERLAY_LOAD_DATA(store_data),
     .OVERLAY_IMAGE_READY(overlay_ready),.OVERLAY_CPU_BLOCKED(overlay_blocked),.OVERLAY_LOAD_ACTIVE(overlay_active),.OVERLAY_VERIFY_PENDING(verify_pending),.OVERLAY_LOADER_FAULT(loader_fault),
-    .OVERLAY_WRITTEN_WORDS(written),.OVERLAY_VERIFIED_WORDS(verified),.OVERLAY_PUBLISHED_PAGES(pages),.OVERLAY_SELECTED_PAGE(selected),.OVERLAY_SELECTOR_FAULT(selector_fault),.OVERLAY_IRQ_FAULT(irq_fault),.OVERLAY_TRAP(trap));
+    .OVERLAY_WRITTEN_WORDS(written),.OVERLAY_VERIFIED_WORDS(verified),.OVERLAY_VERIFIED_DATA(overlay_readback),.OVERLAY_PUBLISHED_PAGES(pages),.OVERLAY_SELECTED_PAGE(selected),.OVERLAY_SELECTOR_FAULT(selector_fault),.OVERLAY_IRQ_FAULT(irq_fault),.OVERLAY_TRAP(trap));
 
 
- localparam MODEL_WORDS=917504; // exclusive synthetic low memory, through font banks
+ localparam MODEL_WORDS=917504;
+ localparam A_BASE=262144,SPAN=204960,CURSOR_BASE=786432;
+ logic [15:0] expected_frame[0:SPAN-1],cursor_expected[0:127];
+ integer clear_writes=0,draw_writes=0,cursor_writes=0,desktop_pixels=0,transitions=0,audio_cycles=0,last_transition=0;
+ logic [15:0] previous_audio=0; // exclusive synthetic low memory, through font banks
  reg [15:0] rom[0:ROM_WORDS-1],disk[0:SECTOR_COUNT*256-1],model[0:MODEL_WORDS-1];
  reg [15:0] dir_saved[0:2303];integer checks=0,phase=0,frame_count=0,sector_count=0,sector_id=1;
  integer reads=0,writes=0,retired=0,irq_accepts=0,bank_entries=0,font_writes=0,relative,lane;
@@ -48,6 +81,22 @@ module tb_atlas_overlay_guest #(parameter ROM_WORDS=49152,FONT_FILE="atlas_nativ
  endtask
  task loader(input logic[4:0] c,input logic[15:0] a,w);
    begin @(negedge clk);overlay_cmd=c;overlay_addr=a;overlay_data=w;tick();end
+ endtask
+ task typed_command(input logic[3:0] op,input logic[2:0] n,input logic[15:0] a,w,input logic[255:0] digest);
+   integer wait_count;
+   logic[31:0] epoch,seq;
+   begin
+     @(negedge clk);ck(typed_req_ready&&!typed_rsp_valid,"typed transport ready");
+     epoch=typed_epoch;seq=typed_seq;typed_opcode=op;typed_req_epoch=epoch;typed_req_seq=seq;
+     typed_req_pages=n;typed_req_addr=a;typed_req_word=w;typed_req_digest=digest;typed_req=1;tick();
+     @(negedge clk);typed_req=0;wait_count=0;
+     while(!typed_rsp_valid&&wait_count<256)begin tick();wait_count++;end
+     ck(typed_rsp_valid&&typed_rsp_code==0&&typed_rsp_epoch==epoch+(op==1?1:0)&&typed_rsp_seq==seq&&typed_rsp_word==(op==4?w:0),"typed acknowledgement/readback");
+     if(op==6)ck(overlay_blocked&&typed_hold,"RUN acknowledgement is still held");
+     @(negedge clk);typed_rsp_ready=1;tick();
+     @(negedge clk);typed_rsp_ready=0;
+     ck(typed_seq==(op==1?0:seq+1)&&!typed_rsp_valid,"typed acknowledgement consumed");
+   end
  endtask
  function automatic [15:0] front_cell(input integer i);
    front_cell=dut.native_display.path.front_bank?dut.native_display.path.text_plane.text1[i]:dut.native_display.path.text_plane.text0[i];
@@ -71,10 +120,22 @@ module tb_atlas_overlay_guest #(parameter ROM_WORDS=49152,FONT_FILE="atlas_nativ
            else ck(av_byteenable[j*2+:2]==0,"paired word strobe");
          ck(lane>=0,"one write lane");
          if(phase==0)ck(relative+lane<8192,"boot scratch writes only");
-         else begin
-           ck(phase==1&&(relative+lane)>=213*4096&&(relative+lane)<215*4096,"only font banks assigned in this fixture");
+         else if(phase==1)begin
+           ck((relative+lane)>=213*4096&&(relative+lane)<215*4096,"only font banks assigned in this fixture");
            font_writes<=font_writes+1;
-         end
+         end else if(GUI_AUDIO_TEST&&phase==3)begin
+           if(relative+lane>=CURSOR_BASE&&relative+lane<CURSOR_BASE+128)begin
+             ck(relative+lane-CURSOR_BASE==cursor_writes&&av_writedata[lane*16+:16]===cursor_expected[cursor_writes],"exact cursor tile");
+             cursor_writes<=cursor_writes+1;
+           end else begin
+             ck(relative+lane>=A_BASE&&relative+lane<A_BASE+SPAN&&dut.vga_active_base!=A_BASE,"only owned invisible back frame");
+             if(clear_writes<SPAN)begin
+               ck(relative+lane-A_BASE==clear_writes&&av_writedata[lane*16+:16]===16'h2d2d,"native exact full clear");
+               clear_writes<=clear_writes+1;
+               if(clear_writes==SPAN-1)begin $display("banked desktop clear completed");$fflush();end
+             end else draw_writes<=draw_writes+1;
+           end
+         end else ck(0,"unexpected DDR write outside owned phase");
          model[relative+lane]<=av_writedata[lane*16+:16];writes<=writes+1;
        end
      end
@@ -91,6 +152,30 @@ module tb_atlas_overlay_guest #(parameter ROM_WORDS=49152,FONT_FILE="atlas_nativ
        ck(!(dut.cpu_mem_addr==16'h6480&&(dut.cpu_mem_out==1||dut.cpu_mem_out==3))&&dut.cpu_mem_addr!=16'h6485,"read-only sector command");
    end
  end
+ always @(negedge clk)if(GUI_AUDIO_TEST&&!dut.rst&&phase==5)begin
+   audio_cycles++;
+   ck(left===right&&!dut.snd_sdram_req,"centered stereo PSG, no PCM fetch");
+   if(dut.snd_inst.regs[0]!=0)begin
+     ck(dut.snd_inst.regs[0]==25000&&dut.snd_inst.regs[1]==3,"exact native PSG divider and volume");
+     ck(left===16'h0300||left===16'hfd00,"bounded signed native tone");
+     if(left!=previous_audio)begin
+       if(transitions>=2)ck(audio_cycles-last_transition==25000,"exact 1 kHz oscillator half-period");
+       transitions++;last_transition=audio_cycles;
+     end
+   end else ck(left===0,"silent beyond BEEP");
+   previous_audio=left;
+ end
+ function automatic [23:0] rgb332(input [7:0] c);
+   rgb332={{c[7:5],c[7:5],c[7:6]},{c[4:2],c[4:2],c[4:3]},{4{c[1:0]}}};
+ endfunction
+ task mouse_event(input[9:0] x,input[8:0] y,input[3:0] buttons,input logic connected);
+   logic[15:0] m;
+   begin
+     host_write(14,{8'ha6,connected,buttons,y,x});m=dut.hps_mouse_meta;
+     ck(m[15:14]==2'b11,"native mouse sample published");
+     wait(dut.ram_inst.ram[14061]===m);wait(dut.cpu_pc===15'(KEY_POLL_PC));#1;
+   end
+ endtask
  task key_event(input[15:0] code);
    reg[15:0] prev;
    begin
@@ -157,21 +242,78 @@ module tb_atlas_overlay_guest #(parameter ROM_WORDS=49152,FONT_FILE="atlas_nativ
       $display("native banked BASIC %s result %0d return %0d",name,status,ret);$fflush();
     end
  endtask
- reg[1023:0] romfile,diskfile;
+ task desktop_and_audio;
+   integer sx,sy,index,prev_response,original_draws;
+   logic[15:0] word_value;
+   logic[7:0] colour;
+   begin
+     phase=3;prev_response=dut.ram_inst.ram[187];command("DESKTOP");
+     wait(dut.ram_inst.ram[187]!==prev_response&&dut.ram_inst.ram[155]===1);#1;
+     ck(dut.ram_inst.ram[188]===47&&dut.ram_inst.ram[14051]===1&&dut.ram_inst.ram[14050]===0,"native banked DESKTOP entry");
+     ck(clear_writes==SPAN&&draw_writes>0&&dut.native_display.path.active_mode&&dut.vga_active_base===A_BASE,"native launcher frame published");
+     ck(cursor_writes==128&&dut.ram_inst.ram[14088]===1&&dut.spr_inst.flags[3:0]===0,"cursor initialized and hidden");
+     for(integer i=0;i<SPAN;i++)begin
+       if(model[A_BASE+i]!==expected_frame[i])$display("frame word %0d logical y=%0d x=%0d actual=%h expected=%h",i,i/427,(i%427)*2,model[A_BASE+i],expected_frame[i]);
+       ck(model[A_BASE+i]===expected_frame[i],"all launcher framebuffer words");
+     end
+     $display("banked desktop all %0d words matched, %0d draw writes",SPAN,draw_writes);$fflush();
+     phase=4;
+     wait(dut.vga_frame_start);wait(dut.native_display.path.hcount==3&&dut.native_display.path.vcount==0);
+     for(integer y=0;y<720;y++)begin
+       for(integer x=0;x<1280;x++)begin
+         wait(dut.native_display.path.hcount==x+3&&dut.native_display.path.vcount==y);#0.001;
+         sx=x*427/640;sy=y*2/3;index=sy*427+sx/2;
+         word_value=expected_frame[index];colour=sx%2?word_value[7:0]:word_value[15:8];
+         ck(de&&rgb===rgb332(colour)&&!dut.vga_scanout_underflow,"exact full native 720p launcher pixel");desktop_pixels++;
+       end
+     end
+     ck(desktop_pixels==921600,"complete active launcher image");
+     original_draws=draw_writes;
+     mouse_event(600,95,0,1);
+     wait(dut.spr_inst.cache_present[0]&&dut.spr_inst.cache_x[9:0]==600&&dut.spr_inst.cache_y[8:0]==95);
+     wait(dut.native_display.path.hcount==(600*640+426)/427+3&&dut.native_display.path.vcount==(95*3+1)/2);#0.001;
+     ck(de&&rgb===24'h000000&&!dut.vga_scanout_underflow,"native pointer black outline");
+     mouse_event(600,95,1,1);mouse_event(600,95,0,1);
+     wait(dut.ram_inst.ram[187]!==prev_response+1&&dut.ram_inst.ram[155]===1);
+     published();
+     ck(dut.ram_inst.ram[188]===40&&dut.ram_inst.ram[14051]===0&&dut.spr_inst.flags[3:0]===0&&draw_writes==original_draws,"mouse close returns native TEXT");
+     $display("banked desktop actual %0d HDMI pixels, pointer close PASS",desktop_pixels);$fflush();
+     phase=5;prev_response=dut.ram_inst.ram[187];command("BEEP");shell_done(49,prev_response);
+     ck(transitions>=390&&transitions<=410&&dut.snd_inst.regs[0]==0&&dut.snd_inst.regs[1]==0&&left==0&&right==0,"200 ms real native PSG stops silent");
+     $display("PASS exact SDK0.13 GUI/audio: %0d framebuffer words, %0d HDMI pixels, %0d cursor writes, %0d 1 kHz transitions, %0d audio clocks",SPAN,desktop_pixels,cursor_writes,transitions,audio_cycles);$fflush();
+   end
+ endtask
+ reg[1023:0] romfile,diskfile,framefile,cursorfile;
  initial begin
     if(!$value$plusargs("ROM=%s",romfile)||!$value$plusargs("DISK=%s",diskfile))$fatal;
     $readmemh(romfile,rom);$readmemh(diskfile,disk);
+    if(GUI_AUDIO_TEST)begin if(!$value$plusargs("FRAME=%s",framefile)||!$value$plusargs("CURSOR=%s",cursorfile))$fatal;
+      $readmemh(framefile,expected_frame);$readmemh(cursorfile,cursor_expected);end
     for(integer i=0;i<MODEL_WORDS;i=i+1)model[i]=16'hf00d;
     for(integer i=0;i<16384;i=i+1)dut.ram_inst.ram[i]=16'hf00d;
     repeat(4)tick();@(negedge clk);port_rst=0;enable_request=1;tick();@(negedge clk);enable_request=0;
     wait(enabled);@(negedge clk);key[0]=1;repeat(10)tick();ck(dut.hack_plus&&dut.hps_cpu_halt&&overlay_blocked,"loader halt");
-    loader(1,0,0);
-    for(integer i=0;i<ROM_WORDS;i=i+1)begin loader(2,i,rom[i]);ck(written==i+1&&!overlay_ready,"stage exact SDK");end
-    for(integer i=0;i<ROM_WORDS;i=i+1)begin loader(4,i,rom[i]);ck(verify_pending&&!overlay_ready,"verify issue");loader(0,0,0);ck(verified==i+1&&!overlay_ready,"verify exact SDK");end
-    loader(8,0,0);ck(overlay_ready&&overlay_blocked&&pages==3,"publish exact SDK while held");
-    loader(0,0,0);@(negedge clk);overlay_hold=0;host_write(0,6);
+    if(TYPED_LOADER)begin
+      if(!$value$plusargs("PIN=%h",pinned_digest))$fatal(1,"external exact image pin required");
+      @(negedge clk);typed_lease=1;repeat(2)tick();
+      ck(typed_capability==32'h41544f31&&typed_phase==0&&typed_hold,"typed boot capability");
+      typed_command(1,0,0,0,0);typed_command(2,3,0,0,pinned_digest);
+      for(integer i=0;i<ROM_WORDS;i=i+1)begin typed_command(3,0,i,rom[i],0);ck(written==i+1&&!overlay_ready,"typed stage exact SDK");end
+      for(integer i=0;i<ROM_WORDS;i=i+1)begin typed_command(4,0,i,rom[i],0);ck(verified==i+1&&!overlay_ready,"typed actual exact SDK readback");end
+      ck(typed_phase==3&&typed_digest==pinned_digest,"device verified independently pinned SHA");
+      typed_command(5,0,0,0,0);ck(overlay_ready&&overlay_blocked&&typed_phase==4&&pages==3,"typed publish exact SDK while held");
+      host_write(0,6);ck(overlay_blocked&&typed_hold&&!dut.hps_cpu_halt,"legacy host release cannot bypass typed hold");
+      typed_command(6,0,0,0,0);ck(!overlay_blocked&&!typed_hold&&typed_phase==5,"typed run releases actual guest");
+    end else begin
+      loader(1,0,0);
+      for(integer i=0;i<ROM_WORDS;i=i+1)begin loader(2,i,rom[i]);ck(written==i+1&&!overlay_ready,"stage exact SDK");end
+      for(integer i=0;i<ROM_WORDS;i=i+1)begin loader(4,i,rom[i]);ck(verify_pending&&!overlay_ready,"verify issue");loader(0,0,0);ck(verified==i+1&&!overlay_ready,"verify exact SDK");end
+      loader(8,0,0);ck(overlay_ready&&overlay_blocked&&pages==3,"publish exact SDK while held");
+      loader(0,0,0);@(negedge clk);overlay_hold=0;host_write(0,6);
+    end
     wait(dut.ram_inst.ram[155]===1);published();ck(dut.ram_inst.ram[16]===16'h1601&&dut.ram_inst.ram[189]===0,"actual SDK boot, no unsolicited automount");
     find_text("ATLAS16");$display("banked SDK guest ready");$fflush();
+    if(GUI_AUDIO_TEST)desktop_and_audio();else begin
     phase=1;host_write(20,32'h12345678);host_write(22,0);
     prev=dut.ram_inst.ram[187];command("MOUNT");feed(0,0);for(integer i=1;i<=DIR_SECTORS;i=i+1)feed(i,0);shell_done(6,prev);
     ck(dut.ram_inst.ram[189]===1,"native mounted full SDK image");
@@ -190,9 +332,11 @@ module tb_atlas_overlay_guest #(parameter ROM_WORDS=49152,FONT_FILE="atlas_nativ
     prev=dut.ram_inst.ram[187];command("PUT 0;JMP");shell_done(56,prev);
     prev=dut.ram_inst.ram[187];command("LABEL EXIT");shell_done(63,prev);
     ck(dut.ram_inst.ram[14200]===2&&dut.ram_inst.ram[14201]===16'hea87,"native third page monitor fixup");
-    ck(bank_entries>10&&irq_accepts>0,"bank and IRQ exercised");
-    @(negedge clk);overlay_hold=1;quiesce_request=1;wait(quiescent);#1;ck(!enabled&&overlay_blocked,"drained protected synthetic DDR");
+    ck(bank_entries>10&&irq_accepts>0,"bank and IRQ exercised");end
+    if(GUI_AUDIO_TEST)ck(irq_accepts>0,"actual timer IRQs during graphics and sound");
+    @(negedge clk);overlay_hold=1;typed_lease=0;quiesce_request=1;wait(quiescent);#1;ck(!enabled&&overlay_blocked,"drained protected synthetic DDR");
+    if(TYPED_LOADER)begin ck(!overlay_ready&&typed_phase==6&&typed_digest==0,"typed lease revoked after guest, no publication");$display("Typed exact guest SHA %h",pinned_digest);end
     $display("PASS exact SDK0.13 on actual logical native top %0d checks, %0d retires, %0d bank switches, %0d IRQs, %0d sectors, %0d DDR reads/%0d writes",checks,retired,bank_entries,irq_accepts,sector_count,reads,writes);$finish;
  end
- initial begin #1800000000;$fatal(1,"banked guest timeout PC=%h state=%d sector=%d phase=%d",dut.cpu_pc,dut.ram_inst.ram[155],sector_count,phase);end
+ initial begin #(GUI_AUDIO_TEST?64'd3600000000:64'd1800000000);$fatal(1,"banked guest timeout PC=%h state=%d sector=%d phase=%d",dut.cpu_pc,dut.ram_inst.ram[155],sector_count,phase);end
 endmodule

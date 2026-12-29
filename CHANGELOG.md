@@ -992,3 +992,13 @@ needed. 15-page programming manual and updated 280-page systembook.
 Opt-in instruction overlay wired to logical full top, held loader,
 retirement selector, common IRQ and trusted recovery trap. Legacy
 flat default and physical pins unchanged.
+
+M10-ROMBANK5: added logical typed ATO1 held instruction overlay loader,
+actual store readback and iterative SHA-256 device-side pinned digest,
+immutable host-side client and real full-top co-simulation. Native
+SDK0.13 exact text/BASIC/monitor boot exercised via the typed loader;
+default physical project unchanged and no MMIO or physical run.
+Exact SDK0.13 native graphical launcher now independently compared on
+the typed logical full top including all 921600 scaled 720p pixels,
+cursor close and 200 ms true-timer PSG output; physical HDMI/audio
+serializer and board verification remain separate.
