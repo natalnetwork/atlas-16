@@ -14022,3 +14022,140 @@ Lease wurde nach der Prüfung widerrufen. SDK17
 lässt sich einschließlich ROM, Datenträger und
 HTML bytegenau reproduzieren. Die tatsächliche
 DE10-Nano-Abnahme bleibt separat.
+
+### SDK 0.19: Texteingabe und unveränderlicher String-Speicher
+
+Ein interaktives Programm soll außer Zahlen auch Namen
+und andere Texte annehmen können. Bisher referenzierten
+die Stringvariablen ausschließlich unveränderliche
+Quelltextliterale. Eingaben entstehen dagegen erst
+während des Programmlaufs. Für die Text-INPUT-Anweisung
+wird deshalb ein kleiner separat verwalteter
+String-Speicher eingeführt. Es ist kein allgemeiner
+Speicherverwalter und keine zusätzliche externe RAM-
+Hardware.
+
+```basic
+INPUT "Name";A$
+B$=A$
+INPUT "Second";A$
+PRINT B$
+PRINT A$
+EXIT 0
+```
+
+Ein String wird durch drei Wörter beschrieben:
+Startadresse, Zahl der Rohzeichen plus eins (null
+bedeutet undefiniert) und Zahl der sichtbaren Zeichen.
+Für die neue Texteingabe bleiben diese Deskriptoren
+erhalten. Zuerst wird der Text im privaten Eingabepuffer
+5900 bis 5931 gesammelt. Danach prüft die CPU die
+ASCII-Zeichen und den gesamten kodierten Platzbedarf.
+Ein eingegebenes Anführungszeichen ist normales
+Textzeichen, muss jedoch beim Speichern verdoppelt
+werden, damit die bereits vorhandenen Literal- und
+Ausgaberoutinen es richtig dekodieren. Erst nach
+vollständiger Prüfung wird der String in den
+unveränderlichen Speicherbereich 5932 bis 6143
+kopiert und der Deskriptor zugewiesen.
+
+```mermaid
+flowchart TD
+    A["Native Tastatur: INPUT A$"] --> B["Puffer 5900–5931, bis 32 ASCII-Zeichen"]
+    B --> C["Prüfe Zeichen und kodierte Länge"]
+    C --> D{"Platz bis 6144?"}
+    D -->|Nein| E["Fehler 6, keine Teilzuweisung"]
+    D -->|Ja| F["Arena 5932–6143, Quotes verdoppeln"]
+    F --> G["Neuer Deskriptor, Cursor erhöhen"]
+    G --> H["Alte Werte / PRINT-Records bleiben unverändert"]
+```
+
+Warum wird der vorherige Text nicht einfach
+überschrieben? In der Anweisung B$=A$ kopiert
+der Interpreter nur den Deskriptor, nicht den
+Inhalt. B$ muss auch dann den alten Text
+bezeichnen, wenn später A$ eine neue Eingabe
+erhält. Ebenso behalten die gepufferten
+PRINT-Records und Ausschnittfunktionen ihre
+ursprünglichen Bezüge. Deshalb wird der
+Arena-Cursor nach jeder erfolgreichen
+Zuweisung weitergeschoben und alter
+Speicher bis zum nächsten BASIC-Programm
+nicht wiederverwendet.
+
+Die physische RAM-Adresskarte bleibt
+unverändert. Während BASIC exklusiv läuft,
+gehört ihm die bereits bestehende Staging-
+Region 4096 bis 6143. Das Stringfeld belegt
+davon 212 Wörter. Bei 32 einzelnen
+Anführungszeichen kostet eine Eingabe wegen
+der Kodierung 64 Wörter; nach drei solchen
+Eingaben sind 192 belegt. Eine vierte
+Eingabe gleichen Umfangs würde die Grenze
+überschreiten, deshalb beendet BASIC sie
+mit Fehler 6 vor jeder Teilzuweisung.
+Eine leere Eingabe kostet null Wörter und
+ist selbst am exklusiven Ende zulässig.
+Ein neuer Programmlauf setzt den Arena-
+Cursor und die Gültigkeit der Variablen
+zurück. Es gibt weder Speicherbereinigung
+noch dynamische Stringverkettung.
+
+Der native INPUT-Zustand bleibt derselbe:
+Die Typmarke 5877 unterscheidet Zahl und
+Text; 5878 zeigt auf das nächste freie
+kodierte Wort. Die Textkonsole gibt nach
+dem Zielbuchstaben bei einer Stringvariable
+zusätzlich das Dollarzeichen aus. Die
+Aufforderung und das Echo erscheinen
+sofort, während gewöhnliche PRINT-Records
+weiterhin nur bei erfolgreichem Abschluss
+freigegeben werden. Der Browser übergibt
+wie bisher die tatsächlichen Tastencodes
+an einen zweiten Gast, wenn man direkt im
+Editor testet; er bildet keine
+Stringdeskriptoren selbst.
+
+Die früheren ASC-, Ausschnitt- und
+Stringvergleichsroutinen erlauben nun
+geprüfte Bezüge auf zwei getrennte
+unveränderliche Bereiche: den ursprünglichen
+Quelltext oder die bereits belegte Arena.
+Ein Bezug auf den dazwischenliegenden
+privaten Speicher ist nicht zulässig. Die
+Spezifikation
+[Spec/atlas_basic_native_string_input_v1.md](../Spec/atlas_basic_native_string_input_v1.md)
+beschreibt die exakten Adressen, Grenzwerte
+und die Testfälle. Der neue ROM-Stand
+verwendet 21.793 gemeinsame Wörter und
+5.589 / 7.053 / 2.886 Wörter auf den drei
+ROM-Seiten. Die BASIC-Seite wächst um
+316 Wörter. Der vorherige SDK18-Stand
+bleibt exakt reproduzierbar.
+
+Der isolierte Funktionslauf mit echten
+Hack-Instruktionen prüfte unter anderem
+unveränderliche Aliase, Anführungszeichen,
+leere Strings am Arena-Ende und
+Kapazitätsfehler ohne Teilzuweisung.
+Die 799 bisherigen synchronen CPU-/Overlay-
+RTL-Programme bestanden erneut. Der
+tatsächliche Browser-Test bestätigt
+Text-INPUT im Konsolenmodus, den direkten
+Editor-Test in TEXT/GUI, die Wiederholung
+zu langer Eingaben sowie den Fehlerfall
+und Abbruch. Die vollständige FPGA-
+Abnahme erfolgt weiterhin separat.
+
+Der fokussierte Test des exakten ROM
+auf der nativen logischen TEXT-Plattform
+(ATO1) bestand 64.356.285 Prüfungen,
+20.344.308 Instruktionsabschlüsse,
+40.921 Seitenwechsel und 766 Interrupts.
+Er überprüfte die unveränderten Zeiger
+der Aliase und der gepufferten Ausgabe,
+leere Eingaben, Abbruch, numerisches
+INPUT und Monitor. Die synthetische
+DDR-Anbindung wurde danach sicher
+gesperrt; dies ist keine physische
+FPGA-Abnahme.

@@ -728,3 +728,9 @@ MMIO. Shell phase10 emits label before SDK16 standard question.
 SDK0.18 MOD uses BASIC-exclusive RAM5876 for the original
 dividend sign; final magnitude remainder remains at RAM4296,
 quotient RAM4297. Internal operator token37; no external MMIO.
+
+SDK0.19 BASIC-exclusive text INPUT scratch 5877 type, 5878
+next arena word, 5879..5886 validation/encoding state. Raw
+32-character buffer5900..5931, immutable encoded arena5932..6143
+(212 words), resets per BASIC run. Native source256..2303 unchanged,
+descriptors remain 5728/5754/5780 arrays. No new physical allocation.

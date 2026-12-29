@@ -76,7 +76,7 @@ class ForCPU(GuardCPU):
         if 4673<=a<4688:return super(GuardCPU,self).write(a,v)
         return super().write(a,v)
 
-def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False,interactive_input=False,input_prompt=False,basic_mod=False):
+def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False,interactive_input=False,input_prompt=False,basic_mod=False,string_input=False):
     from atlas_basic_control_compact import compact_control
     if enabled:from atlas_basic_for import enable_for
     from atlas_basic_division import enable_division
@@ -87,6 +87,7 @@ def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,st
         src=["@BASIC_CONTROL","0;JMP","(RETURN)","@5850","D=M","@RETURN","D;JEQ",
              "@5850","M=0","@1","D=D-A","@BASIC_CONTROL_RESUME","D;JEQ",
              "D=D-1","@BASIC_CONTROL_CANCEL","D;JEQ","@BASIC_CONTROL_PARSE_INPUT","0;JMP"]
+        if string_input:src[-2:]=["D=D-1","@BASIC_CONTROL_PARSE_INPUT","D;JEQ","@BASIC_CONTROL_RESUME_STRING","0;JMP"]
 
     for name in ("native_basic_control.asm","native_basic_condition.asm","native_basic_line.asm","native_basic_expr.asm"):
         code=(ROOT/"Software/os"/name).read_text()
@@ -122,6 +123,10 @@ def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,st
             if not input_prompt:raise ValueError("MOD requires literal INPUT candidate")
             from atlas_basic_mod import enable_mod
             if name=="native_basic_expr.asm":code=enable_mod(code)
+        if string_input:
+            if not basic_mod:raise ValueError("string INPUT requires MOD candidate")
+            from atlas_basic_string_input import enable_string_input_line,enable_string_input_expr,enable_string_input_compare,enable_string_input_control
+            code={"native_basic_control.asm":enable_string_input_control,"native_basic_line.asm":enable_string_input_line,"native_basic_expr.asm":enable_string_input_expr,"native_basic_condition.asm":enable_string_input_compare}.get(name,lambda x:x)(code)
         src+=code.splitlines()
     labels=first_pass(src);sym=labels.copy();rom=[int(w,2) for w in second_pass(src,sym)];assert sym==labels
     return rom,labels

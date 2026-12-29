@@ -1,0 +1,6 @@
+PRINT "Withheld"
+INPUT A$
+INPUT B$
+INPUT C$
+INPUT D$
+EXIT 0

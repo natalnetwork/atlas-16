@@ -2670,3 +2670,15 @@ sectors, 606969 DDR reads/10269 writes. MOD staged results exact,
 zero status8/line2, prior native INPUT/plain/prompt and monitor,
 protected lease revoked; no board claim. Predecessor SDK17 ROM/
 disk/HTML reproduced byte-identically.
+
+SDK0.19 candidate native string INPUT: text/numeric type, 32
+ASCII input, 212 raw-word immutable arena, quote pair encoding,
+aliases/slices and buffered PRINT snapshots. Native isolated
+177180 Hack steps; 799 exact linked regressions/12110908 retires.
+Actual Chromium shell and direct TEXT/GUI, capacity/cancel,
+overlong retry and immutable originals passed.
+Common 21793, pages 5589/7053/2886, free9048.
+SDK0.19 focused exact native TEXT top passed 64356285 checks,
+20344308 retires, 40921 bank switches, 766 IRQs, 37 sectors,
+673269 DDR reads/10269 writes. Source snapshots, empty/cancel,
+numeric INPUT, monitor and revoked lease verified. PC preview.

@@ -881,3 +881,8 @@ SDK0.18: signed truncating remainder MOD with mandatory
 horizontal separators; same precedence as * and /. Reuse
 native divider, preserve zero-divisor transaction semantics.
 PC APP compiler remains separate.
+
+SDK0.19: bounded append-only immutable text INPUT arena rather
+than overwriting variable slots. Preserve aliases/slices and
+transactional PRINT snapshots; explicit capacity6 before mutation,
+reset per run. Distinct source/arena range checks, no GC or host eval.

@@ -14,7 +14,7 @@ class InputCPU(CompareCPU):
         if 5847<=a<=5865:return Hack.write(self,a,v)
         return super().write(a,v)
 
-def run(rom,l):
+def run(rom,l,string_input=False):
     m=InputCPU();steps=0
     def call(pc):
         nonlocal steps
@@ -55,7 +55,7 @@ def run(rom,l):
     suspend(1,2);assert call(l['BASIC_CONTROL_CANCEL'])==[11,0,0,2] and m.ram[5847]==0
     assert m.ram[4251]==0
     assert start('PRINT 42')==[1,0,1,0]
-    for x in ('INPUT','INPUT A$','INPUT B(1)','INPUT XY','INPUT A,B','INPUTX A','INPUT A=1','INPUT 1'):
+    for x in ('INPUT','INPUT A$$' if string_input else 'INPUT A$','INPUT B(1)','INPUT XY','INPUT A,B','INPUTX A','INPUT A=1','INPUT 1'):
         assert start('PRINT 8\n'+x)==[2,0,0,2],(x,m.ram[4482:4486])
     assert start('IF 0 THEN\nINPUT A\nENDIF\nEXIT 7')==[1,7,0,0]
     assert start('INPUT A\nPRINT 1',1)==[12,0,0,0]

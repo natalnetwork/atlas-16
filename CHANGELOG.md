@@ -1030,3 +1030,8 @@ PROMPT.BAS and PRMERR.BAS; prior SDK16 profile byte-identical.
 
 SDK0.18 opt-in signed MOD, contextual word parser, native remainder
 using existing division, syntax highlighting, MOD.BAS/MODERR.BAS.
+
+SDK0.19 opt-in INPUT A$ and labelled text input, 32-character
+buffer and 212-word immutable arena, quote encoding and alias/
+PRINT snapshots, text and numeric direct editor input.
+STRIN.BAS, SIEMPTY.BAS, SICAP.BAS.

@@ -1204,3 +1204,10 @@ SDK0.18 opt-in native MOD reuses the 16-round restoring division,
 selecting signed remainder instead of quotient. Contextual word
 operator on the existing expression stack, no extra native opcode,
 no extra physical MMIO or host arithmetic.
+
+SDK0.19 opt-in native string INPUT: existing BASIC foreground
+exclusive RAM reused, immutable per-program append-only arena
+5932..6143 with 32-word raw input buffer. Descriptors/alias/PRINT
+snapshots preserved, source/committed arena bounds disjoint.
+Native keyboard and console state19 remains cooperative;
+no dynamic host evaluator, new MMIO or physical DDR writes.

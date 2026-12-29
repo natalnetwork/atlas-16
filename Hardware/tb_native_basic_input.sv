@@ -1,6 +1,6 @@
 // Cooperative isolated native BASIC INPUT test caller; no board/peripheral access.
 `timescale 1ns/1ps
-module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter integer MOD_TEST=0);
+module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter integer MOD_TEST=0, parameter integer STRING_INPUT_TEST=0);
   reg clk=0,rst=1;
   wire [14:0] pc;
   wire [15:0] addr,dout;
@@ -17,7 +17,7 @@ module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter intege
     guard=(a>=4096&&a<4276)||(a>=4280&&a<=4301)||(a>=4320&&a<4448)||
       (a>=4450&&a<=4475)||(a>=4480&&a<=4485&&(!wr||a>=4482))||
       (a>=4512&&a<4576)||(a>=4580&&a<=4595)||(a>=4600&&a<=4688&&(!wr||a>=4601))||
-      (a>=4800&&a<=5865)||(PROMPT_TEST&&a>=5869&&a<=5875)||(MOD_TEST&&a==5876)||(a>=2304&&a<2304+7*ram[4602]&&a<4096)||
+      (a>=4800&&a<=5865)||(PROMPT_TEST&&a>=5869&&a<=5875)||(MOD_TEST&&a==5876)||(STRING_INPUT_TEST&&((a>=5877&&a<=5886)||(a>=5900&&a<6144)))||(a>=2304&&a<2304+7*ram[4602]&&a<4096)||
       (!wr&&a>=256&&a<256+n);
   endfunction
   always @(posedge clk)if(!rst)begin
@@ -74,6 +74,14 @@ module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter intege
       if(ram[5858]!==16'(valid)||ram[5849]!==16'(expected))$fatal(1,"decimal %s status %h value %h",value,ram[5858],ram[5849]);
     end
   endtask
+  task resume_string(input string value);
+    integer k;
+    begin
+      for(k=0;k<32;k=k+1)ram[5900+k]=16'hdead;
+      for(k=0;k<value.len()&&k<32;k=k+1)ram[5900+k]=16'(value[k]);
+      ram[5857]=16'(value.len());ram[5850]=4;pulse;steps=steps+1;run;
+    end
+  endtask
   task label_raw(input string expected);
     integer q;
     begin
@@ -100,7 +108,7 @@ module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter intege
     if(ram[4512]!==1||ram[4513]!==2)$fatal(1,"loop output");
     start("PRINT 9\nINPUT B\nEXIT B",40);suspended(1,2);cancel;checkresult(11,0,0,2);
     if(ram[5847]!==0||ram[4251]!==0)$fatal(1,"cancel assignment");
-    start("PRINT 8\nINPUT A$",40);checkresult(2,0,0,2);
+    if(STRING_INPUT_TEST)start("PRINT 8\nINPUT A$$",40);else start("PRINT 8\nINPUT A$",40);checkresult(2,0,0,2);
     start("INPUT A\nPRINT 1",1);suspended(0,1);resume(0);checkresult(7,0,0,2);
     resume(4);checkresult(2,0,0,0);
     start("PRINT 42",40);checkresult(1,0,1,0);
@@ -126,6 +134,22 @@ module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter intege
       start("PRINT 7 MODX",40);checkresult(2,0,0,1);
       start("PRINT 10 mod 3\nPRINT 8/3 MOD 2",40);checkresult(1,0,2,0);
       if(ram[4512]!==1||ram[4513]!==0)$fatal(1,"MOD case/division");
+    end
+    if(STRING_INPUT_TEST)begin
+      start("INPUT \"Name\";A$\nB$=A$\nPRINT A$\nINPUT A$\nPRINT B$\nPRINT A$\nPRINT LEN(A$)\nPRINT ASC(B$)\nC$=MID$(B$,7,4)\nPRINT C$\nIF A$=\"World\" THEN\nPRINT \"OK\"\nENDIF\nEXIT LEN(A$)",60);
+      suspended(0,1);if(ram[5877]!==1||ram[5878]!==5932)$fatal(1,"string type/reset");
+      resume_string("Atlas \"16\"");suspended(0,4);
+      if(ram[5728]!==5932||ram[5729]!==5932||ram[5754]!==13||ram[5780]!==10)$fatal(1,"immutable alias descriptor");
+      resume_string("World");checkresult(1,5,7,0);
+      if(ram[4512]!==5932||ram[4513]!==5932||ram[4514]!==5944||ram[4515]!==5||ram[4516]!==65||ram[5728]!==5944||ram[5729]!==5932||ram[5878]!==5949)$fatal(1,"string assignment/snapshots");
+      start("INPUT A$\nPRINT LEN(A$)\nEXIT 7",40);suspended(0,1);resume_string("");checkresult(1,7,1,0);
+      if(ram[4512]!==0||ram[5878]!==5932)$fatal(1,"empty string");
+      start("INPUT A$\nPRINT A$\nINPUT A$\nINPUT A$\nINPUT A$\nEXIT 99",40);
+      suspended(0,1);resume_string({32{8'h22}});suspended(0,3);
+      resume_string({32{8'h22}});suspended(0,4);resume_string({32{8'h22}});suspended(0,5);
+      if(ram[5878]!==6124)$fatal(1,"arena expected bound");
+      resume_string({32{8'h22}});checkresult(6,0,0,5);
+      if(ram[5878]!==6124||ram[5728]!==6060||ram[5754]!==65)$fatal(1,"capacity failure mutated descriptor");
     end
     $display("PASS isolated native INPUT actual CPU RTL %0d steps %0d reads %0d writes",steps,reads,writes);
     $finish;

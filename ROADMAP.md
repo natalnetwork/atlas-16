@@ -1221,3 +1221,8 @@ Full physical banked ROM / HPS / board qualification still independent.
 Native BASIC MOD integrated; continue bounded string storage and
 text input or shared language/APP API. Physical HPS/CDC and board
 acceptance remain separate.
+
+Native BASIC string INPUT candidate integrated with bounded
+immutable arena. Continue typed VAL/CHR$ or explicit string
+operations and APP language integration. Dynamic concatenation,
+garbage collection and physical acceptance remain separate.

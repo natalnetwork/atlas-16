@@ -4568,3 +4568,33 @@ transport/GUI integration, Quartus fit and timing remain open.
   pages; system book 297 pages, 115 rendered diagrams, 324
   bookmarks, 544 links; new pages visually inspected, prior
   body preserved. No new SOF/RBF.
+
+### SDK0.19 native text INPUT and immutable arena
+- RED exact SDK18 actual Chromium and isolated native syntax2
+  on INPUT A$. GREEN native 177180 steps, aliases/slices/compare,
+  quotes, empty, exact capacity, prior INPUT 171909 and labels
+  143185 steps; 529 previous cases/6960758 steps. Actual isolated
+  CPU RTL 210163 steps/46385 guarded reads/23403 writes.
+- Linked exact synchronous CPU/overlay 799 regressions,
+  24221816 clocks, 12110908 retires, 2631759 guarded reads/
+  1257815 writes, 7049 index words, 147456 loader checks.
+- Actual Chromium shell and direct TEXT and GUI, overlong
+  retry, quote/alias/slice/comparison and staged PRINT, empty
+  input, capacity error6 and Escape error11, immutable editor/disk.
+  Exact SDK18 ROM/disk/HTML reproduced. New exact image
+  62b1a9414ae441d1791417ec03e28cca3877f5f5020da9e759fa0841a3aadccf,
+  disk d79ee4a1169c1a947858f83ac1b27a2c3420098f65f7e0f3c8aa24ca9be7f60e.
+- Exact focused native logical TEXT top via ATO1: 64356285 checks,
+  20344308 retires, 40921 bank switches, 766 IRQs, 37 sectors,
+  673269 DDR reads/10269 writes. Typed string input, alias/slice/
+  compare and staged output, empty, cancel, numeric INPUT,
+  third-page monitor, drained and revoked lease passed. No
+  physical board test; full prior browser regression also passed.
+- Final SDK0.19 PC ZIP 214 byte-verified members, SHA256
+  89d876e5163bfc102cdee87a9ff8901708f3a693ca37c2dbf6a13d92b0638203.
+  Extracted SHA256SUMS pass. BASIC manual 22 pages; book
+  299 pages, 116 rendered diagrams, 325 bookmarks, 545 links;
+  pages 1–296 unchanged in extracted text; prior final page
+  retained with appended section. New pages visually reviewed.
+  No new SOF/RBF.
+  Extracted HTML actual Chromium string INPUT, TEXT/GUI and immutable disk passed.

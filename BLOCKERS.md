@@ -978,3 +978,7 @@ remain separate; no physical FPGA fit claim.
 SDK0.18 adds signed numeric remainder. String INPUT, dynamic
 string storage/concatenation and native APP compiler not yet
 implemented; no physical FPGA fit claim.
+
+SDK0.19 adds bounded text INPUT in PC candidate, no string
+concatenation, GC, string arrays or native APP compiler.
+Physical ROM/HPS fit remains separate.

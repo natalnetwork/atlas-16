@@ -14,7 +14,7 @@ class PromptCPU(InputCPU):
         if 5869<=a<=5875:return Hack.write(self,a,v)
         return super().write(a,v)
 
-def run(rom,l):
+def run(rom,l,string_input=False):
     m=PromptCPU();steps=0
     def call(pc):
         nonlocal steps
@@ -54,7 +54,7 @@ def run(rom,l):
     start('INPUT "'+'""'*32+'";A');prompt('"'*32,0,1);assert call(l['BASIC_CONTROL_CANCEL'])==[11,0,0,1]
     start('I=0\nWHILE I<2\nINPUT "Again";A\nI=I+1\nWEND\nEXIT A')
     prompt('Again',0,3);resume(5);prompt('Again',0,3);assert resume(9)==[1,9,0,0]
-    for malformed in ('INPUT "x" A','INPUT "x",A','INPUT "x";A$','INPUT "x";B(1)','INPUT "x";A,B','INPUT "unclosed;A','INPUT "x";','INPUT "x";AA','INPUT "'+'x'*65+'";A','INPUT "a\tb";A','INPUT"x";A'):
+    for malformed in ('INPUT "x" A','INPUT "x",A','INPUT "x";A$$' if string_input else 'INPUT "x";A$','INPUT "x";B(1)','INPUT "x";A,B','INPUT "unclosed;A','INPUT "x";','INPUT "x";AA','INPUT "'+'x'*65+'";A','INPUT "a\tb";A','INPUT"x";A'):
         assert start('PRINT 8\n'+malformed)==[2,0,0,2],(malformed,m.ram[4482:4486])
         assert m.ram[5847]==0
     print("PASS native literal INPUT prompt cases, immutable source/descriptor",steps,"Hack steps",len(rom),"words")

@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Exact banked guest, native 720p display and guarded synthetic DDR, read-only host sector task.
-module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES_TEST=0,COMPARE_TEST=0,INPUT_TEST=0,PROMPT_TEST=0,MOD_TEST=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8,SLICE_DIR=1,SLICE_LBA=0,SLERR_DIR=1,SLERR_LBA=0,CMP_DIR=1,CMP_LBA=0,CMPERR_DIR=1,CMPERR_LBA=0,INPUT_DIR=1,INPUT_LBA=0,INERR_DIR=1,INERR_LBA=0,PROMPT_DIR=1,PROMPT_LBA=0,PRMERR_DIR=1,PRMERR_LBA=0,MOD_DIR=1,MOD_LBA=0,MODERR_DIR=1,MODERR_LBA=0);
+module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES_TEST=0,COMPARE_TEST=0,INPUT_TEST=0,PROMPT_TEST=0,MOD_TEST=0,STRING_INPUT_TEST=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8,SLICE_DIR=1,SLICE_LBA=0,SLERR_DIR=1,SLERR_LBA=0,CMP_DIR=1,CMP_LBA=0,CMPERR_DIR=1,CMPERR_LBA=0,INPUT_DIR=1,INPUT_LBA=0,INERR_DIR=1,INERR_LBA=0,PROMPT_DIR=1,PROMPT_LBA=0,PRMERR_DIR=1,PRMERR_LBA=0,MOD_DIR=1,MOD_LBA=0,MODERR_DIR=1,MODERR_LBA=0,STRIN_DIR=1,STRIN_LBA=0,SIEMPTY_DIR=1,SIEMPTY_LBA=0);
  reg clk=0,pix=0;always #10 clk=~clk;always #6.7340067 pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -316,6 +316,37 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
      $display("native MOD signed remainder / precedence / zero divisor transactional");$fflush();
    end
  endtask
+ task string_input_cases;
+   begin
+     prev=dut.ram_inst.ram[187];base_writes=writes;
+     command("BASIC STRIN.BAS");for(integer i=1;i<=DIR_SECTORS;i=i+1)feed(i,0);
+     feed(STRIN_LBA,0);input_ready(0,1,"Name ? A$: ");
+     ck(dut.ram_inst.ram[5877]===1&&dut.ram_inst.ram[5878]===5932,"native typed string INPUT and clean arena");
+     command("Atlas \"16\"");input_ready(0,4,"? A$: ");
+     ck(dut.ram_inst.ram[5728]===5932&&dut.ram_inst.ram[5729]===5932&&dut.ram_inst.ram[5754]===13&&dut.ram_inst.ram[5780]===10,"first string and alias immutable");
+     command("World");input_finish(1,5,7,0);
+     find_text("Atlas \"16\"");find_text("World");find_text("5");find_text("65");find_text("\"16\"");find_text("OK");find_text("BASIC OK 5");
+     ck(dut.ram_inst.ram[4512]===5932&&dut.ram_inst.ram[4513]===5932&&dut.ram_inst.ram[4514]===5944&&dut.ram_inst.ram[4515]===5&&dut.ram_inst.ram[4516]===65&&dut.ram_inst.ram[4517]===5938,"exact staged string snapshots and slice");
+     ck(dut.ram_inst.ram[5728]===5944&&dut.ram_inst.ram[5729]===5932&&dut.ram_inst.ram[5878]===5949,"immutable arena after streaming");
+     $display("native string INPUT quote/alias/slice/compare snapshot result5");$fflush();
+     prev=dut.ram_inst.ram[187];base_writes=writes;
+     command("BASIC SIEMPTY.BAS");for(integer i=1;i<=DIR_SECTORS;i=i+1)feed(i,0);
+     feed(SIEMPTY_LBA,0);input_ready(0,1,"? A$: ");
+     ck(dut.ram_inst.ram[5878]===5932,"new BASIC resets arena");
+     command("");input_finish(1,7,2,0);
+     ck(dut.ram_inst.ram[4512]===0&&dut.ram_inst.ram[4801]===1&&dut.ram_inst.ram[5878]===5932,"empty string consumes no raw arena");
+     prev=dut.ram_inst.ram[187];base_writes=writes;
+     command("BASIC STRIN.BAS");for(integer i=1;i<=DIR_SECTORS;i=i+1)feed(i,0);
+     feed(STRIN_LBA,0);input_ready(0,1,"Name ? A$: ");
+     key_event(140);input_finish(11,0,0,1);
+     find_text("BASIC ERROR 11 LINE 1");
+     $display("native string INPUT empty and cancellation");$fflush();
+     input_start("INPUT.BAS",INPUT_LBA);command("20");input_ready(1,3,"? B: ");
+     command("22");input_finish(1,42,3,0);
+     find_text("Before");find_text("BASIC OK 42");
+     $display("native numeric INPUT still works in string profile");$fflush();
+   end
+ endtask
  task desktop_and_audio;
    integer sx,sy,index,prev_response,original_draws;
    logic[15:0] word_value;
@@ -396,7 +427,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
     ck(dut.ram_inst.ram[3000]===1&&font_writes==2003,"font validated");
     for(integer i=0;i<2003;i=i+1)ck(model[(213+dut.ram_inst.ram[3001])*4096+i]===disk[FONT_LBA*256+i],"exact independent font bytes");
     phase=2;
-    if(MOD_TEST)begin mod_cases();prompt_cases();end else if(PROMPT_TEST)prompt_cases();else begin
+    if(STRING_INPUT_TEST)string_input_cases();else if(MOD_TEST)begin mod_cases();prompt_cases();end else if(PROMPT_TEST)prompt_cases();else begin
     basic("ARRAY.BAS",ARRAY_DIR,ARRAY_LBA,1,55,9,0);
     find_text("Squares:");find_text("25");find_text("Sum:");find_text("BASIC OK 55");
     basic("STRINGS.BAS",STRING_DIR,STRING_LBA,1,7,4,0);
@@ -423,7 +454,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
     if(GUI_AUDIO_TEST)ck(irq_accepts>0,"actual timer IRQs during graphics and sound");
     @(negedge clk);overlay_hold=1;typed_lease=0;quiesce_request=1;wait(quiescent);#1;ck(!enabled&&overlay_blocked,"drained protected synthetic DDR");
     if(TYPED_LOADER)begin ck(!overlay_ready&&typed_phase==6&&typed_digest==0,"typed lease revoked after guest, no publication");$display("Typed exact guest SHA %h",pinned_digest);end
-    $display("PASS exact SDK%s on actual logical native top %0d checks, %0d retires, %0d bank switches, %0d IRQs, %0d sectors, %0d DDR reads/%0d writes",MOD_TEST?"0.18-focused":PROMPT_TEST?"0.17-focused":INPUT_TEST?"0.16":COMPARE_TEST?"0.15":SLICES_TEST?"0.14":"0.13",checks,retired,bank_entries,irq_accepts,sector_count,reads,writes);$finish;
+    $display("PASS exact SDK%s on actual logical native top %0d checks, %0d retires, %0d bank switches, %0d IRQs, %0d sectors, %0d DDR reads/%0d writes",STRING_INPUT_TEST?"0.19-focused":MOD_TEST?"0.18-focused":PROMPT_TEST?"0.17-focused":INPUT_TEST?"0.16":COMPARE_TEST?"0.15":SLICES_TEST?"0.14":"0.13",checks,retired,bank_entries,irq_accepts,sector_count,reads,writes);$finish;
  end
  initial begin #(GUI_AUDIO_TEST||INPUT_TEST?64'd3600000000:64'd1800000000);$fatal(1,"banked guest timeout PC=%h state=%d sector=%d phase=%d",dut.cpu_pc,dut.ram_inst.ram[155],sector_count,phase);end
 endmodule

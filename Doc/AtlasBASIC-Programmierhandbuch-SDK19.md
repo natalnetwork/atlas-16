@@ -1,0 +1,737 @@
+# Atlas BASIC
+## Programmierhandbuch · App-Dialekt 0.4 und nativer Interpreter
+
+ATLAS 16 / Hack+
+
+Entwicklungsedition zum SDK 0.19 · Dezember 2026
+
+Dieses Handbuch beschreibt den tatsächlich implementierten BASIC-Dialekt für eigene Atlas16-Anwendungen, die neue native Editor-Ausgabe und den nativen Quelltextinterpreter. Es ist ein technischer Nachtrag zum umfangreichen Atlas16-Systembuch, kein Ersatz für dessen PDF.
+
+**Zwei Wege, ein Computer.** Der App-Compiler erstellt ATX3-Programme auf dem PC. Sie nutzen die im Gast-ROM implementierten Bedienelemente in TEXT, GUI oder beiden Modi. Der native BASIC-Befehl interpretiert direkt auf der Hack+-CPU kleine Quelldateien mit Ganzzahlen, Schleifen, Arrays, Textliteralen, unveränderlichen Stringwerten, Zeichenkettenfunktionen, Stringvergleichen und interaktiver numerischer INPUT-Anweisung. Beide Wege sind bewusst beschränkt; sie sind nicht mit vollständigem GFA BASIC gleichzusetzen.
+
+**Abnahmestand:** Der PC-Crosscompiler, die Gast-CPU, die native Widget-Schicht und der PC-Quelltextexport wurden funktional beziehungsweise im CPU-RTL geprüft. Weder der PC-Runtime-Test noch der CPU-RTL-Test ersetzen die Abnahme des vollständigen DE10-Nano-Aufbaus.
+
+<!-- PAGE -->
+## 1. Das erste eigene Programm
+
+Entpacke SDK 0.19 in ein neues Verzeichnis. Öffne Atlas16-Desktop-Runtime-0.25.html im Browser und drücke Start. APPS19.IMG und ATLAS.FNT werden automatisch geladen. **Dieser Stand ist nur für den PC-Emulator. Nicht auf den FPGA flashen.**
+
+**Direkter Einstieg ohne Compiler:** NEW WELT.BAS, im Editor PRINT "Hello World" schreiben, Enter, EXIT 0. Dann auf „BASIC testen“ klicken. Die Ausgabe erscheint unterhalb des Bildschirms, das Dokument bleibt offen. Kapitel 13 erläutert diesen Test.
+
+Für eigene TEXT/GUI/BOTH-Apps verwendest du dagegen den PC-App-Compiler. Gib in der AtlasOS-Konsole NEW MEIN.BAS ein. Bei deaktiviertem Automount zuerst MOUNT und FONT ATLAS.FNT. Der native Editor erkennt die Erweiterung, verwendet die konfigurierten BASIC-Farben und rückt nach DRAW, IF und FOR automatisch ein. Klicke in den Bildschirm, um zu schreiben.
+
+```basic
+APP TEXT
+DRAW TEXT
+  LABEL 0,0,"Hallo Atlas16"
+ENDDRAW
+```
+
+Mit OPEN COUNT.BAS öffnest du eine vorhandene Quelldatei aus dem eingebundenen AtlasFS-Abbild als editierbare Kopie. Die Erweiterung wählt automatisch das Profil. Mit OPEN CALC.BAS erhältst du eine App-Quelle, die du ändern, exportieren und erneut kompilieren kannst. Der Editor ist noch kein natives beschreibbares Dateisystem. Klicke auf „Quelltext exportieren“, um eine PC-Datei atlas-edit.bas herunterzuladen. Der aktuelle Gastpuffer bleibt dabei erhalten. Benenne die heruntergeladene Kopie bei Bedarf in MEIN.BAS um. F1 wechselt die Ansicht, ESC schließt den ungespeicherten Puffer.
+
+Wechsle im Terminal des PCs in das entpackte SDK-Verzeichnis. Die folgende erste Zeile übersetzt den Quelltext in Bytecode; die zweite packt ein neues, lesbares AtlasFS-Abbild. Existierende Ausgabedateien werden nicht überschrieben.
+
+```bash
+python3 sdk/atlas_basic.py --app MEIN.BAS MEIN.ATX3
+python3 sdk/atlasfs.py pack MEIN.IMG MEIN.ATX=MEIN.ATX3
+```
+
+Wähle MEIN.IMG im Browser, drücke Start und gib MOUNT sowie RUN MEIN.ATX ein. Erwartet: „Hallo Atlas16“ an Position 0,0. ESC kehrt zur Konsole zurück. Auf Windows lautet der Python-Befehl gegebenenfalls py -3 statt python3.
+
+**Wichtig:** Das Bild ist nur lesbar. Die neue Datei auf dem PC entsteht ausschließlich durch bewussten Export, Pack-Befehl oder Abbild-Kopie. Zum mitgelieferten Abbild zurück: APPS19 laden.
+
+<!-- PAGE -->
+## 2. Grammatik und Daten
+
+Jedes App-Programm beginnt mit APP TEXT, APP GUI oder APP BOTH. DIM legt persistente Variablen und feste Arrays an. Darauf folgen optionale, eindeutige ON-Blöcke und die erforderlichen DRAW-Blöcke. TEXT-Apps benötigen DRAW TEXT; GUI-Apps DRAW GUI; BOTH benötigt beide.
+
+```text
+program = APP profile, { dim }, { on-section },
+          draw-section, [draw-section];
+profile = TEXT | GUI | BOTH;
+dim = DIM name, ["(", decimal, ")"];
+on-section = ON (START|KEY|ACTION|MODE), block, ENDON;
+draw-section = DRAW (TEXT|GUI), block, ENDDRAW;
+block = { assignment | if | while | for | widget };
+assignment = [LET], name, ["(", expression, ")"],
+             "=", expression;
+```
+
+Schlüsselwörter und Namen sind ASCII und unabhängig von Groß- und Kleinschreibung. Namen beginnen mit einem Buchstaben und sind höchstens 32 Zeichen lang; danach Buchstaben, Ziffern oder Unterstrich. Reservierte Wörter sind keine Variablennamen. Ein Statement pro Zeile. Kommentare beginnen am Zeilenanfang mit REM oder Apostroph. Leerzeilen sind zulässig; keine Zeilennummern oder Inline-Kommentare.
+
+```basic
+DIM X
+DIM A(8)
+X=7
+A(0)=65
+A(1)=66
+```
+
+Alle Variablen und Arrayelemente sind 16-Bit-Wörter, beim START null. Numerische Literale sind 0 bis 65535; vorzeichenbehaftete Darstellung -32768 bis 32767. Zuweisung und Arithmetik arbeiten modulo 65536. Arrays besitzen feste 1 bis 1024 Wörter, die Indizes beginnen bei 0. Jeder Zugriff und jede Pufferlänge wird geprüft. Ein ungültiger Zugriff bricht das Ereignis ab, auch wenn die Adresse zufällig zu einer anderen Variablen gehört.
+
+Zeichenpuffer sind Arrays aus Wortwerten. LABELBUF oder TEXTVIEW lesen daraus eine begrenzte Länge. Stringliterale sind in Anführungszeichen eingeschlossen; doppelte Anführungszeichen werden verdoppelt. Sie enthalten druckbares ASCII, keine variablenlangen Stringobjekte.
+
+<!-- PAGE -->
+## 3. Ausdrücke und Vergleiche
+
+```text
+condition = expression, [("="|"<>"|"<"|"<="|">"|">="),
+                         expression];
+expression = xor-expression, { OR xor-expression };
+xor-expression = and-expression, { XOR and-expression };
+and-expression = sum, { AND sum };
+sum = product, { ("+" | "-"), product };
+product = factor, { ("*" | "/"), factor };
+factor = decimal | scalar | array "(" expression ")" |
+         constant | query "()" | "-" factor |
+         NOT factor | "(" expression ")";
+```
+
+Rangfolge, von hoch nach niedrig: Klammern, unäres Minus und NOT, * und /, + und -, AND, XOR, OR. Gleichrangige Binäroperatoren sind linksassoziativ. Vergleiche stehen in Bedingungen auf oberster Ebene, nicht mitten in der Arithmetik. Die Ordnungsrelation ist vorzeichenbehaftet; Gleichheit vergleicht die Wortwerte. Wahrheit ist null oder ungleich null. TRUE = 65535, FALSE = 0. AND, XOR, OR, NOT sind bitweise, nicht kurzschließend.
+
+```text
+1+12/3*2  = 9
+9/-2      = -4
+20/3/2    = 3
+65535+1  = 0
+-32768/-1 = -32768   (16-Bit-Überlauf)
+```
+
+Die App-Ganzzahldivision schneidet gegen null ab. Der PC-Compiler erzeugt eine gemeinsame 16-Runden-Divisionsroutine in ATX3. Bei null als Divisor bricht das laufende App-Ereignis mit APP_MEMORY ab. Das ist der bestehende kontrollierte VM-Fehler, kein Zugriff außerhalb der App. Der numerische native BASIC-Interpreter hat selbstständig eine entsprechende Division in der ROM; er meldet Fehler 8.
+
+TEXT=1, GUI=2, BOTH=3. START=0, KEY=1, ACTION=2, MODE=3. EVENTKIND(), EVENTVALUE() und DISPLAYMODE() sind abfragbare native OS-Dienste. Sie liefern die Art des Ereignisses, seinen Wert beziehungsweise die Anzeigeart.
+
+<!-- PAGE -->
+## 4. Kontrollfluss
+
+```text
+if = IF condition THEN, block, [ELSE, block], ENDIF;
+while = WHILE condition, block, WEND;
+for = FOR scalar "=" expression TO expression,
+      [STEP expression], block, NEXT scalar;
+```
+
+IF wertet eine Wahrheit oder einen Vergleich aus. WHILE prüft die Bedingung vor jeder Wiederholung. FOR verlangt eine deklarierte skalare Variable; NEXT muss denselben Namen verwenden. Anfang, Endwert und optionaler Schritt werden einmal ausgewertet. Ohne STEP gilt der frühere aufsteigende Schritt 1. Ein expliziter positiver Schritt zählt aufwärts, ein negativer abwärts.
+
+```basic
+DIM I
+DIM S
+FOR I=5 TO 1 STEP -2
+  S=S+I
+NEXT I
+```
+
+S hat anschließend den Wert 9 (5+3+1). I bleibt auf dem letzten tatsächlich erreichten Wert. Eine explizite Schrittweite 0 löst einen kontrollierten APP_MEMORY-Abbruch aus. Ist der Anfang bereits jenseits der Grenze, läuft kein Schleifendurchlauf. Der nächste Wert darf weder die Grenze überspringen noch am vorzeichenbehafteten Rand überlaufen. Änderungen der Schleifenvariable im Körper sind sichtbar, Endwert und Schritt bleiben unverändert.
+
+Seit SDK 0.10 unterstützt auch der native Quelltextinterpreter FOR/TO/STEP und NEXT A. Im nativen Modus sind skalare Variablennamen A bis Z möglich; eine DIM-Deklaration ist für Skalare dort nicht erforderlich. Arrays werden ab SDK 0.13 mit DIM deklariert.
+
+**Übung:** Schreibe eine TEXT-App mit DIM I und DIM S, einem START-Block, der die geraden Zahlen 2 bis 10 addiert, und einem DRAW TEXT mit LABEL 1,1,S. Erwartete Ausgabe: 30. Ändere die Schleife auf FOR I=10 TO 2 STEP -2. Das Ergebnis bleibt 30.
+
+<!-- PAGE -->
+## 5. Ereignisse und die gemeinsame Oberfläche
+
+ON START läuft einmal bei Programmstart. ON KEY reagiert auf die Taste aus EVENTVALUE(). ON ACTION verarbeitet die ID eines zuvor angezeigten GUI-Buttons (nur GUI oder BOTH). ON MODE reagiert auf einen Moduswechsel. Nicht deklarierte Ereignisse verändern den Anwendungszustand nicht. Der passende DRAW-Block läuft nach dem Event. Die native VM übernimmt die Veröffentlichung; kein direktes Schreiben in Framebuffer oder MMIO durch den App-Quelltext.
+
+```basic
+APP BOTH
+DIM N
+ON KEY
+  IF EVENTVALUE()=43 THEN
+    N=N+1
+  ENDIF
+ENDON
+ON ACTION
+  IF EVENTVALUE()=1 THEN
+    N=N+1
+  ENDIF
+ENDON
+DRAW TEXT
+  LABEL 0,0,N
+ENDDRAW
+DRAW GUI
+  BUTTON 12,12,80,30,1,"+"
+  LABEL 12,60,N
+ENDDRAW
+```
+
+Eine App kann in beiden Modi denselben Zähler benutzen. Die Fenster- und Widget-Funktionen sind gemeinsame ROM-Dienste. Das Programm liefert die Daten, Positionen und Aktionen; der native Renderer zeichnet sie. TEXT-Koordinaten verwenden Zellen (106×34); GUI-Koordinaten Pixel (854×480 logischer Framebuffer, auf 1280×720 abgebildet). Der Texteditor nutzt die native 720p-Ausgabe.
+
+Tastenwerte: druckbares ASCII 32–126, Backspace 8, Enter 10; Links 256, Rechts 257, Home 258, End 259, Delete 260, Auf 261, Ab 262. Die Runtime setzt F1 und ESC in die nativen App-Wechsel- und Schließvorgänge um.
+
+<!-- PAGE -->
+## 6. Oberfläche: vollständige Widget-Syntax
+
+Nur innerhalb von DRAW sind UI-Statements erlaubt. LABEL nimmt eine Zeichenkette oder ein vorzeichenbehaftet formatiertes Wort entgegen. LABELU formatiert ein vorzeichenloses Wort. LABELBUF liest ein angegebenes Array und eine erlaubte Länge.
+
+```basic
+LABEL 1,1,"Atlas16"
+LABEL 1,2,-32768
+LABELU 1,3,65535
+LABELBUF 1,4,A,2
+TEXTVIEW 1,5,20,5,A,2,0
+```
+
+TEXTVIEW zeigt entweder ein Literal (x,y,w,h,"Text",Cursor) oder einen Arraypuffer (x,y,w,h,Array,Länge,Cursor). Die Cursorposition ist ein nullbasierter Index und darf auch am Textende liegen. Die native Komponente kann Zeilenumbrüche anzeigen; nur LF (10) und druckbares ASCII sind zulässig.
+
+```basic
+TEXTVIEW 12,60,500,200,"Hallo",3
+BUTTON 12,12,80,30,1,"OK"
+```
+
+BUTTON verwendet x,y,w,h, eine eindeutige Aktions-ID ungleich null und ein Literal. Nur in DRAW GUI. Maximal 32 Widget-Datensätze pro Frame, höchstens eine TEXTVIEW. LABEL und BUTTON-Literal maximal 80 Zeichen, TEXTVIEW maximal 1024. Rechtecke sind halboffen und müssen vollständig in den jeweiligen Ausgabebereich passen.
+
+Der mitgelieferte CALC.BAS zeigt 9 geteilt durch N. Die Startschleife addiert 5+3+1; N beginnt bei 3. Plus erhöht N bis 16, Minus reduziert es bis 1. Die GUI-Tasten und die Tastatur ändern dieselben persistenten Werte. RUN CALC.ATX und F1 genügen für den ersten Test.
+
+<!-- PAGE -->
+## 7. Der native BASIC-Interpreter
+
+Für einfache Programme ohne APP/DRAW gibt es BASIC DATEI.BAS direkt in der AtlasOS-Konsole. Die Gast-ROM liest und prüft die Datei über AtlasFS, legt einen begrenzten Zeilenindex an und interpretiert die Zeichen und Ausdrücke. Kein PC-Crosscompiler beteiligt.
+
+```basic
+A=0
+WHILE A<3
+  PRINT A*2
+  A=A+1
+WEND
+EXIT 7
+```
+
+Dieser Quelltext ergibt 0, 2, 4 und BASIC OK 7. Speichere den Quelltext mit dem Editor-Export (z.B. MINE.BAS), packe ein Abbild und verwende BASIC MINE.BAS:
+
+```bash
+python3 sdk/atlasfs.py pack MINE.IMG MINE.BAS=MINE.BAS
+```
+
+Native Syntax: [LET] A=Ausdruck, PRINT Ausdruck oder PRINT "Text", INPUT A, EXIT Ausdruck; IF Bedingung THEN / ELSE / ENDIF; WHILE Bedingung / WEND; FOR A=Ausdruck TO Ausdruck [STEP Ausdruck] / NEXT A; REM oder Apostroph. A bis Z, Variablen vor Benutzung zuweisen. Zahlen, unäres Minus, Klammern, +, -, *, /; Vergleich =, <>, <, <=, >, >=. Signed 16 Bit. Ab SDK 0.13 kommen DIM, A(Index), A$ und LEN(A$) hinzu (Kapitel 11–12). Der native Interpreter läuft im TEXT-Modus; APP-Syntax bleibt ein PC-Compiler-Merkmal. DIVDEMO.BAS und DIVZERO.BAS demonstrieren Division und atomare Fehlerbehandlung.
+
+Die korrigierte Auspackroutine bewahrt die Quelldaten auch oberhalb von 770 Bytes. BASIC LONG.BAS demonstriert einen 2011-Byte-Quelltext mit den erwarteten Werten 42 und BASIC OK 42.
+
+Grenzen: 2048 ASCII-Zeichen, höchstens 256 Zeilen, 128 Zeichen pro Zeile, 32 offene Blöcke, 2048 erreichte Zeilen, 64 Ausgabeoperationen (Zahl, Textliteral oder Stringvariable). Ein Fehler schließt das Programm mit einer Zeilennummer ab. Status 2 = Syntax/Länge, 3 = Literalenbereich, 4 = undefinierte Variable, 5 = Ausdrucksstack, 6 = Kapazität, 7 = Laufbudget, 8 = Division durch null, 9 = STEP 0, 10 = Array- oder Stringbereich, 11 = INPUT-Abbruch. Der normale Abschluss meldet BASIC OK und den Rückgabewert.
+
+<!-- PAGE -->
+## 8. Was Compiler und ROM garantieren
+
+Der PC-App-Compiler tokenisiert ASCII-Quelltext, prüft Deklarationen und Syntax, generiert statisch die Sprünge sowie ATX3-Instruktionswörter und schreibt eine neue Datei. Er führt den eingelesenen Quelltext nicht als Python aus. Ein Loader prüft das vollständige App-Format; die CPU emuliert die ATX3-Befehle in der nativen ROM.
+
+```text
+Quelltext -> Lexer -> Parser -> ATX3-Code
+                                      |
+AtlasFS -> geprüfter Loader -> native ROM-VM
+                                      |
+   Zustand (A/B) + Frame (A/B) -> Renderer
+```
+
+Jedes Ereignis arbeitet auf einer noch nicht veröffentlichten Zustands- und Frame-Kopie. Erst ein korrekt beendetes YIELD publiziert beide gemeinsam. Ein Fensterwechsel erhält das Dokument. Fehler (z.B. Arraygrenze, Division durch null oder STEP 0) lassen den letzten gültigen Zustand und Frame erhalten. Eine App kann keine beliebigen Speicheradressen, Arbeitsstation-Dateien oder Geräte-Register adressieren.
+
+App-Grenzen: 16384 ASCII-Quellbytes, 4096 Tokens, 52 skalare Variablen, allgemeine Schachtelung 32, FOR-Schachtelung 4, Ausdrucksschachtelung 48, 2048 Datenwörter einschließlich Literalen und Scratch, 64 Stackwörter, 1018 Bytecode-Instruktionen, Ereignisbudget maximal 32767 ATX3-Instruktionen. Kompilierung stoppt vor der Ausgabe bei Syntax- oder Kapazitätsfehler. Runtime-Fehler brechen das Ereignis ab.
+
+Noch nicht Bestandteil des App-Dialekts: dynamische Strings, Funktionen/Subroutinen, beliebige GOTO-Sprünge, Dateischreib-API, native App-Kompilierung, vollständig native BASIC-APP-Syntax. BASIC App 0.4 ist eine dokumentierte eigene Sprache mit festen Grenzen, kein vollständiger Nachbau von GFA BASIC. OPEN akzeptiert maximal 1024 Bytes pro Dokument, druckbares ASCII, LF oder CRLF (normalisiert zu LF). Einzelnes CR, Tabulator und andere Steuerzeichen werden abgewiesen. Die Ursprungsdatei bleibt unverändert. Der technische Stand ist im Repository und in der SDK-Testcheckliste nachvollziehbar.
+
+<!-- PAGE -->
+## 9. Ein eigenes Programm ohne PC-Compiler speichern
+
+AtlasEdit speichert den Text noch nicht direkt im Gast-Dateisystem. Seit SDK 0.9 kann der Browser aber eine vollständige neue AtlasFS-Abbilddatei erstellen, in der dein neuer Quelltext enthalten ist. Alle anderen Dateien bleiben erhalten. Die ursprüngliche IMG-Datei wird niemals verändert.
+
+1. Starte die Runtime und gib MOUNT sowie FONT ATLAS.FNT ein. Öffne mit NEW MEIN.BAS ein leeres BASIC-Dokument. Gib das folgende kleine Programm ein:
+
+```basic
+A=0
+WHILE A<4
+  PRINT A*3
+  A=A+1
+WEND
+EXIT 9
+```
+
+2. Wenn der Editor nicht mehr mit einer Eingabe beschäftigt ist, trage MEIN.BAS in das Feld Dateiname in der Kopie ein. Klicke auf Abbild-Kopie herunterladen. Der Browser speichert atlas-edited.img. Bei einem bereits vorhandenen Namen bleibt der Download gesperrt, bis du bewusst Vorhandene Textdatei in der Kopie ersetzen auswählst. Die Auswahl wird nach dem Versuch zurückgesetzt.
+
+3. Benenne die heruntergeladene Datei auf dem PC beispielsweise in MEIN.IMG um. Verlasse den Editor, wähle die neue IMG-Datei in der Runtime und starte sie neu. Gib MOUNT und BASIC MEIN.BAS ein. Erwartet: 0, 3, 6, 9; BASIC OK 9. Kein PC-Compiler ist beteiligt. Mit OPEN MEIN.BAS kannst du die neue Version erneut öffnen.
+
+Alternativ erzeugt die Kommandozeile ein neues Abbild aus einer vorhandenen regulären IMG-Datei; die Ausgabe darf nicht existieren:
+
+```bash
+python3 sdk/atlasfs.py copy APPS19.IMG MEIN.IMG MEIN.BAS=MEIN.BAS
+```
+
+Eine ausdrücklich verlangte Ersetzung in der neuen Kopie ist mit --replace möglich. Der Kopiervorgang akzeptiert keine Geräte, Symlinks oder doppelte Dateinamen. Es wird keine SD-Karte, kein vorhandenes Abbild und keine laufende Gastdatei beschrieben. PC-Dateisystem und Browser sichern die Kopie als normale Datei, nicht als direkt beschreibbares Gast-Laufwerk.
+
+<!-- PAGE -->
+## 10. Native FOR-Schleifen und Textausgabe
+
+Ab SDK 0.10 kannst du dieses Programm in AtlasEdit schreiben, als MEIN.BAS in einer Abbild-Kopie speichern und ohne PC-Compiler ausführen:
+
+```basic
+PRINT "HELLO ATLAS16"
+FOR A=1 TO 3
+  PRINT A*2
+NEXT A
+EXIT A
+```
+
+BASIC MEIN.BAS zeigt HELLO ATLAS16, dann 2, 4 und 6, zuletzt BASIC OK 3. FOR setzt A auf den Startwert, wertet Endwert und optionalen STEP danach genau einmal aus. Standard ist +1. Negative Schrittweiten zählen abwärts. Ein nicht erreichbarer Bereich wird übersprungen; ein Überlauf beendet die Schleife vor dem fehlerhaften nächsten Wert. STEP 0 führt zu BASIC ERROR 9. NEXT verlangt denselben Buchstaben wie FOR.
+
+```basic
+FOR A=5 TO 1 STEP -2
+  PRINT A
+NEXT A
+PRINT "Er sagt: ""Hallo!"""
+```
+
+Ausgabe: 5, 3, 1, Er sagt: "Hallo!". Werte sind signed 16-Bit (-32768 bis 32767). Eine gedoppelte Anführung im Literal ergibt ein einzelnes Anführungszeichen. PRINT "" gibt eine leere Zeile aus. ASCII 32 bis 126; kein Tab innerhalb des Literals. Maximal 128 Zeichen je Quellzeile und 64 Ausgabeoperationen, einschließlich Text und leerer Zeilen. Dynamisch erzeugte Zeichenfolgen und TEXT/GUI-APP-Syntax sind im nativen Interpreter noch nicht enthalten; SDK 0.14 unterstützt Stringvariablen und unveränderliche Ausschnitte.
+
+**Was der Prozessor tatsächlich tut:** Vor jeder Ausführung legt der Interpreter strukturierte FOR- und NEXT-Datensätze mit gegenseitigen Sprungzielen an. Der erreichte FOR schreibt Endwert und Schrittweite in den zugehörigen NEXT-Datensatz. Dadurch bleibt z.B. STEP S auch dann unverändert, wenn der Schleifenrumpf S verändert. Beim NEXT gelangen Kandidat und Endwert in einen vorzeichenrichtigen Vergleich; nur ein gültiger Kandidat wird in A gespeichert.
+
+Zahlen und Text werden in einer gemeinsamen 64-Elemente-Ausgabeliste gepuffert. Ein Tag 0 steht für eine Zahl; andere Tags kennzeichnen einen geprüften Bereich im unveränderten Quelltext. Erst ein erfolgreicher Programmabschluss gibt die Liste zur Darstellung an AtlasOS frei. FORZERO.BAS und STRBAD.BAS demonstrieren, dass vor einem Fehler kein gepufferter Text veröffentlicht wird.
+
+SDK 0.11: ROM 32728 Wörter (40 frei), BASIC-Sprachumfang unverändert gegenüber SDK 0.10; AtlasWriter hinzugefügt. Quelltextausführung und gepufferte Ausgabe wurden mit tatsächlichem CPU-RTL geprüft, die Bildschirmdarstellung im funktionalen Gast; die physische Abnahme steht aus. FORDEMO.BAS, LITERAL.BAS und die Fehlerfälle sind im SDK enthalten.
+
+
+<!-- PAGE -->
+## 11. Native Arrays: ein Wert an jeder Adresse
+
+Mit DIM A(6) reservierst du sechs 16-Bit-Wörter, A(0) bis A(5). Das ist dieselbe Größenkonvention wie im App-Compiler, also NICHT der letzte Index. Die native Variante unterstützt 26 unabhängige Arrays A bis Z mit je 1 bis 32 Elementen. DIM akzeptiert einen numerischen Ausdruck und setzt alle Elemente des betreffenden Arrays auf null. Ein erneutes DIM löscht die alten Elemente vollständig. Ein skalares A ist unabhängig von A(0).
+
+```basic
+DIM A(6)
+S=0
+FOR I=0 TO 5
+  A(I)=I*I
+  S=S+A(I)
+NEXT I
+PRINT "Sum:"
+PRINT S
+EXIT S
+```
+
+Erwartet: Sum:, 55, BASIC OK 55. ARRAY.BAS enthält zusätzlich die Ausgabe aller sechs Quadratzahlen. Indizes dürfen Ausdrücke oder andere Arrayzugriffe sein, z.B. A(B(0)+1), solange sie innerhalb des Bereichs liegen. LET A(I)=... ist gleichwertig.
+
+**Fehler:** Ein nicht deklariertes Array meldet 4; negativer Index, Index größer oder gleich der Größe oder DIM außerhalb 1 bis 32 meldet 10. Eine fehlerhafte Zuweisung ändert das Zielelement nicht. ARRERR.BAS demonstriert, dass auch eine vorher gepufferte Ausgabe bei Fehler 10 verworfen wird. Nach jedem Programmstart sind sämtliche Arraydeklarationen ungültig; kein früheres Programm kann Werte weiterbenutzen.
+
+**Übung:** Lege DIM A(4) an, fülle A(0) bis A(3) mit den Zahlen 7, 14, 21 und 28. Berechne die Summe (70) und ändere dann absichtlich den Index auf 4. Prüfe BASIC ERROR 10 mit richtiger Zeilennummer. Nutze anschließend ein zweites Array als Indexliste.
+
+<!-- PAGE -->
+## 12. Zeichenketten und LEN
+
+Eine Zeichenkettenvariable besitzt das Suffix $. A$ und ein numerisches A sind unabhängig. A$ erhält ein Literal, den aktuellen Wert einer anderen Stringvariablen oder einen unveränderlichen Ausschnitt mittels LEFT$, RIGHT$ oder MID$.
+
+```basic
+A$="Atlas16"
+B$=A$
+A$="Hello World"
+PRINT A$
+PRINT B$
+PRINT LEN(A$)
+EXIT LEN(B$)
+```
+
+Erwartet: Hello World, Atlas16, 11, BASIC OK 7. Das Beispiel STRINGS.BAS kombiniert zusätzlich Arrays und LEN. Zuweisung LET A$="Text" ist ebenfalls möglich. Doppelte Anführungszeichen innerhalb eines Literals werden verdoppelt, z.B. A$="Er sagt: ""Hallo!""". LEN zählt die dargestellten Zeichen; die zwei Quell-Anführungszeichen ergeben ein Zeichen. LEN(A$) ist ein numerisches Faktorelement; es geht also auch LEN(A$)*2 und DIM A(LEN(A$)).
+
+**Wie funktioniert die Speicherung?** Im unveränderten Quelltext liegen alle Stringliterale bereits als ASCII. Die ROM hält je Stringvariable nur drei Wörter: Startadresse, Rohzeichenanzahl plus eins (null bedeutet undefiniert) und dargestellte Länge. B$=A$ kopiert die drei Wörter, nicht Buchstaben oder Speicheradressen fremder Geräte. Eine spätere Zuweisung an A$ verändert B$ und bereits gepufferte PRINT-Ergebnisse nicht.
+
+STRERR.BAS zeigt Fehler 4 für eine noch nicht zugewiesene Stringvariable. Leere Strings sind gültig (LEN=0). Anzahl: 26. Nur druckbares ASCII, maximal 128 Zeichen je Quellzeile. Ab SDK 0.19 gibt es String-INPUT mit begrenztem Speicher. Kein Stringverkettungsoperator, kein Stringarray und kein LEN eines Literals in dieser Version. Der App-Compiler verwendet weiterhin statische Literale und Wortpuffer; diese native Stringsyntax ist dort noch nicht verfügbar.
+
+<!-- PAGE -->
+## 13. Direkt aus dem Editor testen
+
+1. Start drücken, NEW WELT.BAS eingeben und in den Bildschirm klicken.
+2. Tippe dieses Programm, ohne APP-Header:
+
+```basic
+PRINT "Hello World"
+EXIT 0
+```
+
+3. Klicke unter dem Atlas-Bildschirm auf **BASIC testen**. Die Ausgabe erscheint darunter. Du musst nichts exportieren oder remounten. Ändere 0 in 42 und teste erneut. Die Text-/Grafikansicht (F1), Cursor und Puffer bleiben unverändert.
+
+Der Emulator verwendet dazu eine zweite isolierte Instanz der echten Hack+-Gast-ROM. Aus dem geprüften Editorpuffer entsteht im Arbeitsspeicher ein minimales gültiges AtlasFS-Abbild nur mit RUN.BAS. Die zweite Instanz führt die nativen Befehle MOUNT und BASIC RUN.BAS aus. Die ausgegebenen Zeichen werden am tatsächlichen nativen Konsoleneintritt mitgelesen. Es ist kein Host-BASIC-Interpreter. Der Test knüpft keine Datei an die Original-IMG, verändert weder den Hauptgast noch das Dateisystem und führt keine externen Aktionen aus.
+
+Du kannst einen längeren Test abbrechen. Die Ausgabe gehört immer zum Moment der gestarteten Kopie; sie ändert sich nicht automatisch, während du am Dokument weiterarbeitest. Der Knopf ist nur beim tatsächlichen BASIC-Editor mit geprüftem, abgeschlossenem Dokumentzustand verfügbar, nicht in Python, C, Jack oder Writer.
+
+Zum dauerhaften Speichern brauchst du weiterhin „Quelltext exportieren“ oder „Abbild-Kopie herunterladen“. Mit BASIC DATEI.BAS in der normalen Konsole läuft das Programm im Hauptgast. Der direkte Testknopf ist ausschließlich eine Bequemlichkeit des PC-Emulators, keine neue physische Schreib- oder Debug-Schnittstelle.
+
+<!-- PAGE -->
+## 14. Grammatik und Grenzen des nativen Dialekts
+
+```text
+statement = [ LET ] target "=" expression
+          | [ LET ] stringvar "=" stringvalue
+          | DIM letter "(" expression ")"
+          | PRINT (expression | stringvalue)
+          | INPUT [ literal ";" ] (letter | stringvar)
+          | EXIT expression | REM ... | ' ...
+target = letter [ "(" expression ")" ]
+stringvar = letter "$"
+stringvalue = literal | stringvar | slice
+slice = LEFT$ "(" stringvar "," expression ")"
+      | RIGHT$ "(" stringvar "," expression ")"
+      | MID$ "(" stringvar "," expression "," expression ")"
+factor = number | target | LEN "(" stringvar ")"
+       | ASC "(" stringvar ")"
+       | "-" factor | "(" expression ")"
+term = factor { ("*" | "/" | " MOD ") factor }
+expression = term { ("+" | "-") term }
+condition = expression [ comparison expression ]
+          | stringoperand comparison stringoperand
+stringoperand = stringvar | literal
+comparison = "=" | "<>" | "<" | "<=" | ">" | ">="
+```
+
+Zusätzlich IF Bedingung THEN / ELSE / ENDIF; WHILE Bedingung / WEND; FOR letter=expression TO expression [STEP expression] / NEXT letter. Die vollständige Blockstruktur wird vor Ausführung geprüft. Es gibt keine Zeilennummern, keine frei adressierbaren Speicherbefehle und keine Inline-Kommentare. Literale 0..65535, unäres Minus; die native Arithmetik verwendet 16-Bit-Wörter; +, - und * laufen modulo 65536, Division rundet gegen null. Vergleiche interpretieren Worte als signed.
+
+2048 Quellzeichen, 256 Zeilen, 128 Zeichen pro Zeile, 32 Blockebenen, 2048 erreichte Zeilen im OS, 64 Ausgaben. Der Editor selbst begrenzt Dokumente auf 1024 ASCII-Zeichen. Die nativen BASIC-Fehlercodes 2 bis 11 sind in Kapitel 7 aufgeführt. Weitere Sprachfunktionen (dynamische Verkettung, eigene Funktionen, native APP-Kompilierung, Dateien und Widget-API) sind bewusst noch nicht als implementiert ausgewiesen.
+
+Die 3-Bank-Variante ist ein neuer Entwicklungsstand. Die ursprüngliche flache Hack+-Hardwarebasis SDK 0.11 bleibt unverändert. Die Sprachtests laufen auf der tatsächlichen synchronen Hack-CPU mit RTL-Overlay, die Benutzeroberfläche im funktionalen Browser-Gast. FPGA-Fit und physische Abnahme sind offen.
+
+
+<!-- PAGE -->
+## 15. Zeichenkettenfunktionen: LEFT$, RIGHT$, MID$, ASC
+
+Das Beispiel SLICE.BAS ist im SDK enthalten. Öffne es mit OPEN SLICE.BAS
+im Texteditor und klicke auf BASIC testen. Alternativ: BASIC SLICE.BAS.
+
+```basic
+A$="Atlas16"
+B$=LEFT$(A$,5)
+PRINT B$
+PRINT RIGHT$(A$,2)
+PRINT MID$(A$,2,3)
+PRINT ASC(B$)
+PRINT LEN(B$)
+A$="a""b""c"
+PRINT MID$(A$,2,3)
+EXIT 65
+```
+
+Erwartet: Atlas, 16, tla, 65, 5, "b" und BASIC OK 65. ASC(A$) liefert
+den ASCII-Wert des ersten dargestellten Zeichens. Auf ein leeres
+A$ ist ASC nicht definiert (Fehler 10).
+
+LEFT$(A$,n) liefert die ersten n, RIGHT$(A$,n) die letzten n Zeichen.
+MID$(A$,start,n) liefert genau n Zeichen ab Position start.
+**Stringpositionen zählen ab 1, Arrayindizes ab 0.**
+Mit n=0 erhält man eine leere Zeichenkette; bei MID$ darf start dafür
+auch LEN(A$)+1 sein. Die Lage und Länge werden strikt geprüft: negativer
+Wert, start=0 oder Bereich über das Ende hinaus ergibt Fehler 10.
+Es erfolgt kein stilles Abschneiden.
+
+Die Anzahl und Position dürfen gewöhnliche numerische Ausdrücke sein:
+MID$(A$, N+1, LEN(A$)-N). Stringargument ist eine bereits zugewiesene
+Variable (kein geschachteltes Stringfunktionsargument, kein Literal).
+Zum Beispiel: B$=MID$(A$,2,1) und danach PRINT ASC(B$).
+
+Im Quelltext wird ein doppeltes Anführungszeichen als einzelnes Zeichen
+dargestellt. Bei A$="a""b""c" ist LEN(A$)=5 und MID$(A$,2,3) ist "b"
+mit den beiden Anführungszeichen. Die Schnitte erfolgen auf dargestellten
+Zeichengrenzen. Sie ändern weder den zugrunde liegenden Text noch zuvor
+zugewiesene Variablen oder gepufferte PRINT-Ergebnisse.
+
+<!-- PAGE -->
+## 16. Fehlerbehandlung und direktes Testen
+
+```basic
+A$="short"
+PRINT "Withheld"
+B$=MID$(A$,0,1)
+```
+
+SLERR.BAS demonstriert den Fehlerfall: BASIC ERROR 10 LINE 3. Der
+vorher gepufferte Text Withheld wird nicht veröffentlicht. Der Interpreter
+prüft die vollständige Syntax und alle Array-/Stringgrenzen; eine
+fehlerhafte Zuweisung ändert den bisherigen Stringwert nicht.
+
+Fehler 2 bezeichnet Syntax und Länge, Fehler 4 eine undefinierte
+Variable, Fehler 8 Division durch null in einem numerischen Ausdruck,
+Fehler 10 einen unzulässigen Array- oder Stringbereich. Fehler werden
+wie bisher mit der Quellzeile angegeben.
+
+Beim direkten Test aus AtlasEdit läuft eine zweite Gast-CPU auf einer
+unveränderlichen Kopie des aktuellen Dokuments. Der native Editor
+hebt ASC, LEFT, RIGHT und MID anhand der BASIC-Setup-Tabelle hervor.
+Das Dollarzeichen ist ein eigener Syntaxbestandteil. Der
+Programmiereditor arbeitet weiterhin im TEXT- und GUI-Modus,
+doch der native BASIC-Quelltextinterpreter besitzt noch keine
+eigene Widget-Syntax; numerisches INPUT ist ab SDK 0.16, Text-INPUT ab SDK 0.19 implementiert. Die PC-App-Kompilierung für ATX3 ist
+ein davon getrennter Sprachweg.
+
+SDK 0.15: 647 tatsächliche synchron ausgeführte RTL-Testprogramme
+und 11.124.961 native Instruktionsabschlüsse einschließlich der
+bisherigen Tests. Im tatsächlichen Chromium wurden die
+Quelltextbefehle in normaler Konsole und aus dem Editor in TEXT
+und GUI, die Syntaxhervorhebung, der atomare Fehler und die
+unveränderten Originaldaten geprüft. Die physische Abnahme
+des neuen bankgeschalteten ROM auf dem FPGA steht noch aus.
+
+
+<!-- PAGE -->
+## 17. Zeichenketten vergleichen: IF und WHILE
+
+Mit SDK 0.15 können IF- und WHILE-Bedingungen auch zwei Zeichenketten
+vergleichen. Erlaubt sind eine bereits gesetzte Stringvariable oder
+ein Literal als Operand. Die Vergleichszeichen sind =, <>, <, <=, >, >=.
+
+```basic
+A$="Atlas"
+B$=LEFT$(A$,5)
+IF A$=B$ THEN
+PRINT "Same"
+ENDIF
+IF A$<"atlas" THEN
+PRINT "Case"
+ENDIF
+```
+
+Der Vergleich ist case-sensitiv und lexikografisch nach den dargestellten
+ASCII-Zeichen, nicht nach der Adresse des Quelltexts. Bei gleicher
+Vorsilbe ist die kürzere Kette kleiner. So ist "" < "A", "A" < "AA",
+"A" < "a" und "a""b" = A$, wenn A$ denselben dargestellten Wert enthält.
+Doppelte Anführungszeichen zählen als ein Zeichen. Die leere Zeichenkette ist ein gültiger Wert.
+
+Auch ein Vergleichszeichen in einem Literal ist normales Textzeichen:
+IF "a>b"<"a?b" THEN vergleicht tatsächlich die beiden Strings.
+WHILE A$<"z" wiederholt den eigenen Block, bis die Bedingung nicht mehr
+gilt. CMP.BAS im SDK kombiniert diese Fälle und liefert Same, Case,
+Quote, Order, Loop und BASIC OK 15.
+
+Ein nacktes IF A$ THEN oder gemischte Typen (A$=1) sind nicht erlaubt
+und ergeben Fehler 2. CMPERR.BAS demonstriert den Fehler in Zeile 3:
+der zuvor gepufferte Text Withheld wird nicht ausgegeben. Ein
+Stringvergleich mit einer undefinierten Stringvariable ergibt Fehler 4.
+Schnittfunktionen zuerst einer Stringvariablen zuweisen;
+verschachtelte Stringausdrücke im Vergleich sind nicht unterstützt.
+
+Die bisherigen numerischen Vergleiche bleiben signed und vollständig
+getrennt. Der Interpreter vergleicht bei Strings Zeichen um Zeichen,
+ohne ihren Speicher zu verändern und ohne einen neuen String-Heap.
+Die tatsächliche CPU-RTL prüfte 647 Programme. Die neue PC-Version
+enthält den Editor-Direkttest in TEXT und GUI; das physische FPGA-ROM
+ist weiterhin nicht freigegeben.
+
+
+<!-- PAGE -->
+## 18. Interaktive Eingabe: INPUT
+
+Mit SDK 0.16 kannst du ein kleines, wirklich interaktives Programm
+direkt auf der nativen Hack+-CPU schreiben. Das mitgelieferte
+INPUT.BAS ist ein einfacher Addierer.
+
+```basic
+PRINT "Before"
+INPUT A
+INPUT B
+PRINT A
+PRINT B
+EXIT A+B
+```
+
+Öffne in der Konsole BASIC INPUT.BAS. Sobald ? A: auf dem
+Bildschirm steht, klicke in den Bildschirm und gib 20 ein,
+Enter. Bei ? B: gib 22 ein. Erwartet: Before, 20, 22,
+BASIC OK 42. Eine ungültige Zahl wie 32768 führt zu einer neuen
+Eingabeaufforderung, ohne den Wert zu übernehmen. Lösche mit
+Rücktaste, bestätige mit Enter. Esc bricht das Programm ab
+(BASIC ERROR 11 LINE 2, wenn beim ersten INPUT abgebrochen).
+
+Alternativ OPEN INPUT.BAS im AtlasEdit, dann BASIC testen.
+Im sichtbaren Eingabefeld unter der Ausgabe werden die Werte
+eingegeben (Enter oder Übernehmen). F1 im Editor wechselt
+TEXT/GUI; dieselbe native BASIC-Anweisung funktioniert in beiden
+Editoransichten. Die Eingabe erfolgt im zweiten Testgast; dein
+Dokument und die Cursorposition bleiben unverändert.
+
+Numerisches INPUT akzeptiert jeweils genau eine Variable A bis Z,
+eine Dezimalzahl von -32768 bis +32767, optional mit Vorzeichen
+und höchstens sechs Zeichen. Kein Ausdruck, keine Leerzeichen,
+keine Arrays. Stringvariablen sind für Text-INPUT separat zulässig (Kapitel 21). Ungültige Eingaben und eine
+zu lange Eingabe werden nicht still abgeschnitten; nach Enter fragt
+das Programm erneut. Die BASIC-Setup-Datei markiert INPUT als
+Schlüsselwort.
+
+Die PRINT-Ausgaben des nativen Interpreters bleiben bis zum
+erfolgreichen Programmende gepuffert. Deshalb erscheint Before
+erst nach beiden Eingaben. Nur die interaktiven Eingabehinweise
+und die eingegebenen Zeichen sind sofort sichtbar. Nach einem
+Fehler, etwa Division durch null in INERR.BAS, erscheinen die
+gepufferten PRINT-Ausgaben nicht. Die schon angezeigte Eingabe kann
+naturgemäß nicht rückgängig gemacht werden.
+
+Der PC-App-Compiler für APP TEXT/GUI/BOTH und ATX3 verwendet
+weiterhin seine getrennte Ereignis- und Widget-Syntax. Der neue
+INPUT-Befehl ist Bestandteil des nativen Quelltextinterpreters.
+
+Abnahme SDK 0.16: 277 native Dezimaltests, 647 RTL-
+Regressionsprogramme und 82.435.934 Prüfungen am vollständigen
+logischen TEXT-Top. Schnelle Tasteneingabe wurde im echten
+Chromium geprüft. Kein neuer FPGA-Programmierstand.
+
+
+<!-- PAGE -->
+## 19. Eigene Eingabeaufforderungen
+
+Seit SDK 0.17 kannst du vor der Zahleneingabe einen kurzen eigenen
+Text angeben, ohne den PRINT-Puffer vorzeitig veröffentlichen zu
+müssen. Das ist besonders nützlich für kleine Rechenprogramme.
+Das Semikolon trennt den Text von der numerischen Zielvariable.
+
+```basic
+INPUT "First value";A
+INPUT "Second value";B
+PRINT A+B
+EXIT A+B
+```
+
+Im Beispiel erscheint First value ? A: und nach der ersten
+gültigen Zahl Second value ? B:. Nach 20 und 22 zeigt das Programm
+42 mit BASIC OK 42. Eine ungültige Zahl führt erneut zur
+vollständigen Eingabeaufforderung. In der mitgelieferten
+PROMPT.BAS enthält der zweite Text zusätzlich ein doppeltes
+Anführungszeichenpaar. Öffne OPEN PROMPT.BAS und teste direkt
+im Editor (TEXT und GUI), oder führe BASIC PROMPT.BAS in der
+Konsole aus.
+
+Der Eingabetext ist ein Literal aus maximal 64 dargestellten
+ASCII-Zeichen, einschließlich Leerzeichen und gedoppelter
+Anführungszeichen. Nach dem Literal folgt genau ein Semikolon
+und ein einzelner Buchstabe als numerische Variable, ab SDK 0.19 auch als Stringvariable mit $. INPUT A
+und INPUT "";A sind beide erlaubt und benutzen den normalen
+Prompt. Eine fehlende Trennung wie in PRMERR.BAS führt zu
+BASIC ERROR 2 LINE 2, nicht zu einer unsicheren Teilzuweisung.
+
+**Übung: Temperaturumrechnung.** Schreibe einen kleinen
+Umrechner. Der ganzzahlige Ausdruck rundet bei der Division
+gegen null; verwende zunächst kleine Werte, damit kein
+16-Bit-Überlauf bei der Multiplikation auftritt.
+
+```basic
+INPUT "Celsius";C
+F=C*9/5+32
+PRINT F
+EXIT 0
+```
+
+Bei Celsius 20 ist das Ergebnis 68 Fahrenheit. Der Prompt
+ist sofort sichtbar, PRINT bleibt bis zum erfolgreichen Ende
+gepuffert. Verwende weiterhin den PC-App-Compiler, wenn du
+fensterbasierte Anwendungen mit APP TEXT/GUI/BOTH und Widgets
+programmieren möchtest.
+
+Abnahme SDK 0.17: 647 tatsächliche RTL-Regressionsprogramme,
+52.732.741 fokussierte Prüfungen am vollständigen logischen TEXT-Top
+für eigene Prompts und bisherigen INPUT-Befehl. Browser in TEXT/GUI
+geprüft. Kein physischer FPGA-Programmierstand.
+
+
+<!-- PAGE -->
+## 20. Restberechnung mit MOD
+
+SDK 0.18 ergänzt im nativen BASIC den vorzeichenbehafteten
+Rest einer ganzzahligen Division. MOD ist ein Wortoperator,
+bei dem links und rechts ein Leerzeichen oder Tabulator stehen
+muss. Er verwendet die gleiche Priorität wie Multiplikation
+und Division; diese Operatoren werden von links nach rechts
+ausgewertet. Klammern können die Reihenfolge ändern.
+
+```basic
+PRINT 7 MOD 3
+PRINT -7 MOD 3
+PRINT 7 MOD -3
+PRINT 2+10 MOD 4
+PRINT 10 MOD 4*3
+EXIT 42
+```
+
+Das mitgelieferte MOD.BAS gibt 1, -1, 1, 4 und 6 aus, dann
+BASIC OK 42. Öffne OPEN MOD.BAS und klicke BASIC testen,
+oder verwende BASIC MOD.BAS direkt in der Konsole. Der Rest
+hat das Vorzeichen des Dividenden, nicht des Divisors.
+Ein Nullrest ist immer null; -32768 MOD -1 ist ebenfalls null.
+MODERR.BAS zeigt BASIC ERROR 8 LINE 2, da eine Division
+oder Restberechnung mit einem Null-Divisor nicht definiert
+ist. Vorherige PRINT-Ausgaben werden nicht veröffentlicht.
+
+**Übung: Zeitumrechnung.** Für eine nichtnegative Minutenanzahl
+berechnet dieses Programm Stunden und verbleibende Minuten.
+Der native Editor kann es direkt in TEXT und GUI testen.
+
+```basic
+INPUT "Minutes";M
+H=M/60
+R=M MOD 60
+PRINT H
+PRINT R
+EXIT 0
+```
+
+Für 125 Minuten erhältst du 2 Stunden und 5 Minuten. Die native
+CPU benutzt denselben 16-Schritt-Divisionsalgorithmus wie
+für /, gibt aber den Rest zurück. Ein eigener Prozessorbefehl
+oder eine Host-Auswertung ist dafür nicht nötig. MOD gehört
+hier zum nativen Quelltextinterpreter; die PC-App-Syntax ist
+weiterhin ein separater Compiler-Dialekt.
+
+Abnahme SDK 0.18: 799 tatsächliche CPU-/Overlay-RTL-Programme,
+57.899.175 fokussierte Prüfungen am vollständigen logischen TEXT-Top,
+Browser in TEXT und GUI. Kein physischer FPGA-Programmierstand.
+
+
+<!-- PAGE -->
+## 21. Text eingeben mit INPUT A$
+
+Mit SDK 0.19 kann ein natives Programm nicht nur
+Zahlen, sondern auch Texte vom Anwender übernehmen.
+Ein Dollarzeichen hinter dem Variablennamen wählt
+Text-Eingabe. Es gibt wie bisher 26 skalare
+Stringvariablen; A und A$ bleiben getrennt.
+
+```basic
+INPUT "Name";A$
+B$=A$
+INPUT "Second";A$
+PRINT B$
+PRINT A$
+PRINT LEN(A$)
+EXIT 0
+```
+
+Der zuerst eingegebene Text bleibt in B$ erhalten,
+obwohl A$ neu belegt wird. Das Programm akzeptiert
+maximal 32 druckbare ASCII-Zeichen je Eingabe,
+einschließlich Leerzeichen und Anführungszeichen.
+Gib die Anführungszeichen einfach als Text ein:
+der Gast sorgt selbst für die interne Kodierung.
+Enter ohne Text ergibt eine gültige leere Zeichenkette.
+Zu viele Zeichen führen zu einer neuen Aufforderung,
+Rücktaste erlaubt Korrekturen und Esc bricht mit
+Fehler 11 ab.
+
+Öffne OPEN STRIN.BAS und klicke BASIC testen.
+Gib zuerst Atlas "16" ein, dann World. Erwartet:
+Atlas "16" zweimal, World, 5, 65, "16", OK
+und BASIC OK 5. LEN, ASC, MID$ und IF mit Strings
+arbeiten auch auf eingelesenen Werten. Bereits
+gepufferte Ausgaben und String-Aliase bleiben nach
+erneuter Eingabe unverändert. F1 im Editor wechselt
+TEXT/GUI; auch BASIC STRIN.BAS in der Konsole
+verwendet denselben nativen Interpreter.
+
+**Speichergrenze:** Pro Programmlauf stehen 212
+kodierte Zeichenwörter bereit. Jedes Anführungszeichen
+belegt zwei Wörter; andere Zeichen eines. Neue
+Werte werden an die bisherigen angehängt, damit
+Aliase und spätere PRINT-Ausgabe ihre alten Texte
+behalten. Der Speicher wird erst mit dem nächsten
+BASIC-Programm zurückgesetzt. Bei ausgeschöpftem
+Speicher beendet BASIC das Programm mit Fehler 6
+und der Zeilennummer. SICAP.BAS zeigt den Fall mit
+vier Eingaben von je 32 Anführungszeichen: Fehler 6
+in Zeile 5, kein Withheld aus dem PRINT-Puffer.
+SIEMPTY.BAS zeigt einen leeren String.
+
+Dynamische Verkettung mit +, String-Arrays und
+Speicherbereinigung sind noch nicht implementiert.
+Die PC-APP-Syntax für grafische Widgets bleibt
+eine getrennte Compiler-Sprache.
+
+Der exakte SDK19-ROM-Stand bestand in der
+nativen logischen TEXT-Plattform 64.356.285
+Prüfungen mit 20.344.308 Instruktionsabschlüssen.
+Eine physische FPGA-Freigabe steht noch aus.
