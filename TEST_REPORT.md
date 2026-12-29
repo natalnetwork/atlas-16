@@ -4230,3 +4230,15 @@ Banked candidate additionally exercised actual Chromium (not
 only the instruction model harness): same native typed BASIC
 copy/chooser/remount, three compiled guest programs and actual
 Writer PDF/TXT/IMG downloads passed without JS errors or HTTP.
+
+Full existing Tools/test_hack_rtl.py regression rerun after
+overlay candidate (legacy unchanged): exit 0, 76 PASS summaries,
+including 41155 CPU vectors (direct and held), 73769 memory
+decoder checks, two CPU IRQ modes and both full IRQ top profiles,
+video/sound/SDRAM logical paths. Explicit simulator warnings do
+not represent Quartus timing or physical board acceptance.
+Technical PDF rebuilt from the public 712e402 source: 276 pages,
+306 bookmarks, 536 links, 102 vector diagrams, 12 figures, zero
+diagram render errors. All pages rendered; pages 2–271 identical
+at thumbnail scale to prior technical PDF; unchanged original
+preface/danksagung text, six changed/new pages visually reviewed.
