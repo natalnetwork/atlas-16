@@ -3,7 +3,7 @@
 
 **Autor:** Sebastian Schwiebert  
 **Technische Fortschreibung:** ChatGPT, OpenAI  
-**Entwicklungsedition:** SDK 0.32 · Dezember 2026
+**Entwicklungsedition:** SDK 0.32 / Runtime 0.39 · Dezember 2026
 
 Ein Computer, den man nicht nur bedient, sondern selbst programmiert und versteht.
 
@@ -23,6 +23,12 @@ Atlas BASIC ist eine eigene, an klassische strukturierte BASIC-Dialekte erinnern
 Die zugrunde liegende Computerarchitektur verdankt ihre Grundlagen Noam Nisan und Shimon Schocken und ihrem Lehrprojekt Nand2Tetris. Wer tiefer bis zu den Gattern, der CPU, den Bussen und den Peripherie-Schaltungen einsteigen möchte, findet diese im [Atlas16-Systemhandbuch](Atlas16-Lehrbuch.pdf). Das vorliegende Buch ist dagegen ein eigenständiger Band; es setzt dieses Wissen nicht voraus.
 
 **So benutzt du dieses Buch:** Arbeite die Lektionen der Reihe nach durch, bevor du die Sprachreferenz benutzt. Tippe mindestens die ersten Programme selbst ein, ändere jeweils eine Zeile und vergleiche die Ausgabe mit der angegebenen Erwartung. Die Lösungen stehen direkt nach den Aufgaben, damit eine falsche Idee keinen Stillstand verursacht. Historische Quelltexte und Entwicklungsberichte befinden sich am Ende und sind nicht mit der heutigen Sprachreferenz zu verwechseln.
+
+## So liest du die Sprach- und Systemreferenz
+
+Eine Anweisung erledigt eine Aufgabe; eine Funktion liefert einen Wert. PRINT zeigt etwas an, LEN(A$) liefert eine Zahl. Wir unterscheiden in diesem Buch die Aufgabe, die genaue Syntax, Argumente mit Typ und Wertebereich, Ergebnis, Fehlerfälle sowie einen kleinen praktischen Versuch. Bei Systemdiensten erklären wir zusätzlich den Weg vom BASIC-Aufruf über die ROM-Routine bis zum Gerät. Jede Beschreibung nennt das gültige Sprachprofil; Entwürfe zukünftiger Bibliotheken sind keine ausführbaren Befehle.
+
+Dieses Vorgehen orientiert sich an der didaktischen Stärke des GFA-BASIC-3.0-Handbuchs: zunächst selbst programmieren, dann verwandte Befehle gemeinsam untersuchen und schließlich den Aufbau des Betriebssystems kennenlernen. Sprache, Beispiele, Schaltbilder und Schnittstellen von Atlas 16 sind eigenständig.
 
 # Inhaltsverzeichnis
 
@@ -85,6 +91,9 @@ Die zugrunde liegende Computerarchitektur verdankt ihre Grundlagen Noam Nisan un
   - [37. Groß- und Kleinschreibung](#37-groß--und-kleinschreibung)
 - [Teil IV · Vollständige Referenz des App-Profils](#teil-iv--vollständige-referenz-des-app-profils)
   - [Vollständige App-Grammatik und Systemdienste](#vollständige-app-grammatik-und-systemdienste)
+  - [AtlasGEM und AtlasDOS: Aufbau der Systembibliotheken](#atlasgem-und-atlasdos-aufbau-der-systembibliotheken)
+  - [Ein Werkstattprogramm in zwei Darstellungen](#ein-werkstattprogramm-in-zwei-darstellungen)
+  - [Historische Literatur](#historische-literatur)
 - [Teil V · Der Entwicklungsweg und die Implementierung](#teil-v--der-entwicklungsweg-und-die-implementierung)
 - [Stichwortregister](#stichwortregister)
 
@@ -154,7 +163,24 @@ Im nativen Interpreter heißen Zahlenvariablen A bis Z. Sie müssen vor dem erst
 | / | Ganzzahldivision | 7/3 = 2 |
 | MOD | Rest | 7 MOD 3 = 1 |
 
-**Übung:** berechne den Preis für vier Gegenstände zu je 12 Geldeinheiten mit zwei Variablen. **Lösung:** A=4, B=12, PRINT A*B. Das ergibt 48. Verwende für Geld ganzzahlige Cent oder andere kleinste Einheiten; nicht Dezimalbrüche.
+### Werkstattversuch: Preis berechnen
+
+[Quelltext: PREIS.BAS](basic_workshops/PREIS.BAS)
+
+Lege an der AtlasOS-Eingabeaufforderung eine neue Datei mit NEW PREIS.BAS an. Gib den folgenden Text in AtlasEdit ein und wähle **BASIC testen**.
+
+```basic
+A=4
+B=12
+PRINT A*B
+EXIT 0
+```
+
+Der Atlas gibt 48 aus. A bezeichnet hier die Anzahl, B den Preis einer Einheit. Die dritte Zeile multipliziert beide Zahlen und zeigt das Ergebnis an. In der vierten Zeile geben wir dem aufrufenden Programm den erfolgreichen Abschlusscode 0 zurück. Bildschirmtext und Rückgabewert sind voneinander unabhängig.
+
+Ändere A von 4 auf 5. Erwartetes Ergebnis: 60. Ersetze anschließend in der dritten Zeile das Sternchen durch ein Pluszeichen. Warum erscheint nun 17?
+
+Verwende für Geld ganzzahlige Cent oder andere kleinste Einheiten; nicht Dezimalbrüche.
 
 ## Lektion 3 – Eine Entscheidung treffen
 
@@ -289,6 +315,26 @@ Warum gibt es eine Grenze? Der native Interpreter verwaltet einen begrenzten, pr
 
 **Übung:** Setze A$="42", PRINT VAL(A$) und PRINT VAL(A$)+1. Die Ausgaben sind 42 und 43. Mit B$=STR$(43) kannst du anschließend wieder einen Text erzeugen.
 
+### Zum Nachschlagen: LEN
+
+**Aufgabe:** Länge eines Textes bestimmen.
+
+**Syntax:** LEN(stringname)
+
+**Parameter:** stringname bezeichnet eine Zeichenkettenvariable (String). Die Länge zählt vorhandene Zeichen; eine leere Zeichenkette hat die Länge null.
+
+**Ergebnis:** Eine Ganzzahl. **Profil:** nativer Konsoleninterpreter, SDK 0.32 und Runtime 0.39. Eine nicht zugewiesene Stringvariable führt zu Fehler 4. Die APP-Syntax für LEN ist separat in Teil IV beschrieben.
+
+[Quelltext: LAENGE.BAS](basic_workshops/LAENGE.BAS)
+
+```basic
+A$="Atlas"
+PRINT LEN(A$)
+EXIT 0
+```
+
+Der Interpreter zeigt 5. Das Wort Atlas enthält fünf Zeichen. Ändere die Zuweisung zu A$="": Die Ausgabe soll jetzt 0 sein. Eine beliebige Speicheradresse brauchst du nicht zu berechnen.
+
 ## Lektion 8 – Mit dem Benutzer sprechen
 
 INPUT nimmt eine Eingabe entgegen und speichert sie in einer Variablen. Der Text vor dem Semikolon ist eine Eingabeaufforderung, keine zusätzliche PRINT-Anweisung.
@@ -356,12 +402,21 @@ Eine Datei enthält Daten auf einem Speichermedium. Die Dateiendung .BAS steht f
 | AtlasOS / Runtime | Bedeutung |
 |---|---|
 | DIR | Anzeigen, welche Dateien vorhanden sind |
+| DIR *.BAS | BASIC-Dateien suchen (Runtime 0.39) |
+| DIR W*.* | Namen, die mit W beginnen, suchen (Runtime 0.39) |
+| MORE | Weitere Ergebnisse der aktuellen Suche (Runtime 0.39) |
 | OPEN NAME.BAS | Bestehende Quelle als editierbare Kopie öffnen |
 | NEW NAME.BAS | Neues Dokument im Editor beginnen |
 | BASIC NAME.BAS | Native Konsolenquelle interpretieren |
 | RUN NAME.ATX | Ausführbares Programm starten |
 | RUNGUI NAME.ATX | Ausführbare GUI-App starten |
 | MOUNT | Zugeordnetes AtlasFS-Medium einbinden |
+
+### Systemnaher Versuch: Dateien nach einer Maske suchen
+
+Öffne die Runtime 0.39 (separates DIR-Update für SDK 0.32). Gib DIR *.BAS ein. Das Sternchen steht für beliebig viele Zeichen, das Fragezeichen für genau eines. DIR W*.* zeigt Namen mit W am Anfang, auch ohne Endung. DIR TEST?.BAS findet beispielsweise TEST1.BAS, nicht TEST12.BAS. Die Suche ignoriert Groß-/Kleinschreibung. Eine gültige Maske ohne Treffer ergibt NO MATCHES; ein unzulässiger Pfad oder eine ungültige Maske INVALID MASK. MORE setzt die gefilterte Liste fort; ein neues DIR oder MOUNT beendet die alte Suche.
+
+**Unter der Haube:** Der Shell-Befehl arbeitet mit einer geprüften Liste der Dateien im Gast-RAM. Er liest die Dateinamen, vergleicht sie mit der Maske und merkt sich passende Einträge für die nächste Seite. Die Datei selbst wird weder geöffnet noch beschrieben. Dieses Verfahren ist ein Vorbild für die künftigen AtlasDOS-Suchdienste; es ist noch kein allgemeiner Dateizugriff aus BASIC.
 
 Im SDK 0.32 kannst du deinen Editorpuffer mit **Quelltext exportieren** als PC-Datei sichern; die ausdrücklich erzeugte Abbild-Kopie ist ein neues AtlasFS-Abbild. Das Original bleibt unverändert. Bei einer neuen Datei: Exportiere unter dem Namen WELT.BAS und wähle anschließend die neue .IMG-Datei im Runtime-Startdialog. Mit MOUNT (bei Bedarf), DIR und BASIC WELT.BAS kannst du das gespeicherte Programm wieder laden und ausführen. Das ist noch kein beschreibbarer nativer Dateisystemtreiber; eine automatische Schreiboperation auf SD-Karte ist nicht freigegeben.
 
@@ -466,7 +521,9 @@ Eine Systemfunktion macht eine Information des Computers zugänglich, ohne dass 
 | EVENTVALUE() | Tastencode, Button-ID oder 0 bei START/MODE |
 | DISPLAYMODE() | TEXT=1, GUI=2 |
 
-Sie lesen den vom Betriebssystem bereitgestellten Ereigniskontext. In der App-VM sind dies die SYS-Aufrufe 32, 33 und 34. SYS bedeutet: ein kontrollierter Aufruf an den Systemdienst statt direkter Schreibzugriff auf Geräte. Er liefert ein 16-Bit-Wort zurück.
+**Aufgabe:** Den Auslöser einer App-Aktion eindeutig bestimmen. **Syntax:** EVENTKIND(), EVENTVALUE(), DISPLAYMODE(). **Parameter:** keine. **Ergebnis:** jeweils ein 16-Bit-Wort; die Tabellen zeigen die zulässigen Werte. **Profil:** APP 0.11, SDK 0.32 und Runtime 0.39, nicht der native Konsoleninterpreter. **Fehlervermeidung:** EVENTVALUE() immer im Zusammenhang mit der Ereignisart auswerten. Ein Tastencode 65 ist kein Button mit ID 65.
+
+**Unter der Haube:** Sie lesen den vom Betriebssystem bereitgestellten Ereigniskontext. In der App-VM sind dies die SYS-Aufrufe 32, 33 und 34. SYS bedeutet: ein kontrollierter Aufruf an den Systemdienst statt direkter Schreibzugriff auf Geräte. Er liefert ein 16-Bit-Wort zurück.
 
 [Quelltext: 13-SYSTEM.BAS](basic_examples/13-SYSTEM.BAS)
 
@@ -1966,6 +2023,116 @@ LABELBUF nutzt ein Array und geprüfte Länge. Nur druckbares ASCII,
 LF ist im expliziten TEXTVIEW-Puffer erlaubt. Rechtecke sind
 halbopen; Bereichs- und Zustandsfehler führen zu atomarer Verwerfung.
 
+
+## AtlasGEM und AtlasDOS: Aufbau der Systembibliotheken
+
+### Vom Atari zum Atlas
+
+GFA BASIC auf dem Atari ST verdeutlicht, wie eine Sprache mit dem Betriebssystem zusammenarbeiten kann. GEMDOS vermittelt den Datei- und Konsolenzugriff, VDI zeichnet geräteunabhängig, AES verwaltet Ereignisse, Fenster, Menüs und Dialoge. BIOS und XBIOS sind hardwarenahe Dienste. Diese Trennung macht den Quelltext einer Anwendung unabhängig von zahlreichen Details des angeschlossenen Geräts.
+
+Atlas 16 soll dieselben Aufgaben in einer eigenen, 16-Bit-gerechten Architektur lösen. AtlasGEM bezeichnet die Zusammenarbeit von AtlasAES und AtlasVDI; AtlasDOS ist die Ebene der Datei- und Konsolendienste. AtlasBIOS/HAL vermittelt kontrolliert zwischen ROM und Hardware. Dies ist ein **Entwurf**, keine bereits implementierte Atari-kompatible API. Es werden weder fremde Systemaufrufnummern noch rohe Zeiger übernommen. Die Schnittstellen sind für BASIC, C, Python und Jack vorgesehen, sobald die jeweiligen Bindings überprüft sind.
+
+```mermaid
+flowchart TD
+ B["BASIC / C / Python / Jack"] --> I["Versioniertes AtlasOS-ABI"]
+ I --> A["AtlasAES: Ereignisse und Bedienelemente"]
+ I --> V["AtlasVDI: Zeichenaufträge"]
+ I --> D["AtlasDOS: Dateien und Konsole"]
+ A --> V
+ A --> D
+ V --> H["AtlasBIOS / HAL"]
+ D --> H
+ H --> R["ROM-Treiber: Grafik, Datenträger, Geräte"]
+```
+
+| Bibliotheksgruppe | Heute vorhanden | Weiterer Entwurf |
+|---|---|---|
+| AtlasAES | APP-Ereignisse und ROM-Widgets | Fenster, Menü, Dialoge, Ressourcen |
+| AtlasVDI | ROM-Darstellung von APP-Widgets | Linien, Flächen, Text, Clipping, Blitter |
+| AtlasDOS | MOUNT, DIR mit Masken, OPEN in der Shell | Eigene Datei- und Suchhandles für Apps |
+| AtlasBIOS / HAL | Kontrollierte Systemabfragen | Versionierte Geräte- und Statusdienste |
+
+Die existierenden ATX3-Systemdienste (SYS 32 bis 39) bleiben unverändert. Das ältere ATX2-Profil mit SYS 1 bis 4 ist separat. Eine neue Bibliothek benötigt eine definierte Nummerntabelle, geprüfte Argumente und klar getrennte Fehlerfälle. Es ist nicht erforderlich, dass BASIC-Programme direkt in Framebuffer, Gerätespeicher oder Register schreiben.
+
+### Beispiel eines künftigen AtlasDOS-Dienstes (noch nicht ausführbar)
+
+**Aufgabe:** Dateien anhand einer Maske finden. **Konzeptsyntax:** DOS_FIND_OPEN(mask) liefert Status und Suchhandle; DOS_FIND_NEXT(handle) liefert Status, Name und Dateigröße; DOS_FIND_CLOSE(handle) gibt den Suchzustand frei. Das Handle ist eine vom System vergebene Kennung, keine Speicheradresse. Die Dateigröße wird als zwei 16-Bit-Wörter übertragen, damit auch Werte über 65535 darstellbar sind. Ein fälschbares oder abgelaufenes Handle wird abgewiesen.
+
+**Parameter:** Die Maske verwendet dieselben Regeln wie DIR in Runtime 0.39. Der Name und die Größe stammen ausschließlich aus der geprüften AtlasFS-Liste. AtlasFS v1 ist flach und schreibgeschützt. Unbekannte Datei, ungültige Maske, Ende der Suche und ungültiges Handle sind getrennte Fehler- bzw. Endzustände.
+
+**Versuch ohne neue API:** Suche in der Shell mit DIR *.BAS und blättere bei Bedarf mit MORE. Dieses Verhalten lässt sich bereits beobachten. Die oben beschriebenen Funktionen sind dagegen noch nicht als BASIC-Befehle verfügbar.
+
+Die vollständigen geplanten Verträge und unabhängigen Tests stehen im [Bibliotheksentwurf](../Spec/atlas_os_gem_libraries_design_v1.md).
+
+## Ein Werkstattprogramm in zwei Darstellungen
+
+Stell dir eine Werkstatt mit einem Zählwerk vor, das bereits bearbeitete Teile zählt. Im Textmodus möchtest du die Plus-Taste drücken. In einem Fenster möchtest du auf eine Schaltfläche klicken. In beiden Fällen muss dieselbe Zahl erhöht werden. Es wäre unpraktisch, dafür zwei völlig verschiedene Programme zu pflegen.
+
+[Quelltext: TEILE.BAS](basic_workshops/TEILE.BAS)
+
+```basic
+APP BOTH
+DIM PARTS
+ON START
+  PARTS=0
+ENDON
+ON KEY
+  IF EVENTVALUE()=43 THEN
+    PARTS=PARTS+1
+  ENDIF
+ENDON
+ON ACTION
+  IF EVENTVALUE()=7 THEN
+    PARTS=PARTS+1
+  ENDIF
+ENDON
+DRAW TEXT
+  LABEL 1,1,"Fertige Teile (+)"
+  LABEL 1,3,PARTS
+ENDDRAW
+DRAW GUI
+  LABEL 16,12,"Fertige Teile"
+  BUTTON 16,40,120,32,7,"Teil fertig"
+  LABEL 16,92,PARTS
+ENDDRAW
+```
+
+Öffne TEILE.BAS im AtlasEdit (oder tippe den Quelltext mit NEW TEILE.BAS ein) und wähle **APP testen (TEXT)**. Die Zahl ist 0. Drücke Plus. Sie steigt auf 1. Wechsle mit F1 in die grafische Präsentation und klicke auf „Teil fertig“: Nun sollte 2 angezeigt werden. Kehre mit F1 zurück. Der Zähler bleibt auf 2.
+
+Bei der Konsole löst ein Tastencode das Ereignis aus. Bei der Schaltfläche ist es deren Nummer: Wir haben ihr willkürlich die ID 7 gegeben. Diese beiden Zahlen haben unterschiedliche Bedeutungen. Der Computer muss wissen, aus welcher Quelle eine Zahl stammt.
+
+```mermaid
+flowchart TD
+  T["Plus-Taste: Code 43"] --> K["ON KEY"]
+  M["Schaltfläche: ID 7"] --> A["ON ACTION"]
+  K --> D["Gemeinsame Variable PARTS"]
+  A --> D
+  D --> X["DRAW TEXT: Textzellen"]
+  D --> G["DRAW GUI: Pixelkoordinaten"]
+  X --> R["ROM: geprüfte Darstellung"]
+  G --> R
+```
+
+Die Schaltfläche wird nicht vom BASIC-Programm Pixel für Pixel gezeichnet. Der Quelltext liefert nur die Beschreibung und die gewünschte Aktion. AtlasOS übernimmt das Bedienelement. Wenn die Anzeigegröße oder das Aussehen der Schaltflächen später geändert werden, muss die Anwendung nicht sämtliche Bedienelemente selbst neu programmieren.
+
+### Derselbe Dienst unter der Haube
+
+EVENTVALUE() liefert den Wert des aktuellen Ereignisses. Der APP-Crosscompiler übersetzt die Abfrage in den ATX3-Systemdienst SYS 33. BUTTON wird über SYS 38 umgesetzt. Der ROM-Interpreter prüft Eingaben, insbesondere Rechteckgrenzen und die Zulässigkeit der Aktions-ID. Erst beim erfolgreichen Abschluss des Ereignisses werden sowohl App-Zustand als auch die neue Oberfläche gemeinsam übernommen. Das verhindert, dass eine fehlgeschlagene Berechnung ein halbfertiges Fenster hinterlässt.
+
+```mermaid
+flowchart LR
+  A["BASIC-Quelltext"] --> B["PC/Browser-Crosscompiler"]
+  B --> C["ATX3-Systemdienst"]
+  C --> D["ROM: Argumentprüfung"]
+  D --> E["ROM: Widget / Event"]
+  E --> F["Text- oder Pixelanzeige"]
+```
+
+Nicht die Programmiersprache entscheidet über den elektrischen Aufbau des HDMI-Signals. Das ist Aufgabe der Hardware. BASIC beschreibt die gewünschte Wirkung, das Betriebssystem vermittelt und die Hardware erzeugt das Bild. Ausführliche Einzelheiten zu Speicher, Ereignissen, Pixeltakt und Grafikchip findest du im Systemhandbuch.
+
+## Historische Literatur
+
+Engels, Gottfried P.; Görgens, Markus C.; Ostrowski, Frank: *GFA-BASIC 3.0 Interpreter Handbuch*. GFA Systemtechnik GmbH, 1. Auflage, Mai 1988. Insbesondere Einführung (S. 1-3 bis 1-11), grafische Anwendungsprogrammierung (Kap. 9), VDI (Kap. 10), AES (Kap. 11), GEMDOS (Kap. 12). Das historische Werk dient als technisches und didaktisches Vorbild, nicht als Vorlage für wörtliche Übernahmen.
 
 # Teil V · Der Entwicklungsweg und die Implementierung
 
@@ -4745,6 +4912,7 @@ Wo findest du schnell eine Erklärung? Die Lektionen sind der Einstieg, die numm
 
 | Stichwort | Wo nachschlagen? |
 |---|---|
+| AtlasAES, AtlasVDI, AtlasDOS, AtlasBIOS | [Systembibliotheken](#atlasgem-und-atlasdos-aufbau-der-systembibliotheken) |
 | APP, TEXT, GUI, BOTH, DRAW | [Lektion 11](#lektion-11--was-ist-der-unterschied-zwischen-interpreter-und-compiler), [Lektion 12](#lektion-12--ereignisse-und-die-zwei-präsentationen), [Referenz 2](#2-grammatik-und-daten) |
 | Array, DIM, Index | [Lektion 6](#lektion-6--eine-liste-im-speicher), [Referenz 11](#11-native-arrays-ein-wert-an-jeder-adresse) |
 | ASC, CHR$, ASCII | [Lektion 7](#lektion-7--text-besteht-ebenfalls-aus-daten), [Referenz 15](#15-zeichenkettenfunktionen-left-right-mid-asc), [Referenz 25](#25-ein-zeichen-erzeugen-chrausdruck) |

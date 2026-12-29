@@ -8,6 +8,7 @@ from test_atx3_native_event import Native,assembled as app_assembled,STATUS
 from atlas_app import AppMachine,AppError,TEXT,GUI,START,KEY,ACTION,MODE
 ROOT=Path(__file__).resolve().parents[1]
 BOOK=ROOT/"Doc/basic_examples"
+WORKSHOPS=ROOT/"Doc/basic_workshops"
 sys.path.insert(0,str(ROOT/"Software/sdk"))
 from atlas_basic_app import compile_app
 
@@ -24,11 +25,13 @@ def native_cases():
       ("08-EINGABE.BAS",["42"],42,[20,22]),
       ("09-GRENZE.BAS",["-32768","-2","-1"],0,[]),
       ("10-FEHLER.BAS",[],0,[]),
+      ("PREIS.BAS",["48"],0,[]),
+      ("LAENGE.BAS",["5"],0,[]),
     ]
     steps=0
     def signed(word):return word if word<32768 else word-65536
     for name,expected,ret,inputs in cases:
-        raw=(BOOK/name).read_text().strip()
+        raw=(BOOK/name if (BOOK/name).exists() else WORKSHOPS/name).read_text().strip()
         m=ConcatCPU();words=list(map(ord,raw))
         m.ram[256:2304]=[0xdead]*2048;m.ram[256:256+len(words)]=words
         m.ram[4480:4486]=[l["RETURN"],len(words),0,99,99,99];m.ram[4600]=2048
@@ -59,7 +62,7 @@ def native_cases():
 
 def app_cases():
     rom,labels=app_assembled()
-    files=sorted(BOOK.glob("1[1-5]-*.BAS"));sources=[p.read_text() for p in files]
+    files=sorted(BOOK.glob("1[1-5]-*.BAS"))+[WORKSHOPS/"TEILE.BAS"];sources=[p.read_text() for p in files]
     js=ROOT/'Software/simulator/atlas_basic_app_compiler.js'
     node='const fs=require("fs"),c=require(process.argv[1]);console.log(JSON.stringify(JSON.parse(fs.readFileSync(0,"utf8")).map(s=>Buffer.from(c.compile(s)).toString("hex"))));'
     got=json.loads(subprocess.check_output(['node','-e',node,str(js)],input=json.dumps(sources).encode()))
@@ -78,6 +81,11 @@ def app_cases():
             labels_are("Plus druecken","0");a.key(43);event(KEY,TEXT,43);labels_are("Plus druecken","1")
             a.switch(GUI);event(MODE,GUI,0);labels_are("1");a.action(1);event(ACTION,GUI,1);labels_are("2")
             a.switch(TEXT);event(MODE,TEXT,0);labels_are("Plus druecken","2")
+        elif p.name=="TEILE.BAS":
+            labels_are("Fertige Teile (+)","0");a.key(43);event(KEY,TEXT,43);labels_are("Fertige Teile (+)","1")
+            a.switch(GUI);event(MODE,GUI,0);labels_are("Fertige Teile","1")
+            a.action(7);event(ACTION,GUI,7);labels_are("Fertige Teile","2")
+            a.switch(TEXT);event(MODE,TEXT,0);labels_are("Fertige Teile (+)","2")
         elif p.name.startswith("13"):
             labels_are("0","0","1");a.key(65);event(KEY,TEXT,65);labels_are("1","65","1")
             a.switch(GUI);event(MODE,GUI,0);labels_are("3","0","2")
@@ -95,7 +103,7 @@ def app_cases():
 
 if __name__=="__main__":
     text=(BOOK.parent/"AtlasBASIC-Handbuch.md").read_text()
-    for path in BOOK.glob("*.BAS"):
+    for path in [*BOOK.glob("*.BAS"),*WORKSHOPS.glob("*.BAS")]:
         assert f"```basic\n{path.read_text().rstrip()}\n```" in text,("printed example differs",path)
     n,steps=native_cases();a,events,cycles=app_cases()
     from atlas_basic import compile_source

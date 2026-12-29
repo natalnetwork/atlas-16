@@ -1,0 +1,4 @@
+A=4
+B=12
+PRINT A*B
+EXIT 0
