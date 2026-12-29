@@ -8,7 +8,7 @@ for(const marker of ["class AtlasPlusCPU","class AtlasTextCPU","class AtlasDeskt
  const found=scripts.filter(s=>s.includes(marker));assert.equal(found.length,1);vm.runInContext(found[0],ctx);
 }
 const rom=JSON.parse(html.match(/const ROM=(\[[\d,]+\]);/)[1]);
-const editor=process.argv[4]==="editor",sdk07=process.argv[4]==="sdk07";assert.equal(rom.length,sdk07?32723:editor?32626:28282);
+const editor=process.argv[4]==="editor",sdk07=process.argv[4]==="sdk07",sdk08=process.argv[4]==="sdk08";assert.equal(rom.length,sdk08?32623:sdk07?32723:editor?32626:28282);
 const cpu=new ctx.AtlasDesktopRuntime.AtlasDesktopCPU(true);
 cpu.load(rom);const disk=new Uint8Array(fs.readFileSync(process.argv[3]));cpu.setDisk(disk);
 function until(pred,max=18000000){for(let i=0;i<max;i++){cpu.step();if(pred())return;}throw Error("budget pc="+cpu.pc+" state="+cpu.mem[155]+" status="+cpu.mem[188]);}
@@ -35,4 +35,4 @@ const pixels=Buffer.alloc(409920);for(let i=0;i<204960;i++)pixels.writeUInt16BE(
 assert.equal(crypto.createHash("sha256").update(pixels).digest("hex"),"fecf1a97ad40c36e8f337136ea868a2c713ccd1b55e09a381be3acb121c527f6");
 press(140);until(()=>cpu.mem[155]===1&&!cpu.graphics&&!cpu.textPending&&!cpu.mem[13619]);
 assert.equal(cpu.unmodeledReads,0);assert.equal(cpu.unmodeledWrites,0);assert.deepEqual(Array.from(cpu.disk),Array.from(disk));
-console.log("PASS "+(sdk07?"SDK0.7 candidate":editor?"SDK0.6 candidate":"SDK0.5.1")+" exact embedded core, 128-entry directory + MORE after 206-line BASIC, loaded font preserved, ASM/DISASM, own BOTH app GUI/F1/ESC, full static native raster, read-only disk, cycles="+cpu.cycles);
+console.log("PASS "+(sdk08?"SDK0.8 candidate":sdk07?"SDK0.7 candidate":editor?"SDK0.6 candidate":"SDK0.5.1")+" exact embedded core, 128-entry directory + MORE after 206-line BASIC, loaded font preserved, ASM/DISASM, own BOTH app GUI/F1/ESC, full static native raster, read-only disk, cycles="+cpu.cycles);

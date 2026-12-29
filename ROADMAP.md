@@ -1071,3 +1071,9 @@ tests and updated manual, then native write-safe file service or
 more BASIC features. Current SDK0.7 remains previous candidate
 with long packed source defect beyond ~770 bytes; use new candidate
 before relying on long BASIC source. Prior SDK0.5.1 full-top PASS.
+
+SDK0.8: OPEN1 and safe native unpack now integrated, tested exact
+archive, verified PC export of read-only loaded document and long
+BASIC. Prior SDK0.7 replaced. Next prepare safe write-service
+architecture or add BASIC rich language behavior; no unapproved
+physical write operations. Full FPGA acceptance remains open.

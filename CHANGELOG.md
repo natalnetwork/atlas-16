@@ -922,3 +922,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M7-EDIT-OPEN1: verified readonly OPEN with CRLF normalization,
   protected private seed bank, single-use START seed syscall,
   fault gates, and no disk writes. Experimental candidate only.
+
+- SDK0.8: exact native seeded OPEN/editor export and corrected
+  long BASIC unpack; sample source files and revised BASIC PDF.
+  Previous 0.7 remains historical, use 0.8 for long BASIC input.

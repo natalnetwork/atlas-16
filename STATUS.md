@@ -2360,3 +2360,16 @@ Prior compact SDK0.5.1 actual full-top RTL completed:
 69,384,763 checks, two frames, 409,920 cell checks, 1,696 restore
 checks, 24 sectors, 14,611,427 retires, 549 timer IRQs, 15 commits.
 New 32,411-word editor-union test launched, not yet complete.
+
+## 2026-12-29 — SDK0.8 / M7-EDIT-OPEN2
+SDK0.8 runtime 0.14, read-only OPEN and exact seeded-editor
+export integrated, nonoverlapping native BASIC unpack enabled.
+Packaged examples COUNT/CALC/EXAMPLE.PY and LONG.BAS 2011 bytes.
+Exact archive 91 entries; setup bytes rebuilt; actual packaged
+guest OPEN CRLF, edit/close/reopen, maximum-length guard, missing
+file, LONG.BAS, native division, app CALC plus legacy regression
+all passed. Actual UI-script adapter opens COUNT.BAS and exports
+identical committed document in both modes. Actual exported source
+compiles/runs from fresh read-only disk. Updated nine-page German
+manual included; real browser DOM/FPGA qualification still open.
+This supersedes SDK0.7 for long BASIC sources. 32623 ROM words.

@@ -4081,3 +4081,14 @@ two frames/409,920 cells, 1,696 restores, 24 sectors,
 10,779 app reads/5,971 writes, 549 timer IRQs, 14,611,427 retires,
 15 commits. New editor-union comprehensive top regression launched
 (32411-word intermediate candidate), no outcome yet.
+
+SDK0.8 exact archive 91 files/digests, reproducible setup resources,
+9-page illustrated-text manual all rendered pages reviewed. ROM
+32623 words. Actual UI-script adapter: NEW and OPEN COUNT.BAS,
+committed source export TEXT/GUI, stale/close rejection. Actual
+exported source -> packaged app compiler -> new read-only image ->
+guest BASIC and ATX3 (2,489,235 cycles); SDK example guest 16,393,978
+cycles incl 2011-byte BASIC, CRLF OPEN/edit/reopen and missing/oversize
+guards, CALC/DIV tests. Existing editor, BASIC/font/directory/GUI
+regression 18,164,668 cycles; separate custom 128-entry image
+11,126,132 cycles. No actual browser DOM, no physical board.

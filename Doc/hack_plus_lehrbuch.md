@@ -12546,3 +12546,26 @@ im CPU-RTL geprüft. Zwei eigenständig im Gasteditor eingegebene
 Programme wurden in der PC-Runtime exportiert, gepackt bzw.
 kompiliert und wieder im Gast ausgeführt. Die Hardwareabnahme
 bleibt davon getrennt.
+
+### Vorhandene Quelldateien im Editor (SDK 0.8)
+
+Mit OPEN NAME.BAS wird die ausgewählte, über AtlasFS geprüfte Datei
+zunächst als druckbares ASCII-Dokument in einen reservierten
+temporären Speicherbereich geladen. CRLF wird als LF dargestellt.
+Die Profilzuordnung erfolgt aus der Erweiterung; der eigentliche
+Editor erhält beim START über SYS41 einmalig diese Anfangsdaten.
+Ein Fehler beim Lesen, bei der Speicherbankauswahl oder beim
+Rücklesen verhindert die Veröffentlichung des neuen Dokuments.
+Auf dem PC kann es anschließend geändert und exportiert werden.
+Die ursprüngliche AtlasFS-Datei ist weiterhin schreibgeschützt.
+Die betroffene ROM-Variante ist einschließlich der Speicherbank-
+Fehlerfälle im CPU-RTL geprüft, nicht auf dem realen FPGA.
+
+Der native BASIC-Interpreter bekam zudem eine Korrektur seines
+Auspackpuffers. Bei der vorherigen Variante konnten Arbeitsregister
+im RAM die noch gepackten Quelldaten überschreiben. Die korrigierte
+Anordnung legt die Arbeitsregister außerhalb des Eingabebereichs.
+Das im SDK0.8 enthaltene Beispiel LONG.BAS umfasst 2011 Byte und
+liefert 42 und BASIC OK 42. Das aktualisierte
+[Programmierhandbuch](AtlasBASIC-Programmierhandbuch-SDK08.md)
+beschreibt OPEN und die bisherige PC-Exportstrecke.

@@ -883,3 +883,8 @@ M7-EDIT-OPEN1 source bank217 reserved only in experimental map;
 physical hardware acceptance and all guest file writes still
 unqualified. Seeded EDIT.ATX requires opt-in SYS41; subsequent SDK
 must ship matching executable and exact export verifier.
+
+SDK0.8 now contains the tested safe unpack; use it instead of SDK0.7
+for long BASIC sources. Native OPEN is read-only and no physical
+storage write has been performed. Real browser and board remain
+unqualified.

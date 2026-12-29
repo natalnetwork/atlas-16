@@ -39,6 +39,13 @@ function close(){press(140);until(()=>cpu.mem[155]===1&&cpu.mem[188]===69&&!cpu.
   assert.equal(out,"APP TEXT\nDRAW TEXT\n  LABEL 0,0,42\nENDDRAW\n");
   fs.writeFileSync(process.argv[4],out,{flag:"wx"});close();
  }
+ if(process.argv[5]==="open"){
+  send("OPEN COUNT.BAS");until(()=>cpu.mem[155]===14&&!cpu.textPending);update();assert(!btn.disabled);btn.onclick();
+  const out=await downloads[3].blob.text();assert(out.includes("WHILE")&&out.includes("PRINT"));
+  const doc=cpu.page(208+cpu.mem[2806]);assert.equal(out,String.fromCharCode(...doc.slice(64,64+doc[0])));
+  key(141);update();btn.onclick();assert.equal(await downloads[4].blob.text(),out);
+  close();
+ }
 assert.equal(cpu.unmodeledReads,0);assert.equal(cpu.unmodeledWrites,0);
  console.log("PASS exact generated UI export button, download bytes from real guest TEXT/GUI, stale input and closed-app gate");
 })().catch(err=>{console.error(err);process.exitCode=1;});
