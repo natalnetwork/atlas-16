@@ -1309,3 +1309,7 @@ SDK0.32: case-normalized APP input with ASCII UCASE$/LCASE$; previous
 APP/ROM/batch compiler and native widget paths remain intact. Next:
 broader practical application/API support and M10 integration, with
 separate physical qualification.
+
+M10-ROMBANK8-R2: simplified source-generation evidence workflow.
+Next real Standard 25.1 Qsys output with exact log/metadata/HDL
+review; only then platform integration and physical qualification.

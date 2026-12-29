@@ -2861,3 +2861,10 @@ Startup LOOPDEMO/NUMDEMO/JACK and mode changes passed. Full native
 system RTL PASS 87,061,273 checks, 22,077,916 CPU retires, 1,500
 bank switches, 849 IRQs, 34 sectors, 741,885 DDR reads and
 893,525 writes. No new physical access.
+
+M10-ROMBANK8-R2: source-only portable Qsys review kit, now one
+explicit PC-side command for generation and exact snapshot-based
+structural review/evidence ZIP. Synthetic success/failure, preflight,
+mutation, symlink, overwrite and collect-only tests passed. 38-member
+deterministic source ZIP, no programming files. Actual vendor
+generation, AXI/drain, physical fit and board tests still open.

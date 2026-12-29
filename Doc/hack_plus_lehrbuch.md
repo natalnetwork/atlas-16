@@ -15373,3 +15373,36 @@ TEXT-/RGB332-Orakel überein. Der vollständige native System-RTL-Test
 bestand 87.061.273 Prüfungen und 22.077.916 CPU-Instruktionen. Das ROM
 bleibt unverändert. Dies ist keine physische Freigabe und kein
 Unicode- oder nativer BASIC-Interpreter-Zusatz.
+
+#### Vom Qsys-Quellprofil zur prüfbaren Generierung
+
+Für die endgültige ROM-Bankumschaltung ist die geprüfte Quellstruktur
+noch nicht mit einer tatsächlich generierten Platform-Designer-
+Schaltung gleichzusetzen. Das separate M10-Quellpaket R2 enthält
+deshalb einen PC-seitigen Prüflauf. Nach dem Entpacken kann
+`python3 RUN-QSYS.py --generate` die Profilquellen anhand ihrer
+SHA256-Werte prüfen, den installierten Qsys-Generator starten und
+die erzeugten Artefakte untersuchen. Ohne diesen expliziten Schalter
+findet lediglich eine Vorprüfung statt. Mit `--collect-only` werden
+bereits erzeugte Ausgaben gesammelt, ohne sie zu überschreiben.
+
+```mermaid
+flowchart TD
+ A["M10-Quellprofil / SHA256"] --> B["Qsys-Generierung, nur PC"]
+ B --> C["Exakte Kopie von SOPCINFO + HDL + Log"]
+ C --> D{"Strukturelle Prüfung bestanden?"}
+ D -->|Ja| E["Review-ZIP: Quellen geprüft"]
+ D -->|Nein| F["Review-ZIP mit Fehlerstatus"]
+ E --> G["Spätere unabhängige Hardware-Abnahme"]
+```
+
+Das Ergebnis-ZIP enthält ausschließlich die zugehörigen
+Generierungsdateien, den Prüfbericht und SHA256-Hashes. Weder ein
+erfolgreicher struktureller Test noch ein synthetischer
+Testgenerator erzeugen eine physische Freigabe. Die tatsächliche
+Vendor-Generierung, AXI-Avalon-Abschlusssemantik, Drain-Verhalten,
+Pin-/CDC-/TimeQuest-Nachweis und der vollständige DE10-Nano-Test
+bleiben eigenständige Schritte. Kein FPGA muss für die reine
+Quellgenerierung angeschlossen sein. Synthetische Erfolgs- und
+Fehlerfälle sowie die unveränderte portable Strukturprüfung
+wurden ausgeführt.

@@ -25,6 +25,16 @@ keine bestätigte physische ATB1-MMIO-Adresse und keinen
 vertrauten Lease-Grant. Der alte DDR-/Pointer-Build bleibt unverändert.
 
 OPTIONALE PRÜFUNG (nur am Linux-PC mit Quartus Lite, kein FPGA nötig)
+KURZWEG: Im entpackten Verzeichnis einfach ausführen:
+    python3 RUN-QSYS.py --generate
+Das Skript prüft die Quell-Hashes, sucht qsys-generate, erstellt die
+HDL und das Ergebnis-ZIP Atlas16-Overlay-Qsys-Evidence.zip (auch bei
+einem Generierungsfehler). ZIP an Dot weitergeben. Bei abweichender
+Installation: --qsys-generate /pfad/zum/qsys-generate. Ohne --generate
+nur Vorprüfung. Mit --collect-only bestehende Ergebnisse sichern,
+ohne Qsys erneut zu starten. Nichts wird programmiert oder geflasht.
+
+MANUELLER ALTERNATIVWEG:
 1. ZIP neu entpacken; im Terminal in Atlas-16-Overlay-HPS-Source wechseln.
    sha256sum -c SHA256SUMS.txt
    set -o pipefail
@@ -59,6 +69,7 @@ def package(output:Path):
         p=ROOT/name;assert p.is_file() and not p.is_symlink()
         files['review-tools/'+name]=p.read_bytes()
     files['START-HIER.txt']=START.encode()
+    files['RUN-QSYS.py']=(ROOT/'Tools/run_overlay_qsys_evidence.py').read_bytes()
     files['atlas_overlay_hps_ingress_v1.md']=(ROOT/'Spec/atlas_overlay_hps_ingress_v1.md').read_bytes()
     files['SHA256SUMS.txt']=''.join(f'{hashlib.sha256(data).hexdigest()}  {name}\n' for name,data in sorted(files.items())).encode()
     output.parent.mkdir(parents=True,exist_ok=True)

@@ -1132,3 +1132,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Case conversion of full strings or literals, alias and capacity safe.
 - Native CASECHK example with one input state and two ROM presentations.
 - Browser/PC compiler parity and actual native event regression.
+
+### M10-ROMBANK8-R2 — one-command source generation review kit
+- Explicit PC-only Qsys runner and hashed, bounded evidence ZIP.
+- Review exact private artifact snapshot, preserve existing outputs.
+- Preflight/collect-only and explicit error evidence; no FPGA access.

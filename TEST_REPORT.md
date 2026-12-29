@@ -5236,3 +5236,16 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   retires, 1,500 bank switches, 849 IRQs, 34 sectors, 741,885 DDR
   reads and 893,525 writes. Real native file-backed CASECHK TEXT
   and GUI frames match the independent oracle; no physical access.
+
+### M10-ROMBANK8-R2 — portable source generation/evidence runner
+- RED runner missing from extracted package. GREEN actual portable
+  script with synthetic generator fixtures and real structural
+  reviewer: preflight no generation, exact argv, positive/negative
+  review, generator exit 17 with result ZIP, source hash mutation
+  before or during generation, symlinked IP and generated output
+  rejection, existing ZIP preserved, collect-only, exact archive hashes.
+- Reviewer runs on exact private source/generated snapshot; result
+  contains only allowlisted profile metadata, synthesis, report/log
+  and hash manifest. No programming file or unrelated local file.
+- Original extracted source-only review regression passed; deterministic
+  source kit 38 members. Actual vendor generation has not occurred.

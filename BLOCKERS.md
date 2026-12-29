@@ -1059,3 +1059,8 @@ M6n2d11b/c independently checked optional tagged gate and C wrapper
 are not authentication or actual authority allocation. Real coherent
 h_clk authority/lifetime source, per-edge trusted provider, external
 wire sink, physical address/CDC/STA and ETH0 remain open.
+
+M10-ROMBANK8-R2 removes the manual evidence-collection friction only.
+The optional PC-only generated result ZIP can be reviewed without
+connecting DE10-Nano. Real Quartus generation/AXI completion/drain/
+reset/board constraints remain unverified, no hardware action allowed.
