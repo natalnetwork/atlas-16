@@ -1,0 +1,5 @@
+FOR I=1 TO 35
+A$=STR$(-32768)
+NEXT I
+PRINT "Withheld"
+A$=STR$(123)

@@ -891,3 +891,7 @@ SDK0.20 VAL deliberately accepts only a scalar string variable,
 signed decimal integer and optional surrounding spaces. Strict
 conversion uses existing native errors, not partial parsing or
 host floating point. Keeps immutable descriptors and old ROM profile.
+
+STR$ uses signed decimal without leading zero, plus or whitespace,
+reuse bounded immutable input arena, no in-place modification of
+published data. Separate STRCAP fixture preserves earlier SDK.

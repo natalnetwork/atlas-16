@@ -1230,3 +1230,7 @@ garbage collection and physical acceptance remain separate.
 SDK0.20 candidate: VAL(A$) native signed decimal parsing verified
 in isolated and synchronous linked RTL and browser; follow with
 bounded string concatenation / STR$, then native app/UI integration.
+
+SDK0.21 candidate: native STR$(numeric expression) signed decimal
+formatting and immutable allocation. Continue native string
+composition / app workflow and integrated hardware qualification.

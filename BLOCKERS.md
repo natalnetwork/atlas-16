@@ -986,3 +986,7 @@ Physical ROM/HPS fit remains separate.
 VAL is a PC/RTL-qualified candidate only; native dynamic string
 concatenation, numeric-to-string conversion, and physical FPGA
 qualification remain open.
+
+SDK0.21 STR$ candidate has bounded per-run immutable allocation;
+general concatenation, string arrays, native APP compiler and
+physical FPGA tests remain open.

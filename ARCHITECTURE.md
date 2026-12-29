@@ -1216,3 +1216,8 @@ SDK0.20 VAL(A$) adds a numeric conversion to the native expression
 parser. A bounded immutable source/arena descriptor is checked,
 then an ALU-only signed decimal scanner accumulates 8x+2x+digit
 with checked limits. No host eval, heap mutation or new hardware.
+
+SDK0.21 STR$ shares numeric expression parsing with slice
+functions and formats signed decimal by bounded repeated
+subtractions in temporary input buffer. Publishes an immutable
+descriptor only after capacity check; no new hardware.

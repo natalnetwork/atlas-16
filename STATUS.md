@@ -2693,3 +2693,13 @@ SDK0.20 exact focused native TEXT top via ATO1 passed 30776062
 checks, 9510808 retires, 3175 bank switches, 332 IRQs, 27 sectors,
 328509 reads/10269 writes. Typed VAL, slice, overflow, monitor
 and lease revocation verified in actual logical RTL.
+
+SDK0.21 candidate native STR$(numeric expression) with signed
+decimal formatting and immutable bounded arena. 131 new native
+functional programs, 788 combined / 9419285 steps, 1058 exact
+linked RTL programs / 14565415 retires. Prior SDK20 exact profile
+reproduced. Page1 7554 words, free8547. Physical board pending.
+SDK0.21 focused exact ATO1 native logical TEXT top passed
+26903996 checks, 8260964 retires, 31 bank switches, 282 IRQs,
+27 sectors, 288729 reads/10269 writes. Native STR success,
+capacity error, monitor and revoked lease. Actual Chromium passed.

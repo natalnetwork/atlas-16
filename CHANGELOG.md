@@ -1039,3 +1039,6 @@ STRIN.BAS, SIEMPTY.BAS, SICAP.BAS.
 SDK0.20 candidate: native VAL(A$), strict 16-bit signed decimal,
 error2 invalid/error3 overflow/error4 undefined, highlight profile
 and test fixtures VAL.BAS, VALERR.BAS.
+
+SDK0.21 candidate native signed STR$ in assignment/PRINT,
+immutable arena allocation, exact capacity and syntax tests.

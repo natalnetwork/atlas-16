@@ -76,7 +76,7 @@ class ForCPU(GuardCPU):
         if 4673<=a<4688:return super(GuardCPU,self).write(a,v)
         return super().write(a,v)
 
-def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False,interactive_input=False,input_prompt=False,basic_mod=False,string_input=False,basic_val=False):
+def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False,interactive_input=False,input_prompt=False,basic_mod=False,string_input=False,basic_val=False,basic_str=False):
     from atlas_basic_control_compact import compact_control
     if enabled:from atlas_basic_for import enable_for
     from atlas_basic_division import enable_division
@@ -131,6 +131,10 @@ def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,st
             if not string_input:raise ValueError("VAL requires string INPUT")
             from atlas_basic_val import enable_val
             if name=="native_basic_expr.asm":code=enable_val(code)
+        if basic_str:
+            if not basic_val:raise ValueError("STR$ requires VAL candidate")
+            from atlas_basic_str import enable_str
+            if name=="native_basic_line.asm":code=enable_str(code)
         src+=code.splitlines()
     labels=first_pass(src);sym=labels.copy();rom=[int(w,2) for w in second_pass(src,sym)];assert sym==labels
     return rom,labels

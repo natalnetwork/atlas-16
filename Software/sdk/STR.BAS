@@ -1,0 +1,9 @@
+A=42
+A$=STR$(A)
+B$=A$
+A$=STR$(-32768)
+PRINT B$
+PRINT A$
+PRINT STR$(VAL(B$)+7)
+PRINT LEN(A$)
+EXIT VAL(B$)

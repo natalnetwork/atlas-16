@@ -14228,3 +14228,74 @@ abschlüssen: 42, -12, Überlauf Fehler 3,
 Monitor und abschließende DDR-Sperre.
 SDK19 bleibt exakt reproduzierbar.
 Keine physische FPGA-Freigabe.
+
+### SDK 0.21: Von der Zahl zur Zeichenkette mit STR$
+
+Der umgekehrte Weg zu VAL ist STR$.
+Er formatiert eine vorzeichenbehaftete
+16-Bit-Zahl als Dezimalzeichenkette:
+kein Pluszeichen, keine führenden Nullen,
+keine Leerzeichen. Der numerische
+Ausdruck kann sich aus Variablen,
+Arrayelementen, VAL, LEN, ASC und
+arithmetischen Operationen zusammensetzen.
+
+```basic
+A=42
+A$=STR$(A)
+B$=A$
+A$=STR$(-32768)
+PRINT B$
+PRINT A$
+PRINT STR$(VAL(B$)+7)
+PRINT LEN(A$)
+EXIT VAL(B$)
+```
+
+Die Ausgabe lautet 42, -32768, 49, 6;
+der Rückgabewert ist 42. Das erste
+Zeichen zeigt bei negativen Zahlen
+das Minuszeichen an. Der alte Wert in
+B$ bleibt auch nach einer erneuten
+Zuweisung an A$ unverändert.
+
+```mermaid
+flowchart TD
+    A["Numerischen Ausdruck auswerten"] --> B["Vorzeichen und Betrag"]
+    B --> C["Divisoren 10000,1000,100,10,1"]
+    C --> D["Ziffer durch wiederholte Subtraktion"]
+    D --> E["ASCII-Ziffer im temporären Puffer"]
+    E --> F{"Gesamtlänge passt in Arena?"}
+    F -->|Nein| G["Fehler 6, keine Teilzuweisung"]
+    F -->|Ja| H["Zeichen unverändert anhängen"]
+    H --> I["Deskriptor zuweisen oder PRINT puffern"]
+```
+
+Für Lernende: Man braucht weder eine
+dezimal arbeitende ALU noch eine
+Fließkommaeinheit. Jeder Stellenwert
+wird durch höchstens neun Subtraktionen
+ermittelt. Die Signbit-Darstellung
+des Betrags 32768 ist beim ersten
+Stellenwert gesondert behandelt.
+Die Umsetzung steht in
+Tools/atlas_basic_str.py. Das
+Zwischenergebnis liegt im exklusiven
+Puffer 5900–5920. Der Speicher
+5932–6143 wird erst verändert, wenn
+die gesamte Zeichenkette hineinpasst.
+Der Fehler 6 beendet den Lauf, ohne
+die alte Zeichenkette umzuschreiben.
+
+131 neue Funktionsprogramme bestanden,
+788 mit früheren Fällen. Die exakte
+CPU-/Overlay-Prüfung bestand 1.058
+Programme mit 14.565.415 Instruktions-
+abschlüssen. Der fokussierte native
+TEXT-Top (ATO1) bestand 26.903.996
+Prüfungen mit 8.260.964 Instruktions-
+abschlüssen; Alias, Überlauf der Arena,
+Monitor und DDR-Sperre wurden geprüft.
+Der Browser bestätigte TEXT/GUI;
+SDK20 bleibt bytegenau reproduzierbar.
+Keine physische FPGA-Freigabe.

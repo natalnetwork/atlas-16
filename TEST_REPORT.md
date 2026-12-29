@@ -4628,3 +4628,36 @@ transport/GUI integration, Quartus fit and timing remain open.
   23-page BASIC manual, 300-page book, 117 diagrams, 326 bookmarks,
   545 links, pages 1–298 extracted text unchanged. New pages
   visually checked. No new SOF/RBF.
+
+### SDK0.21 candidate native STR$
+- RED SDK20 syntax2 on signed STR$; GREEN 131 new native
+  programs/1530679 Hack steps, atomic exact-capacity snapshot.
+  788 combined functional cases/9419285 steps; prior native
+  numeric/string INPUT and prompt and typed VAL passed.
+- Exact linked actual CPU/overlay RTL 1058 programs,
+  29130830 clocks, 14565415 retires, 3170562 guarded reads/
+  1525295 writes, 7049 index words, 147456 load checks.
+  Isolated actual CPU RTL 388015 steps, 87031 reads, 41842 writes.
+  Exact SDK20 ROM/disk/HTML byte identity restored with new
+  capacity fixture STRCAP.BAS distinct from prior STRERR.BAS.
+- Exact ATO1 native logical TEXT top: 26903996 checks, 8260964
+  retirements, 31 bank switches, 282 IRQs, 27 sectors,
+  288729 synthetic DDR reads/10269 writes. Native signed format
+  with immutable aliases/staged output, composed VAL expression,
+  capacity error and previous monitor, protected lease drained.
+  Actual Chromium shell and direct TEXT/GUI tests passed with
+  STR stem highlighted, '$' plain punctuation as existing
+  LEFT$/RIGHT$; editor and disk unchanged.
+- Prior actual Chromium regression: native VAL, string/numeric
+  INPUT, literal prompts/rapid keys/highlighting, MOD, comparisons,
+  slices, editor BASIC test, automount/history/desktop/Writer
+  font menus and PDF all passed. Initial highlight assertion
+  compared to '=' (same palette index), corrected to plain '$';
+  STR stem confirmed configured. Original STRERR fixture retained.
+- Final PC ZIP 228 byte-verified members, SHA256
+  7f2e79a44423724a25522513bf95b0184f8dc20c09285cbc8332339ae17f4b74.
+  Extracted SHA256SUMS pass and extracted HTML actual Chromium
+  STR$ test passed. 24-page BASIC manual, 302-page book,
+  118 diagrams, 327 bookmarks, 545 links, previous 300 pages
+  unchanged in extracted text; new pages visually verified.
+  No new SOF/RBF.

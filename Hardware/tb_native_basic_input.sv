@@ -1,6 +1,6 @@
 // Cooperative isolated native BASIC INPUT test caller; no board/peripheral access.
 `timescale 1ns/1ps
-module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter integer MOD_TEST=0, parameter integer STRING_INPUT_TEST=0, parameter integer VAL_TEST=0);
+module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter integer MOD_TEST=0, parameter integer STRING_INPUT_TEST=0, parameter integer VAL_TEST=0, parameter integer STR_TEST=0);
   reg clk=0,rst=1;
   wire [14:0] pc;
   wire [15:0] addr,dout;
@@ -157,6 +157,14 @@ module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter intege
       if(ram[4512]!==42||ram[4800]!==0||ram[5728]!==5936||ram[5729]!==5932)$fatal(1,"VAL typed alias");
       start("A$=\"32768\"\nPRINT 9\nEXIT VAL(A$)",40);checkresult(3,0,0,3);
       start("A$=\"-32768\"\nEXIT VAL(A$)",40);checkresult(1,32768,0,0);
+    end
+    if(STR_TEST)begin
+      start("A$=STR$(-32768)\nB$=A$\nPRINT A$\nA$=STR$(32767)\nPRINT B$\nPRINT A$\nEXIT VAL(B$)",60);
+      checkresult(1,32768,3,0);
+      if(ram[4512]!==5932||ram[4513]!==5932||ram[4514]!==5938||ram[5728]!==5938||ram[5729]!==5932)$fatal(1,"STR immutable alias");
+      start("FOR I=1 TO 35\nA$=STR$(-32768)\nNEXT I\nB$=STR$(42)\nPRINT B$\nA$=STR$(1)",200);
+      checkresult(6,0,0,6);
+      if(ram[5878]!==6144||ram[5728]!==6136||ram[5729]!==6142)$fatal(1,"STR full arena atomic");
     end
     $display("PASS isolated native INPUT actual CPU RTL %0d steps %0d reads %0d writes",steps,reads,writes);
     $finish;

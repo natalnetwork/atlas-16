@@ -738,3 +738,7 @@ descriptors remain 5728/5754/5780 arrays. No new physical allocation.
 SDK0.20 experimental BASIC VAL scratch 5887..5894: read cursor,
 exclusive end, magnitude, sign, digit-seen, digit, double value,
 raw length/quadruple value. No extra dynamic arena allocation.
+
+SDK0.21 STR$ reuses exclusive input staging 5900..5920 during
+native evaluation, then appends 1..6 words to arena 5932..6143
+only when complete length fits. No extra permanent heap.
