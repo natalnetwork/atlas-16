@@ -5842,3 +5842,44 @@ alternate image, then Demo reload to C05 and CDIV again.
 No guest ROM changes, external requests or JS errors; disk images
 unchanged. C book 14 pages; previous texts identical except page 4,
 visually checked. R2 package 24 members with hashes verified.
+
+### DOS1d3b — linked checked metadata-to-file handoff
+
+- Actual linked SDK32/0.39 parser/overlay against native Hack oracle,
+  storage.asm and independent device MMIO: 33 scenarios, 42 file READ
+  sectors, 4,215,987 instructions, 9,984 staged writes and 9,750
+  protected reads. Exact one-use ticket from matching STEP, owner/token
+  rejection, retained name/index/metadata and protected CRC re-read,
+  no raw ingress, one slot with stale token rejection, empty/large and
+  odd sector boundaries, concurrent query/FILE rejection, deferred
+  unchanged legacy command, matching-owner teardown, corruption,
+  lease loss including final commit, IO/timeout, readback, forced
+  parser/stale bank-busy fail-stop and cold disarm. Seven integrated
+  authorization mutations rejected (owner, token, ticket, record
+  re-read, metadata compare, scheduler defer and teardown).
+- Actual synchronous CPU + transactionally loaded four-page overlay,
+  delayed bank bridge/window, actual sector MMIO/transport; directory
+  sectors fixture-supplied, file sectors through real tokenized HPS
+  port. **24 cases, 134 file calls, 28 file sectors, 6,400 indexed
+  reads, 2,353,533 retires, 4,773,382 checks, 5,382 file stage writes,
+  5,137 WP reads, 247 actual IRQ entry/returns, one actual delayed bank
+  response fail-stop and cold disarm.** Exact matched record read twice,
+  exact stage sector and fetch word address, complete private result
+  before status; no physical media writes or old raw file/status
+  mutation; partial host completion, timeout, lost lease at final
+  output. No actual HPS driver, physical lease, timing or FPGA claim.
+- Candidate SHA256 ec30d866a11a5d1701853f52e3fca1eb39f3ba1f8c1057df3dba1cfea7109f1e,
+  common 24,310/24,576, fourth page 6,314/8,192. Previous DOS1d2
+  exact SHA retained and independent native 20/437-query/8-mutant
+  tests passed; DOS1d3a native 53/9-mutant tests unchanged/pass.
+- Native unarmed temporary SDK32 browser runtime: 27 DIR/MORE, old
+  demos and MODE commands on 84/256 files, 28,258,455 functional
+  cycles; BASIC/editor 25,929,062 and Writer 42,787,790 cycles.
+  Exact offline Chromium boot/mount, prior commands and editor
+  native Hello World and graphical counter passed; guard observed
+  no nonzero private file/ticket/lease/bank activity. SDK and
+  official ROM distributions unchanged, no new emulator package.
+- System book 303 pages, 133 diagrams; all prior 302 page texts
+  identical, new page visually inspected, no Mermaid errors.
+- C05 R2 separate actual browser check OPEN CDIV.C: native editor
+  snapshot equals exact 297-character source in the packaged example.

@@ -1340,3 +1340,12 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Open START-ATLAS-C.html and press Start; no manual disk selection.
 - Alternate image selection and return to embedded demo verified.
 - No changes to guest ROM, compiler, example binaries or original SDK.
+
+### DOS1d3b — verified record-to-file handoff
+
+- One-use private match ticket and fixed checked FILE common/page3
+  call/return; re-read actual protected metadata, never app extent.
+- Existing native sector HAL, legacy FS_STEP deferred during file
+  scan; pending command retained, owner teardown revokes matching file.
+- Real CPU/overlay/bank plus indexed sector transport tests,
+  unarmed SDK32 offline emulator regression, no new release image.

@@ -1544,3 +1544,15 @@ FETCH revalidates owner, token, exact header and lease plus
 only one word. The old file buffer and metadata/status are untouched.
 No public binding or global privilege proof; see
 Spec/atlas_dos_file_data_v1.md.
+
+DOS1d3b binds the bounded file-data reader to the exact prior
+checked STEP. The four-word internal proof records owner, iterator
+token, directory index and valid flag; a fresh query invalidates it.
+OPEN consumes it, re-reads the protected record and independently
+checks retained name/index/metadata/lease before deriving private
+file inputs. A fixed checked common gate switches ROM page3 and
+restores D/selector. During staging, normal FS_STEP defers legacy
+commands and only the existing SECTOR_STEP plus supervisor RESUME
+service the pending operation. Same-owner teardown invalidates the
+file; other owner survives. No actual privilege or scheduler proof.
+See Spec/atlas_dos_file_integration_v1.md.

@@ -13957,3 +13957,46 @@ die öffentliche Schnittstelle ist noch nicht freigegeben.
 ergaben 1.438.397 Prüfungen. Dazu gehören auch ein abgebrochener
 Host-Transfer, ein Zeitüberschreitungsfehler, fehlerhaftes Rücklesen
 und eine während des Lesens verlorene Medien-Lebenszeit.
+
+<h4 id="atlasdos-dateihandle-bindung" style="break-before:page">AtlasDOS: Das Suchergebnis wird zum Datei-Handle</h4>
+
+Ein Dateiname alleine genügt nicht. Zu jedem Treffer gehören der
+Eigentümer der Suche, dessen Suchhandle und der genaue Eintragsindex.
+Der Entwicklungsstand DOS1d3b speichert diese drei Werte in einem
+privaten Vier-Wort-Datensatz. Das vierte Wort zeigt an, ob er gültig
+ist. Die nächste Suche macht diesen Nachweis wieder ungültig.
+
+```mermaid
+flowchart LR
+ A["Treffer"] --> B["Ticket"]
+ B --> C["CRC + Daten"]
+ C --> D["Datei-Handle"]
+```
+
+Der Datei-Öffnungsdienst akzeptiert keine frei mitgeteilte
+Sektoradresse. Er verbraucht den Nachweis, liest den geschützten
+Verzeichniseintrag erneut und vergleicht Größe, Prüfsumme und
+Sektorbereich. Erst dann darf der bestehende Speicherdienst einen
+Sektor lesen. Nach vollständiger Prüfung des Inhalts erhält der
+berechtigte Aufrufer eine eigene Datei-Handle-Nummer. Beim Zugriff
+auf ein einzelnes Wort werden Eigentümer und Datei-Handle geprüft.
+
+| Zustand | Verhalten |
+|---|---|
+| Datei wird gelesen | Der bestehende Sektor-HAL darf weiterarbeiten |
+| Neuer Suchauftrag | BUSY, keine neue Verzeichnissuche |
+| Alter Dateisystembefehl wartet | Erst den laufenden HAL vollständig beenden |
+| Datei geprüft | Nur gültige Wortindizes freigeben |
+| Datei geschlossen / Eigentümer beendet | Datei-Handle ungültig |
+
+Der gemeinsame ROM-Bereich enthält nun 24.310 von 24.576 Wörtern.
+Die vierte ROM-Seite belegt 6.314 von 8.192 Wörtern. Die vollständige
+Einbindung in einen produktiven Scheduler, tatsächliche Zuständigkeit
+für Speicher und Medium sowie der Start auf dem FPGA bleiben
+separate Aufgaben. Der [Vertrag DOS1d3b](../Spec/atlas_dos_file_integration_v1.md)
+stellt noch keine öffentliche OS-Programmierschnittstelle dar.
+
+**Abnahme.** 134 Datei-Aufrufe auf dem tatsächlichen CPU-, ROM- und
+Sektortransport-RTL bestanden. 247 Interrupts wurden vollständig
+zurückgeführt; ein provozierter Fehler am Speicherbus stoppte den
+Rechner vor Veröffentlichung eines Dateiergebnisses.

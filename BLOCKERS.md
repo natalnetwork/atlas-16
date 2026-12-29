@@ -1199,3 +1199,11 @@ private bank ownership. Need actual DOS1d2 record-to-file dispatch,
 scheduler handoff, real ownership/reset/revocation, globally bounded
 allocation and actual FPGA/HPS evidence. No public application
 file-data read or native write API yet.
+
+DOS1d3b linked checked fixture gate and complete file reader passed
+actual CPU/sector transport and unarmed SDK regressions. Real
+owner and immutable-media lifetime provider, reset recovery across
+pending HPS/DDR operations, global scheduler/IRQ/RAM/DDR privilege,
+and actual board acceptance remain open. No application-visible
+FILE SYS or persistent writes. Common ROM only 266 words free:
+review page-banked service dispatch before adding more GUI/OS ABI.

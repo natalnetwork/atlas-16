@@ -1171,3 +1171,12 @@ lease drain existing HAL ownership before rejecting; external bus
 fault stops before publishing. sum16 is not an authenticity proof.
 Trusted supplier, exclusive sector ownership and retained bank
 protection are prerequisites not yet established in production.
+
+DOS1d3b: use one-use matching STEP proof rather than accept raw
+extent/name supplied by an app. Re-read same protected metadata
+record and compare exact previous match. Distinct FILE event and
+result; don't expose physical pointer. During active file scan,
+defer ordinary FS_STEP (preserve command) and reject queries;
+drain actual HAL before revoking on queued legacy command or
+lease loss. Forced parser/stale bank-busy gate fail-stops. Fixture
+supervisor is not yet a productive kernel scheduler or authority.

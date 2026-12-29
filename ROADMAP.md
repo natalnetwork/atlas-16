@@ -1533,3 +1533,13 @@ the file slot on header/lookup/owner teardown/reset. Recheck bound
 RAM and protected data bank candidate globally; keep actual SDK and
 M10 physical provisioning separate. Larger files and persistent writes
 need separately validated streaming/transaction protocols.
+
+DOS1d3b checked match-ticket and file stage linked on private
+SDK32/0.39 candidate; actual CPU/sector transport tests and
+unarmed SDK regression pass. Before public file ABI, prove real
+owner/immutable-media authority, deferred legacy/IRQ/global
+scheduler ownership and reset/DDR boundaries. Need candidate ROM
+budget review (266 common words free) and persistent transaction
+format. Continue shared graphics/application widgets and M11
+bounded arrays/functions independently while physical acceptance
+remains open.

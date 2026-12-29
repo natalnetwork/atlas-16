@@ -3175,3 +3175,14 @@ exact C05 image as its embedded default, rather than APPS32.
 No compiler/guest ROM change; original 84 entries and five C examples
 unchanged. Exact extracted browser boot without a selected file,
 all examples, explicit alternate disk and reset to C05 verified.
+
+DOS1d3b linked metadata-to-file candidate: successful STEP issues a
+one-use owner/token/index ticket; OPEN consumes it and re-reads
+exact protected record before deriving internal extent. Actual
+SDK sector HAL with deferred legacy FS_STEP while file pending;
+owner teardown revokes file and stale tickets, no app raw extent.
+33 native cases / 7 mutants, 24 actual CPU/overlay/sector RTL cases,
+134 file calls, 4,773,382 checks, 247 returned IRQs. SDK32 unarmed
+browser + Node regressions pass. Common 24,310/24,576, page3
+6,314/8,192. System book 303 pages. No public SYS, actual privileged
+scheduler/lease or physical release.

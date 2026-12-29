@@ -949,3 +949,11 @@ owned sector buffer RAM3840..4095; does not write legacy
 RAM44, 110..114, 131, 4096..6143. Candidate external data bank219
 offsets0..2047 (eight sectors), WP during readback/fetch;
 no actual allocation or global DMA/monitor/HPS ownership claim.
+
+DOS1d3b private fixture-only linked candidate: file request RAM3530..3533
+(op/owner/token/index); RAM3534..3539 derived internal metadata and
+ARM, result 3540..3544; scratch/slot3545..3573 from DOS1d3a;
+ticket3574..3577 (owner, iterator token, index, valid). Candidate
+file bank219 offsets0..2047; snapshot bank218 unchanged. Common
+24,310/24,576, page3 6,314/8,192 words. Actual allocation and
+privileged access still require global proof.
