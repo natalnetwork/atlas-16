@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Exact banked guest, native 720p display and guarded synthetic DDR, read-only host sector task.
-module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES_TEST=0,COMPARE_TEST=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8,SLICE_DIR=1,SLICE_LBA=0,SLERR_DIR=1,SLERR_LBA=0,CMP_DIR=1,CMP_LBA=0,CMPERR_DIR=1,CMPERR_LBA=0);
+module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES_TEST=0,COMPARE_TEST=0,INPUT_TEST=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8,SLICE_DIR=1,SLICE_LBA=0,SLERR_DIR=1,SLERR_LBA=0,CMP_DIR=1,CMP_LBA=0,CMPERR_DIR=1,CMPERR_LBA=0,INPUT_DIR=1,INPUT_LBA=0,INERR_DIR=1,INERR_LBA=0);
  reg clk=0,pix=0;always #10 clk=~clk;always #6.7340067 pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -242,6 +242,51 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
       $display("native banked BASIC %s result %0d return %0d",name,status,ret);$fflush();
     end
  endtask
+ task input_ready(input integer variable,input integer line_no,input string prompt);
+   begin
+     wait(dut.ram_inst.ram[155]===19&&dut.ram_inst.ram[5866]===6);
+     published();
+     ck(dut.ram_inst.ram[5847]===1&&dut.ram_inst.ram[5848]===16'(variable)&&dut.ram_inst.ram[4619]===16'(line_no),"native INPUT suspension context");
+     ck(dut.ram_inst.ram[9664]===4&&dut.ram_inst.ram[9990]===12&&dut.ram_inst.ram[9991]===0&&dut.ram_inst.ram[9992]===0&&dut.ram_inst.ram[9993]===0,"exclusive file and transactional output");
+     find_text(prompt);
+   end
+ endtask
+ task input_start(input string name,input integer lba);
+   begin
+     prev=dut.ram_inst.ram[187];base_writes=writes;
+     command({"BASIC ",name});
+     for(integer i=1;i<=DIR_SECTORS;i=i+1)feed(i,0);
+     feed(lba,0);input_ready(0,2,"? A: ");
+   end
+ endtask
+ task input_finish(input integer status,input integer ret,input integer count,input integer line_no);
+   begin
+     shell_done(status==1?73:74,prev);
+     ck(dut.ram_inst.ram[9990]===16'(status)&&dut.ram_inst.ram[9991]===16'(ret)&&dut.ram_inst.ram[9992]===16'(count)&&dut.ram_inst.ram[9993]===16'(line_no),"exact INPUT result");
+     ck(dut.ram_inst.ram[5847]===0&&dut.ram_inst.ram[9664]===0&&dut.ram_inst.ram[189]===1&&dut.ram_inst.ram[3000]===1&&writes==base_writes,"INPUT drained, mount/font preserved and no DDR writes");
+     for(integer i=0;i<2304;i=i+1)ck(dut.ram_inst.ram[6912+i]===dir_saved[i],"directory cache preserved after INPUT");
+   end
+ endtask
+ task input_cases;
+   begin
+     input_start("INPUT.BAS",INPUT_LBA);absent_text("Before");
+     command("32768");input_ready(0,2,"? A: ");
+     ck(dut.ram_inst.ram[4250]===0,"invalid decimal no assignment");
+     command("1234567");input_ready(0,2,"? A: ");
+     ck(dut.ram_inst.ram[4250]===0,"overflow no assignment");
+     key_event(16'd50);key_event(16'd49);key_event(16'd129);key_event(16'd48);key_event(128);
+     input_ready(1,3,"? B: ");
+     ck(dut.ram_inst.ram[4224]===20&&dut.ram_inst.ram[4250]===1,"backspace corrected A");
+     command("22");input_finish(1,42,3,0);
+     find_text("Before");find_text("20");find_text("22");find_text("BASIC OK 42");
+     $display("native INPUT valid with retry and backspace, result42");$fflush();
+     input_start("INPUT.BAS",INPUT_LBA);key_event(140);input_finish(11,0,0,2);
+     find_text("BASIC ERROR 11 LINE 2");
+     input_start("INERR.BAS",INERR_LBA);command("1");input_finish(8,0,0,3);
+     find_text("BASIC ERROR 8 LINE 3");absent_text("Withheld");
+     $display("native INPUT cancel and error transactional");$fflush();
+   end
+ endtask
  task desktop_and_audio;
    integer sx,sy,index,prev_response,original_draws;
    logic[15:0] word_value;
@@ -338,6 +383,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
       find_text("Same");find_text("Case");find_text("Quote");find_text("Order");find_text("Loop");find_text("BASIC OK 15");
       basic("CMPERR.BAS",CMPERR_DIR,CMPERR_LBA,2,0,0,3);find_text("BASIC ERROR 2 LINE 3");absent_text("Withheld");
     end
+    if(INPUT_TEST)input_cases();
     prev=dut.ram_inst.ram[187];command("PUT @EXIT");shell_done(62,prev);
     prev=dut.ram_inst.ram[187];command("PUT 0;JMP");shell_done(56,prev);
     prev=dut.ram_inst.ram[187];command("LABEL EXIT");shell_done(63,prev);
@@ -346,7 +392,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
     if(GUI_AUDIO_TEST)ck(irq_accepts>0,"actual timer IRQs during graphics and sound");
     @(negedge clk);overlay_hold=1;typed_lease=0;quiesce_request=1;wait(quiescent);#1;ck(!enabled&&overlay_blocked,"drained protected synthetic DDR");
     if(TYPED_LOADER)begin ck(!overlay_ready&&typed_phase==6&&typed_digest==0,"typed lease revoked after guest, no publication");$display("Typed exact guest SHA %h",pinned_digest);end
-    $display("PASS exact SDK%s on actual logical native top %0d checks, %0d retires, %0d bank switches, %0d IRQs, %0d sectors, %0d DDR reads/%0d writes",COMPARE_TEST?"0.15":SLICES_TEST?"0.14":"0.13",checks,retired,bank_entries,irq_accepts,sector_count,reads,writes);$finish;
+    $display("PASS exact SDK%s on actual logical native top %0d checks, %0d retires, %0d bank switches, %0d IRQs, %0d sectors, %0d DDR reads/%0d writes",INPUT_TEST?"0.16":COMPARE_TEST?"0.15":SLICES_TEST?"0.14":"0.13",checks,retired,bank_entries,irq_accepts,sector_count,reads,writes);$finish;
  end
- initial begin #(GUI_AUDIO_TEST?64'd3600000000:64'd1800000000);$fatal(1,"banked guest timeout PC=%h state=%d sector=%d phase=%d",dut.cpu_pc,dut.ram_inst.ram[155],sector_count,phase);end
+ initial begin #(GUI_AUDIO_TEST||INPUT_TEST?64'd3600000000:64'd1800000000);$fatal(1,"banked guest timeout PC=%h state=%d sector=%d phase=%d",dut.cpu_pc,dut.ram_inst.ram[155],sector_count,phase);end
 endmodule

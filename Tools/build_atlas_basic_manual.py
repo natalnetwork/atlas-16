@@ -29,7 +29,7 @@ def build(source,output):
         if paragraph:
             story.append(Paragraph(markup(" ".join(paragraph)),styles["p"]));paragraph.clear()
     text=Path(source).read_text()
-    version=next((v for v in ("0.15","0.14","0.13","0.12","0.11","0.10","0.9","0.8") if f"Entwicklungsedition zum SDK {v}" in text),"0.7")
+    version=next((v for v in ("0.16","0.15","0.14","0.13","0.12","0.11","0.10","0.9","0.8") if f"Entwicklungsedition zum SDK {v}" in text),"0.7")
     for line in text.splitlines():
         if line.startswith("```"):
             if coding:

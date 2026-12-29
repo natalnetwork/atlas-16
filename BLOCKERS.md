@@ -965,3 +965,8 @@ SDK0.15 string comparisons do not yet implement INPUT, arbitrary
 nested string expressions, concatenation or general string-valued
 numeric expressions. Native APP compilation still separate. Physical
 HPS/CDC and FPGA release not complete; only PC SDK profile.
+
+SDK0.16 closes native single numeric scalar INPUT in the PC candidate;
+string INPUT, dynamic concatenation, nested strings and native APP
+compilation not implemented. Full physical banked-ROM integration,
+HPS/CDC qualification and FPGA fit/board acceptance remain open.

@@ -1206,3 +1206,10 @@ priority is cooperative INPUT (explicit visible prompt, cancellation,
 resume and transactional output semantics), or documented bounded
 conversion/search while preserving the original native/app distinction.
 Physical HPS/Qsys mapping and Quartus remain independent.
+
+SDK0.16 cooperative numeric INPUT integrated in the PC candidate,
+including strict signed decimal, native shell, and direct TEXT/GUI
+editor. Continue bounded numeric/string functions or explicit
+language/app unification. Dynamic string heap, string INPUT and
+native APP compiler remain separate milestones. Physical hardware
+acceptance remains independently open.

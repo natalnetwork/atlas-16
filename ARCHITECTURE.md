@@ -1186,3 +1186,11 @@ bounded variable or immediate literal operands, decoded ASCII
 comparison with quote-pair handling and existing relation outcomes.
 No source/descriptor mutation; old numeric path retains semantics.
 Original SDK14 candidate reproduces exactly.
+
+SDK0.16 opt-in cooperative native BASIC INPUT: signed 16-bit single scalar,
+suspend status12 and explicit resume/cancel; shell state19 holds exclusive
+source/index ownership. Prompt and echo are interactive native text I/O,
+transactional PRINT remains deferred until success. Native HAL event count
+and console shadow commit interlock at phase7/6. The direct editor uses a
+second copy guest, waits for input asynchronously, feeds only actual keys.
+See Spec/atlas_basic_native_input_v1.md; no board release.

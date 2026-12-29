@@ -4458,3 +4458,51 @@ transport/GUI integration, Quartus fit and timing remain open.
   BASIC handbook 18 pages, technical book 291 pages, 112 rendered
   diagrams, 321 bookmarks and 541 links; new pages visually inspected,
   previous body preserved. No new programming file.
+
+### SDK0.16 cooperative native INPUT
+- RED exact SDK15 Chromium reports syntax2 line2 with same source
+  fixture, not suspension. Intermediate prompt flush deadlock found:
+  console text shadow only published at idle; opt-in phase7/6 flush
+  adds explicit published prompt barrier without changing ordinary PRINT.
+- Isolated native 277 signed decimal fixtures/suspension/resume/cancel,
+  171325 Hack steps; 377 preceding functional fixtures/5991188 steps.
+  Actual isolated CPU RTL 60681 steps, 12967 reads/6931 writes.
+- Exact synchronous linked CPU/overlay RTL 647 existing programs,
+  22283554 clocks, 11141777 retires, 2410895 guarded reads/
+  1140948 writes, 7049 index words, 147456 loader checks.
+- Exact ROM SHA a7c0e9564a4f81e9a61fc79101f70863e71f2840dd267c06d699b6ca2407767b,
+  final disk 096858fab50fbc178826cccb65f835f99f4cee37784b34c9249c7e5885c1129a.
+- Actual Chromium console and editor direct TEXT/GUI input: retry,
+  overflow, backspace, signed extrema, cancel and atomic errors. Native
+  prompt/echo visible, PRINT only on success. No primary disk or source
+  mutation; no web requests. Native INPUT syntax highlighting verified
+  via resident text framebuffer, not CSS.
+- Prior SDK0.15 ROM, APPS15.IMG, and browser HTML reproduced byte
+  identical with INPUT opt-in disabled.
+- Browser fast real key presses initially lost samples while native text
+  was flushing. Add acknowledged key-code queue only for INPUT state;
+  ROM and APPS16 disk remained byte identical.
+- SDK12 desktop, automount/history, three click launches, Writer fonts
+  and PDF regression passed on SDK16 candidate. Initial regression
+  harness lacked standalone pinned font resources; rerun with exact
+  prior font fixture passed. SDK13 Hello World/cancel/profiles and SDK14
+  slices, SDK15 comparisons passed.
+- Final exact full native TEXT top via ATO1 with final APPS16 image:
+  82435934 checks, 26177461 retires, 38339 bank selections, 999 IRQs,
+  72 read-only sectors, 858909 protected synthetic DDR reads/10269
+  writes (boot/font only). Native visible INPUT retry on out-of-range
+  and raw overflow, backspace, result42, precise cancel11 line2 and
+  error8 line3, withheld PRINT absent, directory and AFN1 preserved,
+  protected lease revoked. No actual FPGA/HPS/SD access.
+- Actual Chromium rapid typed 20 and22, no lost keys; exact same
+  ROM/disk. Native TEXT renderer keyword color and editor hidden/active
+  input form verified. Earlier SDK13/14/15 direct tests and desktop/
+  Writer regression passed. Warnings from standalone Verilator
+  elaboration remain nonfatal; no physical Quartus fit claim.
+- Final SDK0.16 offline PC ZIP 165 byte-verified members, SHA256
+  0c8c54d91d8769990c5c5d3fc5b6555be2b2815365954042a14106db0c4315ff.
+  Extracted SHA256SUMS pass; actual Chromium rapid keys, complete INPUT
+  flow in console and editor, and configured keyword pass on extracted
+  entry point. BASIC manual 19 pages; system book 293 pages, 113
+  rendered diagrams, 322 bookmarks, 542 links; new pages visually
+  inspected; previous body retained. No SOF/RBF.

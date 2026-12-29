@@ -712,3 +712,10 @@ BASIC-exclusive condition workspace, with validated literal spans
 of line RAM4096..4223 consumed immediately and immutable variable
 descriptors referencing source RAM256..2303. No persistent literal
 descriptor or guest-exposed register added.
+
+SDK0.16 BASIC-exclusive INPUT scratch: RAM5847 active, 5848 scalar index,
+5849 validated signed word, 5850 isolated test caller only, 5851..5856 raw
+ASCII, 5857 length, 5858 parse status, 5859 same-bank decimal return,
+5860..5865 conversion scratch, 5866 shell phase, 5867 overflow,
+5868 input pointer. Shell state155=19; RAM9664 stays owned until final
+result. Public BASIC result 9990..9993 = 12,0,0,0 while waiting.

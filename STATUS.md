@@ -2628,3 +2628,19 @@ retires, 140 bank switches, 482 IRQs, 47 read-only sectors,
 447849 DDR reads/10269 writes. CMP.BAS returns 15, CMPERR.BAS
 syntax2/line3. Chromium direct TEXT and GUI editor and console
 passed, prior SDK editor/desktop/Writer regressions passed.
+
+SDK0.16 cooperative native INPUT single signed scalar: status12
+suspension, state19 and native text commit, keyboard events,
+strict numeric conversion and retry, backspace, Escape status11.
+Actual Chromium shell and direct TEXT/GUI passed, source/caret/disk
+unchanged. Isolated native 277 decimal fixtures/171325 Hack steps,
+377 prior fixtures/5991188 steps. Isolated CPU RTL 60681
+steps; exact synchronous overlay 647 prior programs/11141777
+retires. Common 21793, pages 5589/6399/2886, free9702.
+PC preview only.
+Final exact native TEXT top via protected ATO1: 82435934 checks,
+26177461 retires, 38339 bank switches, 999 IRQs, 72 read-only sectors,
+858909 DDR reads/10269 writes. Native prompt publication, retry,
+backspace, result42, cancellation and atomic post-input error all
+passed, protected lease revoked. Browser fast typing queued via HAL
+and tested; previous SDK15 ROM/disk/HTML byte-identical.

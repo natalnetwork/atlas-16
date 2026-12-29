@@ -1018,3 +1018,8 @@ SDK0.15 PC-only: native string IF/WHILE relations = <> < <= > >=
 for literal/variable, case-sensitive decoded ASCII order, prefix/empty
 semantics, quote-aware scanner, mixed type atomic error. Examples
 CMP.BAS and CMPERR.BAS; prior SDK14 exact reproduction retained.
+
+SDK0.16: native numeric INPUT, strict retry/overflow and backspace,
+native cancellation; cooperative shell and text publication, editor
+second-guest prompt in TEXT/GUI. INPUT keyword in editable setup,
+INPUT.BAS and INERR.BAS examples, current PC manual/checklist.

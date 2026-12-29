@@ -864,3 +864,11 @@ instead of only a nonstandard STRCMP function. Case-sensitive ASCII,
 strict type boundaries and no bare string truth value; unsupported
 mixed/nested expressions error2. Use original decoded source spans,
 no heap or mutable string state. Separate PC profile, SDK14 reproducible.
+
+SDK0.16: cooperative INPUT rather than a host interpreter or a blocking
+guest busy-loop. Prompt and echo are explicitly nontransactional,
+whereas PRINT keeps the prior commit-on-success semantics. Native
+decimal parser accepts only a bounded signed scalar; bad input
+re-prompts, Esc cancels and records source line. A visible native text
+commit precedes key acceptance. Same guest semantics in direct editor
+TEXT and GUI; host forwards keys only, never evaluates numeric source.

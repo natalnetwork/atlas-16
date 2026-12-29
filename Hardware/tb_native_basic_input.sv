@@ -1,0 +1,104 @@
+// Cooperative isolated native BASIC INPUT test caller; no board/peripheral access.
+`timescale 1ns/1ps
+module tb_native_basic_input;
+  reg clk=0,rst=1;
+  wire [14:0] pc;
+  wire [15:0] addr,dout;
+  wire we;
+  reg [15:0] rom[0:32767],ram[0:16383],source[0:2047];
+  wire [15:0] insn=rom[pc];
+  wire [15:0] din=addr<16384?ram[addr]:16'hxxxx;
+  hack_cpu dut(.clk(clk),.rst(rst),.hold(1'b0),.instruction(insn),
+    .mem_in(din),.mem_out(dout),.mem_addr(addr),.mem_write(we),.pc(pc));
+  integer n,ret,cycles,steps=0,reads=0,writes=0,j;
+  reg[1023:0] romfile;
+  task pulse; begin #1; clk=1; #1; clk=0; #1; end endtask
+  function guard(input [15:0] a,input wr);
+    guard=(a>=4096&&a<4276)||(a>=4280&&a<=4301)||(a>=4320&&a<4448)||
+      (a>=4450&&a<=4475)||(a>=4480&&a<=4485&&(!wr||a>=4482))||
+      (a>=4512&&a<4576)||(a>=4580&&a<=4595)||(a>=4600&&a<=4688&&(!wr||a>=4601))||
+      (a>=4800&&a<=5865)||(a>=2304&&a<2304+7*ram[4602]&&a<4096)||
+      (!wr&&a>=256&&a<256+n);
+  endfunction
+  always @(posedge clk)if(!rst)begin
+    if(insn[15]&&insn[12])begin
+      if(!guard(addr,0))$fatal(1,"invalid read %h pc %h",addr,pc);
+      reads=reads+1;
+    end
+    if(we)begin
+      if(!guard(addr,1))$fatal(1,"invalid write %h pc %h",addr,pc);
+      ram[addr]<=dout;writes=writes+1;
+    end
+  end
+  task run;
+    begin
+      cycles=0;
+      while(pc!==ret&&cycles<1500000)begin pulse;cycles=cycles+1;end
+      if(pc!==ret)$fatal(1,"timeout");
+      steps=steps+cycles;
+      for(j=0;j<n;j=j+1)if(ram[256+j]!==source[j])$fatal(1,"source mutation");
+    end
+  endtask
+  task start(input string s,input integer budget);
+    begin
+      n=s.len();
+      for(j=0;j<n;j=j+1)begin source[j]=16'(s[j]);ram[256+j]=source[j];end
+      ram[4480]=16'(ret);ram[4481]=16'(n);ram[4482]=0;
+      ram[4483]=99;ram[4484]=99;ram[4485]=99;ram[4600]=16'(budget);ram[5850]=0;
+      rst=1;pulse;rst=0;run;
+    end
+  endtask
+  task checkresult(input integer st,value,count,line);
+    if(ram[4482]!==16'(st)||ram[4483]!==16'(value)||ram[4484]!==16'(count)||ram[4485]!==16'(line))
+      $fatal(1,"status/value/count/line %h %h %h %h",ram[4482],ram[4483],ram[4484],ram[4485]);
+  endtask
+  task suspended(input integer target,line);
+    begin
+      checkresult(12,0,0,0);
+      if(ram[5847]!==1||ram[5848]!==16'(target)||ram[4619]!==16'(line))$fatal(1,"suspension context");
+    end
+  endtask
+  task resume(input integer value);
+    begin ram[5849]=16'(value);ram[5850]=1;pulse;steps=steps+1;run;end
+  endtask
+  task cancel;
+    begin ram[5850]=2;pulse;steps=steps+1;run;end
+  endtask
+  task decimal(input string value,input integer valid,expected);
+    integer k;
+    begin
+      for(k=0;k<6;k=k+1)ram[5851+k]=16'hdead;
+      for(k=0;k<value.len()&&k<6;k=k+1)ram[5851+k]=16'(value[k]);
+      ram[5857]=16'(value.len());ram[5859]=16'(ret);ram[5849]=16'hbeef;
+      ram[5850]=3;pulse;steps=steps+1;run;
+      if(ram[5858]!==16'(valid)||ram[5849]!==16'(expected))$fatal(1,"decimal %s status %h value %h",value,ram[5858],ram[5849]);
+    end
+  endtask
+  initial begin
+    if(!$value$plusargs("rom=%s",romfile)||!$value$plusargs("return_pc=%d",ret))$fatal(1,"args");
+    $readmemh(romfile,rom);
+    for(j=0;j<16384;j=j+1)ram[j]=16'hdead;
+    start("PRINT 7\nINPUT A\nPRINT A\nEXIT A",40);suspended(0,2);
+    if(ram[4250]!==0)$fatal(1,"premature assignment");
+    resume(-32768);checkresult(1,32768,2,0);
+    if(ram[4512]!==7||ram[4513]!==32768||ram[4250]!==1||ram[5847]!==0)$fatal(1,"output or assignment");
+    start("A=17\n input \t a \t\nINPUT Z\nEXIT A+Z",40);suspended(0,2);
+    if(ram[4224]!==17)$fatal(1,"value changed");
+    resume(20);suspended(25,3);resume(22);checkresult(1,42,0,0);
+    start("I=0\nWHILE I<2\nINPUT A\nPRINT A\nI=I+1\nWEND\nEXIT I",40);suspended(0,3);
+    resume(1);suspended(0,3);resume(2);checkresult(1,2,2,0);
+    if(ram[4512]!==1||ram[4513]!==2)$fatal(1,"loop output");
+    start("PRINT 9\nINPUT B\nEXIT B",40);suspended(1,2);cancel;checkresult(11,0,0,2);
+    if(ram[5847]!==0||ram[4251]!==0)$fatal(1,"cancel assignment");
+    start("PRINT 8\nINPUT A$",40);checkresult(2,0,0,2);
+    start("INPUT A\nPRINT 1",1);suspended(0,1);resume(0);checkresult(7,0,0,2);
+    resume(4);checkresult(2,0,0,0);
+    start("PRINT 42",40);checkresult(1,0,1,0);
+    decimal("32767",1,32767);decimal("-32768",1,32768);decimal("+0",1,0);
+    decimal("000001",1,1);decimal("-00001",1,65535);
+    decimal("32768",2,48879);decimal("-32769",2,48879);
+    decimal("1234567",2,48879);decimal("1x",2,48879);decimal("+",2,48879);decimal("",2,48879);
+    $display("PASS isolated native INPUT actual CPU RTL %0d steps %0d reads %0d writes",steps,reads,writes);
+    $finish;
+  end
+endmodule

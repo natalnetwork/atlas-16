@@ -59,9 +59,10 @@ def compact_banner_asm(words):
                      "@R10","M=0","@R11","M=0","@R14","D=M","M=0","@FAIL","D;JNE"])
     return commands
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False,native_writer=False,desktop_launcher_history=False,source_only=False,fast_glyph=False,native_basic_arrays=False,native_basic_strings=False,native_basic_slices=False,native_basic_string_compare=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False,native_writer=False,desktop_launcher_history=False,source_only=False,fast_glyph=False,native_basic_arrays=False,native_basic_strings=False,native_basic_slices=False,native_basic_string_compare=False,native_basic_input=False):
     if desktop_launcher_history and not (source_only and native_writer and desktop_cursor and app_gui):raise ValueError("launcher/history is opt-in banked source only")
     if native_writer and not native_editor_open:raise ValueError("Writer requires native OPEN")
+    if native_basic_input and not native_basic_string_compare:raise ValueError("interactive input requires string comparison candidate")
     if native_basic_string_compare and not native_basic_slices:raise ValueError("string relations require slice candidate")
     if native_basic_slices and not native_basic_strings:raise ValueError("slices require immutable string candidate")
     if native_basic_strings and not native_basic_arrays:raise ValueError("string variables require banked array profile")
@@ -203,6 +204,10 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             prompt_init.extend([f"@{ord(ch)}","D=A","@145","M=D",f"@{label}","D=A","@152","M=D","@CONSOLE_PUT","0;JMP",f"({label})"])
         console_source=(ROOT / ("Software/os/console_text854.asm" if text854 else "Software/os/console.asm")).read_text()
         console_source=console_source.replace("{{FONT_INIT}}","\n".join(font_init)).replace("{{PROMPT_INIT}}","\n".join(prompt_init))
+        if native_basic_input:
+            if not text854:raise ValueError("interactive BASIC requires native text console")
+            from atlas_basic_input import enable_input_console
+            console_source=enable_input_console(console_source)
         if shell:
             console_source=console_source.replace("@KEY_POLL\n","@SHELL_STEP\n")
         source += "\n"+console_source
@@ -338,6 +343,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
                 ("FONT_REQUIRED",72,"LOAD FONT FIRST"),("FONT_USAGE",11,"FONT NAME"),("RUNGUI_USAGE",11,"RUNGUI NAME")))
         if native_basic:
             fs_dispatch += ["@155","D=M","@17","D=D-A","@SHELL_BASIC_STREAM","D;JEQ"]
+            if native_basic_input:fs_dispatch += ["@155","D=M","@19","D=D-A","@SHELL_BASIC_INPUT_STEP","D;JEQ"]
             response_code += "\n"+responses((("BASIC_USAGE_TEXT",11,"BASIC NAME"),("BASIC_MODE",75,"BASIC NEEDS TEXT")))
         if native_editor_services:
             response_code += "\n"+responses((("SETUP_USAGE",11,"SETUP NAME"),("SETUP_OK",76,"SETUP LOADED"),("SETUP_ERROR",77,"SETUP ERROR")))
@@ -666,6 +672,9 @@ D;JNE
             if native_basic_string_compare and name=="native_basic_condition.asm":
                 from atlas_basic_string_compare import enable_string_compare
                 basic_source=enable_string_compare(basic_source)
+            if native_basic_input:
+                from atlas_basic_input import enable_input_line,enable_input_control,append_input_decimal,enable_input_shell
+                basic_source={"shell_native_basic.asm":enable_input_shell,"native_basic_control.asm":lambda x:append_input_decimal(enable_input_control(x)),"native_basic_line.asm":enable_input_line}.get(name,lambda x:x)(basic_source)
             source += "\n"+basic_source
     if native_editor_services:
         from atlas_editor_resident import resident_source,setup_shell_source,editor_renderer_source,editor_plan_source,new_filename_source

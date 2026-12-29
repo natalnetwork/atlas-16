@@ -13690,3 +13690,140 @@ Syntaxfehler 2 in Zeile 3. Auch die interaktive
 Chromium-Prüfung mit TEXT- und GUI-Editor bestand.
 Dies sind Simulationsergebnisse, keine erneute
 physische Abnahme auf dem FPGA.
+
+### SDK 0.16: Interaktive Zahleneingabe auf der nativen CPU
+
+Ein herkömmlich ausgeführtes BASIC-Programm muss bei INPUT
+auf den Anwender warten können. Der Interpreter darf dabei
+weder seine Schleifenposition vergessen noch den Prozessor
+in einer ununterbrechbaren Warteschleife fesseln. Atlas BASIC
+verwendet deshalb eine kooperative Unterbrechung der
+Ausführung: Das Programm speichert seinen Zustand, die
+normale Gast-Schleife bedient weiterhin Tastatur und Timer,
+und ein späterer Rücksprung setzt die Ausführung an der
+richtigen Stelle fort. Das ist keine zusätzliche Hardware-
+Instruktion und kein Host-BASIC-Interpreter.
+
+```basic
+PRINT "Before"
+INPUT A
+INPUT B
+PRINT A
+PRINT B
+EXIT A+B
+```
+
+Bei der ersten Eingabe steht im nativen Textmodus ? A:.
+Das Programm wartet, bis der Anwender einen Wert eingegeben
+und Enter gedrückt hat. Nach 20 und 22 erscheint die bisher
+gepufferte Ausgabe Before, 20, 22 und BASIC OK 42.
+Das mitgelieferte INPUT.BAS kann in der Konsole oder direkt
+aus AtlasEdit im TEXT- und GUI-Modus getestet werden.
+Für den Editor-Test wird ein zweiter nativer Gast mit einer
+unveränderlichen Kopie des aktuellen Quelltextes gestartet.
+Die Tastendrücke werden dort nacheinander an den Gast
+übermittelt und erst nach dessen Bestätigung fortgesetzt.
+
+```mermaid
+flowchart TD
+    A["BASIC_CONTROL: INPUT A"] --> B["Status 12, Zielindex, Kontext halten"]
+    B --> C["Shell Zustand 19: Prompt via Console"]
+    C --> D["Textschatten veröffentlichen"]
+    D --> E["KBD-HAL: Zeichen, Rücktaste, Enter"]
+    E --> F{"Enter oder Esc?"}
+    F -->|weiteres Zeichen| E
+    F -->|Enter| G{"Dezimalwert im Bereich?"}
+    G -->|Nein| C
+    G -->|Ja| H["Variable zuweisen, Index einmal erhöhen"]
+    H --> I["BASIC_CONTROL weiter"]
+    F -->|Esc| J["Fehler 11, PRINT-Puffer verwerfen"]
+```
+
+Die wesentliche Zustandsänderung ist vom eigentlichen
+Tastaturlesen getrennt. Der Parser erkennt das Statement
+als Typ 7 und gibt die Zielvariable als Index 0 bis 25 aus.
+Im Kontrollmodul signalisiert Status 12 einen suspendierten
+Programmlauf. Die bisherige Indexadresse, Schleifen,
+Variablen, das Instruktionsbudget der BASIC-Zeilen und
+die PRINT-Records bleiben unverändert. In RAM 5847 steht
+das Suspendierungsflag, 5848 enthält den Index und 5849
+nimmt ausschließlich einen erfolgreich konvertierten
+16-Bit-Wert auf. Nach Prüfung des Flags berechnet
+BASIC_CONTROL_RESUME die Adresse 4224 plus Index,
+schreibt den Wert und markiert die zugehörige Variable
+bei 4250 plus Index als zugewiesen. Erst danach wird der
+nächste Zeilenindex erreicht. Eine ungültige Eingabe
+verändert den Variablenwert nicht.
+
+Die ASCII-Zeichen der Eingabe stehen in RAM 5851 bis 5856,
+ihre Anzahl in 5857. Jedes Zeichen wird von ASCII 48
+subtrahiert und auf die Zifferngrenzen 0 bis 9 geprüft.
+Vor der Multiplikation der bisherigen Magnitude mit
+zehn prüft die Routine, ob der nächste Wert überhaupt
+in den 16-Bit-Bereich passt: 32767 ist positiv die obere
+Grenze; mit negativem Vorzeichen ist 32768 zulässig,
+weil -32768 als 0x8000 dargestellt wird. Anders als bei
+der normalen 16-Bit-Arithmetik wird ein überlaufender
+Eingabewert ausdrücklich abgelehnt und nicht modulo
+65536 umgebrochen. RAM 5858 enthält das Parserergebnis;
+5859 ist der Rücksprung innerhalb der BASIC-ROM-Bank.
+
+Der Shell-Zustand 19 hält den exklusiven Arbeitsbereich
+des Interpreters auch über die Wartezeit. Die Tastatur
+liefert wie gehabt geänderte Nichtnullwerte und einen
+Ereigniszähler in RAM 24/25. Ein gehaltenes Zeichen ist
+kein neuer Tastendruck. Normale Textausgaben des Systems
+werden gebündelt veröffentlicht. Für INPUT muss der
+Textschatten dagegen bei vollständigem Prompt und bei
+eingetippten Zeichen sichtbar werden. Deshalb ergänzt
+die Konsolenroutine ihre Freigabebedingung um die
+INPUT-Phasen 7 (Prompt veröffentlichen) und 6
+(Eingabe bereit). Erst nach sichtbarer Aufforderung
+wird der letzte Ereigniszähler übernommen; so gelangt
+kein vorheriger Tastendruck in die neue Eingabe.
+
+Der PRINT-Puffer behält seine atomare Fehlersemantik:
+Bei Fehler oder Abbruch werden keine vorherigen PRINT-
+Records veröffentlicht. Eingabeaufforderung und Echo
+gehören bewusst nicht zu diesem Puffer. Ein Anwender
+könnte die Frage sonst gar nicht beantworten. Die
+Eingabe ist auf eine vorzeichenbehaftete Ganzzahl und
+eine skalare Variable beschränkt, nicht auf Strings,
+Arrays oder beliebige Ausdrücke erweiterbar. Ein
+zusätzlicher Fehlercode 11 bezeichnet einen Abbruch.
+
+Die vollständige Spezifikation einschließlich RAM-Bereichen,
+Tastaturcodes, tatsächlichen RTL- und Browser-Prüfungen steht
+in [Spec/atlas_basic_native_input_v1.md](../Spec/atlas_basic_native_input_v1.md).
+Das Ziel-ROM verwendet unverändert drei Instruktionsseiten:
+gemeinsam 21.793 Wörter, Seiten 5.589 / 6.399 / 2.886
+Wörter. Die freigebliebenen Seitenwörter summieren sich
+auf 9.702. Zum vorherigen Stand sind die zusätzlichen
+Wörter auf den nativen Parser, die kooperative Eingabe,
+die Konsolenveröffentlichung und den neuen Bankaufruf
+aufgeteilt. Diese Zahlen sind logische ROM-Größen, keine
+nachgewiesenen physischen FPGA-Ressourcen.
+
+Die unabhängigen Dezimaltests umfassten 277 Fälle,
+einschließlich der beiden signed-Grenzwerte. Im isolierten
+CPU-RTL wurden 60.681 tatsächliche Schritte ausgeführt;
+647 bisherige BASIC-Programme bestanden erneut auf dem
+exakt bankgeschalteten synchronen Prozessor. Die anschließende
+Prüfung des vollständigen logischen TEXT-Tops mit ATO1-Transport
+bestand 82.435.934 Prüfungen, darunter 26.177.461 abgeschlossene
+Instruktionen, 999 Timer-Interrupts und 72 lesende Sektoren.
+Die Testtastatur verwendete die tatsächliche HPS-Register-
+Schnittstelle des logischen Modells. Die native Zahleneingabe
+veränderte den DDR-Speicher nicht; die zuvor geladenen
+Schrift- und Verzeichnisdaten blieben erhalten. Der Schutz des
+synthetischen DDR wurde nach der Prüfung wieder deaktiviert.
+
+Im Chromium-Browser wurde außerdem ein kleiner Tastenpuffer
+für das INPUT-Wartefenster geprüft. Sehr kurze Browser-
+Tastendrücke dürfen nicht verschwinden, während der Gast eine
+Bildschirmveröffentlichung abschließt. Der Browser wartet deshalb
+auf die tatsächliche Bestätigung des nativen HAL-Ereignisses
+und die Freigabe der vorherigen Taste, bevor er den nächsten
+Tastencode übergibt. Er prüft keine Dezimalwerte und
+verändert das Gastprogramm nicht. Der physische FPGA-Test
+bleibt ein separater Schritt.

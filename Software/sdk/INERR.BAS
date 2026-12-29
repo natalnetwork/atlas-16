@@ -1,0 +1,3 @@
+PRINT "Withheld"
+INPUT A
+PRINT 1/0

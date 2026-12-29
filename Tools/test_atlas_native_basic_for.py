@@ -76,12 +76,18 @@ class ForCPU(GuardCPU):
         if 4673<=a<4688:return super(GuardCPU,self).write(a,v)
         return super().write(a,v)
 
-def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False):
+def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False,interactive_input=False):
     from atlas_basic_control_compact import compact_control
     if enabled:from atlas_basic_for import enable_for
     from atlas_basic_division import enable_division
     if text:from atlas_basic_print_text import enable_text_line,enable_text_control
     src=["@BASIC_CONTROL","0;JMP","(RETURN)","@RETURN","0;JMP"]
+    if interactive_input:
+        # Test-only caller at RETURN. Native core never uses command address 5850.
+        src=["@BASIC_CONTROL","0;JMP","(RETURN)","@5850","D=M","@RETURN","D;JEQ",
+             "@5850","M=0","@1","D=D-A","@BASIC_CONTROL_RESUME","D;JEQ",
+             "D=D-1","@BASIC_CONTROL_CANCEL","D;JEQ","@BASIC_CONTROL_PARSE_INPUT","0;JMP"]
+
     for name in ("native_basic_control.asm","native_basic_condition.asm","native_basic_line.asm","native_basic_expr.asm"):
         code=(ROOT/"Software/os"/name).read_text()
         if name=="native_basic_control.asm":
@@ -104,6 +110,10 @@ def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,st
             if not slices:raise ValueError("string comparison requires slice profile")
             from atlas_basic_string_compare import enable_string_compare
             if name=="native_basic_condition.asm":code=enable_string_compare(code)
+        if interactive_input:
+            if not string_compare:raise ValueError("interactive input requires string comparison profile")
+            from atlas_basic_input import enable_input_line,enable_input_control,append_input_decimal
+            code={"native_basic_control.asm":lambda x:append_input_decimal(enable_input_control(x)),"native_basic_line.asm":enable_input_line}.get(name,lambda x:x)(code)
         src+=code.splitlines()
     labels=first_pass(src);sym=labels.copy();rom=[int(w,2) for w in second_pass(src,sym)];assert sym==labels
     return rom,labels
