@@ -2754,3 +2754,16 @@ M10-ROMBANK8 full native synthetic source-copy integration PASS:
 49,152-word image readback/SHA and real native APP TEXT/GUI roundtrip.
 Host and target transfer counts equal, spent lease cannot rearm.
 Actual generated HPS fabric and real board still unqualified.
+
+SDK0.25 candidate: bounded mutable APP strings, Python/browser
+compiler parity and unchanged SDK24 native ROM. TEXTIN.BAS with
+actual native TEXT/GUI input, Backspace, caret and Clear button;
+fresh source can be typed and tested directly from native editor.
+148 old APP programs byte-identical; 41 new compiler cases and
+14 invalid source cases, 68 isolated native events and real CPU RTL
+passed. New PC runtime 0.31 only; physical board pending.
+SDK0.25 final caret-at-end exact native system RTL PASS:
+63,677,573 checks, 16,875,214 retires, 1,367 banks, 632 IRQs,
+29 sectors; actual offline Chromium native APP source, export,
+text/GUI frames, key/Backspace, clear button and source diagnostics.
+No physical DE10-Nano test or new FPGA programming file.

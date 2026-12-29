@@ -158,3 +158,15 @@ und Kapitel 17.10 im Lehrbuch erläutern den Umfang.
 Das separate SDK 0.3 enthält Offline-App-Runtime und AtlasEdit-
 Programmier-Vorschau; echter isolierter Hack-CPU-Maschinencode
 mit Canvas-Darstellung, keine FPGA-Gesamt-ROM-Freigabe.
+
+## Atlas BASIC App 0.5 — begrenzte Stringvariablen
+
+`DIM NAME$(24)` reserviert eine Längenangabe und 24 Zeichenwörter.
+`NAME$="Atlas"`, `NAME$=NAME$+CHR$(65)`, `LEN(NAME$)`,
+`ASC(NAME$)`, `NAME$=LEFT$(NAME$,2)` und Kopien aus weiteren
+Stringvariablen werden zu bestehendem ATX3 übersetzt. In DRAW
+verwenden LABEL, BUTTON und TEXTVIEW dieselben Stringwerte.
+TEXTIN.BAS zeigt gemeinsame Tastatureingabe für TEXT/GUI/BOTH.
+Die PC- und Browser-Compiler haben identische Semantik;
+der native Batch-BASIC-Interpreter bleibt getrennt.
+[Exakte Sprachreferenz](../../Spec/atlas_basic_app_strings_v1.md).

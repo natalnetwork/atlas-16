@@ -1258,3 +1258,9 @@ actual new Platform Designer output and prove transfer/reset
 lifetime; implement separate guarded board binding and exact fitted
 bundle timing constraints only after that evidence. Continue
 independent OS/language/graphics work while physical evidence waits.
+
+SDK0.25: use existing APP bytecode to support practical editable
+bounded strings through both host compilers. Next extend explicit
+APP string expressions/standard widgets or other shared language
+front ends without changing the existing behavior; maintain exact
+native ROM/SDK regression and independent physical profile.

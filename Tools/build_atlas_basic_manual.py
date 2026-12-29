@@ -29,7 +29,7 @@ def build(source,output):
         if paragraph:
             story.append(Paragraph(markup(" ".join(paragraph)),styles["p"]));paragraph.clear()
     text=Path(source).read_text()
-    version=next((v for v in ("0.24","0.23","0.22","0.21","0.20","0.19","0.18","0.17","0.16","0.15","0.14","0.13","0.12","0.11","0.10","0.9","0.8") if f"Entwicklungsedition zum SDK {v}" in text),"0.7")
+    version=next((v for v in ("0.25","0.24","0.23","0.22","0.21","0.20","0.19","0.18","0.17","0.16","0.15","0.14","0.13","0.12","0.11","0.10","0.9","0.8") if f"Entwicklungsedition zum SDK {v}" in text),"0.7")
     for line in text.splitlines():
         if line.startswith("```"):
             if coding:
@@ -47,7 +47,7 @@ def build(source,output):
         w,h=A4;canvas.setStrokeColor(teal);canvas.setLineWidth(1)
         canvas.line(18*mm,h-15*mm,w-18*mm,h-15*mm)
         canvas.setFont("SansBold",8);canvas.setFillColor(teal);canvas.drawString(18*mm,h-12*mm,"ATLAS 16  ·  SYSTEMBUCH / TECHNISCHER NACHTRAG")
-        canvas.setFont("Sans",8);canvas.setFillColor(ink);canvas.drawString(18*mm,12*mm,f"Atlas BASIC 0.4  |  SDK {version}  |  Entwicklungsedition")
+        canvas.setFont("Sans",8);canvas.setFillColor(ink);canvas.drawString(18*mm,12*mm,f"Atlas BASIC {'0.5' if version=='0.25' else '0.4'}  |  SDK {version}  |  Entwicklungsedition")
         canvas.drawRightString(w-18*mm,12*mm,str(doc.page))
     doc=SimpleDocTemplate(str(output),pagesize=A4,leftMargin=18*mm,rightMargin=18*mm,topMargin=24*mm,bottomMargin=20*mm,
         title="Atlas BASIC - Programmierhandbuch",author="Atlas16-Projekt")

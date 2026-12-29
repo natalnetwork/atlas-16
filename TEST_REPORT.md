@@ -4862,3 +4862,44 @@ monitor and spent lease rejection after revoke. 84,926,607 checks,
 15,583,548 retires, 642 switches, 582 IRQs, 28 sectors,
 856,038 synthetic DDR reads / 434,979 writes. Verilator 5.032.
 No new physical generation, board, timing acceptance or programming.
+
+## SDK0.25 — mutable APP strings, same native ROM
+
+- RED previous APP compiler rejects the $ suffix at DIM. GREEN
+  bounded APP strings in Python/JS (both emit existing ATX3);
+  all 148 SDK24 APP programs byte-identical compared with the
+  frozen old JS emitter. 41 new parity cases, 14 rejected sources.
+  Copy/self-append, exact capacity and rollback, LEFT$ clamping,
+  CHR$ printable bounds, empty ASC, dynamic widget length,
+  numeric LEN/ASC identifiers retained, and shared divider/
+  multiplier/formatter scratch interaction.
+- 68 actual isolated native interpreter events, 4,610,932
+  instructions with independent AppMachine state/frame oracle.
+  Verilator actual CPU RTL 45 images / 68 events,
+  5,597,102 retired instructions incl loads/trampolines. Earlier
+  APP corpus regression 37 images / 58 events, 8,979,881
+  retired instructions incl loads/trampolines.
+- Exact SDK24 recovered ROM, disk and HTML reproduce byte-identically
+  with frozen browser compiler. SDK25 final ROM
+  bcb5dc82668a315e0da12729890cf588818208ca95341cbfbbe9bee3e1954caa
+  unchanged; APPS25 final
+  42fde4ee06cbe603501806b11f41c4f6f8b1b327429c505f28ebd1d5c7155a9b.
+  Independently rebuilt final SDK25 ROM/disk/HTML byte-identical.
+- Actual Chromium on final candidate: TEXTIN.BAS from native editor,
+  byte-identical ATX export and immutable IMG copy, real native
+  TEXT cells and RGB332 framebuffer vs independent Python oracle,
+  key, Backspace, F1 round trip, GUI clear button, movable caret
+  at text end and fresh APP typed through native editor. Main
+  editor/caret/image retained, no web or JS errors. Prior SDK24
+  browser APP tests and all 14 SDK12–23 browser scripts passed.
+- Initial TEXTIN full top with caret-at-start variant: PASS
+  63,677,268 checks, 16,875,119 CPU retires, 1,365 switches,
+  632 IRQs, 29 sectors, 578,805 synthetic DDR reads / 491,907 writes.
+  Final caret-at-end candidate full guest test run separately.
+- Final exact caret-at-end SDK25: PASS 63,677,573 logical native
+  top checks, 16,875,214 CPU retires, 1,367 bank switches, 632 IRQs,
+  29 sectors, 578,811 synthetic DDR reads / 491,907 writes. Full
+  typed ROM SHA, native TEXT/GUI frames, Backspace, mouse,
+  mode round trip, closure and directory retention verified.
+  Additional browser diagnostic test: fresh invalid APP source
+  reports source line in editor; original editor and disk unchanged.

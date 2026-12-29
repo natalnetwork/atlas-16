@@ -1254,3 +1254,14 @@ relative target bus and trusted supervisor request are distinct
 exports. Both external and HPS reset sources feed the CDC reset
 sink. The actual generated AXI/Avalon and reset fabric remains
 subject to review; no physical board binding yet.
+
+## SDK 0.25 — mutable APP strings in the existing ATX3 guest
+
+The host APP compiler (Python and offline browser JavaScript) now
+declares fixed-capacity string regions in app-local memory. Each has
+one length word and capacity character words. The shared copier uses
+reserved local scratch, validates capacity before writes, and
+publishes the new length last. Existing native transaction banks
+provide rollback. LABEL/BUTTON/TEXTVIEW consume the same dynamic
+string in TEXT and GUI; keyboard editing in TEXTIN.BAS is an APP
+event handler, not host text rendering. No new ROM/service code.

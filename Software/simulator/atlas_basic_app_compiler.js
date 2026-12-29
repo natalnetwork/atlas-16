@@ -1,4 +1,4 @@
-/* Atlas BASIC App 0.4 browser-host crosscompiler. Source -> ATX3 bytes.
+/* Atlas BASIC App 0.5 browser-host crosscompiler. Source -> ATX3 bytes.
  * Language semantics mirror the independently tested Python SDK compiler.
  * This is a PC/browser tool, not a native guest compiler or source evaluator.
  */
@@ -8,7 +8,7 @@ const TEXT=1,GUI=2,BOTH=3,PROFILES={TEXT,GUI,BOTH};
 const EVENTS={START:0,KEY:1,ACTION:2,MODE:3};
 const CONSTANTS={...PROFILES,...EVENTS,TRUE:65535,FALSE:0},QUERIES={EVENTKIND:32,EVENTVALUE:33,DISPLAYMODE:34};
 const KEYWORDS=new Set([...Object.keys(CONSTANTS),...Object.keys(QUERIES),..."APP DIM ON ENDON DRAW ENDDRAW IF THEN ELSE ENDIF WHILE WEND FOR TO NEXT LET REM AND OR XOR NOT LABEL LABELU LABELBUF TEXTVIEW BUTTON STEP EXIT PRINT PRINTU PUTC OSVERSION OSABIVER OSCAPS ABIVERSION CAPABILITIES GFXWIDTH GFXHEIGHT GFXCLEAR FILLRECT PRESENT".split(" ")]);
-const TOKEN=/("(?:[^"\r\n]|"")*")|([0-9]+)|([A-Za-z][A-Za-z0-9_]*)|(<=|>=|<>|[<>=()+,\-*/])/y;
+const TOKEN=/("(?:[^"\r\n]|"")*")|([0-9]+)|([A-Za-z][A-Za-z0-9_]*\$)|([A-Za-z][A-Za-z0-9_]*)|(<=|>=|<>|[<>=()+,\-*/])/y;
 const MAX_SCALARS=52,MAX_FOR=4,MAX_MEMORY=2048,MAX_CODE=1018;
 const fail=msg=>{throw new Error(msg);};
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
@@ -19,8 +19,8 @@ function tokenize(line){
         TOKEN.lastIndex=at;
         const m=TOKEN.exec(line);
         if(!m)fail("invalid token at column "+(at+1));
-        const k=m[1]!==undefined?"string":m[2]!==undefined?"number":m[3]!==undefined?"name":"symbol";
-        tokens.push([k,k==="name"?m[0].toUpperCase():m[0]]);at=TOKEN.lastIndex;
+        const k=m[1]!==undefined?"string":m[2]!==undefined?"number":m[3]!==undefined?"strname":m[4]!==undefined?"name":"symbol";
+        tokens.push([k,k==="name"||k==="strname"?m[0].toUpperCase():m[0]]);at=TOKEN.lastIndex;
         if(tokens.length>4096)fail("source complexity limit");
     }
     return tokens;
@@ -36,7 +36,7 @@ function validName(t){
     return n;
 }
 class Program{
-    constructor(){this.ins=[];this.unpatched=new Set();this.calls=[];this.divCalls=[];}
+    constructor(){this.ins=[];this.unpatched=new Set();this.calls=[];this.divCalls=[];this.stringCalls=[];}
     emit(op,arg=0){if(this.ins.length>=MAX_CODE)fail("ATX3 instruction limit (1018)");this.ins.push([op,arg]);}
     push(v){if(!Number.isInteger(v)||v<0||v>65535)fail("16-bit word required");this.emit(1,v);}
     load(n){if(!Number.isInteger(n)||n<0||n>=64)fail("local variable limit");this.emit(15,n);}
@@ -164,8 +164,34 @@ class Program{
         }
         this.faultMemory();this.emit(21);
     }
+    stringCopy(){
+        const id=this.stringCalls.length+1;
+        this.push(id);this.store(63);const call=this.jump();
+        this.stringCalls.push([call,id,this.position()]);
+    }
+    emitStringCopier(){
+        if(!this.stringCalls.length)return;
+        const target=this.position();
+        for(const [call] of this.stringCalls)this.patch(call,target);
+        const [src,length,dest,cap,offset,index,ret]=[56,57,58,59,60,61,63];
+        for(const loc of [offset,cap,dest,length,src])this.store(loc);
+        for(const loc of [offset,length]){this.load(loc);this.checkRange(1024,true);this.drop();}
+        this.load(offset);this.load(length);this.add();this.load(cap);this.compare("<=");
+        const bad=this.jz(),valid=this.jump();this.patch(bad);this.faultMemory();this.patch(valid);
+        this.push(0);this.store(index);
+        const loop=this.position();this.load(index);this.load(length);this.compare("<");const done=this.jz();
+        this.load(dest);this.push(1);this.add();this.load(offset);this.add();this.load(index);this.add();
+        this.load(src);this.load(index);this.add();this.mload();this.mstore();
+        this.load(index);this.push(1);this.add();this.store(index);this.jump(loop);this.patch(done);
+        this.load(dest);this.load(offset);this.load(length);this.add();this.mstore();
+        for(const [,id,where] of this.stringCalls){
+            this.load(ret);this.push(id);this.compare("==");const skip=this.jz();
+            this.jump(where);this.patch(skip);
+        }
+        this.faultMemory();this.emit(21);
+    }
     finish(flags,te,ge,mem,budget){
-        this.emitDivider();this.emitFormatter();
+        this.emitDivider();this.emitFormatter();this.emitStringCopier();
         if(this.unpatched.size||this.ins.some(([op,arg])=>(op===13||op===14)&&arg>=this.ins.length))fail("invalid branch fixup");
         if(this.ins.length<1||this.ins.length>MAX_CODE||mem<1||mem>MAX_MEMORY)fail("ATX3 capacity");
         const data=new Uint8Array(24+4*this.ins.length),v=new DataView(data.buffer);
@@ -176,7 +202,7 @@ class Program{
     }
 }
 class Line{
-    constructor(tokens,p,scalars,arrays,strings,section){Object.assign(this,{tokens,p,scalars,arrays,strings,section,at:0});}
+    constructor(tokens,p,scalars,arrays,strings,section,buffers=new Map()){Object.assign(this,{tokens,p,scalars,arrays,strings,section,buffers,at:0});}
     peek(){return this.tokens[this.at]||["end",""];}
     take(){const t=this.peek();if(t[0]==="end")fail("unexpected end of line");this.at++;return t;}
     accept(k,v){const t=this.peek();if(t[0]===k&&t[1]===v){this.at++;return true;}return false;}
@@ -204,6 +230,14 @@ class Line{
             else if(k==="name"){
                 if(own(CONSTANTS,v))this.p.push(CONSTANTS[v]);
                 else if(own(QUERIES,v)){this.require("symbol","(");this.require("symbol",")");this.p.sys(QUERIES[v]);}
+                else if(["LEN","ASC"].includes(v)&&eq(this.peek(),"symbol","(")&&this.tokens[this.at+1]?.[0]==="strname"){
+                    this.require("symbol","(");const [header]=this.stringVariable(this.take());this.require("symbol",")");
+                    if(v==="LEN"){this.p.push(header);this.p.mload();}
+                    else{
+                        this.p.push(header);this.p.mload();const empty=this.p.jz(),ok=this.p.jump();
+                        this.p.patch(empty);this.p.faultMemory();this.p.patch(ok);this.p.push(header+1);this.p.mload();
+                    }
+                }
                 else if(this.scalars.has(v))this.p.load(this.scalars.get(v));
                 else if(this.arrays.has(v)){this.address(v,depth);this.p.mload();}
                 else fail("unknown identifier "+v);
@@ -213,7 +247,48 @@ class Line{
     condition(){this.expression();const [k,v]=this.peek(),map={"=":"==","<>":"!=","<":"<","<=":"<=",">":">",">=":">="};if(k==="symbol"&&own(map,v)){this.take();this.expression();this.p.compare(map[v]);}}
     comma(){this.require("symbol",",");}
     args(n){for(let i=0;i<n;i++){if(i)this.comma();this.expression();}}
-    string(cap){const s=literal(this.take());if(s.length>cap)fail("string exceeds "+cap+" characters");this.p.push(this.strings.get(s));this.p.push(s.length);}
+    stringVariable(token){
+        const [k,v]=token;if(k!=="strname"||!this.buffers.has(v))fail("declared string variable required");
+        return this.buffers.get(v);
+    }
+    string(cap){
+        if(this.peek()[0]==="strname"){
+            const [header,n]=this.stringVariable(this.take());this.p.push(header+1);this.p.push(header);this.p.mload();
+            if(n>cap)this.p.checkRange(cap,true);
+        }else{const s=literal(this.take());if(s.length>cap)fail("string exceeds "+cap+" characters");this.p.push(this.strings.get(s));this.p.push(s.length);}
+    }
+    stringOperand(cap,append=false){
+        if(this.accept("strname","CHR$")){
+            this.p.push(0);this.require("symbol","(");this.expression();this.require("symbol",")");
+            this.p.checkRange(127);
+            this.p.dup();this.p.push(32);this.p.compare(">=");const bad=this.p.jz(),ok=this.p.jump();
+            this.p.patch(bad);this.p.faultMemory();this.p.patch(ok);this.p.mstore();
+            this.p.push(0);this.p.push(1);
+        }else if(this.accept("strname","LEFT$")){
+            if(append)fail("LEFT$ requires separate assignment");
+            this.require("symbol","(");const [header]=this.stringVariable(this.take());this.comma();
+            this.p.push(header+1);this.expression();this.require("symbol",")");
+            this.p.dup();this.p.push(0);this.p.compare(">=");const bad=this.p.jz(),ok=this.p.jump();
+            this.p.patch(bad);this.p.faultMemory();this.p.patch(ok);
+            this.p.dup();this.p.push(header);this.p.mload();this.p.compare("<=");const clamp=this.p.jz(),done=this.p.jump();
+            this.p.patch(clamp);this.p.drop();this.p.push(header);this.p.mload();this.p.patch(done);
+        }else if(this.peek()[0]==="strname"){
+            const [header]=this.stringVariable(this.take());this.p.push(header+1);this.p.push(header);this.p.mload();
+        }else{
+            const s=literal(this.take());if(s.length>cap)fail("string exceeds "+cap+" characters");
+            this.p.push(this.strings.get(s));this.p.push(s.length);
+        }
+    }
+    stringAssignment(name){
+        const [header,cap]=this.stringVariable(["strname",name]);
+        this.require("symbol","=");
+        const append=eq(this.peek(),"strname",name)&&eq(this.tokens[this.at+1],"symbol","+");
+        if(append){this.take();this.take();}
+        this.stringOperand(cap,append);this.end();
+        this.p.push(header);this.p.push(cap);
+        if(append){this.p.push(header);this.p.mload();}else this.p.push(0);
+        this.p.stringCopy();
+    }
     buffer(cap){const [k,n]=this.take();if(k!=="name"||!this.arrays.has(n))fail("declared array required");const [base,size]=this.arrays.get(n);this.p.push(base);this.comma();this.expression();this.p.checkRange(Math.min(cap,size),true);}
     statement(){
         const [k,word]=this.peek();
@@ -225,17 +300,17 @@ class Line{
                 this.args(5);this.comma();this.string(80);this.end();this.p.sys(38);
             }else if(word==="TEXTVIEW"){
                 this.args(4);this.comma();
-                if(this.peek()[0]==="string")this.string(1024);else this.buffer(1024);
+                if(["string","strname"].includes(this.peek()[0]))this.string(1024);else this.buffer(1024);
                 this.comma();this.expression();this.end();this.p.sys(37);
             }else{
                 this.args(2);this.comma();
                 if(word==="LABELBUF"){this.buffer(80);this.end();this.p.sys(36);}
-                else if(word==="LABEL"&&this.peek()[0]==="string"){this.string(80);this.end();this.p.sys(36);}
+                else if(word==="LABEL"&&["string","strname"].includes(this.peek()[0])){this.string(80);this.end();this.p.sys(36);}
                 else{this.expression();this.end();this.p.numericLabel(word==="LABEL");}
             }
             return;
         }
-        this.accept("name","LET");const name=validName(this.take());
+        this.accept("name","LET");const token=this.take();if(token[0]==="strname"){this.stringAssignment(token[1]);return;}const name=validName(token);
         if(this.arrays.has(name)){this.address(name);this.require("symbol","=");this.expression();this.end();this.p.mstore();}
         else if(this.scalars.has(name)){this.require("symbol","=");this.expression();this.end();this.p.store(this.scalars.get(name));}
         else fail("DIM declaration required");
@@ -253,14 +328,24 @@ function compile(source,{budget=32767}={}){
         catch(e){fail("line "+(i+1)+": "+e.message);}
     });
     if(!rows.length||rows[0][1].length!==2||!eq(rows[0][1][0],"name","APP")||!own(PROFILES,rows[0][1][1][1]))fail("first statement must be APP TEXT, GUI or BOTH");
-    const flags=PROFILES[rows[0][1][1][1]],p=new Program(),scalars=new Map(),arrays=new Map(),strings=new Map(),sections=new Map();
+    const flags=PROFILES[rows[0][1][1][1]],p=new Program(),scalars=new Map(),arrays=new Map(),strings=new Map(),buffers=new Map(),sections=new Map();
     const hasStep=rows.some(([,ts])=>ts.some(t=>eq(t,"name","STEP")));
     let mem=hasStep?10:6,i=1;
     while(i<rows.length&&eq(rows[i][1][0],"name","DIM")){
         const [num,tokens]=rows[i];
         try{
-            const q=new Line(tokens,p,scalars,arrays,strings,"DIM");
-            q.require("name","DIM");const name=validName(q.take());
+            const q=new Line(tokens,p,scalars,arrays,strings,"DIM",buffers);
+            q.require("name","DIM");const token=q.take();
+            if(token[0]==="strname"){
+                const name=token[1];
+                if(name.length>33||["CHR$","LEFT$"].includes(name)||KEYWORDS.has(name.slice(0,-1)))fail("invalid or reserved string identifier");
+                if(buffers.has(name))fail("duplicate DIM");
+                q.require("symbol","(");const [k,v]=q.take(),n=Number(v);
+                if(k!=="number"||v.length>4||n<1||n>1024)fail("string capacity 1..1024 required");
+                q.require("symbol",")");if(mem+1+n>MAX_MEMORY)fail("string memory capacity");
+                buffers.set(name,[mem,n]);mem+=1+n;q.end();i++;continue;
+            }
+            const name=validName(token);
             if(scalars.has(name)||arrays.has(name))fail("duplicate DIM");
             if(q.accept("symbol","(")){
                 const [k,v]=q.take(),n=Number(v);
@@ -306,7 +391,7 @@ function compile(source,{budget=32767}={}){
                 return [pos,marker];
             }
             try{
-                const line=new Line(tokens,p,scalars,arrays,strings,section);
+                const line=new Line(tokens,p,scalars,arrays,strings,section,buffers);
                 if(line.accept("name","IF")){
                     line.condition();line.require("name","THEN");line.end();const skip=p.jz();
                     let m;[pos,m]=emitBlock(body,section,pos+1,depth+1,forDepth,["ELSE","ENDIF"]);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC App 0.4 host crosscompiler: source -> existing ATX3 bytecode.
+"""Atlas BASIC App 0.5 host crosscompiler: source -> existing ATX3 bytecode.
 
 No evaluation of source as host code, host I/O or new guest services.
 The separate ATX2 batch compiler is unchanged.
@@ -16,7 +16,7 @@ CONSTANTS={**PROFILES,**EVENTS,"TRUE":65535,"FALSE":0}
 QUERIES={"EVENTKIND":32,"EVENTVALUE":33,"DISPLAYMODE":34}
 KEYWORDS=set(CONSTANTS)|set(QUERIES)|set(
     "APP DIM ON ENDON DRAW ENDDRAW IF THEN ELSE ENDIF WHILE WEND FOR TO NEXT LET REM AND OR XOR NOT LABEL LABELU LABELBUF TEXTVIEW BUTTON STEP EXIT PRINT PRINTU PUTC OSVERSION OSABIVER OSCAPS ABIVERSION CAPABILITIES GFXWIDTH GFXHEIGHT GFXCLEAR FILLRECT PRESENT".split())
-TOKEN=re.compile(r'(?P<string>"(?:[^"\r\n]|"")*")|(?P<number>[0-9]+)|(?P<name>[A-Za-z][A-Za-z0-9_]*)|(?P<symbol><=|>=|<>|[<>=()+,\-*/])',re.ASCII)
+TOKEN=re.compile(r'(?P<string>"(?:[^"\r\n]|"")*")|(?P<number>[0-9]+)|(?P<strname>[A-Za-z][A-Za-z0-9_]*\$)|(?P<name>[A-Za-z][A-Za-z0-9_]*)|(?P<symbol><=|>=|<>|[<>=()+,\-*/])',re.ASCII)
 MAX_SCALARS=52
 MAX_FOR=4
 MAX_MEMORY=2048
@@ -29,7 +29,7 @@ def tokenize(line):
         m=TOKEN.match(line,at)
         if not m:raise BasicError(f"invalid token at column {at+1}")
         k=m.lastgroup;v=m.group()
-        tokens.append((k,v.upper() if k=="name" else v));at=m.end()
+        tokens.append((k,v.upper() if k in ("name","strname") else v));at=m.end()
         if len(tokens)>4096:raise BasicError("source complexity limit")
     return tokens
 
@@ -50,6 +50,7 @@ class AppProgram(AtlasProgram):
         super().__init__()
         self.calls=[]
         self.div_calls=[]
+        self.string_calls=[]
     def _emit(self,op,arg=0):
         if len(self._ins)>=MAX_CODE:raise BasicError("ATX3 instruction limit (1018)")
         super()._emit(op,arg)
@@ -161,18 +162,48 @@ class AppProgram(AtlasProgram):
             self.load(58);self.push(ident);self.compare("==");skip=self.jump_if_zero()
             self.jump(ret);self.patch(skip)
         self.fault_memory();self._emit(21)
+    def string_copy(self):
+        # Stacked source pointer, length, destination header, capacity,
+        # append offset. No nested activation; operands are evaluated first.
+        ident=len(self.string_calls)+1
+        self.push(ident);self.store(63);call=self.jump()
+        self.string_calls.append((call,ident,self.position()))
+    def emit_string_copier(self):
+        if not self.string_calls:return
+        target=self.position()
+        for call,_,_ in self.string_calls:self.patch(call,target)
+        src,length,dest,cap,offset,index,ret=56,57,58,59,60,61,63
+        for loc in (offset,cap,dest,length,src):self.store(loc)
+        # Both lengths are compiler-owned words (0..1024). Confirm
+        # nonnegative independently and check total before touching data.
+        for loc in (offset,length):
+            self.load(loc);self.check_range(1024,inclusive=True);self.drop()
+        self.load(offset);self.load(length);self.add();self.load(cap);self.compare("<=")
+        bad=self.jump_if_zero();valid=self.jump();self.patch(bad);self.fault_memory();self.patch(valid)
+        self.push(0);self.store(index)
+        loop=self.position();self.load(index);self.load(length);self.compare("<");done=self.jump_if_zero()
+        self.load(dest);self.push(1);self.add();self.load(offset);self.add();self.load(index);self.add()
+        self.load(src);self.load(index);self.add();self.mload();self.mstore()
+        self.load(index);self.push(1);self.add();self.store(index);self.jump(loop);self.patch(done)
+        # The visible length is published only after the entire copy.
+        self.load(dest);self.load(offset);self.load(length);self.add();self.mstore()
+        for _,ident,where in self.string_calls:
+            self.load(ret);self.push(ident);self.compare("==");skip=self.jump_if_zero()
+            self.jump(where);self.patch(skip)
+        self.fault_memory();self._emit(21)
     def finish(self,flags,te,ge,mem,budget):
         self.emit_divider()
         self.emit_formatter()
+        self.emit_string_copier()
         if self._unpatched or any(op in (13,14) and arg>=len(self._ins) for op,arg in self._ins):
             raise BasicError("invalid branch fixup")
         if not 1<=len(self._ins)<=MAX_CODE or not 1<=mem<=MAX_MEMORY:raise BasicError("ATX3 capacity")
         return struct.pack("<4s10H",b"ATX3",3,24,len(self._ins),flags,te,ge,mem,budget,0,0)+b"".join(struct.pack("<HH",*i) for i in self._ins)
 
 class Line(_Line):
-    def __init__(self,tokens,p,scalars,arrays,strings,section):
+    def __init__(self,tokens,p,scalars,arrays,strings,section,buffers=None):
         super().__init__(tokens,p,scalars)
-        self.arrays=arrays;self.strings=strings;self.section=section
+        self.arrays=arrays;self.strings=strings;self.section=section;self.buffers=buffers if buffers is not None else {}
     def expression(self,depth=0):
         self._xor(depth)
         while self.accept("name","OR"):self._xor(depth);self.p.bit_or()
@@ -212,6 +243,13 @@ class Line(_Line):
                 if v in CONSTANTS:self.p.push(CONSTANTS[v])
                 elif v in QUERIES:
                     self.require("symbol","(");self.require("symbol",")");self.p.sys(QUERIES[v])
+                elif v in ("LEN","ASC") and self.peek()==("symbol","(") and self.at+1<len(self.tokens) and self.tokens[self.at+1][0]=="strname":
+                    self.require("symbol","(");header,_=self.string_variable(self.take());self.require("symbol",")")
+                    if v=="LEN":self.p.push(header);self.p.mload()
+                    else:
+                        self.p.push(header);self.p.mload();empty=self.p.jump_if_zero();ok=self.p.jump()
+                        self.p.patch(empty);self.p.fault_memory();self.p.patch(ok)
+                        self.p.push(header+1);self.p.mload()
                 elif v in self.variables:self.p.load(self.variables[v])
                 elif v in self.arrays:self.address(v,depth);self.p.mload()
                 else:raise BasicError(f"unknown identifier {v}")
@@ -221,10 +259,52 @@ class Line(_Line):
         for i in range(n):
             if i:self.comma()
             self.expression()
+    def string_variable(self,token):
+        k,v=token
+        if k!="strname" or v not in self.buffers:raise BasicError("declared string variable required")
+        return self.buffers[v]
     def string(self,cap):
-        s=literal(self.take())
-        if len(s)>cap:raise BasicError(f"string exceeds {cap} characters")
-        self.p.push(self.strings[s]);self.p.push(len(s))
+        if self.peek()[0]=="strname":
+            header,n=self.string_variable(self.take())
+            self.p.push(header+1);self.p.push(header);self.p.mload()
+            if n>cap:self.p.check_range(cap,inclusive=True)
+        else:
+            s=literal(self.take())
+            if len(s)>cap:raise BasicError(f"string exceeds {cap} characters")
+            self.p.push(self.strings[s]);self.p.push(len(s))
+    def string_operand(self,cap,append=False):
+        if self.accept("strname","CHR$"):
+            # Formatter scratch word 0, not source array storage.
+            self.p.push(0);self.require("symbol","(");self.expression();self.require("symbol",")")
+            self.p.check_range(127)
+            self.p.dup();self.p.push(32);self.p.compare(">=");bad=self.p.jump_if_zero();ok=self.p.jump()
+            self.p.patch(bad);self.p.fault_memory();self.p.patch(ok);self.p.mstore()
+            self.p.push(0);self.p.push(1)
+        elif self.accept("strname","LEFT$"):
+            if append:raise BasicError("LEFT$ requires separate assignment")
+            self.require("symbol","(");header,_=self.string_variable(self.take());self.comma()
+            self.p.push(header+1);self.expression();self.require("symbol",")")
+            self.p.dup();self.p.push(0);self.p.compare(">=");bad=self.p.jump_if_zero();ok=self.p.jump()
+            self.p.patch(bad);self.p.fault_memory();self.p.patch(ok)
+            self.p.dup();self.p.push(header);self.p.mload();self.p.compare("<=");clamp=self.p.jump_if_zero();done=self.p.jump()
+            self.p.patch(clamp);self.p.drop();self.p.push(header);self.p.mload();self.p.patch(done)
+        elif self.peek()[0]=="strname":
+            header,_=self.string_variable(self.take());self.p.push(header+1);self.p.push(header);self.p.mload()
+        else:
+            s=literal(self.take())
+            if len(s)>cap:raise BasicError(f"string exceeds {cap} characters")
+            self.p.push(self.strings[s]);self.p.push(len(s))
+    def string_assignment(self,name):
+        header,cap=self.string_variable(("strname",name))
+        self.require("symbol","=")
+        append=self.peek()==("strname",name) and self.at+1<len(self.tokens) and self.tokens[self.at+1]==("symbol","+")
+        if append:self.take();self.take()
+        self.string_operand(cap,append)
+        self.end()
+        self.p.push(header);self.p.push(cap)
+        if append:self.p.push(header);self.p.mload()
+        else:self.p.push(0)
+        self.p.string_copy()
     def buffer(self,cap):
         k,v=self.take()
         if k!="name" or v not in self.arrays:raise BasicError("declared array required")
@@ -240,20 +320,22 @@ class Line(_Line):
                 self.args(5);self.comma();self.string(80);self.end();self.p.sys(38)
             elif word=="TEXTVIEW":
                 self.args(4);self.comma()
-                if self.peek()[0]=="string":self.string(1024)
+                if self.peek()[0] in ("string","strname"):self.string(1024)
                 else:self.buffer(1024)
                 self.comma();self.expression();self.end();self.p.sys(37)
             else:
                 self.args(2);self.comma()
                 if word=="LABELBUF":
                     self.buffer(80);self.end();self.p.sys(36)
-                elif word=="LABEL" and self.peek()[0]=="string":
+                elif word=="LABEL" and self.peek()[0] in ("string","strname"):
                     self.string(80);self.end();self.p.sys(36)
                 else:
                     self.expression();self.end();self.p.numeric_label(word=="LABEL")
             return
         self.accept("name","LET")
-        name=valid_name(self.take())
+        token=self.take()
+        if token[0]=="strname":self.string_assignment(token[1]);return
+        name=valid_name(token)
         if name in self.arrays:
             self.address(name);self.require("symbol","=");self.expression();self.end();self.p.mstore()
         elif name in self.variables:
@@ -276,15 +358,25 @@ def compile_app(source,*,budget=32767):
     if not rows or len(rows[0][1])!=2 or rows[0][1][0]!=("name","APP") or rows[0][1][1][1] not in PROFILES:
         raise BasicError("first statement must be APP TEXT, GUI or BOTH")
     flags=PROFILES[rows[0][1][1][1]]
-    p=AppProgram();scalars={};arrays={};strings={};sections={}
+    p=AppProgram();scalars={};arrays={};strings={};buffers={};sections={}
     has_step=any(("name","STEP") in tokens for _,tokens in rows)
     mem=10 if has_step else 6 # formatter (0..5), optional per-loop step (6..9)
     i=1
     while i<len(rows) and rows[i][1][0]==("name","DIM"):
         num,tokens=rows[i]
         try:
-            parser=Line(tokens,p,scalars,arrays,strings,"DIM")
-            parser.require("name","DIM");name=valid_name(parser.take())
+            parser=Line(tokens,p,scalars,arrays,strings,"DIM",buffers)
+            parser.require("name","DIM");token=parser.take()
+            if token[0]=="strname":
+                name=token[1]
+                if len(name)>33 or name in ("CHR$","LEFT$") or name[:-1] in KEYWORDS:raise BasicError("invalid or reserved string identifier")
+                if name in buffers:raise BasicError("duplicate DIM")
+                parser.require("symbol","(");k,v=parser.take()
+                if k!="number" or len(v)>4 or not 1<=int(v)<=1024:raise BasicError("string capacity 1..1024 required")
+                n=int(v);parser.require("symbol",")")
+                if mem+1+n>MAX_MEMORY:raise BasicError("string memory capacity")
+                buffers[name]=(mem,n);mem+=1+n;parser.end();i+=1;continue
+            name=valid_name(token)
             if name in scalars or name in arrays:raise BasicError("duplicate DIM")
             if parser.accept("symbol","("):
                 k,v=parser.take()
@@ -341,7 +433,7 @@ def compile_app(source,*,budget=32767):
                 if marker!="NEXT" and len(tokens)!=1:raise BasicError(f"line {num}: unexpected trailing tokens")
                 return pos,marker
             try:
-                line=Line(tokens,p,scalars,arrays,strings,section)
+                line=Line(tokens,p,scalars,arrays,strings,section,buffers)
                 if line.accept("name","IF"):
                     line.condition();line.require("name","THEN");line.end();skip=p.jump_if_zero()
                     pos,marker=emit_block(body,section,pos+1,depth+1,for_depth,("ELSE","ENDIF"))

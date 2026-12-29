@@ -1065,3 +1065,11 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   custom file and QIP review; portable source-only ZIP.
 - Exact earlier actual R2 Standard HDL naming validated against the
   prior generated evidence; no new generation or physical programming.
+
+### SDK 0.25 — actual APP text fields
+- Both PC crosscompilers support bounded string declarations, copies,
+  self-append, CHR$, LEFT$, LEN and ASC, and native widget arguments.
+- TEXTIN.BAS / TEXTIN.ATX demonstrates key/Backspace, cursor at end,
+  GUI Clear and F1 switching with common persistent state.
+- Prior 148 SDK24 APP bytecodes frozen unchanged; native ROM and
+  batch interpreter unchanged. Browser runtime 0.31, APPS25.IMG.

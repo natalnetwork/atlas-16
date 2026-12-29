@@ -101,7 +101,8 @@ def test_html(html,image,addresses,*,fast_raster=False):
     if fast_raster:model+="\n"+(ROOT/"Software/simulator/native_desktop_fast_raster.js").read_text()+"\n"
     return html.replace(anchor,model,1).replace("Runtime 0.17 Preview","Banked ROM experiment (functional model; not released)")
 
-def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=False,basic_strings=False,editor_test=False,basic_slices=False,basic_compare=False,basic_input=False,basic_prompt=False,basic_mod=False,basic_string_input=False,basic_val=False,basic_str=False,basic_concat=False,basic_expr_common=False,basic_chr=False,browser_app_preview=False):
+def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=False,basic_strings=False,editor_test=False,basic_slices=False,basic_compare=False,basic_input=False,basic_prompt=False,basic_mod=False,basic_string_input=False,basic_val=False,basic_str=False,basic_concat=False,basic_expr_common=False,basic_chr=False,browser_app_preview=False,browser_app_strings=False):
+    if browser_app_strings and not browser_app_preview:raise ValueError("APP strings requires SDK0.24 preview")
     if browser_app_preview and not basic_chr:raise ValueError("APP preview requires SDK0.23 candidate")
     if basic_chr and not basic_expr_common:raise ValueError("CHR$ requires common expression candidate")
     if basic_expr_common and not basic_concat:raise ValueError("common expression requires SDK0.22 candidate")
@@ -193,7 +194,13 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
         if browser_app_preview:
             for name in ("COUNTER.BAS","BUFFER.BAS","ARITH.BAS","GUIHELLO.BAS","APPBAD.BAS"):
                 resources[name]=(ROOT/"Software/sdk"/name).read_bytes()
-        disk=build_image(resources);disk_name="APPS24.IMG" if browser_app_preview else "APPS23.IMG" if basic_chr else "APPS22.IMG" if basic_concat else "APPS21.IMG" if basic_str else "APPS20.IMG" if basic_val else "APPS19.IMG" if basic_string_input else "APPS18.IMG" if basic_mod else "APPS17.IMG" if basic_prompt else "APPS16.IMG" if basic_input else "APPS15.IMG" if basic_compare else "APPS14.IMG" if basic_slices else "APPS13.IMG" if basic_arrays else "APPS12.IMG"
+        if browser_app_strings:
+            source=(ROOT/"Software/sdk/TEXTIN.BAS").read_bytes()
+            sys.path.insert(0,str(ROOT/"Software/sdk"))
+            from atlas_basic_app import compile_app
+            resources["TEXTIN.BAS"]=source
+            resources["TEXTIN.ATX"]=compile_app(source.decode("ascii"))
+        disk=build_image(resources);disk_name="APPS25.IMG" if browser_app_strings else "APPS24.IMG" if browser_app_preview else "APPS23.IMG" if basic_chr else "APPS22.IMG" if basic_concat else "APPS21.IMG" if basic_str else "APPS20.IMG" if basic_val else "APPS19.IMG" if basic_string_input else "APPS18.IMG" if basic_mod else "APPS17.IMG" if basic_prompt else "APPS16.IMG" if basic_input else "APPS15.IMG" if basic_compare else "APPS14.IMG" if basic_slices else "APPS13.IMG" if basic_arrays else "APPS12.IMG"
         pattern=r'const DEMO=Uint8Array.from\(atob\("([A-Za-z0-9+/=]+)"\)'
         model,n=re.subn(pattern,lambda _: 'const DEMO=Uint8Array.from(atob("'+base64.b64encode(disk).decode()+'")',model,count=1)
         if n!=1:raise ValueError("candidate embedded disk anchor")
@@ -288,7 +295,7 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
             end=disk_module.index("    const api=Object.freeze",start)
             old="const api=Object.freeze({parse,copyWithText,singleText});"
             model=once(model,old,disk_module[start:end]+"const api=Object.freeze({parse,copyWithText,singleText,copyWithApp,singleApp,validateApp});")
-            compiler=(ROOT/"Software/simulator/atlas_basic_app_compiler.js").read_text()
+            compiler=(ROOT/"Software/simulator"/("atlas_basic_app_compiler.js" if browser_app_strings else "atlas_basic_app_compiler_sdk24.js")).read_text()
             preview=(ROOT/"Software/simulator/atlas_basic_app_preview.js").read_text()
             app_ui=(ROOT/"Software/simulator/atlas_basic_app_preview_ui.js").read_text()
             assert labels["SHELL_APP_RENDER_OK"][0] is None
@@ -308,6 +315,9 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
             model=once(model,'<div class="controls"><input id="editorImageName"',app_controls+'<div class="controls"><input id="editorImageName"')
             model=once(model,'</style>','#appPreviewCanvas[hidden]{display:none!important} #appPreviewCanvas:fullscreen{object-fit:contain;background:#000;width:100%;height:100%;}</style>')
             report["browser_app_preview"]=True
+        if browser_app_strings:
+            model=model.replace("APPS24","APPS25").replace("0.30 (SDK 0.24 banked emulator preview)","0.31 (SDK 0.25 banked emulator preview)")
+            report["browser_app_strings"]=True
         report["sdk_disk_sha256"]=sha(disk)
         report["native_writer_words"]=len(writer_words)
     output=Path(output);output.mkdir(exist_ok=False)
@@ -329,6 +339,6 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
     return report
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");p.add_argument("--monitor-page",action="store_true");p.add_argument("--basic-arrays",action="store_true");p.add_argument("--basic-strings",action="store_true");p.add_argument("--editor-test",action="store_true");p.add_argument("--basic-slices",action="store_true");p.add_argument("--basic-compare",action="store_true");p.add_argument("--basic-input",action="store_true");p.add_argument("--basic-prompt",action="store_true");p.add_argument("--basic-mod",action="store_true");p.add_argument("--basic-string-input",action="store_true");p.add_argument("--basic-val",action="store_true");p.add_argument("--basic-str",action="store_true");p.add_argument("--basic-concat",action="store_true");p.add_argument("--basic-expr-common",action="store_true");p.add_argument("--basic-chr",action="store_true");p.add_argument("--browser-app-preview",action="store_true");a=p.parse_args()
-    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell,monitor_page=a.monitor_page,basic_arrays=a.basic_arrays,basic_strings=a.basic_strings,editor_test=a.editor_test,basic_slices=a.basic_slices,basic_compare=a.basic_compare,basic_input=a.basic_input,basic_prompt=a.basic_prompt,basic_mod=a.basic_mod,basic_string_input=a.basic_string_input,basic_val=a.basic_val,basic_str=a.basic_str,basic_concat=a.basic_concat,basic_expr_common=a.basic_expr_common,basic_chr=a.basic_chr,browser_app_preview=a.browser_app_preview),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");p.add_argument("--monitor-page",action="store_true");p.add_argument("--basic-arrays",action="store_true");p.add_argument("--basic-strings",action="store_true");p.add_argument("--editor-test",action="store_true");p.add_argument("--basic-slices",action="store_true");p.add_argument("--basic-compare",action="store_true");p.add_argument("--basic-input",action="store_true");p.add_argument("--basic-prompt",action="store_true");p.add_argument("--basic-mod",action="store_true");p.add_argument("--basic-string-input",action="store_true");p.add_argument("--basic-val",action="store_true");p.add_argument("--basic-str",action="store_true");p.add_argument("--basic-concat",action="store_true");p.add_argument("--basic-expr-common",action="store_true");p.add_argument("--basic-chr",action="store_true");p.add_argument("--browser-app-preview",action="store_true");p.add_argument("--browser-app-strings",action="store_true");a=p.parse_args()
+    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell,monitor_page=a.monitor_page,basic_arrays=a.basic_arrays,basic_strings=a.basic_strings,editor_test=a.editor_test,basic_slices=a.basic_slices,basic_compare=a.basic_compare,basic_input=a.basic_input,basic_prompt=a.basic_prompt,basic_mod=a.basic_mod,basic_string_input=a.basic_string_input,basic_val=a.basic_val,basic_str=a.basic_str,basic_concat=a.basic_concat,basic_expr_common=a.basic_expr_common,basic_chr=a.basic_chr,browser_app_preview=a.browser_app_preview,browser_app_strings=a.browser_app_strings),indent=2))
 if __name__=="__main__":main()

@@ -14793,3 +14793,123 @@ aus. Die abschließende Freigaberücknahme ließ keinen erneuten
 Lease zu. 84.926.607 logische Prüfungen bestanden. Das zeigt
 die durchgehende Architektur, aber noch nicht die tatsächliche
 von Quartus erzeugte AXI-Verbindung oder den physischen FPGA.
+
+#### Zeichenketten im APP-Dialekt (SDK 0.25)
+
+Ein Zähler zeigt, dass die beiden Darstellungen einer APP denselben
+Zahlenwert benutzen. Ein Textfeld erfordert mehr: Zeichen müssen
+angehängt und entfernt werden, die aktuelle Länge bleibt erhalten,
+und ein anderes Textfeld darf nicht versehentlich überschrieben
+werden. Atlas BASIC App 0.5 ergänzt daher die PC-Crosscompiler um
+explizit begrenzte Stringvariablen. Der native APP-Interpreter im
+Hack+-ROM und die vorhandenen Bedienelemente ändern sich dabei
+nicht. Die getrennte Konsolensprache BASIC im Gast bleibt ebenfalls
+unverändert.
+
+```basic
+DIM NAME$(24)
+NAME$ = "Atlas"
+NAME$ = NAME$ + CHR$(33)
+NAME$ = LEFT$(NAME$, LEN(NAME$)-1)
+```
+
+Der Compiler legt im vorhandenen 2048-Wort-APP-Speicher pro
+String ein Längenwort und die angegebene Zeichenkapazität an.
+Bei `NAME$` mit Kapazität 24 werden also 25 Wörter reserviert.
+Die Adresse wird durch das DIM fest vergeben; weder numerische
+Arrays noch Literale überlappen diese Speicherstelle. Ein
+String beginnt leer. `NAME$` enthält nach der dritten Zeile
+Atlas! (Länge 6), nach der vierten Zeile wieder Atlas.
+
+```mermaid
+flowchart TD
+    A["DIM NAME$(24)"] --> B["APP-Speicher: ein Laengenwort + 24 Zeichenwoerter"]
+    C["NAME$ = NAME$ + CHR$(33)"] --> D["Pruefe ASCII und Kapazitaet"]
+    D --> E["Kopiere Zeichen in inaktive Zustandsbank"]
+    E --> F["Neue Laenge publizieren"]
+    F --> G["DRAW TEXT: LABEL"]
+    F --> H["DRAW GUI: TEXTVIEW"]
+    D -->|Fehler| I["APP-Transaktion abbrechen"]
+    I --> J["Voriger Zustand und Frame erhalten"]
+```
+
+Die beiden Crosscompiler befinden sich in
+`Software/sdk/atlas_basic_app.py` und
+`Software/simulator/atlas_basic_app_compiler.js`. Die
+Zeichenoperationen verwenden die bereits existierenden
+ATX3-Befehle zum Lesen und Schreiben von APP-Speicher,
+Vergleiche, Verzweigungen und ein gemeinsam genutztes
+Kopier-Unterprogramm. Der Compiler berechnet keine
+Benutzereingaben auf dem PC zur Laufzeit. Der Gast
+kopiert beim Ereignis in seiner inaktiven Zustandsbank;
+die sichtbare Länge wird zuletzt geschrieben. Bei einem
+Fehler verwirft der bestehende VM-Mechanismus die ganze
+Ereignistransaktion, einschließlich eventuell zuvor
+veränderter Zahlenvariablen und GUI-Ausgabe.
+
+Ein einfaches Lehrprogramm TEXTIN.BAS demonstriert
+den Datenpfad. ON KEY reagiert auf ASCII-Codes 32–126
+und den portablen Backspace-Code 8. Das Ereignis
+ON ACTION reagiert auf die ID 1 des Clear-Buttons.
+DRAW TEXT zeichnet mit LABEL und DRAW GUI mit TEXTVIEW.
+Der letzte TEXTVIEW-Parameter ist die Cursorposition;
+`LEN(NAME$)` setzt ihn im Beispiel ans Ende des Texts.
+Beide lesen denselben `NAME$`-Wert. F1 wechselt nur die
+Darstellung, nicht die Variable. Der Button und das
+Textfenster stammen weiterhin aus dem ROM; die Anwendung
+liefert nur Text, Koordinaten und Aktion.
+
+```mermaid
+flowchart TD
+    K["Tastatur / Backspace"] --> E["ON KEY"]
+    M["GUI Clear-Button"] --> A["ON ACTION"]
+    E --> S["Gemeinsames NAME$"]
+    A --> S
+    S --> T["DRAW TEXT / LABEL"]
+    S --> G["DRAW GUI / TEXTVIEW"]
+```
+
+Die neue Stringsyntax bleibt bewusst begrenzt.
+Zuweisungen aus einem Literal, einer anderen Variable,
+`CHR$` oder `LEFT$` werden unterstützt; die Verkettung
+hängt genau einen weiteren Operanden an die eigene
+Variable an. `LEFT$` begrenzt eine nichtnegative Länge
+auf den vorhandenen Quelltext. Größere Ergebnisse als
+die Zielkapazität sind Fehler, nicht stilles Abschneiden.
+LABEL und BUTTON haben weiterhin maximal 80 Zeichen;
+TEXTVIEW erhält die Länge automatisch und unterstützt bis
+zu 1024 Zeichen. Keine Stringarrays, kein Garbage Collector
+und kein neuer nativer Quelltextcompiler sind enthalten.
+
+Übung: Öffne im PC-Emulator TEXTIN.BAS, teste die
+APP im TEXT-Modus, gib eine Ziffer ein, lösche ein
+Zeichen mit Backspace und schalte mit F1 um.
+Klicke im Grafikmodus auf Clear und schalte zurück.
+Erweitere das Programm so, dass beim Start ein eigener
+Name gesetzt wird. Verwende LEN zur Anzeige der aktuellen
+Länge. Versuche anschließend, absichtlich mehr Zeichen
+als die festgelegte Kapazität anzuhängen. Erkläre, weshalb
+der vorige Zustand erhalten bleiben muss.
+
+Die 148 früher akzeptierten SDK24-Programme erzeugen
+weiterhin byteidentischen Code zum eingefrorenen
+Browser-Compiler. 41 neue gültige Quellprogramme erzeugen
+zwischen Python und JavaScript byteidentischen ATX3-Code;
+14 ungültige Quellen werden abgelehnt. 68 Ereignisse im
+nativen Hack-Interpreter mit unabhängigem Referenzmodell
+und im isolierten CPU-RTL (45 Bilder, 5.597.102 ausgeführte
+Instruktionen einschließlich Ladepfad) wurden geprüft.
+Die ROM-Version bleibt unverändert. Die physische Abnahme
+auf dem DE10-Nano bleibt davon getrennt.
+
+Im Browser wurde dasselbe Programm aus dem nativen Editor
+übersetzt und als ATX3 exportiert. Der zweite native Gast
+lieferte die erwarteten Textzellen und RGB332-Bildspeicherwerte;
+Tastatur, Backspace, F1, Mausaktion, Cursorposition und die
+Zeilendiagnose einer fehlerhaften Quelle wurden überprüft.
+Der ursprüngliche Editorpuffer und die Datenträgerdatei
+blieben unverändert.
+Der abschließende logische Gesamtversuch mit unverändertem
+Gast-ROM und dem APPS25-Abbild bestand 63.677.573 Prüfungen
+(16.875.214 CPU-Instruktionen), einschließlich des nativen
+Moduswechsels und der Rückkehr zur Konsole.

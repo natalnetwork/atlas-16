@@ -4,14 +4,15 @@ import tempfile,struct,shutil,subprocess,argparse
 from test_atx3_native_event import ROOT,Native,assembled,run_cases,first_pass,second_pass,FRAME_BASES,FRAME_WORDS
 from test_atx3_native_ui import run_ui_cases
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument("--basic-only",action="store_true");args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument("--basic-only",action="store_true");parser.add_argument("--strings-only",action="store_true");parser.add_argument("--verilator",type=Path);args=parser.parse_args()
+    assert not (args.basic_only and args.strings_only)
     cc=[shutil.which("iverilog")];vm=[shutil.which("vvp")]
     tool=ROOT.parent/"toolchain/iverilog/usr"
     if tool.exists():
         libs=tool/"lib/x86_64-linux-gnu/ivl"
         cc=[str(tool/"bin/iverilog"),"-B",str(libs)]
         vm=[str(tool/"bin/vvp"),"-M",str(libs)]
-    if not cc[0] or not vm[0]:raise SystemExit("Install Icarus Verilog")
+    if not args.verilator and (not cc[0] or not vm[0]):raise SystemExit("Install Icarus Verilog or pass --verilator")
     apps=[]
     class Recorded(Native):
         def __init__(self,rom,labels,image):
@@ -22,7 +23,10 @@ def main():
             m=self.m;bank=m.ram[166];base=(8192,10304)[bank];fb=FRAME_BASES[bank]
             self.events.append(((kind,mode,value,expected,m.ram[165],bank),tuple(m.ram[base:base+64+m.mem]),tuple(m.ram[fb:fb+FRAME_WORDS])))
             return num
-    if args.basic_only:
+    if args.strings_only:
+        from test_atlas_basic_app_strings import run_cases as run_strings
+        run_strings(*assembled(),factory=Recorded)
+    elif args.basic_only:
         from test_atlas_basic_app import run_basic_cases
         run_basic_cases(*assembled(),factory=Recorded)
     else:
@@ -44,6 +48,12 @@ def main():
                 out.write(hexwords(struct.unpack(f"<{n}H",a.image)))
                 for hdr,state,frame in a.events:
                     out.write(" ".join(map(str,hdr))+"\n");out.write(hexwords(state));out.write(hexwords(frame))
-        subprocess.run(cc+["-g2005-sv","-s","tb_atx3_event","-o",str(p/"tb"),str(ROOT/"Hardware/hack_cpu.sv"),str(ROOT/"Hardware/tb_atx3_event.sv")],check=True)
-        subprocess.run(vm+[str(p/"tb"),f"+rom={p/'rom.hex'}",f"+fixture={p/'vectors'}",f"+return_pc={labels['RETURN']}",f"+load_pc={labels['ATX3_LOAD']}",f"+event_pc={labels['ATX3_EVENT']}"],check=True,timeout=300)
+        sources=[str(ROOT/"Hardware/hack_cpu.sv"),str(ROOT/"Hardware/tb_atx3_event.sv")]
+        if args.verilator:
+            subprocess.run([str(args.verilator.resolve()),"--binary","--timing","-Wno-fatal","--top-module","tb_atx3_event","--Mdir",str(p/"obj"),"-j","2",*sources],check=True,timeout=240)
+            invocation=[str(p/"obj/Vtb_atx3_event")]
+        else:
+            subprocess.run(cc+["-g2005-sv","-s","tb_atx3_event","-o",str(p/"tb"),*sources],check=True)
+            invocation=vm+[str(p/"tb")]
+        subprocess.run(invocation+[f"+rom={p/'rom.hex'}",f"+fixture={p/'vectors'}",f"+return_pc={labels['RETURN']}",f"+load_pc={labels['ATX3_LOAD']}",f"+event_pc={labels['ATX3_EVENT']}"],check=True,timeout=300)
 if __name__=="__main__":main()

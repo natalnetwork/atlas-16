@@ -925,3 +925,11 @@ unnecessary buffer before ATB1. Vendor-generated conversion
 can still contain buffering; actual complete-transfer semantics
 must be tested. Retain the distinct external trusted device-clock
 lease and fail closed on missing source/generated evidence.
+
+SDK0.25 APP strings choose checked fixed-capacity mutable storage
+over an unconstrained dynamic heap or new native widget service.
+This enables useful shared text entry and exact Python/JS
+crosscompiler parity while preserving the original native VM and
+transaction semantics. App assignment copies values; self-append
+and bounded LEFT$ avoid temporary aliasing. Broader string
+expressions and string arrays remain later separate work.

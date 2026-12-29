@@ -1014,3 +1014,9 @@ identity and structural generated-output reviewer. Actual Quartus
 Avalon response semantics, reset/drain proof, physical supervisor,
 top-level integration, fitted CDC constraints/TimeQuest, and
 DE10-Nano acceptance remain open. No new SOF/RBF and no live MMIO.
+
+SDK0.25 adds fixed-capacity mutable APP strings, not unbounded
+dynamic heaps, string arrays, arbitrary concatenation expressions or
+native APP source compilation. PC/browser crosscompilers and the
+native APP VM remain separate. Physical M10/Qsys and FPGA
+qualification remain open.

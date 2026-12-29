@@ -65,5 +65,11 @@ def main():
         want=compile_app(s)
         assert result[i].get("hex")==want.hex(),(i,s,result[i].get("error"),result[i].get("hex","")[:100],want.hex()[:100])
     for i,s in enumerate(bad,len(good)):assert result[i].get("error"),(i,s)
+    # All pre-SDK25 programs retain exactly the frozen SDK24 bytecode.
+    legacy=ROOT/"Software/simulator/atlas_basic_app_compiler_sdk24.js"
+    prior=[s for s in good if s!=(ROOT/"Software/sdk/TEXTIN.BAS").read_text()]
+    old=json.loads(subprocess.check_output([x.node,"-e",node,str(legacy)],input=json.dumps(prior).encode()))
+    for i,s in enumerate(prior):assert old[i].get("hex")==compile_app(s).hex(),(i,s)
+    print(f"PASS unchanged frozen SDK24 APP compiler: {len(prior)} byte-identical legacy programs")
     print(f"PASS browser-host Atlas BASIC APP: {len(good)} byte-identical Python reference programs, {len(bad)} invalid source cases")
 if __name__=="__main__":main()

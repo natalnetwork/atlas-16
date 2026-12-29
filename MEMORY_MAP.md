@@ -769,3 +769,10 @@ profiles and previous pointer mailbox addresses are unchanged.
 The generated reviewer checks four expected LW/ARM maps,
 absence of aliases through any other master, and the actual
 word-address port. No host MMIO operation is authorized.
+
+SDK0.25 APP fixed-capacity strings occupy only existing ATX3
+app-local memory (one header + N character words, N=1..1024);
+total APP memory remains 2048 words, reserved scratch 0..5 with
+optional STEP slots and reserved VM locals 56..63. Numeric arrays
+and literals allocated disjointly. No new MMIO or guest address
+range; ROM and native batch BASIC layout unchanged.

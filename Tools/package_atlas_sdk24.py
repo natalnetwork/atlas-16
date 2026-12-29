@@ -39,7 +39,7 @@ def package(previous,candidate,output):
     files["Handbuch/AtlasBASIC-Programmierhandbuch.md"]=(ROOT/"Doc/AtlasBASIC-Programmierhandbuch-SDK24.md").read_bytes()
     files["Handbuch/AtlasBASIC-Programmierhandbuch.pdf"]=(candidate/"AtlasBASIC-Programmierhandbuch.pdf").read_bytes()
     files["Handbuch/atlas_basic_browser_app_preview_v1.md"]=(ROOT/"Spec/atlas_basic_browser_app_preview_v1.md").read_bytes()
-    files["sdk/atlas_basic_app_compiler.js"]=(ROOT/"Software/simulator/atlas_basic_app_compiler.js").read_bytes()
+    files["sdk/atlas_basic_app_compiler.js"]=(ROOT/"Software/simulator/atlas_basic_app_compiler_sdk24.js").read_bytes()
     for name in ("app-preview-gui.png","app-preview-text.png"):
         files["Handbuch/SDK24-"+name]=(candidate/name).read_bytes()
     start="""ATLAS16 — Native App SDK 0.24 / Runtime 0.30
