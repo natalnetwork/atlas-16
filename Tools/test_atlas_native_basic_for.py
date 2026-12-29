@@ -76,7 +76,7 @@ class ForCPU(GuardCPU):
         if 4673<=a<4688:return super(GuardCPU,self).write(a,v)
         return super().write(a,v)
 
-def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False,interactive_input=False,input_prompt=False,basic_mod=False,string_input=False):
+def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False,interactive_input=False,input_prompt=False,basic_mod=False,string_input=False,basic_val=False):
     from atlas_basic_control_compact import compact_control
     if enabled:from atlas_basic_for import enable_for
     from atlas_basic_division import enable_division
@@ -127,6 +127,10 @@ def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,st
             if not basic_mod:raise ValueError("string INPUT requires MOD candidate")
             from atlas_basic_string_input import enable_string_input_line,enable_string_input_expr,enable_string_input_compare,enable_string_input_control
             code={"native_basic_control.asm":enable_string_input_control,"native_basic_line.asm":enable_string_input_line,"native_basic_expr.asm":enable_string_input_expr,"native_basic_condition.asm":enable_string_input_compare}.get(name,lambda x:x)(code)
+        if basic_val:
+            if not string_input:raise ValueError("VAL requires string INPUT")
+            from atlas_basic_val import enable_val
+            if name=="native_basic_expr.asm":code=enable_val(code)
         src+=code.splitlines()
     labels=first_pass(src);sym=labels.copy();rom=[int(w,2) for w in second_pass(src,sym)];assert sym==labels
     return rom,labels

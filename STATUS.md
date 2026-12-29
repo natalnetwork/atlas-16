@@ -2682,3 +2682,14 @@ SDK0.19 focused exact native TEXT top passed 64356285 checks,
 20344308 retires, 40921 bank switches, 766 IRQs, 37 sectors,
 673269 DDR reads/10269 writes. Source snapshots, empty/cancel,
 numeric INPUT, monitor and revoked lease verified. PC preview.
+
+SDK0.20 candidate native VAL(A$), signed strict numeric conversion
+from source/immutable arena/slices. 128 new functional fixtures;
+657 combined Hack programs / 7881628 steps, 927 exact linked RTL
+programs / 13037227 retires. Actual Chromium shell and TEXT/GUI,
+syntax highlighting, overflow atomicity passed. Page1 7318 words,
+free8783. PC preview, not physical board acceptance.
+SDK0.20 exact focused native TEXT top via ATO1 passed 30776062
+checks, 9510808 retires, 3175 bank switches, 332 IRQs, 27 sectors,
+328509 reads/10269 writes. Typed VAL, slice, overflow, monitor
+and lease revocation verified in actual logical RTL.

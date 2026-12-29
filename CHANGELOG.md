@@ -1035,3 +1035,7 @@ SDK0.19 opt-in INPUT A$ and labelled text input, 32-character
 buffer and 212-word immutable arena, quote encoding and alias/
 PRINT snapshots, text and numeric direct editor input.
 STRIN.BAS, SIEMPTY.BAS, SICAP.BAS.
+
+SDK0.20 candidate: native VAL(A$), strict 16-bit signed decimal,
+error2 invalid/error3 overflow/error4 undefined, highlight profile
+and test fixtures VAL.BAS, VALERR.BAS.

@@ -1,0 +1,479 @@
+{
+  "version": 1,
+  "colors": {
+    "text": {
+      "plain": "#ffff00",
+      "keyword": "#66ffff",
+      "builtin": "#ffb5ff",
+      "constant": "#ffb060",
+      "number": "#ff9dff",
+      "string": "#aaff80",
+      "comment": "#b0b0c0",
+      "operator": "#ffffff"
+    },
+    "gui": {
+      "plain": "#101010",
+      "keyword": "#0049a6",
+      "builtin": "#702481",
+      "constant": "#975000",
+      "number": "#9b226d",
+      "string": "#116522",
+      "comment": "#646d78",
+      "operator": "#192f4a"
+    }
+  },
+  "languages": [
+    {
+      "id": "basic",
+      "name": "Atlas BASIC",
+      "extensions": [
+        ".bas",
+        ".basic"
+      ],
+      "caseInsensitive": true,
+      "words": {
+        "keyword": [
+          "APP",
+          "DIM",
+          "ON",
+          "ENDON",
+          "DRAW",
+          "ENDDRAW",
+          "IF",
+          "THEN",
+          "ELSE",
+          "ENDIF",
+          "WHILE",
+          "WEND",
+          "FOR",
+          "TO",
+          "NEXT",
+          "LET",
+          "REM",
+          "AND",
+          "OR",
+          "XOR",
+          "NOT",
+          "LABEL",
+          "LABELU",
+          "LABELBUF",
+          "TEXTVIEW",
+          "BUTTON",
+          "STEP",
+          "EXIT",
+          "PRINT",
+          "INPUT",
+          "MOD",
+          "PRINTU",
+          "PUTC"
+        ],
+        "builtin": [
+          "ASC",
+          "LEFT",
+          "RIGHT",
+          "MID",
+          "LEN",
+          "EVENTKIND",
+          "EVENTVALUE",
+          "DISPLAYMODE",
+          "OSVERSION",
+          "OSABIVER",
+          "OSCAPS",
+          "ABIVERSION",
+          "CAPABILITIES",
+          "GFXWIDTH",
+          "GFXHEIGHT",
+          "GFXCLEAR",
+          "FILLRECT",
+          "PRESENT",
+          "VAL"
+        ],
+        "constant": [
+          "TEXT",
+          "GUI",
+          "BOTH",
+          "START",
+          "KEY",
+          "ACTION",
+          "MODE",
+          "TRUE",
+          "FALSE"
+        ]
+      },
+      "comments": {
+        "line": [
+          "'"
+        ],
+        "lineWords": [
+          "REM"
+        ],
+        "block": []
+      },
+      "strings": {
+        "quotes": [
+          "\""
+        ],
+        "multiline": [],
+        "escape": "double"
+      },
+      "numbers": {
+        "hex": false,
+        "suffix": ""
+      },
+      "indent": {
+        "kind": "explicit",
+        "size": 2,
+        "open": [
+          "IF",
+          "WHILE",
+          "FOR",
+          "ON",
+          "DRAW"
+        ],
+        "close": [
+          "ENDIF",
+          "WEND",
+          "NEXT",
+          "ENDON",
+          "ENDDRAW"
+        ],
+        "middle": [
+          "ELSE"
+        ],
+        "ifEnd": "THEN"
+      }
+    },
+    {
+      "id": "python",
+      "name": "AtlasPython",
+      "extensions": [
+        ".py"
+      ],
+      "caseInsensitive": false,
+      "words": {
+        "keyword": [
+          "import",
+          "from",
+          "if",
+          "elif",
+          "else",
+          "while",
+          "for",
+          "in",
+          "def",
+          "class",
+          "return",
+          "pass",
+          "break",
+          "continue",
+          "and",
+          "or",
+          "not",
+          "is"
+        ],
+        "builtin": [
+          "print",
+          "exit",
+          "atlasos",
+          "version",
+          "abi_version",
+          "capabilities",
+          "putc",
+          "print_u16",
+          "gfx_width",
+          "gfx_height",
+          "gfx_clear",
+          "fill_rect",
+          "present"
+        ],
+        "constant": [
+          "True",
+          "False",
+          "None"
+        ]
+      },
+      "comments": {
+        "line": [
+          "#"
+        ],
+        "lineWords": [],
+        "block": []
+      },
+      "strings": {
+        "quotes": [
+          "\"",
+          "'"
+        ],
+        "multiline": [
+          "\"\"\"",
+          "'''"
+        ],
+        "escape": "backslash"
+      },
+      "numbers": {
+        "hex": true,
+        "suffix": ""
+      },
+      "indent": {
+        "kind": "colon",
+        "size": 4,
+        "open": [
+          "if",
+          "elif",
+          "else",
+          "while",
+          "for",
+          "def",
+          "class"
+        ],
+        "close": [],
+        "middle": [
+          "elif",
+          "else"
+        ],
+        "ifEnd": ""
+      }
+    },
+    {
+      "id": "c",
+      "name": "Atlas C",
+      "extensions": [
+        ".c",
+        ".h",
+        ".cc",
+        ".cpp"
+      ],
+      "caseInsensitive": false,
+      "words": {
+        "keyword": [
+          "int",
+          "unsigned",
+          "signed",
+          "short",
+          "char",
+          "void",
+          "const",
+          "static",
+          "if",
+          "else",
+          "while",
+          "for",
+          "return",
+          "break",
+          "continue",
+          "struct",
+          "typedef",
+          "enum",
+          "include",
+          "define"
+        ],
+        "builtin": [
+          "main",
+          "atlasos_version",
+          "atlasos_abi_version",
+          "atlasos_capabilities",
+          "atlasos_putc",
+          "atlasos_print_int",
+          "atlasos_print_word",
+          "atlasos_gfx_width",
+          "atlasos_gfx_height",
+          "atlasos_gfx_clear",
+          "atlasos_fill_rect",
+          "atlasos_present"
+        ],
+        "constant": [
+          "NULL",
+          "true",
+          "false"
+        ]
+      },
+      "comments": {
+        "line": [
+          "//"
+        ],
+        "lineWords": [],
+        "block": [
+          [
+            "/*",
+            "*/"
+          ]
+        ]
+      },
+      "strings": {
+        "quotes": [
+          "\"",
+          "'"
+        ],
+        "multiline": [],
+        "escape": "backslash"
+      },
+      "numbers": {
+        "hex": true,
+        "suffix": "uU"
+      },
+      "indent": {
+        "kind": "braces",
+        "size": 4,
+        "open": [],
+        "close": [],
+        "middle": [],
+        "ifEnd": ""
+      }
+    },
+    {
+      "id": "jack",
+      "name": "Jack",
+      "extensions": [
+        ".jack"
+      ],
+      "caseInsensitive": false,
+      "words": {
+        "keyword": [
+          "class",
+          "constructor",
+          "function",
+          "method",
+          "field",
+          "static",
+          "var",
+          "int",
+          "char",
+          "boolean",
+          "void",
+          "let",
+          "do",
+          "if",
+          "else",
+          "while",
+          "return"
+        ],
+        "builtin": [
+          "AtlasOS",
+          "Main",
+          "main",
+          "version",
+          "abiVersion",
+          "capabilities",
+          "putChar",
+          "printText",
+          "printInt",
+          "printWord",
+          "gfxWidth",
+          "gfxHeight",
+          "gfxClear",
+          "fillRect",
+          "present"
+        ],
+        "constant": [
+          "true",
+          "false",
+          "null",
+          "this"
+        ]
+      },
+      "comments": {
+        "line": [
+          "//"
+        ],
+        "lineWords": [],
+        "block": [
+          [
+            "/*",
+            "*/"
+          ]
+        ]
+      },
+      "strings": {
+        "quotes": [
+          "\""
+        ],
+        "multiline": [],
+        "escape": "none"
+      },
+      "numbers": {
+        "hex": false,
+        "suffix": ""
+      },
+      "indent": {
+        "kind": "braces",
+        "size": 4,
+        "open": [],
+        "close": [],
+        "middle": [],
+        "ifEnd": ""
+      }
+    },
+    {
+      "id": "hack",
+      "name": "Hack-Assembler",
+      "extensions": [
+        ".asm"
+      ],
+      "caseInsensitive": false,
+      "words": {
+        "keyword": [
+          "A",
+          "D",
+          "M",
+          "JMP",
+          "JGT",
+          "JEQ",
+          "JGE",
+          "JLT",
+          "JNE",
+          "JLE"
+        ],
+        "builtin": [],
+        "constant": [
+          "R0",
+          "R1",
+          "R2",
+          "R3",
+          "R4",
+          "R5",
+          "R6",
+          "R7",
+          "R8",
+          "R9",
+          "R10",
+          "R11",
+          "R12",
+          "R13",
+          "R14",
+          "R15",
+          "SP",
+          "LCL",
+          "ARG",
+          "THIS",
+          "THAT",
+          "SCREEN",
+          "KBD"
+        ]
+      },
+      "comments": {
+        "line": [
+          "//"
+        ],
+        "lineWords": [],
+        "block": []
+      },
+      "strings": {
+        "quotes": [],
+        "multiline": [],
+        "escape": "none"
+      },
+      "numbers": {
+        "hex": false,
+        "suffix": ""
+      },
+      "indent": {
+        "kind": "none",
+        "size": 2,
+        "open": [],
+        "close": [],
+        "middle": [],
+        "ifEnd": ""
+      }
+    }
+  ]
+}

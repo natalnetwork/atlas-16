@@ -4598,3 +4598,33 @@ transport/GUI integration, Quartus fit and timing remain open.
   retained with appended section. New pages visually reviewed.
   No new SOF/RBF.
   Extracted HTML actual Chromium string INPUT, TEXT/GUI and immutable disk passed.
+
+### SDK0.20 candidate native VAL
+- RED exact SDK19 native error4 on VAL(A$); GREEN 128 new
+  functional programs / 918296 steps plus actual typed heap cases,
+  previous 657 combined cases / 7881628 steps. Isolated actual
+  CPU RTL 240963 steps/53080 reads/26681 writes.
+- Linked exact CPU/overlay 927 programs, 26074454 clocks,
+  13037227 retires, 2833950 guarded reads/1359473 writes,
+  7049 index words, 147456 loader checks. Actual Chromium
+  shell/direct TEXT/GUI VAL.BAS and VALERR.BAS, syntax
+  highlighting, immutable editor/disk passed. SDK19 ROM/disk/
+  HTML exact byte identity reproduced.
+- Focused exact ATO1 native logical TEXT top: 30776062 checks,
+  9510808 retires, 3175 bank switches, 332 IRQs, 27 sectors,
+  328509 synthetic DDR reads/10269 writes. Typed heap conversion,
+  source slice, atomic overflow and monitor, drained and revoked
+  protected lease passed. No physical DE10-Nano test.
+- Prior actual Chromium regression: SDK19 string INPUT, MOD,
+  literal prompts, numeric INPUT/rapid keys/highlighting,
+  string comparisons/slices, native editor BASIC action,
+  desktop/history, automount and Writer font selection/PDF passed.
+  Harness initial fixture names required APPS20.IMG and font
+  fixture extraction; corrected invocations passed.
+- Final PC ZIP 221 byte-verified members, SHA256
+  3067bf3294d0be6631569eca03dd7184a9d6829ae84f2fc9a8391f53b87e51f7.
+  Extracted SHA256SUMS pass; exact extracted HTML tested in
+  Chromium and byte-identical after layout-only package rebuild.
+  23-page BASIC manual, 300-page book, 117 diagrams, 326 bookmarks,
+  545 links, pages 1–298 extracted text unchanged. New pages
+  visually checked. No new SOF/RBF.

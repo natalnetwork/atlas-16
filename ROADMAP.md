@@ -1226,3 +1226,7 @@ Native BASIC string INPUT candidate integrated with bounded
 immutable arena. Continue typed VAL/CHR$ or explicit string
 operations and APP language integration. Dynamic concatenation,
 garbage collection and physical acceptance remain separate.
+
+SDK0.20 candidate: VAL(A$) native signed decimal parsing verified
+in isolated and synchronous linked RTL and browser; follow with
+bounded string concatenation / STR$, then native app/UI integration.

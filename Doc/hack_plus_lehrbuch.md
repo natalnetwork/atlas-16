@@ -14159,3 +14159,72 @@ INPUT und Monitor. Die synthetische
 DDR-Anbindung wurde danach sicher
 gesperrt; dies ist keine physische
 FPGA-Abnahme.
+
+### SDK 0.20: Von der Zeichenkette zur Zahl mit VAL
+
+Ein eingegebener Text kann auch eine Zahl
+darstellen. VAL(A$) prüft den vollständigen
+Inhalt und gibt eine vorzeichenbehaftete
+16-Bit-Zahl zurück. Der Operand darf aus
+einem Literal, einem Ausschnitt oder einem
+früheren INPUT stammen. Nicht definierte
+Variablen ergeben Fehler 4; ungültige
+Zahlenschreibweise Fehler 2 und ein
+Wert außerhalb -32768 bis 32767 Fehler 3.
+VAL verwendet keine Auswertung durch
+JavaScript oder den Host.
+
+```basic
+INPUT "Number";A$
+B$="  -12 "
+C$=MID$(B$,3,3)
+PRINT VAL(A$)+VAL(C$)
+PRINT VAL(B$)
+EXIT VAL(A$)
+```
+
+Der Eingabewert 54 ergibt 42, -12 und
+BASIC OK 54. Zwei Leerzeichen am Rand
+sind zulässig, ein eingebettetes Leerzeichen
+oder eine Dezimalstelle nicht. Bei einer
+Zahl wird vor jeder Multiplikation geprüft,
+ob Zwischenwert und nächste Ziffer noch
+in den zulässigen Bereich passen: positiver
+Grenzwert 32767, negativer Betrag 32768.
+
+```mermaid
+flowchart TD
+    A["VAL(A$): geprüfter String-Deskriptor"] --> B["Quelltext / Arena: begrenzter Lesezeiger"]
+    B --> C["Rand-Leerzeichen und Vorzeichen"]
+    C --> D["Ziffer lesen"]
+    D --> E{"Betrag x 10 + Ziffer passt?"}
+    E -->|Nein| F["Fehler 3: keine PRINT-Freigabe"]
+    E -->|Ja| G["Betrag aktualisieren"]
+    G --> H{"Ende?"}
+    H -->|Nein| D
+    H -->|Ja| I["Vorzeichen anwenden, Ergebnis auf Ausdrucksstapel"]
+```
+
+Als Schaltungsarbeit entsprechen der
+Multiplikation mit zehn zwei Verdopplungen
+und die Addition des doppelten Ausgangswerts
+(8x + 2x). Die native ALU muss deshalb
+keine zusätzliche Multiplikationshardware
+erhalten. Der Parser verwendet denselben
+geprüften Variablenzugriff wie LEN und ASC.
+Die acht Arbeitswörter 5887–5894 bleiben
+innerhalb des exklusiven BASIC-Bereichs.
+Der String selbst bleibt unverändert.
+
+128 neue Funktionsprogramme bestanden
+(657 insgesamt). Der synchrone CPU-/Overlay-
+RTL-Test umfasste 927 Programme und
+13.037.227 Instruktionsabschlüsse.
+Der Browser prüfte Konsole, TEXT und
+GUI samt Syntaxhervorhebung. Der exakte
+native TEXT-Top (ATO1) bestand 30.776.062
+Prüfungen mit 9.510.808 Instruktions-
+abschlüssen: 42, -12, Überlauf Fehler 3,
+Monitor und abschließende DDR-Sperre.
+SDK19 bleibt exakt reproduzierbar.
+Keine physische FPGA-Freigabe.

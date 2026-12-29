@@ -1211,3 +1211,8 @@ exclusive RAM reused, immutable per-program append-only arena
 snapshots preserved, source/committed arena bounds disjoint.
 Native keyboard and console state19 remains cooperative;
 no dynamic host evaluator, new MMIO or physical DDR writes.
+
+SDK0.20 VAL(A$) adds a numeric conversion to the native expression
+parser. A bounded immutable source/arena descriptor is checked,
+then an ALU-only signed decimal scanner accumulates 8x+2x+digit
+with checked limits. No host eval, heap mutation or new hardware.

@@ -886,3 +886,8 @@ SDK0.19: bounded append-only immutable text INPUT arena rather
 than overwriting variable slots. Preserve aliases/slices and
 transactional PRINT snapshots; explicit capacity6 before mutation,
 reset per run. Distinct source/arena range checks, no GC or host eval.
+
+SDK0.20 VAL deliberately accepts only a scalar string variable,
+signed decimal integer and optional surrounding spaces. Strict
+conversion uses existing native errors, not partial parsing or
+host floating point. Keeps immutable descriptors and old ROM profile.

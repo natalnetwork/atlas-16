@@ -1,6 +1,6 @@
 // Cooperative isolated native BASIC INPUT test caller; no board/peripheral access.
 `timescale 1ns/1ps
-module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter integer MOD_TEST=0, parameter integer STRING_INPUT_TEST=0);
+module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter integer MOD_TEST=0, parameter integer STRING_INPUT_TEST=0, parameter integer VAL_TEST=0);
   reg clk=0,rst=1;
   wire [14:0] pc;
   wire [15:0] addr,dout;
@@ -17,7 +17,7 @@ module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter intege
     guard=(a>=4096&&a<4276)||(a>=4280&&a<=4301)||(a>=4320&&a<4448)||
       (a>=4450&&a<=4475)||(a>=4480&&a<=4485&&(!wr||a>=4482))||
       (a>=4512&&a<4576)||(a>=4580&&a<=4595)||(a>=4600&&a<=4688&&(!wr||a>=4601))||
-      (a>=4800&&a<=5865)||(PROMPT_TEST&&a>=5869&&a<=5875)||(MOD_TEST&&a==5876)||(STRING_INPUT_TEST&&((a>=5877&&a<=5886)||(a>=5900&&a<6144)))||(a>=2304&&a<2304+7*ram[4602]&&a<4096)||
+      (a>=4800&&a<=5865)||(PROMPT_TEST&&a>=5869&&a<=5875)||(MOD_TEST&&a==5876)||(VAL_TEST&&a>=5887&&a<=5895)||(STRING_INPUT_TEST&&((a>=5877&&a<=5886)||(a>=5900&&a<6144)))||(a>=2304&&a<2304+7*ram[4602]&&a<4096)||
       (!wr&&a>=256&&a<256+n);
   endfunction
   always @(posedge clk)if(!rst)begin
@@ -150,6 +150,13 @@ module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter intege
       if(ram[5878]!==6124)$fatal(1,"arena expected bound");
       resume_string({32{8'h22}});checkresult(6,0,0,5);
       if(ram[5878]!==6124||ram[5728]!==6060||ram[5754]!==65)$fatal(1,"capacity failure mutated descriptor");
+    end
+    if(VAL_TEST)begin
+      start("INPUT A$\nB$=A$\nINPUT A$\nPRINT VAL(A$)+VAL(B$)\nEXIT VAL(B$)",60);
+      suspended(0,1);resume_string("-100");suspended(0,3);resume_string("142");checkresult(1,65436,1,0);
+      if(ram[4512]!==42||ram[4800]!==0||ram[5728]!==5936||ram[5729]!==5932)$fatal(1,"VAL typed alias");
+      start("A$=\"32768\"\nPRINT 9\nEXIT VAL(A$)",40);checkresult(3,0,0,3);
+      start("A$=\"-32768\"\nEXIT VAL(A$)",40);checkresult(1,32768,0,0);
     end
     $display("PASS isolated native INPUT actual CPU RTL %0d steps %0d reads %0d writes",steps,reads,writes);
     $finish;

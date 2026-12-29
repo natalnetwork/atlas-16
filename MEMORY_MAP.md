@@ -734,3 +734,7 @@ next arena word, 5879..5886 validation/encoding state. Raw
 32-character buffer5900..5931, immutable encoded arena5932..6143
 (212 words), resets per BASIC run. Native source256..2303 unchanged,
 descriptors remain 5728/5754/5780 arrays. No new physical allocation.
+
+SDK0.20 experimental BASIC VAL scratch 5887..5894: read cursor,
+exclusive end, magnitude, sign, digit-seen, digit, double value,
+raw length/quadruple value. No extra dynamic arena allocation.

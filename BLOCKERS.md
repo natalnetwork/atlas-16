@@ -982,3 +982,7 @@ implemented; no physical FPGA fit claim.
 SDK0.19 adds bounded text INPUT in PC candidate, no string
 concatenation, GC, string arrays or native APP compiler.
 Physical ROM/HPS fit remains separate.
+
+VAL is a PC/RTL-qualified candidate only; native dynamic string
+concatenation, numeric-to-string conversion, and physical FPGA
+qualification remain open.
