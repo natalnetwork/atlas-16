@@ -1158,3 +1158,11 @@ qualification; keep proven flat ROM baseline available.
 M10-ROMBANK3 recovered 2740 common words using third instruction page.
 Use that capacity for shared BASIC/OS services and protected hardware
 loader work, keeping the three-page monitor callback boundary intact.
+
+SDK0.13: native numeric arrays, immutable string assignment and LEN,
+direct test from native editor ready for PC-only acceptance. Next:
+complete additional language primitives within documented limits
+(INPUT workflow, string comparison and character operations as
+appropriate), converge native/API and App BASIC capabilities; protect
+and integrate banked ROM loader in logical full top, retain flat
+hardware path and perform separate physical timing qualification.

@@ -66,6 +66,7 @@
           "PUTC"
         ],
         "builtin": [
+          "LEN",
           "EVENTKIND",
           "EVENTVALUE",
           "DISPLAYMODE",

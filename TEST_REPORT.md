@@ -4274,3 +4274,32 @@ Monitor symbol suite: 183 commands, 25778 comparisons, 435850 retires,
 writes. All 3 RTL runs had 147456 load checks. Icarus 11 could not
 elaborate original CPU enum/struct casts; used unmodified CPU with
 Verilator instead. Physical full-top/Quartus timing remains open.
+
+### SDK0.13 native arrays, strings and editor quick-test
+Final three-page common 21755, pages 5589/4600/2886, 41 gates/65 sites;
+APPS13.IMG SHA256 bf31bfb58ffbec21375a8196a69adad35ee00d4cc9eaebd1dba7517fc00738bc.
+Red tests confirmed missing native DIM, string assignment, LEN class,
+direct BASIC test action; green tests pass. DIM count aligned with
+existing App BASIC count. 136 array/literal isolated programs,
+197 string/array/literal isolated programs, 3414999 actual Hack
+instructions for latter. Complete synchronous CPU+RTL overlay:
+467 programs, 16919178 clocks, 8459589 retires, 1829254 guarded reads,
+868773 writes, 7049 index words, 147456 load checks. Native actual
+files ARRAY/STRINGS and bounds/undefined no-output failure; read-only
+disk, prior font and directory cache unchanged, native editor and
+monitor/ATX3 regressions all PASS. Browser tests actual Chromium: boot
+automount, invalid path rejection, config disable, history, desktop,
+three fonts, PDF download; direct typed Hello World in TEXT/GUI,
+same source/caret and image after tests, undefined string atomic
+error, cooperative cancellation and disabled non-BASIC profiles,
+no external request or JS error. Missing and corrupt AFN1 file
+status 9/71 retained prior font and document. Sidecar model exact
+independent single-file Python image, 64-line native transcript,
+atomic error and cancel. Setup loader 38 cases/904061 instructions;
+App compiler 18 negative cases/58 native events/7893453 instructions,
+batch compiler 7 tests, AtlasFS-copy exact oracle passed. Exact
+SDK0.12 disk and instruction store preserved; flat SDK0.11 source
+reproduced as build prerequisite. SDK0.13 archive 126 byte-checked
+members SHA256 2c22612fb8d3ef849a175a3c536803e210f899006b86fdfb692881603c6d330e;
+280-page systembook, 106 rendered diagrams and 15-page BASIC manual.
+Physical FPGA, SD and printer not exercised.

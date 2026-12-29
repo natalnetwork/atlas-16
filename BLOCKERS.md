@@ -925,3 +925,9 @@ rich-text and physical printer remain open.
 M10-ROMBANK3 simulated successfully; physical boot integration remains
 open. Use Verilator for unmodified CPU enum/struct casts when Icarus
 11 cannot elaborate them. No production source workaround required.
+
+SDK0.13 PC-only test package is ready. Hardware ROM overlay binding
+and timing, trusted physical partition automount, writable filesystem,
+WRITER.CONF, printer, on-target interactive INPUT and complete native
+APP compilation remain open. Direct editor test is a browser adapter,
+not a new target-native IDE syscall.

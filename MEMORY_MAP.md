@@ -669,3 +669,14 @@ new physical registers. Canonical physical map remains unchanged.
 M10-ROMBANK3 logical instruction page2 (monitor): physical candidate
 words 40960..49151; 2886 initialized. Common 21755/24576. Test-only
 trampoline uses RAM9997; no new canonical RAM or MMIO assignment.
+
+SDK0.13 candidate-only BASIC-exclusive data: 4864..4889 lengths
+(A..Z, 0 unallocated), 4890..4895 LHS/index/return scratch,
+4896..5727 arrays (26 * 32 words), 5728..5753 string pointers,
+5754..5779 raw length+1 tags, 5780..5805 decoded lengths,
+5806..5811 string parser scratch. This region is part of the existing
+exclusive 4096..6143 staging workspace after verified source unpack;
+it overlaps closed editor working/class staging, never active app
+or file service. No new physical or guest-exposed register. The
+decoder and BASIC language never accept caller-supplied raw RAM
+addresses.

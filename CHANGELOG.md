@@ -981,3 +981,9 @@ no new physical bitstream or SD-write capability.
 ### M10-ROMBANK3 experimental
 Third instruction overlay for monitor, 2821 free common words.
 Full native monitor and BASIC verified on synchronous CPU+overlay RTL.
+
+### SDK 0.13 (three-bank emulator preview)
+Added native bounded zero-based arrays, immutable A$ string variables
+and LEN, editable native LEN syntax highlighting, direct BASIC test
+from the actual editor in a second isolated guest, no export/remount
+needed. 15-page programming manual and updated 280-page systembook.

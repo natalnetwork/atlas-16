@@ -1,0 +1,3 @@
+DIM A(2)
+PRINT A(0)
+PRINT A(2)

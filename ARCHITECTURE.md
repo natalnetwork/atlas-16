@@ -1122,3 +1122,15 @@ assembly, disassembly, symbol and fixup control region. All direct
 cross-page transfers are guarded by common gates; normal monitor
 indirect callbacks remain in the same page. Common boot, kernel and
 device scheduling are unchanged in behavior.
+
+### SDK0.13 native data types and isolated source test
+Arrays use a bounded count and fixed 32-word slot per single-letter
+name; an encoded shunting-yard barrier represents each nested array
+index. String variable descriptors point into immutable source and
+carry raw length tag plus decoded length. PRINT snapshots immutable
+descriptors; no mutable string heap or raw source-address operation.
+The editor test adapter validates the native committed document and
+actual editor code identity; it constructs a canonical independent
+single-file image and drives actual native MOUNT/BASIC in another
+CPU model. Native console entry is read for full output. No primary
+guest mutation, host BASIC evaluation, or filesystem writes.

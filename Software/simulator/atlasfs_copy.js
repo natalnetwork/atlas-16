@@ -83,6 +83,7 @@
         }
         return result;
     }
-    const api=Object.freeze({parse,copyWithText});
+    function singleText(name,text){return copyWithText(build(new Map()),name,text);}
+    const api=Object.freeze({parse,copyWithText,singleText});
     if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.AtlasFSCopy=api;
 })(globalThis);

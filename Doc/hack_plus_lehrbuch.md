@@ -12938,3 +12938,140 @@ Editor und Syntaxprofile. Weder das originale Abbild noch eine
 physische SD-Karte wurden verändert. Der neue ROM-Bank-Stand
 darf vor der Hardwarequalifikation nicht auf den DE10-Nano
 programmiert werden.
+
+### Weitere ROM-Bank und Datenstrukturen der nativen Sprache (SDK 0.13)
+
+Der ROM-Speicher ist jetzt in der Entwicklungsvariante um eine dritte
+Instruktionsbank erweitert. In ihr befindet sich der vollständige
+Assembler-/Disassembler-Monitor einschließlich Symboltabelle und
+Vorwärtsreferenzen. Die zusammenhängenden Routinen wurden gemeinsam
+verlagert, damit indirekte Rücksprünge innerhalb derselben Bank bleiben.
+Das gemeinsame Betriebssystem belegt nun 21.755 von 24.576 Worten;
+2.821 sind frei statt zuvor 81. Die drei Bankbereiche sind voneinander
+getrennte Adressfenster, keine Erweiterung des Datenadressraums.
+
+```mermaid
+flowchart LR
+    COMMON["Gemeinsames ROM: 24K Worte"] --> GATE["Geprüfter Bankwechsel"]
+    GATE --> P0["Bank 0: Editor"]
+    GATE --> P1["Bank 1: BASIC"]
+    GATE --> P2["Bank 2: Monitor"]
+```
+
+Auf der synchronen CPU mit Overlay-RTL wurden 340 BASIC-Fixtures
+und 323 Monitor-Befehle (inklusive 128 Vorwärts-Fixups und HEX-Import)
+ausgeführt. Jede dreibankige Ladeprobe prüfte 147.456 Staging-/
+Readback-Ereignisse. Im nachfolgenden Schritt wurde der Interpreter um
+ganzzahlige Arrays und Zeichenkettenwerte erweitert, die sich bereits
+mit dem nativen Editor programmieren lassen.
+
+#### DIM, die Indexrechnung und Speicherschutz
+
+Das Beispiel ARRAY.BAS legt sechs 16-Bit-Wörter an und summiert ihre
+Quadrate. Im nativen Interpreter sind höchstens 32 Elemente je Array
+und 26 Arraynamen möglich; die Größe ist eine Anzahl, kein Endindex.
+
+```basic
+DIM A(6)
+S=0
+FOR I=0 TO 5
+    A(I)=I*I
+    S=S+A(I)
+NEXT I
+PRINT S
+EXIT S
+```
+
+Die Ausgabe und der Rückgabewert betragen 55. Für A(6) reserviert der
+Interpreter sechs Elemente A(0)..A(5), initialisiert mit null. Die
+adressberechenbare Zelle A(2) befindet sich im exklusiven
+Interpreter-Arbeitsbereich bei 4896 + 32 × 0 + 2 = 4898.
+Der Zugriff auf C(5) benötigt dagegen 4896 + 32 × 2 + 5 = 4965,
+sofern DIM C(n) mit n mindestens 6 ausgeführt worden ist. Die
+Multiplikation mit 32 entspricht fünf Verdopplungen in Hack-Assembly.
+Vor dieser Rechnung stehen die Prüfungen: Ist das Array dimensioniert,
+ist der vorzeichenbehaftete Index nicht negativ und strikt kleiner
+als die Elementanzahl? Andernfalls Fehler 4 bzw. 10. Die Zuweisung
+erfolgt erst nach erfolgreicher Auswertung der gesamten rechten Seite.
+
+```mermaid
+flowchart TD
+    INPUT["Name und Indexausdruck"] --> CHECK["Dimension und 0 ≤ Index < Anzahl"]
+    CHECK -->|gültig| ADDRESS["4896 + 32 × Buchstabenindex + Index"]
+    CHECK -->|ungültig| ERROR["Fehler, kein Zugriff"]
+    ADDRESS --> DATA["16-Bit-Arrayzelle"]
+```
+
+Der native Ausdrucksparser nutzt für ein Array ein spezielles
+Klammerzeichen 256 plus Buchstabenindex auf dem Operatorstack.
+Die innere Klammer bildet eine Schranke für die Operatorreduktion.
+Erst am zugehörigen Schlusszeichen wird der berechnete Index
+entnommen und durch den geprüften Elementwert ersetzt. So funktionieren
+auch Ausdrücke wie A(B(0)+1), ohne eine rekursive native
+Maschinencodefunktion aufrufen zu müssen.
+
+#### Stringwerte ohne dynamische Speicherverwaltung
+
+```basic
+A$="Atlas16"
+B$=A$
+A$="Hello World"
+PRINT A$
+PRINT B$
+PRINT LEN(A$)
+EXIT LEN(B$)
+```
+
+Erwartet: Hello World, Atlas16, 11, BASIC OK 7. Der Quelltext liegt
+bereits vor der Ausführung unverändert im RAM. Daher genügt ein
+Deskriptor mit drei Worten: Zeiger auf das erste Literalzeichen,
+Rohzeichenanzahl plus eins und die Länge nach Dekodierung
+verdoppelter Anführungszeichen. Wird B$ der Wert von A$ zugewiesen,
+werden nur diese drei Wörter kopiert. Ein späteres neues Literal
+in A$ ändert weder B$ noch ein zuvor gepuffertes PRINT-Ergebnis.
+Ein leerer String ist durch Roh-Tag 1 von einem undefinierten
+String (Tag 0) unterscheidbar. LEN liest die logisch dargestellte
+Länge, nicht die Zahl der Quellzeichen. Die 26 Stringvariablen
+sind unabhängig von gleichnamigen numerischen Skalaren und Arrays.
+
+Nicht implementiert sind veränderliche Zeichenpuffer,
+Verkettung dynamischer Strings, INPUT, Stringvergleich und Stringarrays.
+Der separate App-Crosscompiler unterstützt statische Textliterale
+und Puffer, nicht diese native Stringvariablen-Syntax. Die
+Abgrenzung beider BASIC-Profile und die Fehlercodes finden sich im
+erweiterten 15-seitigen BASIC-Programmierhandbuch.
+
+#### Ein Test direkt im Editor, ohne Dateisystemänderung
+
+Die PC-Oberfläche bietet nun BASIC testen. Der tatsächliche native
+Editorpuffer wird im abgeschlossenen Zustand anhand der
+Programmcodesignatur und des veröffentlichten Dokument-/Frame-Paars
+überprüft. Aus der Kopie wird ein gültiges minimales AtlasFS-Abbild
+mit RUN.BAS erzeugt. Eine zweite funktionale Instanz desselben
+Atlas-CPU-Modells bootet und erhält die nativen Befehle MOUNT
+und BASIC RUN.BAS. Der native Konsoleneintritt liefert das
+vollständige Ausgabeprotokoll, auch wenn mehr als 34 Zeilen
+ausgegeben werden. Der Hauptgast behält seinen Puffer, Cursor,
+Grafik-/Textmodus und sein ursprüngliches Abbild.
+
+```mermaid
+flowchart TD
+    EDIT["AtlasEdit: geprüfter Puffer"] --> COPY["Ein-Datei-Abbild (Kopie)"]
+    COPY --> CPU["Zweiter Hack+-Gast: MOUNT und BASIC"]
+    CPU --> OUT["Native Ausgabe"]
+```
+
+Der Testknopf ist keine Host-Auswertung des BASIC-Quelltexts;
+die tatsächliche Gast-ROM verarbeitet ihn. Auch ist er kein neuer
+physischer Schreibdienst. Ein Abbruch stoppt lediglich die
+zweite funktionale Instanz. Zum dauerhaften Speichern wird
+weiterhin eine geprüfte Abbild-Kopie oder der Quelltextexport
+verwendet.
+
+Die erweiterte dreibankige ROM belegt 21.755 gemeinsame Worte,
+Bank 0: 5.589, Bank 1: 4.600, Bank 2: 2.886. Auf der synchronen
+Hack-CPU mit RTL-Overlay bestanden 467 BASIC-Programme mit
+8.459.589 Retirements und 1.829.254 geprüften Lesezugriffen.
+Im tatsächlichen Chromium wurden die direkte BASIC-Ausführung
+in TEXT/GUI, Fehler, Abbruch, unveränderter Editor und unverändertes
+Abbild geprüft. Der technische Stand ist noch keine DE10-Nano-Freigabe.

@@ -90,7 +90,10 @@ def test_html(html,image,addresses,*,fast_raster=False):
     if fast_raster:model+="\n"+(ROOT/"Software/simulator/native_desktop_fast_raster.js").read_text()+"\n"
     return html.replace(anchor,model,1).replace("Runtime 0.17 Preview","Banked ROM experiment (functional model; not released)")
 
-def build(sdk,font,output,*,desktop_shell=False,monitor_page=False):
+def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=False,basic_strings=False,editor_test=False):
+    if editor_test and not basic_strings:raise ValueError('editor direct test requires SDK0.13 candidate')
+    if basic_strings and not basic_arrays:raise ValueError('strings require array candidate')
+    if basic_arrays and not (desktop_shell and monitor_page):raise ValueError('arrays require opt-in three-page candidate')
     if monitor_page and not desktop_shell:raise ValueError('monitor page requires opt-in desktop candidate')
     expected,raw,disk,info=read_sdk(sdk,SDK_SHA)
     with tempfile.TemporaryDirectory() as td:
@@ -109,7 +112,7 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False):
                 sound_test=True,monitor_import=True,app_text=True,app_gui=True,native_basic=True,native_editor_services=True,
                 native_basic_division=True,shell_key_match=True,native_basic_compact=True,native_editor_open=True,
                 native_basic_unpack_safe=True,rom_tail_merge=True,native_basic_for=True,native_basic_text=True,native_writer=True,
-                desktop_launcher_history=True,source_only=True,fast_glyph=True)
+                desktop_launcher_history=True,source_only=True,fast_glyph=True,native_basic_arrays=basic_arrays,native_basic_strings=basic_strings)
             image,manifest,labels,report,gates=partition((extension/"atlas_boot.asm").read_text(),extended=True,monitor_page=monitor_page)
         else:image,manifest,labels,report,gates=partition((tmp/"atlas_boot.asm").read_text())
     with zipfile.ZipFile(sdk) as z:
@@ -132,7 +135,18 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False):
             resource=encode_font(import_font(font.resolve().parent/filename,size=14,codepoints=range(32,127)))
             if sha(resource)!=pin:raise ValueError("additional font does not match pinned AFN1")
             resources[name]=resource
-        disk=build_image(resources);disk_name="APPS12.IMG"
+        if basic_arrays:
+            resources["ARRAY.BAS"]=(ROOT/"Software/sdk/ARRAY.BAS").read_bytes()
+            resources["ARRERR.BAS"]=(ROOT/"Software/sdk/ARRERR.BAS").read_bytes()
+        if basic_strings:
+            resources["STRINGS.BAS"]=(ROOT/"Software/sdk/STRINGS.BAS").read_bytes()
+            resources["STRERR.BAS"]=(ROOT/"Software/sdk/STRERR.BAS").read_bytes()
+            from atlas_editor_setup_pack import build_files
+            setup=build_files(json.loads((ROOT/"Software/apps/atlas_edit_languages.json").read_text()),resident=True)
+            for name,data in setup.items():
+                if name in ("BASIC.ASP","L1.ASP"):resources[name]=data
+                elif resources[name]!=data:raise ValueError("unexpected other editor profile drift")
+        disk=build_image(resources);disk_name="APPS13.IMG" if basic_arrays else "APPS12.IMG"
         pattern=r'const DEMO=Uint8Array.from\(atob\("([A-Za-z0-9+/=]+)"\)'
         model,n=re.subn(pattern,lambda _: 'const DEMO=Uint8Array.from(atob("'+base64.b64encode(disk).decode()+'")',model,count=1)
         if n!=1:raise ValueError("candidate embedded disk anchor")
@@ -140,6 +154,27 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False):
         model,n=re.subn(r"const WRITER_CODE=\[[\d,]+\];","const WRITER_CODE="+json.dumps(writer_words,separators=(",",":"))+";",model,count=1)
         if n!=1:raise ValueError("candidate Writer identity anchor")
         model=browser_patch(model.replace("APPS11","APPS12"))
+        if basic_arrays:
+            model=model.replace("APPS12","APPS13").replace("0.18 (SDK 0.12 banked emulator preview)","0.19 (SDK 0.13 banked emulator preview)")
+            report["native_basic_arrays"]=True
+        if editor_test:
+            # Replace just the old exported API with the checked small single-file constructor.
+            old='const api=Object.freeze({parse,copyWithText});'
+            new='function singleText(name,text){return copyWithText(build(new Map()),name,text);}\n    const api=Object.freeze({parse,copyWithText,singleText});'
+            if model.count(old)!=1:raise ValueError("AtlasFS copy API anchor")
+            model=model.replace(old,new,1)
+            from atlas_desktop_launcher_history import once
+            post=labels["SHELL_POST_CHAR"];entry=labels["SHELL_BASIC"]
+            assert post[0] is None and entry[0]==1
+            module=(ROOT/"Software/simulator/atlas_basic_editor_test.js").read_text()
+            ui=(ROOT/"Software/simulator/atlas_basic_editor_test_ui.js").read_text()
+            profile=json.dumps({"postChar":post[1],"basicEntry":entry})
+            model=once(model,'function nativeDocumentKind(){',module+"\nconst BASIC_TEST_PROFILE="+profile+";\n"+ui+'\nfunction nativeDocumentKind(){')
+            model=once(model,'$("copyEditorImage").disabled=!editorImageReady();','$("copyEditorImage").disabled=!editorImageReady();updateBasicTestControls();')
+            controls='<div class="controls"><button id="testBasic" disabled>BASIC testen</button><button id="cancelBasicTest" disabled>Abbrechen</button><span id="basicTestStatus" class="muted" aria-live="polite"></span></div><pre id="basicTestOutput" hidden style="white-space:pre-wrap;max-height:22rem;overflow:auto;background:#111b38;color:#ffe46b;padding:12px;border-radius:4px"></pre>'
+            model=once(model,'<div class="controls"><input id="editorImageName"',controls+'<div class="controls"><input id="editorImageName"')
+            report["editor_test"]=True
+        if basic_strings:report["native_basic_strings"]=True
         report["sdk_disk_sha256"]=sha(disk)
         report["native_writer_words"]=len(writer_words)
     output=Path(output);output.mkdir(exist_ok=False)
@@ -161,6 +196,6 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False):
     return report
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");p.add_argument("--monitor-page",action="store_true");a=p.parse_args()
-    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell,monitor_page=a.monitor_page),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");p.add_argument("--monitor-page",action="store_true");p.add_argument("--basic-arrays",action="store_true");p.add_argument("--basic-strings",action="store_true");p.add_argument("--editor-test",action="store_true");a=p.parse_args()
+    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell,monitor_page=a.monitor_page,basic_arrays=a.basic_arrays,basic_strings=a.basic_strings,editor_test=a.editor_test),indent=2))
 if __name__=="__main__":main()

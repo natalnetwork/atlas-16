@@ -820,3 +820,12 @@ eight-entry history; desktop launcher reuses the established app API.
 M10-ROMBANK3: recover common capacity by moving the whole monitor
 as a coherent overlay rather than splitting callbacks or deleting
 functionality. Preserve SDK0.12 binary; new partition opt-in only.
+
+SDK0.13 native DIM uses the same element-count convention as existing
+App BASIC, not an inclusive last index. Up to 32 elements per each
+A..Z and dynamic numeric count evaluated at runtime. String assignment
+copies immutable source descriptors; dynamic allocation/concatenation
+and native APP syntax remain explicit future work. Direct test uses
+a second functional Hack+ guest and independent one-file image rather
+than overwriting original editor state or pretending to run source on
+the target while an active app owns its workspace.

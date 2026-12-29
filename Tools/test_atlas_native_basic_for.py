@@ -76,7 +76,7 @@ class ForCPU(GuardCPU):
         if 4673<=a<4688:return super(GuardCPU,self).write(a,v)
         return super().write(a,v)
 
-def assembled(enabled=True,text=False):
+def assembled(enabled=True,text=False,arrays=False,strings=False):
     from atlas_basic_control_compact import compact_control
     if enabled:from atlas_basic_for import enable_for
     from atlas_basic_division import enable_division
@@ -90,6 +90,12 @@ def assembled(enabled=True,text=False):
             if text:code=enable_text_control(code)
         if name=="native_basic_expr.asm":code=enable_division(code)
         if name=="native_basic_line.asm" and text:code=enable_text_line(code)
+        if arrays:
+            from atlas_basic_arrays import enable_arrays_control,enable_arrays_expr,enable_arrays_line
+            code={"native_basic_control.asm":enable_arrays_control,"native_basic_line.asm":enable_arrays_line,"native_basic_expr.asm":enable_arrays_expr}.get(name,lambda x:x)(code)
+        if strings:
+            from atlas_basic_strings import enable_strings_control,enable_strings_expr,enable_strings_line
+            code={"native_basic_control.asm":enable_strings_control,"native_basic_line.asm":enable_strings_line,"native_basic_expr.asm":enable_strings_expr}.get(name,lambda x:x)(code)
         src+=code.splitlines()
     labels=first_pass(src);sym=labels.copy();rom=[int(w,2) for w in second_pass(src,sym)];assert sym==labels
     return rom,labels

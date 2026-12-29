@@ -228,3 +228,14 @@ division rounds, no native multiply/divide instruction, scratch
 4294..4298 and 4300 only. CPU RTL expression fixture passed 623
 cases; the linked full editor/BASIC functional guest passed file
 evaluation, fault rollback, and preserved font and directory.
+
+## SDK0.13 native data extension, three-page emulator candidate
+
+See [atlas_basic_native_arrays_strings_v1.md](atlas_basic_native_arrays_strings_v1.md).
+The optional native interpreter now supports count-based DIM A(n) for
+1..32 cells, checked index expressions, A$ string variables, immutable
+literal/copy assignment, PRINT A$, LEN(A$). Base scalar/loop/output
+limits unchanged. App compiler continues its existing separate profile.
+Direct editor BASIC testing creates a separate functional guest with
+verified snapshot and read-only single-file image, not on-target write.
+Physical FPGA qualification remains open.

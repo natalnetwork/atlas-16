@@ -4,7 +4,7 @@ import argparse, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-def run(html,chromium):
+def run(html,chromium,disk_name="APPS12.IMG"):
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=str(chromium.resolve()),args=["--no-sandbox","--disable-dev-shm-usage"])
         p=browser.new_page(viewport={"width":1920,"height":1080},accept_downloads=True)
@@ -25,11 +25,16 @@ def run(html,chromium):
         p.locator("#run").click()
         p.wait_for_function("cpu.mem[189]===1&&cpu.mem[3000]===1&&cpu.mem[155]===1&&!cpu.mem[14461]&&!cpu.textPending&&!cpu.mem[13619]",timeout=60000);ready()
         assert p.evaluate("cpu.mem[14463]===0")
-        assert p.locator("#atlasConfStatus").inner_text()=="Automount: APPS12.IMG"
+        assert p.locator("#atlasConfStatus").inner_text()=="Automount: "+disk_name
         print("PASS actual Chromium default boot automount and font",flush=True)
-        p.locator("#atlasConfFile").set_input_files({"name":"ATLAS.CONF","mimeType":"text/plain","buffer":b"DEFAULT_PARTITION=APPS12.IMG\nAUTO_MOUNT=0\n"})
+        # Invalid config must not reset or select an arbitrary host path.
+        p.locator("#atlasConfFile").set_input_files({"name":"ATLAS.CONF","mimeType":"text/plain","buffer":b"DEFAULT_PARTITION=../other.img\nAUTO_MOUNT=1\n"})
+        p.wait_for_function("document.getElementById('error').textContent.includes('ATLAS.CONF')",timeout=60000)
+        assert p.evaluate("running&&cpu.mem[189]===1&&cpu.mem[3000]===1")
+        assert p.locator("#atlasConfStatus").inner_text()=="Automount: "+disk_name
+        p.locator("#atlasConfFile").set_input_files({"name":"ATLAS.CONF","mimeType":"text/plain","buffer":f"DEFAULT_PARTITION={disk_name}\nAUTO_MOUNT=0\n".encode()})
         p.wait_for_function("!running&&cpu.mem[189]===0&&cpu.mem[14463]===0",timeout=60000)
-        assert p.locator("#atlasConfStatus").inner_text()=="Manuell: APPS12.IMG"
+        assert p.locator("#atlasConfStatus").inner_text()=="Manuell: "+disk_name
         p.locator("#run").click();p.wait_for_function("cpu.textValid",timeout=60000);ready()
         assert p.evaluate("cpu.mem[189]===0&&cpu.mem[3000]===0")
         cmd("VERSION",2);cmd("HELP",1)
@@ -86,5 +91,5 @@ def run(html,chromium):
         browser.close()
 
 def main():
-    a=argparse.ArgumentParser(description=__doc__);a.add_argument("html",type=Path);a.add_argument("--chromium",type=Path,required=True);x=a.parse_args();run(x.html,x.chromium)
+    a=argparse.ArgumentParser(description=__doc__);a.add_argument("html",type=Path);a.add_argument("--chromium",type=Path,required=True);a.add_argument("--disk-name",default="APPS12.IMG");x=a.parse_args();run(x.html,x.chromium,x.disk_name)
 if __name__=="__main__":main()

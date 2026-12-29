@@ -1,0 +1,428 @@
+"""Opt-in immutable string variables A$..Z$ in the native BASIC interpreter.
+
+Descriptors reference the validated, immutable source in RAM256..2303.
+Assignment copies a (pointer, raw length + 1, decoded length) descriptor,
+never a mutable character buffer. This preserves delayed PRINT snapshots.
+"""
+from atlas_basic_arrays import replace
+
+def enable_strings_control(s):
+    s=replace(s,"// EXECUTION: budget every reached record, including blank and control.",
+        """@5754
+D=A
+@4614
+M=D
+(BS_CLEAR_TAGS)
+@4614
+A=M
+M=0
+@4614
+MD=M+1
+@5780
+D=D-A
+@BS_CLEAR_TAGS
+D;JLT
+// EXECUTION: budget every reached record, including blank and control.""")
+    # Kind 6 publishes an already absolute pointer; kind 5 still relative.
+    s=replace(s,"@2\nD=D-A\n@BCF_TEXT_PRINT\nD;JEQ\n",
+        "@2\nD=D-A\n@BCF_TEXT_PRINT\nD;JEQ\nD=D-1\n@BCF_STRING_PRINT\nD;JEQ\n")
+    s=replace(s,"@4452\nM=D\n@4454\nD=M+1\n@4688\nM=D",
+        "@4452\nM=D\n(BCF_STRING_PRINT)\n@4454\nD=M+1\n@4688\nM=D")
+    return s
+
+def enable_strings_line(s):
+    s=replace(s,"(BASIC_LINE)\n","(BASIC_LINE)\n@5806\nM=0\n")
+    s=replace(s,"(BL_ASSIGN_EQ_CHAR)\n@4287\nD=M\n@40\nD=D-A\n@BL_ARRAY_TARGET\nD;JEQ",
+        """(BL_ASSIGN_EQ_CHAR)
+@4287
+D=M
+@36
+D=D-A
+@BL_STRING_LHS
+D;JEQ
+@4287
+D=M
+@40
+D=D-A
+@BL_STRING_ARRAY_CONFLICT
+D;JEQ
+@BL_STRING_EQ_CHECK
+0;JMP
+(BL_STRING_ARRAY_CONFLICT)
+@5806
+D=M
+@BL_SYNTAX
+D;JNE
+@BL_ARRAY_TARGET
+0;JMP
+(BL_STRING_EQ_CHECK)""")
+    s=replace(s,"@4455\nM=1\n@BASIC_EXPR_FROM\n0;JMP\n(BL_EXPR_RETURN)",
+        "@4455\nM=1\n@5806\nD=M\n@BS_ASSIGN_RHS\nD;JNE\n@BASIC_EXPR_FROM\n0;JMP\n(BL_EXPR_RETURN)")
+    s=replace(s,"(BLS_FIRST)\n@4287\nD=M\n@34\nD=D-A\n@BLS_QUOTE\nD;JEQ\n@2",
+        """(BLS_FIRST)
+@4287
+D=M
+@34
+D=D-A
+@BLS_QUOTE
+D;JEQ
+// A single letter followed immediately by '$' is typed string PRINT.
+// Otherwise use the existing numeric parser without moving its cursor.
+@4287
+D=M
+@65
+D=D-A
+@BS_PRINT_NUMERIC
+D;JLT
+@25
+D=D-A
+@BS_PRINT_NUMERIC
+D;JGT
+@4284
+D=M+1
+@4280
+D=D-M
+@BS_PRINT_NUMERIC
+D;JGE
+@4284
+D=M+1
+@4096
+A=D+A
+D=M
+@36
+D=D-A
+@BS_PRINT_NUMERIC
+D;JNE
+@2
+D=A
+@5806
+M=D
+@BS_VAR_PARSE
+0;JMP
+(BS_PRINT_NUMERIC)
+@2""")
+    s=replace(s,"(BLS_QUOTE)\n@4284","(BLS_QUOTE)\n@5811\nM=0\n@4284")
+    s=replace(s,"(BLS_PAIR)\n@4284","(BLS_PAIR)\n@5811\nM=M+1\n@4284")
+    s=replace(s,"(BLS_DONE)\n@4460\nD=M","(BLS_DONE)\n@5806\nD=M\n@BS_LITERAL_ASSIGN\nD;JNE\n@4460\nD=M")
+    return s+"""
+(BL_STRING_LHS)
+// Only an ordinary scalar identifier can acquire the suffix;
+// reject double suffix, DIM syntax, or a resolved array target.
+@5806
+D=M
+@BL_SYNTAX
+D;JNE
+@4890
+D=M
+@BL_SYNTAX
+D;JNE
+@5806
+M=1
+@4284
+M=M+1
+@BL_ASSIGN_EQ
+0;JMP
+(BS_ASSIGN_RHS)
+@BS_ASSIGN_FIRST
+D=A
+@4458
+M=D
+@BL_SKIP_UPPER
+0;JMP
+(BS_ASSIGN_FIRST)
+@4287
+D=M
+@34
+D=D-A
+@BLS_QUOTE
+D;JEQ
+@BS_VAR_PARSE
+0;JMP
+(BS_LITERAL_ASSIGN)
+// Existing literal scanner provides raw offset/length and quote-pair
+// count. 4623 is the immutable source record's line offset.
+@4460
+D=M
+@4623
+D=D+M
+@256
+D=D+A
+@5808
+M=D
+@4461
+D=M+1
+@5809
+M=D
+@4461
+D=M
+@5811
+D=D-M
+@5810
+M=D
+@BS_ASSIGN_COMMIT
+0;JMP
+(BS_VAR_PARSE)
+@4287
+D=M
+@65
+D=D-A
+@BL_SYNTAX
+D;JLT
+@5807
+M=D
+@25
+D=D-A
+@BL_SYNTAX
+D;JGT
+@4284
+M=M+1
+@BS_VAR_DOLLAR
+D=A
+@4458
+M=D
+@BL_PEEK_UPPER
+0;JMP
+(BS_VAR_DOLLAR)
+@4287
+D=M
+@36
+D=D-A
+@BL_SYNTAX
+D;JNE
+@4284
+M=M+1
+@BS_VAR_TRAILING
+D=A
+@4458
+M=D
+@BL_SKIP_UPPER
+0;JMP
+(BS_VAR_TRAILING)
+@4287
+D=M
+@BL_SYNTAX
+D;JGE
+@5807
+D=M
+@5754
+A=D+A
+D=M
+@BS_UNDEFINED
+D;JEQ
+@5809
+M=D
+@5807
+D=M
+@5728
+A=D+A
+D=M
+@5808
+M=D
+@5807
+D=M
+@5780
+A=D+A
+D=M
+@5810
+M=D
+@5806
+D=M
+@1
+D=D-A
+@BS_ASSIGN_COMMIT
+D;JEQ
+// Typed PRINT variable: publish immutable absolute source descriptor.
+@5808
+D=M
+@4452
+M=D
+@5809
+D=M-1
+@4454
+M=D
+@6
+D=A
+@4453
+M=D
+@BL_OK
+0;JMP
+(BS_ASSIGN_COMMIT)
+// All syntax and referenced cells validated, no mutation on error.
+// Copying the descriptor snapshots immutable source, not a variable slot.
+@4456
+D=M
+@5728
+D=D+A
+@4459
+M=D
+@5808
+D=M
+@4459
+A=M
+M=D
+@4456
+D=M
+@5780
+D=D+A
+@4459
+M=D
+@5810
+D=M
+@4459
+A=M
+M=D
+@4456
+D=M
+@5754
+D=D+A
+@4459
+M=D
+@5809
+D=M
+@4459
+A=M
+M=D
+@BL_NOOP
+0;JMP
+(BS_UNDEFINED)
+@4
+D=A
+@BL_RETURN
+0;JMP
+"""
+
+def enable_strings_expr(s):
+    # The identifier id and source position are already validated. Check
+    # a bounded exact case-insensitive LEN prefix before scalar handling.
+    s=replace(s,"// Advance past the identifier; spaces before '(' are permitted.\n",
+        """@4292
+D=M
+@11
+D=D-A
+@BE_STRING_PROBE_FALLBACK
+D;JNE
+@4284
+D=M
+@3
+D=D+A
+@4280
+D=D-M
+@BE_STRING_PROBE_FALLBACK
+D;JGT
+@4284
+D=M+1
+@4096
+A=D+A
+D=M
+@95
+D=D&A
+@69
+D=D-A
+@BE_STRING_PROBE_FALLBACK
+D;JNE
+@4284
+D=M
+@2
+D=D+A
+@4096
+A=D+A
+D=M
+@95
+D=D&A
+@78
+D=D-A
+@BE_STRING_PROBE_FALLBACK
+D;JNE
+@3
+D=A
+@4284
+M=D+M
+@BE_LEN_OPEN
+D=A
+@4289
+M=D
+@BE_SKIP
+0;JMP
+(BE_STRING_PROBE_FALLBACK)
+// Advance past the identifier; spaces before '(' are permitted.
+""")
+    return s+"""
+(BE_LEN_OPEN)
+@4287
+D=M
+@40
+D=D-A
+@BE_SYNTAX
+D;JNE
+@4284
+M=M+1
+@BE_LEN_NAME
+D=A
+@4289
+M=D
+@BE_SKIP
+0;JMP
+(BE_LEN_NAME)
+@4287
+D=M
+@BE_SYNTAX
+D;JLE
+@95
+D=D&A
+@65
+D=D-A
+@BE_SYNTAX
+D;JLT
+@4292
+M=D
+@25
+D=D-A
+@BE_SYNTAX
+D;JGT
+@4284
+M=M+1
+@BE_LEN_DOLLAR
+D=A
+@4289
+M=D
+@BE_PEEK
+0;JMP
+(BE_LEN_DOLLAR)
+@4287
+D=M
+@36
+D=D-A
+@BE_SYNTAX
+D;JNE
+@4284
+M=M+1
+@BE_LEN_CLOSE
+D=A
+@4289
+M=D
+@BE_SKIP
+0;JMP
+(BE_LEN_CLOSE)
+@4287
+D=M
+@41
+D=D-A
+@BE_SYNTAX
+D;JNE
+@4284
+M=M+1
+@4292
+D=M
+@5754
+A=D+A
+D=M
+@BE_UNDEFINED
+D;JEQ
+@4292
+D=M
+@5780
+A=D+A
+D=M
+@BE_PUSH_VALUE
+0;JMP
+"""

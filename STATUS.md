@@ -2532,3 +2532,19 @@ Exact linked guest regression, real synchronous CPU+overlay RTL
 BASIC 340 fixtures, monitor 323 commands with 49354 comparisons
 and 680678 retirements, 147456 loader checks per run. No board
 test or new user release; existing SDK0.12 remains valid.
+
+## 2026-12-29 — SDK0.13 native programming preview
+Native DIM arrays A..Z (1..32 elements, zero-based; count convention
+matches App BASIC), independent string variables A$..Z$ and LEN,
+checked nested subscript expressions and immutable literal snapshots.
+BASIC "test from editor" uses an isolated second real functional
+Hack+ guest, one-file image in memory, native MOUNT/BASIC commands,
+full guest console transcript; main editor/source/caret/mode and
+original disk unchanged. TEXT/GUI, error, abort and disabled
+non-BASIC profiles tested in actual Chromium. LEN native highlight
+from JSON-derived BASIC/L1 ASP1; other profiles unchanged.
+467 exact synchronous CPU/overlay RTL programs passed (8459589
+retires). Actual native files, old guest UI, monitor, font errors,
+invalid config, copy/sidecar 64-line output passed. SDK0.13 archive
+126 byte-checked members, 15-page BASIC manual, 280-page technical
+book. PC-only preview, no hardware programming or physical writes.

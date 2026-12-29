@@ -59,9 +59,11 @@ def compact_banner_asm(words):
                      "@R10","M=0","@R11","M=0","@R14","D=M","M=0","@FAIL","D;JNE"])
     return commands
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False,native_writer=False,desktop_launcher_history=False,source_only=False,fast_glyph=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False,native_writer=False,desktop_launcher_history=False,source_only=False,fast_glyph=False,native_basic_arrays=False,native_basic_strings=False):
     if desktop_launcher_history and not (source_only and native_writer and desktop_cursor and app_gui):raise ValueError("launcher/history is opt-in banked source only")
     if native_writer and not native_editor_open:raise ValueError("Writer requires native OPEN")
+    if native_basic_strings and not native_basic_arrays:raise ValueError("string variables require banked array profile")
+    if native_basic_arrays and not (source_only and desktop_launcher_history and native_basic_text and native_basic_for):raise ValueError("array extension requires opt-in banked full BASIC source")
     if native_basic_text and not native_basic:raise ValueError("literal PRINT requires native BASIC")
     if native_basic_for and not (native_basic and native_basic_compact):raise ValueError("counted FOR requires compact native BASIC")
     if rom_tail_merge and not native_editor_services:raise ValueError("tail merge requires native editor union profile")
@@ -650,6 +652,12 @@ D;JNE
                 if name=="shell_native_basic.asm":basic_source=enable_text_shell(basic_source)
                 if name=="native_basic_control.asm":basic_source=enable_text_control(basic_source)
                 if name=="native_basic_line.asm":basic_source=enable_text_line(basic_source)
+            if native_basic_arrays:
+                from atlas_basic_arrays import enable_arrays_control,enable_arrays_expr,enable_arrays_line
+                basic_source={"native_basic_control.asm":enable_arrays_control,"native_basic_line.asm":enable_arrays_line,"native_basic_expr.asm":enable_arrays_expr}.get(name,lambda x:x)(basic_source)
+            if native_basic_strings:
+                from atlas_basic_strings import enable_strings_control,enable_strings_expr,enable_strings_line
+                basic_source={"native_basic_control.asm":enable_strings_control,"native_basic_line.asm":enable_strings_line,"native_basic_expr.asm":enable_strings_expr}.get(name,lambda x:x)(basic_source)
             source += "\n"+basic_source
     if native_editor_services:
         from atlas_editor_resident import resident_source,setup_shell_source,editor_renderer_source,editor_plan_source,new_filename_source
