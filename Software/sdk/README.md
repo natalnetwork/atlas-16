@@ -221,3 +221,10 @@ returns the signed remainder of the dividend. Zero faults the
 transaction. CYCLE.BAS shows a manual dual-mode seconds counter;
 see Spec/atlas_basic_app_mod_v1.md and the consolidated reference
 Spec/atlas_basic_app_10_reference.md.
+
+### Atlas C 0.6 (M11d)
+CARRAY.c demonstrates an initialized fixed-size local array of
+16-bit words, a for loop and numeric output. Bounds are checked
+with direct ATX2 locals; no pointer ABI. See Spec/atlas_c_06.md
+and the separate Doc/AtlasC-Handbuch.pdf. The standalone C06
+offline kit starts from its embedded disk and includes the sources.

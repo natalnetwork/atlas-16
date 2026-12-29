@@ -3186,3 +3186,10 @@ owner teardown revokes file and stale tickets, no app raw extent.
 browser + Node regressions pass. Common 24,310/24,576, page3
 6,314/8,192. System book 303 pages. No public SYS, actual privileged
 scheduler/lease or physical release.
+
+M11d Atlas C 0.6: checked fixed local arrays (1..16 words), scalar
+and indexed assignment/compound/increment, zero-fill, signed/unsigned
+elements. Existing ATX2, ROM, SYS and hardware unchanged. 64 accepted
+array cases plus 10 runtime faults; 386 prior programs byte-identical.
+85 actual CPU RTL cases, 1,322,353 retires. Six C examples in C06.IMG
+automatically embedded in START-ATLAS-C.html; source OPEN verified.

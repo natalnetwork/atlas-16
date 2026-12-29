@@ -1207,3 +1207,8 @@ pending HPS/DDR operations, global scheduler/IRQ/RAM/DDR privilege,
 and actual board acceptance remain open. No application-visible
 FILE SYS or persistent writes. Common ROM only 266 words free:
 review page-banked service dispatch before adding more GUI/OS ABI.
+
+M11d fixed arrays do not establish arbitrary pointers, function-call
+ABI, on-target compiler, genuine GUI applications in C or physical
+FPGA acceptance. Existing shared system services and hardware gates
+remain open; array dispatch still consumes finite instruction budget.

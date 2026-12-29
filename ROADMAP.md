@@ -1543,3 +1543,8 @@ budget review (266 common words free) and persistent transaction
 format. Continue shared graphics/application widgets and M11
 bounded arrays/functions independently while physical acceptance
 remains open.
+
+M11d: bounded one-dimensional Atlas C local arrays complete.
+Next C steps: bounded functions and explicit ABI before pointer
+semantics or real shared application API. Continue shared AtlasDOS,
+ROM graphical services and physical M10 qualification independently.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas C 0.5: bounded C syntax cross-compiler, not full ANSI C.
+"""Atlas C 0.6: bounded C syntax cross-compiler, not full ANSI C.
 
 Parse source as data with pycparser; no file preprocessor or host
 execution. Emit the common AtlasOS ATX2 instruction stream.
@@ -56,7 +56,7 @@ def compile_source(source,*,graphics=False):
     if (not isinstance(param,c_ast.Typename) or not isinstance(param.type,c_ast.TypeDecl) or
         not isinstance(param.type.type,c_ast.IdentifierType) or param.type.type.names!=['void'] or param.quals or main.param_decls):
         raise DialectError('main takes no arguments')
-    p=AtlasProgram(graphics=graphics);locals_={};unsigned_locals=set();ended=False;statements=False;loops=[]
+    p=AtlasProgram(graphics=graphics);locals_={};arrays={};next_slot=0;unsigned_locals=set();ended=False;statements=False;loops=[]
     def value(n):
         if n.type=='char':
             raw=n.value
@@ -159,10 +159,31 @@ def compile_source(source,*,graphics=False):
             p.load(signs);p.push(1 if op=='/' else 2);p.bit_and();positive=p.jump_if_zero()
             negate(result);p.patch(positive)
         p.load(result)
+    def array_layout(n):
+        if not isinstance(n,c_ast.ArrayRef) or not isinstance(n.name,c_ast.ID) or n.name.name not in arrays:
+            raise DialectError('one-dimensional declared array required')
+        return arrays[n.name.name]
+    def indexed_access(layout,*,write=False):
+        # Stack entry: [index] for read, [value,index] for write.
+        # Every successful branch consumes the index; a read pushes the
+        # selected word, a write consumes the value. No scratch aliases.
+        base,count=layout;done=[]
+        for i in range(count):
+            p.dup();p.push(i);p.compare('==');skip=p.jump_if_zero()
+            p.drop()
+            if write:p.store(base+i)
+            else:p.load(base+i)
+            done.append(p.jump());p.patch(skip)
+        # No matching word (including negative or too-large index).
+        # The existing interpreter discards buffered output on stack fault.
+        trap=p.position();p.drop();p.jump(trap)
+        for branch in done:p.patch(branch)
     def expr(n,depth=0):
         if depth>64:raise DialectError('expression depth limit')
         if isinstance(n,c_ast.Constant):p.push(value(n))
         elif isinstance(n,c_ast.ID) and n.name in locals_:p.load(locals_[n.name])
+        elif isinstance(n,c_ast.ArrayRef):
+            layout=array_layout(n);expr(n.subscript,depth+1);indexed_access(layout)
         elif isinstance(n,c_ast.BinaryOp) and n.op in ('+','-','&','|','^'):
             expr(n.left,depth+1);expr(n.right,depth+1)
             {'+':p.add,'-':p.sub,'&':p.bit_and,'|':p.bit_or,'^':p.xor}[n.op]()
@@ -202,6 +223,8 @@ def compile_source(source,*,graphics=False):
     def unsigned_word(n,depth=0):
         if depth>64:raise DialectError('expression depth limit')
         if isinstance(n,c_ast.ID):return n.name in unsigned_locals
+        if isinstance(n,c_ast.ArrayRef):
+            array_layout(n);return n.name.name in unsigned_locals
         if isinstance(n,c_ast.Constant):return n.type=='unsigned int'
         if isinstance(n,c_ast.BinaryOp):
             if n.op in ('==','!=','<','<=','>','>=','&&','||'):return False
@@ -237,7 +260,20 @@ def compile_source(source,*,graphics=False):
         elif isinstance(n,c_ast.UnaryOp) and n.op in ('++','--','p++','p--') and isinstance(n.expr,c_ast.ID) and n.expr.name in locals_:
             slot=locals_[n.expr.name];p.load(slot);p.push(1)
             (p.add if '+' in n.op else p.sub)();p.store(slot)
-        else:raise DialectError('only scalar assignment or stand-alone increment/decrement supported')
+        elif isinstance(n,c_ast.Assignment) and n.op in ('=','+=','-=','&=','|=','^=','*=','<<=','>>=','/=','%=') and isinstance(n.lvalue,c_ast.ArrayRef):
+            layout=array_layout(n.lvalue);unsigned=n.lvalue.name.name in unsigned_locals
+            expr(n.lvalue.subscript)
+            if n.op!='=':p.dup();indexed_access(layout)
+            expr(n.rvalue)
+            if n.op in ('*=','<<=','>>='):word_arithmetic(n.op[:-1],unsigned)
+            elif n.op in ('/=','%='):word_division(n.op[:-1],unsigned or unsigned_word(n.rvalue))
+            elif n.op!='=':{'+=':p.add,'-=':p.sub,'&=':p.bit_and,'|=':p.bit_or,'^=':p.xor}[n.op]()
+            p.swap();indexed_access(layout,write=True)
+        elif isinstance(n,c_ast.UnaryOp) and n.op in ('++','--','p++','p--') and isinstance(n.expr,c_ast.ArrayRef):
+            layout=array_layout(n.expr);expr(n.expr.subscript)
+            p.dup();indexed_access(layout);p.push(1)
+            (p.add if '+' in n.op else p.sub)();p.swap();indexed_access(layout,write=True)
+        else:raise DialectError('only local assignment or stand-alone increment/decrement supported')
     def loop_body(body,depth):
         frame=([],[]);loops.append(frame)
         try:control_body(body,depth+1)
@@ -260,19 +296,37 @@ def compile_source(source,*,graphics=False):
         if not isinstance(n,c_ast.Compound):raise DialectError('explicit braces required for control blocks')
         for s in n.block_items or []:statement(s,depth)
     def statement(n,depth=0):
-        nonlocal ended,statements
+        nonlocal ended,statements,next_slot
         if depth>32:raise DialectError('control nesting limit')
         if ended:raise DialectError('no statement after return')
         if isinstance(n,c_ast.Decl):
-            if len(locals_)>=(55 if division else 57 if arithmetic else 64):
+            if (depth or statements or n.name is None or n.name in locals_ or n.name in arrays or n.name.startswith('_') or n.name.startswith('atlasos_') or
+                n.name=='main' or not n.name.isascii() or n.init is None or n.quals or n.storage or n.funcspec or n.bitsize or n.align):
+                raise DialectError('initialized local declarations before statements only')
+            array=isinstance(n.type,c_ast.ArrayDecl)
+            t=n.type.type if array else n.type
+            if (not isinstance(t,c_ast.TypeDecl) or t.quals or not isinstance(t.type,c_ast.IdentifierType) or tuple(t.type.names) not in _TYPES):
+                raise DialectError('initialized 16-bit scalar or one-dimensional array required')
+            count=1
+            if array:
+                dim=n.type.dim
+                if n.type.dim_quals or not isinstance(dim,c_ast.Constant) or dim.type not in ('int','unsigned int'):
+                    raise DialectError('array size must be a literal 1..16')
+                count=value(dim)
+                if not 1<=count<=16 or not isinstance(n.init,c_ast.InitList) or len(n.init.exprs)>count:
+                    raise DialectError('array size 1..16 with brace initializer required')
+            if next_slot+count>(55 if division else 57 if arithmetic else 64):
                 raise DialectError('local variable limit: division reserves slots 55..60' if division else 'local variable limit: arithmetic reserves slots 57..60' if arithmetic else 'local variable limit: 64')
-            if (depth or statements or n.name is None or n.name in locals_ or n.name.startswith('_') or n.name.startswith('atlasos_') or
-                n.name=='main' or not n.name.isascii() or n.init is None or n.quals or n.storage or n.funcspec or n.bitsize or n.align or
-                not isinstance(n.type,c_ast.TypeDecl) or n.type.quals or not isinstance(n.type.type,c_ast.IdentifierType) or
-                tuple(n.type.type.names) not in _TYPES):
-                raise DialectError('initialized scalar declarations before statements only')
-            expr(n.init);locals_[n.name]=len(locals_);p.store(locals_[n.name])
-            if 'unsigned' in n.type.type.names or 'uint16_t' in n.type.type.names:unsigned_locals.add(n.name)
+            if array:
+                for i in range(count):
+                    if i<len(n.init.exprs):expr(n.init.exprs[i])
+                    else:p.push(0)
+                    p.store(next_slot+i)
+                arrays[n.name]=(next_slot,count)
+            else:
+                expr(n.init);locals_[n.name]=next_slot;p.store(next_slot)
+            next_slot+=count
+            if 'unsigned' in t.type.names or 'uint16_t' in t.type.names:unsigned_locals.add(n.name)
         elif isinstance(n,c_ast.If):
             statements=True;condition(n.cond);skip=p.jump_if_zero()
             control_body(n.iftrue,depth+1)

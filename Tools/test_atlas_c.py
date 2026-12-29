@@ -25,6 +25,10 @@ class AtlasC(unittest.TestCase):
         r=run(compile_source(c),api=True)
         self.assertEqual((r.value,r.output),(0,b'A\n'))
         self.assertEqual(run(compile_source(wrap('return atlasos_abi_version()+atlasos_capabilities();')),api=True).value,257)
+    def test_multiplication_supported_since_m11b(self):
+        for source,expected in [("int x=0; x*=1; return x;",0),("return 1*2;",2)]:
+            with self.subTest(source=source):
+                self.assertEqual(run(compile_source(wrap(source)),api=True).value,expected)
     def test_graphics_same_bytecode(self):
         payload='GRAPHICS OK\n'
         c=wrap('atlasos_gfx_clear(3); atlasos_fill_rect(101,100,7,4,224); atlasos_present();\n'+'\n'.join(f'atlasos_putc({ord(x)});' for x in payload)+'\nreturn 42;',header='atlasos_graphics_draft.h')
@@ -39,7 +43,7 @@ class AtlasC(unittest.TestCase):
         with self.assertRaises(ProgramError):run(raw,api=True)
     def test_rejects_unsupported(self):
         cases=['return x;','int *p=0; return 0;','int x[2]; return 0;','int x; return x;',
-          'int x=0; int x=1; return x;','int x=0; x*=1; return x;','return 1*2;',
+          'int x=0; int x=1; return x;',
           'return 65536;','return 1.0;','return (int)1;','return main();',
           'return atlasos_version(1);','atlasos_putc(); return 0;','atlasos_putc("A"); return 0;',
           'atlasos_gfx_clear(2); return 0;','return 0; atlasos_putc(1);',

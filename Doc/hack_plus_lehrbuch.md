@@ -14000,3 +14000,27 @@ stellt noch keine öffentliche OS-Programmierschnittstelle dar.
 Sektortransport-RTL bestanden. 247 Interrupts wurden vollständig
 zurückgeführt; ein provozierter Fehler am Speicherbus stoppte den
 Rechner vor Veröffentlichung eines Dateiergebnisses.
+
+# M11d – Geprüfte C-Felder ohne indirekten Speicherzugriff
+
+Atlas C 0.6 belegt für ein kleines Feld aufeinanderfolgende
+ATX2-Lokalwörter. Ein Index wird einmal berechnet und mit
+den zulässigen Positionen verglichen. Erst die Übereinstimmung
+ermöglicht einen LOAD oder STORE auf einen festen Slot. Ein
+unzulässiger Index endet als bestehender ATX_STACK-Fehler;
+der Interpreter veröffentlicht keine Teilausgabe.
+
+| Beispiel | Lokale Wörter |
+|---|---|
+| int a[3]={7,8,9} | Slot 0, 1, 2 |
+| int i=1 | Slot 3 |
+| a[i] | Vergleich des Index, LOAD Slot 1 |
+| a[i]+=2 | Index behalten, LOAD, ADD, STORE Slot 1 |
+
+Die Architektur benötigt dafür weder einen neuen Opcode noch
+eine weitere Hardwarefunktion. Die begrenzte Zahl lokaler Wörter
+und das ATX-Ausführungsbudget bleiben unverändert. Der neue
+[Vertrag Atlas C 0.6](../Spec/atlas_c_06.md) trennt dies ausdrücklich
+von zukünftigen Zeigern, Funktionsaufrufen und der GUI-API.
+Das ausführbare Beispiel CARRAY.ATX und seine Quelle CARRAY.C
+stehen im PC-Bausatz; die Einsteigerlektion ist im eigenen C-Band.

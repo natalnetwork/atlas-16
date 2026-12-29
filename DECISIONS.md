@@ -1180,3 +1180,9 @@ defer ordinary FS_STEP (preserve command) and reject queries;
 drain actual HAL before revoking on queued legacy command or
 lease loss. Forced parser/stale bank-busy gate fail-stops. Fixture
 supervisor is not yet a productive kernel scheduler or authority.
+
+M11d: choose bounded explicit local-slot dispatch instead of exposing
+indirect guest-memory operations. All unmatched word indices fault
+through existing ATX_STACK, and budget/stack limits still apply.
+Source/compiled fixtures remain on the embedded C06 image by default,
+following the C05 R2 startup correction.

@@ -5883,3 +5883,25 @@ visually checked. R2 package 24 members with hashes verified.
   identical, new page visually inspected, no Mermaid errors.
 - C05 R2 separate actual browser check OPEN CDIV.C: native editor
   snapshot equals exact 297-character source in the packaged example.
+
+### M11d — Atlas C 0.6
+- Native reference + assembled guest: 64 successful array cases,
+  ten ATX_STACK fault cases, 21 invalid declaration/access/budget
+  rejection examples, post-fault return 42. Prior 386 C binaries
+  aggregate SHA256 81fc8dcdeae797419e9728f799cd4bd29da5243bd3bee3edc63c12e364eb487d.
+- Actual CPU RTL: 85 cases, 1,322,353 retired instructions.
+  No new RTL or ROM. Existing Icarus constant-select warning.
+- Offline browser: C06 default boot, six native examples, exact
+  CARRAY.C in the guest editor, separately compiled OWN, bounds
+  fault hides buffered text, CDIV recovery, demo restores C06.
+  84 original disk entries byte-identical, 12 added. No network/JS errors.
+  The editor's generic export filename remains atlas-edit.c.
+- Historical test_atlas_c two multiply-rejection expectations were
+  obsolete since M11b; now explicit positive multiplication tests.
+- System textbook 304 pages, prior 303 page texts exactly unchanged.
+  C beginner book 15 pages, six diagrams. Both newly added pages
+  visually inspected; no Mermaid errors.
+- Final cross-language regression: all 36 unittest methods covering
+  Atlas C, Atlas BASIC/Jack and shared API pass. Final extracted C06
+  ZIP SHA256 a8866ac8a9b419f6c3dda7605c6443c49fbee44065de3f41c7bb4cf54c2c8cfa,
+  all 27 archive members verified and final browser rerun passed.

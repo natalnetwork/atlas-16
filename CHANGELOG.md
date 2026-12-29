@@ -1349,3 +1349,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   scan; pending command retained, owner teardown revokes matching file.
 - Real CPU/overlay/bank plus indexed sector transport tests,
   unarmed SDK32 offline emulator regression, no new release image.
+
+### M11d — Atlas C 0.6
+- Local 1..16-word initialized arrays; bounds-checked reads and writes,
+  compound assignment and standalone increment/decrement.
+- Unchanged ATX2/ROM; 386 prior programs byte-identical.
+- CARRAY.C / CARRAY.ATX, embedded C06.IMG, separate C handbook lesson.

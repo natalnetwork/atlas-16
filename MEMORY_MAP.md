@@ -957,3 +957,8 @@ ticket3574..3577 (owner, iterator token, index, valid). Candidate
 file bank219 offsets0..2047; snapshot bank218 unchanged. Common
 24,310/24,576, page3 6,314/8,192 words. Actual allocation and
 privileged access still require global proof.
+
+M11d compiler-internal arrays consume 1..16 consecutive words in
+the existing 64-word ATX2 local allocation. Total words, not
+declaration count, obey numeric print (61), multiply/shift (57),
+division/remainder (55) limits. No memory map extension.

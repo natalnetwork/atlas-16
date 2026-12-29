@@ -1556,3 +1556,9 @@ commands and only the existing SECTOR_STEP plus supervisor RESUME
 service the pending operation. Same-owner teardown invalidates the
 file; other owner survives. No actual privilege or scheduler proof.
 See Spec/atlas_dos_file_integration_v1.md.
+
+M11d local array dispatch maps a fixed size to consecutive existing
+ATX2 local slots. Each access compares its once-evaluated index to
+fixed legal positions and uses direct LOAD/STORE; no indirect memory
+access, new VM opcode, syscall or hardware. Compound operations retain
+the index beneath operands on the stack; arithmetic scratch is disjoint.
