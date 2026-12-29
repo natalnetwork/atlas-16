@@ -942,3 +942,8 @@ SDK0.27 uses strict RIGHT$/MID$ semantics with one-based MID
 position, keeping legacy LEFT$ clamp unchanged. Bare RIGHT$/MID$
 variables remain legal; new calls require an opening parenthesis.
 No implicit heap, general expression or additional native service.
+
+SDK0.28 APP VAL validates complete signed decimals, optional
+outer spaces and sign; invalid syntax/range maps to APP_MEMORY
+rather than silently converting to zero. STR$ is canonical signed
+format; ordinary arithmetic remains modulo 65536.

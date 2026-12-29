@@ -36,7 +36,7 @@ function validName(t){
     return n;
 }
 class Program{
-    constructor(){this.ins=[];this.unpatched=new Set();this.calls=[];this.divCalls=[];this.stringCalls=[];}
+    constructor(){this.ins=[];this.unpatched=new Set();this.calls=[];this.divCalls=[];this.stringCalls=[];this.valCalls=[];}
     emit(op,arg=0){if(this.ins.length>=MAX_CODE)fail("ATX3 instruction limit (1018)");this.ins.push([op,arg]);}
     push(v){if(!Number.isInteger(v)||v<0||v>65535)fail("16-bit word required");this.emit(1,v);}
     load(n){if(!Number.isInteger(n)||n<0||n>=64)fail("local variable limit");this.emit(15,n);}
@@ -125,11 +125,66 @@ class Program{
         }
         this.faultMemory();this.emit(21);
     }
-    numericLabel(signed){
+    numericString(signed=true){
         this.store(60);this.push(Number(signed));this.store(59);
         const id=this.calls.length+1;
-        this.push(id);this.store(58);const call=this.jump(),ret=this.position();
-        this.sys(36);this.calls.push([call,id,ret]);
+        this.push(id);this.store(58);const call=this.jump();
+        this.calls.push([call,id,this.position()]);
+    }
+    numericLabel(signed){this.numericString(signed);this.sys(36);}
+    valString(){
+        const id=this.valCalls.length+1;
+        this.push(id);this.store(63);const call=this.jump();
+        this.valCalls.push([call,id,this.position()]);
+    }
+    emitValParser(){
+        if(!this.valCalls.length)return;
+        const target=this.position();
+        for(const [call] of this.valCalls)this.patch(call,target);
+        const [ptr,remaining,mag,sign,digit,seen,ret]=[56,57,58,59,60,61,63];
+        this.store(remaining);this.store(ptr);
+        for(const loc of [mag,sign,seen]){this.push(0);this.store(loc);}
+        const ensure=()=>{const bad=this.jz(),ok=this.jump();this.patch(bad);this.faultMemory();this.patch(ok);};
+        const readchar=()=>{this.load(ptr);this.mload();};
+        const advance=()=>{this.load(ptr);this.push(1);this.add();this.store(ptr);
+            this.load(remaining);this.push(1);this.sub();this.store(remaining);};
+        const leading=this.position();
+        this.load(remaining);ensure();
+        readchar();this.push(32);this.compare("==");const notSpace=this.jz();
+        advance();this.jump(leading);this.patch(notSpace);
+        readchar();this.push(45);this.compare("==");const notMinus=this.jz();
+        this.push(1);this.store(sign);advance();const begin=this.jump();
+        this.patch(notMinus);
+        readchar();this.push(43);this.compare("==");const notPlus=this.jz();
+        advance();this.patch(notPlus);this.patch(begin);
+        const parse=this.position();
+        this.load(remaining);const endDigits=this.jz();
+        readchar();this.store(digit);
+        this.load(digit);this.push(32);this.compare("==");const notTrailing=this.jz(),trailing=this.jump();
+        this.patch(notTrailing);
+        this.load(digit);this.push(48);this.compare(">=");ensure();
+        this.load(digit);this.push(57);this.compare("<=");ensure();
+        this.load(digit);this.push(48);this.sub();this.store(digit);
+        this.load(mag);this.checkRange(3276,true);this.drop();
+        this.load(mag);this.push(3276);this.compare("==");const skip=this.jz();
+        this.load(digit);this.push(7);this.load(sign);this.add();this.compare("<=");ensure();this.patch(skip);
+        this.load(mag);this.dup();this.add();
+        this.load(mag);for(let i=0;i<3;i++){this.dup();this.add();}
+        this.add();this.load(digit);this.add();this.store(mag);
+        this.push(1);this.store(seen);advance();this.jump(parse);
+        this.patch(trailing);const tail=this.position();
+        this.load(remaining);const endTail=this.jz();
+        readchar();this.push(32);this.compare("==");ensure();advance();this.jump(tail);
+        this.patch(endDigits);this.patch(endTail);
+        this.load(seen);ensure();
+        this.load(sign);const positive=this.jz();
+        this.push(0);this.load(mag);this.sub();const ready=this.jump();
+        this.patch(positive);this.load(mag);this.patch(ready);
+        for(const [,id,where] of this.valCalls){
+            this.load(ret);this.push(id);this.compare("==");const skip=this.jz();
+            this.jump(where);this.patch(skip);
+        }
+        this.faultMemory();this.emit(21);
     }
     emitFormatter(){
         if(!this.calls.length)return;
@@ -191,7 +246,7 @@ class Program{
         this.faultMemory();this.emit(21);
     }
     finish(flags,te,ge,mem,budget){
-        this.emitDivider();this.emitFormatter();this.emitStringCopier();
+        this.emitDivider();this.emitValParser();this.emitFormatter();this.emitStringCopier();
         if(this.unpatched.size||this.ins.some(([op,arg])=>(op===13||op===14)&&arg>=this.ins.length))fail("invalid branch fixup");
         if(this.ins.length<1||this.ins.length>MAX_CODE||mem<1||mem>MAX_MEMORY)fail("ATX3 capacity");
         const data=new Uint8Array(24+4*this.ins.length),v=new DataView(data.buffer);
@@ -230,9 +285,10 @@ class Line{
             else if(k==="name"){
                 if(own(CONSTANTS,v))this.p.push(CONSTANTS[v]);
                 else if(own(QUERIES,v)){this.require("symbol","(");this.require("symbol",")");this.p.sys(QUERIES[v]);}
-                else if(["LEN","ASC"].includes(v)&&eq(this.peek(),"symbol","(")&&this.tokens[this.at+1]?.[0]==="strname"){
+                else if(["LEN","ASC","VAL"].includes(v)&&eq(this.peek(),"symbol","(")&&this.tokens[this.at+1]?.[0]==="strname"){
                     this.require("symbol","(");const [header]=this.stringVariable(this.take());this.require("symbol",")");
                     if(v==="LEN"){this.p.push(header);this.p.mload();}
+                    else if(v==="VAL"){this.p.push(header+1);this.p.push(header);this.p.mload();this.p.valString();}
                     else{
                         this.p.push(header);this.p.mload();const empty=this.p.jz(),ok=this.p.jump();
                         this.p.patch(empty);this.p.faultMemory();this.p.patch(ok);this.p.push(header+1);this.p.mload();
@@ -258,7 +314,9 @@ class Line{
         }else{const s=literal(this.take());if(s.length>cap)fail("string exceeds "+cap+" characters");this.p.push(this.strings.get(s));this.p.push(s.length);}
     }
     stringOperand(cap,append=false){
-        if(this.accept("strname","CHR$")){
+        if(eq(this.peek(),"strname","STR$")&&eq(this.tokens[this.at+1],"symbol","(")){
+            this.take();this.require("symbol","(");this.expression();this.require("symbol",")");this.p.numericString();
+        }else if(this.accept("strname","CHR$")){
             this.p.push(0);this.require("symbol","(");this.expression();this.require("symbol",")");
             this.p.checkRange(127);
             this.p.dup();this.p.push(32);this.p.compare(">=");const bad=this.p.jz(),ok=this.p.jump();

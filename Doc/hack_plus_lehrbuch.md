@@ -14971,3 +14971,48 @@ Der abschließende native System-RTL-Test mit der tatsächlichen
 Datei LINEEDIT.ATX bestand 79.837.282 logische Prüfungen,
 20.598.365 CPU-Instruktionen und 1.864 Bankwechsel. Die Text-
 und Grafikframes stimmen mit dem unabhängigen Modell überein.
+
+#### Vom Formulartext zur Zahl (SDK 0.28)
+
+Ein numerisches APP-Eingabefeld benötigt neben Cursor und Text
+eine Verbindung zur 16-Bit-Arithmetik. Die Funktionen
+`VAL(A$)` und `STR$(N)` übernehmen diese Aufgabe. VAL prüft
+den vollständigen String, äußere Leerzeichen, optionales
+Vorzeichen und den Bereich -32768 bis 32767. STR$ nutzt den
+bestehenden nativen Bytecode-Formatter für numerische Labels
+und liefert eine kanonische Dezimalfolge im Scratch-Puffer,
+die anschließend in die Zielzeichenkette kopiert wird.
+
+Der Parser liest eine Ziffer nach der anderen, prüft vor der
+Multiplikation den Grenzwert 3276 und bei Gleichheit die letzte
+zulässige Ziffer 7 beziehungsweise 8 für negative Zahlen.
+Die Multiplikation mit zehn ist eine Summe aus 2*m und 8*m.
+Dadurch bleibt der Überlauf überprüfbar; -32768 ist als
+Zweierkomplement 0x8000 darstellbar. Erst nach gültiger
+vollständiger Eingabe wird der Zahlenwert verwendet.
+
+```mermaid
+flowchart TD
+    A["S$ = 21"] --> B["VAL: gepruefter Wert 21"]
+    B --> C["N + N = 42"]
+    C --> D["STR$: Zeichen 4 und 2"]
+    D --> E["R$ = 42"]
+    E --> F["Native LABEL in TEXT / GUI"]
+```
+
+NUMFIELD.BAS zeigt eine gemeinsame APP mit Texteingabe,
+Enter und GUI-Button zum Verdoppeln des Wertes. Die
+vorzeichenbehaftete Konvertierung prüft Grenzen, die
+normale Addition bleibt wie in Hack+ eine 16-Bit-Wortoperation.
+Ungültige Eingaben melden APP_MEMORY (6) ohne eine
+Teiltransaktion zu publizieren. Die gemeinsame GUI und das
+Gast-ROM werden nicht erweitert; beide Crosscompiler
+erzeugen native ATX3-Instruktionen.
+
+65 neue gültige Quellprogramme und fünf ungültige Fälle,
+139 native Ereignisse (14.657.917 CPU-RTL-Instruktionen)
+und 256 byteidentische ältere Programme wurden geprüft.
+Der vollständige native System-RTL-Test bestand 88.368.662
+logische Prüfungen mit 22.257.633 CPU-Instruktionen, einschließlich
+der numerischen Eingabe und beider Darstellungen. Die echte
+DE10-Nano-Abnahme bleibt separat.

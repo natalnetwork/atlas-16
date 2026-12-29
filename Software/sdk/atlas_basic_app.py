@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC App 0.5 host crosscompiler: source -> existing ATX3 bytecode.
+"""Atlas BASIC App 0.7 host crosscompiler: source -> existing ATX3 bytecode.
 
 No evaluation of source as host code, host I/O or new guest services.
 The separate ATX2 batch compiler is unchanged.
@@ -51,6 +51,7 @@ class AppProgram(AtlasProgram):
         self.calls=[]
         self.div_calls=[]
         self.string_calls=[]
+        self.val_calls=[]
     def _emit(self,op,arg=0):
         if len(self._ins)>=MAX_CODE:raise BasicError("ATX3 instruction limit (1018)")
         super()._emit(op,arg)
@@ -124,12 +125,72 @@ class AppProgram(AtlasProgram):
             self.load(ret);self.push(ident);self.compare("==");skip=self.jump_if_zero()
             self.jump(where);self.patch(skip)
         self.fault_memory();self._emit(21)
-    def numeric_label(self,signed):
-        # x,y remain below value; shared formatter preserves them.
+    def numeric_string(self,signed=True):
+        # Shared formatter returns pointer=0 and length in existing scratch.
         self.store(60);self.push(int(signed));self.store(59)
         ident=len(self.calls)+1
         self.push(ident);self.store(58);call=self.jump()
-        ret=self.position();self.sys(36);self.calls.append((call,ident,ret))
+        self.calls.append((call,ident,self.position()))
+    def numeric_label(self,signed):
+        # x,y remain below value; shared formatter preserves them.
+        self.numeric_string(signed);self.sys(36)
+    def val_string(self):
+        # Stacked source pointer, length; shared decimal parser returns word.
+        ident=len(self.val_calls)+1
+        self.push(ident);self.store(63);call=self.jump()
+        self.val_calls.append((call,ident,self.position()))
+    def emit_val_parser(self):
+        if not self.val_calls:return
+        target=self.position()
+        for call,_,_ in self.val_calls:self.patch(call,target)
+        ptr,remaining,mag,sign,digit,seen,ret=56,57,58,59,60,61,63
+        self.store(remaining);self.store(ptr)
+        for loc in (mag,sign,seen):self.push(0);self.store(loc)
+        def ensure():
+            bad=self.jump_if_zero();ok=self.jump();self.patch(bad);self.fault_memory();self.patch(ok)
+        def readchar():self.load(ptr);self.mload()
+        def advance():
+            self.load(ptr);self.push(1);self.add();self.store(ptr)
+            self.load(remaining);self.push(1);self.sub();self.store(remaining)
+        leading=self.position()
+        self.load(remaining);ensure()
+        readchar();self.push(32);self.compare("==");not_space=self.jump_if_zero()
+        advance();self.jump(leading);self.patch(not_space)
+        readchar();self.push(45);self.compare("==");not_minus=self.jump_if_zero()
+        self.push(1);self.store(sign);advance();begin=self.jump()
+        self.patch(not_minus)
+        readchar();self.push(43);self.compare("==");not_plus=self.jump_if_zero()
+        advance();self.patch(not_plus);self.patch(begin)
+        parse=self.position()
+        self.load(remaining);end_digits=self.jump_if_zero()
+        readchar();self.store(digit)
+        self.load(digit);self.push(32);self.compare("==");not_trailing=self.jump_if_zero();trailing=self.jump()
+        self.patch(not_trailing)
+        self.load(digit);self.push(48);self.compare(">=");ensure()
+        self.load(digit);self.push(57);self.compare("<=");ensure()
+        self.load(digit);self.push(48);self.sub();self.store(digit)
+        self.load(mag);self.check_range(3276,inclusive=True);self.drop()
+        self.load(mag);self.push(3276);self.compare("==");skip=self.jump_if_zero()
+        self.load(digit);self.push(7);self.load(sign);self.add();self.compare("<=");ensure();self.patch(skip)
+        # 2*m + 8*m; the checked bound prevents overflow except the
+        # deliberately accepted signed minimum magnitude 32768.
+        self.load(mag);self.dup();self.add()
+        self.load(mag)
+        for _ in range(3):self.dup();self.add()
+        self.add();self.load(digit);self.add();self.store(mag)
+        self.push(1);self.store(seen);advance();self.jump(parse)
+        self.patch(trailing);tail=self.position()
+        self.load(remaining);end_tail=self.jump_if_zero()
+        readchar();self.push(32);self.compare("==");ensure();advance();self.jump(tail)
+        self.patch(end_digits);self.patch(end_tail)
+        self.load(seen);ensure()
+        self.load(sign);positive=self.jump_if_zero()
+        self.push(0);self.load(mag);self.sub();ready=self.jump()
+        self.patch(positive);self.load(mag);self.patch(ready)
+        for _,ident,where in self.val_calls:
+            self.load(ret);self.push(ident);self.compare("==");skip=self.jump_if_zero()
+            self.jump(where);self.patch(skip)
+        self.fault_memory();self._emit(21)
     def emit_formatter(self):
         if not self.calls:return
         target=self.position()
@@ -193,6 +254,7 @@ class AppProgram(AtlasProgram):
         self.fault_memory();self._emit(21)
     def finish(self,flags,te,ge,mem,budget):
         self.emit_divider()
+        self.emit_val_parser()
         self.emit_formatter()
         self.emit_string_copier()
         if self._unpatched or any(op in (13,14) and arg>=len(self._ins) for op,arg in self._ins):
@@ -243,9 +305,11 @@ class Line(_Line):
                 if v in CONSTANTS:self.p.push(CONSTANTS[v])
                 elif v in QUERIES:
                     self.require("symbol","(");self.require("symbol",")");self.p.sys(QUERIES[v])
-                elif v in ("LEN","ASC") and self.peek()==("symbol","(") and self.at+1<len(self.tokens) and self.tokens[self.at+1][0]=="strname":
+                elif v in ("LEN","ASC","VAL") and self.peek()==("symbol","(") and self.at+1<len(self.tokens) and self.tokens[self.at+1][0]=="strname":
                     self.require("symbol","(");header,_=self.string_variable(self.take());self.require("symbol",")")
                     if v=="LEN":self.p.push(header);self.p.mload()
+                    elif v=="VAL":
+                        self.p.push(header+1);self.p.push(header);self.p.mload();self.p.val_string()
                     else:
                         self.p.push(header);self.p.mload();empty=self.p.jump_if_zero();ok=self.p.jump()
                         self.p.patch(empty);self.p.fault_memory();self.p.patch(ok)
@@ -273,7 +337,11 @@ class Line(_Line):
             if len(s)>cap:raise BasicError(f"string exceeds {cap} characters")
             self.p.push(self.strings[s]);self.p.push(len(s))
     def string_operand(self,cap,append=False):
-        if self.accept("strname","CHR$"):
+        if (self.peek()==("strname","STR$") and self.at+1<len(self.tokens)
+                and self.tokens[self.at+1]==("symbol","(")):
+            self.take();self.require("symbol","(");self.expression();self.require("symbol",")")
+            self.p.numeric_string()
+        elif self.accept("strname","CHR$"):
             # Formatter scratch word 0, not source array storage.
             self.p.push(0);self.require("symbol","(");self.expression();self.require("symbol",")")
             self.p.check_range(127)

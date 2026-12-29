@@ -1272,3 +1272,7 @@ language front ends with regression-preserving bytecode.
 SDK0.27 adds native dual-presentation line-edit example with
 checked substring helpers. Next: practical string comparison /
 numeric conversion or other independent language/OS improvements.
+
+SDK0.28 adds app numeric-text conversion; next higher-level
+control/data handling or string comparisons to make BASIC apps
+more expressive. Physical M10 acceptance remains separate.

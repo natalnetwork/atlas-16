@@ -4968,3 +4968,50 @@ No new physical generation, board, timing acceptance or programming.
   129 diagrams; first 315 pages text unchanged, new diagram
   visually reviewed. 33-page manual including current launch
   instructions and slice example visually checked on changed pages.
+
+### SDK28 candidate — APP signed decimal STR$/VAL
+- Red baseline rejected STR$(-32768) assignment. Both current
+  APP compilers produce identical bytecode for 65 valid cases,
+  reject five invalid sources, and 256 pre-SDK28 cases remain
+  byte-identical to frozen SDK27. Earlier 148 frozen SDK24 and
+  151 current browser-host references pass.
+- 139 actual isolated native events, 11,403,923 instructions;
+  real CPU RTL 65 images/139 events, 14,657,917 CPU retires
+  including loader/trampolines. Signed minimum/maximum, canonical
+  STR, strict VAL format/range, negative/positive/zero, leading
+  zero and outer spaces, aliases, nested expression and rollback,
+  existing VAL array and STR$ variable compatibility checked.
+- Actual Chromium on candidate NUMFIELD file source/export,
+  genuine native TEXT and RGB332 frames, Enter, button, Backspace,
+  negative result, F1 round trip, immutable original editor/disk PASS.
+  Full native system RTL PASS: 88,368,662 logical checks,
+  22,257,633 CPU retires, 1,437 bank switches, 849 IRQs, 32
+  sectors, 754,531 DDR reads / 893,047 writes. Exact typed ROM
+  SHA, native file-backed decimal input and GUI calculation,
+  TEXT/GUI roundtrip, closure, monitor, directory and lease revoke.
+- SDK27 prior ROM/disk/HTML independently reproduced using frozen
+  compiler, SDK28 exact ROM/disk/HTML independently reproduced.
+  New APPS28.IMG SHA256
+  954485aecb55eaabc8d972a90e4546d77d0fd87ca9dcede06ebeab200003441b.
+  Candidate browser test separately verified empty VAL input
+  returns native shell 68 / VM 6 with original source and disk
+  retained, not an invented zero or normal closure.
+- Restored the exact prior bundle and candidate source from the
+  private checkpoint after cloud workspace renewal; rebuilt
+  candidate matched the pre-renewal ROM, disk and HTML SHA256.
+  Re-ran actual CPU RTL and browser tests with matching outcomes.
+  All 14 SDK12–23 actual browser regressions pass on SDK28, including
+  native BASIC interpreter, Writer, fonts, history and desktop.
+- Added a consolidated APP 0.7 grammar/reference (types, syntax,
+  event and widget contracts, limits, native/host distinction) to
+  supplement the 34-page BASIC manual. Earlier system-book pages
+  remain unchanged; new diagram and launch/reference pages checked.
+- SDK25/26/27 actual browser regressions all passed after the
+  workspace renewal: mutable strings, native runtime errors,
+  native caret editing and fresh typed RIGHT/MID source. All 74
+  old file resources are byte-identical; only NUMFIELD pair added.
+- SDK28 final 282-member archive verified all checksums; extracted
+  CLI NUMFIELD compile 962 instructions byte-identical to packaged
+  ATX. Current 34-page manual, unified full APP grammar and 317-page
+  system book (130 diagrams); first 316 page texts identical and
+  final diagram/changed manual pages visually checked.

@@ -1,0 +1,51 @@
+REM Native decimal input and result, with shared TEXT/GUI state.
+APP BOTH
+DIM S$(6)
+DIM R$(6)
+DIM N
+DIM K
+ON START
+ S$="21"
+ R$=""
+ENDON
+ON KEY
+ K=EVENTVALUE()
+ IF K=8 THEN
+  IF LEN(S$)>0 THEN
+   S$=LEFT$(S$,LEN(S$)-1)
+  ENDIF
+ ENDIF
+ IF K=45 THEN
+  IF LEN(S$)=0 THEN
+   S$="-"
+  ENDIF
+ ENDIF
+ IF K>=48 THEN
+  IF K<=57 THEN
+   IF LEN(S$)<6 THEN
+    S$=S$+CHR$(K)
+   ENDIF
+  ENDIF
+ ENDIF
+ IF K=10 THEN
+  N=VAL(S$)
+  R$=STR$(N+N)
+ ENDIF
+ENDON
+ON ACTION
+ IF EVENTVALUE()=1 THEN
+  N=VAL(S$)
+  R$=STR$(N+N)
+ ENDIF
+ENDON
+DRAW TEXT
+ LABEL 1,1,"Double signed integer / Enter / F1"
+ TEXTVIEW 1,3,18,3,S$,LEN(S$)
+ LABEL 1,7,R$
+ENDDRAW
+DRAW GUI
+ LABEL 12,8,"Double signed integer"
+ TEXTVIEW 12,35,180,60,S$,LEN(S$)
+ BUTTON 12,110,110,30,1,"Double"
+ LABEL 12,160,R$
+ENDDRAW

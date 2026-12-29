@@ -2781,3 +2781,11 @@ native isolated and actual Chromium pixel verification passed.
 Full native system RTL PASS 79,837,282 checks, 20,598,365
 CPU retires, 1,864 bank switches, 782 IRQs, 30 sectors; actual
 file-backed caret and both frame representations. No board access.
+
+SDK0.28: strict signed APP VAL and STR$ conversion,
+NUMFIELD.BAS actual native TEXT/GUI input form with Enter/Double.
+65 valid compiler parity, 5 invalid, 139 isolated native events,
+real CPU RTL 14,657,917 retires; actual Chromium positive/negative
+calculation and empty input fault PASS. Full native system RTL
+PASS 88,368,662 checks and 22,257,633 CPU retires. No new board
+access or physical programming file.

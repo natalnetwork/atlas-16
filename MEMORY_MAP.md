@@ -785,3 +785,7 @@ SDK0.27 does not allocate new guest addresses or services.
 New slice validation uses existing reserved APP local scratch
 56–58 only after both numeric expressions are evaluated, then
 the existing shared copier. LINEEDIT uses normal app-local strings.
+
+SDK0.28 uses existing APP formatter character words 0..5 and
+reserved locals 56..63. No new memory/register allocation. Values
+are signed 16-bit words and bytecode budget remains unchanged.

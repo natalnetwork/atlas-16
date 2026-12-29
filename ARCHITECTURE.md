@@ -1276,3 +1276,8 @@ after evaluating numeric operands. Existing shared string copier
 publishes the new length last; native transaction protects the
 complete event. LINEEDIT.BAS uses a temporary suffix and common
 cursor state; TEXTVIEW is ROM-rendered in both presentations.
+
+SDK0.28 APP STR$ reuses existing numeric formatter as a scratch
+pointer/length return, and VAL uses checked ATX3 decimal parser
+before publication. Both use serial reserved locals; no new ROM
+or native API. NUMFIELD uses shared LABEL/TEXTVIEW and button.

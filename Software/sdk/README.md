@@ -187,3 +187,11 @@ MID$ position is one-based; empty at length+1 is valid. These
 operations are strict, unlike the SDK25 LEFT$ clamp. LINEEDIT.BAS
 illustrates middle insertion, Backspace and shared TEXT/GUI caret
 with actual native TEXTVIEWs. See Spec/atlas_basic_app_slices_v1.md.
+
+### APP 0.7 — signed decimal conversion (SDK 0.28)
+STR$(word-expr) returns canonical signed 16-bit text; VAL(A$)
+strictly parses a complete decimal string with optional outer
+spaces and sign. Invalid format/range or destination overflow
+faults APP_MEMORY (6) transactionally. NUMFIELD.BAS demonstrates
+a native TEXT/GUI numerical input form with Enter/Double button.
+See Spec/atlas_basic_app_conversion_v1.md.

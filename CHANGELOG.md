@@ -1087,3 +1087,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - LINEEDIT.BAS / LINEEDIT.ATX: arrows, middle insertion, Backspace,
   shared caret and native TEXT/GUI TEXTVIEW with F1.
 - Runtime 0.33, APPS27.IMG; guest ROM unchanged.
+
+### SDK0.28 — native APP decimal conversions
+- STR$ signed canonical text assignment/append, strict VAL of
+  declared string, capacity and conversion failures rollback.
+- NUMFIELD.BAS/ATX example with Enter and GUI Double button.
+- Runtime 0.34 and APPS28.IMG; ROM unchanged.

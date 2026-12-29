@@ -1028,3 +1028,7 @@ M10/Qsys/board acceptance requirements.
 SDK0.27 does not implement a general string-expression parser,
 string arrays, automatic field editing service, or native APP
 compiler. Physical M10 acceptance remains separate.
+
+SDK0.28 APP integer conversion does not support decimals,
+exponents, general string expressions or native source compiler.
+Source/VM error distinctions and physical M10 remain explicit.
