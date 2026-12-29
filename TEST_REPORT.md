@@ -5330,3 +5330,21 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   registered read port. Generic Yosys 0.52 one memory 379x32 with one
   clocked read/write, no latch/SCC/undriven nets. No FPGA fit.
 - Standalone local stage only, never actual RX descriptor/packet/ETH0.
+
+### M6n2d13b — actual RX-only bulk handoff
+- RED missing wrapper; GREEN 177,375 directed checks, 6 complete SRAM
+  scans, independent zlib frame/FCS oracle 60/61/63/1514 bytes.
+  8 BEGIN, 1,824 actual accepted bytes, 6 COMMIT and 6 ACK. Wrong
+  launch/terminal full tags, outstanding reply, premature seal,
+  wrong length, replay, actual DMA claim timeout without PRX,
+  six-byte/precommit and postcommit revoke.
+- 16 deliberate control/binding/data mutations rejected. Default
+  4096-clock source and claim deadlines unchanged; max local accepted
+  source beat gap 3 clocks, maximum observed launch-terminal 9,877
+  clocks including actual max packet writer (not wire throughput).
+- Generic Yosys flattened composition had expected 379x32 clocked
+  read/write word RAM and retained actual RX memories, no SCC/latch/
+  undriven nets. Regression stage 3,432 checks/11 mutants and actual
+  original RX frontend 199,604 checks/6 mutants PASS. Existing
+  Icarus constant-select sensitivity notices in unchanged rx_plan.
+  No physical FPGA fit/HPS/ETH0 test.

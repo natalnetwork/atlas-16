@@ -15553,3 +15553,48 @@ Pufferlogik. Ein unabhängiges getaktetes RAM-Leseregister führte in
 der generischen Synthese zu einem 379×32-Speicher mit einem
 getakteten Lese- und einem getakteten Schreibport. Tatsächlicher
 Durchsatz und physischer Fit sind weiterhin offen.
+
+#### Vom versiegelten Wortpuffer zur tatsächlichen NIC
+
+`atlas_ne2000_bulk_rx_handoff.sv` verbindet den lokalen
+32-Bit-Puffer mit dem unveränderten RX-Wächtermodul und
+der tatsächlichen NE2000-Logik. Das funktioniert in einer
+optionalen, vollständig synchronen RX-only-Schaltung. Der
+Gast sieht weiterhin dieselben Register und denselben Ring.
+
+```mermaid
+flowchart TD
+ A["Upload, SEAL und STATUS-Prüfung"] --> B["RX-Guard: BEGIN"]
+ B --> C["Wort lesen und bis zu vier Bytes senden"]
+ C -->|"Weitere Wörter"| C
+ C -->|"Letztes Byte"| D["COMMIT an denselben Guard"]
+ D --> E["NIC: Ringdaten, FCS, IRQ"]
+ E --> F["Echten Terminalstatus quittieren und Puffer freigeben"]
+```
+
+Der lokale Automat akzeptiert keine konkurrierende
+Pufferoperation, solange er den Rahmen abarbeitet. Die
+Längenprüfung muss vor BEGIN erfolgen. Ein lokaler Fehler
+wird ausdrücklich von einer echten NIC-Rückmeldung
+unterschieden. Beim Verlust der Lease-Kennung wird auch
+die tatsächliche Sitzung gesperrt: Vor COMMIT können
+private Daten verfallen. Nach angenommener Schreiboperation
+darf der lokale Puffer zwar verschwinden, nicht aber der
+eigentliche Schreibauftrag. Der NIC-Wächter wartet auf
+dessen Abschluss; ein neuer Besitzer darf ihn nicht
+übernehmen oder erneut abspielen.
+
+Im Test wurden 60, 61, 63 und 1514 Bytes einschließlich
+unabhängig berechneter FCS und Ringumlauf geprüft.
+177.375 Einzelprüfungen, sechs vollständige SRAM-Lesevergleiche
+und 16 absichtlich fehlerhafte Varianten waren erfolgreich.
+Bei gleichzeitigem Gast-DMA wurde der echte Claim-Timeout ohne
+Empfangs-IRQ und mit unverändertem Ringinhalt beobachtet.
+Der längste Abstand zwischen akzeptierten Quellbytes
+betrug drei lokale Takte; der bisherige 4096-Takte-Watchdog
+blieb unverändert. Die längste gemessene Verarbeitung bis
+zur Terminalmeldung dauerte 9877 Takte einschließlich
+des Ring-Schreibers. Bei angenommenen 50 MHz wären das
+197,54 µs zusätzlich zum Upload; das ist keine gemessene
+Ethernet-Datenrate. Der kombinierte TX/RX-Betrieb,
+Taktübergänge und reale HPS-Anbindung stehen noch aus.

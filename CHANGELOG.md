@@ -1162,3 +1162,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Bounded contiguous 32-bit upload and immutable complete seal.
 - Exact tagged request/reader, stale/partial/early-seal rejection.
 - 379x32 single synchronous read/write memory; no NIC effect.
+
+### M6n2d13b — actual local RX bulk handoff
+- Optional synchronous exclusive stage-to-guard scheduler, exact
+  60/61/63/1514-byte frames and real terminal handling.
+- Source/reader identity and pre-/postcommit revocation verified.
+- No default HPS or physical network route enabled.

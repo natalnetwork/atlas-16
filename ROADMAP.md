@@ -1334,3 +1334,10 @@ M6n2d13a pre-effect 32-bit block RX staging solved logically. Next
 explicit leased handoff from immutable full snapshot into actual NIC
 guard, retain accepted ownership and no replay across fence. Do not
 claim a wire throughput result from standalone staging.
+
+M6n2d13b local bulk-to-NIC RX handoff verified. Next factor/reuse
+the exclusive scheduler under the combined managed NIC owner and
+add a similarly bounded TX snapshot transfer; ensure source/reader
+identity and accepted write ownership survive all clock/lease fences.
+Do not enable default hardware profile or conflate local clocks with
+physical wire performance.

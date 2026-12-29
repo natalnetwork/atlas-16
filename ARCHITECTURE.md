@@ -1339,3 +1339,10 @@ M6n2d13a optional source-domain full-frame staging, contiguous
 little-endian 32-bit words and exact byte mask; seal publishes only
 complete local snapshot. No NIC submission or wire effect, no
 default profile changes. One clocked-read/clocked-write 379x32 RAM.
+
+M6n2d13b optional RX-only bulk handoff wraps the existing host RX
+frontend with exclusive tagged stage-port borrowing, sealed status
+preflight, sequential word/byte scheduler and exact terminal/ACK.
+Session bound to full lifetime/lease/session at opening; changed
+identity quiesces real guard, not just uploader. No NIC data path
+bypass, no default profile changes.

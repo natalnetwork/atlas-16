@@ -2901,3 +2901,12 @@ deliberate mutants rejected. Exact 60/61/63/1514-byte snapshots,
 all final byte masks, stale requester/reader and partial discard.
 Generic one 379x32 memory with one clocked read and write port.
 Actual bulk handoff, CDC and physical Ethernet remain open.
+
+M6n2d13b: optional local bulk upload now hands sealed frame to actual
+unchanged RX guard and NIC. PASS 177,375 assertions, 6 complete guest
+SRAM scans, 60/61/63/1514-byte exact packets/FCS, 16 mutants.
+3 local clocks maximum accepted source-beat gap at default deadlines;
+9,877 clocks maximum observed terminal latency including writer.
+Precommit six-byte revoke discards; accepted commit survives revoke
+until actual writer drains. No TX in this standalone composition,
+physical HPS/ETH0/CDC/combined qualification remain open.

@@ -1087,3 +1087,8 @@ necessary; no production timeout/profile change.
 M6n2d13a local block snapshot only; no actual NIC handoff yet. Real
 retained descriptor ownership and protected CDC/scheduler, physical
 HPS/ETH0 map, bulk throughput and FPGA fit remain open.
+
+M6n2d13b resolves local source-idle budget for tested real RX-only
+configuration at unchanged 4,096 clocks. Still absent: combined
+RX/TX arbiter integration, actual protected cross-clock uploader,
+physical bridge/address/role, Quartus fit and ETH0 acceptance.

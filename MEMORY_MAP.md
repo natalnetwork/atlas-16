@@ -825,3 +825,9 @@ allocated. Snapshot is separate control/identity registers, not RAM.
 M6n2d13a optional local 379x32 RX staging memory (1514 bytes rounded
 to word). Not guest memory or a physical HPS aperture. High-level
 relative operation port, no physical mapping.
+
+M6n2d13b optional launch/terminal are local synchronous sideband
+signals, distinct from guest NE2000 registers and stage operations.
+No assigned HPS physical aperture, no additional packet RAM beyond
+existing 379x32 pre-effect staging store. Existing guest ring
+publication and register addresses unchanged.

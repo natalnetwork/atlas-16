@@ -1005,3 +1005,10 @@ M6n2d13a separate pre-effect block upload before actual NIC ownership.
 Contiguous canonical words and immutable seal, both source and reader
 exact tags; a fenced local snapshot may be discarded, but no claim
 about a later already accepted NIC descriptor is made.
+
+M6n2d13b: use existing RX-only host guard rather than creating a
+second NIC owner. Borrow one immutable stage exclusively and prove
+matching sealed length before any BEGIN. Retire only on exact actual
+terminal ACK, then discard stage. Local error visibly distinct.
+Fence can discard pre-effect stage but never retract real accepted
+writer. Keep deadlines/default physical profiles unchanged.
