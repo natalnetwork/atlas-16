@@ -960,3 +960,8 @@ dynamic concatenation, arbitrary string expression nesting, interactive
 INPUT or native APP compilation. Cooperative editor/shell input
 requires an explicit state and output semantics; no simulated host
 shortcut is claimed as native. Physical M10 board/transport still open.
+
+SDK0.15 string comparisons do not yet implement INPUT, arbitrary
+nested string expressions, concatenation or general string-valued
+numeric expressions. Native APP compilation still separate. Physical
+HPS/CDC and FPGA release not complete; only PC SDK profile.

@@ -2615,3 +2615,16 @@ SDK0.14 actual logical native TEXT full-top ATO1 guest also passes:
 IRQs, 39 read-only sectors, 381549 protected DDR reads/10269 writes.
 SLICE.BAS result 65, SLERR.BAS error10/line3, verified native outputs
 and prior font/BASIC/monitor; trusted lease revoked. No physical test.
+
+SDK0.15: native string conditions in IF/WHILE, literal or assigned
+variable, exact decoded case-sensitive ASCII ordering, mixed type
+error2, undef4, quote-aware comparator. 377 functional programs/
+5979670 actual Hack steps; 647 exact synchronous CPU/overlay RTL
+programs/11124961 retirements. Page1 5843 (+521), common 21755, pages
+5589/5843/2886. Prior exact SDK14 image/disk unchanged, no physical
+programmer file.
+Exact native top via protected ATO1: 42388867 checks, 13256954
+retires, 140 bank switches, 482 IRQs, 47 read-only sectors,
+447849 DDR reads/10269 writes. CMP.BAS returns 15, CMPERR.BAS
+syntax2/line3. Chromium direct TEXT and GUI editor and console
+passed, prior SDK editor/desktop/Writer regressions passed.

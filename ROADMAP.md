@@ -1199,3 +1199,10 @@ keeping atomic output and immutable source semantics. Next hardware
 step independent: reviewed HPS/Qsys mapping, outer lease/reset/CDC
 qualification, opt-in Quartus candidate. Physical acceptance still
 open; PC SDK14 is not a programming bitstream.
+
+SDK0.15 native IF/WHILE string comparisons implemented with all six
+relations, quote-safe and strict type checking. Next program language
+priority is cooperative INPUT (explicit visible prompt, cancellation,
+resume and transactional output semantics), or documented bounded
+conversion/search while preserving the original native/app distinction.
+Physical HPS/Qsys mapping and Quartus remain independent.

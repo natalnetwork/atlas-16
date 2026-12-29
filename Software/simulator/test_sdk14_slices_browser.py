@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[2]
 
-def run(html,chromium):
+def run(html,chromium,disk_name="APPS14.IMG"):
     source=(ROOT/"Software/sdk/SLICE.BAS").read_text()
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=str(chromium.resolve()),args=["--no-sandbox","--disable-dev-shm-usage"])
@@ -15,7 +15,7 @@ def run(html,chromium):
         p.goto(html.resolve().as_uri())
         p.locator("#run").click()
         p.wait_for_function("cpu.mem[189]===1&&cpu.mem[3000]===1&&cpu.mem[155]===1&&!cpu.mem[14461]&&!cpu.textPending&&!cpu.mem[13619]",timeout=60000)
-        assert p.locator("#atlasConfStatus").inner_text()=="Automount: APPS14.IMG"
+        assert p.locator("#atlasConfStatus").inner_text()=="Automount: "+disk_name
         original=p.evaluate("Array.from(cpu.disk)")
         def shell(s,status):
             old=p.evaluate("cpu.mem[187]");p.locator("#command").fill(s);p.locator("#send").click()
@@ -71,5 +71,5 @@ def run(html,chromium):
     print("PASS SDK0.14 actual Chromium: native console slices/ASC, resident function highlighting, direct TEXT/GUI tests, bounds error atomic, original disk/editor untouched")
 
 def main():
-    a=argparse.ArgumentParser(description=__doc__);a.add_argument("html",type=Path);a.add_argument("--chromium",type=Path,required=True);x=a.parse_args();run(x.html,x.chromium)
+    a=argparse.ArgumentParser(description=__doc__);a.add_argument("html",type=Path);a.add_argument("--chromium",type=Path,required=True);a.add_argument("--disk-name",default="APPS14.IMG");x=a.parse_args();run(x.html,x.chromium,x.disk_name)
 if __name__=="__main__":main()

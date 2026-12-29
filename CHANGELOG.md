@@ -1013,3 +1013,8 @@ slices, numeric ASC; ordinary numeric arguments, quote-safe immutable
 descriptors, explicit range/empty errors, examples SLICE.BAS/SLERR.BAS;
 native syntax profile updates and direct BASIC tests. Exact SDK13
 previous image/disk unchanged, no physical board programming.
+
+SDK0.15 PC-only: native string IF/WHILE relations = <> < <= > >=
+for literal/variable, case-sensitive decoded ASCII order, prefix/empty
+semantics, quote-aware scanner, mixed type atomic error. Examples
+CMP.BAS and CMPERR.BAS; prior SDK14 exact reproduction retained.

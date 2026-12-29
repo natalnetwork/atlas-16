@@ -76,7 +76,7 @@ class ForCPU(GuardCPU):
         if 4673<=a<4688:return super(GuardCPU,self).write(a,v)
         return super().write(a,v)
 
-def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False):
+def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False):
     from atlas_basic_control_compact import compact_control
     if enabled:from atlas_basic_for import enable_for
     from atlas_basic_division import enable_division
@@ -100,6 +100,10 @@ def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False):
             if not strings:raise ValueError("slices require strings")
             from atlas_basic_slices import enable_slices_expr,enable_slices_line
             code={"native_basic_expr.asm":enable_slices_expr,"native_basic_line.asm":enable_slices_line}.get(name,lambda x:x)(code)
+        if string_compare:
+            if not slices:raise ValueError("string comparison requires slice profile")
+            from atlas_basic_string_compare import enable_string_compare
+            if name=="native_basic_condition.asm":code=enable_string_compare(code)
         src+=code.splitlines()
     labels=first_pass(src);sym=labels.copy();rom=[int(w,2) for w in second_pass(src,sym)];assert sym==labels
     return rom,labels

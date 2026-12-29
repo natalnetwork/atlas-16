@@ -858,3 +858,9 @@ one-based MID and exact bounds, zero-length permitted, status 10 on
 out-of-range or ASC empty. Numeric expressions reused; no implicit
 clipping, nested string expression or INPUT claimed. Separate PC-only
 SDK14 profile; original SDK11/SDK13 reproduction unchanged.
+
+SDK0.15 choose native IF/WHILE string relations (simple literal/variable)
+instead of only a nonstandard STRCMP function. Case-sensitive ASCII,
+strict type boundaries and no bare string truth value; unsupported
+mixed/nested expressions error2. Use original decoded source spans,
+no heap or mutable string state. Separate PC profile, SDK14 reproducible.

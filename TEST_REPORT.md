@@ -4431,3 +4431,30 @@ transport/GUI integration, Quartus fit and timing remain open.
   BASIC manual 17 pages; technical book 289 pages, 111 rendered
   Mermaid diagrams, 320 bookmarks, 540 links; new pages visual
   inspection and all previous body text preserved. No new SOF/RBF.
+
+### SDK0.15 native string conditions
+- RED exact SDK14 rejects typed string comparison; GREEN 377 actual
+  Hack programs/5979670 machine steps in 5276 isolated words.
+  Independent Python lexicographic oracle 84 random pairs, all six
+  operators, literal/variable, quote pairs and embedded operators,
+  empty/prefix/case, IF/WHILE, mixed type and atomic errors.
+- Exact partitioned SDK15 synchronous CPU+overlay RTL 647 programs,
+  22249922 clocks, 11124961 retirements, 2409648 guarded reads/
+  1140301 writes, 7049 index words, 147456 loader checks. Exact SDK14
+  predecessor image and disk reproduced unchanged. New SHA
+  e32419f14192efee0aa0c60cb2241cbf0f21d90750bb5bb7a9c2e0c5f516d789.
+- Exact native logical top via ATO1 protected synthetic DDR:
+  42388867 checks, 13256954 retires, 140 bank switches, 482
+  IRQs, 47 read-only sectors, 447849 DDR reads/10269 writes.
+  CMP.BAS result15 and CMPERR.BAS status2 line3; lease revoked.
+  No physical FPGA/HPS/SD access.
+- Actual Chromium command and direct TEXT/GUI editor string relations,
+  syntax highlight and atomic errors passed; prior slices, Hello,
+  cancel, history, automount, desktop app clicks, Writer fonts and
+  PDF regressions passed.
+- Extracted SDK0.15 archive: 151 byte-verified members, SHA256
+  4c6579e07086e92f542712c563aca63fc460313f9c65af903f33b0b24a4afdd1;
+  SHA256SUMS pass and Chromium comparison test on extracted HTML passes.
+  BASIC handbook 18 pages, technical book 291 pages, 112 rendered
+  diagrams, 321 bookmarks and 541 links; new pages visually inspected,
+  previous body preserved. No new programming file.

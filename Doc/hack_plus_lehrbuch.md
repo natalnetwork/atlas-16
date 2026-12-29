@@ -13570,3 +13570,123 @@ beschrieben. Der neue SDK-Stand ist ausschließlich
 eine PC-Emulatorfreigabe. Die physische
 HPS-/FPGA-Anbindung und Timingabnahme sind
 getrennte Arbeitsschritte.
+
+### SDK 0.15: Zeichenketten in IF- und WHILE-Bedingungen
+
+Bisher konnte eine native BASIC-Bedingung nur numerische
+Ausdrücke vergleichen. SDK 0.15 unterstützt auch zwei
+Zeichenketten als Operanden. Sie können entweder eine
+bereits gesetzte Zeichenkettenvariable oder ein Literal
+sein. Alle sechs Vergleichszeichen sind implementiert:
+`=`, `<>`, `<`, `<=`, `>`, `>=`.
+
+```basic
+A$="Atlas"
+B$=LEFT$(A$,5)
+IF A$=B$ THEN
+PRINT "Same"
+ENDIF
+IF A$<"atlas" THEN
+PRINT "Case"
+ENDIF
+WHILE A$<"z"
+PRINT A$
+A$="z"
+WEND
+```
+
+Eine naheliegende, aber falsche Implementierung würde
+die Quelladressen vergleichen. Zwei Zeichenketten mit
+demselben Inhalt können jedoch an völlig unterschiedlichen
+Adressen gespeichert sein. Außerdem kann ein
+Ausschnitt einer Zeichenkette dieselbe dargestellte
+Folge enthalten wie ein neues Literal.
+
+Atlas BASIC verwendet daher eine lexikografische
+Vergleichsordnung anhand der tatsächlichen
+ASCII-Zeichen, einschließlich der Groß-/Kleinschreibung.
+Man vergleicht Zeichen für Zeichen. Am ersten
+unterschiedlichen Zeichen entscheidet dessen
+ASCII-Code. Ist eine Folge eine vollständige
+Vorsilbe der anderen, gilt sie als kleiner.
+Beispiele: `"" < "A"`, `"A" < "AA"`,
+`"A" < "a"`. Doppelte Anführungszeichen werden wie
+bei LEFT$ und MID$ als ein dargestelltes Zeichen
+verarbeitet.
+
+```mermaid
+flowchart TD
+    OPERANDS["Zwei validierte Stringbereiche"] --> END{"Eine Folge zu Ende?"}
+    END -->|Ja| PREFIX["Kürzer ist kleiner; beide zu Ende: gleich"]
+    END -->|Nein| CHAR["Nächstes dargestelltes ASCII-Zeichen lesen"]
+    CHAR --> DIFF{"Unterschiedlich?"}
+    DIFF -->|Ja| ORDER["ASCII-Ordnung: kleiner oder größer"]
+    DIFF -->|Nein| END
+```
+
+Das Modul `Tools/atlas_basic_string_compare.py`
+erweitert den bestehenden Bedingungsparser.
+Zunächst wird der Vergleichsoperator außerhalb
+von Klammern und geschlossenen Literalen ermittelt.
+Ein Zeichen wie `>` innerhalb von `"a>b"` ist
+keine Vergleichsanweisung. Der Parser prüft die
+Typen beider Operanden, bevor die ursprüngliche
+numerische Ausdrucksauswertung aufgerufen wird.
+Gemischte Typen (etwa A$=1) oder eine nackte
+Zeichenkette als IF-Bedingung werden als
+Syntax-/Typfehler 2 abgewiesen. Eine nicht
+zugewiesene Stringvariable im Stringvergleich
+ergibt weiterhin Fehler 4.
+
+Ein im Vergleich verwendetes Literal befindet sich
+temporär in der kopierten Quellzeile RAM 4096 bis
+4223. Es wird sofort ausgewertet und nie als
+dauerhafter Deskriptor in eine Stringvariable
+geschrieben. Ein Stringvariablenoperand verweist
+weiterhin auf den unveränderlichen Quelltext.
+Beide Bereiche behalten ihre exklusiven
+Rohzeichengrenzen und die dargestellte Länge.
+Der Vergleich benötigt nur zwei Zeiger,
+Restlängen und temporäre Zeichenwerte.
+Der bisherige Integer-Zahlenpfad, seine signed
+Vergleiche und die numerische Wahrheitsauswertung
+bleiben bestehen. Kein String-Heap und keine
+neuen physischen Speicheradressen sind erforderlich.
+
+Im unabhängigen Referenztest wurden 84 zufällige
+Stringpaare mit allen sechs Operatoren geprüft.
+Der SDK14-Stand scheiterte zuerst erwartungsgemäß an
+Stringbedingungen. Die neue Ausführung bestand
+377 Programme mit 5.979.670 tatsächlichen
+Hack-Instruktionsschritten. Der exakt
+bankgeschaltete native RTL-Gast bestand anschließend
+647 Programme und 11.124.961 abgeschlossene
+Instruktionen. Zusätzlich wurden Leerstrings,
+Anführungspaare, Vergleichszeichen in Literalen,
+gleiche Werte an verschiedenen Adressen sowie
+fehlerhafte gemischte Bedingungen geprüft.
+Die BASIC-Instruktionsseite belegt nun 5.843 statt
+5.322 Wörter; der gemeinsame ROM-Bereich ist
+unverändert.
+
+CMP.BAS und CMPERR.BAS demonstrieren die neue
+Funktion direkt auf dem PC-Emulator. Die
+Spezifikation steht in
+[Spec/atlas_basic_native_string_compare_v1.md](../Spec/atlas_basic_native_string_compare_v1.md).
+Die vollständige vorherige SDK14-Abbildung ist
+weiterhin exakt reproduzierbar. Die native
+BASIC-Sprache besitzt noch keine interaktive INPUT-
+Anweisung; diese soll die Host-/Gast-Tastatur,
+den sichtbaren Eingabehinweis und die
+Fortsetzung des Programms ausdrücklich definieren,
+statt eine Eingabe heimlich im Host zu simulieren.
+
+Im vollständigen nativen TEXT-RTL mit geschütztem ATO1-
+Dateitransport wurden 42.388.867 Prüfungen, 13.256.954
+abgeschlossene Instruktionen, 140 Bankwechsel, 482
+Interrupts und 47 gelesene Sektoren erfolgreich
+abgeschlossen. CMP.BAS liefert 15, CMPERR.BAS den
+Syntaxfehler 2 in Zeile 3. Auch die interaktive
+Chromium-Prüfung mit TEXT- und GUI-Editor bestand.
+Dies sind Simulationsergebnisse, keine erneute
+physische Abnahme auf dem FPGA.

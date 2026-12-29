@@ -1179,3 +1179,10 @@ then scan immutable original source to actual decoded boundaries,
 keeping doubled quote pairs intact. No string arena or physical
 address change. Syntax profile only extends SDK14, SDK13 exact image
 and disk are reproducible unchanged.
+
+SDK0.15: native BASIC IF/WHILE string relations. Quote-aware
+top-level comparator scanner, strict string/numeric type probe,
+bounded variable or immediate literal operands, decoded ASCII
+comparison with quote-pair handling and existing relation outcomes.
+No source/descriptor mutation; old numeric path retains semantics.
+Original SDK14 candidate reproduces exactly.

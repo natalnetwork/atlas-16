@@ -706,3 +706,9 @@ existing private interpreter workspace (descriptor tables unchanged).
 Numeric argument temporary extent/restored return, decoded span and
 raw cursor bounds are checked before updating immutable descriptors.
 No physical or guest-exposed register changes.
+
+SDK0.15 native string relation scratch 5830..5846 is private
+BASIC-exclusive condition workspace, with validated literal spans
+of line RAM4096..4223 consumed immediately and immutable variable
+descriptors referencing source RAM256..2303. No persistent literal
+descriptor or guest-exposed register added.
