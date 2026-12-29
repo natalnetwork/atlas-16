@@ -1114,3 +1114,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Single submit, exact reply, single ACK with conditional exact
   retired-history reconciliation; finite budget and sticky fault.
 - Actual three-clock NIC/production C co-simulation passed.
+
+### M6n2d10b/c/d + M6n2d11a — bounded C frame service
+- Five-lane command/view sequencing, exact validated view release.
+- FCS-free ordered RX with true result ACK; TX immutable snapshot,
+  explicit recorded definitive outcome and sticky uncertainty fault.
+- Single-slot offline TX-to-RX loopback; no physical access.

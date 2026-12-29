@@ -964,3 +964,13 @@ M6n2d10a: an uncertain submit is never replayed, and retired idle
 history alone cannot prove a new submission. Uncertain ACK is
 not repeated; only exact retired history under the same continuous
 exclusive lease is local retirement evidence, not Ethernet success.
+
+M6n2d10b/c/d: command transport acceptance is distinct from actual
+NIC terminal; view identity/bounds validated before consuming. No
+singular command retry, only passive result/acquisition polls on known
+refusal. One serialized frame service, fixed private buffer. TX hands
+out immutable snapshot but calls no sink; a separate trusted provider
+must independently fence external effect and report exact definitive
+outcome. Uncertain TX faults, no fabricated completion.
+M6n2d11a offline loopback consumes accepted queue ownership exactly
+once; TRANSFERRED means queue-to-RX only, not guest or wire delivery.

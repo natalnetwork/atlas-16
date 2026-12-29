@@ -5123,3 +5123,59 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   321 pages/134 diagrams, first 319 prior page texts identical;
   changed pages 320/321 visually checked. SDK0.31 emulator archive
   remains unchanged; no new user programming file.
+
+### M6n2d10b/c/d and M6n2d11a — C lane, frame and offline loopback
+- Red failing links before implementation: lane service, RX frame,
+  TX frame handoff, offline in-memory queue APIs absent. Final
+  `Tools/test_atlas_ne2000_frame_services.py` PASS: 8,770 original
+  driver, 1,676 packet runner, 3,832 lane, 670,533 RX, 1,100,211
+  TX and 196,407 offline-loop exact C bus/state assertions.
+  ASan/UBSan pass with leak detection disabled due existing sandbox
+  ptrace restriction; fixed buffers, no dynamic allocation.
+- `Tools/test_atlas_ne2000_frame_service_mutations.py`: all eight
+  compile-successfully deliberate faults rejected (incorrect view
+  consumption/key, omitted command rejection ACK, wrong RX LAST,
+  fabricated early PRX, uncertain TX success, handoff before snapshot
+  release, duplicate queue ticket, consume busy RX queue).
+- Actual 3-clock NIC baseline C/RTL co-simulation with production
+  lane service PASS 190,152 checks, 4,992 lane steps, 125 commands,
+  62 validated views; actual RX path incl maximum filtered frame
+  PASS 1,986,845 checks and 50,600 RX frame steps; complete RX/TX
+  PASS 2,095,075 checks, 120 TX bytes, 2 definitive decisions.
+- Actual offline loopback default PASS 2,280,163 assertions,
+  800,824 reads, 307,886 writes, 12 admin, 2 RX/FCS frames and
+  180 TX snapshot bytes. 52,636 RX frame steps (3 frames incl
+  max filtered), 8,872 TX frame steps (3 decisions). Source guest
+  RAM changed after snapshot; actual guest PTX/TXE/no descriptor;
+  diagnostic TX-to-RX copied exact original bytes to real packet
+  SRAM, verified 68-byte header/frame/FCS, IRQ. Existing STOP/LOST,
+  exact retirement and strictly newer session retained. No raw I/O.
+- Final **extended actual RTL/C stress** PASS 6,781,012 assertions,
+  2,378,712 relative reads, 914,766 writes, 12 admin, 3 accepted
+  RX/FCS frames (60-byte, 1514-byte and local loopback) and 1,694
+  TX snapshot bytes (success/failure, 1514-byte and local loopback).
+  101,264 RX frame steps, 4 frames including maximum filtered;
+  81,620 TX handoff steps and 4 definitive local decisions. Exact
+  maximum accepted guest ring header/data/FCS; maximum TX bytes
+  immutable despite guest SRAM overwrite. Offline loopback exact
+  RX SRAM/CRC and IRQ; existing held response STOP, LOST/newer
+  session preserved. No actual ETH0 traffic or programming file.
+- GCC 14.2 ARM hard-float cross build targets Cortex-A9 (`ELF32 ARM,
+  EABI5`, `Tag_CPU_arch v7`, VFP argument registers), five production
+  objects/ar archive and six statically linked offline test binaries.
+  QEMU ARM user-mode 10.0.13 `-cpu cortex-a9` exactly repeats all
+  native assertion counts. Reproducible `--cc ... --qemu-arm ...`
+  runner. GCC `-fanalyzer` completed for all five production modules
+  with no diagnostics. This is simulated ARM ABI verification, not
+  actual HPS runtime, kernel or physical Ethernet access.
+- Exact SDK0.31 ZIP (pin verified): additional actual offline
+  Chromium editor profile test from extracted Runtime 0.37 passes
+  BAS, Python, C, Jack, Hack ASM filename detection, keyword colors,
+  native indentation (BASIC 2, other structured languages 4),
+  outdent closing braces, F1 roundtrip. Modified C JSON keyword
+  and indent-size=2 compile into ASE1/ASP1 resident resources in
+  a new IMG, real editor recognizes both; originals immutable.
+  No changes to the previously verified SDK0.31 package.
+- Technical PDF 325 pages / 138 diagrams; first 320 prior page
+  texts exactly identical, updated pages 321–325 visually checked.
+  Personal preface approval remains separate; no physical access.

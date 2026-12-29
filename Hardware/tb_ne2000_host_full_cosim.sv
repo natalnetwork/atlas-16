@@ -152,5 +152,5 @@ initial begin
  if(atakes!=areplies||htakes!=hreplies)$fatal(1,"unconsumed bus reply");
  $finish;
 end
-initial begin #150000000;$fatal(1,"watchdog");end
+initial begin if($test$plusargs("stress"))#500000000;else #150000000;$fatal(1,"watchdog");end
 endmodule

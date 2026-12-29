@@ -804,3 +804,7 @@ serial scratch ownership and app-local bounds remain unchanged.
 
 M6n2d10a host-side runner introduces no guest RAM or MMIO changes.
 It uses the already specified relative packet register aperture.
+
+M6n2d10b/c/d + M6n2d11a use existing relative packet/word view
+registers; fixed host-side 1514-byte service and 1514-byte diagnostic
+queue only. No new guest RAM, MMIO aperture or physical address.

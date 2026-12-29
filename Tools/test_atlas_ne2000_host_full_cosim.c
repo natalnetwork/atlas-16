@@ -2,6 +2,9 @@
 // RX/TX and guest ports; no live I/O, fixture-only authority/proof.
 #include "atlas_ne2000_host_driver.h"
 #include "atlas_ne2000_packet_runner.h"
+#include "atlas_ne2000_lane_service.h"
+#include "atlas_ne2000_frame_service.h"
+#include "atlas_ne2000_offline_loop.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -9,6 +12,9 @@
 static unsigned checks, reads, writes, frames, txbytes, commands;
 static bool lose;
 static unsigned runner_steps,runner_submit_uncertain,runner_ack_uncertain;
+static unsigned tx_frame_steps,tx_frames_production;
+static atlas_ne_frame_service frame_service;
+static unsigned rx_frame_steps,rx_frames_production;
 /* Test-only owner identity; external supervisor must establish real lifetime. */
 static uint64_t runner_generation=UINT64_C(0x100000005);
 static unsigned control_to_lose;
@@ -28,7 +34,6 @@ static uint32_t ctl(unsigned op,unsigned a,uint32_t d){uint32_t r;EQ(exchange(op
 static unsigned is_admin=1,is_packet=0;
 static atlas_ne_bus ab={.context=&is_admin,.exchange=callback},pb={.context=&is_packet,.exchange=callback};
 static uint64_t epoch,last,session=UINT64_C(0x100000001);
-static uint64_t tokens[5]={UINT64_C(0x100000000),UINT64_C(0x200000000),UINT64_C(0x300000000),UINT64_C(0x400000000),UINT64_C(0x500000000)};
 static atlas_ne_admin_view av;
 static void admin(unsigned op,uint64_t arg,unsigned result,bool uncertain){
     if(uncertain){lose=true;control_to_lose=4;}
@@ -78,48 +83,54 @@ static atlas_ne_packet_view packet_ex(unsigned lane,uint64_t token,unsigned op,u
 static atlas_ne_packet_view packet(unsigned lane,uint64_t token,unsigned op,unsigned idx,uint32_t data,bool uncertain){
     return packet_ex(lane,token,op,idx,data,uncertain,false);
 }
-static void expected(unsigned lane,uint64_t tok,unsigned op,unsigned idx,uint32_t data,bool accepted,uint32_t reply,unsigned result){
-    atlas_ne_packet_view v=packet(lane,tok,op,idx,data,false);
-    EQ(v.response.accepted,accepted);EQ(v.response.data,reply);EQ(v.response.result,result);
-}
-static void send(unsigned lane,uint32_t words[4],unsigned verdict){
-    uint64_t t=++tokens[lane];expected(lane,t,0,0,0,true,0,0);
-    for(unsigned i=0;i<(lane==0?4u:3u);i++)expected(lane,t,1,i,words[i],true,0,0);
-    expected(lane,t,2,0,0,true,0,0);
+static atlas_ne_rx_result rx_frame(uint8_t*data,uint16_t length,bool overwrite){
+    EQ(atlas_ne_frame_queue_rx(&frame_service,data,length,150000),true);
+    if(overwrite)memset(data,0,length);
     for(unsigned n=0;;n++){
-        atlas_ne_packet_view v=packet(lane,t,8,0,0,false);
-        if(v.response.accepted){EQ(v.response.result,verdict);break;}
-        EQ(v.response.result,0);assert(n<1000);
+        atlas_ne_frame_state st=atlas_ne_frame_step(&frame_service,&pb,runner_generation,session);rx_frame_steps++;
+        if(st==ATLAS_NE_FRAME_RX_DONE)break;
+        EQ(st>=ATLAS_NE_FRAME_RX_BEGIN&&st<=ATLAS_NE_FRAME_RX_ACK,true);assert(n<150000);
     }
-    expected(lane,t,3,0,0,true,0,0);
-}
-static void rx(unsigned op,uint64_t seq,unsigned len,unsigned idx,unsigned data,bool final,unsigned verdict){
-    uint32_t w[4]={(uint32_t)seq,(uint32_t)(seq>>32),len|(idx<<16),data|((unsigned)final<<8)|(op<<9)};
-    send(0,w,verdict);
-}
-static void tx(unsigned op,uint64_t ticket,unsigned idx,bool success){
-    uint32_t w[4]={(uint32_t)ticket,(uint32_t)(ticket>>32),idx|((unsigned)success<<16)|(op<<17),0};
-    send(1,w,1);
-}
-static void view(unsigned lane,uint32_t words[3]){
-    uint64_t t=++tokens[lane];
-    for(unsigned n=0;;n++){atlas_ne_packet_view v=packet(lane,t,0,0,0,false);if(v.response.accepted)break;assert(n<1000);}
-    // Incomplete release is an actual NIC refusal, then full stable read.
-    expected(lane,t,2,0,0,false,0,0);
-    for(unsigned i=0;i<3;i++)expected(lane,t,1,i,0,true,words[i],0);
-    expected(lane,t,2,0,0,true,0,0);
+    atlas_ne_rx_result r;EQ(atlas_ne_frame_get_rx(&frame_service,&r),true);rx_frames_production++;return r;
 }
 static uint8_t pattern(unsigned i){return (uint8_t)((i*73)^(i>>4)^0xa7);}
+static atlas_ne_tx_result tx_frame(bool mutate,bool success,uint64_t ticket,uint16_t length){
+    EQ(atlas_ne_frame_start_tx(&frame_service,150000),true);bool changed=false;
+    for(unsigned n=0;;n++){
+        atlas_ne_frame_state st=atlas_ne_frame_step(&frame_service,&pb,runner_generation,session);tx_frame_steps++;
+        if(st==ATLAS_NE_FRAME_TX_HANDOFF)break;
+        EQ(st>=ATLAS_NE_FRAME_TX_DESCRIPTOR&&st<=ATLAS_NE_FRAME_TX_RELEASE,true);assert(n<150000);
+        if(mutate&&!changed&&st==ATLAS_NE_FRAME_TX_READ&&frame_service.index==0){
+            // Actual guest rewrites its source after descriptor acquisition.
+            ctl(11,0x4000,length);for(unsigned i=0;i<length/2;i++)ctl(9,32|16,0x5aa5);ctl(9,7,0x40);changed=true;
+        }
+    }
+    EQ(changed,mutate);atlas_ne_tx_descriptor desc;static uint8_t bytes[1514];
+    EQ(atlas_ne_frame_copy_tx(&frame_service,runner_generation,session,bytes,sizeof(bytes),&desc),true);
+    EQ(desc.ticket,ticket);EQ(desc.length,length);
+    for(unsigned i=0;i<length;i++){EQ(bytes[i],mutate?pattern(i):((i&1)?0x5a:0xa5));txbytes++;}
+    // No guest completion from release or copy; offline fixture records
+    // a definitive decision, NOT external Ethernet transmission.
+    EQ(ctl(8,7,0),0);EQ(ctl(12,8,0),0);
+    EQ(atlas_ne_frame_record_tx(&frame_service,runner_generation,session,ticket,success?ATLAS_NE_TX_DEFINITE_SUCCESS:ATLAS_NE_TX_DEFINITE_FAILURE),true);
+    for(unsigned n=0;;n++){
+        atlas_ne_frame_state st=atlas_ne_frame_step(&frame_service,&pb,runner_generation,session);tx_frame_steps++;
+        if(st==ATLAS_NE_FRAME_TX_DONE)break;
+        EQ(st,ATLAS_NE_FRAME_TX_COMPLETE);assert(n<150000);
+    }
+    atlas_ne_tx_result result;EQ(atlas_ne_frame_get_tx(&frame_service,&result),true);tx_frames_production++;return result;
+}
 static uint8_t payload(unsigned i){
     static const uint8_t dest[6]={2,0x41,0x54,0x16,0,1};
     return i<6?dest[i]:(uint8_t)((i-6)*17+23);
 }
-static uint32_t crc32(void){
+static uint32_t crc32(unsigned length){
     uint32_t c=UINT32_MAX;
-    for(unsigned i=0;i<60;i++){c^=payload(i);for(unsigned j=0;j<8;j++)c=(c>>1)^((c&1)?0xedb88320u:0);}
+    for(unsigned i=0;i<length;i++){c^=payload(i);for(unsigned j=0;j<8;j++)c=(c>>1)^((c&1)?0xedb88320u:0);}
     return ~c;
 }
-int main(void){
+int main(int argc,char**argv){
+    bool stress=argc==2&&!strcmp(argv[1],"--stress");assert(argc==1||stress);
     EQ(atlas_ne_probe(&ab,true),ATLAS_NE_OK);
     admin(0,0,2,true);EQ(epoch,2);
     ctl(4,0,0);admin(5,session,0,false);admin(0,0,0,false);EQ(av.response.session,session);
@@ -131,12 +142,11 @@ int main(void){
     v=packet_ex(7,UINT64_C(0xabcdee),0,0xcafd,0,false,true);
     EQ(v.response.accepted,false);EQ(v.response.result,0);
     EQ(runner_submit_uncertain,1);EQ(runner_ack_uncertain,1);
-    uint64_t seq=UINT64_C(0x1234567800000001);
-    rx(0,seq,60,0,0,false,1);
-    for(unsigned i=0;i<60;i++)rx(1,seq,60,i,payload(i),i==59,1);
-    rx(2,seq,60,0,0,false,1);ctl(7,300,0);
-    uint32_t rxview[3]={(uint32_t)seq,(uint32_t)(seq>>32),7};
-    view(2,rxview);EQ(ctl(12,8,0),1);rx(4,seq,0,0,0,false,1);frames++;
+    EQ(atlas_ne_frame_init(&frame_service,runner_generation,session),true);
+    uint8_t input[60];for(unsigned i=0;i<60;i++)input[i]=payload(i);
+    atlas_ne_rx_result rxr=rx_frame(input,60,true);
+    EQ(rxr.sequence,1);EQ(rxr.disposition,ATLAS_NE_RX_TERMINAL);EQ(rxr.code,7);EQ(rxr.reason,0);EQ(rxr.commit_accepted,true);
+    EQ(ctl(12,8,0),1);frames++;fprintf(stderr,"production RX 60 bytes accepted\n");
     EQ(ctl(8,7,0),1);ctl(9,7,1);
     // Read header + frame + exact CRC through actual guest remote DMA.
     ctl(10,0x4600,68);uint8_t bytes[68];for(unsigned i=0;i<34;i++){
@@ -144,15 +154,76 @@ int main(void){
     }
     EQ(bytes[0],1);EQ(bytes[1],0x47);EQ(bytes[2],64);EQ(bytes[3],0);
     for(unsigned i=0;i<60;i++)EQ(bytes[4+i],payload(i));
-    uint32_t crc=crc32();for(unsigned i=0;i<4;i++)EQ(bytes[64+i],(crc>>(8*i))&255);
-    // Guest starts TX. Verify real snapshot bytes via ordinary host view.
-    ctl(9,0,0x26);ctl(7,300,0);uint32_t ticketview[3]={1,0,60};view(3,ticketview);
-    // Change guest TX RAM afterwards; in-flight snapshot remains original.
-    ctl(11,0x4000,60);for(unsigned i=0;i<30;i++)ctl(9,32|16,0x5aa5);ctl(9,7,0x40);
-    for(unsigned i=0;i<60;i++){
-        tx(0,1,i,false);uint32_t tv[3]={1,0,i|((uint32_t)pattern(i)<<16)};view(4,tv);txbytes++;
+    uint32_t crc=crc32(60);for(unsigned i=0;i<4;i++)EQ(bytes[64+i],(crc>>(8*i))&255);
+    // Max-length filtered frame exercises all RX words but not a second
+    // guest receive commit. Clear prior DMA interrupt before observation.
+    ctl(9,7,0x7f);static uint8_t filtered[1514];for(unsigned i=0;i<sizeof(filtered);i++)filtered[i]=pattern(i);
+    filtered[0]=4; // other unicast destination, filter rejects
+    rxr=rx_frame(filtered,sizeof(filtered),false);
+    EQ(rxr.sequence,2);EQ(rxr.disposition,ATLAS_NE_RX_TERMINAL);EQ(rxr.code,1);EQ(rxr.reason,0);EQ(rxr.commit_accepted,true);
+    EQ(ctl(8,7,0),0);EQ(ctl(12,8,0),0);
+    fprintf(stderr,"production RX accepted and max filtered passed\n");
+    if(stress){
+        // Ring starts at 0x47 after initial accepted packet. Six 256-byte
+        // pages for maximum Ethernet frame + RX header + FCS end at 0x4d.
+        static uint8_t maximum[1514];for(unsigned i=0;i<sizeof(maximum);i++)maximum[i]=payload(i);
+        rxr=rx_frame(maximum,sizeof(maximum),true);EQ(rxr.sequence,3);EQ(rxr.disposition,ATLAS_NE_RX_TERMINAL);
+        EQ(rxr.code,7);EQ(rxr.reason,0);EQ(rxr.commit_accepted,true);EQ(ctl(8,7,0),1);frames++;
+        ctl(9,7,1);ctl(10,0x4700,1522);static uint8_t actual[1522];
+        for(unsigned i=0;i<761;i++){uint32_t w=ctl(8,32|16,0);actual[2*i]=(uint8_t)w;actual[2*i+1]=(uint8_t)(w>>8);}
+        EQ(actual[0],1);EQ(actual[1],0x4d);EQ(actual[2],0xee);EQ(actual[3],5);
+        for(unsigned i=0;i<1514;i++)EQ(actual[4+i],payload(i));
+        uint32_t maxcrc=crc32(1514);for(unsigned i=0;i<4;i++)EQ(actual[1518+i],(maxcrc>>(8*i))&255);
+        ctl(9,7,0x7f);fprintf(stderr,"production RX maximum accepted, exact ring/FCS passed\n");
     }
-    tx(1,1,0,false);tx(2,1,0,true);EQ(ctl(8,7,0),2);EQ(ctl(12,8,0),1);ctl(9,7,2);
+    // Guest starts TX; production frame service collects and exposes an
+    // immutable snapshot. The test makes an offline definitive decision.
+    ctl(9,0,0x26);ctl(7,300,0);atlas_ne_tx_result tr=tx_frame(true,true,1,60);
+    EQ(tr.disposition,ATLAS_NE_TX_LOCAL_SUCCESS);EQ(tr.descriptor.ticket,1);EQ(ctl(8,7,0),2);EQ(ctl(8,4,0),1);EQ(ctl(12,8,0),1);ctl(9,7,2);
+    // Second snapshot reflects updated guest bytes; definite offline failure
+    // must result in actual TXE, never PTX.
+    ctl(9,0,0x26);ctl(7,300,0);tr=tx_frame(false,false,2,60);
+    EQ(tr.disposition,ATLAS_NE_TX_LOCAL_FAILURE);EQ(tr.descriptor.ticket,2);EQ(ctl(8,7,0),8);EQ(ctl(8,4,0),8);EQ(ctl(12,8,0),1);ctl(9,7,8);
+    if(stress){
+        ctl(9,4,0x40);ctl(9,5,1514&255);ctl(9,6,1514>>8);
+        ctl(11,0x4000,1514);for(unsigned i=0;i<757;i++)ctl(9,32|16,pattern(i*2)|((unsigned)pattern(i*2+1)<<8));ctl(9,7,0x7f);
+        ctl(9,0,0x26);ctl(7,12000,0);tr=tx_frame(true,true,3,1514);
+        EQ(tr.disposition,ATLAS_NE_TX_LOCAL_SUCCESS);EQ(tr.descriptor.ticket,3);EQ(ctl(8,7,0),2);EQ(ctl(8,4,0),1);EQ(ctl(12,8,0),1);ctl(9,7,2);
+        fprintf(stderr,"production TX maximum immutable snapshot passed\n");
+    }
+    EQ(atlas_ne_frame_start_tx(&frame_service,1000),true);
+    for(unsigned n=0;;n++){atlas_ne_frame_state st=atlas_ne_frame_step(&frame_service,&pb,runner_generation,session);tx_frame_steps++;if(st==ATLAS_NE_FRAME_TX_DONE)break;EQ(st,ATLAS_NE_FRAME_TX_DESCRIPTOR);assert(n<1000);}
+    EQ(atlas_ne_frame_get_tx(&frame_service,&tr),true);EQ(tr.disposition,ATLAS_NE_TX_NO_DESCRIPTOR);
+    fprintf(stderr,"production TX success/failure/no descriptor passed\n");
+    // Explicit offline diagnostic loopback: a real guest TX snapshot
+    // enters a one-frame in-memory queue, then the same service receives
+    // it into actual guest packet SRAM. This does not open a socket.
+    atlas_ne_offline_loop loop={0};EQ(atlas_ne_loop_init(&loop,runner_generation,session),true);
+    ctl(9,4,0x40);ctl(9,5,60);ctl(9,6,0);ctl(11,0x4000,60);
+    for(unsigned i=0;i<30;i++)ctl(9,32|16,payload(i*2)|((unsigned)payload(i*2+1)<<8));
+    ctl(9,7,0x7f);
+    ctl(9,0,0x26);ctl(7,300,0);EQ(atlas_ne_loop_start_tx(&loop,&frame_service,runner_generation,session,150000),true);
+    while(frame_service.state!=ATLAS_NE_FRAME_TX_HANDOFF){
+        atlas_ne_frame_state st=atlas_ne_frame_step(&frame_service,&pb,runner_generation,session);
+        EQ(st>=ATLAS_NE_FRAME_TX_DESCRIPTOR&&st<=ATLAS_NE_FRAME_TX_HANDOFF,true);tx_frame_steps++;
+    }
+    EQ(atlas_ne_loop_from_tx(&loop,&frame_service,runner_generation,session),ATLAS_NE_LOOP_QUEUED);
+    EQ(loop.ticket,stress?4:3);EQ(loop.length,60);for(unsigned i=0;i<60;i++)EQ(loop.bytes[i],payload(i));
+    EQ(atlas_ne_loop_from_tx(&loop,&frame_service,runner_generation,session),ATLAS_NE_LOOP_BUSY);
+    EQ(atlas_ne_loop_to_rx(&loop,&frame_service,runner_generation,session,100000),ATLAS_NE_LOOP_BUSY);
+    while(frame_service.state!=ATLAS_NE_FRAME_TX_DONE){atlas_ne_frame_state st=atlas_ne_frame_step(&frame_service,&pb,runner_generation,session);EQ(st==ATLAS_NE_FRAME_TX_COMPLETE||st==ATLAS_NE_FRAME_TX_DONE,true);tx_frame_steps++;}
+    EQ(atlas_ne_frame_get_tx(&frame_service,&tr),true);EQ(tr.disposition,ATLAS_NE_TX_LOCAL_SUCCESS);EQ(ctl(8,7,0),2);ctl(9,7,2);txbytes+=60;tx_frames_production++;
+    // Previously read RX packets are released by ordinary guest BNRY.
+    const unsigned ring_page=stress?0x4d:0x47;ctl(9,3,ring_page-1);
+    EQ(atlas_ne_loop_to_rx(&loop,&frame_service,runner_generation,session,150000),ATLAS_NE_LOOP_TRANSFERRED);
+    EQ(atlas_ne_loop_to_rx(&loop,&frame_service,runner_generation,session,150000),ATLAS_NE_LOOP_EMPTY);
+    while(frame_service.state!=ATLAS_NE_FRAME_RX_DONE){atlas_ne_frame_state st=atlas_ne_frame_step(&frame_service,&pb,runner_generation,session);EQ(st>=ATLAS_NE_FRAME_RX_BEGIN&&st<=ATLAS_NE_FRAME_RX_DONE,true);rx_frame_steps++;}
+    EQ(atlas_ne_frame_get_rx(&frame_service,&rxr),true);EQ(rxr.disposition,ATLAS_NE_RX_TERMINAL);EQ(rxr.sequence,stress?4:3);EQ(rxr.code,7);EQ(rxr.commit_accepted,true);EQ(ctl(8,7,0),1);EQ(ctl(12,8,0),1);frames++;rx_frames_production++;
+    ctl(9,7,1);ctl(10,ring_page<<8,68);for(unsigned i=0;i<34;i++){uint32_t w=ctl(8,32|16,0);bytes[2*i]=(uint8_t)w;bytes[2*i+1]=(uint8_t)(w>>8);}
+    EQ(bytes[0],1);EQ(bytes[1],ring_page+1);EQ(bytes[2],64);EQ(bytes[3],0);for(unsigned i=0;i<60;i++)EQ(bytes[4+i],payload(i));
+    for(unsigned i=0;i<4;i++)EQ(bytes[64+i],(crc>>(8*i))&255);
+    ctl(9,7,0x7f);
+    fprintf(stderr,"production offline TX-to-RX loopback exact guest SRAM and CRC passed\n");
     // A real held ordinary result remains occupied across admin STOP and
     // service replacement. Only exact explicit ACK permits final drain.
     v=packet_hold(7,UINT64_C(0xabcdf0),0,0xbeef,0,false);
@@ -182,5 +253,7 @@ int main(void){
     EQ(ctl(12,4,0),ctl(12,5,0));EQ(ctl(12,6,0),ctl(12,7,0));
     fprintf(stderr,"PASS actual three-clock NIC C host: %u checks, %u reads %u writes, %u admin, %u RX/FCS frames, %u snapshot TX bytes\n",checks,reads,writes,commands,frames,txbytes);
     fprintf(stderr,"PASS production bounded runner %u steps, %u uncertain submit and %u uncertain ACK reconciled under continuous lease\n",runner_steps,runner_submit_uncertain,runner_ack_uncertain);
+    fprintf(stderr,"PASS production RX frame service %u steps, %u frames incl maximum filtered\n",rx_frame_steps,rx_frames_production);
+    fprintf(stderr,"PASS production TX frame handoff %u steps, %u definitive decisions\n",tx_frame_steps,tx_frames_production);
     return 0;
 }

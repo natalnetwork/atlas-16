@@ -15144,3 +15144,107 @@ Drei-Takt-NE2000-System wurden RX/FCS und ein unveränderlicher
 TX-Snapshot geprüft; der C-Zustandsautomat absolvierte 5.253
 Schritte ohne Wiederholung der beiden ungewissen Auftragskanten.
 Die physische ETH0-Anbindung bleibt offen.
+
+#### Ethernet: vom einzelnen Wort zum vollständigen Rahmen
+
+Der Host-Dienst setzt einen vollständigen NE2000-Auftrag aus mehreren
+32-Bit-Wörtern zusammen. Die neue C-Schicht behandelt die fünf
+Transportkanäle gemeinsam: RX- und TX-Kommandos (vier bzw. drei Wörter),
+RX-Ergebnis, TX-Deskriptor und TX-Byte (je drei gelesene Wörter). Jeder
+Kanal besitzt eine eigene streng wachsende 64-Bit-Kennung innerhalb der
+freigegebenen Session; sie ist unabhängig vom eigentlichen RX-Zähler oder
+TX-Ticket. Es gibt keinen Überlauf auf null und keine Wiederverwendung
+nach einer ungewissen Antwort.
+
+```mermaid
+flowchart TD
+  A["BEGIN: frischer Token"] --> B["WRITE: vier bzw. drei Wörter"]
+  B --> C["SUBMIT: einmal"] --> D["QUERY: passive Abfrage"]
+  D -->|Noch kein Ergebnis| D
+  D -->|Code 1 oder 2| E["ACK: exaktes Ergebnis"] --> F["Definitives Kommandoergebnis"]
+  D -->|Fehler oder Verlust| G["FAULT: kein Retry"]
+```
+
+Das Ergebnis einer Wortübertragung ist nicht das Ergebnis eines
+Ethernet-Rahmens. Bei einer Ausgabeansicht liest die C-Routine zunächst
+alle drei Wörter. Sie prüft die vollständige Kennung, Länge und den
+Index, bevor sie die Ansicht freigibt. Nur die genaue freigegebene
+TX-Byte-Ansicht konsumiert tatsächlich ein Byte. Eine falsche Kennung
+bleibt somit ein Transportfehler, nicht etwa ein anderes gelesenes Byte.
+
+#### Ethernet: Empfang, Sendesnapshot und äußere Zuständigkeit
+
+Der Frame-Dienst besitzt einen 1514-Byte-Puffer. FCS-freie Eingaberahmen
+mit 60 bis 1514 Bytes werden in diesen privaten Puffer kopiert. Der
+RX-Pfad sendet den Deskriptor, genau ein BYTE-Kommando je Byte und ein
+COMMIT. Das letzte Byte bleibt im vorhandenen Hardware-Guard bis zu
+COMMIT zurückbehalten; bei einem früheren Hardware-Ende liest der Host
+statt einer Wiederholung das tatsächlich vorliegende RX-Ergebnis. Eine
+separat bestätigte RX-ACK-Nachricht lässt den Host das Ergebnis verwerfen.
+Erfolg bedeutet hier den lokalen NIC-Status PRX, nicht Empfang im
+entfernten Netzwerk.
+
+```mermaid
+flowchart TD
+  A["RX: private Rahmenkopie"] --> B["BEGIN"] --> C["BYTE: Index und LAST"]
+  C --> D["COMMIT"] --> E["Exaktes RX-Ergebnis lesen"] --> F["RX-ACK"]
+  C -->|Definitive Ablehnung| E
+  D -->|Definitive Ablehnung| E
+  E -->|Widerspruch| G["FAULT"]
+```
+
+Im TX-Pfad wird ein unveränderlicher Sendesnapshot gelesen, bevor dessen
+Hardware-Puffer freigegeben wird. Damit ist noch kein Paket ausgesandt:
+Der Dienst stellt das private Abbild mit seinem Ticket nur zur Verfügung.
+Ein späterer vertrauenswürdig abgeschirmter HPS-Netzdienst muss eine
+außerhalb der NIC verursachte Wirkung selbst eindeutig zuordnen und
+melden. Eine ungewisse Wirkung darf nicht wiederholt werden. Dies ist
+besonders wichtig, wenn der Gast in der Zwischenzeit STOP ausführt.
+Erst ein separat aufgezeichnetes definitives Ergebnis erlaubt die lokale
+TX-COMPLETE-Nachricht. Erfolgreiches lokales TX-COMPLETE ist nicht der
+Beweis, dass ein entfernter Rechner die Bytes erhalten hat.
+
+```mermaid
+flowchart TD
+  A["TX-Deskriptor: Ticket/Länge"] --> B["READ und geprüfter Byte-View"]
+  B --> C["Snapshot RELEASE"] --> D["HANDOFF: immutable private Bytes"]
+  D -->|Definitives Ergebnis| E["TX-COMPLETE genau einmal"]
+  D -->|Ungewiss oder Verlust| F["FAULT: keine Wiederholung"]
+  E --> G["Lokaler PTX oder TXE"]
+```
+
+#### Offline-Netzwerkdiagnose ohne reale Netzwerkkarte
+
+Ein erster ausdrücklich lokaler Test ist der Ein-Rahmen-Loopback. Die
+C-Routine kopiert den freigegebenen TX-Snapshot in eine einzige
+Warteschlange und quittiert damit lediglich die lokale Annahme. Während
+TX beendet wird, darf kein zweiter Rahmen aufgenommen werden. Danach
+überträgt die Routine die private Kopie an den RX-Dienst. Die Quelle
+wird dabei nicht erneut gelesen und ein bereits übertragener Rahmen
+wird nicht nochmals eingespeist. Erst der tatsächliche RX-Ergebniscode
+und das über Guest-Remote-DMA gelesene Header-, Daten- und FCS-Feld
+belegen den vollständigen lokalen Erfolg.
+
+```mermaid
+flowchart LR
+  A["Gast TX-SRAM"] --> B["RTL: Snapshot"] --> C["C: kontrollierter Frame-Dienst"]
+  C --> D["Offline-Einrahmen-Warteschlange"] --> E["C: RX-Frame-Dienst"]
+  E --> F["RTL: RX-Ring und FCS"] --> G["Gast Remote-DMA und IRQ"]
+```
+
+Der Ein-Rahmen-Loopback überprüft den vollständigen NE2000-Pfad
+unabhängig von ETH0. Das wortweise Diagnoseprotokoll ist noch kein
+Nachweis der physischen Übertragungsrate; ein optimierter FIFO-/Blockpfad,
+die nachweisbar abgeschirmte HPS-Verbindung und CDC-Timing bleiben offen.
+
+Nachweis: 6.781.012 Prüfungen am tatsächlichen logischen Drei-Takt-NIC,
+einschließlich maximaler 1514-Byte-Rahmen, unveränderlicher TX-Snapshots,
+exakter RX-SRAM-Daten, FCS und IRQ. Alle fünf C-Produktionsmodule wurden
+für ARMv7/Cortex-A9 Hard-Float übersetzt; sechs statische Testprogramme
+liefen unter QEMU mit identischen Prüfzahlen wie unter x86-64.
+Das ersetzt keinen HPS-Kernel- oder physischen Schnittstellentest.
+
+Ein abgelehnter RX-Deskriptor erfindet kein RX-Ergebnis. Eine abgelehnte
+TX-Abfrage hat keine Ansicht übernommen. Die Lane-, Frame- und
+Offline-Loop-C-Module verwenden feste Puffer und begrenzte Zustandsfolgen.
+Der Scheduler liefert die extern verwaltete Session.

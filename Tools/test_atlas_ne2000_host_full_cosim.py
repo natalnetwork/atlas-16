@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Actual three-clock NIC, production C portable host driver, simulated peer."""
+import argparse
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,6 +10,7 @@ ROOT=HW.parent
 TOOL=ROOT.parent/"toolchain/iverilog/usr"
 
 def main():
+    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument("--stress",action="store_true");args=ap.parse_args()
     with tempfile.TemporaryDirectory(prefix="atlas-ne-full-cosim-") as d:
         work=Path(d)
         lib=TOOL/"lib/x86_64-linux-gnu/ivl"
@@ -17,11 +19,11 @@ def main():
         host=work/"host";image=work/"rtl.vvp";tb="tb_ne2000_host_full_cosim"
         subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-Werror","-I",str(ROOT/"Software/tools"),
                         str(ROOT/"Tools/test_atlas_ne2000_host_full_cosim.c"),
-                        str(ROOT/"Software/tools/atlas_ne2000_host_driver.c"),str(ROOT/"Software/tools/atlas_ne2000_packet_runner.c"),"-o",str(host)],check=True)
+                        str(ROOT/"Software/tools/atlas_ne2000_host_driver.c"),str(ROOT/"Software/tools/atlas_ne2000_packet_runner.c"),str(ROOT/"Software/tools/atlas_ne2000_lane_service.c"),str(ROOT/"Software/tools/atlas_ne2000_frame_service.c"),str(ROOT/"Software/tools/atlas_ne2000_offline_loop.c"),"-o",str(host)],check=True)
         subprocess.run([*cc,"-g2012","-s",tb,"-o",str(image),
                         *(str(HW/(n+".sv")) for n in (TOP,*FILES,tb))],check=True)
-        rtl=subprocess.Popen([*vm,str(image)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
-        cpu=subprocess.Popen([str(host)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
+        rtl=subprocess.Popen([*vm,str(image),*(["+stress"] if args.stress else [])],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
+        cpu=subprocess.Popen([str(host),*(["--stress"] if args.stress else [])],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
         try:
             assert cpu.stdout and cpu.stdin and rtl.stdout and rtl.stdin
             for line in cpu.stdout:

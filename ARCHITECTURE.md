@@ -1301,3 +1301,11 @@ existing C driver. BEGIN capture+single submit, WAIT exact live
 reply, ACK once, ACK_CHECK retired exact history under continuous
 exclusive ingress, DONE or sticky FAULT. Bounded steps; no new
 MMIO addresses, hardware, socket or authorization provider.
+
+M6n2d10b/c/d composes the packet runner into one serialized lane
+service (five independent 64-bit token ledgers), then a bounded
+frame service with a 1514-byte private buffer. Exact view identity
+before consume, true RX terminal before result ACK; TX snapshot
+release before explicit local handoff and a single recorded outcome.
+M6n2d11a explicit one-slot offline loopback provides a deterministic
+local queue, no physical interface or authorization provider.

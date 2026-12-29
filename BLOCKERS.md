@@ -1047,3 +1047,10 @@ physical hardware-fit evidence. CYCLE is a manual cyclic counter.
 M6n2d10a runner does not issue trusted lease generations, enforce
 physical ingress, establish external Ethernet delivery, or recover
 LOST. HPS frame backend, authorization and actual ETH0 remain open.
+
+M6n2d10b/c/d frame helpers and M6n2d11a local loopback don't open
+sockets, allocate privileges or ensure external ticket liveness.
+Real safe HPS ingress/boot-lifetime provider and external wire sink,
+physical CDC/STA, actual ETH0 mapping and throughput remain open.
+The per-byte protocol is a correctness baseline, not a line-rate
+qualification; an optimized block/FIFO path may be required.

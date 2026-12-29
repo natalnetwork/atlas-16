@@ -2821,3 +2821,20 @@ three-clock NIC/host co-simulation PASS 203,779 checks,
 69,340 reads, 26,546 writes, 12 admin, RX/FCS and 60 TX bytes.
 5,253 runner steps, one uncertain submit and ACK observed/retired
 without replay. No frame backend, physical MMIO or ETH0 access.
+
+M6n2d10b/c/d + M6n2d11a: production bounded C lane
+command/view and frame RX/TX service, exact identity validation
+before consuming views, private snapshots and independently
+recorded definitive TX result; one-slot offline loopback. Portable
+C fixtures PASS 3,832 lane + 670,533 RX + 1,100,211 TX + 196,407
+loopback assertions, ASan/UBSan and 8 deliberate mutation rejects.
+Actual ordinary three-clock NIC C/RTL test PASS 2,280,163 checks,
+800,824 reads and 307,886 writes, 12 admin, 2 RX/FCS frames and
+180 TX snapshot bytes. Real accepted and max filtered RX, local
+PTX/TXE, immutable snapshot and exact offline TX-to-RX SRAM/FCS.
+Final extended actual stress PASS 6,781,012 checks, 2,378,712
+relative reads, 914,766 writes, 12 admin, three RX/FCS frames and
+1,694 TX snapshot bytes, 101,264 RX steps/4 frames and 81,620 TX
+steps/4 recorded decisions. Maximum accepted RX and maximum TX
+snapshot, offline loopback all exact. ARMv7 Cortex-A9 QEMU
+fixtures repeat identical assertion counts. No physical HPS or Ethernet access.

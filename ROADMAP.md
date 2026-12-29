@@ -1293,3 +1293,9 @@ M6n2d10a bounded portable C packet runner passes exact fixture
 and actual three-clock NIC co-simulation. Next: composable bounded
 RX/TX frame service over this runner and offline backend, then
 independently proven trusted HPS provider and physical ETH0 gate.
+
+M6n2d10b/c/d and M6n2d11a logical C lane/frame and offline one-slot
+loopback pass exact unit and actual three-clock NIC integration. Next
+independently verified trusted HPS owner/lifetime provider, physical
+address/clock/CDC/STA and optimized bulk transport before actual ETH0.
+Do not confuse local PTX or loopback with physical wire delivery.
