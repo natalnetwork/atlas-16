@@ -5797,3 +5797,36 @@ DOS1d2 linked private QUERY reader:
   and explanation visually checked; system book 301 pages, 131
   figures (all prior 300 page texts identical); no Mermaid errors.
 - No new physical board test, GUI ABI or native C compiler claim.
+
+### DOS1d3a — bounded protected complete-file reader
+
+- Actual native staged reader with the unmodified storage.asm HAL
+  (fixed continuation) and relocated existing FILE_WORD validation:
+  53 cases, 90 sector READ requests, 22,528 indexed HAL reads,
+  3,795,492 instructions, 20,225 staged writes, 19,510 protected
+  bank reads, isolated ROM 1,882 words. Empty, odd/even sector edges
+  through 4096 bytes, size and extent rejection, readback/sum16
+  checksum and odd/whole padding corruption (including matching
+  adjusted sum), owner/token, stale/shorter reopen, token exhaustion,
+  authority, retained request fields, device error/drained timeout,
+  late lease at readback/final/fetch, changed LBA/header, no partial
+  publication; old raw file/status untouched. Nine mutations rejected
+  (checksum, both padding paths, write-protect readback, owner, index,
+  final lease, LBA binding, status-last).
+- Actual synchronous hack_cpu, hack_rom, atlas_cpu_bank,
+  atlas_bank_window, atlas_sector_mmio and atlas_sector_transport
+  testbench with real host tokenized register strobes and delayed
+  abstract memory: 32 cases, 1,438,397 checks, 63 READ requests,
+  15,360 indexed reads, 2,635,005 retires, 14,342 stage writes,
+  14,113 protected reads. Exact transport session/request ID/LBA,
+  full host sector completion, partial transport failure, host error,
+  existing HAL timer cancellation, delayed bank fault fail-stop;
+  no media write/prepare command or writes to legacy file results.
+  No physical DDR/SD/HPS, no linked application ABI.
+- Previous original complete-file and atomic dispatcher oracle
+  passed 41 fixtures; DOS1d2 linked snapshot regression 20 cases,
+  437 queries, 10,453,396 native instructions, eight mutants rejected.
+  Linked candidate and public SDK unchanged. No new ROM delivery.
+
+System textbook now 302 pages, 132 diagrams; all prior 301 page
+texts identical, new page visually inspected, no Mermaid errors.

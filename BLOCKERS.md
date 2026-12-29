@@ -1192,3 +1192,10 @@ a PC crosscompiler with ATX2 console API. Arrays, functions,
 shared typed application/GUI services and a native editor/toolchain
 are not released. Physical acceptance and protected file/GUI
 services remain distinct gates.
+
+DOS1d3a verified only an isolated file-data component. The fixture
+trusts checked metadata/owner/immutable lease, exclusive HAL and
+private bank ownership. Need actual DOS1d2 record-to-file dispatch,
+scheduler handoff, real ownership/reset/revocation, globally bounded
+allocation and actual FPGA/HPS evidence. No public application
+file-data read or native write API yet.

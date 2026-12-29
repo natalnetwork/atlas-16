@@ -3159,3 +3159,13 @@ zero fault and recovery all passed. Original 84 disk files unchanged.
 No changes to ROM, hardware or ABI. C handbook 14 pages, system book
 301 pages, 131 figures. Arrays, functions and shared app/GUI API
 are next C steps; physical M10/1.0 acceptance remains separate.
+
+DOS1d3a isolated native complete-file staging through actual storage
+HAL, CPU and sector transport. One owner-bound slot, <=4096 bytes,
+exact extent, sum16, zero padding, bank219 WP readback, status-last;
+odd terminal word exposes one byte only. 53 native scenarios and
+nine mutants rejected; 32 actual CPU/sector RTL cases, 1,438,397
+checks, 63 requests, 2,635,005 retires; partial host transfer, timeout,
+lease loss and delayed bank fail-stop. Legacy file buffer/status
+untouched, existing linked SDK unchanged. No public SYS, actual
+verified metadata dispatch binding, physical lease or board claim.

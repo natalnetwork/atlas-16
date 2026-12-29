@@ -1324,3 +1324,12 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - New CDIV sample, C05 kit with identical SDK32 runtime, expanded
   C beginner volume and system-book algorithm explanation.
 - Actual guest, CPU RTL, browser checks; no changes to hardware/ROM.
+
+### DOS1d3a — checked native file data
+
+- Added isolated owner-bound complete-file staging and bounded word
+  fetch using the existing file-parser checks and native storage HAL.
+- Bank219 staged readback with write-protect, exact size/extent,
+  sum16, odd/whole padding, no result until fully checked.
+- Actual CPU/bank and sector transport RTL test, native oracle and
+  targeted mutations. Source-only, no public ABI or new SDK ROM.

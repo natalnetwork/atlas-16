@@ -1162,3 +1162,12 @@ zero-divisor failure through the existing stack-fault path; 65 DROP
 attempts maximum, normal budget applies first. No partial output
 or arbitrary quotient. Dedicated source-level runtime exception
 diagnostics may be specified later with an ABI review.
+
+DOS1d3a: verify the entire <=4096-byte file before allocating an
+accessible file slot. Reuse verified native parser semantics and
+real sector HAL; keep staging outside the legacy file buffer.
+Only fixed word index/valid-byte response, no raw pointer. On lost
+lease drain existing HAL ownership before rejecting; external bus
+fault stops before publishing. sum16 is not an authenticity proof.
+Trusted supplier, exclusive sector ownership and retained bank
+protection are prerequisites not yet established in production.

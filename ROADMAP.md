@@ -1524,3 +1524,12 @@ Next C increment: small bounded scalar arrays with precise indexing
 and failure semantics, then function calls/frame layout and shared
 AtlasDOS/graphics service bindings as their contracts mature. Return
 to AtlasDOS file-data handle and shared system libraries next cycle.
+
+DOS1d3a native bounded file staging with actual sector HAL/transport
+verified (isolated candidate). Next DOS1d3b bind checked DOS1d2
+metadata and owner to fixed common/page3 file-service gate without
+app-supplied raw extent. Serialize legacy HAL ownership and revoke
+the file slot on header/lookup/owner teardown/reset. Recheck bound
+RAM and protected data bank candidate globally; keep actual SDK and
+M10 physical provisioning separate. Larger files and persistent writes
+need separately validated streaming/transaction protocols.

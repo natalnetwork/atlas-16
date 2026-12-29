@@ -940,3 +940,12 @@ remainder reserves slots 55..60 (within existing 64-word VM locals
 9344..9407: RAM9399..9404), numeric output retains 61..63.
 Multiply/shift-only programs retain slots 57..60. This is compiler
 scratch, not a new mapped region; hardware and OS memory map unchanged.
+
+DOS1d3a isolated candidate: private fixture request RAM3530..3539,
+status/handle/length/word/valid-byte result RAM3540..3544,
+slot and scratch RAM3545..3573, including saved lease/header and
+selector/busy. Uses existing HAL control RAM27..42 and exclusively
+owned sector buffer RAM3840..4095; does not write legacy
+RAM44, 110..114, 131, 4096..6143. Candidate external data bank219
+offsets0..2047 (eight sectors), WP during readback/fetch;
+no actual allocation or global DMA/monitor/HPS ownership claim.

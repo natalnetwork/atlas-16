@@ -1531,3 +1531,16 @@ one dividend bit each, with sign restoration afterward. Prior
 remainder <= prior input prefix <= 32767 before each round,
 therefore no 17-bit intermediate. Unsigned order uses xor 0x8000
 then existing signed comparison. See Spec/atlas_c_05.md.
+
+DOS1d3a uses the unchanged native sector HAL and the actual
+FILE_WORD checksum/padding loop from the existing complete-file reader
+(relocated private operands). One trusted owner slot stages at most
+eight sectors in candidate bank219. Each write is compared by exact
+WP readback while the sector buffer remains exclusively owned;
+selector returns to its prior setting before the next HAL submission.
+After full checksum and size verification, publish handle/status.
+FETCH revalidates owner, token, exact header and lease plus
+2*word_index < byte size, checks odd padding again, and publishes
+only one word. The old file buffer and metadata/status are untouched.
+No public binding or global privilege proof; see
+Spec/atlas_dos_file_data_v1.md.

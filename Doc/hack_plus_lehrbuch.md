@@ -13910,3 +13910,50 @@ Die Testanwendung [CDIV.c](../Software/sdk/CDIV.c) teilt 100 durch 7
 und gibt Quotient 14 und Rest 2 aus. Das ist eine Softwareerweiterung
 für den PC-Compiler und den vorhandenen nativen Emulator; eine
 physische FPGA-Freigabe ist damit nicht verbunden.
+
+<h4 id="atlasdos-dateidaten" style="break-before:page">AtlasDOS: Dateiinhalt erst nach Prüfung freigeben</h4>
+
+Die Verzeichnissuche kennt den Namen, die Lage und die Größe einer
+Datei. Sie hat damit noch nicht deren Daten gelesen. Ein Datei-Handle
+ist eine zeitlich an einen Eigentümer und ein geprüftes Medium
+gebundene Nummer, keine RAM-Adresse.
+
+Im isolierten Entwicklungsstand DOS1d3a verarbeitet der native
+Dateileser maximal 4096 Bytes. Liegen beispielsweise 513 Bytes vor,
+müssen genau zwei Sektoren mit je 512 Bytes gelesen werden. Der zweite
+Sektor enthält ein Nutzbyte und 511 Nullbytes. Das letzte Nutzbyte
+liegt im niederwertigen Teil eines 16-Bit-Wortes.
+
+```mermaid
+flowchart LR
+ A["Metadaten"] --> B["Sektor prüfen"]
+ B -->|Weitere| B
+ B --> C["Gesamtsumme"]
+ C --> D["Handle"]
+```
+
+Der HAL stellt jeden Sektor in seinem 256-Wort-Puffer bereit. Der
+Dateileser übernimmt die Daten in einen separaten Speicherbereich
+und vergleicht jedes Wort durch Rücklesen. Erst nach vollständiger
+Prüfung veröffentlicht er den Status und das Datei-Handle. Bei
+ungerader Größe meldet das letzte Wort nur ein gültiges Byte.
+
+Die 16-Bit-Summe ist keine kryptografische Signatur. Zusätzlich
+brauchen wir ein unveränderliches Medium und exklusiven Speicher.
+Der [Vertrag DOS1d3a](../Spec/atlas_dos_file_data_v1.md) ist isoliert
+mit tatsächlichem HAL, CPU- und Sektortransport-RTL getestet,
+nicht mit einer echten SD-Karte. Die Anbindung an die
+Verzeichnissuche und der Nachweis der realen Zuständigkeit fehlen;
+die öffentliche Schnittstelle ist noch nicht freigegeben.
+
+| Phase beim Beispiel 513 Bytes | Noch zu verarbeitende Nutzbytes | Handle |
+|---|---:|---|
+| Vor dem ersten Sektor | 513 | gesperrt |
+| Nach dem ersten Sektor | 1 | gesperrt |
+| Nach dem zweiten Sektor, vor Gesamtprüfung | 0 | gesperrt |
+| Nach erfolgreicher Gesamtprüfung | 0 | verfügbar |
+
+**Abnahme.** 32 Fälle auf dem echten CPU- und Sektortransport-RTL
+ergaben 1.438.397 Prüfungen. Dazu gehören auch ein abgebrochener
+Host-Transfer, ein Zeitüberschreitungsfehler, fehlerhaftes Rücklesen
+und eine während des Lesens verlorene Medien-Lebenszeit.
