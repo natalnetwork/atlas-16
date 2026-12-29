@@ -931,3 +931,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   actual native editor document; explicit replacement of text entry
   in fresh image only. CLI copy of regular source files, atomic
   exclusive publication and uncertain durability reporting.
+
+- M6n2d9a: add portable NE2000 C11 protected-relative host driver,
+  golden vectors and actual adapter/retained-owner co-simulation;
+  distinct refusal/uncertain result, no implicit retry, fresh exact
+  reply verification before ACK/retire, no physical backend.

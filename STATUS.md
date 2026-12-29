@@ -2385,3 +2385,14 @@ overwrite, injected pre-/post-publication failure distinguished.
 Actual guest UI adapter generated exact Python-reference new and
 replacement images. No guest write service or physical media writes.
 Not yet included in SDK0.8; next package candidate.
+
+## 2026-12-29 — M6n2d9a portable host driver
+
+C11 relative packet/admin codec and explicit owner protocol verified
+against actual clocked packet and admin adapters (retained admin
+owner, controlled wire counterpart), including uncertain final bus
+reply, fresh capture, exact ACK/retire, stale generation and wrong
+echo/session. 8,770 standalone checks; 633 packet co-sim checks
+(157 reads/71 writes), 839 admin co-sim (271 reads/73 writes).
+No live MMIO, Ethernet, lease or external proof provisioning; direct
+C-to-complete NIC and physical authorization still open.

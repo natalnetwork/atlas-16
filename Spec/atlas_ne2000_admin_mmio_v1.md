@@ -103,3 +103,29 @@ operations, 14 admin operations, 1,468 bus accesses, 42 coherent
 views, 1,514 TX bytes, one RX/FCS, full 16 KiB NIC SRAM and 424,620
 wire-level correspondence checks; eight binding defects rejected.
 Both generic synthesis checks passed (Yosys 0.23).
+
+## Portable host driver (candidate, 2026-12-29)
+
+The common C11 host driver uses the same explicit relative exchange
+contract as the packet driver. Offer accepts the expected prior ID;
+only the FPGA owner allocates a new ID. Capture consumes all 27
+bus replies and validates shape, key echo, zero padding and allowed
+state. Retire takes a complete REPLY view, re-captures and requires
+the same boot lifetime, generation, key, result, status, next epoch,
+session and ticket. This is a conservative host check; the RTL can
+retire the exact retained key without a captured snapshot, and the
+trusted ingress provider remains responsible for exclusion and lease
+continuity. Uncertain offer/retire is reconciled by an explicit new
+capture; the helper neither retries nor provisions a new lease.
+No external peer proof is created.
+
+Offline tests: 8,770 independent-codec and mock sequencing checks;
+production C against the actual packet adapter: 633 checks, 157
+relative reads and 71 writes. Production C against actual admin
+adapter and retained owner: 839 checks, 271 reads and 73 writes.
+Controlled wire peer, exact bus strobes and consumed replies;
+accepted final bus result can be deliberately hidden from C. Tests
+cover successor capture, stale view, wrong session/key, malformed
+echo, drain and greater session, retirement loss and no replay.
+This is isolated co-simulation, not direct C-to-full NIC or
+physical HPS/ETH0 acceptance.

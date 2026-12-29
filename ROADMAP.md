@@ -1084,3 +1084,10 @@ Keep v1 immutable; a true guest SAVE or v2 write protocol requires
 separate protected host authorization, staging/commit/recovery and
 physical test. Next alternate independent M6n protected host driver
 codec and further software work; do not mutate a mounted raw image.
+
+M6n2d9a: portable host codec, relative transaction driver and actual
+isolated adapter co-sim complete. Next wire production C to the
+complete three-clock NIC frontend with controlled offline peers;
+then design trusted HPS authorization/fencing/timeout provider and
+offline frame backend before physical ETH0 acceptance. No live
+network or raw HPS access from this driver.

@@ -4106,3 +4106,13 @@ fsync failure leaves complete image and reports uncertainty;
 original existing output and unsafe input preserved. Prior AtlasFS
 10 reference groups including C regular media regression PASS.
 No real browser DOM or live media writes.
+
+M6n2d9a: strict C11 GCC build (`-Wall -Wextra -Werror`), 8,770
+portable codec, independent vectors and callback sequencing checks.
+Actual packet adapter/controlled wire co-sim 633 checks, 157 reads,
+71 writes; actual admin adapter + retained FPGA owner/controlled
+wire co-sim 839 checks, 271 reads, 73 writes. Both consume each
+clocked protected response; driver receives simulated uncertainty
+after verified acceptance and reconciles without replay. Fresh
+capture verification regression red before patch and green after.
+No real network/address mapping, peer proof or physical claims.
