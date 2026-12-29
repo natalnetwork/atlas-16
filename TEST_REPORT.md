@@ -4092,3 +4092,17 @@ cycles incl 2011-byte BASIC, CRLF OPEN/edit/reopen and missing/oversize
 guards, CALC/DIV tests. Existing editor, BASIC/font/directory/GUI
 regression 18,164,668 cycles; separate custom 128-entry image
 11,126,132 cycles. No actual browser DOM, no physical board.
+
+M9-COPY1: JS copy codec exact Python v1 reference new/replacement,
+empty/odd/binary/many entries, invalid names/characters, duplicate,
+corruption, max directory/volume and original bytes unchanged.
+Generated exact native runtime UI-script adapter with actual guest
+TEXT/GUI: new image, explicit replacement, invalid/queued/closed
+states rejected; exact downloaded images independently equal
+Python reference; no original disk mutation. Native code unchanged
+at 32623 words. Python regular image CLI copy: 3 test groups,
+atomic publication, injected stage fsync/link failures, directory
+fsync failure leaves complete image and reports uncertainty;
+original existing output and unsafe input preserved. Prior AtlasFS
+10 reference groups including C regular media regression PASS.
+No real browser DOM or live media writes.

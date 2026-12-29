@@ -10,6 +10,7 @@ import re
 import stat
 import struct
 import sys
+import tempfile
 
 SECTOR = 512
 MAX_SECTORS = 32767
@@ -196,12 +197,79 @@ def read_regular(path: Path, limit: int = MAX_BYTES, *, expected_signature=None)
         return data
 
 
+
+def update_copy(image: bytes | bytearray, updates: Mapping[str,bytes], *, replace=False) -> bytes:
+    """Validate an immutable image; produce a complete canonical new copy."""
+    if type(replace) is not bool or not updates:
+        raise FormatError("copy requires explicit update file(s) and boolean replace")
+    files={entry.name:entry.data for entry in parse_image(image).entries}
+    for name,data in updates.items():
+        _name(name)
+        if not isinstance(data,bytes):
+            raise FormatError("file contents must be bytes")
+        if name in files and not replace:
+            raise FormatError(f"file already exists in source image: {name}")
+        files[name]=data
+    result=build_image(files)
+    if {e.name:e.data for e in parse_image(result).entries}!=files:
+        raise FormatError("generated image does not match the requested files")
+    return result
+
+
+def publish_new_image(output: Path, image: bytes) -> None:
+    """Durably stage a complete validated copy, publish under a new name only.
+
+    The staging file is in the destination directory. A same-filesystem
+    hard link provides exclusive atomic publication; an existing name
+    (including a symlink, directory or device) is never followed or
+    replaced. File sync precedes publication; on POSIX sync the directory
+    after publication. A failing directory sync is an uncertain durability
+    outcome of a complete copy, not permission to retry or delete it.
+    """
+    parse_image(image)
+    output=Path(output)
+    if os.path.lexists(output):
+        raise FileExistsError(f"output already exists: {output}")
+    fd,temporary=tempfile.mkstemp(prefix=".atlasfs-copy-",dir=output.parent)
+    stage=Path(temporary);published=False
+    try:
+        with os.fdopen(fd,"wb") as stream:
+            fd=-1
+            if stream.write(image)!=len(image):
+                raise OSError("short image write")
+            stream.flush();os.fsync(stream.fileno())
+            identity=os.fstat(stream.fileno())
+            if not stat.S_ISREG(identity.st_mode) or identity.st_size!=len(image):
+                raise OSError("staged image identity/size changed")
+        current=stage.stat(follow_symlinks=False)
+        if (current.st_dev,current.st_ino,current.st_size)!=(identity.st_dev,identity.st_ino,identity.st_size):
+            raise OSError("staged image identity changed before publication")
+        os.link(stage,output,follow_symlinks=False);published=True
+        stage.unlink()
+        if os.name=="posix":
+            directory=os.open(output.parent,os.O_RDONLY|getattr(os,"O_DIRECTORY",0))
+            try:os.fsync(directory)
+            finally:os.close(directory)
+    except OSError as exc:
+        if published:
+            raise OSError("complete image may already be published; durability uncertain, inspect output before retry: "+str(exc)) from exc
+        raise
+    finally:
+        if fd!=-1:os.close(fd)
+        if stage.exists():stage.unlink()
+
+
 def main(argv=None) -> int:
     cli = argparse.ArgumentParser(description=__doc__)
     commands = cli.add_subparsers(dest="command", required=True)
     pack = commands.add_parser("pack", help="create a new regular image, never overwrite")
     pack.add_argument("output", type=Path)
     pack.add_argument("files", nargs="*", metavar="NAME=FILE")
+    copy = commands.add_parser("copy", help="create a fresh image with explicit additions/replacements; never overwrite")
+    copy.add_argument("image",type=Path)
+    copy.add_argument("output",type=Path)
+    copy.add_argument("files",nargs="+",metavar="NAME=FILE")
+    copy.add_argument("--replace",action="store_true",help="allow replacing entries in the new copy only")
     inspect = commands.add_parser("inspect", help="validate and show image metadata")
     inspect.add_argument("image", type=Path)
     args = cli.parse_args(argv)
@@ -223,6 +291,20 @@ def main(argv=None) -> int:
             parse_image(image)
             with args.output.open("xb") as stream:
                 stream.write(image)
+        elif args.command=="copy":
+            original=read_regular(args.image)
+            # Validate before reading update files. All input paths are
+            # explicit regular files, never guest-supplied host paths.
+            parse_image(original)
+            updates={};remaining=MAX_BYTES
+            for item in args.files:
+                name,separator,pathname=item.partition("=")
+                _name(name)
+                if not separator or not pathname or name in updates or len(updates)>=MAX_FILES:
+                    raise FormatError("invalid or duplicate copy file argument")
+                blob=read_regular(Path(pathname),remaining)
+                updates[name]=blob;remaining-=len(blob)
+            publish_new_image(args.output,update_copy(original,updates,replace=args.replace))
         else:
             volume = parse_image(read_regular(args.image))
             print(json.dumps({"format":"AtlasFS v1","total_sectors":volume.total_sectors,

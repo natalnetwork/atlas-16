@@ -926,3 +926,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - SDK0.8: exact native seeded OPEN/editor export and corrected
   long BASIC unpack; sample source files and revised BASIC PDF.
   Previous 0.7 remains historical, use 0.8 for long BASIC input.
+
+- M9-COPY1: independently validated host AtlasFS copy/download for
+  actual native editor document; explicit replacement of text entry
+  in fresh image only. CLI copy of regular source files, atomic
+  exclusive publication and uncertain durability reporting.

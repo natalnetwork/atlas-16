@@ -2373,3 +2373,15 @@ identical committed document in both modes. Actual exported source
 compiles/runs from fresh read-only disk. Updated nine-page German
 manual included; real browser DOM/FPGA qualification still open.
 This supersedes SDK0.7 for long BASIC sources. 32623 ROM words.
+
+## 2026-12-29 — M9-COPY1
+Host-only immutable AtlasFS copy constructor and opt-in native
+editor PC image-download button now verified. Existing mounted image
+and guest memory unchanged; explicit replacement applies only to
+a freshly built copy, strict full v1 validation and file preservation.
+Python CLI copy also creates a fresh regular image via exclusive
+atomic link after sync; refused duplicates/device/symlink, no
+overwrite, injected pre-/post-publication failure distinguished.
+Actual guest UI adapter generated exact Python-reference new and
+replacement images. No guest write service or physical media writes.
+Not yet included in SDK0.8; next package candidate.

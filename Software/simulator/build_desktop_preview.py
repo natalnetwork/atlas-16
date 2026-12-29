@@ -4,7 +4,8 @@ import argparse,base64,json,re,tempfile,hashlib,html
 from pathlib import Path
 from build_plus import ROOT,build_boot
 
-def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=False,native_editor_services=False,native_editor_export=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False):
+def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=False,native_editor_services=False,native_editor_export=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,native_editor_copy=False):
+    if native_editor_copy and not (native_editor_open and native_editor_export):raise ValueError("image copy requires OPEN and export")
     if native_editor_open and not native_editor_services:raise ValueError("OPEN requires native editor services")
     if native_editor_export and not native_editor_services:raise ValueError("editor export requires native editor services")
     if native_basic_division and not native_basic:raise ValueError("division requires native BASIC")
@@ -160,8 +161,41 @@ function keyCode(e){""",1)
     if native_editor_open:
         template=template.replace("Der Puffer ist ungespeichert.","OPEN COUNT.BAS liest vorhandenen BASIC-Quelltext in einen ungespeicherten Puffer. Kein Schreiben ins AtlasFS.")
         template=template.replace("NEW TEST.BAS\nNEW TEST.PY","NEW TEST.BAS\nOPEN COUNT.BAS\nNEW TEST.PY")
+    if native_editor_copy:
+        insertion='</script><script>\nconst ROM='
+        assert template.count(insertion)==1
+        template=template.replace(insertion,'</script><script>\n'+(here/"atlasfs_copy.js").read_text()+'\n'+insertion,1)
+        anchor_button='Kein AtlasFS-Schreibzugriff.</p>'
+        assert template.count(anchor_button)==1
+        template=template.replace(anchor_button,anchor_button+'<div class="controls"><input id="editorImageName" maxlength="16" placeholder="Dateiname in der Kopie" aria-label="AtlasFS-Dateiname"><label><input id="editorImageReplace" type="checkbox"> Vorhandene Textdatei in der Kopie ersetzen</label><button id="copyEditorImage" disabled>Abbild-Kopie herunterladen</button></div><p class="muted" id="editorImageStatus" aria-live="polite">Das aktuelle Abbild bleibt unverändert. Die neue IMG-Datei kann später eingebunden werden.</p>',1)
+        anchor_update='$("exportEditor").disabled=!editorExportReady();}'
+        assert template.count(anchor_update)==1
+        template=template.replace(anchor_update,'$("exportEditor").disabled=!editorExportReady();$("copyEditorImage").disabled=!editorImageReady();}',1)
+        anchor_click='function keyCode(e){'
+        assert template.count(anchor_click)==1
+        template=template.replace(anchor_click,"""
+function editorImageReady(){
+    return editorExportReady()&&cpu.disk instanceof Uint8Array&&cpu.mem[189]===1;
+}
+$("copyEditorImage").onclick=()=>{
+    if(!editorImageReady())return;
+    const permitReplace=$("editorImageReplace").checked===true;
+    $("editorImageReplace").checked=false;
+    try{
+        const out=AtlasNativeEditorExport.snapshot(cpu,EDITOR_CODE);
+        const raw=$("editorImageName").value||out.filename;
+        const name=raw.replace(/[a-z]/g,c=>c.toUpperCase());
+        const copy=AtlasFSCopy.copyWithText(cpu.disk,name,out.text,permitReplace);
+        const url=URL.createObjectURL(new Blob([copy],{type:"application/octet-stream"}));
+        const a=document.createElement("a");a.href=url;a.download="atlas-edited.img";a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        $("editorImageStatus").textContent=name+" in neuer Abbild-Kopie. Original und aktueller Editorpuffer unverändert.";
+    }catch(e){$("editorImageStatus").textContent=e.message;}
+    update();
+};
+function keyCode(e){""",1)
     output.write_text(template)
     output.with_suffix(".reference.png").write_bytes(reference)
     print("ROM words",len(words),"SHA256",hashlib.sha256(rom).hexdigest())
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("--native-basic",action="store_true");p.add_argument("--native-editor-services",action="store_true");p.add_argument("--native-editor-export",action="store_true");p.add_argument("--native-basic-division",action="store_true");p.add_argument("--shell-key-match",action="store_true");p.add_argument("--native-basic-compact",action="store_true");p.add_argument("--native-editor-open",action="store_true");p.add_argument("--native-basic-unpack-safe",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps,a.native_basic,a.native_editor_services,a.native_editor_export,a.native_basic_division,a.shell_key_match,a.native_basic_compact,a.native_editor_open,a.native_basic_unpack_safe)
+    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("--native-basic",action="store_true");p.add_argument("--native-editor-services",action="store_true");p.add_argument("--native-editor-export",action="store_true");p.add_argument("--native-basic-division",action="store_true");p.add_argument("--shell-key-match",action="store_true");p.add_argument("--native-basic-compact",action="store_true");p.add_argument("--native-editor-open",action="store_true");p.add_argument("--native-basic-unpack-safe",action="store_true");p.add_argument("--native-editor-copy",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps,a.native_basic,a.native_editor_services,a.native_editor_export,a.native_basic_division,a.shell_key_match,a.native_basic_compact,a.native_editor_open,a.native_basic_unpack_safe,a.native_editor_copy)

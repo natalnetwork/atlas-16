@@ -1077,3 +1077,10 @@ archive, verified PC export of read-only loaded document and long
 BASIC. Prior SDK0.7 replaced. Next prepare safe write-service
 architecture or add BASIC rich language behavior; no unapproved
 physical write operations. Full FPGA acceptance remains open.
+
+M9-COPY1: offline immutable image-copy constructor and PC explicit
+editor copy download; regular-file CLI copy+atomic new publication.
+Keep v1 immutable; a true guest SAVE or v2 write protocol requires
+separate protected host authorization, staging/commit/recovery and
+physical test. Next alternate independent M6n protected host driver
+codec and further software work; do not mutate a mounted raw image.

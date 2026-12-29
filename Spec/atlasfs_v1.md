@@ -109,3 +109,35 @@ image API. All passed. Disk layer regression 77 checks; actual Avalon's
 host/RTL sector co-simulation 15,329 checks passed. These use only local
 temporary regular files / simulated MMIO, never an SD card or real HPS
 memory. Guest mount and file lookup have not yet been implemented.
+
+## Immutable copy/update service (M9-COPY1)
+Revision 1 is still immutable. To save source or an application without
+discarding the rest of a volume, the host may now construct a fresh
+canonical image. Both the entire input and the complete generated
+output are validated. Untouched files remain byte-identical.
+The browser's optional editor-copy adapter accepts the exact committed
+AtlasEdit source snapshot, an explicitly chosen canonical text filename
+and a separate replace-in-copy checkbox. It validates every header,
+directory/extent, checksum and padding value independently of the
+mounted guest. The output is a new Blob download; it never replaces
+the loaded image, alters guest RAM, starts a command, or mounts the
+new copy. The user can later mount the downloaded regular IMG.
+Wrong name, duplicate without explicit consent, corrupt image,
+capacity overrun, non-editor/queued input or inactive editor fail.
+The editor text adapter cannot replace executables, font, or setup
+resources. The PC CLI accepts explicitly provided regular source files
+(including binaries) and builds a new named output:
+
+    python3 Software/tools/atlasfs.py copy APPS08.IMG MYWORK.IMG MYAPP.ATX=myapp.atx
+    python3 Software/tools/atlasfs.py copy MYWORK.IMG UPDATED.IMG MAIN.BAS=main.bas --replace
+
+The --replace option only permits replacement of an existing entry
+within the new copy, never the input or an existing output pathname.
+A same-directory exclusively created staged file is fully written
+and fsynced, then atomically linked to a new name (existing target,
+including device or symlink, is refused). On POSIX, the directory
+is fsynced. Failure before link leaves no published target; failure
+after link reports a complete possibly published copy with uncertain
+durability; no auto-retry or deletion of that target. Only regular
+temporary files and injected syscall failures tested. No guest
+WRITE opcode, physical HPS storage or raw SD operation in this step.
