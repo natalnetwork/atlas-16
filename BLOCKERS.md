@@ -1139,3 +1139,8 @@ and mock timing candidate verified. Actual three-lane NIC binding,
 trusted physical provisioned lifetime/peer proof and host
 service, Quartus endpoint/STA/fit, HPS/ETH0 and M10 physical
 acceptance remain open. No live network enabled.
+
+M6n2d15b trusted source allocation and actual local owner drain bound
+to single three-lane NIC in RTL; production lifetime/peer proof,
+unified physical timing candidate, Quartus endpoint/STA/fit,
+HPS/ETH0 and M10 physical acceptance are still open.

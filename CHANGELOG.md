@@ -1228,3 +1228,11 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Correct SDK32 runtime and disk labels; explicit native vs APP vs ATX2.
 - Verified the actual native lesson programs and browser screenshots;
   existing SDK32 archive unchanged.
+
+### M6n2d15b — actual NIC authority integration
+- Added optional atlas_ne2000_authorized_remote_frontend: real retained
+  source allocator, coherent grant handoff, and existing actual NIC.
+- Gated all three ordinary requests independently of historical readers;
+  actual full owner/transport drain and separate genuine local peer
+  proofs, persistent floors and owner retention across transport reset.
+- Added six-ratio RTL and flattened CDC audit with mutation fixtures.

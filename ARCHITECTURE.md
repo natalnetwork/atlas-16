@@ -1437,3 +1437,16 @@ fault survive common transport reset, only coordinated boot
 reset clears floors. H/D drained are transport-only, not NIC
 owner proof. Candidate endpoint inventory seven scalar controls
 and two 192-bit bundles. Actual NIC binding remains separate.
+
+M6n2d15b optional composition atlas_ne2000_authorized_remote_frontend:
+one retained h_clk authority allocator -> coherent bidirectional
+grant handoff -> one actual three-lane NIC. Three ordinary input
+valids AND admission, three returned readies AND admission, denied
+on offered request without admission. Historical reader gate and
+exact tuple feed the underlying mailbox response reader, not the
+ordinary admission gate. clk-domain grant activation depends on
+actual combined core drained (three proven stops plus NIC owners).
+Grant raw peer and NIC raw peer are independent trusted synchronous
+sidebands. The common transport reset does not reset allocator or
+actual NIC owners. Digital audit 2,391 bundle bits, 28 exact scalar
+chains and 20 reset-release names; no other host/NIC crossings.

@@ -13493,3 +13493,60 @@ und zwei Datenbündel zu je 192 Bits. Die Anbindung an
 den tatsächlichen dreispurigen Netzwerkkern, die
 physische Berechtigungsquelle und FPGA-Abnahme
 bleiben gesonderte Schritte.
+
+#### Eine freigegebene Sitzung für alle drei Transportwege
+
+Die optionale Baugruppe `atlas_ne2000_authorized_remote_frontend.sv`
+verbindet nun die echte lokale Lease-Vergabe, die eben erklärte
+Grant-Mailbox und genau einen vorhandenen NE2000-Kern. Die drei
+Transportwege übertragen gewöhnliche Netzwerkkarten-Aufträge,
+die Grant-Mailbox dagegen nur die zusammengehörige Berechtigung.
+
+```mermaid
+flowchart TD
+ A["Host: lokale Lease-Vergabe"] --> G["Grant: 192 Bit hin und zurück"]
+ G --> B["NIC: lokale Freigabe"]
+ G --> H["Host: neuer Auftrag erlaubt"]
+ G --> L["Host: alter Leser erlaubt"]
+ H --> X["RX-Puffer, RX-Steuerung, TX"]
+ X --> N["Ein NE2000-Kern"]
+ B --> N
+ N --> L
+ N --> Q["Alle Besitzer und drei Strecken entleert"]
+ Q --> B
+```
+
+Ein Host-Auftrag wird übertragen, wenn am Taktwechsel
+`valid` (Sender bietet Daten an) und `ready` (Empfänger
+nimmt an) aktiv sind. Ohne Freigabe sperrt der Wrapper
+an allen drei Strecken beide Signale. Ein noch berechtigter
+alter Leser behält seine exakte Zugangskennung für
+bereits entstandene Antworten, nicht für neue Aufträge.
+
+Die NIC-Sperre wirkt lokal sofort; der Host sieht den
+Widerruf nach Synchronisierung. Neue Freigaben erfordern
+alle entleerten RX-/TX-Besitzer und Transportstrecken.
+Zwei eigenständige Peer-Bestätigungen schützen Grant und
+NIC-Sitzungsöffnung; eine Verknüpfung mit dem Freigabebit
+darf keine neue Bestätigung vortäuschen.
+
+Im Test laufen TX-Wörter und RX-Pufferdaten parallel.
+Zwei bereits erzeugte Antworten bleiben beim Widerruf
+zunächst lesbar, während der neue Auftrag abgewiesen
+wird. Ein alter TX-Besitzer muss ausdrücklich durch
+die lokale Aufsicht abgebrochen werden. Der
+Transportreset löscht nicht den tatsächlichen RX-Schreiber
+oder die fortlaufenden Leases, selbst wenn der Host-Takt
+vorübergehend stillsteht.
+
+Die sechs Taktverhältnisse bestanden zusammen 105.190
+Prüfungen; 13 absichtlich eingebaute funktionale und drei
+strukturelle Defekte wurden erkannt. Die generische
+Synthese ergab 9.388 Flipflop-Bits, unveränderte
+Speicher und exakt 2.391 gebündelte Datenbits sowie
+28 Synchronisierungsketten. Das beweist die geprüfte
+digitale Verschaltung, nicht die physische
+Signalzuverlässigkeit. Die vollständige TimeQuest-
+Endpunktprüfung, vertrauenswürdige Berechtigungsquelle
+auf dem Board und produktive Anbindung an HPS/ETH0
+sind weiterhin offen.

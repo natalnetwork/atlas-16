@@ -881,3 +881,8 @@ lifetime, [127:64] monotonic lease, [63:0] session; exact 192-bit
 return echo. Registered offer/commit/ACK/active/reject and peer
 up synchronizers. These are privileged signals, not mapped
 guest or HPS registers. No address map change.
+
+M6n2d15b composition preserves the actual NE2000 register and
+SRAM map. Grant (384 bundled crossing bits) plus three ordinary
+lanes (2,007 bits) are internal CDC registers: none are new guest
+MMIO or assigned HPS addresses. Physical routing remains open.

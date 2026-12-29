@@ -5515,3 +5515,35 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   328 bookmarks, 124 rendered diagrams. All pages visually inspected
   in contact sheets, selected lessons at reading scale; internal PDF
   destinations valid, no blank pages and no render errors.
+
+### M6n2d15b — actual trusted allocator, grant handoff and single NIC
+- `python3 Tools/test_ne2000_authorized_remote_frontend.py --iverilog-root ... --mutations --yosys ...`
+  six clock ratios 5:7, 7:5, 3:19, 17:3, 5:5, 11:13:
+  14,643 + 12,035 + 37,803 + 13,844 + 13,198 + 13,667 =
+  105,190 functional/signal assertions; each two actual RX commits,
+  one actual ACK, 60 actual TX bytes and three allocated leases.
+- Concurrent RX-stage and actual TX words; held control and TX responses
+  remain visible with historical reader after local destination fence
+  while every ordinary ingress valid and ready is masked. Actual TX
+  ticket blocks new grant until explicit local cancellation. Independent
+  raw grant/NIC peer low/high, no manufactured proof. Actual RX writer
+  and TX owner retained across common transport reset with source clock
+  halted; actual IRQ/commit preserved without fake ACK. Old leases and
+  stale ordinary requests cannot replay; live-clock reset keeps floors.
+- Thirteen deliberate functional mutants rejected (all three actual
+  launch gates, false ready, deny masks, reader coupling, drain bypass,
+  lane-only drain, invalid peer proof and destructive allocator reset).
+- Yosys flatten: 9,388 FF bits, unchanged memory shapes, exact 2,391
+  capture bits in nine bundles, 28 control pairs, 20 named reset release
+  chains, no unclassified cross-clock path, latch or SCC. Three raw
+  crossing mutations (drain, source authorization, reader) rejected.
+  Icarus reports pre-existing constant-select sensitivity warnings;
+  no physical fit, timing, external network or board claim.
+- Predecessor full reruns passed: actual three-lane frontend 2,628,473
+  assertions and 42 complete SRAM scans, 14 rejected mutants; grant
+  handoff 6,497 ratio checks and three corrupt capture/echo fixtures,
+  25 rejected mutations. No changes to predecessor RTL.
+- System textbook 293 pages, 125 diagrams, 329 bookmarks and source
+  structure checks passed; prior pages 1–291 text-identical, final
+  pages 292–293 visually inspected, valid links and no render errors.
+  Separate Atlas BASIC volume and SDK32 remain byte-identical.

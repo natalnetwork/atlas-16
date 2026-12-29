@@ -1084,3 +1084,11 @@ retains high-water; transport reset is not boot reset. Require
 true local quiescence and raw fresh peer proof. Separate
 historical reader from request admission. Local fences immediate
 in their own domains; remote notification explicitly synchronized.
+
+M6n2d15b: do not expose allocator's raw tags at NIC clock, and
+do not collapse request admission into old-reader authorization.
+Gate both valid and ready, leave history visible only for exact
+old reader. Use real aggregate owner/transport drain as grant
+quiescence, not a local idle approximation. Distinct raw peer
+confirmations for grant and actual NIC session. No address or
+hardware integration change.

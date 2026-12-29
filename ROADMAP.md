@@ -1414,3 +1414,10 @@ storage and memory limits). Keep design history and language
 reference there; system handbook retains shared OS/ABI architecture.
 Future SDK editions should link the separate current volume.
 M6n2d15b actual NIC authority binding remains next technical step.
+
+M6n2d15b actual optional authority/three-lane NIC binding complete.
+Next d15c: combined post-fit constraint preflight for grant + all
+three lanes as one transaction, 28 scalars and nine data bundles;
+independent exact endpoints, clock role and reset recovery review.
+Then trustworthy physical provisioned lifetime/peer and typed host
+service exercise. No HPS/ETH0 live access or physical M10 signoff.

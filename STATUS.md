@@ -3012,3 +3012,14 @@ historical design. Shared OS/VM/hardware remain in the system
 book. Exact lesson sources verified against native interpreter/
 App engines; exact extracted SDK32 browser Hello World/editor
 and GUI counter checked offline. No new physical or SDK release.
+
+M6n2d15b optional trusted authority binding implemented on one actual
+NE2000 RTL frontend. Three normal ingress valids/readies require
+new-request authorization, historical reader separately retained.
+Actual aggregate drain feeds new grant; raw independent grant and
+NIC peer proofs. 105,190 checks across six clock ratios, 13 functional
+plus three structural mutants rejected. Generic flattened 9,388 FF
+bits, 2,391 bundled bits, 28 controls/20 reset names, unchanged RAM.
+Transport reset retains actual writer/TX owner and lease floors.
+No physical or live network enable; combined physical timing
+candidate, production provisioning and typed host service open.
