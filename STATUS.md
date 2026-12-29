@@ -2919,3 +2919,13 @@ RX writer. Same-edge terminal ACK/completion, revocation of both
 owners with independent drain/peer proof. Generic memory shapes
 unchanged plus RX word RAM; standalone default remains RX-only.
 No external CDC, bulk TX or physical HPS/ETH0 acceptance yet.
+
+M6n2d13d: optional actual full local RX bulk and TX word path.
+109,060 checks/3 full SRAM comparisons; 486 exact words/1,938 bytes
+delivered; 1,946 accepted guard byte requests incl canceled words.
+Malformed real byte index fixture 49,453 checks/1 SRAM scan; no
+consume or fabricated effect. 18 functional and one structural
+mutant rejected. Actual completion held 327 clocks behind RX.
+Generic +313 FF bits, no extra RAM. Initial SCC fixed by independent
+registered offer proof; no SCC/latch/undriven afterward. Exact
+private extra drain included, physical HPS/ETH0/CDC remain open.

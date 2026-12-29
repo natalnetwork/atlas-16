@@ -1353,3 +1353,11 @@ packet SRAM. Independent full authority tags on TX request and
 descriptor/byte reader; wrong reader masks all metadata/data and
 byte consumption. Shared session quiesce plus actual RX, TX and
 transport drain; local supervisor cancellation distinct from TX op.
+
+M6n2d13d optional atlas_ne2000_bulk_duplex_word_frontend combines
+same bulk RX scheduler and a local 32-bit TX accumulator over the
+unchanged guarded snapshot. Exact request/reader tags, contiguous
+word order, final byte mask, only real RELEASE/COMPLETE acceptance.
+Extra private word drain is additional, never substitute, for all
+actual owners/peer proof. Registered offer evidence separates
+completion from its own snapshot visibility (flattened SCC fixed).

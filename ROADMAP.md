@@ -1348,3 +1348,10 @@ the actual guard's immutable captured bytes, exact ticket/lease,
 explicit completion and retained drain. Then bind protected bulk
 transport across independent HPS and NIC clocks without changing
 production watchdogs or existing physical profiles.
+
+M6n2d13d optional actual combined RX upload and TX word extraction
+verified locally. Next bind protected bulk request/response transport
+across independently clocked domains with exact per-edge identity
+and explicit bounded mailbox ownership/drain; reuse existing
+supervisor/authority. No physical register apertures or hardware
+profile changes before verified vendor and role acceptance.

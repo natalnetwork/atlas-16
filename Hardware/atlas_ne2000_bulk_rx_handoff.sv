@@ -4,9 +4,11 @@ module atlas_ne2000_bulk_rx_handoff #(
     parameter integer SOURCE_IDLE_CYCLES=4096,
     parameter integer CLAIM_WAIT_CYCLES=4096,
     parameter integer ENABLE_TX=0,
-    parameter integer TX_CLAIM_WAIT_CYCLES=8192
+    parameter integer TX_CLAIM_WAIT_CYCLES=8192,
+    parameter integer ENABLE_EXTRA_DRAIN=0
 )(
     input logic clk,rst,ingress_fence,service_authorized,peer_reset_confirmed,open_valid,
+    input logic extra_transport_drained, // optional trusted full-mode local owner
     input logic [63:0] open_session,boot_lifetime,lease_token,authorized_session,
     output logic open_ready,open_accepted,open_rejected,active,drained,
     output logic [63:0] active_session,
@@ -74,7 +76,7 @@ module atlas_ne2000_bulk_rx_handoff #(
     assign open_ready=nic_open_ready&&open_match;
     wire live=active&&bound&&bound_same&&authority;
     assign busy=state!=IDLE;
-    assign drained=nic_drained&&!busy&&!external_pending;
+    assign drained=nic_drained&&!busy&&!external_pending&&(!ENABLE_EXTRA_DRAIN||extra_transport_drained);
     wire launch_exact=launch_lifetime==bound_lifetime&&launch_lease==bound_lease&&launch_session==bound_session;
     wire terminal_exact=terminal_lifetime==bound_lifetime&&terminal_lease==bound_lease&&terminal_session==bound_session;
     // External upload and launch are mutually exclusive. Wait for the
@@ -165,7 +167,7 @@ module atlas_ne2000_bulk_rx_handoff #(
             .TX_CLAIM_WAIT_CYCLES(TX_CLAIM_WAIT_CYCLES),.ENABLE_TRANSPORT_DRAIN(1)) nic(
             .clk(clk),.rst(rst),.quiesce(quiesce),.peer_reset_confirmed(peer_reset_confirmed),
             .open_valid(open_valid&&open_match),.open_session(open_session),
-            .transport_drained(!busy&&!external_pending),
+            .transport_drained(!busy&&!external_pending&&(!ENABLE_EXTRA_DRAIN||extra_transport_drained)),
             .open_ready(nic_open_ready),.open_accepted(open_accepted),.open_rejected(open_rejected),
             .active(active),.active_session(active_session),.drained(nic_drained),
             .msg_valid(tx_req_valid&&tx_request_allowed),.msg_op(tx_req_op),

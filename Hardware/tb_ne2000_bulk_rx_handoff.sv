@@ -3,7 +3,7 @@ module tb_ne2000_bulk_rx_handoff #(parameter integer ENABLE_TX=0);
     logic clk=0,rst=1,req_valid=0,req_write=0,req_word=0,rsp_ready=0;
     logic [4:0] req_port=0;logic [15:0] req_wdata=0;
     wire req_ready,rsp_valid,rsp_error,irq;wire [15:0] rsp_rdata;
-    logic ingress_fence=0,service_authorized=1,peer_reset_confirmed=1,open_valid=0;
+    logic ingress_fence=0,service_authorized=1,peer_reset_confirmed=1,open_valid=0,extra_transport_drained=1;
     logic [63:0] open_session=0,boot_lifetime=64'h100000004,lease_token=64'h200000005,authorized_session=0;
     wire open_ready,open_accepted,open_rejected,active,drained;wire [63:0] active_session;
     logic stage_req_valid=0,stage_rsp_ready=0;
@@ -31,7 +31,7 @@ module tb_ne2000_bulk_rx_handoff #(parameter integer ENABLE_TX=0);
     wire [7:0] tx_byte_data;
     logic host_abort_valid=0;logic [63:0] host_abort_ticket=0;
     wire host_pending,host_abort_ready,host_abort_accepted;wire [63:0] host_ticket;
-    atlas_ne2000_bulk_rx_handoff #(.ENABLE_TX(ENABLE_TX)) dut(.*);
+    atlas_ne2000_bulk_rx_handoff #(.ENABLE_TX(ENABLE_TX),.ENABLE_EXTRA_DRAIN(ENABLE_TX)) dut(.*);
     wire actual_frame_owned,actual_tx_owned;
     generate if(ENABLE_TX)begin
         assign actual_frame_owned=dut.full.nic.nic.frame_owned;
@@ -306,7 +306,9 @@ module tb_ne2000_bulk_rx_handoff #(parameter integer ENABLE_TX=0);
         @(negedge clk);host_abort_ticket=2;#1;
         ck(host_abort_accepted,"explicit local TX administrative cancel");tick();@(negedge clk);host_abort_valid=0;
         cycles=0;while(!drained)begin tick();ck(!open_ready,"peer proof still blocks new session");cycles=cycles+1;if(cycles>1000)$fatal(1,"combined drain");end
-        ck(!open_ready,"peer proof required");@(negedge clk);peer_reset_confirmed=1;#1;
+        ck(!open_ready,"peer proof required");@(negedge clk);peer_reset_confirmed=1;extra_transport_drained=0;#1;
+        ck(!open_ready&&!active&&!drained,"independent word transport drain required");tick();
+        @(negedge clk);extra_transport_drained=1;#1;
         ck(open_ready&&open_accepted,"fresh session only after both drains/peer proof");tick();@(negedge clk);open_valid=0;tags();
         for(j=0;j<68;j=j+1)expected_ram[16'h0800+j]=j==1?8'h49:packet[j];
         cpu(0,0,7,0,0,9);ck(irq,"committed RX survives administrative TX error");

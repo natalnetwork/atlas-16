@@ -1019,3 +1019,12 @@ tags separately checked; local admin cancellation remains trusted
 and distinct. Keep RX-only default, existing 4096 source-idle and
 full-duplex 8192 claim budgets (not a relaxed production deadline),
 all physical profiles untouched.
+
+M6n2d13d: collect up to four actual guard bytes into one held
+word rather than duplicate immutable 1514-byte TX snapshot. Only
+exact reader may consume; explicit RELEASE and COMPLETE actual
+edge accepted. A revoked private word can disappear, the real TX
+ticket cannot. Use registered progress evidence for outgoing guard
+offers rather than combinational snapshot visibility (feedback
+detected in flattened synthesis). All default physical profiles
+and deadlines unchanged.

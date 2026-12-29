@@ -836,3 +836,8 @@ M6n2d13c local TX per-byte guard envelope and supervisor sideband
 are synchronous optional ports, not mapped into guest memory or
 physical HPS aperture. Existing full-duplex packet and stage RAM
 shapes unchanged, one optional 379x32 RX word stage.
+
+M6n2d13d optional TX word envelope is local sideband, three full
+identity tags, ticket and 9-bit word index, 32-bit data and 4-bit
+byte mask. One register accumulator, no extra RAM or assigned
+guest/HPS physical address. Guest NIC register/ring map unchanged.

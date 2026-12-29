@@ -87,6 +87,7 @@ def main():
                     ("RX ACK not combined",".rx_msg_accepted(msg_accepted)",".rx_msg_accepted()"),
                     ("authority fence bypass","(bound&&!bound_same)","(bound&&boot_lifetime!=bound_lifetime)"),
                     ("actual TX completion hidden",".msg_accepted(tx_accepted_i)",".msg_accepted()"),
+                    ("extra local drain proof bypass",".transport_drained(!busy&&!external_pending&&(!ENABLE_EXTRA_DRAIN||extra_transport_drained))",".transport_drained(!busy&&!external_pending)"),
                 )
             for name,old,new in replacements:
                 assert original.count(old)==1,(name,old)
@@ -102,7 +103,7 @@ def main():
                 "atlas_ne2000_session_guard","atlas_ne2000_host_rx_guard","atlas_ne2000_probe","atlas_ne2000_rx_stage",
                 "atlas_ne2000_rx_plan","atlas_ne2000_rx_writer","atlas_ne2000_tx_frontend","atlas_ne2000_tx_plan",
                 "atlas_ne2000_tx_snapshot")]
-            script="read_verilog -sv "+" ".join(map(str,sources))+f"; chparam -set ENABLE_TX {int(args.duplex)} {top}; hierarchy -check -top {top}; proc; flatten; opt; memory -nomap; opt; check -assert; scc -expect 0; write_json {out}"
+            script="read_verilog -sv "+" ".join(map(str,sources))+f"; chparam -set ENABLE_TX {int(args.duplex)} -set ENABLE_EXTRA_DRAIN {int(args.duplex)} {top}; hierarchy -check -top {top}; proc; flatten; opt; memory -nomap; opt; check -assert; scc -expect 0; write_json {out}"
             subprocess.run([str(args.yosys.resolve()),"-Q","-T","-p",script],check=True,stdout=subprocess.DEVNULL)
             cells=json.loads(out.read_text())["modules"][top]["cells"]
             assert not any("latch" in c["type"].lower() for c in cells.values())

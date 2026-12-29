@@ -1096,3 +1096,8 @@ physical bridge/address/role, Quartus fit and ETH0 acceptance.
 M6n2d13c combined local RX/TX ownership and exact TX byte path now
 verified. Bulk TX export, protected cross-clock uploader/reader,
 actual HPS bridge/register map/privilege and Quartus/ETH0 remain open.
+
+M6n2d13d local TX word packing completed with actual guard and RX
+contention, no duplicate packet RAM. Protected source/observer
+cross-clock integration and production HPS map/role, Quartus fit,
+timing and physical Ethernet acceptance remain independently open.

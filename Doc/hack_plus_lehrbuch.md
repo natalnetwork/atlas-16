@@ -15642,3 +15642,51 @@ die kombinierte Logik. Der eigentliche Quellen-Watchdog
 bleibt in beiden Fällen bei 4.096 Takten. Die Wortübertragung
 in TX-Richtung und der geschützte Übergang zum HPS stehen
 noch aus. Es handelt sich nicht um eine Messung am Ethernet-Port.
+
+#### Vier Sendebytes bilden ein gehaltenes Wort
+
+Für die TX-Richtung muss nicht ein weiterer vollständiger
+Paketpuffer gebaut werden. Die bestehende unveränderliche
+Sendekopie reicht aus. `atlas_ne2000_bulk_tx_word.sv` liest
+daraus nacheinander bis zu vier Bytes und hält sie in einem
+32-Bit-Register. Das kleine Wortformat erleichtert später die
+Übertragung über einen breiteren Host-Bus: Aus 1514 Bytes
+werden 379 Wörter, wobei im letzten Wort zwei Bytes gültig
+sind. Nicht verwendete hohe Bits werden mit Null gefüllt.
+
+```mermaid
+flowchart TD
+ A["Echter TX-Snapshot mit Ticket"] --> B["Nächstes Byte mit Index lesen"]
+ B --> C["Bis zu vier Bytes in Wortregister packen"]
+ C -->|"Noch nicht vollständig"| B
+ C --> D["Gehaltenes Wort und Byte-Maske"]
+ D -->|"Leser quittiert; weitere Wörter"| B
+ D -->|"Letztes Wort quittiert"| E["Explizit RELEASE, dann COMPLETE"]
+```
+
+Der Empfänger darf eine neue Wortanforderung erst nach
+Quittierung der vorherigen stellen. Auch die beiden letzten
+Operationen sind getrennt: RELEASE gibt die unveränderliche
+Kopie frei; COMPLETE meldet das vom eigentlichen Sender
+ermittelte Ergebnis. Eine fehlende oder falsche Byteantwort
+erzeugt keinen erfundenen Abschluss. Beim Widerruf kann
+der private Wortinhalt verschwinden, während der tatsächliche
+TX-Besitzer bis zur ausdrücklich bestätigten Freigabe wartet.
+
+Die erste gemeinsame generische Synthese fand eine
+kombinatorische Rückkopplung, die in der logischen Simulation
+nicht auffiel: Der Abschluss selbst blendet die Snapshot-
+Anzeige aus, aus welcher die Abschlussfreigabe abgeleitet
+wurde. Das korrigierte Zustandswerk nutzt registrierte
+Fortschrittsinformation und die reale Wächterprüfung an der
+Annahmeflanke. Die Abnahmekriterien umfassen ausdrücklich
+das erneute Einschleusen dieses Fehlers.
+
+109.060 Prüfungen mit dem tatsächlichen gemeinsamen RX/TX-
+Pfad ergaben 486 exakte Wörter beziehungsweise 1.938
+übergebene Bytes. Eine gesonderte fehlerhafte Byteindex-
+Verdrahtung bestand 49.453 Prüfungen: kein falsches Wort,
+kein erfundener Abschluss. Die generische Synthese ergab
+313 zusätzliche Registerbits und keinen zusätzlichen RAM.
+Der physische Bus- und Ethernet-Durchsatz ist daraus noch
+nicht ableitbar.

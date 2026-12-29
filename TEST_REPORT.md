@@ -5364,3 +5364,24 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   exact plus one synchronous 379x32 RX word RAM, no SCC/latch/
   undriven nets. Existing constant-select Icarus notices in rx_plan.
   No physical FPGA fit/HPS/ETH0; no new default hardware profile.
+
+### M6n2d13d — actual local TX word extraction
+- RED missing word adapter, then missing combined wrapper. GREEN
+  109,060 checks, 3 exact full guest SRAM scans, 486 return words
+  /1,938 bytes and 1,946 actual guard byte requests (8 canceled).
+  8 actual RELEASE/COMPLETE, 60/61/63/1514-byte frames all masks,
+  immutable source despite rewrite, exact source/reader/ticket,
+  early release/complete, wrong order, STOP, lease revoke and
+  real admin drain; 327-clock actual RX writer contention, real
+  PRX/PTX/TXE. Maximum observed word return 12 local clocks.
+- Corrupt actual returned byte index fixture: 49,453 checks/1
+  full SRAM comparison, no bad-byte consume or fabricated result.
+  18 functional mutants rejected. First flattened synthesis caught
+  one combinational SCC; registered progress offer evidence fixed
+  feedback. One structural reintroduction mutant rejected.
+- Generic adapter 313 FF bits and zero memory; full combined
+  delta 313 FF bits, unchanged previous memory shapes, no SCC/latch/
+  undriven after fix. Prior combined RX/byte TX 287,203 checks,
+  17 mutants incl extra drain, RX-only 177,376 tests/16 mutants.
+  Existing constant-select Icarus notices in rx_plan. No physical
+  vendor fit, HPS mapping or ETH0.

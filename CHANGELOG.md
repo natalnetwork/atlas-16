@@ -1174,3 +1174,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Real contention, exact TX snapshot, simultaneous terminals,
   separate drain and exact-tag readers verified.
 - No physical HPS, CDC or network route enabled.
+
+### M6n2d13d — actual local TX word extraction
+- Optional combined bulk RX and 32-bit TX output; no added RAM.
+- Exact contiguous words and final mask, real TX/RX completion
+  contention, stale/partial/fault/STOP/revoke safeguards.
+- Synthesis-only offer feedback fixed and mutation-checked.
