@@ -5438,3 +5438,28 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   memory/undriven/SCC/latch. Existing rx_plan Icarus notices.
   Full production lifecycle binding, TX CDC, physical HPS/ETH0
   and vendor timing still not qualified.
+
+### M6n2d14d — actual remote RX lifecycle
+- RED missing integrated top; GREEN 1,121,677 checks/24 full
+  SRAM scans six ratios, 10,164 actual bytes, 24 launches and
+  COMMIT/12 actual ACK, 24 visible results. Max FCS/wrap, real
+  60-byte RX, control stop during START, held old actual result
+  blocks fresh session after actual NIC/TX admin drain. Genuine
+  raw peer withdrawal required (not synthesized by gate).
+  Destination revoke status3 retains true PRX and old reply;
+  shared transport reset preserves actual commit, halted host
+  delays both up/idle proofs, fresh actual session no replay.
+- 10 functional and 4 structural mutants rejected. Generic
+  6,115 FF bits, 315/302/193/267/276 exact bundles, 14 controls,
+  12 reset names, unchanged underlying memory shapes, no other
+  crossing/undriven/SCC/latch. Prior actual stage frontend
+  regression 742,038 checks/24 scans/13 functional/4 structural.
+- Mock Tcl candidate 14 scalar first-stage cuts, 5 complete
+  bundled budgets (1,353 bits), nine invalid endpoint/clock cases
+  rejected before any cuts. No TimeQuest execution, PHY, HPS
+  privilege/physical register access or actual FPGA fit. Existing
+  rx_plan Icarus notices. TX word CDC remains local.
+- Prior isolated actual launch CDC regression after optional lifecycle
+  gate default change: 1,040,733 checks /36 SRAM scans, both corrupt
+  metadata fixtures 49,272/49,878 checks and generic 1,659 FF bits
+  exact shape PASS; default control-drain behavior remains unchanged.

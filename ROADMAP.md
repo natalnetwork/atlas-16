@@ -1375,3 +1375,10 @@ real NIC; next bind as independent control run/stop lifecycle
 under the staged frontend, require both raw reply drains and actual
 NIC/peer proof before fresh open. TX word transport and physical
 role/constraint acceptance remain subsequent.
+
+M6n2d14d actual remote RX start, staging and terminal protected
+transport/lifecycle verified. Next protect TX word request,
+descriptor/held word and terminal operations across clocks while
+retaining actual ticket and explicit completion. Integrate with
+same real session and independently proved TX transport drain,
+then trusted authority provisioning/vendor/physical acceptance.

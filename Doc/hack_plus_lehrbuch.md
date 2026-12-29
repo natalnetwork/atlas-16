@@ -15824,3 +15824,49 @@ gemeinsame Zulassung und Entleerung dieser zweiten
 Mailbox beim Sitzungswechsel sowie die TX-Wortstrecke
 über die Taktgrenze sind weitere Integrationsschritte;
 physische HPS- oder ETH0-Messungen liegen nicht vor.
+
+#### Zwei Mailboxen, eine tatsächliche Netzwerkkarte
+
+Der optionale `atlas_ne2000_bulk_rx_remote_frontend.sv`
+verbindet nun beide geprüften RX-Teilstrecken. Die eine
+Mailbox lädt im Host-Takt den privaten Empfangspuffer.
+Die zweite übermittelt den Startauftrag und den tatsächlich
+beobachteten Endstatus. Beide benutzen dieselbe autorisierte
+Besitzerkennung, besitzen aber unabhängige Handshake-Zustände.
+
+```mermaid
+flowchart TD
+ H["Host: zwei getrennte Aufträge"] --> S["Staging-Mailbox: Wortpuffer befüllen"]
+ H --> C["Start-/Terminal-Mailbox"]
+ S --> G["Geprüfter Stopp und tatsächlicher NE2000-Start"]
+ C --> G
+ G --> O["Neue Sitzung: echte Besitzer und beide Mailboxen entleert, Peer-Bestätigung"]
+```
+
+Der lokale Start kann erst nach dem Stopp der Wortstrecke
+erfolgen. Die Kontrollstrecke darf dabei weiterlaufen.
+Bei einem Besitzerwechsel genügt jedoch nicht der
+abgeschlossene Netzwerk-Schreibauftrag: Auch die letzte
+echte Rückgabe kann noch ungelesen im Host-Takt warten.
+Der neue Besitzer muss warten, bis beide Strecken ihre
+Freigabe quittiert haben und die tatsächlichen NIC-Besitzer
+abgewickelt sind. Ferner darf eine durch die Mailbox-
+Sperre verdeckte Bestätigung nicht mit einer tatsächlich
+neu abgegebenen Peer-Bestätigung verwechselt werden.
+
+Sechs unterschiedliche Taktverhältnisse ergaben
+1.121.677 Prüfungen und 24 vollständige SRAM-Vergleiche.
+Der Test enthielt gleichzeitig einen alten TX-Besitzer
+und eine ungelesene gültige RX-Rückgabe. Nach dem
+ausdrücklichen TX-Abbruch blockierte allein die
+ungelesene Rückgabe weiterhin die neue Sitzung.
+Auch ein angehaltener Host-Takt bei Transportreset
+konnte keinen alten RX-Schreibauftrag löschen.
+
+Der separate Timing-Kandidat fasst die fünf Datenbündel
+mit insgesamt 1.353 Bits und 14 erste Synchronisierungs-
+stufen zusammen. Die Prüfung mit nachgebildeten
+Timing-Tool-Aufrufen lehnt falsche Endpunkte und Takte
+vor jeder Ausnahme ab. Die echte FPGA- und
+Ethernet-Abnahme steht aus; die 32-Bit-TX-Wortstrecke
+bleibt zunächst im NIC-Taktbereich.

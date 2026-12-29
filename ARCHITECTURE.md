@@ -1385,3 +1385,11 @@ identity and frame. No-accept status2 vs accepted but observation
 lost status3, true terminal status0 historical. Source loss
 quarantines; corrupted frame/echo local sticky fault, no fabricated
 terminal or replay. Control lifecycle integration separate.
+
+M6n2d14d remote RX top combines stage mailbox and independent
+launch/actual terminal mailbox under common actual NIC. The two
+run/ack/idle stop protocols and actual core drain independently
+gate fresh local session, with true raw peer evidence tracked
+before extra local control-drain gate. Shared local authority,
+separate request and reader identities. Common transport reset
+fences actual core, not actual reset. TX word service remains local.

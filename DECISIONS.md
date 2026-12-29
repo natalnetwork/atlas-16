@@ -1049,3 +1049,10 @@ acceptance retained; actual terminal ACK only exact matching
 frame. A later revocation cannot rewrite a genuinely observed
 historical result. Unknown accepted outcome is distinct from
 no acceptance, never implicitly retry or reset NIC ownership.
+
+M6n2d14d: require independent stage and operation run/stop/drain
+plus actual owners; raw peer proof must not be masked into a
+synthetic low during transport drain. A true old terminal may be
+read while session inactive; new open waits raw reply discharge
+or authorized coordinated loss, never implicit replay. Existing
+default local/physical profiles unchanged.

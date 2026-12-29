@@ -30,7 +30,7 @@ module tb_ne2000_bulk_stage_cdc_frontend #(parameter H=5,D=7);
     wire [3:0] word_be;
     wire word_last,word_drained;
 
-    logic h_clk=0,hen=1,stop=1,transport_reset=0;
+    logic h_clk=0,hen=1,stop=1,transport_reset=0,external_control_drained=1;
     logic h_fence=0,h_authorized=1;
     logic [63:0] h_lifetime=64'h100000004,h_lease=64'h200000005,h_session=0;
     logic h_req_valid=0,h_rsp_ready=0;

@@ -3,10 +3,12 @@
 // Transport loss fences but never resets accepted actual NIC owners.
 module atlas_ne2000_bulk_stage_cdc_frontend #(
     parameter integer SOURCE_IDLE_CYCLES=4096,
-    parameter integer TX_CLAIM_WAIT_CYCLES=8192
+    parameter integer TX_CLAIM_WAIT_CYCLES=8192,
+    parameter integer ENABLE_CONTROL_DRAIN=0
 )(
     input logic clk,h_clk,rst,stop,transport_reset,ingress_fence,service_authorized,peer_reset_confirmed,open_valid,
     input logic [63:0] open_session,boot_lifetime,lease_token,authorized_session,
+    input logic external_control_drained, // optional trusted local separate lane proof
     output logic open_ready,open_accepted,open_rejected,active,drained,stopped,nic_drained,
     output logic [63:0] active_session,
     input logic h_fence,h_authorized,
@@ -130,7 +132,7 @@ module atlas_ne2000_bulk_stage_cdc_frontend #(
         else if(control_state==STOP_WAIT&&!ack_sync[1])d_stop_bundle<=h_stop_bundle;
     end
     assign stopped=!mailbox_reset&&d_control_up&&control_state==STOPPED&&idle_sync[1]&&d_drained;
-    assign drained=stopped&&nic_drained;
+    assign drained=stopped&&nic_drained&&(!ENABLE_CONTROL_DRAIN||external_control_drained);
     wire stop_tuple_match=d_stop_bundle=={1'b1,boot_lifetime,lease_token,authorized_session};
     wire launch_allowed=stop&&stopped&&stop_tuple_match;
     wire core_launch_ready,core_launch_denied;
@@ -157,7 +159,7 @@ module atlas_ne2000_bulk_stage_cdc_frontend #(
     atlas_ne2000_bulk_duplex_word_frontend #(.SOURCE_IDLE_CYCLES(SOURCE_IDLE_CYCLES),
         .TX_CLAIM_WAIT_CYCLES(TX_CLAIM_WAIT_CYCLES)) core(
         .ingress_fence(ingress_fence||transport_reset),
-        .peer_reset_confirmed(peer_reset_confirmed&&proof_armed&&stopped&&stop),
+        .peer_reset_confirmed(peer_reset_confirmed&&proof_armed&&stopped&&stop&&(!ENABLE_CONTROL_DRAIN||external_control_drained)),
         .drained(nic_drained),.launch_valid(launch_valid&&launch_allowed),
         .launch_ready(core_launch_ready),.launch_denied(core_launch_denied),
         .stage_req_wdata(stage_req_data),.*);

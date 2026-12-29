@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Actual duplex NIC launch and terminal over separate protected mailbox."""
+import argparse,subprocess,tempfile,shutil,zlib,json
+from pathlib import Path
+HW=Path(__file__).resolve().parents[1]/"Hardware"
+RTL=("atlas_ne2000_bulk_launch_cdc","atlas_ne2000_bulk_stage_cdc_frontend","atlas_ne2000_bulk_stage_cdc","atlas_ne2000_cdc_mailbox",
+     "atlas_ne2000_bulk_duplex_word_frontend","atlas_ne2000_bulk_tx_word","atlas_ne2000_bulk_rx_handoff",
+     "atlas_ne2000_bulk_rx_stage","atlas_ne2000_host_rx_frontend","atlas_ne2000_host_full_frontend",
+     "atlas_ne2000_host_tx_guard","atlas_ne2000_rx_frontend","atlas_ne2000_session_guard","atlas_ne2000_host_rx_guard",
+     "atlas_ne2000_probe","atlas_ne2000_rx_stage","atlas_ne2000_rx_plan","atlas_ne2000_rx_writer",
+     "atlas_ne2000_tx_frontend","atlas_ne2000_tx_plan","atlas_ne2000_tx_snapshot")
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--iverilog-root",type=Path)
+    p.add_argument("--source",type=Path,default=HW/"atlas_ne2000_bulk_rx_remote_frontend.sv")
+    p.add_argument("--mutations",action="store_true");p.add_argument("--yosys",type=Path)
+    a=p.parse_args()
+    if a.iverilog_root:
+        tool=a.iverilog_root.resolve();lib=tool/"lib/x86_64-linux-gnu/ivl"
+        cc=[str(tool/"bin/iverilog"),"-B",str(lib)];vv=[str(tool/"bin/vvp"),"-M",str(lib)]
+    else:
+        cc=[shutil.which("iverilog")];vv=[shutil.which("vvp")]
+        if not cc[0] or not vv[0]:p.error("Icarus required")
+    with tempfile.TemporaryDirectory() as d:
+        path=Path(d);binary=path/"sim"
+        payload=bytes.fromhex("024154160001")+bytes((k*17+23)&255 for k in range(54))
+        packet=bytes((1,0x47,64,0))+payload+zlib.crc32(payload).to_bytes(4,"little")
+        (path/"packet.hex").write_text(packet.hex("\n")+"\n")
+        maximum=b"\xff"*6+bytes((k*107+9)&255 for k in range(1508))
+        packet=bytes((0x21,0x7d,0xee,0x05))+maximum+zlib.crc32(maximum).to_bytes(4,"little")
+        (path/"maximum.hex").write_text(packet.hex("\n")+"\n")
+        def run(src,h,d,negative=False,fault=0):
+            top="tb_ne2000_bulk_rx_remote_frontend"
+            subprocess.run(cc+["-g2012","-s",top,f"-P{top}.H={h}",f"-P{top}.D={d}","-o",str(binary),str(src)]+[str(HW/(x+".sv")) for x in (*RTL,top)],check=True)
+            result=subprocess.run(vv+[str(binary)],cwd=path,capture_output=True,text=True,timeout=60)
+            if negative:
+                assert result.returncode!=0 and "FATAL:" in result.stdout,result.stdout+result.stderr
+                print(result.stdout.splitlines()[0])
+            else:
+                print(result.stdout,end="");result.check_returncode()
+        for h,d in ((5,7),(7,5),(3,19),(17,3),(5,5),(11,13)):run(a.source,h,d)
+        original=a.source.read_text()
+        if a.mutations:
+            mutations=(
+                ("lost actual operation drain proof",".external_control_drained(control_stopped)",".external_control_drained(1'b1)",5,7),
+                ("artificially fresh peer proof",".external_control_drained(control_stopped)",".external_control_drained(control_stopped),.peer_reset_confirmed(peer_reset_confirmed&&control_stopped)",5,7),
+                ("operation stop ignored","wire c_run_wanted=active&&!control_stop;","wire c_run_wanted=active;",5,7),
+                ("operation active ignored","wire c_run_wanted=active&&!control_stop;","wire c_run_wanted=!control_stop;",5,7),
+                ("destination idle not host stopped","c_state==STOPPED&&c_idle_sync[1]&&cd_drained","cd_drained",5,7),
+                ("operation START stale-low","START:if(c_ack_sync[1])c_state<=c_run_wanted?RUNNING:STOP_WAIT;","START:if(!c_run_wanted)c_state<=STOPPED;else if(c_ack_sync[1])c_state<=RUNNING;",5,7),
+                ("operation ack ignores held reply","else if(c_drained)c_ack<=0;","else c_ack<=0;",5,7),
+                ("operation startup idle bypass","c_state==STOPPED&&c_idle_sync[1]&&cd_drained","c_state==STOPPED&&cd_drained",7,5),
+                ("destructive transport reset to NIC",".external_control_drained(control_stopped)",".external_control_drained(control_stopped),.rst(rst||transport_reset)",5,7),
+                ("operation mailbox loss not coordinated",".reset(control_reset)",".reset(rst)",5,7),
+            )
+            for name,before,after,h,d in mutations:
+                assert original.count(before)==1,(name,before)
+                mutant=path/"mutant.sv";mutant.write_text(original.replace(before,after))
+                run(mutant,h,d,negative=True)
+                print("Rejected:",name)
+        if a.yosys:
+            top="atlas_ne2000_bulk_rx_remote_frontend";raw=path/"shape.json"
+            def synth(name,files):
+                cmd="read_verilog -sv "+" ".join(map(str,files))+f"; hierarchy -check -top {name}; proc; flatten; opt; memory -nomap; opt; check -assert; scc -expect 0; write_json {raw}"
+                subprocess.run([str(a.yosys.resolve()),"-Q","-T","-q","-p",cmd],check=True)
+                return json.loads(raw.read_text())["modules"][name]
+            files=[HW/(x+".sv") for x in RTL]
+            base=synth("atlas_ne2000_bulk_stage_cdc_frontend",files)
+            def mem_shapes(m):
+                return sorted(tuple(int(c["parameters"][k],2) for k in ("SIZE","WIDTH","RD_PORTS","WR_PORTS","RD_CLK_ENABLE","WR_CLK_ENABLE")) for c in m["cells"].values() if c["type"]=="$mem_v2")
+            def audit(src):
+                m=synth(top,[src,*files]);cells=m["cells"];nets=m["netnames"]
+                assert mem_shapes(m)==mem_shapes(base),"underlying memory shapes changed"
+                assert not any("latch" in c["type"] for c in cells.values())
+                def bits(n):
+                    assert n in nets,("missing expected crossing",n)
+                    return nets[n]["bits"]
+                def registers(clock):
+                    reg={}
+                    for c in cells.values():
+                        if "dff" not in c["type"]:continue
+                        con=c["connections"]
+                        if con["CLK"]!=bits(clock):continue
+                        assert int(c["parameters"]["CLK_POLARITY"],2)==1
+                        reg.update(zip(con["Q"],con["D"]))
+                    return reg
+                def from_input(d,q):
+                    if d==q:return True
+                    for c in cells.values():
+                        con=c["connections"]
+                        if c["type"]=="$mux" and d in con["Y"]:
+                            k=con["Y"].index(d)
+                            if q in (con["A"][k],con["B"][k]) and "0" in (con["A"][k],con["B"][k]):return True
+                    return False
+                allowed={}
+                controls=(
+                    ("staged.staging.mailbox.request_sync","clk","staged.staging.mailbox.req_toggle"),
+                    ("staged.staging.mailbox.response_sync","h_clk","staged.staging.mailbox.reply_toggle"),
+                    ("staged.staging.mailbox.h_up_sync","clk","staged.staging.mailbox.h_up"),
+                    ("staged.staging.mailbox.d_up_sync","h_clk","staged.staging.mailbox.d_up"),
+                    ("staged.run_sync","h_clk","staged.run_enable"),
+                    ("staged.ack_sync","clk","staged.ack"),
+                    ("staged.idle_sync","clk","staged.h_idle_proof"),
+                    ("control.mailbox.request_sync","clk","control.mailbox.req_toggle"),
+                    ("control.mailbox.response_sync","h_clk","control.mailbox.reply_toggle"),
+                    ("control.mailbox.h_up_sync","clk","control.mailbox.h_up"),
+                    ("control.mailbox.d_up_sync","h_clk","control.mailbox.d_up"),
+                    ("c_run_sync","h_clk","c_run_enable"),
+                    ("c_ack_sync","clk","c_ack"),
+                    ("c_idle_sync","clk","c_idle_proof"))
+                for name,clock,src in controls:
+                    stage=bits(name);reg=registers(clock);source=bits(src)[0]
+                    assert len(stage)==2 and all(q in reg for q in stage)
+                    assert from_input(reg[stage[0]],source) and from_input(reg[stage[1]],stage[0]),name
+                    allowed[stage[0]]=source
+                resets=(
+                    ("staged.staging.mailbox.h_reset_release","h_clk"),("staged.staging.mailbox.d_reset_release","clk"),
+                    ("staged.staging.h_release","h_clk"),("staged.staging.d_release","clk"),
+                    ("staged.h_control_release","h_clk"),("staged.d_control_release","clk"),
+                    ("control.mailbox.h_reset_release","h_clk"),("control.mailbox.d_reset_release","clk"),
+                    ("control.h_release","h_clk"),("control.d_release","clk"),
+                    ("c_h_release","h_clk"),("c_d_release","clk"))
+                for name in [x[0] for x in controls]+[x[0] for x in resets]:
+                    first=bits(name)[0]
+                    uses=[(c["type"],port) for c in cells.values() for port,connections in c["connections"].items()
+                          if c["port_directions"][port]=="input" and first in connections]
+                    assert len(uses)==1 and uses[0][1]=="D",(name,uses)
+                for name,clock in resets:
+                    stage=bits(name);cc=[c for c in cells.values() if c["type"]=="$adff" and c["connections"]["Q"]==stage]
+                    # Optimizer may merge identical release chains; their
+                    # names/bit pairs must still identify exact reset release.
+                    assert len(cc)==1,name
+                    c=cc[0]
+                    assert c["connections"]["ARST"]==bits("control_reset") and c["connections"]["CLK"]==bits(clock),name
+                    assert int(c["parameters"]["ARST_POLARITY"],2)==1 and int(c["parameters"]["ARST_VALUE"],2)==0
+                    assert c["connections"]["D"]==["1",stage[0]],name
+                for launch,capture,clock,width in (
+                        ("staged.staging.mailbox.h_launch","staged.staging.mailbox.d_capture","clk",315),
+                        ("staged.staging.mailbox.d_launch","staged.staging.mailbox.h_capture","h_clk",302),
+                        ("staged.h_stop_bundle","staged.d_stop_bundle","clk",193),
+                        ("control.mailbox.h_launch","control.mailbox.d_capture","clk",267),
+                        ("control.mailbox.d_launch","control.mailbox.h_capture","h_clk",276)):
+                    aa,bb=bits(launch),bits(capture);reg=registers(clock)
+                    assert len(aa)==len(bb)==width
+                    assert all(q in reg and from_input(reg[q],v) for v,q in zip(aa,bb)),capture
+                    allowed.update(zip(bb,aa))
+                # Propagate domain provenance through flattened combinational
+                # cells. The shared memory is exclusively local NIC domain.
+                # All other cross-domain register inputs must be exact
+                # verified mailbox/status/stop-bundle capture bits.
+                provenance={}
+                for clock,mask in (("h_clk",1),("clk",2)):
+                    for q in registers(clock):provenance[q]=mask
+                for n,p in m["ports"].items():
+                    if p["direction"]=="input" and n not in ("h_clk","clk","rst","transport_reset"):
+                        mask=1 if n.startswith(("h_","c_req_","c_rsp_")) else 2
+                        for b in p["bits"]:
+                            if isinstance(b,int):provenance[b]=mask
+                combinational=[]
+                for c in cells.values():
+                    if "dff" in c["type"]:continue
+                    con=c["connections"]
+                    inp=[b for port,bb in con.items() if c["port_directions"][port]=="input" for b in bb if isinstance(b,int)]
+                    out=[b for port,bb in con.items() if c["port_directions"][port]=="output" for b in bb if isinstance(b,int)]
+                    if c["type"]=="$mem_v2":
+                        for b in out:provenance[b]=2
+                        # All actual RAM clocks and data/control stay local.
+                        assert all(b in bits("clk") or isinstance(b,str) for x in ("RD_CLK","WR_CLK") for b in con[x]),c["type"]
+                    else:combinational.append((inp,out))
+                changed=True
+                while changed:
+                    changed=False
+                    for inp,out in combinational:
+                        mask=0
+                        for b in inp:mask|=provenance.get(b,0)
+                        for b in out:
+                            old=provenance.get(b,0);new=old|mask
+                            if old!=new:provenance[b]=new;changed=True
+                for c in cells.values():
+                    con=c["connections"]
+                    if c["type"]=="$mem_v2":
+                        assert all(not(provenance.get(b,0)&1) for p,bb in con.items() if c["port_directions"][p]=="input" for b in bb),"host feeds actual NIC memory"
+                    if "dff" not in c["type"]:continue
+                    clock="h_clk" if con["CLK"]==bits("h_clk") else "clk";other=2 if clock=="h_clk" else 1
+                    for q,d in zip(con["Q"],con["D"]):
+                        if provenance.get(d,0)&other:
+                            assert q in allowed and from_input(d,allowed[q]),(q,d,clock)
+                    for port,bb in con.items():
+                        if port in ("D","Q","CLK") or c["port_directions"][port]!="input":continue
+                        assert all(not(provenance.get(b,0)&other) for b in bb),(port,clock)
+                for n,p in m["ports"].items():
+                    if p["direction"]=="output":
+                        other=2 if n.startswith(("h_","c_req_","c_rsp_")) or n in ("c_drained","c_quarantined","c_fault") else 1
+                        assert all(not(provenance.get(b,0)&other) for b in p["bits"]),("output",n)
+                ff=sum(int(c["parameters"]["WIDTH"],2) for c in cells.values() if "dff" in c["type"])
+                print("PASS generic flattened actual NIC CDC",ff,"FF bits, exact 315/302/193/267/276 bundled captures, fourteen controls/twelve reset names, unchanged memories, no other raw crossings/SCC/latch")
+            audit(a.source)
+            if a.mutations:
+                for name,before,after in (
+                    ("raw source drain used as local evidence",".external_control_drained(control_stopped)",".external_control_drained(c_drained)"),
+                    ("control ack first-stage used","STOP_WAIT:if(!c_ack_sync[1])","STOP_WAIT:if(!c_ack_sync[0])"),
+                    ("control host run first-stage used",".h_stop(!c_h_up||!c_run_sync[1])",".h_stop(!c_h_up||!c_run_sync[0])"),
+                    ("control idle first-stage used","c_state==STOPPED&&c_idle_sync[1]&&cd_drained","c_state==STOPPED&&c_idle_sync[0]&&cd_drained"),
+                ):
+                    assert original.count(before)==1
+                    mutant=path/"structural_mutant.sv";mutant.write_text(original.replace(before,after))
+                    try:audit(mutant)
+                    except AssertionError as e:print("Rejected structural:",name,str(e)[:160])
+                    else:raise AssertionError("structural defect escaped: "+name)
+if __name__=="__main__":main()

@@ -2959,3 +2959,14 @@ actual retained writer under transport loss, no replay.
 Fault fixtures 49,272/49,878 checks; 21 functional/3 structural
 mutants. Generic 1,659 FF, exact 267/276 crossing, no extra RAM.
 Actual combined lifecycle binding and TX CDC/physical still open.
+
+M6n2d14d: actual optional remote RX frontend integrates independent
+stage and launch/terminal CDC with separate stop/drain lifecycle.
+1,121,677 checks across six ratios, 24 full SRAM scans, 10,164
+actual RX bytes, 24 real COMMIT/12 ACK. Held old terminal alone
+blocks reopen even after actual NIC/TX drain; true fresh peer
+proof independently required. Transport reset never resets NIC.
+10 functional +4 structural mutants rejected; generic 6,115 FF,
+1,353 exact bundled bits, 14 control chains, 12 reset-release
+names; existing RAM shapes unchanged. Candidate Tcl mock only.
+TX word CDC and production HPS/ETH0/FPGA qualification remain open.

@@ -1195,3 +1195,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Separate exact mailbox with actual stop-gated launch/terminal.
 - Distinct local error, genuine result and accepted-but-lost outcome,
   sticky mismatch faults and owner retention under revoke/reset.
+
+### M6n2d14d — actual remote RX dual-lane lifecycle
+- Independent protected staging and launch/terminal CDC, true
+  stop and fresh-peer evidence plus actual-owner drain.
+- Mock exact timing candidate for both lanes; no physical enable.

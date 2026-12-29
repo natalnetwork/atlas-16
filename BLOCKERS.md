@@ -1117,3 +1117,8 @@ M6n2d14c actual protected launch/terminal crossing verified in
 test composition. Combined production control stop/drain binding,
 protected TX word transport, physical authority/pin/map, routed
 constraints/vendor fit and ETH0 qualification remain open.
+
+M6n2d14d optional actual remote RX composition digitally verified,
+dual-lane drain/peer proof and mock timing candidate. TX word
+CDC, trusted production local authority and physical HPS address,
+TimeQuest routing/timing/FPGA fit and real ETH0 remain open.

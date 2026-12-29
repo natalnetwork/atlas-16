@@ -854,3 +854,8 @@ guest registers unchanged.
 M6n2d14c optional launch/terminal command envelope is local CDC
 sideband, 267-bit request, 276-bit echo+status/actual result reply.
 Not a mapped HPS/guest register. Existing NIC memory map unchanged.
+
+M6n2d14d dual protected RX CDC stage/operation ports share local
+authority; no physical HPS or guest address assigned. 315/302,
+193 stop-grant and 267/276 bundled fields; actual registers/ring
+unchanged. TX word path still local.
