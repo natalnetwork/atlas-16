@@ -2409,3 +2409,17 @@ greater accepted session recovers without synthesizing ACK.
 Controlled trusted lease/proof fixture only. Physical address
 mapping, independent trusted HPS service, frame backend, CDC STA
 and actual Ethernet verification remain open.
+
+## 2026-12-29 — SDK0.9 / M9-COPY2
+
+Runtime 0.15 includes explicit new immutable image export from
+native editor. Exact 92-entry ZIP, SHA256SUMS, actual guest/UI
+script adapter and Python independent copy reference passed.
+New and replaced image mounted in fresh guest, BASIC and OPEN
+executed exact copied source; original remained missing/new
+source and otherwise unchanged. CLI generated identical copy.
+ROM and sample disk unchanged from 0.8; prior native BASIC,
+editor, font, GUI and long source regression pass. Ten-page
+German BASIC manual includes safe image copy and exact execution
+workflow, all pages rendered/reviewed. Still no guest writable
+storage, real browser test or full board acceptance.

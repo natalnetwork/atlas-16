@@ -1098,3 +1098,10 @@ loss, retained reconciliation and greater session recovery.
 Next validate safe frame endpoint binding and design explicit
 trusted HPS ingress/boot-lifetime management before physical
 ETH0 authorization, clock/timing acceptance. No raw live I/O.
+
+SDK0.9 / M9-COPY2: integrate immutable copy into working editor SDK,
+verify actual new mount and execution, update complete checklist and
+BASIC manual. Next expand BASIC programming/ROM services (interpreter
+capacity or overlays) and safe native writable filesystem architecture;
+M10 requires physical acceptance. This copy flow requires no compiler
+for native BASIC, but APP syntax still requires the PC crosscompiler.

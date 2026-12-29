@@ -940,3 +940,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M6n2d9b: integrate portable C host driver with complete dual-port
   three-clock NIC RTL in offline co-simulation, real RX/FCS,
   TX snapshot, STOP/drain, reset/loss and greater-session recovery.
+
+- SDK0.9 / Runtime 0.15: editor exports full new AtlasFS image with
+  source text, explicit replacement only, verifies actual guest
+  remount, updated German ten-page BASIC manual and checklist.

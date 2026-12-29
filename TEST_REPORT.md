@@ -4127,3 +4127,14 @@ and exactly one unacknowledged ordinary owner. New accepted
 epoch/session recovers, old session refused. Each accepted bus
 reply consumed; test controls external proof/lease independently.
 No physical HPS bridge, ETH0, or driver authorization claims.
+
+SDK0.9 exact 92-file ZIP and all file digests; same 32623-word
+guest ROM and sample image as SDK0.8. Actual script/guest copy
+adapter new and replacement copies match independent Python
+reference. Guest remount NEW.BAS 5,963,363 cycles, COUNT.BAS
+replacement 6,117,648, original missing 1,409,765; exact BASIC
+output and OPEN source, no disk writes. Packaged regular-file CLI
+copy byte-identical to UI. Prior sample 16,393,978 cycles and
+editor/BASIC/font/counter 18,164,668 cycles PASS. Ten-page manual
+rendered and inspected; final packaged PDF identical to reviewed
+PDF. No live SD or FPGA acceptance.
