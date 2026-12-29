@@ -4,7 +4,7 @@ import argparse,base64,json,re,tempfile,hashlib,html
 from pathlib import Path
 from build_plus import ROOT,build_boot
 
-def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=False,native_editor_services=False,native_editor_export=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,native_editor_copy=False):
+def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=False,native_editor_services=False,native_editor_export=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,native_editor_copy=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False):
     if native_editor_copy and not (native_editor_open and native_editor_export):raise ValueError("image copy requires OPEN and export")
     if native_editor_open and not native_editor_services:raise ValueError("OPEN requires native editor services")
     if native_editor_export and not native_editor_services:raise ValueError("editor export requires native editor services")
@@ -16,7 +16,7 @@ def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=F
     with tempfile.TemporaryDirectory() as td:
         build_boot(td,desktop_font=font,desktop_pointer=True,desktop_cursor=True,
                    desktop_compact=True,sound_test=True,monitor_import=True,
-                   cursor_compact=apps,scene_compact=apps,shell_compact=apps,app_gui=apps,native_basic=native_basic,native_editor_services=native_editor_services,native_basic_division=native_basic_division,shell_key_match=shell_key_match,native_basic_compact=native_basic_compact,native_editor_open=native_editor_open,native_basic_unpack_safe=native_basic_unpack_safe)
+                   cursor_compact=apps,scene_compact=apps,shell_compact=apps,app_gui=apps,native_basic=native_basic,native_editor_services=native_editor_services,native_basic_division=native_basic_division,shell_key_match=shell_key_match,native_basic_compact=native_basic_compact,native_editor_open=native_editor_open,native_basic_unpack_safe=native_basic_unpack_safe,rom_tail_merge=rom_tail_merge,native_basic_for=native_basic_for,native_basic_text=native_basic_text)
         rom=(Path(td)/"atlas_boot.hex").read_bytes()
         words=[int(line,16) for line in rom.splitlines()]
         reference=(Path(td)/"Atlas16-Desktop-Shell-Reference-720p.png").read_bytes()
@@ -158,6 +158,10 @@ function keyCode(e){""",1)
         template=template.replace("AtlasOS Native Editor Runtime 0.12 Preview","AtlasOS Native Editor Runtime 0.12.1 Preview")
     if native_basic_division:
         template=template.replace("numerische Quelltextsprache mit WHILE und IF","numerische Quelltextsprache mit WHILE, IF und ganzzahliger Division /")
+    if native_basic_for:
+        template=template.replace("mit WHILE, IF und ganzzahliger Division /","mit WHILE, IF, FOR/NEXT und ganzzahliger Division /").replace("mit WHILE und IF","mit WHILE, IF und FOR/NEXT")
+    if native_basic_text:
+        template=template.replace("begrenzte numerische Quelltextsprache","begrenzte Quelltextsprache mit PRINT-Textliteralen")
     if native_editor_open:
         template=template.replace("Der Puffer ist ungespeichert.","OPEN COUNT.BAS liest vorhandenen BASIC-Quelltext in einen ungespeicherten Puffer. Kein Schreiben ins AtlasFS.")
         template=template.replace("NEW TEST.BAS\nNEW TEST.PY","NEW TEST.BAS\nOPEN COUNT.BAS\nNEW TEST.PY")
@@ -198,4 +202,4 @@ function keyCode(e){""",1)
     output.with_suffix(".reference.png").write_bytes(reference)
     print("ROM words",len(words),"SHA256",hashlib.sha256(rom).hexdigest())
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("--native-basic",action="store_true");p.add_argument("--native-editor-services",action="store_true");p.add_argument("--native-editor-export",action="store_true");p.add_argument("--native-basic-division",action="store_true");p.add_argument("--shell-key-match",action="store_true");p.add_argument("--native-basic-compact",action="store_true");p.add_argument("--native-editor-open",action="store_true");p.add_argument("--native-basic-unpack-safe",action="store_true");p.add_argument("--native-editor-copy",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps,a.native_basic,a.native_editor_services,a.native_editor_export,a.native_basic_division,a.shell_key_match,a.native_basic_compact,a.native_editor_open,a.native_basic_unpack_safe,a.native_editor_copy)
+    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("--native-basic",action="store_true");p.add_argument("--native-editor-services",action="store_true");p.add_argument("--native-editor-export",action="store_true");p.add_argument("--native-basic-division",action="store_true");p.add_argument("--shell-key-match",action="store_true");p.add_argument("--native-basic-compact",action="store_true");p.add_argument("--native-editor-open",action="store_true");p.add_argument("--native-basic-unpack-safe",action="store_true");p.add_argument("--native-editor-copy",action="store_true");p.add_argument("--rom-tail-merge",action="store_true");p.add_argument("--native-basic-for",action="store_true");p.add_argument("--native-basic-text",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps,a.native_basic,a.native_editor_services,a.native_editor_export,a.native_basic_division,a.shell_key_match,a.native_basic_compact,a.native_editor_open,a.native_basic_unpack_safe,a.native_editor_copy,a.rom_tail_merge,a.native_basic_for,a.native_basic_text)

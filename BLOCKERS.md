@@ -888,3 +888,12 @@ SDK0.8 now contains the tested safe unpack; use it instead of SDK0.7
 for long BASIC sources. Native OPEN is read-only and no physical
 storage write has been performed. Real browser and board remain
 unqualified.
+
+SDK0.10 improves native counted BASIC and literal PRINT without
+hardware change; only 196 ROM words remain. Further resident language
+growth needs conservative compaction or a deliberate overlay/banked
+instruction design. Dynamic strings, INPUT, native APP compilation,
+writable guest file API, Writer/printing and complete board
+acceptance remain open. No full-top timing claim from isolated CPU RTL
+or functional guest tests. Full-top tail-only candidate has reached
+13,383,329 checks at native BASIC transcript, not yet final PASS.

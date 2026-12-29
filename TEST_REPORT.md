@@ -4138,3 +4138,27 @@ copy byte-identical to UI. Prior sample 16,393,978 cycles and
 editor/BASIC/font/counter 18,164,668 cycles PASS. Ten-page manual
 rendered and inspected; final packaged PDF identical to reviewed
 PDF. No live SD or FPGA acceptance.
+
+SDK0.10: exact tail-merging unit CPU equivalence and legacy
+peephole guard tests PASS; resident ROM 32623 -> 31807 before
+FOR/text. Combined profile 32572 words, 196 free. Native FOR
+baseline red (first FOR syntax status 2), literal PRINT baseline
+red (first literal status 2). Combined actual Hack CPU RTL
+340 programs / 6,420,080 retires / 1,395,516 reads /
+633,589 writes / 7,049 index words PASS; memory guards and
+independent per-output literal pointers/tags. Includes signed
+boundary/overflow, explicit STEP zero, nested 32 blocks, 2048-byte
+source, 64 output operations, exact quotes/empty and legacy cases.
+Exact SDK0.10 ZIP 98 entries and digest validation. Actual guest
+native FOR/literal transcript and native editor TEXT/GUI
+22,402,074 cycles; new source with FOR and text typed in actual
+editor, saved in new/replacement image, fresh guest remount and
+execution 6,742,172 and 6,896,457 cycles; original missing
+1,571,207 cycles. Reference Python image and packaged CLI match.
+Previous native sample 17,708,938 and editor/font/GUI 19,068,873
+cycles; packaged APP compiler recompiled exact CALC.ATX.
+SDK0.9 exact archive regression passed against unchanged baseline.
+All 11 manual pages rendered/inspected. Full-top tail-only candidate
+initial real transcript PASS at 13,383,329 checks, final not yet
+observed; another FOR full-top test launched; device model not real
+browser or physical hardware.

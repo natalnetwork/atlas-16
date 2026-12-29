@@ -1,0 +1,2 @@
+PRINT "NEVER"
+PRINT "missing

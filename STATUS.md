@@ -2423,3 +2423,22 @@ editor, font, GUI and long source regression pass. Ten-page
 German BASIC manual includes safe image copy and exact execution
 workflow, all pages rendered/reviewed. Still no guest writable
 storage, real browser test or full board acceptance.
+
+## 2026-12-29 — SDK0.10 / M8-BASIC-FOR1 / PRINT1
+
+Opt-in foreground-tail merge retains baseline functionality:
+32623 -> 31807 ROM words before features. Native FOR/NEXT with
+frozen signed inclusive bound/STEP (+1, negative, zero status 9,
+no wrap), and literal PRINT with quote escaping/empty line,
+tagged transaction output and no partial error output. Full
+union ROM 32572 words, 196 free. 340 actual CPU RTL programs,
+6,420,080 retires, 1,395,516 guarded reads, 633,589 guarded
+writes, 7,049 legacy index words. Exact SDK0.10 98-file ZIP:
+real guest sample transcript, editor FOR/NEXT syntax and
+TEXT/GUI switch, new source copy and remount/execute, previous
+native/APP examples and SDK0.9 regression all PASS. Eleven-page
+German BASIC manual includes new source example; rendered pages
+reviewed. No native dynamic strings/INPUT/application compiler,
+real browser or full FPGA acceptance. Optional full-top tail-only
+test reached native BASIC transcript (13,383,329 checks) and
+continues; full FOR profile launched, no final full-top claim.

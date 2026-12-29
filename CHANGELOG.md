@@ -944,3 +944,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - SDK0.9 / Runtime 0.15: editor exports full new AtlasFS image with
   source text, explicit replacement only, verifies actual guest
   remount, updated German ten-page BASIC manual and checklist.
+
+- SDK0.10 / Runtime 0.16: exact foreground-tail merge; signed
+  native counted FOR/NEXT/STEP and PRINT literals with atomic
+  output, source examples, updated editor copy/remount workflow
+  and German 11-page manual. No new hardware or writable guest disk.

@@ -12569,3 +12569,120 @@ Das im SDK0.8 enthaltene Beispiel LONG.BAS umfasst 2011 Byte und
 liefert 42 und BASIC OK 42. Das aktualisierte
 [Programmierhandbuch](AtlasBASIC-Programmierhandbuch-SDK08.md)
 beschreibt OPEN und die bisherige PC-Exportstrecke.
+
+### Eigene native Programme mit Zählschleifen und Text (SDK 0.10)
+
+Die native Sprache ist jetzt nicht mehr auf WHILE-Bedingungen und
+numerische PRINT-Ausgaben beschränkt. Dieses vollständige Beispiel
+läuft als Quelltext auf der Gast-CPU, nicht als PC-Programm:
+
+```basic
+PRINT "HELLO ATLAS16"
+FOR A=1 TO 3
+  PRINT A*2
+NEXT A
+EXIT A
+```
+
+Der Editor erkennt .BAS, rückt nach FOR ein und bei NEXT aus.
+Über die mit SDK 0.9 eingeführte Abbild-Kopie entsteht auf dem PC
+eine neue AtlasFS-Datei inklusive des Quelltexts. Laden, MOUNT und
+BASIC MEIN.BAS ergeben HELLO ATLAS16, 2, 4, 6 und BASIC OK 3.
+Das ursprüngliche Abbild bleibt unverändert. GUI-Apps verwenden
+weiterhin den separaten PC-App-Compiler und die nativen Widgets.
+
+**ROM-Speicher sparen, ohne Funktionen zu streichen:** Der bisherige
+SDK0.9-Union-ROM belegt 32.623 von 32.768 Worten. Eine konservative,
+optionale Zusammenführung identischer Vordergrund-Codeenden
+(`Tools/atlas_rom_tail_merge.py`) lässt den unveränderten
+SDK0.9-Funktionsumfang auf 31.807 Worte schrumpfen. Ein Codeende
+beginnt mit einem A-Befehl, enthält keine internen Sprungziele
+und endet mit einem statischen unbedingten Sprung. Der neue
+Zwischensprung wird durch den ersten A-Befehl am gemeinsamen Ende
+überschrieben; die C-Befehle und ihre Reihenfolge bleiben identisch.
+Reset/Startbereich ist ausgenommen. Das sind 816 eingesparte
+Maschinenworte, keine geänderte Hardware oder zusätzliche RAM-Adresse.
+
+```text
+Vorher                  Nachher (A-Wert wird überschrieben)
+  ...                     ...
+  @158                    @GEMEINSAM
+  M=D                     0;JMP
+  @193                 (GEMEINSAM)
+  D=A                     @158
+  ...                     M=D
+  @SHELL_PACKED_NEXT      @193
+  0;JMP                   D=A
+                          ...
+                          @SHELL_PACKED_NEXT
+                          0;JMP
+```
+
+**Native FOR-Verarbeitung.** Der strukturelle Vorlauf speichert
+für FOR und NEXT die Zeilendatensätze der vorhandenen Siebenwort-
+Tabelle: Typ 6 bzw. 7, Start und Länge der Zeile, Variable,
+Ausdrucksposition, Sprungziel und Diagnosezeile. Der FOR-Datensatz
+verweist hinter NEXT, NEXT zurück zum FOR. Dann wertet der
+erreichte FOR den Start, Endwert und optionalen STEP genau einmal
+aus. Endwert und STEP liegen im zugehörigen NEXT-Datensatz.
+Bei jedem NEXT entsteht der neue Kandidat aus dem aktuellen
+Variablenwert und dem unveränderlichen Schritt. Nur ein
+vorzeichenrichtig gültiger, nicht überlaufender Kandidat wird
+übernommen. Ohne STEP gilt +1. STEP 0 liefert Status 9 und
+keine Teilausgabe. Ein Null-Durchlauf setzt nur den Startwert.
+
+```mermaid
+flowchart TD
+    F["FOR: Startwert setzen"] --> B["Endwert und STEP einmal auswerten"]
+    B --> Z{"STEP = 0?"}
+    Z -- Ja --> E["Status 9, Ausgabe verwerfen"]
+    Z -- Nein --> R{"Start im Bereich?"}
+    R -- Nein --> X["Hinter NEXT weiter"]
+    R -- Ja --> K["Rumpf ausführen"]
+    K --> N["NEXT: Kandidat = Wert + STEP"]
+    N --> O{"Kein Überlauf und im Bereich?"}
+    O -- Nein --> X
+    O -- Ja --> V["Variable aktualisieren"]
+    V --> K
+```
+
+**PRINT mit Textliteral.** Die native Syntax akzeptiert druckbares
+ASCII, leere Literale sowie doppelte Anführungszeichen innerhalb
+eines Literals. Die 64-Wort-Ausgabeliste (RAM 4512..4575) erhält
+eine zweite Liste in RAM 4800..4863. Tag null bedeutet Zahl;
+sonst ist der Tag die rohe Textlänge plus eins und der Wert
+die Startadresse im unveränderlichen Quelltext. So muss derselbe
+String bei wiederholtem PRINT nicht kopiert werden. Erst nach
+erfolgreichem Programmabschluss liest die Shell die Liste,
+formatiert Zahlen und gibt die Textbereiche mit dekodierten
+Anführungszeichen aus. Ein Fehler im späteren Programmverlauf
+verwirft auch den zuvor gepufferten Text.
+
+```mermaid
+flowchart LR
+   P["PRINT-Ausdruck oder Literal"] --> L["64 Ausgabeworte"]
+   P --> T["64 Tags"]
+   S["Unveränderlicher Quelltext"] --> P
+   L --> G{"Programm erfolgreich?"}
+   T --> G
+   G -- Nein --> E["Fehlerstatus und Zeile"]
+   G -- Ja --> D{"Tag = 0?"}
+   D -- Ja --> N["Signed-Dezimalformat"]
+   D -- Nein --> C["ASCII-Bereich mit Quote-Dekodierung"]
+   N --> O["AtlasOS-Konsole"]
+   C --> O
+```
+
+Die kombinierte ROM enthält 32.572 Worte (196 frei). Der isolierte
+CPU-RTL-Test umfasste 340 Programme, 6.420.080 ausgeführte
+Hack-Instruktionen, geschützte Speicherzugriffe und 7.049
+vergleichene Indexworte. Die konkrete SDK0.10-Ausführung
+prüft die sichtbaren Ausgaben und Editor-Einrückung, erzeugt
+eine Abbild-Kopie und führt den darin enthaltenen Quelltext
+in einem neu gestarteten Gast aus. Die Aufteilung und Grenzfälle
+sind in [FOR/NEXT-Spezifikation](../Spec/atlas_basic_native_for_v1.md)
+und [PRINT-Literal-Spezifikation](../Spec/atlas_basic_native_print_text_v1.md)
+festgehalten. Das elfseitige
+[Programmierhandbuch SDK 0.10](AtlasBASIC-Programmierhandbuch-SDK10.md)
+erläutert diese Sprache mit direkt ausführbaren Beispielen.
+Die tatsächliche physische Gesamt-Abnahme bleibt offen.

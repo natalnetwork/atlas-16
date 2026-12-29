@@ -4,7 +4,7 @@ const html=fs.readFileSync(process.argv[2],"utf8");
 const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const ctx=vm.createContext({Uint8Array,Uint16Array,Uint32Array,Array,Map,Math,Number});
 for(const marker of ["class AtlasPlusCPU","class AtlasTextCPU","class AtlasDesktopCPU"]){const found=scripts.filter(s=>s.includes(marker));assert.equal(found.length,1);vm.runInContext(found[0],ctx);}
-const rom=JSON.parse(html.match(/const ROM=(\[[\d,]+\]);/)[1]);const sdk08=process.argv[5]==="sdk08";assert.equal(rom.length,sdk08?32623:32723);
+const rom=JSON.parse(html.match(/const ROM=(\[[\d,]+\]);/)[1]);const sdk08=process.argv[5]==="sdk08";assert.equal(rom.length,process.argv[6]?Number(process.argv[6]):sdk08?32623:32723);
 const cpu=new ctx.AtlasDesktopRuntime.AtlasDesktopCPU(true),disk=new Uint8Array(fs.readFileSync(process.argv[3]));cpu.load(rom);cpu.setDisk(disk);
 function until(p,max=24000000){for(let i=0;i<max;i++){cpu.step();if(p())return;}throw Error("budget pc="+cpu.pc+" state="+cpu.mem[155]+" status="+cpu.mem[188]);}
 function press(k){let old=cpu.mem[24];cpu.keyboard=k;until(()=>cpu.mem[156]!==old);cpu.keyboard=0;until(()=>cpu.mem[23]===0);}

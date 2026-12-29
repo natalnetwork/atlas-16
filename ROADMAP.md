@@ -1105,3 +1105,12 @@ BASIC manual. Next expand BASIC programming/ROM services (interpreter
 capacity or overlays) and safe native writable filesystem architecture;
 M10 requires physical acceptance. This copy flow requires no compiler
 for native BASIC, but APP syntax still requires the PC crosscompiler.
+
+SDK0.10 / M8-BASIC-FOR1/PRINT1: resident native BASIC now
+supports IF/WHILE/FOR/NEXT/STEP, signed integer arithmetic
+and PRINT literals/values, actual editor/immutable save/run
+workflow; complete distinct PC APP crosscompiler stays intact.
+Next use remaining 196 ROM words carefully; design scalable
+code/overlay and common file/interactive input services before
+dynamic strings and native APP compiler. Continue M9 Writer,
+protected storage/print and Ethernet work, physical M10 open.

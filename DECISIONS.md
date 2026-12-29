@@ -779,3 +779,13 @@ foreground RAM and compact static ROM initialization to fit native
 GUI + numeric BASIC in one profile rather than remove widgets or
 expand physical CPU. Compact banner must not overwrite application
 RAM even on failed verification.
+
+- SDK0.10: compact exact foreground tails (static unconditional jump,
+  first A-load, no internal label/jump) rather than remove native
+  features or extend hardware ROM prematurely. Explicit opt-in and
+  independent baseline unaffected.
+- Native FOR uses matched source records for frozen bounds/steps;
+  signed range/overflow checked before updating control variable.
+  Native PRINT literal stores validated immutable source descriptors
+  with output tags rather than copying strings, retaining atomic output.
+  Dynamic strings and on-target APP compilation remain separate.

@@ -1077,3 +1077,12 @@ word under write protection, restores selector and commits one word
 last. A new stage snapshots the active bank for native lexical and
 indent services, preserving committed document and result state.
 No resident editor binding, physical allocation or live I/O.
+
+M8-BASIC-NATIVE-FOR/TEXT: foreground program index retains matching
+FOR/NEXT links with per-loop frozen step/limit. Literal PRINT is a
+validated source descriptor in an atomic output list, not dynamic
+string storage. Shell streams only successful published records.
+An opt-in exact tail merger creates shared static foreground code
+ends, clobbering no live register or reordering writes; fixed
+bootstrap excluded. SDK0.10 union ROM 32572 words. Native BASIC
+and PC app compiler remain separate execution paths.

@@ -632,3 +632,15 @@ RAM9921..9925 safe packed-source unpack scratch, outside staging
 4096..5119. References to old unpack 4481/4703..4707 overlapping
 source are historical. Candidate only, no additional physical
 DDR allocation or write approval inferred.
+
+SDK0.10 M8-BASIC-FOR: optional record kinds 6/7 keep the
+existing seven-word stride. FOR record 3/4 hold variable number
+and expression start; matched NEXT 3/4 hold frozen bound/step
+after entry. Scratch 4673..4687 is reused during exclusively
+running interpreter, before subsequent shell formatting.
+PRINT literal adds a 64-word tag list 4800..4863 in already
+expanded, exclusive source-file workspace; output word 4512+i
+holds a source RAM address when tag is nonzero (length+1).
+RAM4688 is one interpreter scratch word. Original source
+256..2303 remains read-only until successful streaming ends.
+No new physical memory mapping.

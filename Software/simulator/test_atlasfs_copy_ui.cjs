@@ -23,7 +23,12 @@ function key(k){let prior=cpu.mem[2806];press(k);until(()=>cpu.mem[155]===14&&cp
 function close(){press(140);until(()=>cpu.mem[155]===1&&cpu.mem[188]===69&&!cpu.graphics&&!cpu.textPending&&!cpu.mem[13619]);}
 (async()=>{
  until(()=>cpu.textValid&&cpu.mem[155]===1);command("MOUNT",6);command("FONT ATLAS.FNT",70);
- const original=cpu.disk.slice();start("TEST.BAS");for(const ch of "PRINT 42")key(ch.charCodeAt(0));key(128);
+ const original=cpu.disk.slice();start("TEST.BAS");
+ const modern=process.argv[6]==="native-language";
+ const lines=modern?['PRINT "HELLO ATLAS16"','FOR A=1 TO 3','PRINT A*2','NEXT A','EXIT A']:["PRINT 42"];
+ for(const line of lines){for(const ch of line)key(ch.charCodeAt(0));key(128);}
+ if(modern){const state=cpu.page(208+cpu.mem[2806]);
+  assert.equal(String.fromCharCode(...state.slice(64,64+state[0])),'PRINT "HELLO ATLAS16"\nFOR A=1 TO 3\n  PRINT A*2\nNEXT A\nEXIT A\n');}
  update();assert(!btn.disabled);name.value="new.bas";btn.onclick();assert.equal(downloads.length,1);assert.equal(downloads[0].name,"atlas-edited.img");
  assert.match(status.textContent,/NEW.BAS/);assert.deepEqual(cpu.disk,original);
  fs.writeFileSync(process.argv[4],Buffer.from(await downloads[0].blob.arrayBuffer()),{flag:"wx"});

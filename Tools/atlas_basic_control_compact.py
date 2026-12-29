@@ -1,5 +1,5 @@
 """Lossless compact classifier for the native BASIC structural prepass."""
-def compact_control(source):
+def compact_control(source,for_loop=False):
     start="@4612\nD=M\n@2\nD=D-A\n@BCF_TRY_1"
     end="(BCF_SKIP_ARGS)\n"
     assert source.count(start)==1 and source.count(end)==1
@@ -90,7 +90,8 @@ D=M
         value=0
         for c in s:value=value*32+ord(c)-64
         return value
-    items=sorted((key(word[:3]),key(word[3:]),kind) for kind,word in enumerate(("IF","ELSE","ENDIF","WHILE","WEND"),1))
+    keywords=("IF","ELSE","ENDIF","WHILE","WEND")+(("FOR","NEXT") if for_loop else ())
+    items=sorted((key(word[:3]),key(word[3:]),kind) for kind,word in enumerate(keywords,1))
     prev=0
     for first,_,kind in items:
         delta=first-prev;prev=first
