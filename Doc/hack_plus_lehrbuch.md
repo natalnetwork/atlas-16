@@ -13596,3 +13596,109 @@ wurde mit null ausgeführten Ausnahmebefehlen geprüft.
 Das ist ein reproduzierbarer Test der Kandidatenlogik,
 kein Quartus-Fit. Die vollständige physische
 Freigabe bleibt offen.
+
+#### Vom C-Programm zu drei Hardwarekanälen
+
+Unser Netzwerktreiber steht vor einer ähnlichen Aufgabe
+wie ein Treiber eines historischen Rechners: Er muss
+nicht nur ein Paket im Speicher ablegen, sondern auch
+wissen, ob das Gerät den Auftrag wirklich angenommen
+hat. Ein gelesener Status ist dafür nicht automatisch
+eine Bestätigung. Beim Atlas16 benutzen wir drei
+getrennte Transportkanäle: Paketaufbau, Ausführung des
+Empfangsauftrags und Lesen der Sendedaten.
+
+Ein Ethernet-Rahmen von 63 Bytes verdeutlicht die
+Verpackung: 15 volle 32-Bit-Wörter und ein letztes
+Wort mit drei gültigen Bytes werden übertragen. Die
+Maske des letzten Worts lautet binär 0111, sein
+oberstes Byte ist null. Die Netzwerkkarte besitzt
+weiterhin nur ihren eigentlichen Paketspeicher.
+Der C-Dienst prüft die Maske, die letzte Wortnummer,
+die Paketnummer und die vollständige Berechtigung vor
+der Quittierung. Ein lokal abgeschlossenes Senden
+(PTX) ist kein Beweis, dass eine Nachricht ihren
+Empfänger im Netz erreicht hat.
+
+```mermaid
+flowchart TD
+ A["C-Dienst mit gültigem Besitzer"] --> B["Paketaufbau: BEGIN, WORD, SEAL"]
+ B --> S["Aufsicht bestätigt Stage-STOP"]
+ S --> C["Tatsächlicher Empfangsauftrag"]
+ C --> D["NIC-Ergebnis prüfen und quittieren"]
+ A --> E["Sendeauftrag: QUERY, WORD, RELEASE"]
+ E --> F["Einmalige Übergabe an Besitzer"]
+ F -->|Eindeutiges Ergebnis| G["COMPLETE"]
+ F -->|Ungewiss| H["Sperre, kein Wiederholen"]
+```
+
+**Übung.** Wie viele 32-Bit-Wörter und welche letzte
+Byte-Maske braucht ein maximaler Rahmen von 1.514
+Bytes? Die Lösung lautet 379 Wörter und 0011 für
+das letzte Wort. Erklären Sie außerdem, weshalb
+nach einer verlorenen Bestätigung kein neuer
+COMPLETE-Auftrag auf Verdacht gesendet werden darf.
+
+<h4 id="nicht-wiederverwendbare-lebenszeitnummern" style="break-before:page">Nicht wiederverwendbare Lebenszeitnummern</h4>
+
+Was geschieht, wenn der Steuerprozessor neu startet?
+Die Karte unterscheidet den Rechnerstart (Lifetime),
+den jeweiligen Besitzer (Lease) und die Sitzung.
+Alle drei Nummern bestehen aus je 64 Bits. Sie sind
+keine Speicheradressen. Die beim Neustart verwendete
+Lebenszeitnummer darf nicht wiederverwendet werden,
+weil andernfalls eine verspätete Nachricht scheinbar
+zu einem neuen Besitzer gehören könnte.
+
+Der neue Linux-Kandidat reserviert einen 64-Bit-Wert
+in einer privaten Datei. Er verwendet drei Dateinamen:
+eine unveränderliche Sperrdatei, die dauerhaft gültige
+Zählerdatei und eine temporäre Datei für den nächsten
+Datensatz. Die Sperrdatei verhindert, dass zwei
+Prozesse gleichzeitig denselben Zählerwert vergeben.
+
+| Byte-Offset | Breite | Inhalt von lifetime.state |
+|---:|---:|---|
+| 0 | 4 Byte | Kennung ATNL |
+| 4 | 4 Byte | Version 1, drei reservierte Nullbytes |
+| 8 | 8 Byte | Letzte reservierte Nummer, Little Endian |
+| 16 | 8 Byte | Bitweises Komplement der Nummer |
+
+Beispiel: Ist der letzte Wert 0000000100000004h,
+wird zunächst 0000000100000005h reserviert. Sein
+Komplement lautet FFFFFFFEFFFFFFFAh und dient der
+Fehlererkennung, nicht als kryptografischer Schutz.
+Der Wert wird erst nach Rücklesen des neuen,
+dauerhaft geschriebenen Datensatzes veröffentlicht.
+
+Zuerst wird die temporäre Datei geschrieben und
+synchronisiert (fsync), dann atomar auf den Namen
+der Zählerdatei umbenannt. Anschließend wird das
+Verzeichnis synchronisiert. Stürzt der Prozess
+vor dem Umbenennen ab, bleibt der alte Datensatz
+gültig. Stürzt er danach ab, ist möglicherweise eine
+Nummer bereits reserviert, ohne dass sie jemals
+verwendet wurde. Eine übersprungene Nummer ist
+harmlos; eine wiedergenutzte Nummer wäre gefährlich.
+Bei Ungewissheit wird deshalb keine Nummer ausgegeben.
+
+Eine wiederhergestellte Sicherung kann trotzdem alte
+Nummern enthalten. Ein verlässlicher, an das Board
+gebundener und nicht rücksetzbarer Zähler bleibt
+Voraussetzung. Ebenso muss der echte Neustart des
+Grant-Gegenübers unabhängig vom Neustart des
+NIC-Gegenübers nachgewiesen werden. Ein frei gesetztes
+Signal könnte diese beiden Nachweise nicht ersetzen.
+
+**Abnahme.** Der C-Dienst und die echte
+Netzwerkkartenlogik wurden im Simulator mit sechs
+verschiedenen Taktverhältnissen, zwölf Empfangs-
+und dreißig Sendeaufträgen geprüft. 1.788.974
+RTL-Prüfungen und 167.268 C-Prüfungen liefen durch.
+Die sechs Kaltstarts benutzten sechs durch den
+Linux-Kandidaten reservierte Lebenszeitnummern.
+Alle Daten blieben im Simulator. Die echte
+HPS-Anbindung, die unabhängige physische Reset- und
+Besitzerprüfung und die Ethernet-Ausgabe am Board
+sind noch nicht freigegeben. Weitere Details stehen
+in [der technischen Spezifikation](../Spec/atlas_ne2000_bulk_service_v1.md).

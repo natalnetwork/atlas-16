@@ -5645,3 +5645,29 @@ DOS1b native fixture (not production ROM):
   duplicate dispatcher attempt leaves snapshot unchanged. Prior DOS1a
   both generated assembly profiles byte-identical; 1,845-call regression,
   34 existing lookup fixtures, 10 AtlasFS tests pass. No board testing.
+
+M6n2d15d:
+- Portable typed C 35,063 checks, fifteen injected faults, fourteen
+  semantic mutants rejected; native ASan/UBSan/static analyzer.
+- Linux durable lifetime ledger 225 checks, real process crash at
+  three transaction boundaries, 24 concurrent unique allocations,
+  failed fsync/rename/readback, malformed/symlink/FIFO/hardlink,
+  no auto-reprovision/no wrap; nine mutants rejected, native
+  sanitizers/static analyzer. No physical power-cut proof.
+- Six actual authorized-NIC C/RTL co-sim clock ratios: 1,788,974
+  RTL / 167,268 C checks, 5,190 actual offers, 5,184 peeks,
+  5,178 consumes, 26,244 observations. Six distinct allocated
+  cold lifetimes, independent grant/raw NIC peer proof and real
+  owner drain. Twelve real RX/9,444 bytes, ring/FCS/wrap and
+  12 COMMIT/ACK; thirty TX/10,560 bytes, all partial masks,
+  30 real RELEASE/COMPLETE and PTX/TXE. Wrong high source and
+  reader tags, accepted/revoked stage and unconsumed TX reply,
+  exact supervisor abort, fresh grant no old replay.
+- Unchanged authorized RTL 5:7 regression 14,643 checks and
+  thirteen functional mutants rejected. No live HPS/MMIO/ETH0.
+- Six simulator cold lifetimes were allocated by the actual Linux
+  ledger helper; ASan/UBSan co-simulation at 5:7 passed. No ARM/HPS
+  build or device run in this cycle. System textbook rebuilt to
+  296 pages / 127 diagrams; prior 294 page texts identical, two new
+  pages rendered and visually inspected. 332 bookmarks, 540 links,
+  no Mermaid failures.

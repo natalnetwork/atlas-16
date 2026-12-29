@@ -3106,3 +3106,14 @@ all-owner revocation on invalid directory or transport. 364 calls and
 fixture words. Two integrity-gate mutations rejected. No public SYS,
 data-sector reads/writes or new ROM/FPGA image. Real protected metadata
 snapshot, immutable-media lease and final ROM/RAM allocation remain open.
+
+M6n2d15d source-only typed bulk C host service and Linux durable
+lifetime reservation candidate bound to actual authorized NIC in
+six independent clock ratios. 1,788,974 RTL and 167,268 C checks;
+12 RX and 30 TX frames, exact written guest SRAM/FCS, partial words and real
+COMMIT/ACK/RELEASE/COMPLETE, actual source revocation and owner
+drain. Six nonreused distinct fixture cold lifetimes allocated from
+a temporary durable ledger; 35,063 C unit and 225 ledger checks,
+14 plus 9 mutants rejected. No physical provisioning, HPS/ETH0,
+MMIO address or FPGA acceptance. Trustworthy non-rollback storage,
+independent peer proof and physical typed provider still required.

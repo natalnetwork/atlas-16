@@ -83,7 +83,7 @@ constraint calls. Seven unchanged predecessor profile suites also run
 as standalone entry points, 97 positive/negative fixtures total,
 89 rejected. No synthesizer/RTL change or physical acceptance follows.
 
-The next physical-integration preparation is binding trusted lifetime
+The [typed C host and durable lifetime candidate](atlas_ne2000_bulk_service_v1.md) are now tested offline with the actual authorized NIC. The next physical-integration preparation is binding trusted lifetime
 and peer confirmations and the typed host service to the real
 authorized frontend, with source-only platform interfaces and end-to-end
 offline tests. Until physical clock/pin and authority mapping are known,

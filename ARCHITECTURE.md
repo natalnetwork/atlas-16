@@ -1478,3 +1478,14 @@ snapshot and metadata fingerprint, and publishes typed internal metadata
 only after complete validation (status last). CRC is a corruption check,
 not authentication; an immutable-media lease is required. No exposed
 raw LBA/address, no data writes. See Spec/atlas_dos_metadata_native_v1.md.
+
+M6n2d15d portable host C operates the three typed authorized
+lanes, not the old five-lane MMIO: stage BEGIN/WORD/SEAL,
+actual independently proved stop, exact launch/terminal; TX
+QUERY/WORD/RELEASE, one local handoff, explicit real COMPLETE.
+Provider checks actual offer/peek/consume edges and identity.
+A Linux private-ledger candidate reserves monotonic cold lifetimes
+using lock, exact state, fsync/rename/fsync/readback, never exposes
+uncertain value. Both tested with actual RTL and simulated
+privileged independent peer proofs; no physical bus or wire.
+See Spec/atlas_ne2000_bulk_service_v1.md.

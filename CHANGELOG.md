@@ -1286,3 +1286,12 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Metadata fingerprint, status-last publication, mount/handle revocation
   and read-only bounded sector traversal; no released application ABI.
 - Actual CPU RTL 364 calls, 10,050,970 retires; no new ROM or bitstream.
+
+### M6n2d15d — typed host service and lifetime reservation
+- Separate stage/control/TX C host service with checked actual
+  acceptance, nonconsuming peek, exact consuming edge and one
+  external handoff. No automatic retry or physical link.
+- Linux durable private lifetime ledger, fail closed on uncertainty
+  or corrupt/missing state, explicit fresh provisioning only.
+- Actual C/RTL co-simulation receives distinct reserved cold
+  lifetimes over six clock ratios; physical proof remains open.

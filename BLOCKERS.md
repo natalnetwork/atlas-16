@@ -1161,3 +1161,10 @@ protected metadata cache, immutable-media lease, public typed owner
 dispatcher, streamed data-file handles and transactional writes remain
 open. Complete revalidation per result is not the final performance
 strategy. No physical SD/HPS storage or FPGA acceptance claimed.
+
+M6n2d15d typed portable host service and candidate persistent
+lifetime reservation are offline-proven, not actual HPS authority.
+Trusted non-rollback board-specific store, verified physical reset/
+peer proof sources, protected actual edge-tagged HPS provider,
+address/privilege review, routed timing, ARM/HPS and ETH0 tests
+remain required; no physical network traffic authorized.

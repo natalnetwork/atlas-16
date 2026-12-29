@@ -1116,3 +1116,12 @@ only five variable metadata words per slot because all others are
 checked exactly by the parser and cache comparison. Retain full-sector
 comparison profile for measured evidence. CRC is not authentication;
 immutable media lease and real protected metadata snapshot remain gates.
+
+M6n2d15d: keep ordinary C host provider typed and separate from
+supervisor grant/peer controls. Read/validate actual held response
+before ready; exact authority again after each accepted/observed/
+consumed edge. TX handoff one-copy-only with reserved completion
+step; uncertain outcome never completes. Use explicit Linux
+durable monotonic ledger candidate for cold lifetime provisioning,
+not random or reused values. Require trusted board-specific
+non-rollback storage; no file-based anti-rollback claim.

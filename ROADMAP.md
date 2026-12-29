@@ -1485,3 +1485,10 @@ in an explicitly reviewed data-bank window, avoid repeated full scans for
 interactive listings, bind trusted mount/owner lifecycle and disjoint ROM
 overlay/RAM, then typed app read-only handles and bounded data reads.
 Retain existing filename-cache stride, no public SYS before full tests.
+
+M6n2d15d typed bulk C and Linux lifetime candidate verified with
+the actual authorized RTL offline. Next Ethernet gate: review and
+bind actual trusted board-specific non-rollback lifetime source,
+separate grant and NIC reset/peer proofs, protected bounded typed
+HPS provider and physical constraints; no ordinary grant controls.
+No live networking until actual hardware acceptance.

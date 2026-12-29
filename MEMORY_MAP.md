@@ -903,3 +903,8 @@ header snapshot 263..267; CRC scratch 280..290 and 32 retained words
 and four records 1200..1327. Existing sector buffer 3840..4095.
 These overlap real editor/app workspace; no real RAM or MMIO reservation.
 Future protected external-bank metadata snapshot not yet assigned.
+
+M6n2d15d does not alter NIC SRAM, local registers or any physical
+address. Portable C carries typed fields over existing independent
+stage/control/TX lanes; separate private Linux ledger format is
+24 bytes, not a guest register or MMIO mapping.
