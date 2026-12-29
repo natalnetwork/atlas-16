@@ -1,4 +1,4 @@
-"""Full offline SDK32/0.39 workflow against private DOS1d1 linked ROM.
+"""Full offline SDK32/0.39 workflow against private DOS1d1/DOS1d2 linked ROM.
 
 No supplied lease, no staged metadata bank writes. Fixture ZIP exists
 only in a temporary directory, is not a new SDK and is never published.
@@ -23,13 +23,17 @@ def model_core():
  const returns=new Set(returnSites);''','function bankedDesktop(physical,selector,scratch,gates){')
     old=once(old,'(!inside(this.pc)&&!returns.has(this.pc))','!inside(this.pc)')
     return old,new
-def make(sdk,font,kit):
+def make(sdk,font,kit,reader=False):
     assert sha(sdk.read_bytes())==SDK_SHA and sha(font.read_bytes())==FONT_SHA
     with zipfile.ZipFile(sdk) as z:
         html=z.read("Atlas-Native-App-SDK-0.32/Atlas16-Desktop-Runtime-0.38.html").decode()
     base,_,pl,_,pg=partition(profile_source(font,False),extended=True,monitor_page=True,basic_expr_common=True)
     assert sha(base)==ROM_SHA
-    raw,m,l,report,gates=build(profile_source(font,True));assert m['published_pages']==4
+    if reader:
+        from atlas_dos_snapshot_reader import build as reader_build
+        builder=reader_build
+    else:builder=build
+    raw,m,l,report,gates=builder(profile_source(font,True));assert m['published_pages']==4
     def words(b):return list(struct.unpack(f"<{len(b)//2}H",b))
     def packed(w):return json.dumps(w,separators=(",",":"))
     prior=words(base);nw=words(raw);oldcore,newcore=model_core()
@@ -47,22 +51,26 @@ globalThis.AtlasDesktopRuntime.AtlasDesktopCPU=class extends globalThis.AtlasDes
  }
 };
 '''
+    if reader:
+        guard=once(guard,'   super.write(a,v);',"""   if(v!==0&&((a>=3230&&a<3247)||a===3340||a===3341||a===3342||
+      a===3390||a===3422||a===3454||a===3486))throw Error("Unarmed DOS1d2 reader touched private result or handle");
+   super.write(a,v);""")
     html=once(html,old,new+guard)
     def basic_profile(x):return json.dumps({"postChar":x["SHELL_POST_CHAR"][1],"basicEntry":x["SHELL_BASIC"]})
     html=once(html,"const BASIC_TEST_PROFILE="+basic_profile(pl)+";","const BASIC_TEST_PROFILE="+basic_profile(l)+";")
     html=once(html,"const APP_PREVIEW_RENDER_OK="+str(pl["SHELL_APP_RENDER_OK"][1])+";","const APP_PREVIEW_RENDER_OK="+str(l["SHELL_APP_RENDER_OK"][1])+";")
-    html=once(html,"0.38 (SDK 0.32 banked emulator preview)","DOS1d1 private no-lease test fixture")
+    html=once(html,"0.38 (SDK 0.32 banked emulator preview)",("DOS1d2" if reader else "DOS1d1")+" private no-lease test fixture")
     files={NAME:html.encode(),"ROM-SHA256.txt":(sha(raw)+"\n").encode()}
     files["SHA256SUMS.txt"]="".join(f"{sha(v)}  {k}\n" for k,v in sorted(files.items())).encode()
     with zipfile.ZipFile(kit,"x",compression=zipfile.ZIP_DEFLATED) as z:
         for name,val in files.items():z.writestr(PREFIX+name,val)
     print("Private candidate ROM",sha(raw),"common",report['common_linked_words'],"page3",report['page3_words'],flush=True)
-def main(sdk,font,chromium):
+def main(sdk,font,chromium,reader=False):
     with tempfile.TemporaryDirectory() as td:
-        d=Path(td);kit=d/"test-only.zip";make(sdk,font,kit)
+        d=Path(td);kit=d/"test-only.zip";make(sdk,font,kit,reader)
         if chromium:
             run(kit,sdk,chromium)
-            print("PASS actual four-page DOS1d1 offline browser boot and SDK regression; no supplied lease and no metadata-bank staging")
+            print("PASS actual four-page "+("DOS1d2" if reader else "DOS1d1")+" offline browser boot and SDK regression; no supplied lease and no metadata-bank staging")
         else:
             from atlasfs import parse_image,update_copy
             html=d/NAME;disk=d/"APPS32.IMG";full=d/"FULL.IMG";inventory=d/"names.json"
@@ -79,5 +87,5 @@ def main(sdk,font,chromium):
             subprocess.run(["node",str(here/"test_sdk10_native_language.cjs"),str(html),str(disk),"32768"],check=True,timeout=300)
             subprocess.run(["node",str(here/"test_native_writer.cjs"),str(html),str(disk)],check=True,timeout=300)
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('sdk',type=Path);p.add_argument('font',type=Path);p.add_argument('--chromium',type=Path);a=p.parse_args()
-    main(a.sdk,a.font,a.chromium)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('sdk',type=Path);p.add_argument('font',type=Path);p.add_argument('--chromium',type=Path);p.add_argument('--reader',action='store_true');a=p.parse_args()
+    main(a.sdk,a.font,a.chromium,a.reader)

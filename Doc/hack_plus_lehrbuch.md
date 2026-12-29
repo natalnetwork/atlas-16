@@ -13815,3 +13815,59 @@ belegt 23.908 von 24.576 Wörtern. Die vierte Seite benötigt
 549 von 8.192 Wörtern. Anwendungsaufrufe und die physische
 Datenträgerintegration folgen separat; es handelt sich noch
 nicht um ein freigegebenes Boot-ROM.
+
+<h4 id="atlasdos-suchhandle" style="break-before:page">AtlasDOS: Suchhandles und gültige Ergebnisse</h4>
+
+Ein Handle ist eine Nummer, mit der das Betriebssystem
+einen privaten, laufenden Vorgang wiederfindet.
+Bei einer Dateisuche ist es weder die Dateinummer noch
+eine Speicheradresse. AtlasDOS stellt vier unabhängige
+Suchplätze bereit, damit etwa ein Dateimanager gleichzeitig eine
+zweite Liste aufbauen kann. Jeder Suchplatz besitzt einen
+Eigentümer, einen Suchausdruck und die nächste zu prüfende
+Position. Die Nummer wird nicht wiederverwendet, solange
+dieselbe Systemlebenszeit andauert.
+
+```mermaid
+flowchart LR
+ A["OPEN"] --> B["STEP"]
+ B --> C["CLOSE"]
+```
+
+Der geprüfte interne Entwicklungsstand DOS1d2 verwendet
+diese vier Operationen. Die öffentliche Schnittstelle
+für Anwendungsprogramme ist noch nicht freigegeben.
+
+| Operation | Aufgabe |
+|---|---|
+| OPEN | Eigentümer und Maske prüfen, Suchhandle erzeugen |
+| STEP | Einen Eintrag prüfen, gegebenenfalls Name und Metadaten liefern |
+| CLOSE | Genau dieses Suchhandle schließen |
+| OWNER_END | Alle Suchhandles eines bestätigten Eigentümers aufheben |
+
+Findet STEP keinen passenden Eintrag, bedeutet dies noch
+nicht, dass das Ende erreicht wurde. Der Rückgabestatus
+SCAN fordert einen weiteren Schritt an; END bezeichnet
+erst das Ende des Verzeichnisses. Ein falscher Eigentümer
+darf dagegen auch mit einem gültigen fremden Handle
+keine Daten erhalten.
+
+Bei einem Treffer liest der Rechner genau sechzehn Wörter
+aus dem geschützten Metadatensatz. Er prüft Index, Namen,
+Prüfsumme, Dateigröße und die aktuelle Mount-Lebenszeit.
+Das Ergebnis enthält zuerst Daten und **zuletzt** den
+Status. Solange dieser null ist, ist die Antwort noch
+nicht zur Übernahme bereit. Bei einem Integritätsfehler wird das Ergebnis
+gelöscht und das betreffende Mount verworfen. Die
+eigentlichen Dateiinhalte sind damit noch nicht gelesen.
+
+**Messung.** Bei 24 gleichen Namen sank die Anzahl der
+Instruktionen von 1.011.936 für die bisherige Suche auf
+385.642 für OPEN, STEP und END (61,89 % weniger).
+Einschließlich Mount wurden 50 statt zwei
+Verzeichnissektoren gelesen. Die Messung bezieht sich
+auf die verknüpfte native Instruktionssimulation,
+nicht auf die Zeit am FPGA. Im CPU-RTL bestanden
+420 Suchaufrufe und 30.261.176 Prüfungen einschließlich
+450 Timer-Interrupts. Die echte Datenträger- und
+Anwendungsfreigabe folgt separat.

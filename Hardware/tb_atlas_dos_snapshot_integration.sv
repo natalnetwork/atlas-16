@@ -2,7 +2,7 @@
 // Trusted test harness places parser entry PC and supplies sector HAL data.
 // No live storage, public SYS service or physical FPGA qualification.
 `timescale 1ns/1ps
-module tb_atlas_dos_snapshot_integration;
+module tb_atlas_dos_snapshot_integration #(parameter READER=0);
     logic clk=0,rst=1,cpu_rst=1,host_hold=1;
     logic [4:0] cmd=0;
     logic [2:0] pages_to_load=4;
@@ -19,7 +19,7 @@ module tb_atlas_dos_snapshot_integration;
     reg [15:0] expected[0:57343],localram[0:16383],external[0:4095],expected_bank[0:4095];
     reg [15:0] media[0:4095],h[0:4],query[0:8],meta[0:4];
     reg [1023:0] romfile,fixture;
-    reg pending=0,saved_write,rv_q=0;
+    reg pending=0,saved_write,rv_q=0,read_error=0,saved_error=0;
     reg [15:0] rd_q=0,saved_data;
     reg [25:0] saved_addr;
     integer delay_count=0,clocks=0,reads=0,writes=0,retired=0,checks=0,irq_count=0,irq_returns=0;
@@ -28,6 +28,10 @@ module tb_atlas_dos_snapshot_integration;
     integer dir_begin,dir_wait,lookup_begin,header_begin,console_pc,fail_pc,fatal_pc,trap_pc,timer_pc,cold_done,entry_pc;
     integer bad_write=-1,flip_read=-1,missing_page=0;
     localparam STATE=3521,COUNT=3522,BUSY=3526,LEASE=3250;
+    localparam QREQ=3300,QOUT=3230,QINDEX=3329,QHW=3340,QMOUNT=3341,QCOUNT=3342,QSLOTS=3390;
+    reg querying=0,inject_error=0,flip_commit=0;
+    reg [15:0] qwant[0:16],qlegacy[0:9215];
+    integer qentry,qreturn,qcommits=0,qcalls=0,qreads=0,qfaults=0,qcase_count=0;
     wire [15:0] local_data=addr<16384?localram[addr]:(addr==16'h64a0 ? selector:16'd0);
     wire irq_forward,irq_accept,irq_return_commit,irq_context;
     wire irq_req=!cpu_rst&&!blocked&&irq_count<irq_goal&&!irq_context&&
@@ -58,7 +62,7 @@ module tb_atlas_dos_snapshot_integration;
         .mem_req_valid(mv),.mem_req_ready(mr),.mem_req_addr(ma),.mem_req_write(mw),.mem_req_wdata(md),
         .mem_rsp_valid(rv),.mem_rsp_ready(rr),.mem_rsp_rdata(rd_q),.mem_rsp_error(re));
     assign mr=!pending&&!rv_q&&clocks%3!=0;
-    assign rv=rv_q;assign re=1'b0;
+    assign rv=rv_q;assign re=read_error;
     task ck(input logic ok,input string msg);
         begin checks=checks+1;if(ok!==1'b1)$fatal(1,"%s case=%0d mode=%0d pc=%h sel=%d bank=%h",msg,i,mode,pc,selected,{window.write_protect,window.bank_index});end
     endtask
@@ -98,22 +102,29 @@ module tb_atlas_dos_snapshot_integration;
     endtask
     always @(posedge clk)begin
         clocks<=clocks+1;
-        if(rst)begin pending<=0;rv_q<=0;end
+        if(rst)begin pending<=0;rv_q<=0;read_error<=0;saved_error<=0;end
         else begin
             if(mv&&mr)begin
-                ck(ma[25:12]==218&&localram[STATE]==1,"exclusive staged bank");
-                ck((mw&&!window.write_protect)||(!mw&&window.write_protect),"protected readback");
-                ck(localram[245]>0&&ma[11:4]==localram[245]-1,"exact record index");
+                if(querying)begin
+                    ck(ma[25:12]==218&&localram[STATE]==2&&!mw&&window.write_protect,"exclusive protected query bank");
+                    ck(localram[QINDEX]<localram[COUNT]&&ma[11:4]==localram[QINDEX],"exact query index");
+                    qreads<=qreads+1;
+                end else begin
+                    ck(ma[25:12]==218&&localram[STATE]==1,"exclusive staged bank");
+                    ck((mw&&!window.write_protect)||(!mw&&window.write_protect),"protected readback");
+                    ck(localram[245]>0&&ma[11:4]==localram[245]-1,"exact record index");
+                end
+                saved_error<=querying&&inject_error&&!mw&&ma[11:0]==5;
                 if(!mw&&ma[11:0]==flip_read)begin flip_read=-1;localram[LEASE+3]<=localram[LEASE+3]^16'd1;end
                 pending<=1;saved_addr<=ma;saved_write<=mw;saved_data<=md;delay_count<=2+clocks%3;
                 if(mw)writes<=writes+1;else reads<=reads+1;
             end
             if(pending)begin
                 if(delay_count>0)delay_count<=delay_count-1;
-                else begin pending<=0;rv_q<=1;rd_q<=external[saved_addr[11:0]];
+                else begin pending<=0;rv_q<=1;rd_q<=external[saved_addr[11:0]];read_error<=saved_error;
                     if(saved_write)external[saved_addr[11:0]]<=saved_data^(saved_addr[11:0]==bad_write?16'd1:16'd0);end
             end
-            if(rv&&rr)rv_q<=0;
+            if(rv&&rr)begin rv_q<=0;read_error<=0;end
         end
         if(!rst&&!cpu_rst&&!blocked)begin
             if(retire)begin
@@ -121,6 +132,8 @@ module tb_atlas_dos_snapshot_integration;
                 ck(inst===expected[pc+(pc>=15'h6000 ? 8192*selected:0)],"exact linked instruction");
                 if(pc>=15'h6000)ck(selected==3&&localram[BUSY]==1,"fourth page bound to gate");
                 if(legacy_we&&addr==16'h64a0)ck(pc<15'h6000&&!irq_context,"selector only common foreground");
+                if(querying&&ri&&!owned&&addr<16384)
+                    ck((addr>=3200&&addr<=3526)||(addr>=6912&&addr<9216)||addr==20||(addr>=45&&addr<=49)||addr==245||addr==9998||(irq_context&&(addr==21||addr==22)),"reader bounded local read");
             end
             if(hold)ck(!retire&&!legacy_we,"no retirement during bank hold");
             if(irq_accept)begin irq_count<=irq_count+1;irq_phase<=1-irq_phase;end
@@ -128,6 +141,18 @@ module tb_atlas_dos_snapshot_integration;
             if(legacy_we&&!owned)begin
                 if(addr<16384)begin
                     if(addr==STATE&&alu==2)ck(localram[COUNT]==localram[245]&&localram[245]==localram[47],"status last after all entries");
+                    if(querying)begin
+                        ck((addr>=3200&&addr<=3526)||addr==9998||(irq_context&&(addr==21||addr==22)),"reader bounded local write");
+                        ck(!(addr>=QREQ&&addr<QREQ+25)&&!(addr>=LEASE&&addr<LEASE+5),"reader does not write request/lease");
+                        if(addr==QOUT&&alu!=0)begin
+                            ck(alu==qwant[0],"query status exact");
+                            for(integer z=1;z<17;z=z+1)ck(localram[QOUT+z]==qwant[z],"query status-last exact result");
+                            qcommits<=qcommits+1;
+                        end
+                        if(flip_commit&&addr==QOUT+16&&localram[QOUT+3]!=0)begin
+                            flip_commit=0;localram[LEASE+3]<=localram[LEASE+3]^16'd1;
+                        end
+                    end
                     if(addr>=LEASE&&addr<LEASE+5&&pc>=15'h6000)$fatal(1,"capture overwrote trusted lease");
                     localram[addr]<=alu;
                 end else ck(addr==16'h64a0||addr==16'd25635||addr==16'd25715||addr==16'd25717,"unexpected MMIO write");
@@ -169,6 +194,7 @@ module tb_atlas_dos_snapshot_integration;
             end else ck(localram[COUNT]==0,"revocation clears count");
         end
     endtask
+    `include "tb_atlas_dos_snapshot_reader_body.svh"
     initial begin
         if(!$value$plusargs("rom=%s",romfile)||!$value$plusargs("fixture=%s",fixture)||
            !$value$plusargs("dir=%d",dir_begin)||!$value$plusargs("wait=%d",dir_wait)||
@@ -211,14 +237,19 @@ module tb_atlas_dos_snapshot_integration;
             if(mode==2||mode==3)ck(writes==prewrites,"no bank writes with absent/stale lease");
             if(mode==4||mode==5)ck(writes-prewrites==16,"readback/revocation suppresses subsequent stage");
         end
+        if(READER)reader_test();
         // Cold bootstrap disarms, even if all private words were stale.
         setup(0);localram[STATE]=2;localram[COUNT]=3;localram[BUSY]=1;localram[3277]=1;
+        if(READER)begin localram[QHW]=16'hffff;localram[QMOUNT]=1;localram[QSLOTS]=1;localram[QOUT]=1;end
         start(0,0);run(cold_done);
         ck(localram[STATE]==0&&localram[COUNT]==0&&localram[BUSY]==0&&localram[LEASE+4]==0&&localram[3277]==0,"cold boot disarms and clears gates");
+        if(READER)ck(localram[QHW]==0&&localram[QMOUNT]==0&&localram[QSLOTS]==0&&localram[QOUT]==0,"cold boot resets private handles and result");
         // Missing fourth page: actual checked far gate, not a software mock.
         load(3);i=n;mode=6;setup(0);missing_page=1;prewrites=writes;irq_goal=irq_count;
         start(dir_begin,0);run(console_pc);ck(writes==prewrites,"missing page no stage writes");
-        $display("PASS DOS1d1 real CPU/overlay/adapter: %0d cases, %0d sectors, %0d retires, %0d checks, %0d writes, %0d readbacks, %0d actual IRQs, missing-page fail-stop",n,scans,retired,checks,writes,reads,irq_count);
+        if(READER)ck(irq_returns==irq_count,"all injected IRQ contexts returned before completion");
+        if(READER)$display("PASS DOS1d2 real CPU/overlay/adapter: %0d parser + %0d query cases, %0d queries, %0d sectors, %0d retires, %0d checks, %0d staged writes, %0d total bank reads (%0d query), %0d actual IRQs, %0d bus fail-stop, missing-page fail-stop",n,qcase_count,qcalls,scans,retired,checks,writes,reads,qreads,irq_count,qfaults);
+        else $display("PASS DOS1d1 real CPU/overlay/adapter: %0d cases, %0d sectors, %0d retires, %0d checks, %0d writes, %0d readbacks, %0d actual IRQs, missing-page fail-stop",n,scans,retired,checks,writes,reads,irq_count);
         $finish;
     end
 endmodule

@@ -5730,3 +5730,42 @@ DOS1d1 common parser + page3 source-only candidate:
   passed. System textbook rebuilt to 299 pages / 129 diagrams;
   previous 298 page texts exactly unchanged, new page visually
   inspected; 334 bookmarks, 540 links, no Mermaid failures.
+
+DOS1d2 linked private QUERY reader:
+- 20 native cases, 437 queries, 58 directory mount/lookup sectors,
+  10,453,396 native instructions, 5,920 staged writes / 4,432
+  protected query reads. Four prior pages, full256/empty media,
+  independent handles/owner/SCAN/END, full/exhaustion, remount/header/
+  lookup revoke, suspended mount, lease/header/count/name/CRC/extent/
+  cursor/mask corruption, late lease and status-last. Eight targeted
+  integrated mutations rejected. Exact DOS1d1 candidate digest unchanged.
+- Actual CPU + transactional instruction overlay + delayed real data
+  bank adapter/window: 11 parser + 19 query cases, 420 queries /
+  82 directory sectors, 12,126,502 retires, 30,261,176 checks,
+  7,152 staged writes, 11,887 bank reads (4,742 in query),
+  450 actual IRQ entry/returns; exact private status-last, D and
+  both selectors restored, no query metadata writes, no legacy
+  directory/sector buffer mutation. Delayed read bus fault holds CPU
+  before status; cold disarm/recovery and missing-page fail-stop.
+  Fixture places parser/QUERY PC and initial banks only while quiescent.
+- Same 24 names in same linked ROM: unarmed legacy lookup
+  1,011,936 vs protected OPEN/STEP/END 385,642 instructions
+  (61.89% fewer); incl actual mount 1,053,087 vs 769,121
+  (26.97% fewer), directory sectors 50 vs 2. Functional native
+  instruction benchmark, not real elapsed-time/storage speed.
+- Actual temporary no-lease SDK Node guest: 27 commands/84 and
+  256 files, 27,993,633 cycles, old ATX2 and MODE; BASIC/editor
+  25,740,054 and Writer 42,377,070 cycles, original disk/name cache/
+  font unchanged. Guard observed no candidate arming writes.
+  Actual offline Chromium headless-shell auto mount, DIR/MORE on both
+  disks, ATX2/MODE/editor/native Hello World/GUI counter pass with
+  immutable disks, no external requests/page errors. No new public SDK.
+- Exact prior SDK32/runtime0.39 layout; DOS1d1 native 13 cases and
+  actual RTL default rerun 2,616,779 checks, 11 IRQs; DOS1c native
+  both layouts 361 calls, DOS1b 364, DOS1a 1,845, 34 lookup,
+  10 AtlasFS and selector return-site guard passed. No physical
+  timing/DDR/SD/HPS, public SYS or file-data verified read claim.
+- System textbook regenerated to 300 pages / 130 diagrams; exact prior
+  299 page texts retained, page 300 visually inspected, 335 bookmarks,
+  540 links and no Mermaid failures. Final RTL rerun separately
+  asserts all 450 injected IRQ contexts returned before completion.

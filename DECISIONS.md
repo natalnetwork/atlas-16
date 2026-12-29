@@ -1144,3 +1144,13 @@ unavailable while ordinary parser checks/states remain authoritative.
 Cold bootstrap never provisions a fixture lease. Only exact checked
 return-site PC is added to the test runtime selector guard; original
 scratch and IRQ write restrictions stay unchanged.
+
+DOS1d2 fixed QUERY is fixture-only. App data cannot assert ownership
+or teardown; production supervisor binding and reset lifetimes remain
+future. No query-supplied mount/unmount. Reader reuses verified
+DOS1a iterator and DOS1c protected record path, but outputs only
+private fields, never legacy raw status/extent. Revalidate exact
+header, staged count, cache, nonzero retained lease and bounds
+through final status publication. Keep high-water over remount/
+revocation, reset only at disarmed cold boot. Benchmark same linked
+legacy parser separately from stronger isolated predecessor.

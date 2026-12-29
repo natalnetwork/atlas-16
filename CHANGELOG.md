@@ -1310,3 +1310,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   readback in actual SDK parser, invalidation on header/lookup/failure,
   cold boot disarmed. Native, synchronous RTL and isolated functional
   SDK regressions; no new user SDK or physical test.
+
+- DOS1d2: linked private owner-bound QUERY read path; four independent
+  search slots, checked cursor and saved mask, exact metadata/CRC/
+  lease/extent, status-last output and fail-stop; no public SYS or
+  physical artifact. Actual CPU/overlay/adapter and unarmed SDK pass.

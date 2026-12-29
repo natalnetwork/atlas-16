@@ -17,17 +17,17 @@ def relocate(code):
     return re.sub(r'(?m)^@(\d+)$',lambda m:'@'+str(LOW_RELOCATION.get(int(m.group(1)),int(m.group(1)))),code)
 def event_test(i,target):
     return f'@{EVENT}\nD=M\n@{i}\nD=D-A\n@{target}\nD;JEQ\n'
-def gate_source():
+def gate_source(events=EVENTS,fatal_extra=""):
     out=''
-    for i,event in enumerate(EVENTS,1):
+    for i,event in enumerate(events,1):
         out+=label('DOS1D_CALL_'+event)+f'@{SAVE_D}\nM=D\n@{GATE_BUSY}\nD=M\n@DOS1D_FATAL\nD;JNE\n@{i}\nD=A\n@{EVENT}\nM=D\n'+jump('DOS1D_ENTER')
     out+=label('DOS1D_ENTER')+f'@{LOW_RELOCATION[447]}\nD=M\n@DOS1D_FATAL\nD;JNE\n@{SELECTOR}\nD=M\n@DOS1D_FATAL\nD;JLT\n@4\nD=D-A\n@DOS1D_FATAL\nD;JGE\n@{SELECTOR}\nD=M\n@{SAVE_PAGE}\nM=D\n@{GATE_BUSY}\nM=1\n'+jump('DOS1D_PAGE_ENTRY')
     out+=label('DOS1D_RETURN')+check_ne(GATE_BUSY,1,'DOS1D_FATAL')+check_ne(SELECTOR,3,'DOS1D_FATAL')+f'@{SAVE_PAGE}\nD=M\n@DOS1D_FATAL\nD;JLT\n@4\nD=D-A\n@DOS1D_FATAL\nD;JGE\n@{SAVE_PAGE}\nD=M\n@{SELECTOR}\n(DOS1D_RETURN_WRITE)\nM=D\nD=M\n@{SAVE_PAGE}\nD=D-M\n@DOS1D_FATAL\nD;JNE\n'
-    for i,event in enumerate(EVENTS,1):out+=event_test(i,'DOS1D_RESUME_'+event)
+    for i,event in enumerate(events,1):out+=event_test(i,'DOS1D_RESUME_'+event)
     out+=jump('DOS1D_FATAL')
-    for event in EVENTS:
+    for event in events:
         out+=label('DOS1D_RESUME_'+event)+clear(EVENT,SAVE_PAGE,GATE_BUSY)+f'@{SAVE_D}\nD=M\nM=0\n'+jump('DOS1D_AFTER_'+event)
-    return out+label('DOS1D_FATAL')+clear(STATE,COUNT)+label('DOS1D_TRAP')+jump('DOS1D_TRAP')
+    return out+label('DOS1D_FATAL')+clear(STATE,COUNT)+fatal_extra+label('DOS1D_TRAP')+jump('DOS1D_TRAP')
 def page_source():
     out=label('DOS1D_PAGE_ENTRY')+check_ne(GATE_BUSY,1,'DOS1D_FATAL')+check_ne(SELECTOR,3,'DOS1D_FATAL')
     for i,event in enumerate(EVENTS,1):

@@ -1180,3 +1180,9 @@ not consumed by an app or internal iterator. Need verified page3
 read/owner dispatcher, real immutable provider and protected bank
 ownership, global dynamic RAM/IRQ/reset proof, data stream checks,
 write transactions and real FPGA/HPS acceptance. No physical claims.
+
+DOS1d2 fixture-only reader verified on linked actual CPU/ROM/adapter,
+but no trusted application owner/lease provider, production kernel
+allocation/privilege proof, real reset lifetime, protected bank
+ownership or streamed file-data/transaction write path yet. No
+public raw metadata or actual FPGA/HPS acceptance.

@@ -1511,3 +1511,15 @@ private READY, header/lookup/failure revoke. Legacy public status
 unchanged; no reader or public dispatcher yet. Candidate cold
 bootstrap disarms stale state and lease. See
 Spec/atlas_dos_snapshot_integration_v1.md.
+
+DOS1d2 integrates the actual DOS1a four-slot iterator into page3,
+with private fixture-only QUERY fixed common return. Actual parser
+stage commit sets mounted/count; header, ordinary lookup and failure
+revoke all tokens, preserving the high-water generation until cold
+boot. QUERY validates private state, exact retained header/lease and
+count before/after dispatch; bounded cursor and normalized saved-mask
+validation precede traversal. Matching STEP reads one protected
+16-word exact DOS1c record, validates name/index/lease CRC/extent,
+then checks readiness again before private result status-last. No
+writes to legacy raw parser output or sector/directory cache and no
+read of file data. See Spec/atlas_dos_snapshot_reader_v1.md.

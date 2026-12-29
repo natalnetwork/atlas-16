@@ -3137,3 +3137,14 @@ Cold boot disables lease; old header/lookup/error revokes private stage.
 BASIC/editor and Writer tests passed with lease withheld. Actual offline
 Chromium boot, native Hello World and GUI counter passed. No release
 image, public SYS path or actual immutable-media provider.
+
+DOS1d2: owner-bound iterator and protected DOS1c record reader now
+execute on the real linked SDK32 parser source via fixed private
+QUERY entry. Native 437 queries/20 cases; actual IRQ-capable CPU/ROM/
+bank-adapter 420 queries, 30,261,176 RTL checks; exact result/status
+last, zero query metadata writes or directory rereads, corrupted
+record/lease/cursor/owner revocation and backend fail-stop. Same
+24-file linked legacy lookup 1,011,936 vs 385,642 instructions
+(61.89% fewer) and 50 vs 2 directory sectors incl mount. Existing
+SDK native and headless browser regressions pass unarmed. No public
+SYS entry, real immutable provider, file-data read or FPGA acceptance.

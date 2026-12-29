@@ -112,3 +112,9 @@ No public SYS export until actual caller/owner termination, immutable
 provider, dynamic kernel RAM and bank ownership proof, real file-data
 read/CRC and full SDK acceptance. Do not copy fixture lease values into
 physical boot code.
+
+
+DOS1d2 now links the actual native owner iterator and protected record
+read through a fixed fixture-only QUERY entry. See
+[the integrated private reader](atlas_dos_snapshot_reader_v1.md).
+The real owner/lease provider and app/data-file API remain open.

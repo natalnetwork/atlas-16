@@ -927,3 +927,10 @@ No such direct literal in exact prior SDK32/0.39 source. Adjacent
 previous DOS1c candidate 3200..3517 and private bank218 unchanged.
 Still no global indirect-allocation/privilege proof. Source-only
 common 23,908/24,576 words, page3 549/8,192 words; not a flash map.
+
+DOS1d2 uses previously proposed private candidate RAM: 3203..3207
+exact header snapshot; 3230..3246 result (status last); 3300..3324
+private request; 3340 high-water generation; 3341..3342 mount/count;
+3390..3517 four slots. Existing gate scratch 3521..3526 and
+candidate external bank218 unchanged. Common 24,151/24,576 ROM
+words, page3 2,800/8,192; no allocation or hardware privilege claim.

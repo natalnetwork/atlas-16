@@ -29,7 +29,7 @@ def main(font,tool):
                 f.write(hx(packed(e.name) if e else [0]*9))
                 f.write(hx([e.first_lba,e.sectors,e.size_bytes&65535,e.size_bytes>>16,e.checksum] if e else [0]*5))
         names=('hack_cpu.sv','atlas_instruction_overlay.sv','atlas_cpu_bank.sv','atlas_bank_window.sv','tb_atlas_dos_snapshot_integration.sv')
-        subprocess.run(cc+['-g2012','-s','tb_atlas_dos_snapshot_integration','-o',str(d/'tb')]+[str(ROOT/'Hardware'/n) for n in names],check=True)
+        subprocess.run(cc+['-g2012','-I',str(ROOT/'Hardware'),'-s','tb_atlas_dos_snapshot_integration','-o',str(d/'tb')]+[str(ROOT/'Hardware'/n) for n in names],check=True)
         args={'dir':'DIR_BEGIN','wait':'DIR_WAIT','lookup':'LOOKUP_BEGIN','header':'FS_HEADER_BEGIN','console':'CONSOLE_STEP','fail':'FAIL','fatal':'DOS1D_FATAL','trap':'DOS1D_TRAP','timer':'TIMER_ISR','cold_done':'DOS1D_COLD_DONE'}
         subprocess.run(vm+[str(d/'tb'),f'+rom={d/"rom"}',f'+fixture={d/"vectors"}']+[f'+{a}={l[b][1]}' for a,b in args.items()],check=True,timeout=300)
 if __name__=='__main__':

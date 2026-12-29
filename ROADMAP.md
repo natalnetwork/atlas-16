@@ -1509,3 +1509,11 @@ actual internal dispatcher enforces private stage/current lease,
 teardown and handle generations. Then trusted provider/global indirect
 bounds, streaming file reads and transactional writes. Physical
 acceptance, shared ROM widgets and C compiler remain open.
+
+DOS1d2 completes the source-only linked directory metadata iterator
+consumer and internal owner dispatch; common 24,151/24,576, page3
+2,800/8,192 words. Next real trusted owner/lifetime boundary and
+bounded file-data reader, streaming byte lengths/CRC and isolation
+from legacy sector ownership. No public API until authority and
+buffer bounds proven. Transaction-safe writes, shared ROM widgets,
+M11 compiler and physical hardware integration remain open.
