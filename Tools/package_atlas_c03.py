@@ -13,13 +13,15 @@ PREFIX="Atlas-C-0.3/"
 EXPECTED={"CHELLO":(0,b"Hello Atlas16!\n"),"CSUM":(42,b"Summe ohne 3:\n12\n"),
           "CBITS":(1,b"Bit 2 gesetzt, Bit 1 frei.\n1\n")}
 def sha(raw):return hashlib.sha256(raw).hexdigest()
-def kit_profile(m11b=False):
+def kit_profile(m11b=False,m11c=False):
+    if m11c:
+        return "Atlas-C-0.5/","C05.IMG",kit_profile(True)[2]|{"CDIV":(2,b"Gruppen: 14\nRest: 2\n")}
     if m11b:
         return "Atlas-C-0.4/","C04.IMG",EXPECTED|{"CMATH":(165,b"Offset: 165\nMaske: 128\nSigned: -2048\n")}
     return PREFIX,"C03.IMG",EXPECTED
-def package(sdk,output,*,m11b=False):
-    if not m11b:raise ValueError('C03 packaging needs the historical M11a checkout; use --m11b for the current compiler')
-    package_prefix,disk_name,expected=kit_profile(m11b)
+def package(sdk,output,*,m11b=False,m11c=False):
+    if not m11c:raise ValueError('Historical kits need their historical checkout; use --m11c for the current compiler')
+    package_prefix,disk_name,expected=kit_profile(m11b,m11c)
     assert sha(sdk.read_bytes())==SDK_SHA
     with zipfile.ZipFile(sdk) as z:
         prefix="Atlas-Native-App-SDK-0.32/"
@@ -76,9 +78,12 @@ Vorwissen. atlas_c_03.md: implementierter Sprachumfang.
 Noch keine vollständige ANSI-C-Implementierung, keine GUI-Apps,
 kein direkter Hardwarezugriff. Atlas BASIC und Systembuch separat.
 """.encode()
-    if m11b:
+    if m11b or m11c:
         files["Handbuch/atlas_c_04.md"]=(ROOT/"Spec/atlas_c_04.md").read_bytes()
         files["START-HIER.txt"]=files["START-HIER.txt"].decode().replace("ATLAS C 0.3 — M11a","ATLAS C 0.4 — M11b").replace("C03.IMG","C04.IMG").replace("   Alle Quelldateien","   RUN CMATH.ATX  -> Offset: 165 / Maske: 128 / Signed: -2048. Ergebnis 165.\n   Alle Quelldateien").replace("atlas_c_03.md: implementierter Sprachumfang.","atlas_c_03.md und atlas_c_04.md: implementierter Sprachumfang.").encode()
+    if m11c:
+        files["Handbuch/atlas_c_05.md"]=(ROOT/"Spec/atlas_c_05.md").read_bytes()
+        files["START-HIER.txt"]=files["START-HIER.txt"].decode().replace("ATLAS C 0.4 — M11b","ATLAS C 0.5 — M11c").replace("C04.IMG","C05.IMG").replace("   Alle Quelldateien","   RUN CDIV.ATX   -> Gruppen: 14 / Rest: 2. Ergebnis 2.\n   Alle Quelldateien").replace("atlas_c_03.md und atlas_c_04.md","atlas_c_03.md, atlas_c_04.md und atlas_c_05.md").encode()
     files["SHA256SUMS.txt"]="".join(f"{sha(v)}  {k}\n" for k,v in sorted(files.items())).encode()
     with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for name,val in sorted(files.items()):
@@ -86,6 +91,6 @@ kein direkter Hardwarezugriff. Atlas BASIC und Systembuch separat.
     with zipfile.ZipFile(output) as z:
         assert not z.testzip()
         assert all(z.read(package_prefix+n)==b for n,b in files.items())
-    print("PASS C04 kit" if m11b else "PASS C03 kit",len(files),"members; original SDK32 runtime byte-identical;",len(old),"original disk entries byte-identical,",len(updates),"C entries added; SHA256",sha(output.read_bytes()))
+    print("PASS C05 kit" if m11c else "PASS C04 kit" if m11b else "PASS C03 kit",len(files),"members; original SDK32 runtime byte-identical;",len(old),"original disk entries byte-identical,",len(updates),"C entries added; SHA256",sha(output.read_bytes()))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--m11b",action="store_true");a=p.parse_args();package(a.sdk,a.output,m11b=a.m11b)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--m11b",action="store_true");p.add_argument("--m11c",action="store_true");a=p.parse_args();package(a.sdk,a.output,m11b=a.m11b,m11c=a.m11c)

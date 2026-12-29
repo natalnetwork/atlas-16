@@ -1517,3 +1517,10 @@ bounded file-data reader, streaming byte lengths/CRC and isolation
 from legacy sector ownership. No public API until authority and
 buffer bounds proven. Transaction-safe writes, shared ROM widgets,
 M11 compiler and physical hardware integration remain open.
+
+M11c complete: Atlas C 0.5 signed/unsigned division and remainder
+on unchanged ATX2, verified C05 offline kit and separate textbook.
+Next C increment: small bounded scalar arrays with precise indexing
+and failure semantics, then function calls/frame layout and shared
+AtlasDOS/graphics service bindings as their contracts mature. Return
+to AtlasDOS file-data handle and shared system libraries next cycle.

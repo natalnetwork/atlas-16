@@ -5769,3 +5769,31 @@ DOS1d2 linked private QUERY reader:
   299 page texts retained, page 300 visually inspected, 335 bookmarks,
   540 links and no Mermaid failures. Final RTL rerun separately
   asserts all 450 injected IRQ contexts returned before completion.
+
+### M11c — Atlas C 0.5
+
+- `Tools/test_atlas_c_m11c.py`: 221 independently specified success
+  programs, eight zero-divisor fault cases, 55-local cap; nested
+  expressions, signed boundaries, mixed unsigned and compound forms,
+  restored quotient/remainder, skipped unreachable faults. Max
+  successful execution 2,308 ATX2 steps. Same real assembled guest
+  and bounded RAM; faults publish zero result/count/steps; subsequent
+  program works. Exact bytes of 157 M11a/b prior examples retained
+  (combined SHA256 9ac1b59caae463244555d72b80cb4ded0e378ffeb2d00e9f9f6a26f21e792e2c).
+  Previous test_atlas_c_m11.py, test_atlas_c_m11b.py and
+  test_atlas_os_api.py also passed.
+- `Tools/test_atlas_program_rtl.py --c-m11c-only`: PASS 240 ATX
+  real CPU RTL cases, 20,895,159 retired instructions; no hardware
+  or ROM changes. Icarus 12 constant-select advisory unchanged.
+- `Tools/package_atlas_c03.py SDK32.zip C05.zip --m11c`: 24 members,
+  original SDK32 runtime byte-identical; 84 original disk entries
+  byte-identical, ten C files added; all member hashes verified.
+- Executed exact extracted offline C05 Browser kit using Chromium:
+  CHELLO, CSUM, CBITS, CMATH, CDIV, individually compiled OWN (30),
+  ZERO.ATX fail-closed (shell ATX STACK, zero result and output
+  length, hidden text not published), CDIV recovery. No network,
+  unmodeled access or JS errors; disk images unchanged.
+- C textbook regenerated to 14 pages, 5 figures, division code
+  and explanation visually checked; system book 301 pages, 131
+  figures (all prior 300 page texts identical); no Mermaid errors.
+- No new physical board test, GUI ABI or native C compiler claim.

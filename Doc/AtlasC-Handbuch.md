@@ -5,7 +5,7 @@
 
 **Technische Fortschreibung:** ChatGPT, OpenAI
 
-**Entwicklungsedition:** Atlas C 0.4 · SDK 0.32 · Dezember 2026
+**Entwicklungsedition:** Atlas C 0.5 · SDK 0.32 · Dezember 2026
 
 Von der ersten Textausgabe bis zum selbst verstandenen Systemaufruf.
 
@@ -13,7 +13,7 @@ Von der ersten Textausgabe bis zum selbst verstandenen Systemaufruf.
 - Praktische Programme auf dem Atlas16-Emulator.
 - Einblicke in die 16-Bit-Architektur, das Betriebssystem und den Compiler.
 
-> Dies ist die zweite M11-Entwicklungsedition. Atlas C ist ein bewusst kleiner C89-inspirierter Dialekt. Kompiliert wird auf dem PC, ausgeführt wird auf der emulierten Hack+-CPU. Die endgültige FPGA-Abnahme, native C-Entwicklungsumgebung und Desktop-Apps folgen.
+> Dies ist die dritte M11-Entwicklungsedition. Atlas C ist ein bewusst kleiner C89-inspirierter Dialekt. Kompiliert wird auf dem PC, ausgeführt wird auf der emulierten Hack+-CPU. Die endgültige FPGA-Abnahme, native C-Entwicklungsumgebung und Desktop-Apps folgen.
 
 # Vorwort
 
@@ -37,7 +37,7 @@ Der erste C-Compiler erzeugt ATX2-Programme. Diese Sprache und das benutzte ROM-
 
 Ein Programm besteht aus Anweisungen. Wirklich ausgeführt werden am Ende nur die Maschinenbefehle des Prozessors. C ist eine Hochsprache, in der wir die Aufgabe in lesbaren Anweisungen beschreiben.
 
-Entpacke den Atlas-C-Entwicklungsbausatz 0.4. Öffne die mitgelieferte Atlas16-Desktop-Runtime-0.38.html in deinem Browser. Wähle den Datenträger C04.IMG aus und drücke Start. Das ist eine neue Kopie des SDK32-Datenträgers mit vier C-Beispielen. Kein Originaldatenträger wird verändert.
+Entpacke den Atlas-C-Entwicklungsbausatz 0.5. Öffne die mitgelieferte Atlas16-Desktop-Runtime-0.38.html in deinem Browser. Wähle den Datenträger C05.IMG aus und drücke Start. Das ist eine neue Kopie des SDK32-Datenträgers mit fünf C-Beispielen. Kein Originaldatenträger wird verändert.
 
 An der Eingabeaufforderung ATLAS> gib ein:
 
@@ -72,7 +72,7 @@ int main(void) {
 
 # Lektion 2 – Zahlen und Zuweisungen
 
-Eine Variable ist ein Name für einen veränderlichen Wert. In C geben wir den Typ an. Atlas C 0.4 erlaubt nur skalare 16-Bit-Wörter – also einzelne Zahlen –, die vor den Anweisungen deklariert und initialisiert werden.
+Eine Variable ist ein Name für einen veränderlichen Wert. In C geben wir den Typ an. Atlas C 0.5 erlaubt nur skalare 16-Bit-Wörter – also einzelne Zahlen –, die vor den Anweisungen deklariert und initialisiert werden.
 
 ```c
 #include "atlasos.h"
@@ -125,7 +125,7 @@ flowchart TD
  B -->|Nein| E["Weiter"]
 ```
 
-Mit break verlässt du die innerste Schleife; continue überspringt den Rest der aktuellen Runde. Bei for geht es beim Erhöhungsschritt weiter, bei while bei der Bedingung. Das folgende vollständige Programm [CSUM.c](../Software/sdk/CSUM.c) ist im Datenträger C04.IMG enthalten.
+Mit break verlässt du die innerste Schleife; continue überspringt den Rest der aktuellen Runde. Bei for geht es beim Erhöhungsschritt weiter, bei while bei der Bedingung. Das folgende vollständige Programm [CSUM.c](../Software/sdk/CSUM.c) ist im Datenträger C05.IMG enthalten.
 
 ```c
 #include "atlasos.h"
@@ -153,7 +153,7 @@ int main(void) {
 
 Der Atlas16 arbeitet mit Wörtern aus 16 Bits. Ein Bit ist entweder 0 oder 1. So entstehen 65536 verschiedene Bitmuster. Die Zahl 1 ist beispielsweise 0000000000000001, die Zahl 4 ist 0000000000000100.
 
-Ein unsigned int interpretiert die Wörter als 0 bis 65535. Ein int interpretiert bei vorzeichenbehafteten Vergleichen und Ausgaben das oberste Bit als Vorzeichen: -32768 bis 32767. Das Bitmuster bleibt identisch. Atlas C 0.4 nutzt modularen Wortüberlauf, bewusst anders als das vollständige ISO C bei vorzeichenbehaftetem Überlauf.
+Ein unsigned int interpretiert die Wörter als 0 bis 65535. Ein int interpretiert bei vorzeichenbehafteten Vergleichen und Ausgaben das oberste Bit als Vorzeichen: -32768 bis 32767. Das Bitmuster bleibt identisch. Atlas C 0.5 nutzt modularen Wortüberlauf, bewusst anders als das vollständige ISO C bei vorzeichenbehaftetem Überlauf.
 
 | Zeichen | Operation | Beispiel |
 |---|---|---|
@@ -265,14 +265,95 @@ Beide Operanden werden zuerst auf dem Stapel berechnet. Erst dann nutzt
 der generierte Code vier eigene Speicherwörter. So kann eine
 Multiplikation innerhalb eines anderen Ausdrucks dieselben Wörter
 wiederverwenden, ohne fremde Variablen zu überschreiben. Programme mit
-diesen Operationen haben maximal 57 eigene Variablen. Das Laufzeitlimit
+diesen Operationen ohne Division oder Rest haben maximal 57 eigene Variablen. Das Laufzeitlimit
 bleibt 4096 ATX-Schritte: viele Produkte in einer Schleife können es
 erreichen. Bei einem Fehler wird kein Teilergebnis veröffentlicht.
 
-**Profil und Version:** C-Crosscompiler 0.4 für ATX2, dieselbe native
-Runtime 0.38, kein FPGA-Nachweis. Der PC-Compiler erzeugt die Schleifen;
-der Gast interpretiert die ATX-Anweisungen auf der Hack+-CPU. Division
-und Restwertberechnung sind noch nicht verfügbar.
+## Ganze Zahlen teilen
+
+Bei 100 Disketten und sieben Disketten pro Schacht ergeben sich
+14 volle Schächte mit zwei übrigen Disketten. Der Operator / ergibt
+den ganzzahligen Quotienten, % den Rest. Der Rest ist kein Prozentwert.
+
+```c
+#include "atlasos.h"
+int main(void) {
+    int total=100;
+    int group=7;
+    int quotient=total/group;
+    int remainder=total%group;
+    atlasos_print_text("Gruppen: ");
+    atlasos_print_int(quotient);
+    atlasos_print_text("Rest: ");
+    atlasos_print_int(remainder);
+    return remainder;
+}
+```
+
+Starte `RUN CDIV.ATX`. Die Ausgabe lautet Gruppen: 14 und Rest: 2.
+Das Programm liefert das Abschlusswort 2. Ändere group auf 9, kompiliere
+erneut und erwarte 11 Gruppen und 1 Rest.
+
+| Ausdruck | Ergebnis | Erklärung |
+|---|---:|---|
+| 7 / 3 | 2 | Der Bruchteil wird abgeschnitten |
+| 7 % 3 | 1 | Eine Einheit bleibt übrig |
+| -7 / 3 | -2 | Abschneiden erfolgt zur Null hin |
+| -7 % 3 | -1 | Rest hat das Vorzeichen des Dividenden |
+| 65535U / 2 | 32767 | Vorzeichenloser 16-Bit-Wert |
+
+Mit `a /= 3;` ersetzt du a durch den Quotienten. Mit `a %= 3;`
+speicherst du den Rest. Ist mindestens ein Operand unsigned, rechnet
+der Compiler mit vorzeichenlosen Wörtern. Beispiel: -7 / 3U behandelt
+das Bitmuster von -7 als 65529, also Ergebnis 21843. Verwende deshalb
+vergleichbare Typen. Der Sonderfall -32768 / -1 ergibt erneut -32768
+als Wort 0x8000, da das positive Ergebnis 32768 nicht als signed int
+darstellbar ist; das ist eine definierte Atlas-Regel.
+
+## Wie die CPU dividiert
+
+Wir benötigen keinen neuen Hardwarebefehl. Die Division ähnelt dem
+schriftlichen Dividieren im Dezimalsystem, nur mit den Ziffern 0 und 1.
+Betrachte 13 (1101 binär) geteilt durch 3:
+
+| Nächstes Bit | Rest vor Abzug | Rest nach Abzug | Quotientenbits |
+|---:|---:|---:|---|
+| 1 | 1 | 1 | 0 |
+| 1 | 3 | 0 | 01 |
+| 0 | 0 | 0 | 010 |
+| 1 | 1 | 1 | 0100 |
+
+Quotient 4, Rest 1. Im Atlas werden alle 16 Bits so verarbeitet,
+einschließlich führender Nullen. Der Zwischenrest wird verdoppelt
+und das nächste Bit addiert. Ist der Rest mindestens so groß wie
+der Divisor, ziehen wir diesen ab und setzen das nächste Quotientenbit.
+
+```mermaid
+flowchart TD
+ A["R=0, Q=0, Eingabewort"] --> B["Nächstes Bit: R=2R+Bit; Q=2Q"]
+ B --> C{"R mindestens Divisor?"}
+ C -->|Ja| D["R=R-Divisor; Q=Q+1"]
+ C -->|Nein| E{"16 Bits verarbeitet?"}
+ D --> E
+ E -->|Nein| B
+ E -->|Ja| F["Q oder R; Vorzeichen herstellen"]
+```
+
+Sechs temporäre RAM-Wörter speichern die Operanden, Rest, Quotient,
+Schleifenmaske und Vorzeichen. Vor jeder neuen Runde sind höchstens
+15 Eingabebits verarbeitet, daher ist der Rest höchstens 32767.
+Verdoppeln und Addieren eines Bits passt somit sicher in 16 Bits.
+Bei signed int werden zuerst die Beträge berechnet und danach das
+Vorzeichen des Ergebnisses angepasst. Auch der Betrag von -32768
+passt als vorzeichenloses Wort 32768.
+
+**Fehler:** Nie durch null teilen. Der aktuelle Interpreter verwirft
+bei einem ausgeführten Nullteiler den gesamten Programmlauf mit
+seiner vorhandenen Fehlermeldung `ATX STACK`; weder eine scheinbar
+gültige Zahl noch vorher gepufferte Textausgaben erscheinen.
+Prüfe den Divisor mit if (divisor != 0) vor der Division. Der
+Compiler reserviert bei Division oder Rest sechs statt vier
+Hilfswörter; maximal 55 eigene Variablen bleiben verfügbar.
 
 # Lektion 5 – Die Schnittstelle zum Betriebssystem
 
@@ -314,10 +395,10 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r sdk/requirements-c.txt
 python sdk/atlas_c.py examples/CHELLO.c OWN.ATX
-python sdk/atlasfs.py copy C04.IMG OWN.IMG OWN.ATX=OWN.ATX
+python sdk/atlasfs.py copy C05.IMG OWN.IMG OWN.ATX=OWN.ATX
 ```
 
-Unter Windows verwende `py -3 -m venv .venv` und `.venv\Scripts\activate` (CMD); nach Aktivierung dieselben python-Befehle. Im Browser wähle OWN.IMG statt C04.IMG, Start, dann RUN OWN.ATX. Wenn du erneut kompilierst, benutze einen neuen Dateinamen oder archiviere deinen bisherigen eigenen Output. Der Compiler und der Image-Editor überschreiben absichtlich keine alten Dateien.
+Unter Windows verwende `py -3 -m venv .venv` und `.venv\Scripts\activate` (CMD); nach Aktivierung dieselben python-Befehle. Im Browser wähle OWN.IMG statt C05.IMG, Start, dann RUN OWN.ATX. Wenn du erneut kompilierst, benutze einen neuen Dateinamen oder archiviere deinen bisherigen eigenen Output. Der Compiler und der Image-Editor überschreiben absichtlich keine alten Dateien.
 
 Hinter den Kulissen zerlegt die Syntaxanalyse den Text in eine Baumstruktur. Daraus erzeugt der Codegenerator nummerierte ATX-Anweisungen. Beispiel return 42: PUSH 42 lädt ein Wort auf den Stack, HALT übergibt das Ergebnis an AtlasOS. Ein Stack ist ein Stapelspeicher: Zuletzt abgelegt bedeutet zuerst wieder gelesen.
 
@@ -331,12 +412,12 @@ Die ATX2-Datei enthält einen 16-Byte-Kopf und je vier Bytes pro Instruktion: 16
 
 # Sprachreferenz und Grenzen
 
-Die vollständige, überprüfbare [technische Referenz Atlas C 0.4](../Spec/atlas_c_04.md) beschreibt die implementierte Grammatik. Dieser Stand akzeptiert exakt int main(void), initialisierte lokale int/unsigned/16-Bit-Variablen, skalare Zuweisungen, braced if/else/while/for, break/continue innerhalb von Schleifen und eine explizite abschließende return-Anweisung. Groß-/Kleinschreibung ist relevant. Kommentare `/* ... */` und `//` werden verarbeitet. Multiplikation und Bitverschiebungen einschließlich der Zuweisungsformen sind verfügbar. Keine allgemeinen Funktionen außerhalb main, Division oder Restwertberechnung, Arrays, Zeiger, Stringvariablen, dynamische Speicherverwaltung oder Präprozessor.
+Die vollständige, überprüfbare [technische Referenz Atlas C 0.5](../Spec/atlas_c_05.md) beschreibt die implementierte Grammatik. Dieser Stand akzeptiert exakt int main(void), initialisierte lokale int/unsigned/16-Bit-Variablen, skalare Zuweisungen, braced if/else/while/for, break/continue innerhalb von Schleifen und eine explizite abschließende return-Anweisung. Groß-/Kleinschreibung ist relevant. Kommentare `/* ... */` und `//` werden verarbeitet. Multiplikation, Division, Restwertberechnung und Bitverschiebungen einschließlich der Zuweisungsformen sind verfügbar. Keine allgemeinen Funktionen außerhalb main, Arrays, Zeiger, Stringvariablen, dynamische Speicherverwaltung oder Präprozessor.
 
 | Grenze | Wert |
 |---|---:|
 | Quelltext in UTF-8 | 16 KiB |
-| Lokale 16-Bit-Variablen | 64 (61 bei Zahlenausgabe; 57 bei Multiplikation/Verschiebungen) |
+| Lokale 16-Bit-Variablen | 64 (61 bei Zahlenausgabe; 57 bei Multiplikation/Verschiebungen; 55 bei Division/Rest) |
 | Stack | 64 Wörter |
 | ATX-Instruktionsdatei | max. 1.020 Instruktionen |
 | Ausführungsbudget | 4.096 ATX-Schritte |
@@ -344,4 +425,4 @@ Die vollständige, überprüfbare [technische Referenz Atlas C 0.4](../Spec/atla
 
 Ein unbegrenztes Programm wie `for (;;) {}` kann übersetzt werden. Der Gast beendet es mit einem Budgetfehler und veröffentlicht keinen scheinbar erfolgreichen Rückgabewert oder eine teilweise Ausgabe. Fehler bei der Übersetzung erzeugen keine gültige ATX-Datei. Fehler beim Ausführen gehören dagegen zum Laufzeitverhalten des ATX-Interpreters.
 
-Diese Ausgabe ist ein erster eigenständiger C-Band, der mit M11 weiterwächst. Als nächste Stufen folgen Division und Restwertberechnung, Speicherstrukturen und Funktionsaufrufe sowie die Anbindung an die gemeinsame AtlasOS-App-API für TEXT und GUI. Erst dann entsteht eine wesentlich umfassendere C-Entwicklungsumgebung.
+Diese Ausgabe ist ein erster eigenständiger C-Band, der mit M11 weiterwächst. Als nächste Stufen folgen Speicherstrukturen und Funktionsaufrufe sowie die Anbindung an die gemeinsame AtlasOS-App-API für TEXT und GUI. Erst dann entsteht eine wesentlich umfassendere C-Entwicklungsumgebung.

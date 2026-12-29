@@ -1154,3 +1154,11 @@ header, staged count, cache, nonzero retained lease and bounds
 through final status publication. Keep high-water over remount/
 revocation, reset only at disarmed cold boot. Benchmark same linked
 legacy parser separately from stronger isolated predecessor.
+
+M11c: no additional hardware division unit or incompatible ATX2
+opcode. Define truncation toward zero, remainder sign of dividend,
+mixed unsigned and modular wrap in compiler. Explicit runtime
+zero-divisor failure through the existing stack-fault path; 65 DROP
+attempts maximum, normal budget applies first. No partial output
+or arbitrary quotient. Dedicated source-level runtime exception
+diagnostics may be specified later with an ABI review.

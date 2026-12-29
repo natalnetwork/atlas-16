@@ -1186,3 +1186,9 @@ but no trusted application owner/lease provider, production kernel
 allocation/privilege proof, real reset lifetime, protected bank
 ownership or streamed file-data/transaction write path yet. No
 public raw metadata or actual FPGA/HPS acceptance.
+
+Atlas C 0.5 has bounded scalar integer operations, but remains
+a PC crosscompiler with ATX2 console API. Arrays, functions,
+shared typed application/GUI services and a native editor/toolchain
+are not released. Physical acceptance and protected file/GUI
+services remain distinct gates.

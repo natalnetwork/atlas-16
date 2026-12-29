@@ -1315,3 +1315,12 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   search slots, checked cursor and saved mask, exact metadata/CRC/
   lease/extent, status-last output and fail-stop; no public SYS or
   physical artifact. Actual CPU/overlay/adapter and unarmed SDK pass.
+
+### M11c — Atlas C 0.5
+
+- Added bounded signed/unsigned division, remainder and compound
+  forms with explicit mixed signedness and modular overflow.
+- Zero divisor uses existing bounded transactional VM stack fault.
+- New CDIV sample, C05 kit with identical SDK32 runtime, expanded
+  C beginner volume and system-book algorithm explanation.
+- Actual guest, CPU RTL, browser checks; no changes to hardware/ROM.

@@ -13871,3 +13871,42 @@ nicht auf die Zeit am FPGA. Im CPU-RTL bestanden
 420 Suchaufrufe und 30.261.176 Prüfungen einschließlich
 450 Timer-Interrupts. Die echte Datenträger- und
 Anwendungsfreigabe folgt separat.
+
+<h4 id="atlas-c-division" style="break-before:page">Atlas C: Division ohne zusätzliche Recheneinheit</h4>
+
+Der eigenständige [Atlas-C-Band](AtlasC-Handbuch.pdf) erklärt die
+neue Wortdivision des Crosscompilers 0.5. Die Hardware des Atlas16
+und die bestehende ATX2-Schnittstelle bleiben dabei unverändert.
+Statt einen eigenen Divisionsbefehl zu ergänzen, setzt der Compiler
+bestehende Addition, Subtraktion, Vergleich und Sprungbefehle zusammen.
+
+Bei der binären schriftlichen Division wird pro Runde ein Bit aus
+dem Dividenden in den Zwischenrest übernommen. Wenn dieser mindestens
+so groß ist wie der Divisor, subtrahiert der Rechner den Divisor und
+setzt das nächste Quotientenbit. Nach sechzehn Runden steht der
+Quotient fest und der Zwischenrest enthält den Rest.
+
+```mermaid
+flowchart LR
+ A["16-Bit-Dividend"] --> B["Rest verdoppeln und Bit ergänzen"]
+ B --> C["Vergleich mit Divisor"]
+ C --> D["Subtraktion bei Treffer"]
+ D --> E["Quotientenbit"]
+ E -->|"16 Runden"| B
+ E --> F["Quotient und Rest"]
+```
+
+Die Invariante ist wesentlich: Vor einer Runde sind höchstens 15
+Eingabebits verarbeitet, daher passt der Zwischenrest samt neuem
+Bit in ein 16-Bit-Wort. Die ALU des Hack+ muss nicht erweitert
+werden. Vorzeichenlose Vergleiche werden durch Umkehr des obersten
+Bits beider Operanden auf den vorhandenen signed Vergleich abgebildet.
+Die Wortarithmetik ist auch beim Grenzfall -32768 / -1 definiert.
+Ein ausgeführter Nullteiler verwirft das Ergebnis über den vorhandenen
+VM-Fehlerpfad, statt eine falsche Zahl zu liefern.
+
+Der genaue Vertrag steht in [Atlas C 0.5](../Spec/atlas_c_05.md).
+Die Testanwendung [CDIV.c](../Software/sdk/CDIV.c) teilt 100 durch 7
+und gibt Quotient 14 und Rest 2 aus. Das ist eine Softwareerweiterung
+für den PC-Compiler und den vorhandenen nativen Emulator; eine
+physische FPGA-Freigabe ist damit nicht verbunden.

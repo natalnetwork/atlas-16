@@ -934,3 +934,9 @@ private request; 3340 high-water generation; 3341..3342 mount/count;
 3390..3517 four slots. Existing gate scratch 3521..3526 and
 candidate external bank218 unchanged. Common 24,151/24,576 ROM
 words, page3 2,800/8,192; no allocation or hardware privilege claim.
+
+M11c Atlas C compiler-internal ATX2 local allocation: division or
+remainder reserves slots 55..60 (within existing 64-word VM locals
+9344..9407: RAM9399..9404), numeric output retains 61..63.
+Multiply/shift-only programs retain slots 57..60. This is compiler
+scratch, not a new mapped region; hardware and OS memory map unchanged.

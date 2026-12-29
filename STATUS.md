@@ -3148,3 +3148,14 @@ record/lease/cursor/owner revocation and backend fail-stop. Same
 (61.89% fewer) and 50 vs 2 directory sectors incl mount. Existing
 SDK native and headless browser regressions pass unarmed. No public
 SYS entry, real immutable provider, file-data read or FPGA acceptance.
+
+M11c Atlas C 0.5 offline C05 kit verified; signed and unsigned 16-bit
+division/remainder, compound /= and %=, zero-divisor fail-closed.
+221 independently expected success programs and eight fault programs;
+unchanged 157 previous program binaries. 240 real CPU RTL cases,
+20,895,159 retired instructions. Offline Chromium actual SDK32/0.38
+five packaged C examples, separately compiled OWN, transactional
+zero fault and recovery all passed. Original 84 disk files unchanged.
+No changes to ROM, hardware or ABI. C handbook 14 pages, system book
+301 pages, 131 figures. Arrays, functions and shared app/GUI API
+are next C steps; physical M10/1.0 acceptance remains separate.

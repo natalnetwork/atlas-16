@@ -1523,3 +1523,11 @@ validation precede traversal. Matching STEP reads one protected
 then checks readiness again before private result status-last. No
 writes to legacy raw parser output or sector/directory cache and no
 read of file data. See Spec/atlas_dos_snapshot_reader_v1.md.
+
+Atlas C 0.5 division is a host compiler lowering into existing ATX2
+operations, not a hardware divider or new SYS. Both operands are
+fully evaluated before scratch; 16 restoring binary rounds process
+one dividend bit each, with sign restoration afterward. Prior
+remainder <= prior input prefix <= 32767 before each round,
+therefore no 17-bit intermediate. Unsigned order uses xor 0x8000
+then existing signed comparison. See Spec/atlas_c_05.md.

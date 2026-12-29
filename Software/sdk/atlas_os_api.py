@@ -37,6 +37,7 @@ class AtlasProgram:
         self._emit(op,index);self._used_locals.add(index)
     def load(self,index):self._local(index,15)
     def store(self,index):self._local(index,16)
+    def drop(self):self._emit(2)
     def add(self):self._emit(5)
     def sub(self):self._emit(6)
     def bit_and(self):self._emit(7)

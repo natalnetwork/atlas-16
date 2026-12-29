@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas C 0.4: bounded C syntax cross-compiler, not full ANSI C.
+"""Atlas C 0.5: bounded C syntax cross-compiler, not full ANSI C.
 
 Parse source as data with pycparser; no file preprocessor or host
 execution. Emit the common AtlasOS ATX2 instruction stream.
@@ -36,10 +36,12 @@ def compile_source(source,*,graphics=False):
     try:
         tree=CParser().parse('typedef unsigned int uint16_t; typedef int int16_t;\n'+'\n'.join(lines))
     except (ParseError,ValueError,RecursionError) as e:raise DialectError('invalid or unsupported C syntax') from e
-    work=[tree];count=0;arithmetic=False
+    work=[tree];count=0;arithmetic=False;division=False
     while work:
         n=work.pop();count+=1
-        if isinstance(n,(c_ast.BinaryOp,c_ast.Assignment)) and n.op in ('*','<<','>>','*=','<<=','>>='):arithmetic=True
+        if isinstance(n,(c_ast.BinaryOp,c_ast.Assignment)):
+            if n.op in ('*','<<','>>','*=','<<=','>>='):arithmetic=True
+            if n.op in ('/','%','/=','%='):division=True
         if count>4096:raise DialectError('source complexity limit')
         work.extend(child for _,child in n.children())
     if len(tree.ext)!=3 or not isinstance(tree.ext[2],c_ast.FuncDef):
@@ -119,6 +121,44 @@ def compile_source(source,*,graphics=False):
                 p.patch(positive)
             p.load(result)
         p.patch(end)
+    def word_division(op,unsigned):
+        """Fixed 16 rounds, no new VM opcode or system call."""
+        dividend,divisor,remainder,quotient,mask,signs=55,56,57,58,59,60
+        def double(i):p.load(i);p.load(i);p.add();p.store(i)
+        def negate(i):p.push(0);p.load(i);p.sub();p.store(i)
+        p.store(divisor);p.store(dividend)
+        p.load(divisor);zero=p.jump_if_zero();ready=p.jump()
+        p.patch(zero)
+        # Existing VM faults transactionally on stack underflow regardless
+        # of how many outer expression operands remain (at most 64).
+        trap=p.position();p.drop();p.jump(trap);p.patch(ready)
+        if not unsigned:
+            p.push(0);p.store(signs)
+            p.load(dividend);p.push(0x8000);p.bit_and();positive=p.jump_if_zero()
+            negate(dividend);p.push(3);p.store(signs);p.patch(positive)
+            p.load(divisor);p.push(0x8000);p.bit_and();positive=p.jump_if_zero()
+            negate(divisor);p.load(signs);p.push(1);p.xor();p.store(signs);p.patch(positive)
+        p.push(0);p.store(remainder);p.push(0);p.store(quotient)
+        p.push(1);p.store(mask)
+        start=p.position()
+        # Prior remainder <= the consumed input prefix, which is at most
+        # 15 bits before a round. Doubling + next bit cannot overflow.
+        double(remainder);double(quotient)
+        p.load(dividend);p.push(0x8000);p.bit_and();skip_bit=p.jump_if_zero()
+        p.load(remainder);p.push(1);p.add();p.store(remainder);p.patch(skip_bit)
+        double(dividend)
+        # Flip the top bit so the VM signed comparison orders unsigned words.
+        p.load(divisor);p.push(0x8000);p.xor()
+        p.load(remainder);p.push(0x8000);p.xor()
+        p.compare('<=');skip_sub=p.jump_if_zero()
+        p.load(remainder);p.load(divisor);p.sub();p.store(remainder)
+        p.load(quotient);p.push(1);p.add();p.store(quotient);p.patch(skip_sub)
+        double(mask);p.load(mask);done=p.jump_if_zero();p.jump(start);p.patch(done)
+        result=quotient if op=='/' else remainder
+        if not unsigned:
+            p.load(signs);p.push(1 if op=='/' else 2);p.bit_and();positive=p.jump_if_zero()
+            negate(result);p.patch(positive)
+        p.load(result)
     def expr(n,depth=0):
         if depth>64:raise DialectError('expression depth limit')
         if isinstance(n,c_ast.Constant):p.push(value(n))
@@ -129,6 +169,9 @@ def compile_source(source,*,graphics=False):
         elif isinstance(n,c_ast.BinaryOp) and n.op in ('*','<<','>>'):
             expr(n.left,depth+1);expr(n.right,depth+1)
             word_arithmetic(n.op,unsigned_word(n.left,depth+1))
+        elif isinstance(n,c_ast.BinaryOp) and n.op in ('/','%'):
+            expr(n.left,depth+1);expr(n.right,depth+1)
+            word_division(n.op,unsigned_word(n.left,depth+1) or unsigned_word(n.right,depth+1))
         elif isinstance(n,c_ast.BinaryOp) and n.op in ('==','!=','<','<=','>','>='):
             comparison(n,depth);p.push(1);p.bit_and()
         elif isinstance(n,c_ast.BinaryOp) and n.op in ('&&','||'):
@@ -183,11 +226,12 @@ def compile_source(source,*,graphics=False):
             comparison(n)
         else:expr(n)
     def update(n):
-        if isinstance(n,c_ast.Assignment) and n.op in ('=','+=','-=','&=','|=','^=','*=','<<=','>>=') and isinstance(n.lvalue,c_ast.ID) and n.lvalue.name in locals_:
+        if isinstance(n,c_ast.Assignment) and n.op in ('=','+=','-=','&=','|=','^=','*=','<<=','>>=','/=','%=') and isinstance(n.lvalue,c_ast.ID) and n.lvalue.name in locals_:
             slot=locals_[n.lvalue.name]
             if n.op!='=':p.load(slot)
             expr(n.rvalue)
             if n.op in ('*=','<<=','>>='):word_arithmetic(n.op[:-1],n.lvalue.name in unsigned_locals)
+            elif n.op in ('/=','%='):word_division(n.op[:-1],n.lvalue.name in unsigned_locals or unsigned_word(n.rvalue))
             elif n.op!='=':{'+=':p.add,'-=':p.sub,'&=':p.bit_and,'|=':p.bit_or,'^=':p.xor}[n.op]()
             p.store(slot)
         elif isinstance(n,c_ast.UnaryOp) and n.op in ('++','--','p++','p--') and isinstance(n.expr,c_ast.ID) and n.expr.name in locals_:
@@ -220,8 +264,8 @@ def compile_source(source,*,graphics=False):
         if depth>32:raise DialectError('control nesting limit')
         if ended:raise DialectError('no statement after return')
         if isinstance(n,c_ast.Decl):
-            if len(locals_)>=(57 if arithmetic else 64):
-                raise DialectError('local variable limit: arithmetic reserves slots 57..60' if arithmetic else 'local variable limit: 64')
+            if len(locals_)>=(55 if division else 57 if arithmetic else 64):
+                raise DialectError('local variable limit: division reserves slots 55..60' if division else 'local variable limit: arithmetic reserves slots 57..60' if arithmetic else 'local variable limit: 64')
             if (depth or statements or n.name is None or n.name in locals_ or n.name.startswith('_') or n.name.startswith('atlasos_') or
                 n.name=='main' or not n.name.isascii() or n.init is None or n.quals or n.storage or n.funcspec or n.bitsize or n.align or
                 not isinstance(n.type,c_ast.TypeDecl) or n.type.quals or not isinstance(n.type.type,c_ast.IdentifierType) or
