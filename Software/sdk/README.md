@@ -195,3 +195,10 @@ spaces and sign. Invalid format/range or destination overflow
 faults APP_MEMORY (6) transactionally. NUMFIELD.BAS demonstrates
 a native TEXT/GUI numerical input form with Enter/Double button.
 See Spec/atlas_basic_app_conversion_v1.md.
+
+### APP 0.8 — lexical string conditions (SDK 0.29)
+IF/WHILE accept two string variables or literal operands with
+six relations; case-sensitive ASCII ordering, shorter prefix
+first, no implicit conversion or nested string expression.
+MATCH.BAS illustrates an actual dual-mode case-sensitive check.
+The consolidated reference is Spec/atlas_basic_app_08_reference.md.

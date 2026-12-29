@@ -1,0 +1,51 @@
+REM A case-sensitive text command check in both display modes.
+APP BOTH
+DIM S$(12)
+DIM R$(20)
+DIM K
+ON START
+ S$="YES"
+ R$=""
+ENDON
+ON KEY
+ K=EVENTVALUE()
+ IF K=8 THEN
+  IF LEN(S$)>0 THEN
+   S$=LEFT$(S$,LEN(S$)-1)
+  ENDIF
+ ENDIF
+ IF K>=32 THEN
+  IF K<=126 THEN
+   IF LEN(S$)<12 THEN
+    S$=S$+CHR$(K)
+   ENDIF
+  ENDIF
+ ENDIF
+ IF K=10 THEN
+  IF S$="YES" THEN
+   R$="Accepted"
+  ELSE
+   R$="Type YES"
+  ENDIF
+ ENDIF
+ENDON
+ON ACTION
+ IF EVENTVALUE()=1 THEN
+  IF S$="YES" THEN
+   R$="Accepted"
+  ELSE
+   R$="Type YES"
+  ENDIF
+ ENDIF
+ENDON
+DRAW TEXT
+ LABEL 1,1,"Type YES / Enter / F1"
+ TEXTVIEW 1,3,20,3,S$,LEN(S$)
+ LABEL 1,7,R$
+ENDDRAW
+DRAW GUI
+ LABEL 12,8,"Type YES"
+ TEXTVIEW 12,35,180,60,S$,LEN(S$)
+ BUTTON 12,110,110,30,1,"Check"
+ LABEL 12,160,R$
+ENDDRAW

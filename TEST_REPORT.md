@@ -5015,3 +5015,43 @@ No new physical generation, board, timing acceptance or programming.
   ATX. Current 34-page manual, unified full APP grammar and 317-page
   system book (130 diagrams); first 316 page texts identical and
   final diagram/changed manual pages visually checked.
+
+### SDK29 candidate — lexical APP conditions
+- Baseline APP compiler rejected IF A$=B$ THEN. Now both
+  compilers emit identical bytecode for 147 accepted programs
+  and reject five invalid sources; 321 prior programs remain
+  byte-identical to frozen SDK28.
+- 312 native events, 23,429,375 actual instructions, including
+  six relations, zero length/prefix/ASCII/case/doubled quotes,
+  variable and literal operands, WHILE, 1024-character self
+  compare within budget and dual-presentation app.
+  Real CPU RTL 147 images/312 events, 29,442,253 retires incl
+  load/trampoline; opt-in large fixture watchdog only.
+- Actual Chromium on candidate MATCH.BAS: actual native editor,
+  exact ATX export, native TEXT/RGB332 pixel oracle, Enter,
+  Button, F1, positive/negative case-sensitive result,
+  immutable main editor and disk. Full native system RTL PASS:
+  87,106,651 logical checks, 21,854,196 CPU retires, 1,225 bank
+  switches, 832 IRQs, 29 sectors, 740,199 DDR reads / 892,663
+  writes; exact typed ROM SHA, native file-backed lexical input,
+  TEXT/GUI match/mismatch frames, mode roundtrip, closure,
+  directory, monitor and lease revoke.
+- SDK28 exact ROM/disk/HTML reproduced using frozen compiler;
+  SDK29 exact ROM/disk/HTML independently reproduced. Same ROM,
+  APPS29.IMG SHA256
+  9b93a8db4f03dd8a35326954a88398c72668c31fbbe2fdbbd5311f70748ccf51.
+  All 76 previous file resources identical, only MATCH.BAS/ATX
+  added. All 14 SDK12–23 actual browser regressions pass.
+- SDK25/26/27/28 actual browser regressions pass on SDK29, including
+  native string editing, error diagnostics, substring caret and
+  signed number field. Browser-host test 148 frozen SDK24 and
+  152 current Python reference programs, 18 invalid source cases.
+- Fresh DECIDE.BAS typed entirely through the actual native editor
+  and compiled as an APP with a literal lexical condition; the
+  native TEXT frame exactly matches LT, primary source and disk
+  retained after normal close.
+- SDK29 final 291-member archive verified all checksums; extracted
+  CLI MATCH compile 573 instructions byte-identical to packaged
+  ATX. Current 35-page manual and APP 0.8 reference, 318-page
+  technical book (131 diagrams); first 317 page texts identical.
+  New diagram and changed manual pages visually checked.

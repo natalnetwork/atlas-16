@@ -2789,3 +2789,10 @@ real CPU RTL 14,657,917 retires; actual Chromium positive/negative
 calculation and empty input fault PASS. Full native system RTL
 PASS 88,368,662 checks and 22,257,633 CPU retires. No new board
 access or physical programming file.
+
+SDK0.29: APP IF/WHILE lexical string comparison, all
+six relations, actual native MATCH.BAS in TEXT/GUI. 321 legacy
+cases unchanged, 147 new parity cases, 312 native events,
+real CPU RTL 29,442,253 retires; actual Chromium PASS.
+Full native system RTL PASS 87,106,651 checks, 21,854,196
+CPU retires, 1,225 banks, 832 IRQs, 29 sectors. No board access.

@@ -1093,3 +1093,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   declared string, capacity and conversion failures rollback.
 - NUMFIELD.BAS/ATX example with Enter and GUI Double button.
 - Runtime 0.34 and APPS28.IMG; ROM unchanged.
+
+### SDK0.29 — APP string conditions
+- IF/WHILE with two lexical string operands and six relations.
+- MATCH.BAS/ATX actual TEXT/GUI case-sensitive input example.
+- Runtime 0.35, APPS29.IMG; guest ROM unchanged.

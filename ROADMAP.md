@@ -1276,3 +1276,7 @@ numeric conversion or other independent language/OS improvements.
 SDK0.28 adds app numeric-text conversion; next higher-level
 control/data handling or string comparisons to make BASIC apps
 more expressive. Physical M10 acceptance remains separate.
+
+SDK0.29 adds string conditions for input-driven applications.
+Next: general bounded string concatenation / conversion or
+independent OS/network integration steps; board validation separate.

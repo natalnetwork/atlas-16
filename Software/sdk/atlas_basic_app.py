@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC App 0.7 host crosscompiler: source -> existing ATX3 bytecode.
+"""Atlas BASIC App 0.8 host crosscompiler: source -> existing ATX3 bytecode.
 
 No evaluation of source as host code, host I/O or new guest services.
 The separate ATX2 batch compiler is unchanged.
@@ -52,6 +52,7 @@ class AppProgram(AtlasProgram):
         self.div_calls=[]
         self.string_calls=[]
         self.val_calls=[]
+        self.compare_calls=[]
     def _emit(self,op,arg=0):
         if len(self._ins)>=MAX_CODE:raise BasicError("ATX3 instruction limit (1018)")
         super()._emit(op,arg)
@@ -139,6 +140,39 @@ class AppProgram(AtlasProgram):
         ident=len(self.val_calls)+1
         self.push(ident);self.store(63);call=self.jump()
         self.val_calls.append((call,ident,self.position()))
+    def compare_strings(self):
+        # source pointers and lengths are on the stack, return -1/0/1.
+        ident=len(self.compare_calls)+1
+        self.push(ident);self.store(63);call=self.jump()
+        self.compare_calls.append((call,ident,self.position()))
+    def emit_string_compare(self):
+        if not self.compare_calls:return
+        target=self.position()
+        for call,_,_ in self.compare_calls:self.patch(call,target)
+        a,na,b,nb,ca,cb,ret=56,57,58,59,60,61,63
+        for loc in (nb,b,na,a):self.store(loc)
+        loop=self.position()
+        self.load(na);left_end=self.jump_if_zero()
+        self.load(nb);right_end=self.jump_if_zero()
+        self.load(a);self.mload();self.store(ca)
+        self.load(b);self.mload();self.store(cb)
+        self.load(ca);self.load(cb);self.compare("==");diff=self.jump_if_zero()
+        for addr,length in ((a,na),(b,nb)):
+            self.load(addr);self.push(1);self.add();self.store(addr)
+            self.load(length);self.push(1);self.sub();self.store(length)
+        self.jump(loop)
+        self.patch(diff)
+        self.load(ca);self.load(cb);self.compare("<");greater=self.jump_if_zero()
+        less=self.jump()
+        self.patch(left_end);self.load(nb);equal=self.jump_if_zero()
+        self.patch(less);self.push(65535);less_done=self.jump()
+        self.patch(right_end);self.patch(greater);self.push(1);greater_done=self.jump()
+        self.patch(equal);self.push(0)
+        self.patch(less_done);self.patch(greater_done)
+        for _,ident,where in self.compare_calls:
+            self.load(ret);self.push(ident);self.compare("==");skip=self.jump_if_zero()
+            self.jump(where);self.patch(skip)
+        self.fault_memory();self._emit(21)
     def emit_val_parser(self):
         if not self.val_calls:return
         target=self.position()
@@ -255,6 +289,7 @@ class AppProgram(AtlasProgram):
     def finish(self,flags,te,ge,mem,budget):
         self.emit_divider()
         self.emit_val_parser()
+        self.emit_string_compare()
         self.emit_formatter()
         self.emit_string_copier()
         if self._unpatched or any(op in (13,14) and arg>=len(self._ins) for op,arg in self._ins):
@@ -318,6 +353,15 @@ class Line(_Line):
                 elif v in self.arrays:self.address(v,depth);self.p.mload()
                 else:raise BasicError(f"unknown identifier {v}")
             else:raise BasicError("word expression required")
+    def condition(self):
+        if self.peek()[0] in ("string","strname"):
+            self.string(1024)
+            k,op=self.take()
+            mapping={"=":"==","<>":"!=","<":"<","<=":"<=",">":">",">=":">="}
+            if k!="symbol" or op not in mapping:raise BasicError("string comparison relation required")
+            self.string(1024)
+            self.p.compare_strings();self.p.push(0);self.p.compare(mapping[op])
+        else:super().condition()
     def comma(self):self.require("symbol",",")
     def args(self,n):
         for i in range(n):

@@ -67,7 +67,7 @@ def main():
     for i,s in enumerate(bad,len(good)):assert result[i].get("error"),(i,s)
     # All pre-SDK25 programs retain exactly the frozen SDK24 bytecode.
     legacy=ROOT/"Software/simulator/atlas_basic_app_compiler_sdk24.js"
-    prior=[s for s in good if s not in {(ROOT/"Software/sdk/TEXTIN.BAS").read_text(),(ROOT/"Software/sdk/LINEEDIT.BAS").read_text(),(ROOT/"Software/sdk/NUMFIELD.BAS").read_text()}]
+    prior=[s for s in good if s not in {(ROOT/"Software/sdk/TEXTIN.BAS").read_text(),(ROOT/"Software/sdk/LINEEDIT.BAS").read_text(),(ROOT/"Software/sdk/NUMFIELD.BAS").read_text(),(ROOT/"Software/sdk/MATCH.BAS").read_text()}]
     old=json.loads(subprocess.check_output([x.node,"-e",node,str(legacy)],input=json.dumps(prior).encode()))
     for i,s in enumerate(prior):assert old[i].get("hex")==compile_app(s).hex(),(i,s)
     print(f"PASS unchanged frozen SDK24 APP compiler: {len(prior)} byte-identical legacy programs")

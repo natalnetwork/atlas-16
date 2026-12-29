@@ -15016,3 +15016,38 @@ Der vollständige native System-RTL-Test bestand 88.368.662
 logische Prüfungen mit 22.257.633 CPU-Instruktionen, einschließlich
 der numerischen Eingabe und beider Darstellungen. Die echte
 DE10-Nano-Abnahme bleibt separat.
+
+#### Zeichenketten als Bedingungen (SDK 0.29)
+
+Eine APP kann eine Eingabe nun ohne numerische Umwandlung
+als Zeichenkette vergleichen. In IF und WHILE sind sechs
+Relationen zulässig, beispielsweise `IF S$ = "YES" THEN`.
+Der Vergleich ist case-sensitiv nach ASCII. Die gemeinsame
+Vergleichsroutine erhält zwei Zeiger und Längen, liest nur
+die gültigen Zeichenbereiche und liefert -1, 0 oder 1.
+Bei gleichen Präfixen entscheidet die kürzere Länge.
+
+```mermaid
+flowchart TD
+    A["Zwei Quellspannen"] --> B["Praefix vergleichen"]
+    B --> C{"Ungleich?"}
+    C -->|Ja| D["ASCII-Ordnung -1 oder +1"]
+    C -->|Nein| E["Laengenordnung -1 / 0 / +1"]
+    D --> F["Relation zu Null"]
+    E --> F
+    F --> G["IF / WHILE"]
+```
+
+MATCH.BAS stellt dieselbe Texteingabe und Ergebnisanzeige
+in TEXT und GUI dar. YES ergibt Accepted, YEs ergibt
+Type YES. Die eigentliche Vergleichsroutine entsteht als
+ATX3-Bytecode im Gast; der Compiler führt keine Eingabe
+auf dem PC aus. Der native ROM-Renderer bleibt unverändert.
+
+147 neue gültige Quellprogramme, fünf ungültige Fälle,
+312 native Ereignisse (29.442.253 CPU-RTL-Instruktionen)
+und 321 frühere byteidentische Programme wurden geprüft,
+einschließlich eines Vergleichs über 1024 Zeichen.
+Der vollständige native System-RTL-Test bestand 87.106.651
+logische Prüfungen mit 21.854.196 CPU-Instruktionen und
+exakten TEXT-/GUI-Frames. Die physische Abnahme bleibt separat.

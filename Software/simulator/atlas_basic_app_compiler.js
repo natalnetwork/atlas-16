@@ -36,7 +36,7 @@ function validName(t){
     return n;
 }
 class Program{
-    constructor(){this.ins=[];this.unpatched=new Set();this.calls=[];this.divCalls=[];this.stringCalls=[];this.valCalls=[];}
+    constructor(){this.ins=[];this.unpatched=new Set();this.calls=[];this.divCalls=[];this.stringCalls=[];this.valCalls=[];this.compareCalls=[];}
     emit(op,arg=0){if(this.ins.length>=MAX_CODE)fail("ATX3 instruction limit (1018)");this.ins.push([op,arg]);}
     push(v){if(!Number.isInteger(v)||v<0||v>65535)fail("16-bit word required");this.emit(1,v);}
     load(n){if(!Number.isInteger(n)||n<0||n>=64)fail("local variable limit");this.emit(15,n);}
@@ -136,6 +136,42 @@ class Program{
         const id=this.valCalls.length+1;
         this.push(id);this.store(63);const call=this.jump();
         this.valCalls.push([call,id,this.position()]);
+    }
+    compareStrings(){
+        const id=this.compareCalls.length+1;
+        this.push(id);this.store(63);const call=this.jump();
+        this.compareCalls.push([call,id,this.position()]);
+    }
+    emitStringCompare(){
+        if(!this.compareCalls.length)return;
+        const target=this.position();
+        for(const [call] of this.compareCalls)this.patch(call,target);
+        const [a,na,b,nb,ca,cb,ret]=[56,57,58,59,60,61,63];
+        for(const loc of [nb,b,na,a])this.store(loc);
+        const loop=this.position();
+        this.load(na);const leftEnd=this.jz();
+        this.load(nb);const rightEnd=this.jz();
+        this.load(a);this.mload();this.store(ca);
+        this.load(b);this.mload();this.store(cb);
+        this.load(ca);this.load(cb);this.compare("==");const diff=this.jz();
+        for(const [addr,length] of [[a,na],[b,nb]]){
+            this.load(addr);this.push(1);this.add();this.store(addr);
+            this.load(length);this.push(1);this.sub();this.store(length);
+        }
+        this.jump(loop);
+        this.patch(diff);
+        this.load(ca);this.load(cb);this.compare("<");const greater=this.jz();
+        const less=this.jump();
+        this.patch(leftEnd);this.load(nb);const equal=this.jz();
+        this.patch(less);this.push(65535);const lessDone=this.jump();
+        this.patch(rightEnd);this.patch(greater);this.push(1);const greaterDone=this.jump();
+        this.patch(equal);this.push(0);
+        this.patch(lessDone);this.patch(greaterDone);
+        for(const [,id,where] of this.compareCalls){
+            this.load(ret);this.push(id);this.compare("==");const skip=this.jz();
+            this.jump(where);this.patch(skip);
+        }
+        this.faultMemory();this.emit(21);
     }
     emitValParser(){
         if(!this.valCalls.length)return;
@@ -246,7 +282,7 @@ class Program{
         this.faultMemory();this.emit(21);
     }
     finish(flags,te,ge,mem,budget){
-        this.emitDivider();this.emitValParser();this.emitFormatter();this.emitStringCopier();
+        this.emitDivider();this.emitValParser();this.emitStringCompare();this.emitFormatter();this.emitStringCopier();
         if(this.unpatched.size||this.ins.some(([op,arg])=>(op===13||op===14)&&arg>=this.ins.length))fail("invalid branch fixup");
         if(this.ins.length<1||this.ins.length>MAX_CODE||mem<1||mem>MAX_MEMORY)fail("ATX3 capacity");
         const data=new Uint8Array(24+4*this.ins.length),v=new DataView(data.buffer);
@@ -300,7 +336,17 @@ class Line{
             }else fail("word expression required");
         }
     }
-    condition(){this.expression();const [k,v]=this.peek(),map={"=":"==","<>":"!=","<":"<","<=":"<=",">":">",">=":">="};if(k==="symbol"&&own(map,v)){this.take();this.expression();this.p.compare(map[v]);}}
+    condition(){
+        const map={"=":"==","<>":"!=","<":"<","<=":"<=",">":">",">=":">="};
+        if(["string","strname"].includes(this.peek()[0])){
+            this.string(1024);const [k,v]=this.take();
+            if(k!=="symbol"||!own(map,v))fail("string comparison relation required");
+            this.string(1024);this.p.compareStrings();this.p.push(0);this.p.compare(map[v]);
+        }else{
+            this.expression();const [k,v]=this.peek();
+            if(k==="symbol"&&own(map,v)){this.take();this.expression();this.p.compare(map[v]);}
+        }
+    }
     comma(){this.require("symbol",",");}
     args(n){for(let i=0;i<n;i++){if(i)this.comma();this.expression();}}
     stringVariable(token){

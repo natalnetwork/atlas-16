@@ -1032,3 +1032,7 @@ compiler. Physical M10 acceptance remains separate.
 SDK0.28 APP integer conversion does not support decimals,
 exponents, general string expressions or native source compiler.
 Source/VM error distinctions and physical M10 remain explicit.
+
+SDK0.29 string conditions do not include locale-aware sorting,
+implicit conversion, general expression comparison or native
+APP source compiler. No change to physical release prerequisites.

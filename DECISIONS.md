@@ -947,3 +947,7 @@ SDK0.28 APP VAL validates complete signed decimals, optional
 outer spaces and sign; invalid syntax/range maps to APP_MEMORY
 rather than silently converting to zero. STR$ is canonical signed
 format; ordinary arithmetic remains modulo 65536.
+
+SDK0.29 conditions compare ASCII case-sensitively, with shorter
+equal prefixes before longer ones, not locale sorting or implicit
+numeric conversion. General string expressions remain separate.

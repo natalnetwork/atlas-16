@@ -789,3 +789,7 @@ the existing shared copier. LINEEDIT uses normal app-local strings.
 SDK0.28 uses existing APP formatter character words 0..5 and
 reserved locals 56..63. No new memory/register allocation. Values
 are signed 16-bit words and bytecode budget remains unchanged.
+
+SDK0.29 allocates no new native RAM or services. String comparator
+uses existing shared APP scratch locals 56–63 and checks
+span lengths before reading compiler-owned characters.
