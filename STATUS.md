@@ -2739,3 +2739,12 @@ top 34651525 checks/10760967 retires, no switch overhead.
 ## SDK 0.24 – Offline-BASIC-APP-Vorschau
 
 Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using identical Python-compiler semantics. TEXT/GUI/BOTH previews boot a separate actual Hack+ guest, with native ROM widgets and isolated AtlasFS; explicit ATX/IMG export never overwrites existing data. APP mode and guest batch BASIC remain distinct. SDK23 ROM and memory map unchanged. No native compiler or new physical FPGA programming file; full physical board acceptance and Quartus/HPS integration remain open. See [spec](Spec/atlas_basic_browser_app_preview_v1.md).
+
+M10-ROMBANK8: separate opt-in source-only `atlas_overlay_hps`
+Qsys derivative, direct relative 0x40000/256-byte ATB1 ingress,
+default profiles unchanged. Source Tcl/RTL contract and 53 negative
+synthetic generated-review cases passed, actual earlier R2
+Standard HDL checked for 36 AXI wires/reset ancestry. Portable
+source-only reviewer ZIP passes deterministic package checks.
+Both exact CDC ratios rerun, 14,460,189 logical checks passed.
+New generated Qsys/fit/physical access remains unverified.

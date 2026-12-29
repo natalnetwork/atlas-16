@@ -15,8 +15,8 @@ def check_port(interface,expected,clock,reset):
     ps=interface.findall('port');actual={p.findtext('role'):(p.findtext('direction'),int(p.findtext('width'))) for p in ps}
     require(len(ps)==len(actual) and actual==expected,'wrong native Avalon port roles/directions/widths')
 
-def review(metadata:Path,hdl:Path,native_pointer=False):
-    outcome=verify_mailbox(metadata,hdl,module_name=MODULE,native_pointer=native_pointer)
+def review(metadata:Path,hdl:Path,native_pointer=False,module_name=MODULE):
+    outcome=verify_mailbox(metadata,hdl,module_name=module_name,native_pointer=native_pointer)
     root=ET.parse(metadata).getroot()
     require(not any(m.get('kind')=='altera_jtag_avalon_master' for m in root.findall('.//module')),'raw JTAG master still generated')
     guard=root.findall('.//module[@name="ddr_guard"]');require(len(guard)==1 and guard[0].get('kind')=='atlas_hps_ddr_guard','missing guarded master')
@@ -39,7 +39,7 @@ def review(metadata:Path,hdl:Path,native_pointer=False):
         links=[c for c in cs if c.get('end')==end];require(len(links)==1 and links[0].get('start')==start,f'wrong/missing clock or reset {end}')
     source_for('ddr_guard.clock_sink','clk_0.clk');source_for('hps_0_bridges.f2h_sdram0_clock','clk_0.clk');source_for('ddr_guard.reset_sink','hps_0_bridges.h2f_reset')
     source=re.sub(r'/\*.*?\*/|//[^\n]*','',hdl.read_text(),flags=re.S)
-    top=re.search(r'\bmodule\s+'+MODULE+r'\s*\((.*?)\)\s*;',source,re.S);require(top is not None,'generated top header missing')
+    top=re.search(r'\bmodule\s+'+re.escape(module_name)+r'\s*\((.*?)\)\s*;',source,re.S);require(top is not None,'generated top header missing')
     ports={}
     for d,hi,lo,n in re.findall(r'\b(input|output|inout)\s+(?:(?:wire|logic|reg)\s+)?(?:\[\s*(\d+)\s*:\s*(\d+)\s*\]\s*)?([A-Za-z_]\w*)',top[1]):
         require(n not in ports,f'duplicate top port {n}');ports[n]=(d,abs(int(hi)-int(lo))+1 if hi else 1)

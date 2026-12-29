@@ -758,3 +758,14 @@ CHR$ uses existing staging and arena, no new permanent guest RAM.
 ## SDK 0.24 – Offline-BASIC-APP-Vorschau
 
 Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using identical Python-compiler semantics. TEXT/GUI/BOTH previews boot a separate actual Hack+ guest, with native ROM widgets and isolated AtlasFS; explicit ATX/IMG export never overwrites existing data. APP mode and guest batch BASIC remain distinct. SDK23 ROM and memory map unchanged. No native compiler or new physical FPGA programming file; full physical board acceptance and Quartus/HPS integration remain open. See [spec](Spec/atlas_basic_browser_app_preview_v1.md).
+
+## M10-ROMBANK8 source-only address proposal
+
+Relative LW offset 0x40000, 256 bytes / 64 32-bit words for the
+separate `atlas_overlay_hps` ATB1 ingress. The source proposal
+sits outside the checked-in Stage A bridge range. It is not a
+canonical guest address or a physical MMIO mapping; all default
+profiles and previous pointer mailbox addresses are unchanged.
+The generated reviewer checks four expected LW/ARM maps,
+absence of aliases through any other master, and the actual
+word-address port. No host MMIO operation is authorized.

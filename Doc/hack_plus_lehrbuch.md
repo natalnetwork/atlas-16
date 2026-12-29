@@ -14640,3 +14640,142 @@ Die Darstellung wird erst nach dem tatsächlichen nativen Renderabschluss gezeig
 148 Quellprogramme wurden bytegenau mit dem Python-Compiler verglichen; 18 ungültige Quellen wurden abgelehnt. Im Browser wurden TEXT- und GUI-Ausgabe des tatsächlichen Gastes unabhängig verglichen. Editor und Originalabbild blieben unverändert. Der Offline-Crosscompiler ist ausdrücklich kein nativer Compiler. Gegenüber SDK 0.23 wurde kein ROM-Wort verändert; physisches Timing, CDC-Integration und Board-Abnahme bleiben noch offen.
 
 Übung: Öffne COUNTER.BAS, ändere die Beschriftung sowie den Startwert und teste zunächst TEXT. Drücke F1, löse im Fenster ein Button-Ereignis aus und kehre zu TEXT zurück. Vergleiche COUNT in beiden Darstellungen. Prüfe, dass der Editor beim Schließen der Vorschau noch die Quelle enthält. Untersuche anschließend die Aufgabe des APP-Profils mit GUIHELLO.BAS, ARITH.BAS und dem fehlerhaften APPBAD.BAS.
+
+#### Vom relativen Registerbus zu Platform Designer (M10-ROMBANK8)
+
+Der logische ATB1-Loader besitzt 64 Registerwörter zu je 32 Bit.
+Die Zahl eines Registers bezeichnet ein **Wort**, nicht die physische
+Adresse des ARM-Prozessors. Die Übersetzung zwischen Byteadresse
+und Wortindex gehört zur Bus-Infrastruktur. Ein falsch deklarierter
+Adressport könnte beispielsweise Register 16 mit Register 4
+verwechseln, obwohl beide Schaltungen für sich korrekt arbeiten.
+
+Im früheren Stage-A-System belegt die vorhandene Avalon-Bridge
+einen relativen Bereich von 256 KiB. Für das getrennte, noch nicht
+generierte Qsys-Quellprofil wird ein neues 256-Byte-Fenster unmittelbar
+hinter dieser Bridge vorgeschlagen. Sein relativer Offset ist
+0x40000. Es liegt bewusst nicht hinter der bisherigen gepipelineten
+Bridge, die eine zusätzliche Pufferstufe in den Ablauf einführen
+würde. Dies ist keine Freigabe einer physischen MMIO-Adresse.
+
+```mermaid
+flowchart TD
+    A["ARM / HPS LW AXI Master"] --> B["Vendor-Interconnect (noch zu generieren)"]
+    B --> C["Bestehende Bridge: Pointer-Mailbox / PIO"]
+    B --> D["Separater ATB1-Offset 0x40000, 256 Byte"]
+    D --> E["Avalon-Slave: 6 Wortadressbits / 32 Datenbits"]
+    E --> F["CDC: 44-Bit-Anfrage / 32-Bit-Antwort"]
+    F --> G["ATB1 im Atlas-Takt"]
+    G --> H["ATO1: Hash, Retire und ROM-Freigabe"]
+    I["Separater Supervisor: frische Lease"] --> F
+    J["Externer Reset und HPS-Reset"] --> F
+```
+
+Die Schnittstellenbeschreibung des eigenen Platform-Designer-
+Bausteins steht in
+`Hardware/hps_extended/atlas_overlay_register_cdc_hw.tcl`.
+Sie beschreibt nicht den Algorithmus des CDC, sondern die Ports,
+Breiten, Rollen, Takt- und Resetzuordnung für die automatische
+Verdrahtung. Die tatsächliche SystemVerilog-Implementierung stammt
+aus `atlas_overlay_register_cdc.sv`.
+
+```tcl
+add_interface slave avalon end
+set_interface_property slave associatedClock clock_sink
+set_interface_property slave associatedReset reset_sink
+set_interface_property slave addressUnits WORDS
+set_interface_property slave readLatency 0
+set_interface_property slave maximumPendingReadTransactions 0
+add_interface_port slave h_avs_address address Input 6
+add_interface_port slave h_avs_waitrequest waitrequest Output 1
+```
+
+Bei einer Avalon-MM-Übertragung mit dynamischem waitrequest
+bleiben die Anfragesignale bis zur bestätigten Taktflanke stabil.
+Bei diesem nicht gepipelineten Slave liegt das gelesene Wort
+an der Bestätigungsflanke vor, nicht in einem nachfolgenden
+readdatavalid-Zyklus. Im AXI-Netz sind die Kanäle anders aufgeteilt;
+die von Platform Designer erzeugte Anpassung muss deshalb
+anhand des wirklichen Interconnects und der Transfers geprüft
+werden. Ein korrektes Tcl allein ist dafür kein Nachweis.
+Siehe [Avalon Interface Specifications, Abschnitt 3](https://cdrdv2-public.intel.com/667068/mnl_avalon_spec-683091-667068.pdf).
+
+Der Reset des neuen Bausteins verbindet zwei verschiedene
+Quellen: den externen Reset und den HPS-Reset. Die Freigabe
+synchronisiert die CDC-Schaltung in beiden Taktgebieten getrennt.
+Ein Reset ist aber noch kein Nachweis, dass eine fremde
+Bus-Transaktion nicht mehr zugestellt werden kann. Die äußere
+vertraute Instanz muss einen neuen Lease-Lebenszyklus freigeben;
+ein Wert, den die Software über den Registerbus schreibt,
+darf diese Berechtigung nicht herstellen. Die Standard-
+[Platform-Designer-Dokumentation über Reset-Polarität und Synchronisation](https://docs.altera.com/r/docs/683364/18.1/quartus-prime-standard-edition-user-guide-platform-designer/reset-polarity-and-synchronization-in-platform-designer)
+erläutert die Zusammenführung mehrerer Resetquellen.
+
+```mermaid
+flowchart LR
+    A["Externer Reset aktiv"] --> C["Resetcontroller: OR"]
+    B["HPS Reset aktiv"] --> C
+    C --> D["Host-Resetfreigabe"]
+    C --> E["Device-Resetfreigabe"]
+    D --> F["Host muss Idle beobachten"]
+    E --> G["Device muss Lease low sehen"]
+    F --> H["Frischer getrennter Grant"]
+    G --> H
+```
+
+#### Übung: Wortindex, generierte Schaltung und Abnahme
+
+Rechne auf Papier aus, welchem relativen Byte-Offset das
+Registerwort 35 entspricht: 0x40000 + 4 · 35 = 0x4008C.
+Dies ist nur eine relative Adressrechnung, kein
+Befehl für einen Zugriff auf die DE10-Nano-Hardware.
+Verfolge den Index weiter bis zum sechs Bit breiten
+Avalon-Adressport und den vier Byte-Enables. Warum
+darf man bei einem 32-Bit-Befehl nicht einfach vier
+unabhängige Byte-Schreibzugriffe als gleichwertig annehmen?
+
+Der neue Quellprofil-Generator `Tools/prepare_overlay_qsys.py`
+erhält das bestehende HPS- und DDR-Profil unverändert.
+`Tools/review_overlay_qsys_files.py` kontrolliert bei Vorliegen
+tatsächlicher generierter Dateien unter anderem die Adressräume
+beider ARM-Kerne, die Abwesenheit eines Alias über die alte
+Bridge, die relativen Portbreiten, die benannten AXI- und
+Avalon-Verbindungen, den Resetcontroller und die exakten
+mitkopierten RTL-Quellen. Der Prüfer ist bewusst streng:
+unbekannte oder mehrdeutige Generierung wird nicht freigegeben.
+Die 53 negativen synthetischen Testfälle dienen als Nachweis
+des Prüfprogramms, nicht als Ersatz für echte Quartus-Ausgaben. Die tatsächlichen älteren R2-Generierungsdateien
+wurden erneut gelesen: 36 AXI-Signale und der Resetcontroller
+entsprechen der dort verwendeten Standard-25.1-Namenskonvention.
+Beispielsweise heißt der HPS-Port h2f_lw_AWADDR, während der
+Interconnect seinen eigenen, längeren Portnamen benutzt. Diese
+ältere Datei enthält noch keinen ATB1-Endpunkt. Die ältere QIP-Datei führt
+127 Pfade auf, davon 114 verschiedene: die HPS-Sequencer-
+Vorquellen sind jeweils als HPS_ISW_FILE und MISC_FILE enthalten.
+Genau diese beobachtete Doppelzuordnung ist zulässig; die
+Atlas-RTL-Quellen müssen dagegen eindeutig aufgeführt sein.
+
+Die unveränderte CDC-Implementierung hat erneut 14.460.189
+logische RTL-Prüfungen mit zwei unabhängigen Taktverhältnissen
+bestanden. Das erzeugte Qsys-Paket ist ausschließlich Quelltext.
+Eine echte Generierung, vollständige AXI-Übertragungsprüfung,
+physische Reset- und Drain-Evidenz, die separate Boardbindung,
+TimeQuest-Timing sowie der Test auf DE10-Nano sind weiterhin
+offen. Es existiert keine neue SOF- oder RBF-Datei.
+
+Die physische Timing-Prüfung hat andere Endpunkte als die
+Funktionssimulation. In `atlas_ne2000_cdc_mailbox.sv` sind
+`h_launch[43:0]` und `d_capture[43:0]` das Anfragebündel,
+`d_launch[31:0]` und `h_capture[31:0]` das Antwortbündel.
+Die Toggles durchlaufen `request_sync` beziehungsweise
+`response_sync`; der Empfang übernimmt das stabil gehaltene
+Bündel erst nach der synchronisierten Ereignisanzeige. Auch
+die lokalen Resetfreigabeketten und die Rückmeldung
+Host-Armed/Fault sind getrennt zu prüfen. Aus den tatsächlich
+gefitteten Registern und Taktperioden sind später die zulässigen
+Datenpfadverzögerungen und die Bündel-Spreizung abzuleiten.
+Ein pauschaler False-Path über beide Takte würde die gerade
+benötigte Bündelprüfung verdecken. Solange die wirklichen
+TimeQuest-Endpunkte und Reserven nicht vorliegen, darf aus
+den Simulations-Taktverhältnissen keine physische
+Taktfreigabe abgeleitet werden.

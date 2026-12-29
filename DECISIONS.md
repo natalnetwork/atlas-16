@@ -915,3 +915,13 @@ and same page1 continuation. CHR$ restricted to printable ASCII
 ## SDK 0.24 – Offline-BASIC-APP-Vorschau
 
 Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using identical Python-compiler semantics. TEXT/GUI/BOTH previews boot a separate actual Hack+ guest, with native ROM widgets and isolated AtlasFS; explicit ATX/IMG export never overwrites existing data. APP mode and guest batch BASIC remain distinct. SDK23 ROM and memory map unchanged. No native compiler or new physical FPGA programming file; full physical board acceptance and Quartus/HPS integration remain open. See [spec](Spec/atlas_basic_browser_app_preview_v1.md).
+
+## M10-ROMBANK8 — avoid another pipelined bridge
+
+Choose a separate LW slave immediately outside the earlier
+`mm_bridge_0` range, instead of reusing its pipelined command
+path. This leaves existing peripherals unchanged and avoids an
+unnecessary buffer before ATB1. Vendor-generated conversion
+can still contain buffering; actual complete-transfer semantics
+must be tested. Retain the distinct external trusted device-clock
+lease and fail closed on missing source/generated evidence.

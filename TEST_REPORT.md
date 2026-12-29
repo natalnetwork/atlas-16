@@ -4793,3 +4793,55 @@ transport/GUI integration, Quartus fit and timing remain open.
   original directory, monitor fixups and typed lease revoke passed.
   Verilator 5.032; 650 ms simulated time. No physical board
   qualification or new SOF/RBF.
+
+## M10-ROMBANK8 — source-only Platform Designer route
+
+- Fresh restored SDK24 exact ROM pin
+  bcb5dc82668a315e0da12729890cf588818208ca95341cbfbbe9bee3e1954caa
+  and APPS24
+  68f810b7cb131cab857d4b607464e7bf33eb6463f69852767148c9b6f444bf05;
+  regenerated release HTML and image byte-identical to SDK24 ZIP.
+- The separate native pointer/DDR source preserves existing
+  HPS configuration, old pipelined bridge, protected DDR and mailbox,
+  and adds a direct LW relative 256-byte candidate outside the
+  earlier bridge extent. All 24 CDC port roles/directions/widths
+  audited against actual RTL; local Tcl parser stubs parsed the
+  source. No Qsys vendor generation performed.
+- Independent synthetic generated-output review: PASS good case
+  including omitted default-zero waitrequestAllowance and 53 rejected
+  defects: map/alias/units/port/clock/reset/source/QIP/HDL bindings.
+  Actual earlier user-supplied R2 generated Standard 25.1 files
+  separately verified read-only by the existing DDR reviewer and
+  the new HPS wiring parser (36 native AXI nets and agent reset
+  controller); this is old ABI1.0 generation, not new ATB1 evidence.
+  Actual R2 uses uppercase HPS LW role names and h2f_rst_n; new
+  fixture reflects observed style. No external files published.
+- Prior HPS DDR/pointer source tests, generated extended/DDR
+  metadata reviews (10 + 16 fixtures), pointer exact source/QIP
+  review, DDR fit report (19), full (6), wide (9), native pointer
+  (28) synthetic report tests remain green. Default full/wide/native
+  QSF inventories unchanged; old logical top lint runs with its
+  pre-existing width/comb warnings, no errors.
+- Existing unchanged CDC standalone lint and exact two unrelated
+  clock ratios re-run: 7,238,286 + 7,221,903 = 14,460,189 checks;
+  131,079 replies per ratio; exact typed images, stage/readback,
+  reset/session/held-access semantics and revoke; no physical proof.
+- Deterministic portable source-only package: 37 members,
+  SHA256 d135e7126cae31e666870650fb39aab48484680e1e82c43ad61de35cb7551d58.
+  Extracted hashes checked, extracted reviewer rejects missing
+  generated output, accepts synthetic expected schema, no overwrite.
+  No SOF/RBF, no physical mapping or hardware permission.
+- Actual prior R2 QIP review additionally passed 127 references,
+  114 unique: the 13 vendor HPS sequencer pre-source pairs are
+  intentional HPS_ISW_FILE and MISC_FILE references. A first
+  all-duplicate prohibition was RED on this observed convention;
+  corrected to permit only that bounded pair for vendor .pre.c,
+  .pre.h, .pre.xml paths, still rejecting duplicate custom RTL
+  and a third vendor reference. The portable package was rebuilt
+  from the corrected verified source.
+- Technical book regenerated from checked source: 313 pages,
+  126 embedded diagrams, 335 bookmarks and 549 links; first
+  309 prior pages text-identical and page 310 prior lines retained
+  before the appended section. All four affected pages visually
+  inspected; zero diagram rendering errors. Private preface
+  approval unchanged.
