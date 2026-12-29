@@ -1433,3 +1433,12 @@ bytecode/ROM rather than new hardware, and keep native compiler
 distinct from the PC crosscompiler. Continue 1.0 physical
 integration/acceptance preparation in alternating cycles.
 Next hardware step still M6n2d15c combined timing preflight.
+
+M6n2d15c combined timing preflight complete as mock-verified
+candidate. Next hardware M6n2d15d: bind trusted local lifetime/
+peer provisioning and typed host service into actual authorized
+three-lane NIC path with offline end-to-end validation; work toward
+the source-only Platform Designer integration and physically verified
+clock endpoints. No board QSF inclusion until reviewed; no invented
+MMIO addresses or physical signoff. Next independent language cycle:
+M11b integer arithmetic in the existing bounded C compiler.

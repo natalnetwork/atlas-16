@@ -1459,3 +1459,13 @@ with per-loop break/continue fixups. Literal text expands to
 PUSH/SYS4, no pointer/string storage or OS change. Actual guest
 interpreter remains native Hack assembly. ATX3 GUI API and
 native C compilation are separate subsequent milestones.
+
+M6n2d15c timing review candidate for the authorized composition
+combines core and grant endpoint plans without emitting during
+selection. Exact identity/clock/width and all first/second
+synchronizer plus reset release stages validated in one aggregate.
+Only known grant echo capture-as-launch and eight specific reset
+release peer-up launch identities may overlap cross-role sets.
+28 scalar first cuts and nine full receive-clock budgets; no cut
+through data banks, second stages or reset. Candidate source only,
+actual TimeQuest endpoint mapping and physical fit still required.

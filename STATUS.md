@@ -3036,3 +3036,13 @@ disk unchanged plus six C resources; three programs plus a custom
 C program compiled/copied using extracted CLI tools actually ran
 through the browser guest. Separate C beginner PDF 10 pages.
 No full C89, pointers, native compiler, ATX3 C app or FPGA release.
+
+M6n2d15c combined authorized network timing candidate complete
+as source-only review script. Both child endpoint plans resolve
+before any exception. 28 single-register first-stage cuts,
+nine full banks/2391 bits with receiver-clock budgets, 20 reset
+release chains validated but not cut. Exact permitted role overlaps
+audited; 97 Tcl mock fixtures (89 rejected) incl. 19 new negative
+cases with zero attempted exception calls. Actual predecessor
+NIC RTL/synthesis rerun identical. README explicitly separates
+SDK32, C03 and physical M10. No vendor fit/timing or live route.

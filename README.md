@@ -5,7 +5,46 @@ native operating system and an educational, gate-to-system development
 path. The Classic CPU profile preserves the original Hack architecture;
 Hack+ adds memory banking, graphics, sound, interrupts and peripherals.
 
-## Start here
+## Start here — choose the correct development profile
+
+These are separate workflows. The PC emulator is **not** a programming
+file for a DE10-Nano. The latest runnable development archives have
+been delivered separately; the checked-in source and documentation
+are linked below. Do not confuse the historical 0.5.1 runtime with the
+current SDK 0.32 runtime 0.38.
+
+| What to try | Current entry point | First action |
+|---|---|---|
+| BASIC and AtlasOS desktop (PC) | SDK 0.32, Runtime 0.38 | Extract the SDK archive, open `Atlas16-Desktop-Runtime-0.38.html`, click Start. APPS32.IMG and ATLAS.FNT load automatically; no manual MOUNT. |
+| Atlas C console programs (PC) | Atlas C 0.3 (M11a) kit, same Runtime 0.38 | Extract the kit, open Runtime 0.38, choose `C03.IMG`, click Start and enter `RUN CHELLO.ATX`. |
+| FPGA 1.0 acceptance | Separate M10 Qsys source-review kit | Review/generate Platform Designer sources and then qualify synthesis, fitter and actual TimeQuest; physical combined board tests remain pending. No emulator ZIP can be flashed. |
+
+**First BASIC program:** at the console enter `NEW WELT.BAS`, type:
+
+```basic
+PRINT "Hello World"
+EXIT 0
+```
+
+Click **BASIC testen**; expected output is Hello World and BASIC OK 0.
+For the desktop enter `DESKTOP`; the Editor, Writer, Calc and Terminal
+launchers are functional in the current emulator. Exporting/saving an
+edited IMG is a separate exercise. See the
+[SDK 0.32 acceptance checklist](Doc/Atlas16-Emulator-Testcheckliste-SDK32.md).
+
+**First Atlas C program:** the precompiled CHELLO.ATX prints
+Hello Atlas16! and returns 0. The C 0.3 host crosscompiler produces
+ATX2 executable files using the existing console services SYS1–4, not
+a new ROM or a full ANSI C compiler. A custom program can be compiled
+on the PC and copied into a fresh AtlasFS image. Follow the
+[C textbook](Doc/AtlasC-Handbuch.pdf) and [language specification](Spec/atlas_c_03.md).
+
+**Hardware:** see the [separate release gates](Doc/Atlas16-Release-Gates-SDK32.md)
+before any board operation. Source-review kit generation is not a
+successful board fit, and a logical simulation is not physical timing
+acceptance.
+
+## Books and source reference
 
 - [System textbook (illustrated PDF, German)](Doc/Atlas16-Lehrbuch.pdf)
 - [Atlas BASIC – beginner textbook, language and system reference (German PDF)](Doc/AtlasBASIC-Handbuch.pdf) · [tested example source files](Doc/basic_examples)
@@ -14,9 +53,9 @@ Hack+ adds memory banking, graphics, sound, interrupts and peripherals.
 - [Architecture](ARCHITECTURE.md) · [Memory and register map](MEMORY_MAP.md)
 - [AtlasOS ROM and commands](Software/os/README.md)
 - [BASIC, AtlasPython and Atlas C host SDK](Software/sdk/README.md)
-- [Offline text-mode Runtime 0.5.1](Software/simulator/Atlas-16-OS-Runtime-0.5.1.html)
-  (download HTML and open locally; functional simulation, not real FPGA timing)
-- [Desktop reference and experimental native demo](Spec/atlas_desktop_demo_01.md)
+- [Historical text-mode Runtime 0.5.1](Software/simulator/Atlas-16-OS-Runtime-0.5.1.html)
+  (older functional simulation; not the SDK 0.32 entry point)
+- [Historical desktop reference and experimental native demo](Spec/atlas_desktop_demo_01.md)
 
 ## Development snapshot
 
@@ -30,11 +69,10 @@ masks have real core/DDR oracle tests.
 
 ![AtlasOS desktop reference at 1280×720](Doc/figures/atlas-desktop-reference-720p.png)
 
-The image is a calculated reference to the new native desktop draw
-program. The optional desktop shell profile supports DESKTOP/Esc in the
-assembled instruction oracle; full desktop RTL verification and
-physical board timing are separate acceptance gates. Menus and icons
-are display-only in this initial milestone.
+The image is a historical calculated reference to the early native desktop
+draw program, not a screenshot of the current SDK. Runtime 0.38 supports
+actual desktop launchers; complete physical board timing and acceptance
+are separate gates.
 
 See the test report for exact results and blockers. No release of a
 physical programming image is implied by a simulation pass. The

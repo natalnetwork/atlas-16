@@ -89,3 +89,31 @@ proc atlas_ne2000_cdc_constraints {prefix host_clock nic_clock} {
     }
     puts "NE2000 CDC candidate: 6 control paths, 183+186 data paths; host $hp ns, NIC $np ns"
 }
+
+# Collections are TimeQuest handles, not assumed Tcl lists. Inspect
+# names through the vendor's collection iterator for a cross-plan audit.
+proc atlas_ne2000_collection_names {selected} {
+    set names {}
+    foreach_in_collection reg $selected {
+        lappend names [get_register_info -name $reg]
+    }
+    return $names
+}
+proc atlas_ne2000_emit_candidate {controls bundles} {
+    # Preflight availability of every required command, too. A vendor
+    # failure *during* application invalidates that STA session; no
+    # rollback/physical acceptance is claimed here.
+    foreach name {set_false_path set_max_delay set_min_delay set_max_skew} {
+        if {![llength [info commands $name]]} {error "NE2000 timing command unavailable: $name"}
+    }
+    foreach pair $controls {
+        lassign $pair from to
+        set_false_path -from $from -to $to
+    }
+    foreach bundle $bundles {
+        lassign $bundle from to per
+        set_max_delay -from $from -to $to [expr {0.5*$per}]
+        set_min_delay -from $from -to $to [expr {-1.0*$per}]
+        set_max_skew -from $from -to $to [expr {0.25*$per}]
+    }
+}

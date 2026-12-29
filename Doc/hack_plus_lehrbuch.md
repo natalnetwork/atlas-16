@@ -13550,3 +13550,49 @@ Signalzuverlässigkeit. Die vollständige TimeQuest-
 Endpunktprüfung, vertrauenswürdige Berechtigungsquelle
 auf dem Board und produktive Anbindung an HPS/ETH0
 sind weiterhin offen.
+
+#### Ein gemeinsamer Timing-Plan statt zwei Teilerfolge
+
+Bei einer Taktüberschreitung reicht es nicht aus, die
+funktionale RTL-Simulation zu bestehen. Das Werkzeug,
+das die physisch platzierten Leitungen nachrechnet,
+muss wissen, welche Signalwege wirklich zwischen den
+beiden unabhängigen Takten liegen. Eine falsche
+Ausnahme könnte ein echtes Timing-Problem verdecken.
+
+Die drei gewöhnlichen Netzwerkkarten-Strecken und ihr
+Grant-Transport besitzen zusammen 28 Ein-Bit-
+Synchronisierungen und neun Datenbänke mit 2.391 Bits.
+Außerdem gibt es 20 zweistufige lokale Reset-Freigaben.
+Der Timing-Kandidat
+`atlas_ne2000_authorized_candidate.tcl` prüft nun
+beide Teilpläne vollständig, bevor er auch nur eine
+Ausnahme an das Timing-Werkzeug ausgibt.
+
+```mermaid
+flowchart TD
+ A["Beide Pläne: Transport und Grant"] --> P{"Namen, Bits, Takte korrekt?"}
+ P -->|Nein| F["Abbruch"]
+ P -->|Ja| C["28 erste Stufen, neun Datenbudgets"]
+```
+
+Die zweite Stufe eines Synchronisators bleibt
+normal zeitlich geprüft. Die zusammengehörigen
+Datenleitungen werden nicht als pauschaler False Path
+ausgenommen: Ihre maximale Laufzeit und ihre
+Laufzeitunterschiede erhalten ein Budget, das vom
+Empfängertakt abhängt. Der physische Beleg verlangt
+zusätzlich eine Prüfung der tatsächlich gerouteten
+Wege, der Taktunsicherheit und der Reset-Zeitabstände.
+
+Der simulierte Tcl-Selektor prüfte 97 Fälle über acht
+Timing-Profile; 89 fehlerhafte Auswahlfälle mussten
+abgewiesen werden. Im neuen kombinierten Profil
+waren 19 negative Fälle dabei. Ein erst im letzten
+Grant-Bündel entdeckter fehlender Anschluss darf
+beispielsweise nicht dazu führen, dass vorher schon
+Timing-Ausnahmen gesetzt wurden. Genau dieser Fall
+wurde mit null ausgeführten Ausnahmebefehlen geprüft.
+Das ist ein reproduzierbarer Test der Kandidatenlogik,
+kein Quartus-Fit. Die vollständige physische
+Freigabe bleibt offen.

@@ -1245,3 +1245,13 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   and a custom program built with the extracted CLI kit.
 - Separate Atlas C beginner textbook (six lessons) and technical
   language reference; no change to ROM, SDK32 itself or hardware.
+
+### M6n2d15c — combined authorized NIC candidate timing
+- Refactored two timing candidates into non-emitting endpoint plans
+  plus compatible standalone entry points. Full combined preflight and
+  role audit before all 55 exception calls.
+- Positive 28 scalar/9 bank/20 reset inventory and 19 negative
+  combined fixture cases; all predecessor mock and actual RTL
+  regressions pass, no QSF/SDC physical inclusion.
+- Clarified public README quickstart for SDK32 Runtime 0.38,
+  C03 preview and separate M10 source/board path. Old runtime historical.

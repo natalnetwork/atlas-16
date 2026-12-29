@@ -1149,3 +1149,9 @@ M11a console crosscompiler tested; no multiplication/division,
 arrays, multi-function ABI, native compiler or C ATX3 dual-mode
 app support yet. Physical 1.0 and M10 gates remain unchanged;
 C03 kit is emulator-only and contains no programming image.
+
+M6n2d15c preflight is a Tcl mock test and uninstalled candidate;
+actual authorized-core/grant post-fit names, clocks, physical
+data path and reset recovery/removal/MTBF review, trustworthy
+HPS lifetime and peer inputs, typed host service and ETH0 backend,
+and combined M10 real-board acceptance remain open.

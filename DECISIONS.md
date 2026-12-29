@@ -1100,3 +1100,10 @@ values are 0/1, not the internal FFFF/0 branch representation;
 short circuit still validates both source operands. No arbitrary
 pointer or host file features. Maintain a separate C beginner
 volume and clearly identify limits and PC vs guest execution.
+
+M6n2d15c: resolve both authorized-NIC child timing plans and validate
+the whole role inventory before making the first exception call.
+Retain standalone compatibility entry points. No wildcard fallback
+for absent/aliased registers, no blanket clock-group/reset cuts,
+and no rollback claim if a vendor command fails after application
+begins. A failed STA session must be discarded and restarted.

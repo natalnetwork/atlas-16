@@ -5579,3 +5579,29 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   inspected, source/link checks PASS, no renderer errors. Existing
   BASIC and system PDF bytes unchanged. No physical fit/board or
   complete ISO C compiler claim.
+
+### M6n2d15c — combined timing candidate preflight
+- `python3 Tools/test_ne2000_authorized_constraints.py`: 97 exact
+  collection/command mock fixtures across eight timing profiles,
+  89 failures rejected. New authorized: one positive with all
+  register endpoint lookups before first call, exactly 28 first-stage
+  scalar cuts plus 27 max/min/skew bank constraints, 20 reset release
+  chains, receiving periods 13/20 ns. Nineteen negatives: missing
+  ordinary TX/ordinary reset/grant reset/late grant echo/second stage,
+  wrong name, cross-child alias, duplicate grant, wrong/ambiguous/
+  missing/invalid clock, equal clocks, prefix and missing command,
+  duplicate plan, cross-role plan alias, size and period discrepancies.
+  Zero attempted constraint calls for every combined failure.
+- Re-ran real optional authorized three-lane NIC fixture in six
+  clock ratios: 105,190 RTL checks, 13 functional and three structural
+  mutants rejected. Generic Yosys flatten 9,388 FF bits, 2,391 exact
+  capture bits, 28 controls/20 reset names, unchanged RAM, no other
+  raw crossings/SCC/latch. Existing Icarus constant-select warnings.
+- Source-only Tcl candidates not included by any active board QSF.
+  All README relative links resolve; no private download references.
+  Current SDK32 0.38 and C03 user paths separated from M10. No vendor
+  STA, physical timing, live network or board claim.
+- System textbook 294 pages, 126 diagrams, 330 bookmarks. All
+  previous 293 pages text-identical; page 294 visually checked,
+  internal destinations valid, no render errors. BASIC and C
+  textbook binaries unchanged.

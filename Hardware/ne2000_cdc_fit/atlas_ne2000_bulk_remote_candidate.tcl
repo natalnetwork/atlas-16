@@ -3,7 +3,7 @@
 # No board QSF inclusion, no reset exception; review the routed
 # async-assert/sync-release recovery/removal and role binding separately.
 source [file join [file dirname [info script]] atlas_ne2000_cdc_candidate.tcl]
-proc atlas_ne2000_bulk_remote_constraints {prefix host_clock nic_clock} {
+proc atlas_ne2000_bulk_remote_plan {prefix host_clock nic_clock} {
     if {$host_clock eq $nic_clock} {error "NE2000 bulk CDC requires distinct real clock objects"}
     if {$prefix ne "" && [string index $prefix end] ne "|"} {error "NE2000 hierarchy prefix must end in |"}
     set hp [atlas_ne2000_clock_period $host_clock]
@@ -39,14 +39,16 @@ proc atlas_ne2000_bulk_remote_constraints {prefix host_clock nic_clock} {
         ${prefix}t_ack ${prefix}t_ack_sync $host_clock $nic_clock \
         ${prefix}t_idle_proof ${prefix}t_idle_sync $host_clock $nic_clock]
     set control_pairs {}
+    set second_stages {}
     foreach {source chain src dst} $controls {
         set from [atlas_ne2000_exact_regs [list $source] $src]
         set to [atlas_ne2000_exact_regs [list [format {%s[0]} $chain]] $dst]
-        atlas_ne2000_exact_regs [list [format {%s[1]} $chain]] $dst
+        lappend second_stages [atlas_ne2000_exact_regs [list [format {%s[1]} $chain]] $dst]
         lappend control_pairs [list $from $to]
     }
     # Even if the fitter merges equivalent reset release chains, stop
     # rather than invent collection matches. Review aliases post-fit.
+    set resets {}
     foreach {chain domain} [list \
         ${t}h_reset_release $host_clock ${t}d_reset_release $nic_clock \
         ${s}h_release $host_clock ${s}d_release $nic_clock \
@@ -57,7 +59,7 @@ proc atlas_ne2000_bulk_remote_constraints {prefix host_clock nic_clock} {
         ${x}h_reset_release $host_clock ${x}d_reset_release $nic_clock \
         ${xunit}h_release $host_clock ${xunit}d_release $nic_clock \
         ${prefix}t_h_release $host_clock ${prefix}t_d_release $nic_clock] {
-        atlas_ne2000_exact_regs [atlas_ne2000_vector_names $chain 2] $domain
+        lappend resets [atlas_ne2000_exact_regs [atlas_ne2000_vector_names $chain 2] $domain]
     }
     set bundles {}
     foreach {launch capture width per src dst} [list \
@@ -72,17 +74,12 @@ proc atlas_ne2000_bulk_remote_constraints {prefix host_clock nic_clock} {
         set to [atlas_ne2000_exact_regs [atlas_ne2000_vector_names $capture $width] $dst]
         lappend bundles [list $from $to $per]
     }
-    # Preflight complete before emitting any exception. First-stage cuts
-    # only. Candidate receiving-clock budgets, not proof of actual fit.
-    foreach pair $control_pairs {
-        lassign $pair from to
-        set_false_path -from $from -to $to
-    }
-    foreach bundle $bundles {
-        lassign $bundle from to per
-        set_max_delay -from $from -to $to [expr {0.5*$per}]
-        set_min_delay -from $from -to $to [expr {-1.0*$per}]
-        set_max_skew -from $from -to $to [expr {0.25*$per}]
-    }
-    puts "NE2000 remote duplex candidate: 21 controls, 2007 bundled bits; host $hp, NIC $np ns; separate reset review required"
+    return [dict create controls $control_pairs second_stages $second_stages resets $resets bundles $bundles host_period $hp nic_period $np]
+}
+# Compatibility entry point: complete this candidate's local preflight
+# before emitting. Combined wrappers use the no-side-effect plan above.
+proc atlas_ne2000_bulk_remote_constraints {prefix host_clock nic_clock} {
+    set plan [atlas_ne2000_bulk_remote_plan $prefix $host_clock $nic_clock]
+    atlas_ne2000_emit_candidate [dict get $plan controls] [dict get $plan bundles]
+    puts "NE2000 remote duplex candidate: 21 controls, 2007 bundled bits; host [dict get $plan host_period], NIC [dict get $plan nic_period] ns; separate reset review required"
 }
