@@ -47,4 +47,5 @@ assert.equal(source(),"FOR A=1 TO 3\n  PRINT A\nNEXT A\n");
 key(141);assert(cpu.graphics);assert.equal(source(),"FOR A=1 TO 3\n  PRINT A\nNEXT A\n");
 press(140);until(()=>cpu.mem[155]===1&&cpu.mem[188]===69&&!cpu.graphics&&!cpu.textPending&&!cpu.mem[13619]);
 assert.deepEqual(cpu.disk,disk);assert.equal(cpu.unmodeledReads,0);assert.equal(cpu.unmodeledWrites,0);
+if(cpu.overlaySelectWrites!==undefined){assert(cpu.overlayChanges>=2&&cpu.overlaySelectWrites>=cpu.overlayChanges);console.log("PASS overlay selection",cpu.overlayChanges,"actual bank changes and",cpu.overlaySelectWrites,"gate writes");}
 console.log("PASS SDK0.10 actual native FOR/literal transcript, atomic errors, editor FOR/NEXT TEXT/GUI, cache/font preserved, cycles="+cpu.cycles);

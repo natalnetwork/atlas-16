@@ -12735,3 +12735,130 @@ Eine echte paginierte WYSIWYG-Ansicht, Formatvorlagen und der
 physische Druck sind spätere Schritte. Siehe das zweitseitige
 [Writer-Handbuch](AtlasWriter-Handbuch-SDK11.md) und die
 [technische Spezifikation](../Spec/atlas_writer_v1.md).
+
+### Erweiterbarer Instruktionsspeicher: ROM-Banken als Entwicklungsversuch
+
+Der ursprüngliche Hack besitzt einen 15-Bit-Programmzähler. Mit
+16 Bit pro Instruktion sind das 32.768 Worte oder 64 KiB.
+Das ist nicht mit der Adresskapazität des bereits vorhandenen
+Datenbankfensters zu verwechseln: die Harvard-Architektur trennt
+Instruktions- und Datenbus. SDK 0.11 nutzt 32.728 Instruktionsworte;
+40 bleiben frei. Für weitere Sprachfunktionen muss entweder Code
+geteilt oder zusätzlicher Instruktionsspeicher erreichbar werden.
+
+Der Entwicklungsversuch belässt A-Register, PC und sämtliche
+Instruktionscodierungen unverändert. Die unteren 24.576 Worte
+(0x0000–0x5FFF) sind gemeinsamer, fest adressierter Code; die
+oberen 8.192 Worte (0x6000–0x7FFF) bilden ein Fenster für eine von
+vier ROM-Banken. Der Selektor erweitert nur die physische Adresse
+im Instruktionsspeicher und nicht die Breite eines CPU-Registers.
+Die Formel lautet für das obere Fenster
+`physisch = PC + Bank × 8192`. Beispiel: PC = 0x7FFC, Bank 1
+ergibt 0x9FFC; das A-Register muss keine 16-Bit-Adresse laden.
+Für die unteren 24.576 Worte bleibt die physische Adresse stets
+gleich dem PC. Im alten Classic-Modus ist Bank 0 fest.
+
+```mermaid
+flowchart TD
+    PC["Hack PC: 15 Bit"] --> Q{"PC ab 0x6000?"}
+    Q -- Nein --> C["Gemeinsame 24 K Worte"]
+    Q -- Ja --> S["Addiere Bank × 8192"]
+    B["Selektor: 2 Bit"] --> S
+    S --> P["Bank 0 / 1 / 2 / 3"]
+    C --> R["Synchroner Instruktions-Leseport"]
+    P --> R
+    H["Vertrauenswürdiger Host: Hold, Laden, Prüfen"] --> R
+    H --> W["Separater Schreibport"]
+    W --> C
+    W --> P
+    R --> I["Hack-ALU / Dekodierung unverändert"]
+```
+
+Der vollständige Versuchs-Speicher umfasst 57.344 Worte bzw.
+917.504 Speicherbits, 393.216 Bits mehr als der ursprüngliche ROM.
+Diese Rechnung ist eine logische Speichergröße, keine Aussage über
+tatsächlich belegte M10K-Blöcke oder erreichbare Taktrate. Eine
+generische Synthese hat genau einen Speicher mit synchronem Lese-
+und Schreibport erkannt. Ein Quartus-Fit muss die reale Zuordnung,
+Ressourcen und das Timing später prüfen.
+
+**Warum ein gemeinsamer Bereich?** Ein Bankwechsel mitten in einem
+Bankprogramm könnte die nächste Instruktion durch ein völlig
+anderes Wort ersetzen. Deshalb dürfen nur Instruktionen im
+gemeinsamen Bereich und außerhalb eines Interrupt-Kontexts die
+Bank wechseln. Der Interrupt-Vektor liegt ebenfalls im festen Code.
+Ein IRQ auf derselben Retirement-Flanke wie ein Bankwechsel speichert
+den normalen Folge-PC; die neue Bank bleibt bis zur IRQ-Rückkehr
+erhalten. Ein Takt mit Stall schreibt den Selektor nicht. Die
+klassische 15-Bit-PC-Wrap-Semantik bleibt erhalten.
+
+Beim Linken gelingt der Fernsprung über einen gemeinsamen
+Trampolin-Code. Im Versuch bewahrt dieser D in einem privaten
+Scratchwort, setzt die Bank, liest den Selektor zurück, springt
+bei Fehler zum gemeinsamen Abbruch und stellt D wieder her. A
+enthält beim anschließenden Sprung die tatsächliche logische
+Zieladresse. Der alte Code darf dieses Scratchwort nicht benutzen;
+der Modelltest überwacht entsprechende Zugriffe. Ein gewöhnlicher
+Sprung zu einem Symbol im anderen Fenster wird vom Linker abgewiesen.
+Indirekte, vom Programm berechnete Sprünge bleiben im vertrauenswürdigen
+Assembler zu prüfen; der Linker ist keine Sandbox.
+
+Der unveränderte Quellstand von SDK 0.11 wurde zunächst exakt
+reproduziert und danach experimentell neu aufgeteilt:
+
+| Bereich | belegte Worte | frei |
+|---|---:|---:|
+| Gemeinsamer Bereich (24.009 Originalworte, Trampolins) | 24.379 | 197 |
+| Bank 0: Editor-/Setup- und Datei-Seed-Dienste | 4.876 | 3.316 |
+| Bank 1: nativer BASIC-Interpreter | 3.847 | 4.345 |
+| Banken 2 und 3 noch ungenutzt | 0 | 16.384 |
+
+23 gemeinsame Trampolins verbinden 43 statische Sprungstellen.
+7.661 Worte sind in den beiden genutzten Banken frei. Die
+verifizierte ROM-Übertragung läuft nur bei angehaltener CPU:
+jedes Wort wird in der richtigen Reihenfolge geschrieben,
+zurückgelesen und verglichen. Erst nach vollständigem Erfolg
+wird das gesamte Abbild für die CPU freigegeben. Ein Fehler oder
+ein vorzeitiges Ende lässt den Kandidaten gesperrt.
+
+```mermaid
+flowchart TD
+    HOLD["CPU anhalten"] --> START["Anzahl ROM-Banken festlegen"]
+    START --> WRITE["Alle Worte der Reihe nach schreiben"]
+    WRITE --> READ["Alle Worte synchron zurücklesen"]
+    READ --> GOOD{"Jeder Vergleich korrekt?"}
+    GOOD -- Nein --> BLOCK["Ungültig, CPU bleibt gehalten"]
+    GOOD -- Ja --> COMMIT["Einmalige Freigabe"]
+    COMMIT --> BOOT["Reset-PC 0, Bank 0"]
+```
+
+Die isolierte RTL-Abnahme umfasst echte Hack-CPU-Instruktionen,
+Schreib-/Lesetransaktionen, Quellen- und Indexprüfungen. Mit der
+tatsächlich bankweise angeordneten BASIC-Implementierung wurden
+340 Programme auf der synchronen CPU mit 6.364.947 Retirement-
+Ereignissen geprüft. Auch der funktionale Gesamtgast mit Editor,
+Writer, BASIC und gemeinsamem GUI-Renderer besteht die bisherigen
+Testabläufe. Das ist noch kein vollständiger Hardware-Fit:
+Der neue Selektor und die geschützte Host-Schnittstelle sind
+bewusst nicht im produktiven Board freigeschaltet. Das ausgelieferte
+SDK 0.11 enthält weiterhin das bewährte flache ROM.
+
+Weiterführend: [Instruktionsspeicher-Vertrag](../Spec/atlas_instruction_overlay_v1.md),
+[SystemVerilog-Implementierung](../Hardware/atlas_instruction_overlay.sv),
+[Linker](../Tools/atlas_instruction_linker.py) und
+[RTL-Abnahme des BASIC-Interpreters](../Tools/test_atlas_os_overlay_basic_rtl.py).
+
+**Quelltext und Syntaxfarben im Browser (SDK 0.11):** Die
+Dateinamenprofile für BASIC, Python, C, Jack und Hack-Assembler
+wurden im tatsächlichen Chromium-Browser mit Tastaturereignissen
+geprüft. Ein zusätzliches C-Schlüsselwort und eine Einrückung von
+zwei statt vier Zeichen lassen sich in der editierbaren JSON-Datei
+ändern, in die geprüften ASE-/ASP-Datenressourcen übersetzen und
+in einer neuen AtlasFS-Abbild-Kopie verwenden. Der native Editor
+übernimmt diese Änderung ohne Änderung seiner ROM. Auch der
+vollständige Ablauf vom selbst getippten BASIC-Programm über eine
+neue IMG-Datei zur erneuten Ausführung sowie die drei mitgelieferten
+C-/Python-/Jack-Crosscompiler wurden im selben Browser-Gast geprüft.
+Es wurden keine Netzwerke angefragt und keine Originalabbilder
+verändert. Die Sprachdialekte und die physische Abnahmegrenze bleiben
+wie dokumentiert.

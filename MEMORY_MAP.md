@@ -649,3 +649,12 @@ SDK0.11 Writer: RAM9905 native seed identity 2 (1 = AtlasEdit);
 existing command argument offset RAM9665=6 for WOPEN. RAM3095 is
 foreground widget raster scratch (14-pixel Writer advance, other
 apps retain 16). No new physical allocation or mapping.
+
+M10-ROMBANK1/2 candidate instruction offsets, not data/MMIO:
+PC0x0000..0x5FFF common unchanged; PC0x6000..0x7FFF maps to
+PC + selected_page×0x2000, physical last 0xDFFF. Selector write
+at a relative interface, fixture-only address 0x64A0 does not
+allocate a canonical CPU register. Candidate RAM9998 for
+D-preserving gate scratch only (source checks and modeled access
+guard; not global approved reservation). Separate instruction store
+does not consume or change data BANK_CTRL / 128 MiB DDR addressing.

@@ -796,3 +796,15 @@ RAM even on failed verification.
   offline A4 copy from verified source and active AFN1, without
   a network or physical printer operation; no claim of full
   paginated WYSIWYG. Preserve distinct future rich document format.
+
+- SDK0.11 flat ROM only 40 free words. Prefer separate fixed common
+  region and upper instruction pages to widening the 15-bit PC or
+  executing arbitrary RAM. Preserve old complete flat image; opt-in
+  partition not a release. Exact held sequential write/readback
+  before publishing, common-only selector and IRQ vectors; no
+  dynamic instruction execution from untrusted data.
+- Split existing exact source at BASIC/SETUP service boundaries
+  and check all cross-page direct symbolic branches; use checked
+  common gates that restore D. Explicit scratch, not an implicit
+  assembler variable; reject cross-page near symbols; arbitrary
+  indirect jumps remain trusted code requiring review.

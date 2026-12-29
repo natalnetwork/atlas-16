@@ -1,0 +1,38 @@
+"""Exact partitioned SDK0.11 BASIC with verified synchronous overlay RTL."""
+from pathlib import Path
+import tempfile,subprocess,shutil,struct,json,argparse
+from build_atlas_os_overlay_candidate import build
+from test_atlas_native_basic_text import fixtures,num
+from test_atlas_native_basic_for import cases,old_fixtures,expected_index
+from hackasm import first_pass,second_pass
+ROOT=Path(__file__).resolve().parents[1]
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("--font",type=Path,required=True);a=p.parse_args()
+    with tempfile.TemporaryDirectory() as td:
+        target=Path(td)/"candidate";info=build(a.sdk,a.font,target)
+        labels=json.loads((target/"labels.json").read_text())
+        data=(target/"instruction_store.rom16le").read_bytes()
+        rom=list(struct.unpack(f"<{len(data)//2}H",data))
+        gate=info["common_linked_words"];ret=gate+16
+        assert labels["BASIC_CONTROL"][0]==1
+        entry=labels["BASIC_CONTROL"][1]
+        source=f"@9998\nM=D\n@1\nD=A\n@25760\nM=D\nD=M\n@1\nD=D-A\n@{labels['FAIL'][1]}\nD;JNE\n@9998\nD=M\nM=0\n@{entry}\n0;JMP\n@{ret}\n0;JMP"
+        code=[int(w,2) for w in second_pass(source.splitlines(),first_pass(source.splitlines()))]
+        assert len(code)==18 and ret+2<24576 and all(w==0 for w in rom[gate:gate+len(code)])
+        rom[:2]=[gate,0xea87];rom[gate:gate+len(code)]=code
+        t=Path(td);(t/"rom.hex").write_text("".join(f"{w:04x}\n" for w in rom))
+        rows=[(s,2048,st,res,outs,err) for s,st,res,outs,err in fixtures()]
+        ntext=len(rows);prior=cases()
+        rows += [(s,b,st,res,[num(v) for v in outs],err) for s,b,st,res,outs,err in prior+old_fixtures()]
+        def words(a):return " ".join(f"{w:04x}" for w in a)+"\n"
+        with (t/"vectors").open("w") as f:
+            f.write(f"{len(rows)}\n")
+            for i,(s,budget,st,res,outs,err) in enumerate(rows):
+                idx=(expected_index(s) if i>=ntext+len(prior) and 1<=budget<=8192 else None) or []
+                f.write(f"{len(s)} {budget} {st} {res} {len(outs)} {err} {len(idx)}\n"+words(list(map(ord,s[:2048])))+words([o[0] for o in outs])+words([o[1] for o in outs])+words(idx))
+        tool=ROOT.parent/"toolchain/iverilog/usr";lib=tool/"lib/x86_64-linux-gnu/ivl"
+        cc=[str(tool/"bin/iverilog"),"-B",str(lib)] if tool.exists() else [shutil.which("iverilog")]
+        vv=[str(tool/"bin/vvp"),"-M",str(lib)] if tool.exists() else [shutil.which("vvp")]
+        subprocess.run(cc+["-g2012","-s","tb_atlas_overlay_native_basic","-o",str(t/"tb"),str(ROOT/"Hardware/hack_cpu.sv"),str(ROOT/"Hardware/atlas_instruction_overlay.sv"),str(ROOT/"Hardware/tb_atlas_overlay_native_basic.sv")],check=True)
+        subprocess.run(vv+[str(t/"tb"),f"+rom={t/'rom.hex'}",f"+fixture={t/'vectors'}",f"+return_pc={ret}",f"+gate={gate}"],check=True,timeout=600)
+if __name__=="__main__":main()

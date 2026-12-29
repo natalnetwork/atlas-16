@@ -2483,3 +2483,32 @@ now bound in offline candidate. Exact production C loader mock
 458287 checks; corruption in final staged echo prevented RUN.
 SDK0.10 also requalified; mixed/unknown profiles rejected.
 No board access.
+
+## 2026-12-29 — M10-ROMBANK1/2 isolated instruction-overlay candidate
+
+SDK0.11 remains the delivered flat ROM. Its programming workflow
+has now been tested in real Chromium: native BASIC typed in the
+editor, auto-indentation, F1/arrow focus, explicit immutable copy,
+file chooser remount, native source output 2/4/6 and result 3.
+Exact SDK C/Python/Jack compilers each produced a program yielding
+42 in the real guest. All five filename profiles (BASIC, Python,
+C, Jack, Hack ASM) and their colors/indent tested with actual key
+events; edited JSON C keyword and indent size 2 compiled and
+loaded as native data resources in a new image. No external
+requests, original images unchanged.
+
+Separate ROM candidate: fixed common 24K words + four selectable
+8K instruction pages, initial 2 used. Isolated verified held
+loader/readback and precise IRQ tests passed (762205 checks);
+linked far gates and missing-page trap passed 245922 checks.
+Exact flat ROM reproduced then partitioned, 23 common D-preserving
+gates redirect 43 static branches. Common 24379 (197 free);
+editor 4876 and BASIC 3847, 7661 free in used pages; additional
+two pages not yet used. Actual 340 native BASIC programs on
+synchronous CPU/overlay RTL: 6364947 retires, 7049 index words.
+All current guest workflows passed in functional banked model.
+Generic synthesis inferred one dual-port 57344×16 memory.
+No new physical address, HPS loader, Quartus fit or board claim.
+The two-page functional model also passed the real Chromium
+programming and Writer workflows. It is not a physical board
+image, and the original SDK remains the test kit.

@@ -1136,3 +1136,13 @@ test acceptance remains open.
 M10-PAYLOAD2 refreshes exact SDK0.11 offline payload and repeats
 guarded loader transfer in mock. Next physical fit and separately
 authorized boot test remain; no live writes.
+
+M10-ROMBANK1/2: investigated scalable instruction storage without
+changing Hack ISA. Isolated 24K common + four 8K pages with exact
+held write/readback and publication passed actual CPU/IRQ tests.
+Exact SDK0.11 partition proof maps editor to page0, native BASIC to
+page1; 7661 free in current pages, 197 common words, two unused
+pages. Next review optional logical top binding and protected
+loader ABI (no physical address until verified), add actual
+banked guest functions and retain the flat legacy SDK. User can
+continue SDK0.11; M10 physical acceptance remains open.

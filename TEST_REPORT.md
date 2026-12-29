@@ -4198,3 +4198,35 @@ profiles. SDK0.11 native Writer and BASIC disk entries required;
 loader 458287 checks; original SDK0.10 456415 checks rerun.
 Deliberate last echo corruption failed before RUN. Non-ARM
 binary denied access. Offline only.
+
+SDK0.11 real Chromium 158 (offline): actual Writer keyboard,
+F1 and PDF/TXT/IMG downloads byte-exact; native BASIC typed,
+auto-indented, copied via UI, file chooser remounted, output
+2/4/6 and BASIC OK 3. Exact bundled C/Python/Jack compiled
+38/38/36 instructions and guest RUN returned 42 each. All five
+native filename profiles and colors/indent tested, custom edited
+JSON keyword/indent roundtrip with exact compiled resources.
+Original and new images immutable, no JS errors/network/unmodeled
+I/O. These supersede earlier modeled-DOM-only limitations.
+
+M10-ROMBANK1/2: 762205 overlay loader/CPU checks, 143 retires,
+13 RAM stores, 2 precise IRQ entries and returns; all 1..4 page
+counts, duplicate/early/overlap/last corruption/abort, held
+selector, invalid IRQ vector, Classic and last PC wrap, warm/cold
+reset. Exact segmented linker and generated gates: 245922
+checks, 85 retires, 5 RAM stores; D preserved, one-page mismatch
+traps before any overlay, 18 invalid source/link cases rejected.
+Generic Yosys netlist 57344×16 one clocked read/one clocked write,
+check -assert zero reported problems. Exact delivered source
+reproduced; partitioned guest FOR/literal 22480908 cycles, editor
+19142590, sample 17818563, Writer 39862199, exact PDF parity/copy.
+2 actual bank changes / 2783 common gate writes in one
+BASIC/profile test. Exact partitioned BASIC actual synchronous
+CPU + banked ROM (fixture reset/return only) 340 programs,
+12729894 clocks, 6364947 retires, 1381219 guarded reads,
+634609 writes, 7049 index words, 122880 load checks. No full
+physical top/fit, no new host authorization or physical addresses.
+Banked candidate additionally exercised actual Chromium (not
+only the instruction model harness): same native typed BASIC
+copy/chooser/remount, three compiled guest programs and actual
+Writer PDF/TXT/IMG downloads passed without JS errors or HTTP.

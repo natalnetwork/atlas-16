@@ -1093,3 +1093,15 @@ is verified against exact Writer code before explicit PC export.
 A4 reference uses same cell/row layout and AFN1 bitmap data,
 no substitute host fonts, no printer/network access. Native
 graphics compositor remains common; no new hardware.
+
+M10-ROMBANK1/2: isolated Harvard instruction store, PC15 and A15
+unchanged. 24576 fixed words + up to four 8192-word upper pages;
+16-bit physical instruction offset only. Host hold invalidates
+publication until sequential exact data write/readback commit.
+One synchronous read port shared between fetch and held verification;
+one write port only under trusted hold. Relative selector commits
+only in common Plus foreground code, reset to page0, IRQ vectors
+common and context may not switch. D-preserving common far gates
+with candidate non-reentrant scratch redirect static cross-page
+branches. Separate exact SDK0.11 partition proof, not integrated in
+physical top/legacy loader. No change to canonical map.

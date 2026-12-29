@@ -962,3 +962,12 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M10-PAYLOAD2: exact SDK0.11 offline payload with pinned ROM and
   matching 92-sector image, maintain SDK0.10 support; reject
   mixed/unrecognized profiles and retain production loader guard.
+
+- SDK0.11: real Chromium typed BASIC / copy / remount and C,
+  Python, Jack compiler/guest runs plus all five native editor
+  profiles and customized JSON setup roundtrip.
+- M10-ROMBANK1/2: isolated multi-page Harvard instruction store,
+  exact held loader/readback, precise common IRQ semantics,
+  offline image packer and checked segment linker; exact SDK0.11
+  partition with editor/BASIC overlays, actual RTL and functional
+  guest regression. Legacy flat SDK and physical board unchanged.

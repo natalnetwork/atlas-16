@@ -903,3 +903,14 @@ rich text, larger documents, UTF-8, direct USB/network printing,
 native writable service and full physical acceptance remain open.
 Only 40 instruction-ROM words free. Further sizable resident
 features require conservative code sharing or reviewed overlays.
+
+M10-ROMBANK1/2 removes the conceptual 32K capacity bottleneck in
+an isolated candidate. Common region still only 197 words free;
+two active overlays 7661 free words combined. No production
+MMIO/host bridge allocation, complete physical top or Quartus
+fit/STA yet, and no new released language features. Indirect
+cross-page continuations require review; functional gate scratch
+guard is not a proof over all program paths. SDK0.11 remains
+current safe flat test artifact. Actual Chromium programming and
+editable setup acceptance completed for that SDK; physical board
+tests still open.
