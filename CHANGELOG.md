@@ -1053,3 +1053,7 @@ Default physical project explicitly excludes candidate.
 
 SDK0.23 candidate: common ROM numeric expression relocation plus
 native printable CHR$ in typed assignment/PRINT.
+
+## SDK 0.24 – Offline-BASIC-APP-Vorschau
+
+Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using identical Python-compiler semantics. TEXT/GUI/BOTH previews boot a separate actual Hack+ guest, with native ROM widgets and isolated AtlasFS; explicit ATX/IMG export never overwrites existing data. APP mode and guest batch BASIC remain distinct. SDK23 ROM and memory map unchanged. No native compiler or new physical FPGA programming file; full physical board acceptance and Quartus/HPS integration remain open. See [spec](Spec/atlas_basic_browser_app_preview_v1.md).

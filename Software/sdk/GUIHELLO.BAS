@@ -1,0 +1,16 @@
+REM GUI-only program with a ROM button and persistent counter.
+APP GUI
+DIM N
+ON START
+ N=0
+ENDON
+ON ACTION
+ IF EVENTVALUE()=1 THEN
+   N=N+1
+ ENDIF
+ENDON
+DRAW GUI
+ LABEL 12,8,"GUI only"
+ BUTTON 12,30,80,30,1,"+"
+ LABEL 12,80,N
+ENDDRAW

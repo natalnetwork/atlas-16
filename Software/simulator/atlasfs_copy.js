@@ -84,6 +84,46 @@
         return result;
     }
     function singleText(name,text){return copyWithText(build(new Map()),name,text);}
-    const api=Object.freeze({parse,copyWithText,singleText});
+    // BEGIN ATX3 app-copy extension (explicit binary export only).
+    function validateApp(data){
+        if(!(data instanceof Uint8Array)||data.length<28||data.length>4096||
+           data[0]!==65||data[1]!==84||data[2]!==88||data[3]!==51)fail("Ungültiges ATX3-Programm");
+        const v=new DataView(data.buffer,data.byteOffset,data.byteLength),get=o=>v.getUint16(o,true);
+        const n=get(8),flags=get(10),te=get(12),ge=get(14),mem=get(16),budget=get(18);
+        if(get(4)!==3||get(6)!==24||n<1||n>1018||data.length!==24+4*n||flags<1||flags>3||
+           ((flags&1)?te>=n:te!==65535)||((flags&2)?ge>=n:ge!==65535)||mem<1||mem>2048||budget<1||budget>32767||get(20)||get(22))fail("Ungültiger ATX3-Header");
+        for(let i=0;i<n;i++){
+            const op=get(24+4*i),arg=get(26+4*i);
+            const ok=op===1||op===18&&arg>=32&&arg<=39||
+                (op===13||op===14)&&arg<n||(op===15||op===16)&&arg<64||
+                ((op>=2&&op<=12)||[19,20,21].includes(op))&&arg===0;
+            if(!ok)fail("Ungültige ATX3-Instruktion");
+        }
+        return flags;
+    }
+    function checkedBuild(files){
+        const result=build(files),checked=parse(result);
+        if(checked.size!==files.size)fail("Abbild-Kopie inkonsistent");
+        for(const [name,value] of files){
+            const got=checked.get(name);
+            if(!got||got.length!==value.length||got.some((v,i)=>v!==value[i]))fail("Abbild-Kopie inkonsistent");
+        }
+        return result;
+    }
+    function copyWithApp(image,name,data,replace=false){
+        canonical(name);if(!name.endsWith(".ATX"))fail("ATX3-Dateiname benötigt .ATX");
+        validateApp(data);const files=parse(image);
+        if(files.has(name)&&replace!==true)fail("Datei bereits vorhanden; anderen Namen wählen");
+        files.set(name,data.slice());
+        return checkedBuild(files);
+    }
+    function singleApp(image,name,data){
+        canonical(name);if(!name.endsWith(".ATX"))fail("ATX3-Dateiname benötigt .ATX");
+        validateApp(data);const font=parse(image).get("ATLAS.FNT");
+        if(!font||!font.length)fail("ATLAS.FNT fehlt im Originalabbild");
+        return checkedBuild(new Map([[name,data.slice()],["ATLAS.FNT",font]]));
+    }
+    // END ATX3 app-copy extension.
+    const api=Object.freeze({parse,copyWithText,singleText,copyWithApp,singleApp,validateApp});
     if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.AtlasFSCopy=api;
 })(globalThis);

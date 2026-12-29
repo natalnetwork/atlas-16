@@ -101,7 +101,8 @@ def test_html(html,image,addresses,*,fast_raster=False):
     if fast_raster:model+="\n"+(ROOT/"Software/simulator/native_desktop_fast_raster.js").read_text()+"\n"
     return html.replace(anchor,model,1).replace("Runtime 0.17 Preview","Banked ROM experiment (functional model; not released)")
 
-def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=False,basic_strings=False,editor_test=False,basic_slices=False,basic_compare=False,basic_input=False,basic_prompt=False,basic_mod=False,basic_string_input=False,basic_val=False,basic_str=False,basic_concat=False,basic_expr_common=False,basic_chr=False):
+def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=False,basic_strings=False,editor_test=False,basic_slices=False,basic_compare=False,basic_input=False,basic_prompt=False,basic_mod=False,basic_string_input=False,basic_val=False,basic_str=False,basic_concat=False,basic_expr_common=False,basic_chr=False,browser_app_preview=False):
+    if browser_app_preview and not basic_chr:raise ValueError("APP preview requires SDK0.23 candidate")
     if basic_chr and not basic_expr_common:raise ValueError("CHR$ requires common expression candidate")
     if basic_expr_common and not basic_concat:raise ValueError("common expression requires SDK0.22 candidate")
     if basic_concat and not basic_str:raise ValueError("concat requires SDK0.21 profile")
@@ -189,7 +190,10 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
             for name in ("CONCAT.BAS","CONCAP.BAS"):resources[name]=(ROOT/"Software/sdk"/name).read_bytes()
         if basic_chr:
             for name in ("CHR.BAS","CHRERR.BAS"):resources[name]=(ROOT/"Software/sdk"/name).read_bytes()
-        disk=build_image(resources);disk_name="APPS23.IMG" if basic_chr else "APPS22.IMG" if basic_concat else "APPS21.IMG" if basic_str else "APPS20.IMG" if basic_val else "APPS19.IMG" if basic_string_input else "APPS18.IMG" if basic_mod else "APPS17.IMG" if basic_prompt else "APPS16.IMG" if basic_input else "APPS15.IMG" if basic_compare else "APPS14.IMG" if basic_slices else "APPS13.IMG" if basic_arrays else "APPS12.IMG"
+        if browser_app_preview:
+            for name in ("COUNTER.BAS","BUFFER.BAS","ARITH.BAS","GUIHELLO.BAS","APPBAD.BAS"):
+                resources[name]=(ROOT/"Software/sdk"/name).read_bytes()
+        disk=build_image(resources);disk_name="APPS24.IMG" if browser_app_preview else "APPS23.IMG" if basic_chr else "APPS22.IMG" if basic_concat else "APPS21.IMG" if basic_str else "APPS20.IMG" if basic_val else "APPS19.IMG" if basic_string_input else "APPS18.IMG" if basic_mod else "APPS17.IMG" if basic_prompt else "APPS16.IMG" if basic_input else "APPS15.IMG" if basic_compare else "APPS14.IMG" if basic_slices else "APPS13.IMG" if basic_arrays else "APPS12.IMG"
         pattern=r'const DEMO=Uint8Array.from\(atob\("([A-Za-z0-9+/=]+)"\)'
         model,n=re.subn(pattern,lambda _: 'const DEMO=Uint8Array.from(atob("'+base64.b64encode(disk).decode()+'")',model,count=1)
         if n!=1:raise ValueError("candidate embedded disk anchor")
@@ -277,6 +281,33 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
             model=model.replace("APPS22","APPS23").replace("0.28 (SDK 0.22 banked emulator preview)","0.29 (SDK 0.23 banked emulator preview)")
             model=once(model,'BASIC CONCAT.BAS\nBASIC BAD.BAS','BASIC CONCAT.BAS\nBASIC CHR.BAS\nBASIC BAD.BAS')
             report["native_basic_chr"]=True
+        if browser_app_preview:
+            model=model.replace("APPS23","APPS24").replace("0.29 (SDK 0.23 banked emulator preview)","0.30 (SDK 0.24 banked emulator preview)")
+            disk_module=(ROOT/"Software/simulator/atlasfs_copy.js").read_text()
+            start=disk_module.index("    // BEGIN ATX3 app-copy extension")
+            end=disk_module.index("    const api=Object.freeze",start)
+            old="const api=Object.freeze({parse,copyWithText,singleText});"
+            model=once(model,old,disk_module[start:end]+"const api=Object.freeze({parse,copyWithText,singleText,copyWithApp,singleApp,validateApp});")
+            compiler=(ROOT/"Software/simulator/atlas_basic_app_compiler.js").read_text()
+            preview=(ROOT/"Software/simulator/atlas_basic_app_preview.js").read_text()
+            app_ui=(ROOT/"Software/simulator/atlas_basic_app_preview_ui.js").read_text()
+            assert labels["SHELL_APP_RENDER_OK"][0] is None
+            model=once(model,'function nativeDocumentKind(){',compiler+"\n"+preview+"\nconst APP_PREVIEW_RENDER_OK="+str(labels["SHELL_APP_RENDER_OK"][1])+";\n"+app_ui+'\nfunction nativeDocumentKind(){')
+            model=once(model,'if(basicTestJob||cpu.mem[9905]!==1||!editorExportReady())return false;','if(basicTestJob||appPreviewJob||cpu.mem[9905]!==1||!editorExportReady())return false;')
+            model=once(model,'return id===1;\n}','return id===1&&!currentBasicApp();\n}')
+            model=once(model,'$("basicInputRow").hidden=!pending;$("basicInputRow").style.display=pending?"flex":"none";','$("basicInputRow").hidden=!pending;$("basicInputRow").style.display=pending?"flex":"none";updateAppPreviewControls();')
+            app_controls=('<div class="controls"><button id="testAppText" disabled>APP testen (TEXT)</button>'
+                '<button id="testAppGui" disabled>APP testen (GUI)</button>'
+                '<button id="exportApp" disabled>ATX herunterladen</button>'
+                '<input id="appImageName" type="text" value="USERAPP.ATX" maxlength="16" aria-label="APP-Dateiname in Abbild-Kopie">'
+                '<button id="exportAppImage" disabled>APP-Abbild-Kopie</button>'
+                '<button id="closeAppPreview" disabled>Vorschau schließen</button>'
+                '<button id="appPreviewFullscreen" disabled>APP Vollbild</button>'
+                '<span class="muted" id="appPreviewStatus" aria-live="polite">APP: PC-Browser-Compiler, nativer ATX3-Gast</span></div>'
+                '<canvas id="appPreviewCanvas" tabindex="0" width="1280" height="720" hidden aria-label="Unabhängige native ATX3 APP-Vorschau" style="border:2px solid #4b6653;margin-top:8px"></canvas>')
+            model=once(model,'<div class="controls"><input id="editorImageName"',app_controls+'<div class="controls"><input id="editorImageName"')
+            model=once(model,'</style>','#appPreviewCanvas[hidden]{display:none!important} #appPreviewCanvas:fullscreen{object-fit:contain;background:#000;width:100%;height:100%;}</style>')
+            report["browser_app_preview"]=True
         report["sdk_disk_sha256"]=sha(disk)
         report["native_writer_words"]=len(writer_words)
     output=Path(output);output.mkdir(exist_ok=False)
@@ -298,6 +329,6 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
     return report
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");p.add_argument("--monitor-page",action="store_true");p.add_argument("--basic-arrays",action="store_true");p.add_argument("--basic-strings",action="store_true");p.add_argument("--editor-test",action="store_true");p.add_argument("--basic-slices",action="store_true");p.add_argument("--basic-compare",action="store_true");p.add_argument("--basic-input",action="store_true");p.add_argument("--basic-prompt",action="store_true");p.add_argument("--basic-mod",action="store_true");p.add_argument("--basic-string-input",action="store_true");p.add_argument("--basic-val",action="store_true");p.add_argument("--basic-str",action="store_true");p.add_argument("--basic-concat",action="store_true");p.add_argument("--basic-expr-common",action="store_true");p.add_argument("--basic-chr",action="store_true");a=p.parse_args()
-    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell,monitor_page=a.monitor_page,basic_arrays=a.basic_arrays,basic_strings=a.basic_strings,editor_test=a.editor_test,basic_slices=a.basic_slices,basic_compare=a.basic_compare,basic_input=a.basic_input,basic_prompt=a.basic_prompt,basic_mod=a.basic_mod,basic_string_input=a.basic_string_input,basic_val=a.basic_val,basic_str=a.basic_str,basic_concat=a.basic_concat,basic_expr_common=a.basic_expr_common,basic_chr=a.basic_chr),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");p.add_argument("--monitor-page",action="store_true");p.add_argument("--basic-arrays",action="store_true");p.add_argument("--basic-strings",action="store_true");p.add_argument("--editor-test",action="store_true");p.add_argument("--basic-slices",action="store_true");p.add_argument("--basic-compare",action="store_true");p.add_argument("--basic-input",action="store_true");p.add_argument("--basic-prompt",action="store_true");p.add_argument("--basic-mod",action="store_true");p.add_argument("--basic-string-input",action="store_true");p.add_argument("--basic-val",action="store_true");p.add_argument("--basic-str",action="store_true");p.add_argument("--basic-concat",action="store_true");p.add_argument("--basic-expr-common",action="store_true");p.add_argument("--basic-chr",action="store_true");p.add_argument("--browser-app-preview",action="store_true");a=p.parse_args()
+    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell,monitor_page=a.monitor_page,basic_arrays=a.basic_arrays,basic_strings=a.basic_strings,editor_test=a.editor_test,basic_slices=a.basic_slices,basic_compare=a.basic_compare,basic_input=a.basic_input,basic_prompt=a.basic_prompt,basic_mod=a.basic_mod,basic_string_input=a.basic_string_input,basic_val=a.basic_val,basic_str=a.basic_str,basic_concat=a.basic_concat,basic_expr_common=a.basic_expr_common,basic_chr=a.basic_chr,browser_app_preview=a.browser_app_preview),indent=2))
 if __name__=="__main__":main()

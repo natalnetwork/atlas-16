@@ -14592,3 +14592,51 @@ eigene Zeichentabelle oder
 Browser-Emulation: der ausführende
 Ausdrucksparser arbeitet auf der
 Hack+-CPU.
+
+#### Vom Editor zur interaktiven App: SDK 0.24
+
+Die bisherige native BASIC-Shell interpretiert kleine Konsolenprogramme direkt auf der Hack+-CPU. Ein interaktives Programm mit Widget-Ereignissen hat eine andere Arbeitsteilung: Der BASIC-App-Compiler übersetzt die Quelle in ATX3-Bytecode. Die CPU führt anschließend die App-Engine und ROM-Widgets aus. In Runtime 0.30 übersetzt der PC-Browser den aktuellen Editorpuffer ebenso wie der unabhängige Python-Crosscompiler. Der Gast-ROM bleibt unverändert.
+
+```mermaid
+flowchart TD
+    A["AtlasEdit: Quelltextsnapshot"] --> B["Browser-Crosscompiler"]
+    B --> C["ATX3: Code und Ereigniseintraege"]
+    C --> D["Validierte AtlasFS-Kopie"]
+    D --> E["Zweiter Hack+-Gast: MOUNT / FONT / RUN"]
+    E --> F["Native App-Engine und ROM-Widgets"]
+    F --> G["Textzellen oder RGB332-Framebuffer"]
+    H["Tastatur / Maus / F1"] --> E
+    C --> I["Expliziter ATX-Download"]
+    D --> J["Explizite IMG-Kopie"]
+```
+
+Im Beispiel COUNTER.BAS ist COUNT ein gemeinsamer Zustand. Die Ereignisblöcke ON KEY und ON ACTION ändern COUNT. DRAW TEXT und DRAW GUI sind verschiedene Präsentationen desselben Programms. Der Wechsel per F1 darf die Zahl nicht zurücksetzen. Der Widget-Code liegt im Gast-ROM; die Vorschau zeichnet nicht noch einmal mit HTML die Oberfläche nach.
+
+```basic
+APP BOTH
+DIM COUNT
+ON START
+  COUNT = 0
+ENDON
+ON KEY
+  IF EVENTVALUE() = 43 THEN
+    COUNT = COUNT + 1
+  ENDIF
+ENDON
+ON ACTION
+  COUNT = COUNT + 1
+ENDON
+DRAW TEXT
+  LABEL 1, 1, COUNT
+ENDDRAW
+DRAW GUI
+  BUTTON 12, 30, 80, 30, 1, "+"
+  LABEL 12, 80, COUNT
+ENDDRAW
+```
+
+Die Darstellung wird erst nach dem tatsächlichen nativen Renderabschluss gezeigt. Würde der Host unmittelbar beim Eingang eines Ereignisses bereits eine Bildschirmkopie abnehmen, könnte er einen halbfertigen Bildaufbau zeigen. Die Rückkehr zur Eingabeschleife ist ein sichtbarer Abgrenzungspunkt des Gast-Lebenszyklus.
+
+148 Quellprogramme wurden bytegenau mit dem Python-Compiler verglichen; 18 ungültige Quellen wurden abgelehnt. Im Browser wurden TEXT- und GUI-Ausgabe des tatsächlichen Gastes unabhängig verglichen. Editor und Originalabbild blieben unverändert. Der Offline-Crosscompiler ist ausdrücklich kein nativer Compiler. Gegenüber SDK 0.23 wurde kein ROM-Wort verändert; physisches Timing, CDC-Integration und Board-Abnahme bleiben noch offen.
+
+Übung: Öffne COUNTER.BAS, ändere die Beschriftung sowie den Startwert und teste zunächst TEXT. Drücke F1, löse im Fenster ein Button-Ereignis aus und kehre zu TEXT zurück. Vergleiche COUNT in beiden Darstellungen. Prüfe, dass der Editor beim Schließen der Vorschau noch die Quelle enthält. Untersuche anschließend die Aufgabe des APP-Profils mit GUIHELLO.BAS, ARITH.BAS und dem fehlerhaften APPBAD.BAS.

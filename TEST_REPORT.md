@@ -4749,3 +4749,47 @@ transport/GUI integration, Quartus fit and timing remain open.
   26-page BASIC manual, 308-page book, 123 diagrams, 332
   bookmarks, 545 links, previous 306 pages extracted text
   unchanged; new pages visually verified. No new SOF/RBF.
+
+## SDK0.24 browser-host BASIC APP preview
+
+- SDK23 immutable ROM pin
+  bcb5dc82668a315e0da12729890cf588818208ca95341cbfbbe9bee3e1954caa.
+  Rebuilt SDK23 and SDK24 ROM, image and HTML independently,
+  byte-identical to their respective release candidates. SDK24 image
+  68f810b7cb131cab857d4b607464e7bf33eb6463f69852767148c9b6f444bf05.
+- Independent Python/browser compiler differential: 148 byte-identical
+  ATX3 outputs, 18 invalid source rejections. ATX3 copy validates
+  profiles, entrypoints, opcodes and service IDs, exact original font
+  and immutable image; duplicate and invalid name/code rejected.
+- Direct actual Chromium APP preview of COUNTER: byte-for-byte
+  exported ATX3, exact native text cells and RGB332 framebuffer
+  against Python AppMachine; plus key, F1, mouse click, F1, Escape;
+  cancellation/restart in main GUI editor, duplicate image rejection,
+  TEXT-only ARITH, GUI-only GUIHELLO, invalid APPBAD. Original main
+  editor/caret/image intact; no web/JS errors. Actual extracted
+  release HTML also passed. All 13 prior Chromium native BASIC
+  test scripts through SDK23 passed unchanged on Runtime 0.30.
+- PC ZIP 253 members, SHA256
+  58d5e552222d810484e45b6b56fec160b56316256031b586a9fa32078283e2a3.
+  Extracted SHA256SUMS pass. Final layout-only rebuild changed
+  documentation/checksums only; tested HTML and image byte-identical.
+  Book 310 pages, 124 diagrams, 333 bookmarks, 545 links;
+  first 307 pages text identical and existing page 308 retained
+  before the appended section. 28-page BASIC manual, new pages
+  visually checked. Personal preface approval unaffected.
+- The first additional logical top test matched two GUI frames and
+  three TEXT frames, including native key, F1 and mouse. The final
+  assertion incorrectly expected file-dispatch scratch RAM9664 to
+  clear after RUN. Native APP restoration instead clears RAM2805
+  and RAM2785 (shell_atx3_text.asm); test corrected to require
+  these actual lifecycle fields, unchanged directory and published
+  shell. No change to product RTL or ROM.
+- Final exact logical native top: PASS 58,691,331 checks,
+  15,636,419 CPU retirements, 642 bank switches, 582 IRQs,
+  28 actual file sectors, 537,796 synthetic DDR reads and
+  434,979 writes. Both GUI frames (204,960 words each) and
+  all three TEXT frames (3,604 cells each) matched independently.
+  Actual key, F1 round trip, mouse/button, ROM lifecycle state,
+  original directory, monitor fixups and typed lease revoke passed.
+  Verilator 5.032; 650 ms simulated time. No physical board
+  qualification or new SOF/RBF.

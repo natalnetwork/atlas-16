@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Exact banked guest, native 720p display and guarded synthetic DDR, read-only host sector task.
-module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES_TEST=0,COMPARE_TEST=0,INPUT_TEST=0,PROMPT_TEST=0,MOD_TEST=0,STRING_INPUT_TEST=0,VAL_TEST=0,STR_TEST=0,CONCAT_TEST=0,CHR_TEST=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8,SLICE_DIR=1,SLICE_LBA=0,SLERR_DIR=1,SLERR_LBA=0,CMP_DIR=1,CMP_LBA=0,CMPERR_DIR=1,CMPERR_LBA=0,INPUT_DIR=1,INPUT_LBA=0,INERR_DIR=1,INERR_LBA=0,PROMPT_DIR=1,PROMPT_LBA=0,PRMERR_DIR=1,PRMERR_LBA=0,MOD_DIR=1,MOD_LBA=0,MODERR_DIR=1,MODERR_LBA=0,STRIN_DIR=1,STRIN_LBA=0,SIEMPTY_DIR=1,SIEMPTY_LBA=0,VAL_DIR=1,VAL_LBA=0,VALERR_DIR=1,VALERR_LBA=0,STR_DIR=1,STR_LBA=0,STRCAP_DIR=1,STRCAP_LBA=0,CONCAT_DIR=1,CONCAT_LBA=0,CONCAP_DIR=1,CONCAP_LBA=0,CHR_DIR=1,CHR_LBA=0,CHRERR_DIR=1,CHRERR_LBA=0);
+module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES_TEST=0,COMPARE_TEST=0,INPUT_TEST=0,PROMPT_TEST=0,MOD_TEST=0,STRING_INPUT_TEST=0,VAL_TEST=0,STR_TEST=0,CONCAT_TEST=0,CHR_TEST=0,APP_PREVIEW_TEST=0,APP_RENDER_OK_PC=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8,SLICE_DIR=1,SLICE_LBA=0,SLERR_DIR=1,SLERR_LBA=0,CMP_DIR=1,CMP_LBA=0,CMPERR_DIR=1,CMPERR_LBA=0,INPUT_DIR=1,INPUT_LBA=0,INERR_DIR=1,INERR_LBA=0,PROMPT_DIR=1,PROMPT_LBA=0,PRMERR_DIR=1,PRMERR_LBA=0,MOD_DIR=1,MOD_LBA=0,MODERR_DIR=1,MODERR_LBA=0,STRIN_DIR=1,STRIN_LBA=0,SIEMPTY_DIR=1,SIEMPTY_LBA=0,VAL_DIR=1,VAL_LBA=0,VALERR_DIR=1,VALERR_LBA=0,STR_DIR=1,STR_LBA=0,STRCAP_DIR=1,STRCAP_LBA=0,CONCAT_DIR=1,CONCAT_LBA=0,CONCAP_DIR=1,CONCAP_LBA=0,CHR_DIR=1,CHR_LBA=0,CHRERR_DIR=1,CHRERR_LBA=0,COUNTER_DIR=1,COUNTER_LBA=0,COUNTER_N=1);
  reg clk=0,pix=0;always #10 clk=~clk;always #6.7340067 pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -66,6 +66,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
  localparam MODEL_WORDS=917504;
  localparam A_BASE=262144,SPAN=204960,CURSOR_BASE=786432;
  logic [15:0] expected_frame[0:SPAN-1],cursor_expected[0:127];
+ logic [15:0] app_text0[0:3603],app_text1[0:3603],app_text2[0:3603],app_gui1[0:SPAN-1],app_gui2[0:SPAN-1];integer app_frames=0;
  integer clear_writes=0,draw_writes=0,cursor_writes=0,desktop_pixels=0,transitions=0,audio_cycles=0,last_transition=0;
  logic [15:0] previous_audio=0; // exclusive synthetic low memory, through font banks
  reg [15:0] rom[0:ROM_WORDS-1],disk[0:SECTOR_COUNT*256-1],model[0:MODEL_WORDS-1];
@@ -135,6 +136,12 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
                if(clear_writes==SPAN-1)begin $display("banked desktop clear completed");$fflush();end
              end else draw_writes<=draw_writes+1;
            end
+         end else if(APP_PREVIEW_TEST&&phase==6)begin
+           ck((relative+lane>=208*4096&&relative+lane<213*4096)||
+              (relative+lane>=CURSOR_BASE&&relative+lane<CURSOR_BASE+128)||
+              (relative+lane>=A_BASE&&relative+lane<A_BASE+SPAN&&dut.vga_active_base!=A_BASE)||
+              (relative+lane>=2*A_BASE&&relative+lane<2*A_BASE+SPAN&&dut.vga_active_base!=2*A_BASE),
+              "APP writes only state/frame/backup/cursor or invisible back framebuffer");
          end else ck(0,"unexpected DDR write outside owned phase");
          model[relative+lane]<=av_writedata[lane*16+:16];writes<=writes+1;
        end
@@ -143,6 +150,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
    if(overlay_blocked)ck(!dut.cpu_retire&&!dut.cpu_mem_write,"held CPU");
    if(dut.cpu_retire)begin
      retired<=retired+1;
+     if(APP_PREVIEW_TEST&&dut.cpu_pc===15'(APP_RENDER_OK_PC))app_frames<=app_frames+1;
      ck(overlay_ready&&!loader_fault&&!trap&&!selector_fault&&!irq_fault,"valid published overlay");
      ck(dut.cpu_instruction===rom[dut.cpu_pc+(dut.cpu_pc>=24576?8192*selected:0)],"exact linked synchronous fetch");
      if(dut.cpu_mem_write&&dut.cpu_mem_addr==16'h64a0)begin ck(!dut.per_write&&!dut.bank_owned,"selector isolated");bank_entries<=bank_entries+1;end
@@ -397,6 +405,49 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
      $display("native CHR printable ASCII, quote and control rejection");$fflush();
    end
  endtask
+ task app_ready(input integer prev_frames,input integer mode);
+   begin
+     wait(app_frames>prev_frames&&dut.ram_inst.ram[155]===14);
+     if(mode==1)published();else begin wait(dut.native_display.path.active_mode&&!dut.native_display.path.reject);#1;end
+     ck(dut.ram_inst.ram[2805]===16'(mode),"actual APP mode");
+   end
+ endtask
+ task app_text_frame(input integer which);
+   begin
+     for(integer i=0;i<3604;i=i+1)
+       ck(front_cell(i)===(which==0?app_text0[i]:which==1?app_text1[i]:app_text2[i]),"exact actual user APP text cell");
+   end
+ endtask
+ task app_gui_frame(input integer which);
+   integer base;
+   begin
+     base=dut.vga_active_base;
+     ck(base==A_BASE||base==2*A_BASE,"actual APP framebuffer base");
+     for(integer i=0;i<SPAN;i=i+1)
+       ck(model[base+i]===(which==1?app_gui1[i]:app_gui2[i]),"exact actual user APP GUI word");
+   end
+ endtask
+ task user_app_cases;
+   integer last_frame,previous;
+   begin
+     phase=6;last_frame=app_frames;command("RUN COUNTER.ATX");
+     for(integer i=1;i<=DIR_SECTORS;i=i+1)feed(i,0);
+     for(integer i=0;i<COUNTER_N;i=i+1)feed(COUNTER_LBA+i,0);
+     app_ready(last_frame,1);app_text_frame(0);
+     last_frame=app_frames;key_event(43);app_ready(last_frame,1);app_text_frame(1);
+     $display("actual file-backed APP TEXT frames and plus key");$fflush();
+     last_frame=app_frames;key_event(141);app_ready(last_frame,2);app_gui_frame(1);
+     $display("actual dual-mode APP first GUI frame matched");$fflush();
+     mouse_event(40,45,0,1);mouse_event(40,45,1,1);last_frame=app_frames;
+     mouse_event(40,45,0,1);app_ready(last_frame,2);app_gui_frame(2);
+     $display("actual APP native mouse/button and second GUI frame matched");$fflush();
+     last_frame=app_frames;key_event(141);app_ready(last_frame,1);app_text_frame(2);
+     previous=dut.ram_inst.ram[187];key_event(140);shell_done(69,previous);
+     ck(!dut.native_display.path.active_mode&&dut.ram_inst.ram[2805]===0&&dut.ram_inst.ram[2785]===0,"native APP closes to TEXT and clears app lifecycle state");
+     for(integer i=0;i<2304;i=i+1)ck(dut.ram_inst.ram[6912+i]===dir_saved[i],"directory unchanged after user APP");
+     phase=2;
+   end
+ endtask
  task desktop_and_audio;
    integer sx,sy,index,prev_response,original_draws;
    logic[15:0] word_value;
@@ -438,12 +489,19 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
      $display("PASS exact SDK0.13 GUI/audio: %0d framebuffer words, %0d HDMI pixels, %0d cursor writes, %0d 1 kHz transitions, %0d audio clocks",SPAN,desktop_pixels,cursor_writes,transitions,audio_cycles);$fflush();
    end
  endtask
- reg[1023:0] romfile,diskfile,framefile,cursorfile;
+ reg[1023:0] romfile,diskfile,framefile,cursorfile,appfile;
  initial begin
     if(!$value$plusargs("ROM=%s",romfile)||!$value$plusargs("DISK=%s",diskfile))$fatal;
     $readmemh(romfile,rom);$readmemh(diskfile,disk);
     if(GUI_AUDIO_TEST)begin if(!$value$plusargs("FRAME=%s",framefile)||!$value$plusargs("CURSOR=%s",cursorfile))$fatal;
       $readmemh(framefile,expected_frame);$readmemh(cursorfile,cursor_expected);end
+    if(APP_PREVIEW_TEST)begin
+      if(!$value$plusargs("APP_TEXT0=%s",appfile))$fatal;$readmemh(appfile,app_text0);
+      if(!$value$plusargs("APP_TEXT1=%s",appfile))$fatal;$readmemh(appfile,app_text1);
+      if(!$value$plusargs("APP_TEXT2=%s",appfile))$fatal;$readmemh(appfile,app_text2);
+      if(!$value$plusargs("APP_GUI1=%s",appfile))$fatal;$readmemh(appfile,app_gui1);
+      if(!$value$plusargs("APP_GUI2=%s",appfile))$fatal;$readmemh(appfile,app_gui2);
+    end
     for(integer i=0;i<MODEL_WORDS;i=i+1)model[i]=16'hf00d;
     for(integer i=0;i<16384;i=i+1)dut.ram_inst.ram[i]=16'hf00d;
     repeat(4)tick();@(negedge clk);port_rst=0;enable_request=1;tick();@(negedge clk);enable_request=0;
@@ -477,7 +535,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
     ck(dut.ram_inst.ram[3000]===1&&font_writes==2003,"font validated");
     for(integer i=0;i<2003;i=i+1)ck(model[(213+dut.ram_inst.ram[3001])*4096+i]===disk[FONT_LBA*256+i],"exact independent font bytes");
     phase=2;
-    if(CHR_TEST)begin chr_cases();concat_cases();end else if(CONCAT_TEST)concat_cases();else if(STR_TEST)str_cases();else if(VAL_TEST)val_cases();else if(STRING_INPUT_TEST)string_input_cases();else if(MOD_TEST)begin mod_cases();prompt_cases();end else if(PROMPT_TEST)prompt_cases();else begin
+    if(APP_PREVIEW_TEST)user_app_cases();else if(CHR_TEST)begin chr_cases();concat_cases();end else if(CONCAT_TEST)concat_cases();else if(STR_TEST)str_cases();else if(VAL_TEST)val_cases();else if(STRING_INPUT_TEST)string_input_cases();else if(MOD_TEST)begin mod_cases();prompt_cases();end else if(PROMPT_TEST)prompt_cases();else begin
     basic("ARRAY.BAS",ARRAY_DIR,ARRAY_LBA,1,55,9,0);
     find_text("Squares:");find_text("25");find_text("Sum:");find_text("BASIC OK 55");
     basic("STRINGS.BAS",STRING_DIR,STRING_LBA,1,7,4,0);
@@ -504,7 +562,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,GUI_AUDIO_TEST=0,SLICES
     if(GUI_AUDIO_TEST)ck(irq_accepts>0,"actual timer IRQs during graphics and sound");
     @(negedge clk);overlay_hold=1;typed_lease=0;quiesce_request=1;wait(quiescent);#1;ck(!enabled&&overlay_blocked,"drained protected synthetic DDR");
     if(TYPED_LOADER)begin ck(!overlay_ready&&typed_phase==6&&typed_digest==0,"typed lease revoked after guest, no publication");$display("Typed exact guest SHA %h",pinned_digest);end
-    $display("PASS exact SDK%s on actual logical native top %0d checks, %0d retires, %0d bank switches, %0d IRQs, %0d sectors, %0d DDR reads/%0d writes",CHR_TEST?"0.23-focused":CONCAT_TEST?"0.22-focused":STR_TEST?"0.21-focused":VAL_TEST?"0.20-focused":STRING_INPUT_TEST?"0.19-focused":MOD_TEST?"0.18-focused":PROMPT_TEST?"0.17-focused":INPUT_TEST?"0.16":COMPARE_TEST?"0.15":SLICES_TEST?"0.14":"0.13",checks,retired,bank_entries,irq_accepts,sector_count,reads,writes);$finish;
+    $display("PASS exact SDK%s on actual logical native top %0d checks, %0d retires, %0d bank switches, %0d IRQs, %0d sectors, %0d DDR reads/%0d writes",APP_PREVIEW_TEST?"0.24-app":CHR_TEST?"0.23-focused":CONCAT_TEST?"0.22-focused":STR_TEST?"0.21-focused":VAL_TEST?"0.20-focused":STRING_INPUT_TEST?"0.19-focused":MOD_TEST?"0.18-focused":PROMPT_TEST?"0.17-focused":INPUT_TEST?"0.16":COMPARE_TEST?"0.15":SLICES_TEST?"0.14":"0.13",checks,retired,bank_entries,irq_accepts,sector_count,reads,writes);$finish;
  end
- initial begin #(GUI_AUDIO_TEST||INPUT_TEST?64'd3600000000:64'd1800000000);$fatal(1,"banked guest timeout PC=%h state=%d sector=%d phase=%d",dut.cpu_pc,dut.ram_inst.ram[155],sector_count,phase);end
+ initial begin #(GUI_AUDIO_TEST||INPUT_TEST||APP_PREVIEW_TEST?64'd6000000000:64'd1800000000);$fatal(1,"banked guest timeout PC=%h state=%d sector=%d phase=%d",dut.cpu_pc,dut.ram_inst.ram[155],sector_count,phase);end
 endmodule

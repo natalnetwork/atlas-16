@@ -1,0 +1,23 @@
+"use strict";
+const fs=require("fs"),assert=require("assert/strict");
+const disk=require("./atlasfs_copy.js"),compiler=require("./atlas_basic_app_compiler.js");
+const source='APP BOTH\nDRAW TEXT\nLABEL 1,1,"Hello"\nENDDRAW\nDRAW GUI\nLABEL 1,1,"Hello"\nENDDRAW';
+const base=new Uint8Array(fs.readFileSync(process.argv[2])),before=base.slice(),bytes=compiler.compile(source),dataBefore=bytes.slice();
+const copy=disk.copyWithApp(base,"USERAPP.ATX",bytes),files=disk.parse(copy);
+assert.deepEqual(files.get("USERAPP.ATX"),bytes);
+assert.deepEqual([...disk.parse(base).keys()].sort(),[...files.keys()].filter(n=>n!=="USERAPP.ATX").sort());
+assert.deepEqual(base,before);assert.deepEqual(bytes,dataBefore);
+assert.throws(()=>disk.copyWithApp(copy,"USERAPP.ATX",bytes));
+assert.throws(()=>disk.copyWithApp(base,"USERAPP.TXT",bytes));
+let bad=bytes.slice();new DataView(bad.buffer).setUint16(24,65535,true);
+assert.throws(()=>disk.copyWithApp(base,"USERAPP.ATX",bad));
+bad=bytes.slice();const view=new DataView(bad.buffer);view.setUint16(24,18,true);view.setUint16(26,41,true);
+assert.throws(()=>disk.copyWithApp(base,"USERAPP.ATX",bad)); // privileged editor ingress not an APP service
+bad=bytes.slice();const h=new DataView(bad.buffer);h.setUint16(12,1018,true);
+assert.throws(()=>disk.copyWithApp(base,"USERAPP.ATX",bad));
+const preview=disk.singleApp(base,"APP.ATX",bytes),p=disk.parse(preview);
+assert.deepEqual([...p.keys()],["APP.ATX","ATLAS.FNT"]);
+assert.deepEqual(p.get("APP.ATX"),bytes);
+assert.deepEqual(p.get("ATLAS.FNT"),disk.parse(base).get("ATLAS.FNT"));
+assert.deepEqual(base,before);
+console.log("PASS immutable ATX3 app image/export, exact font, duplicate/invalid denial");
