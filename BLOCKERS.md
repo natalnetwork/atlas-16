@@ -1168,3 +1168,9 @@ Trusted non-rollback board-specific store, verified physical reset/
 peer proof sources, protected actual edge-tagged HPS provider,
 address/privilege review, routed timing, ARM/HPS and ETH0 tests
 remain required; no physical network traffic authorized.
+
+DOS1c snapshot and candidate layout verified, not linked to
+existing full OS. Trusted real immutable-media lease supplier,
+exclusive RAM/DDR/DMA/HPS ownership, common selector-preserving
+call/return gates, dynamic RAM and IRQ proof, ATX3 typed dispatch,
+data-file handles and transaction-safe writing remain open.

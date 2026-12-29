@@ -31,8 +31,9 @@ def public_clear():return clear(*range(OUT,OUT+RESULT_COUNT))
 def raw_clear():return clear(*range(110,115),131)
 def demote_raw_status(tag):
     return f'@44\nD=M\n@9\nD=D-A\n@META_RAW_{tag}\nD;JNE\n@8\nD=A\n@44\nM=D\n(META_RAW_{tag})\n'
-def revoke():
-    return clear(245,MODE,LAYOUT['MOUNTED'],LAYOUT['COUNT'],*range(LAYOUT['SLOTS'],LAYOUT['SLOTS_END'],LAYOUT['SLOT_SIZE']))
+def revoke(layout=None):
+    if layout is None:layout=LAYOUT
+    return clear(245,MODE,layout['MOUNTED'],layout['COUNT'],*range(layout['SLOTS'],layout['SLOTS_END'],layout['SLOT_SIZE']))
 def set_status(v):return f'@{v}\nD=A\n@{OUT}\nM=D\n'
 def check_ne(a,n,fail):return f'@{a}\nD=M\n@{n}\nD=D-A\n@{fail}\nD;JNE\n'
 def xor_word(addr,operand,kind='M'):
@@ -182,7 +183,8 @@ M=D
 ''')
     return code
 
-def parser_source():
+def parser_source(layout=None):
+    if layout is None:layout=LAYOUT
     with tempfile.TemporaryDirectory() as td:
         build_boot(td,shell_dir=True,source_only=True)
         s=(Path(td)/'atlas_boot.asm').read_text()
@@ -226,7 +228,7 @@ D=M
 D;JEQ
 @260
 D=M
-@{LAYOUT['RESULT_INDEX']}
+@{layout['RESULT_INDEX']}
 D=D-M
 @DIR_INVALID
 D;JNE
@@ -293,8 +295,9 @@ D;JEQ
     s=replace_once(s,'@49\nM=0\n@44\nM=D\n@META_YIELD\n0;JMP\n','@49\nM=0\n@44\nM=D\n'+jump('META_CORRUPT'))
     return s
 
-def source(*,full_fingerprint=False):
-    dos=find_source(layout=LAYOUT)
+def source(*,full_fingerprint=False,layout=None):
+    if layout is None:layout=LAYOUT
+    dos=find_source(layout=layout)
     dos=replace_once(dos,'(DOS_RETURN)\n@DOS_RETURN\n0;JMP\n',label('DOS_RETURN')+jump('META_AFTER_DOS'))
     # PC zero fixture dispatcher. Real OS would route through a trusted
     # owner/lease/event scheduler instead; no RAM-mapped external command.
@@ -316,7 +319,7 @@ D;JEQ
     for i,lab in enumerate(('META_MOUNT','META_CALL','META_BAD_REQUEST','META_UNMOUNT','META_OWNER_END'),1):
         code+=f'@249\nD=M\n@{i}\nD=D-A\n@{lab}\nD;JEQ\n'
     code+=jump('META_BAD_REQUEST')
-    code+=label('META_MOUNT')+public_clear()+raw_clear()+revoke()
+    code+=label('META_MOUNT')+public_clear()+raw_clear()+revoke(layout)
     # Caller must own validated header from real FS_WAIT. Defense in
     # depth bounds CRC/cache pointers even if metadata scratch is corrupt.
     code+=check_ne(44,2,'META_CORRUPT')+'''@47
@@ -383,14 +386,14 @@ D=D-M
 D;JLT
 '''
     code+=move(range(45,50),range(HEADER,HEADER+5))+f'@1\nD=A\n@{MODE}\nM=D\n'+jump('DIR_BEGIN')
-    code+=label('META_MOUNT_OK')+move([245],[LAYOUT['COUNT']])+f'@{LAYOUT["MOUNTED"]}\nM=1\n@{MODE}\nM=0\n'+set_status(1)+jump('META_RETURN')
+    code+=label('META_MOUNT_OK')+move([245],[layout['COUNT']])+f'@{layout["MOUNTED"]}\nM=1\n@{MODE}\nM=0\n'+set_status(1)+jump('META_RETURN')
     code+=label('META_CALL')+public_clear()+raw_clear()+f'@{MODE}\nM=0\n'
-    code+=f"@{LAYOUT['MOUNTED']}\nD=M\n@META_CALL_UNMOUNTED\nD;JEQ\n"
-    code+=check_ne(LAYOUT['MOUNTED'],1,'META_CORRUPT')+check_ne(20,2,'META_CORRUPT')
+    code+=f"@{layout['MOUNTED']}\nD=M\n@META_CALL_UNMOUNTED\nD;JEQ\n"
+    code+=check_ne(layout['MOUNTED'],1,'META_CORRUPT')+check_ne(20,2,'META_CORRUPT')
     for a,b in zip(range(45,50),range(HEADER,HEADER+5)):code+=branch_equal(a,b,'META_CORRUPT')
-    code+=branch_equal(245,LAYOUT['COUNT'],'META_CORRUPT')+branch_equal(245,47,'META_CORRUPT')
+    code+=branch_equal(245,layout['COUNT'],'META_CORRUPT')+branch_equal(245,47,'META_CORRUPT')
     code+='@8\nD=A\n@44\nM=D\n'+label('META_CALL_UNMOUNTED')
-    code+=f'''@{LAYOUT['OP']}
+    code+=f'''@{layout['OP']}
 D=M
 @META_BAD_REQUEST
 D;JLE
@@ -399,19 +402,19 @@ D=D-A
 @META_BAD_REQUEST
 D;JGT
 '''+jump('DOS_CALL')
-    code+=label('META_OWNER_END')+public_clear()+raw_clear()+demote_raw_status('OWNER')+f'@4\nD=A\n@{LAYOUT["OP"]}\nM=D\n'+jump('DOS_CALL')
+    code+=label('META_OWNER_END')+public_clear()+raw_clear()+demote_raw_status('OWNER')+f'@4\nD=A\n@{layout["OP"]}\nM=D\n'+jump('DOS_CALL')
     code+=label('META_AFTER_DOS')+f'''
-@{LAYOUT['STATUS']}
+@{layout['STATUS']}
 D=M
 @10
 D=D-A
 @META_CORRUPT
 D;JEQ
-@{LAYOUT['STATUS']}
+@{layout['STATUS']}
 D=M-1
 @META_DOS_RESULT
 D;JNE
-@{LAYOUT['OP']}
+@{layout['OP']}
 D=M
 @2
 D=D-A
@@ -419,18 +422,18 @@ D=D-A
 D;JNE
 '''
     # Matches: not externally published until all sectors validated.
-    code+=check_ne(LAYOUT['MOUNTED'],1,'META_CORRUPT')
+    code+=check_ne(layout['MOUNTED'],1,'META_CORRUPT')
     for a,b in zip(range(45,50),range(HEADER,HEADER+5)):code+=branch_equal(a,b,'META_CORRUPT')
-    code+=branch_equal(245,LAYOUT['COUNT'],'META_CORRUPT')+branch_equal(245,47,'META_CORRUPT')
-    code+=move(range(LAYOUT['RESULT_NAME'],LAYOUT['RESULT_NAME']+9),range(93,102))
+    code+=branch_equal(245,layout['COUNT'],'META_CORRUPT')+branch_equal(245,47,'META_CORRUPT')
+    code+=move(range(layout['RESULT_NAME'],layout['RESULT_NAME']+9),range(93,102))
     code+=f'@2\nD=A\n@{MODE}\nM=D\n@8\nD=A\n@44\nM=D\n'+jump('LOOKUP_BEGIN')
-    code+=label('META_DOS_RESULT')+move([LAYOUT['RESULT_HANDLE'],LAYOUT['STATUS']],[OUT+1,OUT])+jump('META_RETURN')
-    code+=label('META_PROBE_OK')+move(range(LAYOUT['RESULT_HANDLE'],LAYOUT['RESULT_END']),range(OUT+1,OUT+12))+move(range(110,115),range(OUT+12,OUT+17))+clear(MODE)+set_status(1)+jump('META_RETURN')
+    code+=label('META_DOS_RESULT')+move([layout['RESULT_HANDLE'],layout['STATUS']],[OUT+1,OUT])+jump('META_RETURN')
+    code+=label('META_PROBE_OK')+move(range(layout['RESULT_HANDLE'],layout['RESULT_END']),range(OUT+1,OUT+12))+move(range(110,115),range(OUT+12,OUT+17))+clear(MODE)+set_status(1)+jump('META_RETURN')
     code+=label('META_BAD_REQUEST')+public_clear()+raw_clear()+demote_raw_status('BAD')+set_status(9)+jump('META_RETURN')
-    code+=label('META_UNMOUNT')+public_clear()+raw_clear()+revoke()+clear(44,*range(45,50))+set_status(1)+jump('META_RETURN')
-    code+=label('META_CORRUPT')+public_clear()+raw_clear()+revoke()+clear(*range(45,50),*range(103,108),102,108,92)+ '@4\nD=A\n@44\nM=D\n'+set_status(10)+jump('META_RETURN')
+    code+=label('META_UNMOUNT')+public_clear()+raw_clear()+revoke(layout)+clear(44,*range(45,50))+set_status(1)+jump('META_RETURN')
+    code+=label('META_CORRUPT')+public_clear()+raw_clear()+revoke(layout)+clear(*range(45,50),*range(103,108),102,108,92)+ '@4\nD=A\n@44\nM=D\n'+set_status(10)+jump('META_RETURN')
     code+=label('META_YIELD')+jump('META_YIELD')+label('META_RETURN')+jump('META_RETURN')
-    return code+crc_source(full_fingerprint)+parser_source()+dos
+    return code+crc_source(full_fingerprint)+parser_source(layout)+dos
 
 def assembled(*,full_fingerprint=False):
     lines=source(full_fingerprint=full_fingerprint).splitlines();labels=first_pass(lines);before=dict(labels)

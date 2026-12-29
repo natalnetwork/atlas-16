@@ -1295,3 +1295,12 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   or corrupt/missing state, explicit fresh provisioning only.
 - Actual C/RTL co-simulation receives distinct reserved cold
   lifetimes over six clock ratios; physical proof remains open.
+
+### DOS1c — protected directory metadata snapshot
+- Native validated parser publishes mount-private fixed 16-word
+  records, guarded bank writes/readback, lease/index CRC and exact
+  name/extent. Matching STEP reads one record instead of all sectors.
+- Both test layouts and actual relocated CPU/bank RTL verified;
+  identical 24-entry listing 89.76% fewer lookup instructions.
+- Source-only fourth-page and RAM layout review, no new SDK or
+  physical bank allocation, public SYS or writable filesystem.

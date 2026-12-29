@@ -13702,3 +13702,66 @@ HPS-Anbindung, die unabhängige physische Reset- und
 Besitzerprüfung und die Ethernet-Ausgabe am Board
 sind noch nicht freigegeben. Weitere Details stehen
 in [der technischen Spezifikation](../Spec/atlas_ne2000_bulk_service_v1.md).
+
+<h4 id="atlasdos-metadatenspeicher" style="break-before:page">AtlasDOS: Das Verzeichnis im geschützten Speicher</h4>
+
+Das Dateikommando DIR benötigt nicht den Inhalt einer
+Datei. Es benötigt ihren Namen, ihre Größe und
+gegebenenfalls weitere Metadaten. Eine 65.537 Byte
+große Datei braucht zwei 16-Bit-Wörter: das niedrige
+Wort 0001h, das hohe Wort ebenfalls 0001h. Der
+vorherige AtlasDOS-Kandidat DOS1b prüfte das gesamte
+Verzeichnis nach jedem gefundenen Namen. Für einen
+Dateimanager mit bis zu 256 Dateien ist das unnötig
+aufwendig, wenn der Datenträger nachweislich
+unveränderlich eingebunden bleibt.
+
+DOS1c legt deshalb beim Mounten einen privaten
+Metadatensatz pro Datei im externen Speicher ab.
+Der aktuelle Kandidat benutzt sechzehn Wörter je
+Eintrag. Eine Bank mit 4.096 Wörtern kann genau
+256 solcher Einträge speichern. Der bisherige
+neun Wörter große Namenscache bleibt unverändert.
+
+| Wort im Satz | Inhalt |
+|---:|---|
+| 0–8 | Länge und gepackter Name |
+| 9–10 | Erster Sektor und Sektoranzahl |
+| 11–12 | Dateigröße als niedriges und hohes Wort |
+| 13 | Dateiprüfsumme |
+| 14–15 | CRC über den Satz, Mount-Lebenszeit und Index |
+
+```mermaid
+flowchart TD
+ A["Mount: Verzeichnis prüfen, Sätze schreiben"] --> D{"Alles gültig und rückgelesen?"}
+ D -->|Nein| E["Mount und Handles sperren"]
+ D -->|Ja| F["Mount freigeben"]
+ F --> G["Je Treffer: Satz prüfen, Metadaten liefern"]
+```
+
+Um Satz 25 zu finden, multipliziert der Rechner
+25 mit 16. Das ergibt den Wortoffset 400. In der
+Kandidatenbank genügt damit ein Zugriff ab
+Fensteradresse 7000h + 0190h = 7190h. Der Index
+stammt ausschließlich aus der geprüften Suche;
+ein Anwendungsprogramm erhält keine rohe
+Sektor- oder Speicheradresse.
+
+Für 24 identische Suchtreffer sank der gemessene
+Aufwand im nativen Instruktionsmodell von 3.621.409
+auf 370.983 Instruktionen, einschließlich Mount
+und Öffnen des Suchhandles von 3.770.231 auf
+749.465. Statt fünfzig Verzeichnissektoren werden
+nur zwei gelesen. Die eigentliche Datenprüfung
+beim Öffnen und Lesen der Datei bleibt eine
+eigene Aufgabe. Kein physischer Datenträger
+wurde im Test beschrieben.
+
+**Abnahme.** Der echte CPU-Bankadapter bestand 369
+Aufrufe im RTL-Test, einschließlich fehlerhafter
+Bankantworten und verlorener Mount-Lebenszeit.
+Das System liefert keine teilweise Metadatenantwort.
+Die Speicherbank und der vierte ROM-Bereich sind
+erst geprüfte Kandidaten; die Einbindung in
+AtlasOS, der öffentliche Aufruf und der echte
+Datenträger werden separat abgenommen.

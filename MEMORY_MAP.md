@@ -908,3 +908,15 @@ M6n2d15d does not alter NIC SRAM, local registers or any physical
 address. Portable C carries typed fields over existing independent
 stage/control/TX lanes; separate private Linux ledger format is
 24 bytes, not a guest register or MMIO mapping.
+
+DOS1c reviewed candidate only: data bank218 word offsets
+0xDA000..0xDAFFF, 256 × 16 words. Actual existing name cache
+6912..9215 unchanged. Proposed native kernel RAM3200..3517
+between currently documented state and sector buffer:
+3200..3207 dispatcher/header, 3210..3229 scratch,
+3230..3246 result, 3250..3298 lease/record/selector/CRC,
+3300..3388 iterator work, 3390..3517 search records.
+Both fixture and relocated layout verified on native oracle;
+relocated on actual CPU bank RTL. Current exact SDK32/0.39
+source literal review and fourth-page capacity only; no
+final global reservation/indirect write or IRQ proof.

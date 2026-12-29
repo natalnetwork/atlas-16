@@ -1492,3 +1492,12 @@ bind actual trusted board-specific non-rollback lifetime source,
 separate grant and NIC reset/peer proofs, protected bounded typed
 HPS provider and physical constraints; no ordinary grant controls.
 No live networking until actual hardware acceptance.
+
+DOS1c actual synchronous CPU/bank-window snapshot candidate complete.
+Reviewed candidate RAM3200..3517, data bank218, fourth instruction
+page capacity (3,171 words; 955 current common words free).
+Next bind actual common parser and typed dispatcher via checked
+selector-preserving call/return gate, trusted immutable-media lease
+and exclusive bank ownership; verify dynamic RAM/IRQ bounds and
+full SDK. Then read-only data handles and transaction-safe writes,
+shared ROM widget APIs and C compiler remain parallel priorities.

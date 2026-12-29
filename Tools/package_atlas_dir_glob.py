@@ -11,7 +11,7 @@ FONT_SHA="0b602f2825b30f9faa772c2ca25b1ce05b6255c9bf02dd8ca088ae51f9f737bb"
 NAME="Atlas16-Desktop-Runtime-0.39.html"
 PREFIX="Atlas16-DIR-Update-0.39/"
 def sha(b):return hashlib.sha256(b).hexdigest()
-def build_profile(font,mask):
+def profile_source(font,mask):
     flags=dict(desktop_font=font.resolve(),desktop_pointer=True,desktop_cursor=True,
         desktop_compact=True,cursor_compact=True,scene_compact=True,shell_compact=True,
         sound_test=True,monitor_import=True,app_text=True,app_gui=True,native_basic=True,native_editor_services=True,
@@ -22,7 +22,9 @@ def build_profile(font,mask):
         native_basic_mod=True,native_basic_string_input=True,native_basic_val=True,native_basic_str=True,native_basic_concat=True,native_basic_chr=True)
     with tempfile.TemporaryDirectory() as d:
         build_boot(Path(d),**flags,native_dir_glob=mask)
-        return partition((Path(d)/"atlas_boot.asm").read_text(),extended=True,monitor_page=True,basic_expr_common=True)
+        return (Path(d)/"atlas_boot.asm").read_text()
+def build_profile(font,mask):
+    return partition(profile_source(font,mask),extended=True,monitor_page=True,basic_expr_common=True)
 def patch(sdk,font,output,candidate=None):
     assert sha(sdk.read_bytes())==SDK_SHA and sha(font.read_bytes())==FONT_SHA
     with zipfile.ZipFile(sdk) as z:

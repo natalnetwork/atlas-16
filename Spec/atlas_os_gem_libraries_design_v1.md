@@ -126,7 +126,7 @@ Verbindlicher Ist-Pfad: BASIC-Quelltext -> APP-Crosscompiler -> ATX3 -> geprüft
 
 ## 4. Reihenfolge
 
-1. Erledigt im Emulator: DIR-Masken sind spezifiziert und nativ getestet. Eigener isolierter nativer AtlasDOS-Suchkern (DOS1a) mit getrennten Besitzer-Handles ist [geprüft](atlas_dos_find_native_v1.md); DOS1b prüft jetzt die [Größenmetadaten und die Mount-Lebensdauer](atlas_dos_metadata_native_v1.md) in einem isolierten nativen CPU-RTL-Verbund. Gemeinsamer ROM-Platz, öffentlicher App-Aufruf, geschützter Metadaten-Snapshot und File-Handles folgen.
+1. Erledigt im Emulator: DIR-Masken sind spezifiziert und nativ getestet. Eigener isolierter nativer AtlasDOS-Suchkern (DOS1a) mit getrennten Besitzer-Handles ist [geprüft](atlas_dos_find_native_v1.md); DOS1b prüft jetzt die [Größenmetadaten und die Mount-Lebensdauer](atlas_dos_metadata_native_v1.md) in einem isolierten nativen CPU-RTL-Verbund. DOS1c prüft den [geschützten Metadaten-Snapshot im echten Bankadapter](atlas_dos_snapshot_native_v1.md) mit 89,76 % weniger Instruktionen für eine identische 24-Dateien-Suche. Gemeinsamer ROM-Platz, endgültige Besitz-/Mount-Grenzen, öffentlicher App-Aufruf und File-Handles folgen.
 2. AtlasDOS lesende Directory-Iteratoren und Dateihandles als erste neue gemeinsame Systembibliothek (exakt definierte Puffer und Status; keine Schreibpfade).
 3. AtlasAES im bestehenden ATX3-System festschreiben: zunächst vorhandene Events/Widgets als benannte Gruppen, dann Fenster-/Menü-/Dialogerweiterung.
 4. AtlasVDI zeichnende Dienste mit geprüften Renderaufträgen; Messung von Blitterleistung und Clipping.

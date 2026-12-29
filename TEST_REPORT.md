@@ -5671,3 +5671,29 @@ M6n2d15d:
   296 pages / 127 diagrams; prior 294 page texts identical, two new
   pages rendered and visually inspected. 332 bookmarks, 540 links,
   no Mermaid failures.
+
+DOS1c protected snapshot:
+- Both original and relocated native instruction oracle layouts:
+  361 calls, 49 sectors, 13,861,066 retires; exact records and
+  no post-mount sector reads for all 256 entries. Actual relocated
+  synchronous CPU/bridge/window RTL: 369 calls, 51 sectors,
+  13,903,655 retires, 14,399/9,764 external reads/writes; max
+  match 15,849 instructions / 31,868 fixture clocks. Real
+  backend write/read error fail-stop and CPU restart recovery.
+- Exact 24-entry listing: 3,621,409 -> 370,983 instructions;
+  including mount and open 3,770,231 -> 749,465, 50 -> 2
+  directory sector requests. Native oracle, not elapsed time.
+- Lease loss, stale old lease record, cache identity, malformed
+  CRC, independent valid-CRC extent bounds, readback corruption,
+  status-last, header and owner/handle revocation. Five removed
+  integrity-gate mutants rejected. Existing DOS1b default
+  generator profiles byte-identical; 364 calls previous
+  metadata oracle, 1,845 DOS1a calls, 34 lookup fixtures,
+  10 AtlasFS tests passed.
+- Exact SDK32 and Runtime0.39 reproduced, all 14 candidate-range
+  literal uses reviewed; fourth page source capacity 3,171 words,
+  identical previously initialized three-page prefix. No actual
+  production ABI, physical DDR/SD access or fit.
+- System textbook regenerated and visually checked: 298 pages,
+  128 diagrams, 333 bookmarks and 540 links; all previous 296
+  page texts exactly unchanged, no Mermaid failures.

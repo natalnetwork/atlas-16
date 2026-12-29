@@ -1489,3 +1489,14 @@ using lock, exact state, fsync/rename/fsync/readback, never exposes
 uncertain value. Both tested with actual RTL and simulated
 privileged independent peer proofs; no physical bus or wire.
 See Spec/atlas_ne2000_bulk_service_v1.md.
+
+DOS1c mount-private directory snapshot candidate: actual parser
+produces 256 maximum fixed 16-word records in one private external
+bank (exact nine name words, five metadata words, two CRC words).
+CRC covers identity + metadata + retained 64-bit lease/index.
+Trusted mount stages write then protected exact readback; actual
+full directory validation publishes handles only at completion.
+Matched STEP reads one checked record, revalidates exact name,
+CRC, size/extent and lease; status last. Scope selector restore
+and interrupted-access recovery; physical bank ownership, lease
+supplier and public full-ROM dispatch still pending.

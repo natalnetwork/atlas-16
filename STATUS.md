@@ -3117,3 +3117,13 @@ a temporary durable ledger; 35,063 C unit and 225 ledger checks,
 14 plus 9 mutants rejected. No physical provisioning, HPS/ETH0,
 MMIO address or FPGA acceptance. Trustworthy non-rollback storage,
 independent peer proof and physical typed provider still required.
+
+DOS1c protected mount-private metadata snapshot, actual CPU bridge/
+bank-window RTL: 369 calls, 51 directory sectors, 13,903,655 retired
+instructions; maximum match 15,849 instructions. Exact record
+name/index, lease-bound CRC, write-protect readback, failure/recovery.
+Identical 24-entry listing 3,621,409 -> 370,983 retires (89.76%
+fewer), including mount/open 80.12% fewer; sector reads 50 -> 2.
+Reviewed candidate RAM3200..3517 and bank218, fourth-page fit
+3,171 words, no common production gate or actual allocation.
+No physical storage, full ROM/ABI, data-file reads or writes yet.

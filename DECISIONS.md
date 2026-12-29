@@ -1125,3 +1125,13 @@ step; uncertain outcome never completes. Use explicit Linux
 durable monotonic ledger candidate for cold lifetime provisioning,
 not random or reused values. Require trusted board-specific
 non-rollback storage; no file-based anti-rollback claim.
+
+DOS1c: use a mount-private full 4,096-word candidate bank rather
+than repeated directory scans or enlarging DIR name-cache stride.
+16 words/record permit exact name duplication plus lease/index
+CRC and five metadata words, simple shift-by-four indexing.
+Readback after stage writes and WP snapshot reads; actual
+canonical parser remains source of validation. CRC is not
+authentication; trusted immutable-media lease and exclusive
+CPU/DMA/HPS ownership remain separate requirements. Reviewed
+RAM/overlay placement is candidate only, no ABI freeze here.

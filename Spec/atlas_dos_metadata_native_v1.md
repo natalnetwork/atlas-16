@@ -165,7 +165,7 @@ instruction counts, not real elapsed time or physical storage speed.
 
 Full revalidation on every matched entry is conservative and useful
 for proving provenance, but costly for an interactive 256-entry
-directory listing. Prefer a mount-private, fixed-size metadata
+directory listing. The subsequent [DOS1c native bank snapshot candidate](atlas_dos_snapshot_native_v1.md) now demonstrates the alternative in actual CPU/bank RTL. The earlier proposed minimum was a mount-private, fixed-size metadata
 snapshot in a separately reviewed protected data-bank window:
 1,280 words for 256 × 5 metadata words, no change to the current
 name-cache stride. Publish the entire snapshot only after validation;
