@@ -59,7 +59,8 @@ def compact_banner_asm(words):
                      "@R10","M=0","@R11","M=0","@R14","D=M","M=0","@FAIL","D;JNE"])
     return commands
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False,native_writer=False):
+    if native_writer and not native_editor_open:raise ValueError("Writer requires native OPEN")
     if native_basic_text and not native_basic:raise ValueError("literal PRINT requires native BASIC")
     if native_basic_for and not (native_basic and native_basic_compact):raise ValueError("counted FOR requires compact native BASIC")
     if rom_tail_merge and not native_editor_services:raise ValueError("tail merge requires native editor union profile")
@@ -234,6 +235,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             verbs=(("TYPE","RUNGUI","RUN","FONT","BASIC") if app_gui and native_basic else ("TYPE","RUNGUI","RUN","FONT") if app_gui else ("TYPE","RUN","BASIC") if native_basic else ("TYPE","RUN") if shell_run else ("TYPE",))
             if native_editor_services:verbs+=("SETUP","NEW",)
             if native_editor_open:verbs+=("OPEN",)
+            if native_writer:verbs+=("WOPEN",)
             for verb in verbs:
                 n=len(verb)
                 matcher += ["@157","D=M",f"@{n}","D=D-A",f"@SHELL_NOT_{verb}","D;JLT"]
@@ -606,9 +608,15 @@ D;JNE
             for name in ("atx3_gui_font.asm","atx3_gui_render.asm"):
                 renderer=(ROOT/"Software/os"/name).read_text()
                 if native_editor_services and name=="atx3_gui_render.asm":renderer=gui_color_patch(renderer)
+                if native_writer and name=="atx3_gui_render.asm":
+                    from atlas_writer_resident import view_patch
+                    renderer=view_patch(renderer)
                 source += "\n"+renderer
             shell_app=gui_shell(cursor=desktop_cursor)
             if native_editor_services:shell_app=editor_identity_patch(shell_app)
+            if native_writer:
+                from atlas_writer_resident import identity_patch
+                shell_app=identity_patch(shell_app)
             if native_editor_open:
                 from atlas_editor_open import app_shell_patch
                 shell_app=app_shell_patch(shell_app)
@@ -640,10 +648,18 @@ D;JNE
             source += "\n"+basic_source
     if native_editor_services:
         from atlas_editor_resident import resident_source,setup_shell_source,editor_renderer_source,editor_plan_source,new_filename_source
-        source += "\n"+resident_source()+setup_shell_source()+editor_renderer_source()+editor_plan_source()+new_filename_source()
+        render=editor_renderer_source();plan=editor_plan_source();filename=new_filename_source()
+        if native_writer:
+            from atlas_writer_resident import lex_patch,plan_patch,filename_patch
+            render=lex_patch(render);plan=plan_patch(plan);filename=filename_patch(filename)
+        source += "\n"+resident_source()+setup_shell_source()+render+plan+filename
         if native_editor_open:
             from atlas_editor_open import source as open_source,clear_seed_patch
-            source = clear_seed_patch(source+"\n"+open_source())
+            opened=open_source()
+            if native_writer:
+                from atlas_writer_resident import open_patch
+                opened=open_patch(opened)
+            source = clear_seed_patch(source+"\n"+opened)
         from atlas_rom_peephole import compact
         source=compact(source)
         if rom_tail_merge:
@@ -714,5 +730,6 @@ if __name__ == "__main__":
     cli.add_argument("--rom-tail-merge",action="store_true",help="EXPERIMENTAL exact foreground cross-jump compaction")
     cli.add_argument("--native-basic-for",action="store_true",help="EXPERIMENTAL native signed FOR/NEXT")
     cli.add_argument("--native-basic-text",action="store_true",help="EXPERIMENTAL native PRINT ASCII literals")
+    cli.add_argument("--native-writer",action="store_true",help="EXPERIMENTAL plain native Writer/WOPEN")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui,native_basic=args.native_basic,banner_compact=args.banner_compact,scene_table=args.scene_table,match_compact=args.match_compact,shell_packed_responses=args.shell_packed_responses,scene_text_runs=args.scene_text_runs,shared_hex=args.shared_hex,native_editor_services=args.native_editor_services,native_basic_division=args.native_basic_division,shell_key_match=args.shell_key_match,native_basic_compact=args.native_basic_compact,native_editor_open=args.native_editor_open,native_basic_unpack_safe=args.native_basic_unpack_safe,rom_tail_merge=args.rom_tail_merge,native_basic_for=args.native_basic_for,native_basic_text=args.native_basic_text), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui,native_basic=args.native_basic,banner_compact=args.banner_compact,scene_table=args.scene_table,match_compact=args.match_compact,shell_packed_responses=args.shell_packed_responses,scene_text_runs=args.scene_text_runs,shared_hex=args.shared_hex,native_editor_services=args.native_editor_services,native_basic_division=args.native_basic_division,shell_key_match=args.shell_key_match,native_basic_compact=args.native_basic_compact,native_editor_open=args.native_editor_open,native_basic_unpack_safe=args.native_basic_unpack_safe,rom_tail_merge=args.rom_tail_merge,native_basic_for=args.native_basic_for,native_basic_text=args.native_basic_text,native_writer=args.native_writer), sort_keys=True))

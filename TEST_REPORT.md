@@ -4174,3 +4174,19 @@ production full-profile loader + exact header 456,415 checks:
 full correct transfer and deliberate corrupt final staged echo
 rejected before LOAD/RUN, reservation retained, tail untouched.
 No physical ROM readback or real HPS access.
+
+SDK0.11: Writer seed RTL, exact 32728-word union ROM, both native
+identities each 9 cases / 92302 retirees, 29199 reads, 15692 writes,
+2060 exact seed checks; malformed source and one-shot protection PASS.
+ATX3 actual Hack CPU RTL shared event bank test: 41 images, 100 events,
+29231410 clocks, 13766681 retires, 78998 reads and 93936 writes PASS.
+Exact 106-entry ZIP: actual native Writer/WOPEN/TEXT/GUI/error/editor
+preservation 39794019 guest cycles, copy remount and reopen 6505992.
+Actual page UI scripts with modeled DOM: source/active font/frame
+verified, PDF/text/IMG export without guest changes; reject corrupt,
+queued, non-Writer. Native framebuffer vs print plan compared pixelwise
+except caret; Python and JS PDF layout/bytes identical, seven tests.
+Prior BASIC FOR/literal, native sample, editor/font and BASIC copy/run,
+PC APP compiler regressions PASS. Rendered 11-page BASIC and two-page
+Writer manuals and example PDF reviewed. Not real browser or physical
+board/printer qualification.

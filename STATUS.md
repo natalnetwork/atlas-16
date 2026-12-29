@@ -2460,3 +2460,17 @@ MMIO. Actual C loader with controlled full-profile callback:
 staged-data echo corruption prevented RUN, retained reservation.
 Not physical ROM readback. Prepared offline payload only; no
 .SOF/.RBF, no SD or HPS writes.
+
+## 2026-12-29 — SDK0.11 / M9-WRITER1/PRINT1 candidate
+
+AtlasWriter 0.1 is a native BOTH app sharing AtlasEdit's document
+and event engine, with WOPEN, 56-column plain TEXT/GUI view and a
+verified explicit PC text/image-copy/A4-PDF export. Actual exact-ROM
+seed checks and CPU-RTL event tests passed. Exact packaged guest
+tested opening, mode switch, failed open, preserving existing
+editor, remounting and reopening a new image. Print layout verified
+against native AFN1 framebuffer (excluding caret), with independent
+Python PDF byte comparison. 32728 ROM words; 40 free. SDK0.11 has
+106 files, both German manuals and a combined checklist. No rich-text
+or paginated on-screen view, physical printer, real browser or full
+FPGA qualification yet.

@@ -1086,3 +1086,10 @@ An opt-in exact tail merger creates shared static foreground code
 ends, clobbering no live register or reordering writes; fixed
 bootstrap excluded. SDK0.10 union ROM 32572 words. Native BASIC
 and PC app compiler remain separate execution paths.
+
+M9-WRITER1/PRINT1: distinct ATX3 BOTH program, shared editor
+document and event engine, plain profile. Published state/frame
+is verified against exact Writer code before explicit PC export.
+A4 reference uses same cell/row layout and AFN1 bitmap data,
+no substitute host fonts, no printer/network access. Native
+graphics compositor remains common; no new hardware.

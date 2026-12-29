@@ -644,3 +644,8 @@ holds a source RAM address when tag is nonzero (length+1).
 RAM4688 is one interpreter scratch word. Original source
 256..2303 remains read-only until successful streaming ends.
 No new physical memory mapping.
+
+SDK0.11 Writer: RAM9905 native seed identity 2 (1 = AtlasEdit);
+existing command argument offset RAM9665=6 for WOPEN. RAM3095 is
+foreground widget raster scratch (14-pixel Writer advance, other
+apps retain 16). No new physical allocation or mapping.

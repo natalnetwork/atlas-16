@@ -6,15 +6,16 @@ const AtlasNativeEditorExport=(()=>{
     "use strict";
     const ext=["txt","bas","py","c","jack","asm"];
     const bounded=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi;
-    function ready(cpu){
+    function ready(cpu,kind="editor"){
+        if(kind!=="editor"&&kind!=="writer")return false;
         const m=cpu?.mem;
-        return !!(m&&m.length>=16384&&m[155]===14&&m[9905]===1&&m[2785]===1&&
+        return !!(m&&m.length>=16384&&m[155]===14&&m[9905]===(kind==="writer"?2:1)&&m[2785]===1&&
             m[2804]===1&&bounded(m[2806],0,1)&&bounded(m[2805],1,2)&&
             cpu.keyboard===0&&m[23]===0&&!cpu.textPending&&!cpu.vgaDelay&&!cpu.modeDelay&&
             !cpu.blitBusy&&!m[13619]&&cpu.graphics===(m[2805]===2));
     }
-    function snapshot(cpu,program){
-        if(!ready(cpu))throw new Error("Editor busy or no committed editor document");
+    function snapshot(cpu,program,kind="editor"){
+        if(!ready(cpu,kind))throw new Error("Editor busy or no committed editor document");
         const m=cpu.mem,sel=m[2806],mode=m[2805];
         // The native launcher uses filename identity for highlighting,
         // which alone does not authenticate executable contents. The
@@ -35,11 +36,15 @@ const AtlasNativeEditorExport=(()=>{
             throw new Error("Invalid committed editor document/frame");
         let offset=0,view=-1;
         for(let i=0;i<count;i++){
-            const p=4+i*8,kind=f[p],start=f[p+6],length=f[p+7];
-            if(![36,37,38].includes(kind)||start!==offset||!bounded(length,0,total-offset))
+            const p=4+i*8,itemKind=f[p],start=f[p+6],length=f[p+7];
+            if(![36,37,38].includes(itemKind)||start!==offset||!bounded(length,0,total-offset))
                 throw new Error("Invalid editor frame payload extent");
-            if(kind===37){
+            if(itemKind===37){
                 if(view!==-1||length!==n||f[p+5]!==caret)throw new Error("Editor frame does not match document state");
+                if(kind==="writer"){
+                    const rect=mode===1?[25,3,56,29]:[31,62,792,382];
+                    if(rect.some((v,j)=>f[p+1+j]!==v))throw new Error("Writer frame page width mismatch");
+                }
                 view=start;
             }
             offset+=length;
@@ -55,8 +60,8 @@ const AtlasNativeEditorExport=(()=>{
         // The setup currently active in the actual native editor decides
         // the suggested extension. The original NEW basename is not retained.
         const slot=m[9668],id=slot===1?m[9670]:slot===2?m[9673]:0;
-        const filename="atlas-edit."+ext[bounded(id,0,5)?id:0];
-        if(!ready(cpu)||m[2806]!==sel||m[2805]!==mode)throw new Error("Editor document changed during export");
+        const filename=kind==="writer"?"atlas-writer.txt":"atlas-edit."+ext[bounded(id,0,5)?id:0];
+        if(!ready(cpu,kind)||m[2806]!==sel||m[2805]!==mode)throw new Error("Editor document changed during export");
         return Object.freeze({text:String.fromCharCode(...chars),filename,caret});
     }
     return Object.freeze({ready,snapshot});

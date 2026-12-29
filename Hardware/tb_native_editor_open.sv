@@ -1,7 +1,7 @@
 // Real CPU RTL verifies native OPEN normalization, bank write/readback
 // and one-shot seed before publishing any editor state or frame.
 `timescale 1ns/1ps
-module tb_native_editor_open;
+module tb_native_editor_open #(parameter integer IDENTITY=1);
     reg clk=0,rst=1;
     wire [14:0] pc;
     wire [15:0] addr,dout;
@@ -78,7 +78,7 @@ module tb_native_editor_open;
                     checks=checks+1;
                 end
                 for(j=0;j<1024;j=j+1)ram[320+j]=16'hcafe;
-                selector=210;ram[14760]=2048;ram[9905]=1;ram[2801]=0;ram[2807]=0;
+                selector=210;ram[14760]=2048;ram[9905]=16'(IDENTITY);ram[2801]=0;ram[2807]=0;
                 if(inject==3&&expected_len>0)seed[0]=seed[0]^1;
                 run(seed_pc,inject==3?format_pc:done_pc);
                 if(ram[9917]!==0)$fatal(1,"seed not consumed exactly once");

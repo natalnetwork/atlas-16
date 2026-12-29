@@ -789,3 +789,10 @@ RAM even on failed verification.
   Native PRINT literal stores validated immutable source descriptors
   with output tags rather than copying strings, retaining atomic output.
   Dynamic strings and on-target APP compilation remain separate.
+
+- Writer shares native bounded editor state/commands and uses a
+  separate exact program identity. Plain text does not invoke
+  programming indentation/lexing. First printing stage is explicit
+  offline A4 copy from verified source and active AFN1, without
+  a network or physical printer operation; no claim of full
+  paginated WYSIWYG. Preserve distinct future rich document format.

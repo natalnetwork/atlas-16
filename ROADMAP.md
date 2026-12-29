@@ -1123,3 +1123,12 @@ Qsys/PLL build and measured timing, trusted boot profile/window,
 read-only image and actual loader authorization; no live I/O
 from offline payload. Full-top FOR candidate initial actual
 native transcript PASS at 13,374,775 checks, final pending.
+
+SDK0.11 / M9-WRITER1/PRINT1: native shared Writer document core,
+plain TEXT/GUI and explicit PC A4 PDF via exact source+font+frame
+validation. Full on-screen page layout, native writable file API,
+rich text, USB/network spool and real printer remain open. ROM
+32728/32768: prioritize a reviewed instruction-overlay architecture
+rather than remove delivered features. Refresh M10 offline payload
+to exact SDK0.11 and continue protected service work. M10 physical
+test acceptance remains open.

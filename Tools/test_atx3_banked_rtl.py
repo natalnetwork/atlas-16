@@ -34,6 +34,18 @@ def main():
     a.switch(GUI);n.event(MODE,GUI,0,1,a);a.action(1);n.event(ACTION,GUI,1,1,a)
     n.m.ram[20]=1;n.event(MODE,TEXT,0,2);n.m.ram[20]=2
     a.switch(TEXT);n.event(MODE,TEXT,0,1,a)
+    # Writer shares the editing core; unseeded event image exercises
+    # actual bounded VM RTL with the distinct plain text presentation.
+    raw=editor_image(writer=True);n=Recorded(r,l,raw);a=AppMachine(raw,TEXT);n.event(START,TEXT,0,1,a)
+    for c in "Dear A,\nLetter":
+        a.key(ord(c));n.event(KEY,TEXT,ord(c),1,a)
+    for key in (256,261,262,259):
+        a.key(key);n.event(KEY,TEXT,key,1,a)
+    a.switch(GUI);n.event(MODE,GUI,0,1,a)
+    a.action(1);n.event(ACTION,GUI,1,1,a)
+    a.action(2);n.event(ACTION,GUI,2,1,a)
+    a.key(8);n.event(KEY,GUI,8,1,a)
+    a.switch(TEXT);n.event(MODE,TEXT,0,1,a)
     code=[(13,809)]+[(1,0)]*808+[(18,35),(18,39),(21,0)]
     code += [(1,0)]*(1015-len(code))+[(18,35),(18,39),(21,0)]
     raw=encode(code,BOTH,0,1015,2048,100);n=Recorded(r,l,raw);a=AppMachine(raw,TEXT)

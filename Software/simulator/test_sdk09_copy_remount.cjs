@@ -6,7 +6,7 @@ const ctx=vm.createContext({Uint8Array,Uint16Array,Uint32Array,Array,Map,Math,Nu
 for(const marker of ["class AtlasPlusCPU","class AtlasTextCPU","class AtlasDesktopCPU"]){
  const found=scripts.filter(s=>s.includes(marker));assert.equal(found.length,1);vm.runInContext(found[0],ctx);
 }
-const rom=JSON.parse(html.match(/const ROM=(\[[\d,]+\]);/)[1]);assert.equal(rom.length,process.argv[5]==="native-language"?32572:32623);
+const rom=JSON.parse(html.match(/const ROM=(\[[\d,]+\]);/)[1]);assert.equal(rom.length,process.argv[6]?Number(process.argv[6]):process.argv[5]==="native-language"?32572:32623);
 const disk=new Uint8Array(fs.readFileSync(process.argv[3]));
 const cpu=new ctx.AtlasDesktopRuntime.AtlasDesktopCPU(true);cpu.load(rom);cpu.setDisk(disk);
 function until(p,max=24000000){for(let i=0;i<max;i++){cpu.step();if(p())return;}throw Error("budget pc="+cpu.pc+" state="+cpu.mem[155]);}

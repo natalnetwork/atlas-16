@@ -12686,3 +12686,52 @@ festgehalten. Das elfseitige
 [Programmierhandbuch SDK 0.10](AtlasBASIC-Programmierhandbuch-SDK10.md)
 erläutert diese Sprache mit direkt ausführbaren Beispielen.
 Die tatsächliche physische Gesamt-Abnahme bleibt offen.
+
+### AtlasWriter 0.1: vom Textpuffer zur Druckseite (SDK 0.11)
+
+Eine Textverarbeitung braucht keine zweite Tastatursteuerung.
+AtlasWriter ist eine eigene native ATX3-Anwendung, verwendet aber
+dieselben Begrenzungen und Ereignisse wie der Programmiereditor:
+1024 ASCII-Zeichen, Cursor, Einfügen, Löschen und Zeilenvorschub.
+Der Unterschied liegt in der Darstellung und im Profil: Writer
+verzichtet bewusst auf automatische Einrückung und Syntaxfarben.
+TEXT und GUI zeigen denselben Puffer mit 56 Spalten. Die Anwendung
+wird beispielsweise mit `RUNGUI WRITER.ATX` gestartet; über
+`WOPEN LETTER.TXT` lädt sie einen vorhandenen Text. F1 wechselt die
+Ansicht ohne Dokumentverlust. Der vorhandene Seed-Transport
+unterscheidet die Identität 1 (AtlasEdit) und 2 (Writer).
+
+```mermaid
+flowchart TD
+    K["Tastatur / Ereignis"] --> E["Gemeinsamer ATX3-Textkern"]
+    S["WOPEN: geprüfter Einzel-Seed"] --> E
+    E --> D["Dokumentpuffer / Cursor"]
+    D --> R["ROM-Renderer: TEXT oder GUI"]
+    R --> F["Veröffentlichter Frame"]
+    D --> V["Explizite PC-Exportprüfung"]
+    F --> V
+    A["Aktive native AFN1-Glyphen"] --> R
+    A --> V
+    V --> T["TXT oder neue AtlasFS-Kopie"]
+    V --> P["A4-PDF: Glyphen als Rechtecke"]
+```
+
+Der native weiße Dokumentausschnitt ist 792 Pixel breit
+(8 Randpixel plus 56 Zellen zu je 14 Pixeln Vorschub);
+die Zeilenhöhe beträgt mindestens 17 Pixel. Die PDF-Abbildung
+berechnet mit denselben Glyphenmasken und Zellkoordinaten den
+Seitensatz; ein gesetztes Bitmap-Bit wird zum schwarzen
+Vektorrechteck. Kein Ersatzfont des PCs verändert die Zeichenform.
+Die Seiten sind reproduzierbar, der Text ist jedoch nicht als
+PDF-Text auswählbar. Erst der ausdrückliche Export erstellt eine
+Datei auf dem PC. Das Gastabbild bleibt unverändert. Damit kann
+man die PDF-Datei auf dem PC drucken, ohne bereits einen nativen
+USB-/Netzdruckertreiber vorauszusetzen.
+
+Der Vergleich des Druckrasters mit dem tatsächlichen Gast-Framebuffer
+(ohne Cursor) und eine unabhängige Python-PDF-Referenz prüfen diesen
+Weg. Die kombinierte ROM enthält 32.728 Worte, 40 bleiben frei.
+Eine echte paginierte WYSIWYG-Ansicht, Formatvorlagen und der
+physische Druck sind spätere Schritte. Siehe das zweitseitige
+[Writer-Handbuch](AtlasWriter-Handbuch-SDK11.md) und die
+[technische Spezifikation](../Spec/atlas_writer_v1.md).

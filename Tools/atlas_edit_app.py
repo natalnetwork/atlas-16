@@ -5,8 +5,9 @@ from pathlib import Path
 import argparse
 from atlas_app import TEXT,GUI,BOTH,encode,decode
 
-def editor_image(flags=BOTH,*,smart=False,seeded=False):
-    if seeded and not smart:raise ValueError("seeded editor requires smart profile")
+def editor_image(flags=BOTH,*,smart=False,seeded=False,writer=False):
+    if writer and smart:raise ValueError("Writer must use plain editing")
+    if seeded and not (smart or writer):raise ValueError("seeded editor requires smart or Writer profile")
     if flags not in (TEXT,GUI,BOTH):raise ValueError("profile")
     ops=[];labels={};fix=[]
     def emit(op,arg=0):ops.append((op,arg))
@@ -30,7 +31,7 @@ def editor_image(flags=BOTH,*,smart=False,seeded=False):
     push(0);store(6);sys(33);push(1);emit(11);jz("action_end");j("home")
     mark("action_end");j("end")
     mark("start")
-    strings=["AtlasEdit 0.1","Arrows  Home/End  Del  Backspace  Enter","Unsaved document - reference","Home","End"]
+    strings=(["AtlasWriter 0.1","Arrows  Home/End  Del  Backspace  Enter","Plain text - 56 columns - export copy","Home","End"] if writer else ["AtlasEdit 0.1","Arrows  Home/End  Del  Backspace  Enter","Unsaved document - reference","Home","End"])
     offsets=[];base=1024
     for s in strings:
         offsets.append((base,len(s)))
@@ -151,13 +152,18 @@ def editor_image(flags=BOTH,*,smart=False,seeded=False):
         sys(38)
     mark("render");sys(35)
     load(3);push(TEXT);emit(11);jz("gui_render")
-    label(0,0,0);label(0,1,1);view(0,2,106,30);label(0,33,2);j("publish")
-    mark("gui_render");label(12,8,0);button(12,26,80,30,1,3);button(100,26,80,30,2,4)
-    label(192,35,1);view(12,62,830,382);label(12,455,2)
+    if writer:
+        label(25,0,0);label(25,1,1);view(25,3,56,29);label(25,33,2);j("publish")
+        mark("gui_render");label(31,8,0);button(31,26,80,30,1,3);button(119,26,80,30,2,4)
+        label(220,35,1);view(31,62,792,382);label(31,455,2)
+    else:
+        label(0,0,0);label(0,1,1);view(0,2,106,30);label(0,33,2);j("publish")
+        mark("gui_render");label(12,8,0);button(12,26,80,30,1,3);button(100,26,80,30,2,4)
+        label(192,35,1);view(12,62,830,382);label(12,455,2)
     mark("publish");sys(39);emit(21)
     for i,t in fix:ops[i]=(ops[i][0],labels[t])
     raw=encode(ops,flags,labels.get("text",65535),labels.get("gui",65535),2048,32767)
-    decode(raw,editor_services=smart,editor_open=seeded);return raw
+    decode(raw,editor_services=smart or writer,editor_open=seeded);return raw
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("output",type=Path);p.add_argument("--profile",choices=["text","gui","both"],default="both");p.add_argument("--smart",action="store_true",help="opt-in native editor plan service required");p.add_argument("--seeded",action="store_true",help="opt-in native OPEN seed service required");a=p.parse_args()
-    a.output.write_bytes(editor_image({"text":TEXT,"gui":GUI,"both":BOTH}[a.profile],smart=a.smart,seeded=a.seeded));print("AtlasEdit ATX3",a.output.stat().st_size,"bytes")
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("output",type=Path);p.add_argument("--profile",choices=["text","gui","both"],default="both");p.add_argument("--smart",action="store_true",help="opt-in native editor plan service required");p.add_argument("--seeded",action="store_true",help="opt-in native OPEN seed service required");p.add_argument("--writer",action="store_true",help="plain AtlasWriter viewport, shared core");a=p.parse_args()
+    a.output.write_bytes(editor_image({"text":TEXT,"gui":GUI,"both":BOTH}[a.profile],smart=a.smart,seeded=a.seeded,writer=a.writer));print("AtlasEdit ATX3",a.output.stat().st_size,"bytes")

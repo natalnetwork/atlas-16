@@ -897,3 +897,9 @@ writable guest file API, Writer/printing and complete board
 acceptance remain open. No full-top timing claim from isolated CPU RTL
 or functional guest tests. Full-top tail-only candidate has reached
 13,383,329 checks at native BASIC transcript, not yet final PASS.
+
+SDK0.11 Writer/print preview implemented; full WYSIWYG pages,
+rich text, larger documents, UTF-8, direct USB/network printing,
+native writable service and full physical acceptance remain open.
+Only 40 instruction-ROM words free. Further sizable resident
+features require conservative code sharing or reviewed overlays.

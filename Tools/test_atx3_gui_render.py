@@ -18,7 +18,7 @@ from test_atlas_graphics_execute import A,B,SPAN
 W,H=854,480
 PAPER,EDGE,CHROME,HILITE,WHITE,INK,BLUE=0xdb,0x24,0xb6,0xff,0xff,0,0x16
 
-def raster(frame,font,view_colors=None):
+def raster(frame,font,view_colors=None,view_pitch=16):
     pix=bytearray([PAPER])*(W*H);asc=font.ascent;lh=max(17,font.ascent+font.descent)
     def rect(x,y,w,h,c):
         assert 0<=x<x+w<=W and 0<=y<y+h<=H
@@ -46,7 +46,7 @@ def raster(frame,font,view_colors=None):
     if frame.view is not None:
         x,y,w,h=frame.viewport;rect(x,y,w,h,EDGE)
         if w>2 and h>2:rect(x+1,y+1,w-2,h-2,WHITE)
-        cols=(w-8)//16;rows=(h-8)//lh
+        cols=(w-8)//view_pitch;rows=(h-8)//lh
         if cols>=1 and rows>=1:
             coords=[];r=c=0
             for ch in frame.view.text+" ":
@@ -57,8 +57,8 @@ def raster(frame,font,view_colors=None):
             cr,cc=coords[frame.view.caret];top=max(0,cr-rows+1)
             clip=(x+4,y+4,x+w-4,y+h-4)
             for i,((r,c),ch) in enumerate(zip(coords,frame.view.text)):
-                if top<=r<top+rows and ch!="\n":glyph(ch,x+4+c*16,y+4+(r-top)*lh+asc,clip,INK if view_colors is None else view_colors[i])
-            rect(x+4+cc*16,y+4+(cr-top)*lh,2,lh,BLUE)
+                if top<=r<top+rows and ch!="\n":glyph(ch,x+4+c*view_pitch,y+4+(r-top)*lh+asc,clip,INK if view_colors is None else view_colors[i])
+            rect(x+4+cc*view_pitch,y+4+(cr-top)*lh,2,lh,BLUE)
     return bytes(pix)
 
 def pack(f):

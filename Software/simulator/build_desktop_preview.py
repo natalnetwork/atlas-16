@@ -4,7 +4,7 @@ import argparse,base64,json,re,tempfile,hashlib,html
 from pathlib import Path
 from build_plus import ROOT,build_boot
 
-def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=False,native_editor_services=False,native_editor_export=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,native_editor_copy=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False):
+def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=False,native_editor_services=False,native_editor_export=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,native_editor_copy=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False,native_writer=False):
     if native_editor_copy and not (native_editor_open and native_editor_export):raise ValueError("image copy requires OPEN and export")
     if native_editor_open and not native_editor_services:raise ValueError("OPEN requires native editor services")
     if native_editor_export and not native_editor_services:raise ValueError("editor export requires native editor services")
@@ -16,7 +16,7 @@ def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=F
     with tempfile.TemporaryDirectory() as td:
         build_boot(td,desktop_font=font,desktop_pointer=True,desktop_cursor=True,
                    desktop_compact=True,sound_test=True,monitor_import=True,
-                   cursor_compact=apps,scene_compact=apps,shell_compact=apps,app_gui=apps,native_basic=native_basic,native_editor_services=native_editor_services,native_basic_division=native_basic_division,shell_key_match=shell_key_match,native_basic_compact=native_basic_compact,native_editor_open=native_editor_open,native_basic_unpack_safe=native_basic_unpack_safe,rom_tail_merge=rom_tail_merge,native_basic_for=native_basic_for,native_basic_text=native_basic_text)
+                   cursor_compact=apps,scene_compact=apps,shell_compact=apps,app_gui=apps,native_basic=native_basic,native_editor_services=native_editor_services,native_basic_division=native_basic_division,shell_key_match=shell_key_match,native_basic_compact=native_basic_compact,native_editor_open=native_editor_open,native_basic_unpack_safe=native_basic_unpack_safe,rom_tail_merge=rom_tail_merge,native_basic_for=native_basic_for,native_basic_text=native_basic_text,native_writer=native_writer)
         rom=(Path(td)/"atlas_boot.hex").read_bytes()
         words=[int(line,16) for line in rom.splitlines()]
         reference=(Path(td)/"Atlas16-Desktop-Shell-Reference-720p.png").read_bytes()
@@ -198,8 +198,52 @@ $("copyEditorImage").onclick=()=>{
     update();
 };
 function keyCode(e){""",1)
+    if native_writer and native_editor_export:
+        expected_writer=editor_image(writer=True,seeded=True)
+        if entries.get("WRITER.ATX")!=expected_writer:raise ValueError("Writer export needs exact bundled Writer")
+        writer_code=list(struct.unpack("<"+"H"*(len(expected_writer)//2),expected_writer))
+        insertion='</script><script>\nconst ROM='
+        assert template.count(insertion)==1
+        template=template.replace(insertion,'</script><script>\n'+(here/"atlas_writer_print.js").read_text()+
+            '\nconst WRITER_CODE='+json.dumps(writer_code,separators=(',',':'))+';\n'+insertion,1)
+        # Keep editor+writer document identity separate. Export verifies
+        # exact code, committed frame and state, not just filename.
+        template=template.replace("AtlasNativeEditorExport.ready(cpu);","AtlasNativeEditorExport.ready(cpu,nativeDocumentKind());",1)
+        template=template.replace("AtlasNativeEditorExport.snapshot(cpu,EDITOR_CODE)","nativeDocumentSnapshot()")
+        anchor_button='Quelltext exportieren</button>'
+        assert template.count(anchor_button)==1
+        template=template.replace(anchor_button,'Quelltext exportieren</button><button id="printWriter" disabled>Writer: A4-PDF herunterladen</button><span id="writerPrintStatus" class="muted" aria-live="polite"></span>',1)
+        anchor_update='$("exportEditor").disabled=!editorExportReady();'
+        assert template.count(anchor_update)==1
+        template=template.replace(anchor_update,anchor_update+'$("printWriter").disabled=!writerPrintReady();',1)
+        anchor_click='function keyCode(e){'
+        assert template.count(anchor_click)==1
+        template=template.replace(anchor_click,"""
+function nativeDocumentKind(){return cpu.mem[9905]===2?"writer":"editor";}
+function nativeDocumentSnapshot(){
+    const kind=nativeDocumentKind();
+    return AtlasNativeEditorExport.snapshot(cpu,kind==="writer"?WRITER_CODE:EDITOR_CODE,kind);
+}
+function writerPrintReady(){
+    return nativeDocumentKind()==="writer"&&editorExportReady()&&cpu.mem[3000]===1&&[0,1].includes(cpu.mem[3001]);
+}
+$("printWriter").onclick=()=>{
+    if(!writerPrintReady())return;
+    try{
+        const out=nativeDocumentSnapshot(),font=AtlasWriterPrint.fontFromCPU(cpu);
+        const pdf=AtlasWriterPrint.pdf(out.text,font);
+        const url=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"}));
+        const a=document.createElement("a");a.href=url;a.download="atlas-writer.pdf";a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        $("writerPrintStatus").textContent="A4-PDF-Kopie erstellt. Kein Drucker kontaktiert.";
+    }catch(e){$("writerPrintStatus").textContent=e.message;}
+    update();
+};
+function keyCode(e){""",1)
+        template=template.replace("Im nativen AtlasEdit: Quelltext exportieren","In AtlasEdit und AtlasWriter: Quelltext exportieren")
+        template=template.replace("OPEN COUNT.BAS\nNEW TEST.PY","OPEN COUNT.BAS\nWOPEN LETTER.TXT\nRUNGUI WRITER.ATX\nNEW TEST.PY")
     output.write_text(template)
     output.with_suffix(".reference.png").write_bytes(reference)
     print("ROM words",len(words),"SHA256",hashlib.sha256(rom).hexdigest())
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("--native-basic",action="store_true");p.add_argument("--native-editor-services",action="store_true");p.add_argument("--native-editor-export",action="store_true");p.add_argument("--native-basic-division",action="store_true");p.add_argument("--shell-key-match",action="store_true");p.add_argument("--native-basic-compact",action="store_true");p.add_argument("--native-editor-open",action="store_true");p.add_argument("--native-basic-unpack-safe",action="store_true");p.add_argument("--native-editor-copy",action="store_true");p.add_argument("--rom-tail-merge",action="store_true");p.add_argument("--native-basic-for",action="store_true");p.add_argument("--native-basic-text",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps,a.native_basic,a.native_editor_services,a.native_editor_export,a.native_basic_division,a.shell_key_match,a.native_basic_compact,a.native_editor_open,a.native_basic_unpack_safe,a.native_editor_copy,a.rom_tail_merge,a.native_basic_for,a.native_basic_text)
+    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("--native-basic",action="store_true");p.add_argument("--native-editor-services",action="store_true");p.add_argument("--native-editor-export",action="store_true");p.add_argument("--native-basic-division",action="store_true");p.add_argument("--shell-key-match",action="store_true");p.add_argument("--native-basic-compact",action="store_true");p.add_argument("--native-editor-open",action="store_true");p.add_argument("--native-basic-unpack-safe",action="store_true");p.add_argument("--native-editor-copy",action="store_true");p.add_argument("--rom-tail-merge",action="store_true");p.add_argument("--native-basic-for",action="store_true");p.add_argument("--native-basic-text",action="store_true");p.add_argument("--native-writer",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps,a.native_basic,a.native_editor_services,a.native_editor_export,a.native_basic_division,a.shell_key_match,a.native_basic_compact,a.native_editor_open,a.native_basic_unpack_safe,a.native_editor_copy,a.rom_tail_merge,a.native_basic_for,a.native_basic_text,a.native_writer)

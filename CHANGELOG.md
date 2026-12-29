@@ -953,3 +953,8 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M10-PAYLOAD1: extract deterministic exact SDK0.10 ROM16LE, loader
   header and matching AtlasFS image from integrity-checked ZIP.
   Offline guard loader tests, no board programming.
+
+- SDK0.11 / Runtime 0.17: native AtlasWriter 0.1, WOPEN,
+  plain document viewport in TEXT/GUI, exact-identity explicit
+  text and AtlasFS copy exports plus deterministic offline A4 PDF
+  using active native AFN1 glyphs. German manuals/checklist.
