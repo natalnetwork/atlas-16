@@ -15449,3 +15449,83 @@ exakten übernommenen Antwort und einmaligen Quittierung, bestanden.
 Der erweiterte Lasttest bestand 6.781.028 Prüfungen einschließlich
 maximaler Ethernet-Rahmen und exakter Offline-Rückführung. Keine
 elektrische oder physische Freigabe.
+
+#### Ethernet: zusammenhängende Lease-Beobachtung und ihre Kosten
+
+Eine 32-Bit-Busschnittstelle benötigt sechs Wörter, um die drei
+64-Bit-Kennungen Boot, Lease und Session zu lesen. Würde der
+HPS-Treiber diese Felder unmittelbar nacheinander aus veränderlichen
+Registern lesen, könnte er bei einem Dienstwechsel eine scheinbare,
+aber nie existierende Kombination erhalten. Der neue separate,
+relative Beobachtungsport `atlas_ne2000_authority_view.sv` speichert
+deshalb alle drei Kennungen bei einer einzigen akzeptierten
+CAPTURE-Anweisung in einem gemeinsamen Register. Das ist keine neue
+Freigabe.
+
+```mermaid
+flowchart TD
+ A["CAPTURE: 3 × 64 Bit atomar"] --> B["Sechs gehaltene 32-Bit-Wörter"]
+ B --> C["RELEASE liefert abschließenden Status"]
+ C --> D{"Noch kohärent und autorisiert?"}
+ D -->|Ja| E["Exakte Kennung an C-Guard"]
+ D -->|Nein| F["Daten verwerfen"]
+```
+
+Ändert sich einer der Quellwerte oder die Autorisierung, wird der
+Snapshot ungültig. Auch die Rückkehr zum alten Wert macht ihn nicht
+wieder gültig. Der C-Beobachter prüft den Abschlussstatus der
+RELEASE-Anweisung, bevor er irgendein Identitätswort freigibt.
+Eine unklare Busantwort sperrt den betreffenden Beobachter-Kontext.
+Der eigentliche Paket-Zugang prüft die Kennung weiterhin an jeder
+angenommenen Anfrage und Antwort. Der neue Beobachtungsport liegt
+außerhalb des gewöhnlichen Gast- und Paket-Adressraums.
+
+Der tatsächliche logische Test deckte aber ein Zeitproblem auf:
+Wird vor und nach jedem einzelnen Paketwort die gesamte Beobachtung
+durchlaufen, erreicht der Quellen-Watchdog schon vor dem ersten
+Byte des 60-Byte-Rahmens die bisherige Diagnosegrenze von 16.384
+NIC-Takten. Resultat 10 (Quellen-Timeout) wird korrekt und genau
+einmal abgeschlossen; kein RX-Rahmen und kein Empfangs-IRQ werden
+erfunden. Der Test misst die logische Schnittstelle, nicht die
+reale HPS- oder ETH0-Übertragungsrate. Eine spätere Block-/FIFO-
+Übertragung muss die Zahl der Worttransaktionen erheblich senken,
+ohne die exakte Besitzprüfung und Widerrufssperre aufzugeben.
+
+238 Prüfungen mit dem realen Lease-Zähler, 12 erkannte RTL-Mutanten,
+770 portable C-Prüfungen (auch ARMv7 unter QEMU) und der tatsächliche
+Drei-Takt-NIC-Test belegen die kohärente Beobachtung. Die generische
+Synthese benötigt 229 zusätzliche Registerbits und keine weiteren
+Paket-SRAMs. Eine separate physische Abnahme bleibt notwendig.
+
+#### Ethernet: ein Lease, ein gehaltenes Beobachtungsfenster
+
+Die hohe Wortzahl hat eine einfache, aber sicherheitsrelevante
+Ursache: Beide Beobachtungen je Paketwort lesen die bereits
+gehaltenen sechs Identitätswörter immer wieder. Der neue portable
+Lease-Monitor übernimmt die kohärente Identität einmal zu Beginn
+und hält den Snapshot für genau einen Lease. Danach liest er bei
+jeder angeforderten Beobachtung ein einziges tatsächliches
+Statuswort. Nur solange der Snapshot weiterhin den Zustand
+PRESENT und AUTHORIZED meldet, liefert er die gespeicherte Kennung.
+INVALID beendet die Freigabe endgültig; die anschließende
+explizite RELEASE-Anweisung darf nicht mit einem automatischen
+Wiederholungsversuch verwechselt werden. Der davon unabhängige
+Paketadapter prüft weiterhin beide vollständigen Tags am jeweiligen
+Handshake.
+
+Im diagnostischen Vergleich benötigte der Pfad mit stets neuen
+Snapshots 98.738 NIC-Takte maximale Quellen-Inaktivität. Mit dem
+gehaltenen Statusfenster sank dieser Wert auf 15.589 Takte.
+Der echte 60-Byte-Rahmen bestand nun bei unveränderter Testgrenze
+von 16.384 Takten; Header, Paketdaten, FCS und Empfangs-IRQ waren
+exakt. Gegenüber rund 531.405 Beobachtungsworten im Rahmenpfad
+des vollständigen Snapshot-Experiments genügen 59.054, also etwa
+ein Neuntel. Auch ein 60-Byte-TX-Rahmen konnte über denselben
+Lease-Monitor exakt aus dem unveränderlichen Snapshot übernommen
+und lokal mit PTX abgeschlossen werden. Der kombinierte
+RX-/TX-Test bestand 1.748.311 Prüfungen. Diese Bedingungen sind rein logisch: Der tatsächliche
+Default von 4.096 Takten wurde in einer getrennten Diagnose ebenfalls
+geprüft: weiterhin korrektes TIMEOUT ohne Rahmenübernahme.
+Die physische HPS-/ETH0-Datenrate ist noch nicht qualifiziert. Der nächste sinnvolle Schritt bleibt eine
+sicher gebundene Blockübertragung, nicht das pauschale Verlängern
+des Watchdogs.

@@ -1144,3 +1144,16 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   ingress with boot/session fault lockout.
 - Optional managed frontend; existing untagged and tagged defaults
   unchanged. No physical addresses or Ethernet access.
+
+### M6n2d12b — protected coherent authority observer
+- Separate snapshot capture/invalidated view/final release status.
+- Bounded portable C observer; no partial or stale identity publication.
+- Actual observed NIC lease replacement, exact retained ACK, torn
+  snapshot rejection. Measured real guarded per-word RX timeout; default
+  timing remains unchanged, no physical access.
+
+### M6n2d12c — retained lease status monitor
+- Coherent identity read once, actual status before/after each word.
+- No cached authorization without status, no implicit release/rebind.
+- Actual guarded RX passes original fixture deadline without changing
+  any production watchdog. Bulk throughput remains pending.

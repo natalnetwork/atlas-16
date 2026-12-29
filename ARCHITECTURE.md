@@ -1322,3 +1322,15 @@ of the existing tagged gate. Trusted boot/session/fence remain
 independent inputs; explicit exact grant handshake allocates a strictly
 monotonic token, disarms on every attempt, fences during settle and
 on withdrawal. Managed frontend does not alter default profiles.
+
+M6n2d12b separate protected relative h_clk observation slot captures
+the whole managed identity atomically, sticky invalidation on source
+change, exact status at release. Portable C observer returns no torn
+or stale identity; a distinct fence masks and clears local observation
+state only. Optional observed frontend leaves ordinary packet path
+and all default physical profiles unchanged.
+
+M6n2d12c retains one exclusive coherent view for one lease and observes
+actual status instead of rereading six identity words for every guard
+check. Sticky invalidation and exact accepted request/reader tags
+remain unchanged. Explicit release only after known view ownership.

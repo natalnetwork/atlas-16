@@ -2,7 +2,7 @@
 // Production C host driver -> both actual relative ports -> retained owner,
 // real CDC mailboxes, supervisor, NIC RX/TX, guest register interface.
 // Only authority/proof and guest stimulus are test fixture functions.
-module tb_ne2000_host_full_cosim;
+module tb_ne2000_host_full_cosim #(parameter integer SOURCE_BUDGET=16384);
 logic clk=0,h_clk=0,a_clk=0,rst=1,peer_reset_confirmed=0;
 always #5 clk=~clk;
 always #7 h_clk=~h_clk;
@@ -50,11 +50,24 @@ wire h_req_denied;
 logic h_explicit_tags=0;
 logic [191:0] h_observe_identity=0;logic h_observe_authorized=0;
 `ifdef ATLAS_MANAGED_INGRESS
-atlas_ne2000_managed_mmio_frontend #(.SOURCE_IDLE_CYCLES(16384)) dut(.*);
+`ifdef ATLAS_OBSERVED_INGRESS
+logic h_observer_fence=1,h_observer_authorized=0;
+logic h_obs_req_valid=0,h_obs_req_write=0,h_obs_rsp_ready=0;
+logic [3:0] h_obs_req_offset=0;
+logic [31:0] h_obs_req_wdata=0;
+logic [3:0] h_obs_req_byteenable=15;
+wire h_obs_req_ready,h_obs_rsp_valid,h_obs_rsp_error;
+wire [31:0] h_obs_rsp_rdata;
+atlas_ne2000_observed_mmio_frontend #(.SOURCE_IDLE_CYCLES(SOURCE_BUDGET)) dut(.*);
+`define NIC_CORE dut.managed_core.tagged_core.core
+`define TAG_CORE dut.managed_core.tagged_core
+`else
+atlas_ne2000_managed_mmio_frontend #(.SOURCE_IDLE_CYCLES(SOURCE_BUDGET)) dut(.*);
 `define NIC_CORE dut.tagged_core.core
 `define TAG_CORE dut.tagged_core
+`endif
 `else
-atlas_ne2000_tagged_mmio_frontend #(.SOURCE_IDLE_CYCLES(16384)) dut(.*);
+atlas_ne2000_tagged_mmio_frontend #(.SOURCE_IDLE_CYCLES(SOURCE_BUDGET)) dut(.*);
 `define NIC_CORE dut.core
 `define TAG_CORE dut
 `endif
@@ -63,10 +76,21 @@ task packet_tags;
  h_rsp_lifetime=h_boot_lifetime;h_rsp_lease=h_lease_token;h_rsp_session=h_authorized_session;
 endtask
 `else
-atlas_ne2000_mmio_frontend #(.SOURCE_IDLE_CYCLES(16384)) dut(.*);
+atlas_ne2000_mmio_frontend #(.SOURCE_IDLE_CYCLES(SOURCE_BUDGET)) dut(.*);
 `define NIC_CORE dut
 `endif
 integer atakes=0,areplies=0,htakes=0,hreplies=0,packets=0,acks=0,offers=0,retires=0;
+// Test-only observation of the exact source watchdog counter. No new
+// hardware register or control path. Do not equate this simulated
+// cycle budget with physical HPS performance.
+`ifdef ATLAS_OBSERVED_INGRESS
+`define REAL_RX `NIC_CORE.admin.retained.nic.core.nic.nic.nic.full.nic
+integer max_rx_source_wait=0,rx_byte_edges=0;
+always @(posedge clk)if(!rst)begin
+ if(`REAL_RX.source_count>max_rx_source_wait)max_rx_source_wait<=`REAL_RX.source_count;
+ if(`REAL_RX.byte_ready&&`REAL_RX.byte_valid)rx_byte_edges<=rx_byte_edges+1;
+end
+`endif
 always @(posedge a_clk)if(!rst)begin
  if(a_bus_req_valid&&a_bus_req_ready)atakes<=atakes+1;
  if(a_bus_rsp_valid&&a_bus_rsp_ready)areplies<=areplies+1;
@@ -133,6 +157,23 @@ task bus_access(input bit admin,wr,input[5:0] off,input[31:0] x,output reg err,o
 `endif
  end
 endtask
+`ifdef ATLAS_OBSERVED_INGRESS
+integer observer_takes=0,observer_replies=0;
+always @(posedge h_clk)if(!rst)begin
+ if(h_obs_req_valid&&h_obs_req_ready)observer_takes<=observer_takes+1;
+ if(h_obs_rsp_valid&&h_obs_rsp_ready)observer_replies<=observer_replies+1;
+end
+task observer_access(input bit wr,input[3:0] off,input[31:0] x,output reg err,output reg[31:0] got);
+ @(negedge h_clk);h_obs_req_valid=0;h_obs_rsp_ready=0;htick();
+ @(negedge h_clk);h_obs_req_valid=1;h_obs_req_write=wr;h_obs_req_offset=off;h_obs_req_wdata=x;#1;
+ if(!h_obs_req_ready)$fatal(1,"observer access without ready");htick();
+ if(!h_obs_rsp_valid)$fatal(1,"observer response missing");
+ err=h_obs_rsp_error;got=h_obs_rsp_rdata;
+ @(negedge h_clk);h_obs_req_valid=0;h_obs_rsp_ready=1;htick();
+ if(h_obs_rsp_valid)$fatal(1,"observer response not consumed");
+ @(negedge h_clk);h_obs_rsp_ready=0;
+endtask
+`endif
 task guest(input bit wr,word_mode,input[4:0] port,input[15:0] data,output reg[15:0] got);
  int n;
  @(negedge clk);req_valid=1;req_write=wr;req_word=word_mode;req_port=port;req_wdata=data;rsp_ready=0;#1;
@@ -247,12 +288,19 @@ task fixture(input[31:0] op,input[31:0] a,d,output reg[31:0] val);
     h_explicit_tags=1;
   end
 `endif
+`ifdef ATLAS_OBSERVED_INGRESS
+  21:val=max_rx_source_wait;
+  22:val=rx_byte_edges;
+`endif
   default:$fatal(1,"unknown fixture command");
  endcase
 endtask
 integer rc;reg[31:0] op,a,d,result;reg err;
 initial begin
  repeat(5)tick();@(negedge clk);rst=0;a_ingress_fence=0;a_service_authorized=1;
+`ifdef ATLAS_OBSERVED_INGRESS
+ @(negedge h_clk);h_observer_authorized=1;h_observer_fence=0;htick();
+`endif
  configure();descriptor(16'h4000,60,1);
  for(int i=0;i<30;i++)guest(1,1,16,{pattern(i*2+1),pattern(i*2)},gg);
  w(7,16'h7f);
@@ -261,11 +309,17 @@ initial begin
  while(rc==3)begin
    err=0;result=0;
    if(op<4)bus_access(op[1],op[0],a[5:0],d,err,result);
+`ifdef ATLAS_OBSERVED_INGRESS
+   else if(op==19||op==20)observer_access(op==20,a[3:0],d,err,result);
+`endif
    else fixture(op,a,d,result);
    $display("R %0d %08h",err,result);$fflush();
    rc=$fscanf(32'h80000000,"%h %h %h",op,a,d);
  end
  if(atakes!=areplies||htakes!=hreplies)$fatal(1,"unconsumed bus reply");
+`ifdef ATLAS_OBSERVED_INGRESS
+ if(observer_takes!=observer_replies)$fatal(1,"unconsumed observer reply");
+`endif
  $finish;
 end
 initial begin if($test$plusargs("stress"))#500000000;else #150000000;$fatal(1,"watchdog");end

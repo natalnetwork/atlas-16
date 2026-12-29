@@ -816,3 +816,8 @@ is control/owner identity; no additional packet RAM.
 M6n2d12a source-side retained authority only; no new guest addresses,
 packet SRAM or physical MMIO. Privileged grant and coherent observation
 are separate synchronous sideband ports, not ordinary registers.
+
+M6n2d12b optional privileged *relative* observer port (16 words):
+word 0 probe/control, 1 snapshot status, 2–7 six little-endian
+identity words, 8–15 rejected. No guest or physical HPS aperture
+allocated. Snapshot is separate control/identity registers, not RAM.

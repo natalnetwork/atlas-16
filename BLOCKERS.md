@@ -1069,3 +1069,17 @@ M6n2d12a implements the retained h_clk lease allocator, not a physical
 authority service. Real independent lifetime provisioning, accepted-
 session CDC/protection, HPS edge binding/fence, reset/drain, packet
 sink/ETH0 and fitted timing remain outstanding.
+
+M6n2d12b closes the coherent observation slot/portable codec gap, not
+physical HPS ownership or actual accepted-session CDC. Fully guarded
+per-word path times out before a first RX byte under existing 16,384-
+clock fixture budget (actual terminal code10, no commit/IRQ). This is
+a real logical throughput limitation; reviewed protected block/FIFO
+transport rather than relaxed production deadlines is necessary.
+Actual physical timing, source privilege and ETH0 remain open.
+
+M6n2d12c retained monitor solves diagnostic budget 16,384 for a 60-byte
+RX (max 15,589), but not default 4,096 (separate tight fixture TIMEOUT, no commit/IRQ)
+or real wire throughput.
+External role binding, source CDC and protected bulk transport remain
+necessary; no production timeout/profile change.

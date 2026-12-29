@@ -1318,3 +1318,14 @@ M6n2d12a managed source authority allocates leases locally in retained
 logic. Next actual coherent session publication and protected observation/
 per-edge identity plumbing, then independently qualified external
 fence and real ETH0 transport. Default board integrations unchanged.
+
+M6n2d12b coherent privileged authority observation and portable C
+snapshot client verified. Next efficient exact-tagged packet bulk
+transport with bounded local ownership and reviewed fencing; actual
+accepted-session publication, external HPS per-edge guarantee,
+physical CDC and ETH0 remain independent.
+
+M6n2d12c improves per-word authority check cost without changing
+ownership rules. Use the measured remaining deadline gap to guide
+actual burst/FIFO transport; 4,096-clock default and physical
+throughput unqualified.

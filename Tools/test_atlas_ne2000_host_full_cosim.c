@@ -6,6 +6,10 @@
 #include "atlas_ne2000_frame_service.h"
 #include "atlas_ne2000_offline_loop.h"
 #include "atlas_ne2000_bus_guard.h"
+#ifdef ATLAS_OBSERVED_INGRESS
+#include "atlas_ne2000_authority_observer.h"
+#include "atlas_ne2000_authority_monitor.h"
+#endif
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -36,16 +40,40 @@ static unsigned is_admin=1,is_packet=0;
 static atlas_ne_bus ab={.context=&is_admin,.exchange=callback},pb={.context=&is_packet,.exchange=callback};
 static uint64_t epoch,last,session=UINT64_C(0x100000001);
 static atlas_ne_admin_view av;
+#ifdef ATLAS_OBSERVED_INGRESS
+static atlas_ne_rx_result rx_frame(uint8_t*,uint16_t,bool);
+static atlas_ne_tx_result tx_frame(bool,bool,uint64_t,uint16_t);
+static uint8_t payload(unsigned);
+static uint32_t crc32(unsigned);
+#endif
 #ifdef ATLAS_TAGGED_INGRESS
 /* Test fixture provider: real RTL checks caller-supplied tags on every
  * ordinary transfer, while this callback observes privileged fixture
  * authority coherently. It is not a physical HPS provider. */
 static unsigned provider_transfers,provider_observations;
 static bool revoke_after_submit;
+#ifdef ATLAS_OBSERVED_INGRESS
+static atlas_ne_authority_observer observer={0};
+static atlas_ne_authority_monitor monitor={0};
+static bool monitor_mode;
+static unsigned observer_words;
+static bool revoke_during_view;
+static atlas_ne_bus_result observer_exchange(void*unused,bool wr,uint8_t off,uint32_t data,uint32_t*out){
+    (void)unused;observer_words++;
+    atlas_ne_bus_result result=exchange(wr?20:19,off,data,out);
+    if(revoke_during_view&&!wr&&off==3){EQ(result,ATLAS_NE_BUS_OK);revoke_during_view=false;ctl(6,0,0);}
+    return result;
+}
+#endif
 static bool provider_observe(void*unused,atlas_ne_lease_observation*out){
-    (void)unused;provider_observations++;out->authorized=!!ctl(16,0,0);
+    (void)unused;provider_observations++;
+#ifdef ATLAS_OBSERVED_INGRESS
+    return monitor_mode?atlas_ne_authority_monitor_observe(&monitor,out):atlas_ne_authority_observer_read(&observer,out);
+#else
+    out->authorized=!!ctl(16,0,0);
     uint32_t w[6];for(unsigned i=0;i<6;i++)w[i]=ctl(17,i,0);
     out->id=(atlas_ne_lease_id){(uint64_t)w[1]<<32|w[0],(uint64_t)w[3]<<32|w[2],(uint64_t)w[5]<<32|w[4]};return true;
+#endif
 }
 static atlas_ne_bus_result provider_transfer(void*unused,const atlas_ne_lease_id*expected,bool wr,uint8_t off,uint32_t data,uint32_t*out){
     (void)unused;uint64_t ids[3]={expected->lifetime,expected->lease,expected->session};
@@ -54,7 +82,12 @@ static atlas_ne_bus_result provider_transfer(void*unused,const atlas_ne_lease_id
     if(revoke_after_submit&&wr&&off==0&&data==2){EQ(r,ATLAS_NE_BUS_OK);revoke_after_submit=false;ctl(6,0,0);}
     return r;
 }
-static void prove_guarded_provider(void){
+static void prove_guarded_provider(bool guarded_frame,bool slow_fixture,bool fast_fixture,bool tight_fixture){
+    (void)guarded_frame;(void)slow_fixture;(void)fast_fixture;(void)tight_fixture;
+#ifdef ATLAS_OBSERVED_INGRESS
+    atlas_ne_bus observer_bus={.exchange=observer_exchange};
+    EQ(atlas_ne_authority_observer_init(&observer,&observer_bus),true);
+#endif
     atlas_ne_bus_provider provider={.observe=provider_observe,.transfer=provider_transfer};
     atlas_ne_lease_observation obs;EQ(provider_observe(NULL,&obs),true);EQ(obs.authorized,true);EQ(obs.id.session,session);
 #ifdef ATLAS_MANAGED_INGRESS
@@ -80,6 +113,88 @@ static void prove_guarded_provider(void){
     for(unsigned n=0;;n++){EQ(atlas_ne_packet_capture(&nb,&view),ATLAS_NE_OK);EQ(view.has_request,true);EQ(view.request.token,q.token);EQ(view.request.session,q.session);EQ(view.request.data,q.data);if(view.state==2)break;EQ(view.state,1);assert(n<100);}
     EQ(view.response_valid,true);EQ(view.response.accepted,false);EQ(atlas_ne_packet_ack(&nb,&view),ATLAS_NE_OK);EQ(atlas_ne_probe(&nb,false),ATLAS_NE_OK);
     EQ(ctl(12,0,0),2);EQ(ctl(12,1,0),2);EQ(ctl(12,9,0),1);
+#ifdef ATLAS_OBSERVED_INGRESS
+    // Actual observer hardware, not torn fixture words. Revoke a
+    // source lease between two successful observation word reads.
+    revoke_during_view=true;atlas_ne_lease_observation torn=next;
+    EQ(provider_observe(NULL,&torn),false);EQ(revoke_during_view,false);
+    EQ(torn.authorized,false);EQ(torn.id.lifetime,0);EQ(torn.id.lease,0);EQ(torn.id.session,0);
+    EQ(observer.active,true);
+    atlas_ne_lease_observation fresh;EQ(provider_observe(NULL,&fresh),true);
+    EQ(fresh.authorized,true);EQ(fresh.id.lifetime,next.id.lifetime);
+    EQ(fresh.id.session,next.id.session);EQ(fresh.id.lease,next.id.lease+1);
+    prior=provider_transfers;EQ(atlas_ne_packet_capture(&nb,&view),ATLAS_NE_REFUSED);EQ(provider_transfers,prior);
+    EQ(ctl(12,0,0),2);EQ(ctl(12,1,0),2);
+    fprintf(stderr,"PASS real coherent observer %u relative words; torn view invalidated, fresh lease3 observed\n",observer_words);
+    if(guarded_frame){
+        // Entire real accepted RX frame over the actual C guard and real
+        // protected observer snapshot, then independent guest SRAM oracle.
+        atlas_ne_bus_guard fresh_guard={0};
+        unsigned frame_observer_start=observer_words;
+        if(fast_fixture){
+            EQ(atlas_ne_authority_monitor_bind(&monitor,&observer_bus),true);
+            monitor_mode=true;
+        }
+        EQ(atlas_ne_bus_guard_bind(&fresh_guard,&provider,fresh.id),true);
+        pb=atlas_ne_bus_guard_view(&fresh_guard);runner_generation=fresh.id.lease;
+        EQ(atlas_ne_frame_init(&frame_service,runner_generation,session),true);
+        uint8_t input[60];for(unsigned i=0;i<60;i++)input[i]=payload(i);
+        atlas_ne_rx_result rx=rx_frame(input,60,true);fprintf(stderr,"guarded RX terminal code=%u reason=%u commit=%u steps=%u transfers=%u obswords=%u\n",rx.code,rx.reason,rx.commit_accepted,rx_frame_steps,provider_transfers,observer_words);
+        EQ(rx.sequence,1);EQ(rx.disposition,ATLAS_NE_RX_TERMINAL);EQ(rx.reason,0);
+        const uint32_t max_wait=ctl(21,0,0),accepted_bytes=ctl(22,0,0);
+        if((!slow_fixture&&!fast_fixture)||tight_fixture){
+            // Deliberately retain original 16K source-idle deadline:
+            // a per-word protected observation may exceed it. This is
+            // real terminal TIMEOUT, not fabricated successful RX.
+            EQ(rx.code,10);EQ(rx.commit_accepted,false);EQ(ctl(12,8,0),0);
+            EQ(ctl(8,7,0),0);ctl(9,0,0x62);EQ(ctl(8,7,0),0x46);ctl(9,0,0x22);
+            EQ(max_wait,tight_fixture?4096:16384);EQ(accepted_bytes<60,true);
+            fprintf(stderr,"PASS guarded RX correctly timed out: %u source clocks, %u/60 actual bytes, no commit/IRQ; observer words %u\n",max_wait,accepted_bytes,observer_words);
+        }else{
+            // Relax ONLY this diagnostic fixture, not default RTL.
+            EQ(rx.code,7);EQ(rx.commit_accepted,true);EQ(ctl(12,8,0),1);
+            EQ(ctl(8,7,0),1);ctl(9,7,1);ctl(10,0x4600,68);
+            uint8_t bytes[68];for(unsigned i=0;i<34;i++){
+                uint32_t word=ctl(8,32|16,0);bytes[2*i]=(uint8_t)word;bytes[2*i+1]=(uint8_t)(word>>8);
+            }
+            EQ(bytes[0],1);EQ(bytes[1],0x47);EQ(bytes[2],64);EQ(bytes[3],0);
+            for(unsigned i=0;i<60;i++)EQ(bytes[4+i],payload(i));
+            uint32_t crc=crc32(60);for(unsigned i=0;i<4;i++)EQ(bytes[64+i],(crc>>(8*i))&255);
+            EQ(accepted_bytes,60);
+            if(fast_fixture){EQ(max_wait<16384,true);}
+            else{EQ(max_wait>16384,true);EQ(max_wait<262144,true);}
+            fprintf(stderr,"PASS guarded real RX frame (%s): %u frame steps, %u observer words in frame, max source idle %u clocks, exact guest SRAM/FCS and IRQ\n",
+                  fast_fixture?"retained monitor original deadline":"diagnostic relaxed deadline",rx_frame_steps,observer_words-frame_observer_start,max_wait);
+        }
+        EQ(fresh_guard.active,true);EQ(observer.active,true);
+        EQ(ctl(12,0,0),ctl(12,1,0));EQ(ctl(12,9,0),1);
+        if(fast_fixture&&!tight_fixture){
+            // Same monitor/lease across an actual TX snapshot and exact
+            // definitive local result. This never sends to a wire.
+            unsigned tx_observer_start=observer_words;
+            ctl(9,7,0x7f);ctl(9,0,0x26);ctl(7,300,0);
+            atlas_ne_tx_result tx=tx_frame(true,true,1,60);
+            EQ(tx.disposition,ATLAS_NE_TX_LOCAL_SUCCESS);EQ(tx.descriptor.ticket,1);
+            EQ(ctl(8,7,0),2);EQ(ctl(8,4,0),1);EQ(ctl(12,8,0),1);ctl(9,7,2);
+            EQ(ctl(12,0,0),ctl(12,1,0));EQ(ctl(12,9,0),1);
+            fprintf(stderr,"PASS guarded real TX frame retained monitor: %u frame steps, %u observer words, immutable 60-byte snapshot and local PTX\n",tx_frame_steps,observer_words-tx_observer_start);
+            // Exact status loss after real frame: no further packet words,
+            // explicit release of known invalid snapshot, independently
+            // observed lease4; old guard is permanently closed.
+            ctl(6,0,0);prior=provider_transfers;
+            EQ(atlas_ne_packet_capture(&pb,&view),ATLAS_NE_REFUSED);
+            EQ(provider_transfers,prior);EQ(monitor.active,false);
+            EQ(atlas_ne_authority_monitor_release(&monitor),true);
+            monitor_mode=false;atlas_ne_lease_observation final;
+            EQ(provider_observe(NULL,&final),true);EQ(final.authorized,true);EQ(final.id.lease,fresh.id.lease+1);
+            EQ(final.id.session,fresh.id.session);EQ(final.id.lifetime,fresh.id.lifetime);
+            EQ(atlas_ne_packet_capture(&pb,&view),ATLAS_NE_REFUSED);EQ(provider_transfers,prior);
+            fprintf(stderr,"PASS retained monitor explicit invalid release and fresh lease4; no stale transfer\n");
+        }
+        if(tight_fixture){EQ(atlas_ne_authority_monitor_release(&monitor),true);monitor_mode=false;}
+        atlas_ne_bus_guard_close(&fresh_guard);
+    }
+#endif
     fprintf(stderr,"PASS actual tagged NIC C lease provider %u checks, %u transfers, %u observations, exact retired replacement; no replay\n",checks,provider_transfers,provider_observations);
 }
 #endif
@@ -180,7 +295,14 @@ static uint32_t crc32(unsigned length){
 int main(int argc,char**argv){
     bool stress=argc==2&&!strcmp(argv[1],"--stress");
 #ifdef ATLAS_TAGGED_INGRESS
-    bool lease_provider=argc==2&&!strcmp(argv[1],"--lease-provider");assert(argc==1||stress||lease_provider);
+    bool guarded_frame=false,slow_fixture=false,fast_fixture=false,tight_fixture=false;
+#ifdef ATLAS_OBSERVED_INGRESS
+    slow_fixture=argc==2&&!strcmp(argv[1],"--guarded-frame-slow");
+    tight_fixture=argc==2&&!strcmp(argv[1],"--guarded-frame-fast-tight");
+    fast_fixture=tight_fixture||(argc==2&&!strcmp(argv[1],"--guarded-frame-fast"));
+    guarded_frame=slow_fixture||fast_fixture||(argc==2&&!strcmp(argv[1],"--guarded-frame-timeout"));
+#endif
+    bool lease_provider=argc==2&&!strcmp(argv[1],"--lease-provider");assert(argc==1||stress||lease_provider||guarded_frame);
 #else
     assert(argc==1||stress);
 #endif
@@ -191,7 +313,7 @@ int main(int argc,char**argv){
     admin(6,0,0,false);ctl(7,100,0);EQ(atlas_ne_probe(&pb,false),ATLAS_NE_OK);
 #ifdef ATLAS_TAGGED_INGRESS
     EQ(ctl(14,0,0),1);EQ(ctl(15,0,0),1);
-    if(lease_provider){prove_guarded_provider();return 0;}
+    if(lease_provider||guarded_frame){prove_guarded_provider(guarded_frame,slow_fixture,fast_fixture,tight_fixture);return 0;}
 #endif
     // Actual malformed lane reply, with lost submit acknowledgment.
     atlas_ne_packet_view v=packet(7,UINT64_C(0xabcdef),0,0xcafe,0,true);

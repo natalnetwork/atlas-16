@@ -5272,3 +5272,50 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   max filtered, 81,620 TX steps/four definitive decisions. Maximum
   1514-byte actual RX and immutable TX, exact offline loopback,
   STOP/LOST/strictly newer session retained. No physical access.
+
+### M6n2d12b — coherent protected observation
+- RED missing view and C observer; GREEN 238 actual view/allocator
+  checks, 56 requests / 55 replies (one fenced), 12 RTL mutations
+  rejected. A->B->A cannot resurrect an invalidated snapshot.
+- Portable C 770 checks, 10 mutants, every fail/refusal/uncertain
+  word/command position, reentry, impossible status and zero IDs.
+  ASan/UBSan and GCC analyzer clean; static ARMv7 Cortex-A9 hard
+  float QEMU passes all 770 checks.
+- Yosys standalone 229 FF bits / 91 cells/no RAM; flattened managed
+  9,962/3,665 vs observed 10,191/3,757, all seven memories unchanged,
+  no latch/SCC/undriven nets.
+- Actual observed NIC and C guard 6,875 assertions, 104 packet
+  transfers, 215 observations, 1,936 protected observer words,
+  actual accepted SUBMIT/fresh exact ACK without replay; source
+  replacement during observation invalidates view, new lease3 exact.
+  Prior managed provider 8,297, default untagged full 2,280,163.
+- Actual guarded full RX attempt under established 16,384-cycle
+  fixture timeout: code10, reason0, commit false, zero accepted
+  bytes/IRQ/ring advance, exact terminal retirement. 101,219 total
+  assertions, 1,786 transfers, 3,580 observations, 32,221 observer
+  words. No hardware deadline altered, no false PRX. This is a useful
+  performance counterexample; further bulk/FIFO path needed.
+- Explicit diagnostic 262,144-clock relaxed fixture, full fresh
+  observations: 1,661,866 assertions, 1,527 frame steps, 29,626
+  transfers, 59,260 observations, 533,341 observer words including
+  startup; actual RX SRAM/FCS/IRQ, max source idle 98,738 clocks.
+- M6n2d12c retained one-lease monitor 969 checks, ten mutants,
+  ASan/UBSan and ARMv7 QEMU pass. Actual guarded RX in original
+  16,384-clock fixture: 1,527 steps, 59,054 observer words in frame,
+  max source idle 15,589 clocks; 6.33 times shorter, exact SRAM,
+  FCS, IRQ. Actual invalid status/release and fresh lease4; no stale
+  access. Default 4,096-clock RTL unchanged, not throughput or physical
+  qualification.
+- Same retained monitor and actual guarded TX: immutable 60-byte
+  snapshot despite guest SRAM overwrite, 2,217 frame steps, 85,724
+  observer words, one definitive local PTX/IRQ, subsequent exact
+  invalid release and fresh lease4. Combined guarded RX/TX provider
+  test PASS 1,748,311 checks, 72,488 ordinary transfers, 144,986
+  observations. No wire access. Separate diagnostic fixture at the
+  default numerical budget 4,096 gives exact safe TIMEOUT, zero bytes,
+  no commit/IRQ, 47,401 assertions; no production RTL change.
+- Actual observed-wrapper extended direct frame-path stress PASS
+  6,781,028 checks, 2,378,712 reads, 914,766 writes, 12 admin,
+  three RX/FCS frames, 1,694 TX bytes; max 1514 RX/TX and exact
+  offline loopback. This extended regression uses the pre-existing
+  relative exchange path (not monitor per-word observation).

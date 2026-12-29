@@ -2877,3 +2877,20 @@ exact retained ACK and no replay. Tagged/default regressions pass;
 generic 325 FF bits added, packet memories unchanged. Final managed
 max-frame stress PASS 6,781,028 checks, 2,378,712 reads, 914,766
 writes, three real RX/FCS frames, 1,694 TX snapshot bytes. No physical access.
+
+M6n2d12b/c: coherent observer and C client. 238 real
+view/owner checks, 12 RTL mutants; C 770 checks, 10 C mutants,
+native ASan/UBSan and ARMv7/QEMU exact. Actual observed NIC provider
+6,875 checks, 104 transfers/215 observations, 1,936 observer words,
+exact replacement and mid-view invalidation. Generic 229 FF bits added
+without RAM change. Guarded per-word 60-byte RX correctly returns actual
+code10 at original fixture 16,384 idle clocks, zero bytes/commit/IRQ,
+no fabricated success. Diagnostic relaxed-budget proof PASS 1,661,866 checks, max idle
+98,738 clocks. Retained status-only monitor 969 checks, ten mutants,
+ARMv7/QEMU exact; real guarded 60-byte RX at original 16,384-clock
+fixture budget PASS, max idle 15,589, 59,054 observer words in frame.
+Guarded TX immutable 60-byte snapshot/PTX also PASS; combined
+1,748,311 checks/72,488 transfers/144,986 observations. Observed
+wrapper extended direct stress PASS 6,781,028 checks incl max RX/TX.
+Diagnostic 4,096-clock fixture still safely times out (47,401 checks,
+zero actual bytes/commit/IRQ); default RTL unchanged. No physical access.

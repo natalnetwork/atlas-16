@@ -987,3 +987,16 @@ not a killable user process. No implicit allocation or wrap; source
 session change/withdrawal and coherent fence close admission instantly.
 Boot uniqueness, actual accepted-session source, external authority
 and physical CDC remain separate proofs.
+
+M6n2d12b: bind a coherent source snapshot instead of torn live
+identity words; release returns final status and invalidated snapshots
+never publish an identity. Treat observer transport ambiguity sticky,
+never guess/retry release. Keep default source timeout: fully guarded
+per-word view path exhausted 16,384-clock test budget before first RX
+byte, actual code10 safe terminal. Optimize transport rather than
+pretending per-word software observation qualifies line rate.
+
+M6n2d12c: use held coherent status for one lease, not an unchecked
+cached grant. Actual diagnostic max idle 98,738 -> 15,589 clocks,
+existing 16,384-clock fixture passes, default 4,096 still not
+qualified. Do not raise production deadlines; bulk path remains needed.
