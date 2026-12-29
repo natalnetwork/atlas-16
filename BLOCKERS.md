@@ -999,3 +999,7 @@ M10-ROMBANK7 logical CDC does not bind actual HPS/Qsys, does not
 prove external outstanding traffic flushed, and has no physical
 bundled-data max-delay/skew or TimeQuest acceptance. Default profiles
 remain excluded; no physical access, no claimed new programming file.
+
+SDK0.23 candidate frees BASIC page room; 1571 words remain in page1,
+1461 in common. Native APP compilation, string arrays, GC,
+arbitrary control codes and physical qualification remain open.

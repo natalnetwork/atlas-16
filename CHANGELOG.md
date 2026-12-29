@@ -1050,3 +1050,6 @@ snapshot protection. Supports up to16 operands and raw quote pairs.
 M10-ROMBANK7 logical ATB1 independent-clock transport, host-held
 waitrequest, coordinated reset/fresh idle, trusted lease regrant fence.
 Default physical project explicitly excludes candidate.
+
+SDK0.23 candidate: common ROM numeric expression relocation plus
+native printable CHR$ in typed assignment/PRINT.

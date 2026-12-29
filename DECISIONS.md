@@ -906,3 +906,8 @@ bus accesses, not unsynchronized multiword status. Reset-qualified
 host armed/fault levels; fresh idle and fresh trusted low-before-high
 grant; spent lease requires coordinated reset. Host bus must abort
 upstream transaction on reset. Never claim clock-ratio simulation is STA.
+
+Move complete numeric expression module to common after
+monitor extraction; no bank-selector change on common execution
+and same page1 continuation. CHR$ restricted to printable ASCII
+32–126; quote pair encoded and control characters rejected.

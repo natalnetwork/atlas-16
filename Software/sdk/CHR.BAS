@@ -1,0 +1,7 @@
+A$=CHR$(34)
+B$=CHR$(65)
+C$=A$+B$+A$
+PRINT C$
+PRINT LEN(C$)
+PRINT CHR$(65+1)
+EXIT ASC(B$)

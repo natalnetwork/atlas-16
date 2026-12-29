@@ -76,7 +76,7 @@ class ForCPU(GuardCPU):
         if 4673<=a<4688:return super(GuardCPU,self).write(a,v)
         return super().write(a,v)
 
-def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False,interactive_input=False,input_prompt=False,basic_mod=False,string_input=False,basic_val=False,basic_str=False,basic_concat=False):
+def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,string_compare=False,interactive_input=False,input_prompt=False,basic_mod=False,string_input=False,basic_val=False,basic_str=False,basic_concat=False,basic_chr=False):
     from atlas_basic_control_compact import compact_control
     if enabled:from atlas_basic_for import enable_for
     from atlas_basic_division import enable_division
@@ -139,6 +139,10 @@ def assembled(enabled=True,text=False,arrays=False,strings=False,slices=False,st
             if not basic_str:raise ValueError("concat requires STR$ candidate")
             from atlas_basic_concat import enable_concat_line,enable_concat_compare
             code={"native_basic_line.asm":enable_concat_line,"native_basic_condition.asm":enable_concat_compare}.get(name,lambda x:x)(code)
+        if basic_chr:
+            if not basic_concat:raise ValueError("CHR$ requires concat candidate")
+            from atlas_basic_chr import enable_chr
+            if name=="native_basic_line.asm":code=enable_chr(code)
         src+=code.splitlines()
     labels=first_pass(src);sym=labels.copy();rom=[int(w,2) for w in second_pass(src,sym)];assert sym==labels
     return rom,labels

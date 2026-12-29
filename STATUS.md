@@ -2724,3 +2724,14 @@ at the two unrelated clock ratios; 131079 typed replies per ratio,
 two complete pinned images per ratio, exact host/target accesses.
 Stale host armed with clock stopped across reset caught and fixed.
 Physical address/Qsys/STA and board acceptance remains open.
+
+SDK0.23 candidate: expression module common, page1 6621/8192,
+common 23115/24576, original SDK22 exact reproducibility. Native
+printable CHR$ plus quote pair, 112 native tests, 1005 combined
+cases, 1275 exact linked programs/17449995 retirements. Actual
+Chromium TEXT/GUI passed. Physical pending.
+SDK0.23 exact native TEXT top ATO1 passed 39806939 checks,
+12423559 retires, 8324 bank switches, 449 IRQs, 43 sectors,
+421329 synthetic DDR reads/10269 writes. CHR$, concat INPUT,
+capacity, monitor and revoke. Pure relocation matches prior
+top 34651525 checks/10760967 retires, no switch overhead.

@@ -1232,3 +1232,8 @@ ATB1/ATO1. Trusted device-clock lease request is fresh-low-before-high
 after coordinated reset; spent lease cannot regrant without reset.
 Host must observe fresh idle, holds access through waitrequest, and
 protocol fault revokes effective lease. Physical address/profile not assigned.
+
+SDK0.23 experimental numeric expression evaluator moved intact
+to common instruction ROM; page1 remains selected for indirect
+continuations. CHR$ reuses bounded STR$ staging/capacity copy, one
+decoded printable ASCII character, quote pair raw length2.

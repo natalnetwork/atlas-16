@@ -750,3 +750,7 @@ validated spans into 5932..6143 arena only after complete check.
 M10-ROMBANK7 async ATB1 crossing retains existing relative 64-word
 window. No new canonical HPS address or guest MMIO. Device-clock
 effective lease is shared by ATB1/ATO1 and external to guest registers.
+
+SDK0.23 common instruction region 23115/24576 words;
+page1 6621/8192 after CHR$, page0 5589, page2 2886, free overlay9480.
+CHR$ uses existing staging and arena, no new permanent guest RAM.

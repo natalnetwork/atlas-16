@@ -19,7 +19,7 @@ SDK_SHA="7b8aad32c1f279b16b81ee1f4c47e8bcaa988f53681b19113b60c6b22a14c435"
 SELECTOR=25760 # fixture only, not canonical MMIO
 SCRATCH=9998  # reserved for candidate gate (no direct old source reference)
 
-def partition(source,*,extended=False,monitor_page=False):
+def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False):
     tokens=[strip_line(s).replace(" ","") for s in source.splitlines() if strip_line(s)]
     a=tokens.index("(SHELL_BASIC_USAGE)");b=tokens.index("(SETUP_LOAD)")
     parts=[tokens[:a],tokens[b:],tokens[a:b]] # common, editor, BASIC
@@ -31,6 +31,16 @@ def partition(source,*,extended=False,monitor_page=False):
         assert parts[0][x-1]=="0;JMP" and monitor[-1]=="0;JMP"
         parts[0]=parts[0][:x]+parts[0][y:]
         parts.append(monitor)
+    if basic_expr_common:
+        if not (extended and monitor_page):raise ValueError("common expression requires three-page candidate")
+        x=parts[2].index("(BASIC_EXPR)")
+        expr=parts[2][x:]
+        # Move the whole expression evaluator, not an arbitrary suffix.
+        # Its caller stays in BASIC page1; common execution does not
+        # change the selector, so indirect return addresses remain valid.
+        assert parts[2][x-1]=="0;JMP" and expr[-1]=="0;JMP"
+        parts[2]=parts[2][:x]
+        parts[0]+=expr
     assert all(p[-1]=="0;JMP" for p in parts),"segment fallthrough"
     labels={}
     counts=[]
@@ -76,6 +86,7 @@ def partition(source,*,extended=False,monitor_page=False):
         "physical_access_allowed":False
     }
     if monitor_page:report["page2_words"]=counts[3]+2
+    if basic_expr_common:report["native_basic_expr_common"]=True
     return image,meta,locations,report,gate_addresses
 
 def test_html(html,image,addresses,*,fast_raster=False):
@@ -90,7 +101,9 @@ def test_html(html,image,addresses,*,fast_raster=False):
     if fast_raster:model+="\n"+(ROOT/"Software/simulator/native_desktop_fast_raster.js").read_text()+"\n"
     return html.replace(anchor,model,1).replace("Runtime 0.17 Preview","Banked ROM experiment (functional model; not released)")
 
-def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=False,basic_strings=False,editor_test=False,basic_slices=False,basic_compare=False,basic_input=False,basic_prompt=False,basic_mod=False,basic_string_input=False,basic_val=False,basic_str=False,basic_concat=False):
+def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=False,basic_strings=False,editor_test=False,basic_slices=False,basic_compare=False,basic_input=False,basic_prompt=False,basic_mod=False,basic_string_input=False,basic_val=False,basic_str=False,basic_concat=False,basic_expr_common=False,basic_chr=False):
+    if basic_chr and not basic_expr_common:raise ValueError("CHR$ requires common expression candidate")
+    if basic_expr_common and not basic_concat:raise ValueError("common expression requires SDK0.22 candidate")
     if basic_concat and not basic_str:raise ValueError("concat requires SDK0.21 profile")
     if basic_str and not basic_val:raise ValueError("STR$ requires SDK0.20 profile")
     if basic_val and not basic_string_input:raise ValueError("VAL requires SDK0.19 profile")
@@ -121,8 +134,8 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
                 sound_test=True,monitor_import=True,app_text=True,app_gui=True,native_basic=True,native_editor_services=True,
                 native_basic_division=True,shell_key_match=True,native_basic_compact=True,native_editor_open=True,
                 native_basic_unpack_safe=True,rom_tail_merge=True,native_basic_for=True,native_basic_text=True,native_writer=True,
-                desktop_launcher_history=True,source_only=True,fast_glyph=True,native_basic_arrays=basic_arrays,native_basic_strings=basic_strings,native_basic_slices=basic_slices,native_basic_string_compare=basic_compare,native_basic_input=basic_input,native_basic_input_prompt=basic_prompt,native_basic_mod=basic_mod,native_basic_string_input=basic_string_input,native_basic_val=basic_val,native_basic_str=basic_str,native_basic_concat=basic_concat)
-            image,manifest,labels,report,gates=partition((extension/"atlas_boot.asm").read_text(),extended=True,monitor_page=monitor_page)
+                desktop_launcher_history=True,source_only=True,fast_glyph=True,native_basic_arrays=basic_arrays,native_basic_strings=basic_strings,native_basic_slices=basic_slices,native_basic_string_compare=basic_compare,native_basic_input=basic_input,native_basic_input_prompt=basic_prompt,native_basic_mod=basic_mod,native_basic_string_input=basic_string_input,native_basic_val=basic_val,native_basic_str=basic_str,native_basic_concat=basic_concat,native_basic_chr=basic_chr)
+            image,manifest,labels,report,gates=partition((extension/"atlas_boot.asm").read_text(),extended=True,monitor_page=monitor_page,basic_expr_common=basic_expr_common)
         else:image,manifest,labels,report,gates=partition((tmp/"atlas_boot.asm").read_text())
     with zipfile.ZipFile(sdk) as z:
         html=z.read(info["profile"]+"/Atlas16-Native-Editor-Runtime-0.17.html").decode()
@@ -151,7 +164,7 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
             resources["STRINGS.BAS"]=(ROOT/"Software/sdk/STRINGS.BAS").read_bytes()
             resources["STRERR.BAS"]=(ROOT/"Software/sdk/STRERR.BAS").read_bytes()
             from atlas_editor_setup_pack import build_files
-            profile="atlas_edit_languages_sdk21.json" if basic_str else "atlas_edit_languages_sdk20.json" if basic_val else "atlas_edit_languages_sdk18.json" if basic_mod else "atlas_edit_languages_sdk16.json" if basic_input else "atlas_edit_languages_sdk14.json" if basic_slices else "atlas_edit_languages.json"
+            profile="atlas_edit_languages_sdk23.json" if basic_chr else "atlas_edit_languages_sdk21.json" if basic_str else "atlas_edit_languages_sdk20.json" if basic_val else "atlas_edit_languages_sdk18.json" if basic_mod else "atlas_edit_languages_sdk16.json" if basic_input else "atlas_edit_languages_sdk14.json" if basic_slices else "atlas_edit_languages.json"
             setup=build_files(json.loads((ROOT/"Software/apps"/profile).read_text()),resident=True)
             for name,data in setup.items():
                 if name in ("BASIC.ASP","L1.ASP"):resources[name]=data
@@ -174,7 +187,9 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
             for name in ("STR.BAS","STRCAP.BAS"):resources[name]=(ROOT/"Software/sdk"/name).read_bytes()
         if basic_concat:
             for name in ("CONCAT.BAS","CONCAP.BAS"):resources[name]=(ROOT/"Software/sdk"/name).read_bytes()
-        disk=build_image(resources);disk_name="APPS22.IMG" if basic_concat else "APPS21.IMG" if basic_str else "APPS20.IMG" if basic_val else "APPS19.IMG" if basic_string_input else "APPS18.IMG" if basic_mod else "APPS17.IMG" if basic_prompt else "APPS16.IMG" if basic_input else "APPS15.IMG" if basic_compare else "APPS14.IMG" if basic_slices else "APPS13.IMG" if basic_arrays else "APPS12.IMG"
+        if basic_chr:
+            for name in ("CHR.BAS","CHRERR.BAS"):resources[name]=(ROOT/"Software/sdk"/name).read_bytes()
+        disk=build_image(resources);disk_name="APPS23.IMG" if basic_chr else "APPS22.IMG" if basic_concat else "APPS21.IMG" if basic_str else "APPS20.IMG" if basic_val else "APPS19.IMG" if basic_string_input else "APPS18.IMG" if basic_mod else "APPS17.IMG" if basic_prompt else "APPS16.IMG" if basic_input else "APPS15.IMG" if basic_compare else "APPS14.IMG" if basic_slices else "APPS13.IMG" if basic_arrays else "APPS12.IMG"
         pattern=r'const DEMO=Uint8Array.from\(atob\("([A-Za-z0-9+/=]+)"\)'
         model,n=re.subn(pattern,lambda _: 'const DEMO=Uint8Array.from(atob("'+base64.b64encode(disk).decode()+'")',model,count=1)
         if n!=1:raise ValueError("candidate embedded disk anchor")
@@ -258,6 +273,10 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
             model=model.replace("APPS21","APPS22").replace("0.27 (SDK 0.21 banked emulator preview)","0.28 (SDK 0.22 banked emulator preview)")
             model=once(model,'BASIC STR.BAS\nBASIC BAD.BAS','BASIC STR.BAS\nBASIC CONCAT.BAS\nBASIC BAD.BAS')
             report["native_basic_concat"]=True
+        if basic_chr:
+            model=model.replace("APPS22","APPS23").replace("0.28 (SDK 0.22 banked emulator preview)","0.29 (SDK 0.23 banked emulator preview)")
+            model=once(model,'BASIC CONCAT.BAS\nBASIC BAD.BAS','BASIC CONCAT.BAS\nBASIC CHR.BAS\nBASIC BAD.BAS')
+            report["native_basic_chr"]=True
         report["sdk_disk_sha256"]=sha(disk)
         report["native_writer_words"]=len(writer_words)
     output=Path(output);output.mkdir(exist_ok=False)
@@ -279,6 +298,6 @@ def build(sdk,font,output,*,desktop_shell=False,monitor_page=False,basic_arrays=
     return report
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");p.add_argument("--monitor-page",action="store_true");p.add_argument("--basic-arrays",action="store_true");p.add_argument("--basic-strings",action="store_true");p.add_argument("--editor-test",action="store_true");p.add_argument("--basic-slices",action="store_true");p.add_argument("--basic-compare",action="store_true");p.add_argument("--basic-input",action="store_true");p.add_argument("--basic-prompt",action="store_true");p.add_argument("--basic-mod",action="store_true");p.add_argument("--basic-string-input",action="store_true");p.add_argument("--basic-val",action="store_true");p.add_argument("--basic-str",action="store_true");p.add_argument("--basic-concat",action="store_true");a=p.parse_args()
-    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell,monitor_page=a.monitor_page,basic_arrays=a.basic_arrays,basic_strings=a.basic_strings,editor_test=a.editor_test,basic_slices=a.basic_slices,basic_compare=a.basic_compare,basic_input=a.basic_input,basic_prompt=a.basic_prompt,basic_mod=a.basic_mod,basic_string_input=a.basic_string_input,basic_val=a.basic_val,basic_str=a.basic_str,basic_concat=a.basic_concat),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");p.add_argument("--monitor-page",action="store_true");p.add_argument("--basic-arrays",action="store_true");p.add_argument("--basic-strings",action="store_true");p.add_argument("--editor-test",action="store_true");p.add_argument("--basic-slices",action="store_true");p.add_argument("--basic-compare",action="store_true");p.add_argument("--basic-input",action="store_true");p.add_argument("--basic-prompt",action="store_true");p.add_argument("--basic-mod",action="store_true");p.add_argument("--basic-string-input",action="store_true");p.add_argument("--basic-val",action="store_true");p.add_argument("--basic-str",action="store_true");p.add_argument("--basic-concat",action="store_true");p.add_argument("--basic-expr-common",action="store_true");p.add_argument("--basic-chr",action="store_true");a=p.parse_args()
+    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell,monitor_page=a.monitor_page,basic_arrays=a.basic_arrays,basic_strings=a.basic_strings,editor_test=a.editor_test,basic_slices=a.basic_slices,basic_compare=a.basic_compare,basic_input=a.basic_input,basic_prompt=a.basic_prompt,basic_mod=a.basic_mod,basic_string_input=a.basic_string_input,basic_val=a.basic_val,basic_str=a.basic_str,basic_concat=a.basic_concat,basic_expr_common=a.basic_expr_common,basic_chr=a.basic_chr),indent=2))
 if __name__=="__main__":main()

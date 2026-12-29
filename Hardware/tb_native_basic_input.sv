@@ -1,6 +1,6 @@
 // Cooperative isolated native BASIC INPUT test caller; no board/peripheral access.
 `timescale 1ns/1ps
-module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter integer MOD_TEST=0, parameter integer STRING_INPUT_TEST=0, parameter integer VAL_TEST=0, parameter integer STR_TEST=0, parameter integer CONCAT_TEST=0);
+module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter integer MOD_TEST=0, parameter integer STRING_INPUT_TEST=0, parameter integer VAL_TEST=0, parameter integer STR_TEST=0, parameter integer CONCAT_TEST=0, parameter integer CHR_TEST=0);
   reg clk=0,rst=1;
   wire [14:0] pc;
   wire [15:0] addr,dout;
@@ -173,6 +173,13 @@ module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter intege
       start({"A$=\"",{100{8'h78}},"\"\nB$=\"",{100{8'h79}},"\"\nC$=A$+B$+\"abcdefghijkl\"\nD$=C$\nC$=D$+\"x\""},80);
       checkresult(6,0,0,5);
       if(ram[5878]!==6144||ram[5730]!==5932||ram[5731]!==5932)$fatal(1,"concat exact capacity and atomic alias");
+    end
+    if(CHR_TEST)begin
+      start("A$=CHR$(34)\nB$=CHR$(65)\nC$=A$+B$+A$\nPRINT C$\nPRINT LEN(C$)\nPRINT CHR$(66)\nEXIT ASC(B$)",60);
+      checkresult(1,65,3,0);
+      if(ram[4512]!==5935||ram[4513]!==3||ram[4514]!==5940||ram[5878]!==5941||ram[5754]!==3||ram[5780]!==1)$fatal(1,"CHR quote pair and decoded length");
+      start("PRINT \"Withheld\"\nA$=CHR$(13)",40);checkresult(10,0,0,2);
+      if(ram[5878]!==5932||ram[5754]!==0)$fatal(1,"CHR control no allocation");
     end
     $display("PASS isolated native INPUT actual CPU RTL %0d steps %0d reads %0d writes",steps,reads,writes);
     $finish;

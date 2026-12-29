@@ -7,9 +7,9 @@ from test_atlas_native_basic_for import cases,old_fixtures,expected_index
 from hackasm import first_pass,second_pass
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--monitor-page",action="store_true");p.add_argument("--verilator",type=Path);p.add_argument("--basic-arrays",action="store_true");p.add_argument("--basic-strings",action="store_true");p.add_argument("--basic-slices",action="store_true");p.add_argument("--basic-compare",action="store_true");p.add_argument("--basic-input",action="store_true");p.add_argument("--basic-prompt",action="store_true");p.add_argument("--basic-mod",action="store_true");p.add_argument("--basic-string-input",action="store_true");p.add_argument("--basic-val",action="store_true");p.add_argument("--basic-str",action="store_true");p.add_argument("--basic-concat",action="store_true");a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--monitor-page",action="store_true");p.add_argument("--verilator",type=Path);p.add_argument("--basic-arrays",action="store_true");p.add_argument("--basic-strings",action="store_true");p.add_argument("--basic-slices",action="store_true");p.add_argument("--basic-compare",action="store_true");p.add_argument("--basic-input",action="store_true");p.add_argument("--basic-prompt",action="store_true");p.add_argument("--basic-mod",action="store_true");p.add_argument("--basic-string-input",action="store_true");p.add_argument("--basic-val",action="store_true");p.add_argument("--basic-str",action="store_true");p.add_argument("--basic-concat",action="store_true");p.add_argument("--basic-expr-common",action="store_true");p.add_argument("--basic-chr",action="store_true");a=p.parse_args()
     with tempfile.TemporaryDirectory() as td:
-        target=Path(td)/"candidate";info=build(a.sdk,a.font,target,desktop_shell=a.monitor_page,monitor_page=a.monitor_page,basic_arrays=a.basic_arrays,basic_strings=a.basic_strings,editor_test=a.basic_slices,basic_slices=a.basic_slices,basic_compare=a.basic_compare,basic_input=a.basic_input,basic_prompt=a.basic_prompt,basic_mod=a.basic_mod,basic_string_input=a.basic_string_input,basic_val=a.basic_val,basic_str=a.basic_str,basic_concat=a.basic_concat)
+        target=Path(td)/"candidate";info=build(a.sdk,a.font,target,desktop_shell=a.monitor_page,monitor_page=a.monitor_page,basic_arrays=a.basic_arrays,basic_strings=a.basic_strings,editor_test=a.basic_slices,basic_slices=a.basic_slices,basic_compare=a.basic_compare,basic_input=a.basic_input,basic_prompt=a.basic_prompt,basic_mod=a.basic_mod,basic_string_input=a.basic_string_input,basic_val=a.basic_val,basic_str=a.basic_str,basic_concat=a.basic_concat,basic_expr_common=a.basic_expr_common,basic_chr=a.basic_chr)
         labels=json.loads((target/"labels.json").read_text())
         data=(target/"instruction_store.rom16le").read_bytes()
         rom=list(struct.unpack(f"<{len(data)//2}H",data))
@@ -46,6 +46,9 @@ def main():
         if a.basic_concat:
             from test_atlas_native_basic_concat import fixtures as concat_cases
             rows += [(s,2048,st,res,outs,err) for s,st,res,outs,err in concat_cases()]
+        if a.basic_chr:
+            from test_atlas_native_basic_chr import fixtures as chr_cases
+            rows += [(s,2048,st,res,outs,err) for s,st,res,outs,err in chr_cases()]
         ntext=len(rows);prior=cases()
         rows += [(s,b,st,res,[num(v) for v in outs],err) for s,b,st,res,outs,err in prior+old_fixtures()]
         def words(a):return " ".join(f"{w:04x}" for w in a)+"\n"

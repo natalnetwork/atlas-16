@@ -14468,3 +14468,127 @@ der Prozessor blieb gesperrt.
 Die Summe 14.460.189 bezieht sich
 auf logische RTL-Prüfungen, nicht
 auf elektrische Messwerte.
+
+### SDK 0.23: Ausdrücke im gemeinsamen Instruktions-ROM
+
+Die erweiterte BASIC-Bank belegte
+nach der String-Verkettung 7.835 von
+8.192 Wörtern. Im gemeinsamen Bereich
+standen dagegen noch 2.783 Wörter frei.
+Der numerische Ausdrucksparser wird
+deshalb als vollständige zusammenhängende
+Einheit in den gemeinsamen Instruktions-
+bereich verschoben. Nicht einzelne
+Sprünge, sondern die gesamte Einheit.
+
+```mermaid
+flowchart LR
+    A["BASIC-Bank 1: Kontrolle und Zeilenparser"] -->|"Direkter Sprung"| B["Gemeinsames ROM: Ausdrucksparser"]
+    B -->|"Gespeicherte Rücksprungadresse"| A
+    C["Bankselektor bleibt auf 1"] -.-> A
+    C -.-> B
+    D["Bank 0 Editor / Bank 2 Monitor"] -. "unverändert" .-> C
+```
+
+Gemeinsame Instruktionen sind mit
+jeder Bank sichtbar. Solange der
+BASIC-Code Bank 1 ausgewählt hat,
+ist keine neue Bankumschaltung
+nötig, um den Parser im gemeinsamen
+Bereich auszuführen. Auch eine
+indirekte Rücksprungadresse in
+Bank 1 bleibt gültig. Der Linker
+prüft Symbolauflösung und direkte
+bankübergreifende Sprünge.
+Der gemeinsame Bereich wächst um
+1.322 Wörter auf 23.115; die
+BASIC-Bank schrumpft um dieselbe
+Zahl auf 6.513 Wörter. Die 42
+gemeinsamen Umschaltgatter bleiben
+unverändert. Der exakte synchrone RTL-
+Regressionstest mit 1.163 Programmen
+liefert dieselben Instruktions-
+abschlüsse wie zuvor.
+
+### SDK 0.23: Ein Zeichen aus seinem Code mit CHR$
+
+ASC(A$) gibt den Code des ersten
+Zeichens zurück. Die Gegenrichtung
+liefert CHR$(65) als Zeichenkette "A".
+Das Programm kann so Anführungszeichen
+oder druckbare Zeichen gezielt erzeugen:
+
+```basic
+A$=CHR$(34)
+B$=CHR$(65)
+C$=A$+B$+A$
+PRINT C$
+PRINT LEN(C$)
+PRINT CHR$(65+1)
+EXIT ASC(B$)
+```
+
+Es erscheinen die drei Zeichen "A",
+dann 3 und B; BASIC OK 65. Ein
+Anführungszeichen wird intern
+weiterhin als zwei rohe Wörter
+gespeichert, aber LEN zählt ein
+Zeichen. Der neue CHR$-Zweig benutzt
+dieselbe geprüfte Arena-Veröffentlichung
+wie STR$. Akzeptiert werden ausschließlich
+druckbare ASCII-Codes 32–126;
+ein Steuerzeichen oder anderer
+Wert liefert Fehler 10, ohne Teilzuweisung.
+Der native Ausdrucksparser akzeptiert
+z. B. CHR$(65+1). Keine Host-Auswertung.
+
+112 neue Funktionsprogramme bestanden,
+1.005 insgesamt; 1.275 Programme
+im synchronen CPU-/Overlay-Test
+mit 17.449.995 Instruktionsabschlüssen.
+Der reine Verschiebeversuch behielt
+34.651.525 Prüfungen und 10.760.967
+Abschlüsse im logischen TEXT-Top.
+Der endgültige CHR$-Stand bestand
+39.806.939 Prüfungen und 12.423.559
+Abschlüsse samt INPUT und Verkettung.
+Browser bestätigte TEXT/GUI.
+BASIC-Bank nun 6.621 Wörter, common
+23.115. Keine physische FPGA-Freigabe.
+
+#### Übung: Ein sichtbares Zeichen, zwei Rohwörter
+
+Der Unterschied zwischen dem sichtbaren
+Zeichen und seinem Speicherbedarf
+lässt sich mit den tatsächlichen
+Deskriptoren ablesen. Ein String mit
+einem Anführungszeichen enthält
+intern zweimal den ASCII-Wert 34.
+Die rohe Länge ist zwei, die dekodierte
+Länge ist eins. Bei CHR$(65) sind
+dagegen beide Längen eins.
+
+```mermaid
+flowchart LR
+    A["CHR$(34)"] --> B["Arena: 34 | 34"]
+    B --> C["Deskriptor: Rohlaenge 2, LEN = 1"]
+    D["CHR$(65)"] --> E["Arena: 65"]
+    E --> F["Deskriptor: Rohlaenge 1, LEN = 1"]
+```
+
+Schreibe ein kleines BASIC-Programm,
+das CHR$(65), CHR$(66) und CHR$(34)
+zunächst drei Stringvariablen zuweist.
+Verknüpfe sie, so dass der Text "AB"
+mit Anführungszeichen entsteht.
+Prüfe mit LEN und ASC den sichtbaren
+Inhalt und den ersten Zeichencode.
+Wiederhole den Versuch mit CHR$(31)
+und erkläre, weshalb die native
+Ausgabe keine teilweise erzeugte
+Zeichenkette veröffentlichen darf.
+Das Arbeitsblatt benutzt keine
+eigene Zeichentabelle oder
+Browser-Emulation: der ausführende
+Ausdrucksparser arbeitet auf der
+Hack+-CPU.

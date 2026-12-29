@@ -4715,3 +4715,37 @@ transport/GUI integration, Quartus fit and timing remain open.
   545 links, previous 304 pages extracted text unchanged.
   New diagrams and pages visually verified. No SDK ROM/disk
   change, SDK0.22 remains the latest PC test artifact.
+
+### SDK0.23 expression relocation and CHR$
+- RED SDK22 BASIC_EXPR bank1; GREEN moved 1322 words intact to
+  common, 42 gates/66 redirects unchanged, page0/2 word counts
+  unchanged. Pure relocation exact 1163 linked programs,
+  32377642 clocks/16188821 retires identical. SDK22 ROM/disk/
+  HTML reproduced byte-identically after final CHR patch.
+- RED SDK22 CHR$(32) syntax2; GREEN 112 native cases /
+  1260360 steps, 1005 combined / 12317681 Hack steps.
+  Isolated actual native CPU RTL 482299 steps, 108587 reads/
+  51184 writes. Exact linked common+CHR 1275 programs,
+  34899990 clocks, 17449995 retires, 3799460 guarded reads/
+  1825449 writes, 7049 index words, 147456 load checks.
+  Actual Chromium shell and direct TEXT/GUI quote-pair handling,
+  configured syntax and control rejection, original disk/editor intact.
+- Pure expression relocation focused exact native TEXT top matched
+  SDK22 34651525 checks, 10760967 retirements, 8770 switches,
+  382 IRQs, 27 sectors, 368289 DDR reads/10269 writes.
+- Final CHR and common expression ATO1 logical top 39806939
+  checks, 12423559 retires, 8324 switches, 449 IRQs, 43 sectors,
+  421329 synthetic DDR reads/10269 writes. CHR printable/quote,
+  control rejection, native string INPUT/concat, monitor and
+  drained typed lease revoke passed. Physical acceptance separate.
+- Prior actual Chromium regression: native concat, STR, VAL, text/
+  numeric INPUT, prompt, MOD, comparisons, slices, editor BASIC
+  test, rapid keys and highlight, desktop/history, Writer
+  menus/PDF and automount all passed.
+- Final PC ZIP 244 byte-verified members, SHA256
+  08cf2bb61e428837b217e7dd1b930216596e218c08de9ed7ef8bfb7a697f21eb.
+  Extracted SHA256SUMS pass; actual extracted HTML browser CHR
+  test passed, byte-identical after layout-only package rebuild.
+  26-page BASIC manual, 308-page book, 123 diagrams, 332
+  bookmarks, 545 links, previous 306 pages extracted text
+  unchanged; new pages visually verified. No new SOF/RBF.

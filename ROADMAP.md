@@ -1243,3 +1243,7 @@ M10-ROMBANK7 logical asynchronous relative ATB1 ingress and fresh
 trusted lease. Next physical step reviewed generated Qsys LW
 address/clock/reset ancestry and separate opt-in fit/STA; upstream
 reset/drain proof and board validation remain required.
+
+SDK0.23 candidate reclaims 1322 words of BASIC page1 by moving
+expression code to common, adds native printable CHR$. Next use
+remaining room for language/API integration and hardware profile.
