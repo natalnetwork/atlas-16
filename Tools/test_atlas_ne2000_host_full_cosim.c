@@ -57,6 +57,9 @@ static atlas_ne_bus_result provider_transfer(void*unused,const atlas_ne_lease_id
 static void prove_guarded_provider(void){
     atlas_ne_bus_provider provider={.observe=provider_observe,.transfer=provider_transfer};
     atlas_ne_lease_observation obs;EQ(provider_observe(NULL,&obs),true);EQ(obs.authorized,true);EQ(obs.id.session,session);
+#ifdef ATLAS_MANAGED_INGRESS
+    EQ(obs.id.lease,1);
+#endif
     atlas_ne_bus_guard guard={0};EQ(atlas_ne_bus_guard_bind(&guard,&provider,obs.id),true);atlas_ne_bus b=atlas_ne_bus_guard_view(&guard);
     EQ(atlas_ne_probe(&b,false),ATLAS_NE_OK);
     atlas_ne_packet_runner r={0};atlas_ne_packet_request q={.session=session,.token=UINT64_C(0x17345678),.lane=7,.op=0,.index=0x9abc,.data=0xcafe};
@@ -70,6 +73,9 @@ static void prove_guarded_provider(void){
     // New independently observed lease permits only explicit exact retained
     // reconciliation, not resubmission or fabricated acknowledgment.
     atlas_ne_lease_observation next;EQ(provider_observe(NULL,&next),true);EQ(next.authorized,true);EQ(next.id.lifetime,obs.id.lifetime);EQ(next.id.session,session);EQ(next.id.lease>obs.id.lease,true);
+#ifdef ATLAS_MANAGED_INGRESS
+    EQ(next.id.lease,obs.id.lease+1);
+#endif
     atlas_ne_bus_guard replacement={0};EQ(atlas_ne_bus_guard_bind(&replacement,&provider,next.id),true);atlas_ne_bus nb=atlas_ne_bus_guard_view(&replacement);
     for(unsigned n=0;;n++){EQ(atlas_ne_packet_capture(&nb,&view),ATLAS_NE_OK);EQ(view.has_request,true);EQ(view.request.token,q.token);EQ(view.request.session,q.session);EQ(view.request.data,q.data);if(view.state==2)break;EQ(view.state,1);assert(n<100);}
     EQ(view.response_valid,true);EQ(view.response.accepted,false);EQ(atlas_ne_packet_ack(&nb,&view),ATLAS_NE_OK);EQ(atlas_ne_probe(&nb,false),ATLAS_NE_OK);

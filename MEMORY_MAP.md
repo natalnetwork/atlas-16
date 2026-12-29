@@ -812,3 +812,7 @@ queue only. No new guest RAM, MMIO aperture or physical address.
 M6n2d11b/c introduces source-side sideband tags only, no new guest
 register/memory addresses or physical HPS MMIO aperture. Gate state
 is control/owner identity; no additional packet RAM.
+
+M6n2d12a source-side retained authority only; no new guest addresses,
+packet SRAM or physical MMIO. Privileged grant and coherent observation
+are separate synchronous sideband ports, not ordinary registers.

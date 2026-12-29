@@ -5249,3 +5249,26 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   and hash manifest. No programming file or unrelated local file.
 - Original extracted source-only review regression passed; deterministic
   source kit 38 members. Actual vendor generation has not occurred.
+
+### M6n2d12a — retained h_clk service authority
+- RED missing allocator; GREEN actual tagged gate/packet adapter
+  223 checks, 33 accesses and 32 replies (one fenced), one actual
+  retained packet and ACK under replacement. 13 semantic mutants
+  rejected (identity, arm, settle, monotonic token, max, fault/fence).
+- Independent randomized transaction model 6,000 cycles/24,000
+  exact pre/post observations, 241 allocations, 210 revocations,
+  261 sticky faults; only external ports compared.
+- Generic Yosys: standalone 325 FF bits/64 cells/no RAM, flattened
+  tagged 9,637/3,601 vs managed 9,962/3,665. Exact seven memory
+  shapes incl four packet SRAM; no latch, SCC or undriven net.
+- Actual managed C/three-clock NIC provider 8,297 checks, 118
+  transfers/240 observations; generated lease1 -> lease2 after
+  true accepted SUBMIT, refused old guard, exact retained ACK,
+  no replay. Previous tagged provider 8,295; untagged full default
+  2,280,163 checks with earlier exact counters.
+- Final managed extended full stress PASS 6,781,028 checks, 2,378,712
+  relative reads, 914,766 writes, 12 admin, three RX/FCS frames,
+  1,694 TX snapshot bytes, 101,264 RX steps/four frames including
+  max filtered, 81,620 TX steps/four definitive decisions. Maximum
+  1514-byte actual RX and immutable TX, exact offline loopback,
+  STOP/LOST/strictly newer session retained. No physical access.

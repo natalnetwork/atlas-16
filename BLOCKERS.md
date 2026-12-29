@@ -1064,3 +1064,8 @@ M10-ROMBANK8-R2 removes the manual evidence-collection friction only.
 The optional PC-only generated result ZIP can be reviewed without
 connecting DE10-Nano. Real Quartus generation/AXI completion/drain/
 reset/board constraints remain unverified, no hardware action allowed.
+
+M6n2d12a implements the retained h_clk lease allocator, not a physical
+authority service. Real independent lifetime provisioning, accepted-
+session CDC/protection, HPS edge binding/fence, reset/drain, packet
+sink/ETH0 and fitted timing remain outstanding.

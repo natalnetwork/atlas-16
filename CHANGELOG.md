@@ -1137,3 +1137,10 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Explicit PC-only Qsys runner and hashed, bounded evidence ZIP.
 - Review exact private artifact snapshot, preserve existing outputs.
 - Preflight/collect-only and explicit error evidence; no FPGA access.
+
+### M6n2d12a — retained ordinary service authority
+- Exact grant, monotonic lease, low-valid rearm and settling fence.
+- Privileged session change/withdrawal immediately closes ordinary
+  ingress with boot/session fault lockout.
+- Optional managed frontend; existing untagged and tagged defaults
+  unchanged. No physical addresses or Ethernet access.

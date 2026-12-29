@@ -1313,3 +1313,8 @@ separate physical qualification.
 M10-ROMBANK8-R2: simplified source-generation evidence workflow.
 Next real Standard 25.1 Qsys output with exact log/metadata/HDL
 review; only then platform integration and physical qualification.
+
+M6n2d12a managed source authority allocates leases locally in retained
+logic. Next actual coherent session publication and protected observation/
+per-edge identity plumbing, then independently qualified external
+fence and real ETH0 transport. Default board integrations unchanged.

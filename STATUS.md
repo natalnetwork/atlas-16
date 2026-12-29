@@ -2868,3 +2868,12 @@ structural review/evidence ZIP. Synthetic success/failure, preflight,
 mutation, symlink, overwrite and collect-only tests passed. 38-member
 deterministic source ZIP, no programming files. Actual vendor
 generation, AXI/drain, physical fit and board tests still open.
+
+M6n2d12a: retained h_clk ordinary lease owner and optional
+managed frontend. 223 gate/adapter checks, 13 mutants rejected,
+6,000 model cycles/24,000 observations, actual tagged C provider
+8,297 checks/118 transfers/240 observations, lease 1 -> 2 with
+exact retained ACK and no replay. Tagged/default regressions pass;
+generic 325 FF bits added, packet memories unchanged. Final managed
+max-frame stress PASS 6,781,028 checks, 2,378,712 reads, 914,766
+writes, three real RX/FCS frames, 1,694 TX snapshot bytes. No physical access.

@@ -981,3 +981,9 @@ revoke requires fresh grant; pre-word loss is known refusal, post-
 word loss uncertain even after provider OK, no stale read publication.
 Actual accepted envelope survives service replacement; explicit
 fresh owner may reconcile exact held state, never replay.
+
+M6n2d12a: keep ordinary lease high-water in retained FPGA logic,
+not a killable user process. No implicit allocation or wrap; source
+session change/withdrawal and coherent fence close admission instantly.
+Boot uniqueness, actual accepted-session source, external authority
+and physical CDC remain separate proofs.

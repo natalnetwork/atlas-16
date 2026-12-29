@@ -1316,3 +1316,9 @@ reader binds coherent h_clk lifetime/lease/session, one owner;
 observed revoke fences adapter and prevents same grant reopening.
 Default MMIO frontend unchanged. Portable C guard wraps trusted
 provider observation and per-word expected tag, no raw MMIO.
+
+M6n2d12a: optional retained synchronous h_clk lease allocator ahead
+of the existing tagged gate. Trusted boot/session/fence remain
+independent inputs; explicit exact grant handshake allocates a strictly
+monotonic token, disarms on every attempt, fences during settle and
+on withdrawal. Managed frontend does not alter default profiles.

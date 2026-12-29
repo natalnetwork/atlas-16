@@ -17,8 +17,17 @@ logic [3:0] a_bus_req_byteenable=15;
 wire a_bus_req_ready,a_bus_rsp_valid,a_bus_rsp_error;
 wire [31:0] a_bus_rsp_rdata;
 wire [63:0] trusted_lifetime,trusted_generation;
+`ifdef ATLAS_MANAGED_INGRESS
+wire h_ingress_fence,h_service_authorized;
+wire [63:0] h_lease_token,h_authorized_session,h_boot_lifetime,h_last_lease;
+logic h_external_fence=1,h_current_session_valid=0,h_grant_valid=0;
+logic [63:0] h_provisioned_lifetime=64'h1234567890abcdef,h_current_session=0;
+logic [63:0] h_grant_lifetime=0,h_grant_expected_lease=0,h_grant_session=0;
+wire h_grant_ready,h_authority_fault,h_lease_exhausted;
+`else
 logic h_ingress_fence=1,h_service_authorized=0;
 logic [63:0] h_lease_token=64'h1111222233334444,h_authorized_session=0;
+`endif
 logic h_bus_req_valid=0,h_bus_req_write=0,h_bus_rsp_ready=0;
 logic [5:0] h_bus_req_offset=0;
 logic [31:0] h_bus_req_wdata=0;
@@ -32,13 +41,23 @@ logic [15:0] req_wdata=0;
 wire req_ready,rsp_valid,rsp_error,irq;
 wire [15:0] rsp_rdata;
 `ifdef ATLAS_TAGGED_INGRESS
-logic [63:0] h_boot_lifetime=64'h1234567890abcdef,h_req_lifetime=0,h_req_lease=0,h_req_session=0;
+`ifndef ATLAS_MANAGED_INGRESS
+logic [63:0] h_boot_lifetime=64'h1234567890abcdef;
+`endif
+logic [63:0] h_req_lifetime=0,h_req_lease=0,h_req_session=0;
 logic [63:0] h_rsp_lifetime=0,h_rsp_lease=0,h_rsp_session=0;
 wire h_req_denied;
 logic h_explicit_tags=0;
 logic [191:0] h_observe_identity=0;logic h_observe_authorized=0;
+`ifdef ATLAS_MANAGED_INGRESS
+atlas_ne2000_managed_mmio_frontend #(.SOURCE_IDLE_CYCLES(16384)) dut(.*);
+`define NIC_CORE dut.tagged_core.core
+`define TAG_CORE dut.tagged_core
+`else
 atlas_ne2000_tagged_mmio_frontend #(.SOURCE_IDLE_CYCLES(16384)) dut(.*);
 `define NIC_CORE dut.core
+`define TAG_CORE dut
+`endif
 task packet_tags;
  h_req_lifetime=h_boot_lifetime;h_req_lease=h_lease_token;h_req_session=h_authorized_session;
  h_rsp_lifetime=h_boot_lifetime;h_rsp_lease=h_lease_token;h_rsp_session=h_authorized_session;
@@ -63,6 +82,22 @@ end
 task tick;@(posedge clk);#1;endtask
 task htick;@(posedge h_clk);#1;endtask
 task atick;@(posedge a_clk);#1;endtask
+`ifdef ATLAS_MANAGED_INGRESS
+task managed_grant(input[63:0] new_session);
+ reg[63:0] prior;
+ @(negedge h_clk);h_external_fence=1;h_grant_valid=0;prior=h_last_lease;
+ repeat(3)htick();
+ @(negedge h_clk);h_current_session=new_session;h_current_session_valid=1;h_external_fence=0;
+ repeat(3)htick();
+ @(negedge h_clk);h_grant_lifetime=h_boot_lifetime;h_grant_expected_lease=prior;
+ h_grant_session=new_session;h_grant_valid=1;#1;
+ if(!h_grant_ready||h_service_authorized||!h_ingress_fence)$fatal(1,"managed grant not exclusively admitted");
+ htick();if(h_last_lease!=prior+1||!h_ingress_fence)$fatal(1,"managed allocator wrong token/settle");
+ @(negedge h_clk);h_grant_valid=0;repeat(3)htick();
+ if(h_ingress_fence||!h_service_authorized||h_authority_fault||h_lease_exhausted||
+    h_lease_token!=prior+1||h_authorized_session!=new_session)$fatal(1,"managed authority not settled");
+endtask
+`endif
 task bus_access(input bit admin,wr,input[5:0] off,input[31:0] x,output reg err,output reg[31:0] got);
  if(admin)begin
    @(negedge a_clk);a_bus_req_valid=0;a_bus_rsp_ready=0;atick();
@@ -83,7 +118,7 @@ task bus_access(input bit admin,wr,input[5:0] off,input[31:0] x,output reg err,o
    h_bus_req_valid=1;h_bus_req_write=wr;h_bus_req_offset=off;h_bus_req_wdata=x;#1;
 `ifdef ATLAS_TAGGED_INGRESS
    if(h_req_denied)begin
-     if(h_bus_req_ready||dut.p_req_valid)$fatal(1,"denied packet forwarded");
+     if(h_bus_req_ready||`TAG_CORE.p_req_valid)$fatal(1,"denied packet forwarded");
      err=1;got=0;@(negedge h_clk);h_bus_req_valid=0;htick();
    end else begin
 `endif
@@ -132,12 +167,20 @@ task fixture(input[31:0] op,input[31:0] a,d,output reg[31:0] val);
   5:begin // fixture only, trusted session after actual admin OPEN
     if(!`NIC_CORE.admin.retained.nic.core.active||`NIC_CORE.admin.retained.nic.core.active_session!={a,d})
         $fatal(1,"fixture session not actually installed");
+`ifdef ATLAS_MANAGED_INGRESS
+    managed_grant({a,d});
+`else
     @(negedge h_clk);h_authorized_session={a,d};h_lease_token++;h_service_authorized=1;h_ingress_fence=0;repeat(3)htick();
+`endif
   end
   6:begin // service replacement, independently held source fences
     if(a==0)begin
+`ifdef ATLAS_MANAGED_INGRESS
+      managed_grant(h_authorized_session);
+`else
       @(negedge h_clk);h_ingress_fence=1;repeat(3)htick();
       @(negedge h_clk);h_lease_token++;h_ingress_fence=0;repeat(3)htick();
+`endif
     end else begin
       @(negedge a_clk);a_ingress_fence=1;repeat(3)atick();
       @(negedge a_clk);a_lease_lifetime=trusted_lifetime;a_lease_generation=trusted_generation;a_ingress_fence=0;repeat(3)atick();
@@ -154,32 +197,41 @@ task fixture(input[31:0] op,input[31:0] a,d,output reg[31:0] val);
     10:val={31'b0,host_fault};default:$fatal(1,"unknown counter");
   endcase
   13:begin // independently injected device reset/transport loss
+`ifdef ATLAS_MANAGED_INGRESS
+    @(negedge h_clk);h_external_fence=1;repeat(2)htick();
+    @(negedge clk);a_ingress_fence=1;
+`else
     @(negedge clk);a_ingress_fence=1;h_ingress_fence=1;h_service_authorized=0;
+`endif
     #1;hps_reset_active=1;#2;hps_reset_active=0;
     repeat(40)tick();
     @(negedge a_clk);a_lease_lifetime=trusted_lifetime;a_lease_generation=trusted_generation;a_ingress_fence=0;repeat(3)atick();
+`ifdef ATLAS_MANAGED_INGRESS
+    managed_grant(h_authorized_session);
+`else
     @(negedge h_clk);h_lease_token++;h_service_authorized=1;h_ingress_fence=0;repeat(6)htick();
+`endif
   end
 `ifdef ATLAS_TAGGED_INGRESS
   14:begin // independently supplied stale requester tag: no downstream access
     @(negedge h_clk);packet_tags();h_req_lease^=64'h100000000;
     h_bus_req_valid=1;h_bus_req_write=1;h_bus_req_offset=0;h_bus_req_wdata=7;h_bus_rsp_ready=0;#1;
-    if(h_bus_req_ready||!h_req_denied||dut.p_req_valid)$fatal(1,"stale requester admitted");
-    repeat(2)htick();if(h_bus_rsp_valid||dut.p_rsp_valid)$fatal(1,"stale request reached packet adapter");
+    if(h_bus_req_ready||!h_req_denied||`TAG_CORE.p_req_valid)$fatal(1,"stale requester admitted");
+    repeat(2)htick();if(h_bus_rsp_valid||`TAG_CORE.p_rsp_valid)$fatal(1,"stale request reached packet adapter");
     @(negedge h_clk);h_bus_req_valid=0;packet_tags();htick();val=1;
   end
   15:begin // exact probe held against a wrong response-reader tag
     @(negedge h_clk);packet_tags();h_bus_req_valid=1;h_bus_req_write=0;h_bus_req_offset=0;h_bus_rsp_ready=0;#1;
     if(!h_bus_req_ready)$fatal(1,"tagged correctly authorized probe not ready");htick();
     @(negedge h_clk);h_bus_req_valid=0;h_rsp_lease^=64'h100000000;h_bus_rsp_ready=1;#1;
-    if(h_bus_rsp_valid||h_bus_rsp_rdata!=0||dut.p_rsp_ready||!dut.p_rsp_valid)$fatal(1,"wrong response reader saw/consumed result");
+    if(h_bus_rsp_valid||h_bus_rsp_rdata!=0||`TAG_CORE.p_rsp_ready||!`TAG_CORE.p_rsp_valid)$fatal(1,"wrong response reader saw/consumed result");
     htick();@(negedge h_clk);packet_tags();#1;
     if(!h_bus_rsp_valid||h_bus_rsp_error||h_bus_rsp_rdata!=32'h4e4f3031)$fatal(1,"exact response reader lost probe");
     htick();@(negedge h_clk);h_bus_rsp_ready=0;val=1;
   end
   16:begin // independently captured fixture authority, not a bus register
     h_observe_identity={h_authorized_session,h_lease_token,h_boot_lifetime};
-    h_observe_authorized=!dut.h_protected_fence;val={31'b0,h_observe_authorized};
+    h_observe_authorized=!`TAG_CORE.h_protected_fence;val={31'b0,h_observe_authorized};
   end
   17:begin if(a>5)$fatal(1,"bad authority word");val=h_observe_identity[a*32+:32];end
   18:begin // external provider explicitly binds expected tags, never copies live grant

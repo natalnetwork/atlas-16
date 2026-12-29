@@ -15406,3 +15406,46 @@ bleiben eigenständige Schritte. Kein FPGA muss für die reine
 Quellgenerierung angeschlossen sein. Synthetische Erfolgs- und
 Fehlerfälle sowie die unveränderte portable Strukturprüfung
 wurden ausgeführt.
+
+#### Ethernet: Lease-Zähler als Teil der Hardware
+
+Ein wechselnder HPS-Prozess soll die Nummer seiner exklusiven
+Paketdienst-Freigabe nicht selbst bestimmen. Der neue optionale
+`atlas_ne2000_service_authority.sv` speichert daher das zuletzt
+vergebene 64-Bit-Lease innerhalb einer koordinierten Boot-Lebensdauer
+im FPGA. Der noch unabhängig bereitzustellende Supervisor liefert
+die akzeptierte NIC-Session und die Boot-Kennung. Eine vollständig
+übereinstimmende Freigabeanforderung wird nur nach einer zuvor
+beobachteten Takt mit inaktiver Anforderung angenommen und erhöht
+den Zähler um eins. Auch ein sofort widerrufener Lease ist verbraucht;
+ein Überlauf darf niemals auf null zurückspringen.
+
+```mermaid
+flowchart TD
+ A["Vertrauenswürdige Boot-/Session-Kennung"] --> B["Exakter Grant: Lease + 1"]
+ B --> C["Sperrtakt, dann aktive Lease"]
+ C -->|"Widerruf oder Session-Wechsel"| D["Gesperrt / Zähler behalten"]
+ D --> B
+```
+
+Der Freigabeautomat besitzt drei funktionale Phasen: geschlossen,
+Einschwingen und aktiv. Im geschlossenen Zustand darf ein
+unerwartetes Anforderungssignal keine spätere Freigabe auslösen.
+Eine Änderung oder der Entzug der Session maskiert den Paketadapter
+unmittelbar; am nächsten Takt wird der lokale Besitz gelöscht.
+Bereits angenommene NIC-Aufträge bleiben getrennt gespeichert. Die
+Quelle der Boot- und Session-Kennungen muss später in einer
+physisch geschützten HPS-Verbindung nachgewiesen werden; ein Tag
+ist keine Authentifizierung.
+
+Der gerichtete Test am tatsächlichen Paketadapter bestand 223
+Prüfungen; 13 absichtlich fehlerhafte Varianten wurden erkannt.
+Ein unabhängiges Zufallsmodell prüfte 24.000 Beobachtungen in
+6.000 Takten. Die generische Synthese ergänzt 325 Registerbits,
+ohne die vier Paket-SRAMs zu verändern. Der portable C-Dienst
+beobachtete am tatsächlichen logischen Drei-Takt-NIC einen echten
+Lease-Wechsel von 1 auf 2; 8.297 Prüfungen, einschließlich der
+exakten übernommenen Antwort und einmaligen Quittierung, bestanden.
+Der erweiterte Lasttest bestand 6.781.028 Prüfungen einschließlich
+maximaler Ethernet-Rahmen und exakter Offline-Rückführung. Keine
+elektrische oder physische Freigabe.
