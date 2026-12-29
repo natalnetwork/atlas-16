@@ -40,13 +40,22 @@ async function open({Cpu,rom,image,mode,renderOk,paint=()=>{},cancel=()=>false,p
         guest.keyboard=0;
         await until(()=>guest.mem[23]===0&&!guest.mem[146]&&!guest.textPending);
     }
+    // Native shell 68=APP ERROR, 69=APP CLOSED. Only interpret
+    // the VM status when the shell actually reports APP ERROR.
+    function appFault(){
+        const response=guest.mem[188],code=guest.mem[2804];
+        const names={3:"APP_STACK",4:"APP_PC",5:"APP_BUDGET",6:"APP_MEMORY",7:"APP_UI",8:"APP_MODE",9:"APP_EVENT"};
+        const hints={3:"Ungültiger Stackzustand",4:"Ungültiger Programmsprung",5:"Instruktionslimit erreicht",6:"Speicher- oder Wertegrenze verletzt",7:"Ungültiges Bedienelement",8:"Nicht unterstützter Bildschirmmodus",9:"Ungültiges Ereignis"};
+        const detail=response===68&&names[code]?names[code]+" ("+code+"): "+hints[code]:"Shell-Status "+response;
+        return Error("Nativer APP-Fehler "+detail+" · Editor unverändert");
+    }
     async function command(t,want,app=false){
         const prior=guest.mem[187];
         for(const k of [...Array.from(t,c=>c.charCodeAt(0)),128])await rawKey(k);
         const done=()=>idle()&&guest.mem[187]===prior+1;
         if(app){
             await until(()=>settled()||done());
-            if(!settled())throw Error("Nativer APP-Start fehlgeschlagen: "+guest.mem[188]);
+            if(!settled())throw appFault();
         }else{
             await until(done);
             if(guest.mem[188]!==want)throw Error("Nativer Testbefehl fehlgeschlagen: "+guest.mem[188]);
@@ -55,7 +64,7 @@ async function open({Cpu,rom,image,mode,renderOk,paint=()=>{},cancel=()=>false,p
     async function refresh(){
         await until(()=>settled()||idle());
         invariant();paint(guest);
-        if(idle())closed=true;
+        if(idle()){closed=true;if(guest.mem[188]!==69)throw appFault();}
     }
     await yieldNow();await until(idle);
     await command("MOUNT",6);await command("FONT ATLAS.FNT",70);
@@ -103,7 +112,7 @@ async function open({Cpu,rom,image,mode,renderOk,paint=()=>{},cancel=()=>false,p
                 await sample(0,true);
             if(!closed)await sample(buttons,connected);
         },
-        async close(){if(!closed){await rawKey(140);await until(idle);invariant();paint(guest);closed=true;}}
+        async close(){if(!closed){await rawKey(140);await until(idle);await refresh();}}
     });
 }
 root.AtlasBasicAppPreview=Object.freeze({open});

@@ -4903,3 +4903,23 @@ No new physical generation, board, timing acceptance or programming.
   mode round trip, closure and directory retention verified.
   Additional browser diagnostic test: fresh invalid APP source
   reports source line in editor; original editor and disk unchanged.
+
+### SDK26 candidate — native APP fault diagnostics
+- Red: actual SDK25 native APP source typed in editor, bounded string
+  overflow on KEY. Native response 68, VM status 6, APP lifecycle
+  cleared; browser incorrectly displayed normal APP closure.
+- Green: identical native ROM and disk, actual browser displays
+  APP_MEMORY (6), original editor/disk untouched, explicit normal
+  close after restarting the same source remains normal.
+- SDK25 exact ROM/disk/HTML reproduced using frozen preview source;
+  SDK26 candidate APPS25.IMG and ROM remain byte-identical.
+- Existing SDK24 preview and SDK25 strings browser suites passed on
+  Runtime 0.32 candidate. Dynamic START overflow also reports the
+  real APP_MEMORY (6); normal close and immutable primary guest
+  verified with real Chromium.
+- SDK26 exact candidate rebuilt independently (ROM, disk, HTML
+  byte-identical). Pinned SDK25 HTML differs only in the reviewed
+  preview script and visible runtime label. 265-member archive and
+  all checksums verified; extracted CLI demo ATX byte-identical.
+  Technical book 315 pages, first 314 page texts unchanged;
+  revised final page and manual page 32 visually checked.

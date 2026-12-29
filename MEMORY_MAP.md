@@ -776,3 +776,7 @@ total APP memory remains 2048 words, reserved scratch 0..5 with
 optional STEP slots and reserved VM locals 56..63. Numeric arrays
 and literals allocated disjointly. No new MMIO or guest address
 range; ROM and native batch BASIC layout unchanged.
+
+SDK0.26 introduces no new memory or register allocation. The
+existing shell response (RAM 188) and native VM result (RAM 2804)
+are observed in the isolated PC guest after completion.

@@ -1073,3 +1073,10 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   GUI Clear and F1 switching with common persistent state.
 - Prior 148 SDK24 APP bytecodes frozen unchanged; native ROM and
   batch interpreter unchanged. Browser runtime 0.31, APPS25.IMG.
+
+### SDK 0.26 — APP runtime feedback
+- Runtime 0.32 distinguishes native APP ERROR from APP CLOSED.
+- VM codes 3–9 shown with symbolic status and short explanation;
+  source compile diagnostics remain separate.
+- Actual start/event faults and clean closure browser-verified,
+  original editor/disk preserved; same APPS25.IMG and guest ROM.

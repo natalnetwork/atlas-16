@@ -170,3 +170,13 @@ TEXTIN.BAS zeigt gemeinsame Tastatureingabe für TEXT/GUI/BOTH.
 Die PC- und Browser-Compiler haben identische Semantik;
 der native Batch-BASIC-Interpreter bleibt getrennt.
 [Exakte Sprachreferenz](../../Spec/atlas_basic_app_strings_v1.md).
+
+### APP runtime diagnostics (Runtime 0.32)
+The independent browser preview distinguishes native shell APP ERROR (68)
+from APP CLOSED (69). For native VM failure codes 3–9 it displays the
+symbolic error (APP_STACK, APP_PC, APP_BUDGET, APP_MEMORY, APP_UI,
+APP_MODE, APP_EVENT), numeric status and short explanation. A failure
+terminates the isolated preview; reopen or correct the source in the
+original editor. The original source and image remain untouched. This
+is not a source-line traceback or a new native compiler. APPS25.IMG and
+the banked ROM are unchanged.

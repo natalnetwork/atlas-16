@@ -2767,3 +2767,9 @@ SDK0.25 final caret-at-end exact native system RTL PASS:
 29 sectors; actual offline Chromium native APP source, export,
 text/GUI frames, key/Backspace, clear button and source diagnostics.
 No physical DE10-Nano test or new FPGA programming file.
+
+SDK0.26 / Runtime 0.32: native APP preview reports actual VM
+error symbols and numeric codes, not normal closure. Actual
+offline browser start/event overflow, normal close, original
+editor/disk retention, SDK24 and SDK25 APP regressions PASS.
+APPS25.IMG and guest ROM byte-identical; no new FPGA build.

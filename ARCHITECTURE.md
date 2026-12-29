@@ -1265,3 +1265,8 @@ publishes the new length last. Existing native transaction banks
 provide rollback. LABEL/BUTTON/TEXTVIEW consume the same dynamic
 string in TEXT and GUI; keyboard editing in TEXTIN.BAS is an APP
 event handler, not host text rendering. No new ROM/service code.
+
+SDK0.26 preview reads the settled native guest shell status and
+VM status before reporting closure. The independent guest is
+discarded on failure; no host rendering or changes to the main
+editor/AtlasFS image and no new native API are involved.

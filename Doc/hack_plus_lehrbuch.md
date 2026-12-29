@@ -14913,3 +14913,13 @@ Der abschließende logische Gesamtversuch mit unverändertem
 Gast-ROM und dem APPS25-Abbild bestand 63.677.573 Prüfungen
 (16.875.214 CPU-Instruktionen), einschließlich des nativen
 Moduswechsels und der Rückkehr zur Konsole.
+
+#### Laufzeitdiagnose des isolierten APP-Gasts (SDK 0.26)
+
+Bei einem nativen Laufzeitfehler meldet die Shell 68 (APP ERROR)
+statt 69 (APP CLOSED). Der VM-Status 3 bis 9 benennt Stack,
+Programmsprung, Budget, Speicher, Bedienelement, Modus oder Ereignis.
+Runtime 0.32 zeigt den Status, beispielsweise 6 (APP_MEMORY), statt
+normales Schließen zu melden. Start- und Ereignisfehler sowie normale
+Rückkehr wurden im Browser geprüft. Editor, Datenträger und Gast-ROM
+bleiben unverändert. Der Status ist kein Quellzeilen-Traceback.

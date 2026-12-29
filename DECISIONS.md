@@ -933,3 +933,7 @@ crosscompiler parity while preserving the original native VM and
 transaction semantics. App assignment copies values; self-append
 and bounded LEFT$ avoid temporary aliasing. Broader string
 expressions and string arrays remain later separate work.
+
+SDK0.26 keeps native error codes distinct from source-compiler
+diagnostics and normal APP closure. The preview does not attempt
+to invent a line traceback from the native VM status.

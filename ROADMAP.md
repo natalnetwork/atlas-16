@@ -1264,3 +1264,7 @@ bounded strings through both host compilers. Next extend explicit
 APP string expressions/standard widgets or other shared language
 front ends without changing the existing behavior; maintain exact
 native ROM/SDK regression and independent physical profile.
+
+SDK0.26 adds native APP preview diagnostics without ROM
+changes; next prioritize shared APP input/data handling and
+language front ends with regression-preserving bytecode.

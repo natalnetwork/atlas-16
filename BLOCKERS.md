@@ -1020,3 +1020,7 @@ dynamic heaps, string arrays, arbitrary concatenation expressions or
 native APP source compilation. PC/browser crosscompilers and the
 native APP VM remain separate. Physical M10/Qsys and FPGA
 qualification remain open.
+
+SDK0.26 runtime faults identify the VM category, not source-line
+breakpoints or a full native debugger. No change to physical
+M10/Qsys/board acceptance requirements.
