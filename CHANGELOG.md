@@ -1333,3 +1333,10 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   sum16, odd/whole padding, no result until fully checked.
 - Actual CPU/bank and sector transport RTL test, native oracle and
   targeted mutations. Source-only, no public ABI or new SDK ROM.
+
+### C05 R2 — automatic C05 image
+
+- Default embedded image and startup partition now C05.IMG.
+- Open START-ATLAS-C.html and press Start; no manual disk selection.
+- Alternate image selection and return to embedded demo verified.
+- No changes to guest ROM, compiler, example binaries or original SDK.

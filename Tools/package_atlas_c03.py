@@ -1,5 +1,5 @@
 """Produce a compact standalone C compiler kit using the unmodified SDK32 runtime."""
-import argparse,hashlib,sys,zipfile
+import argparse,base64,hashlib,sys,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'Software/sdk'),str(ROOT/'Software/tools'),str(ROOT/'Tools')]
@@ -9,6 +9,7 @@ from atlas_program import run
 SDK_SHA="49e9c195fd22e5977923624c9ddb3a8ae27a82dd79dca52c15b3fb32af53d69a"
 DISK_SHA="3310e5f00160be81514cc9757e129400f7b84ba7c2c63678e94fcde9a41f4f51"
 RUNTIME_NAME="Atlas16-Desktop-Runtime-0.38.html"
+DEFAULT_RUNTIME_NAME="START-ATLAS-C.html"
 PREFIX="Atlas-C-0.3/"
 EXPECTED={"CHELLO":(0,b"Hello Atlas16!\n"),"CSUM":(42,b"Summe ohne 3:\n12\n"),
           "CBITS":(1,b"Bit 2 gesetzt, Bit 1 frei.\n1\n")}
@@ -19,7 +20,19 @@ def kit_profile(m11b=False,m11c=False):
     if m11b:
         return "Atlas-C-0.4/","C04.IMG",EXPECTED|{"CMATH":(165,b"Offset: 165\nMaske: 128\nSigned: -2048\n")}
     return PREFIX,"C03.IMG",EXPECTED
-def package(sdk,output,*,m11b=False,m11c=False):
+def embed_c05_runtime(original,prior,disk):
+    # Exact expected SDK32 payload; never recompile or modify guest ROM.
+    old=base64.b64encode(prior);new=base64.b64encode(disk)
+    anchor=b'const DEMO=Uint8Array.from(atob("'+old+b'"'
+    if original.count(anchor)!=1 or original.count(b'APPS32.IMG')!=4:
+        raise ValueError("unexpected SDK32 embedded-disk layout")
+    patched=original.replace(anchor,b'const DEMO=Uint8Array.from(atob("'+new+b'"',1).replace(b'APPS32.IMG',b'C05.IMG')
+    old_handler=b'$("demo").onclick=()=>{diskBytes=DEMO;'
+    new_handler=b'$("demo").onclick=()=>{diskBytes=DEMO;atlasDiskName="C05.IMG";atlasDiskExplicit=false;'
+    if patched.count(old_handler)!=1:raise ValueError("unexpected SDK32 demo handler")
+    return patched.replace(old_handler,new_handler,1)
+
+def package(sdk,output,*,m11b=False,m11c=False,default_c05=False):
     if not m11c:raise ValueError('Historical kits need their historical checkout; use --m11c for the current compiler')
     package_prefix,disk_name,expected=kit_profile(m11b,m11c)
     assert sha(sdk.read_bytes())==SDK_SHA
@@ -40,7 +53,11 @@ def package(sdk,output,*,m11b=False,m11c=False):
         updates[name+".C"]=source;updates[name+".ATX"]=raw
     disk=update_copy(prior,updates)
     assert {e.name:e.data for e in parse_image(disk).entries}==old|updates
-    files={RUNTIME_NAME:members[RUNTIME_NAME],disk_name:disk}
+    if default_c05:
+        package_prefix="Atlas-C-0.5-R2/"
+        files={DEFAULT_RUNTIME_NAME:embed_c05_runtime(members[RUNTIME_NAME],prior,disk),disk_name:disk}
+    else:
+        files={RUNTIME_NAME:members[RUNTIME_NAME],disk_name:disk}
     for name in expected:
         files["examples/"+name+".c"]=updates[name+".C"]
         files["examples/"+name+".ATX"]=updates[name+".ATX"]
@@ -84,6 +101,8 @@ kein direkter Hardwarezugriff. Atlas BASIC und Systembuch separat.
     if m11c:
         files["Handbuch/atlas_c_05.md"]=(ROOT/"Spec/atlas_c_05.md").read_bytes()
         files["START-HIER.txt"]=files["START-HIER.txt"].decode().replace("ATLAS C 0.4 — M11b","ATLAS C 0.5 — M11c").replace("C04.IMG","C05.IMG").replace("   Alle Quelldateien","   RUN CDIV.ATX   -> Gruppen: 14 / Rest: 2. Ergebnis 2.\n   Alle Quelldateien").replace("atlas_c_03.md und atlas_c_04.md","atlas_c_03.md, atlas_c_04.md und atlas_c_05.md").encode()
+    if default_c05:
+        files["START-HIER.txt"]=files["START-HIER.txt"].decode().replace("ATLAS C 0.5 — M11c","ATLAS C 0.5 — R2").replace("Unveränderte Runtime 0.38 des SDK 0.32.","Runtime 0.38 mit eingebautem C05.IMG statt APPS32.IMG.").replace("Atlas16-Desktop-Runtime-0.38.html im Browser öffnen.","START-ATLAS-C.html im Browser öffnen.").replace("AtlasFS-Abbild auswählen: C05.IMG (nicht Demo laden).","C05.IMG ist bereits eingebaut. Keine zusätzliche Auswahl nötig.").encode()
     files["SHA256SUMS.txt"]="".join(f"{sha(v)}  {k}\n" for k,v in sorted(files.items())).encode()
     with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for name,val in sorted(files.items()):
@@ -91,6 +110,6 @@ kein direkter Hardwarezugriff. Atlas BASIC und Systembuch separat.
     with zipfile.ZipFile(output) as z:
         assert not z.testzip()
         assert all(z.read(package_prefix+n)==b for n,b in files.items())
-    print("PASS C05 kit" if m11c else "PASS C04 kit" if m11b else "PASS C03 kit",len(files),"members; original SDK32 runtime byte-identical;",len(old),"original disk entries byte-identical,",len(updates),"C entries added; SHA256",sha(output.read_bytes()))
+    print("PASS C05 kit" if m11c else "PASS C04 kit" if m11b else "PASS C03 kit",len(files),"members; C05 default image only changed;" if default_c05 else "members; original SDK32 runtime byte-identical;",len(old),"original disk entries byte-identical,",len(updates),"C entries added; SHA256",sha(output.read_bytes()))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--m11b",action="store_true");p.add_argument("--m11c",action="store_true");a=p.parse_args();package(a.sdk,a.output,m11b=a.m11b,m11c=a.m11c)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--m11b",action="store_true");p.add_argument("--m11c",action="store_true");p.add_argument("--default-c05",action="store_true");a=p.parse_args();package(a.sdk,a.output,m11b=a.m11b,m11c=a.m11c,default_c05=a.default_c05)

@@ -4,11 +4,13 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'Tools'),str(ROOT/'Software/sdk'),str(ROOT/'Software/tools')]
-from package_atlas_c03 import kit_profile,RUNTIME_NAME,SDK_SHA,DISK_SHA,sha
+from package_atlas_c03 import kit_profile,RUNTIME_NAME,DEFAULT_RUNTIME_NAME,embed_c05_runtime,SDK_SHA,DISK_SHA,sha
 from atlasfs import parse_image
 from atlas_c import compile_source
-def run(kit,source_sdk,chromium,*,m11b=False,m11c=False):
+def run(kit,source_sdk,chromium,*,m11b=False,m11c=False,default_c05=False):
     PREFIX,disk_name,EXPECTED=kit_profile(m11b,m11c)
+    runtime_name=DEFAULT_RUNTIME_NAME if default_c05 else RUNTIME_NAME
+    if default_c05:PREFIX="Atlas-C-0.5-R2/"
     assert sha(source_sdk.read_bytes())==SDK_SHA
     with zipfile.ZipFile(source_sdk) as z:
         orig=z.read("Atlas-Native-App-SDK-0.32/"+RUNTIME_NAME)
@@ -22,8 +24,8 @@ def run(kit,source_sdk,chromium,*,m11b=False,m11c=False):
             assert len(entries)==len(z.infolist()) and z.testzip() is None
             for line in entries["SHA256SUMS.txt"].decode().splitlines():
                 digest,n=line.split("  ",1);assert sha(entries[n])==digest
-        assert entries[RUNTIME_NAME]==orig
         disk=entries[disk_name]
+        assert entries[runtime_name]==(embed_c05_runtime(orig,before,disk) if default_c05 else orig)
         original={e.name:e.data for e in parse_image(before).entries}
         actual={e.name:e.data for e in parse_image(disk).entries}
         for name in EXPECTED:
@@ -33,7 +35,7 @@ def run(kit,source_sdk,chromium,*,m11b=False,m11c=False):
         for name,val in entries.items():
             if name.startswith(("sdk/","examples/")):
                 path=d/name;path.parent.mkdir(exist_ok=True);path.write_bytes(val)
-        html=d/RUNTIME_NAME;html.write_bytes(orig);img=d/disk_name;img.write_bytes(disk)
+        html=d/runtime_name;html.write_bytes(entries[runtime_name]);img=d/disk_name;img.write_bytes(disk)
         # Reproduce the exact copy/compile workflow documented in the kit,
         # using the extracted tools, not the repo originals.
         edited=d/"OWN.c";edited.write_text('#include "atlasos.h"\nint main(void){atlasos_print_text("Own C program!\\n");return 7;}\n')
@@ -64,7 +66,8 @@ def run(kit,source_sdk,chromium,*,m11b=False,m11c=False):
             p.on('pageerror',lambda e:errors.append(str(e)))
             p.on('request',lambda r:external.append(r.url) if r.url.startswith(('http:','https:')) else None)
             p.route('http**',lambda r:r.abort())
-            p.goto(html.as_uri());p.locator('#disk').set_input_files(str(img))
+            p.goto(html.as_uri())
+            if not default_c05:p.locator('#disk').set_input_files(str(img))
             p.wait_for_function("name=>document.getElementById('diskname').textContent.startsWith(name)",arg=disk_name,timeout=60000)
             p.locator('#run').click()
             p.wait_for_function('cpu.mem[189]===1&&cpu.mem[3000]===1&&cpu.mem[155]===1&&!cpu.textPending&&!cpu.mem[13619]',timeout=60000)
@@ -98,9 +101,19 @@ def run(kit,source_sdk,chromium,*,m11b=False,m11c=False):
                 assert p.evaluate('cpu.mem[188]')==19 and p.evaluate('cpu.mem[9218]')==2
                 print("PASS ZERO.ATX transactional fault and CDIV recovery")
             assert p.evaluate('Array.from(cpu.disk)')==list(own_disk) and img.read_bytes()==disk
+            if default_c05:
+                p.locator('#demo').click()
+                p.wait_for_function("document.getElementById('diskname').textContent.startsWith('C05.IMG')",timeout=60000)
+                p.locator('#run').click()
+                p.wait_for_function('cpu.mem[189]===1&&cpu.mem[3000]===1&&cpu.mem[155]===1&&!cpu.textPending&&!cpu.mem[13619]',timeout=60000)
+                assert p.evaluate('Array.from(cpu.disk)')==list(disk)
+                old=p.evaluate('cpu.mem[187]');p.locator('#command').fill("RUN CDIV.ATX");p.locator('#send').click()
+                p.wait_for_function('old=>cpu.mem[187]===old+1&&cpu.mem[155]===1&&!cpu.textPending&&!cpu.mem[13619]&&!cpu.modeDelay&&!cpu.vgaDelay',arg=old,timeout=60000)
+                assert p.evaluate('cpu.mem[188]')==19 and p.evaluate('cpu.mem[9218]')==2
+                print("PASS automatic C05 boot and demo reset after explicit alternate disk")
             assert p.evaluate('cpu.unmodeledReads===0 && cpu.unmodeledWrites===0')
             assert not errors and not external,(errors,external)
             browser.close()
-    print("PASS exact original SDK32 runtime:",len(EXPECTED),"native C ATX2 programs plus individually compiled OWN using packaged CLI and fresh image copy; exact result words/console; no changes to disk, no external network or JS errors")
+    print("PASS SDK32 runtime with exact C05 default image:" if default_c05 else "PASS exact original SDK32 runtime:",len(EXPECTED),"native C ATX2 programs plus individually compiled OWN using packaged CLI and fresh image copy; exact result words/console; no changes to disk, no external network or JS errors")
 if __name__=="__main__":
-    a=argparse.ArgumentParser(description=__doc__);a.add_argument("kit",type=Path);a.add_argument("sdk",type=Path);a.add_argument("--chromium",type=Path,required=True);a.add_argument("--m11b",action="store_true");a.add_argument("--m11c",action="store_true");x=a.parse_args();run(x.kit,x.sdk,x.chromium,m11b=x.m11b,m11c=x.m11c)
+    a=argparse.ArgumentParser(description=__doc__);a.add_argument("kit",type=Path);a.add_argument("sdk",type=Path);a.add_argument("--chromium",type=Path,required=True);a.add_argument("--m11b",action="store_true");a.add_argument("--m11c",action="store_true");a.add_argument("--default-c05",action="store_true");x=a.parse_args();run(x.kit,x.sdk,x.chromium,m11b=x.m11b,m11c=x.m11c,default_c05=x.default_c05)

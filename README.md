@@ -16,7 +16,7 @@ current SDK 0.32 runtime 0.38.
 | What to try | Current entry point | First action |
 |---|---|---|
 | BASIC and AtlasOS desktop (PC) | SDK 0.32, Runtime 0.38 | Extract the SDK archive, open `Atlas16-Desktop-Runtime-0.38.html`, click Start. APPS32.IMG and ATLAS.FNT load automatically; no manual MOUNT. |
-| Atlas C console programs (PC) | Atlas C 0.5 (M11c) kit, same Runtime 0.38 | Extract the kit, open Runtime 0.38, choose `C05.IMG`, click Start and enter `RUN CHELLO.ATX`. |
+| Atlas C console programs (PC) | Atlas C 0.5 R2 (M11c), Runtime 0.38 with C05 default | Extract the R2 kit, open `START-ATLAS-C.html`, click Start and enter `RUN CHELLO.ATX`. |
 | FPGA 1.0 acceptance | Separate M10 Qsys source-review kit | Review/generate Platform Designer sources and then qualify synthesis, fitter and actual TimeQuest; physical combined board tests remain pending. No emulator ZIP can be flashed. |
 
 **First BASIC program:** at the console enter `NEW WELT.BAS`, type:

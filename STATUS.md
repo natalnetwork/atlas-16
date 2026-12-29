@@ -3169,3 +3169,9 @@ checks, 63 requests, 2,635,005 retires; partial host transfer, timeout,
 lease loss and delayed bank fail-stop. Legacy file buffer/status
 untouched, existing linked SDK unchanged. No public SYS, actual
 verified metadata dispatch binding, physical lease or board claim.
+
+C05 R2 packaging correction: standalone START-ATLAS-C.html uses the
+exact C05 image as its embedded default, rather than APPS32.
+No compiler/guest ROM change; original 84 entries and five C examples
+unchanged. Exact extracted browser boot without a selected file,
+all examples, explicit alternate disk and reset to C05 verified.

@@ -5830,3 +5830,15 @@ DOS1d2 linked private QUERY reader:
 
 System textbook now 302 pages, 132 diagrams; all prior 301 page
 texts identical, new page visually inspected, no Mermaid errors.
+
+C05 R2 packaging regression (user reported missing CDIV.ATX):
+original delivered C05.IMG contains exact CDIV.ATX (2128 bytes);
+the runtime default had still been APPS32.IMG. Only embedded image,
+labels/config and default-demo selection bookkeeping changed.
+Exact extracted Chromium runtime started without selecting any
+image, mounted C05, and ran CHELLO, CSUM, CBITS, CMATH and CDIV.
+Also checked own compiled app, zero-divisor fault and recovery in
+alternate image, then Demo reload to C05 and CDIV again.
+No guest ROM changes, external requests or JS errors; disk images
+unchanged. C book 14 pages; previous texts identical except page 4,
+visually checked. R2 package 24 members with hashes verified.

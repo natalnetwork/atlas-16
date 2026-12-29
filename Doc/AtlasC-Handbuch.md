@@ -37,7 +37,7 @@ Der erste C-Compiler erzeugt ATX2-Programme. Diese Sprache und das benutzte ROM-
 
 Ein Programm besteht aus Anweisungen. Wirklich ausgeführt werden am Ende nur die Maschinenbefehle des Prozessors. C ist eine Hochsprache, in der wir die Aufgabe in lesbaren Anweisungen beschreiben.
 
-Entpacke den Atlas-C-Entwicklungsbausatz 0.5. Öffne die mitgelieferte Atlas16-Desktop-Runtime-0.38.html in deinem Browser. Wähle den Datenträger C05.IMG aus und drücke Start. Das ist eine neue Kopie des SDK32-Datenträgers mit fünf C-Beispielen. Kein Originaldatenträger wird verändert.
+Entpacke den Atlas-C-Entwicklungsbausatz 0.5. Öffne START-ATLAS-C.html in deinem Browser und drücke Start. Ab R2 ist C05.IMG bereits eingebaut. Bei der älteren Ausgabe musst du C05.IMG unter AtlasFS-Abbild selbst auswählen. Das ist eine neue Kopie des SDK32-Datenträgers mit fünf C-Beispielen. Kein Originaldatenträger wird verändert.
 
 An der Eingabeaufforderung ATLAS> gib ein:
 
