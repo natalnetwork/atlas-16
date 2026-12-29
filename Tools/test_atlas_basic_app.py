@@ -73,7 +73,7 @@ INVALID=[
     "APP TEXT\nDIM X\nON START\nLABEL 0,0,\"x\"\nENDON\nDRAW TEXT\nENDDRAW",
     "APP GUI\nDRAW GUI\nTEXTVIEW 0,0,1,1,\"x\"\nENDDRAW",
     "APP TEXT\nON START\nENDON\nON START\nENDON\nDRAW TEXT\nENDDRAW",
-    "APP TEXT\nDRAW TEXT\nLABEL 0,0,1/2\nENDDRAW",
+    "APP TEXT\nDRAW TEXT\nLABEL 0,0,1/\nENDDRAW",
     "APP TEXT\nDIM X\nON START\nX=65536\nENDON\nDRAW TEXT\nENDDRAW",
     "APP TEXT\nDIM KEY\nDRAW TEXT\nENDDRAW",
     "APP TEXT\nDRAW TEXT\nLABEL 0,0,\""+'A'*81+"\"\nENDDRAW",
@@ -132,6 +132,97 @@ DRAW TEXT
 ENDDRAW
 """
     n,a=make(src,TEXT);assert [v.text for v in a.frame.labels]==["2","1"]
+    # Explicit STEP bounds and direction are frozen; signed overflow
+    # must exit without changing the last actual loop value.
+    src="""APP TEXT
+DIM I
+DIM J
+DIM S
+DIM T
+DIM N
+ON START
+ T=-2
+ FOR I=5 TO 1 STEP T
+   S=S+I
+   T=1
+ NEXT I
+ FOR J=-32767 TO -32768 STEP -2
+   N=N+1
+ NEXT J
+ FOR I=32766 TO 32767 STEP 3
+   N=N+1
+ NEXT I
+ FOR I=1 TO 5 STEP -1
+   S=99
+ NEXT I
+ENDON
+DRAW TEXT
+ LABEL 0,0,S
+ LABEL 0,1,N
+ LABEL 0,2,J
+ LABEL 0,3,I
+ENDDRAW
+"""
+    n,a=make(src,TEXT);assert [v.text for v in a.frame.labels]==["9","2","-32767","1"]
+    src="""APP BOTH
+DIM I
+DIM J
+DIM S
+DIM T
+ON START
+ FOR I=1 TO 6 STEP 2
+   FOR J=4 TO 0 STEP -2
+     S=S+I+J
+   NEXT J
+ NEXT I
+ENDON
+ON KEY
+ T=1
+ FOR I=1 TO 2 STEP EVENTVALUE()-88
+   T=2
+ NEXT I
+ENDON
+DRAW TEXT
+ LABEL 0,0,S
+ LABEL 0,1,T
+ENDDRAW
+DRAW GUI
+ LABEL 0,0,S
+ LABEL 0,20,T
+ENDDRAW
+"""
+    n,a=make(src,TEXT);assert [v.text for v in a.frame.labels]==["45","0"]
+    event(n,a,KEY,88);assert [v.text for v in a.frame.labels]==["45","0"]
+    event(n,a,MODE,GUI);assert [v.text for v in a.frame.labels]==["45","0"]
+    event(n,a,KEY,89);assert [v.text for v in a.frame.labels]==["45","2"]
+    # New / uses signed truncation, left association, and the same
+    # precedence as multiplication. A zero divisor aborts the event.
+    src="""APP BOTH
+DIM X
+DIM Y
+ON START
+ X=1+12/3*2
+ Y=-32768/-1
+ENDON
+ON KEY
+ X=99
+ Y=10/(EVENTVALUE()-88)
+ENDON
+DRAW TEXT
+ LABEL 0,0,X
+ LABEL 0,1,Y
+ENDDRAW
+DRAW GUI
+ LABEL 0,0,X
+ LABEL 0,20,Y
+ENDDRAW
+"""
+    n,a=make(src,TEXT);assert [v.text for v in a.frame.labels]==["9","-32768"]
+    event(n,a,KEY,88);assert [v.text for v in a.frame.labels]==["9","-32768"]
+    event(n,a,MODE,GUI);event(n,a,KEY,90);assert [v.text for v in a.frame.labels]==["99","5"]
+    for expression,want in (("9/-2",-4),("-9/-2",4),("32767/-32768",0),("-32768/-32768",1),("20/3/2",3),("16/(8/2)",4),("2*6/4+1",4),("65535/2",0)):
+        src=f"APP TEXT\nDRAW TEXT\nLABEL 0,0,{expression}\nENDDRAW"
+        n,a=make(src,TEXT);assert a.frame.labels[0].text==str(want)
     # Array checks prevent neighboring array/string alias even though the
     # address would be in the application's global memory.
     src="""APP GUI

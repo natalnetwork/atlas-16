@@ -904,3 +904,12 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
 - M8-BASIC-DIV1: opt-in restoring 16-round signed integer division
   in native BASIC, with truncation toward zero, exact precedence
   and status 8 zero-divisor error. Existing SDK builds unchanged.
+
+- M7-EDIT-EXPORT1: host download of the actual committed native
+  AtlasEdit payload on explicit click, exact executable check,
+  paired frame/state validation, no guest data writes.
+- M8-BASIC-APP4: signed truncating shared ATX3 divider and frozen
+  explicit positive/negative STEP; invalid zero operands fault
+  events, overflow/overshoot guarded, existing source unchanged.
+- SDK0.7: native numeric /, CALC sample, exact source export to
+  own compiled app/native BASIC workflow, German PDF manual.

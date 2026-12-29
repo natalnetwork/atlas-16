@@ -1052,3 +1052,12 @@ in the editor union. Next recover ROM or move scalable interpreter
 features behind the existing native OS API; add counted loops and
 strings with explicit resource bounds. No new SDK or physical
 acceptance from this opt-in candidate.
+
+M7-EDIT-EXPORT1 / M8-BASIC-APP4 complete in SDK0.7 candidate:
+PC export from exact actual committed editor state and frame;
+signed / and explicit frozen STEP in the App crosscompiler;
+native numeric / now enabled. End-to-end source export/compile/
+read-only pack/native execution validated, nine-page BASIC PDF
+companion. Next reclaim resident ROM for native source features
+and real document open, preserve all included GUI services; full
+runtime browser/FPGA and writable storage still open.

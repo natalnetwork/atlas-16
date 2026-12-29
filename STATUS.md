@@ -2319,3 +2319,19 @@ retirements; real linked native BASIC shell plus editor PASS
 7,607,193 functional cycles. Full editor union 32,723 words (45
 spare). Stable SDK0.5.1/0.6 builds are unchanged; opt-in division
 is a separate candidate, not another user package yet.
+
+## 2026-12-29 — M7-EDIT-EXPORT1 / M8-BASIC-APP4 / SDK 0.7
+Native editor TEXT/GUI source can now be downloaded on explicit PC
+button click, using matching committed state+frame and exact
+bundled executable bytes. No guest disk writes, no open existing
+document, no host execution. BASIC App 0.4 adds signed truncating
+division and explicit positive/negative frozen STEP, with safe
+signed bound/overflow handling and atomic zero-operand faults.
+Actual CPU RTL 37 compiled images/58 events, 8,979,881 retires.
+SDK0.7 includes native numeric division, CALC.BAS/ATX, DIVDEMO and
+DIVZERO, source export and a nine-page German programming manual.
+Exact archive 89 entries; real guest in packed runtime writes source
+via validated explicit download, PC packs or compiles source, same
+guest runs resulting own BASIC and ATX3 apps. Verified old 128-entry
+directory/app regression, core-only HTML click harness, 32,723 ROM
+words. No real Chromium DOM or FPGA qualification.

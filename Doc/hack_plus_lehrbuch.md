@@ -12512,3 +12512,37 @@ Programms erscheinen nicht auf dem Bildschirm. 623 Ausdrucksfälle
 wurden auf dem CPU-RTL geprüft, einschließlich vorzeichenbehafteter
 Grenzwerte. Diese Funktion ist noch nicht im ausgelieferten SDK 0.6
 aktiviert; der neue ROM-Kandidat belegt 32.723 Wörter.
+
+### Atlas BASIC App 0.4 und der sichere Quelltextexport
+
+Der PC-App-Compiler unterstützt nun zusätzlich vorzeichenbehaftete
+Ganzzahldivision und gezählte Schleifen mit expliziter Schrittweite.
+Eine Schleife mit `FOR I=5 TO 1 STEP -2` verwendet nacheinander
+die Werte 5, 3 und 1. Endwert und Schrittweite werden vor der
+Schleife einmal berechnet. Ein Überlauf oder Überschreiten der
+Grenze wird verhindert; Schrittweite null und Division durch null
+brechen das aktuelle Ereignis kontrolliert ab. Die VM erhält die
+letzte veröffentlichte Zustands- und Frame-Kopie. Dies sind
+Erweiterungen des App-Compilers, von dem der native numerische
+BASIC-Quelltextinterpreter zu unterscheiden ist.
+
+Im PC-Runtime-Editor führt ein expliziter Export-Klick zu einer
+Textdatei am PC. Der Export vergleicht den geladenen Editorbytecode
+mit der bekannten Anwendung und prüft das veröffentlichte
+Zustand-/Frame-Paar einschließlich Länge, Cursor und Zeichen.
+Der ursprüngliche Gastpuffer wird nicht verändert. Diese Kopie
+lässt sich anschließend mit dem PC-Compiler übersetzen oder in
+ein neues lesbares AtlasFS-Abbild packen. Das ist noch kein
+schreibender Dateisystemtreiber auf dem Atlas16.
+
+Das [Atlas BASIC Programmierhandbuch](AtlasBASIC-Programmierhandbuch.md)
+erläutert die implementierte Grammatik, Variablen, Operatoren,
+Kontrollfluss, Ereignisse und gemeinsamen ROM-Widgets, mit der
+konkreten Schrittfolge vom Quelltext zur ausführbaren App. Das
+SDK 0.7 enthält diesen technischen Nachtrag als neunseitige PDF
+und die Beispiele CALC.BAS, DIVDEMO.BAS und DIVZERO.BAS. Die
+App-Erweiterungen sind mit 37 Programmbildern und 58 Ereignissen
+im CPU-RTL geprüft. Zwei eigenständig im Gasteditor eingegebene
+Programme wurden in der PC-Runtime exportiert, gepackt bzw.
+kompiliert und wieder im Gast ausgeführt. Die Hardwareabnahme
+bleibt davon getrennt.

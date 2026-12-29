@@ -4,7 +4,9 @@ import argparse,base64,json,re,tempfile,hashlib,html
 from pathlib import Path
 from build_plus import ROOT,build_boot
 
-def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=False,native_editor_services=False):
+def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=False,native_editor_services=False,native_editor_export=False,native_basic_division=False):
+    if native_editor_export and not native_editor_services:raise ValueError("editor export requires native editor services")
+    if native_basic_division and not native_basic:raise ValueError("division requires native BASIC")
     if native_editor_services and not native_basic:raise ValueError("editor runtime requires native BASIC/GUI profile")
     if native_basic and not apps:raise ValueError("unified native BASIC runtime requires apps")
     here=Path(__file__).parent
@@ -12,7 +14,7 @@ def build(font,output,sdk_image=None,font_license=None,apps=False,native_basic=F
     with tempfile.TemporaryDirectory() as td:
         build_boot(td,desktop_font=font,desktop_pointer=True,desktop_cursor=True,
                    desktop_compact=True,sound_test=True,monitor_import=True,
-                   cursor_compact=apps,scene_compact=apps,shell_compact=apps,app_gui=apps,native_basic=native_basic,native_editor_services=native_editor_services)
+                   cursor_compact=apps,scene_compact=apps,shell_compact=apps,app_gui=apps,native_basic=native_basic,native_editor_services=native_editor_services,native_basic_division=native_basic_division)
         rom=(Path(td)/"atlas_boot.hex").read_bytes()
         words=[int(line,16) for line in rom.splitlines()]
         reference=(Path(td)/"Atlas16-Desktop-Shell-Reference-720p.png").read_bytes()
@@ -118,8 +120,44 @@ reset();requestAnimationFrame(frame);''')
         template=template.replace("APPS05","APPS06")
         template=template.replace("RUN EDIT.ATX startet den Editor im TEXT-Modus.","NEW TEST.BAS startet einen leeren nativen Editor mit automatisch gewähltem BASIC-Profil. Der Puffer ist ungespeichert.")
         template=template.replace("RUN EDIT.ATX\nRUNGUI EDIT.ATX","NEW TEST.BAS\nNEW TEST.PY")
+    if native_editor_export:
+        import struct
+        from atlas_edit_app import editor_image
+        expected=editor_image(smart=True)
+        entries={e.name:e.data for e in parse_image(Path(sdk_image).read_bytes()).entries}
+        if entries.get("EDIT.ATX")!=expected:raise ValueError("editor export needs the exact bundled smart editor")
+        code=list(struct.unpack("<"+"H"*(len(expected)//2),expected))
+        insertion='</script><script>\nconst ROM='
+        assert template.count(insertion)==1
+        template=template.replace(insertion,'</script><script>\n'+(here/"native_editor_export.js").read_text()+
+            '\nconst EDITOR_CODE='+json.dumps(code,separators=(',',':'))+';\n'+insertion,1)
+        anchor_button='.hack exportieren</button></div>'
+        assert template.count(anchor_button)==1
+        template=template.replace(anchor_button,'.hack exportieren</button><button id="exportEditor" disabled title="Aktuellen AtlasEdit-Quelltext als PC-Datei herunterladen">Quelltext exportieren</button></div><p class="muted">Im nativen AtlasEdit: Quelltext exportieren speichert eine Kopie als PC-Datei (passende Erweiterung, Originalpuffer bleibt offen). Kein AtlasFS-Schreibzugriff.</p>',1)
+        anchor_update='updateMonitorImportControls();}'
+        assert template.count(anchor_update)==1
+        template=template.replace(anchor_update,'updateMonitorImportControls();$("exportEditor").disabled=!editorExportReady();}',1)
+        anchor_click='function keyCode(e){'
+        assert template.count(anchor_click)==1
+        template=template.replace(anchor_click,"""
+function editorExportReady(){
+    return !importActive&&!queue.length&&!keyPhase&&!appInput.length&&!$("error").textContent&&AtlasNativeEditorExport.ready(cpu);
+}
+$("exportEditor").onclick=()=>{
+    if(!editorExportReady())return;
+    try{
+        const out=AtlasNativeEditorExport.snapshot(cpu,EDITOR_CODE);
+        const url=URL.createObjectURL(new Blob([out.text],{type:"text/plain;charset=utf-8"}));
+        const a=document.createElement("a");a.href=url;a.download=out.filename;a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch(e){$("error").textContent=e.message;update();}
+};
+function keyCode(e){""",1)
+        template=template.replace("AtlasOS Native Editor Runtime 0.12 Preview","AtlasOS Native Editor Runtime 0.12.1 Preview")
+    if native_basic_division:
+        template=template.replace("numerische Quelltextsprache mit WHILE und IF","numerische Quelltextsprache mit WHILE, IF und ganzzahliger Division /")
     output.write_text(template)
     output.with_suffix(".reference.png").write_bytes(reference)
     print("ROM words",len(words),"SHA256",hashlib.sha256(rom).hexdigest())
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("--native-basic",action="store_true");p.add_argument("--native-editor-services",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps,a.native_basic,a.native_editor_services)
+    p=argparse.ArgumentParser();p.add_argument("--font",type=Path,required=True);p.add_argument("--sdk-image",type=Path);p.add_argument("--font-license",type=Path);p.add_argument("--apps",action="store_true");p.add_argument("--native-basic",action="store_true");p.add_argument("--native-editor-services",action="store_true");p.add_argument("--native-editor-export",action="store_true");p.add_argument("--native-basic-division",action="store_true");p.add_argument("output",type=Path);a=p.parse_args();build(a.font,a.output,a.sdk_image,a.font_license,a.apps,a.native_basic,a.native_editor_services,a.native_editor_export,a.native_basic_division)

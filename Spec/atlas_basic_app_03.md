@@ -144,3 +144,24 @@ profile guards, keyboard focus, buttons and mode transitions. Legacy
 BASIC/control flow/numeric print regressions pass. Native renderer,
 combined ROM/RAM placement, source-level On-Target compiler/interpreter,
 file save and more complete language features remain separate milestones.
+
+## App 0.4 extension (M8-BASIC-APP4, SDK0.7)
+The previous 0.3 grammar remains valid and programs without the new
+syntax retain their emitted code. The product grammar accepts / at
+multiplication precedence, left associative, signed division truncated
+toward zero, word wrap on -32768/-1. The compiler emits a shared
+sixteen-round restoring divider with statically patched return
+dispatch, no new guest syscall or instruction. A zero divisor aborts
+the event as APP_MEMORY; committed state/frame remain unchanged.
+
+FOR accepts optional STEP expression, evaluated once after start and
+bound; explicit nonzero positive and negative signed step supported.
+The end and step are frozen. An initially out-of-range loop runs zero
+times. Reaching/crossing bound, signed overflow, or prospective
+overshoot ends the explicit-step loop without writing the next value.
+Zero step faults the event as APP_MEMORY. Four step slots in private
+app memory 6..9 only in sources using STEP; compiler's existing 52
+scalar and four loop bounds remain; format and arithmetic scratch
+reused serially. 37 images/58 actual CPU RTL events pass. See
+the German full implemented-dialect companion in
+[AtlasBASIC-Programmierhandbuch.md](../Doc/AtlasBASIC-Programmierhandbuch.md).

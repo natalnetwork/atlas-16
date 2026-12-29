@@ -4036,3 +4036,25 @@ cycles: signed result, control-flow comparison, exact output, error
 8 line diagnostics, no partial output, preserved directory/font,
 automatic NEW after BASIC, unchanged read-only disk. Candidate
 32723 ROM words, old default 32626. No FPGA claim.
+
+M7-EDIT-EXPORT1 actual guest 24,288,181 functional cycles:
+exact TEXT/GUI source/caret, three language names, reject busy,
+malformed state/frame, wrong executable or non-editor; no reads
+of inactive state, no memory/image writes. Exact generated UI
+scripts with DOM/download adapter: explicit button produces
+matching Blob in both modes and rejects queued input/closed app.
+This adapter is not actual browser DOM/layout verification.
+M8-BASIC-APP4: 18 malformed sources, 37 images/58 native Hack
+events, 7,893,453 reference steps; actual CPU RTL 8,979,881 retires
+including loading/trampolines, exact published state/frame and
+rollback. New /, STEP negative/positive/nested/frozen/zero/wrap,
+two views, former app examples pass.
+SDK0.7 reopened 89 entries/digests, reproducible setup resources;
+exact packaged UI exporter produces BASIC PRINT 42 and APP TEXT
+source files, packaged compiler emits 205 ATX3 instructions, both
+executed in actual guest after read-only pack (2,488,887 cycles).
+Actual CALC/DIVDEMO/DIVZERO 6,559,154 cycles. Earlier editor/font/
+directory/BASIC/GUI regression 18,123,201, long BASIC 128 files,
+monitor and own BOTH app/static raster 11,125,102 cycles. Nine-page
+PDF companion rebuilt deterministically; all pages visually checked.
+No real browser DOM or physical FPGA timing qualification.

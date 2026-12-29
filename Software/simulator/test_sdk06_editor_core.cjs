@@ -4,7 +4,7 @@ const html=fs.readFileSync(process.argv[2],"utf8");
 const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const ctx=vm.createContext({Uint8Array,Uint16Array,Uint32Array,Array,Map,Math,Number});
 for(const marker of ["class AtlasPlusCPU","class AtlasTextCPU","class AtlasDesktopCPU"]){const found=scripts.filter(s=>s.includes(marker));assert.equal(found.length,1);vm.runInContext(found[0],ctx);}
-const rom=JSON.parse(html.match(/const ROM=(\[[\d,]+\]);/)[1]);assert.equal(rom.length,32626);
+const rom=JSON.parse(html.match(/const ROM=(\[[\d,]+\]);/)[1]);assert.equal(rom.length,process.argv[4]==="sdk07"?32723:32626);
 const embedded=Buffer.from(html.match(/const DEMO=Uint8Array.from\(atob\("([A-Za-z0-9+/=]+)"\)/)[1],"base64");
 assert.deepEqual(embedded,fs.readFileSync(process.argv[3]));
 const disk=new Uint8Array(embedded),cpu=new ctx.AtlasDesktopRuntime.AtlasDesktopCPU(true);cpu.load(rom);cpu.setDisk(disk);
@@ -27,4 +27,4 @@ start("new.py",2);for(const ch of "if n:")key(ch.charCodeAt(0));key(128);assert.
 assert.deepEqual([3000,3001,3034,3035].map(a=>cpu.mem[a]),atlasFont);assert.deepEqual(Array.from(cpu.mem.slice(6912,9216)),cache);
 command("BASIC COUNT.BAS",73);send("RUNGUI COUNTER.ATX");until(()=>cpu.mem[155]===14&&cpu.graphics);close();
 assert.deepEqual(Array.from(cpu.disk),Array.from(disk));assert.equal(cpu.unmodeledReads,0);assert.equal(cpu.unmodeledWrites,0);
-console.log("PASS SDK0.6 exact embedded ROM/disk, NEW automatic BASIC+Python, syntax, TEXT/GUI roundtrip, BASIC/font/directory and counter preservation, cycles="+cpu.cycles);
+console.log("PASS "+(process.argv[4]==="sdk07"?"SDK0.7":"SDK0.6")+" exact embedded ROM/disk, NEW automatic BASIC+Python, syntax, TEXT/GUI roundtrip, BASIC/font/directory and counter preservation, cycles="+cpu.cycles);

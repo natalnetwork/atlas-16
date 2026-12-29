@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC App 0.3 host crosscompiler: source -> existing ATX3 bytecode.
+"""Atlas BASIC App 0.4 host crosscompiler: source -> existing ATX3 bytecode.
 
 No evaluation of source as host code, host I/O or new guest services.
 The separate ATX2 batch compiler is unchanged.
@@ -16,7 +16,7 @@ CONSTANTS={**PROFILES,**EVENTS,"TRUE":65535,"FALSE":0}
 QUERIES={"EVENTKIND":32,"EVENTVALUE":33,"DISPLAYMODE":34}
 KEYWORDS=set(CONSTANTS)|set(QUERIES)|set(
     "APP DIM ON ENDON DRAW ENDDRAW IF THEN ELSE ENDIF WHILE WEND FOR TO NEXT LET REM AND OR XOR NOT LABEL LABELU LABELBUF TEXTVIEW BUTTON STEP EXIT PRINT PRINTU PUTC OSVERSION OSABIVER OSCAPS ABIVERSION CAPABILITIES GFXWIDTH GFXHEIGHT GFXCLEAR FILLRECT PRESENT".split())
-TOKEN=re.compile(r'(?P<string>"(?:[^"\r\n]|"")*")|(?P<number>[0-9]+)|(?P<name>[A-Za-z][A-Za-z0-9_]*)|(?P<symbol><=|>=|<>|[<>=()+,\-*])',re.ASCII)
+TOKEN=re.compile(r'(?P<string>"(?:[^"\r\n]|"")*")|(?P<number>[0-9]+)|(?P<name>[A-Za-z][A-Za-z0-9_]*)|(?P<symbol><=|>=|<>|[<>=()+,\-*/])',re.ASCII)
 MAX_SCALARS=52
 MAX_FOR=4
 MAX_MEMORY=2048
@@ -49,6 +49,7 @@ class AppProgram(AtlasProgram):
     def __init__(self):
         super().__init__()
         self.calls=[]
+        self.div_calls=[]
     def _emit(self,op,arg=0):
         if len(self._ins)>=MAX_CODE:raise BasicError("ATX3 instruction limit (1018)")
         super()._emit(op,arg)
@@ -79,6 +80,49 @@ class AppProgram(AtlasProgram):
         for loc in (x,mask):
             self.load(loc);self.dup();self.add();self.store(loc)
         self.jump(loop);self.patch(done);self.load(result)
+    def div(self):
+        """Two stacked words -> signed truncating quotient, reusable code."""
+        ident=len(self.div_calls)+1
+        self.push(ident);self.store(62);call=self.jump()
+        self.div_calls.append((call,ident,self.position()))
+    def emit_divider(self):
+        if not self.div_calls:return
+        target=self.position()
+        for call,_,_ in self.div_calls:self.patch(call,target)
+        x,y,rem,quo,rounds,sign,ret=56,57,58,59,60,61,62
+        self.store(y);self.store(x)
+        self.load(y);zero=self.jump_if_zero();nonzero=self.jump()
+        self.patch(zero);self.fault_memory();self.patch(nonzero)
+        self.push(0);self.store(sign)
+        for loc in (x,y):
+            self.load(loc);self.push(0);self.compare("<");positive=self.jump_if_zero()
+            self.push(0);self.load(loc);self.sub();self.store(loc)
+            self.load(sign);self.bit_not();self.store(sign);self.patch(positive)
+        self.push(0);self.store(rem);self.push(0);self.store(quo)
+        self.push(16);self.store(rounds)
+        loop=self.position()
+        # Magnitudes <=32768 imply partial remainder never exceeds 65535.
+        self.load(rem);self.dup();self.add();self.store(rem)
+        self.load(x);self.push(0);self.compare("<");no_bit=self.jump_if_zero()
+        self.load(rem);self.push(1);self.add();self.store(rem);self.patch(no_bit)
+        for loc in (x,quo):
+            self.load(loc);self.dup();self.add();self.store(loc)
+        # Flip sign bit of both operands for exact unsigned comparison.
+        self.load(rem);self.push(32768);self.xor()
+        self.load(y);self.push(32768);self.xor();self.compare(">=");skip=self.jump_if_zero()
+        self.load(rem);self.load(y);self.sub();self.store(rem)
+        self.load(quo);self.push(1);self.add();self.store(quo);self.patch(skip)
+        self.load(rounds);self.push(1);self.sub();self.dup();self.store(rounds)
+        done=self.jump_if_zero();self.jump(loop);self.patch(done)
+        self.load(sign);positive=self.jump_if_zero()
+        self.push(0);self.load(quo);self.sub();ready=self.jump()
+        self.patch(positive);self.load(quo);self.patch(ready)
+        # All calls execute serially after operands have been evaluated;
+        # no nested activation or overlap with the numeric formatter.
+        for _,ident,where in self.div_calls:
+            self.load(ret);self.push(ident);self.compare("==");skip=self.jump_if_zero()
+            self.jump(where);self.patch(skip)
+        self.fault_memory();self._emit(21)
     def numeric_label(self,signed):
         # x,y remain below value; shared formatter preserves them.
         self.store(60);self.push(int(signed));self.store(59)
@@ -118,6 +162,7 @@ class AppProgram(AtlasProgram):
             self.jump(ret);self.patch(skip)
         self.fault_memory();self._emit(21)
     def finish(self,flags,te,ge,mem,budget):
+        self.emit_divider()
         self.emit_formatter()
         if self._unpatched or any(op in (13,14) and arg>=len(self._ins) for op,arg in self._ins):
             raise BasicError("invalid branch fixup")
@@ -143,7 +188,8 @@ class Line(_Line):
             op=self.take()[1];self._mul(depth);(self.p.add if op=="+" else self.p.sub)()
     def _mul(self,depth):
         self.factor(depth)
-        while self.accept("symbol","*"):self.factor(depth);self.p.mul()
+        while self.peek() in (("symbol","*"),("symbol","/")):
+            op=self.take()[1];self.factor(depth);(self.p.mul if op=="*" else self.p.div)()
     def address(self,name,depth=0):
         if name not in self.arrays:raise BasicError("declared array required")
         base,n=self.arrays[name]
@@ -231,7 +277,8 @@ def compile_app(source,*,budget=32767):
         raise BasicError("first statement must be APP TEXT, GUI or BOTH")
     flags=PROFILES[rows[0][1][1][1]]
     p=AppProgram();scalars={};arrays={};strings={};sections={}
-    mem=6 # shared numeric formatting scratch, not source-addressable
+    has_step=any(("name","STEP") in tokens for _,tokens in rows)
+    mem=10 if has_step else 6 # formatter (0..5), optional per-loop step (6..9)
     i=1
     while i<len(rows) and rows[i][1][0]==("name","DIM"):
         num,tokens=rows[i]
@@ -316,16 +363,43 @@ def compile_app(source,*,budget=32767):
                     if name not in scalars:raise BasicError("FOR requires DIM scalar")
                     v=scalars[name];bound=52+for_depth
                     line.require("symbol","=");line.expression();p.store(v)
-                    line.require("name","TO");line.expression();line.end();p.store(bound)
-                    start=p.position();p.load(v);p.load(bound);p.compare("<=");done=p.jump_if_zero()
+                    line.require("name","TO");line.expression();p.store(bound)
+                    explicit=line.accept("name","STEP")
+                    if explicit:
+                        step_slot=6+for_depth
+                        p.push(step_slot);line.expression();p.mstore()
+                        def step():p.push(step_slot);p.mload()
+                        step();zero=p.jump_if_zero();valid=p.jump()
+                        p.patch(zero);p.fault_memory();p.patch(valid)
+                    line.end()
+                    start=p.position()
+                    if explicit:
+                        step();p.push(0);p.compare("<");positive=p.jump_if_zero()
+                        p.load(v);p.load(bound);p.compare(">=");test=p.jump()
+                        p.patch(positive);p.load(v);p.load(bound);p.compare("<=");p.patch(test)
+                    else:p.load(v);p.load(bound);p.compare("<=")
+                    done=p.jump_if_zero()
                     pos,marker=emit_block(body,section,pos+1,depth+1,for_depth+1,("NEXT",))
                     if marker!="NEXT":raise BasicError("missing NEXT")
                     if body[pos][1]!=[("name","NEXT"),("name",name)]:raise BasicError("NEXT variable mismatch")
-                    # Exit when the terminal bound (including +32767) was
-                    # reached. Otherwise increment and recheck signed bound.
-                    p.load(v);p.load(bound);p.compare("<");last=p.jump_if_zero()
-                    p.load(v);p.push(1);p.add();p.store(v);p.jump(start)
-                    p.patch(done);p.patch(last)
+                    if explicit:
+                        # Preserve the last actual loop value, never wrap
+                        # across the signed boundary or advance beyond bound.
+                        p.load(v);step();p.add();p.store(56)
+                        step();p.push(0);p.compare("<");positive=p.jump_if_zero()
+                        loop_exits=[]
+                        for left,right,relation in ((v,bound,">"),(56,v,"<"),(56,bound,">=")):
+                            p.load(left);p.load(right);p.compare(relation);loop_exits.append(p.jump_if_zero())
+                        advance=p.jump();p.patch(positive)
+                        for left,right,relation in ((v,bound,"<"),(56,v,">"),(56,bound,"<=")):
+                            p.load(left);p.load(right);p.compare(relation);loop_exits.append(p.jump_if_zero())
+                        p.patch(advance);p.load(56);p.store(v);p.jump(start)
+                        for fix in loop_exits:p.patch(fix)
+                    else:
+                        # Existing implicit STEP 1 remains byte-identical.
+                        p.load(v);p.load(bound);p.compare("<");last=p.jump_if_zero()
+                        p.load(v);p.push(1);p.add();p.store(v);p.jump(start);p.patch(last)
+                    p.patch(done)
                 else:line.statement()
             except ValueError as exc:raise BasicError(f"line {num}: {exc}") from exc
             pos+=1

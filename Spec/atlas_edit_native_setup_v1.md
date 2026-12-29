@@ -378,3 +378,18 @@ NEW creates an empty unsaved buffer; it does not open the filename
 from disk or associate it with a persistent save target yet. No
 writes to the image, no new file, no replacement of existing data.
 The selected profile remains active after the app closes.
+
+## PC source export (SDK0.7)
+The browser-side export adapter is not a guest filesystem device.
+Only an explicit click on Quelltext exportieren creates a PC text
+download. It requires a stopped-in-ready editor event with no pending
+keyboard/graphics/text operation and exact bundled EDIT.ATX code
+words in the verified loader segments. Reads only published paired
+state bank 208/209 and frame bank 210/211; validates record/payload
+extents, single view, ASCII/LF, length/caret and exact agreement of
+the document bytes in both banks. No memory writes or device calls.
+The active setup profile determines the suggested atlas-edit suffix;
+original NEW basename is not retained. Existing guest files remain
+read-only and OPEN/SAVE are not implemented. The user can pack the
+downloaded source into a fresh image for native BASIC or compile it
+with the PC SDK to ATX3.
