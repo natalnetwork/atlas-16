@@ -793,3 +793,7 @@ are signed 16-bit words and bytecode budget remains unchanged.
 SDK0.29 allocates no new native RAM or services. String comparator
 uses existing shared APP scratch locals 56–63 and checks
 span lengths before reading compiler-owned characters.
+
+SDK0.30 adds no guest addresses, registers or native services.
+The concatenation routine consumes existing reserved scratch
+locals and compiler-declared bounded string buffers only.

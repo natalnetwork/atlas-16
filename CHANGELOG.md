@@ -1098,3 +1098,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - IF/WHILE with two lexical string operands and six relations.
 - MATCH.BAS/ATX actual TEXT/GUI case-sensitive input example.
 - Runtime 0.35, APPS29.IMG; guest ROM unchanged.
+
+### SDK0.30 — APP string composition
+- General two-span concatenation with destination alias safety.
+- GREET.BAS/ATX native dual-mode greeting.
+- Runtime 0.36, APPS30.IMG; guest ROM unchanged.

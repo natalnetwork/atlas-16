@@ -36,7 +36,7 @@ function validName(t){
     return n;
 }
 class Program{
-    constructor(){this.ins=[];this.unpatched=new Set();this.calls=[];this.divCalls=[];this.stringCalls=[];this.valCalls=[];this.compareCalls=[];}
+    constructor(){this.ins=[];this.unpatched=new Set();this.calls=[];this.divCalls=[];this.stringCalls=[];this.valCalls=[];this.compareCalls=[];this.concatCalls=[];}
     emit(op,arg=0){if(this.ins.length>=MAX_CODE)fail("ATX3 instruction limit (1018)");this.ins.push([op,arg]);}
     push(v){if(!Number.isInteger(v)||v<0||v>65535)fail("16-bit word required");this.emit(1,v);}
     load(n){if(!Number.isInteger(n)||n<0||n>=64)fail("local variable limit");this.emit(15,n);}
@@ -141,6 +141,38 @@ class Program{
         const id=this.compareCalls.length+1;
         this.push(id);this.store(63);const call=this.jump();
         this.compareCalls.push([call,id,this.position()]);
+    }
+    concatStrings(){
+        const id=this.concatCalls.length+1;
+        this.push(id);this.store(63);const call=this.jump();
+        this.concatCalls.push([call,id,this.position()]);
+    }
+    emitStringConcat(){
+        if(!this.concatCalls.length)return;
+        const target=this.position();
+        for(const [call] of this.concatCalls)this.patch(call,target);
+        const [a,na,b,nb,dest,cap,index,ret]=[56,57,58,59,60,61,62,63];
+        for(const loc of [cap,dest,nb,b,na,a])this.store(loc);
+        for(const loc of [na,nb]){this.load(loc);this.checkRange(1024,true);this.drop();}
+        this.load(na);this.load(nb);this.add();this.load(cap);this.compare("<=");
+        const bad=this.jz(),ok=this.jump();this.patch(bad);this.faultMemory();this.patch(ok);
+        this.load(nb);this.store(index);
+        const suffix=this.position();this.load(index);const suffixDone=this.jz();
+        this.load(index);this.push(1);this.sub();this.store(index);
+        this.load(dest);this.push(1);this.add();this.load(na);this.add();this.load(index);this.add();
+        this.load(b);this.load(index);this.add();this.mload();this.mstore();
+        this.jump(suffix);this.patch(suffixDone);
+        this.push(0);this.store(index);
+        const prefix=this.position();this.load(index);this.load(na);this.compare("<");const prefixDone=this.jz();
+        this.load(dest);this.push(1);this.add();this.load(index);this.add();
+        this.load(a);this.load(index);this.add();this.mload();this.mstore();
+        this.load(index);this.push(1);this.add();this.store(index);this.jump(prefix);this.patch(prefixDone);
+        this.load(dest);this.load(na);this.load(nb);this.add();this.mstore();
+        for(const [,id,where] of this.concatCalls){
+            this.load(ret);this.push(id);this.compare("==");const skip=this.jz();
+            this.jump(where);this.patch(skip);
+        }
+        this.faultMemory();this.emit(21);
     }
     emitStringCompare(){
         if(!this.compareCalls.length)return;
@@ -282,7 +314,7 @@ class Program{
         this.faultMemory();this.emit(21);
     }
     finish(flags,te,ge,mem,budget){
-        this.emitDivider();this.emitValParser();this.emitStringCompare();this.emitFormatter();this.emitStringCopier();
+        this.emitDivider();this.emitValParser();this.emitStringCompare();this.emitStringConcat();this.emitFormatter();this.emitStringCopier();
         if(this.unpatched.size||this.ins.some(([op,arg])=>(op===13||op===14)&&arg>=this.ins.length))fail("invalid branch fixup");
         if(this.ins.length<1||this.ins.length>MAX_CODE||mem<1||mem>MAX_MEMORY)fail("ATX3 capacity");
         const data=new Uint8Array(24+4*this.ins.length),v=new DataView(data.buffer);
@@ -410,6 +442,10 @@ class Line{
         this.require("symbol","=");
         const append=eq(this.peek(),"strname",name)&&eq(this.tokens[this.at+1],"symbol","+");
         if(append){this.take();this.take();}
+        else if(["string","strname"].includes(this.peek()[0])&&eq(this.tokens[this.at+1],"symbol","+")){
+            this.string(cap);this.require("symbol","+");this.string(cap);this.end();
+            this.p.push(header);this.p.push(cap);this.p.concatStrings();return;
+        }
         this.stringOperand(cap,append);this.end();
         this.p.push(header);this.p.push(cap);
         if(append){this.p.push(header);this.p.mload();}else this.p.push(0);

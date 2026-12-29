@@ -1280,3 +1280,7 @@ more expressive. Physical M10 acceptance remains separate.
 SDK0.29 adds string conditions for input-driven applications.
 Next: general bounded string concatenation / conversion or
 independent OS/network integration steps; board validation separate.
+
+SDK0.30 completes bounded two-operand string composition.
+Next: improve application data handling and native OS integration;
+physical combined FPGA/DDR/HDMI acceptance remains open.

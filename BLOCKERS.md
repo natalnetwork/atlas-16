@@ -1036,3 +1036,7 @@ Source/VM error distinctions and physical M10 remain explicit.
 SDK0.29 string conditions do not include locale-aware sorting,
 implicit conversion, general expression comparison or native
 APP source compiler. No change to physical release prerequisites.
+
+SDK0.30 general concatenation accepts two string atoms, not
+arbitrary nested string expressions or unbounded heap storage.
+Native APP source compilation and physical release are separate.

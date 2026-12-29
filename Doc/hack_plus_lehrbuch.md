@@ -15051,3 +15051,31 @@ einschließlich eines Vergleichs über 1024 Zeichen.
 Der vollständige native System-RTL-Test bestand 87.106.651
 logische Prüfungen mit 21.854.196 CPU-Instruktionen und
 exakten TEXT-/GUI-Frames. Die physische Abnahme bleibt separat.
+
+#### Zwei Zeichenketten sicher zusammenfügen (SDK 0.30)
+
+Die allgemeine Zuweisung `A$=B$+C$` fügt zwei geprüfte
+Zeichenbereiche zusammen; auch das Ziel darf mit einem
+Operanden identisch sein. Der Spezialfall `A$=B$+A$`
+erfordert besondere Sorgfalt, da die ursprünglichen Zeichen
+von A$ beim Verschieben sonst überschrieben würden.
+Zuerst wird deshalb der Suffix rückwärts an seinen neuen
+Platz kopiert, danach der Präfix vorwärts. Die Gesamtlänge
+wird vorab geprüft und nach dem Kopieren veröffentlicht.
+
+```mermaid
+flowchart TD
+    A["B$ = 1; A$ = 23"] --> B["Gesamtlaenge 3 pruefen"]
+    B --> C["Suffix rechts nach links verschieben"]
+    C --> D["Praefix vorwaerts kopieren"]
+    D --> E["Laenge 3 publizieren: A$ = 123"]
+```
+
+GREET.BAS zeigt eine editierbare Namenseingabe mit einer
+daraus gebildeten Begrüßung in beiden Darstellungsmodi.
+Auch dieser Schritt verwendet lediglich Crosscompiler-
+Bytecode und die vorhandene native VM-Transaktion.
+
+Nachweis: 468 ältere Compilerfälle byteidentisch, 70 neue gültige
+Quellen, 156 native Ereignisse und 75.409.747 Prüfungen im
+vollständigen logischen System-RTL. Keine neue physische Abnahme.

@@ -202,3 +202,9 @@ six relations; case-sensitive ASCII ordering, shorter prefix
 first, no implicit conversion or nested string expression.
 MATCH.BAS illustrates an actual dual-mode case-sensitive check.
 The consolidated reference is Spec/atlas_basic_app_08_reference.md.
+
+### APP 0.9 — two-span concatenation (SDK 0.30)
+A$=B$+C$ or A$="Hello, "+NAME$ combines two literals or whole
+variables. Aliased suffix is copied backwards first, then prefix;
+existing self-append retained. GREET.BAS demonstrates native
+TEXT/GUI greeting; see Spec/atlas_basic_app_concat_v1.md.

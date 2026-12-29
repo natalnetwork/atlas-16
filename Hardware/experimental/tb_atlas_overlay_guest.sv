@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Exact banked guest, native 720p display and guarded synthetic DDR, read-only host sector task.
-module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,REGISTER_CDC_TEST=0,GUI_AUDIO_TEST=0,SLICES_TEST=0,COMPARE_TEST=0,INPUT_TEST=0,PROMPT_TEST=0,MOD_TEST=0,STRING_INPUT_TEST=0,VAL_TEST=0,STR_TEST=0,CONCAT_TEST=0,CHR_TEST=0,APP_PREVIEW_TEST=0,APP_STRING_TEST=0,APP_SLICE_TEST=0,APP_CONVERT_TEST=0,APP_MATCH_TEST=0,APP_RENDER_OK_PC=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8,SLICE_DIR=1,SLICE_LBA=0,SLERR_DIR=1,SLERR_LBA=0,CMP_DIR=1,CMP_LBA=0,CMPERR_DIR=1,CMPERR_LBA=0,INPUT_DIR=1,INPUT_LBA=0,INERR_DIR=1,INERR_LBA=0,PROMPT_DIR=1,PROMPT_LBA=0,PRMERR_DIR=1,PRMERR_LBA=0,MOD_DIR=1,MOD_LBA=0,MODERR_DIR=1,MODERR_LBA=0,STRIN_DIR=1,STRIN_LBA=0,SIEMPTY_DIR=1,SIEMPTY_LBA=0,VAL_DIR=1,VAL_LBA=0,VALERR_DIR=1,VALERR_LBA=0,STR_DIR=1,STR_LBA=0,STRCAP_DIR=1,STRCAP_LBA=0,CONCAT_DIR=1,CONCAT_LBA=0,CONCAP_DIR=1,CONCAP_LBA=0,CHR_DIR=1,CHR_LBA=0,CHRERR_DIR=1,CHRERR_LBA=0,COUNTER_DIR=1,COUNTER_LBA=0,COUNTER_N=1);
+module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,REGISTER_CDC_TEST=0,GUI_AUDIO_TEST=0,SLICES_TEST=0,COMPARE_TEST=0,INPUT_TEST=0,PROMPT_TEST=0,MOD_TEST=0,STRING_INPUT_TEST=0,VAL_TEST=0,STR_TEST=0,CONCAT_TEST=0,CHR_TEST=0,APP_PREVIEW_TEST=0,APP_STRING_TEST=0,APP_SLICE_TEST=0,APP_CONVERT_TEST=0,APP_MATCH_TEST=0,APP_CONCAT_TEST=0,APP_RENDER_OK_PC=0,KEY_POLL_PC=751,ROM_WORDS=49152,FONT_FILE="atlas_native12x21.hex",SECTOR_COUNT=112,DIR_SECTORS=3,ARRAY_DIR=1,ARRAY_LBA=8,ARRERR_DIR=1,ARRERR_LBA=9,STRING_DIR=3,STRING_LBA=105,STRERR_DIR=3,STRERR_LBA=104,FONT_DIR=1,FONT_LBA=10,FONT_N=8,SLICE_DIR=1,SLICE_LBA=0,SLERR_DIR=1,SLERR_LBA=0,CMP_DIR=1,CMP_LBA=0,CMPERR_DIR=1,CMPERR_LBA=0,INPUT_DIR=1,INPUT_LBA=0,INERR_DIR=1,INERR_LBA=0,PROMPT_DIR=1,PROMPT_LBA=0,PRMERR_DIR=1,PRMERR_LBA=0,MOD_DIR=1,MOD_LBA=0,MODERR_DIR=1,MODERR_LBA=0,STRIN_DIR=1,STRIN_LBA=0,SIEMPTY_DIR=1,SIEMPTY_LBA=0,VAL_DIR=1,VAL_LBA=0,VALERR_DIR=1,VALERR_LBA=0,STR_DIR=1,STR_LBA=0,STRCAP_DIR=1,STRCAP_LBA=0,CONCAT_DIR=1,CONCAT_LBA=0,CONCAP_DIR=1,CONCAP_LBA=0,CHR_DIR=1,CHR_LBA=0,CHRERR_DIR=1,CHRERR_LBA=0,COUNTER_DIR=1,COUNTER_LBA=0,COUNTER_N=1);
  reg clk=0,pix=0;always #10 clk=~clk;always #6.7340067 pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
@@ -517,11 +517,20 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,REGISTER_CDC_TEST=0,GUI
  task user_app_cases;
    integer last_frame,previous;
    begin
-     phase=6;last_frame=app_frames;command(APP_MATCH_TEST?"RUN MATCH.ATX":APP_CONVERT_TEST?"RUN NUMFIELD.ATX":APP_SLICE_TEST?"RUN LINEEDIT.ATX":APP_STRING_TEST?"RUN TEXTIN.ATX":"RUN COUNTER.ATX");
+     phase=6;last_frame=app_frames;command(APP_CONCAT_TEST?"RUN GREET.ATX":APP_MATCH_TEST?"RUN MATCH.ATX":APP_CONVERT_TEST?"RUN NUMFIELD.ATX":APP_SLICE_TEST?"RUN LINEEDIT.ATX":APP_STRING_TEST?"RUN TEXTIN.ATX":"RUN COUNTER.ATX");
      for(integer i=1;i<=DIR_SECTORS;i=i+1)feed(i,0);
      for(integer i=0;i<COUNTER_N;i=i+1)feed(COUNTER_LBA+i,0);
      app_ready(last_frame,1);app_text_frame(0);
-     if(APP_MATCH_TEST)begin
+     if(APP_CONCAT_TEST)begin
+       last_frame=app_frames;key_event(88);app_ready(last_frame,1);app_text_frame(1);
+       last_frame=app_frames;key_event(129);app_ready(last_frame,1);
+       $display("actual file-backed APP text concatenation matched");$fflush();
+       last_frame=app_frames;key_event(141);app_ready(last_frame,2);app_gui_frame(1);
+       last_frame=app_frames;key_event(33);app_ready(last_frame,2);
+       mouse_event(50,125,0,1);mouse_event(50,125,1,1);last_frame=app_frames;
+       mouse_event(50,125,0,1);app_ready(last_frame,2);app_gui_frame(2);
+       $display("actual APP native concatenation GUI frame matched");$fflush();
+     end else if(APP_MATCH_TEST)begin
        last_frame=app_frames;key_event(128);app_ready(last_frame,1);app_text_frame(1);
        $display("actual file-backed APP string condition matched");$fflush();
        last_frame=app_frames;key_event(141);app_ready(last_frame,2);app_gui_frame(1);
@@ -701,7 +710,7 @@ module tb_atlas_overlay_guest #(parameter TYPED_LOADER=0,REGISTER_CDC_TEST=0,GUI
     end
     @(negedge clk);overlay_hold=1;typed_lease=0;quiesce_request=1;wait(quiescent);#1;ck(!enabled&&overlay_blocked,"drained protected synthetic DDR");
     if(TYPED_LOADER)begin ck(!overlay_ready&&typed_phase==6&&typed_digest==0,"typed lease revoked after guest, no publication");$display("Typed exact guest SHA %h",pinned_digest);end
-    $display("PASS exact SDK%s on actual logical native top %0d checks, %0d retires, %0d bank switches, %0d IRQs, %0d sectors, %0d DDR reads/%0d writes",APP_MATCH_TEST?"0.29-app-compare":APP_CONVERT_TEST?"0.28-app-conversion":APP_SLICE_TEST?"0.27-app-slices":APP_STRING_TEST?"0.25-app-strings":APP_PREVIEW_TEST?"0.24-app":CHR_TEST?"0.23-focused":CONCAT_TEST?"0.22-focused":STR_TEST?"0.21-focused":VAL_TEST?"0.20-focused":STRING_INPUT_TEST?"0.19-focused":MOD_TEST?"0.18-focused":PROMPT_TEST?"0.17-focused":INPUT_TEST?"0.16":COMPARE_TEST?"0.15":SLICES_TEST?"0.14":"0.13",checks,retired,bank_entries,irq_accepts,sector_count,reads,writes);$finish;
+    $display("PASS exact SDK%s on actual logical native top %0d checks, %0d retires, %0d bank switches, %0d IRQs, %0d sectors, %0d DDR reads/%0d writes",APP_CONCAT_TEST?"0.30-app-concat":APP_MATCH_TEST?"0.29-app-compare":APP_CONVERT_TEST?"0.28-app-conversion":APP_SLICE_TEST?"0.27-app-slices":APP_STRING_TEST?"0.25-app-strings":APP_PREVIEW_TEST?"0.24-app":CHR_TEST?"0.23-focused":CONCAT_TEST?"0.22-focused":STR_TEST?"0.21-focused":VAL_TEST?"0.20-focused":STRING_INPUT_TEST?"0.19-focused":MOD_TEST?"0.18-focused":PROMPT_TEST?"0.17-focused":INPUT_TEST?"0.16":COMPARE_TEST?"0.15":SLICES_TEST?"0.14":"0.13",checks,retired,bank_entries,irq_accepts,sector_count,reads,writes);$finish;
  end
  initial begin #(GUI_AUDIO_TEST||INPUT_TEST||APP_PREVIEW_TEST?64'd6000000000:64'd1800000000);$fatal(1,"banked guest timeout PC=%h state=%d sector=%d phase=%d",dut.cpu_pc,dut.ram_inst.ram[155],sector_count,phase);end
 endmodule

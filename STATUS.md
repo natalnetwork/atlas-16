@@ -2796,3 +2796,11 @@ cases unchanged, 147 new parity cases, 312 native events,
 real CPU RTL 29,442,253 retires; actual Chromium PASS.
 Full native system RTL PASS 87,106,651 checks, 21,854,196
 CPU retires, 1,225 banks, 832 IRQs, 29 sectors. No board access.
+
+SDK0.30: bounded two-span APP concatenation supports
+aliased suffix by copying backwards first. Native GREET app
+in both modes; 468 old programs byte-identical, 70 new parity
+cases and 156 native events including 1024-character prepend
+and overflow rollback. Actual Chromium native TEXT/GUI passed.
+Full system RTL PASS 75,409,747 checks, 19,351,774 CPU retires,
+2,341 bank switches, 732 IRQs and 30 sectors. No board access.

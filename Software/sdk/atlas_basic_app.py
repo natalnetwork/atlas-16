@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC App 0.8 host crosscompiler: source -> existing ATX3 bytecode.
+"""Atlas BASIC App 0.9 host crosscompiler: source -> existing ATX3 bytecode.
 
 No evaluation of source as host code, host I/O or new guest services.
 The separate ATX2 batch compiler is unchanged.
@@ -53,6 +53,7 @@ class AppProgram(AtlasProgram):
         self.string_calls=[]
         self.val_calls=[]
         self.compare_calls=[]
+        self.concat_calls=[]
     def _emit(self,op,arg=0):
         if len(self._ins)>=MAX_CODE:raise BasicError("ATX3 instruction limit (1018)")
         super()._emit(op,arg)
@@ -145,6 +146,40 @@ class AppProgram(AtlasProgram):
         ident=len(self.compare_calls)+1
         self.push(ident);self.store(63);call=self.jump()
         self.compare_calls.append((call,ident,self.position()))
+    def concat_strings(self):
+        # a,na,b,nb,destination header,capacity on the native stack.
+        ident=len(self.concat_calls)+1
+        self.push(ident);self.store(63);call=self.jump()
+        self.concat_calls.append((call,ident,self.position()))
+    def emit_string_concat(self):
+        if not self.concat_calls:return
+        target=self.position()
+        for call,_,_ in self.concat_calls:self.patch(call,target)
+        a,na,b,nb,dest,cap,index,ret=56,57,58,59,60,61,62,63
+        for loc in (cap,dest,nb,b,na,a):self.store(loc)
+        for loc in (na,nb):
+            self.load(loc);self.check_range(1024,inclusive=True);self.drop()
+        self.load(na);self.load(nb);self.add();self.load(cap);self.compare("<=")
+        bad=self.jump_if_zero();ok=self.jump();self.patch(bad);self.fault_memory();self.patch(ok)
+        # Copy suffix right-to-left FIRST so b=dest+1 is safe.
+        # Prefix remains intact (suffix starts at original na).
+        self.load(nb);self.store(index)
+        suffix=self.position();self.load(index);suffix_done=self.jump_if_zero()
+        self.load(index);self.push(1);self.sub();self.store(index)
+        self.load(dest);self.push(1);self.add();self.load(na);self.add();self.load(index);self.add()
+        self.load(b);self.load(index);self.add();self.mload();self.mstore()
+        self.jump(suffix);self.patch(suffix_done)
+        self.push(0);self.store(index)
+        prefix=self.position();self.load(index);self.load(na);self.compare("<");prefix_done=self.jump_if_zero()
+        self.load(dest);self.push(1);self.add();self.load(index);self.add()
+        self.load(a);self.load(index);self.add();self.mload();self.mstore()
+        self.load(index);self.push(1);self.add();self.store(index);self.jump(prefix);self.patch(prefix_done)
+        # Publish length only after both spans have been copied.
+        self.load(dest);self.load(na);self.load(nb);self.add();self.mstore()
+        for _,ident,where in self.concat_calls:
+            self.load(ret);self.push(ident);self.compare("==");skip=self.jump_if_zero()
+            self.jump(where);self.patch(skip)
+        self.fault_memory();self._emit(21)
     def emit_string_compare(self):
         if not self.compare_calls:return
         target=self.position()
@@ -290,6 +325,7 @@ class AppProgram(AtlasProgram):
         self.emit_divider()
         self.emit_val_parser()
         self.emit_string_compare()
+        self.emit_string_concat()
         self.emit_formatter()
         self.emit_string_copier()
         if self._unpatched or any(op in (13,14) and arg>=len(self._ins) for op,arg in self._ins):
@@ -437,6 +473,12 @@ class Line(_Line):
         self.require("symbol","=")
         append=self.peek()==("strname",name) and self.at+1<len(self.tokens) and self.tokens[self.at+1]==("symbol","+")
         if append:self.take();self.take()
+        elif (self.peek()[0] in ("string","strname") and self.at+1<len(self.tokens)
+                and self.tokens[self.at+1]==("symbol","+")):
+            # General concatenation is intentionally limited to two
+            # literal/variable spans, not two scratch-backed functions.
+            self.string(cap);self.require("symbol","+");self.string(cap);self.end()
+            self.p.push(header);self.p.push(cap);self.p.concat_strings();return
         self.string_operand(cap,append)
         self.end()
         self.p.push(header);self.p.push(cap)

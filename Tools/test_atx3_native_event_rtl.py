@@ -4,8 +4,8 @@ import tempfile,struct,shutil,subprocess,argparse
 from test_atx3_native_event import ROOT,Native,assembled,run_cases,first_pass,second_pass,FRAME_BASES,FRAME_WORDS
 from test_atx3_native_ui import run_ui_cases
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument("--basic-only",action="store_true");parser.add_argument("--strings-only",action="store_true");parser.add_argument("--app-slices-only",action="store_true");parser.add_argument("--app-conversion-only",action="store_true");parser.add_argument("--app-compare-only",action="store_true");parser.add_argument("--verilator",type=Path);args=parser.parse_args()
-    assert sum((args.basic_only,args.strings_only,args.app_slices_only,args.app_conversion_only,args.app_compare_only))<=1
+    parser=argparse.ArgumentParser();parser.add_argument("--basic-only",action="store_true");parser.add_argument("--strings-only",action="store_true");parser.add_argument("--app-slices-only",action="store_true");parser.add_argument("--app-conversion-only",action="store_true");parser.add_argument("--app-compare-only",action="store_true");parser.add_argument("--app-concat-only",action="store_true");parser.add_argument("--verilator",type=Path);args=parser.parse_args()
+    assert sum((args.basic_only,args.strings_only,args.app_slices_only,args.app_conversion_only,args.app_compare_only,args.app_concat_only))<=1
     cc=[shutil.which("iverilog")];vm=[shutil.which("vvp")]
     tool=ROOT.parent/"toolchain/iverilog/usr"
     if tool.exists():
@@ -23,7 +23,10 @@ def main():
             m=self.m;bank=m.ram[166];base=(8192,10304)[bank];fb=FRAME_BASES[bank]
             self.events.append(((kind,mode,value,expected,m.ram[165],bank),tuple(m.ram[base:base+64+m.mem]),tuple(m.ram[fb:fb+FRAME_WORDS])))
             return num
-    if args.app_compare_only:
+    if args.app_concat_only:
+        from test_atlas_basic_app_concat import run_cases as run_concat
+        run_concat(*assembled(),factory=Recorded)
+    elif args.app_compare_only:
         from test_atlas_basic_app_compare import run_cases as run_compare
         run_compare(*assembled(),factory=Recorded)
     elif args.app_conversion_only:
@@ -64,5 +67,5 @@ def main():
         else:
             subprocess.run(cc+["-g2005-sv","-s","tb_atx3_event","-o",str(p/"tb"),*sources],check=True)
             invocation=vm+[str(p/"tb")]
-        subprocess.run(invocation+[f"+rom={p/'rom.hex'}",f"+fixture={p/'vectors'}",f"+return_pc={labels['RETURN']}",f"+load_pc={labels['ATX3_LOAD']}",f"+event_pc={labels['ATX3_EVENT']}"]+(["+run_limit=6000005"] if (args.app_slices_only or args.app_compare_only) else []),check=True,timeout=300)
+        subprocess.run(invocation+[f"+rom={p/'rom.hex'}",f"+fixture={p/'vectors'}",f"+return_pc={labels['RETURN']}",f"+load_pc={labels['ATX3_LOAD']}",f"+event_pc={labels['ATX3_EVENT']}"]+(["+run_limit=6000005"] if (args.app_slices_only or args.app_compare_only or args.app_concat_only) else []),check=True,timeout=300)
 if __name__=="__main__":main()

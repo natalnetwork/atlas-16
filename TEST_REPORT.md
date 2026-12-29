@@ -5055,3 +5055,25 @@ No new physical generation, board, timing acceptance or programming.
   ATX. Current 35-page manual and APP 0.8 reference, 318-page
   technical book (131 diagrams); first 317 page texts identical.
   New diagram and changed manual pages visually checked.
+
+### SDK30 — two-span APP string concatenation
+Red baseline rejected A$=B$+C$. Python/browser emit identical
+code for 70 accepted sources, reject 4 invalid, 468 old
+programs byte-identical to frozen SDK29. Actual 156 native
+events 18,328,796 instructions, including exact 1024-character
+aliased suffix shift, overflow rollback and GREET both modes.
+Actual Chromium native source/ATX, greeting, keyboard,
+Backspace, F1, GUI clear, raw TEXT/RGB332 oracle and immutable
+primary editor/disk passed. Final real CPU RTL PASS 70 images, 156 events,
+21,590,597 retired instructions including loader/trampolines.
+Full native system RTL PASS 75,409,747 checks, 19,351,774
+CPU retires, 2,341 bank switches, 732 IRQs, 30 sectors,
+660,519 DDR reads and 695,069 writes; exact guest ROM SHA unchanged.
+Actual Chromium SDK25–29 regression tests also passed.
+- SDK12–23 actual browser regression suite: all 14 cases pass
+  against SDK30 candidate. Extracted SDK30 archive: 300 members,
+  all SHA256SUMS pass; CLI GREET compile 662 instructions exactly
+  equals packaged ATX. Actual extracted offline Chromium GREET
+  test passes. Technical PDF 319 pages, 132 diagrams; first 317
+  page texts exactly unchanged, new pages visually verified.
+  BASIC manual 36 pages, new chapter inspected; physical fit open.

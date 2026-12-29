@@ -951,3 +951,7 @@ format; ordinary arithmetic remains modulo 65536.
 SDK0.29 conditions compare ASCII case-sensitively, with shorter
 equal prefixes before longer ones, not locale sorting or implicit
 numeric conversion. General string expressions remain separate.
+
+SDK0.30 allows exactly two whole-string/literal operands for
+new general concatenation; old self-appends with CHR$/STR$
+are retained. Alias-safe copying avoids additional heap/RAM.

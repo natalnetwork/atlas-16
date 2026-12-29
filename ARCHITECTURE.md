@@ -1285,3 +1285,8 @@ or native API. NUMFIELD uses shared LABEL/TEXTVIEW and button.
 SDK0.29 APP string condition emits two source spans and a shared
 ATX3 lexical comparison returning -1/0/1. Then ordinary relation
 against zero. Existing numeric condition paths unchanged.
+
+SDK0.30 emits bounded two-span string concatenation with a
+shared ATX3 helper. It validates capacity, moves suffix backwards,
+copies prefix forwards and publishes length last. Existing
+transactional event rollback and ROM widgets remain unchanged.
