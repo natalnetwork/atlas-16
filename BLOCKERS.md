@@ -1174,3 +1174,9 @@ existing full OS. Trusted real immutable-media lease supplier,
 exclusive RAM/DDR/DMA/HPS ownership, common selector-preserving
 call/return gates, dynamic RAM and IRQ proof, ATX3 typed dispatch,
 data-file handles and transaction-safe writing remain open.
+
+DOS1d1 staged records are now linked to the actual SDK parser but
+not consumed by an app or internal iterator. Need verified page3
+read/owner dispatcher, real immutable provider and protected bank
+ownership, global dynamic RAM/IRQ/reset proof, data stream checks,
+write transactions and real FPGA/HPS acceptance. No physical claims.

@@ -920,3 +920,10 @@ Both fixture and relocated layout verified on native oracle;
 relocated on actual CPU bank RTL. Current exact SDK32/0.39
 source literal review and fourth-page capacity only; no
 final global reservation/indirect write or IRQ proof.
+
+DOS1d1 adds candidate local gate words 3521..3526: private stage/state,
+staged count, saved D, saved instruction page, fixed event and BUSY.
+No such direct literal in exact prior SDK32/0.39 source. Adjacent
+previous DOS1c candidate 3200..3517 and private bank218 unchanged.
+Still no global indirect-allocation/privilege proof. Source-only
+common 23,908/24,576 words, page3 549/8,192 words; not a flash map.

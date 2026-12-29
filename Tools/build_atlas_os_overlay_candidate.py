@@ -19,7 +19,7 @@ SDK_SHA="7b8aad32c1f279b16b81ee1f4c47e8bcaa988f53681b19113b60c6b22a14c435"
 SELECTOR=25760 # fixture only, not canonical MMIO
 SCRATCH=9998  # reserved for candidate gate (no direct old source reference)
 
-def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False):
+def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False,extra_common=None,extra_page=None):
     tokens=[strip_line(s).replace(" ","") for s in source.splitlines() if strip_line(s)]
     a=tokens.index("(SHELL_BASIC_USAGE)");b=tokens.index("(SETUP_LOAD)")
     parts=[tokens[:a],tokens[b:],tokens[a:b]] # common, editor, BASIC
@@ -41,6 +41,15 @@ def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False
         assert parts[2][x-1]=="0;JMP" and expr[-1]=="0;JMP"
         parts[2]=parts[2][:x]
         parts[0]+=expr
+    if (extra_common is None)!=(extra_page is None):
+        raise ValueError("paired extra common and fourth page required")
+    if extra_page is not None:
+        if not (extended and monitor_page and basic_expr_common):
+            raise ValueError("fourth page requires explicit three-page profile")
+        def tokenize(text):
+            return [strip_line(s).replace(" ","") for s in text.splitlines() if strip_line(s)]
+        parts[0]+=tokenize(extra_common)
+        parts.append(tokenize(extra_page))
     assert all(p[-1]=="0;JMP" for p in parts),"segment fallthrough"
     labels={}
     counts=[]
@@ -86,6 +95,7 @@ def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False
         "physical_access_allowed":False
     }
     if monitor_page:report["page2_words"]=counts[3]+2
+    if extra_page is not None:report["page3_words"]=counts[4]+2
     if basic_expr_common:report["native_basic_expr_common"]=True
     return image,meta,locations,report,gate_addresses
 

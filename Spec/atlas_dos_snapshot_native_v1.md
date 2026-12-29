@@ -211,3 +211,10 @@ read-only file-open/read/close state, verified data checksum and
 bounded app buffers, app termination/event rollback, and full
 SDK/browser/RTL regression. Transactional persistent writing,
 ROM widget APIs and actual FPGA acceptance remain open.
+
+
+DOS1d1 now links the staging producer to the real SDK32 common
+parser through a protected fixed return gate. See
+[the integrated source-only candidate](atlas_dos_snapshot_integration_v1.md).
+The owner iterator and record-consumption dispatcher still need
+binding; no actual trusted lease or physical bank ownership is implied.

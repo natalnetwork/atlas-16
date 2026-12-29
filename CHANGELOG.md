@@ -1304,3 +1304,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   identical 24-entry listing 89.76% fewer lookup instructions.
 - Source-only fourth-page and RAM layout review, no new SDK or
   physical bank allocation, public SYS or writable filesystem.
+
+- DOS1d1: source-only four-page parser staging; fixed selector-
+  preserving common D/return gate, exact DOS1c records and protected
+  readback in actual SDK parser, invalidation on header/lookup/failure,
+  cold boot disarmed. Native, synchronous RTL and isolated functional
+  SDK regressions; no new user SDK or physical test.

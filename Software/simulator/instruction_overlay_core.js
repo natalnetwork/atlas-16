@@ -5,7 +5,10 @@
 (function(root){
 "use strict";
 const api=root.AtlasDesktopRuntime;
-function bankedDesktop(physical,selector,scratch,gates){
+function bankedDesktop(physical,selector,scratch,gates,returnSites=[]){
+ if(!Array.isArray(returnSites)||returnSites.some(pc=>!Number.isInteger(pc)||pc<0||pc>=24576)||new Set(returnSites).size!==returnSites.length)
+  throw Error("Invalid checked selector return sites");
+ const returns=new Set(returnSites);
  if(physical.length<32768||physical.length>57344||(physical.length-24576)%8192)throw Error("Invalid candidate storage geometry");
  const common=physical.slice(0,24576),banks=[];
  for(let off=24576;off<physical.length;off+=8192)banks.push(common.concat(physical.slice(off,off+8192)));
@@ -29,7 +32,7 @@ function bankedDesktop(physical,selector,scratch,gates){
    if(a===scratch&&!inside(this.pc))throw Error("Original code wrote overlay gate scratch at PC "+this.pc);
    if(a===selector){
     if(!this.plus)return;
-    if(this.pc>=24576||this.saved||v>=this.instructionBanks.length||!inside(this.pc))
+    if(this.pc>=24576||this.saved||v>=this.instructionBanks.length||(!inside(this.pc)&&!returns.has(this.pc)))
      throw Error("Rejected candidate overlay selector at PC "+this.pc+" value "+v);
     this.overlaySelectWrites++;
     if(v!==this.instructionPage){this.instructionPage=v;this.rom=this.instructionBanks[v];this.overlayChanges++;}

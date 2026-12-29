@@ -3127,3 +3127,13 @@ fewer), including mount/open 80.12% fewer; sector reads 50 -> 2.
 Reviewed candidate RAM3200..3517 and bank218, fourth-page fit
 3,171 words, no common production gate or actual allocation.
 No physical storage, full ROM/ABI, data-file reads or writes yet.
+
+DOS1d1: exact SDK32/0.39 common directory parser stages DOS1c records via
+a checked page3 call/return gate (source-only, fixture lease only).
+13 native scenarios / 36 sectors, 4,596,605 instructions; actual RTL
+11 cases / 25 sectors, 2,616,779 checks, 11 timer IRQ entry/returns.
+Cold boot disables lease; old header/lookup/error revokes private stage.
+27 actual functional-runtime shell commands on 84/256 files, prior
+BASIC/editor and Writer tests passed with lease withheld. Actual offline
+Chromium boot, native Hello World and GUI counter passed. No release
+image, public SYS path or actual immutable-media provider.

@@ -1501,3 +1501,11 @@ selector-preserving call/return gate, trusted immutable-media lease
 and exclusive bank ownership; verify dynamic RAM/IRQ bounds and
 full SDK. Then read-only data handles and transaction-safe writes,
 shared ROM widget APIs and C compiler remain parallel priorities.
+
+DOS1d1 parser staging linked in source-only full SDK candidate: 23,908
+common and 549 fourth-page words. Next bind DOS1a owner iterator and
+DOS1c checked snapshot read to the same guarded call/return mechanism;
+actual internal dispatcher enforces private stage/current lease,
+teardown and handle generations. Then trusted provider/global indirect
+bounds, streaming file reads and transactional writes. Physical
+acceptance, shared ROM widgets and C compiler remain open.

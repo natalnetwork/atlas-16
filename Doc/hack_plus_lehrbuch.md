@@ -13765,3 +13765,53 @@ Die Speicherbank und der vierte ROM-Bereich sind
 erst geprüfte Kandidaten; die Einbindung in
 AtlasOS, der öffentliche Aufruf und der echte
 Datenträger werden separat abgenommen.
+
+<h4 id="atlasdos-rom-ruecksprung" style="break-before:page">AtlasDOS: Aufruf zwischen ROM-Bänken</h4>
+
+Die CPU besitzt einen 15-Bit-Programmzähler. Der
+Instruktionsspeicher ist in einen gemeinsamen Bereich und
+vier umschaltbare Seiten gegliedert. Eine Routine auf Seite 3
+kann nicht einfach mit einer beliebigen Rücksprungadresse
+auf eine andere Seite zurückkehren: Dieselbe logische Adresse
+kann dort eine ganz andere Instruktion enthalten.
+
+DOS1d1 hängt sechs feste Prüfpunkte in den tatsächlichen
+Verzeichnisparser der bisherigen Software ein. Nur ein
+Prüfstand mit gültiger Test-Lebenszeit darf den privaten
+Metadatensatz in Bank 218 aufbauen. Der alte Parser behält
+seine Prüfungen und öffentlichen Statuscodes.
+
+```mermaid
+flowchart LR
+ A["Parser"] --> B["Aufruftor"]
+ B --> C["Seite 3"]
+ C --> D["Rücktor"]
+```
+
+Der gemeinsame Code liest die vorher ausgewählte ROM-Seite,
+prüft ihren Wertebereich, speichert D und einen festen
+Ereigniscode. Das Tor stellt beim Rückweg die alte Seite
+wieder her und vergleicht den rückgelesenen Wert. Erst dann
+springt es an die fest zugeordnete Fortsetzungsadresse.
+Ein fehlerhafter Rückweg stoppt die Verarbeitung. Der
+Timer-Interrupt liegt ebenfalls im gemeinsamen ROM, verändert
+keinen der beiden Bankselektoren und bewahrt A, D und PC.
+
+| Privater Status | Bedeutung |
+|---|---|
+| 0 | Kein verfügbarer Metadatenspeicher |
+| 1 | Einträge werden aufgebaut und rückgelesen |
+| 2 | Der letzte Verzeichniseintrag und die Prüfsumme sind bestätigt |
+
+Das Öffnen eines neuen Headers, eine gewöhnliche Dateisuche
+oder ein Parserfehler verwirft den privaten Status wieder.
+Beim Kaltstart bleiben die Test-Lebenszeit und der Cache
+deaktiviert. Das normale Dateisystem funktioniert unverändert.
+
+**Abnahme.** 11 Prüfvarianten im tatsächlichen CPU-RTL mit
+Instruktionsspeicher und Bankadapter ergaben 2.616.779 Prüfungen
+und 11 ausgeführte Timer-Interrupts. Der gemeinsame ROM-Bereich
+belegt 23.908 von 24.576 Wörtern. Die vierte Seite benötigt
+549 von 8.192 Wörtern. Anwendungsaufrufe und die physische
+Datenträgerintegration folgen separat; es handelt sich noch
+nicht um ein freigegebenes Boot-ROM.

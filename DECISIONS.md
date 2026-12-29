@@ -1135,3 +1135,12 @@ canonical parser remains source of validation. CRC is not
 authentication; trusted immutable-media lease and exclusive
 CPU/DMA/HPS ownership remain separate requirements. Reviewed
 RAM/overlay placement is candidate only, no ABI freeze here.
+
+DOS1d1 uses fixed common parser-hook continuations rather than a
+caller-provided return address. Legacy lookup revokes the private
+snapshot instead of silently reusing or restaging after refreshing
+its name cache. On absent/changed fixture lease, private stage is
+unavailable while ordinary parser checks/states remain authoritative.
+Cold bootstrap never provisions a fixture lease. Only exact checked
+return-site PC is added to the test runtime selector guard; original
+scratch and IRQ write restrictions stay unchanged.

@@ -1,0 +1,224 @@
+// DOS1d1: actual CPU, four-page instruction store, data bank bridge/window.
+// Trusted test harness places parser entry PC and supplies sector HAL data.
+// No live storage, public SYS service or physical FPGA qualification.
+`timescale 1ns/1ps
+module tb_atlas_dos_snapshot_integration;
+    logic clk=0,rst=1,cpu_rst=1,host_hold=1;
+    logic [4:0] cmd=0;
+    logic [2:0] pages_to_load=4;
+    logic [15:0] load_addr=0,load_data=0;
+    wire ready,blocked,load_fault,sel_fault,irq_fault,pending_verify;
+    wire [15:0] written,verified,selector,inst,addr,alu,bank_data;
+    wire [2:0] published;
+    wire [1:0] selected;
+    wire [14:0] pc;
+    wire hold,owned,fault,valid,ri,wi,retire,legacy_we;
+    wire qv,qr,qw,sv,sr,se,mv,mr,mw,rv,rr,re;
+    wire [15:0] qa,qd,sd,md;
+    wire [25:0] ma;
+    reg [15:0] expected[0:57343],localram[0:16383],external[0:4095],expected_bank[0:4095];
+    reg [15:0] media[0:4095],h[0:4],query[0:8],meta[0:4];
+    reg [1023:0] romfile,fixture;
+    reg pending=0,saved_write,rv_q=0;
+    reg [15:0] rd_q=0,saved_data;
+    reg [25:0] saved_addr;
+    integer delay_count=0,clocks=0,reads=0,writes=0,retired=0,checks=0,irq_count=0,irq_returns=0;
+    integer irq_goal=0,irq_start=0,irq_phase=0;
+    integer f,n,i,j,c,sel,mode,sectors,count,steps,scans=0,prewrites,prereads,expect_status,expect_stage;
+    integer dir_begin,dir_wait,lookup_begin,header_begin,console_pc,fail_pc,fatal_pc,trap_pc,timer_pc,cold_done,entry_pc;
+    integer bad_write=-1,flip_read=-1,missing_page=0;
+    localparam STATE=3521,COUNT=3522,BUSY=3526,LEASE=3250;
+    wire [15:0] local_data=addr<16384?localram[addr]:(addr==16'h64a0 ? selector:16'd0);
+    wire irq_forward,irq_accept,irq_return_commit,irq_context;
+    wire irq_req=!cpu_rst&&!blocked&&irq_count<irq_goal&&!irq_context&&
+        localram[BUSY]==1&&((irq_phase==0&&pc<15'h6000&&selected!=3)||(irq_phase==1&&pc>=15'h6000&&selected==3));
+    wire irq_return=legacy_we&&addr==16'd25717&&alu==1;
+    atlas_instruction_overlay store(.clk(clk),.rst(rst),.cpu_reset(cpu_rst),
+        .hack_plus(1'b1),.host_hold(host_hold),.load_cmd(cmd),.load_pages(pages_to_load),
+        .load_addr(load_addr),.load_data(load_data),.image_ready(ready),.cpu_blocked(blocked),
+        .load_active(),.verify_pending(pending_verify),.loader_fault(load_fault),
+        .written_words(written),.verified_words(verified),.verified_read_data(),.published_pages(published),
+        .pc(pc),.instruction(inst),.selector_write(legacy_we&&addr==16'h64a0),.selector_wdata(alu),
+        .selector_rdata(selector),.selected_page(selected),.selector_fault(sel_fault),
+        .irq_context_valid(irq_context),.irq_request(irq_req),.irq_vector(timer_pc[14:0]),.irq_forward(irq_forward),.irq_fault(irq_fault));
+    hack_cpu #(.SYNC_ROM(1),.STALLABLE(1),.IRQ_EXT(1)) cpu(
+        .clk(clk),.rst(blocked|cpu_rst),.hold(hold),.instruction(inst),.mem_in(owned?bank_data:local_data),
+        .mem_out(alu),.mem_addr(addr),.mem_write(legacy_we),.instruction_valid(valid),
+        .mem_read_intent(ri),.mem_write_intent(wi),.retire(retire),.pc(pc),
+        .irq_mode(1'b1),.irq_valid(irq_forward),.irq_vector(timer_pc[14:0]),.irq_accept(irq_accept),
+        .irq_return_request(irq_return),.irq_return_commit(irq_return_commit),.irq_context_valid(irq_context));
+    atlas_cpu_bank bridge(.clk(clk),.rst(rst),.cpu_rst(cpu_rst),.hack_plus(1'b1),
+        .instruction_valid(valid),.mem_read_intent(ri),.mem_write_intent(wi),.mem_addr(addr),.mem_out(alu),
+        .hold(hold),.bank_owned(owned),.bank_mem_in(bank_data),.fault(fault),
+        .req_valid(qv),.req_ready(qr),.req_addr(qa),.req_write(qw),.req_wdata(qd),
+        .rsp_valid(sv),.rsp_ready(sr),.rsp_rdata(sd),.rsp_error(se));
+    atlas_bank_window window(.clk(clk),.rst(rst),.hack_plus(1'b1),
+        .cpu_req_valid(qv),.cpu_req_ready(qr),.cpu_req_addr(qa),.cpu_req_write(qw),.cpu_req_wdata(qd),
+        .cpu_rsp_valid(sv),.cpu_rsp_ready(sr),.cpu_rsp_rdata(sd),.cpu_rsp_error(se),
+        .mem_req_valid(mv),.mem_req_ready(mr),.mem_req_addr(ma),.mem_req_write(mw),.mem_req_wdata(md),
+        .mem_rsp_valid(rv),.mem_rsp_ready(rr),.mem_rsp_rdata(rd_q),.mem_rsp_error(re));
+    assign mr=!pending&&!rv_q&&clocks%3!=0;
+    assign rv=rv_q;assign re=1'b0;
+    task ck(input logic ok,input string msg);
+        begin checks=checks+1;if(ok!==1'b1)$fatal(1,"%s case=%0d mode=%0d pc=%h sel=%d bank=%h",msg,i,mode,pc,selected,{window.write_protect,window.bank_index});end
+    endtask
+    task pulse;begin #1;clk=1;#1;clk=0;#1;end endtask
+    task command(input [4:0] command_code,input [15:0] a,d);
+        begin cmd=command_code;load_addr=a;load_data=d;pulse;end
+    endtask
+    task load(input integer np);
+        integer total;
+        begin
+            host_hold=1;cpu_rst=1;pages_to_load=np;total=24576+8192*np;
+            command(1,0,0);
+            for(integer k=0;k<total;k=k+1)begin command(2,k,expected[k]);ck(written==k+1&&!ready,"write");end
+            for(integer k=0;k<total;k=k+1)begin command(4,k,expected[k]);ck(pending_verify,"verify latency");
+                command(0,0,0);ck(verified==k+1&&!pending_verify&&!ready,"verify");end
+            command(8,0,0);ck(ready&&blocked&&published==np&&!load_fault,"publish");
+            cmd=0;host_hold=0;cpu_rst=0;
+        end
+    endtask
+    task start(input integer entry,input [15:0] dval);
+        begin
+            // Explicit test-only processor-state placement. The entire
+            // immutable instruction image, fetch and subsequent execution
+            // remain actual RTL; no parser code or return PCs are patched.
+            ck(!hold&&!pending&&!rv_q&&!irq_context,"fixture entry boundary");
+            cpu.reg_pc=entry;cpu.reg_d=dval;cpu.reg_a=0;cpu.execute_phase=0;
+        end
+    endtask
+    task run(input integer target);
+        begin
+            steps=0;
+            while(pc!==target&&pc!==fail_pc&&pc!==trap_pc&&!fault&&steps<5000000)begin pulse;steps=steps+1;end
+            ck(steps<5000000&&!fault,"bounded parser / gate");
+            if(missing_page)ck(pc==fail_pc&&sel_fault,"missing fourth page traps");
+            else ck(pc==target&&!sel_fault&&!irq_fault&&!load_fault,"expected parser yield");
+        end
+    endtask
+    always @(posedge clk)begin
+        clocks<=clocks+1;
+        if(rst)begin pending<=0;rv_q<=0;end
+        else begin
+            if(mv&&mr)begin
+                ck(ma[25:12]==218&&localram[STATE]==1,"exclusive staged bank");
+                ck((mw&&!window.write_protect)||(!mw&&window.write_protect),"protected readback");
+                ck(localram[245]>0&&ma[11:4]==localram[245]-1,"exact record index");
+                if(!mw&&ma[11:0]==flip_read)begin flip_read=-1;localram[LEASE+3]<=localram[LEASE+3]^16'd1;end
+                pending<=1;saved_addr<=ma;saved_write<=mw;saved_data<=md;delay_count<=2+clocks%3;
+                if(mw)writes<=writes+1;else reads<=reads+1;
+            end
+            if(pending)begin
+                if(delay_count>0)delay_count<=delay_count-1;
+                else begin pending<=0;rv_q<=1;rd_q<=external[saved_addr[11:0]];
+                    if(saved_write)external[saved_addr[11:0]]<=saved_data^(saved_addr[11:0]==bad_write?16'd1:16'd0);end
+            end
+            if(rv&&rr)rv_q<=0;
+        end
+        if(!rst&&!cpu_rst&&!blocked)begin
+            if(retire)begin
+                retired<=retired+1;
+                ck(inst===expected[pc+(pc>=15'h6000 ? 8192*selected:0)],"exact linked instruction");
+                if(pc>=15'h6000)ck(selected==3&&localram[BUSY]==1,"fourth page bound to gate");
+                if(legacy_we&&addr==16'h64a0)ck(pc<15'h6000&&!irq_context,"selector only common foreground");
+            end
+            if(hold)ck(!retire&&!legacy_we,"no retirement during bank hold");
+            if(irq_accept)begin irq_count<=irq_count+1;irq_phase<=1-irq_phase;end
+            if(irq_return_commit)irq_returns<=irq_returns+1;
+            if(legacy_we&&!owned)begin
+                if(addr<16384)begin
+                    if(addr==STATE&&alu==2)ck(localram[COUNT]==localram[245]&&localram[245]==localram[47],"status last after all entries");
+                    if(addr>=LEASE&&addr<LEASE+5&&pc>=15'h6000)$fatal(1,"capture overwrote trusted lease");
+                    localram[addr]<=alu;
+                end else ck(addr==16'h64a0||addr==16'd25635||addr==16'd25715||addr==16'd25717,"unexpected MMIO write");
+            end
+        end
+    end
+    task setup(input integer p);
+        begin
+            cpu_rst=1;pulse;cpu_rst=0;
+            // Host fixture preloads initial CPU bank state. All subsequent
+            // switching is performed by real instructions and actual MMIO.
+            store.bank=p;window.bank_index=14'h567;window.write_protect=1;
+            for(integer k=0;k<16384;k=k+1)localram[k]=0;
+            for(integer k=0;k<4096;k=k+1)external[k]=16'hdead;
+            localram[LEASE]=16'h1234;localram[LEASE+1]=16'h5678;localram[LEASE+2]=16'h9abc;localram[LEASE+3]=16'hdef0;localram[LEASE+4]=1;
+            for(integer k=0;k<5;k=k+1)localram[45+k]=h[k];
+            localram[44]=2;localram[20]=2;localram[31]=2;
+        end
+    endtask
+    task drive_scan(input integer entry,input integer exp_status,exp_state,input bit change_lease);
+        integer nr;
+        begin
+            nr=0;start(entry,0);run(console_pc);
+            while(localram[44]==7)begin
+                ck(selected==sel&&window.bank_index==14'h567&&window.write_protect&&localram[BUSY]==0,"selectors restored at yield");
+                ck(localram[STATE]!=2&&localram[27]==1&&localram[28]==nr+1&&localram[29]==0&&localram[30]==0,"stage unpublished, exact sector");
+                nr=nr+1;ck(nr<=sectors,"bounded directory sector");
+                localram[27]=0;localram[31]=2;
+                for(integer k=0;k<256;k=k+1)localram[3840+k]=media[(nr-1)*256+k];
+                if(nr==1&&change_lease)localram[LEASE+3]^=1;
+                start(dir_wait,0);run(console_pc);
+            end
+            scans+=nr;
+            ck(selected==sel&&window.bank_index==14'h567&&window.write_protect&&localram[BUSY]==0,"selectors restored at return");
+            ck(localram[44]==exp_status&&localram[STATE]==exp_state,"ordinary parser status + private state");
+            if(exp_state==2)begin
+                ck(localram[COUNT]==count,"complete stage count");
+                for(integer k=0;k<count*16;k=k+1)ck(external[k]==expected_bank[k],"exact independent CRC/metadata record");
+            end else ck(localram[COUNT]==0,"revocation clears count");
+        end
+    endtask
+    initial begin
+        if(!$value$plusargs("rom=%s",romfile)||!$value$plusargs("fixture=%s",fixture)||
+           !$value$plusargs("dir=%d",dir_begin)||!$value$plusargs("wait=%d",dir_wait)||
+           !$value$plusargs("lookup=%d",lookup_begin)||!$value$plusargs("header=%d",header_begin)||
+           !$value$plusargs("console=%d",console_pc)||!$value$plusargs("fail=%d",fail_pc)||
+           !$value$plusargs("fatal=%d",fatal_pc)||!$value$plusargs("trap=%d",trap_pc)||
+           !$value$plusargs("timer=%d",timer_pc)||!$value$plusargs("cold_done=%d",cold_done))$fatal(1,"fixture args");
+        $readmemh(romfile,expected);pulse;rst=0;load(4);
+        f=$fopen(fixture,"r");if(!f||$fscanf(f,"%d",n)!=1)$fatal(1,"cases");
+        for(i=0;i<n;i=i+1)begin
+            if($fscanf(f,"%d %d %d %d",sel,mode,sectors,count)!=4)$fatal(1,"case");
+            for(j=0;j<5;j=j+1)if($fscanf(f,"%h",h[j])!=1)$fatal(1,"header");
+            for(j=0;j<sectors*256;j=j+1)if($fscanf(f,"%h",media[j])!=1)$fatal(1,"disk");
+            for(j=0;j<count*16;j=j+1)if($fscanf(f,"%h",expected_bank[j])!=1)$fatal(1,"bank oracle");
+            for(j=0;j<9;j=j+1)if($fscanf(f,"%h",query[j])!=1)$fatal(1,"query");
+            for(j=0;j<5;j=j+1)if($fscanf(f,"%h",meta[j])!=1)$fatal(1,"metadata");
+            setup(sel);prewrites=writes;prereads=reads;bad_write=-1;flip_read=-1;
+            irq_phase=(sel==3)?1:0;irq_goal=irq_count+1;irq_start=irq_count;
+            expect_status=8;expect_stage=(mode==0)?2:0;
+            if(mode==1)localram[49]^=1;
+            if(mode==1)expect_status=4;
+            if(mode==2)localram[LEASE+4]=0;
+            if(mode==4)bad_write=8;
+            if(mode==5)flip_read=5;
+            drive_scan(dir_begin,expect_status,expect_stage,mode==3);
+            ck(irq_count==irq_start+1&&irq_returns==irq_count&&localram[21]==1,"actual common IRQ completed");
+            if(mode==0)begin
+                ck(writes-prewrites==16*count&&reads-prereads==16*count,"all records written/read exactly once");
+                if(count!=0)begin
+                    for(j=0;j<9;j=j+1)localram[93+j]=query[j];
+                    prewrites=writes;drive_scan(lookup_begin,9,0,0);
+                    for(j=0;j<5;j=j+1)ck(localram[110+j]==meta[j],"legacy file lookup exact metadata");
+                    ck(writes==prewrites,"lookup never stages candidate");
+                end
+                for(j=0;j<5;j=j+1)localram[45+j]=h[j];
+                localram[44]=2;drive_scan(dir_begin,8,2,0);
+                localram[43]=1;start(header_begin,1);run(console_pc);
+                ck(localram[STATE]==0&&localram[COUNT]==0&&localram[44]==1,"header invalidates before read");
+            end
+            if(mode==2||mode==3)ck(writes==prewrites,"no bank writes with absent/stale lease");
+            if(mode==4||mode==5)ck(writes-prewrites==16,"readback/revocation suppresses subsequent stage");
+        end
+        // Cold bootstrap disarms, even if all private words were stale.
+        setup(0);localram[STATE]=2;localram[COUNT]=3;localram[BUSY]=1;localram[3277]=1;
+        start(0,0);run(cold_done);
+        ck(localram[STATE]==0&&localram[COUNT]==0&&localram[BUSY]==0&&localram[LEASE+4]==0&&localram[3277]==0,"cold boot disarms and clears gates");
+        // Missing fourth page: actual checked far gate, not a software mock.
+        load(3);i=n;mode=6;setup(0);missing_page=1;prewrites=writes;irq_goal=irq_count;
+        start(dir_begin,0);run(console_pc);ck(writes==prewrites,"missing page no stage writes");
+        $display("PASS DOS1d1 real CPU/overlay/adapter: %0d cases, %0d sectors, %0d retires, %0d checks, %0d writes, %0d readbacks, %0d actual IRQs, missing-page fail-stop",n,scans,retired,checks,writes,reads,irq_count);
+        $finish;
+    end
+endmodule

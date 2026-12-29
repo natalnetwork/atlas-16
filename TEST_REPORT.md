@@ -5697,3 +5697,36 @@ DOS1c protected snapshot:
 - System textbook regenerated and visually checked: 298 pages,
   128 diagrams, 333 bookmarks and 540 links; all previous 296
   page texts exactly unchanged, no Mermaid failures.
+
+DOS1d1 common parser + page3 source-only candidate:
+- Existing Runtime0.39 digest, SDK32 baseline and prior isolated
+  snapshot layouts reproduced; 13 native scenarios, 36 directory
+  sectors, 4,596,605 instructions, 4,560 writes / 4,553 readbacks;
+  empty/256 directories, four prior selector values, ordinary lookup,
+  header restart, bad directory/checksum, lost and missing lease,
+  readback fault. Three fail-stop probes, five mutations rejected.
+- Actual CPU + transactional instruction overlay loader + actual
+  delayed bank adapter/window: 11 cases / 25 sectors, 1,273,580 retires,
+  2,616,779 checks, 1,104 writes / 1,097 readbacks, 11 genuine IRQ
+  entry/returns, cold disarm, absent page fail-stop. Fixture sets
+  parser PC/initial banks only at quiescent boundaries. No new
+  physical boot/timing/DDR/SD pass.
+- SDK32/0.39 exact temporary candidate native Node runtime with no
+  supplied lease: 27 commands on 84/256 files (27,991,431 functional
+  cycles), DIR/MORE, LOOPDEMO/NUMDEMO/JACK, MODE, prior BASIC/editor
+  (25,738,005 cycles), Writer (42,373,492 cycles). Disk immutable;
+  guard observed no candidate arming writes; original name
+  cache/fonts preserved. Selector return-site guard unit test passed.
+- Prior native snapshot oracle both layouts 361 calls, prior metadata
+  364 calls and DOS1a 1,845 calls all pass. Common 23,908 words,
+  page3 549; no production reader, dispatch ABI or hardware claim.
+- Actual extracted temporary candidate Chromium headless-shell:
+  automatic mount, DIR/MORE on 84/256 files, earlier ATX2 and MODE,
+  native guest editor, Hello World and GUI counter passed; disk
+  copies immutable, no network requests or page errors. Regular
+  Chromium binary could not launch in this host (local socket
+  restriction); the headless-shell browser passed the full test.
+- Previous independent 34 lookup fixtures and 10 AtlasFS tests
+  passed. System textbook rebuilt to 299 pages / 129 diagrams;
+  previous 298 page texts exactly unchanged, new page visually
+  inspected; 334 bookmarks, 540 links, no Mermaid failures.

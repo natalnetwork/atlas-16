@@ -1500,3 +1500,14 @@ Matched STEP reads one checked record, revalidates exact name,
 CRC, size/extent and lease; status last. Scope selector restore
 and interrupted-access recovery; physical bank ownership, lease
 supplier and public full-ROM dispatch still pending.
+
+DOS1d1 connects six fixed hooks in the real common SDK32 directory
+parser to an opt-in fourth ROM page. The common gate saves D and
+prior instruction page, checks BUSY, enters the verified far gate,
+then validates fixed event and restores/readbacks exact page on
+common return. Actual common timer ISR preserves gate state. Only
+fixture lease may stage DOS1c metadata; final parser checks precede
+private READY, header/lookup/failure revoke. Legacy public status
+unchanged; no reader or public dispatcher yet. Candidate cold
+bootstrap disarms stale state and lease. See
+Spec/atlas_dos_snapshot_integration_v1.md.
