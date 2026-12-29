@@ -1056,3 +1056,12 @@ synthetic low during transport drain. A true old terminal may be
 read while session inactive; new open waits raw reply discharge
 or authorized coordinated loss, never implicit replay. Existing
 default local/physical profiles unchanged.
+
+M6n2d14e: independent TX lane reuses one-owner CDC mailbox,
+rather than allowing raw snapshot reads or overloading RX
+stage/launch. Query only observes, READ requires real exact
+word take, RELEASE/COMPLETE require actual accepting edge.
+A lost data observation is not a replay permission; status3
+and sticky source quarantine. Preserve historical accepted
+terminal operations, never fabricate PTX/TXE. Common transport
+reset is not actual NIC reset; old ticket explicit drain.

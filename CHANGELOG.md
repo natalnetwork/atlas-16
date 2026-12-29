@@ -1200,3 +1200,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Independent protected staging and launch/terminal CDC, true
   stop and fresh-peer evidence plus actual-owner drain.
 - Mock exact timing candidate for both lanes; no physical enable.
+
+### M6n2d14e — actual TX word/descriptor CDC
+- Optional protected exact query/read/release/complete mailbox.
+- Actual payload, simultaneous RX/TX, guest PTX/TXE, old
+  ownership, held reply and loss semantics verified.
+- Six ratios, 21 functional and three structural defects rejected.

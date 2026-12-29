@@ -15870,3 +15870,54 @@ Timing-Tool-Aufrufen lehnt falsche Endpunkte und Takte
 vor jeder Ausnahme ab. Die echte FPGA- und
 Ethernet-Abnahme steht aus; die 32-Bit-TX-Wortstrecke
 bleibt zunächst im NIC-Taktbereich.
+
+#### Vom tatsächlichen TX-Wort zur Host-Rückgabe
+
+`atlas_ne2000_bulk_tx_cdc.sv` bildet die dritte optionale
+Taktgrenzstrecke. Sie überträgt keinen vollständigen
+zusätzlichen Paketpuffer, sondern einzelne kontrollierte
+Aufträge und Antworten.
+
+```mermaid
+flowchart TD
+ H["Host: Anfrage und Ticket"] --> M["268-Bit-Auftragsbündel"]
+ M --> W["Lokaler Wortpacker: tatsächliches Wort"]
+ W --> C["Wort nehmen, freigeben, abschließen"]
+ C --> R["386-Bit-Rückgabe mit Auftrags-Echo"]
+ R --> H
+```
+
+| Op | Bedeutung |
+|---:|---|
+| 0 | Nächstes Wort lesen: Ticket und Index prüfen |
+| 1 | Tatsächlichen Snapshot freigeben |
+| 2 | Tatsächlichen TX-Auftrag abschließen |
+| 3 | Nur Descriptor und Bereitschaft abfragen |
+
+Ein erfolgreich gelesenes Wort enthält bis zu vier
+Little-Endian-Bytes. Bei 61 Bytes gibt es 16 Wörter; das
+letzte enthält genau ein gültiges Byte (Maske 0001).
+Der Packer prüft das gehaltene Ticket und den Index,
+die Taktgrenzstrecke kontrolliert zusätzlich die
+erwartete Restmaske und das Ende-Signal.
+
+Status 0 ist eine tatsächlich beobachtete Antwort, Status 1
+eine lokale Ablehnung, Status 2 keine Annahme. Status 3
+bedeutet, dass bereits angenommene Arbeit nicht mehr
+sicher beobachtet werden kann; eine neue Anfrage darf
+sie nicht als automatische Wiederholung ausführen.
+Vor dem Mailbox-Start verlorene Leseautorität führt zur
+Maskierung des Datenworts. Ein real angenommener
+Freigabe- oder Abschlussauftrag bleibt historisch wahr,
+auch wenn die Autorisierung danach erlischt. Ein
+Transportreset darf den eigentlichen NIC-Besitzer nicht
+löschen.
+
+Sechs Taktverhältnisse ergaben 766.608 Prüfungen,
+24 vollständige SRAM-Vergleiche und 11.628 geprüfte
+Nutzdatenbytes. Der simulierte tatsächliche RX-Schreiber
+verzögerte den TX-Abschluss um 316–324 NIC-Takte.
+Die generische Synthese ergab 2.003 Flipflop-Bits ohne
+zusätzlichen RAM. Die gemeinsame Lebenszyklusprüfung
+aller drei Mailboxen sowie die reale FPGA- und
+ETH0-Abnahme bleiben noch offen.

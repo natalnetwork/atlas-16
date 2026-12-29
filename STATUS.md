@@ -2970,3 +2970,14 @@ proof independently required. Transport reset never resets NIC.
 1,353 exact bundled bits, 14 control chains, 12 reset-release
 names; existing RAM shapes unchanged. Candidate Tcl mock only.
 TX word CDC and production HPS/ETH0/FPGA qualification remain open.
+
+M6n2d14e isolated protected TX word/descriptor CDC bound to the
+actual duplex NIC: six clock ratios, 766,608 assertions, 24 full
+SRAM comparisons, 2,916 delivered words / 11,628 verified bytes.
+Real RELEASE/COMPLETE, successful and failed guest TX status,
+actual concurrent RX writer, old owner retention and explicit
+admin drain, old reader/source and pre/post-take revoke checks.
+Two corrupt metadata/echo runs, 21 functional +3 structural
+defects rejected; generic 2,003 FF, exact 268/386 bundled bits.
+No extra RAM, latch or combinational SCC. Optional isolated
+lane only, common three-lane lifecycle and physical fit open.

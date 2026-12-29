@@ -1393,3 +1393,17 @@ gate fresh local session, with true raw peer evidence tracked
 before extra local control-drain gate. Shared local authority,
 separate request and reader identities. Common transport reset
 fences actual core, not actual reset. TX word service remains local.
+
+M6n2d14e atlas_ne2000_bulk_tx_cdc: independent one-owner
+268-bit request, 386-bit echoed response. Opcodes 0 read next
+word /1 release /2 complete /3 side-effect-free descriptor query.
+Local lifetime/lease/session and independent reader, actual
+owner/ticket/index/final byte mask checked before take. Status
+0 coherent observation or actual accepted edge; 1 local reject;
+2 no acceptance; 3 accepted/read observation lost. Data not
+yet launched is masked if authority or actual read owner lost.
+Actual accepted release/completion stays historical even on
+later revoke. Echo fault sticky, malformed word not taken,
+source quarantine on loss; reset is transport only. Bound to
+unchanged actual duplex NIC in test; common remote lifecycle
+and physical addressing are not supplied by this module.

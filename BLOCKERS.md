@@ -1122,3 +1122,8 @@ M6n2d14d optional actual remote RX composition digitally verified,
 dual-lane drain/peer proof and mock timing candidate. TX word
 CDC, trusted production local authority and physical HPS address,
 TimeQuest routing/timing/FPGA fit and real ETH0 remain open.
+
+M6n2d14e standalone TX CDC verified with real local NIC.
+Three-lane shared lifecycle, actual peer/authority provisioning
+and vendor TimeQuest/Quartus fit together with physical
+HPS/ETH0 acceptance remain open. No live network enabled.

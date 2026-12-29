@@ -5463,3 +5463,12 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   gate default change: 1,040,733 checks /36 SRAM scans, both corrupt
   metadata fixtures 49,272/49,878 checks and generic 1,659 FF bits
   exact shape PASS; default control-drain behavior remains unchanged.
+
+### M6n2d14e — actual protected TX word CDC (offline)
+- `python3 Tools/test_ne2000_bulk_tx_cdc.py --iverilog-root <root> --yosys <yosys> --mutations`: PASS, 766,608 assertions in six independent half-clock ratios 5/7,7/5,3/19,17/3,5/5,11/13; 24 full 16 KiB SRAM comparisons, 2,916 delivered words, 11,628 delivered bytes, 48 real releases, 42 completions; actual 60/61/63/1514-byte frames, exact little-endian residue masks and immutable contents.
+- Actual RX writer backpressured completion 316–324 destination clocks. Real failure gives TXE, true success PTX, simultaneous PRX/PTX W1C remains independent. No transmitted wire claim.
+- Wrong independent source, reader and destination high tags; no-accept vs actual take lost; revoke after take but before launch masks payload; historical accepted release/complete is retained across intervening destination revoke. Old source quarantine, stopped host retains terminal, transport reset does not retire actual ticket; true local cancel required.
+- Malformed actual word index 49,345 checks, corrupted echo 49,370 checks, one full SRAM comparison each; no unverified word take/terminal. All 21 intentional functional defects rejected.
+- Generic synthesis: 2,003 FF bits; all 268/386 launch/capture bits direct and exact, four independent control and four reset-release chains, no other raw foreign domain dependencies, no RAM/latches/SCC. All three raw-crossing structural faults rejected. Not vendor timing evidence.
+- Prior actual local packer regression PASS 109,060 checks/3 scans/1,938 bytes, actual malformed byte binding 49,453 checks/1 scan; 18 functional +1 structural mutant rejected, exact unchanged memory profile. Prior generic CDC mailbox regression PASS 40,770 checks /1,554 complete transactions, 12 functional +3 structural defects rejected.
+- Book structure PASS 362 anchors, 441 local links, 152 diagrams; rendered 341 pages, all prior 339 page texts normalized identical. Inspected last two pages visually; existing renderer's pre-existing TeX fallback warning unrelated to this addition, render metadata errors empty.

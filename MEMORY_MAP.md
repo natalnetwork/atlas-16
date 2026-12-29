@@ -859,3 +859,13 @@ M6n2d14d dual protected RX CDC stage/operation ports share local
 authority; no physical HPS or guest address assigned. 315/302,
 193 stop-grant and 267/276 bundled fields; actual registers/ring
 unchanged. TX word path still local.
+
+M6n2d14e optional TX CDC sideband: request [267:76] exact
+192-bit authority, [75:12] ticket, [11:10] op, [9:1] word
+index, [0] completion OK. Reply [385:118] request echo,
+[117:116] status, [115] descriptor valid, [114] word fault,
+[113] release ready, [112] complete ready, [111:48]
+descriptor ticket, [47:37] length, [36:5] little-endian word,
+[4:1] byte enable, [0] last. Data fields are zero for
+non-success status. These are local bundled signals, not
+guest or physical HPS addresses; existing guest map unchanged.

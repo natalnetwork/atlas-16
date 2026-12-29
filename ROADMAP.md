@@ -1382,3 +1382,10 @@ descriptor/held word and terminal operations across clocks while
 retaining actual ticket and explicit completion. Integrate with
 same real session and independently proved TX transport drain,
 then trusted authority provisioning/vendor/physical acceptance.
+
+M6n2d14e isolated actual TX word CDC verified. Next M6n2d14f:
+bind it as a third independent lane to actual dual RX remote
+frontend and prove all three transport stops/drains plus actual
+owners and genuinely fresh peer evidence before new session.
+Extend candidate endpoint inventory; production local authority,
+physical HPS MMIO/ETH0 and vendor fit still separate.
