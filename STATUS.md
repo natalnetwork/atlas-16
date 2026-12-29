@@ -2600,3 +2600,18 @@ ATB1 enhanced direct test: 4327928 checks, 131081 typed replies,
 1312959 relative reads and 2097349 writes, two complete one-page
 images; loss during pending request and coincident with matching RUN
 ACK fails closed. No absolute address or hardware binding.
+
+SDK0.14 native string operations: ASC and LEFT$/RIGHT$/MID$ exact
+immutable slices, ordinary numeric arguments, decoded quote-pair
+boundaries, per-program atomic errors. 273 functional programs/
+4477386 actual Hack steps; 543 exact synchronous CPU/overlay RTL
+programs/9558382 retirements. Actual Chromium console and direct
+TEXT+GUI editor, highlighting, errors, old editor/cancel and desktop
+history/Writer fonts/PDF regression pass. Common 21755 words, active
+pages 5589/5322/2886, 10779 words free across pages. Exact SDK13
+image/disk reproduced unchanged. New PC-only SDK, no physical release.
+SDK0.14 actual logical native TEXT full-top ATO1 guest also passes:
+35932799 checks, 11173529 retires, 107 bank selections, 399 timer
+IRQs, 39 read-only sectors, 381549 protected DDR reads/10269 writes.
+SLICE.BAS result 65, SLERR.BAS error10/line3, verified native outputs
+and prior font/BASIC/monitor; trusted lease revoked. No physical test.

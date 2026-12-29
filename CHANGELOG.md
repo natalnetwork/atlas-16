@@ -1007,3 +1007,9 @@ M10-ROMBANK6: relative ATB1 register staging, atomic submit, explicit
 identity-matched response ACK, and real Python client through native
 logical RTL. No absolute HPS addresses, physical access or default
 board profile change.
+
+SDK0.14 PC-only: native LEFT$/RIGHT$/MID$ bounded decoded-character
+slices, numeric ASC; ordinary numeric arguments, quote-safe immutable
+descriptors, explicit range/empty errors, examples SLICE.BAS/SLERR.BAS;
+native syntax profile updates and direct BASIC tests. Exact SDK13
+previous image/disk unchanged, no physical board programming.

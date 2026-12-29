@@ -13426,3 +13426,147 @@ das garantierte Verhalten bei Reset und die physische
 Quartus-Fit-/Timingprüfung sind getrennte Arbeitsschritte.
 Der bisherige flache Atlas16-Hardwarestand bleibt
 unverändert.
+
+### SDK 0.14: Zeichenketten zerlegen, ohne Speicher zu kopieren
+
+Eine wichtige Eigenschaft der frühen Computer mit kleinem
+Arbeitsspeicher war der sparsame Umgang mit Zeichenketten.
+Im nativen Atlas BASIC sind die bereits geprüften
+Zeichenkettenliterale Bestandteil des unveränderlichen
+Quelltexts. SDK 0.14 erweitert das bisherige Modell
+um vier Funktionen: LEFT$, RIGHT$, MID$ und ASC.
+Das sind native Interpreterfunktionen, keine Auswertung
+des BASIC-Programms durch JavaScript auf dem Host.
+
+```basic
+A$="Atlas16"
+B$=LEFT$(A$,5)
+PRINT B$
+PRINT RIGHT$(A$,2)
+PRINT MID$(A$,2,3)
+PRINT ASC(B$)
+PRINT LEN(B$)
+EXIT 65
+```
+
+Der Gast gibt Atlas, 16, tla, 65 und 5 aus.
+Die Zahl 65 ist die ASCII-Darstellung von A. Die
+Arrayindizes bleiben nullbasiert; die Zeichenposition
+im MID$-Aufruf zählt dagegen ab 1.
+Die Anzahl darf null sein. Ein Ausschnitt außerhalb
+der Zeichenkette oder ASC einer leeren Zeichenkette
+meldet Fehler 10. Das native Ausgabeprotokoll
+veröffentlicht bei einem Programmfehler weiterhin keine
+vorher gepufferten Teilergebnisse.
+
+#### Warum der Zeichenindex nicht gleich der Rohadresse ist
+
+In einem BASIC-Literal können zwei aufeinanderfolgende
+Anführungszeichen ein tatsächliches Anführungszeichen
+darstellen. Das Literal `"a""b""c"` besteht im
+Quelltextinhalt aus sieben Rohzeichen, stellt jedoch
+fünf Zeichen dar. Die Zeichenpositionen 2 bis 4
+entsprechen dem Rohbereich `""b""` und dem
+dargestellten Text `"b"`. Ein einfaches Addieren
+des gewünschten Index zur Speicheradresse wäre falsch:
+es könnte genau zwischen die beiden Rohzeichen eines
+Anführungspaars zeigen.
+
+```mermaid
+flowchart TD
+    RAW["Rohtext: a | doppelte Anführung | b | doppelte Anführung | c"]
+    RAW --> DECODE["Dekodierte Zeichenpositionen: 1 2 3 4 5"]
+    DECODE --> SELECT["MID$ ab 2, Länge 3"]
+    SELECT --> SPAN["Zeiger auf Rohbereich + Roh- und Zeichenlänge"]
+    SPAN --> OUTPUT["Ausgabe: Anführung b Anführung"]
+```
+
+Der Interpreter hält weiterhin je Stringvariable drei
+16-Bit-Wörter: Quelladresse, Rohzeichenanzahl plus eins
+und dargestellte Zeichenanzahl. Er speichert jetzt auch
+einen Ausschnitt als solchen Deskriptor. Der Zeiger
+verweist immer in den bereits validierten und unveränderten
+Quelltext (RAM 256 bis 2303). Die Tabelle der
+Stringvariablen befindet sich im exklusiven BASIC-Arbeitsbereich
+5728 bis 5805; neue Parser-Scratch-Wörter 5812 bis
+5829 sind dort ebenfalls reserviert.
+
+Damit ist sowohl `B$=A$` als auch `B$=MID$(A$,2,3)`
+eine Zuweisung eines unveränderlichen Wertes. Eine
+spätere Zuweisung an A$ verändert weder B$ noch die
+bereits gepufferten PRINT-Ergebnisse. Es entsteht kein
+zusätzlicher dynamischer String-Heap.
+
+Das Modul `Tools/atlas_basic_slices.py` erweitert den
+nativen Zeilen- und Ausdrucksparser. Es markiert zunächst
+die oberste Komma- beziehungsweise Klammergrenze eines
+numerischen Arguments. Darin können auch gewöhnliche
+Ausdrücke, Arrayindizes, LEN und ASC vorkommen.
+Der bestehende Ausdrucksparser erhält temporär diesen
+geprüften Bereich; nach dem Rücksprung werden Länge
+und Rücksprungpfad wiederhergestellt. Erst nach
+Prüfung sämtlicher Argumente und des Quelldeskriptors
+wandert ein Zeiger über die tatsächlichen
+Rohzeichen. Doppelte Anführungszeichen werden als
+ein Zeichen weitergezählt. So kann der neue
+Deskriptor keine Hälfte eines Anführungspaars enthalten.
+
+Der PC-Editor lädt die sprachspezifische
+Worttabelle aus der Setup-Datei. Im SDK14-Profil
+kommen die vier eingebauten Wortstämme ASC, LEFT,
+RIGHT und MID hinzu; das Dollarzeichen bleibt ein
+Syntaxzeichen. Das ist dasselbe native
+Syntaxhighlighting, das der TEXT- und GUI-Editor
+bereits für die verschiedenen Sprachen nutzt.
+Der native Quelltextinterpreter besitzt noch keine
+interaktive INPUT-Anweisung oder dynamische
+Stringverkettung. Die App-Syntax und Widget-API
+des BASIC-PC-Compilers bleiben ein eigener
+dokumentierter Sprachweg.
+
+#### Prüflabor mit tatsächlichen Maschineninstruktionen
+
+Die neuen Testprogramme wurden zuerst gegen die
+unveränderte SDK0.13-Ausführung geprüft. Der erste
+LEFT$-Aufruf führte wie erwartet zu Syntaxfehler 2.
+Nach der Erweiterung bestanden 273 echte
+Hack-Programme mit 4.477.386 Instruktionsschritten.
+Der unabhängige Python-Referenztest ermittelt die
+Rohzeichenpositionen der erwarteten Ausschnitte,
+einschließlich zufälliger Texte mit doppelten
+Anführungszeichen und leerer Ausschnitte.
+
+Die exakt bankgeschaltete ROM bestand 543
+Testprogramme auf der tatsächlichen synchronen
+Hack+-CPU im RTL-Modell. Insgesamt wurden
+9.558.382 Instruktionen abgeschlossen.
+Die neue BASIC-Seite belegt 5.322 statt
+4.600 Wörter (+722); die gemeinsame ROM bleibt
+21.755 Wörter groß. Der neue logische
+Gesamt-Top mit SHA-geprüftem ATO1-Lader,
+nativem 720p-Textmodus, synthetischem DDR und
+schreibgeschützter Sektor-Mailbox bestand
+35.932.799 Prüfungen, darunter 11.173.529
+Instruktionsabschlüsse, 107 Bankwechsel, 399
+Timer-IRQs und 39 Sektorübertragungen.
+
+Die frühere SDK0.13-ROM und deren Datenträgerabbild
+wurden aus den Quellen noch einmal exakt
+reproduziert. SDK0.14 enthält neue eigenständige
+PC-Testdateien; in der tatsächlichen
+Chromium-Oberfläche wurden die integrierte
+Syntaxhervorhebung, die normale BASIC-Konsole,
+der Direkt-Test des Editors in TEXT und GUI
+und der Fehler ohne Ausgabe geprüft. Auch
+die vorherige Hello-World-Übung sowie Desktop,
+Writer-Schriftwahl und PDF-Export funktionierten
+weiterhin. Das vollständige BASIC-Handbuch
+liegt dem SDK als PDF bei.
+
+Die detaillierten Grenzen und Speicherbereiche
+sind in
+[Spec/atlas_basic_native_slices_v1.md](../Spec/atlas_basic_native_slices_v1.md)
+beschrieben. Der neue SDK-Stand ist ausschließlich
+eine PC-Emulatorfreigabe. Die physische
+HPS-/FPGA-Anbindung und Timingabnahme sind
+getrennte Arbeitsschritte.

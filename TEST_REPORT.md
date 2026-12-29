@@ -4395,3 +4395,39 @@ transport/GUI integration, Quartus fit and timing remain open.
   Lease loss while typed request was backpressured flushes pending
   request, and coincident loss with an otherwise exact RUN ACK
   suppresses ACK combinationally and never releases the CPU.
+
+### SDK0.14 immutable BASIC slices and ASC
+- Baseline exact native interpreter: expected syntax failure on LEFT$.
+  New native test 273 programs, 4477386 actual Hack instruction steps
+  and 4749 isolated words. Independent raw descriptor and decoded
+  character oracle, random quotes, zero/invalid bounds, nested numeric
+  expression, array reference, snapshots, failed assignment preserved,
+  full source and atomic output verified.
+- Exact partitioned SDK14 actual synchronous CPU+overlay RTL:
+  543 test programs, 19116764 clocks, 9558382 retires,
+  2064497 guarded reads/975914 writes, 7049 index words, 147456
+  staged loader checks. Exact original SDK11 and SDK13 pinned ROM/disk
+  reproduced. New three-page pin
+  708547e9267f6a5ff798426ad46ccbb410b3d5b368bb5d1dcd0f1de34d91f055.
+- Actual offline Chromium SDK14: native console SLICE.BAS result 65,
+  resident highlighting of LEFT/RIGHT/MID/ASC stems, direct editor
+  test exact transcript in TEXT and GUI, SLERR.BAS error 10 line 3
+  without partial output; source/caret and image immutable.
+  Previous Hello World direct action/cancel/disabled profiles and
+  desktop/automount/history/Writer fonts/PDF regression all pass,
+  no web/JS errors.
+- Separate exact SDK0.14 logical native TEXT top through ATO1 with
+  independently pinned actual image SHA, guarded synthetic DDR and
+  sequenced read-only sectors: 35932799 checks, 11173529 retires,
+  107 bank selections, 399 native timer IRQs, 39 sectors, 381549 DDR
+  reads/10269 writes. Native font, all earlier ARRAY/STRINGS/error cases,
+  SLICE.BAS result 65 and rendered Atlas/16/tla/65/5/"b", SLERR.BAS
+  error 10 line 3 without partial output, third-page monitor, lease
+  revocation. No actual FPGA, physical HPS or SD access.
+- Packaged SDK0.14 offline PC ZIP 139 exact byte-checked members,
+  extracted SHA256SUMS verification and actual Chromium slices/ASC
+  regression on extracted entry point passed. Archive SHA256
+  34bc2898a0b1af768312f7e722268a38626476c1920079192638033db8effa2b.
+  BASIC manual 17 pages; technical book 289 pages, 111 rendered
+  Mermaid diagrams, 320 bookmarks, 540 links; new pages visual
+  inspection and all previous body text preserved. No new SOF/RBF.

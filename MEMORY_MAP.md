@@ -700,3 +700,9 @@ with defined word indices 0..35 and reserved 36..63; see
 a hypothetical 256-byte local aperture only, not FPGA guest MMIO,
 physical LW-HPS addresses or generated Platform Designer allocation.
 Qsys and canonical addresses remain unchanged.
+
+SDK0.14 native BASIC-exclusive slice/ASC scratch 5812..5829 extends
+existing private interpreter workspace (descriptor tables unchanged).
+Numeric argument temporary extent/restored return, decoded span and
+raw cursor bounds are checked before updating immutable descriptors.
+No physical or guest-exposed register changes.

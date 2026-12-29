@@ -1192,3 +1192,10 @@ separate opt-in board profile, hardware lease/reset and CDC/ordering
 contract, then synthesize/fit/STA and request physical testing only
 after safe independent evidence. Continue native BASIC/OS software
 independent of the physical blocker.
+
+SDK0.14 native character functions and slices implemented. Continue
+cooperative native INPUT design and/or typed string comparisons while
+keeping atomic output and immutable source semantics. Next hardware
+step independent: reviewed HPS/Qsys mapping, outer lease/reset/CDC
+qualification, opt-in Quartus candidate. Physical acceptance still
+open; PC SDK14 is not a programming bitstream.

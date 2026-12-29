@@ -851,3 +851,10 @@ request staging fields and identity-paired explicit ACK, including
 RUN. Preserve existing flat board; actual bus allocation, ordering
 and CDC/lease supervisor require separate review. Host backend is
 abstract; only offline co-simulation supplied.
+
+SDK0.14: choose immutable decoded-character slices over mutable heap
+strings. LEFT$/RIGHT$/MID$ reference original validated slices; strict
+one-based MID and exact bounds, zero-length permitted, status 10 on
+out-of-range or ASC empty. Numeric expressions reused; no implicit
+clipping, nested string expression or INPUT claimed. Separate PC-only
+SDK14 profile; original SDK11/SDK13 reproduction unchanged.

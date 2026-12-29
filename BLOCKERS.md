@@ -954,3 +954,9 @@ gap, but no real HPS address or Qsys binding exists. Need separate
 trusted supervisor/reset and CDC/bus ordering qualification, a
 separate opt-in FPGA profile and actual Quartus fit/STA. Do not
 substitute relative byte offsets for live physical /dev/mem access.
+
+SDK0.14 native slices and ASC solve decoded character access, not
+dynamic concatenation, arbitrary string expression nesting, interactive
+INPUT or native APP compilation. Cooperative editor/shell input
+requires an explicit state and output semantics; no simulated host
+shortcut is claimed as native. Physical M10 board/transport still open.

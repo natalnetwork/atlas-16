@@ -1,0 +1,10 @@
+A$="Atlas16"
+B$=LEFT$(A$,5)
+PRINT B$
+PRINT RIGHT$(A$,2)
+PRINT MID$(A$,2,3)
+PRINT ASC(B$)
+PRINT LEN(B$)
+A$="a""b""c"
+PRINT MID$(A$,2,3)
+EXIT 65

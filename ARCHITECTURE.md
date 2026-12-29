@@ -1171,3 +1171,11 @@ multiword status. Lease loss clears unsubmitted and outstanding data
 and overrides even correct ACK. Relative offsets only; absolute HPS
 mapping, CDC, reset and supervisor remain unbound. Default physical
 source inventory remains unchanged.
+
+SDK0.14 native BASIC adds immutable character slices LEFT$/RIGHT$/MID$
+and numeric ASC. Reuse existing numeric parser for top-level arguments
+by bounded source-record delimiter scan, restoring length/handler,
+then scan immutable original source to actual decoded boundaries,
+keeping doubled quote pairs intact. No string arena or physical
+address change. Syntax profile only extends SDK14, SDK13 exact image
+and disk are reproducible unchanged.
