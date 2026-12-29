@@ -937,3 +937,8 @@ expressions and string arrays remain later separate work.
 SDK0.26 keeps native error codes distinct from source-compiler
 diagnostics and normal APP closure. The preview does not attempt
 to invent a line traceback from the native VM status.
+
+SDK0.27 uses strict RIGHT$/MID$ semantics with one-based MID
+position, keeping legacy LEFT$ clamp unchanged. Bare RIGHT$/MID$
+variables remain legal; new calls require an opening parenthesis.
+No implicit heap, general expression or additional native service.

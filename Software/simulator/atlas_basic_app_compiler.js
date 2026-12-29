@@ -272,6 +272,28 @@ class Line{
             this.p.patch(bad);this.p.faultMemory();this.p.patch(ok);
             this.p.dup();this.p.push(header);this.p.mload();this.p.compare("<=");const clamp=this.p.jz(),done=this.p.jump();
             this.p.patch(clamp);this.p.drop();this.p.push(header);this.p.mload();this.p.patch(done);
+        }else if((eq(this.peek(),"strname","RIGHT$")||eq(this.peek(),"strname","MID$"))&&eq(this.tokens[this.at+1],"symbol","(")){
+            const kind=this.take()[1];
+            if(append)fail(kind+" requires separate assignment");
+            this.require("symbol","(");const [header]=this.stringVariable(this.take());this.comma();
+            this.expression();
+            if(kind==="MID$"){this.comma();this.expression();}
+            this.require("symbol",")");
+            const [count,offset,length]=[56,57,58];
+            this.p.checkRange(1024,true);this.p.store(count);
+            if(kind==="MID$"){
+                this.p.push(1);this.p.sub();this.p.checkRange(1024,true);this.p.store(offset);
+            }
+            this.p.push(header);this.p.mload();this.p.store(length);
+            const ensure=()=>{const bad=this.p.jz(),ok=this.p.jump();this.p.patch(bad);this.p.faultMemory();this.p.patch(ok);};
+            if(kind==="RIGHT$"){
+                this.p.load(count);this.p.load(length);this.p.compare("<=");ensure();
+                this.p.load(length);this.p.load(count);this.p.sub();this.p.store(offset);
+            }else{
+                this.p.load(offset);this.p.load(length);this.p.compare("<=");ensure();
+                this.p.load(count);this.p.load(length);this.p.load(offset);this.p.sub();this.p.compare("<=");ensure();
+            }
+            this.p.push(header+1);this.p.load(offset);this.p.add();this.p.load(count);
         }else if(this.peek()[0]==="strname"){
             const [header]=this.stringVariable(this.take());this.p.push(header+1);this.p.push(header);this.p.mload();
         }else{

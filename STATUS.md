@@ -2773,3 +2773,11 @@ error symbols and numeric codes, not normal closure. Actual
 offline browser start/event overflow, normal close, original
 editor/disk retention, SDK24 and SDK25 APP regressions PASS.
 APPS25.IMG and guest ROM byte-identical; no new FPGA build.
+
+SDK0.27: strict RIGHT$/MID$ in PC APP compilers;
+native LINEEDIT.BAS demonstrates arrows, insert and Backspace
+with stable TEXT/GUI cursor. Exact old compiler compatibility,
+native isolated and actual Chromium pixel verification passed.
+Full native system RTL PASS 79,837,282 checks, 20,598,365
+CPU retires, 1,864 bank switches, 782 IRQs, 30 sectors; actual
+file-backed caret and both frame representations. No board access.

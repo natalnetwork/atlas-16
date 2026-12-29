@@ -14923,3 +14923,51 @@ Runtime 0.32 zeigt den Status, beispielsweise 6 (APP_MEMORY), statt
 normales Schließen zu melden. Start- und Ereignisfehler sowie normale
 Rückkehr wurden im Browser geprüft. Editor, Datenträger und Gast-ROM
 bleiben unverändert. Der Status ist kein Quellzeilen-Traceback.
+
+#### Beweglicher Cursor und Teilstrings (SDK 0.27)
+
+Ein einfacher Formulartext reicht jetzt als kleines Texteditor-Beispiel:
+LINEEDIT.BAS ist eine APP BOTH mit einer Zeichenkette, einem
+temporären Puffer und einer nullbasierten Cursorposition P.
+Die neuen APP-Operationen `RIGHT$(S$,n)` und `MID$(S$,start,n)`
+liefern streng geprüfte Ausschnitte; MID zählt ab 1. Die bisherige
+`LEFT$`-Begrenzung bleibt aus Kompatibilitätsgründen erhalten.
+Alle Teilstringoperationen entstehen als ATX3-Instruktionen,
+nicht als Textmanipulation in JavaScript zur Gastlaufzeit.
+
+Beim Einfügen eines Zeichens wird zuerst der unveränderte Suffix
+gesichert. Dann wird der Präfix an der Cursorposition behalten,
+das neue Zeichen und der Suffix werden angehängt. Eine
+Kapazitätsprüfung vor dem Einfügen verhindert den Überlauf; der
+VM-Transaktionsmechanismus verwirft trotzdem alle Änderungen,
+wenn ein Teilvorgang fehlschlägt. Das ROM erhält von der APP
+dieselbe Zeichenkette und denselben Cursor in TEXT und GUI.
+
+```mermaid
+flowchart TD
+    A["S$ = Atlas16; P = 5"] --> B["T$ = MID: 16"]
+    B --> C["S$ = LEFT: Atlas; Zeichen X anhaengen"]
+    C --> F["Gesicherten Suffix anhaengen: AtlasX16; P = 6"]
+    F --> G["DRAW TEXT: TEXTVIEW"]
+    F --> H["DRAW GUI: TEXTVIEW"]
+```
+
+Die Zuordnung der Pfeiltasten zum portablen Ereigniswert
+256 (links), 257 (rechts) und Backspace 8 geschieht in der
+nativen Shell. Das Beispiel prüft die Grenzen des Cursors
+und verwendet F1 als Moduswechsel. Es ist kein neuer
+ROM-Editor, sondern zeigt, wie ein eigenes BASIC-Programm
+die vorhandene TEXTVIEW-Dienstleistung nutzt.
+
+Grenztests umfassen den maximalen String mit 1024 Zeichen
+und den leeren Ausschnitt an Position 1025, fehlerhafte
+Längen und überlappende Selbstzuweisungen. 190 alte Programme
+blieben byteidentisch. 66 neue gültige Quellprogramme, sieben
+ungültige Quellen und 150 native Ereignisse wurden mit dem
+Referenzmodell und realem CPU-RTL geprüft (17.900.003
+Instruktionen einschließlich Ladepfad). Die Gast-ROM-Version
+bleibt unverändert; dies ist keine physische FPGA-Abnahme.
+Der abschließende native System-RTL-Test mit der tatsächlichen
+Datei LINEEDIT.ATX bestand 79.837.282 logische Prüfungen,
+20.598.365 CPU-Instruktionen und 1.864 Bankwechsel. Die Text-
+und Grafikframes stimmen mit dem unabhängigen Modell überein.

@@ -1270,3 +1270,9 @@ SDK0.26 preview reads the settled native guest shell status and
 VM status before reporting closure. The independent guest is
 discarded on failure; no host rendering or changes to the main
 editor/AtlasFS image and no new native API are involved.
+
+SDK0.27 APP slices produce a checked source pointer and length
+after evaluating numeric operands. Existing shared string copier
+publishes the new length last; native transaction protects the
+complete event. LINEEDIT.BAS uses a temporary suffix and common
+cursor state; TEXTVIEW is ROM-rendered in both presentations.

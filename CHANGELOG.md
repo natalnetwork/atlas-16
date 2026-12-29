@@ -1080,3 +1080,10 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   source compile diagnostics remain separate.
 - Actual start/event faults and clean closure browser-verified,
   original editor/disk preserved; same APPS25.IMG and guest ROM.
+
+### SDK 0.27 — APP substrings and editable text field
+- RIGHT$ and MID$ strict slices, nonnegative count, one-based MID,
+  self-slice and capacity rollback; previous LEFT$ behavior retained.
+- LINEEDIT.BAS / LINEEDIT.ATX: arrows, middle insertion, Backspace,
+  shared caret and native TEXT/GUI TEXTVIEW with F1.
+- Runtime 0.33, APPS27.IMG; guest ROM unchanged.

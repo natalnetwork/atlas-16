@@ -288,6 +288,32 @@ class Line(_Line):
             self.p.patch(bad);self.p.fault_memory();self.p.patch(ok)
             self.p.dup();self.p.push(header);self.p.mload();self.p.compare("<=");clamp=self.p.jump_if_zero();done=self.p.jump()
             self.p.patch(clamp);self.p.drop();self.p.push(header);self.p.mload();self.p.patch(done)
+        elif (self.peek() in (("strname","RIGHT$"),("strname","MID$"))
+              and self.at+1<len(self.tokens) and self.tokens[self.at+1]==("symbol","(")):
+            kind=self.take()[1]
+            if append:raise BasicError(f"{kind} requires separate assignment")
+            self.require("symbol","(");header,_=self.string_variable(self.take());self.comma()
+            self.expression()
+            if kind=="MID$":self.comma();self.expression()
+            self.require("symbol",")")
+            # Evaluate both expressions before reserving shared locals,
+            # since multiplication/division use the same scratch range.
+            count,offset,length=56,57,58
+            self.p.check_range(1024,inclusive=True);self.p.store(count)
+            if kind=="MID$":
+                self.p.push(1);self.p.sub()
+                self.p.check_range(1024,inclusive=True);self.p.store(offset)
+            self.p.push(header);self.p.mload();self.p.store(length)
+            def ensure():
+                bad=self.p.jump_if_zero();ok=self.p.jump()
+                self.p.patch(bad);self.p.fault_memory();self.p.patch(ok)
+            if kind=="RIGHT$":
+                self.p.load(count);self.p.load(length);self.p.compare("<=");ensure()
+                self.p.load(length);self.p.load(count);self.p.sub();self.p.store(offset)
+            else:
+                self.p.load(offset);self.p.load(length);self.p.compare("<=");ensure()
+                self.p.load(count);self.p.load(length);self.p.load(offset);self.p.sub();self.p.compare("<=");ensure()
+            self.p.push(header+1);self.p.load(offset);self.p.add();self.p.load(count)
         elif self.peek()[0]=="strname":
             header,_=self.string_variable(self.take());self.p.push(header+1);self.p.push(header);self.p.mload()
         else:

@@ -4923,3 +4923,48 @@ No new physical generation, board, timing acceptance or programming.
   all checksums verified; extracted CLI demo ATX byte-identical.
   Technical book 315 pages, first 314 page texts unchanged;
   revised final page and manual page 32 visually checked.
+
+### SDK27 — strict APP RIGHT$/MID$ and LINEEDIT
+- Baseline compiler rejected RIGHT$(A$,2). Both current
+  compilers now emit exactly identical bytecode for 66 valid
+  programs, reject 7 invalid sources, and 190 pre-SDK27
+  programs remain byte-identical to frozen SDK26. Earlier 148
+  SDK24 legacy and SDK25 bounded string cases also pass.
+- 150 isolated native events, 15,161,226 executed instructions,
+  including exact 1024-character RIGHT$ and empty MID$ at 1025,
+  aliases, negative/out-of-range inputs, capacity rollback,
+  dynamic arithmetic sharing scratch locals, and native line editing.
+  Real CPU RTL 66 images / 150 events, 17,900,003 retires with
+  loader/trampolines. Only the large test fixture watchdog was
+  explicitly expanded to 6M Hack instructions after the 2.5M
+  small-fixture timeout; native VM instruction budget unchanged.
+- SDK26 exact HTML/disk/ROM reproduced with frozen compiler;
+  SDK27 exact HTML/disk/ROM independently rebuilt. Guest ROM
+  byte-identical. APPS27.IMG SHA256
+  076730a495f74a0aa12155520e12b9e7b65d8bf7464b3b1d5249b4bd891b9bfa.
+  All 72 existing file resources byte-identical, only LINEEDIT.BAS
+  and LINEEDIT.ATX added.
+- Actual Chromium on SDK27 candidate: file-backed native editor,
+  exact ATX export, raw TEXT and RGB332 framebuffer vs independent
+  reference, arrows/middle insertion/Backspace/F1, immutable original
+  editor and disk. SDK25 strings and SDK26 runtime-error browser
+  regressions both passed. Full native system RTL PASS:
+  79,837,282 logical checks, 20,598,365 CPU retires, 1,864 bank
+  switches, 782 IRQs, 30 sectors, 700,955 DDR reads / 723,413
+  writes; exact typed ROM SHA, native file-backed caret movement,
+  insertion/Backspace, TEXT and GUI frames and full mode roundtrip,
+  directory retention, closure, monitor and lease revoke.
+- All 14 SDK12–23 actual browser regressions passed with SDK27.
+  SDK12 initial test stopped after successful boot because the
+  separate reference font fixture was absent; restored the exact
+  earlier font files, rerun verified Writer/menu/history/desktop
+  without external HTTP or JS errors. No product code change.
+- Fresh CUT.BAS typed entirely through the actual native editor
+  compiled RIGHT$/MID$ in the browser, produced exact native TEXT
+  labels tla and 16, closed normally, retained source and disk.
+- SDK27 273-member ZIP verified all checksums and pinned exact
+  HTML/disk; extracted CLI LINEEDIT output 649 instructions
+  byte-identical to packaged ATX. System book 316 pages,
+  129 diagrams; first 315 pages text unchanged, new diagram
+  visually reviewed. 33-page manual including current launch
+  instructions and slice example visually checked on changed pages.

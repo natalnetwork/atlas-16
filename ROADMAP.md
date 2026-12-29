@@ -1268,3 +1268,7 @@ native ROM/SDK regression and independent physical profile.
 SDK0.26 adds native APP preview diagnostics without ROM
 changes; next prioritize shared APP input/data handling and
 language front ends with regression-preserving bytecode.
+
+SDK0.27 adds native dual-presentation line-edit example with
+checked substring helpers. Next: practical string comparison /
+numeric conversion or other independent language/OS improvements.

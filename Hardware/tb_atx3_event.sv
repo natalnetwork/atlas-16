@@ -13,6 +13,7 @@ module tb_atx3_event;
   hack_cpu dut(.clk(clk),.rst(rst),.hold(1'b0),.instruction(insn),
     .mem_in(din),.mem_out(dout),.mem_addr(addr),.mem_write(we),.pc(pc));
   integer f,apps,i,j,k,l,rc,n,mem,nevents,kind,mode,val,want,committed,bank;
+  integer run_limit=2500005;
   integer load_pc,event_pc,ret,bound,work_base,active_base,work_frame,active_frame,total,cycles,event_count;
   reg [1023:0] romfile,fixture;
   reg [15:0] wordval;
@@ -21,7 +22,7 @@ module tb_atx3_event;
     begin
       rst=1; pulse; rst=0;
       cycles=0;
-      while(pc!==ret && cycles<2500005) begin pulse;cycles=cycles+1;end
+      while(pc!==ret && cycles<run_limit) begin pulse;cycles=cycles+1;end
       if(pc!==ret) $fatal(1,"native event timeout app %0d event %0d",i,k);
       total=total+cycles;
     end
@@ -48,6 +49,9 @@ module tb_atx3_event;
     if(!$value$plusargs("rom=%s",romfile) || !$value$plusargs("fixture=%s",fixture) ||
        !$value$plusargs("return_pc=%d",ret) || !$value$plusargs("load_pc=%d",load_pc) ||
        !$value$plusargs("event_pc=%d",event_pc)) $fatal(1,"missing fixture arguments");
+    if($value$plusargs("run_limit=%d",run_limit)) begin
+      if(run_limit<2500005 || run_limit>6000005) $fatal(1,"invalid fixture watchdog");
+    end
     $readmemh(romfile,rom);
     f=$fopen(fixture,"r");
     if(!f || $fscanf(f,"%d",apps)!=1) $fatal(1,"bad fixture");

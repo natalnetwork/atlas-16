@@ -780,3 +780,8 @@ range; ROM and native batch BASIC layout unchanged.
 SDK0.26 introduces no new memory or register allocation. The
 existing shell response (RAM 188) and native VM result (RAM 2804)
 are observed in the isolated PC guest after completion.
+
+SDK0.27 does not allocate new guest addresses or services.
+New slice validation uses existing reserved APP local scratch
+56–58 only after both numeric expressions are evaluated, then
+the existing shared copier. LINEEDIT uses normal app-local strings.

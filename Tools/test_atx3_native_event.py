@@ -45,6 +45,7 @@ def frame_from_ram(ram,bank):
     return Frame(mode,tuple(labels),tuple(buttons),viewport,view)
 
 class Native:
+    run_limit=2500000
     def __init__(self,rom,labels,image):
         self.rom=rom;self.labels=labels;self.m=CPU();self.m.ram[:]=[0xdead]*16384
         self.m.loading=True;self.m.mem=struct.unpack_from("<H",image,16)[0]
@@ -59,7 +60,7 @@ class Native:
         self.m.loading=False;self.cycles=0
     def run(self,entry):
         self.m.pc=self.labels[entry]
-        for c in range(2500000):
+        for c in range(self.run_limit):
             self.m.step(self.rom[self.m.pc])
             if self.m.pc==self.labels["RETURN"]:return c+1
         raise AssertionError("bounded native event timeout")

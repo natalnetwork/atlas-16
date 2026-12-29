@@ -180,3 +180,10 @@ terminates the isolated preview; reopen or correct the source in the
 original editor. The original source and image remain untouched. This
 is not a source-line traceback or a new native compiler. APPS25.IMG and
 the banked ROM are unchanged.
+
+### APP 0.6 — strict RIGHT$ and MID$ (SDK 0.27)
+Use RIGHT$(A$,n) or MID$(A$,start,n) in string assignment.
+MID$ position is one-based; empty at length+1 is valid. These
+operations are strict, unlike the SDK25 LEFT$ clamp. LINEEDIT.BAS
+illustrates middle insertion, Backspace and shared TEXT/GUI caret
+with actual native TEXTVIEWs. See Spec/atlas_basic_app_slices_v1.md.
