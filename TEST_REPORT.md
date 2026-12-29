@@ -4058,3 +4058,26 @@ directory/BASIC/GUI regression 18,123,201, long BASIC 128 files,
 monitor and own BOTH app/static raster 11,125,102 cycles. Nine-page
 PDF companion rebuilt deterministically; all pages visually checked.
 No real browser DOM or physical FPGA timing qualification.
+
+M7-ROM5: differential native shell dispatch 2343 distinct lines,
+2367 inputs incl overflow; CPU RTL 871,138 retires, 208,842
+guarded reads, 107,762 writes, 56,808 source words unchanged.
+Candidate 32723 ->32411 words. BASIC structural classifier exact
+105 programs, 2,346,721 CPU RTL retires, 519,879 reads/245,364
+writes, 7,049 index words; union 32248 words with both compactions.
+M7-EDIT-OPEN1: combined opt-in 32623-word actual guest. Good
+scenario 30,391,335 functional cycles including 1024-character
+document and native BASIC 2011-byte source; old editor 5,362,214,
+missing profile 4,718,037 cycles. Verified LF/CRLF normalization,
+empty and invalid input, oversize/missing file, automatic profile,
+TEXT/GUI and NEW, failed select, checksum corruption, previous
+profile preserved on missing resource. Read-only image.
+Actual CPU RTL seed/normalizer 9 cases, 92,296 retires, 29,199
+guarded reads/15,692 writes, 2,067 seed reads/1,035 writes, 2,060
+exact seed checks. Source selection/restore faults checked with
+synthetic bank. New storage reservation is not physical validation.
+Prior SDK0.5.1 actual full-top RTL PASS 69,384,763 checks,
+two frames/409,920 cells, 1,696 restores, 24 sectors,
+10,779 app reads/5,971 writes, 549 timer IRQs, 14,611,427 retires,
+15 commits. New editor-union comprehensive top regression launched
+(32411-word intermediate candidate), no outcome yet.

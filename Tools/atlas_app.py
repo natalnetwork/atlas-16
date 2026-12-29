@@ -51,7 +51,7 @@ class Frame:
 def encode(code,flags,text_entry,gui_entry,memory_words,budget):
     return struct.pack("<4s10H",b"ATX3",3,HEADER,len(code),flags,text_entry,gui_entry,memory_words,budget,0,0)+b"".join(struct.pack("<HH",*i) for i in code)
 
-def decode(image,*,editor_services=False):
+def decode(image,*,editor_services=False,editor_open=False):
     if not isinstance(image,bytes) or not HEADER<=len(image)<=4096:raise AppError("APP_FORMAT")
     magic,version,header,n,flags,t,g,mem,budget,r0,r1=struct.unpack_from("<4s10H",image)
     if (magic!=b"ATX3" or version!=3 or header!=HEADER or not 1<=n<=MAX_CODE or flags not in (TEXT,GUI,BOTH)
@@ -61,7 +61,7 @@ def decode(image,*,editor_services=False):
     code=tuple(struct.iter_unpack("<HH",image[HEADER:]))
     for op,arg in code:
         if op==1:continue
-        if op==18:valid=32<=arg<=(40 if editor_services else 39)
+        if op==18:valid=32<=arg<=(41 if editor_services and editor_open else 40 if editor_services else 39)
         elif op in (13,14):valid=arg<n
         elif op in (15,16):valid=arg<64
         else:valid=op in (*range(2,13),19,20,21) and arg==0
@@ -72,8 +72,10 @@ def _signed(x):return x if x<32768 else x-65536
 def _key(x):return isinstance(x,int) and (x in (8,10,256,257,258,259,260,261,262) or 32<=x<=126)
 
 class AppMachine:
-    def __init__(self,image,mode=None,*,editor_services=False):
-        self.program=decode(image,editor_services=editor_services)
+    def __init__(self,image,mode=None,*,editor_services=False,editor_open=False,seed=""):
+        self.program=decode(image,editor_services=editor_services,editor_open=editor_open)
+        if not isinstance(seed,str) or len(seed)>1024 or any(c!="\n" and not 32<=ord(c)<=126 for c in seed) or seed and not editor_open:raise AppError("APP_MEMORY")
+        self.seed=seed
         self.editor_services=editor_services
         self._memory=(0,)*self.program.memory_words;self._locals=(0,)*64
         self.frame=None
@@ -134,6 +136,10 @@ class AppMachine:
                     index,=popn(1)
                     if index>6:raise AppError("APP_UI")
                     push(editor_plan[index] if editor_plan is not None and kind==KEY and value==10 else 0)
+                elif arg==41:
+                    if kind!=START or len(memory)<1024:raise AppError("APP_UI")
+                    memory[:len(self.seed)]=list(map(ord,self.seed));push(len(self.seed))
+                    self.seed=""
                 elif arg==35:
                     if begun:raise AppError("APP_UI")
                     begun=True

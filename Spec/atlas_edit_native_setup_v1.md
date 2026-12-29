@@ -393,3 +393,24 @@ original NEW basename is not retained. Existing guest files remain
 read-only and OPEN/SAVE are not implemented. The user can pack the
 downloaded source into a fresh image for native BASIC or compile it
 with the PC SDK to ATX3.
+
+## Read-only OPEN (experimental OPEN1, not SDK0.7)
+OPEN NAME first resolves and reads the requested file through verified
+AtlasFS (before committing any new language profile). Max 1024 input
+bytes; ASCII printable and LF, CRLF normalized to LF, isolated CR,
+tab, other control bytes rejected. Empty file valid. Unpack uses
+nonoverlapping 9921..9925, then normalize in RAM256..1279.
+Reserve bank217 exclusively in the experimental memory map, write
+with checked bank select and readback each word; restore selector
+before setting ready. 9917 ready, 9918 saved selector, 9919 length,
+9920 sum of normalized words. Next load extension manifest and matching
+profile, then verified EDIT.ATX. Any abandoned OPEN invalidates ready.
+Optional seeded editor bytecode invokes SYS41 at START only; the
+native service requires editor identity, validated length and memory
+capacity, reads bank217 write-protected once into local app data,
+checks sum and restores inactive frame bank before continuing.
+Older editor without SYS41 aborts rather than show blank. No existing
+document is written; editing loaded text changes the unsaved copy.
+Tested functional and actual CPU RTL with synthetic banks. No native
+writeback, no physical board validation. The next SDK must pair this
+ROM with seeded EDIT.ATX and update the host exact-code export check.

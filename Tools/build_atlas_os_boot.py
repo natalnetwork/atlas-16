@@ -59,7 +59,11 @@ def compact_banner_asm(words):
                      "@R10","M=0","@R11","M=0","@R14","D=M","M=0","@FAIL","D;JNE"])
     return commands
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False):
+    if native_basic_unpack_safe and not native_basic:raise ValueError("safe unpack requires native BASIC")
+    if native_editor_open:native_basic_unpack_safe=True
+    if native_editor_open and not native_editor_services:raise ValueError("OPEN requires native editor services")
+    if native_basic_compact and not native_basic:raise ValueError("compact BASIC classifier requires native BASIC")
     if native_basic_division and not native_basic:raise ValueError("division requires native BASIC")
     if native_editor_services and not (native_basic and app_gui):raise ValueError("resident editor service candidate requires complete BASIC/GUI profile")
     if scene_text_runs is None:scene_text_runs=bool(native_basic and app_gui)
@@ -226,6 +230,7 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         if shell_fs:
             verbs=(("TYPE","RUNGUI","RUN","FONT","BASIC") if app_gui and native_basic else ("TYPE","RUNGUI","RUN","FONT") if app_gui else ("TYPE","RUN","BASIC") if native_basic else ("TYPE","RUN") if shell_run else ("TYPE",))
             if native_editor_services:verbs+=("SETUP","NEW",)
+            if native_editor_open:verbs+=("OPEN",)
             for verb in verbs:
                 n=len(verb)
                 matcher += ["@157","D=M",f"@{n}","D=D-A",f"@SHELL_NOT_{verb}","D;JLT"]
@@ -243,6 +248,10 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
         if monitor:
             from atlas_monitor_asm import monitor_asm,monitor_matchers,monitor_shell_asm
             matcher += monitor_matchers(monitor_symbols,monitor_import,folded_base=4708 if match_compact else None)
+        if shell_key_match:
+            if not match_compact:raise ValueError("packed key matcher requires folded shell input")
+            from atlas_shell_key_match import compact_matchers
+            matcher=compact_matchers(matcher)
         queue_limit=41 if shell_run else 40 if shell_fs else 32
         def responses(entries):
             result=[]
@@ -417,6 +426,9 @@ def build_boot(output, services=False, storage=False, filesystem=False, director
             if native_editor_services:
                 from atlas_editor_resident import new_filename_fs
                 fs_source=new_filename_fs(fs_source)
+                if native_editor_open:
+                    from atlas_editor_open import fs_patch
+                    fs_source=fs_patch(fs_source)
             source += "\n"+fs_source
         if shell_dir:
             dir_high=["@242","M=0"]
@@ -501,6 +513,9 @@ D;JNE
             run_source=run_source.replace(anchor,anchor+"@9664\nD=M\n@5\nD=D-A\n@SHELL_SETUP_READ\nD;JEQ\n",1)
             from atlas_editor_resident import new_filename_run
             run_source=new_filename_run(run_source)
+            if native_editor_open:
+                from atlas_editor_open import run_patch
+                run_source=run_patch(run_source)
         if graphics_api:
             old="(SHELL_RUN_RETURN)\n"
             if run_source.count(old)!=1:raise ValueError("graphics shell return anchor drift")
@@ -574,6 +589,9 @@ D;JNE
         if native_editor_services:
             from atlas_editor_resident import editor_vm_patch
             app_core=editor_vm_patch(app_core)
+            if native_editor_open:
+                from atlas_editor_open import app_core_patch
+                app_core=app_core_patch(app_core)
         source += "\n"+app_core
         text_renderer=(ROOT/"Software/os/atx3_text_render.asm").read_text()
         if native_editor_services:
@@ -588,11 +606,23 @@ D;JNE
                 source += "\n"+renderer
             shell_app=gui_shell(cursor=desktop_cursor)
             if native_editor_services:shell_app=editor_identity_patch(shell_app)
+            if native_editor_open:
+                from atlas_editor_open import app_shell_patch
+                shell_app=app_shell_patch(shell_app)
             source += "\n"+shell_app
         else:source += "\n"+(ROOT/"Software/os/shell_atx3_text.asm").read_text()
     if native_basic:
         for name in ("shell_native_basic.asm","native_basic_control.asm","native_basic_condition.asm","native_basic_line.asm","native_basic_expr.asm"):
             basic_source=(ROOT/"Software/os"/name).read_text()
+            if native_basic_unpack_safe and name=="shell_native_basic.asm":
+                from atlas_basic_unpack_safe import safe_unpack
+                basic_source=safe_unpack(basic_source)
+            if native_editor_open and name=="shell_native_basic.asm":
+                from atlas_editor_open import basic_patch
+                basic_source=basic_patch(basic_source)
+            if native_basic_compact and name=="native_basic_control.asm":
+                from atlas_basic_control_compact import compact_control
+                basic_source=compact_control(basic_source)
             if native_basic_division and name=="native_basic_expr.asm":
                 from atlas_basic_division import enable_division
                 basic_source=enable_division(basic_source)
@@ -600,6 +630,9 @@ D;JNE
     if native_editor_services:
         from atlas_editor_resident import resident_source,setup_shell_source,editor_renderer_source,editor_plan_source,new_filename_source
         source += "\n"+resident_source()+setup_shell_source()+editor_renderer_source()+editor_plan_source()+new_filename_source()
+        if native_editor_open:
+            from atlas_editor_open import source as open_source,clear_seed_patch
+            source = clear_seed_patch(source+"\n"+open_source())
         from atlas_rom_peephole import compact
         source=compact(source)
     lines = source.splitlines()
@@ -655,6 +688,10 @@ if __name__ == "__main__":
     cli.add_argument("--scene-text-runs",action="store_true",default=None,help="EXPERIMENTAL static text-run scene")
     cli.add_argument("--shared-hex",action="store_true",default=None,help="EXPERIMENTAL shared native hex formatter")
     cli.add_argument("--native-editor-services",action="store_true",help="EXPERIMENTAL dormant resident editor language services, no UI binding")
+    cli.add_argument("--native-basic-unpack-safe",action="store_true",help="Nonoverlapping packed source unpack scratch")
+    cli.add_argument("--native-editor-open",action="store_true",help="Experimental read-only native OPEN seed")
+    cli.add_argument("--native-basic-compact",action="store_true",help="Optional compact exact native BASIC structural classifier")
+    cli.add_argument("--shell-key-match",action="store_true",help="Optional lossless packed shell prefix dispatch")
     cli.add_argument("--native-basic-division",action="store_true",help="Experimental signed integer division in native BASIC")
     args = cli.parse_args()
-    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui,native_basic=args.native_basic,banner_compact=args.banner_compact,scene_table=args.scene_table,match_compact=args.match_compact,shell_packed_responses=args.shell_packed_responses,scene_text_runs=args.scene_text_runs,shared_hex=args.shared_hex,native_editor_services=args.native_editor_services,native_basic_division=args.native_basic_division), sort_keys=True))
+    print(json.dumps(build_boot(args.output, services=args.services, storage=args.storage, filesystem=args.filesystem, directory=args.directory, lookup=args.lookup, file_read=args.file_read, console=args.console, shell=args.shell, shell_fs=args.shell_fs, shell_dir=args.shell_dir, program=args.program, shell_run=args.shell_run, api=args.api,text854=args.text854,display720=args.display720,graphics_api=args.graphics_api,desktop_font=args.desktop_font,desktop_pointer=args.desktop_pointer,desktop_cursor=args.desktop_cursor,desktop_compact=args.desktop_compact,cursor_compact=args.cursor_compact,scene_compact=args.scene_compact,shell_compact=args.shell_compact,sound_test=args.sound_test,monitor=args.monitor,monitor_symbols=args.monitor_symbols,monitor_import=args.monitor_import,app_text=args.app_text,app_gui=args.app_gui,native_basic=args.native_basic,banner_compact=args.banner_compact,scene_table=args.scene_table,match_compact=args.match_compact,shell_packed_responses=args.shell_packed_responses,scene_text_runs=args.scene_text_runs,shared_hex=args.shared_hex,native_editor_services=args.native_editor_services,native_basic_division=args.native_basic_division,shell_key_match=args.shell_key_match,native_basic_compact=args.native_basic_compact,native_editor_open=args.native_editor_open,native_basic_unpack_safe=args.native_basic_unpack_safe), sort_keys=True))

@@ -913,3 +913,12 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   events, overflow/overshoot guarded, existing source unchanged.
 - SDK0.7: native numeric /, CALC sample, exact source export to
   own compiled app/native BASIC workflow, German PDF manual.
+
+- M7-ROM5: injective 15-bit prefix dispatch preserves exact command
+  and monitor precedence; bounded two-part BASIC token packing.
+  475 words recovered; old default build unchanged.
+- M8-BASIC-UNPACK: verified packed source bytes no longer overwritten
+  by length/scratch, opt-in safe unpack outside staging.
+- M7-EDIT-OPEN1: verified readonly OPEN with CRLF normalization,
+  protected private seed bank, single-use START seed syscall,
+  fault gates, and no disk writes. Experimental candidate only.

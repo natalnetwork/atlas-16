@@ -1,0 +1,363 @@
+"""Experimental native OPEN: verified read-only file and private seed bank."""
+def once(s,old,new):
+    assert s.count(old)==1,old
+    return s.replace(old,new,1)
+def fs_patch(s):
+    s=once(s,"@EDITOR_NEW_MANIFEST_LOOKUP\nD;JEQ\n(EDITOR_NEW_LOOKUP)",
+           "@EDITOR_OPEN_OR_NEW\nD;JEQ\n(EDITOR_NEW_LOOKUP)")
+    return once(s,"(SHELL_FILE_COMMAND)\n","(SHELL_FILE_COMMAND)\n@9917\nM=0\n")
+def run_patch(s):
+    return once(s,"(SHELL_RUN_START)\n","(SHELL_RUN_START)\n@9664\nD=M\n@8\nD=D-A\n@EDITOR_OPEN_READ\nD;JEQ\n")
+def basic_patch(s):
+    s=once(s,"@131\nD=M\n@9921\nM=D","(EDITOR_OPEN_UNPACK_INIT)\n@131\nD=M\n@9921\nM=D")
+    return once(s,"(SB_EXECUTE)\n","(SB_EXECUTE)\n@9664\nD=M\n@8\nD=D-A\n@EDITOR_OPEN_NORMALIZE\nD;JEQ\n")
+def app_core_patch(s):
+    # Existing optional SYS40 checker and dispatch must already exist.
+    s=once(s,"(ATX3_CHECK_SYS)\n@2790\nD=M\n@ATX3_BAD\nD;JLT\n@32\nD=D-A\n@ATX3_BAD\nD;JLT\n@8\n",
+           "(ATX3_CHECK_SYS)\n@2790\nD=M\n@ATX3_BAD\nD;JLT\n@32\nD=D-A\n@ATX3_BAD\nD;JLT\n@9\n")
+    return once(s,"(A3E_SYS)\n","(A3E_SYS)\n@2811\nD=M\n@41\nD=D-A\n@EDITOR_SEED\nD;JEQ\n")
+def app_shell_patch(s):
+    # Check before visibly publishing a blank app if an incompatible
+    # old EDIT.ATX didn't consume the staged source via SYS41.
+    return once(s,"(SHELL_APP_STARTED)\n","""(SHELL_APP_STARTED)
+@9917
+D=M
+@EDITOR_SEED_CONSUMED
+D;JEQ
+@9917
+M=0
+@SHELL_APP_ERROR
+0;JMP
+(EDITOR_SEED_CONSUMED)
+""")
+def clear_seed_patch(source):
+    # Every error/return that abandons an OPEN invalidates the pending
+    # source before the shell can accept another command.
+    for name in ("SHELL_INIT","SHELL_SETUP_ERROR","SHELL_NOT_FOUND","SHELL_APP_ERROR","SHELL_APP_QUARANTINE","SHELL_READ_ERROR","SHELL_FILE_TOO_LARGE","SHELL_MOUNT_FIRST"):
+        anchor=f"({name})\n"
+        source=once(source,anchor,anchor+"@9917\nM=0\n")
+    return source
+
+def source():
+    return """(SHELL_OPEN_USAGE)
+@SHELL_INVALID_NAME
+0;JMP
+(SHELL_OPEN)
+@6
+D=A
+@9664
+M=D
+@5
+D=A
+@9665
+M=D
+@SHELL_FILE_COMMAND
+0;JMP
+(EDITOR_OPEN_OR_NEW)
+@9665
+D=M
+@5
+D=D-A
+@EDITOR_NEW_MANIFEST_LOOKUP
+D;JNE
+// First read the actual requested source, before changing profile.
+@8
+D=A
+@9664
+M=D
+@EDITOR_NEW_LOOKUP
+0;JMP
+(EDITOR_OPEN_READ)
+@131
+D=M
+@SHELL_READ_FAIL
+D;JLT
+@1024
+D=D-A
+@SHELL_FILE_TOO_LARGE
+D;JGT
+@EDITOR_OPEN_UNPACK_INIT
+0;JMP
+(EDITOR_OPEN_NORMALIZE)
+@131
+D=M
+@9921
+M=D
+@256
+D=A
+@9922
+M=D
+@9923
+M=D
+(EDITOR_OPEN_CHAR)
+@9921
+D=M
+@EDITOR_OPEN_NORMAL_DONE
+D;JEQ
+@9922
+A=M
+D=M
+@9924
+M=D
+@13
+D=D-A
+@EDITOR_OPEN_CR
+D;JEQ
+@9924
+D=M
+@10
+D=D-A
+@EDITOR_OPEN_STORE
+D;JEQ
+@9924
+D=M
+@32
+D=D-A
+@SHELL_READ_ERROR
+D;JLT
+@94
+D=D-A
+@SHELL_READ_ERROR
+D;JGT
+@EDITOR_OPEN_STORE
+0;JMP
+(EDITOR_OPEN_CR)
+@9921
+D=M
+@1
+D=D-A
+@SHELL_READ_ERROR
+D;JLE
+@9922
+M=M+1
+A=M
+D=M
+@10
+D=D-A
+@SHELL_READ_ERROR
+D;JNE
+@9921
+M=M-1
+@10
+D=A
+@9924
+M=D
+(EDITOR_OPEN_STORE)
+@9924
+D=M
+@9923
+A=M
+M=D
+@9923
+M=M+1
+@9922
+M=M+1
+@9921
+M=M-1
+@EDITOR_OPEN_CHAR
+0;JMP
+(EDITOR_OPEN_NORMAL_DONE)
+@9923
+D=M
+@256
+D=D-A
+@9919
+M=D
+@9921
+M=D
+// New private seed bank 217; not published until checked and restored.
+@BANK_CTRL
+D=M
+@9918
+M=D
+@217
+D=A
+@BANK_CTRL
+M=D
+D=M
+@217
+D=D-A
+@EDITOR_OPEN_WRITE_FAILED
+D;JNE
+@256
+D=A
+@9922
+M=D
+@28672
+D=A
+@9923
+M=D
+@9920
+M=0
+(EDITOR_OPEN_WRITE)
+@9921
+D=M
+@EDITOR_OPEN_WRITE_DONE
+D;JEQ
+@9922
+A=M
+D=M
+@9923
+A=M
+M=D
+D=D-M
+@EDITOR_OPEN_WRITE_FAILED
+D;JNE
+@9922
+A=M
+D=M
+@9920
+M=D+M
+@9922
+M=M+1
+@9923
+M=M+1
+@9921
+M=M-1
+@EDITOR_OPEN_WRITE
+0;JMP
+(EDITOR_OPEN_WRITE_FAILED)
+@9918
+D=M
+@BANK_CTRL
+M=D
+D=M
+@9918
+D=D-M
+@SHELL_APP_QUARANTINE
+D;JNE
+@SHELL_READ_ERROR
+0;JMP
+(EDITOR_OPEN_WRITE_DONE)
+@9918
+D=M
+@BANK_CTRL
+M=D
+D=M
+@9918
+D=D-M
+@SHELL_APP_QUARANTINE
+D;JNE
+@9917
+M=1
+@6
+D=A
+@9664
+M=D
+@EDITOR_NEW_MANIFEST_LOOKUP
+0;JMP
+// SYS41: only during START for verified EDIT.ATX. Seed exactly once.
+// Inactive frame ownership is restored before dispatch continues.
+(EDITOR_SEED)
+@9905
+D=M
+@A3E_UI
+D;JEQ
+@2801
+D=M
+@A3E_UI
+D;JNE
+@9917
+D=M
+@EDITOR_SEED_EMPTY
+D;JEQ
+@9917
+M=0
+@9919
+D=M
+@A3E_UI
+D;JLT
+@1024
+D=D-A
+@A3E_UI
+D;JGT
+@14760
+D=M
+@1024
+D=D-A
+@A3E_UI
+D;JLT
+@BANK_CTRL
+D=M
+@9918
+M=D
+@16601
+D=A
+@2916
+M=D
+@EDITOR_SEED_SELECTED
+D=A
+@2915
+M=D
+@A3B_SELECT
+0;JMP
+(EDITOR_SEED_SELECTED)
+@9919
+D=M
+@9921
+M=D
+@28672
+D=A
+@9922
+M=D
+@320
+D=A
+@9923
+M=D
+@9924
+M=0
+(EDITOR_SEED_COPY)
+@9921
+D=M
+@EDITOR_SEED_COPY_DONE
+D;JEQ
+@9922
+A=M
+D=M
+@9923
+A=M
+M=D
+@9924
+M=D+M
+@9922
+M=M+1
+@9923
+M=M+1
+@9921
+M=M-1
+@EDITOR_SEED_COPY
+0;JMP
+(EDITOR_SEED_COPY_DONE)
+@9924
+D=M
+@9920
+D=D-M
+@A3E_FORMAT
+D;JNE
+@9918
+D=M
+@2916
+M=D
+@EDITOR_SEED_RESTORED
+D=A
+@2915
+M=D
+@A3B_SELECT
+0;JMP
+(EDITOR_SEED_RESTORED)
+@9919
+D=M
+@EDITOR_SEED_PUSH
+0;JMP
+(EDITOR_SEED_EMPTY)
+D=0
+(EDITOR_SEED_PUSH)
+@2817
+M=D
+@A3E_SYS_KIND_DONE
+D=A
+@2816
+M=D
+@A3E_PUSH
+0;JMP
+"""

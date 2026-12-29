@@ -120,16 +120,21 @@ class GuardCPU(Hack):
                 4580<=a<=4595 or 4601<=a<=4672 or 2304<=a<4096),("write",a,self.pc)
         super().write(a,v)
 
-def assembled(legacy=False):
+def assembled(legacy=False,compact=False):
     src=["@BASIC_PROGRAM" if legacy else "@BASIC_CONTROL","0;JMP","(RETURN)","@RETURN","0;JMP"]
     for p in ([ROOT/"Software/os/native_basic_program.asm"] if legacy else [SRC,ROOT/"Software/os/native_basic_condition.asm"])+[ROOT/"Software/os/native_basic_line.asm",ROOT/"Software/os/native_basic_expr.asm"]:
-        src+=p.read_text().splitlines()
+        text=p.read_text()
+        if compact and p==SRC:
+            from atlas_basic_control_compact import compact_control
+            text=compact_control(text)
+        src+=text.splitlines()
     labels=first_pass(src);sym=labels.copy();rom=[int(w,2) for w in second_pass(src,sym)];assert sym==labels,(sym.keys()-labels.keys())
     return rom,labels
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--rtl",action="store_true");p.add_argument("--legacy-red",action="store_true");args=p.parse_args()
-    rom,l=assembled(args.legacy_red);m=GuardCPU();steps=0
+    p=argparse.ArgumentParser();p.add_argument("--rtl",action="store_true");p.add_argument("--legacy-red",action="store_true");p.add_argument("--compact",action="store_true");args=p.parse_args()
+    rom,l=assembled(args.legacy_red,args.compact);m=GuardCPU();steps=0
+    if args.compact:assert len(rom)<len(assembled()[0])-160
     for s,budget,status,ret,out,errline in fixtures():
         words=list(map(ord,s));m.ram[256:2304]=[0xdead]*2048;m.ram[256:256+min(2048,len(words))]=words[:2048]
         m.ram[4480:4486]=[l["RETURN"],len(words),0,99,99,99];m.ram[4600]=budget;m.pc=0

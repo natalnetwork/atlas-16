@@ -622,3 +622,13 @@ unchanged in guarded fixtures. SETUP profile loader bound to
 existing verified read path; source/class binding to real editor
 still pending. No new physical addresses; banks215/216 remain
 candidate reservation only. See Spec/atlas_edit_native_setup_v1.md.
+
+M7-EDIT-OPEN1 experimental reservation: external bank 217,
+0xD9000..0xD9FFF (word addresses), private single-use editor seed,
+first 1024 words maximum. Never a general allocator or writable
+filesystem. Seed publication metadata RAM9917 (ready), 9918
+(saved selector), 9919 (normalized length), 9920 (16-bit sum);
+RAM9921..9925 safe packed-source unpack scratch, outside staging
+4096..5119. References to old unpack 4481/4703..4707 overlapping
+source are historical. Candidate only, no additional physical
+DDR allocation or write approval inferred.

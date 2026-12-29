@@ -1061,3 +1061,13 @@ read-only pack/native execution validated, nine-page BASIC PDF
 companion. Next reclaim resident ROM for native source features
 and real document open, preserve all included GUI services; full
 runtime browser/FPGA and writable storage still open.
+
+M7-ROM5 / OPEN1: packed native shell and BASIC structural prepass
+restore ROM capacity; verified native OPEN source, one-shot
+seed bank and long BASIC unpack fix pass CPU RTL/functional guest.
+32,623-word opt-in union (145 free). Next integrate newly seeded
+editor/export and safe unpack into SDK0.8, include maximum-length
+tests and updated manual, then native write-safe file service or
+more BASIC features. Current SDK0.7 remains previous candidate
+with long packed source defect beyond ~770 bytes; use new candidate
+before relying on long BASIC source. Prior SDK0.5.1 full-top PASS.

@@ -874,3 +874,12 @@ tested locally; browser UI retest in the cloud is blocked by missing
 Chromium and unavailable official download. Technical PDF regeneration
 likewise needs the browser/Mermaid dependencies; updated Markdown
 and SDK technical addendum retain the proven content meanwhile.
+
+M8-BASIC-UNPACK: prior SDK0.7 can corrupt packed source above
+approximately 770 bytes because of overlapping scratch. Tested
+opt-in fix in native OPEN candidate; next SDK must enable safe
+unpack. Do not rely on previous SDK for longer native BASIC source.
+M7-EDIT-OPEN1 source bank217 reserved only in experimental map;
+physical hardware acceptance and all guest file writes still
+unqualified. Seeded EDIT.ATX requires opt-in SYS41; subsequent SDK
+must ship matching executable and exact export verifier.

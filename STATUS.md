@@ -2335,3 +2335,28 @@ via validated explicit download, PC packs or compiles source, same
 guest runs resulting own BASIC and ATX3 apps. Verified old 128-entry
 directory/app regression, core-only HTML click harness, 32,723 ROM
 words. No real Chromium DOM or FPGA qualification.
+
+## 2026-12-29 — M7-ROM5 / M8-BASIC-UNPACK / M7-EDIT-OPEN1
+Optional lossless 3-letter shell prefix dispatch and native BASIC
+structural token packing recover 312 + 163 ROM words from the
+32,723-word candidate. CPU RTL PASS 2367 shell inputs/56,808 source
+word checks; BASIC control CPU RTL PASS 105 programs/7,049 index words.
+Native read-only OPEN now loads a verified ASCII/LF or CRLF source
+into private seed bank 217, normalizes CRLF, rejects other control
+characters, oversize/missing file, corrupt setup or inappropriate
+old editor. START-only opt-in SYS41 copies once and validates seed
+checksum before frame publication; no guest file writes. Exact
+guest test includes 1024-character document, TEXT/GUI edit, NEW
+isolation, seed select/corruption fault, and ~2011-byte BASIC.
+Actual CPU RTL guarded OPEN 9 cases/92,296 retires/2,060 exact seed
+checks, including select/restore fault. Combined candidate 32,623
+words (145 free); SDK0.7 still previous image.
+Discovered existing packed source overlap at RAM4481/4703..4707
+when input exceeded ~770 bytes; opt-in safe unpack postpones source
+length store and relocates scratch to 9921..9925, exact long source
+PASS. Current delivered SDK0.7 is not fixed; next user package
+must include safe unpack.
+Prior compact SDK0.5.1 actual full-top RTL completed:
+69,384,763 checks, two frames, 409,920 cell checks, 1,696 restore
+checks, 24 sectors, 14,611,427 retires, 549 timer IRQs, 15 commits.
+New 32,411-word editor-union test launched, not yet complete.

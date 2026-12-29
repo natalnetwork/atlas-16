@@ -5,7 +5,8 @@ from pathlib import Path
 import argparse
 from atlas_app import TEXT,GUI,BOTH,encode,decode
 
-def editor_image(flags=BOTH,*,smart=False):
+def editor_image(flags=BOTH,*,smart=False,seeded=False):
+    if seeded and not smart:raise ValueError("seeded editor requires smart profile")
     if flags not in (TEXT,GUI,BOTH):raise ValueError("profile")
     ops=[];labels={};fix=[]
     def emit(op,arg=0):ops.append((op,arg))
@@ -34,7 +35,9 @@ def editor_image(flags=BOTH,*,smart=False):
     for s in strings:
         offsets.append((base,len(s)))
         for ch in s:litstore(base,ord(ch));base+=1
-    push(0);store(0);push(0);store(1);j("render")
+    if seeded:sys(41)
+    else:push(0)
+    store(0);push(0);store(1);j("render")
     mark("key")
     load(2);push(261);emit(11);jz("not_up");push(0);store(8);j("vertical")
     mark("not_up");load(2);push(262);emit(11);jz("not_down");push(1);store(8);j("vertical")
@@ -154,7 +157,7 @@ def editor_image(flags=BOTH,*,smart=False):
     mark("publish");sys(39);emit(21)
     for i,t in fix:ops[i]=(ops[i][0],labels[t])
     raw=encode(ops,flags,labels.get("text",65535),labels.get("gui",65535),2048,32767)
-    decode(raw,editor_services=smart);return raw
+    decode(raw,editor_services=smart,editor_open=seeded);return raw
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("output",type=Path);p.add_argument("--profile",choices=["text","gui","both"],default="both");p.add_argument("--smart",action="store_true",help="opt-in native editor plan service required");a=p.parse_args()
-    a.output.write_bytes(editor_image({"text":TEXT,"gui":GUI,"both":BOTH}[a.profile],smart=a.smart));print("AtlasEdit ATX3",a.output.stat().st_size,"bytes")
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("output",type=Path);p.add_argument("--profile",choices=["text","gui","both"],default="both");p.add_argument("--smart",action="store_true",help="opt-in native editor plan service required");p.add_argument("--seeded",action="store_true",help="opt-in native OPEN seed service required");a=p.parse_args()
+    a.output.write_bytes(editor_image({"text":TEXT,"gui":GUI,"both":BOTH}[a.profile],smart=a.smart,seeded=a.seeded));print("AtlasEdit ATX3",a.output.stat().st_size,"bytes")
