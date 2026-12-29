@@ -19,10 +19,18 @@ SDK_SHA="7b8aad32c1f279b16b81ee1f4c47e8bcaa988f53681b19113b60c6b22a14c435"
 SELECTOR=25760 # fixture only, not canonical MMIO
 SCRATCH=9998  # reserved for candidate gate (no direct old source reference)
 
-def partition(source,*,extended=False):
+def partition(source,*,extended=False,monitor_page=False):
     tokens=[strip_line(s).replace(" ","") for s in source.splitlines() if strip_line(s)]
     a=tokens.index("(SHELL_BASIC_USAGE)");b=tokens.index("(SETUP_LOAD)")
     parts=[tokens[:a],tokens[b:],tokens[a:b]] # common, editor, BASIC
+    if monitor_page:
+        assert extended
+        x=parts[0].index("(MON_ASSEMBLE)")
+        y=parts[0].index("(SHELL_BEEP)")
+        monitor=parts[0][x:y]
+        assert parts[0][x-1]=="0;JMP" and monitor[-1]=="0;JMP"
+        parts[0]=parts[0][:x]+parts[0][y:]
+        parts.append(monitor)
     assert all(p[-1]=="0;JMP" for p in parts),"segment fallthrough"
     labels={}
     counts=[]
@@ -62,11 +70,12 @@ def partition(source,*,extended=False):
         "unbanked_candidate_words":sum(counts),
         "common_linked_words":counts[0]+2+16*len(gates),
         "page0_words":counts[1]+2,"page1_words":counts[2]+2,
-        "free_overlay_words":2*8192-counts[1]-counts[2]-4,
-        "published_pages":2,"gate_count":len(gates),"redirected_sites":len(sites),
+        "free_overlay_words":len(counts[1:])*8192-sum(counts[1:])-2*len(counts[1:]),
+        "published_pages":len(parts)-1,"gate_count":len(gates),"redirected_sites":len(sites),
         "selector_fixture":SELECTOR,"gate_scratch_candidate":SCRATCH,
         "physical_access_allowed":False
     }
+    if monitor_page:report["page2_words"]=counts[3]+2
     return image,meta,locations,report,gate_addresses
 
 def test_html(html,image,addresses,*,fast_raster=False):
@@ -81,7 +90,8 @@ def test_html(html,image,addresses,*,fast_raster=False):
     if fast_raster:model+="\n"+(ROOT/"Software/simulator/native_desktop_fast_raster.js").read_text()+"\n"
     return html.replace(anchor,model,1).replace("Runtime 0.17 Preview","Banked ROM experiment (functional model; not released)")
 
-def build(sdk,font,output,*,desktop_shell=False):
+def build(sdk,font,output,*,desktop_shell=False,monitor_page=False):
+    if monitor_page and not desktop_shell:raise ValueError('monitor page requires opt-in desktop candidate')
     expected,raw,disk,info=read_sdk(sdk,SDK_SHA)
     with tempfile.TemporaryDirectory() as td:
         tmp=Path(td)
@@ -100,7 +110,7 @@ def build(sdk,font,output,*,desktop_shell=False):
                 native_basic_division=True,shell_key_match=True,native_basic_compact=True,native_editor_open=True,
                 native_basic_unpack_safe=True,rom_tail_merge=True,native_basic_for=True,native_basic_text=True,native_writer=True,
                 desktop_launcher_history=True,source_only=True,fast_glyph=True)
-            image,manifest,labels,report,gates=partition((extension/"atlas_boot.asm").read_text(),extended=True)
+            image,manifest,labels,report,gates=partition((extension/"atlas_boot.asm").read_text(),extended=True,monitor_page=monitor_page)
         else:image,manifest,labels,report,gates=partition((tmp/"atlas_boot.asm").read_text())
     with zipfile.ZipFile(sdk) as z:
         html=z.read(info["profile"]+"/Atlas16-Native-Editor-Runtime-0.17.html").decode()
@@ -151,6 +161,6 @@ def build(sdk,font,output,*,desktop_shell=False):
     return report
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");a=p.parse_args()
-    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");p.add_argument("--monitor-page",action="store_true");a=p.parse_args()
+    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell,monitor_page=a.monitor_page),indent=2))
 if __name__=="__main__":main()

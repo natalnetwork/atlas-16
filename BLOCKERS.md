@@ -921,3 +921,7 @@ Quartus fit/timing and actual board acceptance remain blocked on
 integration and a separately verified hardware package. Physical
 default partition identity and safe writable FS, WRITER.CONF,
 rich-text and physical printer remain open.
+
+M10-ROMBANK3 simulated successfully; physical boot integration remains
+open. Use Verilator for unmodified CPU enum/struct casts when Icarus
+11 cannot elaborate them. No production source workaround required.

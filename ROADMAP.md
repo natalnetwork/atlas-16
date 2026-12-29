@@ -1154,3 +1154,7 @@ physical ROM loader/top and fit; validated partition identity before
 physical automount; persistent WRITER.CONF and writable filesystem.
 Do not conflate desktop functional acceptance with M10 physical
 qualification; keep proven flat ROM baseline available.
+
+M10-ROMBANK3 recovered 2740 common words using third instruction page.
+Use that capacity for shared BASIC/OS services and protected hardware
+loader work, keeping the three-page monitor callback boundary intact.

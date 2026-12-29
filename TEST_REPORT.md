@@ -4261,3 +4261,16 @@ Glyph run merge: 97 cases / 1758 exact changed words, repeating mask
 pixels, observation 46.3→23.4 ms. SDK archive 115 members verified,
 SHA256 6dca0064944a55fcf30bc36bc2f0830f54a790fdd93fcbd153786757743766ee.
 Physical FPGA clock/fit, SD and actual printer not tested by this run.
+
+M10-ROMBANK3: opt-in 3-page image, 21755 common, pages 5589/3847/2886,
+41 gates/65 sites. Functional actual monitor including
+128 forward fixups and interleaved BASIC/editor (373 bank changes);
+all SDK0.12 native guest regressions passed. Actual Verilator 5.032
+synchronous CPU/overlay: 340 BASIC cases, 12729894 clocks,
+6364947 retires, 1381219 guarded reads/634609 writes, 7049 index words.
+Monitor symbol suite: 183 commands, 25778 comparisons, 435850 retires,
+59535 guarded writes, 375 selector writes. Hex suite: 140 commands,
+23576 comparisons, 244828 retires, 36448 guarded writes, 409 selector
+writes. All 3 RTL runs had 147456 load checks. Icarus 11 could not
+elaborate original CPU enum/struct casts; used unmodified CPU with
+Verilator instead. Physical full-top/Quartus timing remains open.

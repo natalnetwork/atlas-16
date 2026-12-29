@@ -149,3 +149,27 @@ with Writer font selection and glyph merging. Exact original flat
 SDK0.11 reproduction remains a build precondition. Physical board
 acceptance remains forbidden for this candidate; no physical loader
 binding has changed. See atlas_sdk12_desktop_v1.md.
+
+### Optional third instruction page: monitor
+The post-SDK0.12 development candidate moves the complete contiguous
+monitor implementation from MON_ASSEMBLE through the last symbol fixup
+before SHELL_BEEP, preserving direct branches and all related callbacks
+in one page. Every symbolic cross-page reference must be a direct branch; numeric
+direct jumps are rejected by the source partitioner. Dynamic callbacks
+remain a trusted-assembly responsibility and were exercised in RTL. The common shell remains stable while page
+0 (editor), page 1 (BASIC), and page 2 (monitor) can be selected by
+D-preserving gates. Common 21755/24576 words, 2821 free (previous 81);
+page words 5589, 3847, 2886, free 12254 across the three pages;
+41 gates and 65 redirected sites. The generic model now validates
+one through four pages. SDK0.12 delivered remains unchanged.
+
+Actual synchronous CPU+RTL with the held, write/readback/verify loader:
+340 BASIC fixtures, 6364947 retirements and 147456 load checks;
+monitor symbols 183 commands, 25778 comparisons, 435850 retires,
+375 selector writes; hex import 140 commands, 23576 comparisons,
+244828 retires, 409 selector writes; each monitor run 147456 staged
+load checks. The functional guest preserved monitor/ATX3/editor/
+BASIC/file/font/history/desktop behavior, actual 373 bank changes
+in interleaved commands. Verilator 5.032 supports the unmodified
+SystemVerilog CPU casts; Icarus 11 failed elaboration on those casts.
+No production hardware address or physical top/fit claim.

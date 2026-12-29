@@ -816,3 +816,7 @@ adapter policy and never bypasses mount/font validation. Writer Sans,
 Mono and Serif use GNU FreeFont AFN1 resources, with persistent per-user
 WRITER.CONF deferred. Retain the native shell as the sole author of the
 eight-entry history; desktop launcher reuses the established app API.
+
+M10-ROMBANK3: recover common capacity by moving the whole monitor
+as a coherent overlay rather than splitting callbacks or deleting
+functionality. Preserve SDK0.12 binary; new partition opt-in only.

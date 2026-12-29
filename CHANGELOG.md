@@ -977,3 +977,7 @@ Native desktop launch and return, 8-entry command recall, ATLAS.CONF
 default read-only image, standard font on boot, Writer font selection,
 coalesced glyph blits and exact fast functional raster. PC-only preview;
 no new physical bitstream or SD-write capability.
+
+### M10-ROMBANK3 experimental
+Third instruction overlay for monitor, 2821 free common words.
+Full native monitor and BASIC verified on synchronous CPU+overlay RTL.

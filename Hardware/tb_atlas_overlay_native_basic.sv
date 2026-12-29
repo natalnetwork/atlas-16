@@ -1,7 +1,9 @@
 // Actual synchronous Hack CPU, verified overlay store, exact partitioned
 // SDK0.11 BASIC routines; only reset fixture and return trampoline patched.
 `timescale 1ns/1ps
-module tb_atlas_overlay_native_basic;
+module tb_atlas_overlay_native_basic #(parameter integer PAGE_COUNT=2);
+    localparam integer ROM_WORDS=24576+PAGE_COUNT*8192;
+    localparam [2:0] LOAD_PAGES=PAGE_COUNT;
     reg clk=0,rst=1,cpu_reset=1,host_hold=1;
     reg [4:0] cmd=0;
     reg [15:0] load_addr=0,load_data=0;
@@ -11,10 +13,10 @@ module tb_atlas_overlay_native_basic;
     wire [1:0] selected;
     wire [14:0] pc;
     wire we,retire,read_intent;
-    reg [15:0] rom[0:40959],ram[0:16383],source[0:2047];
+    reg [15:0] rom[0:ROM_WORDS-1],ram[0:16383],source[0:2047];
     wire [15:0] din=addr==16'h64a0 ? selector:addr<16384?ram[addr]:16'hxxxx;
     atlas_instruction_overlay store(.clk(clk),.rst(rst),.cpu_reset(cpu_reset),
-      .hack_plus(1'b1),.host_hold(host_hold),.load_cmd(cmd),.load_pages(3'd2),
+      .hack_plus(1'b1),.host_hold(host_hold),.load_cmd(cmd),.load_pages(LOAD_PAGES),
       .load_addr(load_addr),.load_data(load_data),.image_ready(ready),.cpu_blocked(blocked),
       .load_active(active),.verify_pending(pending),.loader_fault(load_fault),.written_words(written),
       .verified_words(verified),.published_pages(pages),.pc(pc),.instruction(instr),
@@ -72,14 +74,14 @@ module tb_atlas_overlay_native_basic;
         $readmemh(romfile,rom);f=$fopen(fixture,"r");
         if(!f||$fscanf(f,"%d",count)!=1)$fatal(1,"bad fixture");
         pulse;rst=0;command(1,0,0);
-        for(j=0;j<40960;j=j+1)begin
+        for(j=0;j<ROM_WORDS;j=j+1)begin
             command(2,j,rom[j]);if(written!=j+1||ready)$fatal(1,"staged write");load_checks=load_checks+1;
         end
-        for(j=0;j<40960;j=j+1)begin
+        for(j=0;j<ROM_WORDS;j=j+1)begin
             command(4,j,rom[j]);if(!pending||ready)$fatal(1,"verify pending");load_checks=load_checks+1;
             command(0,0,0);if(verified!=j+1||ready)$fatal(1,"verify readback");load_checks=load_checks+1;
         end
-        command(8,0,0);if(!ready||!blocked||pages!=2||load_fault)$fatal(1,"publish");
+        command(8,0,0);if(!ready||!blocked||pages!=LOAD_PAGES||load_fault)$fatal(1,"publish");
         cmd=0;host_hold=0;
         for(j=0;j<16384;j=j+1)ram[j]=16'hdead;
         for(i=0;i<count;i=i+1)begin

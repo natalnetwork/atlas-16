@@ -1116,3 +1116,9 @@ are validated in the ordinary font loader; foreground busy state
 protects document and frame. Candidate instruction overlays contain
 the added services and preserve the original flat-ROM build.
 See Spec/atlas_sdk12_desktop_v1.md.
+
+M10-ROMBANK3 adds optional monitor page2 after isolating its complete
+assembly, disassembly, symbol and fixup control region. All direct
+cross-page transfers are guarded by common gates; normal monitor
+indirect callbacks remain in the same page. Common boot, kernel and
+device scheduling are unchanged in behavior.

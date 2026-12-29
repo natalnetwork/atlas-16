@@ -665,3 +665,7 @@ and 13625..13699; history/draft metadata 14170..14199; scratch
 explicit boot marker 14463. Glyph run scratch 14025..14026 in existing
 candidate workspace. These are model/linked source allocations, not
 new physical registers. Canonical physical map remains unchanged.
+
+M10-ROMBANK3 logical instruction page2 (monitor): physical candidate
+words 40960..49151; 2886 initialized. Common 21755/24576. Test-only
+trampoline uses RAM9997; no new canonical RAM or MMIO assignment.

@@ -7,9 +7,9 @@ from test_atlas_native_basic_for import cases,old_fixtures,expected_index
 from hackasm import first_pass,second_pass
 ROOT=Path(__file__).resolve().parents[1]
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("--font",type=Path,required=True);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--monitor-page",action="store_true");p.add_argument("--verilator",type=Path);a=p.parse_args()
     with tempfile.TemporaryDirectory() as td:
-        target=Path(td)/"candidate";info=build(a.sdk,a.font,target)
+        target=Path(td)/"candidate";info=build(a.sdk,a.font,target,desktop_shell=a.monitor_page,monitor_page=a.monitor_page)
         labels=json.loads((target/"labels.json").read_text())
         data=(target/"instruction_store.rom16le").read_bytes()
         rom=list(struct.unpack(f"<{len(data)//2}H",data))
@@ -33,6 +33,14 @@ def main():
         tool=ROOT.parent/"toolchain/iverilog/usr";lib=tool/"lib/x86_64-linux-gnu/ivl"
         cc=[str(tool/"bin/iverilog"),"-B",str(lib)] if tool.exists() else [shutil.which("iverilog")]
         vv=[str(tool/"bin/vvp"),"-M",str(lib)] if tool.exists() else [shutil.which("vvp")]
-        subprocess.run(cc+["-g2012","-s","tb_atlas_overlay_native_basic","-o",str(t/"tb"),str(ROOT/"Hardware/hack_cpu.sv"),str(ROOT/"Hardware/atlas_instruction_overlay.sv"),str(ROOT/"Hardware/tb_atlas_overlay_native_basic.sv")],check=True)
-        subprocess.run(vv+[str(t/"tb"),f"+rom={t/'rom.hex'}",f"+fixture={t/'vectors'}",f"+return_pc={ret}",f"+gate={gate}"],check=True,timeout=600)
+        sources=[str(ROOT/"Hardware"/name) for name in ("hack_cpu.sv","atlas_instruction_overlay.sv","tb_atlas_overlay_native_basic.sv")]
+        args=[f"+rom={t/'rom.hex'}",f"+fixture={t/'vectors'}",f"+return_pc={ret}",f"+gate={gate}"]
+        if a.verilator:
+            subprocess.run([str(a.verilator.resolve()),"--binary","--timing","-Wno-fatal","--top-module","tb_atlas_overlay_native_basic",
+                f"-GPAGE_COUNT={info['published_pages']}","--Mdir",str(t/"obj"),"-j","2",*sources],
+                check=True,timeout=300)
+            subprocess.run([str(t/"obj"/"Vtb_atlas_overlay_native_basic"),*args],check=True,timeout=600)
+        else:
+            subprocess.run(cc+["-g2012","-s","tb_atlas_overlay_native_basic",f"-Ptb_atlas_overlay_native_basic.PAGE_COUNT={info['published_pages']}","-o",str(t/"tb"),*sources],check=True)
+            subprocess.run(vv+[str(t/"tb"),*args],check=True,timeout=600)
 if __name__=="__main__":main()

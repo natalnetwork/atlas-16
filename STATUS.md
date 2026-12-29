@@ -2525,3 +2525,10 @@ raster pixel comparisons passed. New candidate common 24,495 words,
 PC-only preview; SDK0.11 remains the separate flat hardware base.
 M10 physical integration, durable filesystem and WRITER.CONF open.
 See Spec/atlas_sdk12_desktop_v1.md.
+
+M10-ROMBANK3 (post SDK0.12): moved full native monitor into third
+instruction overlay. Common space recovered 81 -> 2821 free words.
+Exact linked guest regression, real synchronous CPU+overlay RTL
+BASIC 340 fixtures, monitor 323 commands with 49354 comparisons
+and 680678 retirements, 147456 loader checks per run. No board
+test or new user release; existing SDK0.12 remains valid.
