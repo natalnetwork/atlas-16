@@ -1284,3 +1284,7 @@ independent OS/network integration steps; board validation separate.
 SDK0.30 completes bounded two-operand string composition.
 Next: improve application data handling and native OS integration;
 physical combined FPGA/DDR/HDMI acceptance remains open.
+
+SDK0.31: APP MOD parity with native batch BASIC, a cyclic counter
+example and consolidated user test list. Next: larger practical
+OS/application capabilities or M10 integration, no physical access.

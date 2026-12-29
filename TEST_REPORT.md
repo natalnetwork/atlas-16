@@ -5077,3 +5077,31 @@ Actual Chromium SDK25–29 regression tests also passed.
   test passes. Technical PDF 319 pages, 132 diagrams; first 317
   page texts exactly unchanged, new pages visually verified.
   BASIC manual 36 pages, new chapter inspected; physical fit open.
+
+### SDK31 — APP signed remainder
+Red SDK30 compiler rejects -32768 MOD -32768. Python/browser
+emit identical bytecode for 97 accepted sources, reject 4;
+540 frozen predecessor cases unchanged, including legacy MOD
+identifier. Test vectors include positive/negative divisor,
+-32768, signed wrap, nested expressions, mixed / and MOD,
+left precedence, zero-divisor transactional rollback. 198
+actual native events, 21,576,732 instructions. Real CPU RTL:
+97 images, 198 events, 24,933,777 retired instructions including
+loads/trampolines. Actual Chromium CYCLE native pixels and
+keyboard/mouse/F1 match independent oracles. Exact SDK30 and
+SDK31 builds reproduced from pinned original SDK11; same ROM.
+Full native system RTL PASS 59,945,407 checks, 16,063,304
+CPU retires, 1,898 bank switches, 599 IRQs, 31 sectors,
+550,247 DDR reads / 431,679 writes, exact unchanged ROM SHA.
+All 21 prior actual browser regressions SDK12–30 passed,
+including earlier SDK24 native APP export and UI. Final CYCLE
+browser test additionally types a fresh native REST.BAS and
+exports an immutable MYCYCLE.ATX image copy. Startup smoke
+confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
+- SDK31 final 311-member archive: all extracted SHA256SUMS pass.
+  Extracted CLI CYCLE compile 503 instructions exactly matches ATX.
+  Both actual offline extracted browser tests (CYCLE and startup)
+  passed. 37-page BASIC manual, 320-page technical book, 133
+  diagrams; first 318 prior page texts identical and updated pages
+  visually inspected. New concise test checklist and release-gate
+  overview included in archive. No physical board access.

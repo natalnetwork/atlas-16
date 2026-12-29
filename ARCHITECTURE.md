@@ -1290,3 +1290,8 @@ SDK0.30 emits bounded two-span string concatenation with a
 shared ATX3 helper. It validates capacity, moves suffix backwards,
 copies prefix forwards and publishes length last. Existing
 transactional event rollback and ROM widgets remain unchanged.
+
+SDK0.31 APP includes signed MOD via the shared divider; only
+programs containing MOD receive an extra output branch. High
+bit of return token selects remainder, saved dividend sign
+applied after 16 rounds. No new native services/opcodes.

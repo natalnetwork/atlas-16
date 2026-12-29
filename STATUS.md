@@ -2804,3 +2804,12 @@ cases and 156 native events including 1024-character prepend
 and overflow rollback. Actual Chromium native TEXT/GUI passed.
 Full system RTL PASS 75,409,747 checks, 19,351,774 CPU retires,
 2,341 bank switches, 732 IRQs and 30 sectors. No board access.
+
+SDK0.31: APP signed MOD shares the existing 16-round
+divider. CYCLE.BAS demonstrates manual seconds wrap in both
+presentations. 540 old programs byte-identical; 97 new accepted,
+4 invalid and 198 native events; real CPU RTL 24,933,777 retires.
+Actual Chromium source/ATX and exact TEXT/GUI frame passed.
+Full native system RTL PASS 59,945,407 checks, 16,063,304
+CPU retires, 1,898 bank switches, 599 IRQs and 31 sectors.
+No new physical access or programmed board.

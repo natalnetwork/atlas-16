@@ -797,3 +797,7 @@ span lengths before reading compiler-owned characters.
 SDK0.30 adds no guest addresses, registers or native services.
 The concatenation routine consumes existing reserved scratch
 locals and compiler-declared bounded string buffers only.
+
+SDK0.31 APP MOD uses reserved local 63 for original dividend sign
+and local 62 high return-token bit when MOD is compiled. Existing
+serial scratch ownership and app-local bounds remain unchanged.

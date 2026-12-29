@@ -124,7 +124,7 @@ def main():
     from test_atlas_basic_app_slices import cases as slice_cases,BIG as SLICE_BIG
     from test_atlas_basic_app_conversion import cases as conversion_cases
     from test_atlas_basic_app_compare import cases as compare_cases,BIG as COMPARE_BIG
-    old,_=browser_cases();old=[s for s in old if s!=demo]
+    old,_=browser_cases();old=[s for s in old if s not in {demo,(ROOT/"Software/sdk/CYCLE.BAS").read_text()}]
     old+=string_cases()[0]+[s for s,_ in random_cases()]
     slices,compat_old,_=slice_cases();old += [s for s,_,_ in slices]+[compat_old,SLICE_BIG]
     conv,compat_conv,_=conversion_cases();old += [s for s,_,_ in conv]+[compat_conv]

@@ -1,4 +1,4 @@
-/* Atlas BASIC App 0.5 browser-host crosscompiler. Source -> ATX3 bytes.
+/* Atlas BASIC App 0.10 browser-host crosscompiler. Source -> ATX3 bytes.
  * Language semantics mirror the independently tested Python SDK compiler.
  * This is a PC/browser tool, not a native guest compiler or source evaluator.
  */
@@ -84,8 +84,8 @@ class Program{
         for(const loc of [x,mask]){this.load(loc);this.dup();this.add();this.store(loc);}
         this.jump(loop);this.patch(done);this.load(result);
     }
-    div(){
-        const id=this.divCalls.length+1;
+    div(remainder=false){
+        const id=this.divCalls.length+1+(remainder?32768:0);
         this.push(id);this.store(62);const call=this.jump();
         this.divCalls.push([call,id,this.position()]);
     }
@@ -94,7 +94,9 @@ class Program{
         const target=this.position();
         for(const [call] of this.divCalls)this.patch(call,target);
         const [x,y,rem,quo,rounds,sign,ret]=[56,57,58,59,60,61,62];
+        const hasMod=this.divCalls.some(([,id])=>id>=32768),dividendSign=63;
         this.store(y);this.store(x);
+        if(hasMod){this.load(x);this.push(0);this.compare("<");this.store(dividendSign);}
         this.load(y);let zero=this.jz(),nonzero=this.jump();
         this.patch(zero);this.faultMemory();this.patch(nonzero);
         this.push(0);this.store(sign);
@@ -116,9 +118,18 @@ class Program{
         this.load(quo);this.push(1);this.add();this.store(quo);this.patch(skip);
         this.load(rounds);this.push(1);this.sub();this.dup();this.store(rounds);
         const done=this.jz();this.jump(loop);this.patch(done);
+        let resultReady;
+        if(hasMod){
+            this.load(ret);this.push(0);this.compare("<");const quotient=this.jz();
+            this.load(dividendSign);const nonnegative=this.jz();
+            this.push(0);this.load(rem);this.sub();const remReady=this.jump();
+            this.patch(nonnegative);this.load(rem);this.patch(remReady);
+            resultReady=this.jump();this.patch(quotient);
+        }
         this.load(sign);const positive=this.jz();
         this.push(0);this.load(quo);this.sub();const ready=this.jump();
         this.patch(positive);this.load(quo);this.patch(ready);
+        if(hasMod)this.patch(resultReady);
         for(const [,id,where] of this.divCalls){
             this.load(ret);this.push(id);this.compare("==");const next=this.jz();
             this.jump(where);this.patch(next);
@@ -335,7 +346,7 @@ class Line{
     xorExpr(depth){this.andExpr(depth);while(this.accept("name","XOR")){this.andExpr(depth);this.p.xor();}}
     andExpr(depth){this.addExpr(depth);while(this.accept("name","AND")){this.addExpr(depth);this.p.and();}}
     addExpr(depth){this.mulExpr(depth);while(this.peek()[0]==="symbol"&&["+","-"].includes(this.peek()[1])){const op=this.take()[1];this.mulExpr(depth);if(op==="+")this.p.add();else this.p.sub();}}
-    mulExpr(depth){this.factor(depth);while(this.peek()[0]==="symbol"&&["*","/"].includes(this.peek()[1])){const op=this.take()[1];this.factor(depth);if(op==="*")this.p.mul();else this.p.div();}}
+    mulExpr(depth){this.factor(depth);while((this.peek()[0]==="symbol"&&["*","/"].includes(this.peek()[1]))||(this.peek()[0]==="name"&&this.peek()[1]==="MOD")){const op=this.take()[1];this.factor(depth);if(op==="*")this.p.mul();else this.p.div(op==="MOD");}}
     address(name,depth=0){
         if(!this.arrays.has(name))fail("declared array required");
         const [base,n]=this.arrays.get(name);

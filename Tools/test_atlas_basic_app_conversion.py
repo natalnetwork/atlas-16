@@ -104,7 +104,7 @@ def main():
     from test_atlas_browser_basic_app_compiler import cases as browser_cases
     from test_atlas_basic_app_strings import cases as string_cases,random_cases
     from test_atlas_basic_app_slices import cases as slice_cases,BIG
-    old,_=browser_cases();old=[s for s in old if s not in {DEMO,(ROOT/"Software/sdk/MATCH.BAS").read_text(),(ROOT/"Software/sdk/GREET.BAS").read_text()}]
+    old,_=browser_cases();old=[s for s in old if s not in {DEMO,(ROOT/"Software/sdk/MATCH.BAS").read_text(),(ROOT/"Software/sdk/GREET.BAS").read_text(),(ROOT/"Software/sdk/CYCLE.BAS").read_text()}]
     old+=string_cases()[0]+[s for s,_ in random_cases()]
     slices,compat_old,_=slice_cases();old += [s for s,_,_ in slices]+[compat_old,BIG]
     prior=ROOT/'Software/simulator/atlas_basic_app_compiler_sdk27.js'

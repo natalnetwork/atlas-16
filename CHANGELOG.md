@@ -1103,3 +1103,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - General two-span concatenation with destination alias safety.
 - GREET.BAS/ATX native dual-mode greeting.
 - Runtime 0.36, APPS30.IMG; guest ROM unchanged.
+
+### SDK0.31 — APP signed remainder
+- MOD infix at multiplicative precedence, signed remainder.
+- CYCLE.BAS/ATX native dual-mode manual counter with wrap.
+- Runtime 0.37, APPS31.IMG, ROM unchanged.
+- Concise consolidated emulator check list; previous detailed tests retained.

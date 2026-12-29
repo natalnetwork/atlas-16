@@ -1,0 +1,25 @@
+REM One state, two presentations, signed remainder.
+APP BOTH
+DIM N
+ON START
+ N=58
+ENDON
+ON KEY
+ IF EVENTVALUE()=43 THEN
+  N=(N+1) MOD 60
+ ENDIF
+ENDON
+ON ACTION
+ IF EVENTVALUE()=1 THEN
+  N=(N+1) MOD 60
+ ENDIF
+ENDON
+DRAW TEXT
+ LABEL 1,1,"Seconds (press + / F1)"
+ LABEL 1,3,N
+ENDDRAW
+DRAW GUI
+ LABEL 12,8,"Seconds"
+ BUTTON 12,30,110,30,1,"Next"
+ LABEL 12,80,N
+ENDDRAW

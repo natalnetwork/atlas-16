@@ -208,3 +208,10 @@ A$=B$+C$ or A$="Hello, "+NAME$ combines two literals or whole
 variables. Aliased suffix is copied backwards first, then prefix;
 existing self-append retained. GREET.BAS demonstrates native
 TEXT/GUI greeting; see Spec/atlas_basic_app_concat_v1.md.
+
+### APP 0.10 — signed MOD (SDK 0.31)
+MOD shares division precedence, rounds quotient toward zero and
+returns the signed remainder of the dividend. Zero faults the
+transaction. CYCLE.BAS shows a manual dual-mode seconds counter;
+see Spec/atlas_basic_app_mod_v1.md and the consolidated reference
+Spec/atlas_basic_app_10_reference.md.

@@ -955,3 +955,7 @@ numeric conversion. General string expressions remain separate.
 SDK0.30 allows exactly two whole-string/literal operands for
 new general concatenation; old self-appends with CHR$/STR$
 are retained. Alias-safe copying avoids additional heap/RAM.
+
+SDK0.31 APP MOD is signed truncated remainder, not always-positive
+modulus. It is contextual to preserve legacy identifiers named MOD.
+The quotient-only emitted routine is unchanged.

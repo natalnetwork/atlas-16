@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas BASIC App 0.9 host crosscompiler: source -> existing ATX3 bytecode.
+"""Atlas BASIC App 0.10 host crosscompiler: source -> existing ATX3 bytecode.
 
 No evaluation of source as host code, host I/O or new guest services.
 The separate ATX2 batch compiler is unchanged.
@@ -84,9 +84,9 @@ class AppProgram(AtlasProgram):
         for loc in (x,mask):
             self.load(loc);self.dup();self.add();self.store(loc)
         self.jump(loop);self.patch(done);self.load(result)
-    def div(self):
-        """Two stacked words -> signed truncating quotient, reusable code."""
-        ident=len(self.div_calls)+1
+    def div(self,remainder=False):
+        """Two stacked words -> signed truncating quotient or remainder."""
+        ident=len(self.div_calls)+1+(32768 if remainder else 0)
         self.push(ident);self.store(62);call=self.jump()
         self.div_calls.append((call,ident,self.position()))
     def emit_divider(self):
@@ -94,7 +94,11 @@ class AppProgram(AtlasProgram):
         target=self.position()
         for call,_,_ in self.div_calls:self.patch(call,target)
         x,y,rem,quo,rounds,sign,ret=56,57,58,59,60,61,62
+        has_mod=any(ident>=32768 for _,ident,_ in self.div_calls)
+        dividend_sign=63
         self.store(y);self.store(x)
+        if has_mod:
+            self.load(x);self.push(0);self.compare("<");self.store(dividend_sign)
         self.load(y);zero=self.jump_if_zero();nonzero=self.jump()
         self.patch(zero);self.fault_memory();self.patch(nonzero)
         self.push(0);self.store(sign)
@@ -118,9 +122,16 @@ class AppProgram(AtlasProgram):
         self.load(quo);self.push(1);self.add();self.store(quo);self.patch(skip)
         self.load(rounds);self.push(1);self.sub();self.dup();self.store(rounds)
         done=self.jump_if_zero();self.jump(loop);self.patch(done)
+        if has_mod:
+            self.load(ret);self.push(0);self.compare("<");quotient=self.jump_if_zero()
+            self.load(dividend_sign);nonnegative=self.jump_if_zero()
+            self.push(0);self.load(rem);self.sub();rem_ready=self.jump()
+            self.patch(nonnegative);self.load(rem);self.patch(rem_ready)
+            result_ready=self.jump();self.patch(quotient)
         self.load(sign);positive=self.jump_if_zero()
         self.push(0);self.load(quo);self.sub();ready=self.jump()
         self.patch(positive);self.load(quo);self.patch(ready)
+        if has_mod:self.patch(result_ready)
         # All calls execute serially after operands have been evaluated;
         # no nested activation or overlap with the numeric formatter.
         for _,ident,where in self.div_calls:
@@ -352,8 +363,10 @@ class Line(_Line):
             op=self.take()[1];self._mul(depth);(self.p.add if op=="+" else self.p.sub)()
     def _mul(self,depth):
         self.factor(depth)
-        while self.peek() in (("symbol","*"),("symbol","/")):
-            op=self.take()[1];self.factor(depth);(self.p.mul if op=="*" else self.p.div)()
+        while self.peek() in (("symbol","*"),("symbol","/"),("name","MOD")):
+            op=self.take()[1];self.factor(depth)
+            if op=="*":self.p.mul()
+            else:self.p.div(remainder=op=="MOD")
     def address(self,name,depth=0):
         if name not in self.arrays:raise BasicError("declared array required")
         base,n=self.arrays[name]

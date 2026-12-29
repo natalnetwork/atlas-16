@@ -15079,3 +15079,33 @@ Bytecode und die vorhandene native VM-Transaktion.
 Nachweis: 468 ältere Compilerfälle byteidentisch, 70 neue gültige
 Quellen, 156 native Ereignisse und 75.409.747 Prüfungen im
 vollständigen logischen System-RTL. Keine neue physische Abnahme.
+
+
+#### Restbildung mit derselben Divisionsroutine (SDK 0.31)
+
+Auch der APP-Dialekt kennt `MOD`, etwa `N=(N+1) MOD 60` für
+einen zyklischen Zähler. Die 16 Schritte der vorhandenen
+Division berechnen bereits Quotient und Rest. Der Compiler
+speichert bei MOD den ursprünglichen Dividenden-Signwert und
+markiert den Aufruf im Rücksprungwort; am Ende wird je nach
+Marke der Quotient oder der korrekt vorzeichenbehaftete Rest
+auf dem Stapel zurückgegeben. Null als Divisor führt wie bei
+Division zu einem kontrollierten transaktionalen Fehler.
+
+```mermaid
+flowchart TD
+  A["Signed A und B"] --> B["Vorzeichen speichern; Betraege"] --> C["16 Runden: Q und R"]
+  C --> D{"MOD-Aufruf?"}
+  D -->|Ja| E["R mit Vorzeichen A"]
+  D -->|Nein| F["Q mit Vorzeichen A XOR B"]
+  E --> G["Ergebnis auf Stapel"]
+  F --> G
+```
+
+CYCLE.BAS verwendet denselben Wert in TEXT und GUI; von 58
+über 59 springt er auf 0. Die reine Divisionssyntax erzeugt
+weiterhin byteidentischen Code ohne die zusätzliche Auswahl.
+
+Nachweis: 540 ältere Compilerfälle byteidentisch, 97 neue gültige
+Quellen, 198 native Ereignisse und 59.945.407 Prüfungen im
+logischen Gesamtsystem-RTL. Die reale Hardware-Abnahme bleibt separat.

@@ -1040,3 +1040,6 @@ APP source compiler. No change to physical release prerequisites.
 SDK0.30 general concatenation accepts two string atoms, not
 arbitrary nested string expressions or unbounded heap storage.
 Native APP source compilation and physical release are separate.
+
+SDK0.31 adds no real-time clock API, native APP compiler or
+physical hardware-fit evidence. CYCLE is a manual cyclic counter.
