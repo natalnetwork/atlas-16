@@ -35,10 +35,14 @@ def run(archive,sdk,chromium):
         p.mouse.move(cx,cy);p.mouse.down();p.mouse.move(cx+48*scale,cy+32*scale,steps=6);p.mouse.up()
         w=int(f.locator('#prop-w').input_value());h=int(f.locator('#prop-h').input_value())
         assert abs(w-378)<=1 and abs(h-172)<=1,(w,h)
+        f.locator('#tree [data-id="1"]').click(modifiers=['Shift'])
+        assert f.locator('.node.selected').count()==2
+        f.locator('[data-arrange="right"]').click()
         f.locator('#generate').click()
         assert f.locator('#editor-copy').is_enabled()
         source=f.locator('#code').input_value()
         assert f'TEXTVIEW 32,65,{w},{h},' in source
+        assert f'LABEL {32+w-270},26,' in source
         with p.expect_download(timeout=60000) as dl:f.locator('#editor-copy').click()
         copy=d/'atlas-designer-kopie.img';dl.value.save_as(copy)
         entries={x.name:x.data for x in parse_image(copy.read_bytes()).entries}

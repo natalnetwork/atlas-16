@@ -7,7 +7,12 @@
 const W=854,H=480,MAX_NODES=64;
 const ROOTS=["surface","window","dialog","messagebox","menu"];
 const KINDS=["label","button","textview","group","box","textfield","checkbox","radio","list","scrollbar","slider","icon","image","menu-title","menu-item","separator","dropdown","progress"];
-const CONTAINERS=new Set(["group","box","menu-title"]);
+const NORMAL=KINDS.filter(k=>!["menu-title","menu-item"].includes(k));
+const CHILDREN=Object.freeze({
+ surface:NORMAL,window:NORMAL,dialog:NORMAL,messagebox:NORMAL,
+ group:NORMAL,box:NORMAL,menu:["menu-title"],"menu-title":["menu-item","separator"]
+});
+function accepts(parent,child){return Object.hasOwn(CHILDREN,parent)&&CHILDREN[parent].includes(child);}
 const EXTENSIONS={bas:"Atlas BASIC",c:"Atlas C",py:"Atlas Python",jack:"Jack",asm:"Hack Assembly"};
 const fail=msg=>{throw new Error(msg);};
 function exact(o,keys){
@@ -38,7 +43,7 @@ function validate(p){
  }
  for(const n of p.nodes){
   let parent=n.parent?seen.get(n.parent):p.root;
-  if(!parent||n.parent&&!CONTAINERS.has(parent.kind))fail("Parent must be a container");
+  if(!parent||!accepts(parent.kind,n.kind))fail("Parent type "+(parent?.kind||"?")+" cannot contain "+n.kind);
   rect(n,parent.w,parent.h);
   let visited=new Set([n.id]),a=n;
   while(a.parent){if(visited.has(a.parent))fail("Cyclic resource");visited.add(a.parent);a=seen.get(a.parent);if(!a)fail("Unknown parent");}
@@ -62,7 +67,54 @@ function newProject(file="FORM.BAS",kind="surface"){
 function add(p,n){validate(p);if(p.nextId>65535)fail("Resource IDs exhausted");let q=copy(p);q.nodes.push({...n,id:q.nextId++});return validate(q);}
 function update(p,id,patch){validate(p);if(Object.hasOwn(patch,"id"))fail("Object IDs never change");let q=copy(p),i=q.nodes.findIndex(n=>n.id===id);if(i<0)fail("Unknown object");q.nodes[i]={...q.nodes[i],...patch};return validate(q);}
 function remove(p,id){validate(p);if(!p.nodes.some(n=>n.id===id))fail("Unknown object");let q=copy(p),gone=new Set([id]);for(let i=0;i<MAX_NODES;i++){let size=gone.size;for(const n of q.nodes)if(gone.has(n.parent))gone.add(n.id);if(size===gone.size)break;}q.nodes=q.nodes.filter(n=>!gone.has(n.id));return validate(q);}
-function absolute(p){validate(p);let by=new Map(p.nodes.map(n=>[n.id,n]));return p.nodes.map(n=>{let x=n.x+p.root.x,y=n.y+p.root.y,a=n;while(a.parent){a=by.get(a.parent);x+=a.x;y+=a.y;}return {...n,absX:x,absY:y};});}
+// Paint and hit-test order is depth-first: siblings back to front, each
+// container and its children together. Ordering consumes no extra fields.
+function absolute(p){
+ validate(p);const out=[];
+ function visit(parent,x,y){
+  for(const n of p.nodes.filter(n=>n.parent===parent)){
+   const absX=x+n.x,absY=y+n.y;
+   out.push({...n,absX,absY});visit(n.id,absX,absY);
+  }
+ }
+ visit(0,p.root.x,p.root.y);return out;
+}
+function allowedParents(p,kind,id=0){
+ validate(p);if(!KINDS.includes(kind))fail("Unknown widget kind");
+ const excluded=new Set(id?[id]:[]);
+ for(let i=0;i<MAX_NODES;i++){let size=excluded.size;for(const n of p.nodes)if(excluded.has(n.parent))excluded.add(n.id);if(size===excluded.size)break;}
+ return [...(accepts(p.root.kind,kind)?[0]:[]),...p.nodes.filter(n=>!excluded.has(n.id)&&accepts(n.kind,kind)).map(n=>n.id)];
+}
+function arrange(p,ids,op){
+ validate(p);
+ const horizontal=["left","right","hcenter","hspace"].includes(op);
+ if(!horizontal&&!["top","bottom","vcenter","vspace"].includes(op))fail("Unknown arrangement");
+ const space=op.endsWith("space");
+ if(!Array.isArray(ids)||ids.length<(space?3:2)||new Set(ids).size!==ids.length)fail("Select "+(space?3:2)+" distinct objects");
+ const q=copy(p),ns=ids.map(id=>q.nodes.find(n=>n.id===id));
+ if(ns.some(n=>!n)||ns.some(n=>n.parent!==ns[0].parent))fail("Select objects with the same parent");
+ const a=horizontal?"x":"y",z=horizontal?"w":"h";
+ const lo=Math.min(...ns.map(n=>n[a])),hi=Math.max(...ns.map(n=>n[a]+n[z]));
+ if(space){
+  const gap=hi-lo-ns.reduce((sum,n)=>sum+n[z],0);
+  if(gap<0)fail("Not enough space for nonoverlapping distribution");
+  ns.sort((n,m)=>n[a]-m[a]||n.id-m.id);
+  let prefix=0;
+  ns.forEach((n,i)=>{n[a]=lo+prefix+Math.round(i*gap/(ns.length-1));prefix+=n[z];});
+ }else{
+  for(const n of ns)n[a]=op==="left"||op==="top"?lo:op==="right"||op==="bottom"?hi-n[z]:Math.round((lo+hi-n[z])/2);
+ }
+ return validate(q);
+}
+function reorder(p,id,op){
+ validate(p);if(!["front","back","forward","backward"].includes(op))fail("Unknown layer command");
+ const q=copy(p),n=q.nodes.find(n=>n.id===id);if(!n)fail("Unknown object");
+ const indices=q.nodes.map((x,i)=>x.parent===n.parent?i:-1).filter(i=>i>=0);
+ const siblings=indices.map(i=>q.nodes[i]),at=siblings.findIndex(x=>x.id===id);
+ const to=op==="front"?siblings.length-1:op==="back"?0:op==="forward"?Math.min(at+1,siblings.length-1):Math.max(at-1,0);
+ siblings.splice(at,1);siblings.splice(to,0,n);indices.forEach((i,j)=>q.nodes[i]=siblings[j]);
+ return validate(q);
+}
 // Pure resize calculation: opposite edge stays fixed, child bounds
 // are retained, and pointer travel cannot cross the parent or invert.
 function resizeGeometry(p,id,edge,dx,dy){
@@ -116,6 +168,6 @@ function generate(p,compile){
  try {let bytes=compile(source);return {ok:true,language:lang,diagnostics,source,bytes};}
  catch(err){diagnostics.push("Compiler: "+String(err.message||err));return blocked();}
 }
-const api=Object.freeze({W,H,ROOTS:Object.freeze(ROOTS),KINDS:Object.freeze(KINDS),validate,canonical,parse,newProject,add,update,remove,absolute,resizeGeometry,language,generate});
+const api=Object.freeze({W,H,ROOTS:Object.freeze(ROOTS),KINDS:Object.freeze(KINDS),validate,canonical,parse,newProject,add,update,remove,absolute,allowedParents,arrange,reorder,resizeGeometry,language,generate});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.AtlasResourceDesigner=api;
 })(globalThis);

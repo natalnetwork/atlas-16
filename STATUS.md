@@ -3088,3 +3088,11 @@ corners, bounded parent and child geometry, live property inspector and
 one undo per gesture. Actual standalone/embedded browser tests and
 native BASIC/ATX3 preview complete; native in-editor designer remains
 an explicit development goal, not the host-side prototype.
+
+M7r1c Resource Designer 0.3: multiple siblings selectable from canvas
+or tree, six alignment commands, horizontal/vertical equal spacing,
+single-transaction undo and ordered sibling subtrees for design
+Z-order. Shared typed parent-child validation covers add, reparent,
+import and export. Standalone and embedded browser tests verify actual
+generated BASIC, native START/ACTION and exact disk-copy integration.
+No new ROM, FPGA bitstream or unrestricted native widget layering.

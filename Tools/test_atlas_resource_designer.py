@@ -55,6 +55,46 @@ assert.throws(()=>d.resizeGeometry(p,2,'bogus',0,0));
 assert.throws(()=>d.resizeGeometry(p,2,'se',Infinity,0));
 assert.equal(d.canonical(p),stable);
 
+
+// Batch layout uses the selected siblings' bounding rectangle. The source
+// project, unrelated objects, dimensions and identities stay untouched.
+const xy=q=>q.nodes.map(n=>[n.id,n.x,n.y,n.w,n.h]);
+assert.deepEqual(xy(d.arrange(p,[1,2,3],'left')),[[1,20,12,120,18],[2,20,36,100,30],[3,20,36,240,120]]);
+assert.deepEqual(xy(d.arrange(p,[1,2,3],'right')),[[1,260,12,120,18],[2,280,36,100,30],[3,140,36,240,120]]);
+assert.deepEqual(xy(d.arrange(p,[1,2,3],'hcenter')),[[1,140,12,120,18],[2,150,36,100,30],[3,80,36,240,120]]);
+assert.deepEqual(xy(d.arrange(p,[1,2,3],'top')).map(n=>n[2]),[12,12,12]);
+assert.deepEqual(xy(d.arrange(p,[1,2,3],'bottom')).map(n=>n[2]),[138,126,36]);
+assert.deepEqual(xy(d.arrange(p,[1,2,3],'vcenter')).map(n=>n[2]),[75,69,24]);
+let dist=d.update(d.update(p,2,{x:180,y:80}),3,{x:400,y:220});
+assert.deepEqual(xy(d.arrange(dist,[3,1,2],'hspace')).map(n=>n[1]),[20,220,400]);
+assert.deepEqual(xy(d.arrange(dist,[1,3,2],'vspace')).map(n=>n[2]),[12,110,220]);
+assert.throws(()=>d.arrange(p,[1,2,3],'hspace'),/space/i);
+assert.throws(()=>d.arrange(p,[1,2],'vspace'));
+assert.throws(()=>d.arrange(group,[1,2],'left'),/parent/i);
+assert.throws(()=>d.arrange(p,[1,1],'left'));
+assert.throws(()=>d.arrange(p,[1,99],'left'));
+assert.equal(d.canonical(p),stable);
+assert.deepEqual(d.reorder(p,1,'front').nodes.map(n=>n.id),[2,3,1]);
+assert.deepEqual(d.reorder(p,3,'back').nodes.map(n=>n.id),[3,1,2]);
+let nested=d.add(group,{kind:'button',parent:0,name:'OTHER',x:10,y:15,w:100,h:80,text:'Other'});
+assert.deepEqual(d.absolute(d.reorder(nested,1,'front')).map(n=>n.id),[3,1,2]);
+assert.deepEqual(d.absolute(d.reorder(nested,1,'front')).map(n=>n.absX),[10,10,14]);
+assert(d.generate(d.reorder(nested,1,'front'),c.compile).source.indexOf('"Other"')<d.generate(d.reorder(nested,1,'front'),c.compile).source.indexOf('"Child"'));
+let menu=d.newProject('MENU.BAS','menu');
+const obj=(kind,parent,name)=>({kind,parent,name,x:0,y:0,w:40,h:20,text:''});
+assert.throws(()=>d.add(menu,obj('button',0,'BAD')),/parent/i);
+menu=d.add(menu,obj('menu-title',0,'FILE'));
+menu=d.add(menu,{...obj('menu-item',1,'OPEN'),w:30,h:10});
+assert.throws(()=>d.add(menu,obj('menu-item',0,'BAD')),/parent/i);
+assert.throws(()=>d.add(menu,obj('label',1,'BAD')),/parent/i);
+assert.throws(()=>d.add(p,obj('menu-title',0,'BAD')),/parent/i);
+assert.throws(()=>d.update(menu,2,{parent:0}),/parent/i);
+assert.throws(()=>d.parse(JSON.stringify({...menu,nodes:menu.nodes.map(n=>n.id===2?{...n,parent:0}:n)})),/parent/i);
+assert.deepEqual(d.allowedParents(menu,'menu-item'),[1]);
+assert.deepEqual(d.allowedParents(menu,'menu-title'),[0]);
+assert.deepEqual(d.allowedParents(group,'button'),[0,1]);
+assert.deepEqual(d.allowedParents(group,'group',1),[0]);
+
 let too=d.add(p,{kind:'textview',name:'SECOND',parent:0,x:20,y:200,w:100,h:30,text:'More'});assert(!d.generate(too,c.compile).ok);
 console.log(JSON.stringify({source:result.source,bytes:Array.from(result.bytes),project:p}));
 '''

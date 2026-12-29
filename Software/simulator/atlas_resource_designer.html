@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atlas16 Resource Designer 0.1</title>
+<title>Atlas16 Resource Designer 0.3</title>
 <style>
 :root{color-scheme:light;--ink:#12252b;--muted:#51656a;--line:#c2d0d2;--nav:#102d38;--accent:#17677b;--paper:#f6f7f5;--panel:#fff}
 *{box-sizing:border-box}body{margin:0;background:#dfe7e7;color:var(--ink);font:14px/1.4 system-ui,sans-serif}
@@ -19,7 +19,7 @@ aside,section{background:var(--panel)}aside{padding:14px;overflow:auto;min-width
 .palette{display:grid;gap:5px}.palette button{text-align:left;display:flex;justify-content:space-between;font-size:13px;gap:4px}
 .badge{font-size:10px;padding:2px 5px;border-radius:3px;white-space:nowrap;background:#f3e7d0;color:#6b4c00}.badge.ready{background:#d9eee8;color:#185845}
 .design{display:flex;flex-direction:column;min-width:0}.canvashead{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:8px}
-.canvashead small{color:var(--muted)}.stage-wrap{position:relative;min-height:490px;padding:12px;overflow:auto;background:#d6e0e0}
+.canvashead small{color:var(--muted)}.layoutbar{display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line);background:#f7f9f8}.layoutbar button{padding:4px 7px;font-size:12px}.layoutbar span{font-size:12px;color:var(--muted);margin:0 4px}.stage-wrap{position:relative;min-height:490px;padding:12px;overflow:auto;background:#d6e0e0}
 #frame{position:relative;margin:0 auto;width:854px;height:480px}
 #canvas{position:absolute;width:854px;height:480px;transform-origin:top left;background:#e9e9df;box-shadow:0 0 0 1px #80999e;overflow:hidden;touch-action:none;
  background-image:linear-gradient(to right,#cdd5cc 1px,transparent 1px),linear-gradient(to bottom,#cdd5cc 1px,transparent 1px);background-size:16px 16px}
@@ -27,7 +27,7 @@ aside,section{background:var(--panel)}aside{padding:14px;overflow:auto;min-width
 #rootbox.surface{background:transparent;border:none}#rootbox.window,#rootbox.dialog,#rootbox.messagebox{box-shadow:3px 4px 0 #9caaa8}
 #rootbox .title{height:21px;padding:2px 5px;color:#fff;background:#315965;font-size:13px;overflow:hidden;white-space:nowrap}#rootbox.menu{background:#edece7}
 .node{position:absolute;display:flex;align-items:center;justify-content:flex-start;padding:2px 5px;user-select:none;touch-action:none;font:14px monospace;white-space:pre-wrap;overflow:hidden;cursor:move;outline:1px dashed transparent}
-.node.selected{outline:2px solid #0582a1;box-shadow:0 0 0 1px white;z-index:100}
+.node.selected{outline:2px solid #0582a1;outline-offset:-1px;box-shadow:0 0 0 1px white}
 .resize-grip{position:absolute;z-index:110;width:10px;height:10px;box-sizing:border-box;border:1px solid #00677e;background:#fff;box-shadow:0 0 0 1px #fff;touch-action:none;transform:translate(-50%,-50%);pointer-events:auto}
 .resize-grip[data-edge=n],.resize-grip[data-edge=s]{cursor:ns-resize}
 .resize-grip[data-edge=e],.resize-grip[data-edge=w]{cursor:ew-resize}
@@ -47,15 +47,21 @@ footer{padding:12px 16px;background:#fff;border-top:1px solid var(--line)}.codeh
 @media(max-width:1050px){main{grid-template-columns:180px minmax(300px,1fr) 230px}aside{padding:10px}}@media(max-width:760px){main{grid-template-columns:1fr}aside{max-height:none}.stage-wrap{min-height:270px}.palette{grid-template-columns:1fr 1fr}.tree{max-height:120px}.props{grid-template-columns:repeat(4,1fr)}}
 </style></head>
 <body>
-<header><div class="brand">Atlas16 Resource Designer</div><span class="tag">0.2 · PC-Prototyp</span> <span class="hint">Ressourcen entwerfen · Quellcode für AtlasEdit erzeugen</span></header>
+<header><div class="brand">Atlas16 Resource Designer</div><span class="tag">0.3 · PC-Prototyp</span> <span class="hint">Ressourcen entwerfen · Quellcode für AtlasEdit erzeugen</span></header>
 <div class="toolbar">
 <label for="kind">Neue Ressource</label><select id="kind"><option value="surface">APP-Fläche (verfügbar)</option><option value="window">Fenster</option><option value="dialog">Dialog</option><option value="messagebox">Messagebox</option><option value="menu">Menü</option></select><button id="new">Neu</button>
 <label for="target">Zieldatei</label><input id="target" maxlength="16" size="13" value="FORM.BAS"><span id="language"></span>
 <button id="save">Ressource speichern</button><button id="open">Ressource öffnen</button><input id="file" type="file" accept=".ars,.json" hidden>
 </div>
 <main>
-<aside aria-label="Steuerelemente"><h2>Steuerelemente</h2><p style="font-size:12px;color:var(--muted)">Klicken zum Anlegen, ziehen zum Positionieren. Ziehpunkte ändern die Größe. Grün = BASIC-Export; gelb = Entwurf.</p><div id="palette" class="palette"></div></aside>
-<section class="design"><div class="canvashead"><h2 style="margin:0">Entwurfsfläche <small>854 × 480 logische Pixel</small></h2><button id="root-select">Wurzel auswählen</button></div><div class="stage-wrap" id="stage"><div id="frame"><div id="canvas"></div></div></div><div id="status" role="status">Bereit.</div></section>
+<aside aria-label="Steuerelemente"><h2>Steuerelemente</h2><p style="font-size:12px;color:var(--muted)">Klicken zum Anlegen, ziehen zum Positionieren. Ziehpunkte ändern die Größe. Strg-/Umschalt-Klick markiert mehrere Geschwister. Grün = BASIC-Export; gelb = Entwurf.</p><div id="palette" class="palette"></div></aside>
+<section class="design"><div class="canvashead"><h2 style="margin:0">Entwurfsfläche <small>854 × 480 logische Pixel</small></h2><button id="root-select">Wurzel auswählen</button></div><div class="layoutbar" role="toolbar" aria-label="Objekte ausrichten und anordnen">
+<span id="selection-info">Keine Auswahl</span>
+<button data-arrange="left" title="Linke Kanten">Links</button><button data-arrange="hcenter" title="Waagerechte Mittelpunkte">H-Mitte</button><button data-arrange="right" title="Rechte Kanten">Rechts</button>
+<button data-arrange="top" title="Obere Kanten">Oben</button><button data-arrange="vcenter" title="Senkrechte Mittelpunkte">V-Mitte</button><button data-arrange="bottom" title="Untere Kanten">Unten</button>
+<button data-arrange="hspace" title="Gleicher horizontaler Abstand">H-Abstand</button><button data-arrange="vspace" title="Gleicher vertikaler Abstand">V-Abstand</button>
+<span>Z-Ordnung:</span><button data-order="back" title="Ganz nach hinten">Ganz hinten</button><button data-order="backward" title="Eine Position nach hinten">←</button><button data-order="forward" title="Eine Position nach vorne">→</button><button data-order="front" title="Ganz nach vorne">Ganz vorne</button>
+</div><div class="stage-wrap" id="stage"><div id="frame"><div id="canvas"></div></div></div><div id="status" role="status">Bereit.</div></section>
 <aside><h2>Objektbaum</h2><div class="tree" id="tree"></div><h3>Eigenschaften</h3><div id="props" class="props"></div><div class="row"><button id="apply">Übernehmen</button><button id="delete">Löschen</button><button id="undo">Rückgängig</button></div><p style="font-size:12px;color:var(--muted)">IDs bleiben beim Verschieben erhalten. Ein Gruppenelement enthält relative Kinderkoordinaten.</p></aside>
 </main>
 <footer><div class="codehead"><h2 style="margin:0">Quelltext / Prüfung</h2><button class="primary" id="generate">Code erzeugen & prüfen</button><button id="download" disabled>Quelltext herunterladen</button><button id="download-atx" disabled>ATX herunterladen</button><button id="editor-copy" hidden disabled>AtlasEdit-Abbild-Kopie erstellen</button><span id="compile-info" aria-live="polite"></span></div><textarea id="code" readonly aria-label="Generierter Programmcode" spellcheck="false" placeholder="Der aktuell geprüfte ATX3-BASIC-Code erscheint hier. Andere Sprachen und geplante Widgets werden nicht als lauffähiger Code ausgegeben."></textarea></footer>
@@ -65,13 +71,13 @@ footer{padding:12px 16px;background:#fff;border-top:1px solid var(--line)}.codeh
 <script>
 "use strict";
 const D=AtlasResourceDesigner,C=AtlasBasicAppCompiler,$=id=>document.getElementById(id);
-let p=D.newProject(),selected=0,history=[],generated=null,scale=1,drag=null,embedded=false;
+let p=D.newProject(),selected=0,selection=new Set(),history=[],generated=null,scale=1,drag=null,embedded=false;
 const edges=["nw","n","ne","e","se","s","sw","w"];
 const readable={label:"Beschriftung",button:"Schaltfläche",textview:"Textansicht",group:"Gruppe",box:"Rahmen",textfield:"Eingabefeld",checkbox:"Checkbox",radio:"Radiobutton",list:"Liste",scrollbar:"Scrollleiste",slider:"Schieberegler",icon:"Icon",image:"Grafik","menu-title":"Menütitel","menu-item":"Menüeintrag",separator:"Trenner",dropdown:"Auswahlliste",progress:"Fortschritt"};
-const ready=new Set(["label","button","textview","group"]),containers=new Set(["group","box","menu-title"]);
+const ready=new Set(["label","button","textview","group"]);
 function status(text,bad=false){$("status").textContent=text;$("status").dataset.kind=bad?"bad":"ok";}
 function forget(){generated=null;$("code").value="";$("download").disabled=$("download-atx").disabled=$("editor-copy").disabled=true;$("compile-info").textContent="";}
-function commit(next,select=selected){D.validate(next);history.push(p);if(history.length>50)history.shift();p=next;selected=select;forget();render();status("Entwurf aktualisiert.");}
+function commit(next,select=selected,keep=false){D.validate(next);if(D.canonical(next)===D.canonical(p))return;history.push(p);if(history.length>50)history.shift();p=next;selected=select;if(!keep)selection=new Set(select?[select]:[]);forget();render();status("Entwurf aktualisiert.");}
 function attempt(fn){try{fn();}catch(e){status(String(e.message||e),true);}}
 function rootDefaults(kind){return D.newProject(p.target,kind);}
 function obj(id){return p.nodes.find(n=>n.id===id);}
@@ -79,7 +85,7 @@ function label(str){const el=document.createElement("span");el.textContent=str;r
 function visual(n){if(n.kind==="checkbox")return "☐ "+n.text;if(n.kind==="radio")return "◯ "+n.text;if(n.kind==="dropdown")return n.text+" ▾";if(n.kind==="scrollbar")return "↕";if(n.kind==="slider")return "──■──";if(n.kind==="progress")return "████░░";if(n.kind==="icon")return "◇ "+n.text;if(n.kind==="image")return "▧ "+n.text;if(n.kind==="group")return "";if(n.kind==="separator")return "";return n.text;}
 function resize(){const max=Math.max(100,$("stage").clientWidth-24);scale=Math.min(1,max/D.W);$("canvas").style.transform="scale("+scale+")";$("frame").style.width=D.W*scale+"px";$("frame").style.height=D.H*scale+"px";}
 function gripLayout(project=p){
- const n=D.absolute(project).find(q=>q.id===selected),canvas=$("canvas");
+ const n=selection.size===1?D.absolute(project).find(q=>q.id===selected):null,canvas=$("canvas");
  let grips=[...canvas.querySelectorAll(".resize-grip")];
  if(!n){for(const g of grips)g.remove();return;}
  if(grips.length!==8||grips.some(g=>Number(g.dataset.id)!==n.id)){
@@ -142,35 +148,60 @@ function draw(){
  Object.assign(r.style,{left:p.root.x+"px",top:p.root.y+"px",width:p.root.w+"px",height:p.root.h+"px"});
  if(!["surface","menu"].includes(p.root.kind)){const h=document.createElement("div");h.className="title";h.textContent=p.root.title;r.append(h);}
  canvas.append(r);
- for(const n of D.absolute(p)){const el=document.createElement("div");el.className="node "+n.kind+(selected===n.id?" selected":"");el.dataset.id=String(n.id);el.title=n.name+" #"+n.id+(ready.has(n.kind)?"":" – Entwurf");
+ for(const n of D.absolute(p)){const el=document.createElement("div");el.className="node "+n.kind+(selection.has(n.id)?" selected":"");el.dataset.id=String(n.id);el.title=n.name+" #"+n.id+(ready.has(n.kind)?"":" – Entwurf");
  Object.assign(el.style,{left:n.absX+"px",top:n.absY+"px",width:n.w+"px",height:n.h+"px"});el.textContent=visual(n);
- el.addEventListener("pointerdown",e=>{if(e.button!==0||drag)return;e.stopPropagation();selected=n.id;tree();properties();for(const x of canvas.querySelectorAll(".node"))x.classList.toggle("selected",Number(x.dataset.id)===selected);
- gripLayout();startGesture(e,el,n.id);});
+ el.addEventListener("pointerdown",e=>{if(e.button!==0||drag)return;e.stopPropagation();
+  if(e.ctrlKey||e.shiftKey||e.metaKey){e.preventDefault();select(n.id,true,false);return;}
+  select(n.id,false,false);startGesture(e,el,n.id);});
  bindGesture(el);
  canvas.append(el);}
  resize();gripLayout();
 }
 function tree(){
  const el=$("tree");el.replaceChildren();let root=document.createElement("button");root.textContent="▣ "+p.root.kind+" · "+p.root.title;root.classList.toggle("active",selected===0);root.onclick=()=>select(0);el.append(root);
- function add(parent,depth){for(const n of p.nodes.filter(n=>n.parent===parent)){let b=document.createElement("button");b.textContent=n.name+" #"+n.id+" · "+n.kind;b.style.paddingLeft=(8+depth*12)+"px";b.classList.toggle("active",n.id===selected);b.onclick=()=>select(n.id);el.append(b);add(n.id,depth+1);}}
+ function add(parent,depth){for(const n of p.nodes.filter(n=>n.parent===parent)){let b=document.createElement("button");b.textContent=n.name+" #"+n.id+" · "+n.kind;b.style.paddingLeft=(8+depth*12)+"px";b.dataset.id=String(n.id);b.classList.toggle("active",selection.has(n.id));b.onclick=e=>select(n.id,e.ctrlKey||e.shiftKey||e.metaKey);el.append(b);add(n.id,depth+1);}}
  add(0,1);
 }
 function input(key,title,value,full=false,options=null){let l=document.createElement("label");if(full)l.className="full";l.textContent=title;let i;if(options){i=document.createElement("select");for(let [val,txt] of options){let e=document.createElement("option");e.value=String(val);e.textContent=txt;i.append(e);}i.value=String(value);}else if(key==="text"){i=document.createElement("textarea");i.value=value;}else{i=document.createElement("input");i.type=typeof value==="number"?"number":"text";i.value=String(value);}i.id="prop-"+key;l.append(i);$("props").append(l);}
 function properties(){
  let el=$("props");el.replaceChildren();let n=selected?obj(selected):p.root;
  if(!n)return;
- if(selected){input("name","Name",n.name,true);input("parent","Elternobjekt",n.parent,true,[[0,"Wurzel"],...p.nodes.filter(q=>q.id!==selected&&containers.has(q.kind)).map(q=>[q.id,q.name])]);input("text","Text",n.text,true);}
+ $("apply").disabled=selection.size>1;
+ if(selection.size>1){let note=document.createElement("p");note.textContent=selection.size+" Objekte markiert. Ausrichtungsleiste verwenden.";note.style.gridColumn="1/-1";el.append(note);$("delete").disabled=true;$("undo").disabled=!history.length;return;}
+ if(selected){input("name","Name",n.name,true);input("parent","Elternobjekt",n.parent,true,D.allowedParents(p,n.kind,n.id).map(id=>[id,id?obj(id).name:"Wurzel"]));input("text","Text",n.text,true);}
  else{input("title","Titel",n.title,true);}
  for(let k of ["x","y","w","h"])input(k,{x:"X",y:"Y",w:"Breite",h:"Höhe"}[k],n[k]);
  $("delete").disabled=!selected;$("undo").disabled=!history.length;
 }
-function select(id){selected=id;draw();tree();properties();}
+function chooseParent(kind,from=selected){
+ const legal=D.allowedParents(p,kind);
+ for(let id of [from,from?obj(from)?.parent:0,0])if(legal.includes(id))return id;
+ return null;
+}
+function controls(){
+ const count=selection.size;
+ $("selection-info").textContent=count?count+" markiert":"Keine Auswahl";
+ for(const b of document.querySelectorAll("[data-arrange]"))b.disabled=count<(b.dataset.arrange.endsWith("space")?3:2);
+ for(const b of document.querySelectorAll("[data-order]"))b.disabled=count!==1;
+ for(const b of $("palette").children){b.disabled=count>1||chooseParent(b.dataset.kind)===null;b.draggable=!b.disabled;}
+}
+function select(id,toggle=false,redraw=true){
+ if(!id){selection.clear();selected=0;}
+ else if(toggle){
+  if(selection.has(id)){selection.delete(id);selected=[...selection].at(-1)||0;}
+  else if(selected&&obj(selected).parent!==obj(id).parent){status("Nur Objekte desselben Elternobjekts gemeinsam markieren.",true);return;}
+  else{selection.add(id);selected=id;}
+ }else{selected=id;selection=new Set([id]);}
+ if(redraw)draw();else {for(const n of $("canvas").querySelectorAll(".node"))n.classList.toggle("selected",selection.has(Number(n.dataset.id)));gripLayout();}
+ tree();properties();controls();
+}
 function render(){
  $("target").value=p.target;$("language").textContent=D.language(p.target);
- draw();tree();properties();
+ draw();tree();properties();controls();
 }
 function addKind(kind,parent=null,x=null,y=null){
- let s=parent===null?(selected&&containers.has(obj(selected)?.kind)?selected:0):parent;
+ let s=parent===null?chooseParent(kind):parent;
+ if(s===null||!D.allowedParents(p,kind).includes(s))throw Error("Dieser Objekttyp ist hier nicht erlaubt.");
  let par=s?obj(s):p.root;if(!par)throw Error("Elternobjekt fehlt");
  let w=kind==="group"||kind==="box"?180:kind==="textview"?240:kind==="scrollbar"?18:kind==="separator"?100:112;
  let h=kind==="group"||kind==="box"?100:kind==="textview"?100:kind==="scrollbar"?96:kind==="separator"?2:kind==="label"?18:kind==="list"?90:28;
@@ -182,15 +213,23 @@ function addKind(kind,parent=null,x=null,y=null){
 }
 for(const kind of D.KINDS){const b=document.createElement("button");b.dataset.kind=kind;b.draggable=true;let badge=label(ready.has(kind)?"Export":"Entwurf");badge.className="badge"+(ready.has(kind)?" ready":"");b.append(label(readable[kind]),badge);b.onclick=()=>attempt(()=>addKind(kind));b.ondragstart=e=>e.dataTransfer.setData("text/plain",kind);$("palette").append(b);}
 $("canvas").addEventListener("dragover",e=>e.preventDefault());
-$("canvas").addEventListener("drop",e=>{e.preventDefault();let k=e.dataTransfer.getData("text/plain");if(!D.KINDS.includes(k))return;let b=$("canvas").getBoundingClientRect();attempt(()=>addKind(k,0,Math.round((e.clientX-b.left)/scale-p.root.x),Math.round((e.clientY-b.top)/scale-p.root.y)));});
+$("canvas").addEventListener("drop",e=>{e.preventDefault();let k=e.dataTransfer.getData("text/plain");if(!D.KINDS.includes(k))return;let b=$("canvas").getBoundingClientRect();attempt(()=>{
+ const hovered=Number(e.target.closest(".node")?.dataset.id||0),s=chooseParent(k,hovered);
+ if(s===null)throw Error("Dieser Objekttyp ist hier nicht erlaubt.");
+ const parent=s?D.absolute(p).find(n=>n.id===s):{absX:p.root.x,absY:p.root.y};
+ addKind(k,s,Math.round((e.clientX-b.left)/scale-parent.absX),Math.round((e.clientY-b.top)/scale-parent.absY));
+ });});
+for(const b of document.querySelectorAll("[data-arrange]"))b.onclick=()=>attempt(()=>commit(D.arrange(p,[...selection],b.dataset.arrange),selected,true));
+for(const b of document.querySelectorAll("[data-order]"))b.onclick=()=>attempt(()=>commit(D.reorder(p,selected,b.dataset.order),selected));
 $("root-select").onclick=()=>select(0);
+$("canvas").addEventListener("pointerdown",e=>{if(e.target===$("canvas")&&e.button===0&&!drag)select(0);});
 $("target").onchange=()=>attempt(()=>commit({...p,target:$("target").value}));
 $("new").onclick=()=>attempt(()=>{if(p.nodes.length&&!confirm("Neuen Entwurf beginnen? Ungespeicherte Objekte bleiben nur im Rückgängig-Verlauf."))return;commit(rootDefaults($("kind").value),0);});
 $("apply").onclick=()=>attempt(()=>{const val=k=>$("prop-"+k).value,geom={x:Number(val("x")),y:Number(val("y")),w:Number(val("w")),h:Number(val("h"))};
  if(selected)commit(D.update(p,selected,{...geom,name:val("name").toUpperCase(),parent:Number(val("parent")),text:val("text")}));
  else commit({...p,root:{...p.root,...geom,title:val("title")}},0);});
 $("delete").onclick=()=>attempt(()=>{if(selected)commit(D.remove(p,selected),0);});
-$("undo").onclick=()=>{if(history.length){p=history.pop();selected=0;forget();render();status("Letzte Änderung rückgängig.");}};
+$("undo").onclick=()=>{if(history.length){p=history.pop();selected=0;selection.clear();forget();render();status("Letzte Änderung rückgängig.");}};
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 $("save").onclick=()=>attempt(()=>download(p.target.replace(/\.[^.]+$/,".ARS"),D.canonical(p),"application/json"));
 $("open").onclick=()=>$("file").click();$("file").onchange=async()=>{let file=$("file").files[0];if(!file)return;try{if(file.size>131072)throw Error("Resource zu groß");commit(D.parse(await file.text()),0);status("Ressource geöffnet.");}catch(e){status(String(e.message||e),true);}finally{$("file").value="";}};

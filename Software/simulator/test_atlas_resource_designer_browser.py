@@ -78,6 +78,26 @@ def run(html,chromium,screenshot=None):
         p.locator('#root-select').click();p.locator('[data-kind="checkbox"]').click()
         p.locator('#generate').click();assert not p.locator('#download').is_enabled() and "design-only" in p.locator('#code').input_value()
         p.locator('#undo').click();p.locator('#generate').click();assert p.locator('#code').input_value()==source
+        # Select two actual controls using the canvas and tree. Align and
+        # verify exported coordinates, and undo the whole batch in one step.
+        p.locator('#canvas .node[data-id="1"]').click()
+        p.locator('#tree [data-id="3"]').click(modifiers=['Control'])
+        assert p.locator('.node.selected').count()==2
+        assert p.locator('.resize-grip').count()==0
+        p.locator('[data-arrange="right"]').click()
+        p.locator('#generate').click()
+        layout=p.locator('#code').input_value()
+        right=max(32+270,x+110)
+        assert f'LABEL {right-270},26,' in layout
+        assert f'BUTTON {right-110},{y},110,34,3,' in layout
+        p.locator('#undo').click();p.locator('#generate').click()
+        assert p.locator('#code').input_value()==source
+        # Tree order is a real sibling order and selection never changes it.
+        p.locator('#tree [data-id="1"]').click()
+        p.locator('[data-order="front"]').click()
+        assert p.locator('#canvas .node').evaluate_all("(xs)=>xs.map(e=>Number(e.dataset.id))")==[2,3,1]
+        p.locator('#undo').click();p.locator('#generate').click()
+        assert p.locator('#code').input_value()==source
         p.on('dialog',lambda dialog:dialog.accept())
         for root,widget in [('window','button'),('dialog','textfield'),('messagebox','label'),('menu','menu-title')]:
             p.locator('#kind').select_option(root);p.locator('#new').click()
@@ -85,6 +105,13 @@ def run(html,chromium,screenshot=None):
             p.locator(f'[data-kind="{widget}"]').click()
             p.locator('#generate').click();assert not p.locator('#download').is_enabled()
             assert root in p.locator('#code').input_value()
+            if root=='menu':
+                assert p.locator('[data-kind="button"]').is_disabled()
+                assert p.locator('[data-kind="menu-item"]').is_enabled()
+                p.locator('[data-kind="menu-item"]').click()
+                assert p.locator('#prop-parent').locator('option').count()==1
+                assert p.locator('#prop-parent').input_value()=='1'
+                assert p.locator('[data-kind="label"]').is_disabled()
             if widget=='textfield':
                 current=geom();grip('se',16,8)
                 after=geom();assert after[2]>current[2] and after[3]>current[3]

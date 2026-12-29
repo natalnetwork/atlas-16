@@ -25,15 +25,21 @@ def package(sdk,designer,output):
     with zipfile.ZipFile(sdk) as z:
         old=z.read(PREFIX+RUNTIME);disk=z.read(PREFIX+'APPS32.IMG')
     html=patch(old,designer.read_bytes())
-    files={"Atlas16-Desktop-Runtime-Designer.html":html,"Atlas16-Resource-Designer-0.2.html":designer.read_bytes(),
+    files={"Atlas16-Desktop-Runtime-Designer.html":html,"Atlas16-Resource-Designer-0.3.html":designer.read_bytes(),
            "APPS32.IMG":disk}
-    files["START-HIER.txt"]="""Atlas16 Resource Designer 0.2 – PC-Emulator-Vorschau
+    files["START-HIER.txt"]="""Atlas16 Resource Designer 0.3 – PC-Emulator-Vorschau
 1. ZIP entpacken; Atlas16-Desktop-Runtime-Designer.html öffnen, Start.
 2. NEW FORM.BAS (oder OPEN COUNTER.BAS) -> AtlasEdit.
 3. Ressourcen-Designer anklicken. Die Dateiendung wird aus dem
    Editor-Profil übernommen. Die Zieldatei (z.B. NEWFORM.BAS) ändern.
 4. Elemente hinzufügen und per Maus verschieben. Nach Auswahl an den acht
    Eck- oder Kantenziehpunkten die Größe ändern; Eigenschaften bleiben synchron.
+   Strg-/Umschalt-Klick markiert mehrere Objekte desselben Containers.
+   Die feste Ausrichtungsleiste richtet Kanten und Mittelpunkte aus und
+   verteilt mindestens drei Objekte mit gleichmäßigen Abständen.
+   Z-Ordnung erfolgt über die Geschwisterreihenfolge im Objektbaum.
+   Erlaubte Eltern-Kind-Typen werden geprüft; Menütitel nur im Menü,
+   Menüeinträge und Trenner unter einem Menütitel.
    APP-Fläche mit LABEL/BUTTON/TEXTVIEW ist tatsächlich exportierbar.
    Fenster, Menü, Messagebox und weitere Widgets sind Entwurfsfunktionen.
 5. Code erzeugen & prüfen -> BASIC-Quelltext / ATX3 herunterladen.

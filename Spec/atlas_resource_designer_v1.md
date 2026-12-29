@@ -1,4 +1,4 @@
-# Atlas16 Resource Designer 0.2 und Bestandsaufnahme der OS-Steuerelemente
+# Atlas16 Resource Designer 0.3 und Bestandsaufnahme der OS-Steuerelemente
 
 **Stand:** Ausführbarer Offline-Prototyp auf dem PC. Atlas BASIC APPs
 mit den tatsächlich verfügbaren Steuerelementen werden kompiliert und
@@ -128,6 +128,44 @@ Kindobjekte. Bei einer Gruppe bewegen sich die Kinder relativ
 zur neuen Position mit. Ein vollständiger Mausvorgang wird als
 ein Rückgängig-Schritt gespeichert; Abbruch verändert das Projekt
 nicht. Geometrie fließt ohne Rundungsfehler in den BASIC-/ATX3-Export ein.
+
+### Mehrfachauswahl, Ausrichtung, Zeichnungsreihenfolge (0.3)
+
+Strg-, Umschalt- oder Cmd-Klick in Entwurf und Objektbaum markiert
+mehrere Geschwister. Die sechs festen Ausrichtungsbefehle setzen linke,
+rechte, obere oder untere Kanten bzw. horizontale/vertikale Mittelpunkte
+anhand des gemeinsamen Auswahlrechtecks. Die Größen bleiben gleich;
+bei halben Pixeln wird auf ganze Pixel gerundet. Ab drei Objekten können
+die horizontalen bzw. vertikalen Zwischenräume gleichmäßig verteilt
+werden, bei nicht ausreichendem Platz wird die Aktion abgelehnt.
+Jede Anordnung ist eine atomare Undo-Aktion. Auswahl über mehrere
+Container ist bewusst nicht zugelassen, da deren Koordinaten relativ sind.
+
+Eigene Layer-Objekte sind für Formulare nicht erforderlich. Die geordnete
+Liste der Geschwister bildet die Z-Reihenfolge; nach vorne/hinten bzw.
+ganz nach vorne/hinten verändern diese Reihenfolge. Die Zeichnung
+durchläuft den Objektbaum tiefenorientiert, Container und Kinder bleiben
+zusammen. Auswahl verändert die Reihenfolge nicht. Stabile IDs bleiben
+erhalten. Die native BASIC-Ausgabe berücksichtigt die Reihenfolge der
+erzeugten Aufrufe; der aktuelle ROM-Renderer unterstützt noch keine
+beliebige widgetübergreifende Z-Komposition. Das ist keine neue OS-ABI.
+
+Die vorhandene .ARS-Syntax enthält bereits `kind` und `parent`.
+Eine verbindliche Eltern-Kind-Matrix wird von Palette, Import,
+Eigenschaften und Codeexport gemeinsam verwendet:
+
+| Elternobjekt | Zulässige direkte Kinder |
+|---|---|
+| APP-Fläche, Fenster, Dialog, Messagebox, Gruppe, Rahmen | gewöhnliche Steuerelemente und Gruppen/Rahmen; keine Menütitel oder Menüeinträge |
+| Menü | Menütitel |
+| Menütitel | Menüeinträge und Trenner |
+| alle übrigen Widget-Typen | keine |
+
+Unzulässige oder zyklische Elternbeziehungen werden abgewiesen, auch
+wenn eine Datei von Hand geändert wurde. Vorherige gültige v1-Dateien
+mit diesen Beziehungen bleiben lesbar; fehlerhafte Altdaten werden nicht
+stillschweigend umgedeutet. Weitere Container-Typen können bei der nativen
+Widget-Implementierung explizit ergänzt werden.
 
 Die ausdrückliche Zielvorgabe für AtlasEdit bleibt ein **nativer
 visueller Assistent innerhalb derselben Editor-App**: Wechsel
