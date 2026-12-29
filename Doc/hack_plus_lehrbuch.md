@@ -14299,3 +14299,74 @@ Monitor und DDR-Sperre wurden geprüft.
 Der Browser bestätigte TEXT/GUI;
 SDK20 bleibt bytegenau reproduzierbar.
 Keine physische FPGA-Freigabe.
+
+### SDK 0.22: Unveränderliche String-Verkettung
+
+Jetzt können wir eingelesene Namen,
+numerisch formatierte Werte und
+Textbausteine zusammenführen.
+Das folgende Programm verwendet
+INPUT, STR$, Zuweisung und PRINT.
+
+```basic
+INPUT "Name";A$
+N$=STR$(42)
+B$="Hello "+A$+"!"
+PRINT B$
+PRINT "Answer: "+N$
+C$=B$
+B$="Changed"
+PRINT C$
+EXIT LEN(C$)
+```
+
+Name Atlas ergibt Hello Atlas!,
+Answer: 42, Hello Atlas! und BASIC OK 12.
+Hier bedeutet "+" bei Zeichenketten
+nicht Addition der Zeichencodes,
+sondern Aneinanderhängen. Numerische
+Ausdrücke bleiben unverändert.
+Eine Verkettung enthält höchstens
+16 literale oder variable Operanden.
+
+```mermaid
+flowchart TD
+    A["A$ + Literal + B$"] --> B["Zeiger und rohe Längen prüfen"]
+    B --> C["Bis 16 Deskriptoren im Zwischenpuffer"]
+    C --> D["Rohe und dekodierte Länge summieren"]
+    D --> E{"Arena hat genügend Platz?"}
+    E -->|Nein| F["Fehler 6, keine Teilzuweisung"]
+    E -->|Ja| G["Unveränderliche Zeichenfolgen kopieren"]
+    G --> H["Neuen Deskriptor veröffentlichen"]
+    H --> I["Alte Zeiger und PRINT-Snapshots bleiben gültig"]
+```
+
+Der native Interpreter nutzt die
+32 Eingabepufferwörter 5900–5931 in
+diesem Schritt für 16 Zeiger/Längen-
+Paare. Erst nach vollständiger Prüfung
+werden alle Operanden in das gemeinsame
+unveränderliche Feld 5932–6143 kopiert.
+Doppelte Anführungszeichen werden in
+der internen Rohdarstellung nicht
+aufgetrennt. Leere Verkettungen
+belegen kein neues Zeichenwort.
+Literale und bereits erzeugte
+Zeichenketten bleiben unverändert.
+Die längste verkettete Zeichenkette
+kann 212 rohe Wörter umfassen;
+Vergleich und Ausschnitte prüfen diese
+erweiterte Grenze ebenfalls.
+
+105 neue Funktionsprogramme bestanden,
+893 insgesamt. Der exakte synchrone
+CPU-/Overlay-Test bestand 1.163
+Programme mit 16.188.821 Instruktions-
+abschlüssen. Der logische native
+TEXT-Top (ATO1) bestand 34.651.525
+Prüfungen mit 10.760.967 Abschlüssen;
+Browser, Alias, Kapazitätsgrenze und
+DDR-Sperre bestätigt. Der BASIC-ROM-
+Bank verbleiben nur 357 Wörter.
+SDK21 ist bytegenau reproduzierbar.
+Keine physische FPGA-Freigabe.

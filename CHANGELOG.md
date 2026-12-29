@@ -1042,3 +1042,7 @@ and test fixtures VAL.BAS, VALERR.BAS.
 
 SDK0.21 candidate native signed STR$ in assignment/PRINT,
 immutable arena allocation, exact capacity and syntax tests.
+
+SDK0.22 candidate native string concatenation for typed
+assignment and PRINT, combined INPUT/STR example, capacity and
+snapshot protection. Supports up to16 operands and raw quote pairs.

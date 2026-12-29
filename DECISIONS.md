@@ -895,3 +895,8 @@ host floating point. Keeps immutable descriptors and old ROM profile.
 STR$ uses signed decimal without leading zero, plus or whitespace,
 reuse bounded immutable input arena, no in-place modification of
 published data. Separate STRCAP fixture preserves earlier SDK.
+
+SDK0.22 concatenation restricted to literal/scalar typed
+operands, explicit intermediate variables for functions.
+16 descriptors reuse exclusive input buffer. Expand raw bound
+to212 for slice/compare while preserving individual span checks.

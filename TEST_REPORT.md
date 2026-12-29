@@ -4661,3 +4661,31 @@ transport/GUI integration, Quartus fit and timing remain open.
   118 diagrams, 327 bookmarks, 545 links, previous 300 pages
   unchanged in extracted text; new pages visually verified.
   No new SOF/RBF.
+
+### SDK0.22 native string concatenation
+- RED SDK21 syntax2, GREEN 105 native programs/1618944 steps,
+  typed string INPUT aliases, quote pairs, 212-character slice/
+  comparison, exact capacity and atomic failure. Combined 893
+  actual Hack programs/11047911 steps; prior INPUT/VAL/STR pass.
+- Exact synchronous linked CPU/overlay RTL 1163 programs,
+  32377642 clocks, 16188821 retires, 3531596 guarded reads/
+  1692860 writes, 7049 index words, 147456 loader checks.
+  Isolated actual native CPU RTL 453082 steps, 102300 reads/
+  48282 writes. Actual Chromium shell and direct TEXT/GUI,
+  original editor/disk preserved. SDK21 ROM/disk/HTML byte-identical.
+- Exact ATO1 native logical TEXT top: 34651525 checks,
+  10760967 retirements, 8770 bank switches, 382 IRQs, 27 sectors,
+  368289 synthetic DDR reads/10269 writes. Typed INPUT and STR
+  composed with concatenation, exact staged pointers 5939,5951,
+  5939; capacity error before allocation, monitor fixup and final
+  lease revoke passed. No physical DE10-Nano test.
+- Prior actual Chromium regression: native STR, VAL, text/numeric
+  INPUT, prompt, MOD, comparisons, slices, editor BASIC test,
+  rapid keys and highlight, desktop/history, Writer menus/PDF
+  and automount all passed.
+- Final PC ZIP 235 byte-verified members, SHA256
+  ece5e63c455925450f19bf74a6f21c1c1aa4b7ed98700bb036d8aeb34a6cfe86.
+  Extracted SHA256SUMS pass and extracted HTML browser concat
+  test passed. 25-page BASIC manual, 304-page book, 119 diagrams,
+  328 bookmarks, 545 links, previous 302 pages extracted text
+  unchanged; new pages visually verified. No new SOF/RBF.

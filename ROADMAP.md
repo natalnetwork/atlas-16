@@ -1234,3 +1234,7 @@ bounded string concatenation / STR$, then native app/UI integration.
 SDK0.21 candidate: native STR$(numeric expression) signed decimal
 formatting and immutable allocation. Continue native string
 composition / app workflow and integrated hardware qualification.
+
+SDK0.22 candidate: native string literal/scalar concatenation
+and long slice/compare. BASIC page1 7835/8192; next prioritize
+bank repartition/shared APP API instead of ad hoc language growth.

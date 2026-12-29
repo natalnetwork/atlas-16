@@ -1221,3 +1221,7 @@ SDK0.21 STR$ shares numeric expression parsing with slice
 functions and formats signed decimal by bounded repeated
 subtractions in temporary input buffer. Publishes an immutable
 descriptor only after capacity check; no new hardware.
+
+Native BASIC concatenation uses a transactional two-phase
+descriptor list and copy. No allocation until all source/arena
+spans, decoded/raw lengths and final capacity are checked.

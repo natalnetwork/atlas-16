@@ -2703,3 +2703,15 @@ SDK0.21 focused exact ATO1 native logical TEXT top passed
 26903996 checks, 8260964 retires, 31 bank switches, 282 IRQs,
 27 sectors, 288729 reads/10269 writes. Native STR success,
 capacity error, monitor and revoked lease. Actual Chromium passed.
+
+SDK0.22 candidate native literal/scalar string concatenation with
+16 descriptors in reused input buffer, immutable bounded arena,
+quote pairs and extended long slice/compare. 105 new tests, 893
+combined / 11047911 steps. 1163 exact linked RTL programs /
+16188821 retires. Actual browser shell/TEXT/GUI passed. SDK21
+reproduced byte-identically. Page1 7835 of 8192; future large
+language features need explicit bank repartition. Physical pending.
+SDK0.22 focused exact ATO1 native TEXT top passed 34651525 checks,
+10760967 retires, 8770 bank switches, 382 IRQs, 27 sectors,
+368289 reads/10269 writes. Concatenation output snapshots,
+capacity error, monitor and protected lease revoke verified.

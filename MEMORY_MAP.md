@@ -742,3 +742,7 @@ raw length/quadruple value. No extra dynamic arena allocation.
 SDK0.21 STR$ reuses exclusive input staging 5900..5920 during
 native evaluation, then appends 1..6 words to arena 5932..6143
 only when complete length fits. No extra permanent heap.
+
+SDK0.22 concat reuses 5900..5931 for up to16 pointer/raw length
+pairs; exclusive scratch 5887..5899, no concurrent VAL. Copies
+validated spans into 5932..6143 arena only after complete check.

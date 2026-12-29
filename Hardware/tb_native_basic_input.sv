@@ -1,6 +1,6 @@
 // Cooperative isolated native BASIC INPUT test caller; no board/peripheral access.
 `timescale 1ns/1ps
-module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter integer MOD_TEST=0, parameter integer STRING_INPUT_TEST=0, parameter integer VAL_TEST=0, parameter integer STR_TEST=0);
+module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter integer MOD_TEST=0, parameter integer STRING_INPUT_TEST=0, parameter integer VAL_TEST=0, parameter integer STR_TEST=0, parameter integer CONCAT_TEST=0);
   reg clk=0,rst=1;
   wire [14:0] pc;
   wire [15:0] addr,dout;
@@ -17,7 +17,7 @@ module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter intege
     guard=(a>=4096&&a<4276)||(a>=4280&&a<=4301)||(a>=4320&&a<4448)||
       (a>=4450&&a<=4475)||(a>=4480&&a<=4485&&(!wr||a>=4482))||
       (a>=4512&&a<4576)||(a>=4580&&a<=4595)||(a>=4600&&a<=4688&&(!wr||a>=4601))||
-      (a>=4800&&a<=5865)||(PROMPT_TEST&&a>=5869&&a<=5875)||(MOD_TEST&&a==5876)||(VAL_TEST&&a>=5887&&a<=5895)||(STRING_INPUT_TEST&&((a>=5877&&a<=5886)||(a>=5900&&a<6144)))||(a>=2304&&a<2304+7*ram[4602]&&a<4096)||
+      (a>=4800&&a<=5865)||(PROMPT_TEST&&a>=5869&&a<=5875)||(MOD_TEST&&a==5876)||(CONCAT_TEST&&a>=5887&&a<=5899)||(VAL_TEST&&a>=5887&&a<=5895)||(STRING_INPUT_TEST&&((a>=5877&&a<=5886)||(a>=5900&&a<6144)))||(a>=2304&&a<2304+7*ram[4602]&&a<4096)||
       (!wr&&a>=256&&a<256+n);
   endfunction
   always @(posedge clk)if(!rst)begin
@@ -165,6 +165,14 @@ module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter intege
       start("FOR I=1 TO 35\nA$=STR$(-32768)\nNEXT I\nB$=STR$(42)\nPRINT B$\nA$=STR$(1)",200);
       checkresult(6,0,0,6);
       if(ram[5878]!==6144||ram[5728]!==6136||ram[5729]!==6142)$fatal(1,"STR full arena atomic");
+    end
+    if(CONCAT_TEST)begin
+      start("INPUT A$\nB$=A$+\"!\"\nPRINT B$\nINPUT A$\nPRINT B$\nPRINT A$+\"?\"\nEXIT LEN(B$)",60);
+      suspended(0,1);resume_string("a\"b");suspended(0,4);resume_string("new");checkresult(1,4,3,0);
+      if(ram[4512]!==5936||ram[4513]!==5936||ram[4514]!==5944||ram[5878]!==5948)$fatal(1,"concat input alias");
+      start({"A$=\"",{100{8'h78}},"\"\nB$=\"",{100{8'h79}},"\"\nC$=A$+B$+\"abcdefghijkl\"\nD$=C$\nC$=D$+\"x\""},80);
+      checkresult(6,0,0,5);
+      if(ram[5878]!==6144||ram[5730]!==5932||ram[5731]!==5932)$fatal(1,"concat exact capacity and atomic alias");
     end
     $display("PASS isolated native INPUT actual CPU RTL %0d steps %0d reads %0d writes",steps,reads,writes);
     $finish;

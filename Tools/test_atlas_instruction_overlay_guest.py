@@ -7,7 +7,8 @@ sys.path.insert(0,str(ROOT/"Software/tools"))
 from atlasfs import parse_image
 SDK13_DESKTOP_FONT_SHA="0b602f2825b30f9faa772c2ca25b1ce05b6255c9bf02dd8ca088ae51f9f737bb"
 def main():
-    a=argparse.ArgumentParser(description=__doc__);a.add_argument("candidate",type=Path);a.add_argument("--typed-loader",action="store_true");a.add_argument("--slices",action="store_true");a.add_argument("--compare",action="store_true");a.add_argument("--input",action="store_true");a.add_argument("--prompt",action="store_true");a.add_argument("--mod",action="store_true");a.add_argument("--string-input",action="store_true");a.add_argument("--val",action="store_true");a.add_argument("--str",action="store_true");a.add_argument("--gui-audio",action="store_true");a.add_argument("--desktop-font",type=Path);a.add_argument("--expected-sha256");a.add_argument("--verilator",type=Path,required=True);opt=a.parse_args()
+    a=argparse.ArgumentParser(description=__doc__);a.add_argument("candidate",type=Path);a.add_argument("--typed-loader",action="store_true");a.add_argument("--slices",action="store_true");a.add_argument("--compare",action="store_true");a.add_argument("--input",action="store_true");a.add_argument("--prompt",action="store_true");a.add_argument("--mod",action="store_true");a.add_argument("--string-input",action="store_true");a.add_argument("--val",action="store_true");a.add_argument("--str",action="store_true");a.add_argument("--concat",action="store_true");a.add_argument("--gui-audio",action="store_true");a.add_argument("--desktop-font",type=Path);a.add_argument("--expected-sha256");a.add_argument("--verilator",type=Path,required=True);opt=a.parse_args()
+    if opt.concat and not opt.str:raise ValueError("concat requires STR$ profile")
     if opt.str and not opt.val:raise ValueError("STR$ requires VAL profile")
     if opt.val and not opt.string_input:raise ValueError("VAL requires native string INPUT")
     if opt.string_input and not opt.mod:raise ValueError("string INPUT test requires MOD profile")
@@ -20,7 +21,7 @@ def main():
     if opt.typed_loader and not opt.expected_sha256:raise ValueError("externally pinned exact SHA-256 required")
     c=opt.candidate;raw=(c/"instruction_store.rom16le").read_bytes()
     m=json.loads((c/"manifest.json").read_text());verify_image(raw,m,opt.expected_sha256 or m["image_sha256"])
-    disk=(c/("APPS21.IMG" if opt.str else "APPS20.IMG" if opt.val else "APPS19.IMG" if opt.string_input else "APPS18.IMG" if opt.mod else "APPS17.IMG" if opt.prompt else "APPS16.IMG" if opt.input else "APPS15.IMG" if opt.compare else "APPS14.IMG" if opt.slices else "APPS13.IMG")).read_bytes();vol=parse_image(disk);hw=ROOT/"Hardware";exp=hw/"experimental"
+    disk=(c/("APPS22.IMG" if opt.concat else "APPS21.IMG" if opt.str else "APPS20.IMG" if opt.val else "APPS19.IMG" if opt.string_input else "APPS18.IMG" if opt.mod else "APPS17.IMG" if opt.prompt else "APPS16.IMG" if opt.input else "APPS15.IMG" if opt.compare else "APPS14.IMG" if opt.slices else "APPS13.IMG")).read_bytes();vol=parse_image(disk);hw=ROOT/"Hardware";exp=hw/"experimental"
     targets={"ARRAY":"ARRAY.BAS","ARRERR":"ARRERR.BAS","STRING":"STRINGS.BAS","STRERR":"STRERR.BAS","FONT":"ATLAS.FNT"}
     if opt.slices:targets.update({"SLICE":"SLICE.BAS","SLERR":"SLERR.BAS"})
     if opt.compare:targets.update({"CMP":"CMP.BAS","CMPERR":"CMPERR.BAS"})
@@ -30,9 +31,10 @@ def main():
     if opt.string_input:targets.update({"STRIN":"STRIN.BAS","SIEMPTY":"SIEMPTY.BAS"})
     if opt.val:targets.update({"VAL":"VAL.BAS","VALERR":"VALERR.BAS"})
     if opt.str:targets.update({"STR":"STR.BAS","STRCAP":"STRCAP.BAS"})
+    if opt.concat:targets.update({"CONCAT":"CONCAT.BAS","CONCAP":"CONCAP.BAS"})
     labels=json.loads((c/"labels.json").read_text())
     assert labels["KEY_POLL"][0] is None
-    params=[f"-GTYPED_LOADER={int(opt.typed_loader)}",f"-GSLICES_TEST={int(opt.slices)}",f"-GCOMPARE_TEST={int(opt.compare)}",f"-GINPUT_TEST={int(opt.input)}",f"-GPROMPT_TEST={int(opt.prompt)}",f"-GMOD_TEST={int(opt.mod)}",f"-GSTRING_INPUT_TEST={int(opt.string_input)}",f"-GVAL_TEST={int(opt.val)}",f"-GSTR_TEST={int(opt.str)}",f"-GGUI_AUDIO_TEST={int(opt.gui_audio)}",f"-GKEY_POLL_PC={labels['KEY_POLL'][1]}",f"-GSECTOR_COUNT={len(disk)//512}",f"-GDIR_SECTORS={max(1,(len(vol.entries)+15)//16)}",f'-GFONT_FILE="{exp/"atlas_native12x21.hex"}"']
+    params=[f"-GTYPED_LOADER={int(opt.typed_loader)}",f"-GSLICES_TEST={int(opt.slices)}",f"-GCOMPARE_TEST={int(opt.compare)}",f"-GINPUT_TEST={int(opt.input)}",f"-GPROMPT_TEST={int(opt.prompt)}",f"-GMOD_TEST={int(opt.mod)}",f"-GSTRING_INPUT_TEST={int(opt.string_input)}",f"-GVAL_TEST={int(opt.val)}",f"-GSTR_TEST={int(opt.str)}",f"-GCONCAT_TEST={int(opt.concat)}",f"-GGUI_AUDIO_TEST={int(opt.gui_audio)}",f"-GKEY_POLL_PC={labels['KEY_POLL'][1]}",f"-GSECTOR_COUNT={len(disk)//512}",f"-GDIR_SECTORS={max(1,(len(vol.entries)+15)//16)}",f'-GFONT_FILE="{exp/"atlas_native12x21.hex"}"']
     for k,n in targets.items():
         i,e=next((i,e) for i,e in enumerate(vol.entries) if e.name==n)
         params.extend([f"-G{k}_DIR={1+i//16}",f"-G{k}_LBA={e.first_lba}"])

@@ -990,3 +990,7 @@ qualification remain open.
 SDK0.21 STR$ candidate has bounded per-run immutable allocation;
 general concatenation, string arrays, native APP compiler and
 physical FPGA tests remain open.
+
+SDK0.22 leaves 357 words in BASIC page1. Larger native language
+features need safe repartition to other existing ROM space;
+native APP compiler, string arrays, GC and physical tests open.
