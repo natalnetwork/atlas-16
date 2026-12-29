@@ -1420,3 +1420,20 @@ domain. Common coordinated transport reset fences actual NIC
 instead of resetting it; real old RX writer and exact TX owner
 retained. Timing candidate separately preflights all 21 scalar
 controls and seven bundled vectors, 2,007 bits total.
+
+M6n2d15a atlas_ne2000_grant_handoff: separate trusted
+prepare/echo/commit/withdraw handshake, two 192-bit bundles
+(lifetime, lease, session). Source uses retained allocator;
+destination captures into a coherent local record, echoes
+exactly before source commits; local grant needs independently
+trusted quiescence and fresh raw peer low/high. Source new
+request permission requires synchronized registered active mark;
+historical reader may remain for exact old local grant after
+destination withdrawal, never admission. Source observed loss
+sticky; destination local fence immediately masks local grant.
+Remote loss propagation is synchronized, not instantaneous.
+Both monotonic floors and destination provisioning lifetime
+fault survive common transport reset, only coordinated boot
+reset clears floors. H/D drained are transport-only, not NIC
+owner proof. Candidate endpoint inventory seven scalar controls
+and two 192-bit bundles. Actual NIC binding remains separate.

@@ -1133,3 +1133,9 @@ crossing inventory digitally verified (mock constraints only).
 Production authority provisioning and host service integration,
 vendor TimeQuest endpoint mapping/timing/FPGA fit, HPS/ETH0
 and physical M10 remain outstanding; do not activate live network.
+
+M6n2d15a isolated trusted grant handoff, real source allocator
+and mock timing candidate verified. Actual three-lane NIC binding,
+trusted physical provisioned lifetime/peer proof and host
+service, Quartus endpoint/STA/fit, HPS/ETH0 and M10 physical
+acceptance remain open. No live network enabled.

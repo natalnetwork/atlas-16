@@ -1396,3 +1396,13 @@ production local authority and typed host service adapter for the
 three lanes, separately verify coherent session/proof grants,
 reconciliation of actual accepted operations and bounded drain.
 No physical HPS MMIO/ETH0 enable without separate qualification.
+
+M6n2d15a protected grant handoff with actual lease allocator
+complete as isolated optional block. Next M6n2d15b: bind trusted
+allocator/handshake to one actual remote NIC; separately mask
+ordinary source requests with request-authorized gate while
+historical reader remains intact. Derive local destination
+quiescence from actual NIC plus three transport stop proofs.
+Independent genuine local peer confirmation for grant and
+NIC session opening; never synthesize peer proof from drain.
+Typed host service and physical HPS/ETH0 integration follow.

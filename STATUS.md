@@ -2992,3 +2992,14 @@ response alone blocks session open; transport reset retains
 both actual owners. Generic 8,133 FF bits, 2,007 bundled bits,
 21 controls, 18 reset-release names; existing memories unchanged.
 Candidate Tcl mock only. Physical HPS/ETH0/FPGA still open.
+
+M6n2d15a isolated trusted two-clock grant handoff with real
+retained lease allocator verified. Full prepared 192-bit tuple
+echoed before any commit; genuine local quiescence and fresh
+peer required. Separate new-operation versus historical-reader
+permissions, monotonic high-water retained through transport
+reset, canceled/malformed prepared grants never replayed.
+6,497 assertions in six ratios, three corrupt-grant fixtures,
+19 functional + six structural mutants rejected. Generic 930 FF,
+384 bundled bits, seven control chains. Candidate Tcl mock only.
+Actual three-lane service/authority binding, HPS/ETH0/FPGA open.

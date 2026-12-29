@@ -1074,3 +1074,13 @@ drained. Extra proof optional in dual-RX wrapper and applied
 after true raw peer tracking, never mask high peer confirmation
 into false fresh low. Common transport reset never retires
 actual RX/TX owners. No external pin, address or clock assumptions.
+
+M6n2d15a: use a distinct privileged prepare/echo/commit
+handshake, not ordinary data commands or raw remote tags.
+A plausible corrupted captured tuple must also be rejected
+by exact returned echo before commit. Burn observed attempt
+even if canceled to preclude replay; destination independently
+retains high-water; transport reset is not boot reset. Require
+true local quiescence and raw fresh peer proof. Separate
+historical reader from request admission. Local fences immediate
+in their own domains; remote notification explicitly synchronized.

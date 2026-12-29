@@ -875,3 +875,9 @@ existing guest registers and SRAM map. RX stage/control 1,353
 bundled bits plus TX request/response 654 = 2,007 bits;
 TX run/ack/idle proof is local lifecycle, not new guest or
 mapped HPS register. No fixed physical HPS address assigned.
+
+M6n2d15a trusted grant sideband bundle [191:128] provisioned
+lifetime, [127:64] monotonic lease, [63:0] session; exact 192-bit
+return echo. Registered offer/commit/ACK/active/reject and peer
+up synchronizers. These are privileged signals, not mapped
+guest or HPS registers. No address map change.

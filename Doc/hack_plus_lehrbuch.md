@@ -15962,3 +15962,49 @@ Platzierung und Leitungsführung im FPGA kann die
 physischen Laufzeitbedingungen nachweisen.
 Noch nicht freigegeben sind die produktive
 Berechtigungsverwaltung, HPS-Ethernet und das Board.
+
+#### Berechtigung vor Auftrag: Vorbereiten, bestätigen, freigeben
+
+Eine Sitzung darf nicht allein durch einen Zahlenwert auf
+einem Bus entstehen. Die optionale Schaltung
+`atlas_ne2000_grant_handoff.sv` verwendet eine separate,
+vertrauenswürdige Strecke für drei 64-Bit-Felder:
+Boot-Lebensdauer, fortlaufende Lease und Sitzungsnummer.
+
+```mermaid
+flowchart TD
+ H["Host: 192-Bit-Datensatz"] --> D["NIC: vorbereiten und Echo"]
+ D --> C{"Echo gültig?"}
+ C -->|Ja| Q["Commit, Ruhe, frischer Peer"]
+ C -->|Nein| X["Zurückziehen"]
+ Q --> A["Lokale Freigabe"]
+```
+
+Die lokale Lease-Vergabe und die Taktgrenze sind zwei
+unterschiedliche Aufgaben. Die Vergabe verwaltet einen
+monoton steigenden Zähler, während die Mailbox den
+zusammenhängenden Datensatz überträgt. Erst nach
+passendem zurückgelesenen Echo darf der Host den
+Commit senden. Die NIC-Seite prüft zudem ihre eigene
+Ruhe und eine wirklich erneuerte Peer-Bestätigung.
+Schon ein vorbereiteter, später zurückgezogener Auftrag
+verbraucht seine Lease. Ein reiner Transportreset
+setzt den Zähler nicht zurück.
+
+Ein noch berechtigter alter Leser kann eine echte
+historische Antwort sehen, ohne einen neuen Auftrag
+auslösen zu dürfen. Der lokale Widerruf wirkt unmittelbar
+im jeweiligen Taktbereich; die Gegenseite beobachtet
+ihn erst nach der Synchronisierung. Das ist keine
+gleichzeitige globale Abschaltung.
+
+Die isolierte Schaltung wurde mit der tatsächlichen
+Lease-Vergabe in sechs Taktverhältnissen simuliert:
+6.497 Prüfungen, 24 tatsächlich freigegebene Leases
+und drei gezielt verfälschte Datensätze. 19 funktionale
+und sechs strukturelle Fehler wurden erkannt.
+Die generische Synthese ergab 930 Flipflop-Bits
+und zwei Datenbündel zu je 192 Bits. Die Anbindung an
+den tatsächlichen dreispurigen Netzwerkkern, die
+physische Berechtigungsquelle und FPGA-Abnahme
+bleiben gesonderte Schritte.

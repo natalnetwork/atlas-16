@@ -1212,3 +1212,10 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Real concurrent RX/TX and held historic completion prevent
   synthetic session open; common transport reset preserves owners.
 - Complete mock endpoint candidate; no physical enable.
+
+### M6n2d15a — protected trusted grant transfer
+- Exact prepared tuple echoed before commit, independent local
+  quiescence and actual fresh peer confirmation.
+- Distinct source request/historical-reader gates, retained
+  monotonic floors, sticky provisioning fault, no replay.
+- Verified with real retained source allocator; not physical NIC binding.
