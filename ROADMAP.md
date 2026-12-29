@@ -1132,3 +1132,7 @@ rich text, USB/network spool and real printer remain open. ROM
 rather than remove delivered features. Refresh M10 offline payload
 to exact SDK0.11 and continue protected service work. M10 physical
 test acceptance remains open.
+
+M10-PAYLOAD2 refreshes exact SDK0.11 offline payload and repeats
+guarded loader transfer in mock. Next physical fit and separately
+authorized boot test remain; no live writes.

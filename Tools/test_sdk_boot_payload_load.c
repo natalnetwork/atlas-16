@@ -37,7 +37,7 @@ static int wr(void *ctx,unsigned a,uint32_t v){
  CHECK(0);return -1;
 }
 int main(void){
- static fixture f;CHECK(N==32572);
+ static fixture f;CHECK(N==ATLAS_EXPECTED_ROM_WORDS);
  atlas_sector_bus bus={&f,rd,wr};
  atlas_ddr_window_proof p={0x30000000,0x08000000,true,true,true,true,true,true};
  for(unsigned corrupt=0;corrupt<2;corrupt++){

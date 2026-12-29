@@ -2474,3 +2474,12 @@ Python PDF byte comparison. 32728 ROM words; 40 free. SDK0.11 has
 106 files, both German manuals and a combined checklist. No rich-text
 or paginated on-screen view, physical printer, real browser or full
 FPGA qualification yet.
+
+M10-PAYLOAD2: exact delivered SDK0.11 ROM (32728 words, LE SHA256
+85e243ecf673d49954d29361976040827ed84c428e678d185e2e5e64bd6617b1)
+and 92-sector disk (SHA256
+1d005da82c1f3b78ed1f0c8e951431c92f7f93b70df59fb37acbff3c03d8857d)
+now bound in offline candidate. Exact production C loader mock
+458287 checks; corruption in final staged echo prevented RUN.
+SDK0.10 also requalified; mixed/unknown profiles rejected.
+No board access.

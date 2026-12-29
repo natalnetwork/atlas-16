@@ -958,3 +958,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   plain document viewport in TEXT/GUI, exact-identity explicit
   text and AtlasFS copy exports plus deterministic offline A4 PDF
   using active native AFN1 glyphs. German manuals/checklist.
+
+- M10-PAYLOAD2: exact SDK0.11 offline payload with pinned ROM and
+  matching 92-sector image, maintain SDK0.10 support; reject
+  mixed/unrecognized profiles and retain production loader guard.

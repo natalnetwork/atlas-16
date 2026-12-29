@@ -4190,3 +4190,11 @@ Prior BASIC FOR/literal, native sample, editor/font and BASIC copy/run,
 PC APP compiler regressions PASS. Rendered 11-page BASIC and two-page
 Writer manuals and example PDF reviewed. Not real browser or physical
 board/printer qualification.
+
+M10-PAYLOAD2: SDK0.11 and SDK0.10 exact payload extraction,
+nine archive defect classes rejected including mixed/unknown
+profiles. SDK0.11 native Writer and BASIC disk entries required;
+32728 expected ROM words, exact header compile and mock guarded
+loader 458287 checks; original SDK0.10 456415 checks rerun.
+Deliberate last echo corruption failed before RUN. Non-ARM
+binary denied access. Offline only.
