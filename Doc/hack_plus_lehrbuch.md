@@ -15782,3 +15782,45 @@ und nur sieben Ausnahmen für erste Synchronisierstufen
 vor. Er ist bisher ausschließlich mit nachgebildeten
 Timing-Tool-Aufrufen geprüft; Routing, Taktgrenzen,
 physische HPS-Adressen und Ethernet-Port bleiben offen.
+
+#### Ein tatsächlicher Start ist nicht dasselbe wie seine Rückmeldung
+
+Die Wortstrecke muss zur gesicherten Übergabe eines Rahmens
+angehalten werden. Der Startbefehl und die spätere Rückgabe
+benötigen deshalb eine eigene, davon unabhängige Mailbox.
+`atlas_ne2000_bulk_launch_cdc.sv` überträgt den Start mit
+267 Bits: drei Besitzerkennungen, Rahmen-ID und Länge.
+Die 276-Bit-Rückgabe spiegelt diese Felder und ergänzt
+den Status und die tatsächliche NIC-Rückmeldung.
+
+```mermaid
+flowchart TD
+ A["Eigener Startauftrag"] --> B{"Lokaler Start tatsächlich angenommen?"}
+ B -->|"Nein"| N["Status 2: nicht angenommen"]
+ B -->|"Ja"| W["Auf tatsächlichen Terminalstatus warten"]
+ W -->|"Passende Rückmeldung"| T["Status 0: echtes Ergebnis"]
+ W -->|"Autorität / Beobachtung verloren"| L["Status 3: angenommen, Ergebnis unbekannt"]
+```
+
+Diese Unterscheidung ist entscheidend. Eine verlorene
+Rückmeldung bedeutet nicht, dass die Operation nicht
+ausgeführt wurde. Der einmal angenommene RX-Schreibauftrag
+kann seinen echten Ring-Eintrag bereits abgeschlossen
+haben. Deshalb wird der Auftrag niemals automatisch
+wiederholt. Ein bestätigter tatsächlicher Abschluss bleibt
+auch bei späterem Widerruf eine historische Aussage;
+er wird nicht nachträglich in ein anderes Ergebnis
+umgedeutet. Ein falsches Rahmen-Ticket darf den echten
+Terminalstatus gar nicht quittieren.
+
+Die Verbindung wurde mit der tatsächlichen NE2000-Logik
+in sechs unterschiedlichen Taktverhältnissen simuliert:
+1.040.733 Prüfungen und 36 vollständige SRAM-Vergleiche
+bestanden. Die beiden gesonderten Fehlerläufe erkannten
+ein verfälschtes tatsächliches Terminal-Ticket und ein
+inkohärentes Rückgabe-Echo. Die generische Synthese
+bestätigte die exakten 267/276-Bit-Datenbündel. Die
+gemeinsame Zulassung und Entleerung dieser zweiten
+Mailbox beim Sitzungswechsel sowie die TX-Wortstrecke
+über die Taktgrenze sind weitere Integrationsschritte;
+physische HPS- oder ETH0-Messungen liegen nicht vor.

@@ -1112,3 +1112,8 @@ proof resolved in digital tests. Protected cross-clock launch/
 terminal/TX, production authority provisioning, exact routed
 constraints, Quartus fit/time closure and physical HPS/ETH0
 remain independent; Tcl candidate is mock-tested only.
+
+M6n2d14c actual protected launch/terminal crossing verified in
+test composition. Combined production control stop/drain binding,
+protected TX word transport, physical authority/pin/map, routed
+constraints/vendor fit and ETH0 qualification remain open.

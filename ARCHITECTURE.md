@@ -1377,3 +1377,11 @@ captured after falling ack. Matching destination authority and real
 round-trip drain required for local launch. Transport reset fences
 rather than resets actual NIC; retained accepted writer/TX owner
 and separate peer/drain evidence. Local TX/terminal not cross-domain.
+
+M6n2d14c optional separate 267/276-bit launch/terminal mailbox:
+exact two-domain authority and reader, actual existing launch
+gate before acceptance, actual terminal ACK only matching held
+identity and frame. No-accept status2 vs accepted but observation
+lost status3, true terminal status0 historical. Source loss
+quarantines; corrupted frame/echo local sticky fault, no fabricated
+terminal or replay. Control lifecycle integration separate.

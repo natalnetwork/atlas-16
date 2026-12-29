@@ -5419,3 +5419,22 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   (810 bits), 9 bad endpoint/clock cases rejected before any cuts.
   Existing constant-select Icarus notices in rx_plan. No actual
   Quartus/TimeQuest, physical timing, HPS/ETH0, launch/TX CDC.
+
+### M6n2d14c — actual RX launch and terminal over separate CDC
+- RED missing protected launch bridge; GREEN 1,040,733 checks
+  across six ratios and 36 full guest SRAM scans. 10,884 accepted
+  RX bytes, 42 scheduler launches/36 real COMMIT/24 actual ACK,
+  54 visible control responses. Exact max FCS/wrap, 60-byte frames,
+  high source/destination/reader tags, premature launch with
+  staging unstopped no accept, genuine local preflight error,
+  sticky source loss, destination after acceptance status3,
+  historical terminal after later remote revoke, transport loss
+  leaves actual writer/PRX, fresh no replay. Ctrl stop only admission.
+- Actual corrupt terminal frame 49,272 checks/no false ACK; actual
+  corrupted reply echo 49,878 checks/no false visible result.
+  21 functional and three structural mutants rejected.
+- Generic isolated 1,659 FF bits, 267/276 exact bundled registers,
+  four control and four reset-release chains, no other raw crossing,
+  memory/undriven/SCC/latch. Existing rx_plan Icarus notices.
+  Full production lifecycle binding, TX CDC, physical HPS/ETH0
+  and vendor timing still not qualified.

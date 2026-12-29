@@ -1190,3 +1190,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Host run/stop and exact grant capture before local actual launch.
 - Six ratios, max packet/FCS and actual retained owners under loss.
 - Review-only exact endpoint timing candidate, mock tested.
+
+### M6n2d14c — actual launch/terminal protected CDC
+- Separate exact mailbox with actual stop-gated launch/terminal.
+- Distinct local error, genuine result and accepted-but-lost outcome,
+  sticky mismatch faults and owner retention under revoke/reset.

@@ -1042,3 +1042,10 @@ Destination empty alone is insufficient; capture exact grant
 with falling ack, not live raw source signals. Startup independent
 idle proof, fresh peer confirmation, retain actual old owners on
 transport reset. No physical alias/clock/pin assumptions.
+
+M6n2d14c: separate one-owner launch/terminal mailbox rather than
+reusing staging lane after its mandatory stop. Actual launch
+acceptance retained; actual terminal ACK only exact matching
+frame. A later revocation cannot rewrite a genuinely observed
+historical result. Unknown accepted outcome is distinct from
+no acceptance, never implicitly retry or reset NIC ownership.

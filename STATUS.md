@@ -2949,3 +2949,13 @@ loss no PRX, postcommit real writer and old TX ticket retained.
 13 functional/4 structural defects rejected. Generic 4,441 FF bits,
 810 exact bundled capture bits, existing memory shapes unchanged.
 Candidate Tcl mock pass; no physical TimeQuest/FPGA/HPS/ETH0.
+
+M6n2d14c: separate optional protected actual launch/terminal CDC
+lane connected in tests to real stage CDC NIC. 1,040,733 checks
+6 ratios, 36 complete SRAM scans, 10,884 actual RX bytes, 42
+scheduler launches/36 COMMIT/24 ACK. Actual terminal remains
+historical, source loss quarantine, destination loss status3,
+actual retained writer under transport loss, no replay.
+Fault fixtures 49,272/49,878 checks; 21 functional/3 structural
+mutants. Generic 1,659 FF, exact 267/276 crossing, no extra RAM.
+Actual combined lifecycle binding and TX CDC/physical still open.

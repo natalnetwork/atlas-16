@@ -850,3 +850,7 @@ M6n2d14b optional stage CDC transports only pre-effect RX words;
 the 193-bit stop-grant bundle is control evidence, not guest or
 HPS address. Actual launch/terminal/TX local sidebands and all
 guest registers unchanged.
+
+M6n2d14c optional launch/terminal command envelope is local CDC
+sideband, 267-bit request, 276-bit echo+status/actual result reply.
+Not a mapped HPS/guest register. Existing NIC memory map unchanged.

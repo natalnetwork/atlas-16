@@ -1369,3 +1369,9 @@ launch/terminal transaction and TX word envelope across clocks,
 without treating transport reset as permission to repeat an
 accepted NIC operation. Preserve exact ticket/authority/drain
 and independent management channel; perform vendor timing review.
+
+M6n2d14c actual protected launch/terminal mailbox verified under
+real NIC; next bind as independent control run/stop lifecycle
+under the staged frontend, require both raw reply drains and actual
+NIC/peer proof before fresh open. TX word transport and physical
+role/constraint acceptance remain subsequent.
