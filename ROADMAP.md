@@ -1473,3 +1473,8 @@ list/dropdown/scrollbar/sliders, icons/resources; NVDI-inspired
 rendering. Later native Designer and language-specific code generators
 after the corresponding ATX3 compiler profiles. Generated and
 handwritten content kept separate. Existing C/Hardware track intact.
+
+M7r1b: eight mouse-resize handles verified in PC Resource Designer.
+Sebastian reconfirmed the final designer is a visual assistant within
+the native AtlasEdit application (source/design view, auto language
+selection, separate editable resource and generated source).

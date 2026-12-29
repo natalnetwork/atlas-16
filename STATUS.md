@@ -3082,3 +3082,9 @@ source/image immutable. Window/menu/messagebox and other controls are
 design-only, C/Python/Jack/ASM export gated until GUI backend. Audit
 of 14 historical base widget types plus MyDials extension documented.
 No ROM/FPGA change or native RCS claim.
+
+M7r1b Resource Designer 0.2 resize handles: mouse drag on eight edges/
+corners, bounded parent and child geometry, live property inspector and
+one undo per gesture. Actual standalone/embedded browser tests and
+native BASIC/ATX3 preview complete; native in-editor designer remains
+an explicit development goal, not the host-side prototype.

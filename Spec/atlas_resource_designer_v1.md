@@ -1,4 +1,4 @@
-# Atlas16 Resource Designer 0.1 und Bestandsaufnahme der OS-Steuerelemente
+# Atlas16 Resource Designer 0.2 und Bestandsaufnahme der OS-Steuerelemente
 
 **Stand:** Ausführbarer Offline-Prototyp auf dem PC. Atlas BASIC APPs
 mit den tatsächlich verfügbaren Steuerelementen werden kompiliert und
@@ -96,7 +96,7 @@ Die Bedeutung der Aktion programmiert der Benutzer selbst.
 Andere Widgets oder Sprachen liefern eine klare Diagnose, keinen
 scheinbar lauffähigen Fantasie-Quelltext.
 
-Entwurfsfläche, Objektbaum, Palette, Drag-and-Drop, numerische
+Entwurfsfläche, Objektbaum, Palette, Drag-and-Drop einschließlich acht Größen-Ziehpunkten, numerische
 Eigenschaften, Rückgängig, .ARS speichern/öffnen, Source- und
 ATX-Download sind im PC-Prototyp verfügbar. Das visuelle
 Editor-Rechteck eines Labels ist eine Layout-Hilfe; der native
@@ -115,6 +115,26 @@ geladenes Abbild, Originalimage und ROM bleiben unverändert.
 Der Benutzer wählt die neue IMG und kann die erzeugte Quelle
 in AtlasEdit öffnen und mit APP testen (GUI) ausführen.
 Kein nativer RCS auf FPGA und keine direkte Guest-RAM-Injektion.
+
+### Mausgrößenänderung (0.2)
+
+Ein ausgewähltes Objekt zeigt vier Eck- und vier Kantenziehpunkte.
+Die jeweils gegenüberliegende Kante bleibt beim Ziehen fest, während
+X/Y/Breite/Höhe live im Eigenschaftsbereich aktualisiert werden.
+Delta-Koordinaten werden auch bei verkleinerter Entwurfsfläche in
+logische Pixel umgerechnet. Das Rechteck bleibt innerhalb des
+Elternobjekts und darf nicht kleiner werden als seine direkten
+Kindobjekte. Bei einer Gruppe bewegen sich die Kinder relativ
+zur neuen Position mit. Ein vollständiger Mausvorgang wird als
+ein Rückgängig-Schritt gespeichert; Abbruch verändert das Projekt
+nicht. Geometrie fließt ohne Rundungsfehler in den BASIC-/ATX3-Export ein.
+
+Die ausdrückliche Zielvorgabe für AtlasEdit bleibt ein **nativer
+visueller Assistent innerhalb derselben Editor-App**: Wechsel
+Quelltext/Entwurf, aktuelle Dateiendung, einmalige Ressourcendatei,
+getrennter generierter Bereich und eigener Code, keine automatische
+Überschreibung. Der jetzige eingebettete PC-Frame ist ein
+Bedienungsprototyp, kein Ersatz für diese native Integration.
 
 ## Reihenfolge vor dem ABI-Freeze
 

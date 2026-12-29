@@ -28,6 +28,11 @@ aside,section{background:var(--panel)}aside{padding:14px;overflow:auto;min-width
 #rootbox .title{height:21px;padding:2px 5px;color:#fff;background:#315965;font-size:13px;overflow:hidden;white-space:nowrap}#rootbox.menu{background:#edece7}
 .node{position:absolute;display:flex;align-items:center;justify-content:flex-start;padding:2px 5px;user-select:none;touch-action:none;font:14px monospace;white-space:pre-wrap;overflow:hidden;cursor:move;outline:1px dashed transparent}
 .node.selected{outline:2px solid #0582a1;box-shadow:0 0 0 1px white;z-index:100}
+.resize-grip{position:absolute;z-index:110;width:10px;height:10px;box-sizing:border-box;border:1px solid #00677e;background:#fff;box-shadow:0 0 0 1px #fff;touch-action:none;transform:translate(-50%,-50%);pointer-events:auto}
+.resize-grip[data-edge=n],.resize-grip[data-edge=s]{cursor:ns-resize}
+.resize-grip[data-edge=e],.resize-grip[data-edge=w]{cursor:ew-resize}
+.resize-grip[data-edge=ne],.resize-grip[data-edge=sw]{cursor:nesw-resize}
+.resize-grip[data-edge=nw],.resize-grip[data-edge=se]{cursor:nwse-resize}
 .node.button,.node.dropdown,.node.menu-title,.node.menu-item{background:#f9f8f2;border:1px solid #43575b;box-shadow:inset 1px 1px white,inset -2px -2px #cbd1ce;justify-content:center;text-align:center}
 .node.textview,.node.textfield,.node.list{background:#fff;border:1px solid #43575b;align-items:flex-start}
 .node.box{border:1px solid #61777a;background:#d6dddb}.node.group{border:1px dashed #7b8e90;background:transparent;align-items:flex-start}
@@ -42,14 +47,14 @@ footer{padding:12px 16px;background:#fff;border-top:1px solid var(--line)}.codeh
 @media(max-width:1050px){main{grid-template-columns:180px minmax(300px,1fr) 230px}aside{padding:10px}}@media(max-width:760px){main{grid-template-columns:1fr}aside{max-height:none}.stage-wrap{min-height:270px}.palette{grid-template-columns:1fr 1fr}.tree{max-height:120px}.props{grid-template-columns:repeat(4,1fr)}}
 </style></head>
 <body>
-<header><div class="brand">Atlas16 Resource Designer</div><span class="tag">0.1 · PC-Prototyp</span> <span class="hint">Ressourcen entwerfen · Quellcode für AtlasEdit erzeugen</span></header>
+<header><div class="brand">Atlas16 Resource Designer</div><span class="tag">0.2 · PC-Prototyp</span> <span class="hint">Ressourcen entwerfen · Quellcode für AtlasEdit erzeugen</span></header>
 <div class="toolbar">
 <label for="kind">Neue Ressource</label><select id="kind"><option value="surface">APP-Fläche (verfügbar)</option><option value="window">Fenster</option><option value="dialog">Dialog</option><option value="messagebox">Messagebox</option><option value="menu">Menü</option></select><button id="new">Neu</button>
 <label for="target">Zieldatei</label><input id="target" maxlength="16" size="13" value="FORM.BAS"><span id="language"></span>
 <button id="save">Ressource speichern</button><button id="open">Ressource öffnen</button><input id="file" type="file" accept=".ars,.json" hidden>
 </div>
 <main>
-<aside aria-label="Steuerelemente"><h2>Steuerelemente</h2><p style="font-size:12px;color:var(--muted)">Klicken zum Anlegen, ziehen zum Positionieren. Grün = BASIC-Export; gelb = Entwurf.</p><div id="palette" class="palette"></div></aside>
+<aside aria-label="Steuerelemente"><h2>Steuerelemente</h2><p style="font-size:12px;color:var(--muted)">Klicken zum Anlegen, ziehen zum Positionieren. Ziehpunkte ändern die Größe. Grün = BASIC-Export; gelb = Entwurf.</p><div id="palette" class="palette"></div></aside>
 <section class="design"><div class="canvashead"><h2 style="margin:0">Entwurfsfläche <small>854 × 480 logische Pixel</small></h2><button id="root-select">Wurzel auswählen</button></div><div class="stage-wrap" id="stage"><div id="frame"><div id="canvas"></div></div></div><div id="status" role="status">Bereit.</div></section>
 <aside><h2>Objektbaum</h2><div class="tree" id="tree"></div><h3>Eigenschaften</h3><div id="props" class="props"></div><div class="row"><button id="apply">Übernehmen</button><button id="delete">Löschen</button><button id="undo">Rückgängig</button></div><p style="font-size:12px;color:var(--muted)">IDs bleiben beim Verschieben erhalten. Ein Gruppenelement enthält relative Kinderkoordinaten.</p></aside>
 </main>
@@ -61,6 +66,7 @@ footer{padding:12px 16px;background:#fff;border-top:1px solid var(--line)}.codeh
 "use strict";
 const D=AtlasResourceDesigner,C=AtlasBasicAppCompiler,$=id=>document.getElementById(id);
 let p=D.newProject(),selected=0,history=[],generated=null,scale=1,drag=null,embedded=false;
+const edges=["nw","n","ne","e","se","s","sw","w"];
 const readable={label:"Beschriftung",button:"Schaltfläche",textview:"Textansicht",group:"Gruppe",box:"Rahmen",textfield:"Eingabefeld",checkbox:"Checkbox",radio:"Radiobutton",list:"Liste",scrollbar:"Scrollleiste",slider:"Schieberegler",icon:"Icon",image:"Grafik","menu-title":"Menütitel","menu-item":"Menüeintrag",separator:"Trenner",dropdown:"Auswahlliste",progress:"Fortschritt"};
 const ready=new Set(["label","button","textview","group"]),containers=new Set(["group","box","menu-title"]);
 function status(text,bad=false){$("status").textContent=text;$("status").dataset.kind=bad?"bad":"ok";}
@@ -72,6 +78,64 @@ function obj(id){return p.nodes.find(n=>n.id===id);}
 function label(str){const el=document.createElement("span");el.textContent=str;return el;}
 function visual(n){if(n.kind==="checkbox")return "☐ "+n.text;if(n.kind==="radio")return "◯ "+n.text;if(n.kind==="dropdown")return n.text+" ▾";if(n.kind==="scrollbar")return "↕";if(n.kind==="slider")return "──■──";if(n.kind==="progress")return "████░░";if(n.kind==="icon")return "◇ "+n.text;if(n.kind==="image")return "▧ "+n.text;if(n.kind==="group")return "";if(n.kind==="separator")return "";return n.text;}
 function resize(){const max=Math.max(100,$("stage").clientWidth-24);scale=Math.min(1,max/D.W);$("canvas").style.transform="scale("+scale+")";$("frame").style.width=D.W*scale+"px";$("frame").style.height=D.H*scale+"px";}
+function gripLayout(project=p){
+ const n=D.absolute(project).find(q=>q.id===selected),canvas=$("canvas");
+ let grips=[...canvas.querySelectorAll(".resize-grip")];
+ if(!n){for(const g of grips)g.remove();return;}
+ if(grips.length!==8||grips.some(g=>Number(g.dataset.id)!==n.id)){
+  for(const g of grips)g.remove();grips=[];
+  for(const edge of edges){
+   const el=document.createElement("span");el.className="resize-grip";el.dataset.edge=edge;el.dataset.id=String(n.id);
+   el.title="Größe ändern ("+edge.toUpperCase()+")";el.setAttribute("aria-label",el.title);
+   el.addEventListener("pointerdown",e=>{if(e.button!==0||drag)return;e.preventDefault();e.stopPropagation();startGesture(e,el,n.id,edge);});
+   bindGesture(el);canvas.append(el);grips.push(el);
+  }
+ }
+ for(const g of grips){
+  const edge=g.dataset.edge;
+  g.style.left=(n.absX+(edge.includes("w")?0:edge.includes("e")?n.w:n.w/2))+"px";
+  g.style.top=(n.absY+(edge.includes("n")?0:edge.includes("s")?n.h:n.h/2))+"px";
+  const size=Math.max(9,10/scale);g.style.width=size+"px";g.style.height=size+"px";
+ }
+}
+function geometry(n){return {x:n.x,y:n.y,w:n.w,h:n.h};}
+function startGesture(e,el,id,edge=null){
+ const n=obj(id);if(!n||drag)return;
+ const parent=n.parent?obj(n.parent):p.root;
+ drag={id,edge,pointer:e.pointerId,px:e.clientX,py:e.clientY,start:geometry(n),parent,next:geometry(n),scale,el};
+ el.setPointerCapture(e.pointerId);
+}
+function previewGesture(next){
+ const q=D.update(p,drag.id,next);
+ for(const n of D.absolute(q)){
+  const el=$("canvas").querySelector('.node[data-id="'+n.id+'"]');
+  Object.assign(el.style,{left:n.absX+"px",top:n.absY+"px",width:n.w+"px",height:n.h+"px"});
+ }
+ for(const k of ["x","y","w","h"])$("prop-"+k).value=String(next[k]);
+ gripLayout(q);
+ drag.next=next;
+}
+function bindGesture(el){
+ el.addEventListener("pointermove",e=>{
+  if(!drag||drag.el!==el||e.pointerId!==drag.pointer)return;
+  const d=drag,dx=(e.clientX-d.px)/d.scale,dy=(e.clientY-d.py)/d.scale;
+  attempt(()=>{
+   const next=d.edge?D.resizeGeometry(p,d.id,d.edge,dx,dy):
+    {...d.start,x:Math.max(0,Math.min(d.parent.w-d.start.w,Math.round(d.start.x+dx))),y:Math.max(0,Math.min(d.parent.h-d.start.h,Math.round(d.start.y+dy)))};
+   previewGesture(next);
+  });
+ });
+ el.addEventListener("pointerup",e=>{
+  if(!drag||drag.el!==el||e.pointerId!==drag.pointer)return;
+  const d=drag;drag=null;
+  attempt(()=>{if(Object.keys(d.start).some(k=>d.start[k]!==d.next[k]))commit(D.update(p,d.id,d.next),d.id);else properties();});
+ });
+ const cancel=e=>{
+  if(!drag||drag.el!==el||e.pointerId!==drag.pointer)return;
+  drag=null;draw();properties();status("Änderung abgebrochen.");
+ };
+ el.addEventListener("pointercancel",cancel);el.addEventListener("lostpointercapture",cancel);
+}
 function draw(){
  const canvas=$("canvas");canvas.replaceChildren();
  const r=document.createElement("div");r.id="rootbox";r.className=p.root.kind;
@@ -80,13 +144,11 @@ function draw(){
  canvas.append(r);
  for(const n of D.absolute(p)){const el=document.createElement("div");el.className="node "+n.kind+(selected===n.id?" selected":"");el.dataset.id=String(n.id);el.title=n.name+" #"+n.id+(ready.has(n.kind)?"":" – Entwurf");
  Object.assign(el.style,{left:n.absX+"px",top:n.absY+"px",width:n.w+"px",height:n.h+"px"});el.textContent=visual(n);
- el.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.stopPropagation();selected=n.id;tree();properties();for(const x of canvas.querySelectorAll(".node"))x.classList.toggle("selected",Number(x.dataset.id)===selected);
- drag={id:n.id,px:e.clientX,py:e.clientY,x:n.x,y:n.y,el,parent:n.parent?obj(n.parent):p.root,nextX:n.x,nextY:n.y};el.setPointerCapture(e.pointerId)});
- el.addEventListener("pointermove",e=>{if(!drag||drag.id!==n.id)return;drag.nextX=Math.max(0,Math.min(drag.parent.w-n.w,Math.round(drag.x+(e.clientX-drag.px)/scale)));drag.nextY=Math.max(0,Math.min(drag.parent.h-n.h,Math.round(drag.y+(e.clientY-drag.py)/scale)));el.style.left=n.absX-n.x+drag.nextX+"px";el.style.top=n.absY-n.y+drag.nextY+"px";});
- el.addEventListener("pointerup",e=>{if(!drag||drag.id!==n.id)return;const d=drag;drag=null;attempt(()=>{if(d.x!==d.nextX||d.y!==d.nextY)commit(D.update(p,d.id,{x:d.nextX,y:d.nextY}),d.id);else properties();});});
- el.addEventListener("pointercancel",()=>{drag=null;draw();});
+ el.addEventListener("pointerdown",e=>{if(e.button!==0||drag)return;e.stopPropagation();selected=n.id;tree();properties();for(const x of canvas.querySelectorAll(".node"))x.classList.toggle("selected",Number(x.dataset.id)===selected);
+ gripLayout();startGesture(e,el,n.id);});
+ bindGesture(el);
  canvas.append(el);}
- resize();
+ resize();gripLayout();
 }
 function tree(){
  const el=$("tree");el.replaceChildren();let root=document.createElement("button");root.textContent="▣ "+p.root.kind+" · "+p.root.title;root.classList.toggle("active",selected===0);root.onclick=()=>select(0);el.append(root);
@@ -141,7 +203,7 @@ window.addEventListener("message",e=>{
   attempt(()=>{p={...p,target:e.data.target};D.validate(p);embedded=true;$("editor-copy").hidden=false;forget();render();status("AtlasEdit-Dateityp erkannt: "+D.language(p.target));});
 });
 window.addEventListener("message",e=>{if(embedded&&e.source===parent&&e.data?.kind==="atlas-resource-result")status(String(e.data.text),e.data.ok!==true);});
-window.addEventListener("resize",resize);
+window.addEventListener("resize",()=>{resize();gripLayout(drag?D.update(p,drag.id,drag.next):p);});
 p=D.add(p,{kind:"label",name:"TITLE",parent:0,x:32,y:26,w:270,h:24,text:"Mein erstes Formular"});
 p=D.add(p,{kind:"textview",name:"INFO",parent:0,x:32,y:65,w:330,h:140,text:"Hier erscheint dein Text."});
 p=D.add(p,{kind:"button",name:"OK",parent:0,x:32,y:225,w:110,h:34,text:"OK"});

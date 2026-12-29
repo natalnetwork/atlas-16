@@ -63,6 +63,24 @@ function add(p,n){validate(p);if(p.nextId>65535)fail("Resource IDs exhausted");l
 function update(p,id,patch){validate(p);if(Object.hasOwn(patch,"id"))fail("Object IDs never change");let q=copy(p),i=q.nodes.findIndex(n=>n.id===id);if(i<0)fail("Unknown object");q.nodes[i]={...q.nodes[i],...patch};return validate(q);}
 function remove(p,id){validate(p);if(!p.nodes.some(n=>n.id===id))fail("Unknown object");let q=copy(p),gone=new Set([id]);for(let i=0;i<MAX_NODES;i++){let size=gone.size;for(const n of q.nodes)if(gone.has(n.parent))gone.add(n.id);if(size===gone.size)break;}q.nodes=q.nodes.filter(n=>!gone.has(n.id));return validate(q);}
 function absolute(p){validate(p);let by=new Map(p.nodes.map(n=>[n.id,n]));return p.nodes.map(n=>{let x=n.x+p.root.x,y=n.y+p.root.y,a=n;while(a.parent){a=by.get(a.parent);x+=a.x;y+=a.y;}return {...n,absX:x,absY:y};});}
+// Pure resize calculation: opposite edge stays fixed, child bounds
+// are retained, and pointer travel cannot cross the parent or invert.
+function resizeGeometry(p,id,edge,dx,dy){
+ validate(p);
+ if(!['n','ne','e','se','s','sw','w','nw'].includes(edge)||!Number.isFinite(dx)||!Number.isFinite(dy))fail("Invalid resize delta");
+ const n=p.nodes.find(q=>q.id===id);if(!n)fail("Unknown object");
+ const parent=n.parent?p.nodes.find(q=>q.id===n.parent):p.root;
+ let minW=1,minH=1;
+ for(const child of p.nodes)if(child.parent===id){minW=Math.max(minW,child.x+child.w);minH=Math.max(minH,child.y+child.h);}
+ const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+ let x=n.x,y=n.y,right=n.x+n.w,bottom=n.y+n.h;
+ dx=Math.round(dx);dy=Math.round(dy);
+ if(edge.includes('w'))x=clamp(x+dx,0,right-minW);
+ if(edge.includes('e'))right=clamp(right+dx,x+minW,parent.w);
+ if(edge.includes('n'))y=clamp(y+dy,0,bottom-minH);
+ if(edge.includes('s'))bottom=clamp(bottom+dy,y+minH,parent.h);
+ return {x,y,w:right-x,h:bottom-y};
+}
 function language(file){return EXTENSIONS[target(file).split(".").at(-1).toLowerCase()];}
 function literal(text){return '"'+text.replaceAll('"','""')+'"';}
 function generate(p,compile){
@@ -98,6 +116,6 @@ function generate(p,compile){
  try {let bytes=compile(source);return {ok:true,language:lang,diagnostics,source,bytes};}
  catch(err){diagnostics.push("Compiler: "+String(err.message||err));return blocked();}
 }
-const api=Object.freeze({W,H,ROOTS:Object.freeze(ROOTS),KINDS:Object.freeze(KINDS),validate,canonical,parse,newProject,add,update,remove,absolute,language,generate});
+const api=Object.freeze({W,H,ROOTS:Object.freeze(ROOTS),KINDS:Object.freeze(KINDS),validate,canonical,parse,newProject,add,update,remove,absolute,resizeGeometry,language,generate});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.AtlasResourceDesigner=api;
 })(globalThis);

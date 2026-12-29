@@ -41,6 +41,20 @@ group=d.add(group,{kind:'button',name:'CHILD',parent:1,x:4,y:5,w:50,h:30,text:'C
 assert(d.generate(group,c.compile).source.includes('BUTTON 14,20,50,30,2,"Child"'));
 assert.throws(()=>d.update(group,1,{parent:2}));
 assert.equal(d.remove(group,1).nodes.length,0);
+// Resize handles operate against the original geometry, including opposite
+// anchor, containment and child constraints. No mutation until commit.
+assert.deepEqual(d.resizeGeometry(p,2,'se',25,15),{x:20,y:36,w:125,h:45});
+assert.deepEqual(d.resizeGeometry(p,2,'nw',10,5),{x:30,y:41,w:90,h:25});
+assert.deepEqual(d.resizeGeometry(p,2,'e',10000,300),{x:20,y:36,w:834,h:30});
+assert.deepEqual(d.resizeGeometry(p,2,'w',1000,0),{x:119,y:36,w:1,h:30});
+assert.deepEqual(d.resizeGeometry(p,2,'n',0,-1000),{x:20,y:0,w:100,h:66});
+assert.deepEqual(d.resizeGeometry(group,1,'se',-1000,-1000),{x:10,y:15,w:54,h:35});
+assert.deepEqual(d.resizeGeometry(group,1,'nw',1000,1000),{x:56,y:60,w:54,h:35});
+assert.deepEqual(d.resizeGeometry(group,2,'se',1000,1000),{x:4,y:5,w:96,h:75});
+assert.throws(()=>d.resizeGeometry(p,2,'bogus',0,0));
+assert.throws(()=>d.resizeGeometry(p,2,'se',Infinity,0));
+assert.equal(d.canonical(p),stable);
+
 let too=d.add(p,{kind:'textview',name:'SECOND',parent:0,x:20,y:200,w:100,h:30,text:'More'});assert(!d.generate(too,c.compile).ok);
 console.log(JSON.stringify({source:result.source,bytes:Array.from(result.bytes),project:p}));
 '''

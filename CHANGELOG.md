@@ -1275,3 +1275,7 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 ### M7r1 — PC resource designer preview
 - Standalone offline visual designer, versioned .ARS project tree and stable object identifiers, drag/drop, properties, undo, save/reopen, language detection, BASIC APP source and compiled ATX3 export.
 - Widget audit against Interface 2 manual (1994); planned controls clearly gated. Optional AtlasEdit SDK32 host companion creates new validated source/ATX image copy; exact mounted disk and native guest remain unchanged. Actual browser and native START/ACTION/GUI preview verified.
+
+### M7r1b — Resource Designer 0.2
+- Eight drag-resize handles on selected widgets, opposite anchored edge, live logical geometry and bounded parent/child geometry, atomic undo.
+- Browser tests resize in both standalone and embedded AtlasEdit PC preview; generated BASIC/ATX3 uses exact updated geometry. Current native ROM unchanged.
