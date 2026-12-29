@@ -1127,3 +1127,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Per-word authority observation and explicit expected-tag provider;
   pre-refusal vs post-uncertainty; actual retained replacement proof.
 - Default hardware profile unchanged; no physical address or access.
+
+### SDK0.32 — ASCII case conversion in APP assignments
+- Case conversion of full strings or literals, alias and capacity safe.
+- Native CASECHK example with one input state and two ROM presentations.
+- Browser/PC compiler parity and actual native event regression.

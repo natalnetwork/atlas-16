@@ -164,7 +164,7 @@ def main():
     # Every older SDK26 source remains byte-identical.
     from test_atlas_browser_basic_app_compiler import cases as browser_cases
     from test_atlas_basic_app_strings import cases as string_cases,random_cases
-    old,_=browser_cases();old=[s for s in old if s not in {DEMO,(ROOT/"Software/sdk/NUMFIELD.BAS").read_text(),(ROOT/"Software/sdk/MATCH.BAS").read_text(),(ROOT/"Software/sdk/GREET.BAS").read_text(),(ROOT/"Software/sdk/CYCLE.BAS").read_text()}]
+    old,_=browser_cases();old=[s for s in old if s not in {DEMO,(ROOT/"Software/sdk/NUMFIELD.BAS").read_text(),(ROOT/"Software/sdk/MATCH.BAS").read_text(),(ROOT/"Software/sdk/GREET.BAS").read_text(),(ROOT/"Software/sdk/CYCLE.BAS").read_text(),(ROOT/"Software/sdk/CASECHK.BAS").read_text()}]
     old+=string_cases()[0]+[s for s,_ in random_cases()]
     prior=ROOT/'Software/simulator/atlas_basic_app_compiler_sdk26.js'
     oldbytes=json.loads(subprocess.check_output(['node','-e',node,str(prior)],input=json.dumps(old).encode()))

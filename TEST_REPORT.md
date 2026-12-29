@@ -5210,3 +5210,29 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   offline loopback. Unchanged default PASS 2,280,163 checks with
   identical read/write/frame counters to earlier baseline. No
   HPS/ETH0 or physical programming access.
+
+### SDK0.32 — APP ASCII case conversion
+- RED unsupported UCASE$/LCASE$; initial 1024-character conversion
+  exposed the event budget. Replaced dual signed comparisons with
+  one exact unsigned alphabet range test; GREEN maximum strings.
+- Python/JS 638 prior compiler cases byte-identical; 94 accepted
+  including demo and max string, 5 rejected. 206 independent native
+  event comparisons incl complete ASCII range, alias/empty strings,
+  capacity rollback and two 1024-character operations. 41,223,984
+  interpreter CPU instructions; actual RTL 94 images / 206 events
+  and 45,882,392 retired instructions including loads/trampolines.
+- Frozen SDK24 compiler 148 identical old programs; current browser
+  APP compiler 155 valid reference programs, 18 invalid rejected.
+- Actual Chromium candidate plus extracted preview: keyboard and
+  widget events, TEXT/RGB332 oracle, F1 roundtrip, fresh typed APP,
+  exact ATX and IMG copy export, untouched primary editor/disk.
+  Startup previously shipped LOOPDEMO/NUMDEMO/JACK and MODE
+  GRAPHICS/TEXT also passed on extracted Runtime 0.38.
+- APPS32.IMG adds CASECHK.BAS and CASECHK.ATX only; all 82 prior
+  resources byte-identical; unchanged instruction ROM. Technical
+  book 329 pages, 141 diagrams, first 327 page texts exactly unchanged;
+  pages 328–329 visually inspected. BASIC handbook 38 pages.
+- Final native system RTL PASS 87,061,273 checks, 22,077,916 CPU
+  retires, 1,500 bank switches, 849 IRQs, 34 sectors, 741,885 DDR
+  reads and 893,525 writes. Real native file-backed CASECHK TEXT
+  and GUI frames match the independent oracle; no physical access.

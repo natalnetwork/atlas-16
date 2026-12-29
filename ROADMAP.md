@@ -1304,3 +1304,8 @@ M6n2d11b/c logical tagged ordinary bus and portable per-word provider
 contract pass actual adapter/NIC tests. Next trusted real HPS identity
 provisioning with per-edge fence and reviewed platform binding;
 physical CDC/STA, optimized frame transport and ETH0 remain open.
+
+SDK0.32: case-normalized APP input with ASCII UCASE$/LCASE$; previous
+APP/ROM/batch compiler and native widget paths remain intact. Next:
+broader practical application/API support and M10 integration, with
+separate physical qualification.

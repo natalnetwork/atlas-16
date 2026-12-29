@@ -2850,3 +2850,14 @@ owner refused and exact retained replacement ACK, no replay.
 Final tagged max-frame stress PASS 6,781,028 checks (2,378,712
 reads, 914,766 writes, 12 admin, three RX/FCS frames, 1,694 TX
 bytes), unchanged default PASS 2,280,163. No physical access.
+
+SDK0.32: APP ASCII UCASE$/LCASE$ assignment and native
+CASECHK dual presentation. 638 old programs byte-identical; 94
+new valid / 5 invalid, 206 native events and real CPU RTL
+45,882,392 retires including loads and trampolines. Actual Chromium
+candidate and extracted preview native TEXT/GUI, exact pixel
+oracle, real keyboard/button, source/ATX/IMG export passed.
+Startup LOOPDEMO/NUMDEMO/JACK and mode changes passed. Full native
+system RTL PASS 87,061,273 checks, 22,077,916 CPU retires, 1,500
+bank switches, 849 IRQs, 34 sectors, 741,885 DDR reads and
+893,525 writes. No new physical access.

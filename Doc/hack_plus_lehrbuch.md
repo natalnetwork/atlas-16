@@ -15320,3 +15320,56 @@ Anbieter, elektrische ETH0-Verbindung und die physische Abnahme fehlen.
 Der getaggte Maximalrahmentest bestand 6.781.028 Prüfungen einschließlich
 der exakten 1514-Byte-RX/TX-Daten und Offline-Rückführung. Das unveränderte
 Standardprofil bestand danach 2.280.163 Prüfungen.
+
+#### Software: Groß- und Kleinschreibung ohne Verlust des Originaltexts
+
+Das APP-BASIC unterstützt nun zwei vollständige Stringzuweisungen:
+`N$=UCASE$(S$)` und `N$=LCASE$(S$)`. Der Quelloperand ist ein
+Literal oder eine deklarierte Stringvariable. ASCII-Buchstaben werden
+in die gewünschte Schreibweise umgewandelt; Leerstellen, Ziffern und
+Satzzeichen bleiben erhalten. Die ursprüngliche Eingabe kann in S$
+stehen bleiben; N$ enthält den normalisierten Vergleichswert.
+
+```basic
+DIM S$(8)
+DIM N$(8)
+DIM R$(8)
+ON START
+ S$="yeS"
+ N$=UCASE$(S$)
+ IF N$="YES" THEN
+  R$="Accepted"
+ ENDIF
+ENDON
+```
+
+Der Compiler erzeugt einen gemeinsam genutzten, begrenzten
+ATX3-Helfer. Nach Prüfung des gesamten Längenwertes und der
+Zielkapazität liest er die Quelle vorwärts. Für jedes Wort wird
+eine Subtraktion um den ASCII-Alphabetanfang mit einem vorzeichenlosen
+Bereichstest gegen 26 kombiniert. Nur in diesem Bereich wird 32
+addiert (klein) oder subtrahiert (groß). Die Länge wird zuletzt
+aktualisiert. Überlauf bricht das Ereignis ohne Zustandsänderung ab.
+
+```mermaid
+flowchart LR
+  A["Quelle + Länge"] --> B["Kapazität prüfen"]
+  B --> C["Zeichen − Alphabetanfang"]
+  C --> D{"Unsigned < 26?"}
+  D -->|Ja| E["±32"]
+  D -->|Nein| F["Unverändert"]
+  E --> G["Zielzeichen"]
+  F --> G
+  G --> H["Länge zuletzt"]
+```
+
+Das Hilfsprogramm `CASECHK.BAS` akzeptiert etwa yes und yeS;
+der ROM-TextView zeigt weiterhin exakt die ursprüngliche Eingabe.
+TEXT und GUI verwenden denselben Zustand. 638 frühere Compilerfälle
+bleiben byteidentisch. 206 Ereignisse mit 45.882.392 tatsächlichen
+CPU-RTL-Instruktionen einschließlich Ladeprogrammen bestanden die
+Prüfung; die native Browser-Gastansicht stimmt mit dem unabhängigen
+TEXT-/RGB332-Orakel überein. Der vollständige native System-RTL-Test
+bestand 87.061.273 Prüfungen und 22.077.916 CPU-Instruktionen. Das ROM
+bleibt unverändert. Dies ist keine physische Freigabe und kein
+Unicode- oder nativer BASIC-Interpreter-Zusatz.

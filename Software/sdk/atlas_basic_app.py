@@ -51,6 +51,7 @@ class AppProgram(AtlasProgram):
         self.calls=[]
         self.div_calls=[]
         self.string_calls=[]
+        self.case_calls={True:[],False:[]}
         self.val_calls=[]
         self.compare_calls=[]
         self.concat_calls=[]
@@ -309,6 +310,38 @@ class AppProgram(AtlasProgram):
         ident=len(self.string_calls)+1
         self.push(ident);self.store(63);call=self.jump()
         self.string_calls.append((call,ident,self.position()))
+    def case_string(self,upper):
+        calls=self.case_calls[upper];ident=len(calls)+1
+        self.push(ident);self.store(63);call=self.jump()
+        calls.append((call,ident,self.position()))
+    def emit_case_copier(self,upper):
+        calls=self.case_calls[upper]
+        if not calls:return
+        target=self.position()
+        for call,_,_ in calls:self.patch(call,target)
+        src,length,dest,cap,orig,ret=56,57,58,59,60,63
+        for loc in (cap,dest,length,src):self.store(loc)
+        self.load(length);self.check_range(1024,inclusive=True);self.drop()
+        self.load(length);self.load(cap);self.compare("<=")
+        bad=self.jump_if_zero();valid=self.jump();self.patch(bad);self.fault_memory();self.patch(valid)
+        self.load(length);self.store(orig)
+        self.load(dest);self.push(1);self.add();self.store(dest)
+        loop=self.position();self.load(length);done=self.jump_if_zero()
+        self.load(dest);self.load(src);self.mload()
+        # Unsigned (char - alphabet start) < 26 using signed compare.
+        # This leaves even non-ASCII words outside the alphabet unchanged.
+        self.dup();self.push(97 if upper else 65);self.sub();self.push(32768);self.xor()
+        self.push(32794);self.compare("<");outside=self.jump_if_zero()
+        self.push(65504 if upper else 32);self.add()
+        self.patch(outside);self.mstore()
+        for loc,op in ((src,self.add),(dest,self.add),(length,self.sub)):
+            self.load(loc);self.push(1);op();self.store(loc)
+        self.jump(loop);self.patch(done)
+        self.load(dest);self.load(orig);self.sub();self.push(1);self.sub();self.load(orig);self.mstore()
+        for _,ident,where in calls:
+            self.load(ret);self.push(ident);self.compare("==");skip=self.jump_if_zero()
+            self.jump(where);self.patch(skip)
+        self.fault_memory();self._emit(21)
     def emit_string_copier(self):
         if not self.string_calls:return
         target=self.position()
@@ -339,6 +372,8 @@ class AppProgram(AtlasProgram):
         self.emit_string_concat()
         self.emit_formatter()
         self.emit_string_copier()
+        self.emit_case_copier(True)
+        self.emit_case_copier(False)
         if self._unpatched or any(op in (13,14) and arg>=len(self._ins) for op,arg in self._ins):
             raise BasicError("invalid branch fixup")
         if not 1<=len(self._ins)<=MAX_CODE or not 1<=mem<=MAX_MEMORY:raise BasicError("ATX3 capacity")
@@ -484,6 +519,11 @@ class Line(_Line):
     def string_assignment(self,name):
         header,cap=self.string_variable(("strname",name))
         self.require("symbol","=")
+        if (self.peek() in (("strname","UCASE$"),("strname","LCASE$"))
+                and self.at+1<len(self.tokens) and self.tokens[self.at+1]==("symbol","(")):
+            upper=self.take()[1]=="UCASE$"
+            self.require("symbol","(");self.string(1024);self.require("symbol",")");self.end()
+            self.p.push(header);self.p.push(cap);self.p.case_string(upper);return
         append=self.peek()==("strname",name) and self.at+1<len(self.tokens) and self.tokens[self.at+1]==("symbol","+")
         if append:self.take();self.take()
         elif (self.peek()[0] in ("string","strname") and self.at+1<len(self.tokens)

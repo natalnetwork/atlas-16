@@ -36,7 +36,7 @@ function validName(t){
     return n;
 }
 class Program{
-    constructor(){this.ins=[];this.unpatched=new Set();this.calls=[];this.divCalls=[];this.stringCalls=[];this.valCalls=[];this.compareCalls=[];this.concatCalls=[];}
+    constructor(){this.ins=[];this.unpatched=new Set();this.calls=[];this.divCalls=[];this.stringCalls=[];this.valCalls=[];this.compareCalls=[];this.concatCalls=[];this.caseCalls=[[],[]];}
     emit(op,arg=0){if(this.ins.length>=MAX_CODE)fail("ATX3 instruction limit (1018)");this.ins.push([op,arg]);}
     push(v){if(!Number.isInteger(v)||v<0||v>65535)fail("16-bit word required");this.emit(1,v);}
     load(n){if(!Number.isInteger(n)||n<0||n>=64)fail("local variable limit");this.emit(15,n);}
@@ -303,6 +303,39 @@ class Program{
         this.push(id);this.store(63);const call=this.jump();
         this.stringCalls.push([call,id,this.position()]);
     }
+    caseString(upper){
+        const calls=this.caseCalls[upper?1:0],id=calls.length+1;
+        this.push(id);this.store(63);const call=this.jump();
+        calls.push([call,id,this.position()]);
+    }
+    emitCaseCopier(upper){
+        const calls=this.caseCalls[upper?1:0];if(!calls.length)return;
+        const target=this.position();
+        for(const [call] of calls)this.patch(call,target);
+        const [src,length,dest,cap,orig,ret]=[56,57,58,59,60,63];
+        for(const loc of [cap,dest,length,src])this.store(loc);
+        this.load(length);this.checkRange(1024,true);this.drop();
+        this.load(length);this.load(cap);this.compare("<=");
+        const bad=this.jz(),valid=this.jump();this.patch(bad);this.faultMemory();this.patch(valid);
+        this.load(length);this.store(orig);
+        this.load(dest);this.push(1);this.add();this.store(dest);
+        const loop=this.position();this.load(length);const done=this.jz();
+        this.load(dest);this.load(src);this.mload();
+        this.dup();this.push(upper?97:65);this.sub();this.push(32768);this.xor();
+        this.push(32794);this.compare("<");const outside=this.jz();
+        this.push(upper?65504:32);this.add();
+        this.patch(outside);this.mstore();
+        for(const loc of [src,dest,length]){
+            this.load(loc);this.push(1);if(loc===length)this.sub();else this.add();this.store(loc);
+        }
+        this.jump(loop);this.patch(done);
+        this.load(dest);this.load(orig);this.sub();this.push(1);this.sub();this.load(orig);this.mstore();
+        for(const [,id,where] of calls){
+            this.load(ret);this.push(id);this.compare("==");const skip=this.jz();
+            this.jump(where);this.patch(skip);
+        }
+        this.faultMemory();this.emit(21);
+    }
     emitStringCopier(){
         if(!this.stringCalls.length)return;
         const target=this.position();
@@ -325,7 +358,7 @@ class Program{
         this.faultMemory();this.emit(21);
     }
     finish(flags,te,ge,mem,budget){
-        this.emitDivider();this.emitValParser();this.emitStringCompare();this.emitStringConcat();this.emitFormatter();this.emitStringCopier();
+        this.emitDivider();this.emitValParser();this.emitStringCompare();this.emitStringConcat();this.emitFormatter();this.emitStringCopier();this.emitCaseCopier(true);this.emitCaseCopier(false);
         if(this.unpatched.size||this.ins.some(([op,arg])=>(op===13||op===14)&&arg>=this.ins.length))fail("invalid branch fixup");
         if(this.ins.length<1||this.ins.length>MAX_CODE||mem<1||mem>MAX_MEMORY)fail("ATX3 capacity");
         const data=new Uint8Array(24+4*this.ins.length),v=new DataView(data.buffer);
@@ -451,6 +484,11 @@ class Line{
     stringAssignment(name){
         const [header,cap]=this.stringVariable(["strname",name]);
         this.require("symbol","=");
+        if((eq(this.peek(),"strname","UCASE$")||eq(this.peek(),"strname","LCASE$"))&&eq(this.tokens[this.at+1],"symbol","(")){
+            const upper=this.take()[1]==="UCASE$";
+            this.require("symbol","(");this.string(1024);this.require("symbol",")");this.end();
+            this.p.push(header);this.p.push(cap);this.p.caseString(upper);return;
+        }
         const append=eq(this.peek(),"strname",name)&&eq(this.tokens[this.at+1],"symbol","+");
         if(append){this.take();this.take();}
         else if(["string","strname"].includes(this.peek()[0])&&eq(this.tokens[this.at+1],"symbol","+")){
