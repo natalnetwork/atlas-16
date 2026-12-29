@@ -4162,3 +4162,15 @@ All 11 manual pages rendered/inspected. Full-top tail-only candidate
 initial real transcript PASS at 13,383,329 checks, final not yet
 observed; another FOR full-top test launched; device model not real
 browser or physical hardware.
+
+M10-PAYLOAD1: exact SDK0.10 archive SHA256 pinned and full
+digests verified, embedded/standalone disk equality, 32572
+little-endian words. Seven archive defects rejected (tampered
+payload, duplicate, traversal, missing, recomputed manifest
+with mismatched disk, symlink, incorrect expected SHA).
+Existing protected C interactive loader compiled with exact
+header, ARM path syntax-only, non-ARM no MMIO opened. Mock
+production full-profile loader + exact header 456,415 checks:
+full correct transfer and deliberate corrupt final staged echo
+rejected before LOAD/RUN, reservation retained, tail untouched.
+No physical ROM readback or real HPS access.

@@ -1114,3 +1114,12 @@ Next use remaining 196 ROM words carefully; design scalable
 code/overlay and common file/interactive input services before
 dynamic strings and native APP compiler. Continue M9 Writer,
 protected storage/print and Ethernet work, physical M10 open.
+
+M10-PAYLOAD1: exact SDK0.10 ROM/header and immutable AtlasFS disk
+offline payload validated, production protected loader compiled
+and mock-transferred all words with late-corruption fail-closed.
+For physical qualification bind separately reviewed bitstream,
+Qsys/PLL build and measured timing, trusted boot profile/window,
+read-only image and actual loader authorization; no live I/O
+from offline payload. Full-top FOR candidate initial actual
+native transcript PASS at 13,374,775 checks, final pending.

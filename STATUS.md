@@ -2442,3 +2442,21 @@ reviewed. No native dynamic strings/INPUT/application compiler,
 real browser or full FPGA acceptance. Optional full-top tail-only
 test reached native BASIC transcript (13,383,329 checks) and
 continues; full FOR profile launched, no final full-top claim.
+
+## 2026-12-29 — M10-PAYLOAD1 offline SDK boot payload
+
+Exact SDK0.10 ZIP -> validated ROM literal and matching AtlasFS
+disk -> little-endian 32572-word ROM and deterministic C header.
+SDK SHA pinned for this candidate; ROM LE SHA256
+177c0fdd9c932e63fdfe3cdfd8d2d8528e594f150644cb0213d439f606352fc9,
+84-sector disk SHA256
+cfb0aac85ae5dea61d2ed759dca3bdf816e3f421ac79babaaad41d30103d1238.
+No new physical register/driver authorization. Bounded regular
+ZIP read, no symlinks/extraction, all payload digests, matching
+embedded/standalone disk. Exact existing protected C loader
+compiles on host (ARM branch syntax only); non-ARM fails before
+MMIO. Actual C loader with controlled full-profile callback:
+456415 checks, every expected word transferred; deliberate final
+staged-data echo corruption prevented RUN, retained reservation.
+Not physical ROM readback. Prepared offline payload only; no
+.SOF/.RBF, no SD or HPS writes.

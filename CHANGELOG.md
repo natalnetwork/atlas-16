@@ -949,3 +949,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   native counted FOR/NEXT/STEP and PRINT literals with atomic
   output, source examples, updated editor copy/remount workflow
   and German 11-page manual. No new hardware or writable guest disk.
+
+- M10-PAYLOAD1: extract deterministic exact SDK0.10 ROM16LE, loader
+  header and matching AtlasFS image from integrity-checked ZIP.
+  Offline guard loader tests, no board programming.
