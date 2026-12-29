@@ -974,3 +974,7 @@ HPS/CDC qualification and FPGA fit/board acceptance remain open.
 SDK0.17 closes static INPUT prompt labels for numeric scalar input.
 String INPUT, dynamic strings/concatenation and native APP compiler
 remain separate; no physical FPGA fit claim.
+
+SDK0.18 adds signed numeric remainder. String INPUT, dynamic
+string storage/concatenation and native APP compiler not yet
+implemented; no physical FPGA fit claim.

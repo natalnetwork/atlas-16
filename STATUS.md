@@ -2657,3 +2657,16 @@ checks, 16594300 retires, 29184 bank switches, 616 IRQs, 32 sectors,
 label status2/line2, plain INPUT result42, monitor and revoked lease.
 647 exact linked regressions and previous browser features passed.
 PC preview only.
+
+SDK0.18 candidate native signed MOD; 152 new functional tests,
+965106 Hack steps; 377 prior functional/5991918 steps; isolated
+CPU RTL 141284 steps. Exact synchronous linked 799 programs,
+12105416 retires. Actual browser shell and TEXT/GUI direct test
+including MOD keyword and zero-divisor atomicity passed.
+Common 21793, pages 5589/6737/2886, free9364.
+SDK0.18 focused exact native TEXT top via ATO1: 57899175 checks,
+18260949 retirements, 29178 bank switches, 682 IRQs, 42 read-only
+sectors, 606969 DDR reads/10269 writes. MOD staged results exact,
+zero status8/line2, prior native INPUT/plain/prompt and monitor,
+protected lease revoked; no board claim. Predecessor SDK17 ROM/
+disk/HTML reproduced byte-identically.

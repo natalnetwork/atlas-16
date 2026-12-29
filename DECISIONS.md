@@ -876,3 +876,8 @@ TEXT and GUI; host forwards keys only, never evaluates numeric source.
 SDK0.17: explicit literal INPUT "label";A instead of making ordinary
 PRINT immediate. Keeps transactional output/error semantics, avoids
 dynamic allocation, enables useful interactive calculator prompts.
+
+SDK0.18: signed truncating remainder MOD with mandatory
+horizontal separators; same precedence as * and /. Reuse
+native divider, preserve zero-divisor transaction semantics.
+PC APP compiler remains separate.

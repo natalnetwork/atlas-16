@@ -59,9 +59,10 @@ def compact_banner_asm(words):
                      "@R10","M=0","@R11","M=0","@R14","D=M","M=0","@FAIL","D;JNE"])
     return commands
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False,native_writer=False,desktop_launcher_history=False,source_only=False,fast_glyph=False,native_basic_arrays=False,native_basic_strings=False,native_basic_slices=False,native_basic_string_compare=False,native_basic_input=False,native_basic_input_prompt=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False,native_writer=False,desktop_launcher_history=False,source_only=False,fast_glyph=False,native_basic_arrays=False,native_basic_strings=False,native_basic_slices=False,native_basic_string_compare=False,native_basic_input=False,native_basic_input_prompt=False,native_basic_mod=False):
     if desktop_launcher_history and not (source_only and native_writer and desktop_cursor and app_gui):raise ValueError("launcher/history is opt-in banked source only")
     if native_writer and not native_editor_open:raise ValueError("Writer requires native OPEN")
+    if native_basic_mod and not native_basic_input_prompt:raise ValueError("MOD requires literal INPUT candidate")
     if native_basic_input_prompt and not native_basic_input:raise ValueError("literal INPUT prompt requires INPUT candidate")
     if native_basic_input and not native_basic_string_compare:raise ValueError("interactive input requires string comparison candidate")
     if native_basic_string_compare and not native_basic_slices:raise ValueError("string relations require slice candidate")
@@ -679,6 +680,9 @@ D;JNE
             if native_basic_input_prompt:
                 from atlas_basic_input_prompt import enable_prompt_line,enable_prompt_control,enable_prompt_shell
                 basic_source={"shell_native_basic.asm":enable_prompt_shell,"native_basic_control.asm":enable_prompt_control,"native_basic_line.asm":enable_prompt_line}.get(name,lambda x:x)(basic_source)
+            if native_basic_mod and name=="native_basic_expr.asm":
+                from atlas_basic_mod import enable_mod
+                basic_source=enable_mod(basic_source)
             source += "\n"+basic_source
     if native_editor_services:
         from atlas_editor_resident import resident_source,setup_shell_source,editor_renderer_source,editor_plan_source,new_filename_source

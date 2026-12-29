@@ -4538,3 +4538,33 @@ transport/GUI integration, Quartus fit and timing remain open.
   20 pages; system book 295 pages, 114 rendered diagrams,
   323 bookmarks, 543 links; changed pages visually inspected;
   prior book body preserved. No new SOF/RBF.
+
+### SDK0.18 signed infix MOD
+- RED exact SDK17 native syntax2 on PRINT 7 MOD 3. GREEN 152 new
+  functional programs/965106 Hack steps; 377 prior/5991918 steps.
+  Actual isolated CPU RTL 141284 steps, 31163 reads/15907 writes.
+- Exact synchronous linked CPU/overlay RTL 799 programs, 24210832
+  clocks, 12105416 retires, 2631625 reads/1256167 writes, 7049
+  index words, 147456 load checks.
+- Actual Chromium shell and direct TEXT/GUI test, configured
+  syntax, precise signed results and zero-divisor atomic error,
+  no source/disk mutation. Exact ROM
+  bebbf8d6b162ec027ebb1bb9c84e7f3754de160bd18775f9d8ae8ee8fd069bc5
+  and disk 5eb7addfd786d17c4ce782365759f0710c006f729a44d29563575234f2d12088.
+- Final focused full native TEXT exact top via ATO1: 57899175
+  checks, 18260949 retires, 29178 bank selections, 682 IRQs, 42
+  read-only sectors, 606969 guarded synthetic DDR reads/10269
+  writes. Exact MOD output staged, zero divisor status8 and
+  withheld PRINT, prior label/plain INPUT, monitor, preserved
+  AFN1/directory and revoked lease. Previous SDK17 ROM/disk/
+  HTML reproduced byte-identically. Actual Chromium previous
+  prompt/input, comparisons/slices, editor/desktop/history,
+  automount and Writer fonts/PDF regression passed.
+  Verilator warning tolerance; no physical Quartus fit claim.
+- Final SDK0.18 PC ZIP 196 byte-verified members, SHA256
+  114e4bca9b035d17003014eca79e1168c2ab6d71bff253f85a6b3253cd63a325.
+  Extracted SHA256SUMS pass; actual Chromium MOD native shell and
+  direct TEXT/GUI tests passed on extracted HTML. BASIC manual 21
+  pages; system book 297 pages, 115 rendered diagrams, 324
+  bookmarks, 544 links; new pages visually inspected, prior
+  body preserved. No new SOF/RBF.

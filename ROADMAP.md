@@ -1217,3 +1217,7 @@ acceptance remains independently open.
 Native INPUT literal labels integrated, preserving SDK16 behavior;
 continue bounded string/numeric functions or shared native app API.
 Full physical banked ROM / HPS / board qualification still independent.
+
+Native BASIC MOD integrated; continue bounded string storage and
+text input or shared language/APP API. Physical HPS/CDC and board
+acceptance remain separate.

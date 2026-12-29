@@ -13917,3 +13917,108 @@ dritten ROM-Seite funktionierten weiterhin. Dieser neue
 fokussierte Gesamttest ergänzt die 647 RTL-Regressionsprogramme
 und den umfangreicheren SDK16-Gesamttest; eine physische
 FPGA-Abnahme wurde damit nicht durchgeführt.
+
+### SDK 0.18: Ganzzahlige Restberechnung
+
+In einem BASIC-Zeitprogramm möchte man zum Beispiel eine
+Anzahl Minuten in Stunden und Restminuten zerlegen.
+Die Division liefert bereits die vollen Stunden, doch
+die verbleibenden Minuten sind ebenso wichtig. Dazu
+erhält Atlas BASIC den Wortoperator MOD. Er ist wie
+Multiplikation und Division linksassoziativ und hat
+dieselbe Priorität.
+
+```basic
+INPUT "Minutes";M
+H=M/60
+R=M MOD 60
+PRINT H
+PRINT R
+EXIT 0
+```
+
+Im Beispiel erhältst du für 125 Minuten die Werte
+2 und 5. Der Operator ist bewusst ein Wort mit
+horizontalem Leerraum davor und danach, nicht das
+Prozentzeichen. Der Parser nimmt ihn als internen
+Token 37 in den vorhandenen Operatorstapel auf.
+Die bereits für * und / verwendete
+Reduktionsregel wird für MOD erweitert; neue
+Grammatikfehler werden beim Erkennen des exakten
+Schlüsselwortes abgefangen.
+
+```mermaid
+flowchart TD
+    A["Signed A und B"] --> B{"B = 0?"}
+    B -->|Ja| C["Fehler 8, kein PRINT-Commit"]
+    B -->|Nein| D["Beträge, Vorzeichen merken"]
+    D --> E["16 Runden: Bit verschieben, bedingt subtrahieren"]
+    E --> F["Rest RAM 4296 und Quotient RAM 4297"]
+    F --> G{"Operator"}
+    G -->|"/"| H["Quotient mit beiden Vorzeichen"]
+    G -->|"MOD"| I["Rest mit Vorzeichen des Dividenden"]
+    H --> J["Ausdrucksstapel"]
+    I --> J
+```
+
+Bei der restaurierenden Binärdivision stehen nach
+den 16 Runden bereits der unsigned Rest und der
+unsigned Quotient in zwei getrennten Wörtern.
+Die frühere Berechnung des Quotienten bleibt
+erhalten. Für MOD wird lediglich das ursprüngliche
+Vorzeichen des Dividenden zusätzlich in RAM 5876
+gemerkt und nach der letzten Runde auf den Rest
+in RAM 4296 angewendet. So gilt für mathematische
+ganze Zahlen A = trunc(A/B) * B + R, wobei der
+Rest das Vorzeichen von A hat. Beispielsweise
+ergibt -7 MOD 3 den Wert -1. Das unterscheidet
+sich von manchen mathematischen Definitionen
+eines stets nichtnegativen Modulo. Bei -32768
+MOD -1 bleibt der Rest null, obwohl der
+zugehörige mathematische Quotient +32768 nicht
+als signed 16-Bit-Zahl darstellbar ist.
+
+Die native Eingabe- und Testprogramme MOD.BAS
+und MODERR.BAS zeigen die normalen und die
+fehlerhaften Fälle. Null als Divisor setzt wie bei
+der Division den Fehlercode 8; vorgemerkte
+PRINT-Ausgaben werden nicht freigegeben.
+Eine Restberechnung benötigt keine neue
+Hardware-Instruktion. Das aktualisierte
+Assembler-Modul erweitert lediglich den nativen
+Ausdrucksparser und die Auswahl des
+Berechnungsergebnisses.
+
+Die Spezifikation
+[Spec/atlas_basic_native_mod_v1.md](../Spec/atlas_basic_native_mod_v1.md)
+beschreibt die exakten Grenzen und Testfälle.
+Der isolierte Funktionslauf bestand 152 neue
+MOD-Programme, unter anderem unabhängige
+zufällige signed-Operanden, Nullteiler,
+Operatorrangfolge, bedingte Ausdrücke und
+Arrayindizes. Die 799 Programme des exakt
+bankgeschalteten synchronen CPU-/Overlay-RTL
+bestanden 12.105.416 Instruktionsabschlüsse.
+Der Browser-Test bestätigt den nativen
+Konsolenbefehl, den Editor-Direkttest in TEXT
+und GUI und die Syntaxfarbe des konfigurierten
+MOD-Schlüsselwortes. Die neue BASIC-Seite
+belegt 6.737 Wörter (+126). Gemeinsamer ROM
+und die anderen beiden Seiten bleiben
+unverändert. Kein neuer physischer FPGA-Stand.
+
+Der fokussierte Gesamttest des neuen logischen TEXT-Tops
+mit exakt geladenem SDK18-ROM und geschütztem
+ATO1-Transport bestand 57.899.175 Prüfungen und
+18.260.949 Instruktionsabschlüsse, darunter 682
+Timer-Interrupts und 42 ausschließlich lesende
+Sektoren. Die nativen gepufferten Resultate des
+Beispielprogramms wurden wortgenau geprüft; der
+Nullteiler blieb ein atomarer Fehler 8. Frühere
+eigene INPUT-Prompts, unbeschriftetes INPUT und
+der Monitor der dritten ROM-Seite funktionierten
+weiterhin. DDR-Zugriffe waren geschützt und die
+Lease wurde nach der Prüfung widerrufen. SDK17
+lässt sich einschließlich ROM, Datenträger und
+HTML bytegenau reproduzieren. Die tatsächliche
+DE10-Nano-Abnahme bleibt separat.

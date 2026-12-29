@@ -1027,3 +1027,6 @@ INPUT.BAS and INERR.BAS examples, current PC manual/checklist.
 SDK0.17 opt-in literal labels on numeric INPUT, quote decoding, 64
 displayed-character bound, same native retry and cancellation.
 PROMPT.BAS and PRMERR.BAS; prior SDK16 profile byte-identical.
+
+SDK0.18 opt-in signed MOD, contextual word parser, native remainder
+using existing division, syntax highlighting, MOD.BAS/MODERR.BAS.

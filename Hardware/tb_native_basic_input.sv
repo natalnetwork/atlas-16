@@ -1,6 +1,6 @@
 // Cooperative isolated native BASIC INPUT test caller; no board/peripheral access.
 `timescale 1ns/1ps
-module tb_native_basic_input #(parameter integer PROMPT_TEST=0);
+module tb_native_basic_input #(parameter integer PROMPT_TEST=0, parameter integer MOD_TEST=0);
   reg clk=0,rst=1;
   wire [14:0] pc;
   wire [15:0] addr,dout;
@@ -17,7 +17,7 @@ module tb_native_basic_input #(parameter integer PROMPT_TEST=0);
     guard=(a>=4096&&a<4276)||(a>=4280&&a<=4301)||(a>=4320&&a<4448)||
       (a>=4450&&a<=4475)||(a>=4480&&a<=4485&&(!wr||a>=4482))||
       (a>=4512&&a<4576)||(a>=4580&&a<=4595)||(a>=4600&&a<=4688&&(!wr||a>=4601))||
-      (a>=4800&&a<=5865)||(PROMPT_TEST&&a>=5869&&a<=5875)||(a>=2304&&a<2304+7*ram[4602]&&a<4096)||
+      (a>=4800&&a<=5865)||(PROMPT_TEST&&a>=5869&&a<=5875)||(MOD_TEST&&a==5876)||(a>=2304&&a<2304+7*ram[4602]&&a<4096)||
       (!wr&&a>=256&&a<256+n);
   endfunction
   always @(posedge clk)if(!rst)begin
@@ -117,6 +117,15 @@ module tb_native_basic_input #(parameter integer PROMPT_TEST=0);
       suspended(1,3);label_raw("");resume(0);checkresult(1,42,0,0);
       start("PRINT 8\nINPUT \"bad\" A",40);checkresult(2,0,0,2);
       start("INPUT \"cancel\";A",40);suspended(0,1);label_raw("cancel");cancel;checkresult(11,0,0,1);
+    end
+    if(MOD_TEST)begin
+      start("PRINT -7 MOD 3\nPRINT 7 MOD -3\nPRINT -32768 MOD -1\nPRINT 2+10 MOD 4\nPRINT 10 MOD 4*3",40);
+      checkresult(1,0,5,0);
+      if(ram[4512]!==16'hffff||ram[4513]!==1||ram[4514]!==0||ram[4515]!==4||ram[4516]!==6)$fatal(1,"signed MOD/precedence");
+      start("PRINT 11\nPRINT 7 MOD 0",40);checkresult(8,0,0,2);
+      start("PRINT 7 MODX",40);checkresult(2,0,0,1);
+      start("PRINT 10 mod 3\nPRINT 8/3 MOD 2",40);checkresult(1,0,2,0);
+      if(ram[4512]!==1||ram[4513]!==0)$fatal(1,"MOD case/division");
     end
     $display("PASS isolated native INPUT actual CPU RTL %0d steps %0d reads %0d writes",steps,reads,writes);
     $finish;

@@ -1199,3 +1199,8 @@ SDK0.17 opt-in INPUT literal label: immutable validated source descriptor
 resolved only at suspension; native shell phase10 echoes decoded
 literal, then prior phase7/6 prompt commit barrier. No dynamic heap,
 no change of PRINT transaction semantics or native numeric parsing.
+
+SDK0.18 opt-in native MOD reuses the 16-round restoring division,
+selecting signed remainder instead of quotient. Contextual word
+operator on the existing expression stack, no extra native opcode,
+no extra physical MMIO or host arithmetic.

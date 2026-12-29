@@ -724,3 +724,7 @@ SDK0.17 optional INPUT label private RAM5869 absolute source pointer,
 5870 raw length, 5871 line offset, 5872 decoded count, 5873 display
 cursor, 5874 raw remaining, 5875 character scratch. No new physical
 MMIO. Shell phase10 emits label before SDK16 standard question.
+
+SDK0.18 MOD uses BASIC-exclusive RAM5876 for the original
+dividend sign; final magnitude remainder remains at RAM4296,
+quotient RAM4297. Internal operator token37; no external MMIO.
