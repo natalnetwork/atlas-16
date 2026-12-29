@@ -4116,3 +4116,14 @@ clocked protected response; driver receives simulated uncertainty
 after verified acceptance and reconciles without replay. Fresh
 capture verification regression red before patch and green after.
 No real network/address mapping, peer proof or physical claims.
+
+M6n2d9b full production C host + actual dual protected MMIO NIC
+co-simulation: 185,191 assertions, 52,206 reads, 25,212 writes,
+12 admin commands, 1 RX/FCS frame (68 guest DMA bytes), all
+60 snapshot TX bytes verified after guest overwrote TX RAM.
+Explicit lost accepted bus reply re-observed, STOP prevents
+false drain until actual ACK, simulated HPS loss produces LOST
+and exactly one unacknowledged ordinary owner. New accepted
+epoch/session recovers, old session refused. Each accepted bus
+reply consumed; test controls external proof/lease independently.
+No physical HPS bridge, ETH0, or driver authorization claims.

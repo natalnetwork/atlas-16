@@ -1,0 +1,156 @@
+`timescale 1ns/1ps
+// Production C host driver -> both actual relative ports -> retained owner,
+// real CDC mailboxes, supervisor, NIC RX/TX, guest register interface.
+// Only authority/proof and guest stimulus are test fixture functions.
+module tb_ne2000_host_full_cosim;
+logic clk=0,h_clk=0,a_clk=0,rst=1,peer_reset_confirmed=0;
+always #5 clk=~clk;
+always #7 h_clk=~h_clk;
+always #11 a_clk=~a_clk;
+logic hps_reset_active=0,service_loss=0;
+logic a_ingress_fence=1,a_service_authorized=0;
+logic [63:0] boot_lifetime=64'h1234567890abcdef,a_lease_lifetime=0,a_lease_generation=0;
+logic a_bus_req_valid=0,a_bus_req_write=0,a_bus_rsp_ready=0;
+logic [5:0] a_bus_req_offset=0;
+logic [31:0] a_bus_req_wdata=0;
+logic [3:0] a_bus_req_byteenable=15;
+wire a_bus_req_ready,a_bus_rsp_valid,a_bus_rsp_error;
+wire [31:0] a_bus_rsp_rdata;
+wire [63:0] trusted_lifetime,trusted_generation;
+logic h_ingress_fence=1,h_service_authorized=0;
+logic [63:0] h_lease_token=64'h1111222233334444,h_authorized_session=0;
+logic h_bus_req_valid=0,h_bus_req_write=0,h_bus_rsp_ready=0;
+logic [5:0] h_bus_req_offset=0;
+logic [31:0] h_bus_req_wdata=0;
+logic [3:0] h_bus_req_byteenable=15;
+wire h_bus_req_ready,h_bus_rsp_valid,h_bus_rsp_error;
+wire [31:0] h_bus_rsp_rdata;
+wire h_drained,host_fault;
+logic req_valid=0,req_write=0,req_word=0,rsp_ready=0;
+logic [4:0] req_port=0;
+logic [15:0] req_wdata=0;
+wire req_ready,rsp_valid,rsp_error,irq;
+wire [15:0] rsp_rdata;
+atlas_ne2000_mmio_frontend #(.SOURCE_IDLE_CYCLES(16384)) dut(.*);
+integer atakes=0,areplies=0,htakes=0,hreplies=0,packets=0,acks=0,offers=0,retires=0;
+always @(posedge a_clk)if(!rst)begin
+ if(a_bus_req_valid&&a_bus_req_ready)atakes<=atakes+1;
+ if(a_bus_rsp_valid&&a_bus_rsp_ready)areplies<=areplies+1;
+ if(dut.admin.offer_valid&&dut.admin.offer_ready)offers<=offers+1;
+ if(dut.admin.retire_valid&&dut.admin.retire_ready)retires<=retires+1;
+end
+always @(posedge h_clk)if(!rst)begin
+ if(h_bus_req_valid&&h_bus_req_ready)htakes<=htakes+1;
+ if(h_bus_rsp_valid&&h_bus_rsp_ready)hreplies<=hreplies+1;
+ if(dut.h_req_valid&&dut.h_req_ready)packets<=packets+1;
+ if(dut.h_rsp_valid&&dut.h_rsp_ready)acks<=acks+1;
+end
+task tick;@(posedge clk);#1;endtask
+task htick;@(posedge h_clk);#1;endtask
+task atick;@(posedge a_clk);#1;endtask
+task bus_access(input bit admin,wr,input[5:0] off,input[31:0] x,output reg err,output reg[31:0] got);
+ if(admin)begin
+   @(negedge a_clk);a_bus_req_valid=0;a_bus_rsp_ready=0;atick();
+   @(negedge a_clk);a_bus_req_valid=1;a_bus_req_write=wr;a_bus_req_offset=off;a_bus_req_wdata=x;#1;
+   if(!a_bus_req_ready)$fatal(1,"admin access without ready");atick();
+   if(!a_bus_rsp_valid)$fatal(1,"admin response missing");
+   err=a_bus_rsp_error;got=a_bus_rsp_rdata;
+   @(negedge a_clk);a_bus_req_valid=0;a_bus_rsp_ready=1;atick();
+   if(a_bus_rsp_valid)$fatal(1,"admin response not consumed");
+   @(negedge a_clk);a_bus_rsp_ready=0;
+ end else begin
+   @(negedge h_clk);h_bus_req_valid=0;h_bus_rsp_ready=0;htick();
+   @(negedge h_clk);h_bus_req_valid=1;h_bus_req_write=wr;h_bus_req_offset=off;h_bus_req_wdata=x;#1;
+   if(!h_bus_req_ready)$fatal(1,"packet access without ready");htick();
+   if(!h_bus_rsp_valid)$fatal(1,"packet response missing");
+   err=h_bus_rsp_error;got=h_bus_rsp_rdata;
+   @(negedge h_clk);h_bus_req_valid=0;h_bus_rsp_ready=1;htick();
+   if(h_bus_rsp_valid)$fatal(1,"packet response not consumed");
+   @(negedge h_clk);h_bus_rsp_ready=0;
+ end
+endtask
+task guest(input bit wr,word_mode,input[4:0] port,input[15:0] data,output reg[15:0] got);
+ int n;
+ @(negedge clk);req_valid=1;req_write=wr;req_word=word_mode;req_port=port;req_wdata=data;rsp_ready=0;#1;
+ if(!req_ready)$fatal(1,"guest request not ready");tick();
+ n=0;while(!rsp_valid)begin tick();n++;if(n>100)$fatal(1,"guest timeout");end
+ if(rsp_error)$fatal(1,"guest bus error port %d",port);got=rsp_rdata;
+ @(negedge clk);req_valid=0;rsp_ready=1;tick();if(rsp_valid)$fatal(1,"guest response not consumed");
+ @(negedge clk);rsp_ready=0;
+endtask
+// Same documented guest configuration used by independent full RTL
+// fixture, but all packet/admin operations originate in the C driver.
+reg[15:0] gg;
+task w(input[4:0] port,input[15:0] value);
+ guest(1,0,port,value,gg);if(gg!=0)$fatal(1,"guest write result");
+endtask
+task configure;
+ guest(0,0,31,0,gg);w(1,16'h46);w(2,16'h50);w(3,16'h4e);w(4,16'h40);w(5,60);w(6,0);
+ w(12,4);w(0,16'h61);w(1,2);w(2,8'h41);w(3,8'h54);w(4,8'h16);w(5,0);w(6,1);w(7,16'h46);w(0,16'h22);w(15,16'h0b);
+endtask
+task descriptor(input[15:0] addr,count,input bit wr);
+ w(14,1);w(8,{8'b0,addr[7:0]});w(9,{8'b0,addr[15:8]});
+ w(10,{8'b0,count[7:0]});w(11,{8'b0,count[15:8]});w(0,wr?16'h12:16'h0a);
+endtask
+function automatic [7:0] pattern(input int i);pattern=(i*73)^(i>>4)^8'ha7;endfunction
+task fixture(input[31:0] op,input[31:0] a,d,output reg[31:0] val);
+ val=0;
+ case(op)
+  4:begin // independently supplied simulated peer proof
+    @(negedge clk);peer_reset_confirmed=0;tick();
+    @(negedge clk);peer_reset_confirmed=1;repeat(3)tick();
+  end
+  5:begin // fixture only, trusted session after actual admin OPEN
+    if(!dut.admin.retained.nic.core.active||dut.admin.retained.nic.core.active_session!={a,d})
+        $fatal(1,"fixture session not actually installed");
+    @(negedge h_clk);h_authorized_session={a,d};h_lease_token++;h_service_authorized=1;h_ingress_fence=0;repeat(3)htick();
+  end
+  6:begin // service replacement, independently held source fences
+    if(a==0)begin
+      @(negedge h_clk);h_ingress_fence=1;repeat(3)htick();
+      @(negedge h_clk);h_lease_token++;h_ingress_fence=0;repeat(3)htick();
+    end else begin
+      @(negedge a_clk);a_ingress_fence=1;repeat(3)atick();
+      @(negedge a_clk);a_lease_lifetime=trusted_lifetime;a_lease_generation=trusted_generation;a_ingress_fence=0;repeat(3)atick();
+    end
+  end
+  7:repeat(a)tick();
+  8:begin guest(0,a[5],a[4:0],0,gg);val={16'b0,gg};end
+  9:begin guest(1,a[5],a[4:0],d[15:0],gg);val={16'b0,gg};end
+  10:begin descriptor(a[15:0],d[15:0],0);end
+  11:begin descriptor(a[15:0],d[15:0],1);end
+  12:case(a)
+    0:val=packets;1:val=acks;2:val=offers;3:val=retires;4:val=htakes;5:val=hreplies;
+    6:val=atakes;7:val=areplies;8:val={31'b0,irq};9:val={31'b0,h_drained};
+    10:val={31'b0,host_fault};default:$fatal(1,"unknown counter");
+  endcase
+  13:begin // independently injected device reset/transport loss
+    @(negedge clk);a_ingress_fence=1;h_ingress_fence=1;h_service_authorized=0;
+    #1;hps_reset_active=1;#2;hps_reset_active=0;
+    repeat(40)tick();
+    @(negedge a_clk);a_lease_lifetime=trusted_lifetime;a_lease_generation=trusted_generation;a_ingress_fence=0;repeat(3)atick();
+    @(negedge h_clk);h_lease_token++;h_service_authorized=1;h_ingress_fence=0;repeat(6)htick();
+  end
+  default:$fatal(1,"unknown fixture command");
+ endcase
+endtask
+integer rc;reg[31:0] op,a,d,result;reg err;
+initial begin
+ repeat(5)tick();@(negedge clk);rst=0;a_ingress_fence=0;a_service_authorized=1;
+ configure();descriptor(16'h4000,60,1);
+ for(int i=0;i<30;i++)guest(1,1,16,{pattern(i*2+1),pattern(i*2)},gg);
+ w(7,16'h7f);
+ @(negedge a_clk);a_lease_lifetime=trusted_lifetime;a_lease_generation=trusted_generation;repeat(3)atick();
+ rc=$fscanf(32'h80000000,"%h %h %h",op,a,d);
+ while(rc==3)begin
+   err=0;result=0;
+   if(op<4)bus_access(op[1],op[0],a[5:0],d,err,result);
+   else fixture(op,a,d,result);
+   $display("R %0d %08h",err,result);$fflush();
+   rc=$fscanf(32'h80000000,"%h %h %h",op,a,d);
+ end
+ if(atakes!=areplies||htakes!=hreplies)$fatal(1,"unconsumed bus reply");
+ $finish;
+end
+initial begin #150000000;$fatal(1,"watchdog");end
+endmodule

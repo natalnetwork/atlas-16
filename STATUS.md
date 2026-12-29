@@ -2396,3 +2396,16 @@ echo/session. 8,770 standalone checks; 633 packet co-sim checks
 (157 reads/71 writes), 839 admin co-sim (271 reads/73 writes).
 No live MMIO, Ethernet, lease or external proof provisioning; direct
 C-to-complete NIC and physical authorization still open.
+
+## 2026-12-29 — M6n2d9b actual NIC host integration
+
+Production C driver against complete dual-MMIO three-clock NIC
+RTL passed 185,191 assertions, 52,206 relative reads, 25,212
+writes, 12 actual admin commands, one RX frame/guest FCS and
+60 actual TX snapshot bytes despite guest live RAM overwrite.
+STOP waits on retained ordinary result; actual simulated HPS
+reset leaves ambiguous LOST owner, same session refuses recovery,
+greater accepted session recovers without synthesizing ACK.
+Controlled trusted lease/proof fixture only. Physical address
+mapping, independent trusted HPS service, frame backend, CDC STA
+and actual Ethernet verification remain open.

@@ -1091,3 +1091,10 @@ complete three-clock NIC frontend with controlled offline peers;
 then design trusted HPS authorization/fencing/timeout provider and
 offline frame backend before physical ETH0 acceptance. No live
 network or raw HPS access from this driver.
+
+M6n2d9b: C-driver/complete actual three-clock NIC RTL co-simulation
+passed, including real guest DMA RX/FCS, IRQ, TX snapshot, STOP,
+loss, retained reconciliation and greater session recovery.
+Next validate safe frame endpoint binding and design explicit
+trusted HPS ingress/boot-lifetime management before physical
+ETH0 authorization, clock/timing acceptance. No raw live I/O.

@@ -936,3 +936,7 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   golden vectors and actual adapter/retained-owner co-simulation;
   distinct refusal/uncertain result, no implicit retry, fresh exact
   reply verification before ACK/retire, no physical backend.
+
+- M6n2d9b: integrate portable C host driver with complete dual-port
+  three-clock NIC RTL in offline co-simulation, real RX/FCS,
+  TX snapshot, STOP/drain, reset/loss and greater-session recovery.
