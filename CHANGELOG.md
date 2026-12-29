@@ -1355,3 +1355,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   compound assignment and standalone increment/decrement.
 - Unchanged ATX2/ROM; 386 prior programs byte-identical.
 - CARRAY.C / CARRAY.ATX, embedded C06.IMG, separate C handbook lesson.
+
+### GFX1a — exact frame predicate candidate
+- Bounded read-only compare with exact selectors/restore.
+- Actual no-op event raster proof and isolated instruction benchmark.
+- Actual CPU/bank RTL with delayed backend and injected faults.
+- Not linked into production ROM; no new SDK.

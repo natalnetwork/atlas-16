@@ -1212,3 +1212,9 @@ M11d fixed arrays do not establish arbitrary pointers, function-call
 ABI, on-target compiler, genuine GUI applications in C or physical
 FPGA acceptance. Existing shared system services and hardware gates
 remain open; array dispatch still consumes finite instruction budget.
+
+GFX1a match is not a valid redraw-skip authority. Provenance of the
+last acknowledged visible front, font/profile/Writer/syntax context
+and cursor/input, lifecycle and quarantine rules, scratch ownership
+and common/page ROM placement, full integrated tests and physical
+FPGA acceptance remain open.

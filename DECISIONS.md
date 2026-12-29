@@ -1186,3 +1186,8 @@ indirect guest-memory operations. All unmatched word indices fault
 through existing ATX_STACK, and budget/stack limits still apply.
 Source/compiled fixtures remain on the embedded C06 image by default,
 following the C05 R2 startup correction.
+
+GFX1a: use exact used descriptor words rather than a collision-prone
+hash. Do not conflate two frame banks with two pixel surfaces or
+give the existing presentation token to an unrendered back buffer.
+Any unknown presentation provenance forces full redraw.

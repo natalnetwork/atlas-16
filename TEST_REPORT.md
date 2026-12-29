@@ -5905,3 +5905,24 @@ visually checked. R2 package 24 members with hashes verified.
   Atlas C, Atlas BASIC/Jack and shared API pass. Final extracted C06
   ZIP SHA256 a8866ac8a9b419f6c3dda7605c6443c49fbee44065de3f41c7bb4cf54c2c8cfa,
   all 27 archive members verified and final browser rerun passed.
+
+### GFX1a — native exact frame predicate
+- 120 native cases (111 independent raw pairs incl header bounds,
+  unused words and max spans, seven selector injections, two saved
+  selector aliases); 3,696,564 instructions/176,102 protected reads
+  across raw pairs; candidate 154 ROM words excluding fixture.
+- Actual delayed CPU/bank RTL: 79 cases, 1,337,200 retirees,
+  63,687 protected requests, 3,723,758 bench clocks, exact expected
+  bank/offset trace, three backend error fail-stops. Icarus existing
+  always_* constant select warning; no physical DDR/HDMI.
+- Native committed separate frames on Editor Left and Counter X
+  produce identical independent raster/pixels on both surfaces.
+  Predicate cost 5,957 vs redraw 704,215 instructions (613 blitter
+  starts); Counter 2,555 vs 186,542 (178 blitter starts). Subsequent
+  actual edit/increment differs; font change explicitly disproves
+  any blanket claim that descriptor equality implies screen equality.
+- Existing unpatched native renderer 29 cases/4,402,456 instructions;
+  banked loader 1,684 cases, 654 events/30,887,391 instructions passed.
+  No production ROM, no emulator or FPGA release change.
+- System book 305 pages / 134 diagrams: all prior 304 page texts
+  unchanged exactly, new page visually inspected, zero Mermaid errors.

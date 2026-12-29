@@ -962,3 +962,8 @@ M11d compiler-internal arrays consume 1..16 consecutive words in
 the existing 64-word ATX2 local allocation. Total words, not
 declaration count, obey numeric print (61), multiply/shift (57),
 division/remainder (55) limits. No memory map extension.
+
+GFX1a isolated predicate reads existing frame banks 210/211 through
+selectors 0x40D2/0x40D3 with WP; offsets 0..3, used records from 4,
+used payload from 260, maximum offset 3763. Fixture RAM3500..3507
+must be reallocated for integration; no production memory map change.

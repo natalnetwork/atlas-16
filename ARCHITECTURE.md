@@ -1562,3 +1562,9 @@ ATX2 local slots. Each access compares its once-evaluated index to
 fixed legal positions and uses direct LOAD/STORE; no indirect memory
 access, new VM opcode, syscall or hardware. Compound operations retain
 the index beneath operands on the stack; arithmetic scratch is disjoint.
+
+GFX1a compares the four header words, eight per used record and
+used text payload of two ATX3 frame banks with WP selectors.
+Pixel surfaces are distinct from descriptor banks. Match means
+only bounded byte equality; full frame validation, ownership and
+same render context with proven visible front are separate.

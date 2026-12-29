@@ -14024,3 +14024,41 @@ und das ATX-Ausführungsbudget bleiben unverändert. Der neue
 von zukünftigen Zeigern, Funktionsaufrufen und der GUI-API.
 Das ausführbare Beispiel CARRAY.ATX und seine Quelle CARRAY.C
 stehen im PC-Bausatz; die Einsteigerlektion ist im eigenen C-Band.
+
+# GFX1a – Gleiche Bilder nicht unnötig zeichnen
+
+Ein grafisches Programm erzeugt in AtlasOS zunächst eine Liste
+von Objekten und Textdaten. Der Renderer setzt sie in Pixel um.
+Er zeichnet in der Regel ein vollständiges Bild im Hintergrund
+und veröffentlicht erst das fertig gezeichnete Bild.
+
+```mermaid
+flowchart LR
+  A["Alter Frame"] --> C["Exakter Vergleich"]
+  B["Neuer Frame"] --> C
+  C --> D["Gleich?"]
+  D -->|"Nein"| E["Vollständig zeichnen"]
+  D -->|"Ja"| F["Besitz und Zustand prüfen"]
+  F -->|"Unsicher"| E
+  F -->|"Nachweis vorhanden"| G["Sichtbares Bild behalten"]
+```
+
+Ein erster isolierter ROM-Baustein vergleicht die gültigen Bereiche
+zweier Frame-Banken wortweise, ohne Pixel zu ändern. Er liest
+alle verwendeten Objektattribute (auch die Position des Cursors im
+Textfeld) und Textzeichen. Der Vergleich ist kein Freibrief zum
+Überspringen des Renderers: das bisherige Bild muss tatsächlich
+noch sichtbar sein, dieselbe Schrift und dieselben Farben verwenden.
+Die unveränderte Objektliste allein reicht nicht.
+
+| Beispiel | Vergleich | Vollständiges Zeichnen |
+|---|---:|---:|
+| AtlasEdit: Links am Anfang | 5.957 | 704.215 |
+| Counter: Taste ohne Wirkung | 2.555 | 186.542 |
+
+Angaben in ausgeführten Hack-Instruktionen im isolierten Referenztest.
+Die jeweilige Bildausgabe wurde gegen ein unabhängiges Raster geprüft.
+Das ist noch keine gemessene Beschleunigung auf dem FPGA. Der
+[Vertrag GFX1a](../Spec/atlas_gui_frame_compare_candidate_v1.md)
+dokumentiert die Grenzen. Erst der zuverlässige Nachweis über das
+zuletzt tatsächlich veröffentlichte Bild ermöglicht die Optimierung.

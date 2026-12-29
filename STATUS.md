@@ -3193,3 +3193,11 @@ elements. Existing ATX2, ROM, SYS and hardware unchanged. 64 accepted
 array cases plus 10 runtime faults; 386 prior programs byte-identical.
 85 actual CPU RTL cases, 1,322,353 retires. Six C examples in C06.IMG
 automatically embedded in START-ATLAS-C.html; source OPEN verified.
+
+GFX1a exact frame predicate isolated: 154 ROM words, read-only
+bounded semantic span comparison, checked selector restoration; 120
+native cases and 79 actual synchronous CPU/bank RTL cases. Successful
+no-op events on native Editor and Counter compare identical used
+descriptor words and both separately rendered pixel surfaces match.
+Not an authorization to skip rendering; provenance/renderer context,
+page-bank placement and combined ROM integration remain open.
