@@ -7,7 +7,7 @@ with verified common gates preserving D. Same-page and common targets
 remain near. This is a trusted source partition experiment, not a
 general proof of indirect call safety or a new released SDK.
 """
-import argparse,json,re,struct,sys,tempfile,zipfile
+import argparse,base64,json,re,struct,sys,tempfile,zipfile
 from pathlib import Path
 from build_atlas_os_boot import build_boot
 from build_sdk_boot_payload import read_sdk
@@ -19,7 +19,7 @@ SDK_SHA="7b8aad32c1f279b16b81ee1f4c47e8bcaa988f53681b19113b60c6b22a14c435"
 SELECTOR=25760 # fixture only, not canonical MMIO
 SCRATCH=9998  # reserved for candidate gate (no direct old source reference)
 
-def partition(source):
+def partition(source,*,extended=False):
     tokens=[strip_line(s).replace(" ","") for s in source.splitlines() if strip_line(s)]
     a=tokens.index("(SHELL_BASIC_USAGE)");b=tokens.index("(SETUP_LOAD)")
     parts=[tokens[:a],tokens[b:],tokens[a:b]] # common, editor, BASIC
@@ -32,7 +32,7 @@ def partition(source):
             if k not in PREDEFINED:
                 if k in labels:raise ValueError("duplicate cross-segment label")
                 labels[k]=(group,v)
-    assert counts==[24009,4874,3845],counts
+    if not extended:assert counts==[24009,4874,3845],counts
     gates={};sites=[]
     for group,part in enumerate(parts):
         for i,t in enumerate(part):
@@ -58,7 +58,8 @@ def partition(source):
         assert locations[name]==([None,pc] if segment==0 else [segment-1,24576+pc])
     gate_addresses=sorted(locations[g][1] for g in gates)
     report={
-        "base_legacy_words":sum(counts),"common_original_words":counts[0],
+        "base_legacy_words":32728,"common_original_words":counts[0],
+        "unbanked_candidate_words":sum(counts),
         "common_linked_words":counts[0]+2+16*len(gates),
         "page0_words":counts[1]+2,"page1_words":counts[2]+2,
         "free_overlay_words":2*8192-counts[1]-counts[2]-4,
@@ -68,7 +69,7 @@ def partition(source):
     }
     return image,meta,locations,report,gate_addresses
 
-def test_html(html,image,addresses):
+def test_html(html,image,addresses,*,fast_raster=False):
     words=list(struct.unpack(f"<{len(image)//2}H",image))
     rom=re.findall(r"const ROM=(\[[\d,]+\]);",html)
     if len(rom)!=1:raise ValueError("expected exact SDK ROM literal")
@@ -77,9 +78,10 @@ def test_html(html,image,addresses):
     if html.count(anchor)!=1:raise ValueError("runtime class anchor drift")
     code=(ROOT/"Software/simulator/instruction_overlay_core.js").read_text()
     model=anchor+"\n"+code+f"\nglobalThis.AtlasDesktopRuntime.AtlasDesktopCPU=globalThis.AtlasInstructionOverlay.bankedDesktop({json.dumps(words,separators=(',',':'))},{SELECTOR},{SCRATCH},{json.dumps(addresses)});\n"
+    if fast_raster:model+="\n"+(ROOT/"Software/simulator/native_desktop_fast_raster.js").read_text()+"\n"
     return html.replace(anchor,model,1).replace("Runtime 0.17 Preview","Banked ROM experiment (functional model; not released)")
 
-def build(sdk,font,output):
+def build(sdk,font,output,*,desktop_shell=False):
     expected,raw,disk,info=read_sdk(sdk,SDK_SHA)
     with tempfile.TemporaryDirectory() as td:
         tmp=Path(td)
@@ -90,10 +92,46 @@ def build(sdk,font,output):
             native_basic_unpack_safe=True,rom_tail_merge=True,native_basic_for=True,native_basic_text=True,native_writer=True)
         words=[int(w,16) for w in (tmp/"atlas_boot.hex").read_text().splitlines()]
         assert words==expected and base["rom_words"]==32728,"source does not reproduce exact delivered ROM"
-        image,manifest,labels,report,gates=partition((tmp/"atlas_boot.asm").read_text())
+        if desktop_shell:
+            extension=tmp/"desktop"
+            build_boot(extension,desktop_font=font.resolve(),desktop_pointer=True,desktop_cursor=True,
+                desktop_compact=True,cursor_compact=True,scene_compact=True,shell_compact=True,
+                sound_test=True,monitor_import=True,app_text=True,app_gui=True,native_basic=True,native_editor_services=True,
+                native_basic_division=True,shell_key_match=True,native_basic_compact=True,native_editor_open=True,
+                native_basic_unpack_safe=True,rom_tail_merge=True,native_basic_for=True,native_basic_text=True,native_writer=True,
+                desktop_launcher_history=True,source_only=True,fast_glyph=True)
+            image,manifest,labels,report,gates=partition((extension/"atlas_boot.asm").read_text(),extended=True)
+        else:image,manifest,labels,report,gates=partition((tmp/"atlas_boot.asm").read_text())
     with zipfile.ZipFile(sdk) as z:
         html=z.read(info["profile"]+"/Atlas16-Native-Editor-Runtime-0.17.html").decode()
-    model=test_html(html,image,gates)
+    model=test_html(html,image,gates,fast_raster=desktop_shell)
+    disk_name="APPS11.IMG"
+    if desktop_shell:
+        from atlas_desktop_launcher_history import browser_patch
+        from atlas_edit_app import editor_image
+        from atlas_atx3_gui_font import encode_font
+        from atlas_graphics_font import import_font
+        from atlasfs import parse_image,build_image
+        resources={e.name:e.data for e in parse_image(disk).entries}
+        writer=editor_image(writer=True,seeded=True,writer_fonts=True)
+        resources["WRITER.ATX"]=writer
+        for name,filename,pin in (
+            ("MONO.FNT","FreeMono.ttf","00447c497bde729f21fc1399d187fe4614f8b45877f5c6009d2ab920e49d5334"),
+            ("SERIF.FNT","FreeSerif.ttf","b39d2bcde19222a3513d6e16cbce06a9addf3bdaaa929c0afe06433703ec3552")
+        ):
+            resource=encode_font(import_font(font.resolve().parent/filename,size=14,codepoints=range(32,127)))
+            if sha(resource)!=pin:raise ValueError("additional font does not match pinned AFN1")
+            resources[name]=resource
+        disk=build_image(resources);disk_name="APPS12.IMG"
+        pattern=r'const DEMO=Uint8Array.from\(atob\("([A-Za-z0-9+/=]+)"\)'
+        model,n=re.subn(pattern,lambda _: 'const DEMO=Uint8Array.from(atob("'+base64.b64encode(disk).decode()+'")',model,count=1)
+        if n!=1:raise ValueError("candidate embedded disk anchor")
+        writer_words=list(struct.unpack(f"<{len(writer)//2}H",writer))
+        model,n=re.subn(r"const WRITER_CODE=\[[\d,]+\];","const WRITER_CODE="+json.dumps(writer_words,separators=(",",":"))+";",model,count=1)
+        if n!=1:raise ValueError("candidate Writer identity anchor")
+        model=browser_patch(model.replace("APPS11","APPS12"))
+        report["sdk_disk_sha256"]=sha(disk)
+        report["native_writer_words"]=len(writer_words)
     output=Path(output);output.mkdir(exist_ok=False)
     created=[]
     try:
@@ -101,7 +139,7 @@ def build(sdk,font,output):
             "instruction_store.rom16le":image,"manifest.json":json.dumps(manifest,indent=2).encode(),
         "labels.json":json.dumps(labels,indent=2,sort_keys=True).encode(),
         "partition.json":json.dumps(report,indent=2).encode(),
-        "Overlay-Candidate.html":model.encode(),"APPS11.IMG":disk
+        "Overlay-Candidate.html":model.encode(),disk_name:disk
         }.items():
             path=output/name
             with path.open("xb") as f:
@@ -113,6 +151,6 @@ def build(sdk,font,output):
     return report
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);a=p.parse_args()
-    print(json.dumps(build(a.sdk,a.font,a.output),indent=2))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--font",type=Path,required=True);p.add_argument("--desktop-shell",action="store_true");a=p.parse_args()
+    print(json.dumps(build(a.sdk,a.font,a.output,desktop_shell=a.desktop_shell),indent=2))
 if __name__=="__main__":main()

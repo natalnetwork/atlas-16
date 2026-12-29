@@ -27,7 +27,7 @@ class TextRun:
     x:int;y:int;color:int
     glyphs:tuple
 
-def scene(font,*,escape=False,text_runs=False):
+def scene(font,*,escape=False,text_runs=False,launcher=False):
     """Original low-color desktop chrome, deterministic logical geometry."""
     cmds=[]
     ink=0x00;white=0xff;paper=0xdb;chrome=0xb6;shadow=0x49
@@ -52,7 +52,7 @@ def scene(font,*,escape=False,text_runs=False):
     rect(0,0,W,H,desktop)
     rect(0,0,W,26,paper);rect(0,25,W,1,ink)
     rect(0,0,118,25,title);label(12,17,'ATLAS16',white)
-    label(132,17,'File',ink);label(196,17,'Tools',ink);label(262,17,'System',ink)
+    label(132,17,'Files' if launcher else 'File',ink);label(196,17,'Calc' if launcher else 'Tools',ink);label(262,17,'Terminal' if launcher else 'System',ink)
     label(774,17,'Hack+',ink)
     # Bottom status bar, deliberately static in this milestone.
     rect(0,454,W,26,paper);rect(0,454,W,1,ink)
@@ -62,7 +62,7 @@ def scene(font,*,escape=False,text_runs=False):
     rect(35,63,48,36,ink);rect(37,65,44,32,chrome)
     rect(42,65,32,10,title);rect(48,69,19,3,paper)
     rect(44,84,29,10,paper);rect(49,86,19,2,shadow)
-    label(59,117,'Disk',white,center=True)
+    label(59,117,'Files' if launcher else 'Disk',white,center=True)
     # Terminal icon, amber-on-blue screen.
     rect(34,143,50,36,ink);rect(37,146,44,28,title)
     label(43,164,'>_',yellow);rect(54,179,10,5,ink);rect(44,184,30,3,chrome)
@@ -70,7 +70,7 @@ def scene(font,*,escape=False,text_runs=False):
     # A source-code document.
     rect(41,234,36,44,ink);rect(43,236,32,40,paper);rect(43,236,32,10,title)
     rect(48,250,20,2,shadow);rect(48,256,15,2,shadow);rect(48,262,18,2,shadow)
-    label(59,296,'BASIC',white,center=True)
+    label(59,296,'Editor' if launcher else 'BASIC',white,center=True)
     # Main information window; shadow strips instead of drawing a hidden
     # full second window, preserving native bus budget.
     x,y,ww,hh=WINDOW
@@ -84,12 +84,12 @@ def scene(font,*,escape=False,text_runs=False):
     label(x+18,y+113,'CPU   Hack+ / 16 bit',ink)
     label(x+18,y+137,'RAM   128 MiB DDR3',ink)
     label(x+18,y+161,'Video RGB332',ink)
-    label(x+18,y+193,'Languages',shadow)
-    for bx,text in LANGUAGE_BUTTONS:
+    label(x+18,y+193,'Apps' if launcher else 'Languages',shadow)
+    for bx,text in (tuple((r[0],name) for r,name in zip(LANGUAGE_BUTTONS,('Editor','Writer','Calc'))) if launcher else LANGUAGE_BUTTONS):
         rect(bx,y+205,100,34,ink);rect(bx+1,y+206,98,32,chrome)
         rect(bx+1,y+206,98,1,white);rect(bx+1,y+207,1,29,white)
         label(bx+50,y+226,text,ink,center=True)
-    label(x+18,y+270,'Native GUI demo',shadow)
+    label(x+18,y+270,'Click to open' if launcher else 'Native GUI demo',shadow)
     return cmds
 
 def render(commands):

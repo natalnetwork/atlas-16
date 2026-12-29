@@ -5,7 +5,8 @@ from pathlib import Path
 import argparse
 from atlas_app import TEXT,GUI,BOTH,encode,decode
 
-def editor_image(flags=BOTH,*,smart=False,seeded=False,writer=False):
+def editor_image(flags=BOTH,*,smart=False,seeded=False,writer=False,writer_fonts=False):
+    if writer_fonts and not writer:raise ValueError("font menu requires Writer")
     if writer and smart:raise ValueError("Writer must use plain editing")
     if seeded and not (smart or writer):raise ValueError("seeded editor requires smart or Writer profile")
     if flags not in (TEXT,GUI,BOTH):raise ValueError("profile")
@@ -32,6 +33,7 @@ def editor_image(flags=BOTH,*,smart=False,seeded=False,writer=False):
     mark("action_end");j("end")
     mark("start")
     strings=(["AtlasWriter 0.1","Arrows  Home/End  Del  Backspace  Enter","Plain text - 56 columns - export copy","Home","End"] if writer else ["AtlasEdit 0.1","Arrows  Home/End  Del  Backspace  Enter","Unsaved document - reference","Home","End"])
+    if writer_fonts:strings+=["Font","Sans","Mono","Serif"]
     offsets=[];base=1024
     for s in strings:
         offsets.append((base,len(s)))
@@ -155,7 +157,10 @@ def editor_image(flags=BOTH,*,smart=False,seeded=False,writer=False):
     if writer:
         label(25,0,0);label(25,1,1);view(25,3,56,29);label(25,33,2);j("publish")
         mark("gui_render");label(31,8,0);button(31,26,80,30,1,3);button(119,26,80,30,2,4)
-        label(220,35,1);view(31,62,792,382);label(31,455,2)
+        if writer_fonts:
+            label(215,39,5);button(262,26,72,30,3,6);button(342,26,72,30,4,7);button(422,26,72,30,5,8)
+        else:label(220,35,1)
+        view(31,62,792,382);label(31,455,2)
     else:
         label(0,0,0);label(0,1,1);view(0,2,106,30);label(0,33,2);j("publish")
         mark("gui_render");label(12,8,0);button(12,26,80,30,1,3);button(100,26,80,30,2,4)

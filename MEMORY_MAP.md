@@ -658,3 +658,10 @@ allocate a canonical CPU register. Candidate RAM9998 for
 D-preserving gate scratch only (source checks and modeled access
 guard; not global approved reservation). Separate instruction store
 does not consume or change data BANK_CTRL / 128 MiB DDR addressing.
+
+SDK0.12 candidate-only foreground RAM: history slots 14328..14452
+and 13625..13699; history/draft metadata 14170..14199; scratch
+14453..14459; font pending 14460; desktop pending/origin 14461..14462;
+explicit boot marker 14463. Glyph run scratch 14025..14026 in existing
+candidate workspace. These are model/linked source allocations, not
+new physical registers. Canonical physical map remains unchanged.

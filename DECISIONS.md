@@ -808,3 +808,11 @@ RAM even on failed verification.
   common gates that restore D. Explicit scratch, not an implicit
   assembler variable; reject cross-page near symbols; arbitrary
   indirect jumps remain trusted code requiring review.
+
+SDK0.12: continue only in the opt-in banked emulator preview until
+physical top/loader/timing qualification. ATLAS.CONF names a default
+image, not an arbitrary host path; auto mount is an explicit boot
+adapter policy and never bypasses mount/font validation. Writer Sans,
+Mono and Serif use GNU FreeFont AFN1 resources, with persistent per-user
+WRITER.CONF deferred. Retain the native shell as the sole author of the
+eight-entry history; desktop launcher reuses the established app API.

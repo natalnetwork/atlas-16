@@ -1105,3 +1105,14 @@ common and context may not switch. D-preserving common far gates
 with candidate non-reentrant scratch redirect static cross-page
 branches. Separate exact SDK0.11 partition proof, not integrated in
 physical top/legacy loader. No change to canonical map.
+
+### SDK0.12 functional desktop and boot path
+An explicit boot adapter supplies a one-use marker indicating a prepared
+read-only image; the guest dispatches its ordinary filesystem/font
+services. The native history ring is shared with the host's input field
+by read-only inspection. Desktop events dispatch validated existing
+RUNGUI entries and restore the origin on app exit. Writer font choices
+are validated in the ordinary font loader; foreground busy state
+protects document and frame. Candidate instruction overlays contain
+the added services and preserve the original flat-ROM build.
+See Spec/atlas_sdk12_desktop_v1.md.

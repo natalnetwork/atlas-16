@@ -971,3 +971,9 @@ transaction session and indexed transfer; errors/cancel/rearm verified.
   offline image packer and checked segment linker; exact SDK0.11
   partition with editor/BASIC overlays, actual RTL and functional
   guest regression. Legacy flat SDK and physical board unchanged.
+
+### SDK 0.12 (banked PC preview)
+Native desktop launch and return, 8-entry command recall, ATLAS.CONF
+default read-only image, standard font on boot, Writer font selection,
+coalesced glyph blits and exact fast functional raster. PC-only preview;
+no new physical bitstream or SD-write capability.

@@ -1146,3 +1146,11 @@ pages. Next review optional logical top binding and protected
 loader ABI (no physical address until verified), add actual
 banked guest functions and retain the flat legacy SDK. User can
 continue SDK0.11; M10 physical acceptance remains open.
+
+SDK0.12: emulator-only native desktop launch, history, automount,
+font choice and faster glyph raster done. Next: reduce common-ROM
+pressure by compiling more services into overlays; extend protected
+physical ROM loader/top and fit; validated partition identity before
+physical automount; persistent WRITER.CONF and writable filesystem.
+Do not conflate desktop functional acceptance with M10 physical
+qualification; keep proven flat ROM baseline available.

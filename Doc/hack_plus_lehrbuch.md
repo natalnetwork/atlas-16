@@ -12862,3 +12862,79 @@ C-/Python-/Jack-Crosscompiler wurden im selben Browser-Gast geprüft.
 Es wurden keine Netzwerke angefragt und keine Originalabbilder
 verändert. Die Sprachdialekte und die physische Abnahmegrenze bleiben
 wie dokumentiert.
+
+### Erweiterte Desktop-Oberfläche und Startkonfiguration (SDK 0.12)
+
+Der bisherige Desktop war eine Demonstration der Anzeige und
+Mausereignisse. Nun starten seine Schaltflächen drei echte Programme:
+AtlasEdit, AtlasWriter und den Rechner. Der Gast verwendet dabei den
+bereits geprüften RUNGUI-Pfad, anstatt eigene Funktionen im Emulator
+nachzubilden. Beim normalen Schließen erscheint der Desktop wieder.
+Das Terminal-Symbol führt zurück zur Kommandozeile, Files zum
+Inhaltsverzeichnis. Dieser Stand ist eine funktionale PC-Vorschau
+mit bankgeschaltetem Instruktionsspeicher, keine FPGA-Freigabe.
+
+```mermaid
+flowchart TD
+    BOOT["Emulator: ATLAS.CONF und ausgewähltes Abbild"] --> MARK["Einmaliges Startsignal"]
+    MARK --> MOUNT["Gast: MOUNT und Verzeichnisprüfung"]
+    MOUNT --> FONT["Gast: FONT ATLAS.FNT"]
+    FONT --> SHELL["Textkonsole und nativer Befehlsverlauf"]
+    SHELL --> DESK["DESKTOP / native Mausereignisse"]
+    DESK --> APPS["RUNGUI: Editor, Writer, Calc"]
+    APPS --> DESK
+    DESK --> SHELL
+```
+
+Der Befehlsverlauf arbeitet als Ringpuffer mit acht Speicherplätzen
+von je 24 Zeichen. Zeigt der Benutzer mit der Pfeiltaste nach oben,
+wird der letzte Eintrag erneut in die editierbare Eingabe gebracht.
+Pfeil nach unten stellt schließlich den vorigen Entwurf wieder her.
+Die Eingabezeile des Browsers liest den nativen Verlauf nur aus; sie
+führt keine eigene Historie. Wie beim Schieberegister in Kapitel 3
+ist die Geschichte durch begrenzte Zustände und eindeutig
+fortgeschaltete Indizes nachvollziehbar.
+
+Der Writer bietet im Grafikmodus drei Schrift-Schaltflächen. Sans
+ist die beim Start geladene ATLAS.FNT aus FreeSans, Mono und Serif
+sind entsprechende GNU-FreeFont-Ressourcen. Alle sind AFN1-Dateien
+mit je 4.006 Byte. Der Text und die Cursorposition bleiben unverändert.
+Eine spätere persönliche WRITER.CONF soll Font und Tabulatoren
+speichern. Bis dahin gilt die Schriftwahl für die laufende Sitzung.
+
+Bei der Rasterung wird ein zusammenhängender Bereich identischer
+nichtleerer Glyphenzeilen in einem Rechteck an den Blitter übergeben,
+statt jede Zeile einzeln zu zeichnen. Die Zeichengestalt bleibt exakt
+gleich, die Anzahl der Registerzugriffe und Wartephasen sinkt.
+Ein voll ausgefülltes Zeichen benötigte zuvor 16 Blits, jetzt einen.
+Eine identische Writer-Eingabefolge mit 52 Messpunkten benötigte im
+Funktionsmodell 38.189.985 statt 53.434.279 Gastinstruktionen, also
+28,5 % weniger. Die Vergleichsprobe sagt nichts über die endgültige
+FPGA-Taktfrequenz aus; dort müssen auch Buslast und Timing abgenommen
+werden. Die 720p-Ausgabe des funktionalen Grafikmodus skaliert
+weiterhin die logische 854 × 480-Pixel-Oberfläche.
+
+ATLAS.CONF zeigt eine grundlegende Aufgabe eines Betriebssystems:
+Eine Startkonfiguration legt fest, welche Partition eingebunden
+werden soll. In dieser PC-Vorschau ist APPS12.IMG standardmäßig
+eingebettet. Ein alternatives Abbild wählt der Benutzer explizit
+aus. Die Konfiguration wird mit AUTO_MOUNT=0 deaktiviert; MOUNT
+bleibt verfügbar. Der Gast prüft das Verzeichnis und lädt die
+Standard-Schrift mit seinen eigenen vorhandenen Diensten. Ein
+echter SD-Partitionsname, ein Schreibrecht oder ein Host-Pfad
+entsteht dadurch noch nicht. Die physische Portierung muss weiterhin
+die reservierte Partition eindeutig erkennen.
+
+Die zusätzlichen Funktionen passen nicht mehr vollständig in das
+flache Hack-ROM; der neue Linker belegt von 24.576 gemeinsamen
+Instruktionsworten 24.495, also lediglich 81 frei. Die beiden
+verwendeten Overlay-Bänke belegen 5.589 bzw. 3.847 Worte. Der
+ursprüngliche flache SDK0.11-Build bleibt reproduzierbar.
+
+Der vollständige Ablauf wurde im echten Chromium mit Tastatur,
+Maus, drei Programmstarts, Fontwechseln und PDF-Download getestet.
+Dazu kamen native Regressionen für BASIC, die App-Runtime,
+Editor und Syntaxprofile. Weder das originale Abbild noch eine
+physische SD-Karte wurden verändert. Der neue ROM-Bank-Stand
+darf vor der Hardwarequalifikation nicht auf den DE10-Nano
+programmiert werden.

@@ -140,3 +140,12 @@ The partition was also exercised through the actual Chromium
 user interface (native typed BASIC, image copy/file chooser,
 three crosscompiled apps, Writer downloads) with no HTTP or JS
 errors. This confirms UI behavior of the functional model only.
+
+The separate SDK0.12 functional preview extends this partition to
+24495 common words (81 free), pages 5589 and 3847 words. 32 gates,
+54 rewritten sites; 6948 free across two pages. It adds native shell
+history, desktop launch and default readonly automount/font, along
+with Writer font selection and glyph merging. Exact original flat
+SDK0.11 reproduction remains a build precondition. Physical board
+acceptance remains forbidden for this candidate; no physical loader
+binding has changed. See atlas_sdk12_desktop_v1.md.

@@ -2512,3 +2512,16 @@ No new physical address, HPS loader, Quartus fit or board claim.
 The two-page functional model also passed the real Chromium
 programming and Writer workflows. It is not a physical board
 image, and the original SDK remains the test kit.
+
+## 2026-12-29 — SDK0.12 banked functional preview / usability
+Native command history (8 × 24), desktop launcher for Editor/Writer/
+Calc, explicit emulator ATLAS.CONF automount and startup ATLAS.FNT,
+Writer Sans/Mono/Serif toolbar and glyph-row merging implemented.
+Actual Chromium and native guest model tests passed. 115 checked
+archive members; 28.5% fewer retired instructions in the same 52-sample
+Writer workload (53,434,279 to 38,189,985). Exact 4 × 921,600 host
+raster pixel comparisons passed. New candidate common 24,495 words,
+81 free; 6,948 free across the two overlay pages. SDK0.12 is the
+PC-only preview; SDK0.11 remains the separate flat hardware base.
+M10 physical integration, durable filesystem and WRITER.CONF open.
+See Spec/atlas_sdk12_desktop_v1.md.

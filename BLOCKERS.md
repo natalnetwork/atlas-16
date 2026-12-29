@@ -914,3 +914,10 @@ guard is not a proof over all program paths. SDK0.11 remains
 current safe flat test artifact. Actual Chromium programming and
 editable setup acceptance completed for that SDK; physical board
 tests still open.
+
+SDK0.12: functional desktop now launchable with three apps, command
+history and boot default mount/font. Physical ROM overlay loader,
+Quartus fit/timing and actual board acceptance remain blocked on
+integration and a separately verified hardware package. Physical
+default partition identity and safe writable FS, WRITER.CONF,
+rich-text and physical printer remain open.

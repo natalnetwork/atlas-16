@@ -4242,3 +4242,22 @@ Technical PDF rebuilt from the public 712e402 source: 276 pages,
 diagram render errors. All pages rendered; pages 2–271 identical
 at thumbnail scale to prior technical PDF; unchanged original
 preface/danksagung text, six changed/new pages visually reviewed.
+
+### SDK0.12 – exact linked functional guest, actual Chromium
+Final candidate: common 24495, overlays 5589 + 3847, 32 gates,
+54 redirected sites. Original flat SDK0.11 reproduced. APPS12.IMG
+SHA256 3e9411ddf163797e0e002c9142a35ff2d8f0b761db538cf82d851249ed5b28fd.
+Tests (all PASS): test_sdk12_desktop_history.cjs (native ring and
+actual pointer launches), test_sdk12_writer_fonts.cjs (boot + three
+fonts, exact bytes and paired source), test_sdk10_native_language.cjs
+(22313112 model cycles), test_sdk06_editor_core.cjs (18957880),
+test_sdk07_programs.cjs (17848883). Actual Chromium keyboard and mouse
+test_sdk12_desktop_history_browser.py verified default mount, config
+disable, history, three launch/close sequences, exact font data,
+unchanged document/caret, A4 PDF, zero external requests or JS errors.
+Glyph run merge: 97 cases / 1758 exact changed words, repeating mask
+16→1 blits (12616→1653 instructions). Writer benchmark 52 samples,
+53434279→38189985 guest instructions. Host raster matches 4×921600
+pixels, observation 46.3→23.4 ms. SDK archive 115 members verified,
+SHA256 6dca0064944a55fcf30bc36bc2f0830f54a790fdd93fcbd153786757743766ee.
+Physical FPGA clock/fit, SD and actual printer not tested by this run.

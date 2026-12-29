@@ -59,7 +59,8 @@ def compact_banner_asm(words):
                      "@R10","M=0","@R11","M=0","@R14","D=M","M=0","@FAIL","D;JNE"])
     return commands
 
-def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False,native_writer=False):
+def build_boot(output, services=False, storage=False, filesystem=False, directory=False, lookup=False, file_read=False, console=False, shell=False, shell_fs=False, shell_dir=False, program=False, shell_run=False, api=False, text854=False, display720=False, graphics_api=False, desktop_font=None, desktop_pointer=False, desktop_cursor=False, desktop_compact=False, cursor_compact=False, scene_compact=False, shell_compact=False, sound_test=False, monitor=False, monitor_symbols=False, monitor_import=False, app_text=False, app_gui=False, native_basic=False, banner_compact=False, scene_table=False, match_compact=False, shell_packed_responses=None, scene_text_runs=None, shared_hex=None, native_editor_services=False,native_basic_division=False,shell_key_match=False,native_basic_compact=False,native_editor_open=False,native_basic_unpack_safe=False,rom_tail_merge=False,native_basic_for=False,native_basic_text=False,native_writer=False,desktop_launcher_history=False,source_only=False,fast_glyph=False):
+    if desktop_launcher_history and not (source_only and native_writer and desktop_cursor and app_gui):raise ValueError("launcher/history is opt-in banked source only")
     if native_writer and not native_editor_open:raise ValueError("Writer requires native OPEN")
     if native_basic_text and not native_basic:raise ValueError("literal PRINT requires native BASIC")
     if native_basic_for and not (native_basic and native_basic_compact):raise ValueError("counted FOR requires compact native BASIC")
@@ -559,8 +560,12 @@ D;JNE
                 from atlas_graphics_font import import_font
                 from atlas_desktop_demo import scene,draw_asm,render,raster720
                 font_pack=import_font(desktop_font,size=14)
-                desktop_scene=scene(font_pack,escape=True)
-                source += "\n"+(ROOT/"Software/os/graphics_native_glyph.asm").read_text()
+                desktop_scene=scene(font_pack,escape=True,launcher=desktop_launcher_history)
+                glyph_source=(ROOT/"Software/os/graphics_native_glyph.asm").read_text()
+                if fast_glyph:
+                    from atlas_glyph_run_merge import enable_vertical_merge
+                    glyph_source=enable_vertical_merge(glyph_source)
+                source += "\n"+glyph_source
                 desktop_source=(ROOT/"Software/os/graphics_desktop_shell.asm").read_text()
                 if desktop_pointer:
                     from atlas_desktop_input_asm import input_asm
@@ -582,7 +587,7 @@ D;JNE
                 if native_editor_services:
                     desktop_source=desktop_source.replace("(SHELL_DESKTOP)\n","(SHELL_DESKTOP)\n@9698\nM=0\n",1)
                 source += "\n"+desktop_source
-                source += "\n"+draw_asm(scene(font_pack,escape=True,text_runs=True) if scene_text_runs else desktop_scene,compact=desktop_compact,streamline=scene_compact,table=scene_table)
+                source += "\n"+draw_asm(scene(font_pack,escape=True,text_runs=True,launcher=desktop_launcher_history) if scene_text_runs else desktop_scene,compact=desktop_compact,streamline=scene_compact,table=scene_table)
                 raster720(render(desktop_scene)).save(output/"Atlas16-Desktop-Shell-Reference-720p.png")
         elif api:
             from atlas_api_rom import enable_api
@@ -660,6 +665,9 @@ D;JNE
                 from atlas_writer_resident import open_patch
                 opened=open_patch(opened)
             source = clear_seed_patch(source+"\n"+opened)
+        if desktop_launcher_history:
+            from atlas_desktop_launcher_history import patch
+            source=patch(source)
         from atlas_rom_peephole import compact
         source=compact(source)
         if rom_tail_merge:
@@ -670,6 +678,10 @@ D;JNE
             stable=first_pass((prefix+mark).splitlines())["FAIL"]+10
             source=merge_tails(source,min_pc=stable)
     lines = source.splitlines()
+    if source_only:
+        from hackasm import strip_line
+        (output / "atlas_boot.asm").write_text(source)
+        return {"rom_words":sum(bool(t:=strip_line(l)) and not t.startswith("(") for l in lines)}
     symbols = first_pass(lines)
     before = dict(symbols)
     binary = second_pass(lines, symbols)
