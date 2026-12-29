@@ -4374,3 +4374,24 @@ transport/GUI integration, Quartus fit and timing remain open.
   selector fixture 45, flat boot-hold 11 and IRQ 1005 checks.
   Standalone ATO1+SHA Verilator lint --Wall clean. No generic
   synthesized physical timing claim.
+
+### M10-ROMBANK6 ATB1 logical relative narrow bridge
+- Actual 32-bit register bridge + typed ATO1 + actual instruction store:
+  complete explicit request staging and pinned actual readback,
+  backpressure, incomplete/partial and duplicate submits, stale epochs,
+  response reads and incorrect ACK cannot release CPU, exact ACK
+  required, lease flush and reset. Direct regression counts below.
+- Actual Python pinned host -> ATB1 relative register adapter -> test
+  C++ subprocess -> actual native top: 1330486 reads, 1572941 writes,
+  98308 acknowledgements. Genuine three-page bank signatures
+  101/202/303 and timer IRQ entry/return. Deliberate mutated response
+  identity detected before any ACK, lease revoked and held/unpublished.
+- Relative bridge standalone --Wall lint clean; map 9 tests and
+  full/native/wide source and pin/timing-intent static tests passed.
+  No absolute Qsys address, external lease/CDC or physical work.
+- Final enhanced direct regression: 4327928 checks, 131081 typed
+  replies, 1312959 relative reads, 2097349 writes, 6820665 clocks;
+  two complete 32768-word images checked against independent SHA.
+  Lease loss while typed request was backpressured flushes pending
+  request, and coincident loss with an otherwise exact RUN ACK
+  suppresses ACK combinationally and never releases the CPU.

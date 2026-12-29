@@ -14,7 +14,7 @@ QPF='QUARTUS_VERSION = "25.1"\nPROJECT_REVISION = "atlas_hps_full_fit"\n'
 # work until the NIC acquires an actual canonical core/HPS route.
 # The typed instruction loader and its SHA core are logical-only until a
 # distinct HPS transport and fit are reviewed; keep default QSF unchanged.
-EXCLUDE={'atlas_hps_ddr_guard.sv','atlas_hps_ddr_backend.sv','atlas_hps_ddr_diag_core.sv','atlas_xsd_full_memtest.sv','atlas_xsd_memtest_screen.sv','atlas_diag_snapshot.sv','hack_top_a.sv','hack_ram_a.sv','mlab_sdp.sv','atlas_overlay_transport.sv','atlas_sha256_block.sv'}
+EXCLUDE={'atlas_hps_ddr_guard.sv','atlas_hps_ddr_backend.sv','atlas_hps_ddr_diag_core.sv','atlas_xsd_full_memtest.sv','atlas_xsd_memtest_screen.sv','atlas_diag_snapshot.sv','hack_top_a.sv','hack_ram_a.sv','mlab_sdp.sv','atlas_overlay_transport.sv','atlas_sha256_block.sv','atlas_overlay_register_bridge.sv'}
 NATIVE_RTL = (
     'atlas_720_cell_coords.sv','atlas_720_classic_scanout.sv','atlas_720_display_mmio.sv',
     'atlas_720_display_select.sv','atlas_720_shared_display.sv','atlas_720_text_mode.sv',

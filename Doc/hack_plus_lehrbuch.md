@@ -13348,3 +13348,81 @@ am digitalen PCM-Ausgang des Kerns geprüft, nicht
 am physischen HDMI-I²S-Pfad oder einem Lautsprecher.
 Die physische FPGA-, Speicher-, HDMI- und
 Timingabnahme bleibt daher separat.
+
+### ATB1: Übertragung über eine schmale 32-Bit-Schnittstelle
+
+Die ATO1-Schnittstelle besitzt zunächst breite logische Signale:
+unter anderem 256 Bit für den SHA-256-Prüfwert. Der spätere
+Host soll aber nicht 256 Datenleitungen gleichzeitig schreiben
+müssen. Die neue relative 32-Bit-Brücke ATB1
+(`atlas_overlay_register_bridge.sv`) legt deshalb die
+einzelnen Teile eines Befehls in Zwischenregistern ab.
+
+```mermaid
+flowchart TD
+    CPU["Host: 32-Bit-Registerzugriffe"] --> STAGE["12 Zwischenregister + Vollständigkeitsmaske"]
+    STAGE --> GO["GO: ein atomarer ATO1-Befehl"]
+    GO --> ATO["ATO1: prüfen, laden, antworten"]
+    ATO --> RSP["Stabile Antwortregister"]
+    RSP --> ACK["Explizites ACK mit Epoche und Sequenz"]
+    ACK --> ATO
+```
+
+Der 256-Bit-Prüfwert wird beispielsweise in acht
+aufeinanderfolgenden 32-Bit-Wörtern abgelegt.
+Zusammen mit Befehl/Seitenzahl, Epoche,
+Sequenz und Adresse/Datenwert sind es zwölf Felder.
+Jedes tatsächlich beschriebene Feld setzt genau ein Bit
+einer Maske. Erst wenn die Maske `0xFFF` lautet,
+kann GO einen einzigen vollständigen Befehl an den
+ATO1-Controller übergeben. Weder ein teilweise
+beschriebenes Register noch ein zweites GO während
+eines laufenden Auftrags erzeugen einen neuen Befehl.
+
+| Relativer Byteoffset | Register |
+|---:|---|
+| 0x00 | ATB1-Kennung 0x41544231 |
+| 0x04 | Status: Verbindung, Auftrag, Antwort, Hold, Fehler |
+| 0x0C / 0x10 | Aktuelle Epoche / nächste Sequenz |
+| 0x40 bis 0x6C | Zwölf Register zum Vorbereiten des Befehls |
+| 0x70 | GO, vollständigen Befehl absenden |
+| 0x78 bis 0x80 | Stabile Antwort: Epoche, Sequenz, Wert/Status |
+| 0x84 bis 0x8C | Antwortidentität und explizites ACK |
+
+Die Offsets gelten ausschließlich relativ zur **logischen**
+ATB1-Brücke; sie sind keine tatsächlich zugewiesenen
+HPS- oder Atlas-16-Speicheradressen. Die vollständige
+Bit- und Registertabelle steht in
+[Spec/atlas_overlay_register_bridge_v1.md](../Spec/atlas_overlay_register_bridge_v1.md).
+
+Eine Antwort zu lesen bedeutet noch nicht, sie zu bestätigen.
+Der Host muss die tatsächliche Epoche und Sequenz der
+Antwort feststellen und beide in die ACK-Register
+schreiben. Erst danach wird das korrekte ACK akzeptiert.
+Gerade bei RUN ist diese Trennung wichtig: Ein wiederholter
+Lesezugriff darf den Prozessor nicht versehentlich starten.
+Fällt das vertrauenswürdige Verbindungsfreigabesignal im
+selben Takt wie eine ansonsten korrekte ACK-Schreiboperation,
+wird ACK unterdrückt und das Programm bleibt angehalten.
+
+Die tatsächliche ATB1- und ATO1-RTL prüfte in zwei vollständigen
+einseitigen Abbildungen mit unabhängigen SHA-256-Sollwerten
+4.327.928 Bedingungen. 131.081 echte Typantworten,
+1.312.959 Registerlesevorgänge und 2.097.349 Schreibvorgänge
+wurden ausgeführt. Eine weitere Co-Simulation verband
+den echten Python-Hostlader über die relativen Register
+mit dem tatsächlichen logischen Atlas16-Aufbau.
+Sie bestätigte 98.308 Antwortübernahmen, die drei
+nativen Banksignaturen 101, 202 und 303 sowie einen
+tatsächlichen Timer-Interrupt mit Rückkehr.
+Ein absichtlich veränderter Antwort-Epochenwert
+wurde vor dem ACK erkannt und die Verbindung
+ordnungsgemäß widerrufen.
+
+Der Adapter ist bereits als SystemVerilog-Logik vorhanden,
+jedoch noch nicht an die physische HPS-Brücke angeschlossen.
+Die tatsächliche Qsys-Adressvergabe, die Taktgrenzen,
+das garantierte Verhalten bei Reset und die physische
+Quartus-Fit-/Timingprüfung sind getrennte Arbeitsschritte.
+Der bisherige flache Atlas16-Hardwarestand bleibt
+unverändert.

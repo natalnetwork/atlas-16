@@ -1185,3 +1185,10 @@ normal-timer digital PCM tone. Next logical graphics tests should
 extend to file-backed Editor/Writer/Calc launches through real
 sector mailbox, shared GUI API and concurrent graphics/PCM DMA,
 not conflate standalone tone with four-channel physical playback.
+
+M10-ROMBANK6: relative ATB1 narrow bridge and pinned host client
+verified. Next review the actual generated Qsys/LW map and define a
+separate opt-in board profile, hardware lease/reset and CDC/ordering
+contract, then synthesize/fit/STA and request physical testing only
+after safe independent evidence. Continue native BASIC/OS software
+independent of the physical blocker.

@@ -195,3 +195,8 @@ passed 30766862 TEXT/BASIC/monitor checks. Separate GUI/PSG run:
 400 real timer-operated 1-kHz PSG transitions (digital PCM mix,
 not physical HDMI I2S). See `TEST_REPORT.md` for the detailed
 counts and remaining physical boundaries.
+
+M10-ROMBANK6 adds [ATB1 relative 32-bit staging/ACK bridge](atlas_overlay_register_bridge_v1.md):
+same-clock logical adapter and abstract host backend, not an allocated
+physical HPS aperture. The trusted external lease and exact typed
+response consumption remain mandatory.

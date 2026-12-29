@@ -693,3 +693,10 @@ identifies the logical protocol, not an address. The native 15-bit
 instruction PC, reserved selector fixture and canonical guest I/O map
 are unchanged. No HPS addresses have been assigned to ATO1; default
 legacy board and actual MMIO remain unchanged.
+
+M10-ROMBANK6 ATB1 is a **relative** 6-bit word-addressed, 32-bit slave
+with defined word indices 0..35 and reserved 36..63; see
+`Spec/atlas_overlay_register_bridge_v1.md`. These offsets are within
+a hypothetical 256-byte local aperture only, not FPGA guest MMIO,
+physical LW-HPS addresses or generated Platform Designer allocation.
+Qsys and canonical addresses remain unchanged.

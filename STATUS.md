@@ -2587,3 +2587,16 @@ pixels, 128 cursor tile writes, actual pointer close to TEXT, then
 passed. Graphic source remains 854x480 scaled to 720p, not native
 1280x720 framebuffer. PCM mix output only; physical HDMI I2S,
 actual board timing and desktop app integration remain open.
+
+M10-ROMBANK6 ATB1 relative 32-bit register interface on real ATO1
+store, complete staged fields, atomic submit, exact response-identity
+ACK, lease flush and no physical access. True pinned Python host
+client via relative registers on the actual native logical top:
+1330486 reads, 1572941 writes, 98308 acknowledgements, exact native
+bank signatures 101/202/303 and real IRQ/return. Corrupted response
+identity detected before ACK, lease revoked. No Qsys/CDC/physical
+mapping or Quartus/board claim; default QSF unchanged.
+ATB1 enhanced direct test: 4327928 checks, 131081 typed replies,
+1312959 relative reads and 2097349 writes, two complete one-page
+images; loss during pending request and coincident with matching RUN
+ACK fails closed. No absolute address or hardware binding.

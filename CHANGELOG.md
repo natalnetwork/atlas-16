@@ -1002,3 +1002,8 @@ Exact SDK0.13 native graphical launcher now independently compared on
 the typed logical full top including all 921600 scaled 720p pixels,
 cursor close and 200 ms true-timer PSG output; physical HDMI/audio
 serializer and board verification remain separate.
+
+M10-ROMBANK6: relative ATB1 register staging, atomic submit, explicit
+identity-matched response ACK, and real Python client through native
+logical RTL. No absolute HPS addresses, physical access or default
+board profile change.

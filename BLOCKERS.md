@@ -948,3 +948,9 @@ passed; direct HPS/SD, file-backed GUI application/physical HDMI I2S,
 four-channel concurrent DMA and Quartus physical acceptance still
 require separate qualification. The existing user SDK0.13 ZIP remains
 PC-only, no new physical programming file has been produced.
+
+M10-ROMBANK6 ATB1 relative slave removes narrow logical transport
+gap, but no real HPS address or Qsys binding exists. Need separate
+trusted supervisor/reset and CDC/bus ordering qualification, a
+separate opt-in FPGA profile and actual Quartus fit/STA. Do not
+substitute relative byte offsets for live physical /dev/mem access.

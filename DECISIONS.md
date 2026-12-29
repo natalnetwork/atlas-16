@@ -844,3 +844,10 @@ sequence enforce in-session order, not anti-replay across cold reset;
 a fresh trusted external lease and flushed outer transport are required.
 No physical HPS address, CDC or new board profile inferred. Default QSF
 excludes these standalone logical modules until separate qualification.
+
+M10-ROMBANK6: choose a separate relative ATB1 32-bit bridge instead
+of expanding the legacy HPS mailbox undisclosed. Require all twelve
+request staging fields and identity-paired explicit ACK, including
+RUN. Preserve existing flat board; actual bus allocation, ordering
+and CDC/lease supervisor require separate review. Host backend is
+abstract; only offline co-simulation supplied.

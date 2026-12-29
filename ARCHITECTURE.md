@@ -1161,3 +1161,13 @@ digest and all phase/identity results. The fixed SHA rounds are a
 logical implementation, not a Cyclone V fit or timing estimate.
 No canonical HPS allocation, CDC, physical binding or new programmer
 file. Existing flat boot and QSF source inventory preserved.
+
+M10-ROMBANK6 ATB1: same-clock relative 32-bit slave bridges the ATO1
+typed protocol using explicit 12-field staging, completeness mask and
+atomic GO. Stable responses are read-only until exact epoch/sequence
+ACK fields and doorbell are written; reading RUN cannot release.
+The logical host backend checks identity before ACK and brackets
+multiword status. Lease loss clears unsubmitted and outstanding data
+and overrides even correct ACK. Relative offsets only; absolute HPS
+mapping, CDC, reset and supervisor remain unbound. Default physical
+source inventory remains unchanged.

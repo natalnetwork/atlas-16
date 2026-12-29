@@ -12,7 +12,7 @@ module atlas_overlay_cosim_top(
     output logic [3:0] phase,rsp_code,
     output logic [15:0] rsp_word,
     output logic [255:0] verified_digest,
-    output logic host_hold,image_ready,cpu_blocked,load_active,verify_pending,
+    output logic host_hold,image_ready,cpu_blocked,load_active,verify_pending,loader_fault,
     output logic [15:0] written_words,verified_words,
     output logic [2:0] published_pages,
     output logic [31:0] retires,bank_switches,irq_entries,irq_returns,
@@ -22,7 +22,7 @@ module atlas_overlay_cosim_top(
     wire [4:0] load_cmd;
     wire [2:0] load_pages;
     wire [15:0] load_addr,load_data,verified_read_data;
-    wire loader_fault,selector_fault,irq_fault;
+    wire selector_fault,irq_fault;
     wire [1:0] selected;
     wire [1:0] key={1'b1,!reset};
     atlas16_top #(.INSTRUCTION_OVERLAY(1)) dut(
