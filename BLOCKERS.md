@@ -1127,3 +1127,9 @@ M6n2d14e standalone TX CDC verified with real local NIC.
 Three-lane shared lifecycle, actual peer/authority provisioning
 and vendor TimeQuest/Quartus fit together with physical
 HPS/ETH0 acceptance remain open. No live network enabled.
+
+M6n2d14f optional actual three-lane remote NIC and full candidate
+crossing inventory digitally verified (mock constraints only).
+Production authority provisioning and host service integration,
+vendor TimeQuest endpoint mapping/timing/FPGA fit, HPS/ETH0
+and physical M10 remain outstanding; do not activate live network.

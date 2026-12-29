@@ -1065,3 +1065,12 @@ A lost data observation is not a replay permission; status3
 and sticky source quarantine. Preserve historical accepted
 terminal operations, never fabricate PTX/TXE. Common transport
 reset is not actual NIC reset; old ticket explicit drain.
+
+M6n2d14f: compose existing remote RX and isolated TX modules,
+not a second NIC. New TX-independent four-phase lifecycle
+tracks startup idle and actual transport discharge; a formerly
+accepted held historical reply blocks real fresh session until
+drained. Extra proof optional in dual-RX wrapper and applied
+after true raw peer tracking, never mask high peer confirmation
+into false fresh low. Common transport reset never retires
+actual RX/TX owners. No external pin, address or clock assumptions.

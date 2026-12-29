@@ -1206,3 +1206,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Actual payload, simultaneous RX/TX, guest PTX/TXE, old
   ownership, held reply and loss semantics verified.
 - Six ratios, 21 functional and three structural defects rejected.
+
+### M6n2d14f — one actual NIC, three independently drained CDC lanes
+- Independent TX run/ack/idle proof integrated with actual dual RX.
+- Real concurrent RX/TX and held historic completion prevent
+  synthetic session open; common transport reset preserves owners.
+- Complete mock endpoint candidate; no physical enable.

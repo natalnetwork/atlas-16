@@ -41,15 +41,15 @@ def main():
         original=a.source.read_text()
         if a.mutations:
             mutations=(
-                ("lost actual operation drain proof",".external_control_drained(control_stopped)",".external_control_drained(1'b1)",5,7),
-                ("artificially fresh peer proof",".external_control_drained(control_stopped)",".external_control_drained(control_stopped),.peer_reset_confirmed(peer_reset_confirmed&&control_stopped)",5,7),
+                ("lost actual operation drain proof",".external_control_drained(control_stopped&&(!ENABLE_TX_DRAIN||external_tx_drained))",".external_control_drained(1'b1)",5,7),
+                ("artificially fresh peer proof",".external_control_drained(control_stopped&&(!ENABLE_TX_DRAIN||external_tx_drained))",".external_control_drained(control_stopped&&(!ENABLE_TX_DRAIN||external_tx_drained)),.peer_reset_confirmed(peer_reset_confirmed&&control_stopped)",5,7),
                 ("operation stop ignored","wire c_run_wanted=active&&!control_stop;","wire c_run_wanted=active;",5,7),
                 ("operation active ignored","wire c_run_wanted=active&&!control_stop;","wire c_run_wanted=!control_stop;",5,7),
                 ("destination idle not host stopped","c_state==STOPPED&&c_idle_sync[1]&&cd_drained","cd_drained",5,7),
                 ("operation START stale-low","START:if(c_ack_sync[1])c_state<=c_run_wanted?RUNNING:STOP_WAIT;","START:if(!c_run_wanted)c_state<=STOPPED;else if(c_ack_sync[1])c_state<=RUNNING;",5,7),
                 ("operation ack ignores held reply","else if(c_drained)c_ack<=0;","else c_ack<=0;",5,7),
                 ("operation startup idle bypass","c_state==STOPPED&&c_idle_sync[1]&&cd_drained","c_state==STOPPED&&cd_drained",7,5),
-                ("destructive transport reset to NIC",".external_control_drained(control_stopped)",".external_control_drained(control_stopped),.rst(rst||transport_reset)",5,7),
+                ("destructive transport reset to NIC",".external_control_drained(control_stopped&&(!ENABLE_TX_DRAIN||external_tx_drained))",".external_control_drained(control_stopped&&(!ENABLE_TX_DRAIN||external_tx_drained)),.rst(rst||transport_reset)",5,7),
                 ("operation mailbox loss not coordinated",".reset(control_reset)",".reset(rst)",5,7),
             )
             for name,before,after,h,d in mutations:
@@ -196,7 +196,7 @@ def main():
             audit(a.source)
             if a.mutations:
                 for name,before,after in (
-                    ("raw source drain used as local evidence",".external_control_drained(control_stopped)",".external_control_drained(c_drained)"),
+                    ("raw source drain used as local evidence",".external_control_drained(control_stopped&&(!ENABLE_TX_DRAIN||external_tx_drained))",".external_control_drained(c_drained)"),
                     ("control ack first-stage used","STOP_WAIT:if(!c_ack_sync[1])","STOP_WAIT:if(!c_ack_sync[0])"),
                     ("control host run first-stage used",".h_stop(!c_h_up||!c_run_sync[1])",".h_stop(!c_h_up||!c_run_sync[0])"),
                     ("control idle first-stage used","c_state==STOPPED&&c_idle_sync[1]&&cd_drained","c_state==STOPPED&&c_idle_sync[0]&&cd_drained"),

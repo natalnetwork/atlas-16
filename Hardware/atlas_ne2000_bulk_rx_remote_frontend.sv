@@ -3,9 +3,11 @@
 // No physical address, HPS/ETH0 route or ordinary NIC reset.
 module atlas_ne2000_bulk_rx_remote_frontend #(
     parameter integer SOURCE_IDLE_CYCLES=4096,
-    parameter integer TX_CLAIM_WAIT_CYCLES=8192
+    parameter integer TX_CLAIM_WAIT_CYCLES=8192,
+    parameter integer ENABLE_TX_DRAIN=0
 )(
     input logic clk,h_clk,rst,stop,control_stop,transport_reset,ingress_fence,service_authorized,peer_reset_confirmed,open_valid,
+    input logic external_tx_drained, // optional trusted local TX stop/drain proof
     input logic [63:0] open_session,boot_lifetime,lease_token,authorized_session,
     output logic open_ready,open_accepted,open_rejected,active,drained,stopped,nic_drained,
     output logic [63:0] active_session,
@@ -127,7 +129,7 @@ module atlas_ne2000_bulk_rx_remote_frontend #(
     wire [3:0] terminal_code;wire [1:0] terminal_transport;
     atlas_ne2000_bulk_stage_cdc_frontend #(.SOURCE_IDLE_CYCLES(SOURCE_IDLE_CYCLES),
         .TX_CLAIM_WAIT_CYCLES(TX_CLAIM_WAIT_CYCLES),.ENABLE_CONTROL_DRAIN(1)) staged(
-        .external_control_drained(control_stopped),.*);
+        .external_control_drained(control_stopped&&(!ENABLE_TX_DRAIN||external_tx_drained)),.*);
     atlas_ne2000_bulk_launch_cdc control(
         .h_clk(h_clk),.d_clk(clk),.reset(control_reset),.h_stop(!c_h_up||!c_run_sync[1]),
         .h_fence(h_fence),.h_authorized(h_authorized),.h_lifetime(h_lifetime),.h_lease(h_lease),.h_session(h_session),

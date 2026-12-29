@@ -869,3 +869,9 @@ descriptor ticket, [47:37] length, [36:5] little-endian word,
 [4:1] byte enable, [0] last. Data fields are zero for
 non-success status. These are local bundled signals, not
 guest or physical HPS addresses; existing guest map unchanged.
+
+M6n2d14f combined optional remote sidebands preserve all
+existing guest registers and SRAM map. RX stage/control 1,353
+bundled bits plus TX request/response 654 = 2,007 bits;
+TX run/ack/idle proof is local lifecycle, not new guest or
+mapped HPS register. No fixed physical HPS address assigned.

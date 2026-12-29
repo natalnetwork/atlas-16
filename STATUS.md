@@ -2981,3 +2981,14 @@ Two corrupt metadata/echo runs, 21 functional +3 structural
 defects rejected; generic 2,003 FF, exact 268/386 bundled bits.
 No extra RAM, latch or combinational SCC. Optional isolated
 lane only, common three-lane lifecycle and physical fit open.
+
+M6n2d14f: optional actual three-lane remote NIC composition
+binds independently stopped RX-stage, RX-launch/terminal
+and TX descriptor/word/terminal paths to one actual NIC.
+Six clock ratios, 2,628,473 assertions, 42 full SRAM
+comparisons; 10,884 actual RX source bytes, 2,466 delivered
+TX words / 9,828 verified TX bytes. Independent old TX
+response alone blocks session open; transport reset retains
+both actual owners. Generic 8,133 FF bits, 2,007 bundled bits,
+21 controls, 18 reset-release names; existing memories unchanged.
+Candidate Tcl mock only. Physical HPS/ETH0/FPGA still open.

@@ -15921,3 +15921,44 @@ Die generische Synthese ergab 2.003 Flipflop-Bits ohne
 zusätzlichen RAM. Die gemeinsame Lebenszyklusprüfung
 aller drei Mailboxen sowie die reale FPGA- und
 ETH0-Abnahme bleiben noch offen.
+
+#### Drei unabhängige Strecken für dieselbe Netzwerkkarte
+
+Der optionale `atlas_ne2000_bulk_remote_frontend.sv`
+verbindet die drei Mailboxen mit einem einzigen NE2000-Kern
+und unveränderten Speichern. Host-Aufträge laufen parallel;
+der Kern entscheidet im lokalen Takt über deren Annahme.
+
+```mermaid
+flowchart TD
+ H["Host: drei Auftragstypen"] --> S["RX-Puffer"]
+ H --> R["RX-Start und Ende"]
+ H --> T["TX-Wort und Ende"]
+ S --> N["Ein NE2000-Kern"]
+ R --> N
+ T --> N
+ N --> P["Neue Sitzung: alle drei Strecken und Kern leer"]
+```
+
+Stopp und Entleerung sind nicht dasselbe wie ein Reset.
+Ein gestoppter Host kann noch eine gültige, bisher
+ungelesene TX-Abschlussantwort besitzen, obwohl die
+Netzwerkkarte ihren Sendeauftrag bereits erledigt hat.
+Selbst dann blockiert diese dritte Mailbox eine neue
+Sitzung. Erst das Entleeren aller drei Strecken und der
+tatsächlichen Besitzer sowie eine wirklich erneuerte
+Peer-Bestätigung erlauben einen neuen Besitzer.
+
+In sechs Taktverhältnissen bestanden 2.628.473
+Prüfungen und 42 vollständige SRAM-Vergleiche.
+TX und RX-Pufferaufträge waren gleichzeitig unterwegs;
+der tatsächliche RX-Schreiber verzögerte den
+Sendeabschluss, ohne ein falsches Ergebnis auszulösen.
+Die generische Synthese ergab 8.133 Flipflop-Bits bei
+unveränderten Speichern. Der Timing-Kandidat benennt
+21 erste Synchronisierungsstufen und sieben vollständige
+Datenbündel (insgesamt 2.007 Bits). Erst die echte
+Platzierung und Leitungsführung im FPGA kann die
+physischen Laufzeitbedingungen nachweisen.
+Noch nicht freigegeben sind die produktive
+Berechtigungsverwaltung, HPS-Ethernet und das Board.

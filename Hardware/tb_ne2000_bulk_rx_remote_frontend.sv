@@ -44,7 +44,7 @@ module tb_ne2000_bulk_rx_remote_frontend #(parameter H=5,D=7);
     wire c_req_ready,c_req_denied,c_rsp_valid,c_drained,cd_drained,c_quarantined,c_fault,cd_fault,control_stopped;
     wire [63:0] c_rsp_frame;wire [10:0] c_rsp_length;
     wire [1:0] c_rsp_status,c_rsp_transport;wire c_rsp_local_error;wire [3:0] c_rsp_code;
-    atlas_ne2000_bulk_rx_remote_frontend dut(.*);
+    atlas_ne2000_bulk_rx_remote_frontend dut(.external_tx_drained(1'b0),.*);
     always #D clk=~clk;
     always #H if(hen)h_clk=~h_clk;
     integer checks=0,i,j,cycles,frames=0,ram_scans=0;

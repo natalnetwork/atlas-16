@@ -1389,3 +1389,10 @@ frontend and prove all three transport stops/drains plus actual
 owners and genuinely fresh peer evidence before new session.
 Extend candidate endpoint inventory; production local authority,
 physical HPS MMIO/ETH0 and vendor fit still separate.
+
+M6n2d14f three-lane actual NIC digitally verified including
+candidate endpoint inventory. Next M6n2d15: construct trusted
+production local authority and typed host service adapter for the
+three lanes, separately verify coherent session/proof grants,
+reconciliation of actual accepted operations and bounded drain.
+No physical HPS MMIO/ETH0 enable without separate qualification.

@@ -1407,3 +1407,16 @@ later revoke. Echo fault sticky, malformed word not taken,
 source quarantine on loss; reset is transport only. Bound to
 unchanged actual duplex NIC in test; common remote lifecycle
 and physical addressing are not supplied by this module.
+
+M6n2d14f atlas_ne2000_bulk_remote_frontend binds existing
+dual-RX wrapper and actual TX CDC (same single actual NIC).
+Independent TX four-phase run/ack/idle stop proof plus destination
+drain gates session open through optional ENABLE_TX_DRAIN on the
+existing dual RX wrapper; default disabled retains prior behavior.
+No synthetic peer proof: optional TX gate is after real raw peer
+confirmation tracker. Independent RX-stage/launch and TX word
+requests/reader identities, one shared local authority in each
+domain. Common coordinated transport reset fences actual NIC
+instead of resetting it; real old RX writer and exact TX owner
+retained. Timing candidate separately preflights all 21 scalar
+controls and seven bundled vectors, 2,007 bits total.
