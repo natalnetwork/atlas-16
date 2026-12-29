@@ -5,6 +5,7 @@
 #include "atlas_ne2000_lane_service.h"
 #include "atlas_ne2000_frame_service.h"
 #include "atlas_ne2000_offline_loop.h"
+#include "atlas_ne2000_bus_guard.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
@@ -35,6 +36,47 @@ static unsigned is_admin=1,is_packet=0;
 static atlas_ne_bus ab={.context=&is_admin,.exchange=callback},pb={.context=&is_packet,.exchange=callback};
 static uint64_t epoch,last,session=UINT64_C(0x100000001);
 static atlas_ne_admin_view av;
+#ifdef ATLAS_TAGGED_INGRESS
+/* Test fixture provider: real RTL checks caller-supplied tags on every
+ * ordinary transfer, while this callback observes privileged fixture
+ * authority coherently. It is not a physical HPS provider. */
+static unsigned provider_transfers,provider_observations;
+static bool revoke_after_submit;
+static bool provider_observe(void*unused,atlas_ne_lease_observation*out){
+    (void)unused;provider_observations++;out->authorized=!!ctl(16,0,0);
+    uint32_t w[6];for(unsigned i=0;i<6;i++)w[i]=ctl(17,i,0);
+    out->id=(atlas_ne_lease_id){(uint64_t)w[1]<<32|w[0],(uint64_t)w[3]<<32|w[2],(uint64_t)w[5]<<32|w[4]};return true;
+}
+static atlas_ne_bus_result provider_transfer(void*unused,const atlas_ne_lease_id*expected,bool wr,uint8_t off,uint32_t data,uint32_t*out){
+    (void)unused;uint64_t ids[3]={expected->lifetime,expected->lease,expected->session};
+    for(unsigned i=0;i<3;i++){ctl(18,i*2,(uint32_t)ids[i]);ctl(18,i*2+1,(uint32_t)(ids[i]>>32));}
+    provider_transfers++;atlas_ne_bus_result r=exchange(wr,off,data,out);
+    if(revoke_after_submit&&wr&&off==0&&data==2){EQ(r,ATLAS_NE_BUS_OK);revoke_after_submit=false;ctl(6,0,0);}
+    return r;
+}
+static void prove_guarded_provider(void){
+    atlas_ne_bus_provider provider={.observe=provider_observe,.transfer=provider_transfer};
+    atlas_ne_lease_observation obs;EQ(provider_observe(NULL,&obs),true);EQ(obs.authorized,true);EQ(obs.id.session,session);
+    atlas_ne_bus_guard guard={0};EQ(atlas_ne_bus_guard_bind(&guard,&provider,obs.id),true);atlas_ne_bus b=atlas_ne_bus_guard_view(&guard);
+    EQ(atlas_ne_probe(&b,false),ATLAS_NE_OK);
+    atlas_ne_packet_runner r={0};atlas_ne_packet_request q={.session=session,.token=UINT64_C(0x17345678),.lane=7,.op=0,.index=0x9abc,.data=0xcafe};
+    EQ(atlas_ne_runner_begin(&r,obs.id.lease,session,&q,100),true);
+    for(unsigned n=0;;n++){atlas_ne_run_state st=atlas_ne_runner_step(&r,&b,obs.id.lease,session);if(st==ATLAS_NE_RUN_DONE)break;EQ(st==ATLAS_NE_RUN_WAIT||st==ATLAS_NE_RUN_ACK,true);assert(n<100);}
+    atlas_ne_packet_response rsp;EQ(atlas_ne_runner_result(&r,&rsp),true);EQ(rsp.accepted,false);
+    q.token++;revoke_after_submit=true;
+    EQ(atlas_ne_packet_submit(&b,&q),ATLAS_NE_UNCERTAIN);EQ(revoke_after_submit,false);EQ(guard.active,false);EQ(guard.reason,ATLAS_NE_GUARD_AUTHORITY);
+    unsigned prior=provider_transfers;atlas_ne_packet_view view={0};
+    EQ(atlas_ne_packet_capture(&b,&view),ATLAS_NE_REFUSED);EQ(provider_transfers,prior);
+    // New independently observed lease permits only explicit exact retained
+    // reconciliation, not resubmission or fabricated acknowledgment.
+    atlas_ne_lease_observation next;EQ(provider_observe(NULL,&next),true);EQ(next.authorized,true);EQ(next.id.lifetime,obs.id.lifetime);EQ(next.id.session,session);EQ(next.id.lease>obs.id.lease,true);
+    atlas_ne_bus_guard replacement={0};EQ(atlas_ne_bus_guard_bind(&replacement,&provider,next.id),true);atlas_ne_bus nb=atlas_ne_bus_guard_view(&replacement);
+    for(unsigned n=0;;n++){EQ(atlas_ne_packet_capture(&nb,&view),ATLAS_NE_OK);EQ(view.has_request,true);EQ(view.request.token,q.token);EQ(view.request.session,q.session);EQ(view.request.data,q.data);if(view.state==2)break;EQ(view.state,1);assert(n<100);}
+    EQ(view.response_valid,true);EQ(view.response.accepted,false);EQ(atlas_ne_packet_ack(&nb,&view),ATLAS_NE_OK);EQ(atlas_ne_probe(&nb,false),ATLAS_NE_OK);
+    EQ(ctl(12,0,0),2);EQ(ctl(12,1,0),2);EQ(ctl(12,9,0),1);
+    fprintf(stderr,"PASS actual tagged NIC C lease provider %u checks, %u transfers, %u observations, exact retired replacement; no replay\n",checks,provider_transfers,provider_observations);
+}
+#endif
 static void admin(unsigned op,uint64_t arg,unsigned result,bool uncertain){
     if(uncertain){lose=true;control_to_lose=4;}
     EQ(atlas_ne_admin_offer(&ab,epoch,arg,last,op),uncertain?ATLAS_NE_UNCERTAIN:ATLAS_NE_OK);
@@ -130,12 +172,21 @@ static uint32_t crc32(unsigned length){
     return ~c;
 }
 int main(int argc,char**argv){
-    bool stress=argc==2&&!strcmp(argv[1],"--stress");assert(argc==1||stress);
+    bool stress=argc==2&&!strcmp(argv[1],"--stress");
+#ifdef ATLAS_TAGGED_INGRESS
+    bool lease_provider=argc==2&&!strcmp(argv[1],"--lease-provider");assert(argc==1||stress||lease_provider);
+#else
+    assert(argc==1||stress);
+#endif
     EQ(atlas_ne_probe(&ab,true),ATLAS_NE_OK);
     admin(0,0,2,true);EQ(epoch,2);
     ctl(4,0,0);admin(5,session,0,false);admin(0,0,0,false);EQ(av.response.session,session);
     ctl(5,(uint32_t)(session>>32),(uint32_t)session);
     admin(6,0,0,false);ctl(7,100,0);EQ(atlas_ne_probe(&pb,false),ATLAS_NE_OK);
+#ifdef ATLAS_TAGGED_INGRESS
+    EQ(ctl(14,0,0),1);EQ(ctl(15,0,0),1);
+    if(lease_provider){prove_guarded_provider();return 0;}
+#endif
     // Actual malformed lane reply, with lost submit acknowledgment.
     atlas_ne_packet_view v=packet(7,UINT64_C(0xabcdef),0,0xcafe,0,true);
     EQ(v.response.accepted,false);EQ(v.response.result,0);
@@ -228,7 +279,11 @@ int main(int argc,char**argv){
     // service replacement. Only exact explicit ACK permits final drain.
     v=packet_hold(7,UINT64_C(0xabcdf0),0,0xbeef,0,false);
     EQ(v.response.accepted,false);EQ(ctl(12,9,0),0);
-    ctl(6,0,0);runner_generation++;admin(1,0,0,false);ctl(7,100,0);
+    ctl(6,0,0);runner_generation++;
+#ifdef ATLAS_TAGGED_INGRESS
+    EQ(ctl(14,0,0),1);EQ(ctl(15,0,0),1);
+#endif
+    admin(1,0,0,false);ctl(7,100,0);
     admin(0,0,0,false);EQ(av.response.status&0x0cu,0); // not stopped/drained
     EQ(atlas_ne_packet_capture(&pb,&v),ATLAS_NE_OK);EQ(v.state,2);
     EQ(atlas_ne_packet_ack(&pb,&v),ATLAS_NE_OK);ctl(7,100,0);

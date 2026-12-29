@@ -974,3 +974,10 @@ must independently fence external effect and report exact definitive
 outcome. Uncertain TX faults, no fabricated completion.
 M6n2d11a offline loopback consumes accepted queue ownership exactly
 once; TRANSFERRED means queue-to-RX only, not guest or wire delivery.
+
+M6n2d11b/c: consistency tags never confer authentication. Separate
+h_clk boot identity avoids raw admin-domain crossing. Observed
+revoke requires fresh grant; pre-word loss is known refusal, post-
+word loss uncertain even after provider OK, no stale read publication.
+Actual accepted envelope survives service replacement; explicit
+fresh owner may reconcile exact held state, never replay.

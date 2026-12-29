@@ -1309,3 +1309,10 @@ before consume, true RX terminal before result ACK; TX snapshot
 release before explicit local handoff and a single recorded outcome.
 M6n2d11a explicit one-slot offline loopback provides a deterministic
 local queue, no physical interface or authorization provider.
+
+M6n2d11b/c adds optional source-tagged ordinary ingress gate before
+relative packet adapter. Every request and separately response
+reader binds coherent h_clk lifetime/lease/session, one owner;
+observed revoke fences adapter and prevents same grant reopening.
+Default MMIO frontend unchanged. Portable C guard wraps trusted
+provider observation and per-word expected tag, no raw MMIO.

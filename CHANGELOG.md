@@ -1120,3 +1120,10 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - FCS-free ordered RX with true result ACK; TX immutable snapshot,
   explicit recorded definitive outcome and sticky uncertainty fault.
 - Single-slot offline TX-to-RX loopback; no physical access.
+
+### M6n2d11b/c — optional tagged packet ingress and C lease guard
+- Exact source request and separate response-reader tags; no same-
+  identity reactivation after observed revoke, no stale data leakage.
+- Per-word authority observation and explicit expected-tag provider;
+  pre-refusal vs post-uncertainty; actual retained replacement proof.
+- Default hardware profile unchanged; no physical address or access.

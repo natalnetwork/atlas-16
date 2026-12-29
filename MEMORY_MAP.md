@@ -808,3 +808,7 @@ It uses the already specified relative packet register aperture.
 M6n2d10b/c/d + M6n2d11a use existing relative packet/word view
 registers; fixed host-side 1514-byte service and 1514-byte diagnostic
 queue only. No new guest RAM, MMIO aperture or physical address.
+
+M6n2d11b/c introduces source-side sideband tags only, no new guest
+register/memory addresses or physical HPS MMIO aperture. Gate state
+is control/owner identity; no additional packet RAM.

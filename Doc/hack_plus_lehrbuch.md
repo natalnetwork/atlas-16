@@ -15248,3 +15248,75 @@ Ein abgelehnter RX-Deskriptor erfindet kein RX-Ergebnis. Eine abgelehnte
 TX-Abfrage hat keine Ansicht übernommen. Die Lane-, Frame- und
 Offline-Loop-C-Module verwenden feste Puffer und begrenzte Zustandsfolgen.
 Der Scheduler liefert die extern verwaltete Session.
+
+#### Ethernet: getaggter Zugang zum gewöhnlichen HPS-Paketdienst
+
+Ein HPS-Dienst kann während des Betriebs ersetzt oder zurückgesetzt
+werden. Deshalb genügt es nicht, eine relative Busadresse zu kennen.
+Das neue optionale Zugangsgatter prüft für **jede** gewöhnliche
+Paket-Anfrage sowie unabhängig für jeden Antwortleser drei volle
+64-Bit-Kennungen: Boot-Lebensdauer, Dienst-Lease und freigegebene
+NIC-Session. Diese Kennungen werden vom späteren vertrauenswürdigen
+HPS-Anbieter geliefert, nicht aus einem Ethernet-Paket. Er darf die
+Kennungen nicht unbefugten Schreibern überlassen. Die Vergleiche
+allein sind keine Authentifizierung.
+
+```mermaid
+flowchart TD
+  A["Vertraute h_clk-Identität: drei 64-Bit-Felder"] --> B["Stabil, freigegeben, nicht gesperrt?"]
+  C["Getaggte Anfrage"] --> D{"Alle Tags exakt?"}
+  B --> D
+  D -->|Ja, frei| E["Realer relativer Paketadapter"]
+  D -->|Nein| F["Keine Weitergabe"]
+  E --> G["Gehaltene Antwort mit Besitzer"]
+  H["Separat getaggter Leser"] --> I{"Besitzer und aktuelle Tags exakt?"}
+  G --> I
+  I -->|Ja| J["Antwort lesen und einmal quittieren"]
+  I -->|Nein| K["Antwort verborgen; nicht konsumieren"]
+```
+
+Das Gatter maskiert einen zurückgenommenen Zugang sofort. Beim nächsten
+Takt wird nur die lokale Busstufe verworfen, nicht ein womöglich schon
+angenommener NE2000-Auftrag. Ein beobachteter Widerruf erfordert bei
+unveränderter Boot-Lebensdauer einen streng größeren Lease und keine
+zurückgesetzte Session. Das Gatter ist optional; die bisherigen Profile
+bleiben unverändert. Die generic Synthese meldet für das Gatter 579
+Registerbits; im realen flach dargestellten NIC-Aufbau bleiben die vier
+Paket-SRAMs und alle bisherigen kleinen Registerarray-Speicher exakt
+erhalten. Diese Zahlen sind keine Cyclone-V-Fit- oder Timing-Freigabe.
+
+#### Ethernet: Kontrolle jedes einzelnen Buswortes auf C-Seite
+
+Die C-Routine `atlas_ne2000_bus_guard.c` kontrolliert die unabhängige
+Berechtigungsbeobachtung vor und nach jedem einzelnen relativen
+Wortzugriff. Der darunterliegende Anbieter muss beim tatsächlichen
+Handshake die erwarteten Tags binden. Vor dem Zugriff entdeckter
+Berechtigungsverlust bedeutet eine definitive lokale Ablehnung:
+es wurde kein Buswort angeboten. Wenn nach einem möglicherweise
+wirksamen Zugriff die Beobachtung wechselt, lautet das Ergebnis
+ungewiss; selbst ein zurückgegebener erfolgreicher Lesewert wird nicht
+freigegeben. Es folgt kein automatischer Wiederholungsversuch.
+
+```mermaid
+flowchart TD
+  A["Unabhängige Beobachtung vor Wort"] --> B{"Exakte aktive Identität?"}
+  B -->|Nein| C["REFUSED: kein Wort angeboten"]
+  B -->|Ja| D["Anbieter bindet Tags am Handshake"] --> E["Erneute Beobachtung"]
+  E -->|Identität erhalten| F["Tatsächliches Busergebnis"]
+  E -->|Verlust oder ungewiss| G["UNCERTAIN; Daten verborgen"]
+  G --> H["Kontext gesperrt; keine Wiederholung"]
+```
+
+Ein tatsächlich ausgeführter Test am getaggten Drei-Takt-NIC unterbricht
+nach einem angenommenen SUBMIT den simulierten Dienst-Lease. Die C-Routine
+liefert UNCERTAIN, und der alte Besitzer kann keine weiteren Wörter lesen.
+Erst der unabhängig beobachtete neue Lease liest die **wirklich** noch
+vorhandene Antwort mit vollständiger Kennung und quittiert exakt diese.
+Der Auftrag wird nicht erneut eingereicht. Der Test bestand 8.295
+Prüfungen mit 118 kontrollierten Transfers und 240 Beobachtungen. Die
+C-Prüfungen liefen auch auf emuliertem ARMv7; der tatsächliche HPS-
+Anbieter, elektrische ETH0-Verbindung und die physische Abnahme fehlen.
+
+Der getaggte Maximalrahmentest bestand 6.781.028 Prüfungen einschließlich
+der exakten 1514-Byte-RX/TX-Daten und Offline-Rückführung. Das unveränderte
+Standardprofil bestand danach 2.280.163 Prüfungen.

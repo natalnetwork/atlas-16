@@ -1054,3 +1054,8 @@ Real safe HPS ingress/boot-lifetime provider and external wire sink,
 physical CDC/STA, actual ETH0 mapping and throughput remain open.
 The per-byte protocol is a correctness baseline, not a line-rate
 qualification; an optimized block/FIFO path may be required.
+
+M6n2d11b/c independently checked optional tagged gate and C wrapper
+are not authentication or actual authority allocation. Real coherent
+h_clk authority/lifetime source, per-edge trusted provider, external
+wire sink, physical address/CDC/STA and ETH0 remain open.

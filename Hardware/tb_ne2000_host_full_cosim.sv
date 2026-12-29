@@ -31,19 +31,34 @@ logic [4:0] req_port=0;
 logic [15:0] req_wdata=0;
 wire req_ready,rsp_valid,rsp_error,irq;
 wire [15:0] rsp_rdata;
+`ifdef ATLAS_TAGGED_INGRESS
+logic [63:0] h_boot_lifetime=64'h1234567890abcdef,h_req_lifetime=0,h_req_lease=0,h_req_session=0;
+logic [63:0] h_rsp_lifetime=0,h_rsp_lease=0,h_rsp_session=0;
+wire h_req_denied;
+logic h_explicit_tags=0;
+logic [191:0] h_observe_identity=0;logic h_observe_authorized=0;
+atlas_ne2000_tagged_mmio_frontend #(.SOURCE_IDLE_CYCLES(16384)) dut(.*);
+`define NIC_CORE dut.core
+task packet_tags;
+ h_req_lifetime=h_boot_lifetime;h_req_lease=h_lease_token;h_req_session=h_authorized_session;
+ h_rsp_lifetime=h_boot_lifetime;h_rsp_lease=h_lease_token;h_rsp_session=h_authorized_session;
+endtask
+`else
 atlas_ne2000_mmio_frontend #(.SOURCE_IDLE_CYCLES(16384)) dut(.*);
+`define NIC_CORE dut
+`endif
 integer atakes=0,areplies=0,htakes=0,hreplies=0,packets=0,acks=0,offers=0,retires=0;
 always @(posedge a_clk)if(!rst)begin
  if(a_bus_req_valid&&a_bus_req_ready)atakes<=atakes+1;
  if(a_bus_rsp_valid&&a_bus_rsp_ready)areplies<=areplies+1;
- if(dut.admin.offer_valid&&dut.admin.offer_ready)offers<=offers+1;
- if(dut.admin.retire_valid&&dut.admin.retire_ready)retires<=retires+1;
+ if(`NIC_CORE.admin.offer_valid&&`NIC_CORE.admin.offer_ready)offers<=offers+1;
+ if(`NIC_CORE.admin.retire_valid&&`NIC_CORE.admin.retire_ready)retires<=retires+1;
 end
 always @(posedge h_clk)if(!rst)begin
  if(h_bus_req_valid&&h_bus_req_ready)htakes<=htakes+1;
  if(h_bus_rsp_valid&&h_bus_rsp_ready)hreplies<=hreplies+1;
- if(dut.h_req_valid&&dut.h_req_ready)packets<=packets+1;
- if(dut.h_rsp_valid&&dut.h_rsp_ready)acks<=acks+1;
+ if(`NIC_CORE.h_req_valid&&`NIC_CORE.h_req_ready)packets<=packets+1;
+ if(`NIC_CORE.h_rsp_valid&&`NIC_CORE.h_rsp_ready)acks<=acks+1;
 end
 task tick;@(posedge clk);#1;endtask
 task htick;@(posedge h_clk);#1;endtask
@@ -60,13 +75,27 @@ task bus_access(input bit admin,wr,input[5:0] off,input[31:0] x,output reg err,o
    @(negedge a_clk);a_bus_rsp_ready=0;
  end else begin
    @(negedge h_clk);h_bus_req_valid=0;h_bus_rsp_ready=0;htick();
-   @(negedge h_clk);h_bus_req_valid=1;h_bus_req_write=wr;h_bus_req_offset=off;h_bus_req_wdata=x;#1;
+   @(negedge h_clk);
+`ifdef ATLAS_TAGGED_INGRESS
+   if(!h_explicit_tags)packet_tags();
+   h_explicit_tags=0;
+`endif
+   h_bus_req_valid=1;h_bus_req_write=wr;h_bus_req_offset=off;h_bus_req_wdata=x;#1;
+`ifdef ATLAS_TAGGED_INGRESS
+   if(h_req_denied)begin
+     if(h_bus_req_ready||dut.p_req_valid)$fatal(1,"denied packet forwarded");
+     err=1;got=0;@(negedge h_clk);h_bus_req_valid=0;htick();
+   end else begin
+`endif
    if(!h_bus_req_ready)$fatal(1,"packet access without ready");htick();
    if(!h_bus_rsp_valid)$fatal(1,"packet response missing");
    err=h_bus_rsp_error;got=h_bus_rsp_rdata;
    @(negedge h_clk);h_bus_req_valid=0;h_bus_rsp_ready=1;htick();
    if(h_bus_rsp_valid)$fatal(1,"packet response not consumed");
    @(negedge h_clk);h_bus_rsp_ready=0;
+`ifdef ATLAS_TAGGED_INGRESS
+   end
+`endif
  end
 endtask
 task guest(input bit wr,word_mode,input[4:0] port,input[15:0] data,output reg[15:0] got);
@@ -101,7 +130,7 @@ task fixture(input[31:0] op,input[31:0] a,d,output reg[31:0] val);
     @(negedge clk);peer_reset_confirmed=1;repeat(3)tick();
   end
   5:begin // fixture only, trusted session after actual admin OPEN
-    if(!dut.admin.retained.nic.core.active||dut.admin.retained.nic.core.active_session!={a,d})
+    if(!`NIC_CORE.admin.retained.nic.core.active||`NIC_CORE.admin.retained.nic.core.active_session!={a,d})
         $fatal(1,"fixture session not actually installed");
     @(negedge h_clk);h_authorized_session={a,d};h_lease_token++;h_service_authorized=1;h_ingress_fence=0;repeat(3)htick();
   end
@@ -131,6 +160,41 @@ task fixture(input[31:0] op,input[31:0] a,d,output reg[31:0] val);
     @(negedge a_clk);a_lease_lifetime=trusted_lifetime;a_lease_generation=trusted_generation;a_ingress_fence=0;repeat(3)atick();
     @(negedge h_clk);h_lease_token++;h_service_authorized=1;h_ingress_fence=0;repeat(6)htick();
   end
+`ifdef ATLAS_TAGGED_INGRESS
+  14:begin // independently supplied stale requester tag: no downstream access
+    @(negedge h_clk);packet_tags();h_req_lease^=64'h100000000;
+    h_bus_req_valid=1;h_bus_req_write=1;h_bus_req_offset=0;h_bus_req_wdata=7;h_bus_rsp_ready=0;#1;
+    if(h_bus_req_ready||!h_req_denied||dut.p_req_valid)$fatal(1,"stale requester admitted");
+    repeat(2)htick();if(h_bus_rsp_valid||dut.p_rsp_valid)$fatal(1,"stale request reached packet adapter");
+    @(negedge h_clk);h_bus_req_valid=0;packet_tags();htick();val=1;
+  end
+  15:begin // exact probe held against a wrong response-reader tag
+    @(negedge h_clk);packet_tags();h_bus_req_valid=1;h_bus_req_write=0;h_bus_req_offset=0;h_bus_rsp_ready=0;#1;
+    if(!h_bus_req_ready)$fatal(1,"tagged correctly authorized probe not ready");htick();
+    @(negedge h_clk);h_bus_req_valid=0;h_rsp_lease^=64'h100000000;h_bus_rsp_ready=1;#1;
+    if(h_bus_rsp_valid||h_bus_rsp_rdata!=0||dut.p_rsp_ready||!dut.p_rsp_valid)$fatal(1,"wrong response reader saw/consumed result");
+    htick();@(negedge h_clk);packet_tags();#1;
+    if(!h_bus_rsp_valid||h_bus_rsp_error||h_bus_rsp_rdata!=32'h4e4f3031)$fatal(1,"exact response reader lost probe");
+    htick();@(negedge h_clk);h_bus_rsp_ready=0;val=1;
+  end
+  16:begin // independently captured fixture authority, not a bus register
+    h_observe_identity={h_authorized_session,h_lease_token,h_boot_lifetime};
+    h_observe_authorized=!dut.h_protected_fence;val={31'b0,h_observe_authorized};
+  end
+  17:begin if(a>5)$fatal(1,"bad authority word");val=h_observe_identity[a*32+:32];end
+  18:begin // external provider explicitly binds expected tags, never copies live grant
+    case(a)
+      0:begin h_req_lifetime[31:0]=d;h_rsp_lifetime[31:0]=d;end
+      1:begin h_req_lifetime[63:32]=d;h_rsp_lifetime[63:32]=d;end
+      2:begin h_req_lease[31:0]=d;h_rsp_lease[31:0]=d;end
+      3:begin h_req_lease[63:32]=d;h_rsp_lease[63:32]=d;end
+      4:begin h_req_session[31:0]=d;h_rsp_session[31:0]=d;end
+      5:begin h_req_session[63:32]=d;h_rsp_session[63:32]=d;end
+      default:$fatal(1,"bad request tag word");
+    endcase
+    h_explicit_tags=1;
+  end
+`endif
   default:$fatal(1,"unknown fixture command");
  endcase
 endtask
@@ -153,4 +217,5 @@ initial begin
  $finish;
 end
 initial begin if($test$plusargs("stress"))#500000000;else #150000000;$fatal(1,"watchdog");end
+`undef NIC_CORE
 endmodule

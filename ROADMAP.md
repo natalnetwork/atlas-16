@@ -1299,3 +1299,8 @@ loopback pass exact unit and actual three-clock NIC integration. Next
 independently verified trusted HPS owner/lifetime provider, physical
 address/clock/CDC/STA and optimized bulk transport before actual ETH0.
 Do not confuse local PTX or loopback with physical wire delivery.
+
+M6n2d11b/c logical tagged ordinary bus and portable per-word provider
+contract pass actual adapter/NIC tests. Next trusted real HPS identity
+provisioning with per-edge fence and reviewed platform binding;
+physical CDC/STA, optimized frame transport and ETH0 remain open.

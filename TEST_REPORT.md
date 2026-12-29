@@ -5179,3 +5179,34 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
 - Technical PDF 325 pages / 138 diagrams; first 320 prior page
   texts exactly identical, updated pages 321–325 visually checked.
   Personal preface approval remains separate; no physical access.
+
+### M6n2d11b/c — opt-in tagged ordinary ingress and C provider guard
+- RED missing gate/module/guard; GREEN actual packet adapter 218
+  checks, 37 forwarded requests/36 consumed bus replies (one
+  fenced), one packet/ACK. Ten distinct gate mutants rejected.
+- Yosys 0.52 generic gate: 579 register bits, 94 cells, no RAM;
+  flattened real full NIC baseline 9186 FF bits/3514 cells, tagged
+  9637/3601; identical seven generic memories (four packet SRAMs,
+  three small register arrays). No latch, SCC or undriven nets.
+  No FPGA fit or physical CDC evidence.
+- C bus guard 195 exact authority/provider checks, eight mutants
+  rejected, ASan/UBSan pass (leak detection disabled due sandbox),
+  GCC static analyzer clean. Expanded ARMv7/Cortex-A9 hard-float
+  seven-fixture static QEMU suite matches native counts, guard 195.
+- Actual tagged C provider/three-clock NIC PASS 8,295 checks,
+  118 exact transfers and 240 coherent fixture observations:
+  actual accept then lease replacement; old guard returns UNCERTAIN
+  and refuses further access; new exact grant captures and retires
+  retained reply, two real packets/two ACKs, no replay. Authority
+  supplier is controlled fixture only; no physical HPS provider.
+- Tagged default full frame path PASS 2,280,179 checks, 800,824
+  reads, 307,886 writes, 12 admin, 2 RX/FCS frames, 180 TX bytes,
+  exact offline loopback. Explicit stale-request and wrong-reader
+  probes before and after replacement. Final tagged stress PASS 6,781,028 checks,
+  2,378,712 reads, 914,766 writes, 12 admin, three RX/FCS frames,
+  1,694 TX snapshot bytes, 101,264 RX steps/four frames including
+  max filtered, 81,620 TX steps/four definitive decisions. Maximum
+  real RX ring/FCS, maximum immutable TX snapshot, and exact
+  offline loopback. Unchanged default PASS 2,280,163 checks with
+  identical read/write/frame counters to earlier baseline. No
+  HPS/ETH0 or physical programming access.

@@ -2838,3 +2838,15 @@ relative reads, 914,766 writes, 12 admin, three RX/FCS frames and
 steps/4 recorded decisions. Maximum accepted RX and maximum TX
 snapshot, offline loopback all exact. ARMv7 Cortex-A9 QEMU
 fixtures repeat identical assertion counts. No physical HPS or Ethernet access.
+
+M6n2d11b/c: opt-in tagged ordinary packet ingress;
+exact lifetime, lease, session on request and response reader,
+revoked grant cannot reactivate without newer lease. 218 actual
+adapter tests, 10 hardware mutations rejected; generic flattened
+NIC SRAM shape identical. Portable per-word C authority guard
+195 checks, 8 mutants, ARMv7/QEMU and actual controlled tagged
+provider PASS 8,295 checks, 118 transfers/240 observations, old
+owner refused and exact retained replacement ACK, no replay.
+Final tagged max-frame stress PASS 6,781,028 checks (2,378,712
+reads, 914,766 writes, 12 admin, three RX/FCS frames, 1,694 TX
+bytes), unchanged default PASS 2,280,163. No physical access.
