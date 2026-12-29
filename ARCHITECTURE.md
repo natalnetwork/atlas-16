@@ -1295,3 +1295,9 @@ SDK0.31 APP includes signed MOD via the shared divider; only
 programs containing MOD receive an extra output branch. High
 bit of return token selects remainder, saved dividend sign
 applied after 16 rounds. No new native services/opcodes.
+
+M6n2d10a adds an independent host packet operation runner over
+existing C driver. BEGIN capture+single submit, WAIT exact live
+reply, ACK once, ACK_CHECK retired exact history under continuous
+exclusive ingress, DONE or sticky FAULT. Bounded steps; no new
+MMIO addresses, hardware, socket or authorization provider.

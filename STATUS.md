@@ -2813,3 +2813,11 @@ Actual Chromium source/ATX and exact TEXT/GUI frame passed.
 Full native system RTL PASS 59,945,407 checks, 16,063,304
 CPU retires, 1,898 bank switches, 599 IRQs and 31 sectors.
 No new physical access or programmed board.
+
+M6n2d10a: portable bounded C packet runner using existing
+relative driver, continuous exclusive lease supplied independently.
+1,676 exact fixture checks; 8,770 prior driver checks. Actual
+three-clock NIC/host co-simulation PASS 203,779 checks,
+69,340 reads, 26,546 writes, 12 admin, RX/FCS and 60 TX bytes.
+5,253 runner steps, one uncertain submit and ACK observed/retired
+without replay. No frame backend, physical MMIO or ETH0 access.

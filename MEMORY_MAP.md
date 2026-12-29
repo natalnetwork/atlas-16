@@ -801,3 +801,6 @@ locals and compiler-declared bounded string buffers only.
 SDK0.31 APP MOD uses reserved local 63 for original dividend sign
 and local 62 high return-token bit when MOD is compiled. Existing
 serial scratch ownership and app-local bounds remain unchanged.
+
+M6n2d10a host-side runner introduces no guest RAM or MMIO changes.
+It uses the already specified relative packet register aperture.

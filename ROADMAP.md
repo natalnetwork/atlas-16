@@ -1288,3 +1288,8 @@ physical combined FPGA/DDR/HDMI acceptance remains open.
 SDK0.31: APP MOD parity with native batch BASIC, a cyclic counter
 example and consolidated user test list. Next: larger practical
 OS/application capabilities or M10 integration, no physical access.
+
+M6n2d10a bounded portable C packet runner passes exact fixture
+and actual three-clock NIC co-simulation. Next: composable bounded
+RX/TX frame service over this runner and offline backend, then
+independently proven trusted HPS provider and physical ETH0 gate.

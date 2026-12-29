@@ -17,7 +17,7 @@ def main():
         host=work/"host";image=work/"rtl.vvp";tb="tb_ne2000_host_full_cosim"
         subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-Werror","-I",str(ROOT/"Software/tools"),
                         str(ROOT/"Tools/test_atlas_ne2000_host_full_cosim.c"),
-                        str(ROOT/"Software/tools/atlas_ne2000_host_driver.c"),"-o",str(host)],check=True)
+                        str(ROOT/"Software/tools/atlas_ne2000_host_driver.c"),str(ROOT/"Software/tools/atlas_ne2000_packet_runner.c"),"-o",str(host)],check=True)
         subprocess.run([*cc,"-g2012","-s",tb,"-o",str(image),
                         *(str(HW/(n+".sv")) for n in (TOP,*FILES,tb))],check=True)
         rtl=subprocess.Popen([*vm,str(image)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)

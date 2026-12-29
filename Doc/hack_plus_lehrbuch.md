@@ -15109,3 +15109,38 @@ weiterhin byteidentischen Code ohne die zusätzliche Auswahl.
 Nachweis: 540 ältere Compilerfälle byteidentisch, 97 neue gültige
 Quellen, 198 native Ereignisse und 59.945.407 Prüfungen im
 logischen Gesamtsystem-RTL. Die reale Hardware-Abnahme bleibt separat.
+
+#### Ethernet: ein begrenzter hostseitiger Paket-Auftrag
+
+Der NE2000-Entwurf benötigt auf der HPS-Seite eine kontrollierte
+Folge aus Auftrag, Abfrage und Quittierung. Die neue portable
+C-Routine (`atlas_ne2000_packet_runner.c`) führt pro Zeitschritt
+höchstens 22 relative Buszugriffe aus. Ein Auftragsbudget begrenzt
+die Anzahl der Schritte; die eigentliche zeitliche Absicherung
+und die exklusive Berechtigung bleiben Aufgabe des späteren
+HPS-Dienstes. Die Generation und die Session werden nicht aus
+einem Ethernet-Paket abgeleitet.
+
+```mermaid
+flowchart TD
+  A["BEGIN: leer; einmal SUBMIT"] --> B["WAIT: exakter Auftrag"]
+  B --> C["ACK: exakte Antwort; einmal"]
+  C -->|Sicher| D[DONE]
+  C -->|Ungewiss| E["ACK_CHECK: exakte IDLE-Historie"]
+  E -->|Kontinuierliche Hoheit und Historie| D
+  E -->|Sonst| F["FAULT: kein Retry"]
+  B -->|Verlust oder falsche Antwort| F
+```
+
+Das Entfallen einer Busantwort ist nicht gleichbedeutend mit dem
+Entfallen des zugrunde liegenden Auftrags. Nach einem ungewissen
+SUBMIT kann nur ein noch lebender, exakt passender Auftrag die
+Fortsetzung rechtfertigen. Nach einer ungewissen Quittierung darf
+nur dieselbe zurückbehaltene Historie im Zustand IDLE unter
+ununterbrochener, exklusiver Hoheit die lokale Beendigung belegen.
+Dies beweist **keine** Zustellung eines Netzwerkpakets an einen
+externen Rechner. In 203.779 Prüfungen am tatsächlichen logischen
+Drei-Takt-NE2000-System wurden RX/FCS und ein unveränderlicher
+TX-Snapshot geprüft; der C-Zustandsautomat absolvierte 5.253
+Schritte ohne Wiederholung der beiden ungewissen Auftragskanten.
+Die physische ETH0-Anbindung bleibt offen.

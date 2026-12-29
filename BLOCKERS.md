@@ -1043,3 +1043,7 @@ Native APP source compilation and physical release are separate.
 
 SDK0.31 adds no real-time clock API, native APP compiler or
 physical hardware-fit evidence. CYCLE is a manual cyclic counter.
+
+M6n2d10a runner does not issue trusted lease generations, enforce
+physical ingress, establish external Ethernet delivery, or recover
+LOST. HPS frame backend, authorization and actual ETH0 remain open.

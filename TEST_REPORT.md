@@ -5105,3 +5105,21 @@ confirms LOOPDEMO/NUMDEMO/JACK, MODE GRAPHICS/TEXT and immutable disk.
   diagrams; first 318 prior page texts identical and updated pages
   visually inspected. New concise test checklist and release-gate
   overview included in archive. No physical board access.
+
+### M6n2d10a — bounded portable packet runner
+- RED link missing runner implementation; GREEN 1,676 exact
+  C bus/state assertions. ASan/UBSan passes with leak detection
+  disabled (LeakSanitizer ptrace limitation; no dynamic allocation).
+  Existing driver 8,770 checks PASS.
+- Actual Icarus three-clock NIC full C co-simulation PASS:
+  203,779 assertions, 69,340 relative reads, 26,546 writes,
+  12 admin, one RX/FCS, 60 actual immutable TX snapshot bytes;
+  5,253 runner steps and one uncertain final submit/ACK each.
+  Existing explicit STOP-held-result, LOST, newer-session gates
+  continue to pass. Icarus emits existing constant-select diagnostics.
+  No physical network or HPS access; trusted lease is fixture-only.
+- Final actual three-clock rerun after explicit fixture ownership
+  generation transitions passed identical counts. Technical PDF
+  321 pages/134 diagrams, first 319 prior page texts identical;
+  changed pages 320/321 visually checked. SDK0.31 emulator archive
+  remains unchanged; no new user programming file.

@@ -1,12 +1,16 @@
 // Production host driver across both actual NIC adapters, three clocks,
 // RX/TX and guest ports; no live I/O, fixture-only authority/proof.
 #include "atlas_ne2000_host_driver.h"
+#include "atlas_ne2000_packet_runner.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
 #define EQ(a,b) do { assert((a)==(b)); checks++; } while(0)
 static unsigned checks, reads, writes, frames, txbytes, commands;
 static bool lose;
+static unsigned runner_steps,runner_submit_uncertain,runner_ack_uncertain;
+/* Test-only owner identity; external supervisor must establish real lifetime. */
+static uint64_t runner_generation=UINT64_C(0x100000005);
 static unsigned control_to_lose;
 static atlas_ne_bus_result exchange(unsigned op,unsigned reg,uint32_t value,uint32_t *data){
     unsigned err;printf("%x %x %x\n",op,reg,value);fflush(stdout);
@@ -54,9 +58,25 @@ static atlas_ne_packet_view packet_hold(unsigned lane,uint64_t token,unsigned op
     }
     EQ(v.response_valid,true);return v;
 }
+static atlas_ne_packet_view packet_ex(unsigned lane,uint64_t token,unsigned op,unsigned idx,uint32_t data,
+                                        bool uncertain_submit,bool uncertain_ack){
+    atlas_ne_packet_request q={.data=data,.index=(uint16_t)idx,.op=(uint8_t)op,.token=token,.session=session,.lane=(uint8_t)lane};
+    atlas_ne_packet_runner r={0};const uint64_t generation=runner_generation;
+    EQ(atlas_ne_runner_begin(&r,generation,session,&q,100),true);
+    if(uncertain_submit){lose=true;control_to_lose=2;}
+    for(unsigned n=0;;n++){
+        if(uncertain_ack&&r.state==ATLAS_NE_RUN_ACK){lose=true;control_to_lose=5;}
+        atlas_ne_run_state state=atlas_ne_runner_step(&r,&pb,generation,session);runner_steps++;
+        if(uncertain_submit&&state==ATLAS_NE_RUN_WAIT){EQ(lose,false);uncertain_submit=false;runner_submit_uncertain++;}
+        if(state==ATLAS_NE_RUN_ACK_CHECK){EQ(lose,false);EQ(uncertain_ack,true);uncertain_ack=false;runner_ack_uncertain++;}
+        if(state==ATLAS_NE_RUN_DONE)break;
+        EQ(state==ATLAS_NE_RUN_WAIT||state==ATLAS_NE_RUN_ACK||state==ATLAS_NE_RUN_ACK_CHECK,true);assert(n<100);
+    }
+    atlas_ne_packet_response rsp;EQ(atlas_ne_runner_result(&r,&rsp),true);EQ(rsp.data,r.reply.response.data);
+    return r.reply;
+}
 static atlas_ne_packet_view packet(unsigned lane,uint64_t token,unsigned op,unsigned idx,uint32_t data,bool uncertain){
-    atlas_ne_packet_view v=packet_hold(lane,token,op,idx,data,uncertain);
-    EQ(atlas_ne_packet_ack(&pb,&v),ATLAS_NE_OK);return v;
+    return packet_ex(lane,token,op,idx,data,uncertain,false);
 }
 static void expected(unsigned lane,uint64_t tok,unsigned op,unsigned idx,uint32_t data,bool accepted,uint32_t reply,unsigned result){
     atlas_ne_packet_view v=packet(lane,tok,op,idx,data,false);
@@ -108,6 +128,9 @@ int main(void){
     // Actual malformed lane reply, with lost submit acknowledgment.
     atlas_ne_packet_view v=packet(7,UINT64_C(0xabcdef),0,0xcafe,0,true);
     EQ(v.response.accepted,false);EQ(v.response.result,0);
+    v=packet_ex(7,UINT64_C(0xabcdee),0,0xcafd,0,false,true);
+    EQ(v.response.accepted,false);EQ(v.response.result,0);
+    EQ(runner_submit_uncertain,1);EQ(runner_ack_uncertain,1);
     uint64_t seq=UINT64_C(0x1234567800000001);
     rx(0,seq,60,0,0,false,1);
     for(unsigned i=0;i<60;i++)rx(1,seq,60,i,payload(i),i==59,1);
@@ -134,7 +157,7 @@ int main(void){
     // service replacement. Only exact explicit ACK permits final drain.
     v=packet_hold(7,UINT64_C(0xabcdf0),0,0xbeef,0,false);
     EQ(v.response.accepted,false);EQ(ctl(12,9,0),0);
-    ctl(6,0,0);admin(1,0,0,false);ctl(7,100,0);
+    ctl(6,0,0);runner_generation++;admin(1,0,0,false);ctl(7,100,0);
     admin(0,0,0,false);EQ(av.response.status&0x0cu,0); // not stopped/drained
     EQ(atlas_ne_packet_capture(&pb,&v),ATLAS_NE_OK);EQ(v.state,2);
     EQ(atlas_ne_packet_ack(&pb,&v),ATLAS_NE_OK);ctl(7,100,0);
@@ -144,7 +167,7 @@ int main(void){
     // not treated as ACKed. Same trusted session cannot recover it.
     admin(6,0,0,false);ctl(7,100,0);
     v=packet_hold(7,UINT64_C(0xabcdf1),0,0xface,0,false);EQ(v.response.accepted,false);
-    ctl(13,0,0);EQ(atlas_ne_packet_capture(&pb,&v),ATLAS_NE_OK);EQ(v.state,4);
+    ctl(13,0,0);runner_generation++;EQ(atlas_ne_packet_capture(&pb,&v),ATLAS_NE_OK);EQ(v.state,4);
     EQ(atlas_ne_packet_ack(&pb,&v),ATLAS_NE_INVALID);
     EQ(atlas_ne_packet_recover_local(&pb),ATLAS_NE_REFUSED);
     uint64_t prior_epoch=epoch;admin(0,0,2,false);EQ(epoch,prior_epoch+1);
@@ -158,5 +181,6 @@ int main(void){
     EQ(ctl(12,0,0),ctl(12,1,0)+1);EQ(ctl(12,2,0),commands);EQ(ctl(12,3,0),commands);
     EQ(ctl(12,4,0),ctl(12,5,0));EQ(ctl(12,6,0),ctl(12,7,0));
     fprintf(stderr,"PASS actual three-clock NIC C host: %u checks, %u reads %u writes, %u admin, %u RX/FCS frames, %u snapshot TX bytes\n",checks,reads,writes,commands,frames,txbytes);
+    fprintf(stderr,"PASS production bounded runner %u steps, %u uncertain submit and %u uncertain ACK reconciled under continuous lease\n",runner_steps,runner_submit_uncertain,runner_ack_uncertain);
     return 0;
 }

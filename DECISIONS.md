@@ -959,3 +959,8 @@ are retained. Alias-safe copying avoids additional heap/RAM.
 SDK0.31 APP MOD is signed truncated remainder, not always-positive
 modulus. It is contextual to preserve legacy identifiers named MOD.
 The quotient-only emitted routine is unchanged.
+
+M6n2d10a: an uncertain submit is never replayed, and retired idle
+history alone cannot prove a new submission. Uncertain ACK is
+not repeated; only exact retired history under the same continuous
+exclusive lease is local retirement evidence, not Ethernet success.

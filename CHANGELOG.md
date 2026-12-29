@@ -1109,3 +1109,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - CYCLE.BAS/ATX native dual-mode manual counter with wrap.
 - Runtime 0.37, APPS31.IMG, ROM unchanged.
 - Concise consolidated emulator check list; previous detailed tests retained.
+
+### M6n2d10a — bounded portable host packet runner
+- Single submit, exact reply, single ACK with conditional exact
+  retired-history reconciliation; finite budget and sticky fault.
+- Actual three-clock NIC/production C co-simulation passed.
