@@ -1261,3 +1261,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   MORE retaining the original match set, invalid/no-match feedback.
 - Immutable cache and original SDK32 disk; exact base ROM reproduction,
   bounded scan one entry per cooperative iteration, no host filter.
+
+### M11b — Atlas C 0.4
+- Added modular 16-bit multiplication, left and signed/unsigned right shifts and compound assignments with explicitly defined large counts.
+- No new native opcode, ROM change or OS ABI; 4 private scratch words, exact previous 80 programs byte-identical.
+- C04 offline kit: four examples, original SDK32 runtime and 84 disk entries unchanged. Tested CMATH and fresh compiler output; 87 real CPU RTL cases, 3,240,781 retired instructions. C book 12 pages and 4 diagrams.

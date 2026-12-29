@@ -1448,3 +1448,9 @@ current opt-in banked emulator profile; legacy profile unchanged.
 Preserve this when advancing M10/1.0; physical timing and board
 acceptance still open. Include practical mask examples in next
 independent BASIC textbook revision.
+
+M11b complete: multiplication and shifts (Atlas C 0.4).
+Next C increment: bounded signed/unsigned division and remainder;
+specify divide-by-zero behavior before assigning any new ABI or
+run-time fault. Then arrays/functions and AtlasGEM/AtlasDOS API.
+Current AtlasGEM/AtlasDOS architecture is planned, not a released ABI.

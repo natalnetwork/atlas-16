@@ -13,7 +13,13 @@ PREFIX="Atlas-C-0.3/"
 EXPECTED={"CHELLO":(0,b"Hello Atlas16!\n"),"CSUM":(42,b"Summe ohne 3:\n12\n"),
           "CBITS":(1,b"Bit 2 gesetzt, Bit 1 frei.\n1\n")}
 def sha(raw):return hashlib.sha256(raw).hexdigest()
-def package(sdk,output):
+def kit_profile(m11b=False):
+    if m11b:
+        return "Atlas-C-0.4/","C04.IMG",EXPECTED|{"CMATH":(165,b"Offset: 165\nMaske: 128\nSigned: -2048\n")}
+    return PREFIX,"C03.IMG",EXPECTED
+def package(sdk,output,*,m11b=False):
+    if not m11b:raise ValueError('C03 packaging needs the historical M11a checkout; use --m11b for the current compiler')
+    package_prefix,disk_name,expected=kit_profile(m11b)
     assert sha(sdk.read_bytes())==SDK_SHA
     with zipfile.ZipFile(sdk) as z:
         prefix="Atlas-Native-App-SDK-0.32/"
@@ -25,15 +31,15 @@ def package(sdk,output):
     prior=members["APPS32.IMG"];assert sha(prior)==DISK_SHA
     old={e.name:e.data for e in parse_image(prior).entries}
     updates={}
-    for name,(value,out) in EXPECTED.items():
+    for name,(value,out) in expected.items():
         source=(ROOT/'Software/sdk'/(name+".c")).read_bytes()
         raw=compile_source(source.decode());r=run(raw,api=True)
         assert (r.value,r.output)==(value,out)
         updates[name+".C"]=source;updates[name+".ATX"]=raw
     disk=update_copy(prior,updates)
     assert {e.name:e.data for e in parse_image(disk).entries}==old|updates
-    files={RUNTIME_NAME:members[RUNTIME_NAME],"C03.IMG":disk}
-    for name in EXPECTED:
+    files={RUNTIME_NAME:members[RUNTIME_NAME],disk_name:disk}
+    for name in expected:
         files["examples/"+name+".c"]=updates[name+".C"]
         files["examples/"+name+".ATX"]=updates[name+".ATX"]
     for name in ("atlas_c.py","atlas_os_api.py","atlasos.h","atlasos_graphics_draft.h","requirements-c.txt"):
@@ -70,13 +76,16 @@ Vorwissen. atlas_c_03.md: implementierter Sprachumfang.
 Noch keine vollständige ANSI-C-Implementierung, keine GUI-Apps,
 kein direkter Hardwarezugriff. Atlas BASIC und Systembuch separat.
 """.encode()
+    if m11b:
+        files["Handbuch/atlas_c_04.md"]=(ROOT/"Spec/atlas_c_04.md").read_bytes()
+        files["START-HIER.txt"]=files["START-HIER.txt"].decode().replace("ATLAS C 0.3 — M11a","ATLAS C 0.4 — M11b").replace("C03.IMG","C04.IMG").replace("   Alle Quelldateien","   RUN CMATH.ATX  -> Offset: 165 / Maske: 128 / Signed: -2048. Ergebnis 165.\n   Alle Quelldateien").replace("atlas_c_03.md: implementierter Sprachumfang.","atlas_c_03.md und atlas_c_04.md: implementierter Sprachumfang.").encode()
     files["SHA256SUMS.txt"]="".join(f"{sha(v)}  {k}\n" for k,v in sorted(files.items())).encode()
     with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for name,val in sorted(files.items()):
-            info=zipfile.ZipInfo(PREFIX+name);info.compress_type=zipfile.ZIP_DEFLATED;z.writestr(info,val)
+            info=zipfile.ZipInfo(package_prefix+name);info.compress_type=zipfile.ZIP_DEFLATED;z.writestr(info,val)
     with zipfile.ZipFile(output) as z:
         assert not z.testzip()
-        assert all(z.read(PREFIX+n)==b for n,b in files.items())
-    print("PASS C03 kit",len(files),"members; original SDK32 runtime byte-identical;",len(old),"original disk entries byte-identical, six C entries added; SHA256",sha(output.read_bytes()))
+        assert all(z.read(package_prefix+n)==b for n,b in files.items())
+    print("PASS C04 kit" if m11b else "PASS C03 kit",len(files),"members; original SDK32 runtime byte-identical;",len(old),"original disk entries byte-identical,",len(updates),"C entries added; SHA256",sha(output.read_bytes()))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);a=p.parse_args();package(a.sdk,a.output)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--m11b",action="store_true");a=p.parse_args();package(a.sdk,a.output,m11b=a.m11b)

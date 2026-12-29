@@ -3053,3 +3053,11 @@ mask retained by MORE, explicit no-match and invalid mask
 messages. Exact SDK32 base ROM reproduced; banked linked
 common 23,621/24,576, page lengths unchanged, original APPS32
 disk unchanged. PC-emulator only, no physical board claim.
+
+M11b Atlas C 0.4 source, documentation and offline C04 kit verified.
+Modular product, bounded shifts, explicit signed/unsigned behavior
+and scratch disjoint from numeric print; previous 80 cases byte-identical.
+87 actual CPU RTL cases, 3,240,781 CPU retires, independent simulator
+and exact extracted SDK32 browser checks pass. No new ROM or hardware.
+Division/remainder, arrays/functions and shared AtlasOS library bindings
+remain separate steps; no claim of complete C89 or physical acceptance.

@@ -16,7 +16,7 @@ current SDK 0.32 runtime 0.38.
 | What to try | Current entry point | First action |
 |---|---|---|
 | BASIC and AtlasOS desktop (PC) | SDK 0.32, Runtime 0.38 | Extract the SDK archive, open `Atlas16-Desktop-Runtime-0.38.html`, click Start. APPS32.IMG and ATLAS.FNT load automatically; no manual MOUNT. |
-| Atlas C console programs (PC) | Atlas C 0.3 (M11a) kit, same Runtime 0.38 | Extract the kit, open Runtime 0.38, choose `C03.IMG`, click Start and enter `RUN CHELLO.ATX`. |
+| Atlas C console programs (PC) | Atlas C 0.4 (M11b) kit, same Runtime 0.38 | Extract the kit, open Runtime 0.38, choose `C04.IMG`, click Start and enter `RUN CHELLO.ATX`. |
 | FPGA 1.0 acceptance | Separate M10 Qsys source-review kit | Review/generate Platform Designer sources and then qualify synthesis, fitter and actual TimeQuest; physical combined board tests remain pending. No emulator ZIP can be flashed. |
 
 **First BASIC program:** at the console enter `NEW WELT.BAS`, type:
@@ -34,11 +34,11 @@ edited IMG is a separate exercise. See the
 [SDK 0.32 acceptance checklist](Doc/Atlas16-Emulator-Testcheckliste-SDK32.md).
 
 **First Atlas C program:** the precompiled CHELLO.ATX prints
-Hello Atlas16! and returns 0. The C 0.3 host crosscompiler produces
+Hello Atlas16! and returns 0. `RUN CMATH.ATX` exercises modular multiplication and bit shifts. The C 0.4 host crosscompiler produces
 ATX2 executable files using the existing console services SYS1–4, not
 a new ROM or a full ANSI C compiler. A custom program can be compiled
 on the PC and copied into a fresh AtlasFS image. Follow the
-[C textbook](Doc/AtlasC-Handbuch.pdf) and [language specification](Spec/atlas_c_03.md).
+[C textbook](Doc/AtlasC-Handbuch.pdf) and [language specification](Spec/atlas_c_04.md).
 
 **Hardware:** see the [separate release gates](Doc/Atlas16-Release-Gates-SDK32.md)
 before any board operation. Source-review kit generation is not a
@@ -49,7 +49,7 @@ acceptance.
 
 - [System textbook (illustrated PDF, German)](Doc/Atlas16-Lehrbuch.pdf)
 - [Atlas BASIC – beginner textbook, language and system reference (German PDF)](Doc/AtlasBASIC-Handbuch.pdf) · [tested example source files](Doc/basic_examples)
-- [Atlas C – independent beginner textbook (0.3, German PDF)](Doc/AtlasC-Handbuch.pdf) · [language specification](Spec/atlas_c_03.md)
+- [Atlas C – independent beginner textbook (0.3, German PDF)](Doc/AtlasC-Handbuch.pdf) · [language specification](Spec/atlas_c_04.md)
 - [Current engineering status](STATUS.md) · [Roadmap](ROADMAP.md) · [Test evidence](TEST_REPORT.md)
 - [Architecture](ARCHITECTURE.md) · [Memory and register map](MEMORY_MAP.md)
 - [AtlasOS ROM and commands](Software/os/README.md)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas C 0.3: bounded C syntax cross-compiler, not full ANSI C.
+"""Atlas C 0.4: bounded C syntax cross-compiler, not full ANSI C.
 
 Parse source as data with pycparser; no file preprocessor or host
 execution. Emit the common AtlasOS ATX2 instruction stream.
@@ -36,9 +36,10 @@ def compile_source(source,*,graphics=False):
     try:
         tree=CParser().parse('typedef unsigned int uint16_t; typedef int int16_t;\n'+'\n'.join(lines))
     except (ParseError,ValueError,RecursionError) as e:raise DialectError('invalid or unsupported C syntax') from e
-    work=[tree];count=0
+    work=[tree];count=0;arithmetic=False
     while work:
         n=work.pop();count+=1
+        if isinstance(n,(c_ast.BinaryOp,c_ast.Assignment)) and n.op in ('*','<<','>>','*=','<<=','>>='):arithmetic=True
         if count>4096:raise DialectError('source complexity limit')
         work.extend(child for _,child in n.children())
     if len(tree.ext)!=3 or not isinstance(tree.ext[2],c_ast.FuncDef):
@@ -71,6 +72,53 @@ def compile_source(source,*,graphics=False):
         if not headers:raise DialectError('include AtlasOS contract first')
         args=[] if n.args is None else n.args.exprs
         return n.name.name,args
+    # All arithmetic operands are fully evaluated on the VM stack before
+    # these private slots are used. Nested expressions can therefore reuse
+    # the same four words, disjoint from numeric print's slots 61..63.
+    def word_arithmetic(op,unsigned=False):
+        a,b,mask,result=57,58,59,60
+        def double(i):p.load(i);p.load(i);p.add();p.store(i)
+        def decrement(i):p.load(i);p.push(1);p.sub();p.store(i)
+        p.store(b);p.store(a)
+        if op=='*':
+            p.push(1);p.store(mask);p.push(0);p.store(result)
+            start=p.position()
+            p.load(b);p.load(mask);p.bit_and();skip=p.jump_if_zero()
+            p.load(result);p.load(a);p.add();p.store(result);p.patch(skip)
+            double(a);double(mask);p.load(mask);done=p.jump_if_zero()
+            p.jump(start);p.patch(done);p.load(result)
+            return
+        # The target dialect defines large shifts rather than relying on
+        # undefined C behavior: left/unsigned right yield zero; signed
+        # right yields sign extension. Even a negative count is a word.
+        p.load(b);p.push(0xfff0);p.bit_and();valid=p.jump_if_zero()
+        if op=='>>' and not unsigned:
+            p.load(a);p.push(0);p.compare('<')
+        else:p.push(0)
+        end=p.jump();p.patch(valid)
+        if op=='<<':
+            start=p.position();p.load(b);done=p.jump_if_zero()
+            double(a);decrement(b);p.jump(start);p.patch(done);p.load(a)
+        else:
+            # Build the source mask 1<<count by doubling, then stream bits
+            # into an independent destination mask starting at 1.
+            p.push(1);p.store(mask)
+            start=p.position();p.load(b);ready=p.jump_if_zero()
+            double(mask);decrement(b);p.jump(start);p.patch(ready)
+            p.push(0);p.store(result);p.push(1);p.store(b)
+            start=p.position()
+            p.load(a);p.load(mask);p.bit_and();skip=p.jump_if_zero()
+            p.load(result);p.load(b);p.bit_or();p.store(result);p.patch(skip)
+            double(mask);double(b);p.load(mask);done=p.jump_if_zero()
+            p.jump(start);p.patch(done)
+            if not unsigned:
+                p.load(a);p.push(0);p.compare('<');positive=p.jump_if_zero()
+                # Bits at and above the final destination mask are sign
+                # bits. For shift 0 mask wraps to 0, so ~(0-1) is 0.
+                p.load(result);p.load(b);p.push(1);p.sub();p.bit_not();p.bit_or();p.store(result)
+                p.patch(positive)
+            p.load(result)
+        p.patch(end)
     def expr(n,depth=0):
         if depth>64:raise DialectError('expression depth limit')
         if isinstance(n,c_ast.Constant):p.push(value(n))
@@ -78,6 +126,9 @@ def compile_source(source,*,graphics=False):
         elif isinstance(n,c_ast.BinaryOp) and n.op in ('+','-','&','|','^'):
             expr(n.left,depth+1);expr(n.right,depth+1)
             {'+':p.add,'-':p.sub,'&':p.bit_and,'|':p.bit_or,'^':p.xor}[n.op]()
+        elif isinstance(n,c_ast.BinaryOp) and n.op in ('*','<<','>>'):
+            expr(n.left,depth+1);expr(n.right,depth+1)
+            word_arithmetic(n.op,unsigned_word(n.left,depth+1))
         elif isinstance(n,c_ast.BinaryOp) and n.op in ('==','!=','<','<=','>','>='):
             comparison(n,depth);p.push(1);p.bit_and()
         elif isinstance(n,c_ast.BinaryOp) and n.op in ('&&','||'):
@@ -111,6 +162,7 @@ def compile_source(source,*,graphics=False):
         if isinstance(n,c_ast.Constant):return n.type=='unsigned int'
         if isinstance(n,c_ast.BinaryOp):
             if n.op in ('==','!=','<','<=','>','>=','&&','||'):return False
+            if n.op in ('<<','>>'):return unsigned_word(n.left,depth+1)
             return unsigned_word(n.left,depth+1) or unsigned_word(n.right,depth+1)
         if isinstance(n,c_ast.UnaryOp):return n.op!='!' and unsigned_word(n.expr,depth+1)
         if isinstance(n,c_ast.FuncCall):return True # typed AtlasOS word-returning intrinsic
@@ -131,11 +183,12 @@ def compile_source(source,*,graphics=False):
             comparison(n)
         else:expr(n)
     def update(n):
-        if isinstance(n,c_ast.Assignment) and n.op in ('=','+=','-=','&=','|=','^=') and isinstance(n.lvalue,c_ast.ID) and n.lvalue.name in locals_:
+        if isinstance(n,c_ast.Assignment) and n.op in ('=','+=','-=','&=','|=','^=','*=','<<=','>>=') and isinstance(n.lvalue,c_ast.ID) and n.lvalue.name in locals_:
             slot=locals_[n.lvalue.name]
             if n.op!='=':p.load(slot)
             expr(n.rvalue)
-            if n.op!='=':{'+=':p.add,'-=':p.sub,'&=':p.bit_and,'|=':p.bit_or,'^=':p.xor}[n.op]()
+            if n.op in ('*=','<<=','>>='):word_arithmetic(n.op[:-1],n.lvalue.name in unsigned_locals)
+            elif n.op!='=':{'+=':p.add,'-=':p.sub,'&=':p.bit_and,'|=':p.bit_or,'^=':p.xor}[n.op]()
             p.store(slot)
         elif isinstance(n,c_ast.UnaryOp) and n.op in ('++','--','p++','p--') and isinstance(n.expr,c_ast.ID) and n.expr.name in locals_:
             slot=locals_[n.expr.name];p.load(slot);p.push(1)
@@ -167,10 +220,12 @@ def compile_source(source,*,graphics=False):
         if depth>32:raise DialectError('control nesting limit')
         if ended:raise DialectError('no statement after return')
         if isinstance(n,c_ast.Decl):
+            if len(locals_)>=(57 if arithmetic else 64):
+                raise DialectError('local variable limit: arithmetic reserves slots 57..60' if arithmetic else 'local variable limit: 64')
             if (depth or statements or n.name is None or n.name in locals_ or n.name.startswith('_') or n.name.startswith('atlasos_') or
                 n.name=='main' or not n.name.isascii() or n.init is None or n.quals or n.storage or n.funcspec or n.bitsize or n.align or
                 not isinstance(n.type,c_ast.TypeDecl) or n.type.quals or not isinstance(n.type.type,c_ast.IdentifierType) or
-                tuple(n.type.type.names) not in _TYPES or len(locals_)>=64):
+                tuple(n.type.type.names) not in _TYPES):
                 raise DialectError('initialized scalar declarations before statements only')
             expr(n.init);locals_[n.name]=len(locals_);p.store(locals_[n.name])
             if 'unsigned' in n.type.type.names or 'uint16_t' in n.type.type.names:unsigned_locals.add(n.name)
