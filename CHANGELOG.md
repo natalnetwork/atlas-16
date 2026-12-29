@@ -1271,3 +1271,7 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Four independently owned handles, monotonic no-wrap tokens, mount/owner revocation, one cached entry per cooperative step, exact existing DIR mask semantics.
 - Optimized packed-name decoder reduces identical 1,845-call workload from 6,529,286 to 1,752,222 actual CPU RTL instructions (73.16% reduction); 731 ROM words, isolated placement only.
 - NVDI historical sources and own performance goals recorded; no new public SYS numbers or physical/SDK release.
+
+### M7r1 — PC resource designer preview
+- Standalone offline visual designer, versioned .ARS project tree and stable object identifiers, drag/drop, properties, undo, save/reopen, language detection, BASIC APP source and compiled ATX3 export.
+- Widget audit against Interface 2 manual (1994); planned controls clearly gated. Optional AtlasEdit SDK32 host companion creates new validated source/ATX image copy; exact mounted disk and native guest remain unchanged. Actual browser and native START/ACTION/GUI preview verified.

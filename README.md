@@ -49,7 +49,8 @@ acceptance.
 
 - [System textbook (illustrated PDF, German)](Doc/Atlas16-Lehrbuch.pdf)
 - [Atlas BASIC – beginner textbook, language and system reference (German PDF)](Doc/AtlasBASIC-Handbuch.pdf) · [tested example source files](Doc/basic_examples)
-- [Atlas C – independent beginner textbook (0.3, German PDF)](Doc/AtlasC-Handbuch.pdf) · [language specification](Spec/atlas_c_04.md)
+- [Atlas C – independent beginner textbook (0.4, German PDF)](Doc/AtlasC-Handbuch.pdf) · [language specification](Spec/atlas_c_04.md)
+- [Atlas16 Resource Designer and widget audit](Spec/atlas_resource_designer_v1.md) — offline PC prototype, optional AtlasEdit companion; current BASIC APP subset only.
 - [Current engineering status](STATUS.md) · [Roadmap](ROADMAP.md) · [Test evidence](TEST_REPORT.md)
 - [Architecture](ARCHITECTURE.md) · [Memory and register map](MEMORY_MAP.md)
 - [AtlasOS ROM and commands](Software/os/README.md)

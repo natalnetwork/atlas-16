@@ -131,7 +131,7 @@ Verbindlicher Ist-Pfad: BASIC-Quelltext -> APP-Crosscompiler -> ATX3 -> geprüft
 3. AtlasAES im bestehenden ATX3-System festschreiben: zunächst vorhandene Events/Widgets als benannte Gruppen, dann Fenster-/Menü-/Dialogerweiterung.
 4. AtlasVDI zeichnende Dienste mit geprüften Renderaufträgen; Messung von Blitterleistung und Clipping.
 5. Ressourcen-Tooling, Dateiauswahl, Schreib-/Zwischenablage- und weitere Systemdienste nach unabhängigen Spezifikationen.
-6. Lehrbuch und SDK-Beispiele synchron mit jeder nachweisbaren Freigabe erweitern. Ein größeres gemeinsames Beispiel (Inventar/Dateibrowser) zeigt die Zusammenarbeit von AtlasDOS, AtlasAES und AtlasVDI.
+6. [Resource Designer und Steuerelement-Audit](atlas_resource_designer_v1.md): PC-Prototyp mit sprachneutraler .ARS, AtlasEdit-Kopie-Integration und geprüftem BASIC-Export; native Fenster/Menüs/Dialoge/Widgets und weitere Sprachbindings folgen. Lehrbuch und SDK-Beispiele synchron mit jeder nachweisbaren Freigabe erweitern. Ein größeres gemeinsames Beispiel (Inventar/Dateibrowser) zeigt die Zusammenarbeit von AtlasDOS, AtlasAES und AtlasVDI.
 
 ## 5. Quellen und Abgrenzung
 

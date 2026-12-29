@@ -3070,3 +3070,15 @@ lifecycle revocation; one entry per step with exact DIR-mask semantics.
 No public SYS binding, file metadata/read/write or allocated ROM/RAM
 placement; validated parser cache fixture passes. NVDI historical
 performance model documented separately from Atlas implementation.
+
+M7r1 Resource Designer 0.1 offline PC prototype: independent .ARS tree,
+stable IDs, relative geometry, palette, drag/drop, properties, undo
+and explicit import/export. Actual APP BASIC surface LABEL/BUTTON/
+TEXTVIEW subset compiles Python/browser byte-identically and executes
+native START/ACTION. PC-side edition beside actual AtlasEdit infers
+active source extension, creates new validated BAS/ATX image copy;
+extracted browser tested real OPEN and native GUI preview, original
+source/image immutable. Window/menu/messagebox and other controls are
+design-only, C/Python/Jack/ASM export gated until GUI backend. Audit
+of 14 historical base widget types plus MyDials extension documented.
+No ROM/FPGA change or native RCS claim.

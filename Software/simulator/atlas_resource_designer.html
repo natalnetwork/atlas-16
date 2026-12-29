@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas16 Resource Designer 0.1</title>
+<style>
+:root{color-scheme:light;--ink:#12252b;--muted:#51656a;--line:#c2d0d2;--nav:#102d38;--accent:#17677b;--paper:#f6f7f5;--panel:#fff}
+*{box-sizing:border-box}body{margin:0;background:#dfe7e7;color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+header{background:var(--nav);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:700;letter-spacing:.02em}.tag{border:1px solid #6d8b94;border-radius:4px;padding:2px 6px;font-size:12px}
+header .hint{color:#d2e0e4;font-size:13px;margin-left:auto}
+.toolbar{background:#fff;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;padding:11px 16px;flex-wrap:wrap}
+label{font-weight:600}button,select,input,textarea{font:inherit;color:var(--ink)}
+button{border:1px solid #9db1b5;border-radius:4px;background:#fff;padding:7px 10px;cursor:pointer}
+button:hover{background:#e8f4f4}button.primary{color:#fff;background:var(--accent);border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #0b819a;outline-offset:1px}
+select,input,textarea{border:1px solid var(--line);border-radius:3px;padding:6px;background:#fff;min-width:0}
+main{display:grid;grid-template-columns:215px minmax(320px,1fr) 280px;min-height:570px;gap:1px;background:var(--line)}
+aside,section{background:var(--panel)}aside{padding:14px;overflow:auto;min-width:0;max-height:650px}h2{font-size:14px;margin:0 0 10px}h3{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:15px 0 7px}
+.palette{display:grid;gap:5px}.palette button{text-align:left;display:flex;justify-content:space-between;font-size:13px;gap:4px}
+.badge{font-size:10px;padding:2px 5px;border-radius:3px;white-space:nowrap;background:#f3e7d0;color:#6b4c00}.badge.ready{background:#d9eee8;color:#185845}
+.design{display:flex;flex-direction:column;min-width:0}.canvashead{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:8px}
+.canvashead small{color:var(--muted)}.stage-wrap{position:relative;min-height:490px;padding:12px;overflow:auto;background:#d6e0e0}
+#frame{position:relative;margin:0 auto;width:854px;height:480px}
+#canvas{position:absolute;width:854px;height:480px;transform-origin:top left;background:#e9e9df;box-shadow:0 0 0 1px #80999e;overflow:hidden;touch-action:none;
+ background-image:linear-gradient(to right,#cdd5cc 1px,transparent 1px),linear-gradient(to bottom,#cdd5cc 1px,transparent 1px);background-size:16px 16px}
+#rootbox{position:absolute;background:#f5f4ed;border:1px solid #6a7c7b;pointer-events:none}
+#rootbox.surface{background:transparent;border:none}#rootbox.window,#rootbox.dialog,#rootbox.messagebox{box-shadow:3px 4px 0 #9caaa8}
+#rootbox .title{height:21px;padding:2px 5px;color:#fff;background:#315965;font-size:13px;overflow:hidden;white-space:nowrap}#rootbox.menu{background:#edece7}
+.node{position:absolute;display:flex;align-items:center;justify-content:flex-start;padding:2px 5px;user-select:none;touch-action:none;font:14px monospace;white-space:pre-wrap;overflow:hidden;cursor:move;outline:1px dashed transparent}
+.node.selected{outline:2px solid #0582a1;box-shadow:0 0 0 1px white;z-index:100}
+.node.button,.node.dropdown,.node.menu-title,.node.menu-item{background:#f9f8f2;border:1px solid #43575b;box-shadow:inset 1px 1px white,inset -2px -2px #cbd1ce;justify-content:center;text-align:center}
+.node.textview,.node.textfield,.node.list{background:#fff;border:1px solid #43575b;align-items:flex-start}
+.node.box{border:1px solid #61777a;background:#d6dddb}.node.group{border:1px dashed #7b8e90;background:transparent;align-items:flex-start}
+.node.separator{background:#7c8b87;padding:0}.node.scrollbar,.node.slider,.node.progress{border:1px solid #7d9696;background:#cfd9d8;justify-content:center}
+.node.icon,.node.image{border:1px dashed #61777a;justify-content:center;background:#e0e8e4}
+.tree{max-height:190px;overflow:auto;border:1px solid var(--line);padding:3px} .tree button{display:block;width:100%;text-align:left;border:0;padding:4px 5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree button.active{background:#d7eef1;color:#064953;font-weight:700}.props{display:grid;grid-template-columns:1fr 1fr;gap:7px}.props label{font-size:12px;display:flex;flex-direction:column;gap:3px;min-width:0}.props input,.props select,.props textarea{width:100%;min-width:0}.props label.full{grid-column:1/-1}
+.props textarea{resize:vertical;min-height:56px}.row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}#status{padding:10px 14px;border-top:1px solid var(--line);min-height:42px}
+#status[data-kind=bad]{background:#fff1e0;color:#752e06}#status[data-kind=ok]{background:#e0f0eb;color:#174e3e}
+footer{padding:12px 16px;background:#fff;border-top:1px solid var(--line)}.codehead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+#code{width:100%;min-height:176px;font:13px/1.45 monospace;background:#eff3f1;color:#11292d;resize:vertical}
+@media(max-width:1050px){main{grid-template-columns:180px minmax(300px,1fr) 230px}aside{padding:10px}}@media(max-width:760px){main{grid-template-columns:1fr}aside{max-height:none}.stage-wrap{min-height:270px}.palette{grid-template-columns:1fr 1fr}.tree{max-height:120px}.props{grid-template-columns:repeat(4,1fr)}}
+</style></head>
+<body>
+<header><div class="brand">Atlas16 Resource Designer</div><span class="tag">0.1 · PC-Prototyp</span> <span class="hint">Ressourcen entwerfen · Quellcode für AtlasEdit erzeugen</span></header>
+<div class="toolbar">
+<label for="kind">Neue Ressource</label><select id="kind"><option value="surface">APP-Fläche (verfügbar)</option><option value="window">Fenster</option><option value="dialog">Dialog</option><option value="messagebox">Messagebox</option><option value="menu">Menü</option></select><button id="new">Neu</button>
+<label for="target">Zieldatei</label><input id="target" maxlength="16" size="13" value="FORM.BAS"><span id="language"></span>
+<button id="save">Ressource speichern</button><button id="open">Ressource öffnen</button><input id="file" type="file" accept=".ars,.json" hidden>
+</div>
+<main>
+<aside aria-label="Steuerelemente"><h2>Steuerelemente</h2><p style="font-size:12px;color:var(--muted)">Klicken zum Anlegen, ziehen zum Positionieren. Grün = BASIC-Export; gelb = Entwurf.</p><div id="palette" class="palette"></div></aside>
+<section class="design"><div class="canvashead"><h2 style="margin:0">Entwurfsfläche <small>854 × 480 logische Pixel</small></h2><button id="root-select">Wurzel auswählen</button></div><div class="stage-wrap" id="stage"><div id="frame"><div id="canvas"></div></div></div><div id="status" role="status">Bereit.</div></section>
+<aside><h2>Objektbaum</h2><div class="tree" id="tree"></div><h3>Eigenschaften</h3><div id="props" class="props"></div><div class="row"><button id="apply">Übernehmen</button><button id="delete">Löschen</button><button id="undo">Rückgängig</button></div><p style="font-size:12px;color:var(--muted)">IDs bleiben beim Verschieben erhalten. Ein Gruppenelement enthält relative Kinderkoordinaten.</p></aside>
+</main>
+<footer><div class="codehead"><h2 style="margin:0">Quelltext / Prüfung</h2><button class="primary" id="generate">Code erzeugen & prüfen</button><button id="download" disabled>Quelltext herunterladen</button><button id="download-atx" disabled>ATX herunterladen</button><button id="editor-copy" hidden disabled>AtlasEdit-Abbild-Kopie erstellen</button><span id="compile-info" aria-live="polite"></span></div><textarea id="code" readonly aria-label="Generierter Programmcode" spellcheck="false" placeholder="Der aktuell geprüfte ATX3-BASIC-Code erscheint hier. Andere Sprachen und geplante Widgets werden nicht als lauffähiger Code ausgegeben."></textarea></footer>
+
+<!-- ENGINE -->
+<!-- COMPILER -->
+<script>
+"use strict";
+const D=AtlasResourceDesigner,C=AtlasBasicAppCompiler,$=id=>document.getElementById(id);
+let p=D.newProject(),selected=0,history=[],generated=null,scale=1,drag=null,embedded=false;
+const readable={label:"Beschriftung",button:"Schaltfläche",textview:"Textansicht",group:"Gruppe",box:"Rahmen",textfield:"Eingabefeld",checkbox:"Checkbox",radio:"Radiobutton",list:"Liste",scrollbar:"Scrollleiste",slider:"Schieberegler",icon:"Icon",image:"Grafik","menu-title":"Menütitel","menu-item":"Menüeintrag",separator:"Trenner",dropdown:"Auswahlliste",progress:"Fortschritt"};
+const ready=new Set(["label","button","textview","group"]),containers=new Set(["group","box","menu-title"]);
+function status(text,bad=false){$("status").textContent=text;$("status").dataset.kind=bad?"bad":"ok";}
+function forget(){generated=null;$("code").value="";$("download").disabled=$("download-atx").disabled=$("editor-copy").disabled=true;$("compile-info").textContent="";}
+function commit(next,select=selected){D.validate(next);history.push(p);if(history.length>50)history.shift();p=next;selected=select;forget();render();status("Entwurf aktualisiert.");}
+function attempt(fn){try{fn();}catch(e){status(String(e.message||e),true);}}
+function rootDefaults(kind){return D.newProject(p.target,kind);}
+function obj(id){return p.nodes.find(n=>n.id===id);}
+function label(str){const el=document.createElement("span");el.textContent=str;return el;}
+function visual(n){if(n.kind==="checkbox")return "☐ "+n.text;if(n.kind==="radio")return "◯ "+n.text;if(n.kind==="dropdown")return n.text+" ▾";if(n.kind==="scrollbar")return "↕";if(n.kind==="slider")return "──■──";if(n.kind==="progress")return "████░░";if(n.kind==="icon")return "◇ "+n.text;if(n.kind==="image")return "▧ "+n.text;if(n.kind==="group")return "";if(n.kind==="separator")return "";return n.text;}
+function resize(){const max=Math.max(100,$("stage").clientWidth-24);scale=Math.min(1,max/D.W);$("canvas").style.transform="scale("+scale+")";$("frame").style.width=D.W*scale+"px";$("frame").style.height=D.H*scale+"px";}
+function draw(){
+ const canvas=$("canvas");canvas.replaceChildren();
+ const r=document.createElement("div");r.id="rootbox";r.className=p.root.kind;
+ Object.assign(r.style,{left:p.root.x+"px",top:p.root.y+"px",width:p.root.w+"px",height:p.root.h+"px"});
+ if(!["surface","menu"].includes(p.root.kind)){const h=document.createElement("div");h.className="title";h.textContent=p.root.title;r.append(h);}
+ canvas.append(r);
+ for(const n of D.absolute(p)){const el=document.createElement("div");el.className="node "+n.kind+(selected===n.id?" selected":"");el.dataset.id=String(n.id);el.title=n.name+" #"+n.id+(ready.has(n.kind)?"":" – Entwurf");
+ Object.assign(el.style,{left:n.absX+"px",top:n.absY+"px",width:n.w+"px",height:n.h+"px"});el.textContent=visual(n);
+ el.addEventListener("pointerdown",e=>{if(e.button!==0)return;e.stopPropagation();selected=n.id;tree();properties();for(const x of canvas.querySelectorAll(".node"))x.classList.toggle("selected",Number(x.dataset.id)===selected);
+ drag={id:n.id,px:e.clientX,py:e.clientY,x:n.x,y:n.y,el,parent:n.parent?obj(n.parent):p.root,nextX:n.x,nextY:n.y};el.setPointerCapture(e.pointerId)});
+ el.addEventListener("pointermove",e=>{if(!drag||drag.id!==n.id)return;drag.nextX=Math.max(0,Math.min(drag.parent.w-n.w,Math.round(drag.x+(e.clientX-drag.px)/scale)));drag.nextY=Math.max(0,Math.min(drag.parent.h-n.h,Math.round(drag.y+(e.clientY-drag.py)/scale)));el.style.left=n.absX-n.x+drag.nextX+"px";el.style.top=n.absY-n.y+drag.nextY+"px";});
+ el.addEventListener("pointerup",e=>{if(!drag||drag.id!==n.id)return;const d=drag;drag=null;attempt(()=>{if(d.x!==d.nextX||d.y!==d.nextY)commit(D.update(p,d.id,{x:d.nextX,y:d.nextY}),d.id);else properties();});});
+ el.addEventListener("pointercancel",()=>{drag=null;draw();});
+ canvas.append(el);}
+ resize();
+}
+function tree(){
+ const el=$("tree");el.replaceChildren();let root=document.createElement("button");root.textContent="▣ "+p.root.kind+" · "+p.root.title;root.classList.toggle("active",selected===0);root.onclick=()=>select(0);el.append(root);
+ function add(parent,depth){for(const n of p.nodes.filter(n=>n.parent===parent)){let b=document.createElement("button");b.textContent=n.name+" #"+n.id+" · "+n.kind;b.style.paddingLeft=(8+depth*12)+"px";b.classList.toggle("active",n.id===selected);b.onclick=()=>select(n.id);el.append(b);add(n.id,depth+1);}}
+ add(0,1);
+}
+function input(key,title,value,full=false,options=null){let l=document.createElement("label");if(full)l.className="full";l.textContent=title;let i;if(options){i=document.createElement("select");for(let [val,txt] of options){let e=document.createElement("option");e.value=String(val);e.textContent=txt;i.append(e);}i.value=String(value);}else if(key==="text"){i=document.createElement("textarea");i.value=value;}else{i=document.createElement("input");i.type=typeof value==="number"?"number":"text";i.value=String(value);}i.id="prop-"+key;l.append(i);$("props").append(l);}
+function properties(){
+ let el=$("props");el.replaceChildren();let n=selected?obj(selected):p.root;
+ if(!n)return;
+ if(selected){input("name","Name",n.name,true);input("parent","Elternobjekt",n.parent,true,[[0,"Wurzel"],...p.nodes.filter(q=>q.id!==selected&&containers.has(q.kind)).map(q=>[q.id,q.name])]);input("text","Text",n.text,true);}
+ else{input("title","Titel",n.title,true);}
+ for(let k of ["x","y","w","h"])input(k,{x:"X",y:"Y",w:"Breite",h:"Höhe"}[k],n[k]);
+ $("delete").disabled=!selected;$("undo").disabled=!history.length;
+}
+function select(id){selected=id;draw();tree();properties();}
+function render(){
+ $("target").value=p.target;$("language").textContent=D.language(p.target);
+ draw();tree();properties();
+}
+function addKind(kind,parent=null,x=null,y=null){
+ let s=parent===null?(selected&&containers.has(obj(selected)?.kind)?selected:0):parent;
+ let par=s?obj(s):p.root;if(!par)throw Error("Elternobjekt fehlt");
+ let w=kind==="group"||kind==="box"?180:kind==="textview"?240:kind==="scrollbar"?18:kind==="separator"?100:112;
+ let h=kind==="group"||kind==="box"?100:kind==="textview"?100:kind==="scrollbar"?96:kind==="separator"?2:kind==="label"?18:kind==="list"?90:28;
+ w=Math.min(w,par.w);h=Math.min(h,par.h);
+ let id=p.nextId,caption=kind==="group"||kind==="separator"?"":readable[kind].replace("ä","ae").replace("ö","oe").replace("ü","ue");
+ if(kind==="textview")caption="Text";if(kind==="button")caption="OK";
+ let xx=Math.max(0,Math.min(par.w-w,x===null?12+(p.nodes.length%5)*14:x)),yy=Math.max(0,Math.min(par.h-h,y===null?28+(p.nodes.length%7)*32:y));
+ commit(D.add(p,{kind,name:"OBJ_"+id,parent:s,x:xx,y:yy,w,h,text:caption}),id);
+}
+for(const kind of D.KINDS){const b=document.createElement("button");b.dataset.kind=kind;b.draggable=true;let badge=label(ready.has(kind)?"Export":"Entwurf");badge.className="badge"+(ready.has(kind)?" ready":"");b.append(label(readable[kind]),badge);b.onclick=()=>attempt(()=>addKind(kind));b.ondragstart=e=>e.dataTransfer.setData("text/plain",kind);$("palette").append(b);}
+$("canvas").addEventListener("dragover",e=>e.preventDefault());
+$("canvas").addEventListener("drop",e=>{e.preventDefault();let k=e.dataTransfer.getData("text/plain");if(!D.KINDS.includes(k))return;let b=$("canvas").getBoundingClientRect();attempt(()=>addKind(k,0,Math.round((e.clientX-b.left)/scale-p.root.x),Math.round((e.clientY-b.top)/scale-p.root.y)));});
+$("root-select").onclick=()=>select(0);
+$("target").onchange=()=>attempt(()=>commit({...p,target:$("target").value}));
+$("new").onclick=()=>attempt(()=>{if(p.nodes.length&&!confirm("Neuen Entwurf beginnen? Ungespeicherte Objekte bleiben nur im Rückgängig-Verlauf."))return;commit(rootDefaults($("kind").value),0);});
+$("apply").onclick=()=>attempt(()=>{const val=k=>$("prop-"+k).value,geom={x:Number(val("x")),y:Number(val("y")),w:Number(val("w")),h:Number(val("h"))};
+ if(selected)commit(D.update(p,selected,{...geom,name:val("name").toUpperCase(),parent:Number(val("parent")),text:val("text")}));
+ else commit({...p,root:{...p.root,...geom,title:val("title")}},0);});
+$("delete").onclick=()=>attempt(()=>{if(selected)commit(D.remove(p,selected),0);});
+$("undo").onclick=()=>{if(history.length){p=history.pop();selected=0;forget();render();status("Letzte Änderung rückgängig.");}};
+function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
+$("save").onclick=()=>attempt(()=>download(p.target.replace(/\.[^.]+$/,".ARS"),D.canonical(p),"application/json"));
+$("open").onclick=()=>$("file").click();$("file").onchange=async()=>{let file=$("file").files[0];if(!file)return;try{if(file.size>131072)throw Error("Resource zu groß");commit(D.parse(await file.text()),0);status("Ressource geöffnet.");}catch(e){status(String(e.message||e),true);}finally{$("file").value="";}};
+$("generate").onclick=()=>attempt(()=>{forget();generated=D.generate(p,C.compile);if(!generated.ok){$("code").value=generated.diagnostics.join("\n");status("Noch kein lauffähiger Export: "+generated.diagnostics.join("; "),true);return;}$("code").value=generated.source;$("download").disabled=$("download-atx").disabled=$("editor-copy").disabled=false;$("compile-info").textContent=generated.bytes.length+" Bytes ATX3 · Browser-Compiler geprüft";status("Quelltext und ATX3 erzeugt. Zum nativen Test in AtlasEdit / SDK 0.32 laden.");});
+$("download").onclick=()=>{if(generated?.ok)download(p.target,generated.source,"text/plain");};
+$("download-atx").onclick=()=>{if(generated?.ok)download(p.target.replace(/\.[^.]+$/,".ATX"),generated.bytes,"application/octet-stream");};
+$("editor-copy").onclick=()=>{if(embedded&&generated?.ok){parent.postMessage({kind:"atlas-resource-export",project:D.canonical(p)},"*");}};
+window.addEventListener("message",e=>{
+  if(e.source!==parent||parent===window||e.data?.kind!=="atlas-resource-init")return;
+  attempt(()=>{p={...p,target:e.data.target};D.validate(p);embedded=true;$("editor-copy").hidden=false;forget();render();status("AtlasEdit-Dateityp erkannt: "+D.language(p.target));});
+});
+window.addEventListener("message",e=>{if(embedded&&e.source===parent&&e.data?.kind==="atlas-resource-result")status(String(e.data.text),e.data.ok!==true);});
+window.addEventListener("resize",resize);
+p=D.add(p,{kind:"label",name:"TITLE",parent:0,x:32,y:26,w:270,h:24,text:"Mein erstes Formular"});
+p=D.add(p,{kind:"textview",name:"INFO",parent:0,x:32,y:65,w:330,h:140,text:"Hier erscheint dein Text."});
+p=D.add(p,{kind:"button",name:"OK",parent:0,x:32,y:225,w:110,h:34,text:"OK"});
+render();
+</script></body></html>

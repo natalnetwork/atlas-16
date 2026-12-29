@@ -1462,3 +1462,14 @@ then read-only file handles, persistent transaction-safe write format.
 Use GEM/GFA BASIC as historical functional references and NVDI as
 performance inspiration, with own ABI and measured visual workloads.
 Continue hardware integration and M11 in independent cycles.
+
+New user requirement: M7r Resource Designer integrated with AtlasEdit.
+M7r1 offline PC prototype and actual AtlasEdit copy/preview adapter
+complete, independent canonical .ARS resource model, actual BASIC
+APP export. See Spec/atlas_resource_designer_v1.md for audit. Before
+final OS ABI release: AtlasDOS persistent resources, typed ROM
+window/menu/dialog/alert, focus, editable fields, checkbox/radio,
+list/dropdown/scrollbar/sliders, icons/resources; NVDI-inspired
+rendering. Later native Designer and language-specific code generators
+after the corresponding ATX3 compiler profiles. Generated and
+handwritten content kept separate. Existing C/Hardware track intact.
