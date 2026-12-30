@@ -6495,3 +6495,26 @@ Seitentexte identisch, neue Seite visuell kontrolliert.
   System book 331 pages, 157 diagrams, prior 330 page texts identical,
   new page visually inspected. Both structure validators pass;
   no Mermaid errors.
+
+### HDL-NAME1 (2026-12-30)
+- RED Verilator 5.032 parsed the 135 selected files and rejected four
+  existing reserved mailbox instance identifiers. GREEN 135 files parse,
+  native FILL/PRESENT hierarchy elaborates, 385 nonfatal warnings as
+  inventoried (not warning-free lint). Rename only; reversing the new
+  identifier recovers all 19 changed existing files exactly.
+- 180 exact renamed hierarchy references in eight Tcl and seven Python
+  files. Tcl mock 97 fixtures (8 positive, 89 negative) unchanged;
+  four additional deliberately stale candidate paths rejected before
+  any timing exceptions. No broadening of selectors or timing waivers.
+- Paired actual Icarus audio and seven NE2000 CDC suites plus Yosys
+  flattened structural audits: 6622402 explicit RTL checks on each
+  side; 64 PASS and 112 total normalized PASS/finish-time records
+  pairwise identical. Actual audio 535 checks/512 bits/1 fault event.
+  Largest authorized topology 9388 FF bits, 2391 bundled capture bits,
+  28 controls/20 reset names as before. No extra raw crossings/SCC/latch
+  in tested structural suites; no vendor STA, physical or ROM claim.
+  Fixed Spec/atlas_hdl_mailbox_name_paired_v1.json.
+- Fresh new `--full` test entry point passed the fixed paired ledger
+  after the independent before/after runs. Systembuch 332 Seiten,
+  158 Diagramme; alle 331 bisherigen Seitentexte identisch,
+  neue Seite visuell kontrolliert, keine Mermaid-Renderfehler.

@@ -1710,3 +1710,8 @@ and reduce shared return dispatch overhead, keep invalid IDs fail-closed
 and exact legacy binaries; or extend bounded data types with user-visible
 examples, native guest and actual RTL. Hardware/native C compiler and
 shared GUI API remain independent release gates.
+
+HDL-NAME1 portability correction verified against exact paired regressions;
+next M10-ROMBANK9e distinct eight-page ATB2 relative 32-bit register bridge
+and protected CDC integration, preserve ATB1; actual Quartus hierarchy,
+fit and timing remain an independent release gate.

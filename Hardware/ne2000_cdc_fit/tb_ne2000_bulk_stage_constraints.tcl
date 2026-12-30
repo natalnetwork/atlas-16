@@ -2,7 +2,7 @@
 set mode [lindex $argv 0]
 set script [lindex $argv 1]
 set prefix {atlas_ne2000_bulk_stage_cdc_frontend:bridge|}
-set t "${prefix}atlas_ne2000_bulk_stage_cdc:staging|atlas_ne2000_cdc_mailbox:mailbox|"
+set t "${prefix}atlas_ne2000_bulk_stage_cdc:staging|atlas_ne2000_cdc_mailbox:mailbox_inst|"
 set stage "${prefix}atlas_ne2000_bulk_stage_cdc:staging|"
 set registers [dict create]
 proc vec {base width domain} {

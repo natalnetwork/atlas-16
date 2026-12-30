@@ -1725,3 +1725,9 @@ body initializes locals on entry, returns one stack word, and branches
 through a finite code-generated equality/jump table. No indirect guest
 jump, new opcode or hardware calling convention. Main skips bodies to
 the sole final HALT. Invalid ID enters bounded transactional fault path.
+
+HDL-NAME1 changes only the instance identifier of four existing mailboxes
+to mailbox_inst and the corresponding canonical exact hierarchy selectors.
+No module/logic/payload/control/reset changes; all timing-candidate
+matched clocks, vector widths and exception roles retained. Full
+TimeQuest hierarchy resolution remains required on real synthesis.

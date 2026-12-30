@@ -99,24 +99,24 @@ def main():
                     return False
                 allowed={}
                 controls=(
-                    ("core.rx.staged.staging.mailbox.request_sync","clk","core.rx.staged.staging.mailbox.req_toggle"),
-                    ("core.rx.staged.staging.mailbox.response_sync","h_clk","core.rx.staged.staging.mailbox.reply_toggle"),
-                    ("core.rx.staged.staging.mailbox.h_up_sync","clk","core.rx.staged.staging.mailbox.h_up"),
-                    ("core.rx.staged.staging.mailbox.d_up_sync","h_clk","core.rx.staged.staging.mailbox.d_up"),
+                    ("core.rx.staged.staging.mailbox_inst.request_sync","clk","core.rx.staged.staging.mailbox_inst.req_toggle"),
+                    ("core.rx.staged.staging.mailbox_inst.response_sync","h_clk","core.rx.staged.staging.mailbox_inst.reply_toggle"),
+                    ("core.rx.staged.staging.mailbox_inst.h_up_sync","clk","core.rx.staged.staging.mailbox_inst.h_up"),
+                    ("core.rx.staged.staging.mailbox_inst.d_up_sync","h_clk","core.rx.staged.staging.mailbox_inst.d_up"),
                     ("core.rx.staged.run_sync","h_clk","core.rx.staged.run_enable"),
                     ("core.rx.staged.ack_sync","clk","core.rx.staged.ack"),
                     ("core.rx.staged.idle_sync","clk","core.rx.staged.h_idle_proof"),
-                    ("core.rx.control.mailbox.request_sync","clk","core.rx.control.mailbox.req_toggle"),
-                    ("core.rx.control.mailbox.response_sync","h_clk","core.rx.control.mailbox.reply_toggle"),
-                    ("core.rx.control.mailbox.h_up_sync","clk","core.rx.control.mailbox.h_up"),
-                    ("core.rx.control.mailbox.d_up_sync","h_clk","core.rx.control.mailbox.d_up"),
+                    ("core.rx.control.mailbox_inst.request_sync","clk","core.rx.control.mailbox_inst.req_toggle"),
+                    ("core.rx.control.mailbox_inst.response_sync","h_clk","core.rx.control.mailbox_inst.reply_toggle"),
+                    ("core.rx.control.mailbox_inst.h_up_sync","clk","core.rx.control.mailbox_inst.h_up"),
+                    ("core.rx.control.mailbox_inst.d_up_sync","h_clk","core.rx.control.mailbox_inst.d_up"),
                     ("core.rx.c_run_sync","h_clk","core.rx.c_run_enable"),
                     ("core.rx.c_ack_sync","clk","core.rx.c_ack"),
                     ("core.rx.c_idle_sync","clk","core.rx.c_idle_proof"),
-                    ("core.tx.mailbox.request_sync","clk","core.tx.mailbox.req_toggle"),
-                    ("core.tx.mailbox.response_sync","h_clk","core.tx.mailbox.reply_toggle"),
-                    ("core.tx.mailbox.h_up_sync","clk","core.tx.mailbox.h_up"),
-                    ("core.tx.mailbox.d_up_sync","h_clk","core.tx.mailbox.d_up"),
+                    ("core.tx.mailbox_inst.request_sync","clk","core.tx.mailbox_inst.req_toggle"),
+                    ("core.tx.mailbox_inst.response_sync","h_clk","core.tx.mailbox_inst.reply_toggle"),
+                    ("core.tx.mailbox_inst.h_up_sync","clk","core.tx.mailbox_inst.h_up"),
+                    ("core.tx.mailbox_inst.d_up_sync","h_clk","core.tx.mailbox_inst.d_up"),
                     ("core.t_run_sync","h_clk","core.t_run_enable"),
                     ("core.t_ack_sync","clk","core.t_ack"),
                     ("core.t_idle_sync","clk","core.t_idle_proof"),
@@ -134,13 +134,13 @@ def main():
                     assert from_input(reg[stage[0]],source) and from_input(reg[stage[1]],stage[0]),name
                     allowed[stage[0]]=source
                 resets=(
-                    ("core.rx.staged.staging.mailbox.h_reset_release","h_clk"),("core.rx.staged.staging.mailbox.d_reset_release","clk"),
+                    ("core.rx.staged.staging.mailbox_inst.h_reset_release","h_clk"),("core.rx.staged.staging.mailbox_inst.d_reset_release","clk"),
                     ("core.rx.staged.staging.h_release","h_clk"),("core.rx.staged.staging.d_release","clk"),
                     ("core.rx.staged.h_control_release","h_clk"),("core.rx.staged.d_control_release","clk"),
-                    ("core.rx.control.mailbox.h_reset_release","h_clk"),("core.rx.control.mailbox.d_reset_release","clk"),
+                    ("core.rx.control.mailbox_inst.h_reset_release","h_clk"),("core.rx.control.mailbox_inst.d_reset_release","clk"),
                     ("core.rx.control.h_release","h_clk"),("core.rx.control.d_release","clk"),
                     ("core.rx.c_h_release","h_clk"),("core.rx.c_d_release","clk"),
-                    ("core.tx.mailbox.h_reset_release","h_clk"),("core.tx.mailbox.d_reset_release","clk"),
+                    ("core.tx.mailbox_inst.h_reset_release","h_clk"),("core.tx.mailbox_inst.d_reset_release","clk"),
                     ("core.tx.h_release","h_clk"),("core.tx.d_release","clk"),
                     ("core.t_h_release","h_clk"),("core.t_d_release","clk"),("grant.h_release","h_clk"),("grant.d_release","clk"))
                 for name in [x[0] for x in controls]+[x[0] for x in resets]:
@@ -158,13 +158,13 @@ def main():
                     assert int(c["parameters"]["ARST_POLARITY"],2)==1 and int(c["parameters"]["ARST_VALUE"],2)==0
                     assert c["connections"]["D"]==["1",stage[0]],name
                 for launch,capture,clock,width in (
-                        ("core.rx.staged.staging.mailbox.h_launch","core.rx.staged.staging.mailbox.d_capture","clk",315),
-                        ("core.rx.staged.staging.mailbox.d_launch","core.rx.staged.staging.mailbox.h_capture","h_clk",302),
+                        ("core.rx.staged.staging.mailbox_inst.h_launch","core.rx.staged.staging.mailbox_inst.d_capture","clk",315),
+                        ("core.rx.staged.staging.mailbox_inst.d_launch","core.rx.staged.staging.mailbox_inst.h_capture","h_clk",302),
                         ("core.rx.staged.h_stop_bundle","core.rx.staged.d_stop_bundle","clk",193),
-                        ("core.rx.control.mailbox.h_launch","core.rx.control.mailbox.d_capture","clk",267),
-                        ("core.rx.control.mailbox.d_launch","core.rx.control.mailbox.h_capture","h_clk",276),
-                        ("core.tx.mailbox.h_launch","core.tx.mailbox.d_capture","clk",268),
-                        ("core.tx.mailbox.d_launch","core.tx.mailbox.h_capture","h_clk",386),
+                        ("core.rx.control.mailbox_inst.h_launch","core.rx.control.mailbox_inst.d_capture","clk",267),
+                        ("core.rx.control.mailbox_inst.d_launch","core.rx.control.mailbox_inst.h_capture","h_clk",276),
+                        ("core.tx.mailbox_inst.h_launch","core.tx.mailbox_inst.d_capture","clk",268),
+                        ("core.tx.mailbox_inst.d_launch","core.tx.mailbox_inst.h_capture","h_clk",386),
                         ("grant.h_launch","grant.d_capture","clk",192),
                         ("grant.d_capture","grant.h_echo","h_clk",192)):
                     aa,bb=bits(launch),bits(capture);reg=registers(clock)

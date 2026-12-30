@@ -68,9 +68,9 @@ proc atlas_ne2000_authorized_constraints {prefix host_clock nic_clock} {
         error "NE2000 unexpected bank role overlap"
     }
     set rx "${core}atlas_ne2000_bulk_rx_remote_frontend:rx|"
-    set staged "${rx}atlas_ne2000_bulk_stage_cdc_frontend:staged|atlas_ne2000_bulk_stage_cdc:staging|atlas_ne2000_cdc_mailbox:mailbox|"
-    set control "${rx}atlas_ne2000_bulk_launch_cdc:control|atlas_ne2000_cdc_mailbox:mailbox|"
-    set tx "${core}atlas_ne2000_bulk_tx_cdc:tx|atlas_ne2000_cdc_mailbox:mailbox|"
+    set staged "${rx}atlas_ne2000_bulk_stage_cdc_frontend:staged|atlas_ne2000_bulk_stage_cdc:staging|atlas_ne2000_cdc_mailbox:mailbox_inst|"
+    set control "${rx}atlas_ne2000_bulk_launch_cdc:control|atlas_ne2000_cdc_mailbox:mailbox_inst|"
+    set tx "${core}atlas_ne2000_bulk_tx_cdc:tx|atlas_ne2000_cdc_mailbox:mailbox_inst|"
     set expected_reset_sources {}
     foreach mb [list $staged $control $tx] {
         lappend expected_reset_sources [format {%sh_reset_release[1]} $mb] [format {%sd_reset_release[1]} $mb]

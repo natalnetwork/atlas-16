@@ -4,12 +4,12 @@ set script [lindex $argv 1]
 set prefix {atlas_ne2000_bulk_remote_frontend:bridge|}
 set r "${prefix}atlas_ne2000_bulk_rx_remote_frontend:rx|"
 set xunit "${prefix}atlas_ne2000_bulk_tx_cdc:tx|"
-set x "${xunit}atlas_ne2000_cdc_mailbox:mailbox|"
+set x "${xunit}atlas_ne2000_cdc_mailbox:mailbox_inst|"
 set o "${r}atlas_ne2000_bulk_stage_cdc_frontend:staged|"
 set stage "${o}atlas_ne2000_bulk_stage_cdc:staging|"
-set t "${stage}atlas_ne2000_cdc_mailbox:mailbox|"
+set t "${stage}atlas_ne2000_cdc_mailbox:mailbox_inst|"
 set control "${r}atlas_ne2000_bulk_launch_cdc:control|"
-set c "${control}atlas_ne2000_cdc_mailbox:mailbox|"
+set c "${control}atlas_ne2000_cdc_mailbox:mailbox_inst|"
 set registers [dict create]
 proc vec {base width domain} {
     global registers

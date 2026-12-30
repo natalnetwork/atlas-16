@@ -1470,3 +1470,7 @@ regressions and machine-readable deterministic clock budget.
 - M11g: Atlas C 0.9 optional static shared nonrecursive helper bodies;
   fixed return-site dispatch, checked local frames and CSHARE example,
   separate C09 PC package and documented same-source cycle comparison.
+
+- HDL-NAME1: portable instance identifiers for audio and three NIC
+  CDC mailboxes, matching exact Tcl/structural paths, all-source syntax
+  gate and fixed paired functional/structural/finish-time ledger.

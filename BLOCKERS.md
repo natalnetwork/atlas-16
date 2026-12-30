@@ -1332,3 +1332,9 @@ Atlas C 0.9 shared lowering is deliberately slower for measured small
 functions, an optional capacity tradeoff rather than speed optimization.
 Further dispatch optimization, general callable runtime ABI/stack,
 native compiler/GUI bindings and physical board acceptance open.
+
+HDL-NAME1 removes the four known reserved-name syntax errors from the
+all-selected-source Verilator invocation. Nonfatal warnings remain
+(101 PINMISSING, 139 TIMESCALEMOD, 1 UNOPTFLAT, 33 WIDTHEXPAND,
+111 WIDTHTRUNC). Actual Quartus hierarchy selection, fit and timing
+remain unverified. No physical exception set has been installed.

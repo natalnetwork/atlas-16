@@ -93,17 +93,17 @@ def main():
                     return False
                 allowed={}
                 controls=(
-                    ("staged.staging.mailbox.request_sync","clk","staged.staging.mailbox.req_toggle"),
-                    ("staged.staging.mailbox.response_sync","h_clk","staged.staging.mailbox.reply_toggle"),
-                    ("staged.staging.mailbox.h_up_sync","clk","staged.staging.mailbox.h_up"),
-                    ("staged.staging.mailbox.d_up_sync","h_clk","staged.staging.mailbox.d_up"),
+                    ("staged.staging.mailbox_inst.request_sync","clk","staged.staging.mailbox_inst.req_toggle"),
+                    ("staged.staging.mailbox_inst.response_sync","h_clk","staged.staging.mailbox_inst.reply_toggle"),
+                    ("staged.staging.mailbox_inst.h_up_sync","clk","staged.staging.mailbox_inst.h_up"),
+                    ("staged.staging.mailbox_inst.d_up_sync","h_clk","staged.staging.mailbox_inst.d_up"),
                     ("staged.run_sync","h_clk","staged.run_enable"),
                     ("staged.ack_sync","clk","staged.ack"),
                     ("staged.idle_sync","clk","staged.h_idle_proof"),
-                    ("control.mailbox.request_sync","clk","control.mailbox.req_toggle"),
-                    ("control.mailbox.response_sync","h_clk","control.mailbox.reply_toggle"),
-                    ("control.mailbox.h_up_sync","clk","control.mailbox.h_up"),
-                    ("control.mailbox.d_up_sync","h_clk","control.mailbox.d_up"),
+                    ("control.mailbox_inst.request_sync","clk","control.mailbox_inst.req_toggle"),
+                    ("control.mailbox_inst.response_sync","h_clk","control.mailbox_inst.reply_toggle"),
+                    ("control.mailbox_inst.h_up_sync","clk","control.mailbox_inst.h_up"),
+                    ("control.mailbox_inst.d_up_sync","h_clk","control.mailbox_inst.d_up"),
                     ("c_run_sync","h_clk","c_run_enable"),
                     ("c_ack_sync","clk","c_ack"),
                     ("c_idle_sync","clk","c_idle_proof"))
@@ -113,10 +113,10 @@ def main():
                     assert from_input(reg[stage[0]],source) and from_input(reg[stage[1]],stage[0]),name
                     allowed[stage[0]]=source
                 resets=(
-                    ("staged.staging.mailbox.h_reset_release","h_clk"),("staged.staging.mailbox.d_reset_release","clk"),
+                    ("staged.staging.mailbox_inst.h_reset_release","h_clk"),("staged.staging.mailbox_inst.d_reset_release","clk"),
                     ("staged.staging.h_release","h_clk"),("staged.staging.d_release","clk"),
                     ("staged.h_control_release","h_clk"),("staged.d_control_release","clk"),
-                    ("control.mailbox.h_reset_release","h_clk"),("control.mailbox.d_reset_release","clk"),
+                    ("control.mailbox_inst.h_reset_release","h_clk"),("control.mailbox_inst.d_reset_release","clk"),
                     ("control.h_release","h_clk"),("control.d_release","clk"),
                     ("c_h_release","h_clk"),("c_d_release","clk"))
                 for name in [x[0] for x in controls]+[x[0] for x in resets]:
@@ -134,11 +134,11 @@ def main():
                     assert int(c["parameters"]["ARST_POLARITY"],2)==1 and int(c["parameters"]["ARST_VALUE"],2)==0
                     assert c["connections"]["D"]==["1",stage[0]],name
                 for launch,capture,clock,width in (
-                        ("staged.staging.mailbox.h_launch","staged.staging.mailbox.d_capture","clk",315),
-                        ("staged.staging.mailbox.d_launch","staged.staging.mailbox.h_capture","h_clk",302),
+                        ("staged.staging.mailbox_inst.h_launch","staged.staging.mailbox_inst.d_capture","clk",315),
+                        ("staged.staging.mailbox_inst.d_launch","staged.staging.mailbox_inst.h_capture","h_clk",302),
                         ("staged.h_stop_bundle","staged.d_stop_bundle","clk",193),
-                        ("control.mailbox.h_launch","control.mailbox.d_capture","clk",267),
-                        ("control.mailbox.d_launch","control.mailbox.h_capture","h_clk",276)):
+                        ("control.mailbox_inst.h_launch","control.mailbox_inst.d_capture","clk",267),
+                        ("control.mailbox_inst.d_launch","control.mailbox_inst.h_capture","h_clk",276)):
                     aa,bb=bits(launch),bits(capture);reg=registers(clock)
                     assert len(aa)==len(bb)==width
                     assert all(q in reg and from_input(reg[q],v) for v,q in zip(aa,bb)),capture

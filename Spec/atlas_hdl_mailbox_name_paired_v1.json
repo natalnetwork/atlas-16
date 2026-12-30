@@ -1,0 +1,70 @@
+{
+  "schema": "atlas-hdl-mailbox-name-paired-v1",
+  "measurement": "Icarus functional PASS and simulated finish times, Yosys generic structural inventory, Tcl mock exact collections; no physical STA",
+  "total_explicit_rtl_checks": 6622402,
+  "suites": [
+    {
+      "suite": "audio",
+      "pass_lines": 1,
+      "records": 2,
+      "checks": 535,
+      "sha256": "71e682e93cfc1b064ab75f6d838513175beb432417abdb61035c8ff0a3e13978"
+    },
+    {
+      "suite": "authorized_remote_frontend",
+      "pass_lines": 7,
+      "records": 13,
+      "checks": 105190,
+      "sha256": "53305f668001ec9e8b9398d01ac278b3f36c7f4693f6e9637f6e82e5e8523e16"
+    },
+    {
+      "suite": "bulk_launch_cdc",
+      "pass_lines": 9,
+      "records": 17,
+      "checks": 1139883,
+      "sha256": "5a703bd9116421339895d72ff163ddbab6369616f474c100f406e5af40e9752d"
+    },
+    {
+      "suite": "bulk_remote_frontend",
+      "pass_lines": 7,
+      "records": 13,
+      "checks": 2628473,
+      "sha256": "a67a80b9db395994796aca2d770cdb9eb85181dde84cf850a6426fe06153c777"
+    },
+    {
+      "suite": "bulk_rx_remote_frontend",
+      "pass_lines": 7,
+      "records": 13,
+      "checks": 1121677,
+      "sha256": "7a071b62eb2c9d319dec4a2525a969c20fee554da3afbeddb2f4e2e8e9b1ef67"
+    },
+    {
+      "suite": "bulk_stage_cdc",
+      "pass_lines": 8,
+      "records": 15,
+      "checks": 19283,
+      "sha256": "51250540e5251b51cd3148bac034ed8e9222a03e1e9c643a97074f971b25b253"
+    },
+    {
+      "suite": "bulk_stage_cdc_frontend",
+      "pass_lines": 7,
+      "records": 13,
+      "checks": 742038,
+      "sha256": "19c2acb179668cf9a0bb84a1845073cd7be3e5937301bd0e2538b311fc9771a9"
+    },
+    {
+      "suite": "bulk_tx_cdc",
+      "pass_lines": 9,
+      "records": 17,
+      "checks": 865323,
+      "sha256": "48df8f512ac486150ea3e41cd5fa099605747c37c4e73cde72654c70c76a2a9d"
+    },
+    {
+      "suite": "tcl",
+      "pass_lines": 9,
+      "records": 9,
+      "checks": 0,
+      "sha256": "c4abf71ccf08d6c20be1e626b592efb222bf48c7ae9fdf357bb157eee685fe5f"
+    }
+  ]
+}

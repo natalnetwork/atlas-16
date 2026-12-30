@@ -116,17 +116,17 @@ def main():
                 allowed=set()
                 for name,clock,src in (("request_sync","d_clk","req_toggle"),("response_sync","h_clk","reply_toggle"),
                     ("h_up_sync","d_clk","h_up"),("d_up_sync","h_clk","d_up")):
-                    stage=bits("mailbox."+name);reg=registers(clock);source=bits("mailbox."+src)[0]
+                    stage=bits("mailbox_inst."+name);reg=registers(clock);source=bits("mailbox_inst."+src)[0]
                     assert len(stage)==2 and all(q in reg for q in stage)
                     assert from_input(reg[stage[0]],source) and from_input(reg[stage[1]],stage[0]),name
                     allowed.add((stage[0],source))
-                for name in ("mailbox.request_sync","mailbox.response_sync","mailbox.h_up_sync","mailbox.d_up_sync","mailbox.h_reset_release","mailbox.d_reset_release","h_release","d_release"):
+                for name in ("mailbox_inst.request_sync","mailbox_inst.response_sync","mailbox_inst.h_up_sync","mailbox_inst.d_up_sync","mailbox_inst.h_reset_release","mailbox_inst.d_reset_release","h_release","d_release"):
                     first=bits(name)[0]
                     uses=[(c["type"],port) for c in cells.values() for port,connections in c["connections"].items()
                           if c["port_directions"][port]=="input" and first in connections]
                     assert len(uses)==1 and uses[0][1]=="D",(name,uses)
                 for launch,capture,clock,width in (("h_launch","d_capture","d_clk",268),("d_launch","h_capture","h_clk",386)):
-                    aa,bb=bits("mailbox."+launch),bits("mailbox."+capture);reg=registers(clock)
+                    aa,bb=bits("mailbox_inst."+launch),bits("mailbox_inst."+capture);reg=registers(clock)
                     assert len(aa)==len(bb)==width
                     assert all(q in reg and from_input(reg[q],v) for v,q in zip(aa,bb)),capture
                     allowed.update(zip(bb,aa))
@@ -168,7 +168,7 @@ def main():
                     clock="h_clk" if n.startswith("h_") else "d_clk"
                     for b in p["bits"]:
                         assert all((owners.get(x) or inputs.get(x))==clock for x in roots(b)),("output",n,clock)
-                for name,clock in (("mailbox.h_reset_release","h_clk"),("mailbox.d_reset_release","d_clk"),("h_release","h_clk"),("d_release","d_clk")):
+                for name,clock in (("mailbox_inst.h_reset_release","h_clk"),("mailbox_inst.d_reset_release","d_clk"),("h_release","h_clk"),("d_release","d_clk")):
                     stage=bits(name)
                     cc=[c for c in cells.values() if c["type"]=="$adff" and c["connections"]["Q"]==stage]
                     assert len(cc)==1,name

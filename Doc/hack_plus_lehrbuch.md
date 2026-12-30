@@ -15071,3 +15071,53 @@ Vier Kopien des Arrays würden den 64-Wort-Rahmen des VM
 überfüllen. Die gemeinsam genutzte Funktion liefert 42.
 
 [Atlas C 0.9, Vertrag und Messdaten](../Spec/atlas_c_09.md).
+
+# Entwicklungsnachtrag: Ein Instanzname ist auch ein Timingpfad
+
+Ein SystemVerilog-Modul kann mehrfach instanziiert werden.
+Der Modulname bezeichnet den Schaltungstyp, der Instanzname
+ein konkretes Exemplar. Beide Namen sind Teil der
+Hardwarebeschreibung.
+
+Im Atlas16 verwendeten vier ältere Instanzen den Namen
+`mailbox`. SystemVerilog reserviert dieses Wort für einen
+Datentyp in der Simulation. Icarus akzeptierte die Deklaration,
+Verilator meldete einen Syntaxfehler. Wir ändern ausschließlich
+den Namen, nicht die Anschlüsse oder die Schaltung:
+
+```systemverilog
+// vorher: reserviertes Wort
+atlas_audio_mailbox mailbox(/* Anschlüsse */);
+// nachher: gleicher Schaltungstyp
+atlas_audio_mailbox mailbox_inst(/* Anschlüsse */);
+```
+
+```mermaid
+flowchart TD
+ A["RTL: mailbox_inst"] --> B["Elaborierte Register-Hierarchie"]
+ B --> C["Exakte Timing-Constraints und Prüfer"]
+```
+
+Die Umbenennung hat eine zweite Wirkung. Der Timing-Analyzer
+findet Register über ihre Hierarchie, also über Modul- und
+Instanznamen. Wäre nur das RTL geändert, würde eine alte
+Constraint möglicherweise kein Register mehr auswählen. Eine
+unbeabsichtigt nicht geprüfte Clock-Domain-Crossing-Verbindung
+wäre die gefährliche Folge.
+
+Darum wurden alle 180 zugehörigen Pfadreferenzen in
+Timing-Kandidaten, Testhierarchien und Strukturprüfern
+gemeinsam angepasst. Taktzuordnung, Datenbreite und
+Ausnahmegrenzen ändern sich nicht. Die Tcl-Prüfung weist
+absichtlich veraltete Namen ab, bevor sie eine einzige
+Timing-Ausnahme ausgibt.
+
+**Prüfergebnis:** Die 135 ausgewählten Design- und Testdateien
+werden nun von Verilator geparst. Die bestehende
+Grafik-Testhierarchie lässt sich elaborieren. Das ist noch kein
+warnungsfreier Quartus-Build. Vor und nach der Umbenennung stimmen 6.622.402 RTL-Prüfungen
+pro Durchlauf und sämtliche simulierten Abschlusszeitpunkte exakt überein.
+Eine reale Timing-Abnahme erfordert weiter die synthetisierte
+FPGA-Netzliste.
+
+[HDL-Namenskorrektur und Prüfvertrag](../Spec/atlas_hdl_mailbox_name_v1.md).

@@ -95,24 +95,24 @@ def main():
                     return False
                 allowed={}
                 controls=(
-                    ("rx.staged.staging.mailbox.request_sync","clk","rx.staged.staging.mailbox.req_toggle"),
-                    ("rx.staged.staging.mailbox.response_sync","h_clk","rx.staged.staging.mailbox.reply_toggle"),
-                    ("rx.staged.staging.mailbox.h_up_sync","clk","rx.staged.staging.mailbox.h_up"),
-                    ("rx.staged.staging.mailbox.d_up_sync","h_clk","rx.staged.staging.mailbox.d_up"),
+                    ("rx.staged.staging.mailbox_inst.request_sync","clk","rx.staged.staging.mailbox_inst.req_toggle"),
+                    ("rx.staged.staging.mailbox_inst.response_sync","h_clk","rx.staged.staging.mailbox_inst.reply_toggle"),
+                    ("rx.staged.staging.mailbox_inst.h_up_sync","clk","rx.staged.staging.mailbox_inst.h_up"),
+                    ("rx.staged.staging.mailbox_inst.d_up_sync","h_clk","rx.staged.staging.mailbox_inst.d_up"),
                     ("rx.staged.run_sync","h_clk","rx.staged.run_enable"),
                     ("rx.staged.ack_sync","clk","rx.staged.ack"),
                     ("rx.staged.idle_sync","clk","rx.staged.h_idle_proof"),
-                    ("rx.control.mailbox.request_sync","clk","rx.control.mailbox.req_toggle"),
-                    ("rx.control.mailbox.response_sync","h_clk","rx.control.mailbox.reply_toggle"),
-                    ("rx.control.mailbox.h_up_sync","clk","rx.control.mailbox.h_up"),
-                    ("rx.control.mailbox.d_up_sync","h_clk","rx.control.mailbox.d_up"),
+                    ("rx.control.mailbox_inst.request_sync","clk","rx.control.mailbox_inst.req_toggle"),
+                    ("rx.control.mailbox_inst.response_sync","h_clk","rx.control.mailbox_inst.reply_toggle"),
+                    ("rx.control.mailbox_inst.h_up_sync","clk","rx.control.mailbox_inst.h_up"),
+                    ("rx.control.mailbox_inst.d_up_sync","h_clk","rx.control.mailbox_inst.d_up"),
                     ("rx.c_run_sync","h_clk","rx.c_run_enable"),
                     ("rx.c_ack_sync","clk","rx.c_ack"),
                     ("rx.c_idle_sync","clk","rx.c_idle_proof"),
-                    ("tx.mailbox.request_sync","clk","tx.mailbox.req_toggle"),
-                    ("tx.mailbox.response_sync","h_clk","tx.mailbox.reply_toggle"),
-                    ("tx.mailbox.h_up_sync","clk","tx.mailbox.h_up"),
-                    ("tx.mailbox.d_up_sync","h_clk","tx.mailbox.d_up"),
+                    ("tx.mailbox_inst.request_sync","clk","tx.mailbox_inst.req_toggle"),
+                    ("tx.mailbox_inst.response_sync","h_clk","tx.mailbox_inst.reply_toggle"),
+                    ("tx.mailbox_inst.h_up_sync","clk","tx.mailbox_inst.h_up"),
+                    ("tx.mailbox_inst.d_up_sync","h_clk","tx.mailbox_inst.d_up"),
                     ("t_run_sync","h_clk","t_run_enable"),
                     ("t_ack_sync","clk","t_ack"),
                     ("t_idle_sync","clk","t_idle_proof"))
@@ -122,13 +122,13 @@ def main():
                     assert from_input(reg[stage[0]],source) and from_input(reg[stage[1]],stage[0]),name
                     allowed[stage[0]]=source
                 resets=(
-                    ("rx.staged.staging.mailbox.h_reset_release","h_clk"),("rx.staged.staging.mailbox.d_reset_release","clk"),
+                    ("rx.staged.staging.mailbox_inst.h_reset_release","h_clk"),("rx.staged.staging.mailbox_inst.d_reset_release","clk"),
                     ("rx.staged.staging.h_release","h_clk"),("rx.staged.staging.d_release","clk"),
                     ("rx.staged.h_control_release","h_clk"),("rx.staged.d_control_release","clk"),
-                    ("rx.control.mailbox.h_reset_release","h_clk"),("rx.control.mailbox.d_reset_release","clk"),
+                    ("rx.control.mailbox_inst.h_reset_release","h_clk"),("rx.control.mailbox_inst.d_reset_release","clk"),
                     ("rx.control.h_release","h_clk"),("rx.control.d_release","clk"),
                     ("rx.c_h_release","h_clk"),("rx.c_d_release","clk"),
-                    ("tx.mailbox.h_reset_release","h_clk"),("tx.mailbox.d_reset_release","clk"),
+                    ("tx.mailbox_inst.h_reset_release","h_clk"),("tx.mailbox_inst.d_reset_release","clk"),
                     ("tx.h_release","h_clk"),("tx.d_release","clk"),
                     ("t_h_release","h_clk"),("t_d_release","clk"))
                 for name in [x[0] for x in controls]+[x[0] for x in resets]:
@@ -146,13 +146,13 @@ def main():
                     assert int(c["parameters"]["ARST_POLARITY"],2)==1 and int(c["parameters"]["ARST_VALUE"],2)==0
                     assert c["connections"]["D"]==["1",stage[0]],name
                 for launch,capture,clock,width in (
-                        ("rx.staged.staging.mailbox.h_launch","rx.staged.staging.mailbox.d_capture","clk",315),
-                        ("rx.staged.staging.mailbox.d_launch","rx.staged.staging.mailbox.h_capture","h_clk",302),
+                        ("rx.staged.staging.mailbox_inst.h_launch","rx.staged.staging.mailbox_inst.d_capture","clk",315),
+                        ("rx.staged.staging.mailbox_inst.d_launch","rx.staged.staging.mailbox_inst.h_capture","h_clk",302),
                         ("rx.staged.h_stop_bundle","rx.staged.d_stop_bundle","clk",193),
-                        ("rx.control.mailbox.h_launch","rx.control.mailbox.d_capture","clk",267),
-                        ("rx.control.mailbox.d_launch","rx.control.mailbox.h_capture","h_clk",276),
-                        ("tx.mailbox.h_launch","tx.mailbox.d_capture","clk",268),
-                        ("tx.mailbox.d_launch","tx.mailbox.h_capture","h_clk",386)):
+                        ("rx.control.mailbox_inst.h_launch","rx.control.mailbox_inst.d_capture","clk",267),
+                        ("rx.control.mailbox_inst.d_launch","rx.control.mailbox_inst.h_capture","h_clk",276),
+                        ("tx.mailbox_inst.h_launch","tx.mailbox_inst.d_capture","clk",268),
+                        ("tx.mailbox_inst.d_launch","tx.mailbox_inst.h_capture","h_clk",386)):
                     aa,bb=bits(launch),bits(capture);reg=registers(clock)
                     assert len(aa)==len(bb)==width
                     assert all(q in reg and from_input(reg[q],v) for v,q in zip(aa,bb)),capture

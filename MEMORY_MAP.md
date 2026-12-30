@@ -1072,3 +1072,6 @@ address space only; one additional local word per distinct helper holds
 the return-site ID, not an address. Parameters and all initialized
 array/local slots remain disjoint. Existing numeric/arith/division
 scratch reservations and 64-word VM operand stack are unchanged.
+
+HDL-NAME1 renames four internal instances only; no register map, payload,
+CPU-visible address, MMIO or overlay ROM layout changes.

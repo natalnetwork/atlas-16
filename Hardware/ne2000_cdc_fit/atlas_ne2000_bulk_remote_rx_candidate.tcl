@@ -11,8 +11,8 @@ proc atlas_ne2000_bulk_remote_rx_constraints {prefix host_clock nic_clock} {
     set o "${prefix}atlas_ne2000_bulk_stage_cdc_frontend:staged|"
     set s "${o}atlas_ne2000_bulk_stage_cdc:staging|"
     set control "${prefix}atlas_ne2000_bulk_launch_cdc:control|"
-    set c "${control}atlas_ne2000_cdc_mailbox:mailbox|"
-    set t "${s}atlas_ne2000_cdc_mailbox:mailbox|"
+    set c "${control}atlas_ne2000_cdc_mailbox:mailbox_inst|"
+    set t "${s}atlas_ne2000_cdc_mailbox:mailbox_inst|"
     set controls [list \
         ${t}req_toggle ${t}request_sync $host_clock $nic_clock \
         ${t}reply_toggle ${t}response_sync $nic_clock $host_clock \

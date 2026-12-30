@@ -95,17 +95,17 @@ def main():
                             if q in (con["A"][k],con["B"][k]) and "0" in (con["A"][k],con["B"][k]):return True
                     return False
                 allowed={}
-                controls=(("staging.mailbox.request_sync","clk","staging.mailbox.req_toggle"),
-                          ("staging.mailbox.response_sync","h_clk","staging.mailbox.reply_toggle"),
-                          ("staging.mailbox.h_up_sync","clk","staging.mailbox.h_up"),
-                          ("staging.mailbox.d_up_sync","h_clk","staging.mailbox.d_up"),
+                controls=(("staging.mailbox_inst.request_sync","clk","staging.mailbox_inst.req_toggle"),
+                          ("staging.mailbox_inst.response_sync","h_clk","staging.mailbox_inst.reply_toggle"),
+                          ("staging.mailbox_inst.h_up_sync","clk","staging.mailbox_inst.h_up"),
+                          ("staging.mailbox_inst.d_up_sync","h_clk","staging.mailbox_inst.d_up"),
                           ("run_sync","h_clk","run_enable"),("ack_sync","clk","ack"),("idle_sync","clk","h_idle_proof"))
                 for name,clock,src in controls:
                     stage=bits(name);reg=registers(clock);source=bits(src)[0]
                     assert len(stage)==2 and all(q in reg for q in stage)
                     assert from_input(reg[stage[0]],source) and from_input(reg[stage[1]],stage[0]),name
                     allowed[stage[0]]=source
-                resets=(("staging.mailbox.h_reset_release","h_clk"),("staging.mailbox.d_reset_release","clk"),
+                resets=(("staging.mailbox_inst.h_reset_release","h_clk"),("staging.mailbox_inst.d_reset_release","clk"),
                         ("staging.h_release","h_clk"),("staging.d_release","clk"),
                         ("h_control_release","h_clk"),("d_control_release","clk"))
                 for name in [x[0] for x in controls]+[x[0] for x in resets]:
@@ -122,8 +122,8 @@ def main():
                     assert c["connections"]["ARST"]==bits("mailbox_reset") and c["connections"]["CLK"]==bits(clock),name
                     assert int(c["parameters"]["ARST_POLARITY"],2)==1 and int(c["parameters"]["ARST_VALUE"],2)==0
                     assert c["connections"]["D"]==["1",stage[0]],name
-                for launch,capture,clock,width in (("staging.mailbox.h_launch","staging.mailbox.d_capture","clk",315),
-                        ("staging.mailbox.d_launch","staging.mailbox.h_capture","h_clk",302),
+                for launch,capture,clock,width in (("staging.mailbox_inst.h_launch","staging.mailbox_inst.d_capture","clk",315),
+                        ("staging.mailbox_inst.d_launch","staging.mailbox_inst.h_capture","h_clk",302),
                         ("h_stop_bundle","d_stop_bundle","clk",193)):
                     aa,bb=bits(launch),bits(capture);reg=registers(clock)
                     assert len(aa)==len(bb)==width

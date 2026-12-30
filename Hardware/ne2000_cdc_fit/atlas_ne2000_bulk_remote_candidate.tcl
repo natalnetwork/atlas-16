@@ -10,12 +10,12 @@ proc atlas_ne2000_bulk_remote_plan {prefix host_clock nic_clock} {
     set np [atlas_ne2000_clock_period $nic_clock]
     set r "${prefix}atlas_ne2000_bulk_rx_remote_frontend:rx|"
     set xunit "${prefix}atlas_ne2000_bulk_tx_cdc:tx|"
-    set x "${xunit}atlas_ne2000_cdc_mailbox:mailbox|"
+    set x "${xunit}atlas_ne2000_cdc_mailbox:mailbox_inst|"
     set o "${r}atlas_ne2000_bulk_stage_cdc_frontend:staged|"
     set s "${o}atlas_ne2000_bulk_stage_cdc:staging|"
     set control "${r}atlas_ne2000_bulk_launch_cdc:control|"
-    set c "${control}atlas_ne2000_cdc_mailbox:mailbox|"
-    set t "${s}atlas_ne2000_cdc_mailbox:mailbox|"
+    set c "${control}atlas_ne2000_cdc_mailbox:mailbox_inst|"
+    set t "${s}atlas_ne2000_cdc_mailbox:mailbox_inst|"
     set controls [list \
         ${t}req_toggle ${t}request_sync $host_clock $nic_clock \
         ${t}reply_toggle ${t}response_sync $nic_clock $host_clock \

@@ -9,7 +9,7 @@ proc atlas_ne2000_bulk_stage_constraints {prefix host_clock nic_clock} {
     set hp [atlas_ne2000_clock_period $host_clock]
     set np [atlas_ne2000_clock_period $nic_clock]
     set s "${prefix}atlas_ne2000_bulk_stage_cdc:staging|"
-    set t "${s}atlas_ne2000_cdc_mailbox:mailbox|"
+    set t "${s}atlas_ne2000_cdc_mailbox:mailbox_inst|"
     set controls [list \
         ${t}req_toggle ${t}request_sync $host_clock $nic_clock \
         ${t}reply_toggle ${t}response_sync $nic_clock $host_clock \

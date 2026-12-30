@@ -12,7 +12,7 @@ module atlas_hdmi_audio_bridge (
     wire pair_ready,pair_valid;
     wire [15:0] pair_l,pair_r;
     wire underrun;
-    atlas_audio_mailbox mailbox(.sys_clk(sys_clk),.sys_rst(sys_rst),
+    atlas_audio_mailbox mailbox_inst(.sys_clk(sys_clk),.sys_rst(sys_rst),
         .mix_left(mix_left),.mix_right(mix_right),.audio_clk(audio_mclk),.audio_rst(audio_rst),
         .sample_valid(pair_valid),.sample_ready(pair_ready),.sample_left(pair_l),.sample_right(pair_r));
     atlas_i2s_tx tx(.mclk(audio_mclk),.rst(audio_rst),.sample_valid(pair_valid),

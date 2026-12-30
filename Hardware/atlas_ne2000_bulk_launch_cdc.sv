@@ -140,7 +140,7 @@ module atlas_ne2000_bulk_launch_cdc(
             default:d_state<=IDLE;
         endcase
     end
-    atlas_ne2000_cdc_mailbox #(.REQUEST_BITS(267),.RESPONSE_BITS(276)) mailbox(
+    atlas_ne2000_cdc_mailbox #(.REQUEST_BITS(267),.RESPONSE_BITS(276)) mailbox_inst(
         .h_clk(h_clk),.d_clk(d_clk),.reset(reset),.h_stop(h_stop||!h_request_allowed),
         .h_req_valid(h_req_valid&&h_request_allowed&&!h_pending),.h_req_ready(hm_req_ready),
         .h_req_payload({h_req_lifetime,h_req_lease,h_req_session,h_req_frame,h_req_length}),

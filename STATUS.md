@@ -3406,3 +3406,14 @@ inline default kept byte-identical. 86 actual CPU RTL fixture cases,
 static ATX instructions, 41–53% extra fixture cycles (deliberate
 size/cycle tradeoff). CSHARE runs with 16-word local array reused
 four times, inline exceeds local capacity. C09 separate PC kit.
+
+## 2026-12-30 — HDL-NAME1
+Four pre-existing SystemVerilog reserved instance names (mailbox) renamed
+to mailbox_inst, including all 180 corresponding hierarchy references
+in eight Tcl and seven Python structural sources. Reverse replacement
+recovers all 19 previous files byte-for-byte; no logic changes. Verilator
+parses 135 selected files and elaborates existing native graphics top;
+385 nonfatal warnings remain. All 97 Tcl mock fixtures and four stale-name
+mutants fail closed as appropriate; identical paired Icarus/Yosys outputs
+and simulated finish times, 6622402 explicit RTL checks each side.
+No Quartus/physical timing acceptance or ROM/SDK change.

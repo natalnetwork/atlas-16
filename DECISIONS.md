@@ -1332,3 +1332,9 @@ local frame duplication. Paired RTL profiles quantify slower execution
 with smaller binaries, not a general speed improvement. A statically
 enumerated return-site dispatcher avoids arbitrary return addresses/
 new VM opcodes while recursion remains expressly unsupported.
+
+HDL-NAME1: use nonreserved instance names and atomically adapt all exact
+Quartus/Tcl and flattened Yosys hierarchy references, never broaden
+wildcards or relax timing exceptions as a workaround for a missing name.
+Paired before/after Icarus and structural evidence fixes the renamed
+hierarchy while preserving existing behavior.
