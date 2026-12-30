@@ -1784,3 +1784,16 @@ state14. Add separate marker6 publication after exact proof and live
 owner revalidation; demonstrate private owner-stamped QUERY/FILE,
 revocations and budget before public SDK SYS. Rotate graphics, ERR2b
 and M11 next per priorities; physical ATB2/HPS/Qsys and FPGA fit open.
+
+GFX2c capture-only native receipt candidate verified, not a dirty-render
+release. Priority next: actual 251-line BASIC index overwrites older DOS
+scratch 3200..3615 and phase-local 3616..3839. Both current DOS1f0 and
+GFX2c trap when next LOOKUP enters RAM3277 guard (834). Audit actual
+index and live service/owner/epoch lifetimes; relocate or preserve
+protected state across the exclusive BASIC phase, safely revoke all
+read/GUI authority, maintain high-water protection and actual HAL drain.
+Do not blindly reset a busy flag. Prove long BASIC → actual RUNGUI,
+MOUNT, lookup and reset in real functional/RTL regressions before
+combining GFX2c with DOS1f4b1 or granting repair. Then exact static
+scene/font comparisons, protected inactive strip restoration/capture,
+full paired Writer/PRESENT clock budget. M11h/ERR2b remain next in rotation.

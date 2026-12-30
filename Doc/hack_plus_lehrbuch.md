@@ -15472,3 +15472,41 @@ Der Test hat auch einen tatsächlichen ATX3-Programmstart beobachtet:
 Der alte Nachweis bleibt widerrufen, wenn die Anwendung ihren Besitzer
 bekommt. Die produktive Dateifreigabe und Hardwareabnahme stehen aus.
 [Register, Versuch und exakte Messung](../Spec/atlas_dos_native_lookup_recheck_v1.md).
+
+# Entwicklungsnachtrag: Die Unterlage des Textcursors
+
+Wenn ein Cursor über ein Schriftzeichen wandert, darf er dieses
+nicht dauerhaft übermalen. Der Renderer speichert deshalb genau die
+verdeckten Pixel der inaktiven Bildfläche. Bei ungeradem X erstrecken
+sich zwei benachbarte Pixel über zwei 16-Bit-Wörter; eine Maske erhält
+jeweils das unbeteiligte Nachbarpixel. Je Bildfläche genügen bis zu
+64 Wörter für einen maximal 32 Zeilen hohen Cursorstreifen.
+
+```mermaid
+flowchart TD
+ A["Inaktive Fläche: Unterlage lesen"] --> B["Vollständiges Bild präsentieren"]
+ B --> C["ACK und zwei VBlank-Ereignisse"]
+ C --> D["Selektor zurücklesen, gültig setzen"]
+```
+
+Der neue native Prüfkandidat erfasst diese Unterlage vor dem
+ursprünglichen Malbefehl. Die Datenbank ist während der Aufnahme
+schreibgeschützt. Erst wenn die unveränderte PRESENT-Routine den
+Wechsel quittiert und zwei verschiedene VBlank-Ereignisse beobachtet
+hat, darf der Kernel den zugeordneten Datensatz als gültig markieren.
+Auch der Instruktionsbankselektor muss vorher korrekt zurückgestellt
+sein. In 14 wirklichen Writer-Bildern stimmten beide Bildflächen
+vollständig überein; 13 Unterlagen wurden aufgenommen und bestätigt.
+Das kostet zunächst rund 3.100 bis 3.600 zusätzliche Gastinstruktionen
+pro geändertem Bild, denn noch wird das gesamte Bild gezeichnet.
+
+**Wichtig: Speicher besitzt eine Lebensdauer.** Die 224 lokalen
+Wörter liegen im Bereich des BASIC-Zeilenindex. Ein Programm mit
+251 Zeilen überschreibt diesen Bereich absichtlich, nachdem Writer
+beendet wurde. Der Test entdeckte dabei einen älteren Fehler: Der
+Index überschreibt auch DOS-Arbeitswörter. Im unveränderten DOS1f0
+und im neuen Grafikkandidaten hält die nächste Dateisuche sicher an,
+weil RAM3277 einen falschen Wert enthält. Bevor die Cursor-Unterlage
+für eine echte Reparatur genutzt oder ein Release erstellt wird,
+muss die gemeinsame Speicherbelegung vollständig getrennt werden.
+[Schaltungstest, Adressen und Zeitbudget](../Spec/atlas_writer_dirty_receipt_v1.md).

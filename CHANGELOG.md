@@ -1516,3 +1516,11 @@ regressions and machine-readable deterministic clock budget.
 - Real observed legacy TYPE and RUNGUI paths, no new file authority.
 - Actual synchronous CPU/store/bank tests, offline browser, fault
   mutants and paired guest-cycle ledger; German system book update.
+
+### GFX2c (isolated capture-only candidate)
+
+- Native protected inactive Writer underlay, actual ACK/drain and
+  status-last after both selector restorations; no dirty repair.
+- Real 14 paired frames, 14 RTL cases, browser and fault regressions;
+  measured overhead and a reproducible pre-existing long BASIC/DOS
+  scratch collision. System book update; prior candidate pins preserved.

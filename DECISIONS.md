@@ -1395,3 +1395,13 @@ count natively, reread protected records and independently compare after
 native CRC. Cold ROM bank4 keeps ordinary overhead bounded. The new
 receipt is deliberately withdrawn during file load; grant conversion
 requires a distinct future validated owner/payload lifecycle.
+
+### GFX2c: capture before optimization, status last
+
+Select exact native pre-caret read-only, write-protected capture before
+replacing the full renderer. Record pending target/owner/geometry and
+publish only after original coherent PRESENT and restored instruction
+selector. No reuse even if metadata looks valid; exact scene proof and
+phase ownership required first. The real long BASIC collision in older
+DOS1f0 demonstrates a release blocker; preserve/revoke service state
+explicitly around exclusive BASIC, never infer authority from its index.

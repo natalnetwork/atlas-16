@@ -1793,3 +1793,14 @@ event10 reads protected bank218 and checks CRC in bank4; common far
 return is verified through bank3. State4/marker4 remain nonauthorizing,
 with a distinct host receipt withdrawn as the normal loader progresses.
 See [recheck specification](Spec/atlas_dos_native_lookup_recheck_v1.md).
+
+### GFX2c capture-only receipt (separate IR2 candidate)
+
+Full native Writer renderer stores two masked underlay buffers in a
+phase-local 224-word area; a captured target is pending until the
+existing native PRESENT completes VGA ACK, two separate VBlank pending
+events and mode ACK. Bank4 revalidates metadata, then common return
+restores instruction selector and publishes valid last. No repair
+consumer or public API. Actual long BASIC line indexing exposes older
+DOS scratch collision; fix lifetime before any combined release.
+See [proof and lifecycle](Spec/atlas_writer_dirty_receipt_v1.md).

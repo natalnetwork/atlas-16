@@ -1125,3 +1125,13 @@ count is derived from RAM245/47, then marker4/state4 on complete
 checked return. RAM3525 event10 is private; state2/marker1 are never
 published. Bank218 protected data read only, bank4 cold code. Existing
 default IR1 and previous IR2 candidate allocations unchanged.
+
+GFX2c isolated IR2 capture-only: RAM3616..3647 relocated strip scratch,
+3648..3711 and 3712..3775 fixed A/B masked buffers, 3776..3791 and
+3792..3807 metadata, 3808 pending1/2 or prepared3/4, 3809 serial,
+3810..3812 gate saved selector/busy/kind. No permanent reservation:
+actual 251-line BASIC index overwrites all 224 words and earlier DOS
+scratch (RAM3277=834, 3598=185, 3614=5); next legacy LOOKUP fail-stops.
+No capture/repair authority in BASIC or shell; fix foreground lifetime
+before combined integration. Old text-shadow fixture RAM12000..12095
+not linked, no new physical address or guest ABI.

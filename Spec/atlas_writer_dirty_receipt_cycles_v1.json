@@ -1,0 +1,341 @@
+{
+  "schema": "atlas-writer-dirty-receipt-v1",
+  "measurement": "functional guest retirements, full render retained",
+  "frames": [
+    {
+      "name": "RUNGUI WRITER.ATX",
+      "cycles": 2588517,
+      "baseline": 2588531,
+      "extra": -14,
+      "reads": 0,
+      "front": 0,
+      "blits": 450,
+      "presents": 1
+    },
+    {
+      "name": "A",
+      "cycles": 610527,
+      "baseline": 606997,
+      "extra": 3530,
+      "reads": 34,
+      "front": 1,
+      "blits": 464,
+      "presents": 1
+    },
+    {
+      "name": "AB",
+      "cycles": 620029,
+      "baseline": 616457,
+      "extra": 3572,
+      "reads": 34,
+      "front": 0,
+      "blits": 475,
+      "presents": 1
+    },
+    {
+      "name": "ABC",
+      "cycles": 627207,
+      "baseline": 623607,
+      "extra": 3600,
+      "reads": 34,
+      "front": 1,
+      "blits": 482,
+      "presents": 1
+    },
+    {
+      "name": "left",
+      "cycles": 624644,
+      "baseline": 621567,
+      "extra": 3077,
+      "reads": 34,
+      "front": 0,
+      "blits": 482,
+      "presents": 1
+    },
+    {
+      "name": "left again",
+      "cycles": 623612,
+      "baseline": 620042,
+      "extra": 3570,
+      "reads": 34,
+      "front": 1,
+      "blits": 482,
+      "presents": 1
+    },
+    {
+      "name": "right",
+      "cycles": 625656,
+      "baseline": 622072,
+      "extra": 3584,
+      "reads": 34,
+      "front": 0,
+      "blits": 482,
+      "presents": 1
+    },
+    {
+      "name": "home",
+      "cycles": 624134,
+      "baseline": 620540,
+      "extra": 3594,
+      "reads": 34,
+      "front": 1,
+      "blits": 482,
+      "presents": 1
+    },
+    {
+      "name": "end",
+      "cycles": 626178,
+      "baseline": 622601,
+      "extra": 3577,
+      "reads": 34,
+      "front": 0,
+      "blits": 482,
+      "presents": 1
+    },
+    {
+      "name": "newline",
+      "cycles": 626183,
+      "baseline": 622591,
+      "extra": 3592,
+      "reads": 34,
+      "front": 1,
+      "blits": 482,
+      "presents": 1
+    },
+    {
+      "name": "second line",
+      "cycles": 637937,
+      "baseline": 634367,
+      "extra": 3570,
+      "reads": 34,
+      "front": 0,
+      "blits": 493,
+      "presents": 1
+    },
+    {
+      "name": "second line left",
+      "cycles": 632840,
+      "baseline": 629248,
+      "extra": 3592,
+      "reads": 34,
+      "front": 1,
+      "blits": 493,
+      "presents": 1
+    },
+    {
+      "name": "previous line",
+      "cycles": 634368,
+      "baseline": 630779,
+      "extra": 3589,
+      "reads": 34,
+      "front": 0,
+      "blits": 493,
+      "presents": 1
+    },
+    {
+      "name": "next line",
+      "cycles": 633852,
+      "baseline": 630273,
+      "extra": 3579,
+      "reads": 34,
+      "front": 1,
+      "blits": 493,
+      "presents": 1
+    }
+  ],
+  "captures": 13,
+  "commits": 13,
+  "regionWrites": 3892,
+  "rtl": {
+    "cases": 14,
+    "checks": 490992,
+    "retires": 25877,
+    "reads": 204,
+    "commits": 4,
+    "irqEntries": 4,
+    "selectorWrites": 32,
+    "rows": [
+      [
+        0,
+        3411,
+        1694,
+        1,
+        1
+      ],
+      [
+        1,
+        11920,
+        5655,
+        64,
+        1
+      ],
+      [
+        2,
+        3804,
+        1885,
+        2,
+        1
+      ],
+      [
+        3,
+        6793,
+        3242,
+        32,
+        1
+      ],
+      [
+        4,
+        538,
+        269,
+        0,
+        0
+      ],
+      [
+        5,
+        756,
+        378,
+        0,
+        0
+      ],
+      [
+        6,
+        7507,
+        3590,
+        34,
+        0
+      ],
+      [
+        7,
+        558,
+        279,
+        0,
+        0
+      ],
+      [
+        8,
+        6582,
+        3130,
+        34,
+        0
+      ],
+      [
+        9,
+        7576,
+        3629,
+        34,
+        0
+      ],
+      [
+        10,
+        1609,
+        796,
+        0,
+        0
+      ],
+      [
+        11,
+        650,
+        325,
+        0,
+        0
+      ],
+      [
+        12,
+        1913,
+        926,
+        3,
+        0
+      ],
+      [
+        13,
+        158,
+        79,
+        0,
+        0
+      ]
+    ]
+  },
+  "secondary_native_regressions": [
+    {
+      "script": "test_native_writer.cjs",
+      "args": [],
+      "baseline": 42811426,
+      "capture": 42857755
+    },
+    {
+      "script": "test_sdk10_native_language.cjs",
+      "args": [
+        "32768"
+      ],
+      "baseline": 25934736,
+      "capture": 25934749
+    }
+  ],
+  "lifetime": {
+    "normal": {
+      "reads": 136,
+      "commits": 4,
+      "basicOverlap": 0,
+      "unexpected": 0
+    },
+    "longBASIC": {
+      "reads": 34,
+      "commits": 1,
+      "basicOverlap": 224,
+      "unexpected": 0,
+      "collision": [
+        [
+          3277,
+          834
+        ],
+        [
+          3521,
+          174
+        ],
+        [
+          3526,
+          0
+        ],
+        [
+          3545,
+          0
+        ],
+        [
+          3562,
+          0
+        ],
+        [
+          3598,
+          185
+        ],
+        [
+          3601,
+          0
+        ],
+        [
+          3610,
+          0
+        ],
+        [
+          3611,
+          0
+        ],
+        [
+          3614,
+          5
+        ]
+      ],
+      "oldAndNewTrap": true
+    },
+    "faults": [
+      "owner",
+      "geometry",
+      "pending",
+      "serial",
+      "vga-reject",
+      "selector",
+      "return-selector",
+      "capture-context"
+    ]
+  }
+}

@@ -6744,3 +6744,30 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
   No physical timing, release or persistent storage claims.
 - Systembuch 340 Seiten/166 Diagramme; vorherige 339 Seitentexte exakt
   unverändert, neue Seite gerendert und visuell kontrolliert.
+
+## GFX2c — capture-only linked Writer receipt, isolated IR2
+
+- Exact previous DOS1f0 base, explicit IR2 common 24,552 (24 spare),
+  page4 1,162, 46 gates, reserved banks5–7 trap; prior IR1/IR2 DOS
+  pins unchanged. New read-only protected capture, no surface writes.
+- Real 14 paired complete front/back images and 13 pre-caret papers,
+  13 status-last receipts, 442 protected reads, 3,892 observed region
+  stores, same 6,735 blits/14 presents. Capture cost +3,077..3,600
+  guest retires per changed frame; total +46,012. Whole Writer
+  42,811,426 → 42,857,755, BASIC/Editor 25,934,736 → 25,934,749.
+- Actual synchronous IR2/store/CPU/adapter/PRESENT fixture, delayed
+  VGA+mode and two actual separated pending events, 14 cases including
+  missing fifth bank, 490,992 checks, 25,877 native retires, 204 reads,
+  4 committed receipts, 4 actual timer IRQs, 32 data selector writes.
+  Status after both restored selectors; no frontend word access.
+- Actual offline Chromium GUI/TEXT, font menu, no-op/changed frames
+  and close. Eight functional faults and three compiling mutants
+  rejected. Actual normal BASIC and other app close/relaunch pass.
+- Real 251-line BASIC successfully indexes all 224 phase-local words;
+  prior DOS1f0 and GFX2c both fail-stop on next real LOOKUP at native
+  RAM3277=834 check. No receipt consumed. Pre-existing collision is
+  tracked as blocker; do not merge. No physical timing or SDK release.
+- Fixed exact ledger `Spec/atlas_writer_dirty_receipt_cycles_v1.json`.
+- Systembuch 341 Seiten/167 Diagramme; alle 340 vorherigen Seitentexte
+  exakt unverändert, neue Seite gerendert/visuell geprüft, keine
+  Mermaid-Fehler.

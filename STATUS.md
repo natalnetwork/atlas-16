@@ -3501,3 +3501,16 @@ checks, ten recheck cases, 29 IRQs; real Chromium and two mutants.
 No native reader grant, production SDK, persistent writes or hardware
 release. Next: carry a separate bounded proof through verified app load
 and actual owner issuance, then explicit publication/private query/file.
+
+## 2026-12-30 — GFX2c
+
+Separate explicit IR2 capture-only candidate over DOS1f0: real native
+Writer pre-caret reads from protected inactive surface; two phase-local
+buffers, actual PRESENT ACK/two VBlank/mode and restored instruction
+selector before status-last metadata. All 14 paired full surfaces exact,
+13 checked receipts, 442 extra protected reads, no repair or extra
+blit/PRESENT. 14 RTL cases, 490,992 checks, four timer IRQs; eight
+functional faults, three mutants, offline Chromium verified. Actual
+251-line BASIC reproduces older DOS1f0 scratch collision/next LOOKUP
+fail-stop in both profiles (RAM3277=834). Do not merge until fixed;
+priority next isolate shared phase ownership, then resume GFX/M11.

@@ -1385,3 +1385,13 @@ loading. Need separate immutable pending proof and exact file load plus
 actual owner issuance and live-mode checks before distinct publication,
 private query/file and public ABI. HPS/FAT32 persistent write, ATB2
 physical Qsys/CDC/fit and board release remain separate.
+
+GFX2c found an actual pre-existing DOS1f0 foreground overlap: 251 BASIC
+lines indexed at RAM2304..4095 overwrite DOS/gate scratch and the new
+phase-local receipt region. Next real RUNGUI look-up enters DOS1D_ENTER
+with RAM3277=834 and fail-stops, reproduced in both predecessor/candidate.
+RAM3598=185/3614=5 also show overwritten gate state. Release blocked
+until explicit BASIC lifetime separation or safe drained revocation and
+restoration; all normal short BASIC/Writer paths tested separately.
+No physical claim, no production SDK integration. Repair consumer
+requires exact static scene comparison and live inactive ownership.
