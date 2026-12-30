@@ -14786,3 +14786,45 @@ sicherer Zustand behauptet.
 [Hostprotokoll und Versuch](../Spec/atlas_overlay_host_v2.md).
 Das ist noch kein HPS-Treiber und keine Freigabe für
 eine Übertragung auf die Hardware.
+
+# Entwicklungsnachtrag: Wem gehören die Sektordaten?
+
+Beim Lesen eines Dateisystems reicht es nicht, dass die
+Adresse eines Sektors gültig ist. Wir müssen auch wissen,
+zu welchem Datenträger und zu welchem Einhängevorgang
+der Leseauftrag gehört. Sonst könnten alte Verzeichnisdaten
+versehentlich auf ein neues Medium angewandt werden.
+
+```mermaid
+flowchart TB
+ A["Datei → private Kopie"] --> B["Mediengeneration"]
+ B --> C["READ: Identität und LBA festhalten"]
+ C --> D["Sektor nur aus derselben Generation"]
+ B --> E["Mount / Reset / Wechsel entziehen alte Identität"]
+```
+
+Im funktionalen Emulator besitzt ein eigener Baustein
+die unveränderliche Kopie der Abbilddatei. Ein Export
+gibt eine Kopie zurück, keinen veränderbaren Zeiger auf
+die geladene Datei. Der Baustein kann die Bytes mittels
+einer unabhängig vorgegebenen SHA-256-Prüfsumme
+überprüfen und veraltete Prüfergebnisse verwerfen.
+Auch ein verspäteter Dateiauswahldialog darf kein neueres
+Medium überschreiben.
+
+**Versuch:** Der bisherige und der neue Emulator führen
+dasselbe vierseitige ROM aus: MOUNT, FONT, DIR,
+Programmstart, Beenden, fehlende Datei und erneutes
+MOUNT. Beide erreichen exakt 8521471 Gastinstruktionen.
+Alle 44 Sektoren bzw. 11264 Wörter stimmen jeweils mit
+dem ursprünglichen Abbild überein. Das ist eine
+funktionale Regressionsmessung, keine FPGA-Taktmessung.
+
+Der native AtlasDOS-Dateidienst darf diese Identität noch
+nicht als Berechtigung nutzen. Als Nächstes muss seine
+geschützte Metadatensicht über einen kontrollierten
+Lesevorgang erhalten und bei einem Wechsel zuverlässig
+verworfen werden. Schreibzugriff auf echte SD-Karten
+bleibt ein eigener Entwicklungsschritt.
+
+[Medienvertrag und Versuch](../Spec/atlas_dos_media_v1.md).

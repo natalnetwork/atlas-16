@@ -1676,3 +1676,13 @@ Explicit RUN is a separate acknowledged operation. Failure requires
 revocation of the external lease and proof of a held, unpublished,
 drained state. The new isolated CPU/store/transport co-sim is not
 a physical interface or a change to the default system top.
+
+### DOS1f1: immutable emulator media owner
+Opt-in source-only candidate wraps actual sector READ in the
+functional SDK. Private owned bytes, generation/identity bound
+to full LBA from request to completion, copy-only exports and
+independently verified SHA pin, no guest lease. Common mount
+entry rotates generation; reset/media replacement retires
+the old object. Ordinary executable lookup retains provider
+identity, but the native metadata snapshot still revokes.
+No guest/physical address mapping or hardware ABI changes.

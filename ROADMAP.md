@@ -1667,3 +1667,11 @@ Next ROM expansion step: distinct ATO2 wide register envelope and
 CDC with explicit profile gating; preserve ATB1. Interleave AtlasDOS
 immutable snapshot ownership, graphics dirty regions, error catalogue
 and M11. No physical programming or eight-page SDK yet.
+
+DOS1f1 emulator media provider owns a real private copy, proves
+read-source identity, preserves identity over ordinary executable
+lookup, revokes on actual mount/reset/media replacement. Next
+guarded provider-backed native snapshot lifetime and metadata
+preservation through executable LOOKUP, before public DOS SYS.
+Physical HPS lease/drain/write acceptance still separate. Interleave
+dirty-region graphics and diagnostic status contract with M11.

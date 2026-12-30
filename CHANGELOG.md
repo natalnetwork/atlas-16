@@ -1445,3 +1445,7 @@ regressions and machine-readable deterministic clock budget.
 
 - M10-ROMBANK9d: explicit ATO2 pinned host and isolated native eight-bank
   execution; retained ATO1 default. Technical book page 325.
+
+- DOS1f1: immutable emulator media owner integrated in exact
+  source-only runtime; stale receipts and late selections refused.
+  Paired functional instruction budgets unchanged. Book page 326.

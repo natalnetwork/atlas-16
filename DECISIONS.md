@@ -1290,3 +1290,9 @@ M10-ROMBANK9d: require explicit profile selection, canonical image
 verification and pinned SHA before reading status. No capability
 negotiation or fallback, no profile inference even for equal-length
 IR1/IR2 images. Do not overload the legacy test/physical adapter.
+
+DOS1f1: keep host content identity distinct from guest owner
+and native parser snapshot. Never derive immutable media
+authority from guest-supplied generation. Source-only private
+provider and actual sector source first; no public read/write
+syscall or physical device permission from emulator testing.

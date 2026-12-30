@@ -3338,3 +3338,16 @@ Bankwechsel, Marker/D-Masken 255/255, Scratch/Bank 0, kein Trap.
 ATO1 reale Top-Regression unverändert 344084 Requests. Systembuch
 325 Seiten, 151 Diagramme, alte 324 Seitentexte identisch.
 Keine physische Top-/Register-/CDC-/Qsys-Freigabe, SDK bleibt vierseitig.
+
+## 2026-12-30 — DOS1f1
+Unveränderlicher tatsächlicher Emulator-Medienprovider: private
+Sektorkopie, Identität/Generation und unabhängig gepinnter SHA-256,
+ungültige alte Receipts bei Mount/Reset/Wechsel, kein spätes
+Dateiauswahl-Überschreiben. Genaues DOS1f0 ROM unverändert.
+562 Provider-Checks, sieben semantische Mutanten erkannt, gepaart
+44 Sektoren/11264 Wörter pro Seite, 8521471 Gastinstruktionen auf
+beiden Seiten. Writer 42811426 und BASIC 25934736 unverändert.
+Echter offline Browser mit Medienwechsel, Start, App, Export und
+Writer. Systembuch 326 Seiten, 152 Diagramme.
+Privater Gast-Lease bleibt aus; native Snapshot-Erhaltung während
+LOOKUP, physische HPS/SD-Berechtigung und Schreibdienste offen.

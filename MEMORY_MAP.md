@@ -1038,3 +1038,7 @@ word and echo still 16 bits. ATB1 and guest MMIO unchanged.
 M10-ROMBANK9d: host profile 8 validates 17-bit physical address and
 count without truncating; physical address 0..90111, terminal count
 90112. This changes neither guest addresses nor physical HPS map.
+
+DOS1f1 allocates no new guest words, registers or ROM sectors.
+Native fixture lease RAM3254 remains disarmed. Emulator
+generation/receipt are host objects and never guest addresses.

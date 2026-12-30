@@ -1301,3 +1301,9 @@ Quartus fit/real board acceptance. No physical ABI allocation.
 M10-ROMBANK9d explicit ATO2 host is verified against isolated CPU RTL.
 ATB2 wide register/CDC, actual full top, Qsys, Cyclone V fit/timing,
 cold-routine allocation and physical hardware acceptance remain open.
+
+DOS1f1 immutable emulator provider verified. Snapshot RAM/bank
+authority, preservation of validated native metadata across
+executable LOOKUP and actual supervisor-owned physical media
+lease remain open; real asynchronous HPS drain and FAT/SD
+writes not qualified. No public SYS file ABI.

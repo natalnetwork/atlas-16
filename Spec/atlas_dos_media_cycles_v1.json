@@ -1,0 +1,107 @@
+{
+  "schema": "atlas-dos-media-functional-v1",
+  "rom_sha256": "857489a432e60136100c9aa343aac6b8f13ae3440df7eaf4766514518b537047",
+  "disk_sha256": "3310e5f00160be81514cc9757e129400f7b84ba7c2c63678e94fcde9a41f4f51",
+  "measurement": "Cumulative functional guest instructions, not synchronous CPU clocks or physical storage timing",
+  "fields": [
+    "step",
+    "retired_guest_instructions",
+    "successful_sectors",
+    "shell_status",
+    "mount_status",
+    "active_owner",
+    "owner_high_water"
+  ],
+  "baseline_and_candidate": {
+    "steps": [
+      [
+        "boot",
+        194080,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        "MOUNT",
+        1078117,
+        7,
+        6,
+        1,
+        0,
+        0
+      ],
+      [
+        "FONT ATLAS.FNT",
+        3066736,
+        21,
+        70,
+        1,
+        0,
+        0
+      ],
+      [
+        "DIR *.BAS",
+        4178381,
+        21,
+        16,
+        1,
+        0,
+        0
+      ],
+      [
+        "launch",
+        6170840,
+        31,
+        16,
+        1,
+        1,
+        1
+      ],
+      [
+        "close",
+        6282782,
+        31,
+        69,
+        1,
+        0,
+        1
+      ],
+      [
+        "RUNGUI MISSING.ATX",
+        7637418,
+        37,
+        9,
+        1,
+        0,
+        1
+      ],
+      [
+        "MOUNT",
+        8521471,
+        44,
+        6,
+        1,
+        0,
+        1
+      ]
+    ],
+    "checks": 11264,
+    "sectors": 44
+  },
+  "secondary_native_regressions": [
+    {
+      "script": "test_native_writer.cjs",
+      "args": [],
+      "cycles": 42811426
+    },
+    {
+      "script": "test_sdk10_native_language.cjs",
+      "args": [
+        "32768"
+      ],
+      "cycles": 25934736
+    }
+  ]
+}
