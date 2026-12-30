@@ -1594,3 +1594,10 @@ deterministic static ARMv7 hard-float archive. Actual typed fixture
 and lifetime allocator execute under QEMU Cortex-A9 against real
 authorized RTL over fixture-only pipes. This is a linkable library,
 not an HPS driver, supervisor, reset controller or physical provider.
+
+GFX1d: cold sprite upload is page2 code with two explicitly
+allowed common continuations, validated source and destination,
+timer-only IRQ, and checked exact prior selector/D restore.
+Hot movement and hide remain common; unsupported sprite returns
+without overlay. ROM-cycle profiles distinguish cold capacity
+tradeoff from hot path speed, and actual logical RTL from board.

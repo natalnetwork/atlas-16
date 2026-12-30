@@ -196,7 +196,7 @@ def main(font):
     from atlas_dos_metadata import replace_once,branch_equal,label,clear,jump
     from atlas_dos_file_integration import clear_file
     from build_atlas_os_overlay_candidate import partition
-    h,c,page=components(src);rejected=0
+    parts=components(src);h,c,page=parts[:3];monitor=parts[3] if len(parts)==4 else None;rejected=0
     for kind in ('owner','token','ticket','record','metadata','scheduler','teardown'):
         hp=h;pp=page
         if kind in ('owner','token'):
@@ -221,7 +221,7 @@ def main(font):
             hp=replace_once(hp,label('FS_STEP')+f'@{F.STATE}\nD=M-1\n@CONSOLE_STEP\nD;JEQ\n',label('FS_STEP'))
         elif kind=='teardown':
             pp=replace_once(pp,branch_equal(F.OWN,L['OWNER'],'FILE_QUERY_STATUS')+clear_file(),branch_equal(F.OWN,L['OWNER'],'FILE_QUERY_STATUS'))
-        raw,_,labels,_,_=partition(hp,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=pp)
+        raw,_,labels,_,_=partition(hp,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=pp,extra_monitor=monitor)
         g=Linked(raw,labels,disk);g.mount();g.match(es[1],idx=1,mask='BB')
         try:
             if kind=='owner':g.file(1,owner=8,w=[F.BAD_HANDLE,0,0,0,0])

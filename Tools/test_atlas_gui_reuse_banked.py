@@ -50,10 +50,12 @@ class Banked(Probe):
     def poll(self):return self.run('SHELL_STEP')
     def key(self,code):self.ram[24]+=1;self.ram[25]=code;return self.poll()
 
-def run(font_path):
+def run(font_path,*,cursor_overlay=False):
     src=profile_source(font_path,True)
     font=import_font(font_path,size=14,codepoints=range(32,127));rawfont=encode_font(font)
     from atlas_gui_reuse_banked import build
+    if cursor_overlay:
+        from atlas_cursor_overlay import build
     img,_,labels,report,_=build(src)
     m=Banked(img,labels)
     m.command('FONT ATLAS.FNT',2,rawfont)
@@ -96,4 +98,4 @@ def run(font_path):
     print('PASS banked generic native no-op',n,'; four forced redraws, 12 exact selector restores, IRQ bypass, fail-stop;',report)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--font',type=Path,required=True);run(p.parse_args().font)
+    p=argparse.ArgumentParser();p.add_argument('--font',type=Path,required=True);p.add_argument("--cursor-overlay",action="store_true");a=p.parse_args();run(a.font,cursor_overlay=a.cursor_overlay)

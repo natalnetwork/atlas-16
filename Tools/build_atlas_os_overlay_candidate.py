@@ -19,7 +19,7 @@ SDK_SHA="7b8aad32c1f279b16b81ee1f4c47e8bcaa988f53681b19113b60c6b22a14c435"
 SELECTOR=25760 # fixture only, not canonical MMIO
 SCRATCH=9998  # reserved for candidate gate (no direct old source reference)
 
-def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False,extra_common=None,extra_page=None):
+def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False,extra_common=None,extra_page=None,extra_monitor=None):
     tokens=[strip_line(s).replace(" ","") for s in source.splitlines() if strip_line(s)]
     a=tokens.index("(SHELL_BASIC_USAGE)");b=tokens.index("(SETUP_LOAD)")
     parts=[tokens[:a],tokens[b:],tokens[a:b]] # common, editor, BASIC
@@ -50,6 +50,11 @@ def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False
             return [strip_line(s).replace(" ","") for s in text.splitlines() if strip_line(s)]
         parts[0]+=tokenize(extra_common)
         parts.append(tokenize(extra_page))
+    if extra_monitor is not None:
+        if not (extended and monitor_page and basic_expr_common and extra_page is not None):
+            raise ValueError("extended monitor code requires explicit four-page profile")
+        # Page2 is the monitor page, not a dynamic return address.
+        parts[3]+=tokenize(extra_monitor)
     assert all(p[-1]=="0;JMP" for p in parts),"segment fallthrough"
     labels={}
     counts=[]

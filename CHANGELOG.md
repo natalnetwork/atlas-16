@@ -1387,3 +1387,12 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   co-sim with ARM ledger, verified static binary, no native fallback.
 - Native and ARM direct/whole-archive regressions passed; physical
   provider and actual HPS/ETH0 still unqualified.
+
+### GFX1d — cold cursor overlay and ROM cycle contract
+
+- Move only cold sprite initialization to page2; checked common
+  return and D/selector preservation, hot paths unchanged.
+- Common 24,555 -> 24,080 words; actual paired RTL cold/hot
+  measured cycle ledger, functional browser regressions.
+- Introduce general measurement/acceptance rules for native
+  ROM service performance.

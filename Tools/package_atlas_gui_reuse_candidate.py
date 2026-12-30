@@ -4,7 +4,7 @@ from pathlib import Path
 from package_atlas_dir_glob import profile_source,build_profile,sha,SDK_SHA,ROM_SHA,FONT_SHA
 from atlas_gui_reuse_banked import build,ROOT
 
-def write(sdk,font,out):
+def write(sdk,font,out,*,cursor_overlay=False):
     assert sha(sdk.read_bytes())==SDK_SHA and sha(font.read_bytes())==FONT_SHA
     with zipfile.ZipFile(sdk) as z:
         prefix='Atlas-Native-App-SDK-0.32/'
@@ -12,7 +12,10 @@ def write(sdk,font,out):
         disk=z.read(prefix+'APPS32.IMG')
     old,_,ol,_,og=build_profile(font,False)
     assert sha(old)==ROM_SHA
-    img,_,l,report,g=build(profile_source(font,True))
+    builder=build
+    if cursor_overlay:
+        from atlas_cursor_overlay import build as builder
+    img,_,l,report,g=builder(profile_source(font,True))
     def pack(b):return json.dumps(list(struct.unpack(f'<{len(b)//2}H',b)),separators=(',',':'))
     def once(a,b):
         nonlocal html
@@ -25,17 +28,18 @@ def write(sdk,font,out):
     end=html.index('globalThis.AtlasDesktopRuntime.AtlasDesktopCPU=globalThis.AtlasInstructionOverlay.bankedDesktop(',start)
     html=html[:start]+(ROOT/'Software/simulator/instruction_overlay_core.js').read_text()+'\n'+html[end:]
     returns=[l[n][1] for n in ('DOS1D_RETURN_WRITE','GFX_REUSE_RETURN_WRITE')]
+    if cursor_overlay:returns.append(l["CURSOR_OVERLAY_RETURN_WRITE"][1])
     once('bankedDesktop('+pack(old)+',25760,9998,'+json.dumps(og)+');',
          'bankedDesktop('+pack(img)+',25760,9998,'+json.dumps(g)+','+json.dumps(returns)+');')
     def basic(v):return json.dumps({'postChar':v['SHELL_POST_CHAR'][1],'basicEntry':v['SHELL_BASIC']})
     once('const BASIC_TEST_PROFILE='+basic(ol)+';','const BASIC_TEST_PROFILE='+basic(l)+';')
     once('const APP_PREVIEW_RENDER_OK='+str(ol['SHELL_APP_RENDER_OK'][1])+';',
          'const APP_PREVIEW_RENDER_OK='+str(l['SHELL_APP_RENDER_OK'][1])+';')
-    once('0.38 (SDK 0.32 banked emulator preview)','GFX1c candidate (test only)')
+    once('0.38 (SDK 0.32 banked emulator preview)','GFX1d candidate (test only)' if cursor_overlay else 'GFX1c candidate (test only)')
     out.mkdir(exist_ok=True,parents=True)
     (out/'candidate.html').write_text(html)
     (out/'APPS32.IMG').write_bytes(disk)
     (out/'labels.json').write_text(json.dumps(l))
     print('PASS candidate built',sha(img),report)
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('sdk',type=Path);p.add_argument('font',type=Path);p.add_argument('out',type=Path);a=p.parse_args();write(a.sdk,a.font,a.out)
+    p=argparse.ArgumentParser();p.add_argument('sdk',type=Path);p.add_argument('font',type=Path);p.add_argument('out',type=Path);p.add_argument('--cursor-overlay',action='store_true');a=p.parse_args();write(a.sdk,a.font,a.out,cursor_overlay=a.cursor_overlay)

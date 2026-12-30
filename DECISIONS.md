@@ -1215,3 +1215,11 @@ deployment. Use static ARMv7 Cortex-A9 hard-float binaries for
 offline tests, validate actual ELF and member inventory, and never
 equate QEMU syscall execution with verified board kernel, peer
 proof, monotonic storage or physical HPS capability.
+
+GFX1d: shared ROM performance is evaluated by actual system clocks
+under identical input/output, not instruction count alone. Track
+retirements, retired memory intents, real requests, bank stall,
+IRQ and Blitter busy/present where relevant. Keep hot movement
+common while freeing 475 common words by moving cold init; accept
+measured cold overhead without claiming speedup. At 50 MHz/60 Hz
+theoretical budget ≈833333 clocks per frame, not physical measurement.

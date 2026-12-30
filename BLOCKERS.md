@@ -1240,3 +1240,10 @@ not physical integration. Actual HPS kernel compatibility
 (including stat/time64), nonrollback board-bound storage,
 protected typed provider, exact actual peer/reset/drain evidence,
 reviewed MMIO/privilege mapping and routed timing/ETH0 remain open.
+
+GFX1d frees 475 common words (496 free) without extra hot cursor
+cycles. Writer-specific receipt dependencies, partial redraw,
+glyph cache and actual general-purpose widget API remain open.
+Cycle measurements use actual logical RTL and deterministic
+memory response; no physical FPGA fit, end-to-visible latency or
+new production ROM/RAM allocation.

@@ -1580,3 +1580,10 @@ peer evidence, aggregate drain and verified address/privilege
 mapping; no guessed physical mapping. Proceed independently with
 GFX1d common ROM reclaim and AtlasDOS trusted owner/write path,
 then M11 C callable ABI/early returns.
+
+GFX1d common space reclaimed: 496 words free; cold cursor init
+now page2, hot paths unchanged in RTL cycle ledger. Adopt paired
+system-clock performance contract for shared ROM routines. Next
+prove Writer-specific renderer identity and then dirty-region
+and glyph-cache service; continue AtlasDOS real trusted owner/
+lease and transactional write, M11 and protected HPS path.

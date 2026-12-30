@@ -6024,3 +6024,34 @@ visually checked. R2 package 24 members with hashes verified.
   MMIO, ETH0, routed CDC, Quartus fit or deployment.
 - System book: 309 pages/138 diagrams; prior 308 page texts precisely
   unchanged, new page visually inspected; Mermaid errors zero.
+
+### GFX1d — actual paired ROM system-clock profile
+
+- 1048 actual linked native cases compare both return sites, four
+  initial selectors, unsupported capability, success and all 128
+  cursor readback faults. Five fail-stop probes pass.
+- 56 cold + 24 hot identical-input actual synchronous RTL paired
+  cases, 361713 / 456591 checks; three candidate context rejects.
+  Actual 8743 -> 9003 clocks, 3150 -> 3280 retires, identical
+  2443 bank-stall clocks, 128 reads + 128 writes. Hot move 86
+  clocks / 43 retires unchanged; unchanged/hide 54 / 27 unchanged,
+  and identical memory intent counts. Unsupported 32 -> 92 clocks
+  without overlay switch. Versioned JSON records all 80 pairs.
+- Exact SDK32 and GFX1c baseline hashes; new SHA
+  9922449649ecec54c180559df3ba4226296d9c1efa248027bfac258a5c5e999f.
+  Common 24080/24576. GFX1c 37 RTL cases/220607 checks, native
+  four full redraws and twelve exact restores pass. Actual JS
+  runtime no-op 32570–32587 vs forced 169292 cycles, 650 timer
+  IRQs, 2 from overlay. Real Chromium complete-front, mouse change,
+  mode switch, immutable disk. Native Writer/Editor/TEXTVIEW
+  fallback, startup examples, native languages/desktop history pass.
+- DOS1d3b co-resident regression: 33 native cases/42 sectors,
+  4216033 instructions, 9984 writes, 9750 WP reads; 24 actual
+  RTL cases, 134 file calls, 28 sectors, 2353579 retires,
+  4773428 checks, 247 IRQs, 1 bus fail-stop; 7 mutants rejected.
+- Existing Icarus constant-select warnings only. No actual FPGA
+  timing, physical hardware fit or released SDK.
+- Four static negative relocation probes (scratch collision, exterior
+  interior reference, altered fixed caller, unsupported dependency).
+- System book 310 pages/139 diagrams, preceding 309 page texts
+  exactly preserved, new page visually inspected; zero Mermaid errors.

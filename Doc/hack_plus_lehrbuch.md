@@ -14201,3 +14201,43 @@ im Test ist noch kein Stromausfalltest auf einer microSD-Karte,
 und ein gesendeter simulierter Rahmen noch kein Ethernet-Signal.
 Die echte HPS-Anbindung bleibt separat abzunehmen.
 [Technische Referenz und reproduzierbarer Build](../Spec/atlas_ne2000_host_arm_v1.md).
+
+# Entwicklungsnachtrag: Systemtakte als Qualitätsmaßstab
+
+Ein kürzeres Assemblerprogramm ist nicht zwangsläufig schneller.
+Die CPU muss ihre Instruktionen lesen und ausführen; bei externem
+Speicher kommen Wartezyklen hinzu. Unsere Systembibliothek soll
+darum nach demselben Verfahren beurteilt werden, egal ob sie später
+von BASIC, C oder Python aufgerufen wird: gleicher Eingabedatensatz,
+gleiches Ergebnis, gemessene Takte inklusive Aufruf und Rückkehr.
+
+```mermaid
+flowchart TD
+ A["Identischer Eingangszustand"] --> B["Originalroutine"]
+ A --> C["Neue Routine"]
+ B --> D["Takte, Instruktionen, Speicherzugriffe"]
+ C --> E["Takte, Instruktionen, Speicherzugriffe"]
+ D --> F["Ergebnisgleichheit und Aufwand vergleichen"]
+ E --> F
+```
+
+Beim Cursor verlagern wir nur die seltene Initialisierung in eine
+ROM-Bank. Der feste Rückweg stellt den vorherigen Bankselektor und
+das Arbeitsregister D wieder her. Dadurch stehen im gemeinsamen
+ROM 475 zusätzliche Wörter für Systemdienste zur Verfügung.
+
+| Routine | Takte vorher | Takte nachher |
+|---|---:|---:|
+| Cursor initialisieren | 8.743 | 9.003 |
+| Cursor bewegen | 86 | 86 |
+| Position unverändert | 54 | 54 |
+| Cursor ausblenden | 54 | 54 |
+
+Die Messung verwendet die echte synchrone RTL-CPU und einen kontrollierten
+Speicherantwort-Teststand. Der Kaltstart wird etwas teurer, die häufigen
+Cursor-Ereignisse nicht. Die 128 DDR-Schreib- und Lesezugriffe bleiben
+identisch. Bei angenommenen 50 MHz und 60 Hz stehen pro Bild insgesamt
+rund 833.333 CPU-Takte zur Verfügung. Erst die physische Abnahme kann
+aus diesem logischen Vergleich eine Aussage über echte Bildlaufzeiten
+machen. [Messverfahren](../Spec/atlas_rom_performance_v1.md) und
+[technische Referenz](../Spec/atlas_cursor_overlay_v1.md).

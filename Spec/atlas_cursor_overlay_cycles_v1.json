@@ -1,0 +1,2886 @@
+{
+  "schema": "atlas-rom-cycles-v1",
+  "measurement": "actual synchronous logical RTL; fixed DDR fixture delay; not FPGA timing",
+  "rows": [
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 0,
+        "clocks": 8743,
+        "retires": 3150,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 832,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 0,
+        "clocks": 9003,
+        "retires": 3280,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 853,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 1,
+        "clocks": 8743,
+        "retires": 3150,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 832,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 1,
+        "clocks": 9027,
+        "retires": 3292,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 855,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 1,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 2,
+        "clocks": 8767,
+        "retires": 3162,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 833,
+        "cpu_write_intents": 584
+      },
+      "candidate": {
+        "case": 2,
+        "clocks": 9051,
+        "retires": 3304,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 856,
+        "cpu_write_intents": 594
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 1,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 3,
+        "clocks": 8767,
+        "retires": 3162,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 833,
+        "cpu_write_intents": 584
+      },
+      "candidate": {
+        "case": 3,
+        "clocks": 9075,
+        "retires": 3316,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 858,
+        "cpu_write_intents": 594
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": 0,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 4,
+        "clocks": 186,
+        "retires": 78,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 18
+      },
+      "candidate": {
+        "case": 4,
+        "clocks": 446,
+        "retires": 208,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 29,
+        "cpu_write_intents": 28
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": 0,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 5,
+        "clocks": 186,
+        "retires": 78,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 18
+      },
+      "candidate": {
+        "case": 5,
+        "clocks": 470,
+        "retires": 220,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 31,
+        "cpu_write_intents": 28
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": 63,
+        "timer_irq": 1,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 6,
+        "clocks": 4293,
+        "retires": 1533,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 412,
+        "cpu_write_intents": 286
+      },
+      "candidate": {
+        "case": 6,
+        "clocks": 4577,
+        "retires": 1675,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 435,
+        "cpu_write_intents": 296
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": 63,
+        "timer_irq": 1,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 7,
+        "clocks": 4293,
+        "retires": 1533,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 412,
+        "cpu_write_intents": 286
+      },
+      "candidate": {
+        "case": 7,
+        "clocks": 4601,
+        "retires": 1687,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 437,
+        "cpu_write_intents": 296
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": 127,
+        "timer_irq": 1,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 8,
+        "clocks": 8737,
+        "retires": 3147,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 830,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 8,
+        "clocks": 9021,
+        "retires": 3289,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 853,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": 127,
+        "timer_irq": 1,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 9,
+        "clocks": 8737,
+        "retires": 3147,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 830,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 9,
+        "clocks": 9045,
+        "retires": 3301,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 855,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 0,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 10,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 10,
+        "clocks": 92,
+        "retires": 46,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 7,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 0,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 11,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 11,
+        "clocks": 104,
+        "retires": 52,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49173,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 12,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 12,
+        "clocks": 92,
+        "retires": 46,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 7,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49173,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 13,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 13,
+        "clocks": 104,
+        "retires": 52,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 14,
+        "clocks": 8743,
+        "retires": 3150,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 832,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 14,
+        "clocks": 9003,
+        "retires": 3280,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 853,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 15,
+        "clocks": 8743,
+        "retires": 3150,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 832,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 15,
+        "clocks": 9027,
+        "retires": 3292,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 855,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 1,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 16,
+        "clocks": 8767,
+        "retires": 3162,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 833,
+        "cpu_write_intents": 584
+      },
+      "candidate": {
+        "case": 16,
+        "clocks": 9051,
+        "retires": 3304,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 856,
+        "cpu_write_intents": 594
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 1,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 17,
+        "clocks": 8767,
+        "retires": 3162,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 833,
+        "cpu_write_intents": 584
+      },
+      "candidate": {
+        "case": 17,
+        "clocks": 9075,
+        "retires": 3316,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 858,
+        "cpu_write_intents": 594
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": 0,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 18,
+        "clocks": 186,
+        "retires": 78,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 18
+      },
+      "candidate": {
+        "case": 18,
+        "clocks": 446,
+        "retires": 208,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 29,
+        "cpu_write_intents": 28
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": 0,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 19,
+        "clocks": 186,
+        "retires": 78,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 18
+      },
+      "candidate": {
+        "case": 19,
+        "clocks": 470,
+        "retires": 220,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 31,
+        "cpu_write_intents": 28
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": 63,
+        "timer_irq": 1,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 20,
+        "clocks": 4293,
+        "retires": 1533,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 412,
+        "cpu_write_intents": 286
+      },
+      "candidate": {
+        "case": 20,
+        "clocks": 4577,
+        "retires": 1675,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 435,
+        "cpu_write_intents": 296
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": 63,
+        "timer_irq": 1,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 21,
+        "clocks": 4293,
+        "retires": 1533,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 412,
+        "cpu_write_intents": 286
+      },
+      "candidate": {
+        "case": 21,
+        "clocks": 4601,
+        "retires": 1687,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 437,
+        "cpu_write_intents": 296
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": 127,
+        "timer_irq": 1,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 22,
+        "clocks": 8737,
+        "retires": 3147,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 830,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 22,
+        "clocks": 9021,
+        "retires": 3289,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 853,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": 127,
+        "timer_irq": 1,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 23,
+        "clocks": 8737,
+        "retires": 3147,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 830,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 23,
+        "clocks": 9045,
+        "retires": 3301,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 855,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 0,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 24,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 24,
+        "clocks": 92,
+        "retires": 46,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 7,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 0,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 25,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 25,
+        "clocks": 104,
+        "retires": 52,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49173,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 26,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 26,
+        "clocks": 92,
+        "retires": 46,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 7,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49173,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 27,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 27,
+        "clocks": 104,
+        "retires": 52,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 28,
+        "clocks": 8743,
+        "retires": 3150,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 832,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 28,
+        "clocks": 9003,
+        "retires": 3280,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 853,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 29,
+        "clocks": 8743,
+        "retires": 3150,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 832,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 29,
+        "clocks": 9027,
+        "retires": 3292,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 855,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 1,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 30,
+        "clocks": 8767,
+        "retires": 3162,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 833,
+        "cpu_write_intents": 584
+      },
+      "candidate": {
+        "case": 30,
+        "clocks": 9051,
+        "retires": 3304,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 856,
+        "cpu_write_intents": 594
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 1,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 31,
+        "clocks": 8767,
+        "retires": 3162,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 833,
+        "cpu_write_intents": 584
+      },
+      "candidate": {
+        "case": 31,
+        "clocks": 9075,
+        "retires": 3316,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 858,
+        "cpu_write_intents": 594
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": 0,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 32,
+        "clocks": 186,
+        "retires": 78,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 18
+      },
+      "candidate": {
+        "case": 32,
+        "clocks": 446,
+        "retires": 208,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 29,
+        "cpu_write_intents": 28
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": 0,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 33,
+        "clocks": 186,
+        "retires": 78,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 18
+      },
+      "candidate": {
+        "case": 33,
+        "clocks": 470,
+        "retires": 220,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 31,
+        "cpu_write_intents": 28
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": 63,
+        "timer_irq": 1,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 34,
+        "clocks": 4293,
+        "retires": 1533,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 412,
+        "cpu_write_intents": 286
+      },
+      "candidate": {
+        "case": 34,
+        "clocks": 4577,
+        "retires": 1675,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 435,
+        "cpu_write_intents": 296
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": 63,
+        "timer_irq": 1,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 35,
+        "clocks": 4293,
+        "retires": 1533,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 412,
+        "cpu_write_intents": 286
+      },
+      "candidate": {
+        "case": 35,
+        "clocks": 4601,
+        "retires": 1687,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 437,
+        "cpu_write_intents": 296
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": 127,
+        "timer_irq": 1,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 36,
+        "clocks": 8737,
+        "retires": 3147,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 830,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 36,
+        "clocks": 9021,
+        "retires": 3289,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 853,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": 127,
+        "timer_irq": 1,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 37,
+        "clocks": 8737,
+        "retires": 3147,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 830,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 37,
+        "clocks": 9045,
+        "retires": 3301,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 855,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 0,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 38,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 38,
+        "clocks": 92,
+        "retires": 46,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 7,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 0,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 39,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 39,
+        "clocks": 104,
+        "retires": 52,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49173,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 40,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 40,
+        "clocks": 92,
+        "retires": 46,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 7,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49173,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 41,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 41,
+        "clocks": 104,
+        "retires": 52,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 42,
+        "clocks": 8743,
+        "retires": 3150,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 832,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 42,
+        "clocks": 9003,
+        "retires": 3280,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 853,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 43,
+        "clocks": 8743,
+        "retires": 3150,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 832,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 43,
+        "clocks": 9027,
+        "retires": 3292,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 855,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 1,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 44,
+        "clocks": 8767,
+        "retires": 3162,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 833,
+        "cpu_write_intents": 584
+      },
+      "candidate": {
+        "case": 44,
+        "clocks": 9051,
+        "retires": 3304,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 856,
+        "cpu_write_intents": 594
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 1,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 45,
+        "clocks": 8767,
+        "retires": 3162,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 833,
+        "cpu_write_intents": 584
+      },
+      "candidate": {
+        "case": 45,
+        "clocks": 9075,
+        "retires": 3316,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 858,
+        "cpu_write_intents": 594
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": 0,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 46,
+        "clocks": 186,
+        "retires": 78,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 18
+      },
+      "candidate": {
+        "case": 46,
+        "clocks": 446,
+        "retires": 208,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 29,
+        "cpu_write_intents": 28
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": 0,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 47,
+        "clocks": 186,
+        "retires": 78,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 18
+      },
+      "candidate": {
+        "case": 47,
+        "clocks": 470,
+        "retires": 220,
+        "bank_stall_clocks": 30,
+        "ddr_reads": 1,
+        "ddr_writes": 1,
+        "instruction_selector_writes": 2,
+        "irq_returns": 0,
+        "D": 16675,
+        "cpu_read_intents": 31,
+        "cpu_write_intents": 28
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": 63,
+        "timer_irq": 1,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 48,
+        "clocks": 4293,
+        "retires": 1533,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 412,
+        "cpu_write_intents": 286
+      },
+      "candidate": {
+        "case": 48,
+        "clocks": 4577,
+        "retires": 1675,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 435,
+        "cpu_write_intents": 296
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": 63,
+        "timer_irq": 1,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 49,
+        "clocks": 4293,
+        "retires": 1533,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 412,
+        "cpu_write_intents": 286
+      },
+      "candidate": {
+        "case": 49,
+        "clocks": 4601,
+        "retires": 1687,
+        "bank_stall_clocks": 1227,
+        "ddr_reads": 64,
+        "ddr_writes": 64,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 437,
+        "cpu_write_intents": 296
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": 127,
+        "timer_irq": 1,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 50,
+        "clocks": 8737,
+        "retires": 3147,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 830,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 50,
+        "clocks": 9021,
+        "retires": 3289,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 853,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": 127,
+        "timer_irq": 1,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 51,
+        "clocks": 8737,
+        "retires": 3147,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 0,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 830,
+        "cpu_write_intents": 580
+      },
+      "candidate": {
+        "case": 51,
+        "clocks": 9045,
+        "retires": 3301,
+        "bank_stall_clocks": 2443,
+        "ddr_reads": 128,
+        "ddr_writes": 128,
+        "instruction_selector_writes": 2,
+        "irq_returns": 1,
+        "D": 16675,
+        "cpu_read_intents": 855,
+        "cpu_write_intents": 590
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 0,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 52,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 52,
+        "clocks": 92,
+        "retires": 46,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 7,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 0,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 53,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 53,
+        "clocks": 104,
+        "retires": 52,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 16362,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49173,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 54,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 54,
+        "clocks": 92,
+        "retires": 46,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 7,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49173,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "init"
+      },
+      "baseline": {
+        "case": 55,
+        "clocks": 32,
+        "retires": 16,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 2,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 55,
+        "clocks": 104,
+        "retires": 52,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 65535,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "move"
+      },
+      "baseline": {
+        "case": 59,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      },
+      "candidate": {
+        "case": 59,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "unchanged"
+      },
+      "baseline": {
+        "case": 60,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      },
+      "candidate": {
+        "case": 60,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "hide"
+      },
+      "baseline": {
+        "case": 61,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 61,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "move"
+      },
+      "baseline": {
+        "case": 62,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      },
+      "candidate": {
+        "case": 62,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "unchanged"
+      },
+      "baseline": {
+        "case": 63,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      },
+      "candidate": {
+        "case": 63,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      }
+    },
+    {
+      "input": {
+        "selector": 0,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "hide"
+      },
+      "baseline": {
+        "case": 64,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 64,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "move"
+      },
+      "baseline": {
+        "case": 65,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      },
+      "candidate": {
+        "case": 65,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "unchanged"
+      },
+      "baseline": {
+        "case": 66,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      },
+      "candidate": {
+        "case": 66,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "hide"
+      },
+      "baseline": {
+        "case": 67,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 67,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "move"
+      },
+      "baseline": {
+        "case": 68,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      },
+      "candidate": {
+        "case": 68,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "unchanged"
+      },
+      "baseline": {
+        "case": 69,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      },
+      "candidate": {
+        "case": 69,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      }
+    },
+    {
+      "input": {
+        "selector": 1,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "hide"
+      },
+      "baseline": {
+        "case": 70,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 70,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "move"
+      },
+      "baseline": {
+        "case": 71,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      },
+      "candidate": {
+        "case": 71,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "unchanged"
+      },
+      "baseline": {
+        "case": 72,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      },
+      "candidate": {
+        "case": 72,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "hide"
+      },
+      "baseline": {
+        "case": 73,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 73,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "move"
+      },
+      "baseline": {
+        "case": 74,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      },
+      "candidate": {
+        "case": 74,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "unchanged"
+      },
+      "baseline": {
+        "case": 75,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      },
+      "candidate": {
+        "case": 75,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      }
+    },
+    {
+      "input": {
+        "selector": 2,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "hide"
+      },
+      "baseline": {
+        "case": 76,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 76,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "move"
+      },
+      "baseline": {
+        "case": 77,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      },
+      "candidate": {
+        "case": 77,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "unchanged"
+      },
+      "baseline": {
+        "case": 78,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      },
+      "candidate": {
+        "case": 78,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 0,
+        "kind": "hide"
+      },
+      "baseline": {
+        "case": 79,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 79,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "move"
+      },
+      "baseline": {
+        "case": 80,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      },
+      "candidate": {
+        "case": 80,
+        "clocks": 86,
+        "retires": 43,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 7
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "unchanged"
+      },
+      "baseline": {
+        "case": 81,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      },
+      "candidate": {
+        "case": 81,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 0,
+        "cpu_read_intents": 8,
+        "cpu_write_intents": 0
+      }
+    },
+    {
+      "input": {
+        "selector": 3,
+        "capability": 49174,
+        "readback_error_index": -1,
+        "timer_irq": 0,
+        "continuation": 1,
+        "kind": "hide"
+      },
+      "baseline": {
+        "case": 82,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      },
+      "candidate": {
+        "case": 82,
+        "clocks": 54,
+        "retires": 27,
+        "bank_stall_clocks": 0,
+        "ddr_reads": 0,
+        "ddr_writes": 0,
+        "instruction_selector_writes": 0,
+        "irq_returns": 0,
+        "D": 49174,
+        "cpu_read_intents": 5,
+        "cpu_write_intents": 3
+      }
+    }
+  ]
+}

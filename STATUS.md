@@ -3230,3 +3230,14 @@ QEMU user-mode direct and whole-archive co-simulation (six ratios
 each; 1,788,974 RTL / 167,268 C checks per suite). Linux ledger and
 typed bulk ARM unit/mutation tests pass. No board HPS kernel,
 MMIO/provider binding, external ETH0 or physical timing verified.
+
+GFX1d cold cursor initialization relocated to monitor page2,
+common 24080/24576 (496 free vs 21), checked specific caller,
+selector/D restore and fixed IRQ, unsupported capability stays
+common. 1048 native exact comparisons; actual CPU RTL 56 cold + 24
+hot paired cases, 361713 baseline/456591 candidate checks, 3 rejected
+candidate contexts. Cold 8743 -> 9003 clocks; hot move 86 -> 86,
+unchanged/hide 54 -> 54. Bank-stall and DDR counts equal; first
+machine-readable ROM cycle ledger and performance method. Actual
+current SDK32 browser / GFX1c and DOS regressions pass. Source-only
+candidate, no board timing or release change.

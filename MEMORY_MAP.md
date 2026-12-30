@@ -987,3 +987,8 @@ scratch bounds unchanged. No new RAM or stack allocation.
 M6n2d15e has no new hardware address or register allocation; the
 host archive still receives independent typed provider callbacks.
 Actual board-specific HPS address/privilege mapping remains open.
+
+GFX1d opt-in candidate RAM3600..3602: saved instruction selector,
+busy and saved D; disjoint from GFX1c and DOS scratch by linked
+source inventory. Common free 496 words, monitor page2 3523
+words. No new MMIO or production allocation.
