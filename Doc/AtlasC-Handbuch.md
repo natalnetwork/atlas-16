@@ -5,7 +5,7 @@
 
 **Technische Fortschreibung:** ChatGPT, OpenAI
 
-**Entwicklungsedition:** Atlas C 0.7 · SDK 0.32 · Dezember 2026
+**Entwicklungsedition:** Atlas C 0.8 · SDK 0.32 · Dezember 2026
 
 Von der ersten Textausgabe bis zum selbst verstandenen Systemaufruf.
 
@@ -13,7 +13,7 @@ Von der ersten Textausgabe bis zum selbst verstandenen Systemaufruf.
 - Praktische Programme auf dem Atlas16-Emulator.
 - Einblicke in die 16-Bit-Architektur, das Betriebssystem und den Compiler.
 
-> Dies ist die fünfte M11-Entwicklungsedition. Atlas C ist ein bewusst kleiner C89-inspirierter Dialekt. Kompiliert wird auf dem PC, ausgeführt wird auf der emulierten Hack+-CPU. Die endgültige FPGA-Abnahme, native C-Entwicklungsumgebung und Desktop-Apps folgen.
+> Dies ist die sechste M11-Entwicklungsedition. Atlas C ist ein bewusst kleiner C89-inspirierter Dialekt. Kompiliert wird auf dem PC, ausgeführt wird auf der emulierten Hack+-CPU. Die endgültige FPGA-Abnahme, native C-Entwicklungsumgebung und Desktop-Apps folgen.
 
 # Vorwort
 
@@ -33,13 +33,14 @@ Der erste C-Compiler erzeugt ATX2-Programme. Diese Sprache und das benutzte ROM-
 - [Lektion 6 – Aus dem Quelltext wird ein Programm](#lektion-6--aus-dem-quelltext-wird-ein-programm)
 - [Lektion 7 – Felder und Indizes](#lektion-7--felder-und-indizes)
 - [Lektion 8 – Eigene Funktionen](#lektion-8--eigene-funktionen)
+- [Lektion 9 – Vorzeitige Funktionsrückgaben](#lektion-9--vorzeitige-funktionsrückgaben)
 - [Sprachreferenz und Grenzen](#sprachreferenz-und-grenzen)
 
 # Lektion 1 – Das erste Programm
 
 Ein Programm besteht aus Anweisungen. Wirklich ausgeführt werden am Ende nur die Maschinenbefehle des Prozessors. C ist eine Hochsprache, in der wir die Aufgabe in lesbaren Anweisungen beschreiben.
 
-Entpacke den Atlas-C-Entwicklungsbausatz 0.7. Öffne START-ATLAS-C.html in deinem Browser und drücke Start. C07.IMG ist bereits eingebaut. Das ist eine neue Kopie des SDK32-Datenträgers mit sieben C-Beispielen. Kein Originaldatenträger wird verändert.
+Entpacke den Atlas-C-Entwicklungsbausatz 0.8. Öffne START-ATLAS-C.html in deinem Browser und drücke Start. C08.IMG ist bereits eingebaut. Das ist eine neue Kopie des SDK32-Datenträgers mit acht C-Beispielen. Kein Originaldatenträger wird verändert.
 
 An der Eingabeaufforderung ATLAS> gib ein:
 
@@ -74,7 +75,7 @@ int main(void) {
 
 # Lektion 2 – Zahlen und Zuweisungen
 
-Eine Variable ist ein Name für einen veränderlichen Wert. In C geben wir den Typ an. Atlas C 0.7 erlaubt skalare 16-Bit-Wörter – also einzelne Zahlen – sowie kleine Felder aus solchen Wörtern. Sie werden vor den Anweisungen deklariert und initialisiert.
+Eine Variable ist ein Name für einen veränderlichen Wert. In C geben wir den Typ an. Atlas C 0.8 erlaubt skalare 16-Bit-Wörter – also einzelne Zahlen – sowie kleine Felder aus solchen Wörtern. Sie werden vor den Anweisungen deklariert und initialisiert.
 
 ```c
 #include "atlasos.h"
@@ -127,7 +128,7 @@ flowchart TD
  B -->|Nein| E["Weiter"]
 ```
 
-Mit break verlässt du die innerste Schleife; continue überspringt den Rest der aktuellen Runde. Bei for geht es beim Erhöhungsschritt weiter, bei while bei der Bedingung. Das folgende vollständige Programm [CSUM.c](../Software/sdk/CSUM.c) ist im Datenträger C07.IMG enthalten.
+Mit break verlässt du die innerste Schleife; continue überspringt den Rest der aktuellen Runde. Bei for geht es beim Erhöhungsschritt weiter, bei while bei der Bedingung. Das folgende vollständige Programm [CSUM.c](../Software/sdk/CSUM.c) ist im Datenträger C08.IMG enthalten.
 
 ```c
 #include "atlasos.h"
@@ -155,7 +156,7 @@ int main(void) {
 
 Der Atlas16 arbeitet mit Wörtern aus 16 Bits. Ein Bit ist entweder 0 oder 1. So entstehen 65536 verschiedene Bitmuster. Die Zahl 1 ist beispielsweise 0000000000000001, die Zahl 4 ist 0000000000000100.
 
-Ein unsigned int interpretiert die Wörter als 0 bis 65535. Ein int interpretiert bei vorzeichenbehafteten Vergleichen und Ausgaben das oberste Bit als Vorzeichen: -32768 bis 32767. Das Bitmuster bleibt identisch. Atlas C 0.7 nutzt modularen Wortüberlauf, bewusst anders als das vollständige ISO C bei vorzeichenbehaftetem Überlauf.
+Ein unsigned int interpretiert die Wörter als 0 bis 65535. Ein int interpretiert bei vorzeichenbehafteten Vergleichen und Ausgaben das oberste Bit als Vorzeichen: -32768 bis 32767. Das Bitmuster bleibt identisch. Atlas C 0.8 nutzt modularen Wortüberlauf, bewusst anders als das vollständige ISO C bei vorzeichenbehaftetem Überlauf.
 
 | Zeichen | Operation | Beispiel |
 |---|---|---|
@@ -397,10 +398,10 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -r sdk/requirements-c.txt
 python sdk/atlas_c.py examples/CHELLO.c OWN.ATX
-python sdk/atlasfs.py copy C07.IMG OWN.IMG OWN.ATX=OWN.ATX
+python sdk/atlasfs.py copy C08.IMG OWN.IMG OWN.ATX=OWN.ATX
 ```
 
-Unter Windows verwende `py -3 -m venv .venv` und `.venv\Scripts\activate` (CMD); nach Aktivierung dieselben python-Befehle. Im Browser wähle OWN.IMG statt C07.IMG, Start, dann RUN OWN.ATX. Wenn du erneut kompilierst, benutze einen neuen Dateinamen oder archiviere deinen bisherigen eigenen Output. Der Compiler und der Image-Editor überschreiben absichtlich keine alten Dateien.
+Unter Windows verwende `py -3 -m venv .venv` und `.venv\Scripts\activate` (CMD); nach Aktivierung dieselben python-Befehle. Im Browser wähle OWN.IMG statt C08.IMG, Start, dann RUN OWN.ATX. Wenn du erneut kompilierst, benutze einen neuen Dateinamen oder archiviere deinen bisherigen eigenen Output. Der Compiler und der Image-Editor überschreiben absichtlich keine alten Dateien.
 
 Hinter den Kulissen zerlegt die Syntaxanalyse den Text in eine Baumstruktur. Daraus erzeugt der Codegenerator nummerierte ATX-Anweisungen. Beispiel return 42: PUSH 42 lädt ein Wort auf den Stack, HALT übergibt das Ergebnis an AtlasOS. Ein Stack ist ein Stapelspeicher: Zuletzt abgelegt bedeutet zuerst wieder gelesen.
 
@@ -479,7 +480,7 @@ Eine Funktion gibt einer Teilaufgabe einen Namen. Anstatt eine
 Berechnung an mehreren Stellen neu zu schreiben, definierst du sie
 einmal und rufst sie mit den benötigten Zahlen auf.
 
-Das Beispiel [CFUNC.c](../Software/sdk/CFUNC.c) steht auf C07.IMG.
+Das Beispiel [CFUNC.c](../Software/sdk/CFUNC.c) steht auf C08.IMG.
 Mit OPEN CFUNC.C öffnest du die Quelle; RUN CFUNC.ATX führt das
 fertig übersetzte Programm aus. Es meldet Funktion: 42.
 
@@ -549,9 +550,120 @@ erscheint? Schreibe anschließend `int triple(int n) { return add(n,
 add(n,n)); }` und verwende nur diesen Helfer sowie add. Das Ergebnis
 für 14 ist 42. Nicht mehr verwendete Hilfsfunktionen entfernen.
 
+# Lektion 9 – Vorzeitige Funktionsrückgaben
+
+Mit `return` kann eine Funktion die Bearbeitung beenden, sobald das
+Ergebnis feststeht. Stell dir vor, du möchtest eine Zahl auf den
+Bereich 0 bis 42 begrenzen. Eine zu kleine Zahl wird auf 0 gesetzt,
+eine zu große Zahl auf 42. Dazwischen bleibt ihr Wert unverändert.
+
+Öffne mit OPEN CRETURN.C die neue Beispieldatei. RUN CRETURN.ATX
+zeigt Fruehe Rueckgabe: 42 und liefert das Ergebniswort 42.
+
+```c
+#include "atlasos.h"
+
+int clamp(int n) {
+    if (n < 0) {
+        return 0;
+    }
+    if (n > 42) {
+        return 42;
+    }
+    return n;
+}
+
+int main(void) {
+    int result = clamp(73);
+    atlasos_print_text("Fruehe Rueckgabe: ");
+    atlasos_print_int(result);
+    return result;
+}
+```
+
+Der erste Test prüft die Untergrenze. Nur wenn er falsch ist, gelangt der
+Rechner zum zweiten Test. Bei einem zutreffenden Test endet der Helfer
+sofort; erst der Aufrufer arbeitet weiter. Eine falsche Bedingung
+verändert den Stapel nicht. Die folgende Übersicht zeigt die drei Wege.
+
+```mermaid
+flowchart TB
+ A["n übernehmen"] --> B{"n < 0?"}
+ B -->|Ja| C["Rückgabe 0"]
+ B -->|Nein| D{"n > 42?"}
+ D -->|Ja| E["Rückgabe 42"]
+ D -->|Nein| F["Rückgabe n"]
+ C --> G["Aufrufer"]
+ E --> G
+ F --> G
+```
+
+## Eine gemeinsame Fortsetzung
+
+Der Compiler erzeugt für jeden eingebetteten Funktionsaufruf seine
+eigene Sprungliste. Bei einer frühen Rückgabe liegen schon alle
+Argumente und lokalen Werte an ihren fest zugeteilten Stellen.
+Ein einzelnes Ergebniswort kommt auf den Operandenstack; dann
+führt JMP (ATX-Anweisung 13) zur gemeinsamen Fortsetzung. Der letzte
+return braucht keinen zusätzlichen Sprung. Die äußeren Operanden
+unter dem Ergebnis bleiben unberührt. Für main führen alle Wege zu
+dem einen HALT, das den Rückgabewert dem Betriebssystem übergibt.
+
+```mermaid
+flowchart TB
+ A["PUSH Ergebnis"] --> B["JMP"]
+ C["Letztes Ergebnis"] --> D["Fortsetzung"]
+ B --> D
+ D --> E["Aufrufer"]
+```
+
+| Eingabe | Erster Test | Zweiter Test | Ergebnis |
+|---:|---|---|---:|
+| -7 | wahr | nicht ausgeführt | 0 |
+| 21 | falsch | falsch | 21 |
+| 73 | falsch | wahr | 42 |
+
+Ein return in einer Schleife beendet die ganze Funktion, nicht
+bloß die Schleife. break dagegen führt hinter die Schleife;
+continue springt zur nächsten Iteration. Der Compiler verlangt
+weiterhin eine sichere Rückgabe für jeden erreichbaren Fall-through:
+Auch eine Schleife mit return im Rumpf kann aus Sicht des Compilers
+übersprungen werden. Setze daher nach der Schleife eine Rückgabe.
+Wenn beide Zweige eines if/else sicher zurückgeben, ist keine weitere
+Rückgabe nötig. Anweisungen nach einer sicher beendeten Folge
+werden abgelehnt.
+
+**Übung:** Ändere 73 in -7 oder 21. Prüfe Ausgabe und Ergebnis.
+Schreibe eine Funktion, die die erste Schlüsselzahl 7 in der Folge 0
+bis n sucht. Verwende eine Schleife, die bei 7 sofort die gefundene
+Zahl liefert; gib außerhalb der Schleife -1 zurück, wenn sie nicht
+gefunden wurde. Teste n = 6 und n = 8. Das Ergebniswort für -1 ist
+65535 (hexadezimal FFFF).
+
+## Wie viele Takte kostet die Rückgabe?
+
+Ein klassisches Programm mit einer lokalen Ergebnisvariablen kann
+dieselbe Begrenzungsfunktion ausführen. Wir vergleichen beide
+Quellformen mit identischen Eingaben und Ergebnissen. Ein echter
+CPU-RTL-Test zählt die Takte vom Start des ATX-Interpreters bis zur
+Rückkehr zur Eingabeaufforderung. Der Test verwendet asynchronen
+RAM/ROM ohne Wartezyklen; physische FPGA-Takte unter Buslast sind
+eine separate Messung.
+
+| Eingabe | Ergebnisvariable | Frühe Rückgabe | Ersparnis |
+|---:|---:|---:|---:|
+| -7 | 3983 | 3134 | 849 |
+| 21 | 4033 | 3512 | 521 |
+| 73 | 4266 | 3544 | 722 |
+
+Die kürzere Quellform spart hier ein lokales Wort und drei statische
+ATX-Anweisungen. Das ist keine allgemeine Leistungszusage für jede
+Funktion. Die [vollständigen Messdaten](../Spec/atlas_c_08_cycle_pairs.json)
+zeigen auch die Anzahl ausgeführter ATX-Schritte.
+
 # Sprachreferenz und Grenzen
 
-Die vollständige, überprüfbare [technische Referenz Atlas C 0.7](../Spec/atlas_c_07.md) beschreibt die implementierte Grammatik. Dieser Stand verlangt genau ein int main(void) und erlaubt bis zu acht nichtrekursive Hilfsfunktionen mit null bis vier skalaren Parametern, initialisierte lokale int/unsigned/16-Bit-Variablen, skalare und indizierte Zuweisungen, braced if/else/while/for, break/continue innerhalb von Schleifen und eine explizite abschließende return-Anweisung. Groß-/Kleinschreibung ist relevant. Kommentare `/* ... */` und `//` werden verarbeitet. Multiplikation, Division, Restwertberechnung und Bitverschiebungen einschließlich der Zuweisungsformen sind verfügbar. Feste eindimensionale Arrays (1–16 Elemente) mit Initialisierung und Laufzeitprüfung sind verfügbar. Keine Rekursion, externen Funktionen, frühen return-Anweisungen, Zeiger, Stringvariablen, dynamische Speicherverwaltung oder Präprozessor.
+Die vollständige, überprüfbare [technische Referenz Atlas C 0.8](../Spec/atlas_c_08.md) beschreibt die implementierte Grammatik. Dieser Stand verlangt genau ein int main(void) und erlaubt bis zu acht nichtrekursive Hilfsfunktionen mit null bis vier skalaren Parametern, initialisierte lokale int/unsigned/16-Bit-Variablen, skalare und indizierte Zuweisungen, braced if/else/while/for, break/continue innerhalb von Schleifen und explizite wertliefernde return-Anweisungen auf allen Fall-through-Pfaden. Groß-/Kleinschreibung ist relevant. Kommentare `/* ... */` und `//` werden verarbeitet. Multiplikation, Division, Restwertberechnung und Bitverschiebungen einschließlich der Zuweisungsformen sind verfügbar. Feste eindimensionale Arrays (1–16 Elemente) mit Initialisierung und Laufzeitprüfung sind verfügbar. Keine Rekursion, externen Funktionen, Zeiger, Stringvariablen, dynamische Speicherverwaltung oder Präprozessor.
 
 | Grenze | Wert |
 |---|---:|

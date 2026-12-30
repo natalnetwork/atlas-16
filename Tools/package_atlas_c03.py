@@ -14,7 +14,9 @@ PREFIX="Atlas-C-0.3/"
 EXPECTED={"CHELLO":(0,b"Hello Atlas16!\n"),"CSUM":(42,b"Summe ohne 3:\n12\n"),
           "CBITS":(1,b"Bit 2 gesetzt, Bit 1 frei.\n1\n")}
 def sha(raw):return hashlib.sha256(raw).hexdigest()
-def kit_profile(m11b=False,m11c=False,m11d=False,m11e=False):
+def kit_profile(m11b=False,m11c=False,m11d=False,m11e=False,m11f=False):
+    if m11f:
+        return "Atlas-C-0.8/","C08.IMG",kit_profile(m11e=True)[2]|{"CRETURN":(42,b"Fruehe Rueckgabe: 42\n")}
     if m11e:
         return "Atlas-C-0.7/","C07.IMG",kit_profile(m11d=True)[2]|{"CFUNC":(42,b"Funktion: 42\n")}
     if m11d:
@@ -39,10 +41,11 @@ def embed_runtime(original,prior,disk,disk_name):
 def embed_c05_runtime(original,prior,disk):
     return embed_runtime(original,prior,disk,"C05.IMG")
 
-def package(sdk,output,*,m11b=False,m11c=False,default_c05=False,m11d=False,m11e=False):
-    if not m11e or default_c05:raise ValueError('Historical kits need their historical checkout; use --m11e for the current compiler')
+def package(sdk,output,*,m11b=False,m11c=False,default_c05=False,m11d=False,m11e=False,m11f=False):
+    if not m11f or default_c05:raise ValueError('Historical kits need their historical checkout; use --m11f for the current compiler')
+    m11e=True
     m11c=m11d=True
-    package_prefix,disk_name,expected=kit_profile(m11b,m11c,m11d,m11e)
+    package_prefix,disk_name,expected=kit_profile(m11b,m11c,m11d,m11e,m11f)
     assert sha(sdk.read_bytes())==SDK_SHA
     with zipfile.ZipFile(sdk) as z:
         prefix="Atlas-Native-App-SDK-0.32/"
@@ -119,6 +122,9 @@ kein direkter Hardwarezugriff. Atlas BASIC und Systembuch separat.
     if m11e:
         files["Handbuch/atlas_c_07.md"]=(ROOT/"Spec/atlas_c_07.md").read_bytes()
         files["START-HIER.txt"]=files["START-HIER.txt"].decode().replace("ATLAS C 0.6 — M11d","ATLAS C 0.7 — M11e").replace("C06.IMG","C07.IMG").replace("   Alle Quelldateien","   RUN CFUNC.ATX  -> Funktion: 42. Ergebnis 42.\n   OPEN CFUNC.C   -> vollständiger C-Quelltext in AtlasEdit.\n   Alle Quelldateien").replace("atlas_c_06.md","atlas_c_06.md und atlas_c_07.md").replace("sieben Einstiegslektionen","acht Einstiegslektionen").encode()
+    if m11f:
+        files["Handbuch/atlas_c_08.md"]=(ROOT/"Spec/atlas_c_08.md").read_bytes()
+        files["START-HIER.txt"]=files["START-HIER.txt"].decode().replace("ATLAS C 0.7 — M11e","ATLAS C 0.8 — M11f").replace("C07.IMG","C08.IMG").replace("   Alle Quelldateien","   RUN CRETURN.ATX -> Fruehe Rueckgabe: 42. Ergebnis 42.\n   OPEN CRETURN.C  -> vollständiger C-Quelltext in AtlasEdit.\n   Alle Quelldateien").replace("atlas_c_07.md","atlas_c_07.md und atlas_c_08.md").replace("acht Einstiegslektionen","neun Einstiegslektionen").encode()
     files["SHA256SUMS.txt"]="".join(f"{sha(v)}  {k}\n" for k,v in sorted(files.items())).encode()
     with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for name,val in sorted(files.items()):
@@ -126,6 +132,6 @@ kein direkter Hardwarezugriff. Atlas BASIC und Systembuch separat.
     with zipfile.ZipFile(output) as z:
         assert not z.testzip()
         assert all(z.read(package_prefix+n)==b for n,b in files.items())
-    print("PASS C07 kit" if m11e else "PASS C06 kit" if m11d else "PASS C05 kit" if m11c else "PASS C04 kit" if m11b else "PASS C03 kit",len(files),"members; C07 default image only changed;" if m11e else "members; C06 default image only changed;" if m11d else "members; C05 default image only changed;" if default_c05 else "members; original SDK32 runtime byte-identical;",len(old),"original disk entries byte-identical,",len(updates),"C entries added; SHA256",sha(output.read_bytes()))
+    print("PASS C08 kit" if m11f else "PASS C07 kit" if m11e else "PASS C06 kit" if m11d else "PASS C05 kit" if m11c else "PASS C04 kit" if m11b else "PASS C03 kit",len(files),"members; C08 default image only changed;" if m11f else "members; C07 default image only changed;" if m11e else "members; C06 default image only changed;" if m11d else "members; C05 default image only changed;" if default_c05 else "members; original SDK32 runtime byte-identical;",len(old),"original disk entries byte-identical,",len(updates),"C entries added; SHA256",sha(output.read_bytes()))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--m11b",action="store_true");p.add_argument("--m11c",action="store_true");p.add_argument("--default-c05",action="store_true");p.add_argument("--m11d",action="store_true");p.add_argument("--m11e",action="store_true");a=p.parse_args();package(a.sdk,a.output,m11b=a.m11b,m11c=a.m11c,default_c05=a.default_c05,m11d=a.m11d,m11e=a.m11e)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--m11b",action="store_true");p.add_argument("--m11c",action="store_true");p.add_argument("--default-c05",action="store_true");p.add_argument("--m11d",action="store_true");p.add_argument("--m11e",action="store_true");p.add_argument("--m11f",action="store_true");a=p.parse_args();package(a.sdk,a.output,m11b=a.m11b,m11c=a.m11c,default_c05=a.default_c05,m11d=a.m11d,m11e=a.m11e,m11f=a.m11f)

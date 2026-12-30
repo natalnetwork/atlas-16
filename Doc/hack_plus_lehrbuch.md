@@ -14315,3 +14315,68 @@ richtige Geräteabbruch entwickelt ist. Der Dateizugriff nutzt
 noch eine Testfreigabe für unveränderliche Medien; öffentliche
 Systemaufrufe und physische Freigaben folgen erst nach Prüfung.
 [Technische Referenz und Taktmessungen](../Spec/atlas_dos_owner_v1.md).
+
+# Entwicklungsnachtrag: Kontrollfluss einer C-Funktion
+
+Der eigenständige C-Band beschreibt ab Atlas C 0.8 auch die
+vorzeitige Rückgabe aus einem bedingten Block oder einer Schleife.
+Die Hardware und der ATX2-Interpreter bleiben dabei unverändert.
+Statt eines neuen CALL/RET-Befehls erzeugt der Compiler für jeden
+statisch eingebetteten Aufruf eine eigene Fortsetzungsadresse.
+Die Rückgabe legt genau ein Wort auf den Operandenstack. Ein
+Sprung zu dieser Fortsetzung umgeht den restlichen Funktionsrumpf.
+
+```mermaid
+flowchart TB
+ A["Aufrufer: vorhandene Operanden"] --> B["Parameter in eigene lokale Wörter"]
+ B --> C{"Bedingung in Funktion"}
+ C -->|wahr| D["Ergebnis auf Stack, JMP"]
+ C -->|falsch| E["Normale Berechnung, Ergebnis"]
+ D --> F["Gemeinsame Fortsetzung"]
+ E --> F
+ F --> G["Aufrufer: Ergebnis verwenden"]
+```
+
+Die Sprungliste gehört immer zum gerade übersetzten Aufrufort.
+Bei verschachtelten Aufrufen werden die Listen voneinander getrennt.
+Das ist entscheidend: Der Rücksprung eines inneren Helfers darf nicht
+versehentlich den äußeren Helfer verlassen. Für main ist das gemeinsame
+Ziel HALT; die anderen Aufrufe führen im Caller weiter.
+
+| Merkmal | Umsetzung |
+|---|---|
+| Rückgabewert | Ein 16-Bit-Wort auf dem vorhandenen ATX2-Stack |
+| Rücksprung | Statischer JMP, kein zusätzlicher dynamischer Stack |
+| Bedingte Rückgabe | Explizite Rückgabe je möglichem Fall-through |
+| Schleifen | return verlässt die Funktion; break nur die Schleife |
+| Native CPU-Prüfung | Identischer ATX2-ROM; keine neuen Befehle |
+
+Der Compiler erkennt die beiden sicher zurückgebenden if-Zweige,
+behandelt eine Schleife aber konservativ als möglicherweise
+übersprungen. Der [C-Band](AtlasC-Handbuch.pdf) enthält das vollständige
+Einsteigerbeispiel CRETURN.C; die [technische Sprachreferenz](../Spec/atlas_c_08.md)
+beschreibt die Grenzen. Eine dynamische Aufruf-ABI, Rekursion und
+die gemeinsame GUI-Schnittstelle für C bleiben Entwicklungsziele.
+
+## Gemessene Taktkosten
+
+Als Vergleich verwenden wir zwei gleichwertige Quellformen der
+Begrenzungsfunktion: eine lokale Ergebnisvariable und eine frühe
+Rückgabe. Der Test zählt reale Taktflanken des CPU-RTL mit
+asynchronem Test-ROM und Test-RAM ohne Bus-Wartezyklen; die
+Grenzen sind die Start-Trampolinadresse und KEY_POLL. Der
+ATX2-Interpreter und das Ergebnis sind in allen Paaren gleich.
+
+| Eingabe | Ergebnis | Mit Ergebnisvariable | Frühe Rückgabe |
+|---:|---:|---:|---:|
+| -7 | 0 | 3983 Takte | 3134 Takte |
+| 21 | 21 | 4033 Takte | 3512 Takte |
+| 73 | 42 | 4266 Takte | 3544 Takte |
+
+Der [Messdatensatz](../Spec/atlas_c_08_cycle_pairs.json) enthält getrennt
+die statische ATX-Codegröße, die ausgeführten ATX-Schritte und die
+CPU-Takte. In dieser einfachen CPU-Testumgebung ist die Zahl
+der Takte identisch mit der Zahl ausgeführter CPU-Anweisungen.
+Beim synchronen Gesamtsystem und auf dem FPGA können Speicher-
+und Bus-Wartezyklen hinzukommen. Die drei Messwerte sind
+kein allgemeines Versprechen über C-Programme.

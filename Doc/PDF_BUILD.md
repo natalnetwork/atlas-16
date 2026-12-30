@@ -86,6 +86,6 @@ python3 Doc/build_book_pdf.py \
 python3 Doc/labs/check_book_structure.py --volume c --source Doc/AtlasC-Handbuch.md
 ```
 
-Die eigenständige C-Entwicklungsedition beginnt mit sechs
+Die eigenständige C-Entwicklungsedition beginnt mit neun
 getesteten Einsteigerlektionen und der ATX2-Systemdienstreferenz.
 Die beiden bisherigen Bandprofile bleiben unverändert.

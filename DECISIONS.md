@@ -1238,3 +1238,10 @@ live stage or pretend underlying transport retired when owner
 cancellation cannot drain; explicit fail-stop, no physical
 recovery claim. Measure real logical gate clocks independently
 of model/host media delivery.
+
+M11f: preserve ATX2 and emit one explicit per-inline-site return join,
+rather than adding another HALT or a speculative CALL/RET ABI.
+Require a value on every syntactic fall-through path, conservative
+for loops. Keep previous valid source binaries identical. Measure
+equal-input/equal-output source forms in an identified test domain;
+do not infer physical performance from no-hold CPU fixture clocks.

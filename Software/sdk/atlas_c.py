@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas C 0.7: bounded C syntax cross-compiler, not full ANSI C.
+"""Atlas C 0.8: bounded C syntax cross-compiler, not full ANSI C.
 
 Parse source as data with pycparser; no file preprocessor or host
 execution. Emit the common AtlasOS ATX2 instruction stream.
@@ -86,7 +86,7 @@ def compile_source(source,*,graphics=False):
         raise DialectError('parameter shadows helper name')
     main=definitions['main']
     p=AtlasProgram(graphics=graphics);locals_={};arrays={};next_slot=0;unsigned_locals=set();ended=False;statements=False;loops=[]
-    active=[];used=set()
+    active=[];used=set();return_jumps=[]
     def allocate(count):
         nonlocal next_slot
         if next_slot+count>(55 if division else 57 if arithmetic else 64):
@@ -215,7 +215,7 @@ def compile_source(source,*,graphics=False):
         trap=p.position();p.drop();p.jump(trap)
         for branch in done:p.patch(branch)
     def user_call(name,args,depth):
-        nonlocal locals_,arrays,unsigned_locals,ended,statements,loops
+        nonlocal locals_,arrays,unsigned_locals,ended,statements,loops,return_jumps
         definition,params,_=functions[name]
         if len(args)!=len(params):raise DialectError('helper argument count mismatch')
         # Evaluate each argument exactly once, left-to-right in caller
@@ -225,17 +225,18 @@ def compile_source(source,*,graphics=False):
         for arg in args:expr(arg,depth+1)
         base=allocate(len(params))
         for i in reversed(range(len(params))):p.store(base+i)
-        saved=(locals_,arrays,unsigned_locals,ended,statements,loops)
+        saved=(locals_,arrays,unsigned_locals,ended,statements,loops,return_jumps)
         locals_={n:base+i for i,(n,_) in enumerate(params)}
         arrays={};unsigned_locals={n for n,u in params if u}
-        ended=False;statements=False;loops=[]
+        ended=False;statements=False;loops=[];return_jumps=[]
         active.append(name);used.add(name)
         try:
             for node in definition.body.block_items or []:statement(node)
-            if not ended:raise DialectError('helper requires explicit final return')
+            if not ended:raise DialectError('helper requires explicit value return on every fall-through path')
+            for branch in return_jumps:p.patch(branch)
         finally:
             active.pop()
-            locals_,arrays,unsigned_locals,ended,statements,loops=saved
+            locals_,arrays,unsigned_locals,ended,statements,loops,return_jumps=saved
     def expr(n,depth=0):
         if depth>64:raise DialectError('expression depth limit')
         if isinstance(n,c_ast.Constant):p.push(value(n))
@@ -392,13 +393,21 @@ def compile_source(source,*,graphics=False):
         elif isinstance(n,c_ast.If):
             statements=True;condition(n.cond);skip=p.jump_if_zero()
             control_body(n.iftrue,depth+1)
+            true_returns=ended
+            ended=False
             if n.iffalse is not None:
-                done=p.jump();p.patch(skip)
-                control_body(n.iffalse,depth+1);p.patch(done)
+                # The returned arm cannot fall through. Avoid emitting
+                # an unnecessary jump (including one past the final HALT).
+                done=None if true_returns else p.jump()
+                p.patch(skip)
+                control_body(n.iffalse,depth+1)
+                ended=true_returns and ended
+                if done is not None:p.patch(done)
             else:p.patch(skip)
         elif isinstance(n,c_ast.While):
             statements=True;start=p.position();condition(n.cond);done=p.jump_if_zero()
             breaks,continues=loop_body(n.stmt,depth)
+            ended=False # a loop may not execute, or may break
             for pos in continues:p.patch(pos,start)
             p.jump(start);p.patch(done)
             for pos in breaks:p.patch(pos)
@@ -410,6 +419,7 @@ def compile_source(source,*,graphics=False):
             else:condition(n.cond)
             done=p.jump_if_zero()
             breaks,continues=loop_body(n.stmt,depth)
+            ended=False # a loop may not execute, or may break
             step=p.position()
             for pos in continues:p.patch(pos,step)
             if n.next is not None:update(n.next)
@@ -435,13 +445,17 @@ def compile_source(source,*,graphics=False):
                 for a in args:expr(a)
                 methods[name][1]()
         elif isinstance(n,c_ast.Return) and n.expr is not None:
-            if depth:raise DialectError('return is only allowed at top level')
             statements=True;expr(n.expr)
-            if not active:p.halt()
+            # Every return leaves one word. Nested early returns branch
+            # to the current expansion's join, never an enclosing join.
+            # A final top-level return falls through without extra code.
+            if depth:return_jumps.append(p.jump())
             ended=True
         else:raise DialectError('unsupported C statement')
     for node in main.body.block_items or []:statement(node)
-    if not ended:raise DialectError('explicit final return required')
+    if not ended:raise DialectError('explicit value return on every fall-through path required')
+    for branch in return_jumps:p.patch(branch)
+    p.halt()
     if used!=set(functions):raise DialectError('all helper definitions must be reachable from main')
     return p.to_bytes()
 

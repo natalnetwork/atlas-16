@@ -1616,3 +1616,11 @@ lifecycle exit and mount revoke handles. Pending transition
 fail-stops preserving active file/HAL state, not asynchronous
 cancellation. Cold resets local generation and disarms lease;
 external persistent session identity still required.
+
+M11f Atlas C 0.8: compiler maintains one return-fixup list per inline
+expansion (or main), separately from the callee's loop frames.
+Nested returns evaluate to exactly one stack word, branch to the
+callee's join and preserve outer operands. Top-level final return
+falls through; main's join emits the sole HALT. An if merges definite
+return only when both arms return; loops conservatively fall through.
+No execution-time return address, VM opcode, ROM or hardware changes.

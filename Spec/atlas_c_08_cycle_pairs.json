@@ -1,0 +1,77 @@
+{
+  "domain": "actual hack_cpu RTL with asynchronous RAM/ROM, no bus holds; entry trampoline to KEY_POLL; not synchronous whole-system or physical timing",
+  "rows": [
+    {
+      "case": 53,
+      "form": "result_local",
+      "input": -7,
+      "value": 0,
+      "output": "",
+      "atx_instructions": 22,
+      "atx_sha256": "f68557afe016f274b2bed4efc6609c978814411057b23a8804a548e3dfd56aa0",
+      "fixture_cpu_clocks": 3983,
+      "retired_instructions": 3983,
+      "atx_steps": 15
+    },
+    {
+      "case": 54,
+      "form": "early_return",
+      "input": -7,
+      "value": 0,
+      "output": "",
+      "atx_instructions": 19,
+      "atx_sha256": "4f1ed5595b15ca01eb20ceba378f37111375e704ca6d40732bca2b5a79ead154",
+      "fixture_cpu_clocks": 3134,
+      "retired_instructions": 3134,
+      "atx_steps": 11
+    },
+    {
+      "case": 55,
+      "form": "result_local",
+      "input": 21,
+      "value": 21,
+      "output": "",
+      "atx_instructions": 20,
+      "atx_sha256": "3bb4556143e65bd444b6de78ab17c49d1ba41ad2866fe0d5b298a187c1db5f09",
+      "fixture_cpu_clocks": 4033,
+      "retired_instructions": 4033,
+      "atx_steps": 15
+    },
+    {
+      "case": 56,
+      "form": "early_return",
+      "input": 21,
+      "value": 21,
+      "output": "",
+      "atx_instructions": 17,
+      "atx_sha256": "3cf71bf607883b9eb345e5229371069ac2113ebc1080e17da3d33203e1cc475b",
+      "fixture_cpu_clocks": 3512,
+      "retired_instructions": 3512,
+      "atx_steps": 13
+    },
+    {
+      "case": 57,
+      "form": "result_local",
+      "input": 73,
+      "value": 42,
+      "output": "",
+      "atx_instructions": 20,
+      "atx_sha256": "28fb68888a4b28ae0f948e5dc6f603d5813dd4794884aecdda5cbdc411d1f428",
+      "fixture_cpu_clocks": 4266,
+      "retired_instructions": 4266,
+      "atx_steps": 17
+    },
+    {
+      "case": 58,
+      "form": "early_return",
+      "input": 73,
+      "value": 42,
+      "output": "",
+      "atx_instructions": 17,
+      "atx_sha256": "563eee5d1fa7099bd1157e1f35852a1f366dcbb0e10dfd14e01196b4bdd3e019",
+      "fixture_cpu_clocks": 3544,
+      "retired_instructions": 3544,
+      "atx_steps": 14
+    }
+  ]
+}

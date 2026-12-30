@@ -1603,3 +1603,12 @@ read-only executable lookup; then explicit scheduler-safe
 pending drain/cancel and typed public read API, transactional
 writes. Common only 134 free/page3 664 free; reclaim further ROM.
 Continue changed-frame graphics, Atlas C and physical HPS work.
+
+M11f: early structured value-return control flow complete,
+including an explicit per-inline-expansion join, native regression
+and paired source-form cycles. Next M11: reusable nonrecursive
+callable ABI with bounded frames/return discipline and measured
+code-size/cycle tradeoffs, or other bounded data support on current
+ROM. No pointers/GUI/native compiler yet. Continue DOS1f trusted
+immutable lease and GFX2 changed-frame coherence; physical acceptance
+remains independent.

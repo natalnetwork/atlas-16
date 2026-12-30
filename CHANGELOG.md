@@ -1414,3 +1414,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   revalidated, lifecycle pending stage fail-stops without dropping HAL.
 - Actual native/RTL and offline browser lifecycle tests;
   176 logical cycle profiles, no public SYS or physical lease.
+
+- M11f Atlas C 0.8: structured early value returns in main and inline
+  helpers, explicit branch joins and conservative exit validation.
+  CRETURN.C/ATX and C08 embedded kit, paired RTL clock ledger,
+  ninth C lesson and matching system-book addition.

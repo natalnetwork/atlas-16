@@ -1003,3 +1003,9 @@ high-water, fixed common continuation, saved D, lifecycle busy,
 one-use validated-launch receipt. Static linked literal checks,
 no global physical allocation. Common 24442/24576, page3 7528.
 No new physical register or ABI.
+
+M11f (Atlas C 0.8) early returns add no hardware/guest memory.
+Each expanded call uses the existing fixed local words and operand
+stack; its compiler-only branch fixup list is not resident in guest
+RAM. Existing 64/61/57/55 local-word, 64-stack-word and 1020 ATX
+instruction bounds are unchanged.

@@ -63,6 +63,8 @@ module tb_atx_guest;
                 if($fscanf(f,"%h",expected_byte)!=1 || ram[9408+k]!==expected_byte)
                     $fatal(1,"output mismatch case=%d byte=%d",i,k);
             end
+            if($test$plusargs("profile"))
+                $display("PROFILE case=%0d clocks=%0d status=%0d value=%0d steps=%0d",i,cycles,expected_status,expected_value,expected_steps);
         end
         $fclose(f);
         $display("PASS %0d ATX real CPU RTL cases, %0d retired instructions",n,total);

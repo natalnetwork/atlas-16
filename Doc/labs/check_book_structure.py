@@ -108,8 +108,8 @@ def main():
         section_summary="16 beginner lessons, 37 reference chapters"
     else:
         lessons=[int(m.group(1)) for _,l in lines if (m:=re.match(r"^# Lektion (\d+) ",l))]
-        assert lessons==list(range(1,7)),lessons
-        section_summary="6 beginner lessons"
+        assert lessons==list(range(1,10)),lessons
+        section_summary="9 beginner lessons"
     print(f"PASS {len(anchors)} heading anchors, {links['local']} local links, {links['external']} external link occurrences (not fetched), "
           f"{len(blocks)} balanced fences, {tables} tables/{rows} rows, {len(diagrams)} basic Mermaid structures, {section_summary}")
 

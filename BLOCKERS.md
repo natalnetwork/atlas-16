@@ -1263,3 +1263,9 @@ lookup, actual async lifecycle drain, global isolation and
 public typed SYS plus transactional writes. Owner local generation
 reset is not a physical nonrollback lifetime. Common 134 and
 page3 664 words free; no board claim.
+
+M11f enables structured early return without new VM words.
+Still no real callable ABI, recursion, dynamic memory, pointers,
+on-target C compiler, native C GUI or physical M10/1.0 acceptance.
+Measured early-return improvement is a paired source-form comparison
+in the asynchronous no-hold CPU RTL fixture only.

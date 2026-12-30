@@ -6131,3 +6131,30 @@ visually checked. R2 package 24 members with hashes verified.
   sectors/4773382 checks, 247 IRQs and one bus fail-stop rerun.
 - System book: 312 pages/141 diagrams; prior 311 page texts exact, final page visually checked; Mermaid errors zero.
 - Native unsigned generation 65535 query and scratch collision checks passed.
+
+M11f Atlas C 0.8
+- RED: all 48 newly accepted cases initially rejected for nested return.
+- GREEN: 48 expected successes, 4 expected transactional faults and
+  recovery on actual assembled native guest, 16 rejected sources.
+  Pair reference 6 cases; 5 targeted implementation mutations detected:
+  missing return jump, wrong helper join, incorrect branch merge,
+  erroneous arm fall-through, missing loop fall-through restoration.
+- 501 prior C0.3–0.7 programs byte-identical (including 38 accepted/
+  three failing-runtime C0.7 sources, SHA256 aggregate
+  ad3478983cb02ab098237d9ba50a5f0d7eb566546cb61fe2a05c446a424a7317).
+- Actual CPU RTL fixture 69 cases, 838890 retired instructions; expected
+  status/value/output/ATX steps and permitted memory reads/writes.
+  Existing Icarus constant-select nonfatal warning only. Six paired
+  clamp cases: no-hold asynchronous fixture clock counts 3983/3134,
+  4033/3512, 4266/3544; same result and output within each pair.
+  Not whole-system synchronous or physical FPGA timing.
+- C08 package: 33 members, 84 original disk entries exact and 16 C
+  files added; eight examples verified in actual extracted offline
+  browser, OPEN CRETURN.C exact native source, independent packaged
+  toolchain OWN program, transactional ZERO fault, CDIV recovery
+  and demo reset. No JS/external-network errors or disk modification.
+- C book 20 pages/10 diagrams, system book 314 pages/142 diagrams;
+  previous 312 system page texts identical, no Mermaid errors.
+  C pages overview and new pages visual checks, new system pages checked.
+  Both structure validators pass. Kit does not change SDK32 ROM.
+- Final C/BASIC/Jack/shared control-flow/API unit suite: 54 test methods passed.

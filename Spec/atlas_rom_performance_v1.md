@@ -69,3 +69,10 @@ sector transport. These are absolute owner-issuance/revocation and
 private file/query gate costs, not a claimed improvement over the
 insecure caller-supplied fixture. External HPS response time and
 physical device performance remain separate.
+
+M11f adds the same-input [Atlas C clamp source-form pairs](atlas_c_08_cycle_pairs.json).
+Actual CPU RTL, test-only asynchronous RAM/ROM without holds, measures
+entry trampoline through KEY_POLL. Distinguish this clock domain
+from synchronous system RTL and the FPGA. The early-return variant
+reduces static ATX code and one local word; its three test inputs
+save 521–849 clocks. No general C or physical speed claim.

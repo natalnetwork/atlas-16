@@ -3262,3 +3262,16 @@ Native and 8 actual RTL cases (2,088,205 checks, 989,017 retires,
 152 IRQs, 11 completed sectors) pass, real SDK app lifecycle
 Node/Chromium verified without lease; 176 gate cycle records.
 Common 24442/24576=134 free; no public SYS or immutable media provider.
+
+M11f Atlas C 0.8 structured early value returns verified. Braced
+if/else/while/for returns join at the specific inline call site;
+all syntactic fall-through paths require a value. Main uses one
+HALT, helper jumps do not terminate its caller. No VM/ROM changes.
+48 accepted examples, four transactional faults, 16 rejected
+sources, five targeted mutations detected, 501 prior binaries
+byte-identical. 69 actual CPU RTL fixture cases/838,890 retires.
+Three paired clamp forms save 521–849 fixture clocks with
+identical results; physical synchronous timing remains open.
+C08.IMG default, eight C source/ATX examples, CRETURN.C native
+OPEN and RUN and independent compilation verified in extracted
+browser. Separate C book 20 pages/10 diagrams; system 314/142.

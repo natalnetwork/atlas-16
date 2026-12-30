@@ -78,7 +78,7 @@ class Functions(unittest.TestCase):
             ('int f(int x){int x=42;return x;}','return f(1);'),
             ('int f(int x){return x;}','int f=1;return f;'),
             ('int f(int f){return f;}','return f(1);'),
-            ('int f(int x){if(x){return 1;}return 0;}','return f(1);'),
+            ('int f(int x){if(x){return 1;}}','return f(1);'),
             ('int f(int x){x++;}','return f(1);'),
             ('int f(int x){return x;x++;}','return f(1);'),
             ('int f(int x){break;return x;}','int i=0;while(i<1){i=f(1);}return i;'),
