@@ -19,7 +19,14 @@ SDK_SHA="7b8aad32c1f279b16b81ee1f4c47e8bcaa988f53681b19113b60c6b22a14c435"
 SELECTOR=25760 # fixture only, not canonical MMIO
 SCRATCH=9998  # reserved for candidate gate (no direct old source reference)
 
-def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False,extra_common=None,extra_page=None,extra_monitor=None):
+def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False,extra_common=None,extra_page=None,extra_monitor=None,profile=4,extra_pages=None):
+    # Explicit profile only: never infer a wider store from source size.
+    # The legacy profile has exactly its previous layout and report.
+    from atlas_instruction_image import require_profile
+    require_profile(profile)
+    if profile==4 and extra_pages is not None:raise ValueError("extra pages require explicit eight-bank profile")
+    if profile==8 and (type(extra_pages) not in (list,tuple) or len(extra_pages)!=4 or extra_page is None):
+        raise ValueError("eight-bank OS profile requires four explicit additional source pages")
     tokens=[strip_line(s).replace(" ","") for s in source.splitlines() if strip_line(s)]
     a=tokens.index("(SHELL_BASIC_USAGE)");b=tokens.index("(SETUP_LOAD)")
     parts=[tokens[:a],tokens[b:],tokens[a:b]] # common, editor, BASIC
@@ -55,7 +62,10 @@ def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False
             raise ValueError("extended monitor code requires explicit four-page profile")
         # Page2 is the monitor page, not a dynamic return address.
         parts[3]+=tokenize(extra_monitor)
-    assert all(p[-1]=="0;JMP" for p in parts),"segment fallthrough"
+    if profile==8:
+        assert len(parts)==5
+        parts.extend([strip_line(s).replace(" ","") for s in page.splitlines() if strip_line(s)] for page in extra_pages)
+    assert all(p and p[-1]=="0;JMP" for p in parts),"segment fallthrough"
     labels={}
     counts=[]
     for group,part in enumerate(parts):
@@ -84,8 +94,8 @@ def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False
             sites.append((group,name,part[i+1]))
     for part in parts:part.extend(["@FAIL","0;JMP"])
     common="\n".join(parts[0])+"\n";pages=["\n".join(p)+"\n" for p in parts[1:]]
-    image,meta,locations=link(common,pages,gates,SELECTOR,"FAIL",preserve_d_scratch=SCRATCH)
-    assert verify_image(image,meta,meta["image_sha256"])==meta
+    image,meta,locations=link(common,pages,gates,SELECTOR,"FAIL",preserve_d_scratch=SCRATCH,profile=profile)
+    assert verify_image(image,meta,meta["image_sha256"],profile=profile)==meta
     for name,(segment,pc) in labels.items():
         assert locations[name]==([None,pc] if segment==0 else [segment-1,24576+pc])
     gate_addresses=sorted(locations[g][1] for g in gates)
@@ -101,6 +111,9 @@ def partition(source,*,extended=False,monitor_page=False,basic_expr_common=False
     }
     if monitor_page:report["page2_words"]=counts[3]+2
     if extra_page is not None:report["page3_words"]=counts[4]+2
+    if profile==8:
+        for p in range(4,8):report[f"page{p}_words"]=counts[p+1]+2
+        report["instruction_profile"]=8
     if basic_expr_common:report["native_basic_expr_common"]=True
     return image,meta,locations,report,gate_addresses
 

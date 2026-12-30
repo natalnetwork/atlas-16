@@ -5,7 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def main(base,candidate,vectors):
     html=candidate.read_text();labels=(candidate.parent/'labels.json').read_text();l=json.loads(labels)
     a=re.search(r'bankedDesktop\((\[[0-9,]+\]),25760,9998,',html)
-    words=json.loads(a[1]);at=l['PUBLISH_CRC_DONE'][1]+3*8192
+    words=json.loads(a[1]);at=l['PUBLISH_CRC_DONE'][1]+l['PUBLISH_CRC_DONE'][0]*8192
     assert words[at+5]==words[at+11]==58117
     # Compile a real machine-code mutant (D;JNE -> D=D) at both tested
     # CRC comparisons. No changed control addresses or lifecycle fields.

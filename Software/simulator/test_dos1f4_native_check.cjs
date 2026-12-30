@@ -12,10 +12,10 @@ function machine(htmlPath,v,checked=false){
  const c=new ctx.AtlasDesktopRuntime.AtlasDesktopCPU(true),disk=new Uint8Array(fs.readFileSync(path.join(vectorDir,v.file)));
  assert.equal(sha(disk),v.pin);c.load(rom);c.setDisk(disk);
  const labels=JSON.parse(fs.readFileSync(path.join(path.dirname(htmlPath),"labels.json")));
- let reads=0,writes=0,checks=0,prev=false,sectors=0,stageReads=0,publishReads=0,nativeCheckedWrites=0,hook=null;
+ let reads=0,writes=0,checks=0,prev=false,sectors=0,stageReads=0,publishReads=0,nativeCheckedWrites=0,hook=null;const bankEvents=[];
  const rd=c.read.bind(c),wr=c.write.bind(c);
  c.read=(a,count=true)=>{if((a&32767)>=0x7000&&c.bank===218){assert(c.protect);reads++;if(c.mem[3525]===9)publishReads++;else stageReads++;}return rd(a,count);};
- c.write=(a,n)=>{if((a&32767)===3521&&n===4){assert.equal(c.mem[3254],4);assert.equal(c.mem[3341],0);nativeCheckedWrites++;}if((a&32767)>=0x7000&&c.bank===218&&!c.protect){assert.equal(c.mem[3521],1);writes++;}return wr(a,n);};
+ c.write=(a,n)=>{if((a&32767)===25760&&(n>=4||c.instructionPage>=4))bankEvents.push([c.instructionPage,n,c.mem[3525],c.pc]);if((a&32767)===3521&&n===4){assert.equal(c.mem[3254],4);assert.equal(c.mem[3341],0);nativeCheckedWrites++;}if((a&32767)>=0x7000&&c.bank===218&&!c.protect){assert.equal(c.mem[3521],1);writes++;}return wr(a,n);};
  function until(p,max=35000000){
   for(let i=0;i<max;i++){
    if(hook)hook(c,labels);
@@ -39,7 +39,7 @@ function machine(htmlPath,v,checked=false){
  }
  function proof(){const r=c.currentVerifiedNativeCheck();assert(r,"native check receipt missing");assert(c.isVerifiedNativeCheckCurrent(r));assert(!c.isVerifiedNativeCheckCurrent({...r}));assert.equal(r.entryCount,v.expect.records.length);assert.equal(r.recordWords,16*r.entryCount);assert.equal(c.mem[3521],4);assert.equal(c.mem[3254],4);assert.deepEqual(Array.from(c.page(218)?.slice(0,r.recordWords)||[]),oracle[v.file][r.generation-1]);return r;}
  function finish(){assert.deepEqual(c.disk,disk);assert.equal(c.unmodeledReads,0);assert.equal(c.unmodeledWrites,0);return {cycles:c.cycles,reads,writes,stageReads,publishReads,nativeCheckedWrites,sectors,checks,text:sha(Buffer.from(c.textFront.buffer,c.textFront.byteOffset,c.textFront.byteLength))};}
- until(()=>c.textValid&&idle());return {c,until,arm,cmd,proof,finish,setHook:f=>hook=f};
+ until(()=>c.textValid&&idle());return {c,ctx,labels,bankEvents,until,arm,cmd,proof,finish,setHook:f=>hook=f};
 }
 async function run(){
  const pairs=[];
@@ -66,7 +66,7 @@ async function run(){
  // Ordinary stage-only arm remains distinct and does not execute the new gate.
  let m=machine(candidate,v,true);await m.arm(false);m.cmd("MOUNT",6);assert(m.c.currentVerifiedNativeStage());assert(!m.c.currentVerifiedNativeCheck());assert.equal(m.finish().publishReads,0);
  // Actual native readback corruption at the first protected check read.
- m=machine(candidate,v,true);await m.arm(true);let touched=false;m.setHook((c,l)=>{if(!touched&&c.pc===l.PUBLISH_READ[1]&&c.read(25760,false)===3){c.page(218)[0]^=1;touched=true;}});
+ m=machine(candidate,v,true);await m.arm(true);let touched=false;m.setHook((c,l)=>{if(!touched&&c.pc===l.PUBLISH_READ[1]&&c.read(25760,false)===l.PUBLISH_READ[0]){c.page(218)[0]^=1;touched=true;}});
  m.cmd("MOUNT",6);assert(touched);assert.equal(m.finish().nativeCheckedWrites,0,"CRC failure must block native commit independent of host");assert(!m.c.currentVerifiedNativeCheck());assert.equal(m.c.mem[3254],0);
  // Retained checked metadata corruption revokes permanently.
  m=machine(candidate,v,true);await m.arm(true);m.cmd("MOUNT",6);let p=m.proof();m.c.page(218)[14]^=1;assert(!m.c.isVerifiedNativeCheckCurrent(p),"retained-bank corruption must revoke receipt");m.c.page(218)[14]^=1;assert(!m.c.currentVerifiedNativeCheck());
@@ -78,7 +78,7 @@ async function run(){
  // A CRC-valid but changed retained record after native read must fail the
  // whole-bank comparison at the real return hook.
  m=machine(candidate,v,true);await m.arm(true);touched=false;
- m.setHook((c,l)=>{if(!touched&&c.pc===l.PUBLISH_COMMIT[1]&&c.read(25760,false)===3){const page=c.page(218);page[0]^=1;let crc=0xffffffff;
+ m.setHook((c,l)=>{if(!touched&&c.pc===l.PUBLISH_COMMIT[1]&&c.read(25760,false)===l.PUBLISH_COMMIT[0]){const page=c.page(218);page[0]^=1;let crc=0xffffffff;
   for(const w of [...page.slice(0,14),...c.mem.slice(3255,3259),0])for(let i=15;i>=0;i--){const bit=((crc>>>31)^((w>>>i)&1));crc=((crc<<1)^(bit?0x04c11db7:0))>>>0;}
   page[14]=crc>>>16;page[15]=crc&65535;touched=true;}});
  m.cmd("MOUNT",6);assert(touched);assert.equal(m.finish().nativeCheckedWrites,1,"native check already committed; host must independently reject");assert(!m.c.currentVerifiedNativeCheck());assert.equal(m.c.mem[3254],0);
@@ -97,4 +97,5 @@ async function run(){
  else {const expected=JSON.parse(fs.readFileSync(path.join(__dirname,"../../Spec/atlas_dos_native_check_cycles_v1.json")));delete expected.secondary_native_regressions;assert.deepEqual(ledger,expected);}
  console.log("PASS native check, stage-only, corruption and revocation",JSON.stringify(ledger));
 }
-run().catch(e=>{console.error(e);process.exitCode=1;});
+if(require.main===module)run().catch(e=>{console.error(e);process.exitCode=1;});
+else module.exports={machine,vectors,run};

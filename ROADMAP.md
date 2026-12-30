@@ -1763,3 +1763,14 @@ Separate source-only ATB2 Qsys binding, reviewed 44-bit endpoint/reset
 constraints and trusted HPS supervisor/host access reconciliation still
 required before a real hardware test. Rotate with DOS1f4b, graphics,
 ERR2b and M11 per priorities.
+
+ROMBANK9h explicit eight-bank AtlasOS-derived cold relocation verified:
+native preflight is now in bank4 (7,595 spare words), bank3 has 662
+spare, ordinary budgets exact, two checked far transfers cost 34
+cold retirements. Next DOS1f4b: use this isolated IR2 capacity to
+re-establish trusted current directory proof across legacy loader
+LOOKUP and actual app-owner issuance, then implement distinct checked
+publication and exercise actual owner-stamped native QUERY/FILE.
+Do not treat checked4/marker4 as permission; retain revocation and
+independent readback. Later explicit ATB2 HPS/Qsys source/constraints
+and board fit/test. Rotate with graphics, ERR2b and M11.

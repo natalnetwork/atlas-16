@@ -6,13 +6,13 @@ at real completed shell output; no ordinary hot KEY_POLL path change.
 """
 from atlas_dos_revoke_compact import components
 from atlas_dos_native_stage import build as prior,page_patch,LEASE_MARKER
-from atlas_dos_snapshot import LOW_RELOCATION as R,CANDIDATE_LAYOUT as L,lease_check,point_index,bank_start,select,restore,crc_setup,WP
+from atlas_dos_snapshot import LOW_RELOCATION as R,CANDIDATE_LAYOUT as L,lease_check,point_index,bank_start,select,restore,crc_setup,crc_routine,WP
 from atlas_dos_snapshot_integration import STATE,COUNT,EVENT,GATE_BUSY,SAVE_D,SAVE_PAGE,event_test,relocate
 from atlas_dos_snapshot_reader import header_check
 from atlas_dos_metadata import check_ne,branch_equal,label,jump,replace_once,move
 from atlas_dos_owner import ACTIVE
 from atlas_dos_file_integration import F
-from atlas_instruction_image import sha
+from atlas_instruction_image import sha,require_profile
 from build_atlas_os_overlay_candidate import partition
 BASE='1360f629e423bd072c05c8b24e4f55c980c9af55857070200944ac5c907a1ebf'
 EVENT_ID=9
@@ -66,7 +66,8 @@ D;JGT
     s+=f'@{CHECKED}\nD=A\n@{LEASE_MARKER}\nM=D\n@{STATE}\nM=D\n'+jump('DOS1D_RETURN')
     return s
 
-def build(source):
+def build(source,*,profile=4):
+    require_profile(profile)
     base,_,_,_,_=prior(source)
     if sha(base)!=BASE:raise ValueError('native stage profile drift')
     h,c,p,m=components(source);p=page_patch(p)
@@ -77,5 +78,19 @@ def build(source):
     p=replace_once(p,event_test(8,'DOS1D_FILE')+jump('DOS1D_FATAL'),event_test(8,'DOS1D_FILE')+event_test(EVENT_ID,'DOS1D_PUBLISH_CHECK')+jump('DOS1D_FATAL'))
     c+=label('DOS1D_CHECK_BOUNDARY')+f'@{LEASE_MARKER}\nD=M\n@{REQUEST}\nD=D-A\n@KEY_POLL\nD;JNE\n'+f'@{SAVE_D}\nM=D\n@{GATE_BUSY}\nD=M\n@DOS1D_FATAL\nD;JNE\n@{EVENT_ID}\nD=A\n@{EVENT}\nM=D\n'+jump('DOS1D_ENTER')
     c+=label('DOS1D_RESUME_PUBLISH')+f'@{EVENT}\nM=0\n@{SAVE_PAGE}\nM=0\n@{GATE_BUSY}\nM=0\n@{SAVE_D}\nD=M\nM=0\n'+label('DOS1D_CHECK_RETURN')+jump('KEY_POLL')
-    p+=page_check()
-    return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m)
+    if profile==4:
+        p+=page_check()
+        return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m)
+    # Explicit IR2 candidate: the cold check moves as one routine. CRC
+    # uses a same-page indirect return, so duplicate its small body with
+    # private labels rather than breaking the established page3 reader.
+    # The existing page3 error/restore paths still run via checked
+    # linker-generated common gates; successful completion also returns
+    # through page3 so the original validated common return is unchanged.
+    wide=replace_once(page_check(),'@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
+    wide=replace_once(wide,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
+    wide+=relocate(crc_routine()).replace('SNAP_CRC','WIDE_CHECK_CRC')
+    p+=label('DOS1D_FROM_WIDE_CHECK')+jump('DOS1D_RETURN')
+    reserved=[label(f'IR2_RESERVED_{i}')+jump('FAIL') for i in (5,6,7)]
+    return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,
+                     profile=8,extra_pages=[wide,*reserved])

@@ -1,0 +1,224 @@
+{
+  "schema": "atlas-dos-native-check8-v1",
+  "measurement": "functional actual native guest retirements, explicit eight-bank cold relocation only",
+  "pairs": [
+    {
+      "file": "empty.img",
+      "entries": 0,
+      "baseline": {
+        "cycles": 593598,
+        "reads": 0,
+        "writes": 0,
+        "stageReads": 0,
+        "publishReads": 0,
+        "nativeCheckedWrites": 1,
+        "sectors": 2,
+        "checks": 512,
+        "text": "5c24bc103202872e6023a91fb03de3ad9162788c71c3ed4271f4d68f3c9d04fd"
+      },
+      "wide": {
+        "cycles": 593632,
+        "reads": 0,
+        "writes": 0,
+        "stageReads": 0,
+        "publishReads": 0,
+        "nativeCheckedWrites": 1,
+        "sectors": 2,
+        "checks": 512,
+        "text": "5c24bc103202872e6023a91fb03de3ad9162788c71c3ed4271f4d68f3c9d04fd"
+      },
+      "extraColdCheckCycles": 34,
+      "lookupDelta": 0,
+      "crossings": [
+        [
+          3,
+          4,
+          9
+        ],
+        [
+          4,
+          3,
+          9
+        ]
+      ]
+    },
+    {
+      "file": "boundaries.img",
+      "entries": 5,
+      "baseline": {
+        "cycles": 738383,
+        "reads": 160,
+        "writes": 80,
+        "stageReads": 80,
+        "publishReads": 80,
+        "nativeCheckedWrites": 1,
+        "sectors": 2,
+        "checks": 512,
+        "text": "5c24bc103202872e6023a91fb03de3ad9162788c71c3ed4271f4d68f3c9d04fd"
+      },
+      "wide": {
+        "cycles": 738417,
+        "reads": 160,
+        "writes": 80,
+        "stageReads": 80,
+        "publishReads": 80,
+        "nativeCheckedWrites": 1,
+        "sectors": 2,
+        "checks": 512,
+        "text": "5c24bc103202872e6023a91fb03de3ad9162788c71c3ed4271f4d68f3c9d04fd"
+      },
+      "extraColdCheckCycles": 34,
+      "lookupDelta": 0,
+      "crossings": [
+        [
+          3,
+          4,
+          9
+        ],
+        [
+          4,
+          3,
+          9
+        ]
+      ]
+    },
+    {
+      "file": "SDK32.img",
+      "entries": 84,
+      "baseline": {
+        "cycles": 3417780,
+        "reads": 2688,
+        "writes": 1344,
+        "stageReads": 1344,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 1,
+        "sectors": 7,
+        "checks": 1792,
+        "text": "5c24bc103202872e6023a91fb03de3ad9162788c71c3ed4271f4d68f3c9d04fd"
+      },
+      "wide": {
+        "cycles": 3417814,
+        "reads": 2688,
+        "writes": 1344,
+        "stageReads": 1344,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 1,
+        "sectors": 7,
+        "checks": 1792,
+        "text": "5c24bc103202872e6023a91fb03de3ad9162788c71c3ed4271f4d68f3c9d04fd"
+      },
+      "extraColdCheckCycles": 34,
+      "lookupDelta": 0,
+      "crossings": [
+        [
+          3,
+          4,
+          9
+        ],
+        [
+          4,
+          3,
+          9
+        ]
+      ]
+    },
+    {
+      "file": "full.img",
+      "entries": 256,
+      "baseline": {
+        "cycles": 9184987,
+        "reads": 8192,
+        "writes": 4096,
+        "stageReads": 4096,
+        "publishReads": 4096,
+        "nativeCheckedWrites": 1,
+        "sectors": 17,
+        "checks": 4352,
+        "text": "5c24bc103202872e6023a91fb03de3ad9162788c71c3ed4271f4d68f3c9d04fd"
+      },
+      "wide": {
+        "cycles": 9185021,
+        "reads": 8192,
+        "writes": 4096,
+        "stageReads": 4096,
+        "publishReads": 4096,
+        "nativeCheckedWrites": 1,
+        "sectors": 17,
+        "checks": 4352,
+        "text": "5c24bc103202872e6023a91fb03de3ad9162788c71c3ed4271f4d68f3c9d04fd"
+      },
+      "extraColdCheckCycles": 34,
+      "lookupDelta": 0,
+      "crossings": [
+        [
+          3,
+          4,
+          9
+        ],
+        [
+          4,
+          3,
+          9
+        ]
+      ]
+    }
+  ],
+  "ordinary": [
+    {
+      "stageOnly": false,
+      "trace": {
+        "cycles": 1377230,
+        "reads": 0,
+        "writes": 0,
+        "stageReads": 0,
+        "publishReads": 0,
+        "nativeCheckedWrites": 0,
+        "sectors": 3,
+        "checks": 768,
+        "text": "724562817bfba4fbd5d185df1c9000e1cf94dc65e4ba27b749c92d84187f63d5"
+      }
+    },
+    {
+      "stageOnly": true,
+      "trace": {
+        "cycles": 1448232,
+        "reads": 80,
+        "writes": 80,
+        "stageReads": 80,
+        "publishReads": 0,
+        "nativeCheckedWrites": 0,
+        "sectors": 3,
+        "checks": 768,
+        "text": "724562817bfba4fbd5d185df1c9000e1cf94dc65e4ba27b749c92d84187f63d5"
+      }
+    }
+  ],
+  "secondary_native_regressions": [
+    {
+      "script": "test_native_writer.cjs",
+      "baseCycles": 42810966,
+      "wideCycles": 42810966
+    },
+    {
+      "script": "test_sdk10_native_language.cjs",
+      "args": [
+        "32768"
+      ],
+      "baseCycles": 25934745,
+      "wideCycles": 25934745
+    }
+  ],
+  "rtl": {
+    "parserCases": 12,
+    "checkedGates": 16,
+    "protectedCheckReads": 544,
+    "retires": 2946901,
+    "checks": 6117612,
+    "writes": 2256,
+    "reads": 2793,
+    "irqEntries": 18,
+    "page4Irqs": 6,
+    "page4Retires": 468942,
+    "coldSelectorRequests": 29
+  }
+}

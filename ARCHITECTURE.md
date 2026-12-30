@@ -1773,3 +1773,12 @@ device clock; no new width at the crossing or implicit ATB1 upgrade.
 The destination lease gates both typed modules and overrides a
 simultaneously crossed matching RUN ACK. Clock-domain simulation
 does not qualify physical bundled-data timing or the board top.
+
+ROMBANK9h adds explicit IR2 AtlasOS candidate selection, never an
+implicit wider default. Bank4 holds the real cold DOS check plus a
+private same-page CRC copy for its indirect return. Checked linker-
+generated common gates enter from bank3 and return to existing
+bank3 success/error paths; no arbitrary far return or owner grant.
+Bank5–7 have reserved FAIL entries and no far gates. The isolated
+functional adapter refuses their selectors; actual physical
+privilege and full board integration are not implied.

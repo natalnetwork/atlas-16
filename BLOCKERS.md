@@ -1371,3 +1371,10 @@ explicit eight-bank AtlasOS image/linker/runtime profile; source-only
 ATB2 HPS/Qsys binding, trusted upstream drain/reset/lease supervisor,
 actual endpoint timing/skew/CDC constraints, Quartus fit/TimeQuest
 and board acceptance. No inferred physical clock or address.
+
+ROMBANK9h isolated eight-bank AtlasOS image/storage/CPU proof passes;
+this is not a combined SDK or physical FPGA fit. Need DOS1f4b actual
+current-provider and live-owner grant/revocation across legacy
+LOOKUP, then native QUERY/FILE and public SYS acceptance. Source-only
+ATB2 HPS/Qsys binding, constraints, timing/fit, FAT32/persistent write
+and physical board acceptance still separate.

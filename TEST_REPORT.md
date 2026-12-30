@@ -6688,3 +6688,35 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
 - Systembuch 338 Seiten/164 Diagramme; alle 337 vorherigen
   Seitentexte identisch, neue Seite visuell kontrolliert,
   keine Mermaid-Renderfehler.
+
+## M10-ROMBANK9h — real cold DOS preflight in bank4
+- RED explicit profile unsupported; GREEN source/image verified IR2
+  90,112 words SHA256 a32518870394d7cd08211d8c13692f9f2829fcf13bf8e784166fbd82d94c1192,
+  exact legacy IR1 image, rejects implicit upgrade/reserved selectors.
+  Common/page0–3 old ordinary labels and instruction paths retained;
+  only checked gate relocations and deliberate cold entry changed.
+  Five added gates, common 24,351; bank3 7,530 (662 free);
+  bank4 597 (7,595 free). Three reserved bank entry stubs.
+- Four paired actual functional native images, 345 records, 5,520
+  capture writes/readbacks and 5,520 second check reads, identical
+  outputs and disk sectors; every successful cold check +34 retires,
+  ordinary boot/MOUNT/LOOKUP and stage-only exact vs old check.
+  Actual failure unwinds 4→3 without grant; original and relocated
+  full fault suites pass, including forced return/CRC-valid retained
+  corruption. Two semantic mutants rejected. Exact paired Writer
+  42,810,966 and BASIC 25,934,745 retirements in both profiles.
+- Actual synchronous 8-page CPU/store/adapter 12 parser cases/16
+  preflights, 544 protected check reads, 2,946,901 retires,
+  6,117,612 checks, 2,256 stage writes, 2,793 reads, 18 actual IRQs
+  (6 page4), 468,942 page4 retires, 29 cold selector requests,
+  missing fifth/fourth bank fail-stop. Extra missing fifth test
+  stages 48 words before rejecting preflight; actual private query
+  denied from checked state. Prior F4a exact 2,893,401 retires,
+  5,748,563 checks; F3 exact 1,297,113 retires, 2,652,509 checks.
+- Actual offline Chromium real checked MOUNT, lookup/remount
+  revocation, old CPU retirement via reset; no external traffic or
+  page errors. Fixed machine-readable paired ledger reproduced.
+  No physical timing, SDK, native file authority or board release.
+- Systembuch 339 Seiten/165 Diagramme; alle 338 vorherigen
+  Seitentexte identisch, neue Seite visuell kontrolliert,
+  keine Mermaid-Renderfehler.

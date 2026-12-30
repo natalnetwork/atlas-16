@@ -15393,3 +15393,41 @@ Warten auf den Host. Sie sind keine gemessenen FPGA-Takte.
 Vor dem Hardwareeinsatz müssen noch die tatsächlichen
 Synchronisierer und Datenlaufzeiten in TimeQuest geprüft werden.
 [Versuch, Schnittstellen und Messungen](../Spec/atlas_overlay_register_cdc_v2.md).
+
+# Entwicklungsnachtrag: Kalte ROM-Routinen auslagern
+
+Ein Bytecode-Befehl, der in jeder Schleife gebraucht wird, gehört
+möglichst in den gemeinsamen ROM-Bereich. Ein vollständiger
+Verzeichnis-Prüflauf ist dagegen selten. Er benötigt viel
+Programmcode, aber nur nach einem ausdrücklich beauftragten MOUNT.
+
+```mermaid
+flowchart TD
+ A["Bank 3: Verteiler"] -->|Common: zu 4| B["Bank 4: CRC"]
+ B -->|Common: zu 3| C["Bank 3: Rückkehr"]
+```
+
+| ROM-Bereich | Vorher (Wörter) | Nachher (Wörter) |
+|---|---:|---:|
+| Common | 24.271 | 24.351 |
+| Bank 3 | 8.025 | 7.530 |
+| Bank 4 | – | 597 |
+
+Der Assembler legt die Prüfung vollständig in Bank 4. Auch die
+CRC-Schleife bekommt eine lokale Kopie. Sie kehrt über eine im RAM
+gesicherte Befehlsadresse zurück; stünde der Rücksprung plötzlich in
+einer anderen Bank, würde dieselbe Adresse anderen Code bezeichnen.
+
+Die beiden Bankwechsel laufen über gemeinsamen Code. Dieser sichert
+D, schreibt die neue Banknummer, liest sie zur Kontrolle zurück und
+stellt D wieder her. Der gewöhnliche Rücksprung in Bank 3 bleibt
+unverändert. Für jede erfolgreiche Prüfung kommen genau 34
+Gastinstruktionen hinzu. Gewöhnlicher Boot, MOUNT, LOOKUP, Writer und
+BASIC zeigen im paarweisen Versuch keine zusätzliche Gastinstruktion.
+
+Die drei übrigen neuen Bänke haben absichtlich gesperrte Einsprünge.
+Der Prüflauf ist weiterhin keine Dateifreigabe: Erst eine spätere
+Routine darf aus einem aktuellen Nachweis und einem gültigen
+Besitzer eine Leseberechtigung machen. Die Rechnung ausgewählter
+ROM-Wörter ersetzt zudem nicht den tatsächlichen FPGA-Fitter.
+[Quellen, Abnahme und Zyklusbudget](../Spec/atlas_dos_native_check8_v1.md).

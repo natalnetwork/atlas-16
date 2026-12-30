@@ -1377,3 +1377,11 @@ and distinguish bus completion from typed ACK. A malformed host
 may have already caused one original staging write before fault
 recognition; document, revoke and reconcile rather than claim no
 effect. Keep logical-only ATB2 out of default board project sources.
+
+ROMBANK9h: explicitly link eight-page IR2 only and preserve all
+legacy IR1 images/report shapes. Relocate a whole cold proof routine,
+duplicate its same-page indirect CRC return target, and use validated
+far gates back to the original page3 return/error paths. Accept
+34 cold guest retirees for 495 freed bank3 words; ordinary workload
+retirements must remain exact. No native file permission until
+current provider and actual owner lifecycle separately verified.

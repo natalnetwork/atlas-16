@@ -3475,3 +3475,14 @@ replacement never accepted. Three compiling mutants rejected, ATB1 and
 same-clock ATB2 exact. Default full/wide/native QSF source inventory
 drift corrected without changing the existing project files. Physical
 HPS/Qsys, fit/timing and actual eight-bank SDK/board release remain open.
+
+## 2026-12-30 — M10-ROMBANK9h
+Explicit eight-bank AtlasOS-derived candidate: actual native DOS
+preflight moved from bank3 to bank4 with local CRC and checked
+two-way gates. Bank3 frees 495 words, bank4 uses only 597, common
+24,351 used. Four paired native test images add exactly 34 cold
+retirements; ordinary boot/MOUNT/LOOKUP and Writer/BASIC budgets
+unchanged. Actual eight-page CPU/store RTL 6,117,612 checks,
+468,942 bank4 retires and six bank4 IRQs; missing-page fail-stop,
+two mutants rejected, offline Chromium verified. Checked state is
+still nonauthorizing. Prior IR1 exact; no new SDK or physical claim.

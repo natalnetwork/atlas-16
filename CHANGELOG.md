@@ -1502,3 +1502,9 @@ regressions and machine-readable deterministic clock budget.
   signatures and destination RUN-ACK lease revoke. Account abandoned
   original staging write; preserve default ATB1 and board QSFs by
   excluding logical-only ATB2 bridge from default source enumeration.
+
+- ROMBANK9h: explicit IR2 AtlasOS cold preflight in bank4, private
+  local CRC and checked gates back to bank3; free 495 bank3 words,
+  34 extra cold guest retires, exact ordinary functional budgets.
+  Native eight-page RTL, page4 IRQ, missing-bank fail-stop, old
+  four-bank image and candidate unchanged. No native data grant.

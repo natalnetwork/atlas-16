@@ -1108,3 +1108,9 @@ existing relative 6-word-address-bit / 32-data-bit viewport still
 carries ATB2's split 17-bit counts/address and independent 16-bit word
 through the same 44-bit CDC envelope. Absolute HPS mapping remains
 unassigned for ATB2; old default QSF source inventory restored.
+
+ROMBANK9h logical IR2 candidate: 24,576-word common + eight 8,192-word
+physical banks (90,112 words/176 KiB), unchanged 32-KiW guest address
+view. Cold DOS preflight and its private CRC now reside in bank4;
+state/marker RAM3254/3521 and protected data bank218 unchanged.
+Bank5–7 reserved; no new RAM, MMIO or physical placement allocation.
