@@ -977,3 +977,9 @@ GFX1c candidate uses 3580..3596 for relocated comparator/receipt,
 from DOS1d3b 3530..3577 by static literal inventory of linked source;
 no public or physical allocation yet. Common 24555/24576, page3
 6822/8192; existing frame and pixel banks unchanged.
+
+M11e: static allocation of one independent span per expanded call
+site (parameters plus initialized scalar/array locals). A declaration
+reserves its own span before nested initializer calls. Total words
+remain in existing locals 0..63; numeric/arith/division private
+scratch bounds unchanged. No new RAM or stack allocation.

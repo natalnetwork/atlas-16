@@ -3214,3 +3214,12 @@ and checked common return. Timer-only IRQ context accepted; Editor,
 Writer and TEXTVIEW redraw. 37 actual CPU/overlay/bank RTL cases,
 220607 checks, and actual offline Chromium keyboard/mouse test pass.
 Common 24555/24576 words; no production SDK or physical release.
+
+M11e Atlas C 0.7 verified: up to eight typed scalar helpers,
+0..4 word arguments and explicit final value return; acyclic inline
+expansion with disjoint fixed slots, unchanged ATX2/ROM. 38 accepted
+cases, 3 transactional faults, 26 rejected source cases; 460 prior
+programs byte-identical. 52 actual CPU RTL cases, 1,041,840 retires.
+C07.IMG embedded by default; seven C source/ATX examples, CFUNC.C
+native OPEN and RUN tested in extracted browser. No full ANSI C,
+CALL/RET ABI, native compiler, C GUI or physical FPGA claim.

@@ -1582,3 +1582,9 @@ Both instruction and protected data selectors must restore before
 shell continuation. Only common timer ISR may interrupt; other IRQ
 configuration bypasses the candidate. Editor/Writer/TEXTVIEW always
 use full draw. See Spec/atlas_gui_reuse_banked_candidate_v1.md.
+
+M11e Atlas C: acyclic inline helper expansion in host compiler.
+Evaluate arguments once left-to-right in caller context; allocate
+disjoint parameter slots, pop reverse order, compile body with
+private name/loop maps, leave one return word on existing ATX2 stack.
+Only main emits HALT. No new instruction or runtime ABI.

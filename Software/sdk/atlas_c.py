@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas C 0.6: bounded C syntax cross-compiler, not full ANSI C.
+"""Atlas C 0.7: bounded C syntax cross-compiler, not full ANSI C.
 
 Parse source as data with pycparser; no file preprocessor or host
 execution. Emit the common AtlasOS ATX2 instruction stream.
@@ -44,19 +44,55 @@ def compile_source(source,*,graphics=False):
             if n.op in ('/','%','/=','%='):division=True
         if count>4096:raise DialectError('source complexity limit')
         work.extend(child for _,child in n.children())
-    if len(tree.ext)!=3 or not isinstance(tree.ext[2],c_ast.FuncDef):
-        raise DialectError('exactly one int main(void) required')
-    main=tree.ext[2];fn=main.decl.type
-    if (main.decl.name!='main' or main.decl.storage or main.decl.quals or main.decl.funcspec or main.decl.align or
-        not isinstance(fn,c_ast.FuncDecl) or not isinstance(fn.type,c_ast.TypeDecl) or
-        fn.type.quals or not isinstance(fn.type.type,c_ast.IdentifierType) or fn.type.type.names!=['int'] or
-        not isinstance(fn.args,c_ast.ParamList) or len(fn.args.params)!=1):
-        raise DialectError('exactly int main(void) required')
-    param=fn.args.params[0]
-    if (not isinstance(param,c_ast.Typename) or not isinstance(param.type,c_ast.TypeDecl) or
-        not isinstance(param.type.type,c_ast.IdentifierType) or param.type.type.names!=['void'] or param.quals or main.param_decls):
-        raise DialectError('main takes no arguments')
+    if not 3<=len(tree.ext)<=11 or any(not isinstance(x,c_ast.FuncDef) for x in tree.ext[2:]):
+        raise DialectError('main and at most eight helper definitions; no globals or prototypes')
+    definitions={};functions={}
+    def private_name(name):
+        return (isinstance(name,str) and name.isascii() and not name.startswith(('_','atlasos_'))
+                and name not in ('main','uint16_t','int16_t'))
+    def unsigned_type(t):
+        return 'unsigned' in t.type.names or 'uint16_t' in t.type.names
+    def word_type(t):
+        return (isinstance(t,c_ast.TypeDecl) and not t.quals and
+                isinstance(t.type,c_ast.IdentifierType) and tuple(t.type.names) in _TYPES)
+    for definition in tree.ext[2:]:
+        d=definition.decl;fn=d.type
+        if (d.name in definitions or d.storage or d.quals or d.funcspec or d.align or d.init or
+                definition.param_decls or not isinstance(fn,c_ast.FuncDecl) or not word_type(fn.type) or
+                not isinstance(fn.args,c_ast.ParamList)):
+            raise DialectError('unique typed function definitions required')
+        params=fn.args.params
+        noargs=(len(params)==1 and isinstance(params[0],c_ast.Typename) and
+                not params[0].quals and isinstance(params[0].type,c_ast.TypeDecl) and
+                not params[0].type.quals and isinstance(params[0].type.type,c_ast.IdentifierType) and
+                params[0].type.type.names==['void'])
+        if d.name=='main':
+            if not noargs or fn.type.type.names!=['int']:
+                raise DialectError('exactly int main(void) required')
+        else:
+            if not private_name(d.name):raise DialectError('invalid helper name')
+            named=[] if noargs else params
+            if len(named)>4:raise DialectError('helper parameter limit: four words')
+            names=set();layout=[]
+            for q in named:
+                if (not isinstance(q,c_ast.Decl) or not private_name(q.name) or q.name in names or
+                        q.storage or q.quals or q.funcspec or q.align or q.init or q.bitsize or not word_type(q.type)):
+                    raise DialectError('unique named 16-bit parameters required')
+                names.add(q.name);layout.append((q.name,unsigned_type(q.type)))
+            functions[d.name]=(definition,layout,unsigned_type(fn.type))
+        definitions[d.name]=definition
+    if 'main' not in definitions:raise DialectError('exactly int main(void) required')
+    if any(name in functions for _,layout,_ in functions.values() for name,_ in layout):
+        raise DialectError('parameter shadows helper name')
+    main=definitions['main']
     p=AtlasProgram(graphics=graphics);locals_={};arrays={};next_slot=0;unsigned_locals=set();ended=False;statements=False;loops=[]
+    active=[];used=set()
+    def allocate(count):
+        nonlocal next_slot
+        if next_slot+count>(55 if division else 57 if arithmetic else 64):
+            raise DialectError('local variable limit: division reserves slots 55..60' if division else 'local variable limit: arithmetic reserves slots 57..60' if arithmetic else 'local variable limit: 64')
+        base=next_slot;next_slot+=count
+        return base
     def value(n):
         if n.type=='char':
             raw=n.value
@@ -71,7 +107,7 @@ def compile_source(source,*,graphics=False):
     def call_parts(n):
         if not isinstance(n,c_ast.FuncCall) or not isinstance(n.name,c_ast.ID):
             raise DialectError('only intrinsic calls permitted')
-        if not headers:raise DialectError('include AtlasOS contract first')
+        if n.name.name not in functions and not headers:raise DialectError('include AtlasOS contract first')
         args=[] if n.args is None else n.args.exprs
         return n.name.name,args
     # All arithmetic operands are fully evaluated on the VM stack before
@@ -178,6 +214,28 @@ def compile_source(source,*,graphics=False):
         # The existing interpreter discards buffered output on stack fault.
         trap=p.position();p.drop();p.jump(trap)
         for branch in done:p.patch(branch)
+    def user_call(name,args,depth):
+        nonlocal locals_,arrays,unsigned_locals,ended,statements,loops
+        definition,params,_=functions[name]
+        if len(args)!=len(params):raise DialectError('helper argument count mismatch')
+        # Evaluate each argument exactly once, left-to-right in caller
+        # scope; nested f(f(x)) is not recursive. Allocate only once
+        # arguments have been emitted, then pop parameter words in reverse.
+        if name in active or len(active)>=8:raise DialectError('recursive helper or maximum call depth')
+        for arg in args:expr(arg,depth+1)
+        base=allocate(len(params))
+        for i in reversed(range(len(params))):p.store(base+i)
+        saved=(locals_,arrays,unsigned_locals,ended,statements,loops)
+        locals_={n:base+i for i,(n,_) in enumerate(params)}
+        arrays={};unsigned_locals={n for n,u in params if u}
+        ended=False;statements=False;loops=[]
+        active.append(name);used.add(name)
+        try:
+            for node in definition.body.block_items or []:statement(node)
+            if not ended:raise DialectError('helper requires explicit final return')
+        finally:
+            active.pop()
+            locals_,arrays,unsigned_locals,ended,statements,loops=saved
     def expr(n,depth=0):
         if depth>64:raise DialectError('expression depth limit')
         if isinstance(n,c_ast.Constant):p.push(value(n))
@@ -214,6 +272,8 @@ def compile_source(source,*,graphics=False):
             elif n.op=='!':p.push(0);p.compare('==');p.push(1);p.bit_and()
         elif isinstance(n,c_ast.FuncCall):
             name,args=call_parts(n)
+            if name in functions:
+                user_call(name,args,depth);return
             methods={'atlasos_version':p.os_version,'atlasos_abi_version':p.abi_version,'atlasos_capabilities':p.capabilities}
             if graphics and 'atlasos_graphics_draft.h' in headers:
                 methods.update(atlasos_gfx_width=p.gfx_width,atlasos_gfx_height=p.gfx_height)
@@ -231,7 +291,9 @@ def compile_source(source,*,graphics=False):
             if n.op in ('<<','>>'):return unsigned_word(n.left,depth+1)
             return unsigned_word(n.left,depth+1) or unsigned_word(n.right,depth+1)
         if isinstance(n,c_ast.UnaryOp):return n.op!='!' and unsigned_word(n.expr,depth+1)
-        if isinstance(n,c_ast.FuncCall):return True # typed AtlasOS word-returning intrinsic
+        if isinstance(n,c_ast.FuncCall):
+            if isinstance(n.name,c_ast.ID) and n.name.name in functions:return functions[n.name.name][2]
+            return True # typed AtlasOS word-returning intrinsic
         return False
     def truth_word():
         p.push(0);p.compare('!=');p.push(1);p.bit_and()
@@ -301,7 +363,7 @@ def compile_source(source,*,graphics=False):
         if ended:raise DialectError('no statement after return')
         if isinstance(n,c_ast.Decl):
             if (depth or statements or n.name is None or n.name in locals_ or n.name in arrays or n.name.startswith('_') or n.name.startswith('atlasos_') or
-                n.name=='main' or not n.name.isascii() or n.init is None or n.quals or n.storage or n.funcspec or n.bitsize or n.align):
+                n.name=='main' or n.name in functions or not n.name.isascii() or n.init is None or n.quals or n.storage or n.funcspec or n.bitsize or n.align):
                 raise DialectError('initialized local declarations before statements only')
             array=isinstance(n.type,c_ast.ArrayDecl)
             t=n.type.type if array else n.type
@@ -315,17 +377,17 @@ def compile_source(source,*,graphics=False):
                 count=value(dim)
                 if not 1<=count<=16 or not isinstance(n.init,c_ast.InitList) or len(n.init.exprs)>count:
                     raise DialectError('array size 1..16 with brace initializer required')
-            if next_slot+count>(55 if division else 57 if arithmetic else 64):
-                raise DialectError('local variable limit: division reserves slots 55..60' if division else 'local variable limit: arithmetic reserves slots 57..60' if arithmetic else 'local variable limit: 64')
+            # Reserve the declaration's own contiguous span before any
+            # nested helper initializer allocates its independent slots.
+            base=allocate(count)
             if array:
                 for i in range(count):
                     if i<len(n.init.exprs):expr(n.init.exprs[i])
                     else:p.push(0)
-                    p.store(next_slot+i)
-                arrays[n.name]=(next_slot,count)
+                    p.store(base+i)
+                arrays[n.name]=(base,count)
             else:
-                expr(n.init);locals_[n.name]=next_slot;p.store(next_slot)
-            next_slot+=count
+                expr(n.init);locals_[n.name]=base;p.store(base)
             if 'unsigned' in t.type.names or 'uint16_t' in t.type.names:unsigned_locals.add(n.name)
         elif isinstance(n,c_ast.If):
             statements=True;condition(n.cond);skip=p.jump_if_zero()
@@ -359,7 +421,10 @@ def compile_source(source,*,graphics=False):
         elif isinstance(n,(c_ast.Assignment,c_ast.UnaryOp)):
             statements=True;update(n)
         elif isinstance(n,c_ast.FuncCall):
-            statements=True;name,args=call_parts(n);methods={'atlasos_putc':(1,p.console_putc),'atlasos_print_int':(1,p.console_print_word),'atlasos_print_word':(1,lambda:p.console_print_word(signed=False))}
+            statements=True;name,args=call_parts(n)
+            if name in functions:
+                user_call(name,args,0);p.drop();return
+            methods={'atlasos_putc':(1,p.console_putc),'atlasos_print_int':(1,p.console_print_word),'atlasos_print_word':(1,lambda:p.console_print_word(signed=False))}
             if graphics and 'atlasos_graphics_draft.h' in headers:
                 methods.update(atlasos_gfx_clear=(1,p.gfx_clear),atlasos_fill_rect=(5,p.fill_rect),atlasos_present=(0,p.present))
             if name=='atlasos_print_text':
@@ -371,10 +436,13 @@ def compile_source(source,*,graphics=False):
                 methods[name][1]()
         elif isinstance(n,c_ast.Return) and n.expr is not None:
             if depth:raise DialectError('return is only allowed at top level')
-            statements=True;expr(n.expr);p.halt();ended=True
+            statements=True;expr(n.expr)
+            if not active:p.halt()
+            ended=True
         else:raise DialectError('unsupported C statement')
     for node in main.body.block_items or []:statement(node)
     if not ended:raise DialectError('explicit final return required')
+    if used!=set(functions):raise DialectError('all helper definitions must be reachable from main')
     return p.to_bytes()
 
 def main():

@@ -7,9 +7,10 @@ sys.path[:0]=[str(ROOT/'Tools'),str(ROOT/'Software/sdk'),str(ROOT/'Software/tool
 from package_atlas_c03 import kit_profile,RUNTIME_NAME,DEFAULT_RUNTIME_NAME,embed_c05_runtime,embed_runtime,SDK_SHA,DISK_SHA,sha
 from atlasfs import parse_image
 from atlas_c import compile_source
-def run(kit,source_sdk,chromium,*,m11b=False,m11c=False,default_c05=False,m11d=False):
+def run(kit,source_sdk,chromium,*,m11b=False,m11c=False,default_c05=False,m11d=False,m11e=False):
+    if m11e:m11d=True
     if m11d:m11c=True
-    PREFIX,disk_name,EXPECTED=kit_profile(m11b,m11c,m11d)
+    PREFIX,disk_name,EXPECTED=kit_profile(m11b,m11c,m11d,m11e)
     runtime_name=DEFAULT_RUNTIME_NAME if default_c05 or m11d else RUNTIME_NAME
     if default_c05:PREFIX="Atlas-C-0.5-R2/"
     assert sha(source_sdk.read_bytes())==SDK_SHA
@@ -43,6 +44,7 @@ def run(kit,source_sdk,chromium,*,m11b=False,m11c=False,default_c05=False,m11d=F
         if m11b:edited.write_text('#include "atlasos.h"\nint main(void){atlasos_print_text("Own C program!\\n");return ((3*5)<<3)>> 2;}\n')
         if m11c:edited.write_text('#include "atlasos.h"\nint main(void){atlasos_print_text("Own C program!\\n");return (100/7)*2+(100%7); }\n')
         if m11d:edited.write_text('#include "atlasos.h"\nint main(void){int a[3]={10,20,30}; int i=1; a[i]+=a[0]; atlasos_print_text("Own C program!\\n");return a[i];}\n')
+        if m11e:edited.write_text('#include "atlasos.h"\nint plus(int x,int y){return x+y;} int main(void){atlasos_print_text("Own C program!\\n");return plus(plus(10,10),10);}\n')
         own=d/"OWN.ATX";copy=d/"OWN.IMG"
         command=[sys.executable,str(d/"sdk/atlas_c.py"),str(edited),str(own)]
         subprocess.run(command,check=True,capture_output=True)
@@ -53,6 +55,7 @@ def run(kit,source_sdk,chromium,*,m11b=False,m11c=False,default_c05=False,m11d=F
         if m11c:
             fault=d/"ZERO.c";fault.write_text('#include "atlasos.h"\nint main(void){int z=0;atlasos_print_text("HIDDEN-ZERO");return 42/z;}\n')
             if m11d:fault.write_text('#include "atlasos.h"\nint main(void){int a[2]={1,2}; int i=2; atlasos_print_text("HIDDEN-ZERO");return a[i];}\n')
+            if m11e:fault.write_text('#include "atlasos.h"\nint f(int x){return 42/x;} int main(void){atlasos_print_text("HIDDEN-ZERO");return f(0);}\n')
             fault_bin=d/"ZERO.ATX"
             subprocess.run([sys.executable,str(d/"sdk/atlas_c.py"),str(fault),str(fault_bin)],check=True,capture_output=True)
             fault_entries={"ZERO.ATX":fault_bin.read_bytes()}
@@ -87,15 +90,15 @@ def run(kit,source_sdk,chromium,*,m11b=False,m11c=False,default_c05=False,m11d=F
                 for line in expected.decode().splitlines():assert line in screen(),(name,line,screen())
                 print(name,value,expected)
             if m11d:
-                p.locator('#command').fill('OPEN CARRAY.C');p.locator('#send').click()
+                p.locator('#command').fill('OPEN CFUNC.C' if m11e else 'OPEN CARRAY.C');p.locator('#send').click()
                 p.wait_for_function('cpu.mem[155]===14&&!cpu.textPending&&!cpu.blitBusy&&!cpu.modeDelay&&!cpu.vgaDelay',timeout=60000)
                 snap=p.evaluate('nativeDocumentSnapshot()')
-                source=entries["examples/CARRAY.c"].decode()
+                source=entries["examples/CFUNC.c" if m11e else "examples/CARRAY.c"].decode()
                 assert snap['text']==source,(snap,source)
                 assert snap['filename'].lower().endswith('.c'),snap
                 p.locator('#screen').focus();p.keyboard.press('Escape')
                 p.wait_for_function('cpu.mem[155]===1&&!cpu.graphics&&!cpu.textPending&&!cpu.mem[13619]',timeout=60000)
-                print("PASS OPEN CARRAY.C exact native editor source")
+                print("PASS OPEN", "CFUNC.C" if m11e else "CARRAY.C", "exact native editor source")
             assert p.evaluate('Array.from(cpu.disk)')==list(disk)
             p.locator('#disk').set_input_files(str(copy))
             p.wait_for_function("document.getElementById('diskname').textContent.startsWith('OWN.IMG')",timeout=60000)
@@ -129,4 +132,4 @@ def run(kit,source_sdk,chromium,*,m11b=False,m11c=False,default_c05=False,m11d=F
             browser.close()
     print("PASS SDK32 runtime with exact "+disk_name+" default image:" if default_c05 or m11d else "PASS exact original SDK32 runtime:",len(EXPECTED),"native C ATX2 programs plus individually compiled OWN using packaged CLI and fresh image copy; exact result words/console; no changes to disk, no external network or JS errors")
 if __name__=="__main__":
-    a=argparse.ArgumentParser(description=__doc__);a.add_argument("kit",type=Path);a.add_argument("sdk",type=Path);a.add_argument("--chromium",type=Path,required=True);a.add_argument("--m11b",action="store_true");a.add_argument("--m11c",action="store_true");a.add_argument("--default-c05",action="store_true");a.add_argument("--m11d",action="store_true");x=a.parse_args();run(x.kit,x.sdk,x.chromium,m11b=x.m11b,m11c=x.m11c,default_c05=x.default_c05,m11d=x.m11d)
+    a=argparse.ArgumentParser(description=__doc__);a.add_argument("kit",type=Path);a.add_argument("sdk",type=Path);a.add_argument("--chromium",type=Path,required=True);a.add_argument("--m11b",action="store_true");a.add_argument("--m11c",action="store_true");a.add_argument("--default-c05",action="store_true");a.add_argument("--m11d",action="store_true");a.add_argument("--m11e",action="store_true");x=a.parse_args();run(x.kit,x.sdk,x.chromium,m11b=x.m11b,m11c=x.m11c,default_c05=x.default_c05,m11d=x.m11d,m11e=x.m11e)

@@ -5974,3 +5974,24 @@ visually checked. R2 package 24 members with hashes verified.
 - System book 307 pages/136 diagrams; text of all 306 preceding
   pages exactly unchanged; new page visually inspected, no Mermaid
   rendering errors.
+
+### M11e — Atlas C 0.7
+- RED: all new function fixtures rejected by prior compiler.
+  GREEN: 38 accepted reference cases and actual assembled native
+  guest; three fault cases (division zero, checked subscript and
+  budget) plus recovery. 26 invalid source cases rejected. Prior
+  386 C0.5 programs and 74 C0.6 cases byte-identical; latter aggregate
+  SHA256 2230b4fa789e570d9cccf132bfff019125da05d8fd91ebca3ed7ce2037b7594f.
+- Actual CPU RTL: 52 cases, 1,041,840 retired instructions. Existing
+  Icarus constant-select warning only. 41 C/BASIC/Jack/API unit
+  methods passed; initial command typo named nonexistent test
+  module, corrected to test_atlas_c and rerun clean.
+- Exact extracted C07 ZIP: 30 members; 84 original disk entries
+  byte-identical, 14 C entries (seven source/ATX pairs). Browser
+  automatic C07.IMG boot, all seven programs, exact OPEN CFUNC.C,
+  independent packaged compiler nested-call OWN, copy/no-overwrite,
+  ZERO divide fault withheld output, CDIV recovery and demo reset
+  verified. No external network/JS errors, no ROM or physical change.
+- System book 308 pages/137 diagrams, prior 307 page texts exactly
+  unchanged. C handbook 17 pages/eight diagrams; new lesson and
+  reference visually inspected. Mermaid errors zero.

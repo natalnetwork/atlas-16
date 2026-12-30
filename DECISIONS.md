@@ -1203,3 +1203,9 @@ until their non-descriptor dependencies are independently bound.
 Allow only existing common timer IRQ configuration, reject ambiguous
 overlay restore by fail-stop. The generic path yields measurable
 improvement without changing public SDK, app format or hardware.
+
+M11e: choose acyclic static inline expansion before a real CALL/RET
+ABI. Pass typed word arguments by value, evaluate left-to-right,
+and prohibit recursion, global variables, early returns and ambiguous
+name shadowing. Separate per-site slots avoid accidental aliasing;
+conservative code/slot growth deliberately rejects larger examples.

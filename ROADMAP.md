@@ -1565,3 +1565,10 @@ GFX1c current-profile generic banked receipt verified. Common only
 before additional resident GUI dependencies, then prove Editor/Writer
 rendering identity and bounded dirty-region/bitmap cache services.
 Continue AtlasDOS owner/write transport and M6n2d15d/M11 in turn.
+
+M11e: bounded nonrecursive functions and documented inline convention
+complete. Next compiler scope: explicit callable ABI or another
+bounded useful feature (early return control-flow proof, richer
+data structures), before pointers and native C GUI integration.
+Next independent hardware M6n2d15e (d15d already verified), then
+shared ROM budget and rendering/AtlasDOS authority.

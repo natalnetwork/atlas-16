@@ -1372,3 +1372,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Checked overlay restore, common timer ISR, generic no-op only.
 - Native, real synchronous CPU/overlay/bank and offline browser tests.
 - No change to release ROM or SDK.
+
+### M11e — Atlas C 0.7
+- Bounded typed nonrecursive helper definitions; nested calls,
+  local scope, final return, existing loops/arrays and OS calls.
+- 460 prior programs byte-identical; unchanged ATX2/ROM.
+- CFUNC.C/ATX, C07.IMG default, new separate C textbook lesson.

@@ -1229,3 +1229,8 @@ including verified timer-only interrupts. Only 21 common ROM words
 remain. Renderer-dependent Editor/Writer/TEXTVIEW, genuine DOS
 authority and exclusive lifetime, physical arbitration, fit and
 timing acceptance are open. No production release authorization.
+
+M11e does not implement separately linkable functions, dynamic
+call frames, recursion, early returns, pointer/heap access, native
+compiler, C GUI app ABI or physical execution. Inline call sites
+consume separate fixed local words and code capacity; bounds remain.

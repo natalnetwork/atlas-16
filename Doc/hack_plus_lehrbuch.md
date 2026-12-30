@@ -14139,3 +14139,30 @@ Interrupts und verzögerte Speicherzugriffe. Der gemeinsame ROM-Bereich
 hat mit 24.555 von 24.576 Wörtern nur noch 21 Wörter frei. Weitere
 Dienste benötigen eine sorgfältige Neuaufteilung; eine FPGA-Messung
 steht aus. [Vertrag GFX1c](../Spec/atlas_gui_reuse_banked_candidate_v1.md).
+
+# M11e – Atlas C: eigene Funktionen ohne neue Hardware
+
+Atlas C 0.7 erweitert den PC-Crosscompiler um nichtrekursive,
+typisierte Hilfsfunktionen. Die Hardware und der native ATX2-Interpreter
+bleiben unverändert. Eine statische Inline-Expansion ersetzt jeden
+syntaktischen Aufruf durch die Berechnung seiner Argumente und den
+Funktionsrumpf. Die Argumente werden links nach rechts berechnet;
+STORE legt sie in umgekehrter Reihenfolge in getrennten lokalen
+Wörtern ab. Das Ergebnis verbleibt auf dem Operandenstack.
+
+```mermaid
+flowchart LR
+ A["Argumente auswerten"] --> B["Feste Parameterwörter"]
+ B --> C["Expandierter Funktionsrumpf"]
+ C --> D["Ein Ergebniswort"]
+ D --> E["Aufrufer rechnet weiter"]
+```
+
+Der Programmierer kann eine Funktion einmal schreiben und mehrfach
+aufrufen. Die Übersetzung reserviert getrennte Wörter pro Aufrufort;
+dies ist noch keine binäre CALL/RET-Aufrufkonvention. Rekursion und
+dynamische Aufrufrahmen werden deshalb bewusst abgelehnt. Die
+bestehenden Stapel-, Code- und Laufzeitgrenzen sowie die transaktionale
+Fehlerbehandlung gelten weiter. Das separate Atlas-C-Lehrbuch zeigt
+an CFUNC.C die konkrete Übersetzung und den Einstieg für Anfänger.
+[Technische Referenz](../Spec/atlas_c_07.md).
