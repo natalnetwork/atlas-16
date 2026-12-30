@@ -1,0 +1,12 @@
+{
+  "schema": "atlas-overlay-register-bridge-v2-rtl-v1",
+  "measurement": "same-clock simulated actual ATB2 + ATO2 + synchronous eight-page store; no physical bus or CDC",
+  "pattern_sha256": "9a680064e9e2b26d2b2a33b0249e926ff1b72631605e536bae01cbee50b561dd",
+  "image_words": 90112,
+  "full_images": 2,
+  "checks": 12261711,
+  "typed_replies": 360462,
+  "relative_reads": 3610392,
+  "relative_writes": 6127946,
+  "logical_cycles": 19476753
+}

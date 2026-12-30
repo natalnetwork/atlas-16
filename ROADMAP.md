@@ -1715,3 +1715,10 @@ HDL-NAME1 portability correction verified against exact paired regressions;
 next M10-ROMBANK9e distinct eight-page ATB2 relative 32-bit register bridge
 and protected CDC integration, preserve ATB1; actual Quartus hierarchy,
 fit and timing remain an independent release gate.
+
+M10-ROMBANK9e ATB2 separate same-clock wide register bridge verified.
+Next ROMBANK9f typed ATB2 host-client (explicit profile, coherent split
+counts, complete 13-field staging, pinned image/hash and ACK binding),
+actual protected register CDC and reset/lease loss, no fallback to ATB1.
+Actual physical HPS/Qsys, fit/timing and integrated eight-bank release
+remain separate acceptance gates. Continue AtlasDOS/GFX/ERR priorities.

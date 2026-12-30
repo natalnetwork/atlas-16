@@ -1338,3 +1338,9 @@ Quartus/Tcl and flattened Yosys hierarchy references, never broaden
 wildcards or relax timing exceptions as a workaround for a missing name.
 Paired before/after Icarus and structural evidence fixes the renamed
 hierarchy while preserving existing behavior.
+
+ROMBANK9e: distinct ATB2 signature and explicit ATO2 gate rather than
+overloading ATB1's packed 16-bit address/word and count. Preserve both
+protocols; add thirteenth mandatory word field and separate 17-bit
+count reads. Same-clock logical proof first, independent protected
+CDC/client and physical HPS integration later.

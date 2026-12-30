@@ -15121,3 +15121,49 @@ Eine reale Timing-Abnahme erfordert weiter die synthetisierte
 FPGA-Netzliste.
 
 [HDL-Namenskorrektur und Prüfvertrag](../Spec/atlas_hdl_mailbox_name_v1.md).
+
+# Entwicklungsnachtrag: Acht Bänke brauchen breitere Register
+
+Mit acht 8-KiW-Bänken und 24 KiW gemeinsamem
+Instruktionsspeicher ergeben sich 90.112 Wörter. Der 16-Bit-Lader kann
+jedoch maximal 65.536 verschiedene Adressen darstellen.
+Auch die Anzahl acht passt nicht mehr in drei Bits.
+Die CPU selber sieht weiterhin nur 32 KiW; erweitert
+wird ausschließlich die Ladeschnittstelle.
+
+ATB2, die neue Registerbrücke, unterscheidet sich deshalb
+durch eine eigene Versionskennung von ATB1. Das verhindert,
+dass ein altes Hostprogramm versehentlich das neue
+Registerformat verwendet.
+
+| Feld | ATB1 | ATB2 |
+|---|---:|---:|
+| Ladeadresse | 16 Bit | 17 Bit |
+| Seitenzahl | 3 Bit | 4 Bit |
+| Geschriebene/geprüfte Wörter | je 16 Bit | je 17 Bit |
+| Explizite Stagingfelder | 12 | 13 |
+
+In der alten Brücke teilten sich Adresse und Instruktionswort
+ein 32-Bit-Register. 17 Adressbits und 16 Instruktionsbits
+passen nicht mehr gemeinsam hinein. Die neue Brücke
+legt sie in zwei unabhängige Register. Die Zähler bekommen
+ebenfalls getrennte Leseregister.
+
+```mermaid
+flowchart TD
+ A["32-Bit-Registerbus: ATB2"] --> B["ATO2: 17-Bit-Adresse und 16-Bit-Wort"]
+ B --> C["90.112 Wörter: Common + acht Bänke"]
+```
+
+Der vollständige Satz von 13 Stagingfeldern muss vor GO
+vorliegen. Erst die Engine prüft den Upload und vergleicht den
+Hash. COMMIT hält die CPU weiterhin an. Erst der ausdrückliche,
+identitätsgeprüfte RUN-Acknowledge erlaubt die Ausführung.
+
+Der kontrollierte RTL-Versuch lädt zwei vollständige Bilder
+über ATB2 (12.261.711 Prüfungen). Er prüft die kritischen Zählerübergänge über
+65.535, alle acht Bankselektoren und falsche oder unvollständige
+Kommandos. Die bisherige ATB1-Brücke bleibt unverändert.
+Die neue Brücke ist noch keine physische HPS-Schnittstelle.
+
+[Registertabelle und Prüfvertrag ATB2](../Spec/atlas_overlay_register_bridge_v2.md).

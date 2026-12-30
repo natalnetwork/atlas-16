@@ -3417,3 +3417,14 @@ parses 135 selected files and elaborates existing native graphics top;
 mutants fail closed as appropriate; identical paired Icarus/Yosys outputs
 and simulated finish times, 6622402 explicit RTL checks each side.
 No Quartus/physical timing acceptance or ROM/SDK change.
+
+## 2026-12-30 — M10-ROMBANK9e
+Separate ATB2 same-clock relative 32-bit slave, distinct magic and ATO2
+profile validation, 17-bit address/counts, four-bit page count, explicit
+word register and complete 13-field staging. Actual ATO2 engine/store
+tested two full 90112-word images with independent SHA and exact
+individual write/readback; boundary registers and all eight bank
+selections read back actual first/last words. 12261711 logical RTL
+checks, 360462 typed replies, 3610392 relative reads, 6127946 writes,
+19476753 clocks; exact ACK before RUN and simultaneous lease revocation.
+ATB1 unchanged. No production top/CDC/client/Qsys/board or SDK change.

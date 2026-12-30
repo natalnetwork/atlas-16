@@ -1474,3 +1474,7 @@ regressions and machine-readable deterministic clock budget.
 - HDL-NAME1: portable instance identifiers for audio and three NIC
   CDC mailboxes, matching exact Tcl/structural paths, all-source syntax
   gate and fixed paired functional/structural/finish-time ledger.
+
+- ROMBANK9e: separate ATB2 wide register bridge, 13-field staging,
+  exact full 90,112-word image write/readback and independent SHA,
+  checked eight-page selectors, atomic ACK and profile/lease guards.

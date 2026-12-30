@@ -1075,3 +1075,9 @@ scratch reservations and 64-word VM operand stack are unchanged.
 
 HDL-NAME1 renames four internal instances only; no register map, payload,
 CPU-visible address, MMIO or overlay ROM layout changes.
+
+ATB2 logical relative register aperture only, 64 words/256 bytes, not
+assigned physical HPS address or guest MMIO. Word 5 written count17,
+word 15 verified count17, word 19 address17, word 36 data16; CTL page
+count4; status page count [16:13], fault17, pending18. ATB1 unchanged.
+Full exact map: Spec/atlas_overlay_register_bridge_v2.md.

@@ -1338,3 +1338,8 @@ all-selected-source Verilator invocation. Nonfatal warnings remain
 (101 PINMISSING, 139 TIMESCALEMOD, 1 UNOPTFLAT, 33 WIDTHEXPAND,
 111 WIDTHTRUNC). Actual Quartus hierarchy selection, fit and timing
 remain unverified. No physical exception set has been installed.
+
+ATB2 has only a verified same-clock relative bus fixture and actual
+ATO2/store. No trusted external ATB2 client/CDC/Qsys or physical
+HPS address/lease-supervisor integration. Eight-page production ROM
+and actual Quartus fit/DE10-Nano acceptance remain open.

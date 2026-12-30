@@ -1731,3 +1731,10 @@ to mailbox_inst and the corresponding canonical exact hierarchy selectors.
 No module/logic/payload/control/reset changes; all timing-candidate
 matched clocks, vector widths and exception roles retained. Full
 TimeQuest hierarchy resolution remains required on real synthesis.
+
+M10-ROMBANK9e ATB2 relative word bus 32 bits and six-bit address,
+distinct magic, ATO2 capability gate. Two separate 17-bit count
+registers and separate 17-bit request address/16-bit word fields.
+Thirteen explicit staging fields; identical ordered one-outstanding
+semantics and identity-checked ACK gating RUN. No automatic ATO1/ATB1
+fallback; local profile gate only, outer supervisor owns lease/revoke.
