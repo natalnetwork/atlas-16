@@ -1696,3 +1696,10 @@ and fixed provider-backed lease, actual independent protected
 record readback before publishing native metadata authority; no
 guest-generated grant, no public SYS or physical media. Preserve
 previous proof on only verified LOOKUP, revoke on any mismatch.
+
+GFX2b bounded native strip capture/restore/paint verified. Next GFX2c:
+audit phase-local scratch and persistent two-surface underlay allocations,
+typed ownership/generation lifecycle, invalidation on all alternate
+renderers, font/geometry/app/mode/reset changes. Integrate with exact
+native dependency checks and coherent PRESENT, pixel-for-pixel and
+paired full-event budgets. Never link the isolated test ABI unchanged.

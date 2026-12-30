@@ -1322,3 +1322,8 @@ DOS1f2 proof lives only in the trusted functional host. Native
 protected records/lease still disarmed: separate staging/publish
 protocol, real bank218 readback/CRC, lookup preservation and
 physical HPS/SD/FAT write qualification required.
+
+GFX2b needs audited non-overlapping native receipt/puffer ownership and
+invalidation, real scanout drain proof, PRESENT integration and full
+Writer comparison before it can enter the released ROM. Test scratch
+overlaps text memory; no physical FPGA timing measurement yet.

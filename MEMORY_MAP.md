@@ -1060,3 +1060,9 @@ entry pointer RAM86, query 123/115..122, result 110..114,
 cache/count/pointer RAM6912..9215/245/244 and shell state;
 no guest memory writes added. RAM3254 and 3521 remain disarmed,
 bank218 is not populated by this host evidence candidate.
+
+GFX2b test-only RAM12000..12095 (status, scratch and 64-word underlay)
+overlaps actual text memory and MUST NOT be linked unchanged. Existing
+clip scratch 13700..13714 and surface locations are unchanged. Candidate
+phase-local 3616..3839 overlaps BASIC index 2304..4095; no production
+reservation until lifetime and all indirect accesses are audited.

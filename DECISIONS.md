@@ -1319,3 +1319,9 @@ on new generation. A fresh host evidence receipt needs actual
 complete directory and completed native MOUNT; LOOKUP suspends
 it until exact full revalidation and result. No digest-only or
 guest-value native grant; file checksum and padding remain separate.
+
+GFX2b: amortize bank selection/preflight over a bounded two-pixel strip
+rather than the single-word helper. Capture actual underlay before paint,
+preserve neighbor bytes, verify saved selector+WP before success, pending
+on bus fail-stop. Accept 416 isolated words versus 199 for lower repair
+cost; no production linkage or scope expansion to arbitrary rectangles.

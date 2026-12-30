@@ -1,0 +1,81 @@
+{
+  "schema": "atlas-writer-dirty-strip-rtl-v1",
+  "cases": 162,
+  "code_words": 416,
+  "groups": [
+    {
+      "frame": 5,
+      "calls": 2,
+      "clocks": 17038,
+      "retires": 7879,
+      "stall_clocks": 1280,
+      "reads": 68,
+      "writes": 68,
+      "selector_writes": 8,
+      "old_word_clocks": 23834,
+      "old_selector_writes": 136
+    },
+    {
+      "frame": 6,
+      "calls": 0,
+      "clocks": 0,
+      "retires": 0,
+      "stall_clocks": 0,
+      "reads": 0,
+      "writes": 0,
+      "selector_writes": 0,
+      "old_word_clocks": 0,
+      "old_selector_writes": 0
+    },
+    {
+      "frame": 7,
+      "calls": 2,
+      "clocks": 17038,
+      "retires": 7875,
+      "stall_clocks": 1288,
+      "reads": 68,
+      "writes": 68,
+      "selector_writes": 8,
+      "old_word_clocks": 23834,
+      "old_selector_writes": 136
+    },
+    {
+      "frame": 8,
+      "calls": 2,
+      "clocks": 17065,
+      "retires": 7895,
+      "stall_clocks": 1275,
+      "reads": 68,
+      "writes": 68,
+      "selector_writes": 8,
+      "old_word_clocks": 24582,
+      "old_selector_writes": 136
+    },
+    {
+      "frame": 12,
+      "calls": 2,
+      "clocks": 17085,
+      "retires": 7907,
+      "stall_clocks": 1271,
+      "reads": 68,
+      "writes": 68,
+      "selector_writes": 8,
+      "old_word_clocks": 24582,
+      "old_selector_writes": 136
+    },
+    {
+      "frame": 13,
+      "calls": 0,
+      "clocks": 0,
+      "retires": 0,
+      "stall_clocks": 0,
+      "reads": 0,
+      "writes": 0,
+      "selector_writes": 0,
+      "old_word_clocks": 0,
+      "old_selector_writes": 0
+    }
+  ],
+  "max_clocks": 15485,
+  "max_retires": 7127
+}

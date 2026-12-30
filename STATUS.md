@@ -3385,3 +3385,13 @@ cycles and restored host receipt only after real LOOKUP validation.
 Writer/BASIC fixed budgets unchanged; offline Chromium pass.
 Native lease/stage disarmed, bank218 untouched, no public SYS or
 physical transport/write authorization.
+
+## 2026-12-30 — GFX2b
+Isolated genuine native bounded caret strip (capture/restore/capture+paint).
+162 actual synchronous CPU/bank cases, 115206 checks, six compiling mutants
+rejected. Four real repairs: exact 68 reads/68 writes each and eight
+instead of 136 selector writes; 17038–17085 logical clocks instead of
+23834–24582, including new underlay capture. 416 isolated ROM words.
+All full target pixels match reference, five bus fail-stops and two
+selector failures tested; success only after verified selector restore.
+No production ROM/SDK or hardware change; receipt ownership integration open.

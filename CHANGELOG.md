@@ -1462,3 +1462,7 @@ regressions and machine-readable deterministic clock budget.
 - DOS1f2: independent AtlasFS metadata verifier and explicit
   one-use host mount evidence, exact native record/response and
   lookup revalidation; existing ROM, native lease and SDK untouched.
+
+- GFX2b: native bounded caret strip in isolated synchronous test; exact
+  saved underlay and pixel values, 68 read/write pairs with just eight
+  selector writes, fixed cycle ledger, error injection and mutants.

@@ -14978,3 +14978,47 @@ folgen. Schreibende Zugriffe auf echte SD-Karten sind nicht
 Teil dieses Versuchs.
 
 [Mount-Prüfvertrag und Versuche](../Spec/atlas_dos_verified_mount_v1.md).
+
+# Entwicklungsnachtrag: Cursor-Striche statt Kopierarbeit
+
+Zwei RGB332-Pixel passen bei gerader X-Koordinate in ein
+16-Bit-Wort. Bei ungerader Koordinate werden das
+niederwertige Byte des ersten und das höherwertige Byte
+des zweiten Wortes verändert. Die Nachbarbytes bleiben
+erhalten. Jede neue Zeile beginnt 427 Wörter später.
+
+Statt den Bankselektor für jedes Pixelwort zweimal
+umzustellen, speichert die neue Routine den Selektor einmal
+und wechselt die Bank nur an einer 4096-Wort-Grenze.
+
+```mermaid
+flowchart TD
+ A["Inaktives Ziel prüfen"] --> B["Alte Unterlage restaurieren, neue speichern und Cursor malen"]
+ B --> C["Selektor zurückstellen und prüfen"]
+```
+
+**Messversuch:** Vier zuvor tatsächlich erfasste Writer-Bilder
+benötigen pro Reparatur weiterhin 68 DDR-Lese- und 68
+Schreibzugriffe. Selektor-Schreibzugriffe sinken von 136 auf
+acht. Einschließlich Aufnahme der neuen Unterlage benötigt
+die Reparatur 17038–17085 statt 23834–24582 logische Takte,
+also rund 28–31 % weniger.
+
+Der Vergleich verwendet denselben synchronen CPU-Kern und
+das Bankfenster mit verzögerten simulierten Antworten.
+Er ist weder eine FPGA-Messung noch ein vollständiger
+Writer-Geschwindigkeitsvergleich.
+
+Wenn der Bankselektor nicht korrekt zurückgelesen wird,
+darf die Routine keinen Erfolg melden. Ein Speicherfehler
+kann nach bereits ausgeführten Schreibzugriffen auftreten:
+Der CPU-Bank-Adapter hält an, der Zustand bleibt ausstehend
+und die Fläche darf nicht veröffentlicht werden.
+162 isolierte Fälle prüfen auch solche Fehler.
+
+Die Routine ist noch nicht im normalen Renderer eingebaut.
+Ihre Testadressen überschneiden sich mit Textspeicher;
+die Unterlagen beider Bildflächen benötigen eine geprüfte
+Speicherbelegung.
+
+[Versuchsvertrag und Taktbudget](../Spec/atlas_writer_dirty_strip_v1.md).

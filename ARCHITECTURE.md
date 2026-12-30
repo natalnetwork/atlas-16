@@ -1710,3 +1710,10 @@ and native parser/response observation required. LOOKUP suspends
 the host receipt, then restores it only on exact revalidation of
 all records and match/no-match result. No native marker, no guest
 or physical permission; native staged bank publication remains open.
+
+GFX2b groups the two-pixel caret restoration into one bounded strip.
+The existing clip helper calculates a split bank/offset; 427-word row
+stride advances the address, with two byte masks for odd X. A bank is
+selected only upon actual crossing. The previous selector including WP
+is read back before success. An error stops the bank bridge or leaves an
+uncertain result; only the trusted renderer can own/publish receipts.
