@@ -6463,3 +6463,35 @@ Seitentexte identisch, neue Seite visuell kontrolliert.
 
 Systembuch 330 Seiten, 156 Diagramme; alle 329 bisherigen
 Seitentexte identisch, neue Seite visuell kontrolliert.
+
+### M11g (2026-12-30)
+- RED shared call option missing; GREEN explicit shared lowering tests,
+  including nested arguments, disjoint frames, every-entry initialization,
+  eight-deep call graph, repeated helper arrays and early value return.
+  Six transactional faults (stack/budget/output), one corrupted return
+  ID, nine invalid source fixtures, six compiler mutations detected.
+  501 preceding C0.3–0.7 programs byte-identical, C0.8 default stable.
+- Native assembled guest and actual CPU RTL fixture: 86 cases, 1805653
+  retires, independent expected results/outputs/status and permitted
+  memory access. Paired same-source inline/shared test values 0/92/168,
+  static ATX 100→76 or 92→68, logical CPU clocks 12854→19626,
+  16470→23242, 14494→21266; asynch RAM/ROM no holds, not board timing.
+  Fixed JSON gate; higher cycles are an explicit opt-in size tradeoff.
+  CSHARE.C inline capacity rejection, shared result 42.
+- 62 accepted source fixtures, six runtime-fault sources, corrupted
+  return ID and recovery. C0.8 previous 52 sources byte-identical to
+  the pinned pre-M11g compiler; fixed aggregate SHA256
+  4b57f1206586df99e3cbe489bcdc4c1f562d35ac03a5c42df2b8eec7b820b881.
+  553 prior C sources verified in total; final 69 C/BASIC/Jack/
+  system/control-flow unit methods pass.
+- Exact extracted C09 kit: 36 members, all 84 SDK32 original disk
+  entries identical, 18 C entries. Offline Chromium exercised nine
+  native examples, OPEN CSHARE.C exact source, independently compiled
+  OWN.ATX using packaged --shared-calls, ZERO fault without partial
+  output, CDIV recovery and demo reset. No JS/network errors or
+  disk modifications. Kit still uses original SDK32 ROM.
+- Separate C book 22 pages, 11 diagrams, ten beginner lessons;
+  all pages overview, changed/new pages visually inspected.
+  System book 331 pages, 157 diagrams, prior 330 page texts identical,
+  new page visually inspected. Both structure validators pass;
+  no Mermaid errors.

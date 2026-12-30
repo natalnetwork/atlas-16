@@ -1327,3 +1327,8 @@ GFX2b needs audited non-overlapping native receipt/puffer ownership and
 invalidation, real scanout drain proof, PRESENT integration and full
 Writer comparison before it can enter the released ROM. Test scratch
 overlaps text memory; no physical FPGA timing measurement yet.
+
+Atlas C 0.9 shared lowering is deliberately slower for measured small
+functions, an optional capacity tradeoff rather than speed optimization.
+Further dispatch optimization, general callable runtime ABI/stack,
+native compiler/GUI bindings and physical board acceptance open.

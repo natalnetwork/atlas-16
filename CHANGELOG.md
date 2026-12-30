@@ -1466,3 +1466,7 @@ regressions and machine-readable deterministic clock budget.
 - GFX2b: native bounded caret strip in isolated synchronous test; exact
   saved underlay and pixel values, 68 read/write pairs with just eight
   selector writes, fixed cycle ledger, error injection and mutants.
+
+- M11g: Atlas C 0.9 optional static shared nonrecursive helper bodies;
+  fixed return-site dispatch, checked local frames and CSHARE example,
+  separate C09 PC package and documented same-source cycle comparison.

@@ -1325,3 +1325,10 @@ rather than the single-word helper. Capture actual underlay before paint,
 preserve neighbor bytes, verify saved selector+WP before success, pending
 on bus fail-stop. Accept 416 isolated words versus 199 for lower repair
 cost; no production linkage or scope expansion to arbitrary rectangles.
+
+M11g: keep existing per-call inline expansion by default for runtime
+speed; expose opt-in shared function bodies to reduce static code and
+local frame duplication. Paired RTL profiles quantify slower execution
+with smaller binaries, not a general speed improvement. A statically
+enumerated return-site dispatcher avoids arbitrary return addresses/
+new VM opcodes while recursion remains expressly unsupported.

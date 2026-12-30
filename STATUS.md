@@ -3395,3 +3395,14 @@ instead of 136 selector writes; 17038–17085 logical clocks instead of
 All full target pixels match reference, five bus fail-stops and two
 selector failures tested; success only after verified selector restore.
 No production ROM/SDK or hardware change; receipt ownership integration open.
+
+## 2026-12-30 — M11g
+Atlas C 0.9 opt-in statically shared nonrecursive helper lowering,
+no altered ATX opcode/ROM. One fixed frame/body per helper, bounded
+static return-site ID dispatcher; all arguments evaluated before
+frame stores, invalid ID fails transactional interpreter. Legacy
+inline default kept byte-identical. 86 actual CPU RTL fixture cases,
+1805653 retires; six paired profiles: same values and 24 fewer
+static ATX instructions, 41–53% extra fixture cycles (deliberate
+size/cycle tradeoff). CSHARE runs with 16-word local array reused
+four times, inline exceeds local capacity. C09 separate PC kit.

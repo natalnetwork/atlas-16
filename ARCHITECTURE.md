@@ -1717,3 +1717,11 @@ stride advances the address, with two byte masks for odd X. A bank is
 selected only upon actual crossing. The previous selector including WP
 is read back before success. An error stops the bank bridge or leaves an
 uncertain result; only the trusted renderer can own/publish receipts.
+
+M11g opt-in shared helper lowering: a statically checked acyclic graph,
+one disjoint word-local frame per function and positive return-site ID.
+All arguments evaluate before parameter and return slots change; each
+body initializes locals on entry, returns one stack word, and branches
+through a finite code-generated equality/jump table. No indirect guest
+jump, new opcode or hardware calling convention. Main skips bodies to
+the sole final HALT. Invalid ID enters bounded transactional fault path.

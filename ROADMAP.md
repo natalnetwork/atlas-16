@@ -1703,3 +1703,10 @@ typed ownership/generation lifecycle, invalidation on all alternate
 renderers, font/geometry/app/mode/reset changes. Integrate with exact
 native dependency checks and coherent PRESENT, pixel-for-pixel and
 paired full-event budgets. Never link the isolated test ABI unchanged.
+
+M11g bounded statically shared call bodies complete (optional size-saving
+lowering; inline remains default for lower cycles). Next M11h: measure
+and reduce shared return dispatch overhead, keep invalid IDs fail-closed
+and exact legacy binaries; or extend bounded data types with user-visible
+examples, native guest and actual RTL. Hardware/native C compiler and
+shared GUI API remain independent release gates.

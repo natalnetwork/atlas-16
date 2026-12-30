@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas C 0.8: bounded C syntax cross-compiler, not full ANSI C.
+"""Atlas C 0.9: bounded C syntax cross-compiler, not full ANSI C.
 
 Parse source as data with pycparser; no file preprocessor or host
 execution. Emit the common AtlasOS ATX2 instruction stream.
@@ -16,7 +16,7 @@ _INT=re.compile(r'(0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*)([uU]?)$')
 _TYPES={('int',),('signed',),('signed','int'),('unsigned',),('unsigned','int'),('uint16_t',),('int16_t',)}
 _ESCAPES={'n':10,'r':13,'t':9,'0':0,'\\':92,"'":39,'"':34,'?':63}
 
-def compile_source(source,*,graphics=False):
+def compile_source(source,*,graphics=False,shared_calls=False):
     if not isinstance(source,str) or len(source.encode('utf-8'))>16384:
         raise DialectError('source too large or not text')
     try:
@@ -87,6 +87,28 @@ def compile_source(source,*,graphics=False):
     main=definitions['main']
     p=AtlasProgram(graphics=graphics);locals_={};arrays={};next_slot=0;unsigned_locals=set();ended=False;statements=False;loops=[]
     active=[];used=set();return_jumps=[]
+    # Shared lowering is deliberately opt-in. The old inline emitter remains
+    # byte-identical. Each nonrecursive function has one disjoint local frame
+    # and a finite return-site ID; all machine branch targets remain static.
+    shared_frames={}
+    if type(shared_calls) is not bool:raise DialectError('shared_calls must be boolean')
+    if shared_calls and functions:
+        edges={}
+        for name,definition in definitions.items():
+            targets=set();pending=[definition.body]
+            while pending:
+                node=pending.pop()
+                if isinstance(node,c_ast.FuncCall) and isinstance(node.name,c_ast.ID) and node.name.name in functions:
+                    targets.add(node.name.name)
+                pending.extend(child for _,child in node.children())
+            edges[name]=targets
+        reachable=set()
+        def visit(name,path):
+            if name in path or len(path)>8:raise DialectError('recursive helper or maximum call depth')
+            if name!='main':reachable.add(name)
+            for target in edges[name]:visit(target,path+(name,))
+        visit('main',())
+        if reachable!=set(functions):raise DialectError('all helper definitions must be reachable from main')
     def allocate(count):
         nonlocal next_slot
         if next_slot+count>(55 if division else 57 if arithmetic else 64):
@@ -223,6 +245,18 @@ def compile_source(source,*,graphics=False):
         # arguments have been emitted, then pop parameter words in reverse.
         if name in active or len(active)>=8:raise DialectError('recursive helper or maximum call depth')
         for arg in args:expr(arg,depth+1)
+        if shared_calls:
+            # Nested arguments may themselves call this helper; evaluate all
+            # arguments before changing its shared parameter or return slots.
+            if name not in shared_frames:
+                base=allocate(len(params)+1)
+                shared_frames[name]={'base':base,'ret':base+len(params),'calls':[]}
+            frame=shared_frames[name];used.add(name)
+            for i in reversed(range(len(params))):p.store(frame['base']+i)
+            site=len(frame['calls'])+1
+            p.push(site);p.store(frame['ret'])
+            entry=p.jump();frame['calls'].append((site,entry,p.position()))
+            return
         base=allocate(len(params))
         for i in reversed(range(len(params))):p.store(base+i)
         saved=(locals_,arrays,unsigned_locals,ended,statements,loops,return_jumps)
@@ -455,6 +489,36 @@ def compile_source(source,*,graphics=False):
     for node in main.body.block_items or []:statement(node)
     if not ended:raise DialectError('explicit value return on every fall-through path required')
     for branch in return_jumps:p.patch(branch)
+    if shared_calls and shared_frames:
+        # Main returns one value, then skips the shared bodies and their
+        # dispatchers. Lower discovered helpers once, including new callees.
+        main_done=p.jump()
+        while any('entry' not in frame for frame in shared_frames.values()):
+            name,frame=next((n,f) for n,f in shared_frames.items() if 'entry' not in f)
+            definition,params,_=functions[name]
+            frame['entry']=p.position()
+            locals_={n:frame['base']+i for i,(n,_) in enumerate(params)}
+            arrays={};unsigned_locals={n for n,u in params if u}
+            ended=False;statements=False;loops=[];return_jumps=[]
+            active.append(name)
+            try:
+                for node in definition.body.block_items or []:statement(node)
+                if not ended:raise DialectError('helper requires explicit value return on every fall-through path')
+                for branch in return_jumps:p.patch(branch)
+                frame['returned']=p.jump()
+            finally:active.pop()
+        # A helper may gain further callers while later bodies are lowered.
+        # Only now are all entry fixups and the finite return tables known.
+        for frame in shared_frames.values():
+            for _,entry,_ in frame['calls']:p.patch(entry,frame['entry'])
+            p.patch(frame['returned'])
+            for site,_,continuation in frame['calls']:
+                p.load(frame['ret']);p.push(site);p.compare('==')
+                other=p.jump_if_zero();p.jump(continuation);p.patch(other)
+            # Invalid return identity fails the existing transactional stack
+            # contract instead of executing an arbitrary target.
+            trap=p.position();p.drop();p.jump(trap)
+        p.patch(main_done)
     p.halt()
     if used!=set(functions):raise DialectError('all helper definitions must be reachable from main')
     return p.to_bytes()
@@ -462,11 +526,12 @@ def compile_source(source,*,graphics=False):
 def main():
     cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('source',type=Path);cli.add_argument('output',type=Path)
     cli.add_argument('--graphics-reference',action='store_true',help='emit experimental SYS5..9')
+    cli.add_argument('--shared-calls',action='store_true',help='use bounded shared helper bodies')
     args=cli.parse_args()
     try:
         with args.source.open('rb') as f:raw=f.read(16385)
         if len(raw)>16384:raise DialectError('source too large')
-        code=compile_source(raw.decode('utf-8'),graphics=args.graphics_reference)
+        code=compile_source(raw.decode('utf-8'),graphics=args.graphics_reference,shared_calls=args.shared_calls)
         with args.output.open('xb') as f:f.write(code)
         print(f'Atlas C: {(len(code)-16)//4} instructions -> {args.output.name}')
     except (ValueError,OSError) as e:

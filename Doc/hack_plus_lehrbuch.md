@@ -15022,3 +15022,52 @@ die Unterlagen beider Bildflächen benötigen eine geprüfte
 Speicherbelegung.
 
 [Versuchsvertrag und Taktbudget](../Spec/atlas_writer_dirty_strip_v1.md).
+
+# Entwicklungsnachtrag: Funktionen mit gemeinsamem Code
+
+Atlas C übersetzte bisher jeden Aufruf einer eigenen Funktion
+als Kopie ihres Körpers. Das spart Rücksprungaufwand, kann
+aber den verfügbaren Code- und Variablenspeicher aufbrauchen.
+Atlas C 0.9 bietet deshalb einen zweiten Übersetzungsweg,
+den der Programmierer ausdrücklich auswählen kann.
+
+Der Compiler untersucht zuerst, welche Funktionen andere
+Funktionen aufrufen. Der Graph darf keinen Zyklus enthalten.
+Jede Funktion erhält einen festen eigenen Bereich für Parameter,
+lokale Wörter und eine Nummer der Rückkehrstelle.
+Sämtliche Argumente werden vollständig ausgewertet, bevor der
+Aufrufer diesen Bereich verändert. Die Funktion gibt ein Wort
+auf den Operandenstack zurück.
+
+```mermaid
+flowchart TD
+ A["Argumente und Rücksprung-ID"] --> B["Gemeinsamer Funktionskörper"]
+ B --> C["ID prüfen, festes Rücksprungziel"]
+```
+
+Der Compiler erzeugt eine Liste zulässiger Rückkehrstellen.
+Es ist kein indirekter Sprung zu einer beliebigen vom Programm
+übergebenen Adresse. Ein unbekannter Wert führt in den
+Fehlerpfad des ATX-Interpreters. Das vorhandene ROM muss
+für diese Erweiterung nicht verändert werden.
+
+**Messversuch:** Vier Aufrufe derselben Funktion wurden mit
+beiden Verfahren aus demselben Quelltext übersetzt. Bei
+Eingabe 21 beträgt das Ergebnis jeweils 92.
+
+| Verfahren | ATX-Instruktionen | Logische Takte |
+|---|---:|---:|
+| Inline | 92 | 16470 |
+| Geteilt | 68 | 23242 |
+
+Die geteilte Variante spart 96 Byte Programmcode, kostet aber
+zusätzliche Ausführungstakte. Gemessen wurde im tatsächlichen
+CPU-RTL-Test ohne Speicherwartezeiten, nicht auf dem FPGA.
+Der Standard bleibt das schnellere Inline-Verfahren.
+
+Das separate C-Lehrbuch veranschaulicht anhand eines lokalen
+16-Wort-Arrays, wann die gemeinsame Funktion sinnvoll ist:
+Vier Kopien des Arrays würden den 64-Wort-Rahmen des VM
+überfüllen. Die gemeinsam genutzte Funktion liefert 42.
+
+[Atlas C 0.9, Vertrag und Messdaten](../Spec/atlas_c_09.md).

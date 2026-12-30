@@ -1066,3 +1066,9 @@ overlaps actual text memory and MUST NOT be linked unchanged. Existing
 clip scratch 13700..13714 and surface locations are unchanged. Candidate
 phase-local 3616..3839 overlaps BASIC index 2304..4095; no production
 reservation until lifetime and all indirect accesses are audited.
+
+Atlas C 0.9 shared lowering uses the existing 64-word ATX-local
+address space only; one additional local word per distinct helper holds
+the return-site ID, not an address. Parameters and all initialized
+array/local slots remain disjoint. Existing numeric/arith/division
+scratch reservations and 64-word VM operand stack are unchanged.
