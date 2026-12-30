@@ -1,14 +1,19 @@
 // M10-ROMBANK5: logical same-clock typed command/response protocol.
 // Not a physical bus aperture. A trusted supervisor owns lease_valid and
 // the pinned image identity. A cold reset requires a fresh external lease.
-module atlas_overlay_transport (
+module atlas_overlay_transport #(
+    parameter integer MAX_PAGES=4, // ATO1 default; ATO2 requires an explicit 8
+    localparam integer ADDR_WIDTH=$clog2(24576+8192*MAX_PAGES+1),
+    localparam integer PAGE_COUNT_WIDTH=$clog2(MAX_PAGES+1)
+) (
     input logic clk,rst,lease_valid,
     input logic req_valid,
     output logic req_ready,
     input logic [3:0] req_opcode,
     input logic [31:0] req_epoch,req_sequence,
-    input logic [2:0] req_pages,
-    input logic [15:0] req_address,req_word,
+    input logic [PAGE_COUNT_WIDTH-1:0] req_pages,
+    input logic [ADDR_WIDTH-1:0] req_address,
+    input logic [15:0] req_word,
     input logic [255:0] req_digest,
     output logic rsp_valid,
     input logic rsp_ready,
@@ -20,11 +25,13 @@ module atlas_overlay_transport (
     output logic [255:0] verified_digest,
     output logic host_hold,
     output logic [4:0] load_cmd,
-    output logic [2:0] load_pages,
-    output logic [15:0] load_addr,load_data,
+    output logic [PAGE_COUNT_WIDTH-1:0] load_pages,
+    output logic [ADDR_WIDTH-1:0] load_addr,
+    output logic [15:0] load_data,
     input logic image_ready,cpu_blocked,load_active,verify_pending,loader_fault,
-    input logic [15:0] written_words,verified_words,verified_read_data,
-    input logic [2:0] published_pages
+    input logic [ADDR_WIDTH-1:0] written_words,verified_words,
+    input logic [15:0] verified_read_data,
+    input logic [PAGE_COUNT_WIDTH-1:0] published_pages
 );
     localparam logic [3:0] HALT=1,BEGIN_LOAD=2,WRITE_WORD=3,CHECK_WORD=4,
         COMMIT=5,RUN=6,ABORT_LOAD=7;
@@ -39,8 +46,9 @@ module atlas_overlay_transport (
     logic hold_reg,lease_seen,release_pending;
     logic [3:0] op,abort_code,abort_phase;
     logic [31:0] sequence_latched;
-    logic [15:0] address_latched,word_latched,target_words,actual_word;
-    logic [2:0] pages_latched,candidate_pages;
+    logic [ADDR_WIDTH-1:0] address_latched,target_words;
+    logic [15:0] word_latched,actual_word;
+    logic [PAGE_COUNT_WIDTH-1:0] pages_latched,candidate_pages;
     logic [255:0] expected_digest,chain;
     logic [511:0] block_buffer;
     wire sha_busy,sha_done;
@@ -49,13 +57,15 @@ module atlas_overlay_transport (
     // Number of bytes is twice the word count, bit count is 16*words.
     // The full image is a whole number of 512-bit blocks for all legal extents.
     wire [511:0] sha_block=engine==PAD_START?
-        {8'h80,440'b0,44'b0,target_words,4'b0}:block_buffer;
+        {8'h80,440'b0,{(60-ADDR_WIDTH){1'b0}},target_words,4'b0}:block_buffer;
     atlas_sha256_block sha(.clk(clk),.rst(rst||!lease_valid),.start(sha_start),
         .state_in(chain),.block(sha_block),.busy(sha_busy),.done(sha_done),.state_out(sha_out));
 
-    assign capability=32'h41544f31; // "ATO1"; protocol version, not MMIO address
-    assign host_hold=hold_reg||!lease_valid||rst;
-    assign req_ready=!rst&&lease_valid&&engine==IDLE&&!rsp_valid;
+    // Capability distinguishes the wire contract even for a short image.
+    localparam logic SUPPORTED_PROFILE=MAX_PAGES==4||MAX_PAGES==8;
+    assign capability=MAX_PAGES==4?32'h41544f31:MAX_PAGES==8?32'h41544f32:32'd0;
+    assign host_hold=hold_reg||!lease_valid||rst||!SUPPORTED_PROFILE;
+    assign req_ready=SUPPORTED_PROFILE&&!rst&&lease_valid&&engine==IDLE&&!rsp_valid;
     assign load_pages=pages_latched;
     assign load_addr=address_latched;
     assign load_data=word_latched;
@@ -79,7 +89,7 @@ module atlas_overlay_transport (
     logic canonical;
     always_comb begin
         case(req_opcode)
-            BEGIN_LOAD:canonical=req_pages>=1&&req_pages<=4&&req_address==0&&req_word==0;
+            BEGIN_LOAD:canonical=req_pages>=1&&req_pages<=PAGE_COUNT_WIDTH'(MAX_PAGES)&&req_address==0&&req_word==0;
             WRITE_WORD,CHECK_WORD:canonical=req_pages==0&&req_digest==0;
             HALT,COMMIT,RUN,ABORT_LOAD:canonical=req_pages==0&&req_address==0&&req_word==0&&req_digest==0;
             default:canonical=0;
@@ -150,7 +160,7 @@ module atlas_overlay_transport (
                             else if(!canonical)revoke(BAD_ARGUMENT,FAILED);
                             else case(req_opcode)
                                 BEGIN_LOAD:if(phase==EMPTY&&cpu_blocked&&!image_ready&&!load_active)begin
-                                    candidate_pages<=req_pages;target_words<=16'h6000+{req_pages,13'b0};
+                                    candidate_pages<=req_pages;target_words<=ADDR_WIDTH'(24576)+{req_pages,13'b0};
                                     expected_digest<=req_digest;chain<=IV;block_buffer<=0;verified_digest<=0;
                                     engine<=ISSUE_STORE;
                                 end else revoke(BAD_PHASE,FAILED);
@@ -180,7 +190,7 @@ module atlas_overlay_transport (
                         BEGIN_LOAD:if(load_active&&!image_ready&&written_words==0&&verified_words==0)begin
                             phase<=WRITING;respond(OK,current_epoch,sequence_latched,0);
                         end else revoke(STORE_ERROR,FAILED);
-                        WRITE_WORD:if(load_active&&!image_ready&&written_words==address_latched+16'd1)begin
+                        WRITE_WORD:if(load_active&&!image_ready&&written_words==address_latched+1'b1)begin
                             if(written_words==target_words)phase<=VERIFYING;
                             respond(OK,current_epoch,sequence_latched,0);
                         end else revoke(STORE_ERROR,FAILED);
@@ -194,7 +204,7 @@ module atlas_overlay_transport (
                 end
                 CHECK_RESULT:begin
                     if(loader_fault||!load_active||image_ready||verify_pending||!cpu_blocked||
-                       verified_words!=address_latched+16'd1||verified_read_data!=word_latched)
+                       verified_words!=address_latched+1'b1||verified_read_data!=word_latched)
                         revoke(STORE_ERROR,FAILED);
                     else begin
                         // Hash the *observed* readback, not the incoming word.

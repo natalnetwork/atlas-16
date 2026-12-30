@@ -14677,3 +14677,74 @@ Die IR2-Datei bleibt ein Offline-Format; die breite
 Host-Übertragung und die physische Abnahme folgen separat.
 
 [Format und Linker mit reproduzierbaren Tests](../Spec/atlas_instruction_image_v2.md).
+
+# Entwicklungsnachtrag: Das Ladeprotokoll ATO2
+
+Das zusätzliche Adressbit des achtseitigen ROMs muss durch
+jede Stufe der Ladeprozedur geführt werden. Andernfalls wäre
+zwar der Speicher groß genug, aber ein Ladebefehl würde nur
+die unteren 16 Adressbits transportieren. Dafür gibt es mit
+ATO2 ein eigenes logisches Protokoll; ATO1 bleibt unverändert.
+
+| Signal | ATO1 | ATO2 |
+|---|---:|---:|
+| Adresse und Wortzähler | 16 Bit | 17 Bit |
+| Seitenanzahl | 3 Bit | 4 Bit |
+| Wortdaten | 16 Bit | 16 Bit |
+| SHA-256-Prüfsumme | 256 Bit | 256 Bit |
+
+```mermaid
+flowchart TB
+ A["HALT: CPU halten"] --> B["BEGIN und jedes Wort schreiben"]
+ B --> C["Tatsächlich zurückgelesene Worte prüfen + SHA-256"]
+ C --> D["COMMIT: vollständig, CPU weiterhin gehalten"]
+ D --> E["RUN-Antwort empfangen → CPU freigeben"]
+```
+
+Der Loader muss nicht nur dieselben Daten zurücklesen,
+die der Host ihm gegeben hat. Er muss auch die unabhängig
+vorgegebene Prüfsumme über das vollständige Image
+bestätigen. Sonst könnten Schreiben und Lesen denselben
+falschen Inhalt liefern und trotzdem übereinstimmen.
+Geht die übergeordnete Berechtigung während einer
+laufenden Prüfung oder ausstehenden Antwort verloren,
+bleibt der Rechner gehalten. Eine alte Antwort darf
+keinen neuen Ladeversuch freigeben.
+
+# Entwicklungsnachtrag: Warum auch die SHA-Länge breiter wird
+
+SHA-256 verarbeitet Nachrichten in Blöcken aus 512 Bits.
+Unsere 16-Bit-Instruktionswörter passen zu je 32 in einen
+solchen Block. Die achtseitige ROM-Variante umfasst
+90112 Wörter, also 2816 vollständige Datenblöcke.
+Das letzte wird durch einen zusätzlichen Paddingblock
+ergänzt, in dem unter anderem die genaue Länge der
+ursprünglichen Nachricht in Bits steht.
+
+```mermaid
+flowchart LR
+ A["90112 Worte"] -->|"× 16"| C["Länge: 0x160000"]
+ C --> D["SHA-Padding"]
+```
+
+Mit fünf Seiten liegt die Wortanzahl bereits bei
+0x10000. Würde der Loader diesen Zähler auf 16 Bit
+reduzieren, wäre die Länge fälschlich null. Der
+unabhängige Vergleich mit Python hashlib erkennt das.
+Das zusätzliche Bit muss daher auch in den SHA-Block
+gelangen. An der Breite eines einzelnen Wortes ändert
+sich nichts.
+
+Im bisherigen ATO1-Test messen wir vor und nach der
+Änderung exakt 3538931 gehaltene und 40 laufende
+RTL-Takte. Das ist ein reproduzierbares Regressionsbudget,
+keine physische Taktmessung. Das neue ATO2-Profil hat
+eine umfangreichere Testfolge: über zehn Millionen
+Prüfungen mit allen acht Seitenzahlen und der
+tatsächlichen SHA-Schaltung. Es wäre nicht sinnvoll,
+die Gesamttakte dieser unterschiedlichen Testfolgen
+als Geschwindigkeitsvergleich anzugeben.
+
+[Protokoll und Messung](../Spec/atlas_overlay_transport_v2.md).
+Die Anbindung an einen explizit kompatiblen Host sowie die
+FPGA-Abnahme folgen in weiteren Schritten.

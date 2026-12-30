@@ -6297,3 +6297,35 @@ HPS-PERF1 ARM pure RAM codec
   exact physical extent and unmasked page literal. System book
   322 pages, 148 rendered diagrams, prior 320 page texts exact,
   appended two pages visually checked.
+
+## M10-ROMBANK9c – isolated ATO2 typed loader
+
+- Actual Verilator 5.032 transport/store/SHA, eight independent
+  hashlib pins: 10,863,535 checks, 1,843,314 replies, 671,743
+  completely verified words; 11,676,120 held / 112 running
+  RTL clocks. All 1–8 counts and exact high physical word,
+  0x10000 frontier and 0x16000 end; aliases rejected.
+  Consistent corrupt final high word rejected by pinned SHA;
+  no early COMMIT/RUN, high hash lease loss, simultaneous RUN
+  ACK/lease loss, stale reply/command, abort and reset.
+- Recompiled exact previous ATO1 source and bench vs current:
+  3,342,943 → 3,342,944 checks (added width check), same
+  557,136 replies, 245,759 verified words and exactly
+  3,538,931 held / 40 running clocks. Current ATO1 Python host
+  on actual logical top 344,084 typed requests, three
+  confirmed and one detected unconfirmed lease revocations.
+  Current ATB1 bridge 4,327,928 checks, 131,081 typed replies,
+  1,312,959 reads / 2,097,349 writes, 6,820,665 clocks.
+- Exact machine-readable ATO1 and ATO2 cycle budgets,
+  14 changed-counter/missing/duplicate report tests.
+  Logical fixture clocks only, not physical frequency.
+- Seven compiling RTL mutants rejected by functional assertions:
+  ATO1/ATO2 capability alias, target count truncation, address
+  latch truncation, SHA length truncation (at 0x10000 count),
+  digest mismatch ignored (at 0x16000), premature RUN release,
+  and lost lease priority at simultaneous RUN ACK.
+- Yosys 0.52 generic synthesis both profiles: independent width
+  check, no transport latch, 603 (default) and 604 (wide) hierarchical cells. No
+  device resource mapping. Technical book 324 pages / 150 clean
+  diagrams; all prior 322 page texts identical and two new pages
+  visually checked.

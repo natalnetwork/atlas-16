@@ -1658,3 +1658,12 @@ IR2 even when payload fits IR1. Both profiles use fixed common
 checked gates and existing foreground D-preserving scratch.
 Current ATO1/ATB1 paths retain IR1 and reject mismatched profiles.
 See Spec/atlas_instruction_image_v2.md.
+
+M10-ROMBANK9c: ATO2=0x41544F32 only when MAX_PAGES=8,
+physical word address/count 17 bits and page count 4 bits.
+ATO1 remains default, exact previous width and clocks.
+Actual synchronous readback populates SHA blocks, full
+64-bit length encodes 16×word_count. Trusted lease controls
+hold and wins over pending RUN acknowledgement. No address
+allocation or change to the default physical top.
+See Spec/atlas_overlay_transport_v2.md.

@@ -1,0 +1,24 @@
+{
+  "format": "ATLAS-OVERLAY-RTL-BUDGET-1",
+  "fixture": "tb_atlas_overlay_transport deterministic request/response, hash, and hold/revoke scenarios",
+  "units": "logical synchronous RTL clocks; not physical FPGA timing",
+  "baseline_commit": "2e6c675d06b33ae8711cb67d7648aefab0a4bf19",
+  "profiles": {
+    "4": {
+      "capability": "ATO1",
+      "checks": 3342944,
+      "responses": 557136,
+      "verified_words": 245759,
+      "held_cycles": 3538931,
+      "running_cycles": 40
+    },
+    "8": {
+      "capability": "ATO2",
+      "checks": 10863535,
+      "responses": 1843314,
+      "verified_words": 671743,
+      "held_cycles": 11676120,
+      "running_cycles": 112
+    }
+  }
+}

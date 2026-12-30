@@ -1655,3 +1655,9 @@ distinct wide typed loader capability and transport contract:
 17-bit request address, write/readback counts and 4-bit page
 count throughout RTL/client/status; full SHA-256 integrity and
 lease failure/revocation. Preserve ATO1/ATB1 and default IR1.
+
+M10-ROMBANK9c wide logical RTL transport and independent SHA
+verified. Next explicit ATO2 host/client with typed bounds
+and compatible logical adapter, pinned IR2 verification before
+any access; no fallback to ATO1. Then distinct wide register
+and CDC/top physical integration.

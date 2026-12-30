@@ -1438,3 +1438,7 @@ compatibility; no changes to deployed images or hardware top.
 M10-ROMBANK9b: offline eight-page ATLAS-IR2 packer, strict profile
 validation and checked far linker; exact legacy regression pins,
 actual CPU high-page failure and success, six negative controls.
+
+M10-ROMBANK9c: logical ATO2 transport, exact wide readback
+SHA and fail-closed publication, ATO1 legacy host/ATB1
+regressions and machine-readable deterministic clock budget.

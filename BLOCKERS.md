@@ -1291,3 +1291,9 @@ M10-ROMBANK9b offline IR2 images can be constructed and linked,
 but existing logical host and register protocol use four-page IR1.
 No width-compatible host/bridge, top integration, Quartus fit,
 physical device programming or eight-page SDK release yet.
+
+M10-ROMBANK9c typed wide same-clock RTL proven offline, but
+current Python host, register bridge and physical top accept
+ATO1/IR1 only. Add explicit ATO2 logical host and adapter,
+then distinct wide register/CDC/Qsys/top integration and
+Quartus fit/real board acceptance. No physical ABI allocation.

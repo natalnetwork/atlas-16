@@ -1278,3 +1278,10 @@ profile, reconstruct exact canonical image and manifest, refuse
 cross-profile before logical transport. Preserve all old file
 bytes, default link results, CPU addresses and gate ABI. No
 manifest authenticity/physical-readiness claim.
+
+M10-ROMBANK9c: keep existing ATO1 behavior and capability
+unchanged; ATO2 explicit separate elaboration rather than
+overloading its narrow wire types. All address/count paths
+and SHA length extend together; held/verified/run and lease
+failure ordering preserved. Pin exact logical fixture cycles
+instead of implying measured physical performance.

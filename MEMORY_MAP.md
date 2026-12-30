@@ -1029,3 +1029,8 @@ M10-ROMBANK9b IR2 file offsets are physical word addresses ×2,
 not guest data addresses. IR2 page 5 begins word 0x10000, page
 7 begins 0x14000, last word 0x15FFF. Five pages already reach a
 terminal count of 0x10000. No new canonical MMIO assignment.
+
+M10-ROMBANK9c ATO2 is a typed logical capability only, not a
+register address. Physical requests 0x00000–0x15FFF,
+exact count up to 0x16000. SHA bit length up to 0x160000;
+word and echo still 16 bits. ATB1 and guest MMIO unchanged.

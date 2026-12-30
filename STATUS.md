@@ -3318,3 +3318,11 @@ hashes exact. 216 image checks/280 rejections, 87 linker checks/
 retirements, all eight pages and partial-image high gate refusal.
 Six targeted mutants detected. Old pinned host rejects IR2 before
 any transport access. No wide typed transport or physical fit.
+
+M10-ROMBANK9c: isolated ATO2 transport (distinct capability,
+17-bit address/count, 4-bit pages), independently pinned SHA
+over actual readback, held until consumed RUN ACK. 10,863,535
+checks, 1,843,314 replies, 671,743 verified words. All eight
+extents, high aliases/length/corruption and lease loss. ATO1
+prior/current exact 3,538,931 held/40 run clocks; versioned
+budget pinned. Host/bridge unchanged; no board qualification.
