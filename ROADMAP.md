@@ -1722,3 +1722,8 @@ counts, complete 13-field staging, pinned image/hash and ACK binding),
 actual protected register CDC and reset/lease loss, no fallback to ATB1.
 Actual physical HPS/Qsys, fit/timing and integrated eight-bank release
 remain separate acceptance gates. Continue AtlasDOS/GFX/ERR priorities.
+
+DOS1f3 stage-only native capture verified. Next DOS1f4 distinct
+publication handshake checked against current provider/epoch and actual
+protected readback; test denied and authorized private queries, stage
+revocation across mount/lookup/reset and independently budget cycles.

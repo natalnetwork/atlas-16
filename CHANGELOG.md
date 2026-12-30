@@ -1478,3 +1478,7 @@ regressions and machine-readable deterministic clock budget.
 - ROMBANK9e: separate ATB2 wide register bridge, 13-field staging,
   exact full 90,112-word image write/readback and independent SHA,
   checked eight-page selectors, atomic ACK and profile/lease guards.
+
+- DOS1f3: separate native stage-only metadata capture and independent
+  protected-bank verification, fixed guest budgets and synchronous CPU
+  fixture, without native publication or SDK change.

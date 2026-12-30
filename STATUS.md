@@ -3428,3 +3428,11 @@ selections read back actual first/last words. 12261711 logical RTL
 checks, 360462 typed replies, 3610392 relative reads, 6127946 writes,
 19476753 clocks; exact ACK before RUN and simultaneous lease revocation.
 ATB1 unchanged. No production top/CDC/client/Qsys/board or SDK change.
+
+## 2026-12-30 — DOS1f3
+Distinct native metadata stage marker2/state3, independently checked
+bank218 readback and opaque host receipt; no publication or reader
+authority. 430 records, 6880 writes/readbacks and five paired guest
+fixtures; 12 synchronous RTL cases/2652509 checks. Default unarmed
+path and later ordinary lookup budgets unchanged. Native commit, physical
+HPS/SD/FAT32 and persistent write remain open.

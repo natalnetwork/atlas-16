@@ -1081,3 +1081,9 @@ assigned physical HPS address or guest MMIO. Word 5 written count17,
 word 15 verified count17, word 19 address17, word 36 data16; CTL page
 count4; status page count [16:13], fault17, pending18. ATB1 unchanged.
 Full exact map: Spec/atlas_overlay_register_bridge_v2.md.
+
+DOS1f3 candidate only: RAM3250–3253 generation, RAM3254=2 stage-only
+(marker1 is not issued); RAM3521=1 capturing, 3 pending (not ready2).
+Bank218 holds 16 words per index (14 metadata/extent words, 2 CRC32
+words bound to generation and index). Native mounted/count remain
+unpublished. Ordinary SDK32 mapping unchanged.

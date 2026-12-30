@@ -15167,3 +15167,46 @@ Kommandos. Die bisherige ATB1-Brücke bleibt unverändert.
 Die neue Brücke ist noch keine physische HPS-Schnittstelle.
 
 [Registertabelle und Prüfvertrag ATB2](../Spec/atlas_overlay_register_bridge_v2.md).
+
+# Entwicklungsnachtrag: Verzeichniseinträge zuerst prüfen
+
+Beim Einbinden eines Datenträgers darf eine erfolgreich gelesene
+Verzeichnistabelle noch nicht als freigegeben gelten. AtlasDOS trennt
+daher das Erfassen (Staging) von der späteren Freigabe. Der
+experimentelle DOS1f3-Pfad legt pro Verzeichniseintrag 16 Wörter in
+der geschützten RAM-Bank 218 ab: 14 Wörter für Name, Metadaten und
+Dateibereiche, zwei für die CRC32-Prüfsumme. Die Generation des
+Datenträgers und der Index des Eintrags gehen ebenfalls in die
+Prüfsumme ein. So wird ein gültiger, aber veralteter oder
+vertauschter Datensatz nicht einfach akzeptiert.
+
+```mermaid
+flowchart TD
+ A["Datenträgerbild"] --> B["Parser: Bank 218, Zustand 1 → 3"]
+ B --> C["Unabhängiger Vergleich"]
+ C --> D["Nachweis, kein Leserecht"]
+ C --> E["Abweichung: verwerfen"]
+```
+
+Der Host vergleicht die tatsächlich geschriebenen Daten und nicht
+nur die Prüfsumme, auch während der Erfassung. Er verändert die
+Bank nicht. Der reine Staging-Nachweis kann niemals die
+spätere Freigabe ersetzen. Der native Leser verweigert im Zustand 3
+den Zugriff. Erst das nachfolgende Entwicklungsstadium prüft
+eine ausdrückliche Freigabe.
+
+| Einträge | Zusätzliche Gastinstruktionen beim Mount |
+|---:|---:|
+| 0 | 0 |
+| 5 | 71.002 |
+| 84 | 1.194.154 |
+| 256 | 3.650.082 |
+
+Der normale, nicht aktivierte Mount und gewöhnliche spätere
+Dateisuche benötigen exakt die vorherige Anzahl an Instruktionen.
+Der Sonderpfad misst Gastinstruktionen, keine realen FPGA-Takte.
+Fünf Emulatorfälle umfassten 430 Einträge; der separate synchrone
+RTL-Versuch führte 2.652.509 Prüfungen aus. Der physische SD-Treiber
+und die dauerhafte Schreibfunktion bleiben getrennte Aufgaben.
+
+[Prüfvertrag und reproduzierbare Tests](../Spec/atlas_dos_native_stage_v1.md).

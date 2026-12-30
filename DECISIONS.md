@@ -1344,3 +1344,8 @@ overloading ATB1's packed 16-bit address/word and count. Preserve both
 protocols; add thirteenth mandatory word field and separate 17-bit
 count reads. Same-clock logical proof first, independent protected
 CDC/client and physical HPS integration later.
+
+DOS1f3: never conflate completed staging with authorization. A host
+receipt and native pending state are evidence only; actual checked
+publication is a separate step. Keep legacy default mount and lookup
+cycles exactly as before; document the opt-in cold-stage cost.

@@ -1343,3 +1343,7 @@ ATB2 has only a verified same-clock relative bus fixture and actual
 ATO2/store. No trusted external ATB2 client/CDC/Qsys or physical
 HPS address/lease-supervisor integration. Eight-page production ROM
 and actual Quartus fit/DE10-Nano acceptance remain open.
+
+DOS1f3 verified staging is not a native grant. DOS1f4 checked publication,
+actual private read/query and physical HPS/media transport, safe FAT32
+exchange and persistent write remain gated independently.

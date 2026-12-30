@@ -1,0 +1,286 @@
+{
+  "schema": "atlas-dos-native-stage-v1",
+  "measurement": "functional actual native guest retirements, distinct stage-only marker; no physical timing",
+  "pairs": [
+    {
+      "file": "SDK32.img",
+      "gen": 2,
+      "entries": 84,
+      "baseline": {
+        "checks": 1792,
+        "sectors": 7,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            1078117,
+            7,
+            6,
+            1
+          ]
+        ],
+        "reads": 0,
+        "writes": 0,
+        "entries": 0,
+        "pending": 0
+      },
+      "staged": {
+        "checks": 1792,
+        "sectors": 7,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            2272271,
+            7,
+            6,
+            1
+          ]
+        ],
+        "reads": 1344,
+        "writes": 1344,
+        "entries": 84,
+        "pending": 1
+      },
+      "extraMountCycles": 1194154,
+      "lookupBaselineCycles": 1273876,
+      "lookupStagedCycles": 1273876
+    },
+    {
+      "file": "empty.img",
+      "gen": 2,
+      "entries": 0,
+      "baseline": {
+        "checks": 512,
+        "sectors": 2,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            592995,
+            2,
+            6,
+            1
+          ]
+        ],
+        "reads": 0,
+        "writes": 0,
+        "entries": 0,
+        "pending": 0
+      },
+      "staged": {
+        "checks": 512,
+        "sectors": 2,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            592995,
+            2,
+            6,
+            1
+          ]
+        ],
+        "reads": 0,
+        "writes": 0,
+        "entries": 0,
+        "pending": 1
+      },
+      "extraMountCycles": 0,
+      "lookupBaselineCycles": 772722,
+      "lookupStagedCycles": 772722
+    },
+    {
+      "file": "full.img",
+      "gen": 2,
+      "entries": 256,
+      "baseline": {
+        "checks": 4352,
+        "sectors": 17,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            2034308,
+            17,
+            6,
+            1
+          ]
+        ],
+        "reads": 0,
+        "writes": 0,
+        "entries": 0,
+        "pending": 0
+      },
+      "staged": {
+        "checks": 4352,
+        "sectors": 17,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            5684390,
+            17,
+            6,
+            1
+          ]
+        ],
+        "reads": 4096,
+        "writes": 4096,
+        "entries": 256,
+        "pending": 1
+      },
+      "extraMountCycles": 3650082,
+      "lookupBaselineCycles": 2261687,
+      "lookupStagedCycles": 2261687
+    },
+    {
+      "file": "boundaries.img",
+      "gen": 2,
+      "entries": 5,
+      "baseline": {
+        "checks": 512,
+        "sectors": 2,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            598718,
+            2,
+            6,
+            1
+          ]
+        ],
+        "reads": 0,
+        "writes": 0,
+        "entries": 0,
+        "pending": 0
+      },
+      "staged": {
+        "checks": 512,
+        "sectors": 2,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            669720,
+            2,
+            6,
+            1
+          ]
+        ],
+        "reads": 80,
+        "writes": 80,
+        "entries": 5,
+        "pending": 1
+      },
+      "extraMountCycles": 71002,
+      "lookupBaselineCycles": 778475,
+      "lookupStagedCycles": 778475
+    },
+    {
+      "file": "alternate.img",
+      "gen": 2,
+      "entries": 85,
+      "baseline": {
+        "checks": 1792,
+        "sectors": 7,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            1079367,
+            7,
+            6,
+            1
+          ]
+        ],
+        "reads": 0,
+        "writes": 0,
+        "entries": 0,
+        "pending": 0
+      },
+      "staged": {
+        "checks": 1792,
+        "sectors": 7,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            2284641,
+            7,
+            6,
+            1
+          ]
+        ],
+        "reads": 1360,
+        "writes": 1360,
+        "entries": 85,
+        "pending": 1
+      },
+      "extraMountCycles": 1205274,
+      "lookupBaselineCycles": 1275132,
+      "lookupStagedCycles": 1275132
+    }
+  ]
+}

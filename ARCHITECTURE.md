@@ -1738,3 +1738,9 @@ registers and separate 17-bit request address/16-bit word fields.
 Thirteen explicit staging fields; identical ordered one-outstanding
 semantics and identity-checked ACK gating RUN. No automatic ATO1/ATB1
 fallback; local profile gate only, outer supervisor owns lease/revoke.
+
+DOS1f3 separates native AtlasDOS staging (RAM3254=2, RAM3521=3)
+from legacy publication (marker1/state2). A trusted emulator verifier
+compares independently derived metadata against protected bank218,
+including every entry and the completed native stage; it never
+writes bank data or grants native reader/public SYS authority.

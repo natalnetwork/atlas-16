@@ -6549,3 +6549,33 @@ Seitentexte identisch, neue Seite visuell kontrolliert.
 - Systembuch 333 Seiten, 159 Diagramme; alle 332 bisherigen
   Seitentexte identisch, neue Seite visuell kontrolliert,
   keine Mermaid-Renderfehler.
+
+## DOS1f3 stage-only
+- Five paired native functional images, 430 records, 6880 bank writes
+  and 6880 readbacks, exact independent Python CRC vector words;
+  18 images × 16 generations independently calculated.
+- Transient, persistent, torn native readback, altered lease, invalid
+  volume and reset/remount/forced-header faults reject stage authority.
+  Default unarmed paths and later ordinary LOOKUP traces retain
+  identical guest counts. No marker1 or ready2/native mounted count.
+- Synchronous CPU/store/adapter: 12 cases, 26 sectors, 1297113 retires,
+  2652509 checks, 1104 writes, 1097 readbacks, 12 IRQs, missing-page
+  fail-stop; private query denied in pending state, marker1 rejected.
+- Fixed ledger in Spec/atlas_dos_native_stage_cycles_v1.json. No
+  production ROM/SDK or physical board/HPS/media change.
+- Four actual native guest semantic host mutants rejected, including a
+  transient live-lease corruption after receipt. Fixed ledger rerun exact.
+- Actual offline Chromium: complete native stage and exact record words;
+  lookup/unarmed remount/reset revoke; zero network or page errors.
+  Unmodified secondary Writer 42811426 and BASIC 25934736 functional
+  guest instructions identical on both builds.
+- Systembuch 334 Seiten/160 Diagramme, alle 333 bisherigen
+  Seitentexte identisch; neue Seite visuell kontrolliert,
+  keine Mermaid-Renderfehler.
+- Existing DOS1d1 default synchronous fixture rerun: 2616779 checks,
+  1273580 retires, 25 sectors, 1104 writes, 1097 readbacks and 11 IRQs,
+  matching the prior baseline exactly.
+- Existing DOS1d2 default synchronous reader rerun: 11 parser/19 query
+  cases, 420 queries, 82 sectors, 12126502 retires, 30261176 checks,
+  7152 writes, 11887 reads (4742 query), 450 IRQs, one bus fail-stop;
+  exact preceding reader baseline retained.

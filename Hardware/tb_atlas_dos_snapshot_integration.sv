@@ -2,7 +2,7 @@
 // Trusted test harness places parser entry PC and supplies sector HAL data.
 // No live storage, public SYS service or physical FPGA qualification.
 `timescale 1ns/1ps
-module tb_atlas_dos_snapshot_integration #(parameter READER=0);
+module tb_atlas_dos_snapshot_integration #(parameter READER=0, STAGING_ONLY=0);
     logic clk=0,rst=1,cpu_rst=1,host_hold=1;
     logic [4:0] cmd=0;
     logic [2:0] pages_to_load=4;
@@ -140,7 +140,9 @@ module tb_atlas_dos_snapshot_integration #(parameter READER=0);
             if(irq_return_commit)irq_returns<=irq_returns+1;
             if(legacy_we&&!owned)begin
                 if(addr<16384)begin
-                    if(addr==STATE&&alu==2)ck(localram[COUNT]==localram[245]&&localram[245]==localram[47],"status last after all entries");
+                    if(STAGING_ONLY&&addr==STATE&&alu==2)$fatal(1,"staging profile must never publish native ready");
+                    if(STAGING_ONLY&&addr==QMOUNT&&alu!=0)$fatal(1,"staging profile must never publish native mount");
+                    if(addr==STATE&&alu==(STAGING_ONLY?3:2))ck(localram[COUNT]==localram[245]&&localram[245]==localram[47],"status last after all entries");
                     if(querying)begin
                         ck((addr>=3200&&addr<=3526)||addr==9998||(irq_context&&(addr==21||addr==22)),"reader bounded local write");
                         ck(!(addr>=QREQ&&addr<QREQ+25)&&!(addr>=LEASE&&addr<LEASE+5),"reader does not write request/lease");
@@ -167,7 +169,7 @@ module tb_atlas_dos_snapshot_integration #(parameter READER=0);
             store.bank=p;window.bank_index=14'h567;window.write_protect=1;
             for(integer k=0;k<16384;k=k+1)localram[k]=0;
             for(integer k=0;k<4096;k=k+1)external[k]=16'hdead;
-            localram[LEASE]=16'h1234;localram[LEASE+1]=16'h5678;localram[LEASE+2]=16'h9abc;localram[LEASE+3]=16'hdef0;localram[LEASE+4]=1;
+            localram[LEASE]=16'h1234;localram[LEASE+1]=16'h5678;localram[LEASE+2]=16'h9abc;localram[LEASE+3]=16'hdef0;localram[LEASE+4]=STAGING_ONLY?2:1;
             for(integer k=0;k<5;k=k+1)localram[45+k]=h[k];
             localram[44]=2;localram[20]=2;localram[31]=2;
         end
@@ -188,8 +190,9 @@ module tb_atlas_dos_snapshot_integration #(parameter READER=0);
             scans+=nr;
             ck(selected==sel&&window.bank_index==14'h567&&window.write_protect&&localram[BUSY]==0,"selectors restored at return");
             ck(localram[44]==exp_status&&localram[STATE]==exp_state,"ordinary parser status + private state");
-            if(exp_state==2)begin
+            if(exp_state==(STAGING_ONLY?3:2))begin
                 ck(localram[COUNT]==count,"complete stage count");
+                if(STAGING_ONLY)ck(localram[QMOUNT]==0&&localram[QCOUNT]==0&&localram[LEASE+4]==2,"pending stage is not native authority");
                 for(integer k=0;k<count*16;k=k+1)ck(external[k]==expected_bank[k],"exact independent CRC/metadata record");
             end else ck(localram[COUNT]==0,"revocation clears count");
         end
@@ -202,6 +205,7 @@ module tb_atlas_dos_snapshot_integration #(parameter READER=0);
            !$value$plusargs("console=%d",console_pc)||!$value$plusargs("fail=%d",fail_pc)||
            !$value$plusargs("fatal=%d",fatal_pc)||!$value$plusargs("trap=%d",trap_pc)||
            !$value$plusargs("timer=%d",timer_pc)||!$value$plusargs("cold_done=%d",cold_done))$fatal(1,"fixture args");
+        if(STAGING_ONLY&&(!$value$plusargs("qentry=%d",qentry)||!$value$plusargs("qreturn=%d",qreturn)||READER))$fatal(1,"stage-only query test arguments");
         $readmemh(romfile,expected);pulse;rst=0;load(4);
         f=$fopen(fixture,"r");if(!f||$fscanf(f,"%d",n)!=1)$fatal(1,"cases");
         for(i=0;i<n;i=i+1)begin
@@ -213,16 +217,28 @@ module tb_atlas_dos_snapshot_integration #(parameter READER=0);
             for(j=0;j<5;j=j+1)if($fscanf(f,"%h",meta[j])!=1)$fatal(1,"metadata");
             setup(sel);prewrites=writes;prereads=reads;bad_write=-1;flip_read=-1;
             irq_phase=(sel==3)?1:0;irq_goal=irq_count+1;irq_start=irq_count;
-            expect_status=8;expect_stage=(mode==0)?2:0;
+            expect_status=8;expect_stage=(mode==0)?(STAGING_ONLY?3:2):0;
             if(mode==1)localram[49]^=1;
             if(mode==1)expect_status=4;
             if(mode==2)localram[LEASE+4]=0;
+            if(STAGING_ONLY&&mode==7)localram[LEASE+4]=1;
             if(mode==4)bad_write=8;
             if(mode==5)flip_read=5;
             drive_scan(dir_begin,expect_status,expect_stage,mode==3);
             ck(irq_count==irq_start+1&&irq_returns==irq_count&&localram[21]==1,"actual common IRQ completed");
             if(mode==0)begin
                 ck(writes-prewrites==16*count&&reads-prereads==16*count,"all records written/read exactly once");
+                if(STAGING_ONLY)begin
+                    // Explicit fixture-only live owner; a pending stage
+                    // still refuses the actual private native query gate.
+                    localram[3610]=1;localram[3611]=1;localram[155]=14;localram[2785]=1;localram[2805]=2;
+                    localram[QREQ]=1;localram[QREQ+4]=1;localram[QREQ+5]=42;
+                    prewrites=writes;prereads=reads;
+                    start(qentry,0);run(qreturn);
+                    ck(localram[QOUT]==10&&localram[STATE]==0&&localram[QMOUNT]==0&&localram[QCOUNT]==0,"pending native stage refuses live-owner query");
+                    ck(writes==prewrites&&reads==prereads,"private query cannot read or write stage bank");
+                    localram[3610]=0;localram[155]=0;localram[2785]=0;localram[2805]=0;
+                end
                 if(count!=0)begin
                     for(j=0;j<9;j=j+1)localram[93+j]=query[j];
                     prewrites=writes;drive_scan(lookup_begin,9,0,0);
@@ -230,11 +246,11 @@ module tb_atlas_dos_snapshot_integration #(parameter READER=0);
                     ck(writes==prewrites,"lookup never stages candidate");
                 end
                 for(j=0;j<5;j=j+1)localram[45+j]=h[j];
-                localram[44]=2;drive_scan(dir_begin,8,2,0);
+                localram[44]=2;drive_scan(dir_begin,8,STAGING_ONLY?3:2,0);
                 localram[43]=1;start(header_begin,1);run(console_pc);
                 ck(localram[STATE]==0&&localram[COUNT]==0&&localram[44]==1,"header invalidates before read");
             end
-            if(mode==2||mode==3)ck(writes==prewrites,"no bank writes with absent/stale lease");
+            if(mode==2||mode==3||(STAGING_ONLY&&mode==7))ck(writes==prewrites,"no bank writes with absent/stale lease");
             if(mode==4||mode==5)ck(writes-prewrites==16,"readback/revocation suppresses subsequent stage");
         end
         if(READER)reader_test();
@@ -249,6 +265,7 @@ module tb_atlas_dos_snapshot_integration #(parameter READER=0);
         start(dir_begin,0);run(console_pc);ck(writes==prewrites,"missing page no stage writes");
         if(READER)ck(irq_returns==irq_count,"all injected IRQ contexts returned before completion");
         if(READER)$display("PASS DOS1d2 real CPU/overlay/adapter: %0d parser + %0d query cases, %0d queries, %0d sectors, %0d retires, %0d checks, %0d staged writes, %0d total bank reads (%0d query), %0d actual IRQs, %0d bus fail-stop, missing-page fail-stop",n,qcase_count,qcalls,scans,retired,checks,writes,reads,qreads,irq_count,qfaults);
+        else if(STAGING_ONLY)$display("PASS DOS1f3 stage-only real CPU/overlay/adapter: %0d cases, %0d sectors, %0d retires, %0d checks, %0d writes, %0d readbacks, %0d actual IRQs, missing-page fail-stop",n,scans,retired,checks,writes,reads,irq_count);
         else $display("PASS DOS1d1 real CPU/overlay/adapter: %0d cases, %0d sectors, %0d retires, %0d checks, %0d writes, %0d readbacks, %0d actual IRQs, missing-page fail-stop",n,scans,retired,checks,writes,reads,irq_count);
         $finish;
     end
