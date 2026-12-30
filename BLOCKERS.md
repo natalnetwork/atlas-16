@@ -1453,3 +1453,10 @@ no host proof, subsequent private FETCH denied. Do not equate this
 with native physical authentication or public SYS readiness. Need
 native/HPS trust boundary, persistent write fault/power-loss tests,
 bad logical cluster policy and physically qualified storage/desktop.
+
+DOS2a regular Linux filesystem transaction verified with synthetic
+faults/process exits, not physical power-cut or SD/FAT32 durability.
+Need actual public guest/HPS begin/put/commit/abort authority,
+error/status mapping, controlled remount, and physical media test.
+Never treat generic in-place writable image API as permission to
+modify a mounted immutable AtlasFS generation.

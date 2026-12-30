@@ -1566,3 +1566,7 @@ regressions and machine-readable deterministic clock budget.
 - DOS1f4b2c: exact trusted host witness for actual private native
   FILE and FETCH, no guest ROM change; same-sum counterexample,
   bounded fixtures and fault/lifecycle regression ledger.
+
+- DOS2a: checked persistent host generation store/CLI, immutable
+  prior images, retry/readback/blocked-sector/uncertain commit
+  policy, actual restart and C media continuity fixtures.

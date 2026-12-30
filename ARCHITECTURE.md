@@ -1890,3 +1890,19 @@ withdraws the existing lease via nativeDrop and allows native HAL
 drain. Same-sum corruption counterexample reproduced in prior
 fixture. Native/physical/public interface qualifications remain
 separate. See `Spec/atlas_dos1f4_file_proof_v1.md`.
+
+### DOS2a host persistent generation store
+
+Compatible Linux regular filesystem only (not FAT32): immutable
+AtlasFS v1 whole images, cooperative lock, exact expected CURRENT
+receipt, staged sector writes with bounded retries, fsync, independent
+reopen/readback, exclusive generation link and directory sync,
+atomic CURRENT replacement and final directory sync plus reopen.
+Prior generation retained read-only; unverified or stale commit
+cannot report success. UNKNOWN after replacement attempt requires
+read-only reconciliation. Explicit logical blocked LBAs reject
+packed v1 placement, no transient bad-sector marking. Existing
+C read-only provider may keep old generation open while next
+becomes current; actual host C fixture verifies old/new/old.
+No guest or HPS mailbox writes enabled. See
+`Spec/atlasfs_generation_v1.md`.

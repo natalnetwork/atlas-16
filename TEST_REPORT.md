@@ -6960,3 +6960,26 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
 - Strict offline PDF append: 348 pages/174 diagrams, prior 347
   pages exact text/links/outline and four pixel samples; new page
   rendered and visually inspected. Canonical full browser remains open.
+
+## DOS2a AtlasFS persistent host generation transactions
+
+- 21 actual Python test groups, including 32,767-sector maximum
+  and 256-directory-entry boundary, exact byte reopen and no-op.
+  Actual pinned production C read-only media old/new/old comparison,
+  bounds/write rejection. Explicit confirmed blocked read/write LBAs,
+  five exhausted/terminal I/O code cases, transient/short retries,
+  stage readback errors and same-sum change, precommit/during-commit
+  corruption, stale receipt, inaccessible/nonregular source,
+  lock, safe CLI. Ten pre/post commit fault boundaries, two rename
+  call uncertainty cases and six actual subprocess exits/reopens.
+  Ordered actual syscall adapter fsync and readback checks. Seven
+  runnable mutants rejected. Existing v1 codec 10 groups pass.
+  Fixed group ledger `Spec/atlasfs_generation_tests_v1.json`.
+- Regular Linux filesystem only; no physical SD power-loss test,
+  no FAT32 commit guarantee, no native guest WRITE/public SYS.
+  ROM unchanged by construction. Host overhead is not a measured
+  guest or hardware timing result.
+
+- Strict offline technical PDF append: 349 pages/175 diagrams.
+  Prior 348 pages exact text/links/outline and four pixel samples,
+  new page visually inspected. Canonical full browser remains open.

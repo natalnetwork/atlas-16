@@ -1481,3 +1481,15 @@ and return; do not make a public native file grant from the old
 status alone. Preserve the existing ROM and unarmed behavior. Future
 persistent writer must independently qualify failure/restart policy
 and never mark transient I/O failure as permanent bad media.
+
+### DOS2a: persistent copy-on-write generations before guest writes
+
+Keep v1 immutable and preserve previous file image. Linux host
+transaction tested on regular files with exact sector readback,
+file and directory fsync, atomic marker and explicit uncertain
+commit outcome. Caller compares exact prior/proposed receipts
+after recovery; no automatic replay or orphan deletion. Require
+supported host filesystem, not FAT32. Blocked v1 logical sectors
+fail closed because canonical contiguous extents cannot skip
+them; native writable layout and FAT32 bad-cluster allocation
+are independent future designs.

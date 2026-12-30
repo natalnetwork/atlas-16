@@ -3601,3 +3601,13 @@ Normal guest cycles unchanged, one forced IRQ +12 instructions.
 Previous exact owner/cold-hot functional ledgers retained. ROM unchanged;
 explicit isolated host candidate, not native public file authority.
 Next: native interface/physical policy, reliable persistent writes.
+
+**DOS2a (30 Dec):** tested Linux host-only persistent AtlasFS generation
+transactions: immutable read-only old image; new whole-sector copy,
+fsync, exact reopen/readback, atomic CURRENT change, directory fsync
+and final reopen. Explicit error outcomes unchanged/unknown; bounded
+retry, coherent confirmed blocked-LBA rejection, no transient bad mark.
+21 actual test groups including max 32,767 sectors, six process exits,
+seven compiling/runnable mutants rejected; 10 prior codec groups passed.
+Actual existing C read-only media pinned old/new/old bytes unchanged.
+No native guest writable ABI, FAT32 or physical SD acceptance.

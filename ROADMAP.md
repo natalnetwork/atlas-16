@@ -1883,3 +1883,21 @@ humorous retro graphical adventure (own assets, characters, puzzles)
 and block-breaking game as an integrated native graphics/input/sound
 test after core API/desktop. Desktop integration and physical M10/Quartus
 candidate qualification remain priorities, not yet a release.
+
+DOS2a host generation transaction verified. Next connect an explicitly
+qualified HPS/native interface and authority to the regular hosted
+generation store, keeping pinned read-only mounts consistent and
+separate physical SD/FAT32 exchange; implement native public operations
+and failure/timeout/status semantics rather than expose generic raw
+WRITE. Controlled remount and physical acceptance remain separate.
+
+Before freezing Hack+ 1.0, add recurring HW/SW/HPS codesign reviews:
+same operation across FPGA custom logic, fixed HPS hardware controllers,
+Hack+ assembler and ARM software. Compare total end-to-end logical
+clocks/retirements, setup/MMIO, memory/bus stalls, transfer, concurrency,
+FPGA fit/resources and actual deadlines. Prioritize multiplication,
+division/MOD, metadata CRC and directory scan, block/glyph drawing
+and real-time I/O. The once-per-owner 1.146M additional functional
+guest retirements are a workload to decompose, not a measured CRC-only
+cost. Preserve compatibility and hot-path budgets; only move functions
+when paired evidence justifies the tradeoff.

@@ -1,0 +1,28 @@
+{
+  "schema": "atlasfs-generation-v1",
+  "measurement": "actual Linux regular-file operations with controlled fault injection, no physical power-loss timing",
+  "groups": 21,
+  "passed": [
+    "test_actual_process_exit_and_reopen",
+    "test_actual_sync_error_and_reopen",
+    "test_cli_regular_image_edit_and_rejection",
+    "test_commit_and_reopen",
+    "test_corrupt_marker_or_generation",
+    "test_crash_and_commit_failure_outcomes",
+    "test_directory_entry_boundary_and_size_limit",
+    "test_existing_c_media_pinned_generation",
+    "test_explicit_replacement_and_blocked_lba",
+    "test_input_scope_and_nonregular_generation",
+    "test_lock_and_symlink",
+    "test_maximum_volume_and_capacity_failure",
+    "test_permanent_error_is_not_permanent_bad_mark",
+    "test_precommit_generation_tamper_and_retained_recovery",
+    "test_read_exhaustion_and_retry_codes",
+    "test_readback_same_checksum_not_accepted",
+    "test_retry_and_short_write",
+    "test_short_read_retry_and_noop",
+    "test_stage_read_error_is_precommit",
+    "test_syscall_order_actual_sync_and_readback",
+    "test_uncertain_replace_and_reconciliation"
+  ]
+}

@@ -141,3 +141,15 @@ after link reports a complete possibly published copy with uncertain
 durability; no auto-retry or deletion of that target. Only regular
 temporary files and injected syscall failures tested. No guest
 WRITE opcode, physical HPS storage or raw SD operation in this step.
+
+## Host generation transactions (DOS2a)
+
+The tested [generation store](atlasfs_generation_v1.md) adds
+persistent, copy-on-write publication of complete immutable v1
+images on a compatible Linux regular filesystem. CURRENT points
+to a verified generation, replaces only after data fsync and
+independent readback, with explicit uncertainty on failed commit.
+Previous images are retained read-only. This is intentionally not
+an in-place writable v1 format, not a direct FAT32 implementation
+and not a guest WRITE opcode. Synthetic blocked logical LBAs are
+rejected rather than silently used in the packed v1 allocation.

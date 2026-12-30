@@ -15801,3 +15801,46 @@ bisherigen Datei geschehen? Diskutiere den Unterschied zwischen
 einem vorübergehenden Lesefehler, einer schreibgeschützten Zone
 und einem dauerhaft nicht nutzbaren Cluster.
 [Prüfvertrag und Fehlerpolitik](../Spec/atlas_dos1f4_file_proof_v1.md).
+
+# Entwicklungsnachtrag: Dateien sicher speichern
+
+Viele Betriebssysteme überschreiben Daten direkt auf dem
+Datenträger. Ein Schreibfehler im falschen Augenblick kann
+dabei sowohl die bisherige als auch die neue Datei beschädigen.
+Für die bisher unveränderlichen AtlasFS-Datenträgerabbilder
+wählen wir zunächst einen anderen Weg: ein neues, vollständiges
+Abbild erzeugen, prüfen und erst dann als aktuelle Generation
+kennzeichnen. Das bisherige Abbild wird nicht überschrieben.
+
+```mermaid
+flowchart TD
+ A["Alte Generation: unveränderlich"] --> B["Neue Datei kopieren, Sektoren schreiben und rücklesen"]
+ B --> C["Neue Generation dauerhaft ablegen"]
+ C --> D["CURRENT atomar umschalten und erneut prüfen"]
+```
+
+Der Umschaltpunkt ist die entscheidende Grenze. Vorher bedeutet
+ein Fehler, dass der alte Zeiger erhalten bleibt. Ein Fehler
+während oder nach der Umschaltung bedeutet dagegen, dass das
+Ergebnis zunächst ungewiss ist. Statt blind erneut zu schreiben,
+prüft der Host beim Wiederanlauf den Zeiger und das vollständige
+Abbild. Auch eine bereits geöffnete alte Dateisystemgeneration
+bleibt für den lesenden HPS-Dienst unverändert.
+
+Der neue Linux-Prüfstand behandelt Schreibschutz, gesperrte
+logische Sektoren, vorübergehende E/A-Fehler, Zeitüberschreitungen
+und fehlenden Speicherplatz getrennt. Wenn das Verzeichnis
+bereits geprüft ist, nennt die Fehlerbeschreibung auch die
+betroffene Datei. Ein vorübergehender Fehler wird nicht als
+dauerhaft defekter Sektor eingetragen. AtlasFS v1 kann keine
+Lücken in seiner Ablage überspringen; bei gesperrten Sektoren
+wird die neue Generation daher vor dem Schreiben abgelehnt.
+
+21 Testgruppen, sechs tatsächliche Prozessabbrüche und sieben
+gezielt fehlerhafte Implementierungsvarianten wurden geprüft.
+Auch die maximale v1-Abbildgröße von 32.767 Sektoren wurde
+geschrieben, wieder geöffnet und byteweise geprüft. Diese
+Transaktion arbeitet auf regulären Dateien eines geeigneten
+Linux-Dateisystems; sie ist noch kein nativer Schreibbefehl
+und kein Beweis für Stromausfallsicherheit auf einer SD-Karte.
+[Prüfvertrag und Fehlerpolitik](../Spec/atlasfs_generation_v1.md).
