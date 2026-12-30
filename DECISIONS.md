@@ -1209,3 +1209,9 @@ ABI. Pass typed word arguments by value, evaluate left-to-right,
 and prohibit recursion, global variables, early returns and ambiguous
 name shadowing. Separate per-site slots avoid accidental aliasing;
 conservative code/slot growth deliberately rejects larger examples.
+
+M6n2d15e: build explicit source-only host archive before physical
+deployment. Use static ARMv7 Cortex-A9 hard-float binaries for
+offline tests, validate actual ELF and member inventory, and never
+equate QEMU syscall execution with verified board kernel, peer
+proof, monotonic storage or physical HPS capability.

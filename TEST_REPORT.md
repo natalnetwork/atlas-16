@@ -5995,3 +5995,32 @@ visually checked. R2 package 24 members with hashes verified.
 - System book 308 pages/137 diagrams, prior 307 page texts exactly
   unchanged. C handbook 17 pages/eight diagrams; new lesson and
   reference visually inspected. Mermaid errors zero.
+
+### M6n2d15e — HPS host ARM cross-build and whole-archive co-sim
+- RED: old three test CLIs reject explicit compiler/QEMU options;
+  no host archive builder. GREEN: actual static ARM ELF32 EABI5
+  hard-float fixture validation and QEMU Cortex-A9 execution.
+- GCC 14.2.0, binutils 2.44, glibc ARMhf 2.41, QEMU 10.0.13,
+  Icarus 12.0. Both independent ARM archive builds byte-identical
+  SHA256 fb223044689843f47e1e84294e5516a8508af018db528983556a7dd28ea4ff58.
+  Ten production objects; each readelf attributes ARMv7 and VFP
+  registers; exact ar inventory; invalid build produces no
+  archive; existing output not replaced.
+- Target selector 17 checks (real static ARM runs, 13 incompatible
+  files rejected); mutually exclusive sanitizer/QEMU mode rejects.
+- ARM bulk 35,063 checks, 15 injected faults, 14 mutants rejected;
+  ARM Linux ledger 225 checks, 24 concurrent allocations and three
+  process crash boundaries, nine mutants rejected.
+- Direct-source and whole-archive actual NIC ARM co-sim: each
+  six ratios 5:7, 7:5, 3:19, 17:3, 5:5, 11:13, 1,788,974 RTL /
+  167,268 C checks. Actual ARM ledger fixture allocates six distinct
+  cold lifetimes per suite. Identical actual offer/peek/take counts,
+  12 RX / 30 TX, old owner abort and no old replay. Whole archive
+  linked into both test programs, no other C units silently rebuilt.
+- Native archive co-sim 5:7 and native mutation/sanitizer suites,
+  native sanitized source co-sim, 97 Tcl timing fixtures (89
+  reject) pass. Icarus existing RX plan constant-select warning.
+- No physical HPS kernel, protected provider, nonrollback storage,
+  MMIO, ETH0, routed CDC, Quartus fit or deployment.
+- System book: 309 pages/138 diagrams; prior 308 page texts precisely
+  unchanged, new page visually inspected; Mermaid errors zero.

@@ -1572,3 +1572,11 @@ bounded useful feature (early return control-flow proof, richer
 data structures), before pointers and native C GUI integration.
 Next independent hardware M6n2d15e (d15d already verified), then
 shared ROM budget and rendering/AtlasDOS authority.
+
+M6n2d15e reproducible ARMv7 host archive and real RTL co-sim complete.
+Next hardware: protected bounded typed HPS provider with real
+board-specific monotonic lifetime, independent actual grant/NIC
+peer evidence, aggregate drain and verified address/privilege
+mapping; no guessed physical mapping. Proceed independently with
+GFX1d common ROM reclaim and AtlasDOS trusted owner/write path,
+then M11 C callable ABI/early returns.

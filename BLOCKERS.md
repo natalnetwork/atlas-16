@@ -1234,3 +1234,9 @@ M11e does not implement separately linkable functions, dynamic
 call frames, recursion, early returns, pointer/heap access, native
 compiler, C GUI app ABI or physical execution. Inline call sites
 consume separate fixed local words and code capacity; bounds remain.
+
+M6n2d15e closes the host library ARM cross-build/QEMU path,
+not physical integration. Actual HPS kernel compatibility
+(including stat/time64), nonrollback board-bound storage,
+protected typed provider, exact actual peer/reset/drain evidence,
+reviewed MMIO/privilege mapping and routed timing/ETH0 remain open.

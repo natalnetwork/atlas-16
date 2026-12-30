@@ -1588,3 +1588,9 @@ Evaluate arguments once left-to-right in caller context; allocate
 disjoint parameter slots, pop reverse order, compile body with
 private name/loop maps, leave one return word on existing ATX2 stack.
 Only main emits HALT. No new instruction or runtime ABI.
+
+M6n2d15e builds all ten source-level NE2000 host C modules as a
+deterministic static ARMv7 hard-float archive. Actual typed fixture
+and lifetime allocator execute under QEMU Cortex-A9 against real
+authorized RTL over fixture-only pipes. This is a linkable library,
+not an HPS driver, supervisor, reset controller or physical provider.

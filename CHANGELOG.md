@@ -1378,3 +1378,12 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   local scope, final return, existing loops/arrays and OS calls.
 - 460 prior programs byte-identical; unchanged ATX2/ROM.
 - CFUNC.C/ATX, C07.IMG default, new separate C textbook lesson.
+
+### M6n2d15e — Cortex-A9 source-only NE2000 host archive
+
+- Added deterministic native/ARM archive build with ten explicit
+  production C translation units, verified ELF and exact inventory.
+- Added explicit ARM/QEMU mode and whole-archive actual NIC RTL
+  co-sim with ARM ledger, verified static binary, no native fallback.
+- Native and ARM direct/whole-archive regressions passed; physical
+  provider and actual HPS/ETH0 still unqualified.

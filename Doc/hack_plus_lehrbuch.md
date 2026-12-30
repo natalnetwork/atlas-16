@@ -14166,3 +14166,38 @@ bestehenden Stapel-, Code- und Laufzeitgrenzen sowie die transaktionale
 Fehlerbehandlung gelten weiter. Das separate Atlas-C-Lehrbuch zeigt
 an CFUNC.C die konkrete Übersetzung und den Einstieg für Anfänger.
 [Technische Referenz](../Spec/atlas_c_07.md).
+
+# Entwicklungsnachtrag: ARM-Bibliothek für den Ethernet-Host
+
+Die Hack+-CPU des Atlas 16 und der ARM-Prozessor im HPS des DE10-Nano
+haben unterschiedliche Befehlssätze. Während der Gast die virtuellen
+NE2000-Register bedient, übernimmt der HPS später die Verbindung zum
+physischen Ethernet. Die Host-Software kann man schon vor dem
+Einbau in die Hardware in ihrer Zielsprache prüfen: Der Crosscompiler
+erzeugt ARMv7-Maschinencode für den Cortex-A9.
+
+```mermaid
+flowchart TD
+ A["Zehn C-Module"] --> B["ARMv7-Crosscompiler"]
+ B --> C["Statische Host-Bibliothek"]
+ C --> D["ARM-Testprogramm in QEMU"]
+ C --> L["ARM-Lebensdauerzähler"]
+ D <-->|Typisierte Testsignale| E["NE2000-RTL-Simulation"]
+ L --> E
+```
+
+Ein Archiv mit der Endung .a enthält übersetzte Objektdateien, noch
+kein selbständig startbares Programm. Beim statischen Linken werden
+die Funktionen in das Testprogramm eingebunden. Das ELF-Dateiformat
+verrät Befehlssatz, Datenformat und Aufrufkonvention; die Prüfung
+verhindert, dass versehentlich ein x86-Programm als ARM-Test gilt.
+
+**Abnahme:** Sechs Taktverhältnisse wurden sowohl mit direkt
+übersetztem ARM-Code als auch mit dem vollständigen Archiv geprüft,
+jeweils 1.788.974 RTL- und 167.268 C-Prüfungen. Der ARM-Code läuft
+dabei wirklich in QEMU, aber QEMU leitet Linux-Systemaufrufe an
+das Hostsystem weiter. Eine nachgewiesene Dateisynchronisation
+im Test ist noch kein Stromausfalltest auf einer microSD-Karte,
+und ein gesendeter simulierter Rahmen noch kein Ethernet-Signal.
+Die echte HPS-Anbindung bleibt separat abzunehmen.
+[Technische Referenz und reproduzierbarer Build](../Spec/atlas_ne2000_host_arm_v1.md).

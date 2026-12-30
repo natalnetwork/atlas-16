@@ -983,3 +983,7 @@ site (parameters plus initialized scalar/array locals). A declaration
 reserves its own span before nested initializer calls. Total words
 remain in existing locals 0..63; numeric/arith/division private
 scratch bounds unchanged. No new RAM or stack allocation.
+
+M6n2d15e has no new hardware address or register allocation; the
+host archive still receives independent typed provider callbacks.
+Actual board-specific HPS address/privilege mapping remains open.

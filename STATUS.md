@@ -3223,3 +3223,10 @@ programs byte-identical. 52 actual CPU RTL cases, 1,041,840 retires.
 C07.IMG embedded by default; seven C source/ATX examples, CFUNC.C
 native OPEN and RUN tested in extracted browser. No full ANSI C,
 CALL/RET ABI, native compiler, C GUI or physical FPGA claim.
+
+M6n2d15e source-only deterministic Cortex-A9 hard-float host library
+build verified: all ten production C units, actual ARM target ELF,
+QEMU user-mode direct and whole-archive co-simulation (six ratios
+each; 1,788,974 RTL / 167,268 C checks per suite). Linux ledger and
+typed bulk ARM unit/mutation tests pass. No board HPS kernel,
+MMIO/provider binding, external ETH0 or physical timing verified.
