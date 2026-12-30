@@ -1640,3 +1640,13 @@ no MMIO callback, ordering, authority, reserved-bit validation or
 public ABI changed. The ARM target's compiler emits Thumb-2
 shifted ORR/UBFX. Versioned QEMU trace-unit budgets are distinct
 from logical Hack+ cycle fixtures and physical PMU cycles.
+
+M10-ROMBANK9a adds opt-in MAX_PAGES=8 to the synchronous
+instruction store. Common remains 24 KiW; each overlay is 8 KiW.
+The 15-bit PC is zero-extended before adding the selected page
+offset; physical addresses and exact terminal counts are 17 bits.
+The full guest selector value is validated before taking bank
+bits. Candidate write/readback and publication remain atomic
+under trusted hold. The default 4-page instance and every
+current top-level port retain their existing contract.
+See Spec/atlas_instruction_overlay_v2_core.md.

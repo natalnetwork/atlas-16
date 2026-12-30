@@ -1279,3 +1279,10 @@ HPS-PERF1 reduces CPU-only codec work and creates deterministic
 actual ARM/QEMU tests; Cortex-A9 physical cycle/cache/throughput and
 FPGA-HPS bus-latency measurement remain open, together with the
 protected physical HPS provider and real ETH0 integration.
+
+M10-ROMBANK9a generic synthesis proves a clocked 90,112×16
+memory, not a Cyclone V resource allocation. Physical loader
+transport still has the old 16-bit contract, IR1 and the linker
+still accept at most four pages. Implement explicit versioned
+wide host protocol and integration before real Quartus Fitter,
+negative boot acceptance and hardware tests. No 8-page SDK yet.

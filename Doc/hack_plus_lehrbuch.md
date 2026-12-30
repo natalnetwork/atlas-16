@@ -14520,3 +14520,84 @@ fest. Das Testprogramm lehnt Mehrarbeit oder eine geänderte
 Messumgebung ab, bis eine neue Vergleichsbasis ausdrücklich geprüft
 wurde. Das ist noch kein Taktlimit für den realen ARM-Prozessor;
 dessen Messreihe wird später separat ergänzt.
+
+# Entwicklungsnachtrag: Acht ROM-Bänke ohne breiteren PC
+
+Unser Hack-Prozessor kann mit seinem 15-Bit-Programmzähler
+(PC) 32768 Instruktionswörter adressieren. Diese Eigenschaft
+soll auch mit zusätzlichen ROM-Bänken unverändert bleiben.
+Der Trick ist, die physische Adresse erst hinter dem PC zu
+berechnen: Die unteren 24576 Wörter gehören fest zum
+Betriebssystem, die oberen 8192 bilden ein Fenster auf
+eine von acht Seiten.
+
+```mermaid
+flowchart TB
+ A["15-Bit-PC"] --> B{"PC ab 0x6000?"}
+ B -->|"Nein"| C["PC: festes ROM"]
+ B -->|"Ja"| D["PC + 8192 × Bank"]
+ E["3-Bit-Selektor"] --> D
+ C --> H["17-Bit-Adresse → 16-Bit-Instruktion"]
+ D --> H
+```
+
+| Größe | Vier Bänke | Acht Bänke |
+|---|---:|---:|
+| Physische Kapazität | 112 KiB | 176 KiB |
+| Größte physische Wortadresse | 0xDFFF | 0x15FFF |
+| Schreib-/Vergleichszähler | 16 Bit | 17 Bit |
+| Bankanzahl / Banknummer | 3 / 2 Bit | 4 / 3 Bit |
+
+Der zusätzliche Platz beträgt 64 KiB. Der CPU-Adressraum
+ändert sich nicht; der gemeinsame Bereich wird ebenfalls
+nicht größer. Häufig aufgerufene Routinen verbleiben dort,
+selten benötigte Bibliotheken und Hilfetexte eignen sich
+für die zusätzlichen Seiten. Jeder Wechsel hat weiterhin
+eine definierte gemeinsame Rückkehrstelle.
+
+# Entwicklungsnachtrag: Die entscheidende siebzehnte Leitung
+
+Ein 16-Bit-Zähler springt nach 0xFFFF wieder auf 0x0000.
+Damit würde ein zu schmaler Loader nach 65536 Wörtern
+bereits am Anfang schreiben oder vergleichen, anstatt
+in Bank 5 fortzufahren. Ein 17-Bit-Zähler kann dagegen
+bis zum exakten Ende 0x16000 zählen, obwohl die letzte
+gültige Wortadresse 0x15FFF lautet.
+
+```mermaid
+flowchart LR
+ A["Halten: 90112 Worte schreiben und zurücklesen"]
+ A --> D{"Alles identisch?"}
+ D -->|"Ja"| E["8 Seiten freigeben"]
+ D -->|"Nein"| F["Sperre bleibt"]
+```
+
+Im SystemVerilog-Modul ist die Breite aus der Kapazität
+abgeleitet: `$clog2(STORE_WORDS+1)` berechnet die
+erforderliche Anzahl Bits einschließlich des Endzählwertes.
+Der Seitenselektor muss erst als vollständiger 16-Bit-Wert
+gegen die freigegebene Seitenzahl geprüft werden. Würde
+man vorher auf drei Bits kürzen, könnte etwa der Wert 8
+fälschlich Seite 0 auswählen.
+
+Die Simulation prüft über eine Million Bedingungen,
+einschließlich der tatsächlichen synchronen Hack-CPU,
+Ausführung aller acht Bänke und Interrupt in Bank 7.
+Die bisherige Vier-Bank-Version bleibt Standard.
+Die generische Synthese erkennt einen Speicher mit
+90112 Wörtern zu 16 Bit und je einem getakteten Schreib-
+und Leseport. Die damit benötigten 1441792 Speicherbits
+sind eine rechnerische Kapazität, keine Aussage über
+die tatsächliche M10K-Belegung im Cyclone V. Erst die
+Quartus-Synthese und der Fitter mit dem vollständigen
+System können Platz und Takt nachweisen.
+
+**Übung:** Welche physische Adresse wird mit PC 0x7FFF
+und Bank 7 gelesen? Addiere siebenmal 0x2000:
+Das Ergebnis ist 0x15FFF, genau das letzte Wort.
+Überlege, warum ein IRQ-Vektor in der gemeinsamen Region
+unabhängig von der ausgewählten Bank bleiben muss.
+
+[RTL- und Abnahmereferenz](../Spec/atlas_instruction_overlay_v2_core.md).
+Die breite Host-Übertragung und die ROM-Image-Formate
+werden in separaten Integrationsschritten erweitert.

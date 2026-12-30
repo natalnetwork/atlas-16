@@ -1263,3 +1263,11 @@ assembly/NEON dependency. No new or speculative MMIO operations.
 Pinned QEMU guest trace-unit maximum per identical input is
 a regression gate, not a physical CPU cycle measure. Actual
 board benchmark and bus timing remain separate.
+
+M10-ROMBANK9a: extend the existing isolated overlay using an
+explicit 8-page profile, rather than enlarging the Hack PC or
+creating an executable data-RAM window. Default 4-page widths
+and behavior remain exact; address and terminal counter widths
+increase together. Keep the 8-page format/loader and physical
+integration separate until each is verified. Capacity alone does
+not establish M10K placement or fit.

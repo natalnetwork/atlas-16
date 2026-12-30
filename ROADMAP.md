@@ -1642,3 +1642,10 @@ Suggested SD interoperability architecture: HPS-managed FAT32
 exchange partition with an AtlasFS/AtlasDOS abstraction, not a
 native FAT implementation yet. Durable and validated file exchange,
 power-failure handling and physical SD/boot tests remain open.
+
+M10-ROMBANK9a isolated eight-page core passes; next ROM capacity
+step: versioned offline 8-page manifest and linker (4-page IR1
+unchanged), then fail-closed wide logical loader/host protocol,
+whole-system integration and actual Quartus resource/timing fit.
+Only validated cold routines move to additional pages; preserve
+cycle budgets and Common RAM/ROM ABI. No physical deployment yet.

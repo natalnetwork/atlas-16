@@ -1018,3 +1018,9 @@ words keep addresses and semantics.
 HPS-PERF1 changes no Atlas16 or HPS MMIO offsets, ROM/RAM allocation,
 NIC packet SRAM or guest ABI. Only typed ordinary-RAM C field
 packing/extraction is optimized; static ARM code size reduced.
+
+M10-ROMBANK9a isolated profile, not a guest MMIO allocation:
+common PC 0000–5FFF maps identically; window 6000–7FFF maps
+to PC + 8192*bank (0–7 after full publication). Physical last
+word 0x15FFF, count 0x16000; no change to 15-bit CPU data/PC
+address space. Default last physical word remains 0xDFFF.

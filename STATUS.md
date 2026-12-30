@@ -3301,3 +3301,12 @@ Static offline benchmark pair, five exact smoke digests; actual
 ARM archive/RTL adapter, default full NIC, protected provider and
 six-ratio bulk co-sim pass. No physical HPS/MMIO/ETH0 access.
 Full tagged maximum-frame ARM/RTL stress passed 6,781,028 checks.
+
+M10-ROMBANK9a: isolated opt-in eight-page ROM RTL, default four
+unchanged. 90,112 words/176 KiB; 17-bit physical address and
+counts, 4-bit page count, 3-bit bank, unchanged 15-bit CPU PC.
+1,990,788 direct (all legal counts 1–8) plus 270,568 actual synchronous CPU checks, all
+eight pages executed and precise IRQ on page 7; seven negative
+RTL mutations rejected. Default four-page CPU 762,205 checks
+and both generic synchronous memories inferred. No wide
+manifest/linker/HPS/top deployment, Quartus fit or board release.

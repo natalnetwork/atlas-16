@@ -1429,3 +1429,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   exact independent oracle, ARM disassembly/paired trace profiles,
   pinned regression budget, offline real-HPS benchmark source,
   actual ARM driver/RTL integration. No physical or ABI change.
+
+M10-ROMBANK9a: source-only 8-page instruction overlay profile,
+full-width transactional address/count path, all eight pages
+executed by actual Hack CPU, negative controls and legacy
+compatibility; no changes to deployed images or hardware top.
