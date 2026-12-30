@@ -1424,3 +1424,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   zero stores; 206 common ROM words reclaimed. Actual 320 paired
   synchronous CPU/overlay/IRQ cycle profiles, native and real
   browser/file/Writer regressions, system book update.
+
+- HPS-PERF1: optimize NE2000 pure RAM field packing/extraction;
+  exact independent oracle, ARM disassembly/paired trace profiles,
+  pinned regression budget, offline real-HPS benchmark source,
+  actual ARM driver/RTL integration. No physical or ABI change.

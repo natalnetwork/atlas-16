@@ -1014,3 +1014,7 @@ DOS1f0: no new RAM, MMIO or instruction-page allocation.
 Common ROM 24,236/24,576, 340 free, 206 reclaimed from identical
 sparse zero-store cleanup. Existing owner, file, ticket and mount
 words keep addresses and semantics.
+
+HPS-PERF1 changes no Atlas16 or HPS MMIO offsets, ROM/RAM allocation,
+NIC packet SRAM or guest ABI. Only typed ordinary-RAM C field
+packing/extraction is optimized; static ARM code size reduced.

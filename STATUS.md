@@ -3286,3 +3286,18 @@ normal restore 334 -> 340, fatal 244 -> 254; pending unchanged.
 Native 160 pairs plus targeted mutations, full actual owner file
 RTL and SDK browser/Writer regressions pass. Source only, no
 real lease or public SYS/physical fit.
+
+HPS-PERF1 pure RAM NE2000 C wire codec: bounded 1–3-word
+field extraction/insertion replaces per-bit loops. Public API,
+validation and MMIO transaction code unchanged. 2,064,506
+independent native ASan/UBSan and paired actual ARM oracle checks,
+7 mutants rejected; 25 deterministic paired Cortex-A9 QEMU trace
+profiles, exact results. Encode 3456->54 trace units, request decode
+2782->38, response 2936->46, key 3500->39, reply 6997–6999->62.
+ELF codec symbols/helpers 2166->586 bytes. Pinned maximum budget
+and 10 negative fixtures; no physical cycles claim. Portable C
+generates compact Thumb-2, no handwritten assembly justified here.
+Static offline benchmark pair, five exact smoke digests; actual
+ARM archive/RTL adapter, default full NIC, protected provider and
+six-ratio bulk co-sim pass. No physical HPS/MMIO/ETH0 access.
+Full tagged maximum-frame ARM/RTL stress passed 6,781,028 checks.

@@ -1,0 +1,196 @@
+{
+  "schema": "atlas-ne2000-arm-codec-budget-v1",
+  "measurement": "Cortex-A9 ARMv7 EABI hard-float static binary; QEMU -one-insn-per-tb -d exec,nochain; marker-delimited traced guest instruction-unit entries, not physical cycles or measured bus timing",
+  "compiler": "arm-linux-gnueabihf-gcc-14 (Debian 14.2.0-19) 14.2.0",
+  "qemu": "qemu-arm version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+  "flags": [
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-common",
+    "-static",
+    "-mcpu=cortex-a9",
+    "-mfpu=neon",
+    "-mfloat-abi=hard"
+  ],
+  "budget_note": "Pinned static Cortex-A9 whole-call profile; any increase needs an explicit reviewed baseline change. Not physical cycle budget.",
+  "rows": [
+    {
+      "operation": "encode",
+      "input": 0,
+      "status": 0,
+      "result": "00000000",
+      "max_traced_guest_instruction_units": 54
+    },
+    {
+      "operation": "request_decode",
+      "input": 0,
+      "status": 0,
+      "result": "0000000000000000",
+      "max_traced_guest_instruction_units": 38
+    },
+    {
+      "operation": "response_decode",
+      "input": 0,
+      "status": 0,
+      "result": "0000000000000000",
+      "max_traced_guest_instruction_units": 46
+    },
+    {
+      "operation": "key_decode",
+      "input": 0,
+      "status": 0,
+      "result": "0000000000000000",
+      "max_traced_guest_instruction_units": 39
+    },
+    {
+      "operation": "reply_decode",
+      "input": 0,
+      "status": 0,
+      "result": "0000000000000000",
+      "max_traced_guest_instruction_units": 62
+    },
+    {
+      "operation": "encode",
+      "input": 1,
+      "status": 0,
+      "result": "007fffff",
+      "max_traced_guest_instruction_units": 54
+    },
+    {
+      "operation": "request_decode",
+      "input": 1,
+      "status": 0,
+      "result": "ffffffffffffffff",
+      "max_traced_guest_instruction_units": 38
+    },
+    {
+      "operation": "response_decode",
+      "input": 1,
+      "status": 0,
+      "result": "ffffffffffffffff",
+      "max_traced_guest_instruction_units": 46
+    },
+    {
+      "operation": "key_decode",
+      "input": 1,
+      "status": 0,
+      "result": "e00fffffffffffff",
+      "max_traced_guest_instruction_units": 39
+    },
+    {
+      "operation": "reply_decode",
+      "input": 1,
+      "status": 0,
+      "result": "ffffffffffffffff",
+      "max_traced_guest_instruction_units": 62
+    },
+    {
+      "operation": "encode",
+      "input": 2,
+      "status": 0,
+      "result": "002cb26f",
+      "max_traced_guest_instruction_units": 54
+    },
+    {
+      "operation": "request_decode",
+      "input": 2,
+      "status": 0,
+      "result": "6f9ce2a2f78ff32a",
+      "max_traced_guest_instruction_units": 38
+    },
+    {
+      "operation": "response_decode",
+      "input": 2,
+      "status": 0,
+      "result": "47be0200632f5d9b",
+      "max_traced_guest_instruction_units": 46
+    },
+    {
+      "operation": "key_decode",
+      "input": 2,
+      "status": 0,
+      "result": "a004df39c545ef1f",
+      "max_traced_guest_instruction_units": 39
+    },
+    {
+      "operation": "reply_decode",
+      "input": 2,
+      "status": 0,
+      "result": "35337c149e0c93a2",
+      "max_traced_guest_instruction_units": 62
+    },
+    {
+      "operation": "encode",
+      "input": 3,
+      "status": 0,
+      "result": "002aaaaa",
+      "max_traced_guest_instruction_units": 54
+    },
+    {
+      "operation": "request_decode",
+      "input": 3,
+      "status": 0,
+      "result": "aaaaaaaaaaaaaaaa",
+      "max_traced_guest_instruction_units": 38
+    },
+    {
+      "operation": "response_decode",
+      "input": 3,
+      "status": 0,
+      "result": "5555555555555555",
+      "max_traced_guest_instruction_units": 46
+    },
+    {
+      "operation": "key_decode",
+      "input": 3,
+      "status": 0,
+      "result": "4005555555555555",
+      "max_traced_guest_instruction_units": 39
+    },
+    {
+      "operation": "reply_decode",
+      "input": 3,
+      "status": 0,
+      "result": "5555555555555555",
+      "max_traced_guest_instruction_units": 62
+    },
+    {
+      "operation": "invalid_encode",
+      "input": 0,
+      "status": 3,
+      "result": "0",
+      "max_traced_guest_instruction_units": 18
+    },
+    {
+      "operation": "invalid_request",
+      "input": 0,
+      "status": 3,
+      "result": "0",
+      "max_traced_guest_instruction_units": 15
+    },
+    {
+      "operation": "invalid_response",
+      "input": 0,
+      "status": 3,
+      "result": "0",
+      "max_traced_guest_instruction_units": 18
+    },
+    {
+      "operation": "invalid_key",
+      "input": 0,
+      "status": 3,
+      "result": "0",
+      "max_traced_guest_instruction_units": 17
+    },
+    {
+      "operation": "invalid_reply",
+      "input": 0,
+      "status": 3,
+      "result": "0",
+      "max_traced_guest_instruction_units": 23
+    }
+  ]
+}

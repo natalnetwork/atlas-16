@@ -1254,3 +1254,12 @@ does not change guest RAM layout. Accept +6 normal and +10 fatal
 fixture clocks for 206 common words; global FAIL saves 206 clocks,
 pending fail-stops unchanged. Exact paired state/cycles required,
 not a blanket speed or physical timing claim.
+
+HPS-PERF1: measure the real -O2 Cortex-A9 C baseline first.
+Word-chunk C removes most redundant operations, explicit bounded
+one-to-three-word C slices remove the loop as well. Choose the
+smaller/faster portable final C, not a gratuitous handwritten
+assembly/NEON dependency. No new or speculative MMIO operations.
+Pinned QEMU guest trace-unit maximum per identical input is
+a regression gate, not a physical CPU cycle measure. Actual
+board benchmark and bus timing remain separate.

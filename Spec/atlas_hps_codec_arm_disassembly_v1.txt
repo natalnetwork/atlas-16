@@ -1,0 +1,983 @@
+Project codec symbol disassembly only; Cortex-A9 -O2 Thumb-2.
+arm-linux-gnueabihf-gcc-14 (Debian 14.2.0-19) 14.2.0
+
+BASELINE SHA256 61506bed14ceacfc84579952072b9692d82e20f5c598875c9bdec0bdbb4d7de4
+
+atlas_ne_admin_key_decode (ELF symbol bytes 292):
+   12668:	2900      	cmp	r1, #0
+   1266a:	bf18      	it	ne
+   1266c:	2800      	cmpne	r0, #0
+   1266e:	e92d 4ff0 	stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, lr}
+   12672:	b083      	sub	sp, #12
+   12674:	f000 8085 	beq.w	12782 <atlas_ne_admin_key_decode+0x11a>
+   12678:	6983      	ldr	r3, [r0, #24]
+   1267a:	08de      	lsrs	r6, r3, #3
+   1267c:	f040 8081 	bne.w	12782 <atlas_ne_admin_key_decode+0x11a>
+   12680:	4633      	mov	r3, r6
+   12682:	46b0      	mov	r8, r6
+   12684:	4634      	mov	r4, r6
+   12686:	f04f 0e01 	mov.w	lr, #1
+   1268a:	f103 0583 	add.w	r5, r3, #131	@ 0x83
+   1268e:	f1a3 0220 	sub.w	r2, r3, #32
+   12692:	096f      	lsrs	r7, r5, #5
+   12694:	f1c3 0c20 	rsb	ip, r3, #32
+   12698:	f005 051f 	and.w	r5, r5, #31
+   1269c:	fa0e f202 	lsl.w	r2, lr, r2
+   126a0:	f850 7027 	ldr.w	r7, [r0, r7, lsl #2]
+   126a4:	fa2e fc0c 	lsr.w	ip, lr, ip
+   126a8:	fa0e f903 	lsl.w	r9, lr, r3
+   126ac:	3301      	adds	r3, #1
+   126ae:	ea42 020c 	orr.w	r2, r2, ip
+   126b2:	fa27 f505 	lsr.w	r5, r7, r5
+   126b6:	07ed      	lsls	r5, r5, #31
+   126b8:	bf44      	itt	mi
+   126ba:	ea49 0808 	orrmi.w	r8, r9, r8
+   126be:	4314      	orrmi	r4, r2
+   126c0:	2b40      	cmp	r3, #64	@ 0x40
+   126c2:	d1e2      	bne.n	1268a <atlas_ne_admin_key_decode+0x22>
+   126c4:	2300      	movs	r3, #0
+   126c6:	f04f 0c01 	mov.w	ip, #1
+   126ca:	461a      	mov	r2, r3
+   126cc:	469e      	mov	lr, r3
+   126ce:	f103 0743 	add.w	r7, r3, #67	@ 0x43
+   126d2:	f1a3 0520 	sub.w	r5, r3, #32
+   126d6:	ea4f 1957 	mov.w	r9, r7, lsr #5
+   126da:	f1c3 0b20 	rsb	fp, r3, #32
+   126de:	f007 071f 	and.w	r7, r7, #31
+   126e2:	fa0c f505 	lsl.w	r5, ip, r5
+   126e6:	f850 a029 	ldr.w	sl, [r0, r9, lsl #2]
+   126ea:	fa2c fb0b 	lsr.w	fp, ip, fp
+   126ee:	fa0c f903 	lsl.w	r9, ip, r3
+   126f2:	3301      	adds	r3, #1
+   126f4:	ea45 050b 	orr.w	r5, r5, fp
+   126f8:	fa2a f707 	lsr.w	r7, sl, r7
+   126fc:	07ff      	lsls	r7, r7, #31
+   126fe:	bf44      	itt	mi
+   12700:	ea49 0202 	orrmi.w	r2, r9, r2
+   12704:	ea45 0e0e 	orrmi.w	lr, r5, lr
+   12708:	2b40      	cmp	r3, #64	@ 0x40
+   1270a:	d1e0      	bne.n	126ce <atlas_ne_admin_key_decode+0x66>
+   1270c:	2300      	movs	r3, #0
+   1270e:	2501      	movs	r5, #1
+   12710:	461f      	mov	r7, r3
+   12712:	4699      	mov	r9, r3
+   12714:	4693      	mov	fp, r2
+   12716:	e9cd 6100 	strd	r6, r1, [sp]
+   1271a:	1cde      	adds	r6, r3, #3
+   1271c:	f1a3 0120 	sub.w	r1, r3, #32
+   12720:	0972      	lsrs	r2, r6, #5
+   12722:	f1c3 0c20 	rsb	ip, r3, #32
+   12726:	f006 061f 	and.w	r6, r6, #31
+   1272a:	fa05 f101 	lsl.w	r1, r5, r1
+   1272e:	f850 2022 	ldr.w	r2, [r0, r2, lsl #2]
+   12732:	fa25 fc0c 	lsr.w	ip, r5, ip
+   12736:	fa05 fa03 	lsl.w	sl, r5, r3
+   1273a:	3301      	adds	r3, #1
+   1273c:	ea41 010c 	orr.w	r1, r1, ip
+   12740:	40f2      	lsrs	r2, r6
+   12742:	07d6      	lsls	r6, r2, #31
+   12744:	bf44      	itt	mi
+   12746:	ea4a 0707 	orrmi.w	r7, sl, r7
+   1274a:	ea41 0909 	orrmi.w	r9, r1, r9
+   1274e:	2b40      	cmp	r3, #64	@ 0x40
+   12750:	d1e3      	bne.n	1271a <atlas_ne_admin_key_decode+0xb2>
+   12752:	6800      	ldr	r0, [r0, #0]
+   12754:	e9dd 6100 	ldrd	r6, r1, [sp]
+   12758:	f000 0301 	and.w	r3, r0, #1
+   1275c:	0785      	lsls	r5, r0, #30
+   1275e:	bf48      	it	mi
+   12760:	f043 0302 	orrmi.w	r3, r3, #2
+   12764:	0740      	lsls	r0, r0, #29
+   12766:	bf48      	it	mi
+   12768:	f043 0304 	orrmi.w	r3, r3, #4
+   1276c:	4630      	mov	r0, r6
+   1276e:	e9c1 8400 	strd	r8, r4, [r1]
+   12772:	e9c1 be02 	strd	fp, lr, [r1, #8]
+   12776:	e9c1 7904 	strd	r7, r9, [r1, #16]
+   1277a:	760b      	strb	r3, [r1, #24]
+   1277c:	b003      	add	sp, #12
+   1277e:	e8bd 8ff0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
+   12782:	2603      	movs	r6, #3
+   12784:	4630      	mov	r0, r6
+   12786:	b003      	add	sp, #12
+   12788:	e8bd 8ff0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
+
+atlas_ne_admin_reply_decode (ELF symbol bytes 604):
+   1278c:	2900      	cmp	r1, #0
+   1278e:	bf18      	it	ne
+   12790:	2800      	cmpne	r0, #0
+   12792:	e92d 4ff0 	stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, lr}
+   12796:	b08d      	sub	sp, #52	@ 0x34
+   12798:	f000 811d 	beq.w	129d6 <atlas_ne_admin_reply_decode+0x24a>
+   1279c:	6b03      	ldr	r3, [r0, #48]	@ 0x30
+   1279e:	0b5b      	lsrs	r3, r3, #13
+   127a0:	9301      	str	r3, [sp, #4]
+   127a2:	f040 8118 	bne.w	129d6 <atlas_ne_admin_reply_decode+0x24a>
+   127a6:	6906      	ldr	r6, [r0, #16]
+   127a8:	05f2      	lsls	r2, r6, #23
+   127aa:	f406 7300 	and.w	r3, r6, #512	@ 0x200
+   127ae:	f100 8111 	bmi.w	129d4 <atlas_ne_admin_reply_decode+0x248>
+   127b2:	0a1b      	lsrs	r3, r3, #8
+   127b4:	930b      	str	r3, [sp, #44]	@ 0x2c
+   127b6:	2300      	movs	r3, #0
+   127b8:	2501      	movs	r5, #1
+   127ba:	469e      	mov	lr, r3
+   127bc:	4698      	mov	r8, r3
+   127be:	f203 144d 	addw	r4, r3, #333	@ 0x14d
+   127c2:	f1a3 0220 	sub.w	r2, r3, #32
+   127c6:	0967      	lsrs	r7, r4, #5
+   127c8:	f1c3 0c20 	rsb	ip, r3, #32
+   127cc:	f004 041f 	and.w	r4, r4, #31
+   127d0:	fa05 f202 	lsl.w	r2, r5, r2
+   127d4:	f850 7027 	ldr.w	r7, [r0, r7, lsl #2]
+   127d8:	fa25 fc0c 	lsr.w	ip, r5, ip
+   127dc:	fa05 f903 	lsl.w	r9, r5, r3
+   127e0:	3301      	adds	r3, #1
+   127e2:	ea42 020c 	orr.w	r2, r2, ip
+   127e6:	fa27 f404 	lsr.w	r4, r7, r4
+   127ea:	07e7      	lsls	r7, r4, #31
+   127ec:	bf44      	itt	mi
+   127ee:	ea49 0e0e 	orrmi.w	lr, r9, lr
+   127f2:	ea42 0808 	orrmi.w	r8, r2, r8
+   127f6:	2b40      	cmp	r3, #64	@ 0x40
+   127f8:	d1e1      	bne.n	127be <atlas_ne_admin_reply_decode+0x32>
+   127fa:	2300      	movs	r3, #0
+   127fc:	e9cd e806 	strd	lr, r8, [sp, #24]
+   12800:	f04f 0c01 	mov.w	ip, #1
+   12804:	469e      	mov	lr, r3
+   12806:	4698      	mov	r8, r3
+   12808:	f203 140d 	addw	r4, r3, #269	@ 0x10d
+   1280c:	f1a3 0220 	sub.w	r2, r3, #32
+   12810:	0965      	lsrs	r5, r4, #5
+   12812:	f1c3 0720 	rsb	r7, r3, #32
+   12816:	f004 041f 	and.w	r4, r4, #31
+   1281a:	fa0c f202 	lsl.w	r2, ip, r2
+   1281e:	f850 5025 	ldr.w	r5, [r0, r5, lsl #2]
+   12822:	fa2c f707 	lsr.w	r7, ip, r7
+   12826:	fa0c f903 	lsl.w	r9, ip, r3
+   1282a:	3301      	adds	r3, #1
+   1282c:	433a      	orrs	r2, r7
+   1282e:	fa25 f404 	lsr.w	r4, r5, r4
+   12832:	07e5      	lsls	r5, r4, #31
+   12834:	bf44      	itt	mi
+   12836:	ea49 0e0e 	orrmi.w	lr, r9, lr
+   1283a:	ea42 0808 	orrmi.w	r8, r2, r8
+   1283e:	2b40      	cmp	r3, #64	@ 0x40
+   12840:	d1e2      	bne.n	12808 <atlas_ne_admin_reply_decode+0x7c>
+   12842:	2300      	movs	r3, #0
+   12844:	e9cd e804 	strd	lr, r8, [sp, #16]
+   12848:	f04f 0c01 	mov.w	ip, #1
+   1284c:	469b      	mov	fp, r3
+   1284e:	469e      	mov	lr, r3
+   12850:	f103 04cd 	add.w	r4, r3, #205	@ 0xcd
+   12854:	f1a3 0220 	sub.w	r2, r3, #32
+   12858:	0965      	lsrs	r5, r4, #5
+   1285a:	f1c3 0720 	rsb	r7, r3, #32
+   1285e:	f004 041f 	and.w	r4, r4, #31
+   12862:	fa0c f202 	lsl.w	r2, ip, r2
+   12866:	f850 5025 	ldr.w	r5, [r0, r5, lsl #2]
+   1286a:	fa2c f707 	lsr.w	r7, ip, r7
+   1286e:	fa0c f803 	lsl.w	r8, ip, r3
+   12872:	3301      	adds	r3, #1
+   12874:	433a      	orrs	r2, r7
+   12876:	fa25 f404 	lsr.w	r4, r5, r4
+   1287a:	07e4      	lsls	r4, r4, #31
+   1287c:	bf44      	itt	mi
+   1287e:	ea48 0b0b 	orrmi.w	fp, r8, fp
+   12882:	ea42 0e0e 	orrmi.w	lr, r2, lr
+   12886:	2b40      	cmp	r3, #64	@ 0x40
+   12888:	d1e2      	bne.n	12850 <atlas_ne_admin_reply_decode+0xc4>
+   1288a:	f3c6 2380 	ubfx	r3, r6, #10, #1
+   1288e:	0532      	lsls	r2, r6, #20
+   12890:	bf48      	it	mi
+   12892:	f043 0302 	orrmi.w	r3, r3, #2
+   12896:	04f7      	lsls	r7, r6, #19
+   12898:	bf48      	it	mi
+   1289a:	f043 0304 	orrmi.w	r3, r3, #4
+   1289e:	f04f 0801 	mov.w	r8, #1
+   128a2:	b2db      	uxtb	r3, r3
+   128a4:	f8cd e00c 	str.w	lr, [sp, #12]
+   128a8:	9302      	str	r3, [sp, #8]
+   128aa:	2300      	movs	r3, #0
+   128ac:	461c      	mov	r4, r3
+   128ae:	461f      	mov	r7, r3
+   128b0:	f103 058d 	add.w	r5, r3, #141	@ 0x8d
+   128b4:	f1a3 0220 	sub.w	r2, r3, #32
+   128b8:	ea4f 1e55 	mov.w	lr, r5, lsr #5
+   128bc:	f005 0c1f 	and.w	ip, r5, #31
+   128c0:	f1c3 0920 	rsb	r9, r3, #32
+   128c4:	fa08 f202 	lsl.w	r2, r8, r2
+   128c8:	f850 502e 	ldr.w	r5, [r0, lr, lsl #2]
+   128cc:	fa28 f909 	lsr.w	r9, r8, r9
+   128d0:	fa08 fe03 	lsl.w	lr, r8, r3
+   128d4:	3301      	adds	r3, #1
+   128d6:	ea42 0209 	orr.w	r2, r2, r9
+   128da:	fa25 f50c 	lsr.w	r5, r5, ip
+   128de:	07ed      	lsls	r5, r5, #31
+   128e0:	bf44      	itt	mi
+   128e2:	ea4e 0404 	orrmi.w	r4, lr, r4
+   128e6:	4317      	orrmi	r7, r2
+   128e8:	2b40      	cmp	r3, #64	@ 0x40
+   128ea:	d1e1      	bne.n	128b0 <atlas_ne_admin_reply_decode+0x124>
+   128ec:	2300      	movs	r3, #0
+   128ee:	f04f 0a01 	mov.w	sl, #1
+   128f2:	461a      	mov	r2, r3
+   128f4:	469e      	mov	lr, r3
+   128f6:	9608      	str	r6, [sp, #32]
+   128f8:	095e      	lsrs	r6, r3, #5
+   128fa:	f1a3 0820 	sub.w	r8, r3, #32
+   128fe:	f1c3 0520 	rsb	r5, r3, #32
+   12902:	fa0a f808 	lsl.w	r8, sl, r8
+   12906:	3602      	adds	r6, #2
+   12908:	fa2a f505 	lsr.w	r5, sl, r5
+   1290c:	f850 6026 	ldr.w	r6, [r0, r6, lsl #2]
+   12910:	f003 0c1f 	and.w	ip, r3, #31
+   12914:	fa0a f903 	lsl.w	r9, sl, r3
+   12918:	ea48 0505 	orr.w	r5, r8, r5
+   1291c:	3301      	adds	r3, #1
+   1291e:	fa26 f60c 	lsr.w	r6, r6, ip
+   12922:	07f6      	lsls	r6, r6, #31
+   12924:	bf44      	itt	mi
+   12926:	ea49 0202 	orrmi.w	r2, r9, r2
+   1292a:	ea45 0e0e 	orrmi.w	lr, r5, lr
+   1292e:	2b40      	cmp	r3, #64	@ 0x40
+   12930:	d1e2      	bne.n	128f8 <atlas_ne_admin_reply_decode+0x16c>
+   12932:	2300      	movs	r3, #0
+   12934:	2501      	movs	r5, #1
+   12936:	4699      	mov	r9, r3
+   12938:	4698      	mov	r8, r3
+   1293a:	e9cd 1209 	strd	r1, r2, [sp, #36]	@ 0x24
+   1293e:	0959      	lsrs	r1, r3, #5
+   12940:	f1a3 0c20 	sub.w	ip, r3, #32
+   12944:	f1c3 0220 	rsb	r2, r3, #32
+   12948:	fa05 fc0c 	lsl.w	ip, r5, ip
+   1294c:	f850 1021 	ldr.w	r1, [r0, r1, lsl #2]
+   12950:	f003 061f 	and.w	r6, r3, #31
+   12954:	fa25 f202 	lsr.w	r2, r5, r2
+   12958:	fa05 fa03 	lsl.w	sl, r5, r3
+   1295c:	ea4c 0202 	orr.w	r2, ip, r2
+   12960:	3301      	adds	r3, #1
+   12962:	40f1      	lsrs	r1, r6
+   12964:	07c9      	lsls	r1, r1, #31
+   12966:	bf44      	itt	mi
+   12968:	ea4a 0909 	orrmi.w	r9, sl, r9
+   1296c:	ea42 0808 	orrmi.w	r8, r2, r8
+   12970:	2b40      	cmp	r3, #64	@ 0x40
+   12972:	d1e4      	bne.n	1293e <atlas_ne_admin_reply_decode+0x1b2>
+   12974:	e9dd 6108 	ldrd	r6, r1, [sp, #32]
+   12978:	2300      	movs	r3, #0
+   1297a:	9a0a      	ldr	r2, [sp, #40]	@ 0x28
+   1297c:	f04f 0a01 	mov.w	sl, #1
+   12980:	469c      	mov	ip, r3
+   12982:	fa26 f003 	lsr.w	r0, r6, r3
+   12986:	fa0a f503 	lsl.w	r5, sl, r3
+   1298a:	f010 0f01 	tst.w	r0, #1
+   1298e:	f103 0301 	add.w	r3, r3, #1
+   12992:	bf18      	it	ne
+   12994:	ea45 0c0c 	orrne.w	ip, r5, ip
+   12998:	2b08      	cmp	r3, #8
+   1299a:	d1f2      	bne.n	12982 <atlas_ne_admin_reply_decode+0x1f6>
+   1299c:	9b06      	ldr	r3, [sp, #24]
+   1299e:	9801      	ldr	r0, [sp, #4]
+   129a0:	e9c1 4708 	strd	r4, r7, [r1, #32]
+   129a4:	600b      	str	r3, [r1, #0]
+   129a6:	9b07      	ldr	r3, [sp, #28]
+   129a8:	e9c1 2e0a 	strd	r2, lr, [r1, #40]	@ 0x28
+   129ac:	e9c1 980c 	strd	r9, r8, [r1, #48]	@ 0x30
+   129b0:	604b      	str	r3, [r1, #4]
+   129b2:	9b04      	ldr	r3, [sp, #16]
+   129b4:	f881 c039 	strb.w	ip, [r1, #57]	@ 0x39
+   129b8:	608b      	str	r3, [r1, #8]
+   129ba:	9b05      	ldr	r3, [sp, #20]
+   129bc:	e9c1 3b03 	strd	r3, fp, [r1, #12]
+   129c0:	9b03      	ldr	r3, [sp, #12]
+   129c2:	614b      	str	r3, [r1, #20]
+   129c4:	9b02      	ldr	r3, [sp, #8]
+   129c6:	760b      	strb	r3, [r1, #24]
+   129c8:	9b0b      	ldr	r3, [sp, #44]	@ 0x2c
+   129ca:	f881 3038 	strb.w	r3, [r1, #56]	@ 0x38
+   129ce:	b00d      	add	sp, #52	@ 0x34
+   129d0:	e8bd 8ff0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
+   129d4:	b12b      	cbz	r3, 129e2 <atlas_ne_admin_reply_decode+0x256>
+   129d6:	2303      	movs	r3, #3
+   129d8:	9301      	str	r3, [sp, #4]
+   129da:	9801      	ldr	r0, [sp, #4]
+   129dc:	b00d      	add	sp, #52	@ 0x34
+   129de:	e8bd 8ff0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
+   129e2:	2301      	movs	r3, #1
+   129e4:	930b      	str	r3, [sp, #44]	@ 0x2c
+   129e6:	e6e6      	b.n	127b6 <atlas_ne_admin_reply_decode+0x2a>
+
+atlas_ne_packet_decode (ELF symbol bytes 352):
+   12380:	2900      	cmp	r1, #0
+   12382:	bf18      	it	ne
+   12384:	2800      	cmpne	r0, #0
+   12386:	e92d 4ff0 	stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, lr}
+   1238a:	b085      	sub	sp, #20
+   1238c:	f000 80a2 	beq.w	124d4 <atlas_ne_packet_decode+0x154>
+   12390:	6946      	ldr	r6, [r0, #20]
+   12392:	ea5f 59d6 	movs.w	r9, r6, lsr #23
+   12396:	f040 809d 	bne.w	124d4 <atlas_ne_packet_decode+0x154>
+   1239a:	f8d0 c000 	ldr.w	ip, [r0]
+   1239e:	464b      	mov	r3, r9
+   123a0:	464c      	mov	r4, r9
+   123a2:	2701      	movs	r7, #1
+   123a4:	fa2c f203 	lsr.w	r2, ip, r3
+   123a8:	fa07 f503 	lsl.w	r5, r7, r3
+   123ac:	f012 0f01 	tst.w	r2, #1
+   123b0:	f103 0301 	add.w	r3, r3, #1
+   123b4:	bf18      	it	ne
+   123b6:	432c      	orrne	r4, r5
+   123b8:	2b20      	cmp	r3, #32
+   123ba:	d1f3      	bne.n	123a4 <atlas_ne_packet_decode+0x24>
+   123bc:	6845      	ldr	r5, [r0, #4]
+   123be:	2300      	movs	r3, #0
+   123c0:	469c      	mov	ip, r3
+   123c2:	f04f 0e01 	mov.w	lr, #1
+   123c6:	fa25 f203 	lsr.w	r2, r5, r3
+   123ca:	fa0e f703 	lsl.w	r7, lr, r3
+   123ce:	f012 0f01 	tst.w	r2, #1
+   123d2:	f103 0301 	add.w	r3, r3, #1
+   123d6:	bf18      	it	ne
+   123d8:	ea47 0c0c 	orrne.w	ip, r7, ip
+   123dc:	2b10      	cmp	r3, #16
+   123de:	d1f2      	bne.n	123c6 <atlas_ne_packet_decode+0x46>
+   123e0:	2300      	movs	r3, #0
+   123e2:	fa1f fb8c 	uxth.w	fp, ip
+   123e6:	f04f 0e01 	mov.w	lr, #1
+   123ea:	469c      	mov	ip, r3
+   123ec:	f103 0210 	add.w	r2, r3, #16
+   123f0:	fa0e f703 	lsl.w	r7, lr, r3
+   123f4:	fa25 f202 	lsr.w	r2, r5, r2
+   123f8:	3301      	adds	r3, #1
+   123fa:	07d2      	lsls	r2, r2, #31
+   123fc:	bf48      	it	mi
+   123fe:	ea47 0c0c 	orrmi.w	ip, r7, ip
+   12402:	2b04      	cmp	r3, #4
+   12404:	d1f2      	bne.n	123ec <atlas_ne_packet_decode+0x6c>
+   12406:	fa5f f38c 	uxtb.w	r3, ip
+   1240a:	f04f 0a01 	mov.w	sl, #1
+   1240e:	9601      	str	r6, [sp, #4]
+   12410:	9300      	str	r3, [sp, #0]
+   12412:	2300      	movs	r3, #0
+   12414:	461a      	mov	r2, r3
+   12416:	469e      	mov	lr, r3
+   12418:	f103 0634 	add.w	r6, r3, #52	@ 0x34
+   1241c:	f1a3 0c20 	sub.w	ip, r3, #32
+   12420:	0977      	lsrs	r7, r6, #5
+   12422:	f1c3 0520 	rsb	r5, r3, #32
+   12426:	f006 061f 	and.w	r6, r6, #31
+   1242a:	fa0a fc0c 	lsl.w	ip, sl, ip
+   1242e:	f850 7027 	ldr.w	r7, [r0, r7, lsl #2]
+   12432:	fa2a f505 	lsr.w	r5, sl, r5
+   12436:	fa0a f803 	lsl.w	r8, sl, r3
+   1243a:	3301      	adds	r3, #1
+   1243c:	ea4c 0505 	orr.w	r5, ip, r5
+   12440:	40f7      	lsrs	r7, r6
+   12442:	07fe      	lsls	r6, r7, #31
+   12444:	bf44      	itt	mi
+   12446:	ea48 0202 	orrmi.w	r2, r8, r2
+   1244a:	ea45 0e0e 	orrmi.w	lr, r5, lr
+   1244e:	2b40      	cmp	r3, #64	@ 0x40
+   12450:	d1e2      	bne.n	12418 <atlas_ne_packet_decode+0x98>
+   12452:	2300      	movs	r3, #0
+   12454:	e9cd b902 	strd	fp, r9, [sp, #8]
+   12458:	2501      	movs	r5, #1
+   1245a:	4698      	mov	r8, r3
+   1245c:	461f      	mov	r7, r3
+   1245e:	4683      	mov	fp, r0
+   12460:	f103 0c74 	add.w	ip, r3, #116	@ 0x74
+   12464:	f1a3 0620 	sub.w	r6, r3, #32
+   12468:	ea4f 105c 	mov.w	r0, ip, lsr #5
+   1246c:	f1c3 0920 	rsb	r9, r3, #32
+   12470:	f00c 0c1f 	and.w	ip, ip, #31
+   12474:	fa05 f606 	lsl.w	r6, r5, r6
+   12478:	f85b 0020 	ldr.w	r0, [fp, r0, lsl #2]
+   1247c:	fa25 f909 	lsr.w	r9, r5, r9
+   12480:	fa05 fa03 	lsl.w	sl, r5, r3
+   12484:	3301      	adds	r3, #1
+   12486:	ea46 0609 	orr.w	r6, r6, r9
+   1248a:	fa20 f00c 	lsr.w	r0, r0, ip
+   1248e:	07c0      	lsls	r0, r0, #31
+   12490:	bf44      	itt	mi
+   12492:	ea4a 0808 	orrmi.w	r8, sl, r8
+   12496:	4337      	orrmi	r7, r6
+   12498:	2b40      	cmp	r3, #64	@ 0x40
+   1249a:	d1e1      	bne.n	12460 <atlas_ne_packet_decode+0xe0>
+   1249c:	e9dd 6b01 	ldrd	r6, fp, [sp, #4]
+   124a0:	f8dd 900c 	ldr.w	r9, [sp, #12]
+   124a4:	600c      	str	r4, [r1, #0]
+   124a6:	f3c6 5300 	ubfx	r3, r6, #20, #1
+   124aa:	02b5      	lsls	r5, r6, #10
+   124ac:	bf48      	it	mi
+   124ae:	f043 0302 	orrmi.w	r3, r3, #2
+   124b2:	0270      	lsls	r0, r6, #9
+   124b4:	9800      	ldr	r0, [sp, #0]
+   124b6:	bf48      	it	mi
+   124b8:	f043 0304 	orrmi.w	r3, r3, #4
+   124bc:	f8a1 b004 	strh.w	fp, [r1, #4]
+   124c0:	e9c1 2e02 	strd	r2, lr, [r1, #8]
+   124c4:	7188      	strb	r0, [r1, #6]
+   124c6:	4648      	mov	r0, r9
+   124c8:	e9c1 8704 	strd	r8, r7, [r1, #16]
+   124cc:	760b      	strb	r3, [r1, #24]
+   124ce:	b005      	add	sp, #20
+   124d0:	e8bd 8ff0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
+   124d4:	f04f 0903 	mov.w	r9, #3
+   124d8:	4648      	mov	r0, r9
+   124da:	b005      	add	sp, #20
+   124dc:	e8bd 8ff0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
+
+atlas_ne_packet_encode (ELF symbol bytes 438):
+   121c8:	2900      	cmp	r1, #0
+   121ca:	bf18      	it	ne
+   121cc:	2800      	cmpne	r0, #0
+   121ce:	e92d 41f0 	stmdb	sp!, {r4, r5, r6, r7, r8, lr}
+   121d2:	bf0c      	ite	eq
+   121d4:	f04f 0e01 	moveq.w	lr, #1
+   121d8:	f04f 0e00 	movne.w	lr, #0
+   121dc:	f000 80cc 	beq.w	12378 <atlas_ne_packet_encode+0x1b0>
+   121e0:	7983      	ldrb	r3, [r0, #6]
+   121e2:	2b0f      	cmp	r3, #15
+   121e4:	f200 80c8 	bhi.w	12378 <atlas_ne_packet_encode+0x1b0>
+   121e8:	7e03      	ldrb	r3, [r0, #24]
+   121ea:	2b07      	cmp	r3, #7
+   121ec:	f200 80c4 	bhi.w	12378 <atlas_ne_packet_encode+0x1b0>
+   121f0:	f8c1 e000 	str.w	lr, [r1]
+   121f4:	4673      	mov	r3, lr
+   121f6:	f8c1 e004 	str.w	lr, [r1, #4]
+   121fa:	2601      	movs	r6, #1
+   121fc:	f8c1 e008 	str.w	lr, [r1, #8]
+   12200:	f8c1 e00c 	str.w	lr, [r1, #12]
+   12204:	f8c1 e010 	str.w	lr, [r1, #16]
+   12208:	f8c1 e014 	str.w	lr, [r1, #20]
+   1220c:	6807      	ldr	r7, [r0, #0]
+   1220e:	f1c3 0c20 	rsb	ip, r3, #32
+   12212:	fa27 f203 	lsr.w	r2, r7, r3
+   12216:	f1a3 0420 	sub.w	r4, r3, #32
+   1221a:	fa0e fc0c 	lsl.w	ip, lr, ip
+   1221e:	fa2e f404 	lsr.w	r4, lr, r4
+   12222:	fa06 f503 	lsl.w	r5, r6, r3
+   12226:	ea42 020c 	orr.w	r2, r2, ip
+   1222a:	3301      	adds	r3, #1
+   1222c:	4322      	orrs	r2, r4
+   1222e:	07d4      	lsls	r4, r2, #31
+   12230:	bf42      	ittt	mi
+   12232:	680a      	ldrmi	r2, [r1, #0]
+   12234:	432a      	orrmi	r2, r5
+   12236:	600a      	strmi	r2, [r1, #0]
+   12238:	2b20      	cmp	r3, #32
+   1223a:	d1e8      	bne.n	1220e <atlas_ne_packet_encode+0x46>
+   1223c:	f8b0 e004 	ldrh.w	lr, [r0, #4]
+   12240:	2500      	movs	r5, #0
+   12242:	462b      	mov	r3, r5
+   12244:	2701      	movs	r7, #1
+   12246:	f1c3 0c20 	rsb	ip, r3, #32
+   1224a:	fa2e f203 	lsr.w	r2, lr, r3
+   1224e:	f1a3 0420 	sub.w	r4, r3, #32
+   12252:	fa05 fc0c 	lsl.w	ip, r5, ip
+   12256:	fa25 f404 	lsr.w	r4, r5, r4
+   1225a:	fa07 f603 	lsl.w	r6, r7, r3
+   1225e:	ea42 020c 	orr.w	r2, r2, ip
+   12262:	3301      	adds	r3, #1
+   12264:	4322      	orrs	r2, r4
+   12266:	07d2      	lsls	r2, r2, #31
+   12268:	bf42      	ittt	mi
+   1226a:	684a      	ldrmi	r2, [r1, #4]
+   1226c:	4332      	orrmi	r2, r6
+   1226e:	604a      	strmi	r2, [r1, #4]
+   12270:	2b10      	cmp	r3, #16
+   12272:	d1e8      	bne.n	12246 <atlas_ne_packet_encode+0x7e>
+   12274:	7987      	ldrb	r7, [r0, #6]
+   12276:	2500      	movs	r5, #0
+   12278:	462b      	mov	r3, r5
+   1227a:	2601      	movs	r6, #1
+   1227c:	f1c3 0c20 	rsb	ip, r3, #32
+   12280:	fa27 f203 	lsr.w	r2, r7, r3
+   12284:	f1a3 0420 	sub.w	r4, r3, #32
+   12288:	fa05 fc0c 	lsl.w	ip, r5, ip
+   1228c:	fa25 f404 	lsr.w	r4, r5, r4
+   12290:	f103 0e10 	add.w	lr, r3, #16
+   12294:	ea42 020c 	orr.w	r2, r2, ip
+   12298:	fa06 fe0e 	lsl.w	lr, r6, lr
+   1229c:	4322      	orrs	r2, r4
+   1229e:	07d4      	lsls	r4, r2, #31
+   122a0:	f103 0301 	add.w	r3, r3, #1
+   122a4:	bf42      	ittt	mi
+   122a6:	684a      	ldrmi	r2, [r1, #4]
+   122a8:	ea42 020e 	orrmi.w	r2, r2, lr
+   122ac:	604a      	strmi	r2, [r1, #4]
+   122ae:	2b04      	cmp	r3, #4
+   122b0:	d1e4      	bne.n	1227c <atlas_ne_packet_encode+0xb4>
+   122b2:	e9d0 8502 	ldrd	r8, r5, [r0, #8]
+   122b6:	2300      	movs	r3, #0
+   122b8:	2701      	movs	r7, #1
+   122ba:	f1c3 0e20 	rsb	lr, r3, #32
+   122be:	fa28 fc03 	lsr.w	ip, r8, r3
+   122c2:	f1a3 0420 	sub.w	r4, r3, #32
+   122c6:	fa05 fe0e 	lsl.w	lr, r5, lr
+   122ca:	fa25 f404 	lsr.w	r4, r5, r4
+   122ce:	f103 0234 	add.w	r2, r3, #52	@ 0x34
+   122d2:	ea4c 0c0e 	orr.w	ip, ip, lr
+   122d6:	0956      	lsrs	r6, r2, #5
+   122d8:	ea4c 0c04 	orr.w	ip, ip, r4
+   122dc:	f01c 0f01 	tst.w	ip, #1
+   122e0:	f002 021f 	and.w	r2, r2, #31
+   122e4:	bf18      	it	ne
+   122e6:	f851 4026 	ldrne.w	r4, [r1, r6, lsl #2]
+   122ea:	fa07 f202 	lsl.w	r2, r7, r2
+   122ee:	f103 0301 	add.w	r3, r3, #1
+   122f2:	bf1c      	itt	ne
+   122f4:	4314      	orrne	r4, r2
+   122f6:	f841 4026 	strne.w	r4, [r1, r6, lsl #2]
+   122fa:	2b40      	cmp	r3, #64	@ 0x40
+   122fc:	d1dd      	bne.n	122ba <atlas_ne_packet_encode+0xf2>
+   122fe:	e9d0 8504 	ldrd	r8, r5, [r0, #16]
+   12302:	2300      	movs	r3, #0
+   12304:	2701      	movs	r7, #1
+   12306:	f1c3 0420 	rsb	r4, r3, #32
+   1230a:	fa28 fc03 	lsr.w	ip, r8, r3
+   1230e:	fa05 f404 	lsl.w	r4, r5, r4
+   12312:	f1a3 0e20 	sub.w	lr, r3, #32
+   12316:	fa25 fe0e 	lsr.w	lr, r5, lr
+   1231a:	f103 0274 	add.w	r2, r3, #116	@ 0x74
+   1231e:	ea4c 0c04 	orr.w	ip, ip, r4
+   12322:	0956      	lsrs	r6, r2, #5
+   12324:	ea4c 0c0e 	orr.w	ip, ip, lr
+   12328:	f01c 0f01 	tst.w	ip, #1
+   1232c:	f002 021f 	and.w	r2, r2, #31
+   12330:	bf18      	it	ne
+   12332:	f851 4026 	ldrne.w	r4, [r1, r6, lsl #2]
+   12336:	fa07 f202 	lsl.w	r2, r7, r2
+   1233a:	f103 0301 	add.w	r3, r3, #1
+   1233e:	bf1c      	itt	ne
+   12340:	4314      	orrne	r4, r2
+   12342:	f841 4026 	strne.w	r4, [r1, r6, lsl #2]
+   12346:	2b40      	cmp	r3, #64	@ 0x40
+   12348:	d1dd      	bne.n	12306 <atlas_ne_packet_encode+0x13e>
+   1234a:	7e03      	ldrb	r3, [r0, #24]
+   1234c:	07d8      	lsls	r0, r3, #31
+   1234e:	f04f 0000 	mov.w	r0, #0
+   12352:	bf42      	ittt	mi
+   12354:	694a      	ldrmi	r2, [r1, #20]
+   12356:	f442 1280 	orrmi.w	r2, r2, #1048576	@ 0x100000
+   1235a:	614a      	strmi	r2, [r1, #20]
+   1235c:	079a      	lsls	r2, r3, #30
+   1235e:	bf42      	ittt	mi
+   12360:	694a      	ldrmi	r2, [r1, #20]
+   12362:	f442 1200 	orrmi.w	r2, r2, #2097152	@ 0x200000
+   12366:	614a      	strmi	r2, [r1, #20]
+   12368:	075b      	lsls	r3, r3, #29
+   1236a:	bf42      	ittt	mi
+   1236c:	694b      	ldrmi	r3, [r1, #20]
+   1236e:	f443 0380 	orrmi.w	r3, r3, #4194304	@ 0x400000
+   12372:	614b      	strmi	r3, [r1, #20]
+   12374:	e8bd 81f0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, pc}
+   12378:	2003      	movs	r0, #3
+   1237a:	e8bd 81f0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, pc}
+   1237e:	bf00      	nop
+
+atlas_ne_packet_response_decode (ELF symbol bytes 390):
+   124e0:	2900      	cmp	r1, #0
+   124e2:	bf18      	it	ne
+   124e4:	2800      	cmpne	r0, #0
+   124e6:	e92d 4ff0 	stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, lr}
+   124ea:	b087      	sub	sp, #28
+   124ec:	f000 80b6 	beq.w	1265c <atlas_ne_packet_response_decode+0x17c>
+   124f0:	f8d0 b014 	ldr.w	fp, [r0, #20]
+   124f4:	ea5f 679b 	movs.w	r7, fp, lsr #26
+   124f8:	f040 80b0 	bne.w	1265c <atlas_ne_packet_response_decode+0x17c>
+   124fc:	463b      	mov	r3, r7
+   124fe:	463a      	mov	r2, r7
+   12500:	f04f 0c01 	mov.w	ip, #1
+   12504:	1c9c      	adds	r4, r3, #2
+   12506:	fa0c f603 	lsl.w	r6, ip, r3
+   1250a:	0965      	lsrs	r5, r4, #5
+   1250c:	f004 041f 	and.w	r4, r4, #31
+   12510:	3301      	adds	r3, #1
+   12512:	f850 5025 	ldr.w	r5, [r0, r5, lsl #2]
+   12516:	fa25 f404 	lsr.w	r4, r5, r4
+   1251a:	07e5      	lsls	r5, r4, #31
+   1251c:	bf48      	it	mi
+   1251e:	4332      	orrmi	r2, r6
+   12520:	2b20      	cmp	r3, #32
+   12522:	d1ef      	bne.n	12504 <atlas_ne_packet_response_decode+0x24>
+   12524:	6846      	ldr	r6, [r0, #4]
+   12526:	2300      	movs	r3, #0
+   12528:	469c      	mov	ip, r3
+   1252a:	f04f 0e01 	mov.w	lr, #1
+   1252e:	1cdc      	adds	r4, r3, #3
+   12530:	fa0e f503 	lsl.w	r5, lr, r3
+   12534:	fa26 f404 	lsr.w	r4, r6, r4
+   12538:	3301      	adds	r3, #1
+   1253a:	07e4      	lsls	r4, r4, #31
+   1253c:	bf48      	it	mi
+   1253e:	ea45 0c0c 	orrmi.w	ip, r5, ip
+   12542:	2b10      	cmp	r3, #16
+   12544:	d1f3      	bne.n	1252e <atlas_ne_packet_response_decode+0x4e>
+   12546:	2300      	movs	r3, #0
+   12548:	fa1f fc8c 	uxth.w	ip, ip
+   1254c:	469e      	mov	lr, r3
+   1254e:	f04f 0801 	mov.w	r8, #1
+   12552:	f103 0413 	add.w	r4, r3, #19
+   12556:	fa08 f503 	lsl.w	r5, r8, r3
+   1255a:	fa26 f404 	lsr.w	r4, r6, r4
+   1255e:	3301      	adds	r3, #1
+   12560:	07e4      	lsls	r4, r4, #31
+   12562:	bf48      	it	mi
+   12564:	ea45 0e0e 	orrmi.w	lr, r5, lr
+   12568:	2b04      	cmp	r3, #4
+   1256a:	d1f2      	bne.n	12552 <atlas_ne_packet_response_decode+0x72>
+   1256c:	fa5f f38e 	uxtb.w	r3, lr
+   12570:	e9cd bc02 	strd	fp, ip, [sp, #8]
+   12574:	f04f 0a01 	mov.w	sl, #1
+   12578:	9301      	str	r3, [sp, #4]
+   1257a:	2300      	movs	r3, #0
+   1257c:	469e      	mov	lr, r3
+   1257e:	461c      	mov	r4, r3
+   12580:	4693      	mov	fp, r2
+   12582:	f103 0c37 	add.w	ip, r3, #55	@ 0x37
+   12586:	f1a3 0520 	sub.w	r5, r3, #32
+   1258a:	ea4f 125c 	mov.w	r2, ip, lsr #5
+   1258e:	f1c3 0820 	rsb	r8, r3, #32
+   12592:	f00c 0c1f 	and.w	ip, ip, #31
+   12596:	fa0a f505 	lsl.w	r5, sl, r5
+   1259a:	f850 2022 	ldr.w	r2, [r0, r2, lsl #2]
+   1259e:	fa2a f808 	lsr.w	r8, sl, r8
+   125a2:	fa0a f903 	lsl.w	r9, sl, r3
+   125a6:	3301      	adds	r3, #1
+   125a8:	ea45 0508 	orr.w	r5, r5, r8
+   125ac:	fa22 f20c 	lsr.w	r2, r2, ip
+   125b0:	07d2      	lsls	r2, r2, #31
+   125b2:	bf44      	itt	mi
+   125b4:	ea49 0e0e 	orrmi.w	lr, r9, lr
+   125b8:	432c      	orrmi	r4, r5
+   125ba:	2b40      	cmp	r3, #64	@ 0x40
+   125bc:	d1e1      	bne.n	12582 <atlas_ne_packet_response_decode+0xa2>
+   125be:	2300      	movs	r3, #0
+   125c0:	2501      	movs	r5, #1
+   125c2:	4699      	mov	r9, r3
+   125c4:	4698      	mov	r8, r3
+   125c6:	e9cd 6704 	strd	r6, r7, [sp, #16]
+   125ca:	f103 0777 	add.w	r7, r3, #119	@ 0x77
+   125ce:	f1a3 0620 	sub.w	r6, r3, #32
+   125d2:	097a      	lsrs	r2, r7, #5
+   125d4:	f1c3 0c20 	rsb	ip, r3, #32
+   125d8:	f007 071f 	and.w	r7, r7, #31
+   125dc:	fa05 f606 	lsl.w	r6, r5, r6
+   125e0:	f850 2022 	ldr.w	r2, [r0, r2, lsl #2]
+   125e4:	fa25 fc0c 	lsr.w	ip, r5, ip
+   125e8:	fa05 fa03 	lsl.w	sl, r5, r3
+   125ec:	3301      	adds	r3, #1
+   125ee:	ea46 060c 	orr.w	r6, r6, ip
+   125f2:	40fa      	lsrs	r2, r7
+   125f4:	07d7      	lsls	r7, r2, #31
+   125f6:	bf44      	itt	mi
+   125f8:	ea4a 0909 	orrmi.w	r9, sl, r9
+   125fc:	ea46 0808 	orrmi.w	r8, r6, r8
+   12600:	2b40      	cmp	r3, #64	@ 0x40
+   12602:	d1e2      	bne.n	125ca <atlas_ne_packet_response_decode+0xea>
+   12604:	465a      	mov	r2, fp
+   12606:	f8dd b008 	ldr.w	fp, [sp, #8]
+   1260a:	6805      	ldr	r5, [r0, #0]
+   1260c:	e9dd c603 	ldrd	ip, r6, [sp, #12]
+   12610:	f3cb 53c0 	ubfx	r3, fp, #23, #1
+   12614:	f01b 7f80 	tst.w	fp, #16777216	@ 0x1000000
+   12618:	bf18      	it	ne
+   1261a:	f043 0302 	orrne.w	r3, r3, #2
+   1261e:	f01b 7f00 	tst.w	fp, #33554432	@ 0x2000000
+   12622:	9f05      	ldr	r7, [sp, #20]
+   12624:	bf18      	it	ne
+   12626:	f043 0304 	orrne.w	r3, r3, #4
+   1262a:	600a      	str	r2, [r1, #0]
+   1262c:	f005 0001 	and.w	r0, r5, #1
+   12630:	9a01      	ldr	r2, [sp, #4]
+   12632:	b2db      	uxtb	r3, r3
+   12634:	07ad      	lsls	r5, r5, #30
+   12636:	f8a1 c004 	strh.w	ip, [r1, #4]
+   1263a:	bf48      	it	mi
+   1263c:	f040 0002 	orrmi.w	r0, r0, #2
+   12640:	f3c6 0680 	ubfx	r6, r6, #2, #1
+   12644:	7648      	strb	r0, [r1, #25]
+   12646:	4638      	mov	r0, r7
+   12648:	718a      	strb	r2, [r1, #6]
+   1264a:	e9c1 e402 	strd	lr, r4, [r1, #8]
+   1264e:	e9c1 9804 	strd	r9, r8, [r1, #16]
+   12652:	760b      	strb	r3, [r1, #24]
+   12654:	768e      	strb	r6, [r1, #26]
+   12656:	b007      	add	sp, #28
+   12658:	e8bd 8ff0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
+   1265c:	2703      	movs	r7, #3
+   1265e:	4638      	mov	r0, r7
+   12660:	b007      	add	sp, #28
+   12662:	e8bd 8ff0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
+   12666:	bf00      	nop
+
+put_bits (ELF symbol bytes 90):
+   120cc:	e92d 43f0 	stmdb	sp!, {r4, r5, r6, r7, r8, r9, lr}
+   120d0:	2300      	movs	r3, #0
+   120d2:	e9dd 7507 	ldrd	r7, r5, [sp, #28]
+   120d6:	f04f 0801 	mov.w	r8, #1
+   120da:	f1c3 0920 	rsb	r9, r3, #32
+   120de:	fa27 fe03 	lsr.w	lr, r7, r3
+   120e2:	f1a3 0420 	sub.w	r4, r3, #32
+   120e6:	fa05 f909 	lsl.w	r9, r5, r9
+   120ea:	fa25 f404 	lsr.w	r4, r5, r4
+   120ee:	eb01 0c03 	add.w	ip, r1, r3
+   120f2:	ea4e 0e09 	orr.w	lr, lr, r9
+   120f6:	ea4f 165c 	mov.w	r6, ip, lsr #5
+   120fa:	ea4e 0e04 	orr.w	lr, lr, r4
+   120fe:	f01e 0f01 	tst.w	lr, #1
+   12102:	f00c 0c1f 	and.w	ip, ip, #31
+   12106:	bf18      	it	ne
+   12108:	f850 4026 	ldrne.w	r4, [r0, r6, lsl #2]
+   1210c:	fa08 fc0c 	lsl.w	ip, r8, ip
+   12110:	f103 0301 	add.w	r3, r3, #1
+   12114:	bf1c      	itt	ne
+   12116:	ea44 040c 	orrne.w	r4, r4, ip
+   1211a:	f840 4026 	strne.w	r4, [r0, r6, lsl #2]
+   1211e:	429a      	cmp	r2, r3
+   12120:	d1db      	bne.n	120da <put_bits+0xe>
+   12122:	e8bd 83f0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, pc}
+   12126:	bf00      	nop
+
+OPTIMIZED SHA256 a624932c777f2a58734ec0d012ee4b0667e649a2527a4b2c72c150135b9a0cc4
+
+atlas_ne_admin_key_decode (ELF symbol bytes 98):
+   122a4:	2900      	cmp	r1, #0
+   122a6:	bf18      	it	ne
+   122a8:	2800      	cmpne	r0, #0
+   122aa:	d02a      	beq.n	12302 <atlas_ne_admin_key_decode+0x5e>
+   122ac:	b5f0      	push	{r4, r5, r6, r7, lr}
+   122ae:	4603      	mov	r3, r0
+   122b0:	6984      	ldr	r4, [r0, #24]
+   122b2:	08e0      	lsrs	r0, r4, #3
+   122b4:	bf18      	it	ne
+   122b6:	2003      	movne	r0, #3
+   122b8:	d122      	bne.n	12300 <atlas_ne_admin_key_decode+0x5c>
+   122ba:	695e      	ldr	r6, [r3, #20]
+   122bc:	0764      	lsls	r4, r4, #29
+   122be:	691a      	ldr	r2, [r3, #16]
+   122c0:	ea44 07d6 	orr.w	r7, r4, r6, lsr #3
+   122c4:	0776      	lsls	r6, r6, #29
+   122c6:	0754      	lsls	r4, r2, #29
+   122c8:	ea46 06d2 	orr.w	r6, r6, r2, lsr #3
+   122cc:	e9d3 2502 	ldrd	r2, r5, [r3, #8]
+   122d0:	ea44 04d5 	orr.w	r4, r4, r5, lsr #3
+   122d4:	076d      	lsls	r5, r5, #29
+   122d6:	ea4f 7c42 	mov.w	ip, r2, lsl #29
+   122da:	ea45 05d2 	orr.w	r5, r5, r2, lsr #3
+   122de:	e9d3 e200 	ldrd	lr, r2, [r3]
+   122e2:	e9c1 6700 	strd	r6, r7, [r1]
+   122e6:	e9c1 5402 	strd	r5, r4, [r1, #8]
+   122ea:	ea4c 03d2 	orr.w	r3, ip, r2, lsr #3
+   122ee:	0752      	lsls	r2, r2, #29
+   122f0:	ea42 02de 	orr.w	r2, r2, lr, lsr #3
+   122f4:	f00e 0e07 	and.w	lr, lr, #7
+   122f8:	614b      	str	r3, [r1, #20]
+   122fa:	f881 e018 	strb.w	lr, [r1, #24]
+   122fe:	610a      	str	r2, [r1, #16]
+   12300:	bdf0      	pop	{r4, r5, r6, r7, pc}
+   12302:	2003      	movs	r0, #3
+   12304:	4770      	bx	lr
+   12306:	bf00      	nop
+
+atlas_ne_admin_reply_decode (ELF symbol bytes 178):
+   12308:	2900      	cmp	r1, #0
+   1230a:	bf18      	it	ne
+   1230c:	2800      	cmpne	r0, #0
+   1230e:	d050      	beq.n	123b2 <atlas_ne_admin_reply_decode+0xaa>
+   12310:	6b02      	ldr	r2, [r0, #48]	@ 0x30
+   12312:	4603      	mov	r3, r0
+   12314:	0b50      	lsrs	r0, r2, #13
+   12316:	d14c      	bne.n	123b2 <atlas_ne_admin_reply_decode+0xaa>
+   12318:	e92d 4ff0 	stmdb	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, lr}
+   1231c:	b085      	sub	sp, #20
+   1231e:	691c      	ldr	r4, [r3, #16]
+   12320:	f3c4 2a01 	ubfx	sl, r4, #8, #2
+   12324:	f1ba 0f03 	cmp.w	sl, #3
+   12328:	d045      	beq.n	123b6 <atlas_ne_admin_reply_decode+0xae>
+   1232a:	e9d3 560a 	ldrd	r5, r6, [r3, #40]	@ 0x28
+   1232e:	04d2      	lsls	r2, r2, #19
+   12330:	ea4f 49c6 	mov.w	r9, r6, lsl #19
+   12334:	ea42 3256 	orr.w	r2, r2, r6, lsr #13
+   12338:	ea4f 4ec5 	mov.w	lr, r5, lsl #19
+   1233c:	ea49 3955 	orr.w	r9, r9, r5, lsr #13
+   12340:	e9d3 7508 	ldrd	r7, r5, [r3, #32]
+   12344:	9203      	str	r2, [sp, #12]
+   12346:	689a      	ldr	r2, [r3, #8]
+   12348:	ea4e 3e55 	orr.w	lr, lr, r5, lsr #13
+   1234c:	ea4f 48c5 	mov.w	r8, r5, lsl #19
+   12350:	9201      	str	r2, [sp, #4]
+   12352:	e9d3 5606 	ldrd	r5, r6, [r3, #24]
+   12356:	ea48 3857 	orr.w	r8, r8, r7, lsr #13
+   1235a:	68da      	ldr	r2, [r3, #12]
+   1235c:	04ff      	lsls	r7, r7, #19
+   1235e:	9202      	str	r2, [sp, #8]
+   12360:	ea47 3756 	orr.w	r7, r7, r6, lsr #13
+   12364:	9a03      	ldr	r2, [sp, #12]
+   12366:	ea4f 4cc6 	mov.w	ip, r6, lsl #19
+   1236a:	695e      	ldr	r6, [r3, #20]
+   1236c:	ea4c 3c55 	orr.w	ip, ip, r5, lsr #13
+   12370:	e9d3 b300 	ldrd	fp, r3, [r3]
+   12374:	04ed      	lsls	r5, r5, #19
+   12376:	e9c1 2801 	strd	r2, r8, [r1, #4]
+   1237a:	9a01      	ldr	r2, [sp, #4]
+   1237c:	ea45 3556 	orr.w	r5, r5, r6, lsr #13
+   12380:	04f6      	lsls	r6, r6, #19
+   12382:	f881 4039 	strb.w	r4, [r1, #57]	@ 0x39
+   12386:	628a      	str	r2, [r1, #40]	@ 0x28
+   12388:	ea46 3654 	orr.w	r6, r6, r4, lsr #13
+   1238c:	9a02      	ldr	r2, [sp, #8]
+   1238e:	f3c4 2482 	ubfx	r4, r4, #10, #3
+   12392:	f8c1 9000 	str.w	r9, [r1]
+   12396:	e9c1 ec03 	strd	lr, ip, [r1, #12]
+   1239a:	614f      	str	r7, [r1, #20]
+   1239c:	e9c1 6508 	strd	r6, r5, [r1, #32]
+   123a0:	e9c1 2b0b 	strd	r2, fp, [r1, #44]	@ 0x2c
+   123a4:	634b      	str	r3, [r1, #52]	@ 0x34
+   123a6:	f881 a038 	strb.w	sl, [r1, #56]	@ 0x38
+   123aa:	760c      	strb	r4, [r1, #24]
+   123ac:	b005      	add	sp, #20
+   123ae:	e8bd 8ff0 	ldmia.w	sp!, {r4, r5, r6, r7, r8, r9, sl, fp, pc}
+   123b2:	2003      	movs	r0, #3
+   123b4:	4770      	bx	lr
+   123b6:	4650      	mov	r0, sl
+   123b8:	e7f8      	b.n	123ac <atlas_ne_admin_reply_decode+0xa4>
+   123ba:	bf00      	nop
+
+atlas_ne_packet_decode (ELF symbol bytes 82):
+   121e4:	2900      	cmp	r1, #0
+   121e6:	bf18      	it	ne
+   121e8:	2800      	cmpne	r0, #0
+   121ea:	d022      	beq.n	12232 <atlas_ne_packet_decode+0x4e>
+   121ec:	6942      	ldr	r2, [r0, #20]
+   121ee:	4603      	mov	r3, r0
+   121f0:	0dd0      	lsrs	r0, r2, #23
+   121f2:	d11e      	bne.n	12232 <atlas_ne_packet_decode+0x4e>
+   121f4:	b4f0      	push	{r4, r5, r6, r7}
+   121f6:	e9d3 7402 	ldrd	r7, r4, [r3, #8]
+   121fa:	681e      	ldr	r6, [r3, #0]
+   121fc:	691d      	ldr	r5, [r3, #16]
+   121fe:	685b      	ldr	r3, [r3, #4]
+   12200:	600e      	str	r6, [r1, #0]
+   12202:	033e      	lsls	r6, r7, #12
+   12204:	808b      	strh	r3, [r1, #4]
+   12206:	ea46 5613 	orr.w	r6, r6, r3, lsr #20
+   1220a:	f3c3 4303 	ubfx	r3, r3, #16, #4
+   1220e:	718b      	strb	r3, [r1, #6]
+   12210:	032b      	lsls	r3, r5, #12
+   12212:	608e      	str	r6, [r1, #8]
+   12214:	ea43 5314 	orr.w	r3, r3, r4, lsr #20
+   12218:	0324      	lsls	r4, r4, #12
+   1221a:	610b      	str	r3, [r1, #16]
+   1221c:	0313      	lsls	r3, r2, #12
+   1221e:	ea44 5417 	orr.w	r4, r4, r7, lsr #20
+   12222:	0d12      	lsrs	r2, r2, #20
+   12224:	ea43 5315 	orr.w	r3, r3, r5, lsr #20
+   12228:	60cc      	str	r4, [r1, #12]
+   1222a:	760a      	strb	r2, [r1, #24]
+   1222c:	bcf0      	pop	{r4, r5, r6, r7}
+   1222e:	614b      	str	r3, [r1, #20]
+   12230:	4770      	bx	lr
+   12232:	2003      	movs	r0, #3
+   12234:	4770      	bx	lr
+   12236:	bf00      	nop
+
+atlas_ne_packet_encode (ELF symbol bytes 120):
+   1216c:	2900      	cmp	r1, #0
+   1216e:	bf18      	it	ne
+   12170:	2800      	cmpne	r0, #0
+   12172:	4603      	mov	r3, r0
+   12174:	bf0c      	ite	eq
+   12176:	2001      	moveq	r0, #1
+   12178:	2000      	movne	r0, #0
+   1217a:	d031      	beq.n	121e0 <atlas_ne_packet_encode+0x74>
+   1217c:	799a      	ldrb	r2, [r3, #6]
+   1217e:	2a0f      	cmp	r2, #15
+   12180:	d82e      	bhi.n	121e0 <atlas_ne_packet_encode+0x74>
+   12182:	7e1a      	ldrb	r2, [r3, #24]
+   12184:	2a07      	cmp	r2, #7
+   12186:	d82b      	bhi.n	121e0 <atlas_ne_packet_encode+0x74>
+   12188:	b470      	push	{r4, r5, r6}
+   1218a:	6008      	str	r0, [r1, #0]
+   1218c:	6048      	str	r0, [r1, #4]
+   1218e:	6088      	str	r0, [r1, #8]
+   12190:	60c8      	str	r0, [r1, #12]
+   12192:	6108      	str	r0, [r1, #16]
+   12194:	6148      	str	r0, [r1, #20]
+   12196:	681a      	ldr	r2, [r3, #0]
+   12198:	689e      	ldr	r6, [r3, #8]
+   1219a:	f8b3 c004 	ldrh.w	ip, [r3, #4]
+   1219e:	600a      	str	r2, [r1, #0]
+   121a0:	68da      	ldr	r2, [r3, #12]
+   121a2:	691c      	ldr	r4, [r3, #16]
+   121a4:	ea4c 5c06 	orr.w	ip, ip, r6, lsl #20
+   121a8:	0b36      	lsrs	r6, r6, #12
+   121aa:	ea46 5602 	orr.w	r6, r6, r2, lsl #20
+   121ae:	0b12      	lsrs	r2, r2, #12
+   121b0:	ea42 5504 	orr.w	r5, r2, r4, lsl #20
+   121b4:	799a      	ldrb	r2, [r3, #6]
+   121b6:	0b24      	lsrs	r4, r4, #12
+   121b8:	608e      	str	r6, [r1, #8]
+   121ba:	f002 020f 	and.w	r2, r2, #15
+   121be:	ea4c 4202 	orr.w	r2, ip, r2, lsl #16
+   121c2:	604a      	str	r2, [r1, #4]
+   121c4:	695a      	ldr	r2, [r3, #20]
+   121c6:	60cd      	str	r5, [r1, #12]
+   121c8:	ea44 5402 	orr.w	r4, r4, r2, lsl #20
+   121cc:	0b12      	lsrs	r2, r2, #12
+   121ce:	610c      	str	r4, [r1, #16]
+   121d0:	7e1b      	ldrb	r3, [r3, #24]
+   121d2:	bc70      	pop	{r4, r5, r6}
+   121d4:	f003 0307 	and.w	r3, r3, #7
+   121d8:	ea42 5203 	orr.w	r2, r2, r3, lsl #20
+   121dc:	614a      	str	r2, [r1, #20]
+   121de:	4770      	bx	lr
+   121e0:	2003      	movs	r0, #3
+   121e2:	4770      	bx	lr
+
+atlas_ne_packet_response_decode (ELF symbol bytes 108):
+   12238:	2900      	cmp	r1, #0
+   1223a:	bf18      	it	ne
+   1223c:	2800      	cmpne	r0, #0
+   1223e:	d02f      	beq.n	122a0 <atlas_ne_packet_response_decode+0x68>
+   12240:	b4f0      	push	{r4, r5, r6, r7}
+   12242:	4603      	mov	r3, r0
+   12244:	6944      	ldr	r4, [r0, #20]
+   12246:	0ea0      	lsrs	r0, r4, #26
+   12248:	bf18      	it	ne
+   1224a:	2003      	movne	r0, #3
+   1224c:	d126      	bne.n	1229c <atlas_ne_packet_response_decode+0x64>
+   1224e:	e9d3 7200 	ldrd	r7, r2, [r3]
+   12252:	ea4f 2c44 	mov.w	ip, r4, lsl #9
+   12256:	e9d3 5602 	ldrd	r5, r6, [r3, #8]
+   1225a:	0de4      	lsrs	r4, r4, #23
+   1225c:	691b      	ldr	r3, [r3, #16]
+   1225e:	760c      	strb	r4, [r1, #24]
+   12260:	ea4c 54d3 	orr.w	r4, ip, r3, lsr #23
+   12264:	025b      	lsls	r3, r3, #9
+   12266:	ea43 53d6 	orr.w	r3, r3, r6, lsr #23
+   1226a:	0276      	lsls	r6, r6, #9
+   1226c:	614c      	str	r4, [r1, #20]
+   1226e:	610b      	str	r3, [r1, #16]
+   12270:	0793      	lsls	r3, r2, #30
+   12272:	ea46 56d5 	orr.w	r6, r6, r5, lsr #23
+   12276:	026d      	lsls	r5, r5, #9
+   12278:	ea43 0397 	orr.w	r3, r3, r7, lsr #2
+   1227c:	ea45 55d2 	orr.w	r5, r5, r2, lsr #23
+   12280:	f3c2 0480 	ubfx	r4, r2, #2, #1
+   12284:	600b      	str	r3, [r1, #0]
+   12286:	08d3      	lsrs	r3, r2, #3
+   12288:	f007 0703 	and.w	r7, r7, #3
+   1228c:	60ce      	str	r6, [r1, #12]
+   1228e:	f3c2 42c3 	ubfx	r2, r2, #19, #4
+   12292:	608d      	str	r5, [r1, #8]
+   12294:	764f      	strb	r7, [r1, #25]
+   12296:	768c      	strb	r4, [r1, #26]
+   12298:	808b      	strh	r3, [r1, #4]
+   1229a:	718a      	strb	r2, [r1, #6]
+   1229c:	bcf0      	pop	{r4, r5, r6, r7}
+   1229e:	4770      	bx	lr
+   122a0:	2003      	movs	r0, #3
+   122a2:	4770      	bx	lr

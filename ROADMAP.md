@@ -1620,3 +1620,25 @@ drain and typed public operations. Continue GFX2 changed-frame
 coherence and existing M11. Next independent ARM HPS performance
 baseline/profile (C/ARM ABI, real board cycle measurement separate);
 actual HPS protection and physical M10 remain open.
+
+HPS-PERF1 CPU-only codec profiling and portable C optimization
+complete, pinned trace-unit regression budget. Later profile actual
+board-side CPU cycles and bus latency with protected provider;
+do not infer physical performance from QEMU. Next independent
+ROM capacity: user-approved eight 8K-page isolated candidate,
+keeping four-page profile and common 24K/CPU 32K-word layout,
+including expanded selector/page-count/address/loader proof.
+Then DOS1f trusted immutable lease, changed-frame GFX2 and
+centralized descriptive error diagnostics with measured costs.
+
+Approved ROM capacity direction: eight 8K-word instruction pages
+(176 KiB total physical store; CPU-visible 64 KiB unchanged).
+Preserve legacy four-page behavior, expand physical word addresses
+and loader counters to at least 17 bits and page count to 4 bits.
+Use cold diagnostic/help/library overlays first. Later, rarely
+needed modules may load from SD after validated files/loader and
+execution-ownership checks; no arbitrary raw code loading.
+Suggested SD interoperability architecture: HPS-managed FAT32
+exchange partition with an AtlasFS/AtlasDOS abstraction, not a
+native FAT implementation yet. Durable and validated file exchange,
+power-failure handling and physical SD/boot tests remain open.

@@ -86,3 +86,13 @@ instruction selectors unchanged; external DDR requests prohibited.
 244 -> 254; pending and busy fail-stops identical. Same timer IRQ
 adds 28 clocks in each pair. Explicit cold-path space/speed
 tradeoff, not a physical or hot file/renderer performance claim.
+
+HPS-PERF1 [codec ARM profiles](atlas_hps_codec_arm_pairs_v1.json)
+and [pinned regression budget](atlas_hps_codec_arm_budget_v1.json)
+establish a separate Cortex-A9 cross-compiled QEMU instruction-unit
+domain. Valid packet encode 3456 -> 54 and request decode 2782 -> 38
+guest trace units under identical data; each case has an exact output
+and a maximum trace-unit budget. Native CPU/board cycles and the
+synchronous logical Hack+ CPU clocks are separate. No extra MMIO
+operation, no claimed Ethernet end-to-end speedup. Any changed
+toolchain or measurement must be explicitly rebaselined.

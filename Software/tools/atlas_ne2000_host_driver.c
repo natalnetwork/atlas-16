@@ -4,18 +4,25 @@
 
 /* Bit numbers are little-endian across explicit uint32_t words.
  * No compiler bitfields, host byte-order or shift-by-width dependence. */
-static void put_bits(uint32_t *words,unsigned offset,unsigned width,uint64_t value){
-    for(unsigned i=0;i<width;i++){
-        unsigned bit=offset+i;
-        if((value>>i)&UINT64_C(1))words[bit/32]|=UINT32_C(1)<<(bit%32);
-    }
+/* All callers supply fields of 1..64 bits entirely within a typed
+ * ordinary RAM word array. A field spans at most three words. Read
+ * or write a following word only if the field actually crosses into
+ * it. Mask off bits beyond the declared width. All 64-bit shifts
+ * are strictly below 64 (the third word is conditional). No widened
+ * unaligned loads, MMIO, compiler bitfields or host byte order. */
+static inline void put_bits(uint32_t *words,unsigned offset,unsigned width,uint64_t value){
+    unsigned word=offset/32, shift=offset%32, first=32-shift;
+    if(width<64)value&=(UINT64_C(1)<<width)-1;
+    words[word]|=(uint32_t)(value<<shift);
+    if(width>first)words[word+1]|=(uint32_t)(value>>first);
+    if(width>first+32)words[word+2]|=(uint32_t)(value>>(first+32));
 }
-static uint64_t get_bits(const uint32_t *words,unsigned offset,unsigned width){
-    uint64_t value=0;
-    for(unsigned i=0;i<width;i++){
-        unsigned bit=offset+i;
-        if((words[bit/32]>>(bit%32))&UINT32_C(1))value|=UINT64_C(1)<<i;
-    }
+static inline uint64_t get_bits(const uint32_t *words,unsigned offset,unsigned width){
+    unsigned word=offset/32, shift=offset%32, first=32-shift;
+    uint64_t value=words[word]>>shift;
+    if(width>first)value|=(uint64_t)words[word+1]<<first;
+    if(width>first+32)value|=(uint64_t)words[word+2]<<(first+32);
+    if(width<64)value&=(UINT64_C(1)<<width)-1;
     return value;
 }
 static bool all_zero(const uint32_t *words,unsigned n){

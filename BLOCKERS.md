@@ -1274,3 +1274,8 @@ DOS1f0 common ROM capacity improved to 340 free; still no actual
 immutable media lease, snapshot survival proof across validated
 executable LOOKUP, global pending drain/cancel or public SYS/write
 authorization. No FPGA fit/board timing release.
+
+HPS-PERF1 reduces CPU-only codec work and creates deterministic
+actual ARM/QEMU tests; Cortex-A9 physical cycle/cache/throughput and
+FPGA-HPS bus-latency measurement remain open, together with the
+protected physical HPS provider and real ETH0 integration.

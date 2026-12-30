@@ -1,0 +1,520 @@
+{
+  "schema": "atlas-ne2000-arm-codec-profile-v1",
+  "measurement": "Cortex-A9 ARMv7 EABI hard-float static binary; QEMU -one-insn-per-tb -d exec,nochain; marker-delimited traced guest instruction-unit entries, not physical cycles or measured bus timing",
+  "compiler": "arm-linux-gnueabihf-gcc-14 (Debian 14.2.0-19) 14.2.0",
+  "qemu": "qemu-arm version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+  "flags": [
+    "-std=c11",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-common",
+    "-static",
+    "-mcpu=cortex-a9",
+    "-mfpu=neon",
+    "-mfloat-abi=hard"
+  ],
+  "baseline_source_sha256": "61506bed14ceacfc84579952072b9692d82e20f5c598875c9bdec0bdbb4d7de4",
+  "candidate_source_sha256": "a624932c777f2a58734ec0d012ee4b0667e649a2527a4b2c72c150135b9a0cc4",
+  "baseline_symbols": {
+    "atlas_ne_admin_key_decode": {
+      "symbol_bytes": 292,
+      "disassembly_rows": 97
+    },
+    "atlas_ne_admin_reply_decode": {
+      "symbol_bytes": 604,
+      "disassembly_rows": 204
+    },
+    "atlas_ne_packet_decode": {
+      "symbol_bytes": 352,
+      "disassembly_rows": 118
+    },
+    "atlas_ne_packet_encode": {
+      "symbol_bytes": 438,
+      "disassembly_rows": 147
+    },
+    "atlas_ne_packet_response_decode": {
+      "symbol_bytes": 390,
+      "disassembly_rows": 134
+    },
+    "put_bits": {
+      "symbol_bytes": 90,
+      "disassembly_rows": 26
+    }
+  },
+  "candidate_symbols": {
+    "atlas_ne_admin_key_decode": {
+      "symbol_bytes": 98,
+      "disassembly_rows": 37
+    },
+    "atlas_ne_admin_reply_decode": {
+      "symbol_bytes": 178,
+      "disassembly_rows": 62
+    },
+    "atlas_ne_packet_decode": {
+      "symbol_bytes": 82,
+      "disassembly_rows": 36
+    },
+    "atlas_ne_packet_encode": {
+      "symbol_bytes": 120,
+      "disassembly_rows": 51
+    },
+    "atlas_ne_packet_response_decode": {
+      "symbol_bytes": 108,
+      "disassembly_rows": 43
+    }
+  },
+  "rows": [
+    {
+      "baseline": {
+        "operation": "encode",
+        "input": 0,
+        "status": 0,
+        "result": "00000000",
+        "traced_guest_instruction_units": 3456,
+        "public_symbol_units": 3451
+      },
+      "candidate": {
+        "operation": "encode",
+        "input": 0,
+        "status": 0,
+        "result": "00000000",
+        "traced_guest_instruction_units": 54,
+        "public_symbol_units": 49
+      }
+    },
+    {
+      "baseline": {
+        "operation": "request_decode",
+        "input": 0,
+        "status": 0,
+        "result": "0000000000000000",
+        "traced_guest_instruction_units": 2782,
+        "public_symbol_units": 2777
+      },
+      "candidate": {
+        "operation": "request_decode",
+        "input": 0,
+        "status": 0,
+        "result": "0000000000000000",
+        "traced_guest_instruction_units": 38,
+        "public_symbol_units": 33
+      }
+    },
+    {
+      "baseline": {
+        "operation": "response_decode",
+        "input": 0,
+        "status": 0,
+        "result": "0000000000000000",
+        "traced_guest_instruction_units": 2936,
+        "public_symbol_units": 2931
+      },
+      "candidate": {
+        "operation": "response_decode",
+        "input": 0,
+        "status": 0,
+        "result": "0000000000000000",
+        "traced_guest_instruction_units": 46,
+        "public_symbol_units": 41
+      }
+    },
+    {
+      "baseline": {
+        "operation": "key_decode",
+        "input": 0,
+        "status": 0,
+        "result": "0000000000000000",
+        "traced_guest_instruction_units": 3500,
+        "public_symbol_units": 3495
+      },
+      "candidate": {
+        "operation": "key_decode",
+        "input": 0,
+        "status": 0,
+        "result": "0000000000000000",
+        "traced_guest_instruction_units": 39,
+        "public_symbol_units": 34
+      }
+    },
+    {
+      "baseline": {
+        "operation": "reply_decode",
+        "input": 0,
+        "status": 0,
+        "result": "0000000000000000",
+        "traced_guest_instruction_units": 6997,
+        "public_symbol_units": 6992
+      },
+      "candidate": {
+        "operation": "reply_decode",
+        "input": 0,
+        "status": 0,
+        "result": "0000000000000000",
+        "traced_guest_instruction_units": 62,
+        "public_symbol_units": 57
+      }
+    },
+    {
+      "baseline": {
+        "operation": "encode",
+        "input": 1,
+        "status": 0,
+        "result": "007fffff",
+        "traced_guest_instruction_units": 3456,
+        "public_symbol_units": 3451
+      },
+      "candidate": {
+        "operation": "encode",
+        "input": 1,
+        "status": 0,
+        "result": "007fffff",
+        "traced_guest_instruction_units": 54,
+        "public_symbol_units": 49
+      }
+    },
+    {
+      "baseline": {
+        "operation": "request_decode",
+        "input": 1,
+        "status": 0,
+        "result": "ffffffffffffffff",
+        "traced_guest_instruction_units": 2782,
+        "public_symbol_units": 2777
+      },
+      "candidate": {
+        "operation": "request_decode",
+        "input": 1,
+        "status": 0,
+        "result": "ffffffffffffffff",
+        "traced_guest_instruction_units": 38,
+        "public_symbol_units": 33
+      }
+    },
+    {
+      "baseline": {
+        "operation": "response_decode",
+        "input": 1,
+        "status": 0,
+        "result": "ffffffffffffffff",
+        "traced_guest_instruction_units": 2936,
+        "public_symbol_units": 2931
+      },
+      "candidate": {
+        "operation": "response_decode",
+        "input": 1,
+        "status": 0,
+        "result": "ffffffffffffffff",
+        "traced_guest_instruction_units": 46,
+        "public_symbol_units": 41
+      }
+    },
+    {
+      "baseline": {
+        "operation": "key_decode",
+        "input": 1,
+        "status": 0,
+        "result": "e00fffffffffffff",
+        "traced_guest_instruction_units": 3500,
+        "public_symbol_units": 3495
+      },
+      "candidate": {
+        "operation": "key_decode",
+        "input": 1,
+        "status": 0,
+        "result": "e00fffffffffffff",
+        "traced_guest_instruction_units": 39,
+        "public_symbol_units": 34
+      }
+    },
+    {
+      "baseline": {
+        "operation": "reply_decode",
+        "input": 1,
+        "status": 0,
+        "result": "ffffffffffffffff",
+        "traced_guest_instruction_units": 6999,
+        "public_symbol_units": 6994
+      },
+      "candidate": {
+        "operation": "reply_decode",
+        "input": 1,
+        "status": 0,
+        "result": "ffffffffffffffff",
+        "traced_guest_instruction_units": 62,
+        "public_symbol_units": 57
+      }
+    },
+    {
+      "baseline": {
+        "operation": "encode",
+        "input": 2,
+        "status": 0,
+        "result": "002cb26f",
+        "traced_guest_instruction_units": 3456,
+        "public_symbol_units": 3451
+      },
+      "candidate": {
+        "operation": "encode",
+        "input": 2,
+        "status": 0,
+        "result": "002cb26f",
+        "traced_guest_instruction_units": 54,
+        "public_symbol_units": 49
+      }
+    },
+    {
+      "baseline": {
+        "operation": "request_decode",
+        "input": 2,
+        "status": 0,
+        "result": "6f9ce2a2f78ff32a",
+        "traced_guest_instruction_units": 2782,
+        "public_symbol_units": 2777
+      },
+      "candidate": {
+        "operation": "request_decode",
+        "input": 2,
+        "status": 0,
+        "result": "6f9ce2a2f78ff32a",
+        "traced_guest_instruction_units": 38,
+        "public_symbol_units": 33
+      }
+    },
+    {
+      "baseline": {
+        "operation": "response_decode",
+        "input": 2,
+        "status": 0,
+        "result": "47be0200632f5d9b",
+        "traced_guest_instruction_units": 2936,
+        "public_symbol_units": 2931
+      },
+      "candidate": {
+        "operation": "response_decode",
+        "input": 2,
+        "status": 0,
+        "result": "47be0200632f5d9b",
+        "traced_guest_instruction_units": 46,
+        "public_symbol_units": 41
+      }
+    },
+    {
+      "baseline": {
+        "operation": "key_decode",
+        "input": 2,
+        "status": 0,
+        "result": "a004df39c545ef1f",
+        "traced_guest_instruction_units": 3500,
+        "public_symbol_units": 3495
+      },
+      "candidate": {
+        "operation": "key_decode",
+        "input": 2,
+        "status": 0,
+        "result": "a004df39c545ef1f",
+        "traced_guest_instruction_units": 39,
+        "public_symbol_units": 34
+      }
+    },
+    {
+      "baseline": {
+        "operation": "reply_decode",
+        "input": 2,
+        "status": 0,
+        "result": "35337c149e0c93a2",
+        "traced_guest_instruction_units": 6997,
+        "public_symbol_units": 6992
+      },
+      "candidate": {
+        "operation": "reply_decode",
+        "input": 2,
+        "status": 0,
+        "result": "35337c149e0c93a2",
+        "traced_guest_instruction_units": 62,
+        "public_symbol_units": 57
+      }
+    },
+    {
+      "baseline": {
+        "operation": "encode",
+        "input": 3,
+        "status": 0,
+        "result": "002aaaaa",
+        "traced_guest_instruction_units": 3456,
+        "public_symbol_units": 3451
+      },
+      "candidate": {
+        "operation": "encode",
+        "input": 3,
+        "status": 0,
+        "result": "002aaaaa",
+        "traced_guest_instruction_units": 54,
+        "public_symbol_units": 49
+      }
+    },
+    {
+      "baseline": {
+        "operation": "request_decode",
+        "input": 3,
+        "status": 0,
+        "result": "aaaaaaaaaaaaaaaa",
+        "traced_guest_instruction_units": 2782,
+        "public_symbol_units": 2777
+      },
+      "candidate": {
+        "operation": "request_decode",
+        "input": 3,
+        "status": 0,
+        "result": "aaaaaaaaaaaaaaaa",
+        "traced_guest_instruction_units": 38,
+        "public_symbol_units": 33
+      }
+    },
+    {
+      "baseline": {
+        "operation": "response_decode",
+        "input": 3,
+        "status": 0,
+        "result": "5555555555555555",
+        "traced_guest_instruction_units": 2936,
+        "public_symbol_units": 2931
+      },
+      "candidate": {
+        "operation": "response_decode",
+        "input": 3,
+        "status": 0,
+        "result": "5555555555555555",
+        "traced_guest_instruction_units": 46,
+        "public_symbol_units": 41
+      }
+    },
+    {
+      "baseline": {
+        "operation": "key_decode",
+        "input": 3,
+        "status": 0,
+        "result": "4005555555555555",
+        "traced_guest_instruction_units": 3500,
+        "public_symbol_units": 3495
+      },
+      "candidate": {
+        "operation": "key_decode",
+        "input": 3,
+        "status": 0,
+        "result": "4005555555555555",
+        "traced_guest_instruction_units": 39,
+        "public_symbol_units": 34
+      }
+    },
+    {
+      "baseline": {
+        "operation": "reply_decode",
+        "input": 3,
+        "status": 0,
+        "result": "5555555555555555",
+        "traced_guest_instruction_units": 6997,
+        "public_symbol_units": 6992
+      },
+      "candidate": {
+        "operation": "reply_decode",
+        "input": 3,
+        "status": 0,
+        "result": "5555555555555555",
+        "traced_guest_instruction_units": 62,
+        "public_symbol_units": 57
+      }
+    },
+    {
+      "baseline": {
+        "operation": "invalid_encode",
+        "input": 0,
+        "status": 3,
+        "result": "0",
+        "traced_guest_instruction_units": 18,
+        "public_symbol_units": 13
+      },
+      "candidate": {
+        "operation": "invalid_encode",
+        "input": 0,
+        "status": 3,
+        "result": "0",
+        "traced_guest_instruction_units": 18,
+        "public_symbol_units": 13
+      }
+    },
+    {
+      "baseline": {
+        "operation": "invalid_request",
+        "input": 0,
+        "status": 3,
+        "result": "0",
+        "traced_guest_instruction_units": 18,
+        "public_symbol_units": 13
+      },
+      "candidate": {
+        "operation": "invalid_request",
+        "input": 0,
+        "status": 3,
+        "result": "0",
+        "traced_guest_instruction_units": 15,
+        "public_symbol_units": 10
+      }
+    },
+    {
+      "baseline": {
+        "operation": "invalid_response",
+        "input": 0,
+        "status": 3,
+        "result": "0",
+        "traced_guest_instruction_units": 18,
+        "public_symbol_units": 13
+      },
+      "candidate": {
+        "operation": "invalid_response",
+        "input": 0,
+        "status": 3,
+        "result": "0",
+        "traced_guest_instruction_units": 18,
+        "public_symbol_units": 13
+      }
+    },
+    {
+      "baseline": {
+        "operation": "invalid_key",
+        "input": 0,
+        "status": 3,
+        "result": "0",
+        "traced_guest_instruction_units": 18,
+        "public_symbol_units": 13
+      },
+      "candidate": {
+        "operation": "invalid_key",
+        "input": 0,
+        "status": 3,
+        "result": "0",
+        "traced_guest_instruction_units": 17,
+        "public_symbol_units": 12
+      }
+    },
+    {
+      "baseline": {
+        "operation": "invalid_reply",
+        "input": 0,
+        "status": 3,
+        "result": "0",
+        "traced_guest_instruction_units": 25,
+        "public_symbol_units": 20
+      },
+      "candidate": {
+        "operation": "invalid_reply",
+        "input": 0,
+        "status": 3,
+        "result": "0",
+        "traced_guest_instruction_units": 23,
+        "public_symbol_units": 18
+      }
+    }
+  ]
+}

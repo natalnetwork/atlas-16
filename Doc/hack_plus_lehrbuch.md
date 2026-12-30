@@ -14442,3 +14442,81 @@ sind keine physische FPGA-Taktmessung. Der
 [technische Entwurf](../Spec/atlas_dos_cleanup_v1.md) erläutert
 die Schutzbedingungen. Die reale Medienfreigabe und sichere
 Beendigung ausstehender Geräteanfragen bleiben gesonderte Aufgaben.
+
+# Entwicklungsnachtrag: ARM-Code aus portablem C messen
+
+Der ARM-Prozessor im HPS vermittelt Daten zwischen Atlas16 und der
+Außenwelt. Beim NE2000-Entwurf müssen Anfrage- und Antwortfelder
+mit ihren genauen Bitbreiten in 32-Bit-Wörter verpackt werden.
+Ein 64-Bit-Token kann dabei über drei Wörter verteilt sein.
+
+Der bisherige C-Code untersuchte jedes Bit einzeln. Das war
+übersichtlich und eignet sich als unabhängige Testreferenz,
+verursachte aber viele Wiederholungen. Die neue Fassung berechnet
+direkt die betroffenen Wortstücke. Nur wenn die Feldbreite eine
+Wortgrenze überschreitet, wird das folgende Wort berührt. Die
+Maske begrenzt das Ergebnis auf die tatsächliche Bitbreite.
+So entstehen keine unkontrollierten Zugriffe auf Nachbarwörter.
+
+```mermaid
+flowchart TB
+ A["64-Bit-Feld ab Bit 52"] --> B["Wort 1: oberste 12 Bits"]
+ A --> C["Wort 2: volle 32 Bits"]
+ A --> D["Wort 3: unterste 20 Bits"]
+ B --> E["Schieben und ODER"]
+ C --> E
+ D --> E
+ E --> F["Identischer 64-Bit-Wert"]
+```
+
+Ein wesentlicher Vorteil dieser Formulierung ist, dass der Compiler
+die konstanten Schiebeweiten bereits bei der Übersetzung kennt.
+Im tatsächlichen Cortex-A9-Code erscheinen unter anderem ORR
+(logisches ODER mit verschobenem Operanden) und UBFX (Extraktion
+eines Bitfelds). Handschriftlicher Assembler wäre für diese
+Routine deshalb kein sinnvoller erster Schritt. Wir prüfen erst,
+welche Maschinenbefehle der C-Compiler erzeugt.
+
+Beispiel aus dem erzeugten ARM-Thumb-2-Code für die Dekodierung
+der Anfragen: `UBFX r3, r3, #16, #4` liest vier Bits aus dem
+zweiten Wort, beginnend bei Bit 16. Diese vier Bits entsprechen
+den Anfragebits 48 bis 51, also dem Opcode. Anders als bei der
+ursprünglichen Schleife wird das Feld nicht Bit für Bit kopiert.
+
+# Entwicklungsnachtrag: Gemessener ARM-Instruktionsaufwand
+
+Die folgende Tabelle zählt dynamische Gast-Instruktionseinheiten
+in QEMU mittels Ein-Instruktion-Übersetzungsblöcken, inklusive
+des abgegrenzten Aufrufwegs. Gleiche Eingaben und Ergebnisse,
+kein Zugriff auf reale Geräte.
+
+| Routine | Vorher | Optimiertes C |
+|---|---:|---:|
+| Paket kodieren | 3456 | 54 |
+| Anfrage dekodieren | 2782 | 38 |
+| Paketantwort dekodieren | 2936 | 46 |
+| Administrationsschlüssel dekodieren | 3500 | 39 |
+| Administrationsantwort dekodieren | 6997–6999 | 62 |
+
+Die fünf Funktionssymbole mit den separat erzeugten Bithelfern
+verkleinern sich von 2166 auf 586 Bytes. Die Messdaten unterscheiden
+diesen statischen Codeumfang von den dynamisch ausgeführten Einheiten.
+Sie sind ausdrücklich **keine gemessenen Cortex-A9-Takte**.
+Übertragungsdauer, Cache-Effekte, Buszugriffe und MMIO-Wartezeiten
+können auf der Platine anders dominieren.
+
+Mehr als zwei Millionen unabhängige Vergleiche prüfen Werte und
+Grenzfälle in beiden Fassungen. Fehlerhafte Eingaben behalten die
+bisherigen Statuswerte und verändern das Ausgabefeld nicht. Der
+[Messdatensatz](../Spec/atlas_hps_codec_arm_pairs_v1.json) und die
+[technische Referenz](../Spec/atlas_hps_codec_performance_v1.md)
+enthalten die reproduzierbare Testmethode. Für den späteren
+realen HPS-Vergleich existiert ein separater Speicher-Mikrobenchmark
+ohne Gerätezugriff.
+
+Die [zugehörige Regressionstabelle](../Spec/atlas_hps_codec_arm_budget_v1.json)
+hält für jede geprüfte Eingabe den gemessenen maximalen Instruktionswert
+fest. Das Testprogramm lehnt Mehrarbeit oder eine geänderte
+Messumgebung ab, bis eine neue Vergleichsbasis ausdrücklich geprüft
+wurde. Das ist noch kein Taktlimit für den realen ARM-Prozessor;
+dessen Messreihe wird später separat ergänzt.

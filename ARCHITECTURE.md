@@ -1632,3 +1632,11 @@ Global FAIL's checked post-owner continuation invalidates mount and
 GFX receipt without repeating those zero stores. Existing pending
 HAL fault-path checks precede the shared section. No new RAM,
 selector write, caller PC or public service.
+
+HPS-PERF1: pure ordinary-RAM NE2000 wire codec uses one to three
+conditional uint32_t word slices, unsigned masks and bounded shifts.
+Every field offset/width remains fixed by typed packet definitions;
+no MMIO callback, ordering, authority, reserved-bit validation or
+public ABI changed. The ARM target's compiler emits Thumb-2
+shifted ORR/UBFX. Versioned QEMU trace-unit budgets are distinct
+from logical Hack+ cycle fixtures and physical PMU cycles.
