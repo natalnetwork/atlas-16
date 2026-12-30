@@ -1385,3 +1385,13 @@ far gates back to the original page3 return/error paths. Accept
 34 cold guest retirees for 495 freed bank3 words; ordinary workload
 retirements must remain exact. No native file permission until
 current provider and actual owner lifecycle separately verified.
+
+### DOS1f4b1 — re-establish proof, do not preserve authority
+
+Choose explicit one-use successful LOOKUP recheck over keeping checked
+state across the legacy parser or using a second host-only assertion.
+Observe actual result stores, compare immutable provider data, derive
+count natively, reread protected records and independently compare after
+native CRC. Cold ROM bank4 keeps ordinary overhead bounded. The new
+receipt is deliberately withdrawn during file load; grant conversion
+requires a distinct future validated owner/payload lifecycle.

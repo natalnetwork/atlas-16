@@ -1782,3 +1782,14 @@ bank3 success/error paths; no arbitrary far return or owner grant.
 Bank5–7 have reserved FAIL entries and no far gates. The isolated
 functional adapter refuses their selectors; actual physical
 privilege and full board integration are not implied.
+
+### DOS1f4b1: one-use checked lookup return
+
+The isolated IR2 candidate redirects the two legacy lookup completion
+tails to a common cold boundary. Private host suspension cannot be
+used as a new MOUNT or read authority. Real legacy parser metadata and
+success result stores are independently observed before marker5. Native
+event10 reads protected bank218 and checks CRC in bank4; common far
+return is verified through bank3. State4/marker4 remain nonauthorizing,
+with a distinct host receipt withdrawn as the normal loader progresses.
+See [recheck specification](Spec/atlas_dos_native_lookup_recheck_v1.md).

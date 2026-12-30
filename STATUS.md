@@ -3486,3 +3486,18 @@ unchanged. Actual eight-page CPU/store RTL 6,117,612 checks,
 468,942 bank4 retires and six bank4 IRQs; missing-page fail-stop,
 two mutants rejected, offline Chromium verified. Checked state is
 still nonauthorizing. Prior IR1 exact; no new SDK or physical claim.
+
+## 2026-12-30 — DOS1f4b1
+
+Explicit IR2 legacy LOOKUP recheck after revocation, with distinct
+one-use checked MOUNT arm, private suspension, actual five result
+stores/status9 and independently verified directory/lookup. Native
+event10 rereads 16 words/record from protected bank218, status-last
+marker4/state4 only. 345 records/5,520 extra effective reads, exact
+paired outputs and storage; actual RUNGUI owner issued only after
+withdrawal. Ordinary cold lookup +6 guest instructions; Writer +81,
+BASIC +2 in full functional workloads. 8,168,301 synchronous RTL
+checks, ten recheck cases, 29 IRQs; real Chromium and two mutants.
+No native reader grant, production SDK, persistent writes or hardware
+release. Next: carry a separate bounded proof through verified app load
+and actual owner issuance, then explicit publication/private query/file.

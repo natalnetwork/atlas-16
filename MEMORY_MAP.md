@@ -1114,3 +1114,14 @@ physical banks (90,112 words/176 KiB), unchanged 32-KiW guest address
 view. Cold DOS preflight and its private CRC now reside in bank4;
 state/marker RAM3254/3521 and protected data bank218 unchanged.
 Bank5–7 reserved; no new RAM, MMIO or physical placement allocation.
+
+### Isolated DOS1f4b1 IR2 test profile
+
+No additional RAM allocation. RAM3250–3253 are the provider's live
+lease words; RAM3254 marker5 explicitly requests a one-use post-LOOKUP
+recheck; saved generation at RAM3255–3258 remains read-only in this
+transition. RAM3521 state0/3522 count0 after native lookup revocation;
+count is derived from RAM245/47, then marker4/state4 on complete
+checked return. RAM3525 event10 is private; state2/marker1 are never
+published. Bank218 protected data read only, bank4 cold code. Existing
+default IR1 and previous IR2 candidate allocations unchanged.

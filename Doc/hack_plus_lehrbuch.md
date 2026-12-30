@@ -15431,3 +15431,44 @@ Routine darf aus einem aktuellen Nachweis und einem gültigen
 Besitzer eine Leseberechtigung machen. Die Rechnung ausgewählter
 ROM-Wörter ersetzt zudem nicht den tatsächlichen FPGA-Fitter.
 [Quellen, Abnahme und Zyklusbudget](../Spec/atlas_dos_native_check8_v1.md).
+
+# Entwicklungsnachtrag: Verzeichnisnachweis und Programmladen
+
+Ein geladenes Verzeichnis ist nicht gleichbedeutend mit einer
+Leseberechtigung. Beim alten LOOKUP wird der bisherige Nachweis
+ungültig. Auch der Programmstarter benutzt LOOKUP: Er sucht zunächst
+den Dateinamen, liest dann das Programm und vergibt erst später einen
+Besitzer für die Anwendung.
+
+```mermaid
+flowchart TD
+ A["MOUNT: geprüft"] --> B["LOOKUP: Nachweis widerrufen"]
+ B --> C["Bank 4: erneut lesen und CRC prüfen"]
+ C --> D["Geprüft, noch keine Berechtigung"]
+```
+
+Ein ausdrücklich beauftragter Prüflauf beobachtet jetzt die fünf
+wirklichen Ergebnis-Schreibbefehle und den abschließenden Status 9.
+Der Host stellt danach nur die vier aktuellen Generationswörter und
+Marker 5 wieder bereit. Die CPU entnimmt die Anzahl der Verzeichniseinträge
+selbst dem geprüften Kopf, liest alle 16 Wörter jedes Eintrags aus der
+schreibgeschützten Datenbank und kontrolliert die CRC. Marker 4 und
+Zustand 4 werden erst am Ende gesetzt. Eine zweite, unabhängige
+Prüfung der gespeicherten Werte erkennt auch eine später manipulierte
+CRC. Bei einem fehlenden Dateinamen gibt es keinen neuen Nachweis.
+
+| Einträge | Zusätzliche Gastinstruktionen |
+|---:|---:|
+| 5 | 68.688 |
+| 84 | 1.145.851 |
+| 256 | 3.500.610 |
+
+Das sind bewusst kalte Prüfungen, nicht der Preis eines einzelnen
+Dateizugriffs. Ein gewöhnliches LOOKUP benötigt nur sechs zusätzliche
+Instruktionen. Der reale Writer-Test verbraucht 81 von rund 42,8
+Millionen Instruktionen zusätzlich; BASIC zwei von rund 25,9 Millionen.
+Der achtseitige ROM-Entwurf beansprucht 24.402 gemeinsame Wörter.
+Der Test hat auch einen tatsächlichen ATX3-Programmstart beobachtet:
+Der alte Nachweis bleibt widerrufen, wenn die Anwendung ihren Besitzer
+bekommt. Die produktive Dateifreigabe und Hardwareabnahme stehen aus.
+[Register, Versuch und exakte Messung](../Spec/atlas_dos_native_lookup_recheck_v1.md).

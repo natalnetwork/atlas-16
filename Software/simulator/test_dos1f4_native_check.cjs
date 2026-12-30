@@ -14,7 +14,7 @@ function machine(htmlPath,v,checked=false){
  const labels=JSON.parse(fs.readFileSync(path.join(path.dirname(htmlPath),"labels.json")));
  let reads=0,writes=0,checks=0,prev=false,sectors=0,stageReads=0,publishReads=0,nativeCheckedWrites=0,hook=null;const bankEvents=[];
  const rd=c.read.bind(c),wr=c.write.bind(c);
- c.read=(a,count=true)=>{if((a&32767)>=0x7000&&c.bank===218){assert(c.protect);reads++;if(c.mem[3525]===9)publishReads++;else stageReads++;}return rd(a,count);};
+ c.read=(a,count=true)=>{if((a&32767)>=0x7000&&c.bank===218){assert(c.protect);reads++;if(c.mem[3525]===9)publishReads++;else if(c.mem[3525]!==10)stageReads++;}return rd(a,count);};
  c.write=(a,n)=>{if((a&32767)===25760&&(n>=4||c.instructionPage>=4))bankEvents.push([c.instructionPage,n,c.mem[3525],c.pc]);if((a&32767)===3521&&n===4){assert.equal(c.mem[3254],4);assert.equal(c.mem[3341],0);nativeCheckedWrites++;}if((a&32767)>=0x7000&&c.bank===218&&!c.protect){assert.equal(c.mem[3521],1);writes++;}return wr(a,n);};
  function until(p,max=35000000){
   for(let i=0;i<max;i++){
@@ -39,7 +39,7 @@ function machine(htmlPath,v,checked=false){
  }
  function proof(){const r=c.currentVerifiedNativeCheck();assert(r,"native check receipt missing");assert(c.isVerifiedNativeCheckCurrent(r));assert(!c.isVerifiedNativeCheckCurrent({...r}));assert.equal(r.entryCount,v.expect.records.length);assert.equal(r.recordWords,16*r.entryCount);assert.equal(c.mem[3521],4);assert.equal(c.mem[3254],4);assert.deepEqual(Array.from(c.page(218)?.slice(0,r.recordWords)||[]),oracle[v.file][r.generation-1]);return r;}
  function finish(){assert.deepEqual(c.disk,disk);assert.equal(c.unmodeledReads,0);assert.equal(c.unmodeledWrites,0);return {cycles:c.cycles,reads,writes,stageReads,publishReads,nativeCheckedWrites,sectors,checks,text:sha(Buffer.from(c.textFront.buffer,c.textFront.byteOffset,c.textFront.byteLength))};}
- until(()=>c.textValid&&idle());return {c,ctx,labels,bankEvents,until,arm,cmd,proof,finish,setHook:f=>hook=f};
+ until(()=>c.textValid&&idle());return {c,ctx,labels,bankEvents,until,arm,cmd,send,press,idle,proof,finish,setHook:f=>hook=f};
 }
 async function run(){
  const pairs=[];

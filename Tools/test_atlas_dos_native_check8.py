@@ -44,6 +44,20 @@ def main(font):
         assert b[start:start+4]==(l['FAIL'][1],60039,l['FAIL'][1],60039)
         assert not any(b[start+4:start+8192])
         assert l[f'IR2_RESERVED_{page}']==[page,24576]
+    for profile,flag in ((4,True),(8,1),(8,'true'),(8,None)):
+        try:build(src,profile=profile,lookup_recheck=flag)
+        except ValueError:pass
+        else:raise AssertionError(('accepted wrong recheck opt-in',profile,flag))
+    new,nm,nl,nr,ng=build(src,profile=8,lookup_recheck=True)
+    assert sha(new)=='cd65a4241d569de5370ab63202688c6f5eb03574a6369a35e5308b429c190d66'
+    verify_image(new,nm,sha(new),profile=8)
+    c=struct.unpack('<90112H',new)
+    assert nl['RECHECK_READ'][0]==nl['RECHECK_COMMIT'][0]==4
+    assert nl['DOS1D_LOOKUP_BOUNDARY'][0] is None
+    assert nr['common_linked_words']==24402 and nr['page3_words']==7536 and nr['page4_words']==1086
+    assert all(c[x]==9998 and c[x+2]<=4 for x in ng)
+    assert [x for x in ng if c[x+2]==4]==[nl['OVERLAY_GATE_DOS1D_PUBLISH_CHECK'][1],nl['OVERLAY_GATE_DOS1D_RECHECK_CHECK'][1]]
+    assert new[2*(24576+5*8192):]==raw[2*(24576+5*8192):]
     print('PASS explicit eight-page native cold check image; default IR1 pin unchanged',sha(raw),r)
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('font',type=Path);a=p.parse_args();main(a.font)

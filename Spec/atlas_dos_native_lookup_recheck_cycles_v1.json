@@ -1,0 +1,172 @@
+{
+  "schema": "atlas-dos-native-lookup-recheck-v1",
+  "measurement": "actual functional guest retirements, not physical clocks",
+  "pairs": [
+    {
+      "file": "boundaries.img",
+      "command": "TYPE B.TXT",
+      "baseline": {
+        "cycles": 1362223,
+        "reads": 160,
+        "writes": 80,
+        "stageReads": 80,
+        "publishReads": 80,
+        "nativeCheckedWrites": 1,
+        "sectors": 4,
+        "checks": 1024,
+        "text": "7417d5f3a77155eb62f30f5b702552fc1912a3002ce1fbc0d104c931f23fb2dd"
+      },
+      "recheck": {
+        "cycles": 1430911,
+        "reads": 240,
+        "writes": 80,
+        "stageReads": 80,
+        "publishReads": 80,
+        "nativeCheckedWrites": 2,
+        "sectors": 4,
+        "checks": 1024,
+        "text": "7417d5f3a77155eb62f30f5b702552fc1912a3002ce1fbc0d104c931f23fb2dd"
+      },
+      "extra": 68688,
+      "protectedRecheckReads": 80
+    },
+    {
+      "file": "SDK32.img",
+      "command": "RUNGUI COUNTER.ATX",
+      "baseline": {
+        "cycles": 8396340,
+        "reads": 2688,
+        "writes": 1344,
+        "stageReads": 1344,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 1,
+        "sectors": 38,
+        "checks": 9728,
+        "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+      },
+      "recheck": {
+        "cycles": 9542191,
+        "reads": 4032,
+        "writes": 1344,
+        "stageReads": 1344,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 38,
+        "checks": 9728,
+        "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+      },
+      "extra": 1145851,
+      "protectedRecheckReads": 1344,
+      "actualOwner": true
+    },
+    {
+      "file": "full.img",
+      "command": "TYPE F000.BIN",
+      "baseline": {
+        "cycles": 11326331,
+        "reads": 8192,
+        "writes": 4096,
+        "stageReads": 4096,
+        "publishReads": 4096,
+        "nativeCheckedWrites": 1,
+        "sectors": 33,
+        "checks": 8448,
+        "text": "99e0509678f79b40ce122a95039945430560e1d4e3ed459685d8c027ca486f5b"
+      },
+      "recheck": {
+        "cycles": 14826941,
+        "reads": 12288,
+        "writes": 4096,
+        "stageReads": 4096,
+        "publishReads": 4096,
+        "nativeCheckedWrites": 2,
+        "sectors": 33,
+        "checks": 8448,
+        "text": "99e0509678f79b40ce122a95039945430560e1d4e3ed459685d8c027ca486f5b"
+      },
+      "extra": 3500610,
+      "protectedRecheckReads": 4096,
+      "actualOwner": false
+    }
+  ],
+  "ordinary": [
+    {
+      "file": "empty.img",
+      "command": "TYPE MISSING.TXT",
+      "stageOnly": false,
+      "lookupDelta": 6
+    },
+    {
+      "file": "empty.img",
+      "command": "TYPE MISSING.TXT",
+      "stageOnly": true,
+      "lookupDelta": 6
+    },
+    {
+      "file": "boundaries.img",
+      "command": "TYPE B.TXT",
+      "stageOnly": false,
+      "lookupDelta": 6
+    },
+    {
+      "file": "boundaries.img",
+      "command": "TYPE B.TXT",
+      "stageOnly": true,
+      "lookupDelta": 6
+    },
+    {
+      "file": "SDK32.img",
+      "command": "RUNGUI COUNTER.ATX",
+      "stageOnly": false,
+      "lookupDelta": -1
+    },
+    {
+      "file": "SDK32.img",
+      "command": "RUNGUI COUNTER.ATX",
+      "stageOnly": true,
+      "lookupDelta": -1
+    }
+  ],
+  "faults": [
+    "unarmed",
+    "missing",
+    "before",
+    "during",
+    "forced",
+    "reset",
+    "fake-marker",
+    "postcommit",
+    "other-command",
+    "result-tamper",
+    "stale-gen",
+    "forged-result"
+  ],
+  "rtl": {
+    "recheckCases": 10,
+    "protectedRecheckReads": 64,
+    "retires": 4058012,
+    "checks": 8168301,
+    "writes": 2736,
+    "reads": 3817,
+    "irqEntries": 29,
+    "page4Irqs": 17,
+    "page4Retires": 941944,
+    "coldSelectorRequests": 67
+  },
+  "secondary_native_regressions": [
+    {
+      "script": "test_native_writer.cjs",
+      "args": [],
+      "baseline": 42810966,
+      "recheck": 42811047
+    },
+    {
+      "script": "test_sdk10_native_language.cjs",
+      "args": [
+        "32768"
+      ],
+      "baseline": 25934745,
+      "recheck": 25934747
+    }
+  ]
+}

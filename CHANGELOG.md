@@ -1508,3 +1508,11 @@ regressions and machine-readable deterministic clock budget.
   34 extra cold guest retires, exact ordinary functional budgets.
   Native eight-page RTL, page4 IRQ, missing-bank fail-stop, old
   four-bank image and candidate unchanged. No native data grant.
+
+### DOS1f4b1 (isolated candidate)
+
+- Explicit IR2 native successful lookup recheck, marker5/event10;
+  original IR1/IR2 images unchanged.
+- Real observed legacy TYPE and RUNGUI paths, no new file authority.
+- Actual synchronous CPU/store/bank tests, offline browser, fault
+  mutants and paired guest-cycle ledger; German system book update.

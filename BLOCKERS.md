@@ -1378,3 +1378,10 @@ current-provider and live-owner grant/revocation across legacy
 LOOKUP, then native QUERY/FILE and public SYS acceptance. Source-only
 ATB2 HPS/Qsys binding, constraints, timing/fit, FAT32/persistent write
 and physical board acceptance still separate.
+
+DOS1f4b1 native checked state after real successful LOOKUP is still
+non-authorizing; the receipt is not retained as authority into app
+loading. Need separate immutable pending proof and exact file load plus
+actual owner issuance and live-mode checks before distinct publication,
+private query/file and public ABI. HPS/FAT32 persistent write, ATB2
+physical Qsys/CDC/fit and board release remain separate.

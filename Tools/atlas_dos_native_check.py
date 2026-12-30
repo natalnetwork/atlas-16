@@ -66,8 +66,23 @@ D;JGT
     s+=f'@{CHECKED}\nD=A\n@{LEASE_MARKER}\nM=D\n@{STATE}\nM=D\n'+jump('DOS1D_RETURN')
     return s
 
-def build(source,*,profile=4):
+def recheck_page():
+    conditions=header_check()+relocate(lease_check()).replace(check_ne(LEASE_MARKER,1,'META_CORRUPT'),check_ne(LEASE_MARKER,5,'META_CORRUPT'))
+    for addr,value in ((STATE,0),(L['MOUNTED'],0),(L['COUNT'],0),(155,5),(44,9),(189,1),(43,0),(27,0),(33,0),(92,1),(F.STATE,0),(ACTIVE,0)):
+        conditions+=check_ne(addr,value,'META_CORRUPT')
+    conditions+='@31\nD=M-1\n@META_CORRUPT\nD;JEQ\n'+branch_equal(245,47,'META_CORRUPT')+'@245\nD=M\n@META_CORRUPT\nD;JLT\n@256\nD=D-A\n@META_CORRUPT\nD;JGT\n'
+    initial=conditions+check_ne(COUNT,0,'META_CORRUPT')+'@245\nD=M\n@3522\nM=D\n'
+    final=conditions+branch_equal(COUNT,245,'META_CORRUPT')
+    body=page_check()
+    if body.count(preconditions())!=2:raise ValueError('recheck precondition anchor drift')
+    body=body.replace(preconditions(),initial,1).replace(preconditions(),final,1)
+    body=body.replace('PUBLISH','RECHECK').replace('@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
+    return replace_once(body,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
+
+def build(source,*,profile=4,lookup_recheck=False):
     require_profile(profile)
+    if type(lookup_recheck) is not bool:raise ValueError("lookup recheck must be explicit boolean")
+    if lookup_recheck and profile!=8:raise ValueError("lookup recheck requires explicit IR2")
     base,_,_,_,_=prior(source)
     if sha(base)!=BASE:raise ValueError('native stage profile drift')
     h,c,p,m=components(source);p=page_patch(p)
@@ -91,6 +106,16 @@ def build(source,*,profile=4):
     wide=replace_once(wide,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
     wide+=relocate(crc_routine()).replace('SNAP_CRC','WIDE_CHECK_CRC')
     p+=label('DOS1D_FROM_WIDE_CHECK')+jump('DOS1D_RETURN')
+    if lookup_recheck:
+        # Only the actual parser's two completion tails are redirected.
+        for status in (9,10):
+            end=f'@{status}\nD=A\n@44\nM=D\n'+jump('CONSOLE_STEP')
+            h=replace_once(h,end,end.replace('@CONSOLE_STEP\n','@DOS1D_LOOKUP_BOUNDARY\n'))
+        c=replace_once(c,event_test(9,'DOS1D_RESUME_PUBLISH')+jump('DOS1D_FATAL'),event_test(9,'DOS1D_RESUME_PUBLISH')+event_test(10,'DOS1D_RESUME_RECHECK')+jump('DOS1D_FATAL'))
+        p=replace_once(p,event_test(9,'DOS1D_PUBLISH_CHECK')+jump('DOS1D_FATAL'),event_test(9,'DOS1D_PUBLISH_CHECK')+event_test(10,'DOS1D_RECHECK_CHECK')+jump('DOS1D_FATAL'))
+        c+=label('DOS1D_LOOKUP_BOUNDARY')+f'@{LEASE_MARKER}\nD=M\n@5\nD=D-A\n@CONSOLE_STEP\nD;JNE\n@{SAVE_D}\nM=D\n@{GATE_BUSY}\nD=M\n@DOS1D_FATAL\nD;JNE\n@10\nD=A\n@{EVENT}\nM=D\n'+jump('DOS1D_ENTER')
+        c+=label('DOS1D_RESUME_RECHECK')+f'@{EVENT}\nM=0\n@{SAVE_PAGE}\nM=0\n@{GATE_BUSY}\nM=0\n@{SAVE_D}\nD=M\nM=0\n'+label('DOS1D_LOOKUP_RETURN')+jump('CONSOLE_STEP')
+        wide+=recheck_page()
     reserved=[label(f'IR2_RESERVED_{i}')+jump('FAIL') for i in (5,6,7)]
     return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,
                      profile=8,extra_pages=[wide,*reserved])

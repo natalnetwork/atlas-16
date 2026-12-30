@@ -1774,3 +1774,13 @@ publication and exercise actual owner-stamped native QUERY/FILE.
 Do not treat checked4/marker4 as permission; retain revocation and
 independent readback. Later explicit ATB2 HPS/Qsys source/constraints
 and board fit/test. Rotate with graphics, ERR2b and M11.
+
+DOS1f4b1 explicit eight-page legacy LOOKUP recheck verified. Old MOUNT
+check revoked before lookup; distinct native marker5 → checked4 only
+on actual verified successful lookup. Next DOS1f4b2: bounded suspended
+proof across verified app load (including actual file result/checksum,
+no arbitrary raw payload), actual `SHELL_APP_START_MODE` owner and
+state14. Add separate marker6 publication after exact proof and live
+owner revalidation; demonstrate private owner-stamped QUERY/FILE,
+revocations and budget before public SDK SYS. Rotate graphics, ERR2b
+and M11 next per priorities; physical ATB2/HPS/Qsys and FPGA fit open.

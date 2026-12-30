@@ -6720,3 +6720,27 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
 - Systembuch 339 Seiten/165 Diagramme; alle 338 vorherigen
   Seitentexte identisch, neue Seite visuell kontrolliert,
   keine Mermaid-Renderfehler.
+
+## DOS1f4b1 — actual native post-LOOKUP preflight (isolated)
+
+- Explicit source-only IR2 90,112-word image, common 24,402 (+51),
+  bank3 7,536 (+6), bank4 1,086 (+489), 51 gates. Prior IR1/IR2 pins exact.
+- Real paired 5/84/256-record images: 5,520 additional protected reads,
+  no changed staged words or sectors, exact visible text. Successful
+  cold cost +68,688/+1,145,851/+3,500,610 functional retires. Actual
+  SDK32 RUNGUI COUNTER.ATX owner issuance after receipt withdrawal.
+- Ordinary unarmed/stage boot/MOUNT exact; TYPE lookup +6, GUI font+
+  launch+close -1 due polling alignment. Writer +81 (42,811,047),
+  BASIC +2 (25,934,747), exact normal output assertions retained.
+- Synchronous CPU/IR2 store/bank adapter: 10 recheck cases, 64 additional
+  protected reads, 4,058,012 retires, 8,168,301 checks, 2,736 writes,
+  3,817 reads overall, 29 IRQs (17 bank4), 67 cold selector requests.
+  Actual private query denied even after checked recheck. Prior IR2 RTL
+  exact 2,946,901 retires/6,117,612 checks. Fixture trusted shell context;
+  real functional host tested separately. Both native CRC-skip and host
+  retained-comparison-skip mutants rejected. Actual offline Chromium
+  positive/missing TYPE and reset, zero page errors/network requests.
+- Detailed fixed ledger: `Spec/atlas_dos_native_lookup_recheck_cycles_v1.json`.
+  No physical timing, release or persistent storage claims.
+- Systembuch 340 Seiten/166 Diagramme; vorherige 339 Seitentexte exakt
+  unverändert, neue Seite gerendert und visuell kontrolliert.
