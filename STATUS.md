@@ -3326,3 +3326,15 @@ checks, 1,843,314 replies, 671,743 verified words. All eight
 extents, high aliases/length/corruption and lease loss. ATO1
 prior/current exact 3,538,931 held/40 run clocks; versioned
 budget pinned. Host/bridge unchanged; no board qualification.
+
+## 2026-12-30 — M10-ROMBANK9d
+Explizites ATO2-Hostprofil mit gepinntem IR2-Image und unverändertem
+ATO1-Default: 22 negative Vorprüfungen, echte isolierte RTL-Kette
+942101 typed requests bis zum CPU-Test aller acht Seiten, vier
+bestätigte Fehler-Revozierungen und eine erkannte unbestätigte.
+180227 Befehle für gehaltene Vollpublikation, RUN zusätzlich ein
+Befehl. In 1000 laufenden Fixtur-Takten 500 Retirements, acht
+Bankwechsel, Marker/D-Masken 255/255, Scratch/Bank 0, kein Trap.
+ATO1 reale Top-Regression unverändert 344084 Requests. Systembuch
+325 Seiten, 151 Diagramme, alte 324 Seitentexte identisch.
+Keine physische Top-/Register-/CDC-/Qsys-Freigabe, SDK bleibt vierseitig.

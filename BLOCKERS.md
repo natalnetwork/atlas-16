@@ -1297,3 +1297,7 @@ current Python host, register bridge and physical top accept
 ATO1/IR1 only. Add explicit ATO2 logical host and adapter,
 then distinct wide register/CDC/Qsys/top integration and
 Quartus fit/real board acceptance. No physical ABI allocation.
+
+M10-ROMBANK9d explicit ATO2 host is verified against isolated CPU RTL.
+ATB2 wide register/CDC, actual full top, Qsys, Cyclone V fit/timing,
+cold-routine allocation and physical hardware acceptance remain open.

@@ -14748,3 +14748,41 @@ als Geschwindigkeitsvergleich anzugeben.
 [Protokoll und Messung](../Spec/atlas_overlay_transport_v2.md).
 Die Anbindung an einen explizit kompatiblen Host sowie die
 FPGA-Abnahme folgen in weiteren Schritten.
+
+# Entwicklungsnachtrag: Vom Image zur laufenden CPU
+
+Die Datei allein startet den Rechner nicht. Ein
+Hostprogramm muss das gewünschte ROM-Profil ausdrücklich
+angeben: 4 für IR1/ATO1 oder 8 für IR2/ATO2. Selbst eine
+kurze IR2-Datei darf nicht versehentlich als IR1 geladen
+werden. Beide Protokolle haben eine eigene Kennung.
+
+```mermaid
+flowchart TB
+ A["Image + unabhängiger SHA-Pin + Profil"] --> B["Host prüft Format, Umfang, Hash"]
+ B --> C["ATO2: Wort schreiben und rücklesen"]
+ C --> D["COMMIT: CPU gehalten"]
+ D --> E["RUN nur ausdrücklich nach erfolgreicher Prüfung"]
+```
+
+Der Host prüft jede Antwort auf Epochennummer,
+Sequenznummer und das erwartete Wort. Die SHA-Prüfung
+der Schaltung wird durch eine unabhängige Berechnung
+auf Hostseite ergänzt. Die größte zulässige physische
+Wortadresse lautet 90111; der abschließende Zähler
+lautet dagegen 90112. Beide benötigen 17 Bits.
+
+Im isolierten RTL-Versuch lädt der Python-Host über
+einen C++-Testadapter das verlinkte IR2-Image tatsächlich
+in den achtseitigen Instruktionsspeicher. Die echte
+synchrone Hack-CPU besucht danach alle acht Seiten und
+schreibt die erwarteten Kennzahlen und D-Registerwerte
+in das Test-RAM. Ein COMMIT ohne RUN lässt sie stillstehen.
+Veraltete oder verlorene Antworten sowie unplausible
+Zähler führen zum Entzug der äußeren Ladeberechtigung.
+Kann deren Entzug nicht bestätigt werden, wird kein
+sicherer Zustand behauptet.
+
+[Hostprotokoll und Versuch](../Spec/atlas_overlay_host_v2.md).
+Das ist noch kein HPS-Treiber und keine Freigabe für
+eine Übertragung auf die Hardware.

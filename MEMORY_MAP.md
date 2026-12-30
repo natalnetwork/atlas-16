@@ -1034,3 +1034,7 @@ M10-ROMBANK9c ATO2 is a typed logical capability only, not a
 register address. Physical requests 0x00000–0x15FFF,
 exact count up to 0x16000. SHA bit length up to 0x160000;
 word and echo still 16 bits. ATB1 and guest MMIO unchanged.
+
+M10-ROMBANK9d: host profile 8 validates 17-bit physical address and
+count without truncating; physical address 0..90111, terminal count
+90112. This changes neither guest addresses nor physical HPS map.

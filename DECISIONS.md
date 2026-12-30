@@ -1285,3 +1285,8 @@ overloading its narrow wire types. All address/count paths
 and SHA length extend together; held/verified/run and lease
 failure ordering preserved. Pin exact logical fixture cycles
 instead of implying measured physical performance.
+
+M10-ROMBANK9d: require explicit profile selection, canonical image
+verification and pinned SHA before reading status. No capability
+negotiation or fallback, no profile inference even for equal-length
+IR1/IR2 images. Do not overload the legacy test/physical adapter.

@@ -6329,3 +6329,26 @@ HPS-PERF1 ARM pure RAM codec
   device resource mapping. Technical book 324 pages / 150 clean
   diagrams; all prior 322 page texts identical and two new pages
   visually checked.
+
+### M10-ROMBANK9d (2026-12-30)
+- RED: explicit-profile test refused absent keyword; GREEN: 22 strict
+  preflight refusals before mutation, including malformed wide status
+  and wrong profile/capability. Existing IR2 image test 216 checks,
+  280 rejected cases, four pinned IR1 image/manifest pairs.
+- Verilator 5.032 isolated ATO2 actual store/transport/SHA/CPU:
+  942101 typed requests, exact held 180227 commands (2N+3), explicit
+  RUN adds one. All 90112 CHECK addresses verified. 1000 running clocks,
+  500 retires, 8 bank switches, masks 255/255, scratch 0, bank 0, no trap.
+- Injected stale epoch at 65536, forged echo at 90111, lost RUN ACK
+  and status count 90113: four verified revocations. Ignored revoke:
+  explicitly unconfirmed, then test-only cleanup.
+- ATO1 actual prior top: 344084 typed requests; expected marker and
+  IRQ signatures, three confirmed revocations and one detected
+  unconfirmed, identical previously measured fixture result.
+- Book: 325 pages, 151 diagrams, existing 324 page texts unchanged,
+  new page visually inspected. Book structure checks pass.
+- No Quartus fit, board timing, HPS writes, actual FPGA programming,
+  eight-page SDK or physical register-map change.
+- Existing ATB1 pinned real native host regression: 1330486 relative
+  reads, 1572941 writes, 98308 acknowledgements; genuine signatures/IRQ,
+  bad identity never acknowledged.

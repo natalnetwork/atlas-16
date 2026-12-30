@@ -1,7 +1,7 @@
 """Transport-independent, pinned instruction image loader for logical simulation.
 
 No physical transport is implemented. An adapter is trusted to present the
-known ATO1 logical protocol, supply atomic status snapshots and synchronously
+explicitly selected ATO1 or ATO2 logical protocol, supply atomic status snapshots and synchronously
 revoke its external lease on failure. SHA-256 integrity is not a signature;
 the caller must independently authenticate the expected image digest.
 """
@@ -10,9 +10,10 @@ import hashlib
 import re
 import struct
 from typing import Protocol
-from atlas_instruction_image import verify_image
+from atlas_instruction_image import verify_image, require_profile, COMMON, PAGE
 
 CAPABILITY=0x41544f31
+CAPABILITY2=0x41544f32
 HALT,BEGIN_LOAD,WRITE_WORD,CHECK_WORD,COMMIT,RUN,ABORT_LOAD=range(1,8)
 EMPTY,WRITING,VERIFYING,HASHED,COMMITTED,RUNNING,FAILED=range(7)
 OK=0
@@ -77,29 +78,32 @@ def _number(value,maximum):
     return type(value) is int and 0<=value<=maximum
 def _digest(value):
     return type(value) is str and re.fullmatch(r"[0-9a-f]{64}",value) is not None
-def _read(transport):
+def _read(transport,profile):
     s=transport.read_status()
-    _require(type(s) is Status and s.capability==CAPABILITY and type(s.capability) is int,
+    _require(type(s) is Status and s.capability==(CAPABILITY if profile==4 else CAPABILITY2) and type(s.capability) is int,
              "unknown logical loader capability")
     _require(_number(s.epoch,MAX32) and _number(s.sequence,MAX32) and _number(s.phase,FAILED)
              and all(type(v) is bool for v in (s.host_hold,s.cpu_blocked,s.image_ready,s.lease_active,s.load_active,s.verify_pending))
-             and _number(s.pages,4) and _number(s.written,57344) and _number(s.verified,s.written)
+             and _number(s.pages,profile) and _number(s.written,COMMON+PAGE*profile) and _number(s.verified,s.written)
              and _digest(s.digest),"invalid typed loader status")
     return s
 
-def load_pinned(transport:Transport,image:bytes,manifest:dict,expected_sha256:str,*,run:bool=False)->Receipt:
+def load_pinned(transport:Transport,image:bytes,manifest:dict,expected_sha256:str,*,run:bool=False,profile:int=4)->Receipt:
     """Verify immutable image before any command, stage, verify and commit.
 
+    Profile 4 is ATO1/IR1; explicit profile 8 is ATO2/IR2.
+    No discovery, automatic upgrade or fallback.
     Default is held after COMMIT. Explicit run=True consumes a matching RUN
     acknowledgement and checks actual post-release state. One process must
     exclusively own the trusted transport lease, not merely a guest lock.
     """
     if not _digest(expected_sha256) or type(run) is not bool:
         raise ValueError("externally pinned lowercase SHA-256 and explicit boolean run required")
-    meta=verify_image(image,manifest,expected_sha256)
+    require_profile(profile)
+    meta=verify_image(image,manifest,expected_sha256,profile=profile)
     count=meta["published_pages"];total=meta["physical_words"]
     words=struct.unpack(f"<{total}H",image)
-    initial=_read(transport) # no device mutation for invalid image/capability
+    initial=_read(transport,profile) # no device mutation for invalid image/capability
     _require(initial.lease_active,"trusted outer logical lease is not active")
     if initial.epoch==MAX32:raise OverlayLoadError("epoch exhausted: fresh supervised board session required")
     epoch,seq=initial.epoch,initial.sequence
@@ -116,7 +120,7 @@ def load_pinned(transport:Transport,image:bytes,manifest:dict,expected_sha256:st
         epoch=new_epoch;seq=0 if op==HALT else seq+1
         return r.word
     def expect(phase,*,ready=False,pages=0,written=None,verified=None,digest=ZERO_DIGEST,held=True):
-        s=_read(transport)
+        s=_read(transport,profile)
         _require((s.epoch,s.sequence,s.phase)==(epoch,seq,phase),"loader state/identity changed")
         _require(s.host_hold==held and s.cpu_blocked==held and s.image_ready==ready
                  and s.pages==pages and s.digest==digest and s.lease_active
@@ -150,7 +154,7 @@ def load_pinned(transport:Transport,image:bytes,manifest:dict,expected_sha256:st
         # unsafe retry; revoke the *outer* lease and inspect actual hold.
         try:
             transport.revoke()
-            s=_read(transport)
+            s=_read(transport,profile)
             _require(not s.lease_active and s.host_hold and s.cpu_blocked and not s.image_ready
                      and not s.load_active and not s.verify_pending and s.phase in (EMPTY,FAILED)
                      and s.digest==ZERO_DIGEST,

@@ -1442,3 +1442,6 @@ actual CPU high-page failure and success, six negative controls.
 M10-ROMBANK9c: logical ATO2 transport, exact wide readback
 SHA and fail-closed publication, ATO1 legacy host/ATB1
 regressions and machine-readable deterministic clock budget.
+
+- M10-ROMBANK9d: explicit ATO2 pinned host and isolated native eight-bank
+  execution; retained ATO1 default. Technical book page 325.

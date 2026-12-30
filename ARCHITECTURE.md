@@ -1667,3 +1667,12 @@ Actual synchronous readback populates SHA blocks, full
 hold and wins over pending RUN acknowledgement. No address
 allocation or change to the default physical top.
 See Spec/atlas_overlay_transport_v2.md.
+
+### M10-ROMBANK9d: host profile boundary
+Python `load_pinned(...,profile=8)` requires IR2 and exact ATO2
+capability; the default remains IR1/ATO1. Both independently hash
+actual word echoes, check exact typed status and hold on COMMIT.
+Explicit RUN is a separate acknowledged operation. Failure requires
+revocation of the external lease and proof of a held, unpublished,
+drained state. The new isolated CPU/store/transport co-sim is not
+a physical interface or a change to the default system top.

@@ -1661,3 +1661,9 @@ verified. Next explicit ATO2 host/client with typed bounds
 and compatible logical adapter, pinned IR2 verification before
 any access; no fallback to ATO1. Then distinct wide register
 and CDC/top physical integration.
+
+M10-ROMBANK9d explicit ATO2 host and isolated actual CPU verified.
+Next ROM expansion step: distinct ATO2 wide register envelope and
+CDC with explicit profile gating; preserve ATB1. Interleave AtlasDOS
+immutable snapshot ownership, graphics dirty regions, error catalogue
+and M11. No physical programming or eight-page SDK yet.
