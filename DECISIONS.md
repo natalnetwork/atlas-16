@@ -1533,3 +1533,13 @@ record/status-last comparison; the CRC is arithmetic, not authority.
 Independent actual host continues to deny even a CRC-valid changed
 record. Measured complete owner path improvements justify further
 integration, not physical release.
+
+- AES1a: prefer typed native alert generation via existing shared LABEL,
+  BUTTON, fill, glyph, PRESENT and coherent pointer code over a separate
+  app UI renderer. Enter on two-button confirmation defaults to Cancel;
+  resolve only after presentation and confirmed input, restore scene before
+  app resumes. Keep fixed finite profile private until full shell binding.
+- Architecture review follow-up: measure existing DMA/cache/DDR and HPS
+  VFP/NEON before custom logic, investigate small bounded memory protection
+  rather than full MMU and HPS media decoding first. No additional feature
+  allocation or physical performance claim from those exploratory ideas.

@@ -1197,3 +1197,10 @@ CODE2b actual top opt-in test aperture 0x6600..0x6607, default
 disabled; collision with any optional overlay selector in that
 range fails closed when enabled. Canonical word map remains
 reserved, no released address allocation, ISA or public ABI.
+
+AES1a fixture-only placement: local RAM32–120 request, 121–125 lifecycle,
+126–139 scratch, 140 private chrome flag, 141–152 installer/result/scratch/
+receipt, 512–875 staged frame. Not free in the combined ROM; allocate
+and verify before any link. No new peripheral/MMIO allocation. Existing
+frame banks 210/211 only in isolated inactive-bank ownership fixture;
+no change to canonical reservations or authorization.

@@ -1480,3 +1480,10 @@ eight-page physical top/HPS-Qsys and qualify actual Quartus fit,
 timing/CDC/board, data safety and complete M10; no production
 SDK/ROM release or new official address. Full FPU measurement
 and optional integer integration remain.
+
+AES1a modal candidate passed staged-frame, protected bank and functional
+renderer/PRESENT/pointer tests. Production ROM scratch allocation and cold
+link/gate, actual shell event exclusivity, reliable presentation/restore
+receipt, current renderer reuse invalidation and public API/physical fit
+remain open. Fail-stop bus error must quarantine; transport fixture is not
+physical DDR/CDC acceptance. No filesystem operation occurs in alert test.

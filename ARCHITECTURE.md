@@ -1933,3 +1933,13 @@ Eight-page owner fixture and actual functional host remain separate
 from the actual flat board top. All protected checks are mandatory,
 and CRC-valid tampering is independently rejected.
 `Spec/atlas_crc32_integration_v1.md`.
+
+AES1a candidate: a single modal lifecycle serializes validated fixed
+message data into the existing copied ATX3 LABEL/BUTTON frame shape. The
+inactive external frame is written, read back under write protection, and
+selector restored before issuing a generation/bank-bound receipt. A
+separate opt-in chrome adapter reuses native fill/glyph rendering after full
+frame validation, with no change to default renderer or app ABI. Existing
+PRESENT and pointer state/hit-test demonstrate the app→alert→app flow in
+functional fixtures. A trusted shell must own and bind these transitions;
+never conflate temporary renderer selection with committed app state.

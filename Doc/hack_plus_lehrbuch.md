@@ -16172,3 +16172,142 @@ Atlas-Prüfroutine. Wir übernehmen daher keinen Beschleuniger
 unbesehen für einen anderen mathematischen Vertrag.
 
 [Code, Prüfprotokoll und Messwerte](../Spec/atlas_crc32_integration_v1.md).
+
+# Entwicklungsnachtrag: Vom Steuerelement zum modalen Dialog
+
+Ein Desktop ist nicht schon deshalb vollständig, weil er Fenster
+zeichnen kann. Ein Dialog muss auch regeln, wer gerade Eingaben
+bekommt, wann das Ergebnis gültig ist und wann die Anwendung wieder
+weiterrechnen darf. In der klassischen Systemarchitektur, etwa bei
+GEM, gehört diese Aufgabe zum Anwendungsdienst, nicht zur reinen
+Grafikbibliothek. Wir benutzen die Idee als Vorbild, nicht die
+historischen Schnittstellennummern oder Programme.
+
+Im Atlas16 bleiben die allgemeinen Steuerelemente deshalb im ROM.
+Eine Anwendung soll später mit wenigen Befehlen einen Dialog
+anfordern, ohne den Blitter oder die Speicherkarte direkt anzusprechen.
+Ein erster, separat geprüfter ROM-Baustein erzeugt eine Meldung mit
+bis zu vier Textzeilen und einer oder zwei Schaltflächen aus dem
+bereits vorhandenen ATX3-Datenformat. Das ist noch keine öffentliche
+BASIC-, C- oder Python-Funktion.
+
+```mermaid
+flowchart TD
+ A["Anwendung: Meldung anfordern"] --> B["OS: Eingaben prüfen, Dialog vorbereiten"]
+ B --> C["Inaktiven Frame schreiben und geschützt zurücklesen"]
+ C --> D["ROM: bestehende Zeichenroutine und Blitter"]
+ D --> E["PRESENT: sichtbare Bestätigung abwarten"]
+ E --> F["Tastatur oder bestätigter Maus-Klick"]
+ F --> G["Alte Anwendungsansicht wiederherstellen"]
+ G --> H["Ergebnis an die Anwendung zurückgeben"]
+```
+
+Das Testformat besitzt einen festen Eingabepuffer. Es akzeptiert
+ASCII-Zeichen 32 bis 126 und prüft jede der bis zu vier Zeilen
+von maximal 20 Zeichen, bevor der erste Frame-Eintrag geschrieben
+wird. Dadurch kann eine zu lange Meldung weder das nachfolgende
+Feld noch einen anderen Speicherbereich überschreiben. Ein
+Aufruf erhält eine innerhalb eines Starts nicht wiederverwendete
+Generationsnummer. Eine alte Maustastenfreigabe kann somit nicht
+versehentlich einen späteren Dialog bestätigen.
+
+![Tatsächlich von nativen Hack+-Instruktionen im funktionalen Prüfstand erzeugte 854×480-Ansicht. Die Nachfrage ist nur ein Testtext; es wird keine Datei gelöscht.](figures/atlas-alert-native-aes1a.png)
+
+*Abbildung: Native 854×480-Testansicht. Die Nachfrage ist nur ein Testtext; es wird keine Datei gelöscht.*
+
+## Der Zustandsautomat
+
+Die Messagebox hat vier Zustände. Die folgende Grafik zeigt
+die zulässigen Übergänge: Eingaben vor der bestätigten Anzeige
+werden verworfen. Ein bestätigtes Ergebnis beendet noch nicht
+sofort den Dialog. Erst die Wiederherstellung des alten Bildes
+und die Kontrolle der Rückgabe erlauben der Anwendung weiterzulaufen.
+
+```mermaid
+flowchart LR
+ A["Geschlossen"] --> B["Vorbereitet"]
+ B -->|"Anzeige ACK"| C["Sichtbar"]
+ C -->|"OK oder Cancel"| D["Ergebnis wartet"]
+ D -->|"Alte Ansicht ACK"| A
+ B -->|"Sicherer Abbruch"| A
+```
+
+Der Standard ist bewusst konservativ: Bei einer Meldung mit OK
+bestätigt Enter die Meldung. Bei einer Bestätigung mit OK und Cancel
+wählt Enter dagegen Cancel. Escape schließt entsprechend ab. Die
+Anwendung darf einen Maus-Klick erst erhalten, wenn Drücken und
+Loslassen in derselben Schaltfläche erkannt wurden; ein
+unbemerkter Sequenzsprung oder ein Drag aus dem Bereich verwirft den
+Klick. Alle Rechtecke sind halboffen: Der linke Rand gehört zur
+Schaltfläche, der erste Pixel rechts neben ihrer Breite nicht.
+
+## Kosten und Isolation
+
+Wir verwenden die vorhandenen Text- und Schaltflächen-Deskriptoren
+und die FILL-/GLYPH-Zeichendienste. Ein Baustein dieser Form spart
+Code in späteren Anwendungen. Sein Preis im isolierten ROM beträgt
+1.179 Wörter einschließlich Kopierlogik und Fensterrahmen. Die
+Platzierung im gemeinsamen achtseitigen ROM ist noch zu überprüfen.
+
+Die eigentliche Dialogvorbereitung ist im Verhältnis zum vollständigen
+Bildaufbau sehr günstig. Der Fensterrahmen benötigt in allen drei
+Versuchen genau drei zusätzliche Füllaufträge und 1.535 zusätzliche
+Gastinstruktionen gegenüber derselben undekorierten Ansicht.
+Das ist eine gute Grundlage für späteres Zeichnen nur der veränderten
+Bereiche, ohne die Eingabe- und Prüfregeln zu ändern.
+
+| Meldung | Vorbereiten | Installieren und Rücklesen | Zeichnen |
+|---|---:|---:|---:|
+| OK, eine Zeile | 966 | 2.952 | 239.613 |
+| OK/Cancel, zwei Zeilen | 1.950 | 5.115 | 487.897 |
+| OK/Cancel, vier volle Zeilen | 3.674 | 8.091 | 846.409 |
+
+Die Zahlen sind gezählte Gastinstruktionen des funktionalen
+Prüfstands, nicht die verstrichene Zeit des FPGA. Der synchrone
+CPU-RTL-Prüfstand hat 1.111 Aufrufe einschließlich fehlerhafter
+Eingaben geprüft; der Bankprüfstand hat absichtliche Schreib- und
+Lesefehler eingespritzt und nie einen Erfolg für einen
+unvollständigen Transfer gemeldet. Im funktionalen System wurde
+eine native BASIC-Anwendung gestartet, der Dialog angezeigt, mit
+der Maus beantwortet und die vorherige Ansicht pixelgenau
+wiederhergestellt. Eine öffentliche Anwendungs-API und die
+physische Hardwareabnahme folgen nach Integration in den Shell-
+und Eigentümerablauf.
+
+**Übung:** Weshalb genügt es nicht, den Bildschirm des Dialogs
+zu zeichnen und die Anwendung sofort auf eine Eingabe warten zu
+lassen? Erkläre den Unterschied zwischen einem fertigen Backbuffer
+und einer bestätigten sichtbaren Anzeige. Was geschieht mit einem
+Klick, der bereits vor dem Wechsel gedrückt wurde?
+
+## Diagnose und Datenstruktur
+
+Ein Frame beginnt mit vier 16-Bit-Wörtern: Anzahl der
+Steuerelemente, benutzte Textwörter, Vorhandensein einer Textansicht
+und Anzeigemodus. Ein LABEL- oder BUTTON-Eintrag hat acht Wörter.
+Darin stehen Typ, X/Y, Breite, Höhe, Aktionskennung beziehungsweise
+Attribut, Textoffset und Textlänge. Die Beschriftungen liegen in
+einem separaten, begrenzten Textbereich. Es werden nur die
+benutzten Einträge und Textwörter übertragen. Die aktuelle
+Anwendung behält ihren geschützten Frame; die Messagebox wird im
+anderen Frame vorbereitet. Das gelesene Abbild muss der
+Vorlage Wort für Wort entsprechen, bevor das OS es benutzen darf.
+
+| Status im internen Test | Bedeutung |
+|---|---|
+| 1 | Auftrag angenommen |
+| 2 | Ungültige Eingabedaten |
+| 3 | Operation passt nicht zum aktuellen Zustand |
+| 4 | Generationsnummer veraltet |
+| 5 | Eingabe hat keine Wirkung |
+| 6 | Generationszähler ausgeschöpft |
+
+Das sind interne Lebenszyklus-Statuswerte, noch keine öffentlichen
+AtlasOS-Fehlernummern. Ein Dateimanager muss später die Ursache
+und mögliche Abhilfe erklären. Beispiel: „Bestätigung gehörte
+zu einem bereits geschlossenen Dialog. Bitte erneut auswählen.“
+Ein Bank- oder Darstellungsfehler ist etwas anderes: Wenn der
+letzte Speicherzugriff ungewiss ist, muss der Aufrufer den
+Zustand sperren und darf nicht einfach fortfahren.
+
+[Native Quellen, Schnittstellenentwurf und Testprotokoll](../Spec/atlas_modal_alert_candidate_v1.md).

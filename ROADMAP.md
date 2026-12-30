@@ -1931,3 +1931,16 @@ profile actual archive workload (container validation, DEFLATE
 LZ77/Huffman, memory and SD/bridge time); FPGA only if justified.
 ZIP reflected CRC with final XOR is a different variant of CRC32
 from Atlas metadata. [DEFLATE specification](https://www.rfc-editor.org/rfc/rfc1951.html).
+
+AES1a resumes desktop integration: reusable native modal message service
+and shared frame renderer verified in isolated and combined functional
+fixtures; next reserve scratch and cold ROM page/gates, connect actual
+shell/owner lifecycle, PRESENT receipt and pointer rearm, then expose a
+versioned bounded app-level alert service. The real application remains
+paused until old scene and ownership are restored. Follow with menu/window
+and file chooser, common BASIC/C/Python bindings and practical file manager.
+Continue DOS2a/native safe writes, hardware M10 and M11 as agreed. Repeat
+codesign audit using existing HPS hard DMA/SD/MAC, cache/DDR path and ARM
+VFP/NEON before deciding new FPGA engines. Simple memory protection is a
+separate feasibility study; HPS JPEG/MJPEG before FPGA video decode; no 3D,
+NPU or standalone audio DSP in current 1.0 gate. No unapproved ISA changes.

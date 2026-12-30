@@ -7046,3 +7046,26 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
   See `Spec/atlas_crc32_integration_v1.md` and exact ledgers.
 
 - PDF CODE2b: 355 Seiten, 180 Diagramme; alle 352 bisherigen Seiten behielten Text, Links und Gliederung, vier gerasterte Stichproben waren pixelidentisch; neue Seiten 353–355 visuell geprüft.
+
+### AES1a — shared modal alert candidate
+
+- 1,111 native calls, 234,353 guest retirements; synchronous CPU+ROM+RAM
+  fixture 858,202 checks, 236,575 retires, 473,150 logical clocks, max OPEN
+  7,352 clocks and other call 628. Nine compiling core mutants rejected.
+- Actual CPU/bank-window delayed peer 38 rows (6 good,8 denied,24 failstop),
+  465,702 checks, 187,844 retires, 413,538 clocks; 2,518 writes,1,262 reads.
+  Active frame untouched; no successful receipt on ambiguous response error.
+- Three native renderer pairs exact 854×480 pixels, conditional chrome +3
+  blits. Stage/install/render measured separately. Two full functional
+  app/alert/restore paths using actual shared PRESENT and confirmed native
+  pointer OK/Cancel; 3 PRESENTs each, exact previous screen, no data change.
+  Eight additional compiling installer/renderer mutations rejected. No
+  physical timing, shell API or default SDK claim. See
+  `Spec/atlas_modal_alert_candidate_v1.md` for exact table and commands.
+- Existing unchanged native GUI renderer 29 cases/4,402,456 guest
+  retirements, linked GUI shell 19 cases/4,896,062 guest retirements,
+  native desktop input 3,173 samples/496,876 guest retirements passed.
+  Pinned AES1a core and renderer budget assertions passed. PDF 358 pages,
+  182 flowcharts plus native screenshot: all 355 prior pages text, links,
+  outline preserved, 4 raster spot checks pixel-identical; pages 356–358
+  visually inspected, complete tables and screenshot present.

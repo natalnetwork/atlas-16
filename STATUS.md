@@ -3654,3 +3654,15 @@ payload and revocation; bad status fallback, wrong result and
 CRC-valid changed record denied. Physical combined top/8-page and
 Quartus fit/STA/board still open; no production ROM or SDK released.
 [Full review](Spec/atlas_crc32_integration_v1.md).
+
+**AES1a (30 Dec):** shared ROM-native alert builder/lifecycle candidate,
+protected inactive-bank installer and optional existing-renderer chrome.
+1,111 native calls/858,202 synchronous CPU RTL checks, 38 actual CPU +
+bank-window installer cases/465,702 checks (24 delayed response fail-stops),
+17 compiling mutants rejected. Three exact native RGB332 frame pairs;
+two functional app→alert→native pointer OK/Cancel→original app flows,
+three existing PRESENTs each and exact restored pixels. 814 lifecycle,
+245 install and 120 chrome words (1,179 total candidate). No released
+public SYS, no native production shell/ROM/SDK change or FPGA acceptance.
+Next trusted shell binding/placement, real ownership, end-to-end app ABI.
+[Review and reproduction](Spec/atlas_modal_alert_candidate_v1.md).

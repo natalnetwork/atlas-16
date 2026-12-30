@@ -1583,3 +1583,8 @@ regressions and machine-readable deterministic clock budget.
 - CODE2b: optional CRC top decode and classic/IRQ/reset/RMW isolation,
   actual linked owner fixture and functional private host witness;
   exact paired timing and fault denial. Technical book addendum.
+
+- AES1a: source-only native AtlasOS modal message lifecycle, generation-bound
+  inactive frame installer and optional panel chrome. Shared native renderer,
+  pointer and PRESENT exercised on OK/Cancel and returning to original app;
+  exact tests, screenshot and textbook explanation. Default ABI unchanged.

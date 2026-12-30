@@ -1,0 +1,46 @@
+{
+  "profile": "AES1a isolated/functional candidate; not FPGA board timings or production ABI",
+  "native_core": {
+    "calls": 1111,
+    "guest_retirements": 234353,
+    "max_open_retirements": 3674,
+    "max_other_retirements": 312,
+    "rom_words": 814
+  },
+  "synchronous_local_cpu_rtl": {
+    "checks": 858202,
+    "retirements_with_dispatch": 236575,
+    "clocks": 473150,
+    "max_open_clocks": 7352,
+    "max_other_clocks": 628
+  },
+  "synchronous_bank_installer_rtl": {
+    "cases": 38,
+    "success": 6,
+    "denied_before_transfer": 8,
+    "delayed_response_failstop": 24,
+    "checks": 465702,
+    "retirements": 187844,
+    "clocks": 413538,
+    "bank_writes": 2518,
+    "bank_reads": 1262
+  },
+  "functional_native_renderer": {
+    "font_sha256": "0b602f2825b30f9faa772c2ca25b1ce05b6255c9bf02dd8ca088ae51f9f737bb",
+    "pillow": "13.0.0",
+    "freetype": "2.14.3",
+    "fields": ["open_guest_retirements", "install_guest_retirements", "decorated_draw_guest_retirements", "decorated_blit_starts", "protected_readback_words", "plain_candidate_draw_guest_retirements", "plain_blit_starts"],
+    "workloads": [
+      {"name": "one OK, File saved.", "active_app_bank": 0, "counts": [966, 2952, 239613, 194, 56, 238078, 191]},
+      {"name": "two choices, two lines", "active_app_bank": 1, "counts": [1950, 5115, 487897, 409, 101, 486362, 406]},
+      {"name": "two choices, four 20-character lines", "active_app_bank": 0, "counts": [3674, 8091, 846409, 751, 163, 844874, 748]}
+    ],
+    "additional_chrome_retirements_per_case": 1535,
+    "additional_chrome_blits_per_case": 3,
+    "presentation_guest_retirements_per_three_present_flow": 733,
+    "pixels_per_surface": 409920,
+    "screenshot_sha256": "baba18ec66b18381f4bf9f659980ddca597a0f727d2c7a9c576a70cd883689ac"
+  },
+  "candidate_rom_words": {"lifecycle": 814, "installer": 245, "chrome": 120, "sum": 1179, "combined_test_rom_including_existing_routines": 4998},
+  "negative_compiling_mutants_rejected": {"core": 9, "installer_renderer": 8}
+}
