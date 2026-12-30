@@ -1758,3 +1758,10 @@ response. Private immutable host receipt identity is revoked on new
 events/lifecycle; native guard traps/quarantine use separate terminal
 codes. This observer is not a native producer, guest-accessible
 interface, recovery authority or physical supervisor.
+
+DOS1f4a: distinct one-use trusted functional provider request through
+the completed shell response boundary, then exact native protected
+bank read/CRC and status-last preflight. Host witnesses actual decoded
+effective reads and exact native marker/state stores, then compares
+full occupied bank and current immutable mount. Checked state is
+evidence only; native owner reader and public SYS remain denied.

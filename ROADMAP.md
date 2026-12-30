@@ -1742,3 +1742,12 @@ native compact diagnostic record, status-last/freshness checks across
 app, reset and media lifecycle; measure normal and error native CPU/RTL
 paths before linking into a combined ROM. Route device/GUI/AtlasDOS
 error producers independently. Continue DOS1f4, ROMBANK9g, GFX and M11.
+
+DOS1f4a one-use publication preflight verified at actual shell response
+and native bank gate; both marker4/state4 are deliberately nonauthorizing.
+DOS1f4b: separate native publication transition to a reserved ready
+state, bind live trusted provider and owner stamp, test actual native
+QUERY/FILE under grant/revocation, never infer authority from a stage or
+check receipt. Bank3 is now 8,025/8,192 words in the isolated candidate;
+consider cold relocation to eight-bank ROM and preserve hot path budget.
+Continue ROMBANK9g / shared graphics / ERR2b / M11.

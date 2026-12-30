@@ -1,0 +1,81 @@
+"""DOS1f4a: privately checked publication preflight, not a read grant.
+
+Native RAM3521=4 / marker4 means checked, not READY or a valid lease.
+The distinct one-use marker3 is requested by the pinned functional host
+at real completed shell output; no ordinary hot KEY_POLL path change.
+"""
+from atlas_dos_revoke_compact import components
+from atlas_dos_native_stage import build as prior,page_patch,LEASE_MARKER
+from atlas_dos_snapshot import LOW_RELOCATION as R,CANDIDATE_LAYOUT as L,lease_check,point_index,bank_start,select,restore,crc_setup,WP
+from atlas_dos_snapshot_integration import STATE,COUNT,EVENT,GATE_BUSY,SAVE_D,SAVE_PAGE,event_test,relocate
+from atlas_dos_snapshot_reader import header_check
+from atlas_dos_metadata import check_ne,branch_equal,label,jump,replace_once,move
+from atlas_dos_owner import ACTIVE
+from atlas_dos_file_integration import F
+from atlas_instruction_image import sha
+from build_atlas_os_overlay_candidate import partition
+BASE='1360f629e423bd072c05c8b24e4f55c980c9af55857070200944ac5c907a1ebf'
+EVENT_ID=9
+REQUEST=3
+CHECKED=4
+
+def preconditions():
+    s=header_check()+relocate(lease_check()).replace(check_ne(LEASE_MARKER,1,'META_CORRUPT'),check_ne(LEASE_MARKER,REQUEST,'META_CORRUPT'))
+    for addr,value in ((STATE,3),(L['MOUNTED'],0),(L['COUNT'],0),(155,1),(188,6),(44,8),(189,1),(43,0),(27,0),(33,0),(92,0),(F.STATE,0),(ACTIVE,0)):
+        s+=check_ne(addr,value,'META_CORRUPT')
+    s+=f'@31\nD=M-1\n@META_CORRUPT\nD;JEQ\n'
+    s+=branch_equal(COUNT,245,'META_CORRUPT')+branch_equal(COUNT,47,'META_CORRUPT')
+    return s+f'@{COUNT}\nD=M\n@META_CORRUPT\nD;JLT\n@256\nD=D-A\n@META_CORRUPT\nD;JGT\n'
+
+def page_check():
+    # Entire bank is read only in this gate. Reuse the exact protected
+    # selector readback/restore and CRC routine from the stage profile.
+    s=label('DOS1D_PUBLISH_CHECK')+preconditions()
+    s+=relocate('@296\nM=0\n'+label('PUBLISH_LOOP')+'@296\nD=M\n@3522\nD=D-M\n@PUBLISH_FINISH\nD;JEQ\n'+point_index()+bank_start()+select(WP)+'''
+@294
+D=M
+@291
+M=D
+@430
+D=A
+@292
+M=D
+@16
+D=A
+@293
+M=D
+(PUBLISH_READ)
+@291
+A=M
+D=M
+@292
+A=M
+M=D
+@291
+M=M+1
+@292
+M=M+1
+@293
+MD=M-1
+@PUBLISH_READ
+D;JGT
+'''+restore()+crc_setup('PUBLISH_CRC_DONE')+branch_equal(281,444,'META_CORRUPT')+branch_equal(282,445,'META_CORRUPT')+'@296\nM=M+1\n'+jump('PUBLISH_LOOP'))
+    s+=label('PUBLISH_FINISH')+preconditions()+label('PUBLISH_COMMIT')
+    # Consume request and publish proof state LAST. Never mounted/count
+    # or legacy marker1/release2. All private readers still reject it.
+    s+=f'@{CHECKED}\nD=A\n@{LEASE_MARKER}\nM=D\n@{STATE}\nM=D\n'+jump('DOS1D_RETURN')
+    return s
+
+def build(source):
+    base,_,_,_,_=prior(source)
+    if sha(base)!=BASE:raise ValueError('native stage profile drift')
+    h,c,p,m=components(source);p=page_patch(p)
+    output=label('SHELL_OUTPUT_DONE')+'// Input during a response is not a FIFO. Drop those stale samples.\n@24\nD=M\n@156\nM=D\n@187\nM=M+1\n@155\nM=1\n@KEY_POLL\n0;JMP\n'
+    h=replace_once(h,output,output.replace('@KEY_POLL\n','@DOS1D_CHECK_BOUNDARY\n'))
+    # Existing successful event dispatches do not execute the new tests.
+    c=replace_once(c,event_test(8,'DOS1D_RESUME_FILE')+jump('DOS1D_FATAL'),event_test(8,'DOS1D_RESUME_FILE')+event_test(EVENT_ID,'DOS1D_RESUME_PUBLISH')+jump('DOS1D_FATAL'))
+    p=replace_once(p,event_test(8,'DOS1D_FILE')+jump('DOS1D_FATAL'),event_test(8,'DOS1D_FILE')+event_test(EVENT_ID,'DOS1D_PUBLISH_CHECK')+jump('DOS1D_FATAL'))
+    c+=label('DOS1D_CHECK_BOUNDARY')+f'@{LEASE_MARKER}\nD=M\n@{REQUEST}\nD=D-A\n@KEY_POLL\nD;JNE\n'+f'@{SAVE_D}\nM=D\n@{GATE_BUSY}\nD=M\n@DOS1D_FATAL\nD;JNE\n@{EVENT_ID}\nD=A\n@{EVENT}\nM=D\n'+jump('DOS1D_ENTER')
+    c+=label('DOS1D_RESUME_PUBLISH')+f'@{EVENT}\nM=0\n@{SAVE_PAGE}\nM=0\n@{GATE_BUSY}\nM=0\n@{SAVE_D}\nD=M\nM=0\n'+label('DOS1D_CHECK_RETURN')+jump('KEY_POLL')
+    p+=page_check()
+    return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m)

@@ -15300,3 +15300,46 @@ nativer Diagnosebeleg braucht eine geschützte Speicherzuordnung
 und eine eigene Abnahme.
 
 [Vertrag, Tests und Fehlerkatalog](../Spec/atlas_error_receipt_contract_v1.md).
+
+# Entwicklungsnachtrag: Verzeichnis prüfen ist nicht freigeben
+
+Beim MOUNT liest AtlasDOS zuerst die Verzeichnisdaten. Der
+Versuch DOS1f4a prüft sie vor einer späteren Freigabe zusätzlich
+im geschützten RAM. Eine erfolgreiche Prüfung ist noch keine
+Berechtigung, eine Datei zu öffnen.
+
+```mermaid
+flowchart TD
+ A["MOUNT: erfassen"] --> B["2 / 3: bereitgestellt"]
+ B --> C["3: Prüfauftrag"]
+ C --> D["Bank 218 lesen + CRC"]
+ D --> E["4 / 4: geprüft"]
+ D --> F["Fehler: entziehen"]
+```
+
+| Wort | Bedeutung im Versuch |
+|---|---|
+| RAM3254 = 2 | Erfassen erlaubt, Lesen gesperrt |
+| RAM3254 = 3 | einmaliger Prüfauftrag |
+| RAM3254 = 4 | Prüfauftrag verbraucht |
+| RAM3521 = 4 | geprüft, nicht freigegeben |
+
+Die Assembler-Routine liest pro Datensatz 16 Wörter (14
+Metadatenwörter und zwei Prüfsummenwörter) über Bank 218.
+Sie berechnet CRC32 aus den Metadaten, der Generation des Mediums
+und der Datensatznummer. Erst nach allen Datensätzen schreibt sie
+RAM3254 und zuletzt RAM3521. Der Simulator vergleicht unabhängig
+alle tatsächlich gelesenen Wörter und beobachtet die echten
+Schreibbefehle. Ein manipulierter Rücksprung allein genügt nicht.
+
+Bei 84 Einträgen kostet dieser kalte Prüfpfad zusätzlich 1.145.484
+funktionale Gastinstruktionen, bei 256 Einträgen 3.500.572.
+Ein gewöhnlicher, nicht aktivierter MOUNT oder LOOKUP benötigt
+sechs zusätzliche Instruktionen am Ende der Antwort; die
+Tastatur-Polling-Routine bleibt unverändert. Das ist keine
+Messung auf dem DE10-Nano.
+
+Die nächste Stufe muss den Zugriff selbst ausdrücklich freigeben
+und ihn beim Medienwechsel, bei fehlerhaften Daten oder beim Ende
+der Besitzberechtigung entziehen. Bis dahin bleibt die native
+Dateischnittstelle gesperrt. [Vertrag und Messungen](../Spec/atlas_dos_native_check_v1.md).

@@ -1358,3 +1358,9 @@ runtime, not a physical or guest-native diagnostic receipt. Private
 native ROM/RAM allocation, lifecycle integration with immutable media,
 additional producer boundaries, cold detailed help and physical
 acceptance remain open. No new SDK release.
+
+DOS1f4a preflight evidence is not a native grant. DOS1f4b needs a new
+bounded current-provider/owner publication transition, actual query
+and file acceptance/revocation, with 167 spare words on candidate
+bank3. Physical provider, HPS/SD/FAT32 and persistent write unavailable
+in offline fixtures; no production SDK integration.

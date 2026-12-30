@@ -3453,3 +3453,13 @@ from completed response. 37 exact paired shell events, 31,583,286
 guest retires each; 23 lifetime/terminal cases, native GUI close and
 BASIC cancel, offline browser reset/media retirement. No native
 protected record, production SDK or physical timing change.
+
+## 2026-12-30 — DOS1f4a
+One-use provider preflight at genuine completed MOUNT response;
+actual native protected CRC read of all staged records and status-last
+checked4/marker4 (never ready2/valid1). Host independently observes
+effective reads and commit instructions before a distinct receipt.
+Four paired images/345 records, 5,520 additional protected reads;
+12 synchronous RTL parser cases, 16 check gates and 5,748,563 checks.
+No native reader grant, production SDK, persistent writes or physical
+HPS/SD/FAT32 acceptance yet.

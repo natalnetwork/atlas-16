@@ -1362,3 +1362,10 @@ record ABI/ROM service. A genuine shell status writer alone is not
 completion; wait for its exact response counter and drained idle.
 A native quarantine/fail-stop is not a normally returned command.
 Record the verified condition, not an invented root cause or safe retry.
+
+DOS1f4a: do not make a trusted host stage receipt native read authority.
+Use separate cold publication preflight (one-use marker3, native
+marker4 then state4) and witness actual native execution, not status
+alone. Six extra guest retires on an ordinary completed response are
+explicitly measured in the isolated profile; no extra hot KEY_POLL
+instructions. Live native grant and physical media remain separate.

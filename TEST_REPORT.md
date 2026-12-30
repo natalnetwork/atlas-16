@@ -6632,3 +6632,26 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
   Spec/atlas_error_receipt_contract_v1.md and fixed JSON ledger.
 - Systembuch 336 Seiten, 162 Diagramme; alle 335 vorherigen
   Seitentexte identisch, neue Seite visuell kontrolliert, keine Mermaid-Renderfehler.
+
+## DOS1f4a publication preflight
+- Four actual native paired images (0/5/84/256 entries): matching
+  independent metadata/CRC, 5,520 stage writes and readbacks plus
+  5,520 check reads; identical MOUNT/LOOKUP text, same disk sectors.
+  Denied stale/forged pins, state/marker-only forced return, native CRC
+  failure, CRC-valid retained mutation, unarmed remount and reset.
+- Actual synchronous CPU/store/adapter 12 parser cases, 16 preflight
+  gates, 544 check reads, 2,893,401 retires, 5,748,563 checks, 2,208
+  staged writes, 2,745 total reads, 18 IRQs; no native query access in
+  checked state; missing-page fail-stop. Prior stage-only RTL exactly
+  1,297,113 retires, 2,652,509 checks and original functional ledger.
+- Non-opt-in boot unchanged; ordinary response adds six guest
+  retirements at aligned boundary; paired Writer 42,811,426 →
+  42,810,966 and BASIC 25,934,736 → 25,934,745 retirements with
+  existing functional assertions. Exact ledger and reproduction in
+  Spec/atlas_dos_native_check_v1.md. No physical timing or SDK claim.
+- Two compiling mutants (native CRC comparison skip and host retained
+  bank revalidation skip) rejected. Actual offline Chromium checked
+  native receipt, lookup/remount revocation and retired prior CPU
+  after reset with no external traffic or page errors.
+- Systembuch 337 Seiten/163 Diagramme; alle 336 vorherigen Seitentexte
+  identisch, neue Seite visuell kontrolliert, keine Mermaid-Renderfehler.

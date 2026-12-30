@@ -1096,3 +1096,9 @@ ERR2a: unchanged 4-bank ERR1 ROM and guest RAM map. Existing RAM187/188
 and committed BASIC RAM9990–9993 are observed only at pinned native
 boundaries; no extra guest RAM, MMIO or raw trace. Receipt objects live
 only in the trusted functional host. Native protected allocation open.
+
+DOS1f4a candidate only: RAM3254 marker3 = one-use check request,
+marker4 = consumed; RAM3521 state4 = checked, not ready2. RAM3341/3342
+still zero; native private readers still require legacy valid1/ready2
+and therefore reject. Event9 uses existing bank gate scratch; no added
+guest allocation or physical map assignment. SDK32 unchanged.

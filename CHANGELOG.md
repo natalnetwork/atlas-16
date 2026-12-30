@@ -1490,3 +1490,9 @@ regressions and machine-readable deterministic clock budget.
 - ERR2a: fresh host diagnostic receipts from exact native completion,
   separate actual fail-stop/quarantine, no stale BASIC detail or
   lifecycle identity; paired guest cycle and browser regression.
+
+- DOS1f4a: separate one-use native publication preflight with true
+  shell completion, protected per-record CRC read, status-last
+  consumed marker, exact effective-read/store evidence and immutable
+  proof. Checked state never enables the native reader; separate
+  measured cycle/ROM budgets, RTL and functional fault tests.
