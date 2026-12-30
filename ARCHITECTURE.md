@@ -1906,3 +1906,15 @@ C read-only provider may keep old generation open while next
 becomes current; actual host C fixture verifies old/new/old.
 No guest or HPS mailbox writes enabled. See
 `Spec/atlasfs_generation_v1.md`.
+
+### CODE1: four execution mechanisms in three domains
+
+FPGA custom logic for real-time scanout/audio/IRQ/Blitter and
+bounded hot repeated bit arithmetic; fixed HPS hard DDR/SD/MAC
+and VFP; Hack+ OS/GUI/language policy; ARM HPS storage/network/
+math service software. Compare whole service latency and
+availability; preserve authority and data checks around any
+coprocessor, and use optional capabilities/fallbacks without
+altering the Hack ISA. CODE1 is a test-only CRC/integer experiment,
+not the production top or CPU address map. See
+`Spec/atlas_codesign_review_v1.md`.

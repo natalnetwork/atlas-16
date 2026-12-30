@@ -1,0 +1,37 @@
+{
+  "schema": "atlas-codesign-integer-mapped-v1",
+  "measurement": "Yosys synth_intel_alm cyclonev primitive-cell counts, no ALM packing/route/STA or device fit; actual zero-delay mapped netlist simulations paired with RTL",
+  "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)",
+  "source_sha256": "f1f225bc83a5bbe313795d2d422d5ed3c32b9c9073d2cd52ff81b61995a74d46",
+  "cells": {
+    "MISTRAL_ALUT2": 52,
+    "MISTRAL_ALUT3": 45,
+    "MISTRAL_ALUT4": 31,
+    "MISTRAL_ALUT5": 18,
+    "MISTRAL_ALUT6": 19,
+    "MISTRAL_ALUT_ARITH": 92,
+    "MISTRAL_FF": 88,
+    "MISTRAL_MUL18X18": 1
+  },
+  "alut_cells": 257,
+  "flip_flops": 88,
+  "mult18x18_cells": 1,
+  "m10k_cells": 0,
+  "checks": [
+    {
+      "wait": 0,
+      "cases": 1536,
+      "exact_cycle_rows": true
+    },
+    {
+      "wait": 1,
+      "cases": 1536,
+      "exact_cycle_rows": true
+    },
+    {
+      "wait": 3,
+      "cases": 1536,
+      "exact_cycle_rows": true
+    }
+  ]
+}

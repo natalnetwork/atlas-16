@@ -3611,3 +3611,19 @@ retry, coherent confirmed blocked-LBA rejection, no transient bad mark.
 seven compiling/runnable mutants rejected; 10 prior codec groups passed.
 Actual existing C read-only media pinned old/new/old bytes unchanged.
 No native guest writable ABI, FAT32 or physical SD acceptance.
+
+**CODE1 (30 Dec):** exact native owner CRC attribution: 1,099,390 of
+~1.146M extra retires (95.89%), across four actual paired launches
+and 336 real CRC inputs. Research-only CRC serial/parallel and
+signed integer MMIO datapaths on the actual synchronous Hack CPU,
+including complete operand/result transfers and modeled 0/1/3 wait
+clocks. Median no-wait CRC 25,888→453 clocks, multiply 612→52,
+divide/MOD 1,128→69. 288 CRC and 9,216 integer RTL cases; eight
+runnable mutants rejected; 192 CRC and 4,608 integer mapped
+netlist cases exact. Cyclone-V Yosys native mapping: serial CRC
+62 ALUT primitives/53 FF, integer 257 ALUT/88 FF/one 18×18
+multiplier primitive, no M10K. Not actual Quartus ALM packing/time.
+Recommend qualifying serial CRC first, then integer acceleration,
+existing HPS FP vs a binary32 FPGA FPU measured separately; no
+production MMIO/ISA, ROM, SDK or physical release change.
+[Codesign review](Spec/atlas_codesign_review_v1.md).

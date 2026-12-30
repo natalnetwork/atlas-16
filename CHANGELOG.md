@@ -1570,3 +1570,9 @@ regressions and machine-readable deterministic clock budget.
 - DOS2a: checked persistent host generation store/CLI, immutable
   prior images, retry/readback/blocked-sector/uncertain commit
   policy, actual restart and C media continuity fixtures.
+
+- CODE1: exact native owner CRC attribution, isolated actual CPU
+  CRC and integer hardware comparisons, Icarus and Cyclone-V
+  mapped-cell regressions, explicit hardware/SW/HPS resource and
+  FPU feasibility review; technical system-book addendum. No
+  production ABI, ROM, SDK or bitstream change.

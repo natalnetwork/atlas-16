@@ -1,0 +1,163 @@
+{
+  "pairs": [
+    {
+      "command": "RUNGUI COUNTER.ATX",
+      "interrupt": false,
+      "readCount": 1344,
+      "baseline": {
+        "cycles": 9583177,
+        "reads": 4032,
+        "writes": 1344,
+        "stageReads": 1344,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 38,
+        "checks": 9728,
+        "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+      },
+      "candidate": {
+        "cycles": 10729693,
+        "reads": 5376,
+        "writes": 1344,
+        "stageReads": 2688,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 38,
+        "checks": 9728,
+        "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+      },
+      "extra": 1146516,
+      "crcRetirements": 1099390,
+      "otherDelta": 47126,
+      "retirement_profile": {
+        "min": 12523,
+        "median": 13071.0,
+        "max": 13647,
+        "count": 84
+      }
+    },
+    {
+      "command": "RUN COUNTER.ATX",
+      "interrupt": false,
+      "readCount": 1344,
+      "baseline": {
+        "cycles": 9396849,
+        "reads": 4032,
+        "writes": 1344,
+        "stageReads": 1344,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 38,
+        "checks": 9728,
+        "text": "4759365dad6fbea2fcd0f1ccaa8c4e1f8fd8225607cba39abaa93cfde82093f3"
+      },
+      "candidate": {
+        "cycles": 10543308,
+        "reads": 5376,
+        "writes": 1344,
+        "stageReads": 2688,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 38,
+        "checks": 9728,
+        "text": "4759365dad6fbea2fcd0f1ccaa8c4e1f8fd8225607cba39abaa93cfde82093f3"
+      },
+      "extra": 1146459,
+      "crcRetirements": 1099390,
+      "otherDelta": 47069,
+      "retirement_profile": {
+        "min": 12523,
+        "median": 13071.0,
+        "max": 13647,
+        "count": 84
+      }
+    },
+    {
+      "command": "RUNGUI WRITER.ATX",
+      "interrupt": false,
+      "readCount": 1344,
+      "baseline": {
+        "cycles": 10181724,
+        "reads": 4032,
+        "writes": 1344,
+        "stageReads": 1344,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 40,
+        "checks": 10240,
+        "text": "54cdd14b12c5a4f3a50c10593b65a93bab253ac73dbf5f2efb2e53ac77040fb8"
+      },
+      "candidate": {
+        "cycles": 11328240,
+        "reads": 5376,
+        "writes": 1344,
+        "stageReads": 2688,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 40,
+        "checks": 10240,
+        "text": "54cdd14b12c5a4f3a50c10593b65a93bab253ac73dbf5f2efb2e53ac77040fb8"
+      },
+      "extra": 1146516,
+      "crcRetirements": 1099390,
+      "otherDelta": 47126,
+      "retirement_profile": {
+        "min": 12523,
+        "median": 13071.0,
+        "max": 13647,
+        "count": 84
+      }
+    },
+    {
+      "command": "RUNGUI COUNTER.ATX",
+      "interrupt": true,
+      "readCount": 1344,
+      "baseline": {
+        "cycles": 9583177,
+        "reads": 4032,
+        "writes": 1344,
+        "stageReads": 1344,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 38,
+        "checks": 9728,
+        "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+      },
+      "candidate": {
+        "cycles": 10729705,
+        "reads": 5376,
+        "writes": 1344,
+        "stageReads": 2688,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 38,
+        "checks": 9728,
+        "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+      },
+      "extra": 1146528,
+      "crcRetirements": 1099390,
+      "otherDelta": 47138,
+      "retirement_profile": {
+        "min": 12523,
+        "median": 13071.0,
+        "max": 13647,
+        "count": 84
+      }
+    }
+  ],
+  "schema": "atlas-codesign-native-owner-crc-v1",
+  "measurement": "actual linked ROM native CRC retirements in functional SDK fixture (not physical clocks), exact source and independently executed captured buffers; otherDelta includes all remaining changes and IRQ/background differences",
+  "rom_sha256": "c8606ad25417408de255ee12075201dfd529b78e902848942f1b7724ea930f40",
+  "candidate_html_sha256": "544e10abfe2db133b88084c58fa7c4134fa8f989e0c915ee48ffdc169bd378aa",
+  "baseline_html_sha256": "abbf1bb02c17689e701842786b946a31dd5fc466613cc7ea4ddc2cc8600f4135",
+  "crc_region": {
+    "page": 4,
+    "start": 25073,
+    "end": 25171,
+    "buf": 3280,
+    "hi": 3211,
+    "lo": 3212,
+    "return_addr": 3229
+  },
+  "crc_rom_words": 98
+}

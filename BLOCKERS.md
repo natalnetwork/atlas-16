@@ -1460,3 +1460,12 @@ Need actual public guest/HPS begin/put/commit/abort authority,
 error/status mapping, controlled remount, and physical media test.
 Never treat generic in-place writable image API as permission to
 modify a mounted immutable AtlasFS generation.
+
+CODE1 experimental CRC and integer datapaths pass logical RTL
+and matching Cyclone-V mapped-cell tests only. Need production
+decode/permissions/owner protocol, classic isolation, timeout,
+fallback, reset/IRQ/CDC and end-to-end paired full-system tests
+before integration, then actual Quartus fit/TimeQuest and board
+measurements. Resource headroom is a planning target; last
+full fit was before new features. Binary32 FPU resource/accuracy
+and HPS roundtrip not yet measured for Atlas.

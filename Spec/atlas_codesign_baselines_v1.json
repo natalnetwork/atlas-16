@@ -1,0 +1,117 @@
+{
+  "measurement": "actual isolated assembly source; classic Hack functional retirements/read-write intents, not clock timing. Entry after operand setup and dispatch; excludes stack replace, call/setup, record copy, bank switch, interrupts and bus waits. CRC is actual WIDE_CHECK_CRC source prior to register relocation/label rename.",
+  "source_sha256": {
+    "arith": "003c4914ce18e30fbe9ebded1fc0faf563f9fbc6ebb985a6b2f378cae2b1b08e",
+    "crc": "bc2dbe2106d565b1619e78021387315232c0144775231a52df70ec480aee4d3f"
+  },
+  "arithmetic": {
+    "mul": {
+      "cases": 512,
+      "retirements": {
+        "min": 268,
+        "median": 300.0,
+        "max": 332
+      },
+      "read_intents": {
+        "min": 113,
+        "median": 129.0,
+        "max": 145
+      },
+      "write_intents": {
+        "min": 51,
+        "median": 59.0,
+        "max": 67
+      }
+    },
+    "div": {
+      "cases": 496,
+      "retirements": {
+        "min": 444,
+        "median": 556.0,
+        "max": 666
+      },
+      "read_intents": {
+        "min": 168,
+        "median": 207.0,
+        "max": 262
+      },
+      "write_intents": {
+        "min": 69,
+        "median": 79.0,
+        "max": 119
+      }
+    },
+    "mod": {
+      "cases": 496,
+      "retirements": {
+        "min": 444,
+        "median": 556.0,
+        "max": 666
+      },
+      "read_intents": {
+        "min": 168,
+        "median": 207.0,
+        "max": 262
+      },
+      "write_intents": {
+        "min": 69,
+        "median": 79.0,
+        "max": 119
+      }
+    },
+    "divide_zero": {
+      "cases": 16,
+      "retirements": {
+        "min": 14,
+        "median": 14.0,
+        "max": 16
+      },
+      "read_intents": {
+        "min": 2,
+        "median": 2.0,
+        "max": 2
+      },
+      "write_intents": {
+        "min": 1,
+        "median": 1.0,
+        "max": 2
+      }
+    },
+    "mod_zero": {
+      "cases": 16,
+      "retirements": {
+        "min": 14,
+        "median": 14.0,
+        "max": 16
+      },
+      "read_intents": {
+        "min": 2,
+        "median": 2.0,
+        "max": 2
+      },
+      "write_intents": {
+        "min": 1,
+        "median": 1.0,
+        "max": 2
+      }
+    }
+  },
+  "crc": {
+    "cases": 372,
+    "retirements": {
+      "min": 12325,
+      "median": 12849.0,
+      "max": 13913
+    },
+    "read_intents": {
+      "min": 3496,
+      "median": 3614.0,
+      "max": 3831
+    },
+    "write_intents": {
+      "min": 2271,
+      "median": 2356.0,
+      "max": 2504
+    }
+  }
+}

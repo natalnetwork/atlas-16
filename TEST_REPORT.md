@@ -6983,3 +6983,27 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
 - Strict offline technical PDF append: 349 pages/175 diagrams.
   Prior 348 pages exact text/links/outline and four pixel samples,
   new page visually inspected. Canonical full browser remains open.
+
+### CODE1 (2026-12-30)
+- Rebuilt exact pinned app/owner/cold/file-proof candidates plus
+  independent SDK32 metadata vectors. Four actual paired owner
+  launches; 336 CRC records captured and compared to exact
+  relocated linked bytecode, bit oracle and native interpreter.
+  1,099,390 CRC retirements each, 95.89% of measured extra
+  instructions; same output, sectors and owner/IRQ balance.
+- 512 arithmetic input pairs / operation, 372 CRC functional
+  cases. Actual synchronous CPU + fixture: 288 CRC and 9,216
+  integer profiles, modeled waiting at 0/1/3. Independent result,
+  boundaries, exact I/O sequence, scratch guard, cycle accounting.
+  Inert device RED; four semantic mutants rejected for each.
+- Actual Yosys 0.52 Cyclone-V mapped primitive netlists, check
+  zero problems; Icarus 12.0 exact replay 192 CRC + 4,608 integer
+  cases, same cycle rows as source. No physical ALM packing, route,
+  STA, bus controller or FPGA board speed claim.
+- Exact machine-readable evidence and execution commands under
+  `Spec/atlas_codesign_review_v1.md`. Full production ROM and bus
+  unchanged; no new SDK/physical release. FPU section is external
+  vendor reference latency/area and proposed measurement only.
+- System book strict technical append: 352 pages, 178 diagrams.
+  Prior 349 pages exact text, links and TOC, four exact pixel
+  samples; new three pages visually inspected.

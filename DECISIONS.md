@@ -1493,3 +1493,19 @@ supported host filesystem, not FAT32. Blocked v1 logical sectors
 fail closed because canonical contiguous extents cannot skip
 them; native writable layout and FAT32 bad-cluster allocation
 are independent future designs.
+
+### CODE1: optimize a measured CRC workload before changing ISA
+
+The actual once-per-owner CRC consumes 95.89% of extra retirements
+in the checked fixture. Local serial CRC test peripheral completes
+the same work with almost the same modeled time as parallel CRC,
+despite 16-bit-wide core's nominal word throughput. Prefer serial
+first, preserve CRC exact polynomial/init/bit order and all existing
+owner/lease/checks independently. Optional integer arithmetic also
+shows large paired savings; keep zero-error software fast path,
+wrap/truncation semantics, classic ISA and capability fallback.
+FPU decision remains separate: compare actual end-to-end binary32
+HPS/VFP vs local FPGA before allocation. Prior full fit stale,
+target ALM reserve and independently budget DSP/M10K/PLL/STA.
+No production address or hardware integration is approved by
+these isolated measurements alone.

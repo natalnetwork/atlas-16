@@ -15844,3 +15844,191 @@ Transaktion arbeitet auf regulären Dateien eines geeigneten
 Linux-Dateisystems; sie ist noch kein nativer Schreibbefehl
 und kein Beweis für Stromausfallsicherheit auf einer SD-Karte.
 [Prüfvertrag und Fehlerpolitik](../Spec/atlasfs_generation_v1.md).
+
+# Entwicklungsnachtrag: Hardware oder Software? Zeit als Währung
+
+Die gleiche Berechnung kann man am Atlas16 auf mehreren Wegen
+ausführen. Eine CPU ist eine relativ kleine Schaltung, die viele
+unterschiedliche Programme verarbeitet. Eine spezialisierte
+FPGA-Schaltung kann dagegen mehrere Gatter gleichzeitig benutzen
+und mit jedem Takt eine Teilaufgabe erledigen. Der HPS auf dem
+DE10-Nano stellt zusätzlich bereits fest verdrahtete Hardware
+bereit, darunter die Fließkommaeinheit der ARM-CPU.
+
+```mermaid
+flowchart TD
+ A["AtlasOS: identische Dienstsemantik"] --> B["Hack+ Assembler: flexibel"]
+ A --> C["FPGA-Schaltung: parallele Logik"]
+ A --> D["HPS: ARM-Software"]
+ D --> E["Feste HPS-Hardware: VFP, DDR, SD, Ethernet"]
+ B --> F["Ergebnis, Fehlerstatus und Zeit messen"]
+ C --> F
+ E --> F
+```
+
+Ein wichtiger Grundsatz: Die Dauer der **gesamten**
+Operation zählt. Ein Coprozessor benötigt Befehle, Operanden und
+einen lesbaren Ergebnisstatus. Bei kleinen Aufgaben kann die
+Übertragung länger dauern als die Berechnung selbst. Bei der
+Bildschirmausgabe sind außerdem regelmäßige Fristen entscheidend,
+nicht nur die mittlere Geschwindigkeit.
+
+## Ein Beispiel aus unserem eigenen Dateisystem: CRC32
+
+Beim einmaligen Verzeichnisnachweis pro Programmbesitzer
+werden in unserem geprüften Testabbild 84 Datensätze geprüft. Der CRC32-Algorithmus nimmt die Bits
+eines Wortes nacheinander entgegen. Das oberste Bit des
+32-Bit-Zustands wird mit dem Eingangsbit über XOR verknüpft;
+anschließend verschiebt sich der Zustand um eine Stelle.
+Ist das verknüpfte Bit gesetzt, wird das Polynom 0x04C11DB7
+per XOR hinzugefügt. Der Initialzustand ist hier 0xFFFFFFFF.
+
+```mermaid
+flowchart LR
+ A["Eingangsbit"] --> B["XOR mit Bit 31"]
+ C["32-Bit-Zustandsregister"] --> B
+ C --> D["Links schieben"]
+ B --> E["Polynom oder Null"]
+ D --> F["XOR"]
+ E --> F
+ F --> C
+```
+
+Ein XOR lässt sich schon mit vier NAND-Gattern aufbauen (siehe
+Grundlagenkapitel). Bei der Hack-ALU müssen wir dagegen jeden
+XOR-Schritt als Folge verfügbarer Operationen berechnen. Die
+tatsächliche Verzeichnisprüfung enthält neben CRC weitere
+Aufgaben, die nicht wegoptimiert werden dürfen. In vier
+Programmläufen entfielen 1.099.390 von etwa 1.146.500
+zusätzlichen Instruktionen auf den CRC-Kern: 95,89 Prozent.
+
+Wir haben zwei zusätzliche, getrennte Schaltungsmodelle entworfen:
+eine serielle CRC-Logik (ein Bit pro Takt) und eine
+wortparallele Variante (16 Bits pro Takt). Der tatsächlich
+simulierte Hack+ liest die Operanden und das Ergebnis über
+provisorische Testregister. Die gesamte isolierte Routine
+benötigte ohne modellierte Wartezeiten im Median:
+
+| Funktion | Software-Takte | FPGA-Testmodell |
+|---|---:|---:|
+| CRC32 über 19 Wörter | 25.888 | 453 |
+| 16-Bit-Multiplikation | 612 | 52 |
+| Division und Rest (MOD) | 1.128 | 69 |
+
+Der parallele CRC spart in genau diesem Beispiel nur einen
+weiteren Takt. Während die CPU bereits das nächste Wort holt,
+arbeitet die serielle Schaltung weiter. Das ist ein hervorragendes
+Beispiel dafür, weshalb eine nominell sechzehnmal schnellere
+Schaltung im Gesamtsystem fast keinen Gewinn bringen kann.
+Den übrigen geprüften Dateisystemablauf verändern wir nicht.
+
+Mithilfe von Yosys wurden die beiden Versuchsbausteine auf
+Cyclone-V-Zelltypen abgebildet und anschließend die erzeugten
+Netzlisten erneut simuliert. Die serielle CRC benötigt im
+Mapping 62 ALUT- und 53 Flipflop-Zellen. Der kombinierte
+Ganzzahlbaustein benötigt 257 ALUT-, 88 Flipflop-Zellen und
+eine 18×18-Multiplikatorzelle. Das sind noch keine physisch
+gepackten ALMs und keine gemessenen FPGA-Taktraten.
+9.504 logische Testfälle und 4.800 gemappte Netzlistentestfälle
+wurden geprüft, außerdem acht gezielt fehlerhafte Varianten.
+
+## Wie viel Platz haben wir?
+
+Das gewählte Cyclone-V-SE-A6-Modell bietet 41.910 adaptive
+Logikmodule (ALMs), 557 M10K-Speicherblöcke, 112 DSP-Blöcke
+und sechs FPGA-PLLs. Die oft genannten 110.000 Logic Elements
+sind eine Vergleichsgröße, nicht 110.000 direkt verfügbare
+LUTs. Die letzte vollständige Fitter-Runde im früheren Stand
+belegte 22 Prozent der ALMs und 18 Prozent der Speicherbits,
+erreichte die gewünschten Timings jedoch noch nicht.
+Der aktuelle Gesamtentwurf muss erneut gefittet werden.
+
+## Fließkomma statt ausschließlich Ganzzahl
+
+Ein binäres IEEE-754-Wort einfacher Genauigkeit ist 32 Bit
+breit. Es enthält ein Vorzeichenbit, acht Exponentenbits
+und 23 gespeicherte Bruchbits. Bei normalen Zahlen ist
+das führende Signifikandbit implizit eins. Auch unsere
+16-Bit-CPU könnte solche Werte als zwei Wörter transportieren.
+Wir müssen aber vorab definieren, wie Addition, Division,
+Rundung, NaN, Unendlich und nicht normale Werte behandelt
+werden. Vorhandene Ganzzahlprogramme bleiben unverändert.
+
+Der Motorola 68881 ist ein historisches Beispiel für die Idee
+eines mathematischen Coprozessors. Im Atlas16 vergleichen wir
+eine mögliche eigene FPGA-FPU mit der bereits vorhandenen
+ARM-Fließkommaeinheit. Herstellerangaben eines anderen
+Cyclone-V-FPGAs zeigen beispielsweise 6 Kerntakte für
+Single-Precision-Multiplikation, 8 für Quadratwurzel, 22
+für natürlichen Logarithmus und 17 für Exponentialfunktion.
+Diese Angaben beinhalten weder unsere Registertransfers noch
+eine Atlas16-Synthese. Auf dem ARM sind die vier Grundrechenarten
+und Quadratwurzel in Hardware möglich, Logarithmus und
+Wurzeln höherer Ordnung erfordern zusammengesetzte Algorithmen.
+
+Für positive x und positives ganzzahliges n kann eine n-te
+Wurzel über exp(ln(x)/n) berechnet werden. Mit jedem gerundeten
+Zwischenergebnis kann jedoch der Fehler wachsen. Wir müssen
+deshalb neben der Laufzeit auch die Genauigkeit messen,
+insbesondere für sehr kleine Werte, negative Radikanden,
+Null, unendliche oder ungültige Eingaben.
+
+### Rechenbeispiel: Darstellung von 1,5
+
+Für normale binäre Single-Precision-Zahlen ist der Wert
+das Produkt aus Vorzeichen, Signifikand und Zweierpotenz.
+Die acht Exponentenbits enthalten den tatsächlichen Exponenten
+plus 127. Für 1,5 gilt also Vorzeichen 0, Exponent 127,
+Bruchbits beginnend mit einer Eins und anschließend Nullen.
+
+```mermaid
+flowchart LR
+ A["Bit 31: 0"] --> B["Bit 30 bis 23: 127"]
+ B --> C["Bit 22 bis 0: 0x400000"]
+ C --> D["Gesamt: 0x3FC00000"]
+```
+
+Ein mögliches Übertragungsformat wäre das untere 16-Bit-Wort
+0x0000 und das obere 0x3FC0. Damit wären zwei Speicherzugriffe
+nötig, um den Wert zu übertragen. Welche Reihenfolge wir
+verbindlich festlegen, gehört später zur API-Spezifikation.
+Eine Konvertierung ist nicht dasselbe wie eine Bitkopie:
+Die Ganzzahl 1 besitzt als binäres Fließkommawort den Wert
+0x3F800000, nicht 0x00000001.
+
+### Vergleich der Fließkomma-Rechenwerke
+
+Diese historischen Herstellerdaten beziehen sich auf einen
+anderen Cyclone V GX. Beim angenommenen Atlas-Takt wären
+die Kernzeiten der Beispielschaltungen wie folgt:
+
+| Funktion | ALMs (Referenz) | Kerntakte | Zeit bei 50 MHz |
+|---|---:|---:|---:|
+| Add/Sub | 509 | 12 | 240 ns |
+| Multiplikation | 159 | 6 | 120 ns |
+| Division | 466 | 20 | 400 ns |
+| Quadratwurzel | 126 | 8 | 160 ns |
+| Logarithmus ln | 482 | 22 | 440 ns |
+| exp | 698 | 17 | 340 ns |
+
+Für diese sechs getrennten Referenzbausteine ergeben sich
+2.440 ALMs und zwölf DSP- sowie zwölf M10K-Blöcke.
+Das wäre nominal ungefähr sechs Prozent unserer ALM-Kapazität.
+Wir dürfen die Zahlen jedoch nicht auf unsere tatsächliche
+Schaltung übertragen. Insbesondere fehlen die Buslogik,
+Interruptbehandlung und der endgültige Fitter-Bericht.
+Der ARM-HPS hat bereits ein schnelles Fließkommarechenwerk;
+eine einzelne Rechenoperation kostet dort bei nominal
+800 MHz nur wenige Nanosekunden an der FPU selbst.
+Erst der Vergleich der gesamten Übertragung und Berechnung
+entscheidet, welcher Weg auf dem Atlas16 besser ist.
+
+**Übung:** Bei angenommenen 50 MHz dauert ein Takt 20 ns.
+Berechne aus der Tabelle die theoretische Zeit für CRC,
+Multiplikation und Division jeweils mit und ohne Coprozessor.
+Warum ist die Summe der Kernzeiten kein gemessener
+Programmablauf? Lösung: CRC etwa 518 auf 9,06 µs;
+Multiplikation 12,24 auf 1,04 µs; Division 22,56 auf 1,38 µs.
+Weitere Wartezeiten und andere Routinen kommen hinzu.
+
+[Code, Messbedingungen, Ressourcen und Primärquellen](../Spec/atlas_codesign_review_v1.md).

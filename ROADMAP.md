@@ -1901,3 +1901,16 @@ and real-time I/O. The once-per-owner 1.146M additional functional
 guest retirements are a workload to decompose, not a measured CRC-only
 cost. Preserve compatibility and hot-path budgets; only move functions
 when paired evidence justifies the tradeoff.
+
+CODE1 evidence: prefer serial CRC local acceleration, then
+integer math, retaining software fallback and existing security
+and classic-mode gates. Separate optional binary32 FPU feasibility:
+measure actual Cortex-A9 hard-FP/libm (scalar and batches), bridge
+roundtrip, exact rounding/domain/accuracy, FPGA fit and time;
+compare native alternative. Vendor reference only, no decision to
+change language numeric types or add an FPU to 1.0 until evidence.
+Keep storage/network policy in software, use existing DDR/SD/MAC,
+keep real-time video/audio/IRQ/timer in FPGA. Repeat review at
+integration gates. Resume DOS/public file API, physical M10/desktop
+and M11 independent priority, with serial CRC integration candidate
+scheduled before hardware freeze, then optional integer test.

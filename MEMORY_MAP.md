@@ -1182,3 +1182,7 @@ RAM or MMIO address, selector fixture 25760 unchanged. Message stores
 limited to RAM158,159,188,193..224,3615,9917; original shared renderer
 does not move. This is a private trusted-code fixture, not user-writeable
 dispatch parameters or a finalized hardware allocation.
+
+CODE1 research fixtures use local test-only register windows,
+not allocations in the Atlas16 memory map. No new production
+register, ISA, RAM reservation or ABI is assigned.

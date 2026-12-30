@@ -1,0 +1,80 @@
+{
+  "schema": "atlas-codesign-crc-mapped-v1",
+  "measurement": "Yosys synth_intel_alm cyclonev primitive-cell counts, no ALM packing/route/STA or device fit; actual zero-delay mapped netlist simulation paired with RTL",
+  "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)",
+  "source_sha256": "82781c272d25e2b857e0c71285e12debb1ceaf3a8a59dbc574ab60dd2ba677ef",
+  "profiles": [
+    {
+      "parallel": 0,
+      "cells": {
+        "MISTRAL_ALUT2": 23,
+        "MISTRAL_ALUT3": 17,
+        "MISTRAL_ALUT4": 14,
+        "MISTRAL_ALUT5": 2,
+        "MISTRAL_ALUT_ARITH": 6,
+        "MISTRAL_FF": 53,
+        "MISTRAL_NOT": 32
+      },
+      "alut_cells": 62,
+      "flip_flops": 53,
+      "checks": [
+        {
+          "ram_wait": 0,
+          "io_wait": 0,
+          "cases": 32,
+          "exact_cycle_rows": true
+        },
+        {
+          "ram_wait": 1,
+          "io_wait": 1,
+          "cases": 32,
+          "exact_cycle_rows": true
+        },
+        {
+          "ram_wait": 3,
+          "io_wait": 3,
+          "cases": 32,
+          "exact_cycle_rows": true
+        }
+      ],
+      "dsp_cells": 0,
+      "m10k_cells": 0
+    },
+    {
+      "parallel": 1,
+      "cells": {
+        "MISTRAL_ALUT2": 10,
+        "MISTRAL_ALUT3": 3,
+        "MISTRAL_ALUT4": 27,
+        "MISTRAL_ALUT5": 20,
+        "MISTRAL_ALUT6": 13,
+        "MISTRAL_FF": 32,
+        "MISTRAL_NOT": 32
+      },
+      "alut_cells": 73,
+      "flip_flops": 32,
+      "checks": [
+        {
+          "ram_wait": 0,
+          "io_wait": 0,
+          "cases": 32,
+          "exact_cycle_rows": true
+        },
+        {
+          "ram_wait": 1,
+          "io_wait": 1,
+          "cases": 32,
+          "exact_cycle_rows": true
+        },
+        {
+          "ram_wait": 3,
+          "io_wait": 3,
+          "cases": 32,
+          "exact_cycle_rows": true
+        }
+      ],
+      "dsp_cells": 0,
+      "m10k_cells": 0
+    }
+  ]
+}

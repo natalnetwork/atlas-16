@@ -121,3 +121,12 @@ CPU's cycle budget. Writer 42,811,426 and BASIC 25,934,736 remain exact.
 Host elapsed time and physical DDR/FPGA timing are separate domains;
 native metadata staging and publication will need their own paired
 logical RTL and functional budgets.
+
+CODE1 [hardware/software review](atlas_codesign_review_v1.md):
+exact linked owner CRC region is 1,099,390 of ~1.146M extra
+retirements; actual test CPU MMIO CRC and integer experiments
+measure complete transfer and result boundaries under modeled
+waits, with independent matched outputs and mapped-cell replay.
+No production change. Preserve all remaining authority checks
+and test actual end-to-end on integration; never compare core
+FPU vendor latency alone to a whole guest software call.
