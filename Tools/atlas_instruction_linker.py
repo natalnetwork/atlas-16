@@ -12,7 +12,7 @@ import sys,struct
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"Software/tools"))
 from hackasm import first_pass,second_pass,strip_line,PREDEFINED,SYMBOL,DECIMAL
-from atlas_instruction_image import pack_image,COMMON,PAGE,MAX_PAGES
+from atlas_instruction_image import pack_image,COMMON,PAGE,MAX_PAGES,require_profile
 
 def require(cond,msg):
     if not cond:raise ValueError(msg)
@@ -42,13 +42,15 @@ def compile_segment(ins,allowed):
     require(before==table,"implicit RAM variables forbidden")
     return struct.pack(f"<{len(result)}H",*(int(w,2) for w in result))
 
-def link(common,pages,gates,selector_address,fail_label,*,preserve_d_scratch=None):
+def link(common,pages,gates,selector_address,fail_label,*,preserve_d_scratch=None,profile=MAX_PAGES):
     """Return canonical physical bytes, metadata, labels {name:[page|null,PC]}.
 
     selector_address is explicitly a logical fixture address within the
     reserved post-storage range; this does not allocate the address.
     """
-    require(type(pages) in (list,tuple) and 1<=len(pages)<=MAX_PAGES,"one to four source pages required")
+    require_profile(profile)
+    require(type(pages) in (list,tuple) and 1<=len(pages)<=profile,
+            "one to four source pages required" if profile==MAX_PAGES else "one to eight source pages required")
     require(type(gates) is dict and all(type(k) is str for k in gates),"far gates must map string names")
     require(type(selector_address) is int and 0x6487<=selector_address<0x7000,
             "fixture selector must be in reserved post-storage range")
@@ -94,5 +96,5 @@ def link(common,pages,gates,selector_address,fail_label,*,preserve_d_scratch=Non
     bank_bytes=[]
     for ins,local in infos:
         bank_bytes.append(compile_segment(ins,{**cl,**local}))
-    image,meta=pack_image(common_raw+bank_bytes[0],bank_bytes[1:])
+    image,meta=pack_image(common_raw+bank_bytes[0],bank_bytes[1:],profile=profile)
     return image,meta,labels

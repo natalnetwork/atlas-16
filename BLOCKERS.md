@@ -1286,3 +1286,8 @@ transport still has the old 16-bit contract, IR1 and the linker
 still accept at most four pages. Implement explicit versioned
 wide host protocol and integration before real Quartus Fitter,
 negative boot acceptance and hardware tests. No 8-page SDK yet.
+
+M10-ROMBANK9b offline IR2 images can be constructed and linked,
+but existing logical host and register protocol use four-page IR1.
+No width-compatible host/bridge, top integration, Quartus fit,
+physical device programming or eight-page SDK release yet.

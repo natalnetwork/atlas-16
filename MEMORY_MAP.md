@@ -1024,3 +1024,8 @@ common PC 0000–5FFF maps identically; window 6000–7FFF maps
 to PC + 8192*bank (0–7 after full publication). Physical last
 word 0x15FFF, count 0x16000; no change to 15-bit CPU data/PC
 address space. Default last physical word remains 0xDFFF.
+
+M10-ROMBANK9b IR2 file offsets are physical word addresses ×2,
+not guest data addresses. IR2 page 5 begins word 0x10000, page
+7 begins 0x14000, last word 0x15FFF. Five pages already reach a
+terminal count of 0x10000. No new canonical MMIO assignment.

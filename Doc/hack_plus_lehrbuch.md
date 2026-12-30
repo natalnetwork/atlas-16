@@ -14601,3 +14601,79 @@ unabhängig von der ausgewählten Bank bleiben muss.
 [RTL- und Abnahmereferenz](../Spec/atlas_instruction_overlay_v2_core.md).
 Die breite Host-Übertragung und die ROM-Image-Formate
 werden in separaten Integrationsschritten erweitert.
+
+# Entwicklungsnachtrag: Eine neue ROM-Datei braucht eine neue Version
+
+Der Prozessor sieht weiterhin das gemeinsame ROM und das
+8192-Wort-Fenster. Das auf dem PC erzeugte Image muss
+jedoch wissen, wie viele Seiten es enthält, in welcher
+Reihenfolge sie stehen und wo sie physisch beginnen.
+Dazu verwenden wir zwei ausdrücklich unterschiedene
+Dateiformatprofile.
+
+| Profil | IR1 (bisher) | IR2 (neu) |
+|---|---:|---:|
+| Maximale Seitenzahl | 4 | 8 |
+| Physische Adress-/Zählerbreite | 16 | 17 |
+| Formatversion | 1 | 2 |
+| Maximale Wörter | 57344 | 90112 |
+
+Das Image selbst enthält little-endian 16-Bit-Wörter:
+das niederwertige Byte zuerst. Ein Begleitmanifest
+beschreibt die Länge der einzelnen Eingaben, die
+Seitenreihenfolge und die SHA-256-Prüfsummen. Eine
+Prüfsumme allein ist keine Signatur. Erst ein unabhängig
+bekannter Vergleichswert kann bestätigen, dass tatsächlich
+die erwarteten Daten vorliegen.
+
+```mermaid
+flowchart LR
+ A["Basis und Seiten → Image + SHA-256"] --> E{"Profil stimmt?"}
+ E -->|"Ja"| F["Offline geprüft"]
+ E -->|"Nein"| G["Abgelehnt"]
+```
+
+Das alte IR1-Programm lehnt ein IR2-Manifest auch dann ab,
+wenn es nur eine Seite enthält. Sonst könnten identische
+Daten irrtümlich als Freigabe für eine andere
+Ladeprozedur gelten. Die Werkzeugfunktionen akzeptieren
+IR2 nur mit dem Parameter `profile=8`. Auf der
+physischen Platine wird damit noch nichts verändert.
+
+# Entwicklungsnachtrag: Fernsprünge in die oberen Bänke
+
+Ein Unterprogramm in Seite 7 beginnt aus Sicht des Hack
+weiterhin mit einer Adresse ab 0x6000. Ein direkter
+Sprung zu 0x6000 würde jedoch die zurzeit ausgewählte
+Seite ausführen. Deshalb erzeugt unser Linker eine kleine
+geprüfte Sprungsequenz im gemeinsamen ROM.
+
+```mermaid
+flowchart TB
+ A["Gemeinsamer Sprungstub"] --> B["Seite 7 wählen und zurücklesen"]
+ B --> C{"Ergebnis = 7?"}
+ C -->|"Nein"| D["Gemeinsame Fehlerroutine"]
+ C -->|"Ja"| E["D wiederherstellen, zur Seite springen"]
+```
+
+Ein gewöhnlicher naher symbolischer Sprung darf nur Ziele
+in der gemeinsamen Region oder seiner eigenen Seite
+adressieren. Für andere Seiten erzeugt der Linker einen
+ausdrücklich deklarierten Fernsprung. Der Stub schreibt
+die Seitennummer, liest sie zurück und vergleicht sie,
+bevor er das Ziel betritt. Bei Bedarf sichert er das
+D-Register im vereinbarten privaten Vordergrund-Scratchwort
+und löscht dieses bei erfolgreichem Rücksetzen von D.
+
+**Versuch:** Das Testimage beginnt mit D=12345.
+Die tatsächlich simulierte synchrone Hack-CPU springt
+zuerst in Seite 7 und besucht danach die Seiten bis 0.
+Jede Seite speichert den erhaltenen D-Wert und eine
+eigene Kennzahl ins RAM. Fehlt im absichtlich gekürzten
+Testimage Seite 7, landet der erste Fernsprung in der
+gemeinsamen Fehlerroutine. Keine falsche Seite wird
+ausgeführt. 516801 RTL-Prüfungen bestätigen den Ablauf.
+Die IR2-Datei bleibt ein Offline-Format; die breite
+Host-Übertragung und die physische Abnahme folgen separat.
+
+[Format und Linker mit reproduzierbaren Tests](../Spec/atlas_instruction_image_v2.md).

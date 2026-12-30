@@ -6264,3 +6264,36 @@ HPS-PERF1 ARM pure RAM codec
 - Final source default top valid fixture and invalid selector
   fixture (45 checks) both pass. Explicit width comparisons avoid
   introducing new Verilator width warnings in the overlay.
+
+## M10-ROMBANK9b – IR2 image format and linker
+
+- Explicit profile=8 offline ATLAS-IR2; profile=4 unchanged.
+  216 image checks, 280 rejected cases. All 1–8 counts, full
+  180224-byte extent, crossing 0xFFFF→0x10000, exact hashes,
+  malformed padding/order, bool/unknown fields, exclusive output,
+  bounded regular sources and required CLI SHA pins. Four IR1
+  pre-change image and manifest digest pairs byte-exact. Legacy
+  public load_pinned entry refuses IR2 for every count before
+  status/command/revoke transport access.
+- 87 linker assertions, 22 rejected cases, exact original IR1
+  image/metadata/label digests. Eight common D-preserving gates.
+  Actual synchronous CPU and MAX_PAGES=8 ROM with exact linked
+  fixture: 516,801 checks, 211 retires, 16 RAM stores. Seven-page
+  prefix deliberately traps missing page 7 before overlay retire;
+  full eight-page load visits every page, preserves D and returns
+  to page 0 with scratch clear. No physical authorization.
+- Six mutations rejected: manifest-driven profile, short
+  physical-address metadata, ignored source pin, ignored padding,
+  masked far page, removed gate failure branch.
+- Previous IR1 image and linker 245,922 checks; direct wide RTL
+  1,990,788 checks, actual CPU wide 270,568 checks repeat pass.
+- Existing Icarus CPU sensitivity warning unchanged; no physical
+  fitter, clock, MMIO or board qualification.
+- Actual unchanged IR1 pinned Python host on Verilator logical
+  top: 344,084 typed requests, three confirmed revocations,
+  one correctly detected unconfirmed revocation, exact bank/IRQ
+  signatures. IR2 is not accepted by this entry point.
+- All 1–8 link counts verified for both gate variants, including
+  exact physical extent and unmasked page literal. System book
+  322 pages, 148 rendered diagrams, prior 320 page texts exact,
+  appended two pages visually checked.

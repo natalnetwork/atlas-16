@@ -1650,3 +1650,11 @@ bits. Candidate write/readback and publication remain atomic
 under trusted hold. The default 4-page instance and every
 current top-level port retain their existing contract.
 See Spec/atlas_instruction_overlay_v2_core.md.
+
+M10-ROMBANK9b: ATLAS-IR2 is explicit caller-selected profile 8,
+not autodetection from a manifest. Layout unchanged per page;
+additional width/capacity fields and format/version distinguish
+IR2 even when payload fits IR1. Both profiles use fixed common
+checked gates and existing foreground D-preserving scratch.
+Current ATO1/ATB1 paths retain IR1 and reject mismatched profiles.
+See Spec/atlas_instruction_image_v2.md.

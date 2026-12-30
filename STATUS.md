@@ -3310,3 +3310,11 @@ eight pages executed and precise IRQ on page 7; seven negative
 RTL mutations rejected. Default four-page CPU 762,205 checks
 and both generic synchronous memories inferred. No wide
 manifest/linker/HPS/top deployment, Quartus fit or board release.
+
+M10-ROMBANK9b: explicit offline ATLAS-IR2 profile and checked
+eight-page linker complete; legacy IR1 payload/manifest and link
+hashes exact. 216 image checks/280 rejections, 87 linker checks/
+22 rejections and 516,801 actual synchronous CPU checks, 211
+retirements, all eight pages and partial-image high gate refusal.
+Six targeted mutants detected. Old pinned host rejects IR2 before
+any transport access. No wide typed transport or physical fit.

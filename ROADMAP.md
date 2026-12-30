@@ -1649,3 +1649,9 @@ unchanged), then fail-closed wide logical loader/host protocol,
 whole-system integration and actual Quartus resource/timing fit.
 Only validated cold routines move to additional pages; preserve
 cycle budgets and Common RAM/ROM ABI. No physical deployment yet.
+
+M10-ROMBANK9b versioned offline format/linker verified. Next
+distinct wide typed loader capability and transport contract:
+17-bit request address, write/readback counts and 4-bit page
+count throughout RTL/client/status; full SHA-256 integrity and
+lease failure/revocation. Preserve ATO1/ATB1 and default IR1.

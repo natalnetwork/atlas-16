@@ -1434,3 +1434,7 @@ M10-ROMBANK9a: source-only 8-page instruction overlay profile,
 full-width transactional address/count path, all eight pages
 executed by actual Hack CPU, negative controls and legacy
 compatibility; no changes to deployed images or hardware top.
+
+M10-ROMBANK9b: offline eight-page ATLAS-IR2 packer, strict profile
+validation and checked far linker; exact legacy regression pins,
+actual CPU high-page failure and success, six negative controls.

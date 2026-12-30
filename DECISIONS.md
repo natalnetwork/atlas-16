@@ -1271,3 +1271,10 @@ and behavior remain exact; address and terminal counter widths
 increase together. Keep the 8-page format/loader and physical
 integration separate until each is verified. Capacity alone does
 not establish M10K placement or fit.
+
+M10-ROMBANK9b: explicit opt-in profile 8 and versioned ATLAS-IR2
+rather than silently upgrading ATLAS-IR1. Trust caller's chosen
+profile, reconstruct exact canonical image and manifest, refuse
+cross-profile before logical transport. Preserve all old file
+bytes, default link results, CPU addresses and gate ABI. No
+manifest authenticity/physical-readiness claim.
