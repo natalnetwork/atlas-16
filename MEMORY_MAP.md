@@ -1042,3 +1042,9 @@ count without truncating; physical address 0..90111, terminal count
 DOS1f1 allocates no new guest words, registers or ROM sectors.
 Native fixture lease RAM3254 remains disarmed. Emulator
 generation/receipt are host objects and never guest addresses.
+
+GFX2a is isolated: test-only RAM12000..12015 for the masked-word
+helper, not reserved or linked in AtlasOS. The existing surface A
+0x40000..0x7209f and B 0x80000..0xb209f ranges are unchanged.
+Per-surface packed underlay needs at most 64 masked words each;
+native allocation and lifetime audit remain open.

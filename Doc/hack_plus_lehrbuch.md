@@ -14828,3 +14828,47 @@ verworfen werden. Schreibzugriff auf echte SD-Karten
 bleibt ein eigener Entwicklungsschritt.
 
 [Medienvertrag und Versuch](../Spec/atlas_dos_media_v1.md).
+
+# Entwicklungsnachtrag: Warum der Schreibcursor zwei Bilder kennt
+
+Bei doppelter Pufferung schaltet der Grafikcontroller zwischen
+den Flächen A und B um. Während A angezeigt wird, darf der
+Zeichentreiber B bearbeiten. B enthält aber nicht automatisch
+das Bild, das auf A gerade zu sehen ist. Es kann sogar zwei
+Zeichenvorgänge alt sein. Erst nach bestätigter Umschaltung
+und zwei Bildwechselereignissen gibt der vorhandene Treiber
+den zuvor sichtbaren Puffer wieder frei.
+
+```mermaid
+flowchart TD
+ A["A sichtbar / B frei: gleiche Szene?"] --> B["B: Cursor restaurieren, Untergrund sichern"]
+ B --> C["Neuen Cursor zeichnen; PRESENT bestätigen"]
+```
+
+Der AtlasWriter-Cursor ist zwei Pixel breit. Ein Farbwort
+besteht aus zwei RGB332-Bytes; bei ungeradem X berührt der
+Cursor deshalb zwei Wörter pro Zeile. Die Nachbarbytes
+müssen bei der Änderung erhalten bleiben. Auch darf man
+den alten Cursor nicht einfach weiß übermalen: Er könnte
+einen schwarzen Buchstaben verdecken. Stattdessen sichert
+der Entwurf für jede Fläche die beim Zeichnen überdeckten
+Bits, höchstens 64 Wörter, und stellt sie später wieder her.
+
+**Versuch:** Vierzehn vollständige Bilder wurden aus dem
+echten ROM im funktionalen Emulator abgegriffen. Sechs
+von zwölf Rückpuffer-Kandidaten eigneten sich für den
+Versuch mit Teiländerungen. In allen sechs Fällen waren
+sämtliche 204960 Farbwörter mit der vollständigen
+Neuzeichnung identisch. Bei zwei Fällen genügte sogar
+die Bildumschaltung.
+
+Ein isoliertes Hack-Unterprogramm führt die maskierten
+Wortänderungen durch. In einem logischen RTL-Test mit
+CPU und Speicherfenster benötigten 68 solcher Änderungen
+23834 bis 24582 Takte. Das ist noch keine Messung der
+gesamten Textverarbeitung: Die Überprüfung der beiden
+Puffer, Sicherung neuer Pixel und Bildumschaltung fehlen.
+
+[Versuch, Teilbildvertrag und Taktmessung](../Spec/atlas_writer_dirty_v1.md).
+Die Optimierung bleibt bis zur Integration der sicheren
+Pufferverwaltung deaktiviert.

@@ -1675,3 +1675,10 @@ guarded provider-backed native snapshot lifetime and metadata
 preservation through executable LOOKUP, before public DOS SYS.
 Physical HPS lease/drain/write acceptance still separate. Interleave
 dirty-region graphics and diagnostic status contract with M11.
+
+GFX2a exact native dirty-caret capture and isolated masked-word
+primitive verified. Next GFX2b: protected per-surface receipts,
+bounded saved underlay capture and repair on actual inactive bank
+path, invalidation of all alternate producers, safe PRESENT token
+and whole event-to-present paired regression. No front transfer
+or raw guest service; preserve fixed cycle budgets and ROM layout.

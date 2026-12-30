@@ -1686,3 +1686,11 @@ entry rotates generation; reset/media replacement retires
 the old object. Ordinary executable lookup retains provider
 identity, but the native metadata snapshot still revokes.
 No guest/physical address mapping or hardware ABI changes.
+
+GFX2a isolates a reference partial-render plan for the plain Writer.
+Each A/B surface needs its own exact static-frame identity and saved
+masked caret underlay. PRESENT acknowledges the new front and drains
+the retired one. A back holding the exact target caret needs only
+PRESENT; a different static scene needs full draw. Never derive back
+ownership from the active front receipt. The masked-word primitive
+has only a test ABI, no new RTL or linked kernel authority.

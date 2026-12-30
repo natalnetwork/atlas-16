@@ -1449,3 +1449,8 @@ regressions and machine-readable deterministic clock budget.
 - DOS1f1: immutable emulator media owner integrated in exact
   source-only runtime; stale receipts and late selections refused.
   Paired functional instruction budgets unchanged. Book page 326.
+
+- GFX2a: capture actual Writer caret and both surfaces; exact
+  static-scene/target receipt planner, masked underlay replay,
+  isolated native masked-word helper and fixed RTL/functional
+  ledgers. Existing SDK and linked ROM unchanged.

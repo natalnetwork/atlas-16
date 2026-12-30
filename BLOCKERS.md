@@ -1307,3 +1307,8 @@ authority, preservation of validated native metadata across
 executable LOOKUP and actual supervisor-owned physical media
 lease remain open; real asynchronous HPS drain and FAT/SD
 writes not qualified. No public SYS file ABI.
+
+GFX2a partial Writer remains disabled in actual ROM: protected
+per-surface authority, pre-caret capture, producer invalidation
+and physical/system PRESENT/failure integration not yet qualified.
+A partial target receipt cannot authorize a live write.

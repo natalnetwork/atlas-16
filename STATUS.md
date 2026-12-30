@@ -3351,3 +3351,13 @@ Echter offline Browser mit Medienwechsel, Start, App, Export und
 Writer. Systembuch 326 Seiten, 152 Diagramme.
 Privater Gast-Lease bleibt aus; native Snapshot-Erhaltung während
 LOOKUP, physische HPS/SD-Berechtigung und Schreibdienste offen.
+
+## 2026-12-30 — GFX2a
+Actual native Writer full-frame capture, two-surface reference proof
+and isolated native packed-word repair. 14 real full renders; six
+of twelve target candidates qualify (four repairs/two present-only),
+all 204960 words match and no neighbor changes. 381 synchronous
+CPU/bank RTL cases, 16928 checks, 4 compiling mutants rejected.
+199 isolated asm words; exact cycle ledgers, no full-render speedup
+claimed. Actual per-surface receipt authority, underlay capture
+integration, ACK/failure qualification, physical timing still open.

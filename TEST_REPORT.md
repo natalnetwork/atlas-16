@@ -6379,3 +6379,20 @@ HPS-PERF1 ARM pure RAM codec
   new page visually inspected; zero Mermaid errors. No RTL change,
   hardware clock measurement, physical storage access or writes,
   native snapshot authorization or new SDK release.
+
+### GFX2a (2026-12-30)
+- Actual DOS1f0 native Writer full draws: 14 captures, twelve
+  candidate pairs, four repair/two present-only, six fallback.
+  All accepted full 204960-word surfaces and carried alternating
+  receipts match. Odd adjacent bytes verified, glyph/paper underlay.
+- Native masked-word helper 199 isolated instructions: 381 actual
+  synchronous CPU/bank cases, 16928 checks, four compiling mutants
+  reject. Per-call maximum 377 clocks, 171 retires, 39 stalls;
+  exact paired group ledger (only isolated repair). 272 actual
+  captured native operations; fixed 400/180/40 bounds.
+- Existing Writer dependency/7 mutations, geometry, guest executor
+  and 19 native PRESENT regressions pass. No linked ROM changes,
+  production receipt owner or physical performance claim.
+
+Systembuch 327 Seiten, 153 Diagramme; alle 326 vorherigen
+Seitentexte identisch, neue Seite visuell kontrolliert.

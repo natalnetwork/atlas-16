@@ -1,0 +1,80 @@
+{
+  "schema": "atlas-writer-dirty-word-rtl-v1",
+  "measurement": "isolated actual synchronous CPU and bank adapter with delayed one-word backend; excludes receipt validation, staged capture, and PRESENT. Not comparable directly with full-render functional cycles.",
+  "cases": 381,
+  "code_words": 199,
+  "groups": [
+    {
+      "frame": 5,
+      "operations": 68,
+      "clocks": 23834,
+      "retires": 10846,
+      "stall_clocks": 2142,
+      "reads": 68,
+      "writes": 68,
+      "selector_writes": 136,
+      "baseline_full_functional_cycles": 620042,
+      "baseline_full_blits": 482
+    },
+    {
+      "frame": 6,
+      "operations": 0,
+      "clocks": 0,
+      "retires": 0,
+      "stall_clocks": 0,
+      "reads": 0,
+      "writes": 0,
+      "selector_writes": 0,
+      "baseline_full_functional_cycles": 622072,
+      "baseline_full_blits": 482
+    },
+    {
+      "frame": 7,
+      "operations": 68,
+      "clocks": 23834,
+      "retires": 10846,
+      "stall_clocks": 2142,
+      "reads": 68,
+      "writes": 68,
+      "selector_writes": 136,
+      "baseline_full_functional_cycles": 620540,
+      "baseline_full_blits": 482
+    },
+    {
+      "frame": 8,
+      "operations": 68,
+      "clocks": 24582,
+      "retires": 10982,
+      "stall_clocks": 2618,
+      "reads": 68,
+      "writes": 68,
+      "selector_writes": 136,
+      "baseline_full_functional_cycles": 622601,
+      "baseline_full_blits": 482
+    },
+    {
+      "frame": 12,
+      "operations": 68,
+      "clocks": 24582,
+      "retires": 10982,
+      "stall_clocks": 2618,
+      "reads": 68,
+      "writes": 68,
+      "selector_writes": 136,
+      "baseline_full_functional_cycles": 630779,
+      "baseline_full_blits": 493
+    },
+    {
+      "frame": 13,
+      "operations": 0,
+      "clocks": 0,
+      "retires": 0,
+      "stall_clocks": 0,
+      "reads": 0,
+      "writes": 0,
+      "selector_writes": 0,
+      "baseline_full_functional_cycles": 630273,
+      "baseline_full_blits": 493
+    }
+  ]
+}

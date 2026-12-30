@@ -1296,3 +1296,10 @@ and native parser snapshot. Never derive immutable media
 authority from guest-supplied generation. Source-only private
 provider and actual sector source first; no public read/write
 syscall or physical device permission from emulator testing.
+
+GFX2a: favor independent per-surface caret-underlay receipts over
+full front-to-back copy. Same scene is proved by exact bytes/font,
+not hash alone, and current visible receipt cannot certify the
+inactive buffer. Restore glyph bits rather than painting white.
+A known target may use present-only; failure falls back or
+quarantines. No new public service or physical capability.
