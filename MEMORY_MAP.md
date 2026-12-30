@@ -971,3 +971,9 @@ must be reallocated for integration; no production memory map change.
 GFX1b test-only RAM3500..3516 (3500..3507 comparator, 3508..3516
 receipt and continuation) overlaps DOS1d3b proposed slots. Not a
 production allocation. No new MMIO, no framebuffer mutation on reuse.
+
+GFX1c candidate uses 3580..3596 for relocated comparator/receipt,
+3597..3599 for saved instruction selector, busy and kind. Disjoint
+from DOS1d3b 3530..3577 by static literal inventory of linked source;
+no public or physical allocation yet. Common 24555/24576, page3
+6822/8192; existing frame and pixel banks unchanged.

@@ -14099,3 +14099,43 @@ Ereignisverarbeitung bleibt zusätzlich erforderlich. Die angezeigten
 Pixel wurden mit einem unabhängigen Raster verglichen. Die Einbindung
 in den aktuellen banked-ROM-Stand und die physische Messung stehen
 noch aus. [Technische Spezifikation GFX1b](../Spec/atlas_gui_reuse_guard_candidate_v1.md).
+
+# GFX1c – Grafikdienst im gebankten ROM
+
+Ein 16-Bit-Computer mit mehreren ROM-Seiten muss bei einem Dienstaufruf
+nicht nur die Daten, sondern auch die Herkunft seiner nächsten
+Instruktion im Blick behalten. Der zuvor untersuchte Bildnachweis
+wird daher auf ROM-Seite 3 ausgelagert. Der gemeinsame ROM-Bereich
+speichert die alte Seitennummer und prüft sie bei der Rückkehr.
+
+```mermaid
+flowchart LR
+ A["Gemeinsamer ROM: Ereignis"] --> B["Alte Seite sichern"]
+ B --> C["Seite 3: Frame prüfen"]
+ C --> D["Gemeinsamer ROM: Seite wiederherstellen"]
+ D --> E["Normaler Shell-Ablauf"]
+ C -. "Timer-IRQ" .-> T["Gemeinsamer Timer-Handler"]
+ T -. "IRQ-Return" .-> C
+```
+
+Der Timer unterbricht den Dienst, ohne seinen Zustand zu verändern.
+Der Handler erhöht nur die Timer-Zähler; die CPU sichert und
+restauriert den unterbrochenen Befehlszähler und die Register.
+Andere Interrupt-Konfigurationen führen zur konservativen Alternative.
+Der Editor und Writer zeichnen zunächst vollständig neu, weil etwa
+Syntaxfarben und Schriftlayout mehr Zustandsdaten als die
+Bildbeschreibung benötigen.
+
+| Ereignis ohne optische Änderung | Simulierte Gastzyklen |
+|---|---:|
+| Counter: identisches Bild neu zeichnen | 168.941 |
+| Counter: bestätigtes Bild behalten | 32.570–32.587 |
+
+Diese Messung umfasst das native Ereignis und dessen Renderpfad in
+der funktionalen Simulation. Das Bild bleibt sichtbar, ohne den
+Blitter erneut zu starten; Mausaktionen mit sichtbarer Änderung
+zeichnen weiterhin neu. Der echte CPU-/Bank-RTL-Test prüft auch
+Interrupts und verzögerte Speicherzugriffe. Der gemeinsame ROM-Bereich
+hat mit 24.555 von 24.576 Wörtern nur noch 21 Wörter frei. Weitere
+Dienste benötigen eine sorgfältige Neuaufteilung; eine FPGA-Messung
+steht aus. [Vertrag GFX1c](../Spec/atlas_gui_reuse_banked_candidate_v1.md).

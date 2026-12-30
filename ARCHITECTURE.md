@@ -1575,3 +1575,10 @@ Consumed before the key/action event and before compare; successful
 opposite-bank commit and exact equality plus post-read context check
 can retain front. The normal input/cursor lifecycle still runs. All
 unknown/failure paths use full redraw or error/quarantine.
+
+GFX1c moves the generic receipt and exact comparator into fourth
+instruction page, guarded by fixed common BEGIN/TRY/ARM dispatch.
+Both instruction and protected data selectors must restore before
+shell continuation. Only common timer ISR may interrupt; other IRQ
+configuration bypasses the candidate. Editor/Writer/TEXTVIEW always
+use full draw. See Spec/atlas_gui_reuse_banked_candidate_v1.md.

@@ -1559,3 +1559,9 @@ Next GFX1c page-banked candidate for current SDK32 generic apps:
 separate scratch allocation and fixed overlay gates, context changes
 and IRQ control, explicit fallback for Editor/Writer until dependency
 proof, actual extracted desktop tests. Physical acceptance separate.
+
+GFX1c current-profile generic banked receipt verified. Common only
+21 words free; next GFX1d reclaim common ROM with verified placement
+before additional resident GUI dependencies, then prove Editor/Writer
+rendering identity and bounded dirty-region/bitmap cache services.
+Continue AtlasDOS owner/write transport and M6n2d15d/M11 in turn.

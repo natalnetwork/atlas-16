@@ -3207,3 +3207,10 @@ receipt armed only after successful present, consumed at event and
 comparison, exact frame match plus context recheck keeps visible front
 without new token or present. 18 displayed frames match raster oracle,
 965 actual CPU/bank guard cases; no SDK32 or FPGA release change.
+
+GFX1c verified offline: current SDK32/0.39 + DOS1d3b four-page
+candidate links generic acknowledged-front reuse, relocated scratch
+and checked common return. Timer-only IRQ context accepted; Editor,
+Writer and TEXTVIEW redraw. 37 actual CPU/overlay/bank RTL cases,
+220607 checks, and actual offline Chromium keyboard/mouse test pass.
+Common 24555/24576 words; no production SDK or physical release.

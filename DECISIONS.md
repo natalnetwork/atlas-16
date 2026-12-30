@@ -1197,3 +1197,9 @@ descriptor bypass the renderer. Recheck VGA/BLIT/context after bank
 reads; retain existing visible plane without a PRESENT or ready token.
 Narrow existing flat unpatched profile: IRQ-active, editor/Writer
 patched and unknown render contexts are not approved by this candidate.
+
+GFX1c: exclude all resident Editor/Writer and TEXTVIEW render paths
+until their non-descriptor dependencies are independently bound.
+Allow only existing common timer IRQ configuration, reject ambiguous
+overlay restore by fail-stop. The generic path yields measurable
+improvement without changing public SDK, app format or hardware.

@@ -1366,3 +1366,9 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Actual unpatched native shell/event/renderer integration; no-op keep,
   same-context checks before and after exact compare, error quarantine.
 - Independent actual CPU/bank guard transition matrix; no new SDK/ROM.
+
+### GFX1c — current four-page GUI candidate
+- Exact linked SDK32/0.39 and DOS1d3b; relocate fixture scratch.
+- Checked overlay restore, common timer ISR, generic no-op only.
+- Native, real synchronous CPU/overlay/bank and offline browser tests.
+- No change to release ROM or SDK.

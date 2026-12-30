@@ -1223,3 +1223,9 @@ GFX1b passed flat unpatched GUI profile only. Current SDK32/0.39
 resident Writer/editor render dependencies and setup/font identity,
 IRQ and genuine owner authority, DOS scratch overlap, fixed common
 and page-bank gate budget and reset/physical proof remain open.
+
+GFX1c resolves candidate scratch overlap and generic overlay return,
+including verified timer-only interrupts. Only 21 common ROM words
+remain. Renderer-dependent Editor/Writer/TEXTVIEW, genuine DOS
+authority and exclusive lifetime, physical arbitration, fit and
+timing acceptance are open. No production release authorization.

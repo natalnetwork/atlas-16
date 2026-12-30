@@ -5947,3 +5947,30 @@ visually checked. R2 package 24 members with hashes verified.
   Existing GFX1a 120 native cases passed with prior totals unchanged.
 - System book 306 pages/135 diagrams, prior 305 page texts exactly
   preserved, new page visually inspected, zero Mermaid errors.
+
+### GFX1c current banked generic GUI candidate
+- RED: baseline real linked native Counter redraws identical frame.
+  GREEN: independent raster comparison of actual front, 4 forced
+  redraws, 12 exact gate restore checks, unsafe IRQ bypass, restore
+  failure traps. Candidate SHA256
+  8119c9d47e278d946a2830e211193c55fd813ddc36abbc83f902508b27c8c7b8.
+- Real synchronous overlay store, loader, CPU, protected bank adapter
+  with delayed responses: 37 cases, 220607 checks, 21551 retires,
+  469 protected reads, 37 IRQ returns, 222530 clocks. Icarus reports
+  its existing constant-select warning in hack_cpu; test passes.
+- Actual SDK32 functional JS runtime: 16,381,683 guest cycles, 650
+  IRQs; 3 interrupted overlay executions. Counter same-frame event
+  32587/32570/32575 cycles vs forced 168941; changed frame, fallback
+  Editor/Writer/TEXTVIEW, mode switch, original disk unchanged.
+- Real extracted offline Chromium: full front exact on no-effect
+  keys, pointer increment redraw, F1 modes, unchanged disk, no network.
+- Existing DOS1d3b on combined image: 33 native cases, 42 file READ
+  sectors, 4216027 native instructions; 7 targeted mutations rejected.
+  RTL: 24 cases, 134 file calls, 28 file sectors, 6400 indexed reads,
+  2353573 retires, 4773422 checks, 247 IRQs, one bus fail-stop.
+- SDK10 native BASIC/editor, desktop history/launcher, native Writer,
+  SDK31 offline startup examples/mode switches passed on combined image.
+- Common 24555, pages 5591/6621/2886/6822 words. No hardware fit.
+- System book 307 pages/136 diagrams; text of all 306 preceding
+  pages exactly unchanged; new page visually inspected, no Mermaid
+  rendering errors.
