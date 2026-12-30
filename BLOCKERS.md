@@ -1254,3 +1254,12 @@ glyph cache, full window/widget API, trusted writer lease and
 physical HPS/FPGA qualification remain open. No full logical
 RTL Writer event-to-visible performance claim; measured RTL is
 the guard, full event speed measurements are functional runtime.
+
+DOS1e binds actual ATX3 owner lifecycle and private gates but
+fixture still supplies immutable media lease and validated
+loader postcondition for file read tests. Actual executable
+LOOKUP revokes snapshot; require verified lease-preserving
+lookup, actual async lifecycle drain, global isolation and
+public typed SYS plus transactional writes. Owner local generation
+reset is not a physical nonrollback lifetime. Common 134 and
+page3 664 words free; no board claim.

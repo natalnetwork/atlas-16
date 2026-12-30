@@ -1230,3 +1230,11 @@ unqualified TEXTVIEW. Keep common renderer and font bank ownership.
 Measure functional complete-event and logical RTL guard separately;
 report changed-frame overhead instead of implying a universal
 speedup. Next use same discipline for real partial redraw.
+
+DOS1e: local owner derives from actual validated loader and
+native key-wait lifecycle, not application arguments.
+Exhaustion denies access, cold reset disarms lease. Do not clear
+live stage or pretend underlying transport retired when owner
+cancellation cannot drain; explicit fail-stop, no physical
+recovery claim. Measure real logical gate clocks independently
+of model/host media delivery.

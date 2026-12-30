@@ -62,3 +62,10 @@ full-render cycles directly to RTL guard-only clocks. Unchanged
 Writer frames benefit; changed frames still redraw and their measured
 comparison overhead is explicitly recorded. See
 [the dependency proof](atlas_writer_reuse_v1.md).
+
+DOS1e adds [actual logical RTL owner/gate clock profiles](atlas_dos_owner_cycles_v1.json)
+with an independently driven immutable-media fixture and real native
+sector transport. These are absolute owner-issuance/revocation and
+private file/query gate costs, not a claimed improvement over the
+insecure caller-supplied fixture. External HPS response time and
+physical device performance remain separate.

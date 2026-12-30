@@ -14277,3 +14277,41 @@ Der Vergleich eines leeren Writer-Rahmens in der synchronen
 RTL-Simulation benötigt 19.298 CPU-Takte. Das ist nur der Vergleich,
 nicht das gesamte Eingabeereignis und keine gemessene FPGA-Laufzeit.
 [Technische Referenz und Messdaten](../Spec/atlas_writer_reuse_v1.md).
+
+# Entwicklungsnachtrag: Wem gehört eine geöffnete Datei?
+
+Die Betriebssystembibliothek darf bei einem Dateizugriff nicht
+einfach einer vom aufrufenden Programm angegebenen Besitzernummer
+vertrauen. AtlasDOS erhält deshalb eine vom ROM vergebene
+Anwendungsgeneration. Erst nach geprüfter Programmdatei und
+gewähltem Startmodus wird eine neue Nummer vergeben.
+
+```mermaid
+flowchart TD
+ A["Programm prüfen"] --> B["Neue Anwendungsnummer"]
+ B --> C["Dateiaufruf mit geprüftem Besitzer"]
+ C --> D["Anwendungsende"]
+ D --> E["Dateihandles ungültig"]
+```
+
+Der Besitzer bleibt bei Tastaturereignissen und beim Wechsel
+zwischen Textmodus und Grafikmodus gleich. Wird eine Anwendung
+beendet, werden ihre Handles und die zugehörigen Freigaben
+widerrufen. Ein Folgeprogramm erhält eine neue Nummer und kann
+nicht versehentlich einen alten Dateihandle weiterverwenden.
+
+| Routine | Systemtakte im RTL-Test |
+|---|---:|
+| Besitzer vergeben | 152 |
+| Bei erschöpften Nummern ablehnen | 144 |
+| Besitzer und Handles widerrufen | 334 |
+| Suchhandle öffnen | 2.050 |
+
+Die Nummern werden innerhalb eines Kaltstart-Lebenszyklus nicht
+wiederverwendet. Eine während eines Dateizugriffs ausstehende
+Hardwareanforderung darf außerdem nicht einfach gelöscht werden.
+Der aktuelle Teststand stoppt in diesem Fall sicher, bis der
+richtige Geräteabbruch entwickelt ist. Der Dateizugriff nutzt
+noch eine Testfreigabe für unveränderliche Medien; öffentliche
+Systemaufrufe und physische Freigaben folgen erst nach Prüfung.
+[Technische Referenz und Taktmessungen](../Spec/atlas_dos_owner_v1.md).

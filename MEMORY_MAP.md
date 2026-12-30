@@ -997,3 +997,9 @@ GFX1e candidate RAM3603 stores the receipt's renderer identity,
 cleared at cold reset, valid only with armed/in-flight receipt.
 No new physical register, no change to cursor scratch 3600..3602.
 Common 24082/24576, page3 6864/8192, other pages unchanged.
+
+DOS1e candidate RAM3610..3615: active owner, local generation
+high-water, fixed common continuation, saved D, lifecycle busy,
+one-use validated-launch receipt. Static linked literal checks,
+no global physical allocation. Common 24442/24576, page3 7528.
+No new physical register or ABI.

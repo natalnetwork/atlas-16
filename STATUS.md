@@ -3251,3 +3251,14 @@ actual state equivalence; seven changed events 4483579 -> 4496866
 cycles, still full redraw. Guard-only actual RTL 57 cases/304602
 checks, actual captured empty/seeded Writer frame 19298/23510
 clocks to compare. Not physical. Common 24082/24576=494 free.
+
+DOS1e source-only actual ATX3 lifecycle owner: validated loader
+one-use launch receipt, nonzero monotonic local generation,
+exit/error/quarantine/mount revoke, exhaustion denies without wrap.
+Private QUERY/FILE stamp owner from scheduler live phase and
+recheck identity; arbitrary teardown denied. Pending lifecycle
+attempt traps with actual HAL outstanding, no guest resumption.
+Native and 8 actual RTL cases (2,088,205 checks, 989,017 retires,
+152 IRQs, 11 completed sectors) pass, real SDK app lifecycle
+Node/Chromium verified without lease; 176 gate cycle records.
+Common 24442/24576=134 free; no public SYS or immutable media provider.

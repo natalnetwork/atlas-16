@@ -6093,3 +6093,41 @@ visually checked. R2 package 24 members with hashes verified.
   no physical release or whole-event RTL timing claim.
 - System book 311 pages/140 diagrams, prior 310 page texts
   exactly preserved, new page visually inspected; zero Mermaid errors.
+
+### DOS1e — actual native ATX3 owner lifecycle
+
+- RED previous profile has no scheduler owner module; GREEN actual
+  validated loader issues monotonic nonzero generation with consumed
+  one-use receipt, private QUERY/FILE owner stamped and rechecked.
+  Native all four selectors, wrong phase/absent owner, odd EOF,
+  actual lifecycle teardown, stale independent token, exhaustion
+  and cold disarm, direct unarmed issue and withdrawn owner during
+  protected record read rejected; pending read fail-stop retains HAL.
+  Six targeted actual native mutants detected (unarmed issuance,
+  wrap, unstamped owner, phase bypass, missing late recheck,
+  abandoned pending HAL). Two independently rechecked paths trap.
+- Actual synchronous CPU/overlay/sector transport: 8 cases,
+  four selectors, actual files 0/1/513/4096 bytes, 73 FILE calls,
+  11 completed sectors, 2816 indexed reads, 2816 stage writes,
+  2819 WP reads, 989017 retires, 2088205 checks, 152 IRQs returned.
+  Four pending HPS token requests intentionally left intact by
+  actual exit fail-stop, next fixture explicitly resets storage;
+  not a production cancellation/recovery proof.
+- 176 versioned logical RTL lifecycle/gate rows; issuance 152
+  clocks/76 retires, exhausted144/72, revoke334/167, successful
+  query OPEN2050/1025, match STEP 31352–31700 clocks. Excludes
+  HPS delivery, no baseline speed claim or real board timings.
+- Actual extracted SDK32 Node and Chromium native owner lifecycle
+  including no issuance on missing/corrupt app, F1/key/Writer font
+  menu retain owner, close/mount revoke, generation exhaustion
+  via fixture; unchanged original disk, no actual lease or public
+  syscall. Combined GFX1e actual guard RTL 57/304602 checks
+  unchanged and Counter/Writer/native language/desktop/browser
+  startup regression passes.
+- Candidate SHA fde971e96693abf092189c1426e01f9b2ab58d79c1e3c78c9383fd7a24403cc9,
+  common24442/24576 and page3 7528. Icarus old constant-select
+  warning only. No physical lease/fit/flash or public SYS/writes.
+- Unchanged prior DOS1d3b actual RTL 24 cases/134 calls, 28
+  sectors/4773382 checks, 247 IRQs and one bus fail-stop rerun.
+- System book: 312 pages/141 diagrams; prior 311 page texts exact, final page visually checked; Mermaid errors zero.
+- Native unsigned generation 65535 query and scratch collision checks passed.

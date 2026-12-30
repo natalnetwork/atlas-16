@@ -1608,3 +1608,11 @@ context. Writer view flag1 only, no syntax table consumption.
 Exact native descriptor/payload equality checked on protected
 banks before keeping previous front; other TEXTVIEW modes and
 changed frames use full draw/present. Guard remains native ROM.
+
+DOS1e: real ATX3 loader issues a nonzero owner once per validated
+launch, key-wait scheduler state and exact live generation bind
+private query/file request; owner argument is overwritten. Native
+lifecycle exit and mount revoke handles. Pending transition
+fail-stops preserving active file/HAL state, not asynchronous
+cancellation. Cold resets local generation and disarms lease;
+external persistent session identity still required.

@@ -1595,3 +1595,11 @@ prove exact front/back copy/coherence then changed-frame partial
 repaint/glyph caching and measure typing/scroll at identical
 fonts/content. Continue independent AtlasDOS real trusted owner/
 lease and write path, M11 and physical HPS provider.
+
+DOS1e real native ATX3 owner issuance and bound private gate
+complete, source-only. Next AtlasDOS: trusted immutable media
+lease and verified metadata snapshot preservation across actual
+read-only executable lookup; then explicit scheduler-safe
+pending drain/cancel and typed public read API, transactional
+writes. Common only 134 free/page3 664 free; reclaim further ROM.
+Continue changed-frame graphics, Atlas C and physical HPS work.

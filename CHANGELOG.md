@@ -1405,3 +1405,12 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   paired real Writer visible/concrete state and font comparisons.
 - Functional unchanged-event cycles −83.36% in measured trace;
   changed frames redraw, actual RTL guard counters separately logged.
+
+### DOS1e — native ATX3 owner generation and stamped file gate
+
+- Real scheduler lifecycle issuance, one-use validated-loader
+  receipt, generation exhaustion, fixed checked revocation.
+- Private query/file owner arguments ignored and stamped, owner
+  revalidated, lifecycle pending stage fail-stops without dropping HAL.
+- Actual native/RTL and offline browser lifecycle tests;
+  176 logical cycle profiles, no public SYS or physical lease.
