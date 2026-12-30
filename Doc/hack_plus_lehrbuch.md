@@ -15758,3 +15758,46 @@ Lösung: Ohne Wiederherstellung der ursprünglichen Bank würde
 dieselbe Adresse nun Code aus Bank 4 lesen. Die Rückkehrschleuse
 prüft deshalb den Bankselektor vor der Fortsetzung.
 [Prüfvertrag und messbare Taktbudgets](../Spec/atlas_cold_messages_v1.md).
+
+# Entwicklungsnachtrag: Warum eine Prüfsumme allein nicht genügt
+
+Das Lesen einer Datei ist erst dann verlässlich, wenn die Daten
+wirklich zu der ausgewählten Datei gehören. Eine additive
+16-Bit-Prüfsumme kann zwei Fehler verbergen: Wird das erste Wort
+um eins erhöht und das zweite um eins erniedrigt, bleibt die Summe
+unverändert. Im bisherigen isolierten Dateiprüfstand gelang genau
+dieser Versuch: Aus dem Wort 25.924 wurde 25.925, obwohl das
+native Dateiergebnis erfolgreich war. Die Kontrolle des
+Zwischenspeichers allein erkannte den Fehler nicht, weil auch der
+Sektor-Zwischenspeicher bereits verändert war.
+
+```mermaid
+flowchart TD
+ A["Unveränderliche Testdatei: Soll-Wörter"] --> B["Tatsächliche Sektorzugriffe und HAL-Puffer prüfen"]
+ B --> C["Bank 219: jedes geschriebene und rückgelesene Wort vergleichen"]
+ C --> D["Geprüfter Rücksprung: private Lesebestätigung"]
+```
+
+Der neue Prüfstand verwendet zusätzlich die unveränderte
+Datenträgerkopie als unabhängige Referenz. Er verfolgt die tatsächlich
+ausgeführten Lese- und Schreibinstruktionen, die Sektornummern und
+den geschützten Zwischenbereich. Auch das Auslesen einzelner
+Wörter über den Datei-Handle wird überprüft. Die Bestätigung
+entsteht erst nach dem tatsächlichen Rücksprung der nativen
+Routine; eine vorgetäuschte erfolgreiche Statusmeldung genügt nicht.
+
+Acht gepaarte Programmläufe lasen Dateien von null bis 4.096
+Bytes. Insgesamt wurden 15 Sektoren mit 3.840 Wörtern geprüft
+und 2.854 Dateiwörter über den Handle abgerufen. Der normale
+Gastcode benötigte keine zusätzlichen Instruktionen. 35 weitere
+Prüfszenarien deckten unter anderem falsche Sektoradressen,
+veränderte Daten, unterbrochene Aufträge und ungültige Handles ab.
+Dies ist ein funktionaler Host-Prüfstand, keine vollständige
+Hardwareabsicherung und noch keine öffentliche Datei-API.
+
+**Übung:** Weshalb darf ein Schreibfehler nicht einfach ein
+Erfolgsergebnis erzeugen? Was sollte beim Fehler mit der
+bisherigen Datei geschehen? Diskutiere den Unterschied zwischen
+einem vorübergehenden Lesefehler, einer schreibgeschützten Zone
+und einem dauerhaft nicht nutzbaren Cluster.
+[Prüfvertrag und Fehlerpolitik](../Spec/atlas_dos1f4_file_proof_v1.md).

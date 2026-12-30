@@ -6933,3 +6933,30 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
   four representative pixel samples exact, new page rendered and
   visually checked. Canonical full browser renderer and physical
   acceptance remain open; no new SDK or public SYS release.
+
+## DOS1f4b2c exact private file host witness
+
+- 8 paired actual native loads, lengths 0/1/36 (two)/511/512/513/4096,
+  5705 total payload bytes, 15 sector lines/3840 staged words,
+  2854 individual FETCH words exact; no extra normal guest
+  instructions, forced timer interrupt +12. Independently generated
+  SDK32 bounded data fixtures and record oracle. Actual baseline
+  same-sum local HAL tamper accepted status1 and changed word;
+  candidate refuses proof/revokes native lease.
+- 35 further scenarios including actual fault injection, rejection,
+  positive lifecycle and previous counterexample. False tickets,
+  wrong LBA, wrong/omitted/duplicate reads and stores, same-sum
+  substitutions, late/fabricated completion, mode/owner/reset/retire,
+  protected FETCH corruption, close/reopen, EOF and oversize tested.
+  12 independent malformed expectations rejected. Three deliberately
+  forced completion scenarios can still return native status1; no
+  proof, revoked lease, subsequent native FETCH denied. No public
+  syscall/physical integrity claim. See fixed machine-readable ledger.
+- Prior exact cold/hot and owner functional fixed ledgers passed.
+  Candidate physical instruction image byte-identical to ROMBANK9i;
+  no additional native cycle/ROM cost. No canonical DOM or physical
+  board qualification, persistent writer or new SDK release.
+
+- Strict offline PDF append: 348 pages/174 diagrams, prior 347
+  pages exact text/links/outline and four pixel samples; new page
+  rendered and visually inspected. Canonical full browser remains open.

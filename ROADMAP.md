@@ -1863,3 +1863,23 @@ proof where appropriate; do not expand hot common paths silently.
 Public SYS/read-write API and FAT32/SD interoperability remain
 separate. Continue shared graphics/widgets/ERR2 and M11 rotation;
 do not infer physical/DOM release from offline candidate tests.
+
+DOS1f4b2c exact host-side private file witness verified. Next qualify
+native/HPS independent file-data trust and public read handles; implement
+transactional persistent write/directory services with bounded retry,
+timeouts, write-protect/blocked-range failures, verified readback,
+flush/reopen, power loss/restart, explicit error outcomes. Separate
+confirmed unusable logical clusters from temporary failures and internal
+SD-controller defect management; FAT32 exchange and allocation avoidance
+are separate, no premature permanent bad-cluster marking.
+
+Further software scope: LAN-only authenticated FTP transfer restricted
+to an explicit exchange area, only after reliable writes and networking;
+later SFTP. Native lightweight graphical HTML/image/link browser is a
+possible follow-on, not full modern web or streaming compatibility.
+AtlasEdit Markdown source and formatted preview using a defined
+implemented subset (headings/emphasis/list/quote/code/link). Original
+humorous retro graphical adventure (own assets, characters, puzzles)
+and block-breaking game as an integrated native graphics/input/sound
+test after core API/desktop. Desktop integration and physical M10/Quartus
+candidate qualification remain priorities, not yet a release.

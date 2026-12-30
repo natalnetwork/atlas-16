@@ -1445,3 +1445,11 @@ publish public SYS or persistent write ABI until this is addressed.
 Cold scratch is trusted, not authenticated against valid-value
 privileged corruption. Physical eight-page fitter/CDC/timing and
 canonical browser DOM acceptance remain open.
+
+DOS1f4b2c independently witnesses the exact native private FILE path
+in the trusted functional host. Native status 1 alone can still retire
+in a deliberately fabricated final-state fault; marker revoked and
+no host proof, subsequent private FETCH denied. Do not equate this
+with native physical authentication or public SYS readiness. Need
+native/HPS trust boundary, persistent write fault/power-loss tests,
+bad logical cluster policy and physically qualified storage/desktop.

@@ -1,0 +1,247 @@
+{
+  "schema": "atlas-dos1f4-private-file-proof-v1",
+  "measurement": "functional guest instructions; isolated private fixture, not physical timing",
+  "positive": [
+    {
+      "name": "LETTER.TXT",
+      "size": 36,
+      "sectors": 1,
+      "delta": 0,
+      "irq": false,
+      "words": 18,
+      "cycles": 10931188,
+      "candidateCycles": 10931188
+    },
+    {
+      "name": "LETTER.TXT",
+      "size": 36,
+      "sectors": 1,
+      "delta": 12,
+      "irq": true,
+      "words": 18,
+      "cycles": 10931188,
+      "candidateCycles": 10931200
+    },
+    {
+      "name": "FILE0.BIN",
+      "size": 0,
+      "sectors": 0,
+      "delta": 0,
+      "irq": false,
+      "words": 0,
+      "cycles": 11253174,
+      "candidateCycles": 11253174
+    },
+    {
+      "name": "FILE1.BIN",
+      "size": 1,
+      "sectors": 1,
+      "delta": 0,
+      "irq": false,
+      "words": 1,
+      "cycles": 11303760,
+      "candidateCycles": 11303760
+    },
+    {
+      "name": "FILE511.BIN",
+      "size": 511,
+      "sectors": 1,
+      "delta": 0,
+      "irq": false,
+      "words": 256,
+      "cycles": 11611858,
+      "candidateCycles": 11611858
+    },
+    {
+      "name": "FILE512.BIN",
+      "size": 512,
+      "sectors": 1,
+      "delta": 0,
+      "irq": false,
+      "words": 256,
+      "cycles": 11613674,
+      "candidateCycles": 11613674
+    },
+    {
+      "name": "FILE513.BIN",
+      "size": 513,
+      "sectors": 2,
+      "delta": 0,
+      "irq": false,
+      "words": 257,
+      "cycles": 11666465,
+      "candidateCycles": 11666465
+    },
+    {
+      "name": "FILE4096.BIN",
+      "size": 4096,
+      "sectors": 8,
+      "delta": 0,
+      "irq": false,
+      "words": 2048,
+      "cycles": 14048908,
+      "candidateCycles": 14048908
+    }
+  ],
+  "faults": [
+    {
+      "mode": "wrong-ticket",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "wrong-token",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "wrong-owner",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "record-tamper",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "wrong-lba",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "hal-word",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "same-checksum",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "pad",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "dropped-store",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "changed-store",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "skip-store",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "skip-readback",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "duplicate-readback",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "readback-pair",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "wrong-readback-index",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "late-bank",
+      "status": 1,
+      "state": 0
+    },
+    {
+      "mode": "partial-return",
+      "status": 1,
+      "state": 0
+    },
+    {
+      "mode": "direct-return",
+      "status": 1,
+      "state": 0
+    },
+    {
+      "mode": "reset-armed"
+    },
+    {
+      "mode": "retire-armed"
+    },
+    {
+      "mode": "reset-pending"
+    },
+    {
+      "mode": "retire-pending"
+    },
+    {
+      "mode": "lease-pending",
+      "status": 10,
+      "state": 0
+    },
+    {
+      "mode": "negative-fetch-close-reopen-live-tamper",
+      "handles": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "mode": "baseline-same-checksum-accepted",
+      "nativeStatus": 1,
+      "changedWord": 25925
+    },
+    {
+      "mode": "fetch-read",
+      "status": 10
+    },
+    {
+      "mode": "fetch-result",
+      "status": 10
+    },
+    {
+      "mode": "fetch-stale",
+      "status": 10
+    },
+    {
+      "mode": "reset-live",
+      "status": null
+    },
+    {
+      "mode": "retire-live",
+      "status": null
+    },
+    {
+      "mode": "same-mode-event"
+    },
+    {
+      "mode": "mode-live",
+      "status": null
+    },
+    {
+      "mode": "exit-live",
+      "status": null
+    },
+    {
+      "mode": "oversize",
+      "status": 12
+    },
+    {
+      "mode": "independent-expectation-malformed",
+      "rejections": 12
+    }
+  ]
+}

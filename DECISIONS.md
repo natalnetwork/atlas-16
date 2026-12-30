@@ -1471,3 +1471,13 @@ dispatch avoids a linear worst case; selector readback on entry and
 return is mandatory. Accept measured +192–198 foreground instructions
 only on the cold path; the tested hot paths remain identical.
 No new physical register map or runtime code-loading claim.
+
+### DOS1f4b2c: independent file-data reference, not checksum-only
+
+The actual preceding private native gate accepts a same-sum two-word
+substitution in HAL RAM. Pin an opt-in host witness to immutable
+expected record/extent/data and actual decoded effects, status-last
+and return; do not make a public native file grant from the old
+status alone. Preserve the existing ROM and unarmed behavior. Future
+persistent writer must independently qualify failure/restart policy
+and never mark transient I/O failure as permanent bad media.

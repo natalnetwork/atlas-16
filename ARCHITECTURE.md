@@ -1876,3 +1876,17 @@ preserves interrupted context and does not touch selector or gate fields.
 Missing page fails via linker readback to common FAIL. Existing four-page
 and prior eight-page profiles remain pinned; explicit ROMBANK9i only.
 See `Spec/atlas_cold_messages_v1.md`.
+
+### DOS1f4b2c exact private-file host witness
+
+A separate one-use arm consumes a current owner grant and exact
+selected STEP ticket/record. Independent immutable provider bytes
+are compared against decoded HAL index/read/stores, actual staged
+bank219 writes and protected readback and FETCH effects. Ordered
+commit/status stores and common return bind a frozen current
+receipt; reset, mode/owner loss, close or corruption revoke it.
+No data served or native authority created by arming; failure
+withdraws the existing lease via nativeDrop and allows native HAL
+drain. Same-sum corruption counterexample reproduced in prior
+fixture. Native/physical/public interface qualifications remain
+separate. See `Spec/atlas_dos1f4_file_proof_v1.md`.

@@ -1562,3 +1562,7 @@ regressions and machine-readable deterministic clock budget.
   checked return; reclaim 267 common words. Paired RTL/functional
   performance ledger and prior owner/BASIC regressions, technical
   system-book addendum.
+
+- DOS1f4b2c: exact trusted host witness for actual private native
+  FILE and FETCH, no guest ROM change; same-sum counterexample,
+  bounded fixtures and fault/lifecycle regression ledger.

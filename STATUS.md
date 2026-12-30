@@ -3592,3 +3592,12 @@ nine ordinary command and all Writer foreground cycle counts unchanged.
 Previous 23-case owner RTL, 37 host fault/lifecycle and long BASIC
 phase ledgers retained. System book 347 pages/173 diagrams. Isolated
 explicit candidate, not an SDK or physical release.
+
+**DOS1f4b2c (30 Dec):** exact independent host witness of actual private
+file read/stage/FETCH; same-sum baseline corruption reproduced.
+8 positive paired loads (0–4096 bytes), 15 sectors/3840 staged words
+and 2854 individually checked FETCH words, 35 additional scenarios.
+Normal guest cycles unchanged, one forced IRQ +12 instructions.
+Previous exact owner/cold-hot functional ledgers retained. ROM unchanged;
+explicit isolated host candidate, not native public file authority.
+Next: native interface/physical policy, reliable persistent writes.
