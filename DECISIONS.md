@@ -1509,3 +1509,14 @@ HPS/VFP vs local FPGA before allocation. Prior full fit stale,
 target ALM reserve and independently budget DSP/M10K/PLL/STA.
 No production address or hardware integration is approved by
 these isolated measurements alone.
+
+### CODE2a: bounded optional CRC protocol before top integration
+
+Prefer a fixed 19-word serial session with full accepted-count
+and status comparison, explicit abort, capability absence and
+bounded software fallback, not an indefinite CPU hold. Reuse
+the original exact native CRC routine for fallback and preserve
+the immutable input. No file authorization from arithmetic
+engine and no change to global register map. Actual isolated
+CPU driver clock cost is measured, not the earlier direct
+stall-only research model.

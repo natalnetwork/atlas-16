@@ -3627,3 +3627,14 @@ Recommend qualifying serial CRC first, then integer acceleration,
 existing HPS FP vs a binary32 FPGA FPU measured separately; no
 production MMIO/ISA, ROM, SDK or physical release change.
 [Codesign review](Spec/atlas_codesign_review_v1.md).
+
+**CODE2a (30 Dec):** after explicit CRC-first decision, qualify
+isolated serial endpoint and optional native driver with exact
+capability, fixed19-word count, READY/BUSY/DONE/FAULT, bounded
+polling, result status and abort, exact software fallback.
+13,470 endpoint checks, 36 complete transactions, five mutants
+rejected; 192 actual synchronous CPU cases with absence and
+four injected faults. Median checked local CRC 1,614 vs 25,888
+native clocks in no-wait fixture (16×), absent +12 clocks.
+No production MMIO/ROM or physical release, next actual top and
+linked private owner integration.

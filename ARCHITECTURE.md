@@ -1918,3 +1918,9 @@ coprocessor, and use optional capabilities/fallbacks without
 altering the Hack ISA. CODE1 is a test-only CRC/integer experiment,
 not the production top or CPU address map. See
 `Spec/atlas_codesign_review_v1.md`.
+
+CODE2a: isolated serial CRC arithmetic endpoint has no bus
+master/IRQ/authority. One fixed 19-word session; capability,
+full expected status/count, bounded software polling/fallback,
+abort on failure, immutable original input. No production top
+binding yet. `Spec/atlas_crc32_optional_v1.md`.

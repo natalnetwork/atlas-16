@@ -7007,3 +7007,19 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
 - System book strict technical append: 352 pages, 178 diagrams.
   Prior 349 pages exact text, links and TOC, four exact pixel
   samples; new three pages visually inspected.
+
+### CODE2a (2026-12-30)
+- Inert endpoint and inert optional-driver RED; 13,470 endpoint
+  checks/36 sessions, five runnable mutants rejected. Exact
+  count/bit-order/ready/busy/done/abort, reset/disabled,
+  partial-result zero and illegal-access fault tested.
+- Actual synchronous CPU six profiles/32 inputs each:
+  missing capability, working endpoint, stuck BUSY/timeout,
+  wrong count, start fault and result status fault.
+  Full register sequence, status, exact output, immutable
+  buffer/guards, bounded fallback verified. No actual top,
+  banked owner, IRQ or physical integration tested yet.
+  See `Spec/atlas_crc32_optional_v1.md`.
+- Isolated endpoint Cyclone-V Yosys full controller mapping:
+  114 ALUT, 60 FF, no DSP/M10K; actual mapped netlist has
+  same 13,470 checks/36 transactions, no fit/STA claim.

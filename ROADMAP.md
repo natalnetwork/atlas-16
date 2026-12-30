@@ -1914,3 +1914,8 @@ keep real-time video/audio/IRQ/timer in FPGA. Repeat review at
 integration gates. Resume DOS/public file API, physical M10/desktop
 and M11 independent priority, with serial CRC integration candidate
 scheduled before hardware freeze, then optional integer test.
+
+CODE2a isolated CRC command/driver candidate verified, next
+actual opt-in top decode and classic isolation, real private
+linked owner profile and exact end-to-end fault regression;
+no production address allocation/ISA changes until reviewed.

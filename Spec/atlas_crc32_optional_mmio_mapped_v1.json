@@ -1,0 +1,26 @@
+{
+  "schema": "atlas-crc32-optional-mmio-mapped-v1",
+  "measurement": "Cyclone V primitive mapping incl isolated MMIO endpoint, no fitter packing/placement/STA/top decoder",
+  "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)",
+  "sources": {
+    "atlas_crc32_experiment.sv": "82781c272d25e2b857e0c71285e12debb1ceaf3a8a59dbc574ab60dd2ba677ef",
+    "atlas_crc32_mmio.sv": "7fabce14ef9602e2bc4a4674ed42379bd32f0006de418fdac2a3619f6e0674db"
+  },
+  "cells": {
+    "$scopeinfo": 1,
+    "MISTRAL_ALUT2": 26,
+    "MISTRAL_ALUT3": 20,
+    "MISTRAL_ALUT4": 35,
+    "MISTRAL_ALUT5": 16,
+    "MISTRAL_ALUT6": 6,
+    "MISTRAL_ALUT_ARITH": 11,
+    "MISTRAL_FF": 60,
+    "MISTRAL_NOT": 1
+  },
+  "alut_cells": 114,
+  "flip_flops": 60,
+  "m10k_cells": 0,
+  "dsp_cells": 0,
+  "netlist_checks": 13470,
+  "transactions": 36
+}

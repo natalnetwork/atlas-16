@@ -1576,3 +1576,6 @@ regressions and machine-readable deterministic clock budget.
   mapped-cell regressions, explicit hardware/SW/HPS resource and
   FPU feasibility review; technical system-book addendum. No
   production ABI, ROM, SDK or bitstream change.
+
+- CODE2a: isolated serial CRC endpoint with bounded optional
+  native driver and exact software fallback/fault tests.

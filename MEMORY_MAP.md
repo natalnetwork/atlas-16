@@ -1186,3 +1186,9 @@ dispatch parameters or a finalized hardware allocation.
 CODE1 research fixtures use local test-only register windows,
 not allocations in the Atlas16 memory map. No new production
 register, ISA, RAM reservation or ABI is assigned.
+
+CODE2a isolated optional CRC fixture proposes 0x6600..0x6607,
+inside canonical reserved 0x6487..0x6FFF and separate from
+earlier proposed NE2000 range. No production address allocated.
+Never use the earlier research 0x7Fxx test addresses for real
+MMIO: they belong to the bank window.

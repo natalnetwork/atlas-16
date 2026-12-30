@@ -1469,3 +1469,7 @@ before integration, then actual Quartus fit/TimeQuest and board
 measurements. Resource headroom is a planning target; last
 full fit was before new features. Binary32 FPU resource/accuracy
 and HPS roundtrip not yet measured for Atlas.
+
+CODE2a actual endpoint and driver qualified only in isolated
+test aperture; actual top/classic decode, IRQ/reset, full
+protected owner linkage, fit/timing and physical test open.
