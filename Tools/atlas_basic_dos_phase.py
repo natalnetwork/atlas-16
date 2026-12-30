@@ -11,8 +11,8 @@ from atlas_dos_revoke_compact import components,build as prior_build
 from atlas_dos_snapshot import CANDIDATE_LAYOUT as L,LOW_RELOCATION
 from atlas_dos_file_integration import F,TVALID
 from atlas_dos_owner import ACTIVE,HIGH,BUSY,LAUNCH_ARM
-from atlas_dos_snapshot_integration import STATE,COUNT,GATE_BUSY
-from atlas_dos_metadata import check_ne,clear,label,jump,move,replace_once
+from atlas_dos_snapshot_integration import STATE,COUNT,GATE_BUSY,EVENT,SAVE_D,SAVE_PAGE
+from atlas_dos_metadata import check_ne,clear,label,jump,move,replace_once,branch_equal
 from atlas_instruction_image import sha
 from build_atlas_os_overlay_candidate import partition
 from hackasm import strip_line
@@ -31,14 +31,24 @@ def drained():
 def irq(tag):
     return f'@IRQ_CTRL\nD=M\n@BP_IRQ_SAFE_{tag}\nD;JEQ\n'+check_ne('IRQ_MASK',4,TRAP)+f'@IRQ_VECTOR2\nD=M\n@TIMER_ISR\nD=D-A\n@{TRAP}\nD;JNE\n'+label('BP_IRQ_SAFE_'+tag)
 
-def entry(graphics=False):
+def entry(graphics=False,host_recheck=False):
     s=label('BP_PHASE_ENTER')+check_ne(155,6,TRAP)+drained()+irq('ENTER')
     # Proven no outstanding/authorizing private service. Do not blanket
     # clear an unknown busy flag here. The terminal clear is permitted
     # only after we have accepted this exclusive foreground lifetime.
     fields=(PHASE,*SAVE,*INVERSE,PTR,2785,2805,3254,LOW_RELOCATION[447],STATE,COUNT,L['MOUNTED'],L['COUNT'],GATE_BUSY,F.STATE,F.HANDLE,F.OWN,F.BANK_BUSY,TVALID,3590,3598,3601,ACTIVE,BUSY,LAUNCH_ARM)
     if graphics:fields+= (3776,3792,3808,3811)
+    if host_recheck:
+        fields=tuple(a for a in fields if a not in (STATE,COUNT))+(3250,3251,3252,3253,EVENT,SAVE_D,SAVE_PAGE)
     s+=''.join(zero(a) for a in fields)
+    if host_recheck:
+        # Revoked marker4 leaves only inert STATE=4 / COUNT. Accept it
+        # exclusively with exact, bounded legacy directory counts and all
+        # authority words already drained. No unknown state is cleared.
+        s+=f'@{STATE}\nD=M\n@BP_PHASE_EMPTY\nD;JEQ\n'+check_ne(STATE,4,TRAP)
+        s+=branch_equal(COUNT,47,TRAP)+branch_equal(COUNT,245,TRAP)
+        s+=f'@{COUNT}\nD=M\n@{TRAP}\nD;JLT\n@256\nD=D-A\n@{TRAP}\nD;JGT\n'+clear(STATE,COUNT)+jump('BP_PHASE_REVOKED')
+        s+=label('BP_PHASE_EMPTY')+zero(COUNT)+label('BP_PHASE_REVOKED')
     for a,b,c in zip(HIGH_WATERS,SAVE,INVERSE):s+=f'@{a}\nD=M\n@{b}\nM=D\nD=!D\n@{c}\nM=D\n'
     return s+f'@{PHASE}\n(BP_PHASE_ACQUIRE_STORE)\nM=1\n'
 
@@ -54,7 +64,7 @@ def release():
     s+=move(SAVE,HIGH_WATERS)+clear(*SAVE,*INVERSE,PTR)+f'@{PHASE}\n(BP_PHASE_RELEASE_STORE)\nM=0\n'
     return s
 
-def protect_components(h,c,p,m,*,graphics=False):
+def protect_components(h,c,p,m,*,graphics=False,host_recheck=False):
     # Used only by explicit isolated candidates whose exact predecessor
     # is verified by their image builder.
     for section in (h,c,p,m):
@@ -63,7 +73,7 @@ def protect_components(h,c,p,m,*,graphics=False):
             if t.startswith('@') and t[1:].isdigit() and PHASE<=int(t[1:])<=PTR:raise ValueError('phase scratch collision '+t)
     # Exact actual BASIC branch only, not editor OPEN which shares unpack.
     needle=label('SB_EXECUTE')+'@9664\nD=M\n@8\nD=D-A\n@EDITOR_OPEN_NORMALIZE\nD;JEQ\n'
-    h=replace_once(h,needle,needle+entry(graphics))
+    h=replace_once(h,needle,needle+entry(graphics,host_recheck))
     needle=label('SB_EXEC_RETURN')+'@4482\nD=M\n@12\nD=D-A\n@SBI_SUSPENDED\nD;JEQ\n'
     h=replace_once(h,needle,needle+release())
     # Suspension keeps saved watermarks and the exclusive marker intact.

@@ -79,13 +79,17 @@ def recheck_page():
     body=body.replace('PUBLISH','RECHECK').replace('@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
     return replace_once(body,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
 
-def build(source,*,profile=4,lookup_recheck=False):
+def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False):
     require_profile(profile)
     if type(lookup_recheck) is not bool:raise ValueError("lookup recheck must be explicit boolean")
     if lookup_recheck and profile!=8:raise ValueError("lookup recheck requires explicit IR2")
+    if type(phase_isolation) is not bool or phase_isolation and not lookup_recheck:raise ValueError("phase isolation requires explicit lookup recheck")
     base,_,_,_,_=prior(source)
     if sha(base)!=BASE:raise ValueError('native stage profile drift')
     h,c,p,m=components(source);p=page_patch(p)
+    if phase_isolation:
+        from atlas_basic_dos_phase import protect_components
+        h,c,p,m=protect_components(h,c,p,m,host_recheck=True)
     output=label('SHELL_OUTPUT_DONE')+'// Input during a response is not a FIFO. Drop those stale samples.\n@24\nD=M\n@156\nM=D\n@187\nM=M+1\n@155\nM=1\n@KEY_POLL\n0;JMP\n'
     h=replace_once(h,output,output.replace('@KEY_POLL\n','@DOS1D_CHECK_BOUNDARY\n'))
     # Existing successful event dispatches do not execute the new tests.

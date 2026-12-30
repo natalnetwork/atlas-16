@@ -6815,3 +6815,28 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
   pixel-identical; C 24 pages, 12 diagrams, 11 lessons, full page
   overview/new lesson reviewed. Reproducible alternate renderer
   documented while normal Chromium pipeline temporarily unavailable.
+
+## DOS1f4b1-PHASE — explicit host-derived BASIC isolation
+
+- Exact predecessor and candidate pins in
+  `Spec/atlas_dos1f4_basic_phase_v1.md`; both previous phase ROM pins,
+  the original DOS1f4b1 functional ledger and old isolated RTL ledger
+  reproduced. No changes to released SDK32.
+- Actual pinned JS runtime long BASIC entry modes (unarmed, stage,
+  checked, rechecked), INPUT resume/cancel/reset/retire, fresh MOUNT
+  and checked recheck/owner; eight phase-specific guard fault cases,
+  ten inherited core faults, four compiling mutants rejected. 45
+  metadata vectors, independent CRC oracle, 12 prior recheck faults;
+  three protected recheck workloads and six ordinary paired paths
+  exact outputs, reads, storage and no native read grant.
+- Synchronous CPU/store 16 cases / 3,801,307 checks / 2,684,132
+  retirements / 558,665 reads / 281,593 writes / five actual IRQs,
+  exact per-release 640-word sweep, six rejected inert-state faults.
+- Paired long BASIC 2,032,001 → 2,047,872 functional guest instructions
+  (+0.78%), exact screen, result, cache, font and immutable disk; old
+  next lookup traps, new actual GUI launch succeeds. Ordinary full
+  Writer +0.47%, full native language +0.47%. Exact ledger
+  `Spec/atlas_dos1f4_basic_phase_cycles_v1.json`. No hardware cycles.
+- Offline PDF addendum: system 344 pages, 170 diagrams; all 343
+  previous page texts/links/outline and four rendered samples exact;
+  new page 344 rendered and visually inspected. DOM/physical open.

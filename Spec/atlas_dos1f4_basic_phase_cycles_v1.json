@@ -1,0 +1,489 @@
+{
+  "schema": "atlas-dos1f4-basic-phase-cycles-v1",
+  "measurement": "Functional guest instructions and synchronous CPU RTL clocks; not physical timing.",
+  "host": {
+    "schema": "atlas-dos1f4-basic-phase-v1",
+    "measurement": "functional guest instructions; no physical clock claim",
+    "cases": [
+      {
+        "mode": "unarmed",
+        "entry": [
+          0,
+          0,
+          0
+        ],
+        "cycles": 2047872,
+        "seen": 384029,
+        "stats": {
+          "enters": 1,
+          "releases": 1,
+          "sweep": 640
+        },
+        "oldGeneration": 0,
+        "freshGeneration": 4
+      },
+      {
+        "mode": "stage",
+        "entry": [
+          0,
+          0,
+          0
+        ],
+        "cycles": 2047884,
+        "seen": 384029,
+        "stats": {
+          "enters": 1,
+          "releases": 1,
+          "sweep": 640
+        },
+        "oldGeneration": 7,
+        "freshGeneration": 9
+      },
+      {
+        "mode": "checked",
+        "entry": [
+          0,
+          0,
+          0
+        ],
+        "cycles": 2047872,
+        "seen": 384029,
+        "stats": {
+          "enters": 1,
+          "releases": 1,
+          "sweep": 640
+        },
+        "oldGeneration": 12,
+        "freshGeneration": 14
+      },
+      {
+        "mode": "rechecked",
+        "entry": [
+          4,
+          88,
+          0
+        ],
+        "cycles": 3247306,
+        "seen": 384029,
+        "stats": {
+          "enters": 1,
+          "releases": 1,
+          "sweep": 640
+        },
+        "oldGeneration": 17,
+        "freshGeneration": 19
+      },
+      {
+        "mode": "input-resume",
+        "stats": {
+          "enters": 1,
+          "releases": 1,
+          "sweep": 640
+        }
+      },
+      {
+        "mode": "input-cancel",
+        "stats": {
+          "enters": 1,
+          "releases": 1,
+          "sweep": 640
+        }
+      },
+      {
+        "mode": "input-reset"
+      },
+      {
+        "mode": "input-retire"
+      }
+    ],
+    "faults": [
+      "marker",
+      "live-lease",
+      "unknown-state",
+      "bad-count",
+      "nonzero-empty-count",
+      "legacy-count-mismatch",
+      "oversize",
+      "inert-busy"
+    ]
+  },
+  "core": {
+    "longCycles": 2047872,
+    "stats": {
+      "enters": 4,
+      "releases": 4,
+      "overlap": 2561,
+      "cleared": 2560,
+      "phaseWrites": 2632,
+      "serviceEntries": 0
+    },
+    "highWater": [
+      65534,
+      32769,
+      3
+    ]
+  },
+  "pairedLong": {
+    "old": {
+      "cycles": 2032001,
+      "result": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "screen": "b8d2b1c62d79319f9725cf677a6efa4f612f015d21ad4664e68c0deff5eb6bf4",
+      "cache": "55ede808697ad55e2de3f02acc23a759372524df1e9db6a5cbf1509231f68505",
+      "font": [
+        1,
+        0,
+        12,
+        15
+      ],
+      "words": [
+        834,
+        888,
+        0,
+        0
+      ]
+    },
+    "fixed": {
+      "cycles": 2047872,
+      "result": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "screen": "b8d2b1c62d79319f9725cf677a6efa4f612f015d21ad4664e68c0deff5eb6bf4",
+      "cache": "55ede808697ad55e2de3f02acc23a759372524df1e9db6a5cbf1509231f68505",
+      "font": [
+        1,
+        0,
+        12,
+        15
+      ],
+      "words": [
+        0,
+        65534,
+        32769,
+        1
+      ]
+    },
+    "extra": 15871
+  },
+  "rtl": {
+    "cases": 16,
+    "checks": 3801307,
+    "retires": 2684132,
+    "reads": 558665,
+    "writes": 281593,
+    "acquired": 7,
+    "released": 5,
+    "irqEntries": 5,
+    "rows": [
+      [
+        0,
+        768922,
+        384461,
+        640,
+        640
+      ],
+      [
+        1,
+        768012,
+        384006,
+        640,
+        640
+      ],
+      [
+        2,
+        773352,
+        386676,
+        640,
+        640
+      ],
+      [
+        3,
+        772810,
+        386405,
+        641,
+        640
+      ],
+      [
+        4,
+        276,
+        138,
+        0,
+        0
+      ],
+      [
+        5,
+        316,
+        158,
+        0,
+        0
+      ],
+      [
+        6,
+        120,
+        60,
+        0,
+        0
+      ],
+      [
+        7,
+        756568,
+        378284,
+        640,
+        0
+      ],
+      [
+        8,
+        756374,
+        378187,
+        640,
+        0
+      ],
+      [
+        9,
+        768978,
+        384489,
+        640,
+        640
+      ],
+      [
+        10,
+        464,
+        232,
+        0,
+        0
+      ],
+      [
+        11,
+        476,
+        238,
+        0,
+        0
+      ],
+      [
+        12,
+        268,
+        134,
+        0,
+        0
+      ],
+      [
+        13,
+        396,
+        198,
+        0,
+        0
+      ],
+      [
+        14,
+        428,
+        214,
+        0,
+        0
+      ],
+      [
+        15,
+        504,
+        252,
+        0,
+        0
+      ]
+    ]
+  },
+  "recheck": {
+    "schema": "atlas-dos-native-lookup-recheck-v1",
+    "measurement": "actual functional guest retirements, not physical clocks",
+    "pairs": [
+      {
+        "file": "boundaries.img",
+        "command": "TYPE B.TXT",
+        "baseline": {
+          "cycles": 1362229,
+          "reads": 160,
+          "writes": 80,
+          "stageReads": 80,
+          "publishReads": 80,
+          "nativeCheckedWrites": 1,
+          "sectors": 4,
+          "checks": 1024,
+          "text": "7417d5f3a77155eb62f30f5b702552fc1912a3002ce1fbc0d104c931f23fb2dd"
+        },
+        "recheck": {
+          "cycles": 1435162,
+          "reads": 240,
+          "writes": 80,
+          "stageReads": 80,
+          "publishReads": 80,
+          "nativeCheckedWrites": 2,
+          "sectors": 4,
+          "checks": 1024,
+          "text": "7417d5f3a77155eb62f30f5b702552fc1912a3002ce1fbc0d104c931f23fb2dd"
+        },
+        "extra": 72933,
+        "protectedRecheckReads": 80
+      },
+      {
+        "file": "SDK32.img",
+        "command": "RUNGUI COUNTER.ATX",
+        "baseline": {
+          "cycles": 8396339,
+          "reads": 2688,
+          "writes": 1344,
+          "stageReads": 1344,
+          "publishReads": 1344,
+          "nativeCheckedWrites": 1,
+          "sectors": 38,
+          "checks": 9728,
+          "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+        },
+        "recheck": {
+          "cycles": 9583153,
+          "reads": 4032,
+          "writes": 1344,
+          "stageReads": 1344,
+          "publishReads": 1344,
+          "nativeCheckedWrites": 2,
+          "sectors": 38,
+          "checks": 9728,
+          "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+        },
+        "extra": 1186814,
+        "protectedRecheckReads": 1344,
+        "actualOwner": true
+      },
+      {
+        "file": "full.img",
+        "command": "TYPE F000.BIN",
+        "baseline": {
+          "cycles": 11326337,
+          "reads": 8192,
+          "writes": 4096,
+          "stageReads": 4096,
+          "publishReads": 4096,
+          "nativeCheckedWrites": 1,
+          "sectors": 33,
+          "checks": 8448,
+          "text": "99e0509678f79b40ce122a95039945430560e1d4e3ed459685d8c027ca486f5b"
+        },
+        "recheck": {
+          "cycles": 14863285,
+          "reads": 12288,
+          "writes": 4096,
+          "stageReads": 4096,
+          "publishReads": 4096,
+          "nativeCheckedWrites": 2,
+          "sectors": 33,
+          "checks": 8448,
+          "text": "99e0509678f79b40ce122a95039945430560e1d4e3ed459685d8c027ca486f5b"
+        },
+        "extra": 3536948,
+        "protectedRecheckReads": 4096,
+        "actualOwner": false
+      }
+    ],
+    "ordinary": [
+      {
+        "file": "empty.img",
+        "command": "TYPE MISSING.TXT",
+        "stageOnly": false,
+        "lookupDelta": 3160,
+        "baselineCycles": 1365760,
+        "candidateCycles": 1368920
+      },
+      {
+        "file": "empty.img",
+        "command": "TYPE MISSING.TXT",
+        "stageOnly": true,
+        "lookupDelta": 3160,
+        "baselineCycles": 1365760,
+        "candidateCycles": 1368920
+      },
+      {
+        "file": "boundaries.img",
+        "command": "TYPE B.TXT",
+        "stageOnly": false,
+        "lookupDelta": 4243,
+        "baselineCycles": 1222561,
+        "candidateCycles": 1226804
+      },
+      {
+        "file": "boundaries.img",
+        "command": "TYPE B.TXT",
+        "stageOnly": true,
+        "lookupDelta": 4243,
+        "baselineCycles": 1293563,
+        "candidateCycles": 1297806
+      },
+      {
+        "file": "SDK32.img",
+        "command": "RUNGUI COUNTER.ATX",
+        "stageOnly": false,
+        "lookupDelta": 33279,
+        "baselineCycles": 5171246,
+        "candidateCycles": 5204525
+      },
+      {
+        "file": "SDK32.img",
+        "command": "RUNGUI COUNTER.ATX",
+        "stageOnly": true,
+        "lookupDelta": 33292,
+        "baselineCycles": 6365231,
+        "candidateCycles": 6398523
+      }
+    ],
+    "faults": [
+      "unarmed",
+      "missing",
+      "before",
+      "during",
+      "forced",
+      "reset",
+      "fake-marker",
+      "postcommit",
+      "other-command",
+      "result-tamper",
+      "stale-gen",
+      "forged-result"
+    ]
+  },
+  "secondary_native_regressions": [
+    {
+      "script": "test_native_writer.cjs",
+      "args": [],
+      "baseline": 42811047,
+      "phase": 43013394
+    },
+    {
+      "script": "test_sdk10_native_language.cjs",
+      "args": [
+        "32768"
+      ],
+      "baseline": 25934747,
+      "phase": 26057635
+    }
+  ],
+  "mutants_rejected": [
+    "legacy count check",
+    "count bound check",
+    "active drop clobber",
+    "host token rotation skipped"
+  ],
+  "legacy_core_faults": [
+    "entry-bank-busy",
+    "entry-handle",
+    "entry-phase",
+    "entry-hal",
+    "terminal-marker",
+    "terminal-copy",
+    "input-marker",
+    "input-status",
+    "active-hal",
+    "active-sector"
+  ]
+}

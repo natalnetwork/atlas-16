@@ -1535,3 +1535,10 @@ regressions and machine-readable deterministic clock budget.
   regression and previous byte identity. System textbook 343 pages,
   C volume 24 pages/11 lessons; offline fallback renderer while
   Chromium IPC unavailable.
+
+### DOS1f4b1-PHASE (2026-12-30)
+- Combine native BASIC lifetime separation with explicit checked
+  post-LOOKUP host candidate. Deny unknown lease, state, count or event;
+  revoke host generation without modifying BASIC's reused index.
+- Add actual host lifecycle, native synchronous RTL and exact paired
+  regressions; no SDK, native file authority or physical release.

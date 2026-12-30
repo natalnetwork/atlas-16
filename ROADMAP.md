@@ -1811,3 +1811,13 @@ default and C09 bytes preserved. Next focus returns to DOS1f4b1 native
 BASIC phase propagation and the common service API; C remains a
 bounded PC crosscompiler with no complete GUI/file ABI. Repeat C10
 actual DOM test and canonical book build when Chromium IPC is available.
+
+DOS1f4b1-PHASE verified independently. Proceed with DOS1f4b2: bounded
+suspended metadata proof carried through the actual verified app-file
+load (record-specific content/size/checksum and exact decoded store
+trace), actual owner issue and state14; separately publish owner-bound
+private proof only after no stale/partial/failed payload. Distinguish
+legacy metadata recheck and BASIC phase from future reader authority.
+103 spare common words: place cold validation in free ROM pages if
+necessary. Next independent graphics/cycle/error/M11 steps continue;
+combined GFX2c capture remains separate, no hardware release.

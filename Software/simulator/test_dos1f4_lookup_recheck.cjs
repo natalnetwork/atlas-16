@@ -1,7 +1,9 @@
 "use strict";
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {machine,vectors}=require('./test_dos1f4_native_check.cjs');
-const [base,candidate,vectorDir,out]=process.argv.slice(2);
+const [base,candidate,vectorDir,out,profile]=process.argv.slice(2);
+const phase=profile==='--phase';
+function same(a,b){if(phase)assert.deepEqual({...a,cycles:b.cycles},b);else assert.deepEqual(a,b);}
 const v=vectors.find(x=>x.file==='boundaries.img');
 async function mounted(html=candidate,vec=v){const m=machine(html,vec,true);if(vec.file==='SDK32.img'){m.cmd('MOUNT',6);m.cmd('FONT ATLAS.FNT',70);}await m.arm(true);m.cmd('MOUNT',6);return m;}
 function execute(m,command,status){
@@ -43,13 +45,13 @@ async function run(){
   console.log('PASS',file,command,n,y.cycles-x.cycles);
  }
  for(const [file,command,status] of [['empty.img','TYPE MISSING.TXT',9],['boundaries.img','TYPE B.TXT',7],['SDK32.img','RUNGUI COUNTER.ATX',69]]){
-  const vec=vectors.find(x=>x.file===file),a=machine(base,vec,true),b=machine(candidate,vec,true);assert.deepEqual(a.finish(),b.finish());
+  const vec=vectors.find(x=>x.file===file),a=machine(base,vec,true),b=machine(candidate,vec,true);same(a.finish(),b.finish());
   {
-   a.cmd('MOUNT',6);b.cmd('MOUNT',6);assert.deepEqual(a.finish(),b.finish());if(file==='SDK32.img'){a.cmd('FONT ATLAS.FNT',70);b.cmd('FONT ATLAS.FNT',70);}execute(a,command,status);execute(b,command,status);
-   const x=a.finish(),y=b.finish();assert.deepEqual({...x,cycles:y.cycles},y);if(file==='SDK32.img')assert(Math.abs(y.cycles-x.cycles)<=64);else assert.equal(y.cycles-x.cycles,6);
-   ledger.ordinary.push({file,command,stageOnly:false,lookupDelta:y.cycles-x.cycles});
+   a.cmd('MOUNT',6);b.cmd('MOUNT',6);same(a.finish(),b.finish());if(file==='SDK32.img'){a.cmd('FONT ATLAS.FNT',70);b.cmd('FONT ATLAS.FNT',70);}execute(a,command,status);execute(b,command,status);
+   const x=a.finish(),y=b.finish();assert.deepEqual({...x,cycles:y.cycles},y);if(phase){console.log("phase ordinary delta",file,x.cycles,y.cycles,y.cycles-x.cycles,y.sectors);assert(y.cycles-x.cycles<=Math.ceil(x.cycles*0.007)+100);}else if(file==='SDK32.img')assert(Math.abs(y.cycles-x.cycles)<=64);else assert.equal(y.cycles-x.cycles,6);
+   ledger.ordinary.push({file,command,stageOnly:false,lookupDelta:y.cycles-x.cycles,...(phase?{baselineCycles:x.cycles,candidateCycles:y.cycles}:{})});
   }
-  const c=machine(base,vec,true),d=machine(candidate,vec,true);await c.arm(false);await d.arm(false);c.cmd('MOUNT',6);d.cmd('MOUNT',6);assert.deepEqual(c.finish(),d.finish());if(file==='SDK32.img'){c.cmd('FONT ATLAS.FNT',70);d.cmd('FONT ATLAS.FNT',70);}execute(c,command,status);execute(d,command,status);const x=c.finish(),y=d.finish();assert.deepEqual({...x,cycles:y.cycles},y);if(file==='SDK32.img')assert(Math.abs(y.cycles-x.cycles)<=64);else assert.equal(y.cycles-x.cycles,6);ledger.ordinary.push({file,command,stageOnly:true,lookupDelta:y.cycles-x.cycles});
+  const c=machine(base,vec,true),d=machine(candidate,vec,true);await c.arm(false);await d.arm(false);c.cmd('MOUNT',6);d.cmd('MOUNT',6);same(c.finish(),d.finish());if(file==='SDK32.img'){c.cmd('FONT ATLAS.FNT',70);d.cmd('FONT ATLAS.FNT',70);}execute(c,command,status);execute(d,command,status);const x=c.finish(),y=d.finish();assert.deepEqual({...x,cycles:y.cycles},y);if(phase){console.log("phase ordinary delta",file,x.cycles,y.cycles,y.cycles-x.cycles,y.sectors);assert(y.cycles-x.cycles<=Math.ceil(x.cycles*0.007)+100);}else if(file==='SDK32.img')assert(Math.abs(y.cycles-x.cycles)<=64);else assert.equal(y.cycles-x.cycles,6);ledger.ordinary.push({file,command,stageOnly:true,lookupDelta:y.cycles-x.cycles,...(phase?{baselineCycles:x.cycles,candidateCycles:y.cycles}:{})});
  }
  // No request, unsuccessful lookup, corrupt retained bank, replay, reset.
  for(const mode of ['unarmed','missing','before','during','forced','reset','fake-marker','postcommit','other-command','result-tamper','stale-gen','forged-result']){
@@ -70,7 +72,7 @@ async function run(){
   z.cmd(mode==='missing'?'TYPE MISSING.TXT':'TYPE B.TXT',mode==='missing'?9:mode==='result-tamper'?13:7);assert(!newProof,mode+' must reject recheck receipt');assert.equal(z.finish().nativeCheckedWrites,mode==='postcommit'?2:1,mode+' native status-last commit count');assert(!z.c.isVerifiedNativeCheckCurrent(old),mode);assert(!z.c.armNextNativeLookupRecheck(old),mode);
   if(['before','during','forced','fake-marker','postcommit','result-tamper','stale-gen','forged-result'].includes(mode))assert(touched,mode);ledger.faults.push(mode);
  }
- if(out)fs.writeFileSync(out,JSON.stringify(ledger,null,2)+'\n');else {const expected=JSON.parse(fs.readFileSync(path.join(__dirname,'../../Spec/atlas_dos_native_lookup_recheck_cycles_v1.json')));delete expected.rtl;delete expected.secondary_native_regressions;assert.deepEqual(ledger,expected);}
+ if(out&&out!=='-')fs.writeFileSync(out,JSON.stringify(ledger,null,2)+'\n');else if(phase)assert.deepEqual(ledger,JSON.parse(fs.readFileSync(path.join(__dirname,'../../Spec/atlas_dos1f4_basic_phase_cycles_v1.json'))).recheck);else {const expected=JSON.parse(fs.readFileSync(path.join(__dirname,'../../Spec/atlas_dos_native_lookup_recheck_cycles_v1.json')));delete expected.rtl;delete expected.secondary_native_regressions;assert.deepEqual(ledger,expected);}
  console.log('PASS unarmed, missing, retained mutation, native corruption, forged return, reset and replay');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

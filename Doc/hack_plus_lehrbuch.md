@@ -15585,3 +15585,44 @@ Rahmen. Alle Messungen sind isolierte RTL-Ausführungen ohne
 Buswartezeiten, keine physische Zeitmessung. Das eigenständige
 C-Lehrbuch erklärt diese Idee in Lektion 11.
 [Compilervertrag und Zyklusbudget](../Spec/atlas_c_010.md).
+
+# Entwicklungsnachtrag: Dateinachweis und BASIC-Phase
+
+Ein geprüftes Verzeichnis ist noch keine Freigabe für eine Datei.
+Beim Übergang von der Dateisuche zum laufenden BASIC-Programm muss
+AtlasDOS deshalb auch einen zuvor geprüften, bereits widerrufenen
+Zustand sicher von einem aktiven Dateiauftrag unterscheiden. Der
+Host verwirft am nachgewiesenen Einstieg seine Prüfbelege; die
+Kennung des unveränderten Datenträgers wird erneuert. Alte Belege
+können nicht als neue Freigabe dienen.
+
+```mermaid
+flowchart TD
+ A["Datei geladen; alter Prüfbeleg widerrufen"] --> B["Host: Belege und alte Kennung verwerfen"]
+ B --> C{"Alle Aufträge beendet?"}
+ C -->|Nein| D["Abbruch ohne fremden Zustand zu löschen"]
+ C -->|Ja| E["BASIC-Phase exklusiv; INPUT hält sie"]
+ E --> F["Ende: Index löschen, Zähler wiederherstellen"]
+ F --> G["Neue Dateisuche mit frischem Nachweis"]
+```
+
+Ein inaktiver Prüfzustand 4 darf nur dann gelöscht werden, wenn
+keine gültige Kennung, kein laufender Auftrag und keine offene
+Besitzer- oder Dateireferenz existieren. Die frühere Zahl der
+Verzeichniseinträge muss mit beiden vom alten Dateidienst
+geprüften Zählern übereinstimmen und höchstens 256 betragen.
+Unbekannte Zustände werden nicht einfach auf Null gesetzt. Erst
+nach dieser Kontrolle erhält BASIC den exklusiven Arbeitsbereich.
+Auch während einer INPUT-Pause kann der Host die gemeinsam
+genutzten Indexwörter nicht für eine neue Dateifreigabe verwenden.
+
+Die Prüfung verwendet ein 251-zeiliges BASIC-Programm, vier
+verschiedene Ausgangszustände einschließlich tatsächlicher erneuter
+Verzeichnisprüfung, Fehler- und INPUT-Fälle sowie nachfolgend einen
+echten Programmstart. Der alte Stand blieb dort stehen; der neue
+bewahrt Bildschirm, Daten und Besitzerzähler. In der isolierten
+RTL-Abnahme wurden 3.801.307 Prüfungen ausgeführt. Der lange
+Programmablauf kostet zusätzlich 15.871 Gastinstruktionen (0,78 %),
+der vollständige Writer-Test etwa 0,47 % mehr. Das sind gemessene
+Simulator- bzw. RTL-Werte, keine Messung am realen FPGA.
+[Zustandsvertrag, Reproduktion und Taktbudget](../Spec/atlas_dos1f4_basic_phase_v1.md).

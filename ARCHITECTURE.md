@@ -1821,3 +1821,17 @@ branches to a statically compiled continuation. Unknown token falls
 through to the existing bounded transactional stack-error path.
 Same ATX2 interpreter, opcodes, ABI, ROM, local frames and call graph;
 inline and legacy C09 shared paths remain byte-identical.
+
+### DOS1f4b1-PHASE checked metadata and foreground ownership
+
+The host-derived candidate's immutable-media proof and native checked
+state have distinct lifetimes from the foreground BASIC index. At
+actual `BP_PHASE_ENTER` the host retires all arms/receipts and rotates
+its capture token, without writing any shared guest proof word. The
+native guard accepts only a drained zero state or inert checked state4
+with matching bounded legacy counts and zero live marker/lease/event.
+The original exclusive phase holds through INPUT, and reader, storage
+and GFX consumption are denied. Terminal sweep restores high-water
+numbers first; the host observer reactivates only on the exact native
+marker-clear continuation. A new proof must be obtained independently.
+See `Spec/atlas_dos1f4_basic_phase_v1.md`.

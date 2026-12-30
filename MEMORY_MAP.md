@@ -1147,3 +1147,12 @@ M11h changes no addresses, locals or scratch reservations: shared
 call-frame token and parameters keep their exact previous layout,
 and the direct return branch uses only the existing operand stack.
 No ROM/FPGA resource change.
+
+DOS1f4b1-PHASE uses the same exclusive RAM9926..9933 guard and backup
+as BASIC1PHASE. Only during acquisition, zero live RAM3250..3254 and
+3523..3526 are checked before accepting inert RAM3521=4 / RAM3522=n
+with RAM47=RAM245=n<=256; otherwise only both zero are admitted.
+During phase1 RAM3200..3839 are exclusively BASIC line-index data, not
+DOS proof, handle or owner fields. The terminal sweep restores only
+RAM3340,3546,3611 high-water values and withdraws phase last. No new
+MMIO addresses or ABI.

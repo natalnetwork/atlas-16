@@ -3539,3 +3539,16 @@ unchanged. Exact native embedded runtime core/CLI/editor tested.
 New DOM test and canonical Chromium book renderer blocked by unavailable
 local IPC; offline book fallback verified (system 343, C 24 pages).
 No physical or new system SDK claim.
+
+**DOS1f4b1-PHASE (30 Dec):** explicit eight-bank host-derived
+profile now carries BASIC foreground isolation. Four actual entry paths
+including checked/rechecked inert state4/count88; fresh host generation,
+no live marker, no native reader grant. Eight lifecycle cases including
+INPUT reset/retire, eight host guard faults, ten inherited core faults,
+four mutants denied. Native CPU/store 16 cases, 3,801,307 checks,
+2,684,132 retirements, five IRQs. Existing DOS1f4b1, BASIC1PHASE and
+GFX combined ROM pins retained. Long BASIC +0.78%, Writer and full
+language +0.47% functional guest cycles; identical screen, return, cache,
+font and disk, next real GUI owner succeeds. Common 24,473/24,576 words.
+System book 344 pages, 170 diagrams; no physical, production SDK, DOM,
+reader/publication, write or GFX repair release.

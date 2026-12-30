@@ -1411,3 +1411,10 @@ attempt). The documented, inspected offline PDF path preserved the
 342 previous system-book pages and built the full C volume. Re-run
 canonical Chromium tests/build when a capable environment is available;
 no need to pause independent ROM/DOS work. Physical M10 remains open.
+
+DOS1f4b1-PHASE fixes the collision for the explicit host-derived
+profile; all previous candidate pins retained. No native reader grant
+or safe file writing yet; DOS1f4b2 app-file/owner proof is next, then
+private QUERY/FILE and eventual public API. Common capacity 103 words.
+Actual DOM and physical DE10-Nano acceptance remain open; the verified
+embedded JS core is not a browser UI test.

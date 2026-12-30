@@ -2,7 +2,7 @@
 // interpreter. Trusted fixture injects the completed file-unpack context;
 // actual functional shell tests separately verify file/keyboard provenance.
 `timescale 1ns/1ps
-module tb_atlas_basic_dos_phase #(parameter integer PAGE_COUNT=4);
+module tb_atlas_basic_dos_phase #(parameter integer PAGE_COUNT=4,HOST_RECHECK=0);
  localparam N=24576+PAGE_COUNT*8192,AW=$clog2(N+1),PW=$clog2(PAGE_COUNT+1),BW=$clog2(PAGE_COUNT),SEL=16'h64a0;
  logic clk=0,rst=1,cpu_rst=1,host_hold=1,running=0;
  logic [4:0] cmd=0;logic [AW-1:0] load_addr=0;logic [15:0] load_data=0;
@@ -15,7 +15,7 @@ module tb_atlas_basic_dos_phase #(parameter integer PAGE_COUNT=4);
  integer entry_pc,release_pc,trap_pc,success_pc,error_pc,suspend_pc,key_pc,resume_pc,cancel_pc,fs_pc,console_pc,lookup_pc,lookup_ret,timer_pc,acquire_pc,release_store_pc,clear_pc;
  integer clocks=0,retires=0,checks=0,writes=0,reads=0,irq_count=0,irq_returns=0,acquired=0,released=0,clear_writes=0,index_writes=0;
  integer count,f,i,j,n,kind,old_irq,old_acq,old_release,old_clear,old_index,old_retires,old_clocks;
- wire irq_req=running&&kind<4&&irq_count==old_irq&&!irq_context&&ram[9926]==1&&selected==1&&pc>=24576;
+ wire irq_req=running&&(kind<4||kind==9)&&irq_count==old_irq&&!irq_context&&ram[9926]==1&&selected==1&&pc>=24576;
  wire irq_return=we&&addr==16'h6475&&alu==1;
  wire [15:0] din=addr==SEL ? selector : (addr==16'h6474 ? {15'd0,irq_context}:ram[addr[14:0]]);
  atlas_instruction_overlay #(.MAX_PAGES(PAGE_COUNT)) store(.clk(clk),.rst(rst),.cpu_reset(cpu_rst),.hack_plus(1'b1),.host_hold(host_hold),.load_cmd(cmd),.load_pages(PW'(PAGE_COUNT)),.load_addr(load_addr),.load_data(load_data),.image_ready(ready),.cpu_blocked(blocked),.load_active(),.verify_pending(pending_verify),.loader_fault(load_fault),.written_words(written),.verified_words(verified),.verified_read_data(),.published_pages(published),.pc(pc),.instruction(inst),.selector_write(we&&addr==SEL),.selector_wdata(alu),.selector_rdata(selector),.selected_page(selected),.selector_fault(sel_fault),.irq_context_valid(irq_context),.irq_request(irq_req),.irq_vector(timer_pc[14:0]),.irq_forward(irq_forward),.irq_fault(irq_fault));
@@ -35,7 +35,7 @@ module tb_atlas_basic_dos_phase #(parameter integer PAGE_COUNT=4);
   if(irq_accept)irq_count++;if(irq_return_commit)irq_returns++;
   if(we)begin
    writes++;ck(addr<16384||addr==SEL||addr==16'h6423||addr==16'h6473||addr==16'h6475,"no external bank or HAL mutation");
-   if(addr==9926&&alu==1)begin ck(selected==1&&pc==acquire_pc&&ram[9927]==16'hfffe&&ram[9928]==16'h8001&&ram[9929]==9&&ram[9930]==1&&ram[9931]==16'h7ffe&&ram[9932]==16'hfff6,"capture monotonic watermarks and complements before acquire");acquired++;end
+   if(addr==9926&&alu==1)begin ck(selected==1&&pc==acquire_pc&&ram[9927]==16'hfffe&&ram[9928]==16'h8001&&ram[9929]==9&&ram[9930]==1&&ram[9931]==16'h7ffe&&ram[9932]==16'hfff6,"capture monotonic watermarks and complements before acquire");if(HOST_RECHECK)ck(ram[3521]==0&&ram[3522]==0&&ram[3254]==0&&ram[3250]==0&&ram[3525]==0,"inert proof cleared before acquire");acquired++;end
    if(ram[9926]==1&&addr>=3200&&addr<=3839)begin
     if(pc==clear_pc)begin ck(alu==0&&addr==3839-(clear_writes-old_clear),"exact full descending zero sweep after terminal");clear_writes++;end
     else if(addr==3340||addr==3546||addr==3611)begin
@@ -66,8 +66,23 @@ module tb_atlas_basic_dos_phase #(parameter integer PAGE_COUNT=4);
    if($fscanf(f,"%d %d",kind,n)!=2)$fatal(1,"case input");for(j=0;j<n;j++)if($fscanf(f,"%h",source[j])!=1)$fatal(1,"source");
    setup;old_irq=irq_count;old_acq=acquired;old_release=released;old_clear=clear_writes;old_index=index_writes;old_retires=retires;old_clocks=clocks;
    if(kind==4)ram[3277]=16'h1234;if(kind==5)ram[3548]=7;if(kind==6)ram[16'h6481]=3;
+   if(HOST_RECHECK&&kind>=9)begin
+    ram[47]=88;ram[245]=88;ram[3521]=4;ram[3522]=88;
+    if(kind==10)ram[3521]=3;
+    if(kind==11)ram[3522]=87;
+    if(kind==12)ram[3254]=4;
+    if(kind==13)ram[3250]=8;
+    if(kind==14)ram[3525]=10;
+    if(kind==15)begin ram[47]=257;ram[245]=257;ram[3522]=257;end
+   end
    running=1;start(entry_pc);
-   if(kind>=4&&kind<=6)begin run_until(trap_pc,success_pc);ck(pc==trap_pc&&acquired==old_acq&&released==old_release&&clear_writes==old_clear,"entry rejection not acquired and no sweep");if(kind==4)ck(ram[3277]==16'h1234,"unknown busy not cleared");end
+   if((kind>=4&&kind<=6)||(HOST_RECHECK&&kind>=10))begin run_until(trap_pc,success_pc);ck(pc==trap_pc&&acquired==old_acq&&released==old_release&&clear_writes==old_clear,"entry rejection not acquired and no sweep");if(kind==4)ck(ram[3277]==16'h1234,"unknown busy not cleared");
+    if(kind==10)ck(ram[3521]==3&&ram[3522]==88,"unknown state preserved");
+    if(kind==11)ck(ram[3521]==4&&ram[3522]==87,"mismatched count preserved");
+    if(kind==12)ck(ram[3254]==4&&ram[3521]==4,"live marker preserved");
+    if(kind==13)ck(ram[3250]==8&&ram[3521]==4,"live lease preserved");
+    if(kind==14)ck(ram[3525]==10&&ram[3521]==4,"pending event preserved");
+    if(kind==15)ck(ram[3522]==257&&ram[3521]==4,"oversized count preserved");end
    else if(kind==7||kind==8)begin
     run_until(release_pc,success_pc);ck(pc==release_pc&&ram[9926]==1,"actual native terminal boundary before mutation");if(kind==7)ram[9927]^=1;else ram[9926]=0;
     run_until(trap_pc,success_pc);ck(pc==trap_pc&&released==old_release&&clear_writes==old_clear,"corrupt phase backup never swept");

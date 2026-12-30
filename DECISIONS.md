@@ -1422,3 +1422,16 @@ return identity as an indirect address. Preserve old C09 shared output
 and standard inline output; choose optimized shared mode explicitly.
 Actual six paired RTL workloads save 4.67–7.73% vs shared, but remain
 slower than inline, so keep the speed-oriented default.
+
+### DOS1f4b1-PHASE: distinguish inert evidence from live authority
+
+An old checked query may leave RAM3521=4 plus its bounded directory
+count after its marker and JS proof have been revoked. In the actual
+native load path this is inert, not READY. Accept only with full native
+drain and exact legacy count equality, revoke before BASIC acquisition;
+never clear unknown active state to make progress. Host generation
+withdrawal must not write reused guest index words, including during
+INPUT suspension. Accept the measured bounded cycle cost of this
+safety boundary; the 0.78% long-program and 0.47% full workloads are
+paired functional evidence. Keep checked publication and GFX repair
+separate until tested with intact ownership.
