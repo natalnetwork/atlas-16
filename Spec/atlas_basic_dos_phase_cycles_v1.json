@@ -1,0 +1,525 @@
+{
+  "schema": "atlas-basic-dos-phase-v1",
+  "measurement": "actual functional guest retirements and isolated synchronous RTL counters; not physical timing",
+  "functional": {
+    "longCycles": 2047832,
+    "stats": {
+      "enters": 4,
+      "releases": 4,
+      "overlap": 2561,
+      "cleared": 2560,
+      "phaseWrites": 2632,
+      "serviceEntries": 0
+    },
+    "highWater": [
+      65534,
+      32769,
+      3
+    ]
+  },
+  "combinedFunctional": {
+    "longCycles": 2047672,
+    "stats": {
+      "enters": 4,
+      "releases": 4,
+      "overlap": 2561,
+      "cleared": 2560,
+      "phaseWrites": 2632,
+      "serviceEntries": 0
+    },
+    "highWater": [
+      65534,
+      32769,
+      4
+    ]
+  },
+  "pairedLong": {
+    "old": {
+      "cycles": 2031989,
+      "result": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "screen": "b8d2b1c62d79319f9725cf677a6efa4f612f015d21ad4664e68c0deff5eb6bf4",
+      "cache": "55ede808697ad55e2de3f02acc23a759372524df1e9db6a5cbf1509231f68505",
+      "font": [
+        1,
+        0,
+        12,
+        15
+      ],
+      "words": [
+        834,
+        888,
+        0,
+        0
+      ]
+    },
+    "fixed": {
+      "cycles": 2047832,
+      "result": [
+        1,
+        0,
+        0,
+        0
+      ],
+      "screen": "b8d2b1c62d79319f9725cf677a6efa4f612f015d21ad4664e68c0deff5eb6bf4",
+      "cache": "55ede808697ad55e2de3f02acc23a759372524df1e9db6a5cbf1509231f68505",
+      "font": [
+        1,
+        0,
+        12,
+        15
+      ],
+      "words": [
+        0,
+        65534,
+        32769,
+        1
+      ]
+    },
+    "extra": 15843
+  },
+  "rtl": {
+    "cases": 9,
+    "checks": 3194850,
+    "retires": 2298215,
+    "reads": 478326,
+    "writes": 241029,
+    "acquired": 6,
+    "released": 4,
+    "irqEntries": 4,
+    "rows": [
+      [
+        0,
+        768866,
+        384433,
+        640,
+        640
+      ],
+      [
+        1,
+        767956,
+        383978,
+        640,
+        640
+      ],
+      [
+        2,
+        773296,
+        386648,
+        640,
+        640
+      ],
+      [
+        3,
+        772754,
+        386377,
+        641,
+        640
+      ],
+      [
+        4,
+        276,
+        138,
+        0,
+        0
+      ],
+      [
+        5,
+        332,
+        166,
+        0,
+        0
+      ],
+      [
+        6,
+        120,
+        60,
+        0,
+        0
+      ],
+      [
+        7,
+        756512,
+        378256,
+        640,
+        0
+      ],
+      [
+        8,
+        756318,
+        378159,
+        640,
+        0
+      ]
+    ]
+  },
+  "combinedRtl": {
+    "cases": 9,
+    "checks": 3293266,
+    "retires": 2298303,
+    "reads": 478350,
+    "writes": 241029,
+    "acquired": 6,
+    "released": 4,
+    "irqEntries": 4,
+    "rows": [
+      [
+        0,
+        768894,
+        384447,
+        640,
+        640
+      ],
+      [
+        1,
+        767984,
+        383992,
+        640,
+        640
+      ],
+      [
+        2,
+        773324,
+        386662,
+        640,
+        640
+      ],
+      [
+        3,
+        772782,
+        386391,
+        641,
+        640
+      ],
+      [
+        4,
+        276,
+        138,
+        0,
+        0
+      ],
+      [
+        5,
+        332,
+        166,
+        0,
+        0
+      ],
+      [
+        6,
+        120,
+        60,
+        0,
+        0
+      ],
+      [
+        7,
+        756544,
+        378272,
+        640,
+        0
+      ],
+      [
+        8,
+        756350,
+        378175,
+        640,
+        0
+      ]
+    ]
+  },
+  "combinedCapture": {
+    "schema": "atlas-writer-dirty-receipt-v1",
+    "measurement": "functional guest retirements, full render retained",
+    "frames": [
+      {
+        "name": "RUNGUI WRITER.ATX",
+        "cycles": 2601170,
+        "baseline": 2588531,
+        "extra": 12639,
+        "reads": 0,
+        "front": 0,
+        "blits": 450,
+        "presents": 1
+      },
+      {
+        "name": "A",
+        "cycles": 610503,
+        "baseline": 606997,
+        "extra": 3506,
+        "reads": 34,
+        "front": 1,
+        "blits": 464,
+        "presents": 1
+      },
+      {
+        "name": "AB",
+        "cycles": 620029,
+        "baseline": 616457,
+        "extra": 3572,
+        "reads": 34,
+        "front": 0,
+        "blits": 475,
+        "presents": 1
+      },
+      {
+        "name": "ABC",
+        "cycles": 627208,
+        "baseline": 623607,
+        "extra": 3601,
+        "reads": 34,
+        "front": 1,
+        "blits": 482,
+        "presents": 1
+      },
+      {
+        "name": "left",
+        "cycles": 624632,
+        "baseline": 621567,
+        "extra": 3065,
+        "reads": 34,
+        "front": 0,
+        "blits": 482,
+        "presents": 1
+      },
+      {
+        "name": "left again",
+        "cycles": 623626,
+        "baseline": 620042,
+        "extra": 3584,
+        "reads": 34,
+        "front": 1,
+        "blits": 482,
+        "presents": 1
+      },
+      {
+        "name": "right",
+        "cycles": 625657,
+        "baseline": 622072,
+        "extra": 3585,
+        "reads": 34,
+        "front": 0,
+        "blits": 482,
+        "presents": 1
+      },
+      {
+        "name": "home",
+        "cycles": 624135,
+        "baseline": 620540,
+        "extra": 3595,
+        "reads": 34,
+        "front": 1,
+        "blits": 482,
+        "presents": 1
+      },
+      {
+        "name": "end",
+        "cycles": 626166,
+        "baseline": 622601,
+        "extra": 3565,
+        "reads": 34,
+        "front": 0,
+        "blits": 482,
+        "presents": 1
+      },
+      {
+        "name": "newline",
+        "cycles": 626184,
+        "baseline": 622591,
+        "extra": 3593,
+        "reads": 34,
+        "front": 1,
+        "blits": 482,
+        "presents": 1
+      },
+      {
+        "name": "second line",
+        "cycles": 637952,
+        "baseline": 634367,
+        "extra": 3585,
+        "reads": 34,
+        "front": 0,
+        "blits": 493,
+        "presents": 1
+      },
+      {
+        "name": "second line left",
+        "cycles": 632827,
+        "baseline": 629248,
+        "extra": 3579,
+        "reads": 34,
+        "front": 1,
+        "blits": 493,
+        "presents": 1
+      },
+      {
+        "name": "previous line",
+        "cycles": 634370,
+        "baseline": 630779,
+        "extra": 3591,
+        "reads": 34,
+        "front": 0,
+        "blits": 493,
+        "presents": 1
+      },
+      {
+        "name": "next line",
+        "cycles": 633853,
+        "baseline": 630273,
+        "extra": 3580,
+        "reads": 34,
+        "front": 1,
+        "blits": 493,
+        "presents": 1
+      }
+    ],
+    "captures": 13,
+    "commits": 13,
+    "regionWrites": 3892
+  },
+  "combinedGfxRtl": {
+    "cases": 14,
+    "checks": 490599,
+    "retires": 25483,
+    "reads": 204,
+    "commits": 4,
+    "irqEntries": 4,
+    "selectorWrites": 32,
+    "rows": [
+      [
+        0,
+        3335,
+        1654,
+        1,
+        1
+      ],
+      [
+        1,
+        11832,
+        5615,
+        64,
+        1
+      ],
+      [
+        2,
+        3724,
+        1845,
+        2,
+        1
+      ],
+      [
+        3,
+        6713,
+        3202,
+        32,
+        1
+      ],
+      [
+        4,
+        498,
+        249,
+        0,
+        0
+      ],
+      [
+        5,
+        716,
+        358,
+        0,
+        0
+      ],
+      [
+        6,
+        7427,
+        3550,
+        34,
+        0
+      ],
+      [
+        7,
+        518,
+        259,
+        0,
+        0
+      ],
+      [
+        8,
+        6542,
+        3110,
+        34,
+        0
+      ],
+      [
+        9,
+        7496,
+        3589,
+        34,
+        0
+      ],
+      [
+        10,
+        1573,
+        778,
+        0,
+        0
+      ],
+      [
+        11,
+        610,
+        305,
+        0,
+        0
+      ],
+      [
+        12,
+        1882,
+        908,
+        3,
+        0
+      ],
+      [
+        13,
+        122,
+        61,
+        0,
+        0
+      ]
+    ]
+  },
+  "secondary_native_regressions": [
+    {
+      "script": "test_native_writer.cjs",
+      "args": [],
+      "baseline": 42811426,
+      "phase": 43013266,
+      "gfxBaseline": 42857755,
+      "combined": 43053854
+    },
+    {
+      "script": "test_sdk10_native_language.cjs",
+      "args": [
+        "32768"
+      ],
+      "baseline": 25934736,
+      "phase": 26057120,
+      "gfxBaseline": 25934749,
+      "combined": 26055563
+    }
+  ],
+  "faults": [
+    "entry-bank-busy",
+    "entry-handle",
+    "entry-phase",
+    "entry-hal",
+    "terminal-marker",
+    "terminal-copy",
+    "input-marker",
+    "input-status",
+    "active-hal",
+    "active-sector"
+  ]
+}

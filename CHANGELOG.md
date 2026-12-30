@@ -1524,3 +1524,8 @@ regressions and machine-readable deterministic clock budget.
 - Real 14 paired frames, 14 RTL cases, browser and fault regressions;
   measured overhead and a reproducible pre-existing long BASIC/DOS
   scratch collision. System book update; prior candidate pins preserved.
+
+- BASIC1PHASE: isolated DOS1f0 and combined GFX2c native workspace
+  exclusivity, terminal 640-word sweep, counter integrity, long BASIC/
+  INPUT/next real GUI regression; exact previous profiles unchanged.
+  System textbook 342 pages, 168 diagrams.

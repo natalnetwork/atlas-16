@@ -1797,3 +1797,11 @@ MOUNT, lookup and reset in real functional/RTL regressions before
 combining GFX2c with DOS1f4b1 or granting repair. Then exact static
 scene/font comparisons, protected inactive strip restoration/capture,
 full paired Writer/PRESENT clock budget. M11h/ERR2b remain next in rotation.
+
+BASIC1PHASE: isolated baseline and combined GFX2c actual long BASIC,
+INPUT/error/normal termination and next real lookup/app regression passed.
+Next integrate the distinct exclusive phase with DOS1f4b1's checked4,
+revoked host lifecycle before DOS1f4b2; regenerate exact observation PCs
+and prove no stale authority. M11h/ERR2b continue independently. GFX2c
+repair remains blocked by exact immutable scene and inactive ownership
+proof, plus common ROM capacity (3 words free in combined profile).

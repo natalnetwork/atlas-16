@@ -1135,3 +1135,10 @@ scratch (RAM3277=834, 3598=185, 3614=5); next legacy LOOKUP fail-stops.
 No capture/repair authority in BASIC or shell; fix foreground lifetime
 before combined integration. Old text-shadow fixture RAM12000..12095
 not linked, no new physical address or guest ABI.
+
+BASIC1PHASE (isolated IR1 and combined GFX2c IR2): RAM9926 exclusive
+marker (0/1); 9927..9929 exact unsigned high-water copies for
+RAM3340/3546/3611; 9930..9932 complements; 9933 bounded sweep pointer.
+Acquire before index overlap, persist through INPUT, release only terminal:
+clear RAM3839..3200, restore counters, clear copies and pointer, marker0
+last. No change to full BASIC index RAM2304..4095 or public ABI.

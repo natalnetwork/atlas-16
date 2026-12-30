@@ -84,7 +84,8 @@ def common_gate():
     s+=label('DC_RESUME_CAPTURE')+'@22\nD=A\n@13704\nM=D\n'+jump('AG_FILL')+label('DC_FATAL')+revoke()+jump('SHELL_APP_QUARANTINE')
     return s
 
-def build(source):
+def build(source,*,phase_isolation=False):
+    if type(phase_isolation) is not bool:raise ValueError("explicit phase isolation must be boolean")
     old,*_=prior_build(source)
     if sha(old)!=BASE:raise ValueError('unreviewed phase-local predecessor')
     h,c,p,m=prior_components(source)
@@ -109,4 +110,25 @@ def build(source):
     h=replace_once(h,label('SHELL_APP_GUI_OK'),label('DC_PRESENT_OK')+f'@{PENDING}\nD=M\n@SHELL_APP_GUI_OK\nD;JEQ\n'+jump('DC_CALL_COMMIT')+label('SHELL_APP_GUI_OK'))
     # Crucially GFX_REUSE direct path jumps to SHELL_APP_GUI_OK, not commit.
     reserved=[label(f'GFX2C_RESERVED_{i}')+jump('FAIL') for i in (5,6,7)]
-    return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c+common_gate(),extra_page=p,extra_monitor=m,profile=8,extra_pages=[capture_manager(),*reserved])
+    c+=common_gate()
+    if phase_isolation:
+        # Explicit combined test-only profile. Keep previous pinned IR2
+        # bytes by default. Contiguous same-trap zero checks can use OR
+        # because OR equals zero iff every input is zero; D is zero on
+        # the same success path, and the same fatal branch is retained.
+        from atlas_basic_dos_phase import protect_components
+        h,c,p,m=protect_components(h,c,p,m,graphics=True)
+        for target,addresses,trap in (('c',(3811,3526,3562,3598,3601,3614),'DC_FATAL'),('c',(3598,3526,3562),'GFX_REUSE_ROM_FATAL'),('h',(3601,3526,3562,3598),'CURSOR_OVERLAY_TRAP')):
+            body=c if target=='c' else h
+            original=''.join(check_ne(a,0,trap) for a in addresses)
+            compact=f'@{addresses[0]}\nD=M\n'+''.join(f'@{a}\nD=D|M\n' for a in addresses[1:])+f'@{trap}\nD;JNE\n'
+            body=replace_once(body,original,compact)
+            if target=='c':c=body
+            else:h=body
+        # Exact two-word savings per constant comparison. No memory write
+        # and identical D/branch/A destination; only applied to the
+        # common extra native gate routines, not arbitrary guest source.
+        pattern=r'(?m)^@([^\n]+)\nD=M\n@([01])\nD=D-A\n(@[^\n]+\nD;JNE\n)'
+        c,n=re.subn(pattern,lambda q:'@'+q[1]+'\nD=M'+('-1' if q[2]=='1' else '')+'\n'+q[3],c)
+        if n<5:raise ValueError('verified cold comparison compaction drift')
+    return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[capture_manager(),*reserved])

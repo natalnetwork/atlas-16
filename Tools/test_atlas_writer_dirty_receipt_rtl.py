@@ -4,8 +4,8 @@ from pathlib import Path
 from atlas_writer_dirty_receipt import build
 from package_atlas_dir_glob import profile_source
 ROOT=Path(__file__).resolve().parents[1]
-def main(font,tool,report):
-    b,_,labels,_,_=build(profile_source(font,True));lib=tool/'lib/x86_64-linux-gnu/ivl';cc=[str(tool/'bin/iverilog'),'-B',str(lib)];vm=[str(tool/'bin/vvp'),'-M',str(lib)]
+def main(font,tool,report,phase_isolation=False):
+    b,_,labels,_,_=build(profile_source(font,True),phase_isolation=phase_isolation);lib=tool/'lib/x86_64-linux-gnu/ivl';cc=[str(tool/'bin/iverilog'),'-B',str(lib)];vm=[str(tool/'bin/vvp'),'-M',str(lib)]
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);rom=d/'rom.hex';rom.write_text(''.join(f'{w:04x}\n' for w in struct.unpack('<90112H',b)))
         names=('hack_cpu.sv','atlas_instruction_overlay.sv','atlas_cpu_bank.sv','atlas_bank_window.sv','tb_atlas_writer_dirty_receipt.sv')
@@ -16,6 +16,6 @@ def main(font,tool,report):
         m=re.search(r'PASS GFX2c actual IR2 CPU/receipt/PRESENT (\d+) cases, (\d+) checks, (\d+) retires, (\d+) protected reads, (\d+) committed receipts, (\d+) actual IRQs, (\d+) data selector writes',p.stdout)
         assert m and len(rows)==int(m[1]);data=dict(zip('cases checks retires reads commits irqEntries selectorWrites'.split(),map(int,m.groups())));data['rows']=rows
         if report:report.write_text(json.dumps(data,indent=2)+'\n')
-        else:assert data==json.loads((ROOT/'Spec/atlas_writer_dirty_receipt_cycles_v1.json').read_text())['rtl']
+        else:assert data==json.loads((ROOT/('Spec/atlas_basic_dos_phase_cycles_v1.json' if phase_isolation else 'Spec/atlas_writer_dirty_receipt_cycles_v1.json')).read_text())['combinedGfxRtl' if phase_isolation else 'rtl']
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('font',type=Path);p.add_argument('--iverilog-root',type=Path,required=True);p.add_argument('--report',type=Path);a=p.parse_args();main(a.font,a.iverilog_root.resolve(),a.report)
+    p=argparse.ArgumentParser();p.add_argument('font',type=Path);p.add_argument('--iverilog-root',type=Path,required=True);p.add_argument('--report',type=Path);p.add_argument('--phase-isolation',action='store_true');a=p.parse_args();main(a.font,a.iverilog_root.resolve(),a.report,a.phase_isolation)

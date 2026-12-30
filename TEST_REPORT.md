@@ -6771,3 +6771,21 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
 - Systembuch 341 Seiten/167 Diagramme; alle 340 vorherigen Seitentexte
   exakt unverändert, neue Seite gerendert/visuell geprüft, keine
   Mermaid-Fehler.
+
+### BASIC1PHASE — long BASIC foreground lifetime (isolated)
+
+- Actual long success/error/INPUT resume/cancel, both profiles:
+  2,561 overlapped index stores, 2,560 bounded sweep stores, 4 acquires/
+  releases each. Exact cache/font/disk/output, next TYPE/MOUNT/RUNGUI;
+  old next native LOOKUP trapped. Ten guard faults, three compiling
+  mutants rejected. Both actual offline Chromium profiles passed.
+- Native synchronous CPU/store: IR1 9 cases / 3,194,850 checks /
+  2,298,215 retirements; IR2 combined 9 cases / 3,293,266 checks /
+  2,298,303 retirements. Both four actual timer IRQs. Combined capture
+  and PRESENT RTL 14 cases / 490,599 checks, four actual IRQs and
+  four receipts. Paired 14 full surfaces and 13 papers exact.
+- Paired actual long terminal 2,031,989 → 2,047,832 guest retirements;
+  regular Writer and BASIC/Editor workloads +0.46–0.47%. No physical
+  speed or test claim. Ledger Spec/atlas_basic_dos_phase_cycles_v1.json.
+- System book 342 pages/168 diagrams; all 341 prior page texts unchanged,
+  new page checked visually and no Mermaid errors.

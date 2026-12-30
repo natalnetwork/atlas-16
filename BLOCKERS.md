@@ -1395,3 +1395,10 @@ until explicit BASIC lifetime separation or safe drained revocation and
 restoration; all normal short BASIC/Writer paths tested separately.
 No physical claim, no production SDK integration. Repair consumer
 requires exact static scene comparison and live inactive ownership.
+
+BASIC1PHASE resolves the reproduced collision for isolated DOS1f0 and
+combined GFX2c capture profiles: actual next RUNGUI succeeds, terminal
+guard faults leave unknown state intact. This does not resolve the
+host-derived DOS1f4b1 lifecycle yet. No production integration, new SDK,
+physical fit, file publication, or GFX repair; common ROM capacity is
+three words free in combined profile.

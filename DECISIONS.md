@@ -1405,3 +1405,12 @@ selector. No reuse even if metadata looks valid; exact scene proof and
 phase ownership required first. The real long BASIC collision in older
 DOS1f0 demonstrates a release blocker; preserve/revoke service state
 explicitly around exclusive BASIC, never infer authority from its index.
+
+### BASIC1PHASE: deliberate exclusive lifetime, not a busy-bit reset
+
+Acquire before the native BASIC index may overlap services. Save exact
+unsigned counters, refuse unknown ownership and outstanding transactions,
+retain marker during INPUT. Only validated terminal context may sweep
+the shared region; no clearing unknown state on failure. Separate
+baseline and combined capture profiles preserve prior default images and
+defer distinct host-recheck adaptation.

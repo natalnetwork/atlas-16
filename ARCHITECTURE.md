@@ -1804,3 +1804,12 @@ restores instruction selector and publishes valid last. No repair
 consumer or public API. Actual long BASIC line indexing exposes older
 DOS scratch collision; fix lifetime before any combined release.
 See [proof and lifecycle](Spec/atlas_writer_dirty_receipt_v1.md).
+
+BASIC1PHASE: explicit exclusive foreground phase before native BASIC
+execution; idle HAL and drained service/GUI authority verified before
+index writes can overlap shared workspace. INPUT suspension retains the
+phase. Terminal exit validates backup integrity and drained context,
+sweeps only the known shared region and restores monotonic high-water
+counters before marking free. Cold service gates and active HAL paths
+deny phase-local bits as authority. Isolated DOS1f0 and GFX2c profiles
+only; DOS1f4b1 host derivation awaits integration.

@@ -15510,3 +15510,41 @@ weil RAM3277 einen falschen Wert enthält. Bevor die Cursor-Unterlage
 für eine echte Reparatur genutzt oder ein Release erstellt wird,
 muss die gemeinsame Speicherbelegung vollständig getrennt werden.
 [Schaltungstest, Adressen und Zeitbudget](../Spec/atlas_writer_dirty_receipt_v1.md).
+
+# Entwicklungsnachtrag: Exklusiver BASIC-Arbeitsspeicher
+
+Ein gemeinsam genutzter Speicherbereich braucht eine klar begrenzte
+Lebensdauer. Die BASIC-Laufzeit verwendet ihren Zeilenindex von
+RAM2304 bis RAM4095. DOS und der Grafikdienst benötigen einen Teil
+desselben Bereichs jedoch später wieder. Das Programm mit 251 Zeilen
+hat gezeigt, dass ein ungeprüft wiederverwendetes Wort einen falschen
+Busy-Zustand vortäuschen konnte. Einfach das Busy-Bit zu löschen wäre
+gefährlich, wenn tatsächlich noch eine Übertragung läuft.
+
+```mermaid
+flowchart TD
+ A["Dienste nachweislich inaktiv"] --> B["Drei Zähler sichern, Phase setzen"]
+ B --> C["BASIC: exklusiver Zeilenindex"]
+ C --> D["INPUT kann pausieren, Phase bleibt"]
+ D --> E["Terminal: Bereich löschen, Zähler zurück"]
+```
+
+Vor dem eigentlichen BASIC-Start prüft der Kernel deshalb die
+Datei- und Gerätezustände, die Besitzer und die Busy-Wörter. Nur wenn
+kein konkurrierender Auftrag läuft, sichert er die drei zuletzt
+vergebenen Nummern im Bereich RAM9927 bis RAM9929. Ihre bitweisen
+Komplemente dienen der Konsistenzkontrolle. RAM9926 wird zuletzt auf
+1 gesetzt. Während INPUT wartet, bleibt diese exklusive Phase aktiv;
+DOS- und Grafikdienste dürfen den Index nicht als eigene Daten lesen.
+
+Nach Erfolg, Fehler oder Abbruch prüft der Kernel die Sicherung und
+löscht genau 640 wiederverwendete Wörter. Die drei Zähler werden
+unverändert zurückgeschrieben, damit alte Dateihandles oder Besitzer
+nicht versehentlich wieder dieselbe Nummer erhalten. Erst am Ende
+wird das Phasenwort gelöscht. Der echte 251-Zeilen-Test läuft jetzt
+in zwei getrennten Prüfbildern durch und kann anschließend erneut
+Programme starten. Im Vier-Bank-Bild kostet der Test 15.843 zusätzliche
+Gastinstruktionen; bei einem vollständigen Writer-Test beträgt der
+Mehrbedarf knapp ein halbes Prozent. Die physische Abnahme und die
+Verknüpfung mit der späteren DOS-Lesefreigabe stehen noch aus.
+[Speichervertrag, Test und Zyklusbudget](../Spec/atlas_basic_dos_phase_v1.md).

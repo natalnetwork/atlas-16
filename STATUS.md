@@ -3514,3 +3514,15 @@ functional faults, three mutants, offline Chromium verified. Actual
 251-line BASIC reproduces older DOS1f0 scratch collision/next LOOKUP
 fail-stop in both profiles (RAM3277=834). Do not merge until fixed;
 priority next isolate shared phase ownership, then resume GFX/M11.
+
+**BASIC1PHASE (isolated DOS1f0 + combined GFX2c capture, 30 Dec):**
+The reproduced long-BASIC foreground collision is fixed in two isolated
+candidate profiles. Native exclusive acquisition waits for drained DOS/HAL
+and retains unsigned iterator/file/owner high-water counters across BASIC
+and suspended INPUT. Terminal release checks integrity, clears only the
+640 known overlapping words, restores counters and clears marker last.
+Next real RUNGUI succeeds. Ten guard faults and three mutants refused;
+actual browser and synchronous CPU/RTL tests passed. No SDK or physical
+claim. DOS1f4b1 host-derived profile must receive the explicit lifetime
+adaptation separately; capture remains capture-only. Combined common ROM
+24,573/24,576 words, so move cold code before adding repair.
