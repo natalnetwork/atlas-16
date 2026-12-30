@@ -1727,3 +1727,11 @@ DOS1f3 stage-only native capture verified. Next DOS1f4 distinct
 publication handshake checked against current provider/epoch and actual
 protected readback; test denied and authorized private queries, stage
 revocation across mount/lookup/reset and independently budget cycles.
+
+M10-ROMBANK9f explicit same-clock ATB2 host client verified.
+Next ROMBANK9g: bind the distinct ATB2 to the protected asynchronous
+relative 44-bit CDC bridge, test two independent clock ratios,
+stale strobe, stopped-host reset, backpressure and exact lease-loss
+against a matching RUN ACK; eight-page real store and wide counters.
+No physical HPS/Qsys binding until independent fit/timing acceptance.
+Rotate with DOS1f4, ERR2 and shared ROM graphics/GUI work.

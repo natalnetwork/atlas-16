@@ -1,0 +1,36 @@
+{
+  "schema": "atlas-overlay-register-client-v2-v1",
+  "measurement": "actual same-clock RTL relative bus + native ATO2 CPU; no physical timing",
+  "fixture_sha256": "d9a27d02282eb56eaceb7eafb229b5a760512b3baaa0ebe3ef1bf96ea61eff31",
+  "words": 90112,
+  "success": {
+    "reads": 7125011,
+    "writes": 3063876,
+    "acks": 180228,
+    "go": 180228,
+    "read_batches": 2258585,
+    "write_batches": 540684,
+    "profile_reads": 901167,
+    "high_addresses": 49152,
+    "high_checks": 24576,
+    "ticks": 10189904
+  },
+  "final": {
+    "reads": 21375051,
+    "writes": 9191619,
+    "acks": 540681,
+    "go": 540684,
+    "read_batches": 6775759,
+    "write_batches": 1622049,
+    "profile_reads": 2703501,
+    "high_addresses": 147456,
+    "high_checks": 73728,
+    "ticks": 30568015
+  },
+  "confirmed_failure_revokes": 3,
+  "unconfirmed_failure_revokes": 1,
+  "actual_manual_cleanup": 1,
+  "total_revocation_calls": 5,
+  "forged_words": 6,
+  "lost_run": 1
+}

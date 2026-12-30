@@ -6579,3 +6579,34 @@ Seitentexte identisch, neue Seite visuell kontrolliert.
   cases, 420 queries, 82 sectors, 12126502 retires, 30261176 checks,
   7152 writes, 11887 reads (4742 query), 450 IRQs, one bus fail-stop;
   exact preceding reader baseline retained.
+
+## M10-ROMBANK9f — explicit ATB2 typed host through real isolated CPU
+- 72 relative-register boundary scenarios including profile/signature,
+  malformed or inconsistent split status, 17-bit address, eighth-page
+  count, identity exhaustion, complete staging including zero word,
+  stale epoch/sequence, pending readback, typed reply and RUN state.
+  13 compiling semantic host mutants rejected. Existing profile/image
+  preflight independently rejects 22 invalid cases.
+- Complete pinned 90112-word IR2 passes actual same-clock ATB2/ATO2
+  and synchronous CPU fixture; zero retires/bank switches before RUN
+  ACK; after 1000 ticks all eight bank-signature masks 255/255,
+  8 bank switches, no trap, receipt has no physical access authority.
+  180228 GO/ACK; 7125011 reads /3063876 writes /10189904 logical
+  ticks, 49152 high-address transfers incl. 24576 CHECKs.
+- Actual register-boundary fault injection: forged HALT reply and last
+  wide readback never acknowledged; lost actual RUN ACK revokes without
+  retry; denied supervisor revocation remains unconfirmed until separate
+  actual cleanup. Total 540684 GO /540681 ACK, 21375051 reads,
+  9191619 writes, 30568015 logical ticks; three confirmed failure
+  revocations, one detected unconfirmed, one actual explicit cleanup.
+  No further CPU retires after confirmed lease loss.
+- Existing ATB1 pinned real native host regression exactly
+  1330486 reads,1572941 writes,98308 ACKs, native signatures/IRQ.
+  Existing same-clock ATB2 bridge regression exactly 12261711 checks,
+  360462 replies,3610392 reads,6127946 writes,19476753 ticks. No
+  production ROM/physical HPS/CDC/Qsys/board or SDK changes.
+- Systembuch 335 Seiten/161 Diagramme; alle 334 vorherigen
+  Seitentexte identisch, neue Seite visuell kontrolliert,
+  keine Mermaid-Renderfehler.
+- Final version including drain guards: full actual host/RTL fixture
+  freshly rerun, exact machine-readable budget reproduced byte for byte.

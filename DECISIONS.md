@@ -1349,3 +1349,10 @@ DOS1f3: never conflate completed staging with authorization. A host
 receipt and native pending state are evidence only; actual checked
 publication is a separate step. Keep legacy default mount and lookup
 cycles exactly as before; document the opt-in cold-stage cost.
+
+ROMBANK9f: deliberately separate ATB2 client from ATB1; require
+two bracketed complete split-count/digest snapshots, fail closed on
+incoherence and reject a visible reply before readback drains.
+Never retry GO or an uncertain RUN ACK; require actual external
+lease revocation and held/unpublished state. Extra cold boot
+register reads are measured; they are not app/OS cycles.

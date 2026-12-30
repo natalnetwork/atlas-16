@@ -1087,3 +1087,7 @@ DOS1f3 candidate only: RAM3250–3253 generation, RAM3254=2 stage-only
 Bank218 holds 16 words per index (14 metadata/extent words, 2 CRC32
 words bound to generation and index). Native mounted/count remain
 unpublished. Ordinary SDK32 mapping unchanged.
+
+ROMBANK9f changes no address map. ATB2 host reads separate 17-bit
+written/verified counters at relative words 5/15; address at word19,
+instruction word36; requires mask0x1fff. Absolute HPS map unassigned.

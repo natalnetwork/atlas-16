@@ -1347,3 +1347,8 @@ and actual Quartus fit/DE10-Nano acceptance remain open.
 DOS1f3 verified staging is not a native grant. DOS1f4 checked publication,
 actual private read/query and physical HPS/media transport, safe FAT32
 exchange and persistent write remain gated independently.
+
+ROMBANK9f validates only the same-clock relative ATB2 client/RTL
+and isolated native CPU. The CDC binding and physical HPS arbiter,
+trusted owner lifetime, reset/lease supervision, production eight-bank
+ROM packaging, Quartus fit/timing and real board acceptance remain open.

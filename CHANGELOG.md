@@ -1482,3 +1482,7 @@ regressions and machine-readable deterministic clock budget.
 - DOS1f3: separate native stage-only metadata capture and independent
   protected-bank verification, fixed guest budgets and synchronous CPU
   fixture, without native publication or SDK change.
+
+- ROMBANK9f: explicit ATB2 Python host adapter, coherent wide status
+  and exact staged reply/ACK checks, true eight-bank CPU simulation
+  and fault-injection/budget tests; no physical or SDK change.

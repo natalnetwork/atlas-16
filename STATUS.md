@@ -3436,3 +3436,11 @@ authority. 430 records, 6880 writes/readbacks and five paired guest
 fixtures; 12 synchronous RTL cases/2652509 checks. Default unarmed
 path and later ordinary lookup budgets unchanged. Native commit, physical
 HPS/SD/FAT32 and persistent write remain open.
+
+## 2026-12-30 — M10-ROMBANK9f
+Separate ATB2 host client with double checked split status, 13-field
+staging, exact typed reply/ACK and confirmed RUN state. Actual native
+eight-bank CPU signatures and full 90112-word pinned image verified
+over same-clock register RTL; no implicit downgrade to ATB1.
+Existing four-bank ROM/SDK/ATB1 unchanged. Physical protected CDC,
+Qsys/HPS and actual eight-bank release still open.

@@ -15210,3 +15210,47 @@ RTL-Versuch führte 2.652.509 Prüfungen aus. Der physische SD-Treiber
 und die dauerhafte Schreibfunktion bleiben getrennte Aufgaben.
 
 [Prüfvertrag und reproduzierbare Tests](../Spec/atlas_dos_native_stage_v1.md).
+
+# Entwicklungsnachtrag: Der Host prüft und bestätigt ROM-Daten
+
+Die neue ATB2-Brücke besitzt getrennte 17-Bit-Adressen und Zähler.
+Ein Hostprogramm darf eine mehrteilige Statusabfrage nicht blind als
+ein gemeinsames Ergebnis behandeln. Es liest daher Status, Epoche
+und Sequenz vor, zwischen und nach zwei vollständigen
+Zähler-/Digest-Abfragen. Nur identische Werte werden angenommen.
+Eine Epoche bezeichnet eine Ladeperiode; innerhalb dieser zählt die
+Sequenz jeden Auftrag. Dadurch lässt sich eine alte Antwort von der
+Antwort zum aktuellen Auftrag unterscheiden.
+
+```mermaid
+flowchart TD
+ A["Host: 13 Felder + GO"] --> B["ATO2: Wort + Antwort"]
+ B --> C["Prüfen und ACK: RUN erst danach"]
+ B --> D["Fehler: Lease entziehen"]
+```
+
+Die CPU darf während des Ladens nicht aus einem nur teilweise
+beschriebenen ROM laufen. COMMIT veröffentlicht das verifizierte
+Bild, hält die CPU aber weiterhin an. Erst der ausdrücklich
+bestätigte RUN-Auftrag erlaubt das Weiterlaufen. Auch ein
+verlorener RUN-ACK ist gefährlich: Der Host kann nicht wissen,
+ob die Freigabe bereits erfolgte. Statt den Auftrag zu wiederholen,
+entzieht er dem Loader die Berechtigung und kontrolliert den
+tatsächlichen Haltezustand.
+
+| Messwert im logischen Versuch | Anzahl |
+|---|---:|
+| Wörter im ROM-Image | 90.112 |
+| Aufträge und Bestätigungen | je 180.228 |
+| Relative Register-Reads | 7.125.011 |
+| Relative Register-Writes | 3.063.876 |
+| Logische Simulatortakte | 10.189.904 |
+
+Der vollständige Versuch prüft alle acht nativen Bank-Signaturen.
+Die Messung betrifft das Laden des ROMs einschließlich Register- und
+CPU-Testtakten, nicht die Ausführungszeit einer gewöhnlichen App
+oder den realen ARM-/FPGA-Bus. Der bisherige ATB1-Host bleibt
+unverändert. Taktübergreifender Transport und echte Hardwareabnahme
+sind eigenständige nächste Schritte.
+
+[Vertrag und Abnahmeprogramm](../Spec/atlas_overlay_register_client_v2.md).

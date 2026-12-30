@@ -1744,3 +1744,10 @@ from legacy publication (marker1/state2). A trusted emulator verifier
 compares independently derived metadata against protected bank218,
 including every entry and the completed native stage; it never
 writes bank data or grants native reader/public SYS authority.
+
+ROMBANK9f: the separate ATB2 host adapter uses only ordered relative
+word-register I/O. It validates explicit ATB2/ATO2 identities, double
+samples the split counters/digest under status/epoch/sequence brackets,
+checks all 13 mandatory fields before GO and binds the exact reply
+to ACK. The pinned IR2 loader owns recovery through the trusted
+outer lease; no physical access path or protocol downgrade.
