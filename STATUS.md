@@ -3638,3 +3638,19 @@ four injected faults. Median checked local CRC 1,614 vs 25,888
 native clocks in no-wait fixture (16×), absent +12 clocks.
 No production MMIO/ROM or physical release, next actual top and
 linked private owner integration.
+
+**CODE2b (30 Dec):** opt-in CRC in actual Atlas16 flat top, classic,
+loader/board reset and real IRQ isolation, exact candidate collision
+check, no production map allocation. 32 actual top cases/1,006,878
+checks; 12 collision profiles, six mutants, full default Hack RTL
+suite 76 PASS summaries. Top CRC median 1,614 vs 26,148 clocks,
+1,702 under IRQ. Separate true eight-page linked owner fixture:
+23 cases × three baseline/absent/working profiles, same 4,624
+protected reads and three IRQs; max 256 records 7,038,531→736,882
+logical clocks (9.55×). Four added device fault profiles, six owner
+mutants rejected. Actual pinned functional SDK32 host/owner/file
+proof: 84-record owner 1,146,480→114,386 guest retirements, exact
+payload and revocation; bad status fallback, wrong result and
+CRC-valid changed record denied. Physical combined top/8-page and
+Quartus fit/STA/board still open; no production ROM or SDK released.
+[Full review](Spec/atlas_crc32_integration_v1.md).

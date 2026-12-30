@@ -2,7 +2,7 @@
 // Trusted fixture supplies the completed app/metadata proof context; the
 // independent actual shell/loader/host test supplies its provenance.
 `timescale 1ns/1ps
-module tb_atlas_dos_owner_publish;
+module tb_atlas_dos_owner_publish #(parameter integer CRC_OBSERVE=0,CRC_PRESENT=0,CRC_FAULT=0);
     localparam N=90112, AW=$clog2(N+1), PW=4, BW=3;
     localparam STATE=3521,COUNT=3522,BUSY=3526,LEASE=3250,AUTH=3527,REQUEST=3528,AMODE=3529,ACTIVE=3610,HIGH=3611;
     localparam QREQ=3300,QOUT=3230,QMOUNT=3341,QCOUNT=3342;
@@ -20,9 +20,39 @@ module tb_atlas_dos_owner_publish;
     integer entry_pc,return_pc,read_pc,commit_pc,timer_pc,owner_stop,phase_trap,restore_pc,restore_done,qentry,qreturn,toggle_pc;
     integer kind,count,sel,owner,mode,rows,f,i,j,oldreads,oldirq,oldswitch,oldret,oldclocks,commit_writes,positive=0;
     logic publishing=0,querying=0,inject_irq=0,flip_owner=0,flip_lease=0;
-    wire [15:0] local_data=addr<16384 ? ram[addr] : (addr==16'h64a0 ? selector : addr==16'h6481 ? hal_status : 16'd0);
+    // Same selected, retired-write and IRQ-isolation contract as actual
+    // opt-in top; this fixture uses a separate eight-page instruction
+    // store and protected-memory peer, not the physical board top.
     wire irq_forward,irq_accept,irq_return_commit,irq_context;
-    wire irq_req=running&&inject_irq&&irq_count==oldirq&&!irq_context&&selected==4&&ram[BUSY]==1;
+    wire crc_select=CRC_PRESENT&&!rst&&!cpu_rst&&!blocked&&!irq_context&&
+                    !owned&&addr>=16'h6600&&addr<=16'h6607;
+    wire crc_write=crc_select&&legacy_we&&retire;
+    wire [15:0] crc_raw,crc_rdata;
+    wire crc_busy,crc_clean;
+    integer crc_soft_pc=0,crc_cap_reads=0,crc_ctrl_writes=0,crc_data_writes=0,
+            crc_status_reads=0,crc_result_reads=0,crc_fallbacks=0,crc_expected=0,crc_input_index=0;
+    generate if(CRC_PRESENT)begin:crc_candidate
+        wire [2:0] off=crc_write&&ri?3'd7:addr[2:0];
+        reg [1:0] session_reads=0;
+        atlas_crc32_mmio mmio(.clk(clk),.rst(rst||cpu_rst||blocked),.enable(1'b1),
+            .select(crc_select),.write(crc_write),.offset(off),.wdata(alu),.rdata(crc_raw));
+        assign crc_busy=mmio.busy;
+        assign crc_clean=!mmio.busy&&!mmio.active&&!mmio.fault&&mmio.accepted==0;
+        always @(posedge clk)begin
+            if(rst||cpu_rst||blocked||(crc_write&&addr==16'h6601))session_reads<=0;
+            else if(crc_select&&retire&&ri&&!wi&&(addr==16'h6604||addr==16'h6605))session_reads<=session_reads+1'b1;
+        end
+        // Explicit fixture-only errors; no mutation to the actual endpoint.
+        assign crc_rdata=CRC_FAULT==1&&addr==16'h6602&&crc_raw[12:8]==1 ? 16'h0102 :
+                         CRC_FAULT==2&&addr==16'h6604 ? crc_raw^16'h0001 :
+                         CRC_FAULT==3&&addr==16'h6602&&crc_raw[12:8]==1 ? 16'h0201 :
+                         CRC_FAULT==4&&addr==16'h6602&&session_reads==2 ? 16'h0008 : crc_raw;
+    end else begin:crc_absent
+        assign crc_raw=0;assign crc_rdata=0;assign crc_busy=0;assign crc_clean=1;
+    end endgenerate
+    wire [15:0] local_data=addr<16384 ? ram[addr] : (addr==16'h64a0 ? selector : addr==16'h6481 ? hal_status : crc_select ? crc_rdata : 16'd0);
+    wire irq_req=running&&inject_irq&&irq_count==oldirq&&!irq_context&&selected==4&&ram[BUSY]==1&&
+                 (!CRC_OBSERVE||(CRC_PRESENT?crc_busy:pc==crc_soft_pc));
     wire irq_return=legacy_we&&addr==16'd25717&&alu==1;
     atlas_instruction_overlay #(.MAX_PAGES(8)) store(.clk(clk),.rst(rst),.cpu_reset(cpu_rst),.hack_plus(1'b1),.host_hold(host_hold),.load_cmd(cmd),.load_pages(4'd8),.load_addr(load_addr),.load_data(load_data),.image_ready(ready),.cpu_blocked(blocked),.load_active(),.verify_pending(pending_verify),.loader_fault(load_fault),.written_words(written),.verified_words(verified),.verified_read_data(),.published_pages(published),.pc(pc),.instruction(inst),.selector_write(legacy_we&&addr==16'h64a0),.selector_wdata(alu),.selector_rdata(selector),.selected_page(selected),.selector_fault(sel_fault),.irq_context_valid(irq_context),.irq_request(irq_req),.irq_vector(timer_pc[14:0]),.irq_forward(irq_forward),.irq_fault(irq_fault));
     hack_cpu #(.SYNC_ROM(1),.STALLABLE(1),.IRQ_EXT(1)) cpu(.clk(clk),.rst(blocked|cpu_rst),.hold(hold),.instruction(inst),.mem_in(owned?bank_data:local_data),.mem_out(alu),.mem_addr(addr),.mem_write(legacy_we),.instruction_valid(valid),.mem_read_intent(ri),.mem_write_intent(wi),.retire(retire),.pc(pc),.irq_mode(1'b1),.irq_valid(irq_forward),.irq_vector(timer_pc[14:0]),.irq_accept(irq_accept),.irq_return_request(irq_return),.irq_return_commit(irq_return_commit),.irq_context_valid(irq_context));
@@ -54,6 +84,33 @@ module tb_atlas_dos_owner_publish;
       if(running)begin
         if(retire)begin retired<=retired+1;ck(inst===image[pc+(pc>=24576?8192*selected:0)],"exact fetched instruction");
           if(legacy_we&&addr==16'h64a0&&(alu==4||selected==4))begin ck(publishing&&ram[3525]==11&&((alu==4&&selected==3)||(alu==3&&selected==4)),"checked cold selector entry/return");wide_switch<=wide_switch+1;end
+          if(CRC_OBSERVE)begin
+            if(irq_context&&(ri||wi))ck(addr==21||addr==22||addr==25635||addr==25715||addr==25717,
+                "actual timer ISR never touches CRC/scratch/foreign device");
+            if(publishing&&selected==4&&pc==crc_soft_pc)crc_fallbacks++;
+            if((ri||wi)&&addr>=16'h6600&&addr<=16'h6607)begin
+              ck((publishing||querying)&&!irq_context&&!owned&&!hold&&ram[BUSY]==1&&
+                 ((publishing&&selected==4)||(querying&&selected==3)),"CRC access only under existing private gate");
+              if(legacy_we)begin
+                ck(CRC_PRESENT&&crc_write&&!ri&&(addr==16'h6601||addr==16'h6603),"no RMW or unauthorized CRC store");
+                if(publishing)begin
+                  if(addr==16'h6601)begin crc_ctrl_writes++;if(alu==1)crc_input_index=0;end
+                  else begin
+                    ck(crc_input_index<19&&alu===ram[3280+crc_input_index],"exact relocated CRC buffer word");
+                    crc_input_index++;
+                    crc_data_writes++;
+                  end
+                end
+              end else if(ri&&publishing)begin
+                case(addr)
+                  16'h6600:crc_cap_reads++;
+                  16'h6602:crc_status_reads++;
+                  16'h6604,16'h6605:crc_result_reads++;
+                  default:$fatal(1,"unexpected CRC read");
+                endcase
+              end
+            end
+          end
         end
         if(hold)ck(!retire&&!legacy_we,"no retire during protected hold");
         if(irq_accept)irq_count<=irq_count+1;if(irq_return_commit)irq_returns<=irq_returns+1;
@@ -75,7 +132,8 @@ module tb_atlas_dos_owner_publish;
             if(addr==STATE&&alu==2)ck(publishing&&pc==commit_pc+21,"no other ready publication");
             if(addr==LEASE+4&&alu==1)ck(publishing&&pc==commit_pc+17,"no other valid lease publication");
             ram[addr]<=alu;
-          end else ck(addr==16'h64a0||addr==16'd25635||addr==16'd25715||addr==16'd25717,"no physical/HAL writes");
+          end else ck(addr==16'h64a0||addr==16'd25635||addr==16'd25715||addr==16'd25717||
+              (CRC_OBSERVE&&CRC_PRESENT&&crc_write&&!ri&&(addr==16'h6601||addr==16'h6603)),"no physical/HAL writes");
         end
       end
     end
@@ -92,6 +150,7 @@ module tb_atlas_dos_owner_publish;
     task check_cleared;begin ck(ram[STATE]==0&&ram[COUNT]==0&&ram[QMOUNT]==0&&ram[QCOUNT]==0&&ram[AUTH]==0&&ram[REQUEST]==0&&ram[AMODE]==0&&ram[LEASE+4]==0,"authority cleared");end endtask
     initial begin
       if(!$value$plusargs("rom=%s",romfile)||!$value$plusargs("fixture=%s",fixture)||!$value$plusargs("entry=%d",entry_pc)||!$value$plusargs("return=%d",return_pc)||!$value$plusargs("read=%d",read_pc)||!$value$plusargs("commit=%d",commit_pc)||!$value$plusargs("timer=%d",timer_pc)||!$value$plusargs("stop=%d",owner_stop)||!$value$plusargs("phase=%d",phase_trap)||!$value$plusargs("restore=%d",restore_pc)||!$value$plusargs("restore_done=%d",restore_done)||!$value$plusargs("qentry=%d",qentry)||!$value$plusargs("qreturn=%d",qreturn)||!$value$plusargs("toggle=%d",toggle_pc))$fatal(1,"args");
+      if(CRC_OBSERVE&&!$value$plusargs("crc_soft=%d",crc_soft_pc))$fatal(1,"CRC fallback PC");
       $readmemh(romfile,image);tick;rst=0;load;f=$fopen(fixture,"r");if(!f||$fscanf(f,"%d",rows)!=1)$fatal(1,"fixture count");
       for(i=0;i<rows;i++)begin
         if($fscanf(f,"%d %d %d %d %d",kind,count,sel,owner,mode)!=5)$fatal(1,"row");
@@ -102,8 +161,21 @@ module tb_atlas_dos_owner_publish;
           1:ram[LEASE+4]=0;2:ram[REQUEST]=0;3:ram[HIGH]=owner+1;4:ram[2805]=3;5:ram[155]=13;6:ram[245]=count+1;7:ram[LEASE+3]^=1;8:records[14]^=1;9:hal_status=3;12:begin ram[3545]=1;ram[27]=1;end
           13:ram[9926]=1;14:ram[QMOUNT]=1;15:ram[131]=4097;16:ram[9664]=4;
         endcase
+        crc_cap_reads=0;crc_ctrl_writes=0;crc_data_writes=0;crc_status_reads=0;crc_result_reads=0;crc_fallbacks=0;crc_input_index=0;
         running=1;publishing=1;start(entry_pc);run(kind==12?owner_stop:kind==13?phase_trap:return_pc);publishing=0;inject_irq=0;
-        if(kind==0||kind>=18)begin
+        if(CRC_OBSERVE)begin
+          crc_expected=(kind==0||kind==10||kind==11||kind==18||kind==19||kind==20)?count:
+                       (kind==8||kind==21?1:0);
+          ck(crc_cap_reads==crc_expected&&crc_clean,"exact CRC checks and cleared device session");
+          if(!CRC_PRESENT)ck(crc_ctrl_writes==0&&crc_data_writes==0&&crc_result_reads==0&&crc_status_reads==0&&crc_fallbacks==crc_expected,"missing capability exact fallback");
+          else begin
+            ck(crc_ctrl_writes==3*crc_expected&&crc_data_writes==(CRC_FAULT==1||CRC_FAULT==3?crc_expected:19*crc_expected),"complete start/input/abort sequence");
+            ck(crc_result_reads==(CRC_FAULT==1||CRC_FAULT==3?0:2*crc_expected)&&
+               crc_fallbacks==(CRC_FAULT==1||CRC_FAULT==3||CRC_FAULT==4?crc_expected:0),"verified result or exact fallback");
+          end
+          $display("CRCOWNER %0d %0d %0d %0d %0d %0d %0d %0d",kind,count,crc_cap_reads,crc_ctrl_writes,crc_data_writes,crc_status_reads,crc_result_reads,crc_fallbacks);
+        end
+        if(kind==0||kind==18||kind==19||kind==20)begin
           positive++;ck(commit_writes==7&&ram[STATE]==2&&ram[LEASE+4]==1&&ram[AUTH]==owner&&ram[AMODE]==mode&&reads-oldreads==16*count&&wide_switch-oldswitch==2&&selected==sel&&window.bank_index==14'h567&&window.write_protect&&ram[BUSY]==0,"successful grant exact state/reads/selectors");
           ck(irq_count-oldirq==(kind==0?1:0)&&irq_returns==irq_count,"actual IRQ restored");
           if(kind==18)begin // stale mode cannot use the private read gate
@@ -125,8 +197,9 @@ module tb_atlas_dos_owner_publish;
           if(kind==1)ck(ram[STATE]==4&&reads==oldreads&&wide_switch==oldswitch,"unarmed inert state unchanged");
           else if(kind==12)ck(ram[3545]==1&&ram[27]==1,"pending owner trap retains HAL");
           else if(kind==13)ck(ram[9926]==1,"phase traps before any grant");
-          else begin check_cleared;ck(reads-oldreads==(kind==8?16:(kind==10||kind==11?16*count:0)),"exact denied read budget");end
+          else begin check_cleared;ck(reads-oldreads==(kind==8||kind==21?16:(kind==10||kind==11?16*count:0)),"exact denied read budget");end
         end
+        if(CRC_OBSERVE)ck(crc_clean,"owner/query paths leave arithmetic session idle");
         running=0;$display("OWNER %0d %0d %0d %0d %0d %0d",kind,count,clocks-oldclocks,retired-oldret,reads-oldreads,wide_switch-oldswitch);
       end
       $display("PASS DOS1f4b2b owner gate %0d cases, %0d positive, %0d checks, %0d retires, %0d reads, %0d IRQs, %0d cold selector requests",rows,positive,checks,retired,reads,irq_count,wide_switch);$finish;

@@ -1520,3 +1520,16 @@ the immutable input. No file authorization from arithmetic
 engine and no change to global register map. Actual isolated
 CPU driver clock cost is measured, not the earlier direct
 stall-only research model.
+
+### CODE2b: default-inert actual CRC decode, preserve owner witness
+
+CRC experiment 0x6600..0x6607 has explicit top parameter default 0,
+Classic/reset/IRQ isolation, retired writes only and illegal RMW
+routes to FAULT. All overlapping optional selector addresses
+rejected; no canonical allocation. Link optional CRC in both
+private pages of the explicit cold eight-page owner profile only.
+Keep old exact software fallback and every owner/lease/protected
+record/status-last comparison; the CRC is arithmetic, not authority.
+Independent actual host continues to deny even a CRC-valid changed
+record. Measured complete owner path improvements justify further
+integration, not physical release.

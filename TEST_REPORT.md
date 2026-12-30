@@ -7023,3 +7023,26 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
 - Isolated endpoint Cyclone-V Yosys full controller mapping:
   114 ALUT, 60 FF, no DSP/M10K; actual mapped netlist has
   same 13,470 checks/36 transactions, no fit/STA claim.
+
+### CODE2b (2026-12-30)
+- Canonical map 32,768 words/193 registers/150 symbols passes;
+  existing default RTL suite 76 PASS summaries. HPS-loader real
+  CRC top: 32 inputs/profile cases, 1,006,878 checks, 16 actual
+  timer IRQ entries/returns (14 during CRC), deliberate IRQ read
+  and abort ignored; partial word loader halt and board reset,
+  Classic/default, bank/screen, RMW and reserved neighbors.
+  12 collision configurations/192 checks; six compiling mutants.
+- Real 8-page native owner fixture: 23 cases each old, optional
+  absent and present, identical 4,624 reads/3 IRQs/40 selectors;
+  six positive grants each. Three fault profiles each two
+  successful fallbacks, one plausible wrong result denied.
+  Six compiling owner machine-code mutations rejected with
+  enabled CRC. Actual max owner clocks 7,038,531→736,882.
+- Actual pinned SDK32 functional guest plus independent private
+  host proof, six profiles; correct payload (36 bytes) and
+  revocation for positive cases, faulty CRC and CRC-valid
+  changed record denied. Explicit functional test adapter only.
+  No physical board or official ROM/SDK or full combined top.
+  See `Spec/atlas_crc32_integration_v1.md` and exact ledgers.
+
+- PDF CODE2b: 355 Seiten, 180 Diagramme; alle 352 bisherigen Seiten behielten Text, Links und Gliederung, vier gerasterte Stichproben waren pixelidentisch; neue Seiten 353–355 visuell geprüft.

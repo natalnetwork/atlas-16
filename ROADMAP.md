@@ -1919,3 +1919,15 @@ CODE2a isolated CRC command/driver candidate verified, next
 actual opt-in top decode and classic isolation, real private
 linked owner profile and exact end-to-end fault regression;
 no production address allocation/ISA changes until reviewed.
+
+CODE2b default-inert top CRC and independent eight-page owner/
+functional host proof qualified. Next combine real top with the
+eight-page profile, board/Qsys/physical acceptance and then optional
+integer accelerator with unchanged ISA. FPU baseline comparison
+separate. No production map or default SDK change. Continue native
+file writes, desktop and M11 in parallel milestone order.
+Explore ZIP support later: HPS-side bounded software baseline,
+profile actual archive workload (container validation, DEFLATE
+LZ77/Huffman, memory and SD/bridge time); FPGA only if justified.
+ZIP reflected CRC with final XOR is a different variant of CRC32
+from Atlas metadata. [DEFLATE specification](https://www.rfc-editor.org/rfc/rfc1951.html).

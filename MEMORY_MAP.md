@@ -1192,3 +1192,8 @@ inside canonical reserved 0x6487..0x6FFF and separate from
 earlier proposed NE2000 range. No production address allocated.
 Never use the earlier research 0x7Fxx test addresses for real
 MMIO: they belong to the bank window.
+
+CODE2b actual top opt-in test aperture 0x6600..0x6607, default
+disabled; collision with any optional overlay selector in that
+range fails closed when enabled. Canonical word map remains
+reserved, no released address allocation, ISA or public ABI.

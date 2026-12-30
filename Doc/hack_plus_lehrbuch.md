@@ -16032,3 +16032,143 @@ Multiplikation 12,24 auf 1,04 µs; Division 22,56 auf 1,38 µs.
 Weitere Wartezeiten und andere Routinen kommen hinzu.
 
 [Code, Messbedingungen, Ressourcen und Primärquellen](../Spec/atlas_codesign_review_v1.md).
+
+# Entwicklungsnachtrag: Vom CRC-Versuch zum überprüfbaren Coprozessor
+
+Nachdem wir die arithmetische CRC-Schaltung als isoliertes
+Modell getestet haben, muss sie sich in einem Computer genauso
+zuverlässig verhalten wie die vorherige Software. Das ist
+ein wesentlicher Schritt des Hardware/Software-Codesigns:
+Aus einer mathematisch korrekten Schaltung wird erst durch
+ein durchdachtes Protokoll ein brauchbarer Baustein.
+
+Für unseren Lerncomputer bleibt die ursprüngliche Hack-CPU
+unverändert. Der zusätzliche Rechenbaustein befindet sich
+in einem optionalen Profil am Datenbus. In diesem Versuch
+verwenden wir die Wortadressen 0x6600 bis 0x6607. Sie sind
+in der offiziellen Speicherkarte weiterhin reserviert.
+Im Classic-Modus sind diese Adressen wirkungslos.
+
+```mermaid
+flowchart TD
+ A["Hack+ CPU: retire"] --> B["Peripherie-Decoder"]
+ B --> C["Option aktiv, kein Reset, kein IRQ"]
+ C --> D["CRC32: Register, Zustand, Bitoperation"]
+ D --> E["Status und Ergebnis lesen"]
+ B --> F["Classic oder deaktiviert: Null"]
+ E --> G["CPU: prüfen, bei Fehler Software"]
+ F --> G
+```
+
+Warum prüfen wir die Bedingung erst bei einem tatsächlich
+abgeschlossenen CPU-Befehl? Während des Fetch- und
+Execute-Ablaufs stehen die Signale nicht in jedem Takt
+für einen abgeschlossenen Datenzugriff. Würde der Decoder
+jede anliegende Adresse als Befehl auswerten, könnte
+eine einzige Instruktion denselben Wert mehrmals übertragen.
+
+## Ein kleines Protokoll
+
+Die Hardware kennt einen festen Auftrag über 19 Wörter.
+Über ein Fähigkeitsregister (CAP) teilt sie ihren
+Typ mit. Wenn das Profil vorhanden ist, lautet der Wert
+0xC319; ohne den Baustein wird Null gelesen. Ein
+Kontrollregister beginnt oder bricht einen Auftrag ab.
+
+| Test-Wortadresse | Register | Bedeutung |
+|---|---|---|
+| 0x6600 | CAP | Typkennung |
+| 0x6601 | CTRL | 0 = Abbruch, 1 = Start |
+| 0x6602 | STATUS | Bit 0 bereit, 1 beschäftigt, 2 fertig, 3 Fehler; Anzahl in Bits 12:8 |
+| 0x6603 | DATA | Nächstes Wort bei READY |
+| 0x6604 | HI | Ergebnis, oberes Wort |
+| 0x6605 | LO | Ergebnis, unteres Wort |
+
+```mermaid
+flowchart LR
+ A["IDLE: Start"] --> B["READY: Wort schreiben"]
+ B --> C["BUSY: 16 Bit-Schritte"]
+ C --> B
+ C --> D["DONE: 19 Wörter"]
+ D --> E["Ergebnis lesen, ABORT"]
+ E --> A
+ B --> F["Ungültig: FAULT"]
+ F --> A
+```
+
+Der serielle CRC-Schrittmotor verarbeitet ein 16-Bit-Wort
+in 16 Takten. Die Software prüft nach jedem Wort den
+vollständigen Status einschließlich der angenommenen
+Wortanzahl. Ein Teilresultat ist nicht lesbar. Das zweite
+Wort darf erst im Zustand READY geschrieben werden.
+Bei BUSY wartet die Software höchstens eine festgelegte
+Anzahl von Abfragen. Anschließend wird der Auftrag
+abgebrochen und die unveränderte Assembler-Routine berechnet
+den CRC aus dem gleichen Eingabepuffer. So verlieren wir
+keine Daten, selbst wenn der Baustein nicht antwortet.
+
+Ausnahmebedingungen sind ebenso Teil des Entwurfs wie
+der normale Ablauf. Ein absichtlich während des
+Rechenvorgangs ausgelöster Timer-Interrupt hat in unserem
+Test versucht, das Register zu lesen und einen Abbruch
+auszulösen. Der IRQ-Kontext durfte den Auftrag weder
+beobachten noch verändern. Nach der präzisen Wiederaufnahme
+hat die CPU den korrekten CRC erhalten.
+
+## Messen wir den vollständigen Ablauf
+
+Der tatsächliche logische Atlas16-Top mit synchronem ROM
+und RAM führt die abgesicherte Routine im Median in 1.614
+Takten aus. Das alternative Profil ohne CRC-Baustein benötigt
+mit denselben acht Eingabedatensätzen 26.148 Takte. Das ist
+etwa Faktor 16. Mit Timer-Interrupts im Test lagen wir beim
+Hardwareprofil bei 1.702 Takten.
+
+Anschließend haben wir in einem getrennten Prüfstand die
+verknüpfte native Verzeichnisprüfung mit acht ROM-Bänken,
+der CPU und dem geschützten externen Datenpfad ausgeführt.
+Die Beschleunigung der CRC-Berechnung allein ist nicht
+gleich der Beschleunigung eines ganzen Vorgangs. Kopieren,
+Eigentümerprüfungen, ROM-Bankwechsel und Wiederherstellung
+des Kontexts bleiben Bestandteil des Ablaufs.
+
+| Geprüfte Verzeichniseinträge | Alte logische Takte | Mit CRC-Baustein |
+|---|---:|---:|
+| 1 | 65.935 | 15.518 |
+| 5 | 140.557 | 16.617 |
+| 256 | 7.038.531 | 736.882 |
+
+Keine der 4.096 geschützten Datensatzleseoperationen des
+großen Testfalls wurde eingespart. Beschleunigt wurde nur
+die notwendige mathematische Teilaufgabe. Ohne Baustein
+bleiben die alten Prüfroutinen vollständig erhalten.
+
+Ein dritter, funktionaler Prüfstand startet tatsächlich
+eine Anwendung und liest anschließend eine geprüfte Datei.
+Dort wurde unter anderem ein Datensatz absichtlich mitsamt
+seiner passenden Prüfsumme verändert. Obwohl die CRC
+den formal gültigen Datensatz akzeptieren konnte, erkannte
+der unabhängige Host-Nachweis die manipulierten Daten.
+Das zeigt den Unterschied zwischen einer Prüfsumme und
+einer Vertrauensgrenze: CRC ist keine kryptographische
+Authentisierung und kein Eigentumsnachweis.
+
+**Übung:** Berechne die Zeit für die vollständige
+256-Datensätze-Prüfung bei hypothetischen 50 MHz. Vergleiche
+den Faktor mit dem Faktor der isolierten CRC-Routine.
+Lösung: etwa 140,77 ms statt 14,74 ms, Faktor 9,55
+statt 16,20. Das sind Umrechnungen logischer Testtakte,
+keine physisch gemessenen Laufzeiten. Die aktuell
+getrennten Top- und ROM-Prüfstände müssen noch zu einem
+vollständigen physischen Build zusammengeführt werden.
+
+Ein späteres Anwendungsbeispiel für dieselbe Vorgehensweise
+könnte die ZIP-Dekompression sein. Sie verwendet häufig
+DEFLATE (LZ77 und Huffman-Codes). Allerdings muss zuerst
+die Software auf dem vorhandenen HPS gemessen werden.
+Die übliche ZIP-CRC32 verwendet zudem eine andere
+Bitreihenfolge und abschließende XOR-Konvention als unsere
+Atlas-Prüfroutine. Wir übernehmen daher keinen Beschleuniger
+unbesehen für einen anderen mathematischen Vertrag.
+
+[Code, Prüfprotokoll und Messwerte](../Spec/atlas_crc32_integration_v1.md).

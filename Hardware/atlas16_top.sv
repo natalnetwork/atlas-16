@@ -28,7 +28,8 @@
 // =============================================================================
 module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0, TEXT854_MMIO=0, DISPLAY720_MMIO=0, NATIVE_720P=0, NATIVE_POINTER_MMIO=0, NATIVE_CURSOR_MMIO=0,
     parameter NATIVE_FONT_FILE="atlas_native12x21.hex",parameter integer NATIVE_LITERAL_FONT=0,
-    parameter integer INSTRUCTION_OVERLAY=0, parameter logic [15:0] OVERLAY_SELECTOR_FIXTURE=16'h64a0) (
+    parameter integer INSTRUCTION_OVERLAY=0, parameter logic [15:0] OVERLAY_SELECTOR_FIXTURE=16'h64a0,
+    parameter integer CRC_MMIO_CANDIDATE=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -448,7 +449,10 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         // physical MMIO aperture without separate review. An invalid
         // parameter or Classic selection holds the CPU fail-closed.
         localparam bit FIXTURE_VALID=OVERLAY_SELECTOR_FIXTURE>=16'h6487 &&
-                                    OVERLAY_SELECTOR_FIXTURE<16'h7000;
+                                    OVERLAY_SELECTOR_FIXTURE<16'h7000 &&
+                                    !(CRC_MMIO_CANDIDATE!=0 &&
+                                      OVERLAY_SELECTOR_FIXTURE>=16'h6600 &&
+                                      OVERLAY_SELECTOR_FIXTURE<=16'h6607);
         wire store_blocked,irq_forward;
         wire external_cpu_reset=rst||hps_cpu_rst||hps_cpu_halt;
         wire store_hold=OVERLAY_HOST_HOLD&&hack_plus&&FIXTURE_VALID;
@@ -517,6 +521,29 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     assign sel_storage = hack_plus && ((cpu_mem_addr >= 16'h6480) && (cpu_mem_addr <= 16'h6486));
     assign sel_bank_window = hack_plus && ((cpu_mem_addr >= 16'h7000) && (cpu_mem_addr <= 16'h7FFF));
     // END GENERATED CPU DECODER
+
+    // Explicit research profile ONLY; canonical MMIO map remains reserved.
+    // Classic, reset/loader hold and IRQ context see zero and cannot alter
+    // the local CRC session. Retiring RMW is an illegal device write, not
+    // a valid START/ABORT/DATA command. No stall, IRQ, bus-master or owner
+    // authority is added. A colliding overlay selector is rejected above.
+    logic sel_crc_candidate,crc_candidate_write;
+    logic [15:0] crc_candidate_rdata;
+    generate if(CRC_MMIO_CANDIDATE!=0)begin:crc_candidate
+        assign sel_crc_candidate=hack_plus&&!cpu_rst_combined&&
+            !cpu_irq_context_valid&&!overlay_selector_access&&
+            cpu_mem_addr>=16'h6600&&cpu_mem_addr<=16'h6607;
+        assign crc_candidate_write=sel_crc_candidate&&per_write&&cpu_retire;
+        wire [2:0] crc_offset=crc_candidate_write&&cpu_read_intent ?
+                                3'd7 : cpu_mem_addr[2:0];
+        atlas_crc32_mmio device(.clk(clk),.rst(cpu_rst_combined),
+            .enable(hack_plus),.select(sel_crc_candidate),
+            .write(crc_candidate_write),.offset(crc_offset),
+            .wdata(cpu_mem_out),.rdata(crc_candidate_rdata));
+    end else begin:crc_candidate_disabled
+        assign sel_crc_candidate=1'b0;assign crc_candidate_write=1'b0;
+        assign crc_candidate_rdata=16'b0;
+    end endgenerate
 
     assign TEXT854_MMIO_RST = !(TEXT854_MMIO||NATIVE_720P) || cpu_rst_combined || ext_rst;
     assign TEXT854_MMIO_SELECT = !TEXT854_MMIO_RST &&
@@ -933,6 +960,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         if (sel_timer)   per_rd_mux = tmr_rd;
         if (sel_irq)     per_rd_mux = irq_rd;
         if (sel_storage) per_rd_mux = storage_rd;
+        if (sel_crc_candidate) per_rd_mux = crc_candidate_rdata;
         if (TEXT854_MMIO_SELECT) per_rd_mux = NATIVE_720P?native_text_rdata:TEXT854_MMIO_RDATA;
         if (DISPLAY720_MMIO_SELECT) per_rd_mux = NATIVE_720P?native_mode_rdata:DISPLAY720_MMIO_RDATA;
         if (sel_sound)   per_rd_mux = snd_rd;

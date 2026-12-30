@@ -7,7 +7,7 @@ from atlasfs import build_image,parse_image
 from test_atlas_dos_metadata import header
 from test_atlas_dos_snapshot import record
 ROOT=Path(__file__).resolve().parents[1]
-def simulate(raw,l,rows,tool):
+def simulate(raw,l,rows,tool,*,crc_observe=False,crc_present=False,crc_fault=0):
     lib=tool/'lib/x86_64-linux-gnu/ivl';cc=[str(tool/'bin/iverilog'),'-B',str(lib)];vm=[str(tool/'bin/vvp'),'-M',str(lib)]
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);(d/'rom').write_text(''.join(f'{w:04x}\n' for w in struct.unpack(f'<{len(raw)//2}H',raw)))
@@ -18,10 +18,14 @@ def simulate(raw,l,rows,tool):
                 f.write(f'{k} {n} {sel} {owner} {mode}\n'+' '.join(f'{x:04x}' for x in header(im))+'\n')
                 f.write(' '.join(f'{w:04x}' for i,e in enumerate(es) for w in record(e,i))+'\n')
         names=('hack_cpu.sv','atlas_instruction_overlay.sv','atlas_cpu_bank.sv','atlas_bank_window.sv','tb_atlas_dos_owner_publish.sv')
-        subprocess.run(cc+['-g2012','-s','tb_atlas_dos_owner_publish','-o',str(d/'tb')]+[str(ROOT/'Hardware'/n) for n in names],check=True,capture_output=True,text=True)
+        files=[str(ROOT/'Hardware'/n) for n in names]
+        if crc_present:files += [str(ROOT/'Hardware/experimental'/n) for n in ('atlas_crc32_experiment.sv','atlas_crc32_mmio.sv')]
+        parameters=[f'-Ptb_atlas_dos_owner_publish.{k}={int(v)}' for k,v in (('CRC_OBSERVE',crc_observe),('CRC_PRESENT',crc_present),('CRC_FAULT',crc_fault))] if crc_observe else []
+        subprocess.run(cc+['-g2012','-s','tb_atlas_dos_owner_publish',*parameters,'-o',str(d/'tb')]+files,check=True,capture_output=True,text=True)
         args=dict(entry='DOS1D_APP_BOUNDARY',return_='KEY_POLL',read='APP_READ',commit='APP_COMMIT',timer='TIMER_ISR',stop='DOS_OWNER_STOP',phase='BP_PHASE_TRAP',restore='SHELL_APP_RESTORE',restore_done='DOS_OWNER_AFTER_RESTORE',qentry='DOS1D_CALL_QUERY',qreturn='DOS1D_AFTER_QUERY',toggle='SHELL_APP_TOGGLE')
+        if crc_observe:args['crc_soft']='WIDE_CHECK_CRC_SOFTWARE'
         return subprocess.run(vm+[str(d/'tb'),f'+rom={d/"rom"}',f'+fixture={d/"vectors"}']+[f'+{a.rstrip("_")}={l[b][1]}' for a,b in args.items()],capture_output=True,text=True,timeout=500)
-def mutations(raw,l,tool):
+def mutations(raw,l,tool,*,crc_observe=False,crc_present=False):
     original=list(struct.unpack('<90112H',raw));off=lambda n:l[n][1]+(l[n][0] or 0)*8192
     def skip_seq(pattern,lo,hi,n=None):
         found=[i for i in range(lo,hi) if original[i:i+len(pattern)]==pattern];assert found and (n is None or len(found)==n),(pattern,found)
@@ -40,9 +44,12 @@ def mutations(raw,l,tool):
     toggle=original[:];p=off('SHELL_APP_TOGGLE');assert toggle[p+8:p+10]==[3254,60040];toggle[p+9]=60048
     cases=[('owner high-water comparison',high,3,'denied grant never ready'),('CRC comparison',crc,8,'denied grant never ready'),('status-last commit ordering',commit,0,'mounted prepared'),('owner mode comparison',mode,18,'wrong mode denies native query'),('owner teardown',revoke,0,'authority cleared'),('mode toggle revocation',toggle,19,'actual toggle revokes marker')]
     for name,words,k,why in cases:
-        p=simulate(struct.pack('<90112H',*words),l,[(k,5,1,7,2)],tool)
+        p=simulate(struct.pack('<90112H',*words),l,[(k,5,1,7,2)],tool,crc_observe=crc_observe,crc_present=crc_present)
         # A compiling mutant is rejected at the exact violated invariant.
-        assert p.returncode!=0 and why in p.stdout+p.stderr,(name,p.returncode,p.stdout[-1000:],p.stderr[-1000:]);print('PASS rejected RTL machine-code mutant:',name,flush=True)
+        # The CRC-aware fixture also rejects an otherwise-denied operation
+        # performing extra CRC sessions before its forbidden publication.
+        expected=[why]+(['exact CRC checks and cleared device session'] if crc_observe and name in ('owner high-water comparison','CRC comparison') else [])
+        assert p.returncode!=0 and any(msg in p.stdout+p.stderr for msg in expected),(name,p.returncode,p.stdout[-1000:],p.stderr[-1000:]);print('PASS rejected RTL machine-code mutant:',name,flush=True)
 def main(font,tool,report,mutants=False,cold_profile=False):
     if cold_profile:
         from atlas_dos_native_check import build as native

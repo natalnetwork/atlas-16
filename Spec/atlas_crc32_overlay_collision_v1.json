@@ -1,0 +1,78 @@
+{
+  "schema": "atlas-crc32-overlay-collision-v1",
+  "boundary": "actual top configuration; invalid/held overlay cannot expose CRC or retire; no board",
+  "rows": [
+    {
+      "enabled": 1,
+      "address": 26111,
+      "conflict": false,
+      "test_summary": "PASS CRC selector aperture 65ff enabled=1 conflict=0 checks=16"
+    },
+    {
+      "enabled": 1,
+      "address": 26112,
+      "conflict": true,
+      "test_summary": "PASS CRC selector aperture 6600 enabled=1 conflict=1 checks=16"
+    },
+    {
+      "enabled": 1,
+      "address": 26113,
+      "conflict": true,
+      "test_summary": "PASS CRC selector aperture 6601 enabled=1 conflict=1 checks=16"
+    },
+    {
+      "enabled": 1,
+      "address": 26114,
+      "conflict": true,
+      "test_summary": "PASS CRC selector aperture 6602 enabled=1 conflict=1 checks=16"
+    },
+    {
+      "enabled": 1,
+      "address": 26115,
+      "conflict": true,
+      "test_summary": "PASS CRC selector aperture 6603 enabled=1 conflict=1 checks=16"
+    },
+    {
+      "enabled": 1,
+      "address": 26116,
+      "conflict": true,
+      "test_summary": "PASS CRC selector aperture 6604 enabled=1 conflict=1 checks=16"
+    },
+    {
+      "enabled": 1,
+      "address": 26117,
+      "conflict": true,
+      "test_summary": "PASS CRC selector aperture 6605 enabled=1 conflict=1 checks=16"
+    },
+    {
+      "enabled": 1,
+      "address": 26118,
+      "conflict": true,
+      "test_summary": "PASS CRC selector aperture 6606 enabled=1 conflict=1 checks=16"
+    },
+    {
+      "enabled": 1,
+      "address": 26119,
+      "conflict": true,
+      "test_summary": "PASS CRC selector aperture 6607 enabled=1 conflict=1 checks=16"
+    },
+    {
+      "enabled": 1,
+      "address": 26120,
+      "conflict": false,
+      "test_summary": "PASS CRC selector aperture 6608 enabled=1 conflict=0 checks=16"
+    },
+    {
+      "enabled": 0,
+      "address": 26112,
+      "conflict": false,
+      "test_summary": "PASS CRC selector aperture 6600 enabled=0 conflict=0 checks=16"
+    },
+    {
+      "enabled": 0,
+      "address": 26119,
+      "conflict": false,
+      "test_summary": "PASS CRC selector aperture 6607 enabled=0 conflict=0 checks=16"
+    }
+  ]
+}

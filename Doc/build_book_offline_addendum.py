@@ -81,7 +81,10 @@ def render(source,output,*,volume,addendum=False,base_pdf=None):
         prior=fitz.open(base_pdf);offset=len(prior)
         # Only append a new last chapter to an already matching predecessor.
         old_headings=re.findall(r'^# (?!#)(.+)$',text[:start],re.M)
-        if not old_headings or prior.get_toc()[-1][1]!=old_headings[-1]:
+        # A previous addendum may end with H2/H3 bookmarks. The final
+        # level-1 bookmark, not its final descendant, identifies the chapter.
+        prior_chapters=[entry for entry in prior.get_toc() if entry[0]==1]
+        if not old_headings or not prior_chapters or prior_chapters[-1][1]!=old_headings[-1]:
             raise ValueError('Predecessor PDF does not end at the previous source chapter')
         # Exact known number of previous diagrams from the previous source prefix.
         prev_count=text[:start].count('```mermaid\n')

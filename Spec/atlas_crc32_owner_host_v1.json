@@ -1,0 +1,182 @@
+{
+  "schema": "atlas-crc32-owner-host-v1",
+  "measurement": "functional guest instructions with actual private host witness + separate modeled CRC adapter; not physical timing",
+  "profiles": [
+    {
+      "profile": "baseline",
+      "launch": 4295660,
+      "ownerCycles": 1146480,
+      "reads": 1344,
+      "irqInjected": true,
+      "tampered": false,
+      "file": {
+        "bytes": 36,
+        "words": 18,
+        "sectors": 1,
+        "steps": 51
+      },
+      "finish": {
+        "cycles": 10931187,
+        "reads": 5408,
+        "writes": 1344,
+        "stageReads": 2720,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 39,
+        "checks": 9984,
+        "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+      },
+      "crc": null
+    },
+    {
+      "profile": "absent",
+      "launch": 4296694,
+      "ownerCycles": 1146984,
+      "reads": 1344,
+      "irqInjected": true,
+      "tampered": false,
+      "file": {
+        "bytes": 36,
+        "words": 18,
+        "sectors": 1,
+        "steps": 51
+      },
+      "finish": {
+        "cycles": 10933241,
+        "reads": 5408,
+        "writes": 1344,
+        "stageReads": 2720,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 39,
+        "checks": 9984,
+        "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+      },
+      "crc": {
+        "cap": 84,
+        "ctrl": 0,
+        "data": 0,
+        "status": 0,
+        "result": 0
+      }
+    },
+    {
+      "profile": "enabled",
+      "launch": 2231706,
+      "ownerCycles": 114386,
+      "reads": 1344,
+      "irqInjected": true,
+      "tampered": false,
+      "file": {
+        "bytes": 36,
+        "words": 18,
+        "sectors": 1,
+        "steps": 51
+      },
+      "finish": {
+        "cycles": 6777761,
+        "reads": 5408,
+        "writes": 1344,
+        "stageReads": 2720,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 39,
+        "checks": 9984,
+        "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+      },
+      "crc": {
+        "cap": 84,
+        "ctrl": 252,
+        "data": 1596,
+        "status": 1932,
+        "result": 168
+      }
+    },
+    {
+      "profile": "stuck_busy",
+      "launch": 3316996,
+      "ownerCycles": 1199676,
+      "reads": 1344,
+      "irqInjected": true,
+      "tampered": false,
+      "file": {
+        "bytes": 36,
+        "words": 18,
+        "sectors": 1,
+        "steps": 51
+      },
+      "finish": {
+        "cycles": 7863051,
+        "reads": 5408,
+        "writes": 1344,
+        "stageReads": 2720,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 39,
+        "checks": 9984,
+        "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+      },
+      "crc": {
+        "cap": 84,
+        "ctrl": 252,
+        "data": 84,
+        "status": 2856,
+        "result": 0
+      }
+    },
+    {
+      "profile": "wrong_result",
+      "launch": 2119383,
+      "ownerCycles": 2075,
+      "reads": 16,
+      "irqInjected": false,
+      "tampered": false,
+      "file": null,
+      "finish": {
+        "cycles": 6489200,
+        "reads": 4048,
+        "writes": 1344,
+        "stageReads": 1360,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 38,
+        "checks": 9728,
+        "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+      },
+      "crc": {
+        "cap": 1,
+        "ctrl": 3,
+        "data": 19,
+        "status": 23,
+        "result": 2
+      }
+    },
+    {
+      "profile": "crc_valid_tamper",
+      "launch": 2231694,
+      "ownerCycles": 114386,
+      "reads": 1344,
+      "irqInjected": false,
+      "tampered": true,
+      "file": null,
+      "finish": {
+        "cycles": 6602024,
+        "reads": 5376,
+        "writes": 1344,
+        "stageReads": 2688,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 38,
+        "checks": 9728,
+        "text": "f43ba21f2af688a97b8fb461bf06182abef49fc2a9d6686b0deb99c74610a890"
+      },
+      "crc": {
+        "cap": 84,
+        "ctrl": 252,
+        "data": 1596,
+        "status": 1932,
+        "result": 168
+      }
+    }
+  ]
+}

@@ -1473,3 +1473,10 @@ and HPS roundtrip not yet measured for Atlas.
 CODE2a actual endpoint and driver qualified only in isolated
 test aperture; actual top/classic decode, IRQ/reset, full
 protected owner linkage, fit/timing and physical test open.
+
+CODE2b actual flat top CRC, eight-page linked protected-owner
+fixture and functional host proof separately pass. Must combine
+eight-page physical top/HPS-Qsys and qualify actual Quartus fit,
+timing/CDC/board, data safety and complete M10; no production
+SDK/ROM release or new official address. Full FPU measurement
+and optional integer integration remain.

@@ -79,13 +79,14 @@ def recheck_page():
     body=body.replace('PUBLISH','RECHECK').replace('@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
     return replace_once(body,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
 
-def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False):
+def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False):
     require_profile(profile)
     if type(lookup_recheck) is not bool:raise ValueError("lookup recheck must be explicit boolean")
     if lookup_recheck and profile!=8:raise ValueError("lookup recheck requires explicit IR2")
     if type(phase_isolation) is not bool or phase_isolation and not lookup_recheck:raise ValueError("phase isolation requires explicit lookup recheck")
     if type(owner_publish) is not bool or owner_publish and not phase_isolation:raise ValueError("owner publication requires explicit phase isolation")
     if type(cold_messages) is not bool or cold_messages and not owner_publish:raise ValueError("cold messages require explicit owner publication")
+    if type(crc_candidate) is not bool or crc_candidate and not cold_messages:raise ValueError('CRC candidate requires explicit cold IR2 owner profile')
     base,_,_,_,_=prior(source)
     if sha(base)!=BASE:raise ValueError('native stage profile drift')
     h,c,p,m=components(source);p=page_patch(p)
@@ -110,7 +111,15 @@ def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_pu
     # through page3 so the original validated common return is unchanged.
     wide=replace_once(page_check(),'@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
     wide=replace_once(wide,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
-    wide+=relocate(crc_routine()).replace('SNAP_CRC','WIDE_CHECK_CRC')
+    if crc_candidate:
+        # Opt-in alternate routine in BOTH privately linked pages. Retain
+        # exact old software in the fallback and leave all proof checks.
+        from atlas_crc32_optional import optional_crc_routine
+        alternate=relocate(optional_crc_routine())
+        p=replace_once(p,relocate(crc_routine()),alternate)
+        wide+=alternate.replace('SNAP_CRC','WIDE_CHECK_CRC')
+    else:
+        wide+=relocate(crc_routine()).replace('SNAP_CRC','WIDE_CHECK_CRC')
     p+=label('DOS1D_FROM_WIDE_CHECK')+jump('DOS1D_RETURN')
     if lookup_recheck:
         # Only the actual parser's two completion tails are redirected.

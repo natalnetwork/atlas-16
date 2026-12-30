@@ -1924,3 +1924,12 @@ master/IRQ/authority. One fixed 19-word session; capability,
 full expected status/count, bounded software polling/fallback,
 abort on failure, immutable original input. No production top
 binding yet. `Spec/atlas_crc32_optional_v1.md`.
+
+CODE2b: explicit CRC_MMIO_CANDIDATE top parameter defaults off,
+research word addresses 0x6600..0x6607 otherwise reserved; Classic,
+reset and IRQ context see zero/inert. In-flight word continues
+during IRQ, but handler cannot modify session. RMW illegal.
+Eight-page owner fixture and actual functional host remain separate
+from the actual flat board top. All protected checks are mandatory,
+and CRC-valid tampering is independently rejected.
+`Spec/atlas_crc32_integration_v1.md`.

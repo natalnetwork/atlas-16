@@ -1579,3 +1579,7 @@ regressions and machine-readable deterministic clock budget.
 
 - CODE2a: isolated serial CRC endpoint with bounded optional
   native driver and exact software fallback/fault tests.
+
+- CODE2b: optional CRC top decode and classic/IRQ/reset/RMW isolation,
+  actual linked owner fixture and functional private host witness;
+  exact paired timing and fault denial. Technical book addendum.
