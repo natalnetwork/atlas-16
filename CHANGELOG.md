@@ -1486,3 +1486,7 @@ regressions and machine-readable deterministic clock budget.
 - ROMBANK9f: explicit ATB2 Python host adapter, coherent wide status
   and exact staged reply/ACK checks, true eight-bank CPU simulation
   and fault-injection/budget tests; no physical or SDK change.
+
+- ERR2a: fresh host diagnostic receipts from exact native completion,
+  separate actual fail-stop/quarantine, no stale BASIC detail or
+  lifecycle identity; paired guest cycle and browser regression.

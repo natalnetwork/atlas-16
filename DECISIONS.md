@@ -1356,3 +1356,9 @@ incoherence and reject a visible reply before readback drains.
 Never retry GO or an uncertain RUN ACK; require actual external
 lease revocation and held/unpublished state. Extra cold boot
 register reads are measured; they are not app/OS cycles.
+
+ERR2a: establish fresh diagnostic evidence before adding a new native
+record ABI/ROM service. A genuine shell status writer alone is not
+completion; wait for its exact response counter and drained idle.
+A native quarantine/fail-stop is not a normally returned command.
+Record the verified condition, not an invented root cause or safe retry.

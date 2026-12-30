@@ -6610,3 +6610,25 @@ Seitentexte identisch, neue Seite visuell kontrolliert.
   keine Mermaid-Renderfehler.
 - Final version including drain guards: full actual host/RTL fixture
   freshly rerun, exact machine-readable budget reproduced byte for byte.
+
+ERR2a — exact ERR1 functional diagnostic evidence candidate:
+- Rebuilt both pinned host profiles; unchanged exact 57344-word ROM
+  and SDK32 media, 72 status sites, 4 BASIC commit writers, six
+  input-profile mutations.
+- 37 actual paired native shell responses; 31,583,286 functional guest
+  retirements on each side, exact screen hashes/status/counter.
+  Native GUI launch/event/close and BASIC INPUT pending/cancel paired.
+- 23 lifetime/terminal cases, including all four genuine guarded
+  non-return paths, false quarantine, delayed screen commit, raw and
+  detail fault injections, counter wrap and lifetime revocation.
+- Eight compiling semantic observer mutants rejected. Actual offline
+  Chromium validated native BASIC, GUI and old object retirement after
+  UI reset and media change; source image unchanged, no web/page errors.
+- Existing ERR1 original 37 shell events, five catalogue tests, 15
+  paired BASIC native events reproduced prior pinned ledgers; original
+  browser second-guest Editor diagnostic passes unchanged.
+- No added guest instruction, ROM word or new SDK; JavaScript observer
+  overhead and board timing not measured. See
+  Spec/atlas_error_receipt_contract_v1.md and fixed JSON ledger.
+- Systembuch 336 Seiten, 162 Diagramme; alle 335 vorherigen
+  Seitentexte identisch, neue Seite visuell kontrolliert, keine Mermaid-Renderfehler.

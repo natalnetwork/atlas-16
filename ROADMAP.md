@@ -1735,3 +1735,10 @@ stale strobe, stopped-host reset, backpressure and exact lease-loss
 against a matching RUN ACK; eight-page real store and wide counters.
 No physical HPS/Qsys binding until independent fit/timing acceptance.
 Rotate with DOS1f4, ERR2 and shared ROM graphics/GUI work.
+
+ERR2a separate trusted functional-host evidence verified. Next ERR2b:
+use the actual lifecycle reference to define an independently allocated
+native compact diagnostic record, status-last/freshness checks across
+app, reset and media lifecycle; measure normal and error native CPU/RTL
+paths before linking into a combined ROM. Route device/GUI/AtlasDOS
+error producers independently. Continue DOS1f4, ROMBANK9g, GFX and M11.

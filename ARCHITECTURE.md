@@ -1751,3 +1751,10 @@ samples the split counters/digest under status/epoch/sequence brackets,
 checks all 13 mandatory fields before GO and binds the exact reply
 to ACK. The pinned IR2 loader owns recovery through the trusted
 outer lease; no physical access path or protocol downgrade.
+
+ERR2a: the exact ERR1 functional CPU adapter observes actual shell
+dispatch, direct status/BASIC detail stores and a drained completed
+response. Private immutable host receipt identity is revoked on new
+events/lifecycle; native guard traps/quarantine use separate terminal
+codes. This observer is not a native producer, guest-accessible
+interface, recovery authority or physical supervisor.

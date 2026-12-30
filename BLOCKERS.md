@@ -1352,3 +1352,9 @@ ROMBANK9f validates only the same-clock relative ATB2 client/RTL
 and isolated native CPU. The CDC binding and physical HPS arbiter,
 trusted owner lifetime, reset/lease supervision, production eight-bank
 ROM packaging, Quartus fit/timing and real board acceptance remain open.
+
+ERR2a is an explicitly scoped candidate for the trusted functional
+runtime, not a physical or guest-native diagnostic receipt. Private
+native ROM/RAM allocation, lifecycle integration with immutable media,
+additional producer boundaries, cold detailed help and physical
+acceptance remain open. No new SDK release.

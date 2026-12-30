@@ -15254,3 +15254,49 @@ unverändert. Taktübergreifender Transport und echte Hardwareabnahme
 sind eigenständige nächste Schritte.
 
 [Vertrag und Abnahmeprogramm](../Spec/atlas_overlay_register_client_v2.md).
+
+# Entwicklungsnachtrag: Wann ist ein Fehler wirklich neu?
+
+Ein Fehlercode ist nur zusammen mit seinem Entstehungszeitpunkt
+aussagekräftig. RAM188 enthält beispielsweise 74 nach einem
+BASIC-Fehler. Bei einem zweiten fehlerhaften Programm kann dort
+erneut 74 stehen. Daraus allein lässt sich kein neuer Fehler ableiten.
+Auch ein unveränderter Wert in RAM9990 beweist keine neue Division
+durch null.
+
+```mermaid
+flowchart LR
+ A["Befehl"] --> B["Status + Zähler"]
+ B --> C["Leerlauf"]
+ C --> D["Beleg"]
+ A --> F["Halt"]
+```
+
+Der Shell-Ablauf schreibt den Status und erhöht den
+Antwortzähler erst beim Verlassen der Ausgaberoutine. Der Textbildschirm
+kann zu diesem Zeitpunkt noch eine ausstehende Veröffentlichung haben.
+Erst nach dieser und dem tatsächlichen Rücksprung in die Eingabeschleife
+darf der funktionale Simulator einen neuen Diagnosebeleg ausgeben.
+Bei BASIC müssen zusätzlich alle vier neuen Ergebniswörter aus
+den bekannten ROM-Schreibstellen stammen.
+
+| Situation | Meldung |
+|---|---|
+| Division durch 0, neue Zeile 3 belegt | BAS-008, Zeile 3 |
+| BASIC-Fehler, neue Detailwörter unklar | SH-074, ohne Zeile |
+| Antwort belegt, Statusquelle unklar | SYS-000 |
+| Quarantäne nach unsicherer Bankrückkehr | SYS-002, kein normaler Rücksprung |
+
+Der Beleg ist eine unveränderliche Identität des vertrauenswürdigen
+Simulator-Hosts. Ein neues Kommando, ein Reset oder ein Medienwechsel
+entzieht ihm die Gültigkeit. Ein Schutzstopp der CPU darf nie als
+fertiger Befehl interpretiert werden.
+
+Im Versuch liefen 37 echte Shell-Befehle mit und ohne Beobachter:
+je 31.583.286 Gastinstruktionen, bei identischen Bildinhalten und
+Statuswerten. Der ROM-Inhalt blieb bytegleich. Das ist keine Messung
+der zusätzlichen JavaScript-Arbeit oder des FPGA-Taktes. Ein späterer
+nativer Diagnosebeleg braucht eine geschützte Speicherzuordnung
+und eine eigene Abnahme.
+
+[Vertrag, Tests und Fehlerkatalog](../Spec/atlas_error_receipt_contract_v1.md).

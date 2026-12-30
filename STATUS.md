@@ -3444,3 +3444,12 @@ eight-bank CPU signatures and full 90112-word pinned image verified
 over same-clock register RTL; no implicit downgrade to ATB1.
 Existing four-bank ROM/SDK/ATB1 unchanged. Physical protected CDC,
 Qsys/HPS and actual eight-bank release still open.
+
+## 2026-12-30 — ERR2a
+Fresh scoped functional-host diagnostic receipts over unchanged ERR1
+ROM. Actual shell dispatch, exact status/BASIC detail writes, response
+counter and drained idle boundary; typed fail-stop/quarantine distinct
+from completed response. 37 exact paired shell events, 31,583,286
+guest retires each; 23 lifetime/terminal cases, native GUI close and
+BASIC cancel, offline browser reset/media retirement. No native
+protected record, production SDK or physical timing change.

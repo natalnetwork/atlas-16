@@ -1091,3 +1091,8 @@ unpublished. Ordinary SDK32 mapping unchanged.
 ROMBANK9f changes no address map. ATB2 host reads separate 17-bit
 written/verified counters at relative words 5/15; address at word19,
 instruction word36; requires mask0x1fff. Absolute HPS map unassigned.
+
+ERR2a: unchanged 4-bank ERR1 ROM and guest RAM map. Existing RAM187/188
+and committed BASIC RAM9990–9993 are observed only at pinned native
+boundaries; no extra guest RAM, MMIO or raw trace. Receipt objects live
+only in the trusted functional host. Native protected allocation open.

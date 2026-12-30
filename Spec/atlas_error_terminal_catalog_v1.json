@@ -1,0 +1,29 @@
+{
+  "schema": "atlas-error-terminal-catalog-v1",
+  "entries": {
+    "boot": {
+      "code": "SYS-001", "kind": "error", "certainty": "uncertain", "domain": "KERNEL",
+      "problem": "The native bootstrap entered its failure stop.",
+      "recovery": "Stop and check the self-test, bank and hardware status before a controlled reset.",
+      "data": "A ready operating system and a verified framebuffer are not confirmed."
+    },
+    "quarantine": {
+      "code": "SYS-002", "kind": "error", "certainty": "uncertain", "domain": "KERNEL",
+      "problem": "The application was quarantined because bank ownership could not be established.",
+      "recovery": "Do not launch another application. Preserve evidence and perform a controlled reset.",
+      "data": "Neither application completion nor restored display and bank ownership is confirmed."
+    },
+    "gate": {
+      "code": "SYS-003", "kind": "error", "certainty": "uncertain", "domain": "KERNEL",
+      "problem": "A private AtlasDOS gate entered its fail-stop loop.",
+      "recovery": "Do not retry the operation. Check the gate state and outstanding transfer before reset.",
+      "data": "No successful operation, drained transfer or restored ownership is confirmed."
+    },
+    "owner": {
+      "code": "SYS-004", "kind": "error", "certainty": "uncertain", "domain": "KERNEL",
+      "problem": "The native application owner guard stopped execution.",
+      "recovery": "Check the owner lifecycle and outstanding I/O before a controlled reset.",
+      "data": "No completed application event, drained transfer or durable write is confirmed."
+    }
+  }
+}
