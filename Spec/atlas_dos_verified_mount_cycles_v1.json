@@ -1,0 +1,256 @@
+{
+  "schema": "atlas-dos-verified-mount-v1",
+  "measurement": "functional actual native guest cycles; observer is read-only host code, no physical timing",
+  "disk_pin": "3310e5f00160be81514cc9757e129400f7b84ba7c2c63678e94fcde9a41f4f51",
+  "metadata_vectors": 45,
+  "metadata_word_checks": 17585,
+  "baseline_and_candidate": {
+    "checks": 11264,
+    "sectors": 44,
+    "trace": [
+      [
+        "boot",
+        194080,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        "MOUNT",
+        1078117,
+        7,
+        6,
+        1,
+        0,
+        0
+      ],
+      [
+        "FONT ATLAS.FNT",
+        3066736,
+        21,
+        70,
+        1,
+        0,
+        0
+      ],
+      [
+        "DIR *.BAS",
+        4178381,
+        21,
+        16,
+        1,
+        0,
+        0
+      ],
+      [
+        "launch",
+        6170840,
+        31,
+        16,
+        1,
+        1,
+        1
+      ],
+      [
+        "close",
+        6282782,
+        31,
+        69,
+        1,
+        0,
+        1
+      ],
+      [
+        "RUNGUI MISSING.ATX",
+        7637418,
+        37,
+        9,
+        1,
+        0,
+        1
+      ],
+      [
+        "MOUNT",
+        8521471,
+        44,
+        6,
+        1,
+        0,
+        1
+      ]
+    ]
+  },
+  "verified_native_observations": {
+    "records": 336,
+    "mounts": 1,
+    "lookups": 3
+  },
+  "boundaries": [
+    {
+      "file": "empty.img",
+      "entries": 0,
+      "directorySectors": 1,
+      "verifiedRecords": 0,
+      "paired": {
+        "checks": 768,
+        "sectors": 3,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            592995,
+            2,
+            6,
+            1,
+            0,
+            0
+          ],
+          [
+            "DIR",
+            762819,
+            2,
+            18,
+            1,
+            0,
+            0
+          ],
+          [
+            "TYPE MISSING.TXT",
+            1535553,
+            3,
+            9,
+            1,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "file": "full.img",
+      "entries": 256,
+      "directorySectors": 16,
+      "verifiedRecords": 512,
+      "paired": {
+        "checks": 8448,
+        "sectors": 33,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            2034308,
+            17,
+            6,
+            1,
+            0,
+            0
+          ],
+          [
+            "TYPE MISSING.TXT",
+            4295995,
+            33,
+            9,
+            1,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "file": "boundaries.img",
+      "entries": 5,
+      "directorySectors": 1,
+      "verifiedRecords": 10,
+      "paired": {
+        "checks": 768,
+        "sectors": 3,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            598718,
+            2,
+            6,
+            1,
+            0,
+            0
+          ],
+          [
+            "TYPE MISSING.TXT",
+            1377193,
+            3,
+            9,
+            1,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "file": "file-data-corrupt.img",
+      "paddingError": 13,
+      "verifiedRecords": 10,
+      "paired": {
+        "checks": 1024,
+        "sectors": 4,
+        "trace": [
+          [
+            "boot",
+            194080,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "MOUNT",
+            598718,
+            2,
+            6,
+            1,
+            0,
+            0
+          ],
+          [
+            "TYPE B.TXT",
+            1217035,
+            4,
+            13,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  ]
+}

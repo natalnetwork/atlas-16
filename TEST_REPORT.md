@@ -6419,3 +6419,25 @@ Seitentexte identisch, neue Seite visuell kontrolliert.
 
 Systembuch 328 Seiten, 154 Diagramme; alle 327 vorherigen
 Seitentexte identisch, neue Seite visuell kontrolliert.
+
+### DOS1f2 (2026-12-30)
+- 562 prior immutable media and 102 new lifecycle checks; 45
+  independent Python metadata vectors, 17585 field/vector assertions,
+  13 compiling semantic mutants rejected including three actual
+  runtime hook omissions. Exact dense values, generation and phase.
+- 868 actual native record observations across SDK and boundary
+  pairs; 87 sector completions/22272 words each, exact prior guest
+  traces. Original 8521471 functional retires, 44 sectors/11264
+  words. Empty/full/mixed and correct-pin invalid file padding
+  tested: native READ ERROR 13 revokes evidence.
+- Original Writer 42811426 and BASIC 25934736 functional
+  instructions identical, prior BASIC selector counters unchanged.
+  Real offline Chromium authorized MOUNT, lookup/launch/no-match,
+  alternate image/TYPE, ordinary remount, late chooser/reset.
+- Actual record/cache/result/retained header corruption, malformed
+  pinned volume, pending boundary, forced header, stale arm and
+  retirement rejected; native marker/stage zero, no bank218
+  publication or physical timing claim; source-only host adapter.
+
+Systembuch 329 Seiten, 155 Diagramme; alle 328 vorherigen
+Seitentexte identisch, neue Seite visuell kontrolliert.

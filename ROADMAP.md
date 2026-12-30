@@ -1689,3 +1689,10 @@ unknown/quarantine/fail-stop path, then shell/FS/GUI and OS service
 routing; optional detailed reason/recovery/data contract in checked
 cold ROM banks. Preserve hot paths, never trust bare status number
 or stale RAM. Reconcile immutable-media owner before next SDK.
+
+DOS1f2 host receipt verified on exact native mount and ordinary
+executable LOOKUP. Next DOS1f3: distinct staging-only native marker
+and fixed provider-backed lease, actual independent protected
+record readback before publishing native metadata authority; no
+guest-generated grant, no public SYS or physical media. Preserve
+previous proof on only verified LOOKUP, revoke on any mismatch.

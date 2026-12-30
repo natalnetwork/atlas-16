@@ -1317,3 +1317,8 @@ ERR1's native short BASIC diagnostic is scoped to the pinned
 DOS1f0 candidate; no OS-wide native diagnostic receipt, verbose
 ROM service, native DOS1f1 lease, release SDK or physical timing
 qualification yet. Quarantine/fail-stop has no normal shell outcome.
+
+DOS1f2 proof lives only in the trusted functional host. Native
+protected records/lease still disarmed: separate staging/publish
+protocol, real bank218 readback/CRC, lookup preservation and
+physical HPS/SD/FAT write qualification required.

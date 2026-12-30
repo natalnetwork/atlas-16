@@ -1702,3 +1702,11 @@ map is an offline fixture, not a trusted status producer. Native
 BASIC error formatting is an opt-in cold-path candidate with same
 status/raw line, bounded queue and no normal-path work; remaining
 domains still need actual protected result/diagnostic publication.
+
+DOS1f2 separates a verified immutable content receipt from the
+host mount evidence receipt. Explicit one-use arm plus actual
+shell request, fresh generation, canonical independent metadata
+and native parser/response observation required. LOOKUP suspends
+the host receipt, then restores it only on exact revalidation of
+all records and match/no-match result. No native marker, no guest
+or physical permission; native staged bank publication remains open.

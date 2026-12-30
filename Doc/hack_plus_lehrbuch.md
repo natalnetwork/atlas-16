@@ -14925,3 +14925,56 @@ Fehlerabläufe zusammen kosten dadurch rund 0,09 % mehr.
 Eine physische FPGA-Messung steht weiterhin aus.
 
 [Fehlerkatalog, Zustandsvertrag und Versuche](../Spec/atlas_error_catalog_contract_v1.md).
+
+# Entwicklungsnachtrag: Eine Prüfsumme ist noch kein Mount
+
+Ein Dateisystem muss zwei verschiedene Fragen beantworten.
+Ist die eingelesene Abbilddatei exakt diejenige, deren
+SHA-256-Prüfsumme vorher unabhängig festgelegt wurde?
+Und hat AtlasOS aus genau dieser Datei ein gültiges
+Inhaltsverzeichnis eingelesen?
+
+Bei einem neuen Mount bekommt der unveränderliche
+Datenträger im Emulator eine neue Identität. Eine alte
+Prüfquittung darf nicht wiederverwendet werden, auch wenn
+die Bytes unverändert sind. Der Host kann für dieselbe
+bereits geprüfte private Kopie ausdrücklich genau einen
+neuen Mount vorbereiten. Anschließend muss der echte
+Gastcode die Sektoren, Verzeichniseinträge und den
+abgeschlossenen Mount nachweisen.
+
+```mermaid
+flowchart TD
+ A["Geprüfte Abbilddatei"] --> B["MOUNT: neue Identität"]
+ B --> C["Kopf, Einträge und Antwort prüfen"]
+ C --> D["Host-Prüfquittung"]
+```
+
+Auch bei LOOKUP wird die Quittung während der vollständigen
+Verzeichnisprüfung vorübergehend zurückgehalten. Erst wenn
+alle Einträge und das Ergebnis übereinstimmen, ist sie
+wieder gültig. Ein fehlender Dateiname ist dabei ein
+zulässiges Ergebnis, eine fehlerhafte Zuordnung dagegen nicht.
+
+**Versuch:** Ein leeres Verzeichnis und das maximale
+AtlasFS-Verzeichnis mit 256 Einträgen wurden neben dem
+SDK-Abbild geprüft. Der echte Gast verarbeitete insgesamt
+868 beobachtete Verzeichniseinträge in fünf Vergleichsketten.
+Pro Seite stimmten 87 Sektoren, also 22272 16-Bit-Wörter,
+mit dem Original überein. Im SDK-Vergleich bleiben exakt
+8521471 Gastinstruktionen auf beiden Seiten erhalten.
+
+Eine absichtlich beschädigte Datei mit gültiger
+Verzeichnismetadatenstruktur zeigt, warum noch eine weitere
+Prüfung nötig ist: Der Mount gelingt, aber TYPE meldet beim
+ungültigen Dateninhalt READ ERROR. Eine korrekte Prüfsumme
+über ein bekanntes Abbild ersetzt also nicht die Dateiprüfung.
+
+Die Prüfsicherheit besteht zunächst nur auf der Hostseite
+im funktionalen Emulator. Der native Metadatenspeicher in
+Bank 218 bleibt deaktiviert. Sein überprüftes Befüllen und
+die sichere Freigabe müssen im nächsten Entwicklungsabschnitt
+folgen. Schreibende Zugriffe auf echte SD-Karten sind nicht
+Teil dieses Versuchs.
+
+[Mount-Prüfvertrag und Versuche](../Spec/atlas_dos_verified_mount_v1.md).

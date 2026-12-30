@@ -1458,3 +1458,7 @@ regressions and machine-readable deterministic clock budget.
 - ERR1: central typed diagnostic reference, exact linked shell
   source inventory, opt-in native BASIC readable error messages,
   strict unknown/stale handling and fixed functional/RTL ledgers.
+
+- DOS1f2: independent AtlasFS metadata verifier and explicit
+  one-use host mount evidence, exact native record/response and
+  lookup revalidation; existing ROM, native lease and SDK untouched.

@@ -98,3 +98,9 @@ Reproduce with
 `python Tools/test_atlas_dos_media_regressions.py /tmp/dos-base/candidate.html /tmp/dos-media/candidate.html /tmp/dos-media/APPS32.IMG`.
 The actual browser CASECHK test also passed native TEXT/GUI, keys,
 button/F1, fresh typed APP, exported IMG copy and pixel oracle.
+
+DOS1f2 follows with [verified host mount evidence](atlas_dos_verified_mount_v1.md):
+explicit one-use arm of the same immutable private copy, fresh generation,
+independent metadata and actual native response trace. Host proof is
+suspended/revalidated across ordinary LOOKUP. No native lease is granted
+and the original DOS1f1 adapter remains unchanged.

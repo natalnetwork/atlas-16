@@ -3373,3 +3373,15 @@ normal events exactly unchanged, nine errors same computation
 and preserved state; full error aggregate +0.09% including longer
 text. Chromium actual shell and Editor pass. Candidate only, no
 new SDK/FPGA qualification or complete OS-wide native catalogue.
+
+## 2026-12-30 — DOS1f2
+Host-only one-use mount authorization tied to independently pinned
+immutable content, new generation and actual native header/directory/
+completed-response evidence. 45 independent metadata vectors (17585
+field/vector assertions), 102 lifecycle checks, 13 semantic mutants.
+Actual SDK plus empty/full/mixed/damaged-file pairs: 868 verified
+native records, 87 sector completions/22272 words each; exact guest
+cycles and restored host receipt only after real LOOKUP validation.
+Writer/BASIC fixed budgets unchanged; offline Chromium pass.
+Native lease/stage disarmed, bank218 untouched, no public SYS or
+physical transport/write authorization.

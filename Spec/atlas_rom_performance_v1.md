@@ -109,3 +109,15 @@ formatter 7,380→4,819 retires, full command totals 12,503,451→12,514,757
 28 clocks/14 retirements in both. Code cost +635 page1 words,
 zero common increase. Known candidate, not an actual SDK or physical
 timing release. Normal-path ledger must not drift in later integration.
+
+DOS1f2 [host verified-mount ledger](atlas_dos_verified_mount_cycles_v1.json)
+compares the same four-page instruction image, with and without explicit
+host evidence. The SDK trace remains 8,521,471 functional instructions
+and 44 sector completions (11,264 checked words). Four additional
+empty/full/mixed/damaged-file traces add 43 sectors (11,008 words),
+identical guest cycles on each. All host-verified metadata checks are
+read-only at existing instruction hooks and do not enter the native
+CPU's cycle budget. Writer 42,811,426 and BASIC 25,934,736 remain exact.
+Host elapsed time and physical DDR/FPGA timing are separate domains;
+native metadata staging and publication will need their own paired
+logical RTL and functional budgets.

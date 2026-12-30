@@ -1054,3 +1054,9 @@ fields. Same bounded queue RAM192..232 and existing formatter
 scratch; no new RAM, MMIO or SYS. Test-only candidate page1 expands
 6621→7256 words, common remains 24236/24576. Future persistent
 diagnostic receipt needs audited allocation plus lifecycle invalidation.
+
+DOS1f2 only observes the existing native header RAM45..49,
+entry pointer RAM86, query 123/115..122, result 110..114,
+cache/count/pointer RAM6912..9215/245/244 and shell state;
+no guest memory writes added. RAM3254 and 3521 remain disarmed,
+bank218 is not populated by this host evidence candidate.

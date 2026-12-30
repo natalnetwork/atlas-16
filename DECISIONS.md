@@ -1311,3 +1311,11 @@ Keep formatter paths cold, short native error and optional detailed
 catalogue; no arbitrary guest text or credentials in developer trace.
 635 page1 words accepted for the opt-in BASIC pilot; no added
 successful event work and recorded full-error output cost.
+
+DOS1f2 chooses explicit one-use authorized remount of the same
+verified immutable private byte copy instead of asynchronous
+pause/re-hash mid-mount. Ordinary pin receipt is still invalidated
+on new generation. A fresh host evidence receipt needs actual
+complete directory and completed native MOUNT; LOOKUP suspends
+it until exact full revalidation and result. No digest-only or
+guest-value native grant; file checksum and padding remain separate.
