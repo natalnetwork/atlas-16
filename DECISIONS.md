@@ -1245,3 +1245,12 @@ Require a value on every syntactic fall-through path, conservative
 for loops. Keep previous valid source binaries identical. Measure
 equal-input/equal-output source forms in an identified test domain;
 do not infer physical performance from no-hold CPU fixture clocks.
+
+DOS1f0: deduplicate fixed sparse common zero-store sequences instead
+of introducing an indirect pointer loop or new overlay switch.
+The checked owner FAIL continuation no longer repeats those
+idempotent stores. Shared normal/fatal dispatch uses preserved D,
+does not change guest RAM layout. Accept +6 normal and +10 fatal
+fixture clocks for 206 common words; global FAIL saves 206 clocks,
+pending fail-stops unchanged. Exact paired state/cycles required,
+not a blanket speed or physical timing claim.

@@ -5,7 +5,7 @@ from package_atlas_dir_glob import profile_source
 from atlas_gui_reuse_banked import build,ROOT
 from test_atlas_gui_frame_compare_rtl import read_trace
 
-def main(font,tool,*,cursor_overlay=False,writer_reuse=False,writer_fixture=None,report_path=None,owner_profile=False):
+def main(font,tool,*,cursor_overlay=False,writer_reuse=False,writer_fixture=None,report_path=None,owner_profile=False,cleanup_profile=False):
     builder=build
     if cursor_overlay:
         from atlas_cursor_overlay import build as builder
@@ -13,6 +13,9 @@ def main(font,tool,*,cursor_overlay=False,writer_reuse=False,writer_fixture=None
         from atlas_writer_reuse import build as builder
     if owner_profile:
         from atlas_dos_owner import build as builder
+        writer_reuse=True
+    if cleanup_profile:
+        from atlas_dos_revoke_compact import build as builder
         writer_reuse=True
     raw,_,l,_,_=builder(profile_source(font,True))
     a=[0]*4096;a[:4]=[1,3,0,2];a[4:12]=[36,12,8,0,0,0,0,3];a[260:263]=[65,66,67]
@@ -80,4 +83,4 @@ def main(font,tool,*,cursor_overlay=False,writer_reuse=False,writer_fixture=None
                            frame_a_sha256=hashlib.sha256(struct.pack('<4096H',*x)).hexdigest(),frame_b_sha256=hashlib.sha256(struct.pack('<4096H',*y)).hexdigest())
             report_path.write_text(json.dumps(dict(schema='atlas-writer-guard-rtl-v1',measurement='actual synchronous logical RTL guard only, fixed DDR fixture, not whole renderer or board',rows=rows),indent=2)+'\n')
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('font',type=Path);p.add_argument('--iverilog-root',type=Path,required=True);p.add_argument("--cursor-overlay",action="store_true");p.add_argument("--writer-reuse",action="store_true");p.add_argument("--writer-fixture",type=Path);p.add_argument("--report",type=Path);p.add_argument("--owner-profile",action="store_true");a=p.parse_args();main(a.font,a.iverilog_root.resolve(),cursor_overlay=a.cursor_overlay,writer_reuse=a.writer_reuse,writer_fixture=a.writer_fixture,report_path=a.report,owner_profile=a.owner_profile)
+    p=argparse.ArgumentParser();p.add_argument('font',type=Path);p.add_argument('--iverilog-root',type=Path,required=True);p.add_argument("--cursor-overlay",action="store_true");p.add_argument("--writer-reuse",action="store_true");p.add_argument("--writer-fixture",type=Path);p.add_argument("--report",type=Path);p.add_argument("--owner-profile",action="store_true");p.add_argument("--cleanup-profile",action="store_true");a=p.parse_args();main(a.font,a.iverilog_root.resolve(),cursor_overlay=a.cursor_overlay,writer_reuse=a.writer_reuse,writer_fixture=a.writer_fixture,report_path=a.report,owner_profile=a.owner_profile,cleanup_profile=a.cleanup_profile)

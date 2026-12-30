@@ -3275,3 +3275,14 @@ identical results; physical synchronous timing remains open.
 C08.IMG default, eight C source/ATX examples, CRETURN.C native
 OPEN and RUN and independent compilation verified in extracted
 browser. Separate C book 20 pages/10 diagrams; system 314/142.
+
+DOS1f0 common owner/fatal/FAIL cleanup factored: 206 common ROM
+words reclaimed, 24,236/24,576 (340 free), all pages unchanged.
+Exact 53 shared zero writes; same private and HAL state,
+no new scratch/page switch. 320 paired actual synchronous RTL cases,
+5,554,289 baseline/5,548,225 candidate checks, four selectors,
+timer IRQ and pending/busy faults. FAIL 634 -> 428 clocks;
+normal restore 334 -> 340, fatal 244 -> 254; pending unchanged.
+Native 160 pairs plus targeted mutations, full actual owner file
+RTL and SDK browser/Writer regressions pass. Source only, no
+real lease or public SYS/physical fit.

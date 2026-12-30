@@ -10,12 +10,13 @@ from atlas_dos_file_integration import F,TOWNER,TVALID
 from atlas_dos_snapshot_reader import OUT as QOUT
 from atlas_instruction_image import sha
 
-def main(font):
+def main(font,compact=False):
     from atlas_dos_owner import build,ACTIVE,HIGH,RET,SAVE_D,BUSY,LAUNCH_ARM
     # Actual linked prior and new ROM, no trust in fixture-provided owner.
     from atlas_writer_reuse import build as prior
     src=profile_source(font,True)
     base,_,_,_,_=prior(src);assert sha(base)=='86b653c9e521ce57d7b8749a3d9ae10d5b425094eba364ca586390394e31fb3e'
+    if compact:from atlas_dos_revoke_compact import build
     rom,_,ll,r,_=build(src)
     disk=build_image({'AA':b'abcdE'});entry=parse_image(disk).entries[0]
     # The existing native bus oracle permits only precise owner request
@@ -131,4 +132,4 @@ def main(font):
     print('PASS six actual targeted owner/phase/lifetime/revoke mutations detected (unstamped owner independently traps)')
     print('PASS native owner lifetime four selectors, stamped read/EOF, denied teardown, stale token, unsigned maximum/exhaustion/cold reset and pending fail-stop',sha(rom),r)
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('font',type=Path);main(p.parse_args().font)
+    p=argparse.ArgumentParser();p.add_argument('font',type=Path);p.add_argument('--compact',action='store_true');a=p.parse_args();main(a.font,a.compact)

@@ -1269,3 +1269,8 @@ Still no real callable ABI, recursion, dynamic memory, pointers,
 on-target C compiler, native C GUI or physical M10/1.0 acceptance.
 Measured early-return improvement is a paired source-form comparison
 in the asynchronous no-hold CPU RTL fixture only.
+
+DOS1f0 common ROM capacity improved to 340 free; still no actual
+immutable media lease, snapshot survival proof across validated
+executable LOOKUP, global pending drain/cancel or public SYS/write
+authorization. No FPGA fit/board timing release.

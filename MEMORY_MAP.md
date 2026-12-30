@@ -1009,3 +1009,8 @@ Each expanded call uses the existing fixed local words and operand
 stack; its compiler-only branch fixup list is not resident in guest
 RAM. Existing 64/61/57/55 local-word, 64-stack-word and 1020 ATX
 instruction bounds are unchanged.
+
+DOS1f0: no new RAM, MMIO or instruction-page allocation.
+Common ROM 24,236/24,576, 340 free, 206 reclaimed from identical
+sparse zero-store cleanup. Existing owner, file, ticket and mount
+words keep addresses and semantics.

@@ -1624,3 +1624,11 @@ callee's join and preserve outer operands. Top-level final return
 falls through; main's join emits the sole HALT. An if merges definite
 return only when both arms return; loops conservatively fall through.
 No execution-time return address, VM opcode, ROM or hardware changes.
+
+DOS1f0 common cleanup: normal lifecycle and nonpending terminal DOS
+fatal share the exact 53 fixed private zero stores; D identifies
+normal vs terminal continuation, precise timer IRQ preserves D.
+Global FAIL's checked post-owner continuation invalidates mount and
+GFX receipt without repeating those zero stores. Existing pending
+HAL fault-path checks precede the shared section. No new RAM,
+selector write, caller PC or public service.

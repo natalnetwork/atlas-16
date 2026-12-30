@@ -14380,3 +14380,65 @@ der Takte identisch mit der Zahl ausgeführter CPU-Anweisungen.
 Beim synchronen Gesamtsystem und auf dem FPGA können Speicher-
 und Bus-Wartezyklen hinzukommen. Die drei Messwerte sind
 kein allgemeines Versprechen über C-Programme.
+
+# Entwicklungsnachtrag: Aufräumen ohne doppelte Arbeit
+
+Beim Ende eines Programms muss AtlasDOS dessen registrierte Handles und
+Dateiergebnisse ungültig machen. Ein Handle ist eine vom Betriebssystem
+verwaltete Kennung: Die Anwendung muss nicht bei jedem Zugriff erneut
+den Dateinamen suchen. Der Schutz der Kennung und des dazugehörigen
+Zustands bleibt Aufgabe des Kernels. (Zur systematischen Einführung:
+Eduard Glatz, *Betriebssysteme: Grundlagen, Konzepte,
+Systemprogrammierung*, 4. Auflage, dpunkt.verlag, 2019, Abschnitte
+3.3.2 und 3.4.4.)
+
+Die DOS1e-Version löschte in mehreren Routinen dieselben 53
+RAM-Wörter. Eine Folge von Nullzuweisungen an diese privaten
+Adressen ist idempotent: Die zweite Ausführung verändert das
+Ergebnis nicht mehr. Die Fehlerbehandlung als Ganzes darf aber
+nicht beliebig wiederholt werden. Eine noch laufende Leseoperation
+muss beispielsweise vom Gerät beendet oder kontrolliert
+abgebrochen werden, bevor ihre Verwaltung verworfen wird.
+
+```mermaid
+flowchart TB
+ A["Programmende"] --> B["Eigentümer widerrufen, Zustand prüfen"]
+ B -->|kein laufender Zugriff| C["D = 0"]
+ E["Interner Fehler, kein laufender Zugriff"] --> F["D = 1"]
+ C --> G["53 private Wörter löschen"]
+ F --> G
+ G --> H{"Kennung in D"}
+ H -->|0| I["Geprüfte Fortsetzung"]
+ H -->|1| J["Sicherer Stopp"]
+ B -->|laufender Zugriff| K["Stopp, Auftrag erhalten"]
+```
+
+Das D-Register unterscheidet den normalen Rückweg vom terminalen
+Fehler. Die gemeinsame Löschfolge ändert ausschließlich A und die
+53 RAM-Wörter. Der Timer-Interrupt erhält D beim Rücksprung.
+Somit sind kein weiteres RAM-Wort und kein Umschalten einer ROM-Seite
+nötig. Die geprüften Rücksprungziele bleiben unverändert.
+
+## Gemessene Taktkosten
+
+| Routine | Vorher | Nachher |
+|---|---:|---:|
+| Globaler Fehler bis IDLE | 634 Takte | 428 Takte |
+| Programm verlassen | 334 Takte | 340 Takte |
+| Interner Fehler, kein Zugriff offen | 244 Takte | 254 Takte |
+| Abbruchversuch während eines Leseauftrags | 68 Takte | 68 Takte |
+
+Die verkürzte globale Fehlerroutine vermeidet 53 doppelte
+Speicherzuweisungen. Dafür beansprucht der gewöhnliche Programmwechsel
+sechs Takte zusätzlich, weil der gemeinsame Abschnitt zwischen
+zwei Fortsetzungen unterscheidet. Der ROM-Gewinn beträgt 206
+16-Bit-Wörter: Der gemeinsame ROM-Bereich enthält jetzt 24.236
+von 24.576 Wörtern. Die 340 freien Wörter schaffen Platz für weitere
+Systemdienste. 320 paarweise geprüfte Testfälle verwenden den
+synchronen logischen CPU-RTL mit gültigen ROM-Seiten, Bankadapter
+und Timer-Interrupt; die komplette lokale RAM-Belegung wird verglichen.
+Die [Messdaten](../Spec/atlas_dos_cleanup_cycles_v1.json)
+sind keine physische FPGA-Taktmessung. Der
+[technische Entwurf](../Spec/atlas_dos_cleanup_v1.md) erläutert
+die Schutzbedingungen. Die reale Medienfreigabe und sichere
+Beendigung ausstehender Geräteanfragen bleiben gesonderte Aufgaben.

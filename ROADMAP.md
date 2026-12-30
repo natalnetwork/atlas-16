@@ -1612,3 +1612,11 @@ code-size/cycle tradeoffs, or other bounded data support on current
 ROM. No pointers/GUI/native compiler yet. Continue DOS1f trusted
 immutable lease and GFX2 changed-frame coherence; physical acceptance
 remains independent.
+
+DOS1f0 reclaimed 206 common ROM words by exact shared cleanup, not
+bank relocation. Next DOS1f actual immutable media provider and
+snapshot-preserving verified executable lookup, then safe pending
+drain and typed public operations. Continue GFX2 changed-frame
+coherence and existing M11. Next independent ARM HPS performance
+baseline/profile (C/ARM ABI, real board cycle measurement separate);
+actual HPS protection and physical M10 remain open.

@@ -1419,3 +1419,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   helpers, explicit branch joins and conservative exit validation.
   CRETURN.C/ATX and C08 embedded kit, paired RTL clock ledger,
   ninth C lesson and matching system-book addition.
+
+- DOS1f0: shared common owner/fatal cleanup, remove duplicate FAIL
+  zero stores; 206 common ROM words reclaimed. Actual 320 paired
+  synchronous CPU/overlay/IRQ cycle profiles, native and real
+  browser/file/Writer regressions, system book update.

@@ -8,10 +8,13 @@ from test_atlas_dos_metadata import header,packed
 from test_atlas_dos_snapshot import record
 from test_atlas_dos_file_data import packed_words
 ROOT=Path(__file__).resolve().parents[1]
-def main(font,tool,*,owner_profile=False,report=None):
+def main(font,tool,*,owner_profile=False,report=None,cleanup_profile=False):
     builder=build
+    if cleanup_profile:owner_profile=True
     if owner_profile:
         from atlas_dos_owner import build as builder
+    if cleanup_profile:
+        from atlas_dos_revoke_compact import build as builder
     raw,_,l,_,_=builder(profile_source(font,True));cases=[]
     def add(size,mode=0,status=1,requests=None,mutate=None):
         disk=build_image({'AA':bytes((x*13)&255 for x in range(size))})
@@ -53,4 +56,4 @@ def main(font,tool,*,owner_profile=False,report=None):
             assert len(rows)>70
             report.write_text(json.dumps(dict(schema='atlas-dos-owner-cycles-v1',measurement='actual synchronous logical RTL; fixture entry to fixed return only; excludes external host delivery and true board timings',rows=rows),indent=2)+'\n')
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('font',type=Path);p.add_argument('--iverilog-root',type=Path);p.add_argument("--owner-profile",action="store_true");p.add_argument("--report",type=Path);a=p.parse_args();main(a.font,a.iverilog_root.resolve() if a.iverilog_root else None,owner_profile=a.owner_profile,report=a.report)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('font',type=Path);p.add_argument('--iverilog-root',type=Path);p.add_argument("--owner-profile",action="store_true");p.add_argument("--report",type=Path);p.add_argument("--cleanup-profile",action="store_true");a=p.parse_args();main(a.font,a.iverilog_root.resolve() if a.iverilog_root else None,owner_profile=a.owner_profile,report=a.report,cleanup_profile=a.cleanup_profile)

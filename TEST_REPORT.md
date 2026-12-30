@@ -6158,3 +6158,36 @@ M11f Atlas C 0.8
   C pages overview and new pages visual checks, new system pages checked.
   Both structure validators pass. Kit does not change SDK32 ROM.
 - Final C/BASIC/Jack/shared control-flow/API unit suite: 54 test methods passed.
+
+DOS1f0 shared common revocation cleanup
+- RED exact prior image could not satisfy 200-word reclaim (24442).
+  GREEN 24236 common words (340 free); candidate SHA256
+  857489a432e60136100c9aa343aac6b8f13ae3440df7eaf4766514518b537047.
+  Prior base exact DOS1e. No page size change, source fixed 53
+  distinct M=0 writes, fixed continuation and timer ISR checks.
+- Native 160 paired cases, four targeted mutations detected
+  (normal/fatal mode, missing slot zero, missing mount revoke),
+  two source topology rejections.
+- 320 paired actual synchronous logical RTL cases, 5,554,289
+  baseline / 5,548,225 candidate checks, all 16,384 local words
+  exact per case, no external DDR transactions, instruction selector
+  unchanged, original FAIL bank reset and four stalls retained.
+  Timer IRQ adds same 28 clocks; pending and busy paths identical.
+  FAIL 634->428 clocks/122->69 local writes; restore 334->340,
+  fatal nonpending 244->254; actual invalid return remains fail-stop.
+  Explicit 206 common-word tradeoff, no physical board timing.
+- Full previous owner native (real loader and four selectors/file
+  read/EOF, stale tokens, cold/exhaustion, six prior mutants);
+  actual combined CPU/sector RTL 8 cases/73 calls/11 sectors,
+  989053 retires/2088241 checks/152 IRQs (four actual pending HPS
+  requests retained), 2816 indexed reads, 2816 writes, 2819 WP reads.
+- Real extracted SDK32 Node and Chromium native app owner lifecycle,
+  paired real Writer pixel/state and font/mode no-op/changed
+  frame/fallback, actual Chromium mouse/key/close pass; exact disk
+  unchanged/no lease. Actual guard-only synchronous RTL 57 cases,
+  304602 checks, 53255 retires, 1625 protected reads, 67 IRQs,
+  304786 clocks (all prior counts exact). Existing Icarus warnings
+  about constant selects only. Initial Writer runner command lacked
+  the required baseline argument; corrected and paired test passed.
+- System book 316 pages/143 diagrams, prior 314 page texts identical,
+  new two pages visually checked, no Mermaid errors. Source-only.

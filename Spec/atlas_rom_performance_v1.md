@@ -76,3 +76,13 @@ entry trampoline through KEY_POLL. Distinguish this clock domain
 from synchronous system RTL and the FPGA. The early-return variant
 reduces static ATX code and one local word; its three test inputs
 save 521–849 clocks. No general C or physical speed claim.
+
+DOS1f0 [paired common cleanup clock profiles](atlas_dos_cleanup_cycles_v1.json)
+use actual synchronous logical CPU, instruction overlay and bank
+adapter. All 320 paired inputs and final local RAM are identical,
+instruction selectors unchanged; external DDR requests prohibited.
+206 common ROM words reclaimed. FAIL 634 -> 428 clocks and
+122 -> 69 local writes; normal restore 334 -> 340 clocks, fatal
+244 -> 254; pending and busy fail-stops identical. Same timer IRQ
+adds 28 clocks in each pair. Explicit cold-path space/speed
+tradeoff, not a physical or hot file/renderer performance claim.
