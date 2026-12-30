@@ -992,3 +992,8 @@ GFX1d opt-in candidate RAM3600..3602: saved instruction selector,
 busy and saved D; disjoint from GFX1c and DOS scratch by linked
 source inventory. Common free 496 words, monitor page2 3523
 words. No new MMIO or production allocation.
+
+GFX1e candidate RAM3603 stores the receipt's renderer identity,
+cleared at cold reset, valid only with armed/in-flight receipt.
+No new physical register, no change to cursor scratch 3600..3602.
+Common 24082/24576, page3 6864/8192, other pages unchanged.

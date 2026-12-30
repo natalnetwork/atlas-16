@@ -30,8 +30,16 @@ press(141);until(appReady);
 press(135);until(appReady);press(65);until(appReady);
 const original=doc();assert(original.text.endsWith("A"));
 
+let presents=0;const write=cpu.write.bind(cpu);cpu.write=(a,v)=>{if((a&32767)===0x6006)presents++;return write(a,v)};
 const old=cpu.mem[3001];click(370,40);
 until(()=>appReady()&&cpu.mem[14460]===0&&cpu.mem[188]===Number(process.argv[5]));
 assert.equal(cpu.mem[3001],old);assert.deepEqual(activeFont(),fonts[0]);assert.deepEqual(doc(),original);
+if(process.argv.includes('--writer-reuse')){
+ assert(presents>0&&cpu.mem[3590]===1&&cpu.mem[3603]===2,'font failure forces redraw before rearm');
+ const before=cpu.frontBase,oldPair=cpu.mem[2806],n=presents;
+ press(132);until(()=>appReady()&&cpu.mem[2806]!==oldPair);
+ assert.equal(cpu.frontBase,before);assert.equal(presents,n);assert.equal(cpu.mem[3590],1);
+ assert.equal(doc().text,original.text);assert.equal(doc().caret,original.caret);
+}
 assert.deepEqual(cpu.disk,disk);assert.equal(cpu.unmodeledReads,0);assert.equal(cpu.unmodeledWrites,0);
 console.log("PASS missing/corrupt Writer font retains prior active font, source/caret and image; native status "+cpu.mem[188]);

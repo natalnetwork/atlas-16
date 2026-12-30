@@ -1587,3 +1587,11 @@ system-clock performance contract for shared ROM routines. Next
 prove Writer-specific renderer identity and then dirty-region
 and glyph-cache service; continue AtlasDOS real trusted owner/
 lease and transactional write, M11 and protected HPS path.
+
+GFX1e verified narrow plain Writer no-effect reuse with exact
+renderer dependency pins, source guard, actual paired functional
+and logical RTL gate ledgers. Next GFX2 dirty-region design:
+prove exact front/back copy/coherence then changed-frame partial
+repaint/glyph caching and measure typing/scroll at identical
+fonts/content. Continue independent AtlasDOS real trusted owner/
+lease and write path, M11 and physical HPS provider.

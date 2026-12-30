@@ -6055,3 +6055,41 @@ visually checked. R2 package 24 members with hashes verified.
   interior reference, altered fixed caller, unsupported dependency).
 - System book 310 pages/139 diagrams, preceding 309 page texts
   exactly preserved, new page visually inspected; zero Mermaid errors.
+
+### GFX1e — Writer exact reuse and separated performance ledgers
+
+- RED previous GFX1d Writer receipt remains revoked. GREEN exact
+  plain Writer mode/page0, no syntax/pending font, saved/current
+  render identity and recheck. Ten pinned dependency drifts plus
+  scratch conflict rejected. Seven native context mutants expose
+  unsafe reuse and unmutated guard rejects them.
+- Actual paired functional Node native Writer: all 2112 state words,
+  frame records and payload, full 204960 visible framebuffer words,
+  verified font, actual document/caret and selector
+  equal. Eleven unchanged 7007503 -> 1166013 functional cycles,
+  5447 -> 0 Blitter commands; seven changed 4483579 -> 4496866,
+  still full redraw. Real font menu three choices, missing/corrupt
+  resource full redraw before rearm followed by reuse; text/F1/close
+  revoke and generic/Editor TEXTVIEW fallback. Actual Chromium
+  keyboard/mouse plus font change, no network/JS errors.
+- Actual synchronous logical RTL *guard only*: 57 cases, 304602
+  checks, 53255 retires, 1625 protected reads, 67 returned IRQs,
+  304786 fixture clocks. Capture actual empty/seeded Writer frames
+  from functional trace; compare 19298 / 23510 actual fixture
+  clocks, 7107 / 8619 retires, 5084 / 6272 stall clocks and
+  310 / 382 protected DDR reads. Changed caret declines after
+  8792 clocks/137 reads. Mode/selector/font/geometry/IRQ mutations
+  and identity withdrawal during reads reject. No display writes.
+- Linked GFX1c native raster/fault tests, 12 selector restores
+  and Counter no-op 32596–32613 vs 169222 forced functional
+  cycles. Native language, Writer, desktop/history, font menu,
+  startup browser and original disk verified. Actual DOS
+  33 native cases/42 sectors, 4216035 instructions; actual RTL
+  24 cases/134 calls, 28 sectors, 2353581 retires, 4773430 checks,
+  247 IRQs/1 fail-stop; 7 targeted mutations rejected.
+- Exact combined SHA
+  86b653c9e521ce57d7b8749a3d9ae10d5b425094eba364ca586390394e31fb3e;
+  common 24082/24576, page3 6864. Existing Icarus warning only;
+  no physical release or whole-event RTL timing claim.
+- System book 311 pages/140 diagrams, prior 310 page texts
+  exactly preserved, new page visually inspected; zero Mermaid errors.

@@ -53,3 +53,12 @@ Blitter. Cursor init uses 128 ordered checked DDR stores and readbacks.
 Next measure Writer scroll/redraw (same content, font, viewport and
 event), nontrivial widget redraws and AtlasDOS file calls under these
 same rules.
+
+GFX1e adds paired actual **functional** Writer end-to-end event
+[measurements](atlas_writer_reuse_functional_v1.json) and separate
+actual logical RTL [guard-only measurements](atlas_writer_reuse_guard_rtl_v1.json)
+using the real native captured descriptors. Never compare functional
+full-render cycles directly to RTL guard-only clocks. Unchanged
+Writer frames benefit; changed frames still redraw and their measured
+comparison overhead is explicitly recorded. See
+[the dependency proof](atlas_writer_reuse_v1.md).

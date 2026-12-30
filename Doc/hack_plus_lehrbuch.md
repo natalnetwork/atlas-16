@@ -14241,3 +14241,39 @@ rund 833.333 CPU-Takte zur Verfügung. Erst die physische Abnahme kann
 aus diesem logischen Vergleich eine Aussage über echte Bildlaufzeiten
 machen. [Messverfahren](../Spec/atlas_rom_performance_v1.md) und
 [technische Referenz](../Spec/atlas_cursor_overlay_v1.md).
+
+# Entwicklungsnachtrag: Writer zeichnet nur bei Änderungen neu
+
+Wenn die linke Pfeiltaste bereits am Dokumentanfang gedrückt wird,
+bleibt der sichtbare Text unverändert. Die Anwendung verarbeitet das
+Ereignis trotzdem; das Betriebssystem vergleicht den neuen
+Darstellungsauftrag mit dem zuletzt bestätigten Bild.
+
+```mermaid
+flowchart TD
+ A["Neuer Darstellungsauftrag"] --> C{"Gleiche Daten und Schrift?"}
+ C -->|Ja| D["Sichtbares Bild behalten"]
+ C -->|Nein| E["Neu zeichnen"]
+```
+
+Writer benutzt im Schreibmodus einen Zeichenabstand von 14 Pixeln
+ohne Syntaxfärbung. Nur wenn der vorherige und aktuelle
+Darstellungszustand übereinstimmen, darf der ROM-Grafikdienst die
+Neuzeichnung auslassen. Andere Schrift, Text oder Cursorposition
+werden korrekt neu angezeigt.
+
+| Ereignis | Funktionale Zyklen vorher | nachher |
+|---|---:|---:|
+| Links am leeren Dokument | 587.026 | 104.171 |
+| Links am Anfang eines geladenen Dokuments | 783.869 | 106.914 |
+| 11 unveränderte Ereignisse insgesamt | 7.007.503 | 1.166.013 |
+| 7 veränderte Ereignisse insgesamt | 4.483.579 | 4.496.866 |
+
+Im funktionalen Emulator benötigt die native Routine für diese
+unveränderten Ereignisse rund 83 Prozent weniger Zyklen. Die 5.447
+Blitter-Aufträge entfallen vollständig. Veränderte Bilder werden noch
+vollständig gezeichnet; die Prüfung kostet dort im Mittel etwas mehr.
+Der Vergleich eines leeren Writer-Rahmens in der synchronen
+RTL-Simulation benötigt 19.298 CPU-Takte. Das ist nur der Vergleich,
+nicht das gesamte Eingabeereignis und keine gemessene FPGA-Laufzeit.
+[Technische Referenz und Messdaten](../Spec/atlas_writer_reuse_v1.md).

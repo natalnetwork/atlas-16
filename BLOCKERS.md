@@ -1247,3 +1247,10 @@ glyph cache and actual general-purpose widget API remain open.
 Cycle measurements use actual logical RTL and deterministic
 memory response; no physical FPGA fit, end-to-visible latency or
 new production ROM/RAM allocation.
+
+GFX1e proves unchanged plain Writer frames only in the source
+candidate. Changed frame repaint/copy coherence, clipping,
+glyph cache, full window/widget API, trusted writer lease and
+physical HPS/FPGA qualification remain open. No full logical
+RTL Writer event-to-visible performance claim; measured RTL is
+the guard, full event speed measurements are functional runtime.

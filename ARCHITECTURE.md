@@ -1601,3 +1601,10 @@ timer-only IRQ, and checked exact prior selector/D restore.
 Hot movement and hide remain common; unsupported sprite returns
 without overlay. ROM-cycle profiles distinguish cold capacity
 tradeoff from hot path speed, and actual logical RTL from board.
+
+GFX1e: plain Writer mode identity and prior instruction page0
+are receipt dependencies in addition to prior GFX1c font/front/
+context. Writer view flag1 only, no syntax table consumption.
+Exact native descriptor/payload equality checked on protected
+banks before keeping previous front; other TEXTVIEW modes and
+changed frames use full draw/present. Guard remains native ROM.

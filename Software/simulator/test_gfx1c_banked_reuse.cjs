@@ -44,8 +44,8 @@ key(141);assert(!cpu.graphics);assert.equal(cpu.mem[3590],0);key(141);assert(cpu
 close();
 launch('RUNGUI EDIT.ATX');assert.equal(cpu.mem[9905],1);assert.equal(cpu.mem[3590],0);
 c=compares;p=presents;key(130);assert.equal(compares,c);assert(presents>p);assert.equal(cpu.mem[3590],0);close();
-launch('RUNGUI WRITER.ATX');assert.equal(cpu.mem[9905],2);assert.equal(cpu.mem[3590],0);
-c=compares;p=presents;key(130);assert.equal(compares,c);assert(presents>p);assert.equal(cpu.mem[3590],0);close();
+launch('RUNGUI WRITER.ATX');assert.equal(cpu.mem[9905],2);const writerReuse=process.argv.includes('--writer-reuse');assert.equal(cpu.mem[3590],writerReuse?1:0);
+c=compares;p=presents;key(130);assert.equal(compares,c+(writerReuse?1:0));assert(writerReuse?presents===p:presents>p);assert.equal(cpu.mem[3590],writerReuse?1:0);close();
 launch('RUNGUI BUFFER.ATX');assert.equal(cpu.mem[9905],0);
 c=compares;p=presents;key(130);assert(presents>p);assert.equal(compares,c+1);close();
 command('BASIC FORDEMO.BAS',73);assert.deepEqual(Array.from(cpu.mem.slice(9990,9994)),[1,5,5,0]);

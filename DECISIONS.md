@@ -1223,3 +1223,10 @@ IRQ and Blitter busy/present where relevant. Keep hot movement
 common while freeing 475 common words by moving cold init; accept
 measured cold overhead without claiming speedup. At 50 MHz/60 Hz
 theoretical budget ≈833333 clocks per frame, not physical measurement.
+
+GFX1e: admit only plain Writer view mode to exact-frame reuse
+after actual renderer dependency proof, not filename trust or
+unqualified TEXTVIEW. Keep common renderer and font bank ownership.
+Measure functional complete-event and logical RTL guard separately;
+report changed-frame overhead instead of implying a universal
+speedup. Next use same discipline for real partial redraw.

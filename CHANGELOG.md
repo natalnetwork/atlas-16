@@ -1396,3 +1396,12 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
   measured cycle ledger, functional browser regressions.
 - Introduce general measurement/acceptance rules for native
   ROM service performance.
+
+### GFX1e — plain Writer reuse under exact render dependencies
+
+- Bind acknowledged frame to actual renderer identity and page0,
+  explicitly exclude Editor/generic TEXTVIEW/unsafe font context.
+- Ten dependency source pins, seven native context mutants,
+  paired real Writer visible/concrete state and font comparisons.
+- Functional unchanged-event cycles −83.36% in measured trace;
+  changed frames redraw, actual RTL guard counters separately logged.

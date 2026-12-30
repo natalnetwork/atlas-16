@@ -3241,3 +3241,13 @@ unchanged/hide 54 -> 54. Bank-stall and DDR counts equal; first
 machine-readable ROM cycle ledger and performance method. Actual
 current SDK32 browser / GFX1c and DOS regressions pass. Source-only
 candidate, no board timing or release change.
+
+GFX1e source-only plain Writer acknowledged-frame reuse: saved
+identity RAM3603 plus exact mode, page0, syntax disabled, no pending
+font, previous receipt dependencies. Generic/Editor/TEXTVIEW rules
+unchanged. Actual functional trace 11 no-effect events 7007503 ->
+1166013 cycles, 5447 -> 0 Blitter starts, complete visible pixel and
+actual state equivalence; seven changed events 4483579 -> 4496866
+cycles, still full redraw. Guard-only actual RTL 57 cases/304602
+checks, actual captured empty/seeded Writer frame 19298/23510
+clocks to compare. Not physical. Common 24082/24576=494 free.

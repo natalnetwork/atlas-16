@@ -22,6 +22,7 @@ module tb_atlas_gui_reuse_banked;
   integer delay_count=0,clocks=0,reads=0,total_reads=0,retired=0,checks=0,irq_count=0,irq_returns=0,irq_goal=0,irq_phase=0;
   integer arm_pc,begin_pc,try_pc,arm_return,begin_return,try_return,timer_pc,trap_pc,fail_pc;
   integer f,n,i,j,kind,sel,mode,expect_status,expect_state,n_trace,irq_per_case,ret_pc,steps,irq_start,sel_writes;
+  integer case_retires=0,case_stall=0,case_ri=0,case_wi=0;
   reg [1023:0] romfile,fixture;
   reg running=0;
   wire irq_forward,irq_accept,irq_return_commit,irq_context;
@@ -68,7 +69,8 @@ module tb_atlas_gui_reuse_banked;
         reads=reads+1;total_reads=total_reads+1;
         saved_addr<=ma;pending<=1;delay_count<=2+clocks%3;
         saved_error<=mode==4&&reads==1;
-        if(mode==3&&reads==1)ram[24583]<=2; // VGA changes while DDR stalls
+        if(mode==3&&reads==1)ram[24583]<=2;
+        if(mode==14&&reads==1)ram[9905]<=0; // Writer identity withdrawn during compare // VGA changes while DDR stalls
       end
       if(pending)begin
         if(delay_count>0)delay_count<=delay_count-1;
@@ -77,9 +79,11 @@ module tb_atlas_gui_reuse_banked;
       if(rv_q&&rr)rv_q<=0;
     end
     if(running)begin
-      if(hold)ck(!retire&&!legacy_we,"stall prevents retirement");
+      if(hold)begin case_stall=case_stall+1;ck(!retire&&!legacy_we,"stall prevents retirement");end
       if(retire)begin
-        retired<=retired+1;
+        retired<=retired+1;case_retires=case_retires+1;
+        if(ri)case_ri=case_ri+1;
+        if(wi)case_wi=case_wi+1;
         ck(inst===image[pc+(pc>=15'h6000 ? 8192*selected : 0)],"exact banked instruction");
         if(pc>=15'h6000)ck(selected==3&&ram[3598]==1,"gate ownership");
       end
@@ -88,7 +92,7 @@ module tb_atlas_gui_reuse_banked;
       if(legacy_we&&!owned)begin
         if(addr==16'h64a0)begin ck(!irq_context&&pc<15'h6000,"selector only in common foreground");sel_writes=sel_writes+1;end
         else begin
-          ck((addr>=3580&&addr<3600)||addr==9998||(irq_context&&(addr==21||addr==22||addr==16'h6423||addr==16'h6473||addr==16'h6475)),"no writes to display/foreign state");
+          ck((addr>=3580&&addr<3600)||addr==3603||addr==9998||(irq_context&&(addr==21||addr==22||addr==16'h6423||addr==16'h6473||addr==16'h6475)),"no writes to display/foreign state");
           ram[addr]<=alu;
         end
       end
@@ -105,7 +109,7 @@ module tb_atlas_gui_reuse_banked;
     command(8,0,0);ck(ready&&blocked&&published==4,"publication");cmd=0;host_hold=0;
     f=$fopen(fixture,"r");if(!f||$fscanf(f,"%d",n)!=1)$fatal(1,"bad fixture");
     for(i=0;i<n;i=i+1)begin
-      cpu_rst=1;pulse;cpu_rst=0;reads=0;sel_writes=0;
+      cpu_rst=1;pulse;cpu_rst=0;reads=0;sel_writes=0;case_retires=0;case_stall=0;case_ri=0;case_wi=0;
       if($fscanf(f,"%d %d %d %d %d %d %d",kind,sel,mode,expect_status,expect_state,n_trace,irq_per_case)!=7)$fatal(1,"bad row");
       for(j=0;j<32768;j=j+1)ram[j]=0;
       for(j=0;j<8192;j=j+1)if($fscanf(f,"%h",frames[j])!=1)$fatal(1,"bad frame");
@@ -115,9 +119,20 @@ module tb_atlas_gui_reuse_banked;
       ram[3000]=1;ram[3001]=0;ram[3034]=14;ram[3035]=17;ram[24709]=16'h8004;
       ram[155]=kind==1?14:13;ram[2801]=1;ram[2802]=2;ram[2804]=1;
       ram[3590]=kind==2?2:1;ram[3591]=0;ram[3592]=0;ram[3593]=0;ram[3594]=14;ram[3595]=17;
-      ram[25712]=1;ram[25713]=mode==2?1:4;ram[25722]=timer_pc;
+      ram[25712]=1;ram[25713]=(mode==2||mode==18)?1:4;ram[25722]=timer_pc;
       if(mode==1)ram[9905]=1; // editor context
       if(mode==5)ram[3598]=1; // stale gate
+      if(mode>=6)begin
+        ram[9905]=2;ram[3603]=2;
+        if(mode==7)ram[3603]=0; // different receipt identity
+        if(mode==8)ram[9909]=1; // unexpected syntax
+        if(mode==9)ram[14460]=1; // pending font menu
+        if(mode==11)ram[3001]=1; // font bank changed
+        if(mode==15)ram[9905]=0; // old Writer receipt, generic now
+        if(mode==17)ram[3603]=0; // ARM writes it from actual mode
+        if(mode==19)ram[3035]=18; // font metrics changed
+        if(mode==20)ram[9905]=1; // old Writer receipt, editor now
+      end
       irq_start=irq_count;irq_goal=irq_count+irq_per_case;irq_phase=sel==3?1:0;
       cpu.reg_pc=kind==0?arm_pc:kind==1?begin_pc:try_pc;cpu.reg_d=0;cpu.reg_a=0;cpu.execute_phase=0;
       ret_pc=kind==0?arm_return:kind==1?begin_return:try_return;
@@ -133,9 +148,11 @@ module tb_atlas_gui_reuse_banked;
         if(kind==2)ck(ram[3589]==expect_status,"exact decision");
         ck(ram[3590]==expect_state&&reads==n_trace,"receipt and read trace");
         ck(irq_count==irq_start+irq_per_case&&irq_count==irq_returns,"timer precise return");
-        ck(mode==2?sel_writes==0:sel_writes==2,"checked selector count");
+        ck((mode==2||mode==18)?sel_writes==0:sel_writes==2,"checked selector count");
+        if(mode==17)ck(ram[3603]==2,"ARM binds actual Writer identity");
       end
       // Reset bank adapter/window after bus fault, never resume faulted gate.
+      if(mode>=6)$display("WRITER_GATE %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d %0d",i,kind,sel,mode,steps,case_retires,case_stall,case_ri,case_wi,reads,sel_writes,irq_count-irq_start,ram[3589]);
       if(mode==4)begin cpu_rst=1;pulse;cpu_rst=0;end
     end
     $display("PASS GFX1c actual overlay CPU/bank: %0d cases, %0d checks, %0d retires, %0d protected reads, %0d IRQs, %0d clocks",n,checks,retired,total_reads,irq_returns,clocks);
