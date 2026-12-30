@@ -27,6 +27,8 @@ def main():
     assert {'atlas_720_text_mode.sv','atlas_720_shared_display.sv','atlas_720_classic_scanout.sv',
             'atlas_854_pipeline.sv','atlas_854_scanout.sv','atlas_854_text_mmio.sv'}<=set(sources)
     assert not any('fixture' in n or n.startswith('tb_') for n in sources)
+    assert not {'atlas_overlay_register_bridge.sv','atlas_overlay_register_bridge_v2.sv',
+                'atlas_overlay_register_cdc.sv','atlas_overlay_transport.sv','atlas_sha256_block.sv'} & set(sources)
     assert 'atlas_native12x21.hex' in q
     assert not re.search(r'^\s*(set_false_path|set_clock_groups|set_multicycle_path)',s,re.M)
     for n,body in [('atlas_hps_native_fit.qsf',q),('atlas_hps_native_fit.sdc',s),('atlas_hps_native_fit.qpf',NATIVE_QPF)]:

@@ -1,0 +1,55 @@
+{
+  "schema": "atlas-overlay-register-cdc-v2-rtl-v1",
+  "measurement": "unrelated logical clocks, real ATB2/ATO2/CPU; no physical timing",
+  "fixture_sha256": "d9a27d02282eb56eaceb7eafb229b5a760512b3baaa0ebe3ef1bf96ea61eff31",
+  "image_words": 90112,
+  "full_images_per_ratio": 2,
+  "ratios": [
+    {
+      "h_half": 7,
+      "d_half": 11,
+      "checks": 38728371,
+      "typed_replies": 360461,
+      "host_reads": 2923216,
+      "host_writes": 6127905,
+      "target_reads": 2923216,
+      "target_writes": 6127905,
+      "stalled_cycles": 9051120,
+      "device_cycles": 81461497,
+      "native_retires": 506,
+      "bank_switches": 8,
+      "signature_masks": [
+        255,
+        255
+      ],
+      "audit_source": 9050891,
+      "audit_target": 9050891,
+      "abandoned_reset_writes": 0,
+      "abandoned_fault_writes": 0,
+      "abandoned_running_reads": 0
+    },
+    {
+      "h_half": 13,
+      "d_half": 5,
+      "checks": 38638241,
+      "typed_replies": 360461,
+      "host_reads": 2900678,
+      "host_writes": 6127905,
+      "target_reads": 2900678,
+      "target_writes": 6127906,
+      "stalled_cycles": 9028583,
+      "device_cycles": 176058788,
+      "native_retires": 515,
+      "bank_switches": 8,
+      "signature_masks": [
+        255,
+        255
+      ],
+      "audit_source": 9028353,
+      "audit_target": 9028353,
+      "abandoned_reset_writes": 0,
+      "abandoned_fault_writes": 1,
+      "abandoned_running_reads": 0
+    }
+  ]
+}

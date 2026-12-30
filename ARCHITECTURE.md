@@ -1765,3 +1765,11 @@ bank read/CRC and status-last preflight. Host witnesses actual decoded
 effective reads and exact native marker/state stores, then compares
 full occupied bank and current immutable mount. Checked state is
 evidence only; native owner reader and public SYS remain denied.
+
+ROMBANK9g: the existing relative access CDC envelope remains 44 bits
+(address6, strobes2, byte enables4, data32) and reply32. An explicit
+ATB2 target binds ATO2 and the actual isolated eight-page CPU in the
+device clock; no new width at the crossing or implicit ATB1 upgrade.
+The destination lease gates both typed modules and overrides a
+simultaneously crossed matching RUN ACK. Clock-domain simulation
+does not qualify physical bundled-data timing or the board top.

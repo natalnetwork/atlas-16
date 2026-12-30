@@ -1496,3 +1496,9 @@ regressions and machine-readable deterministic clock budget.
   consumed marker, exact effective-read/store evidence and immutable
   proof. Checked state never enables the native reader; separate
   measured cycle/ROM budgets, RTL and functional fault tests.
+
+- ROMBANK9g: actual eight-bank native CPU over explicit ATB2/ATO2 CDC,
+  complete image/typed reply and exact crossed-payload audits, native
+  signatures and destination RUN-ACK lease revoke. Account abandoned
+  original staging write; preserve default ATB1 and board QSFs by
+  excluding logical-only ATB2 bridge from default source enumeration.

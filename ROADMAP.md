@@ -1751,3 +1751,15 @@ QUERY/FILE under grant/revocation, never infer authority from a stage or
 check receipt. Bank3 is now 8,025/8,192 words in the isolated candidate;
 consider cold relocation to eight-bank ROM and preserve hot path budget.
 Continue ROMBANK9g / shared graphics / ERR2b / M11.
+
+M10-ROMBANK9g actual ATB2 crossed relative register path and isolated
+native eight-bank CPU verified; prior ATB1 and default project files
+unchanged. Next ROMBANK9h: explicitly select IR2/eight-bank for the
+actual AtlasOS-derived functional/RTL candidate, preserve exact prior
+IR1 common and banks by default, add checked reserved/cold pages
+instead of silent profile upgrading; document and exercise real cold
+cross-bank services. This enables DOS1f4b growth while page3 is tight.
+Separate source-only ATB2 Qsys binding, reviewed 44-bit endpoint/reset
+constraints and trusted HPS supervisor/host access reconciliation still
+required before a real hardware test. Rotate with DOS1f4b, graphics,
+ERR2b and M11 per priorities.

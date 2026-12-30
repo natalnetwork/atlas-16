@@ -1102,3 +1102,9 @@ marker4 = consumed; RAM3521 state4 = checked, not ready2. RAM3341/3342
 still zero; native private readers still require legacy valid1/ready2
 and therefore reject. Event9 uses existing bank gate scratch; no added
 guest allocation or physical map assignment. SDK32 unchanged.
+
+ROMBANK9g adds no canonical address or board MMIO assignment. The
+existing relative 6-word-address-bit / 32-data-bit viewport still
+carries ATB2's split 17-bit counts/address and independent 16-bit word
+through the same 44-bit CDC envelope. Absolute HPS mapping remains
+unassigned for ATB2; old default QSF source inventory restored.

@@ -1369,3 +1369,11 @@ marker4 then state4) and witness actual native execution, not status
 alone. Six extra guest retires on an ordinary completed response are
 explicitly measured in the isolated profile; no extra hot KEY_POLL
 instructions. Live native grant and physical media remain separate.
+
+ROMBANK9g: preserve the profile-neutral CDC and existing typed
+bridges; distinct wide source-only test composition, no implicit
+ATB1 upgrade. Measure exact source/target payload correspondence
+and distinguish bus completion from typed ACK. A malformed host
+may have already caused one original staging write before fault
+recognition; document, revoke and reconcile rather than claim no
+effect. Keep logical-only ATB2 out of default board project sources.

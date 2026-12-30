@@ -3463,3 +3463,15 @@ Four paired images/345 records, 5,520 additional protected reads;
 12 synchronous RTL parser cases, 16 check gates and 5,748,563 checks.
 No native reader grant, production SDK, persistent writes or physical
 HPS/SD/FAT32 acceptance yet.
+
+## 2026-12-30 — M10-ROMBANK9g
+Distinct ATB2/ATO2 eight-page native CPU verified through the existing
+44-bit asynchronous relative bus at two independent clock ratios.
+Four full pinned images, 77,366,612 checks, 18,079,244 exact audited
+source/target accesses, actual eight bank signatures and exact
+destination RUN-ACK lease loss with no retirement. One original abandoned
+staging write at the faster destination is explicitly accounted for;
+replacement never accepted. Three compiling mutants rejected, ATB1 and
+same-clock ATB2 exact. Default full/wide/native QSF source inventory
+drift corrected without changing the existing project files. Physical
+HPS/Qsys, fit/timing and actual eight-bank SDK/board release remain open.

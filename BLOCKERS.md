@@ -1364,3 +1364,10 @@ bounded current-provider/owner publication transition, actual query
 and file acceptance/revocation, with 167 spare words on candidate
 bank3. Physical provider, HPS/SD/FAT32 and persistent write unavailable
 in offline fixtures; no production SDK integration.
+
+ROMBANK9g verifies real isolated ATO2 native execution over the logical
+independent-clock relative bus, not production hardware. Still require
+explicit eight-bank AtlasOS image/linker/runtime profile; source-only
+ATB2 HPS/Qsys binding, trusted upstream drain/reset/lease supervisor,
+actual endpoint timing/skew/CDC constraints, Quartus fit/TimeQuest
+and board acceptance. No inferred physical clock or address.

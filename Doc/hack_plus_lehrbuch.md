@@ -15343,3 +15343,53 @@ Die nächste Stufe muss den Zugriff selbst ausdrücklich freigeben
 und ihn beim Medienwechsel, bei fehlerhaften Daten oder beim Ende
 der Besitzberechtigung entziehen. Bis dahin bleibt die native
 Dateischnittstelle gesperrt. [Vertrag und Messungen](../Spec/atlas_dos_native_check_v1.md).
+
+# Entwicklungsnachtrag: Acht ROM-Bänke über zwei Takte laden
+
+Der Hack+-Prozessor arbeitet mit 16 Bit. Das bedeutet nicht,
+dass auch die Schnittstelle des ARM-Prozessors 16 Bit breit
+sein muss: Der relative Registerbus benutzt 32 Bit. ATB2 trennt
+Adress- und Datenregister für die 90.112 Wörter des ROMs.
+Die bestehende Übertragung ist davon unabhängig.
+
+```mermaid
+flowchart LR
+ H["Host-Takt"] -->|44 Bit| C["Mailbox"]
+ C --> D["Atlas-Takt"]
+ D --> R["ATB2 / ATO2"]
+ C -->|32 Bit| H
+```
+
+Die 44 Bits bestehen aus sechs Adressbits, zwei Lese- und
+Schreibsignalen, vier Byte-Enable-Bits und 32 Datenbits. Ein
+Steuersignal wechselt, wenn die Quelle einen Auftrag in der
+Mailbox ablegt. Dieses Signal wird über zwei Flipflops in den
+anderen Taktbereich übernommen. Die Nutzdaten selbst bleiben
+währenddessen unverändert. So benötigt der Empfänger keine
+44 unabhängigen Daten-Synchronisierer.
+
+Ein übernommener Registerzugriff ist noch kein abgeschlossenes
+Ladekommando. ATO2 kontrolliert zusätzlich Epoche, Sequenz,
+Adresse, Daten, SHA-256, Reihenfolge und die erwartete Antwort.
+Die CPU bleibt angehalten, bis die bestätigte RUN-Antwort mit
+ihrer passenden Identität quittiert wird. Verliert der Host seine
+Berechtigung noch vor diesem Quittiertakt, bleibt die CPU stehen.
+
+Der logische Versuch lädt und prüft das vollständige Acht-Bank-ROM
+zweimal je Taktverhältnis. Der erste Lauf wechselt tatsächlich
+alle acht Bänke und schreibt zwei unabhängige Signaturmasken.
+Der zweite Lauf entzieht die Berechtigung vor der RUN-Quittierung.
+
+
+| Test-Halbperioden Host / Atlas | Logische Atlas-Takte im Gesamtversuch |
+|---|---:|
+| 7 ns / 11 ns | 81.461.497 |
+| 13 ns / 5 ns | 176.058.788 |
+
+Beide Versuche quittieren je 360.461 typisierte Antworten.
+Die unterschiedlichen logischen Taktzahlen ergeben sich aus
+der jeweiligen Taktrelation, den Übergabezyklen und dem
+Warten auf den Host. Sie sind keine gemessenen FPGA-Takte.
+Vor dem Hardwareeinsatz müssen noch die tatsächlichen
+Synchronisierer und Datenlaufzeiten in TimeQuest geprüft werden.
+[Versuch, Schnittstellen und Messungen](../Spec/atlas_overlay_register_cdc_v2.md).

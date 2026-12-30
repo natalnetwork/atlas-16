@@ -6655,3 +6655,36 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
   after reset with no external traffic or page errors.
 - Systembuch 337 Seiten/163 Diagramme; alle 336 vorherigen Seitentexte
   identisch, neue Seite visuell kontrolliert, keine Mermaid-Renderfehler.
+
+## M10-ROMBANK9g — distinct wide asynchronous native path
+- Verilator 5.032: two complete pinned 90,112-word images per ratio,
+  SHA256 d9a27d02282eb56eaceb7eafb229b5a760512b3baaa0ebe3ef1bf96ea61eff31.
+  7/11: 38,728,371 checks, 360,461 typed replies,
+  2,923,216/6,127,905 host and target reads/writes,
+  9,050,891 exact source/target payload comparisons,
+  9,051,120 stalls, 81,461,497 device cycles. 13/5:
+  38,638,241 checks, 360,461 replies, 2,900,678/6,127,905 host
+  and 2,900,678/6,127,906 target reads/writes, 9,028,353 exact
+  source/target payload comparisons, 9,028,583 stalls, 176,058,788
+  device cycles. The single original unacknowledged staging write
+  during changed-master fault at 13/5 is now explicitly audited;
+  no replacement write, no replay, staging revoked. Both reset
+  aborted accesses never accepted. Native first-run signatures
+  255/255, eight changes, 506/515 retirees. Matching RUN-ACK at
+  destination loses lease in second image; no new native retirement.
+- Three compiling mutants rejected (missing dedicated word field,
+  CDC high-address-bit drop, immediate lease loss ignored). Combined
+  lint only existing nonfatal TIMESCALEMOD warnings. Original
+  ATB1 async exact 7,238,286/7,221,903 checks, prior device cycle
+  budgets; ATB2 same-clock exact 12,261,711 checks/360,462 replies,
+  19,476,753 cycles. No actual FPGA/HPS timing claim.
+- RED default full/wide/native project source inventory: old
+  generator picked up unused logical-only ATB2 module added in 9e.
+  GREEN explicit exclusion; existing QSF/SDC/QPF byte-identical,
+  52 FPGA pins/304 HPS assignments, 9/13 SDC Tcl fixture cases.
+  Existing source-only ATB1 Qsys exact 38-file ZIP, SHA256
+  be2a24ba447a83a452db7532ecfc8098e25c3019408c8cecdc698372408467e0.
+  No programming file or physical address change.
+- Systembuch 338 Seiten/164 Diagramme; alle 337 vorherigen
+  Seitentexte identisch, neue Seite visuell kontrolliert,
+  keine Mermaid-Renderfehler.
