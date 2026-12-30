@@ -1557,3 +1557,8 @@ regressions and machine-readable deterministic clock budget.
 - Deny stale/forged grant, preserve pending HAL fail-stop, revoke on
   mode change/owner exit. Verify actual functional/RTL and mutant
   paths. No public ABI, persistence or physical release.
+
+- ROMBANK9i: opt-in bank4 static cold message preparation, bounds and
+  checked return; reclaim 267 common words. Paired RTL/functional
+  performance ledger and prior owner/BASIC regressions, technical
+  system-book addendum.

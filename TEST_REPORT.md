@@ -6898,3 +6898,38 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
   text, links and TOC exact, 4 pixel samples exact, new rendered page
   visually inspected. No public SYS/file ABI, persistent writes,
   new SDK or physical/DOM acceptance.
+
+## ROMBANK9i cold diagnostic source and host regression
+
+- Exact b2b ROM and SDK32-based candidate chain reproduced. New common
+  24,306/24,576 vs 24,573; page4 2,953 vs 1,881; one additional linker
+  gate. Old default and previous explicit profile pins unchanged.
+- True synchronous CPU/instruction-store RTL: 232 paired message cases
+  (29 × four caller selectors × two timer conditions), 10,776 vs
+  56,552 retirements, +192–198 per response (+384–396 logical clocks),
+  29–30 extra read and 13 extra write intents, zero bank data waits.
+  Exact D, A continuation, application RAM and ordered output stores;
+  two explicit selector writes, prior selector restored. 282,853 +
+  355,481 + 172,116 fixture assertions = 810,450. Nine denied cases,
+  including real four-page publication with missing page4 rejected
+  and linker readback routed to common FAIL. Four compiling
+  machine-code mutants rejected. Four non-static source bodies and
+  three invalid opt-in variants rejected. Initial linear dispatch
+  exceeded the proposed 280-instruction bound; balanced direct
+  dispatch now stays at 198 or below. Icarus emits its existing
+  constant-select always_* compatibility warning.
+- Functional exact b2b/ROMBANK9i: 18 paired actual shell commands,
+  9 cold (+192–198 foreground retirements), 9 hot (0 difference).
+  12 actual Writer keyboard/mode operations, exact full framebuffer
+  and guest-state hash; unchanged foreground retirements. Raw timer
+  IRQ instruction differences counted separately. Previous native
+  owner 23-case RTL ledger exactly retained (4,300,292 checks);
+  four actual owner publications, 37 host fault/lifecycle cases,
+  private 36-byte fetch/close, ordinary app-only path exactly
+  unchanged. Long-source BASIC exact paired JSON ledger unchanged
+  including suspended INPUT and error paths.
+- Technical PDF offline strict append 1 page, 1 diagram; 347 pages,
+  173 diagrams. Prior 346 pages text, links and TOC entries exact;
+  four representative pixel samples exact, new page rendered and
+  visually checked. Canonical full browser renderer and physical
+  acceptance remain open; no new SDK or public SYS release.

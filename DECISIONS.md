@@ -1459,3 +1459,15 @@ state4 until publication. Trusted host independently witnesses exact
 record/commit sequence and rejects CRC-valid changed metadata. Private
 fixture only, no public API or physical release; three spare common
 words mandate cold placement before further integrated work.
+
+### ROMBANK9i: cold message code in bank4, hot paths stay common
+
+Trade 1,072 additional page4 words for 267 recovered common words.
+Reuse the exclusive DOS gate scratch, guarded before first access,
+rather than allocate words that may alias the BASIC/editor workspace.
+Move only audited literal prefix and static tail chains with fixed
+direct targets, not the shared hot renderer. A balanced bounded ordinal
+dispatch avoids a linear worst case; selector readback on entry and
+return is mandatory. Accept measured +192–198 foreground instructions
+only on the cold path; the tested hot paths remain identical.
+No new physical register map or runtime code-loading claim.

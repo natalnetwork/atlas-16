@@ -1,0 +1,106 @@
+{
+  "schema": "atlas-dos1f4-basic-phase-v1",
+  "measurement": "functional guest instructions; no physical clock claim",
+  "cases": [
+    {
+      "mode": "unarmed",
+      "entry": [
+        0,
+        0,
+        0
+      ],
+      "cycles": 2047898,
+      "seen": 384017,
+      "stats": {
+        "enters": 1,
+        "releases": 1,
+        "sweep": 640
+      },
+      "oldGeneration": 0,
+      "freshGeneration": 4
+    },
+    {
+      "mode": "stage",
+      "entry": [
+        0,
+        0,
+        0
+      ],
+      "cycles": 2047910,
+      "seen": 384029,
+      "stats": {
+        "enters": 1,
+        "releases": 1,
+        "sweep": 640
+      },
+      "oldGeneration": 7,
+      "freshGeneration": 9
+    },
+    {
+      "mode": "checked",
+      "entry": [
+        0,
+        0,
+        0
+      ],
+      "cycles": 2047898,
+      "seen": 384029,
+      "stats": {
+        "enters": 1,
+        "releases": 1,
+        "sweep": 640
+      },
+      "oldGeneration": 12,
+      "freshGeneration": 14
+    },
+    {
+      "mode": "rechecked",
+      "entry": [
+        4,
+        88,
+        0
+      ],
+      "cycles": 3247332,
+      "seen": 384029,
+      "stats": {
+        "enters": 1,
+        "releases": 1,
+        "sweep": 640
+      },
+      "oldGeneration": 17,
+      "freshGeneration": 19
+    },
+    {
+      "mode": "input-resume",
+      "stats": {
+        "enters": 1,
+        "releases": 1,
+        "sweep": 640
+      }
+    },
+    {
+      "mode": "input-cancel",
+      "stats": {
+        "enters": 1,
+        "releases": 1,
+        "sweep": 640
+      }
+    },
+    {
+      "mode": "input-reset"
+    },
+    {
+      "mode": "input-retire"
+    }
+  ],
+  "faults": [
+    "marker",
+    "live-lease",
+    "unknown-state",
+    "bad-count",
+    "nonzero-empty-count",
+    "legacy-count-mismatch",
+    "oversize",
+    "inert-busy"
+  ]
+}

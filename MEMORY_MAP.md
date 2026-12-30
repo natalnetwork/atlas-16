@@ -1173,3 +1173,12 @@ and status-last publication. Count/mounted and selector rules retained;
 AUTH fields clear on owner teardown/failure and must be zero before
 BASIC exclusive entry. The existing terminal clear 3200..3839 covers
 all new fields. No new MMIO or public ABI.
+
+ROMBANK9i explicit candidate reuses RAM3523..3526 only with exclusive
+BUSY=2 (cold message gate; DOS uses 1). 3523 fixed ordinal temporarily,
+then final D; 3524 original instruction selector 0..3; 3525 fixed message
+ordinal 1..29; 3526 BUSY. Prior phase/ownership guards remain, no new
+RAM or MMIO address, selector fixture 25760 unchanged. Message stores
+limited to RAM158,159,188,193..224,3615,9917; original shared renderer
+does not move. This is a private trusted-code fixture, not user-writeable
+dispatch parameters or a finalized hardware allocation.

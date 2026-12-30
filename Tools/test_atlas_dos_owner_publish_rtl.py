@@ -43,8 +43,11 @@ def mutations(raw,l,tool):
         p=simulate(struct.pack('<90112H',*words),l,[(k,5,1,7,2)],tool)
         # A compiling mutant is rejected at the exact violated invariant.
         assert p.returncode!=0 and why in p.stdout+p.stderr,(name,p.returncode,p.stdout[-1000:],p.stderr[-1000:]);print('PASS rejected RTL machine-code mutant:',name,flush=True)
-def main(font,tool,report,mutants=False):
-    raw,_,l,_,_=build(profile_source(font,True));
+def main(font,tool,report,mutants=False,cold_profile=False):
+    if cold_profile:
+        from atlas_dos_native_check import build as native
+        raw,_,l,_,_=native(profile_source(font,True),profile=8,lookup_recheck=True,phase_isolation=True,owner_publish=True,cold_messages=True)
+    else:raw,_,l,_,_=build(profile_source(font,True))
     if mutants:mutations(raw,l,tool);return
     rows=[(0,1,1,1,2),(0,5,0,2,1),(0,256,2,65535,2)]+[(k,0 if k==17 else 5,1,7,2) for k in range(1,18)]+[(18,5,3,7,2),(19,5,1,7,2),(20,5,2,7,1)]
     p=simulate(raw,l,rows,tool);print(p.stdout,end='');print(p.stderr,end='');p.check_returncode()
@@ -53,4 +56,4 @@ def main(font,tool,report,mutants=False):
     if report:report.write_text(json.dumps(data,indent=2)+'\n')
     else:assert data==json.loads((ROOT/'Spec/atlas_dos1f4_owner_publish_cycles_v1.json').read_text())['rtl']
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('font',type=Path);p.add_argument('--iverilog-root',required=True,type=Path);g=p.add_mutually_exclusive_group();g.add_argument('--report',type=Path);g.add_argument('--mutations',action='store_true');a=p.parse_args();main(a.font,a.iverilog_root.resolve(),a.report,a.mutations)
+    p=argparse.ArgumentParser();p.add_argument('font',type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--cold-profile',action='store_true');g=p.add_mutually_exclusive_group();g.add_argument('--report',type=Path);g.add_argument('--mutations',action='store_true');a=p.parse_args();main(a.font,a.iverilog_root.resolve(),a.report,a.mutations,a.cold_profile)

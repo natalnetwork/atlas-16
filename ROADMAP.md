@@ -1852,3 +1852,14 @@ protected bank219 readback; test stale/changed same-checksum data and
 status-last revocation independently. Then public OS ABI and language
 bindings, readable errors/timestamps, GFX repair and M11 in agreed
 rotation. No physical or production claim.
+
+ROMBANK9i reclaimed 267 common words with checked cold diagnostics
+and unchanged hot command/Writer/BASIC paths; 270 words now free.
+Next: DOS1f4b2c exact private-file-payload binding (selected immutable
+record/extent, every actual HAL word, staging and protected bank219
+readback; stale/changed same-checksum data, padding, status-last
+publication and revoke). Prefer remaining page4 space and host-only
+proof where appropriate; do not expand hot common paths silently.
+Public SYS/read-write API and FAT32/SD interoperability remain
+separate. Continue shared graphics/widgets/ERR2 and M11 rotation;
+do not infer physical/DOM release from offline candidate tests.

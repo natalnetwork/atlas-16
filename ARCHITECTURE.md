@@ -1862,3 +1862,17 @@ and exact record reads inside private gates. Ordinary same-owner mode
 events retain lease; mode toggle/owner exit invalidates; pending HAL
 fail-stop still preserves request. No public SYS or raw fixture access
 for ordinary apps. See `Spec/atlas_dos1f4_owner_publish_v1.md`.
+
+### ROMBANK9i explicit cold static message overlay
+
+Common entries retain original labels, reject BASIC phase or overlapping
+DOS gate before touching shared scratch, and acquire BUSY2 with fixed
+ordinal and saved page. One generated checked gate enters page4. A
+balanced direct-branch dispatch moves only literal display preparation
+and copies static tails; the original hot common renderer stays in place.
+Return validates BUSY, ordinal, selector and saved page; restore/readback,
+clear scratch and restore D, then fixed renderer continuation. IRQ
+preserves interrupted context and does not touch selector or gate fields.
+Missing page fails via linker readback to common FAIL. Existing four-page
+and prior eight-page profiles remain pinned; explicit ROMBANK9i only.
+See `Spec/atlas_cold_messages_v1.md`.

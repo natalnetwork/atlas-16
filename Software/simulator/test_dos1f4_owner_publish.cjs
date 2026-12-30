@@ -115,6 +115,6 @@ async function run(){const ledger={schema:'atlas-dos1f4-owner-publication-v1',me
   }
   assert(touched);assert(!grant(c));cleared(c);assert(!c.isVerifiedNativeOwnerGrantCurrent(g));ledger.faults.push({mode});m.setHook(null);close(m);console.log('PASS denied actual private service',mode);
  }
- if(!filter){if(out)fs.writeFileSync(out,JSON.stringify(ledger,null,2)+'\n');else assert.deepEqual(ledger,JSON.parse(fs.readFileSync(path.join(__dirname,'../../Spec/atlas_dos1f4_owner_publish_cycles_v1.json'))).functional);}
+ if(!filter){if(out==='--cold-profile')assert.deepEqual(ledger,JSON.parse(fs.readFileSync(path.join(__dirname,'../../Spec/atlas_cold_messages_owner_regression_v1.json'))));else if(out)fs.writeFileSync(out,JSON.stringify(ledger,null,2)+'\n');else assert.deepEqual(ledger,JSON.parse(fs.readFileSync(path.join(__dirname,'../../Spec/atlas_dos1f4_owner_publish_cycles_v1.json'))).functional);}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

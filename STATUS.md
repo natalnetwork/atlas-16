@@ -3579,3 +3579,16 @@ path +14, exact outputs. 37 host fault/lifecycle scenarios. Common
 24,573/24,576 words, 3 free. System book 346 pages/172 diagrams.
 No public SYS/file API, persistent writes, integrated GFX or physical/
 DOM release; native exact private file payload binding remains next.
+
+**ROMBANK9i (30 Dec):** moved 29 static cold shell message prefixes and
+duplicate tails to instruction page4 with a bounded direct dispatch,
+exclusive shared gate BUSY2 and checked original selector restoration.
+267 common words reclaimed (24,306/24,576, 270 free); only cold
+response preparation costs +192–198 guest retirements. 232 paired
+synchronous RTL cases, 810,450 fixture checks across two profiles and
+missing-page test; nine denials, four machine-code mutants rejected.
+18 actual shell commands and 12 Writer events exact visible state;
+nine ordinary command and all Writer foreground cycle counts unchanged.
+Previous 23-case owner RTL, 37 host fault/lifecycle and long BASIC
+phase ledgers retained. System book 347 pages/173 diagrams. Isolated
+explicit candidate, not an SDK or physical release.

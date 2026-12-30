@@ -15707,3 +15707,54 @@ CPU-/Speichersimulation prüfte 4.300.292 Bedingungen. Diese
 Prüfstände sind keine physische Hardwareabnahme und noch kein
 freigegebener öffentlicher Betriebssystemaufruf.
 [Prüfvertrag und Taktbudget](../Spec/atlas_dos1f4_owner_publish_v1.md).
+
+# Entwicklungsnachtrag: Gemeinsames ROM gezielt entlasten
+
+Beim achtseitigen Instruktionsspeicher sieht die CPU immer
+dieselben 24.576 gemeinsamen Wörter und eine ausgewählte Bank
+von 8.192 Wörtern. Die gesamte Kapazität von 176 KiB ist daher
+nicht dasselbe wie der Platz für gemeinsamen Programmcode. Vor
+diesem Schritt waren dort noch drei Wörter frei. Ein häufig
+benötigter Fenster-, Text- oder Rechendienst soll deshalb nicht
+bei jedem Aufruf die Bank wechseln. Ein selten angezeigter
+Fehler- oder Hilfetext verträgt dagegen eine kurze zusätzliche
+Wartezeit.
+
+```mermaid
+flowchart TD
+ A["Basis-ROM: Meldungsnummer, freie Schleuse und Aufruferbank prüfen"] --> B["Bank 4: feste Meldungsdaten vorbereiten"]
+ B --> C["Basis-ROM: Aufruferbank prüfen, wiederherstellen und Text ausgeben"]
+```
+
+Der Assembler legt die selten benötigten Vorbereitungen für
+29 Meldungen in Bank 4 ab. Ihre ursprünglichen Einsprungmarken
+bleiben im gemeinsamen Speicher. Die Vergleichsfolge verzweigt
+nur zu fest benannten Zielen; der Programmzähler erhält
+keine Adresse aus einer beliebigen Datentabelle. RAM 3526 zeigt
+durch den Wert 2 die belegte Meldungsschleuse an; bei 1 gehört
+sie einem Dateisystemdienst. Erst nach geprüfter Rückkehr zur
+ursprünglichen Bank werden die temporären Wörter gelöscht.
+Der Timer-Interrupt kann währenddessen eintreten, ohne diese
+Wörter oder die Instruktionsbank zu verändern.
+
+| Bereich | Vorher | Nachher |
+|---|---:|---:|
+| Gemeinsames ROM, frei | 3 Wörter | 270 Wörter |
+| Bank 4, belegt | 1.881 Wörter | 2.953 Wörter |
+
+Die 267 frei gewordenen Wörter entsprechen 534 Bytes. Im
+synchronen RTL-Vergleich (232 Paare) wurden identische
+Meldungsdaten und Rückkehrzustände nachgewiesen. Die kalte
+Vorbereitung benötigt 192 bis 198 zusätzliche Instruktionen.
+Bei den getrennt gezählten häufigen Vordergrundpfaden von
+DIR, erfolgreichem TYPE, BASIC und zwölf Writer-Ereignissen
+änderte sich die Instruktionszahl nicht. RTL-Takte sind hier
+keine gemessenen Takte auf dem DE10-Nano.
+
+**Übung:** Warum genügt es nicht, nach der Meldung nur zu einem
+gemeinsamen Programmabschnitt zurückzuspringen? Was geschieht,
+wenn dieser später einen absoluten Rücksprung in Bank 1 ausführt?
+Lösung: Ohne Wiederherstellung der ursprünglichen Bank würde
+dieselbe Adresse nun Code aus Bank 4 lesen. Die Rückkehrschleuse
+prüft deshalb den Bankselektor vor der Fortsetzung.
+[Prüfvertrag und messbare Taktbudgets](../Spec/atlas_cold_messages_v1.md).

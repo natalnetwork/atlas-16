@@ -1436,3 +1436,12 @@ further common integration. Actual FILE source has native checksum,
 padding/readback plus trusted immutable provider, not exact per-word
 host payload proof for future public ABI; bind and test separately.
 No public SYS, persistence, full GFX integration or physical/DOM release.
+
+ROMBANK9i common margin now 270 words (previously 3), enough for the
+next bounded source/host integration increment but not unlimited.
+Private FILE data still lacks independent exact per-word expected
+payload binding through actual HAL and protected staging; do not
+publish public SYS or persistent write ABI until this is addressed.
+Cold scratch is trusted, not authenticated against valid-value
+privileged corruption. Physical eight-page fitter/CDC/timing and
+canonical browser DOM acceptance remain open.

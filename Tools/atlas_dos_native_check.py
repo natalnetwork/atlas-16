@@ -79,12 +79,13 @@ def recheck_page():
     body=body.replace('PUBLISH','RECHECK').replace('@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
     return replace_once(body,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
 
-def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False):
+def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False):
     require_profile(profile)
     if type(lookup_recheck) is not bool:raise ValueError("lookup recheck must be explicit boolean")
     if lookup_recheck and profile!=8:raise ValueError("lookup recheck requires explicit IR2")
     if type(phase_isolation) is not bool or phase_isolation and not lookup_recheck:raise ValueError("phase isolation requires explicit lookup recheck")
     if type(owner_publish) is not bool or owner_publish and not phase_isolation:raise ValueError("owner publication requires explicit phase isolation")
+    if type(cold_messages) is not bool or cold_messages and not owner_publish:raise ValueError("cold messages require explicit owner publication")
     base,_,_,_,_=prior(source)
     if sha(base)!=BASE:raise ValueError('native stage profile drift')
     h,c,p,m=components(source);p=page_patch(p)
@@ -124,6 +125,9 @@ def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_pu
     if owner_publish:
         from atlas_dos_native_owner_publish import extend
         h,c,p,m,wide=extend(h,c,p,m,wide)
+    if cold_messages:
+        from atlas_cold_messages import transform
+        h,c,wide=transform(h,c,wide)
     reserved=[label(f'IR2_RESERVED_{i}')+jump('FAIL') for i in (5,6,7)]
     return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,
                      profile=8,extra_pages=[wide,*reserved])
