@@ -1568,3 +1568,10 @@ used text payload of two ATX3 frame banks with WP selectors.
 Pixel surfaces are distinct from descriptor banks. Match means
 only bounded byte equality; full frame validation, ownership and
 same render context with proven visible front are separate.
+
+GFX1b guard records acknowledged front, committed descriptor bank,
+font bank and metrics for the unpatched fixed-mode serialized GUI.
+Consumed before the key/action event and before compare; successful
+opposite-bank commit and exact equality plus post-read context check
+can retain front. The normal input/cursor lifecycle still runs. All
+unknown/failure paths use full redraw or error/quarantine.

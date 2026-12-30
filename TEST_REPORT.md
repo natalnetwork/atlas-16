@@ -5926,3 +5926,24 @@ visually checked. R2 package 24 members with hashes verified.
   No production ROM, no emulator or FPGA release change.
 - System book 305 pages / 134 diagrams: all prior 304 page texts
   unchanged exactly, new page visually inspected, zero Mermaid errors.
+
+### GFX1b — acknowledged-front reuse candidate
+- Independent transition matrix: 965 actual synchronous CPU/bank
+  cases, 164,640 retires, 2,006 exact WP reads, 365,549 bench clocks,
+  three error fail-stops plus context mutation during read. Existing
+  Icarus constant select warning. Behavioral backing and MMIO only.
+- Actual linked flat unpatched GUI: 18 displayed frames, 5,359,190
+  Hack instructions, 1,834 compare reads, 30,393 words vs 29,893.
+  No-op keys and actual pointer Home action retain front, all pixel
+  words, blitter/present counts and mode; input lifecycle still rearmed.
+  Forced no-op redraw polls 183,580 Counter / 704,802 Editor; skip
+  polls 3,197 / 6,599; event costs 29,856 / 92,756 before skip poll.
+  Not hardware timing or complete event speedup.
+- Changed frame, expired receipt, font context mismatch, VGA status
+  change during compare, F1 text/GUI and app reload, selector mismatch
+  and failed restore verified. No new production ROM or SDK.
+- Existing unmodified linked native GUI shell 19 cases, 4,896,062
+  instructions, 29,893 words, ROM SHA256 a635f0d812098d35b535309e4a25f8a44a583a6e532eea3b24e4e0c48be7e0e2.
+  Existing GFX1a 120 native cases passed with prior totals unchanged.
+- System book 306 pages/135 diagrams, prior 305 page texts exactly
+  preserved, new page visually inspected, zero Mermaid errors.

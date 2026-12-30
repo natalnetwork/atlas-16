@@ -1553,3 +1553,9 @@ GFX1a verified: exact descriptor comparison candidate. Next GFX1b
 single-use visible-front provenance guard and full invalidation
 rules. Do not publish the stale inactive pixel surface after a
 no-op. Then banked ROM link and full native render regressions.
+
+GFX1b one-shot receipt and actual linked flat-profile reuse pass.
+Next GFX1c page-banked candidate for current SDK32 generic apps:
+separate scratch allocation and fixed overlay gates, context changes
+and IRQ control, explicit fallback for Editor/Writer until dependency
+proof, actual extracted desktop tests. Physical acceptance separate.

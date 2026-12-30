@@ -3201,3 +3201,9 @@ no-op events on native Editor and Counter compare identical used
 descriptor words and both separately rendered pixel surfaces match.
 Not an authorization to skip rendering; provenance/renderer context,
 page-bank placement and combined ROM integration remain open.
+
+GFX1b actual linked unpatched GUI reuse candidate: acknowledged-front
+receipt armed only after successful present, consumed at event and
+comparison, exact frame match plus context recheck keeps visible front
+without new token or present. 18 displayed frames match raster oracle,
+965 actual CPU/bank guard cases; no SDK32 or FPGA release change.

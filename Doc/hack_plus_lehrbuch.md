@@ -14062,3 +14062,40 @@ Das ist noch keine gemessene Beschleunigung auf dem FPGA. Der
 [Vertrag GFX1a](../Spec/atlas_gui_frame_compare_candidate_v1.md)
 dokumentiert die Grenzen. Erst der zuverlässige Nachweis über das
 zuletzt tatsächlich veröffentlichte Bild ermöglicht die Optimierung.
+
+# GFX1b – Das sichtbare Bild behalten
+
+Der Vergleich zweier Frame-Banken genügt nicht: Der Computer muss
+wissen, welches Bild tatsächlich vom Grafikcontroller bestätigt
+wurde. Der neue Versuch speichert nach einem erfolgreichen Present
+einen Nachweis mit der sichtbaren Fläche, der Frame-Bank und den
+Schriftinformationen. Ein Tastendruck oder eine Schaltflächenaktion
+verbraucht diesen Nachweis genau einmal.
+
+```mermaid
+flowchart LR
+ A["Present bestätigt"] --> B["Nachweis bereit"]
+ B --> C["Ereignis"]
+ C --> D["Nachweis verbraucht"]
+ D --> E["Frame + Kontext prüfen"]
+ E -->|"Gleich und sicher"| B
+ E -->|"Sonst"| F["Neu zeichnen"]
+ F --> A
+```
+
+Ein unverändertes Bild bleibt auf der bisherigen sichtbaren Fläche.
+Der Renderer darf die ältere Hintergrundfläche nicht versehentlich
+sichtbar machen. Die Mauslogik wird trotzdem regulär aktualisiert.
+Ein Wechsel von Schrift oder Modus macht den Nachweis ungültig.
+
+| Ereignis ohne optische Änderung | Vollständiger Render-Poll | Optimierter Render-Poll |
+|---|---:|---:|
+| Counter: Taste X | 183.580 | 3.197 |
+| AtlasEdit: Links am Anfang | 704.802 | 6.599 |
+
+Die Tabelle enthält ausgeführte Hack-Instruktionen des isolierten,
+vollständig verlinkten älteren GUI-Profils. Die echte
+Ereignisverarbeitung bleibt zusätzlich erforderlich. Die angezeigten
+Pixel wurden mit einem unabhängigen Raster verglichen. Die Einbindung
+in den aktuellen banked-ROM-Stand und die physische Messung stehen
+noch aus. [Technische Spezifikation GFX1b](../Spec/atlas_gui_reuse_guard_candidate_v1.md).

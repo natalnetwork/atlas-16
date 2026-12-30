@@ -1218,3 +1218,8 @@ last acknowledged visible front, font/profile/Writer/syntax context
 and cursor/input, lifecycle and quarantine rules, scratch ownership
 and common/page ROM placement, full integrated tests and physical
 FPGA acceptance remain open.
+
+GFX1b passed flat unpatched GUI profile only. Current SDK32/0.39
+resident Writer/editor render dependencies and setup/font identity,
+IRQ and genuine owner authority, DOS scratch overlap, fixed common
+and page-bank gate budget and reset/physical proof remain open.

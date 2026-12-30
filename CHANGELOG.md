@@ -1361,3 +1361,8 @@ Runtime 0.30 compiles the editor snapshot to ATX3 in the browser host, using ide
 - Actual no-op event raster proof and isolated instruction benchmark.
 - Actual CPU/bank RTL with delayed backend and injected faults.
 - Not linked into production ROM; no new SDK.
+
+### GFX1b — one-shot acknowledged-front candidate
+- Actual unpatched native shell/event/renderer integration; no-op keep,
+  same-context checks before and after exact compare, error quarantine.
+- Independent actual CPU/bank guard transition matrix; no new SDK/ROM.

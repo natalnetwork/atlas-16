@@ -967,3 +967,7 @@ GFX1a isolated predicate reads existing frame banks 210/211 through
 selectors 0x40D2/0x40D3 with WP; offsets 0..3, used records from 4,
 used payload from 260, maximum offset 3763. Fixture RAM3500..3507
 must be reallocated for integration; no production memory map change.
+
+GFX1b test-only RAM3500..3516 (3500..3507 comparator, 3508..3516
+receipt and continuation) overlaps DOS1d3b proposed slots. Not a
+production allocation. No new MMIO, no framebuffer mutation on reuse.

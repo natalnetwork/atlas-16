@@ -1191,3 +1191,9 @@ GFX1a: use exact used descriptor words rather than a collision-prone
 hash. Do not conflate two frame banks with two pixel surfaces or
 give the existing presentation token to an unrendered back buffer.
 Any unknown presentation provenance forces full redraw.
+
+GFX1b: only authorized acknowledged-front provenance lets a matching
+descriptor bypass the renderer. Recheck VGA/BLIT/context after bank
+reads; retain existing visible plane without a PRESENT or ready token.
+Narrow existing flat unpatched profile: IRQ-active, editor/Writer
+patched and unknown render contexts are not approved by this candidate.
