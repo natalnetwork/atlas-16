@@ -3666,3 +3666,17 @@ three existing PRESENTs each and exact restored pixels. 814 lifecycle,
 public SYS, no native production shell/ROM/SDK change or FPGA acceptance.
 Next trusted shell binding/placement, real ownership, end-to-end app ABI.
 [Review and reproduction](Spec/atlas_modal_alert_candidate_v1.md).
+
+**AES1b (30 Dec):** exact opt-in linked IR2 F2 help through actual
+shell/GUI app, guarded native stage and inactive frame, real renderer,
+PRESENT, native pointer/key rearm, old pixel/owner/state/source restore.
+Actual Chromium direct and verified exported ZIP entry point pass. 23
+linked CPU/IR2/bank RTL cases/681,634 checks, 16 timer returns, eight
+stage+safe abort, seven denied, eight delayed fail-stops. Six runnable
+linked mutants rejected. Existing actual owner grant remains unchanged
+on F2 denial, eight prior native private-file payload pairs pass. Four
+ordinary command/ignored key budgets exact; GUI launch +4 guest retires.
+Common 24,555/24,576 (21 free), page5 2,063 words. Candidate F2 only in
+unarmed generic GUI apps; native full public GUI/widget ABI and physical
+M10 not yet released. Default ROM/SDK unchanged.
+[Review and reproduction](Spec/atlas_modal_alert_shell_candidate_v1.md).

@@ -1943,3 +1943,13 @@ frame validation, with no change to default renderer or app ABI. Existing
 PRESENT and pointer state/hit-test demonstrate the app→alert→app flow in
 functional fixtures. A trusted shell must own and bind these transitions;
 never conflate temporary renderer selection with committed app state.
+
+AES1b opt-in actual linked shell: F2 intercept at unsupported-key tail
+for unarmed generic GUI only, instruction page5, serialized foreground;
+preflight denies existing lease/HAL/gate/BASIC ownership before selector
+where relevant. Stage receipt binds generation and inactive descriptor
+bank. Validate/render/present using shared services, exclusive key/mouse
+poll, restore exact app scene and selector, rearm and invalidate old reuse
+receipt before ordinary shell dispatch. Unknown presentation/restore or
+bus failure quarantines; no file operation. Four added panel fills use
+shared primitive; full redraw remains and common 21 words free.

@@ -7069,3 +7069,28 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
   182 flowcharts plus native screenshot: all 355 prior pages text, links,
   outline preserved, 4 raster spot checks pixel-identical; pages 356–358
   visually inspected, complete tables and screenshot present.
+
+### AES1b — linked native modal help
+
+- Exact current cold IR2 ROM before optional feature unchanged; new image
+  common 24,555, page5 2,063 words. Old PC labels intact except generated
+  gates/reserved page, binary changed only 5 anchor words plus gate links.
+- Actual linked synchronous CPU + 8-bank load/readback and protected
+  delayed peer 23 cases/681,634 checks, 92,884 retires, 206,106 clocks,
+  1,192 writes, 852 reads, 16 precise timer returns. Stage+abort accepted
+  8, denied before transfer 7, delayed failstops 8. Six runnable linked
+  mutations rejected. No physical video/timing validation.
+- Functional actual shell F2, exact old app pixels/state/descriptors/source,
+  two actual input paths, subsequent +/- app buttons, F1/Esc, BASIC release
+  sweep and new app. 4 injected errors (2 pre-display safely aborted, 2
+  uncertain presentation/restore quarantined); TEXT, Editor and Writer
+  denied; actual live verified owner denied before any page write and
+  preserved. 8 earlier private-file proof cases exact, delta0 except test
+  injected IRQ +12. Prior ordinary VERSION/MOUNT/FONT/DIR and X key counts
+  exact, launch +4 guest retirements, toggle -9 incl polling/IRQ phase.
+- Offline Chromium 156 direct and extracted ZIP entry path: real F2, Enter,
+  pointer OK, ordinary +/- and Escape; no network/JS errors, immutable disk.
+  Five archive members verified SHA256SUMS. Native screenshot and exact
+  machine budget in Spec/atlas_modal_alert_shell_cycles_v1.json.
+
+AES1b Lehrbuch: 361 Seiten (183 Diagramme); die bisherigen 358 Seiten wurden auf identischen extrahierten Text, Links und unveränderte Inhaltsverzeichnis-Einträge geprüft, vier Stichproben zusätzlich pixelidentisch gerendert. Neue Seiten visuell geprüft.

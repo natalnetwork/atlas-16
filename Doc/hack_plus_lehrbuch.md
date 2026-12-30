@@ -16311,3 +16311,131 @@ letzte Speicherzugriff ungewiss ist, muss der Aufrufer den
 Zustand sperren und darf nicht einfach fortfahren.
 
 [Native Quellen, Schnittstellenentwurf und Testprotokoll](../Spec/atlas_modal_alert_candidate_v1.md).
+
+# Entwicklungsnachtrag: Der Dialog im echten AtlasOS-Ablauf
+
+Im vorherigen Nachtrag haben wir eine Messagebox als einzelnen
+ROM-Baustein geprüft. Jetzt wird sie erstmals aus einer tatsächlich
+laufenden AtlasOS-Anwendung aufgerufen. Als bewusst ungefährliches
+Beispiel dient die Hilfe-Taste F2 im grafischen Counter-Programm.
+Der Aufruf löscht keine Datei und ändert kein Anwendungsdatum.
+Der normale Desktop und die vorhandenen Anwendungen behalten ihre
+bisherigen Funktionen. Der neue Weg ist zunächst nur für generische
+GUI-Apps ohne aktive private Dateisystemfreigabe vorgesehen.
+
+![Echte Bildschirmaufnahme des nativen Hilfedialogs im Offline-Browseremulator](figures/atlas-alert-linked-aes1b.png)
+
+*Abbildung: Browseraufnahme bei 1280×720. Die Grafik wurde vom nativen
+854×480-Renderer erzeugt und auf die Ausgabeauflösung skaliert.*
+
+## Warum wir den RAM nicht einfach doppelt belegen
+
+Im Atlas16 liegt der gemeinsame Instruktionsraum unterhalb der
+Wortadresse 24576. Der darüber sichtbare Bereich wird durch den
+Instruktionsbankselektor auf eine von acht Seiten gelegt. Die
+Hilferoutine liegt auf Seite 5; die gemeinsame CPU-Instruktion
+ändert ihren Programmzähler nicht in einen 17-Bit-Zähler.
+Ein festgelegtes Sprungtor stellt stattdessen die Bank ein, prüft
+sie durch Rücklesen und kehrt nach dem Dienst zur vorherigen Bank
+zurück. Auch der Timer-Interrupt behält seinen gemeinsamen, kleinen
+Handler, der den Datenspeicher des Dialogs nicht verändert.
+
+```mermaid
+flowchart TD
+ A["Normale Anwendung: F2"] --> B["Gemeinsamer ROM-Bereich: Zustand prüfen"]
+ B -->|"Zulässig"| C["Seite 5: Dialog, sichere Datenkopie"]
+ C --> D["Gemeinsamer Renderer und PRESENT"]
+ D --> E["Seite 5: Eingaben exklusiv behandeln"]
+ E --> F["Alte Ansicht zeichnen und bestätigen"]
+ F --> G["Gemeinsames Rücksprungtor: Bank wiederherstellen"]
+ G --> H["Normale Anwendungen fortsetzen"]
+ B -->|"Nicht zulässig"| H
+```
+
+Die Entwicklungsvariante nutzt 224 RAM-Wörter als zeitlich
+exklusiven Arbeitsraum. Derselbe Adressbereich gehört während
+eines anderen Programmablaufs zum nativen BASIC-Zeilenindex.
+Der Modaldienst darf ihn nicht verwenden, wenn BASIC oder eine
+private Dateifreigabe aktiv ist. Nach dem BASIC-Lauf löscht der
+vorhandene geprüfte Aufräumcode diesen Bereich. Auf diese Weise
+wird aus einem Speicherbereich nicht durch seine Adresse allein
+Eigentum: Entscheidend ist auch die Lebensdauer und der gültige
+Zustand. Die private Meldung verwendet feste Längen, ein eigenes
+Statuswort und einen streng begrenzten Ausgabedatensatz. Es gibt
+noch keinen öffentlichen Speicherzeiger oder SYS-Aufruf dafür.
+
+## Die Wiederherstellung ist Teil des Aufrufs
+
+Die Messagebox wird in die inaktive Frame-Bank geschrieben und
+vollständig zurückgelesen. Die ursprüngliche App behält ihren
+Zustand und ihre Deskriptoren. Erst nach geprüfter Bildanzeige
+registriert der Dialog einen Tastatur- oder Mausvorgang. Ein
+bereits gedrücktes F2, ein Ziehen aus dem Button oder ein
+übersprungener Eingangssnapshot darf ihn nicht versehentlich
+bestätigen. Beim Schließen wird der ursprüngliche Frame erneut
+gezeichnet und die Anzeige bestätigt. Danach werden Maus und
+Tastatur neu scharfgeschaltet. Das ist der Unterschied zwischen
+„Fenster ist nicht mehr sichtbar“ und „Anwendung darf fortfahren“.
+
+| Prüffall | Verhalten |
+|---|---|
+| Fehler beim Installieren oder ersten Zeichnen | Abbruch, alte Ansicht bleibt |
+| Ungewisse Anzeigebestätigung | Sperrzustand statt blinder Fortsetzung |
+| Fehler beim Wiederherstellen | Sperrzustand, alte App-Daten unverändert |
+| Aktive private Dateifreigabe | F2 wird ohne Bankwechsel abgewiesen |
+
+## Messen und nachvollziehen
+
+Der synchrone RTL-Prüfstand hat das native Sprungtor, die
+Selektion einer von acht geladenen Instruktionsseiten, den
+Banktransfer und den sicheren Abbruch unter 16 Timer-Interrupts
+geprüft. 23 Fälle und 681.634 Prüfungen waren erfolgreich,
+einschließlich absichtlich fehlerhafter Speicherantworten.
+Die tatsächliche Browseroberfläche wurde zusätzlich mit F2,
+Enter und Maus bedient: Der Counter kam pixelgenau zurück und
+seine Plus-/Minus-Tasten funktionierten anschließend erneut.
+Der Entwicklungsstand belegt 24.555 der 24.576 gemeinsamen
+ROM-Wörter; nur 21 bleiben frei. Weitere gemeinsame Dienste
+müssen daher bewusst in kalte ROM-Seiten verlagert werden.
+
+| Messung | Ergebnis |
+|---|---:|
+| Größter geprüfter Stage-/Abbruchpfad | 15.516 logische CPU-Takte |
+| Hilfedialog öffnen | 315.833 funktionale Gastinstruktionen |
+| Hilfedialog per Enter schließen | 140.333 funktionale Gastinstruktionen |
+| Normale VERSION-, MOUNT-, FONT-, DIR-Befehle | unveränderte Gastinstruktionszahl |
+
+Bei angenommenen 50 MHz entsprächen 15.516 logische Takte rund
+310 Mikrosekunden. Der erste Wert umfasst noch nicht das Zeichnen
+und Anzeigen des Dialogs; die beiden funktionalen Zahlen dürfen
+wir ohne physische Bus- und Video-Messung nicht in tatsächliche
+Bildschirmreaktionszeiten umrechnen.
+
+Ein kleines Beispiel aus dem gemeinsamen Rücksprungtor zeigt,
+wie der ursprüngliche Seitenselektor kontrolliert zurückgeschrieben
+wird. Die Adressen gelten nur im geprüften Kandidaten:
+
+```asm
+@3831             // gespeicherte Instruktionsseite
+D=M
+@25760            // logischer Test-Selektor
+M=D
+D=M               // Rücklesen statt blind weiterlaufen
+@3831
+D=D-M
+@AES_MODAL_TRAP
+D;JNE             // Fehler niemals als Erfolg behandeln
+```
+
+Die letzte Instruktion setzt den Programmzähler nur dann auf den
+Fehlerpfad, wenn die Differenz ungleich null ist. Ein Rücksprung
+wird erst zugelassen, wenn der Daten- und Instruktionskontext
+wieder zusammenpassen. Aus wenigen Maschinenbefehlen und eindeutig
+abgegrenzten Zuständen entsteht so eine Betriebssystemfunktion.
+
+**Übung:** Weshalb wäre es fehlerhaft, den modalen Frame direkt
+über den aktiven App-Frame zu schreiben? Erkläre, warum unsere
+Rückleseprüfung noch keine Garantie für eine physisch sichtbare
+Anzeige ist und wie die zusätzliche Bestätigung das Problem löst.
+
+[Quellen, Messwerte und vollständige Abnahme](../Spec/atlas_modal_alert_shell_candidate_v1.md).

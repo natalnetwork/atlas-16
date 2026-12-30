@@ -79,7 +79,7 @@ def recheck_page():
     body=body.replace('PUBLISH','RECHECK').replace('@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
     return replace_once(body,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
 
-def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False):
+def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False):
     require_profile(profile)
     if type(lookup_recheck) is not bool:raise ValueError("lookup recheck must be explicit boolean")
     if lookup_recheck and profile!=8:raise ValueError("lookup recheck requires explicit IR2")
@@ -87,6 +87,7 @@ def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_pu
     if type(owner_publish) is not bool or owner_publish and not phase_isolation:raise ValueError("owner publication requires explicit phase isolation")
     if type(cold_messages) is not bool or cold_messages and not owner_publish:raise ValueError("cold messages require explicit owner publication")
     if type(crc_candidate) is not bool or crc_candidate and not cold_messages:raise ValueError('CRC candidate requires explicit cold IR2 owner profile')
+    if type(modal_candidate) is not bool or modal_candidate and (not cold_messages or crc_candidate):raise ValueError('modal candidate requires explicit cold IR2 without optional CRC')
     base,_,_,_,_=prior(source)
     if sha(base)!=BASE:raise ValueError('native stage profile drift')
     h,c,p,m=components(source);p=page_patch(p)
@@ -138,5 +139,10 @@ def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_pu
         from atlas_cold_messages import transform
         h,c,wide=transform(h,c,wide)
     reserved=[label(f'IR2_RESERVED_{i}')+jump('FAIL') for i in (5,6,7)]
+    if modal_candidate:
+        from atlas_modal_alert_link import extend,BASE as MODAL_BASE
+        predecessor=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
+        if sha(predecessor[0])!=MODAL_BASE:raise ValueError('modal predecessor image drift')
+        h,c,reserved[0]=extend(h,c,p,m,wide)
     return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,
                      profile=8,extra_pages=[wide,*reserved])

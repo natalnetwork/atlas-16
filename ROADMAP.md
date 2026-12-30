@@ -1944,3 +1944,12 @@ codesign audit using existing HPS hard DMA/SD/MAC, cache/DDR path and ARM
 VFP/NEON before deciding new FPGA engines. Simple memory protection is a
 separate feasibility study; HPS JPEG/MJPEG before FPGA video decode; no 3D,
 NPU or standalone audio DSP in current 1.0 gate. No unapproved ISA changes.
+
+AES1b actual linked F2 help from generic GUI app verified, private
+PC-only test package available. Next reclaim common ROM (21 words free),
+then generalize protected modal lifecycle and public app API with explicit
+owner/receipt and Editor/Writer support; modal paint should eventually
+use damaged rectangles where pixel-equivalence/authority can be proven.
+Menu/window/file chooser and language bindings remain. No production
+ABI or physical release inferred. Continue DOS2a/native write, hardware
+M10/IR2 and M11 as previously prioritized, with measured codesign reviews.

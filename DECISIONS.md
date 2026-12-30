@@ -1543,3 +1543,11 @@ integration, not physical release.
   VFP/NEON before custom logic, investigate small bounded memory protection
   rather than full MMU and HPS media decoding first. No additional feature
   allocation or physical performance claim from those exploratory ideas.
+
+- AES1b: integrate a non-destructive, native F2 help in generic GUI apps
+  first, rather than public arbitrary modal SYS or hidden destructive action.
+  Use the existing typed frame/decode/renderer/PRESENT, private page5 and
+  compact phase-local scratch with explicit lifetime. Restrict lease-armed
+  and Editor/Writer until their real owner/dirty-render interaction is proved.
+  Accept only exact presentation/restore receipt before resuming app;
+  rearm input, preserve old descriptor and state, no production ABI claim.

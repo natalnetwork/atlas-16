@@ -1588,3 +1588,8 @@ regressions and machine-readable deterministic clock budget.
   inactive frame installer and optional panel chrome. Shared native renderer,
   pointer and PRESENT exercised on OK/Cancel and returning to original app;
   exact tests, screenshot and textbook explanation. Default ABI unchanged.
+
+- AES1b: native opt-in F2 help in linked shell, page5 and guarded local
+  relocation, real renderer/ACK/pointer/key restore, private owner denial,
+  logical RTL stage/abort and offline browser acceptance. Explicit PC test
+  ZIP with exact hashes; no production SDK or FPGA release.

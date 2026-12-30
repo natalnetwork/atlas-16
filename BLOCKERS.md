@@ -1487,3 +1487,10 @@ link/gate, actual shell event exclusivity, reliable presentation/restore
 receipt, current renderer reuse invalidation and public API/physical fit
 remain open. Fail-stop bus error must quarantine; transport fixture is not
 physical DDR/CDC acceptance. No filesystem operation occurs in alert test.
+
+AES1b actual PC linked F2 help passes synchronous linked native stage/abort
+and functional/DOM presentation/restore. Remaining: 21 common ROM words,
+reclaim cold code before full shared library; actual generic app service
+call, Editor/Writer and live-authority transitions, overlay/window manager,
+physical top/Quartus timing and DE10-Nano acceptance. Test package must
+not be used as FPGA programming payload.

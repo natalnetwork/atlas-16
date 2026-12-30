@@ -1204,3 +1204,13 @@ receipt, 512–875 staged frame. Not free in the combined ROM; allocate
 and verify before any link. No new peripheral/MMIO allocation. Existing
 frame banks 210/211 only in isolated inactive-bank ownership fixture;
 no change to canonical reservations or authorization.
+
+AES1b explicit modal candidate phase-local RAM3616–3736 maps old AES1a
+32–152 request/control/receipt (121 words); 3737–3772 max36 header and
+record words; 3773–3829 max57 text words; 3830–3839 trusted modal gate,
+owner, original selectors/front, key rearm/snapshot. This overlaps BASIC
+line index but only while no BASIC or private DOS/HAL/gate authority;
+existing BASIC terminal sweep clears it. GFX2c capture-only profile not
+combined. Actual instruction page5 is 2,063 words; common 24,555/24,576;
+no canonical MMIO change. Existing inactive frame bank only, no app buffer
+or permanent additional RAM reservation.
