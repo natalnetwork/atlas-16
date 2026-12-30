@@ -1848,3 +1848,17 @@ validation/copy and native monotonic owner/initial render publication.
 It can issue only a frozen host data receipt, checked against current
 owner/mode, protected metadata and code; all native markers/ABI remain
 unchanged. See `Spec/atlas_dos1f4_app_proof_v1.md`.
+
+### DOS1f4b2b: private native owner/mode authority
+
+An explicit separate app-publication arm consumes the earlier exact
+host app proof at actual state14, then supplies a bounded marker6
+request including the actual owner. Native cold event11 checks all
+conditions before/after protected CRC reread; commits owner, mode,
+count/mounted, marker1 and READY2 last. Every private reader readiness
+check binds authority to live owner and committed mode. Host verifies
+actual reads and seven commit stores, independent records/header/cache,
+and exact record reads inside private gates. Ordinary same-owner mode
+events retain lease; mode toggle/owner exit invalidates; pending HAL
+fail-stop still preserves request. No public SYS or raw fixture access
+for ordinary apps. See `Spec/atlas_dos1f4_owner_publish_v1.md`.

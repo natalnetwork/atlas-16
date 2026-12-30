@@ -3,7 +3,7 @@ const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("nod
 const [prior,candidate,vectorDir,out]=process.argv.slice(2);
 const vectors=JSON.parse(fs.readFileSync(path.join(vectorDir,"vectors.json"))),oracle=JSON.parse(fs.readFileSync(path.join(vectorDir,"native-records.json")));
 const sha=b=>crypto.createHash("sha256").update(b).digest("hex");
-function machine(htmlPath,v,checked=false){
+function machine(htmlPath,v,checked=false,allowOwnerGrant=false){
  const html=fs.readFileSync(htmlPath,"utf8"),ctx=vm.createContext({Uint8Array,Uint16Array,Uint32Array,Array,Map,Math,Number,crypto:crypto.webcrypto});
  for(const marker of ['class AtlasPlusCPU','class AtlasTextCPU','class AtlasDesktopCPU']){
   const found=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).filter(s=>s.includes(marker));assert.equal(found.length,1);vm.runInContext(found[0],ctx);
@@ -20,10 +20,11 @@ function machine(htmlPath,v,checked=false){
   for(let i=0;i<max;i++){
    if(hook)hook(c,labels);
    c.step();
-   assert.notEqual(c.mem[3254],1,"never native valid lease marker");
-   assert.notEqual(c.mem[3254],6,"never native owner grant marker in this fixture");
-   assert.notEqual(c.mem[3521],2,"never ready");
-   assert.equal(c.mem[3341],0);assert.equal(c.mem[3342],0);
+   if(!allowOwnerGrant){assert.notEqual(c.mem[3254],1,"never native valid lease marker");
+    assert.notEqual(c.mem[3254],6,"never native owner grant marker in this fixture");
+    assert.notEqual(c.mem[3521],2,"never ready");
+    assert.equal(c.mem[3341],0);assert.equal(c.mem[3342],0);
+   }
    if(c.storageDone&&!prev){assert(c.storageValid&&!c.storageBad);let pos=c.requestLBA*512;assert(pos+512<=disk.length);for(let j=0;j<256;j++){assert.equal(c.storageLine[j],disk[pos+j*2]|disk[pos+j*2+1]<<8);checks++;}sectors++;}
    prev=c.storageDone;if(p())return;
   }throw Error("budget "+c.pc+" "+c.mem[155]+" "+c.mem[3521]);

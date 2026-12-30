@@ -1429,3 +1429,10 @@ prior board captures show unsuccessful RTC probes, not a confirmed
 working backed clock or proof of absent/damaged hardware. A valid-looking
 reset calendar date is not a trusted wall time. Do not silently timestamp
 persistent files before a verified software validity policy and tests.
+
+DOS1f4b2b verified native owner publication and actual private read
+fixture; only 3 common words free. Cold-code relocation required before
+further common integration. Actual FILE source has native checksum,
+padding/readback plus trusted immutable provider, not exact per-word
+host payload proof for future public ABI; bind and test separately.
+No public SYS, persistence, full GFX integration or physical/DOM release.

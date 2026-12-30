@@ -1549,3 +1549,11 @@ regressions and machine-readable deterministic clock budget.
   native permission or production SDK change.
 - Verify exact paired cycles, maximum wrap-copy, actual IRQ, owner
   lifecycle and semantic fault/mutant denials; update system book.
+
+### DOS1f4b2b (2026-12-30)
+- Add isolated explicit owner-bound native grant after verified app
+  payload. Marker6 → native event11 protected reread → marker1/READY2
+  status-last; private iterator/file operations owner- and mode-bound.
+- Deny stale/forged grant, preserve pending HAL fail-stop, revoke on
+  mode change/owner exit. Verify actual functional/RTL and mutant
+  paths. No public ABI, persistence or physical release.

@@ -1164,3 +1164,12 @@ ATX3 image copy RAM14752..16383 (1,632 words) and RAM2368..2783 (up to
 and live owner RAM3610/3611, not a guest-controlled pointer; native
 STATE4 remains inert and marker/lease zero. BASIC phase and owner
 scratch constraints remain unchanged.
+
+DOS1f4b2b explicit candidate adds RAM3527 authorized owner, RAM3528
+request owner, RAM3529 authorized mode (private gap between DOS gate
+control and file fields). Marker6 is bounded one-use native publication
+request; marker1/state2 only after actual cold event11 owner/CRC checks
+and status-last publication. Count/mounted and selector rules retained;
+AUTH fields clear on owner teardown/failure and must be zero before
+BASIC exclusive entry. The existing terminal clear 3200..3839 covers
+all new fields. No new MMIO or public ABI.

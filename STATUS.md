@@ -3564,3 +3564,18 @@ copy across the two native spans. 37 denied fault scenarios plus fresh
 owner2, 21 independent semantic mutations and nine compiling mutants
 rejected. System book 345 pages/171 diagrams. Native gate/public file
 API and physical/DOM release remain open.
+
+**DOS1f4b2b (30 Dec):** explicit native owner-bound grant after
+verified actual app load, distinct trusted request marker6, event11
+protected bank reread, owner/mode/count and marker1 then READY2 last.
+Actual private fixture QUERY/FETCH/CLOSE reads all 36 bytes, rejects
+wrong token/EOF/record/owner/lease; ordinary events preserve same-mode
+owner, exit/mode change revokes and pending HAL trap preserves request.
+23 native CPU/store/bank RTL cases, 4,300,292 checks, 3,971,423 retires,
+including 256-record directory, six RTL and six host mutants rejected.
+Four paired actual shell launches, +1,146,459–1,146,528 guest instructions
+one-time cold validation (1,344 protected reads); ordinary app-only
+path +14, exact outputs. 37 host fault/lifecycle scenarios. Common
+24,573/24,576 words, 3 free. System book 346 pages/172 diagrams.
+No public SYS/file API, persistent writes, integrated GFX or physical/
+DOM release; native exact private file payload binding remains next.

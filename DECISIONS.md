@@ -1447,3 +1447,15 @@ permission or new ROM; verify exact guest cycles and reject simulated
 same-checksum/forced-return/falsely restored-memory faults. Next native
 cold grant must be a distinct checked protocol with owner and phase
 isolation, not a relabeling of this receipt.
+
+### DOS1f4b2b: cold native publication bound to live owner
+
+Keep prior host app proof separate from native lease. Only explicit
+owner-publication opt-in at actual state14 may request marker6. Check
+actual owner/mode/phase/lease/header/count before and after the full
+protected CRC scan and commit READY2 last. Retire on mode change or
+owner lifecycle, preserving pending HAL fail-stop and inert checked
+state4 until publication. Trusted host independently witnesses exact
+record/commit sequence and rejects CRC-valid changed metadata. Private
+fixture only, no public API or physical release; three spare common
+words mandate cold placement before further integrated work.

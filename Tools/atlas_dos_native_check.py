@@ -79,11 +79,12 @@ def recheck_page():
     body=body.replace('PUBLISH','RECHECK').replace('@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
     return replace_once(body,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
 
-def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False):
+def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False):
     require_profile(profile)
     if type(lookup_recheck) is not bool:raise ValueError("lookup recheck must be explicit boolean")
     if lookup_recheck and profile!=8:raise ValueError("lookup recheck requires explicit IR2")
     if type(phase_isolation) is not bool or phase_isolation and not lookup_recheck:raise ValueError("phase isolation requires explicit lookup recheck")
+    if type(owner_publish) is not bool or owner_publish and not phase_isolation:raise ValueError("owner publication requires explicit phase isolation")
     base,_,_,_,_=prior(source)
     if sha(base)!=BASE:raise ValueError('native stage profile drift')
     h,c,p,m=components(source);p=page_patch(p)
@@ -120,6 +121,9 @@ def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False):
         c+=label('DOS1D_LOOKUP_BOUNDARY')+f'@{LEASE_MARKER}\nD=M\n@5\nD=D-A\n@CONSOLE_STEP\nD;JNE\n@{SAVE_D}\nM=D\n@{GATE_BUSY}\nD=M\n@DOS1D_FATAL\nD;JNE\n@10\nD=A\n@{EVENT}\nM=D\n'+jump('DOS1D_ENTER')
         c+=label('DOS1D_RESUME_RECHECK')+f'@{EVENT}\nM=0\n@{SAVE_PAGE}\nM=0\n@{GATE_BUSY}\nM=0\n@{SAVE_D}\nD=M\nM=0\n'+label('DOS1D_LOOKUP_RETURN')+jump('CONSOLE_STEP')
         wide+=recheck_page()
+    if owner_publish:
+        from atlas_dos_native_owner_publish import extend
+        h,c,p,m,wide=extend(h,c,p,m,wide)
     reserved=[label(f'IR2_RESERVED_{i}')+jump('FAIL') for i in (5,6,7)]
     return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,
                      profile=8,extra_pages=[wide,*reserved])

@@ -7,16 +7,19 @@ BASE_HTML='e8a375318d0b14c2c55474bf5795e2208401cd43419b742b43d89b68183bd6a6'
 BASE_LABELS='3b994f64da0effee0c319d6ce1090e6a7072bf4fd712d113491ed8469d9420df'
 HTML_PIN='abbf1bb02c17689e701842786b946a31dd5fc466613cc7ea4ddc2cc8600f4135'
 def sha(b):return hashlib.sha256(b).hexdigest()
+def app_labels(labels):
+    def pc(n,off=0):
+        page,addr=labels[n];assert page is None and 0<=addr+off<24576,(n,page,addr)
+        return addr+off
+    l=dict(lookupCommand=pc('SHELL_TYPE_LOOKUP',25),lookupState=pc('SHELL_TYPE_LOOKUP',29),fileBegin=pc('FILE_READ_BEGIN'),fileSubmit=pc('FILE_SUBMIT',9),halRead=pc('SECTOR_CHECK_DEVICE',40),fileRead=pc('FILE_WORD',2),fileStore=pc('FILE_STORE_WORD',4),fileFinal=pc('FILE_FINAL'),fileSuccess=pc('FILE_SUCCESS'),runStart=pc('SHELL_RUN_START'),appBegin=pc('SHELL_APP_BEGIN'),atxLoad=pc('ATX3_LOAD'),atxValidated=pc('ATX3_VALIDATED'),validateOpcode=pc('ATX3_CHECK_NEXT',6),validateOperand=pc('ATX3_CHECK_NEXT',12),validateDone=pc('ATX3_CHECK_DONE',1),copyRead=pc('ATX3_COPY',6),copyStore=pc('ATX3_COPY',9),atxOK=pc('ATX3_OK'),appLoaded=pc('SHELL_APP_LOADED'),startMode=pc('SHELL_APP_START_MODE'),ownerDone=pc('DOS_OWNER_ISSUE_DONE'),renderOK=pc('SHELL_APP_RENDER_OK'),timer=pc('TIMER_ISR'),denied=[pc(k) for k in ('SHELL_APP_EXIT','SHELL_APP_RESTORE','SHELL_APP_ERROR','SHELL_APP_QUARANTINE','SHELL_FONT_REQUIRED','SHELL_RUN_LEGACY','FILE_INVALID','FILE_TOO_LARGE','DIR_FAIL','FAIL','SHELL_MOUNT_ERROR','SHELL_MOUNT','LOOKUP_BEGIN','DOS_OWNER_STOP','DOS1D_TRAP')])
+    return l
 def patch(html,labels):
     if sha(html.encode())!=BASE_HTML or sha(json.dumps(labels).encode())!=BASE_LABELS:raise ValueError('unreviewed phase candidate')
     def once(a,b):
         nonlocal html
         if html.count(a)!=1:raise ValueError('app proof anchor drift '+a[:120])
         html=html.replace(a,b,1)
-    def pc(n,off=0):
-        page,addr=labels[n];assert page is None and 0<=addr+off<24576,(n,page,addr)
-        return addr+off
-    l=dict(lookupCommand=pc('SHELL_TYPE_LOOKUP',25),lookupState=pc('SHELL_TYPE_LOOKUP',29),fileBegin=pc('FILE_READ_BEGIN'),fileSubmit=pc('FILE_SUBMIT',9),halRead=pc('SECTOR_CHECK_DEVICE',40),fileRead=pc('FILE_WORD',2),fileStore=pc('FILE_STORE_WORD',4),fileFinal=pc('FILE_FINAL'),fileSuccess=pc('FILE_SUCCESS'),runStart=pc('SHELL_RUN_START'),appBegin=pc('SHELL_APP_BEGIN'),atxLoad=pc('ATX3_LOAD'),atxValidated=pc('ATX3_VALIDATED'),validateOpcode=pc('ATX3_CHECK_NEXT',6),validateOperand=pc('ATX3_CHECK_NEXT',12),validateDone=pc('ATX3_CHECK_DONE',1),copyRead=pc('ATX3_COPY',6),copyStore=pc('ATX3_COPY',9),atxOK=pc('ATX3_OK'),appLoaded=pc('SHELL_APP_LOADED'),startMode=pc('SHELL_APP_START_MODE'),ownerDone=pc('DOS_OWNER_ISSUE_DONE'),renderOK=pc('SHELL_APP_RENDER_OK'),timer=pc('TIMER_ISR'),denied=[pc(k) for k in ('SHELL_APP_EXIT','SHELL_APP_RESTORE','SHELL_APP_ERROR','SHELL_APP_QUARANTINE','SHELL_FONT_REQUIRED','SHELL_RUN_LEGACY','FILE_INVALID','FILE_TOO_LARGE','DIR_FAIL','FAIL','SHELL_MOUNT_ERROR','SHELL_MOUNT','LOOKUP_BEGIN','DOS_OWNER_STOP','DOS1D_TRAP')])
+    l=app_labels(labels)
     helper=(ROOT/'Software/simulator/atlas_native_app_proof.js').read_text()
     once('class AtlasPlusCPU{',helper+'\nconst ATLAS_APP_PROOF_LABELS=Object.freeze('+json.dumps(l,separators=(',',':'))+');\nclass AtlasPlusCPU{')
     once(' #nativeBasicPhase=false;',' #nativeBasicPhase=false;\n #nativeAppArm=null;\n #nativeAppTrace=null;\n #nativeAppStage=null;')

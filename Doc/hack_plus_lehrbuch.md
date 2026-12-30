@@ -15667,3 +15667,43 @@ alle gepaarten regulären Programmstarts haben identische
 Gastinstruktionszahlen. Sie erteilt jedoch noch keine native
 Dateifreigabe und ist keine physische Hardwareabnahme.
 [Prüfvertrag und Reproduktion](../Spec/atlas_dos1f4_app_proof_v1.md).
+
+# Entwicklungsnachtrag: Eine native Lesefreigabe pro Besitzer
+
+Der getrennte Nachweis des Programmstarts erlaubt nun in einem
+isolierten Prüfstand eine bewusst angeforderte native Lesefreigabe.
+Die Kennung des laufenden Programms (Besitzer) und der tatsächlich
+aktive Text- oder Grafikmodus werden dabei mit dem geprüften
+Dateiverzeichnis verbunden. Ein früherer Besitzer erhält nicht
+automatisch die Zugriffsrechte des nächsten Programms.
+
+```mermaid
+flowchart TD
+ A["Geprüfter Start und ausdrücklicher Auftrag"] --> B["Native Prüfung von Besitzer und Modus"]
+ B --> C["Geschützte Verzeichnisbank erneut lesen"]
+ C --> D["Besitzer, Modus und Lesefreigabe speichern"]
+ D --> E["READY zuletzt veröffentlichen"]
+ E --> F["Private Dateisuche und Leseoperation"]
+ F --> G["Besitzerende oder Moduswechsel: Freigabe widerrufen"]
+```
+
+Das Statuswort READY wird erst als letztes geschrieben. Dadurch
+kann keine private Dateifunktion einen teilweise aufgebauten
+Nachweis verwenden. Die geprüften Dateimetadaten liegen in Bank
+218; die eigentliche Dateilesefunktion nutzt über die native
+Sektorsteuerung einen getrennten geschützten Zwischenbereich in
+Bank 219. Ein Besitzwechsel entzieht die Freigabe, ohne einen
+bereits begonnenen Geräteauftrag einfach zu vergessen.
+
+Im funktionalen Prüfstand wurde der tatsächliche Programmstart
+mit der erneuten Prüfung von 84 Verzeichniseinträgen verbunden.
+Die private Suchfunktion fand eine 36 Byte lange Datei; alle 18
+Wörter ließen sich korrekt lesen. Falsche Datei-Handles und ein
+Zugriff hinter dem Ende wurden abgewiesen. Der zusätzliche Aufwand
+für die Freigabe entsteht einmal je Besitzer, nicht bei jedem
+Wort. Der normale Programmablauf ohne Lesefreigabe benötigte im
+Vergleichstest nur 14 zusätzliche Gastinstruktionen. Die native
+CPU-/Speichersimulation prüfte 4.300.292 Bedingungen. Diese
+Prüfstände sind keine physische Hardwareabnahme und noch kein
+freigegebener öffentlicher Betriebssystemaufruf.
+[Prüfvertrag und Taktbudget](../Spec/atlas_dos1f4_owner_publish_v1.md).

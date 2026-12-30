@@ -6868,3 +6868,33 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
 - Offline PDF addendum: system 345 pages/171 diagrams, old 344 pages'
   text, links and TOC exact, 4 pixel samples exact, new page rendered
   inspected. DOM/physical/persistent/public file ABI remain open.
+
+## DOS1f4b2b — owner-bound native grant, isolated fixture
+
+- Exact linked IR2/pinned HTML rebuild; prior b2a host and native phase
+  flags remain reproducible. Four paired actual shell launches with
+  84 records, each 1,344 extra protected reads and no new writes,
+  identical text/legacy sector counters, 1,146,459–1,146,528 extra
+  functional guest instructions for the one-time cold validation.
+  Ordinary app-only launch/event/two mode switches/close +14 total
+  guest instructions. Prior BASIC phase long runs +26 each, exact
+  lifecycle/fault results apart from IRQ-dependent step alignment;
+  previous metadata recheck and b2a host proof on the new profile pass.
+- Actual real owner fixture private QUERY/FILE: verified LETTER.TXT
+  directory index50, 36 bytes/18 exact words; owner stamping, ticket,
+  pending busy, wrong handle/EOF, file/owner closure correct. Same-mode
+  event retains, mode switch/close revokes, new owner2 cannot reuse
+  old token. 37 host fault/lifecycle cases, e.g. CRC-valid changed
+  protected records, forced commit return, owner/lease withdrawal,
+  pending file trap, unknown BASIC-entry marker1/6/request retained,
+  private mid-query/mid-file changed record, cache, checksum corruption.
+- Native CPU/store/bank RTL: 23 cases including max256, six positive,
+  4,300,292 checks, 3,971,423 retires, 4,624 read requests (incl query),
+  three actual IRQs and 40 selector requests. Seven native publication
+  writes exact order, READY2 last. Six compiling RTL machine-code
+  mutants and six host semantic mutants rejected. No physical timing.
+  Fixed ledger `Spec/atlas_dos1f4_owner_publish_cycles_v1.json`.
+- Offline system PDF addendum: 346 pages/172 diagrams, old 345 pages'
+  text, links and TOC exact, 4 pixel samples exact, new rendered page
+  visually inspected. No public SYS/file ABI, persistent writes,
+  new SDK or physical/DOM acceptance.

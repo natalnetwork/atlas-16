@@ -1841,3 +1841,14 @@ atomic date+time commit and timers; define unknown-timestamp policy and
 clear setup message. Test absent/invalid source and valid offline manual
 source independently; cold power-off retention only in later physical
 acceptance, no assumption or new MMIO allocation here.
+
+DOS1f4b2b isolated native owner-bound publication and private QUERY/FILE
+fixture verified. Before adding public API, reclaim common ROM space
+(3 words free): identify cold routines, move with checked bank return,
+verify explicit profile and hot cycle ledgers. Next exact private file
+payload binding: actual immutable expected selected record/extent,
+HAL line and decoded read/write checks, not only sum16/padding and
+protected bank219 readback; test stale/changed same-checksum data and
+status-last revocation independently. Then public OS ABI and language
+bindings, readable errors/timestamps, GFX repair and M11 in agreed
+rotation. No physical or production claim.
