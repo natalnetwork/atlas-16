@@ -1835,3 +1835,16 @@ and GFX consumption are denied. Terminal sweep restores high-water
 numbers first; the host observer reactivates only on the exact native
 marker-clear continuation. A new proof must be obtained independently.
 See `Spec/atlas_dos1f4_basic_phase_v1.md`.
+
+### DOS1f4b2a: application payload proof, not capability
+
+Explicit host arm binds the current checked mount receipt to the exact
+canonical app name and mode. Real lookup recheck is followed by a
+separate immutable expected record/payload; the old check is revoked
+only at the actual decoded file command transition. Trusted host
+observer requires ordered native READ requests/strobes/completions,
+exact staged word reads/stores and checksum/status, actual ATX3
+validation/copy and native monotonic owner/initial render publication.
+It can issue only a frozen host data receipt, checked against current
+owner/mode, protected metadata and code; all native markers/ABI remain
+unchanged. See `Spec/atlas_dos1f4_app_proof_v1.md`.

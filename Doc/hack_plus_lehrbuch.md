@@ -15626,3 +15626,44 @@ Programmablauf kostet zusätzlich 15.871 Gastinstruktionen (0,78 %),
 der vollständige Writer-Test etwa 0,47 % mehr. Das sind gemessene
 Simulator- bzw. RTL-Werte, keine Messung am realen FPGA.
 [Zustandsvertrag, Reproduktion und Taktbudget](../Spec/atlas_dos1f4_basic_phase_v1.md).
+
+# Entwicklungsnachtrag: Vom Dateinachweis zum Programmstart
+
+Der Verzeichnisnachweis beschreibt nur, welche Datei an welcher
+Stelle liegen soll. Ein sicherer Programmstart muss zusätzlich
+feststellen, dass der tatsächliche Ladevorgang genau diese Datei
+verwendet hat. Atlas16 erhält im isolierten Simulator-Prüfstand
+einen hierfür getrennten Beleg. Er verknüpft den geprüften
+Datenträger, den angeforderten Dateinamen und Betriebsmodus mit
+den tatsächlich beobachteten Ladeoperationen.
+
+```mermaid
+flowchart TD
+ A["Dateiname, Modus und geprüfter Datenträger"] --> B["Verzeichnis und exakte Sektoren prüfen"]
+ B --> C["Native Wortkopie, Prüfsumme, Status12"]
+ C --> D["ATX3-Instruktionen validieren und kopieren"]
+ D --> E["Neuen Besitzer vergeben; Darstellung fertig"]
+ E --> F["Separater Nachweis, keine native Lesefreigabe"]
+```
+
+Der Dateidienst liest bis zu acht Sektoren in den Ladebereich
+RAM4096 bis RAM6143. Er prüft die tatsächliche Dateilänge, die
+Prüfsumme und die Nullbytes hinter dem Dateiende. Der ATX3-Lader
+validiert jede Instruktion und kopiert anschließend ausschließlich
+die echten Programmdaten. Bei einem maximal großen Programm
+verteilen sich 2.048 Wörter auf die Bereiche RAM14752 bis RAM16383
+und RAM2368 bis RAM2783. Erst der tatsächliche Übergang zum
+laufenden Programm mit neu vergebenem Besitzer und abgeschlossener
+Darstellungsroutine erlaubt den getrennten Prüfbeleg.
+
+Eine korrekte Prüfsumme allein ist kein ausreichender Nachweis:
+Wird in zwei Wörtern je eins hinzugefügt beziehungsweise
+abgezogen, bleibt die Summe gleich. Der Prüfbetrieb vergleicht
+deshalb die tatsächlichen Wortzugriffe mit der unveränderten
+Dateikopie. Auch eine nachträglich wiederhergestellte Speicherzelle
+kann eine falsch ausgeführte Schreiboperation nicht verbergen.
+Die getrennte Host-Erweiterung benötigt keine neuen Gastbefehle;
+alle gepaarten regulären Programmstarts haben identische
+Gastinstruktionszahlen. Sie erteilt jedoch noch keine native
+Dateifreigabe und ist keine physische Hardwareabnahme.
+[Prüfvertrag und Reproduktion](../Spec/atlas_dos1f4_app_proof_v1.md).

@@ -1821,3 +1821,23 @@ legacy metadata recheck and BASIC phase from future reader authority.
 103 spare common words: place cold validation in free ROM pages if
 necessary. Next independent graphics/cycle/error/M11 steps continue;
 combined GFX2c capture remains separate, no hardware release.
+
+DOS1f4b2a host application payload proof verified; no native authority
+and exact instruction store retained. Next DOS1f4b2b: controlled distinct
+marker6 request, cold native gate verifies live owner, exact independent
+metadata generation/lease/records and actual loader proof before
+READY2/owner-bound private QUERY/FILE. Avoid overclaiming host identity
+as physical protection; retain conservative BASIC and owner revocation.
+Common ROM only 103 words free, plan cold page dispatch or move cold
+routines; actual synchronous native tests and detailed cycle budget.
+Rotate GFX repair, ERR2b and M11 as agreed; physical M10/Qsys open.
+
+RTC/AtlasDOS timestamp acceptance: distinguish elapsed timer/calendar
+from accepted wall time. Physical backed time source remains unverified;
+require explicit software clock-validity (accepted RTC/manual offline
+setting/optional network sync) before durable timestamps. Never use a
+real-looking reset date as evidence of set time. Preserve existing
+atomic date+time commit and timers; define unknown-timestamp policy and
+clear setup message. Test absent/invalid source and valid offline manual
+source independently; cold power-off retention only in later physical
+acceptance, no assumption or new MMIO allocation here.

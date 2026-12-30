@@ -1156,3 +1156,11 @@ During phase1 RAM3200..3839 are exclusively BASIC line-index data, not
 DOS proof, handle or owner fields. The terminal sweep restores only
 RAM3340,3546,3611 high-water values and withdraws phase last. No new
 MMIO addresses or ABI.
+
+DOS1f4b2a is host-only, introduces no guest fields. The exact file
+payload uses existing RAM4096..6143 staging (8 sectors maximum), then
+ATX3 image copy RAM14752..16383 (1,632 words) and RAM2368..2783 (up to
+416 further words). Host receipt verifies the actual word operations
+and live owner RAM3610/3611, not a guest-controlled pointer; native
+STATE4 remains inert and marker/lease zero. BASIC phase and owner
+scratch constraints remain unchanged.

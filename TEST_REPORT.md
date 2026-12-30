@@ -6840,3 +6840,31 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
 - Offline PDF addendum: system 344 pages, 170 diagrams; all 343
   previous page texts/links/outline and four rendered samples exact;
   new page 344 rendered and visually inspected. DOM/physical open.
+
+## DOS1f4b2a — exact host application load/owner receipt
+
+- Exact pinned host rebuild; native ROM and physical page geometry
+  byte-identical to DOS1f4b1-PHASE. Six paired actual launch/close cases
+  including maximum 4096-byte ATX3 and timer IRQ at actual state14
+  store: 59,014,145 guest retires and 2,330 IRQ entries/returns per side
+  exact, identical text, storage and protected metadata counters.
+  34 actual file READ requests/strobes/completions, 8,704 padded
+  file-word stores, 8,074 native opcode/operand reads, 4,037 validated
+  instruction decrements, 8,146 exact code-word stores. Host-only trace
+  adds no guest instructions; no physical speed claim.
+- 38 further fault/lifecycle cases: 37 denied proof (including valid
+  native program execution after same-checksum sector/stage/copy
+  mutation, decoded incorrect stores restored, wrong LBA replacement,
+  forced checksum/validator/loader/owner/render PCs, stale scope/owner,
+  reset, retire and exhaustion) plus actual fresh owner2. No native
+  valid marker/READY or owner publication marker6. 21 independent
+  checksum-preserving semantic mutations and nine compiling mutants
+  rejected. 46 independent media vectors, 19 valid metadata; CRC oracle
+  for 16 generations. Actual host NO proof on unrelated TYPE/BASIC.
+- Fixed `Spec/atlas_dos1f4_app_proof_cycles_v1.json`; previous checked
+  lookup and BASIC-phase functional/RTL ledgers preserved. The new
+  host is not HDL; existing 16-case/3,801,307-check RTL verifies the
+  unchanged native path, not a new native proof gate.
+- Offline PDF addendum: system 345 pages/171 diagrams, old 344 pages'
+  text, links and TOC exact, 4 pixel samples exact, new page rendered
+  inspected. DOM/physical/persistent/public file ABI remain open.

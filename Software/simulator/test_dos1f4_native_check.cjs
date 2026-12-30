@@ -21,6 +21,7 @@ function machine(htmlPath,v,checked=false){
    if(hook)hook(c,labels);
    c.step();
    assert.notEqual(c.mem[3254],1,"never native valid lease marker");
+   assert.notEqual(c.mem[3254],6,"never native owner grant marker in this fixture");
    assert.notEqual(c.mem[3521],2,"never ready");
    assert.equal(c.mem[3341],0);assert.equal(c.mem[3342],0);
    if(c.storageDone&&!prev){assert(c.storageValid&&!c.storageBad);let pos=c.requestLBA*512;assert(pos+512<=disk.length);for(let j=0;j<256;j++){assert.equal(c.storageLine[j],disk[pos+j*2]|disk[pos+j*2+1]<<8);checks++;}sectors++;}

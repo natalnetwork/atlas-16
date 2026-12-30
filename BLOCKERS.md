@@ -1418,3 +1418,14 @@ or safe file writing yet; DOS1f4b2 app-file/owner proof is next, then
 private QUERY/FILE and eventual public API. Common capacity 103 words.
 Actual DOM and physical DE10-Nano acceptance remain open; the verified
 embedded JS core is not a browser UI test.
+
+DOS1f4b2a proves one actual app payload/owner sequence in the trusted
+functional host, not a native grant. No marker6/READY2, file write or
+public native API. Next independent native cold publish preflight;
+103 spare common words. Physical/DOM acceptance still separate.
+
+Wall-clock validity is a separate open RTC/DOS acceptance requirement:
+prior board captures show unsuccessful RTC probes, not a confirmed
+working backed clock or proof of absent/damaged hardware. A valid-looking
+reset calendar date is not a trusted wall time. Do not silently timestamp
+persistent files before a verified software validity policy and tests.

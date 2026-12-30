@@ -1542,3 +1542,10 @@ regressions and machine-readable deterministic clock budget.
   revoke host generation without modifying BASIC's reused index.
 - Add actual host lifecycle, native synchronous RTL and exact paired
   regressions; no SDK, native file authority or physical release.
+
+### DOS1f4b2a (2026-12-30)
+- Add separate one-use host app-payload receipt tied to exact native
+  READ, validation, copy, owner and presentation sequence. No ROM,
+  native permission or production SDK change.
+- Verify exact paired cycles, maximum wrap-copy, actual IRQ, owner
+  lifecycle and semantic fault/mutant denials; update system book.

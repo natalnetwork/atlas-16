@@ -3552,3 +3552,15 @@ language +0.47% functional guest cycles; identical screen, return, cache,
 font and disk, next real GUI owner succeeds. Common 24,473/24,576 words.
 System book 344 pages, 170 diagrams; no physical, production SDK, DOM,
 reader/publication, write or GFX repair release.
+
+**DOS1f4b2a (30 Dec):** explicit trusted-host one-use app proof
+requires name/mode and actual verified lookup, file request/strobe,
+sector contents, decoded staging and checksum/status12 stores, native
+ATX3 opcode/operand reads and copy, owner issue and actual render
+state14 (including timer IRQ return). No native lease or ROM change.
+Six paired actual launches, 59,014,145 guest retires per side exactly;
+34 sectors and 8,146 code-word stores; maximum 4,096-byte ATX3 wraps
+copy across the two native spans. 37 denied fault scenarios plus fresh
+owner2, 21 independent semantic mutations and nine compiling mutants
+rejected. System book 345 pages/171 diagrams. Native gate/public file
+API and physical/DOM release remain open.

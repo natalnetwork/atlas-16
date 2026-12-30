@@ -1435,3 +1435,15 @@ INPUT suspension. Accept the measured bounded cycle cost of this
 safety boundary; the 0.78% long-program and 0.47% full workloads are
 paired functional evidence. Keep checked publication and GFX repair
 separate until tested with intact ownership.
+
+### DOS1f4b2a: proof of actual program load before native publication
+
+A checked directory record or checksum cannot authorize app payload
+by itself. First prove the exact file and requested mode through actual
+native request/line/read/store, full validation and copy, actual owner
+issue and first render state14, with independent bytes and media
+generation. Keep this explicit host-only candidate separate, no native
+permission or new ROM; verify exact guest cycles and reject simulated
+same-checksum/forced-return/falsely restored-memory faults. Next native
+cold grant must be a distinct checked protocol with owner and phase
+isolation, not a relabeling of this receipt.
