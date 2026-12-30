@@ -15548,3 +15548,40 @@ Gastinstruktionen; bei einem vollständigen Writer-Test beträgt der
 Mehrbedarf knapp ein halbes Prozent. Die physische Abnahme und die
 Verknüpfung mit der späteren DOS-Lesefreigabe stehen noch aus.
 [Speichervertrag, Test und Zyklusbudget](../Spec/atlas_basic_dos_phase_v1.md).
+
+# Entwicklungsnachtrag: Direkte Rücksprungvermittlung für Atlas C
+
+Die Prozessorhardware und die ATX2-ABI bleiben unverändert. Der
+C-Crosscompiler kann schon eine nichtrekursive Funktion einmal
+übersetzen und ihren statischen Rahmen von mehreren Aufrufstellen
+wiederverwenden. Vor dem Rücksprung prüfte er bisher die gespeicherte
+Kennzahl mit EQ, einem bedingten JZ und einem weiteren JMP. Der neue
+optionale Verteiler verwendet SUB und JZ: Zwei 16-Bit-Wörter haben
+genau dann die Differenz Null, wenn sie bitweise gleich sind.
+
+```mermaid
+flowchart TD
+ A["Ergebnis auf Stack, feste ID aus Rahmen"] --> B["SUB mit erlaubter ID"]
+ B --> C{"Null?"}
+ C -->|Ja| D["Statisch bekanntes Sprungziel"]
+ C -->|Nein| E["Nächste ID oder Stackfehler"]
+```
+
+Jede Prüfung verbraucht nur ihre Differenz, nicht das Rückgabeergebnis.
+Die Sprungadresse ist weiterhin ein festes Ziel im erzeugten Programm.
+Fehlerhafte IDs werden vor der Veröffentlichung eines Ergebnisses
+abgelehnt. Weder ein neuer Hardwarebefehl noch zusätzlicher ROM-
+Speicher ist nötig. Aufrufgraph und Parameterrahmen bleiben
+unverändert, die bisherige gemeinsame Übersetzung und die
+Inline-Variante sind weiterhin bitidentisch reproduzierbar.
+
+Bei den drei früheren C09-Vergleichen sinkt die Zahl statischer
+ATX-Instruktionen jeweils um vier und die Zahl der CPU-Takte um
+1.086. Weitere Fälle ergeben zusammen eine gemessene Einsparung
+von 4,67 bis 7,73 Prozent gegenüber dem älteren gemeinsamen
+Verteiler. Kleine Funktionen bleiben meist schneller inline
+übersetzt; die neue Option dient dem platzsparenden gemeinsamen
+Rahmen. Alle Messungen sind isolierte RTL-Ausführungen ohne
+Buswartezeiten, keine physische Zeitmessung. Das eigenständige
+C-Lehrbuch erklärt diese Idee in Lektion 11.
+[Compilervertrag und Zyklusbudget](../Spec/atlas_c_010.md).

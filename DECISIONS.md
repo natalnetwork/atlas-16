@@ -1414,3 +1414,11 @@ retain marker during INPUT. Only validated terminal context may sweep
 the shared region; no clearing unknown state on failure. Separate
 baseline and combined capture profiles preserve prior default images and
 defer distinct host-recheck adaptation.
+
+### M11h: measure a direct checked return, retain both existing profiles
+
+Use SUB + JZ to branch on exact unsigned-word equality. Never treat
+return identity as an indirect address. Preserve old C09 shared output
+and standard inline output; choose optimized shared mode explicitly.
+Actual six paired RTL workloads save 4.67–7.73% vs shared, but remain
+slower than inline, so keep the speed-oriented default.

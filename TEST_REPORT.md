@@ -6789,3 +6789,29 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
   speed or test claim. Ledger Spec/atlas_basic_dos_phase_cycles_v1.json.
 - System book 342 pages/168 diagrams; all 341 prior page texts unchanged,
   new page checked visually and no Mermaid errors.
+
+### M11h — Atlas C 0.10 optional direct checked shared return
+
+- RED fast selector absent; GREEN 67 valid sources, 6 runtime fault
+  sources, 15 corrupted return IDs across three callsites, 9 invalid
+  sources and four targeted mutants rejected. CLI three modes,
+  mutual exclusion and non-overwrite checked. 71 C09 shared source
+  outputs exact fixed aggregate pin; 553 earlier default programs
+  remain byte-identical. 80 broader unit methods passed, including all seven FastShared methods.
+- Actual CPU RTL 117 cases / 2,526,228 retirements, 18 paired
+  measurements (6 sources x 3 modes). Fixed ledger reproduced byte
+  identical; original C09 RTL 86 cases / 1,805,653 retirements and
+  exact previous ledger unchanged. Direct dispatch saves 4.67–7.73%
+  vs C09 in six cases (one static ATX instruction per site); inline
+  remains faster. No physical clocks or ROM changes.
+- C10 kit: 39 members, all 102 C09 disk entries and 18 C source/ATX
+  examples identical; two new CFAST files. Exact embedded SDK32 ROM,
+  extracted CLI, original immutable disk, 10 native program
+  transcripts, OPEN CFAST.C and OWN/transaction fault/recovery in
+  browserless native Runtime core. DOM test blocked by unavailable
+  local Chromium IPC; not a new browser/UI or physical acceptance.
+- Offline source PDF: system 343 pages/169 diagrams, all 342 old
+  page texts, bookmarks and links unchanged and four sample pages
+  pixel-identical; C 24 pages, 12 diagrams, 11 lessons, full page
+  overview/new lesson reviewed. Reproducible alternate renderer
+  documented while normal Chromium pipeline temporarily unavailable.

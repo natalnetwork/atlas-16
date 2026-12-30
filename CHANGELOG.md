@@ -1529,3 +1529,9 @@ regressions and machine-readable deterministic clock budget.
   exclusivity, terminal 640-word sweep, counter integrity, long BASIC/
   INPUT/next real GUI regression; exact previous profiles unchanged.
   System textbook 342 pages, 168 diagrams.
+
+- M11h: Atlas C 0.10 optional `--fast-shared-calls`, CFAST.C and C10
+  isolated compiler kit; fixed native return-cycle budget, invalid ID
+  regression and previous byte identity. System textbook 343 pages,
+  C volume 24 pages/11 lessons; offline fallback renderer while
+  Chromium IPC unavailable.

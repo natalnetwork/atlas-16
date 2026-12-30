@@ -1805,3 +1805,9 @@ revoked host lifecycle before DOS1f4b2; regenerate exact observation PCs
 and prove no stale authority. M11h/ERR2b continue independently. GFX2c
 repair remains blocked by exact immutable scene and inactive ownership
 proof, plus common ROM capacity (3 words free in combined profile).
+
+M11h complete for independent C10 fast shared return lowering; compiler
+default and C09 bytes preserved. Next focus returns to DOS1f4b1 native
+BASIC phase propagation and the common service API; C remains a
+bounded PC crosscompiler with no complete GUI/file ABI. Repeat C10
+actual DOM test and canonical book build when Chromium IPC is available.

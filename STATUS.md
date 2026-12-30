@@ -3526,3 +3526,16 @@ actual browser and synchronous CPU/RTL tests passed. No SDK or physical
 claim. DOS1f4b1 host-derived profile must receive the explicit lifetime
 adaptation separately; capture remains capture-only. Combined common ROM
 24,573/24,576 words, so move cold code before adding repair.
+
+**M11h / Atlas C 0.10 (30 Dec):** optional fast shared function return
+dispatcher lowers each fixed token test to LOAD/PUSH/SUB/JZ. Same
+nonrecursive frames and static branch targets; legacy inline and C09
+shared outputs remain byte-identical. Six paired actual CPU-RTL
+workloads save 4.67–7.73% guest clocks vs C09 shared, one static ATX
+instruction per callsite; inline still fastest in these samples.
+117 RTL cases / 2,526,228 retirements; C09 exact 86-case ledger retained.
+Separate C10 kit: 10 example programs; existing 102 C09 disk entries
+unchanged. Exact native embedded runtime core/CLI/editor tested.
+New DOM test and canonical Chromium book renderer blocked by unavailable
+local IPC; offline book fallback verified (system 343, C 24 pages).
+No physical or new system SDK claim.

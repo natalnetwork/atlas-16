@@ -1142,3 +1142,8 @@ RAM3340/3546/3611; 9930..9932 complements; 9933 bounded sweep pointer.
 Acquire before index overlap, persist through INPUT, release only terminal:
 clear RAM3839..3200, restore counters, clear copies and pointer, marker0
 last. No change to full BASIC index RAM2304..4095 or public ABI.
+
+M11h changes no addresses, locals or scratch reservations: shared
+call-frame token and parameters keep their exact previous layout,
+and the direct return branch uses only the existing operand stack.
+No ROM/FPGA resource change.

@@ -9,8 +9,8 @@ from test_atlas_program import image
 ROOT=Path(__file__).resolve().parents[1]
 def main():
     import argparse
-    parser=argparse.ArgumentParser();parser.add_argument("--api",action="store_true");parser.add_argument("--control-flow-only",action="store_true");parser.add_argument("--c-m11-only",action="store_true");parser.add_argument("--c-m11b-only",action="store_true");parser.add_argument("--c-m11c-only",action="store_true");parser.add_argument("--c-m11d-only",action="store_true");parser.add_argument("--c-m11e-only",action="store_true");parser.add_argument("--c-m11f-only",action="store_true");parser.add_argument("--c-m11g-only",action="store_true");parser.add_argument("--cycle-report",type=Path);args=parser.parse_args();args.api=args.api or args.control_flow_only or args.c_m11_only or args.c_m11b_only or args.c_m11c_only or args.c_m11d_only or args.c_m11e_only or args.c_m11f_only or args.c_m11g_only
-    if args.cycle_report and not (args.c_m11f_only or args.c_m11g_only):parser.error("--cycle-report requires --c-m11f-only or --c-m11g-only")
+    parser=argparse.ArgumentParser();parser.add_argument("--api",action="store_true");parser.add_argument("--control-flow-only",action="store_true");parser.add_argument("--c-m11-only",action="store_true");parser.add_argument("--c-m11b-only",action="store_true");parser.add_argument("--c-m11c-only",action="store_true");parser.add_argument("--c-m11d-only",action="store_true");parser.add_argument("--c-m11e-only",action="store_true");parser.add_argument("--c-m11f-only",action="store_true");parser.add_argument("--c-m11g-only",action="store_true");parser.add_argument("--c-m11h-only",action="store_true");parser.add_argument("--cycle-report",type=Path);args=parser.parse_args();args.api=args.api or args.control_flow_only or args.c_m11_only or args.c_m11b_only or args.c_m11c_only or args.c_m11d_only or args.c_m11e_only or args.c_m11f_only or args.c_m11g_only or args.c_m11h_only
+    if args.cycle_report and not (args.c_m11f_only or args.c_m11g_only or args.c_m11h_only):parser.error("--cycle-report requires --c-m11f-only, --c-m11g-only or --c-m11h-only")
     profiles=[]
     iverilog=ROOT.parent/"toolchain/iverilog/usr"
     if iverilog.exists():
@@ -28,7 +28,19 @@ def main():
         (p/"rtl-rom.hex").write_text("".join(f"{word:04x}\n" for word in words+[0]*(32768-len(words))))
         valid=image([(1,7),(0,0)])
         raw_cases=program_cases()
-        if args.c_m11g_only:
+        if args.c_m11h_only:
+            from test_atlas_c_m11h import success_cases,fault_cases,cw,pairs,corruptions,build,FORMS
+            raw_cases=[build(source) for source,_,_ in success_cases()]
+            raw_cases += [build(source) for source in fault_cases()]
+            raw_cases += [raw for _,_,raw in corruptions()]+[build(cw('return 42;'))]
+            for label,source,value,output in pairs():
+                for form in FORMS:
+                    raw=build(source,form);result=run(raw,api=True)
+                    assert (result.value,result.output)==(value,output)
+                    profiles.append(dict(case=len(raw_cases),form=form,label=label,value=value,
+                        output=output.decode(),atx_instructions=(len(raw)-16)//4,atx_sha256=hashlib.sha256(raw).hexdigest()))
+                    raw_cases.append(raw)
+        elif args.c_m11g_only:
             from test_atlas_c_m11g import success_cases,fault_cases,cw,paired_cases,corrupted_return_case
             from atlas_c import compile_source
             raw_cases=[compile_source(source,shared_calls=True) for source,_,_ in success_cases()]
@@ -109,9 +121,9 @@ def main():
                 out.write(" ".join(f"{byte:04x}" for byte in output)+"\n")
         subprocess.run(cc+["-g2005-sv","-s","tb_atx_guest","-o",str(p/"tb"),str(ROOT/"Hardware/hack_cpu.sv"),str(ROOT/"Hardware/tb_atx_guest.sv")],check=True)
         cmd=vm+[str(p/"tb"),f"+rom={p/'rtl-rom.hex'}",f"+fixture={p/'atx.vec'}",f"+return_pc={labels['KEY_POLL']}"]
-        profile_enabled=bool(args.cycle_report or args.c_m11g_only)
+        profile_enabled=bool(args.cycle_report or args.c_m11g_only or args.c_m11h_only)
         if profile_enabled:cmd.append("+profile")
-        r=subprocess.run(cmd,check=True,timeout=300 if args.c_m11c_only or args.c_m11d_only or args.c_m11e_only or args.c_m11f_only or args.c_m11g_only else 120,capture_output=profile_enabled,text=True)
+        r=subprocess.run(cmd,check=True,timeout=300 if args.c_m11c_only or args.c_m11d_only or args.c_m11e_only or args.c_m11f_only or args.c_m11g_only or args.c_m11h_only else 120,capture_output=profile_enabled,text=True)
         if profile_enabled:
             print(r.stdout,end="");print(r.stderr,end="")
             parsed={int(i):(int(c),int(st),int(v),int(steps)) for i,c,st,v,steps in re.findall(r"PROFILE case=(\d+) clocks=(\d+) status=(\d+) value=(\d+) steps=(\d+)",r.stdout)}
@@ -121,6 +133,14 @@ def main():
                 assert status==1 and value==entry["value"]
                 entry.update(fixture_cpu_clocks=clocks,retired_instructions=clocks,atx_steps=steps)
             ledger=dict(domain="actual hack_cpu RTL with asynchronous RAM/ROM, no bus holds; entry trampoline to KEY_POLL; not synchronous whole-system or physical timing",rows=profiles)
+            if args.c_m11h_only:
+                fixed=ROOT/'Spec/atlas_c_010_cycle_pairs.json'
+                assert ledger==json.loads(fixed.read_text()),'C10 fixed paired cycle ledger drift'
+                for i in range(0,len(profiles),3):
+                    inline,shared,fast=profiles[i:i+3]
+                    assert shared['label']==fast['label']==inline['label']
+                    assert fast['atx_instructions']<shared['atx_instructions'] and fast['atx_steps']<shared['atx_steps']
+                    assert fast['fixture_cpu_clocks']<shared['fixture_cpu_clocks'],(shared,fast)
             if args.c_m11g_only:
                 assert ledger==json.loads((ROOT/'Spec/atlas_c_09_cycle_pairs.json').read_text()),'C09 fixed paired cycle ledger drift'
             if args.cycle_report:args.cycle_report.write_text(json.dumps(ledger,indent=2)+"\n")

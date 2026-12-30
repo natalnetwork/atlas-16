@@ -14,7 +14,9 @@ PREFIX="Atlas-C-0.3/"
 EXPECTED={"CHELLO":(0,b"Hello Atlas16!\n"),"CSUM":(42,b"Summe ohne 3:\n12\n"),
           "CBITS":(1,b"Bit 2 gesetzt, Bit 1 frei.\n1\n")}
 def sha(raw):return hashlib.sha256(raw).hexdigest()
-def kit_profile(m11b=False,m11c=False,m11d=False,m11e=False,m11f=False,m11g=False):
+def kit_profile(m11b=False,m11c=False,m11d=False,m11e=False,m11f=False,m11g=False,m11h=False):
+    if m11h:
+        return "Atlas-C-0.10/","C10.IMG",kit_profile(m11g=True)[2]|{"CFAST":(42,b"Direkte Rueckkehr: 42\n")}
     if m11g:
         return "Atlas-C-0.9/","C09.IMG",kit_profile(m11f=True)[2]|{"CSHARE":(42,b"Geteilte Funktion: 42\n")}
     if m11f:
@@ -43,12 +45,13 @@ def embed_runtime(original,prior,disk,disk_name):
 def embed_c05_runtime(original,prior,disk):
     return embed_runtime(original,prior,disk,"C05.IMG")
 
-def package(sdk,output,*,m11b=False,m11c=False,default_c05=False,m11d=False,m11e=False,m11f=False,m11g=False):
-    if not m11g or default_c05:raise ValueError('Historical kits need their historical checkout; use --m11g for the current compiler')
+def package(sdk,output,*,m11b=False,m11c=False,default_c05=False,m11d=False,m11e=False,m11f=False,m11g=False,m11h=False):
+    if m11h:m11g=True
+    if not m11g or default_c05:raise ValueError('Historical kits need their historical checkout; use --m11g or --m11h for the current compiler')
     m11f=True
     m11e=True
     m11c=m11d=True
-    package_prefix,disk_name,expected=kit_profile(m11b,m11c,m11d,m11e,m11f,m11g)
+    package_prefix,disk_name,expected=kit_profile(m11b,m11c,m11d,m11e,m11f,m11g,m11h)
     assert sha(sdk.read_bytes())==SDK_SHA
     with zipfile.ZipFile(sdk) as z:
         prefix="Atlas-Native-App-SDK-0.32/"
@@ -62,7 +65,7 @@ def package(sdk,output,*,m11b=False,m11c=False,default_c05=False,m11d=False,m11e
     updates={}
     for name,(value,out) in expected.items():
         source=(ROOT/'Software/sdk'/(name+".c")).read_bytes()
-        raw=compile_source(source.decode(),shared_calls=m11g and name=="CSHARE");r=run(raw,api=True)
+        raw=compile_source(source.decode(),shared_calls=m11g and name=="CSHARE",fast_shared_calls=m11h and name=="CFAST");r=run(raw,api=True)
         assert (r.value,r.output)==(value,out)
         updates[name+".C"]=source;updates[name+".ATX"]=raw
     disk=update_copy(prior,updates)
@@ -131,6 +134,9 @@ kein direkter Hardwarezugriff. Atlas BASIC und Systembuch separat.
     if m11g:
         files["Handbuch/atlas_c_09.md"]=(ROOT/"Spec/atlas_c_09.md").read_bytes()
         files["START-HIER.txt"]=files["START-HIER.txt"].decode().replace("ATLAS C 0.8 — M11f","ATLAS C 0.9 — M11g").replace("C08.IMG","C09.IMG").replace("   Alle Quelldateien","   RUN CSHARE.ATX  -> Geteilte Funktion: 42. Ergebnis 42.\n   OPEN CSHARE.C   -> Quelltext in AtlasEdit.\n   Alle Quelldateien").replace("atlas_c_08.md","atlas_c_08.md und atlas_c_09.md").replace("neun Einstiegslektionen","zehn Einstiegslektionen").replace("Windows CMD:","Optional: python sdk/atlas_c.py examples/CSHARE.c SHARED.ATX --shared-calls\nDer Standard bleibt das schnellere Inline-Verfahren. Geteilte Funktionen sparen Platz,\nkosten aber zusätzliche Takte. Das Beispiel CSHARE braucht die Option.\nWindows CMD:").encode()
+    if m11h:
+        files["Handbuch/atlas_c_010.md"]=(ROOT/"Spec/atlas_c_010.md").read_bytes()
+        files["START-HIER.txt"]=files["START-HIER.txt"].decode().replace("ATLAS C 0.9 — M11g","ATLAS C 0.10 — M11h").replace("C09.IMG","C10.IMG").replace("   Alle Quelldateien","   RUN CFAST.ATX   -> Direkte Rueckkehr: 42. Ergebnis 42.\n   OPEN CFAST.C    -> Quelltext in AtlasEdit.\n   Alle Quelldateien").replace("atlas_c_09.md","atlas_c_09.md und atlas_c_010.md").replace("zehn Einstiegslektionen","elf Einstiegslektionen").replace("Windows CMD:","Neu: python sdk/atlas_c.py examples/CFAST.c FAST.ATX --fast-shared-calls\nDer neue direkte Verteiler spart Takte gegenueber --shared-calls; Inline bleibt Standard.\nWindows CMD:").encode()
     files["SHA256SUMS.txt"]="".join(f"{sha(v)}  {k}\n" for k,v in sorted(files.items())).encode()
     with zipfile.ZipFile(output,"x",compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
         for name,val in sorted(files.items()):
@@ -138,6 +144,6 @@ kein direkter Hardwarezugriff. Atlas BASIC und Systembuch separat.
     with zipfile.ZipFile(output) as z:
         assert not z.testzip()
         assert all(z.read(package_prefix+n)==b for n,b in files.items())
-    print("PASS C09 kit" if m11g else "PASS C08 kit" if m11f else "PASS C07 kit" if m11e else "PASS C06 kit" if m11d else "PASS C05 kit" if m11c else "PASS C04 kit" if m11b else "PASS C03 kit",len(files),"members; C09 default image only changed;" if m11g else "members; C08 default image only changed;" if m11f else "members; C07 default image only changed;" if m11e else "members; C06 default image only changed;" if m11d else "members; C05 default image only changed;" if default_c05 else "members; original SDK32 runtime byte-identical;",len(old),"original disk entries byte-identical,",len(updates),"C entries added; SHA256",sha(output.read_bytes()))
+    print("PASS C10 kit" if m11h else "PASS C09 kit" if m11g else "PASS C08 kit" if m11f else "PASS C07 kit" if m11e else "PASS C06 kit" if m11d else "PASS C05 kit" if m11c else "PASS C04 kit" if m11b else "PASS C03 kit",len(files),"members; C10 default image only changed;" if m11h else "members; C09 default image only changed;" if m11g else "members; C08 default image only changed;" if m11f else "members; C07 default image only changed;" if m11e else "members; C06 default image only changed;" if m11d else "members; C05 default image only changed;" if default_c05 else "members; original SDK32 runtime byte-identical;",len(old),"original disk entries byte-identical,",len(updates),"C entries added; SHA256",sha(output.read_bytes()))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--m11b",action="store_true");p.add_argument("--m11c",action="store_true");p.add_argument("--default-c05",action="store_true");p.add_argument("--m11d",action="store_true");p.add_argument("--m11e",action="store_true");p.add_argument("--m11f",action="store_true");p.add_argument("--m11g",action="store_true");a=p.parse_args();package(a.sdk,a.output,m11b=a.m11b,m11c=a.m11c,default_c05=a.default_c05,m11d=a.m11d,m11e=a.m11e,m11f=a.m11f,m11g=a.m11g)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("sdk",type=Path);p.add_argument("output",type=Path);p.add_argument("--m11b",action="store_true");p.add_argument("--m11c",action="store_true");p.add_argument("--default-c05",action="store_true");p.add_argument("--m11d",action="store_true");p.add_argument("--m11e",action="store_true");p.add_argument("--m11f",action="store_true");p.add_argument("--m11g",action="store_true");p.add_argument("--m11h",action="store_true");a=p.parse_args();package(a.sdk,a.output,m11b=a.m11b,m11c=a.m11c,default_c05=a.default_c05,m11d=a.m11d,m11e=a.m11e,m11f=a.m11f,m11g=a.m11g,m11h=a.m11h)

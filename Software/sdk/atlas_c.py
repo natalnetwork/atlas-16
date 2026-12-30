@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Atlas C 0.9: bounded C syntax cross-compiler, not full ANSI C.
+"""Atlas C 0.10: bounded C syntax cross-compiler, not full ANSI C.
 
 Parse source as data with pycparser; no file preprocessor or host
 execution. Emit the common AtlasOS ATX2 instruction stream.
@@ -16,7 +16,7 @@ _INT=re.compile(r'(0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*)([uU]?)$')
 _TYPES={('int',),('signed',),('signed','int'),('unsigned',),('unsigned','int'),('uint16_t',),('int16_t',)}
 _ESCAPES={'n':10,'r':13,'t':9,'0':0,'\\':92,"'":39,'"':34,'?':63}
 
-def compile_source(source,*,graphics=False,shared_calls=False):
+def compile_source(source,*,graphics=False,shared_calls=False,fast_shared_calls=False):
     if not isinstance(source,str) or len(source.encode('utf-8'))>16384:
         raise DialectError('source too large or not text')
     try:
@@ -92,6 +92,8 @@ def compile_source(source,*,graphics=False,shared_calls=False):
     # and a finite return-site ID; all machine branch targets remain static.
     shared_frames={}
     if type(shared_calls) is not bool:raise DialectError('shared_calls must be boolean')
+    if type(fast_shared_calls) is not bool:raise DialectError('fast_shared_calls must be boolean')
+    shared_calls=shared_calls or fast_shared_calls
     if shared_calls and functions:
         edges={}
         for name,definition in definitions.items():
@@ -513,8 +515,15 @@ def compile_source(source,*,graphics=False,shared_calls=False):
             for _,entry,_ in frame['calls']:p.patch(entry,frame['entry'])
             p.patch(frame['returned'])
             for site,_,continuation in frame['calls']:
-                p.load(frame['ret']);p.push(site);p.compare('==')
-                other=p.jump_if_zero();p.jump(continuation);p.patch(other)
+                if fast_shared_calls:
+                    # 16-bit subtraction is zero iff the complete token
+                    # matches. JZ consumes only that difference; the return
+                    # value below it remains untouched. Target is constant.
+                    p.load(frame['ret']);p.push(site);p.sub()
+                    p.jump_if_zero(continuation)
+                else:
+                    p.load(frame['ret']);p.push(site);p.compare('==')
+                    other=p.jump_if_zero();p.jump(continuation);p.patch(other)
             # Invalid return identity fails the existing transactional stack
             # contract instead of executing an arbitrary target.
             trap=p.position();p.drop();p.jump(trap)
@@ -526,12 +535,14 @@ def compile_source(source,*,graphics=False,shared_calls=False):
 def main():
     cli=argparse.ArgumentParser(description=__doc__);cli.add_argument('source',type=Path);cli.add_argument('output',type=Path)
     cli.add_argument('--graphics-reference',action='store_true',help='emit experimental SYS5..9')
-    cli.add_argument('--shared-calls',action='store_true',help='use bounded shared helper bodies')
+    calls=cli.add_mutually_exclusive_group()
+    calls.add_argument('--shared-calls',action='store_true',help='use bounded shared helper bodies (C09 legacy dispatcher)')
+    calls.add_argument('--fast-shared-calls',action='store_true',help='use shared bodies and direct checked return branches')
     args=cli.parse_args()
     try:
         with args.source.open('rb') as f:raw=f.read(16385)
         if len(raw)>16384:raise DialectError('source too large')
-        code=compile_source(raw.decode('utf-8'),graphics=args.graphics_reference,shared_calls=args.shared_calls)
+        code=compile_source(raw.decode('utf-8'),graphics=args.graphics_reference,shared_calls=args.shared_calls,fast_shared_calls=args.fast_shared_calls)
         with args.output.open('xb') as f:f.write(code)
         print(f'Atlas C: {(len(code)-16)//4} instructions -> {args.output.name}')
     except (ValueError,OSError) as e:

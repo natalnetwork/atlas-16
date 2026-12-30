@@ -1402,3 +1402,12 @@ guard faults leave unknown state intact. This does not resolve the
 host-derived DOS1f4b1 lifecycle yet. No production integration, new SDK,
 physical fit, file publication, or GFX repair; common ROM capacity is
 three words free in combined profile.
+
+M11h (C10) compiler, paired CPU-RTL and exact functional runtime core
+passed; DOM/focus/rendering test and canonical Chromium PDF rebuild
+could not run on the reprovisioned cloud environment because Chromium
+cannot create its local IPC socket (including approved unsandboxed
+attempt). The documented, inspected offline PDF path preserved the
+342 previous system-book pages and built the full C volume. Re-run
+canonical Chromium tests/build when a capable environment is available;
+no need to pause independent ROM/DOS work. Physical M10 remains open.

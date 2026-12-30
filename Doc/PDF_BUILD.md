@@ -86,6 +86,36 @@ python3 Doc/build_book_pdf.py \
 python3 Doc/labs/check_book_structure.py --volume c --source Doc/AtlasC-Handbuch.md
 ```
 
-Die eigenständige C-Entwicklungsedition beginnt mit neun
-getesteten Einsteigerlektionen und der ATX2-Systemdienstreferenz.
+Die eigenständige C-Entwicklungsedition umfasst elf
+getestete Einsteigerlektionen und der ATX2-Systemdienstreferenz.
 Die beiden bisherigen Bandprofile bleiben unverändert.
+
+## Offline-Ersatz bei nicht verfügbarem Chromium
+
+Der reguläre Aufbau bleibt der Browser-Renderer oben. Wenn dessen
+lokale IPC-Sockets nicht erlaubt sind, kann die kleine, ausschließlich
+aus Flowcharts bestehende C-Quelle mit Pandoc, Graphviz und WeasyPrint
+66.0 offline neu gesetzt werden. Das Hilfsskript nutzt die gleichen
+Schriftfamilien, Farben und Seitenränder, aber nicht denselben
+Seitenumbruch. Für das Systembuch hängt es stattdessen nur den letzten
+neuen Entwicklungsnachtrag an die vorherige, passende PDF an; die
+vorhandenen Seiten, Lesezeichen und Links bleiben erhalten. Es
+unterstützt absichtlich nicht das vollständige Mermaid-Repertoire.
+Nicht unterstützte Diagramme führen zum Abbruch, keine leeren
+Platzhalter. Kein Browser, keine öffentlichen Netzwerkzugriffe.
+
+```sh
+python3 Doc/build_book_offline_addendum.py \
+    --volume c --source Doc/AtlasC-Handbuch.md --output /tmp/AtlasC.pdf
+python3 Doc/build_book_offline_addendum.py \
+    --volume system --source Doc/hack_plus_lehrbuch.md \
+    --base-pdf /tmp/Atlas16-Vorgaenger.pdf --output /tmp/Atlas16.pdf
+```
+
+Der zweite Aufruf verlangt den passenden vorherigen Buchstand, nicht
+die bereits erweiterte PDF. Kontrolliere Seitennummern, Lesezeichen,
+Links, Diagramme und die alten Seitentexte. M11h wurde mit diesem
+Ersatzweg erzeugt: Systembuch 343 Seiten/169 Diagramme (342 alte
+Seiten unverändert), C-Band 24 Seiten/12 Diagramme (elf Lektionen).
+Ein kanonischer Chromium-Neusatz bleibt zur nächsten Browser-fähigen
+Umgebung ausstehend; der PDF-Inhalt ist unmittelbar lesbar.

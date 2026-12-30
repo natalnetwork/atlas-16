@@ -1813,3 +1813,11 @@ sweeps only the known shared region and restores monotonic high-water
 counters before marking free. Cold service gates and active HAL paths
 deny phase-local bits as authority. Isolated DOS1f0 and GFX2c profiles
 only; DOS1f4b1 host derivation awaits integration.
+
+Atlas C 0.10 adds optional direct checked shared return branches.
+16-bit SUB identifies an exact token match without the separate EQ
+and unconditional JMP; existing JZ consumes only the difference and
+branches to a statically compiled continuation. Unknown token falls
+through to the existing bounded transactional stack-error path.
+Same ATX2 interpreter, opcodes, ABI, ROM, local frames and call graph;
+inline and legacy C09 shared paths remain byte-identical.
