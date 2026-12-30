@@ -96,3 +96,16 @@ and a maximum trace-unit budget. Native CPU/board cycles and the
 synchronous logical Hack+ CPU clocks are separate. No extra MMIO
 operation, no claimed Ethernet end-to-end speedup. Any changed
 toolchain or measurement must be explicitly rebaselined.
+
+ERR1 [native BASIC diagnostic formatter](atlas_error_catalog_contract_v1.md)
+has separate [functional](atlas_error_basic_cycles_v1.json) and
+[actual synchronous RTL](atlas_error_basic_rtl_v1.json) ledgers.
+Six fresh-boot normal commands, including two successful BASIC
+programs, remain exactly 8,255,176 functional retirements in aggregate.
+Nine actual error/cancel events retain identical pre-format work/result;
+formatter 7,380→4,819 retires, full command totals 12,503,451→12,514,757
+(+0.0904% including longer output). Isolated BASIC status8 line256:
+2,144→1,494 logical clocks, 1,072→747 retires; timer adds exactly
+28 clocks/14 retirements in both. Code cost +635 page1 words,
+zero common increase. Known candidate, not an actual SDK or physical
+timing release. Normal-path ledger must not drift in later integration.

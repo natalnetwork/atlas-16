@@ -1303,3 +1303,11 @@ not hash alone, and current visible receipt cannot certify the
 inactive buffer. Restore glyph bits rather than painting white.
 A known target may use present-only; failure falls back or
 quarantines. No new public service or physical capability.
+
+ERR1: do not overload a raw result number globally; bind domain,
+producer and phase, and use stable short code with honest cause,
+recovery and data validity. Unknown/ambiguous cannot imply success.
+Keep formatter paths cold, short native error and optional detailed
+catalogue; no arbitrary guest text or credentials in developer trace.
+635 page1 words accepted for the opt-in BASIC pilot; no added
+successful event work and recorded full-error output cost.

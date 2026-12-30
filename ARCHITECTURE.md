@@ -1694,3 +1694,11 @@ the retired one. A back holding the exact target caret needs only
 PRESENT; a different static scene needs full draw. Never derive back
 ownership from the active front receipt. The masked-word primitive
 has only a test ABI, no new RTL or linked kernel authority.
+
+ERR1 introduces versioned diagnostic domain + raw result + lifecycle
+context; stable code, reason/certainty, recovery and data integrity.
+The shell's raw 188 status repeats across commands. Exact ROM-site
+map is an offline fixture, not a trusted status producer. Native
+BASIC error formatting is an opt-in cold-path candidate with same
+status/raw line, bounded queue and no normal-path work; remaining
+domains still need actual protected result/diagnostic publication.

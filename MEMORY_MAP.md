@@ -1048,3 +1048,9 @@ helper, not reserved or linked in AtlasOS. The existing surface A
 0x40000..0x7209f and B 0x80000..0xb209f ranges are unchanged.
 Per-surface packed underlay needs at most 64 masked words each;
 native allocation and lifetime audit remain open.
+
+ERR1 keeps shell RAM188 status and native BASIC 9990..9993 result
+fields. Same bounded queue RAM192..232 and existing formatter
+scratch; no new RAM, MMIO or SYS. Test-only candidate page1 expands
+6621→7256 words, common remains 24236/24576. Future persistent
+diagnostic receipt needs audited allocation plus lifecycle invalidation.

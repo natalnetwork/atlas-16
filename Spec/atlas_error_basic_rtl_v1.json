@@ -1,0 +1,702 @@
+{
+  "schema": "atlas-err1-native-formatter-rtl-v1",
+  "measurement": "actual synchronous Hack CPU and four-page ROM loader, local RAM fixture, timer IRQ; excludes shell console output and program execution",
+  "fields": [
+    "clocks",
+    "retires",
+    "read_intents",
+    "writes"
+  ],
+  "baseline_sha256": "857489a432e60136100c9aa343aac6b8f13ae3440df7eaf4766514518b537047",
+  "candidate_sha256": "84a26a5f3e74311fe486938018dc7a90de147d9802b945a9b9b7906a2ec02ad3",
+  "baseline_cases": 40,
+  "candidate_cases": 432,
+  "pairs": [
+    {
+      "status": 2,
+      "line": 1,
+      "irq": 0,
+      "baseline": [
+        1488,
+        744,
+        154,
+        123
+      ],
+      "candidate": [
+        986,
+        493,
+        94,
+        86
+      ]
+    },
+    {
+      "status": 2,
+      "line": 1,
+      "irq": 1,
+      "baseline": [
+        1516,
+        758,
+        156,
+        128
+      ],
+      "candidate": [
+        1014,
+        507,
+        96,
+        91
+      ]
+    },
+    {
+      "status": 2,
+      "line": 256,
+      "irq": 0,
+      "baseline": [
+        1952,
+        976,
+        230,
+        161
+      ],
+      "candidate": [
+        1450,
+        725,
+        170,
+        124
+      ]
+    },
+    {
+      "status": 2,
+      "line": 256,
+      "irq": 1,
+      "baseline": [
+        1980,
+        990,
+        232,
+        166
+      ],
+      "candidate": [
+        1478,
+        739,
+        172,
+        129
+      ]
+    },
+    {
+      "status": 3,
+      "line": 1,
+      "irq": 0,
+      "baseline": [
+        1520,
+        760,
+        159,
+        125
+      ],
+      "candidate": [
+        1018,
+        509,
+        94,
+        92
+      ]
+    },
+    {
+      "status": 3,
+      "line": 1,
+      "irq": 1,
+      "baseline": [
+        1548,
+        774,
+        161,
+        130
+      ],
+      "candidate": [
+        1046,
+        523,
+        96,
+        97
+      ]
+    },
+    {
+      "status": 3,
+      "line": 256,
+      "irq": 0,
+      "baseline": [
+        1984,
+        992,
+        235,
+        163
+      ],
+      "candidate": [
+        1482,
+        741,
+        170,
+        130
+      ]
+    },
+    {
+      "status": 3,
+      "line": 256,
+      "irq": 1,
+      "baseline": [
+        2012,
+        1006,
+        237,
+        168
+      ],
+      "candidate": [
+        1510,
+        755,
+        172,
+        135
+      ]
+    },
+    {
+      "status": 4,
+      "line": 1,
+      "irq": 0,
+      "baseline": [
+        1552,
+        776,
+        164,
+        127
+      ],
+      "candidate": [
+        1026,
+        513,
+        94,
+        93
+      ]
+    },
+    {
+      "status": 4,
+      "line": 1,
+      "irq": 1,
+      "baseline": [
+        1580,
+        790,
+        166,
+        132
+      ],
+      "candidate": [
+        1054,
+        527,
+        96,
+        98
+      ]
+    },
+    {
+      "status": 4,
+      "line": 256,
+      "irq": 0,
+      "baseline": [
+        2016,
+        1008,
+        240,
+        165
+      ],
+      "candidate": [
+        1490,
+        745,
+        170,
+        131
+      ]
+    },
+    {
+      "status": 4,
+      "line": 256,
+      "irq": 1,
+      "baseline": [
+        2044,
+        1022,
+        242,
+        170
+      ],
+      "candidate": [
+        1518,
+        759,
+        172,
+        136
+      ]
+    },
+    {
+      "status": 5,
+      "line": 1,
+      "irq": 0,
+      "baseline": [
+        1584,
+        792,
+        169,
+        129
+      ],
+      "candidate": [
+        1010,
+        505,
+        94,
+        90
+      ]
+    },
+    {
+      "status": 5,
+      "line": 1,
+      "irq": 1,
+      "baseline": [
+        1612,
+        806,
+        171,
+        134
+      ],
+      "candidate": [
+        1038,
+        519,
+        96,
+        95
+      ]
+    },
+    {
+      "status": 5,
+      "line": 256,
+      "irq": 0,
+      "baseline": [
+        2048,
+        1024,
+        245,
+        167
+      ],
+      "candidate": [
+        1474,
+        737,
+        170,
+        128
+      ]
+    },
+    {
+      "status": 5,
+      "line": 256,
+      "irq": 1,
+      "baseline": [
+        2076,
+        1038,
+        247,
+        172
+      ],
+      "candidate": [
+        1502,
+        751,
+        172,
+        133
+      ]
+    },
+    {
+      "status": 6,
+      "line": 1,
+      "irq": 0,
+      "baseline": [
+        1616,
+        808,
+        174,
+        131
+      ],
+      "candidate": [
+        994,
+        497,
+        94,
+        88
+      ]
+    },
+    {
+      "status": 6,
+      "line": 1,
+      "irq": 1,
+      "baseline": [
+        1644,
+        822,
+        176,
+        136
+      ],
+      "candidate": [
+        1022,
+        511,
+        96,
+        93
+      ]
+    },
+    {
+      "status": 6,
+      "line": 256,
+      "irq": 0,
+      "baseline": [
+        2080,
+        1040,
+        250,
+        169
+      ],
+      "candidate": [
+        1458,
+        729,
+        170,
+        126
+      ]
+    },
+    {
+      "status": 6,
+      "line": 256,
+      "irq": 1,
+      "baseline": [
+        2108,
+        1054,
+        252,
+        174
+      ],
+      "candidate": [
+        1486,
+        743,
+        172,
+        131
+      ]
+    },
+    {
+      "status": 7,
+      "line": 1,
+      "irq": 0,
+      "baseline": [
+        1648,
+        824,
+        179,
+        133
+      ],
+      "candidate": [
+        1022,
+        511,
+        94,
+        92
+      ]
+    },
+    {
+      "status": 7,
+      "line": 1,
+      "irq": 1,
+      "baseline": [
+        1676,
+        838,
+        181,
+        138
+      ],
+      "candidate": [
+        1050,
+        525,
+        96,
+        97
+      ]
+    },
+    {
+      "status": 7,
+      "line": 256,
+      "irq": 0,
+      "baseline": [
+        2112,
+        1056,
+        255,
+        171
+      ],
+      "candidate": [
+        1486,
+        743,
+        170,
+        130
+      ]
+    },
+    {
+      "status": 7,
+      "line": 256,
+      "irq": 1,
+      "baseline": [
+        2140,
+        1070,
+        257,
+        176
+      ],
+      "candidate": [
+        1514,
+        757,
+        172,
+        135
+      ]
+    },
+    {
+      "status": 8,
+      "line": 1,
+      "irq": 0,
+      "baseline": [
+        1680,
+        840,
+        184,
+        135
+      ],
+      "candidate": [
+        1030,
+        515,
+        94,
+        94
+      ]
+    },
+    {
+      "status": 8,
+      "line": 1,
+      "irq": 1,
+      "baseline": [
+        1708,
+        854,
+        186,
+        140
+      ],
+      "candidate": [
+        1058,
+        529,
+        96,
+        99
+      ]
+    },
+    {
+      "status": 8,
+      "line": 256,
+      "irq": 0,
+      "baseline": [
+        2144,
+        1072,
+        260,
+        173
+      ],
+      "candidate": [
+        1494,
+        747,
+        170,
+        132
+      ]
+    },
+    {
+      "status": 8,
+      "line": 256,
+      "irq": 1,
+      "baseline": [
+        2172,
+        1086,
+        262,
+        178
+      ],
+      "candidate": [
+        1522,
+        761,
+        172,
+        137
+      ]
+    },
+    {
+      "status": 9,
+      "line": 1,
+      "irq": 0,
+      "baseline": [
+        1712,
+        856,
+        189,
+        137
+      ],
+      "candidate": [
+        1022,
+        511,
+        94,
+        93
+      ]
+    },
+    {
+      "status": 9,
+      "line": 1,
+      "irq": 1,
+      "baseline": [
+        1740,
+        870,
+        191,
+        142
+      ],
+      "candidate": [
+        1050,
+        525,
+        96,
+        98
+      ]
+    },
+    {
+      "status": 9,
+      "line": 256,
+      "irq": 0,
+      "baseline": [
+        2176,
+        1088,
+        265,
+        175
+      ],
+      "candidate": [
+        1486,
+        743,
+        170,
+        131
+      ]
+    },
+    {
+      "status": 9,
+      "line": 256,
+      "irq": 1,
+      "baseline": [
+        2204,
+        1102,
+        267,
+        180
+      ],
+      "candidate": [
+        1514,
+        757,
+        172,
+        136
+      ]
+    },
+    {
+      "status": 10,
+      "line": 1,
+      "irq": 0,
+      "baseline": [
+        1504,
+        752,
+        158,
+        128
+      ],
+      "candidate": [
+        1006,
+        503,
+        94,
+        90
+      ]
+    },
+    {
+      "status": 10,
+      "line": 1,
+      "irq": 1,
+      "baseline": [
+        1532,
+        766,
+        160,
+        133
+      ],
+      "candidate": [
+        1034,
+        517,
+        96,
+        95
+      ]
+    },
+    {
+      "status": 10,
+      "line": 256,
+      "irq": 0,
+      "baseline": [
+        1968,
+        984,
+        234,
+        166
+      ],
+      "candidate": [
+        1470,
+        735,
+        170,
+        128
+      ]
+    },
+    {
+      "status": 10,
+      "line": 256,
+      "irq": 1,
+      "baseline": [
+        1996,
+        998,
+        236,
+        171
+      ],
+      "candidate": [
+        1498,
+        749,
+        172,
+        133
+      ]
+    },
+    {
+      "status": 11,
+      "line": 1,
+      "irq": 0,
+      "baseline": [
+        1528,
+        764,
+        162,
+        130
+      ],
+      "candidate": [
+        1018,
+        509,
+        94,
+        92
+      ]
+    },
+    {
+      "status": 11,
+      "line": 1,
+      "irq": 1,
+      "baseline": [
+        1556,
+        778,
+        164,
+        135
+      ],
+      "candidate": [
+        1046,
+        523,
+        96,
+        97
+      ]
+    },
+    {
+      "status": 11,
+      "line": 256,
+      "irq": 0,
+      "baseline": [
+        1992,
+        996,
+        238,
+        168
+      ],
+      "candidate": [
+        1482,
+        741,
+        170,
+        130
+      ]
+    },
+    {
+      "status": 11,
+      "line": 256,
+      "irq": 1,
+      "baseline": [
+        2020,
+        1010,
+        240,
+        173
+      ],
+      "candidate": [
+        1510,
+        755,
+        172,
+        135
+      ]
+    }
+  ],
+  "max_candidate": [
+    1642,
+    821,
+    189,
+    140
+  ]
+}

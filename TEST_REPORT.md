@@ -6396,3 +6396,26 @@ HPS-PERF1 ARM pure RAM codec
 
 Systembuch 327 Seiten, 153 Diagramme; alle 326 vorherigen
 Seitentexte identisch, neue Seite visuell kontrolliert.
+
+### ERR1 (2026-12-30)
+- 178 records/15 domains and exact 72 status sites for both pinned
+  ROMs; 37 real native completed shell events, passive observer
+  exactly preserves status/cycles/display. Domain collisions,
+  unknown/stale context and eleven catalogue schema mutants rejected.
+- 216 actual linked native BASIC queue cases incl unknown status and
+  invalid line, five compiling semantic mutants. Page1 +635 words,
+  common and other pages unchanged. Actual synchronous Hack CPU,
+  four-page loader, timer: 40 prior cases/253113 checks, 432 new
+  cases/658153 checks, 40 paired reductions; exact queue and tail,
+  raw status unchanged. Max 1642 logical clocks/821 retires.
+- 15 paired real native full command cases; six normal paths exact
+  8255176 functional retires, nine failure/cancel computation and
+  results identical; formatter 7380→4819, full error events
+  12503451→12514757 (+0.0904% including longer text).
+- Real offline Chromium shell success/error and second-guest Editor
+  error pass with unchanged source/disk and no web traffic.
+  Test-only native candidate; existing SDK and DOS1f1 media owner
+  unchanged, no physical board/performance qualification.
+
+Systembuch 328 Seiten, 154 Diagramme; alle 327 vorherigen
+Seitentexte identisch, neue Seite visuell kontrolliert.

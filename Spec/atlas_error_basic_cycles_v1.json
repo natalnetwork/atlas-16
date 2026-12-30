@@ -1,0 +1,471 @@
+{
+  "schema": "atlas-err1-native-basic-cycles-v1",
+  "measurement": "functional guest instructions on identical native shell event; fresh boot per case; format entry to SHELL_START_OUTPUT",
+  "rows": [
+    {
+      "command": "MOUNT",
+      "baseline": {
+        "total": 884037,
+        "entry": null,
+        "formatter": null,
+        "state": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "queue": null,
+        "screen": "5c24bc103202872e6023a91fb03de3ad9162788c71c3ed4271f4d68f3c9d04fd",
+        "bank": 0
+      },
+      "candidate": {
+        "total": 884037,
+        "entry": null,
+        "formatter": null,
+        "state": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "queue": null,
+        "screen": "5c24bc103202872e6023a91fb03de3ad9162788c71c3ed4271f4d68f3c9d04fd",
+        "bank": 0
+      }
+    },
+    {
+      "command": "DIR *.BAS",
+      "baseline": {
+        "total": 1111645,
+        "entry": null,
+        "formatter": null,
+        "state": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "queue": null,
+        "screen": "149a6bc9de87ab7c6a94a08725630ba69dada340e8e9540f97d1bc1adf61bf84",
+        "bank": 0
+      },
+      "candidate": {
+        "total": 1111645,
+        "entry": null,
+        "formatter": null,
+        "state": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "queue": null,
+        "screen": "149a6bc9de87ab7c6a94a08725630ba69dada340e8e9540f97d1bc1adf61bf84",
+        "bank": 0
+      }
+    },
+    {
+      "command": "RUN LOOPDEMO.ATX",
+      "baseline": {
+        "total": 1382856,
+        "entry": null,
+        "formatter": null,
+        "state": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "queue": null,
+        "screen": "29b648b63ce191ca360808ed12ba2db19b94be0ff8c9835fee46eb7a5586139c",
+        "bank": 0
+      },
+      "candidate": {
+        "total": 1382856,
+        "entry": null,
+        "formatter": null,
+        "state": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "queue": null,
+        "screen": "29b648b63ce191ca360808ed12ba2db19b94be0ff8c9835fee46eb7a5586139c",
+        "bank": 0
+      }
+    },
+    {
+      "command": "FONT ATLAS.FNT",
+      "baseline": {
+        "total": 1988619,
+        "entry": null,
+        "formatter": null,
+        "state": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "queue": null,
+        "screen": "0f9bc7d02ca0faa9933dc1558bdc62a79fe703bac65c95f219d38c3784743f9f",
+        "bank": 0
+      },
+      "candidate": {
+        "total": 1988619,
+        "entry": null,
+        "formatter": null,
+        "state": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "queue": null,
+        "screen": "0f9bc7d02ca0faa9933dc1558bdc62a79fe703bac65c95f219d38c3784743f9f",
+        "bank": 0
+      }
+    },
+    {
+      "command": "BASIC DIVDEMO.BAS",
+      "baseline": {
+        "total": 1451743,
+        "entry": null,
+        "formatter": null,
+        "state": [
+          1,
+          42,
+          3,
+          0
+        ],
+        "queue": null,
+        "screen": "cd5a126215b1145ce05d234eec3fa5f6c4fed16a35d05b9439e43226e2563e00",
+        "bank": 1
+      },
+      "candidate": {
+        "total": 1451743,
+        "entry": null,
+        "formatter": null,
+        "state": [
+          1,
+          42,
+          3,
+          0
+        ],
+        "queue": null,
+        "screen": "cd5a126215b1145ce05d234eec3fa5f6c4fed16a35d05b9439e43226e2563e00",
+        "bank": 1
+      }
+    },
+    {
+      "command": "BASIC FORDEMO.BAS",
+      "baseline": {
+        "total": 1436276,
+        "entry": null,
+        "formatter": null,
+        "state": [
+          1,
+          5,
+          5,
+          0
+        ],
+        "queue": null,
+        "screen": "450eaa65f4b22512ee608666b3f992fd3c43d479fcc10aa38b873e25d8156133",
+        "bank": 1
+      },
+      "candidate": {
+        "total": 1436276,
+        "entry": null,
+        "formatter": null,
+        "state": [
+          1,
+          5,
+          5,
+          0
+        ],
+        "queue": null,
+        "screen": "450eaa65f4b22512ee608666b3f992fd3c43d479fcc10aa38b873e25d8156133",
+        "bank": 1
+      }
+    },
+    {
+      "command": "BASIC ARITH.BAS",
+      "baseline": {
+        "total": 1387290,
+        "entry": 1338254,
+        "formatter": 760,
+        "state": [
+          2,
+          0,
+          0,
+          2
+        ],
+        "queue": "\nBASIC ERROR 2 LINE 2\nATLAS> ",
+        "screen": "9c3a9cb64d8311000468ffc874ca261c24c1a7297a403c3b28468eb04bea821d",
+        "bank": 1
+      },
+      "candidate": {
+        "total": 1387322,
+        "entry": 1338254,
+        "formatter": 509,
+        "state": [
+          2,
+          0,
+          0,
+          2
+        ],
+        "queue": "\nBAS-002 SYNTAX LINE 2\nATLAS> ",
+        "screen": "56319c72e45f36150d6389876f048c957cae097e9e6543b40062bb3dc78ae06d",
+        "bank": 1
+      }
+    },
+    {
+      "command": "BASIC VALERR.BAS",
+      "baseline": {
+        "total": 1378973,
+        "entry": 1329905,
+        "formatter": 792,
+        "state": [
+          3,
+          0,
+          0,
+          3
+        ],
+        "queue": "\nBASIC ERROR 3 LINE 3\nATLAS> ",
+        "screen": "598fa23677bb6a6d23eec10b70b875455d551726cc71bfb188e1e273f3c75509",
+        "bank": 1
+      },
+      "candidate": {
+        "total": 1380703,
+        "entry": 1329905,
+        "formatter": 541,
+        "state": [
+          3,
+          0,
+          0,
+          3
+        ],
+        "queue": "\nBAS-003 NUMBER RANGE LINE 3\nATLAS> ",
+        "screen": "1a47e27ce51fa407afa942e46ee8c13110a70a4e7d25094022d199598091cb1a",
+        "bank": 1
+      }
+    },
+    {
+      "command": "BASIC BAD.BAS",
+      "baseline": {
+        "total": 1252908,
+        "entry": 1203840,
+        "formatter": 792,
+        "state": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "queue": "\nBASIC ERROR 4 LINE 2\nATLAS> ",
+        "screen": "34ad486fd276df817172b38adf54ea053103f9a9f71278e87e9cfc4b50739b71",
+        "bank": 1
+      },
+      "candidate": {
+        "total": 1254909,
+        "entry": 1203840,
+        "formatter": 529,
+        "state": [
+          4,
+          0,
+          0,
+          2
+        ],
+        "queue": "\nBAS-004 UNDEFINED VAR LINE 2\nATLAS> ",
+        "screen": "67575f0febff1d3cb17586931d5aa54088e5eecfc92f1548de9f31bac4c60555",
+        "bank": 1
+      }
+    },
+    {
+      "command": "BASIC CONCAP.BAS",
+      "baseline": {
+        "total": 1420431,
+        "entry": 1371299,
+        "formatter": 856,
+        "state": [
+          6,
+          0,
+          0,
+          4
+        ],
+        "queue": "\nBASIC ERROR 6 LINE 4\nATLAS> ",
+        "screen": "b536d94b08fab4b8f3228296b391eb37ee7fec6fff24fe41249e2c1d2dd6a2c4",
+        "bank": 1
+      },
+      "candidate": {
+        "total": 1420969,
+        "entry": 1371299,
+        "formatter": 545,
+        "state": [
+          6,
+          0,
+          0,
+          4
+        ],
+        "queue": "\nBAS-006 CAPACITY LINE 4\nATLAS> ",
+        "screen": "ad3edd8969fbf3cf5087099bd3e2495f19b969cb2fa9b9041b61be610f14c0ca",
+        "bank": 1
+      }
+    },
+    {
+      "command": "BASIC DIVZERO.BAS",
+      "baseline": {
+        "total": 1427211,
+        "entry": 1378063,
+        "formatter": 872,
+        "state": [
+          8,
+          0,
+          0,
+          3
+        ],
+        "queue": "\nBASIC ERROR 8 LINE 3\nATLAS> ",
+        "screen": "de31a32a11254a32b28a9234766d937b894fe364ad307cfe72c6b5e089bb8920",
+        "bank": 1
+      },
+      "candidate": {
+        "total": 1429433,
+        "entry": 1378063,
+        "formatter": 547,
+        "state": [
+          8,
+          0,
+          0,
+          3
+        ],
+        "queue": "\nBAS-008 DIVIDE BY ZERO LINE 3\nATLAS> ",
+        "screen": "7394222e16c9c02642638fe9e82633f788b4e25d37ddc3d9aa109b13787d5a20",
+        "bank": 1
+      }
+    },
+    {
+      "command": "BASIC FORZERO.BAS",
+      "baseline": {
+        "total": 1419995,
+        "entry": 1370847,
+        "formatter": 872,
+        "state": [
+          9,
+          0,
+          0,
+          2
+        ],
+        "queue": "\nBASIC ERROR 9 LINE 2\nATLAS> ",
+        "screen": "bd1ef95633859bca7eb2265aa6c952f1aa2d3245767dbe2bc837259deadef120",
+        "bank": 1
+      },
+      "candidate": {
+        "total": 1421914,
+        "entry": 1370847,
+        "formatter": 527,
+        "state": [
+          9,
+          0,
+          0,
+          2
+        ],
+        "queue": "\nBAS-009 FOR STEP ZERO LINE 2\nATLAS> ",
+        "screen": "0f0af6938b7dbafaa2b434e09656e2e8663ac71bc9881c0763e8bc297ab30c36",
+        "bank": 1
+      }
+    },
+    {
+      "command": "BASIC SLERR.BAS",
+      "baseline": {
+        "total": 1339687,
+        "entry": 1290344,
+        "formatter": 784,
+        "state": [
+          10,
+          0,
+          0,
+          3
+        ],
+        "queue": "\nBASIC ERROR 10 LINE 3\nATLAS> ",
+        "screen": "8b17047987dc36c82dbc2da1ed6727288ef15e5ce7bbdf93d95e41c053b572a0",
+        "bank": 1
+      },
+      "candidate": {
+        "total": 1340570,
+        "entry": 1290344,
+        "formatter": 535,
+        "state": [
+          10,
+          0,
+          0,
+          3
+        ],
+        "queue": "\nBAS-010 BAD BOUNDS LINE 3\nATLAS> ",
+        "screen": "ba87579a86d4445383c27190b244473fe8f8b8555726b6a29791eab1291614b2",
+        "bank": 1
+      }
+    },
+    {
+      "command": "BASIC INPUT.BAS",
+      "baseline": {
+        "total": 1383040,
+        "entry": 1333690,
+        "formatter": 780,
+        "state": [
+          11,
+          0,
+          0,
+          2
+        ],
+        "queue": "\nBASIC ERROR 11 LINE 2\nATLAS> ",
+        "screen": "3afc694c47ad60ab1f7654b74b340e5c6a4e485c15064dd7c3c6134124416a7a",
+        "bank": 1
+      },
+      "candidate": {
+        "total": 1384483,
+        "entry": 1333690,
+        "formatter": 525,
+        "state": [
+          11,
+          0,
+          0,
+          2
+        ],
+        "queue": "\nBAS-011 INPUT CANCEL LINE 2\nATLAS> ",
+        "screen": "c7f697daaefe3d8cbb4dbe7f6cf9308dc5bb9c8506ac4e6c45769663abc01481",
+        "bank": 1
+      }
+    },
+    {
+      "command": "BASIC STRCAP.BAS",
+      "baseline": {
+        "total": 1493916,
+        "entry": 1444768,
+        "formatter": 872,
+        "state": [
+          6,
+          0,
+          0,
+          5
+        ],
+        "queue": "\nBASIC ERROR 6 LINE 5\nATLAS> ",
+        "screen": "1bc06dfff803d8dca18acb8bfc541071144a83169540c451c1a51113bf69dca5",
+        "bank": 1
+      },
+      "candidate": {
+        "total": 1494454,
+        "entry": 1444768,
+        "formatter": 561,
+        "state": [
+          6,
+          0,
+          0,
+          5
+        ],
+        "queue": "\nBAS-006 CAPACITY LINE 5\nATLAS> ",
+        "screen": "3eecdac668249923422600c1e6d9419b67475e1cfea194f4a41c59cafd0ff2af",
+        "bank": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,302 @@
+{
+  "schema": "atlas-err1-mapped-cycles-v1",
+  "measurement": "functional guest instruction counts, unchanged baseline versus passive observer",
+  "rows": [
+    {
+      "case": 0,
+      "code": "SH-001",
+      "kind": "info",
+      "line": null,
+      "cycles": 216082,
+      "screen": "3c359e030abdd18d19d14d39b8f015656c0e934833debb86d5e53edfe2938340"
+    },
+    {
+      "case": 1,
+      "code": "SH-002",
+      "kind": "info",
+      "line": null,
+      "cycles": 329198,
+      "screen": "8941bfad3bcb87b534bdfb99b15da200ccfe5a1da475a28b9176d89aa51d0485"
+    },
+    {
+      "case": 2,
+      "code": "SH-003",
+      "kind": "error",
+      "line": null,
+      "cycles": 210240,
+      "screen": "620215cc58d15807e72b1b4cf3f9d791d97a9df30bf54af922cb140e6a978857"
+    },
+    {
+      "case": 3,
+      "code": "SH-005",
+      "kind": "info",
+      "line": null,
+      "cycles": 42690,
+      "screen": "38cb4137f5c5b2653130dd65cc9bad4eef7064f44192c57614310ed02ff29b33"
+    },
+    {
+      "case": 4,
+      "code": "SH-004",
+      "kind": "error",
+      "line": null,
+      "cycles": 1016131,
+      "screen": "4d88e1fa49902204cd9eb5068772a870aa72ce620490a9fc40cf7c5b7a0aaaba"
+    },
+    {
+      "case": 5,
+      "code": "SH-010",
+      "kind": "error",
+      "line": null,
+      "cycles": 652725,
+      "screen": "76406bc5ce7e7294f99a29b4ebcccdfbf8bcbf49ffbe8019c8479fa9a2f15e1f"
+    },
+    {
+      "case": 6,
+      "code": "SH-010",
+      "kind": "error",
+      "line": null,
+      "cycles": 773821,
+      "screen": "4a57e81f658eca86710102a21bc4e8026f52b2e7e9b8f1573e7b20ee27e93a88"
+    },
+    {
+      "case": 7,
+      "code": "SH-006",
+      "kind": "info",
+      "line": null,
+      "cycles": 884053,
+      "screen": "6ff069f9c58df5651bc9b404fc3108417b9025a6617c54befa21d43223760f5e"
+    },
+    {
+      "case": 8,
+      "code": "SH-011-TYPE",
+      "kind": "error",
+      "line": null,
+      "cycles": 207998,
+      "screen": "294d37d5495ac5938571f5c467eccb05bfc9ef9a8749e5d9a137a5c8f72c3123"
+    },
+    {
+      "case": 9,
+      "code": "SH-009",
+      "kind": "error",
+      "line": null,
+      "cycles": 1273892,
+      "screen": "20e3b8a2b583b9b266eda7070ece826ead6b98b06bada5bc917617dc72eef5a5"
+    },
+    {
+      "case": 10,
+      "code": "SH-011-MASK",
+      "kind": "error",
+      "line": null,
+      "cycles": 330209,
+      "screen": "4356c785887f93accc329bfb144ae0f55a1d3d4cf2c1bf1dffc8b063e7de23ee"
+    },
+    {
+      "case": 11,
+      "code": "SH-018-NOMATCH",
+      "kind": "info",
+      "line": null,
+      "cycles": 891247,
+      "screen": "84415f2a43190b96bdf5b79e3de8984bf064178ea7f5ef1913e96f4bf94abc84"
+    },
+    {
+      "case": 12,
+      "code": "SH-016-DONE",
+      "kind": "info",
+      "line": null,
+      "cycles": 1111641,
+      "screen": "149a6bc9de87ab7c6a94a08725630ba69dada340e8e9540f97d1bc1adf61bf84"
+    },
+    {
+      "case": 13,
+      "code": "SH-017",
+      "kind": "info",
+      "line": null,
+      "cycles": 210658,
+      "screen": "5e0b433b614f2786912ca54221b794746e216e7a9245296c9d40a5add8a78ecc"
+    },
+    {
+      "case": 14,
+      "code": "SH-011-RUN",
+      "kind": "error",
+      "line": null,
+      "cycles": 167313,
+      "screen": "d0d794bf8401eb187e0ed6075f4ab4fa46a4274b820602c08ddd8f3d36ba015d"
+    },
+    {
+      "case": 15,
+      "code": "SH-020",
+      "kind": "error",
+      "line": null,
+      "cycles": 1163165,
+      "screen": "077835ad071dab011a0005816e90ff82093dd6db4b312671eb335a737bc0f96c"
+    },
+    {
+      "case": 16,
+      "code": "SH-019",
+      "kind": "info",
+      "line": null,
+      "cycles": 1382856,
+      "screen": "7ef65b6f38bf5b97c8d03f3296f412f7c49ac07fcd11516ee5b219b01a79873b"
+    },
+    {
+      "case": 17,
+      "code": "SH-011-FONT",
+      "kind": "error",
+      "line": null,
+      "cycles": 207973,
+      "screen": "d69f729a25f605286b0e935d7349d2f5702fa06ad26ea5b13116abf22fb078e2"
+    },
+    {
+      "case": 18,
+      "code": "SH-071",
+      "kind": "error",
+      "line": null,
+      "cycles": 1203384,
+      "screen": "609c6de22b1e6082515e52786353dc9e0f04dfaf135a08d398ad24b7f795324e"
+    },
+    {
+      "case": 19,
+      "code": "SH-070",
+      "kind": "info",
+      "line": null,
+      "cycles": 1988603,
+      "screen": "3522d7712b2f848119f3e4079ceb77632b92b7400bc4474f04cabf480bddeb16"
+    },
+    {
+      "case": 20,
+      "code": "SH-011-GUI",
+      "kind": "error",
+      "line": null,
+      "cycles": 289479,
+      "screen": "7012572a0949a25fc51f9e8ce4bbd5235b7e6f19f6dc673a98373253b60d3b90"
+    },
+    {
+      "case": 21,
+      "code": "SH-068",
+      "kind": "error",
+      "line": null,
+      "cycles": 1283943,
+      "screen": "48d78e4bc398cb7f5af9efc5c3ce96a807f8ef89d66a35c1d415bb772f48b880"
+    },
+    {
+      "case": 22,
+      "code": "SH-011-BASIC",
+      "kind": "error",
+      "line": null,
+      "cycles": 299114,
+      "screen": "0615defe878397a8f744cc95df639dbfdbb8c5feac981e473ff038c84e061d13"
+    },
+    {
+      "case": 23,
+      "code": "BAS-004",
+      "kind": "error",
+      "line": 2,
+      "cycles": 1353704,
+      "screen": "33739f49975b0496cd205312251d2214089479fa95f3d8519f140a62be547e66"
+    },
+    {
+      "case": 24,
+      "code": "BAS-008",
+      "kind": "error",
+      "line": 3,
+      "cycles": 1528019,
+      "screen": "27aa7459af26cd8d2ea54b42f7377bfd96b9e8811392f66b15ffd3f200247d00"
+    },
+    {
+      "case": 25,
+      "code": "BAS-003",
+      "kind": "error",
+      "line": 3,
+      "cycles": 1479805,
+      "screen": "a8328ca5a7a0dceb7c3192514e5b6331ff6dd8c16096d82aacf1d51c4c9a54dc"
+    },
+    {
+      "case": 26,
+      "code": "BAS-009",
+      "kind": "error",
+      "line": 2,
+      "cycles": 1520775,
+      "screen": "2221a5b8cb0a46ca8acd5d664218c1902651565dceaf8ea7fe429093b8897b0d"
+    },
+    {
+      "case": 27,
+      "code": "BAS-010",
+      "kind": "error",
+      "line": 3,
+      "cycles": 1440491,
+      "screen": "a8360007a6e5fbf880e4625c088f67afe7af2e271ddbc22f487aff43fe6e1c12"
+    },
+    {
+      "case": 28,
+      "code": "SH-009",
+      "kind": "error",
+      "line": null,
+      "cycles": 1334303,
+      "screen": "803fbe15c8e5d671ae48b3a92f450a5c3df051ace1c09da8fac1647a1bd87972"
+    },
+    {
+      "case": 29,
+      "code": "SH-055-HELP",
+      "kind": "info",
+      "line": null,
+      "cycles": 437298,
+      "screen": "2403115d2e05e3d78da36da22978277b1214b8cf73201466ed61e9e4ee85a7b3"
+    },
+    {
+      "case": 30,
+      "code": "SH-055-USAGE",
+      "kind": "error",
+      "line": null,
+      "cycles": 272845,
+      "screen": "9f4a2443f3919f92bf11192df7e42f27b12e4137dfa8936c5d3e40a1216203bc"
+    },
+    {
+      "case": 31,
+      "code": "SH-041",
+      "kind": "info",
+      "line": null,
+      "cycles": 673673,
+      "screen": "fc226b5507a71ffd270512505461e9590f4b8787de21481e3f99b4b21c233ab6"
+    },
+    {
+      "case": 32,
+      "code": "SH-040",
+      "kind": "info",
+      "line": null,
+      "cycles": 510799,
+      "screen": "83cd69d803cdd7a0e7d805d58376e30606c3ab0a472e1830e4da906ff504483a"
+    },
+    {
+      "case": 33,
+      "code": "BAS-002",
+      "kind": "error",
+      "line": 2,
+      "cycles": 1488110,
+      "screen": "ba301b1a2b087bfee63435809bacbb80efdffb8c61cf5fc13f3acfd00f0d5c15"
+    },
+    {
+      "case": 34,
+      "code": "SH-011-SETUP",
+      "kind": "error",
+      "line": null,
+      "cycles": 349530,
+      "screen": "b6f38c0e8986e76343f9b24a75d86224edb283d5ccf4ea8ec23ba8ffee62c5bb"
+    },
+    {
+      "case": 35,
+      "code": "SH-077",
+      "kind": "error",
+      "line": null,
+      "cycles": 1344960,
+      "screen": "9890f75069ad9481218f910597978e8e40f5d9fa6dc41426e015954fb3a32824"
+    },
+    {
+      "case": 36,
+      "code": "SH-073",
+      "kind": "info",
+      "line": null,
+      "cycles": 1703771,
+      "screen": "76f5fbc8fb0ff463c304c2508543122315bc766cf58350af7103296f2a4ff70d"
+    }
+  ]
+}

@@ -1454,3 +1454,7 @@ regressions and machine-readable deterministic clock budget.
   static-scene/target receipt planner, masked underlay replay,
   isolated native masked-word helper and fixed RTL/functional
   ledgers. Existing SDK and linked ROM unchanged.
+
+- ERR1: central typed diagnostic reference, exact linked shell
+  source inventory, opt-in native BASIC readable error messages,
+  strict unknown/stale handling and fixed functional/RTL ledgers.

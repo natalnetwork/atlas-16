@@ -1,0 +1,438 @@
+{
+  "schema": "atlas-error-shell-sites-v1",
+  "rom_pin": "857489a432e60136100c9aa343aac6b8f13ae3440df7eaf4766514518b537047",
+  "sites": [
+    {
+      "page": null,
+      "pc": 4594,
+      "raw": 1,
+      "tag": "SHELL_HELP"
+    },
+    {
+      "page": null,
+      "pc": 4654,
+      "raw": 2,
+      "tag": "SHELL_VERSION"
+    },
+    {
+      "page": null,
+      "pc": 4706,
+      "raw": 3,
+      "tag": "SHELL_UNKNOWN"
+    },
+    {
+      "page": null,
+      "pc": 4736,
+      "raw": 4,
+      "tag": "SHELL_TOO_LONG"
+    },
+    {
+      "page": null,
+      "pc": 4766,
+      "raw": 5,
+      "tag": "SHELL_EMPTY"
+    },
+    {
+      "page": null,
+      "pc": 4796,
+      "raw": 40,
+      "tag": "DESKTOP_CURSOR_TEXT_HIDDEN"
+    },
+    {
+      "page": null,
+      "pc": 4818,
+      "raw": 41,
+      "tag": "SHELL_MODE_GRAPHICS_OK"
+    },
+    {
+      "page": null,
+      "pc": 4842,
+      "raw": 42,
+      "tag": "SHELL_MODE_UNSUPPORTED"
+    },
+    {
+      "page": null,
+      "pc": 4876,
+      "raw": 43,
+      "tag": "SHELL_MODE_BUSY"
+    },
+    {
+      "page": null,
+      "pc": 4892,
+      "raw": 44,
+      "tag": "SHELL_MODE_ERROR"
+    },
+    {
+      "page": null,
+      "pc": 4918,
+      "raw": 45,
+      "tag": "SHELL_MODE_TIMEOUT"
+    },
+    {
+      "page": null,
+      "pc": 4944,
+      "raw": 47,
+      "tag": "SHELL_DESKTOP_OK"
+    },
+    {
+      "page": null,
+      "pc": 4964,
+      "raw": 48,
+      "tag": "SHELL_DESKTOP_ERROR"
+    },
+    {
+      "page": null,
+      "pc": 5012,
+      "raw": 68,
+      "tag": "DOS_OWNER_AFTER_ERROR"
+    },
+    {
+      "page": null,
+      "pc": 5032,
+      "raw": 69,
+      "tag": "SHELL_APP_DONE"
+    },
+    {
+      "page": null,
+      "pc": 5056,
+      "raw": 70,
+      "tag": "SHELL_FONT_OK"
+    },
+    {
+      "page": null,
+      "pc": 5082,
+      "raw": 71,
+      "tag": "SHELL_FONT_ERROR"
+    },
+    {
+      "page": null,
+      "pc": 5104,
+      "raw": 72,
+      "tag": "SHELL_FONT_REQUIRED"
+    },
+    {
+      "page": null,
+      "pc": 5128,
+      "raw": 11,
+      "tag": "SHELL_FONT_USAGE"
+    },
+    {
+      "page": null,
+      "pc": 5144,
+      "raw": 11,
+      "tag": "SHELL_RUNGUI_USAGE"
+    },
+    {
+      "page": null,
+      "pc": 5164,
+      "raw": 11,
+      "tag": "SHELL_BASIC_USAGE_TEXT"
+    },
+    {
+      "page": null,
+      "pc": 5184,
+      "raw": 75,
+      "tag": "SHELL_BASIC_MODE"
+    },
+    {
+      "page": null,
+      "pc": 5212,
+      "raw": 11,
+      "tag": "SHELL_SETUP_USAGE"
+    },
+    {
+      "page": null,
+      "pc": 5224,
+      "raw": 76,
+      "tag": "SHELL_SETUP_OK"
+    },
+    {
+      "page": null,
+      "pc": 5246,
+      "raw": 77,
+      "tag": "SHELL_SETUP_ERROR"
+    },
+    {
+      "page": null,
+      "pc": 5266,
+      "raw": 49,
+      "tag": "SHELL_BEEP_OK"
+    },
+    {
+      "page": null,
+      "pc": 5290,
+      "raw": 50,
+      "tag": "SHELL_BEEP_BUSY"
+    },
+    {
+      "page": null,
+      "pc": 5310,
+      "raw": 51,
+      "tag": "SHELL_BEEP_TIMEOUT"
+    },
+    {
+      "page": null,
+      "pc": 5334,
+      "raw": 54,
+      "tag": "SHELL_MON_SYNTAX"
+    },
+    {
+      "page": null,
+      "pc": 5364,
+      "raw": 55,
+      "tag": "SHELL_MON_USAGE"
+    },
+    {
+      "page": null,
+      "pc": 5402,
+      "raw": 55,
+      "tag": "SHELL_MON_MONITOR"
+    },
+    {
+      "page": null,
+      "pc": 5452,
+      "raw": 58,
+      "tag": "SHELL_MON_CLEARED"
+    },
+    {
+      "page": null,
+      "pc": 5476,
+      "raw": 60,
+      "tag": "SHELL_MON_FULL"
+    },
+    {
+      "page": null,
+      "pc": 5496,
+      "raw": 61,
+      "tag": "SHELL_MON_RANGE"
+    },
+    {
+      "page": null,
+      "pc": 5520,
+      "raw": 62,
+      "tag": "SHELL_MON_FORWARD"
+    },
+    {
+      "page": null,
+      "pc": 5544,
+      "raw": 63,
+      "tag": "SHELL_MON_DEFINED"
+    },
+    {
+      "page": null,
+      "pc": 5568,
+      "raw": 64,
+      "tag": "SHELL_MON_UNDEFINED"
+    },
+    {
+      "page": null,
+      "pc": 5592,
+      "raw": 65,
+      "tag": "SHELL_MON_UNRESOLVED"
+    },
+    {
+      "page": null,
+      "pc": 5620,
+      "raw": 66,
+      "tag": "SHELL_MON_DUPLICATE"
+    },
+    {
+      "page": null,
+      "pc": 5636,
+      "raw": 67,
+      "tag": "SHELL_MON_SYMFULL"
+    },
+    {
+      "page": null,
+      "pc": 6737,
+      "raw": 6,
+      "tag": "SHELL_MOUNT_OK"
+    },
+    {
+      "page": null,
+      "pc": 6759,
+      "raw": 7,
+      "tag": "SHELL_TYPE_DONE"
+    },
+    {
+      "page": null,
+      "pc": 6769,
+      "raw": 8,
+      "tag": "SHELL_STORAGE_UNAVAILABLE"
+    },
+    {
+      "page": null,
+      "pc": 6803,
+      "raw": 9,
+      "tag": "SHELL_NOT_FOUND"
+    },
+    {
+      "page": null,
+      "pc": 6821,
+      "raw": 10,
+      "tag": "SHELL_MOUNT_FIRST"
+    },
+    {
+      "page": null,
+      "pc": 6841,
+      "raw": 11,
+      "tag": "SHELL_INVALID_NAME"
+    },
+    {
+      "page": null,
+      "pc": 6861,
+      "raw": 11,
+      "tag": "SHELL_TYPE_USAGE"
+    },
+    {
+      "page": null,
+      "pc": 6875,
+      "raw": 12,
+      "tag": "SHELL_FILE_TOO_LARGE"
+    },
+    {
+      "page": null,
+      "pc": 6901,
+      "raw": 13,
+      "tag": "SHELL_READ_ERROR"
+    },
+    {
+      "page": null,
+      "pc": 6913,
+      "raw": 14,
+      "tag": "SHELL_BAD_VOLUME"
+    },
+    {
+      "page": null,
+      "pc": 6929,
+      "raw": 15,
+      "tag": "SHELL_FS_BUSY"
+    },
+    {
+      "page": null,
+      "pc": 7334,
+      "raw": 17,
+      "tag": "SHELL_DIR_END"
+    },
+    {
+      "page": null,
+      "pc": 7362,
+      "raw": 18,
+      "tag": "SHELL_DIR_EMPTY"
+    },
+    {
+      "page": null,
+      "pc": 7386,
+      "raw": 11,
+      "tag": "SHELL_DIR_MASK_ERROR"
+    },
+    {
+      "page": null,
+      "pc": 7406,
+      "raw": 18,
+      "tag": "SHELL_DIR_NO_MATCH"
+    },
+    {
+      "page": null,
+      "pc": 7426,
+      "raw": 16,
+      "tag": "SHELL_DIR_PAGE_MORE"
+    },
+    {
+      "page": null,
+      "pc": 7482,
+      "raw": 16,
+      "tag": "SHELL_DIR_PAGE_DONE"
+    },
+    {
+      "page": null,
+      "pc": 8054,
+      "raw": 19,
+      "tag": "SHELL_RUN_SUCCESS"
+    },
+    {
+      "page": null,
+      "pc": 8159,
+      "raw": 20,
+      "tag": "SHELL_RUN_BAD_FORMAT"
+    },
+    {
+      "page": null,
+      "pc": 8179,
+      "raw": 21,
+      "tag": "SHELL_RUN_BAD_STACK"
+    },
+    {
+      "page": null,
+      "pc": 8195,
+      "raw": 22,
+      "tag": "SHELL_RUN_BAD_PC"
+    },
+    {
+      "page": null,
+      "pc": 8213,
+      "raw": 23,
+      "tag": "SHELL_RUN_BAD_BUDGET"
+    },
+    {
+      "page": null,
+      "pc": 8229,
+      "raw": 24,
+      "tag": "SHELL_RUN_BAD_OUTPUT"
+    },
+    {
+      "page": null,
+      "pc": 8245,
+      "raw": 11,
+      "tag": "SHELL_RUN_USAGE_TEXT"
+    },
+    {
+      "page": null,
+      "pc": 8261,
+      "raw": 46,
+      "tag": "SHELL_RUN_BAD_GRAPHICS"
+    },
+    {
+      "page": 1,
+      "pc": 24947,
+      "raw": 73,
+      "tag": "SB_SUCCESS"
+    },
+    {
+      "page": 1,
+      "pc": 25009,
+      "raw": 74,
+      "tag": "SB_ERROR"
+    },
+    {
+      "page": 2,
+      "pc": 26411,
+      "raw": 56,
+      "tag": "SHELL_MON_ASM_DONE"
+    },
+    {
+      "page": 2,
+      "pc": 26417,
+      "raw": 52,
+      "tag": "SHELL_MON_SINGLE"
+    },
+    {
+      "page": 2,
+      "pc": 26639,
+      "raw": 53,
+      "tag": "SHELL_MON_DIS_DONE"
+    },
+    {
+      "page": 2,
+      "pc": 26645,
+      "raw": 57,
+      "tag": "SHELL_MON_LIST_OUTPUT"
+    },
+    {
+      "page": 2,
+      "pc": 26663,
+      "raw": 59,
+      "tag": "SHELL_MON_LEN_OUTPUT"
+    }
+  ]
+}

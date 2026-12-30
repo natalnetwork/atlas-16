@@ -1312,3 +1312,8 @@ GFX2a partial Writer remains disabled in actual ROM: protected
 per-surface authority, pre-caret capture, producer invalidation
 and physical/system PRESENT/failure integration not yet qualified.
 A partial target receipt cannot authorize a live write.
+
+ERR1's native short BASIC diagnostic is scoped to the pinned
+DOS1f0 candidate; no OS-wide native diagnostic receipt, verbose
+ROM service, native DOS1f1 lease, release SDK or physical timing
+qualification yet. Quarantine/fail-stop has no normal shell outcome.

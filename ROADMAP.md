@@ -1682,3 +1682,10 @@ bounded saved underlay capture and repair on actual inactive bank
 path, invalidation of all alternate producers, safe PRESENT token
 and whole event-to-present paired regression. No front transfer
 or raw guest service; preserve fixed cycle budgets and ROM layout.
+
+ERR1 diagnostic source and opt-in native BASIC message path verified.
+ERR2: verified fresh native terminal diagnostic record, explicit
+unknown/quarantine/fail-stop path, then shell/FS/GUI and OS service
+routing; optional detailed reason/recovery/data contract in checked
+cold ROM banks. Preserve hot paths, never trust bare status number
+or stale RAM. Reconcile immutable-media owner before next SDK.

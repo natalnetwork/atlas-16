@@ -3361,3 +3361,15 @@ CPU/bank RTL cases, 16928 checks, 4 compiling mutants rejected.
 199 isolated asm words; exact cycle ledgers, no full-render speedup
 claimed. Actual per-surface receipt authority, underlay capture
 integration, ACK/failure qualification, physical timing still open.
+
+## 2026-12-30 — ERR1
+178 typed diagnostic records across 15 current domains; 72 exact
+linked shell status sites and 37 real completed command observations
+validated; context/unknown/duplicate status tests. Native BASIC
+cold error candidate now produces BAS-008 DIVIDE BY ZERO LINE 3
+and nine other readable reason codes. 216 queue cases, five native
+mutants, 40+432 synchronous RTL cases (911266 checks); six full
+normal events exactly unchanged, nine errors same computation
+and preserved state; full error aggregate +0.09% including longer
+text. Chromium actual shell and Editor pass. Candidate only, no
+new SDK/FPGA qualification or complete OS-wide native catalogue.

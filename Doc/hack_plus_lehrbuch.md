@@ -14872,3 +14872,56 @@ Puffer, Sicherung neuer Pixel und Bildumschaltung fehlen.
 [Versuch, Teilbildvertrag und Taktmessung](../Spec/atlas_writer_dirty_v1.md).
 Die Optimierung bleibt bis zur Integration der sicheren
 Pufferverwaltung deaktiviert.
+
+# Entwicklungsnachtrag: Fehler müssen verständlich sein
+
+Eine Zahl alleine erklärt noch keinen Fehler. Status 8
+bedeutet bei Atlas BASIC eine Division durch null, beim
+ATX3-Interpreter einen unzulässigen Präsentationsmodus und
+beim Dateisystem sogar ein erfolgreich geprüftes Verzeichnis.
+Deshalb braucht jede Diagnose die zugehörige Komponente
+und einen eindeutig festgestellten Zustand. Der Zustand
+„in Bearbeitung“ ist kein Erfolg, und ein Timeout beweist
+nicht, dass ein übertragener Schreibauftrag wirkungslos war.
+
+```mermaid
+flowchart TD
+ A["Komponente + Status + bestätigter Zustand"] --> B["Eindeutiger Diagnosecode"]
+ B --> C["Ursache, Abhilfe, Datenzustand"]
+```
+
+**Beispiel:** Der bisherige BASIC-Interpreter meldete
+`BASIC ERROR 8 LINE 3`. Im neuen ROM-Versuch zeigt er
+stattdessen selbst die folgende Zeile an:
+
+```text
+BAS-008 DIVIDE BY ZERO LINE 3
+ATLAS>
+```
+
+Im Programm wurde eine Division oder Restwertberechnung
+mit dem Divisor null versucht. Der Programmierer prüft
+den Divisor, bevor die Rechenoperation ausgeführt wird.
+Beim Fehler werden weder das Ergebnis noch die gepufferten
+PRINT-Ausgaben veröffentlicht. Eine zuvor angezeigte
+INPUT-Aufforderung kann dagegen bereits sichtbar sein.
+
+Der zentrale Katalog enthält zunächst 178 Statusbeschreibungen
+aus 15 Bereichen. Neben Kurzcode und verständlicher Ursache
+enthält jeder Eintrag eine Abhilfe sowie eine Aussage zur
+Gültigkeit von Daten. Ist die genaue Ursache nicht belegt,
+wird sie als unbestätigt gekennzeichnet. Die ausführliche
+Beschreibung kann später über eine selten genutzte ROM-Routine
+aufgerufen werden. Der neue BASIC-Kurztext ist bereits in einem
+isolierten ROM-Kandidaten implementiert.
+
+**Taktversuch:** Beim Fehler „Division durch null“, Zeile
+256, sinkt der reine Formatierungsaufwand von 2144 auf 1494
+logische CPU-Takte. Sechs normale Befehlsabläufe benötigen
+im funktionalen Emulator dagegen exakt dieselbe Zahl von
+Gastinstruktionen wie zuvor. Der längere Fehlertext selbst
+benötigt zusätzliche Konsolenausgabe; neun vollständige
+Fehlerabläufe zusammen kosten dadurch rund 0,09 % mehr.
+Eine physische FPGA-Messung steht weiterhin aus.
+
+[Fehlerkatalog, Zustandsvertrag und Versuche](../Spec/atlas_error_catalog_contract_v1.md).
