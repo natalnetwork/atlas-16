@@ -1589,3 +1589,11 @@ integration, not physical release.
 - MenuBar typed menu groups/items/object links/separators, separator never
   selectable; system-only Shutdown requires safe document/file flush and
   controlled HPS action. Until qualified, unavailable/disabled.
+
+- AES2b: programmable Window Movable/Resizable and MinWidth/MinHeight
+  in typed table. Exterior 5px border owns eight resize grips in normal
+  resizable state; interior controls keep click semantics. Native probe
+  gives hover cursor/confirmed control candidate. Capture is exclusive,
+  preview from original geometry, release commits once, abort leaves it
+  unchanged. Programmatic geometry obeys properties and minima.
+  No disk persistence or multitasking implied.

@@ -3744,3 +3744,14 @@ isolated chrome 922 words; not yet linked to the 1206-word common headroom.
 Window test browser ZIP, not existing AtlasEdit/Writer/Calc or hardware.
 Systembook 374 pages/188 diagrams. MenuBar and graceful shutdown design
 next after native integration; no real media or shutdown actions.
+
+AES2b isolated native Window drag/resize/property fixture verified: Movable,
+Resizable, programmable MinWidth/MinHeight, separate captured preview
+and one committed release, all eight edges/corners, native cursor probe,
+programmatic property enforcement, Esc/lost/stale abort. 3296 actual calls,
+3242199 synchronous RTL checks, 12 executable mutants rejected, 52 exact
+offline browser states direct/extracted, 48 graphics-only presents.
+Clamped unchanged preview 674 guest retires, no redraw/swap; changed sample
+131076 including full redraw. 2526 core +970 chrome +575 outline words,
+not yet linked to production. Old AES2a exact regressions passed.
+Systembook 376 pages/189 diagrams. Native Calc integration and MenuBar follow.

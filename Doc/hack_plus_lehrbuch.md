@@ -16894,3 +16894,94 @@ Systemaktion auslöst?
 
 [Native Window-Spezifikation und Prüfnachweis](../Spec/atlas_aes_window_core_v1.md).
 [MenuBar-Entwurf](../Spec/atlas_aes_menubar_design_v1.md).
+
+# Entwicklungsnachtrag: Fenster verschieben und in der Größe ändern
+
+Ein Fenster darf nicht zwangsläufig verschiebbar oder skalierbar sein.
+Ein modaler Einstellungsdialog kann eine feste Größe besitzen, ein Editor
+dagegen soll sich in seine Arbeitsumgebung einpassen. Die Eigenschaften
+Movable und Resizable gehören darum ebenso zum Systemobjekt Window wie
+Closable und Maximizable. Zwei bisher reservierte Wörter des Datensatzes
+bezeichnen im neuen Prüfkern MinWidth und MinHeight. Die Anwendung gibt
+sie beim Erzeugen vor oder ändert sie später über einen geprüften
+Systemaufruf. Kein Programm schreibt direkt in den Objektspeicher. Eine
+neue Mindestgröße, die größer als die gespeicherte normale Geometrie
+ist, wird abgelehnt; das System vergrößert ein Fenster nicht heimlich.
+
+| Eigenschaft | Funktion |
+|---|---|
+| Closable | Schließanforderung per Titelbutton |
+| Maximizable | Wechsel zwischen Normalzustand und maximalem Arbeitsbereich |
+| Movable | Verschieben des gesamten Rechtecks |
+| Resizable | Änderung von Breite/Höhe an Kanten und Ecken |
+| MinWidth, MinHeight | Programmierbare untere Grenzen der Fenstergröße |
+
+An einer fünf logische Pixel breiten Randzone eines normalen,
+skalierbaren Fensters wählt der native Trefferprüfer eine Kante oder zwei
+angrenzende Kanten. Damit bleibt auch die Ecke oben rechts erreichbar,
+während der Innenbereich des Titelbuttons seine bisherige Funktion
+behält. Der Mauszeiger zeigt die vom ROM ermittelte Ziehrichtung an.
+Bei einem normalen Klick auf das X kontrolliert der Aufrufer separat,
+dass Drücken und Loslassen denselben nativen Treffer und die gleiche
+Fensterrevision besitzen. Maximierte Fenster können nicht gezogen
+werden, solange sie nicht wiederhergestellt sind.
+
+```mermaid
+flowchart TD
+ A["Maus drücken: Handle, Besitzer, Revision"] --> B["Titelgriff oder Randzone bestimmen"]
+ B --> C["Originalrechteck und Startzeiger sichern"]
+ C --> D["Bewegung: Vorschau aus Original und Delta"]
+ D --> E{"Losgelassen?"}
+ E -->|"Nein"| D
+ E -->|"Ja"| F["Geometrie, Mindestgröße und Revision prüfen"]
+ F --> G["Genau einmal neue Normalgeometrie speichern"]
+ C -->|"Abbruch oder ungültiger Zustand"| H["Original bleibt erhalten"]
+ D -->|"Esc, verlorene Probe oder stale Revision"| H
+```
+
+Der Ziehzustand ist vom eigentlichen Datensatz getrennt. Das Rechteck
+in der Objekttabelle ändert sich während des Ziehens nicht. Bei einer
+Bewegung betrachtet der Kern stets das ursprüngliche Rechteck und
+die Differenz zum ursprünglichen Mauszeiger. Das vermeidet einen
+kumulativen Fehler. Beim Ziehen der linken Kante bleibt der rechte
+Rand fest. Ist die Mindestbreite erreicht, bewegt sich auch bei
+weiterer Mausbewegung die Vorschau nicht mehr. Oben und unten gilt
+dasselbe mit der Mindesthöhe. Erst das Loslassen schreibt Position
+und Größe in die Tabelle und erhöht bei einer Änderung die Revision.
+
+![Native gelbe Ziehvorschau, während die alte Fenstergeometrie noch gültig ist](figures/atlas-window-drag-aes2b.png)
+
+Das Vorschaubild verwendet vier native Rechteckoperationen, keine
+HTML-Umrandung. Der Kern prüft Besitzer, Handle, Revision, ursprüngliche
+und vorgeschlagene Geometrie sowie die gespeicherte Ziehrichtung
+erneut vor dem Zeichnen. Eine verlorene oder doppelte Zeigerprobe
+wird erkannt; der Vorgang soll dann nicht irrtümlich mit unbekanntem
+Endzustand gespeichert werden. Ein abgebrochener Ziehvorgang lässt
+die normale Geometrie unangetastet. Im derzeitigen isolierten
+Browser-Prüfstand zeichnet ein veränderter Vorschauzustand die
+Basisfläche und den gelben Umriss in einen freien Bildpuffer, bevor
+das native PRESENT den Puffer bestätigt. Ergibt eine weitere Bewegung
+exakt denselben Umriss, etwa an der Mindestgröße, bleibt der bereits
+präsentierte Puffer erhalten. Kein unnötiger Bildwechsel. Im Test genügten dafür 674 Gastinstruktionen,
+gegenüber 131.076 bei einer anderen, tatsächlich veränderten Ziehvorschau mit
+Neuzeichnung. Das ist eine Funktionsmessung, keine FPGA-Taktmessung.
+3.296 native Testaufrufe und über 3,24 Millionen synchron geprüfte Aussagen
+bestätigen die Eigenschaften und Zustände. Die spätere Einbindung in den
+tatsächlichen Desktop kann zusätzlich nur die
+beschädigten Bereiche aktualisieren.
+
+Das ist eine native geprüfte Funktion, aber noch kein freigegebener
+Atlas-BASIC-Befehl. In einer späteren Hochsprache können die
+Eigenschaften beispielsweise über eine Window-Funktion oder
+Objektbindung zugänglich gemacht werden. Die darunterliegende
+Objekttabelle bleibt dieselbe. Das native Prüfbild deckt außerdem
+programmgesteuerte Geometrieänderungen ab: Wenn Resizable deaktiviert ist,
+wird ein Auftrag für eine neue Breite oder Höhe abgelehnt.
+Verschieben bleibt unabhängig davon möglich, sofern Movable aktiv ist.
+
+**Übung:** Ein Fenster liegt bei x=200 mit Breite 400. Seine Mindestbreite
+ist 120. Seine linke Kante wird bis x=590 gezogen. Welche linke Kante
+und Breite sind in der Vorschau zulässig? Was muss der gespeicherte
+Datensatz ausweisen, bevor die Maus losgelassen wird?
+
+[Native Spezifikation und Prüfnachweis](../Spec/atlas_aes_window_drag_v1.md).

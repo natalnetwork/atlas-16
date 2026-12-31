@@ -1985,3 +1985,9 @@ native app titlebar and clipping/translation with existing dual frontends,
 actual menu tree, native file manager. MenuBar typed groups, entries,
 object references, separators, system shutdown with confirmed safe
 persistence and HPS termination; disabled until qualified.
+
+AES2b isolated Window programmable flags/minima, drag capture and actual
+native outline verified. Allocate protected table/capture and checked bank
+link next, then first real Calc app-window integration with private content
+translation and hit tests, Editor/Writer reflow and actual MenuBar. No
+public ABI or physical qualification yet.

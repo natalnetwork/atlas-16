@@ -1250,3 +1250,11 @@ AES2a isolated-only fixture RAM32..40 request,41..59 output,60 last handle,
 61 active handle,80..99 scratch,100 chrome status,101..109 chrome scratch,
 512..575 four 16-word Window descriptors. These are NOT allocated combined
 ROM RAM; private ownership and banked integration are required. No new MMIO.
+
+AES2b private fixture additions: request62/63 minima, capture64..79
+(active, handle, owner, revision, kind, initial x/y, original xywh,
+preview xywh, 14-bit sequence), request110 sample, scratch111..119,
+outline status121/scratch122..126. Window row words14/15 minimum geometry.
+Old AES2a exact source and fixture unchanged. All addresses are isolated,
+not combined RAM reservations or public MMIO. Need protected data-bank
+transport or audited local allocation before real app linkage.

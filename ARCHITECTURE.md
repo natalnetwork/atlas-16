@@ -1997,3 +1997,12 @@ with close/max/restore, and trusted inactive-surface presentation. Actual
 current app frames still absolute full-screen, linked allocation and
 content clipping/translation pending. MenuBar typed tree follows, shutdown
 is a system-owned safe lifecycle, not a generic app action.
+
+### AES2b isolated Window drag/property fixture
+Movable/Resizable flags and programmer-defined min dimensions (record
+words14/15). Separate captured owner/handle/revision, original rectangle,
+preview, pointer sequence, fixed-edge mask; preview never commits Window.
+Release validates and commits both rectangles once, cancellation discards.
+Read-only native control/drag probes, exterior 5px resize frame before
+interior title buttons. Native outline and unchanged-preview swap suppression.
+No physical pointer claim or linked current apps; ABI remains private.

@@ -7176,3 +7176,18 @@ Actual native browser direct/extracted ZIP 10 actions, exact frame raster,
 native presentation; no JS errors/external web. Existing full OS image
 unchanged. System PDF 374 pages /188 diagrams; prior 371 pages text/links/
 outline exact, four raster samples identical, three new pages inspected.
+
+### AES2b — native Window drag and properties
+3296 reference-vs-native calls,1959125 guest retirements, max update752,
+release1065; actual synchronous CPU/ROM/RAM 3242199 assertions,1965717
+retires,3931434 modeled clocks,5420 object/global writes,28688 capture writes,
+max2134 clocks. Nine core and three outline executable mutants rejected.
+Two complete back-frame outline tests, twelve invalid receipt/geometry
+denials with zero blits, one partial fill failure. 52 actual offline
+browser states direct/extracted identical JSON and screenshots, 48
+graphics-only MODE requests, native property and all edges/corners,
+Esc cancel, matching controls, no JS/network errors/unmodeled I/O.
+Changed move preview 131076 guest retires; clamped unchanged 674 and no
+frame swap. Old AES2a native core/chrome regression passed. System PDF
+376 pages/189 diagrams, prior 374 pages text/links/outline prefix exact,
+four raster samples identical, two new pages inspected. No physical claim.

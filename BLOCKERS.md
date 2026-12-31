@@ -1519,3 +1519,9 @@ real app content translation/clipping, dirty-state close and visibility/
 pointer receipt binding pending. 1007+922 candidate ROM words require
 banked/link design rather than assuming common ROM space. Safe menu
 shutdown awaits persistent DOS/HPS protocol. No real HPS action.
+
+AES2b drag/property semantics and native outline verified isolated. Core
+2526 + chrome970 + outline575 words exceed common headroom; banked linkage,
+private RAM/data bank, real physical pointer capture and app geometry
+integration still open. Preview currently redraws full inactive surface
+on changed outline; unchanged preview already suppresses redundant swap.

@@ -1619,3 +1619,8 @@ regressions and machine-readable deterministic clock budget.
   icons in an isolated real native browser test. 1122 calls, 7 mutants,
   direct/extracted browser pixel checks, standalone preview. MenuBar
   and controlled shutdown design, 374-page Systembuch.
+
+- AES2b: movable/resizable Window properties, programmable minima, native
+  eight-direction drag, exact commit and cancel, 3296 native cases,
+  12 runnable mutations, 52 browser states, standalone test ZIP including
+  exact assembled guest listing; 376-page Systembuch.
