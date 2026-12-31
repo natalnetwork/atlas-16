@@ -19,6 +19,7 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0);
  wire [63:0] trusted_owner_boot,trusted_owner_lease;
  wire [15:0] trusted_owner_id;
  wire adw_h_nonce_fresh,adw_c_nonce_fresh_host,document_reset_fresh;
+ wire actual_service_reset,actual_cpu_reset;
  wire afsb_quiescent,afge_quiescent;
  wire core_hold,rom_trusted,management_access,owner_enabled,owner_recovered;
  wire [63:0] owner_boot,owner_lease;wire [15:0] owner_id;
@@ -53,6 +54,7 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0);
    .FILE_ADW_RDATA(),.FILE_ADW_WAIT(),.FILE_ADW_H_QUIESCENT(adw_h_quiescent),
    .FILE_ADW_C_QUIESCENT_HOST(adw_c_quiescent_host),.FILE_DOCUMENT_QUIESCENT(document_quiescent),.FILE_DOC_CODE_FAULT(document_code_fault),
    .FILE_ADW_H_NONCE_FRESH(adw_h_nonce_fresh),.FILE_ADW_C_NONCE_FRESH_HOST(adw_c_nonce_fresh_host),.FILE_DOCUMENT_RESET_FRESH(document_reset_fresh),
+   .FILE_ACTUAL_SERVICE_RESET(actual_service_reset),.FILE_ACTUAL_CPU_RESET(actual_cpu_reset),
    .FILE_OWNER_LIVE(owner_live),.FILE_GRANT_ACTIVE(grant_active),.FILE_ARMED(armed),
    .FILE_SERVICE_ACTIVE(service_active),.FILE_ECHO_SCOPE(echo_scope),
    .FILE_AFSB_QUIESCENT(afsb_quiescent),.FILE_AFGE_QUIESCENT(afge_quiescent),.FILE_MODE_READY(file_mode_ready));
@@ -63,7 +65,7 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0);
     atlas_file_admin_window endpoint(.h_clk(clk),.reset(reset),.h_address(aaddr),.h_read(aread),.h_write(awrite),
      .h_byteenable(4'hf),.h_writedata(awdata),.h_readdata(ardata),.h_waitrequest(awaitreq),
      .d_address(daddr),.d_read(dread),.d_write(dwrite),.d_byteenable(dbe),.d_writedata(dwdata),.d_readdata(drdata),.d_waitrequest(dwait),.d_reset(dreset));
-    atlas_file_supervisor_mmio #(.DOCUMENT_PROFILE(1),.DOCUMENT_LIFETIME(1)) afsm(
+    atlas_file_supervisor_mmio #(.DOCUMENT_PROFILE(1),.DOCUMENT_LIFETIME(1),.DOCUMENT_CONTINUITY(LIFETIME==2)) afsm(
      .clk(clk),.reset(dreset),.board_ready(board_ready),.overlay_session_ready(board_ready),
      .overlay_target_lease_valid(loader_lease),.overlay_device_drained(board_ready),
      .rom_trusted(rom_trusted),.core_hold(core_hold),.management_access(management_access),.owner_enabled(owner_enabled),
@@ -72,6 +74,8 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0);
      .adw_h_quiescent(adw_h_quiescent),.adw_c_quiescent_host(adw_c_quiescent_host),
      .document_quiescent(document_quiescent),.document_code_fault(document_code_fault),
      .adw_h_nonce_fresh(adw_h_nonce_fresh),.adw_c_nonce_fresh_host(adw_c_nonce_fresh_host),.document_reset_fresh(document_reset_fresh),
+     .continuity_host_reset(actual_service_reset||dreset),.continuity_cpu_reset(actual_cpu_reset),
+     .continuity_external_loss(!board_ready),.continuity_bus_reset(dreset),
      .owner_boot(owner_boot),.owner_lease(owner_lease),.owner_id(owner_id),
      .avs_address(daddr),.avs_read(dread),.avs_write(dwrite),.avs_byteenable(dbe),.avs_writedata(dwdata),
      .avs_readdata(drdata),.avs_waitrequest(dwait),.overlay_lease_request(overlay_lease_request),
@@ -113,6 +117,11 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0);
     ck(!awaitreq&&ardata===expected,$sformatf("AFSM v3 word %d expected %h got %h",a,expected,ardata));
     tick();@(negedge clk);aread=0;tick();
  endtask
+ task ard_mask(input [4:0] a,input [31:0] expected,mask);
+    @(negedge clk);aaddr=a;aread=1;#1;
+    ck(!awaitreq&&(ardata&mask)===expected,$sformatf("AFSM word %d expected masked %h got %h",a,expected,ardata));
+    tick();@(negedge clk);aread=0;tick();
+ endtask
  task acmd(input [7:0] opcode,input [31:0] result);
     awr(9,{aseq[23:0],opcode});aseq++;repeat(4)tick();ard(10,result);ard(11,aseq-1);
  endtask
@@ -143,10 +152,10 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0);
  initial begin
     if(!$value$plusargs("rom=%s",path)||!$value$plusargs("digest=%h",expected_digest))$fatal;
     wrong=$test$plusargs("wrong");
-    $readmemh(path,rom);repeat(5)tick();@(negedge clk);reset=0;board_ready=1;external_lease=1;
+    $readmemh(path,rom);repeat(8)tick();@(negedge clk);reset=0;board_ready=1;external_lease=1;
     repeat(8)tick();
     if(LIFETIME!=0)begin
-       repeat(24)tick();ard(0,32'h4d534641);ard(1,3);ard(19,15);
+       repeat(24)tick();ard(0,32'h4d534641);ard(1,LIFETIME==2?4:3);ard(19,15);
        ck(!loader_lease&&!rom_trusted,"no loader before v3 command");
        acmd(1,1);ck(loader_lease,"typed claim opens loader");
     end
@@ -164,15 +173,37 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0);
     ck(loader_phase==5,"typed RUN accepted");
     if(wrong)begin
         ck(core_hold&&!rom_trusted&&retired==0&&!owner_enabled,"different but internally verified image cannot run");
-        if(LIFETIME!=0)begin acmd(3,2);ard(19,15);end
+        if(LIFETIME!=0)begin
+           if(LIFETIME==2)begin awr(22,32'h344d5241);ard_mask(21,0,32'h000000a8);end
+           acmd(3,2);ard(19,15);
+        end
     end else begin
         ck(!core_hold&&rom_trusted&&retired>0,"real pinned native CPU retires");
         ck(afsb_quiescent&&afge_quiescent&&adw_h_quiescent&&adw_c_quiescent_host&&document_quiescent,"real independent three-port STOP/drain witnesses");
         if(LIFETIME!=0)begin
-           ard(19,15);acmd(3,1);ck(management_access&&!owner_enabled,"typed manager at real drains");ard(19,15);
+           ard(19,15);
+           if(LIFETIME==2)begin
+              ard(20,32'h34474643);ard_mask(21,32'h0000011f,32'h000001ff);
+              acmd(3,2);ck(!management_access,"actual full native ROM cannot bypass continuity arm");
+              awr(22,32'h344d5241);repeat(4)tick();ard_mask(21,32'h000001bf,32'h000001ff);
+           end
+           acmd(3,1);ck(management_access&&!owner_enabled,"typed manager at real drains");ard(19,15);
            awr(4,123);awr(5,0);awr(6,1);awr(7,0);awr(8,7);acmd(4,1);
            ck(owner_enabled&&owner_boot==123&&owner_id==7&&!grant_active,"typed coherent owner, no implicit native grant");
-           ard(19,3);acmd(5,1);ard(19,11);
+           ard(19,3);
+           if(LIFETIME==2)begin
+              // An actual loader lease loss holds the native CPU and
+              // asserts its observed reset. The guard may not restart.
+              @(negedge clk);external_lease=0;#1;
+              ck(actual_cpu_reset&&!owner_enabled&&!management_access,"actual CPU reset and authority revoke");
+              @(negedge clk);external_lease=1;repeat(8)tick();
+              ard_mask(21,32'h00000040,32'h000000c0);ard(10,4);
+              ck(!overlay_lease_request&&core_hold&&!owner_enabled,"actual native reset permanently fences configuration");
+              awr(22,32'h344d5241);ard_mask(21,32'h00000040,32'h000000c0);
+              $display("PASS document board services lifetime=%0d wrong=%0d typed=%0d checks=%0d retires=%0d",LIFETIME,wrong,transactions,checks,retired);
+              $finish;
+           end
+           acmd(5,1);ard(19,11);
            ck(!owner_enabled&&management_access&&!document_reset_fresh,"withdrawal cannot mint fresh reset");
            acmd(6,1);ard(19,11);ck(!management_access,"manager withdrawn");
         end else begin

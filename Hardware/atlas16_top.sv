@@ -170,7 +170,9 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     output logic [31:0] FILE_ADW_RDATA,
     output logic FILE_ADW_WAIT,
     output logic FILE_ADW_H_QUIESCENT,FILE_ADW_C_QUIESCENT_HOST,FILE_DOCUMENT_QUIESCENT,FILE_DOC_CODE_FAULT,
-    output logic FILE_ADW_H_NONCE_FRESH,FILE_ADW_C_NONCE_FRESH_HOST,FILE_DOCUMENT_RESET_FRESH
+    output logic FILE_ADW_H_NONCE_FRESH,FILE_ADW_C_NONCE_FRESH_HOST,FILE_DOCUMENT_RESET_FRESH,
+    // Read-only actual reset witnesses for the distinct AFSM v4 profile.
+    output wire FILE_ACTUAL_SERVICE_RESET,FILE_ACTUAL_CPU_RESET
 );
     // SV2005: localparams in the module body, derived port widths in place.
     localparam integer OVERLAY_AW=$clog2(24576+8192*OVERLAY_MAX_PAGES+1);
@@ -270,6 +272,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         OVERLAY_MAX_PAGES==8 && OVERLAY_SELECTOR_FIXTURE==16'h64a0 &&
         (FILE_DOCUMENT_CANDIDATE==0 || (FILE_DOCUMENT_CANDIDATE==1 && FILE_SERVICE_CANDIDATE!=0));
     assign FILE_MODE_READY=(FILE_SERVICE_CANDIDATE!=0)&&FILE_CONFIG_VALID&&hack_plus&&!rst;
+    assign FILE_ACTUAL_SERVICE_RESET=rst;
+    assign FILE_ACTUAL_CPU_RESET=cpu_rst_combined;
     assign cpu_rst_combined = rst | hps_cpu_rst | hps_cpu_halt |
         ((FILE_SERVICE_CANDIDATE!=0 || FILE_DOCUMENT_CANDIDATE!=0) && !FILE_CONFIG_VALID) |
         (INSTRUCTION_OVERLAY ? OVERLAY_CPU_BLOCKED : hps_rom_wr_en);

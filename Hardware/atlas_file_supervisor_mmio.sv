@@ -4,7 +4,7 @@
 // supplied by this logical module. Durable recovery is a trusted host
 // responsibility, not proven by a staged number or a command.
 module atlas_file_supervisor_mmio #(
- parameter integer HEARTBEAT_TICKS=250000000,DOCUMENT_PROFILE=0,DOCUMENT_LIFETIME=0
+ parameter integer HEARTBEAT_TICKS=250000000,DOCUMENT_PROFILE=0,DOCUMENT_LIFETIME=0,DOCUMENT_CONTINUITY=0
 )(
  input logic clk,reset,board_ready,
  input logic overlay_session_ready,overlay_target_lease_valid,overlay_device_drained,
@@ -13,6 +13,9 @@ module atlas_file_supervisor_mmio #(
  input logic afsb_quiescent,afge_quiescent,native_owner_live,native_grant_active,native_armed,
  input logic adw_h_quiescent,adw_c_quiescent_host,document_quiescent,document_code_fault,
  input logic adw_h_nonce_fresh,adw_c_nonce_fresh_host,document_reset_fresh,
+ // V4 only: actual observed native service and CPU reset, board loss,
+ // and the real admin conduit reset. No reset of the guard itself.
+ input logic continuity_host_reset,continuity_cpu_reset,continuity_external_loss,continuity_bus_reset,
  input logic [63:0] owner_boot,owner_lease,
  input logic [15:0] owner_id,
  input logic [4:0] avs_address,
@@ -39,13 +42,16 @@ module atlas_file_supervisor_mmio #(
  logic [63:0] stage_boot,stage_lease,last_boot,last_lease;
  logic [31:0] stage_id;
  wire profile_valid=(DOCUMENT_PROFILE==0||DOCUMENT_PROFILE==1)&&
-     (DOCUMENT_LIFETIME==0||(DOCUMENT_LIFETIME==1&&DOCUMENT_PROFILE==1));
- wire awake=!reset&&board_ready&&profile_valid&&armed&&!sticky_fault&&!closed;
+     (DOCUMENT_LIFETIME==0||(DOCUMENT_LIFETIME==1&&DOCUMENT_PROFILE==1))&&
+     (DOCUMENT_CONTINUITY==0||(DOCUMENT_CONTINUITY==1&&DOCUMENT_LIFETIME==1&&DOCUMENT_PROFILE==1));
+ wire continuity_valid,continuity_loss,continuity_diag;
+ wire [31:0] continuity_status;
+ wire awake=!reset&&board_ready&&profile_valid&&armed&&!sticky_fault&&!closed&&!continuity_loss;
  // Do not feed lease_valid or rom_trusted combinationally back into
  // their own generating request. Existing board guard independently
  // withdraws actual permissions; loss is latched at the next clock here.
  assign overlay_lease_request=awake&&overlay_session_ready&&loader_request;
- assign trusted_manager_request=overlay_lease_request&&manager_request;
+ assign trusted_manager_request=overlay_lease_request&&manager_request&&continuity_valid;
  assign trusted_owner_request=trusted_manager_request&&owner_request;
  assign trusted_owner_recovered=trusted_owner_request;
  wire valid_run=overlay_target_lease_valid&&rom_trusted&&!core_hold&&loader_phase==5;
@@ -73,21 +79,60 @@ module atlas_file_supervisor_mmio #(
  wire next_identity=stage_boot!=0&&stage_lease!=0&&stage_id!=0&&stage_id[31:16]==0&&
      (stage_boot>last_boot||(stage_boot==last_boot&&stage_lease>last_lease));
  wire bus_active=avs_read||avs_write;
- assign avs_waitrequest=reset||!board_ready||!armed||!profile_valid;
- wire bus_accept=bus_active&&!avs_waitrequest;
+ // A configured v4 guard never makes service-reset status itself stall.
+ // This does NOT make MMIO safe when the Qsys bus/bridge/clock is down.
+ assign avs_waitrequest=(continuity_diag||continuity_loss)?continuity_bus_reset:(reset||!board_ready||!armed||!profile_valid);
+ wire bus_accept=bus_active&&!avs_waitrequest&&!continuity_diag&&!continuity_loss;
  wire malformed_access=avs_byteenable!=4'hf||(avs_read&&avs_write);
  wire [23:0] command_sequence=avs_writedata[31:8];
  wire [7:0] opcode=avs_writedata[7:0];
+ generate if(DOCUMENT_CONTINUITY==1&&DOCUMENT_LIFETIME==1&&DOCUMENT_PROFILE==1)begin:config_lifetime
+    wire seen_host,seen_cpu,joint_seen,release_seen,request_low_seen,guard_armed;
+    wire raw_invalid=continuity_host_reset||continuity_cpu_reset||continuity_external_loss;
+    logic arm_write_previous=0,arm_idle_seen=0;
+    wire arm_write=avs_write&&avs_address==22;
+    wire arm_ready=release_seen&&request_low_seen&&arm_idle_seen&&!guard_armed&&!continuity_loss&&!raw_invalid&&
+        !continuity_bus_reset&&awake&&valid_run&&both_drained&&native_idle&&!owner_enabled&&!management_access&&
+        !manager_request&&!owner_request&&!document_code_fault&&adw_h_nonce_fresh&&adw_c_nonce_fresh_host&&document_reset_fresh;
+    wire arm_request=arm_write&&!arm_write_previous&&!avs_read&&avs_byteenable==4'hf&&avs_writedata==32'h344d5241&&arm_ready;
+    // Track the raw write (including denied writes), so a held/stale
+    // write cannot become a fresh arm simply because readiness changes.
+    always_ff @(posedge clk)begin
+        arm_write_previous<=arm_write;
+        if(release_seen&&!raw_invalid&&!continuity_bus_reset&&!bus_active)arm_idle_seen<=1;
+    end
+    atlas_fpga_continuity_guard guard(
+        .clock(clk),.host_reset_async(continuity_host_reset),.cpu_reset_async(continuity_cpu_reset),
+        .external_loss_async(continuity_external_loss),.arm_request(arm_request),
+        .seen_host_reset(seen_host),.seen_cpu_reset(seen_cpu),.joint_reset_seen(joint_seen),
+        .release_seen(release_seen),.request_low_seen(request_low_seen),.armed(guard_armed),
+        .sticky_loss(continuity_loss),.valid(continuity_valid));
+    assign continuity_diag=avs_address>=20&&avs_address<=22;
+    assign continuity_status={21'b0,raw_invalid,arm_ready,arm_idle_seen,continuity_valid,continuity_loss,
+        guard_armed,request_low_seen,release_seen,joint_seen,seen_cpu,seen_host};
+ end else begin:legacy_lifetime
+    // AFSM v1–3 reserved behaviour and authority paths stay unchanged.
+    assign continuity_valid=1;assign continuity_loss=0;assign continuity_diag=0;assign continuity_status=0;
+ end endgenerate
  wire [31:0] status={13'b0,(manager_pending!=0||owner_pending!=0),armed,owner_request,
      manager_request,loader_request,sticky_fault,native_armed,native_grant_active,native_owner_live,
      afge_quiescent,afsb_quiescent,owner_enabled,management_access,core_hold,rom_trusted,
      overlay_device_drained,overlay_target_lease_valid,overlay_session_ready,board_ready};
  always @* begin
     avs_readdata=0;
-    if(bus_accept&&avs_read&&!malformed_access)begin
+    if((continuity_diag||continuity_loss)&&!continuity_bus_reset&&avs_read&&!malformed_access)begin
        case(avs_address)
            0:avs_readdata=32'h4d534641;
-           1:avs_readdata=DOCUMENT_LIFETIME==1?32'd3:(DOCUMENT_PROFILE==1?32'd2:32'd1);
+           1:avs_readdata=4;
+           10:if(continuity_loss)avs_readdata={29'b0,LOST};
+           20:avs_readdata=32'h34474643;
+           21:avs_readdata=continuity_status;
+           default:avs_readdata=0;
+       endcase
+    end else if(bus_accept&&avs_read&&!malformed_access)begin
+       case(avs_address)
+           0:avs_readdata=32'h4d534641;
+           1:avs_readdata=DOCUMENT_CONTINUITY==1?32'd4:(DOCUMENT_LIFETIME==1?32'd3:(DOCUMENT_PROFILE==1?32'd2:32'd1));
            2:avs_readdata=status;
            3:avs_readdata={8'b0,next_sequence};
            10:avs_readdata={29'b0,result};
@@ -127,6 +172,8 @@ module atlas_file_supervisor_mmio #(
        next_sequence<=1;last_sequence<=0;result<=0;staged<=0;
        stage_boot<=0;stage_lease<=0;stage_id<=0;last_boot<=0;last_lease<=0;
        trusted_owner_boot<=0;trusted_owner_lease<=0;trusted_owner_id<=0;
+    end else if(continuity_loss)begin
+       fault(LOST);
     end else if(!board_ready)begin
        if(armed)fault(LOST);
     end else if(!armed)begin
@@ -178,11 +225,11 @@ module atlas_file_supervisor_mmio #(
                               loader_request<=1;timer<=TIMER_BITS'(HEARTBEAT_TICKS);result<=ACCEPTED;
                          end
                          HEARTBEAT:if(loader_request)begin timer<=TIMER_BITS'(HEARTBEAT_TICKS);result<=ACCEPTED;end
-                         START_MANAGER:if(loader_request&&valid_run&&both_drained&&!manager_request&&
+                         START_MANAGER:if(continuity_valid&&loader_request&&valid_run&&both_drained&&!manager_request&&
                            !management_access&&!owner_enabled&&native_idle)begin
                               manager_request<=1;manager_pending<=2;result<=ACCEPTED;
                          end
-                         START_OWNER:if(manager_request&&management_access&&manager_pending==0&&valid_run&&both_drained&&
+                         START_OWNER:if(continuity_valid&&manager_request&&management_access&&manager_pending==0&&valid_run&&both_drained&&
                            native_idle&&!owner_request&&!owner_enabled&&
                            (DOCUMENT_PROFILE==0||!document_code_fault)&&staged==5'b11111&&next_identity)begin
                               trusted_owner_boot<=stage_boot;trusted_owner_lease<=stage_lease;trusted_owner_id<=stage_id[15:0];

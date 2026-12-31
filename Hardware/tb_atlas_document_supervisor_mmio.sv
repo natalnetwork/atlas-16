@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Real board authority below the new candidate supervisor. Loader/store
 // observations are test stimuli, not a physical HPS or FPGA.
-module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=1,TEST_HEARTBEAT_TICKS=2000);
+module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=1,TEST_HEARTBEAT_TICKS=2000,CONTINUITY=0,FAULT_KIND=0,PREARM_LOSS=0);
  logic clk=0;always #5 clk=~clk;
  logic reset=1,board_ready=0;
  logic overlay_session_ready=0,overlay_target_lease_valid=0,overlay_device_drained=0;
@@ -30,6 +30,9 @@ module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=
  logic document_reset_fresh=0;
 `endif
  logic manual=0,manual_manager=0,manual_owner=0;
+ logic continuity_bus_reset=1,force_cpu_reset=0,force_host_reset=0,continuity_external_loss=0;
+ wire continuity_host_reset=reset||continuity_bus_reset||force_host_reset;
+ wire continuity_cpu_reset=reset||core_hold||force_cpu_reset;
  wire rom_trusted,core_hold,management_access,owner_enabled,owner_recovered;
  wire [63:0] owner_boot,owner_lease;
  wire [15:0] owner_id;
@@ -44,14 +47,14 @@ module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=
  wire avs_waitrequest;
  wire [4:0] d_address;wire d_read,d_write,d_waitrequest,d_reset;
  wire [3:0] d_byteenable;wire [31:0] d_writedata,d_readdata;
- atlas_file_admin_window endpoint(.h_clk(clk),.reset(reset),
+ atlas_file_admin_window endpoint(.h_clk(clk),.reset(CONTINUITY?continuity_bus_reset:reset),
    .h_address(avs_address),.h_read(avs_read),.h_write(avs_write),
    .h_byteenable(avs_byteenable),.h_writedata(avs_writedata),
    .h_readdata(avs_readdata),.h_waitrequest(avs_waitrequest),
    .d_address(d_address),.d_read(d_read),.d_write(d_write),.d_byteenable(d_byteenable),
    .d_writedata(d_writedata),.d_readdata(d_readdata),.d_waitrequest(d_waitrequest),.d_reset(d_reset));
- atlas_file_supervisor_mmio #(.HEARTBEAT_TICKS(TEST_HEARTBEAT_TICKS),.DOCUMENT_PROFILE(PROFILE),.DOCUMENT_LIFETIME(LIFETIME)) dut(
-   .reset(d_reset),.avs_address(d_address),.avs_read(d_read),.avs_write(d_write),
+ atlas_file_supervisor_mmio #(.HEARTBEAT_TICKS(TEST_HEARTBEAT_TICKS),.DOCUMENT_PROFILE(PROFILE),.DOCUMENT_LIFETIME(LIFETIME),.DOCUMENT_CONTINUITY(CONTINUITY)) dut(
+   .reset(CONTINUITY?reset:d_reset),.avs_address(d_address),.avs_read(d_read),.avs_write(d_write),
    .avs_byteenable(d_byteenable),.avs_writedata(d_writedata),.avs_readdata(d_readdata),
    .avs_waitrequest(d_waitrequest),.*);
  atlas_file_board_authority #(.DOCUMENT_PROFILE(1)) guard(
@@ -143,10 +146,80 @@ module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=
      $display("R %08x",reply);$fflush();
    end
  end
+`elsif AFSM_CONTINUITY
+ initial begin
+   // A real common reset and CPU held by actual ROM authority. The
+   // diagnostic conduit has separate reset from the AFSM service.
+   repeat(8)tick();
+   @(negedge clk);continuity_bus_reset=0;
+   rd(20,32'h34474643,32'hffffffff);
+   rd(21,32'h00000407,32'h0000048f); // joint assertion, not release/valid
+   @(negedge clk);reset=0;board_ready=1;repeat(5)tick();
+   rd(1,4,32'hffffffff);
+   claim(); // CPU is still held; bootstrap must not require arm.
+   rd(21,32'h00000407,32'h0000048f);
+   wr(22,32'h344d5241,15); // too early: cannot arm by stale request
+   rd(21,0,32'h000000a0);
+   // Hold an old write across RUN, release, nonce/drain readiness.
+   @(negedge clk);avs_address=22;avs_writedata=32'h344d5241;avs_write=1;
+   run_image();
+   @(negedge clk);afsb_quiescent=1;afge_quiescent=1;adw_h_quiescent=1;
+   adw_c_quiescent_host=1;document_quiescent=1;adw_h_nonce_fresh=1;
+   adw_c_nonce_fresh_host=1;document_reset_fresh=1;
+   repeat(10)tick();
+   @(negedge clk);avs_write=0;repeat(3)tick();
+   rd(21,32'h0000011f,32'h000001ff);
+   if(PREARM_LOSS)begin
+      @(negedge clk);#1;continuity_external_loss=1;#1;continuity_external_loss=0;#1;
+      ck(!overlay_lease_request&&!management_access,"loss before arm permanently fences bootstrap");
+      repeat(3)tick();wr(22,32'h344d5241,15);
+      rd(21,32'h00000040,32'h000000c0);
+      $display("PASS %0d AFSM v4 pre-arm loss checks",checks);$finish;
+   end
+   command(3,2);ck(!management_access&&!owner_enabled,"manager denied without explicit continuity arm");
+   wr(22,32'h344d5241,3);rd(21,0,32'h000000a0);
+   wr(22,32'h344d5240,15);rd(21,0,32'h000000a0);
+   @(negedge clk);adw_c_nonce_fresh_host=0;wr(22,32'h344d5241,15);rd(21,0,32'h000000a0);
+   // Even after the idle witness, a denied write held until the
+   // last missing nonce appears must not be reinterpreted as new.
+   @(negedge clk);avs_address=22;avs_writedata=32'h344d5241;avs_write=1;
+   repeat(3)tick();@(negedge clk);adw_c_nonce_fresh_host=1;repeat(5)tick();
+   @(negedge clk);avs_write=0;repeat(2)tick();rd(21,0,32'h000000a0);
+   wr(22,32'h344d5241,15);repeat(2)tick();
+   rd(21,32'h000001bf,32'h000001ff);
+   manager();stage(1,1,7);command(4,1);ck(owner_enabled&&management_access,"armed manager and owner actual authority");
+   // A sub-cycle native CPU reset must drop the authority before any
+   // subsequent edge, and permanently fence this FPGA configuration.
+   @(negedge clk);#1;
+   case(FAULT_KIND)
+       0:force_cpu_reset=1;
+       1:force_host_reset=1;
+       2:continuity_external_loss=1;
+       default:$fatal(1,"unknown fault kind");
+   endcase
+   #0;
+   ck(!trusted_manager_request&&!trusted_owner_request&&!management_access&&!owner_enabled,"raw clock-between-edge reset immediately fences manager/owner");
+   #1;force_cpu_reset=0;force_host_reset=0;continuity_external_loss=0;#1;ck(!owner_enabled&&!trusted_owner_request&&!overlay_lease_request,"loss cannot restore owner or loader even before next edge");
+   repeat(3)tick();rd(21,32'h00000040,32'h000000c0);
+   ck(!overlay_lease_request&&core_hold,"sticky loss drops loader and holds CPU without combinational loop");
+   // AFSM reset is NOT a guard reset. The status has zero service wait
+   // while the actual bus itself is not in reset.
+   @(negedge clk);reset=1;repeat(3)tick();
+   rd(20,32'h34474643,32'hffffffff);rd(21,32'h00000040,32'h000000c0);
+   @(negedge clk);reset=0;repeat(5)tick();
+   wr(22,32'h344d5241,15);rd(21,32'h00000040,32'h000000c0);
+   rd(10,4,32'hffffffff);ck(!overlay_lease_request&&!management_access&&!owner_enabled,"service reset cannot restore lost lifetime");
+   // Actual bus reset still prevents the separate status observation.
+   @(negedge clk);continuity_bus_reset=1;avs_address=20;avs_read=1;#1;
+   ck(avs_waitrequest&&avs_readdata==0,"cannot read physical conduit under its actual reset");
+   @(negedge clk);continuity_bus_reset=0;avs_read=0;repeat(3)tick();
+   rd(21,32'h00000040,32'h000000c0);
+   $display("PASS %0d AFSM v4 continuity integration checks",checks);$finish;
+ end
 `else
  initial begin
    restart();
-   if(LIFETIME!=0&&(LIFETIME!=1||PROFILE!=1))begin
+   if((LIFETIME!=0&&(LIFETIME!=1||PROFILE!=1))||(CONTINUITY!=0&&(CONTINUITY!=1||LIFETIME!=1||PROFILE!=1)))begin
       @(negedge clk);avs_address=1;avs_read=1;#1;
       ck(avs_waitrequest&&avs_readdata==0&&!overlay_lease_request&&!trusted_manager_request&&!trusted_owner_request,"invalid lifetime profile remains disabled");
       avs_read=0;avs_address=9;avs_writedata=32'h101;avs_write=1;repeat(4)tick();

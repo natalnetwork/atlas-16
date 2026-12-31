@@ -89,10 +89,13 @@ def declarations(path):
     clean=re.sub(r"/\*.*?\*/|//[^\n]*","",path.read_text(),flags=re.S)
     return re.findall(r"\bmodule\s+([A-Za-z_]\w*)\b",clean)
 
-def review(root:Path,admin=False,document=False,lifetime=False):
-    require(sum(map(bool,(admin,document,lifetime)))<=1,"choose exactly one profile")
-    document_mode=document or lifetime
-    if lifetime:
+def review(root:Path,admin=False,document=False,lifetime=False,continuity=False):
+    require(sum(map(bool,(admin,document,lifetime,continuity)))<=1,"choose exactly one profile")
+    document_mode=document or lifetime or continuity
+    if continuity:
+        from prepare_file_document_continuity_board import derive as profile, MODULE as module_name
+        from review_document_file_qsys import review as windows_review
+    elif lifetime:
         from prepare_file_document_lifetime_board import derive as profile, MODULE as module_name
         from review_document_file_qsys import review as windows_review
     elif document:
@@ -108,8 +111,10 @@ def review(root:Path,admin=False,document=False,lifetime=False):
     if document_mode:
         from prepare_file_document_board import TOP as old_shell
         from prepare_file_document_lifetime_board import TOP as lifetime_shell
-        forbidden=old_shell if lifetime else lifetime_shell
-        require(not (root/(forbidden+".sv")).exists(),"conflicting document board shell")
+        from prepare_file_document_continuity_board import TOP as continuity_shell
+        selected=continuity_shell if continuity else lifetime_shell if lifetime else old_shell
+        for forbidden in {old_shell,lifetime_shell,continuity_shell}-{selected}:
+            require(not (root/(forbidden+".sv")).exists(),"conflicting document board shell")
     items=list(root.rglob("*"));require(len(items)<=25_000 and not any(p.is_symlink() for p in items),"unsafe/oversized profile tree")
     with tempfile.TemporaryDirectory(prefix="atlas-file-full-review-") as tmp:
         expected=Path(tmp)/"source"
@@ -162,7 +167,7 @@ def review(root:Path,admin=False,document=False,lifetime=False):
             for n in re.findall(r"\bentity\s+([A-Za-z_]\w*)\s+is\b",p.read_text(),flags=re.I):
                 require(n.lower() not in {x.lower() for x in declared},"VHDL shadows protected module "+n)
     for name,p in declared.items():require(found[name]==[p],"missing/shadowed protected module "+name)
-    return {"status":"full_document_lifetime_generated_inventory_review_only" if lifetime else ("full_document_generated_inventory_review_only" if document else ("full_afsm_generated_inventory_review_only" if admin else "full_file_generated_inventory_review_only")),"relative_windows":file["relative_windows"],
+    return {"status":"full_document_continuity_generated_inventory_review_only" if continuity else "full_document_lifetime_generated_inventory_review_only" if lifetime else ("full_document_generated_inventory_review_only" if document else ("full_afsm_generated_inventory_review_only" if admin else "full_file_generated_inventory_review_only")),"relative_windows":file["relative_windows"],
             "fabric":file["fabric"],"existing_mailbox_abi":ddr["mailbox_abi"],"native_ddr_data_width":ddr["native_data_width"],
             "custom_source_sha256":canonical,"reviewed_qip_sha256":sha(qip),
             "referenced_file_sha256":{rel:sha(row["path"]) for rel,row in sorted(refs.items())},
@@ -170,6 +175,6 @@ def review(root:Path,admin=False,document=False,lifetime=False):
             "generated_constraints_review_required":True,"vendor_tcl_executed":False,"generated_axi_completion_proven":False,
             "upstream_drained_proven":False,"authority_proven":False,"physical_access_allowed":False}
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("qsys_root",type=Path);p.add_argument("--admin",action="store_true");p.add_argument("--document",action="store_true");p.add_argument("--lifetime",action="store_true");a=p.parse_args()
-    try:print(json.dumps(review(a.qsys_root,admin=a.admin,document=a.document,lifetime=a.lifetime),indent=2,sort_keys=True))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("qsys_root",type=Path);p.add_argument("--admin",action="store_true");p.add_argument("--document",action="store_true");p.add_argument("--lifetime",action="store_true");p.add_argument("--continuity",action="store_true");a=p.parse_args()
+    try:print(json.dumps(review(a.qsys_root,admin=a.admin,document=a.document,lifetime=a.lifetime,continuity=a.continuity),indent=2,sort_keys=True))
     except (ValueError,OSError,TypeError,ET.ParseError) as e:sys.exit("FAIL: "+str(e))

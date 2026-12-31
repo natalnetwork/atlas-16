@@ -1645,3 +1645,9 @@ Proposed (unmapped) ADW1 HPS-only relative byte range 0x40900–0x4097F:
 32 words, separate 5-bit word-indexed window. Actual R8 generated
 metadata collision check covers four views; not a new qualified
 physical map. No guest address or external pin is assigned.
+
+AFSM v4 source-only relative admin extension: word 20 CFG4 marker,
+word 21 configuration-lifetime status, word 22 protected ARM4
+one-shot write (reads zero). Existing AFSM v1–3 reserved word behavior
+unchanged. No additional physical aperture, Qsys IP or guest address
+assigned; current actual v3 kernel does not admit v4.

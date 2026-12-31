@@ -4690,3 +4690,15 @@ prints then halts, NO kernel boot, no shell, no FPGA load. Combined
 458,413-byte output is build evidence only, not a firmware release.
 Remaining full QTS, source/boot/media provenance, live reset/drain,
 clock/bridge and actual protected kernel boot/provider are not proven.
+
+DOS2cg3c2e2: distinct AFSM v4 one-shot continuity guard is wired into
+actual native reset observations, typed loader/manager/owner and a
+source-only board shell. Actual full RTL ROM simulation: exact pinned
+and intentionally wrong 90,112-word images each loaded/read back;
+10,644,913 checks and 360,456 typed operations, valid native CPU
+retires 129, invalid image zero; reset loss permanently revokes.
+169 smaller RTL checks, 6 invalid-profile checks, 8 executable mutations;
+9 shell defects and 3 conflicting-profile inputs rejected. Generic
+v4 508 cells/3 async preset FFs/zero SCCs; v1–3 exact previous type
+histograms. No changed Qsys IP or pin map, no physical board fit;
+protected kernel v4 handshake and physical timing/boot remain open.

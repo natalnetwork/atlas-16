@@ -2503,3 +2503,14 @@ partial/unexpected bit masks are not "disabled." No alternate
 automatic bridge action, existing 128 MiB no-map reservation remains
 with disabled prospective owner. Physical boot/preloader isolation,
 target sticky reset/loss, drain and bounded MMIO are not implemented.
+
+AFSM v4 (source-only candidate) inserts the configuration-lifetime
+monitor into the protected document supervisor. Actual native service
+and CPU resets are read-only witnesses from `atlas16_top`; admin/ADW
+share a generated reset controller. The existing typed ROM loader is
+allowed to bootstrap while CPU held, but manager/owner require fresh
+one-shot guard arm after verified release. Unexpected raw reset/loss
+immediately fences manager/owner and sticky loss withdraws loader.
+A separate relative diagnostic read path does not depend on service
+reset, but underlying bus/clock/reset availability remains an external
+condition. No guest map or absolute physical address change.

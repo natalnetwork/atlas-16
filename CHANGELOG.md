@@ -2145,3 +2145,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 - DOS2cg3c2f1: separate ARM SPL/U-Boot isolation-only source and actual
   linked build evidence; no OS boot, program operation or media changes.
+
+- DOS2cg3c2e2: AFSM v4 opt-in actual reset/ROM continuity integration;
+  pinned and intentionally wrong full native ROM RTL checks pass.

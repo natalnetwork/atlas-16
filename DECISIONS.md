@@ -2182,3 +2182,9 @@ enable or disable traffic from a DT property before drain is proven.
   while live reset-not remains zero; no FPGA-ready auto-release, boot
   environment or CLI. Do not boot until full generated QTS and target
   kernel/DTB/rootfs/firmware provenance and physical lifecycle qualify.
+
+- DOS2cg3c2e2: AFSM v4 loader bootstrap precedes CPU release/arm;
+  raw actual reset immediately inhibits manager/owner, sticky guard
+  fences loader without a combinational loop. Configuration lifetime
+  diagnostic status is separate from service reset but does not prove
+  physical bus reachability. Existing v1–3 remain distinct.

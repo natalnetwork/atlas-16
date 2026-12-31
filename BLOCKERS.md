@@ -2107,3 +2107,9 @@ review remain open. No assembler, programming or media authorization.
   cannot boot Linux; full generated QTS and pre-SPL cold/warm boot
   provenance, physical drain and register semantics not qualified.
   The combined SFP is not a deliverable or an authorization to flash.
+- DOS2cg3c2e2: actual native RTL loader and guard work; previous v3
+  protected kernel/client deliberately reject v4. Need explicit
+  kernel-only arm handshake and qualified external reset/clock/
+  configuration ownership, watchdog, all-master drain and bounded
+  physical MMIO. Device-side diagnostic no-wait is not proof of actual
+  accessible bus. Quartus fit/STA and real board acceptance remain open.

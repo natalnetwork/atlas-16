@@ -2743,3 +2743,10 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] DOS2cg3c2f2 dedicated protected OS boot path: exact generated QTS,
   pinned kernel/DTB/rootfs/boot image, no mutable preboot environment;
   physical all-master/reset/readback and cold-boot evidence outstanding.
+- [x] DOS2cg3c2e2 distinct AFSM v4 source/actual reset and loader
+  integration, source-shell review, 10.64M full native RTL checks;
+  legacy profiles retain logical behaviour. Qsys byte-identical.
+- [ ] DOS2cg3c2e3 integrate protected kernel-private v4 identity/status
+  arm handshake with exact pinned profile and bounded actual access;
+  do not allow generic userspace raw arm, stale command or false loss
+  recovery; actual board provider and external continuity still open.

@@ -8515,3 +8515,24 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   only, actual reset and SDRAM init linked; disassembly guards checked.
   Combined 458,413 bytes (DO NOT FLASH); hashes in Spec JSON. Warnings
   from legacy source/build tools remain. No board/SD/FPGA interaction.
+
+### DOS2cg3c2e2: distinct AFSM v4 actual native reset and loader integration
+- Full real native RTL: 90,112 words written and independently read
+  back for each of the pinned and intentionally different image.
+  Pinned 5,322,466 checks/180,228 typed operations/129 CPU retires;
+  different image 5,322,447 checks/180,228 operations/0 retires.
+  Native verified RUN releases reset, manager denied before precise
+  fresh arm; actual loader lease loss asserts CPU reset and permanently
+  revokes all permissions. Total 10,644,913 checked observations.
+- 169 smaller real AFSM/authority RTL checks, 6 invalid-profile checks,
+  8 executable integration mutants rejected. 9 shell mutations and 3
+  generated profile confusions rejected, prior generated inventory
+  byte-identical in synthetic v4 shell review; no actual new fit.
+- Yosys generic 0.52 structural cells v1/v2/v3 373/379/384 exact old
+  type histograms; v4 508 and 3 init-zero positive async-preset FFs
+  on expected nets, zero latches/SCC. Not Cyclone V ALM timing data.
+- v1/v2/v3 supervisor regressions 260/106/117 checks and 21/9/11
+  compiled defects; 1,440 + 393,216 identity comparator observations
+  and four defects; v3 protected transport 16,764 C checks /22 defects.
+- Icarus existing constant select/unique-case warnings retained; no
+  physical STA, bridge/clock/watchdog or actual HPS operation.
