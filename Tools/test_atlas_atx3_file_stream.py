@@ -63,7 +63,8 @@ def builds(font,red=False):
     return raw,l,b
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');p.add_argument('--hps-grant',action='store_true');p.add_argument('--h-half',type=int,default=2);p.add_argument('--native-witness',action='store_true');p.add_argument('--hps-service',action='store_true');a=p.parse_args();
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');p.add_argument('--hps-grant',action='store_true');p.add_argument('--h-half',type=int,default=2);p.add_argument('--native-witness',action='store_true');p.add_argument('--hps-service',action='store_true');p.add_argument('--release-gate-proof',action='store_true');a=p.parse_args()
+ if a.release_gate_proof:assert a.hps_service and a.case=='corrupt-commit'
  if a.hps_service:
   a.hps_grant=a.native_witness=True
   assert a.case in ('two-chunks','maximum','abort','corrupt-commit','corrupt-release','after-release','grant-stop-between','mount-loss-after-commit'), 'service test cases without legacy store injection'
@@ -255,9 +256,13 @@ def main():
        assert c.finish()==FAULT and c.recover()[0]==DENIED
        assert c.close_service(retain=1)==FAULT and c.service
        c.grant_fault=None
-      assert c.finish()==NEEDS and c.recover()==(OK,PROPOSED,current.receipt)
+      assert c.finish()==NEEDS
+      if a.release_gate_proof:assert c.l.atlas_file_hps_service_release_gate(c.service)==0
+      assert c.recover()==(OK,PROPOSED,current.receipt)
       if a.hps_service:assert c.recover()[0]==DENIED
+      if a.release_gate_proof:assert c.l.atlas_file_hps_service_release_gate(c.service)==0
       assert c.finish()==OK
+      if a.release_gate_proof:assert c.l.atlas_file_hps_service_release_gate(c.service)==1;print("PASS release gate refused ambiguous and recovered-but-not-released journal, accepted only verified final drain",flush=True)
      elif case=='corrupt-release':
       assert link.read(3683)==1 and link.read(3659)==3 and link.read(3680)==3
       fin=c.finish()

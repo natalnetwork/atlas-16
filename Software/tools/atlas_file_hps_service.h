@@ -23,6 +23,12 @@ int atlas_file_hps_service_bind(atlas_file_hps_service *,const atlas_fwr_ingress
     uint64_t now_ms,uint32_t *epoch,uint16_t *fwr_code);
 int atlas_file_hps_service_pump(atlas_file_hps_service *,uint64_t now_ms);
 int atlas_file_hps_service_finish(atlas_file_hps_service *);
+/* Host-only read-only gate for external release coordination. Requires
+ * idle/clear internal journal and repeated actual STOP/drain status on
+ * both relative ports, not a cached finish or guest flag. The owner
+ * must serialize against new binds; 1 is only this present gate result. */
+int atlas_file_hps_service_release_gate(void *);
+
 int atlas_file_hps_service_recover(atlas_file_hps_service *,uint8_t *classification,atlas_fwr_receipt *);
 /* Close only after actual drain of both interfaces. Explicit retain=1
  * permits closing with a verified drain and retained pending journal,

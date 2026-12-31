@@ -2,6 +2,7 @@
  * regular POSIX fixture guarded by the independent private witness, not a
  * vfat mount or physical USB medium. No privileged operations. */
 #include "atlas_vfat_interchange.h"
+#include "atlas_vfat_release.h"
 #include "atlas_file_mount_witness.h"
 #include <assert.h>
 #include <stdio.h>
@@ -20,6 +21,13 @@ int main(int argc,char **argv){
     const char evidence[]="42 19 8:17 / /media/ATLAS rw,nosuid,nodev,noexec - vfat /dev/sdb1 rw\n";
     assert(atlas_vfat_mountinfo_check(evidence,sizeof evidence-1,"/media/ATLAS",42,8,17)==AVM_OK);
     assert(atlas_vfat_mountinfo_check(evidence,sizeof evidence-1,"/media/ATLAS",43,8,17)==AVM_CHANGED);
+    const char mounted[]="19 12 0:34 / / rw - overlay overlay rw\n42 19 8:17 / /media/ATLAS rw,nosuid,nodev,noexec - vfat /dev/sdb1 rw\n";
+    const char absent[]="19 12 0:34 / / rw - overlay overlay rw\n";
+    const char alias[]="19 12 0:34 / / rw - overlay overlay rw\n43 19 8:17 / /mnt/ALIAS rw - vfat /dev/sdb1 rw\n";
+    assert(atlas_vfat_release_mountinfo_check(mounted,sizeof mounted-1,"/media/ATLAS",42,8,17)==AVR_PRESENT);
+    assert(atlas_vfat_release_mountinfo_check(absent,sizeof absent-1,"/media/ATLAS",42,8,17)==AVR_ABSENT_SCOPE_ONLY);
+    assert(atlas_vfat_release_mountinfo_check(alias,sizeof alias-1,"/media/ATLAS",42,8,17)==AVR_DEVICE_ALIAS);
+    assert(atlas_vfat_release_observe(NULL)==AVR_NOT_PREPARED);
     atlas_vfat_mount *vf=NULL;
     assert(atlas_vfat_mount_open(argv[2],42,8,17,&vf)==AVM_WRONG_FS&&!vf);
     atlas_mount_witness *internal=NULL,*external=NULL;

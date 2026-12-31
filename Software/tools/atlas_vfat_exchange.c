@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "atlas_vfat_exchange.h"
+#include "atlas_vfat_release_internal.h"
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -287,6 +288,9 @@ result atlas_vfat_exchange_prepare_eject(atlas_vfat_exchange *v){
     if(close(v->fd)){v->fd=-1;return stop_unknown(v,io(errno,AVX_EJECT));}
     v->fd=-1;v->stopped=1;return z;
 }
+int atlas_vfat_exchange_matches_mount(atlas_vfat_exchange *v,atlas_vfat_mount *m){
+    return v&&m&&v->fd>=0&&!v->stopped&&v->guard==atlas_vfat_mount_guard&&v->ctx==m;
+}
 void atlas_vfat_exchange_close(atlas_vfat_exchange *v){
     if(v){if(v->fd>=0)close(v->fd);free(v);}
 }
@@ -305,6 +309,7 @@ const char *atlas_vfat_exchange_description(int code){
         case AVX_RECOVERY:return "Staged artifact retained or cleanup unverified; stop and inspect, do not retry";
         case AVX_NO_SPACE:return "Exchange volume has insufficient free space";
         case AVX_VERIFY:return "File digest does not match the independently expected bytes";
+        case AVX_BUSY:return "Unresolved or active file service; verified drain required before release";
         default:return "Unknown exchange error";
     }
 }

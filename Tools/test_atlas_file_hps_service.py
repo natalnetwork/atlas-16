@@ -29,6 +29,7 @@ def load_service(path):
     l.atlas_file_hps_service_bind.argtypes=[v,C.POINTER(Ingress),C.c_uint64,C.POINTER(C.c_uint32),C.POINTER(C.c_uint16)]
     l.atlas_file_hps_service_pump.argtypes=[v,C.c_uint64]
     l.atlas_file_hps_service_finish.argtypes=[v]
+    l.atlas_file_hps_service_release_gate.argtypes=[v];l.atlas_file_hps_service_release_gate.restype=C.c_int
     l.atlas_file_hps_service_recover.argtypes=[v,C.POINTER(C.c_uint8),C.POINTER(Rcp)]
     l.atlas_file_hps_service_close.argtypes=[C.POINTER(v),C.c_int]
     l.atlas_file_hps_service_abandon.argtypes=[v];l.atlas_file_hps_service_abandon.restype=None
@@ -98,16 +99,47 @@ def main():
           soft_req="DOS2L_REQUEST_SOFT",soft_reply="DOS2L_REPLY_SOFT",hw_start="DOS2L_CRC_DRIVER",hw_end="DOS2L_CRC_END",irqpc="DOS2L_CRC_PUSHED",pending="DOS2O_PENDING",resume="DOS2O_RESUME",pendwrite="DOS2O_PENDING_WRITE",
           app_first="SHELL_APP_BEGIN",app_loaded="SHELL_APP_LOADED",app_started="SHELL_APP_STARTED",app_render="SHELL_APP_RENDER",app_key="SHELL_APP_KEY",app_key_done="SHELL_APP_KEY_DONE",app_reply="DOS2X_REPLY_BODY",app_restore="SHELL_APP_RESTORE",app_toggle="SHELL_APP_TOGGLE",native_call="DOS2K_CALL",echo_start="DOS2W_ECHO_BEGIN",echo_end="DOS2W_ECHO_END",app_trap="DOS2W_TRAP",typed_trap="DOS2U_TRAP",loader_trap="DOS2R_LOADER_TRAP",owner_trap="DOS_OWNER_STOP",app_error="SHELL_APP_ERROR",x_restore="DOS2X_RESTORE_WRITE",y_echo_start="DOS2Y_ECHO_BEGIN",y_echo_end="DOS2Y_ECHO_END")
         cmd=compile_core(a.iverilog_root.resolve(),d/"rtl",True,False,True,grant=True,witness_labels=l)+[f"+rom={rom}"]+[f"+{k.rstrip('_')}={l[v][1]}" for k,v in args.items()]
-        for case in ("startup","changed-generation","mount-loss","journal-loss","lost-go","lost-ack"):
+        for case in ("startup","changed-generation","mount-loss","journal-loss","lost-go","lost-ack","release-gate"):
             if a.case and a.case!=case:continue
             link=Linked(cmd);c=ServiceNativePeer(lib,d/case,link,True)
             try:
                 assert not link.op(52)["data"]
+                if case=="release-gate":assert lib.atlas_file_hps_service_release_gate(c.service)==0
                 c.bind(expected=DENIED) # startup drain not yet proven
                 assert not c.grant_writes
                 app_prepare(c,streamapp(b"NEW.BIN",b"xy",(b"x",b"y")))
                 c.bind(expected=DENIED,wrong_boot=True)
-                if case=="startup":
+                if case=="release-gate":
+                    def ready():return lib.atlas_file_hps_service_release_gate(c.service)
+                    assert ready()==1
+                    c.bind();assert not ready()
+                    assert c.finish()==OK and c.j.snapshot()["phase"]==CLEAR
+                    n=len(c.grant_writes);w=c.bus.counts[0];assert ready()==1
+                    c.fault=lambda peer,kind,reg,val:(val&~0x40,) if kind=="R" and reg==1 else None
+                    assert not ready();c.fault=None
+                    c.grant_fault=lambda kind,reg,val:(val&~0x40,) if kind=="R" and reg==1 else None
+                    assert not ready()
+                    c.grant_fault=lambda kind,reg,val:(val|0x200,) if kind=="R" and reg==1 else None
+                    assert not ready()
+                    c.grant_fault=lambda kind,reg,val:-1 if kind=="R" and reg==0 else None
+                    assert not ready()
+                    c.grant_fault=None
+                    snapshots=[]
+                    def unstable(kind,reg,val):
+                        if kind=="R" and reg==1:
+                            snapshots.append(val)
+                            return (val^1,) if len(snapshots)==2 else None
+                    c.grant_fault=unstable;assert not ready() and len(snapshots)==2
+                    c.grant_fault=None
+                    assert ready()==1 and len(c.grant_writes)==n and c.bus.counts[0]==w
+                    jr=c.root/"journal";detached=c.root/"detached";jr.rename(detached);jr.mkdir(mode=0o700)
+                    assert not ready()
+                    jr.rmdir();detached.rename(jr);assert not ready() # sticky mount witness
+                    assert c.store.read()==c.old
+                    report[case]={"fresh_two_port_status":True,"active_denied":True,"changed_drain_denied":True,"afsb_drain_denied":True,"unstable_snapshot_denied":True,
+                                  "live_grant_denied":True,"lost_read_denied":True,"sticky_root_loss":True,"no_grant_writes":True}
+                    print("PASS service",case,report[case],flush=True);continue
+                elif case=="startup":
                     c.bind();assert link.op(52)["data"]==1
                     assert c.finish()==OK and not link.op(52)["data"]
                     c.bind(expected=DENIED) # stale lease

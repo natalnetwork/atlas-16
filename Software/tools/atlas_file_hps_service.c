@@ -183,6 +183,31 @@ int atlas_file_hps_service_finish(atlas_file_hps_service *s)
     else s->phase=SERVICE_DIRTY;
     return rc;
 }
+int atlas_file_hps_service_release_gate(void *ctx)
+{
+    atlas_file_hps_service *s=ctx;atlas_journal_snapshot before,after;
+    if(!s||s->phase!=SERVICE_IDLE||s->session_valid||!roots_live(s)||
+       atlas_journal_state(s->journal,&before)!=AJ_OK||before.phase!=AJ_CLEAR)return 0;
+    uint32_t first_a=0,first_g=0;
+    for(unsigned i=0;i<2;i++){
+        uint32_t cap_a=0,cap_g=0,a=0,g=0;
+        if(!roots_live(s)||
+           s->afsb.raw.read32(s->afsb.raw.context,0,&cap_a)||cap_a!=UINT32_C(0x41465342)||
+           s->afge.raw.read32(s->afge.raw.context,0,&cap_g)||cap_g!=UINT32_C(0x41464745)||
+           s->afsb.raw.read32(s->afsb.raw.context,1,&a)||
+           s->afge.raw.read32(s->afge.raw.context,1,&g))return 0;
+        /* Both: STOP effective, propagated, quiet; no visible reply,
+         * pending or outstanding. Grant: also no active/inhibited epoch.
+         * Management access loss itself may set BUS_ERROR; it is not
+         * evidence of an outstanding transaction after verified drain. */
+        if((a&UINT32_C(0x1f4))!=UINT32_C(0x70)||(g&UINT32_C(0x7f4))!=UINT32_C(0x70))return 0;
+        if(!i){first_a=a;first_g=g;}
+        else if(a!=first_a||g!=first_g)return 0;
+    }
+    return s->phase==SERVICE_IDLE&&!s->session_valid&&roots_live(s)&&
+        atlas_journal_state(s->journal,&after)==AJ_OK&&after.phase==AJ_CLEAR&&
+        before.boot==after.boot&&before.serial==after.serial;
+}
 int atlas_file_hps_service_recover(atlas_file_hps_service *s,uint8_t *kind,atlas_fwr_receipt *r)
 {
     if(kind)*kind=AJ_NONE;

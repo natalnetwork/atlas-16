@@ -2358,3 +2358,10 @@ Separate shell preserves old hard I/O, missing trusted provider blocks
 elaboration without fixture. Next independent durable board/HPS authority
 provider, actual vendor generation/full fit and controlled USB unmount;
 no arbitrary writable supervisor flag or physical authority on fixtures.
+
+### DOS2an: controlled release preparation and namespace evidence
+Actual native C service gate plus separate vfat session release ticket;
+no implicit authority, forced/lazy unmount or physical remove claim.
+Next real administrator-owned namespace and explicit graceful unmount
+adapter with whole-device checks; independent real board provider,
+vendor generation and guest integration still required.

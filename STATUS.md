@@ -4219,3 +4219,16 @@ regressions and full/wide/native project identity retained. New shell
 preserves physical pins/99 old Qsys bindings; independent durable trusted
 provider deliberately unresolved, synthetic interface elaboration only.
 No physical Qsys generation, timing, FPGA/HPS or USB claim.
+
+### DOS2an: controlled external release ticket and live native drain gate
+Actual native idle/clear journal and both repeated STOP/drain statuses
+required, stable capability/snapshot and guarded roots. Production paired
+vfat session flushes, rechecks, consumes volume handles; namespace-pinned
+ticket permits fresh read-only original-ID/device/path/alias checks.
+31 mountinfo and 9 POSIX/synthetic lifecycle groups, 13 compiling defects
+rejected; actual C/native RTL gate tests separate false drain, active
+grant, lost read, unstable snapshot and sticky root loss, 3 rejected
+mutations. Actual corrupt-commit CPU RTL (1,044,990 checks) denied
+release until the recovered journal and final drain were verified. ARM
+QEMU parser/exchange regression exact. No actual mount,
+unmount, USB power-off or physical eject; board/guest routing still open.

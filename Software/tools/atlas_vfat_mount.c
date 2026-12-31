@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "atlas_vfat_mount.h"
+#include "atlas_vfat_release_internal.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -246,4 +247,13 @@ const char *atlas_vfat_mount_description(int rc){
         case AVM_UNSAFE:return "Require nodev,nosuid,noexec on the exchange mount";
         default:return "Unknown vfat mount error";
     }
+}
+
+int atlas_vfat_mount_release_identity(atlas_vfat_mount *w,atlas_vfat_release *ticket){
+    if(!ticket)return AVM_INVALID;
+    memset(ticket,0,sizeof *ticket);ticket->ns_fd=-1;
+    int rc=atlas_vfat_mount_check(w);if(rc!=AVM_OK)return rc;
+    ticket->id=w->expected_id;ticket->major=w->major;ticket->minor=w->minor;
+    ticket->ns_dev=w->id.ns_dev;ticket->ns_ino=w->id.ns_ino;
+    memcpy(ticket->path,w->path,strlen(w->path)+1);return AVM_OK;
 }

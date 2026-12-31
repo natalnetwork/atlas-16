@@ -24,7 +24,7 @@ def main():
          "-I"+str(root/"usr/include"),"-I"+str(root/"usr/include/arm-linux-gnueabihf"),"-L"+str(root/"usr/lib/arm-linux-gnueabihf")]
     tools=ROOT/"Software/tools"
     core=[tools/n for n in ("atlas_file_store.c","atlas_file_durable.c","atlas_file_journal.c","atlas_file_rpc.c")]
-    exchange=[tools/n for n in ("atlas_file_mount_witness.c","atlas_vfat_mount.c","atlas_vfat_exchange.c","atlas_vfat_interchange.c")]
+    exchange=[tools/n for n in ("atlas_file_mount_witness.c","atlas_vfat_mount.c","atlas_vfat_exchange.c","atlas_vfat_interchange.c","atlas_vfat_release.c")]
     with tempfile.TemporaryDirectory() as td:
         d=Path(td)
         def build(cc,extra,target,files,libs):
@@ -62,7 +62,7 @@ def main():
                         export_bytes=len(big),import_bytes=len(data),new_generation=final.receipt.generation)
             reports.append(report);print("PASS",tag,report,flush=True)
         assert reports[0]==reports[1]
-        result=dict(x86=reports[0],arm_cortex_a9_qemu=reports[1],exact_result=True,physical_hps=False,physical_vfat=False)
+        result=dict(x86=reports[0],arm_cortex_a9_qemu=reports[1],exact_result=True,release_evidence_parser=True,physical_hps=False,physical_vfat=False)
         if a.report:a.report.write_text(json.dumps(result,indent=2)+"\n")
         print("PASS exact x86 / ARM Cortex-A9 QEMU export, import handoff and durable generation")
 if __name__=="__main__":main()

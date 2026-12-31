@@ -19893,3 +19893,33 @@ Die Simulation benutzt den vollständigen nativen System-Top und den wirklichen 
 Die neue logische Board-Verdrahtung behält sämtliche äußeren Anschlüsse und bisherigen 99 Qsys-Bindungen bei. Der unabhängige vertrauenswürdige Supervisor ist als separate interne Schnittstelle vorgesehen und fehlt in dieser Entwurfsfassung noch absichtlich. Das ist keine programmierbare Hardware-Freigabe.
 
 **Übung.** Warum genügt eine gültige Prüfsumme, die vom selben Host wie der Programmcode geliefert wird, nicht für die Feststellung der Berechtigung? Verfolgen Sie die beiden voneinander unabhängigen Prüfpfade in `atlas_file_board_authority.sv`.
+
+# Entwicklungsnachtrag: Warum „Speichern“ nicht „sicher auswerfen“ bedeutet (DOS2an)
+
+Bei einem Schreibauftrag können Betriebssystem, Treiber und der Speichercontroller Daten zwischenspeichern. Das Rücklesen einer Datei belegt ihren beobachteten Inhalt, nicht das gefahrlose Abziehen eines USB-Sticks. Vor dem Aushängen müssen außerdem noch laufende Aufträge beendet und ungewisse Ergebnisse geklärt sein.
+
+```mermaid
+flowchart LR
+   A["Dateiaufträge stoppen"] --> B["Journal und beide Ports prüfen"]
+   B --> C["Dateisystem synchronisieren"]
+   C --> D["Mount-Nachweis"]
+   D --> E["Aushängen separat prüfen"]
+```
+
+Atlas hält die interne, journalisierte Dateiverwaltung vom externen FAT-Datenträger getrennt. Der Dateidienst muss zunächst auf beiden HPS-Ports den STOP- und Drain-Zustand feststellen. Das Journal muss frei von ungeklärten Transaktionen sein. Erst dann synchronisiert der externe Dienst den Datenträger, prüft die ursprüngliche Identität nochmals und schließt seine Datenträger-Deskriptoren.
+
+| Prüfung | Begründung |
+|---|---|
+| Beide Ports tatsächlich geleert | Kein alter Auftrag darf wieder auftauchen |
+| Journal frei | Ungewisse Schreibvorgänge nicht verwerfen |
+| Mount-ID und Gerät identisch | Nicht versehentlich einen Ersatzdatenträger bearbeiten |
+| Kein zweiter Mount derselben Partition | Auch eine andere Einbindung könnte noch benutzt werden |
+| Mount danach wirklich entfernt | Erfolgreiches Aushängen nachweisen |
+
+Linux führt in einem Mount-Namensraum eine Tabelle der eingebundenen Dateisysteme. Ein neuer Datenträger kann an demselben Pfad eingebunden sein; dieselbe Partition kann zugleich an mehreren Pfaden erscheinen. Darum wird die Identität nicht lediglich anhand des Namens geprüft. Der erste Entwurf prüft die vollständige Tabelle in demselben festgehaltenen Namensraum. Nicht geprüft sind beispielsweise andere Namensräume oder weitere Partitionen desselben USB-Geräts.
+
+**Nachweis.** 31 Prüfungen der Mount-Tabelle, neun Ablauf-Prüfgruppen mit echten temporären Dateien und 13 bewusst fehlerhafte C-Varianten. Der native C-Dateidienst und das echte CPU-RTL wurden zusätzlich auf unvollständig geleerte Ports, geänderte Statuswerte und nicht mehr gültige Freigaben getestet. Auch die ARM-QEMU-Prüfung des Dateiaustauschs und des Mount-Tabellen-Parsers war erfolgreich.
+
+Das Programm führt momentan weder einen Mount- noch einen Unmount-Systemaufruf auf einem wirklichen Datenträger aus. Es stellt die kontrollierte Vorbereitung und den nachfolgenden Identitätsnachweis bereit. Erst der getrennte privilegierte Auswurf-Dienst und echte Hardware-Prüfungen ermöglichen schließlich die Meldung „Datenträger darf entfernt werden“.
+
+**Übung.** Warum muss die Prüfung nach dem Aushängen nochmals eine neue Mount-Tabelle lesen, anstatt sich auf die zuletzt bekannte Mount-ID zu verlassen? Welche Fälle unterscheidet `atlas_vfat_release.c`?
