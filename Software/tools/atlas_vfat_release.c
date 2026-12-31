@@ -70,11 +70,11 @@ static int cmp_id(const void *a,const void *b){
     return x<y?-1:x>y?1:0;
 }
 static int mountinfo_check(const char *buf,size_t len,const char *path,uint64_t id,uint32_t major,uint32_t minor,
-                           const struct atlas_vfat_device_id *disk,size_t members){
-    if(!path_valid(path)||!id)return AVR_INVALID;
+                           const struct atlas_vfat_device_id *disk,size_t members,int namespace_only){
+    if(!namespace_only&&(!path_valid(path)||!id))return AVR_INVALID;
     if(!buf||!len||len>MAX_MOUNTINFO||buf[len-1]!='\n'||memchr(buf,0,len))return AVR_UNAVAILABLE;
     uint64_t *ids=malloc(MAX_ROWS*sizeof *ids);if(!ids)return AVR_UNAVAILABLE;
-    size_t count=0,pathlen=strlen(path);int original=0,alias=0,conflict=0,changed=0,sawroot=0,busy=0,propagating=0;
+    size_t count=0,pathlen=namespace_only?0:strlen(path);int original=0,alias=0,conflict=0,changed=0,sawroot=0,busy=0,propagating=0;
     int result=AVR_UNAVAILABLE;
     for(size_t pos=0;pos<len;){
         const char *end=memchr(buf+pos,'\n',len-pos);
@@ -95,7 +95,7 @@ static int mountinfo_check(const char *buf,size_t len,const char *path,uint64_t 
         if(!decode(root,decoded_root)||!decode(point,decoded_point))goto done;
         char *separator;
         while((separator=strtok_r(NULL," ",&save))&&strcmp(separator,"-")){
-            if(!disk)continue;
+            if(!disk&&!namespace_only)continue;
             if(!strcmp(separator,"unbindable"))continue;
             if(!strncmp(separator,"shared:",7)||!strncmp(separator,"master:",7)||!strncmp(separator,"propagate_from:",15)){
                 uint64_t value=0;
@@ -107,6 +107,7 @@ static int mountinfo_check(const char *buf,size_t len,const char *path,uint64_t 
         char *fs=strtok_r(NULL," ",&save),*source=strtok_r(NULL," ",&save),*super=strtok_r(NULL," ",&save);
         if(!fs||!source||!super||strtok_r(NULL," ",&save))goto done;
         if(!strcmp(decoded_point,"/"))sawroot=1;
+        if(namespace_only)continue;
         int same_device=maj==major&&min==minor;
         if(!same_device&&disk)
             for(size_t i=0;i<members;i++)
@@ -128,7 +129,7 @@ done:
     free(ids);return result;
 }
 int atlas_vfat_release_mountinfo_check(const char *buf,size_t len,const char *path,uint64_t id,uint32_t major,uint32_t minor){
-    return mountinfo_check(buf,len,path,id,major,minor,NULL,0);
+    return mountinfo_check(buf,len,path,id,major,minor,NULL,0,0);
 }
 static int current_ns(const atlas_vfat_release *ticket){
     struct stat s,pinned;
@@ -138,13 +139,13 @@ static int current_ns(const atlas_vfat_release *ticket){
 }
 /* Fixed procfs only, EOF required. A partial buffer, oversized namespace
  * or namespace switch is never interpreted as an absent mount. */
-int atlas_vfat_release_observe_scope(const atlas_vfat_release *ticket,const struct atlas_vfat_device_id *disk,size_t members){
+static int observe_mode(const atlas_vfat_release *ticket,const struct atlas_vfat_device_id *disk,size_t members,int namespace_only){
     if(!ticket||(!disk&&members)||(disk&&!members))return AVR_INVALID;
     if(!current_ns(ticket))return AVR_NAMESPACE_CHANGED;
     char *buf=malloc(MAX_MOUNTINFO+1u);if(!buf)return AVR_UNAVAILABLE;
     int result=AVR_UNAVAILABLE,fd=open("/proc/self/mountinfo",O_RDONLY|O_CLOEXEC|O_NONBLOCK);
     if(fd<0)goto done;
-    if(disk){
+    if(disk||namespace_only){
         struct statfs fs;
         if(fstatfs(fd,&fs)||(unsigned long)fs.f_type!=PROC_SUPER_MAGIC){close(fd);goto done;}
     }
@@ -155,7 +156,7 @@ int atlas_vfat_release_observe_scope(const atlas_vfat_release *ticket,const stru
         if(got<0)break;
         if(!got){
             if(!current_ns(ticket))result=AVR_NAMESPACE_CHANGED;
-            else result=mountinfo_check(buf,n,ticket->path,ticket->id,ticket->major,ticket->minor,disk,members);
+            else result=mountinfo_check(buf,n,ticket->path,ticket->id,ticket->major,ticket->minor,disk,members,namespace_only);
             break;
         }
         interrupted=0;n+=(size_t)got;
@@ -163,6 +164,12 @@ int atlas_vfat_release_observe_scope(const atlas_vfat_release *ticket,const stru
     close(fd);
 done:
     free(buf);return result;
+}
+int atlas_vfat_release_observe_scope(const atlas_vfat_release *ticket,const struct atlas_vfat_device_id *disk,size_t members){
+    return observe_mode(ticket,disk,members,0);
+}
+int atlas_vfat_private_namespace(const atlas_vfat_release *ticket){
+    return observe_mode(ticket,NULL,0,1)==AVR_ABSENT_SCOPE_ONLY;
 }
 static int observe_internal(const atlas_vfat_release *ticket){
     return atlas_vfat_release_observe_scope(ticket,NULL,0);

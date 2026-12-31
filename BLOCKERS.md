@@ -1856,3 +1856,11 @@ journal state. Actual HPS kernel diskseq support, physical other-
 namespace/raw-handle exclusivity, FAT32 mount, unmount and controller
 behavior require qualified test equipment. No default provider or
 physical removal authorization.
+
+### DOS2ap: physical board/administrator profile
+The C source now contains the isolated namespace/provider composition
+and actual service release lease. Physical privileged HPS process
+deployment, authenticated board-side owner/management and exact vendor
+Qsys mapping are still missing. Only synthetic namespace, mount and
+unmount evidence has been exercised; do not infer physical media
+readiness or release permission.

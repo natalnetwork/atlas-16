@@ -15,6 +15,10 @@ typedef struct {
     atlas_file_hps_io raw;
     unsigned action;bool grant_window;
 } window;
+struct atlas_file_hps_release_lease {
+    atlas_file_hps_service *service;
+    bool lost;
+};
 struct atlas_file_hps_service {
     atlas_mount_witness *journal_witness,*volume_witness;
     atlas_journal *journal;
@@ -25,7 +29,9 @@ struct atlas_file_hps_service {
     atlas_sup *supervisor;
     window afsb,afge;
     enum service_phase phase;
-    bool session_valid;atlas_fwr_ingress ingress;atlas_fwr_receipt witness;
+    bool session_valid,release_fenced;
+    atlas_file_hps_release_lease *release_lease;
+    atlas_fwr_ingress ingress;atlas_fwr_receipt witness;
 };
 static bool roots_live(atlas_file_hps_service *s)
 {
@@ -94,6 +100,9 @@ static bool separate(const char *a,const char *b,int j,int v)
 static void release(atlas_file_hps_service *s)
 {
     if(!s)return;
+    /* Process teardown cannot make an outstanding release lease usable.
+     * The owner of that opaque lease can still dispose of it safely. */
+    if(s->release_lease){s->release_lease->service=NULL;s->release_lease->lost=true;}
     /* Grant references the supervisor; destroy before the supervisor.
      * Each module's destroy is best effort, not a drain proof. */
     atlas_file_hps_grant_destroy(s->grant);
@@ -149,7 +158,7 @@ int atlas_file_hps_service_bind(atlas_file_hps_service *s,const atlas_fwr_ingres
     if(epoch)*epoch=0;
     if(why)*why=FWR_BAD_OWNER;
     if(!s||!g||!epoch||!why)return SUP_INVALID;
-    if(s->phase!=SERVICE_IDLE){*why=FWR_BUSY;return SUP_DENIED;}
+    if(s->phase!=SERVICE_IDLE||s->release_lease||s->release_fenced){*why=FWR_BUSY;return SUP_DENIED;}
     if(!roots_live(s)){*why=FWR_ACCESS;return SUP_DENIED;}
     atlas_journal_snapshot j;
     if(atlas_journal_state(s->journal,&j)!=AJ_OK){*why=FWR_UNCERTAIN;return SUP_DENIED;}
@@ -175,6 +184,7 @@ int atlas_file_hps_service_pump(atlas_file_hps_service *s,uint64_t now)
 int atlas_file_hps_service_finish(atlas_file_hps_service *s)
 {
     if(!s)return SUP_INVALID;
+    if(s->release_lease)return SUP_DENIED;
     int rc=atlas_file_hps_grant_finish(s->grant,s->supervisor);
     s->session_valid=false;
     if(rc==SUP_OK)s->phase=SERVICE_IDLE;
@@ -186,7 +196,7 @@ int atlas_file_hps_service_finish(atlas_file_hps_service *s)
 int atlas_file_hps_service_release_gate(void *ctx)
 {
     atlas_file_hps_service *s=ctx;atlas_journal_snapshot before,after;
-    if(!s||s->phase!=SERVICE_IDLE||s->session_valid||!roots_live(s)||
+    if(!s||s->phase!=SERVICE_IDLE||s->session_valid||s->release_fenced||!roots_live(s)||
        atlas_journal_state(s->journal,&before)!=AJ_OK||before.phase!=AJ_CLEAR)return 0;
     uint32_t first_a=0,first_g=0;
     for(unsigned i=0;i<2;i++){
@@ -229,3 +239,40 @@ int atlas_file_hps_service_close(atlas_file_hps_service **p,int retain)
     release(s);*p=NULL;return rc;
 }
 void atlas_file_hps_service_abandon(atlas_file_hps_service *s){release(s);}
+
+int atlas_file_hps_release_begin(atlas_file_hps_service *s,atlas_file_hps_release_lease **out)
+{
+    if(!out)return SUP_INVALID;
+    *out=NULL;
+    if(!s||s->release_lease||s->release_fenced||!atlas_file_hps_service_release_gate(s))return SUP_DENIED;
+    atlas_file_hps_release_lease *lease=calloc(1,sizeof *lease);if(!lease)return SUP_FAULT;
+    lease->service=s;s->release_lease=lease;
+    /* A second independent gate read occurs under the exclusive lease. */
+    if(!atlas_file_hps_release_check(lease)){
+        s->release_lease=NULL;s->release_fenced=true;free(lease);return SUP_NEEDS_RECOVERY;
+    }
+    *out=lease;return SUP_OK;
+}
+int atlas_file_hps_release_check(void *ctx)
+{
+    atlas_file_hps_release_lease *lease=ctx;
+    if(!lease||lease->lost||!lease->service)return 0;
+    atlas_file_hps_service *s=lease->service;
+    if(s->release_lease!=lease||!atlas_file_hps_service_release_gate(s)){
+        lease->lost=true;return 0;
+    }
+    return 1;
+}
+int atlas_file_hps_release_end(atlas_file_hps_release_lease **p,int verified)
+{
+    if(!p||!*p||(verified!=0&&verified!=1))return SUP_INVALID;
+    atlas_file_hps_release_lease *lease=*p;atlas_file_hps_service *s=lease->service;
+    bool exact=s&&s->release_lease==lease;
+    /* A caller-declared verified result is necessary but never enough:
+     * use another actual native two-port/journal check. No replay if
+     * anything became uncertain (including a previous check). */
+    bool live=verified&&exact&&atlas_file_hps_release_check(lease);
+    if(exact){s->release_lease=NULL;if(!live)s->release_fenced=true;}
+    free(lease);*p=NULL;
+    return live?SUP_OK:SUP_NEEDS_RECOVERY;
+}

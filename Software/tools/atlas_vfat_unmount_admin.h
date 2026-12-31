@@ -2,8 +2,8 @@
 #define ATLAS_VFAT_UNMOUNT_ADMIN_H
 #include "atlas_vfat_device_scope.h"
 /* Privileged broker-only candidate. NOT part of the guest/ordinary
- * exchange service. The actual board-admin guard provider is intentionally
- * not implemented here: no production binary can link without it. */
+ * exchange service. The isolated namespace/native service guard is supplied only by
+ * atlas_vfat_admin_broker.c. No real board/MMIO authority is created here. */
 typedef struct atlas_vfat_admin_guard atlas_vfat_admin_guard;
 enum atlas_vfat_unmount_code {
     AVUA_UNMOUNTED_SCOPE_ONLY, AVUA_REFUSED, AVUA_BUSY,

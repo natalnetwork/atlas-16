@@ -28,6 +28,16 @@ int atlas_file_hps_service_finish(atlas_file_hps_service *);
  * both relative ports, not a cached finish or guest flag. The owner
  * must serialize against new binds; 1 is only this present gate result. */
 int atlas_file_hps_service_release_gate(void *);
+/* Host-only release ownership: exclusive lease over this actual service
+ * while an external exchange is being stopped/unmounted. No caller
+ * supplied identity or drain boolean can acquire the lease. A loss is
+ * sticky and an ambiguous end fences further binds until explicit
+ * service teardown/re-admission. Serialized single trusted owner. */
+typedef struct atlas_file_hps_release_lease atlas_file_hps_release_lease;
+int atlas_file_hps_release_begin(atlas_file_hps_service *,atlas_file_hps_release_lease **);
+int atlas_file_hps_release_check(void *);
+int atlas_file_hps_release_end(atlas_file_hps_release_lease **,int verified);
+
 
 int atlas_file_hps_service_recover(atlas_file_hps_service *,uint8_t *classification,atlas_fwr_receipt *);
 /* Close only after actual drain of both interfaces. Explicit retain=1

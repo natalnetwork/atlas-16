@@ -7753,3 +7753,13 @@ of mount witness, prior 34+7 mount checks, 21 exchange groups, 16
 syscall injection, 6 interchange, 31 release parser, 9 release lifecycle
 and 34 previous mutants passed. Unresolved real admin authority and
 board HPS/FPGA/USB acceptance still prevent production deployment.
+
+### DOS2ap verification
+17 broker cases (6 namespace gates, 11 actual native C/ROM RTL service
+composition) and 4 release lease cases, 7 existing native service and
+8 config cases, 31 prior release parser + 9 lifecycle + 26 scope +
+17 prior admin groups. Real C ARMv7 compilation of five source modules;
+7 prior x86/ARM QEMU ordinary-unmount-adapter results identical.
+14 compiling service/broker defects rejected.
+Kernel namespace/propagation/umount were wrapped, synthetic media
+metadata only; no physical operation or production HPS authority claim.

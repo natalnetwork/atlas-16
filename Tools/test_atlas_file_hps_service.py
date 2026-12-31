@@ -20,9 +20,9 @@ class Config(C.Structure):
              ("retries",C.c_uint),("poll_limit",C.c_uint),("idle_ms",C.c_uint32),
              ("afsb",IO),("afge",IO)]
 
-def load_service(path):
+def load_service(path,extra_sources=()):
     p=ROOT/"Software/tools"
-    l=load_bulk(path,[Path(os.environ.get("ATLAS_HPS_GRANT_SOURCE",p/"atlas_file_hps_grant.c")),p/"atlas_file_mount_witness.c",Path(os.environ.get("ATLAS_HPS_SERVICE_SOURCE",p/"atlas_file_hps_service.c"))])
+    l=load_bulk(path,[Path(os.environ.get("ATLAS_HPS_GRANT_SOURCE",p/"atlas_file_hps_grant.c")),p/"atlas_file_mount_witness.c",Path(os.environ.get("ATLAS_HPS_SERVICE_SOURCE",p/"atlas_file_hps_service.c")),*extra_sources])
     v=C.c_void_p
     l.atlas_file_hps_service_open.argtypes=[C.POINTER(Config),C.POINTER(v)]
     l.atlas_file_hps_service_state.argtypes=[v,C.POINTER(State)]
@@ -30,6 +30,9 @@ def load_service(path):
     l.atlas_file_hps_service_pump.argtypes=[v,C.c_uint64]
     l.atlas_file_hps_service_finish.argtypes=[v]
     l.atlas_file_hps_service_release_gate.argtypes=[v];l.atlas_file_hps_service_release_gate.restype=C.c_int
+    l.atlas_file_hps_release_begin.argtypes=[v,C.POINTER(v)];l.atlas_file_hps_release_begin.restype=C.c_int
+    l.atlas_file_hps_release_check.argtypes=[v];l.atlas_file_hps_release_check.restype=C.c_int
+    l.atlas_file_hps_release_end.argtypes=[C.POINTER(v),C.c_int];l.atlas_file_hps_release_end.restype=C.c_int
     l.atlas_file_hps_service_recover.argtypes=[v,C.POINTER(C.c_uint8),C.POINTER(Rcp)]
     l.atlas_file_hps_service_close.argtypes=[C.POINTER(v),C.c_int]
     l.atlas_file_hps_service_abandon.argtypes=[v];l.atlas_file_hps_service_abandon.restype=None
@@ -99,12 +102,15 @@ def main():
           soft_req="DOS2L_REQUEST_SOFT",soft_reply="DOS2L_REPLY_SOFT",hw_start="DOS2L_CRC_DRIVER",hw_end="DOS2L_CRC_END",irqpc="DOS2L_CRC_PUSHED",pending="DOS2O_PENDING",resume="DOS2O_RESUME",pendwrite="DOS2O_PENDING_WRITE",
           app_first="SHELL_APP_BEGIN",app_loaded="SHELL_APP_LOADED",app_started="SHELL_APP_STARTED",app_render="SHELL_APP_RENDER",app_key="SHELL_APP_KEY",app_key_done="SHELL_APP_KEY_DONE",app_reply="DOS2X_REPLY_BODY",app_restore="SHELL_APP_RESTORE",app_toggle="SHELL_APP_TOGGLE",native_call="DOS2K_CALL",echo_start="DOS2W_ECHO_BEGIN",echo_end="DOS2W_ECHO_END",app_trap="DOS2W_TRAP",typed_trap="DOS2U_TRAP",loader_trap="DOS2R_LOADER_TRAP",owner_trap="DOS_OWNER_STOP",app_error="SHELL_APP_ERROR",x_restore="DOS2X_RESTORE_WRITE",y_echo_start="DOS2Y_ECHO_BEGIN",y_echo_end="DOS2Y_ECHO_END")
         cmd=compile_core(a.iverilog_root.resolve(),d/"rtl",True,False,True,grant=True,witness_labels=l)+[f"+rom={rom}"]+[f"+{k.rstrip('_')}={l[v][1]}" for k,v in args.items()]
-        for case in ("startup","changed-generation","mount-loss","journal-loss","lost-go","lost-ack","release-gate"):
+        for case in ("startup","changed-generation","mount-loss","journal-loss","lost-go","lost-ack","release-gate","release-lease","release-lease-loss","release-lease-end-loss","release-lease-begin-loss"):
             if a.case and a.case!=case:continue
             link=Linked(cmd);c=ServiceNativePeer(lib,d/case,link,True)
             try:
                 assert not link.op(52)["data"]
                 if case=="release-gate":assert lib.atlas_file_hps_service_release_gate(c.service)==0
+                if case.startswith("release-lease"):
+                    denied=C.c_void_p()
+                    assert lib.atlas_file_hps_release_begin(c.service,C.byref(denied))==DENIED and not denied
                 c.bind(expected=DENIED) # startup drain not yet proven
                 assert not c.grant_writes
                 app_prepare(c,streamapp(b"NEW.BIN",b"xy",(b"x",b"y")))
@@ -138,6 +144,60 @@ def main():
                     assert c.store.read()==c.old
                     report[case]={"fresh_two_port_status":True,"active_denied":True,"changed_drain_denied":True,"afsb_drain_denied":True,"unstable_snapshot_denied":True,
                                   "live_grant_denied":True,"lost_read_denied":True,"sticky_root_loss":True,"no_grant_writes":True}
+                    print("PASS service",case,report[case],flush=True);continue
+                elif case.startswith("release-lease"):
+                    lease=C.c_void_p();extra=C.c_void_p()
+                    def acquire():return lib.atlas_file_hps_release_begin(c.service,C.byref(lease))
+                    def check():return lib.atlas_file_hps_release_check(lease)
+                    def end(ok):return lib.atlas_file_hps_release_end(C.byref(lease),ok)
+                    c.bind();assert acquire()==DENIED and not lease
+                    assert c.finish()==OK
+                    # Independently valid next owner has already appeared
+                    # at the native fixture. Only the service release lease
+                    # (not a mismatched raw witness) may deny this bind.
+                    c.identity=(c.boot,2,7);c.witness=c.store.read().receipt
+                    c.bus.op(5,c.boot,2,7|0x10000)
+                    n=len(c.grant_writes);w=c.bus.counts[0]
+                    if case=="release-lease-begin-loss":
+                        reads=[]
+                        def lost_open(kind,reg,val):
+                            if kind=="R" and reg==1:
+                                reads.append(val)
+                                if len(reads)>=3:return (val&~0x40,)
+                        c.grant_fault=lost_open
+                        assert acquire()==NEEDS and not lease and len(reads)==3
+                        c.grant_fault=None
+                        g=Ingress(c.boot,2,7);epoch=C.c_uint32(999);why=C.c_uint16()
+                        assert lib.atlas_file_hps_service_bind(c.service,C.byref(g),c.t,C.byref(epoch),C.byref(why))==DENIED
+                        assert len(c.grant_writes)==n and c.bus.counts[0]==w
+                        assert c.close_service()==OK
+                        report[case]={"second_gate_loss_denied":True,"fresh_bind_denied":True}
+                        print("PASS service",case,report[case],flush=True);continue
+                    assert acquire()==OK and lease and check()==1
+                    assert lib.atlas_file_hps_release_begin(c.service,C.byref(extra))==DENIED and not extra
+                    g=Ingress(c.boot,2,7);epoch=C.c_uint32(999);why=C.c_uint16()
+                    def direct_bind():
+                        return lib.atlas_file_hps_service_bind(c.service,C.byref(g),c.t,C.byref(epoch),C.byref(why))
+                    assert direct_bind()==DENIED and epoch.value==0
+                    assert c.finish()==DENIED and c.close_service()==DENIED and c.service
+                    assert check()==1 and len(c.grant_writes)==n and c.bus.counts[0]==w
+                    if case=="release-lease":
+                        assert end(1)==OK and not lease
+                        c.bind(lease=2);assert c.finish()==OK and c.close_service()==OK
+                        report[case]={"exclusive":True,"no_grant_writes_during_release":True,"fresh_bind_after_success":True}
+                    else:
+                        c.grant_fault=lambda kind,reg,val:(val&~0x40,) if kind=="R" and reg==1 else None
+                        if case=="release-lease-loss":
+                            assert check()==0;c.grant_fault=None
+                            assert check()==0 # observed loss is sticky even after physical readback recovers
+                        assert end(1)==NEEDS and not lease
+                        c.grant_fault=None
+                        assert direct_bind()==DENIED and epoch.value==0
+                        assert lib.atlas_file_hps_release_begin(c.service,C.byref(extra))==DENIED and not extra
+                        assert len(c.grant_writes)==n and c.bus.counts[0]==w
+                        assert c.close_service()==OK and not c.service
+                        report[case]={"sticky_loss":True,"post_loss_bind_denied":True,"fresh_release_denied":True,"close_drains":True}
+                    assert c.store.read()==c.old
                     print("PASS service",case,report[case],flush=True);continue
                 elif case=="startup":
                     c.bind();assert link.op(52)["data"]==1

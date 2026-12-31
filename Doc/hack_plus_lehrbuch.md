@@ -19954,3 +19954,32 @@ Der separate privilegierte Adapter prüft vor dem gewöhnlichen Linux-Systemaufr
 **Übung.** Warum genügt es beim Auswerfen nicht zu prüfen, dass die Partition 8:17 nicht mehr in der Mount-Tabelle steht? Erläutern Sie, welchen zusätzlichen Nachweis der Student bei der zweiten Partition benötigt.
 
 Quellen: [Linux sysfs](https://docs.kernel.org/admin-guide/sysfs-rules.html), [Linux mountinfo](https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html), [umount2](https://man7.org/linux/man-pages/man2/umount.2.html).
+
+# Entwicklungsnachtrag: Exklusive Zuständigkeit für den Auswurfdienst (DOS2ap)
+
+Wenn eine Anwendung einen Datenträger auswerfen möchte, darf nicht gleichzeitig ein weiterer Dateiauftrag beginnen. Ein gelesener Zustand beschreibt lediglich einen Zeitpunkt. Eine explizite, exklusive Zuständigkeit verhindert, dass der normale Dateidienst während des Aushängens eine neue Transaktion annimmt.
+
+```mermaid
+flowchart LR
+   A["Native Freigabe exklusiv"] --> B["Gesamten Datenträger prüfen"]
+   B --> C["Dateien synchronisieren"]
+   C --> D["Geschützter Namensraum"]
+   D --> E["Ein Aushängeversuch"]
+   E --> F["Erneute Zustandsprüfung"]
+```
+
+Der HPS-Dateidienst erstellt eine nicht vom Gast beeinflussbare Freigabe nur dann, wenn das dauerhafte Journal frei und beide Hardwareports gestoppt und geleert sind. Er prüft dies vor und nach der Freigabe. Solange sie besteht, kann keine neue native Sitzung zugelassen werden. Wird die Berechtigung auch nur einmal verloren, bleibt der Verlust für diese Freigabe wirksam. Eine spätere scheinbar richtige Antwort hebt den Fehler nicht auf.
+
+Linux kann für einen separaten Administratorprozess einen eigenen Mount-Namensraum erzeugen. Das Systemprogramm stellt sicher, dass ein neuer, vom ursprünglichen verschiedener Namensraum tatsächlich vorliegt, und schaltet die Weitergabe von Mount-Ereignissen an andere Namensräume ab. Anschließend überprüft es diese Eigenschaften anhand der kernelgeführten Mount-Tabelle erneut.
+
+| Beobachtung | Reaktion |
+|---|---|
+| Zweite native Sitzung während Freigabe | Verweigern |
+| Beide Hardwareports nicht mehr geleert | Freigabe ungültig |
+| Neuer Namensraum nicht nachweisbar | Prozess nicht weiterverwenden |
+| Mount-Weitergabe während Synchronisation | Kein Aushängeversuch |
+| Kernel-Erfolg, aber nachfolgende Prüfung gestört | Ungewisses Ergebnis, nicht entfernen |
+
+**Nachweis.** 17 Prüfgruppen des Administratorprogramms, darunter 11 mit dem tatsächlichen C-Dateidienst und der vollständigen nativen CPU-RTL. Vier weitere Prüfgruppen überprüfen die exklusive native Freigabe einschließlich des Verlustes bei der abschließenden Prüfung. Im Fehlerfall vor dem Aushängen wurde der Aufruf nachweislich nicht ausgeführt. Die Testdateien und das Journal waren echt, Namensräume, privilegierte Systemaufrufe und Datenträgermetadaten dagegen kontrollierte Testnachbildungen. Die C-Module wurden für ARMv7 übersetzt. Ein echter HPS-Controller, USB-Datenträger oder FPGA wurde hier nicht verwendet.
+
+**Übung.** Warum muss die Freigabe auch *nach* einem scheinbar erfolgreichen Aushängen nochmals geprüft werden? Welche zusätzlichen Nachweise benötigt ein physischer USB-Auswurfdienst, bevor er „sicher entfernen“ meldet?

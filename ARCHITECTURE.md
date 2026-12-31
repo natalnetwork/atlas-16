@@ -2375,3 +2375,14 @@ adapter cannot link into a standalone broker without the real,
 independent administrator guard provider. It issues no force/lazy
 unmount and treats any attempted call as one-shot. The actual broker,
 board authority and controller-level physical acceptance remain open.
+
+### External exchange release lease and broker
+The administrator-only broker now owns a native C service release
+lease for the complete scope/preparation/ordinary unmount sequence,
+instead of passing a standalone ready callback as authority. A real
+lease rechecks both STOP/drain ports and durable journal, suppresses new
+native binds and normal service close, and fences on any uncertainty.
+The dedicated root process creates and pins a distinct mount namespace,
+makes propagation private and checks the complete fixed mountinfo at
+each guard. Actual external media admission, hardware management and
+physical controller/remove qualification remain distinct.

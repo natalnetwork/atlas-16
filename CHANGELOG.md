@@ -1959,3 +1959,8 @@ Source and generator public; actual test archive delivered separately.
   sysfs/procfs checks and separate administrator-only one-shot normal
   unmount candidate. 43 fixture groups, 22 compiling mutants and seven
   exact cross-ISA results; no actual mount/unmount or physical USB.
+
+- DOS2ap: Integrate isolated one-way administrator mount namespace
+  with native exclusive release lease and one normal scoped unmount
+  candidate. Actual C/native RTL tests include loss before syscall;
+  physical HPS controller and board provider remain unqualified.

@@ -18,6 +18,10 @@ struct atlas_vfat_device_id { uint32_t major,minor; };
 enum { AVR_DISK_BUSY=AVR_INVALID+1, AVR_PROPAGATING };
 int atlas_vfat_release_observe_scope(const atlas_vfat_release *,
                                       const struct atlas_vfat_device_id *,size_t);
+/* Same strict bounded mountinfo parser, no removable-volume access.
+ * Requires fixed procfs, original pinned namespace and no propagation. */
+int atlas_vfat_private_namespace(const atlas_vfat_release *);
+
 /* Capture only from a real live mount witness, not caller-supplied path. */
 int atlas_vfat_mount_release_identity(atlas_vfat_mount *,atlas_vfat_release *);
 int atlas_vfat_exchange_matches_mount(atlas_vfat_exchange *,atlas_vfat_mount *);

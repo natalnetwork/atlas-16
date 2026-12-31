@@ -4244,3 +4244,18 @@ never success. 26 scope + 17 adapter groups, 22 compiling mutants
 rejected; 7 identical actual-C x86/ARM QEMU results. Prior vfat checks
 retained. Test fixtures never invoke real unmount. Physical USB/HPS,
 exclusive broker/provider, actual mount, FPGA and guest routing open.
+
+### DOS2ap: isolated namespace admin broker and actual native release lease
+Single-task root dedicated process, one distinct pinned mount namespace,
+recursive private propagation and fresh complete procfs check. Actual
+native service owns opaque exclusive release lease with double gate,
+sticky loss, final gate and fenced rebind after uncertainty. Real broker
+guard combines service lease, same namespace/process and original ticket;
+normal unmount candidate composed under guard. 17 broker +4 release-
+lease groups against actual C/ROM/CPU RTL and wrapped kernel metadata/
+calls, prior seven service groups and eight configurations retained.
+14 compiling service/broker defects rejected.
+ARMv7 Cortex-A9 cross compile of production C, previous seven exact
+ARM QEMU adapter cases retained. No actual namespace/device mount or
+unmount was executed. Physical board-side management provider, HPS
+register mapping, real vfat/USB and guest routing remain open.

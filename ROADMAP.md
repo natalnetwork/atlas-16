@@ -2375,3 +2375,11 @@ deliberately unresolved. Next: implement independently trusted real
 board/HPS management and exclusive mount namespace admission; actual
 kernel/USB compatibility and qualified hardware acceptance remain
 open. No physical removal assurance from these fixtures.
+
+### DOS2ap: actual release lease and isolated admin composition
+Root-only one-way mount namespace and actual native service release
+lease; guarded unmount now links to internal admin provider rather than
+test callback. Real privileged process/board integration, independently
+authenticated durable boot/owner at physical HPS/FPGA boundary and vendor
+generated IP still outstanding. Next: software-issued durable owner
+identity and independent board transport, then native guest route.
