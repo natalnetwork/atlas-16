@@ -3913,3 +3913,16 @@ with protected native continuation, not a longer spin.
 Physical target mapping/owner/boot, public SYS/remount/USB open.
 
 Systembuch 408 Seiten mit 206 Diagrammen.
+
+DOS2p: protected native async wait candidate, explicitly opt-in. Actual
+Hack+ CPU/AFSB/C: eleven groups, six normal request/reply pairs exactly
+match previous wire/image. 65 retirements to PENDING, full block 38,034
+active retires versus old live 38,190. Real 1,500 timer IRQs across
+32-bit wrap success; 5,000 ticks after actual COMMIT fails and recovery
+confirms generation independently, no duplicate write. Owner, selector,
+marker, backward time, high jump, budget and timer faults detected.
+Seven compiling omissions rejected; two legacy linked CPU regressions
+unchanged. Common ROM 24,517/24,576 words. Protected dispatcher/public
+SYS integration, deployed HPS/physical media remain open.
+
+Systembuch 411 Seiten mit 208 Diagrammen.

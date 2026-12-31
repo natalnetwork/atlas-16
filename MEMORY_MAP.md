@@ -1331,3 +1331,8 @@ DOS2o AFSB relative HPS window 0..172 word offsets, unallocated.
 Same 0..27 control/snapshot as AFSM; 28 capture count, 29 reply
 count, 32..172 sequential capture reads and32..62 packed reply
 writes in exact phase. No new guest ROM/RAM/MMIO address.
+
+DOS2p opt-in fixture only: existing private RAM4501 resume budget;
+4500 bounded sample scratch; 4510/4511 start low/high, 4512/4513 current
+low/high. Existing IRQ timer words 21/22 are read only by candidate;
+the existing precise timer ISR updates them. No public ABI assigned.

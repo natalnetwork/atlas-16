@@ -1604,3 +1604,9 @@ cancels and independently recovers committed evidence; no
 longer infer safety from ideal bridge latency. Bounded async
 native continuation and public SYS, deployed HPS mapping/CDC
 timing/owner/boot/mount, actual CRUD and FAT32 media remain open.
+
+DOS2p removes the tight polling requirement in an isolated candidate.
+The fixture resumes a fixed protected entry, not a fully integrated OS
+dispatcher. Actual safe dispatcher, public application syscall/receipt,
+owner/buffer lifetime, HPS trusted boot/mount and actual FAT32/USB
+read/write/eject remain open. No physical target timing proof.

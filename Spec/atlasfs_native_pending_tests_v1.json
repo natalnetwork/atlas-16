@@ -1,0 +1,208 @@
+{
+  "rom_sha": "4af06c652bdabb372946a4a555b18fbe2c3002f7e4ae3023ebe2ebd0002c25d3",
+  "budget": {
+    "base_legacy_words": 32728,
+    "common_original_words": 23635,
+    "unbanked_candidate_words": 53609,
+    "common_linked_words": 24517,
+    "page0_words": 5591,
+    "page1_words": 7270,
+    "free_overlay_words": 35546,
+    "published_pages": 8,
+    "gate_count": 55,
+    "redirected_sites": 314,
+    "selector_fixture": 25760,
+    "gate_scratch_candidate": 9998,
+    "physical_access_allowed": false,
+    "page2_words": 3523,
+    "page3_words": 7846,
+    "page4_words": 2953,
+    "page5_words": 2799,
+    "page6_words": 4,
+    "page7_words": 4,
+    "instruction_profile": 8,
+    "native_basic_expr_common": true
+  },
+  "cases": {
+    "normal": {
+      "frames": 6,
+      "wire_sha": "2ca51d3279dc231d65b8621c11fb5eb1874fd02833ba93121b04f3dfde022f5e",
+      "image_sha": "0583b7d1b0dc388249e5870e51d03492ee59f3e23db85866170fc14464752aac",
+      "rows": [
+        {
+          "op": 1,
+          "payload": 32,
+          "build_retires": 20846,
+          "pending_retires": 65,
+          "total_retires": 31596,
+          "sim_clocks": 64677
+        },
+        {
+          "op": 2,
+          "payload": 512,
+          "build_retires": 27331,
+          "pending_retires": 65,
+          "total_retires": 38034,
+          "sim_clocks": 77553
+        },
+        {
+          "op": 2,
+          "payload": 3,
+          "build_retires": 20477,
+          "pending_retires": 65,
+          "total_retires": 31180,
+          "sim_clocks": 63845
+        },
+        {
+          "op": 4,
+          "payload": 0,
+          "build_retires": 20391,
+          "pending_retires": 65,
+          "total_retires": 31077,
+          "sim_clocks": 63639
+        },
+        {
+          "op": 4,
+          "payload": 0,
+          "build_retires": 20391,
+          "pending_retires": 65,
+          "total_retires": 31077,
+          "sim_clocks": 63640
+        },
+        {
+          "op": 6,
+          "payload": 0,
+          "build_retires": 20391,
+          "pending_retires": 65,
+          "total_retires": 31047,
+          "sim_clocks": 63579
+        }
+      ]
+    },
+    "long-wrap": {
+      "before": [
+        65534,
+        65535
+      ],
+      "after": [
+        1498,
+        0
+      ],
+      "delay_ticks": 1500,
+      "result": 1,
+      "retires": 52589,
+      "final_generation": 1
+    },
+    "expiry": {
+      "before": [
+        1,
+        0
+      ],
+      "after": [
+        5001,
+        0
+      ],
+      "delay_ticks": 5000,
+      "result": 3,
+      "final_generation": 1,
+      "retires": 96469
+    },
+    "backwards": {
+      "before": [
+        100,
+        2
+      ],
+      "after": [
+        99,
+        2
+      ],
+      "delay_ticks": 0,
+      "result": 3,
+      "final_generation": 1,
+      "retires": 26458
+    },
+    "high-jump": {
+      "before": [
+        100,
+        2
+      ],
+      "after": [
+        100,
+        3
+      ],
+      "delay_ticks": 0,
+      "result": 3,
+      "final_generation": 1,
+      "retires": 26457
+    },
+    "negative-budget": {
+      "before": [
+        1,
+        0
+      ],
+      "after": [
+        1,
+        0
+      ],
+      "delay_ticks": 0,
+      "result": 3,
+      "final_generation": 1,
+      "retires": 26417
+    },
+    "timer-loss": {
+      "before": [
+        1,
+        0
+      ],
+      "after": [
+        1,
+        0
+      ],
+      "delay_ticks": 0,
+      "result": 3,
+      "final_generation": 1,
+      "retires": 26407
+    },
+    "wrong-marker": {
+      "trap": true,
+      "writes": 0,
+      "final_generation": 0
+    },
+    "wrong-selector": {
+      "trap": true,
+      "writes": 0,
+      "final_generation": 0
+    },
+    "wrong-owner": {
+      "trap": true,
+      "writes": 0,
+      "final_generation": 0
+    },
+    "disabled-timer": {
+      "result": 2,
+      "writes": 0,
+      "final_generation": 0
+    }
+  },
+  "mutation_rejections": [
+    "pending-marker",
+    "caller-selector",
+    "timer-disabled",
+    "deadline",
+    "high-time",
+    "negative-budget",
+    "owner-recheck"
+  ],
+  "legacy_regressions": {
+    "linked_native_cpu": {
+      "frames": 6,
+      "actual_retires": 205045,
+      "full_chunk_retires": 37470
+    },
+    "live-normal-hps": {
+      "frames": 6,
+      "actual_retires": 209365,
+      "full_chunk_retires": 38190
+    }
+  }
+}

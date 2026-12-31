@@ -2118,3 +2118,9 @@ publish snapshot. Shared retired frontend keeps legacy semantics.
 C supervisor explicit bulk callbacks never fabricate per-word
 status. Separate STOP and drain/recovery. Actual linked CPU
 works; native polling delay case proves async continuation needed.
+
+Opt-in DOS2p candidate: common fixed continuation restores caller bank
+before PENDING, then validates exclusive gate, event, marker, arm,
+selector/owner and phase on resume. Page 5 enforces deadline from ISR
+RAM21/22 coherent samples and bounded resume budget. Existing cancellation,
+scrub and journal recovery still used; actual scheduler not integrated.

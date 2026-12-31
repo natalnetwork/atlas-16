@@ -2086,3 +2086,9 @@ native polling budget unsafe for persistent I/O. Next implement
 bounded async timer/pending/resume with fixed protected selector/
 owner/descriptor lifetime; actual public syscall integration,
 trusted target boot/mount/remount/CRUD, then USB/FAT32.
+
+DOS2p private opt-in pending state/continuation verified; actual timer
+ticks, wrap/expiry, recovery, bounded resumes and ownership checks.
+Next: protected actual OS dispatcher integration and application buffer
+lifetime/owner binding, then public syscall/receipt and trusted target
+boot/mount/remount/CRUD. Physical FAT32 USB/eject remains a separate gate.

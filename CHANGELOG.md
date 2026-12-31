@@ -1716,3 +1716,8 @@ regressions and machine-readable deterministic clock budget.
   delay and CRC faults retain independent durable recovery.
 
 - Extend Systembuch to 408 pages/206 diagrams.
+
+- DOS2p: opt-in banked native asynchronous wait experiment with protected
+  pending/resume, real timer ISR and bounded modulo deadline; 11 linked
+  CPU cases, 7 rejected compiling omissions and 2 baseline regressions.
+  No public service or physical target qualification.

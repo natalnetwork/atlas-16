@@ -7429,3 +7429,19 @@ Spec/atlasfs_hps_bulk_tests_v1.json.
 
 Systembuch 408 Seiten/206 Diagramme, 405 alte Seitentexte/Links/
 Lesezeichen exakt und Raster 1/77/405 unverändert; drei neue Seiten geprüft.
+
+DOS2p: 11 actual native CPU/AFSB/C case groups; normal 6 frames exact
+wire/image. 512-byte chunk build27331, PENDING65, total38034 retires.
+1,500 actual timer IRQs across (65534,65535) to (1498,0) success; 5,000
+actual IRQs after COMMIT expiry, generation1 independently recovered.
+Backwards/high jump/negative budget/timer loss fail and recover; wrong
+marker/selector/owner traps with zero new writes; disabled timer rejects
+locally. All 7 compiling omissions rejected. Baseline linked native CPU
+205045 and live normal HPS209365 retirements exactly unchanged.
+ROM SHA4af06c652bdabb372946a4a555b18fbe2c3002f7e4ae3023ebe2ebd0002c25d3,
+common24517/24576, page5 2799/8192. Private fixture, no real task
+dispatcher or deployed HPS; no physical acceptance. Details in
+Spec/atlasfs_native_pending_v1.md and atlasfs_native_pending_tests_v1.json.
+
+Systembuch 411 Seiten/208 Diagramme; 408 bisherige Seitentexte, Links,
+Lesezeichen und Raster 1/77/408 unverändert; drei Zusatzseiten geprüft.

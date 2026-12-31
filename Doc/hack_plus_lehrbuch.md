@@ -18546,3 +18546,138 @@ Anwendungsprogramm selbst auslösen? Wie verhindern Sie, dass
 ein Anwendungswechsel den geschützten Antwortpuffer verändert?
 
 [Technische Beschreibung und Messdaten](../Spec/atlasfs_hps_bulk_v1.md).
+
+# Entwicklungsnachtrag: Asynchrone Dateiaufträge und die Zeit (DOS2p)
+
+Eine schnelle Datenleitung allein macht noch kein schnelles Betriebssystem.
+Ein Speichermedium kann einen Schreibauftrag bereits angenommen haben, aber
+auf die endgültige Bestätigung lange warten lassen. In der vorigen Version
+musste der Hack+-Prozessor während dieser Zeit wieder und wieder den Status
+abfragen. Ein schnellerer Bus verkürzte diese Schleife, beseitigte aber
+das grundlegende Problem nicht.
+
+In einem asynchronen Verfahren merkt sich das Betriebssystem, welcher
+Auftrag noch aussteht. Es kann dann die Kontrolle abgeben und später an
+einem genau definierten Punkt weiterarbeiten. Das ist etwas anderes als
+Multitasking: Die Fähigkeit, einen Auftrag sicher zu unterbrechen, ist
+zunächst nur eine Voraussetzung dafür.
+
+## Ein geschützter Fortsetzungspunkt
+
+Der Atlas-Kandidat DOS2p behält das exklusive Ticket eines Dateiauftrags
+und restauriert vor dem wartenden Zustand die ursprüngliche ROM-Bank.
+Ein fester Einstiegspunkt prüft dieses Ticket und die Bank erneut.
+Ein beliebiger Rücksprung in einen fremden Programmteil ist nicht erlaubt.
+
+```mermaid
+flowchart TD
+ A["Auftrag absenden: Bank 5"] --> B["Ticket und Puffer behalten"]
+ B --> C["Ursprüngliche ROM-Bank wiederherstellen"]
+ C --> D["PENDING: auf Antwort warten"]
+ D --> E["Fester Fortsetzungspunkt"]
+ E --> F{"Ticket, Besitzer, Bank und Zeit gültig?"}
+ F -->|Ja| G["Antwort in Bank 5 prüfen"]
+ F -->|Nein| H["Abbruch oder Schutzfalle"]
+ G -->|Noch keine Antwort| B
+ G -->|Geprüfte Antwort| I["Ergebnis zurückgeben"]
+```
+
+Der aktuelle Versuch ist eine isolierte, native ROM-Variante. Der
+Testrechner gibt den Prozessor am definierten Wartepunkt wieder frei;
+ein vollständiger Betriebssystem-Scheduler ist noch nicht integriert.
+Das verhindert eine voreilige Freigabe der öffentlichen Datei-API.
+
+## Die Uhr als Grenze
+
+Die Zeit wird in einem 32-Bit-Zähler aus zwei 16-Bit-Wörtern abgelegt.
+Bei einem 50-MHz-Modelltakt erzeugt der Timer alle 50.000 Takte
+einen Interrupt. Die vorhandene Interrupt-Routine erhöht den
+niederwertigen Teil und bei dessen Überlauf den höherwertigen Teil.
+Drei Lesezugriffe (High, Low, High) prüfen, ob der Überlauf zwischen
+zwei Zugriffen stattgefunden hat.
+
+```mermaid
+flowchart TD
+ A["High lesen"] --> B["Low lesen"]
+ B --> C["High erneut lesen"]
+ C --> D{"High unverändert?"}
+ D -->|Ja| E["Zusammenhängender Zählerwert"]
+ D -->|Nein| F["Begrenzt wiederholen"]
+ F --> A
+ E --> G["Zeitdifferenz und Deadline prüfen"]
+```
+
+Die Deadline liegt im Modell bei 5.000 Millisekunden. Das obere Wort
+muss genau zu einem Übertrag im unteren Wort passen. Damit bleibt die
+Zeitdifferenz sogar am regulären Überlauf von 32 Bit korrekt. Eine
+zusätzliche endliche Zahl zulässiger Fortsetzungen verhindert endloses
+Warten, wenn der Zähler trotz konfiguriertem Timer stehenbleibt.
+
+Die Grenze bedeutet nicht, dass die Datei unverändert geblieben ist:
+Ein Host kann den Schreibauftrag schon abgeschlossen haben. Dann muss
+das Journal unabhängig geprüft werden. Der Gast darf den Schreibauftrag
+nicht blind erneut absenden.
+
+## Versuchsergebnisse
+
+Elf Gruppen mit real simuliertem Hack+-Prozessor, AFSB-Hardwaremodell und
+C-Dateidienst prüften den Ablauf. Die sechs normalen Nachrichtenpaare
+blieben gegenüber dem Vorgänger bytegenau gleich. Ein voller
+512-Byte-Block benötigte 38.034 abgearbeitete Befehle; 65 davon wurden
+für die Veröffentlichung des wartenden Zustands gezählt. Der alte
+laufende Polling-Versuch benötigte 38.190. Das ist noch kein
+Zeitbenchmark einer tatsächlichen Festplatte oder SD-Karte.
+
+Ein verzögerter Schreibabschluss nach 1.500 Timer-Interrupts wurde
+sogar über den 32-Bit-Überlauf hinweg korrekt bestätigt. Nach 5.000
+Interrupts ohne Antwort wurde dagegen abgebrochen, obwohl der
+C-Dienst bereits geschrieben hatte; die Generation wurde anschließend
+unabhängig über das Journal bestätigt. Falsche Bank, falscher
+Besitzer, fehlerhafter Wartestatus und defekter Timer wurden ebenfalls
+geprüft.
+
+**Übung:** Angenommen, eine Datei wird gespeichert und das Gerät
+antwortet wegen eines Übertragungsfehlers nicht. Welche drei
+Informationen braucht das Betriebssystem, um anschließend entscheiden
+zu können, ob die neue Dateiversion wirklich existiert? Warum genügt
+die Zeitgrenze alleine nicht?
+
+## Rechenbeispiel: Zeit über einen Überlauf hinweg
+
+Zu Beginn beträgt der Zähler 0xFFFFFFFE, nach 1.500 Interrupts
+0x000005DA. Das niederwertige Wort ist von 65.534 auf 1.498 gefallen.
+Die Differenz modulo 65.536 beträgt
+
+**(1.498 + 65.536) − 65.534 = 1.500 Ticks.**
+
+Das höherwertige Wort ist von 65.535 auf null übergelaufen. Sein
+modularer Unterschied ist genau eins, wie es zum Übertrag des
+unteren Wortes passt. Die Deadline von 5.000 Ticks ist folglich
+noch nicht erreicht. Würde das obere Wort dagegen einen weiteren
+Sprung anzeigen, könnte der kleine Unterschied des unteren Wortes
+einen viel größeren Zeitabstand verschleiern. Das Programm lehnt
+diesen Wert deshalb ab.
+
+| Ereignis | Erwartetes Verhalten |
+|---|---|
+| Antwort gültig, Zeit unter der Grenze | Genau einmal bestätigen |
+| Antwort ausstehend, Zeit unter der Grenze | Geschützt weiter warten |
+| Zeitgrenze erreicht | Auftrag abbrechen, Zustand prüfen |
+| Timerkonfiguration verändert | Fehler melden, nicht wiederholen |
+| Fremder Besitzer oder falsche ROM-Bank | Schutzfalle statt Rücksprung |
+
+## Lösungshinweis zur Übung
+
+Das Betriebssystem benötigt die eindeutige Identität des Auftrags,
+den bekannten Ausgangszustand der Datei und einen unabhängig lesbaren
+Nachweis des endgültigen Zustands (hier die Transaktion im Journal).
+Eine Frist sagt nur aus, dass eine Bestätigung nicht rechtzeitig
+eingetroffen ist. Sie sagt nicht, dass die physische Schreiboperation
+fehlgeschlagen ist.
+
+Sieben absichtlich fehlerhaft übersetzte Varianten, unter anderem
+ohne Besitzerprüfung oder Deadline, wurden zusätzlich von den
+nativen Tests abgelehnt. Zwei Regressionstests bestätigten den
+vorherigen normalen Transport mit unveränderten Daten und Zählwerten.
+
+[Technischer Nachweis und Messdaten](../Spec/atlasfs_native_pending_v1.md).

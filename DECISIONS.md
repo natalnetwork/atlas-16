@@ -1698,3 +1698,9 @@ retain AFSM reference until target qualification. Generic overhead
 6.45–20.70× bridge time improvement. Real guest timeout after
 durable COMMIT mandates explicit pending/resume and independently
 verified abort/recovery; never infer no save from timeout.
+
+DOS2p: use a protected fixed pending continuation and actual timer deadline,
+not a longer tight loop; retain exclusive ticket while waiting, require
+original ROM selector and owner/phase recheck on resume, reject uncertain
+COMMIT and recover independently. No arbitrary resume PC or public API
+until actual dispatcher and application buffer lifecycle are established.
