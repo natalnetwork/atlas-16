@@ -56,3 +56,52 @@ identity and obtains detailed TimeQuest evidence without fitting,
 assembling or programming. Board release remains blocked until that
 review and the driver access gate are complete. No exception was added
 and no clock was lowered to obtain the R5 result.
+
+## Independent R5 CDC reports and R6 reset candidate
+
+The exact R5 source manifest and all prior reports were rechecked.
+Quartus had appended only its version metadata to the QSF: the submitted
+post-fit QSF was byte-for-byte the original plus a newline and
+`set_global_assignment -name LAST_QUARTUS_VERSION "25.1std.0 Lite Edition"`.
+The revised read-only verifier requires the original manifest and the
+exact observed hash; other changes and substitutions are rejected.
+
+The subsequent CDC archive contained complete unconstrained, setup/hold
+clock-transfer and four metastability reports. The log exited 3 only
+after those reports because Standard/Lite 25.1 does not support
+`get_register_info -is_synchronizer`. Thus the register inventory was
+incomplete; no overall CDC success is claimed. For subsequent runs use
+`get_register_info -type` for register inventory; chain membership comes
+from actual metastability reports, not from invented register types.
+
+The setup and hold inventories agree: 3 unconstrained clocks (the two
+HPS I2C clocks and HPS USB CLKOUT), 35 input ports, 19,766 input paths,
+39 output ports and 324 output paths. KEY0 alone accounts for 19,637
+input paths, notably 4,268 into the authenticated file link, 3,558 into
+sprites, 2,834 into the overlay loader and 2,555 into instruction overlay.
+It drives the board wrapper directly and reaches the raw combinational
+system-reset path. All four reports detect 1,108 possible chains (1,105
+from KEY0, two from HPS reset logic, one from SW0); 1,071 have two
+registers, five have three, 32 have four. All are automatic detections,
+not confirmed independent CDC chains. No design MTBF was calculated;
+shortest reported available settling time 20.668 ns at hot slow corner.
+A reset-driven register cascade is not proof of a data synchronizer.
+No blanket timing exception or global forced synchronizer assignment is
+appropriate. See Altera's [Standard Edition design recommendations:
+force identification of synchronization registers](https://docs.altera.com/r/docs/683323/18.1/quartus-prime-standard-edition-user-guide-design-recommendations/force-the-identification-of-synchronization-registers?contentId=P3OZQDuuMGqhph_2qBxDhw).
+
+R6 changes the board-only wrapper by connecting raw KEY0 exclusively
+to a three-stage asynchronous-assert / synchronous-release qualifier.
+The same downstream reset expressions use the qualified key; CPU
+client hold remains separate from the HPS reset, and the original
+clock/PLL/guard logic is otherwise retained. Only the new qualifier
+source and its QSF source entry are added; seed 2 and the SDC, pins,
+Qsys and all other RTL remain unchanged. The reset release gains three
+50 MHz edges; normal CPU cycles do not change. RTL test of the exact
+new source passed 172 checks (power-on, subcycle assertion and bounce,
+stopped clock, three-edge release); bypass, early two-stage release,
+and synchronous-only assertion mutants all failed. The complete
+candidate wrapper elaborates with missing generated Qsys modules
+ignored solely for syntax. Fresh Quartus Fit/STA and independent CDC
+review are required, not implied by those tests. No physical
+programming or storage access.
