@@ -7339,3 +7339,28 @@ Exact repeated linked-PC instrumentation isolated 252,049 request CRC
 and 54,436 reply CRC retirements per 512-byte chunk (306,485 total,
 93.41%); 21,622 non-CRC retirements. Repeated run has exact same wire,
 image, ROM hashes and total clocks. No physical accelerator speedup.
+
+DOS2l: seven actual CPU/C-service profiles each 12 exact frame pairs,
+same response bytes and final persistent image, 17 local denials and
+one returned real timer IRQ each; 84 total frames. Software328,107
+full-block retires/656,563 sim clocks, serial and parallel37,470/75,289,
+absent328,179; total scenario3,989,055 → 572,419 retires, sim clocks
+8,253,173 → 1,419,901. Both accelerator versions 4,080 exact word
+stores/24 sessions/72 controls/8,256 status reads/48 results, serial
+65,280 busy clocks vs parallel0, no native throughput difference.
+Bad capability, wrong count and wrong hardware reply result exact
+fallback behavior; six targeted actual native/C fault cases incl
+wrong request CRC, corrupted wire reply, unproved idle at start and
+after real COMMIT, timeout and revocation. Seven standalone + six
+native driver compiled mutants rejected; previous seven linked
+mutants pass. Standalone 38 independent zlib vectors per variant,
+7,157/7,152 checks. Generic proxy serial113 LUT+66FF versus
+parallel133+45FF, longest 4-LUT chain both; binary equivalence
+93/72 obligations proven and 6+6 arbitrary-defined-state reset
+SAT proofs. Raw four-state mapped initial X simulation is not a
+pass; formal and source simulation are the stated evidence.
+No physical timing/ALM or public SYS/bridge/remount. Common unchanged,
+bank5 +241 words, other81,920 instruction words byte-identical.
+Systembuch399 pages/200 diagrams; prior396 text/links/outline exact,
+raster1/77/396 identical, all 3 appended pages visually reviewed.
+See atlasfs_reflected_crc_tests_v1.json for actual cycles.

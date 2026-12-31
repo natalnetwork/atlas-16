@@ -2052,3 +2052,12 @@ software fallback. Then actual native caller transaction/name/receipt
 binding and foreground buffer lifetime, deployable HPS trusted
 boot/lease supervisor and bridge/CDC, explicit real remount and
 directory CRUD, then FAT32 USB exchange/eject. No RC1 release claim.
+
+DOS2l verifies measured reflected CRC acceleration with software fallback;
+serial provisionally preferred for current polled native transport.
+Return focus to file-system delivery: real protected public caller path,
+transaction/name/receipt identity and app staging lifetime; independent
+durable HPS supervisor/bridge/CDC, actual explicit remount and CRUD,
+FAT32/USB safe exchange. No further isolated optimization before this
+path unless evidence justifies a new bottleneck. Physical fit and RC1
+remain separate.

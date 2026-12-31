@@ -1574,3 +1574,11 @@ and foreground staging lifecycle, native transaction receipt binding,
 trusted HPS ingress/boot and CDC, physical media and FAT32 remain open.
 Software CRC cost is material (full chunk 328,107 retires total);
 qualify compatible reflected-word acceleration and preserve fallback.
+
+DOS2l resolves measured CRC cost in alternate linked candidate
+(37,470 vs328,107 full-block retired instructions), not production
+address/FPGA allocation. CPU polls both versions at the same measured
+pace; real Cyclone V ALM/timing and electrical reset remain unqualified.
+Public native caller, transaction identity, staging safety, HPS
+supervisor and trusted ingress/CDC, actual remount/CRUD and physical
+FAT32/USB remain.

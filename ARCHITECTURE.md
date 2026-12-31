@@ -2079,3 +2079,13 @@ transport and AFR1 echo/CRC check extended with semantic state/outcome
 and length validation before ACK. Scrub input, publish status last.
 External trusted boot/opaque lease/owner association remains separate;
 the fixture executes real owner publication and new gate on one CPU.
+
+DOS2l optional reflected file CRC: separate 0xc3f2 capability, fixed
+280/60 little-endian word modes, retired pure control/data stores,
+status exact count/ready/busy/done, bounded polls and idle proof.
+Independent trusted live loss scrubs entire session; IRQ only gates
+access. Native optional same-bank driver preserves exact software
+fallback, abort+verified idle before fallback/result, wrong reply CRC
+recomputed independently, failure to prove idle fail-stop with reply
+transport cancel. Existing normal 19-word capability and software ROM
+unchanged. Actual C persistence independently checks every frame.

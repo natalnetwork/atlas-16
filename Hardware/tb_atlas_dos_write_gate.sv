@@ -2,7 +2,7 @@
 // DOS2k: one real synchronous CPU and instruction overlay, protected
 // directory reads and actual retired file MMIO. The initial completed
 // app proof and the external boot/lease association are fixture inputs.
-module tb_atlas_dos_write_gate;
+module tb_atlas_dos_write_gate #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,CRC_FAULT=0);
  localparam integer N=90112, AW=$clog2(N+1);
  logic clk=0,rst=1,cpu_rst=1,host_hold=1,run_cpu=0,publishing=0,calling=0,owner_proven=0;
  logic [4:0] cmd=0;logic [AW-1:0] load_addr=0;logic [15:0] load_data=0;
@@ -20,6 +20,9 @@ module tb_atlas_dos_write_gate;
  integer count,owner,mode,sel,k,n,rc,oldreads,oldsel;
  integer guest_cmds=0,guest_writes=0,guest_fetches=0,guest_reads=0,file_switches=0,irq_count=0,irq_returns=0;
  logic inject_irq=0;integer crc_pc,tx_pc,reply_crc_pc,semantic_pc,request_crc_retires=0,reply_crc_retires=0;
+ integer irq_pc,soft_req_pc=-1,soft_reply_pc=-1,hw_start_pc=-1,hw_end_pc=-1;
+ integer crc_words=0,crc_controls=0,crc_status_reads=0,crc_cap_reads=0,crc_result_reads=0,crc_sessions=0,crc_busy_ticks=0,crc_software_fallbacks=0,crc_hw_retires=0;
+ integer crc_input_index=0,crc_input_mode=0,crc_irq_busy=0;reg[15:0]crc_last_cap=0,crc_last_cap_alu=0;
  reg [63:0] op,a,b,c;
  reg [15:0] data;
  reg live=0,recovered=0,arm=0,revoke=0;
@@ -36,9 +39,28 @@ module tb_atlas_dos_write_gate;
  wire owner_live=owner_proven&&ram[3521]==2&&ram[3254]==1&&ram[3527]==live_owner
      &&ram[3610]==live_owner&&ram[3611]==live_owner&&ram[3529]==ram[2805]&&ram[9926]==0;
  wire service=calling&&ram[3526]==6&&ram[3525]==12&&selected==5&&pc>=24576&&owner_live;
- wire [15:0] local_data=addr<16384 ? ram[addr] : (addr==16'h64a0 ? selector : addr==16'h6481 ? 16'd1 : addr==16'h6470 ? 16'd1 : addr==16'h6471 ? 16'd4 : addr==16'h647a ? timer_pc[15:0] : addr==16'h6474 ? {15'd0,irq_context} : select ? mmio_data : 16'd0);
  wire irq_context,irq_forward,irq_accept,irq_return_commit;
- wire irq_req=inject_irq&&calling&&run_cpu&&selected==5&&pc==crc_pc&&!irq_context;
+ wire crc_select=addr>=16'h66c8&&addr<=16'h66cf;
+ wire [15:0] crc_raw,crc_data;wire crc_clean,crc_busy;
+ generate if(CRC_PRESENT)begin:crc_hw
+    atlas_reflected_file_crc #(.PARALLEL(CRC_PARALLEL)) crc(.clk(clk),.rst(rst||cpu_rst),.trusted_live(live&&owner_live),.service_active(service),.irq_context(irq_context),.select(crc_select),.retire(retire),.read_intent(ri),.write_intent(wi),.offset(addr[2:0]),.wdata(alu),.rdata(crc_raw));
+    assign crc_clean=!crc.active&&!crc.fault&&!crc.busy&&crc.accepted==0&&crc.mode==0;
+    assign crc_busy=crc.busy;
+    // Faults confined to the fixture's observed register path. Actual
+    // candidate datapath and control logic remain the tested source.
+    assign crc_data=CRC_FAULT==1&&addr==16'h66c8 ? 16'hc319 :
+      CRC_FAULT==2&&addr==16'h66ca&&crc.accepted==1 ? crc_raw^16'h0080 :
+      CRC_FAULT==3&&addr==16'h66cc&&crc.mode==2 ? crc_raw^16'h0001 :
+      CRC_FAULT==4&&addr==16'h66cc&&crc.mode==1 ? crc_raw^16'h0001 :
+      CRC_FAULT==5&&addr==16'h66ca ? 16'h0008 :
+      CRC_FAULT==6&&addr==16'h66ca&&crc.accepted==1 ? {crc_raw[15:2],2'b10} :
+      CRC_FAULT==7&&addr==16'h66ca&&crc_sessions>=4&&crc_input_mode==2&&crc_clean ? 16'h0008 :
+      crc_raw;
+ end else begin:crc_nohw
+    assign crc_raw=0;assign crc_data=0;assign crc_clean=1;assign crc_busy=0;
+ end endgenerate
+ wire [15:0] local_data=addr<16384 ? ram[addr] : (addr==16'h64a0 ? selector : addr==16'h6481 ? 16'd1 : addr==16'h6470 ? 16'd1 : addr==16'h6471 ? 16'd4 : addr==16'h647a ? timer_pc[15:0] : addr==16'h6474 ? {15'd0,irq_context} : select ? mmio_data : crc_select ? crc_data : 16'd0);
+ wire irq_req=inject_irq&&calling&&run_cpu&&selected==5&&pc==irq_pc&&!irq_context;
  wire irq_return=we&&addr==16'd25717&&alu==1;
  atlas_instruction_overlay #(.MAX_PAGES(8)) store(.clk(clk),.rst(rst),.cpu_reset(cpu_rst),.hack_plus(1'b1),.host_hold(host_hold),.load_cmd(cmd),.load_pages(4'd8),.load_addr(load_addr),.load_data(load_data),.image_ready(ready),.cpu_blocked(blocked),.load_active(),.verify_pending(pending_verify),.loader_fault(load_fault),.written_words(written),.verified_words(verified),.verified_read_data(),.published_pages(published),.pc(pc),.instruction(inst),.selector_write(we&&addr==16'h64a0),.selector_wdata(alu),.selector_rdata(selector),.selected_page(selected),.selector_fault(sel_fault),.irq_context_valid(irq_context),.irq_request(irq_req),.irq_vector(timer_pc[14:0]),.irq_forward(irq_forward),.irq_fault(irq_fault));
  hack_cpu #(.SYNC_ROM(1),.STALLABLE(1),.IRQ_EXT(1)) cpu(.clk(clk),.rst(blocked|cpu_rst),.hold(hold||!run_cpu),.instruction(inst),.mem_in(owned?bank_data:local_data),.mem_out(alu),.mem_addr(addr),.mem_write(we),.instruction_valid(valid),.mem_read_intent(ri),.mem_write_intent(wi),.retire(retire),.pc(pc),.irq_mode(1'b1),.irq_valid(irq_forward),.irq_vector(timer_pc[14:0]),.irq_accept(irq_accept),.irq_return_request(irq_return),.irq_return_commit(irq_return_commit),.irq_context_valid(irq_context));
@@ -78,16 +100,37 @@ module tb_atlas_dos_write_gate;
     if(pending)begin if(delay_count>0)delay_count<=delay_count-1;else begin pending<=0;rv_q<=1;rd_q<=records[saved_addr[11:0]];end end
     if(rv&&rr)rv_q<=0;
    end
-   if(irq_accept)begin irq_count++;inject_irq<=0;end
+   if(crc_busy)crc_busy_ticks++;
+   if(irq_accept)begin irq_count++;if(crc_busy)crc_irq_busy++;inject_irq<=0;end
    if(irq_return_commit)irq_returns++;
    if(run_cpu&&retire)begin
      retired++;
      if(calling&&selected==5&&pc>=crc_pc&&pc<tx_pc)request_crc_retires++;
      if(calling&&selected==5&&pc>=reply_crc_pc&&pc<semantic_pc)reply_crc_retires++;
+     if(calling&&selected==5&&(pc==soft_req_pc||pc==soft_reply_pc))crc_software_fallbacks++;
+     if(calling&&selected==5&&hw_start_pc>=0&&pc>=hw_start_pc&&pc<hw_end_pc)crc_hw_retires++;
+     if(crc_select&&(ri||wi))begin
+       ck(service&&!owned&&!hold&&!irq_context&&!(ri&&wi),"only retired native bank5 CRC access");
+       if(wi)begin
+         ck(CRC_PRESENT&&(addr==16'h66c9||addr==16'h66cb),"only present CRC control or data written");
+         if(addr==16'h66c9)begin
+            crc_controls++;
+            if(alu==1||alu==2)begin crc_sessions++;crc_input_index=0;crc_input_mode=alu;end
+         end else begin
+            ck((crc_input_mode==1&&crc_input_index<280&&ram[4500]==4096+crc_input_index)||
+               (crc_input_mode==2&&crc_input_index<60&&ram[4500]==4380+crc_input_index),"exact CRC input pointer and mode");
+            ck(alu===ram[ram[4500]],"CRC input exact native staged word");
+            crc_input_index++;crc_words++;
+         end
+       end else case(addr[2:0])
+          0:begin crc_cap_reads++;crc_last_cap=crc_data;crc_last_cap_alu=alu;end 2:crc_status_reads++;4,5:crc_result_reads++;default:$fatal(1,"unexpected CRC read");
+       endcase
+     end
      ck(inst===image[pc+(pc>=24576?8192*selected:0)],"exact linked instruction");
      if(irq_context&&(ri||wi))ck(addr==21||addr==22||addr==25635||addr==25715||addr==25717,"timer IRQ cannot touch file scratch or endpoint");
      if(select&&(ri||wi))begin
        ck(service&&!owned&&!hold&&!irq_context&&!(ri&&wi),"only retired native bank5 private MMIO");
+       ck(crc_clean,"no live CRC state during file transfer");
        if(wi)case(addr[2:0])0:guest_cmds++;2:guest_writes++;3:guest_fetches++;default:$fatal(1,"bad write");endcase
        if(ri&&addr[2:0]==4)guest_reads++;
      end
@@ -118,12 +161,18 @@ module tb_atlas_dos_write_gate;
          ck((alu==5&&selected==oldsel)||(pc==ret_pc&&selected==5&&alu==oldsel),"only checked bank5 and restore");
          file_switches++;
        end
-     end else ck((calling&&select&&service&&!ri)||(irq_context&&(addr==25635||addr==25715||addr==25717)),"no other MMIO write");
+     end else ck((calling&&(select||crc_select)&&service&&!ri)||(irq_context&&(addr==25635||addr==25715||addr==25717)),"no other MMIO write");
    end
    if(!retire)ck(!we,"no nonretired write");
  end
  initial begin
    if(!$value$plusargs("rom=%s",romfile)||!$value$plusargs("entry=%d",entry_pc)||!$value$plusargs("return=%d",return_pc)||!$value$plusargs("read=%d",read_pc)||!$value$plusargs("commit=%d",commit_pc)||!$value$plusargs("timer=%d",timer_pc)||!$value$plusargs("call=%d",call_pc)||!$value$plusargs("done=%d",done_pc)||!$value$plusargs("trap=%d",trap_pc)||!$value$plusargs("page=%d",page_pc)||!$value$plusargs("ret=%d",ret_pc)||!$value$plusargs("crc=%d",crc_pc)||!$value$plusargs("txpc=%d",tx_pc)||!$value$plusargs("replycrc=%d",reply_crc_pc)||!$value$plusargs("semantic=%d",semantic_pc))$fatal(1,"arguments");
+   irq_pc=crc_pc;
+   if(!$value$plusargs("irqpc=%d",irq_pc))irq_pc=crc_pc;
+   if(!$value$plusargs("soft_req=%d",soft_req_pc))soft_req_pc=-1;
+   if(!$value$plusargs("soft_reply=%d",soft_reply_pc))soft_reply_pc=-1;
+   if(!$value$plusargs("hw_start=%d",hw_start_pc))hw_start_pc=-1;
+   if(!$value$plusargs("hw_end=%d",hw_end_pc))hw_end_pc=-1;
    $readmemh(romfile,image);for(k=0;k<16384;k++)ram[k]=0;tick;rst=0;load;
    rc=$fscanf(32'h80000000,"%h %h %h %h",op,a,b,c);
    while(rc==4)begin
@@ -135,7 +184,7 @@ module tb_atlas_dos_write_gate;
          while(n<a&&(!b[0]||!req_valid)&&pc!=done_pc&&pc!=trap_pc&&!fault)begin tick;n++;end
          run_cpu=0;
          ck(!sel_fault&&!irq_fault&&!load_fault&&!fault,"linked core healthy");
-         if(pc==done_pc)begin ck(selected==oldsel&&file_switches==2&&ram[3526]==0&&ram[9998]==0&&irq_count==irq_returns,"fixed continuation and IRQ restored");calling=0;end
+         if(pc==done_pc)begin ck(selected==oldsel&&file_switches==2&&ram[3526]==0&&ram[9998]==0&&irq_count==irq_returns&&crc_clean,"fixed continuation and IRQ restored");calling=0;end
          if(pc==trap_pc)data=16'hdead;
        end
        3:begin ck(owner_proven&&!calling&&(pc==return_pc||pc==done_pc)&&state==0,"explicit safe private call");oldsel=selected;file_switches=0;start(call_pc);calling=1;end
@@ -167,6 +216,24 @@ module tb_atlas_dos_write_gate;
        23:begin data=irq_count;ck(irq_count==irq_returns,"matching IRQ exits");end
        24:begin data=(a==0?request_crc_retires[15:0]:request_crc_retires[31:16]);end
        25:begin data=(a==0?reply_crc_retires[15:0]:reply_crc_retires[31:16]);end
+       26:begin
+         case(a)
+           0:data=b?crc_words[31:16]:crc_words[15:0];
+           1:data=b?crc_controls[31:16]:crc_controls[15:0];
+           2:data=b?crc_status_reads[31:16]:crc_status_reads[15:0];
+           3:data=b?crc_cap_reads[31:16]:crc_cap_reads[15:0];
+           4:data=b?crc_result_reads[31:16]:crc_result_reads[15:0];
+           5:data=b?crc_sessions[31:16]:crc_sessions[15:0];
+           6:data=b?crc_busy_ticks[31:16]:crc_busy_ticks[15:0];
+           7:data=b?crc_software_fallbacks[31:16]:crc_software_fallbacks[15:0];
+           8:data=b?crc_hw_retires[31:16]:crc_hw_retires[15:0];
+           9:data=b?crc_irq_busy[31:16]:crc_irq_busy[15:0];
+           10:data=b?16'd0:{15'd0,crc_clean};
+           11:data=b?16'd0:crc_last_cap;
+           12:data=b?16'd0:crc_last_cap_alu;
+           default:$fatal(1,"bad CRC counter");
+         endcase
+       end
        default:$fatal(1,"bad fixture operation");
      endcase
      $display("R %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h",state,armed,fenced,req_valid,rid,boot,lease,owner_tag,hrej,hrvalid,hrd,cpu_words,host_words,data,ram[3617],retired,guest_cmds,guest_writes,guest_fetches,guest_reads,clocks);

@@ -17910,3 +17910,202 @@ Fehler, der erst auf einer nachgeschalteten Ebene
 festgestellt werden kann.
 
 [Quellenspezifikation des gebankten privaten Aufrufs](../Spec/atlasfs_native_gate_v1.md).
+
+# Entwicklungsnachtrag: Zeitgewinn durch einen CRC-Beschleuniger
+
+Im vorigen Versuch haben wir festgestellt, dass
+306.485 von 328.107 abgeschlossenen Instruktionen
+eines 512-Byte-Dateiabschnitts der Berechnung von
+Prüfsummen dienen. Die eigentliche Aufgabe der
+CPU, eine Datei zu übertragen und die Antwort
+auszuwerten, ging im Aufwand dieser
+wiederkehrenden Bitoperationen beinahe unter.
+
+Eine plausible Hypothese lautet deshalb:
+Wenn wir die Prüfsumme in eine kleine
+Schaltung im FPGA verlagern und der
+Hack+-CPU nur noch die Übergabe der
+Datenwörter überlassen, müsste dieselbe
+Operation erheblich weniger CPU-Zeit
+beanspruchen. Das Ergebnis selbst darf
+sich jedoch nicht verändern. Wir müssen
+zudem beweisen, dass die Beschleunigung
+keine fehlerhaften Aufträge akzeptiert.
+
+## Zwei Beschleunigerschaltungen
+
+```mermaid
+flowchart TD
+ A["Ein 16-Bit-Wort, niederwertiges Bit zuerst"] --> B["Seriell: ein Bit pro Takt"]
+ A --> C["Parallel: 16 Bit-Schritte pro Takt"]
+ B --> D["32-Bit-Zustandsregister"]
+ C --> D
+ D --> E["Exakt 280 oder 60 Wörter"]
+ E --> F["Komplement: CRC32 lesen"]
+```
+
+Der reflektierte CRC-Algorithmus verschiebt
+das 32-Bit-Zustandsregister nach rechts.
+Abhängig von der XOR-Verknüpfung des
+niederwertigsten Zustandsbits mit dem
+Eingangsbit wird zusätzlich das Polynom
+0xEDB88320 per XOR eingemischt. In
+SystemVerilog lässt sich ein einzelner
+Schritt so beschreiben:
+
+```systemverilog
+bit_step = (state >> 1) ^
+           ((state[0] ^ value) ?
+                32'hedb88320 : 32'd0);
+```
+
+Die serielle Schaltung wiederholt diesen
+Schritt sechzehnmal über sechzehn Takte.
+Die parallele Schaltung berechnet denselben
+Wert durch sechzehn miteinander verbundene
+Schritte in einer kombinatorischen Funktion
+und speichert ihn bei der Übernahme des
+Wortes. Die Identität der logischen
+Berechnung bedeutet nicht automatisch
+eine identische maximale Taktfrequenz:
+Ressourcenverbrauch und Laufzeit der
+kombinatorischen Pfade müssen gesondert
+untersucht werden.
+
+## Drei Orte für eine Implementierung
+
+| Ort | Vorteil und Grenze |
+|---|---|
+| Software in der Hack+-CPU | Flexibel; keine zusätzliche Schaltungslogik. Hoher Aufwand an Befehlen. |
+| HPS | Der ARM-Prozessor prüft den Auftrag des Dateidienstes ohnehin unabhängig. Übernähme er auch die Prüfung der CPU, entfiele die unabhängige Gegenkontrolle. |
+| FPGA | Kleine spezialisierte Logik übernimmt die Bitrechnung; die CPU bleibt Urheber ihres eigenen Auftrags und Prüfer der Antwort. |
+
+Wir belassen die Softwareversion im ROM.
+Eine eindeutige Gerätekennung entscheidet,
+ob die optionale Beschleunigerschaltung
+verfügbar ist. Eine falsche oder fehlende
+Kennung darf keine Hardwaretransaktion
+auslösen. Die ältere CRC-Hardware für
+Verzeichnisdaten wird nicht verändert;
+sie verwendet ein anderes Eingabeformat.
+
+## Gepaarte Messung an der echten CPU-Simulation
+
+Wir übergeben dem gleichen synchronen
+Hack+-CPU-Kern zwölf identische Dateiaufträge.
+Die native C-Gegenstelle bearbeitet
+synthetische persistente Abbilder. Die
+vollständigen Auftrags- und Antwortbytes
+sowie die abschließenden SHA-256-Prüfsummen
+der Abbilder stimmen in allen sieben
+Versuchsvarianten exakt überein.
+
+| Variante | Instruktionen je vollem Block |
+|---|---:|
+| Original: reine Software | 328.107 |
+| Neues ROM, keine CRC-Hardware vorhanden | 328.179 |
+| FPGA seriell (simuliert) | 37.470 |
+| FPGA parallel (simuliert) | 37.470 |
+| Falscher gemeldeter CRC-Datenzähler | 328.355 |
+| Falsches CRC-Ergebnis der Antwort-Hardware | 91.905 |
+
+Beide Hardwarevarianten reduzieren die
+Zahl der abgeschlossenen CPU-Instruktionen
+um 290.637, also 88,58 Prozent. Der
+volle Block benötigt rund ein Achtel
+des früheren Instruktionsaufwands
+(genau Faktor 8,76). Der Vergleich
+der tatsächlich simulierten Takte
+ergibt 656.563 gegenüber 75.289.
+
+Warum sind die serielle und parallele
+Schaltung in dieser Messung gleich
+schnell? Weil die CPU mit ihrem
+Treiber nicht schnell genug neue
+Wörter liefert, um die schnellere
+Schaltung überhaupt auszulasten.
+Sie führt Adressierung, Statusprüfung
+und die Übertragungsbefehle aus.
+Wenn sie das nächste Wort übergeben
+kann, hat auch der serielle
+Beschleuniger seine sechzehn Takte
+bereits abgeschlossen.
+
+Unter der bisherigen Modellannahme von
+50 MHz und zwei Takten pro Instruktion
+reduziert sich allein die rechnerische
+CPU-Zeit pro Block von 13,124 ms auf
+1,499 ms, aus einer exemplarischen
+Hochrechnung für gleichartige
+4-MiB-Dateien also von 107,5 auf
+12,3 Sekunden. Das ist keine
+Durchsatzmessung des realen
+DE10-Nano, denn HPS-, Bus- und
+Speicherwartezeiten sind darin
+nicht enthalten.
+
+## Logikbudget und die Entwurfsentscheidung
+
+| Generische Synthese des isolierten Blocks | Seriell | Parallel |
+|---|---:|---:|
+| LUT-Proxys mit sechs Eingängen | 113 | 133 |
+| Zustands-Flipflops | 66 | 45 |
+| Längste kombinatorische LUT-Kette | 4 | 4 |
+
+Diese Zahlen stammen aus Yosys/ABC und sind
+**keine** Quartus-Fitterwerte. Für den
+jetzigen, von der CPU gepollten
+Dateidienst würde ich die serielle
+Schaltung wählen: Die geringere
+LUT-Anzahl genügt ohne nachweisbaren
+Zeitnachteil. Die parallele Variante
+bleibt als Vergleich erhalten;
+bei einer späteren blockweisen
+DMA-Übergabe könnte sie einen
+Vorteil besitzen. Das gemeinsame
+ROM wird durch den neuen Treiber
+nicht größer; die private Bank 5
+wächst um 241 Instruktionswörter.
+
+## Fehlerprüfungen und wissenschaftliche Grenze
+
+In beiden Schaltungen wurden je
+38 unabhängige Prüfsmuster mit einer
+Software-Referenz verglichen. Weitere
+Tests decken fehlerhafte Statusmeldungen,
+falsche Prüfsummen, einen während der
+Berechnung widerrufenen Besitzer und
+eine unbestätigte Rücksetzung nach
+wirklichem Speichern ab. Wird keine
+sichere Rücksetzung festgestellt,
+gibt die CPU keine Erfolgsmeldung
+aus; das externe Gegenstück muss
+den Dateizustand unabhängig ermitteln.
+
+Die generisch abgebildeten LUT-Netze wurden
+zusätzlich auf binäre Äquivalenz geprüft.
+Eine Rücksetzung aus beliebigen definierten
+binären Registerzuständen wurde formal
+verifiziert. Eine zunächst versuchte
+Vier-Zustands-Simulation des abgebildeten
+Netzes lieferte bei uninitialisierten
+Werten ein unbekanntes Signal.
+Das ist ein wichtiges Beispiel dafür,
+dass die Modellsemantik eines
+Simulators und die elektrische
+Realisierung unterschieden werden
+müssen. Weder der formale Beweis
+noch die generische Synthese
+ersetzen einen echten FPGA-Timing-
+und Rücksetzungstest.
+
+**Übung:** Vergleichen Sie die beiden
+Schaltungen mit einer theoretischen
+Wortübergabe alle zwei Takte.
+Welche Schaltung wäre dann schneller?
+Welche zusätzlichen Messungen
+würden Sie für die Entscheidung
+in einer realen DMA-Architektur
+benötigen?
+
+[Quellenspezifikation und Messverfahren](../Spec/atlasfs_reflected_crc_v1.md).

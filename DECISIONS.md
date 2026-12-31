@@ -1663,3 +1663,13 @@ or semantic failure, no automatic repeat. Foreground staging scrub and
 selector restore precede result publication. Fail-stop on unsafe phase.
 Full chunk 328,107 retires motivates actual reflected CRC comparison;
 HPS cannot replace independent guest check. No physical speed promise.
+
+DOS2l paired hardware/software review: 328,107 → 37,470 native retires
+for full chunk, exact bytes and image, serial/parallel CPU and total
+simulation clock counts equal. Provisional serial for polled native
+CPU (113 vs133 generic 6-LUT proxies, with 66 vs45 FF); revisit parallel
+for DMA/burst only with measured advantage. No HPS offload of guest's
+independent check. Exact software fallback guarded by recognized
+capability and verified abort/idle; result disagreement independently
+rechecked, unknown session fail-stop and trusted recovery. Formal
+binary mapping/reset proof is not physical ALM/Fmax or board reset.

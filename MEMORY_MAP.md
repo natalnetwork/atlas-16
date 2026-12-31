@@ -1306,3 +1306,11 @@ staging. All are candidate-only, no production allocation or raw pointer;
 later modal/desktop candidate profiles rejected due overlapping scope.
 Bank5 2,094/8,192 initialized words, common24,412/24,576. No new physical
 MMIO decode; diagnostic aperture 0x66c0..7 remains unassigned.
+
+DOS2l isolated reflected CRC fixture aperture 0x66c8..0x66cf, not
+assigned; capability 0xc3f2, CTRL, packed STATUS, DATA, result low/high.
+Old 0x6600 normal metadata CRC and 0x66c0 file-transfer fixture remain
+unchanged. Reuses DOS2k scratch4500..4508, leaves CHUNK end4514/15
+intact; optional bank5 2,335 initialized words, +241; common
+24,412/24,576 unchanged, 81,920 other instruction words byte-identical.
+No new production RAM/map/privilege.

@@ -3846,3 +3846,18 @@ unchanged except 312 checked linker relocation words. Systembook 396
 pages/199 diagrams. Alternate explicit cold owner profile, fixture supplies
 initial app proof and trusted association; no public SYS/current SDK,
 physical bridge/board, actual AtlasOS remount or FAT32/USB qualification.
+
+### DOS2l — measured optional reflected CRC acceleration
+Native bank5 hardware driver with exact software fallback: seven paired
+actual CPU/C-service profiles produce byte-identical 12 request/reply
+frames each and identical final persistent image, including error paths.
+Full 512-byte chunk 328,107 → 37,470 retirees (-88.58%, 8.76×), simulated
+clocks 656,563 → 75,289. Serial and parallel exact same CPU/clock counts;
+serial 113 generic LUT proxies/66 FF versus parallel 133/45; provisional
+serial choice for current polled CPU, no physical Cyclone V fit/timing.
+Missing hardware only +72 retires/block. Six actual linked fault cases,
+six compiled driver mutants, seven engine mutants, prior seven linked
+mutants and mapped binary equivalence/reset proofs pass. Common ROM
+unchanged; bank5 +241 words. Systembook 399 pages/200 diagrams.
+Optional alternate test profile only; public SYS, deployed trusted HPS
+bridge and remount, physical board/FAT32/USB still open.

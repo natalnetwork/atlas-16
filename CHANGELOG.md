@@ -1675,3 +1675,13 @@ regressions and machine-readable deterministic clock budget.
 - Preserve existing linked instructions except far target relocation;
   reject seven compiling mutants. Add test ledger/cycle review and
   upgrade Systembuch to 396 pages.
+
+### DOS2l
+- Add isolated two-mode reflected CRC serial/parallel datapath and
+  retired interface; link optional fixed native ROM driver and bounded
+  safe fallback to exact DOS2k source-only bank5 profile.
+- Compare seven real CPU/C-service profiles, identical 84 frames and
+  final image; full-block retires -88.58%, serial/parallel same native time.
+- Verify six targeted linked faults, 13 new compiling mutations and
+  generic binary mapping/reset proofs. Record logic proxy and
+  conditional time model; Systembuch399 pages/200 diagrams.

@@ -60,6 +60,9 @@ class Linked(Peer):
         return r,raw
     def crc_counts(self):
         return tuple(self.op(k,0)['data']|(self.op(k,1)['data']<<16) for k in (24,25))
+    def hardware_counts(self):
+        names=('words','controls','status_reads','cap_reads','result_reads','sessions','busy_ticks','fallbacks','driver_retires','irq_busy','clean','last_cap','last_cap_alu')
+        return {name:self.op(26,i,0)['data']|(self.op(26,i,1)['data']<<16) for i,name in enumerate(names)}
     def assert_clean(self):
         for a in (ARM,*range(BOOT,3640),4096,4097,4377,4500,4513,4736,4991,3523,3524,3525,3526):
             assert self.read(a)==0,(a,self.read(a))
@@ -67,11 +70,14 @@ class Linked(Peer):
         assert self.read(4095)==0x1234 and self.read(4992)==0xabcd
         assert self.op(21)['data']==1
 
-def scenario(vvp,exe,rom,labels,host_exe,root):
+def scenario(vvp,exe,rom,labels,host_exe,root,*,hardware_profile=None):
     root.mkdir();(root/'journal').mkdir(mode=0o700)
     store=GenerationStore.initialize(root/'store',build_image({'OLD.TXT':b'a'}));old=store.read()
     args=dict(entry='DOS1D_APP_BOUNDARY',return_='KEY_POLL',read='APP_READ',commit='APP_COMMIT',timer='TIMER_ISR',
               call='DOS2K_CALL',done='DOS2K_DONE',trap='DOS2K_TRAP',page='DOS2K_PAGE',ret='DOS2K_RETURN_WRITE',crc='DOS2K_REQUEST_CRC',txpc='DOS2K_TRANSPORT',replycrc='DOS2K_CRC_INIT',semantic='DOS2K_RESPONSE_SEMANTIC')
+    if 'DOS2L_CRC_DRIVER' in labels:
+        args.update(soft_req='DOS2L_REQUEST_SOFT',soft_reply='DOS2L_REPLY_SOFT',hw_start='DOS2L_CRC_DRIVER',hw_end='DOS2L_CRC_END')
+        if hardware_profile in ('serial','parallel','bad_count','bad_reply_crc'):args['irqpc']='DOS2L_CRC_PUSHED'
     a=Linked([*vvp,str(exe),f'+rom={rom}']+[f'+{k.rstrip("_")}={labels[v][1]}' for k,v in args.items()])
     host=Native([str(host_exe)],root,True);host.owner=7
     trace=hashlib.sha256();frames=0;rows=[]
@@ -122,7 +128,7 @@ def scenario(vvp,exe,rom,labels,host_exe,root):
         # Exact max file size with invalid name exercises a legitimate
         # 32-bit upper boundary and a verified C error.
         assert exchange(BEGIN,name=b'_BAD',offset=4*1024*1024,payload=md(b''))['code']=='BAD_NAME'
-        assert a.op(23)['data']==1
+        assert a.op(23)['data']==1,(hardware_profile,a.hardware_counts())
         # The trusted broker's epoch is independent from the typed
         # descriptor. An old/forged epoch must receive STALE_GRANT,
         # not permission even though the native AFW1 CRC is correct.
@@ -164,8 +170,11 @@ def scenario(vvp,exe,rom,labels,host_exe,root):
         a.op(8,0);host.finish()
         assert {e.name:e.data for e in parse_image(after.image).entries}=={'OLD.TXT':b'a','LINK.BIN':data,'LOST.TXT':b''}
         host.stop()
-        last=a.op(10,RESULT);a.close()
-        return dict(invalid_typed=len(invalid),stale_epoch_rejected=True,irq_count=1,actual_total_retires=last['retires'],actual_total_sim_clocks=last['clocks'],native_puts=last['writes'],native_fetches=last['fetches'],native_reads=last['reads'],frames=frames,wire_sha256=trace.hexdigest(),final_image_sha256=after.receipt.sha256,final_generation=2,owner_publication_retires=owner_result['retires'],rows=rows,physical=False)
+        last=a.op(10,RESULT);hw=a.hardware_counts() if hardware_profile is not None else {};a.close()
+        result=dict(invalid_typed=len(invalid),stale_epoch_rejected=True,irq_count=1,actual_total_retires=last['retires'],actual_total_sim_clocks=last['clocks'],native_puts=last['writes'],native_fetches=last['fetches'],native_reads=last['reads'],frames=frames,wire_sha256=trace.hexdigest(),final_image_sha256=after.receipt.sha256,final_generation=2,owner_publication_retires=owner_result['retires'],rows=rows,physical=False)
+        if hardware_profile is not None:
+            result.update(hardware_counts=hw,software_fallbacks=hw['fallbacks'])
+        return result
     finally:
         if a.p.poll() is None:a.p.kill()
         a.p.wait();host.abort()
