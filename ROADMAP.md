@@ -2492,3 +2492,11 @@ remain technical reference only until the system project is complete.
   bind ADW1 independent ROM/owner/receipt proof to privileged HPS service.
   Native SAVE filename/status/receipt, real FAT32/USB and physical
   timing/CDC remain explicit acceptance gates.
+
+- [x] DOS2bm: trusted host-selected save coordinator, exact native
+  delivered capture through existing C durable regular-image store.
+- [ ] Native SAVE filename/result channel with independent trusted
+  destination and user intent binding; qualified HPS daemon;
+  FAT32/USB read/write/eject and physical power-loss acceptance.
+- [ ] R6 actual Quartus timing and independent CDC/IO qualification
+  after board reset isolation; privileged driver gate before programming.

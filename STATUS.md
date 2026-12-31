@@ -4454,3 +4454,16 @@ and same C durable FWR synthetic save. 3,838 window and 54 client checks;
 19 executable RTL/C mutants rejected. 69 coherent queries, 5 captures
 and 6 fault paths. Full CPU RTL, privileged physical HPS binding,
 native SAVE and USB/FAT32 acceptance remain open.
+
+### R5/R6 and DOS2bm
+Actual R5 50 MHz timing checks passed (+0.365 ns hot setup, +0.076 ns
+hold). Independent CDC reports show KEY0 accounts for 19,637 of 19,766
+unconstrained input paths; no calculated design MTBF. R6 isolates
+raw board reset with a three-clock release, tested in RTL and delivered
+for fresh Quartus verification; no programming until independent
+CDC/I/O and driver checks. DOS2bk/bl integrated actual CPU, retire
+monitor, guest frontend, AFSB, ADW1 and C witness; DOS2bm adds the
+one-shot, host-selected destination save coordinator using the actual
+durable C FWR/journal. The exact native capture was saved and verified
+in an isolated regular-image test. Guest SAVE/API and physical FAT32,
+USB and board acceptance remain open.

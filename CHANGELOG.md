@@ -2039,3 +2039,11 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - R4 reviewed actual Fit, near 50 MHz; R5 placement-only Seed 2.
 - DOS2bj: private relative HPS witness window, strict C provider and
   actual linked model/real RTL/ADW1/CDC/C durable synthetic write proof.
+
+- DOS2bk/bl: actual CPU/retirement/guest frontend plus live ADW1/C
+  witness composition, CRC and withdrawn-witness fail-stop regression.
+- Actual R5 nonnegative reported timing; CDC raw reset fanout finding;
+  R6 board-only reset qualification candidate.
+- DOS2bm: one-shot trusted destination save, journal-bound durable C
+  receipt and explicit uncertain outcome; real native CPU RTL source
+  to synthetic durable regular-image readback.

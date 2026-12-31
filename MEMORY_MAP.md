@@ -1628,3 +1628,9 @@ DOS2bj private relative ADW1 HPS word interface has capability 0,
 status 1, nonce GO 2, echo 3, sample 4..14, exact ACK 15. No absolute
 address, no CPU guest register, and no authority/sector/payload word.
 R4/R5 physical memory map and constraints are untouched.
+
+DOS2bm adds no guest-visible addresses, new IRQs or physical mappings:
+the save coordinator runs in the trusted host service and calls
+the existing durable FWR locally. ADW1 remains relative and read-only
+with respect to source/authority. R6 board reset qualification changes
+neither pins nor architectural address/decode/clock assignments.

@@ -2078,3 +2078,10 @@ writable access tags. C validates current actual AFSB/live/ROM/receipt
 before and after, duplicate reads, fields and exact ACK; ambiguous
 access permanently poisons the client. A successful capture is not
 authority to write storage. Physical board mapping remains explicit.
+
+R5 actual fit met 50 MHz. R6 reduces reset fanout structurally rather
+than hiding raw KEY0 paths with a blanket false-path constraint.
+A private host save entry consumes the exact delivered source from the
+attached route; destination policy remains host-selected and no guest
+may submit arbitrary host paths. Use the existing FWR/journal rather
+than a separate persistence implementation; never replay uncertainty.

@@ -350,3 +350,47 @@ checks and 16 coherent query observations across the three cases.
 The initial launch, independent mount/ROM proof and authority are
 fixtures, not physical board evidence. No default ROM or R5 profile
 change; no guest SAVE or FAT32 write acceptance is claimed.
+
+## DOS2bm — trusted host SAVE coordinator
+
+The host-only entry `atlas_native_doc_route_save` supplies a destination
+name, explicit replace flag and monotonic sample to the attached route.
+The supervisor, not that caller, first observes the exact prior AFSB
+IDLE/ACK and then invokes the pinned route's consume callback. Native
+DRAINING or release before actual ACK is incomplete; contradictory
+native return, lost independent liveness or uncertain transport is
+fenced. The callback obtains the sole detached capture using the
+independent native witness, revalidates the seal and reads at most
+1024 bytes in bounded 512-byte chunks. There is no public caller-provided
+data buffer or guest writable save request. Capture is consumed after
+delivery even when the subsequent filename or filesystem operation fails.
+
+The private coordinator uses the existing durable C FWR authority,
+with canonical AFW1 BEGIN/CHUNK/COMMIT/RELEASE frames constructed
+internally under the actual admitted boot/owner/epoch and original mount
+witness; it never sends these host frames to guest MMIO. Before and after
+every exchange it independently checks live mount/owner, exact armed
+AFSB IDLE with matching last request ID and empty route. No stage is
+admitted with an outstanding journal or another FWR transaction.
+Responses must match the one expected operation, CRC, epoch, owner,
+transaction, byte counts and destination. The existing FWR verifies
+content SHA256 before durable storage. The coordinator additionally
+matches the resolved durable journal's origin, lease, owner, prior,
+filename, replace, length, digest and actual independently observed
+receipt. Known unchanged errors retain the old generation, with
+diagnostics (LBA, affected file, attempts and phase). A COMMITTED reply
+publishes only the verified journal receipt, not a guessed image name.
+RELEASE clears the volatile FWR terminal but cannot release the journal:
+only independently verified supervisor drain and finish can clear it.
+An uncertain result, snapshot loss or guest interference fences and
+never reinstates the capture or retries COMMIT. Before commit the
+coordinator returns NONE outcome; after a possibly attempted commit
+it conservatively returns UNKNOWN until read-only recovery.
+
+This is a trusted host-side save coordinator over the synthetic regular
+image backend, not a public AtlasOS SAVE/Save As command, GUI destination
+picker, guest reply, ARM/HPS physical daemon, FAT32 implementation or
+physical power-loss assertion. The next step is a separate trusted
+destination selection/result channel and qualified host binding, then
+native guest integration. No default ROM, memory map or 50 MHz profile
+change; normal guest instruction stream unchanged.

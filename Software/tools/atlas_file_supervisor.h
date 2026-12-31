@@ -60,6 +60,10 @@ typedef struct {
     int (*idle)(void *);
     int (*release_reply)(void *);
     void (*revoke)(void *);
+    /* After exact transport delivery has been independently checked,
+     * consume the sole native sealed capture. Must NOT reenter supervisor.
+     * On success writes <=1024 bytes and exact capture SHA256/length. */
+    uint16_t (*consume)(void *,uint8_t bytes[1024],uint32_t *,uint8_t digest[32]);
 } atlas_sup_doc_route;
 /* Attach once before active transport. No ordinary FWR behavior change
  * when omitted. Caller keeps the route alive until supervisor destroy. */
@@ -67,6 +71,12 @@ int atlas_sup_set_doc_route(atlas_sup *,const atlas_sup_doc_route *);
 /* Exact actual transport idle/readback after release reply, independently
  * required before the route may hand out sealed bytes. */
 int atlas_sup_doc_delivery_idle(atlas_sup *);
+/* Internal trusted request; supplies only destination and replace policy.
+ * Context must match the attached route. The supervisor itself observes
+ * delivery and invokes its pinned consume callback, never accepts bytes
+ * from the caller. Uses existing durable FWR, not a second store. */
+uint16_t atlas_sup_doc_save(atlas_sup *,void *route_context,const char *name,int replace,
+    uint64_t now_ms,atlas_fwr_result *);
 /* Externally opened exclusive journal and dedicated regular-image
  * backend remain owned by caller. Only one supervisor per journal boot.
  * All API calls on a single trusted serialized service thread;

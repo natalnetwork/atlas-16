@@ -1977,3 +1977,12 @@ review remain open. No assembler, programming or media authorization.
 - DOS2bj ADW1 and C provider are logically verified but not physically
   mapped. Actual integrated CPU RTL witness and privileged HPS
   authority are separate go/no-go gates; native SAVE/FAT32 not yet ready.
+
+- R5 reported 50 MHz timing is now nonnegative. Independent CDC found
+  raw KEY0 dominated unconstrained paths; R6 reset qualification needs
+  a fresh actual fit, then source-bound remaining synchronizer/IO
+  review. The board remains blocked pending driver qualification.
+- DOS2bm writes only with trusted host selection after actual native
+  delivery. No guest SAVE filename/result API or qualified physical
+  HPS/FAT32/USB path yet. Synthetic POSIX journal boundaries are not
+  independent physical SD/USB power-loss proof.

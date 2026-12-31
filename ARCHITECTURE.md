@@ -2439,3 +2439,10 @@ stage access tags or receive source addresses. The actual CDC response
 is not consumed until exact ACK. AFSB status/live snapshots and exact
 ROM/mount authority independently validate every query. Capture remains
 separate from storage mutation, with native return distinct from ACK.
+
+DOS2bm adds a host-only SAVE coordinator: actual native return/ACK,
+then consume the attached route's one-shot verified capture, then
+canonical private FWR exchange against the existing durable service.
+No separate storage authority and no caller-supplied arbitrary data.
+The durable journal survives uncertain transport/commit and is cleared
+only after independent drain/recovery. The guest wire remains capture-only.

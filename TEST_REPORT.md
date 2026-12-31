@@ -8041,3 +8041,29 @@ checks/24 fault classes, 8 RTL and 11 C functional mutants rejected.
 and AFSB RTL/C supervisor composition; five successful captures, six
 fault cases, exact synthetic same-supervisor FWR saved/readback. No
 normal event retirement changes; physical HPS and board scope excluded.
+
+### DOS2bm and R6 verification
+- Actual R5 CDC reports: 1,108 automatically detected possible chains;
+  MTBF uncalculated, 19,637 of 19,766 unconstrained input paths from KEY0.
+  R6 candidate qualifier: 172 RTL checks; three executable mutations
+  rejected; exact wrapper elaboration without generated Qsys and exact
+  manifest checks. Actual R6 fit and independent timing/CDC remain open.
+- Private native document save: 16 coherent transport/provider fixture
+  cases using the actual C route, FWR, journal and regular-image store.
+  Empty, odd, 513-byte and 1,024-byte saves, replacement/no-op, existing
+  name and path rejection, wrong context, ACK/draining, withdrawal,
+  contradictory native return, queued guest, expiration, blocked
+  sector, actual uncertain pointer cutover and postcommit snapshot loss.
+  Six executable coordinator mutations rejected (transport race,
+  commit uncertainty, unknown fencing, chunk offset, expiry, pre-delivery gate).
+- Exact same linked ROM in actual synchronous CPU/guest frontend RTL,
+  actual grant/retirement/AFSB and ADW1 CDC/window with C witness and
+  supervisor: four cases, 6,395,726 simulated clocks, 7,070 explicit
+  checks, 25 coherent queries. The specific new native host-selected
+  SAVE case also verified no save while retired DRAINING and exact
+  regular-image persistence after the native return: 1,941,733 clocks,
+  1,971 checks, 9 coherent queries. No physical time claim.
+- Existing durable suite 14 tests; native C store 12 tests (6 valid,
+  102 rejected independent parser cases); actual RTL supervisor suite
+  17 cases; existing ADC1 route 31 outcomes across seven cases. All
+  passed. Host witness admission and real board are still separate.

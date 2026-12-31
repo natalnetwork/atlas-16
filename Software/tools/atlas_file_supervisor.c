@@ -16,7 +16,7 @@ struct atlas_sup {
     atlas_fwr_ingress ingress;
     atlas_fwr_receipt witness;
     uint64_t boot,last_ms,last_progress;
-    uint32_t idle_ms,last_id;
+    uint32_t idle_ms,last_id,epoch;
     bool active,drained,faulted,recovered;
 };
 static bool same(const atlas_fwr_ingress *a,const atlas_fwr_ingress *b)
@@ -121,7 +121,7 @@ int atlas_sup_bind(atlas_sup *s,const atlas_fwr_ingress *g,const atlas_fwr_recei
     uint32_t granted=0;*why=atlas_durable_bind(s->durable,g,w,now,&granted);
     if(*why!=FWR_OK)return SUP_DENIED;
     s->ingress=*g;s->witness=*w;s->active=true;s->drained=false;s->last_id=0;
-    s->last_ms=s->last_progress=now;s->recovered=false;
+    s->last_ms=s->last_progress=now;s->recovered=false;s->epoch=granted;
     if(s->doc_configured&&s->doc.bind(s->doc.context,g,w,granted)!=0){*why=FWR_ACCESS;return fence(s);}
     /* No command reads guest-supplied ingress. The independently bound
      * live witness is rechecked before allowing the transport to arm. */
@@ -235,7 +235,7 @@ int atlas_sup_finish(atlas_sup *s)
         int c=atlas_durable_finish(s->durable,s->active?&s->ingress:NULL,1);
         if(c!=AJ_OK)return SUP_NEEDS_RECOVERY;
     }
-    s->active=false;s->faulted=false;s->recovered=false;s->last_id=0;
+    s->active=false;s->faulted=false;s->recovered=false;s->last_id=0;s->epoch=0;
     OPENSSL_cleanse(&s->ingress,sizeof s->ingress);
     OPENSSL_cleanse(&s->witness,sizeof s->witness);
     return atlas_durable_restart_required(s->durable)?SUP_RESTART:SUP_OK;
@@ -243,7 +243,7 @@ int atlas_sup_finish(atlas_sup *s)
 
 int atlas_sup_set_doc_route(atlas_sup *s,const atlas_sup_doc_route *r)
 {
-    if(!s||!r||!r->bind||!r->exchange||!r->idle||!r->release_reply||!r->revoke||
+    if(!s||!r||!r->bind||!r->exchange||!r->idle||!r->release_reply||!r->revoke||!r->consume||
        s->active||s->faulted||s->doc_configured)return SUP_INVALID;
     s->doc=*r;s->doc_configured=true;return SUP_OK;
 }
@@ -258,4 +258,154 @@ int atlas_sup_doc_delivery_idle(atlas_sup *s)
     if(phase(s,&r,SUP_IDLE,s->last_id,0,0,0))return 1;
     if(r.cpu_words<=62&&phase(s,&r,SUP_READY,s->last_id,r.cpu_words,62,0))return 0;
     (void)fence(s);return 0;
+}
+
+
+/* Private host save after native delivery. Canonical AFW frames go only
+ * into the existing durable service, never to the hardware mailbox.
+ * The queue remains independent: an unexpected guest request or lost
+ * observation before/after any exchange fences rather than racing it. */
+static uint16_t doc_u16(const uint8_t *p){return (uint16_t)(p[0]|((uint16_t)p[1]<<8));}
+static uint32_t doc_u32(const uint8_t *p){return (uint32_t)doc_u16(p)|((uint32_t)doc_u16(p+2)<<16);}
+static uint64_t doc_u64(const uint8_t *p){return (uint64_t)doc_u32(p)|((uint64_t)doc_u32(p+4)<<32);}
+static void doc_w16(uint8_t *p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
+static void doc_w32(uint8_t *p,uint32_t v){doc_w16(p,(uint16_t)v);doc_w16(p+2,(uint16_t)(v>>16));}
+static void doc_w64(uint8_t *p,uint64_t v){doc_w32(p,(uint32_t)v);doc_w32(p+4,(uint32_t)(v>>32));}
+static uint32_t doc_crc(const uint8_t *p,size_t n)
+{
+    uint32_t c=UINT32_MAX;
+    for(size_t i=0;i<n;i++){c^=p[i];for(unsigned j=0;j<8;j++)c=(c>>1)^((0u-(c&1u))&UINT32_C(0xedb88320));}
+    return ~c;
+}
+static bool doc_receipt_same(const atlas_fwr_receipt *a,const atlas_fwr_receipt *b)
+{
+    return a->generation==b->generation&&a->sectors==b->sectors&&
+        !memcmp(a->image_name,b->image_name,sizeof a->image_name)&&!CRYPTO_memcmp(a->digest,b->digest,32);
+}
+static bool doc_zero(const uint8_t *p,size_t n)
+{
+    for(size_t i=0;i<n;i++)if(p[i])return false;
+    return true;
+}
+static bool doc_idle(atlas_sup *s)
+{
+    atlas_sup_status q;
+    return s->active&&!s->faulted&&!s->drained&&s->epoch&&s->last_id&&
+        s->doc.idle(s->doc.context)==1&&live(s)&&step(s,SUP_SNAPSHOT,0,0,&q)&&
+        phase(s,&q,SUP_IDLE,s->last_id,0,0,0)&&live(s);
+}
+enum { DOC_BEGIN=1,DOC_CHUNK=2,DOC_COMMIT=4,DOC_RELEASE=6 };
+static bool doc_exchange(atlas_sup *s,uint64_t now,uint8_t op,uint16_t flags,
+    uint32_t tx,uint32_t offset,const char name[17],const uint8_t *data,uint16_t n,
+    uint8_t out[ATLAS_FWR_REPLY_BYTES],bool *attempted)
+{
+    uint8_t in[ATLAS_FWR_REQUEST_BYTES]={0};
+    *attempted=false;
+    if(!doc_idle(s))return false;
+    memcpy(in,"AFW1",4);in[4]=1;in[5]=op;doc_w16(in+6,flags);
+    doc_w64(in+8,s->ingress.boot);doc_w32(in+16,s->epoch);doc_w16(in+20,s->ingress.owner);
+    doc_w16(in+22,n);doc_w32(in+24,tx);doc_w32(in+28,offset);
+    if(name)memcpy(in+32,name,16);
+    if(n)memcpy(in+48,data,n);
+    doc_w32(in+560,doc_crc(in,560));*attempted=true;
+    bool ok=atlas_durable_exchange(s->durable,&s->ingress,now,in,sizeof in,out,ATLAS_FWR_REPLY_BYTES)==0&&
+        doc_idle(s)&&!memcmp(out,"AFR1",4)&&out[4]==1&&out[5]==op&&
+        doc_u64(out+8)==s->ingress.boot&&doc_u32(out+16)==s->epoch&&doc_u16(out+20)==s->ingress.owner&&
+        doc_u16(out+6)<=FWR_WRITE_TIMEOUT&&doc_u32(out+120)==doc_crc(out,120);
+    OPENSSL_cleanse(in,sizeof in);return ok;
+}
+static bool doc_staging(const uint8_t *r,uint32_t tx,uint32_t got,uint32_t len,const char name[17])
+{
+    return doc_u16(r+6)==FWR_OK&&r[22]==FWR_NONE&&r[23]==1&&doc_u32(r+24)==tx&&
+        doc_u32(r+28)==got&&doc_u32(r+32)==len&&doc_zero(r+36,44)&&
+        doc_u32(r+80)==UINT32_MAX&&doc_zero(r+84,4)&&!memcmp(r+88,name,16)&&doc_zero(r+104,16);
+}
+static bool doc_empty_reply(const uint8_t *r,uint32_t tx)
+{
+    return r[22]==FWR_NONE&&r[23]==0&&doc_u32(r+24)==tx&&doc_zero(r+28,52)&&
+        doc_u32(r+80)==UINT32_MAX&&doc_zero(r+84,36);
+}
+static uint16_t doc_commit(atlas_sup *s,const char *name,int replace,
+    const uint8_t *bytes,uint32_t len,const uint8_t digest[32],uint64_t now,atlas_fwr_result *out)
+{
+    if(!out)return FWR_INPUT;
+    memset(out,0,sizeof *out);out->lba=UINT32_MAX;out->code=FWR_INPUT;
+    if(!s||!s->doc_configured||!name||!bytes||!digest||
+       len>1024||(replace!=0&&replace!=1))return out->code;
+    char target[17]={0};unsigned l=0;
+    while(l<17&&name[l])l++;
+    if(!l||l>16){out->code=FWR_BAD_NAME;return out->code;}
+    memcpy(target,name,l);
+    if(now<s->last_ms||now-s->last_progress>s->idle_ms||!doc_idle(s)||
+       !atlas_durable_capture_idle(s->durable,&s->ingress)){
+        (void)fence(s);out->code=FWR_STALE_GRANT;return out->code;
+    }
+    s->last_ms=now;
+    uint8_t r[ATLAS_FWR_REPLY_BYTES]={0};
+    bool attempted=false,commit_attempted=false;
+    atlas_fwr_result terminal={0};terminal.lba=UINT32_MAX;
+    if(!doc_exchange(s,now,DOC_BEGIN,(uint16_t)replace,0,len,target,digest,32,r,&attempted))goto fault;
+    uint16_t code=doc_u16(r+6);uint32_t tx=doc_u32(r+24);
+    if(code!=FWR_OK){
+        if(!doc_empty_reply(r,0)||(code!=FWR_EXISTS&&code!=FWR_BAD_NAME&&code!=FWR_ALLOC&&code!=FWR_ID_EXHAUSTED))goto fault;
+        out->code=code;s->last_progress=now;goto done;
+    }
+    if(!tx||!doc_staging(r,tx,0,len,target))goto fault;
+    for(uint32_t pos=0;pos<len;){
+        uint16_t n=(uint16_t)(len-pos);if(n>512)n=512;
+        if(!doc_exchange(s,now,DOC_CHUNK,0,tx,pos,NULL,bytes+pos,n,r,&attempted)||
+           !doc_staging(r,tx,pos+n,len,target))goto fault;
+        pos+=n;
+    }
+    if(!doc_exchange(s,now,DOC_COMMIT,0,tx,0,NULL,NULL,0,r,&commit_attempted))goto fault;
+    if(r[23]!=2||doc_u32(r+24)!=tx||doc_u32(r+28)!=len||doc_u32(r+32)!=len||memcmp(r+88,target,16))goto fault;
+    terminal.code=doc_u16(r+6);terminal.outcome=r[22];terminal.lba=doc_u32(r+80);
+    terminal.phase=r[84];terminal.attempts=r[85];terminal.os_errno=doc_u16(r+86);memcpy(terminal.affected,r+104,16);
+    if(terminal.outcome==FWR_UNKNOWN&&terminal.code!=FWR_OK){
+        if(!doc_zero(r+36,44))goto fault;
+        *out=terminal;(void)fence(s);goto done;
+    }
+    atlas_journal_snapshot j;
+    if(atlas_journal_state(s->journal,&j)!=AJ_OK||j.phase!=AJ_RESOLVED||
+       j.origin_boot!=s->ingress.boot||j.lease!=s->ingress.lease||j.owner!=s->ingress.owner||
+       j.length!=len||j.replace!=replace||memcmp(j.name,target,17)||CRYPTO_memcmp(j.digest,digest,32)||
+       !doc_receipt_same(&j.prior,&s->witness))goto fault;
+    if(terminal.outcome==FWR_COMMITTED&&terminal.code==FWR_OK){
+        if((j.outcome!=AJ_PRIOR&&j.outcome!=AJ_PROPOSED)||doc_u64(r+36)!=j.observed.generation||
+           doc_u32(r+44)!=j.observed.sectors||CRYPTO_memcmp(r+48,j.observed.digest,32)||
+           terminal.lba!=UINT32_MAX||!doc_zero(r+84,4)||!doc_zero(r+104,16))goto fault;
+        terminal.receipt=j.observed;
+    }else if(terminal.outcome==FWR_UNCHANGED&&terminal.code!=FWR_OK){
+        if(j.outcome!=AJ_PRIOR||!doc_receipt_same(&j.observed,&s->witness)||!doc_zero(r+36,44))goto fault;
+    }else goto fault;
+    /* RELEASE retires only the volatile terminal. The journal must
+     * remain resolved until independent supervisor drain and finish. */
+    if(!doc_exchange(s,now,DOC_RELEASE,0,tx,0,NULL,NULL,0,r,&attempted)||
+       doc_u16(r+6)!=FWR_OK||!doc_empty_reply(r,tx))goto fault;
+    *out=terminal;s->last_progress=now;goto done;
+fault:
+    (void)fence(s);
+    out->code=FWR_UNCERTAIN;out->outcome=commit_attempted?FWR_UNKNOWN:FWR_NONE;
+done:
+    OPENSSL_cleanse(r,sizeof r);OPENSSL_cleanse(&terminal,sizeof terminal);
+    return out->code;
+}
+
+
+uint16_t atlas_sup_doc_save(atlas_sup *s,void *context,const char *name,int replace,uint64_t now,atlas_fwr_result *out)
+{
+    if(!out)return FWR_INPUT;
+    memset(out,0,sizeof *out);out->lba=UINT32_MAX;out->code=FWR_INPUT;
+    if(!s||!s->doc_configured||s->doc.context!=context||!name||(replace!=0&&replace!=1))return out->code;
+    if(!atlas_sup_doc_delivery_idle(s)){
+        out->code=s->faulted?FWR_STALE_GRANT:FWR_INCOMPLETE;return out->code;
+    }
+    uint8_t bytes[1024]={0},digest[32]={0};uint32_t length=0;
+    uint16_t code=s->doc.consume(context,bytes,&length,digest);
+    if(code==FWR_OK)code=doc_commit(s,name,replace,bytes,length,digest,now,out);
+    else{
+        out->code=code;
+        if(code!=FWR_INCOMPLETE)(void)fence(s);
+    }
+    OPENSSL_cleanse(bytes,sizeof bytes);OPENSSL_cleanse(digest,sizeof digest);return code;
 }

@@ -14,7 +14,7 @@ from test_atlas_native_document_lease import edit
 from atlas_native_writer_identity import expected_image,PIN
 from test_atlas_native_doc_wire import frame,reply,Provider
 from test_atlas_document_capture import Seal,bind
-from test_atlas_file_rpc import ROOT,Rcp,Ingress,CODE,rcp,md
+from test_atlas_file_rpc import ROOT,Rcp,Ingress,CODE,OUT,Result,rcp,pyr,md,build_image
 from test_atlas_file_supervisor import Scenario,Backend,Transport,OK,FAULT
 from test_atlas_file_transport import RTL,FIELDS,IDLE,FENCED
 from test_atlas_native_doc_witness_client import Io,READ,WRITE,CODE as CODE_PROOF,ROM
@@ -36,7 +36,7 @@ class LiveRTL(RTL):
   self.last=dict(zip(fields,vals));self.count+=1
   return self.last
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--case',choices=('normal','bad-crc','witness-loss'));a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--case',choices=('normal','save','bad-crc','witness-loss'));a=p.parse_args()
  opts=dict(**OPTS,file_scene_banked_candidate=True,file_app_begin_candidate=True,file_app_dispatch_candidate=True,file_app_dispatch_banked_candidate=True,file_app_save_candidate=True,file_app_stream_candidate=True,file_app_status_candidate=True,writer_identity_candidate=True,writer_capture_candidate=True,writer_wire_candidate=True)
  raw,_,labels,_,_=build_rom(profile_source(a.font,True),**opts)
  assert hashlib.sha256(raw).hexdigest()==ROM;rom=struct.unpack('<90112H',raw)
@@ -52,6 +52,7 @@ def main():
   lib.atlas_native_doc_route_create.argtypes=[C.POINTER(C.c_uint8),C.POINTER(Provider)];lib.atlas_native_doc_route_create.restype=P
   lib.atlas_native_doc_route_attach.argtypes=[P,P];lib.atlas_native_doc_route_attach.restype=C.c_int
   lib.atlas_native_doc_route_take.argtypes=[P,C.POINTER(P),C.POINTER(Seal),C.POINTER(C.c_uint32)];lib.atlas_native_doc_route_take.restype=C.c_uint16
+  lib.atlas_native_doc_route_save.argtypes=[P,C.c_char_p,C.c_int,C.c_uint64,C.POINTER(Result)];lib.atlas_native_doc_route_save.restype=C.c_uint16
   lib.atlas_native_doc_route_destroy.argtypes=[P];lib.atlas_native_doc_route_destroy.restype=None
   lib.atlas_doc_witness_client_create.argtypes=[C.POINTER(Io),C.POINTER(Transport),C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint];lib.atlas_doc_witness_client_create.restype=P
   lib.atlas_doc_witness_client_provider.argtypes=[P,C.POINTER(Provider)];lib.atlas_doc_witness_client_provider.restype=C.c_int
@@ -62,7 +63,7 @@ def main():
   cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(exe),f'+rom={d/"rom"}',*(f'+{arg}={labels[label][1]}' for arg,label in [('entry','WRITER_GATE_ENTRY'),('done','WRITER_GATE_DONE'),('stop','WRITER_GATE_STOP'),('drain','DOCW_POST_SCRUB'),('timer','TIMER_ISR')])]
   pin=(C.c_uint8*32).from_buffer_copy(bytes.fromhex(PIN));tot=[0,0,0,0]
   def row(data):return ' '.join(f'{w:04x}' for w in data)+'\n'
-  for name,text in [('normal',b'Atlas16 actual live RTL'),('bad-crc',b'CRC fault'),('witness-loss',b'Witness fault')]:
+  for name,text in [('normal',b'Atlas16 actual live RTL'),('save',b'Native CPU durable SAVE'),('bad-crc',b'CRC fault'),('witness-loss',b'Witness fault')]:
    if a.case and a.case!=name:continue
    m=harness(expected_image(),rom,labels)
    for k in text:edit(m,k)
@@ -93,7 +94,7 @@ def main():
    try:
     assert c.finish()==OK;e=C.c_uint32();why=C.c_uint16();assert lib.atlas_sup_bind(c.s,C.byref(g),C.byref(r),0,C.byref(e),C.byref(why))==OK
     actual.op(15,e.value)
-    for j in range(3 if name=='normal' else 2):
+    for j in range(3 if name in ('normal','save') else 2):
      v=actual.op(14);assert v['event']==1 and v['scope']==(2 if j==2 else 1),(name,v)
      c.a.reads.clear();c.a.writes.clear();pump=c.pump();want=FAULT if name=='witness-loss' and j==1 else OK
      assert pump==want,(name,j,pump,c.a.errors,callback_errors,actual.last)
@@ -104,17 +105,27 @@ def main():
       reply(bytes(c.a.writes),g,e.value,1,flags,len(text),512 if j==0 else 1024,j+1,bytes(32) if j==0 else md(text),1 if j<2 else 2,r)
       checks+=62
     v=actual.op(14)
-    if name=='normal':
+    if name in ('normal','save'):
      assert v['event']==2 and v['scope']==4 and v['state']==IDLE,(name,v)
-     cap=P();seal=Seal();ver=C.c_uint32(99);assert lib.atlas_native_doc_route_take(route,C.byref(cap),C.byref(seal),C.byref(ver))==CODE['INCOMPLETE'] and not cap and ver.value==99
+     cap=P();seal=Seal();ver=C.c_uint32(99)
+     if name=='save':
+      result=Result();assert lib.atlas_native_doc_route_save(route,b'LIVE.TXT',0,4,C.byref(result))==CODE['INCOMPLETE'] and c.store.read()==c.old and c.j.snapshot()['phase']==0
+     else:assert lib.atlas_native_doc_route_take(route,C.byref(cap),C.byref(seal),C.byref(ver))==CODE['INCOMPLETE'] and not cap and ver.value==99
      v=actual.op(14);assert v['event']==3 and v['scope']==3 and v['checks']==910,(name,v)
-     assert lib.atlas_native_doc_route_take(route,C.byref(cap),C.byref(seal),C.byref(ver))==CODE['OK'] and ver.value==1 and seal.length==len(text)
-     buf=C.create_string_buffer(seal.length);assert lib.atlas_doc_capture_read(cap,C.byref(g),C.byref(r),seal.snapshot,0,buf,seal.length)==0 and bytes(buf)==text
-     lib.atlas_doc_capture_close(cap);checks+=len(text)
+     if name=='save':
+      result=Result();assert lib.atlas_native_doc_route_save(route,b'LIVE.TXT',0,10,C.byref(result))==0 and result.outcome==OUT['COMMITTED']
+      assert c.store.read().image==build_image({'OLD.TXT':b'a','LIVE.TXT':text}) and pyr(result.receipt)==c.store.read().receipt
+      assert c.j.snapshot()['phase']==2 and c.j.snapshot()['digest']==md(text)
+      assert lib.atlas_native_doc_route_save(route,b'REPLAY.TXT',0,11,C.byref(result))!=0 and c.store.read().receipt.generation==1
+      checks+=len(text)+6
+     else:
+      assert lib.atlas_native_doc_route_take(route,C.byref(cap),C.byref(seal),C.byref(ver))==CODE['OK'] and ver.value==1 and seal.length==len(text)
+      buf=C.create_string_buffer(seal.length);assert lib.atlas_doc_capture_read(cap,C.byref(g),C.byref(r),seal.snapshot,0,buf,seal.length)==0 and bytes(buf)==text
+      lib.atlas_doc_capture_close(cap);checks+=len(text)
     else:
      assert v['event']==4 and v['scope']==0 and v['state']==FENCED and v['checks']==910,(name,v)
      cap=P();seal=Seal();ver=C.c_uint32(99);codev=lib.atlas_native_doc_route_take(route,C.byref(cap),C.byref(seal),C.byref(ver));assert codev in (CODE['STALE_GRANT'],CODE['INCOMPLETE']) and not cap and ver.value==99
-    assert c.store.read()==c.old and not callback_errors and not c.a.errors
+    assert (c.store.read()!=c.old if name=='save' else c.store.read()==c.old) and not callback_errors and not c.a.errors
     assert queries==list(range(1,len(queries)+1)),queries
     assert c.finish()==OK;tot[0]+=v['clocks'];tot[1]+=v['checks']+checks;tot[2]+=len(queries);tot[3]+=1
     print('PASS actual CPU/guest+ADW1+C',name,v['clocks'],'clocks',v['checks']+checks,'checks',len(queries),'coherent queries',flush=True)
