@@ -23,6 +23,8 @@ module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0, SNAPSHOT_COLD=
   wire stage_start,stage_put,stage_commit,stage_abort,stage_ready,put_ready,pending_text,reject_text;
   wire [11:0] stage_count;
   wire front_valid,front_bank;
+  integer snapshot_dump=0;
+  reg [1023:0] snapshot_dump_file;
   integer snapshot_pc,snapshot_end_pc,snapshot_capture,snapshot_checks=0,snapshot_count=0,snapshot_retires=0,event_retires_expected,event_retires_before,cycle_pairs=0;
   reg [15:0] expected_snapshot[0:511];
   wire snapshot_exec=SNAPSHOT_TEST && pc>=snapshot_pc && pc<snapshot_end_pc;
@@ -168,6 +170,9 @@ module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0, SNAPSHOT_COLD=
        !$value$plusargs("return_pc=%d",ret)||!$value$plusargs("load_pc=%d",load_pc)||
        !$value$plusargs("event_pc=%d",event_pc)||!$value$plusargs("init_pc=%d",init_pc))$fatal(1,"missing fixture arguments");
     if(SNAPSHOT_TEST && (!$value$plusargs("snapshot_pc=%d",snapshot_pc)||!$value$plusargs("snapshot_end_pc=%d",snapshot_end_pc)))$fatal(1,"missing snapshot entry");
+    if(SNAPSHOT_COLD && $value$plusargs("snapshot_dump=%s",snapshot_dump_file))begin
+      snapshot_dump=$fopen(snapshot_dump_file,"w");if(!snapshot_dump)$fatal(1,"snapshot dump open failed");
+    end
     if(RENDER_TEST && !$value$plusargs("text_pc=%d",text_pc))$fatal(1,"missing text entry");
     $readmemh(romfile,rom.rom_mem);
     f=$fopen(fixture,"r");if(!f||$fscanf(f,"%d",apps)!=1)$fatal(1,"bad fixture");
@@ -230,6 +235,11 @@ module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0, SNAPSHOT_COLD=
               if(localram[5500+l]!==expected_snapshot[l])$fatal(1,"snapshot byte mismatch event=%d word=%d",k,l);
               snapshot_checks=snapshot_checks+1;
             end
+            if(snapshot_dump)begin
+              $fwrite(snapshot_dump,"%04x %04x %04x %04x %04x %04x\n",localram[3741],localram[3742],localram[3739],localram[3740],localram[3743],localram[3744]);
+              for(l=0;l<512;l=l+1)$fwrite(snapshot_dump,"%04x ",localram[5500+l]);
+              $fwrite(snapshot_dump,"\n");
+            end
             snapshot_count=snapshot_count+1;
           end else if(SNAPSHOT_COLD && snapshot_capture==3)begin
             if(localram[3738]!==0)$fatal(1,"failed cold capture published marker");
@@ -273,7 +283,7 @@ module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0, SNAPSHOT_COLD=
         end
       end
     end
-    $fclose(f);
+    $fclose(f);if(snapshot_dump)$fclose(snapshot_dump);
     $display("PASS banked ATX3 synchronous CPU/bridge/window %0d images %0d events, %0d clocks, %0d retires, %0d external reads %0d writes, %s",apps,event_count,total,retired,reads,writes, RENDER_TEST ? "renderer fixture" : "injected fail-stop");
     if(SNAPSHOT_COLD)$display("PASS cold snapshot %0d ordinary event retirements unchanged",cycle_pairs);
     if(SNAPSHOT_TEST)$display("PASS actual YIELD snapshot %0d captures, %0d exact packed words, %0d serializer retires",snapshot_count,snapshot_checks,snapshot_retires);

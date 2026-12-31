@@ -1596,3 +1596,7 @@ DOS2bb isolated cold candidate adds fixture scratch 3753 saved selector,
 3754 expected selector and 3755 attempted selection. Source is the active
 state bank 208/209 at protected window offsets 0, 1, 64..1087, no local
 work-copy dependency. No new production allocation; modal overlap remains.
+
+DOS2bc private C provider accepts offsets 0 and 256 of one fixed 512-word
+snapshot slot; no raw guest/physical address, no production allocation.
+Native metadata/foreground staging overlap and lifetime proof remain open.

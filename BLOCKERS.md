@@ -1942,3 +1942,9 @@ review remain open. No assembler, programming or media authorization.
   has no local event-work dependency. Authentication/monotonic version,
   collision-free lifetime of 3732..3755/5500..6011, full transfer and
   fail-stop recovery remain mandatory. No deployed SAVE yet.
+
+- DOS2bc actual RTL words reached real C FWR synthetic SAVE via a
+  trusted-provider fixture, not a physical mailbox or production
+  authority. Must establish native fixed slot/exclusive phase,
+  independently observed executable identity, monotonic version,
+  live HPS mapping and authenticated release. R4 fit/CDC outstanding.

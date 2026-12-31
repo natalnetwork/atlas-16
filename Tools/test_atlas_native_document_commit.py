@@ -10,7 +10,7 @@ from atlas_app import AppMachine,TEXT,GUI,START,KEY,ACTION,MODE
 
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--iverilog-root',type=Path,required=True);p.add_argument('--negative',action='store_true');p.add_argument('--cold',action='store_true');p.add_argument('--mutation',choices=('drop-wp','drop-restore'));a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--iverilog-root',type=Path,required=True);p.add_argument('--negative',action='store_true');p.add_argument('--cold',action='store_true');p.add_argument('--dump',type=Path);p.add_argument('--mutation',choices=('drop-wp','drop-restore'));a=p.parse_args()
     r,l=assembled();raw=editor_image(writer=True);n=BankNative(r,l,raw);app=AppMachine(raw,TEXT);events=[]
     def event(kind,mode,val,want=1,capture=1,inject=0):
         if inject:
@@ -65,6 +65,8 @@ def main():
         cmd=[str(tool/'bin/iverilog'),'-B',str(libs),'-g2005-sv','-s',top,'-P'+top+'.SNAPSHOT_TEST=1','-P'+top+'.SNAPSHOT_COLD='+str(int(a.cold)),'-o',str(t/'tb'),*(str(hw/file) for file in files)]
         subprocess.run(cmd,check=True,timeout=120)
         args=[str(tool/'bin/vvp'),'-M',str(libs),str(t/'tb'),f'+rom={t/"rom.hex"}',f'+fixture={t/"vectors"}',*(f'+{arg}_pc={labels[label]}' for arg,label in [('return','RETURN'),('load','ATX3_LOAD'),('event','ATX3_EVENT'),('init','INIT_BANK'),('snapshot','DOC_SNAPSHOT'),('snapshot_end','DONE')])]
+        if a.dump:
+            assert a.cold and not a.negative and not a.mutation;args.append(f'+snapshot_dump={a.dump.resolve()}')
         q=subprocess.run(args,text=True,capture_output=True,timeout=180);print(q.stdout,q.stderr,sep='\n');assert q.returncode==0
     print(f'PASS {len(events)} linked real native Writer events; isolated test-only save boundary')
 if __name__=='__main__':main()

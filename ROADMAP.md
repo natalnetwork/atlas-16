@@ -2455,3 +2455,8 @@ remain technical reference only until the system project is complete.
   hook) once actual identity/owner/version and exclusive snapshot lease
   can be proved. Ensure normal and fault cleanup, HPS capture/FWR receipt,
   native SAVE and FAT32 media gates. Keep actual R4 kit pinned.
+
+- [ ] DOS2bc: connect private fixed-slot ingest provider to actual
+  authenticated native cold save admission and owner/version lease;
+  prove real source scrub/release and failure recovery, actual HPS
+  service/USB/FAT32. C adapter and RTL-word-to-synthetic-FWR path checked.

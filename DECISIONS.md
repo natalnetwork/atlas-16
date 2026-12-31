@@ -2026,3 +2026,12 @@ separate operation avoids a request check on ordinary events; select WP,
 read exact bounded source, restore/readback before marker publication.
 Any backend error fail-stops, not a successful save. This only tests the
 source path, not actual media or admission.
+
+### DOS2bc — private fixed-slot ingestion and sealed host ownership
+Read only two bounded fixed 256-word blocks, independent coherent
+identity/version/lease checks around transfer and hash. Validate full
+padding, then version-bound source scrub/release and inspect before
+returning a detached sealed capture; uncertainty revokes, no blind
+retry/release. Exact actual native fixture bytes reached FWR without
+relaxing its independent digest or outcome checks. Physical provider
+still separate; no ordinary event-path changes.

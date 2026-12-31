@@ -4399,3 +4399,12 @@ reads only protected committed bytes, validates and restores the original
 selector before ready. Poisoned event work never accessed; injected read
 fault fail-stops before ready. No ordinary event code changed, no active
 ROM/FPGA/physical media modification. Storage lease/authority still open.
+
+### DOS2bc: actual native snapshot → sealed C capture → FWR test image
+Exports ten verified real RTL Writer snapshots, feeds a private C
+adapter that checks live identity/receipt/version/exclusive state on
+both fixed blocks and after hashing, requires verified scrub/release
+before returning sealed bytes. Exact final native document successfully
+saved through existing real C FWR into synthetic image. 114 typed
+checks, 29 fault variants, eight rejected mutations. No physical native
+provider, new ROM/FPGA or media changes. R4 still awaiting actual Fit.

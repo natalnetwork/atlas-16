@@ -2015,3 +2015,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 - DOS2bb: test-only cold read of committed native state bank, verified
   selector restoration and delayed read fault fail-stop. No event hook.
+
+- DOS2bc: fixed native snapshot ingestion, SHA seal with checked source
+  scrub/release and real C FWR synthetic-image roundtrip from actual
+  native RTL words. No new production memory/API or FPGA changes.

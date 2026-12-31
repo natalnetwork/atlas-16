@@ -7980,3 +7980,12 @@ Local work explicitly poisoned and accesses denied. Three negative
 builds rejected (stale work, WP, restore). DOS2ba YIELD regression passed
 unchanged (22 events, 10 captures, 5,120 words, 52,506 serializer retires).
 No actual HPS authority or physical media verification.
+
+### DOS2bc native dump to C ingest/FWR synthetic volume
+Cold RTL unchanged: 22 retirement-matched events, ten captures, one
+read-fault fail-stop, 5,120 independent word checks. Actual DUT dump
+fed to C private ingest: 114 typed results, 29 fault variants, ten
+native captures, full 1024-byte boundary, 8 compiling mutations denied.
+Final native snapshot saved via existing real C FWR, exact image
+compared independently; capture regression 16,450 and RPC 15 test
+groups passed. Provider is synthetic; no production MMIO/SD/USB.
