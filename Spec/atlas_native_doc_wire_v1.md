@@ -99,3 +99,42 @@ FWR 15 tests pass and supervisor exact_write_rebind wire SHA remains
 `2ca51d3279dc231d65b8621c11fb5eb1874fd02833ba93121b04f3dfde022f5e`.
 Nine independently compiled wire/route defects rejected. Physical HPS
 provider, actual native wire sender and grant/PC witness still open.
+
+## DOS2bg — native frame producer and reply verifier (opt-in)
+
+The actual linked cold Writer gate now produces all 282 request words,
+including software CRC32, directly from its protected committed document.
+The fixed independent echo is read twice; the native boot, epoch and owner
+must match. Native block 0 and block 1 are transferred through the existing
+guest file mailbox offsets. Each complete 62-word ADR1 response is CRC
+checked and checked for exact domain, op, status, boot, epoch, owner, phase,
+flags, version, byte count, total length, admitted receipt consistency,
+reserved zeros and the host digest continuity. Only after block 1's
+verified ACK does the real native scrub execute, with full 512-word readback.
+Then the native release frame (zero payload) goes through the same mailbox.
+The gate returns only after verifying and ACKing the final reply; failures
+cancel and scrub or fail-stop without a successful return. There is no
+guest-callable SAVE entry or raw memory/filename in this profile.
+
+The separate explicit candidate requires the exact DOS2be predecessor ROM
+and noncolliding private words 3773–3806. Linked SHA256:
+`e9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7`;
+common 24451/24576 words, page 5 6201/8192, page 6 7551/8192.
+This leaves the R4 hardware and pinned default ROM unchanged.
+
+`Tools/test_atlas_native_document_sender.py --font ... --iverilog-root ...`
+uses actual linked Hack+ instruction-reference execution, actual native
+Writer edits, independently constructed byte-for-byte reference frames,
+an actual synchronous RTL transport mailbox and real C supervisor/route.
+Native MMIO frontend, HPS scope observer and AFGE echo are fixtures;
+not the actual board/MMIO frontend. Five captures (two successive versions
+on the same authenticated grant plus empty, odd and 513-byte cross-block)
+and four fault cases pass; 22 actual native frames, 19 ACKs. Six ordinary
+key/render event pairs preserve the exact previous retirements and bank
+state. Six executed source mutations rejected (flag encoding, missing
+reply CRC, ignored response version, duplicate ACK, missing release,
+wrong second source block). Successful cold captures cost roughly
+964–993k retired instructions in the no-wait instruction model; this is
+**not** a measured physical elapsed time or a performance claim. The actual
+retired-PC scope, cancel authority, stable delivery observation, CDC,
+physical grant and HPS provider remain deliberately separate work.

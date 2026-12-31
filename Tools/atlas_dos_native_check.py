@@ -79,7 +79,7 @@ def recheck_page():
     body=body.replace('PUBLISH','RECHECK').replace('@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
     return replace_once(body,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
 
-def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False,scene_candidate=False,desktop_alert_font=None,direct_candidate=False,boot_mode_candidate=False,boot_banked_candidate=False,calc_client_candidate=False,file_gate_candidate=False,file_crc_candidate=False,file_async_candidate=False,file_dispatch_candidate=False,file_loader_banked_candidate=False,file_app_stage_candidate=False,file_scene_banked_candidate=False,file_app_begin_candidate=False,file_app_dispatch_candidate=False,file_app_dispatch_banked_candidate=False,file_app_save_candidate=False,file_app_stream_candidate=False,file_app_status_candidate=False,writer_identity_candidate=False,writer_capture_candidate=False):
+def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False,scene_candidate=False,desktop_alert_font=None,direct_candidate=False,boot_mode_candidate=False,boot_banked_candidate=False,calc_client_candidate=False,file_gate_candidate=False,file_crc_candidate=False,file_async_candidate=False,file_dispatch_candidate=False,file_loader_banked_candidate=False,file_app_stage_candidate=False,file_scene_banked_candidate=False,file_app_begin_candidate=False,file_app_dispatch_candidate=False,file_app_dispatch_banked_candidate=False,file_app_save_candidate=False,file_app_stream_candidate=False,file_app_status_candidate=False,writer_identity_candidate=False,writer_capture_candidate=False,writer_wire_candidate=False):
     require_profile(profile)
     if type(lookup_recheck) is not bool:raise ValueError("lookup recheck must be explicit boolean")
     if lookup_recheck and profile!=8:raise ValueError("lookup recheck requires explicit IR2")
@@ -277,6 +277,17 @@ def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_pu
         for body in (h,c,p,m,wide,*reserved):
             if any(strip_line(x) in private_words for x in body.splitlines()):raise ValueError('Writer cold capture scratch collision')
         h,c,reserved[0],reserved[1]=transform(h,c,reserved[0],reserved[1])
+    if type(writer_wire_candidate) is not bool or writer_wire_candidate and not writer_capture_candidate:
+        raise ValueError('Writer wire requires explicit cold capture candidate')
+    if writer_wire_candidate:
+        from atlas_native_document_sender import transform,BASE as WIRE_BASE,SCRATCH
+        predecessor=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
+        if sha(predecessor[0])!=WIRE_BASE:raise ValueError('Writer wire predecessor drift')
+        from hackasm import strip_line
+        private_words={'@'+str(a) for a in SCRATCH}
+        for body in (h,c,p,m,wide,*reserved):
+            if any(strip_line(x) in private_words for x in body.splitlines()):raise ValueError('Writer wire scratch collision')
+        h,reserved[0]=transform(h,reserved[0])
     if modal_candidate:
         from atlas_modal_alert_link import extend,BASE as MODAL_BASE
         predecessor=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
