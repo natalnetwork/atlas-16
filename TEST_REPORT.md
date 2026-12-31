@@ -7266,3 +7266,36 @@ sector co-sim15325 checks (11664 HPS reads/1050 writes) unchanged.
 No native guest SYS, mapped MMIO, physical HPS, media or timing claim.
 
 System textbook: 385 pages / 194 numbered diagrams; previous 382 pages retain extracted text, links and outline; sampled previous pages 1, 77 and 382 raster-identical. All three new pages visually checked.
+
+### DOS2e–g — retired native file endpoint and proof-bound receipt
+DOS2e: 396 explicit outer checks,12525 pipe operations,15 complete
+native replies,121714 actual CPU retirements,249757 simulated total
+clocks incl peer,5076 PUT,930 FETCH and DATA read each,53 native
+commands. Actual C/regular-image backend saves3; malformed/foreign
+wire, real preclaim timeout, owner loss after real save, no stale
+DATA, unread ACK denied. 11 compiling RTL mutants rejected. Flattened
+generic Yosys0.52 memories: one clocked 282x16,253 other register bits,
+315 cells, check -assert, no latch/comb SCC. Not actual Quartus fit.
+DOS2f: exact unchanged SDK32 DOS1f4b2c ROM/HTML candidate rebuilt.
+Actual native functional proof of 84 records/1344 words and
+10617686 retirees. Independent trusted mount relation and BIND to
+same exact source generation 0; actual C and separate synchronous
+diagnostic CPU:26920 retires,1410 stores,248 DATA reads,4 complete
+frames; fifth response fenced on actual runtime media retirement,
+one durable save, no stale remount. 13 trusted reference groups,
+14 executable JS mutants rejected. Exact proof object and mount,
+not packet echo. Test-only trust broker, two distinct sim cores.
+DOS2g: actual pre-ACK software magic/echo/status/range/CRC on 444-word
+diagnostic. 24 valid frames (incl BAD_NAME) and18 corrupt replies
+denied, actual corrupt COMMITTED reply fenced and data scrubbed,
+2 actual saves. 11 assembled semantic mutants rejected. Six actual
+paired native CPU raw and checked responses and image digests match
+exactly; raw5656..5658 vs checked58838..60054 retires, additional
+53180..54396. See ledger for each routine. Not measured physical
+timing, existing CRC candidate needs reflected wire qualification.
+DOS2a21/DOS2b16/DOS2c15 and old DOS2d exact 13451 strobes passed.
+Systembook389 pages/196 diagrams, prior385 text/links/outline exact,
+raster pages1,77,385 identical, all four appended pages visually checked.
+No linked public SYS/native guest frame construction, durable boot/
+recovery, deployable ARM persistent backend, actual physical bridge/
+CDC/fit or FAT32/USB. No actual media changed.

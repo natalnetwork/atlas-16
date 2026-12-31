@@ -17381,3 +17381,170 @@ nicht automatisch die neu gespeicherte Datei?
 
 [Spezifikation des Dateidiensts](../Spec/atlasfs_file_rpc_v1.md)
 und [Spezifikation des Wortpuffers](../Spec/atlasfs_file_transport_v1.md).
+
+# Entwicklungsnachtrag: Der native Dateiauftrag und seine Antwort
+
+Bislang wurden die Register des Dateitransports durch ein
+Testprogramm angesprochen. Für die spätere Systemroutine ist
+ein weiterer Nachweis wichtig: dieselben Schreib- und Lesevorgänge
+müssen tatsächlich von der Hack+-CPU ausgeführt werden. Der
+Versuch DOS2e verbindet dazu den echten CPU-Kern aus
+`Hardware/hack_cpu.sv` mit dem separaten Dateiwortpuffer und
+einem C-Dateidienst auf einem gewöhnlichen Testabbild.
+
+## Wann ist ein Zugriff wirklich ausgeführt?
+
+Die CPU kann eine Speicheradresse bereits ausgeben, bevor die
+Instruktion abgeschlossen ist. Das Signal `mem_read_intent`
+gibt lediglich an, dass die ALU einen Speicheroperanden benötigt.
+`retire` zeigt hingegen den Takt an, in dem die Instruktion
+tatsächlich abgeschlossen wird. Die Datei-Schnittstelle darf
+nicht schon beim bloßen Anzeigen der Adresse ein Wort entfernen.
+
+Für die isolierte Untersuchung verwenden wir sechs Register.
+Die Testadresse ist bewusst **noch nicht** im produktiven
+Atlas16-Adressraum reserviert.
+
+| Register | Funktion |
+|---|---|
+| CMD | Auftrag vorbereiten, abschicken, bestätigen oder abbrechen |
+| STATUS | Zustand, Freigabe, Daten gültig, Fehler, FETCH ausstehend |
+| PUT | Ein Anforderungswort übergeben |
+| FETCH | Das nächste Antwortwort anfordern |
+| DATA | Das gültige Antwortwort bei einer vollendeten Leseinstruktion übernehmen |
+| COUNT | Anzahl der bisher übertragenen Wörter |
+
+```mermaid
+flowchart TD
+ A["Guest fordert Wort mit FETCH an"] --> B["Puffer liest synchron"]
+ B --> C["Wort im Halteregister und VALID"]
+ C --> D["CPU liest DATA mit retire"]
+ D --> E["VALID wird gelöscht"]
+ E --> F["Nächster FETCH oder ACK"]
+```
+
+Der FETCH-Befehl startet den synchronen Speicherzugriff. Bis
+das Halteregister gültig ist, liest der Gast den Status.
+Ein zweiter FETCH ist verboten, solange das vorherige Wort
+noch nicht übernommen wurde. Erst wenn die CPU alle 62
+Antwortwörter tatsächlich gelesen hat, ist ACK zulässig.
+Ein Lese- und Schreibbefehl in derselben C-Instruktion
+darf nicht als zwei Aufträge ausgelegt werden.
+
+In der isolierten Test-ROM-Version benötigt der reine
+Transport 180 Instruktionswörter. Im FPGA verwendet die
+generische Synthese weiterhin nur einen RAM mit 4.512 Bit,
+einem synchronen Lese- und einem synchronen Schreibport.
+Die neue Registerlogik hat gegenüber dem vorhergehenden
+Versuch 19 zusätzliche Registerbits. Das ist noch keine
+Quartus-Ressourcen- oder Timing-Abnahme.
+
+## Wer darf auf eine Datei schreiben?
+
+Ein Besitzerkennzeichen in einem Datenpaket beweist nichts.
+Zuvor hatte der echte DOS1f4b2c-Gast bereits die geschützten
+Verzeichnisdaten und den nativ geladenen Programmbesitzer
+geprüft. Ein neuer vertrauenswürdiger Host-Versuch verknüpft
+nun genau dieses Besitzerobjekt mit der unabhängig bestätigten
+Dateisystemgeneration und einer eigenen, einmal verwendbaren
+Freigabe. Die interne Generationsnummer des Medienanbieters
+ist nicht die Generationsnummer auf dem POSIX-Datenträger.
+Sie werden über die exakte Identität des eingebundenen
+Abbilds miteinander verbunden.
+
+```mermaid
+flowchart TD
+ A["Native Besitzerfreigabe"] --> B["Exaktes eingebundenes Abbild"]
+ C["Unabhängige aktuelle Speicherbestätigung"] --> B
+ B --> D["Einmalige Freigabe und C BIND"]
+ D --> E["Antwort an denselben Besitzer"]
+ E --> F["Besitzerverlust: Freigabe entziehen"]
+ F --> G["Abgleich und bestätigte Wiederherstellung"]
+```
+
+Der tatsächliche bisherige ROM-Test lädt das Counter-Programm,
+liest 84 geprüfte Verzeichniseinträge (1.344 Wörter) und erzeugt
+seine native Besitzerfreigabe. In einem getrennten CPU-RTL-Modell
+läuft anschließend der neue Dateitransport mit dem unabhängig
+gebundenen Besitzer. Der C-Dienst liest und schreibt dasselbe
+byte-identische Ausgangsabbild. Ein wiederholtes COMMIT erzeugt
+keinen zweiten Speichervorgang. Wird das Medium im ursprünglichen
+ROM-Test zurückgezogen, während noch eine Antwort vorliegt,
+sperrt der Transport die Übernahme, und die Test-ROM verwirft
+ihren Antwortpuffer. Die alte Generation bleibt unverändert.
+
+**Wichtig:** Das ist ein durch einen vertrauenswürdigen
+Testprozess verbundenes Paar von Simulationen, kein einzelnes
+bereits fertig integriertes AtlasOS und kein physischer Schutz
+gegen beliebige RAM-Manipulation. Die dauerhafte Freigabe über
+einen Neustart ist noch zu qualifizieren.
+
+## Prüfsumme und Laufzeitkosten
+
+Ein vollständiger Antwortpuffer kann dennoch beschädigt sein.
+Die neue Assembler-Routine kontrolliert deshalb vor ACK die
+AFR1-Kennung, Version, Operation, Besitzer- und Freigabe-
+Kennzeichen, Transaktionsnummer sowie den zulässigen Bereich
+von Status, Zustand und Ergebnis. Sie berechnet zusätzlich
+die CRC32 über die ersten 120 Byte der Antwort und vergleicht
+sie mit den letzten vier Byte.
+
+Die CRC verwendet zwei 16-Bit-Register als 32-Bit-Zustand.
+Jeder Bit-Schritt verschiebt den Zustand nach links und
+verknüpft ihn bei einer gesetzten Rückkopplung
+mit dem Polynom `0x04c11db7`. Übertrag aus dem unteren Wort
+gelangt in das obere Wort. Die Bytes kommen in der
+reflektierten IEEE-Reihenfolge (niedrigstes Bit zuerst);
+am Ende wird der invertierte Zustand bitumgekehrt verglichen.
+Eine CRC ist zur Erkennung von Übertragungsfehlern gedacht,
+nicht als kryptografischer Identitätsnachweis.
+
+Da der Hack keine direkte XOR-Instruktion besitzt, verwenden
+wir die boolesche Gleichung:
+
+```text
+x XOR y = (x OR y) AND NOT(x AND y)
+```
+
+Hier lernen wir einen sehr konkreten Grund für die
+Hardware-Software-Abwägung kennen. Bei sechs paarweise
+identischen Antworten im tatsächlichen CPU-RTL-Test
+kostete der reine Transport 5.656–5.658 abgeschlossene
+Instruktionen. Mit der vollständigen Software-Prüfung
+waren es 58.838–60.054. Die zusätzlichen
+53.180–54.396 Instruktionen sind ein gemessener
+Simulationsaufwand, keine Messung der DE10-Nano.
+
+| Beispiel | Transport | Mit Software-Prüfung |
+|---|---:|---:|
+| Gültige Fehlermeldung | 5.656 | 59.964 |
+| Datei vorbereiten | 5.658 | 58.838 |
+| Datenblock | 5.658 | 59.746 |
+| Speichern | 5.658 | 60.054 |
+| Speichern erneut bestätigen | 5.658 | 60.054 |
+| Freigabe schließen | 5.658 | 59.534 |
+
+Der reine Transport und die abgesicherte Variante erzeugten
+identische Antwortbytes und identische gespeicherte Daten.
+Eine Beschleunigung der CRC könnte daher eine sinnvolle
+Ergänzung sein. Eine frühere isolierte CRC-Hardwareversion
+ist noch nicht für diese reflektierte Bytefolge qualifiziert.
+Sie muss den Software-Referenzlauf mit denselben Daten,
+Integritäts- und Abbruchtests bestehen. Eine korrekte
+Software-Ausweichroutine bleibt unverzichtbar.
+
+In 18 Fehlerfällen wurde eine beschädigte Antwort vor der
+Bestätigung verworfen. Bei einem tatsächlich erfolgreichen
+Speichern mit absichtlich verfälschter Antwort-CRC konnte
+der Gast den Erfolg nicht bestätigen. Das Abbild enthielt
+die gespeicherte Datei trotzdem. Hier muss die endgültige
+AtlasDOS-Fehlermeldung verständlich auf das ungewisse
+Ergebnis und die notwendige Prüfung hinweisen, statt
+einfach erneut zu speichern.
+
+**Übung:** Weshalb können zwei korrekte Dateiübertragungen
+verschiedene CRC-Rechenzeiten haben? Welcher Teil der
+Testresultate würde für eine belastbare Aussage zur
+tatsächlichen Geschwindigkeit noch fehlen?
+
+[Native Dateischnittstelle und Nachweise](../Spec/atlasfs_file_guest_v1.md).

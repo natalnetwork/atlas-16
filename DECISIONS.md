@@ -1633,3 +1633,15 @@ integration, not physical release.
   needed after claimed cancel/revoke/failure. ID exhausted at
   0xffffffff cannot rearm/reuse. No physical register allocation from
   this isolated one-clock co-sim; original sector READ/WRITE unchanged.
+
+DOS2e–g: pure retired write strobes and explicit FETCH/DATA consumption,
+not combinational destructive reads; ACK only after every word read.
+Do not derive trust from a packet or guest memory marker. Exact opaque
+native owner and prior mount, independent current receipt, distinct
+nonwrapping one-use lease, explicit revoke completion. Generation-zero
+disk receipt is valid, unlike a zero boot/lease. Native CRC/echo check
+pre-ACK and fail scrub/cancel; CRC not cryptographic authority and
+transport completion not save success. Measured +53,180..54,396
+retirements in six exact pairs motivates a reflected CRC accelerator
+evaluation; preserve correct software fallback. No production map,
+physical trust boundary or implicit remount.

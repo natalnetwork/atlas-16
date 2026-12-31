@@ -1646,3 +1646,14 @@ regressions and machine-readable deterministic clock budget.
   and ARM C/RTL exchange into an immutable-generation store, 13,451
   strobes each and exact response/image hash, 14 RTL mutants, ID
   exhaustion, generic synchronous RAM proof. Physical mapping deferred.
+
+### DOS2e–g (development candidate)
+- Pure retired Hack CPU file-word MMIO wrapper and isolated native
+  diagnostic, explicit FETCH/read latch and fenced uncertain outcomes.
+- Trusted functional reference consuming exact DOS1f4b2c native grant
+  and independent durable receipt, actual C/RTL bridge with runtime
+  media retirement and old generation preservation.
+- Native pre-ACK CRC32/echo validation, matched paired guest costs,
+  corrupt actual committed reply denied without save replay.
+- Add source spec, deterministic test ledger, Systembuch 389 pages.
+- Production ABI, ARM daemon, physical MMIO/CDC and FAT32 remain open.

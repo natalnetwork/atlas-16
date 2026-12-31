@@ -1285,3 +1285,11 @@ one write port under exclusive state ownership, reused for reply; 4512
 bits, 234 other generic register bits. Boot/lease native authority
 must be independently qualified. No new ROM instructions or address
 allocation this cycle.
+
+DOS2e–g isolated diagnostic **not assigned** aperture 0x66c0..0x66c7:
+command/status/put/fetch/data/count; no changes to canonical map or
+production decoder. Test-only RAM request4096..4377, reply4380..4441,
+scratch4500..4512; future ROM linkage must audit exclusive phase-owned
+scratch and bank placement. Generic 4512-bit RAM +253 other register
+bits for flattened endpoint; native probe180 or software-checked444
+ROM words, no actual FPGA fit or public SYS allocation.

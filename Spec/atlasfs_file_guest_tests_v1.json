@@ -1,0 +1,308 @@
+{
+  "schema": "atlasfs-file-guest-tests-v1",
+  "boundary": "separate diagnostic CPU RTL and exact native owner functional host, real compiled x86 C/regular-image backend; no physical allocation, no public SYS, no deployable ARM backend or actual media",
+  "owner_candidate_html_sha256": "544e10abfe2db133b88084c58fa7c4134fa8f989e0c915ee48ffdc169bd378aa",
+  "owner_candidate_rom_sha256": "c8606ad25417408de255ee12075201dfd529b78e902848942f1b7724ea930f40",
+  "trusted_reference_groups": 13,
+  "compiled_mutants": {
+    "rtl": 11,
+    "trusted_js": 14,
+    "native_receipt": 11
+  },
+  "prior_regressions": {
+    "DOS2a": 21,
+    "DOS2b": 16,
+    "DOS2c": 15
+  },
+  "retired_mmio": {
+    "checks": 396,
+    "pipe_operations": 12525,
+    "native_frames": 15,
+    "retirements": 121714,
+    "cpu_clocks": 249757,
+    "native_writes": 5076,
+    "native_fetches": 930,
+    "native_reads": 930,
+    "native_commands": 53,
+    "wire_sha256": "501b074156765774ab332ee32c0ddafd12e08b8ab96792dc1d9551b12bfb650a",
+    "image_sha256": "d7f6746c0b649b7842745aba50b1626b21ebcb68069bfd0e3fd19e32784f19eb",
+    "saves": 3,
+    "ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "rom_words": 180
+  },
+  "generic_synthesis": {
+    "memory": {
+      "ABITS": 9,
+      "RD_CLK_ENABLE": 1,
+      "RD_PORTS": 1,
+      "SIZE": 282,
+      "WIDTH": 16,
+      "WR_CLK_ENABLE": 1,
+      "WR_PORTS": 1
+    },
+    "memory_bits": 4512,
+    "logic_register_bits": 253,
+    "generic_cells": 315,
+    "no_comb_scc": true,
+    "physical_fit": false
+  },
+  "owner_bridge": {
+    "owner_witness": {
+      "event": "ready",
+      "owner": 1,
+      "generation": 3,
+      "sha": "3310e5f00160be81514cc9757e129400f7b84ba7c2c63678e94fcde9a41f4f51",
+      "records": 84,
+      "recordWords": 1344,
+      "retired": 10617686,
+      "denials": 8
+    },
+    "final_witness": {
+      "phase": "IDLE",
+      "denials": 15,
+      "retired": 10617686,
+      "retiredDelta": 0
+    },
+    "trusted_commands": 17,
+    "native_frames": 4,
+    "native_frame_ids": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "wire_sha256": "f1294f727d86389e80b39265433e851a1ed619a051c55149879135049af76e34",
+    "prior_sha256": "3310e5f00160be81514cc9757e129400f7b84ba7c2c63678e94fcde9a41f4f51",
+    "final_sha256": "b660179848cc15dac41ffa31382261d9a22e92b3a6d72f319c7f0269e7ddf97f",
+    "actual_saves": 1,
+    "actual_admits": 2,
+    "actual_inspects": 1,
+    "diagnostic_cpu_retires": 26920,
+    "diagnostic_word_writes": 1410,
+    "diagnostic_word_reads": 248,
+    "diagnostic_clocks": 55592
+  },
+  "receipt_validation_and_paired_cost": {
+    "positive_frames": 24,
+    "rejected_frames": 18,
+    "rows": [
+      [
+        "valid-error",
+        59964
+      ],
+      [
+        "begin",
+        58838
+      ],
+      [
+        "chunk",
+        59746
+      ],
+      [
+        "commit",
+        60054
+      ],
+      [
+        "duplicate",
+        60054
+      ],
+      [
+        "release",
+        59534
+      ],
+      [
+        "crc-bit",
+        59427
+      ],
+      [
+        "data-bit",
+        59393
+      ],
+      [
+        "first-word",
+        6222
+      ],
+      [
+        "second-word",
+        6228
+      ],
+      [
+        "version",
+        6234
+      ],
+      [
+        "operation",
+        6234
+      ],
+      [
+        "boot",
+        6270
+      ],
+      [
+        "epoch",
+        6334
+      ],
+      [
+        "owner",
+        6366
+      ],
+      [
+        "status-code",
+        6382
+      ],
+      [
+        "sign-code",
+        6378
+      ],
+      [
+        "outcome",
+        6398
+      ],
+      [
+        "state",
+        6390
+      ],
+      [
+        "txid-echo",
+        6410
+      ],
+      [
+        "txid-high",
+        6416
+      ],
+      [
+        "crc-one",
+        58962
+      ],
+      [
+        "crc-zero",
+        60215
+      ],
+      [
+        "lost-committed-crc",
+        60811
+      ]
+    ],
+    "saves": 2,
+    "paired_positive": {
+      "rows": [
+        [
+          "valid-error",
+          59964
+        ],
+        [
+          "begin",
+          58838
+        ],
+        [
+          "chunk",
+          59746
+        ],
+        [
+          "commit",
+          60054
+        ],
+        [
+          "duplicate",
+          60054
+        ],
+        [
+          "release",
+          59534
+        ]
+      ],
+      "wire_sha256": "3f44577442c545443c7b5ead2e1681caabbcfd05b19f5bc4a084ab325e5b96eb",
+      "image_sha256": "d3523d1dc44db7e68e29aea08a6c35704987c2dd6ac902df1b95759a1b89f3b4"
+    },
+    "rom_words": 444,
+    "paired_cost": [
+      {
+        "name": "valid-error",
+        "raw": 5656,
+        "verified": 59964,
+        "delta": 54308
+      },
+      {
+        "name": "begin",
+        "raw": 5658,
+        "verified": 58838,
+        "delta": 53180
+      },
+      {
+        "name": "chunk",
+        "raw": 5658,
+        "verified": 59746,
+        "delta": 54088
+      },
+      {
+        "name": "commit",
+        "raw": 5658,
+        "verified": 60054,
+        "delta": 54396
+      },
+      {
+        "name": "duplicate",
+        "raw": 5658,
+        "verified": 60054,
+        "delta": 54396
+      },
+      {
+        "name": "release",
+        "raw": 5658,
+        "verified": 59534,
+        "delta": 53876
+      }
+    ]
+  },
+  "prior_sector_transport_regression": {
+    "rtl_strobes": 13451,
+    "wire_frames_published": 16,
+    "wire_host_frames": 18,
+    "trusted_reconciliations": 1,
+    "wire_sha256": "29ac68936be9d0112dc431e5251c9754beed7698c715161a8b7ee6415b7e2118",
+    "final_image_sha256": "f287a7e0cba0ba9825a450da3f762dbd850b8bc4a93bc82ff9fdf96cc88c7f36",
+    "backend_save_calls": 3,
+    "backend_inspect_calls": 3,
+    "transport_ids": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20
+    ]
+  }
+}

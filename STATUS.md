@@ -3801,3 +3801,19 @@ reconcile, actual uncertain result and lost reply fenced, 14 RTL
 mutants and nonwrap final ID. Old sector unchanged. No mapped native
 guest SYS, physical HPS bridge, target daemon/persistent C backend,
 directory ops or FAT32/USB qualification yet. Filesystem first.
+
+DOS2e–g (filesystem first) isolated native CPU file transfer and
+checked receipt: 396 outer checks,15 returned frames/121714 retired
+instructions,5076 real PUT,930 FETCH and DATA reads each,3 actual saves.
+Generic 4512 RAM bits +253 other register bits,315 cells, no latch/SCC.
+Exact prior functional owner witness: actual 84-record grant and
+10617686 guest retires, independent bind to identical POSIX image;
+separate real diagnostic CPU 26920 retires, four complete frames and
+fifth withheld on actual runtime media retirement, one save. 13 trusted
+reference groups. Native 444-word test ROM validates echoed receipt
+fields/CRC before ACK: 24 valid,18 rejected,2 saves incl lost COMMITTED.
+Six paired identical byte/image results: +53180..54396 guest retires
+for checks; CRC optimization opportunity, no physical timing claim.
+11 RTL,14 JS,11 assembled mutants rejected. Systembook 389 pages/196
+diagrams. Separate simulation cores, no public SYS or production
+aperture, durable boot/ARM persistent service/CDC/remount/FAT32 open.

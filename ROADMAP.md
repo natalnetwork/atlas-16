@@ -2023,3 +2023,16 @@ ARM persistent backend with exact DOS2a behavior and explicit remount.
 Never use old raw sector writes on a pinned generation. Directory
 CRUD and FAT32 USB exchange separate, then dynamic windows and Writer
 ODT/Office. No RC1 claim yet.
+
+DOS2e–g qualify retired Hack CPU file-word transport and independent
+exact owner admission in two separate simulations, plus software CRC/
+echo before ACK. Next: actual single banked AtlasOS ROM linkage with
+checked private request construction and receipt semantics, no raw
+guest pointers, phase ownership, true independently trusted owner/
+boot/recovery and bounded native/HPS transport. The paired CRC cost
+(~53–54k extra retires per 120-byte receipt) justifies evaluating the
+existing CRC accelerator's reflected-byte mode with a portable
+fallback, without silently changing production addresses. Deployable
+ARM persistent backend, explicit verified remount, directory CRUD,
+FAT32 USB read/write/eject remain filesystem-first. Then native
+dynamic windows, Writer ODT, Office and games. No RC1 release claim.

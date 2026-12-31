@@ -1550,3 +1550,13 @@ Actual native owner/epoch/lease admission, complete durable reset
 recovery, MMIO/CDC and real guest SYS/CPU integration, explicit new
 mount, directory CRUD and hardware/USB FAT32 tests remain open. Do not
 allocate physical addresses or claim board release from one-clock co-sim.
+
+DOS2e–g: actual retired-word CPU diagnostic, exact functional owner
+admission and native receipt check proved, but two distinct simulation
+cores and test-only trust broker. Need actual production-linked banked
+SYS, independently verified physical ingress/lifetime, protected
+scratch allocation, durable recovery ledger/epoch and HPS bridge/CDC,
+ARM-native persistent service, and explicit fresh mount before actual
+storage release. Software CRC currently ~53–54k additional retired
+instructions per reply; evaluate existing isolated hardware CRC for
+reflected wire format with paired correctness. No physical SD/USB.

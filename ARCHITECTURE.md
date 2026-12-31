@@ -2049,3 +2049,15 @@ A 282-word synchronous port transfers request then reuses the RAM for
 and ACK are separate; postclaim cancel/revoke/fault fences the
 transport. C compiled host/ARM QEMU and actual RTL word strobe tests
 connect to POSIX reference via callbacks, not raw storage.
+
+DOS2e–g candidate: separate pure-retired CPU file endpoint protects
+the DOS2d word buffer. Explicit FETCH then one consumed DATA read;
+reject RMW, speculative/held/IRQ/foreign service accesses, partial
+or unread ACK. Live external boot/lease/owner loss suppresses both
+ports and fences postclaim. Trusted functional host adapter requires
+exact prior DOS1f4b2c owner-object identity and separately observed
+durable receipt, one-use recovery/owner and separate C confirmation;
+old pinned image may observe terminal reply, no implicit remount.
+Diagnostic native software validates AFR1 echoes and IEEE CRC32
+before ACK. Actual two-core co-simulation and generic shape only;
+not a new privilege mechanism, assigned MMIO or physical driver.
