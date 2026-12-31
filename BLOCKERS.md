@@ -2059,3 +2059,8 @@ review remain open. No assembler, programming or media authorization.
   physical resource/reset implementation. Actual target 5.15.1-based
   kernel, reviewed generated Qsys/map/fit/CDC, independent provider,
   configured bitstream verification and physical storage tests required.
+- DOS2cg3a: kernel registration now checks pinned generated QMR1 and
+  all five actual platform resource descriptors. Actual v2 generated
+  Qsys evidence can be reused with byte-identical v3 Qsys/IP after full
+  review; there is no qualified new bitstream, resource claim, physical
+  reset/loaded-image authority, or target driver runtime yet.

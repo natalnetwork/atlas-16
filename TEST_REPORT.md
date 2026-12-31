@@ -8362,3 +8362,20 @@ equivalent temporary CPU pure-store alias for full top unchanged.
 - Previous ABR1 journal tests (9) and exact native bridge baseline
   (1,980,335 clocks/1,984 checks) rerun following toolchain recovery.
 - Existing ATB2 split-status/staged-boundary unit regression: 72 groups.
+
+### DOS2cg3a: exact QMR1 kernel resource descriptor
+- Full synthetic v2 generated inventory reused only into separately
+  derived canonical v3 shell after byte-identical Qsys/IP and every
+  QIP reference SHA independently verified; both full reviews pass.
+  Five map defects and two generation-reuse defects rejected; coherent
+  physical LW aperture shift independently denied against Stage A.
+  Old document/admin review regression: 10 and 14 defects rejected.
+- Canonical 160-byte QMR1 bytes from actual Python review fixture
+  consumed by compiled C validator with matching actual descriptor
+  tuples, rejecting changed resource and wrong pin. Separate real C
+  validator 66 checks and 11 compiled defects rejected (UBSan).
+- Actual kernel SHA-256 and exact MEM-resource name/count/length/base
+  validation now precede Linux misc device registration. Both generic
+  Linux x86-64 and ARM EABI5 modules compile with resource gate. These
+  are synthetic generated evidence and build tests only, not actual
+  vendor Qsys or configured bitstream evidence. No hardware accesses.

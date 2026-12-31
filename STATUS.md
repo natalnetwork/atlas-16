@@ -4611,3 +4611,9 @@ Generic x86-64 and ARM EABI5 kernel module builds; actual simulated
 pinned native CPU/AFSM/three ports with protected dispatcher passed.
 Physical configuration/reset/resource provider, generated Qsys and
 DE10-Nano target kernel, fit/CDC and board/storage acceptance remain open.
+
+DOS2cg3a: explicit v3 generated evidence review, narrow byte-identical
+v2-to-v3 Qsys-generation reuse, canonical pinned QMR1 map and actual
+kernel resource validation required before device registration. Synthetic
+review and generic ARM/x86 builds pass. Actual generated evidence and
+protected configuration/reset source remain open; no device mapping.

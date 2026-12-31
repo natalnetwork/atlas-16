@@ -7,9 +7,13 @@
 #include <linux/cred.h>
 #include <linux/module.h>
 #include "atlas_hps_transport_core.h"
+#include "atlas_hps_resource_map.h"
 struct atlas_kio_chrdev;
 struct atlas_kio_registration {
     struct atlas_kio_pins pins;
+    struct platform_device *pdev;
+    const __u8 *reviewed_map;
+    size_t reviewed_map_size;
     struct atlas_kio_backend backend;
     struct module *owner; /* NULL for built-in provider */
     /* Additional protected service-process policy, independently

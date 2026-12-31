@@ -11,7 +11,7 @@ def main():
  h=a.headers.resolve();assert (h/'Makefile').is_file(),h
  with tempfile.TemporaryDirectory() as td:
   d=Path(td)
-  for name in ('Makefile','atlas_hps_transport_uapi.h','atlas_hps_transport_core.h','atlas_hps_transport_core.c','atlas_hps_transport_chrdev.h','atlas_hps_transport_chrdev.c'):
+  for name in ('Makefile','atlas_hps_transport_uapi.h','atlas_hps_transport_core.h','atlas_hps_transport_core.c','atlas_hps_transport_chrdev.h','atlas_hps_transport_chrdev.c','atlas_hps_resource_map.h','atlas_hps_resource_map.c','atlas_hps_resource_kernel.c'):
    shutil.copyfile(ROOT/'Software/driver'/name,d/name)
   cmd=['make','-C',str(h),'M='+str(d)]
   for key,val in (('ARCH',a.arch),('CROSS_COMPILE',a.cross_compile),('CC',a.cc),('HOSTCC',a.hostcc)):

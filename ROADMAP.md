@@ -2676,3 +2676,8 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   x86-64 and ARM cross-build, C/ATB2 clients and actual RTL composition.
 - [ ] DOS2cg3 actual privileged configuration owner, independent coordinated
   physical reset provenance, exact generated resources and target kernel.
+- [x] DOS2cg3a explicit lifetime profile Qsys review, safe verified prior
+  generation reuse, canonical QMR1 pin and exact kernel resource gate.
+- [ ] DOS2cg3b real kernel-owned boot/reset-event anchor, coordinated
+  FPGA manager/bridges/configured-image provenance, actual map evidence,
+  bounded independent revoke and target DE10-Nano runtime acceptance.

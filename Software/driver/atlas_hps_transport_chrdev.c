@@ -10,6 +10,7 @@
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/pid.h>
+#include <linux/platform_device.h>
 #include <linux/sched/signal.h>
 #include <linux/slab.h>
 #include <linux/uaccess.h>
@@ -132,13 +133,19 @@ int atlas_kio_chrdev_register(const struct atlas_kio_registration *cfg,struct at
     if(!out)return -EINVAL;
     *out=NULL;
     if(!cfg||!cfg->authorize)return -EINVAL;
+    /* Enforce the pinned reviewed QMR1 against the actual platform
+     * descriptors before any registration, even if a provider claims
+     * MAP_PINNED. This validates only, never maps or powers hardware. */
+    rc=atlas_kio_platform_resources_validate(cfg->pdev,cfg->reviewed_map,
+        cfg->reviewed_map_size,cfg->pins.qsys_map);
+    if(rc)return rc;
     d=kzalloc(sizeof *d,GFP_KERNEL);if(!d)return -ENOMEM;
     rc=kernel_error(atlas_kio_core_init(&d->core,&cfg->pins,&cfg->backend));
     if(rc){kfree(d);return rc;}
     d->provider_owner=cfg->owner;d->authorize=cfg->authorize;
     mutex_init(&d->lock);kref_init(&d->refs);
     d->misc.minor=MISC_DYNAMIC_MINOR;d->misc.name="atlas16-transport";
-    d->misc.fops=&atlas_kio_fops;d->misc.mode=0600;
+    d->misc.fops=&atlas_kio_fops;d->misc.mode=0600;d->misc.parent=&cfg->pdev->dev;
     rc=misc_register(&d->misc);
     if(rc){atlas_kio_core_shutdown(&d->core);kref_put(&d->refs,free_registration);return rc;}
     *out=d;return 0;

@@ -124,3 +124,42 @@ observations. The per-call kernel overhead needs measurement on the
 Cortex-A9. A later bounded typed batch for frame I/O (never arbitrary
 physical address ranges) may reduce syscall overhead, after unchanged
 error/identity/ordering semantics and real board statistics are verified.
+
+## DOS2cg3a: generated v3 resource provenance and actual kernel gate
+
+`Tools/review_full_file_qsys.py --lifetime` is distinct from the original
+`--document` v2 source review. It requires the exact canonical AFSM-v3
+shell and rejects a conflicting v2 sibling shell. The Qsys and IP inputs
+are identical in v2 and v3. `Tools/atlas_hps_lifetime_map.py V2_ROOT
+V3_ROOT --reuse-v2-generation` therefore first performs the full v2
+review, derives the canonical v3 source into a separate directory,
+compares Qsys/IP byte-for-byte, and copies only independently hashed
+QIP-reviewed generated files. It then independently re-reviews v3.
+No previous FPGA bitstream, timing report or board authorization is
+reused. This avoids an unnecessary second vendor Qsys generation when
+the actual previously requested v2 evidence arrives.
+
+`python Tools/atlas_hps_lifetime_map.py V3_ROOT NEW_DIRECTORY` produces
+an explicitly review-only canonical 160-byte QMR1 resource descriptor
+and a JSON report. It compares all four map views and the exact shared
+CPU LW base and span against independent Stage A evidence (0xff200000,
+2 MiB). QMR1 is little-endian: 8-byte magic/version/count/reserved,
+8-byte aperture, five 16-byte port/relative/absolute/span records in
+fixed ATB2, AFSM, AFSB, AFGE, ADW1 order, complete generated inventory
+SHA-256 and exact v3 shell SHA-256. No mutable user path or device
+permission is encoded. The report's physical access and authority flags
+are always false. A future trusted platform configuration must pin
+QMR1's SHA-256 and independently verify the actual loaded fitted image.
+
+The real kernel `atlas_kio_chrdev_register` now requires a platform
+resource owner and QMR1 bytes pinned to `cfg.pins.qsys_map`. It calls
+kernel SHA-256 and checks that exactly five MEM resources named `atb2`,
+`afsm`, `afsb`, `afge`, `adw1` match the exact, independently
+validated absolute ranges, no shortened, duplicate, extra or relocated
+window. The portable parser independently checks canonical format,
+profile ranges, inventory/shell digests and pinned full-map SHA. This
+validation executes before the misc device is registered. It does not
+request or map any resources, reset or program the FPGA; the protected
+configuration owner must still claim the exact resources, own the actual
+FPGA manager/reset/bridge lifecycle and provide verified reset provenance,
+not just supply a JSON report. Generic ARM and x86 Linux builds pass.
