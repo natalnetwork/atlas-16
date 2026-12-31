@@ -10,10 +10,10 @@ from verify_extended_hps import require
 EXPORTS={"file_admin_"+k:dw for k,dw in invert(roles(5)).items()}
 EXPORTS["file_admin_reset"]=("Output",1)
 ENDPOINT=INSTANCE+".slave"
-def metadata(root):
-    axi=previous_metadata(root)
+def window_metadata(root,instance,offset,span,expected_count):
+    INSTANCE,OFFSET,SPAN,ENDPOINT=instance,offset,span,instance+".slave"
     component=one(root.findall(f".//module[@name='{INSTANCE}']"),INSTANCE)
-    require(component.get("kind")==COMPONENT and len(root.findall(f".//module[@kind='{COMPONENT}']"))==1,"wrong/duplicate AFSM component")
+    require(component.get("kind")==COMPONENT and len(root.findall(f".//module[@kind='{COMPONENT}']"))==expected_count,"wrong/duplicate AFSM component")
     require({i.get("name") for i in component.findall("interface")}=={"clock_sink","reset_sink","slave","device"} and
             len(component.findall("interface"))==4,"unexpected AFSM interfaces")
     c=iface(root,INSTANCE,"clock_sink");r=iface(root,INSTANCE,"reset_sink")
@@ -53,27 +53,31 @@ def metadata(root):
     require(len(attached)==len(expected) and {(c.get("kind"),c.get("start"),c.get("end")) for c in attached}==expected,"wrong AFSM topology")
     c=one([c for c in attached if c.get("end")==ENDPOINT],ENDPOINT)
     require(int(c.findtext('parameter[@name="baseAddress"]/value'),0)==OFFSET,"wrong direct AFSM connection offset")
+    return True
+def metadata(root):
+    axi=previous_metadata(root)
+    window_metadata(root,INSTANCE,OFFSET,SPAN,1)
     return axi
-def hdl(text,axi,submodules=None):
-    fabric=previous_hdl(text,axi,module_name=MODULE,extra_exports=EXPORTS,submodules=submodules)
+def window_hdl(text,axi,fabric,instance,export,module_name,export_roles,endpoints,submodules=None):
+    INSTANCE,MODULE,EXPORTS=instance,module_name,export_roles
     source=re.sub(r"/\*.*?\*/|//[^\n]*","",text,flags=re.S)
     h=re.search(r"\bmodule\s+"+re.escape(MODULE)+r"\s*\(",source);require(h is not None,"missing generated top")
     header,end=balanced(source,h.end()-1);body=source[end:source.index("endmodule",end)]
     ps={}
     for d,hi,lo,n in re.findall(r"\b(input|output|inout)\s+(?:(?:wire|logic|reg)\s+)?(?:\[\s*(\d+)\s*:\s*(\d+)\s*\])?\s*("+IDENT+r")",header):
         require(n not in ps,"duplicate generated port");ps[n]=(d.capitalize(),abs(int(hi)-int(lo))+1 if hi else 1)
-    require({n:v for n,v in ps.items() if n.startswith("file_admin_")}==EXPORTS,"wrong AFSM exported ports")
-    require(not any("file_admin_window_slave_" in n or n.startswith("trusted_") for n in ps),"raw admin host/authority export")
-    admin=one(instances(body,COMPONENT),"AFSM component HDL");require(admin[0]==INSTANCE and not admin[1],"wrong AFSM instance")
+    require({n:v for n,v in ps.items() if n.startswith(export+"_")}==EXPORTS,"wrong AFSM exported ports")
+    require(not any(INSTANCE+"_slave_" in n or n.startswith("trusted_") for n in ps),"raw admin host/authority export")
+    admin=one([row for row in instances(body,COMPONENT) if row[0]==INSTANCE],"AFSM component HDL");require(admin[0]==INSTANCE and not admin[1],"wrong AFSM instance")
     p=admin[2];ports={"h_clk","reset","d_reset"}|{side+"_"+r for side in ("h","d") for r in roles(5)}
-    require(set(p)==ports and p["h_clk"]=="clk_clk" and p["d_reset"]=="file_admin_reset","AFSM port/clock/exported reset")
+    require(set(p)==ports and p["h_clk"]=="clk_clk" and p["d_reset"]==export+"_reset","AFSM port/clock/exported reset")
     wires={}
     for hi,lo,n in re.findall(r"\bwire\s+(?:\[\s*(\d+)\s*:\s*(\d+)\s*\])?\s*("+IDENT+r")\s*;",body):
         require(n not in wires,"duplicate HDL wire");wires[n]=abs(int(hi)-int(lo))+1 if hi else 1
     def internal(net,w):require(net not in ps and wires.get(net)==w,"wrong internal AFSM wire "+str(net));return net
     reset=internal(p["reset"],1);nets={}
     for role,(_,width) in roles(5).items():
-        require(p["d_"+role]=="file_admin_"+role,"crosswired AFSM export "+role)
+        require(p["d_"+role]==export+"_"+role,"crosswired AFSM export "+role)
         net=internal(p["h_"+role],width)
         require(net==f"{fabric}_{INSTANCE}_slave_{role}","wrong independent AFSM fabric binding "+role)
         nets[INSTANCE+"_slave_"+role]=net
@@ -81,10 +85,15 @@ def hdl(text,axi,submodules=None):
     ic=one(instances(body,MODULE+"_"+fabric),"shared LW fabric");require(ic[0]==fabric,"wrong AFSM fabric instance")
     ip=ic[2]
     for k,v in nets.items():require(ip.get(k)==v,"AFSM fabric route "+k)
-    endpoints={"overlay_ingress_slave":6,"file_windows_afsb":8,"file_windows_afge":5,INSTANCE+"_slave":5}
     check_slave_fabric_reset(ip,reset,INSTANCE,submodules,MODULE,fabric,endpoints)
     hps_reset,_=hps_binding(body,ps,wires,ip,axi,MODULE);reset_binding(body,reset,{"~reset_reset_n","~"+hps_reset})
     return fabric
+def hdl(text,axi,submodules=None):
+    fabric=previous_hdl(text,axi,module_name=MODULE,extra_exports=EXPORTS,submodules=submodules)
+    endpoints={"overlay_ingress_slave":6,"file_windows_afsb":8,"file_windows_afge":5,INSTANCE+"_slave":5}
+    # Legacy has exactly one administrative component; no hidden second.
+    require(len(instances(re.sub(r"/\*.*?\*/|//[^\n]*","",text,flags=re.S),COMPONENT))==1,"wrong admin instance count")
+    return window_hdl(text,axi,fabric,INSTANCE,"file_admin",MODULE,EXPORTS,endpoints,submodules)
 def review(meta:Path,verilog:Path):
     require(meta.is_file() and verilog.is_file() and not meta.is_symlink() and not verilog.is_symlink(),"missing/unsafe generated inputs")
     require(meta.stat().st_size<20_000_000 and verilog.stat().st_size<10_000_000,"oversized generated inputs")

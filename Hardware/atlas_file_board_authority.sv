@@ -3,7 +3,7 @@
 // are written by these LW windows or by Hack+ guest memory. Their actual
 // administrator-authenticated durable source is still a board requirement.
 // The ROM pin is fixed to the separately tested native DOS2aa image.
-module atlas_file_board_authority(
+module atlas_file_board_authority #(parameter integer DOCUMENT_PROFILE=0)(
  input logic clk,reset,board_ready,loader_lease,transport_hold,
  input logic [3:0] phase,
  input logic verified_pin_match,
@@ -16,6 +16,9 @@ module atlas_file_board_authority(
  input logic [63:0] trusted_owner_boot,trusted_owner_lease,
  input logic [15:0] trusted_owner_id,
  input logic afsb_quiescent,afge_quiescent,
+ // Only document profile enables these independently observed HPS
+ // clock drain inputs. Prior profile remains exactly two-port.
+ input logic adw_h_quiescent,adw_c_quiescent_host,document_quiescent,document_code_fault,
  output wire core_hold,rom_trusted,management_access,owner_enabled,owner_recovered,
  output logic [63:0] owner_boot,owner_lease,
  output logic [15:0] owner_id
@@ -25,7 +28,8 @@ module atlas_file_board_authority(
  // exact edge at which the actual readback hash is published. Reset
  // and every digest-clear edge clear the witness together. Keep all
  // dynamic fault/lease/store checks combinational for immediate revoke.
- wire exact_image=!reset&&board_ready&&loader_lease&&
+ wire profile_valid=DOCUMENT_PROFILE==0||DOCUMENT_PROFILE==1;
+ wire exact_image=!reset&&board_ready&&profile_valid&&loader_lease&&
      (phase==COMMITTED||phase==RUNNING)&&verified_pin_match&&
      image_ready&&!load_active&&!verify_pending&&!loader_fault&&
      !selector_fault&&!irq_fault&&!overlay_trap&&load_cmd==0&&
@@ -39,10 +43,11 @@ module atlas_file_board_authority(
  // Native top sees trust go high while still held. RUN reply acceptance
  // must subsequently actually move ATO2 into RUNNING and release hold.
  assign core_hold=!(rom_trusted&&phase==RUNNING&&!transport_hold);
- wire both_drained=afsb_quiescent&&afge_quiescent;
+ wire both_drained=afsb_quiescent&&afge_quiescent&&
+      (DOCUMENT_PROFILE==0||(DOCUMENT_PROFILE==1&&adw_h_quiescent&&adw_c_quiescent_host&&document_quiescent));
  logic manager_armed,manager_live;
  always_ff @(posedge clk)begin
-    if(reset||!board_ready)begin manager_armed<=0;manager_live<=0;end
+    if(reset||!board_ready||!profile_valid)begin manager_armed<=0;manager_live<=0;end
     else if(!trusted_manager_request)begin manager_armed<=1;manager_live<=0;end
     else if(manager_armed)begin
         // Consume even a denied edge; late drain cannot resurrect it.
@@ -52,10 +57,10 @@ module atlas_file_board_authority(
  // Management/drain status must remain accessible independently of
  // whether a native file owner is active. Actual manager withdrawal is
  // immediate; both original transport blocks then stop and drain.
- assign management_access=!reset&&board_ready&&manager_live&&trusted_manager_request;
+ assign management_access=!reset&&board_ready&&profile_valid&&manager_live&&trusted_manager_request;
  logic owner_armed,owner_latched;
  logic [63:0] last_boot,last_lease;
- wire valid_run=rom_trusted&&!core_hold&&!cpu_blocked;
+ wire valid_run=rom_trusted&&!core_hold&&!cpu_blocked&&(DOCUMENT_PROFILE==0||!document_code_fault);
  // Equality is intentionally a separate, balanced combinational
  // reduction, not a shared result of the wide high-water ordering
  // comparator. Preserve the 24 six-bit equality nodes through Quartus

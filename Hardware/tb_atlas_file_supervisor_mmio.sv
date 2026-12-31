@@ -2,6 +2,8 @@
 // Real board authority below the new candidate supervisor. Loader/store
 // observations are test stimuli, not a physical HPS or FPGA.
 module tb_atlas_file_supervisor_mmio;
+ logic adw_h_quiescent=0,adw_c_quiescent_host=0,document_quiescent=0,document_code_fault=0;
+ wire document_code_policy;
  logic clk=0;always #5 clk=~clk;
  logic reset=1,board_ready=0;
  logic overlay_session_ready=0,overlay_target_lease_valid=0,overlay_device_drained=0;

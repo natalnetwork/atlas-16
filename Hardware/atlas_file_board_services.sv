@@ -3,7 +3,7 @@
 // CDC. AFSB/AFGE data buses connect separately to atlas16_top. Independent
 // supervisor inputs remain internal logical signals, NOT board pins or
 // HPS-readable/writable authority registers. No physical mapping here.
-module atlas_file_board_services(
+module atlas_file_board_services #(parameter integer DOCUMENT_PROFILE=0)(
  input logic clk,reset,board_ready,loader_lease,
  input logic [5:0] overlay_address,
  input logic overlay_read,overlay_write,
@@ -15,6 +15,8 @@ module atlas_file_board_services(
  input logic [63:0] trusted_owner_boot,trusted_owner_lease,
  input logic [15:0] trusted_owner_id,
  input logic afsb_quiescent,afge_quiescent,
+ input logic adw_h_quiescent,adw_c_quiescent_host,document_quiescent,document_code_fault,
+ output wire document_code_policy,
  output wire core_hold,rom_trusted,management_access,owner_enabled,owner_recovered,
  output wire [63:0] owner_boot,owner_lease,
  output wire [15:0] owner_id,
@@ -31,9 +33,15 @@ module atlas_file_board_services(
  output wire [255:0] loader_digest
 );
  // Fixed profile identity, checked as the final actual SHA is latched.
- localparam logic [255:0] PINNED_SHA=256'h9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b;
+ localparam logic [255:0] PINNED_SHA=DOCUMENT_PROFILE==1?
+    256'he9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7:
+    256'h9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b;
+ wire profile_valid=DOCUMENT_PROFILE==0||DOCUMENT_PROFILE==1;
+ // Policy is derived solely from the actual fixed-profile readback
+ // authority; the actual CPU-local code guard enforces the lock.
+ assign document_code_policy=DOCUMENT_PROFILE==1&&rom_trusted;
  wire verified_pin_match;
- wire lease_valid=loader_lease&&board_ready&&!reset;
+ wire lease_valid=loader_lease&&board_ready&&!reset&&profile_valid;
  wire req_valid,req_ready,rsp_valid,rsp_ready,transport_hold;
  wire [3:0] req_opcode,rsp_code;
  wire [31:0] req_epoch,req_sequence,rsp_epoch,rsp_sequence,capability,current_epoch,next_sequence;
@@ -63,7 +71,7 @@ module atlas_file_board_services(
    .load_cmd(load_cmd),.load_pages(load_pages),.load_addr(load_addr),.load_data(load_data),
    .image_ready(image_ready),.cpu_blocked(cpu_blocked),.load_active(load_active),.verify_pending(verify_pending),.loader_fault(loader_fault),
    .written_words(written_words),.verified_words(verified_words),.verified_read_data(verified_read_data),.published_pages(published_pages));
- atlas_file_board_authority authority(
+ atlas_file_board_authority #(.DOCUMENT_PROFILE(DOCUMENT_PROFILE)) authority(
    .clk(clk),.reset(reset),.board_ready(board_ready),.loader_lease(lease_valid),.transport_hold(transport_hold),
    .phase(loader_phase),.verified_pin_match(verified_pin_match),.load_cmd(load_cmd),.image_ready(image_ready),.cpu_blocked(cpu_blocked),
    .load_active(load_active),.verify_pending(verify_pending),.loader_fault(loader_fault),.selector_fault(selector_fault),
@@ -72,6 +80,7 @@ module atlas_file_board_services(
    .trusted_owner_recovered(trusted_owner_recovered),.trusted_owner_boot(trusted_owner_boot),
    .trusted_owner_lease(trusted_owner_lease),.trusted_owner_id(trusted_owner_id),
    .afsb_quiescent(afsb_quiescent),.afge_quiescent(afge_quiescent),
+   .adw_h_quiescent(adw_h_quiescent),.adw_c_quiescent_host(adw_c_quiescent_host),.document_quiescent(document_quiescent),.document_code_fault(document_code_fault),
    .core_hold(core_hold),.rom_trusted(rom_trusted),.management_access(management_access),
    .owner_enabled(owner_enabled),.owner_recovered(owner_recovered),.owner_boot(owner_boot),.owner_lease(owner_lease),.owner_id(owner_id));
 endmodule

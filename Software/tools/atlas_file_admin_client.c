@@ -1,4 +1,4 @@
-// MIT — AFSM v1 serialized, bounded relative client. No hardware mapping.
+// MIT — AFSM v1/v2 serialized, bounded relative client. No hardware mapping.
 #include "atlas_file_admin_client.h"
 #include <stdbool.h>
 #include <stdlib.h>
@@ -6,7 +6,7 @@
 
 enum { ID=0,VERSION=1,STATUS=2,NEXT=3,BOOT_LOW=4,BOOT_HIGH=5,
        LEASE_LOW=6,LEASE_HIGH=7,OWNER=8,CMD=9,RESULT=10,LAST=11,
-       OBS_BOOT_LOW=12,OBS_BOOT_HIGH=13,OBS_LEASE_LOW=14,OBS_LEASE_HIGH=15,OBS_OWNER=16,PHASE=17 };
+       OBS_BOOT_LOW=12,OBS_BOOT_HIGH=13,OBS_LEASE_LOW=14,OBS_LEASE_HIGH=15,OBS_OWNER=16,PHASE=17,DOCUMENT_STATUS=18 };
 enum { CLAIM=1,HEARTBEAT=2,START_MANAGER=3,START_OWNER=4,STOP_OWNER=5,STOP_MANAGER=6,STOP_ALL=7 };
 enum { BOARD=1u<<0,SESSION=1u<<1,LEASE=1u<<2,OVERLAY_DRAIN=1u<<3,ROM=1u<<4,HOLD=1u<<5,
        MANAGER=1u<<6,OWNER_LIVE=1u<<7,AFSB_DRAIN=1u<<8,AFGE_DRAIN=1u<<9,
@@ -16,7 +16,10 @@ enum { BOARD=1u<<0,SESSION=1u<<1,LEASE=1u<<2,OVERLAY_DRAIN=1u<<3,ROM=1u<<4,HOLD=
 #define NATIVE_ACTIVE (NATIVE_OWNER|NATIVE_GRANT|NATIVE_ARMED)
 #define REQS (LOADER_REQ|MANAGER_REQ|OWNER_REQ)
 #define KNOWN_STATUS ((1u<<19)-1)
-struct atlas_file_admin {atlas_file_admin_io io;unsigned polls;uint32_t next;bool fenced,closed;};
+#define DOCUMENT_DRAINS 7u
+#define DOCUMENT_CODE_FAULT 8u
+#define DOCUMENT_KNOWN 15u
+struct atlas_file_admin {atlas_file_admin_io io;unsigned polls;uint32_t next,document_status;unsigned profile;bool fenced,closed;};
 
 static int fault(atlas_file_admin *a)
 {
@@ -33,7 +36,8 @@ static bool wr(atlas_file_admin *a,unsigned reg,uint32_t v)
 }
 static bool status(atlas_file_admin *a,uint32_t *v)
 {
-    return rd(a,STATUS,v)&&!(*v&~KNOWN_STATUS)&&(*v&(BOARD|BUS_ARMED|FAULTED))==(BOARD|BUS_ARMED);
+    return rd(a,STATUS,v)&&!(*v&~KNOWN_STATUS)&&(*v&(BOARD|BUS_ARMED|FAULTED))==(BOARD|BUS_ARMED)&&
+        (a->profile==1||(rd(a,DOCUMENT_STATUS,&a->document_status)&&!(a->document_status&~DOCUMENT_KNOWN)));
 }
 static int state(atlas_file_admin *a,uint32_t *v)
 {
@@ -44,14 +48,26 @@ static int state(atlas_file_admin *a,uint32_t *v)
     if(!rd(a,NEXT,&seq)||seq!=a->next||!status(a,v))return fault(a);
     return SUP_OK;
 }
-static int wait_state(atlas_file_admin *a,uint32_t mask,uint32_t expected)
+static bool doc_drained(const atlas_file_admin *a)
+{
+    return a->profile==1||(a->document_status&DOCUMENT_DRAINS)==DOCUMENT_DRAINS;
+}
+static bool doc_code_clear(const atlas_file_admin *a)
+{
+    return a->profile==1||!(a->document_status&DOCUMENT_CODE_FAULT);
+}
+static int wait_state_profile(atlas_file_admin *a,uint32_t mask,uint32_t expected,bool drain)
 {
     for(unsigned i=0;i<a->polls;i++){
         uint32_t s;int rc=state(a,&s);
         if(rc!=SUP_OK)return rc;
-        if((s&mask)==expected)return SUP_OK;
+        if((s&mask)==expected&&(!drain||doc_drained(a)))return SUP_OK;
     }
     return fault(a);
+}
+static int wait_state(atlas_file_admin *a,uint32_t mask,uint32_t expected)
+{
+    return wait_state_profile(a,mask,expected,false);
 }
 static int issue(atlas_file_admin *a,unsigned opcode)
 {
@@ -67,18 +83,26 @@ static int issue(atlas_file_admin *a,unsigned opcode)
     if(result==2)return SUP_DENIED;
     return result==1?SUP_OK:fault(a);
 }
-int atlas_file_admin_open(const atlas_file_admin_io *io,unsigned polls,atlas_file_admin **out)
+static int open_profile(const atlas_file_admin_io *io,unsigned polls,atlas_file_admin **out,unsigned profile)
 {
     if(out)*out=NULL;
     if(!io||!io->read32||!io->write32||!io->emergency||!out||!polls)return SUP_INVALID;
     atlas_file_admin *a=calloc(1,sizeof *a);if(!a)return SUP_FAULT;
-    a->io=*io;a->polls=polls;a->next=1;
+    a->io=*io;a->polls=polls;a->next=1;a->profile=profile;
     uint32_t id,ver,seq,last,result,s,phase;
-    if(!rd(a,ID,&id)||id!=0x4d534641u||!rd(a,VERSION,&ver)||ver!=1||
+    if(!rd(a,ID,&id)||id!=0x4d534641u||!rd(a,VERSION,&ver)||ver!=profile||
        !rd(a,NEXT,&seq)||seq!=1||!rd(a,LAST,&last)||last||!rd(a,RESULT,&result)||result||
        !status(a,&s)||(s&(REQS|LEASE|ROM|MANAGER|OWNER_LIVE|PENDING|HOLD|NATIVE_ACTIVE))!=HOLD||
-       !rd(a,PHASE,&phase)||phase!=0){free(a);return SUP_DENIED;}
+       !rd(a,PHASE,&phase)||phase!=0||!doc_code_clear(a)){free(a);return SUP_DENIED;}
     *out=a;return SUP_OK;
+}
+int atlas_file_admin_open(const atlas_file_admin_io *io,unsigned polls,atlas_file_admin **out)
+{
+    return open_profile(io,polls,out,1);
+}
+int atlas_file_admin_open_document(const atlas_file_admin_io *io,unsigned polls,atlas_file_admin **out)
+{
+    return open_profile(io,polls,out,2);
 }
 int atlas_file_admin_claim_loader(atlas_file_admin *a)
 {
@@ -98,6 +122,7 @@ int atlas_file_admin_start_manager(atlas_file_admin *a)
     uint32_t s;int rc=state(a,&s);if(rc!=SUP_OK)return rc;
     const uint32_t required=LOADER_REQ|LEASE|ROM|DRAINS;
     if((s&(required|HOLD|MANAGER_REQ|MANAGER|OWNER_REQ|OWNER_LIVE|NATIVE_ACTIVE|PENDING))!=required)return SUP_DENIED;
+    if(!doc_drained(a))return SUP_DENIED;
     rc=issue(a,START_MANAGER);if(rc!=SUP_OK)return rc;
     return wait_state(a,MANAGER|MANAGER_REQ|PENDING|ROM|HOLD,MANAGER|MANAGER_REQ|ROM);
 }
@@ -106,14 +131,14 @@ int atlas_file_admin_observe_owner(atlas_file_admin *a,const atlas_fwr_ingress *
     if(!want||!want->boot||!want->lease||!want->owner)return SUP_INVALID;
     uint32_t s;int rc=state(a,&s);if(rc!=SUP_OK)return rc;
     const uint32_t required=LOADER_REQ|LEASE|ROM|MANAGER|MANAGER_REQ|OWNER_REQ|OWNER_LIVE;
-    if((s&(required|PENDING|HOLD))!=required)return SUP_DENIED;
+    if((s&(required|PENDING|HOLD))!=required||!doc_code_clear(a))return SUP_DENIED;
     uint32_t b0,b1,l0,l1,o,b02,b12,l02,l12,o2;
     if(!rd(a,OBS_BOOT_LOW,&b0)||!rd(a,OBS_BOOT_HIGH,&b1)||!rd(a,OBS_LEASE_LOW,&l0)||
        !rd(a,OBS_LEASE_HIGH,&l1)||!rd(a,OBS_OWNER,&o)||
        !rd(a,OBS_BOOT_LOW,&b02)||!rd(a,OBS_BOOT_HIGH,&b12)||!rd(a,OBS_LEASE_LOW,&l02)||
        !rd(a,OBS_LEASE_HIGH,&l12)||!rd(a,OBS_OWNER,&o2))return fault(a);
     rc=state(a,&s);if(rc!=SUP_OK)return rc;
-    if((s&(required|PENDING|HOLD))!=required||b0!=b02||b1!=b12||l0!=l02||l1!=l12||o!=o2||o>0xffffu)return fault(a);
+    if((s&(required|PENDING|HOLD))!=required||!doc_code_clear(a)||b0!=b02||b1!=b12||l0!=l02||l1!=l12||o!=o2||o>0xffffu)return fault(a);
     const uint64_t boot=((uint64_t)b1<<32)|b0,lease=((uint64_t)l1<<32)|l0;
     return boot==want->boot&&lease==want->lease&&o==want->owner?SUP_OK:SUP_DENIED;
 }
@@ -130,11 +155,16 @@ int atlas_file_admin_publish_owner(atlas_file_admin *a,const atlas_file_hps_owne
     if(atlas_file_hps_owner_view(plan,&g,&r)!=SUP_OK||!g.boot||!g.lease||!g.owner)return SUP_DENIED;
     const uint32_t required=LOADER_REQ|LEASE|ROM|MANAGER|MANAGER_REQ|DRAINS;
     if((s&(required|HOLD|OWNER_REQ|OWNER_LIVE|NATIVE_ACTIVE|PENDING))!=required)return SUP_DENIED;
+    if(!doc_drained(a)||!doc_code_clear(a))return SUP_DENIED;
     if(!wr(a,BOOT_LOW,(uint32_t)g.boot)||!wr(a,BOOT_HIGH,(uint32_t)(g.boot>>32))||
        !wr(a,LEASE_LOW,(uint32_t)g.lease)||!wr(a,LEASE_HIGH,(uint32_t)(g.lease>>32))||
        !wr(a,OWNER,g.owner))return fault(a);
     /* Do not issue a stale proposal even if staging completed. */
     if(atlas_file_hps_owner_view(plan,&h,&t)!=SUP_OK||!equal_plan(&g,&h,&r,&t))return fault(a);
+    if(a->profile==2){
+        rc=state(a,&s);if(rc!=SUP_OK)return rc;
+        if(!doc_drained(a)||!doc_code_clear(a))return fault(a);
+    }
     rc=issue(a,START_OWNER);if(rc!=SUP_OK)return rc;
     rc=wait_state(a,OWNER_REQ|OWNER_LIVE|PENDING,OWNER_REQ|OWNER_LIVE);
     if(rc!=SUP_OK)return rc;
@@ -144,12 +174,12 @@ int atlas_file_admin_publish_owner(atlas_file_admin *a,const atlas_file_hps_owne
 int atlas_file_admin_stop_owner(atlas_file_admin *a)
 {
     int rc=issue(a,STOP_OWNER);if(rc!=SUP_OK)return rc;
-    return wait_state(a,OWNER_REQ|OWNER_LIVE|PENDING|DRAINS|NATIVE_ACTIVE,DRAINS);
+    return wait_state_profile(a,OWNER_REQ|OWNER_LIVE|PENDING|DRAINS|NATIVE_ACTIVE,DRAINS,true);
 }
 int atlas_file_admin_stop_manager(atlas_file_admin *a)
 {
     int rc=issue(a,STOP_MANAGER);if(rc!=SUP_OK)return rc;
-    return wait_state(a,MANAGER_REQ|MANAGER|OWNER_REQ|OWNER_LIVE|PENDING|DRAINS|NATIVE_ACTIVE,DRAINS);
+    return wait_state_profile(a,MANAGER_REQ|MANAGER|OWNER_REQ|OWNER_LIVE|PENDING|DRAINS|NATIVE_ACTIVE,DRAINS,true);
 }
 int atlas_file_admin_stop_all(atlas_file_admin *a)
 {

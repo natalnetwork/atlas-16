@@ -2638,5 +2638,17 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] DOS2bv actual document code guard on sole CPU local RAM write
   port, admitted retired gate lock, blocked write and sticky revoke,
   full top synthetic write attempt and exact native regression.
-- [ ] DOS2bw exact separate board ROM pin and AFSM v2 three-drain
-  status/admission; then board shell, independent reset/driver proof.
+- [ ] DOS2bw remaining independent physical reset/driver proof; third-port
+  status/admission and source shell tracked below.
+
+- [x] DOS2bw document AFSM v2 independent three-port drain/code fault
+  barriers; exact new ROM held, read back and booted in actual top RTL.
+- [x] DOS2bx distinct source-only board shell, exact prior pins and
+  opt-in parameters; actual RTL elaboration against synthetic Qsys.
+- [x] DOS2by explicit versioned managed C AFSM client, independent
+  third-port drain/readback and safe stop, actual C owner plan test.
+- [x] DOS2bz generated evidence review for document profile, dedicated
+  and merged-reset synthetic fixtures, deterministic Qsys-only kit.
+- [ ] DOS2ca new actual Quartus 25.1 generated Qsys evidence, map and
+  fresh timing/CDC budgets. Protected physical driver and durable reset
+  identity, then physical regular-volume test; FAT32/USB remains open.

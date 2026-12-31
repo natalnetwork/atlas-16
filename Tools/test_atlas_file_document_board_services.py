@@ -1,0 +1,29 @@
+"""Actual document ROM loader + exact profile pin + actual system top.
+Icarus alias is simulation-only. Full typed program/readback, no physical board.
+"""
+import argparse,hashlib,struct,subprocess,tempfile
+from pathlib import Path
+from package_atlas_dir_glob import profile_source
+from atlas_dos_native_check import build as build_rom
+from test_atlas_dos_scene_bank import OPTS
+from test_atlas_atx3_file_status import builds
+ROOT=Path(__file__).resolve().parents[1]
+PIN='e9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7'
+OLD='9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b'
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--case',choices=('pinned','legacy'));a=p.parse_args()
+ opts=dict(**OPTS,file_scene_banked_candidate=True,file_app_begin_candidate=True,file_app_dispatch_candidate=True,file_app_dispatch_banked_candidate=True,file_app_save_candidate=True,file_app_stream_candidate=True,file_app_status_candidate=True,writer_identity_candidate=True,writer_capture_candidate=True,writer_wire_candidate=True)
+ raw,_,_,_,_=build_rom(profile_source(a.font,True),**opts)
+ prior,_,_=builds(a.font)
+ assert hashlib.sha256(raw).hexdigest()==PIN and hashlib.sha256(prior).hexdigest()==OLD
+ iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';top='tb_atlas_file_document_board_services'
+ with tempfile.TemporaryDirectory() as td:
+  d=Path(td);old='hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(c.comp),';cpu=(hw/'hack_cpu.sv').read_text();assert cpu.count(old)==1
+  alias=d/'hack_cpu.sv';alias.write_text(cpu.replace(old,'wire [5:0] store_comp=c.comp;\n        hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(store_comp),'))
+  exe=d/'rtl';subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s',top,'-I'+str(hw),'-y',str(hw),'-y',str(hw/'experimental'),'-Y','.sv','-o',str(exe),str(hw/(top+'.sv')),str(hw/'atlas16_top.sv'),str(hw/'atlas_file_guest_mmio.sv'),str(alias)],check=True)
+  for name,data in [('pinned',raw),('legacy',prior)]:
+   if a.case and a.case!=name:continue
+   image=d/(name+'.hex');image.write_text(''.join(f'{w:04x}\n' for w in struct.unpack('<90112H',data)))
+   sha=hashlib.sha256(data).hexdigest();print('Running actual exact typed ROM readback',name,sha,flush=True)
+   subprocess.run([str(iv/'bin/vvp'),'-M',str(ivl),str(exe),f'+rom={image}',f'+digest={sha}',*(['+wrong'] if name!='pinned' else [])],check=True,timeout=600)
+if __name__=='__main__':main()

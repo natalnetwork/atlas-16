@@ -2,6 +2,8 @@
 // The full identity equality remains combinational, fail-closed and exact.
 // Exercise every bit of both live identities and every retained group.
 module tb_atlas_file_owner_match_groups;
+ logic adw_h_quiescent=0,adw_c_quiescent_host=0,document_quiescent=0,document_code_fault=0;
+ wire document_code_policy;
  logic clk=0;always #5 clk=~clk;
  logic reset=1,board_ready=0,loader_lease=0,transport_hold=1;
  logic [3:0] phase=0;

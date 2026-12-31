@@ -4,13 +4,14 @@
 // supplied by this logical module. Durable recovery is a trusted host
 // responsibility, not proven by a staged number or a command.
 module atlas_file_supervisor_mmio #(
- parameter integer HEARTBEAT_TICKS=250000000
+ parameter integer HEARTBEAT_TICKS=250000000,DOCUMENT_PROFILE=0
 )(
  input logic clk,reset,board_ready,
  input logic overlay_session_ready,overlay_target_lease_valid,overlay_device_drained,
  input logic rom_trusted,core_hold,management_access,owner_enabled,
  input logic [3:0] loader_phase,
  input logic afsb_quiescent,afge_quiescent,native_owner_live,native_grant_active,native_armed,
+ input logic adw_h_quiescent,adw_c_quiescent_host,document_quiescent,document_code_fault,
  input logic [63:0] owner_boot,owner_lease,
  input logic [15:0] owner_id,
  input logic [4:0] avs_address,
@@ -36,7 +37,8 @@ module atlas_file_supervisor_mmio #(
  logic [4:0] staged;
  logic [63:0] stage_boot,stage_lease,last_boot,last_lease;
  logic [31:0] stage_id;
- wire awake=!reset&&board_ready&&armed&&!sticky_fault&&!closed;
+ wire profile_valid=DOCUMENT_PROFILE==0||DOCUMENT_PROFILE==1;
+ wire awake=!reset&&board_ready&&profile_valid&&armed&&!sticky_fault&&!closed;
  // Do not feed lease_valid or rom_trusted combinationally back into
  // their own generating request. Existing board guard independently
  // withdraws actual permissions; loss is latched at the next clock here.
@@ -45,7 +47,8 @@ module atlas_file_supervisor_mmio #(
  assign trusted_owner_request=trusted_manager_request&&owner_request;
  assign trusted_owner_recovered=trusted_owner_request;
  wire valid_run=overlay_target_lease_valid&&rom_trusted&&!core_hold&&loader_phase==5;
- wire both_drained=afsb_quiescent&&afge_quiescent;
+ wire both_drained=afsb_quiescent&&afge_quiescent&&
+     (DOCUMENT_PROFILE==0||(DOCUMENT_PROFILE==1&&adw_h_quiescent&&adw_c_quiescent_host&&document_quiescent));
  wire native_idle=!native_owner_live&&!native_grant_active&&!native_armed;
  // Equality is intentionally a separate, balanced combinational
  // reduction, not a shared result of the wide high-water ordering
@@ -65,7 +68,7 @@ module atlas_file_supervisor_mmio #(
  wire next_identity=stage_boot!=0&&stage_lease!=0&&stage_id!=0&&stage_id[31:16]==0&&
      (stage_boot>last_boot||(stage_boot==last_boot&&stage_lease>last_lease));
  wire bus_active=avs_read||avs_write;
- assign avs_waitrequest=reset||!board_ready||!armed;
+ assign avs_waitrequest=reset||!board_ready||!armed||!profile_valid;
  wire bus_accept=bus_active&&!avs_waitrequest;
  wire malformed_access=avs_byteenable!=4'hf||(avs_read&&avs_write);
  wire [23:0] command_sequence=avs_writedata[31:8];
@@ -79,7 +82,7 @@ module atlas_file_supervisor_mmio #(
     if(bus_accept&&avs_read&&!malformed_access)begin
        case(avs_address)
            0:avs_readdata=32'h4d534641;
-           1:avs_readdata=1;
+           1:avs_readdata=DOCUMENT_PROFILE==1?32'd2:32'd1;
            2:avs_readdata=status;
            3:avs_readdata={8'b0,next_sequence};
            10:avs_readdata={29'b0,result};
@@ -90,6 +93,9 @@ module atlas_file_supervisor_mmio #(
            15:avs_readdata=owner_lease[63:32];
            16:avs_readdata={16'b0,owner_id};
            17:avs_readdata={28'b0,loader_phase};
+           // v2 explicitly reports actual independent third-port
+           // drains and code fault. V1 reserved read stays zero.
+           18:if(DOCUMENT_PROFILE==1)avs_readdata={28'b0,document_code_fault,document_quiescent,adw_c_quiescent_host,adw_h_quiescent};
            default:avs_readdata=0;
        endcase
     end
@@ -169,7 +175,8 @@ module atlas_file_supervisor_mmio #(
                               manager_request<=1;manager_pending<=2;result<=ACCEPTED;
                          end
                          START_OWNER:if(manager_request&&management_access&&manager_pending==0&&valid_run&&both_drained&&
-                           native_idle&&!owner_request&&!owner_enabled&&staged==5'b11111&&next_identity)begin
+                           native_idle&&!owner_request&&!owner_enabled&&
+                           (DOCUMENT_PROFILE==0||!document_code_fault)&&staged==5'b11111&&next_identity)begin
                               trusted_owner_boot<=stage_boot;trusted_owner_lease<=stage_lease;trusted_owner_id<=stage_id[15:0];
                               last_boot<=stage_boot;last_lease<=stage_lease;owner_request<=1;owner_pending<=2;result<=ACCEPTED;
                          end

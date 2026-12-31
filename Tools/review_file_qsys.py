@@ -104,7 +104,7 @@ def check_slave_fabric_reset(ip,reset,endpoint_instance,submodules,module_name,f
         ports=child("altera_avalon_sc_fifo",ep+"_agent_rdata_fifo")
         require(ports.get("clk")=="clk_0_clk_clk" and ports.get("reset")==SHARED_RESET_PORT,"shared clock/reset read-data FIFO mismatch "+ep)
 
-def hdl(text,axi,module_name=MODULE,extra_exports=None,submodules=None):
+def hdl(text,axi,module_name=MODULE,extra_exports=None,submodules=None,extra_endpoints=None):
     source=re.sub(r"/\*.*?\*/|//[^\n]*","",text,flags=re.S)
     h=re.search(r"\bmodule\s+"+re.escape(module_name)+r"\s*\(",source);require(h is not None,"missing generated top")
     header,end=balanced(source,h.end()-1);body=source[end:source.index("endmodule",end)]
@@ -136,6 +136,9 @@ def hdl(text,axi,module_name=MODULE,extra_exports=None,submodules=None):
     endpoints={INSTANCE+"_"+bus:width for bus,(width,_,_) in WINDOWS.items()}
     endpoints["overlay_ingress_slave"]=6
     if extra_exports:endpoints["file_admin_window_slave"]=5
+    if extra_endpoints:
+        require(not set(endpoints)&set(extra_endpoints),"duplicate endpoint contract")
+        endpoints.update(extra_endpoints)
     check_slave_fabric_reset(ip,reset,INSTANCE,submodules,module_name,icname,endpoints)
     hps_reset,_=hps_binding(body,ps,wires,ip,axi,module_name)
     reset_binding(body,reset,{"~reset_reset_n","~"+hps_reset})

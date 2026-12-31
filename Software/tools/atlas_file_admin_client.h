@@ -14,6 +14,9 @@ typedef struct {
 } atlas_file_admin_io;
 typedef struct atlas_file_admin atlas_file_admin;
 int atlas_file_admin_open(const atlas_file_admin_io *,unsigned poll_limit,atlas_file_admin **);
+/* Explicit v2 only; cannot auto-downgrade. Extra ADW drain/code bits
+ * are sampled from actual status words, not inferred from requests. */
+int atlas_file_admin_open_document(const atlas_file_admin_io *,unsigned poll_limit,atlas_file_admin **);
 int atlas_file_admin_claim_loader(atlas_file_admin *);
 int atlas_file_admin_heartbeat(atlas_file_admin *);
 int atlas_file_admin_start_manager(atlas_file_admin *);

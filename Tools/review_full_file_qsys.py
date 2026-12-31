@@ -89,8 +89,12 @@ def declarations(path):
     clean=re.sub(r"/\*.*?\*/|//[^\n]*","",path.read_text(),flags=re.S)
     return re.findall(r"\bmodule\s+([A-Za-z_]\w*)\b",clean)
 
-def review(root:Path,admin=False):
-    if admin:
+def review(root:Path,admin=False,document=False):
+    require(not (admin and document),"choose exactly one profile")
+    if document:
+        from prepare_file_document_board import derive as profile, MODULE as module_name
+        from review_document_file_qsys import review as windows_review
+    elif admin:
         from prepare_file_admin_profile import derive as profile, MODULE as module_name
         from review_admin_file_qsys import review as windows_review
     else:
@@ -136,7 +140,7 @@ def review(root:Path,admin=False):
         names=declarations(path);require(names,"custom RTL lacks module declaration")
         for n in names:
             require(n not in declared,"duplicate trusted module "+n);declared[n]=actual
-    require(len(canonical)==(8 if admin else 7),"incomplete custom source inventory")
+    require(len(canonical)==(8 if admin or document else 7),"incomplete custom source inventory")
     # Reject a second declaration of a protected module anywhere in a
     # referenced HDL file. This is not a vendor fabric semantic audit.
     found={k:[] for k in declared}
@@ -149,7 +153,7 @@ def review(root:Path,admin=False):
             for n in re.findall(r"\bentity\s+([A-Za-z_]\w*)\s+is\b",p.read_text(),flags=re.I):
                 require(n.lower() not in {x.lower() for x in declared},"VHDL shadows protected module "+n)
     for name,p in declared.items():require(found[name]==[p],"missing/shadowed protected module "+name)
-    return {"status":"full_afsm_generated_inventory_review_only" if admin else "full_file_generated_inventory_review_only","relative_windows":file["relative_windows"],
+    return {"status":"full_document_generated_inventory_review_only" if document else ("full_afsm_generated_inventory_review_only" if admin else "full_file_generated_inventory_review_only"),"relative_windows":file["relative_windows"],
             "fabric":file["fabric"],"existing_mailbox_abi":ddr["mailbox_abi"],"native_ddr_data_width":ddr["native_data_width"],
             "custom_source_sha256":canonical,"reviewed_qip_sha256":sha(qip),
             "referenced_file_sha256":{rel:sha(row["path"]) for rel,row in sorted(refs.items())},
@@ -157,6 +161,6 @@ def review(root:Path,admin=False):
             "generated_constraints_review_required":True,"vendor_tcl_executed":False,"generated_axi_completion_proven":False,
             "upstream_drained_proven":False,"authority_proven":False,"physical_access_allowed":False}
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("qsys_root",type=Path);p.add_argument("--admin",action="store_true");a=p.parse_args()
-    try:print(json.dumps(review(a.qsys_root,admin=a.admin),indent=2,sort_keys=True))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("qsys_root",type=Path);p.add_argument("--admin",action="store_true");p.add_argument("--document",action="store_true");a=p.parse_args()
+    try:print(json.dumps(review(a.qsys_root,admin=a.admin,document=a.document),indent=2,sort_keys=True))
     except (ValueError,OSError,TypeError,ET.ParseError) as e:sys.exit("FAIL: "+str(e))

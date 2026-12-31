@@ -97,3 +97,84 @@ old code word remained identical, readback unchanged and owner/grant
 revoked (270,402 checks). Compiling mutant removing the actual RAM
 write filter failed the precise readback assertion. The exact native
 four-case RTL/C suite and three trust-denial cases still pass.
+
+## DOS2bw/bx — actual authority and separate source shell
+
+The board service selects the fixed document ROM SHA only when
+`DOCUMENT_PROFILE=1`; unknown profiles are disabled, and default
+AFSM v1 continues to use the exact legacy digest and two ports.
+AFSM v2 preserves registers 0–17, reports version 2 at index 1 and adds
+read-only word 18 (bit 0 ADW1 HPS-side drain, bit 1 synchronized ADW1
+CPU-side drain, bit 2 composite document drain, bit 3 actual local code
+fault; other bits zero). Both independent admission points require
+AFSB+AFGE and all three document drain observations. A code fault
+withdraws the owner immediately without suppressing the privileged
+diagnostic manager. A late drain or cleared fault cannot resurrect an
+old owner; require a new durable lease.
+
+The actual independent guard and AFSM v2 passed 95 directed assertions
+and nine compiling mutations were rejected. Legacy independent guard
+(42 assertions + 12 mutations), AFSM v1 (259 assertions + 21 mutations)
+and full grouped identity comparisons (1,440 + 393,216 assertions,
+four mutations) still pass. The exact document ROM passed actual
+CPU/top/board-service RTL readback and boot (180,228 typed operations,
+5,322,432 assertions, 102 CPU retirements). This uses a device-side
+conduit fixture, not generated Qsys or real HPS. The separate wrong-ROM
+readback is additionally required before declaring the complete pin test.
+
+`Tools/prepare_file_document_board.py` derives a separate source-only
+DE10-Nano shell and the ADW1 Qsys source. All legacy external pin
+bindings are preserved. FILE_DOCUMENT_CANDIDATE and both trusted
+DOCUMENT_PROFILE parameters are explicitly 1 only in the new shell.
+The board service's fixed-ROM trust is the sole source of
+FILE_DOC_CODE_PROTECTED; the actual CPU-local guard enforces the lock.
+ADW1, AFSM, AFSB and AFGE share CLOCK_50; ADW1 reset joins the board
+services-reset gate. The actual independent drain/status outputs connect
+to both board service and AFSM, never directly from HPS staging.
+Actual RTL shell elaborated with synthetic named Qsys, no port width
+warnings; ten wiring mutants rejected. Existing R8 is not superseded.
+
+## DOS2by — C AFSM v2 relative client
+
+A separate `atlas_file_admin_open_document` entry accepts version 2
+only, no downgrade. The legacy entry accepts version 1 only. Before
+publishing management or an opaque real C owner plan, the document
+client independently reads all ADW drain bits. It refuses to stage a
+code-faulted owner, checks the plan and all three drains again before
+START_OWNER, and refuses potentially stale observed owner identity.
+STOP_OWNER and STOP_MANAGER must observe all drains within a bounded
+poll count; faulted status, unknown reserved bits and ambiguous command
+write fence the client. STOP_ALL remains a hold, never eject/durability
+proof. A code fault does not prevent explicit safe withdrawal.
+
+Actual AFSM v2 device-side RTL and the real managed C opaque plan
+from a durable regular-image journal were exercised in separate
+simulated CPU and AFSM harnesses. The actual document AFSM admits the
+plan only after all three document drains; code-faulted readback and
+owner withdrawal are covered. Legacy v1 client mutation regression
+remains passing (eight compiled defects rejected); seven additional
+compiled AFSM v2 client defects were independently rejected.
+Physical kernel-restricted I/O and durable reset-generation witness
+remain separate; this is a bounded relative user/kernel-client
+contract, not a Linux MMIO driver.
+
+## DOS2bz — generated evidence reader and package (source only)
+
+The combined independent XML/top-HDL/QIP reader now supports explicit
+`--document`, distinct from `--admin`. Checks both fixed admin and ADW1
+component identities/roles, all four translated map views, exactly one
+master connection for each, both shared reset paths, complete new
+conduit binding and canonical QIP custom-source inventory. Both the
+dedicated reset and merged-reset serialization paths passed synthetic
+fixture tests (10 + 22 rejected defects; shared reset includes the
+new translators, agents and response/read-data FIFOs). No vendor TCL
+is executed; unexpected serialization fails closed.
+
+Generate a source-only ZIP with
+`python Tools/package_atlas_file_document_qsys.py OUTPUT.zip`.
+It reproducibly contains the Qsys source, local IP files and reviewed
+board source, not a programmable project, bitstream, generated IP,
+driver or fit/physical access authorization. Synthetic generation
+checked success/failure archive collection, source drift and overwrite
+refusal. Actual Quartus-generated Qsys evidence must be separately
+reviewed, then fresh map/fit/STA/CDC and HPS authority qualified.
