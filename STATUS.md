@@ -4484,3 +4484,11 @@ setup, +0.076 ns hold), all 172 pins match; five AUTO chains with no
 MTBF. Quartus warning 136021 explicitly preserved braces as part of
 all seven target names in both metastability assignments. R8 corrects
 only the 14 literal QSF target spellings; fresh actual fit/CDC pending.
+
+DOS2bn: an opt-in trusted destination job now binds filename/replace to
+an exact admitted grant, prior receipt, epoch and native version before
+capture. The terminal typed result survives repeated reads, and can
+only be cleared after independently proven supervisor finish/drain;
+uncertain writes are never replayed. Actual CPU/ADW1/C synthetic save
+composition passed. Physical HPS authority, guest UI/SAVE and FAT32/USB
+acceptance remain open.

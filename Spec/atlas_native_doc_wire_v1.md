@@ -394,3 +394,49 @@ physical power-loss assertion. The next step is a separate trusted
 destination selection/result channel and qualified host binding, then
 native guest integration. No default ROM, memory map or 50 MHz profile
 change; normal guest instruction stream unchanged.
+
+## DOS2bn — one-shot trusted destination job and retained result
+
+The new opt-in host-only route (`atlas_native_doc_route_enable_jobs`
+before attach) is separate from the prior legacy capture fixture. It
+admits only an explicitly selected job under a bound supervisor grant;
+no ordinary guest AFW1 frames, detached capture handles or legacy
+caller-selected SAVE can bypass the job. The trusted control layer
+must supply boot/lease/owner, exact prior receipt (including name and
+SHA256), epoch, expected nonzero native version, strict Atlas filename,
+explicit replace bit, and a nonzero monotonically increasing request
+ID. No external path is accepted. Fields are copied into private storage
+before any ADC1 capture. Selection is possible only with EMPTY live
+route state; the supervisor subsequently independently verifies liveness.
+Neither an ADC1 frame nor a guest-provided filename grants authority.
+The captured frame version must match the pinned job before exchange,
+and the independently validated returned capture version must match
+again before committing. Other ADC1/AFW1 traffic is fenced. Job mode
+preserves the previous default legacy behavior when not enabled.
+
+`job_run(id, now)` cannot change the destination, replace bit or native
+version. INCOMPLETE means no write was attempted: the exact native
+return and transport ACK are still required. A terminal result blocks
+all re-execution, including UNKNOWN. The result includes exact request
+identity, ingress, prior, epoch, native version, name, replace and typed
+FWR outcome with diagnostics. Read-only retrieval by exact ID is
+repeatable so a lost notification cannot provoke another write. A revoke
+before execution creates a retained stale-grant result, not a success.
+`job_ack(id)` is the only supported completion path: it calls the actual
+supervisor finish/drain, and only SUP_OK clears the result. If the journal
+is pending or a postcommit observation was ambiguous, read-only recovery
+is separately required; the original UNKNOWN result is never rewritten
+into a guessed success. Acknowledge only after copying the original
+result and the independent recovery evidence as appropriate. Rebind
+cannot discard an unacknowledged job; IDs cannot be reused during the
+route lifetime, even across grant changes. No persistent request ID
+ledger is alleged; across process restart the existing durable journal
+remains authoritative, and nonreplay identity must be persisted by a
+future trusted control issuer.
+
+The job mode is a serialized trusted C API, not an untrusted guest wire
+format or user-facing SAVE command; the actual filename selection UI,
+privileged production HPS authority and authenticated user intent source
+are not implemented here. The exact native CPU ROM and FPGA profile are
+unchanged. Existing durable regular-image backing is synthetic POSIX,
+not actual FAT32 or power-loss evidence for a USB/SD device.

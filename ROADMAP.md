@@ -2506,3 +2506,10 @@ remain technical reference only until the system project is complete.
 - [ ] R8 literal QSF syntax correction; actual Map/Fit/STA and four
   corner CDC recheck, review explicit synchronizers and HPS IO;
   independent physical driver gate still required.
+
+- [x] DOS2bn: explicit trusted destination/result job, exact grant/prior,
+  native version and one-shot request lifetime; actual CPU/C synthetic
+  durable example and failure/recovery tests.
+- [ ] Bind real trusted identity/control issuer and persistent request
+  lifetime; qualify privileged HPS provider; expose safe native SAVE
+  result/filename selection, then FAT32/USB with actual-media test gate.

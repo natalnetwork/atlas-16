@@ -8103,3 +8103,32 @@ README, refit paths and source manifest; archive CRCs, extracted source
 SHA256s and bash syntax pass. Actual R8 toolchain validation outstanding;
 no physical programming authorization. Official assignment reference:
 https://docs.altera.com/r/docs/683323/18.1/quartus-prime-standard-edition-user-guide-design-recommendations/identifying-synchronizers-for-metastability-analysis
+
+### DOS2bn job-only host route
+Test-first new job API initially unavailable; trusted job fixture now
+passes seven groups: exact grant, prior, epoch, native version, filename
+and overwrite policy; unsanctioned capture, pre-capture withdrawal,
+wrong version, guest AFW isolation, known blocked-sector result and
+uncertain store pointer cutover. Repeated reads preserve exact terminal
+bytes; wrong IDs, old request ID after rebind and direct legacy save/
+route take fail; one actual durable generation per successful job. No
+ack before complete result, no clearing pending journal before explicit
+recovery. Eight executable route mutations rejected (replay, job ID,
+ID high-water, guest AFW admission, unpinned save, bypass drain,
+version and prior mismatch). Actual native CPU + retired guest frontend
++ AFSB + independent ADW1 CDC + C witness + durable C store: new job
+case 1,937,827 simulated clocks, 1,973 checks, nine coherent queries.
+The idle mailbox while native gate drains remains INCOMPLETE; exact
+native return permits verified save, no replay, journal cleared only
+by exact job ack. Existing 16 C save fixture groups and six save
+mutations, 141 ADC1/ADR1 results and nine wire/route mutations, 14
+durable groups and 12 store groups (6 accepted/102 rejected parser
+cases), RPC/journal and 17 RTL supervisor cases pass. Icarus existing
+constant-select diagnostics remain; no new RTL or ROM bytes changed.
+Physical mount/witness authority and initial Writer launch are fixtures.
+Job request high-water lasts only as long as route; no persistent
+issuer, public native SAVE or actual FAT32/USB test yet.
+Full five-case CPU/guest + ADW1 + C regression rerun: normal, legacy
+save, destination job, CRC fault, and witness loss all pass; 8,333,553
+simulated clocks, 9,043 checks, 34 coherent queries. Previous four
+case counts remain exact. No physical latency or bus timing claim.

@@ -1991,3 +1991,7 @@ review remain open. No assembler, programming or media authorization.
   all fourteen targeted QSF assignments due to literal braces (136021).
   R8 removes braces only; actual new fit/CDC and independent IO/driver
   gate remain necessary. No programming or privileged storage access.
+
+- DOS2bn job API is verified opt-in only: route-local IDs are not a
+  durable issuer across HPS process restart. No native SAVE UI,
+  privileged board authority, FAT32/USB or physical power-loss acceptance.

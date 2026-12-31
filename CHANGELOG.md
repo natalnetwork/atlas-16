@@ -2051,3 +2051,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - R7 actual 50 MHz fit and CDC evidence verified; diagnosed ignored
   synchronizer targets. R8 corrects literal QSF syntax only, preserves
   all RTL/SDC/pins/clocks/seed, and includes integrated fresh fit/CDC.
+
+- DOS2bn: trusted preselected destination, exact version/grant/prior,
+  monotonic request ID, read-only terminal result and drained ack;
+  legacy route unchanged unless opt-in, no guest AFW bypass.

@@ -12,13 +12,13 @@ from test_atlas_native_doc_wire import Observe,Provider,frame,reply
 P=C.c_void_p
 PIN=md(b'fixture writer')
 class Case:
- def __init__(self,l,root,hook=None,blocked=()):
+ def __init__(self,l,root,hook=None,blocked=(),jobs=False):
   root.mkdir();(root/'j').mkdir(mode=0o700)
   self.store=GenerationStore.initialize(root/'s',build_image({'OLD.TXT':b'a'}));self.old=self.store.read()
   self.j=J(l,root/'j',NEW);self.b=Store(l,root/'s',hook=hook,blocked_write=blocked)
   self.g=Ingress(self.j.snapshot()['boot'],1,7);self.r=rcp(self.old.receipt)
   self.l=l;self.s=None;self.route=None;self.status=Status();self.status.quiescent=1
-  self.payload=b'';self.out=bytearray();self.enabled=True;self.fault=None;self.snapshots=0;self.observe_scope=1;self.version=1;self.data=b''
+  self.payload=b'';self.out=bytearray();self.enabled=True;self.fault=None;self.snapshots=0;self.now=1;self.observe_scope=1;self.version=1;self.data=b''
   @STEP
   def step(_,act,g,mid,w,o):
    st=self.status
@@ -53,6 +53,7 @@ class Case:
   self.callbacks=(step,live,observe);self.t=Transport(None,step,live);self.p=Provider(None,observe)
   self.s=l.atlas_sup_create(self.j.h,C.byref(self.b.backend),C.byref(self.t),10000);assert self.s
   self.route=l.atlas_native_doc_route_create((C.c_uint8*32).from_buffer_copy(PIN),C.byref(self.p));assert self.route
+  if jobs:assert l.atlas_native_doc_route_enable_jobs(self.route)==OK
   assert l.atlas_native_doc_route_attach(self.route,self.s)==OK
   assert l.atlas_sup_finish(self.s)==OK
   e=C.c_uint32();code=C.c_uint16();assert l.atlas_sup_bind(self.s,C.byref(self.g),C.byref(self.r),0,C.byref(e),C.byref(code))==OK;self.ep=e.value
@@ -65,7 +66,7 @@ class Case:
  def send(self,p,ack=True):
   st=self.status;assert st.phase==IDLE and st.armed
   st.phase=QUEUED;st.id+=1;st.cpu_words=282;st.request=1;self.payload=p
-  assert self.l.atlas_sup_pump(self.s,1)==OK
+  assert self.l.atlas_sup_pump(self.s,self.now)==OK
   assert st.phase==READY and len(self.out)==124
   if ack:self.ack()
  def ack(self):

@@ -2091,3 +2091,12 @@ Use raw literal target spelling as in the fitted board pin QSF, not Tcl
 brace quoting in QSF. Actual R7 report proves the braces survive as
 part of invalid names. Target seven known FPGA first registers only;
 never broaden timing exceptions or change RTL merely to force MTBF.
+
+### DOS2bn: bind destination before native capture
+Use opt-in serialized host control, not the guest ADC1 data frame, to
+pin name, replace, exact grant/prior and native version. One receipt
+and one outcome per monotonically increasing route-local request ID.
+Expose repeatable read-only result retrieval; acknowledged result may
+retire only after actual finish/drain, and UNKNOWN remains original
+even after read-only reconciliation. Durable restart and trusted issuer
+are separate requirements rather than hiding them in a volatile ID.
