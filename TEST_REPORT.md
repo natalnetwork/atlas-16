@@ -8496,3 +8496,11 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   the expected command, byte/data slices and shared clock were accepted.
 - Static source evidence, not actual boot-time handoff, physical
   reset/drain, STA, AXI completion or authority. No hardware access.
+
+### DOS2cg3c2f0: upstream SPL/U-Boot source audit
+- Actual official revision 8dcc3484aac6f07314538e82530d446083085e12,
+  seven exact source files verified; eight changed/missing files
+  rejected. Source-only hazards: early reset release, FPGA-ready SDRAM
+  port enable, old 0x3FFF handoff, environment-driven menu RBF/bridge
+  enable, bridge disable branch writing zero to bridge reset.
+- No running binary verification, boot, commands or board interaction.

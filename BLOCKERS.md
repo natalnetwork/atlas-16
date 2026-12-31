@@ -2098,3 +2098,8 @@ review remain open. No assembler, programming or media authorization.
   still need independent readback for the exact protected image.
   Admin and ADW reset exports are connected to the same reset
   controller. They cannot count as two independent reset witnesses.
+- DOS2cg3c2f0: pinned upstream MiSTer U-Boot can load an uncontrolled
+  menu image and release bridges; SPL uses 0x3FFF rather than the Atlas
+  generated 0x1FF. Need separately controlled SPL/U-Boot and exact
+  boot-media/firmware provenance. Upstream source is not proof of the
+  currently running bootloader or physical isolation.

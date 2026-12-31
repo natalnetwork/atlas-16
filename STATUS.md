@@ -4673,3 +4673,10 @@ Generated F2SDRAM usage 1 command + 4 read + 4 write, reset mask
 0x1FF agrees across HPS handoff XML, SOPC metadata and hard port lanes.
 26 altered inputs rejected. This is NOT a running/preloader handoff
 readback, isolation/drain proof, timing approval or programming release.
+
+DOS2cg3c2f0: pinned official MiSTer U-Boot source audited (seven exact
+files, eight changed/missing files rejected). Default SPL/U-Boot can
+release HPS bridges and FPGA-to-SDRAM when FPGA is ready; old QTS mask
+0x3FFF differs from generated Atlas mask 0x1FF. Default environment can
+load unpinned FPGA and enable bridges, so separate protected boot
+profile required. No claim about the currently running binary.

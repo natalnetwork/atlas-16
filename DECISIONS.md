@@ -2171,3 +2171,8 @@ enable or disable traffic from a DT property before drain is proven.
   continuity design must use the actual native service/CPU reset and
   preserve loader bootstrap before CPU release. The generated 0x1FF
   SDRAM mask is not the live handoff; reject unknown runtime masks.
+
+- DOS2cg3c2f0: do not use the legacy MiSTer U-Boot menu image/autoload
+  path for protected Atlas16. The generated 0x1FF declaration and the
+  upstream QTS 0x3FFF are source observations, not live port state;
+  use a separate auditable preloader and independent all-port isolation.

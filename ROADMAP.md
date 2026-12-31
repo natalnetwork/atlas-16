@@ -2731,3 +2731,9 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   inspection; 119 file refs and 26 invalid variants. Combined admin/ADW
   reset is not an independent pair. Generated nine-port mask 0x1FF is
   candidate evidence only; protected image and cold-boot readback open.
+- [x] DOS2cg3c2f0 pinned upstream SPL/U-Boot source audit: actual
+  early release, old handoff 0x3FFF and mutable FPGA-load path identified.
+- [ ] DOS2cg3c2f1 dedicated protected boot source/build path with
+  fail-closed early isolation, explicit generated handoff, disabled
+  automatic FPGA loading/alternate commands; no physical boot until
+  exact image, complete QTS, source/compiled/board admission reviewed.

@@ -2139,3 +2139,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 - DOS2cg3c2e0: strict actual generated document Qsys reset and F2SDRAM
   handoff review; 26 manipulated inputs rejected; no hardware approval.
+
+- DOS2cg3c2f0: official pinned U-Boot SPL source audit verifies the
+  default early bridge/SDRAM release and mutable FPGA-load blockers.
