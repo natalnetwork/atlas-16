@@ -16809,3 +16809,88 @@ Warum ist dieser Wert kein gemessener Startzeitvergleich auf dem FPGA?
 Welche Daten müssen beim Maximieren erhalten bleiben?
 
 [Geprüfter ROMBANK9k-Entwurf und Messprotokoll](../Spec/atlas_native_boot_banked_design_v1.md).
+
+# Entwicklungsnachtrag: Window als gemeinsames Systemobjekt
+
+Schon frühere fensterorientierte Systeme trennten den Zustand eines Fensters
+von der Zeichnung der Anwendung. AtlasAES verfolgt für den 16-Bit-Prozessor
+denselben Grundgedanken in eigener Implementierung. Unser erster nativer
+Prüfkern besitzt eine Tabelle mit vier Datensätzen zu jeweils 16
+16-Bit-Wörtern. Ein angelegtes, aber nicht geöffnetes Objekt ist nur ein
+Ressourcendeskriptor; es ist keine laufende Hintergrundanwendung. Genau
+ein Fenster kann aktiv sein. Die Eigenschaften eines Fensters werden
+deshalb nicht im BASIC-, C- oder Python-Programm jeweils anders verwaltet.
+
+| Wort im Objekt | Bedeutung |
+|---|---|
+| 0, 1, 2 | Typ Window, Handle, Besitzer |
+| 3 | Flags: Bit 0 Closable, Bit 1 Maximizable |
+| 4, 5 | Zustand und Revision |
+| 6–9 | Aktuelle Geometrie x, y, Breite, Höhe |
+| 10–13 | Normale Geometrie für Wiederherstellen |
+| 14–15 | Reserviert, null |
+
+Der Handle ist eine Kennung, nicht die Speicheradresse des Datensatzes.
+Der Systemkern sucht Typ, Kennung und Besitzer. Eine neue Belegung
+eines vorher freigegebenen Tabellenplatzes bekommt einen neuen Handle.
+Die Revision verhindert, dass ein längst überholtes Mausereignis ein
+inzwischen verändertes Fenster trifft. Ein Klick auf das X ist zunächst
+eine Anforderung zum Schließen; so kann die Anwendung später noch Daten
+speichern oder die Aktion abbrechen. Beim Klick auf das Quadrat
+wechselt der Zustand zwischen normal und maximiert. Die ursprüngliche
+Geometrie bleibt erhalten. Der maximale Arbeitsbereich lässt Platz
+für Menü- und Statusleiste.
+
+```mermaid
+flowchart TD
+ A["Window-Handle und Besitzer"] --> B["Objekttabelle: Typ und Revision prüfen"]
+ B --> C["Titelbutton innerhalb der Geometrie?"]
+ C -->|"Schließen"| D["Schließanforderung an Besitzer"]
+ C -->|"Maximieren oder Wiederherstellen"| E["Geometrie und Revision aktualisieren"]
+ C -->|"Außerhalb oder deaktiviert"| F["Keine Aktion"]
+ E --> G["Native Titelbuttons zeichnen"]
+ G --> H["Bestätigte Bildumschaltung"]
+```
+
+![Native Fensterdarstellung im Browser-Prüfstand, nicht vom HTML als Fensterobjekt gezeichnet](figures/atlas-window-aes2a.png)
+
+Die sichtbaren Symbole werden nicht durch HTML-Widgets im Bildschirm
+erzeugt. Das native ROM verwendet den vorhandenen Rechtecktreiber und
+10 × 10 Pixel große Bitmasken. Die Bitmap eines einzelnen Symbols passt
+in zehn 16-Bit-Wörter; Bit 0 ist das linke Pixel einer Zeile. Beim
+Wiederherstellen zeigen zwei sich überlagernde Quadrate den anderen
+Fensterzustand an. Im isolierten Browser-Prüfstand werden die fertigen
+RGB332-Pixel nach der nativen Bildumschaltung angezeigt. Die Anwendung
+selbst ist noch nicht integriert; die vorhandenen Editor-, Writer- und
+Calc-Frames nutzen absolute Vollbildkoordinaten, die erst kontrolliert
+in einen Fensterbereich übertragen und beschnitten werden müssen.
+
+Der optimierte Tabellenkern benötigt 1.007 statt ursprünglich 1.181
+ROM-Wörter. Auf 1.122 identischen Testaufrufen fällt die Anzahl der
+Gastinstruktionen von 401.773 auf 351.137. Die synchronen CPU-Tests
+prüften 647.441 Aussagen. Die neue Fenstergeometrie und Symbole wurden
+zusätzlich pixelgenau geprüft; zehn Aktionen im echten Offline-Browser
+bestätigen Maximieren, Wiederherstellen, deaktivierte Eigenschaften,
+Schließen und einen neuen Handle. Das ist noch keine Freigabe der
+physischen Hardware oder des allgemeinen AtlasAES-ABI.
+
+## Folgender Entwurf: MenuBar und kontrolliertes Herunterfahren
+
+Ein Menü wird ebenfalls ein typisiertes Objekt. Ein Menübalken besitzt
+Menügruppen, auswählbare Einträge, zulässige Objektverweise und
+nicht auswählbare Trennlinien. Gerade ein Trenner darf kein versteckter
+Befehl sein. Das Systemmenü benötigt außerdem einen eigenen
+Herunterfahren-Eintrag, unabhängig von der Umschaltung in den Textmodus.
+Bei diesem Vorgang darf der Rechner nicht nur das Bild abschalten:
+Anwendungen und noch ungespeicherte Dokumente müssen behandelt, laufende
+Schreibvorgänge abgeschlossen und der HPS kontrolliert beendet werden.
+Diese Funktion bleibt bis zum geprüften Schreib- und Shutdown-Protokoll
+eine geplante, nicht freigegebene Systemaktion.
+
+**Übung:** Wie viele Bits sind für Closable und Maximizable notwendig?
+Warum soll der Schließbutton nicht sofort den gesamten Window-Datensatz
+löschen? Was muss der Kern prüfen, bevor ein Menüeintrag eine
+Systemaktion auslöst?
+
+[Native Window-Spezifikation und Prüfnachweis](../Spec/atlas_aes_window_core_v1.md).
+[MenuBar-Entwurf](../Spec/atlas_aes_menubar_design_v1.md).

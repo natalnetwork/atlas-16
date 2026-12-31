@@ -1,0 +1,591 @@
+{
+  "profile": "AES2a isolated PC/native fixture",
+  "physical_qualification": false,
+  "integrated_app_support": false,
+  "sources": {
+    "Software/os/atlas_aes_window_candidate.asm": "98668a7fac765cb8666f73c650f3ae1abf439df44b0b152d6c9234fd18f47b27",
+    "Software/os/atlas_aes_window_chrome_candidate.asm": "1459300cc1158359a2d25fab0ec33d371fbf36bc6c237e96f3d86dd22b9976b0",
+    "Hardware/tb_atlas_aes_window.sv": "4718091f6314d6e8746646cb7b8506bdbcf27e29605dbd96f37e6400db9fef59",
+    "Tools/test_atlas_aes_window.py": "948ad9c5679c0a08ff9e63489666bb33a5048e1d5312c921708b1ddfbbe9bcf0",
+    "Tools/test_atlas_aes_window_rtl.py": "781d576a88c599a8e53480ebd223826d58bd26492c2ada7e26c8086e2bb575f3",
+    "Tools/test_atlas_aes_window_mutations.py": "64730fb052fd753387eec53f64d06f7f8b4f585d13f47e676dc08afd31868170",
+    "Tools/test_atlas_aes_window_chrome.py": "e6d038c326e409aea916d7d98b3215798f7cbae21b2141078f981be8888767a8",
+    "Tools/test_atlas_aes_window_chrome_mutations.py": "bf8adcfc51718bb2f24988df75ecea55daac6d06a30b1aeed44171bd43150888",
+    "Tools/package_atlas_aes_window_preview.py": "1f85870c2a7c15c5e2e90616574467c572e98541210178510d354e95c489a343",
+    "Software/simulator/atlas_aes_window_preview.js": "4c14289be4107b251f436128800b365ebf077d5bacfa82278615f234a1ddefeb",
+    "Software/simulator/test_atlas_aes_window_browser.py": "de342af576e2c52a629b36bc4899bf529d3f193d0f31c14c2ea4e324c06ca264"
+  },
+  "core_baseline_workarea_normalized": {
+    "calls": 1122,
+    "guest_retirements": 401773,
+    "rom_words": 1181,
+    "by_op": {
+      "1": {
+        "calls": 206,
+        "total": 136497,
+        "max": 855
+      },
+      "2": {
+        "calls": 128,
+        "total": 38755,
+        "max": 653
+      },
+      "5": {
+        "calls": 149,
+        "total": 41476,
+        "max": 775
+      },
+      "3": {
+        "calls": 132,
+        "total": 40589,
+        "max": 553
+      },
+      "4": {
+        "calls": 138,
+        "total": 41057,
+        "max": 641
+      },
+      "6": {
+        "calls": 123,
+        "total": 35315,
+        "max": 536
+      },
+      "7": {
+        "calls": 136,
+        "total": 46414,
+        "max": 835
+      },
+      "8": {
+        "calls": 110,
+        "total": 21670,
+        "max": 197
+      }
+    }
+  },
+  "core_optimized": {
+    "calls": 1122,
+    "guest_retirements": 351137,
+    "rom_words": 1007,
+    "by_op": {
+      "1": {
+        "calls": 206,
+        "total": 109619,
+        "max": 673
+      },
+      "2": {
+        "calls": 128,
+        "total": 34131,
+        "max": 478
+      },
+      "5": {
+        "calls": 149,
+        "total": 39513,
+        "max": 600
+      },
+      "3": {
+        "calls": 132,
+        "total": 33505,
+        "max": 378
+      },
+      "4": {
+        "calls": 138,
+        "total": 36091,
+        "max": 466
+      },
+      "6": {
+        "calls": 123,
+        "total": 35438,
+        "max": 537
+      },
+      "7": {
+        "calls": 136,
+        "total": 41060,
+        "max": 653
+      },
+      "8": {
+        "calls": 110,
+        "total": 21780,
+        "max": 198
+      }
+    }
+  },
+  "core_rtl": {
+    "calls": 1122,
+    "checks": 647441,
+    "retirements": 353381,
+    "logical_clocks": 706762,
+    "object_writes": 3501,
+    "max_logical_clocks": 1350
+  },
+  "chrome": {
+    "code_words": 922,
+    "cases": [
+      {
+        "name": "normal flags3 (31, 39, 471, 301)",
+        "status": 0,
+        "guest_retirements": 111854,
+        "blits": 94
+      },
+      {
+        "name": "maximized flags3",
+        "status": 0,
+        "guest_retirements": 119408,
+        "blits": 105
+      },
+      {
+        "name": "restored flags3",
+        "status": 0,
+        "guest_retirements": 111854,
+        "blits": 94
+      },
+      {
+        "name": "stale revision snapshot",
+        "status": 1,
+        "guest_retirements": 249,
+        "blits": 0
+      },
+      {
+        "name": "not active",
+        "status": 1,
+        "guest_retirements": 30,
+        "blits": 0
+      },
+      {
+        "name": "closed",
+        "status": 1,
+        "guest_retirements": 22,
+        "blits": 0
+      },
+      {
+        "name": "normal flags0 (0, 26, 72, 48)",
+        "status": 0,
+        "guest_retirements": 24018,
+        "blits": 24
+      },
+      {
+        "name": "stale revision snapshot",
+        "status": 1,
+        "guest_retirements": 249,
+        "blits": 0
+      },
+      {
+        "name": "not active",
+        "status": 1,
+        "guest_retirements": 30,
+        "blits": 0
+      },
+      {
+        "name": "closed",
+        "status": 1,
+        "guest_retirements": 22,
+        "blits": 0
+      },
+      {
+        "name": "normal flags1 (781, 406, 73, 48)",
+        "status": 0,
+        "guest_retirements": 41212,
+        "blits": 38
+      },
+      {
+        "name": "stale revision snapshot",
+        "status": 1,
+        "guest_retirements": 249,
+        "blits": 0
+      },
+      {
+        "name": "not active",
+        "status": 1,
+        "guest_retirements": 30,
+        "blits": 0
+      },
+      {
+        "name": "closed",
+        "status": 1,
+        "guest_retirements": 22,
+        "blits": 0
+      },
+      {
+        "name": "normal flags2 (20, 40, 400, 300)",
+        "status": 0,
+        "guest_retirements": 98510,
+        "blits": 87
+      },
+      {
+        "name": "maximized flags2",
+        "status": 0,
+        "guest_retirements": 103986,
+        "blits": 92
+      },
+      {
+        "name": "restored flags2",
+        "status": 0,
+        "guest_retirements": 98510,
+        "blits": 87
+      },
+      {
+        "name": "stale revision snapshot",
+        "status": 1,
+        "guest_retirements": 249,
+        "blits": 0
+      },
+      {
+        "name": "not active",
+        "status": 1,
+        "guest_retirements": 30,
+        "blits": 0
+      },
+      {
+        "name": "closed",
+        "status": 1,
+        "guest_retirements": 22,
+        "blits": 0
+      },
+      {
+        "name": "normal flags3 (0, 26, 72, 48)",
+        "status": 0,
+        "guest_retirements": 54478,
+        "blits": 50
+      },
+      {
+        "name": "maximized flags3",
+        "status": 0,
+        "guest_retirements": 119408,
+        "blits": 105
+      },
+      {
+        "name": "restored flags3",
+        "status": 0,
+        "guest_retirements": 54478,
+        "blits": 50
+      },
+      {
+        "name": "stale revision snapshot",
+        "status": 1,
+        "guest_retirements": 249,
+        "blits": 0
+      },
+      {
+        "name": "not active",
+        "status": 1,
+        "guest_retirements": 30,
+        "blits": 0
+      },
+      {
+        "name": "closed",
+        "status": 1,
+        "guest_retirements": 22,
+        "blits": 0
+      },
+      {
+        "name": "injected first fill failure",
+        "status": 2,
+        "guest_retirements": 911,
+        "blits": 1
+      },
+      {
+        "name": "injected later fill failure",
+        "status": 2,
+        "guest_retirements": 12350,
+        "blits": 2
+      }
+    ]
+  },
+  "browser": [
+    {
+      "name": "normal",
+      "state": {
+        "handle": 1,
+        "revision": 2,
+        "row": [
+          1,
+          1,
+          1,
+          3,
+          2,
+          2,
+          160,
+          90,
+          520,
+          340,
+          160,
+          90,
+          520,
+          340,
+          0,
+          0
+        ],
+        "cycles": 203855,
+        "graphics": true,
+        "unmodeledReads": 0,
+        "unmodeledWrites": 0
+      },
+      "pixel_sha256": "6422a8a6b472e446c6e26b0a4706de21bea71071b4f6375b51595460dbd3bd43"
+    },
+    {
+      "name": "maximized",
+      "state": {
+        "handle": 1,
+        "revision": 3,
+        "row": [
+          1,
+          1,
+          1,
+          3,
+          3,
+          3,
+          0,
+          26,
+          854,
+          428,
+          160,
+          90,
+          520,
+          340,
+          0,
+          0
+        ],
+        "cycles": 322118,
+        "graphics": true,
+        "unmodeledReads": 0,
+        "unmodeledWrites": 0
+      },
+      "pixel_sha256": "78a03cbc79b252c46c7801f909855c869a66a15cc23ec2f601339a8949f1b3c8"
+    },
+    {
+      "name": "restored",
+      "state": {
+        "handle": 1,
+        "revision": 4,
+        "row": [
+          1,
+          1,
+          1,
+          3,
+          2,
+          4,
+          160,
+          90,
+          520,
+          340,
+          160,
+          90,
+          520,
+          340,
+          0,
+          0
+        ],
+        "cycles": 438344,
+        "graphics": true,
+        "unmodeledReads": 0,
+        "unmodeledWrites": 0
+      },
+      "pixel_sha256": "6422a8a6b472e446c6e26b0a4706de21bea71071b4f6375b51595460dbd3bd43"
+    },
+    {
+      "name": "max disabled",
+      "state": {
+        "handle": 1,
+        "revision": 5,
+        "row": [
+          1,
+          1,
+          1,
+          1,
+          2,
+          5,
+          160,
+          90,
+          520,
+          340,
+          160,
+          90,
+          520,
+          340,
+          0,
+          0
+        ],
+        "cycles": 538699,
+        "graphics": true,
+        "unmodeledReads": 0,
+        "unmodeledWrites": 0
+      },
+      "pixel_sha256": "4b3065e5f3731a42002e04f1ea91d51278222eede1d890493b5f63e9d5f37f93"
+    },
+    {
+      "name": "disabled hit ignored",
+      "state": {
+        "handle": 1,
+        "revision": 5,
+        "row": [
+          1,
+          1,
+          1,
+          1,
+          2,
+          5,
+          160,
+          90,
+          520,
+          340,
+          160,
+          90,
+          520,
+          340,
+          0,
+          0
+        ],
+        "cycles": 539094,
+        "graphics": true,
+        "unmodeledReads": 0,
+        "unmodeledWrites": 0
+      },
+      "pixel_sha256": "4b3065e5f3731a42002e04f1ea91d51278222eede1d890493b5f63e9d5f37f93"
+    },
+    {
+      "name": "both disabled",
+      "state": {
+        "handle": 1,
+        "revision": 6,
+        "row": [
+          1,
+          1,
+          1,
+          0,
+          2,
+          6,
+          160,
+          90,
+          520,
+          340,
+          160,
+          90,
+          520,
+          340,
+          0,
+          0
+        ],
+        "cycles": 624203,
+        "graphics": true,
+        "unmodeledReads": 0,
+        "unmodeledWrites": 0
+      },
+      "pixel_sha256": "8a92692d4de04460fb261801ec7ac6b130e5abae876bf13caea561d52563ed33"
+    },
+    {
+      "name": "disabled close ignored",
+      "state": {
+        "handle": 1,
+        "revision": 6,
+        "row": [
+          1,
+          1,
+          1,
+          0,
+          2,
+          6,
+          160,
+          90,
+          520,
+          340,
+          160,
+          90,
+          520,
+          340,
+          0,
+          0
+        ],
+        "cycles": 624588,
+        "graphics": true,
+        "unmodeledReads": 0,
+        "unmodeledWrites": 0
+      },
+      "pixel_sha256": "8a92692d4de04460fb261801ec7ac6b130e5abae876bf13caea561d52563ed33"
+    },
+    {
+      "name": "close enabled",
+      "state": {
+        "handle": 1,
+        "revision": 7,
+        "row": [
+          1,
+          1,
+          1,
+          1,
+          2,
+          7,
+          160,
+          90,
+          520,
+          340,
+          160,
+          90,
+          520,
+          340,
+          0,
+          0
+        ],
+        "cycles": 725073,
+        "graphics": true,
+        "unmodeledReads": 0,
+        "unmodeledWrites": 0
+      },
+      "pixel_sha256": "4b3065e5f3731a42002e04f1ea91d51278222eede1d890493b5f63e9d5f37f93"
+    },
+    {
+      "name": "closed",
+      "state": {
+        "handle": 0,
+        "revision": 0,
+        "row": null,
+        "cycles": 727114,
+        "graphics": true,
+        "unmodeledReads": 0,
+        "unmodeledWrites": 0
+      },
+      "pixel_sha256": "6ae367bc052d5d983c7ab4b8f1bc504fdb885629231cc28ec7c4e338de870cdc"
+    },
+    {
+      "name": "new window",
+      "state": {
+        "handle": 2,
+        "revision": 2,
+        "row": [
+          1,
+          2,
+          1,
+          3,
+          2,
+          2,
+          160,
+          90,
+          520,
+          340,
+          160,
+          90,
+          520,
+          340,
+          0,
+          0
+        ],
+        "cycles": 843339,
+        "graphics": true,
+        "unmodeledReads": 0,
+        "unmodeledWrites": 0
+      },
+      "pixel_sha256": "6422a8a6b472e446c6e26b0a4706de21bea71071b4f6375b51595460dbd3bd43"
+    }
+  ],
+  "extracted_browser_matches": true,
+  "runnable_mutants_rejected": 7,
+  "preview": {
+    "bytes": 17645,
+    "sha256": "af2e51e481e592abb351a2be5f0c8cbf4ba9c4e8b01bcfb597ee4678c1bd3b08",
+    "html_sha256": "42c2dc66fa1f3c81a287f4904453e0f7e941671be7bc27212fc8808ab8b074b5",
+    "screenshot_sha256": "8bd1268c4398654ef336130c56f62e844d08bcf93fbca05cd84efa16dc626a37"
+  },
+  "book": {
+    "pages": 374,
+    "diagrams": 188,
+    "sha256": "ffb0447c25c4f27b80c6eb91c6ed4b01fb302d9b4dde4ea87812b54b32f64185"
+  }
+}

@@ -7164,3 +7164,15 @@ post-entry trap retains page. Four executable mutants rejected.
 pairs and actual offline Chromium six paths verified. New screenshot
 identical to prior desktop. Prior 369 PDF pages text, links and outline
 preserved, four raster samples identical, two new pages inspected.
+
+### AES2a — independent Window core and chrome
+1122 actual native calls: initial 401773 -> 351137 guest retires, 1181 ->
+1007 ROM words on identical normalized work area fixtures. Synchronous RTL
+647441 assertions, 353381 retires, 706762 modeled clocks, 3501 state writes,
+max1350 clocks. Five table + two chrome runnable mutations rejected.
+Native chrome 922 words, 11 exact 409920-pixel backframes, 15 snapshot
+denials with zero blits and two injected fill failures (early/partial).
+Actual native browser direct/extracted ZIP 10 actions, exact frame raster,
+native presentation; no JS errors/external web. Existing full OS image
+unchanged. System PDF 374 pages /188 diagrams; prior 371 pages text/links/
+outline exact, four raster samples identical, three new pages inspected.

@@ -138,3 +138,9 @@ Verbindlicher Ist-Pfad: BASIC-Quelltext -> APP-Crosscompiler -> ATX3 -> geprüft
 GFA Systemtechnik GmbH (Hrsg.), Manual-Autoren Gottfried P. Engels, Markus C. Görgens, Frank Ostrowski, *GFA-BASIC 3.0 Interpreter Handbuch*, 1. Aufl., Mai 1988; Nutzer-PDF, 580 PDF-Seiten. Relevant insbesondere Kapitel 9–12. Die wichtigsten Referenzseiten 1-3, 1-11, 11-4, 11-26, 11-63, 11-75 und 12-14 wurden auch visuell im Scan geprüft. Das historische Handbuch wird als Vorbild zitiert; keine langen Zitate, kopierten Programme, unveränderte Objektlayouts, Systemnummern oder Abbildungen werden in den Atlas-Entwurf übernommen.
 
 Aktuelle Atlas-Quellen: Doc/AtlasBASIC-Handbuch.md (Lektionen 11–15, Teile III/IV); Spec/atlas_basic_app_11_reference.md, Spec/atlas_atx3_native_isolated.md, Spec/atlas_os_api_v1.md, Spec/atlas_os_graphics_api_draft.md, Spec/atlasfs_v1.md, Software/sdk/atlas_basic_app.py, Tools/test_atlas_basic_book_examples.py. Alle vorgeschlagenen Namen und Verträge in §2 sind Entwurf, nicht Aussage zur derzeitigen Implementierung.
+
+AES2a checked isolated [Window object table and native chrome](atlas_aes_window_core_v1.md)
+and [MenuBar/Shutdown design](atlas_aes_menubar_design_v1.md). These are
+steps toward the shared library, not public SYS numbers or integrated app
+support. Only one active Window, no minimize or background scheduler;
+native close request is separate from application-approved deletion.

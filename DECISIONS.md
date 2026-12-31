@@ -1581,3 +1581,11 @@ integration, not physical release.
   typed object table with 16-bit handles backs common ROM services;
   language syntax is a binding decision, not a mandatory OO runtime.
   Minimize/background processing waits for actual multitasking.
+
+- AES2a isolated Window core: four 16-word records, one active, no
+  multitasking/minimize. Handle/owner/revision checked, close request vs
+  explicit deletion, max area excludes current 26px menu/status bars,
+  native mask icons and exact saved geometry.
+- MenuBar typed menu groups/items/object links/separators, separator never
+  selectable; system-only Shutdown requires safe document/file flush and
+  controlled HPS action. Until qualified, unavailable/disabled.

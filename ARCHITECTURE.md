@@ -1988,3 +1988,12 @@ notices; phase/idle owner checks, fixed return target, original selector
 readback, timer-only IRQ. No public ABI. Window properties planned in one
 compact typed object table shared by language bindings, not a mandatory
 object runtime in each language.
+
+### AES2a Window object fixture
+Four typed 16-word records; monotone handle, authenticated owner, flags,
+revision, actual/saved geometry, one active; no background tasks. Native
+chrome compares exact active snapshot, uses existing fill and mask glyphs
+with close/max/restore, and trusted inactive-surface presentation. Actual
+current app frames still absolute full-screen, linked allocation and
+content clipping/translation pending. MenuBar typed tree follows, shutdown
+is a system-owned safe lifecycle, not a generic app action.

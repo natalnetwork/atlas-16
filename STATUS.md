@@ -3733,3 +3733,14 @@ executable mutants rejected; actual Chromium, desktop/modal/owner/file
 regression passed. Systembook 371 pages/187 diagrams. Next Window object
 table with typed handles, Closable/Maximizable flags and exact restore
 geometry; no minimize before multitasking. See Spec/atlas_native_boot_banked_design_v1.md.
+
+AES2a isolated native Window table and chrome proof: four 16-word records,
+one active window, handles, owner/revision, Closable/Maximizable, precise
+normal/max/restore geometry and graphical close request. Native titlebar
+mask icons, 1122 actual core cases /647441 RTL assertions, 11 exact
+backframes, 15 denied snapshots and two fill failures, 7 mutants rejected,
+10 actual offline browser actions direct/extracted. Core 1007 words and
+isolated chrome 922 words; not yet linked to the 1206-word common headroom.
+Window test browser ZIP, not existing AtlasEdit/Writer/Calc or hardware.
+Systembook 374 pages/188 diagrams. MenuBar and graceful shutdown design
+next after native integration; no real media or shutdown actions.

@@ -1978,3 +1978,10 @@ ROMBANK9k restores 360 words of common ROM headroom in verified PC candidate.
 Next priority: shared AtlasAES Window object table, close and maximize/restore
 native controls, exact original geometry, no minimize until multitasking.
 Then native Files, DOS persistence and shared widget bindings.
+
+AES2a verified isolated native Window object/table and chrome; next allocate
+protected linked RAM/ROM (cold bank functions, hot event paths), integrate
+native app titlebar and clipping/translation with existing dual frontends,
+actual menu tree, native file manager. MenuBar typed groups, entries,
+object references, separators, system shutdown with confirmed safe
+persistence and HPS termination; disabled until qualified.

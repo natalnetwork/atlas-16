@@ -1513,3 +1513,9 @@ words free, relocate cold boot routines before adding substantial services.
 ROMBANK9k frees 360 common ROM words (1206 available). Shared native Window
 property model and visible controls not yet implemented; no physical FPGA
 or SD-write qualification. Keep physical and public GUI ABI gates open.
+
+AES2a isolated Window table and native chrome verified. Combined allocation,
+real app content translation/clipping, dirty-state close and visibility/
+pointer receipt binding pending. 1007+922 candidate ROM words require
+banked/link design rather than assuming common ROM space. Safe menu
+shutdown awaits persistent DOS/HPS protocol. No real HPS action.

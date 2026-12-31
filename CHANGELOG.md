@@ -1614,3 +1614,8 @@ regressions and machine-readable deterministic clock budget.
 - ROMBANK9k: cold native boot setup/parser/notice moved to page6; 360 common
   words reclaimed, equivalent 22 boots, 105 synchronous RTL rows, actual
   offline Chromium and four mutations rejected; 371-page Systembuch.
+
+- AES2a: native Window table, close/max/restore properties and titlebar
+  icons in an isolated real native browser test. 1122 calls, 7 mutants,
+  direct/extracted browser pixel checks, standalone preview. MenuBar
+  and controlled shutdown design, 374-page Systembuch.

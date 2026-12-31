@@ -1245,3 +1245,8 @@ ROMBANK9k reuses gate scratch RAM3523..3526, BUSY=5 and EVENT=1/2/3 for
 cold setup/parser/notice only. No additional RAM or MMIO. Original selector
 restored and checked before common continuation. A denied pre-entry
 request may retain EVENT but never acquire BUSY or access the file.
+
+AES2a isolated-only fixture RAM32..40 request,41..59 output,60 last handle,
+61 active handle,80..99 scratch,100 chrome status,101..109 chrome scratch,
+512..575 four 16-word Window descriptors. These are NOT allocated combined
+ROM RAM; private ownership and banked integration are required. No new MMIO.
