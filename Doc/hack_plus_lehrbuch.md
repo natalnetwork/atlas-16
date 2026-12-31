@@ -20070,3 +20070,24 @@ Bei einem abgebrochenen oder ungewissen Zugriff beendet der Client seine weitere
 **Nachweis.** Der C-Client wurde für den Cortex-A9 (ARMv7) übersetzt. In der verbundenen logischen Simulation wurden 262 tatsächliche Besitzerprüfungen am AFSM und 1.029.719 native RTL-Prüfungen vorgenommen. Die 515 Bytes wurden in fünf vollständigen Anfrage-/Antwortpaaren gespeichert. Der Gast benötigte 1.013.783 Instruktionen, genau wie zuvor. Der Dateidienst und AFSM liefen in zwei verbundenen Simulationen; die echte HPS-Treiberanbindung, USB und FPGA-Abnahme stehen noch aus.
 
 **Übung.** Worin liegt der Unterschied zwischen einer verlorenen Antwort und einem nicht ausgeführten Befehl? Warum schützt eine Befehlsnummer zwar vor ungewollter Wiederholung, ersetzt aber nicht die Auswertung des dauerhaften Dateijournals?
+
+# Entwicklungsnachtrag: Prüfung einer erzeugten Taktdomänenbrücke (DOS2at)
+
+Eine FPGA-Entwurfsdatei beschreibt zunächst die beabsichtigte Hardware. Der Platform Designer von Quartus erzeugt daraus die konkreten HDL-Module, Adressdekoder und weitere Verbindungen. Deshalb müssen wir nach der Erzeugung kontrollieren, ob Treiber, Register und Leitungen wirklich den beschriebenen Funktionen entsprechen.
+
+```mermaid
+flowchart LR
+   H["HPS-Taktdomäne"] --> M["CDC: Anfrage / Antwort"]
+   M --> S["FPGA-Systemtakt"]
+   S --> R["ROM-Lader"]
+   R --> P["Unabhängige ROM-Prüfung"]
+   P --> S
+```
+
+Der HPS und unser FPGA können unterschiedliche Takte besitzen. Die Taktdomänenbrücke (Clock Domain Crossing, CDC) übernimmt ein vollständiges Datenwort mit einem eindeutigen Übergabeprotokoll. Die Empfangsseite verarbeitet jeden Auftrag einmal und meldet das Ergebnis zurück. Ein direktes Abtasten eines mehrbitigen Worts in einer fremden Taktdomäne wäre hingegen nicht zuverlässig.
+
+**Nachweis.** Der komplette Atlas16-Systementwurf wurde mit zwei unterschiedlichen simulierten Takten geprüft. Der ROM-Lader schrieb alle 90.112 Wörter und las sie anschließend vollständig zurück. Die 180.228 typisierten Kommandos durchliefen tatsächlich die CDC-Logik; 4.522.778 Prüfungen bestanden. Erst nach der unabhängigen Prüfung und dem RUN-Befehl durfte die native CPU Befehle ausführen. In einem weiteren Test wurden korrekte und falsche ROM-Abbilder am geräteseitigen Port überprüft.
+
+Der nächste reale Schritt erzeugt ausschließlich die HPS-Subsystemdateien mit Quartus. Die Prüfung umfasst die Anschlussrichtungen, Adressbereiche, den Reset und die Herkunft der Taktsignale. Die 14 absichtlich veränderten synthetischen Netzlistenbeispiele wurden abgewiesen. Das ist noch keine Prüfung der Signallaufzeiten und keine Freigabe zur Programmierung des physischen FPGA.
+
+**Übung.** Warum genügt es nicht, nur eine einzige Datenleitung durch zwei Flipflops zu synchronisieren, wenn anschließend ein vollständiges 32-Bit-Datenwort ausgewertet werden soll? Zeichnen Sie ein mögliches Anfrage-/Bestätigungssignal für die Übertragung eines stabil gehaltenen Datenworts.

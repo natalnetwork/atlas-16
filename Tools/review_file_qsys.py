@@ -62,14 +62,16 @@ def metadata(root):
         c=one([c for c in attached if c.get("end")==INSTANCE+"."+bus],bus)
         require(int(c.findtext('parameter[@name="baseAddress"]/value'),0)==offset,"wrong direct file connection offset")
     return axi
-def hdl(text,axi):
+def hdl(text,axi,module_name=MODULE,extra_exports=None):
     source=re.sub(r"/\*.*?\*/|//[^\n]*","",text,flags=re.S)
-    h=re.search(r"\bmodule\s+"+re.escape(MODULE)+r"\s*\(",source);require(h is not None,"missing generated top")
+    h=re.search(r"\bmodule\s+"+re.escape(module_name)+r"\s*\(",source);require(h is not None,"missing generated top")
     header,end=balanced(source,h.end()-1);body=source[end:source.index("endmodule",end)]
     ps={}
     for d,hi,lo,n in re.findall(r"\b(input|output|inout)\s+(?:(?:wire|logic|reg)\s+)?(?:\[\s*(\d+)\s*:\s*(\d+)\s*\])?\s*("+IDENT+r")",header):
         require(n not in ps,"duplicate generated port");ps[n]=(d.capitalize(),abs(int(hi)-int(lo))+1 if hi else 1)
     expected={f"file_{bus}_{role}":dw for bus,(width,_,_) in WINDOWS.items() for role,dw in invert(roles(width)).items()}
+    if extra_exports:
+        require(not set(expected)&set(extra_exports),"duplicate file export contract");expected.update(extra_exports)
     require({n:dw for n,dw in ps.items() if n.startswith("file_")}==expected,"wrong exported file ports")
     windows=one(instances(body,COMPONENT),"file component HDL");require(windows[0]==INSTANCE and not windows[1],"wrong file instance")
     p=windows[2];ports={"h_clk","reset"}|{f"{side}_{bus}_{role}" for bus,(width,_,_) in WINDOWS.items() for role in roles(width) for side in ("h","d")}
@@ -86,11 +88,11 @@ def hdl(text,axi):
             m=re.fullmatch(r"(mm_interconnect_\d+)_"+INSTANCE+"_"+bus+"_"+role,net)
             require(m is not None,"wrong file-window internal route");icnames.add(m[1]);nets[f"{INSTANCE}_{bus}_{role}"]=net
     require(len(icnames)==1 and len(nets)==len(set(nets.values())),"file windows routing alias")
-    icname=next(iter(icnames));ic=one(instances(body,MODULE+"_"+icname),"file LW fabric")
+    icname=next(iter(icnames));ic=one(instances(body,module_name+"_"+icname),"file LW fabric")
     require(ic[0]==icname,"wrong file interconnect instance");ip=ic[2]
     for k,v in nets.items():require(ip.get(k)==v,"wrong interconnect file link "+k)
     require(ip.get("clk_0_clk_clk")=="clk_clk" and ip.get(INSTANCE+"_reset_sink_reset_bridge_in_reset_reset")==reset,"file fabric clock/reset mismatch")
-    hps_reset,_=hps_binding(body,ps,wires,ip,axi,MODULE)
+    hps_reset,_=hps_binding(body,ps,wires,ip,axi,module_name)
     reset_binding(body,reset,{"~reset_reset_n","~"+hps_reset})
     return icname
 def review(meta:Path,verilog:Path):

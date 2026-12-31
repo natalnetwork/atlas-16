@@ -71,25 +71,30 @@ def declarations(path):
     clean=re.sub(r"/\*.*?\*/|//[^\n]*","",path.read_text(),flags=re.S)
     return re.findall(r"\bmodule\s+([A-Za-z_]\w*)\b",clean)
 
-def review(root:Path):
+def review(root:Path,admin=False):
+    if admin:
+        from prepare_file_admin_profile import derive as profile, MODULE as module_name
+        from review_admin_file_qsys import review as windows_review
+    else:
+        profile,module_name,windows_review=derive,MODULE,file_review
     require(not root.is_symlink(),"symlink profile root rejected")
     root=root.resolve(strict=True);require(root.is_dir(),"profile root must be a directory")
     items=list(root.rglob("*"));require(len(items)<=25_000 and not any(p.is_symlink() for p in items),"unsafe/oversized profile tree")
     with tempfile.TemporaryDirectory(prefix="atlas-file-full-review-") as tmp:
         expected=Path(tmp)/"source"
-        with contextlib.redirect_stdout(io.StringIO()):derive(expected)
+        with contextlib.redirect_stdout(io.StringIO()):profile(expected)
         paths=[x.relative_to(expected) for x in expected.rglob("*") if x.is_file()]
         for rel in paths:
             p=root/rel;e=expected/rel;require(p.is_file() and p.stat().st_size==e.stat().st_size and p.read_bytes()==e.read_bytes(),"changed/missing canonical source "+str(rel))
         require({p.relative_to(root) for p in (root/"ip").rglob("*") if p.is_file()}==
                 {p for p in paths if p.parts[0]=="ip"},"extra/missing IP source")
-    gen=root/MODULE/"synthesis";metadata=root/(MODULE+".sopcinfo");top=gen/(MODULE+".v");qip=gen/(MODULE+".qip")
+    gen=root/module_name/"synthesis";metadata=root/(module_name+".sopcinfo");top=gen/(module_name+".v");qip=gen/(module_name+".qip")
     require(metadata.is_file() and metadata.stat().st_size<20_000_000,"missing/oversized generated metadata")
     raw=metadata.read_bytes();require(b"<!DOCTYPE" not in raw.upper(),"unsafe generated metadata")
-    file=file_review(metadata,top)
-    ddr=ddr_review(metadata,top,native_pointer=True,module_name=MODULE)
+    file=windows_review(metadata,top)
+    ddr=ddr_review(metadata,top,native_pointer=True,module_name=module_name)
     axi=metadata_review(ET.fromstring(raw))
-    overlay=hdl_review(top,axi,module_name=MODULE)
+    overlay=hdl_review(top,axi,module_name=module_name)
     require(file["fabric"]==overlay["fabric_instance"],"file/ATB1 fabric mismatch")
     refs=qip_inventory(root,gen,qip)
     def unique_role(path,role):
@@ -97,9 +102,9 @@ def review(root:Path):
         require(rel in refs and refs[rel]["roles"]==[role],"missing/wrong QIP role "+rel)
     unique_role(top,"VERILOG_FILE")
     unique_role(metadata,"SOPCINFO_FILE")
-    unique_role(root/(MODULE+".qsys"),"MISC_FILE")
+    unique_role(root/(module_name+".qsys"),"MISC_FILE")
     canonical={}
-    declared={MODULE:top}
+    declared={module_name:top}
     for path in sorted((root/"ip").rglob("*.sv")):
         actual=gen/"submodules"/path.name
         require(actual.is_file() and actual.stat().st_size==path.stat().st_size and actual.read_bytes()==path.read_bytes(),"missing/stale generated custom RTL "+path.name)
@@ -109,7 +114,7 @@ def review(root:Path):
         names=declarations(path);require(names,"custom RTL lacks module declaration")
         for n in names:
             require(n not in declared,"duplicate trusted module "+n);declared[n]=actual
-    require(len(canonical)==7,"incomplete custom source inventory")
+    require(len(canonical)==(8 if admin else 7),"incomplete custom source inventory")
     # Reject a second declaration of a protected module anywhere in a
     # referenced HDL file. This is not a vendor fabric semantic audit.
     found={k:[] for k in declared}
@@ -122,7 +127,7 @@ def review(root:Path):
             for n in re.findall(r"\bentity\s+([A-Za-z_]\w*)\s+is\b",p.read_text(),flags=re.I):
                 require(n.lower() not in {x.lower() for x in declared},"VHDL shadows protected module "+n)
     for name,p in declared.items():require(found[name]==[p],"missing/shadowed protected module "+name)
-    return {"status":"full_file_generated_inventory_review_only","relative_windows":file["relative_windows"],
+    return {"status":"full_afsm_generated_inventory_review_only" if admin else "full_file_generated_inventory_review_only","relative_windows":file["relative_windows"],
             "fabric":file["fabric"],"existing_mailbox_abi":ddr["mailbox_abi"],"native_ddr_data_width":ddr["native_data_width"],
             "custom_source_sha256":canonical,"reviewed_qip_sha256":sha(qip),
             "referenced_file_sha256":{rel:sha(row["path"]) for rel,row in sorted(refs.items())},
@@ -130,6 +135,6 @@ def review(root:Path):
             "generated_constraints_review_required":True,"generated_axi_completion_proven":False,
             "upstream_drained_proven":False,"authority_proven":False,"physical_access_allowed":False}
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("qsys_root",type=Path);a=p.parse_args()
-    try:print(json.dumps(review(a.qsys_root),indent=2,sort_keys=True))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("qsys_root",type=Path);p.add_argument("--admin",action="store_true");a=p.parse_args()
+    try:print(json.dumps(review(a.qsys_root,admin=a.admin),indent=2,sort_keys=True))
     except (ValueError,OSError,TypeError,ET.ParseError) as e:sys.exit("FAIL: "+str(e))

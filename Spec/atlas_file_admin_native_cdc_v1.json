@@ -1,0 +1,17 @@
+{
+  "cases": {
+    "pinned": {
+      "rom_sha256": "9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b",
+      "typed_transactions": 180228,
+      "checks": 4522778,
+      "retired_instructions": 128
+    }
+  },
+  "actual_top": true,
+  "host_bus_fixture": true,
+  "actual_afsm": true,
+  "actual_atb_cdc_lease": true,
+  "atb_payload_through_cdc": true,
+  "physical_board": false,
+  "actual_qsys_generated": false
+}
