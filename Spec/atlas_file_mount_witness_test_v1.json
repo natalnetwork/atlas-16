@@ -1,0 +1,32 @@
+{
+  "scope": "x86/Linux disposable regular images, no ARM/physical storage measurement",
+  "per_sector_sample": {
+    "scope": "single paired x86/Linux host sample only, not HPS benchmark",
+    "baseline": {
+      "commit_seconds": 0.0341,
+      "bytes": 4194304
+    },
+    "guarded": {
+      "commit_seconds": 1.0283,
+      "bytes": 4194304
+    }
+  },
+  "batched_sample": {
+    "scope": "single paired x86/Linux host sample only, not HPS benchmark",
+    "baseline": {
+      "commit_seconds": 0.0584,
+      "bytes": 4194304
+    },
+    "guarded": {
+      "commit_seconds": 0.0871,
+      "bytes": 4194304
+    }
+  },
+  "batch_successful_transfers": 32,
+  "witness_test_groups": 8,
+  "guarded_store_cases": 6,
+  "rejected_mount_mutations": 5,
+  "store_regression": 12,
+  "durable_regression": 14,
+  "prior_store_mutations": 29
+}

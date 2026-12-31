@@ -19697,3 +19697,29 @@ Der Test verwendet ein eigens konstruiertes ROM, dessen Prüf-Qualifikation nur 
 **Übung.** Warum genügt eine gültige AFSB-ARM-Antwort noch nicht zur Dateifreigabe? Prüfen Sie die unabhängigen Bedingungen für AFGE und verfolgen Sie den Lesemultiplexer. Erklären Sie außerdem, weshalb eine Simulation mit einem künstlichen ROM-Testsignal keine Echtheitsprüfung des Betriebssystem-ROMs ersetzt.
 
 Die Matrix enthält elf Fälle mit 2.713.161 Prüfungen, darunter das vollständige ROM-Laden, drei Taktverhältnisse und negative Freigabefälle. Sechs absichtlich veränderte, kompilierbare Schaltungen werden durch die Tests abgelehnt. Der Nachweis umfasst die echte RTL-Verdrahtung und getrennte CPU-/HPS-Takte. Er ersetzt keine physische ARM-/FPGA-, SD- oder USB-Abnahme und noch keinen Linux-Mount-Identitätsnachweis. Das bislang separat verifizierte taktsparende Warten wird erst mit einem nachgewiesenen Timer-/IRQ-Zustand zugeschaltet.
+
+# Entwicklungsnachtrag: Mount-Identität und Dateisicherheit (DOS2ag)
+
+Wer einen USB-Stick abzieht und einen anderen einsteckt, kann unter Linux denselben Verzeichnispfad wiedersehen. Für eine laufende Dateitransaktion wäre es fatal, diesen neuen Datenträger automatisch mit dem alten gleichzusetzen. Eine Pfadangabe ist kein Identitätsnachweis.
+
+```mermaid
+flowchart LR
+   P["Administrativer Pfad"] --> F["Geöffneter Verzeichnis-FD"]
+   F --> I["Gerät / Inode / Mount-ID"]
+   I --> V["Erneute Prüfung"]
+   V --> G["Schreibdienst"]
+   V --> S["Abweichung: Sperre"]
+```
+
+Der HPS-Linux-Versuchsdienst hält einen Verzeichnis-Dateideskriptor offen. Er vergleicht dessen Geräte- und Inode-Nummer, Linux-Mount-ID und Mount-Namespace mit dem erneut ohne symbolische Links geöffneten ursprünglichen Pfad. Ein Ersatzverzeichnis auf demselben Gerät genügt nicht. Bei einer Abweichung bleibt die Freigabe widerrufen, auch wenn der alte Pfad später wieder erscheint.
+
+Der Dateidienst verwendet ein Duplikat genau dieses Deskriptors. Ein Austausch des Pfads kann deshalb keinen Schreibzugriff auf das Ersatzverzeichnis umleiten. Vor dem sichtbaren Commit und nach dem Commit sowie an wichtigen Phasengrenzen wird die Identität erneut überprüft. Kann das ursprüngliche Image nicht mehr unabhängig rückgelesen werden, lautet der Rückgabestatus **ACCESS / UNKNOWN**. Das Journal bleibt offen: Ein automatischer Wiederholungsversuch wäre falsch.
+
+| 4 MiB, gleiche Daten, Linux-Testsystem | Ohne Mount-Prüfung | Mit Mount-Prüfung |
+|---|---:|---:|
+| Prüfung nach jedem Sektor | 0,034 s | 1,028 s |
+| Prüfung alle 32 Transfers + Phasengrenzen | 0,058 s | 0,087 s |
+
+Die beiden Paare sind einzelne gemessene Host-Laufzeiten, keine garantierten Zeiten des Cortex-A9 oder der SD-Karte. Wir prüfen die aufwendige Identität nun spätestens alle 32 erfolgreichen Transfers (maximal 16 KiB) sowie an jeder kritischen Übergangsgrenze. Der Deskriptor bleibt dabei auf das ursprüngliche Verzeichnis fixiert. Das ist eine bewusste Abwägung von Sicherheit und Laufzeit; ein Linux-I/O-Aufruf kann trotzdem blockieren.
+
+**Übung.** Erklären Sie, weshalb nach dem Verlust des Mediums vor und nach dem Commit dieselbe Antwort UNKNOWN sinnvoll sein kann. Vergleichen Sie die tatsächlichen Original- und Ersatzdateien in den Tests `Tools/test_atlas_file_mount_store.py`. Unterscheiden Sie den Nachweis auf regulären Testimages vom späteren Test auf echter SD-Karte oder USB-Stick.

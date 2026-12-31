@@ -82,7 +82,16 @@ static int save(void *ctx,const atlas_fwr_receipt *prior,const char *name,int re
      * see a success/unchanged result. The core will also inspect success.
      * If persistence of the resolution fails, never report success. */
     atlas_fwr_receipt actual;uint8_t classification=0;
-    if(observe(s,&actual)!=AJ_OK||!same(&expected,&actual)||
+    if(observe(s,&actual)!=AJ_OK){
+        // A vanished or read-only mount prevents independent verification.
+        // Keep the useful original access diagnosis, but NEVER report
+        // UNCHANGED or release the durable pending journal in this case.
+        if(r.outcome==FWR_UNCHANGED&&(r.code==FWR_ACCESS||r.code==FWR_WRITE_PROTECTED)){
+            r.outcome=FWR_UNKNOWN;memset(&r.receipt,0,sizeof r.receipt);*out=r;return 0;
+        }
+        return -1;
+    }
+    if(!same(&expected,&actual)||
        atlas_journal_reconcile(s->journal,serial,&actual,&classification)!=AJ_OK)return -1;
     *out=r;return 0;
 }

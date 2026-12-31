@@ -4131,3 +4131,16 @@ pinned native/C-peer verification separate. No real digest admission,
 physical Qsys/board/ARM/SD/USB/FAT32 proof. Native polling retained;
 actual timer/IRQ qualified wait, trusted HPS service and mount
 identity next. System book 433 pages.
+
+### DOS2ag: pinned Linux mount identity and guarded regular-image store
+Private root FD, exact dev/inode/mount ID/namespace, no symlink path
+components, sticky revoke and exact FD guard. Actual C durable store
+with ACCESS/UNKNOWN on mount loss (no unverified UNCHANGED, persistent
+pending journal), original/replacement images checked; eight witness
+groups, six guarded cases, five rejected compiling mutations, 12 store
+and 14 durable regression tests; previous 29 store mutants. Bounded
+32-transfer proof + phase/flush/commit checks, 4 MiB host byte oracle;
+paired host guarded timing 1.0283 s per-sector versus 0.0871 s batched
+(different samples, not HPS cycles). Private regular images only, no
+physical media mount/USB/FAT32 or ARM hardware proof. Next: trusted HPS
+supervisor/boot/lease/live witness and safe drain/eject.

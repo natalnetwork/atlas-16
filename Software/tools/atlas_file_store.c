@@ -22,12 +22,13 @@ enum { SECTOR=512, MAX_SECTORS=32767, MAX_BYTES=MAX_SECTORS*SECTOR, MAX_MARKER=5
 #define CURRENT "CURRENT"
 struct atlas_store {
     int dir;unsigned retries;atlas_store_hook hook;void *hook_context;
+    atlas_store_guard guard;void *guard_context;
     uint8_t blocked_read[MAX_SECTORS],blocked_write[MAX_SECTORS];
 };
 typedef struct { char name[17];uint16_t base,sectors;uint32_t len;const uint8_t *data; } entry;
 typedef struct { uint16_t count,total;entry item[MAX_FILES]; } volume;
 typedef struct { atlas_fwr_receipt r;uint8_t *bytes;volume v;struct stat info; } snapshot;
-typedef struct { atlas_store *s;atlas_fwr_result *r;unsigned phase;bool attempted;const volume *layout; } txn;
+typedef struct { atlas_store *s;atlas_fwr_result *r;unsigned phase,guard_sectors;bool attempted;const volume *layout; } txn;
 
 static uint16_t rd16(const uint8_t *p){return (uint16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));}
 static void wr16(uint8_t *p,uint16_t v){p[0]=(uint8_t)v;p[1]=(uint8_t)(v>>8);}
@@ -105,17 +106,36 @@ static uint16_t fail(txn *t,uint16_t code,int err,uint32_t lba,unsigned attempt)
     }
     return code;
 }
+/* Original named mount must remain independently qualified. The pinned
+ * directory FD avoids switching to any replacement path; if a race
+ * occurs around CURRENT replacement, the old uncertainty rules apply. */
+static bool guard_ok(txn *t){
+    int e=t->s->guard?t->s->guard(t->s->guard_context,t->s->dir):0;
+    if(!e)return true;
+    fail(t,e==EROFS?FWR_WRITE_PROTECTED:FWR_ACCESS,e,UINT32_MAX,0);return false;
+}
+// Pinned FD prevents redirection to a replacement path. Check the
+// expensive path/mount proof at each phase, flush and publication, and
+// every 32 successful transfers (at most 16 KiB between checks). Hooks
+// can change the test fixture at any transfer: always check after them.
+// This is a count bound, not a Linux I/O latency guarantee.
+static bool transfer_guard(txn *t,bool completed){
+    if(!t->s->guard)return true;
+    if(completed)t->guard_sectors++;
+    return (!t->s->hook&&(t->guard_sectors%32)!=0)||guard_ok(t);
+}
 static bool event(txn *t,unsigned phase){
     t->phase=phase;int e=t->s->hook?t->s->hook(t->s->hook_context,AS_CHECKPOINT,phase,UINT32_MAX,0):0;
-    if(e){fail(t,FWR_IO,e,UINT32_MAX,0);return false;}return true;
+    if(e){fail(t,FWR_IO,e,UINT32_MAX,0);return false;}return guard_ok(t);
 }
 static bool transient(int e){return e==EINTR||e==EAGAIN||e==EIO||e==ETIMEDOUT;}
 static bool transfer(txn *t,int fd,uint8_t *buf,size_t n,off_t off,uint32_t lba,bool write_){
     for(unsigned attempt=1;attempt<=t->s->retries;attempt++){
         int e=t->s->hook?t->s->hook(t->s->hook_context,write_?AS_WRITE:AS_READ,t->phase,lba,attempt):0;
         if(!e){
+            if(!transfer_guard(t,false))return false;
             ssize_t k=write_?pwrite(fd,buf,n,off):pread(fd,buf,n,off);
-            if(k==(ssize_t)n)return true;
+            if(k==(ssize_t)n)return transfer_guard(t,true);
             e=k<0?errno:EIO;
         }
         if(transient(e)&&attempt<t->s->retries)continue;
@@ -127,14 +147,16 @@ static bool transfer(txn *t,int fd,uint8_t *buf,size_t n,off_t off,uint32_t lba,
     }return false;
 }
 static bool synced(txn *t,int fd){
-    if(!fsync(fd))return true;
+    if(!guard_ok(t))return false;
+    if(!fsync(fd))return guard_ok(t);
     int e=errno;fail(t,e==ENOSPC?FWR_NO_SPACE:e==EROFS?FWR_WRITE_PROTECTED:FWR_IO,e,UINT32_MAX,0);return false;
 }
 static int lock_store(txn *t,bool exclusive){
+    if(!guard_ok(t))return -1;
     int fd=pin(t->s->dir,LOCK,O_RDWR,NULL);if(fd<0){fail(t,FWR_ACCESS,errno,UINT32_MAX,0);return -1;}
     if(flock(fd,(exclusive?LOCK_EX:LOCK_SH)|LOCK_NB)){
         int e=errno;close(fd);fail(t,e==EWOULDBLOCK||e==EAGAIN?FWR_BUSY:FWR_ACCESS,e,UINT32_MAX,0);return -1;
-    }return fd;
+    }if(!guard_ok(t)){close(fd);return -1;}return fd;
 }
 static const char hex[]="0123456789abcdef";
 static void hexify(const uint8_t *p,size_t n,char *out){for(size_t i=0;i<n;i++){out[2*i]=hex[p[i]>>4];out[2*i+1]=hex[p[i]&15];}out[2*n]=0;}
@@ -232,6 +254,7 @@ static bool random_hex(char out[33]){
     hexify(b,sizeof b,out);return true;
 }
 static int stage(txn *t,const char *prefix,char name[64]){
+    if(!guard_ok(t))return -1;
     char id[33];if(!random_hex(id)){fail(t,FWR_IO,errno,UINT32_MAX,0);return -1;}
     int n=snprintf(name,64,"%s%s",prefix,id);if(n<=0||n>=64){fail(t,FWR_INVALID,0,UINT32_MAX,0);return -1;}
     int fd=openat(t->s->dir,name,O_RDWR|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600);
@@ -239,6 +262,7 @@ static int stage(txn *t,const char *prefix,char name[64]){
     return fd;
 }
 static bool verify_identity(txn *t,const char *name,const struct stat *info){
+    if(!guard_ok(t))return false;
     struct stat a;if(fstatat(t->s->dir,name,&a,AT_SYMLINK_NOFOLLOW)||!regular(&a)||!sig(&a,info)){
         fail(t,FWR_VERIFY_MISMATCH,0,UINT32_MAX,0);return false;}return true;
 }
@@ -296,6 +320,7 @@ static uint16_t admit(void *ctx,const atlas_fwr_receipt *prior,atlas_fwr_catalog
     if(lock<0)return code;
     t.phase=FWR_PHASE_READ_CURRENT;
     if(!read_snapshot(&t,&old))code=r.code;
+    else if(!guard_ok(&t))code=r.code;
     else if(!same(prior,&old.r))code=FWR_STALE_GENERATION;
     else{
         memset(c,0,sizeof *c);c->count=old.v.count;c->observed=old.r;
@@ -308,7 +333,7 @@ static int inspect(void *ctx,atlas_fwr_result *r){
     atlas_store *s=ctx;result_blank(r);txn t={.s=s,.r=r,.phase=FWR_PHASE_LOCK};int lock=lock_store(&t,false);
     if(lock<0)return 0;
     t.phase=FWR_PHASE_READ_CURRENT;snapshot snap={0};
-    if(read_snapshot(&t,&snap)){r->receipt=snap.r;r->code=FWR_OK;r->outcome=FWR_NONE;}
+    if(read_snapshot(&t,&snap)&&guard_ok(&t)){r->receipt=snap.r;r->code=FWR_OK;r->outcome=FWR_NONE;}
     free_snapshot(&snap);close(lock);return 0;
 }
 static int save(void *ctx,const atlas_fwr_receipt *prior,const char *name,int replace,const uint8_t *data,uint32_t len,
@@ -328,6 +353,7 @@ static int save(void *ctx,const atlas_fwr_receipt *prior,const char *name,int re
     t.phase=FWR_PHASE_PREPARE;
     image=build_image(&t,&old.v,bounded,data,len,replace,&newv);if(!image)goto done;
     if(newv.total==old.v.total&&!memcmp(image,old.bytes,(size_t)newv.total*SECTOR)){
+        if(!guard_ok(&t))goto done;
         result_blank(r);r->receipt=old.r;r->outcome=FWR_COMMITTED;committed=true;goto done;
     }
     if(prior->generation==UINT64_MAX){fail(&t,FWR_GENERATION_EXHAUSTED,0,UINT32_MAX,0);goto done;}
@@ -357,6 +383,7 @@ static int save(void *ctx,const atlas_fwr_receipt *prior,const char *name,int re
     if(!event(&t,FWR_PHASE_POINTER_REPLACED)||!synced(&t,t.s->dir)||!event(&t,FWR_PHASE_POINTER_DIR_SYNCED)||!event(&t,FWR_PHASE_BEFORE_FINAL_READ))goto done;
     if(!read_snapshot(&t,&newer))goto done;
     if(!same(&newer.r,&proposed)||memcmp(newer.bytes,image,(size_t)newv.total*SECTOR)){fail(&t,FWR_VERIFY_MISMATCH,0,UINT32_MAX,0);goto done;}
+    if(!guard_ok(&t))goto done;
     result_blank(r);r->receipt=proposed;r->outcome=FWR_COMMITTED;committed=true;
 done:
     if(!committed){if(!r->code)fail(&t,FWR_BACKEND_FAILURE,0,UINT32_MAX,0);if(t.attempted)r->receipt=proposed;}
@@ -364,20 +391,40 @@ done:
     if(pointer[0])unlinkat(s->dir,pointer,0);
     close(lock);return 0;
 }
-uint16_t atlas_store_open(const char *path,unsigned retries,const uint16_t *br,size_t nr,const uint16_t *bw,size_t nw,atlas_store_hook hook,void *context,atlas_store **out){
-    if(!out)return FWR_INVALID_REQUEST;
-    *out=NULL;
-    if(!path||retries<1||retries>8||nr>MAX_SECTORS||nw>MAX_SECTORS||(!br&&nr)||(!bw&&nw))return FWR_INVALID_REQUEST;
+static bool valid_open(unsigned retries,const uint16_t *br,size_t nr,const uint16_t *bw,size_t nw){
+    if(!(retries>=1&&retries<=8&&nr<=MAX_SECTORS&&nw<=MAX_SECTORS&&(br||!nr)&&(bw||!nw)))return false;
+    for(size_t i=0;i<nr;i++)if(br[i]>=MAX_SECTORS)return false;
+    for(size_t i=0;i<nw;i++)if(bw[i]>=MAX_SECTORS)return false;
+    return true;
+}
+static uint16_t store_fd(int fd,unsigned retries,const uint16_t *br,size_t nr,const uint16_t *bw,size_t nw,
+    atlas_store_hook hook,void *context,atlas_store_guard guard,void *guard_context,atlas_store **out){
     atlas_store *s=calloc(1,sizeof *s);if(!s)return FWR_ALLOC;
-    s->dir=-1;s->retries=retries;s->hook=hook;s->hook_context=context;uint16_t code=FWR_INVALID_REQUEST;struct stat st;
+    s->dir=-1;s->retries=retries;s->hook=hook;s->hook_context=context;s->guard=guard;s->guard_context=guard_context;
+    uint16_t code=FWR_INVALID_REQUEST;struct stat st;
     for(size_t i=0;i<nr;i++){if(br[i]>=MAX_SECTORS)goto fail;s->blocked_read[br[i]]=1;}
     for(size_t i=0;i<nw;i++){if(bw[i]>=MAX_SECTORS)goto fail;s->blocked_write[bw[i]]=1;}
-    code=FWR_ACCESS;s->dir=open(path,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+    code=FWR_ACCESS;s->dir=fcntl(fd,F_DUPFD_CLOEXEC,3);
     if(s->dir<0||fstat(s->dir,&st)||!S_ISDIR(st.st_mode)||st.st_uid!=geteuid()||(st.st_mode&07777)!=0700)goto fail;
+    if(guard&&guard(guard_context,s->dir))goto fail;
     int lock=pin(s->dir,LOCK,O_RDWR,NULL);if(lock<0)goto fail;close(lock);
+    if(guard&&guard(guard_context,s->dir))goto fail;
     *out=s;return FWR_OK;
 fail:
     atlas_store_close(s);return code;
+}
+uint16_t atlas_store_open(const char *path,unsigned retries,const uint16_t *br,size_t nr,const uint16_t *bw,size_t nw,atlas_store_hook hook,void *context,atlas_store **out){
+    if(!out)return FWR_INVALID_REQUEST;
+    *out=NULL;if(!path||!valid_open(retries,br,nr,bw,nw))return FWR_INVALID_REQUEST;
+    int fd=open(path,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+    if(fd<0)return FWR_ACCESS;
+    uint16_t rc=store_fd(fd,retries,br,nr,bw,nw,hook,context,NULL,NULL,out);close(fd);return rc;
+}
+uint16_t atlas_store_open_guarded(int fd,unsigned retries,const uint16_t *br,size_t nr,const uint16_t *bw,size_t nw,
+    atlas_store_hook hook,void *context,atlas_store_guard guard,void *guard_context,atlas_store **out){
+    if(!out)return FWR_INVALID_REQUEST;
+    *out=NULL;if(fd<0||!guard||!valid_open(retries,br,nr,bw,nw))return FWR_INVALID_REQUEST;
+    return store_fd(fd,retries,br,nr,bw,nw,hook,context,guard,guard_context,out);
 }
 void atlas_store_close(atlas_store *s){if(!s)return;if(s->dir>=0)close(s->dir);free(s);}
 int atlas_store_backend(atlas_store *s,atlas_durable_backend *b){

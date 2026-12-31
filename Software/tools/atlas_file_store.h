@@ -15,6 +15,14 @@ typedef int (*atlas_store_hook)(void *,unsigned kind,unsigned phase,uint32_t lba
 uint16_t atlas_store_open(const char *trusted_directory,unsigned retries,
     const uint16_t *blocked_read,size_t read_count,const uint16_t *blocked_write,size_t write_count,
     atlas_store_hook,void *,atlas_store **);
+/* Privileged path-free entry. Duplicates (does not consume) the supplied
+ * directory FD. Guard must verify that exact FD, original named mount
+ * and live identity; nonzero errno denies. The guard context must
+ * outlive the store. No guest can provide this callback. */
+typedef int (*atlas_store_guard)(void *,int root_fd);
+uint16_t atlas_store_open_guarded(int root_fd,unsigned retries,
+    const uint16_t *blocked_read,size_t read_count,const uint16_t *blocked_write,size_t write_count,
+    atlas_store_hook,void *,atlas_store_guard,void *,atlas_store **);
 void atlas_store_close(atlas_store *);
 /* Typed callbacks for the durable RPC. Do not expose directly to guest. */
 int atlas_store_backend(atlas_store *,atlas_durable_backend *);
