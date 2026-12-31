@@ -55,9 +55,9 @@ symbols `__initramfs_start` and `__initramfs_size`. The external
 initramfs is ignored by policy; this does not authenticate the DTB
 or boot firmware.
 
-The regular Linux fallback when /init is missing or cannot execute is
-not modified yet. Internal archive unpack errors panic, but a separate
-fail-closed source change will be needed to prohibit the remaining
+In the original f2a kernel the regular Linux fallback when /init is
+missing or cannot execute is not modified. Internal archive unpack errors panic, but the separate
+fail-closed source change below is needed to prohibit the remaining
 root-device and alternative init paths even under unexpected failure.
 This kernel still contains HPS drivers; absence of userspace device
 access does not prove that the *kernel* cannot initialize a peripheral.
@@ -76,3 +76,36 @@ at raw Image byte 15,159,568, and LZ4 payload once at zImage byte
 checked; independently decompressing the payload before that
 size word reproduces the exact Image. All digests are recorded in
 Spec/atlas_isolated_embedded_kernel_build_v1.json. No boot.
+
+## Separate no-fallback source profile (DOS2cg3c2f2b1)
+
+A further source profile now transforms only the exact pinned
+upstream `init/main.c`; the normal target and f2a kernel sources stay
+unchanged. Explicit `--no-init-fallback` build mode verifies the
+patched digest, and the previous mode only accepts the unpatched
+digest. Neither profile is auto-detected or accepted by the other.
+Before any attempt to mount an alternative root, verify that the
+command is exactly /init, that no alternate execute_command is set,
+and that /init is accessible. Otherwise panic. After the ordinary
+kernel initialization, repeat the command validation, execute /init
+exactly once, and panic on failure. Remove the alternative root
+mount, default executable/shell retry helpers, and fallback chain
+from this startup path.
+
+The tests mutate five guarded code paths plus the input source and
+try a second patch; seven source variants are rejected. Both
+cross-profile source selections are rejected. Actual compiled
+ARM `init/main.o` contains one relocation each to init_eaccess and
+kernel_execve, no call to prepare_namespace or try_to_run_init_process,
+and the three diagnostic panic messages in read-only string data.
+Two altered objects are rejected. These checks cover Linux's selected
+init sequence only; they do not prove physical isolation, kernel
+peripheral quiescence, firmware correctness or boot authority.
+
+The complete separate v4-protected, no-fallback ARM kernel was
+linked; final zImage 7,177,968 bytes. The exact embedded archive
+also passes the linked and compressed payload checks. Build hashes
+and compiled main.o evidence are recorded in
+Spec/atlas_isolated_nofallback_kernel_build_v1.json. Do not boot;
+the actual board's complete generated QTS/BSP, verified DTB and
+boot image, physical bridge isolation and provider remain open.

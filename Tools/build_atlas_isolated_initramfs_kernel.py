@@ -16,10 +16,15 @@ BOOT_SOURCE_PINS={
  'usr/Kconfig':'9d909d6016372f444016de5647660e4bc93488a401355b8237e74a8729eadbd7',
  'include/asm-generic/vmlinux.lds.h':'1ba06c7ea21ff1aed0b8be94d0919979c738638c3f75129b5a785ef4a9d6b9e1',
 }
-def verify_boot_sources(src):
-    for name,pin in BOOT_SOURCE_PINS.items():
+def verify_boot_sources(src,no_fallback=False):
+    pins=dict(BOOT_SOURCE_PINS)
+    if no_fallback:
+        from patch_atlas_isolated_init_fallback import PATCHED_PIN,validate
+        pins['init/main.c']=PATCHED_PIN
+        validate(regular(src/'init/main.c').read_bytes())
+    for name,pin in pins.items():
         require(sha(regular(src/name))==pin,'upstream isolated boot source differs: '+name)
-    return dict(BOOT_SOURCE_PINS)
+    return pins
 
 def read_window(elf,addr,count):
     require(elf[:7]==b'\x7fELF\x01\x01\x01' and len(elf)>=52,'bad kernel ELF')
@@ -59,8 +64,8 @@ def compressed_review(out,archive):
       'compressed_payload_sha256':hashlib.sha256(piggy).hexdigest(),
       'archive_offset_in_image':raw.index(archive),'payload_offset_in_zimage':z.index(piggy)}
 
-def build(src,out,cross,cc,hostcc,jobs):
-    stage=validate_stage(src);pins=verify_boot_sources(src);require(stage.get('bridge_patch') is not None,'missing protected target bridge source')
+def build(src,out,cross,cc,hostcc,jobs,no_fallback=False):
+    stage=validate_stage(src);pins=verify_boot_sources(src,no_fallback);require(stage.get('bridge_patch') is not None,'missing protected target bridge source')
     require(not out.exists() and not out.is_symlink(),'output exists');out.mkdir()
     init=build_init(out/'isolated-rootfs',cross)
     payload=regular(out/'isolated-rootfs/init').read_bytes()
@@ -91,13 +96,16 @@ def build(src,out,cross,cc,hostcc,jobs):
     verify_isolated(regular(out/'.config').read_text(),source)
     require(regular(out/'usr/initramfs_inc_data').read_bytes()==archive,'Kbuild archive mismatch')
     actual=linked_review(out/'vmlinux',archive);compressed=compressed_review(out,archive)
+    if no_fallback:
+        from patch_atlas_isolated_init_fallback import review_object
+        result['compiled_init_fallback']=review_object(out/'init/main.o')
     result.update({'status':'embedded_isolated_initramfs_kernel_built_only','initramfs':init,
         'linked_initramfs_sha256':actual,'compiled_config_sha256':sha(out/'.config'),
-        'initramfs_source':source,'external_initrd_ignored':True,'forced_cmdline':CMDLINE,'boot_source_pins':pins,'compressed_image':compressed})
+        'initramfs_source':source,'external_initrd_ignored':True,'forced_cmdline':CMDLINE,'boot_source_pins':pins,'compressed_image':compressed,'init_fallback_removed':no_fallback})
     (out/'atlas16-isolated-kernel-review.json').write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
     print(json.dumps(result,indent=2,sort_keys=True),flush=True)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('output',type=Path)
-    p.add_argument('--cross-prefix',required=True);p.add_argument('--cc',required=True);p.add_argument('--hostcc',default='gcc');p.add_argument('--jobs',type=int,default=4);a=p.parse_args()
-    require(1<=a.jobs<=32,'invalid build job count');build(a.source.absolute(),a.output.absolute(),a.cross_prefix,a.cc,a.hostcc,a.jobs)
+    p.add_argument('--cross-prefix',required=True);p.add_argument('--cc',required=True);p.add_argument('--no-init-fallback',action='store_true');p.add_argument('--hostcc',default='gcc');p.add_argument('--jobs',type=int,default=4);a=p.parse_args()
+    require(1<=a.jobs<=32,'invalid build job count');build(a.source.absolute(),a.output.absolute(),a.cross_prefix,a.cc,a.hostcc,a.jobs,a.no_init_fallback)

@@ -2210,3 +2210,9 @@ enable or disable traffic from a DT property before drain is proven.
   and hostname are compiled; no authorization inferred from build
   provenance. Kernel fallback must be explicitly fenced before
   a physical boot candidate can be considered.
+
+- DOS2cg3c2f2b1: require one distinct patched source profile for
+  isolated diagnostic startup. Exact /init must be accessible, no
+  alternate init command, one execution attempt. Panic instead of
+  mounting an alternative root or running any shell on failure.
+  The normal upstream Linux startup remains separate.

@@ -2133,3 +2133,9 @@ review remain open. No assembler, programming or media authorization.
   are unchanged. Require an explicit fail-closed init path, actual
   qualified DTB and complete generated QTS (not inferred from a
   single F2SDRAM mask) and real reset/drain lifecycle before boot.
+- DOS2cg3c2f2b1 removes the Linux selected init/root fallback in a
+  separate source profile. The missing QTS/BSP, actual FPGA/config
+  isolation and bridge drain/reachability, qualified device tree and
+  complete pinned boot image are still blockers. The official
+  U-Boot qts-filter requires real generated IOCSR, pinmux, PLL, SDRAM
+  and sequencer inputs; do not infer them from the old board headers.

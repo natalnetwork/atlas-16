@@ -8604,3 +8604,21 @@ equivalent temporary CPU pure-store alias for full top unchanged.
 - No ARM execution, physical boot, FPGA or mutable disk tested.
   This candidate does not include the full service root filesystem,
   Linux fallback patch, approved DTB/firmware, or physical provider.
+
+### DOS2cg3c2f2b1: no-alternate-init/root source and target build
+- Exact upstream init/main.c SHA is accepted only for the ordinary
+  profile. New isolated patched SHA must match for explicit
+  --no-init-fallback mode. Seven source defects and both cross-profile
+  selections rejected; patch attempted twice rejects.
+- Actual ARM object: one init_eaccess call and one kernel_execve
+  call, no prepare_namespace or try_to_run_init_process; three
+  panic diagnostics in compiled read-only string data. Two altered
+  object variants rejected.
+- Full separate ARM target zImage 7,177,968 bytes, linked vmlinux
+  and independent compressed-image/archive verification pass.
+  Repeat 26 archive/config/ELF, eight upstream source integrity,
+  four linked/compressed image negative cases. See
+  Spec/atlas_isolated_nofallback_kernel_build_v1.json.
+- No physical boot or peripheral qualification, no final firmware
+  or data filesystem. The source change forbids only this selected
+  Linux init path's root/executable fallback.

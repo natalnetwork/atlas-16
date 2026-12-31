@@ -4734,3 +4734,12 @@ Actual vmlinux symbol bytes, uncompressed Image and LZ4 zImage payload
 all match. External initrd and boot arguments ignored by the resolved
 configuration; normal Linux fallback, full QTS and physical isolation
 still require a separate qualification. Not an image to boot/flash.
+
+DOS2cg3c2f2b1: exact distinct no-fallback Linux init source profile
+and full separate ARM diagnostic kernel built. Seven modified-source,
+two cross-profile, two compiled-object cases rejected. Actual
+init/main.o has exactly one guarded access check and one execute
+call; no alternative root or shell call. Full linked vmlinux,
+raw Image and compressed zImage repeat the exact 5,120-byte
+initramfs verification. No boot; generated QTS/BSP, qualified
+DTB/firmware and independent physical bridge lifecycle still open.

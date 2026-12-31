@@ -2771,3 +2771,10 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] DOS2cg3c2f2b remove alternate Linux root/init fallback in an
   isolated source candidate, pin final kernel/DTB/boot image and
   complete generated QTS; no actual boot, media or FPGA access yet.
+- [x] DOS2cg3c2f2b1 exact isolated no-fallback Linux init source
+  transformation, distinct source profile, ARM init object reviewed:
+  one guarded /init access check and execution; no alternate root
+  mount or init retry in this startup path.
+- [ ] DOS2cg3c2f2b2 acquire full real generated QTS/BSP inventory and
+  qualify exact DTB and firmware boot path using the separate kernel.
+  Qsys generation evidence alone lacks the required BSP headers.
