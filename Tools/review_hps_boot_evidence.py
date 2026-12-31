@@ -42,6 +42,63 @@ def field(text,name):
     require(len(values)==1,f'missing/duplicate evidence field {name}')
     return values[0]
 
+BRIDGE_ROLES={
+    'lwhps2fpga':b'altr,socfpga-lwhps2fpga-bridge',
+    'hps2fpga':b'altr,socfpga-hps2fpga-bridge',
+    'fpga2hps':b'altr,socfpga-fpga2hps-bridge',
+    'fpga2sdram':b'altr,socfpga-fpga2sdram-bridge',
+    'manager':b'altr,socfpga-fpga-mgr',
+}
+
+def node_status(p):
+    status=p/'status'
+    if not status.exists():return 'default-okay'
+    raw=status.read_bytes()
+    if raw in (b'okay\0',b'ok\0'):return 'okay'
+    if raw==b'disabled\0':return 'disabled'
+    if raw==b'reserved\0' or raw==b'fail\0' or re.fullmatch(rb'fail-[a-zA-Z0-9._-]+\0',raw):
+        return 'unavailable'
+    return 'malformed'
+
+def review_bridge_nodes(dt):
+    """DT declarations only. Never infer live bridge/manager state,
+    complete F2SDRAM mask isolation, ownership, reset or drain."""
+    matches={role:[] for role in BRIDGE_ROLES}
+    soc=dt/'soc'
+    if soc.is_dir():
+        for prop in soc.rglob('compatible'):
+            if not prop.is_file():continue
+            raw=prop.read_bytes()
+            parts=(raw[:-1] if raw.endswith(b'\0') else raw).split(b'\0')
+            roles=[role for role,compat in BRIDGE_ROLES.items() if compat in parts]
+            if not roles:continue
+            for role in roles:
+                valid=raw.endswith(b'\0') and all(parts) and len(roles)==1 and parts.count(BRIDGE_ROLES[role])==1
+                matches[role].append((prop.parent,valid))
+    nodes={};blockers=[]
+    for role,items in matches.items():
+        path=None
+        if not items:status='missing'
+        elif len(items)!=1 or not items[0][1]:status='ambiguous'
+        else:
+            p=items[0][0];path=p.relative_to(dt).as_posix()
+            status=node_status(p)
+            # Effective child enablement cannot outlive an unavailable
+            # parent. The root and soc default to available if omitted.
+            for parent in p.parents:
+                if parent==dt.parent:break
+                if node_status(parent) not in ('okay','default-okay'):
+                    status='parent-unavailable';break
+        nodes[role]={'path':path,'status':status}
+        # Explicit enabled bridge declarations are required for an
+        # auditable dedicated profile; the standard manager has an
+        # implicit okay status in the known baseline DT.
+        if status!='okay' and not (role=='manager' and status=='default-okay'):
+            blockers.append(f'{role}: {status}')
+    return {'nodes':nodes,'blockers':blockers,'declared_topology_ready':not blockers,
+            'runtime_state_verified':False,'physical_access_allowed':False,
+            'requires_precise_bridge_readback_and_handoff_mask':True}
+
 def review(root):
     dt=root/'device-tree';identity=read_text(root/'identity-and-state.txt')
     kind=field(identity,'kind');arch=field(identity,'arch');kernel=field(identity,'kernel')
@@ -93,6 +150,7 @@ def review(root):
             'dt_window_review_passed':window is not None,'dt_window_review_error':dt_error,'dt_window':window,
             'candidate_excluded_from_system_ram':exclusion,'root_profile':root_profile,'dt_profile':dt_profile,'boot_id':boot_id,
             'mister_process_count':int(mister_count) if mister_count is not None else None,'menu_rbf_sha256':menu_hash,'bridge_manager_report':states[1].strip().splitlines(),
+            'bridge_topology':review_bridge_nodes(dt),
             'physical_access_allowed':False,'requires_verified_live_firmware_ownership_and_bridge_binding':True}
 
 def main():

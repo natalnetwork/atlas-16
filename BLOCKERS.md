@@ -2075,3 +2075,8 @@ review remain open. No assembler, programming or media authorization.
   bridge/reset ownership, independent continuity/drain/fail-safe, actual
   board/kernel integration, generated fitted image and timing reports.
   A manager's operating state is not a physical image digest readback.
+- DOS2cg3c2a: previous diagnostic DT explicitly disables the
+  FPGA-to-SDRAM bridge. Protected profile must bind the audited target
+  drivers, verify actual handoff masks and exact complete isolation
+  (not a generic bridge state string), and provide independent sticky
+  loss/reset/drain. Do not change the existing diagnostic SD image.

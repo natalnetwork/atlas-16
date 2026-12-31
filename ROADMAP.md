@@ -2698,3 +2698,7 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   qualified HPS↔FPGA/FPGA→SDRAM bridge/reset/resources and protected
   reset/drain/continuity/watchdog proof, with fail-closed readback;
   exact fitted RBF, generated Qsys and protected actual kernel needed.
+- [x] DOS2cg3c2a review previous real boot DT and all unique bridge
+  declarations; audit upstream bridge callback polarity/partial mask
+  semantics. Detect missing FPGA-to-SDRAM binding in diagnostic profile.
+  No physical permission; 17+9 read-only reviewer fixtures pass.

@@ -2111,3 +2111,10 @@ revocation, tested every owner bit. Fresh actual STA still required.
   keine IMAGE-Attestierung aus dem rohen Board-Zeugnis.
 - 253 Image-Prüfungen/20 Mutanten, 780 Lifecycle-Prüfungen/28 Mutanten.
   ARM-/x86-API-Objekte und inaktive Modul-Builds; keine Board-Zugriffe.
+
+## 2026-12-31 · DOS2cg3c2a
+- Read-only Bridge-Topologie-Review auf vorhandenen Bootdaten:
+  FPGA→SDRAM im bisherigen Diagnoseprofil deaktiviert. Exakte
+  DT-Rollen, Status, Elternstatus und Mehrdeutigkeit geprüft.
+- 17 Topologie- und 9 Archiv-Fixtures; Upstream-Reset- und
+  Teilmasken-Semantik dokumentiert, keine Board-Operation.

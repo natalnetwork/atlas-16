@@ -8425,3 +8425,14 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   Generic inert out-of-tree module builds pass separately. This is not
   a linked or running target kernel. No target board/real programming,
   MMIO, storage, UAPI, guest ROM or RTL changes.
+
+### DOS2cg3c2a: bridge declaration audit
+- `Tools/test_review_hps_bridge_topology.py`: 17 synthetic cases,
+  exact compatible roles, missing/disabled, default vs explicit
+  status, malformed NUL strings, duplicate/combined role, unavailable
+  parent/root, manager disabled. All review-only, physical flags false.
+- `Tools/test_review_hps_boot_evidence.py`: 9 prior archive and
+  memory reservation cases pass. Prior real diagnostic archive
+  privately re-reviewed: FPGA-to-SDRAM declared disabled; the three
+  HPS/FPGA bridge nodes declared available; manager default available.
+  No proof of runtime state, ownership or port reset/bridge isolation.

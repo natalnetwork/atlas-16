@@ -4637,3 +4637,10 @@ and 20 compiled defects; 780 lifetime checks and 28 defects. Generic
 ARM/x86 actual FPGA API archive compilation and inert module builds
 pass. Actual bridge/reset/drain/continuity provider, fitted RBF and
 target kernel/board acceptance remain open. No physical load.
+
+DOS2cg3c2a: read-only audit of all four bridge declarations plus
+manager, using existing diagnostic boot evidence. FPGA→SDRAM node in
+that profile is disabled. Upstream bridge show callbacks cannot prove
+complete isolation (reset polarity, partial mask and error caveats).
+17 topology + 9 archive fixtures pass. Actual target bridge driver,
+precise readback, boot/handoff and independent reset/drain remain open.
