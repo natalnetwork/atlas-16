@@ -19670,3 +19670,30 @@ In beiden Systemprofilen wird zuerst das letzte erwartete Wort absichtlich falsc
 **Übung.** Berechnen Sie die Mindestbreite für den Ladezähler bei vier und acht Seiten. Ändern Sie in einer isolierten Testkopie den Achtbankanschluss auf 16 Bit. Bei welcher Wortnummer wird die vollständige Verifikation unmöglich? Vergleichen Sie die Diagnose der Simulation mit dem mathematischen Ergebnis. Die reproduzierbaren Testdateien stehen in `Tools/test_atlas_instruction_overlay_top8.py` und `Hardware/tb_atlas_overlay_top8.sv`.
 
 Der Nachweis gilt für das RTL-Modell, nicht für einen physischen Quartus-Fit oder eine HPS-/SD-/USB-Abnahme. Die vollständige Dateifreigabe und ihre geschützte ROM-Identität müssen als nächstes an den System-Top und den vertrauenswürdigen HPS-Dienst angeschlossen werden.
+
+# Entwicklungsnachtrag: Das Dateigerät am CPU-Bus (DOS2af)
+
+Ein Dateiauftrag des 16-Bit-Prozessors muss das Betriebssystem des ARM-HPS erreichen, ohne dass ein beliebiges Gastprogramm die Freigabe erteilen kann. Bisher waren die beteiligten Module als gemeinsam getestete Versuchsanordnung verbunden. Jetzt werden sie in einem ausdrücklich zuschaltbaren Profil des tatsächlichen System-Top verbunden. Der reguläre Rechner bleibt unverändert.
+
+```mermaid
+flowchart LR
+  A["Hack+ CPU"] --> B["Adressdecoder / ROM-Bereich"]
+  B --> C["Dateiport + CRC"]
+  B --> D["Freigabe-Echo"]
+  C --> E["AFSB / HPS"]
+  D --> F["AFGE / HPS"]
+```
+
+| CPU-Wortadresse (Versuchsprofil) | Aufgabe |
+|---|---|
+| 0x66C0–0x66C7 | Datei-Auftrag und Ergebnis (AFSB) |
+| 0x66C8–0x66CF | Reflektierte CRC32-Prüfsumme |
+| 0x66D0–0x66D7 | Rücklesen der Freigabe (AFGE) |
+
+AFSB und AFGE haben **getrennte HPS-Anschlüsse**. Der Gast kann über seine CPU-Adressen keine HPS-Freigabe erzeugen. Das System-Top nimmt die ROM-Qualifikation erst bei einer neuen positiven Flanke während gehaltenem Prozessor und nach vollständigem Rücklesen aller 90.112 Wörter an. Ein altes High-Signal beim Neustart ist nicht ausreichend. Der eigentliche Identitätsnachweis des ROM-Images ist Aufgabe eines vertrauenswürdigen Loaders; die Wortanzahl allein beweist keine Authentizität.
+
+Der Test verwendet ein eigens konstruiertes ROM, dessen Prüf-Qualifikation nur im Testbench gesetzt wird. Die echte CPU schreibt die privaten Zustandswörter, liest die Prüfsummenregister und tauscht einen vollständigen Auftrag aus: 282 Wörter (564 Bytes) hin, 62 Wörter (124 Bytes) zurück. Die 32-Bit-HPS-Seite empfängt jeweils zwei 16-Bit-Wörter zusammen. Die Prüfsumme über 280 bekannte Wörter und das Freigabe-Echo stimmen. Nach Verlust einer Freigabe müssen Aufträge und lesbare Berechtigungsdaten verschwinden.
+
+**Übung.** Warum genügt eine gültige AFSB-ARM-Antwort noch nicht zur Dateifreigabe? Prüfen Sie die unabhängigen Bedingungen für AFGE und verfolgen Sie den Lesemultiplexer. Erklären Sie außerdem, weshalb eine Simulation mit einem künstlichen ROM-Testsignal keine Echtheitsprüfung des Betriebssystem-ROMs ersetzt.
+
+Die Matrix enthält elf Fälle mit 2.713.161 Prüfungen, darunter das vollständige ROM-Laden, drei Taktverhältnisse und negative Freigabefälle. Sechs absichtlich veränderte, kompilierbare Schaltungen werden durch die Tests abgelehnt. Der Nachweis umfasst die echte RTL-Verdrahtung und getrennte CPU-/HPS-Takte. Er ersetzt keine physische ARM-/FPGA-, SD- oder USB-Abnahme und noch keinen Linux-Mount-Identitätsnachweis. Das bislang separat verifizierte taktsparende Warten wird erst mit einem nachgewiesenen Timer-/IRQ-Zustand zugeschaltet.

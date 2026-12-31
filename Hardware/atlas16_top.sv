@@ -33,6 +33,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // Preserve the original four-page ABI by default. Eight pages need
     // a 17-bit physical address and a four-bit published-page count.
     parameter integer OVERLAY_MAX_PAGES=4,
+    // Source-only DOS2aa candidate. Never enabled by a released board.
+    parameter integer FILE_SERVICE_CANDIDATE=0,
     localparam integer OVERLAY_AW=$clog2(24576+8192*OVERLAY_MAX_PAGES+1),
     localparam integer OVERLAY_PW=$clog2(OVERLAY_MAX_PAGES+1),
     localparam integer OVERLAY_BW=$clog2(OVERLAY_MAX_PAGES)) (
@@ -132,7 +134,29 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     output logic [15:0] OVERLAY_VERIFIED_DATA,
     output logic [OVERLAY_PW-1:0] OVERLAY_PUBLISHED_PAGES,
     output logic [OVERLAY_BW-1:0] OVERLAY_SELECTED_PAGE,
-    output logic OVERLAY_SELECTOR_FAULT,OVERLAY_IRQ_FAULT,OVERLAY_TRAP
+    output logic OVERLAY_SELECTOR_FAULT,OVERLAY_IRQ_FAULT,OVERLAY_TRAP,
+    // Separate relative HPS-only windows, not assigned physical addresses.
+    // FILE_H_ACCESS belongs to FILE_H_CLK. Owner and ROM qualification
+    // are coherent SYSTEM CLOCK inputs from a trusted supervisor/loader,
+    // never from guest memory or the legacy HPS mailbox.
+    input logic FILE_H_CLK,FILE_H_ACCESS,FILE_ROM_TRUSTED,
+    input logic FILE_OWNER_ENABLED,FILE_OWNER_RECOVERED,
+    input logic [63:0] FILE_OWNER_BOOT,FILE_OWNER_LEASE,
+    input logic [15:0] FILE_OWNER_ID,
+    input logic [7:0] FILE_AFSB_ADDR,
+    input logic FILE_AFSB_READ,FILE_AFSB_WRITE,
+    input logic [3:0] FILE_AFSB_BE,
+    input logic [31:0] FILE_AFSB_WDATA,
+    output logic [31:0] FILE_AFSB_RDATA,
+    output logic FILE_AFSB_WAIT,
+    input logic [4:0] FILE_AFGE_ADDR,
+    input logic FILE_AFGE_READ,FILE_AFGE_WRITE,
+    input logic [3:0] FILE_AFGE_BE,
+    input logic [31:0] FILE_AFGE_WDATA,
+    output logic [31:0] FILE_AFGE_RDATA,
+    output logic FILE_AFGE_WAIT,
+    output logic FILE_OWNER_LIVE,FILE_GRANT_ACTIVE,FILE_ARMED,
+    output logic FILE_SERVICE_ACTIVE,FILE_ECHO_SCOPE
 );
     // =========================================================================
     // Globale Signale
@@ -221,7 +245,12 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [15:0] hps_mouse_x, hps_mouse_y, hps_mouse_btn,hps_mouse_meta;
     logic [15:0] hps_pad_btn, hps_pad_left, hps_pad_right, hps_pad_trg;
 
+    // This native scope is pinned to the exact DOS2aa image and linker
+    // selector. Incompatible opt-in cannot expose interfaces or run.
+    localparam bit FILE_CONFIG_VALID=INSTRUCTION_OVERLAY==1 &&
+        OVERLAY_MAX_PAGES==8 && OVERLAY_SELECTOR_FIXTURE==16'h64a0;
     assign cpu_rst_combined = rst | hps_cpu_rst | hps_cpu_halt |
+        (FILE_SERVICE_CANDIDATE!=0 && !FILE_CONFIG_VALID) |
         (INSTRUCTION_OVERLAY ? OVERLAY_CPU_BLOCKED : hps_rom_wr_en);
 
     // =========================================================================
@@ -457,6 +486,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         // physical MMIO aperture without separate review. An invalid
         // parameter or Classic selection holds the CPU fail-closed.
         localparam bit FIXTURE_VALID=(OVERLAY_MAX_PAGES==4 || OVERLAY_MAX_PAGES==8) &&
+                                    (FILE_SERVICE_CANDIDATE==0 || FILE_CONFIG_VALID) &&
                                     OVERLAY_SELECTOR_FIXTURE>=16'h6487 &&
                                     OVERLAY_SELECTOR_FIXTURE<16'h7000 &&
                                     !(CRC_MMIO_CANDIDATE!=0 &&
@@ -552,6 +582,83 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     end else begin:crc_candidate_disabled
         assign sel_crc_candidate=1'b0;assign crc_candidate_write=1'b0;
         assign crc_candidate_rdata=16'b0;
+    end endgenerate
+
+    // DOS2af opt-in composition. The trusted external loader must
+    // independently authenticate the exact image (SHA-256 in the scope
+    // profile) before asserting FILE_ROM_TRUSTED. Counts alone are not
+    // authenticity. CPU-local kernel RAM is written only by hack_ram's
+    // CPU port. No new DMA writer or guest-controlled admission.
+    // No CPU wait optimization enabled here: native polling remains
+    // correct; timer-qualified bounded wait is a separate integration.
+    wire sel_file_bulk,sel_file_crc,sel_file_echo;
+    wire [15:0] file_bulk_rd,file_crc_rd,file_echo_rd;
+    generate if(FILE_SERVICE_CANDIDATE!=0 && FILE_CONFIG_VALID)begin:file_candidate
+        wire image_complete=OVERLAY_IMAGE_READY&&
+            !OVERLAY_LOAD_ACTIVE&&!OVERLAY_VERIFY_PENDING&&!OVERLAY_LOADER_FAULT&&
+            !OVERLAY_SELECTOR_FAULT&&!OVERLAY_IRQ_FAULT&&!OVERLAY_TRAP&&
+            OVERLAY_PUBLISHED_PAGES==4'd8&&OVERLAY_WRITTEN_WORDS==17'd90112&&
+            OVERLAY_VERIFIED_WORDS==17'd90112;
+        // The external digest proof is admitted only on a fresh rising
+        // edge AFTER complete readback, while the CPU is held. A stale
+        // high qualifier across reload/reset cannot approve a new image.
+        logic trust_previous,rom_qualified;
+        always_ff @(posedge clk)begin
+            if(rst)begin trust_previous<=1;rom_qualified<=0;end
+            else begin
+                trust_previous<=FILE_ROM_TRUSTED;
+                if(!image_complete||OVERLAY_LOAD_CMD!=0||!FILE_ROM_TRUSTED)
+                    rom_qualified<=0;
+                else if(OVERLAY_HOST_HOLD&&!trust_previous)
+                    rom_qualified<=1;
+            end
+        end
+        wire trusted_image=FILE_ROM_TRUSTED&&rom_qualified&&image_complete;
+        wire native_owner,svc,echo;
+        assign sel_file_bulk=hack_plus&&!overlay_selector_access&&!bank_owned&&cpu_mem_addr>=16'h66c0&&cpu_mem_addr<=16'h66c7;
+        assign sel_file_crc=hack_plus&&!overlay_selector_access&&!bank_owned&&cpu_mem_addr>=16'h66c8&&cpu_mem_addr<=16'h66cf;
+        assign sel_file_echo=hack_plus&&!overlay_selector_access&&!bank_owned&&cpu_mem_addr>=16'h66d0&&cpu_mem_addr<=16'h66d7;
+        atlas_file_native_scope #(.ECHO_BEGIN_PC(27695),.ECHO_END_PC(27780),
+            .Y_ECHO_BEGIN_PC(29192),.Y_ECHO_END_PC(29300),.PENDING_PC(21091)) native_scope(
+            .clk(clk),.reset(rst),.cpu_rst(cpu_rst_combined),.rom_trusted(trusted_image),
+            .hack_plus(hack_plus),.irq_context(cpu_irq_context_valid),
+            .cpu_retire(cpu_retire),.cpu_mem_write(cpu_mem_write),.bank_owned(bank_owned),
+            .cpu_addr(cpu_mem_addr),.cpu_wdata(cpu_mem_out),.expected_owner(FILE_OWNER_ID),
+            .cpu_pc(cpu_pc),.selected_page(OVERLAY_SELECTED_PAGE),
+            .native_owner_valid(),.native_owner(),.owner_live(native_owner),
+            .service_active(svc),.echo_scope(echo),.pending_scope());
+        assign FILE_OWNER_LIVE=native_owner&&FILE_OWNER_ENABLED;
+        assign FILE_SERVICE_ACTIVE=svc&&FILE_OWNER_ENABLED;
+        assign FILE_ECHO_SCOPE=echo&&FILE_OWNER_ENABLED;
+        atlas_file_authenticated_mmio file_link(
+            .h_clk(FILE_H_CLK),.cpu_clk(clk),.reset(rst),.cpu_rst(cpu_rst_combined),
+            .h_access(FILE_H_ACCESS),.owner_live(FILE_OWNER_LIVE),
+            .owner_recovered(FILE_OWNER_RECOVERED),.owner_boot(FILE_OWNER_BOOT),
+            .owner_lease(FILE_OWNER_LEASE),.owner_id(FILE_OWNER_ID),
+            .avs_address(FILE_AFSB_ADDR),.avs_read(FILE_AFSB_READ),.avs_write(FILE_AFSB_WRITE),
+            .avs_byteenable(FILE_AFSB_BE),.avs_writedata(FILE_AFSB_WDATA),
+            .avs_readdata(FILE_AFSB_RDATA),.avs_waitrequest(FILE_AFSB_WAIT),
+            .grant_address(FILE_AFGE_ADDR),.grant_read(FILE_AFGE_READ),.grant_write(FILE_AFGE_WRITE),
+            .grant_byteenable(FILE_AFGE_BE),.grant_writedata(FILE_AFGE_WDATA),
+            .grant_readdata(FILE_AFGE_RDATA),.grant_waitrequest(FILE_AFGE_WAIT),
+            .hack_plus(hack_plus),.service_active(FILE_SERVICE_ACTIVE),.irq_context(cpu_irq_context_valid),
+            .cpu_select(sel_file_bulk),.cpu_retire(cpu_retire),.cpu_read_intent(cpu_read_intent),
+            .cpu_write_intent(cpu_write_intent),.cpu_offset(cpu_mem_addr[2:0]),.cpu_wdata(cpu_mem_out),
+            .cpu_rdata(file_bulk_rd),.echo_select(sel_file_echo),.echo_scope(FILE_ECHO_SCOPE),
+            .echo_rdata(file_echo_rd),.grant_active(FILE_GRANT_ACTIVE),.armed(FILE_ARMED),
+            .cpu_words(),.state_code(),.fenced(),.req_valid(),.req_boot(),.req_lease(),.req_owner(),.req_id());
+        atlas_reflected_file_crc crc(
+            .clk(clk),.rst(rst||cpu_rst_combined),.trusted_live(FILE_OWNER_LIVE&&FILE_GRANT_ACTIVE),
+            .service_active(FILE_SERVICE_ACTIVE),.irq_context(cpu_irq_context_valid),
+            .select(sel_file_crc),.retire(cpu_retire),.read_intent(cpu_read_intent),
+            .write_intent(cpu_write_intent),.offset(cpu_mem_addr[2:0]),.wdata(cpu_mem_out),.rdata(file_crc_rd));
+    end else begin:file_candidate_disabled
+        assign sel_file_bulk=0;assign sel_file_crc=0;assign sel_file_echo=0;
+        assign file_bulk_rd=0;assign file_crc_rd=0;assign file_echo_rd=0;
+        assign FILE_AFSB_RDATA=0;assign FILE_AFSB_WAIT=0;
+        assign FILE_AFGE_RDATA=0;assign FILE_AFGE_WAIT=0;
+        assign FILE_OWNER_LIVE=0;assign FILE_SERVICE_ACTIVE=0;assign FILE_ECHO_SCOPE=0;
+        assign FILE_GRANT_ACTIVE=0;assign FILE_ARMED=0;
     end endgenerate
 
     assign TEXT854_MMIO_RST = !(TEXT854_MMIO||NATIVE_720P) || cpu_rst_combined || ext_rst;
@@ -970,6 +1077,9 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         if (sel_irq)     per_rd_mux = irq_rd;
         if (sel_storage) per_rd_mux = storage_rd;
         if (sel_crc_candidate) per_rd_mux = crc_candidate_rdata;
+        if (sel_file_bulk) per_rd_mux = file_bulk_rd;
+        if (sel_file_crc) per_rd_mux = file_crc_rd;
+        if (sel_file_echo) per_rd_mux = file_echo_rd;
         if (TEXT854_MMIO_SELECT) per_rd_mux = NATIVE_720P?native_text_rdata:TEXT854_MMIO_RDATA;
         if (DISPLAY720_MMIO_SELECT) per_rd_mux = NATIVE_720P?native_mode_rdata:DISPLAY720_MMIO_RDATA;
         if (sel_sound)   per_rd_mux = snd_rd;

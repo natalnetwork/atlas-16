@@ -2272,3 +2272,17 @@ word retired, warm and board reset checked. 721,063 (4-page) and 1,114,355
 8-page store 1,990,788 and CPU 270,568 checks; CRC collision 12x16.
 No native file MMIO physical allocation or board fit. Next protected
 fixed-ROM file aperture routing and HPS/Linux integration.
+
+### DOS2af: protected file transport in actual logical top
+Explicit eight-bank pinned ROM candidate, CPU AFSB/CRC/AFGE echo
+read/write mux, separate relative HPS ports, actual retired native
+scope, fresh held post-verification ROM-trust edge and independent
+HPS owner inputs. Default off, incompatible selector/config blocked.
+Eleven RTL cases, 2,713,161 checks, six rejected compiled mutations,
+three clock ratios, 282 request and 62 response words exchanged via
+actual CPU/HPS top, CRC32 and grant echo exact, revoke on trust/owner/
+HPS loss or CPU reset. Fixture ROM qualification TEST ONLY; prior
+pinned native/C-peer verification separate. No real digest admission,
+physical Qsys/board/ARM/SD/USB/FAT32 proof. Native polling retained;
+actual timer/IRQ qualified wait, trusted HPS service and mount
+identity next. System book 433 pages.
