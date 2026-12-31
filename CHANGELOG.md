@@ -2078,3 +2078,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - DOS2br: actual linked CPU/retired document scope and authenticated
   three-window managed save test; pre-withdrawal exact idle gate
   avoids false normal recovery while maintaining joint final drain.
+
+- DOS2bs: acknowledged coherent HPS-local context and synchronized
+  AFGE liveness replace CPU-domain fixture sampling. Proposed ADW1
+  relative aperture read-only audited; not mapped.

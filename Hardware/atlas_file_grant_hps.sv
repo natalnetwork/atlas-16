@@ -21,7 +21,9 @@ module atlas_file_grant_hps(
  output wire [15:0] cpu_rdata,
  output wire grant_active,
  // Host-clock witness: STOP, full drain, no live or inhibited grant.
- output wire host_quiescent
+ output wire host_quiescent,
+ // Synchronized actual echo-active, after the accepted offer ACK.
+ output wire host_grant_active
 );
  localparam logic [31:0] CAP=32'h41464745, GO=32'h474f2121, CLR=32'h434c5221;
  (* async_reg = "true" *) logic [1:0] h_release,d_release;
@@ -95,6 +97,8 @@ module atlas_file_grant_hps(
  // Prevent a queued source launch on the very edge of STOP or fault.
  // Drain a launched mailbox; never expose stale replies after loss.
  wire abort_now=stop_effective||explicit_stop||illegal_write;
+ assign host_grant_active=h_up&&h_access&&active_return[1]&&!inhibit_return[1]&&
+     !abort_now&&!pending&&!outstanding&&h_drained;
  wire consume=h_up&&h_rsp_valid&&(ack_ok||discard||abort_now);
  atlas_ne2000_cdc_mailbox #(.REQUEST_BITS(208),.RESPONSE_BITS(209)) channel(
   .h_clk(h_clk),.d_clk(cpu_clk),.reset(reset),.h_stop(abort_now),

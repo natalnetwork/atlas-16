@@ -1,5 +1,6 @@
 """Exact native Writer CPU/retirement + AFSB WNS1 + AFGE + ADW1 + C service.
-Independent boot/mount and coherent HPS association are explicit fixtures.
+Independent boot/mount and reset-generation authority remain explicit fixtures;
+HPS association is actual coherent acknowledged WNS1/AFGE host context.
 Disposable regular images only; not a physical driver or native SAVE UI.
 """
 import argparse,ctypes as C,hashlib,struct,subprocess,tempfile,os
@@ -74,7 +75,6 @@ def main():
    @READ
    def wrd(_,off,out):
     try:
-     if off==0:actual.op(10)
      if name=='witness-loss' and off==8 and len(h.queries)==3:return -1
      out[0]=actual.op(16,off)['adw'];return 0
     except Exception as e:h.errors.append(e);return -1

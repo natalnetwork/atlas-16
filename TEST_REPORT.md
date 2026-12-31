@@ -8231,3 +8231,17 @@ supervisor tests and five compiling mutations passed. Original
 DOS2bq 18 cases, supervisor 17 cases, managed DOC and packed AFSB
 three-ratio regression passed. The HPS association, initial boot
 authority and declared reset generation remain explicit fixtures.
+
+### DOS2bs actual host-context association
+Six real AFSB profile/clock cases include context zero before ACK,
+stage-only invalidation, default disabled, exact 176-bit tuple
+before response, after idle SNAP and zero on STOP. Five compiling
+context/grant mutants rejected. AFGE directed 7,687 checks at six
+clock ratios, nine existing mutants rejected. Four linked native
+CPU + authenticated ports + C cases with actual HPS-local association:
+normal 1,951,532/1,984/9; drain-loss 1,956,680/1,980/9;
+witness-loss 1,204,658/1,536/3; bad CRC 1,321,532/1,598/4.
+Total 6,434,402 simulated clocks, 7,098 checks, 25 GO queries.
+Existing WNS1 21 cases, packed bulk default request/reply hashes and
+C service regressions including 11 mutants pass. Added 18 modified
+R8 .sopcinfo map rejections; no generated or actual ADW1 map.

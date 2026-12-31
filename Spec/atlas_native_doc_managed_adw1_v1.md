@@ -98,3 +98,36 @@ read-only and requires the same final three-port gate.
 Reproduction: `Tools/test_atlas_native_document_managed_live_rtl.py`
 with `--font` and `--iverilog-root`; `Tools/test_atlas_file_supervisor_prepare_finish.py`
 and `Tools/test_atlas_file_supervisor_prepare_mutations.py`.
+
+## DOS2bs: actual HPS-clock coherent identity
+
+The ADW1 host-side context is now produced directly by the AFSB
+host-clock endpoint, ONLY after the host ACK of an exact returned
+WNS1 SNAP. The CLAIMED response must match the captured frame and
+all counts; an IDLE response must contain the actual prior nonzero
+request ID, armed state and no payload. Fields come from the returned
+CDC payload, not the staged input or unclocked CPU-side wires.
+Before ACK, during a new staged command, PUBLISH/response transfer,
+STOP, access loss or default-disabled profile the context is invalid
+and every field reads zero. AFGE adds actual synchronized grant
+activity, no pending/outstanding offer, exact offer ACK and no stop.
+The ADW1 CPU-side witness still independently verifies the same
+owner/lease/request, state and native scope. The C client still
+requires both fresh AFSB snapshots around each query.
+
+The actual linked CPU + three-port C test has no longer any fixture
+copying CPU-side context into HPS. It asserts the actual HPS GO
+context equals the currently observed native request. Boot/owner
+authorization, code-protection and the independent coordinated reset
+generation remain test fixtures.
+
+The proposed relative ADW1 aperture is 0x40900, 128 bytes (32
+32-bit words). This is only a collision-checked proposal. The
+existing exact R8 generated .sopcinfo (pinned SHA-256 in the report)
+has no overlapping block in all four HPS/bridge/ARM views; all
+previous four apertures match. No ADW1 hardware map has been
+created or accessed. See atlas_adw1_proposed_aperture_v1.json.
+Next: dedicated source-only combined native component, integrate
+exact documented code monitor and ROM identity into separate
+board profile, independently qualify reset/drain/driver and
+fresh Qsys generation/map/fit/CDC before programming.

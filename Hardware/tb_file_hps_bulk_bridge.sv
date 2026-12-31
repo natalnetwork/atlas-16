@@ -8,7 +8,8 @@ module tb_file_hps_bulk_bridge;
  reg access=1,owner_live=0,owner_recovered=1;
  reg [63:0] owner_boot=0,owner_lease=0;reg[15:0] owner=0;
  reg [7:0] addr=0;reg rd=0,wr=0;reg[3:0] be=15;
- reg[31:0] wd=0;wire[31:0] data;wire waitreq,host_quiescent;
+ reg[31:0] wd=0;wire[31:0] data;wire waitreq,host_quiescent,host_witness_live;
+ wire [63:0] witness_boot,witness_lease;wire [15:0] witness_owner;wire [31:0] witness_id;
  reg cv=0,cio=0,ciow=0;reg[2:0] cmd=0;reg[15:0] cwd=0;
  wire armed,fenced,req,crdy,crvalid,crej;wire[2:0] state;
  wire[63:0] boot,lease;wire[15:0] tag_owner,crd;wire[31:0] id;wire[8:0] cwords;
@@ -17,7 +18,7 @@ module tb_file_hps_bulk_bridge;
  .avs_address(addr),.avs_read(rd),.avs_write(wr),.avs_byteenable(be),.avs_writedata(wd),.avs_readdata(data),.avs_waitrequest(waitreq),
  .cpu_cmd_valid(cv),.cpu_cmd(cmd),.cpu_io_valid(cio),.cpu_io_write(ciow),.cpu_wdata(cwd),
  .cpu_io_ready(crdy),.cpu_rvalid(crvalid),.cpu_rdata(crd),.cpu_rejected(crej),.cpu_words(cwords),
- .armed(armed),.state_code(state),.fenced(fenced),.req_valid(req),.req_boot(boot),.req_lease(lease),.req_owner(tag_owner),.req_id(id),.host_quiescent(host_quiescent));
+ .armed(armed),.state_code(state),.fenced(fenced),.req_valid(req),.req_boot(boot),.req_lease(lease),.req_owner(tag_owner),.req_id(id),.host_quiescent(host_quiescent),.host_witness_live(host_witness_live),.host_witness_boot(witness_boot),.host_witness_lease(witness_lease),.host_witness_owner(witness_owner),.host_witness_id(witness_id));
  integer n;reg[63:0] op,a,b,c;reg[31:0] sampled;
  initial begin
   repeat(4)@(posedge hc);@(negedge hc);reset=0;
@@ -35,7 +36,13 @@ module tb_file_hps_bulk_bridge;
     7:begin @(negedge hc);access=a[0];@(posedge hc);#1;end
     8:begin reset=1;repeat(4)@(posedge hc);@(negedge hc);reset=0;end
     9:begin repeat(a)@(posedge hc);#1;end
-    10:begin @(posedge dc);#1;end
+    10:begin if(a>=32&&a<=38)begin @(posedge hc);#1;case(a)
+      32:sampled={31'd0,host_witness_live};
+      33:sampled=witness_boot[31:0];34:sampled=witness_boot[63:32];
+      35:sampled=witness_lease[31:0];36:sampled=witness_lease[63:32];
+      37:sampled={16'd0,witness_owner};38:sampled=witness_id;
+      default:sampled=0;
+     endcase end else begin @(posedge dc);#1;end end
     default:$fatal(1,"unknown fixture command");
    endcase
    $display("R %h %h %h %h %h %h %h %h %h %h %h %h %h",sampled,state,armed,fenced,req,id,boot,lease,tag_owner,cwords,crvalid,crd,$time);

@@ -2137,3 +2137,9 @@ DOS2br: capture exact consumed native state before the authenticated
 grant STOP can independently fence the mailbox. Preparation stops
 all trusted operations, not the physical CPU; later requests cannot
 be processed. Never substitute preparation for independent drains.
+
+DOS2bs: do not copy CPU-domain context into HPS through a raw
+multibit wire. Use existing coherent returned CDC SNAP and exact
+ACK plus synchronized AFGE activity; mask all invalid fields.
+Separately check the proposed ADW1 relative aperture against
+existing generated metadata without assuming it already exists.

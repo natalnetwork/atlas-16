@@ -2610,3 +2610,11 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] DOS2bs HPS-local ADW1 association sourced from acknowledged
   coherent WNS1 snapshots, not direct CPU-domain wires; then integrated
   source-only board profile and new physical qualification.
+
+- [x] DOS2bs actual HPS-local ADW1 association, exact coherent
+  ACKed SNAP + synchronized AFGE gate, complete native regression;
+  proposed relative ADW1 aperture 0x40900 independently audited.
+- [ ] DOS2bt encapsulate actual document-only scope + three ports
+  into source-only reusable component, then integrate exact ROM
+  identity and protected independent authority into distinct board
+  profile. R8 unchanged; fresh Qsys/map/fit/CDC and driver approval.

@@ -34,6 +34,7 @@ module tb_native_document_wire_managed_cosim;
  wire [15:0] native_owner,active_mode,active_bank,snapshot_owner,snapshot_mode,snapshot_bank,snapshot_length;
  wire marker,frozen,exclusive,scrubbed;
  logic h_clk=0;always #7 h_clk=~h_clk;
+ wire h_live;wire [63:0] h_boot,h_lease;wire [15:0] h_owner;wire [31:0] h_id;
  logic a_access=1,g_access=1;
  logic [7:0] a_addr=0;logic [4:0] g_addr=0;
  logic a_read=0,a_write=0,g_read=0,g_write=0;
@@ -46,7 +47,8 @@ module tb_native_document_wire_managed_cosim;
  .grant_address(g_addr),.grant_read(g_read),.grant_write(g_write),.grant_byteenable(4'hf),.grant_writedata(g_wdata),.grant_readdata(g_rdata),.grant_waitrequest(g_wait),
  .hack_plus(1'b1),.service_active(service_active),.irq_context(1'b0),.cpu_select(file_select),.cpu_retire(retire),.cpu_read_intent(ri),.cpu_write_intent(wi),.cpu_offset(addr[2:0]),.cpu_wdata(dout),.cpu_rdata(file_data),.cpu_words(cpu_words),
  .echo_select(echo_select),.echo_scope(echo_scope),.echo_rdata(echo_data),.grant_active(echo_active),
- .armed(armed),.state_code(mailbox_state),.fenced(fenced),.req_valid(req_valid),.req_boot(req_boot),.req_lease(req_lease),.req_owner(req_owner),.req_id(req_id),.afsb_quiescent(afsb_quiet),.afge_quiescent(afge_quiet));
+ .armed(armed),.state_code(mailbox_state),.fenced(fenced),.req_valid(req_valid),.req_boot(req_boot),.req_lease(req_lease),.req_owner(req_owner),.req_id(req_id),.afsb_quiescent(afsb_quiet),.afge_quiescent(afge_quiet),
+ .host_witness_live(h_live),.host_witness_boot(h_boot),.host_witness_lease(h_lease),.host_witness_owner(h_owner),.host_witness_id(h_id));
  assign guest_live=fileport.guest_live;
  atlas_native_doc_wire_scope witness(.clk(clk),.reset(rst),.cpu_rst(1'b0),.rom_trusted(1'b1),.hack_plus(1'b1),.code_protected(1'b1),
  .owner_live(owner_live),.grant_active(echo_active),.irq_context(1'b0),.expected_owner(owner),
@@ -58,10 +60,9 @@ module tb_native_document_wire_managed_cosim;
  .native_owner(native_owner),.active_mode(active_mode),.active_bank(active_bank),.snapshot_owner(snapshot_owner),.snapshot_mode(snapshot_mode),.snapshot_bank(snapshot_bank),.snapshot_length(snapshot_length),
  .marker(marker),.frozen(frozen),.exclusive(exclusive),.scrubbed(scrubbed));
  // The HPS clock runs independently whenever simulation time advances.
- // HPS association remains an explicit independent coherent-status
- // fixture; ADW1 itself and all three windows use actual CDC.
- logic h_access=1,h_live=0;logic [63:0] h_boot=0,h_lease=0;
- logic [15:0] h_owner=0;logic [31:0] h_id=0;
+ // HPS association now comes from coherent ACKed WNS1 metadata
+ // and actual synchronized AFGE host liveness, not raw CPU wires.
+ logic h_access=1;
  logic [4:0] avs_address=0;logic avs_read=0,avs_write=0;
  logic [31:0] avs_writedata=0;wire [31:0] avs_readdata;wire avs_waitrequest,h_drained,c_drained;
  atlas_native_doc_witness_window witness_window(
@@ -112,6 +113,9 @@ module tb_native_document_wire_managed_cosim;
    fork
     begin
      @(negedge h_clk);#0.1;
+     if(port==2&&write_access&&offset==2)
+      demand(h_live&&h_boot==req_boot&&h_lease==req_lease&&h_owner==req_owner&&h_id==req_id,
+       "ACKed HPS-local exact context must match actual native ADW1 GO");
      case(port)
       0:begin a_addr=offset;a_read=!write_access;a_write=write_access;a_wdata=value;end
       1:begin g_addr=offset;g_read=!write_access;g_write=write_access;g_wdata=value;end
@@ -124,15 +128,6 @@ module tb_native_document_wire_managed_cosim;
      @(posedge h_clk);#0.1;
      a_read=0;a_write=0;g_read=0;g_write=0;avs_read=0;avs_write=0;finished=1;
     end
-    begin while(!finished)tick;end
-   join
-  end
- endtask
- task host_context;
-  bit finished;begin finished=0;
-   fork
-    begin @(negedge h_clk);#0.1;h_boot=req_boot;h_lease=req_lease;h_owner=req_owner;h_id=req_id;
-     h_live=armed&&!fenced&&echo_active&&owner_live;finished=1;end
     begin while(!finished)tick;end
    join
   end
@@ -185,7 +180,7 @@ module tb_native_document_wire_managed_cosim;
    event_code=0;adw_readback=0;
    case(op)
     0:begin boot=a;lease=b;owner=c[15:0];owner_live=1;tick;end
-    10:begin tick;host_context;end
+    10:begin tick;end
     14:advance_native;
     16:host_access(2,0,a,0);
     17:host_access(2,1,a,b);
@@ -194,7 +189,7 @@ module tb_native_document_wire_managed_cosim;
     21:host_access(0,1,a,b);
     22:host_access(1,0,a,0);
     23:host_access(1,1,a,b);
-    24:begin host_context;adw_readback={27'd0,afge_quiet,afsb_quiet,(!armed&&!echo_active&&!h_live),c_drained,h_drained};end
+    24:begin repeat(12)tick;adw_readback={27'd0,afge_quiet,afsb_quiet,(!armed&&!echo_active&&!h_live),c_drained,h_drained};end
     25:begin owner_live=0;tick;end
     default:$fatal(1,"bad fixture operation");
    endcase

@@ -4538,3 +4538,13 @@ preparation freezes trusted operations and final release still needs
 all three drains. 6,434,094 simulated clocks, 7,098 checks and 25
 actual ADW1 GO queries across four cases. Physical HPS context,
 mapping, privilege and separate fit remain open.
+
+DOS2bs: actual HPS-clock association for ADW1, from exact acknowledged
+WNS1 SNAP metadata and synchronized AFGE activity, replaces raw
+CPU-to-HPS context fixture in the linked native test. Four actual
+CPU/three-port cases still pass (6,434,402 clocks, 7,098 checks,
+25 GO queries), six new profile/clock context cases, five new
+mutants and AFGE regression 7,687 checks/nine mutants passed.
+Proposed separate ADW1 128-byte relative aperture collision checked
+against all four actual R8 metadata views, 18 modified maps rejected.
+No generated ADW1 profile or physical access yet.

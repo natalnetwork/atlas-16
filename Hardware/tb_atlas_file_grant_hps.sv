@@ -18,7 +18,7 @@ module tb_atlas_file_grant_hps;
  logic hack_plus=1,native_scope=1,irq_context=0,cpu_select=1,cpu_read_intent=1,cpu_write_intent=0;
  logic [2:0] cpu_offset=0;
  wire [15:0] cpu_rdata;
- wire grant_active,host_quiescent;
+ wire grant_active,host_quiescent,host_grant_active;
  integer checks=0,grants=0;
  logic prev_active=0;
  always @(posedge cpu_clk)begin
@@ -46,7 +46,7 @@ module tb_atlas_file_grant_hps;
   end
  endtask
  task stop;
-  begin hw(18,1);wait_status(32'h270,32'h070);ck(!grant_active,"stopped and drained");end
+  begin hw(18,1);wait_status(32'h270,32'h070);ck(!grant_active&&!host_grant_active,"stopped and drained");end
  endtask
  task resume;
   begin hw(19,32'h434c5221);hw(18,0);wait_status(32'h3a,32'h2);end
@@ -56,7 +56,7 @@ module tb_atlas_file_grant_hps;
  endtask
  task reply(input [31:0] seq,input bit accepted,input [31:0] epoch);
   reg[31:0] data;
-  begin wait_status(4,4);hr(20,data);ck(data==seq,"exact sequence ack");hr(21,data);ck(data=={31'b0,accepted},"accepted-edge result");
+  begin wait_status(4,4);ck(!host_grant_active,"no HPS active association before exact reply ACK");hr(20,data);ck(data==seq,"exact sequence ack");hr(21,data);ck(data=={31'b0,accepted},"accepted-edge result");
    hr(22,data);ck(data==(accepted?transport_boot[31:0]:32'd0),"accepted boot low");
    hr(23,data);ck(data==(accepted?transport_boot[63:32]:32'd0),"accepted boot high");
    hr(24,data);ck(data==(accepted?transport_lease[31:0]:32'd0),"accepted lease low");
@@ -64,6 +64,7 @@ module tb_atlas_file_grant_hps;
    hr(26,data);ck(data==(accepted?{16'b0,transport_owner}:32'd0),"accepted owner");
    hr(27,data);ck(data==(accepted?epoch:32'd0),"accepted epoch");
    hw(17,seq);wait_status(32'h186,2);
+   if(accepted)begin wait_status(32'h200,32'h200);ck(host_grant_active,"HPS association only after actual accepted grant ACK");end
   end
  endtask
  task offer(input [63:0] boot,lease,input [15:0] owner,input [31:0] epoch,input bit accepted);

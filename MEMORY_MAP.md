@@ -1640,3 +1640,8 @@ In the ADW1-integration candidate, AFSB relative **word 30** returns
 0x31534e57 (WNS1) if the privileged host port is accessible and
 WITNESS_SNAP is enabled. Otherwise zero. No guest address or new HPS
 physical base assigned; R8 does not contain this capability.
+
+Proposed (unmapped) ADW1 HPS-only relative byte range 0x40900–0x4097F:
+32 words, separate 5-bit word-indexed window. Actual R8 generated
+metadata collision check covers four views; not a new qualified
+physical map. No guest address or external pin is assigned.

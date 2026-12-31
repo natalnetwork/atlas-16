@@ -31,7 +31,12 @@ module atlas_file_hps_bulk_bridge #(
  output logic [15:0] req_owner,
  output logic [31:0] req_id,
  // Host-clock witness: same STOP/drained condition as status bit 6.
- output wire host_quiescent
+ output wire host_quiescent,
+ // HPS-clock coherent acknowledged SNAP context, only for WNS1.
+ output wire host_witness_live,
+ output wire [63:0] host_witness_boot,host_witness_lease,
+ output wire [15:0] host_witness_owner,
+ output wire [31:0] host_witness_id
 );
  localparam logic [31:0] CAP=32'h41465342,GO=32'h474f2121,CLR=32'h434c5221;
  // "AFSB" relative candidate marker. Distinct from guest file aperture.
@@ -124,6 +129,37 @@ module atlas_file_hps_bulk_bridge #(
  wire full_write=avs_write&&!avs_read&&avs_byteenable==4'hf;
  wire ack_ok=full_write&&avs_address==17&&visible&&avs_writedata==h_reply[255:224];
  wire consume=h_up&&h_rsp_valid&&(ack_ok||discard||!h_access);
+ // ADW1 association comes ONLY from the returned actual CPU snapshot
+ // after exact host ACK, never from staged fields or raw async signals.
+ logic witness_valid;
+ logic [63:0] witness_boot,witness_lease;
+ logic [15:0] witness_owner;
+ logic [31:0] witness_id;
+ wire witness_idle_sample=h_phase==H_IDLE&&h_reply[31:0]==32'h00000008;
+ wire witness_claimed_sample=h_phase==H_RSP_WRITE&&cap_count==141&&rsp_count==0&&cap_return[1]&&capture_result;
+ wire witness_sample=WITNESS_SNAP&&ack_ok&&stage_action==SNAP&&
+      (witness_idle_sample||witness_claimed_sample)&&h_reply[223:160]!=0&&h_reply[159:96]!=0&&
+      h_reply[95:80]!=0&&h_reply[79:48]!=0&&h_reply[47:32]==0;
+ wire witness_phase=h_phase==H_IDLE||(h_phase==H_RSP_WRITE&&cap_count==141&&rsp_count==0&&cap_return[1]);
+ assign host_witness_live=WITNESS_SNAP&&h_up&&h_access&&!stop_effective&&!bus_fault&&
+      h_idle&&witness_valid&&witness_phase&&!avs_write;
+ assign host_witness_boot=host_witness_live?witness_boot:64'd0;
+ assign host_witness_lease=host_witness_live?witness_lease:64'd0;
+ assign host_witness_owner=host_witness_live?witness_owner:16'd0;
+ assign host_witness_id=host_witness_live?witness_id:32'd0;
+ always_ff @(posedge h_clk or posedge reset)begin
+  if(reset)begin witness_valid<=0;witness_boot<=0;witness_lease<=0;witness_owner<=0;witness_id<=0;end
+  else if(!WITNESS_SNAP||!h_up||!h_access||stop_effective||bus_fault||
+          (avs_write&&((avs_address>=8&&avs_address<=16)||avs_address==18||data_address)))begin
+   witness_valid<=0;witness_boot<=0;witness_lease<=0;witness_owner<=0;witness_id<=0;
+  end else if(consume)begin
+   witness_valid<=witness_sample;
+   witness_boot<=witness_sample?h_reply[223:160]:64'd0;
+   witness_lease<=witness_sample?h_reply[159:96]:64'd0;
+   witness_owner<=witness_sample?h_reply[95:80]:16'd0;
+   witness_id<=witness_sample?h_reply[79:48]:32'd0;
+  end
+ end
  atlas_ne2000_cdc_mailbox #(.REQUEST_BITS(227),.RESPONSE_BITS(256)) channel(
   .h_clk(h_clk),.d_clk(cpu_clk),.reset(reset),.h_stop(!h_up||!h_access),
   .h_req_valid(pending&&h_access&&h_up),.h_req_ready(h_req_ready),.h_req_payload(h_payload),

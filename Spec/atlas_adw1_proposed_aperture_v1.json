@@ -1,0 +1,31 @@
+{
+  "actual_adw1_mapping_present": false,
+  "existing_sopcinfo_sha256": "0075b38cb726aefd80bf29a89484807a5c24fb14079ab61ab223c4682909da4b",
+  "physical_access_allowed": false,
+  "proposed_relative_offset_bytes": 264448,
+  "proposed_span_bytes": 128,
+  "qsys_generation_fit_required": true,
+  "schema": "atlas-adw1-proposed-aperture-v1",
+  "views": {
+    "hps_0": {
+      "existing_blocks": 12,
+      "existing_four_windows_exact": true,
+      "proposed_overlap": false
+    },
+    "hps_0_arm_a9_0": {
+      "existing_blocks": 57,
+      "existing_four_windows_exact": true,
+      "proposed_overlap": false
+    },
+    "hps_0_arm_a9_1": {
+      "existing_blocks": 57,
+      "existing_four_windows_exact": true,
+      "proposed_overlap": false
+    },
+    "hps_0_bridges": {
+      "existing_blocks": 12,
+      "existing_four_windows_exact": true,
+      "proposed_overlap": false
+    }
+  }
+}

@@ -2462,3 +2462,9 @@ trusted supervisor freezes new operations after exact pre-withdrawal
 IDLE/last-ID readback; it must still prove post-withdrawal joint drain
 before clearing persistent evidence. Real native CPU and three-window
 co-simulation passed. No physical trust from the fixture.
+
+DOS2bs: HPS-side ADW1 context originates only in acknowledged
+actual AFSB WNS1 return payload; grant activity is independently
+synchronized through AFGE. All context words masked on invalid
+state, stage, transfer, withdrawal or disabled profile. ADW1 still
+uses native CPU scope/current metadata independently.

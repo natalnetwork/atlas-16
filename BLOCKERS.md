@@ -2023,3 +2023,9 @@ review remain open. No assembler, programming or media authorization.
   and independent boot/reset/authority remain explicit fixtures.
   Next remove direct fixture sampling with host-clock coherent
   acknowledged SNAP association; actual board map/driver/fit separate.
+
+- DOS2bs removes raw CPU-to-HPS association fixture; actual coherent
+  host-clock SNAP/AFGE path tested. Boot/reset-generation authority,
+  Writer protection policy, physical driver and new Qsys/TimeQuest/
+  CDC qualification are still independent blockers. Proposed relative
+  aperture does not exist on R8.
