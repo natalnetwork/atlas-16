@@ -2086,3 +2086,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - DOS2bt: reusable document-only source component and synchronized
   ADW1 CPU drain, real native test integration and separate proposed
   ADW1 Qsys source derivation. No actual board map or generated fit.
+
+- DOS2bu: source-only document route of actual system top,
+  mutually exclusive with default legacy profile; route/denial
+  tests and full legacy regression passed.

@@ -34,7 +34,10 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // a 17-bit physical address and a four-bit published-page count.
     parameter integer OVERLAY_MAX_PAGES=4,
     // Source-only DOS2aa candidate. Never enabled by a released board.
-    parameter integer FILE_SERVICE_CANDIDATE=0) (
+    parameter integer FILE_SERVICE_CANDIDATE=0,
+    // Source-only mutually exclusive document service; never select
+    // this with a legacy ROM/digest. Default R8 hierarchy stays intact.
+    parameter integer FILE_DOCUMENT_CANDIDATE=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -155,7 +158,18 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     output logic FILE_OWNER_LIVE,FILE_GRANT_ACTIVE,FILE_ARMED,
     output logic FILE_SERVICE_ACTIVE,FILE_ECHO_SCOPE,
     // Host-clock actual STOP/drain witnesses, not inferred from owner flags.
-    output logic FILE_AFSB_QUIESCENT,FILE_AFGE_QUIESCENT,FILE_MODE_READY
+    output logic FILE_AFSB_QUIESCENT,FILE_AFGE_QUIESCENT,FILE_MODE_READY,
+    // Only the distinct document profile has this relative ADW1 port.
+    // Code protection is a trusted coherent CPU-clock qualifier, not a
+    // guest flag or an HPS register. Physical mapping remains separate.
+    input logic FILE_DOC_CODE_PROTECTED,FILE_ADW_H_ACCESS,
+    input logic [4:0] FILE_ADW_ADDR,
+    input logic FILE_ADW_READ,FILE_ADW_WRITE,
+    input logic [3:0] FILE_ADW_BE,
+    input logic [31:0] FILE_ADW_WDATA,
+    output logic [31:0] FILE_ADW_RDATA,
+    output logic FILE_ADW_WAIT,
+    output logic FILE_ADW_H_QUIESCENT,FILE_ADW_C_QUIESCENT_HOST,FILE_DOCUMENT_QUIESCENT
 );
     // SV2005: localparams in the module body, derived port widths in place.
     localparam integer OVERLAY_AW=$clog2(24576+8192*OVERLAY_MAX_PAGES+1);
@@ -252,10 +266,11 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // This native scope is pinned to the exact DOS2aa image and linker
     // selector. Incompatible opt-in cannot expose interfaces or run.
     localparam bit FILE_CONFIG_VALID=INSTRUCTION_OVERLAY==1 &&
-        OVERLAY_MAX_PAGES==8 && OVERLAY_SELECTOR_FIXTURE==16'h64a0;
+        OVERLAY_MAX_PAGES==8 && OVERLAY_SELECTOR_FIXTURE==16'h64a0 &&
+        (FILE_DOCUMENT_CANDIDATE==0 || (FILE_DOCUMENT_CANDIDATE==1 && FILE_SERVICE_CANDIDATE!=0));
     assign FILE_MODE_READY=(FILE_SERVICE_CANDIDATE!=0)&&FILE_CONFIG_VALID&&hack_plus&&!rst;
     assign cpu_rst_combined = rst | hps_cpu_rst | hps_cpu_halt |
-        (FILE_SERVICE_CANDIDATE!=0 && !FILE_CONFIG_VALID) |
+        ((FILE_SERVICE_CANDIDATE!=0 || FILE_DOCUMENT_CANDIDATE!=0) && !FILE_CONFIG_VALID) |
         (INSTRUCTION_OVERLAY ? OVERLAY_CPU_BLOCKED : hps_rom_wr_en);
 
     // =========================================================================
@@ -600,7 +615,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // correct; timer-qualified bounded wait is a separate integration.
     wire sel_file_bulk,sel_file_crc,sel_file_echo;
     wire [15:0] file_bulk_rd,file_crc_rd,file_echo_rd;
-    generate if(FILE_SERVICE_CANDIDATE!=0 && FILE_CONFIG_VALID)begin:file_candidate
+    generate if(FILE_SERVICE_CANDIDATE!=0 && FILE_CONFIG_VALID && FILE_DOCUMENT_CANDIDATE==0)begin:file_candidate
         wire image_complete=OVERLAY_IMAGE_READY&&
             !OVERLAY_LOAD_ACTIVE&&!OVERLAY_VERIFY_PENDING&&!OVERLAY_LOADER_FAULT&&
             !OVERLAY_SELECTOR_FAULT&&!OVERLAY_IRQ_FAULT&&!OVERLAY_TRAP&&
@@ -660,6 +675,78 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
             .service_active(FILE_SERVICE_ACTIVE),.irq_context(cpu_irq_context_valid),
             .select(sel_file_crc),.retire(cpu_retire),.read_intent(cpu_read_intent),
             .write_intent(cpu_write_intent),.offset(cpu_mem_addr[2:0]),.wdata(cpu_mem_out),.rdata(file_crc_rd));
+        assign FILE_ADW_RDATA=0;assign FILE_ADW_WAIT=0;
+        assign FILE_ADW_H_QUIESCENT=0;assign FILE_ADW_C_QUIESCENT_HOST=0;assign FILE_DOCUMENT_QUIESCENT=0;
+    end else if(FILE_SERVICE_CANDIDATE!=0 && FILE_CONFIG_VALID && FILE_DOCUMENT_CANDIDATE!=0)begin:file_document_candidate
+        wire image_complete=OVERLAY_IMAGE_READY&&
+            !OVERLAY_LOAD_ACTIVE&&!OVERLAY_VERIFY_PENDING&&!OVERLAY_LOADER_FAULT&&
+            !OVERLAY_SELECTOR_FAULT&&!OVERLAY_IRQ_FAULT&&!OVERLAY_TRAP&&
+            OVERLAY_PUBLISHED_PAGES==4'd8&&OVERLAY_WRITTEN_WORDS==17'd90112&&
+            OVERLAY_VERIFIED_WORDS==17'd90112;
+        // The external digest proof is admitted only on a fresh rising
+        // edge AFTER complete readback, while the CPU is held. A stale
+        // high qualifier across reload/reset cannot approve a new image.
+        logic trust_previous,rom_qualified;
+        always_ff @(posedge clk)begin
+            if(rst)begin trust_previous<=1;rom_qualified<=0;end
+            else begin
+                trust_previous<=FILE_ROM_TRUSTED;
+                if(!image_complete||OVERLAY_LOAD_CMD!=0||!FILE_ROM_TRUSTED)
+                    rom_qualified<=0;
+                else if(OVERLAY_HOST_HOLD&&!trust_previous)
+                    rom_qualified<=1;
+            end
+        end
+        wire trusted_image=FILE_ROM_TRUSTED&&rom_qualified&&image_complete;
+        wire native_owner;
+        assign sel_file_bulk=hack_plus&&!overlay_selector_access&&!bank_owned&&cpu_mem_addr>=16'h66c0&&cpu_mem_addr<=16'h66c7;
+        assign sel_file_crc=hack_plus&&!overlay_selector_access&&!bank_owned&&cpu_mem_addr>=16'h66c8&&cpu_mem_addr<=16'h66cf;
+        assign sel_file_echo=hack_plus&&!overlay_selector_access&&!bank_owned&&cpu_mem_addr>=16'h66d0&&cpu_mem_addr<=16'h66d7;
+        // The independent owner witness tracks only retired kernel RAM
+        // writes here. No legacy service/echo scope is used by ADW1.
+        atlas_file_native_scope native_scope(
+            .clk(clk),.reset(rst),.cpu_rst(cpu_rst_combined),.rom_trusted(trusted_image),
+            .hack_plus(hack_plus),.irq_context(cpu_irq_context_valid),
+            .cpu_retire(cpu_retire),.cpu_mem_write(cpu_mem_write),.bank_owned(bank_owned),
+            .cpu_addr(cpu_mem_addr),.cpu_wdata(cpu_mem_out),.expected_owner(FILE_OWNER_ID),
+            .cpu_pc(cpu_pc),.selected_page(OVERLAY_SELECTED_PAGE),
+            .native_owner_valid(),.native_owner(),.owner_live(native_owner),
+            .service_active(),.echo_scope(),.pending_scope());
+        assign FILE_OWNER_LIVE=native_owner&&FILE_OWNER_ENABLED&&FILE_DOC_CODE_PROTECTED;
+        atlas_native_doc_hps_service document_link(
+            .h_clk(FILE_H_CLK),.cpu_clk(clk),.reset(rst),.cpu_rst(cpu_rst_combined),
+            .h_access(FILE_H_ACCESS),.adw_access(FILE_ADW_H_ACCESS),
+            .rom_trusted(trusted_image),.code_protected(FILE_DOC_CODE_PROTECTED),
+            .native_owner_live(FILE_OWNER_LIVE),.owner_recovered(FILE_OWNER_RECOVERED),
+            .owner_boot(FILE_OWNER_BOOT),.owner_lease(FILE_OWNER_LEASE),.owner_id(FILE_OWNER_ID),
+            .afsb_address(FILE_AFSB_ADDR),.afsb_read(FILE_AFSB_READ),.afsb_write(FILE_AFSB_WRITE),
+            .afsb_byteenable(FILE_AFSB_BE),.afsb_writedata(FILE_AFSB_WDATA),
+            .afsb_readdata(FILE_AFSB_RDATA),.afsb_waitrequest(FILE_AFSB_WAIT),
+            .afge_address(FILE_AFGE_ADDR),.afge_read(FILE_AFGE_READ),.afge_write(FILE_AFGE_WRITE),
+            .afge_byteenable(FILE_AFGE_BE),.afge_writedata(FILE_AFGE_WDATA),
+            .afge_readdata(FILE_AFGE_RDATA),.afge_waitrequest(FILE_AFGE_WAIT),
+            .adw_address(FILE_ADW_ADDR),.adw_read(FILE_ADW_READ),.adw_write(FILE_ADW_WRITE),
+            .adw_byteenable(FILE_ADW_BE),.adw_writedata(FILE_ADW_WDATA),
+            .adw_readdata(FILE_ADW_RDATA),.adw_waitrequest(FILE_ADW_WAIT),
+            .hack_plus(hack_plus),.irq_context(cpu_irq_context_valid),
+            .cpu_select_file(sel_file_bulk),.cpu_select_echo(sel_file_echo),
+            .cpu_retire(cpu_retire),.cpu_read_intent(cpu_read_intent),.cpu_write_intent(cpu_write_intent),
+            .cpu_mem_write(cpu_mem_write),.bank_owned(bank_owned),
+            .cpu_addr(cpu_mem_addr),.cpu_wdata(cpu_mem_out),.cpu_file_wdata(cpu_file_store_data),
+            .cpu_rdata(cpu_mem_in),.cpu_pc(cpu_pc),.selected_page(OVERLAY_SELECTED_PAGE),
+            .file_rdata(file_bulk_rd),.echo_rdata(file_echo_rd),.cpu_words(),
+            .armed(FILE_ARMED),.state_code(),.fenced(),.req_valid(),.req_boot(),.req_lease(),.req_owner(),.req_id(),
+            .grant_active(FILE_GRANT_ACTIVE),.service_active(FILE_SERVICE_ACTIVE),.echo_scope(FILE_ECHO_SCOPE),
+            .scope(),.delivered_request_id(),.exclusive(),.scrubbed(),
+            .afsb_quiescent(FILE_AFSB_QUIESCENT),.afge_quiescent(FILE_AFGE_QUIESCENT),
+            .adw_h_drained(FILE_ADW_H_QUIESCENT),.adw_c_drained(),.adw_c_drained_host(FILE_ADW_C_QUIESCENT_HOST),
+            .document_quiet(FILE_DOCUMENT_QUIESCENT),.host_witness_live(),.host_witness_boot(),
+            .host_witness_lease(),.host_witness_owner(),.host_witness_id());
+        atlas_reflected_file_crc crc(
+            .clk(clk),.rst(rst||cpu_rst_combined),.trusted_live(FILE_OWNER_LIVE&&FILE_GRANT_ACTIVE),
+            .service_active(FILE_SERVICE_ACTIVE),.irq_context(cpu_irq_context_valid),
+            .select(sel_file_crc),.retire(cpu_retire),.read_intent(cpu_read_intent),
+            .write_intent(cpu_write_intent),.offset(cpu_mem_addr[2:0]),.wdata(cpu_mem_out),.rdata(file_crc_rd));
     end else begin:file_candidate_disabled
         assign sel_file_bulk=0;assign sel_file_crc=0;assign sel_file_echo=0;
         assign file_bulk_rd=0;assign file_crc_rd=0;assign file_echo_rd=0;
@@ -668,6 +755,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         assign FILE_OWNER_LIVE=0;assign FILE_SERVICE_ACTIVE=0;assign FILE_ECHO_SCOPE=0;
         assign FILE_GRANT_ACTIVE=0;assign FILE_ARMED=0;
         assign FILE_AFSB_QUIESCENT=0;assign FILE_AFGE_QUIESCENT=0;
+        assign FILE_ADW_RDATA=0;assign FILE_ADW_WAIT=0;
+        assign FILE_ADW_H_QUIESCENT=0;assign FILE_ADW_C_QUIESCENT_HOST=0;assign FILE_DOCUMENT_QUIESCENT=0;
     end endgenerate
 
     assign TEXT854_MMIO_RST = !(TEXT854_MMIO||NATIVE_720P) || cpu_rst_combined || ext_rst;

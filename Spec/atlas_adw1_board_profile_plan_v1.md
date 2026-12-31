@@ -59,3 +59,21 @@ reuse its fit/timing/CDC sign-off for the document profile.
    exercise; successful native application save and fault tests,
    followed by controlled FAT32/USB read/write and persistence tests.
    No writing the original boot SD or raw block devices.
+
+## DOS2bu source top route
+The actual `atlas16_top` now has two mutually exclusive opt-in routes.
+Default/document-off keeps the original `file_candidate` hierarchy and
+PC parameters. Document-on requires exact eight-page overlay selector and
+file service; unknown document option values or incompatible configuration
+fail closed. New `file_document_candidate` alone exposes relative ADW1
+and WNS1 capability; no legacy native service scope is connected to that
+route. ROM digest qualification still requires fresh external proof and
+complete readback; document code protection is an independent explicit
+authority input. No physical shell enables it yet.
+
+Seven actual top route cases and four compiling routing mutations
+verified with Icarus using the temporary simulation-only equivalent
+6-bit pure-store port alias (workaround for pre-existing compiler
+assertion). The prior actual legacy full-top fixture also passes
+271,798 checks with the same temporary alias. Production CPU source,
+prior route hierarchy and R8 package bytes are unchanged.

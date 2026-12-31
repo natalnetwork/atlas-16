@@ -2627,3 +2627,10 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   owner and CPU-only native code authority; independently extend
   board supervisor/admin drain/reset identity and qualify generated
   Qsys + Map/Fit/STA/CDC and privileged HPS driver.
+
+- [x] DOS2bu actual document-only atlas16_top relative-route
+  integration with old hierarchy/default preserved; seven cases,
+  four compiling mutants, legacy full-top regression.
+- [ ] DOS2bv hardware Writer code guard and exact loader ROM identity
+  for document profile, extend independent board supervisor/drain,
+  coordinate reset/driver, and derive fresh separate board shell.

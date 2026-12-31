@@ -8256,3 +8256,14 @@ store mutation. Distinct source-only Qsys derivation preserving
 prior components/exports/clock/reset/global metadata; five mutated
 sources rejected. No Qsys vendor generation, board shell, fit,
 driver or physical programming.
+
+### DOS2bu mutually exclusive actual top
+Seven route cases: enabled document, enabled legacy, disabled
+document/file, invalid selector, unknown document profile, fully
+disabled, and separate ADW HPS access denied. Actual relative
+capabilities/status zero by default; no untrusted owner admission.
+Four compiling route mutants rejected. Existing actual synthetic
+legacy full-top 271,798 checks passed. Icarus elaboration assertion
+on pre-existing packed-struct port `c.comp` worked around by temporary
+equivalent six-bit wire alias; no production CPU modification or
+claim of exact tool fit.

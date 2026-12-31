@@ -4556,3 +4556,12 @@ synchronized ADW1 CPU drain. Same four linked CPU cases pass
 trust admission denials tested. Distinct ADW1 Qsys source derivation
 preserves prior modules, routes, exports and clocks/resets; five
 mutated sources rejected. No board shell or generated Qsys/fit yet.
+
+DOS2bu: actual atlas16_top mutually exclusive source-only document
+route, opt-in WNS1 and ADW1, default legacy hierarchy preserved.
+Seven actual top profile/access tests and four compiling mutants,
+prior full legacy top fixture 271,798 checks passed. Icarus-only
+temporary equivalent ALU port alias works around existing compiler
+assertion; original CPU source unchanged. Exact document ROM loader,
+code-protection gate, supervisor three-drain identity, new shell
+and physical qualification remain open.
