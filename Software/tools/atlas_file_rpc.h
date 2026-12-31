@@ -101,4 +101,6 @@ int atlas_fwr_exchange(atlas_fwr *,const atlas_fwr_ingress *,uint64_t now_ms,con
 uint16_t atlas_fwr_revoke(atlas_fwr *,const atlas_fwr_ingress *);
 uint16_t atlas_fwr_expire(atlas_fwr *,uint64_t now_ms);
 int atlas_fwr_reconcile(atlas_fwr *,void *,size_t);
+/* Trusted read-only route admission: no live staged/terminal file. */
+int atlas_fwr_capture_idle(atlas_fwr *,const atlas_fwr_ingress *);
 #endif

@@ -405,3 +405,10 @@ done:
     if(drop)clear(s);
     pthread_mutex_unlock(&s->lock);return 0;
 }
+
+int atlas_fwr_capture_idle(atlas_fwr *s,const atlas_fwr_ingress *g)
+{
+    if(!s)return 0;
+    pthread_mutex_lock(&s->lock);int ok=same_ingress(s,g)&&!s->revoked&&s->state==EMPTY;
+    pthread_mutex_unlock(&s->lock);return ok;
+}

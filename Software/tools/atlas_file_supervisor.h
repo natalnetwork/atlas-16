@@ -50,6 +50,23 @@ typedef struct {
                    const uint8_t output[ATLAS_FWR_REPLY_BYTES],atlas_sup_status *);
 } atlas_sup_bulk;
 typedef struct atlas_sup atlas_sup;
+/* Optional distinct ADC1 capture-only route. The owner pins an independent
+ * native scope witness; this callback is not the durable FWR backend and
+ * can never receive AFW1 requests. All fields are trusted host API only. */
+typedef struct {
+    void *context;
+    int (*bind)(void *,const atlas_fwr_ingress *,const atlas_fwr_receipt *,uint32_t);
+    int (*exchange)(void *,const uint8_t input[ATLAS_FWR_REQUEST_BYTES],uint8_t output[ATLAS_FWR_REPLY_BYTES]);
+    int (*idle)(void *);
+    int (*release_reply)(void *);
+    void (*revoke)(void *);
+} atlas_sup_doc_route;
+/* Attach once before active transport. No ordinary FWR behavior change
+ * when omitted. Caller keeps the route alive until supervisor destroy. */
+int atlas_sup_set_doc_route(atlas_sup *,const atlas_sup_doc_route *);
+/* Exact actual transport idle/readback after release reply, independently
+ * required before the route may hand out sealed bytes. */
+int atlas_sup_doc_delivery_idle(atlas_sup *);
 /* Externally opened exclusive journal and dedicated regular-image
  * backend remain owned by caller. Only one supervisor per journal boot.
  * All API calls on a single trusted serialized service thread;

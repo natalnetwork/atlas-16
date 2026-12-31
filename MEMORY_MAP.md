@@ -1613,3 +1613,7 @@ Existing phase-local freeze/version 3732..3734, snapshot 3738..3755 and
 5500..6011 retained only under cold gate until verified release or
 fail-stop. No modal co-link or public physical map. Common 24,436,
 page5 4,130, page6 7,551 words in explicit candidate.
+
+DOS2bf host-only capture protocol uses existing fixed AFSB frame sizes
+564/124, not a new mapped region or direct CPU-local RAM read. New native
+sender and physical role/version witness still to be assigned and checked.

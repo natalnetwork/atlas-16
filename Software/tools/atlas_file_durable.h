@@ -34,4 +34,6 @@ int atlas_durable_recover(atlas_durable *,uint8_t *classification,atlas_fwr_rece
  * It must never be driven by a guest RELEASE or guest flag alone. */
 int atlas_durable_finish(atlas_durable *,const atlas_fwr_ingress *,int drained);
 int atlas_durable_restart_required(atlas_durable *);
+/* No active FWR stage or unresolved durable journal; trusted route check only. */
+int atlas_durable_capture_idle(atlas_durable *,const atlas_fwr_ingress *);
 #endif

@@ -2051,3 +2051,10 @@ clears metadata and restores selectors. Wrong ACK/timeout/failure stops;
 live revoke withdraws marker/owner without blind overwrite. The model
 provider drives real native release through actual C ingest; production
 HPS route remains separate and may reuse typed transport.
+
+### DOS2bf — distinct capture wire on existing fixed-size transport
+ADC1/ADR1 564/124, two fixed padded blocks and separate scrub/release.
+Independent live witness and actual reply delivery required; no file
+mutation through capture route. FWR idle/durable journal clear required
+for capture, capture state blocks AFW; never route AFW via new callback.
+Retain source-only candidate until physical HPS witness is qualified.

@@ -2026,3 +2026,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - DOS2be: actual linked cold snapshot lifetime, native owner/version,
   bounded hold and verified scrub/release; live native model to C FWR
   synthetic-volume flow plus real synchronous CPU/bank RTL lease tests.
+
+- DOS2bf: private ADC1/ADR1 fixed mailbox capture protocol, strict
+  delivered-release gating, optional C supervisor routing isolated from
+  durable FWR, actual RTL mailbox and synthetic volume regression.

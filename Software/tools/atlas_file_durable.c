@@ -219,3 +219,12 @@ int atlas_durable_restart_required(atlas_durable *s)
     pthread_mutex_lock(&s->lock);atlas_journal_snapshot j;
     int r=s->restart||atlas_journal_state(s->journal,&j)!=AJ_OK;pthread_mutex_unlock(&s->lock);return r;
 }
+
+int atlas_durable_capture_idle(atlas_durable *s,const atlas_fwr_ingress *g)
+{
+    if(!s)return 0;
+    pthread_mutex_lock(&s->lock);atlas_journal_snapshot j;
+    int ok=same_ingress(s,g)&&!s->revoked&&!s->restart&&
+        atlas_journal_state(s->journal,&j)==AJ_OK&&j.phase==AJ_CLEAR&&atlas_fwr_capture_idle(s->rpc,g);
+    pthread_mutex_unlock(&s->lock);return ok;
+}

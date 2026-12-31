@@ -4423,3 +4423,11 @@ release; timeout/mismatches fail-stop. Native linked model and actual
 CPU/bank RTL (4 cases) passed. Two actual native model edits traversed
 live C ingest and C FWR to exact synthetic file image. Physical HPS ACK
 and transport still fixture-only; active ROM/R4 unchanged.
+
+### DOS2bf — ADC1 private transfer on existing mailbox (source-only)
+Separate typed fixed-size ADC1/ADR1 capture wire, no FWR mutation until
+native source scrub and response delivery observed. Real RTL mailbox +
+C supervisor/durable journal/store tests with actual model native
+snapshot; 132 frame results, 26 supervisor results, 9 mutants denied.
+Existing FWR traffic unchanged. Actual native sender/physical witness
+and R4 Fit/CDC outstanding.

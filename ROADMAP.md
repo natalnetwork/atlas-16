@@ -2472,3 +2472,8 @@ remain technical reference only until the system project is complete.
   no raw CPU RAM access), owner/version/PC witness, verified release,
   native SAVE filename/status/receipt. Qualify USB/FAT32 and fault
   recovery physically; preserve R4 pinned and normal key cycle budget.
+
+- [ ] DOS2bf: implement native ADC1 sender/ADR1 exact validation under
+  existing cold lease, then actual independent PC/role/version HPS
+  witness and AFSB whole-frame path. No new public file op or raw RAM
+  pointer; existing durable FWR remains isolated. Physical gate separate.

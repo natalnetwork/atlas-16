@@ -8009,3 +8009,11 @@ retires. Five linked mutations denied. Actual CPU/bridge/window RTL
 words. Live native model+C ingest+FWR: 11 typed results, two document
 versions, exact synthetic image, prior snapshot immutable, changed mode
 host refusal with native timeout scrub. Physical transport fixture only.
+
+### DOS2bf capture wire and actual RTL mailbox route
+132 typed ADC1/ADR1 results, 27 faults, two actual linked native model
+versions; 26 real mailbox supervisor results (6 cases), real C durable
+synthetic image. Nine compiled functional wire/route mutations rejected.
+15 FWR regressions pass; exact ordinary supervisor wire SHA unchanged
+2ca51d3279dc231d65b8621c11fb5eb1874fd02833ba93121b04f3dfde022f5e.
+Provider/native frames fixture; no real physical HPS or ROM changes.

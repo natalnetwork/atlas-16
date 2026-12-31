@@ -1958,3 +1958,7 @@ review remain open. No assembler, programming or media authorization.
   fixture has no physical transport; actual HPS cannot assume direct
   CPU-local RAM access. Independent witness/mapping and production
   reset/exception/other bus exclusion, public SAVE and FAT32 remain open.
+
+- DOS2bf actual RTL file mailbox + C supervisor routing tested using
+  witnessed native model fixture frames. Actual native sender, coherent
+  physical role/version witness and HPS authority still not deployed.

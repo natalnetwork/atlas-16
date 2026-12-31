@@ -11,6 +11,8 @@ struct atlas_sup {
     atlas_durable *durable;
     atlas_sup_transport transport;
     atlas_sup_bulk bulk;
+    atlas_sup_doc_route doc;
+    bool doc_configured;
     atlas_fwr_ingress ingress;
     atlas_fwr_receipt witness;
     uint64_t boot,last_ms,last_progress;
@@ -57,6 +59,7 @@ static bool drain(atlas_sup *s)
 static int fence(atlas_sup *s)
 {
     s->faulted=true;s->recovered=false;s->drained=false;
+    if(s->doc_configured)s->doc.revoke(s->doc.context);
     /* Withdrawal is independent of backend journal release. The durable
      * revoke is safe even if a guest RELEASE already retired its RPC. */
     if(s->active)(void)atlas_durable_revoke(s->durable,&s->ingress);
@@ -96,6 +99,7 @@ void atlas_sup_destroy(atlas_sup *s)
     if(!s)return;
     /* Best-effort withdrawal without durable release; only finish
      * can prove drain/reconcile. A crash retains the external journal. */
+    if(s->doc_configured)s->doc.revoke(s->doc.context);
     if(s->active){(void)atlas_durable_revoke(s->durable,&s->ingress);atlas_sup_status r;(void)step(s,SUP_REVOKE,0,0,&r);}
     atlas_durable_destroy(s->durable);
     OPENSSL_cleanse(s,sizeof *s);free(s);
@@ -118,6 +122,7 @@ int atlas_sup_bind(atlas_sup *s,const atlas_fwr_ingress *g,const atlas_fwr_recei
     if(*why!=FWR_OK)return SUP_DENIED;
     s->ingress=*g;s->witness=*w;s->active=true;s->drained=false;s->last_id=0;
     s->last_ms=s->last_progress=now;s->recovered=false;
+    if(s->doc_configured&&s->doc.bind(s->doc.context,g,w,granted)!=0){*why=FWR_ACCESS;return fence(s);}
     /* No command reads guest-supplied ingress. The independently bound
      * live witness is rechecked before allowing the transport to arm. */
     if(!live(s)||!step(s,SUP_ARM,0,0,&r)||!phase(s,&r,SUP_IDLE,0,0,0,0)||!live(s)){
@@ -169,7 +174,14 @@ int atlas_sup_pump(atlas_sup *s,uint64_t now)
     /* Full, coherent private capture before any backend call. Loss of
      * ownership during a synchronous commit may still leave a durable
      * result; check again before allowing any response publication. */
-    if(ok)ok=live(s)&&atlas_durable_exchange(s->durable,&s->ingress,now,input,sizeof input,output,sizeof output)==0&&live(s);
+    if(ok){
+        if(s->doc_configured&&!memcmp(input,"ADC1",4))
+            ok=live(s)&&atlas_durable_capture_idle(s->durable,&s->ingress)&&
+                s->doc.exchange(s->doc.context,input,output)==0&&live(s);
+        else
+            ok=(!s->doc_configured||s->doc.idle(s->doc.context)==1)&&live(s)&&
+                atlas_durable_exchange(s->durable,&s->ingress,now,input,sizeof input,output,sizeof output)==0&&live(s);
+    }
     if(s->bulk.publish){
         memset(&r,0,sizeof r);
         if(ok)ok=live(s)&&s->bulk.publish(s->bulk.context,&s->ingress,id,output,&r)==0&&
@@ -213,6 +225,7 @@ int atlas_sup_finish(atlas_sup *s)
             s->faulted=true;s->recovered=false;
         }
     }
+    if(s->doc_configured)s->doc.revoke(s->doc.context);
     if(s->active){if(atlas_durable_revoke(s->durable,&s->ingress)!=AJ_OK)return fence(s);}
     if(!drain(s))return fence(s);
     atlas_journal_snapshot j;
@@ -226,4 +239,23 @@ int atlas_sup_finish(atlas_sup *s)
     OPENSSL_cleanse(&s->ingress,sizeof s->ingress);
     OPENSSL_cleanse(&s->witness,sizeof s->witness);
     return atlas_durable_restart_required(s->durable)?SUP_RESTART:SUP_OK;
+}
+
+int atlas_sup_set_doc_route(atlas_sup *s,const atlas_sup_doc_route *r)
+{
+    if(!s||!r||!r->bind||!r->exchange||!r->idle||!r->release_reply||!r->revoke||
+       s->active||s->faulted||s->doc_configured)return SUP_INVALID;
+    s->doc=*r;s->doc_configured=true;return SUP_OK;
+}
+int atlas_sup_doc_delivery_idle(atlas_sup *s)
+{
+    atlas_sup_status r;
+    if(!s||!s->active||s->faulted||s->drained||!s->doc_configured||
+       s->doc.release_reply(s->doc.context)!=1)return 0;
+    if(!live(s)||!atlas_durable_capture_idle(s->durable,&s->ingress)||!step(s,SUP_SNAPSHOT,0,0,&r)||!live(s)){
+        (void)fence(s);return 0;
+    }
+    if(phase(s,&r,SUP_IDLE,s->last_id,0,0,0))return 1;
+    if(r.cpu_words<=62&&phase(s,&r,SUP_READY,s->last_id,r.cpu_words,62,0))return 0;
+    (void)fence(s);return 0;
 }
