@@ -81,3 +81,19 @@ bestanden. Regulärer funktionaler CPU-Test mit zwei Shell-ROMs bestanden.
 Die eingebettete HTML-Bedienlogik besteht den Node-DOM-Vertragstest;
 der echte Chromium-Test ist vorbereitet, aber auf diesem Rechner fehlt
 das Browser-Binary. Keine Behauptung einer geprüften Browserdarstellung.
+
+## Lehrszenario VID2/4 – AtlasWriter und AtlasOS live
+Tracepoints im Anwendungs- und ROM-Quelltext markieren nicht nur einzelne
+Rechenbefehle, sondern die tatsächlichen Übergänge zwischen Anwendung,
+System-ABI und Geräten. Erste kurze Szenarien: Writer-Tastendruck,
+Textänderung und nutzbare native Grafikoperation; danach Öffnen und
+Speichern (nur sobald der betreffende native Dateipfad abgenommen ist).
+Zeitleiste und verschachtelte Aufrufansicht: Gast-Anwendung → OS-API →
+ROM-Bank/Routine → Treiber/MMIO → Gerät bzw. HPS, soweit jeweils
+tatsächlich beobachtet. Ergebnis, Rückkehr und Fehler werden getrennt
+erfasst; Ereignisse erhalten Korrelation, Sequenz und klare Herkunft.
+Keine simulierte HPS-Dateioperation als echte FPGA-Ausführung darstellen.
+Bei fehlenden Debugdaten explizit „nicht erfasst“ statt erfundenem Ablauf.
+Produktion: keine zusätzlichen Gastbefehle; Marker per Sidecar auf
+existierende Instruktionsadressen/ABI-Einstiege auflösen. Optionaler
+expliziter Hardware-Trigger erst im separaten, vermessenen Debug-Profil.
