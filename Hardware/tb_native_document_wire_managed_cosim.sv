@@ -38,11 +38,11 @@ module tb_native_document_wire_managed_cosim;
  logic [7:0] a_addr=0;logic [4:0] g_addr=0,avs_address=0;
  logic a_read=0,a_write=0,g_read=0,g_write=0,avs_read=0,avs_write=0;
  logic [31:0] a_wdata=0,g_wdata=0,avs_writedata=0;wire [31:0] a_rdata,g_rdata,avs_readdata;
- wire a_wait,g_wait,avs_waitrequest,h_drained,c_drained,c_drained_host,document_quiet;
+ wire a_wait,g_wait,avs_waitrequest,h_drained,c_drained,c_drained_host,document_quiet,allow_local_code_write,code_locked,code_fault;
  atlas_native_doc_hps_service service(
  .h_clk(h_clk),.cpu_clk(clk),.reset(rst),.cpu_rst(1'b0),
  .h_access(a_access&&g_access),.adw_access(h_access),
- .rom_trusted(rom_ok),.code_protected(code_ok),.native_owner_live(owner_live),.owner_recovered(1'b1),.owner_boot(boot),.owner_lease(lease),.owner_id(owner),
+ .rom_trusted(rom_ok),.code_protected(code_ok),.trusted_owner_enabled(owner_live),.native_owner_live(owner_live),.owner_recovered(1'b1),.owner_boot(boot),.owner_lease(lease),.owner_id(owner),
  .afsb_address(a_addr),.afsb_read(a_read),.afsb_write(a_write),.afsb_byteenable(4'hf),.afsb_writedata(a_wdata),.afsb_readdata(a_rdata),.afsb_waitrequest(a_wait),
  .afge_address(g_addr),.afge_read(g_read),.afge_write(g_write),.afge_byteenable(4'hf),.afge_writedata(g_wdata),.afge_readdata(g_rdata),.afge_waitrequest(g_wait),
  .adw_address(avs_address),.adw_read(avs_read),.adw_write(avs_write),.adw_byteenable(4'hf),.adw_writedata(avs_writedata),.adw_readdata(avs_readdata),.adw_waitrequest(avs_waitrequest),
@@ -50,7 +50,8 @@ module tb_native_document_wire_managed_cosim;
  .file_rdata(file_data),.echo_rdata(echo_data),.cpu_words(cpu_words),.armed(armed),.state_code(mailbox_state),.fenced(fenced),.req_valid(req_valid),.req_boot(req_boot),.req_lease(req_lease),.req_owner(req_owner),.req_id(req_id),.grant_active(echo_active),
  .service_active(service_active),.echo_scope(echo_scope),.scope(scope),.delivered_request_id(delivered_request_id),.exclusive(exclusive),.scrubbed(scrubbed),
  .afsb_quiescent(afsb_quiet),.afge_quiescent(afge_quiet),.adw_h_drained(h_drained),.adw_c_drained(c_drained),.adw_c_drained_host(c_drained_host),.document_quiet(document_quiet),
- .host_witness_live(h_live),.host_witness_boot(h_boot),.host_witness_lease(h_lease),.host_witness_owner(h_owner),.host_witness_id(h_id));
+ .host_witness_live(h_live),.host_witness_boot(h_boot),.host_witness_lease(h_lease),.host_witness_owner(h_owner),.host_witness_id(h_id),
+ .allow_local_code_write(allow_local_code_write),.code_locked(code_locked),.code_fault(code_fault));
  reg [1023:0] romfile,fixture;int f,i=0,j,initial_sel,fixture_bank,fixture_mode,expected_len,timer_pc,entry_pc,done_pc,stop_pc,drain_pc,steps,total=0,retired=0,external_reads=0,word_checks=0;
  logic [15:0] w;
  reg [63:0] op,a,b,c,d;integer rc,event_code=0;
@@ -64,12 +65,12 @@ module tb_native_document_wire_managed_cosim;
   if(was_paused)begin while(pc==drain_pc&&steps<30)begin tick;steps++;end demand(pc!=drain_pc,"resume after actual paused drain PC");end
   steps=0;
   while(event_code==0&&steps<4000000&&!fault)begin
-   if(req_valid)begin tick;event_code=1;end
+   if(req_valid)begin demand(code_locked&&!code_fault,"actual protected Writer code before request");tick;event_code=1;end
    else if(pc==drain_pc&&scope==4)begin run_cpu=0;event_code=2;end
    else if(pc==done_pc)begin
     demand(dut.reg_d==1&&ram[3526]==0&&sel==initial_sel&&mailbox_state==0,"native success/real mailbox ACK");
     steps=0;while(scope!=3&&steps<30)begin tick;steps++;end
-    demand(scope==3&&delivered_request_id==req_id&&req_id==3&&scrubbed&&!exclusive,"actual retired success delivery");
+    demand(scope==3&&delivered_request_id==req_id&&req_id==3&&scrubbed&&!exclusive&&code_locked&&!code_fault,"actual retired success delivery");
     run_cpu=0;event_code=3;
    end else if(pc==stop_pc)begin
     demand(mailbox_state==6&&!armed&&scope==0&&ram[3526]==10,"actual fault fences and never returns");
@@ -134,7 +135,7 @@ module tb_native_document_wire_managed_cosim;
          demand(addr==2805||addr==2806||(addr>=3523&&addr<=3526)||(addr>=3732&&addr<=3806)||
           (addr>=4096&&addr<4378)||(addr>=4380&&addr<4442)||(addr>=4500&&addr<4520)||
           (addr>=5500&&addr<=6011)||addr==9998,"unexpected native private RAM write");
-         ram[addr]<=dout;
+         if(allow_local_code_write)ram[addr]<=dout;
        end
      end
    end

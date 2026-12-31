@@ -2634,3 +2634,9 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] DOS2bv hardware Writer code guard and exact loader ROM identity
   for document profile, extend independent board supervisor/drain,
   coordinate reset/driver, and derive fresh separate board shell.
+
+- [x] DOS2bv actual document code guard on sole CPU local RAM write
+  port, admitted retired gate lock, blocked write and sticky revoke,
+  full top synthetic write attempt and exact native regression.
+- [ ] DOS2bw exact separate board ROM pin and AFSM v2 three-drain
+  status/admission; then board shell, independent reset/driver proof.

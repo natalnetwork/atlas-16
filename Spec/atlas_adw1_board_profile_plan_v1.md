@@ -77,3 +77,23 @@ verified with Icarus using the temporary simulation-only equivalent
 assertion). The prior actual legacy full-top fixture also passes
 271,798 checks with the same temporary alias. Production CPU source,
 prior route hierarchy and R8 package bytes are unchanged.
+
+## DOS2bv actual hardware code guard
+A CPU-local RAM write filter now locks the exact Writer executable
+word range 14752..16231 on the actual admitted retired document-gate
+store (RAM[3526] = 10), before the native exact-code comparison.
+Ordinary loading before the gate is unaffected. Any attempted retired
+local code write while locked is blocked on that edge and latches
+code fault; scope/owner authorization is revoked. Neither clearing
+the guest gate word nor a partial CPU reset unlocks it. Explicit
+independent owner withdrawal plus inactive actual grant and mailbox
+(or coordinated reset) clears the lock. The monitor requires the
+actual lock in addition to independently trusted ROM and host policy.
+Only the document top selects this guard on the sole CPU-local RAM
+write port; legacy routes are pass-through.
+
+Actual synthetic full-top CPU attempted a code store after the gate:
+old code word remained identical, readback unchanged and owner/grant
+revoked (270,402 checks). Compiling mutant removing the actual RAM
+write filter failed the precise readback assertion. The exact native
+four-case RTL/C suite and three trust-denial cases still pass.

@@ -169,7 +169,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     input logic [31:0] FILE_ADW_WDATA,
     output logic [31:0] FILE_ADW_RDATA,
     output logic FILE_ADW_WAIT,
-    output logic FILE_ADW_H_QUIESCENT,FILE_ADW_C_QUIESCENT_HOST,FILE_DOCUMENT_QUIESCENT
+    output logic FILE_ADW_H_QUIESCENT,FILE_ADW_C_QUIESCENT_HOST,FILE_DOCUMENT_QUIESCENT,FILE_DOC_CODE_FAULT
 );
     // SV2005: localparams in the module body, derived port widths in place.
     localparam integer OVERLAY_AW=$clog2(24576+8192*OVERLAY_MAX_PAGES+1);
@@ -614,6 +614,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // No CPU wait optimization enabled here: native polling remains
     // correct; timer-qualified bounded wait is a separate integration.
     wire sel_file_bulk,sel_file_crc,sel_file_echo;
+    wire file_local_write_allow;
     wire [15:0] file_bulk_rd,file_crc_rd,file_echo_rd;
     generate if(FILE_SERVICE_CANDIDATE!=0 && FILE_CONFIG_VALID && FILE_DOCUMENT_CANDIDATE==0)begin:file_candidate
         wire image_complete=OVERLAY_IMAGE_READY&&
@@ -677,6 +678,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
             .write_intent(cpu_write_intent),.offset(cpu_mem_addr[2:0]),.wdata(cpu_mem_out),.rdata(file_crc_rd));
         assign FILE_ADW_RDATA=0;assign FILE_ADW_WAIT=0;
         assign FILE_ADW_H_QUIESCENT=0;assign FILE_ADW_C_QUIESCENT_HOST=0;assign FILE_DOCUMENT_QUIESCENT=0;
+        assign FILE_DOC_CODE_FAULT=0;assign file_local_write_allow=1;
     end else if(FILE_SERVICE_CANDIDATE!=0 && FILE_CONFIG_VALID && FILE_DOCUMENT_CANDIDATE!=0)begin:file_document_candidate
         wire image_complete=OVERLAY_IMAGE_READY&&
             !OVERLAY_LOAD_ACTIVE&&!OVERLAY_VERIFY_PENDING&&!OVERLAY_LOADER_FAULT&&
@@ -712,12 +714,12 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
             .cpu_pc(cpu_pc),.selected_page(OVERLAY_SELECTED_PAGE),
             .native_owner_valid(),.native_owner(),.owner_live(native_owner),
             .service_active(),.echo_scope(),.pending_scope());
-        assign FILE_OWNER_LIVE=native_owner&&FILE_OWNER_ENABLED&&FILE_DOC_CODE_PROTECTED;
+        assign FILE_OWNER_LIVE=native_owner&&FILE_OWNER_ENABLED&&FILE_DOC_CODE_PROTECTED&&!FILE_DOC_CODE_FAULT;
         atlas_native_doc_hps_service document_link(
             .h_clk(FILE_H_CLK),.cpu_clk(clk),.reset(rst),.cpu_rst(cpu_rst_combined),
             .h_access(FILE_H_ACCESS),.adw_access(FILE_ADW_H_ACCESS),
             .rom_trusted(trusted_image),.code_protected(FILE_DOC_CODE_PROTECTED),
-            .native_owner_live(FILE_OWNER_LIVE),.owner_recovered(FILE_OWNER_RECOVERED),
+            .trusted_owner_enabled(FILE_OWNER_ENABLED),.native_owner_live(native_owner),.owner_recovered(FILE_OWNER_RECOVERED),
             .owner_boot(FILE_OWNER_BOOT),.owner_lease(FILE_OWNER_LEASE),.owner_id(FILE_OWNER_ID),
             .afsb_address(FILE_AFSB_ADDR),.afsb_read(FILE_AFSB_READ),.afsb_write(FILE_AFSB_WRITE),
             .afsb_byteenable(FILE_AFSB_BE),.afsb_writedata(FILE_AFSB_WDATA),
@@ -741,7 +743,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
             .afsb_quiescent(FILE_AFSB_QUIESCENT),.afge_quiescent(FILE_AFGE_QUIESCENT),
             .adw_h_drained(FILE_ADW_H_QUIESCENT),.adw_c_drained(),.adw_c_drained_host(FILE_ADW_C_QUIESCENT_HOST),
             .document_quiet(FILE_DOCUMENT_QUIESCENT),.host_witness_live(),.host_witness_boot(),
-            .host_witness_lease(),.host_witness_owner(),.host_witness_id());
+            .host_witness_lease(),.host_witness_owner(),.host_witness_id(),
+            .allow_local_code_write(file_local_write_allow),.code_locked(),.code_fault(FILE_DOC_CODE_FAULT));
         atlas_reflected_file_crc crc(
             .clk(clk),.rst(rst||cpu_rst_combined),.trusted_live(FILE_OWNER_LIVE&&FILE_GRANT_ACTIVE),
             .service_active(FILE_SERVICE_ACTIVE),.irq_context(cpu_irq_context_valid),
@@ -757,6 +760,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         assign FILE_AFSB_QUIESCENT=0;assign FILE_AFGE_QUIESCENT=0;
         assign FILE_ADW_RDATA=0;assign FILE_ADW_WAIT=0;
         assign FILE_ADW_H_QUIESCENT=0;assign FILE_ADW_C_QUIESCENT_HOST=0;assign FILE_DOCUMENT_QUIESCENT=0;
+        assign FILE_DOC_CODE_FAULT=0;assign file_local_write_allow=1;
     end endgenerate
 
     assign TEXT854_MMIO_RST = !(TEXT854_MMIO||NATIVE_720P) || cpu_rst_combined || ext_rst;
@@ -1211,7 +1215,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .hack_plus (hack_plus),
         .address   (cpu_mem_addr),
         .data_in   (cpu_mem_out),
-        .write_en  (cpu_mem_write && !bank_owned && !overlay_selector_access),
+        .write_en  (cpu_mem_write && !bank_owned && !overlay_selector_access && file_local_write_allow),
         .data_out  (local_read_data),
         .keyboard_in(hps_kbd_key),  // ASCII-Code der aktuellen Taste (0x6000)
         .fb_addr   (fb_wr_addr),

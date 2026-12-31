@@ -8267,3 +8267,13 @@ legacy full-top 271,798 checks passed. Icarus elaboration assertion
 on pre-existing packed-struct port `c.comp` worked around by temporary
 equivalent six-bit wire alias; no production CPU modification or
 claim of exact tool fit.
+
+### DOS2bv actual Writer code guard
+25 directed guard checks (exact range, bank/retirement/policy,
+sticky fault, partial reset, independent withdrawal), 9 compiling
+mutants rejected. Actual source document top synthetic CPU
+load/attempted code write 270,402 checks pass; removing RAM filter
+in compiling mutation fails exact readback. Prior document route
+7 cases, exact native four CPU/three-port C cases 6,434,402 clocks,
+7,098 checks, 25 GO and 3 trust denials pass. Icarus-only
+equivalent temporary CPU pure-store alias for full top unchanged.

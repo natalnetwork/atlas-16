@@ -2090,3 +2090,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - DOS2bu: source-only document route of actual system top,
   mutually exclusive with default legacy profile; route/denial
   tests and full legacy regression passed.
+
+- DOS2bv: hardware Writer-code lock and local RAM filter, sticky
+  authority revocation on attempted write; actual top and native
+  regression.

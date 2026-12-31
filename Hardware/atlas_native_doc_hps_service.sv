@@ -5,7 +5,7 @@
 // privilege, coordinated reset generation and mount lifetime.
 module atlas_native_doc_hps_service(
  input logic h_clk,cpu_clk,reset,cpu_rst,h_access,adw_access,
- input logic rom_trusted,code_protected,native_owner_live,owner_recovered,
+ input logic rom_trusted,code_protected,trusted_owner_enabled,native_owner_live,owner_recovered,
  input logic [63:0] owner_boot,owner_lease,
  input logic [15:0] owner_id,
  input logic [7:0] afsb_address,
@@ -48,9 +48,17 @@ module atlas_native_doc_hps_service(
  output wire host_witness_live,
  output wire [63:0] host_witness_boot,host_witness_lease,
  output wire [15:0] host_witness_owner,
- output wire [31:0] host_witness_id
+ output wire [31:0] host_witness_id,
+ output wire allow_local_code_write,code_locked,code_fault
 );
- wire owner_live=native_owner_live&&rom_trusted&&code_protected&&hack_plus&&!cpu_rst&&!reset;
+ wire protection_ready;
+ wire owner_live=native_owner_live&&trusted_owner_enabled&&protection_ready;
+ atlas_native_doc_code_guard code_guard(
+ .clk(cpu_clk),.reset(reset),.cpu_rst(cpu_rst),.rom_trusted(rom_trusted),
+ .policy_enable(code_protected),.hack_plus(hack_plus),.owner_enabled(trusted_owner_enabled),
+ .native_owner_live(native_owner_live),.grant_active(grant_active),.mailbox_armed(armed),
+ .cpu_retire(cpu_retire),.cpu_mem_write(cpu_mem_write),.bank_owned(bank_owned),.cpu_addr(cpu_addr),.cpu_wdata(cpu_wdata),
+ .protection_ready(protection_ready),.code_locked(code_locked),.code_fault(code_fault),.allow_local_write(allow_local_code_write));
  wire submit_accepted,ack_accepted;
  wire [31:0] native_version,witness_request_id;
  wire [15:0] native_owner,active_mode,active_bank,snapshot_owner,snapshot_mode,snapshot_bank,snapshot_length;
@@ -72,7 +80,7 @@ module atlas_native_doc_hps_service(
  .host_witness_live(host_witness_live),.host_witness_boot(host_witness_boot),.host_witness_lease(host_witness_lease),
  .host_witness_owner(host_witness_owner),.host_witness_id(host_witness_id),.cpu_submit_accepted(submit_accepted),.cpu_ack_accepted(ack_accepted));
  atlas_native_doc_wire_scope witness(
- .clk(cpu_clk),.reset(reset),.cpu_rst(cpu_rst),.rom_trusted(rom_trusted),.hack_plus(hack_plus),.code_protected(code_protected),
+ .clk(cpu_clk),.reset(reset),.cpu_rst(cpu_rst),.rom_trusted(rom_trusted),.hack_plus(hack_plus),.code_protected(protection_ready&&code_locked),
  .owner_live(owner_live),.grant_active(grant_active),.irq_context(irq_context),.expected_owner(owner_id),
  .cpu_retire(cpu_retire),.cpu_read_intent(cpu_read_intent),.cpu_mem_write(cpu_mem_write),.bank_owned(bank_owned),
  .cpu_addr(cpu_addr),.cpu_wdata(cpu_wdata),.cpu_rdata(cpu_rdata),.cpu_pc(cpu_pc),.selected_page(selected_page),

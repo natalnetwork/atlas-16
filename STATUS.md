@@ -4565,3 +4565,11 @@ temporary equivalent ALU port alias works around existing compiler
 assertion; original CPU source unchanged. Exact document ROM loader,
 code-protection gate, supervisor three-drain identity, new shell
 and physical qualification remain open.
+
+DOS2bv: Writer executable locked in actual document top at admitted
+retired gate before native compare. Attempts blocked before RAM
+and sticky owner revoke; guest/reset cannot unlock. 25 directed
+guard checks, 9 compiling mutants, actual full-top RAM protection
+270,402 checks plus bypass mutation rejected, exact 4 linked
+CPU/C cases and 3 trust denials passed. Exact separate board
+loader/authority and supervisor integration next.
