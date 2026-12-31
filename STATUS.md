@@ -4477,3 +4477,10 @@ synchronizer registers. 132 input paths, 328 output paths classified;
 five automatic candidate chains, no computed design MTBF. R7 marks
 seven exact FPGA synchronizer starts and combines fresh fit and
 CDC inventory in one run. Actual R7 result pending.
+
+Actual R7 Map/Fit/STA and integrated CDC archives match the exact
+package and each other. 50 MHz checks remain nonnegative (+0.232 ns
+setup, +0.076 ns hold), all 172 pins match; five AUTO chains with no
+MTBF. Quartus warning 136021 explicitly preserved braces as part of
+all seven target names in both metastability assignments. R8 corrects
+only the 14 literal QSF target spellings; fresh actual fit/CDC pending.

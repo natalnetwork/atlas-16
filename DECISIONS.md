@@ -2085,3 +2085,9 @@ A private host save entry consumes the exact delivered source from the
 attached route; destination policy remains host-selected and no guest
 may submit arbitrary host paths. Use the existing FWR/journal rather
 than a separate persistence implementation; never replay uncertainty.
+
+### R8 QSF target syntax
+Use raw literal target spelling as in the fitted board pin QSF, not Tcl
+brace quoting in QSF. Actual R7 report proves the braces survive as
+part of invalid names. Target seven known FPGA first registers only;
+never broaden timing exceptions or change RTL merely to force MTBF.

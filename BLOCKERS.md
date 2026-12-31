@@ -1986,3 +1986,8 @@ review remain open. No assembler, programming or media authorization.
   delivery. No guest SAVE filename/result API or qualified physical
   HPS/FAT32/USB path yet. Synthetic POSIX journal boundaries are not
   independent physical SD/USB power-loss proof.
+
+- R7 retains positive reported 50 MHz timing but actual Quartus rejected
+  all fourteen targeted QSF assignments due to literal braces (136021).
+  R8 removes braces only; actual new fit/CDC and independent IO/driver
+  gate remain necessary. No programming or privileged storage access.

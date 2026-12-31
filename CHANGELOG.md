@@ -2047,3 +2047,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - DOS2bm: one-shot trusted destination save, journal-bound durable C
   receipt and explicit uncertain outcome; real native CPU RTL source
   to synthetic durable regular-image readback.
+
+- R7 actual 50 MHz fit and CDC evidence verified; diagnosed ignored
+  synchronizer targets. R8 corrects literal QSF syntax only, preserves
+  all RTL/SDC/pins/clocks/seed, and includes integrated fresh fit/CDC.

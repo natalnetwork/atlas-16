@@ -2500,3 +2500,9 @@ remain technical reference only until the system project is complete.
   FAT32/USB read/write/eject and physical power-loss acceptance.
 - [ ] R6 actual Quartus timing and independent CDC/IO qualification
   after board reset isolation; privileged driver gate before programming.
+
+- [x] R7 actual Map/Fit/STA/CDCs verified: timing still nonnegative;
+  all 14 synchronizer assignments ignored due to literal braces.
+- [ ] R8 literal QSF syntax correction; actual Map/Fit/STA and four
+  corner CDC recheck, review explicit synchronizers and HPS IO;
+  independent physical driver gate still required.

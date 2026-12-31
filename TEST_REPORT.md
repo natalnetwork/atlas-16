@@ -8082,3 +8082,24 @@ setup/hold inventory; raw KEY0 only three qualifier registers.
 All HPS paths are HPS boundary paths; separate peripheral timing review
 still needed. R7 exact assignment-only delta and integrated CDC script
 verified, four altered evidence archives rejected. R7 actual fit pending.
+
+### R7 actual fit/CDC and R8 QSF correction
+Exact R7 sources and both delivered evidence archives authenticated by
+source manifest and four fitted report SHA256s. Actual Map/Fit/STA and
+CDC exit zero, 0 negative reported timing rows; cold/hot setup +0.232/
++0.311 ns, hold +0.076 ns; 50.59/50.79 MHz same-clock Fmax. 13,643
+ALMs, 20,864 registers, 265 RAM blocks, two DSPs; 172 pin matches and
+zero negative HPS DDR interface margins. CDC inventory 41,923 nodes;
+132 input and 328 output paths, three unconstrained clocks remain.
+All five chains automatic, no calculated design MTBF at all corners.
+Actual fit report explicitly rejects `ADV_NETLIST_OPT_METASTABLE_REGS`
+and `ANALYZE_METASTABILITY` with error 136021 for every braced node name.
+The earlier Tcl lexical test was insufficient: Quartus QSF parser treats
+braces literally. The new QSF target test fails on R7 for that exact
+reason and passes on R8: 14 literal targets corresponding to seven
+actual fitted names. Package generator checks both R7 archives and
+all 14 warnings, removes exactly 28 brace bytes, otherwise changes only
+README, refit paths and source manifest; archive CRCs, extracted source
+SHA256s and bash syntax pass. Actual R8 toolchain validation outstanding;
+no physical programming authorization. Official assignment reference:
+https://docs.altera.com/r/docs/683323/18.1/quartus-prime-standard-edition-user-guide-design-recommendations/identifying-synchronizers-for-metastability-analysis
