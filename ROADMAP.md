@@ -2043,3 +2043,12 @@ Next: production-linked protected private AtlasOS banked SYS request
 construction and receipt verification, phase-owned scratch, real trusted
 ingress and HPS supervisor/CDC, explicit fresh remount/owner; directory
 CRUD then actual FAT32 USB exchange/eject. Verify costs and fit separately.
+
+DOS2k completes first same-core linked private typed frame and checked
+result candidate. Time review: full 512-byte chunk requires 328,107
+retired instructions, including bounded software CRC; prioritize
+reflected CRC word-mode prototype with exact native paired test and
+software fallback. Then actual native caller transaction/name/receipt
+binding and foreground buffer lifetime, deployable HPS trusted
+boot/lease supervisor and bridge/CDC, explicit real remount and
+directory CRUD, then FAT32 USB exchange/eject. No RC1 release claim.

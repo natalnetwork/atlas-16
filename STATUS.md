@@ -3830,3 +3830,19 @@ CRC-fenced committed reply and actual process exit/recovery. 12+14+12
 test groups, 29 compiled mutants rejected. 393-page/198-diagram Systembuch.
 This is isolated native/ARM-emulated qualification, not a deployable HPS
 daemon, public SYS, physical DDR/SD/USB/FAT32 acceptance or RC1.
+
+### DOS2k — linked native typed file gate (verified alternate profile)
+Actual single synchronous Hack CPU executes protected owner publication
+then fixed common private call and bank5 AFW1 construction; typed fields,
+bounded payload, complete CRC, retired transport and exact/semantic AFR1
+verification before ACK. Native C POSIX service/journal receives 12
+byte-exact frames; 11 verified replies including errors and one corrupted
+real committed reply fenced. 17 malformed local inputs rejected without
+MMIO, stale grant epoch denied, real timer IRQ returned, retained old
+image and independent recovery. 3,989,055 native retirements, 8,253,173
+simulation clocks including loader/peer. Seven compiling mutants rejected.
+Common 24,412/24,576, page5 2,094 words; 50,647 existing instructions
+unchanged except 312 checked linker relocation words. Systembook 396
+pages/199 diagrams. Alternate explicit cold owner profile, fixture supplies
+initial app proof and trusted association; no public SYS/current SDK,
+physical bridge/board, actual AtlasOS remount or FAT32/USB qualification.

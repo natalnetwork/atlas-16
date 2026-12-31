@@ -1,0 +1,178 @@
+`timescale 1ns/1ps
+// DOS2k: one real synchronous CPU and instruction overlay, protected
+// directory reads and actual retired file MMIO. The initial completed
+// app proof and the external boot/lease association are fixture inputs.
+module tb_atlas_dos_write_gate;
+ localparam integer N=90112, AW=$clog2(N+1);
+ logic clk=0,rst=1,cpu_rst=1,host_hold=1,run_cpu=0,publishing=0,calling=0,owner_proven=0;
+ logic [4:0] cmd=0;logic [AW-1:0] load_addr=0;logic [15:0] load_data=0;
+ wire ready,blocked,load_fault,sel_fault,irq_fault,pending_verify;
+ wire [AW-1:0] written,verified;wire [3:0] published;wire [2:0] selected;
+ wire [15:0] selector,inst,addr,alu,bank_data;wire [14:0] pc;
+ wire hold,owned,fault,valid,ri,wi,retire,we;
+ wire qv,qr,qw,sv,sr,se,mv,mr,mw,rv,rr,re;
+ wire [15:0] qa,qd,sd,md;wire [25:0] ma;
+ reg [15:0] image[0:N-1],ram[0:16383],records[0:4095];
+ reg [1023:0] romfile;
+ reg pending=0,rv_q=0;reg [15:0] rd_q=0;reg [25:0] saved_addr;
+ integer delay_count=0,clocks=0,reads=0,retired=0,checks=0,owner_commit=0;
+ integer entry_pc,return_pc,read_pc,commit_pc,timer_pc,call_pc,done_pc,trap_pc,page_pc,ret_pc;
+ integer count,owner,mode,sel,k,n,rc,oldreads,oldsel;
+ integer guest_cmds=0,guest_writes=0,guest_fetches=0,guest_reads=0,file_switches=0,irq_count=0,irq_returns=0;
+ logic inject_irq=0;integer crc_pc,tx_pc,reply_crc_pc,semantic_pc,request_crc_retires=0,reply_crc_retires=0;
+ reg [63:0] op,a,b,c;
+ reg [15:0] data;
+ reg live=0,recovered=0,arm=0,revoke=0;
+ reg [63:0] live_boot=0,live_lease=0,hboot=0,hlease=0;
+ reg [15:0] live_owner=0,hwd=0;
+ reg [31:0] hid=0;
+ reg hc=0,hio=0,hiow=0;
+ reg [2:0] hcmd=0;
+ wire armed,req_valid,arm_ready,fenced,hrdy,hcmd_ready,hrvalid,hrej;
+ wire [63:0] boot,lease;wire [15:0] owner_tag,hrd,mmio_data;
+ wire [31:0] rid;wire [2:0] state;
+ wire [8:0] cpu_words,host_words;
+ wire select=addr>=16'h66c0&&addr<=16'h66c7;
+ wire owner_live=owner_proven&&ram[3521]==2&&ram[3254]==1&&ram[3527]==live_owner
+     &&ram[3610]==live_owner&&ram[3611]==live_owner&&ram[3529]==ram[2805]&&ram[9926]==0;
+ wire service=calling&&ram[3526]==6&&ram[3525]==12&&selected==5&&pc>=24576&&owner_live;
+ wire [15:0] local_data=addr<16384 ? ram[addr] : (addr==16'h64a0 ? selector : addr==16'h6481 ? 16'd1 : addr==16'h6470 ? 16'd1 : addr==16'h6471 ? 16'd4 : addr==16'h647a ? timer_pc[15:0] : addr==16'h6474 ? {15'd0,irq_context} : select ? mmio_data : 16'd0);
+ wire irq_context,irq_forward,irq_accept,irq_return_commit;
+ wire irq_req=inject_irq&&calling&&run_cpu&&selected==5&&pc==crc_pc&&!irq_context;
+ wire irq_return=we&&addr==16'd25717&&alu==1;
+ atlas_instruction_overlay #(.MAX_PAGES(8)) store(.clk(clk),.rst(rst),.cpu_reset(cpu_rst),.hack_plus(1'b1),.host_hold(host_hold),.load_cmd(cmd),.load_pages(4'd8),.load_addr(load_addr),.load_data(load_data),.image_ready(ready),.cpu_blocked(blocked),.load_active(),.verify_pending(pending_verify),.loader_fault(load_fault),.written_words(written),.verified_words(verified),.verified_read_data(),.published_pages(published),.pc(pc),.instruction(inst),.selector_write(we&&addr==16'h64a0),.selector_wdata(alu),.selector_rdata(selector),.selected_page(selected),.selector_fault(sel_fault),.irq_context_valid(irq_context),.irq_request(irq_req),.irq_vector(timer_pc[14:0]),.irq_forward(irq_forward),.irq_fault(irq_fault));
+ hack_cpu #(.SYNC_ROM(1),.STALLABLE(1),.IRQ_EXT(1)) cpu(.clk(clk),.rst(blocked|cpu_rst),.hold(hold||!run_cpu),.instruction(inst),.mem_in(owned?bank_data:local_data),.mem_out(alu),.mem_addr(addr),.mem_write(we),.instruction_valid(valid),.mem_read_intent(ri),.mem_write_intent(wi),.retire(retire),.pc(pc),.irq_mode(1'b1),.irq_valid(irq_forward),.irq_vector(timer_pc[14:0]),.irq_accept(irq_accept),.irq_return_request(irq_return),.irq_return_commit(irq_return_commit),.irq_context_valid(irq_context));
+ atlas_cpu_bank bridge(.clk(clk),.rst(rst),.cpu_rst(cpu_rst),.hack_plus(1'b1),.instruction_valid(valid&&run_cpu),.mem_read_intent(ri),.mem_write_intent(wi),.mem_addr(addr),.mem_out(alu),.hold(hold),.bank_owned(owned),.bank_mem_in(bank_data),.fault(fault),.req_valid(qv),.req_ready(qr),.req_addr(qa),.req_write(qw),.req_wdata(qd),.rsp_valid(sv),.rsp_ready(sr),.rsp_rdata(sd),.rsp_error(se));
+ atlas_bank_window window(.clk(clk),.rst(rst),.hack_plus(1'b1),.cpu_req_valid(qv),.cpu_req_ready(qr),.cpu_req_addr(qa),.cpu_req_write(qw),.cpu_req_wdata(qd),.cpu_rsp_valid(sv),.cpu_rsp_ready(sr),.cpu_rsp_rdata(sd),.cpu_rsp_error(se),.mem_req_valid(mv),.mem_req_ready(mr),.mem_req_addr(ma),.mem_req_write(mw),.mem_req_wdata(md),.mem_rsp_valid(rv),.mem_rsp_ready(rr),.mem_rsp_rdata(rd_q),.mem_rsp_error(re));
+ assign mr=!pending&&!rv_q&&clocks%3!=0;assign rv=rv_q;assign re=0;
+ atlas_file_guest_mmio dut(.clk(clk),.rst(rst),.cpu_rst(cpu_rst),.hack_plus(1'b1),.service_active(service),.irq_context(irq_context),
+ .cpu_select(select),.cpu_retire(retire),.cpu_read_intent(ri),.cpu_write_intent(wi),.cpu_offset(addr[2:0]),.cpu_wdata(alu),.cpu_rdata(mmio_data),
+ .trusted_live(live&&owner_live),.trusted_arm_valid(arm),.trusted_recovered(recovered),.trusted_boot(live_boot),.trusted_lease(live_lease),.trusted_owner(live_owner),.trusted_revoke(revoke),.trusted_arm_ready(arm_ready),
+ .armed(armed),.state_code(state),.fenced(fenced),.req_valid(req_valid),.req_boot(boot),.req_lease(lease),.req_owner(owner_tag),.req_id(rid),.cpu_words(cpu_words),
+ .host_cmd_valid(hc),.host_cmd(hcmd),.host_boot(hboot),.host_lease(hlease),.host_id(hid),.host_cmd_ready(hcmd_ready),
+ .host_io_valid(hio),.host_io_write(hiow),.host_wdata(hwd),.host_io_ready(hrdy),.host_rvalid(hrvalid),.host_rdata(hrd),.host_rejected(hrej),.host_words(host_words));
+ task ck(input logic ok,input string msg);begin checks++;if(ok!==1'b1)$fatal(1,"%s pc=%0d bank=%0d gate=%0d state=%0d",msg,pc,selected,ram[3526],state);end endtask
+ task tick;begin #1;clk=1;#1;clk=0;#1;end endtask
+ task command(input [4:0] v,input [AW-1:0] x,input [15:0] d);begin cmd=v;load_addr=x;load_data=d;tick;end endtask
+ task load;begin command(1,0,0);for(integer j=0;j<N;j++)begin command(2,j,image[j]);ck(written==j+1&&!ready,"loaded");end
+ for(integer j=0;j<N;j++)begin command(4,j,image[j]);ck(pending_verify,"verify pending");command(0,0,0);ck(verified==j+1&&!pending_verify&&!ready,"verified");end
+ command(8,0,0);ck(ready&&blocked&&published==8&&!load_fault,"explicit eight pages");cmd=0;host_hold=0;cpu_rst=0;end endtask
+ task start(input integer entry);begin ck(!run_cpu&&!hold&&!pending&&!rv_q&&!irq_context,"drained fixture PC placement");cpu.reg_pc=entry;cpu.reg_a=0;cpu.reg_d=0;cpu.execute_phase=0;end endtask
+ task setup;begin
+    owner_proven=0;live=0;cpu_rst=1;tick;cpu_rst=0;store.bank=sel;window.bank_index=14'h567;window.write_protect=1;
+    for(integer j=0;j<16384;j++)ram[j]=0;
+    for(integer j=0;j<4096;j++)records[j]=0;
+    ram[244]=6912+9*count;ram[245]=count;ram[20]=2;ram[155]=14;ram[44]=12;ram[189]=1;ram[31]=2;ram[92]=1;ram[131]=1788;
+    ram[3610]=owner;ram[3611]=owner;ram[2785]=1;ram[2802]=mode;ram[2805]=mode;ram[9664]=(mode==1?1:3);
+    ram[3521]=4;ram[3522]=count;ram[3250]=16'h1234;ram[3251]=16'h5678;ram[3252]=16'h9abc;ram[3253]=16'hdef0;
+    for(integer j=0;j<4;j++)ram[3255+j]=ram[3250+j];ram[3254]=6;ram[3528]=owner;
+ end endtask
+ always @(posedge clk)begin
+   clocks++;
+   if(rst)begin pending<=0;rv_q<=0;end else begin
+    if(mv&&mr)begin
+      ck(publishing&&!mw&&window.write_protect&&ma[25:12]==218,"only protected owner record reads");
+      ck(selected==4&&pc==read_pc+2&&ram[3521]==4&&ram[3254]==6&&ram[3525]==11&&ma[11:0]==reads-oldreads&&ma[11:0]<16*count,"ordered native proof");
+      saved_addr<=ma;pending<=1;delay_count<=2+clocks%3;reads++;
+    end
+    if(pending)begin if(delay_count>0)delay_count<=delay_count-1;else begin pending<=0;rv_q<=1;rd_q<=records[saved_addr[11:0]];end end
+    if(rv&&rr)rv_q<=0;
+   end
+   if(irq_accept)begin irq_count++;inject_irq<=0;end
+   if(irq_return_commit)irq_returns++;
+   if(run_cpu&&retire)begin
+     retired++;
+     if(calling&&selected==5&&pc>=crc_pc&&pc<tx_pc)request_crc_retires++;
+     if(calling&&selected==5&&pc>=reply_crc_pc&&pc<semantic_pc)reply_crc_retires++;
+     ck(inst===image[pc+(pc>=24576?8192*selected:0)],"exact linked instruction");
+     if(irq_context&&(ri||wi))ck(addr==21||addr==22||addr==25635||addr==25715||addr==25717,"timer IRQ cannot touch file scratch or endpoint");
+     if(select&&(ri||wi))begin
+       ck(service&&!owned&&!hold&&!irq_context&&!(ri&&wi),"only retired native bank5 private MMIO");
+       if(wi)case(addr[2:0])0:guest_cmds++;2:guest_writes++;3:guest_fetches++;default:$fatal(1,"bad write");endcase
+       if(ri&&addr[2:0]==4)guest_reads++;
+     end
+   end
+   if(run_cpu&&we&&!owned)begin
+     if(addr<16384)begin
+       if(publishing&&selected==4&&pc>=commit_pc&&pc<=commit_pc+21)begin
+         case(owner_commit)
+         0:ck(addr==3527&&alu==owner&&pc==commit_pc+3,"native owner first");
+         1:ck(addr==3529&&alu==mode&&pc==commit_pc+7,"mode second");
+         2:ck(addr==3342&&alu==count&&pc==commit_pc+11,"count third");
+         3:ck(addr==3528&&alu==0&&pc==commit_pc+13,"request withdrawn");
+         4:ck(addr==3341&&alu==1&&pc==commit_pc+15,"mount prepared");
+         5:ck(addr==3254&&alu==1&&pc==commit_pc+17,"lease prepared");
+         6:ck(addr==3521&&alu==2&&pc==commit_pc+21&&reads-oldreads==16*count,"owner result last");
+         default:$fatal(1,"extra owner store");
+         endcase
+         owner_commit++;
+       end
+       if(calling)begin
+         ck((irq_context&&(addr==21||addr==22))||(addr>=3616&&addr<=3639)||(addr>=4096&&addr<4378)||(addr>=4380&&addr<4442)||
+            (addr>=4500&&addr<4520)||(addr>=4736&&addr<4992)||(addr>=3523&&addr<=3526)||addr==9998,"bounded file-private RAM writes");
+         if(addr==3617&&alu!=0)ck(selected==oldsel&&ram[3526]==0&&ram[3525]==0&&ram[3524]==0&&ram[3616]==0&&ram[3639]==0,"result published only after restore and scrub");
+       end
+       ram[addr]<=alu;
+     end else if(addr==16'h64a0)begin
+       if(calling)begin
+         ck((alu==5&&selected==oldsel)||(pc==ret_pc&&selected==5&&alu==oldsel),"only checked bank5 and restore");
+         file_switches++;
+       end
+     end else ck((calling&&select&&service&&!ri)||(irq_context&&(addr==25635||addr==25715||addr==25717)),"no other MMIO write");
+   end
+   if(!retire)ck(!we,"no nonretired write");
+ end
+ initial begin
+   if(!$value$plusargs("rom=%s",romfile)||!$value$plusargs("entry=%d",entry_pc)||!$value$plusargs("return=%d",return_pc)||!$value$plusargs("read=%d",read_pc)||!$value$plusargs("commit=%d",commit_pc)||!$value$plusargs("timer=%d",timer_pc)||!$value$plusargs("call=%d",call_pc)||!$value$plusargs("done=%d",done_pc)||!$value$plusargs("trap=%d",trap_pc)||!$value$plusargs("page=%d",page_pc)||!$value$plusargs("ret=%d",ret_pc)||!$value$plusargs("crc=%d",crc_pc)||!$value$plusargs("txpc=%d",tx_pc)||!$value$plusargs("replycrc=%d",reply_crc_pc)||!$value$plusargs("semantic=%d",semantic_pc))$fatal(1,"arguments");
+   $readmemh(romfile,image);for(k=0;k<16384;k++)ram[k]=0;tick;rst=0;load;
+   rc=$fscanf(32'h80000000,"%h %h %h %h",op,a,b,c);
+   while(rc==4)begin
+     data=0;
+     case(op)
+       0:begin live=1;live_boot=a;live_lease=b;live_owner=c[15:0];recovered=c[16];arm=1;tick;end
+       1:begin
+         ck(calling,"active call");run_cpu=1;n=0;
+         while(n<a&&(!b[0]||!req_valid)&&pc!=done_pc&&pc!=trap_pc&&!fault)begin tick;n++;end
+         run_cpu=0;
+         ck(!sel_fault&&!irq_fault&&!load_fault&&!fault,"linked core healthy");
+         if(pc==done_pc)begin ck(selected==oldsel&&file_switches==2&&ram[3526]==0&&ram[9998]==0&&irq_count==irq_returns,"fixed continuation and IRQ restored");calling=0;end
+         if(pc==trap_pc)data=16'hdead;
+       end
+       3:begin ck(owner_proven&&!calling&&(pc==return_pc||pc==done_pc)&&state==0,"explicit safe private call");oldsel=selected;file_switches=0;start(call_pc);calling=1;end
+       4:begin hboot=a;hlease=b;hid=c[31:0];tick;end
+       5:begin hc=1;hcmd=a[2:0];tick;end
+       6:begin hio=1;hiow=0;tick;end
+       7:begin hio=1;hiow=1;hwd=a[15:0];tick;end
+       8:begin live=a[0];revoke=a[4];tick;end
+       10:begin ck(a<16384,"fixture read");data=ram[a];end
+       13:tick;
+       14:begin ck(!calling&&!publishing&&((a>=3616&&a<=3638)||(a>=4095&&a<=4992)),"typed request inputs only");ram[a]=b[15:0];end
+       15:begin ck(!calling&&!publishing&&!armed,"previous transport revoked");count=a;owner=b;mode=c[7:0];sel=c[15:8];setup;end
+       16:begin ck(a<5,"header");ram[45+a]=b[15:0];ram[3203+a]=b[15:0];end
+       17:begin ck(a<count*16,"record");records[a]=b[15:0];if(a%16<9)ram[6912+(a/16)*9+a%16]=b[15:0];end
+       18:begin oldreads=reads;owner_commit=0;start(entry_pc);publishing=1;end
+       19:begin ck(publishing,"owner call");run_cpu=1;n=0;while(pc!=return_pc&&!fault&&n<a)begin tick;n++;end run_cpu=0;
+          ck(pc==return_pc&&selected==sel&&owner_commit==7&&reads-oldreads==16*count&&ram[3521]==2&&ram[3527]==owner&&ram[3254]==1&&ram[3526]==0&&!hold&&!pending&&!rv_q,"actual native owner published");
+          publishing=0;owner_proven=1;data=1;
+       end
+       20:begin ck(!calling&&!publishing,"arm actual timer interrupt");inject_irq=1;end
+       21:begin // independently verify complete exclusive span, not just endpoints
+         data=1;
+         for(integer j=4096;j<4378;j++)if(ram[j]!==0)data=0;
+         for(integer j=4736;j<4992;j++)if(ram[j]!==0)data=0;
+         for(integer j=4500;j<4520;j++)if(ram[j]!==0)data=0;
+         for(integer j=3618;j<3640;j++)if(ram[j]!==0)data=0;
+       end
+       22:begin ck(!calling&&!publishing&&a==9926,"phase fault fixture");ram[a]=b[15:0];end
+       23:begin data=irq_count;ck(irq_count==irq_returns,"matching IRQ exits");end
+       24:begin data=(a==0?request_crc_retires[15:0]:request_crc_retires[31:16]);end
+       25:begin data=(a==0?reply_crc_retires[15:0]:reply_crc_retires[31:16]);end
+       default:$fatal(1,"bad fixture operation");
+     endcase
+     $display("R %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h",state,armed,fenced,req_valid,rid,boot,lease,owner_tag,hrej,hrvalid,hrd,cpu_words,host_words,data,ram[3617],retired,guest_cmds,guest_writes,guest_fetches,guest_reads,clocks);
+     $fflush();arm=0;recovered=0;revoke=0;hc=0;hio=0;
+     rc=$fscanf(32'h80000000,"%h %h %h %h",op,a,b,c);
+   end
+   $finish;
+ end
+endmodule

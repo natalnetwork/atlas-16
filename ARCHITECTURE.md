@@ -2069,3 +2069,13 @@ against separately observed receipt before reporting success. Durable AEJ1
 journal survives process restarts with a nonwrapping boot and serial;
 one active controller per boot, no guest RELEASE as trusted drain. Actual
 same-source x86/ARMv7 reference validated without Python persistence.
+
+DOS2k alternate IR2 owner profile: shared BUSY=6/EVENT=12, fixed common
+entry/continuation, explicit bank5 readback and selector restoration.
+Preflight excludes BASIC and pending HAL/read-handle; typed native
+parameters and fixed payload stage generate AFW1 (no raw pointer),
+including zero padding and whole reflected CRC. Existing retired
+transport and AFR1 echo/CRC check extended with semantic state/outcome
+and length validation before ACK. Scrub input, publish status last.
+External trusted boot/opaque lease/owner association remains separate;
+the fixture executes real owner publication and new gate on one CPU.

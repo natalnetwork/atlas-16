@@ -1653,3 +1653,13 @@ prior proof, accept only exact prior/proposed on restart and clear only
 after trusted drain; other generations remain fenced. Generation zero
 is valid; boot and one-use leases must be nonzero and never wrap. POSIX
 regular-image service is reference scope, not FAT32 or power-loss proof.
+
+DOS2k: decode a typed request in one real private native bank gate before
+giving authority to any transfer; never copy a raw guest frame/CRC or
+pointer. Boot and grant epoch in AFW1 are echoes, not host authorization.
+Check canonical result shape as well as CRC before ACK; status1 means
+verified reply (possibly error), status2 local denial, status3 transport
+or semantic failure, no automatic repeat. Foreground staging scrub and
+selector restore precede result publication. Fail-stop on unsafe phase.
+Full chunk 328,107 retires motivates actual reflected CRC comparison;
+HPS cannot replace independent guest check. No physical speed promise.

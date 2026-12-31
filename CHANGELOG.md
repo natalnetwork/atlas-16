@@ -1665,3 +1665,13 @@ regressions and machine-readable deterministic clock budget.
 - Compare complete x86/ARMv7 C service and real RTL diagnostic transfers;
   reject 29 compiling fault mutations.
 - Add source spec, exact test ledger and 393-page Systembuch.
+
+### DOS2k
+- Link alternate cold owner-publication profile to private bank5 native
+  typed AFW1 serializer and AFR1 exact/semantic verifier.
+- Actual single CPU/8-bank instruction-store + protected records +
+  retired endpoint + native C store fixture; timer IRQ, wrong epoch,
+  bounded local denials, corrupt real committed reply, exact recovery.
+- Preserve existing linked instructions except far target relocation;
+  reject seven compiling mutants. Add test ledger/cycle review and
+  upgrade Systembuch to 396 pages.

@@ -1,0 +1,237 @@
+{
+  "invalid_typed": 17,
+  "stale_epoch_rejected": true,
+  "irq_count": 1,
+  "actual_total_retires": 3989055,
+  "actual_total_sim_clocks": 8253173,
+  "native_puts": 3384,
+  "native_fetches": 744,
+  "native_reads": 744,
+  "frames": 12,
+  "wire_sha256": "d1edb774632734529fd26ab1bbe1bc0ef61506208def5ad3bece74ee6155fa18",
+  "final_image_sha256": "827ebbdb86687ae49601833f5a65cdd0387276435794db090dddacf7cf7090d3",
+  "final_generation": 2,
+  "owner_publication_retires": 14418,
+  "rows": [
+    {
+      "op": 1,
+      "request_crc_retires": 248183,
+      "reply_crc_retires": 53840,
+      "build_submit_retires": 256017,
+      "verify_return_retires": 61096,
+      "total_retires": 317113,
+      "sim_clocks": 634575,
+      "payload": 32,
+      "corrupt": false
+    },
+    {
+      "op": 1,
+      "request_crc_retires": 247085,
+      "reply_crc_retires": 53982,
+      "build_submit_retires": 254901,
+      "verify_return_retires": 61238,
+      "total_retires": 316139,
+      "sim_clocks": 632627,
+      "payload": 32,
+      "stale_epoch": true
+    },
+    {
+      "op": 1,
+      "request_crc_retires": 246558,
+      "reply_crc_retires": 52936,
+      "build_submit_retires": 254374,
+      "verify_return_retires": 60292,
+      "total_retires": 314666,
+      "sim_clocks": 629681,
+      "payload": 32,
+      "corrupt": false
+    },
+    {
+      "op": 2,
+      "request_crc_retires": 245189,
+      "reply_crc_retires": 53710,
+      "build_submit_retires": 252623,
+      "verify_return_retires": 60968,
+      "total_retires": 313591,
+      "sim_clocks": 627531,
+      "payload": 1,
+      "corrupt": false
+    },
+    {
+      "op": 2,
+      "request_crc_retires": 252049,
+      "reply_crc_retires": 54436,
+      "build_submit_retires": 266362,
+      "verify_return_retires": 61745,
+      "total_retires": 328107,
+      "sim_clocks": 656563,
+      "payload": 512,
+      "corrupt": false
+    },
+    {
+      "op": 2,
+      "request_crc_retires": 246699,
+      "reply_crc_retires": 54060,
+      "build_submit_retires": 254158,
+      "verify_return_retires": 61369,
+      "total_retires": 315527,
+      "sim_clocks": 631403,
+      "payload": 3,
+      "corrupt": false
+    },
+    {
+      "op": 3,
+      "request_crc_retires": 246289,
+      "reply_crc_retires": 53658,
+      "build_submit_retires": 253662,
+      "verify_return_retires": 60958,
+      "total_retires": 314620,
+      "sim_clocks": 629589,
+      "payload": 0,
+      "corrupt": false
+    },
+    {
+      "op": 4,
+      "request_crc_retires": 245469,
+      "reply_crc_retires": 55422,
+      "build_submit_retires": 252842,
+      "verify_return_retires": 62714,
+      "total_retires": 315556,
+      "sim_clocks": 631461,
+      "payload": 0,
+      "corrupt": false
+    },
+    {
+      "op": 4,
+      "request_crc_retires": 245469,
+      "reply_crc_retires": 55422,
+      "build_submit_retires": 252842,
+      "verify_return_retires": 62714,
+      "total_retires": 315556,
+      "sim_clocks": 631461,
+      "payload": 0,
+      "corrupt": false
+    },
+    {
+      "op": 6,
+      "request_crc_retires": 244323,
+      "reply_crc_retires": 53890,
+      "build_submit_retires": 251696,
+      "verify_return_retires": 61152,
+      "total_retires": 312848,
+      "sim_clocks": 626045,
+      "payload": 0,
+      "corrupt": false
+    },
+    {
+      "op": 1,
+      "request_crc_retires": 244779,
+      "reply_crc_retires": 53788,
+      "build_submit_retires": 252595,
+      "verify_return_retires": 61144,
+      "total_retires": 313739,
+      "sim_clocks": 627827,
+      "payload": 32,
+      "corrupt": false
+    },
+    {
+      "op": 4,
+      "request_crc_retires": 245854,
+      "reply_crc_retires": 53722,
+      "build_submit_retires": 253227,
+      "verify_return_retires": 61443,
+      "total_retires": 314670,
+      "sim_clocks": 629689,
+      "payload": 0,
+      "corrupt": true
+    }
+  ],
+  "physical": false,
+  "budget": {
+    "base_legacy_words": 32728,
+    "common_original_words": 23546,
+    "unbanked_candidate_words": 52815,
+    "common_linked_words": 24412,
+    "page0_words": 5591,
+    "page1_words": 7270,
+    "free_overlay_words": 36251,
+    "published_pages": 8,
+    "gate_count": 54,
+    "redirected_sites": 313,
+    "selector_fixture": 25760,
+    "gate_scratch_candidate": 9998,
+    "physical_access_allowed": false,
+    "page2_words": 3523,
+    "page3_words": 7846,
+    "page4_words": 2953,
+    "page5_words": 2094,
+    "page6_words": 4,
+    "page7_words": 4,
+    "instruction_profile": 8,
+    "native_basic_expr_common": true
+  },
+  "rom_sha": "36085093ce8c2d82c814d37d6644e599ccfa1dd01d8787c1e789f3c92f1b0ccf",
+  "link_preservation": {
+    "compared_initialized_words": 50647,
+    "only_far_gate_relocation": {
+      "common": 68,
+      "page0": 1,
+      "page1": 1,
+      "page2": 0,
+      "page3": 3,
+      "page4": 239,
+      "page6": 0,
+      "page7": 0
+    },
+    "nonrelocation_changes": 0
+  },
+  "compiled_mutants_rejected": [
+    "BASIC exclusion",
+    "length cap",
+    "odd payload padding",
+    "request CRC reflection",
+    "complete payload scrub",
+    "committed state shape",
+    "result last"
+  ],
+  "prior_regressions": {
+    "journal": 12,
+    "durable": 14,
+    "native_store": 12,
+    "parser_accepted": 6,
+    "parser_rejected": 102,
+    "file_rpc": 15,
+    "diagnostic_positive_frames": 24,
+    "diagnostic_rejected_frames": 18
+  },
+  "scope": "one real synchronous Hack CPU/8-bank instruction-store fixture, seeded completed application/metadata proof, actual owner publication, native typed AFW1 and checked AFR1, x86 native C persistence; synthetic regular-image only, no physical board or public SYS",
+  "illustrative_clock_model": {
+    "assumed_clock_hz": 50000000,
+    "assumed_cpu_clocks_per_retire": 2,
+    "full_chunk_bytes": 512,
+    "measured_full_chunk_retires": 328107,
+    "min_cpu_seconds": 0.01312428,
+    "effective_payload_bytes_per_second_upper_model": 39011.66387794226,
+    "4MiB_cpu_only_seconds_if_same_cost": 107.51410176,
+    "not_physical": true
+  },
+  "book": {
+    "pages": 396,
+    "diagrams": 199,
+    "previous_text_links_outline_preserved": 393,
+    "raster_samples_identical": [
+      1,
+      77,
+      393
+    ]
+  },
+  "crc_profile_full_chunk": {
+    "request_crc_retires": 252049,
+    "reply_crc_retires": 54436,
+    "total_crc_retires": 306485,
+    "crc_fraction": 0.9341007659086822,
+    "non_crc_retires": 21622,
+    "unachievable_zero_cost_crc_ceiling_speedup": 15.174683193044121,
+    "no_physical_measurement": true
+  }
+}

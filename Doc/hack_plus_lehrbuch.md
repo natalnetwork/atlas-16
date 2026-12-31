@@ -17729,3 +17729,184 @@ Warum genügt allein die Kenntnis des Dateinamens
 nicht für die Wiederaufnahme einer Transaktion?
 
 [Quellenspezifikation des nativen Dateidiensts](../Spec/atlasfs_native_store_v1.md).
+
+# Entwicklungsnachtrag: Der native Dateiaufruf im gebankten ROM
+
+Ein Programm kann eine Zeichenkette und den gewünschten
+Dateiauftrag im Speicher beschreiben. Weshalb darf eine
+solche Beschreibung nicht unmittelbar als Schreibbefehl
+für ein Gerät verstanden werden? Der Dateidienst soll
+Aufträge eines gültigen Besitzers verarbeiten, nicht
+beliebige Zeiger oder Sektoradressen eines Programms
+akzeptieren. Ferner muss ein fehlender oder fehlerhafter
+Rückgabewert von einem tatsächlich nicht erfolgten
+Schreibvorgang unterschieden werden.
+
+Der bisherige Test nutzte zwei getrennte CPU-Modelle.
+Nun sind die native Besitzerfreigabe und ein privater,
+fest angesprungener Dateiaufruf in **einem**
+gebankten AtlasOS-ROM-Kandidaten miteinander verbunden.
+Der echte synchrone Hack-CPU-Kern wird im Simulator
+ausgeführt. Die anfängliche Anwendungs- und Metadatenfreigabe
+sowie die vertrauenswürdige HPS-Zuordnung bleiben
+bewusst Eingaben der Testumgebung. Die produktive
+Betriebssystemfreigabe ist noch nicht erteilt.
+
+## Der Ablauf vom Aufruf bis zur Rückmeldung
+
+```mermaid
+flowchart TD
+ A["Common: Besitzer und Phase, Bank 5"] --> B["AFW1 aus Parametern, CRC32"]
+ B --> C["PUT, SUBMIT (retirierte Befehle)"]
+ C --> D["C-Dateidienst und Journal"]
+ D --> E["FETCH, Echos, CRC, Ergebnisprüfung"]
+ E -->|gültig| F["ACK"]
+ E -->|ungültig| G["CANCEL, Antwort löschen"]
+ F --> H["Staging löschen, Bank wiederherstellen"]
+ G --> H
+ H --> I["Rückgabestatus zuletzt"]
+```
+
+| Privater Bereich | Zweck |
+|---|---|
+| RAM3616–3639 | Auftragsparameter, Epochen-Echos, Ergebnis |
+| RAM4096–4377 | 282 nativ erzeugte Auftragswörter |
+| RAM4380–4441 | 62 geprüfte Antwortwörter |
+| RAM4500–4519 | Zähler, CRC und temporäre Werte |
+| RAM4736–4991 | Höchstens 512 Nutzbytes |
+
+Diese Adressen gehören nur zum beschriebenen
+Versuchskandidaten. Das alte BASIC benutzt teilweise
+denselben Arbeitsspeicher. Wenn der Interpreter ihn
+belegt, darf kein Datei-Aufruf die Daten löschen oder
+die Instruktionsbank umschalten. Eine eigene
+Phasenprüfung verhindert deshalb schon vor dem
+Eintreten in die Bank die Wiederverwendung des
+Arbeitsbereichs. Der künftige öffentliche Aufruf muss
+die Speicherlebensdauer auch in den weiteren
+Anwendungsprofilen nachweisen.
+
+## Eine Nachricht aus einzelnen Wörtern zusammensetzen
+
+Die CPU erzeugt den Auftrag aus fester Kennung,
+Operationsnummer, Dateinamen, Länge, Besitzer und
+Epochen-Echos. Sie überträgt keinen Zeiger auf einen
+beliebigen Speicherbereich. Bei einer Nutzlast von
+drei Bytes 0x78, 0x79 und 0x7A stehen in der
+Little-Endian-Wortfolge die Werte 0x7978 und 0x007A.
+Das ungenutzte höherwertige Byte des letzten Wortes
+muss null sein, selbst wenn es im vorherigen
+Arbeitsspeicher einen anderen Wert enthielt.
+Der gesamte verbleibende Auftragsbereich wird ebenfalls
+mit Null gefüllt. Anschließend berechnet die CPU die
+CRC32-Prüfsumme über alle 560 Bytes vor dem
+vier Byte langen Prüfsummenfeld.
+
+Die Dateiposition ist ein 32-Bit-Wert aus zwei
+16-Bit-Wörtern. Beispiel: Addieren wir bei Position
+0x0000FFFF genau ein Byte, entsteht 0x00010000.
+Die untere Hälfte ist null, die obere Hälfte muss
+um eins wachsen. Ein alleiniger Vergleich der
+vorzeichenbehafteten unteren Hälfte würde bei
+anderen Eingangswerten die Reihenfolge verfälschen.
+Daher prüft die Routine erst die obere Hälfte
+und bei Gleichheit die untere Hälfte als
+vorzeichenlose Zahl. Die Dateigröße bleibt auf
+4 MiB begrenzt.
+
+Die Gegenstelle verifiziert den Auftrag unabhängig.
+Insbesondere ist die Boot-Epoche im Auftrag nur ein
+Echo. Die tatsächliche Freigabe mit Besitzer und
+Lease wird außerhalb des Auftrags geprüft. Eine
+korrekte CRC32 kann ein absichtlich falsches
+Epochen-Echo nicht zu einer Berechtigung machen.
+
+## Warum der Rückgabewert allein nicht genügt
+
+| Nativer Rückgabewert | Interpretation |
+|---:|---|
+| 1 | Die gesamte Antwort ist geprüft. Sie kann dennoch einen Dateifehler enthalten. |
+| 2 | Der lokale Auftrag war ungültig. Es wurde kein Dateiauftrag ausgelöst. |
+| 3 | Transport oder Antwortprüfung fehlgeschlagen. Kein Wiederholen eines unbekannten Schreibvorgangs. |
+
+Vor der Bestätigung bewertet die CPU nun auch
+die inhaltliche Form des Ergebnisses: Ist der
+Status zu der Operation zulässig? Ist bei einer
+erfolgreichen Speicherbestätigung die erwartete
+Dateigröße vollständig übertragen? Ist die
+Anzahl der Sektoren plausibel? Sind in einer
+Fehlermeldung überhaupt Speicherbelege erlaubt?
+Eine Antwort, die ein erfolgreiches Speichern
+meldet, aber keinen gültigen Endzustand trägt,
+wird auch dann nicht akzeptiert, wenn ihre CRC
+absichtlich korrekt neu berechnet wurde.
+
+## Zeit ist die Währung des Rechnerentwurfs
+
+| Versuch (native CPU-Simulation) | Abgeschlossene Instruktionen |
+|---|---:|
+| Aufbau und Absenden eines 512-Byte-Blocks | 266.362 |
+| Antwort prüfen und zum Aufrufer zurückkehren | 61.745 |
+| Gesamter 512-Byte-Block | 328.107 |
+| Vergleich: Block mit drei Nutzbytes | 315.527 |
+
+Im Versuch wurden zwölf vollständige Aufträge auf
+dem gleichen CPU-Kern übertragen; die Auftragsbytes
+und CRC-Werte stimmten jedes Mal mit einer unabhängig
+berechneten Referenz überein. 17 ungültige lokale
+Aufträge wurden ohne Dateizugriff zurückgewiesen.
+Sieben absichtlich fehlerhaft übersetzte Varianten
+wurden von den Tests erkannt. Auch der echte
+Timer-Interrupt trat während der CRC-Berechnung auf,
+ohne den privaten Dateiarbeitsbereich zu verändern.
+
+Rechnen wir mit der Entwurfsannahme von zwei Takten
+pro Instruktion und 50 MHz, ergibt der volle Datenblock
+328.107 × 2 / 50.000.000 ≈ 13,12 ms allein an CPU-Zeit.
+Hochgerechnet auf 8.192 gleich teure Blöcke wären
+das etwa 107,5 Sekunden für 4 MiB. Dies ist noch
+keine Durchsatzmessung des physischen Rechners,
+sondern eine Rechnung mit den gemessenen
+Instruktionszahlen. Die Prüfsumme ist datenabhängig und
+die realen Wartezeiten des HPS und Speichers fehlen.
+
+Eine zusätzliche Zählung ausschließlich in den
+Instruktionsbereichen der CRC-Routinen ergibt
+252.049 Instruktionen für den Auftrag und 54.436
+für die Antwort. Zusammen sind das 306.485,
+also 93,41 % aller Instruktionen dieses Datenblocks.
+Selbst ein hypothetischer Beschleuniger ohne jeden
+Aufrufaufwand ließe noch 21.622 Instruktionen übrig.
+Die erreichbare Beschleunigung muss deshalb mit
+tatsächlichen Aufruf-, Bus- und Wartezeiten
+gemessen werden.
+
+Das ist eine gute Fragestellung für die Abwägung
+zwischen Hard- und Software: Der HPS prüft bereits
+seine eigene Nachricht. Würde er auch die
+unabhängige Prüfung der Hack-CPU übernehmen,
+ginge ein wichtiger Teil der Kontrolle verloren.
+Ein kleiner FPGA-Beschleuniger für die reflektierte
+CRC kann dagegen die gleiche unabhängige Berechnung
+mit weniger CPU-Arbeit durchführen. Die bestehende
+CRC-Hardware für Verzeichniseinträge beherrscht
+ein anderes Datenformat; sie lässt sich nicht
+ungeprüft dafür einsetzen. Eine gekoppelte
+Vergleichsmessung mit identischen Daten und
+Fehlerfällen sowie die Ressourcenprüfung stehen
+noch aus.
+
+Der Versuch benutzt den in C implementierten
+Dateidienst und synthetische, reguläre POSIX-Dateien.
+Die physische HPS-Brücke, der Boot-Supervisor,
+die Remount-Funktion des öffentlichen AtlasDOS,
+FAT32 und USB sind noch nicht freigegeben.
+
+**Übung:** Welche Grenzen besitzt der beweisbare
+Zusammenhang zwischen einem korrekten CRC-Wert,
+der Gültigkeit einer Antwort und einer tatsächlich
+auf ein Medium geschriebenen Datei? Nenne je einen
+Fehler, der erst auf einer nachgeschalteten Ebene
+festgestellt werden kann.
+
+[Quellenspezifikation des gebankten privaten Aufrufs](../Spec/atlasfs_native_gate_v1.md).

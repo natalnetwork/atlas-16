@@ -7315,3 +7315,27 @@ See Spec/atlasfs_native_store_tests_v1.json. Systembuch393 pages/198
 diagrams; previous389 text/links/outline exact, raster1/77/389 equal,
 four added pages reviewed. No board, deployable daemon, public SYS,
 physical power-loss, SD, USB or FAT32 proof.
+
+DOS2k: single synchronous CPU executes owner publication and actual
+linked private write gate. 12 exact captured AFW1 frames, 11 verified
+replies (including legitimate errors), 1 CRC-valid impossible COMMITTED
+state denied and fenced after actual persistence; 17 invalid typed
+requests denied without transport. 3,384 PUT, 744 FETCH/DATA each,
+3,989,055 CPU retires, 8,253,173 simulation clocks including loader/peer.
+Actual timer IRQ, stale grant epoch, odd padding, unsigned offset carry,
+4 MiB upper bound, 515-byte write and zero-byte save, duplicate COMMIT,
+explicit remount fixture/current receipt, independent recovery. Prior
+generation immutable. Seven compiling mutants with baseline controls;
+50,647 prior initialized instructions compared, 312 changed A-words
+only exact linker relocation. Common +106 words, bank5 2,094 words.
+Prior 12 journal/14 durable/12 store/108 parser cases/15 RPC and 24 valid
++18 rejected diagnostic replies pass. See atlasfs_native_gate_tests_v1.json
+for exact cost and hashes; full 512-byte chunk 328,107 retires (not physical
+throughput). Systembook396 pages/199 diagrams, prior393 text/links/outline
+exact, raster1/77/393 identical, all 3 appended pages visually checked.
+Initial app proof and trusted ingress are fixture inputs, actual native
+call site/remount/bridge/CDC/physical media/FAT32/USB not qualified.
+Exact repeated linked-PC instrumentation isolated 252,049 request CRC
+and 54,436 reply CRC retirements per 512-byte chunk (306,485 total,
+93.41%); 21,622 non-CRC retirements. Repeated run has exact same wire,
+image, ROM hashes and total clocks. No physical accelerator speedup.

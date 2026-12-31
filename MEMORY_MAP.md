@@ -1298,3 +1298,11 @@ DOS2h–j does not allocate a production MMIO address, native ROM bank or
 guest scratch. AEJ1 is a 440-byte little-endian host journal record, not
 guest RAM; bounded native backend uses host buffers (up to three 16 MiB
 image buffers plus 4 MiB payload). Host memory budget is not FPGA LUTs.
+
+DOS2k alternate cold-owner profile ONLY: BUSY=6/EVENT=12 uses existing
+3523..3526; descriptor3616..3639 (BASIC phase excluded), request4096..4377,
+reply4380..4441, scratch4500..4519 and payload4736..4991 use foreground
+staging. All are candidate-only, no production allocation or raw pointer;
+later modal/desktop candidate profiles rejected due overlapping scope.
+Bank5 2,094/8,192 initialized words, common24,412/24,576. No new physical
+MMIO decode; diagnostic aperture 0x66c0..7 remains unassigned.

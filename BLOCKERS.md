@@ -1566,3 +1566,11 @@ DOS2h–j resolves reference durable epoch/recovery and native C persistence
 production trusted boot/bridge and native public SYS binding remain open.
 No direct guest authorization or access to physical media was added.
 An OTHER observed generation remains fenced for manual reconciliation.
+
+DOS2k resolves same-core linkage for an explicit alternate cold-owner
+private gate; the initial completed app proof and actual call placement
+remain trusted fixture inputs. Production SYS, actual app continuation
+and foreground staging lifecycle, native transaction receipt binding,
+trusted HPS ingress/boot and CDC, physical media and FAT32 remain open.
+Software CRC cost is material (full chunk 328,107 retires total);
+qualify compatible reflected-word acceleration and preserve fallback.
