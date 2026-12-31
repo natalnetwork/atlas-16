@@ -1978,3 +1978,11 @@ readback digest, with the same clear/reset/revocation edges. Keep
 dynamic faults, state, lease, image counts and owner checks unchanged.
 Measured physical slack in the next fit must determine whether the
 new structure meets timing, independently of unchanged RTL cycles.
+
+### DOS2ay
+Do not relax FWR's expected digest requirement for live documents.
+Capture exact bounded source bytes into an owner/receipt-bound immutable
+private HPS object before generating the digest, then send copies of
+those same bytes. New owner/lease/generation loss revokes the object
+permanently. Source-version consistency and independent live admission
+must be provided by the real supervisor before native integration.

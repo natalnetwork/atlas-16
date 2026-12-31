@@ -4323,3 +4323,12 @@ RTC divide removed via exact bounded residue logic; SHA equality bit
 registered with actual readback digest. Four source RTL changes only;
 no relaxed SDC, clock change or protocol cycle changes. Logical tests
 pass; fresh actual R1 fit/STA requested. Physical release remains open.
+
+### DOS2ay: live-document immutable capture reference
+Private bounded HPS C snapshot scoped to independently supplied owner,
+boot/lease and exact volume receipt. Sequential 512-byte copies, seal
+SHA, read only sealed copies, monotonically increasing snapshot ticket,
+sticky loss/revoke. 16,450 typed checks, 4 MiB complete readback, actual
+FWR 515-byte synthetic image SAVE, 11 compiled mutations, allocation/
+hash fault injection, x86 and emulated ARM exact hashes, 15 existing
+FWR RPC groups. No production/native route or media authorization.

@@ -2418,3 +2418,10 @@ paths, remaining external HPS/FPGA I/O constraints and CDC warnings
 before claiming timing closure. Then independent physical HPS authority,
 safe media acceptance and full video/audio profile. Continue bounded
 logical DOS/GUI work independently of the hardware test.
+
+### DOS2ay
+Live-document private capture reference complete. Next bind actual protected
+document version, owner, receipt and source pages before capture, then
+integrate executable native SAVE path; retain original uncertain-result
+and independent FWR rehash checks. Compare real transfer/performance and
+memory costs before FPGA SHA allocation. Physical R1 STA/CDC outstanding.

@@ -1991,3 +1991,7 @@ Source and generator public; actual test archive delivered separately.
 - Preserved ATO1/ATO2 protocol timing and verified wrong ROM cannot run.
 - Added read-only targeted TimeQuest and refit evidence tools.
 - System book 455 pages, 246 diagrams; verified old pages retained.
+
+### DOS2ay
+Isolated private HPS immutable capture and independent digest/readback
+verification; existing FWR save, commit/recovery and guest ABI unchanged.

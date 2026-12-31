@@ -7859,3 +7859,14 @@ ATO1/ATO2 3,342,944/10,863,535 checks with exact prior cycle budgets.
 TimingFix R1 source kit, 81 exact hash entries; only four production RTL
 files changed. Actual R1 Fitter/STA pending; no SDC exceptions or
 physical commissioning.
+
+### DOS2ay immutable document source
+Semantic RED fixture -> actual C capture, 16,450 checks, maximum 4 MiB,
+8,192 append/read chunks each; exact Python SHA and byte copies.
+Actual existing FWR C transaction with independent synthetic regular-image
+backend 515-byte save committed once and exact result. Eleven compiling
+mutations rejected. Allocator/digest linker fault injection denies stale
+reuse and partial output. Static Cortex-A9 under QEMU user-mode matches
+native x86 and independent Python hashes for 0/515/4 MiB. Standard static
+OpenSSL glibc resolver/loader link warnings; pure memory only. Existing
+15 FWR RPC groups remain green. No installed guest/FPGA/hardware changes.

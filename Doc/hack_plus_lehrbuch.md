@@ -20311,3 +20311,34 @@ flowchart LR
 **Nachweis.** Der neue Kalender bestand 165.886 Prüfungen einschließlich sämtlicher 65.536 binärer Jahreswerte des Schaltjahrtests. Die unveränderten ATO1/ATO2-Protokollbudgets bestanden 3.342.944 beziehungsweise 10.863.535 RTL-Prüfungen mit identischen Zykluszahlen. Die Integration auf dem simulierten Gesamtentwurf führte für die richtige und eine abweichende, in sich konsistente ROM-Datei jeweils 180.228 typisierte Transaktionen aus; nur die richtige ROM-Datei durfte tatsächlich CPU-Befehle ausführen. Die erneute Quartus-Timingprüfung bei 50 MHz steht noch aus. Es werden keine Timing-Ausnahmen hinzugefügt, und weder die unvollständigen I/O-Zeitbedingungen noch die offene physische Abnahme werden durch diese Tests aufgehoben.
 
 **Übung.** Warum dürfen wir ein einmal gültiges Beweisbit nicht dauerhaft gespeichert lassen? Berechnen Sie die Periodendauer bei 25 MHz und erklären Sie, warum eine Taktabsenkung zwar Timing-Reserven schaffen kann, aber nicht unsere bevorzugte Lösung ist.
+
+# Entwicklungsnachtrag: Die Prüfsumme eines lebenden Dokuments (DOS2ay)
+
+Ein Text im Editor ändert sich während der Arbeit. Eine zuvor ausgerechnete SHA-256-Prüfsumme ist deshalb für den nächsten Speichervorgang nicht automatisch korrekt. Man könnte versuchen, die Prüfsumme einfach wegzulassen. Damit ginge aber eine wichtige Möglichkeit verloren, eine fehlerhaft übertragene Datei zu erkennen. Stattdessen erfassen wir die zu speichernden Bytes in einem abgegrenzten, unveränderlichen Zwischenspeicher.
+
+Ein experimenteller Baustein in C für den HPS legt eine Kopie der Nutzdaten an. Anfügen ist nur fortlaufend erlaubt; maximal 512 Bytes je Übertragung und 4 MiB je Dokument. Die Bytes werden nach Abschluss der Erfassung versiegelt: Der HPS bildet die SHA-256-Prüfsumme und gibt anschließend nur noch Kopien derselben erfassten Bytes aus. Der Zeiger auf den internen Speicher wird nicht herausgegeben.
+
+```mermaid
+flowchart LR
+   E["Dokumentversion (festhalten)"] --> C["HPS: begrenzte Kopie"]
+   C --> S["Versiegeln + SHA-256"]
+   S --> B["BEGIN: Länge + Prüfsumme"]
+   S --> K["CHUNK: Kopie derselben Bytes"]
+   B --> R["FWR: unabhängige Prüfung"]
+   K --> R
+   R --> F["COMMIT / Status"]
+```
+
+Der Zwischenstand gehört jeweils genau einem bestätigten Besitzer, einer gültigen Sitzung und der beobachteten Dateisystemgeneration. Sobald eine dieser Bedingungen nicht mehr zutrifft, wird der Zwischenstand endgültig verworfen. Ein Prüfwert ist dabei keine Zugriffsberechtigung. Der bisherige Dateidienst überprüft die übertragenen Daten vor dem eigentlichen Speichern weiterhin unabhängig.
+
+| Größe des Dokuments | Erfassung in 512-Byte-Blöcken | Private Nutzdaten |
+|---|---:|---:|
+| 0 Bytes | 0 | 0 Bytes |
+| 515 Bytes | 2 | 515 Bytes |
+| 4 MiB | 8.192 | 4 MiB |
+
+Der neue Referenzbaustein wurde auf dem PC und unter QEMU für Cortex-A9 getestet. In 16.450 gezählten Prüfungen wurden unter anderem vier MiB kopiert, versiegelt und vollständig zurückgelesen; die SHA-256-Werte stimmten mit einer unabhängigen Python-Berechnung überein. Ein 515-Byte-Dokument wurde über den vorhandenen FWR-Dateidienst tatsächlich in ein synthetisches Dateisystemabbild geschrieben. Elf gezielte fehlerhafte C-Varianten wurden von den Tests erkannt. Auch Fehler bei Speicherbeschaffung oder Prüfsummenberechnung hinterlassen keinen wiederverwendbaren Zwischenstand.
+
+Noch fehlt die Anbindung an eine auf Atlas16 tatsächlich eingefrorene Dokumentversion. Ohne eine Versionssperre könnte eine Kopie einzelner Abschnitte während einer gleichzeitigen Änderung zwar eine korrekte Prüfsumme, aber eine Mischung verschiedener Dokumentversionen enthalten. Ein erfolgreicher isolierter Test belegt deshalb noch nicht die Speichermöglichkeit von AtlasWriter auf echter Hardware. Die zusätzliche Kopie im HPS hat außerdem einen Speicher- und Zeitpreis; erst anhand der gemessenen Übertragungszeiten entscheiden wir, ob sich eine FPGA-Beschleunigung für diesen konkreten Arbeitsweg lohnt.
+
+**Übung.** Warum genügt es nicht, nur die Prüfsumme zu speichern, wenn der editierbare Text danach unverändert angenommen wird? Welche zwei Sicherungen verhindern, dass der falsche Besitzer oder eine alte Dateisystemgeneration den versiegelten Zwischenstand erneut nutzt?

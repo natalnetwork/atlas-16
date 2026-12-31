@@ -1904,3 +1904,9 @@ TimeQuest must confirm closure. Unrecognized synchronizer attributes,
 mixed-clock RAM ownership, external timing, HPS peripheral and
 complete 720p/audio profile still require independent review.
 No assembler, programming or physical use authorized.
+
+### DOS2ay
+Immutable HPS capture reference not yet integrated with authenticated live
+document version and actual protected native source. No raw guest buffer
+address or caller-minted authority. Actual HPS/FPGA/mount/USB qualification
+and native Writer persistence still outstanding.
