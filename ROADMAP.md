@@ -2550,3 +2550,18 @@ Separate instructor companion, shared simulator/ROM version and exercises,
 common reference identifiers and cross-links. Do not duplicate long
 reference chapters unnecessarily; no final publication claims until
 software and teaching examples have been independently verified.
+
+- [x] DOS2bp managed ADW1 witness lifecycle: real HDL/CDC nonce preserved
+  across leases in one coordinated reset generation; reset/drain proof
+  contract, poison on ambiguous observation, six compiled mutants.
+- [x] R8 generated HPS Qsys handoff audit: exact 133 source hashes,
+  seven hard interface pinmux groups, three generated reset controllers
+  and vendor constraints reviewed; no changes or timing waivers.
+- [ ] Connect managed ADW1 provider to owned HPS service with separately
+  proven ADW1, AFGE and AFSB joint drain; safe ordered driver mapping and
+  actual boot identity. R8 has no ADW1 map, so requires separate
+  integration profile and fit/CDC review before physical use.
+- Final publication model: free Dozentenband PDF, free simulator and
+  qualified FPGA software; six paid print-on-demand books. Component
+  provenance and license/third-party permission required before commerce;
+  refer to official Nand2Tetris license; no assumption of endorsement.

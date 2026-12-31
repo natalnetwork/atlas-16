@@ -2006,3 +2006,9 @@ review remain open. No assembler, programming or media authorization.
   nonce/reset and executable proof, privileged mapping and FAT32/USB
   remain separate gates. R8 hard peripheral ball/voltage comparison
   passes all 41; vendor handoff, electrical timing and driver review open.
+
+- DOS2bp managed ADW1 lifecycle verified with independent reset/authority
+  fixtures. Physical driver still needs independently observed reset epoch,
+  both ADW1 drain outputs, exact native code and real mount/owner proof;
+  R8 lacks actual ADW1 mapping. No hardware reset, MMIO or storage access
+  authorized. Qsys source configuration is not actual boot pinmux evidence.

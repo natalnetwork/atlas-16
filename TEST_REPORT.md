@@ -8181,3 +8181,24 @@ startup-gate mutation rejected. Additional managed-owner mutation suite
 completed separately before publication as recorded below.
 All seven compiling managed-owner mutations also rejected, including
 lease reuse, stale boot, owner/receipt substitution and pending release.
+
+### DOS2bp managed ADW1 lifetime and HPS handoff
+Actual ADW1 window+CDC with independent context/reset witness fixtures:
+11 named lifecycle groups, including exact GO/ACK 1,2,3 across three
+leases without hardware reset, initial stale/faulted/unverified proofs,
+changed reset generation, lost GO, failed first activation, and reset
+change after ACK/before query. Six executable C mutants rejected.
+Original actual ADW1 C witness tests: 54 typed checks, 24 fault classes.
+R8 exact owner-generated Qsys archive matched all 133 source hashes;
+seven hard pinmux groups, 50 MHz bridge configurations, 400 MHz memory
+configuration, 72 generated hard peripheral exceptions, 93 hard F2SDRAM
+register exceptions and three vendor reset controllers reviewed. Six
+corrupted config/constraint/reset checks rejected. No boot/runtime/IO
+or physical driver acceptance inferred; no vendor source copied.
+Full existing ADW1 window (six clock ratios), eight RTL mutants and
+11 C mutants rejected; actual linked native sender/coherent C composition
+regression passed. Full five-case actual CPU/guest+ADW1+C rerun retains
+the exact DOS2bn total 8,333,553 clocks, 9,043 checks, 34 coherent queries.
+Existing constant-select simulation diagnostics remain; default native
+ROM and physical RTL bytes unchanged. The additional test-first invalid
+ingress case verifies zero external proof/IO calls before rejection.

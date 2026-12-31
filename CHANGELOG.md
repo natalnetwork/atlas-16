@@ -2065,3 +2065,8 @@ revocation, tested every owner bit. Fresh actual STA still required.
   preserve original outcome through read-only recovery and joint drain.
 - R8 hard peripheral pin inventory: 41 independent exact manual matches.
 - Plan explicit version-pinned web/offline teaching simulator release.
+
+- DOS2bp: source-only managed ADW1 lifetime and nonce preservation;
+  actual relative RTL/CDC across three leases without hardware reset.
+- R8 actual Qsys 133-file manifest and vendor HPS pinmux/clock/reset
+  configuration review, no new constraints or physical permission.

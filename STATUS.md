@@ -4509,3 +4509,11 @@ pin review reconciles all 41 actual fitted ports to the board manual.
 Physical ADW1 mapping, pinmux/driver/electrical review and actual media
 remain open. The final publication will include version-pinned web and
 offline simulator and exercise materials for readers without FPGA.
+
+DOS2bp: managed ADW1 C witness client can keep the monotonically
+increasing nonce across exact new leases within one durable boot and
+coordinated reset generation. Actual HDL/CDC test passed 1,2,3 GO/ACKs
+without reset; changed reset identity or ambiguous GO poisons old client.
+R8 original Qsys handoff matches all 133 sources, seven hard pinmux
+interfaces and three generated reset controllers audited; actual boot,
+privileged driver and mapped ADW1 remain open.

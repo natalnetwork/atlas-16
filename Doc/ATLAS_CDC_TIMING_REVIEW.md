@@ -150,3 +150,33 @@ review observations; HPS DDR interface's 32 margin checks are separate.
 No physical access permission changes. The independent Python audit
 rejects six mutations (pin, voltage, direction, extra clock, unexpected
 FPGA endpoint, missing path) using the actual R8 evidence.
+
+## R8 vendor Qsys handoff source audit
+
+The owner-provided original generated Qsys archive has been read-only
+reviewed against every one of the 133 QSYS-SHA256SUMS in the exact R8
+fit kit. All match, allowing independent configuration and generated
+constraint inspection without executing any vendor Tcl or redistributing
+vendor source. The instantiated hard HPS 25.1 configuration selects
+EMAC1 RGMII, USB1 SDR, SDIO four-bit data, UART0 without flow control,
+I2C0/1 and SPIM1 single slave select at HPS I/O Set 0; no loaned HPS I/O.
+H2F, lightweight H2F, F2H and F2H SDRAM0 interface clocks are configured
+at 50 MHz, memory clock at 400 MHz. These are configuration values,
+not measured clocks or boot pinmux evidence.
+
+The generated vendor border SDC has 72 HPS-specific peripheral port
+exceptions (15 EMAC, 20 USB, 11 SDIO, two UART, four each I2C and SPI,
+12 GPIO) with one exact hard port at either endpoint. Its generated
+FPGA-interface SDC targets 93 hard F2SDRAM interface registers; separate
+generated reset-controller constraints target two reset pins. These are
+unchanged vendor-generated constraints; no new Atlas exception added
+or missing HPS timings waived. The generated top has three reset
+controllers running on the exported interface clock, with deassert
+synchronization, configured depth two and minimum assertion three;
+board input reset and HPS bridge reset feed their appropriate branches,
+one combines both. These vendor source observations explain the two
+uncomputed generated HPS reset chains in the actual R8 CDC report;
+they do not create an MTBF claim or imply physical reset acceptance.
+Independent live boot/pinmux, board peripheral timing and privilege
+verification remain necessary. Script rejects six changed configuration/
+SDC/reset variants; exact 133-file manifest gate is mandatory.

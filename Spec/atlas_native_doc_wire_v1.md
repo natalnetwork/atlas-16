@@ -440,3 +440,41 @@ privileged production HPS authority and authenticated user intent source
 are not implemented here. The exact native CPU ROM and FPGA profile are
 unchanged. Existing durable regular-image backing is synthetic POSIX,
 not actual FAT32 or power-loss evidence for a USB/SD device.
+
+## DOS2bp — managed ADW1 nonce/reset lifetime (source-only)
+
+The ADW1 hardware stores a nonce high-water on each side of its CDC
+crossing until coordinated reset. A new per-grant C client that starts
+again at one would therefore fail on the second grant, and attempting
+an unverified reset would be unsafe. `atlas_doc_witness_client_create_managed`
+uses an independently supplied, pinned read-only reset/lifetime witness:
+a stable nonzero reset generation (never reused), actual host and CPU
+drain, actual withdrawn grant and proof of fresh coordinated nonce-zero
+reset. Merely receiving an ACK, seeing an idle guest or reading the
+same guest-provided values is not proof. R8 does not contain a mapped
+physical provider for these fields.
+
+Following successful setup, every real ADW1 query rechecks the exact
+reset generation and active authority before issuing any GO and after
+ACK/readback; reset token or witness loss denies the sample and poisons
+the old client. Rebinding within the same durable boot requires a
+strictly larger lease, valid new receipt, the same reset generation,
+independently observed withdrawn grant and both drains with matching
+successive observations. Neither old nor new transport may currently
+report live. If no query has been issued, a failed first activation can
+still consume a lease without consuming a nonce. The old nonce is
+retained across successful rebinds, and an ambiguous GO cannot be
+retried/rebound. No reset writes, public guest fields or new nonce
+issuer are provided; a new physical session after a lost proof requires
+independently qualified coordinated reset and new durable boot context.
+
+Tests on actual ADW1/CDC window model with independent context and
+reset identity fixtures: three successive leases without hardware reset
+use GO/ACK 1, 2, 3. Initial proof faults, active/old-lease/other-boot
+rebind, incomplete drain, changed reset identity, ambiguous GO and
+reset change after ACK all deny or poison appropriately; first denied
+activation may rebind at exact unchanged nonce. Six executable C
+mutants rejected. This is the lifecycle prerequisite for attaching the
+real ADW1 provider to DOS2bo managed service; the actual lifetime
+witness/drain and executable identity/mapping are still external
+trusted fixture inputs, not deployed on the DE10-Nano.

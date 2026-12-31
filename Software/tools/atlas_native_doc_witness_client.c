@@ -16,16 +16,35 @@ struct atlas_doc_witness_client {
     atlas_fwr_receipt receipt;
     uint32_t nonce;
     unsigned limit;
-    bool dead,busy;
+    bool dead,busy,managed;
+    atlas_doc_witness_lifetime_io lifetime;
+    uint64_t reset_generation;
 };
 static bool same(const atlas_fwr_ingress *a,const atlas_fwr_ingress *b)
 {
     return a->boot==b->boot&&a->lease==b->lease&&a->owner==b->owner;
 }
+static bool proof(const atlas_doc_witness_lifetime_io *io,atlas_doc_witness_lifetime *s)
+{
+    memset(s,0,sizeof *s);
+    return io&&io->observe&&io->observe(io->context,s)==0&&s->reset_generation&&
+        s->host_drained<=1&&s->cpu_drained<=1&&s->withdrawn<=1&&s->fresh_reset<=1;
+}
+static bool proof_same(const atlas_doc_witness_lifetime *a,const atlas_doc_witness_lifetime *b)
+{
+    return a->reset_generation==b->reset_generation&&a->host_drained==b->host_drained&&
+        a->cpu_drained==b->cpu_drained&&a->withdrawn==b->withdrawn&&a->fresh_reset==b->fresh_reset;
+}
+static bool life_active(atlas_doc_witness_client *c)
+{
+    if(!c->managed)return true;
+    atlas_doc_witness_lifetime s;
+    return proof(&c->lifetime,&s)&&s.reset_generation==c->reset_generation&&!s.withdrawn&&!s.fresh_reset;
+}
 static bool live(atlas_doc_witness_client *c)
 {
     return c->transport.live(c->transport.context,&c->ingress,&c->receipt)==1&&
-        c->io.code_live(c->io.context,exact_rom,exact_writer)==1;
+        c->io.code_live(c->io.context,exact_rom,exact_writer)==1&&life_active(c);
 }
 static bool rd(atlas_doc_witness_client *c,unsigned register_word,uint32_t *value)
 {
@@ -152,6 +171,39 @@ atlas_doc_witness_client *atlas_doc_witness_client_create(const atlas_doc_witnes
     if(!c)return NULL;
     c->io=*io;c->transport=*t;c->ingress=*g;c->receipt=*r;c->limit=limit;
     return c;
+}
+atlas_doc_witness_client *atlas_doc_witness_client_create_managed(const atlas_doc_witness_io *io,
+    const atlas_sup_transport *t,const atlas_doc_witness_lifetime_io *lifetime,
+    const atlas_fwr_ingress *g,const atlas_fwr_receipt *r,unsigned limit)
+{
+    if(!lifetime||!lifetime->observe)return NULL;
+    /* Validate immutable inputs before any external witness access. */
+    atlas_doc_witness_client *c=atlas_doc_witness_client_create(io,t,g,r,limit);
+    if(!c)return NULL;
+    atlas_doc_witness_lifetime a,b;
+    if(!proof(lifetime,&a)||!a.fresh_reset||!a.withdrawn||!a.host_drained||!a.cpu_drained||
+       t->live(t->context,g,r)!=0||!proof(lifetime,&b)||!proof_same(&a,&b)){
+        atlas_doc_witness_client_destroy(c);return NULL;
+    }
+    c->managed=true;c->lifetime=*lifetime;c->reset_generation=a.reset_generation;
+    return c;
+}
+int atlas_doc_witness_client_rebind(atlas_doc_witness_client *c,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r)
+{
+    if(!c||!c->managed||c->busy||c->dead||!g||!r||g->boot!=c->ingress.boot||!g->owner||g->lease<=c->ingress.lease||c->nonce==UINT32_MAX)return -1;
+    atlas_doc_capture *validation=NULL;
+    if(atlas_doc_capture_open(g,r,&validation)!=FWR_OK)return -1;
+    atlas_doc_capture_close(validation);
+    atlas_doc_witness_lifetime a,b;
+    if(!proof(&c->lifetime,&a)||a.reset_generation!=c->reset_generation)goto fault;
+    if(a.fresh_reset&&c->nonce)goto fault;
+    if(!a.withdrawn||!a.host_drained||!a.cpu_drained||
+       c->transport.live(c->transport.context,&c->ingress,&c->receipt)!=0||
+       c->transport.live(c->transport.context,g,r)!=0)return -1;
+    if(!proof(&c->lifetime,&b)||!proof_same(&a,&b))goto fault;
+    c->ingress=*g;c->receipt=*r;return 0; /* NEVER reset nonce */
+fault:
+    c->dead=true;return -1;
 }
 int atlas_doc_witness_client_provider(atlas_doc_witness_client *c,atlas_doc_wire_provider *p)
 {

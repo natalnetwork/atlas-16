@@ -2117,3 +2117,10 @@ artifact in the final book and language volumes, with identical version
 and exercise files. The simulator learning route is a full first-class
 choice for readers without FPGA. No claim that an unverified mutable
 URL or current intermediate SDK is a final course release.
+
+### DOS2bp: ADW1 nonce is not a per-file counter
+Preserve nonzero monotonic nonce high-water within the same coordinated
+hardware reset generation and durable boot, even across a managed lease
+change. Independent actual withdrawal and both drain sides are required,
+not a caller flag. Reject old lease/boot or ambiguous lifecycle proof;
+poisoned client never rebinds; do not reset hardware automatically.
