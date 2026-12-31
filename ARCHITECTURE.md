@@ -2132,3 +2132,10 @@ response, invalid scope or watchdog until the PC leaves; no new CPU opcode,
 MMIO, clock gating or general multitasking. Existing native gate verifies
 owner and reply before fixed return to KEY_POLL. Production trust adapter
 and actual app input/receipt remain open.
+
+DOS2r candidate cold loader moved to bank6 with independent exclusive
+gate 7/event13. Fixed SHELL_APP_LOADED only; saved selector and inverse,
+validated scope and known timer-only IRQ config at entry/page/return,
+readback restore and scrub. Original code validator and split copy
+remain, no new address allocation. Existing native browser observer
+requires a separately qualified bounded phase adapter before deployment.

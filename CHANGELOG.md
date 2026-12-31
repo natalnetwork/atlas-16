@@ -1726,3 +1726,7 @@ regressions and machine-readable deterministic clock budget.
   hold and wake, actual return without injected PC, bounded lost-timer
   recovery. New generic gate and 14 native CPU/AFSB/C case groups,
   unchanged prior normal wire/image. Experimental only.
+
+- DOS2r: opt-in bank6 cold ATX3 loader with checked fixed shell return,
+  85 common ROM words recovered; 1690 paired actual CPU loads, seven
+  actual START events exact, 14 fault injections and 9 mutations.

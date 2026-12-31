@@ -1616,3 +1616,9 @@ the linked simulator. Initial render proof, typed request and trusted
 lease are still fixture inputs. Public ATX3 event-producing service,
 buffer lifecycle/receipt, production independent scope adapter and
 physical HPS/FPGA/USB remain blocked on implementation and tests.
+
+DOS2r relocates the cold loader in the isolated linked candidate.
+The prior browser proof observer assumes idle gate fields during loading;
+new bounded loader-phase host proof/independent production adapter,
+actual application request and receipt, public SYS and HPS/FPGA/
+USB remain open; no released SDK changed.

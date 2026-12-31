@@ -1341,3 +1341,8 @@ DOS2q opt-in: existing phase-local scratch 4506/4507 holds last coherent
 tick low/high while waiting; 4508 counts consecutive stale wakeups.
 No new physical register allocation. Exact ROM pending PC comes from
 linked labels; the experimental hold gate has no public MMIO.
+
+DOS2r opt-in loader phase: shared gate3526=7, event3525=13,
+3524 saved page, 3523 one's-complement saved page (only during that
+exclusive phase). No new MMIO or app-visible raw buffer. Bank6 holds
+the relocated protected cold loader; common 24445/24576 words.

@@ -7472,3 +7472,21 @@ Lesezeichen und Raster 1/77/411 unverändert; alle drei Zusatzseiten geprüft.
 
 Six compiling native omissions rejected with passing controls and specific
 behavioral assertions; old DOS2p render-boundary submission red as expected.
+
+DOS2r candidate ROM
+c81b4299e2e1430a60a320c42020f3df5205b64aa1c5927d59ff00a3817ad8b8:
+common24445/24576 (85 recovered), page6 385. Matched actual synchronous
+CPU/IR2 plus delayed bounded DDR: 1690 shell loader cases (240 valid
+1450 rejected), seven actual START events exact full state/frame words,
+568 precise injected timer IRQs. Predecessor 1500358/candidate1997218
+loader retires (+294 each), seven START 553582 equal, final instruction
+selectors unchanged. Actual private launch revoke/owner issue, all
+8 initial selectors and split-code bounds/canaries. 14 injected faults,
+9 compiling loader omissions rejected with passing controls. No
+full physical boot, public SYS or app-produced descriptor. Older
+default profile pin and candidate dispatch regression separate.
+Systembuch 417 Seiten/212 Diagramme: 414 prior texts, links, outline
+and rasters 1/77/414 exact; all 3 appended pages inspected.
+
+Repeated full candidate run identical. All 14 relocated-ROM DOS2q
+dispatch groups match prior data/counters except relocated PC labels.

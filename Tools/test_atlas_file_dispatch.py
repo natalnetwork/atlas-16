@@ -52,13 +52,13 @@ def compile_native(iv,exe):
   '-o',str(exe),*[str(ROOT/'Hardware'/n) for n in files]],check=True)
  return [str(iv/'bin/vvp'),'-M',str(lib),str(exe)]
 def main():
- p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--font',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--baseline',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--font',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--baseline',action='store_true');p.add_argument('--loader-banked',action='store_true');a=p.parse_args();assert not (a.baseline and a.loader_banked)
  if os.environ.get('ATLAS_DISPATCH_SOURCE'):
   spec=importlib.util.spec_from_file_location('atlas_dos_file_dispatch',os.environ['ATLAS_DISPATCH_SOURCE'])
   m=importlib.util.module_from_spec(spec);sys.modules[spec.name]=m;spec.loader.exec_module(m)
  opts=dict(profile=8,lookup_recheck=True,phase_isolation=True,owner_publish=True,cold_messages=True,file_gate_candidate=True,file_crc_candidate=True,file_async_candidate=True)
  source=profile_source(a.font,True);base,*_=build_rom(source,**opts);assert hashlib.sha256(base).hexdigest()=='4af06c652bdabb372946a4a555b18fbe2c3002f7e4ae3023ebe2ebd0002c25d3'
- raw,_,labels,budget,_=build_rom(source,**opts,**({} if a.baseline else {'file_dispatch_candidate':True}))
+ raw,_,labels,budget,_=build_rom(source,**opts,**({} if a.baseline else {'file_dispatch_candidate':True,'file_loader_banked_candidate':a.loader_banked}))
  assert budget['common_linked_words']<=24576
  out={}
  with tempfile.TemporaryDirectory() as td:

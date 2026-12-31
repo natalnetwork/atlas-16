@@ -2099,3 +2099,9 @@ Next: explicit candidate ATX3 event-bound typed file request, committed
 buffer copy/lifetime/owner/receipt, no public SYS before safety tests.
 Production hold/trust adapter, trusted target boot/mount/remount/CRUD,
 USB/FAT32 physical read/write/eject remain separate gates.
+
+DOS2r protected cold ATX3 loader bank6 frees 85 common words, actual
+shell/START pair checked with hot-event retirements unchanged. Explicit
+candidate next app-generated typed event request with private immutable
+copy, commit/failure lifetime, then native dispatch/receipt/public ABI.
+No SDK or physical target qualification implied.

@@ -1710,3 +1710,8 @@ render-boundary/return, use existing CPU hold only at validated private
 pending PC; sticky IRQ/ready wake, watchdog release, independent stale
 tick bound. No general scheduler, public ABI or production trust
 shortcut; actual app event staging/receipt next.
+
+DOS2r: recover common ROM by relocating cold ATX3 loader, not hot VM.
+Accept +294 retirements per cold load (paired exact), identical seven
+START execution costs. Redundant saved selector and known IRQ/scope
+boundaries take precedence over a few additional freed words.

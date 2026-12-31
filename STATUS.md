@@ -3939,3 +3939,14 @@ regressions unchanged; six native omissions rejected. Isolated hold gate proxy 3
 timing proof. App typed descriptor, public SYS/receipt, independent
 production trust adapter/boot/mount and actual USB remain open.
 Systembuch 414 Seiten, 210 Diagramme.
+
+DOS2r opt-in: actual cold ATX3 loader moved to bank6, fixed shell return
+with redundant saved selector, scope and timer-only IRQ checks, selector
+readback, no dynamic caller. Common 24,530 → 24,445 words, 85 recovered,
+131 free. Paired 1,690 actual shell loader cases, 240 accepted; seven
+actual START events with 553,582 identical retirements and exact state/
+frame words. Cold invocation +294 retires; 568 precise source IRQs.
+14 injected faults and 9 compiling omissions rejected. Next private
+event-bound application payload staging, then trusted receipt/public SYS.
+Existing browser proof observer is not relaxed; target/HPS/USB open.
+Systembuch 417 Seiten, 212 Diagramme.

@@ -18843,3 +18843,172 @@ Abbruch mit unabhängiger Journalprüfung. Neun fehlerhafte
 Hardwarevarianten wurden erkannt. Kein physischer Zeitnachweis.
 
 [Technischer Nachweis und Messdaten](../Spec/atlasfs_native_dispatch_v1.md).
+
+# Entwicklungsnachtrag: Programm laden, ROM-Bank wechseln (DOS2r)
+
+Der Atlas16 trennt die logischen Adressen seines Prozessors von
+den physisch gespeicherten Befehlswörtern. Diese Trennung erlaubt
+es, häufig benötigte Betriebssystemroutinen im gemeinsamen ROM
+zu belassen und selten benötigte Routinen in eine zusätzliche
+Programmbank auszulagern.
+
+Im aktuellen Dateisystemprojekt benötigen wir Platz für die
+geschützte Übergabe von Daten aus Anwenderprogrammen. Eine neue
+Routine soll nicht jeden Durchlauf der Tastatur- oder Ereignis-
+schleife verteuern. Daher betrachten wir den ATX3-Lader: Dieser
+wird nur beim Start eines Programms benutzt und ist ein
+geeigneter Kandidat für eine weitere Bank.
+
+## Zwei verschiedene Arten von Speicherbänken
+
+Die Bank des Befehls-ROM ist ausdrücklich **nicht** das Fenster
+für die Daten des angeschlossenen DDR-Speichers.
+
+```mermaid
+flowchart TD
+ A["Hack+ Programmzähler: 15 Bit"] --> B{"PC kleiner als 24576?"}
+ B -->|Ja| C["Gemeinsames ROM"]
+ B -->|Nein| D["Ausgewählte 8-KiW Programmbank"]
+ D --> E["Physische Befehlsadresse PC plus 8192 mal Bank"]
+ F["Hack+ Datenadresse"] --> G["Lokale RAM / Register"]
+ F --> H["Geschütztes DDR-Datenfenster"]
+ H --> I["Anderer Datenbank-Selektor"]
+```
+
+Die ersten 24.576 logischen Befehlswörter bleiben in jeder
+Programmbank gleich. Die oberen 8.192 Adressen gehören dagegen
+dem ausgewählten Programmabschnitt. Der Lader selbst benötigt
+295 Befehlswörter. Er erhält seine neue Heimat in Programmbank 6.
+
+Das Umschalten einer Programmbank verändert weder den Inhalt der
+ATX3-Datei noch die Lage ihrer bereits verifizierten Anwendungs-
+daten. Die Datenbank für die lokalen ATX3-Zustände bleibt ebenfalls
+eine eigene Ressource.
+
+## Warum der Rücksprung fest sein muss
+
+Beim Auslagern genügt es nicht, den Programmzähler auf einen
+anderen Ort zu setzen. Erfolgt ein Rücksprung, während die falsche
+Bank aktiv bleibt, könnte dieselbe logische Adresse eine völlig
+andere Instruktion ausführen. Deshalb speichert das gemeinsame
+ROM den ursprünglichen Selektor und zusätzlich sein Einerkomplement.
+Die Summe beider Werte plus eins muss modulo 65.536 null ergeben.
+
+```mermaid
+flowchart TD
+ A["Shell: vorherigen Besitzer widerrufen"] --> B["Exklusive Loader-Freigabe prüfen"]
+ B --> C["Selektor und Komplement speichern"]
+ C --> D["Bank 6 auswählen und rücklesen"]
+ D --> E["Datei und alle ATX3-Befehle prüfen"]
+ E --> F{"Datei gültig?"}
+ F -->|Ja| G["Ganzes geprüftes Programm kopieren"]
+ F -->|Nein| H["Fehlerstatus, alte Kopie behalten"]
+ G --> I["Geschützte Rückkehr"]
+ H --> I
+ I --> J["Ursprüngliche Bank restaurieren und prüfen"]
+ J --> K["Nur SHELL_APP_LOADED als Fortsetzung"]
+ I -->|Schutzfehler| L["Schutzfalle, kein neuer Besitzer"]
+```
+
+Während des Ladevorgangs darf kein anderer Dateiauftrag aktiv
+sein. Auch die Interruptkonfiguration wird überprüft: Nur der
+bekannte Timer-Handler ist in diesem Kandidaten zugelassen,
+wenn Interrupts eingeschaltet sind. Der Rücksprung prüft die
+Bank und die exklusive Freigabe erneut.
+
+## Versuchsergebnisse: gezielt ROM freimachen
+
+In der geprüften Fassung wurden 85 gemeinsame ROM-Wörter frei.
+Damit sind 24.445 von 24.576 Wörtern belegt; 131 bleiben
+für weitere gemeinsame Routinen. Bank 6 enthält einschließlich
+der neuen Schutzroutinen 385 Wörter.
+
+| Kennzahl | Vorher | Nachher |
+|---|---:|---:|
+| Gemeinsames ROM in Wörtern | 24.530 | 24.445 |
+| Freie gemeinsame ROM-Wörter | 46 | 131 |
+| Alle 1.690 Start-/Ladeversuche: Befehle im Ladepfad | 1.500.358 | 1.997.218 |
+| Sieben tatsächliche ATX3-START-Ereignisse: Befehle | 553.582 | 553.582 |
+
+Der Preis für den Platzgewinn sind 294 zusätzliche Befehle
+beim kalten Ladevorgang. Bei einem angenommenen 50-MHz-
+Modelltakt und zwei Takten pro Befehl entspräche dies etwa
+11,76 Mikrosekunden reiner Befehlsarbeit. Die tatsächliche
+Zeit auf dem FPGA ist noch zu messen. Die sieben eigentlichen
+Anwendungsereignisse benötigen dagegen exakt dieselbe
+Zahl von Befehlen wie vorher. Hier ist besonders wichtig,
+dass der Zugewinn an ROM-Platz nicht mit einem langsameren
+Ereignis- oder Tastaturbetrieb erkauft wurde.
+
+1.690 Prüfungen verwendeten den echten simulierten Prozessor
+und die gelinkte ROM-Bank: 240 Programmdateien waren gültig,
+1.450 wurden abgelehnt. Sieben davon liefen danach über
+den tatsächlichen START-Pfad und die simulierten Datenbänke.
+Bei diesen sieben Programmen wurde jedes veröffentlichte
+Zustands- und Bildbeschreibungswort überprüft. Insgesamt
+568 gezielt ausgelöste Timer-Interrupts wurden korrekt
+angenommen und beendet.
+
+## Fehlerfälle und Folgerung
+
+Vierzehn zusätzliche Schutzversuche prüften unter anderem
+eine falsche Freigabe, fehlerhafte gespeicherte Selektoren,
+unzulässige Interruptkonfiguration und eine fehlgeschlagene
+Bankrestaurierung. Bei einem Fehler **vor** dem Kopieren wird
+kein Programmwort der geprüften Kopie verändert. Tritt der
+Fehler erst nach der Kopie ein, darf das Betriebssystem
+trotzdem keinen neuen Anwendungsbesitzer ausgeben oder das
+Programm normal starten lassen.
+
+Neun absichtlich beschädigte Schutzvarianten wurden durch
+die nativen Tests erkannt. Eine Veröffentlichung als
+Betriebssystemfreigabe wäre jedoch verfrüht: Dieses Modell
+enthält noch keinen öffentlichen Dateiaufruf aus einem
+Anwenderprogramm. Die zukünftige Schnittstelle muss in der
+Lage sein, den Auftrag und die Quelldaten an genau das
+geprüfte Anwendungsereignis zu binden.
+
+**Übung:** Der alte Programmbank-Selektor sei 3. Wie lautet
+sein 16-Bit-Einerkomplement hexadezimal? Welche Werte erhält
+die Summe aus beiden Wörtern und anschließend die Summe
+plus eins, wenn auf 16 Bit begrenzt wird?
+
+**Lösungshinweis:** 3 ist 0x0003, sein Komplement 0xFFFC.
+Die erste Summe ist 0xFFFF, nach der Addition von eins
+bleibt 0x0000. Bei einer falschen Einzeländerung erkennt
+die Prüfung den Widerspruch. Sie ist aber keine kryptografische
+Authentisierung: Der exklusive Zugriffsschutz bleibt notwendig.
+
+## Ein Blick in den Kontrollcode
+
+Der folgende Ausschnitt des nativen Schutzpfades prüft
+die Redundanz des gespeicherten Selektors. Anders als bei
+einer Hochsprache besteht hier jede Zeile aus einem einzelnen
+adressierenden oder rechnenden Hack-Befehl.
+
+```asm
+@3523        // gespeichertes Komplement
+D=M
+@3524        // gespeicherte Programmbank
+D=D+M
+D=D+1
+@DOS2R_LOADER_TRAP
+D;JNE        // ungleich null: keine Freigabe
+```
+
+Der Assembler setzt die symbolische Sprungmarke auf die
+Adresse des gemeinsamen Schutzpfades. Die ALU addiert
+mit 16 Bit; ein Übertrag oberhalb dieses Wertebereiches
+wird verworfen. Deshalb funktioniert die Nullprüfung
+auch dann, wenn die beiden Werte zusammen 0xFFFF ergeben.
+
+Nehmen wir nun an, der Programmzähler stehe in Bank 6 auf
+0x6010 (24.592). Die physische Wortadresse lautet
+24.592 + 6 × 8.192 = 73.744. Der physische Speicher muss
+also mehr als 16 Adressbits besitzen, obwohl der
+logische Programmzähler weiterhin nur 15 Bits breit ist.
+Die gesamte achtseitige ROM-Datei enthält 90.112 Wörter
+beziehungsweise 176 KiB. Der Test verwendet den
+tatsächlichen 17-Bit-Adresspfad der synchronen ROM-Hardware.
+
+[Technischer Nachweis und Messdaten](../Spec/atlas_atx3_loader_bank_v1.md).
