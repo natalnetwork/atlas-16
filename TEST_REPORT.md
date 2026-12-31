@@ -8074,3 +8074,11 @@ registers, 265 RAM blocks, 2 DSPs. Unconstrained input path count
 reduced by 99.33% to 132; 3 clocks and 39 output ports still require
 review. Exact R6 QSF version metadata only; verified read-only CDC
 package generated. Not a physical FPGA acceptance.
+
+R6 complete independent CDC: 41,923 unique returned timing-register
+nodes; 5 automatic possible chains at all four corners, no computed
+design MTBF. Each of the 132 input and 328 output paths matches
+setup/hold inventory; raw KEY0 only three qualifier registers.
+All HPS paths are HPS boundary paths; separate peripheral timing review
+still needed. R7 exact assignment-only delta and integrated CDC script
+verified, four altered evidence archives rejected. R7 actual fit pending.

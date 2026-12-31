@@ -4471,3 +4471,9 @@ USB and board acceptance remain open.
 Actual R6 subsequent physical toolchain report: 50 MHz timing checks
 nonnegative, worst setup +0.232 ns/hold +0.076 ns; 132 instead of
 19,766 unconstrained input paths. Fresh CDC details pending.
+
+R6 CDC report completed. Raw KEY0 now reaches exactly three
+synchronizer registers. 132 input paths, 328 output paths classified;
+five automatic candidate chains, no computed design MTBF. R7 marks
+seven exact FPGA synchronizer starts and combines fresh fit and
+CDC inventory in one run. Actual R7 result pending.

@@ -136,3 +136,64 @@ diff was exactly the same Quartus-version metadata append as R5;
 the new read-only R6 CDC package pins that observed hash. The fresh
 remaining CDC/I/O reports, reviewed real synchronizers and the
 privileged driver gate still precede hardware release.
+
+## R6 CDC completed, R7 targeted MTBF analysis candidate
+
+The exact R6 CDC archive is bound to the reviewed R6 fit and the
+QSF metadata-only change. The read-only script completed successfully
+with 0 errors; 41,923 unique timing netlist register nodes were returned.
+The four PVT metastability reports each recognize five automatic
+possible chains (down from 1,108 in R5), and report no calculated design
+MTBF because none is explicitly identified. At slow hot, the shortest
+chain is two registers and the minimum available settling time is
+33.615 ns. All three raw KEY0 input paths end exactly at
+`atlas_board_key_reset:board_key|hold[0..2]`, no raw reset path to the
+rest of the design. This confirms the structural reset isolation.
+
+The complete setup/hold unconstrained path lists agree. Classification
+by external port, with exact endpoints separately retained:
+
+| Path class | Input | Output |
+|---|---:|---:|
+| FPGA reset qualifier | 3 | 0 |
+| FPGA mode switch | 1 | 0 |
+| FPGA serial (MIDI/UART input, UART output) | 2 | 58 |
+| FPGA HDMI open-drain I2C | 2 | 23 |
+| FPGA indicator LEDs | 0 | 109 |
+| Dedicated JTAG | 45 | 5 |
+| HPS hard peripheral | 79 | 133 |
+| Total | 132 | 328 |
+
+Every reported HPS endpoint is inside the HPS system hard I/O hierarchy
+or an HPS-named external peripheral port (USB paths also cross its
+bidirectional data and control pins). No direct HPS peripheral-to-FPGA
+logic path appears in these open I/O lists. This is classification,
+not proof of physical RGMII/ULPI/SDIO timing, and does not waive the three
+HPS external clocks. Vendor pin mux/board and HPS Linux peripheral
+validation remain separate. The FPGA serial, switch and two I2C inputs
+each reach only the intended first sampling register; actual second
+stages appear in the register inventory. Some second stages were
+duplicated by synthesis, and the asynchronous inputs were not all
+automatically reported as synchronizer chains.
+
+R7 keeps all R6 RTL, Qsys, SDC, pins, seed and clock formulas
+byte-identical. It adds only exact first-register instance assignments
+for seven reviewed FPGA chains: SW0, MIDI RX, UART RX, HDMI I2C SCL/SDA,
+KEY0 release and pixel reset release. Select `FORCED IF ASYNCHRONOUS`
+and protect the two sampling stages (three for the KEY0 qualifier).
+This is an identification/optimization setting, not a false path or
+an artificially lowered clock. The SW0 automatic third stage is a
+functional mode latch, so the protected synchronizer prefix is two.
+The two auto-detected generated HPS reset synchronizers are separately
+vendor-owned and not overridden. See [Standard Edition, synchronizer
+identification](https://docs.altera.com/r/docs/683323/18.1/quartus-prime-standard-edition-user-guide-design-recommendations/identifying-synchronizers-for-metastability-analysis)
+and [Design Recommendations](https://www.intel.com/programmable/technical-pdfs/683323.pdf#page=101).
+The new single-run package also collects a separate complete CDC archive
+only after successful fresh map/fit/STA and targeted reports. The
+archive includes exact original manifests, actual post-fit QSF and
+four prior fit/STA report hashes. Independent reviewer checks both
+archives, path/summary counts, register and four-corner chain inventory.
+Four altered evidence fixtures (gate, exit, count, MTBF count) rejected;
+QSF commands tested with Tcl stubs, exact source diff and shell syntax
+checked. Actual R7 synthesis/fit and MTBF recognition must still
+succeed. Neither R6 nor R7 is approved to program physical hardware.
