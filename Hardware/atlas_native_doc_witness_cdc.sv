@@ -21,6 +21,8 @@ module atlas_native_doc_witness_cdc(
  output wire [31:0] h_rsp_nonce,
  output wire [345:0] h_rsp_sample,
  output wire h_drained,c_drained,
+ // Independent local-clock reset freshness. Not a durable generation.
+ output wire h_nonce_fresh,c_nonce_fresh,
  input logic c_grant_live,c_mailbox_armed,c_mailbox_fenced,
  input logic [63:0] c_boot,c_lease,
  input logic [15:0] c_owner,c_native_owner,
@@ -47,7 +49,7 @@ module atlas_native_doc_witness_cdc(
  wire [378:0] h_reply,c_reply;
  wire m_req_ready,m_rsp_valid,d_req_valid,d_req_ready,d_rsp_valid,d_rsp_ready;
  wire m_h_drained,m_c_drained;
- logic h_rearmed,h_pending,h_poison;
+ logic h_rearmed,h_pending,h_poison,h_virgin;
  logic [31:0] h_last_nonce,h_nonce,h_id;
  logic [63:0] h_qboot,h_qlease;
  logic [15:0] h_qowner;
@@ -69,10 +71,14 @@ module atlas_native_doc_witness_cdc(
  assign h_drained=!reset&&h_up&&!h_pending&&m_h_drained;
  assign c_drained=!reset&&c_up&&!c_pending&&m_c_drained;
 
- logic c_pending,c_admitted,c_qactive,c_poison;
+ logic c_pending,c_admitted,c_qactive,c_poison,c_virgin;
  logic [31:0] c_last_nonce,c_qnonce,c_qid;
  logic [63:0] c_qboot,c_qlease;
  logic [15:0] c_qowner;
+ // Even a denied/zero-nonce accepted query consumes freshness.
+ // Reset must have propagated into each clock domain independently.
+ assign h_nonce_fresh=h_drained&&h_rearmed&&h_virgin&&h_last_nonce==0;
+ assign c_nonce_fresh=c_drained&&c_virgin&&c_last_nonce==0;
  wire c_context_nonzero=c_grant_live&&c_mailbox_armed&&!c_mailbox_fenced&&
   c_boot!=0&&c_lease!=0&&c_owner!=0&&c_request_id!=0;
  wire c_matches=c_context_nonzero&&c_boot==c_qboot&&c_lease==c_qlease&&c_owner==c_qowner&&c_request_id==c_qid;
@@ -109,13 +115,13 @@ module atlas_native_doc_witness_cdc(
  // before/after queries. A CDC sample alone cannot authorize an effect.
  always_ff @(posedge h_clk)begin
   if(!h_up)begin
-   c_poison_sync<=0;h_rearmed<=0;h_pending<=0;h_poison<=0;h_last_nonce<=0;
+   c_poison_sync<=0;h_rearmed<=0;h_pending<=0;h_poison<=0;h_last_nonce<=0;h_virgin<=1;
    h_nonce<=0;h_id<=0;h_qboot<=0;h_qlease<=0;h_qowner<=0;
   end else begin
    c_poison_sync<={c_poison_sync[0],c_poison};
    if(!h_req_valid)h_rearmed<=1;
    if(h_req_valid&&h_req_ready)begin
-    h_pending<=1;h_poison<=!h_admit;h_nonce<=query_nonce;h_id<=query_request_id;
+    h_pending<=1;h_virgin<=0;h_poison<=!h_admit;h_nonce<=query_nonce;h_id<=query_request_id;
     h_qboot<=query_boot;h_qlease<=query_lease;h_qowner<=query_owner;
     if(h_admit)h_last_nonce<=query_nonce;
    end else if(h_pending)begin
@@ -126,10 +132,10 @@ module atlas_native_doc_witness_cdc(
  end
  always_ff @(posedge c_clk)begin
   if(!c_up)begin
-   c_pending<=0;c_admitted<=0;c_qactive<=0;c_poison<=0;c_last_nonce<=0;
+   c_pending<=0;c_admitted<=0;c_qactive<=0;c_poison<=0;c_last_nonce<=0;c_virgin<=1;
    c_qnonce<=0;c_qid<=0;c_qboot<=0;c_qlease<=0;c_qowner<=0;
   end else if(d_req_valid&&d_req_ready)begin
-   c_pending<=1;c_admitted<=c_admit;c_qactive<=c_admit;c_poison<=0;
+   c_pending<=1;c_virgin<=0;c_admitted<=c_admit;c_qactive<=c_admit;c_poison<=0;
    c_qnonce<=d_query[31:0];c_qid<=d_query[63:32];c_qowner<=d_query[79:64];
    c_qlease<=d_query[143:80];c_qboot<=d_query[207:144];
    if(c_admit)c_last_nonce<=d_query[31:0];

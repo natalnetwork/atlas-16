@@ -46,7 +46,7 @@ def main():
    actual=LiveRTL(cmd+[f'+fixture={fixture}'],name)
    root=d/name;root.mkdir();(root/'journal').mkdir(mode=0o700);store=GenerationStore.initialize(root/'store',build_image({'OLD.TXT':b'a'}));old=store.read()
    class Holder:pass
-   h=Holder();h.service=P();h.identity=None;h.prior=None;h.fresh=True;h.fault=False;h.pumps=0;h.errors=[];h.reads=[];h.writes=[];h.queries=[];h.ack=[];h.proofs=0
+   h=Holder();h.service=P();h.identity=None;h.prior=None;h.fault=False;h.pumps=0;h.errors=[];h.reads=[];h.writes=[];h.queries=[];h.ack=[];h.proofs=0
    @READ32
    def ar(_,reg,out):
     try:
@@ -92,7 +92,7 @@ def main():
    def proof(_,out):
     try:
      h.proofs+=1;v=actual.op(24)['adw'];o=out.contents
-     o.reset_generation=1;o.host_drained=v&1;o.cpu_drained=(v>>1)&1;o.withdrawn=(v>>2)&1;o.fresh_reset=int(h.fresh)
+     o.reset_generation=1;o.host_drained=v&1;o.cpu_drained=(v>>1)&1;o.withdrawn=(v>>2)&1;o.fresh_reset=(v>>7)&1
      if h.fault:o.cpu_drained=0
      return 0
     except Exception as e:h.errors.append(e);return -1
@@ -102,6 +102,7 @@ def main():
    j=JournalReadback(lib,h,root/'journal')
    try:
     assert lib.atlas_file_hps_service_finish(h.service)==OK,(actual.last,h.errors);print("STARTUP",name, flush=True)
+    assert actual.op(24)["adw"]&0xe0==0xe0,"fresh proof must originate in both actual RTL nonce domains"
     plan=P();g=Ingress();r=Rcp();e=C.c_uint32();why=C.c_uint16()
     assert lib.atlas_file_hps_owner_prepare(h.service,m.ram[3610],C.byref(plan))==OK
     assert lib.atlas_file_hps_owner_view(plan,C.byref(g),C.byref(r))==OK
@@ -117,7 +118,8 @@ def main():
      denies+=1;print('PASS hardware trust admission rejected',name,flush=True)
      continue
     assert lib.atlas_file_hps_owner_activate(C.byref(plan),0,C.byref(e),C.byref(why))==OK,(why.value,e.value,actual.last,h.errors)
-    h.fresh=False;print("BOUND",name,flush=True)
+    print("BOUND",name,flush=True)
+    assert actual.op(24)["adw"]&0x80==0,"actual independent owner admission consumes reset freshness before first GO"
     assert lib.atlas_file_hps_doc_select(h.service,17,1,b'LIVE.TXT',0)==0
     good=name in ('normal','drain-loss');checks=0
     for i in range(3 if good else 2):
@@ -157,7 +159,9 @@ def main():
      assert store.read()==old
     assert not h.errors,h.errors
     assert h.queries==list(range(1,len(h.queries)+1)),h.queries
-    if good:assert h.queries==h.ack
+    if good:
+     assert h.queries==h.ack
+     assert actual.op(24)["adw"]&0xe0==0,"neither actual nonce domain may report fresh after successful queries and retirement"
     tot[0]+=v['clocks'];tot[1]+=v['checks']+checks;tot[2]+=len(h.queries);tot[3]+=1
     print('PASS actual CPU+three relative RTL ports+managed C',name,v['clocks'],'clocks',v['checks']+checks,'checks',len(h.queries),'queries',flush=True)
    finally:

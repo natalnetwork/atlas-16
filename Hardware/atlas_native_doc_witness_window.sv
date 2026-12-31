@@ -16,6 +16,7 @@ module atlas_native_doc_witness_window(
  input logic [31:0] avs_writedata,
  output logic [31:0] avs_readdata,
  output wire avs_waitrequest,h_drained,c_drained,
+ output wire h_nonce_fresh,c_nonce_fresh,
  input logic c_grant_live,c_mailbox_armed,c_mailbox_fenced,
  input logic [63:0] c_boot,c_lease,
  input logic [15:0] c_owner,c_native_owner,
@@ -39,6 +40,7 @@ module atlas_native_doc_witness_window(
  logic [31:0] qid,qnonce;
  wire cdc_req_valid,cdc_req_ready,cdc_rsp_valid,cdc_rsp_ready,cdc_rsp_ok,cdc_h_drained;
  wire [31:0] cdc_nonce;
+ wire cdc_h_fresh;
  wire [345:0] sample;
  wire accessible=!reset&&up&&h_access;
  wire context_live=h_grant_live&&h_boot!=0&&h_lease!=0&&h_owner!=0&&h_request_id!=0;
@@ -57,6 +59,9 @@ module atlas_native_doc_witness_window(
  // visible. If the CPU clock is stopped, common reset is the recovery.
  assign cdc_rsp_ready=(ack||withdraw)&&(state==WAIT_REPLY||state==RESULT);
  assign h_drained=!reset&&up&&state==IDLE&&cdc_h_drained;
+ // A GO staged but never reaching CDC or any malformed bus write must
+ // not be mistaken for an unused freshly reset transport.
+ assign h_nonce_fresh=h_drained&&cdc_h_fresh&&qnonce==0&&!fault;
  assign avs_waitrequest=1'b0; // fixed local register access, no bus hang
  wire [351:0] words={6'd0,sample};
  always_comb begin
@@ -101,6 +106,7 @@ module atlas_native_doc_witness_window(
   .query_boot(qboot),.query_lease(qlease),.query_owner(qowner),.query_request_id(qid),.query_nonce(qnonce),
   .h_rsp_valid(cdc_rsp_valid),.h_rsp_ready(cdc_rsp_ready),.h_rsp_ok(cdc_rsp_ok),.h_rsp_nonce(cdc_nonce),
   .h_rsp_sample(sample),.h_drained(cdc_h_drained),.c_drained(c_drained),
+  .h_nonce_fresh(cdc_h_fresh),.c_nonce_fresh(c_nonce_fresh),
   .c_grant_live(c_grant_live),.c_mailbox_armed(c_mailbox_armed),.c_mailbox_fenced(c_mailbox_fenced),
   .c_boot(c_boot),.c_lease(c_lease),.c_owner(c_owner),.c_native_owner(c_native_owner),
   .c_request_id(c_request_id),.c_witness_request_id(c_witness_request_id),.c_version(c_version),.c_delivered_id(c_delivered_id),

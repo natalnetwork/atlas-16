@@ -15,6 +15,7 @@ module tb_atlas_native_doc_witness_cdc #(
  logic [15:0] query_owner;
  logic [31:0] query_request_id,query_nonce=0;
  wire h_req_ready,h_rsp_valid,h_rsp_ok,h_drained,c_drained;
+ wire h_nonce_fresh,c_nonce_fresh;
  wire [31:0] h_rsp_nonce;
  wire [345:0] h_rsp_sample;
  logic c_grant_live=1,c_mailbox_armed=1,c_mailbox_fenced=0;
@@ -57,7 +58,12 @@ module tb_atlas_native_doc_witness_cdc #(
  end endtask
  task restart;begin reset=1;#(H_HALF+C_HALF+2);reset=0;query_defaults;wait_ready;end endtask
  initial begin
- query_defaults;#(H_HALF+C_HALF+3);reset=0;wait_ready;
+ query_defaults;#(H_HALF+C_HALF+3);reset=0;wait_ready;repeat(5)c_tick;repeat(5)h_tick;
+ ck(h_nonce_fresh&&c_nonce_fresh,"both actual nonce domains reset and idle");
+ see(0,0);repeat(5)c_tick;repeat(5)h_tick;
+ ck(dut.h_last_nonce==0&&dut.c_last_nonce==0,"rejected zero never advances numeric high-water");
+ ck(!h_nonce_fresh&&!c_nonce_fresh,"a denied zero query still destroys virgin status");
+ restart;repeat(5)c_tick;repeat(5)h_tick;ck(h_nonce_fresh&&c_nonce_fresh,"only coordinated reset requalifies virgin state");
  see(1,1);see(1,0);see(0,0);see(2,1); // nonzero, monotonic nonce
  // Fault injection: a corrupted HPS high-water must not bypass the independent CPU high-water.
  force dut.h_last_nonce=0;see(2,0);release dut.h_last_nonce;
@@ -115,9 +121,9 @@ module tb_atlas_native_doc_witness_cdc #(
  see(32'hffffffff,1);see(0,0);see(1,0);
  wait_ready;c_run=0;submit(109);repeat(4)h_tick;ck(!h_rsp_valid,"stopped CPU cannot invent reply");
  h_req_valid=1;reset=1;#2;ck(!h_rsp_valid&&!h_req_ready&&h_rsp_sample==0,"reset masks both directions");
- repeat(4)h_tick;reset=0;repeat(4)h_tick;ck(!h_req_ready,"no fresh request until CPU resets/releases");
+ repeat(4)h_tick;reset=0;repeat(4)h_tick;ck(!h_req_ready&&!c_nonce_fresh,"no fresh request or CPU nonce proof until stopped CPU resets/releases");
  h_req_valid=1;c_run=1;repeat(12)c_tick;repeat(10)h_tick;ck(!h_req_ready&&!h_rsp_valid,"held pre-reset strobe cannot submit");
- h_req_valid=0;wait_ready;ck(!h_rsp_valid,"old pending request discarded");role(1);see(1,1);
+ h_req_valid=0;wait_ready;ck(!h_rsp_valid,"old pending request discarded");repeat(5)c_tick;repeat(5)h_tick;ck(h_nonce_fresh&&c_nonce_fresh,"both reset domains independently requalified after stopped CPU");role(1);see(1,1);
  // Stop HPS while an actual sample is held, reset source and both CDC
  // endpoints, then return host clock: old reply must not emerge.
  submit(2);wait_reply;h_run=0;reset=1;#2;ck(!h_rsp_valid&&h_rsp_sample==0,"reset masks stopped host cached reply");

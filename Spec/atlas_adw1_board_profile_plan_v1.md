@@ -181,3 +181,61 @@ driver or fit/physical access authorization. Synthetic generation
 checked success/failure archive collection, source drift and overwrite
 refusal. Actual Quartus-generated Qsys evidence must be separately
 reviewed, then fresh map/fit/STA/CDC and HPS authority qualified.
+
+## DOS2ca — actual nonce-reset freshness, not durable generation
+
+ADW1's two actual witness domains now expose separate virgin
+observations. Each requires synchronized local reset release, local
+transport drain and independently zero nonce high-water. Even an
+accepted but denied zero-nonce transaction consumes virgin state;
+an invalid HPS access while accessible also spoils host freshness.
+The HPS-window staged nonce must remain zero and fault-free.
+The CPU-domain observation crosses as a single-bit two-flop chain
+into the HPS domain, independent of the existing drain chain.
+The aggregate document-reset freshness additionally latches the
+first independent owner admission, even if no GO ever runs. Owner
+withdrawal, partial CPU reset and clearing fault cannot restore it;
+only common reset followed by actual clock-domain recovery can.
+
+Six clock ratios for each real CDC and window (7,659 assertions),
+six compiling nonce freshness mutants and 12 actual managed service
+freshness assertions with five compiling mutants passed. The service
+test stops the CPU clock during common reset and requires both real
+clock domains to recover before fresh proof. A direct fault injection
+of the CPU observation independently prevents aggregate freshness.
+These are source-only status outputs; no physical register or
+kernel driver is yet qualified, and the previous Qsys-only kit
+remains unchanged. The logical managed native RTL/C integration now uses the actual
+aggregate rather than the previous software test fixture boolean:
+all four exact linked CPU/three-port/C cases and three hardware trust
+denials passed, 6,434,514 clocks, 7,098 checks and 25 witness queries.
+The full prior ADW1 window/client/native regression also passed,
+including eight RTL and eleven C compiling mutations. The 112 additional
+fixture clocks are explicit host proof samples, not guest ROM changes.
+
+### Privileged physical reset generation and driver contract
+
+A volatile nonce-zero or owner-seen bit is **not** an epoch identity.
+The driver must own the complete authorized configuration/reset
+lifecycle: exclusive access to the exact generated LW resources
+and FPGA manager/reset operations, no unrestricted MMIO mappings,
+pinned generated netlist and loaded bitstream identity together with
+Linux boot ID and the durable journal boot/epoch. It must observe
+coordinated reset while all effects are blocked, not infer one from
+idle status or a file name. After actual reset release, sample
+AFSM held/initial sequence, independent actual nonce freshness and
+all three drain witnesses under the same exclusive driver lifetime.
+Reject if reset can occur outside that lifetime or if the boot/
+configuration identity cannot be independently established.
+
+Persist the new monotonic generation and the exact boot/profile
+identity using the durable journal discipline before allowing a
+managed owner. A restart, timeout, reset loss, DMA/bridge loss,
+or uncertain operation closes admissions and requires a newly
+observed reset and recovery; never revive a cached generation or
+try the write again. The only fresh-reset output for the C lifetime
+callback is the aggregate actual hardware witness bound to that
+durable generation and independent withdrawal. Keep explicit
+physical reset authorization and Qsys/fit/CDC qualification as
+separate prerequisites. The default legacy profile and R8 evidence
+do not assert this capability.

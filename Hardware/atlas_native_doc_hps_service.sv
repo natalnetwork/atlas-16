@@ -45,6 +45,8 @@ module atlas_native_doc_hps_service(
  output wire exclusive,scrubbed,
  output wire afsb_quiescent,afge_quiescent,
  output wire adw_h_drained,adw_c_drained,adw_c_drained_host,document_quiet,
+ // Source-only nonce freshness observations; not a reset-generation ID.
+ output wire adw_h_nonce_fresh,adw_c_nonce_fresh_host,document_reset_fresh,
  output wire host_witness_live,
  output wire [63:0] host_witness_boot,host_witness_lease,
  output wire [15:0] host_witness_owner,
@@ -91,11 +93,13 @@ module atlas_native_doc_hps_service(
  .native_owner(native_owner),.active_mode(active_mode),.active_bank(active_bank),
  .snapshot_owner(snapshot_owner),.snapshot_mode(snapshot_mode),.snapshot_bank(snapshot_bank),.snapshot_length(snapshot_length),
  .marker(marker),.frozen(frozen),.exclusive(exclusive),.scrubbed(scrubbed));
+ wire adw_c_nonce_fresh;
  atlas_native_doc_witness_window witness_window(
  .h_clk(h_clk),.c_clk(cpu_clk),.reset(reset),.h_access(h_access&&adw_access),.h_grant_live(host_witness_live),
  .h_boot(host_witness_boot),.h_lease(host_witness_lease),.h_owner(host_witness_owner),.h_request_id(host_witness_id),
  .avs_address(adw_address),.avs_read(adw_read),.avs_write(adw_write),.avs_byteenable(adw_byteenable),.avs_writedata(adw_writedata),
  .avs_readdata(adw_readdata),.avs_waitrequest(adw_waitrequest),.h_drained(adw_h_drained),.c_drained(adw_c_drained),
+ .h_nonce_fresh(adw_h_nonce_fresh),.c_nonce_fresh(adw_c_nonce_fresh),
  .c_grant_live(grant_active&&owner_live),.c_mailbox_armed(armed),.c_mailbox_fenced(fenced),
  .c_boot(req_boot),.c_lease(req_lease),.c_owner(req_owner),.c_native_owner(native_owner),
  .c_request_id(req_id),.c_witness_request_id(witness_request_id),.c_version(native_version),.c_delivered_id(delivered_request_id),
@@ -105,11 +109,19 @@ module atlas_native_doc_hps_service(
  // Do not directly sample a CPU-domain drain in the HPS domain.
  // Serialized STOP holds the drained level; physical timing and reset
  // identity still must be qualified for a new board profile.
- (* async_reg = "true" *) logic [1:0] c_drain_sync;
+ (* async_reg = "true" *) logic [1:0] c_drain_sync,c_fresh_sync;
+ // Once the independent HPS owner was admitted, virgin reset proof is
+ // consumed even if no ADW query ever ran. Full common reset only.
+ logic owner_seen;
  always_ff @(posedge h_clk or posedge reset)begin
-  if(reset)c_drain_sync<=0;
-  else c_drain_sync<={c_drain_sync[0],adw_c_drained};
+  if(reset)begin c_drain_sync<=0;c_fresh_sync<=0;owner_seen<=0;end
+  else begin
+   c_drain_sync<={c_drain_sync[0],adw_c_drained};c_fresh_sync<={c_fresh_sync[0],adw_c_nonce_fresh};
+   if(trusted_owner_enabled)owner_seen<=1;
+  end
  end
  assign adw_c_drained_host=c_drain_sync[1]&&!reset;
+ assign adw_c_nonce_fresh_host=c_fresh_sync[1]&&!reset;
+ assign document_reset_fresh=!reset&&adw_h_nonce_fresh&&adw_c_nonce_fresh_host&&!owner_seen&&!trusted_owner_enabled;
  assign document_quiet=!reset&&afsb_quiescent&&afge_quiescent&&adw_h_drained&&adw_c_drained_host&&!host_witness_live;
 endmodule

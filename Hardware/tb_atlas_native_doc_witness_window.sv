@@ -7,7 +7,7 @@ module tb_atlas_native_doc_witness_window #(parameter integer H_HALF=7,C_HALF=5)
  logic [15:0] h_owner=8;logic [31:0] h_request_id=9;
  logic [4:0] avs_address=0;logic avs_read=0,avs_write=0;
  logic [3:0] avs_byteenable=15;logic [31:0] avs_writedata=0;
- wire [31:0] avs_readdata;wire avs_waitrequest,h_drained,c_drained;
+ wire [31:0] avs_readdata;wire avs_waitrequest,h_drained,c_drained,h_nonce_fresh,c_nonce_fresh;
  logic c_grant_live=1,c_mailbox_armed=1,c_mailbox_fenced=0;
  logic [63:0] c_boot=64'h1111222233334444,c_lease=64'h5555666677778888;
  logic [15:0] c_owner=8,c_native_owner=8;
@@ -44,9 +44,9 @@ module tb_atlas_native_doc_witness_window #(parameter integer H_HALF=7,C_HALF=5)
  write_word(15,nonce);ready;
  end endtask
  initial begin
- reset_now;read_word(0,rdval);ck(rdval==32'h31574441,"ADW1 capability");
+ reset_now;drain;repeat(5)@(posedge c_clk);#0.1;ck(h_nonce_fresh&&c_nonce_fresh,"both actual nonce domains fresh after reset");read_word(0,rdval);ck(rdval==32'h31574441,"ADW1 capability");
  read_word(4,rdval);ck(rdval==0,"no sample before query");read_word(3,rdval);ck(rdval==0,"no echo before query");
- baseline(1,1,expected);baseline(1,0,0);baseline(2,1,expected);
+ baseline(1,1,expected);ck(!h_nonce_fresh&&!c_nonce_fresh,"actual first accepted query consumes both freshness bits");baseline(1,0,0);baseline(2,1,expected);
  c_lease^=1;baseline(3,0,0);c_lease=h_lease;
  c_scope=3;c_state=0;c_marker=0;c_frozen=0;c_exclusive=0;c_scrubbed=1;
  c_snapshot_owner=0;c_snapshot_mode=0;c_snapshot_bank=0;c_length=0;c_delivered_id=c_request_id;
@@ -58,7 +58,7 @@ module tb_atlas_native_doc_witness_window #(parameter integer H_HALF=7,C_HALF=5)
  h_grant_live=0;read_word(1,rdval);ck((rdval&12)==4,"host revoke denies cached result");
  read_word(4,rdval);ck(rdval==0,"host revoke zeroes metadata");
  h_grant_live=1;read_word(1,rdval);ck((rdval&12)==4,"no host result resurrection");
- write_word(15,5);ready;
+ write_word(15,5);ready;ck(!h_nonce_fresh&&!c_nonce_fresh,"owner revoke/return cannot refresh either nonce domain");
  end
  // A CPU-domain loss while a result is held is synchronized and cannot
  // restore stale sample when the source signal bounces.
@@ -78,11 +78,11 @@ module tb_atlas_native_doc_witness_window #(parameter integer H_HALF=7,C_HALF=5)
  reset_now;h_access=0;write_word(2,1);h_access=1;ready;baseline(1,1,expected);
  // Malformed byte enables and dual reads/writes never start a query.
  reset_now;@(negedge h_clk);#0.1;avs_address=2;avs_writedata=9;avs_write=1;avs_byteenable=3;
- @(posedge h_clk);#0.1;idle_bus;wait_status(16,16);ck(h_drained,"partial GO denied");
+ @(posedge h_clk);#0.1;idle_bus;wait_status(16,16);ck(h_drained,"partial GO denied");repeat(5)@(posedge c_clk);#0.1;ck(!h_nonce_fresh&&c_nonce_fresh,"malformed host write spoils host freshness without CPU query");
  reset_now;@(negedge h_clk);#0.1;avs_address=2;avs_writedata=9;avs_write=1;avs_read=1;
  @(posedge h_clk);#0.1;idle_bus;wait_status(16,16);ck(h_drained,"dual GO denied");
- reset_now;write_word(2,0);wait_status(16,16);ck(h_drained,"zero nonce denied");
- reset_now;write_word(2,1);result(1);reset=1;#0.1;
+ reset_now;write_word(2,0);wait_status(16,16);ck(h_drained,"zero nonce denied");repeat(5)@(posedge c_clk);#0.1;ck(!h_nonce_fresh&&c_nonce_fresh,"denied zero nonce is not fresh");
+ reset_now;write_word(2,1);result(1);reset=1;#0.1;ck(!h_nonce_fresh&&!c_nonce_fresh,"reset masks both freshness levels immediately");
  read_word(4,rdval);ck(rdval==0,"reset masks pending payload");reset=0;ready;baseline(1,1,expected);
  $display("PASS %0d relative witness window checks H=%0d C=%0d",checks,H_HALF,C_HALF);$finish;
  end

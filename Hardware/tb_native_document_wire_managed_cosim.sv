@@ -39,6 +39,7 @@ module tb_native_document_wire_managed_cosim;
  logic a_read=0,a_write=0,g_read=0,g_write=0,avs_read=0,avs_write=0;
  logic [31:0] a_wdata=0,g_wdata=0,avs_writedata=0;wire [31:0] a_rdata,g_rdata,avs_readdata;
  wire a_wait,g_wait,avs_waitrequest,h_drained,c_drained,c_drained_host,document_quiet,allow_local_code_write,code_locked,code_fault;
+ wire h_nonce_fresh,c_nonce_fresh_host,document_reset_fresh;
  atlas_native_doc_hps_service service(
  .h_clk(h_clk),.cpu_clk(clk),.reset(rst),.cpu_rst(1'b0),
  .h_access(a_access&&g_access),.adw_access(h_access),
@@ -49,7 +50,7 @@ module tb_native_document_wire_managed_cosim;
  .hack_plus(1'b1),.irq_context(1'b0),.cpu_select_file(file_select),.cpu_select_echo(echo_select),.cpu_retire(retire),.cpu_read_intent(ri),.cpu_write_intent(wi),.cpu_mem_write(we),.bank_owned(owned),.cpu_addr(addr),.cpu_wdata(dout),.cpu_file_wdata(dout),.cpu_rdata(local_data),.cpu_pc(pc),.selected_page(sel),
  .file_rdata(file_data),.echo_rdata(echo_data),.cpu_words(cpu_words),.armed(armed),.state_code(mailbox_state),.fenced(fenced),.req_valid(req_valid),.req_boot(req_boot),.req_lease(req_lease),.req_owner(req_owner),.req_id(req_id),.grant_active(echo_active),
  .service_active(service_active),.echo_scope(echo_scope),.scope(scope),.delivered_request_id(delivered_request_id),.exclusive(exclusive),.scrubbed(scrubbed),
- .afsb_quiescent(afsb_quiet),.afge_quiescent(afge_quiet),.adw_h_drained(h_drained),.adw_c_drained(c_drained),.adw_c_drained_host(c_drained_host),.document_quiet(document_quiet),
+ .afsb_quiescent(afsb_quiet),.afge_quiescent(afge_quiet),.adw_h_drained(h_drained),.adw_c_drained(c_drained),.adw_c_drained_host(c_drained_host),.document_quiet(document_quiet),.adw_h_nonce_fresh(h_nonce_fresh),.adw_c_nonce_fresh_host(c_nonce_fresh_host),.document_reset_fresh(document_reset_fresh),
  .host_witness_live(h_live),.host_witness_boot(h_boot),.host_witness_lease(h_lease),.host_witness_owner(h_owner),.host_witness_id(h_id),
  .allow_local_code_write(allow_local_code_write),.code_locked(code_locked),.code_fault(code_fault));
  reg [1023:0] romfile,fixture;int f,i=0,j,initial_sel,fixture_bank,fixture_mode,expected_len,timer_pc,entry_pc,done_pc,stop_pc,drain_pc,steps,total=0,retired=0,external_reads=0,word_checks=0;
@@ -169,7 +170,7 @@ module tb_native_document_wire_managed_cosim;
     23:host_access(1,1,a,b);
     24:begin repeat(12)tick;
      demand(document_quiet==(!rst&&afsb_quiet&&afge_quiet&&h_drained&&c_drained_host&&!h_live),"joint HPS-domain drain qualification");
-     adw_readback={27'd0,afge_quiet,afsb_quiet,(!armed&&!echo_active&&!h_live),c_drained_host,h_drained};end
+     adw_readback={24'd0,document_reset_fresh,c_nonce_fresh_host,h_nonce_fresh,afge_quiet,afsb_quiet,(!armed&&!echo_active&&!h_live),c_drained_host,h_drained};end
     25:begin owner_live=0;tick;end
     26:begin rom_ok=a[0];code_ok=a[1];owner_live=a[2];tick;end
     default:$fatal(1,"bad fixture operation");

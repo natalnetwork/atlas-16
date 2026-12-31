@@ -2649,6 +2649,8 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   third-port drain/readback and safe stop, actual C owner plan test.
 - [x] DOS2bz generated evidence review for document profile, dedicated
   and merged-reset synthetic fixtures, deterministic Qsys-only kit.
-- [ ] DOS2ca new actual Quartus 25.1 generated Qsys evidence, map and
+- [x] DOS2ca actual ADW1 nonce/reset freshness from independent RTL
+  domains and one-time owner latch; no durable physical reset claim.
+- [ ] DOS2cb new actual Quartus 25.1 generated Qsys evidence, map and
   fresh timing/CDC budgets. Protected physical driver and durable reset
   identity, then physical regular-volume test; FAT32/USB remains open.

@@ -13,7 +13,7 @@ module tb_atlas_native_doc_witness_window_cosim;
  logic c_marker=0,c_frozen=0,c_exclusive=0,c_scrubbed=0,c_grant_live=1,c_mailbox_armed=1,c_mailbox_fenced=0;
  logic [4:0] avs_address=0;logic avs_read=0,avs_write=0;
  logic [3:0] avs_byteenable=15;logic [31:0] avs_writedata=0;
- wire [31:0] avs_readdata;wire avs_waitrequest,h_drained,c_drained;
+ wire [31:0] avs_readdata;wire avs_waitrequest,h_drained,c_drained,h_nonce_fresh,c_nonce_fresh;
  atlas_native_doc_witness_window dut(.*);
  integer rc;
  reg [63:0] op,a,b,c,d;
