@@ -4392,3 +4392,10 @@ work document and no event-return race (22 events, 10 captures, 5,120 exact pack
 collisions with modal/LOAD/BASIC forbid a persistent production snapshot
 until a separate lifetime or storage reservation is proven. Active ROM
 and TimingFix R4 kit remain unchanged; no physical media operation.
+
+### DOS2bb: cold committed-state bank snapshot (test-only)
+Separate cold capture derives the active state bank, selects with WP,
+reads only protected committed bytes, validates and restores the original
+selector before ready. Poisoned event work never accessed; injected read
+fault fail-stops before ready. No ordinary event code changed, no active
+ROM/FPGA/physical media modification. Storage lease/authority still open.

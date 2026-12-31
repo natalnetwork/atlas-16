@@ -1591,3 +1591,8 @@ proof needed before allocation. No new mapped hardware or external bank.
 DOS2ba test-only request 3735=1 at successful native YIELD; 0 or 2 does
 not enter capture. No production allocation: 3732..3752 overlaps AES1b
 modal 3616..3772 and 5500..6011 remains inside loader/BASIC staging.
+
+DOS2bb isolated cold candidate adds fixture scratch 3753 saved selector,
+3754 expected selector and 3755 attempted selection. Source is the active
+state bank 208/209 at protected window offsets 0, 1, 64..1087, no local
+work-copy dependency. No new production allocation; modal overlap remains.

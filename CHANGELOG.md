@@ -2012,3 +2012,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 - DOS2ba: isolated linked native Writer-event snapshot proof; no active
   ROM or FPGA changes. Documented actual modal/staging lifetime conflict.
+
+- DOS2bb: test-only cold read of committed native state bank, verified
+  selector restoration and delayed read fault fail-stop. No event hook.

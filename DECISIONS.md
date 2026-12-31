@@ -2019,3 +2019,10 @@ an arbitrary subsequently exposed work pointer. Test hook only: actual
 production must use an explicit cold save boundary (no per-keystroke
 cycle penalty) with distinct or proven phase-exclusive storage. Deny
 coexistence with modal/loader/BASIC access until that proof. Preserve R4.
+
+### DOS2bb — cold bank capture rather than a key-path hook
+Use the protected published bank after successful event return. The
+separate operation avoids a request check on ordinary events; select WP,
+read exact bounded source, restore/readback before marker publication.
+Any backend error fail-stops, not a successful save. This only tests the
+source path, not actual media or admission.

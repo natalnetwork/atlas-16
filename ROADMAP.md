@@ -2450,3 +2450,8 @@ remain technical reference only until the system project is complete.
   prove exclusive lifetime/reservation against modal and staging overlap
   before routing immutable bytes to authenticated HPS/FWR. No routine
   keystroke overhead or new active ROM in the test-only slice.
+
+- [ ] DOS2bb: use the cold protected-bank capture (rather than a per-event
+  hook) once actual identity/owner/version and exclusive snapshot lease
+  can be proved. Ensure normal and fault cleanup, HPS capture/FWR receipt,
+  native SAVE and FAT32 media gates. Keep actual R4 kit pinned.

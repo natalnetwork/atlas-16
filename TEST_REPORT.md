@@ -7966,3 +7966,17 @@ Writer events including invalid phase and injected bank write fail-stop;
 reference passes 1,684 loader cases and 654 banked events. Ordinary
 production ROM and current Quartus kit unchanged. Test fixture only,
 not persistent storage or 50 MHz physical verification.
+
+DOS2ba unchanged-default actual banked RTL regression subsequently passed:
+41 images / 100 events, 29,231,410 clocks, 13,766,681 retires,
+78,998 external reads and 93,936 writes, including injected fail-stop.
+
+### DOS2bb actual cold read-only bank snapshot
+22 ordinary native Writer event retirements match independent reference
+exactly. Ten successful captures (5,120 packed words), one delayed read
+failure, 57,813 serializer retirements including failure; 5,269,853
+simulated clocks, 2,192,435 retirements, 42,776 reads, 47,635 writes.
+Local work explicitly poisoned and accesses denied. Three negative
+builds rejected (stale work, WP, restore). DOS2ba YIELD regression passed
+unchanged (22 events, 10 captures, 5,120 words, 52,506 serializer retires).
+No actual HPS authority or physical media verification.

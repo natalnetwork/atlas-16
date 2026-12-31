@@ -2,7 +2,7 @@
 // synthetic four-bank DDR backing for the relocated ATX3 candidate.
 // No full-top hardware/physical DDR claim.
 `timescale 1ns/1ps
-module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0);
+module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0, SNAPSHOT_COLD=0);
   logic clk=0,rst=1,cpu_rst=1,loading=1;
   logic [14:0] pc;
   logic [15:0] inst,addr,alu,bank_data;
@@ -23,7 +23,7 @@ module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0);
   wire stage_start,stage_put,stage_commit,stage_abort,stage_ready,put_ready,pending_text,reject_text;
   wire [11:0] stage_count;
   wire front_valid,front_bank;
-  integer snapshot_pc,snapshot_end_pc,snapshot_capture,snapshot_checks=0,snapshot_count=0,snapshot_retires=0;
+  integer snapshot_pc,snapshot_end_pc,snapshot_capture,snapshot_checks=0,snapshot_count=0,snapshot_retires=0,event_retires_expected,event_retires_before,cycle_pairs=0;
   reg [15:0] expected_snapshot[0:511];
   wire snapshot_exec=SNAPSHOT_TEST && pc>=snapshot_pc && pc<snapshot_end_pc;
   integer text_pc,render_status,render_count=0,cell_checks=0,puts=0,starts=0,commits=0;
@@ -111,13 +111,15 @@ module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0);
     else begin
       if(mv&&mr) begin
         banknum=ma[25:12];cap=(banknum<210)?64+mem:3764;
+        if(SNAPSHOT_COLD && snapshot_exec && (mw || banknum!=208+active || !window.write_protect))$fatal(1,"cold capture external ownership");
         if(rendering && (mw || banknum!=210+active || !window.write_protect))$fatal(1,"renderer window ownership");
         if(loading || banknum<208 || banknum>211 || ma[11:0]>=cap) $fatal(1,"external bounds %h",ma);
         if(mw && (banknum!=(208+1-active) && banknum!=(210+1-active))) $fatal(1,"active bank write %h",ma);
         if(!mw && (banknum==(208+active) || banknum==(210+active)) && !window.write_protect) $fatal(1,"active read without WP");
         if(mw && window.write_protect) $fatal(1,"protected backend write");
         pending<=1;saved_addr<=ma;saved_write<=mw;saved_data<=md;
-        saved_error<=inject && mw && banknum==(208+1-active) && ma[11:0]==3;
+        saved_error<=(inject==1 && mw && banknum==(208+1-active) && ma[11:0]==3) ||
+          (SNAPSHOT_COLD && inject==2 && !mw && banknum==208+active && ma[11:0]==64);
         delay_count<=2+(clock_count%3);
         if(mw)writes<=writes+1;else reads<=reads+1;
       end
@@ -138,13 +140,14 @@ module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0);
         if(snapshot_exec)snapshot_retires<=snapshot_retires+1;
       end
       if(hold&&(retire||legacy_we))$fatal(1,"retire during hold");
+      if(SNAPSHOT_COLD && snapshot_exec && !owned && addr>=256 && addr<320+mem && ((retire&&ri)||legacy_we))$fatal(1,"cold capture accessed local event workspace");
       // Even a write suppressed by the adapter would violate the
       // trusted native owner's invariant if aimed at a published bank.
       if(qv&&qr&&qw&&qa[15:12]==4'h7&&
         (window.bank_index==208+active||window.bank_index==210+active))
         $fatal(1,"attempted active write");
       if(retire&&ri&&!owned&&!(addr==143 ||
-        (SNAPSHOT_TEST && addr==3735) || (snapshot_exec && (addr==155||addr==2785||addr==2804||addr==2805||addr==2806||addr==3527||addr==3529||addr==3610||addr==3611||(addr>=3732&&addr<=3752)||(addr>=256&&addr<=1343))) ||
+        (SNAPSHOT_TEST && addr==3735) || (snapshot_exec && (addr==155||addr==2785||addr==2804||addr==2805||addr==2806||addr==3527||addr==3529||addr==3610||addr==3611||(addr>=3732&&addr<=(SNAPSHOT_COLD?3755:3752))||(addr>=256&&addr<=1343))) ||
         (rendering&&(addr==20||addr==2785||addr==2805||addr==2806||addr==24709||text_select||
          (addr>=2928&&addr<2998)||(addr>=10000&&addr<13604)||(addr>=13609&&addr<=13613))) || (loading&&(addr==20||addr==44||addr==131||
         (addr>=4096&&addr<4096+n)||(addr>=2784&&addr<2794))) ||
@@ -152,7 +155,7 @@ module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0);
           (addr>=2850&&addr<2914)||(addr>=2914&&addr<2917)||(addr>=256&&addr<320+mem)))))
         $fatal(1,"local read addr=%h pc=%h loading=%d app=%d event=%d",addr,pc,loading,i,k);
       if(legacy_we&&!owned) begin
-        if(!((snapshot_exec && ((addr>=3738&&addr<=3752)||(addr>=5500&&addr<=6011))) || (rendering&&(text_select||(addr>=2929&&addr<2998)||(addr>=10000&&addr<13604)||(addr>=13609&&addr<=13613)))||
+        if(!((snapshot_exec && ((addr>=3738&&addr<=(SNAPSHOT_COLD?3755:3752))||(addr>=5500&&addr<=6011))) || (rendering&&(text_select||(addr>=2929&&addr<2998)||(addr>=10000&&addr<13604)||(addr>=13609&&addr<=13613)))||
           (loading&&((addr>=2785&&addr<2794)||code_address(addr)))||
           (!loading&&((addr>=2804&&addr<2850)||(addr>=2850&&addr<2914)||(addr>=2914&&addr<2917)||(addr>=256&&addr<320+mem)))))
           $fatal(1,"local write addr=%h pc=%h app=%d event=%d",addr,pc,i,k);
@@ -191,11 +194,15 @@ module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0);
           // copied state. Capture is requested before the actual event.
           localram[155]=14;localram[3527]=77;localram[3610]=77;localram[3611]=77;localram[3529]=mode;
           localram[3732]=1;localram[3733]=k+1;localram[3734]=0;localram[3738]=0;
-          if($fscanf(f,"%d",snapshot_capture)!=1)$fatal(1,"missing snapshot request");
+          if($fscanf(f,"%d %d",snapshot_capture,event_retires_expected)!=2)$fatal(1,"missing snapshot request");
           localram[3735]=snapshot_capture;
           for(l=5500;l<=6011;l=l+1)localram[l]=16'hdead;
         end
-        active=localram[2806];run;
+        active=localram[2806];event_retires_before=retired;run;
+        if(SNAPSHOT_COLD && !inject)begin
+          if(retired-event_retires_before!=event_retires_expected)$fatal(1,"cold capture ordinary event retire count changed actual=%d expected=%d",retired-event_retires_before,event_retires_expected);
+          cycle_pairs=cycle_pairs+1;
+        end
         if(localram[2804]!==want||localram[2805]!==committed||localram[2806]!==bank)$fatal(1,"committed result mismatch app=%d event=%d actual %d %d %d expected %d %d %d",i,k,localram[2804],localram[2805],localram[2806],want,committed,bank);
         if(!inject&&(window.bank_index!=14'h567||!window.write_protect))$fatal(1,"bank not restored");
         for(l=0;l<64+mem;l=l+1)
@@ -203,6 +210,19 @@ module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0);
         for(l=0;l<3764;l=l+1)
           if($fscanf(f,"%h",wordval)!=1||external[(2+bank)*4096+l]!==wordval)$fatal(1,"frame mismatch app=%d event=%d word=%d",i,k,l);
         if(SNAPSHOT_TEST)begin
+          if(SNAPSHOT_COLD && (snapshot_capture==1||snapshot_capture==3) && want==1)begin
+            // The previous local work copy is deliberately invalidated.
+            // A cold save may read only the committed protected bank.
+            for(l=256;l<320+mem;l=l+1)localram[l]=16'hdead;
+            active=bank;localram[143]=snapshot_pc;
+            if(snapshot_capture==3)inject=2;
+            run;
+            if(snapshot_capture==3)begin
+              if(!fault||window.bank_index!=208+bank||!window.write_protect||localram[3738]!==0)$fatal(1,"cold capture read failure did not fail closed");
+            end else if(window.bank_index!=14'h567||!window.write_protect)$fatal(1,"cold capture bank not restored");
+            for(l=256;l<320+mem;l=l+1)if(localram[l]!==16'hdead)$fatal(1,"cold capture disturbed local work state");
+            localram[143]=event_pc;
+          end
           for(l=0;l<512;l=l+1)if($fscanf(f,"%h",expected_snapshot[l])!=1)$fatal(1,"missing packed words");
           if(snapshot_capture==1 && want==1)begin
             if(localram[3738]!==1||localram[3739]!==external[bank*4096]||localram[3740]!==77||localram[3741]!==k+1||localram[3742]!==0||localram[3743]!==mode||localram[3744]!==bank)$fatal(1,"missing or incorrect snapshot committed metadata event=%d",k);
@@ -211,6 +231,9 @@ module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0);
               snapshot_checks=snapshot_checks+1;
             end
             snapshot_count=snapshot_count+1;
+          end else if(SNAPSHOT_COLD && snapshot_capture==3)begin
+            if(localram[3738]!==0)$fatal(1,"failed cold capture published marker");
+            for(l=5500;l<=6011;l=l+1)if(localram[l]!==0)$fatal(1,"failed cold capture did not leave zero output");
           end else begin
             if(localram[3738]!==0)$fatal(1,"snapshot published on failed or unrequested event");
             for(l=5500;l<=6011;l=l+1)if(localram[l]!==16'hdead)$fatal(1,"unexpected snapshot writes");
@@ -252,6 +275,7 @@ module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0);
     end
     $fclose(f);
     $display("PASS banked ATX3 synchronous CPU/bridge/window %0d images %0d events, %0d clocks, %0d retires, %0d external reads %0d writes, %s",apps,event_count,total,retired,reads,writes, RENDER_TEST ? "renderer fixture" : "injected fail-stop");
+    if(SNAPSHOT_COLD)$display("PASS cold snapshot %0d ordinary event retirements unchanged",cycle_pairs);
     if(SNAPSHOT_TEST)$display("PASS actual YIELD snapshot %0d captures, %0d exact packed words, %0d serializer retires",snapshot_count,snapshot_checks,snapshot_retires);
     if(RENDER_TEST)begin
       if(starts!=commits||commits!=render_count)$fatal(1,"unexpected text publication count");

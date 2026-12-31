@@ -1937,3 +1937,8 @@ review remain open. No assembler, programming or media authorization.
   output overlaps general LOAD/BASIC staging; a verified exclusive cold
   save lifetime or distinct reservation and actual identity/version
   provider remain mandatory before exposing persistence.
+
+- DOS2bb cold capture from read-only bank208/209 with selector restore
+  has no local event-work dependency. Authentication/monotonic version,
+  collision-free lifetime of 3732..3755/5500..6011, full transfer and
+  fail-stop recovery remain mandatory. No deployed SAVE yet.
