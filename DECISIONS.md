@@ -1962,3 +1962,10 @@ from existing production project source glob.
 Preserve original parameter semantics: derived widths are not exposed
 as independently overrideable parameters. Place localparams in body
 and use exact constant expressions at ports for SV2005 parser.
+
+### DOS2ax
+Do not infer fitted resources or timing from Map estimates. Preserve
+two-stage source/Qsys/evidence validation and Fitter+STA-only separation
+from assembler/programmer. Mixed-clock memory warning addressed by
+stronger ownership test evidence, never automatic warning or timing
+waivers. Actual hardware remains unapproved.

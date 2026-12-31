@@ -1,0 +1,46 @@
+{
+  "error_codes": [],
+  "error_count": 0,
+  "family": "Cyclone V",
+  "fit_only_kit_issued": true,
+  "fit_passed": false,
+  "instruction_overlay_memory_bits": 1441792,
+  "logical_memory_ownership": {
+    "clock_cases": 10,
+    "compiling_mutants_rejected": 2,
+    "different_bank_concurrent_access_checks": 687,
+    "edge_checks": 90026,
+    "functional_checks": 19650
+  },
+  "map_exit_code": 0,
+  "map_kit_r2_source_files": 72,
+  "map_report_estimates": {
+    "combinational_aluts": 20386,
+    "dedicated_logic_registers": 19092,
+    "dsp_blocks": 2,
+    "estimated_alms": 14314,
+    "io_registers": 186,
+    "memory_bits": 1924128
+  },
+  "map_success": true,
+  "physical_access_allowed": false,
+  "qsys_manifest_sha256": "dccaf5c782ac417181ef2c52f984eb0c07463702ba7109c3b79c50fdc431cce1",
+  "resource_estimates": {
+    "logic_alms": null,
+    "memory_bits": 1924128,
+    "registers": 19278
+  },
+  "revision": "atlas_afsm_map",
+  "schema": "atlas-afsm-map-observed-r2-v1",
+  "scope": "actual owner-generated Quartus Analysis & Synthesis only; no Fitter, STA or physical board approval",
+  "source_manifest_sha256": "a9472cf2aed5aaec3b042d166e7f5ae714b84260de0e05a485da7057509cb3a6",
+  "timing_passed": false,
+  "top": "atlas_file_admin_board_top",
+  "warning_classes": {
+    "ignored_async_reg": 35,
+    "inactive_xsd_dq": 16,
+    "mixed_clock_ram": 34,
+    "same_clock_ram_pass_through": 2
+  },
+  "warning_count": 205
+}

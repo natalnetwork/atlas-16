@@ -2403,3 +2403,9 @@ Actual Qsys generation and structural inventory reviewed. Owner is
 running separate Quartus Analysis & Synthesis profile (no fitter/PLL/
 programming); next review actual map resource and errors. Continue to
 fit/STA and trusted HPS/board acceptance only after independent gates.
+
+### DOS2ax
+Real Quartus Analysis & Synthesis successful. Next actual Fitter/
+TimeQuest report and CDC/warning review; no physical programming.
+Optional native 720p/audio PLL, HPS trusted authority and storage
+release later.

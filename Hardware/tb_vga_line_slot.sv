@@ -1,8 +1,8 @@
 `timescale 1ns/1ps
-module tb_vga_line_slot;
+module tb_vga_line_slot #(parameter integer SYS_HALF=5,PIX_HALF=13);
     reg sys=0,pix=0,sr=1,pr=1;
-    always #5 sys=~sys;
-    always #13 pix=~pix;
+    always #(SYS_HALF) sys=~sys;
+    always #(PIX_HALF) pix=~pix;
     reg start=0,abort_fill=0,put=0,color=0;
     reg [25:0] base=0;
     reg [15:0] frame_tag=0,data=0;
@@ -22,7 +22,14 @@ module tb_vga_line_slot;
         .pixel_frame(pixel_frame),.pixel_line(pixel_line),.pixel_color(pixel_color),
         .read_enable(rd),.read_index(index),.read_valid(read_valid),
         .read_tag(read_tag),.read_frame(read_frame),.read_data(read_data),.release_slot(release_slot));
-    integer checks=0, i,j;
+    integer checks=0,i,j,ownership_checks=0;
+    // Dual-clock read-during-write is unspecified in real BRAM. Stronger
+    // contract: no filling state while this same slot is owned by pixel.
+    always @(posedge sys or posedge pix) if(!sr&&!pr)begin
+        ownership_checks++;
+        if(dut.filling&&dut.pixel_owned)$fatal(1,"line slot ownership overlap");
+        if(dut.write_word&&dut.read_word)$fatal(1,"line RAM read/write collision");
+    end
     task ck(input logic ok,input string msg);
         begin checks=checks+1; if(ok!==1'b1) $fatal(1,"%s check %0d",msg,checks); end
     endtask
@@ -124,7 +131,7 @@ module tb_vga_line_slot;
         @(negedge sys); sr=0; repeat(5) st; read_word(0,26'h6000,16'haa,0);
         begin_line(26'h6000,16'haa,8'h79,0); fill(32,16'haa);
         read_line(26'h6000,16'haa,8'h79,0,32);
-        $display("PASS line slot %0d checks",checks); $finish;
+        $display("PASS line slot %0d checks ownership=%0d sys=%0d pix=%0d",checks,ownership_checks,SYS_HALF,PIX_HALF); $finish;
     end
-    initial begin #250000; $fatal(1,"line slot timeout"); end
+    initial begin #1000000; $fatal(1,"line slot timeout"); end
 endmodule

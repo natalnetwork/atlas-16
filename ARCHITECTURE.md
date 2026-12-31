@@ -2411,3 +2411,10 @@ reset across the ROM overlay and three file/admin endpoints. Named
 translator/agent/FIFO connections in the actual fabric establish the
 reported structural reset binding; this does not prove AXI completion,
 drain, CDC timing, or privileged ownership.
+
+### DOS2ax synthesis resource evidence
+Actual R2 Quartus Map shows the 90,112-word overlay in inferred block
+memory, total 1,441,792 bits. Sprite and scanline dual-clock RAM
+ownership contract prohibits producer and consumer sharing a bank;
+new RTL monitors exercise concurrent different-bank accesses. Vendor
+memory packing and physical CDC/STA remain independent gates.

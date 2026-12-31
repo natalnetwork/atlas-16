@@ -7826,3 +7826,17 @@ checks with exact versioned cycle budgets. Actual system top 4/8
 Actual 136-port Qsys header stub + 72 Atlas sources and package
 entry-point fake exit 0/7/missing/changed/symlink tests pass. R2
 analysis-only kit issued. Actual R2 Map pending; no Fit/programming.
+
+### DOS2ax: actual R2 Map, fit gate and BRAM ownership
+Real Quartus 25.1 R2 exit 0, both exact source/Qsys manifests; report
+0 errors/205 warnings. Actual Map estimates 14,314 ALMs (summary N/A),
+20,386 ALUTs, 19,092 dedicated plus 186 I/O registers, 1,924,128 BRAM
+bits and two DSPs. No fitted utilization/time or physical approval.
+Read-only evidence parser R1/R2 and 10 malformed cases. Separate
+Fitter/STA-only kit requires exact successful Map, fake fit/STA exit
+0/0,7/0,0/9, no overwrite, four modified input cases, unsuccessful
+Map rejected. No assembler. Owner received kit; real evidence pending.
+Mixed-clock RAM read/write monitor tested 10 independent clock cases:
+90,026 ownership edge checks, 19,650 functional checks, 687 actual
+different-bank read/write overlap checks; two compiled mutations
+rejected by ownership checks. No change to production memory RTL.

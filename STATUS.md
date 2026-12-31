@@ -4300,3 +4300,14 @@ localparam declarations. They are now local body constants and direct,
 identical port-width expressions. Both ATO1/ATO2 exact RTL cycle budgets
 and full system top regressions pass. R2 analysis-only kit delivered;
 actual map retry pending, no resource utilization yet.
+
+### DOS2ax actual Quartus R2 Map successful
+Owner R2 Analysis & Synthesis exit 0: 0 errors, 205 warnings; estimate
+14,314 ALMs, 20,386 combinational ALUTs, 19,278 registers, 1,924,128
+block memory bits, 2 DSP blocks, 172 pins. Confirmed complete 90,112-word
+overlay inferred in block memory (1,441,792 bits). Actual fitting and
+TimeQuest pending, separate gate kit delivered. Logical ownership
+monitor tests check 90,026 edges over ten clock cases with 687
+different-bank concurrent accesses and two mutants rejected. 34
+mixed-clock RAM warning and 35 ignored async_reg attribute instances
+remain physical CDC/STA gates; no RTL production changes or board release.

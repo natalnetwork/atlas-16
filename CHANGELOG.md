@@ -1981,3 +1981,6 @@ Source and generator public; actual test archive delivered separately.
 
 - DOS2aw: Quartus SV2005-compatible localparam placement while retaining
   non-overridable derived widths. Reissued analysis-only R2 kit.
+
+- DOS2ax: successful actual Quartus R2 Map, evidence gate and Fitter/
+  TimeQuest-only kit, dual-clock RAM ownership stress.

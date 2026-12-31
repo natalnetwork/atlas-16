@@ -1889,3 +1889,9 @@ physical media and board qualification remain open.
 First vendor Map failed three syntax errors (10170). Source-level
 correction and regression checks pass; awaiting owner R2 Map.
 No resource counts or fit timing inferred from the unsuccessful run.
+
+### DOS2ax
+Map now passes; actual chip packing, timing and warning-specific CDC
+review remain. 34 mixed-clock RAM and 35 unrecognized async_reg
+warnings require independent physical verification. Logical ownership
+strengthened; no blanket exception or board permission.

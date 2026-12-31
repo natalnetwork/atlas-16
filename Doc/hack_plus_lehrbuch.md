@@ -20236,3 +20236,31 @@ Die acht Bänke erfordern mehr Adressbits. Auch der Zähler muss die Anzahl alle
 **Nachweis.** Der korrigierte Quellensatz wurde erneut gegen die 136 tatsächlichen Qsys-Anschlüsse elaboriert. Die vier- und achtbankigen ROM-Übertragungen bestanden unverändert 3.342.944 beziehungsweise 10.863.535 Prüfungen, einschließlich der bisherigen exakten Taktbudgets. Der reale erneute Quartus-Lauf steht noch aus.
 
 **Übung.** Warum ist ein überschreibbarer Parameter für die abgeleitete Adressbreite weniger sicher als eine lokale Konstante? Berechnen Sie die zusätzliche Bitbreite, wenn ein Speicherzähler auch die Zahl 65.536 darstellen muss.
+
+# Entwicklungsnachtrag: Was eine erfolgreiche Synthese aussagt (DOS2ax)
+
+Der zweite Lauf auf Quartus Prime 25.1 Standard lieferte erstmals eine erfolgreiche Analyse und Synthese des Atlas16 mit dem geschützten Dateidienst und der ROM-Übertragung. Der Bericht weist null Fehler auf. Er enthält bereits die vom Synthesewerkzeug geschätzte Verwendung der FPGA-Ressourcen, aber noch nicht deren tatsächliche Anordnung im Chip.
+
+| Ressource | Syntheseergebnis |
+|---|---:|
+| Geschätzte benötigte ALMs | 14.314 |
+| Kombinatorische ALUTs | 20.386 |
+| Register insgesamt | 19.278 |
+| Blockspeicherbits | 1.924.128 |
+| DSP-Blöcke | 2 |
+
+Die Logikmodule eines FPGA bestehen aus konfigurierbaren Wahrheitstabellen, Registern und besonderen Recheneinheiten. Der Fitter bestimmt erst im folgenden Schritt, wie diese Elemente in den tatsächlichen ALMs zusammengefasst und miteinander verbunden werden. Schon jetzt können wir feststellen, dass alle acht ROM-Bänke mit insgesamt 90.112 Wörtern in einem abgeleiteten Blockspeicher untergebracht wurden: 1.441.792 Bits, also etwa drei Viertel der in diesem Prüfentwurf verwendeten Speicherbits.
+
+```mermaid
+flowchart LR
+   H["HDL-Quellcode"] --> S["Synthese"]
+   S --> F["Fitter: Packen + Platzieren"]
+   F --> T["TimeQuest: Timing"]
+   T --> P["Physische Abnahme"]
+```
+
+Der reale Bericht enthält auch 205 Warnungen. Insbesondere 34 Dual-Clock-RAM-Warnungen betreffen unsere zwischengespeicherten Sprites und Rasterzeilen. Darf der FPGA gleichzeitig dieselbe Speicherbank lesen und beschreiben? Unser Eigentumsprotokoll erlaubt dies nicht. Deshalb ergänzten wir die RTL-Testumgebung: Sie prüft an den Taktflanken beider Domänen, ob der Produzent und der Leser jemals gleichzeitig dieselbe Bank besitzen.
+
+**Nachweis.** Bei fünf Taktverhältnissen je Baustein wurden 90.026 Eigentumsprüfungen und 19.650 Funktionsprüfungen durchgeführt. 687 parallele Zugriffe auf unterschiedliche Sprite-Bänke zeigen, dass der Test nicht lediglich alle parallelen Zugriffe unterdrückt. Zwei gezielt veränderte Logikvarianten verletzten die Eigentumsregel und wurden erkannt. Dieser logische Nachweis ersetzt nicht die Prüfung der tatsächlichen synchronisierten Signale und ihrer Laufzeiten im FPGA.
+
+**Übung.** Warum lässt sich die Zahl der ALUTs nicht direkt mit der Zahl der ALMs gleichsetzen? Was könnte geschehen, wenn zwei Taktbereiche ohne eine geregelte Freigabe gleichzeitig auf denselben Speicher zugreifen?

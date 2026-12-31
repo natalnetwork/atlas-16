@@ -27,7 +27,19 @@ module tb_atlas_sprite_cache #(parameter integer SYS_HALF=10,PIX_HALF=26);
         .active_ys(active_y),.active_flags(active_flags),.active_keys(active_keys),
         .read_enable(read_enable),.read_frame(read_frame),.read_x(read_x),.read_y(read_y),.read_indices(read_indices),
         .read_valid(read_valid),.result_frame(result_frame),.result_x(result_x),.result_y(result_y),.read_words(words));
-    integer checks=0,i,j;
+    integer checks=0,i,j,ownership_checks=0,concurrent_accesses=0;
+    // Observe both real RAM ports before either clock edge. An entire
+    // bank, not merely an address, must belong to at most one domain.
+    // Shared reset assertion is part of the controller contract.
+    always @(posedge sys or posedge pix) if(!sr&&!pr)begin
+        ownership_checks++;
+        if(dut.filling&&dut.active_valid&&dut.fill_bank==dut.active_bank)
+            $fatal(1,"sprite bank ownership overlap");
+        if(dut.write_allowed&&dut.read_allowed)begin
+            if(dut.fill_bank==dut.active_bank)$fatal(1,"sprite RAM read/write collision");
+            concurrent_accesses++;
+        end
+    end
     task ck(input logic yes,input string m);begin checks=checks+1;if(yes!==1'b1)$fatal(1,"%s checks=%0d",m,checks);end endtask
     function automatic [15:0] pattern(input integer bank_marker,input integer s,input integer w);
         pattern=16'(bank_marker*4096+s*128+w);
@@ -66,7 +78,15 @@ module tb_atlas_sprite_cache #(parameter integer SYS_HALF=10,PIX_HALF=26);
         ck(active_tag==1&&active_x==1&&active_y==2&&active_keys==3,"first matching bank metadata retained");
         read_check(1,0);read_check(1,110);
         wait(ready); // duplicate same-frame bank released
-        fill(3);publish(0,3);repeat(8)@(negedge pix);wait(ready);
+        // Fill a released bank while actively using the other bank.
+        fork
+            fill(3);
+            begin
+                repeat(64)read_check(1,21);
+            end
+        join
+        ck(concurrent_accesses>0,"overlapped different-bank reads and writes exercised");
+        publish(0,3);repeat(8)@(negedge pix);wait(ready);
         ck(active&&active_tag==1&&active_x==1,"stale publication discarded without clobber");
         read_check(1,121);
         @(negedge pix);frame_start=1;@(posedge pix);#1;frame_id=2;@(negedge pix);frame_start=0;
@@ -82,7 +102,7 @@ module tb_atlas_sprite_cache #(parameter integer SYS_HALF=10,PIX_HALF=26);
         // shared reset clears tokens and fault.
         sr=1;pr=1;repeat(5)@(negedge sys);sr=0;repeat(3)@(negedge pix);pr=0;
         ck(!fault&&ready&&!active&&!read_valid,"reset cancels ownership");
-        $display("PASS sprite cache %0d checks sys=%0d pix=%0d",checks,SYS_HALF,PIX_HALF);$finish;
+        $display("PASS sprite cache %0d checks sys=%0d pix=%0d ownership=%0d independent bank overlap=%0d",checks,SYS_HALF,PIX_HALF,ownership_checks,concurrent_accesses);$finish;
     end
     initial begin #5000000;$fatal(1,"sprite cache timeout");end
 endmodule
