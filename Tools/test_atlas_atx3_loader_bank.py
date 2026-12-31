@@ -67,12 +67,12 @@ def simulate(raw,labels,tool,*,expect_bank,short=False,faults=False,baseline=Fal
   return subprocess.run([str(tool/'bin/vvp'),'-M',str(lib),str(p/'tb'),f'+rom={p/"rom"}',f'+vectors={p/"vectors"}',f'+banked={int(expect_bank)}',
       *[f'+{k.rstrip("_")}={v}' for k,v in vals.items()]],capture_output=True,text=True,timeout=500)
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--baseline',action='store_true');p.add_argument('--red',action='store_true');p.add_argument('--short',action='store_true');p.add_argument('--faults',action='store_true');p.add_argument('--only',type=int);p.add_argument('--report',type=Path);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--baseline',action='store_true');p.add_argument('--red',action='store_true');p.add_argument('--short',action='store_true');p.add_argument('--faults',action='store_true');p.add_argument('--only',type=int);p.add_argument('--report',type=Path);p.add_argument('--app-stage',action='store_true');a=p.parse_args();assert not ((a.baseline or a.red) and a.app_stage)
  if os.environ.get('ATLAS_LOADER_SOURCE'):
   spec=importlib.util.spec_from_file_location('atlas_atx3_loader_bank',os.environ['ATLAS_LOADER_SOURCE']);m=importlib.util.module_from_spec(spec);sys.modules[spec.name]=m;spec.loader.exec_module(m)
  source=profile_source(a.font,True);opts=dict(profile=8,lookup_recheck=True,phase_isolation=True,owner_publish=True,cold_messages=True,file_gate_candidate=True,file_crc_candidate=True,file_async_candidate=True,file_dispatch_candidate=True)
  old,*_=build_rom(source,**opts);assert hashlib.sha256(old).hexdigest()==BASE
- raw,_,labels,budget,_=build_rom(source,**opts,**({} if a.baseline or a.red else dict(file_loader_banked_candidate=True)))
+ raw,_,labels,budget,_=build_rom(source,**opts,**({} if a.baseline or a.red else dict(file_loader_banked_candidate=True,file_app_stage_candidate=a.app_stage)))
  r=simulate(raw,labels,a.iverilog_root.resolve(),expect_bank=not a.baseline,short=a.short,faults=a.faults,baseline=a.baseline,only=a.only)
  print(r.stdout,end='');print(r.stderr,end='');r.check_returncode()
  m=re.search(r'PASS DOS2r (\d+) rows, (\d+) accepted loads, (\d+) START events, (\d+) traps, (\d+) checks, (\d+) retires, (\d+) loader retires, (\d+) event retires, (\d+) IRQs',r.stdout);assert m

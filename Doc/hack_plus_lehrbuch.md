@@ -19012,3 +19012,116 @@ beziehungsweise 176 KiB. Der Test verwendet den
 tatsächlichen 17-Bit-Adresspfad der synchronen ROM-Hardware.
 
 [Technischer Nachweis und Messdaten](../Spec/atlas_atx3_loader_bank_v1.md).
+
+# Entwicklungsnachtrag: Vom Anwendungsprogramm zum geschützten Puffer (DOS2s)
+
+Bevor ein Anwendungsprogramm eine Datei speichern darf, muss das
+Betriebssystem wissen, wem die Daten gehören, woher sie kommen und
+ob ihre Länge und ihre Lebensdauer zum Auftrag passen. Ein vom
+Anwendungsprogramm übergebener Zeiger darf nicht ungeprüft als
+physische Speicheradresse verwendet werden.
+
+In diesem Experiment ergänzt der ATX3-Interpreter ausschließlich
+in einer ausdrücklich ausgewählten Test-ROM-Variante einen
+privaten Aufruf zur Datenkopie. Der experimentelle Aufruf SYS42 ist
+keine freigegebene AtlasOS-Schnittstelle. Er schreibt keine Datei;
+auch mit gültigen Daten wird noch kein HPS-Dateiauftrag ausgelöst.
+
+## Ein Ereignis besitzt seine Arbeitsdaten
+
+Das Programm selbst legt zwei Werte auf den Operandenstapel:
+einen Wortindex innerhalb seines eigenen Arbeitsspeichers und
+eine Byteanzahl von 1 bis 512. Die absolute RAM-Adresse kennt es
+nicht. Der Interpreter prüft zunächst den Stapel, die deklarierte
+Heap-Größe und die vollständige Ausdehnung des gewünschten
+Datenbereiches. Erst dann werden die Bytes in einen separaten
+geschützten Puffer kopiert. Ein späterer Schreibzugriff des
+Programms auf die Quelldaten verändert die Kopie nicht mehr.
+
+```mermaid
+flowchart TD
+ A["ATX3-Ereignis: Tastendruck oder Aktion"] --> B["Logischer Heap-Index und Bytezahl"]
+ B --> C{"Besitzer, Bereich und Länge gültig?"}
+ C -->|Nein| D["Ereignis abweisen"]
+ C -->|Ja| E["Private Kopie herstellen: Marker 1"]
+ E --> F{"Ereignis mit YIELD erfolgreich?"}
+ F -->|Nein| G["Spekulativen Puffer löschen"]
+ F -->|Ja| H["Besitzer und Arbeitsbank erneut prüfen"]
+ H --> I["Ereigniszustand veröffentlichen"]
+ I --> J["Private Kopie bestätigt: Marker 2"]
+ J --> K["Noch keine Dateioperation"]
+```
+
+Der Marker 1 bezeichnet ausschließlich vorläufige Daten. Selbst
+ein korrekt kopierter Puffer darf nicht verwendet werden, solange
+das Ereignis beispielsweise wegen eines Stapelfehlers noch
+scheitern kann. Erst bei einem gültigen Abschluss des Ereignisses
+darf der Marker 2 erscheinen. Auch dieser zweite Marker ist
+noch keine Berechtigung zum Schreiben auf ein Medium.
+
+## Warum Byte- und Wortgrenzen wichtig sind
+
+Ein 16-Bit-Wort enthält zwei Bytes. Angenommen, eine Anwendung
+liefert die Worte 0x1234 und 0xABCD und verlangt drei Bytes.
+Bei der im Atlas-Protokoll verwendeten Reihenfolge steht das
+niederwertige Byte zuerst. Die gültigen Bytes sind also
+0x34, 0x12 und 0xCD. Das obere Byte des zweiten Wortes
+muss verschwinden; der Puffer enthält 0x1234 und 0x00CD.
+Die ALU erreicht das durch eine UND-Verknüpfung mit 0x00FF.
+
+Bei einer Länge von 512 Bytes benötigt der Puffer genau 256
+16-Bit-Wörter. Mit der vorher geprüften kleinen Obergrenze
+vermeiden wir einen Überlauf in der Adressberechnung.
+Nicht gebrauchte Pufferwörter bleiben null. Bei einem
+fehlgeschlagenen Ereignis wird die vorläufige Kopie vollständig
+gelöscht.
+
+## Die schwierige Lebensdauer
+
+Die Anwendung darf ein bereits bestätigtes, aber noch nicht
+übernommenes Paket nicht durch ein neues Ereignis überschreiben.
+Der aktuelle Versuch lehnt deshalb das folgende Ereignis ab,
+bis der private Auftrag übernommen oder der Anwendungsbesitzer
+ordnungsgemäß widerrufen wird. Beim normalen Schließen der
+Anwendung wird der Puffer vor der erneuten Dateinutzung gelöscht.
+
+Hier ist eine Besonderheit der aktuellen Speicheraufteilung
+entscheidend: Der private Kopierbereich liegt in einem RAM-
+Abschnitt, der in einer früheren Phase zum Laden von Dateien
+verwendet wird. Eine verspätete Löschung beim Start einer
+neuen Anwendung könnte bereits neu eingelesene Bytes zerstören.
+Deshalb muss die Freigabe am richtigen Lebenszykluspunkt
+stattfinden. Ein verspäteter Start mit noch ausstehender Kopie
+führt im Versuch zur Schutzfalle, nicht zu einem Löschen auf
+Verdacht.
+
+## Was bereits geprüft wurde
+
+16 tatsächliche simulierte Hack+-CPU-Versuche führten echte
+ATX3-Programme mit der experimentellen Datenübergabe aus.
+Der Quellpuffer wurde nach dem Kopieren absichtlich verändert.
+Die Kopie blieb stabil. Ein Stapelfehler, ein doppelter Auftrag,
+eine ungültige Länge, ein unzulässiger Index und ein Besitzer-
+wechsel vor dem Commit wurden gezielt geprüft. Insgesamt wurden
+1.573.085 Prüfungen im Modell ausgeführt; die Anwendungen
+lieferten ihre eigenen Operanden statt eines künstlich
+eingesetzten nativen Auftrags.
+
+Das gemeinsame ROM umfasst in dieser Variante 24.574 von
+24.576 Wörtern. Wir haben also noch zwei gemeinsame
+Wörter frei. Für den vollständigen Dateiaufruf und seine
+öffentliche Ergebnisübergabe muss sorgfältig mehr gemeinsamer
+Platz gewonnen werden. Die Bankstrategie bleibt deshalb
+wesentlich für das Gesamtprojekt.
+
+**Übung:** Eine Anwendung besitzt 256 Heap-Wörter und beginnt
+bei Wort 255. Wie viele Bytes darf sie maximal anfordern?
+Warum wäre eine Anfrage nach drei Bytes ungültig, obwohl
+sie viel kleiner als die maximale Puffergröße von 512 Bytes
+ist?
+
+**Lösungshinweis:** Es bleibt genau ein Wort, also zwei Bytes.
+Die globale Puffergröße allein beweist nicht, dass die Quelle
+im tatsächlich zugewiesenen Arbeitsbereich liegt.
+
+[Technischer Nachweis und Messdaten](../Spec/atlas_atx3_file_stage_v1.md).

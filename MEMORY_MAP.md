@@ -1346,3 +1346,16 @@ DOS2r opt-in loader phase: shared gate3526=7, event3525=13,
 3524 saved page, 3523 one's-complement saved page (only during that
 exclusive phase). No new MMIO or app-visible raw buffer. Bank6 holds
 the relocated protected cold loader; common 24445/24576 words.
+
+DOS2s explicit opt-in native ATX3 event payload staging (SYS42, private):
+logical heap index and 1–512 bytes copied to a bounded private stage
+(4992–5247); metadata 3640–3652, speculative marker 1, committed marker
+2 only after successful event and owner/mode/work-bank validation.
+Duplicate, failure, stale launch, owner teardown and range gates tested.
+16 actual CPU/overlay/DDR test groups, 1,573,085 checks, 458,708 retires,
+8 IRQs, 7 rejected compiling omissions; 1,690 loader regressions,
+six normal dispatcher frames unchanged. Common ROM 24,574/24,576 words.
+Next: recover common ROM, bind typed file operation/name/handle/receipt
+and trusted HPS service. No public ABI, actual file write, media access,
+or physical FPGA acceptance; this candidate is not a production image.
+Systembuch 419 Seiten, 213 Diagramme.
