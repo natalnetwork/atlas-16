@@ -2573,3 +2573,33 @@ Quellcode-Triggern und gemeinsamen Debug-Maps. Vollständigen Atlas BASIC
 Compiler neben dem Interpreter entwickeln (existierende Teilcompiler
 ATX2/ATX3 erweitern); Produktionscode ohne Debug-Overhead. Offline-/Web-
 Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt separat.
+
+## AtlasFS-Softwareaustausch und AtlasMail
+- AtlasFS-v1-IMG als schreibgeschütztes, mountbares Softwarepaket
+  (512-byte-Sektoren, bis 32767 Sektoren, 256 Dateien). Eigenes
+  optionales, versionsgebundenes Manifest für Autor, Version,
+  ABI/Systemanforderungen, Startdatei und Hashes. Kein Autostart fremder
+  Images; keine Signatur/Authentizität aus sum16 ableiten. FAT32 später
+  für größere Datenlaufwerke und USB-Austausch getrennt qualifizieren.
+- AtlasMail: native AtlasOS-Desktop-Anwendung mit Ordnern, Posteingang,
+  Textansicht, Verfassen und Anhängen; HPS-Dienst für IMAP/SMTP über
+  überprüftes TLS, bei unterstützten Anbietern OAuth. Keine
+  Zugangsdaten in Gastdateien/Logs, keine automatische externe
+  Kommunikation oder HTML/Anhang-Ausführung. Sichere explizite
+  Absendefunktion, lokale Test-Mailserver und Fehlerfälle; keine
+  Verbindung zu echten Postfächern ohne separate autorisierte Einrichtung.
+  Nach sicherem Dateisystem und Netzwerk-Basis.
+  Geplanter AtlasMail-1.0-Rahmen: max. 4 MiB dekodiert pro Anhang,
+  8 MiB gesamt und acht Anhänge pro Nachricht (Vorschlag), kein
+  automatischer Download; übergroße nur anzeigen. Auch Nachrichten-
+  text/Header und MIME-Struktur begrenzen; Größen vor und während
+  Base64-/MIME-Dekodierung durchsetzen. Feste kleine Blockpuffer im
+  Gast, HPS-Streaming nur in explizit freigegebenes Dateisystem mit
+  Quota, Abbruch, Typ/Dateiname validieren, keine Ausführung.
+
+- [x] DOS2bq source-only managed ADW1 service, opt-in WNS1 coherent
+  post-capture snapshot, joint AFSB/AFGE/ADW1 proof before journal
+  release or recovery, 21 RTL / 18 managed service cases, 11 mutants.
+- [ ] DOS2br actual linked native CPU + retired witness + three real
+  relative HPS ports + managed C service, then source-only mapping
+  and physically qualified privileged driver integration.

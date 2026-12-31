@@ -3,6 +3,7 @@
 // actual guest mailbox ports. No direct writes into DUT state.
 module tb_file_hps_doc_service;
  parameter integer H_HALF=3,C_HALF=5;
+ parameter bit WITNESS_SNAP=1'b0;
  reg hc=0,dc=0,reset=1;always #H_HALF hc=~hc;always #C_HALF dc=~dc;
  reg access=1,owner_live=0,owner_recovered=1;
  reg [63:0] owner_boot=0,owner_lease=0;reg[15:0] owner=0;
@@ -11,7 +12,7 @@ module tb_file_hps_doc_service;
  reg cv=0,cio=0,ciow=0;reg[2:0] cmd=0;reg[15:0] cwd=0;
  wire armed,fenced,req,crdy,crvalid,crej;wire[2:0] state;
  wire[63:0] boot,lease;wire[15:0] tag_owner,crd;wire[31:0] id;wire[8:0] cwords;
- atlas_file_hps_bulk_bridge dut(.h_clk(hc),.cpu_clk(dc),.reset(reset),.h_access(access),.cpu_reset(1'b0),
+ atlas_file_hps_bulk_bridge #(.WITNESS_SNAP(WITNESS_SNAP)) dut(.h_clk(hc),.cpu_clk(dc),.reset(reset),.h_access(access),.cpu_reset(1'b0),
  .owner_live(owner_live),.owner_recovered(owner_recovered),.owner_boot(owner_boot),.owner_lease(owner_lease),.owner_id(owner),
  .avs_address(addr),.avs_read(rd),.avs_write(wr),.avs_byteenable(be),.avs_writedata(wd),.avs_readdata(data),.avs_waitrequest(waitreq),
  .cpu_cmd_valid(cv),.cpu_cmd(cmd),.cpu_io_valid(cio),.cpu_io_write(ciow),.cpu_wdata(cwd),

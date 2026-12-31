@@ -13,6 +13,7 @@ struct atlas_sup {
     atlas_sup_bulk bulk;
     atlas_sup_doc_route doc;
     bool doc_configured;
+    void *finish_context;int (*finish_gate)(void *);
     atlas_fwr_ingress ingress;
     atlas_fwr_receipt witness;
     uint64_t boot,last_ms,last_progress;
@@ -208,6 +209,7 @@ int atlas_sup_recover(atlas_sup *s,uint8_t *kind,atlas_fwr_receipt *r)
     /* No path can publish or admit while recovery is outstanding. */
     atlas_sup_status q;
     if(!step(s,SUP_SNAPSHOT,0,0,&q)||!quiet(&q))return fence(s);
+    if(s->finish_gate&&s->finish_gate(s->finish_context)!=1)return fence(s);
     int c=atlas_durable_recover(s->durable,kind,r);
     if(c!=AJ_OK)return SUP_NEEDS_RECOVERY;
     s->recovered=true;return SUP_OK;
@@ -229,6 +231,7 @@ int atlas_sup_finish(atlas_sup *s)
     if(s->doc_configured)s->doc.revoke(s->doc.context);
     if(s->active){if(atlas_durable_revoke(s->durable,&s->ingress)!=AJ_OK)return fence(s);}
     if(!drain(s))return fence(s);
+    if(s->finish_gate&&s->finish_gate(s->finish_context)!=1)return fence(s);
     atlas_journal_snapshot j;
     if(atlas_journal_state(s->journal,&j)!=AJ_OK)return SUP_NEEDS_RECOVERY;
     if(j.phase==AJ_PENDING||((!s->active||s->faulted)&&j.phase!=AJ_CLEAR&&!s->recovered))return SUP_NEEDS_RECOVERY;
@@ -242,6 +245,12 @@ int atlas_sup_finish(atlas_sup *s)
     return atlas_durable_restart_required(s->durable)?SUP_RESTART:SUP_OK;
 }
 
+int atlas_sup_set_finish_gate(atlas_sup *s,void *context,int (*gate)(void *))
+{
+    if(!s||!gate)return SUP_INVALID;
+    if(s->active||s->drained||s->faulted||s->finish_gate)return SUP_DENIED;
+    s->finish_context=context;s->finish_gate=gate;return SUP_OK;
+}
 int atlas_sup_set_doc_route(atlas_sup *s,const atlas_sup_doc_route *r)
 {
     if(!s||!r||!r->bind||!r->exchange||!r->idle||!r->release_reply||!r->revoke||!r->consume||

@@ -2070,3 +2070,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
   actual relative RTL/CDC across three leases without hardware reset.
 - R8 actual Qsys 133-file manifest and vendor HPS pinmux/clock/reset
   configuration review, no new constraints or physical permission.
+
+- DOS2bq: opt-in WNS1 AFSB metadata SNAP, managed ADW1 witness
+  ownership across grants, pinned joint-drain guard before journal
+  release/reconciliation. Source-only, not R8-qualified.

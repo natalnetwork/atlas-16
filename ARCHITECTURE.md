@@ -2446,3 +2446,13 @@ canonical private FWR exchange against the existing durable service.
 No separate storage authority and no caller-supplied arbitrary data.
 The durable journal survives uncertain transport/commit and is cleared
 only after independent drain/recovery. The guest wire remains capture-only.
+
+### DOS2bq managed three-port document service
+The WNS1-enabled AFSB host controller accepts only a zero-staged
+metadata SNAP between complete private capture and response encoding.
+The service-owned ADW1 client checks a fresh AFSB snapshot on both
+sides of the ADW1 query, preserving nonces across leases. Durable
+journal release/recovery requires the pinned supervisor post-drain
+gate with independent AFSB, AFGE and both ADW1 drain outputs, exact
+reset generation and withdrawal; no replay. Default WNS1 off.
+See [contract](Spec/atlas_native_doc_managed_adw1_v1.md).

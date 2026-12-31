@@ -2,6 +2,7 @@
 #define ATLAS_FILE_HPS_SERVICE_H
 #include "atlas_file_hps_grant.h"
 #include "atlas_native_doc_route.h"
+#include "atlas_native_doc_witness_client.h"
 /* Privileged, serialized Linux regular-image service. Owns both pinned
  * directory witnesses, journal, guarded store and transport lifetimes.
  * Caller owns ordered relative IO callbacks and supplies independently
@@ -29,6 +30,12 @@ int atlas_file_hps_service_open_managed(const atlas_file_hps_service_config *,at
  * confer authority to program hardware, access real media or reset it. */
 int atlas_file_hps_service_open_managed_doc(const atlas_file_hps_service_config *,const uint8_t writer[32],
     const atlas_doc_wire_provider *,atlas_file_hps_service **);
+/* Service-owned exact ADW1 provider; no caller-supplied native sample.
+ * The privileged lifetime callback must prove the same coordinated
+ * reset generation, both ADW1 drain sides, and withdrawal. No physical
+ * driver or new board mapping is provided by this source-only profile. */
+int atlas_file_hps_service_open_managed_doc_adw1(const atlas_file_hps_service_config *,
+    const atlas_doc_witness_io *,const atlas_doc_witness_lifetime_io *,atlas_file_hps_service **);
 /* Only current managed grant supplies ingress/prior/epoch. One job at
  * a time; the retained result blocks new owners and release leases. */
 uint16_t atlas_file_hps_doc_select(atlas_file_hps_service *,uint64_t id,uint32_t version,const char *,int replace);

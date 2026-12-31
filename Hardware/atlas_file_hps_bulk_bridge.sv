@@ -3,7 +3,9 @@
 // two phase-exclusive dual-clock RAMs instead of per-word CDC.
 // Separate CPU/HPS clocks, coordinated reset, bundled data CDC.
 // Not a physical address allocation, Qsys component or owner authority.
-module atlas_file_hps_bulk_bridge(
+module atlas_file_hps_bulk_bridge #(
+ parameter bit WITNESS_SNAP=1'b0 // opt-in ADW1 integration only
+)(
  input logic h_clk,cpu_clk,reset,h_access,cpu_reset,
  input logic owner_live,owner_recovered,
  input logic [63:0] owner_boot,owner_lease,
@@ -98,7 +100,13 @@ module atlas_file_hps_bulk_bridge(
   if(exact_write)response_mem[rsp_count]<=avs_writedata;
  end
  wire same_frame=stage_boot==frame_boot&&stage_lease==frame_lease&&stage_owner==frame_owner&&stage_id==frame_id;
- wire allowed_go=stage_word==0&&((h_phase==H_IDLE&&(stage_action==SNAP||stage_action==ARM||stage_action==REVOKE||stage_action==CLAIM))||
+ // ADW1 needs a fresh actual CLAIMED snapshot on either side of
+ // its query, not cached capture metadata. No other command or
+ // partial payload state is opened. Default existing profile unchanged.
+ wire witness_snapshot=WITNESS_SNAP&&h_phase==H_RSP_WRITE&&stage_action==SNAP&&
+      stage_boot==0&&stage_lease==0&&stage_owner==0&&stage_id==0&&
+      cap_count==141&&rsp_count==0&&cap_return[1]&&!stop_effective;
+ wire allowed_go=stage_word==0&&(witness_snapshot||(h_phase==H_IDLE&&(stage_action==SNAP||stage_action==ARM||stage_action==REVOKE||stage_action==CLAIM))||
          (h_phase==H_RSP_WRITE&&stage_action==PUBLISH&&cap_count==141&&rsp_count==31&&same_frame&&cap_return[1]));
  wire capture_result=h_reply[31:0]=={6'b0,9'd282,9'd282,4'b0000,1'b1,3'd3}&&
                      h_reply[223:160]==frame_boot&&h_reply[159:96]==frame_lease&&h_reply[95:80]==frame_owner&&h_reply[79:48]==frame_id;
@@ -152,6 +160,7 @@ module atlas_file_hps_bulk_bridge(
     27:if(visible)avs_readdata=h_reply[31:0]; // coherent snapshot
     28:if(h_access&&!stop_effective)avs_readdata={24'b0,cap_count};
     29:if(h_access&&!stop_effective)avs_readdata={26'b0,rsp_count};
+    30:if(h_access&&WITNESS_SNAP)avs_readdata=32'h31534e57; // WNS1 capability
     default:if(exact_read&&cache_ready)avs_readdata=h_read_q;
    endcase
   end

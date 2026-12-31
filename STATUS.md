@@ -4517,3 +4517,13 @@ without reset; changed reset identity or ambiguous GO poisons old client.
 R8 original Qsys handoff matches all 133 sources, seven hard pinmux
 interfaces and three generated reset controllers audited; actual boot,
 privileged driver and mapped ADW1 remain open.
+
+DOS2bq: actual packed AFSB requires a new opt-in WNS1 read-only
+post-capture/pre-response SNAP to support the actual ADW1 C client.
+Managed service now owns ADW1 across leases and pins the same reset
+generation, with the three-port joint drain gate before any durable
+journal release. 21 RTL profile/phase/clock cases and 18 managed
+service cases pass, including 16 monotonic ADW1 GO/ACKs across two
+committed documents, six missing-proof recoveries and two sticky reset
+faults. 11 compiling C/RTL mutants rejected. Existing R8 profile has
+neither ADW1 nor WNS1; no physical access authorized.

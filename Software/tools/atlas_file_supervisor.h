@@ -68,6 +68,10 @@ typedef struct {
 /* Attach once before active transport. No ordinary FWR behavior change
  * when omitted. Caller keeps the route alive until supervisor destroy. */
 int atlas_sup_set_doc_route(atlas_sup *,const atlas_sup_doc_route *);
+/* Pinned privileged post-AFSB-drain gate for other independent ports.
+ * Must not reenter supervisor. Exactly 1 permits journal reconciliation
+ * or release; any other value retains the journal, fences the owner. */
+int atlas_sup_set_finish_gate(atlas_sup *,void *,int (*)(void *));
 /* Exact actual transport idle/readback after release reply, independently
  * required before the route may hand out sealed bytes. */
 int atlas_sup_doc_delivery_idle(atlas_sup *);

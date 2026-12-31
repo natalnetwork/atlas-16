@@ -8202,3 +8202,18 @@ the exact DOS2bn total 8,333,553 clocks, 9,043 checks, 34 coherent queries.
 Existing constant-select simulation diagnostics remain; default native
 ROM and physical RTL bytes unchanged. The additional test-first invalid
 ingress case verifies zero external proof/IO calls before rejection.
+
+### DOS2bq managed ADW1 and joint release
+Actual opt-in WNS1 AFSB relative RTL: 21 cases across 3:5, 7:2,
+2:9 clock half-periods, including two independent exact snapshots,
+partial capture/response, nonzero tag/ID/word, and default-disabled.
+Exact request and reply bytes preserved; denied commands do not
+advance sequence. Actual C service + AFSB, AFGE and ADW1 RTL peers:
+18 scenario groups, eight startup rejections, two exact committed
+versions on two independently issued leases and GO/ACK 1..16,
+six missing proof/status failures retaining journal and job until
+explicit recovery, ambiguous GO no retry/new owner, two permanently
+fenced reset faults. Eleven compiling C/RTL mutants rejected.
+Original managed-doc (incl. 7 mutants), packed bulk (3 ratios),
+and managed ADW1 lifetime suites passed. No physical target, media,
+new guest API or unbounded streaming changes.

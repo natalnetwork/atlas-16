@@ -35,6 +35,13 @@ struct atlas_file_hps_service {
     atlas_sup *supervisor;
     atlas_native_doc_route *doc;
     atlas_doc_wire_provider doc_provider;
+    atlas_doc_witness_client *adw_client;
+    atlas_doc_witness_io adw_io;
+    atlas_doc_witness_lifetime_io adw_life;
+    atlas_sup_transport adw_transport,link_transport;
+    unsigned poll_limit;
+    uint64_t adw_generation;
+    bool adw_owned,adw_reset_lost,adw_seen_nonfresh;
     uint32_t doc_epoch;
     bool doc_running;
     window afsb,afge;
@@ -122,6 +129,7 @@ static void release(atlas_file_hps_service *s)
     atlas_file_hps_grant_destroy(s->grant);
     atlas_sup_destroy(s->supervisor);
     atlas_native_doc_route_destroy(s->doc);
+    atlas_doc_witness_client_destroy(s->adw_client);
     atlas_file_hps_link_destroy(s->link);
     atlas_store_close(s->store);
     atlas_journal_close(s->journal);
@@ -153,6 +161,7 @@ int atlas_file_hps_service_open(const atlas_file_hps_service_config *c,atlas_fil
     s->link=atlas_file_hps_link_create(&bi,c->poll_limit);
     s->grant=atlas_file_hps_grant_create(&gi,c->poll_limit);
     if(!s->grant||!s->link||atlas_file_hps_link_bulk_transport(s->link,&t,&b))goto fail;
+    s->link_transport=t;s->poll_limit=c->poll_limit;
     s->supervisor=atlas_sup_create_bulk(s->journal,&s->backend,&t,&b,c->idle_ms);
     if(!s->supervisor||!roots_live(s))goto fail;
     close(j);close(v);s->phase=SERVICE_NEW;*out=s;return SUP_OK;
@@ -211,13 +220,57 @@ int atlas_file_hps_service_finish(atlas_file_hps_service *s)
 {
     if(!s)return SUP_INVALID;
     if(s->release_lease||s->owner_plan)return SUP_DENIED;
-    int rc=atlas_native_doc_job_pending(s->doc)?atlas_file_hps_grant_finish_job(s->grant,s->supervisor):atlas_file_hps_grant_finish(s->grant,s->supervisor);
+    int rc=(s->adw_owned||atlas_native_doc_job_pending(s->doc))?atlas_file_hps_grant_finish_job(s->grant,s->supervisor):atlas_file_hps_grant_finish(s->grant,s->supervisor);
     s->session_valid=false;s->doc_epoch=0;
     if(rc==SUP_OK)s->phase=SERVICE_IDLE;
     else if(rc==SUP_NEEDS_RECOVERY)s->phase=SERVICE_PENDING;
     else if(rc==SUP_RESTART)s->phase=SERVICE_RESTART;
     else s->phase=SERVICE_DIRTY;
     return rc;
+}
+static int adw_lifetime(void *context,atlas_doc_witness_lifetime *out)
+{
+    atlas_file_hps_service *s=context;
+    if(!s||!out||s->adw_reset_lost)return -1;
+    atlas_doc_witness_lifetime o={0};
+    if(s->adw_life.observe(s->adw_life.context,&o)||!o.reset_generation||
+       o.host_drained>1||o.cpu_drained>1||o.withdrawn>1||o.fresh_reset>1)return -1;
+    if((s->adw_generation&&o.reset_generation!=s->adw_generation)||
+       (s->adw_seen_nonfresh&&o.fresh_reset)){s->adw_reset_lost=true;return -1;}
+    if(!o.fresh_reset)s->adw_seen_nonfresh=true;
+    *out=o;return 0;
+}
+static bool adw_life_quiet(const atlas_doc_witness_lifetime *v)
+{return v->host_drained&&v->cpu_drained&&v->withdrawn;}
+static int adw_joint_drain(void *context)
+{
+    atlas_file_hps_service *s=context;
+    if(!s->adw_owned)return 1;
+    atlas_doc_witness_lifetime a,b;
+    uint32_t aa=0,ag=0,aw=0;
+    for(unsigned i=0;i<2;i++){
+        uint32_t ca=0,cg=0,sa=0,sg=0,feature=0;
+        if(!roots_live(s)||
+           s->afsb.raw.read32(s->afsb.raw.context,30,&feature)||feature!=UINT32_C(0x31534e57)||
+           s->afsb.raw.read32(s->afsb.raw.context,0,&ca)||ca!=UINT32_C(0x41465342)||
+           s->afge.raw.read32(s->afge.raw.context,0,&cg)||cg!=UINT32_C(0x41464745)||
+           s->afsb.raw.read32(s->afsb.raw.context,1,&sa)||
+           s->afge.raw.read32(s->afge.raw.context,1,&sg)||
+           (sa&~UINT32_C(2))!=UINT32_C(0x71)||(sg&~UINT32_C(2))!=UINT32_C(0x71))return 0;
+        if(!i){aa=sa;ag=sg;if(adw_lifetime(s,&a)||!adw_life_quiet(&a))return 0;}
+        else if(aa!=sa||ag!=sg||adw_lifetime(s,&b)||!adw_life_quiet(&b))return 0;
+        uint32_t cw=0,sw=0;
+        /* Read-only confirmation of the actual mapped ADW1 window:
+         * inactive context, no READY/BUSY/VALID/OK. A latched fault
+         * does not by itself mean pending work after both drain proofs. */
+        if(s->adw_io.read32(s->adw_io.context,0,&cw)||cw!=UINT32_C(0x31574441)||
+           s->adw_io.read32(s->adw_io.context,1,&sw)||(sw&~UINT32_C(16)))return 0;
+        if(!i){aw=sw;if(a.fresh_reset&&sw)return 0;}
+        else if(aw!=sw)return 0;
+    }
+    if(!roots_live(s)||a.reset_generation!=b.reset_generation||a.fresh_reset!=b.fresh_reset)return 0;
+    if(!s->adw_generation){if(!a.fresh_reset)return 0;s->adw_generation=a.reset_generation;}
+    return 1;
 }
 static int native_drain_gate(atlas_file_hps_service *s)
 {
@@ -240,7 +293,7 @@ static int native_drain_gate(atlas_file_hps_service *s)
         if(!i){first_a=a;first_g=g;}
         else if(a!=first_a||g!=first_g)return 0;
     }
-    return s->phase==SERVICE_IDLE&&!s->session_valid&&roots_live(s)&&
+    return s->phase==SERVICE_IDLE&&!s->session_valid&&roots_live(s)&&adw_joint_drain(s)&&
         atlas_journal_state(s->journal,&after)==AJ_OK&&after.phase==AJ_CLEAR&&
         before.boot==after.boot&&before.serial==after.serial;
 }
@@ -321,7 +374,7 @@ int atlas_file_hps_service_open_managed(const atlas_file_hps_service_config *c,a
 static int doc_observe(void *context,atlas_doc_wire_observed *out)
 {
     atlas_file_hps_service *s=context;
-    if(!s||s->phase!=SERVICE_ACTIVE||!authority_live(s)||!atlas_file_hps_grant_active(s->grant))return -1;
+    if(!s||!s->doc_provider.observe||s->phase!=SERVICE_ACTIVE||!authority_live(s)||!atlas_file_hps_grant_active(s->grant))return -1;
     atlas_doc_wire_observed sample={0};
     if(s->doc_provider.observe(s->doc_provider.context,&sample)||!authority_live(s)||
        !atlas_file_hps_grant_active(s->grant))return -1;
@@ -353,6 +406,51 @@ int atlas_file_hps_service_open_managed_doc(const atlas_file_hps_service_config 
     if(!s->doc||atlas_native_doc_route_enable_jobs_with_finish(s->doc,s,doc_finish)!=SUP_OK||
        atlas_native_doc_route_attach(s->doc,s->supervisor)!=SUP_OK){release(s);return SUP_FAULT;}
     *out=s;return SUP_OK;
+}
+static int adw_step(void *context,unsigned op,const atlas_fwr_ingress *g,uint32_t id,uint16_t word,atlas_sup_status *out)
+{
+    atlas_file_hps_service *s=context;
+    if(op!=SUP_SNAPSHOT||!s->session_valid||!authority_live(s)||!atlas_file_hps_grant_active(s->grant))return -1;
+    return s->link_transport.step(s->link_transport.context,op,g,id,word,out);
+}
+static int adw_live(void *context,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r)
+{
+    atlas_file_hps_service *s=context;
+    if(!g||!r||!roots_live(s))return -1;
+    int a=s->afsb.raw.live(s->afsb.raw.context,g,r),b=s->afge.raw.live(s->afge.raw.context,g,r);
+    if(a==0&&b==0)return 0;
+    return a==1&&b==1&&live(&s->afsb,g,r)==1&&atlas_file_hps_grant_active(s->grant)?1:-1;
+}
+int atlas_file_hps_service_open_managed_doc_adw1(const atlas_file_hps_service_config *c,
+    const atlas_doc_witness_io *io,const atlas_doc_witness_lifetime_io *lifetime,atlas_file_hps_service **out)
+{
+    if(!out)return SUP_INVALID;
+    *out=NULL;
+    if(!io||!io->read32||!io->write32||!io->code_live||!lifetime||!lifetime->observe)return SUP_INVALID;
+    atlas_file_hps_service *s=NULL;
+    int code=atlas_file_hps_service_open_managed(c,&s);if(code!=SUP_OK)return code;
+    s->adw_owned=true;s->adw_io=*io;s->adw_life=*lifetime;
+    s->adw_transport=(atlas_sup_transport){s,adw_step,adw_live};
+    uint8_t writer[32];atlas_doc_witness_client_writer_digest(writer);
+    atlas_doc_wire_provider pinned={s,doc_observe};
+    s->doc=atlas_native_doc_route_create(writer,&pinned);
+    if(!s->doc||atlas_sup_set_finish_gate(s->supervisor,s,adw_joint_drain)!=SUP_OK||
+       atlas_native_doc_route_enable_jobs_with_finish(s->doc,s,doc_finish)!=SUP_OK||
+       atlas_native_doc_route_attach(s->doc,s->supervisor)!=SUP_OK){release(s);return SUP_FAULT;}
+    *out=s;return SUP_OK;
+}
+static bool adw_prepare(atlas_file_hps_service *s,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r)
+{
+    if(!s->adw_owned)return true;
+    if(!adw_joint_drain(s))return false;
+    if(s->adw_client){
+        if(atlas_doc_witness_client_rebind(s->adw_client,g,r))return false;
+    }else{
+        atlas_doc_witness_lifetime_io life={s,adw_lifetime};
+        s->adw_client=atlas_doc_witness_client_create_managed(&s->adw_io,&s->adw_transport,&life,g,r,s->poll_limit);
+        if(!s->adw_client)return false;
+    }
+    return atlas_doc_witness_client_provider(s->adw_client,&s->doc_provider)==0;
 }
 uint16_t atlas_file_hps_doc_select(atlas_file_hps_service *s,uint64_t id,uint32_t version,const char *name,int replace)
 {
@@ -406,6 +504,7 @@ int atlas_file_hps_owner_prepare(atlas_file_hps_service *s,uint16_t owner,atlas_
      * including every cancelled or denied activation. */
     p->service=s;p->ingress=(atlas_fwr_ingress){before.boot,++s->issued_lease,owner};
     p->witness=witness;p->journal_serial=before.serial;
+    if(!adw_prepare(s,&p->ingress,&p->witness)){free(p);return SUP_DENIED;}
     s->owner_plan=p;*out=p;return SUP_OK;
 }
 int atlas_file_hps_owner_view(const atlas_file_hps_owner_plan *p,atlas_fwr_ingress *g,atlas_fwr_receipt *r)

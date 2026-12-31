@@ -2012,3 +2012,8 @@ review remain open. No assembler, programming or media authorization.
   both ADW1 drain outputs, exact native code and real mount/owner proof;
   R8 lacks actual ADW1 mapping. No hardware reset, MMIO or storage access
   authorized. Qsys source configuration is not actual boot pinmux evidence.
+
+- DOS2bq WNS1/ADW1 is opt-in and not mapped in R8. Current integrated
+  test uses explicit native scope / trusted reset-generation fixtures;
+  a single linked CPU/retirement + AFSB/AFGE/ADW1 co-simulation,
+  verified physical boot/map/driver and fresh fit/CDC/IO sign-off remain.

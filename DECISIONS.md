@@ -2124,3 +2124,11 @@ hardware reset generation and durable boot, even across a managed lease
 change. Independent actual withdrawal and both drain sides are required,
 not a caller flag. Reject old lease/boot or ambiguous lifecycle proof;
 poisoned client never rebinds; do not reset hardware automatically.
+
+### DOS2bq
+Do not use cached CLAIM metadata as a second independent ADW1 witness.
+Opt in to a tightly qualified read-only SNAP in WNS1; keep the existing
+R8/default profile unchanged. Put joint-drain decision at the durable
+supervisor release/recovery boundary, not only in the UI job receipt
+handler. The service-owned witness client preserves nonce high-water;
+changed reset identity is sticky and must not silently restart.

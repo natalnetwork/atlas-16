@@ -205,6 +205,8 @@ int atlas_doc_witness_client_rebind(atlas_doc_witness_client *c,const atlas_fwr_
 fault:
     c->dead=true;return -1;
 }
+void atlas_doc_witness_client_writer_digest(uint8_t out[32])
+{if(out)memcpy(out,exact_writer,32);}
 int atlas_doc_witness_client_provider(atlas_doc_witness_client *c,atlas_doc_wire_provider *p)
 {
     if(!c||!p||c->dead||c->busy)return -1;

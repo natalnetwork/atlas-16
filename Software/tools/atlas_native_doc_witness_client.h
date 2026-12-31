@@ -40,6 +40,8 @@ atlas_doc_witness_client *atlas_doc_witness_client_create(const atlas_doc_witnes
 atlas_doc_witness_client *atlas_doc_witness_client_create_managed(const atlas_doc_witness_io *,
  const atlas_sup_transport *,const atlas_doc_witness_lifetime_io *,const atlas_fwr_ingress *,const atlas_fwr_receipt *,unsigned poll_limit);
 int atlas_doc_witness_client_rebind(atlas_doc_witness_client *,const atlas_fwr_ingress *,const atlas_fwr_receipt *);
+/* Copy the exact pinned Writer digest for the owning route. */
+void atlas_doc_witness_client_writer_digest(uint8_t out[32]);
 int atlas_doc_witness_client_provider(atlas_doc_witness_client *,atlas_doc_wire_provider *);
 void atlas_doc_witness_client_destroy(atlas_doc_witness_client *);
 #endif

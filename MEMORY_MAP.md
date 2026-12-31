@@ -1634,3 +1634,9 @@ the save coordinator runs in the trusted host service and calls
 the existing durable FWR locally. ADW1 remains relative and read-only
 with respect to source/authority. R6 board reset qualification changes
 neither pins nor architectural address/decode/clock assignments.
+
+### Opt-in WNS1 relative AFSB capability (source-only)
+In the ADW1-integration candidate, AFSB relative **word 30** returns
+0x31534e57 (WNS1) if the privileged host port is accessible and
+WITNESS_SNAP is enabled. Otherwise zero. No guest address or new HPS
+physical base assigned; R8 does not contain this capability.

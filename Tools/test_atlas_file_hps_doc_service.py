@@ -19,7 +19,7 @@ def bind_api(l):
  l.atlas_file_hps_doc_ack.argtypes=[P,C.c_uint64];l.atlas_file_hps_doc_ack.restype=C.c_int
  return l
 class Case:
- def __init__(self,l,root,cmd):
+ def __init__(self,l,root,cmd,open_managed=None,startup_expected=OK):
   self.l=l;self.bus=BulkBus(cmd);self.bus.counts.extend([0]*3);self.bus.op(9,8);self.service=P();self.errors=[];self.grant_fault=None;self.afsb_fault=None;self.enabled=True;self.identity=None;self.witness=None;self.scope=1;self.version=1;self.text=b'';self.now=0;self.probes=0
   root.mkdir();(root/'journal').mkdir(mode=0o700);self.store=GenerationStore.initialize(root/'store',build_image({'OLD.TXT':b'a'}));self.old=self.store.read()
   @READ32
@@ -61,9 +61,10 @@ class Case:
   self.callbacks=(rd,wr,grd,gwr,live,observe);self.io=IO(None,rd,wr,live);self.gio=IO(None,grd,gwr,live);self.provider=Provider(None,observe)
   self.c=Config(os.fsencode(root/'journal'),os.fsencode(root/'store'),NEW,3,2000,10000,self.io,self.gio)
   invalid=P();assert l.atlas_file_hps_service_open_managed_doc(C.byref(self.c),(C.c_uint8*32)(),C.byref(self.provider),C.byref(invalid))!=OK and not invalid and not list((root/'journal').iterdir())
-  assert l.atlas_file_hps_service_open_managed_doc(C.byref(self.c),(C.c_uint8*32).from_buffer_copy(PIN),C.byref(self.provider),C.byref(self.service))==OK
+  if open_managed:assert open_managed(self)==OK
+  else:assert l.atlas_file_hps_service_open_managed_doc(C.byref(self.c),(C.c_uint8*32).from_buffer_copy(PIN),C.byref(self.provider),C.byref(self.service))==OK
   self.j=JournalReadback(l,self,root/'journal');self.boot=self.j.snapshot()['boot']
-  rc=self.finish();assert rc==OK,(rc,self.errors,self.bus.last if hasattr(self.bus,"last") else None)
+  rc=self.finish();assert rc==startup_expected,(rc,self.errors,self.bus.last if hasattr(self.bus,"last") else None)
  def bind(self):
   plan=P();self.g=Ingress();self.r=Rcp();assert self.l.atlas_file_hps_owner_prepare(self.service,7,C.byref(plan))==OK
   assert self.l.atlas_file_hps_owner_view(plan,C.byref(self.g),C.byref(self.r))==OK

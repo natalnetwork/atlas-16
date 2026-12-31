@@ -1,0 +1,74 @@
+# DOS2bq: service-owned ADW1 and three-port journal gate
+
+Status: opt-in source-only candidate. Actual AFSB, AFGE and ADW1
+windows/CDC and C regular-image store tested together; native scope,
+boot generation and trusted board authority in this test are explicit
+fixtures. Not an R8 mapping, physical driver, FAT32 or user SAVE release.
+
+## Why an extra AFSB feature is necessary
+
+The previous packed-frame host window deliberately rejects new commands
+between a completed CLAIM and PUBLISH; the actual ADW1 provider needs
+a fresh, coherent independently observed AFSB CLAIMED state immediately
+before and after its ADW1 query. Reusing the earlier CLAIM result twice
+would be insufficient. The source-only `WITNESS_SNAP=1` parameter
+allows a read-only SNAP only in H_RSP_WRITE after all 141 packed words
+have been consumed, before the first response word, while the actual
+capture remains valid. Boot, lease, owner, ID and staged word must all
+be zero for the query. SNAP never consumes payload, changes frame
+identity or starts a backend operation. Word 30 returns WNS1
+(`0x31534e57`) only in this opt-in profile. The default profile and
+existing R8 package are unchanged; the service refuses to admit an
+owner when the feature proof is absent.
+
+## Ownership and ordering
+
+The trusted serialized managed service owns one ADW1 client, not an
+externally supplied native observation. The exact Writer digest comes
+from the actual pinned client. The service creates the client before
+publishing the first immutable owner proposal, on the pinned fresh
+reset generation. It rebinds before later owner proposals, only after
+independent withdrawal/drain; canceled and rejected owner proposals
+consume their leases. The client's query nonce never resets between
+leases in one coordinated reset generation. The actual AFSB transport
+takes every snapshot; raw independent board authority is required for
+both AFSB and AFGE and absence of a live grant is proven before rebind.
+No new session can resurrect a poisoned client.
+
+The supervisor's immutable optional finish gate is called **after**
+AFSB revoke plus independent SNAP/readback but **before** durable
+journal release or recovery reconciliation. Managed ADW1 service
+stops/drains AFGE first even when no document job is pending. Every
+path (including underlying grant failure/fence) that might clear
+the journal therefore uses the same gate. Two stable ordered samples
+confirm AFSB/AFGE capabilities, WNS1, quiet and accessible STOP
+status, ADW1 capability, inactive/no pending ADW1 status, both actual
+ADW1 clock-domain drain outputs and independent withdrawal. Neither
+ACK nor cached finish is drain proof. A change of reset generation
+or reasserted fresh-reset state after nonfresh proof permanently
+fences this service. A latched ADW1 fault is not a pending transaction
+if the actual two independent drain signals and inactive status prove
+quiescence; a poisoned ADW1 client still cannot be rebound.
+
+No journal is cleared after ambiguous drain. A later exact independent
+drain may permit read-only recovery of the original outcome and exact
+acknowledgment, never replay a storage write. Live physical owner/
+mapping/reset providers must serialize and hold withdrawal across
+the final durable release: samples alone cannot prove absence of
+a race with an external actor. No real device is accessed.
+
+## Reproduction
+
+```sh
+python Tools/test_atlas_file_hps_witness_snap.py --iverilog-root /path/to/iverilog
+python Tools/test_atlas_file_hps_adw1_service.py --iverilog-root /path/to/iverilog
+python Tools/test_atlas_file_hps_adw1_mutations.py --iverilog-root /path/to/iverilog
+```
+
+Actual source-only test: 21 WNS1 clock/phase/default cases (3 ratios),
+18 managed service lifecycle cases, 16 coherent GO/ACKs across two
+leases (two committed exact document versions), 11 compiling mutants.
+Next: bind all three windows to a single actual linked CPU/retirement
+fixture, then privilege-qualified physical map and fresh board
+synthesis, TimeQuest, CDC, and board acceptance. The qualified R8
+timing report did not include ADW1 or WNS1.
