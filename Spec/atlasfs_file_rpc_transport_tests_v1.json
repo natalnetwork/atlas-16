@@ -1,0 +1,125 @@
+{
+  "dos2c": {
+    "host": {
+      "frames": 8253,
+      "wire_sha256": "a97ce73ea31e9c7ffbb79745393a04866d41e60e98e4762f02ce5daa8bf06fe0",
+      "image_sha256": "302038569fab6d0a6022cee44cb7c17bedbabb5856d56ac4f01af7cad93121e5",
+      "accepted_payload_bytes": 4194304,
+      "old_new_old_bytes": 4198912,
+      "backend_save_calls": 4,
+      "backend_inspect_calls": 3,
+      "backend_admission_calls": 7
+    },
+    "arm_cortex_a9_qemu": {
+      "frames": 8253,
+      "wire_sha256": "a97ce73ea31e9c7ffbb79745393a04866d41e60e98e4762f02ce5daa8bf06fe0",
+      "image_sha256": "302038569fab6d0a6022cee44cb7c17bedbabb5856d56ac4f01af7cad93121e5",
+      "accepted_payload_bytes": 4194304,
+      "old_new_old_bytes": 4198912,
+      "backend_save_calls": 4,
+      "backend_inspect_calls": 3,
+      "backend_admission_calls": 7
+    },
+    "exact_response_and_image_match": true,
+    "host_asan_ubsan": true,
+    "physical_hps": false,
+    "C_test_groups": 15,
+    "executable_mutants_rejected": 15,
+    "LSan_tested": false
+  },
+  "dos2d": {
+    "host": {
+      "rtl_strobes": 13451,
+      "wire_frames_published": 16,
+      "wire_host_frames": 18,
+      "trusted_reconciliations": 1,
+      "wire_sha256": "29ac68936be9d0112dc431e5251c9754beed7698c715161a8b7ee6415b7e2118",
+      "final_image_sha256": "f287a7e0cba0ba9825a450da3f762dbd850b8bc4a93bc82ff9fdf96cc88c7f36",
+      "backend_save_calls": 3,
+      "backend_inspect_calls": 3,
+      "transport_ids": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ]
+    },
+    "arm_cortex_a9_qemu": {
+      "rtl_strobes": 13451,
+      "wire_frames_published": 16,
+      "wire_host_frames": 18,
+      "trusted_reconciliations": 1,
+      "wire_sha256": "29ac68936be9d0112dc431e5251c9754beed7698c715161a8b7ee6415b7e2118",
+      "final_image_sha256": "f287a7e0cba0ba9825a450da3f762dbd850b8bc4a93bc82ff9fdf96cc88c7f36",
+      "backend_save_calls": 3,
+      "backend_inspect_calls": 3,
+      "transport_ids": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ]
+    },
+    "exact_match": true,
+    "RTL_mutants_rejected": 14,
+    "id_wrap_test": true,
+    "synthesis": {
+      "memory": {
+        "ABITS": 9,
+        "RD_CLK_ENABLE": 1,
+        "RD_PORTS": 1,
+        "SIZE": 282,
+        "WIDTH": 16,
+        "WR_CLK_ENABLE": 1,
+        "WR_PORTS": 1
+      },
+      "memory_bits": 4512,
+      "logic_register_bits": 234,
+      "generic_cells": 212,
+      "no_comb_scc": true,
+      "physical_fit": false
+    }
+  },
+  "prior_regression": {
+    "DOS2a_groups": 21,
+    "DOS2b_groups": 16,
+    "AtlasFS_groups": 10,
+    "sector_host_checks": 7104,
+    "sector_cosim_checks": 15325,
+    "HPS_reads": 11664,
+    "HPS_writes": 1050
+  },
+  "physical_board": false,
+  "native_guest_mapped": false,
+  "physical_media": false
+}

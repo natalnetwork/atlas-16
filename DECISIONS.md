@@ -1621,3 +1621,15 @@ integration, not physical release.
   ODT/ODS interoperable supported subset; compact native model + HPS
   codec. FAT32 USB via HPS as separately qualified storage path, not
   equivalence with POSIX AtlasFS generation semantics.
+
+- DOS2c: separate file-level C RPC, independent trusted ingress and
+  exact generation receipt, fixed canonical little-endian frames;
+  CRC detects envelope corruption but never authorizes or replaces the
+  file SHA-256. Require separate current receipt read after a backend
+  reports successful commit. UNKNOWN is immutable and fences until
+  exact read-only recovery, never a repeated write.
+- DOS2d: one exclusively owned word buffer reused only after complete
+  request capture. Fresh trusted recovery proof and distinct identity
+  needed after claimed cancel/revoke/failure. ID exhausted at
+  0xffffffff cannot rearm/reuse. No physical register allocation from
+  this isolated one-clock co-sim; original sector READ/WRITE unchanged.

@@ -1277,3 +1277,11 @@ DOS2b does not allocate guest RAM, MMIO or SYS numbers. Host reference
 bounds one staged file to 4 MiB, chunk 512 bytes, 32-bit monotone local
 grant/transaction IDs. Exact immutable current and staging receipts;
 future native transport requires authenticated boot epoch and owner.
+
+DOS2c/d logical wire records only: AFW1 564 bytes (282 LE 16-bit words)
+and AFR1 124 bytes (62 words), no assigned guest/MMIO or physical
+HPS address. Candidate private 282x16 synchronous RAM, one read and
+one write port under exclusive state ownership, reused for reply; 4512
+bits, 234 other generic register bits. Boot/lease native authority
+must be independently qualified. No new ROM instructions or address
+allocation this cycle.

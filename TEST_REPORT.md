@@ -7242,3 +7242,27 @@ mutations rejected. DOS2a21 and v1 atlasfs10 tests passed. No new ROM
 or hardware simulation: deliberately host-only service reference.
 System PDF382 pages/192 diagrams. Prior380 texts/links/outline exact,
 three raster samples unchanged, both added pages visually inspected.
+
+### DOS2c/d — compiled native file RPC and captured transport
+15 C host groups, 15 compiling behavioral mutants rejected. Real
+POSIX callback with exact admission/observation, 4 MiB concurrent
+duplicate save, blocked LBA and three timeout attempts, passive/status,
+forged trusted ingress, 1000 malformed frames, expiry, unknown
+prior/proposed/other/revoke. Actual GCC14 ARMv7 hard-float Cortex-A9
+QEMU 10.0.13 versus x86: 8253 full wire responses and final image
+byte hashes match, 4,194,304 payload bytes; production C pinned
+read provider old/new/old 4,198,912 bytes match. Host ASan/UBSan pass
+(leak sanitizer disabled: ptrace unavailable).
+Actual Icarus candidate RTL guest port strobes plus compiled C host
+and ARM C server: 13,451 strobes each, 16 guest-published responses,
+18 host frames, one trusted reconcile, exact matching wire/image
+hashes, actual UNKNOWN and lost result after successful commit,
+pre/postclaim revoke/reset and stale/tag/partial/overrun protection.
+14 compiling RTL mutants rejected and 0xffffffff ID exhaustion edge.
+Yosys 0.52 one synchronous 282x16 RAM, 234 other register bits,
+212 generic cells, check and no latch/SCC. Not actual Quartus fit.
+Prior DOS2a21/DOS2b16/AtlasFS10 passed, original sector host7104 and
+sector co-sim15325 checks (11664 HPS reads/1050 writes) unchanged.
+No native guest SYS, mapped MMIO, physical HPS, media or timing claim.
+
+System textbook: 385 pages / 194 numbered diagrams; previous 382 pages retain extracted text, links and outline; sampled previous pages 1, 77 and 382 raster-identical. All three new pages visually checked.

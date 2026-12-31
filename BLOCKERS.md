@@ -1543,3 +1543,10 @@ DOS2b private host staged-write lifecycle verified. No guest/native
 mailbox, protected data transfer, ARM service, durable reset/boot epoch,
 explicit qualified remount, directory delete/rename or physical
 USB/FAT32 writes. Prioritize these before RC1 rich Writer/Office.
+
+DOS2c/d candidate only: actual ARM/Linux deployable persistent backend
+still missing (test IPC callbacks use host POSIX GenerationStore).
+Actual native owner/epoch/lease admission, complete durable reset
+recovery, MMIO/CDC and real guest SYS/CPU integration, explicit new
+mount, directory CRUD and hardware/USB FAT32 tests remain open. Do not
+allocate physical addresses or claim board release from one-clock co-sim.

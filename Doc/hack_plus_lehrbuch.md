@@ -17237,3 +17237,147 @@ Wie unterscheidet sich die Meldung „alte Generation unverändert“
 von „Speicherzustand ungewiss“?
 
 [Technischer DOS2b-Schreibdienst](../Spec/atlasfs_write_service_v1.md).
+
+# Entwicklungsnachtrag: Vom Dateidienst zum geschützten HPS-Transport
+
+Der vorige Entwicklungsnachtrag zeigte bereits, dass eine Datei als
+neue Generation sicher vorbereitet und veröffentlicht werden kann.
+AtlasOS muss dafür noch lernen, dem HPS einen **Dateiauftrag** zu
+übergeben. Ein einfacher WRITE-Befehl für einen beliebigen Sektor
+wäre hier die falsche Lösung: Ein geöffnetes altes Abbild muss auch
+während des Speicherns eines neuen Dokuments unverändert bleiben.
+
+## Ein Byteprotokoll für einen 16-Bit-Rechner
+
+DOS2c definiert deshalb einen eigenen, bislang nicht auf physische
+Registeradressen abgebildeten Dateidienst. Das Paket AFW1 enthält
+564 Bytes; die Antwort AFR1 enthält 124 Bytes. Beide werden explizit
+Little Endian kodiert. Das heißt beispielsweise: Die vier
+Kennbytes `41 46 57 31` des Auftrags werden auf dem Hack+ als
+die beiden 16-Bit-Wörter `4641` und `3157` übertragen.
+Der C-Compiler darf nicht entscheiden, wie eine Struktur im
+gemeinsamen Datenstrom ausgerichtet wird.
+
+| Feld (Auftrag) | Offset und Bedeutung |
+|---|---|
+| Kennung, Version, Operation | Byte 0–5, versioniertes Protokoll |
+| Boot-Epoche, Grant-Epoche, Besitzer | Byte 8–21, Rückbezug auf bekannte Sitzung |
+| Nutzlänge, Transaktionsnummer, Offset | Byte 22–31, begrenzte und geordnete Übertragung |
+| Dateiname und Nutzdaten | Byte 32–559; bis zu 512 Nutzbytes |
+| CRC32 | Byte 560–563, Prüfung des vollständigen Auftrags |
+
+Die Berechtigung kommt **nicht** aus den Zahlen im Paket.
+Der vertrauenswürdige Transport muss den wirklichen Besitzer
+sowie Boot-Epoche und Lease außerhalb der Gastdaten nachweisen.
+Der C-Dienst prüft beides. Die CRC erkennt eine beschädigte
+Übertragung; die SHA-256-Prüfsumme der Datei sichert die
+vollständige Zusammensetzung aller Blöcke. Beide Prüfsummen
+sind kein Ersatz für die Kontrolle des Eigentümers.
+
+```mermaid
+flowchart TD
+ A["Gast: Datei schreiben"] --> B["282 Wörter in privatem Puffer"]
+ B --> C["HPS erfasst gesamten Auftrag"]
+ C --> D["C-Dateidienst prüft Besitzer und CRC"]
+ D --> E["Blockfolge und SHA-256 geprüft"]
+ E --> F["Einmal DOS2a speichern"]
+ F --> G["Genaues aktuelles Abbild erneut lesen"]
+ G --> H["62 Wörter Antwort veröffentlichen"]
+ H --> I["Gast liest vollständig und bestätigt"]
+```
+
+Der HPS-förmige C-Dienst erhielt eine von seiner eigenen
+Speicheranforderung getrennte Bestätigung der aktuellen
+Generation. Meldet der Speicher zum Beispiel eine plausible
+neue Generation, die bei der Rückfrage nicht tatsächlich
+sichtbar ist, wird der Abschluss ausdrücklich als UNKNOWN
+festgehalten. Ein zweiter COMMIT löst dann keine weitere
+Schreiboperation aus. Auch ein dauerhafter Blockierfehler oder
+ein Zeitablauf führen nicht zu willkürlichen Wiederholungen.
+Der Test mit einer erzeugten Datei von 4 MiB übertrug 8.192
+komplette Nutzdatenblöcke; eine Datei mit der erwarteten
+Prüfsumme und exakt derselben Größe ist Voraussetzung für
+den Schreibabschluss.
+
+## Speicherzellen und Zustände im FPGA
+
+DOS2d verbindet das Protokoll mit einem eigenständigen
+synchronen Wortpuffer. Die 282 Wörter für den Auftrag
+belegen 4.512 Bits. Erst nachdem der HPS den kompletten
+Auftrag gelesen hat, wird derselbe Speicher für die kürzere
+Antwort von 62 Wörtern benutzt. Diese Anordnung vermeidet
+eine zweite konkurrierende Datenbus-Schreibstelle. Eine
+generische Synthese erkannte einen synchronen Speicher mit
+einem Lese- und einem Schreibport sowie 234 zusätzliche
+Registerbits. Dies ist noch keine Quartus-ALM-Belegung
+oder Taktfreigabe des Cyclone V.
+
+```mermaid
+flowchart LR
+ A["IDLE"] --> B["FILL"]
+ B --> C["QUEUED"]
+ C --> D["CLAIMED"]
+ D --> E["RESPONSE"]
+ E --> F["READY"]
+ F --> A
+ C --> A
+ D --> X["FENCED"]
+ E --> X
+ F --> X
+```
+
+Die Skizze stellt die Richtung der Übergaben dar. Ein
+unvollständig geschriebener Auftrag darf nicht in QUEUED
+wechseln. CLAIMED bedeutet, dass der HPS die Verantwortung
+übernommen hat; er kann den Auftrag jetzt ausführen. Bis
+zur vollständigen Antwort sind Lesezugriffe des Gasts
+gesperrt. READY bedeutet, dass alle Antwortwörter vorliegen,
+und erst nach deren vollständigem Lesen darf der Gast
+bestätigen. Der abgebrochene Auftrag vor der Übernahme
+kann verworfen werden (zurück in IDLE);
+nach der Übernahme ist möglicherweise bereits eine Datei
+gespeichert. In diesem Fall sperrt FENCED die Schnittstelle.
+Eine erneute Freigabe erfordert einen neuen geprüften
+Besitzerbezug und eine externe Bestätigung der
+Wiederherstellung. Ein FPGA-Reset allein ist keine
+Bestätigung über den Inhalt des Datenträgers.
+
+## Was haben wir tatsächlich getestet?
+
+Der C-Dateidienst wurde sowohl für PC x86-64 als auch
+für ARMv7 mit Cortex-A9-Option übersetzt. Im QEMU-Emulator
+erzeugten beide Varianten bei 8.253 vollständigen Antworten
+denselben Datenstrom und denselben Inhalt des finalen
+Testabbilds. Ein unabhängig geöffneter C-Lesetreiber hielt
+die alte Generation fest und las später alte/neue/alte
+Daten (4.198.912 Byte) exakt. Der PC-Prüflauf erfolgte
+zusätzlich mit Address- und Undefined-Behavior-Sanitizer;
+eine LeakSanitizer-Prüfung war in der Testumgebung nicht
+möglich.
+
+Der einzelne Wortpuffer wurde wirklich mit Icarus
+simuliert. Ein Host-Testprogramm holte die vollständigen
+Auftragswörter aus der Simulation, rief den C-Dienst auf
+und stellte die Antwortwortfolge wieder hinein. 13.451
+RTL-Portoperationen pro Variante, einmal mit x86 und einmal
+mit dem emulierten ARM-Dienst, führten zu denselben
+Antworten und demselben finalen Abbild. Geprüft wurde
+auch, dass eine bereits gespeicherte Datei nicht erneut
+geschrieben wird, wenn der Gast die Antwort nach dem
+Speichern verliert. 15 absichtlich fehlerhaft veränderte
+C-Implementierungen und 14 fehlerhafte RTL-Varianten
+wurden durch die Testfälle zurückgewiesen.
+
+Diese Nachweise betreffen einen abgegrenzten Transport
+und den POSIX-Testdatenträger. Ein echter Hack+-SYS-Aufruf,
+die physische Registerbrücke zum HPS, der produktive
+ARM-Speicherdienst, die erneute Mount-Freigabe und der
+gesonderte FAT32-USB-Pfad sind die folgenden Aufgaben.
+
+**Übung:** Welche beiden verschiedenen Informationen
+müssen nach einem Zeitablauf in CLAIMED ermittelt werden?
+Warum ist das letzte bestätigte Sektorlese-Abbild noch
+nicht automatisch die neu gespeicherte Datei?
+
+[Spezifikation des Dateidiensts](../Spec/atlasfs_file_rpc_v1.md)
+und [Spezifikation des Wortpuffers](../Spec/atlasfs_file_transport_v1.md).

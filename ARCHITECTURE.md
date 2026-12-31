@@ -2037,3 +2037,15 @@ duplicate backend commit and no automatic unknown recovery writes.
 Idle timeout/revoke fences staging; exact prior/proposed/other read-only
 reconciliation after uncertainty. New generation does not alter pinned
 read mount. Python reference only; transport/ARM and FAT32 separate.
+
+### DOS2c/d file-level transport
+Separate AFW1 564-byte request and AFR1 124-byte reply, canonical LE
+and CRC32, not sector WRITE. Trusted ingress owner/lease/boot supplied
+outside guest bytes; exact independently observed admission receipt,
+checked staged length/SHA-256 and one backend save. Separate current
+read verifies claimed completion; uncertainty latched, never retried.
+A 282-word synchronous port transfers request then reuses the RAM for
+62 response words only after full host capture. Claim/response/publish
+and ACK are separate; postclaim cancel/revoke/fault fences the
+transport. C compiled host/ARM QEMU and actual RTL word strobe tests
+connect to POSIX reference via callbacks, not raw storage.

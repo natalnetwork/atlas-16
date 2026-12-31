@@ -2014,3 +2014,12 @@ reuse DOS2a POSIX semantics for FAT32. Dynamic Window, real Writer ODT
 (early WYSIWYG) and further Office/ODS/relational DB follow the safe
 filesystem; original Breakout-style game and graphical adventure remain.
 See Spec/atlas_rc1_writer_office_exchange_v1.md.
+
+DOS2c/d compiled native file RPC and distinct RTL transfer candidate
+verified (actual Cortex-A9 QEMU and C/RTL-to-POSIX callback). Next
+integrate authentic DOS owner/lease and fresh boot gate, qualified
+MMIO/guest SYS assembly and real native CPU traces; qualify deployable
+ARM persistent backend with exact DOS2a behavior and explicit remount.
+Never use old raw sector writes on a pinned generation. Directory
+CRUD and FAT32 USB exchange separate, then dynamic windows and Writer
+ODT/Office. No RC1 claim yet.

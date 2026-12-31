@@ -1638,3 +1638,11 @@ regressions and machine-readable deterministic clock budget.
   chunks maximum actual transaction, duplicate concurrent COMMIT only
   once, readable failures and UNCERTAIN fence, old read owner pinned.
   16 groups,10 mutations rejected; prior generation and codec regression.
+
+- DOS2c C11 host file RPC, verified exact admission/completion receipts,
+  canonical frames, actual ARMv7 Cortex-A9 QEMU + real POSIX callback
+  match, 15 groups and 15 compiling mutants.
+- DOS2d distinct one-clock captured file-word transport, actual C/RTL
+  and ARM C/RTL exchange into an immutable-generation store, 13,451
+  strobes each and exact response/image hash, 14 RTL mutants, ID
+  exhaustion, generic synchronous RAM proof. Physical mapping deferred.

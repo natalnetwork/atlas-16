@@ -3786,3 +3786,18 @@ old/new/old exact bytes. 16 groups,10 executable mutants; prior 21
 generation and 10 v1 codec groups passed. Readable error messages retain
 file, LBA and outcome guidance. No native mailbox/ARM or FAT32/USB yet.
 Filesystem explicitly first; Writer ODT, Office and games follow.
+
+DOS2c/DOS2d filesystem-priority native file RPC and captured word port:
+C11 HPS-shaped owner/lease/boot and exact independently verified
+receipt, AFW1/AFR1 canonical LE CRC frames, 4 MiB SHA-256 staging,
+one-shot commit + separate current verification, UNKNOWN fenced.
+15 real backend C test groups /15 compiling mutants. Actual ARMv7
+Cortex-A9 QEMU and x86 exact 8253 messages, 4 MiB; independently pinned
+C read old/new/old exact 4,198,912 bytes; x86 ASan/UBSan (LSan unsupported).
+New separate 282x16 candidate RTL single RAM, 234 other register bits,
+generic synthesis no latch/SCC, 13,451 port strobes per actual C/RTL
+host and ARM run, 16 published responses/18 host frames, read-only
+reconcile, actual uncertain result and lost reply fenced, 14 RTL
+mutants and nonwrap final ID. Old sector unchanged. No mapped native
+guest SYS, physical HPS bridge, target daemon/persistent C backend,
+directory ops or FAT32/USB qualification yet. Filesystem first.
