@@ -1886,3 +1886,14 @@ physical device mapping remain production requirements. No SD/USB/
 FAT32 or FPGA/ARM hardware acceptance. Systembuch 431 Seiten,
 222 Diagramme. Next: actual top-level board-ready protected profile
 and privileged HPS/Linux storage daemon, exchange media.
+
+### DOS2ae: eight-bank logical system top
+Actual atlas16_top overlay now parameterizes 4/8 pages with 16/17-bit
+physical loader address/count, 3/4-bit page count and 2/3-bit selector;
+default unchanged. Full RTL load and verify, corrupt final word denied,
+every bank executed, timer IRQ in final bank returned, highest physical
+word retired, warm and board reset checked. 721,063 (4-page) and 1,114,355
+(8-page) checks; prior top 624,548 and invalid selector 45, isolated
+8-page store 1,990,788 and CPU 270,568 checks; CRC collision 12x16.
+No native file MMIO physical allocation or board fit. Next protected
+fixed-ROM file aperture routing and HPS/Linux integration.

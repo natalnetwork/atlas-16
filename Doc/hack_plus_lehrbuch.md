@@ -19643,3 +19643,30 @@ prüfen?
 [Technische Beschreibung](../Spec/atlas_file_native_scope_v1.md).
 Die nachgewiesene Simulation ersetzt nicht die physische Abnahme
 der ROM-Ladekette und HPS-Speicheranbindung.
+
+# Entwicklungsnachtrag: Acht ROM-Bänke im System-Top (DOS2ae)
+
+Der separat entwickelte Instruktionsspeicher konnte schon acht Bänke verwalten. Im System-Top waren seine Anschlüsse jedoch noch auf vier Bänke dimensioniert. Das ist eine lehrreiche Schnittstellenfalle: Ein 16-Bit-Wort bleibt ein 16-Bit-Wort, aber die **physische Wortadresse** und die Anzahl der Wörter wachsen. Bei 24.576 gemeinsamen und achtmal 8.192 Bankwörtern hat das Image 90.112 Wörter oder 176 KiB. 16 Adressbits reichen nur bis 65.535, also ist ein zusätzliches Bit nötig. Der logische Programmzähler bleibt 15 Bit breit.
+
+```mermaid
+flowchart LR
+    L["Loader: 17 Bit"] --> R["ROM: 90.112 Wörter"]
+    R --> V["Rücklesen / Freigabe"]
+    V --> C["CPU: PC 15 Bit"]
+    B["Bank: 3 Bit"] --> R
+```
+
+Der Anschluss `OVERLAY_MAX_PAGES` in `Hardware/atlas16_top.sv` legt diese Breiten über `$clog2` passend aus. Die vierbänkige Voreinstellung behält ihre bisherigen Anschlüsse. Beim Achtbankprofil benötigt die Seitenanzahl vier Bits (0 bis 8), der Selektor dagegen drei Bits (0 bis 7). Verwechseln wir Anzahl und Index, kann der Wert 8 als 0 ankommen.
+
+| Prüfung im tatsächlichen RTL-System-Top | Ergebnis |
+|---|---:|
+| Vier Bänke | 721.063 Prüfungen |
+| Acht Bänke | 1.114.355 Prüfungen |
+| Vorheriger Top-Level-Test | 624.548 Prüfungen |
+| Achtbank-Speicher isoliert | 1.990.788 Prüfungen |
+
+In beiden Systemprofilen wird zuerst das letzte erwartete Wort absichtlich falsch angegeben: Der Loader muss die Freigabe verweigern. Anschließend wird das vollständige Image korrekt geladen und rückgelesen. Der Prozessor führt Code in jeder Bank einschließlich des höchsten physisch adressierten Wortes aus, nimmt einen echten Timer-Interrupt aus der letzten Bank an und kehrt dorthin zurück. Das Testprogramm prüft bei jedem ausgeführten Befehl seine physische Herkunft.
+
+**Übung.** Berechnen Sie die Mindestbreite für den Ladezähler bei vier und acht Seiten. Ändern Sie in einer isolierten Testkopie den Achtbankanschluss auf 16 Bit. Bei welcher Wortnummer wird die vollständige Verifikation unmöglich? Vergleichen Sie die Diagnose der Simulation mit dem mathematischen Ergebnis. Die reproduzierbaren Testdateien stehen in `Tools/test_atlas_instruction_overlay_top8.py` und `Hardware/tb_atlas_overlay_top8.sv`.
+
+Der Nachweis gilt für das RTL-Modell, nicht für einen physischen Quartus-Fit oder eine HPS-/SD-/USB-Abnahme. Die vollständige Dateifreigabe und ihre geschützte ROM-Identität müssen als nächstes an den System-Top und den vertrauenswürdigen HPS-Dienst angeschlossen werden.

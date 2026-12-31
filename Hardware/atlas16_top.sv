@@ -29,7 +29,13 @@
 module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HALT=0, HDMI_AUDIO_IRQ=0, PIXEL_PHASE_SHIFT=0, WIDE_720=0, TEXT854_MMIO=0, DISPLAY720_MMIO=0, NATIVE_720P=0, NATIVE_POINTER_MMIO=0, NATIVE_CURSOR_MMIO=0,
     parameter NATIVE_FONT_FILE="atlas_native12x21.hex",parameter integer NATIVE_LITERAL_FONT=0,
     parameter integer INSTRUCTION_OVERLAY=0, parameter logic [15:0] OVERLAY_SELECTOR_FIXTURE=16'h64a0,
-    parameter integer CRC_MMIO_CANDIDATE=0) (
+    parameter integer CRC_MMIO_CANDIDATE=0,
+    // Preserve the original four-page ABI by default. Eight pages need
+    // a 17-bit physical address and a four-bit published-page count.
+    parameter integer OVERLAY_MAX_PAGES=4,
+    localparam integer OVERLAY_AW=$clog2(24576+8192*OVERLAY_MAX_PAGES+1),
+    localparam integer OVERLAY_PW=$clog2(OVERLAY_MAX_PAGES+1),
+    localparam integer OVERLAY_BW=$clog2(OVERLAY_MAX_PAGES)) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -118,12 +124,14 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // Default build ignores drives and exposes no selector.
     input logic OVERLAY_HOST_HOLD,
     input logic [4:0] OVERLAY_LOAD_CMD,
-    input logic [2:0] OVERLAY_LOAD_PAGES,
-    input logic [15:0] OVERLAY_LOAD_ADDR,OVERLAY_LOAD_DATA,
+    input logic [OVERLAY_PW-1:0] OVERLAY_LOAD_PAGES,
+    input logic [OVERLAY_AW-1:0] OVERLAY_LOAD_ADDR,
+    input logic [15:0] OVERLAY_LOAD_DATA,
     output logic OVERLAY_IMAGE_READY,OVERLAY_CPU_BLOCKED,OVERLAY_LOAD_ACTIVE,OVERLAY_VERIFY_PENDING,OVERLAY_LOADER_FAULT,
-    output logic [15:0] OVERLAY_WRITTEN_WORDS,OVERLAY_VERIFIED_WORDS,OVERLAY_VERIFIED_DATA,
-    output logic [2:0] OVERLAY_PUBLISHED_PAGES,
-    output logic [1:0] OVERLAY_SELECTED_PAGE,
+    output logic [OVERLAY_AW-1:0] OVERLAY_WRITTEN_WORDS,OVERLAY_VERIFIED_WORDS,
+    output logic [15:0] OVERLAY_VERIFIED_DATA,
+    output logic [OVERLAY_PW-1:0] OVERLAY_PUBLISHED_PAGES,
+    output logic [OVERLAY_BW-1:0] OVERLAY_SELECTED_PAGE,
     output logic OVERLAY_SELECTOR_FAULT,OVERLAY_IRQ_FAULT,OVERLAY_TRAP
 );
     // =========================================================================
@@ -448,7 +456,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         // This address remains a linker fixture; never bind it to a new
         // physical MMIO aperture without separate review. An invalid
         // parameter or Classic selection holds the CPU fail-closed.
-        localparam bit FIXTURE_VALID=OVERLAY_SELECTOR_FIXTURE>=16'h6487 &&
+        localparam bit FIXTURE_VALID=(OVERLAY_MAX_PAGES==4 || OVERLAY_MAX_PAGES==8) &&
+                                    OVERLAY_SELECTOR_FIXTURE>=16'h6487 &&
                                     OVERLAY_SELECTOR_FIXTURE<16'h7000 &&
                                     !(CRC_MMIO_CANDIDATE!=0 &&
                                       OVERLAY_SELECTOR_FIXTURE>=16'h6600 &&
@@ -468,7 +477,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
             if(rst||OVERLAY_HOST_HOLD||hps_cpu_rst||hps_cpu_halt)OVERLAY_TRAP<=0;
             else if(OVERLAY_SELECTOR_FAULT||OVERLAY_IRQ_FAULT)OVERLAY_TRAP<=1;
         end
-        atlas_instruction_overlay store(
+        atlas_instruction_overlay #(.MAX_PAGES(OVERLAY_MAX_PAGES)) store(
             .clk(clk),.rst(rst),.cpu_reset(external_cpu_reset),.hack_plus(hack_plus&&FIXTURE_VALID),
             .host_hold(store_hold),.load_cmd(OVERLAY_LOAD_CMD),.load_pages(OVERLAY_LOAD_PAGES),
             .load_addr(OVERLAY_LOAD_ADDR),.load_data(OVERLAY_LOAD_DATA),.image_ready(OVERLAY_IMAGE_READY),
