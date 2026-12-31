@@ -1628,3 +1628,8 @@ regressions and machine-readable deterministic clock budget.
 - AES2c: protected dual-bank native Window snapshots and exact verified
   publication; 3296 actual calls, 699 commits, 3 mutations rejected,
   actual CPU/bank RTL and same 52 native browser states; 378-page book.
+
+- AES2d: existing native Calc first fixed window and X, same checked
+  client mapping for renderer and hit-test, F2/F1 restore. 4923
+  synchronous CPU/IR2 record+hit cases; 5 executable mutants rejected,
+  12 exact offline browser states direct/extracted, 380-page Systembuch.

@@ -17051,3 +17051,87 @@ Schreibauftrag die Prüfsumme zu aktualisieren? Was passiert,
 wenn das letzte Wort der zweiten Bank falsch zurückgelesen wird?
 
 [Geprüfter nativer Banktransport](../Spec/atlas_aes_window_transport_v1.md).
+
+# Entwicklungsnachtrag: Vom Vollbildprogramm zum ersten echten Calc-Fenster
+
+Das kleine Calc-Programm des SDK32 berechnet in der Ausgangslage
+9/3=3. Seine Anwendungen verwenden bisher Koordinaten direkt auf der
+854 × 480 Pixel großen logischen Grafikfläche. Warum eignet sich Calc
+als erster Kandidat für ein verschiebbares AtlasOS-Fenster? Es hat
+drei kurze Beschriftungen und zwei Schaltflächen, jedoch kein großes
+Text- oder Dokumentfeld. Bei AtlasEdit und AtlasWriter müssen wir
+zunächst die Größenänderung der Dokumentfläche und das Scrollen
+sorgfältig definieren.
+
+In AES2d erhält das **vorhandene** Calc-Programm erstmals einen
+nativen Fensterrahmen. Das ROM wählt die äußere Rechteckgrenze
+\([200,640) × [80,340)\) und den inneren Clientbereich
+\([204,636) × [104,336)\). Die rechte beziehungsweise untere Grenze
+gehört jeweils nicht mehr zum Rechteck. Die Plus-Schaltfläche
+mit lokalen Koordinaten (12, 30) erscheint dadurch bei (216, 134).
+Dasselbe gilt beim Treffervergleich mit der Maus: Nicht der Browser
+entscheidet, welcher Knopf angeklickt wurde, sondern derselbe native
+ATX3-Datensatz in der gemeinsamen ROM-Routine.
+
+```mermaid
+flowchart TD
+ A["Geprüfter nativer App-Datensatz: x=12, y=30"] --> B["Prüfen: Typ, Koordinaten, Ausdehnung und ID"]
+ B --> C["Client-Ursprung addieren: x=216, y=134"]
+ C --> D["Grafikroutine: Schaltfläche zeichnen"]
+ C --> E["Eingabe: identischer Rechteck-Treffer"]
+ E --> F["App-Ereignis + oder -"]
+ G["Separater nativer X-Bereich"] --> H["Bestätigte Mausfreigabe"]
+ H --> I["Eigentümerfreigabe und Rückkehr zum Desktop"]
+```
+
+Der Fensterrahmen entsteht erst nach vollständiger Prüfung des
+kopierten App-Datensatzes auf der unsichtbaren Grafikfläche.
+Der Blitter füllt Rahmen, Papier, Titelleiste und X-Schaltfläche.
+Die kleinen Schriftmasken für den Titel und das X werden ebenfalls
+vom ROM gezeichnet. Ein fehlerhafter Datensatz soll nicht eine
+halb fertige Grafik sichtbar machen; selbst bei einem absichtlich
+injizierten Fehler während der Rahmenzeichnung bleibt deshalb der
+vorherige sichtbare Bildspeicher unverändert.
+
+![Erstes reales Calc-Fenster im Atlas16-Emulator. Die Position und die beiden Rechenknöpfe werden vom nativen ROM berechnet.](figures/atlas-calc-client-aes2d.png)
+
+Ein lehrreicher Integrationsfehler trat bei F2 auf. Die Hilfe
+transportiert ihren eigenen Datensatz in einem vorübergehend
+ausgeliehenen Bildrahmen. Würden dessen Koordinaten ebenfalls
+als Calc-Koordinaten behandelt, wäre ein Maustreffer nicht mehr
+gültig. Daher muss die Fensterzuordnung ausdrücklich sowohl die
+Hilfe-Zeichenphase als auch die modale Eingabephase ausnehmen.
+Beim Wiederherstellen der normalen Calc-Fläche ist die
+Transformation dagegen wieder gültig. Dies wurde mit Maus,
+F2, Enter und F1 im echten Offline-Browser geprüft, nicht durch
+ein JavaScript-Fenster nachgebildet.
+
+Der synchrone RTL-Prüfstand führte 3.186 Datensatz- und
+1.737 Trefferfälle aus (2.231.058 Prüfaussagen). Das echte
+native Programm nahm Plus und Minus an; das Fenster-X ging
+über den vorhandenen App-Abschluss zurück zum Desktop, ohne
+dem Programm einen zusätzlichen Schaltflächenbefehl zuzustellen.
+15 fehlerhafte Datensätze wurden vor dem ersten Blitterauftrag
+abgewiesen; der zusätzliche Fehler während des Rahmenaufbaus
+blieb unsichtbar. Die 24 direkten Startvarianten, auch mit
+bereits geladenen Ressourcen, blieben funktional. Für die
+neue Rahmenzeichnung benötigt Calc in diesen logischen
+Emulatormessungen rund 35.840 zusätzliche Gastinstruktionen.
+Der gemeinsame ROM-Teil umfasst nun 23.991 von 24.576 Wörtern.
+
+**Abgrenzung:** Dies ist die erste Anbindung an das vorhandene
+Programm. Die Fenstergeometrie ist in AES2d noch fest.
+Die beweglichen, vergrößerbaren Window-Objekte und der
+geschützte Tabellenzugriff aus AES2b/c werden als nächstes mit
+diesem Pfad verbunden. Mehrere gleichzeitig sichtbare
+Anwendungen und Desktop-Compositing sind keine Funktionen
+dieses Teststands. Eine Messung auf dem DE10-Nano steht aus.
+
+**Übung:** Die lokale Plus-Schaltfläche ist 80 × 30 Pixel groß.
+Welche Bildkoordinaten treffen ihre rechte und untere Kante?
+Würde ein Mausereignis bei (296, 150) noch dazu gehören?
+Warum muss die lokale Geometrie vor der Addition des
+Client-Ursprungs geprüft werden, wenn unsere CPU nur
+16-Bit-Arithmetik besitzt?
+
+[Technische Spezifikation und Abnahmegrenzen](../Spec/atlas_aes_calc_client_design_v1.md).

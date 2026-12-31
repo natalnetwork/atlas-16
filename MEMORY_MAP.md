@@ -1265,3 +1265,10 @@ AES2c isolated transport fixture RAM148 ready state,149 active A/B,
 check. Current local fixture table and capture retain separate lifetimes;
 must allocate/protect real combined scratch. No physical reservation,
 new public SYS or register allocation.
+
+AES2d real Calc envelope uses existing private GUI record/scratch RAM
+3051..3060, rendering 13700..14047, trusted origin14109, direct launch
+14462, app kind9905, modal phases3706/3724. No new RAM reservation,
+data bank or MMIO. Private sentinel 32767 denied as Calc app button
+ID, reserved only for confirmed native close path. Shared table still
+requires audited allocation and gate.

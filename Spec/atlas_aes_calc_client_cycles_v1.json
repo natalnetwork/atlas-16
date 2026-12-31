@@ -1,0 +1,516 @@
+{
+  "rom_sha256": "b6100975c8ae8155be87f62418739db59fe339fccc5ffd1166276554c02b6904",
+  "html_sha256": "897f5b9e5af84011428dff42b6ab059670ec97184cc3a01c77cad0fdd6ed354d",
+  "partition": {
+    "base_legacy_words": 32728,
+    "common_original_words": 23061,
+    "unbanked_candidate_words": 60627,
+    "common_linked_words": 23991,
+    "page0_words": 5661,
+    "page1_words": 7270,
+    "free_overlay_words": 27954,
+    "published_pages": 8,
+    "gate_count": 58,
+    "redirected_sites": 318,
+    "selector_fixture": 25760,
+    "gate_scratch_candidate": 9998,
+    "physical_access_allowed": false,
+    "page2_words": 3523,
+    "page3_words": 7846,
+    "page4_words": 2953,
+    "page5_words": 2063,
+    "page6_words": 3528,
+    "page7_words": 4738,
+    "instruction_profile": 8,
+    "native_basic_expr_common": true
+  },
+  "functional": {
+    "window": "11f3bb88f2785848f3411f8268051b8946c24cf3db7a11dfb8ac5d19ae4d0c95",
+    "plus": "e82c64a8fa26a90d012278bd61c7e34924544b3524f75cc5f0a18ee43903212a",
+    "desktop": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+    "modes": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "cycles": 7746119,
+    "events": [
+      [
+        2,
+        1
+      ],
+      [
+        2,
+        2
+      ]
+    ]
+  },
+  "rtl": {
+    "records": 3186,
+    "hits": 1737,
+    "checks": 2231058,
+    "retirements": 1569798,
+    "logical_clocks": 3139596,
+    "reads": 98012,
+    "selector_writes": 3468
+  },
+  "faults": [
+    {
+      "name": "raw x high bit",
+      "cycles": 282,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "raw y negative",
+      "cycles": 294,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "label width beyond client",
+      "cycles": 347,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "label vertical margin",
+      "cycles": 353,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "label invalid type",
+      "cycles": 312,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "button x+width",
+      "cycles": 759,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "button y+height",
+      "cycles": 767,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "button negative x",
+      "cycles": 697,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "button negative y",
+      "cycles": 709,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "zero width",
+      "cycles": 747,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "zero height",
+      "cycles": 747,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "reserved native close action",
+      "cycles": 773,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "unknown type",
+      "cycles": 727,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "huge size",
+      "cycles": 731,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "invalid data extent",
+      "cycles": 803,
+      "blits": 0,
+      "presents": 0
+    },
+    {
+      "name": "partial backframe chrome fill failure",
+      "cycles": 2961,
+      "blits": 2,
+      "presents": 0
+    }
+  ],
+  "desktop_paired": [
+    {
+      "name": "Editor button",
+      "mounted": false,
+      "old": 4079634,
+      "new": 4080141,
+      "delta": 507,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Writer button",
+      "mounted": false,
+      "old": 3947176,
+      "new": 3947696,
+      "delta": 520,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Calc button",
+      "mounted": false,
+      "old": 3465891,
+      "new": 3501729,
+      "delta": 35838,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Files menu",
+      "mounted": false,
+      "old": 1504066,
+      "new": 1504066,
+      "delta": 0,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Calc menu",
+      "mounted": false,
+      "old": 3465885,
+      "new": 3501723,
+      "delta": 35838,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Terminal menu",
+      "mounted": false,
+      "old": 1515326,
+      "new": 1515326,
+      "delta": 0,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Files icon",
+      "mounted": false,
+      "old": 1504067,
+      "new": 1504067,
+      "delta": 0,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Terminal icon",
+      "mounted": false,
+      "old": 1515839,
+      "new": 1515839,
+      "delta": 0,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Editor icon",
+      "mounted": false,
+      "old": 4080141,
+      "new": 4080661,
+      "delta": 520,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Desktop X",
+      "mounted": false,
+      "old": 6254,
+      "new": 6254,
+      "delta": 0,
+      "modes": []
+    },
+    {
+      "name": "Desktop Escape",
+      "mounted": false,
+      "old": 5251,
+      "new": 5251,
+      "delta": 0,
+      "modes": []
+    },
+    {
+      "name": "Text mode menu",
+      "mounted": false,
+      "old": 47700,
+      "new": 47700,
+      "delta": 0,
+      "modes": [
+        0
+      ]
+    },
+    {
+      "name": "Editor button",
+      "mounted": true,
+      "old": 2044434,
+      "new": 2045461,
+      "delta": 1027,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Writer button",
+      "mounted": true,
+      "old": 1911976,
+      "new": 1912496,
+      "delta": 520,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Calc button",
+      "mounted": true,
+      "old": 1430679,
+      "new": 1466529,
+      "delta": 35850,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Files menu",
+      "mounted": true,
+      "old": 1504066,
+      "new": 1504066,
+      "delta": 0,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Calc menu",
+      "mounted": true,
+      "old": 1430686,
+      "new": 1466523,
+      "delta": 35837,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Terminal menu",
+      "mounted": true,
+      "old": 1515326,
+      "new": 1515326,
+      "delta": 0,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Files icon",
+      "mounted": true,
+      "old": 1504067,
+      "new": 1504067,
+      "delta": 0,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Terminal icon",
+      "mounted": true,
+      "old": 1515839,
+      "new": 1515839,
+      "delta": 0,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Editor icon",
+      "mounted": true,
+      "old": 2044941,
+      "new": 2045461,
+      "delta": 520,
+      "modes": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "Desktop X",
+      "mounted": true,
+      "old": 6254,
+      "new": 6254,
+      "delta": 0,
+      "modes": []
+    },
+    {
+      "name": "Desktop Escape",
+      "mounted": true,
+      "old": 5251,
+      "new": 5251,
+      "delta": 0,
+      "modes": []
+    },
+    {
+      "name": "Text mode menu",
+      "mounted": true,
+      "old": 47700,
+      "new": 47700,
+      "delta": 0,
+      "modes": [
+        0
+      ]
+    }
+  ],
+  "boot_cases": 22,
+  "modal_paired": {
+    "old": {
+      "ports": {
+        "boot": 194129,
+        "VERSION": 329395,
+        "MOUNT": 891743,
+        "FONT ATLAS.FNT": 2003566,
+        "DIR *.BAS": 1111682,
+        "launch": 2003347,
+        "ignoredX": 32631,
+        "toggle": 274840
+      },
+      "view": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+      "owner": 1,
+      "afterX": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+      "text": "bab49f66cb3d153297c10de9eee5f4152cae3fd629d5a3412e914b4ca43ce7c2"
+    },
+    "next": {
+      "ports": {
+        "boot": 194129,
+        "VERSION": 329395,
+        "MOUNT": 891743,
+        "FONT ATLAS.FNT": 2003566,
+        "DIR *.BAS": 1111682,
+        "launch": 2003353,
+        "ignoredX": 32631,
+        "toggle": 274833
+      },
+      "view": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+      "owner": 1,
+      "afterX": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+      "text": "bab49f66cb3d153297c10de9eee5f4152cae3fd629d5a3412e914b4ca43ce7c2"
+    },
+    "delta": {
+      "boot": 0,
+      "VERSION": 0,
+      "MOUNT": 0,
+      "FONT ATLAS.FNT": 0,
+      "DIR *.BAS": 0,
+      "launch": 6,
+      "ignoredX": 0,
+      "toggle": -7
+    }
+  },
+  "browser": [
+    {
+      "name": "desktop",
+      "sha256": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446"
+    },
+    {
+      "name": "Calc",
+      "sha256": "11f3bb88f2785848f3411f8268051b8946c24cf3db7a11dfb8ac5d19ae4d0c95"
+    },
+    {
+      "name": "old coordinates ignored",
+      "sha256": "11f3bb88f2785848f3411f8268051b8946c24cf3db7a11dfb8ac5d19ae4d0c95"
+    },
+    {
+      "name": "plus",
+      "sha256": "e82c64a8fa26a90d012278bd61c7e34924544b3524f75cc5f0a18ee43903212a"
+    },
+    {
+      "name": "minus",
+      "sha256": "11f3bb88f2785848f3411f8268051b8946c24cf3db7a11dfb8ac5d19ae4d0c95"
+    },
+    {
+      "name": "drag off X",
+      "sha256": "11f3bb88f2785848f3411f8268051b8946c24cf3db7a11dfb8ac5d19ae4d0c95"
+    },
+    {
+      "name": "real F2 modal",
+      "sha256": "d774e3f34232ff06c14d23fa54aa7110ca3df7dbf7f77ba6e4217f3bd7d6a61f"
+    },
+    {
+      "name": "F2 restore",
+      "sha256": "11f3bb88f2785848f3411f8268051b8946c24cf3db7a11dfb8ac5d19ae4d0c95"
+    },
+    {
+      "name": "plus after F2",
+      "sha256": "e82c64a8fa26a90d012278bd61c7e34924544b3524f75cc5f0a18ee43903212a"
+    },
+    {
+      "name": "minus after F2",
+      "sha256": "11f3bb88f2785848f3411f8268051b8946c24cf3db7a11dfb8ac5d19ae4d0c95"
+    },
+    {
+      "name": "F1 restore",
+      "sha256": "11f3bb88f2785848f3411f8268051b8946c24cf3db7a11dfb8ac5d19ae4d0c95"
+    },
+    {
+      "name": "native app X returns desktop",
+      "sha256": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446"
+    }
+  ],
+  "mutants_rejected": 5,
+  "zip_sha256": "a285686bf184a578e8638b8d0a5d62330ebde6368dfdaf2f65d91add0ad4b935",
+  "physical_timing": false,
+  "owner_regression_counts": {
+    "pairs": 4,
+    "faults": 37
+  },
+  "file_regression_counts": {
+    "positive": 8,
+    "faults": 35
+  }
+}

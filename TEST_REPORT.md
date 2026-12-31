@@ -7206,3 +7206,24 @@ states and pixels identical to AES2b, graphics-only presents unchanged,
 not hardware timing. Prior AES2b HTML exact unchanged. PDF 378 pages/
 190 diagrams; prior376 text/links/outline prefix exact, four raster
 samples identical, two new pages viewed.
+
+### AES2d — real native Calc window envelope
+Actual SDK32 Calc, native graphics only launch and X return, translated
++/- actions, old local coordinate ignored, half-open X and drag-off
+cancel, F2 native modal/pointer/restore, F1 native frontend roundtrip.
+15 invalid copied app records denied before blit or present; isolated
+second chrome fill fault leaves front surface unchanged. Synchronous
+CPU + IR2 actual image: 3186 record and 1737 hit cases,2231058 assertions,
+1569798 retires,3139596 modeled clocks,98012 bounded reads,3468 selector
+writes. Five executable linked mutations rejected (including actual
+modal-poll scope failure reproduced and repaired). 12 exact browser
+frame/state hashes direct and extracted ZIP (SHA256SUMS pass).
+24 native desktop launch variants,22 boot vectors, F2 success/failure
+and live owner denial regression; native file/owner proof regression.
+Calc added 35837..35850 guest instructions from paired launch runs;
+non-Calc desktop actions 0 except existing app launch 507..1027
+additional guest instructions. Paired ordinary CLI boot/version/mount/
+font/DIR unchanged; Counter launch +6 and F1 roundtrip -7 guest
+instructions. Common 23991 (585 free), no additional pages/gates.
+System PDF380 pages/191 diagrams, prior378 texts/links/outline exact,
+3 raster checks identical; both new pages visually inspected.

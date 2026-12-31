@@ -1532,3 +1532,9 @@ RAM148..161 + existing fixture still require ownership/allocation audit.
 Core/transport 3052 + chrome970 + outline575 words need banked code;
 protected fast-path cache, actual physical pointer and Calc/Editor/Writer
 window binding open, no HPS DDR acceptance.
+
+AES2d first real native Calc boundary/close verified. Common ROM headroom
+585 words; new dynamic core and chrome cannot fit in common ROM.
+Need exclusive linked staging and owner/handle/geometry receipt,
+checked banked service and pointer capture; viewport reflow for
+Editor/Writer and MenuBar; no live storage writes or hardware release.

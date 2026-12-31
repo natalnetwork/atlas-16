@@ -1603,3 +1603,11 @@ integration, not physical release.
   restoration before publishing result. On error old authoritative bank
   preserved and quarantine/failstop. Conservative load cost accepted for
   proof; optimize after actual owner/phase and scratch lifetime audit.
+
+- AES2d: first bind real Calc with bounded client coordinate transform
+  shared by render/hit-test and native close. Preserve old SDK app,
+  mode/receiver lifecycle and protected committed frame. Explicitly
+  distinguish F2 drawing from F2 pointer polling (modal phase2);
+  on return reconstruct ordinary client. Never use guest button event
+  for native X. Fixed geometry precedes dynamic protected descriptor,
+  so this is not yet a full app-level Window manager.

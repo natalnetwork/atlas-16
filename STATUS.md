@@ -3765,3 +3765,13 @@ publication; 52 actual browser states/frame hashes identical to AES2b.
 Interactive guest count +4.28%, conservative full-table reload budget.
 Systembook 378 pages/190 diagrams. Next protected linked allocation and
 real Calc app integration, then Editor/Writer and MenuBar. No FPGA claim.
+
+AES2d first real native Calc client/close integration in opt-in IR2 PC
+candidate. Existing SDK32 Calc frame, coordinate validation/translation,
+shared renderer/hit-test, native X owner-exit, real F2 modal and F1 restore.
+3186 record +1737 hit CPU/IR2 cases,2231058 assertions; 15 malformed
+frames denied with no blits, one partial chrome failure not presented.
+Five executable mutants rejected; 12 exact Chromium states direct/extracted,
+24 native desktop actions and 22 boot cases passed. Common 23991/24576
+(585 free). 380-page Systembuch,191 diagrams. This is a fixed first app
+envelope, not the linked AES2b/c dynamic Window table; no RC1/FPGA claim.

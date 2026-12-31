@@ -2015,3 +2015,15 @@ mutation, restore prior selector before publication/status. Rejected,
 preview, read-only calls never write external table. Backend error
 failstops and old table remains selected. Exact live browser pixels
 unchanged; no actual combined allocation or physical qualification.
+
+### AES2d actual Calc client boundary
+Only trusted desktop origin3, ordinary GUI and Calc identity use the
+fixed first window: outer [200,640)x[80,340), client [204,636)x[104,336).
+The common AG_RECORD decoder validates local label/button extents before
+adding origin; render and native hit-testing share this mapping. Labels
+have explicit conservative bounds and per-glyph client clipping. After
+complete valid frame, native AG_FILL/GFX_NATIVE_GLYPH draw chrome on
+inactive surface. Private close hit32767 uses coherent existing release
+and owner revoke/desktop return; not an app event. F2 draw AND pointer
+phases are separate; restored ordinary app frame translates again.
+No desktop compositing, dynamic descriptor or public ABI yet.

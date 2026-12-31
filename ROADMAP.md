@@ -1997,3 +1997,10 @@ native browser semantics unchanged. Next audit combined scratch/ownership,
 link banked service and native Calc content translation/hit/present
 without transient text; later reduce full table reload via a qualified
 capture cache. MenuBar and graceful shutdown remain required.
+
+AES2d native Calc client and close integrated with actual desktop launch.
+Next connect protected AES2c table to this validated client path via
+audited phase-owned RAM and banked service; then actual move/resize/max
+plus Editor/Writer reflow and MenuBar. Fixed geometry only in AES2d.
+Complete persistent AtlasDOS media-write proof and combined M10 physical
+fit/acceptance before 1.0 release; maintain independent M11.
