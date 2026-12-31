@@ -1600,3 +1600,9 @@ regressions and machine-readable deterministic clock budget.
   read before mode transition, native modal keyboard/pointer and pixel-exact
   restoration; common 22736 words, 1840 free. PC-only test package.
 - Systembook: 364 pages /184 diagrams, actual native desktop screenshot.
+
+- AES1d: direct native Editor/Writer/Calc launch and return in graphics,
+  explicit Text mode menu only returns CLI; no Desktop Escape/X shortcut.
+  Files/Terminal placeholder alerts and deeper malformed app failure modal.
+- 24 native UI cases, actual Chromium, 5 runnable mutations and synchronous
+  stage/F2 regressions. Systembook 367 pages /185 diagrams.

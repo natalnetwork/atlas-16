@@ -27,7 +27,7 @@ class TextRun:
     x:int;y:int;color:int
     glyphs:tuple
 
-def scene(font,*,escape=False,text_runs=False,launcher=False):
+def scene(font,*,escape=False,text_runs=False,launcher=False,direct_menu=False):
     """Original low-color desktop chrome, deterministic logical geometry."""
     cmds=[]
     ink=0x00;white=0xff;paper=0xdb;chrome=0xb6;shadow=0x49
@@ -53,11 +53,12 @@ def scene(font,*,escape=False,text_runs=False,launcher=False):
     rect(0,0,W,26,paper);rect(0,25,W,1,ink)
     rect(0,0,118,25,title);label(12,17,'ATLAS16',white)
     label(132,17,'Files' if launcher else 'File',ink);label(196,17,'Calc' if launcher else 'Tools',ink);label(262,17,'Terminal' if launcher else 'System',ink)
+    if direct_menu:label(356,17,'Text mode',ink)
     label(774,17,'Hack+',ink)
     # Bottom status bar, deliberately static in this milestone.
     rect(0,454,W,26,paper);rect(0,454,W,1,ink)
     label(12,472,'AtlasOS 0.1',ink);label(690,472,'854x480 / 720p',ink)
-    if escape:label(W//2,472,'Esc: text mode',ink,center=True)
+    if escape:label(W//2,472,'Text mode: menu' if direct_menu else 'Esc: text mode',ink,center=True)
     # Disk icon (original geometric design).
     rect(35,63,48,36,ink);rect(37,65,44,32,chrome)
     rect(42,65,32,10,title);rect(48,69,19,3,paper)
@@ -77,7 +78,7 @@ def scene(font,*,escape=False,text_runs=False,launcher=False):
     rect(x+6,y+hh,ww,6,shadow);rect(x+ww,y+6,6,hh,shadow)
     rect(x,y,ww,hh,ink);rect(x+2,y+2,ww-4,hh-4,paper)
     rect(x+2,y+2,ww-4,24,title);label(x+12,y+19,'AtlasOS',white)
-    rect(x+ww-23,y+5,17,17,chrome);label(x+ww-14,y+18,'X',ink,center=True)
+    if not direct_menu:rect(x+ww-23,y+5,17,17,chrome);label(x+ww-14,y+18,'X',ink,center=True)
     label(x+18,y+52,'Atlas16',ink)
     label(x+18,y+76,'Hack+ Computer',shadow)
     rect(x+18,y+87,ww-36,1,shadow)

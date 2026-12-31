@@ -1500,3 +1500,8 @@ ATX3 validation errors after TEXT transition and mode-ACK failure routing,
 public shared GUI ABI, retained surfaces/partial redraw, and end-to-end
 physical video/IR2 top/Fitter/TimeQuest/DE10-Nano acceptance. New stage gate
 and pre-mode read not a new disk write authority or released SDK.
+
+AES1d verified direct graphical launcher, deeper format errors covered when
+mode/owner known; unknown state still quarantined. Native ATLAS.CONF boot
+configuration, real Files manager, general dropdown menu/widget services,
+retained surfaces, physical IR2/Quartus/Fitter/board and M10 remain open.

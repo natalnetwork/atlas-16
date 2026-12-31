@@ -1,0 +1,1975 @@
+{
+  "schema": "atlas-desktop-direct-launch-cycles-v1",
+  "measurement": "Functional linked ROM guest retires, independent RAM/pixel oracle and synchronous instruction-store simulation; not physical clocks or full FPGA video timing.",
+  "rom_sha256": "73badd7991615c4019be54310d2786335cecbe7d899ddcc2b38f598a3a8f13ab",
+  "html_sha256": "3e5b2b5fa98fcc9a78350b2e0ea89dc621c13eab4c97b4a2d9fc31024dc4c8b4",
+  "prior_rom_sha256": "7bf7731a0f60d1bf059cd011f0ac6d82bcf45474b7669ede809091d692dbaa49",
+  "prior_html_sha256": "08f094e7975fdbfb0faff5d00f71b221b1b05a30b0b63d9f55de1ad4b3c5891f",
+  "sdk_sha256": "49e9c195fd22e5977923624c9ddb3a8ae27a82dd79dca52c15b3fb32af53d69a",
+  "font_sha256": "0b602f2825b30f9faa772c2ca25b1ce05b6255c9bf02dd8ca088ae51f9f737bb",
+  "partition": {
+    "base_legacy_words": 32728,
+    "common_original_words": 22091,
+    "unbanked_candidate_words": 58862,
+    "common_linked_words": 23005,
+    "page0_words": 5615,
+    "page1_words": 7270,
+    "free_overlay_words": 28749,
+    "published_pages": 8,
+    "gate_count": 57,
+    "redirected_sites": 316,
+    "selector_fixture": 25760,
+    "gate_scratch_candidate": 9998,
+    "physical_access_allowed": false,
+    "page2_words": 3523,
+    "page3_words": 7846,
+    "page4_words": 2953,
+    "page5_words": 2063,
+    "page6_words": 2779,
+    "page7_words": 4738,
+    "instruction_profile": 8,
+    "native_basic_expr_common": true
+  },
+  "sources": {
+    "Tools/atlas_desktop_direct_launch.py": "d3aa2c55e3bc60d669d6d0f04c54ab6fd8b0ff3f7de2780d64048ab46234b71c",
+    "Tools/atlas_desktop_demo.py": "ffb7ea2e4caf64c17a1deee69d4549aafaa5cfcef183f9a9219df58000076f2b",
+    "Tools/atlas_dos_native_check.py": "96c8a04b4eba6f1ca727261997336733466e19a280487c6f7afcb6441cc3ee5a",
+    "Tools/package_atlas_desktop_direct_candidate.py": "e9343661f5d7d85a69f97b1043f92f19b458c6971147a775413931240fd1c167",
+    "Tools/build_atlas_desktop_direct_oracle.py": "0c867450e93b8d8a585263f051c5cdbfe0d25a591b71f33b36dae8734e7a833c",
+    "Tools/package_atlas_desktop_direct_preview.py": "ce2822dae80e149358b8be282962d61157566fa2c7995b690d3ca4a89ef0b071",
+    "Hardware/tb_atlas_desktop_scene_banked.sv": "f8cd5916543dd6559445cf19b2e1763215771d337e0804afecad23877129ffc5",
+    "Tools/test_atlas_desktop_direct_scene_rtl.py": "b23f9cfe548f4d8094a857d1249e3d37992657bd55741a8af116f485e154c7e7",
+    "Tools/test_atlas_desktop_direct_mutations.py": "65ef2140aafb7e072a1c7f37a03b61507ac22fc37f97e8f6c55c88b209540425",
+    "Software/simulator/test_desktop_direct_launch.cjs": "3c8e0e2d64fd08482caae69186536234d0d13385b98763510599e6dac42c4ae4",
+    "Software/simulator/test_desktop_direct_errors.cjs": "41fcf0d6d1540f6479fe4b58da89c8cd865da7834b326f7e2950df55a1ae548b",
+    "Software/simulator/test_desktop_direct_browser.py": "d134b580e966f7b0e5ed03b754d34e9aec7aaab9f5d2265dac59069e49a340b1"
+  },
+  "baseline_18": [
+    {
+      "name": "Editor button",
+      "mounted": false,
+      "result": "app",
+      "launch": 4079664,
+      "launchModes": [
+        0,
+        1
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "seenText": true,
+      "expected": "app"
+    },
+    {
+      "name": "Writer button",
+      "mounted": false,
+      "result": "app",
+      "launch": 3947210,
+      "launchModes": [
+        0,
+        1
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "seenText": true,
+      "expected": "app"
+    },
+    {
+      "name": "Calc button",
+      "mounted": false,
+      "result": "app",
+      "launch": 3465910,
+      "launchModes": [
+        0,
+        1
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "seenText": true,
+      "expected": "app"
+    },
+    {
+      "name": "Files menu",
+      "mounted": false,
+      "result": "text",
+      "launch": 692845,
+      "launchModes": [
+        0
+      ],
+      "modes": [
+        0
+      ],
+      "seenText": true,
+      "expected": "alert"
+    },
+    {
+      "name": "Calc menu",
+      "mounted": false,
+      "result": "app",
+      "launch": 3465916,
+      "launchModes": [
+        0,
+        1
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "seenText": true,
+      "expected": "app"
+    },
+    {
+      "name": "Terminal menu",
+      "mounted": false,
+      "result": "alert",
+      "launch": 1473382,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "alert"
+    },
+    {
+      "name": "Files icon",
+      "mounted": false,
+      "result": "text",
+      "launch": 692911,
+      "launchModes": [
+        0
+      ],
+      "modes": [
+        0
+      ],
+      "seenText": true,
+      "expected": "alert"
+    },
+    {
+      "name": "Terminal icon",
+      "mounted": false,
+      "result": "alert",
+      "launch": 1473375,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "alert"
+    },
+    {
+      "name": "Editor icon",
+      "mounted": false,
+      "result": "app",
+      "launch": 4080171,
+      "launchModes": [
+        0,
+        1
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "seenText": true,
+      "expected": "app"
+    },
+    {
+      "name": "Editor button",
+      "mounted": true,
+      "result": "app",
+      "launch": 2044963,
+      "launchModes": [
+        0,
+        1
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "seenText": true,
+      "expected": "app"
+    },
+    {
+      "name": "Writer button",
+      "mounted": true,
+      "result": "app",
+      "launch": 1912001,
+      "launchModes": [
+        0,
+        1
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "seenText": true,
+      "expected": "app"
+    },
+    {
+      "name": "Calc button",
+      "mounted": true,
+      "result": "app",
+      "launch": 1430714,
+      "launchModes": [
+        0,
+        1
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "seenText": true,
+      "expected": "app"
+    },
+    {
+      "name": "Files menu",
+      "mounted": true,
+      "result": "text",
+      "launch": 49106,
+      "launchModes": [
+        0
+      ],
+      "modes": [
+        0
+      ],
+      "seenText": true,
+      "expected": "alert"
+    },
+    {
+      "name": "Calc menu",
+      "mounted": true,
+      "result": "app",
+      "launch": 1430707,
+      "launchModes": [
+        0,
+        1
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "seenText": true,
+      "expected": "app"
+    },
+    {
+      "name": "Terminal menu",
+      "mounted": true,
+      "result": "alert",
+      "launch": 1473369,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "alert"
+    },
+    {
+      "name": "Files icon",
+      "mounted": true,
+      "result": "text",
+      "launch": 49172,
+      "launchModes": [
+        0
+      ],
+      "modes": [
+        0
+      ],
+      "seenText": true,
+      "expected": "alert"
+    },
+    {
+      "name": "Terminal icon",
+      "mounted": true,
+      "result": "alert",
+      "launch": 1473362,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "alert"
+    },
+    {
+      "name": "Editor icon",
+      "mounted": true,
+      "result": "app",
+      "launch": 2044963,
+      "launchModes": [
+        0,
+        1
+      ],
+      "modes": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "seenText": true,
+      "expected": "app"
+    }
+  ],
+  "direct_24": [
+    {
+      "name": "Editor button",
+      "mounted": false,
+      "result": "app",
+      "launch": 4079656,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "app"
+    },
+    {
+      "name": "Writer button",
+      "mounted": false,
+      "result": "app",
+      "launch": 3947198,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "app"
+    },
+    {
+      "name": "Calc button",
+      "mounted": false,
+      "result": "app",
+      "launch": 3465913,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "app"
+    },
+    {
+      "name": "Files menu",
+      "mounted": false,
+      "result": "alert",
+      "launch": 1504079,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "alert"
+    },
+    {
+      "name": "Calc menu",
+      "mounted": false,
+      "result": "app",
+      "launch": 3465907,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "app"
+    },
+    {
+      "name": "Terminal menu",
+      "mounted": false,
+      "result": "alert",
+      "launch": 1515352,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "alert"
+    },
+    {
+      "name": "Files icon",
+      "mounted": false,
+      "result": "alert",
+      "launch": 1504080,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "alert"
+    },
+    {
+      "name": "Terminal icon",
+      "mounted": false,
+      "result": "alert",
+      "launch": 1515865,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "alert"
+    },
+    {
+      "name": "Editor icon",
+      "mounted": false,
+      "result": "app",
+      "launch": 4080163,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "app"
+    },
+    {
+      "name": "Desktop X",
+      "mounted": false,
+      "result": "stay",
+      "launch": 6254,
+      "launchModes": [],
+      "modes": [],
+      "seenText": false,
+      "expected": "stay"
+    },
+    {
+      "name": "Desktop Escape",
+      "mounted": false,
+      "result": "stay",
+      "launch": 5251,
+      "launchModes": [],
+      "modes": [],
+      "seenText": false,
+      "expected": "stay"
+    },
+    {
+      "name": "Text mode menu",
+      "mounted": false,
+      "result": "text",
+      "launch": 47687,
+      "launchModes": [
+        0
+      ],
+      "modes": [
+        0
+      ],
+      "seenText": true,
+      "expected": "text"
+    },
+    {
+      "name": "Editor button",
+      "mounted": true,
+      "result": "app",
+      "launch": 2044448,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "app"
+    },
+    {
+      "name": "Writer button",
+      "mounted": true,
+      "result": "app",
+      "launch": 1911990,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "app"
+    },
+    {
+      "name": "Calc button",
+      "mounted": true,
+      "result": "app",
+      "launch": 1430693,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "app"
+    },
+    {
+      "name": "Files menu",
+      "mounted": true,
+      "result": "alert",
+      "launch": 1504079,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "alert"
+    },
+    {
+      "name": "Calc menu",
+      "mounted": true,
+      "result": "app",
+      "launch": 1430700,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "app"
+    },
+    {
+      "name": "Terminal menu",
+      "mounted": true,
+      "result": "alert",
+      "launch": 1515339,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "alert"
+    },
+    {
+      "name": "Files icon",
+      "mounted": true,
+      "result": "alert",
+      "launch": 1504080,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "alert"
+    },
+    {
+      "name": "Terminal icon",
+      "mounted": true,
+      "result": "alert",
+      "launch": 1515852,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "alert"
+    },
+    {
+      "name": "Editor icon",
+      "mounted": true,
+      "result": "app",
+      "launch": 2044955,
+      "launchModes": [
+        1
+      ],
+      "modes": [
+        1,
+        1
+      ],
+      "seenText": false,
+      "expected": "app"
+    },
+    {
+      "name": "Desktop X",
+      "mounted": true,
+      "result": "stay",
+      "launch": 6254,
+      "launchModes": [],
+      "modes": [],
+      "seenText": false,
+      "expected": "stay"
+    },
+    {
+      "name": "Desktop Escape",
+      "mounted": true,
+      "result": "stay",
+      "launch": 5251,
+      "launchModes": [],
+      "modes": [],
+      "seenText": false,
+      "expected": "stay"
+    },
+    {
+      "name": "Text mode menu",
+      "mounted": true,
+      "result": "text",
+      "launch": 47687,
+      "launchModes": [
+        0
+      ],
+      "modes": [
+        0
+      ],
+      "seenText": true,
+      "expected": "text"
+    }
+  ],
+  "scene_rtl": {
+    "record_end": 4666,
+    "data_end": 5423,
+    "stage_trace_sha256": "09e317f6733c09f38c70b2ef0d2a3b53f8cfd2aa78bd8b54dc45141d200e8e33",
+    "checks": 582488,
+    "rows": [
+      {
+        "row": 0,
+        "selector": 0,
+        "kind": 0,
+        "retires": 14842,
+        "logical_clocks": 29684,
+        "stage_writes": 2460,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 1,
+        "selector": 0,
+        "kind": 0,
+        "retires": 14868,
+        "logical_clocks": 29736,
+        "stage_writes": 2460,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 2,
+        "selector": 1,
+        "kind": 0,
+        "retires": 14842,
+        "logical_clocks": 29684,
+        "stage_writes": 2460,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 3,
+        "selector": 1,
+        "kind": 0,
+        "retires": 14868,
+        "logical_clocks": 29736,
+        "stage_writes": 2460,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 4,
+        "selector": 2,
+        "kind": 0,
+        "retires": 14842,
+        "logical_clocks": 29684,
+        "stage_writes": 2460,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 5,
+        "selector": 2,
+        "kind": 0,
+        "retires": 14868,
+        "logical_clocks": 29736,
+        "stage_writes": 2460,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 6,
+        "selector": 3,
+        "kind": 0,
+        "retires": 14842,
+        "logical_clocks": 29684,
+        "stage_writes": 2460,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 7,
+        "selector": 3,
+        "kind": 0,
+        "retires": 14868,
+        "logical_clocks": 29736,
+        "stage_writes": 2460,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 8,
+        "selector": 0,
+        "kind": 1,
+        "retires": 46,
+        "logical_clocks": 92,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 9,
+        "selector": 0,
+        "kind": 2,
+        "retires": 46,
+        "logical_clocks": 92,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 10,
+        "selector": 0,
+        "kind": 3,
+        "retires": 46,
+        "logical_clocks": 92,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 11,
+        "selector": 0,
+        "kind": 4,
+        "retires": 46,
+        "logical_clocks": 92,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 12,
+        "selector": 0,
+        "kind": 5,
+        "retires": 46,
+        "logical_clocks": 92,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 13,
+        "selector": 0,
+        "kind": 6,
+        "retires": 52,
+        "logical_clocks": 104,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 14,
+        "selector": 0,
+        "kind": 7,
+        "retires": 62,
+        "logical_clocks": 124,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 15,
+        "selector": 0,
+        "kind": 8,
+        "retires": 62,
+        "logical_clocks": 124,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 16,
+        "selector": 0,
+        "kind": 9,
+        "retires": 46,
+        "logical_clocks": 92,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 17,
+        "selector": 4,
+        "kind": 10,
+        "retires": 70,
+        "logical_clocks": 140,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 18,
+        "selector": 0,
+        "kind": 11,
+        "retires": 116,
+        "logical_clocks": 232,
+        "stage_writes": 0,
+        "selector_writes": 1,
+        "irq_returns": 0
+      },
+      {
+        "row": 19,
+        "selector": 2,
+        "kind": 12,
+        "retires": 158,
+        "logical_clocks": 316,
+        "stage_writes": 0,
+        "selector_writes": 1,
+        "irq_returns": 0
+      }
+    ]
+  },
+  "error_functional": {
+    "terminal": {
+      "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+      "rows": [
+        {
+          "app": 4,
+          "reason": 3,
+          "modal": "12d704bb9a61da88c30924baca3abf3a124fbb7b769504e5f91b8030b0fadc89",
+          "open": 1515861,
+          "closeCycles": 1305983
+        },
+        {
+          "app": 4,
+          "reason": 3,
+          "modal": "12d704bb9a61da88c30924baca3abf3a124fbb7b769504e5f91b8030b0fadc89",
+          "open": 1515502,
+          "closeCycles": 1306520
+        },
+        {
+          "app": 5,
+          "reason": 3,
+          "modal": "1eb879062c6f6eff37e1b7ae04cc411849d34a74af8e643d6ffd66f8835bee52",
+          "open": 1504236,
+          "closeCycles": 1305489
+        },
+        {
+          "app": 5,
+          "reason": 3,
+          "modal": "1eb879062c6f6eff37e1b7ae04cc411849d34a74af8e643d6ffd66f8835bee52",
+          "open": 1504242,
+          "closeCycles": 1306507
+        }
+      ]
+    },
+    "missing": {
+      "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+      "rows": [
+        {
+          "app": 1,
+          "reason": 1,
+          "modal": "4cf751d958401b85904cd709374d1d6275e0071bd28099e08f3c7770db669ae2",
+          "open": 4139854,
+          "closeCycles": 1305502
+        },
+        {
+          "app": 2,
+          "reason": 1,
+          "modal": "e6e5765e6d5f742dfef6854826871b11933d9b27130efa901da83b7b9104446a",
+          "open": 2111463,
+          "closeCycles": 1306521
+        },
+        {
+          "app": 3,
+          "reason": 1,
+          "modal": "e5bdb695ce6d010dcf5fd0cdc7de2b3f659d4754a3299634610846106f076c2c",
+          "open": 2132979,
+          "closeCycles": 1306001
+        },
+        {
+          "app": 1,
+          "reason": 1,
+          "modal": "4cf751d958401b85904cd709374d1d6275e0071bd28099e08f3c7770db669ae2",
+          "open": 2112488,
+          "closeCycles": 1306521
+        }
+      ]
+    },
+    "storage": {
+      "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+      "rows": [
+        {
+          "app": 1,
+          "reason": 2,
+          "modal": "51f5b4561835be4b78447f8938de0cd82435a3a771cd1365caee7d9766d6fb80",
+          "open": 1603928,
+          "closeCycles": 1305489
+        }
+      ]
+    },
+    "corrupt": {
+      "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+      "rows": [
+        {
+          "app": 1,
+          "reason": 2,
+          "modal": "51f5b4561835be4b78447f8938de0cd82435a3a771cd1365caee7d9766d6fb80",
+          "open": 4785496,
+          "closeCycles": 1305489
+        }
+      ]
+    },
+    "malformed": {
+      "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+      "rows": [
+        {
+          "app": 2,
+          "reason": 1,
+          "modal": "e6e5765e6d5f742dfef6854826871b11933d9b27130efa901da83b7b9104446a",
+          "open": 4146517,
+          "closeCycles": 1305501
+        },
+        {
+          "app": 1,
+          "reason": 2,
+          "modal": "51f5b4561835be4b78447f8938de0cd82435a3a771cd1365caee7d9766d6fb80",
+          "open": 2211300,
+          "closeCycles": 1306508
+        }
+      ]
+    },
+    "deep": {
+      "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+      "rows": [
+        {
+          "app": 1,
+          "reason": 2,
+          "modal": "51f5b4561835be4b78447f8938de0cd82435a3a771cd1365caee7d9766d6fb80",
+          "open": 4784473,
+          "closeCycles": 1305489
+        },
+        {
+          "app": 1,
+          "reason": 2,
+          "modal": "51f5b4561835be4b78447f8938de0cd82435a3a771cd1365caee7d9766d6fb80",
+          "open": 2749416,
+          "closeCycles": 1306520
+        }
+      ]
+    },
+    "faults": [
+      {
+        "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+        "rows": [
+          {
+            "fault": "overlay",
+            "injected": 1,
+            "quarantine": 1
+          }
+        ]
+      },
+      {
+        "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+        "rows": [
+          {
+            "fault": "present",
+            "injected": 1,
+            "quarantine": 1
+          }
+        ]
+      },
+      {
+        "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+        "rows": [
+          {
+            "fault": "restore",
+            "injected": 1,
+            "quarantine": 1
+          }
+        ]
+      }
+    ]
+  },
+  "f2_recheck": {
+    "positive": {
+      "openCycles": 315833,
+      "closeCycles": 140333,
+      "secondCycles": 463362,
+      "appClicks": 2,
+      "basicAfterModal": true,
+      "modalHash": "d774e3f34232ff06c14d23fa54aa7110ca3df7dbf7f77ba6e4217f3bd7d6a61f",
+      "oldHash": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+      "presents": 4,
+      "blits": 788,
+      "frameWrites": 170,
+      "frameReads": 1198,
+      "selectorWrites": [
+        5,
+        5,
+        0,
+        5,
+        5,
+        0
+      ],
+      "localWriteAddresses": [
+        21,
+        23,
+        24,
+        25,
+        156,
+        2806,
+        3020,
+        3021,
+        3022,
+        3023,
+        3024,
+        3025,
+        3026,
+        3027,
+        3028,
+        3029,
+        3030,
+        3031,
+        3032,
+        3033,
+        3040,
+        3041,
+        3042,
+        3043,
+        3044,
+        3045,
+        3046,
+        3047,
+        3048,
+        3049,
+        3050,
+        3051,
+        3052,
+        3053,
+        3054,
+        3055,
+        3056,
+        3057,
+        3058,
+        3059,
+        3060,
+        3061,
+        3062,
+        3063,
+        3064,
+        3065,
+        3066,
+        3070,
+        3071,
+        3072,
+        3073,
+        3074,
+        3075,
+        3076,
+        3077,
+        3078,
+        3079,
+        3080,
+        3081,
+        3082,
+        3092,
+        3102,
+        3589,
+        3590,
+        3616,
+        3617,
+        3618,
+        3619,
+        3620,
+        3621,
+        3622,
+        3623,
+        3624,
+        3625,
+        3626,
+        3627,
+        3628,
+        3629,
+        3630,
+        3631,
+        3632,
+        3633,
+        3634,
+        3635,
+        3636,
+        3637,
+        3638,
+        3639,
+        3640,
+        3641,
+        3642,
+        3645,
+        3646,
+        3647,
+        3648,
+        3649,
+        3650,
+        3651,
+        3652,
+        3653,
+        3654,
+        3655,
+        3656,
+        3657,
+        3658,
+        3705,
+        3706,
+        3707,
+        3708,
+        3709,
+        3710,
+        3711,
+        3712,
+        3713,
+        3714,
+        3715,
+        3716,
+        3717,
+        3718,
+        3719,
+        3720,
+        3721,
+        3722,
+        3723,
+        3724,
+        3725,
+        3726,
+        3727,
+        3728,
+        3729,
+        3730,
+        3731,
+        3732,
+        3733,
+        3734,
+        3735,
+        3736,
+        3737,
+        3738,
+        3739,
+        3740,
+        3741,
+        3742,
+        3743,
+        3744,
+        3745,
+        3746,
+        3747,
+        3748,
+        3749,
+        3750,
+        3751,
+        3752,
+        3753,
+        3754,
+        3755,
+        3756,
+        3757,
+        3758,
+        3759,
+        3760,
+        3761,
+        3762,
+        3763,
+        3764,
+        3765,
+        3766,
+        3767,
+        3768,
+        3769,
+        3770,
+        3771,
+        3772,
+        3773,
+        3774,
+        3775,
+        3776,
+        3777,
+        3778,
+        3779,
+        3780,
+        3781,
+        3782,
+        3783,
+        3784,
+        3785,
+        3786,
+        3787,
+        3788,
+        3789,
+        3790,
+        3791,
+        3792,
+        3793,
+        3794,
+        3795,
+        3796,
+        3797,
+        3798,
+        3799,
+        3800,
+        3801,
+        3802,
+        3803,
+        3804,
+        3805,
+        3806,
+        3807,
+        3808,
+        3809,
+        3810,
+        3811,
+        3812,
+        3813,
+        3814,
+        3815,
+        3816,
+        3817,
+        3818,
+        3819,
+        3820,
+        3821,
+        3830,
+        3831,
+        3832,
+        3833,
+        3834,
+        3835,
+        3836,
+        3837,
+        3838,
+        3839,
+        9998,
+        13700,
+        13701,
+        13702,
+        13703,
+        13704,
+        13705,
+        13706,
+        13707,
+        13708,
+        13709,
+        13710,
+        13711,
+        13712,
+        13713,
+        13720,
+        13721,
+        13722,
+        13723,
+        13724,
+        13725,
+        13726,
+        13727,
+        13728,
+        13729,
+        13730,
+        13731,
+        13732,
+        13733,
+        13736,
+        13737,
+        13738,
+        13739,
+        13740,
+        13744,
+        13745,
+        13746,
+        13747,
+        13748,
+        13749,
+        13750,
+        13751,
+        13752,
+        13753,
+        14000,
+        14001,
+        14002,
+        14003,
+        14004,
+        14005,
+        14006,
+        14007,
+        14008,
+        14009,
+        14010,
+        14011,
+        14012,
+        14013,
+        14014,
+        14015,
+        14016,
+        14017,
+        14025,
+        14026,
+        14032,
+        14033,
+        14034,
+        14035,
+        14036,
+        14037,
+        14038,
+        14039,
+        14040,
+        14041,
+        14042,
+        14043,
+        14044,
+        14045,
+        14046,
+        14047,
+        14056,
+        14057,
+        14058,
+        14059,
+        14060,
+        14061,
+        14062,
+        14063,
+        14064,
+        14065,
+        14066,
+        14067,
+        14070,
+        14071,
+        14072,
+        14073,
+        14074,
+        14075,
+        14076,
+        14077,
+        14078,
+        14079,
+        14080,
+        14081,
+        14087,
+        14089,
+        14090,
+        14091
+      ]
+    },
+    "faults": [
+      {
+        "which": "install",
+        "presents": 0,
+        "blits": 0,
+        "faults": 1,
+        "quarantine": 0
+      },
+      {
+        "which": "draw",
+        "presents": 0,
+        "blits": 1,
+        "faults": 1,
+        "quarantine": 0
+      },
+      {
+        "which": "present",
+        "presents": 1,
+        "blits": 267,
+        "faults": 1,
+        "quarantine": 1
+      },
+      {
+        "which": "restore",
+        "presents": 1,
+        "blits": 268,
+        "faults": 1,
+        "quarantine": 1
+      }
+    ],
+    "denied": [
+      "RUN COUNTER.ATX",
+      "RUNGUI EDIT.ATX",
+      "RUNGUI WRITER.ATX",
+      "private owner field busy"
+    ],
+    "paired": {
+      "old": {
+        "ports": {
+          "boot": 194109,
+          "VERSION": 329376,
+          "MOUNT": 891724,
+          "FONT ATLAS.FNT": 2003535,
+          "DIR *.BAS": 1111663,
+          "launch": 2003452,
+          "ignoredX": 32631,
+          "toggle": 274840
+        },
+        "view": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+        "owner": 1,
+        "afterX": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+        "text": "bab49f66cb3d153297c10de9eee5f4152cae3fd629d5a3412e914b4ca43ce7c2"
+      },
+      "next": {
+        "ports": {
+          "boot": 194121,
+          "VERSION": 329382,
+          "MOUNT": 891730,
+          "FONT ATLAS.FNT": 2003547,
+          "DIR *.BAS": 1111669,
+          "launch": 2003419,
+          "ignoredX": 32631,
+          "toggle": 274840
+        },
+        "view": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+        "owner": 1,
+        "afterX": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+        "text": "bab49f66cb3d153297c10de9eee5f4152cae3fd629d5a3412e914b4ca43ce7c2"
+      },
+      "delta": {
+        "boot": 12,
+        "VERSION": 6,
+        "MOUNT": 6,
+        "FONT ATLAS.FNT": 12,
+        "DIR *.BAS": 6,
+        "launch": -33,
+        "ignoredX": 0,
+        "toggle": 0
+      }
+    }
+  },
+  "live_owner": {
+    "a": {
+      "denied": 543,
+      "finish": {
+        "cycles": 12137453,
+        "reads": 5376,
+        "writes": 1344,
+        "stageReads": 2688,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 45,
+        "checks": 11520,
+        "text": "0fefc5def9dd35919f7042b1fcab9fa77651ecd61ed90407ad77e330d17e0ffc"
+      },
+      "basic": [
+        1,
+        42,
+        5,
+        0
+      ]
+    },
+    "b": {
+      "denied": 543,
+      "finish": {
+        "cycles": 12137459,
+        "reads": 5376,
+        "writes": 1344,
+        "stageReads": 2688,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 45,
+        "checks": 11520,
+        "text": "0fefc5def9dd35919f7042b1fcab9fa77651ecd61ed90407ad77e330d17e0ffc"
+      },
+      "basic": [
+        1,
+        42,
+        5,
+        0
+      ]
+    }
+  },
+  "private_file": {
+    "schema": "atlas-dos1f4-private-file-proof-v1",
+    "measurement": "functional guest instructions; isolated private fixture, not physical timing",
+    "positive": [
+      {
+        "name": "LETTER.TXT",
+        "size": 36,
+        "sectors": 1,
+        "delta": 0,
+        "irq": false,
+        "words": 18,
+        "cycles": 10931197,
+        "candidateCycles": 10931203
+      },
+      {
+        "name": "LETTER.TXT",
+        "size": 36,
+        "sectors": 1,
+        "delta": 12,
+        "irq": true,
+        "words": 18,
+        "cycles": 10931197,
+        "candidateCycles": 10931215
+      },
+      {
+        "name": "FILE0.BIN",
+        "size": 0,
+        "sectors": 0,
+        "delta": 0,
+        "irq": false,
+        "words": 0,
+        "cycles": 11253690,
+        "candidateCycles": 11253696
+      },
+      {
+        "name": "FILE1.BIN",
+        "size": 1,
+        "sectors": 1,
+        "delta": 0,
+        "irq": false,
+        "words": 1,
+        "cycles": 11304276,
+        "candidateCycles": 11304282
+      },
+      {
+        "name": "FILE511.BIN",
+        "size": 511,
+        "sectors": 1,
+        "delta": 0,
+        "irq": false,
+        "words": 256,
+        "cycles": 11612374,
+        "candidateCycles": 11612380
+      },
+      {
+        "name": "FILE512.BIN",
+        "size": 512,
+        "sectors": 1,
+        "delta": 0,
+        "irq": false,
+        "words": 256,
+        "cycles": 11614190,
+        "candidateCycles": 11614196
+      },
+      {
+        "name": "FILE513.BIN",
+        "size": 513,
+        "sectors": 2,
+        "delta": 0,
+        "irq": false,
+        "words": 257,
+        "cycles": 11666981,
+        "candidateCycles": 11666987
+      },
+      {
+        "name": "FILE4096.BIN",
+        "size": 4096,
+        "sectors": 8,
+        "delta": 0,
+        "irq": false,
+        "words": 2048,
+        "cycles": 14049424,
+        "candidateCycles": 14049430
+      }
+    ],
+    "faults": []
+  },
+  "oracle": {
+    "desktop": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+    "1:1": "4cf751d958401b85904cd709374d1d6275e0071bd28099e08f3c7770db669ae2",
+    "1:2": "51f5b4561835be4b78447f8938de0cd82435a3a771cd1365caee7d9766d6fb80",
+    "1:3": "6d08ad2c5a4ba14b7c96b99fd66c950becf2a74819c3da6a9cadf840bfa393be",
+    "2:1": "e6e5765e6d5f742dfef6854826871b11933d9b27130efa901da83b7b9104446a",
+    "2:2": "7a6b8b7f4806d8b7df481b2a1482a4ad6b24e229ef11fbdc121342c4e53f8ef5",
+    "2:3": "62acc40596cf84fce9734be9b458cd6c08a91b64c564bc3047fe437c3e25cc7a",
+    "3:1": "e5bdb695ce6d010dcf5fd0cdc7de2b3f659d4754a3299634610846106f076c2c",
+    "3:2": "74671396c2bf8b349a48b85b2f90ee268a97c1840da748e0ff80a2c0eec4b1ff",
+    "3:3": "a38679510ed5095e50ff15bb9afb3dff10c970743ea6ab4599ee1bf7958161d5",
+    "4:1": "c55913d436ecb3efa545994aa19ef4c17d77d61fe72ff8cee86853ed8cfe8aa9",
+    "4:2": "710aacbd20dd33f779b4d9fc1de3602e12f637c38752b9b9acd5d3b28b78de45",
+    "4:3": "12d704bb9a61da88c30924baca3abf3a124fbb7b769504e5f91b8030b0fadc89",
+    "5:1": "aa61035c2bd40bec1c2ea7122372736943e671ea8a84ce43e4c752c70083e380",
+    "5:2": "6e20ecf2ce2aa7761447734bdf4e79bfbe2f2cb5dc22475077f1ba66b637e123",
+    "5:3": "1eb879062c6f6eff37e1b7ae04cc411849d34a74af8e643d6ffd66f8835bee52"
+  },
+  "vectors": {
+    "bad-volume.img": "8f0a06ac199e4c51f9fd1b981f81a06abfb349f767fde1aa74a953fb971268ce",
+    "corrupt-app.img": "0e662ac207844f65169bc55666310c51a24d6a5c3259db9c73d67683e7d29563",
+    "deep-invalid-app.img": "dc46d9b978b86d2f739947ed1f7d1fe553d4a7b1e278e5131040685d0c50cde5",
+    "malformed-app.img": "8b6658c23136cf8ba447df591a4857d73a226ac1f7184bf53995ce689232d82e",
+    "missing-apps.img": "390a42398c2c6270376524526d19ec264206f94c7db65001f51ca70ad71d4a2f"
+  },
+  "browser": {
+    "version": "Chromium 156.0.8078.159",
+    "direct": [
+      {
+        "name": "Editor button",
+        "launch": {
+          "modes": [
+            1
+          ],
+          "seenText": false
+        },
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Writer button",
+        "launch": {
+          "modes": [
+            1
+          ],
+          "seenText": false
+        },
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Calc button",
+        "launch": {
+          "modes": [
+            1
+          ],
+          "seenText": false
+        },
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Calc menu",
+        "launch": {
+          "modes": [
+            1
+          ],
+          "seenText": false
+        },
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Editor icon",
+        "launch": {
+          "modes": [
+            1
+          ],
+          "seenText": false
+        },
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Terminal menu",
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Terminal icon",
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Files menu",
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Files icon",
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Desktop Escape",
+        "return": {
+          "modes": [],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Removed X location",
+        "return": {
+          "modes": [],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Explicit F1 round trip in Editor",
+        "return": {
+          "modes": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "seenText": true
+        }
+      },
+      {
+        "name": "Text mode menu and actual CLI",
+        "return": {
+          "modes": [
+            0
+          ],
+          "seenText": true
+        }
+      }
+    ],
+    "extracted": [
+      {
+        "name": "Editor button",
+        "launch": {
+          "modes": [
+            1
+          ],
+          "seenText": false
+        },
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Writer button",
+        "launch": {
+          "modes": [
+            1
+          ],
+          "seenText": false
+        },
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Calc button",
+        "launch": {
+          "modes": [
+            1
+          ],
+          "seenText": false
+        },
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Calc menu",
+        "launch": {
+          "modes": [
+            1
+          ],
+          "seenText": false
+        },
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Editor icon",
+        "launch": {
+          "modes": [
+            1
+          ],
+          "seenText": false
+        },
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Terminal menu",
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Terminal icon",
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Files menu",
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Files icon",
+        "return": {
+          "modes": [
+            1,
+            1
+          ],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Desktop Escape",
+        "return": {
+          "modes": [],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Removed X location",
+        "return": {
+          "modes": [],
+          "seenText": false
+        }
+      },
+      {
+        "name": "Explicit F1 round trip in Editor",
+        "return": {
+          "modes": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "seenText": true
+        }
+      },
+      {
+        "name": "Text mode menu and actual CLI",
+        "return": {
+          "modes": [
+            0
+          ],
+          "seenText": true
+        }
+      }
+    ],
+    "screenshot_sha256": "59310fd476effbc891b5149ec0b5c6243740d0f320d41c102e40746f7c819093",
+    "preview_sha256": "f71837a7291b974e87727ac467e448bb795f6d11bf3ccff591e634532e79c77d",
+    "preview_bytes": 225892
+  },
+  "runnable_mutants_rejected": 5
+}

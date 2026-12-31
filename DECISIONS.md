@@ -1561,3 +1561,11 @@ integration, not physical release.
   data have distinct native text. First safe modal redraws entire desktop;
   measure and qualify retained-surface optimization later. Existing explicit
   mode-change commands unaffected; no general API or deeper loader claim.
+
+- AES1d: loading/restoring console memory does not imply a TEXT display
+  switch. Retain proven graphics mode for native verified desktop-origin
+  GUI start/close. Explicit app F1 remains its own frontend choice; visible
+  Text mode menu is the sole desktop-to-CLI return. Remove misleading X;
+  Files and Terminal honest placeholders until native applications.
+- Boot TEXT/DESKTOP selection in ATLAS.CONF by user decision; system settings
+  GUI intentionally deferred until near project end. Not yet native boot ABI.

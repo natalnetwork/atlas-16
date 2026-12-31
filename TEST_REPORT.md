@@ -7119,3 +7119,24 @@ AES1b Lehrbuch: 361 Seiten (183 Diagramme); die bisherigen 358 Seiten wurden auf
 - Systembook PDF 364 pages, 184 diagrams; previous 361 page texts, links,
   outline preserved, 4 raster spot checks pixel-identical and 3 new pages
   visually inspected. No physical timing, overall Quartus or FPGA release.
+
+### AES1d direct graphical desktop
+
+- Exact AES1c 18-case baseline red: actual mode writes [0,1] at launch,
+  [0,1] at close; Files [0], Terminal already graphics. Final 24 guest
+  cases (12 twice) all correct. App/menu and return [1,1], error placeholders
+  [1,1], desktop Esc/old X [] and only deliberate Text mode [0]; no transient
+  TEXT in other 11 paths. Independent exact desktop pixels restored.
+- 14 native alert cases including real malformed ATX3 version with valid
+  filesystem after owner revoke; held input/drag/gap ignored, 3 injected
+  graphics failures quarantined, five runnable direct-launch mutants rejected.
+- Actual sync CPU+IR2 new stage 20 cases, 582488 assertions, exact independent
+  2460 write trace, all four selectors + precise timer returns. Prior F2
+  stage RTL 23 cases/681634 assertions and functional F2 complete; actual
+  verified owner preserved and eight file proof pairs (explicit IRQ +12 only).
+- Actual Chromium 156 direct and extracted ZIP click all 12 actions;
+  explicit app F1 round trip separate from desktop text menu; CLI VERSION
+  after deliberate menu selection. Exact framebuffer, no web/JS errors.
+  Six ZIP members verified. Common ROM 23005, 1571 free.
+- PDF 367 pages, 185 diagrams; previous 364 pages text/links/outline exact,
+  4 old raster samples pixel-identical and 3 new pages visually inspected.

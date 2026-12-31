@@ -1227,3 +1227,11 @@ resident sources finds no preexisting references; no public ABI. Existing
 RAM14461 pending launch and 14462 origin reused with private 14462=2
 pre-mode file-read marker; pending6 resumes verified file staging after
 TEXT ACK. No mutation of actual disk or new FPGA MMIO.
+
+AES1d RAM14109 (previous reserved desktop alert word) becomes trusted
+app ordinal 1..3 during the direct GUI origin lifetime; cleared on desktop
+entry / modal close. RAM14462 origin1, verified pre-mode staging retained;
+14461 clearing before direct GUI admission. No new public ABI/MMIO. Static
+scene data RAM4096..5422 (end-exclusive 5423), command stream end4666;
+menu logical hit [344,454)×[0,26), event11. Existing source selection MMIO
+0x6084, acknowledged status 0x6085. Only explicit desktop menu requests 0.

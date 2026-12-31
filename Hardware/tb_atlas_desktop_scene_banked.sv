@@ -1,7 +1,7 @@
 // Actual synchronous CPU + IR2 store: exact old desktop staging write trace.
 `timescale 1ns/1ps
-module tb_atlas_desktop_scene_banked;
- localparam N=90112, AW=$clog2(N+1), BUSY=3526, SAVEP=3524, WRITES=2483;
+module tb_atlas_desktop_scene_banked #(parameter integer WRITES=2483);
+ localparam N=90112, AW=$clog2(N+1), BUSY=3526, SAVEP=3524;
  logic clk=0,rst=1,cpu_rst=1,host_hold=1,running=0;
  logic [4:0] cmd=0;logic [AW-1:0] load_addr=0;logic [15:0] load_data=0;
  wire ready,blocked,load_fault,sel_fault,irq_fault,pending_verify;

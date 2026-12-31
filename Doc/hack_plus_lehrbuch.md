@@ -16552,3 +16552,117 @@ mit der Rolle des Anzeigebestätigungssignals. Berechne auch, wie viele Byte
 2.595 freigewordene 16-Bit-ROM-Wörter darstellen (Lösung: 5.190 Byte).
 
 [Native Quellen, Messwerte und vollständige Abnahme](../Spec/atlas_desktop_missing_app_candidate_v1.md).
+
+# Entwicklungsnachtrag: Der Desktop als eigenständige Arbeitsumgebung
+
+Ein Desktop ist nicht einfach ein umgeschalteter Bildschirm. Wenn wir ein
+symbolisches Programm anklicken, erwarten wir, dass die nächste Ansicht
+zur bisherigen grafischen Umgebung gehört. Ein unnötiger Wechsel über
+die Kommandozeile fällt sofort auf. Im AtlasOS-Prototyp war genau dieser
+Umweg im nativen Launcher enthalten, obwohl die Anwendungen selbst bereits
+in der Grafikansicht laufen konnten.
+
+![Echte Bildschirmaufnahme mit eigenem Menüpunkt Text mode](figures/atlas-desktop-direct-aes1d.png)
+
+*Abbildung: Der Desktop hat jetzt einen eigenen Menüpunkt „Text mode“.
+Nur diese bewusst gewählte Aktion kehrt zur Kommandozeile zurück. Die
+Anwendungen und Dialoge werden im Grafikmodus geschlossen.*
+
+## Programm laden ist nicht Bildschirm umschalten
+
+Die bisherige Lösung hatte das Laden von ATX3-Programmen mit dem Textmodus
+verknüpft. Tatsächlich braucht das Ladeprogramm einen geprüften Dateipuffer,
+RAM-Arbeitsbereiche und eine sichere Besitzzuweisung. All dies ist unabhängig
+von der gegenwärtig sichtbaren Bildquelle. Deshalb kann der neue Launcher die
+verifizierte Datei laden, während das alte Desktop-Bild sichtbar bleibt.
+
+Einen wichtigen Unterschied müssen wir beachten: AtlasOS sichert den Inhalt
+des Textkonsolenspeichers, weil eine Anwendung später bewusst in ihre eigene
+Textansicht wechseln kann. Diese **Sicherung des Speichers** ist aber kein
+Befehl, die Bildquelle auf Text umzuschalten. Der neue Pfad trennt beides.
+Nach der Prüfung übernimmt die eigentliche Anwendung pixelgenau die neue
+Bildfläche und der bestätigte Grafikmodus bleibt erhalten. Bei der Rückkehr
+wird der gespeicherte Konsolenzustand im Hintergrund wiederhergestellt,
+bevor der Desktop erneut gezeichnet wird.
+
+```mermaid
+flowchart TD
+ A["Desktop: geprüfte Datei"] --> B["Besitz prüfen und Konsole sichern"]
+ B --> C["ATX3 laden und GUI zeichnen"]
+ C --> D["Grafik-PRESENT bestätigt"]
+ D --> E["Anwendung: Escape"]
+ E --> F["Besitz freigeben, Konsolenspeicher restaurieren"]
+ F --> G["Desktop zeichnen, Grafik-PRESENT bestätigt"]
+ H["Desktop-Menü: Text mode"] --> I["TEXT-Anforderung und ACK"]
+ I --> J["Kommandozeile"]
+```
+
+Das MMIO-Register für die Bildquelle liegt bei der Testvariante an der
+Wortadresse `0x6084` (dezimal 24708). Die Anforderung 0 bedeutet Text,
+1 bedeutet Grafik. Eine Anforderung ist noch keine Bestätigung: Der
+Bildquellenwechsel und die Bildfreigabe sind eigene vollständig geprüfte
+Schritte. Die Spur des wirklichen Gastprozessors lässt sich daher benutzen,
+um einen unbeabsichtigten Wechsel zu erkennen.
+
+| Vorgang | Alte Anforderungsspur | Neue Spur |
+|---|---|---|
+| GUI starten und schließen | 0, 1, 0, 1 | 1, 1 |
+| Files-Symbol (noch Platzhalter) | 0 | 1, 1 |
+| Escape im Desktop | 0 | keine |
+| Text mode im Menü | nicht vorhanden | 0 |
+
+## Wie ein grafisches Bedienelement zu einem Ereignis wird
+
+Die 14-Pixel-Schrift und die Klickbereiche werden im logischen
+854×480-Raster definiert. Der neue Menüpunkt beginnt grafisch bei x=356;
+seine native Hitregion umfasst x von 344 einschließlich bis 454
+(ausschließlich) und y von 0 bis 26 (ausschließlich). Beim Übergang
+zwischen Drücken und Loslassen liefert der Zeigereingabecode die Ereignis-ID
+11. Der Launcher unterscheidet diese von den übrigen auswählbaren Einträgen.
+Der Browser skaliert auf 1280×720 und liefert lediglich Koordinaten und
+Tastaturzustand; er öffnet keinen Ersatzdialog und entscheidet nicht, welche
+Anwendung geladen wird.
+
+Wir verschieben die neue Menüschrift in die vorhandene statische Szene auf
+ROM-Seite 6, statt den Desktop zweimal zu zeichnen. Der neue Tabellenbereich
+endet an Wortadresse 4666, die zugehörigen Glyphendaten an 5423. Der
+nativen Tabellenleser behält seine Schleifen. Ein unabhängiges Modell erstellt
+alle 2.460 erwarteten Wortzugriffe der Initialisierung. 582.488 Prüfaussagen
+im synchronen CPU-/ROM-Prüfstand waren erfolgreich. Die gemeinsame ROM-Belegung
+liegt bei 23.005 von 24.576 Wörtern. Wir haben damit noch 1.571 Wörter Platz.
+
+## Beobachtbare Bedienung und weitere Aufgaben
+
+24 native Tests decken die zwölf Aktionen jeweils mit und ohne bereits
+geladene Systemressourcen ab. Die echte Browserprüfung zeigt, dass auch
+bei der Betätigung des Menüpunktes anschließend tatsächlich die native
+Kommandozeile funktioniert. Editor-, Writer- und Calc-Starts benötigen im
+Vergleich zum letzten Stand bei vorbereiteten Ressourcen praktisch dieselbe
+Anzahl Gastinstruktionen. Ein Wechsel zu Text und zurück kostet in einer
+realen Anzeige zusätzlich Zeit; die zwei nicht mehr benötigten
+Bildquellen-Operationen und deren Bestätigungen entfallen.
+
+| Start mit geladenen Ressourcen | Vorher | Nachher |
+|---|---:|---:|
+| Editor (Schaltfläche) | 2.044.963 | 2.044.448 |
+| Writer | 1.912.001 | 1.911.990 |
+| Calculator | 1.430.714 | 1.430.693 |
+
+Die Zahlen sind Gastinstruktionen aus dem funktionalen Emulator. Sie messen
+keine reale Bildwiederholrate und keine physische Bildschirm-Umschaltzeit.
+Der Vorteil liegt zunächst in einem widerspruchsfreien Bedienablauf, nicht
+in einem groß behaupteten CPU-Geschwindigkeitsgewinn.
+
+Files und Terminal sind Platzhalter und melden das klar in einem Dialog.
+Ein grafischer Dateimanager und die vollständige Menü-/Dialogbibliothek
+bleiben eigene Entwicklungsaufgaben. Welche Ansicht der Computer beim
+Start zeigt, soll künftig in ATLAS.CONF stehen; der grafische Dialog für
+Systemeinstellungen folgt am Ende des Projekts. Das ist eine Entscheidung
+des Entwurfs, noch keine Zusage über eine abgeschlossene physische Abnahme.
+
+**Übung:** Erläutere den Unterschied zwischen dem Sichern der Konsolen-RAM-Wörter
+und dem Schreiben des MMIO-Wertes 0. Warum verwendet der Menü-Hit-Test
+halb offene Intervalle? Erkläre, weshalb ein Klick auf x=454 nicht mehr
+zum neuen Menüpunkt gehört.
+
+[Native Quellen, Testmatrix und Messungen](../Spec/atlas_desktop_direct_launch_candidate_v1.md).

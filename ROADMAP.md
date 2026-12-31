@@ -1961,3 +1961,10 @@ immutable retained-surface/dirty rectangle path, deeper ATX3 errors, unified
 widget API and qualified physical M10 remain outstanding. Prioritize user
 reported desktop errors, then native window/menu/dialog control library and
 DOS persistence. See Spec/atlas_desktop_missing_app_candidate_v1.md.
+
+AES1d verified PC-only native direct app start/return and visible Text mode
+menu (sole desktop exit to CLI); Desktop Escape no longer means TEXT and
+old X removed. Terminal and Files graphical placeholders, native file manager
+and full dropdown controls remain. User wants boot modality configured
+through ATLAS.CONF and graphical settings dialog near project end. Native
+boot config is next, then DOS write/GUI services/retained display and M10/M11.

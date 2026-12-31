@@ -3698,3 +3698,20 @@ Systembook 364 pages /184 diagrams. PC test only, no FPGA fit/board approval.
 Next: retain and restore display surfaces/dirty rectangles instead of full
 redraw, deeper ATX3/mode-ACK errors and public shared widget API, DOS writes,
 IR2 actual top/M10/M11; separate physical acceptance.
+
+## 2026-12-30 — AES1d (direct graphical launcher)
+User verified Terminal dialog, reported transient text and menu fallbacks;
+requested only explicit menu returns CLI and configurable boot mode later.
+AES1d linked native direct GUI start/close (no TEXT transition), native
+Text mode menu event11, no Desktop Escape or X fallback; Files/Terminal
+honest graphical placeholders. Deep ATX3 header failure after verified
+file load now also native alert after revocation. 24 guest click/escape
+paths (12 twice), all correct exact MODE trace; 14 alert cases including
+new deeper loader faults, 3 injected graphics faults quarantined, 5 linked
+mutants rejected. Offline Chromium direct/extracted ZIP all 12 paths and
+intentional app F1 tested. New scene stage 582488 actual CPU/overlay RTL
+checks, prior F2 RTL 681634, live private owner and 8 file proof regression.
+Common ROM 23005/24576 (1571 free). 367-page system book, 185 diagrams.
+No physical qualification or public GUI ABI. Next: native ATLAS.CONF
+boot TEXT/DESKTOP setting with safe defaults; file manager and settings
+GUI later per user. See Spec/atlas_desktop_direct_launch_candidate_v1.md.

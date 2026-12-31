@@ -79,7 +79,7 @@ def recheck_page():
     body=body.replace('PUBLISH','RECHECK').replace('@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
     return replace_once(body,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
 
-def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False,scene_candidate=False,desktop_alert_font=None):
+def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False,scene_candidate=False,desktop_alert_font=None,direct_candidate=False):
     require_profile(profile)
     if type(lookup_recheck) is not bool:raise ValueError("lookup recheck must be explicit boolean")
     if lookup_recheck and profile!=8:raise ValueError("lookup recheck requires explicit IR2")
@@ -157,5 +157,11 @@ def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_pu
         stage=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
         if sha(stage[0])!='6cd1cf0b23a75426d6c7c6a63d7a427670e6dd19b61d0d76ffcd481df0fcc7ee':raise ValueError('desktop alert predecessor drift')
         h,c,reserved[2]=transform(h,c,import_font(desktop_alert_font))
+    if direct_candidate:
+        if desktop_alert_font is None:raise ValueError('direct launch requires explicit desktop alert candidate')
+        from atlas_desktop_direct_launch import transform
+        stage=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
+        if sha(stage[0])!='7bf7731a0f60d1bf059cd011f0ac6d82bcf45474b7669ede809091d692dbaa49':raise ValueError('direct launch predecessor drift')
+        h,c,reserved[1],reserved[2]=transform(h,c,reserved[1],reserved[2],import_font(desktop_alert_font))
     return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,
                      profile=8,extra_pages=[wide,*reserved])

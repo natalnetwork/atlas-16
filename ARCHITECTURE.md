@@ -1964,3 +1964,13 @@ Errors before that transition render a private modal in the actual desktop,
 use the normal presentation receipt, exclusive coherent input, then redraw
 and restore old front. A deeper ATX3 validation error is still a separate
 future path. No new public ABI or physical address allocation.
+
+### AES1d direct GUI origin
+Checked desktop file read precedes app admission. The native loader accepts
+already-graphics only for trusted pending GUI origin and proven mode. Hidden
+console backup/restore remains the same memory operation; display request
+0 is not needed to load or close GUI. Normal explicit app frontend F1 remains.
+Desktop menu event11 is the sole CLI transition; old Escape/X are no-action.
+Static scene page6 data contains updated visible menu and status bar, common
+renderer logic unchanged except table bounds. Native fixed Files placeholder
+and deep loader errors after owner revoke reuse the private desktop alert.
