@@ -1,0 +1,39 @@
+{
+  "profile": "document-ADW1-AFSM-v2",
+  "physical_board": false,
+  "actual_vendor_qsys_generated": false,
+  "actual_top_rtl": true,
+  "device_side_conduit_fixture": true,
+  "cases": {
+    "exact_document_rom": {
+      "sha256": "e9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7",
+      "typed_transactions": 180228,
+      "assertions": 5322432,
+      "cpu_retirements": 102
+    },
+    "legacy_consistent_rom_denied": {
+      "sha256": "9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b",
+      "typed_transactions": 180228,
+      "assertions": 5322428,
+      "cpu_retirements": 0
+    }
+  },
+  "document_afsm_directed_assertions": 95,
+  "document_afsm_compiling_mutations_rejected": 9,
+  "source_shell_binding_mutations_rejected": 10,
+  "document_client_compiling_mutations_rejected": 7,
+  "synthetic_qsys_dedicated_reset_mutations_rejected": 10,
+  "synthetic_qsys_merged_reset_mutations_rejected": 22,
+  "legacy_authority_assertions": 42,
+  "legacy_authority_mutations_rejected": 12,
+  "legacy_afsm_assertions": 259,
+  "legacy_afsm_mutations_rejected": 21,
+  "legacy_client_compiling_mutations_rejected": 8,
+  "remaining_gates": [
+    "actual Quartus generated Qsys and QIP evidence",
+    "fresh board Map/Fit/STA/CDC and HPS handoff review",
+    "exclusive protected HPS driver with durable boot/reset witness",
+    "separately authorized physical disposable regular-volume save/recovery",
+    "FAT32 USB read/write and persistence"
+  ]
+}

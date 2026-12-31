@@ -119,8 +119,11 @@ and full grouped identity comparisons (1,440 + 393,216 assertions,
 four mutations) still pass. The exact document ROM passed actual
 CPU/top/board-service RTL readback and boot (180,228 typed operations,
 5,322,432 assertions, 102 CPU retirements). This uses a device-side
-conduit fixture, not generated Qsys or real HPS. The separate wrong-ROM
-readback is additionally required before declaring the complete pin test.
+conduit fixture, not generated Qsys or real HPS. The separate complete legacy ROM, independently hash-consistent but
+not the new pin, also completed all 180,228 typed operations and
+5,322,428 assertions, with zero CPU retirements, no ROM trust and no
+owner authorization. This proves correct-image boot versus exact
+wrong-image hold at the device-side RTL boundary.
 
 `Tools/prepare_file_document_board.py` derives a separate source-only
 DE10-Nano shell and the ADW1 Qsys source. All legacy external pin
