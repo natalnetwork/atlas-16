@@ -2150,3 +2150,9 @@ increasing events and independently random sessions. Hold exact
 resource identity and provider references until safe retirement;
 reset assertion alone never certifies previous I/O drainage. A
 failed or stale event cannot be repaired by reopening a device.
+
+DOS2cg3c1: hold the FPGA manager's owner-thread mutex for the full
+event in a dedicated kernel worker, never unlock it in a user's
+ioctl context. Do not equate an operating FPGA with the expected
+image: only the verified one-shot exclusive load plus continued
+hardware state and independent continuity can establish provenance.

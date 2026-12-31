@@ -2484,3 +2484,12 @@ release precede one binding of the pinned reviewed QMR1 resources.
 A stale ticket or unproven withdrawal cannot re-open the transport.
 The actual manager/bridge/reset ownership and physical witness remain
 an explicit, unimplemented platform dependency.
+
+DOS2cg3c1: only the kernel-owned dedicated-worker Cyclone V manager
+load can contribute IMAGE evidence to the protected boot anchor.
+The exact private raw-image buffer and pinned length/SHA are checked
+before and after the single guarded operation; direct hardware state
+is sampled through the manager driver. Raw board witnesses still
+establish independent reset, bridge/map ownership, continuity and
+drain/fail-safe, not bitstream identity. See
+`Spec/atlas_hps_pinned_image_v1.md`.

@@ -1,6 +1,6 @@
 config ATLAS16_HPS_TRANSPORT
 	bool "Atlas16 protected HPS transport (requires qualified board provider)"
-	depends on HAS_IOMEM
+	depends on HAS_IOMEM && OF && FPGA=y && FPGA_MGR_SOCFPGA=y
 	select CRYPTO
 	select CRYPTO_SHA256
 	help

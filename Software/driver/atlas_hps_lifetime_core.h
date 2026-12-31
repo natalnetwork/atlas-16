@@ -42,6 +42,8 @@ int atlas_lifetime_init(struct atlas_lifetime_core *,const __u8 boot[16]);
 int atlas_lifetime_claim(struct atlas_lifetime_core *,const struct atlas_lifetime_provider *,
     const __u8 image[32],const __u8 map[32],const __u8 session[16],struct atlas_lifetime_ticket *);
 int atlas_lifetime_step(struct atlas_lifetime_core *,const struct atlas_lifetime_ticket *,enum atlas_lifetime_phase);
+/* Re-observe actual isolation/reset immediately before effectful load. */
+int atlas_lifetime_verify_asserted(struct atlas_lifetime_core *,const struct atlas_lifetime_ticket *);
 int atlas_lifetime_bind(struct atlas_lifetime_core *,const struct atlas_lifetime_ticket *,struct atlas_kio_pins *);
 int atlas_lifetime_observe(struct atlas_lifetime_core *,const struct atlas_lifetime_ticket *,struct atlas_kio_snapshot *);
 int atlas_lifetime_read(struct atlas_lifetime_core *,const struct atlas_lifetime_ticket *,__u32,__u32,__u32 *);

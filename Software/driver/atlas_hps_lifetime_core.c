@@ -74,6 +74,12 @@ int atlas_lifetime_step(struct atlas_lifetime_core *a,const struct atlas_lifetim
     if(!flags||!exact(a,flags))return fail(a,t);
     a->phase=next;return 0;
 }
+int atlas_lifetime_verify_asserted(struct atlas_lifetime_core *a,const struct atlas_lifetime_ticket *t)
+{
+    if(!current(a,t)||a->phase!=AL_ASSERTED)return -1;
+    if(!exact(a,ALW_RESET))return fail(a,t);
+    return 0;
+}
 int atlas_lifetime_bind(struct atlas_lifetime_core *a,const struct atlas_lifetime_ticket *t,struct atlas_kio_pins *pins)
 {
     if(!pins)return -1;

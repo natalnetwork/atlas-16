@@ -8405,3 +8405,23 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   target module load or actual reset/configuration/mmio/storage.
 - No RTL, guest ROM or userspace ioctl ABI change. Host mutex/
   syscall costs still need actual Cortex-A9 measurement.
+
+### DOS2cg3c1: protected exact full-image manager load
+- `Tools/test_atlas_hps_image_core.py --mutations`: 253 C/UBSan
+  checks using OpenSSL SHA-256 and synthetic manager; 20 actual
+  compiled mutants rejected. Exact separate size/hash, one-shot load,
+  pre/post independent safety, actual state contract, posthash,
+  forged IMAGE flag/digest, and no retry. Coupled with the actual
+  boot lifetime core (no stage advance without loaded witness,
+  post-load drain loss and later state or continuity loss fence).
+- `Tools/test_atlas_hps_lifetime_core.py --mutations`: 780 checks,
+  28 compiled mutations; added preprogram phase and repeated actual
+  reset/isolation/drain witness fault matrix.
+- `Tools/test_atlas_hps_kmod_build.py --built-in --fpga-api`:
+  generic Debian 6.12.117 x86-64 and ARM EABI5 actual API object
+  builds in isolated copy, explicitly enabling FPGA/OF macros since
+  generic configuration lacks required framework. Readelf checks
+  require real `fpga_mgr_load`, lock/unlock and OF get references.
+  Generic inert out-of-tree module builds pass separately. This is not
+  a linked or running target kernel. No target board/real programming,
+  MMIO, storage, UAPI, guest ROM or RTL changes.

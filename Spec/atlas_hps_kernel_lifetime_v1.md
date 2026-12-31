@@ -101,3 +101,12 @@ The manager lock alone cannot prove absence of JTAG or uncoordinated
 reset; actual independent loss latching and pre-reset drain remain
 separate. No generated bitstream, reset or flash access was performed
 by this increment.
+
+DOS2cg3c1 implements the first part of this next step:
+[exact pinned manager load and witness](atlas_hps_pinned_image_v1.md).
+The kernel registration now requires the actual manager node, expected
+raw image length and actual manager ownership by a dedicated worker.
+BOARD evidence no longer supplies the image flag/digest; only the
+kernel-owned, exactly hashed full manager load can advance CONFIGURED.
+Actual bridge, reset, watchdog, resource ownership and independent
+continuity/drain still require a separately qualified provider.

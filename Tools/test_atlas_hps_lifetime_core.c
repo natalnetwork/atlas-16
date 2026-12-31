@@ -171,6 +171,21 @@ static void lifecycle_edges(void) {
         CHECK(!memcmp(a.boot,boot,16));done(&a,&f,&second);
     }
 }
+static void preprogram(void) {
+    for(unsigned m=0;m<5;++m){
+        struct atlas_lifetime_core a={0};struct fake f={0};
+        CHECK(!atlas_lifetime_init(&a,boot));struct atlas_lifetime_ticket t=claim(&a,&f);
+        set(&f,ALW_RESET);CHECK(atlas_lifetime_verify_asserted(&a,&t)!=0&&!f.revokes);
+        CHECK(!atlas_lifetime_step(&a,&t,AL_ASSERTED));
+        if(m==0)f.e.flags^=ALW_DRAINED;
+        if(m==1)f.e.flags|=ALW_BRIDGE;
+        if(m==2)f.e.qsys_map[0]^=1;
+        if(m==3){f.change_second=1;f.samples=0;}
+        if(m==4){CHECK(!atlas_lifetime_verify_asserted(&a,&t));CHECK(!f.revokes);CHECK(atlas_lifetime_step(&a,&t,AL_CONFIGURED)!=0); }
+        else CHECK(atlas_lifetime_verify_asserted(&a,&t)!=0&&f.revokes==1);
+        f.change_second=0;done(&a,&f,&t);
+    }
+}
 static void entropy(void) {
     struct atlas_lifetime_core a={0};struct fake f={0};struct atlas_lifetime_ticket t;
     struct atlas_lifetime_provider p={&f,sample,read32,write32,revoke};__u8 z[32]={0};
@@ -184,6 +199,6 @@ static void entropy(void) {
     CHECK(atlas_lifetime_claim(&a,&p,image,map,session,&t)!=0&&t.event==0);
 }
 int main(void) {
-    integration();phase_failures();live_failures();lifecycle_edges();entropy();
+    integration();phase_failures();live_failures();lifecycle_edges();preprogram();entropy();
     printf("PASS %u boot-owned lifetime checks (host, synthetic observations)\n",checks);return 0;
 }

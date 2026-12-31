@@ -2690,3 +2690,11 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   load and real hardware-state witness tied to the reset ticket;
   independent unobserved-reset/configuration loss latch, reset/drain,
   secure client boot-identity publication and board acceptance.
+- [x] DOS2cg3c1 actual protected same-worker Cyclone V manager core,
+  exact bounded private full RBF hash/load/hash and independent live
+  manager state; actual IMAGE evidence can no longer be supplied by
+  raw provider. Compile-only target API path + host policy tests.
+- [ ] DOS2cg3c2 actual dedicated board worker acquiring/releasing all
+  qualified HPS↔FPGA/FPGA→SDRAM bridge/reset/resources and protected
+  reset/drain/continuity/watchdog proof, with fail-closed readback;
+  exact fitted RBF, generated Qsys and protected actual kernel needed.

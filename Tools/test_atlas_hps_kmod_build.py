@@ -7,16 +7,19 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--headers',type=Path,required=True);p.add_argument('--arch');p.add_argument('--cross-compile');p.add_argument('--cc');p.add_argument('--hostcc');p.add_argument('--built-in',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--headers',type=Path,required=True);p.add_argument('--arch');p.add_argument('--cross-compile');p.add_argument('--cc');p.add_argument('--hostcc');p.add_argument('--built-in',action='store_true');p.add_argument('--fpga-api',action='store_true');a=p.parse_args()
  h=a.headers.resolve();assert (h/'Makefile').is_file(),h
  with tempfile.TemporaryDirectory() as td:
   d=Path(td)
-  for name in ('Makefile','atlas_hps_transport_uapi.h','atlas_hps_transport_core.h','atlas_hps_transport_core.c','atlas_hps_transport_chrdev.h','atlas_hps_transport_chrdev.c','atlas_hps_resource_map.h','atlas_hps_resource_map.c','atlas_hps_resource_kernel.c','atlas_hps_lifetime_core.h','atlas_hps_lifetime_core.c','atlas_hps_lifetime_kernel.h','atlas_hps_lifetime_kernel.c','Kconfig'):
+  for name in ('Makefile','atlas_hps_transport_uapi.h','atlas_hps_transport_core.h','atlas_hps_transport_core.c','atlas_hps_transport_chrdev.h','atlas_hps_transport_chrdev.c','atlas_hps_resource_map.h','atlas_hps_resource_map.c','atlas_hps_resource_kernel.c','atlas_hps_lifetime_core.h','atlas_hps_lifetime_core.c','atlas_hps_lifetime_kernel.h','atlas_hps_lifetime_kernel.c','atlas_hps_socfpga_image.h','atlas_hps_socfpga_image.c','atlas_hps_image_core.h','atlas_hps_image_core.c','Kconfig'):
    shutil.copyfile(ROOT/'Software/driver'/name,d/name)
   if a.built_in:
    # Exercise Kbuild's non-MODULE branch in the isolated copied source
    # tree. This compiles a built-in archive; no kernel is linked/booted.
    f=d/'Makefile';f.write_text(f.read_text().replace('obj-m += atlas16_hps_transport.o','obj-y += atlas16_hps_transport.o'))
+  if a.fpga_api:
+   assert a.built_in,'FPGA API path is object compilation only, not modpost'
+   f=d/'Makefile';f.write_text(f.read_text()+'\nccflags-y += -DCONFIG_FPGA=1 -DCONFIG_OF=1\n')
   cmd=['make','-C',str(h),'M='+str(d)]
   for key,val in (('ARCH',a.arch),('CROSS_COMPILE',a.cross_compile),('CC',a.cc),('HOSTCC',a.hostcc)):
    if val:cmd.append(key+'='+val)
@@ -30,7 +33,11 @@ def main():
    # the compile-only module guard returns before these calls.
    symbols=subprocess.check_output(['readelf','-Ws',str(obj)],text=True)
    assert 'get_random_bytes' in symbols and 'rng_is_initialized' in symbols,symbols
-   print('PASS built-in object/archive compilation only:',desc)
+   if a.fpga_api:
+    manager=subprocess.check_output(['readelf','-Ws',str(d/'atlas_hps_socfpga_image.o')],text=True)
+    for symbol in ('fpga_mgr_load','fpga_mgr_lock','fpga_mgr_unlock','of_fpga_mgr_get'):
+     assert symbol in manager,(symbol,manager)
+   print('PASS built-in object/archive compilation only:',desc,'actual FPGA API branch' if a.fpga_api else '')
    return
   subprocess.run(cmd+['modules'],check=True)
   mod=d/'atlas16_hps_transport.ko';assert mod.is_file() and mod.stat().st_size>0

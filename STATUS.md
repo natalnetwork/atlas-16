@@ -4627,3 +4627,13 @@ Generic ARM and x86 built-in archive and inert module builds pass.
 Actual protected manager load/reset observer, board-specific continuity
 and drain, Qsys/Quartus evidence, client boot-pin publication and
 DE10-Nano acceptance remain open.
+
+DOS2cg3c1: actual Linux FPGA Manager load path in kernel source now
+owns an exact Cyclone V manager in a dedicated worker and binds one
+size/SHA-pinned private full RBF to the reset ticket. The portable
+image gate rejects false/forged image evidence, missing safety before
+or after load, uncertain completion or changed bytes. 253 image checks
+and 20 compiled defects; 780 lifetime checks and 28 defects. Generic
+ARM/x86 actual FPGA API archive compilation and inert module builds
+pass. Actual bridge/reset/drain/continuity provider, fitted RBF and
+target kernel/board acceptance remain open. No physical load.

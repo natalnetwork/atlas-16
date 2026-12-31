@@ -2070,3 +2070,8 @@ review remain open. No assembler, programming or media authorization.
   ownership, protected immutable fitted RBF load and verified physical
   reset/continuity/drain/watchdog path, independently pinned client boot
   identity, Qsys/STA/CDC and physical regular-volume/USB qualification.
+- DOS2cg3c1: actual manager API source path and exact image certificate
+  exist, but no board provider invokes them. Need complete protected
+  bridge/reset ownership, independent continuity/drain/fail-safe, actual
+  board/kernel integration, generated fitted image and timing reports.
+  A manager's operating state is not a physical image digest readback.

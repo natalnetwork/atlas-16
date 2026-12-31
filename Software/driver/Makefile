@@ -8,7 +8,9 @@ endif
 atlas16_hps_transport-y := atlas_hps_transport_core.o atlas_hps_transport_chrdev.o
 atlas16_hps_transport-y += atlas_hps_resource_map.o atlas_hps_resource_kernel.o
 atlas16_hps_transport-y += atlas_hps_lifetime_core.o atlas_hps_lifetime_kernel.o
+atlas16_hps_transport-y += atlas_hps_image_core.o atlas_hps_socfpga_image.o
 # Linux 5.15 uses older default C dialect; isolated cores use C11.
 CFLAGS_atlas_hps_transport_core.o += -std=gnu11
 CFLAGS_atlas_hps_resource_map.o += -std=gnu11
 CFLAGS_atlas_hps_lifetime_core.o += -std=gnu11
+CFLAGS_atlas_hps_image_core.o += -std=gnu11

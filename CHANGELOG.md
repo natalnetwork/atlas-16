@@ -2103,3 +2103,11 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - 743 C-Prüfungen, 26 kompilierte Fehler erkannt; geschützter C-Pfad,
   echter simulierter CPU/ATB2/AFSM und Dateiservice ohne Gast-Zyklus-
   Regression. Generische ARM-/x86-Objekt-/Modul-Builds; keine Hardware.
+
+## 2026-12-31 · DOS2cg3c1
+- Exklusiver Cyclone-V-FPGA-Manager im selben Kernel-Worker; genau ein
+  vollständiger, privat gepufferter SHA-256-geprüfter RBF-Datenstrom.
+- Reset/Isolation/Drain unmittelbar vor und nach Ladeeffekt geprüft;
+  keine IMAGE-Attestierung aus dem rohen Board-Zeugnis.
+- 253 Image-Prüfungen/20 Mutanten, 780 Lifecycle-Prüfungen/28 Mutanten.
+  ARM-/x86-API-Objekte und inaktive Modul-Builds; keine Board-Zugriffe.

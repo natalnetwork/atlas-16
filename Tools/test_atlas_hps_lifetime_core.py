@@ -45,6 +45,8 @@ def main():
             ('retire-bound','||a->bound==1||!exact(a,ALW_WITHDRAW)','||!exact(a,ALW_WITHDRAW)'),
             ('retire-without-drain','!exact(a,ALW_WITHDRAW)','(!exact(a,ALW_WITHDRAW)&&0)'),
             ('detach-live','a->phase!=AL_FENCED||a->bound!=1','a->bound!=1'),
+            ('skip-preprogram-guard','if(!exact(a,ALW_RESET))return fail(a,t);','if(!exact(a,ALW_RESET)&&0)return fail(a,t);'),
+            ('preprogram-wrong-phase','if(!current(a,t)||a->phase!=AL_ASSERTED)return -1;','if(!current(a,t))return -1;'),
             ('erase-counter','a->bound=0;a->nonfresh=0;a->phase=AL_IDLE','a->last_event=0;a->bound=0;a->nonfresh=0;a->phase=AL_IDLE'),
         ]
         for name,old,new in cases:
