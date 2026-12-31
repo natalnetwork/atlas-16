@@ -1645,3 +1645,11 @@ transport completion not save success. Measured +53,180..54,396
 retirements in six exact pairs motivates a reflected CRC accelerator
 evaluation; preserve correct software fallback. No production map,
 physical trust boundary or implicit remount.
+
+DOS2h–j: independently validate canonical image and receipt in native C;
+the journal must durably contain exact proposed receipt before CURRENT
+replacement. Unknown outcomes never trigger automatic replay. Retain
+prior proof, accept only exact prior/proposed on restart and clear only
+after trusted drain; other generations remain fenced. Generation zero
+is valid; boot and one-use leases must be nonzero and never wrap. POSIX
+regular-image service is reference scope, not FAT32 or power-loss proof.

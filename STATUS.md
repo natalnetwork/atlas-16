@@ -3817,3 +3817,16 @@ for checks; CRC optimization opportunity, no physical timing claim.
 11 RTL,14 JS,11 assembled mutants rejected. Systembook 389 pages/196
 diagrams. Separate simulation cores, no public SYS or production
 aperture, durable boot/ARM persistent service/CDC/remount/FAT32 open.
+
+### DOS2h–j — durable native generation service (verified reference)
+Native C journal, durable RPC adapter and AtlasFS regular-image store
+qualify exact prior/proposed/observed receipts, monotonic boot and
+one-use owner lease, crash reconciliation and independently checked drain.
+Actual x86 and Cortex-A9 QEMU C providers produce identical 8,252 complete
+wire frames and final image (4 MiB staged payload), no Python write callbacks.
+Actual CPU/RTL endpoint plus both providers: 15 complete identical wire
+responses, 922,334 retired instructions, 1,850,203 simulation clocks,
+CRC-fenced committed reply and actual process exit/recovery. 12+14+12
+test groups, 29 compiled mutants rejected. 393-page/198-diagram Systembuch.
+This is isolated native/ARM-emulated qualification, not a deployable HPS
+daemon, public SYS, physical DDR/SD/USB/FAT32 acceptance or RC1.

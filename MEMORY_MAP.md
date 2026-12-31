@@ -1293,3 +1293,8 @@ scratch4500..4512; future ROM linkage must audit exclusive phase-owned
 scratch and bank placement. Generic 4512-bit RAM +253 other register
 bits for flattened endpoint; native probe180 or software-checked444
 ROM words, no actual FPGA fit or public SYS allocation.
+
+DOS2h–j does not allocate a production MMIO address, native ROM bank or
+guest scratch. AEJ1 is a 440-byte little-endian host journal record, not
+guest RAM; bounded native backend uses host buffers (up to three 16 MiB
+image buffers plus 4 MiB payload). Host memory budget is not FPGA LUTs.

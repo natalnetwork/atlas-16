@@ -1,0 +1,727 @@
+{
+  "scope": "native C regular-image reference only; x86 and ARMv7 emulated, isolated CPU/RTL; no physical media or public SYS",
+  "groups": {
+    "journal": 12,
+    "durable": 14,
+    "native_store": 12
+  },
+  "mutants_rejected": {
+    "journal": 10,
+    "durable": 9,
+    "store": 10
+  },
+  "process_cuts": {
+    "journal_transition": 35,
+    "journal_initial": 4,
+    "durable": 6,
+    "native_store": 4,
+    "cross_arch": 3,
+    "rtl": 1
+  },
+  "prior_regressions": {
+    "generation": 21,
+    "staged": 16,
+    "RPC": 15,
+    "AtlasFS": 10
+  },
+  "parser_corpus": {
+    "total": 108,
+    "accepted": 6,
+    "rejected": 102
+  },
+  "book": {
+    "pages": 393,
+    "diagrams": 198,
+    "previous_text_links_outline_preserved": 389,
+    "raster_samples_identical": [
+      1,
+      77,
+      389
+    ]
+  },
+  "cross_arch": {
+    "host": {
+      "wire_frames": 8252,
+      "wire_sha256": "66ef41c3c3bda8a280f3dec6cfb21a19680d654b7f7390b8f39631f534c2a456",
+      "final_image_sha256": "7877aa0f6e060cf46e3830b03f2bf309a8121fe181d16f40fe803e32b2d92918",
+      "final_generation": 4,
+      "old_new_old_bytes": 4198912,
+      "payload_bytes": 4194304,
+      "crash_cases": 3,
+      "original_generation_retained": true,
+      "journal_states": [
+        {
+          "label": "initial",
+          "boot": 1,
+          "serial": 0,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "staged-none",
+          "boot": 1,
+          "serial": 0,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "after-big",
+          "boot": 1,
+          "serial": 1,
+          "origin": 1,
+          "lease": 1,
+          "owner": 1,
+          "phase": 2,
+          "outcome": 2,
+          "length": 4194304,
+          "name": "BIG.BIN",
+          "digest": "2b07811057df887086f06a67edc6ebf911de8b6741156e7a2eb1416a4b8b1b2e",
+          "prior": [
+            0,
+            3,
+            "69589e2ec31c9bd40157bfaf5e507dc28b9496677d15911802469ad2f834c567"
+          ],
+          "proposed": [
+            1,
+            8195,
+            "73bd1cd587628fdd190c1a11be8c39a02dcd5050fa6673ad6f3fc49b81dd74e5"
+          ],
+          "observed": [
+            1,
+            8195,
+            "73bd1cd587628fdd190c1a11be8c39a02dcd5050fa6673ad6f3fc49b81dd74e5"
+          ]
+        },
+        {
+          "label": "guest-release-not-drain",
+          "boot": 1,
+          "serial": 1,
+          "origin": 1,
+          "lease": 1,
+          "owner": 1,
+          "phase": 2,
+          "outcome": 2,
+          "length": 4194304,
+          "name": "BIG.BIN",
+          "digest": "2b07811057df887086f06a67edc6ebf911de8b6741156e7a2eb1416a4b8b1b2e",
+          "prior": [
+            0,
+            3,
+            "69589e2ec31c9bd40157bfaf5e507dc28b9496677d15911802469ad2f834c567"
+          ],
+          "proposed": [
+            1,
+            8195,
+            "73bd1cd587628fdd190c1a11be8c39a02dcd5050fa6673ad6f3fc49b81dd74e5"
+          ],
+          "observed": [
+            1,
+            8195,
+            "73bd1cd587628fdd190c1a11be8c39a02dcd5050fa6673ad6f3fc49b81dd74e5"
+          ]
+        },
+        {
+          "label": "drained",
+          "boot": 1,
+          "serial": 1,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "unknown",
+          "boot": 1,
+          "serial": 2,
+          "origin": 1,
+          "lease": 3,
+          "owner": 1,
+          "phase": 1,
+          "outcome": 0,
+          "length": 7,
+          "name": "UNKNOWN.TXT",
+          "digest": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+          "prior": [
+            1,
+            8195,
+            "73bd1cd587628fdd190c1a11be8c39a02dcd5050fa6673ad6f3fc49b81dd74e5"
+          ],
+          "proposed": [
+            2,
+            8196,
+            "d98e2f91d845f5e8a277bd74d7d1cb66d34ead877f78851d8b1bd4989594f1c1"
+          ],
+          "observed": null
+        },
+        {
+          "label": "recovered",
+          "boot": 1,
+          "serial": 2,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "crash-pointer-commit-observed",
+          "boot": 2,
+          "serial": 3,
+          "origin": 1,
+          "lease": 10,
+          "owner": 1,
+          "phase": 2,
+          "outcome": 1,
+          "length": 513,
+          "name": "CRASH0.TXT",
+          "digest": "8ae7498b01f40e9d2a04df8a8a91cc0b180eb9eb64b78129f59a6d6ab547816b",
+          "prior": [
+            2,
+            8196,
+            "d98e2f91d845f5e8a277bd74d7d1cb66d34ead877f78851d8b1bd4989594f1c1"
+          ],
+          "proposed": [
+            3,
+            8198,
+            "f735ee46a2a1f759f408c6995d4160b8b86804d7cb1c73b9e1d46bf5bcb86e7e"
+          ],
+          "observed": [
+            2,
+            8196,
+            "d98e2f91d845f5e8a277bd74d7d1cb66d34ead877f78851d8b1bd4989594f1c1"
+          ]
+        },
+        {
+          "label": "crash-pointer-commit-drained",
+          "boot": 2,
+          "serial": 3,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "crash-pointer-replaced-observed",
+          "boot": 3,
+          "serial": 4,
+          "origin": 2,
+          "lease": 1,
+          "owner": 1,
+          "phase": 2,
+          "outcome": 2,
+          "length": 513,
+          "name": "CRASH1.TXT",
+          "digest": "d76036ad13c8a84b7614234d455f5f66b29cd8d8780c75256f2e8a50799838e8",
+          "prior": [
+            2,
+            8196,
+            "d98e2f91d845f5e8a277bd74d7d1cb66d34ead877f78851d8b1bd4989594f1c1"
+          ],
+          "proposed": [
+            3,
+            8198,
+            "a679369ce2b74002a68c1d6b54e8c2f19ff644bef5c3b72f10fa8b8b9a8006f3"
+          ],
+          "observed": [
+            3,
+            8198,
+            "a679369ce2b74002a68c1d6b54e8c2f19ff644bef5c3b72f10fa8b8b9a8006f3"
+          ]
+        },
+        {
+          "label": "crash-pointer-replaced-drained",
+          "boot": 3,
+          "serial": 4,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "crash-pointer-dir-synced-observed",
+          "boot": 4,
+          "serial": 5,
+          "origin": 3,
+          "lease": 1,
+          "owner": 1,
+          "phase": 2,
+          "outcome": 2,
+          "length": 513,
+          "name": "CRASH2.TXT",
+          "digest": "d636769408a4195a7938b98b5651143a65b0e59d52c48e6d271210f694dadfd7",
+          "prior": [
+            3,
+            8198,
+            "a679369ce2b74002a68c1d6b54e8c2f19ff644bef5c3b72f10fa8b8b9a8006f3"
+          ],
+          "proposed": [
+            4,
+            8200,
+            "7877aa0f6e060cf46e3830b03f2bf309a8121fe181d16f40fe803e32b2d92918"
+          ],
+          "observed": [
+            4,
+            8200,
+            "7877aa0f6e060cf46e3830b03f2bf309a8121fe181d16f40fe803e32b2d92918"
+          ]
+        },
+        {
+          "label": "crash-pointer-dir-synced-drained",
+          "boot": 4,
+          "serial": 5,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "noop-drained",
+          "boot": 4,
+          "serial": 6,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        }
+      ]
+    },
+    "arm_cortex_a9_qemu": {
+      "wire_frames": 8252,
+      "wire_sha256": "66ef41c3c3bda8a280f3dec6cfb21a19680d654b7f7390b8f39631f534c2a456",
+      "final_image_sha256": "7877aa0f6e060cf46e3830b03f2bf309a8121fe181d16f40fe803e32b2d92918",
+      "final_generation": 4,
+      "old_new_old_bytes": 4198912,
+      "payload_bytes": 4194304,
+      "crash_cases": 3,
+      "original_generation_retained": true,
+      "journal_states": [
+        {
+          "label": "initial",
+          "boot": 1,
+          "serial": 0,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "staged-none",
+          "boot": 1,
+          "serial": 0,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "after-big",
+          "boot": 1,
+          "serial": 1,
+          "origin": 1,
+          "lease": 1,
+          "owner": 1,
+          "phase": 2,
+          "outcome": 2,
+          "length": 4194304,
+          "name": "BIG.BIN",
+          "digest": "2b07811057df887086f06a67edc6ebf911de8b6741156e7a2eb1416a4b8b1b2e",
+          "prior": [
+            0,
+            3,
+            "69589e2ec31c9bd40157bfaf5e507dc28b9496677d15911802469ad2f834c567"
+          ],
+          "proposed": [
+            1,
+            8195,
+            "73bd1cd587628fdd190c1a11be8c39a02dcd5050fa6673ad6f3fc49b81dd74e5"
+          ],
+          "observed": [
+            1,
+            8195,
+            "73bd1cd587628fdd190c1a11be8c39a02dcd5050fa6673ad6f3fc49b81dd74e5"
+          ]
+        },
+        {
+          "label": "guest-release-not-drain",
+          "boot": 1,
+          "serial": 1,
+          "origin": 1,
+          "lease": 1,
+          "owner": 1,
+          "phase": 2,
+          "outcome": 2,
+          "length": 4194304,
+          "name": "BIG.BIN",
+          "digest": "2b07811057df887086f06a67edc6ebf911de8b6741156e7a2eb1416a4b8b1b2e",
+          "prior": [
+            0,
+            3,
+            "69589e2ec31c9bd40157bfaf5e507dc28b9496677d15911802469ad2f834c567"
+          ],
+          "proposed": [
+            1,
+            8195,
+            "73bd1cd587628fdd190c1a11be8c39a02dcd5050fa6673ad6f3fc49b81dd74e5"
+          ],
+          "observed": [
+            1,
+            8195,
+            "73bd1cd587628fdd190c1a11be8c39a02dcd5050fa6673ad6f3fc49b81dd74e5"
+          ]
+        },
+        {
+          "label": "drained",
+          "boot": 1,
+          "serial": 1,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "unknown",
+          "boot": 1,
+          "serial": 2,
+          "origin": 1,
+          "lease": 3,
+          "owner": 1,
+          "phase": 1,
+          "outcome": 0,
+          "length": 7,
+          "name": "UNKNOWN.TXT",
+          "digest": "d67e2e944994496c8d8ec76eed0cf9f09679448d584b532bebf941852a37f5ed",
+          "prior": [
+            1,
+            8195,
+            "73bd1cd587628fdd190c1a11be8c39a02dcd5050fa6673ad6f3fc49b81dd74e5"
+          ],
+          "proposed": [
+            2,
+            8196,
+            "d98e2f91d845f5e8a277bd74d7d1cb66d34ead877f78851d8b1bd4989594f1c1"
+          ],
+          "observed": null
+        },
+        {
+          "label": "recovered",
+          "boot": 1,
+          "serial": 2,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "crash-pointer-commit-observed",
+          "boot": 2,
+          "serial": 3,
+          "origin": 1,
+          "lease": 10,
+          "owner": 1,
+          "phase": 2,
+          "outcome": 1,
+          "length": 513,
+          "name": "CRASH0.TXT",
+          "digest": "8ae7498b01f40e9d2a04df8a8a91cc0b180eb9eb64b78129f59a6d6ab547816b",
+          "prior": [
+            2,
+            8196,
+            "d98e2f91d845f5e8a277bd74d7d1cb66d34ead877f78851d8b1bd4989594f1c1"
+          ],
+          "proposed": [
+            3,
+            8198,
+            "f735ee46a2a1f759f408c6995d4160b8b86804d7cb1c73b9e1d46bf5bcb86e7e"
+          ],
+          "observed": [
+            2,
+            8196,
+            "d98e2f91d845f5e8a277bd74d7d1cb66d34ead877f78851d8b1bd4989594f1c1"
+          ]
+        },
+        {
+          "label": "crash-pointer-commit-drained",
+          "boot": 2,
+          "serial": 3,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "crash-pointer-replaced-observed",
+          "boot": 3,
+          "serial": 4,
+          "origin": 2,
+          "lease": 1,
+          "owner": 1,
+          "phase": 2,
+          "outcome": 2,
+          "length": 513,
+          "name": "CRASH1.TXT",
+          "digest": "d76036ad13c8a84b7614234d455f5f66b29cd8d8780c75256f2e8a50799838e8",
+          "prior": [
+            2,
+            8196,
+            "d98e2f91d845f5e8a277bd74d7d1cb66d34ead877f78851d8b1bd4989594f1c1"
+          ],
+          "proposed": [
+            3,
+            8198,
+            "a679369ce2b74002a68c1d6b54e8c2f19ff644bef5c3b72f10fa8b8b9a8006f3"
+          ],
+          "observed": [
+            3,
+            8198,
+            "a679369ce2b74002a68c1d6b54e8c2f19ff644bef5c3b72f10fa8b8b9a8006f3"
+          ]
+        },
+        {
+          "label": "crash-pointer-replaced-drained",
+          "boot": 3,
+          "serial": 4,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "crash-pointer-dir-synced-observed",
+          "boot": 4,
+          "serial": 5,
+          "origin": 3,
+          "lease": 1,
+          "owner": 1,
+          "phase": 2,
+          "outcome": 2,
+          "length": 513,
+          "name": "CRASH2.TXT",
+          "digest": "d636769408a4195a7938b98b5651143a65b0e59d52c48e6d271210f694dadfd7",
+          "prior": [
+            3,
+            8198,
+            "a679369ce2b74002a68c1d6b54e8c2f19ff644bef5c3b72f10fa8b8b9a8006f3"
+          ],
+          "proposed": [
+            4,
+            8200,
+            "7877aa0f6e060cf46e3830b03f2bf309a8121fe181d16f40fe803e32b2d92918"
+          ],
+          "observed": [
+            4,
+            8200,
+            "7877aa0f6e060cf46e3830b03f2bf309a8121fe181d16f40fe803e32b2d92918"
+          ]
+        },
+        {
+          "label": "crash-pointer-dir-synced-drained",
+          "boot": 4,
+          "serial": 5,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        },
+        {
+          "label": "noop-drained",
+          "boot": 4,
+          "serial": 6,
+          "origin": 0,
+          "lease": 0,
+          "owner": 0,
+          "phase": 0,
+          "outcome": 0,
+          "length": 0,
+          "name": "",
+          "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+          "prior": null,
+          "proposed": null,
+          "observed": null
+        }
+      ]
+    },
+    "exact_wire_and_image_bytes": true,
+    "canonical_receipt_semantics_equal": true,
+    "host_asan_ubsan": true,
+    "physical_hps": false
+  },
+  "rtl": {
+    "host": {
+      "wire_frames": 15,
+      "wire_hash": "2f16dfb61164b3bdd6b93238d8ce46ba883652a570c9d67dd2a35f335aea1dec",
+      "final_image_hash": "ec5bcae1c0663201773af65d548ee8728e31878bfe4064f134b5fae5d6bedcce",
+      "final_generation": 4,
+      "actual_cpu_retires": 922334,
+      "actual_total_sim_clocks": 1850203,
+      "native_puts": 4512,
+      "native_fetches": 930,
+      "native_reads": 930,
+      "actual_transport_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "actual_cpu_crc_fence": 1,
+      "actual_store_process_exit": 1,
+      "recovery_verified": true,
+      "old_generation_retained": true
+    },
+    "arm": {
+      "wire_frames": 15,
+      "wire_hash": "2f16dfb61164b3bdd6b93238d8ce46ba883652a570c9d67dd2a35f335aea1dec",
+      "final_image_hash": "ec5bcae1c0663201773af65d548ee8728e31878bfe4064f134b5fae5d6bedcce",
+      "final_generation": 4,
+      "actual_cpu_retires": 922334,
+      "actual_total_sim_clocks": 1850203,
+      "native_puts": 4512,
+      "native_fetches": 930,
+      "native_reads": 930,
+      "actual_transport_ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "actual_cpu_crc_fence": 1,
+      "actual_store_process_exit": 1,
+      "recovery_verified": true,
+      "old_generation_retained": true
+    },
+    "exact": true,
+    "physical": false,
+    "diagnostic_rom_words": 444
+  }
+}

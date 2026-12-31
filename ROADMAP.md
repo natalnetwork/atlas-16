@@ -2036,3 +2036,10 @@ fallback, without silently changing production addresses. Deployable
 ARM persistent backend, explicit verified remount, directory CRUD,
 FAT32 USB read/write/eject remain filesystem-first. Then native
 dynamic windows, Writer ODT, Office and games. No RC1 release claim.
+
+DOS2h–j completes reference journal and native ARMv7-compatible POSIX
+generation service, including tested cuts on both sides of CURRENT.
+Next: production-linked protected private AtlasOS banked SYS request
+construction and receipt verification, phase-owned scratch, real trusted
+ingress and HPS supervisor/CDC, explicit fresh remount/owner; directory
+CRUD then actual FAT32 USB exchange/eject. Verify costs and fit separately.

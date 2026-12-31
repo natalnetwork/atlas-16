@@ -1,0 +1,21 @@
+#ifndef ATLAS_FILE_STORE_H
+#define ATLAS_FILE_STORE_H
+#include "atlas_file_durable.h"
+/* Linux local POSIX regular-image backend compatible with canonical
+ * AtlasFS v1 GenerationStore. No disk block-device open, no guest path,
+ * no initial volume creation or physical media/FAT32 approval.
+ * Trusted dedicated pre-provisioned directory; all operations share its
+ * cooperative .atlas-lock. Generation names are validated/immutable. */
+typedef struct atlas_store atlas_store;
+enum atlas_store_hook_kind { AS_CHECKPOINT, AS_READ, AS_WRITE };
+/* Trusted test instrumentation only. Returns injected errno, or 0.
+ * For sector transfers, attempt is 1..configured retries; absent LBA
+ * UINT32_MAX. Never invoke backend itself from a hook. */
+typedef int (*atlas_store_hook)(void *,unsigned kind,unsigned phase,uint32_t lba,unsigned attempt);
+uint16_t atlas_store_open(const char *trusted_directory,unsigned retries,
+    const uint16_t *blocked_read,size_t read_count,const uint16_t *blocked_write,size_t write_count,
+    atlas_store_hook,void *,atlas_store **);
+void atlas_store_close(atlas_store *);
+/* Typed callbacks for the durable RPC. Do not expose directly to guest. */
+int atlas_store_backend(atlas_store *,atlas_durable_backend *);
+#endif

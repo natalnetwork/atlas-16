@@ -7299,3 +7299,19 @@ raster pages1,77,385 identical, all four appended pages visually checked.
 No linked public SYS/native guest frame construction, durable boot/
 recovery, deployable ARM persistent backend, actual physical bridge/
 CDC/fit or FAT32/USB. No actual media changed.
+
+DOS2h–j: journal 12 groups (35 transition process cuts, 4 initial cuts,
+7 I/O faults), durable adapter 14 groups (6 actual process cuts), native
+store 12 groups (108 independent-parser cases, 4 native process cuts).
+29 compiling mutants rejected (10/9/10). Prior generation21/staged16/RPC15/
+AtlasFS10 passed. Sanitized x86 vs ARMv7 Cortex-A9 QEMU stand-alone native
+C processes: byte-exact 8,252 complete wire frames, 4,194,304 payload bytes,
+4,198,912 independently read old/new/old bytes; 3 cutovers and 14 journal
+observations, final generation4. Actual Hack CPU diagnostic plus RTL and
+both C providers: same 15 complete frames, 922,334 retires, 1,850,203
+simulation clocks, 4512 PUT, 930 FETCH+DATA; process exit after CURRENT,
+CRC-corrupted real COMMITTED fenced, durable recovery and stale rejection.
+See Spec/atlasfs_native_store_tests_v1.json. Systembuch393 pages/198
+diagrams; previous389 text/links/outline exact, raster1/77/389 equal,
+four added pages reviewed. No board, deployable daemon, public SYS,
+physical power-loss, SD, USB or FAT32 proof.

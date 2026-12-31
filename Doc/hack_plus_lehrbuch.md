@@ -17548,3 +17548,184 @@ Testresultate würde für eine belastbare Aussage zur
 tatsächlichen Geschwindigkeit noch fehlen?
 
 [Native Dateischnittstelle und Nachweise](../Spec/atlasfs_file_guest_v1.md).
+
+# Entwicklungsnachtrag: Der dauerhaft abgesicherte Dateispeicher
+
+Ein Betriebssystem verliert beim Neustart seinen Arbeitsspeicher.
+Was aber geschieht, wenn der Schreibdienst eine Datei bereits
+gespeichert hat und genau danach ausfällt? Die CPU erhält keine
+Antwort, der neue Dateiinhalt ist möglicherweise trotzdem
+vorhanden. Die früher geprüfte flüchtige Sperre gegen doppelte
+Schreibbefehle reicht für diesen Fall nicht aus. Deshalb ergänzen
+wir den Dateidienst durch einen persistenten Nachweis.
+
+## Boot-Epoche und Transaktionsjournal
+
+Die Boot-Epoche ist ein monotoner 64-Bit-Zähler, den der HPS
+beim Start des Dateidiensts dauerhaft erhöht. Ein alter Auftrag
+gehört damit nicht zu einer neu gestarteten Instanz, selbst wenn
+die Atlas-CPU wieder dieselbe Besitzernummer verwendet. Der
+Zähler darf nicht überlaufen. Ein fehlender oder beschädigter
+Nachweis darf insbesondere nicht durch eine automatisch neu
+initialisierte Epoche eins ersetzt werden.
+
+Das getrennte Journal befindet sich in einem vertrauenswürdig
+konfigurierten, privaten Linux-Verzeichnis. Sein exklusives
+Dateischloss wird über die gesamte Lebensdauer des Diensts
+gehalten. Der Gast darf weder dessen Pfad noch die Boot-Epoche
+selbst bestimmen. Das Journal enthält einen festen,
+versionsgebundenen Datensatz von 440 Byte:
+
+| Offset | Feld und Bedeutung |
+|---:|---|
+| 0–7 | Kennung AEJ1, Version, Zustand, Ergebnis, Ersetzen-Flag |
+| 8–23 | Aktuelle Boot-Epoche und monotoner Journalzähler |
+| 24–47 | Ursprüngliche Boot-Epoche, Freigabe, Besitzer, Länge |
+| 48–95 | Erwartete Datei-Prüfsumme (SHA-256) und Name |
+| 96–197 | Exakter bisheriger Generationsbeleg |
+| 198–299 | Exakter vorgesehener Generationsbeleg |
+| 300–401 | Unabhängig beobachteter Generationsbeleg |
+| 402–407 | Reserviert, muss null sein |
+| 408–439 | SHA-256 des vorangehenden Datensatzes |
+
+Die Zahlen werden ausdrücklich im Little-Endian-Format
+serialisiert. Die gleiche Datei muss auf einem PC und einem
+32-Bit-ARM-Prozessor identisch interpretierbar sein; eine
+direkte Ablage einer C-Struktur wäre wegen unterschiedlicher
+Ausrichtung, Auffüllung und Datentypen unzuverlässig.
+
+```mermaid
+flowchart TD
+ A["CLEAR: keine ausstehende Transaktion"] --> B["PENDING: dauerhafte Absicht"]
+ B --> C["Unabhängig alter Beleg sichtbar"]
+ B --> D["Unabhängig neuer Beleg sichtbar"]
+ B --> E["Anderer oder unbekannter Beleg: gesperrt"]
+ C --> F["RESOLVED: Ergebnis nachgewiesen"]
+ D --> F
+ F --> G["Transport nachweislich entleert"]
+ G --> A
+```
+
+Der Dienst darf eine neue Speicherung beginnen, wenn die
+dauerhafte Absicht erfolgreich geschrieben, synchronisiert und
+zurückgelesen ist. Er darf sie erst freigeben, wenn das
+Ergebnis unabhängig überprüft wurde und keine alte Antwort
+mehr zugestellt werden kann. Eine Gastmeldung RELEASE allein
+reicht nicht aus. Wenn nach dem Neustart ein anderer
+Generationsbeleg gefunden wird, bleibt der Dienst gesperrt.
+Ein Administrator muss dann den Zustand untersuchen; der
+Speichervorgang wird niemals blind wiederholt.
+
+## Eine vollständige Speicherung in nativem C
+
+Der neue C-Dienst implementiert das flache AtlasFS v1 aus
+dem früheren GenerationStore nun unabhängig vom Python-Code.
+Dieser wird weiterhin als **Referenz für Tests** verwendet.
+Die C-Implementierung akzeptiert ausschließlich bereits
+eingerichtete private Verzeichnisse mit regulären Dateien.
+Sie überprüft die eigentliche CURRENT-Markierung, den
+vollständigen Namen, Umfang, SHA-256 und kanonischen Aufbau
+des ausgewählten Abbilds. Symbolische Links,
+Geräte, FIFOs und mehrfach verlinkte Generationen werden
+nicht als Abbilder geöffnet.
+
+Die neue Generation entsteht als vollständige Kopie,
+die nach dem Schreiben sektorweise unabhängig zurückgelesen
+und versiegelt wird. Das ursprüngliche Abbild bleibt
+unverändert und kann weiterhin von einem Lesedienst
+verwendet werden. Es gibt keinen direkten Schreibzugriff
+auf seine Sektoren.
+
+```mermaid
+flowchart TD
+ A["Bisherige Generation lesen und prüfen"] --> B["Kanonische neue Kopie erzeugen"]
+ B --> C["Sektoren schreiben und synchronisieren"]
+ C --> D["Kopie zurücklesen und versiegeln"]
+ D --> E["Neue Generation exklusiv ablegen"]
+ E --> F["CURRENT-Entwurf prüfen"]
+ F --> G["Genauen neuen Beleg im Journal sichern"]
+ G --> H["CURRENT einmalig ersetzen"]
+ H --> I["Verzeichnis synchronisieren"]
+ I --> J["CURRENT und neues Abbild erneut prüfen"]
+```
+
+Der entscheidende Schritt ist das **dauerhafte Sichern des
+genauen vorgesehenen Generationsbelegs vor dem Ersetzen von
+CURRENT**. Gibt die Journalfunktion einen Fehler zurück, darf
+der dahinterliegende Speicherdienst CURRENT nicht umschalten.
+Bei einem fehlerhaften oder ungewöhnlichen Ergebnis nach
+Beginn der Umschaltoperation bleibt der genaue vorab
+gesicherte Beleg erhalten. Der nächste Start kann die
+tatsächlich sichtbare Generation mit der bisherigen und
+der vorgesehenen vergleichen, ohne erneut zu schreiben.
+
+Für einen einzelnen Dateiauftrag gelten 4 MiB maximale
+Nutzlast, 256 geordnete Verzeichniseinträge und 32.767
+Sektoren je Abbild. Die Vorprüfung verbietet einen
+Schreibvorgang auf bestätigte gesperrte logische Sektoren.
+Bei einem vorübergehenden Zugriffsausfall darf der
+Speicherdienst eine begrenzte Anzahl Versuche durchführen.
+Bei fehlendem Platz oder einem Schreibschutz soll er
+dagegen nicht weiter versuchen, sondern Ursache,
+Datei und betroffenen Sektor möglichst genau angeben.
+Diese logischen Sperren sind keine Diagnose der internen
+physischen Speicherzellen eines SD-Controllers.
+
+## Wissenschaftlicher Nachweis auf zwei Prozessorarchitekturen
+
+Der komplette native C-Dateidienst wurde für PC x86-64 und
+ARMv7 Cortex-A9 mit den jeweils passenden Compiler-Optionen
+übersetzt. Auf beiden Systemen wurden dieselben
+Datei-Befehle ausgeführt. Beim ARM-Test emuliert QEMU
+den Prozessor, während der C-Dienst selbst die tatsächlichen
+regulären POSIX-Testdateien liest und schreibt. Python
+liefert nur den unabhängigen Prüfmaßstab; es führt nun
+nicht mehr die Dateioperationen für den ARM-Dienst aus.
+
+| Durchführung | Ergebnis |
+|---|---|
+| Vollständiger C-Dienst, PC und Cortex-A9-QEMU | 8.252 identische Antwortpakete, identische finale Abbildbytes |
+| Größte Datei | 4.194.304 Nutzlastbytes |
+| Unabhängiger C-Leser | 4.198.912 Byte aus Alt/Neu/Alt exakt verglichen |
+| Unterbrochene C-Prozesse | Drei tatsächliche Abbrüche an der Umschaltgrenze im gepaarten Lauf |
+| Native CPU mit geprüftem RTL-Transport und C-Speicher | 15 vollständige Antworten, 922.334 abgeschlossene CPU-Instruktionen je Variante |
+| CRC-Fehler nach tatsächlichem Speichern | Bestätigung verweigert, Datei nach unabhängiger Prüfung vorhanden |
+| C-Prozessausfall während Umschaltung | Native CPU wartet begrenzt, sperrt und akzeptiert erst eine frisch geprüfte Boot-Epoche |
+
+Die drei getrennten C-Tests für Journal, Adapter und
+Dateiablage behandeln außerdem absichtlich fehlgeschlagene
+Synchronisationsschritte, fehlerhafte Abbilder, alte
+Freigaben, gesperrte Sektoren und die exakten Grenzen der
+Verzeichnisstruktur. Ein unabhängiger Parser-Vergleich
+mit 108 Bildvarianten ergab sechs gültige und 102
+verweigerte Abbilder; beide Implementierungen entschieden
+übereinstimmend.
+
+## Was bedeutet dauerhaft in diesem Test?
+
+Ein tatsächlicher Prozessabbruch auf einem weiterlaufenden
+Linux-System ist etwas anderes als ein plötzlicher Verlust
+der Stromversorgung eines Flash-Speichers. Wir können im Test
+nachweisen, welcher vollständige Datensatz nach dem
+Prozessabbruch sichtbar ist und ob der Dienst alte
+Boot-Epochen verwirft. Wir können dadurch noch nicht
+beweisen, dass ein bestimmter SD-Controller alle
+Synchronisationsanforderungen unter physischem Stromverlust
+tatsächlich korrekt erfüllt. Diese Abnahme ist noch offen.
+
+Der vollständige C-Dateidienst ist damit ein wesentlich
+weiter entwickelter Baustein der künftigen HPS-Software.
+Die produktive Verbindung zum einzelnen AtlasOS-ROM,
+die echte MMIO-/Taktdomänenbrücke, der Boot-Supervisor,
+die physische Abnahme und FAT32-/USB-Austausch sind
+weiterhin gesonderte Entwicklungsschritte.
+
+**Übung:** Angenommen, der Dienst wurde unmittelbar vor
+dem Umschalten von CURRENT beendet. Welcher Beleg
+sollte beim Wiederöffnen sichtbar sein? Wie ändert sich
+Ihre Aussage, falls die Umschaltung ausgeführt wurde,
+aber der Dienst keine Abschlussmeldung senden konnte?
+Warum genügt allein die Kenntnis des Dateinamens
+nicht für die Wiederaufnahme einer Transaktion?
+
+[Quellenspezifikation des nativen Dateidiensts](../Spec/atlasfs_native_store_v1.md).

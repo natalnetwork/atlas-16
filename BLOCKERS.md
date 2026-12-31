@@ -1560,3 +1560,9 @@ ARM-native persistent service, and explicit fresh mount before actual
 storage release. Software CRC currently ~53–54k additional retired
 instructions per reply; evaluate existing isolated hardware CRC for
 reflected wire format with paired correctness. No physical SD/USB.
+
+DOS2h–j resolves reference durable epoch/recovery and native C persistence
+(with actual Cortex-A9 emulation); physical power-loss durability,
+production trusted boot/bridge and native public SYS binding remain open.
+No direct guest authorization or access to physical media was added.
+An OTHER observed generation remains fenced for manual reconciliation.

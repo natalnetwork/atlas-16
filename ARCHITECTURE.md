@@ -2061,3 +2061,11 @@ old pinned image may observe terminal reply, no implicit remount.
 Diagnostic native software validates AFR1 echoes and IEEE CRC32
 before ACK. Actual two-core co-simulation and generic shape only;
 not a new privilege mechanism, assigned MMIO or physical driver.
+
+DOS2h–j: private regular-image AtlasFS store uses canonical CURRENT receipt,
+sealed immutable generation and independently re-read candidate; native C
+adapter records exact prior/proposed before pointer replacement and resolves
+against separately observed receipt before reporting success. Durable AEJ1
+journal survives process restarts with a nonwrapping boot and serial;
+one active controller per boot, no guest RELEASE as trusted drain. Actual
+same-source x86/ARMv7 reference validated without Python persistence.

@@ -1657,3 +1657,11 @@ regressions and machine-readable deterministic clock budget.
   corrupt actual committed reply denied without save replay.
 - Add source spec, deterministic test ledger, Systembuch 389 pages.
 - Production ABI, ARM daemon, physical MMIO/CDC and FAT32 remain open.
+
+### DOS2h–j
+- Add native AEJ1 durable epoch/intent/receipt journal and durable RPC adapter.
+- Add native canonical AtlasFS POSIX generation provider, bounded fault policy,
+  old-generation retention and actual process-crash recovery.
+- Compare complete x86/ARMv7 C service and real RTL diagnostic transfers;
+  reject 29 compiling fault mutations.
+- Add source spec, exact test ledger and 393-page Systembuch.

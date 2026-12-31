@@ -1,0 +1,56 @@
+#ifndef ATLAS_FILE_JOURNAL_H
+#define ATLAS_FILE_JOURNAL_H
+#include "atlas_file_rpc.h"
+/* Host-only durable admission ledger. No guest path, media device,
+ * MMIO, implicit recovery, or permission to write real SD/FAT32.
+ * Dedicated private (0700) Linux local POSIX directory and exclusive
+ * lifetime lock; caller serializes access, including callbacks. */
+enum atlas_journal_code {
+    AJ_OK, AJ_INVALID, AJ_BUSY, AJ_IO, AJ_CORRUPT, AJ_EXHAUSTED,
+    AJ_FENCE, AJ_STALE, AJ_MANUAL
+};
+enum atlas_journal_phase { AJ_CLEAR, AJ_PENDING, AJ_RESOLVED };
+enum atlas_journal_observation { AJ_NONE, AJ_PRIOR, AJ_PROPOSED, AJ_OTHER };
+enum atlas_journal_operation { AJ_BOOT=1, AJ_BEGIN, AJ_NOTE, AJ_RECONCILE, AJ_RELEASE };
+enum atlas_journal_checkpoint {
+    AJ_TEMP_OPEN=1, AJ_TEMP_WRITTEN, AJ_TEMP_SYNCED, AJ_TEMP_VERIFIED,
+    AJ_PRIOR_RECHECKED, AJ_REPLACED, AJ_DIRECTORY_VERIFIED
+};
+/* Optional instrumentation, only for controlled fault-injection tests.
+ * Nonzero simulates a failed operation; never supplies authority. */
+typedef int (*atlas_journal_hook)(void *,unsigned,unsigned);
+typedef struct {
+    uint64_t boot,serial,origin_boot,lease;
+    uint16_t owner;
+    uint8_t phase,outcome,replace;
+    uint32_t length;
+    char name[17];
+    uint8_t digest[32];
+    atlas_fwr_receipt prior,proposed,observed;
+} atlas_journal_snapshot;
+typedef struct atlas_journal atlas_journal;
+/* create=1 only for a newly allocated empty private directory; never
+ * repair/initialize a missing or corrupt marker on an existing store.
+ * A successful open durably increments the boot epoch even when fenced. */
+int atlas_journal_open(const char *trusted_directory,int create,atlas_journal_hook,void *,atlas_journal **);
+void atlas_journal_close(atlas_journal *);
+int atlas_journal_state(const atlas_journal *,atlas_journal_snapshot *);
+/* A volatile RPC controller may be created at most once per opened
+ * journal boot, even after destruction. Reopen for a new epoch. */
+int atlas_journal_claim_service(atlas_journal *);
+/* Persist intent BEFORE calling the backing storage operation. Ingress
+ * is independently qualified and MUST match the current durable boot. */
+int atlas_journal_begin(atlas_journal *,const atlas_fwr_ingress *,const atlas_fwr_receipt *prior,
+    const char *name,int replace,uint32_t length,const uint8_t digest[32],uint64_t *serial);
+/* Exact independently generated next (or unchanged/no-op) image receipt.
+ * It must be recorded before pointer replacement by a future backend
+ * where possible; an unknown candidate cannot be invented later. */
+int atlas_journal_note(atlas_journal *,uint64_t serial,const atlas_fwr_receipt *proposed);
+/* Only independently verified, read-only current receipt. Other
+ * generation leaves pending evidence intact, no automatic re-execution. */
+int atlas_journal_reconcile(atlas_journal *,uint64_t serial,const atlas_fwr_receipt *observed,uint8_t *classification);
+/* Host-only release after all transports drained and independently
+ * observed receipt still equals the retained resolution. Never release
+ * pending/other, never autoadmit. A fresh service bind is separate. */
+int atlas_journal_release(atlas_journal *,uint64_t serial,const atlas_fwr_receipt *observed,int drained);
+#endif
