@@ -18,7 +18,7 @@ struct atlas_sup {
     atlas_fwr_receipt witness;
     uint64_t boot,last_ms,last_progress;
     uint32_t idle_ms,last_id,epoch;
-    bool active,drained,faulted,recovered;
+    bool active,drained,faulted,recovered,finish_prepared;
 };
 static bool same(const atlas_fwr_ingress *a,const atlas_fwr_ingress *b)
 {
@@ -59,7 +59,7 @@ static bool drain(atlas_sup *s)
 }
 static int fence(atlas_sup *s)
 {
-    s->faulted=true;s->recovered=false;s->drained=false;
+    s->faulted=true;s->recovered=false;s->drained=false;s->finish_prepared=false;
     if(s->doc_configured)s->doc.revoke(s->doc.context);
     /* Withdrawal is independent of backend journal release. The durable
      * revoke is safe even if a guest RELEASE already retired its RPC. */
@@ -121,7 +121,7 @@ int atlas_sup_bind(atlas_sup *s,const atlas_fwr_ingress *g,const atlas_fwr_recei
     if(!step(s,SUP_SNAPSHOT,0,0,&r)||!quiet(&r)){*why=FWR_UNCERTAIN;return fence(s);}
     uint32_t granted=0;*why=atlas_durable_bind(s->durable,g,w,now,&granted);
     if(*why!=FWR_OK)return SUP_DENIED;
-    s->ingress=*g;s->witness=*w;s->active=true;s->drained=false;s->last_id=0;
+    s->ingress=*g;s->witness=*w;s->active=true;s->drained=false;s->finish_prepared=false;s->last_id=0;
     s->last_ms=s->last_progress=now;s->recovered=false;s->epoch=granted;
     if(s->doc_configured&&s->doc.bind(s->doc.context,g,w,granted)!=0){*why=FWR_ACCESS;return fence(s);}
     /* No command reads guest-supplied ingress. The independently bound
@@ -134,7 +134,7 @@ int atlas_sup_bind(atlas_sup *s,const atlas_fwr_ingress *g,const atlas_fwr_recei
 int atlas_sup_pump(atlas_sup *s,uint64_t now)
 {
     if(!s)return SUP_INVALID;
-    if(!s->active)return SUP_DENIED;
+    if(!s->active||s->finish_prepared)return SUP_DENIED;
     if(s->faulted)return SUP_FAULT;
     if(s->drained)return SUP_NEEDS_RECOVERY;
     if(now<s->last_ms||now-s->last_progress>s->idle_ms||!live(s))return fence(s);
@@ -215,10 +215,21 @@ int atlas_sup_recover(atlas_sup *s,uint8_t *kind,atlas_fwr_receipt *r)
     s->recovered=true;return SUP_OK;
 }
 int atlas_sup_withdraw(atlas_sup *s){return s?fence(s):SUP_INVALID;}
+int atlas_sup_prepare_finish(atlas_sup *s)
+{
+    if(!s)return SUP_INVALID;
+    if(!s->active||s->faulted||s->drained||s->finish_prepared)return SUP_DENIED;
+    atlas_sup_status q;
+    if(!live(s)||!step(s,SUP_SNAPSHOT,0,0,&q)||!phase(s,&q,SUP_IDLE,s->last_id,0,0,0)||!live(s))
+        return fence(s);
+    /* No further trusted pump or save can run until finish/recovery.
+     * A later guest request cannot be serviced or reach persistence. */
+    s->finish_prepared=true;return SUP_OK;
+}
 int atlas_sup_finish(atlas_sup *s)
 {
     if(!s)return SUP_INVALID;
-    if(s->active&&!s->faulted&&!s->drained){
+    if(s->active&&!s->faulted&&!s->drained&&!s->finish_prepared){
         /* An ordinary session ends only after the actual guest has
          * consumed and ACKed the last response. A trusted shutdown
          * can withdraw early, but then a retained intent/result
@@ -239,7 +250,7 @@ int atlas_sup_finish(atlas_sup *s)
         int c=atlas_durable_finish(s->durable,s->active?&s->ingress:NULL,1);
         if(c!=AJ_OK)return SUP_NEEDS_RECOVERY;
     }
-    s->active=false;s->faulted=false;s->recovered=false;s->last_id=0;s->epoch=0;
+    s->active=false;s->faulted=false;s->recovered=false;s->finish_prepared=false;s->last_id=0;s->epoch=0;
     OPENSSL_cleanse(&s->ingress,sizeof s->ingress);
     OPENSSL_cleanse(&s->witness,sizeof s->witness);
     return atlas_durable_restart_required(s->durable)?SUP_RESTART:SUP_OK;
@@ -260,7 +271,7 @@ int atlas_sup_set_doc_route(atlas_sup *s,const atlas_sup_doc_route *r)
 int atlas_sup_doc_delivery_idle(atlas_sup *s)
 {
     atlas_sup_status r;
-    if(!s||!s->active||s->faulted||s->drained||!s->doc_configured||
+    if(!s||!s->active||s->faulted||s->drained||s->finish_prepared||!s->doc_configured||
        s->doc.release_reply(s->doc.context)!=1)return 0;
     if(!live(s)||!atlas_durable_capture_idle(s->durable,&s->ingress)||!step(s,SUP_SNAPSHOT,0,0,&r)||!live(s)){
         (void)fence(s);return 0;
@@ -300,7 +311,7 @@ static bool doc_zero(const uint8_t *p,size_t n)
 static bool doc_idle(atlas_sup *s)
 {
     atlas_sup_status q;
-    return s->active&&!s->faulted&&!s->drained&&s->epoch&&s->last_id&&
+    return s->active&&!s->faulted&&!s->drained&&!s->finish_prepared&&s->epoch&&s->last_id&&
         s->doc.idle(s->doc.context)==1&&live(s)&&step(s,SUP_SNAPSHOT,0,0,&q)&&
         phase(s,&q,SUP_IDLE,s->last_id,0,0,0)&&live(s);
 }

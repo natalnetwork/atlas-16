@@ -72,3 +72,29 @@ Next: bind all three windows to a single actual linked CPU/retirement
 fixture, then privilege-qualified physical map and fresh board
 synthesis, TimeQuest, CDC, and board acceptance. The qualified R8
 timing report did not include ADW1 or WNS1.
+
+## DOS2br: linked CPU and authenticated composition
+
+The exact Writer candidate now runs on the synchronous CPU, real
+bank bridge/window, actual retired native witness, authenticated
+AFSB+AFGE composition and ADW1 window simultaneously with the
+managed C service. WNS1 reaches the composition via opt-in parameters.
+Exact ADC1/ADR1 bytes and terminal document contents checked. The
+HPS association/boot/owner proof is still an explicit fixture, not a
+production cross-domain map.
+
+In the authenticated composition, stopping AFGE independently
+withdraws AFSB. A normal idle query issued **after** this withdrawal
+can only see the fenced transport, even if the last guest response
+was previously consumed. The managed service first obtains an exact
+live IDLE/last-ID snapshot and freezes further trusted operations
+(`atlas_sup_prepare_finish`), then stops AFGE, then revokes/drains
+AFSB and checks all three physical-window witnesses. Preparation is
+not itself drain proof. Failed preparation fences; a subsequent
+new guest request cannot be serviced or reach persistence; a
+fault clears the preparation. Pending journal recovery remains
+read-only and requires the same final three-port gate.
+
+Reproduction: `Tools/test_atlas_native_document_managed_live_rtl.py`
+with `--font` and `--iverilog-root`; `Tools/test_atlas_file_supervisor_prepare_finish.py`
+and `Tools/test_atlas_file_supervisor_prepare_mutations.py`.

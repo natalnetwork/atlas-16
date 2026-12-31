@@ -2132,3 +2132,8 @@ R8/default profile unchanged. Put joint-drain decision at the durable
 supervisor release/recovery boundary, not only in the UI job receipt
 handler. The service-owned witness client preserves nonce high-water;
 changed reset identity is sticky and must not silently restart.
+
+DOS2br: capture exact consumed native state before the authenticated
+grant STOP can independently fence the mailbox. Preparation stops
+all trusted operations, not the physical CPU; later requests cannot
+be processed. Never substitute preparation for independent drains.

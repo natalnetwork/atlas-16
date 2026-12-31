@@ -2074,3 +2074,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - DOS2bq: opt-in WNS1 AFSB metadata SNAP, managed ADW1 witness
   ownership across grants, pinned joint-drain guard before journal
   release/reconciliation. Source-only, not R8-qualified.
+
+- DOS2br: actual linked CPU/retired document scope and authenticated
+  three-window managed save test; pre-withdrawal exact idle gate
+  avoids false normal recovery while maintaining joint final drain.

@@ -2603,3 +2603,10 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] DOS2br actual linked native CPU + retired witness + three real
   relative HPS ports + managed C service, then source-only mapping
   and physically qualified privileged driver integration.
+
+- [x] DOS2br linked native CPU + retired witness + actual authenticated
+  AFSB/AFGE and ADW1 + managed C/regular-image store; four real RTL cases,
+  exact pre-withdrawal IDLE and independent joint final drain.
+- [ ] DOS2bs HPS-local ADW1 association sourced from acknowledged
+  coherent WNS1 snapshots, not direct CPU-domain wires; then integrated
+  source-only board profile and new physical qualification.

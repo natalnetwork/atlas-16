@@ -4527,3 +4527,14 @@ service cases pass, including 16 monotonic ADW1 GO/ACKs across two
 committed documents, six missing-proof recoveries and two sticky reset
 faults. 11 compiling C/RTL mutants rejected. Existing R8 profile has
 neither ADW1 nor WNS1; no physical access authorized.
+
+DOS2br: exact linked Writer on synchronous CPU, actual bank
+transport/retirement monitor, authenticated AFSB/AFGE, ADW1 and
+managed host C service now tested together. Successful native
+document saves on real simulated ports plus drain-loss recovery,
+ambiguous ADW1 observation and CRC corruption verified. AFGE
+withdrawal independently fences AFSB; exact pre-withdrawal IDLE
+preparation freezes trusted operations and final release still needs
+all three drains. 6,434,094 simulated clocks, 7,098 checks and 25
+actual ADW1 GO queries across four cases. Physical HPS context,
+mapping, privilege and separate fit remain open.

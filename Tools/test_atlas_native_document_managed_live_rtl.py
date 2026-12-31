@@ -1,0 +1,157 @@
+"""Exact native Writer CPU/retirement + AFSB WNS1 + AFGE + ADW1 + C service.
+Independent boot/mount and coherent HPS association are explicit fixtures.
+Disposable regular images only; not a physical driver or native SAVE UI.
+"""
+import argparse,ctypes as C,hashlib,struct,subprocess,tempfile,os
+from pathlib import Path
+from package_atlas_dir_glob import profile_source
+from atlas_dos_native_check import build as build_rom
+from test_atlas_dos_scene_bank import OPTS
+from test_atlas_native_writer_gate import harness
+from test_atlas_native_document_lease import edit
+from atlas_native_writer_identity import expected_image,PIN
+from test_atlas_native_doc_wire import frame,reply
+from test_atlas_file_rpc import ROOT,Rcp,Ingress,CODE,OUT,pyr,md,build_image,GenerationStore
+from test_atlas_native_doc_witness_client import Io,READ,WRITE,CODE as CODE_PROOF,ROM
+from test_atlas_native_doc_witness_lifetime import Life,Lifetime,PROOF
+from test_atlas_file_hps_service import Config,load_service,JournalReadback
+from test_atlas_file_hps_doc_service import bind_api,P
+from test_atlas_file_hps_link import IO,READ32,WRITE32,LIVE,OK,DENIED,FAULT,NEEDS
+from test_atlas_file_journal import NEW,CLEAR,RESOLVED
+from test_atlas_native_doc_jobs import Job
+from test_atlas_native_document_wire_live_rtl import LiveRTL
+
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--case',choices=('normal','drain-loss','witness-loss','bad-crc'));a=p.parse_args()
+ opts=dict(**OPTS,file_scene_banked_candidate=True,file_app_begin_candidate=True,file_app_dispatch_candidate=True,file_app_dispatch_banked_candidate=True,file_app_save_candidate=True,file_app_stream_candidate=True,file_app_status_candidate=True,writer_identity_candidate=True,writer_capture_candidate=True,writer_wire_candidate=True)
+ raw,_,labels,_,_=build_rom(profile_source(a.font,True),**opts)
+ assert hashlib.sha256(raw).hexdigest()==ROM;rom=struct.unpack('<90112H',raw)
+ with tempfile.TemporaryDirectory() as td:
+  d=Path(td);lib=bind_api(load_service(d/'live.so'))
+  api=lib.atlas_file_hps_service_open_managed_doc_adw1;api.argtypes=[C.POINTER(Config),C.POINTER(Io),C.POINTER(Lifetime),C.POINTER(P)];api.restype=C.c_int
+  iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';top='tb_native_document_wire_managed_cosim';exe=d/'rtl'
+  subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s',top,'-o',str(exe),*[str(hw/x) for x in ('hack_cpu.sv','atlas_cpu_bank.sv','atlas_bank_window.sv','atlas_file_guest_mmio.sv','atlas_file_transport.sv','atlas_file_bulk_mover.sv','atlas_file_hps_bulk_bridge.sv','atlas_file_hps_bulk_mmio.sv','atlas_file_authenticated_mmio.sv','atlas_file_grant_echo.sv','atlas_file_grant_hps.sv','atlas_native_doc_wire_scope.sv','atlas_ne2000_cdc_mailbox.sv','atlas_native_doc_witness_cdc.sv','atlas_native_doc_witness_window.sv',top+'.sv')]],check=True)
+  (d/'rom').write_text(''.join(f'{w:04x}\n' for w in rom))
+  cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(exe),f'+rom={d/"rom"}',*(f'+{arg}={labels[label][1]}' for arg,label in [('entry','WRITER_GATE_ENTRY'),('done','WRITER_GATE_DONE'),('stop','WRITER_GATE_STOP'),('drain','DOCW_POST_SCRUB'),('timer','TIMER_ISR')])]
+  def row(data):return ' '.join(f'{w:04x}' for w in data)+'\n'
+  tot=[0,0,0,0]
+  for name,text in [('normal',b'Atlas16 actual three-port SAVE'),('drain-loss',b'Durable despite lost drain'),('witness-loss',b'Witness fault'),('bad-crc',b'CRC fault')]:
+   if a.case and a.case!=name:continue
+   m=harness(expected_image(),rom,labels)
+   for k in text:edit(m,k)
+   bank=m.ram[2806];mode=m.ram[2805];flags=mode+4*bank;state=m.banks[208+bank]
+   assert state[0]==len(text) and bytes(state[64:64+len(text)])==text
+   fixture=d/(name+'.fixture');fixture.write_text(f'{m.sel} {bank} {mode} {len(text)}\n'+row(m.ram)+row(m.banks[208])+row(m.banks[209]))
+   actual=LiveRTL(cmd+[f'+fixture={fixture}'],name)
+   root=d/name;root.mkdir();(root/'journal').mkdir(mode=0o700);store=GenerationStore.initialize(root/'store',build_image({'OLD.TXT':b'a'}));old=store.read()
+   class Holder:pass
+   h=Holder();h.service=P();h.identity=None;h.prior=None;h.fresh=True;h.fault=False;h.pumps=0;h.errors=[];h.reads=[];h.writes=[];h.queries=[];h.ack=[];h.proofs=0
+   @READ32
+   def ar(_,reg,out):
+    try:
+     out[0]=actual.op(20,reg)['adw']
+     if reg>=32:h.reads.append(out[0])
+     return 0
+    except Exception as e:h.errors.append(e);return -1
+   @WRITE32
+   def aw(_,reg,value):
+    try:
+     if reg>=32:
+      h.writes.append(value)
+      if name=='bad-crc' and h.pumps==2 and reg==62:value^=0x1000000
+     actual.op(21,reg,value);return 0
+    except Exception as e:h.errors.append(e);return -1
+   @READ32
+   def gr(_,reg,out):
+    try:out[0]=actual.op(22,reg)['adw'];return 0
+    except Exception as e:h.errors.append(e);return -1
+   @WRITE32
+   def gw(_,reg,value):
+    try:actual.op(23,reg,value);return 0
+    except Exception as e:h.errors.append(e);return -1
+   @LIVE
+   def live(_,g,r):return int(h.identity==(g.contents.boot,g.contents.lease,g.contents.owner) and h.prior==pyr(r.contents))
+   @READ
+   def wrd(_,off,out):
+    try:
+     if off==0:actual.op(10)
+     if name=='witness-loss' and off==8 and len(h.queries)==3:return -1
+     out[0]=actual.op(16,off)['adw'];return 0
+    except Exception as e:h.errors.append(e);return -1
+   @WRITE
+   def wwr(_,off,v):
+    try:
+     if off==2:h.queries.append(v)
+     if off==15:h.ack.append(v)
+     actual.op(17,off,v);return 0
+    except Exception as e:h.errors.append(e);return -1
+   @CODE_PROOF
+   def code(_,rp,wp):
+    return int(bytes(rp[:32])==hashlib.sha256(raw).digest() and bytes(wp[:32])==hashlib.sha256(struct.pack('<1480H',*m.ram[14752:16232])).digest() and h.identity is not None)
+   @PROOF
+   def proof(_,out):
+    try:
+     h.proofs+=1;v=actual.op(24)['adw'];o=out.contents
+     o.reset_generation=1;o.host_drained=v&1;o.cpu_drained=(v>>1)&1;o.withdrawn=(v>>2)&1;o.fresh_reset=int(h.fresh)
+     if h.fault:o.cpu_drained=0
+     return 0
+    except Exception as e:h.errors.append(e);return -1
+   cfg=Config(os.fsencode(root/'journal'),os.fsencode(root/'store'),NEW,3,2000,10000,IO(None,ar,aw,live),IO(None,gr,gw,live))
+   io=Io(None,wrd,wwr,code);lifetime=Lifetime(None,proof)
+   assert api(C.byref(cfg),C.byref(io),C.byref(lifetime),C.byref(h.service))==OK
+   j=JournalReadback(lib,h,root/'journal')
+   try:
+    assert lib.atlas_file_hps_service_finish(h.service)==OK,(actual.last,h.errors);print("STARTUP",name, flush=True)
+    plan=P();g=Ingress();r=Rcp();e=C.c_uint32();why=C.c_uint16()
+    assert lib.atlas_file_hps_owner_prepare(h.service,m.ram[3610],C.byref(plan))==OK
+    assert lib.atlas_file_hps_owner_view(plan,C.byref(g),C.byref(r))==OK
+    h.identity=(g.boot,g.lease,g.owner);h.prior=pyr(r);actual.op(0,*h.identity)
+    assert lib.atlas_file_hps_owner_activate(C.byref(plan),0,C.byref(e),C.byref(why))==OK,(why.value,e.value,actual.last,h.errors)
+    h.fresh=False;print("BOUND",name,flush=True)
+    assert lib.atlas_file_hps_doc_select(h.service,17,1,b'LIVE.TXT',0)==0
+    good=name in ('normal','drain-loss');checks=0
+    for i in range(3 if good else 2):
+     v=actual.op(14);print("NATIVE REQUEST",name,i,v["clocks"],flush=True);assert v['event']==1 and v['scope']==(2 if i==2 else 1),(name,i,v)
+     h.reads.clear();h.writes.clear();h.pumps+=1
+     pump=lib.atlas_file_hps_service_pump(h.service,h.pumps);print("PUMP",name,i,pump,flush=True)
+     assert pump==(FAULT if name=='witness-loss' and i==1 else OK),(name,i,pump,actual.last,h.errors,h.queries,h.ack)
+     payload=text.ljust(1024,b'\0')[i*512:(i+1)*512] if i<2 else bytes(512)
+     assert struct.pack('<141I',*h.reads)==frame(g,e.value,1,flags,len(text),512*i,payload,1 if i<2 else 2)
+     checks+=282
+     if pump==OK:
+      reply(struct.pack('<31I',*h.writes),g,e.value,1,flags,len(text),512 if i==0 else 1024,i+1,bytes(32) if i==0 else md(text),1 if i<2 else 2,r)
+      checks+=62
+    v=actual.op(14)
+    if good:
+     assert v['event']==2 and v['scope']==4 and v['state']==0,(name,v)
+     assert lib.atlas_file_hps_doc_run(h.service,17,4)==CODE['INCOMPLETE'] and store.read()==old
+     v=actual.op(14);assert v['event']==3 and v['scope']==3 and v['checks']==910,(name,v)
+     assert lib.atlas_file_hps_doc_run(h.service,17,10)==0,(name,actual.last,h.errors)
+     job=Job();assert lib.atlas_file_hps_doc_result(h.service,17,C.byref(job))==0 and job.id==17 and job.version==1 and job.result.outcome==OUT['COMMITTED']
+     assert store.read().image==build_image({'OLD.TXT':b'a','LIVE.TXT':text}) and pyr(job.result.receipt)==store.read().receipt
+     assert j.snapshot()['phase']==RESOLVED and j.snapshot()['digest']==md(text)
+     if name=='drain-loss':
+      h.fault=True;assert lib.atlas_file_hps_doc_ack(h.service,17)==FAULT and j.snapshot()['phase']==RESOLVED
+      saved=Job();assert lib.atlas_file_hps_doc_result(h.service,17,C.byref(saved))==0 and bytes(saved)==bytes(job)
+      h.fault=False;assert lib.atlas_file_hps_doc_ack(h.service,17)==NEEDS
+      k=C.c_uint8();rr=Rcp();assert lib.atlas_file_hps_service_recover(h.service,C.byref(k),C.byref(rr))==OK and pyr(rr)==store.read().receipt
+     assert lib.atlas_file_hps_doc_ack(h.service,17)==OK and j.snapshot()['phase']==CLEAR
+     assert store.read().receipt.generation==1
+     checks+=len(text)+12
+    else:
+     assert v['event']==4 and v['scope']==0 and v['state']==6 and v['checks']==910,(name,v)
+     assert store.read()==old
+     # A failed witness may leave a real outstanding ADW1 reply; no
+     # claim of safe close unless independent drain actually succeeds.
+     rc=lib.atlas_file_hps_service_finish(h.service);assert rc in (OK,FAULT)
+     assert store.read()==old
+    assert not h.errors,h.errors
+    assert h.queries==list(range(1,len(h.queries)+1)),h.queries
+    if good:assert h.queries==h.ack
+    tot[0]+=v['clocks'];tot[1]+=v['checks']+checks;tot[2]+=len(h.queries);tot[3]+=1
+    print('PASS actual CPU+three relative RTL ports+managed C',name,v['clocks'],'clocks',v['checks']+checks,'checks',len(h.queries),'queries',flush=True)
+   finally:
+    if h.service:lib.atlas_file_hps_service_abandon(h.service)
+    actual.close()
+  print('PASS managed native actual RTL cases',tot[3],'clocks',tot[0],'checks',tot[1],'queries',tot[2],flush=True)
+if __name__=='__main__':main()

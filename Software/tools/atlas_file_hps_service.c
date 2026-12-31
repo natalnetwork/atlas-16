@@ -220,6 +220,11 @@ int atlas_file_hps_service_finish(atlas_file_hps_service *s)
 {
     if(!s)return SUP_INVALID;
     if(s->release_lease||s->owner_plan)return SUP_DENIED;
+    /* On the authenticated production composition AFGE withdrawal
+     * dominates AFSB before a later idle query could be observed.
+     * Freeze the trusted supervisor and capture exact delivery first;
+     * failure remains fenced and requires recovery. */
+    if(s->adw_owned&&s->phase==SERVICE_ACTIVE)(void)atlas_sup_prepare_finish(s->supervisor);
     int rc=(s->adw_owned||atlas_native_doc_job_pending(s->doc))?atlas_file_hps_grant_finish_job(s->grant,s->supervisor):atlas_file_hps_grant_finish(s->grant,s->supervisor);
     s->session_valid=false;s->doc_epoch=0;
     if(rc==SUP_OK)s->phase=SERVICE_IDLE;

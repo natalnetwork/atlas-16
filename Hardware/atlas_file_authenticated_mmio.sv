@@ -3,7 +3,7 @@
 // source-only composition, no physical board map. AFSB can ARM before
 // AFGE grant; guest file commands require an active matching grant.
 // Once a grant was live, its loss independently withdraws the transport.
-module atlas_file_authenticated_mmio(
+module atlas_file_authenticated_mmio #(parameter bit WITNESS_SNAP=1'b0)(
  input logic h_clk,cpu_clk,reset,cpu_rst,h_access,
  input logic owner_live,owner_recovered,
  input logic [63:0] owner_boot,owner_lease,
@@ -48,7 +48,7 @@ module atlas_file_authenticated_mmio(
  // Register the independent withdrawal to avoid a combinational loop
  // from transport live through the active echo and back. The guest
  // gate is masked directly on grant loss, before this edge retires.
- atlas_file_hps_bulk_mmio transport(.h_clk(h_clk),.cpu_clk(cpu_clk),.reset(reset),.cpu_rst(cpu_rst),.h_access(h_access),
+ atlas_file_hps_bulk_mmio #(.WITNESS_SNAP(WITNESS_SNAP)) transport(.h_clk(h_clk),.cpu_clk(cpu_clk),.reset(reset),.cpu_rst(cpu_rst),.h_access(h_access),
   .owner_live(owner_live&&!grant_lost),.owner_recovered(owner_recovered),.owner_boot(owner_boot),.owner_lease(owner_lease),.owner_id(owner_id),
   .avs_address(avs_address),.avs_read(avs_read),.avs_write(avs_write),.avs_byteenable(avs_byteenable),.avs_writedata(avs_writedata),
   .avs_readdata(avs_readdata),.avs_waitrequest(avs_waitrequest),

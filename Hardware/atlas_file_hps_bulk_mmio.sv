@@ -1,7 +1,7 @@
 // Source-only combination of the real retired guest frontend and AFSB.
 // The independent owner witness and CPU reset dominate the transport.
 // No physical address or Qsys binding; relative HPS window only.
-module atlas_file_hps_bulk_mmio(
+module atlas_file_hps_bulk_mmio #(parameter bit WITNESS_SNAP=1'b0)(
  input logic h_clk,cpu_clk,reset,cpu_rst,h_access,
  input logic owner_live,owner_recovered,
  input logic [63:0] owner_boot,owner_lease,
@@ -34,7 +34,7 @@ module atlas_file_hps_bulk_mmio(
   .cpu_offset(cpu_offset),.cpu_wdata(cpu_wdata),.cpu_rdata(cpu_rdata),.match_live(guest_live),.revoke_now(!guest_live||cpu_rst),
   .armed(armed),.state_code(state_code),.cpu_words(cpu_words),.allowed_cmd(allowed_cmd),.put_word(put_word),.fetch_word(fetch_word),
   .port_ready(port_ready),.port_rvalid(port_rvalid),.port_rejected(port_rejected),.port_rdata(port_rdata));
- atlas_file_hps_bulk_bridge bridge(.h_clk(h_clk),.cpu_clk(cpu_clk),.reset(reset),.h_access(h_access),.cpu_reset(cpu_rst),
+ atlas_file_hps_bulk_bridge #(.WITNESS_SNAP(WITNESS_SNAP)) bridge(.h_clk(h_clk),.cpu_clk(cpu_clk),.reset(reset),.h_access(h_access),.cpu_reset(cpu_rst),
   .owner_live(owner_live),.owner_recovered(owner_recovered),.owner_boot(owner_boot),.owner_lease(owner_lease),.owner_id(owner_id),
   .avs_address(avs_address),.avs_read(avs_read),.avs_write(avs_write),.avs_byteenable(avs_byteenable),.avs_writedata(avs_writedata),
   .avs_readdata(avs_readdata),.avs_waitrequest(avs_waitrequest),

@@ -8217,3 +8217,17 @@ fenced reset faults. Eleven compiling C/RTL mutants rejected.
 Original managed-doc (incl. 7 mutants), packed bulk (3 ratios),
 and managed ADW1 lifetime suites passed. No physical target, media,
 new guest API or unbounded streaming changes.
+
+### DOS2br actual linked CPU and authenticated three-port service
+Four actual linked native CPU/retirement/AFSB+AFGE/ADW1/C cases:
+normal document 1,951,453 clocks/1,984 checks/9 GO;
+drain loss 1,956,591/1,980/9;
+witness read loss 1,204,588/1,536/3;
+bad response CRC 1,321,462/1,598/4.
+Total 6,434,094 clocks, 7,098 checks, 25 GO queries. Exact
+ROM identity and request/reply bytes, scrubbed native buffers,
+file generation and error result tested. Four exact pre-withdrawal
+supervisor tests and five compiling mutations passed. Original
+DOS2bq 18 cases, supervisor 17 cases, managed DOC and packed AFSB
+three-ratio regression passed. The HPS association, initial boot
+authority and declared reset generation remain explicit fixtures.

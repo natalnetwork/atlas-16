@@ -2017,3 +2017,9 @@ review remain open. No assembler, programming or media authorization.
   test uses explicit native scope / trusted reset-generation fixtures;
   a single linked CPU/retirement + AFSB/AFGE/ADW1 co-simulation,
   verified physical boot/map/driver and fresh fit/CDC/IO sign-off remain.
+
+- DOS2br actual CPU/retirement + authenticated AFSB/AFGE + ADW1
+  co-simulation passes; HPS-side context association in this fixture
+  and independent boot/reset/authority remain explicit fixtures.
+  Next remove direct fixture sampling with host-clock coherent
+  acknowledged SNAP association; actual board map/driver/fit separate.

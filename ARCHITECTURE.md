@@ -2456,3 +2456,9 @@ journal release/recovery requires the pinned supervisor post-drain
 gate with independent AFSB, AFGE and both ADW1 drain outputs, exact
 reset generation and withdrawal; no replay. Default WNS1 off.
 See [contract](Spec/atlas_native_doc_managed_adw1_v1.md).
+
+DOS2br: authenticated AFGE revoke independently fences AFSB. The
+trusted supervisor freezes new operations after exact pre-withdrawal
+IDLE/last-ID readback; it must still prove post-withdrawal joint drain
+before clearing persistent evidence. Real native CPU and three-window
+co-simulation passed. No physical trust from the fixture.
