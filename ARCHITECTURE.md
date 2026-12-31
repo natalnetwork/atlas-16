@@ -2475,3 +2475,12 @@ CPU-domain ADW1 drain. Requires independent trusted inputs; no new
 physical addresses or pins. Distinct proposed Qsys source extends
 the prior map with only the audited ADW1 conduit; board profile
 integration still required.
+
+DOS2cg3b: the protected HPS character-device backend is now rooted in
+a single built-in kernel-boot anchor (see
+`Spec/atlas_hps_kernel_lifetime_v1.md`). Board provider observations
+cannot mint boot/event/session fields; staged reset/loaded image and
+release precede one binding of the pinned reviewed QMR1 resources.
+A stale ticket or unproven withdrawal cannot re-open the transport.
+The actual manager/bridge/reset ownership and physical witness remain
+an explicit, unimplemented platform dependency.

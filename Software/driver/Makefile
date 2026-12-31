@@ -1,7 +1,14 @@
-# Kernel module source candidate. No device is registered by module init.
+# In-tree qualified integration must select the built-in boolean option.
+# Out-of-tree module build is for compilation only: claim fails closed.
+ifneq ($(KBUILD_EXTMOD),)
 obj-m += atlas16_hps_transport.o
+else
+obj-$(CONFIG_ATLAS16_HPS_TRANSPORT) += atlas16_hps_transport.o
+endif
 atlas16_hps_transport-y := atlas_hps_transport_core.o atlas_hps_transport_chrdev.o
-# Linux 5.15 uses older default C dialect; this isolated core uses C11.
-CFLAGS_atlas_hps_transport_core.o += -std=gnu11
 atlas16_hps_transport-y += atlas_hps_resource_map.o atlas_hps_resource_kernel.o
+atlas16_hps_transport-y += atlas_hps_lifetime_core.o atlas_hps_lifetime_kernel.o
+# Linux 5.15 uses older default C dialect; isolated cores use C11.
+CFLAGS_atlas_hps_transport_core.o += -std=gnu11
 CFLAGS_atlas_hps_resource_map.o += -std=gnu11
+CFLAGS_atlas_hps_lifetime_core.o += -std=gnu11

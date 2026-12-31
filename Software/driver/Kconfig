@@ -1,0 +1,12 @@
+config ATLAS16_HPS_TRANSPORT
+	bool "Atlas16 protected HPS transport (requires qualified board provider)"
+	depends on HAS_IOMEM
+	select CRYPTO
+	select CRYPTO_SHA256
+	help
+	  Build the boot-scoped lifetime anchor and restricted transport into
+	  the kernel. Nothing is mapped, configured or registered on init.
+	  A separate qualified provider with exclusive physical resources,
+	  image/reset witnesses and independent revoke is mandatory.
+	  This is intentionally not a tristate: unbind must not reset the
+	  boot identity/event ledger. Standalone module builds are inert.

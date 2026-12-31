@@ -163,3 +163,32 @@ request or map any resources, reset or program the FPGA; the protected
 configuration owner must still claim the exact resources, own the actual
 FPGA manager/reset/bridge lifecycle and provide verified reset provenance,
 not just supply a JSON report. Generic ARM and x86 Linux builds pass.
+
+## DOS2cg3b: kernel-owned boot event and single binding
+
+The next registration contract supersedes the earlier provider-supplied
+receipt/pins in DOS2cg2–3a. See
+[the boot anchor design and acceptance plan](atlas_hps_kernel_lifetime_v1.md).
+The kernel anchor verifies and copies QMR1 and holds the actual platform
+device and provider module reference at claim, then revalidates the
+same map/resources at one-time binding. A successful claim consumes a
+nonwrapping event and random session, but cannot yet produce a receipt.
+Only ordered twice-witnessed reset assertion, image configuration and
+release plus another virgin binding check can establish a lease. An
+unexpected state, changed digest, continuity failure, failed effect
+or resurrected freshness permanently fences it. The original C core
+still independently checks actual AFSM-v3/ATB2 initial state and its
+entire relative-word ABI. No UAPI or guest instructions changed.
+
+A loadable module is now intentionally compilation-only: its claim
+always fails rather than enabling a resettable event ledger. The
+boolean built-in option has its own compile-only ARM/x86 archive test.
+The RNG must be ready; the boot token is generated only once, not
+selected by the board provider. The kernel-only boot identity getter
+allows the future trusted boot-profile producer to pin the client
+independently; secure read-only publication to that service is still
+open. Kernel mutexes serialize the physical callbacks and the current
+ticket, including effect paths; revoke is idempotent and removal must
+finish before retirement. The actual provider has not been implemented
+or admitted. In particular its image, continuity and withdrawal
+observations are synthetic in the current tests.

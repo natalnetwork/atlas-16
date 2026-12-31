@@ -2143,3 +2143,10 @@ multibit wire. Use existing coherent returned CDC SNAP and exact
 ACK plus synchronized AFGE activity; mask all invalid fields.
 Separately check the proposed ADW1 relative aperture against
 existing generated metadata without assuming it already exists.
+
+DOS2cg3b: a boot-lived built-in kernel anchor, not an unloadable
+module, process counter or user-supplied receipt, consumes monotonically
+increasing events and independently random sessions. Hold exact
+resource identity and provider references until safe retirement;
+reset assertion alone never certifies previous I/O drainage. A
+failed or stale event cannot be repaired by reopening a device.

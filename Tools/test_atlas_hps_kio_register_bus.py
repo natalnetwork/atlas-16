@@ -18,9 +18,11 @@ from test_atlas_file_rpc import ROOT
 P=C.c_void_p
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);a=p.parse_args();iv=a.iverilog_root.resolve()
+ p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--boot-anchor',action='store_true');a=p.parse_args();iv=a.iverilog_root.resolve()
  with tempfile.TemporaryDirectory() as td:
-  d=Path(td);l=load_service(d/'client.so',[ROOT/'Software/tools/atlas_hps_device_client.c',ROOT/'Software/driver/atlas_hps_transport_core.c',ROOT/'Software/tools/atlas_file_admin_client.c'])
+  d=Path(td);extra=[ROOT/'Software/tools/atlas_hps_device_client.c',ROOT/'Software/driver/atlas_hps_transport_core.c',ROOT/'Software/tools/atlas_file_admin_client.c']
+  if a.boot_anchor:extra.append(ROOT/'Software/driver/atlas_hps_lifetime_core.c')
+  l=load_service(d/'client.so',extra)
   l.atlas_file_admin_open_document_lifetime.argtypes=[C.POINTER(AdminIO),C.c_uint,C.POINTER(P)];l.atlas_file_admin_open_document_lifetime.restype=C.c_int
   for name in ('claim_loader','stop_all'):
    func=getattr(l,'atlas_file_admin_'+name);func.argtypes=[P];func.restype=C.c_int
@@ -43,7 +45,7 @@ def main():
    b=LifetimeDocBus(afsm);b.op(4,d=31);b.op(8,d=7);errors=[];provider=Provider()
    @FENCE
    def revoke(_):b.fences+=1;b.op(6)
-   k=Protected(l,atb,b,provider,raw,raw,doc,revoke,errors,loader=True);admin=P()
+   k=Protected(l,atb,b,provider,raw,raw,doc,revoke,errors,loader=True,boot_anchor=a.boot_anchor);admin=P()
    try:
     assert l.atlas_file_admin_open_document_lifetime(C.byref(k.admin),32,C.byref(admin))==0
     assert l.atlas_file_admin_claim_loader(admin)==0

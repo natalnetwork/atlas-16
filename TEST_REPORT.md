@@ -8379,3 +8379,29 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   Linux x86-64 and ARM EABI5 modules compile with resource gate. These
   are synthetic generated evidence and build tests only, not actual
   vendor Qsys or configured bitstream evidence. No hardware accesses.
+
+### DOS2cg3b: boot-owned lifetime anchor
+- `Tools/test_atlas_hps_lifetime_core.py --mutations`: 743 host
+  C/UBSan checks, 26 compiled executable defects rejected, including
+  stale/reused event, wrong owner, boot reinit, wrap, bad entropy,
+  stage order, missing observation, map/image mismatch, unknown flags,
+  bind/freshness, duplicate effect, revoke, detach and retirement.
+- Actual C anchor + transport + client, independent simulated AFSM v3,
+  ATB2 and native CPU/AFSB/AFGE/ADW1, with explicit synthetic manager,
+  reset continuity, kernel entropy and fitted identity: normal
+  1,980,405 logical clocks (identical to DOS2cg1–2), 1,984 checks, 9
+  witnessed queries, 12,430 KIO calls, 10,906 reads, 683 writes,
+  24,870 anchor observations. Epoch-loss blocks save with no queries
+  or image mutation; lost actual STOP response preserves committed
+  bytes and resolved journal, never retries.
+- Actual typed ATB2 through C anchor: 5 transactions / 5 ACK / 659
+  KIO calls, and lost ACK 1/1/112 calls; never replayed, no published
+  partial loader image. Previous transport 16,764 checks/22 mutants,
+  QMR1 66/11, client 77/11 and 9 ABR1 journal tests rerun.
+- Generic Debian 6.12.117 kernel sources/headers: ARM EABI5 and
+  x86-64 compile-only built-in archives retained real kernel RNG
+  calls; both out-of-tree module builds verified claim-inert (no RNG
+  references). No kernel link/boot/device registration, no DE10-Nano
+  target module load or actual reset/configuration/mmio/storage.
+- No RTL, guest ROM or userspace ioctl ABI change. Host mutex/
+  syscall costs still need actual Cortex-A9 measurement.

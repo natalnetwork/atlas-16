@@ -23,13 +23,80 @@ class Backend(C.Structure):
 class Core(C.Structure):
  _fields_=[('pins',Pins),('backend',Backend),('receipt',Receipt),('token',P),('state',C.c_uint32),('seen_nonfresh',C.c_uint32)]
 
+class AnchorEvidence(C.Structure):
+ _fields_=[('flags',C.c_uint32),('bitstream',C.c_uint8*32),('qsys_map',C.c_uint8*32)]
+ANCHOR_OBS=C.CFUNCTYPE(C.c_int,P,C.POINTER(AnchorEvidence))
+class AnchorProvider(C.Structure):
+ _fields_=[('context',P),('observe',ANCHOR_OBS),('read32',PR),('write32',PW),('revoke',FENCE)]
+class AnchorTicket(C.Structure):
+ _fields_=[('owner',P),('event',C.c_uint64)]
+class AnchorCore(C.Structure):
+ _fields_=[('boot',C.c_uint8*16),('last_event',C.c_uint64),('provider',AnchorProvider),
+           ('receipt',Receipt),('phase',C.c_uint32),('bound',C.c_uint32),('nonfresh',C.c_uint32),('initialized',C.c_uint32)]
+# Exact evidence constants, independently mirrored from the documented ABI.
+RESET=1|2|4|8|16|32
+CONFIG=RESET|64
+LIVE_FLAGS=1|2|4|64|128|256|512
+VIRGIN=1024
+class BootAnchor:
+ """Actual C anchor in front of actual C transport/RTL. Explicit fake
+ manager/reset and entropy; only live AFSM freshness comes from RTL."""
+ def __init__(self,protected):
+  self.p=protected;self.l=protected.l;self.a=AnchorCore();self.t=AnchorTicket()
+  self.initial=bytes(protected.provider.current);r=Receipt.from_buffer_copy(self.initial)
+  self.stage=RESET;self.samples=0;self.owner=C.c_int(987654)
+  self.callbacks=AnchorProvider(C.cast(C.byref(self.owner),P),ANCHOR_OBS(self.evidence),
+                                PR(protected.read),PW(protected.write),FENCE(protected.revoke))
+  for name,types in [
+    ('init',[C.POINTER(AnchorCore),P]),
+    ('claim',[C.POINTER(AnchorCore),C.POINTER(AnchorProvider),P,P,P,C.POINTER(AnchorTicket)]),
+    ('step',[C.POINTER(AnchorCore),C.POINTER(AnchorTicket),C.c_int]),
+    ('bind',[C.POINTER(AnchorCore),C.POINTER(AnchorTicket),C.POINTER(Pins)]),
+    ('observe',[C.POINTER(AnchorCore),C.POINTER(AnchorTicket),C.POINTER(Snapshot)]),
+    ('read',[C.POINTER(AnchorCore),C.POINTER(AnchorTicket),C.c_uint32,C.c_uint32,C.POINTER(C.c_uint32)]),
+    ('write',[C.POINTER(AnchorCore),C.POINTER(AnchorTicket),C.c_uint32,C.c_uint32,C.c_uint32]),
+    ('detach',[C.POINTER(AnchorCore),C.POINTER(AnchorTicket)])]:
+   f=getattr(self.l,'atlas_lifetime_'+name);f.argtypes=types;f.restype=C.c_int
+  self.l.atlas_lifetime_fence.argtypes=[C.POINTER(AnchorCore),C.POINTER(AnchorTicket)]
+  self.l.atlas_lifetime_fence.restype=None
+  assert self.l.atlas_lifetime_init(C.byref(self.a),r.kernel_boot)==0
+  assert self.l.atlas_lifetime_claim(C.byref(self.a),C.byref(self.callbacks),r.bitstream,r.qsys_map,r.exclusive_session,C.byref(self.t))==0
+  assert self.t.event==1  # C minted, not supplied by fake provider
+  for phase,flags in ((2,RESET),(3,CONFIG),(4,LIVE_FLAGS|VIRGIN)):
+   self.stage=flags;assert self.l.atlas_lifetime_step(C.byref(self.a),C.byref(self.t),phase)==0
+  self.pins=Pins();assert self.l.atlas_lifetime_bind(C.byref(self.a),C.byref(self.t),C.byref(self.pins))==0
+  self.backend=Backend(None,OBS(self.observe),PR(self.read),PW(self.write),FENCE(self.fence))
+ def evidence(self,_,out):
+  try:
+   self.samples+=1
+   # Compare the separate synthetic physical continuity source, never
+   # copy any of its event/session/boot fields into a receipt.
+   provider=self.p.provider
+   if not provider.available or bytes(provider.current)!=self.initial:return -1
+   flags=self.stage
+   if flags&LIVE_FLAGS==LIVE_FLAGS:
+    self.p.observations+=1
+    fresh=bool(self.p.bus.op(1,19)&4) and provider.fresh
+    flags=LIVE_FLAGS|(VIRGIN if fresh else 0)
+   out[0]=AnchorEvidence(flags,provider.current.bitstream,provider.current.qsys_map);return 0
+  except Exception as e:self.p.errors.append(e);return -1
+ def observe(self,_,s):return self.l.atlas_lifetime_observe(C.byref(self.a),C.byref(self.t),s)
+ def read(self,_,p,w,v):return self.l.atlas_lifetime_read(C.byref(self.a),C.byref(self.t),p,w,v)
+ def write(self,_,p,w,v):return self.l.atlas_lifetime_write(C.byref(self.a),C.byref(self.t),p,w,v)
+ def fence(self,_):self.l.atlas_lifetime_fence(C.byref(self.a),C.byref(self.t))
+ def close(self):
+  # Do not fake post-reset drain for a failed physical event in this test.
+  # The entire synthetic board/boot instance is disposed after close.
+  self.fence(None)
+  assert self.l.atlas_lifetime_detach(C.byref(self.a),C.byref(self.t))==0
+
 def compile_atb2(iv,exe):
  hw=ROOT/'Hardware';ivl=iv/'lib/x86_64-linux-gnu/ivl';top='tb_atlas_overlay_register_bridge_v2'
  subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-DATLAS_KIO_CAP_STREAM','-s',top,'-y',str(hw),'-Y','.sv','-o',str(exe),str(hw/(top+'.sv'))],check=True)
  return [str(iv/'bin/vvp'),'-M',str(ivl),str(exe)]
 
 class Protected:
- def __init__(self,l,atb_cmd,bus,provider,raw,grant,document,revoke,errors,loader=False):
+ def __init__(self,l,atb_cmd,bus,provider,raw,grant,document,revoke,errors,loader=False,boot_anchor=False):
   self.l=l;self.bus=bus;self.provider=provider;self.raw=IO.from_buffer_copy(raw);self.grant=IO.from_buffer_copy(grant);self.document=Io.from_buffer_copy(document);self.emergency=revoke;self.errors=errors
   self.atb=Bus(atb_cmd);self.core=Core();self.token=C.c_int(1234);self.client=P()
   self.observations=0;self.ops=0;self.reads=0;self.writes=0;self.atb_reads=[];self.loader=loader;self.atb_go=0;self.atb_acks=0;self.lose_atb_ack=False
@@ -40,6 +107,8 @@ class Protected:
   l.atlas_kio_core_close.argtypes=[C.POINTER(Core),P];l.atlas_kio_core_close.restype=None
   l.atlas_kio_client_destroy.argtypes=[P];l.atlas_kio_client_destroy.restype=None
   self.pins=Pins(provider.current.kernel_boot,provider.current.bitstream,provider.current.qsys_map)
+  self.anchor=BootAnchor(self) if boot_anchor else None
+  if self.anchor:self.pins=self.anchor.pins;self.cb=self.anchor.backend
   assert l.atlas_kio_core_init(C.byref(self.core),C.byref(self.pins),C.byref(self.cb))==0
   assert l.atlas_kio_core_open(C.byref(self.core),C.byref(self.token))==0,(self.errors,self.bus.errors)
   assert self.atb_reads==[0,2,0,2]
@@ -96,4 +165,6 @@ class Protected:
   return 0 if self.l.atlas_kio_core_dispatch(C.byref(self.core),C.byref(self.token),cmd,buf,sz)==0 else -1
  def close(self):
   self.l.atlas_kio_client_destroy(self.client)
-  self.l.atlas_kio_core_close(C.byref(self.core),C.byref(self.token));self.atb.close()
+  self.l.atlas_kio_core_close(C.byref(self.core),C.byref(self.token))
+  if self.anchor:self.anchor.close()
+  self.atb.close()

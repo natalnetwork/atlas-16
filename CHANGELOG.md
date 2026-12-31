@@ -2094,3 +2094,12 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - DOS2bv: hardware Writer-code lock and local RAM filter, sticky
   authority revocation on attempted write; actual top and native
   regression.
+
+## 2026-12-31 · DOS2cg3b
+- Kernel-eigener Boot-Anker, nicht wiederverwendbare Reset-Ereignisse,
+  einmalige exklusive Bindung und dauerhafte Sperre bei Zeugnisverlust.
+- Separate Abnahme der alten Transaktion vor Freigabe des Providers;
+  Kernel-Modulbau absichtlich ohne aktivierbaren Claim.
+- 743 C-Prüfungen, 26 kompilierte Fehler erkannt; geschützter C-Pfad,
+  echter simulierter CPU/ATB2/AFSM und Dateiservice ohne Gast-Zyklus-
+  Regression. Generische ARM-/x86-Objekt-/Modul-Builds; keine Hardware.

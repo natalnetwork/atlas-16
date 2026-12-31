@@ -7,15 +7,10 @@
 #include <linux/cred.h>
 #include <linux/module.h>
 #include "atlas_hps_transport_core.h"
-#include "atlas_hps_resource_map.h"
+#include "atlas_hps_lifetime_kernel.h"
 struct atlas_kio_chrdev;
 struct atlas_kio_registration {
-    struct atlas_kio_pins pins;
-    struct platform_device *pdev;
-    const __u8 *reviewed_map;
-    size_t reviewed_map_size;
-    struct atlas_kio_backend backend;
-    struct module *owner; /* NULL for built-in provider */
+    struct atlas_lifetime_ticket ticket; /* boot anchor minted, never a user value */
     /* Additional protected service-process policy, independently
      * evaluated on every access. 1 = authorized, anything else deny. */
     int (*authorize)(void *,const struct cred *);

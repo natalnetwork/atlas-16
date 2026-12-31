@@ -2064,3 +2064,9 @@ review remain open. No assembler, programming or media authorization.
   Qsys evidence can be reused with byte-identical v3 Qsys/IP after full
   review; there is no qualified new bitstream, resource claim, physical
   reset/loaded-image authority, or target driver runtime yet.
+- DOS2cg3b: built-in boot anchor and lease sequencing are implemented;
+  no platform provider is registered. Production requires the actual
+  target kernel integration, exclusive same-thread manager/bridge
+  ownership, protected immutable fitted RBF load and verified physical
+  reset/continuity/drain/watchdog path, independently pinned client boot
+  identity, Qsys/STA/CDC and physical regular-volume/USB qualification.

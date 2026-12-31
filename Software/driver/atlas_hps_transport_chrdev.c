@@ -23,6 +23,8 @@ struct atlas_kio_chrdev {
     struct kref refs;
     struct atlas_kio_core core;
     struct module *provider_owner;
+    struct atlas_lifetime_ticket ticket;
+    void *provider_context;
     int (*authorize)(void *,const struct cred *);
     struct file *owner_file;
     struct pid *owner_tgid;
@@ -47,7 +49,7 @@ static bool authorized(struct atlas_kio_chrdev *d)
     /* Namespace-root is not physical hardware authority. In addition,
      * the provider verifies its dedicated service credential/policy. */
     return current_user_ns()==&init_user_ns&&
-        d->authorize(d->core.backend.context,current_cred())==1;
+        d->authorize(d->provider_context,current_cred())==1;
 }
 static int atlas_kio_open(struct inode *inode,struct file *file)
 {
@@ -127,28 +129,52 @@ static const struct file_operations atlas_kio_fops={
 #endif
     /* No mmap, read, write, arbitrary seek or reset interface. */
 };
+/* The actual receipt is minted by the boot-lived anchor, not by a
+ * provider's registration callback. Relative I/O also passes through
+ * the anchor mutex so a stale ticket cannot touch a new event. */
+static int anchor_observe(void *context,struct atlas_kio_snapshot *s)
+{
+    struct atlas_kio_chrdev *d=context;return atlas_kio_kernel_observe(&d->ticket,s);
+}
+static int anchor_read(void *context,__u32 p,__u32 w,__u32 *v)
+{
+    struct atlas_kio_chrdev *d=context;return atlas_kio_kernel_read(&d->ticket,p,w,v);
+}
+static int anchor_write(void *context,__u32 p,__u32 w,__u32 v)
+{
+    struct atlas_kio_chrdev *d=context;return atlas_kio_kernel_write(&d->ticket,p,w,v);
+}
+static void anchor_fence(void *context)
+{
+    struct atlas_kio_chrdev *d=context;atlas_kio_kernel_fence(&d->ticket);
+}
 int atlas_kio_chrdev_register(const struct atlas_kio_registration *cfg,struct atlas_kio_chrdev **out)
 {
-    struct atlas_kio_chrdev *d;int rc;
+    struct atlas_kio_chrdev *d;struct atlas_kio_kernel_binding binding;int rc;
     if(!out)return -EINVAL;
     *out=NULL;
     if(!cfg||!cfg->authorize)return -EINVAL;
-    /* Enforce the pinned reviewed QMR1 against the actual platform
-     * descriptors before any registration, even if a provider claims
-     * MAP_PINNED. This validates only, never maps or powers hardware. */
-    rc=atlas_kio_platform_resources_validate(cfg->pdev,cfg->reviewed_map,
-        cfg->reviewed_map_size,cfg->pins.qsys_map);
-    if(rc)return rc;
     d=kzalloc(sizeof *d,GFP_KERNEL);if(!d)return -ENOMEM;
-    rc=kernel_error(atlas_kio_core_init(&d->core,&cfg->pins,&cfg->backend));
+    d->ticket=cfg->ticket;
+    /* Bind only once, after witnessed reset/config/release, and enforce
+     * the reviewed QMR1 against the same actual owned pdev before misc
+     * registration. No provider-supplied receipt, pdev or map here. */
+    rc=atlas_kio_kernel_bind(&d->ticket,&binding);
     if(rc){kfree(d);return rc;}
-    d->provider_owner=cfg->owner;d->authorize=cfg->authorize;
+    {
+        const struct atlas_kio_backend backend={d,anchor_observe,anchor_read,anchor_write,anchor_fence};
+        rc=kernel_error(atlas_kio_core_init(&d->core,&binding.pins,&backend));
+    }
+    if(rc)goto detach;
+    d->provider_owner=binding.owner;d->provider_context=binding.context;d->authorize=cfg->authorize;
     mutex_init(&d->lock);kref_init(&d->refs);
     d->misc.minor=MISC_DYNAMIC_MINOR;d->misc.name="atlas16-transport";
-    d->misc.fops=&atlas_kio_fops;d->misc.mode=0600;d->misc.parent=&cfg->pdev->dev;
+    d->misc.fops=&atlas_kio_fops;d->misc.mode=0600;d->misc.parent=&binding.pdev->dev;
     rc=misc_register(&d->misc);
-    if(rc){atlas_kio_core_shutdown(&d->core);kref_put(&d->refs,free_registration);return rc;}
+    if(rc){atlas_kio_core_shutdown(&d->core);goto detach;}
     *out=d;return 0;
+detach:
+    atlas_kio_kernel_detach(&d->ticket);kfree(d);return rc;
 }
 EXPORT_SYMBOL_GPL(atlas_kio_chrdev_register);
 void atlas_kio_chrdev_unregister(struct atlas_kio_chrdev *d)
@@ -161,6 +187,7 @@ void atlas_kio_chrdev_unregister(struct atlas_kio_chrdev *d)
     misc_deregister(&d->misc);
     mutex_lock(&d->lock);d->offline=true;atlas_kio_core_shutdown(&d->core);
     mutex_unlock(&d->lock);
+    atlas_kio_kernel_detach(&d->ticket);
     kref_put(&d->refs,free_registration);
 }
 EXPORT_SYMBOL_GPL(atlas_kio_chrdev_unregister);

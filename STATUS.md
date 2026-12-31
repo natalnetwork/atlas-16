@@ -4617,3 +4617,13 @@ v2-to-v3 Qsys-generation reuse, canonical pinned QMR1 map and actual
 kernel resource validation required before device registration. Synthetic
 review and generic ARM/x86 builds pass. Actual generated evidence and
 protected configuration/reset source remain open; no device mapping.
+
+DOS2cg3b: single kernel-boot anchor now mints immutable event/session
+identity; one-time char-device binding after independent ordered
+reset/configured/released observations, sticky fence and separately
+witnessed retirement. 743 host checks/26 executable mutants; actual
+RTL/native document/ATB2 composition, normal native clocks unchanged.
+Generic ARM and x86 built-in archive and inert module builds pass.
+Actual protected manager load/reset observer, board-specific continuity
+and drain, Qsys/Quartus evidence, client boot-pin publication and
+DE10-Nano acceptance remain open.

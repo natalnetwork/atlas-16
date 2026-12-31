@@ -2678,6 +2678,15 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   physical reset provenance, exact generated resources and target kernel.
 - [x] DOS2cg3a explicit lifetime profile Qsys review, safe verified prior
   generation reuse, canonical QMR1 pin and exact kernel resource gate.
-- [ ] DOS2cg3b real kernel-owned boot/reset-event anchor, coordinated
+- [ ] DOS2cg3 end-to-end boot/reset-event provider, coordinated
   FPGA manager/bridges/configured-image provenance, actual map evidence,
   bounded independent revoke and target DE10-Nano runtime acceptance.
+- [x] DOS2cg3b kernel-lived nonwrapping boot/event/session anchor, exact
+  ordered provider observations, one-time char-device binding, sticky
+  loss and drain-gated retirement. Generic build and synthetic-provider
+  actual RTL integration complete; no physical authority minted.
+- [ ] DOS2cg3c actual protected Cyclone V manager/bridge acquisition
+  in one owner kernel worker, immutable SHA-256-pinned raw full RBF
+  load and real hardware-state witness tied to the reset ticket;
+  independent unobserved-reset/configuration loss latch, reset/drain,
+  secure client boot-identity publication and board acceptance.

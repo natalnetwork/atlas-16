@@ -54,7 +54,8 @@ class BridgeBus(LifetimeDocBus):
    if not self.op(1,2)&128:self.actual.op(25)
   return rc
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--epoch',action='store_true');p.add_argument('--bridge',action='store_true');p.add_argument('--protected-kio',action='store_true');p.add_argument('--case',choices=('normal','drain-loss','witness-loss','bad-crc','rom-deny','code-deny','owner-deny','epoch-loss','withdraw-loss'));a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--epoch',action='store_true');p.add_argument('--bridge',action='store_true');p.add_argument('--protected-kio',action='store_true');p.add_argument('--boot-anchor',action='store_true');p.add_argument('--case',choices=('normal','drain-loss','witness-loss','bad-crc','rom-deny','code-deny','owner-deny','epoch-loss','withdraw-loss'));a=p.parse_args()
+ if a.boot_anchor:a.protected_kio=True
  if a.protected_kio:a.bridge=True
  if a.bridge:a.epoch=True
  opts=dict(**OPTS,file_scene_banked_candidate=True,file_app_begin_candidate=True,file_app_dispatch_candidate=True,file_app_dispatch_banked_candidate=True,file_app_save_candidate=True,file_app_stream_candidate=True,file_app_status_candidate=True,writer_identity_candidate=True,writer_capture_candidate=True,writer_wire_candidate=True)
@@ -63,6 +64,7 @@ def main():
  with tempfile.TemporaryDirectory() as td:
   d=Path(td);extra=[ROOT/'Software/tools/atlas_file_admin_client.c',Path(os.environ.get('ATLAS_ADMIN_BRIDGE_SOURCE',ROOT/'Software/tools/atlas_file_admin_lifetime_bridge.c'))] if a.bridge else []
   if a.protected_kio:extra.extend((ROOT/'Software/tools/atlas_hps_device_client.c',ROOT/'Software/driver/atlas_hps_transport_core.c'))
+  if a.boot_anchor:extra.append(ROOT/'Software/driver/atlas_hps_lifetime_core.c')
   lib=bind_api(load_service(d/'live.so',extra))
   api=lib.atlas_file_hps_service_open_managed_doc_adw1_epoch if a.epoch else lib.atlas_file_hps_service_open_managed_doc_adw1;api.argtypes=[C.POINTER(Config),C.POINTER(Io),C.POINTER(Lifetime),C.POINTER(P)];api.restype=C.c_int
   if a.epoch:
@@ -181,7 +183,7 @@ def main():
     @FENCE
     def revoke(_):bus.fences+=1;bus.op(6);actual.op(25)
     if a.protected_kio:
-     protected=Protected(lib,atb_cmd,bus,provider,cfg.afsb,cfg.afge,io,revoke,h.errors)
+     protected=Protected(lib,atb_cmd,bus,provider,cfg.afsb,cfg.afge,io,revoke,h.errors,boot_anchor=a.boot_anchor)
      cfg.afsb=protected.file_a;cfg.afge=protected.file_g;io=protected.doc
      admin_io=protected.admin;pio=PlatformIO()
      assert lib.atlas_kio_client_platform_io(protected.client,C.byref(pio))==0
@@ -315,7 +317,7 @@ def main():
        assert lib.atlas_file_admin_stop_all(h.admin)==OK
       lib.atlas_file_admin_destroy(h.admin)
      if a.protected_kio:
-      print('PROTECTED KIO',name,'calls',protected.ops,'reads',protected.reads,'writes',protected.writes,'samples',protected.observations,flush=True)
+      print('PROTECTED KIO',name,'calls',protected.ops,'reads',protected.reads,'writes',protected.writes,'samples',protected.observations,'anchor samples',protected.anchor.samples if protected.anchor else 0,flush=True)
       protected.close();assert not h.errors,h.errors
      bus.close()
     actual.close()
