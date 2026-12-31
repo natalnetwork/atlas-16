@@ -27,7 +27,7 @@ def review(archive,kit):
     rows=get_rows(archive)
     with zipfile.ZipFile(kit) as z:
         prefixes={PurePosixPath(n).parts[0] for n in z.namelist()}
-        require(len(prefixes)==1 and prefixes<= {NAME,"Atlas16-AFSM-TimingFix-R2","Atlas16-AFSM-TimingFix-R3","Atlas16-AFSM-TimingFix-R4"},"unknown kit")
+        require(len(prefixes)==1 and prefixes<= {NAME,"Atlas16-AFSM-TimingFix-R2","Atlas16-AFSM-TimingFix-R3","Atlas16-AFSM-TimingFix-R4","Atlas16-AFSM-TimingFix-R5"},"unknown kit")
         prefix=prefixes.pop()
         for n in ("SOURCE-SHA256SUMS","QSYS-SHA256SUMS"):
             require(rows[n]==z.read(prefix+"/"+n),"changed "+n)
@@ -50,6 +50,8 @@ def review(archive,kit):
     if sc!=0:require(tc is None,"detail ran without successful STA")
     gate={"map_success":True,"physical_access_allowed":False,"local_evidence_sha256":{("output_files_AFSM_MAP/" if n.startswith(REV+".") else "")+n:sha(rows[n]) for n in ("SOURCE-SHA256SUMS","QSYS-SHA256SUMS",REV+".map.summary")}}
     res.update(review_rows(rows,gate))
+    if prefix=="Atlas16-AFSM-TimingFix-R5" and res["fit_success"]:
+        require(re.search(rb"; Fitter Initial Placement Seed\s*; 2\s*;",rows[REV+".fit.rpt"]) is not None,"wrong R5 actual fitting seed")
     if tc==0:
         require("paths/timing.log" in rows,"missing detail log")
         plog=rows["paths/timing.log"].decode("utf-8",errors="strict")
