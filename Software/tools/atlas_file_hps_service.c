@@ -1,0 +1,206 @@
+#define _GNU_SOURCE
+#include "atlas_file_hps_service.h"
+#include "atlas_file_mount_witness.h"
+#include "atlas_file_store.h"
+#include <errno.h>
+#include <stdbool.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+enum service_phase { SERVICE_NEW,SERVICE_IDLE,SERVICE_ACTIVE,SERVICE_DIRTY,SERVICE_PENDING,SERVICE_RECOVERED,SERVICE_RESTART };
+typedef struct {
+    struct atlas_file_hps_service *service;
+    atlas_file_hps_io raw;
+    unsigned action;bool grant_window;
+} window;
+struct atlas_file_hps_service {
+    atlas_mount_witness *journal_witness,*volume_witness;
+    atlas_journal *journal;
+    atlas_store *store;
+    atlas_durable_backend backend;
+    atlas_file_hps_link *link;
+    atlas_file_hps_grant *grant;
+    atlas_sup *supervisor;
+    window afsb,afge;
+    enum service_phase phase;
+    bool session_valid;atlas_fwr_ingress ingress;atlas_fwr_receipt witness;
+};
+static bool roots_live(atlas_file_hps_service *s)
+{
+    return atlas_mount_witness_check(s->journal_witness)==AMW_OK&&
+           atlas_mount_witness_check(s->volume_witness)==AMW_OK;
+}
+static bool authority_live(atlas_file_hps_service *s)
+{
+    return s->session_valid&&roots_live(s)&&
+        s->afsb.raw.live(s->afsb.raw.context,&s->ingress,&s->witness)==1&&
+        s->afge.raw.live(s->afge.raw.context,&s->ingress,&s->witness)==1;
+}
+/* Do not gate STOP, status reads or drain SNAP/ACK on continued media
+ * availability. Check live roots and independent identity immediately
+ * before transport enable, each non-SNAPSHOT GO, grant ACK, and each
+ * 16 payload words. A physical acceptance edge can still race loss;
+ * post-command checks and independent hardware revocation remain
+ * required. An uncertain command is never replayed. */
+enum { STAGE_ACTION=8,GO=16,ACK=17,STOP=18,DATA=32 };
+static int rd(void *ctx,unsigned a,uint32_t *v)
+{
+    window *w=ctx;
+    if(!w->grant_window&&a>=DATA&&(a-DATA)%16==0&&!authority_live(w->service))return -1;
+    return w->raw.read32(w->raw.context,a,v);
+}
+static int wr(void *ctx,unsigned a,uint32_t v)
+{
+    window *w=ctx;
+    bool guarded=(a==STOP&&v==0)||(a==GO&&(w->grant_window||w->action!=SUP_SNAPSHOT))||
+        (w->grant_window&&a==ACK)||(!w->grant_window&&a>=DATA&&(a-DATA)%16==0);
+    if(guarded&&!authority_live(w->service))return -1;
+    int rc=w->raw.write32(w->raw.context,a,v);
+    if(!rc&&!w->grant_window&&a==STAGE_ACTION)w->action=v&7;
+    return rc;
+}
+static bool same_receipt(const atlas_fwr_receipt *a,const atlas_fwr_receipt *b)
+{
+    return a->generation==b->generation&&a->sectors==b->sectors&&
+        !memcmp(a->image_name,b->image_name,sizeof a->image_name)&&
+        !memcmp(a->digest,b->digest,sizeof a->digest);
+}
+static int live(void *ctx,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r)
+{
+    window *w=ctx;atlas_file_hps_service *s=w->service;
+    return g&&r&&s->session_valid&&g->boot==s->ingress.boot&&g->lease==s->ingress.lease&&
+        g->owner==s->ingress.owner&&same_receipt(r,&s->witness)&&authority_live(s);
+}
+static int store_guard(void *ctx,int fd)
+{
+    atlas_file_hps_service *s=ctx;
+    if(atlas_mount_witness_check(s->journal_witness)!=AMW_OK)return ESTALE;
+    return atlas_mount_witness_guard(s->volume_witness,fd);
+}
+static bool valid_io(const atlas_file_hps_io *io)
+{return io->read32&&io->write32&&io->live;}
+static bool ancestor(const char *a,const char *b)
+{
+    size_t n=strlen(a);return !strncmp(a,b,n)&&(b[n]==0||b[n]=='/');
+}
+static bool separate(const char *a,const char *b,int j,int v)
+{
+    struct stat x,y;
+    return !ancestor(a,b)&&!ancestor(b,a)&&!fstat(j,&x)&&!fstat(v,&y)&&
+        (x.st_dev!=y.st_dev||x.st_ino!=y.st_ino);
+}
+static void release(atlas_file_hps_service *s)
+{
+    if(!s)return;
+    /* Grant references the supervisor; destroy before the supervisor.
+     * Each module's destroy is best effort, not a drain proof. */
+    atlas_file_hps_grant_destroy(s->grant);
+    atlas_sup_destroy(s->supervisor);
+    atlas_file_hps_link_destroy(s->link);
+    atlas_store_close(s->store);
+    atlas_journal_close(s->journal);
+    atlas_mount_witness_close(s->volume_witness);
+    atlas_mount_witness_close(s->journal_witness);
+    memset(s,0,sizeof *s);free(s);
+}
+int atlas_file_hps_service_open(const atlas_file_hps_service_config *c,atlas_file_hps_service **out)
+{
+    if(!out)return SUP_INVALID;
+    *out=NULL;
+    if(!c||!c->journal_path||!c->volume_path||(c->create_journal!=0&&c->create_journal!=1)||
+       c->retries<1||c->retries>8||!c->poll_limit||c->poll_limit>1000000||
+       c->idle_ms<1000||c->idle_ms>300000||!valid_io(&c->afsb)||!valid_io(&c->afge))return SUP_INVALID;
+    atlas_file_hps_service *s=calloc(1,sizeof *s);if(!s)return SUP_FAULT;
+    int j=-1,v=-1,rc=SUP_FAULT;
+    if(atlas_mount_witness_open(c->journal_path,&s->journal_witness)!=AMW_OK||
+       atlas_mount_witness_open(c->volume_path,&s->volume_witness)!=AMW_OK)goto fail;
+    j=atlas_mount_witness_dup_fd(s->journal_witness);v=atlas_mount_witness_dup_fd(s->volume_witness);
+    if(j<0||v<0)goto fail;
+    if(!separate(c->journal_path,c->volume_path,j,v)){rc=SUP_INVALID;goto fail;}
+    if(atlas_store_open_guarded(v,c->retries,NULL,0,NULL,0,NULL,NULL,store_guard,s,&s->store)!=FWR_OK||
+       atlas_store_backend(s->store,&s->backend))goto fail;
+    /* The journal is allocated/opened only after both roots qualified. */
+    if(atlas_journal_open_guarded(j,c->create_journal,NULL,NULL,atlas_mount_witness_guard,s->journal_witness,&s->journal)!=AJ_OK)goto fail;
+    s->afsb=(window){.service=s,.raw=c->afsb};s->afge=(window){.service=s,.raw=c->afge,.grant_window=true};
+    atlas_file_hps_io bi={&s->afsb,rd,wr,live},gi={&s->afge,rd,wr,live};
+    atlas_sup_transport t;atlas_sup_bulk b;
+    s->link=atlas_file_hps_link_create(&bi,c->poll_limit);
+    s->grant=atlas_file_hps_grant_create(&gi,c->poll_limit);
+    if(!s->grant||!s->link||atlas_file_hps_link_bulk_transport(s->link,&t,&b))goto fail;
+    s->supervisor=atlas_sup_create_bulk(s->journal,&s->backend,&t,&b,c->idle_ms);
+    if(!s->supervisor||!roots_live(s))goto fail;
+    close(j);close(v);s->phase=SERVICE_NEW;*out=s;return SUP_OK;
+fail:
+    if(j>=0)close(j);
+    if(v>=0)close(v);
+    release(s);return rc;
+}
+int atlas_file_hps_service_state(atlas_file_hps_service *s,atlas_journal_snapshot *out)
+{
+    if(!out)return AJ_INVALID;
+    memset(out,0,sizeof *out);
+    return s?atlas_journal_state(s->journal,out):AJ_INVALID;
+}
+int atlas_file_hps_service_bind(atlas_file_hps_service *s,const atlas_fwr_ingress *g,uint64_t now,
+    uint32_t *epoch,uint16_t *why)
+{
+    if(epoch)*epoch=0;
+    if(why)*why=FWR_BAD_OWNER;
+    if(!s||!g||!epoch||!why)return SUP_INVALID;
+    if(s->phase!=SERVICE_IDLE){*why=FWR_BUSY;return SUP_DENIED;}
+    if(!roots_live(s)){*why=FWR_ACCESS;return SUP_DENIED;}
+    atlas_journal_snapshot j;
+    if(atlas_journal_state(s->journal,&j)!=AJ_OK){*why=FWR_UNCERTAIN;return SUP_DENIED;}
+    if(g->boot!=j.boot||!g->lease||!g->owner){*why=FWR_STALE_GRANT;return SUP_DENIED;}
+    atlas_fwr_result r={0};r.lba=UINT32_MAX;
+    if(s->backend.inspect(s->backend.context,&r)||r.code!=FWR_OK||r.outcome!=FWR_NONE){
+        *why=r.code?r.code:FWR_ACCESS;return SUP_DENIED;
+    }
+    s->ingress=*g;s->witness=r.receipt;s->session_valid=true;
+    int rc=atlas_file_hps_grant_bind(s->grant,s->supervisor,g,&r.receipt,now,epoch,why);
+    if(rc==SUP_OK)s->phase=SERVICE_ACTIVE;
+    else {s->session_valid=false;if(rc!=SUP_DENIED)s->phase=SERVICE_DIRTY;}
+    return rc;
+}
+int atlas_file_hps_service_pump(atlas_file_hps_service *s,uint64_t now)
+{
+    if(!s)return SUP_INVALID;
+    if(s->phase!=SERVICE_ACTIVE)return SUP_DENIED;
+    int rc=atlas_file_hps_grant_pump(s->grant,s->supervisor,now);
+    if(rc!=SUP_OK&&rc!=SUP_WAIT){s->phase=SERVICE_DIRTY;s->session_valid=false;}
+    return rc;
+}
+int atlas_file_hps_service_finish(atlas_file_hps_service *s)
+{
+    if(!s)return SUP_INVALID;
+    int rc=atlas_file_hps_grant_finish(s->grant,s->supervisor);
+    s->session_valid=false;
+    if(rc==SUP_OK)s->phase=SERVICE_IDLE;
+    else if(rc==SUP_NEEDS_RECOVERY)s->phase=SERVICE_PENDING;
+    else if(rc==SUP_RESTART)s->phase=SERVICE_RESTART;
+    else s->phase=SERVICE_DIRTY;
+    return rc;
+}
+int atlas_file_hps_service_recover(atlas_file_hps_service *s,uint8_t *kind,atlas_fwr_receipt *r)
+{
+    if(kind)*kind=AJ_NONE;
+    if(r)memset(r,0,sizeof *r);
+    if(!s||!kind||!r)return SUP_INVALID;
+    if(s->phase!=SERVICE_PENDING)return SUP_DENIED;
+    if(atlas_file_hps_service_finish(s)!=SUP_NEEDS_RECOVERY)return SUP_DENIED;
+    if(!roots_live(s))return SUP_NEEDS_RECOVERY;
+    int rc=atlas_sup_recover(s->supervisor,kind,r);
+    if(rc==SUP_OK)s->phase=SERVICE_RECOVERED;
+    return rc;
+}
+int atlas_file_hps_service_close(atlas_file_hps_service **p,int retain)
+{
+    if(!p||!*p||(retain!=0&&retain!=1))return SUP_INVALID;
+    atlas_file_hps_service *s=*p;
+    int rc=atlas_file_hps_service_finish(s);
+    if(rc!=SUP_OK&&rc!=SUP_RESTART&&!(retain&&rc==SUP_NEEDS_RECOVERY))return rc;
+    release(s);*p=NULL;return rc;
+}
+void atlas_file_hps_service_abandon(atlas_file_hps_service *s){release(s);}

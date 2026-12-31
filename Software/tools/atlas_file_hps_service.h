@@ -1,0 +1,35 @@
+#ifndef ATLAS_FILE_HPS_SERVICE_H
+#define ATLAS_FILE_HPS_SERVICE_H
+#include "atlas_file_hps_grant.h"
+/* Privileged, serialized Linux regular-image service. Owns both pinned
+ * directory witnesses, journal, guarded store and transport lifetimes.
+ * Caller owns ordered relative IO callbacks and supplies independently
+ * authenticated board ingress. No paths or identity are guest-controlled.
+ * No physical MMIO, mount, eject, block-device or FAT32 operation here. */
+typedef struct atlas_file_hps_service atlas_file_hps_service;
+typedef struct {
+    const char *journal_path,*volume_path;
+    int create_journal; /* only explicit first use of empty internal dir */
+    unsigned retries,poll_limit;
+    uint32_t idle_ms;
+    atlas_file_hps_io afsb,afge;
+} atlas_file_hps_service_config;
+int atlas_file_hps_service_open(const atlas_file_hps_service_config *,atlas_file_hps_service **);
+/* Host-only diagnostic durable state (AJ_* result); no guest pointer. */
+int atlas_file_hps_service_state(atlas_file_hps_service *,atlas_journal_snapshot *);
+/* Actual initial generation receipt is derived from the guarded store,
+ * not passed by the guest or caller. Startup finish first. */
+int atlas_file_hps_service_bind(atlas_file_hps_service *,const atlas_fwr_ingress *,
+    uint64_t now_ms,uint32_t *epoch,uint16_t *fwr_code);
+int atlas_file_hps_service_pump(atlas_file_hps_service *,uint64_t now_ms);
+int atlas_file_hps_service_finish(atlas_file_hps_service *);
+int atlas_file_hps_service_recover(atlas_file_hps_service *,uint8_t *classification,atlas_fwr_receipt *);
+/* Close only after actual drain of both interfaces. Explicit retain=1
+ * permits closing with a verified drain and retained pending journal,
+ * never release/replay or proof of media eject. On any failure handle
+ * stays owned by caller. SUP_RESTART permits closing, requires new boot. */
+int atlas_file_hps_service_close(atlas_file_hps_service **,int retain);
+/* Process teardown only: best-effort revoke, no verified drain or
+ * release, never use as safe eject. Persistent journal is retained. */
+void atlas_file_hps_service_abandon(atlas_file_hps_service *);
+#endif

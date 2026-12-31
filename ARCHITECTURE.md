@@ -2333,3 +2333,21 @@ paired host guarded timing 1.0283 s per-sector versus 0.0871 s batched
 (different samples, not HPS cycles). Private regular images only, no
 physical media mount/USB/FAT32 or ARM hardware proof. Next: trusted HPS
 supervisor/boot/lease/live witness and safe drain/eject.
+
+### DOS2ah: trusted HPS Linux regular-image service lifecycle
+Owned guarded journal and volume FDs, separate configured roots, actual
+inspected receipt, authenticated external owner ingress, AFSB and AFGE
+coherent relative windows, explicit startup/finish/retained recovery.
+Before non-SNAPSHOT GO/enable/AFGE ACK and grouped payload, independently
+recheck roots and both live callbacks; drain control remains available
+after loss. Actual pinned ROM/CPU + C service: 515-byte native save,
+five exact wire pairs and 1,013,783 retires identical to prior, 1,029,720
+witness checks; corrupt COMMIT recovery identical (1,032,244 retires),
+lost AFGE STOP prevents early recovery/close. Synthetic path loss during
+response staging: zero post-loss PUBLISH GO, exact proposed image
+recovered on explicit fresh service boot, no replay. Six lifecycle
+cases, four guarded journal cases, eight configuration checks,
+five compiled mutations rejected; prior regressions. Source-only
+regular images, board identity fixture, no real ARM daemon/MMIO,
+SD/USB/FAT32/eject or FPGA acceptance. Next: trusted physical board
+adapter/boot authority and actual FAT32 exchange path.

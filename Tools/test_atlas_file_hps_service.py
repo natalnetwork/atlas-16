@@ -1,0 +1,150 @@
+"""Trusted Linux file-service composition on actual pinned native ROM RTL.
+Only disposable regular images; board identity is a test-only witness.
+"""
+import argparse,ctypes as C,struct,hashlib,json,tempfile,os
+from pathlib import Path
+from test_atlas_file_hps_grant_native import GrantNativePeer
+from test_atlas_file_hps_bulk_native import NativeBus
+from test_atlas_file_hps_bulk_link import load_bulk
+from test_atlas_file_hps_link import IO,READ32,WRITE32,LIVE,Ingress,rcp,pyr,OK,WAIT,DENIED,FAULT,NEEDS,RESTART
+from test_atlas_file_journal import State,decode as decode_journal,NEW,OPEN,CLEAR,PENDING,RESOLVED,PROPOSED
+from test_atlas_file_rpc import ROOT,Rcp,GenerationStore,build_image,decode,BEGIN,CHUNK,COMMIT,RELEASE,md
+from test_atlas_atx3_file_begin_transport import compile_core,app_prepare
+from test_atlas_atx3_file_status import builds
+from test_atlas_atx3_file_stream import streamapp
+from test_atlas_dos_write_gate import Linked
+from atlasfs import update_copy
+
+class Config(C.Structure):
+    _fields_=[("journal_path",C.c_char_p),("volume_path",C.c_char_p),("create_journal",C.c_int),
+             ("retries",C.c_uint),("poll_limit",C.c_uint),("idle_ms",C.c_uint32),
+             ("afsb",IO),("afge",IO)]
+
+def load_service(path):
+    p=ROOT/"Software/tools"
+    l=load_bulk(path,[Path(os.environ.get("ATLAS_HPS_GRANT_SOURCE",p/"atlas_file_hps_grant.c")),p/"atlas_file_mount_witness.c",Path(os.environ.get("ATLAS_HPS_SERVICE_SOURCE",p/"atlas_file_hps_service.c"))])
+    v=C.c_void_p
+    l.atlas_file_hps_service_open.argtypes=[C.POINTER(Config),C.POINTER(v)]
+    l.atlas_file_hps_service_state.argtypes=[v,C.POINTER(State)]
+    l.atlas_file_hps_service_bind.argtypes=[v,C.POINTER(Ingress),C.c_uint64,C.POINTER(C.c_uint32),C.POINTER(C.c_uint16)]
+    l.atlas_file_hps_service_pump.argtypes=[v,C.c_uint64]
+    l.atlas_file_hps_service_finish.argtypes=[v]
+    l.atlas_file_hps_service_recover.argtypes=[v,C.POINTER(C.c_uint8),C.POINTER(Rcp)]
+    l.atlas_file_hps_service_close.argtypes=[C.POINTER(v),C.c_int]
+    l.atlas_file_hps_service_abandon.argtypes=[v];l.atlas_file_hps_service_abandon.restype=None
+    for name in ("open","state","bind","pump","finish","recover","close"):getattr(l,"atlas_file_hps_service_"+name).restype=C.c_int
+    return l
+
+class JournalReadback:
+    def __init__(self,l,owner,root):self.l=l;self.owner=owner;self.root=root
+    def snapshot(self):
+        s=State();assert self.l.atlas_file_hps_service_state(self.owner.service,C.byref(s))==0
+        d=decode_journal((self.root/"EPOCH.AEJ").read_bytes())
+        assert (s.boot,s.serial,s.phase,s.outcome)==(d["boot"],d["serial"],d["phase"],d["outcome"])
+        return d
+
+class ServiceNativePeer(GrantNativePeer):
+    def __init__(self,l,root,link,live,create=NEW):
+        # Reuse only the register-level simulation callbacks, not the
+        # old Python composition of journal/store/supervisor/grant.
+        self.l=l;self.root=root;self.bus=NativeBus(link);self.link_native=link
+        self.errors=[];self.fault=None;self.last_action=0;self.identity=None;self.witness=None;self.enabled=True
+        self.live_wait=live;self.capture_words=[];self.reply_words=[]
+        self.grant_reads=0;self.grant_writes=[];self.grant_fault=None;self.grant_alter=None
+        self.rd=READ32(self.read);self.wr=WRITE32(self.write);self.lv=LIVE(self.live);self.io=IO(None,self.rd,self.wr,self.lv)
+        self.g_rd=READ32(self.read_grant);self.g_wr=WRITE32(self.write_grant);self.g_lv=LIVE(self.live);self.gio=IO(None,self.g_rd,self.g_wr,self.g_lv)
+        self.t=0;self.frames=0;self.hash=hashlib.sha256();self.rows=[]
+        if create:
+            root.mkdir();(root/"journal").mkdir(mode=0o700)
+            GenerationStore.initialize(root/"store",build_image({"OLD.TXT":b"a"}))
+        self.store=GenerationStore(root/"store");self.old=self.store.read()
+        self.c=Config(os.fsencode(root/"journal"),os.fsencode(root/"store"),create,3,10000,10000,self.io,self.gio)
+        self.service=C.c_void_p();assert l.atlas_file_hps_service_open(C.byref(self.c),C.byref(self.service))==OK
+        self.j=JournalReadback(l,self,root/"journal");self.boot=self.j.snapshot()["boot"];self.epoch=0
+    def bind(self,lease=1,expected=OK,*,wrong_boot=False,wrong_witness=False):
+        self.identity=(self.boot,lease,7)
+        self.witness=self.old.receipt if wrong_witness else self.store.read().receipt
+        self.bus.op(5,self.boot,lease,7|0x10000)
+        e=C.c_uint32(999);why=C.c_uint16();g=Ingress(self.boot+int(wrong_boot),lease,7)
+        r=self.l.atlas_file_hps_service_bind(self.service,C.byref(g),self.t,C.byref(e),C.byref(why))
+        assert r==expected,(r,why.value,expected)
+        self.epoch=e.value
+        assert bool(self.epoch)==(r==OK)
+        return r
+    def pump(self):
+        self.t+=1;return self.l.atlas_file_hps_service_pump(self.service,self.t)
+    def finish(self):return self.l.atlas_file_hps_service_finish(self.service)
+    def recover(self):
+        k=C.c_uint8();r=Rcp();x=self.l.atlas_file_hps_service_recover(self.service,C.byref(k),C.byref(r))
+        return x,k.value,pyr(r) if r.sectors else None
+    def close_service(self,retain=0):
+        r=self.l.atlas_file_hps_service_close(C.byref(self.service),retain)
+        return r
+    def close(self):
+        if self.service:self.l.atlas_file_hps_service_abandon(self.service);self.service=C.c_void_p()
+        assert not self.errors,self.errors
+        self.bus.close()
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--font",required=True,type=Path);p.add_argument("--iverilog-root",required=True,type=Path)
+    p.add_argument("--case");p.add_argument("--report",type=Path);a=p.parse_args()
+    raw,l,b=builds(a.font)
+    assert hashlib.sha256(raw).hexdigest()=="9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b"
+    report={}
+    with tempfile.TemporaryDirectory() as td:
+        d=Path(td);rom=d/"rom";rom.write_text("".join(f"{w:04x}\n" for w in struct.unpack("<90112H",raw)))
+        lib=load_service(d/"service.so")
+        args=dict(entry="DOS1D_APP_BOUNDARY",return_="KEY_POLL",read="APP_READ",commit="APP_COMMIT",timer="TIMER_ISR",kernel="KERNEL_START",kernel_return="CONSOLE_STEP",call="SHELL_APP_RENDER_OK",done="DOS2K_DONE",trap="DOS2K_TRAP",page="DOS2K_PAGE",ret="DOS2K_RETURN_WRITE",crc="DOS2K_REQUEST_CRC",txpc="DOS2K_TRANSPORT",replycrc="DOS2K_CRC_INIT",semantic="DOS2K_RESPONSE_SEMANTIC",
+          soft_req="DOS2L_REQUEST_SOFT",soft_reply="DOS2L_REPLY_SOFT",hw_start="DOS2L_CRC_DRIVER",hw_end="DOS2L_CRC_END",irqpc="DOS2L_CRC_PUSHED",pending="DOS2O_PENDING",resume="DOS2O_RESUME",pendwrite="DOS2O_PENDING_WRITE",
+          app_first="SHELL_APP_BEGIN",app_loaded="SHELL_APP_LOADED",app_started="SHELL_APP_STARTED",app_render="SHELL_APP_RENDER",app_key="SHELL_APP_KEY",app_key_done="SHELL_APP_KEY_DONE",app_reply="DOS2X_REPLY_BODY",app_restore="SHELL_APP_RESTORE",app_toggle="SHELL_APP_TOGGLE",native_call="DOS2K_CALL",echo_start="DOS2W_ECHO_BEGIN",echo_end="DOS2W_ECHO_END",app_trap="DOS2W_TRAP",typed_trap="DOS2U_TRAP",loader_trap="DOS2R_LOADER_TRAP",owner_trap="DOS_OWNER_STOP",app_error="SHELL_APP_ERROR",x_restore="DOS2X_RESTORE_WRITE",y_echo_start="DOS2Y_ECHO_BEGIN",y_echo_end="DOS2Y_ECHO_END")
+        cmd=compile_core(a.iverilog_root.resolve(),d/"rtl",True,False,True,grant=True,witness_labels=l)+[f"+rom={rom}"]+[f"+{k.rstrip('_')}={l[v][1]}" for k,v in args.items()]
+        for case in ("startup","changed-generation","mount-loss","journal-loss","lost-go","lost-ack"):
+            if a.case and a.case!=case:continue
+            link=Linked(cmd);c=ServiceNativePeer(lib,d/case,link,True)
+            try:
+                assert not link.op(52)["data"]
+                c.bind(expected=DENIED) # startup drain not yet proven
+                assert not c.grant_writes
+                app_prepare(c,streamapp(b"NEW.BIN",b"xy",(b"x",b"y")))
+                c.bind(expected=DENIED,wrong_boot=True)
+                if case=="startup":
+                    c.bind();assert link.op(52)["data"]==1
+                    assert c.finish()==OK and not link.op(52)["data"]
+                    c.bind(expected=DENIED) # stale lease
+                    c.bind(lease=2);assert c.finish()==OK and c.j.snapshot()["phase"]==CLEAR
+                    assert c.close_service()==OK and not c.service
+                elif case=="changed-generation":
+                    current=c.store.update(c.old.receipt,{"EXTERNAL.TXT":b"new"})
+                    c.bind(expected=DENIED,wrong_witness=True)
+                    assert not link.op(52)["data"] and not any(reg==16 for reg,val in c.grant_writes)
+                    assert c.store.read()==current and c.close_service()==OK
+                    report[case]={"wire_ops":c.bus.ops,"grant_go_count":0,"independent_receipt_denied":True}
+                    print("PASS service",case,report[case],flush=True);continue
+                elif case in ("lost-go","lost-ack"):
+                    hit=[]
+                    def fail(kind,reg,value):
+                        if not hit and kind=="W" and reg==(16 if case=="lost-go" else 17):
+                            hit.append(1);return -1
+                    c.grant_fault=fail;c.bind(expected=FAULT);c.grant_fault=None
+                    assert hit and not link.op(52)["data"]
+                    assert sum(reg==16 for reg,val in c.grant_writes)==1
+                    assert c.finish()==OK and c.close_service()==OK
+                else:
+                    c.bind();assert link.op(52)["data"]==1
+                    path=c.root/("store" if case=="mount-loss" else "journal")
+                    original=c.root/"detached";path.rename(original);path.mkdir(mode=0o700)
+                    (path/"sentinel").write_bytes(b"untouched")
+                    assert c.pump() in (FAULT,NEEDS)
+                    assert not link.op(52)["data"]
+                    assert (path/"sentinel").read_bytes()==b"untouched" and len(list(path.iterdir()))==1
+                    # Restored path does not requalify the sticky witness.
+                    (path/"sentinel").unlink();path.rmdir();original.rename(path)
+                    assert c.bind(lease=2,expected=DENIED)==DENIED
+                    if case=="mount-loss":assert c.close_service()==OK
+                    else:assert c.close_service()==NEEDS and c.service and c.close_service(retain=1)==NEEDS and not c.service
+                assert c.store.read()==c.old
+                report[case]={"wire_ops":c.bus.ops,"grant_go_count":sum(reg==16 for reg,val in c.grant_writes),"unchanged":True}
+                print("PASS service",case,report[case],flush=True)
+            finally:c.close()
+    if a.report:a.report.write_text(json.dumps(report,indent=2)+"\n")
+if __name__=="__main__":main()

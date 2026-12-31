@@ -33,6 +33,12 @@ typedef struct atlas_journal atlas_journal;
  * repair/initialize a missing or corrupt marker on an existing store.
  * A successful open durably increments the boot epoch even when fenced. */
 int atlas_journal_open(const char *trusted_directory,int create,atlas_journal_hook,void *,atlas_journal **);
+/* Privileged path-free entry. The root FD is independently reopened
+ * relative to itself and must be accepted by the exact-FD guard.
+ * A failed guard fences the existing journal. Guard lifetime exceeds j. */
+typedef int (*atlas_journal_guard)(void *,int root_fd);
+int atlas_journal_open_guarded(int root_fd,int create,atlas_journal_hook,void *,
+    atlas_journal_guard,void *,atlas_journal **);
 void atlas_journal_close(atlas_journal *);
 int atlas_journal_state(const atlas_journal *,atlas_journal_snapshot *);
 /* A volatile RPC controller may be created at most once per opened

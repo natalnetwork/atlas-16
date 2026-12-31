@@ -29,6 +29,7 @@ struct atlas_journal {
     atlas_journal_snapshot s;
     atlas_journal_hook hook;
     void *hook_context;
+    atlas_journal_guard guard;void *guard_context;
 };
 static uint16_t le16(const uint8_t *b){return (uint16_t)((uint16_t)b[0]|((uint16_t)b[1]<<8));}
 static uint32_t le32(const uint8_t *b){return (uint32_t)b[0]|((uint32_t)b[1]<<8)|((uint32_t)b[2]<<16)|((uint32_t)b[3]<<24);}
@@ -156,14 +157,18 @@ static bool marker(int dir,uint8_t b[WIRE])
     int fd=pin_regular(dir,MARKER,O_RDONLY);if(fd<0)return false;
     bool ok=full_read(fd,b);close(fd);return ok;
 }
+static bool journal_live(const atlas_journal *j)
+{
+    return !j->guard||j->guard(j->guard_context,j->dir)==0;
+}
 static bool checkpoint(atlas_journal *j,unsigned op,unsigned step)
 {
-    return !j->hook||j->hook(j->hook_context,op,step)==0;
+    return (!j->hook||j->hook(j->hook_context,op,step)==0)&&journal_live(j);
 }
 static int persist(atlas_journal *j,const atlas_journal_snapshot *s,unsigned op,bool init)
 {
     uint8_t b[WIRE],back[WIRE],prior[WIRE];int fd=-1;struct stat st;
-    if(j->poisoned)return AJ_FENCE;
+    if(j->poisoned||!journal_live(j)){j->poisoned=true;return AJ_FENCE;}
     if(!encode(s,b)||(!init&&!encode(&j->s,prior)))return AJ_INVALID;
     fd=openat(j->dir,TEMP,O_RDWR|O_CREAT|O_EXCL|O_CLOEXEC|O_NOFOLLOW,0600);
     if(fd<0||fstat(fd,&st)||!regular(&st)||!checkpoint(j,op,AJ_TEMP_OPEN))goto fail;
@@ -201,15 +206,17 @@ static bool remove_stale_temp(int dir)
      * a failed old operation can leave it behind. Never restore it. */
     return unlinkat(dir,TEMP,0)==0&&fsync(dir)==0;
 }
-int atlas_journal_open(const char *path,int create,atlas_journal_hook hook,void *context,atlas_journal **out)
+static int journal_open_fd(int root_fd,int create,atlas_journal_hook hook,void *context,
+    atlas_journal_guard guard,void *guard_context,atlas_journal **out)
 {
     if(!out)return AJ_INVALID;
     *out=NULL;
-    if(!path||(create!=0&&create!=1))return AJ_INVALID;
+    if(root_fd<0||(create!=0&&create!=1))return AJ_INVALID;
     atlas_journal *j=calloc(1,sizeof *j);if(!j)return AJ_IO;
-    atomic_init(&j->service_claimed,false);j->dir=-1;j->lock=-1;j->hook=hook;j->hook_context=context;int code=AJ_CORRUPT;struct stat st;
-    j->dir=open(path,O_DIRECTORY|O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
+    atomic_init(&j->service_claimed,false);j->dir=-1;j->lock=-1;j->hook=hook;j->hook_context=context;j->guard=guard;j->guard_context=guard_context;int code=AJ_CORRUPT;struct stat st;
+    j->dir=openat(root_fd,".",O_DIRECTORY|O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
     if(j->dir<0||fstat(j->dir,&st)||!S_ISDIR(st.st_mode)||st.st_uid!=geteuid()||(st.st_mode&07777)!=0700)goto fail;
+    if(!journal_live(j))goto fail;
     if(create){
         if(!is_empty_dir(j->dir))goto fail;
         j->lock=openat(j->dir,LOCK,O_RDWR|O_CREAT|O_EXCL|O_CLOEXEC|O_NOFOLLOW,0600);
@@ -218,6 +225,7 @@ int atlas_journal_open(const char *path,int create,atlas_journal_hook hook,void 
         j->lock=pin_regular(j->dir,LOCK,O_RDWR);if(j->lock<0)goto fail;
     }
     if(flock(j->lock,LOCK_EX|LOCK_NB)){code=(errno==EWOULDBLOCK||errno==EAGAIN)?AJ_BUSY:AJ_IO;goto fail;}
+    if(!journal_live(j))goto fail;
     if(create){
         if(fsync(j->lock)||fsync(j->dir)){code=AJ_IO;goto fail;}
     }else{
@@ -230,6 +238,21 @@ int atlas_journal_open(const char *path,int create,atlas_journal_hook hook,void 
 fail:
     atlas_journal_close(j);return code;
 }
+int atlas_journal_open(const char *path,int create,atlas_journal_hook hook,void *context,atlas_journal **out)
+{
+    if(!out)return AJ_INVALID;
+    *out=NULL;if(!path||(create!=0&&create!=1))return AJ_INVALID;
+    int fd=open(path,O_DIRECTORY|O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
+    if(fd<0)return AJ_CORRUPT;
+    int c=journal_open_fd(fd,create,hook,context,NULL,NULL,out);close(fd);return c;
+}
+int atlas_journal_open_guarded(int fd,int create,atlas_journal_hook hook,void *context,
+    atlas_journal_guard guard,void *guard_context,atlas_journal **out)
+{
+    if(!out)return AJ_INVALID;
+    *out=NULL;if(!guard)return AJ_INVALID;
+    return journal_open_fd(fd,create,hook,context,guard,guard_context,out);
+}
 void atlas_journal_close(atlas_journal *j)
 {
     if(!j)return;
@@ -240,14 +263,14 @@ void atlas_journal_close(atlas_journal *j)
 int atlas_journal_claim_service(atlas_journal *j)
 {
     if(!j)return AJ_INVALID;
-    if(j->poisoned)return AJ_FENCE;
+    if(j->poisoned||!journal_live(j))return AJ_FENCE;
     return atomic_exchange(&j->service_claimed,true)?AJ_BUSY:AJ_OK;
 }
 int atlas_journal_state(const atlas_journal *j,atlas_journal_snapshot *s)
 {
     if(!j||!s)return AJ_INVALID;
     memset(s,0,sizeof *s);
-    if(j->poisoned)return AJ_FENCE;
+    if(j->poisoned||!journal_live(j))return AJ_FENCE;
     *s=j->s;return AJ_OK;
 }
 int atlas_journal_begin(atlas_journal *j,const atlas_fwr_ingress *g,const atlas_fwr_receipt *prior,
@@ -256,7 +279,7 @@ int atlas_journal_begin(atlas_journal *j,const atlas_fwr_ingress *g,const atlas_
     if(!serial)return AJ_INVALID;
     *serial=0;
     if(!j||!g||!prior||!name||!digest)return AJ_INVALID;
-    if(j->poisoned||j->s.phase!=AJ_CLEAR)return AJ_FENCE;
+    if(j->poisoned||!journal_live(j)||j->s.phase!=AJ_CLEAR)return AJ_FENCE;
     if(g->boot!=j->s.boot||!g->lease||!g->owner)return AJ_STALE;
     if(j->s.serial==UINT64_MAX)return AJ_EXHAUSTED;
     size_t n=strnlen(name,17);if(!n||n>16||(replace!=0&&replace!=1)||len>ATLAS_FWR_MAX_FILE)return AJ_INVALID;
@@ -268,7 +291,7 @@ int atlas_journal_begin(atlas_journal *j,const atlas_fwr_ingress *g,const atlas_
 int atlas_journal_note(atlas_journal *j,uint64_t serial,const atlas_fwr_receipt *r)
 {
     if(!j||!r)return AJ_INVALID;
-    if(j->poisoned)return AJ_FENCE;
+    if(j->poisoned||!journal_live(j))return AJ_FENCE;
     if(!serial||serial!=j->s.serial)return AJ_STALE;
     if(j->s.phase!=AJ_PENDING)return AJ_FENCE;
     if(!empty(&j->s.proposed))return same(&j->s.proposed,r)?AJ_OK:AJ_STALE;
@@ -281,7 +304,7 @@ int atlas_journal_reconcile(atlas_journal *j,uint64_t serial,const atlas_fwr_rec
     if(!c)return AJ_INVALID;
     *c=AJ_NONE;
     if(!j||!r||!good_receipt(r))return AJ_INVALID;
-    if(j->poisoned)return AJ_FENCE;
+    if(j->poisoned||!journal_live(j))return AJ_FENCE;
     if(!serial||serial!=j->s.serial)return AJ_STALE;
     if(j->s.phase==AJ_CLEAR)return AJ_FENCE;
     if(j->s.phase==AJ_RESOLVED){
@@ -298,7 +321,7 @@ int atlas_journal_reconcile(atlas_journal *j,uint64_t serial,const atlas_fwr_rec
 int atlas_journal_release(atlas_journal *j,uint64_t serial,const atlas_fwr_receipt *r,int drained)
 {
     if(!j||!r||!good_receipt(r))return AJ_INVALID;
-    if(j->poisoned)return AJ_FENCE;
+    if(j->poisoned||!journal_live(j))return AJ_FENCE;
     if(!serial||serial!=j->s.serial)return AJ_STALE;
     if(j->s.phase!=AJ_RESOLVED||drained!=1)return AJ_FENCE;
     if(!same(&j->s.observed,r))return AJ_MANUAL;

@@ -61,9 +61,9 @@ static int fence(atlas_file_hps_grant *l,atlas_sup *s)
 {
  /* Fail closed: independently revoke the transport even if AFGE access
   * is lost. No backend retry. A retained journal may require recovery. */
- (void)stop_and_drain(l);
+ bool quiet=stop_and_drain(l);
  int r=atlas_sup_finish(s);forget(l);
- return r==SUP_NEEDS_RECOVERY||r==SUP_RESTART?r:SUP_FAULT;
+ return quiet&&(r==SUP_NEEDS_RECOVERY||r==SUP_RESTART)?r:SUP_FAULT;
 }
 static bool install(atlas_file_hps_grant *l,uint32_t epoch)
 {
@@ -134,6 +134,6 @@ int atlas_file_hps_grant_finish(atlas_file_hps_grant *l,atlas_sup *s)
   * echo through transport_live; explicitly stop/drain AFGE as well. */
  int r=atlas_sup_finish(s);
  bool quiet=stop_and_drain(l);forget(l);
- if(r!=SUP_OK)return r;
- return quiet?SUP_OK:SUP_FAULT;
+ if(!quiet)return SUP_FAULT;
+ return r;
 }

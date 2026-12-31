@@ -63,7 +63,11 @@ def builds(font,red=False):
     return raw,l,b
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');p.add_argument('--hps-grant',action='store_true');p.add_argument('--h-half',type=int,default=2);p.add_argument('--native-witness',action='store_true');a=p.parse_args();assert not a.native_witness or a.hps_grant
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');p.add_argument('--hps-grant',action='store_true');p.add_argument('--h-half',type=int,default=2);p.add_argument('--native-witness',action='store_true');p.add_argument('--hps-service',action='store_true');a=p.parse_args();
+ if a.hps_service:
+  a.hps_grant=a.native_witness=True
+  assert a.case in ('two-chunks','maximum','abort','corrupt-commit','corrupt-release','after-release','grant-stop-between','mount-loss-after-commit'), 'service test cases without legacy store injection'
+ assert not a.native_witness or a.hps_grant
  if a.status_regression or a.status_baseline or a.hps_grant:
   from test_atlas_atx3_file_status import builds as build_status
   if a.status_regression:assert a.case in ('after-release','blocked-write','read-timeout')
@@ -72,7 +76,10 @@ def main():
  out={}
  with tempfile.TemporaryDirectory() as td:
   d=Path(td);rom=d/'rom';rom.write_text(''.join(f'{w:04x}\n' for w in struct.unpack('<90112H',raw)))
-  if a.hps_grant:
+  if a.hps_service:
+   from test_atlas_file_hps_service import ServiceNativePeer,load_service
+   peer=ServiceNativePeer;lib=load_service(d/'lib.so')
+  elif a.hps_grant:
    from test_atlas_file_hps_grant_native import GrantNativePeer
    peer=GrantNativePeer;lib=load_bulk(d/'lib.so',[ROOT/'Software/tools/atlas_file_hps_grant.c'])
   else:peer=NativePeer;lib=load_bulk(d/'lib.so')
@@ -80,8 +87,9 @@ def main():
   soft_req='DOS2L_REQUEST_SOFT',soft_reply='DOS2L_REPLY_SOFT',hw_start='DOS2L_CRC_DRIVER',hw_end='DOS2L_CRC_END',irqpc='DOS2L_CRC_PUSHED',pending='DOS2O_PENDING',resume='DOS2O_RESUME',pendwrite='DOS2O_PENDING_WRITE',
   app_first='SHELL_APP_BEGIN',app_loaded='SHELL_APP_LOADED',app_started='SHELL_APP_STARTED',app_render='SHELL_APP_RENDER',app_key='SHELL_APP_KEY',app_key_done='SHELL_APP_KEY_DONE',app_reply='DOS2X_REPLY_BODY',app_restore='SHELL_APP_RESTORE',app_toggle='SHELL_APP_TOGGLE',native_call='DOS2K_CALL',echo_start='DOS2W_ECHO_BEGIN',echo_end='DOS2W_ECHO_END',app_trap='DOS2W_TRAP',typed_trap='DOS2U_TRAP',loader_trap='DOS2R_LOADER_TRAP',owner_trap='DOS_OWNER_STOP',app_error='SHELL_APP_ERROR',x_restore='DOS2X_RESTORE_WRITE',y_echo_start='DOS2Y_ECHO_BEGIN',y_echo_end='DOS2Y_ECHO_END')
   cmd=compile_core(a.iverilog_root.resolve(),d/'rtl',True,False,True,grant=a.hps_grant,h_half=a.h_half,witness_labels=l if a.native_witness else None)+[f'+rom={rom}']+[f'+{k.rstrip("_")}={l[v][1]}' for k,v in args.items()]
-  for case in ('two-chunks','maximum','abort','early-commit','oversize','corrupt-chunk','corrupt-commit','corrupt-release','revoke-between','grant-stop-between','no-transaction','after-release','bad-command','blocked-write','blocked-read','write-timeout','read-timeout','carry-64k'):
+  for case in ('two-chunks','maximum','abort','early-commit','oversize','corrupt-chunk','corrupt-commit','corrupt-release','revoke-between','grant-stop-between','no-transaction','after-release','bad-command','blocked-write','blocked-read','write-timeout','read-timeout','carry-64k','mount-loss-after-commit'):
    if a.case and a.case!=case:continue
+   if case=='mount-loss-after-commit' and not a.hps_service:continue
    if case=='carry-64k' and not a.case:continue # explicit slow integration test
    if case=='grant-stop-between' and not a.hps_grant:continue
    name=b'STREAM.BIN';chunks=(b'A'*257,b'B'*258) if case!='maximum' else (b'A'*510,b'B'*510)
@@ -126,6 +134,41 @@ def main():
       kw=dict(name=name,offset=len(content),payload=md(content)) if op==BEGIN else dict(txid=tx,offset=pos,payload=payload) if op==CHUNK else dict(txid=tx)
       expected=c.packet(op,**kw);c.capture_words=[];c.reply_words=[];link.op(31,1)
       if corrupt==op:c.bus.alter=lambda reg,val:val^1 if reg==BASE+8 else val
+      if case=='mount-loss-after-commit' and op==COMMIT:
+       from test_atlas_file_rpc import GenerationStore
+       from test_atlas_file_hps_link import FAULT
+       from test_atlas_file_journal import RESOLVED
+       hit=[];publish_go=[]
+       original=c.root/'store';detached=c.root/'detached'
+       def loss(peer,kind,reg,value):
+        if kind=='W' and reg==16 and peer.last_action==6:publish_go.append(value)
+        if kind=='W' and reg==BASE and not hit:
+         original.rename(detached);original.mkdir(mode=0o700);(original/'sentinel').write_bytes(b'untouched');hit.append(1)
+       c.fault=loss;assert c.pump() in (FAULT,NEEDS);c.fault=None;link.op(31,0)
+       assert hit and not publish_go and not link.op(52)['data']
+       current=GenerationStore(detached).read()
+       assert current.image==update_copy(c.old.image,{name.decode():content})
+       assert c.j.snapshot()['phase']==RESOLVED
+       assert list(original.iterdir())==[original/'sentinel'] and (original/'sentinel').read_bytes()==b'untouched'
+       assert c.finish()==NEEDS and c.recover()[0]==NEEDS
+       assert c.close_service()==NEEDS and c.service
+       assert c.close_service(retain=1)==NEEDS and not c.service
+       # Restore only our synthetic original root. A new service boot
+       # explicitly requalifies it and compares retained exact receipt.
+       (original/'sentinel').unlink();original.rmdir();detached.rename(original)
+       from test_atlas_file_hps_service import ServiceNativePeer
+       from test_atlas_file_journal import OPEN
+       new_link=Linked(cmd);new=ServiceNativePeer(lib,c.root,new_link,True,create=OPEN)
+       try:
+        assert new.finish()==NEEDS and new.recover()==(OK,PROPOSED,current.receipt)
+        from test_atlas_file_hps_link import DENIED
+        assert new.recover()[0]==DENIED # no implicit release on replay
+        assert new.finish()==OK and new.j.snapshot()['phase']==CLEAR
+        assert new.store.read()==current and new.close_service()==OK
+       finally:new.close()
+       rows.append(dict(op=COMMIT,code='NO_REPLY_MOUNT_LOST',outcome='RECOVERED_PROPOSED',got=pos,wire='none'))
+       committed=True
+       return
       assert c.pump()==OK
       link.op(31,0);c.bus.alter=None
       assert struct.pack('<141I',*c.capture_words)==expected,(op,case)
@@ -165,6 +208,7 @@ def main():
       assert len([w for w in c.grant_writes if w[0]==16])==1 and not link.op(52)['data']
       out[case]['grant_go_count']=1;out[case]['grant_reads']=c.grant_reads
       if a.native_witness:out[case]['witness_checks']=link.op(53)['data'];assert out[case]['witness_checks']>1000
+     if a.hps_service:assert c.close_service()==OK and not c.service
      print('PASS DOS2z',case,out[case],flush=True);continue
     if case=='early-commit':event(68,6,[],deny=True)
     if case=='bad-command':
@@ -181,6 +225,9 @@ def main():
      elif case not in ('abort','bad-command'):event(67,6,[(CHUNK,chunks[1])])
      if case in ('abort','oversize','bad-command'):event(69,6,[(ABORT,b''),(RELEASE,b'')])
      else:event(68,6,[(COMMIT,b''),(RELEASE,b'')],corrupt=COMMIT if case=='corrupt-commit' else RELEASE if case=='corrupt-release' else None)
+     if case=='mount-loss-after-commit':
+      out[case]={'rows':rows,'committed':True,'recovered':True,'publish_go_after_loss':0,'retires':link.op(10,3617)['retires']-base['retires']}
+      print('PASS DOS2ah',case,out[case],flush=True);continue
      if a.status_regression:event(70,6,[],deny=True,denied_state=0)
      elif case=='after-release':event(68,6,[],deny=True,denied_state=0)
      current=c.store.read()
@@ -201,7 +248,16 @@ def main():
       if 'timeout' in case:assert fault_attempts==[1,2,3],fault_attempts
      assert current.image==(update_copy(c.old.image,{name.decode():content}) if committed else c.old.image)
      assert c.store.read_retained(c.old.receipt)==c.old
-     if case=='corrupt-commit':assert c.finish()==NEEDS and c.recover()==(OK,PROPOSED,current.receipt) and c.finish()==OK
+     if case=='corrupt-commit':
+      if a.hps_service:
+       from test_atlas_file_hps_link import FAULT,DENIED
+       c.grant_fault=lambda kind,reg,val:-1 if kind=='W' and reg==18 else None
+       assert c.finish()==FAULT and c.recover()[0]==DENIED
+       assert c.close_service(retain=1)==FAULT and c.service
+       c.grant_fault=None
+      assert c.finish()==NEEDS and c.recover()==(OK,PROPOSED,current.receipt)
+      if a.hps_service:assert c.recover()[0]==DENIED
+      assert c.finish()==OK
      elif case=='corrupt-release':
       assert link.read(3683)==1 and link.read(3659)==3 and link.read(3680)==3
       fin=c.finish()
@@ -214,6 +270,7 @@ def main():
      assert len([w for w in c.grant_writes if w[0]==16])==1 and not link.op(52)['data']
      out[case]['grant_go_count']=1;out[case]['grant_reads']=c.grant_reads
      if a.native_witness:out[case]['witness_checks']=link.op(53)['data'];assert out[case]['witness_checks']>1000
+    if a.hps_service:assert c.close_service()==OK and not c.service
     print('PASS DOS2z',case,out[case],flush=True)
    finally:c.close()
  if a.report:a.report.write_text(json.dumps(dict(rom_sha=hashlib.sha256(raw).hexdigest(),budget=b,cases=out),indent=2)+'\n')

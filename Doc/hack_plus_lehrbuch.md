@@ -19723,3 +19723,32 @@ Der Dateidienst verwendet ein Duplikat genau dieses Deskriptors. Ein Austausch d
 Die beiden Paare sind einzelne gemessene Host-Laufzeiten, keine garantierten Zeiten des Cortex-A9 oder der SD-Karte. Wir prüfen die aufwendige Identität nun spätestens alle 32 erfolgreichen Transfers (maximal 16 KiB) sowie an jeder kritischen Übergangsgrenze. Der Deskriptor bleibt dabei auf das ursprüngliche Verzeichnis fixiert. Das ist eine bewusste Abwägung von Sicherheit und Laufzeit; ein Linux-I/O-Aufruf kann trotzdem blockieren.
 
 **Übung.** Erklären Sie, weshalb nach dem Verlust des Mediums vor und nach dem Commit dieselbe Antwort UNKNOWN sinnvoll sein kann. Vergleichen Sie die tatsächlichen Original- und Ersatzdateien in den Tests `Tools/test_atlas_file_mount_store.py`. Unterscheiden Sie den Nachweis auf regulären Testimages vom späteren Test auf echter SD-Karte oder USB-Stick.
+
+# Entwicklungsnachtrag: Der vertrauenswürdige HPS-Dateidienst (DOS2ah)
+
+Ein Dateiauftrag des 16-Bit-Prozessors ist noch keine Erlaubnis, eine Datei zu verändern. Dem HPS-Dienst gehören nun der geprüfte Datenträgerpfad, das davon getrennte interne Transaktionsjournal, der kontrollierte Schreibdienst und beide Bus-Schnittstellen. Das Betriebssystem darf weder den privaten Pfad des ARM-Linux noch die Freigabe des HPS selbst bestimmen.
+
+```mermaid
+flowchart LR
+   A["Hack+ Auftrag"] --> B["AFSB + AFGE"]
+   B --> S["HPS-Dienst"]
+   S --> J["Internes Journal"]
+   S --> M["Geprüfter Volume-FD"]
+```
+
+Der Dienst öffnet beide Verzeichnisse über festgehaltene Dateideskriptoren. Beim Start muss er zunächst nachweisen, dass beide Hardware-Schnittstellen stillgelegt sind. Erst dann darf er eine neue Sitzung mit einer frischen, unabhängig bestätigten Berechtigung eröffnen. Die aktuelle Image-Identität ermittelt er selbst; eine alte Version des Datenträgers darf nicht als aktuelle akzeptiert werden.
+
+| Situation | Verhalten |
+|---|---|
+| Regulärer Auftrag | Prüfen, Journal schreiben, Commit verifizieren, Antwort senden |
+| Zugang oder Volume verloren | Keine neue Veröffentlichung zulassen, beide Schnittstellen stoppen |
+| Antwort verloren | Nicht wiederholen, erhaltenes Journal prüfen |
+| Unvollständige Stilllegung | Keine Freigabe oder Wiederaufnahme |
+
+Im Test wurde tatsächlich ein 515 Byte großer Dateiauftrag aus dem nativen Atlas-ROM mit zwei CHUNK-Aufrufen verarbeitet. Alle fünf Auftrags- und Antwortpaare stimmen exakt mit dem früheren Referenztest überein. Dazu wurden 1.029.720 unabhängige Zustandsprüfungen durchgeführt. Die CPU benötigte wie zuvor 1.013.783 Instruktionsabschlüsse: Die neue HPS-Sicherheitslogik hat diesem Test keine Gastinstruktionen hinzugefügt.
+
+Ein zweiter Versuch unterbricht die Antwort nach dem dauerhaften Commit, indem das Testverzeichnis ausgetauscht wird. Der ARM-seitige Dienst sendet keinen neuen PUBLISH-Befehl. In einer ausdrücklich neu eröffneten Sitzung kann der vorher journalisierte, exakt geprüfte Zustand ohne Schreibwiederholung festgestellt werden.
+
+**Übung.** Warum muss die Stilllegung beider Ports geprüft werden, bevor das Journal freigegeben wird? Vergleichen Sie die Zustände im Modul `atlas_file_hps_service.c` und erklären Sie, warum auch nach einer korrekt nachgewiesenen Transaktion eine fehlende Antwort niemals ein automatischer Wiederholungsauftrag sein darf.
+
+Die Simulation vereint tatsächliches natives ROM, CPU, Bus-RTL und C-Dienst. Sie ersetzt nicht die physische ARM-/FPGA-Abnahme, die Zuordnung der HPS-Register, die vertrauenswürdige Boot-Berechtigung oder die Prüfung eines echten FAT32-/USB-Datenträgers.
