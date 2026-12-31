@@ -1,0 +1,210 @@
+{
+  "rom_sha": "df29473fdc95da9e69c75ef833a98f202d7a6e6b572ef14625c265ef34e30b25",
+  "budget": {
+    "base_legacy_words": 32728,
+    "common_original_words": 22851,
+    "unbanked_candidate_words": 58859,
+    "common_linked_words": 23781,
+    "page0_words": 5591,
+    "page1_words": 7276,
+    "free_overlay_words": 29512,
+    "published_pages": 8,
+    "gate_count": 58,
+    "redirected_sites": 317,
+    "selector_fixture": 25760,
+    "gate_scratch_candidate": 9998,
+    "physical_access_allowed": false,
+    "page2_words": 3523,
+    "page3_words": 7846,
+    "page4_words": 2953,
+    "page5_words": 2851,
+    "page6_words": 692,
+    "page7_words": 5292,
+    "instruction_profile": 8,
+    "native_basic_expr_common": true
+  },
+  "cases": {
+    "normal": {
+      "reply": {
+        "op": 1,
+        "code": "OK",
+        "boot": 1,
+        "epoch": 1,
+        "owner": 7,
+        "outcome": "NONE",
+        "state": 1,
+        "txid": 1,
+        "got": 0,
+        "total": 515,
+        "gen": 0,
+        "sectors": 0,
+        "digest": "b'\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00'",
+        "lba": 4294967295,
+        "phase": 0,
+        "attempts": 0,
+        "errno": 0,
+        "name": "b'APP.BIN'",
+        "affected": "b''"
+      },
+      "wire_sha": "73ac223b771e8438d1ca007bb5cd3760574bb60f88f7a47b259057f69a91ce8e",
+      "retires": 118793,
+      "host_requests": 1,
+      "host_finish": 0
+    },
+    "exists": {
+      "reply": {
+        "op": 1,
+        "code": "EXISTS",
+        "boot": 1,
+        "epoch": 1,
+        "owner": 7,
+        "outcome": "NONE",
+        "state": 0,
+        "txid": 0,
+        "got": 0,
+        "total": 0,
+        "gen": 0,
+        "sectors": 0,
+        "digest": "b'\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00'",
+        "lba": 4294967295,
+        "phase": 0,
+        "attempts": 0,
+        "errno": 0,
+        "name": "b''",
+        "affected": "b''"
+      },
+      "wire_sha": "9586f4ee030905d24136b80bc4fcea77d0f7c5bba60e1bd58dbe19683f1cc79a",
+      "retires": 118723,
+      "host_requests": 1,
+      "host_finish": 0
+    },
+    "replace": {
+      "reply": {
+        "op": 1,
+        "code": "OK",
+        "boot": 1,
+        "epoch": 1,
+        "owner": 7,
+        "outcome": "NONE",
+        "state": 1,
+        "txid": 1,
+        "got": 0,
+        "total": 515,
+        "gen": 0,
+        "sectors": 0,
+        "digest": "b'\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00'",
+        "lba": 4294967295,
+        "phase": 0,
+        "attempts": 0,
+        "errno": 0,
+        "name": "b'OLD.TXT'",
+        "affected": "b''"
+      },
+      "wire_sha": "5a221744d49106cb6da4465e35c144a3968c94eb1c09def4b650acf9a07120e7",
+      "retires": 118793,
+      "host_requests": 1,
+      "host_finish": 0
+    },
+    "absent": {
+      "retires": 83404,
+      "host_requests": 0
+    },
+    "foreign-owner": {
+      "retires": 83404,
+      "host_requests": 0
+    },
+    "foreign-lease": {
+      "retires": 83404,
+      "host_requests": 0
+    },
+    "foreign-boot": {
+      "retires": 83404,
+      "host_requests": 0
+    },
+    "echo-loss": {
+      "retires": 83367,
+      "host_requests": 0,
+      "trapped": true,
+      "host_finish": 0
+    },
+    "descriptor-fault": {
+      "retires": 83601,
+      "host_requests": 0,
+      "trapped": true,
+      "host_finish": 0
+    },
+    "revoke-during-echo": {
+      "retires": 83367,
+      "host_requests": 0,
+      "trapped": true,
+      "host_finish": 0
+    },
+    "corrupt-reply": {
+      "result": 3,
+      "writes": 282,
+      "retires": 169083,
+      "host_finish": 0
+    },
+    "receipt-fault": {
+      "result": 1,
+      "trapped": true,
+      "host_requests": 1,
+      "retires": 116211,
+      "host_finish": 0
+    },
+    "exit-blocked": {
+      "reply": {
+        "op": 1,
+        "code": "OK",
+        "boot": 1,
+        "epoch": 1,
+        "owner": 7,
+        "outcome": "NONE",
+        "state": 1,
+        "txid": 1,
+        "got": 0,
+        "total": 515,
+        "gen": 0,
+        "sectors": 0,
+        "digest": "b'\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00'",
+        "lba": 4294967295,
+        "phase": 0,
+        "attempts": 0,
+        "errno": 0,
+        "name": "b'APP.BIN'",
+        "affected": "b''"
+      },
+      "wire_sha": "73ac223b771e8438d1ca007bb5cd3760574bb60f88f7a47b259057f69a91ce8e",
+      "retires": 118793,
+      "host_requests": 1,
+      "host_finish": 0
+    },
+    "toggle-blocked": {
+      "reply": {
+        "op": 1,
+        "code": "OK",
+        "boot": 1,
+        "epoch": 1,
+        "owner": 7,
+        "outcome": "NONE",
+        "state": 1,
+        "txid": 1,
+        "got": 0,
+        "total": 515,
+        "gen": 0,
+        "sectors": 0,
+        "digest": "b'\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00'",
+        "lba": 4294967295,
+        "phase": 0,
+        "attempts": 0,
+        "errno": 0,
+        "name": "b'APP.BIN'",
+        "affected": "b''"
+      },
+      "wire_sha": "73ac223b771e8438d1ca007bb5cd3760574bb60f88f7a47b259057f69a91ce8e",
+      "retires": 118793,
+      "host_requests": 1,
+      "host_finish": 0
+    }
+  }
+}

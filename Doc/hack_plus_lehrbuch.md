@@ -19446,3 +19446,39 @@ wo die Transaktionskennung gespeichert werden muss und
 warum ein bloßer Dateiname nicht ausreicht.
 
 [Technischer Nachweis und Messdaten](../Spec/atlas_atx3_file_begin_dispatch_v1.md).
+
+# Entwicklungsnachtrag: Vom Anwendungsprogramm zur gespeicherten Datei (DOS2x/y)
+
+Der erste vollständige, begrenzte Speicherversuch verbindet den nativen
+Anwendungsaufruf mit dem C-Speicherdienst. Die selten benutzte Freigabeprüfung
+liegt in einer ROM-Bank, damit die häufig benutzten Kernelroutinen den
+gemeinsamen ROM-Bereich behalten können. Ein Wechsel der Bank verlangt
+die Sicherung und Überprüfung der bisherigen Bank und des Interruptzustands.
+
+```mermaid
+flowchart TD
+ A["Anwendung: SAVE (maximal 456 Bytes)"] --> B["Geschützte Daten und Freigabe"]
+ B --> C["BEGIN: Transaktionskennung"]
+ C --> D["CHUNK: Daten (falls nicht leer)"]
+ D --> E["COMMIT: Ergebnis und Beleg"]
+ E --> F{"Antwort geprüft?"}
+ F -->|Ja| G["RELEASE: Auftrag freigeben"]
+ F -->|Nein| H["Ungewiss: anhalten und klären"]
+ G --> I["Anwendung fortsetzen"]
+```
+
+Der Dienst darf nur die vom Kernel bestätigten Daten verwenden. Die
+Transaktionskennung stammt aus seiner BEGIN-Antwort, nicht aus der Anwendung.
+Der Beleg umfasst die Generation und den Prüfsummenwert des gespeicherten
+Abbilds. Eine fehlende Antwort kann bedeuten, dass der Commit trotzdem
+gelungen ist. Das System darf einen solchen Vorgang nicht blind wiederholen.
+
+Dieser Versuch benutzt ausschließlich künstliche Dateien im POSIX-Testsystem.
+Das ist noch kein Beweis für tatsächliche SD-Karten, FAT32, USB-Sticks oder
+Stromausfallsicherheit. Auch das Hardware-Timing auf dem DE10-Nano muss
+gesondert geprüft werden.
+
+**Übung:** Warum ist eine vorherige Version der Datei hilfreich, wenn die
+Commit-Antwort verloren geht? Welche Daten muss der Kernel behalten?
+
+[Technische Beschreibung](../Spec/atlas_atx3_file_save_v1.md).

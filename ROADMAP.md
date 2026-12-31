@@ -2176,3 +2176,17 @@ retained; cold loader +10, scene/legacy call +6 retires each, START
 unchanged. Next recover shared ROM for native CHUNK/COMMIT/ABORT/
 RELEASE; independent production CDC/witness, public SDK, FPGA and
 USB/FAT32 acceptance still open. Systembuch 426 Seiten, 217 Diagramme.
+
+### DOS2x/y — bounded native application SAVE (opt-in)
+
+DOS2x banks the cold write dispatch/reply on page 7: 23,491 common ROM
+words (1,085 free), 999 recovered versus DOS2w. DOS2y extends the protected
+application stage with SYS44/EV19/type5, 56-byte header and 0–456 payload
+bytes. One native event drives actual BEGIN, optional CHUNK, COMMIT,
+RELEASE through the trusted C peer on a synthetic regular image. Native
+transaction ID and verified receipt are retained; invalid/uncertain result
+is fenced, no automatic retry. Private scratch 3682–3706, 3720–3731;
+SYS43 remains BEGIN-only. No default profile change, bulk guest API,
+physical ARM/FPGA/SD/USB/FAT32 or power-loss acceptance. See
+Spec/atlas_atx3_file_save_v1.md and associated executable test reports.
+Systembuch 427 Seiten, 218 Diagramme.

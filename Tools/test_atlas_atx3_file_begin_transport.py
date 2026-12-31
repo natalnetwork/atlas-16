@@ -17,7 +17,7 @@ from test_atlas_dos_snapshot import record
 from atlasfs import parse_image
 BSTATE=3659;BTX=3668;BTOTAL=3670;BNAME=3672;BLOCAL=3680;BCODE=3681
 
-def compile_core(iv,exe):
+def compile_core(iv,exe,banked=False,save=False):
  lib=iv/'lib/x86_64-linux-gnu/ivl'
  files=['hack_cpu.sv','atlas_instruction_overlay.sv','atlas_cpu_bank.sv','atlas_bank_window.sv',
   'atlas_file_transport.sv','atlas_file_guest_mmio.sv','atlas_ne2000_cdc_mailbox.sv','atlas_file_bulk_mover.sv',
@@ -25,7 +25,7 @@ def compile_core(iv,exe):
   'experimental/atlas_reflected_file_crc.sv','atlas_file_grant_echo.sv','tb_atlas_app_begin_transport.sv']
  top='tb_atlas_app_begin_transport'
  subprocess.run([str(iv/'bin/iverilog'),'-B',str(lib),'-g2012','-s',top,
-  *[f'-P{top}.{k}=1' for k in ('CRC_PRESENT','BULK_PRESENT','ASYNC_PRESENT','DISPATCH_PRESENT')],
+  *[f'-P{top}.{k}=1' for k in ('CRC_PRESENT','BULK_PRESENT','ASYNC_PRESENT','DISPATCH_PRESENT')],f'-P{top}.APP_BANKED={int(banked)}',f'-P{top}.APP_SAVE={int(save)}',
   '-o',str(exe),*[str(ROOT/'Hardware'/n) for n in files]],check=True)
  return [str(iv/'bin/vvp'),'-M',str(lib),str(exe)]
 
@@ -45,8 +45,12 @@ def app_start(c,exe):
  assert a.read(3616)==0 and a.read(3659)==0
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');a=p.parse_args()
- raw,l,b=candidate(a.font);out={}
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--banked',action='store_true');p.add_argument('--save-regression',action='store_true');a=p.parse_args()
+ if a.save_regression:
+  from test_atlas_atx3_file_save import builds
+  a.banked=True;raw,l,b=builds(a.font)
+ else:raw,l,b=candidate(a.font,banked=a.banked)
+ out={}
  with tempfile.TemporaryDirectory() as td:
   d=Path(td);rom=d/'rom';rom.write_text(''.join(f'{w:04x}\n' for w in struct.unpack('<90112H',raw)))
   lib=load_bulk(d/'lib.so')
@@ -55,7 +59,8 @@ def main():
    soft_req='DOS2L_REQUEST_SOFT',soft_reply='DOS2L_REPLY_SOFT',hw_start='DOS2L_CRC_DRIVER',hw_end='DOS2L_CRC_END',irqpc='DOS2L_CRC_PUSHED',pending='DOS2O_PENDING',resume='DOS2O_RESUME',pendwrite='DOS2O_PENDING_WRITE',
    app_first='SHELL_APP_BEGIN',app_loaded='SHELL_APP_LOADED',app_started='SHELL_APP_STARTED',app_render='SHELL_APP_RENDER',app_key='SHELL_APP_KEY',app_key_done='SHELL_APP_KEY_DONE',
    app_reply='DOS2W_REPLY',app_restore='SHELL_APP_RESTORE',app_toggle='SHELL_APP_TOGGLE',native_call='DOS2K_CALL',echo_start='DOS2W_ECHO_BEGIN',echo_end='DOS2W_ECHO_END',app_trap='DOS2W_TRAP',typed_trap='DOS2U_TRAP',loader_trap='DOS2R_LOADER_TRAP',owner_trap='DOS_OWNER_STOP',app_error='SHELL_APP_ERROR')
-  cmd=compile_core(a.iverilog_root.resolve(),d/'rtl')+[f'+rom={rom}']+[f'+{k.rstrip("_")}={l[v][1]}' for k,v in args.items()]
+  if a.banked:args['x_restore']='DOS2X_RESTORE_WRITE'
+  cmd=compile_core(a.iverilog_root.resolve(),d/'rtl',a.banked)+[f'+rom={rom}']+[f'+{k.rstrip("_")}={l[v][1]}' for k,v in args.items()]
   for case in ('normal','exists','replace','absent','foreign-owner','foreign-lease','foreign-boot','echo-loss','descriptor-fault','revoke-during-echo','corrupt-reply','receipt-fault','exit-blocked','toggle-blocked'):
    if a.case and a.case!=case:continue
    name=b'OLD.TXT' if case in ('exists','replace') else b'APP.BIN';flags=int(case=='replace');content=bytes(range(256))*2+b'xyz'
