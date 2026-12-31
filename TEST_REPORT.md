@@ -7384,3 +7384,25 @@ supervisor/MMIO/boot/native public SYS/remount/FAT32 open.
 
 Systembuch 402 Seiten/202 Diagramme, 399 alte Seitentexte/Links/
 Lesezeichen unverändert, Raster 1/77/399 exakt; drei neue Seiten geprüft.
+
+### DOS2n — AFSM C/dual-clock bridge
+3 raw bridge groups 54,277 operations; 18 C/RTL/store groups
+990,766 operations, 48 verified frames. 3:5,7:2,2:9 independent
+clock ratios, exact previous DOS2m direct/linked wire/image hashes
+for six normal frames per ratio. Guest ACK advances after
+PUBLISH while host accepted-edge status stays frozen; owner
+mismatch/loss, STOP, access loss, invalid stage/seq/ACK, reset
+and explicit recovery. Five fault cases per ratio, including
+actual committed image with lost PUBLISH GO result, access
+loss, lost read, inconsistent status/sequence; no automatic
+repeat. Six RTL and three C compiling mutants rejected.
+Generic Yosys check/SCC zero, ABC6 2164 LUT/1965 FF with one
+282×16 memory vs transport 540 LUT/234 FF. Full block ideal
+simulation ≈9919/46283/5220 CPU clocks for register path
+(13051/9744/20010 HPS reads and 3480 writes each). Existing
+pending loop theoretical 49152 CPU clocks with two clocks per
+instruction, no physical latency or current ROM timing test
+through bridge. See Spec/atlasfs_hps_bridge_tests_v1.json.
+
+Systembuch 405 Seiten/204 Diagramme, 402 alte Seitentexte/Links/
+Lesezeichen exakt und Raster 1/77/402 unverändert; drei neue Seiten geprüft.

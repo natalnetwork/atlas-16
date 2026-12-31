@@ -2100,3 +2100,13 @@ exchange, 62 reply words before PUBLISH. ACK does not confer
 authority and shutdown without ACK retains recovery evidence.
 The physical adapter must supply coherent accepted-edge status,
 bounded waits, real bridge drain and independently live witness.
+
+DOS2n relative AFSM bridge: staged complete sequence-checked
+HPS command through bundled CDC, CPU side one execution edge,
+capture coherent result before next guest edge, immutable
+response until exact bridge ACK. Separate STOP level and
+independent CPU-domain owner/recovery witness, both CDC domains
+drained and CPU quiet sample. C adapter uses bounded ordered
+full-word callbacks; no device mapping. Per-word transfer is
+a correctness baseline; autonomous bulk capture and native
+async wait needed for actual persistent latency.

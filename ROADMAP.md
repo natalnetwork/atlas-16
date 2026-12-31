@@ -2069,3 +2069,12 @@ accepted-edge replies and full independent revoke/drain evidence,
 production boot/owner witness, native caller transaction/name/receipt
 and foreground staging, fresh remount/CRUD, then FAT32/USB.
 No physical address allocation or RC1 release claim.
+
+DOS2n concrete relative AFSM C/RTL bridge verified under three
+independent clock ratios. Per-word protocol is correctness
+baseline. Next bounded full-frame bulk/CDC to cut 344 command
+round trips and a native asynchronous wait/continuation instead
+of tight CPU polling (slow modeled ratio ≈94.2% of existing wait
+budget before actual I/O). Then actual retired guest frontend,
+trusted HPS boot/owner/mount, public SYS/app buffer/receipt,
+fresh remount/CRUD and USB/FAT32. No physical allocation yet.

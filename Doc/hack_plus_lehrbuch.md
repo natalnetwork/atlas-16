@@ -18250,3 +18250,144 @@ ein lesender Wiederermittlungsversuch etwas anderes als eine
 Wiederholung des Schreibvorgangs ist.
 
 [Technische Spezifikation und reproduzierbare Tests](../Spec/atlasfs_hps_supervisor_v1.md).
+
+# Entwicklungsnachtrag: Eine Registerbrücke zwischen zwei Taktdomänen (DOS2n)
+
+Das bisherige Modell der Datei-Mailbox benutzt einen gemeinsamen
+Takt. Auf dem DE10-Nano arbeitet der ARM-Prozessor des HPS jedoch
+mit einem anderen Takt als die Logik unserer Hack+-CPU. Eine
+Verbindung zwischen solchen Schaltungen ist eine Taktdomänenkreuzung
+(Clock Domain Crossing, CDC). Einfach jeden einzelnen Draht mit
+einem Flipflop zu versehen, würde noch keine sichere Übertragung
+einer mehrstelligen Zahl gewährleisten.
+
+## Zusammengehörende Daten müssen zusammenbleiben
+
+Die neue relative Registerbrücke benutzt ein Verfahren, bei dem
+die Daten während einer Übergabe unverändert gehalten werden.
+Nur das Steuersignal für einen neuen Auftrag wird durch zwei
+hintereinandergeschaltete Flipflops in die andere Taktdomäne
+überführt. Dort werden die zusammengehörenden Daten an einem
+festgelegten Zeitpunkt übernommen. Dasselbe Prinzip wird für die
+Antwort in umgekehrter Richtung benutzt.
+
+```mermaid
+flowchart TD
+ A["HPS: Auftrag einfrieren"] --> B["Anforderungs-CDC"]
+ B --> C["CPU: ausführen und Ergebnis erfassen"]
+ C --> D["Antwort-CDC"]
+ D --> E["HPS: stabiler Status bis ACK"]
+```
+
+Insbesondere darf der CPU-seitig ermittelte Zählerstand nicht
+verändert werden, während der HPS die Antwortregister ausliest.
+In einem Versuch las die Gast-CPU bereits alle 62 Antwortwörter
+und bestätigte sie, während der HPS noch den vorher erfassten
+Status der Veröffentlichung auslas. Die ursprünglich bestätigten
+Zähler blieben dabei korrekt erhalten.
+
+Die Brücke hat zusätzlich einen separaten STOP-Eingang. Dieser
+ist nicht Teil der gewöhnlichen Folge der Datenbefehle. Auch
+wenn ein Auftrag noch in der Taktdomänenkreuzung unterwegs ist,
+kann der vertrauenswürdige Host den Zugang damit entziehen.
+Das bedeutet noch nicht, dass eine Datei nicht gespeichert wurde.
+Der Dateidienst überprüft den persistenten Zustand weiterhin
+unabhängig.
+
+## Die Register der Brücke
+
+Die folgenden Angaben sind **Wortoffsets** im relativen
+32-Bit-Registerfenster (keine endgültigen physikalischen
+Adressen). Mit dem CAP-Register erkennt der C-Treiber die
+passende Protokollversion. Die Auftragssequenz des HPS
+ist von der Dateitransaktionsnummer zu unterscheiden.
+
+| Wortoffset | Funktion |
+|---:|---|
+| 0–3 | Kennung, Status, nächste Sequenz, belegte Eingabefelder |
+| 8–15 | Befehl, Start-Epoche, Sitzungsnummer, Besitzer, Auftrags- und Sequenznummer |
+| 16–19 | Start des Auftrags, Bestätigung, STOP, kontrolliertes Löschen eines Fehlers |
+| 20–27 | eingefrorene Antwort mit Identität, Datenwort und Status |
+
+Die konkrete Zuordnung der Bitfelder und die Zustandsübergänge
+finden Sie in der technischen Spezifikation. Der HPS-Treiber
+in C prüft den vollständigen Auftrag, die genaue Sequenznummer
+und den unveränderten Antwortblock. Bei einem Fehler wiederholt
+er den ursprünglichen Speicherauftrag nicht automatisch.
+
+## Messen, bevor wir optimieren
+
+Drei Versuche mit verschiedenen Verhältnissen zwischen dem
+HPS- und dem CPU-Takt erzeugten bytegenau dieselben sechs
+Dateiaufträge und Antworten sowie dasselbe endgültige Dateiabbild.
+Zusätzliche Versuche unterbrachen die Verbindung beim tatsächlichen
+Speichern oder verzerrten ein Antwortregister. Alle sechs absichtlich
+veränderten Hardwarevarianten und die drei fehlerhaften
+C-Treibervarianten wurden durch unsere Tests erkannt.
+
+Die einzelne Wortübertragung über eine vollständig geprüfte
+Registertransaktion erweist sich jedoch als aufwendig. Für einen
+512-Byte-Datenblock ergeben sich im Modell:
+
+| HPS:CPU Halbtakte | HPS-Lesezugriffe | HPS-Schreibzugriffe | simulierte CPU-Takte |
+|---|---:|---:|---:|
+| 3:5 | 13.051 | 3.480 | rund 9.919 |
+| 7:2 | 9.744 | 3.480 | rund 46.283 |
+| 2:9 | 20.010 | 3.480 | rund 5.220 |
+
+Die Zeit eines echten Festplatten- oder USB-Schreibvorgangs
+ist hierbei noch nicht enthalten. Die aktuelle Warteschleife
+der nativen Datei-Routine hat bei 1.024 Versuchen mit je
+24 Instruktionen und zwei angenommenen Takten pro Instruktion
+ein rechnerisches Budget von 49.152 Takten. Im zweiten Versuch
+würde allein der idealisierte Registertransport bereits
+94,2 Prozent dieser Zeit beanspruchen.
+
+Auch die Fläche spielt eine Rolle: Die generische Abbildung der
+neuen Brücke einschließlich der Mailbox und Taktdomänenlogik
+auf Sechs-Eingangs-LUTs liefert 2.164 LUT-Proxys und 1.965
+Flipflops. Die bisherige einfache Mailbox benötigt unter
+denselben Bedingungen 540 LUT-Proxys und 234 Flipflops.
+Diese Angaben sind keine Cyclone-V-ALM-Zahlen und ersetzen
+keine Quartus-Analyse.
+
+## Die nächste Entwurfsentscheidung
+
+Wir wollen nicht einfach die Warteschleife verlängern. Bei einem
+wirklichen Speichervorgang könnte die CPU dadurch sehr lange
+blockiert werden. Stattdessen soll die Hardware künftig einen
+vollständigen Block nach einer einzigen geprüften Übernahme
+transportieren. Die CPU kann den wartenden Dateivorgang als
+eigenen, fortsetzbaren Zustand behandeln und, soweit ihre
+Systemarchitektur es erlaubt, andere Arbeiten ausführen.
+
+```mermaid
+flowchart TD
+ A["Ein begrenzter Datei-Auftrag"] --> B["Autonomer Blocktransfer"]
+ B --> C["HPS speichert und prüft"]
+ C --> D["Ergebnis eindeutig bereit"]
+ A --> E["CPU: auf Ergebnis warten oder weiterarbeiten"]
+ D --> F["Geprüfte Fortsetzung der CPU"]
+ E --> F
+```
+
+Das ist wieder eine jener Entscheidungen, die nicht mit einer
+möglichst hohen theoretischen Taktrate beantwortet werden
+können. Wir müssen die Anzahl der Registerzugriffe, die Länge
+der Wartezeit, den Hardwarebedarf und die Zuverlässigkeit
+des gesamten Vorgangs betrachten.
+
+Die bisherige Abnahme besteht aus drei direkten Brücken-
+und 18 C/RTL-Dateidienst-Versuchsgruppen mit 48 vollständig
+geprüften Datei-Datenrahmen. Die tatsächliche Registerbrücke
+wurde im Modell ausgeführt; die physische Abnahme auf dem
+DE10-Nano, die Verbindung mit der nativen MMIO-CPU-Routine,
+der Blocktransfer und die Geräteintegration bleiben offen.
+
+**Übung:** Berechnen Sie aus der Tabelle die Anzahl der
+HPS-Registerzugriffe je übertragenem Byte. Schlagen Sie eine
+Blockübertragung mit geringerem Auftragsaufwand vor. Wie
+würden Sie mit einer Prüfsumme, einem eindeutigen Beleg und
+einem unabhängigen Widerruf auch deren Korrektheit prüfen?
+
+[Registerkarte, Quellen und Messprotokoll](../Spec/atlasfs_hps_bridge_v1.md).

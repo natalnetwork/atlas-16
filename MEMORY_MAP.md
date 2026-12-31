@@ -1319,3 +1319,10 @@ DOS2m host-only supervisor introduces no CPU map, ROM word, RAM
 allocation or HPS physical address. Prior candidate apertures
 remain isolated; the future real HPS adapter must allocate and
 qualify its coherent status/command bridge separately.
+
+DOS2n relative HPS AFSM register window (word offset 0..27,
+unallocated physical address). CAP0, STATUS1, NEXT2, MASK3;
+stage8..15, GO16, exact ACK17, STOP18, CLR19; frozen reply20..27.
+See Spec/atlasfs_hps_bridge_v1.md for bitfields. No change to
+guest memory or assigned HPS physical map; actual Qsys/CDC
+timing/owner and boot integration remain separate.

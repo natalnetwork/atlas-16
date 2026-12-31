@@ -1681,3 +1681,13 @@ prior/proposed recovery on unresolved/startup/unacknowledged
 durable results. A timeout/lost response never implies no save
 and never triggers automatic replay. Keep a portable adapter
 contract pending real HPS/FPGA coherent CDC and boot authority.
+
+DOS2n: use existing generic bundled CDC with stable accepted-edge
+status and independently synchronized STOP; no synthetic guest
+AUTH. Do not equate transport ACK/reset with durable drain.
+One-clock transport baseline 540 LUT6 proxies/234 FF, whole
+two-clock relative window 2164/1965; one 282×16 memory retained.
+Slow HPS model consumes 94.2% of native polling clocks without
+storage latency. Next full-frame bulk and bounded asynchronous
+native continuation rather than unbounded spinning or blindly
+increasing timeout. Physical Quartus timing/ordering separate.

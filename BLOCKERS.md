@@ -1589,3 +1589,11 @@ proof, accepted-edge status and bridge quiescence. Actual HPS
 Avalon/CDC, boot/configuration and ARM service deployment, public
 SYS/application data ownership, actual remount/CRUD, physical
 FAT32/USB still open. No real media accessed.
+
+DOS2n relative bridge + C adapter passes direct-port RTL/C
+tests; production constraints, real MMIO ordering/mapping,
+owner recovery source, actual retired MMIO frontend connection,
+physical HPS and board tests still open. Slow-HPS model already
+uses ≈46,283 of the ≈49,152 CPU-clock wait budget without real
+storage latency. Introduce bounded bulk transfer and asynchronous
+native wait before real persistent I/O. No automatic replay.

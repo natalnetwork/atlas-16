@@ -1,0 +1,46 @@
+`timescale 1ns/1ps
+// TEST ONLY: actual relative HPS bus, two free-running clocks and
+// actual guest mailbox ports. No direct writes into DUT state.
+module tb_file_hps_bridge;
+ parameter integer H_HALF=3,C_HALF=5;
+ reg hc=0,dc=0,reset=1;always #H_HALF hc=~hc;always #C_HALF dc=~dc;
+ reg access=1,owner_live=0,owner_recovered=1;
+ reg [63:0] owner_boot=0,owner_lease=0;reg[15:0] owner=0;
+ reg [4:0] addr=0;reg rd=0,wr=0;reg[3:0] be=15;
+ reg[31:0] wd=0;wire[31:0] data;wire waitreq;
+ reg cv=0,cio=0,ciow=0;reg[2:0] cmd=0;reg[15:0] cwd=0;
+ wire armed,fenced,req,crdy,crvalid,crej;wire[2:0] state;
+ wire[63:0] boot,lease;wire[15:0] tag_owner,crd;wire[31:0] id;wire[8:0] cwords;
+ atlas_file_hps_bridge dut(.h_clk(hc),.cpu_clk(dc),.reset(reset),.h_access(access),
+ .owner_live(owner_live),.owner_recovered(owner_recovered),.owner_boot(owner_boot),.owner_lease(owner_lease),.owner_id(owner),
+ .avs_address(addr),.avs_read(rd),.avs_write(wr),.avs_byteenable(be),.avs_writedata(wd),.avs_readdata(data),.avs_waitrequest(waitreq),
+ .cpu_cmd_valid(cv),.cpu_cmd(cmd),.cpu_io_valid(cio),.cpu_io_write(ciow),.cpu_wdata(cwd),
+ .cpu_io_ready(crdy),.cpu_rvalid(crvalid),.cpu_rdata(crd),.cpu_rejected(crej),.cpu_words(cwords),
+ .armed(armed),.state_code(state),.fenced(fenced),.req_valid(req),.req_boot(boot),.req_lease(lease),.req_owner(tag_owner),.req_id(id));
+ integer n;reg[63:0] op,a,b,c;reg[31:0] sampled;
+ initial begin
+  repeat(4)@(posedge hc);@(negedge hc);reset=0;
+  n=$fscanf(32'h80000000,"%h %h %h %h",op,a,b,c);
+  while(n==4)begin
+   sampled=0;
+   case(op)
+    0:begin @(negedge hc);addr=a;wd=b;be=c;wr=1;@(posedge hc);#1;wr=0;end
+    1:begin @(negedge hc);addr=a;be=c;rd=1;#1;sampled=data;@(posedge hc);#1;rd=0;end
+    2:begin @(negedge dc);cv=1;cmd=a;@(posedge dc);#1;cv=0;end
+    3:begin @(negedge dc);cio=1;ciow=1;cwd=a;@(posedge dc);#1;cio=0;end
+    4:begin @(negedge dc);cio=1;ciow=0;@(posedge dc);#1;cio=0;end
+    5:begin @(negedge dc);owner_boot=a;owner_lease=b;owner=c[15:0];owner_live=1;owner_recovered=c[16];@(posedge dc);#1;end
+    6:begin @(negedge dc);owner_live=a[0];@(posedge dc);#1;end
+    7:begin @(negedge hc);access=a[0];@(posedge hc);#1;end
+    8:begin reset=1;repeat(4)@(posedge hc);@(negedge hc);reset=0;end
+    9:begin repeat(a)@(posedge hc);#1;end
+    10:begin @(posedge dc);#1;end
+    default:$fatal(1,"unknown fixture command");
+   endcase
+   $display("R %h %h %h %h %h %h %h %h %h %h %h %h %h",sampled,state,armed,fenced,req,id,boot,lease,tag_owner,cwords,crvalid,crd,$time);
+   $fflush();
+   n=$fscanf(32'h80000000,"%h %h %h %h",op,a,b,c);
+  end
+  $finish;
+ end
+endmodule

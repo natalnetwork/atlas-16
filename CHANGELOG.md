@@ -1695,3 +1695,14 @@ regressions and machine-readable deterministic clock budget.
   pointer faults and owner/ACK loss; reject 11 compiling mutants.
 
 - Extend Systembuch to 402 pages/202 diagrams.
+
+### DOS2n
+- Add relative AFSM HPS register and bundled dual-clock bridge
+  with immutable accepted-edge snapshots and independent STOP.
+- Add native C register adapter connected through real RTL to
+  previous C supervisor and store; exact earlier file frames/images.
+- Test three independent clock ratios and real persistence faults;
+  reject nine compiling mutants, record generic area and modeled
+  bridge time; prioritize full-frame bulk and asynchronous wait.
+
+- Extend Systembuch to 405 pages/204 diagrams.

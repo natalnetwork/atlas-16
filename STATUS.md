@@ -3878,3 +3878,19 @@ No ROM/RTL modification; physical register/CDC adapter, deployed
 HPS service, public SYS/remount/FAT32/USB not yet qualified.
 
 Systembuch 402 Seiten mit 202 Diagrammen.
+
+### DOS2n — relative HPS register and dual-clock bridge
+
+Concrete AFSM register/CDC adapter wraps actual file transport
+and new reusable C supervisor. Three unrelated clock ratios,
+21 total groups, 48 verified guest frames; 1,045,043 total
+fixture operations. Six RTL and three C compiling mutants
+rejected; normal wire and final image hashes exact DOS2m.
+Actual slow-HPS modeled bridge overhead ≈46,283 CPU clocks,
+near the current ≈49,152-clock polling budget, excluding
+storage. Generic 2,164 LUT6/1,965 FF incl. transport/CDC,
+not physical mapping. Next bulk path and asynchronous native
+wait/continuation; production owner, public SYS/remount/FAT32
+and actual board acceptance still open.
+
+Systembuch 405 Seiten mit 204 Diagrammen.
