@@ -1,0 +1,184 @@
+{
+  "rom_sha": "9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b",
+  "budget": {
+    "base_legacy_words": 32728,
+    "common_original_words": 23244,
+    "unbanked_candidate_words": 60362,
+    "common_linked_words": 24174,
+    "page0_words": 5591,
+    "page1_words": 7276,
+    "free_overlay_words": 28402,
+    "published_pages": 8,
+    "gate_count": 58,
+    "redirected_sites": 317,
+    "selector_fixture": 25760,
+    "gate_scratch_candidate": 9998,
+    "physical_access_allowed": false,
+    "page2_words": 3523,
+    "page3_words": 7846,
+    "page4_words": 2953,
+    "page5_words": 2851,
+    "page6_words": 695,
+    "page7_words": 6399,
+    "instruction_profile": 8,
+    "native_basic_expr_common": true
+  },
+  "cases": {
+    "after-release": {
+      "rows": [
+        {
+          "op": 1,
+          "code": "OK",
+          "outcome": "NONE",
+          "got": 0,
+          "wire": "fb314695cb24e3cd807bbeb5aa4b65cca54cae4fd7ab7ec3e0d941c1d197d78f"
+        },
+        {
+          "op": 2,
+          "code": "OK",
+          "outcome": "NONE",
+          "got": 257,
+          "wire": "8cdd54655431083184ebb40da4cce2ba279c8ad6a45eae85c78e3c22b186614b"
+        },
+        {
+          "op": 2,
+          "code": "OK",
+          "outcome": "NONE",
+          "got": 515,
+          "wire": "2133833f5de0d5904f64b82dbcab5121ae397c83c220c28232587bf0c3da4c27"
+        },
+        {
+          "op": 4,
+          "code": "OK",
+          "outcome": "COMMITTED",
+          "got": 515,
+          "wire": "2999973dc705f212087aa75fc3578e06337549e98573761c739c53c7c313f4ed"
+        },
+        {
+          "op": 6,
+          "code": "OK",
+          "outcome": "NONE",
+          "got": 0,
+          "wire": "6ec85350fee41091f58ebb8b9bcbbd5cb990d346a2a067f3fbe6ccdac159a933"
+        }
+      ],
+      "committed": true,
+      "retires": 1168843,
+      "fault_attempts": [],
+      "terminal_diagnostics": {
+        "code": "OK",
+        "outcome": "COMMITTED",
+        "lba": 4294967295,
+        "phase": 0,
+        "attempts": 0,
+        "errno": 0
+      }
+    },
+    "blocked-write": {
+      "rows": [
+        {
+          "op": 1,
+          "code": "OK",
+          "outcome": "NONE",
+          "got": 0,
+          "wire": "fb314695cb24e3cd807bbeb5aa4b65cca54cae4fd7ab7ec3e0d941c1d197d78f"
+        },
+        {
+          "op": 2,
+          "code": "OK",
+          "outcome": "NONE",
+          "got": 257,
+          "wire": "8cdd54655431083184ebb40da4cce2ba279c8ad6a45eae85c78e3c22b186614b"
+        },
+        {
+          "op": 2,
+          "code": "OK",
+          "outcome": "NONE",
+          "got": 515,
+          "wire": "2133833f5de0d5904f64b82dbcab5121ae397c83c220c28232587bf0c3da4c27"
+        },
+        {
+          "op": 4,
+          "code": "BLOCKED_WRITE",
+          "outcome": "UNCHANGED",
+          "got": 515,
+          "wire": "43aa9e46620e9fe6bd985f9166d9dba8e50ad1631c7db4c4592f6b677a69ebcd"
+        },
+        {
+          "op": 6,
+          "code": "OK",
+          "outcome": "NONE",
+          "got": 0,
+          "wire": "6ec85350fee41091f58ebb8b9bcbbd5cb990d346a2a067f3fbe6ccdac159a933"
+        }
+      ],
+      "committed": false,
+      "retires": 1168864,
+      "fault_attempts": [],
+      "terminal_diagnostics": {
+        "code": "BLOCKED_WRITE",
+        "outcome": "UNCHANGED",
+        "lba": 3,
+        "phase": 3,
+        "attempts": 0,
+        "errno": 0
+      }
+    },
+    "read-timeout": {
+      "rows": [
+        {
+          "op": 1,
+          "code": "OK",
+          "outcome": "NONE",
+          "got": 0,
+          "wire": "fb314695cb24e3cd807bbeb5aa4b65cca54cae4fd7ab7ec3e0d941c1d197d78f"
+        },
+        {
+          "op": 2,
+          "code": "OK",
+          "outcome": "NONE",
+          "got": 257,
+          "wire": "8cdd54655431083184ebb40da4cce2ba279c8ad6a45eae85c78e3c22b186614b"
+        },
+        {
+          "op": 2,
+          "code": "OK",
+          "outcome": "NONE",
+          "got": 515,
+          "wire": "2133833f5de0d5904f64b82dbcab5121ae397c83c220c28232587bf0c3da4c27"
+        },
+        {
+          "op": 4,
+          "code": "READ_TIMEOUT",
+          "outcome": "UNCHANGED",
+          "got": 515,
+          "wire": "979e4dc17f07a3fcb941fc95ddc69dcefdaccde3d886158911098b28028a430c"
+        },
+        {
+          "op": 6,
+          "code": "OK",
+          "outcome": "NONE",
+          "got": 0,
+          "wire": "6ec85350fee41091f58ebb8b9bcbbd5cb990d346a2a067f3fbe6ccdac159a933"
+        }
+      ],
+      "committed": false,
+      "retires": 1168864,
+      "fault_attempts": [
+        1,
+        2,
+        3
+      ],
+      "terminal_diagnostics": {
+        "code": "READ_TIMEOUT",
+        "outcome": "UNCHANGED",
+        "lba": 3,
+        "phase": 6,
+        "attempts": 3,
+        "errno": 110
+      }
+    }
+  },
+  "queries_per_case": 60,
+  "scope": "actual native app queries with equality checks; all 12 fields at five events; no extra wire requests"
+}

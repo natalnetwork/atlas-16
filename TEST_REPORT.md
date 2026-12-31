@@ -7614,3 +7614,26 @@ Earlier exact SYS43/SYS44 ROMs retained; result reports in
 Spec/atlas_atx3_file_stream_{tests,boundaries,begin_regression,save_regression}_v1.json.
 Terminal receipt, scrub, generation and digest independently rechecked
 for maximum, abort, and after-release. No physical timing claim.
+
+### DOS2aa — owner-scoped file status query (opt-in)
+
+Native VM SYS46 pops an index 0–11 and pushes only static status fields:
+transaction state, result class, error/outcome, position/total, LBA,
+phase/attempt and errno. Valid current KEY/ACTION scope, current grant,
+retained owner/mode; invalid index, foreign or unavailable scope denied.
+No raw transaction/grant/boot/epoch or arbitrary kernel memory, no
+transport operation. Tested 13 VM-model cases, three rejected compiling
+mutations, three actual native C-peer cases with 180 app comparisons and
+15 wire exchanges, six prior SAVE regression cases and representative
+STREAM. Common 24,174 words (402 free); bank7 unchanged. Systembuch
+429 Seiten, 220 Diagramme. Public API bindings, production HPS/SD/USB/
+FAT32 and FPGA acceptance remain open. Next: native public API and
+cycle/ROM optimization, HPS witness/daemon and reliable real-media path.
+
+DOS2aa exact ROM 9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b.
+All 14 BEGIN and 6 SAVE regression results and measured post-key
+retirements identical to DOS2z; the wider STREAM sequence with no
+query measures +156 instructions (1,013,783 vs 1,013,627). Three
+actual status-query cases, 180 app comparisons and 15 wire exchanges.
+13 VM record-fixture cases and three rejected compiled mutations.
+See Spec/atlas_atx3_file_status_*_v1.json ledgers.

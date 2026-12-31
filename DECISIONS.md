@@ -1819,3 +1819,18 @@ physically proven file transfer. No public SDK, production ARM/HPS,
 SD/USB/FAT32 or board acceptance. Systembuch 428 Seiten, 219 Diagramme.
 Next: guest-visible owner-bound receipt/status query and public API
 integration, actual HPS witness/production end-to-end media path.
+
+### DOS2aa — owner-scoped file status query (opt-in)
+
+Native VM SYS46 pops an index 0–11 and pushes only static status fields:
+transaction state, result class, error/outcome, position/total, LBA,
+phase/attempt and errno. Valid current KEY/ACTION scope, current grant,
+retained owner/mode; invalid index, foreign or unavailable scope denied.
+No raw transaction/grant/boot/epoch or arbitrary kernel memory, no
+transport operation. Tested 13 VM-model cases, three rejected compiling
+mutations, three actual native C-peer cases with 180 app comparisons and
+15 wire exchanges, six prior SAVE regression cases and representative
+STREAM. Common 24,174 words (402 free); bank7 unchanged. Systembuch
+429 Seiten, 220 Diagramme. Public API bindings, production HPS/SD/USB/
+FAT32 and FPGA acceptance remain open. Next: native public API and
+cycle/ROM optimization, HPS witness/daemon and reliable real-media path.

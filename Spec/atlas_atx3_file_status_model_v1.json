@@ -1,0 +1,80 @@
+{
+  "rom_sha": "9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b",
+  "budget": {
+    "base_legacy_words": 32728,
+    "common_original_words": 23244,
+    "unbanked_candidate_words": 60362,
+    "common_linked_words": 24174,
+    "page0_words": 5591,
+    "page1_words": 7276,
+    "free_overlay_words": 28402,
+    "published_pages": 8,
+    "gate_count": 58,
+    "redirected_sites": 317,
+    "selector_fixture": 25760,
+    "gate_scratch_candidate": 9998,
+    "physical_access_allowed": false,
+    "page2_words": 3523,
+    "page3_words": 7846,
+    "page4_words": 2953,
+    "page5_words": 2851,
+    "page6_words": 695,
+    "page7_words": 6399,
+    "instruction_profile": 8,
+    "native_basic_expr_common": true
+  },
+  "cases": {
+    "open": {
+      "retired": 14726,
+      "result": 1
+    },
+    "idle": {
+      "retired": 14654,
+      "result": 1
+    },
+    "committed": {
+      "retired": 14678,
+      "result": 1
+    },
+    "local-error": {
+      "retired": 14678,
+      "result": 1
+    },
+    "initial": {
+      "retired": 14654,
+      "result": 1
+    },
+    "bad-index": {
+      "retired": 3726,
+      "result": 7
+    },
+    "signed-index": {
+      "retired": 3722,
+      "result": 7
+    },
+    "foreign": {
+      "retired": 3674,
+      "result": 7
+    },
+    "wrong-mode": {
+      "retired": 3680,
+      "result": 7
+    },
+    "ungranted": {
+      "retired": 3604,
+      "result": 7
+    },
+    "pending": {
+      "retired": 3664,
+      "result": 7
+    },
+    "fenced": {
+      "retired": 3664,
+      "result": 7
+    },
+    "start-rejected": {
+      "result": "SHELL_APP_ERROR"
+    }
+  },
+  "scope": "real VM instruction model with retained evidence fixtures"
+}

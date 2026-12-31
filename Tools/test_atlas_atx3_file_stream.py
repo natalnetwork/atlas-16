@@ -16,11 +16,13 @@ from atlasfs import update_copy
 BASE_ROM='df29473fdc95da9e69c75ef833a98f202d7a6e6b572ef14625c265ef34e30b25'
 BPOS,BEND=3707,3709
 
-def streamapp(name,content,chunks,extra=False):
-    code=[(18,32),(14,0)]
+def streamapp(name,content,chunks,extra=False,status_expectations=None):
+    code=[(18,32),(14,0)];query_fail=[]
     def emit(data,service,key):
         code.extend([(18,33),(1,key),(11,0),(14,0)])
         skip=len(code)-1
+        for field,want in (status_expectations or {}).get(key,()):
+            code.extend([(1,field),(18,46),(1,want),(11,0),(14,0)]);query_fail.append(len(code)-1)
         code.append((18,35))
         data2=data.ljust((len(data)+1)//2*2,b'\0')
         words=struct.unpack('<%dH'%(len(data2)//2),data2)
@@ -42,12 +44,16 @@ def streamapp(name,content,chunks,extra=False):
     for i,chunk in enumerate(chunks):emit(struct.pack('<H',2)+chunk,45,66+i)
     emit(struct.pack('<H',4),45,68)
     emit(struct.pack('<H',5),45,69)
+    if status_expectations and 70 in status_expectations:emit(struct.pack('<H',6),45,70)
     if extra:
         emit(struct.pack('<H',6),45,70)
         emit(struct.pack('<H',2),45,71)
         emit(struct.pack('<H',4)+b'x',45,72)
     code[1]=(14,len(code))
     code.extend([(18,35),(18,39),(21,0)])
+    if query_fail:
+        target=len(code);code.extend([(2,0),(21,0)]) # underflow: no committed event on mismatch
+        for i in query_fail:code[i]=(14,target)
     return encode(code,TEXT,0,65535,256,5000)
 
 def builds(font,red=False):
@@ -57,8 +63,13 @@ def builds(font,red=False):
     return raw,l,b
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');a=p.parse_args()
- raw,l,b=builds(a.font,a.red);out={}
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');a=p.parse_args()
+ if a.status_regression or a.status_baseline:
+  from test_atlas_atx3_file_status import builds as build_status
+  if a.status_regression:assert a.case in ('after-release','blocked-write','read-timeout')
+  raw,l,b=build_status(a.font,a.red)
+ else:raw,l,b=builds(a.font,a.red)
+ out={}
  with tempfile.TemporaryDirectory() as td:
   d=Path(td);rom=d/'rom';rom.write_text(''.join(f'{w:04x}\n' for w in struct.unpack('<90112H',raw)))
   lib=load_bulk(d/'lib.so')
@@ -83,9 +94,18 @@ def main():
      if (k,p,lba)==(kind,phase,3):fault_attempts.append(attempt);return errno.ETIMEDOUT
      return 0
     opts['hook']=hook;commit_error=case.replace('-','_').upper()
+   expectations=None
+   if a.status_regression:
+    def fields(values):return tuple(enumerate(values))
+    def active(pos):return fields((2,1,0,0,pos,0,515,0,0,0,0,0))
+    if case=='after-release':terminal_fields=(0,1,0,1,515,0,515,0,65535,65535,0,0)
+    else:
+     phase,attempts,eno=(3,0,0) if case=='blocked-write' else (6,3,110)
+     terminal_fields=(0,1,CODE[commit_error],2,515,0,515,0,3,0,phase|(attempts<<8),eno)
+    expectations={65:fields((0,)*12),66:active(0),67:active(257),68:active(515),70:fields(terminal_fields)}
    link=Linked(cmd);c=NativePeer(lib,d/case,link,True,**opts);rows=[];tx=0;pos=0;committed=False;terminal=None
    try:
-    app_start(c,streamapp(name,content,chunks,case=='bad-command'));print('actual START+owner proof and C bind',case,flush=True)
+    app_start(c,streamapp(name,content,chunks,case=='bad-command',expectations));print('actual START+owner proof and C bind',case,flush=True)
     assert link.op(46,c.epoch,0)['data']==1
     base=link.op(10,3617)
     def event(key,typ,ops,deny=False,corrupt=None,denied_state=2):
@@ -149,7 +169,8 @@ def main():
      elif case not in ('abort','bad-command'):event(67,6,[(CHUNK,chunks[1])])
      if case in ('abort','oversize','bad-command'):event(69,6,[(ABORT,b''),(RELEASE,b'')])
      else:event(68,6,[(COMMIT,b''),(RELEASE,b'')],corrupt=COMMIT if case=='corrupt-commit' else RELEASE if case=='corrupt-release' else None)
-     if case=='after-release':event(68,6,[],deny=True,denied_state=0)
+     if a.status_regression:event(70,6,[],deny=True,denied_state=0)
+     elif case=='after-release':event(68,6,[],deny=True,denied_state=0)
      current=c.store.read()
      if case not in ('corrupt-commit','corrupt-release'):
       assert link.read(3683)==(1 if committed else 2) and link.read(BEND)==link.read(BEND+1)==0
@@ -161,7 +182,7 @@ def main():
        assert link.read(3688)|(link.read(3689)<<16)==receipt.sectors
        assert struct.pack('<16H',*(link.read(3690+i) for i in range(16))).hex()==receipt.sha256
      if commit_error:
-      assert terminal and link.read(3681)==CODE[commit_error]
+      assert terminal and link.read(3681)==(46 if a.status_regression else CODE[commit_error])
       assert link.read(3720)|(link.read(3721)<<16)==terminal['lba']
       assert link.read(3722)==terminal['phase']|(terminal['attempts']<<8) and link.read(3723)==terminal['errno']
       assert struct.pack('<8H',*(link.read(3724+i) for i in range(8))).rstrip(b'\0')==name

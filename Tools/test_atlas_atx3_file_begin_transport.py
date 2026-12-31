@@ -45,8 +45,11 @@ def app_start(c,exe):
  assert a.read(3616)==0 and a.read(3659)==0
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--banked',action='store_true');p.add_argument('--save-regression',action='store_true');p.add_argument('--stream-regression',action='store_true');a=p.parse_args()
- if a.stream_regression:
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--banked',action='store_true');p.add_argument('--save-regression',action='store_true');p.add_argument('--stream-regression',action='store_true');p.add_argument('--status-regression',action='store_true');a=p.parse_args()
+ if a.status_regression:
+  from test_atlas_atx3_file_status import builds
+  a.banked=True;raw,l,b=builds(a.font)
+ elif a.stream_regression:
   from test_atlas_atx3_file_stream import builds
   a.banked=True;raw,l,b=builds(a.font)
  elif a.save_regression:

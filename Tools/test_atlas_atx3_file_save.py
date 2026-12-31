@@ -29,8 +29,11 @@ def builds(font,red=False):
  return raw,l,b
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--stream-regression',action='store_true');a=p.parse_args()
- if a.stream_regression:
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--stream-regression',action='store_true');p.add_argument('--status-regression',action='store_true');a=p.parse_args()
+ if a.status_regression:
+  from test_atlas_atx3_file_status import builds as build_status
+  raw,l,b=build_status(a.font,a.red)
+ elif a.stream_regression:
   from test_atlas_atx3_file_stream import builds as build_stream
   raw,l,b=build_stream(a.font,a.red)
  else:raw,l,b=builds(a.font,a.red)

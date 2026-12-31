@@ -1,0 +1,17 @@
+{
+  "foreign-owner": {
+    "sha": "726f2002e1383648eb1345a84607c17214b1385bc39524b0be91ceb0e21af4b3",
+    "would_accept": true,
+    "retired": 6624
+  },
+  "foreign-mode": {
+    "sha": "8ae3c70f7d4b63b4a4f6ad4893a4875d83828f438abddb6b939aceaf96546204",
+    "would_accept": true,
+    "retired": 6624
+  },
+  "no-grant": {
+    "sha": "c12dd90ed34b10cee3eb000d7f41602bcf99d752ead6da514bc3abff74cbeb79",
+    "would_accept": true,
+    "retired": 6624
+  }
+}

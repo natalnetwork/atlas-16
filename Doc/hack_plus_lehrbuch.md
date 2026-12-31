@@ -19526,3 +19526,40 @@ USB, FAT32 und FPGA-Abnahme bleiben getrennt. Arithmetische Grenztests
 belegen nicht die Laufzeit eines vollständigen 4-MiB-Dokuments.
 
 [Technische Spezifikation und Prüfnachweis](../Spec/atlas_atx3_file_stream_v1.md).
+
+# Entwicklungsnachtrag: Fehlermeldungen für Anwendungen (DOS2aa)
+
+Der experimentelle SYS46 gibt der Anwendung ein ausgewähltes Statuswort
+zurück. Der Kernel prüft Besitzer, Betriebsart, Freigabe und Zustand.
+Die Anwendung erhält keine Transaktionskennung oder Speicherfreigabe.
+
+```mermaid
+flowchart TD
+ A["Anwendung: Feldnummer"] --> B["Kernel: Besitzer und Zustand prüfen"]
+ B --> C{"Feld 0 bis 11 zulässig?"}
+ C -->|Nein| D["VM-Ereignis ablehnen"]
+ C -->|Ja| E["Fest zugeordnetes Statuswort lesen"]
+ E --> F["Wert an die Anwendung zurückgeben"]
+```
+
+| Feld | Inhalt |
+|---:|---|
+| 0–3 | Zustand, Ergebnisart, Fehlercode, letztes bestätigtes Ergebnis |
+| 4–5 | bisherige Position in Bytes (zwei Wörter) |
+| 6–7 | deklarierte Dateigröße (zwei Wörter) |
+| 8–9 | betroffener logischer Sektor (LBA, zwei Wörter) |
+| 10 | Phase des Vorgangs und Anzahl der Versuche |
+| 11 | Betriebssystem-Fehlernummer des Speicherdienstes |
+
+Ein bestätigtes Ergebnis unterscheidet sich von einer lokalen Ablehnung.
+Bei gesperrtem Sektor oder Zeitüberschreitung blieb im Testabbild die
+ursprüngliche Datei erhalten. Die Statuswerte ermöglichen einen
+verständlichen Dialog. Ungewisse Commits bleiben zur Klärung gesperrt.
+
+**Übung:** Formuliere einen Schreibfehlerdialog für einen gesperrten
+Sektor und für eine ungewisse Antwort. Welche Informationen unterscheiden
+die beiden Fälle?
+
+[Technische Felddefinition und Tests](../Spec/atlas_atx3_file_status_v1.md).
+Die Schnittstelle ist experimentell; die unabhängige physische
+SD-/USB- und FPGA-Abnahme steht aus.

@@ -1,0 +1,258 @@
+{
+  "rom_sha": "9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b",
+  "budget": {
+    "base_legacy_words": 32728,
+    "common_original_words": 23244,
+    "unbanked_candidate_words": 60362,
+    "common_linked_words": 24174,
+    "page0_words": 5591,
+    "page1_words": 7276,
+    "free_overlay_words": 28402,
+    "published_pages": 8,
+    "gate_count": 58,
+    "redirected_sites": 317,
+    "selector_fixture": 25760,
+    "gate_scratch_candidate": 9998,
+    "physical_access_allowed": false,
+    "page2_words": 3523,
+    "page3_words": 7846,
+    "page4_words": 2953,
+    "page5_words": 2851,
+    "page6_words": 695,
+    "page7_words": 6399,
+    "instruction_profile": 8,
+    "native_basic_expr_common": true
+  },
+  "cases": {
+    "odd": {
+      "frames": 4,
+      "rows": [
+        {
+          "op": 1,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 0,
+          "wire": "24d479cd731a9025383067b43cd8839d0e10bb7b0f6827946d8e4d06907455d4"
+        },
+        {
+          "op": 2,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 3,
+          "wire": "42a2eb12500c2e9b8720fde684cc76cd803ffceeea640f5b1b70a97a56ed26cd"
+        },
+        {
+          "op": 4,
+          "code": "OK",
+          "outcome": "COMMITTED",
+          "tx": 1,
+          "got": 3,
+          "wire": "a7db8a449d2e61a42fde9c1b79b391071eb5ef534678570767d67cd03dc09b74"
+        },
+        {
+          "op": 6,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 0,
+          "wire": "6ec85350fee41091f58ebb8b9bcbbd5cb990d346a2a067f3fbe6ccdac159a933"
+        }
+      ],
+      "committed": true,
+      "generation": 1,
+      "image_sha": "7d87014644bf154287965041afd5090a18da517030b6569dfe67d5d29c43a51b",
+      "retires": 215321
+    },
+    "max": {
+      "frames": 4,
+      "rows": [
+        {
+          "op": 1,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 0,
+          "wire": "5686afa920126c0ba0a2d03d4f79a6ade1e19696fc93e30b8dfbcb9f05651ac4"
+        },
+        {
+          "op": 2,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 456,
+          "wire": "18f1e66696315e52ff0f90bc96eafdd2d35b0bcbee9093281dbcf1e2eba4a567"
+        },
+        {
+          "op": 4,
+          "code": "OK",
+          "outcome": "COMMITTED",
+          "tx": 1,
+          "got": 456,
+          "wire": "2d76f7a9d0110f32367e8e95f8374399a8c526f69f19f90d75eabe67303262f6"
+        },
+        {
+          "op": 6,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 0,
+          "wire": "6ec85350fee41091f58ebb8b9bcbbd5cb990d346a2a067f3fbe6ccdac159a933"
+        }
+      ],
+      "committed": true,
+      "generation": 1,
+      "image_sha": "da951faea57faffa62603528656192500d7778b15dbf21e17c823d85354af14b",
+      "retires": 225713
+    },
+    "empty": {
+      "frames": 3,
+      "rows": [
+        {
+          "op": 1,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 0,
+          "wire": "f71d951436fa37a83075fbafc57f04923f43fc5584f3d696091d13936ae8ffe6"
+        },
+        {
+          "op": 4,
+          "code": "OK",
+          "outcome": "COMMITTED",
+          "tx": 1,
+          "got": 0,
+          "wire": "40f4ad28bfd68f725f16fdf38d784381da6814d742db4c7644958fab6532bffb"
+        },
+        {
+          "op": 6,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 0,
+          "wire": "6ec85350fee41091f58ebb8b9bcbbd5cb990d346a2a067f3fbe6ccdac159a933"
+        }
+      ],
+      "committed": true,
+      "generation": 1,
+      "image_sha": "6ac26cd05c938e64565abf1407f84408867d0df3c4bb495b89b6044d9a69ac5d",
+      "retires": 183088
+    },
+    "hash-fault": {
+      "frames": 4,
+      "rows": [
+        {
+          "op": 1,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 0,
+          "wire": "b93d9ca6d9babb84fb5a9d536ae932aa5ab47eeef9928e43b0d7bb08153c39c1"
+        },
+        {
+          "op": 2,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 3,
+          "wire": "42a2eb12500c2e9b8720fde684cc76cd803ffceeea640f5b1b70a97a56ed26cd"
+        },
+        {
+          "op": 4,
+          "code": "DIGEST_MISMATCH",
+          "outcome": "UNCHANGED",
+          "tx": 1,
+          "got": 3,
+          "wire": "1e46cd840ca58b1cddc031445decf1a93c083f82fd97696aaba4f9f7a306cee8"
+        },
+        {
+          "op": 6,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 0,
+          "wire": "6ec85350fee41091f58ebb8b9bcbbd5cb990d346a2a067f3fbe6ccdac159a933"
+        }
+      ],
+      "committed": false,
+      "generation": 0,
+      "image_sha": "ec04831b534ff5cf25018244e9b2f29e20924f0edb835e3b35de6660c59b4320",
+      "retires": 215332
+    },
+    "replace": {
+      "frames": 4,
+      "rows": [
+        {
+          "op": 1,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 0,
+          "wire": "c6f71bff510999ee60ce7fae74d3d0fc9f4f661ad7a6f4aca3424472923637ad"
+        },
+        {
+          "op": 2,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 3,
+          "wire": "84ca67c3a3fad0880376c9fb35628f132a49d4af4be6c6cac72d3a84d6432671"
+        },
+        {
+          "op": 4,
+          "code": "OK",
+          "outcome": "COMMITTED",
+          "tx": 1,
+          "got": 3,
+          "wire": "4bcd3ec7cce79e0e96e478e036e3cfe01b671d5c35ff42e900f5fac8ee280256"
+        },
+        {
+          "op": 6,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 0,
+          "wire": "6ec85350fee41091f58ebb8b9bcbbd5cb990d346a2a067f3fbe6ccdac159a933"
+        }
+      ],
+      "committed": true,
+      "generation": 1,
+      "image_sha": "0efaa33b14d5ac998b158432f26a83b9b687d36d1a287bc4ecd60e052faed7d8",
+      "retires": 215315
+    },
+    "corrupt-commit": {
+      "frames": 3,
+      "rows": [
+        {
+          "op": 1,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 0,
+          "wire": "24d479cd731a9025383067b43cd8839d0e10bb7b0f6827946d8e4d06907455d4"
+        },
+        {
+          "op": 2,
+          "code": "OK",
+          "outcome": "NONE",
+          "tx": 1,
+          "got": 3,
+          "wire": "42a2eb12500c2e9b8720fde684cc76cd803ffceeea640f5b1b70a97a56ed26cd"
+        },
+        {
+          "op": 4,
+          "code": "OK",
+          "outcome": "COMMITTED",
+          "tx": 1,
+          "got": 3,
+          "wire": "a7db8a449d2e61a42fde9c1b79b391071eb5ef534678570767d67cd03dc09b74"
+        }
+      ],
+      "committed": true,
+      "generation": 1,
+      "image_sha": "7d87014644bf154287965041afd5090a18da517030b6569dfe67d5d29c43a51b",
+      "retires": 233646
+    }
+  }
+}
