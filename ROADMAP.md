@@ -2750,3 +2750,9 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   arm handshake with exact pinned profile and bounded actual access;
   do not allow generic userspace raw arm, stale command or false loss
   recovery; actual board provider and external continuity still open.
+- [x] DOS2cg3c2e3a private kernel v4 exact status/receipt/one-shot
+  handshake; 6,243 C checks, 9 defects, 3 actual C/RTL flows, target
+  ARM object compiled. No physical caller.
+- [ ] DOS2cg3c2e3b connect explicit v4 private policy to actual core/
+  registration and client, preserve v3 and user allowlist; require
+  independent actual protected board provider before any access.

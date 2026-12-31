@@ -11,7 +11,7 @@ def main():
  h=a.headers.resolve();assert (h/'Makefile').is_file(),h
  with tempfile.TemporaryDirectory() as td:
   d=Path(td)
-  for name in ('Makefile','atlas_hps_transport_uapi.h','atlas_hps_transport_core.h','atlas_hps_transport_core.c','atlas_hps_transport_chrdev.h','atlas_hps_transport_chrdev.c','atlas_hps_resource_map.h','atlas_hps_resource_map.c','atlas_hps_resource_kernel.c','atlas_hps_lifetime_core.h','atlas_hps_lifetime_core.c','atlas_hps_lifetime_kernel.h','atlas_hps_lifetime_kernel.c','atlas_hps_socfpga_image.h','atlas_hps_socfpga_image.c','atlas_hps_image_core.h','atlas_hps_image_core.c','atlas_hps_bridge_readback.c','atlas_hps_bridge_readback.h','atlas_hps_bridge_owner.c','atlas_hps_bridge_owner.h','Kconfig'):
+  for name in ('Makefile','atlas_hps_transport_uapi.h','atlas_hps_transport_core.h','atlas_hps_transport_core.c','atlas_hps_transport_chrdev.h','atlas_hps_transport_chrdev.c','atlas_hps_resource_map.h','atlas_hps_resource_map.c','atlas_hps_resource_kernel.c','atlas_hps_lifetime_core.h','atlas_hps_lifetime_core.c','atlas_hps_lifetime_kernel.h','atlas_hps_lifetime_kernel.c','atlas_hps_socfpga_image.h','atlas_hps_socfpga_image.c','atlas_hps_image_core.h','atlas_hps_image_core.c','atlas_hps_bridge_readback.c','atlas_hps_bridge_readback.h','atlas_hps_bridge_owner.c','atlas_hps_bridge_owner.h','atlas_hps_continuity_policy.c','atlas_hps_continuity_policy.h','Kconfig'):
    shutil.copyfile(ROOT/'Software/driver'/name,d/name)
   if a.built_in:
    # Exercise Kbuild's non-MODULE branch in the isolated copied source

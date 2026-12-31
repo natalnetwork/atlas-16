@@ -101,3 +101,48 @@ actual protected preloader, independent target clock/configuration and
 all-master drain/watchdog, bound physical register access/readback,
 Quartus STA/pulse-width mapping, real board test. No physical load or
 storage modification is authorized by this source.
+
+## DOS2cg3c2e3a: kernel-private v4 arm policy
+
+`Software/driver/atlas_hps_continuity_policy.c` adds an explicit private
+kernel-side handshake, separate from the existing v3 user transport.
+The caller must supply the already externally qualified, exact boot
+anchor receipt and exclusive bounded backend; it cannot synthesize a
+receipt from a register. The policy is zero-initialized once, then
+binds only once on exact AFSM v4 identity and initial status, with
+independent receipt/bridge/watchdog observations before and after each
+sample. It admits only the six coherent unarmed status encodings:
+`0x407`, `0x007`, `0x00F`, `0x01F`, `0x11F`, `0x31F` in monotonic
+history order (readiness alone may fall before arm). The fresh-reset
+flag must not disappear before arm or reappear after consumption.
+Unknown/reserved status, identity changes, event change or regression
+revoke once and permanently close the policy.
+
+For authenticated `START_MANAGER` the policy first checks exact ready
+status, valid opcode and nonzero canonical sequence, reads the actual
+AFSM sequence and resamples, then issues **one** kernel-private word 22
+write. It independently checks the exact armed state `0x1BF` and same
+receipt; uncertainty or missing confirmation revokes without retry.
+A later manager start on the same live event is allowed to reuse the
+existing arm, but does not emit another write. The typed manager
+command itself remains separately issued/verified by the caller. No
+new UAPI, user write exception, physical device or provider is exposed.
+The existing v3 transport still intentionally rejects v4; the next
+step connects the private helper to a distinct protected registration
+path and the v4 client, preserving all old user ABI semantics.
+
+Verification: 6,243 compiled/UBSan C checks, including all 2,048
+combinations of the 11-bit status field, undefined upper bits,
+monotonicity, wrong identities, stale sequence, lost write/readback,
+receipt change and blocked rebind; nine compiled mutants rejected.
+Actual C library connected to the typed v4 RTL/real board authority
+fixture passes normal manager start/stop/restart with one arm, actual
+RTL arm write with deliberately lost reply and changed external receipt
+prior to action. The boot receipt in this fixture is a test stimulus,
+not physical verification. The actual prepared target Linux 5.15.1
+ARM headers compiled the private policy object (ELF32 ARM EABI5;
+SHA-256 `a1c4b141df36af04ec9a471048ab636c2bcaaf35691f4478fa533bd9d2aad2c1`)
+with all three entry symbols. The next staged kernel build includes the
+new object; the prior full linked kernel is unchanged. Existing v3
+transport regression remains 16,764 C checks and 22 compiled defects.
+No physical registration, arm or hardware access took place.

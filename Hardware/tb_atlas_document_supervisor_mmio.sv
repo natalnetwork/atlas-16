@@ -118,7 +118,10 @@ module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=
 `ifdef AFSM_DOCUMENT_STREAM
  integer op,ai,rc;reg [31:0] data,reply;
  initial begin
-   restart();@(negedge clk);overlay_session_ready=1;overlay_device_drained=1;
+   if(CONTINUITY)begin
+      repeat(8)tick();restart();@(negedge clk);continuity_bus_reset=0;repeat(5)tick();
+   end else restart();
+   @(negedge clk);overlay_session_ready=1;overlay_device_drained=1;
    afsb_quiescent=1;afge_quiescent=1;tick();
    $display("READY");$fflush();
    forever begin
@@ -140,6 +143,10 @@ module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=
        8:begin @(negedge clk);
          adw_h_nonce_fresh=data[0];adw_c_nonce_fresh_host=data[1];stream_reset_fresh=data[2];
          native_owner_live=data[3];native_grant_active=data[4];native_armed=data[5];tick();
+       end
+       9:begin
+         if(!CONTINUITY)$fatal(1,"continuity loss stimulus only in v4");
+         @(negedge clk);#1;force_cpu_reset=1;#1;force_cpu_reset=0;repeat(3)tick();
        end
        default:$fatal(1,"bad fixture request");
      endcase

@@ -57,6 +57,9 @@ def build(src,out,cross,cc,hostcc,jobs,full):
     obj=d/'atlas_hps_lifetime_kernel.o'
     objdata=run(['readelf','-h',str(obj)],stdout=subprocess.PIPE,text=True).stdout
     require('ELF32' in objdata and re.search(r'Machine:\s+ARM\b',objdata),'not an ARM target driver object')
+    continuity=run(['readelf','-Ws',str(d/'atlas_hps_continuity_policy.o')],stdout=subprocess.PIPE,text=True).stdout
+    for name in ('atlas_continuity_bind','atlas_continuity_probe','atlas_continuity_arm_for_manager'):
+        require(re.search(r'\b'+name+r'\b',continuity) is not None,'missing private v4 policy symbol: '+name)
     symbols=run(['readelf','-Ws',str(d/'atlas_hps_socfpga_image.o')],stdout=subprocess.PIPE,text=True).stdout
     for name in ('fpga_mgr_load','fpga_mgr_lock','fpga_mgr_unlock','of_fpga_mgr_get'):
         require(re.search(r'\b'+name+r'\b',symbols) is not None,'missing actual manager API: '+name)

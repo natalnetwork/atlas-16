@@ -24,6 +24,7 @@ DRIVER_FILES=(
     'atlas_hps_socfpga_image.c','atlas_hps_socfpga_image.h',
     'atlas_hps_transport_chrdev.c','atlas_hps_transport_chrdev.h',
     'atlas_hps_transport_core.c','atlas_hps_transport_core.h','atlas_hps_transport_uapi.h',
+    'atlas_hps_continuity_policy.c','atlas_hps_continuity_policy.h',
 )
 REQUIRED=(
     'ARM','ARCH_INTEL_SOCFPGA','OF','FPGA','FPGA_MGR_SOCFPGA','FPGA_BRIDGE',

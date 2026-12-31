@@ -2148,3 +2148,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 - DOS2cg3c2e2: AFSM v4 opt-in actual reset/ROM continuity integration;
   pinned and intentionally wrong full native ROM RTL checks pass.
+
+- DOS2cg3c2e3a: checked private v4 arm policy, C/RTL handshake and
+  actual ARM target object; no new user register or provider.

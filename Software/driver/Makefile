@@ -16,3 +16,6 @@ CFLAGS_atlas_hps_lifetime_core.o += -std=gnu11
 CFLAGS_atlas_hps_image_core.o += -std=gnu11
 atlas16_hps_transport-y += atlas_hps_bridge_readback.o atlas_hps_bridge_owner.o
 CFLAGS_atlas_hps_bridge_readback.o += -std=gnu11
+# Kernel-private v4 handshake; no physical caller or user register exposure.
+atlas16_hps_transport-y += atlas_hps_continuity_policy.o
+CFLAGS_atlas_hps_continuity_policy.o += -std=gnu11

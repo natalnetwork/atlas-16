@@ -2188,3 +2188,8 @@ enable or disable traffic from a DT property before drain is proven.
   fences loader without a combinational loop. Configuration lifetime
   diagnostic status is separate from service reset but does not prove
   physical bus reachability. Existing v1–3 remain distinct.
+
+- DOS2cg3c2e3a: only a protected kernel path can arm CFG4, after
+  exact monotonic status, current anchor receipt and typed manager
+  sequence. Lost reply permanently fences, not a second arm. Separate
+  v4 registration/dispatch from the existing v3 transport.

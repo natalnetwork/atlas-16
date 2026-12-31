@@ -4702,3 +4702,11 @@ retires 129, invalid image zero; reset loss permanently revokes.
 v4 508 cells/3 async preset FFs/zero SCCs; v1–3 exact previous type
 histograms. No changed Qsys IP or pin map, no physical board fit;
 protected kernel v4 handshake and physical timing/boot remain open.
+
+DOS2cg3c2e3a: private kernel v4 handshake (not yet called by physical
+registration). 6,243 C/UBSan checks/9 compiled defects; 3 actual
+C-to-RTL handshake flows (normal once-arm, lost arm reply, changed
+external receipt) pass; actual target ARM kernel object compiled.
+Old v3 transport 16,764 checks and 22 mutants unchanged. Next connect
+explicit v4 choice from trusted board owner, new client and core path;
+no user raw arm register or physical MMIO action.

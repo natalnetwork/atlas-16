@@ -2113,3 +2113,8 @@ review remain open. No assembler, programming or media authorization.
   configuration ownership, watchdog, all-master drain and bounded
   physical MMIO. Device-side diagnostic no-wait is not proof of actual
   accessible bus. Quartus fit/STA and real board acceptance remain open.
+- DOS2cg3c2e3a: private v4 helper compiles and passes real C/RTL
+  interface checks but is not yet attached to the existing protected
+  chrdev/core or actual board provider; old v3 link remains intact.
+  New explicit client/register path, physical bus/boot/clock/drain
+  qualification and durable recovery still required.

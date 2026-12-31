@@ -8536,3 +8536,16 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   and four defects; v3 protected transport 16,764 C checks /22 defects.
 - Icarus existing constant select/unique-case warnings retained; no
   physical STA, bridge/clock/watchdog or actual HPS operation.
+
+### DOS2cg3c2e3a: private kernel v4 arm policy
+- `test_atlas_hps_continuity_policy.py --mutations`: 6,243 actual
+  C/UBSan checks, nine compiling defects rejected, full 11-bit status
+  space, undefined high bits, exact profile/sequence, loss/replay.
+- `test_atlas_hps_continuity_policy_rtl.py`: C/actual AFSM v4 RTL
+  normal one-shot/repeated manager, real arm write with reply loss,
+  changed external receipt before action. All pass, fixture receipt
+  not physical event evidence. No write retry after ambiguity.
+- Actual target 5.15.1 ARM kernel object compiled, three private
+  symbols verified. Existing v3 client/transport tests and 104 staging
+  config groups pass; 16,764 C checks, 22 compiled defects. No full
+  updated linked target kernel or physical provider yet.
