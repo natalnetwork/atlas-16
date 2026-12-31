@@ -1673,3 +1673,11 @@ independent check. Exact software fallback guarded by recognized
 capability and verified abort/idle; result disagreement independently
 rechecked, unknown session fail-stop and trusted recovery. Formal
 binary mapping/reset proof is not physical ALM/Fmax or board reset.
+
+DOS2m: keep transport lifecycle in one bounded host C supervisor;
+do not let individual guest RPC handlers arm or drain hardware.
+Require separately observed revoke/quiescence and explicit
+prior/proposed recovery on unresolved/startup/unacknowledged
+durable results. A timeout/lost response never implies no save
+and never triggers automatic replay. Keep a portable adapter
+contract pending real HPS/FPGA coherent CDC and boot authority.

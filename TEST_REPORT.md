@@ -7364,3 +7364,23 @@ bank5 +241 words, other81,920 instruction words byte-identical.
 Systembuch399 pages/200 diagrams; prior396 text/links/outline exact,
 raster1/77/396 identical, all 3 appended pages visually reviewed.
 See atlasfs_reflected_crc_tests_v1.json for actual cycles.
+
+### DOS2m — trusted file supervisor
+17 direct synchronous Icarus transport + native C store groups;
+one actual linked CPU group. 44 guest-verified frames, 35,736
+fixture operations, 52 claim attempts and 47 publish commands
+(3 not acknowledged/withdrawn). Exact direct/linked wire SHA and
+canonical image SHA match. Actual CPU full-block 37,470 retires,
+75,288 clocks (one fewer fixture clock than DOS2l), exact ROM;
+205,045 total retires including native owner, 682,714 sim clocks.
+Real pointer cutover I/O faults prior/proposed/other, restart,
+owner loss before/during/after save, partial capture, failed arm,
+unproved drain and ACK loss; no automatic replay. 11 compiling
+mutants rejected, UBSan 17 direct groups passed, prior RPC15,
+journal12, durable14, store12 groups pass (108 parser vectors).
+Existing Icarus hack_cpu constant-select warning unchanged.
+See Spec/atlasfs_hps_supervisor_tests_v1.json. Physical CDC/ARM
+supervisor/MMIO/boot/native public SYS/remount/FAT32 open.
+
+Systembuch 402 Seiten/202 Diagramme, 399 alte Seitentexte/Links/
+Lesezeichen unverändert, Raster 1/77/399 exakt; drei neue Seiten geprüft.

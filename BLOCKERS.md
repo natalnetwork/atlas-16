@@ -1582,3 +1582,10 @@ pace; real Cyclone V ALM/timing and electrical reset remain unqualified.
 Public native caller, transaction identity, staging safety, HPS
 supervisor and trusted ingress/CDC, actual remount/CRUD and physical
 FAT32/USB remain.
+
+DOS2m closes reference-side orchestration, not target authority.
+Trusted adapter still supplies independent live mount/boot/lease
+proof, accepted-edge status and bridge quiescence. Actual HPS
+Avalon/CDC, boot/configuration and ARM service deployment, public
+SYS/application data ownership, actual remount/CRUD, physical
+FAT32/USB still open. No real media accessed.

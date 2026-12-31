@@ -1,0 +1,56 @@
+#ifndef ATLAS_FILE_SUPERVISOR_H
+#define ATLAS_FILE_SUPERVISOR_H
+#include "atlas_file_durable.h"
+/* Host-only, synchronous trusted transport boundary. No guest-callable
+ * entry, device mappings, paths or implied physical CDC qualification.
+ * A production adapter must serialize each command, return a coherent
+ * accepted-edge snapshot, bound its waits and independently prove drain.
+ * In particular, quiescent is NOT the guest's ACK or an arbitrary flag. */
+enum atlas_sup_action {
+    SUP_SNAPSHOT, SUP_ARM, SUP_CLAIM, SUP_READ, SUP_RESPONSE_BEGIN,
+    SUP_WRITE, SUP_PUBLISH, SUP_REVOKE
+};
+enum atlas_sup_phase {
+    SUP_IDLE, SUP_FILL, SUP_QUEUED, SUP_CLAIMED, SUP_RESPONSE,
+    SUP_READY, SUP_FENCED
+};
+enum atlas_sup_code {
+    SUP_OK, SUP_WAIT, SUP_DENIED, SUP_FAULT, SUP_NEEDS_RECOVERY,
+    SUP_RESTART, SUP_INVALID
+};
+typedef struct {
+    atlas_fwr_ingress tag;
+    uint32_t id;
+    uint16_t cpu_words,host_words,word;
+    uint8_t phase,armed,request,read_valid,rejected,quiescent;
+} atlas_sup_status;
+typedef struct {
+    void *context;
+    /* 0 => coherent snapshot/result; any other value is ambiguous
+     * transport loss, never retry a command. ARM is issued only after
+     * durable admission and verified drain. Only the trusted adapter
+     * may assert recovery. REVOKE is out-of-band and dominates guest. */
+    int (*step)(void *,unsigned,const atlas_fwr_ingress *,uint32_t,
+                uint16_t,atlas_sup_status *);
+    /* Verify live independently authenticated boot/lease/owner and
+     * exact original mount witness. 1 = live, all other values deny.
+     * Witness is the admitted prior, not an echo from the file frame. */
+    int (*live)(void *,const atlas_fwr_ingress *,const atlas_fwr_receipt *);
+} atlas_sup_transport;
+typedef struct atlas_sup atlas_sup;
+/* Externally opened exclusive journal and dedicated regular-image
+ * backend remain owned by caller. Only one supervisor per journal boot.
+ * All API calls on a single trusted serialized service thread;
+ * callbacks must not reenter. Opening does not arm a transport. */
+atlas_sup *atlas_sup_create(atlas_journal *,const atlas_durable_backend *,
+                            const atlas_sup_transport *,uint32_t idle_ms);
+void atlas_sup_destroy(atlas_sup *);
+int atlas_sup_bind(atlas_sup *,const atlas_fwr_ingress *,const atlas_fwr_receipt *,
+                   uint64_t now_ms,uint32_t *epoch,uint16_t *fwr_code);
+int atlas_sup_pump(atlas_sup *,uint64_t now_ms);
+int atlas_sup_recover(atlas_sup *,uint8_t *classification,atlas_fwr_receipt *observed);
+/* Actual revoke + separate drain/readback; pending journal requires
+ * explicit read-only recover before finish. Never supplied by guest.
+ * Required at startup even if journal is clear. */
+int atlas_sup_finish(atlas_sup *);
+#endif

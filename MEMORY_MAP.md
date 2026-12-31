@@ -1314,3 +1314,8 @@ unchanged. Reuses DOS2k scratch4500..4508, leaves CHUNK end4514/15
 intact; optional bank5 2,335 initialized words, +241; common
 24,412/24,576 unchanged, 81,920 other instruction words byte-identical.
 No new production RAM/map/privilege.
+
+DOS2m host-only supervisor introduces no CPU map, ROM word, RAM
+allocation or HPS physical address. Prior candidate apertures
+remain isolated; the future real HPS adapter must allocate and
+qualify its coherent status/command bridge separately.

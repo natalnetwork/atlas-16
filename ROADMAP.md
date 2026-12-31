@@ -2061,3 +2061,11 @@ durable HPS supervisor/bridge/CDC, actual explicit remount and CRUD,
 FAT32/USB safe exchange. No further isolated optimization before this
 path unless evidence justifies a new bottleneck. Physical fit and RC1
 remain separate.
+
+DOS2m adds a reusable trusted host supervisor around the real
+native durable backend and one-clock file transport. Next:
+concrete bounded HPS register-command adapter and CDC with coherent
+accepted-edge replies and full independent revoke/drain evidence,
+production boot/owner witness, native caller transaction/name/receipt
+and foreground staging, fresh remount/CRUD, then FAT32/USB.
+No physical address allocation or RC1 release claim.

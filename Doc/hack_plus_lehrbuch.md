@@ -18109,3 +18109,144 @@ in einer realen DMA-Architektur
 benötigen?
 
 [Quellenspezifikation und Messverfahren](../Spec/atlasfs_reflected_crc_v1.md).
+
+# Entwicklungsnachtrag: Der vertrauenswürdige Dateidienst auf der HPS-Seite (DOS2m)
+
+Ein Rechner muss nicht nur eine Datei speichern können. Er muss
+auch wissen, **wer** den Auftrag erteilt, ob dieser Auftrag vollständig
+übertragen wurde und ob das Ergebnis noch zu genau diesem Auftrag
+gehört. Für den Atlas16 übernimmt ein neuer Host-Controller den
+Ablauf auf der Seite des HPS. Der C-Controller ist ein eigenständiges
+Modul; die physische Verbindung zu den Registern des HPS wird in
+einem späteren Schritt implementiert und geprüft.
+
+## Steuerung und Daten sind verschiedene Dinge
+
+Der Hack+-Kern übermittelt die Daten. Eine getrennte, vertrauenswürdige
+Steuerung verwaltet die Berechtigung: Start-Epoche, Besitzer und
+eine einmalig verwendbare Sitzungsnummer. Diese Werte dürfen nicht
+aus einer beliebigen Datei oder allein aus einem Datenpaket abgeleitet
+werden. Ohne diese Trennung könnte fehlerhafter Programmcode seine
+eigene Berechtigung behaupten.
+
+Auch die zugeordnete Dateisystemgeneration wird unabhängig überprüft.
+Der Host-Dienst liest dazu den aktuellen, vollständigen Beleg des
+Speichermediums. Ein Beleg enthält unter anderem die Generation,
+die Länge des Abbilds und eine SHA-256-Prüfsumme. Ein älterer Beleg
+darf keinen neuen Schreibvorgang freigeben. Der tatsächlich geprüfte
+Speicher ist hier noch ein reguläres POSIX-Testabbild, kein USB-Stick.
+
+```mermaid
+flowchart TD
+ A["Vertrauenswürdiger Besitzer und Mount-Beleg"] --> B["HPS-Controller in C"]
+ C["Hack+-CPU"] --> D["Begrenzte Wort-Mailbox"]
+ D --> B
+ B --> E["Persistenter Native-C-Dateidienst"]
+ E --> F["Journal und überprüftes Abbild"]
+ B --> D
+```
+
+## Ein vollständiger Auftrag
+
+Der Controller holt nicht wahllos Daten aus dem Speicher der CPU.
+Die Mailbox übergibt genau 282 Wörter zu je 16 Bit. Dies sind
+564 Byte. Jedem Wort ist ein nachprüfbarer Zählerstand zugeordnet.
+Die Reihenfolge ist wichtig: Erst nachdem der vollständige Auftrag
+in einem privaten Puffer angekommen ist, darf die Dateiroutine
+ausgeführt werden.
+
+| Schritt | Zweck |
+|---|---|
+| CLAIM | einen eindeutigen Auftrag übernehmen |
+| READ | 282 Wörter der Anforderung vollständig erfassen |
+| RESPONSE_BEGIN | den Antwortbereich vorbereiten |
+| WRITE | exakt 62 Wörter der Antwort ablegen |
+| PUBLISH | die vollständige Antwort sichtbar machen |
+| ACK (Gast) | den tatsächlich gelesenen Antwortbereich freigeben |
+
+Diese Befehle entsprechen den Zuständen eines endlichen Automaten.
+Der Zähler und die Auftragsnummer sind keine bloßen Hilfsvariablen,
+sondern Teile des Protokolls. Liefert eine Übertragung einen
+unerwarteten Zählerstand, darf der Controller nicht einfach mit
+dem nächsten Wort weitermachen. Er verwirft den Zugang und
+verhindert eine automatische Wiederholung des Speichervorgangs.
+
+Die Transport-Schnittstelle des Controllers verlangt jeweils einen
+zusammenhängenden, zum gerade ausgeführten Befehl gehörenden
+Status. Das ist bei einer realen Übertragung zwischen unterschiedlichen
+Taktdomänen besonders wichtig. Würden Auftragsnummer und Zähler
+unabhängig und zu unterschiedlichen Zeitpunkten gelesen, könnten
+sie aus verschiedenen Zuständen stammen. Eine dafür geeignete
+Hardware-Verbindung muss noch entworfen und geprüft werden.
+
+## Warum ein verlorenes ACK kein verlorener Schreibvorgang ist
+
+Stellen Sie sich vor, der Rechner hat die Datei vollständig geschrieben
+und das neue Abbild veröffentlicht. Bevor die CPU die Antwort lesen
+kann, wird die Berechtigung widerrufen oder die Übertragung bricht ab.
+Eine fehlende Antwort beweist weder, dass die Datei gespeichert wurde,
+noch, dass der Vorgang keinen Effekt hatte.
+
+```mermaid
+flowchart TD
+ A["Datei schreiben und Beleg sichern"] --> B["Neue Generation sichtbar"]
+ B --> C{"Antwort bestätigt?"}
+ C -->|ja| D["Normaler Abschluss"]
+ C -->|nein| E["Zugang sperren und Transport leeren"]
+ E --> F["Tatsächlich sichtbare Generation lesen"]
+ F -->|alte oder vorgeschlagene| G["Ergebnis unabhängig auflösen"]
+ F -->|andere| H["Gesperrt lassen; nicht wiederholen"]
+```
+
+Der Controller trennt deshalb drei Vorgänge: das Sperren des Zugangs,
+das nachgewiesene Leeren der Transportverbindung und die unabhängige
+Wiederermittlung des Dateizustands. Auch bei einem Neustart wird ein
+zurückgebliebener Beleg nicht einfach gelöscht. Erst die tatsächliche
+Übereinstimmung mit einem vorher bekannten Zustand ermöglicht
+den Abschluss.
+
+## Überprüfung mit dem wirklichen CPU-Modell
+
+Die erste vollständige Verbindung des wiederverwendbaren
+C-Controllers mit unserem CPU-Modell und der tatsächlichen
+RTL-Mailbox wurde durchgeführt. Der Gast verwaltete die
+native Besitzerfreigabe und führte sechs wirkliche Dateiaufträge
+aus: BEGIN, zwei Datenblöcke, zweimal COMMIT und RELEASE.
+Die zweite COMMIT-Anforderung darf die Datei nicht nochmals
+speichern. Aus einem getrennten Port-Test und aus dem CPU-Modell
+entstanden bytegenau dieselben Anforderungen, Antworten und
+Dateiabbilder.
+
+| Messgröße | Ergebnis |
+|---|---:|
+| Vollständig geprüfte Datenrahmen aus allen 18 Gruppen | 44 |
+| Testoperationen an den RTL-Modellen | 35.736 |
+| Verworfene absichtlich fehlerhafte C-Varianten | 11 |
+| Native Instruktionen pro vollem 512-Byte-Block | 37.470 |
+
+Die neue HPS-seitige Steuerung änderte weder das ROM noch die
+RTL der CPU. Deshalb blieb der Instruktionsaufwand für den
+vollständigen Block identisch zum vorhergehenden CRC-Versuch.
+Bei kontrollierten Fehlern vor und nach dem tatsächlichen
+Veröffentlichen einer neuen Testgeneration blieb das Journal
+erhalten. Weitere Versuche unterbrachen die Übertragung nach
+einem Teil der 282 Wörter, widerriefen den Besitzer während
+des Speicherns und ließen die Bestätigung ganz ausfallen.
+
+Diese Resultate stammen aus dem synchronen CPU-/RTL-Modell
+und dem tatsächlich ausgeführten nativen C-Controller auf dem
+Testrechner. Der neue Controller ist noch nicht auf dem
+Cortex-A9 des DE10-Nano abgenommen. Die HPS-Registerbrücke,
+ihre Taktdomänen, der Boot- und Mount-Dienst sowie der wirkliche
+USB-FAT32-Zugriff sind eigenständige offene Arbeitsschritte.
+Der vorangegangene ARM-Test des persistenten Speicherbackends
+ist kein Nachweis für diese neue Verbindung.
+
+**Übung:** Entwerfen Sie eine Wahrheitstabelle, aus der hervorgeht,
+ob nach einem Fehler vor CLAIM, nach CLAIM, nach COMMIT oder
+nach PUBLISH ohne ACK eine erneute Ausführung zulässig ist.
+Welche Zusatzinformationen benötigen Sie? Erklären Sie, weshalb
+ein lesender Wiederermittlungsversuch etwas anderes als eine
+Wiederholung des Schreibvorgangs ist.
+
+[Technische Spezifikation und reproduzierbare Tests](../Spec/atlasfs_hps_supervisor_v1.md).

@@ -2089,3 +2089,14 @@ fallback, abort+verified idle before fallback/result, wrong reply CRC
 recomputed independently, failure to prove idle fail-stop with reply
 transport cancel. Existing normal 19-word capability and software ROM
 unchanged. Actual C persistence independently checks every frame.
+
+DOS2m trusted host controller: `atlas_file_supervisor` owns the
+serialized lifecycle above durable C. No frame-supplied ingress.
+Startup revoke and separate coherent drain; exact mount receipt
+admitted independently; fresh live owner is checked before/after
+capture and save/publication. One transport ID consumed per
+full private request, all 282 words verified before single C
+exchange, 62 reply words before PUBLISH. ACK does not confer
+authority and shutdown without ACK retains recovery evidence.
+The physical adapter must supply coherent accepted-edge status,
+bounded waits, real bridge drain and independently live witness.

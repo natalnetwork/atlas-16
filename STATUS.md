@@ -3861,3 +3861,20 @@ mutants and mapped binary equivalence/reset proofs pass. Common ROM
 unchanged; bank5 +241 words. Systembook 399 pages/200 diagrams.
 Optional alternate test profile only; public SYS, deployed trusted HPS
 bridge and remount, physical board/FAT32/USB still open.
+
+### DOS2m – trusted host file service control (verified reference)
+
+Reusable C supervisor now owns live/receipt admission, whole
+282-word capture, native durable exchange once, exact 62-word
+publication, and actual revoke plus independent drain/recovery.
+17 direct real RTL/C groups and one linked actual CPU group:
+44 verified frames, 35,736 fixture operations; 11 compiling
+mutants rejected; 17 direct groups under UBSan. Six linked frames
+and canonical image exactly match direct test; full 512-byte
+block remains 37,470 retired instructions. Unacknowledged commit,
+lost publication, owner loss during actual save, real pointer
+cutover fault and startup evidence remain recoverable or fenced.
+No ROM/RTL modification; physical register/CDC adapter, deployed
+HPS service, public SYS/remount/FAT32/USB not yet qualified.
+
+Systembuch 402 Seiten mit 202 Diagrammen.

@@ -1685,3 +1685,13 @@ regressions and machine-readable deterministic clock budget.
 - Verify six targeted linked faults, 13 new compiling mutations and
   generic binary mapping/reset proofs. Record logic proxy and
   conditional time model; Systembuch399 pages/200 diagrams.
+
+### DOS2m
+- Add reusable host-only C file-service supervisor with independently
+  bound durable ingress, coherent full capture/publication, status
+  checks, out-of-band revoke, independent drain/read-only recovery.
+- Verify direct real RTL/C and six byte-exact linked native CPU
+  transactions; normal full-block CPU cost unchanged. Exercise actual
+  pointer faults and owner/ACK loss; reject 11 compiling mutants.
+
+- Extend Systembuch to 402 pages/202 diagrams.
