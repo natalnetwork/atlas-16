@@ -102,6 +102,7 @@ def main():
        "duplicate-identical":lambda:import_odt(add(odt,"content.xml",content)),
        "explicit-master-page":lambda:import_odt(modify(odt,"content.xml",lambda b:b.replace(b'style:parent-style-name="Standard"',b'style:parent-style-name="Standard" style:master-page-name="Standard"',1))),
        "rotated-image":lambda:import_odt(modify(odt,"content.xml",lambda b:b.replace(b'text:anchor-type="as-char"',b'text:anchor-type="as-char" draw:transform="rotate(0.5)"',1))),
+       "unsupported-description":lambda:encode_awd(Document(d.margins,(Paragraph("left",(),(Picture("image/jpeg",image("JPEG"),1000,1000,"漢字"),)),))),
        "unmanifested-meta":lambda:import_odt(add(odt,"meta.xml",b"<meta/>")),
        "wrong-image-mime":lambda:import_odt(modify(odt,next(n for n in zipfile.ZipFile(io.BytesIO(odt)).namelist() if n.endswith(".png")),lambda b:image("JPEG"))),
        "explicit-page-break":lambda:import_odt(modify(odt,"content.xml",lambda b:b.replace(b'fo:text-align="left"',b'fo:text-align="left" fo:break-before="page"',1))),

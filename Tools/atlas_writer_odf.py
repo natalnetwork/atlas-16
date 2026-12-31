@@ -123,7 +123,7 @@ def canonical(d):
                 image_bytes+=len(item.data);require(image_bytes<=MAX_DOC,"total image data exceeds 4 MiB")
                 require(item.mime in MIMES and type(item.width) is int and type(item.height) is int and
                         0<item.width<=21000-d.margins[0]-d.margins[1] and 0<item.height<=29700-d.margins[2]-d.margins[3],"image placement outside page")
-                utf(item.description,512)
+                latin_text(item.description);utf(item.description,512)
                 require(image_info(item.data)==("JPEG" if item.mime==MIMES[0] else "PNG"),"image content/MIME mismatch")
                 result.append(item)
             else:raise DocumentError("unknown inline item")
@@ -511,8 +511,12 @@ class Styles:
                 "fo:clip":{"rect(0in, 0in, 0in, 0in)","rect(0cm, 0cm, 0cm, 0cm)","rect(0in 0in 0in 0in)"},
                 "draw:luminance":{"0%"},"draw:contrast":{"0%"},"draw:red":{"0%"},"draw:green":{"0%"},"draw:blue":{"0%"},
                 "draw:gamma":{"100%"},"draw:color-inversion":{"false"},"draw:image-opacity":{"100%"},"draw:color-mode":{"standard"}})
+# Frozen AWD1/WRT2 Latin/accent/symbol subset. C reader uses the
+# same explicit code point ranges rather than locale categories.
+TEXT_RANGES=((9,10),(32,126),(160,172),(174,591),(768,879),(8192,8202),
+             (8208,8233),(8239,8287),(8352,8384),(8592,8703),(9632,9727))
 def latin_text(text):
-    if any(ch not in "\t\n" and not (32<=ord(ch)<=0x024f or 0x0300<=ord(ch)<=0x036f or 0x2000<=ord(ch)<=0x206f or 0x20a0<=ord(ch)<=0x20cf or 0x2190<=ord(ch)<=0x21ff or 0x25a0<=ord(ch)<=0x25ff) for ch in text):
+    if any(not any(lo<=ord(ch)<=hi for lo,hi in TEXT_RANGES) for ch in text):
         unsupported("text requires unsupported script/font coverage")
     return text
 def import_odt(raw):

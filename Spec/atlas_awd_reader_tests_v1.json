@@ -1,0 +1,27 @@
+{
+  "models": 123,
+  "explicit_defects": [
+    "bad-magic",
+    "version",
+    "margin",
+    "paragraphs",
+    "alignment",
+    "tab-order",
+    "font",
+    "size",
+    "flags",
+    "utf8",
+    "control",
+    "image-size",
+    "jpeg-start",
+    "jpeg-end",
+    "png-crc",
+    "png-dimensions",
+    "png-animation",
+    "trailing",
+    "truncated",
+    "duplicate-style"
+  ],
+  "truncations": 1178,
+  "structural_encoded_raster_only": true
+}

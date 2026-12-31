@@ -20122,3 +20122,29 @@ Das OpenDocument-Paket ist ein ZIP-Archiv mit standardisierten XML-Dateien. Der 
 Der bestehende C-Dateidienst speicherte das Modell und die ODT-Kopie in zwei überprüften AtlasFS-Generationen. Der Austausch mit einem echten FAT32-*Dateiabbild* wurde zusätzlich mit unabhängigen Linux-Werkzeugen kontrolliert. Die native AtlasWriter-Oberfläche, USB-Mount, HPS- und FPGA-Abnahme sind davon getrennt.
 
 **Übung.** Warum ist ein Dateiformat mit XML und Bildern im ZIP-Archiv für den Austausch zwischen unterschiedlichen Betriebssystemen sinnvoll? Worin liegt der Vorteil eines kompakteren nativen Modells für einen 16-Bit-Prozessor?
+
+# Entwicklungsnachtrag: Ein Dokument ohne großen Speicherbaum lesen (WRT2)
+
+Die Daten des Writer-Dokuments bestehen aus einer Reihe kompakter binärer Datensätze. Statt den gesamten Inhalt nochmals als neuen Baum im Arbeitsspeicher abzulegen, kann der Leser die Datensätze nacheinander prüfen und später über ihre Position im ursprünglichen Speicherblock ansprechen. Dieser Ansatz ist gerade auf einem 16-Bit-System interessant.
+
+```mermaid
+flowchart LR
+   F["AWD1-Speicherblock"] --> V["Erster Durchlauf: vollständig prüfen"]
+   V --> G["Zweiter Durchlauf: Objekte lesen"]
+   G --> P["Absatz / Tabulator"]
+   G --> T["Text / Schrift"]
+   G --> B["Bilddaten / Maße"]
+```
+
+Der erste Durchlauf prüft jede Länge, jede Textkodierung, alle Absatzmaße und Bildgrenzen. Erst bei einem vollständig gültigen Dokument darf der Leser die Objekte an die spätere Anzeige weitergeben. Ein Bildobjekt enthält zu diesem Zeitpunkt noch die komprimierten JPG- oder PNG-Daten, nicht die fertigen Bildpunkte.
+
+Die Prüfung eines großen PNG-Bildes benötigt Zeit. Deshalb wird im zweiten Durchlauf nur seine bereits geprüfte Bildgröße übernommen. Die Prüfsumme über alle gespeicherten Bilddaten muss nicht noch einmal berechnet werden, solange derselbe unveränderte Speicherblock benutzt wird.
+
+| Beispiel mit einem PNG-Bild | Verarbeitete Prüfsummenbytes |
+|---|---:|
+| Bild-Prüfsumme in beiden Durchläufen | 1.846.520 |
+| Zweiter Durchlauf nur Bildkopf | 923.277 |
+
+**Nachweis.** 123 Dokumentmodelle mit unabhängigen Objektvergleichen, 20 fehlerhafte Fälle, 1.178 abgeschnittene Dateipräfixe und zehn veränderte C-Varianten wurden geprüft. Sieben Fälle lieferten beim tatsächlichen ARM-Cortex-A9-Programm in QEMU exakt dasselbe Ergebnis wie auf dem PC. Im PC-Referenztest verringerte sich die beobachtete Zeit etwa von 6,29 auf 3,16 Millisekunden. Das ist noch keine Messung realer HPS- oder Hack+-Taktzyklen. Die eigentliche Darstellung der Bildpunkte und die native Writer-Oberfläche sind nächste Schritte.
+
+**Übung.** Warum ist ein unveränderlicher Speicherblock Voraussetzung, wenn der zweite Durchlauf die vollständige Prüfsumme nicht erneut berechnet? Welche zusätzlichen Daten könnte ein Renderer aus einem Textobjekt benötigen, um eine Zeile proportional zu setzen?

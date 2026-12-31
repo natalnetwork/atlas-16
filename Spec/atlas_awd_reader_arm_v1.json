@@ -1,0 +1,12 @@
+{
+  "scope": "ARMv7 QEMU userspace structural reader, not physical HPS",
+  "cases": {
+    "test": "rc=0 offset=1178 events=13 paragraphs=5 items=8 images=2 text=142 raster=911 checksum=1939a080e8ff62b4",
+    "example": "rc=0 offset=12161 events=34 paragraphs=18 items=16 images=2 text=799 raster=11095 checksum=65888103bcef980d",
+    "text": "rc=0 offset=38 events=2 paragraphs=1 items=1 images=0 text=12 raster=0 checksum=297170738ce7485a",
+    "empty": "rc=0 offset=20 events=1 paragraphs=1 items=0 images=0 text=0 raster=0 checksum=1e7f65ea6e7bca2f",
+    "truncated": "rc=2 offset=1174 events=0 paragraphs=0 items=0 images=0 text=0 raster=0 checksum=cbf29ce484222325",
+    "trailing": "rc=7 offset=1178 events=0 paragraphs=0 items=0 images=0 text=0 raster=0 checksum=cbf29ce484222325",
+    "bad-magic": "rc=3 offset=16 events=0 paragraphs=0 items=0 images=0 text=0 raster=0 checksum=cbf29ce484222325"
+  }
+}

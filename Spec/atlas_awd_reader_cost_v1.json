@@ -1,0 +1,9 @@
+{
+  "scope": "host x86 wall time, not native guest or physical HPS cycles",
+  "image_bytes": 923404,
+  "baseline_crc_bytes": 1846520,
+  "optimized_crc_bytes": 923277,
+  "baseline_median_ns": 6292534,
+  "optimized_median_ns": 3163658,
+  "exact_events": true
+}

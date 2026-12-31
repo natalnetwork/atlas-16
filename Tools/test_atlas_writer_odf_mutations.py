@@ -15,7 +15,7 @@ def main():
       "mime-mismatch":('        require(mime==expect or (fmt=="BMP" and mime=="image/x-ms-bmp"),"declared raster MIME mismatch")','        pass'),
       "illegal-image-dimensions":('require(0<im.width<=2048 and 0<im.height<=2048,"image dimensions exceed 2048")','require(im.width>0 and im.height>0,"image dimensions")'),
       "drop-attribute":('    if unknown:unsupported("unsupported attributes on "+e.tag+": "+", ".join(sorted(unknown)))','    pass'),
-      "ignore-script-coverage":('    if any(ch not in "\\t\\n" and not (32<=ord(ch)<=0x024f','    if False and any(ch not in "\\t\\n" and not (32<=ord(ch)<=0x024f'),
+      "ignore-script-coverage":('    if any(not any(lo<=ord(ch)<=hi for lo,hi in TEXT_RANGES) for ch in text):','    if False and any(not any(lo<=ord(ch)<=hi for lo,hi in TEXT_RANGES) for ch in text):'),
     }
     cmd=["python","-u",str(ROOT/"Tools/test_atlas_writer_odf.py")]
     with tempfile.TemporaryDirectory() as td:
