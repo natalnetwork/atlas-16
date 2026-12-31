@@ -1235,3 +1235,8 @@ entry / modal close. RAM14462 origin1, verified pre-mode staging retained;
 scene data RAM4096..5422 (end-exclusive 5423), command stream end4666;
 menu logical hit [344,454)×[0,26), event11. Existing source selection MMIO
 0x6084, acknowledged status 0x6085. Only explicit desktop menu requests 0.
+
+BOOTMODE1 candidate: boot marker RAM14463 values 23130 TEXT+automount, 23131
+DESKTOP+automount, 23132 manual DESKTOP, zero manual TEXT. RAM14109/14105
+temporary preference/notice before desktop entry, staged file data 4096,
+private selector9 and pending launch values5/7/8. No new public ABI/MMIO.

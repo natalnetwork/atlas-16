@@ -1968,3 +1968,8 @@ old X removed. Terminal and Files graphical placeholders, native file manager
 and full dropdown controls remain. User wants boot modality configured
 through ATLAS.CONF and graphical settings dialog near project end. Native
 boot config is next, then DOS write/GUI services/retained display and M10/M11.
+
+BOOTMODE1 PC candidate verified: native checked ATLAS.CONF boot TEXT/DESKTOP;
+settings GUI intentionally later. Recover cold common ROM space before
+expanding native Files, DOS persistence and shared widgets; physical M10/IR2
+and M11 remain independent acceptance tracks.

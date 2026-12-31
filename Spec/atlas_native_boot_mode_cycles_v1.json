@@ -1,0 +1,2313 @@
+{
+  "profile": "BOOTMODE1 PC-only",
+  "physical_qualification": false,
+  "common_used": 23730,
+  "common_capacity": 24576,
+  "mutants_rejected": 3,
+  "sources": {
+    "Tools/atlas_boot_mode_native.py": "207e3c2051fe98aea00e0ee9cd111809f741d1661a2ba72c41f90695475a9378",
+    "Tools/atlas_dos_native_check.py": "f01a1b1cd97cfbb805409f7a42c73dfb8b7197c7f458bbca8508808629d42ba2",
+    "Tools/package_atlas_boot_mode_candidate.py": "f208f6ff62ceb623cc28af1097cde639ef51b17455e33e04add7edc2c9837543",
+    "Hardware/tb_atlas_boot_mode_native.sv": "1cd31556aa9da41f2b383f1d0febc33b6ee9ae718097a9c0d2688a3514c44d4e",
+    "Software/simulator/test_atlas_native_boot_mode.cjs": "3ca1dd1827bf902ba798c127074e33ca96b73f1129ce3f66b7ea851247c8b0f8",
+    "Software/simulator/test_atlas_native_boot_browser.py": "f4754c124733db75b8ee1719ba159fc340920e51abcaf4a0d6a5bff821a3923c",
+    "Tools/build_atlas_boot_mode_vectors.py": "9f56a40c73416f252154339e5209d1d077c70b5da7520482017f20ea2cfbf8ee",
+    "Tools/test_atlas_boot_mode_native_rtl.py": "0ac77b2d8402ea40d4225fd096ac8c81d2a1fa41661ce15d5b3f1c48bd06369c",
+    "Tools/test_atlas_boot_mode_mutations.py": "d8b9138c0d62704701f3a5ba6389928e3b8f287aaa4a4889fe8128e652f739cf",
+    "Tools/package_atlas_boot_mode_preview.py": "49a956fb65033225d43cd9076993184c89a14b4dd05474b30ae804c81fb46d87"
+  },
+  "image_manifest": {
+    "format": "ATLAS-IR2",
+    "version": 2,
+    "word_order": "little-endian",
+    "common_words": 24576,
+    "page_words": 8192,
+    "published_pages": 8,
+    "physical_words": 90112,
+    "base": {
+      "words": 30237,
+      "sha256": "4b4a491f66945178e0c94b64aebd8948a4dde9d7d4fe11022f6f7f347b63ffc6"
+    },
+    "overlays": [
+      {
+        "page": 1,
+        "words": 7270,
+        "sha256": "3c6f6febb856aaf2e061b9e15f9991dc71766cb95fa1397da3a1c7b6a8d491c0"
+      },
+      {
+        "page": 2,
+        "words": 3523,
+        "sha256": "9511b74f0d99b7cd5f51b20c029fe038216a2632d35bd5a576b1eca58e87f34d"
+      },
+      {
+        "page": 3,
+        "words": 7846,
+        "sha256": "4497f8b050e6e6b303f9c4fb5c508f332ed326f679759c745855868ed0d64a3c"
+      },
+      {
+        "page": 4,
+        "words": 2953,
+        "sha256": "de8992773855d9af008eefbaa83268c571b3578d61dab2933b093621eacd00c9"
+      },
+      {
+        "page": 5,
+        "words": 2063,
+        "sha256": "dbde58b238bd330c01c1b6d5e8bcf9b7aa6c165e6ce28e4d2a2adb43e815a0df"
+      },
+      {
+        "page": 6,
+        "words": 2779,
+        "sha256": "9daaa82c1893a448fb0c18392c909dd15fdd2066facd06883cc575e6e9c032c4"
+      },
+      {
+        "page": 7,
+        "words": 4738,
+        "sha256": "2161dbe63ca4ab984dd878f51152e1a4a60f54ceff5dd75c0f22847d3956b7a6"
+      }
+    ],
+    "common_sha256": "f0c4ab12df114e9b59564f61ff64918271d1cfc0927ef6f5b552ded8cbb908d6",
+    "page_sha256": [
+      "4717432cdbb17e2b08eae53039c8aa417d16fa11a052c1c790a822fd0124f283",
+      "42575e31fa384654589976794f765ba4d53e2732ac935b3c170c5f2557e3732a",
+      "9ea7394989676cf61442d093efad151b2d5349e7afb9910883b87e3d6f86842f",
+      "5237d81b1c3f81f6e494cdf763be038bd01e74fdd017b835cc26b59e5c7bf195",
+      "f5e27b13d18b0429dbd6b4c754a88ca073eb8dab693b13276ccc77a80099f805",
+      "e6315be49be87740434ab87941e05566facf8f2df221511994ffa9f6a9acb6a9",
+      "84e59e0250da3801dadd0caf8fbd56b611fd3df581a9142ecab4b3e4c7ee373d",
+      "6bcbed42afcbf3e896543c4cdaa9771b2b6a08d6ab718db3ecda724761bc5250"
+    ],
+    "image_sha256": "986856d25955f53785f5f2b689d0bc100432d83c77be3023fb2389c537682564",
+    "physical_access_allowed": false,
+    "physical_qualification": "unverified; offline image only",
+    "max_pages": 8,
+    "capacity_words": 90112,
+    "physical_address_bits": 17,
+    "page_count_bits": 4,
+    "selector_bits": 3
+  },
+  "partition": {
+    "base_legacy_words": 32728,
+    "common_original_words": 22816,
+    "unbanked_candidate_words": 59633,
+    "common_linked_words": 23730,
+    "page0_words": 5661,
+    "page1_words": 7270,
+    "free_overlay_words": 28703,
+    "published_pages": 8,
+    "gate_count": 57,
+    "redirected_sites": 317,
+    "selector_fixture": 25760,
+    "gate_scratch_candidate": 9998,
+    "physical_access_allowed": false,
+    "page2_words": 3523,
+    "page3_words": 7846,
+    "page4_words": 2953,
+    "page5_words": 2063,
+    "page6_words": 2779,
+    "page7_words": 4738,
+    "instruction_profile": 8,
+    "native_basic_expr_common": true
+  },
+  "artifacts": {
+    "instruction_store.rom16le": "986856d25955f53785f5f2b689d0bc100432d83c77be3023fb2389c537682564",
+    "candidate.html": "a8b7c2ef155242e19e4f5adbe47ca4b0d9c696ad86cffc467df1fd925f7fe8f6",
+    "APPS32.IMG": "3310e5f00160be81514cc9757e129400f7b84ba7c2c63678e94fcde9a41f4f51",
+    "ALT.IMG": "c24b16f738fe4a5000512cd08e8f650bdaff2ed656fe20644061d88cd8d68f90"
+  },
+  "preview_zip": {
+    "bytes": 270654,
+    "sha256": "d325d78a898f3ead9e4553f3cedc969a8c3bf48a3c9979c0cf4f313d20cfc4f0"
+  },
+  "screenshot_sha256": "59310fd476effbc891b5149ec0b5c6243740d0f320d41c102e40746f7c819093",
+  "fixtures": {
+    "absent.img": "3310e5f00160be81514cc9757e129400f7b84ba7c2c63678e94fcde9a41f4f51",
+    "bad-volume.img": "8f0a06ac199e4c51f9fd1b981f81a06abfb349f767fde1aa74a953fb971268ce",
+    "case.img": "0200d9d1abdaea9e28d0c101e23e9d967bbb9205d08a423b21c151ce13112d81",
+    "corrupt.img": "442bfb10303dda8e2e2cbad3091a737614f21da74f9cbd0d12129ebc2fda3aa1",
+    "desktop-crlf.img": "9b07d57117f89ff1bfa7e9584d583214b9ba6aaaff73def72dc9b95fa0a791e2",
+    "desktop-lf.img": "e9b4466f7199eb9485da26c165669355ac621146acc0cad7dff363dc13e9ed1d",
+    "desktop.img": "595b47a8b678ce05ffbd478fde77b1b2ddf85749a702b685cbeb289620893d49",
+    "duplicate.img": "4d088a69bf61c308e411b19b2093fddb4f562f5667d9e969858b02236771510f",
+    "empty.img": "96ecc337f86fc41adadbf6efaa49ee5fce869baa521e681907e3b3a1349667c2",
+    "font-missing-desktop.img": "848fc677b0d6dd9e4c34060c0bf63a0ca934f15ee0fac32ccd741b82d186cf6c",
+    "font-missing-text.img": "4bf256e87c837edbb62b11559c2571d876419d5da7c1b409aa5226a9a74ef89a",
+    "invalid.img": "1add02d43d30b4650ecc5500733ce2f5b62d11edb6a51979e5cc67b4ab6cc054",
+    "long.img": "6a37e27c074fd818527ab67f97bb77b8877fa1c55a4f4de298470f7e6afcaad4",
+    "nul.img": "9da329bda3de984b629452283e244f39d43dacc61aa7eb338f1702c182392956",
+    "text-crlf.img": "763ebcfce1372698f4e4fe747c8f76ee871f4b77b0f0a5f65ca9dd99861ea01a",
+    "text-lf.img": "f007b3400efdac70ed879fdbb3d18dbb282c10d6e00234c362d537693a38e6c2",
+    "text.img": "6b287414c556cc2d29d0c79e93e5cd1c86fdcafca89fe6712211454e170f67df"
+  },
+  "results": {
+    "complete_boot": [
+      {
+        "name": "text",
+        "desktop": false,
+        "modes": [],
+        "cycles": 3078989,
+        "mounted": 1,
+        "font": 1,
+        "status": 70,
+        "expected": false,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "desktop",
+        "desktop": true,
+        "modes": [
+          1
+        ],
+        "cycles": 4387667,
+        "mounted": 1,
+        "font": 1,
+        "status": 47,
+        "expected": true,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "text-lf",
+        "desktop": false,
+        "modes": [],
+        "cycles": 3079005,
+        "mounted": 1,
+        "font": 1,
+        "status": 70,
+        "expected": false,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "desktop-lf",
+        "desktop": true,
+        "modes": [
+          1
+        ],
+        "cycles": 4387674,
+        "mounted": 1,
+        "font": 1,
+        "status": 47,
+        "expected": true,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "text-crlf",
+        "desktop": false,
+        "modes": [],
+        "cycles": 3078999,
+        "mounted": 1,
+        "font": 1,
+        "status": 70,
+        "expected": false,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "desktop-crlf",
+        "desktop": true,
+        "modes": [
+          1
+        ],
+        "cycles": 4387677,
+        "mounted": 1,
+        "font": 1,
+        "status": 47,
+        "expected": true,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "invalid",
+        "desktop": false,
+        "modes": [],
+        "cycles": 3080037,
+        "mounted": 1,
+        "font": 1,
+        "status": 78,
+        "expected": false,
+        "expectedNotice": 78,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "empty",
+        "desktop": false,
+        "modes": [],
+        "cycles": 2982733,
+        "mounted": 1,
+        "font": 1,
+        "status": 78,
+        "expected": false,
+        "expectedNotice": 78,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "duplicate",
+        "desktop": false,
+        "modes": [],
+        "cycles": 3079921,
+        "mounted": 1,
+        "font": 1,
+        "status": 78,
+        "expected": false,
+        "expectedNotice": 78,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "case",
+        "desktop": false,
+        "modes": [],
+        "cycles": 3079991,
+        "mounted": 1,
+        "font": 1,
+        "status": 78,
+        "expected": false,
+        "expectedNotice": 78,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "nul",
+        "desktop": false,
+        "modes": [],
+        "cycles": 3080059,
+        "mounted": 1,
+        "font": 1,
+        "status": 78,
+        "expected": false,
+        "expectedNotice": 78,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "long",
+        "desktop": false,
+        "modes": [],
+        "cycles": 2984521,
+        "mounted": 1,
+        "font": 1,
+        "status": 78,
+        "expected": false,
+        "expectedNotice": 78,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "absent",
+        "desktop": false,
+        "modes": [],
+        "cycles": 2978452,
+        "mounted": 1,
+        "font": 1,
+        "status": 70,
+        "expected": false,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "corrupt",
+        "desktop": false,
+        "modes": [],
+        "cycles": 3767045,
+        "mounted": 1,
+        "font": 1,
+        "status": 79,
+        "expected": false,
+        "expectedNotice": 79,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "font-missing-text",
+        "desktop": false,
+        "modes": [],
+        "cycles": 2225853,
+        "mounted": 1,
+        "font": 0,
+        "status": 9,
+        "expected": false,
+        "expectedNotice": 9,
+        "expectedMounted": 1,
+        "expectedFont": 0
+      },
+      {
+        "name": "font-missing-desktop",
+        "desktop": true,
+        "modes": [
+          1
+        ],
+        "cycles": 3536211,
+        "mounted": 1,
+        "font": 0,
+        "status": 47,
+        "expected": true,
+        "expectedMounted": 1,
+        "expectedFont": 0
+      },
+      {
+        "name": "mount error with external desktop",
+        "desktop": false,
+        "modes": [],
+        "cycles": 276731,
+        "mounted": 0,
+        "font": 0,
+        "status": 14,
+        "expected": false,
+        "expectedNotice": 14,
+        "expectedMounted": 0,
+        "expectedFont": 0
+      },
+      {
+        "name": "external desktop",
+        "desktop": true,
+        "modes": [
+          1
+        ],
+        "cycles": 4286809,
+        "mounted": 1,
+        "font": 1,
+        "status": 47,
+        "expected": true,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "native text overrides external",
+        "desktop": false,
+        "modes": [],
+        "cycles": 3078992,
+        "mounted": 1,
+        "font": 1,
+        "status": 70,
+        "expected": false,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "invalid overrides external",
+        "desktop": false,
+        "modes": [],
+        "cycles": 3080040,
+        "mounted": 1,
+        "font": 1,
+        "status": 78,
+        "expected": false,
+        "expectedNotice": 78,
+        "expectedMounted": 1,
+        "expectedFont": 1
+      },
+      {
+        "name": "manual desktop",
+        "desktop": true,
+        "modes": [
+          1
+        ],
+        "cycles": 1509726,
+        "mounted": 0,
+        "font": 0,
+        "status": 47,
+        "expected": true,
+        "expectedMounted": 0,
+        "expectedFont": 0
+      },
+      {
+        "name": "manual text",
+        "desktop": false,
+        "modes": [],
+        "cycles": 194129,
+        "mounted": 0,
+        "font": 0,
+        "status": 0,
+        "expected": false,
+        "expectedMounted": 0,
+        "expectedFont": 0
+      }
+    ],
+    "parser_rtl": {
+      "checks": 275639,
+      "rows": [
+        {
+          "row": 0,
+          "selector": 0,
+          "kind": 0,
+          "retires": 84,
+          "logical_clocks": 168,
+          "stage_reads": 7,
+          "irq_returns": 0
+        },
+        {
+          "row": 1,
+          "selector": 1,
+          "kind": 0,
+          "retires": 84,
+          "logical_clocks": 168,
+          "stage_reads": 7,
+          "irq_returns": 0
+        },
+        {
+          "row": 2,
+          "selector": 2,
+          "kind": 0,
+          "retires": 84,
+          "logical_clocks": 168,
+          "stage_reads": 7,
+          "irq_returns": 0
+        },
+        {
+          "row": 3,
+          "selector": 3,
+          "kind": 0,
+          "retires": 84,
+          "logical_clocks": 168,
+          "stage_reads": 7,
+          "irq_returns": 0
+        },
+        {
+          "row": 4,
+          "selector": 0,
+          "kind": 0,
+          "retires": 110,
+          "logical_clocks": 220,
+          "stage_reads": 8,
+          "irq_returns": 1
+        },
+        {
+          "row": 5,
+          "selector": 1,
+          "kind": 0,
+          "retires": 110,
+          "logical_clocks": 220,
+          "stage_reads": 8,
+          "irq_returns": 1
+        },
+        {
+          "row": 6,
+          "selector": 2,
+          "kind": 0,
+          "retires": 110,
+          "logical_clocks": 220,
+          "stage_reads": 8,
+          "irq_returns": 1
+        },
+        {
+          "row": 7,
+          "selector": 3,
+          "kind": 0,
+          "retires": 110,
+          "logical_clocks": 220,
+          "stage_reads": 8,
+          "irq_returns": 1
+        },
+        {
+          "row": 8,
+          "selector": 0,
+          "kind": 0,
+          "retires": 102,
+          "logical_clocks": 204,
+          "stage_reads": 8,
+          "irq_returns": 0
+        },
+        {
+          "row": 9,
+          "selector": 1,
+          "kind": 0,
+          "retires": 102,
+          "logical_clocks": 204,
+          "stage_reads": 8,
+          "irq_returns": 0
+        },
+        {
+          "row": 10,
+          "selector": 2,
+          "kind": 0,
+          "retires": 102,
+          "logical_clocks": 204,
+          "stage_reads": 8,
+          "irq_returns": 0
+        },
+        {
+          "row": 11,
+          "selector": 3,
+          "kind": 0,
+          "retires": 102,
+          "logical_clocks": 204,
+          "stage_reads": 8,
+          "irq_returns": 0
+        },
+        {
+          "row": 12,
+          "selector": 0,
+          "kind": 0,
+          "retires": 114,
+          "logical_clocks": 228,
+          "stage_reads": 9,
+          "irq_returns": 1
+        },
+        {
+          "row": 13,
+          "selector": 1,
+          "kind": 0,
+          "retires": 114,
+          "logical_clocks": 228,
+          "stage_reads": 9,
+          "irq_returns": 1
+        },
+        {
+          "row": 14,
+          "selector": 2,
+          "kind": 0,
+          "retires": 114,
+          "logical_clocks": 228,
+          "stage_reads": 9,
+          "irq_returns": 1
+        },
+        {
+          "row": 15,
+          "selector": 3,
+          "kind": 0,
+          "retires": 114,
+          "logical_clocks": 228,
+          "stage_reads": 9,
+          "irq_returns": 1
+        },
+        {
+          "row": 16,
+          "selector": 0,
+          "kind": 0,
+          "retires": 106,
+          "logical_clocks": 212,
+          "stage_reads": 9,
+          "irq_returns": 0
+        },
+        {
+          "row": 17,
+          "selector": 1,
+          "kind": 0,
+          "retires": 106,
+          "logical_clocks": 212,
+          "stage_reads": 9,
+          "irq_returns": 0
+        },
+        {
+          "row": 18,
+          "selector": 2,
+          "kind": 0,
+          "retires": 106,
+          "logical_clocks": 212,
+          "stage_reads": 9,
+          "irq_returns": 0
+        },
+        {
+          "row": 19,
+          "selector": 3,
+          "kind": 0,
+          "retires": 106,
+          "logical_clocks": 212,
+          "stage_reads": 9,
+          "irq_returns": 0
+        },
+        {
+          "row": 20,
+          "selector": 0,
+          "kind": 0,
+          "retires": 132,
+          "logical_clocks": 264,
+          "stage_reads": 10,
+          "irq_returns": 1
+        },
+        {
+          "row": 21,
+          "selector": 1,
+          "kind": 0,
+          "retires": 132,
+          "logical_clocks": 264,
+          "stage_reads": 10,
+          "irq_returns": 1
+        },
+        {
+          "row": 22,
+          "selector": 2,
+          "kind": 0,
+          "retires": 132,
+          "logical_clocks": 264,
+          "stage_reads": 10,
+          "irq_returns": 1
+        },
+        {
+          "row": 23,
+          "selector": 3,
+          "kind": 0,
+          "retires": 132,
+          "logical_clocks": 264,
+          "stage_reads": 10,
+          "irq_returns": 1
+        },
+        {
+          "row": 24,
+          "selector": 0,
+          "kind": 0,
+          "retires": 24,
+          "logical_clocks": 48,
+          "stage_reads": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 25,
+          "selector": 1,
+          "kind": 0,
+          "retires": 24,
+          "logical_clocks": 48,
+          "stage_reads": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 26,
+          "selector": 2,
+          "kind": 0,
+          "retires": 24,
+          "logical_clocks": 48,
+          "stage_reads": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 27,
+          "selector": 3,
+          "kind": 0,
+          "retires": 24,
+          "logical_clocks": 48,
+          "stage_reads": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 28,
+          "selector": 0,
+          "kind": 0,
+          "retires": 38,
+          "logical_clocks": 76,
+          "stage_reads": 0,
+          "irq_returns": 1
+        },
+        {
+          "row": 29,
+          "selector": 1,
+          "kind": 0,
+          "retires": 38,
+          "logical_clocks": 76,
+          "stage_reads": 0,
+          "irq_returns": 1
+        },
+        {
+          "row": 30,
+          "selector": 2,
+          "kind": 0,
+          "retires": 38,
+          "logical_clocks": 76,
+          "stage_reads": 0,
+          "irq_returns": 1
+        },
+        {
+          "row": 31,
+          "selector": 3,
+          "kind": 0,
+          "retires": 38,
+          "logical_clocks": 76,
+          "stage_reads": 0,
+          "irq_returns": 1
+        },
+        {
+          "row": 32,
+          "selector": 0,
+          "kind": 0,
+          "retires": 34,
+          "logical_clocks": 68,
+          "stage_reads": 1,
+          "irq_returns": 0
+        },
+        {
+          "row": 33,
+          "selector": 1,
+          "kind": 0,
+          "retires": 34,
+          "logical_clocks": 68,
+          "stage_reads": 1,
+          "irq_returns": 0
+        },
+        {
+          "row": 34,
+          "selector": 2,
+          "kind": 0,
+          "retires": 34,
+          "logical_clocks": 68,
+          "stage_reads": 1,
+          "irq_returns": 0
+        },
+        {
+          "row": 35,
+          "selector": 3,
+          "kind": 0,
+          "retires": 34,
+          "logical_clocks": 68,
+          "stage_reads": 1,
+          "irq_returns": 0
+        },
+        {
+          "row": 36,
+          "selector": 0,
+          "kind": 0,
+          "retires": 108,
+          "logical_clocks": 216,
+          "stage_reads": 8,
+          "irq_returns": 1
+        },
+        {
+          "row": 37,
+          "selector": 1,
+          "kind": 0,
+          "retires": 108,
+          "logical_clocks": 216,
+          "stage_reads": 8,
+          "irq_returns": 1
+        },
+        {
+          "row": 38,
+          "selector": 2,
+          "kind": 0,
+          "retires": 108,
+          "logical_clocks": 216,
+          "stage_reads": 8,
+          "irq_returns": 1
+        },
+        {
+          "row": 39,
+          "selector": 3,
+          "kind": 0,
+          "retires": 108,
+          "logical_clocks": 216,
+          "stage_reads": 8,
+          "irq_returns": 1
+        },
+        {
+          "row": 40,
+          "selector": 0,
+          "kind": 0,
+          "retires": 94,
+          "logical_clocks": 188,
+          "stage_reads": 8,
+          "irq_returns": 0
+        },
+        {
+          "row": 41,
+          "selector": 1,
+          "kind": 0,
+          "retires": 94,
+          "logical_clocks": 188,
+          "stage_reads": 8,
+          "irq_returns": 0
+        },
+        {
+          "row": 42,
+          "selector": 2,
+          "kind": 0,
+          "retires": 94,
+          "logical_clocks": 188,
+          "stage_reads": 8,
+          "irq_returns": 0
+        },
+        {
+          "row": 43,
+          "selector": 3,
+          "kind": 0,
+          "retires": 94,
+          "logical_clocks": 188,
+          "stage_reads": 8,
+          "irq_returns": 0
+        },
+        {
+          "row": 44,
+          "selector": 0,
+          "kind": 0,
+          "retires": 122,
+          "logical_clocks": 244,
+          "stage_reads": 9,
+          "irq_returns": 1
+        },
+        {
+          "row": 45,
+          "selector": 1,
+          "kind": 0,
+          "retires": 122,
+          "logical_clocks": 244,
+          "stage_reads": 9,
+          "irq_returns": 1
+        },
+        {
+          "row": 46,
+          "selector": 2,
+          "kind": 0,
+          "retires": 122,
+          "logical_clocks": 244,
+          "stage_reads": 9,
+          "irq_returns": 1
+        },
+        {
+          "row": 47,
+          "selector": 3,
+          "kind": 0,
+          "retires": 122,
+          "logical_clocks": 244,
+          "stage_reads": 9,
+          "irq_returns": 1
+        },
+        {
+          "row": 48,
+          "selector": 0,
+          "kind": 0,
+          "retires": 28,
+          "logical_clocks": 56,
+          "stage_reads": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 49,
+          "selector": 1,
+          "kind": 0,
+          "retires": 28,
+          "logical_clocks": 56,
+          "stage_reads": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 50,
+          "selector": 2,
+          "kind": 0,
+          "retires": 28,
+          "logical_clocks": 56,
+          "stage_reads": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 51,
+          "selector": 3,
+          "kind": 0,
+          "retires": 28,
+          "logical_clocks": 56,
+          "stage_reads": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 52,
+          "selector": 0,
+          "kind": 0,
+          "retires": 42,
+          "logical_clocks": 84,
+          "stage_reads": 0,
+          "irq_returns": 1
+        },
+        {
+          "row": 53,
+          "selector": 1,
+          "kind": 0,
+          "retires": 42,
+          "logical_clocks": 84,
+          "stage_reads": 0,
+          "irq_returns": 1
+        },
+        {
+          "row": 54,
+          "selector": 2,
+          "kind": 0,
+          "retires": 42,
+          "logical_clocks": 84,
+          "stage_reads": 0,
+          "irq_returns": 1
+        },
+        {
+          "row": 55,
+          "selector": 3,
+          "kind": 0,
+          "retires": 42,
+          "logical_clocks": 84,
+          "stage_reads": 0,
+          "irq_returns": 1
+        },
+        {
+          "row": 56,
+          "selector": 0,
+          "kind": 1,
+          "retires": 6,
+          "logical_clocks": 12,
+          "stage_reads": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 57,
+          "selector": 2,
+          "kind": 2,
+          "retires": 12,
+          "logical_clocks": 24,
+          "stage_reads": 0,
+          "irq_returns": 0
+        }
+      ]
+    },
+    "browser": [
+      {
+        "name": "native disk desktop",
+        "graphics": true,
+        "mounted": 1,
+        "font": 1,
+        "status": 47,
+        "modes": [
+          0,
+          1
+        ]
+      },
+      {
+        "name": "external preference, native boot branch",
+        "graphics": true,
+        "mounted": 1,
+        "font": 1,
+        "status": 47,
+        "modes": [
+          0,
+          1
+        ]
+      },
+      {
+        "name": "native text overrides external desktop",
+        "graphics": false,
+        "mounted": 1,
+        "font": 1,
+        "status": 70,
+        "modes": [
+          0
+        ]
+      },
+      {
+        "name": "invalid native config fallback TEXT",
+        "graphics": false,
+        "mounted": 1,
+        "font": 1,
+        "status": 78,
+        "modes": [
+          0
+        ]
+      },
+      {
+        "name": "external desktop without automount",
+        "graphics": true,
+        "mounted": 0,
+        "font": 0,
+        "status": 47,
+        "modes": [
+          0,
+          1
+        ]
+      },
+      {
+        "name": "legacy config defaults to TEXT",
+        "graphics": false,
+        "mounted": 1,
+        "font": 1,
+        "status": 70,
+        "modes": [
+          0
+        ]
+      }
+    ],
+    "direct": [
+      {
+        "name": "Editor button",
+        "mounted": false,
+        "result": "app",
+        "launch": 4079634,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "app"
+      },
+      {
+        "name": "Writer button",
+        "mounted": false,
+        "result": "app",
+        "launch": 3947176,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "app"
+      },
+      {
+        "name": "Calc button",
+        "mounted": false,
+        "result": "app",
+        "launch": 3465891,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "app"
+      },
+      {
+        "name": "Files menu",
+        "mounted": false,
+        "result": "alert",
+        "launch": 1504066,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "alert"
+      },
+      {
+        "name": "Calc menu",
+        "mounted": false,
+        "result": "app",
+        "launch": 3465885,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "app"
+      },
+      {
+        "name": "Terminal menu",
+        "mounted": false,
+        "result": "alert",
+        "launch": 1515326,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "alert"
+      },
+      {
+        "name": "Files icon",
+        "mounted": false,
+        "result": "alert",
+        "launch": 1504067,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "alert"
+      },
+      {
+        "name": "Terminal icon",
+        "mounted": false,
+        "result": "alert",
+        "launch": 1515839,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "alert"
+      },
+      {
+        "name": "Editor icon",
+        "mounted": false,
+        "result": "app",
+        "launch": 4080141,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "app"
+      },
+      {
+        "name": "Desktop X",
+        "mounted": false,
+        "result": "stay",
+        "launch": 6254,
+        "launchModes": [],
+        "modes": [],
+        "seenText": false,
+        "expected": "stay"
+      },
+      {
+        "name": "Desktop Escape",
+        "mounted": false,
+        "result": "stay",
+        "launch": 5251,
+        "launchModes": [],
+        "modes": [],
+        "seenText": false,
+        "expected": "stay"
+      },
+      {
+        "name": "Text mode menu",
+        "mounted": false,
+        "result": "text",
+        "launch": 47700,
+        "launchModes": [
+          0
+        ],
+        "modes": [
+          0
+        ],
+        "seenText": true,
+        "expected": "text"
+      },
+      {
+        "name": "Editor button",
+        "mounted": true,
+        "result": "app",
+        "launch": 2044434,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "app"
+      },
+      {
+        "name": "Writer button",
+        "mounted": true,
+        "result": "app",
+        "launch": 1911976,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "app"
+      },
+      {
+        "name": "Calc button",
+        "mounted": true,
+        "result": "app",
+        "launch": 1430679,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "app"
+      },
+      {
+        "name": "Files menu",
+        "mounted": true,
+        "result": "alert",
+        "launch": 1504066,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "alert"
+      },
+      {
+        "name": "Calc menu",
+        "mounted": true,
+        "result": "app",
+        "launch": 1430686,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "app"
+      },
+      {
+        "name": "Terminal menu",
+        "mounted": true,
+        "result": "alert",
+        "launch": 1515326,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "alert"
+      },
+      {
+        "name": "Files icon",
+        "mounted": true,
+        "result": "alert",
+        "launch": 1504067,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "alert"
+      },
+      {
+        "name": "Terminal icon",
+        "mounted": true,
+        "result": "alert",
+        "launch": 1515839,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "alert"
+      },
+      {
+        "name": "Editor icon",
+        "mounted": true,
+        "result": "app",
+        "launch": 2044941,
+        "launchModes": [
+          1
+        ],
+        "modes": [
+          1,
+          1
+        ],
+        "seenText": false,
+        "expected": "app"
+      },
+      {
+        "name": "Desktop X",
+        "mounted": true,
+        "result": "stay",
+        "launch": 6254,
+        "launchModes": [],
+        "modes": [],
+        "seenText": false,
+        "expected": "stay"
+      },
+      {
+        "name": "Desktop Escape",
+        "mounted": true,
+        "result": "stay",
+        "launch": 5251,
+        "launchModes": [],
+        "modes": [],
+        "seenText": false,
+        "expected": "stay"
+      },
+      {
+        "name": "Text mode menu",
+        "mounted": true,
+        "result": "text",
+        "launch": 47700,
+        "launchModes": [
+          0
+        ],
+        "modes": [
+          0
+        ],
+        "seenText": true,
+        "expected": "text"
+      }
+    ],
+    "errors": {
+      "terminal": {
+        "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+        "rows": [
+          {
+            "app": 4,
+            "reason": 3,
+            "modal": "12d704bb9a61da88c30924baca3abf3a124fbb7b769504e5f91b8030b0fadc89",
+            "open": 1515835,
+            "closeCycles": 1305983
+          },
+          {
+            "app": 4,
+            "reason": 3,
+            "modal": "12d704bb9a61da88c30924baca3abf3a124fbb7b769504e5f91b8030b0fadc89",
+            "open": 1515502,
+            "closeCycles": 1306520
+          },
+          {
+            "app": 5,
+            "reason": 3,
+            "modal": "1eb879062c6f6eff37e1b7ae04cc411849d34a74af8e643d6ffd66f8835bee52",
+            "open": 1504236,
+            "closeCycles": 1305502
+          },
+          {
+            "app": 5,
+            "reason": 3,
+            "modal": "1eb879062c6f6eff37e1b7ae04cc411849d34a74af8e643d6ffd66f8835bee52",
+            "open": 1504229,
+            "closeCycles": 1306507
+          }
+        ]
+      },
+      "missing": {
+        "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+        "rows": [
+          {
+            "app": 1,
+            "reason": 1,
+            "modal": "4cf751d958401b85904cd709374d1d6275e0071bd28099e08f3c7770db669ae2",
+            "open": 4139839,
+            "closeCycles": 1305502
+          },
+          {
+            "app": 2,
+            "reason": 1,
+            "modal": "e6e5765e6d5f742dfef6854826871b11933d9b27130efa901da83b7b9104446a",
+            "open": 2111976,
+            "closeCycles": 1306508
+          },
+          {
+            "app": 3,
+            "reason": 1,
+            "modal": "e5bdb695ce6d010dcf5fd0cdc7de2b3f659d4754a3299634610846106f076c2c",
+            "open": 2132985,
+            "closeCycles": 1306001
+          },
+          {
+            "app": 1,
+            "reason": 1,
+            "modal": "4cf751d958401b85904cd709374d1d6275e0071bd28099e08f3c7770db669ae2",
+            "open": 2112494,
+            "closeCycles": 1306508
+          }
+        ]
+      },
+      "storage": {
+        "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+        "rows": [
+          {
+            "app": 1,
+            "reason": 2,
+            "modal": "51f5b4561835be4b78447f8938de0cd82435a3a771cd1365caee7d9766d6fb80",
+            "open": 1603908,
+            "closeCycles": 1305476
+          }
+        ]
+      },
+      "corrupt": {
+        "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+        "rows": [
+          {
+            "app": 1,
+            "reason": 2,
+            "modal": "51f5b4561835be4b78447f8938de0cd82435a3a771cd1365caee7d9766d6fb80",
+            "open": 4785468,
+            "closeCycles": 1305502
+          }
+        ]
+      },
+      "malformed": {
+        "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+        "rows": [
+          {
+            "app": 2,
+            "reason": 1,
+            "modal": "e6e5765e6d5f742dfef6854826871b11933d9b27130efa901da83b7b9104446a",
+            "open": 4146489,
+            "closeCycles": 1305501
+          },
+          {
+            "app": 1,
+            "reason": 2,
+            "modal": "51f5b4561835be4b78447f8938de0cd82435a3a771cd1365caee7d9766d6fb80",
+            "open": 2211312,
+            "closeCycles": 1306508
+          }
+        ]
+      },
+      "deep": {
+        "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+        "rows": [
+          {
+            "app": 1,
+            "reason": 2,
+            "modal": "51f5b4561835be4b78447f8938de0cd82435a3a771cd1365caee7d9766d6fb80",
+            "open": 4784451,
+            "closeCycles": 1305489
+          },
+          {
+            "app": 1,
+            "reason": 2,
+            "modal": "51f5b4561835be4b78447f8938de0cd82435a3a771cd1365caee7d9766d6fb80",
+            "open": 2749428,
+            "closeCycles": 1306507
+          }
+        ]
+      },
+      "faults": [
+        {
+          "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+          "rows": [
+            {
+              "fault": "overlay",
+              "injected": 1,
+              "quarantine": 1
+            }
+          ]
+        },
+        {
+          "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+          "rows": [
+            {
+              "fault": "present",
+              "injected": 1,
+              "quarantine": 1
+            }
+          ]
+        },
+        {
+          "old": "bbdea98c7f700db42fd59403c672119d871297dcde0e77570fedc1c6f7299446",
+          "rows": [
+            {
+              "fault": "restore",
+              "injected": 1,
+              "quarantine": 1
+            }
+          ]
+        }
+      ]
+    },
+    "f2": {
+      "positive": {
+        "openCycles": 315846,
+        "closeCycles": 140333,
+        "secondCycles": 463349,
+        "appClicks": 2,
+        "basicAfterModal": true,
+        "modalHash": "d774e3f34232ff06c14d23fa54aa7110ca3df7dbf7f77ba6e4217f3bd7d6a61f",
+        "oldHash": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+        "presents": 4,
+        "blits": 788,
+        "frameWrites": 170,
+        "frameReads": 1198,
+        "selectorWrites": [
+          5,
+          5,
+          0,
+          5,
+          5,
+          0
+        ],
+        "localWriteAddresses": [
+          21,
+          23,
+          24,
+          25,
+          156,
+          2806,
+          3020,
+          3021,
+          3022,
+          3023,
+          3024,
+          3025,
+          3026,
+          3027,
+          3028,
+          3029,
+          3030,
+          3031,
+          3032,
+          3033,
+          3040,
+          3041,
+          3042,
+          3043,
+          3044,
+          3045,
+          3046,
+          3047,
+          3048,
+          3049,
+          3050,
+          3051,
+          3052,
+          3053,
+          3054,
+          3055,
+          3056,
+          3057,
+          3058,
+          3059,
+          3060,
+          3061,
+          3062,
+          3063,
+          3064,
+          3065,
+          3066,
+          3070,
+          3071,
+          3072,
+          3073,
+          3074,
+          3075,
+          3076,
+          3077,
+          3078,
+          3079,
+          3080,
+          3081,
+          3082,
+          3092,
+          3102,
+          3589,
+          3590,
+          3616,
+          3617,
+          3618,
+          3619,
+          3620,
+          3621,
+          3622,
+          3623,
+          3624,
+          3625,
+          3626,
+          3627,
+          3628,
+          3629,
+          3630,
+          3631,
+          3632,
+          3633,
+          3634,
+          3635,
+          3636,
+          3637,
+          3638,
+          3639,
+          3640,
+          3641,
+          3642,
+          3645,
+          3646,
+          3647,
+          3648,
+          3649,
+          3650,
+          3651,
+          3652,
+          3653,
+          3654,
+          3655,
+          3656,
+          3657,
+          3658,
+          3705,
+          3706,
+          3707,
+          3708,
+          3709,
+          3710,
+          3711,
+          3712,
+          3713,
+          3714,
+          3715,
+          3716,
+          3717,
+          3718,
+          3719,
+          3720,
+          3721,
+          3722,
+          3723,
+          3724,
+          3725,
+          3726,
+          3727,
+          3728,
+          3729,
+          3730,
+          3731,
+          3732,
+          3733,
+          3734,
+          3735,
+          3736,
+          3737,
+          3738,
+          3739,
+          3740,
+          3741,
+          3742,
+          3743,
+          3744,
+          3745,
+          3746,
+          3747,
+          3748,
+          3749,
+          3750,
+          3751,
+          3752,
+          3753,
+          3754,
+          3755,
+          3756,
+          3757,
+          3758,
+          3759,
+          3760,
+          3761,
+          3762,
+          3763,
+          3764,
+          3765,
+          3766,
+          3767,
+          3768,
+          3769,
+          3770,
+          3771,
+          3772,
+          3773,
+          3774,
+          3775,
+          3776,
+          3777,
+          3778,
+          3779,
+          3780,
+          3781,
+          3782,
+          3783,
+          3784,
+          3785,
+          3786,
+          3787,
+          3788,
+          3789,
+          3790,
+          3791,
+          3792,
+          3793,
+          3794,
+          3795,
+          3796,
+          3797,
+          3798,
+          3799,
+          3800,
+          3801,
+          3802,
+          3803,
+          3804,
+          3805,
+          3806,
+          3807,
+          3808,
+          3809,
+          3810,
+          3811,
+          3812,
+          3813,
+          3814,
+          3815,
+          3816,
+          3817,
+          3818,
+          3819,
+          3820,
+          3821,
+          3830,
+          3831,
+          3832,
+          3833,
+          3834,
+          3835,
+          3836,
+          3837,
+          3838,
+          3839,
+          9998,
+          13700,
+          13701,
+          13702,
+          13703,
+          13704,
+          13705,
+          13706,
+          13707,
+          13708,
+          13709,
+          13710,
+          13711,
+          13712,
+          13713,
+          13720,
+          13721,
+          13722,
+          13723,
+          13724,
+          13725,
+          13726,
+          13727,
+          13728,
+          13729,
+          13730,
+          13731,
+          13732,
+          13733,
+          13736,
+          13737,
+          13738,
+          13739,
+          13740,
+          13744,
+          13745,
+          13746,
+          13747,
+          13748,
+          13749,
+          13750,
+          13751,
+          13752,
+          13753,
+          14000,
+          14001,
+          14002,
+          14003,
+          14004,
+          14005,
+          14006,
+          14007,
+          14008,
+          14009,
+          14010,
+          14011,
+          14012,
+          14013,
+          14014,
+          14015,
+          14016,
+          14017,
+          14025,
+          14026,
+          14032,
+          14033,
+          14034,
+          14035,
+          14036,
+          14037,
+          14038,
+          14039,
+          14040,
+          14041,
+          14042,
+          14043,
+          14044,
+          14045,
+          14046,
+          14047,
+          14056,
+          14057,
+          14058,
+          14059,
+          14060,
+          14061,
+          14062,
+          14063,
+          14064,
+          14065,
+          14066,
+          14067,
+          14070,
+          14071,
+          14072,
+          14073,
+          14074,
+          14075,
+          14076,
+          14077,
+          14078,
+          14079,
+          14080,
+          14081,
+          14087,
+          14089,
+          14090,
+          14091
+        ]
+      },
+      "faults": [
+        {
+          "which": "install",
+          "presents": 0,
+          "blits": 0,
+          "faults": 1,
+          "quarantine": 0
+        },
+        {
+          "which": "draw",
+          "presents": 0,
+          "blits": 1,
+          "faults": 1,
+          "quarantine": 0
+        },
+        {
+          "which": "present",
+          "presents": 1,
+          "blits": 267,
+          "faults": 1,
+          "quarantine": 1
+        },
+        {
+          "which": "restore",
+          "presents": 1,
+          "blits": 268,
+          "faults": 1,
+          "quarantine": 1
+        }
+      ],
+      "denied": [
+        "RUN COUNTER.ATX",
+        "RUNGUI EDIT.ATX",
+        "RUNGUI WRITER.ATX",
+        "private owner field busy"
+      ],
+      "paired": {
+        "old": {
+          "ports": {
+            "boot": 194121,
+            "VERSION": 329382,
+            "MOUNT": 891730,
+            "FONT ATLAS.FNT": 2003547,
+            "DIR *.BAS": 1111669,
+            "launch": 2003419,
+            "ignoredX": 32631,
+            "toggle": 274840
+          },
+          "view": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+          "owner": 1,
+          "afterX": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+          "text": "bab49f66cb3d153297c10de9eee5f4152cae3fd629d5a3412e914b4ca43ce7c2"
+        },
+        "next": {
+          "ports": {
+            "boot": 194129,
+            "VERSION": 329395,
+            "MOUNT": 891743,
+            "FONT ATLAS.FNT": 2003566,
+            "DIR *.BAS": 1111682,
+            "launch": 2003347,
+            "ignoredX": 32631,
+            "toggle": 274840
+          },
+          "view": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+          "owner": 1,
+          "afterX": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+          "text": "bab49f66cb3d153297c10de9eee5f4152cae3fd629d5a3412e914b4ca43ce7c2"
+        },
+        "delta": {
+          "boot": 8,
+          "VERSION": 13,
+          "MOUNT": 13,
+          "FONT ATLAS.FNT": 19,
+          "DIR *.BAS": 13,
+          "launch": -72,
+          "ignoredX": 0,
+          "toggle": 0
+        }
+      }
+    },
+    "owner": {
+      "a": {
+        "denied": 543,
+        "finish": {
+          "cycles": 12137459,
+          "reads": 5376,
+          "writes": 1344,
+          "stageReads": 2688,
+          "publishReads": 1344,
+          "nativeCheckedWrites": 2,
+          "sectors": 45,
+          "checks": 11520,
+          "text": "0fefc5def9dd35919f7042b1fcab9fa77651ecd61ed90407ad77e330d17e0ffc"
+        },
+        "basic": [
+          1,
+          42,
+          5,
+          0
+        ]
+      },
+      "b": {
+        "denied": 543,
+        "finish": {
+          "cycles": 12137992,
+          "reads": 5376,
+          "writes": 1344,
+          "stageReads": 2688,
+          "publishReads": 1344,
+          "nativeCheckedWrites": 2,
+          "sectors": 45,
+          "checks": 11520,
+          "text": "0fefc5def9dd35919f7042b1fcab9fa77651ecd61ed90407ad77e330d17e0ffc"
+        },
+        "basic": [
+          1,
+          42,
+          5,
+          0
+        ]
+      }
+    },
+    "file": {
+      "schema": "atlas-dos1f4-private-file-proof-v1",
+      "measurement": "functional guest instructions; isolated private fixture, not physical timing",
+      "positive": [
+        {
+          "name": "LETTER.TXT",
+          "size": 36,
+          "sectors": 1,
+          "delta": 0,
+          "irq": false,
+          "words": 18,
+          "cycles": 10931203,
+          "candidateCycles": 10931717
+        },
+        {
+          "name": "LETTER.TXT",
+          "size": 36,
+          "sectors": 1,
+          "delta": 12,
+          "irq": true,
+          "words": 18,
+          "cycles": 10931203,
+          "candidateCycles": 10931729
+        },
+        {
+          "name": "FILE0.BIN",
+          "size": 0,
+          "sectors": 0,
+          "delta": 0,
+          "irq": false,
+          "words": 0,
+          "cycles": 11253696,
+          "candidateCycles": 11253716
+        },
+        {
+          "name": "FILE1.BIN",
+          "size": 1,
+          "sectors": 1,
+          "delta": 0,
+          "irq": false,
+          "words": 1,
+          "cycles": 11304282,
+          "candidateCycles": 11304302
+        },
+        {
+          "name": "FILE511.BIN",
+          "size": 511,
+          "sectors": 1,
+          "delta": 0,
+          "irq": false,
+          "words": 256,
+          "cycles": 11612380,
+          "candidateCycles": 11612400
+        },
+        {
+          "name": "FILE512.BIN",
+          "size": 512,
+          "sectors": 1,
+          "delta": 0,
+          "irq": false,
+          "words": 256,
+          "cycles": 11614196,
+          "candidateCycles": 11614216
+        },
+        {
+          "name": "FILE513.BIN",
+          "size": 513,
+          "sectors": 2,
+          "delta": 0,
+          "irq": false,
+          "words": 257,
+          "cycles": 11666987,
+          "candidateCycles": 11667007
+        },
+        {
+          "name": "FILE4096.BIN",
+          "size": 4096,
+          "sectors": 8,
+          "delta": 0,
+          "irq": false,
+          "words": 2048,
+          "cycles": 14049430,
+          "candidateCycles": 14049450
+        }
+      ],
+      "faults": []
+    },
+    "scene_rtl": {
+      "record_end": 4666,
+      "data_end": 5423,
+      "stage_trace_sha256": "09e317f6733c09f38c70b2ef0d2a3b53f8cfd2aa78bd8b54dc45141d200e8e33",
+      "checks": 582488,
+      "rows": [
+        {
+          "row": 0,
+          "selector": 0,
+          "kind": 0,
+          "retires": 14842,
+          "logical_clocks": 29684,
+          "stage_writes": 2460,
+          "selector_writes": 2,
+          "irq_returns": 0
+        },
+        {
+          "row": 1,
+          "selector": 0,
+          "kind": 0,
+          "retires": 14868,
+          "logical_clocks": 29736,
+          "stage_writes": 2460,
+          "selector_writes": 2,
+          "irq_returns": 1
+        },
+        {
+          "row": 2,
+          "selector": 1,
+          "kind": 0,
+          "retires": 14842,
+          "logical_clocks": 29684,
+          "stage_writes": 2460,
+          "selector_writes": 2,
+          "irq_returns": 0
+        },
+        {
+          "row": 3,
+          "selector": 1,
+          "kind": 0,
+          "retires": 14868,
+          "logical_clocks": 29736,
+          "stage_writes": 2460,
+          "selector_writes": 2,
+          "irq_returns": 1
+        },
+        {
+          "row": 4,
+          "selector": 2,
+          "kind": 0,
+          "retires": 14842,
+          "logical_clocks": 29684,
+          "stage_writes": 2460,
+          "selector_writes": 2,
+          "irq_returns": 0
+        },
+        {
+          "row": 5,
+          "selector": 2,
+          "kind": 0,
+          "retires": 14868,
+          "logical_clocks": 29736,
+          "stage_writes": 2460,
+          "selector_writes": 2,
+          "irq_returns": 1
+        },
+        {
+          "row": 6,
+          "selector": 3,
+          "kind": 0,
+          "retires": 14842,
+          "logical_clocks": 29684,
+          "stage_writes": 2460,
+          "selector_writes": 2,
+          "irq_returns": 0
+        },
+        {
+          "row": 7,
+          "selector": 3,
+          "kind": 0,
+          "retires": 14868,
+          "logical_clocks": 29736,
+          "stage_writes": 2460,
+          "selector_writes": 2,
+          "irq_returns": 1
+        },
+        {
+          "row": 8,
+          "selector": 0,
+          "kind": 1,
+          "retires": 46,
+          "logical_clocks": 92,
+          "stage_writes": 0,
+          "selector_writes": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 9,
+          "selector": 0,
+          "kind": 2,
+          "retires": 46,
+          "logical_clocks": 92,
+          "stage_writes": 0,
+          "selector_writes": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 10,
+          "selector": 0,
+          "kind": 3,
+          "retires": 46,
+          "logical_clocks": 92,
+          "stage_writes": 0,
+          "selector_writes": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 11,
+          "selector": 0,
+          "kind": 4,
+          "retires": 46,
+          "logical_clocks": 92,
+          "stage_writes": 0,
+          "selector_writes": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 12,
+          "selector": 0,
+          "kind": 5,
+          "retires": 46,
+          "logical_clocks": 92,
+          "stage_writes": 0,
+          "selector_writes": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 13,
+          "selector": 0,
+          "kind": 6,
+          "retires": 52,
+          "logical_clocks": 104,
+          "stage_writes": 0,
+          "selector_writes": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 14,
+          "selector": 0,
+          "kind": 7,
+          "retires": 62,
+          "logical_clocks": 124,
+          "stage_writes": 0,
+          "selector_writes": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 15,
+          "selector": 0,
+          "kind": 8,
+          "retires": 62,
+          "logical_clocks": 124,
+          "stage_writes": 0,
+          "selector_writes": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 16,
+          "selector": 0,
+          "kind": 9,
+          "retires": 46,
+          "logical_clocks": 92,
+          "stage_writes": 0,
+          "selector_writes": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 17,
+          "selector": 4,
+          "kind": 10,
+          "retires": 70,
+          "logical_clocks": 140,
+          "stage_writes": 0,
+          "selector_writes": 0,
+          "irq_returns": 0
+        },
+        {
+          "row": 18,
+          "selector": 0,
+          "kind": 11,
+          "retires": 116,
+          "logical_clocks": 232,
+          "stage_writes": 0,
+          "selector_writes": 1,
+          "irq_returns": 0
+        },
+        {
+          "row": 19,
+          "selector": 2,
+          "kind": 12,
+          "retires": 158,
+          "logical_clocks": 316,
+          "stage_writes": 0,
+          "selector_writes": 1,
+          "irq_returns": 0
+        }
+      ]
+    }
+  },
+  "modal_rtl_checks": 681634,
+  "book": {
+    "pages": 369,
+    "diagrams": 186,
+    "sha256": "54203172e6a389500052e208d4ce802047fa6d46df976b5c94a385c9d3c8db36"
+  }
+}

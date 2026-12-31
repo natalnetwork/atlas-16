@@ -1505,3 +1505,7 @@ AES1d verified direct graphical launcher, deeper format errors covered when
 mode/owner known; unknown state still quarantined. Native ATLAS.CONF boot
 configuration, real Files manager, general dropdown menu/widget services,
 retained surfaces, physical IR2/Quartus/Fitter/board and M10 remain open.
+
+BOOTMODE1 checked native boot selection is resolved in PC candidate, not on
+physical SD. Persistent settings write and GUI still open; 846 common ROM
+words free, relocate cold boot routines before adding substantial services.

@@ -16666,3 +16666,85 @@ halb offene Intervalle? Erkläre, weshalb ein Klick auf x=454 nicht mehr
 zum neuen Menüpunkt gehört.
 
 [Native Quellen, Testmatrix und Messungen](../Spec/atlas_desktop_direct_launch_candidate_v1.md).
+
+# Entwicklungsnachtrag: Die Startkonfiguration ATLAS.CONF
+
+Ein 16-Bit-Computer sollte uns beim Einschalten die gewünschte Arbeitsumgebung
+anbieten. Manche Anwender beginnen lieber an der Kommandozeile, andere im
+Grafikdesktop. AtlasOS bekommt dafür eine überprüfbare Startkonfiguration.
+Das spätere grafische Fenster für Systemeinstellungen wird erst gegen Ende
+entwickelt; zunächst ist eine kleine Textdatei einfacher nachzuvollziehen.
+
+```ini
+BOOT_MODE=DESKTOP
+```
+
+Mit `BOOT_MODE=TEXT` startet die Textkonsole. In der Browser-Testversion
+kann eine externe ATLAS.CONF-Datei geladen werden. Die Auswahl der
+Partition und das bisherige Automount bleiben möglich. Der Adapter übergibt
+lediglich eine Startvorgabe an das Boot-ROM, nicht den Grafikmodus. Das
+native AtlasOS liest außerdem eine echte Datei ATLAS.CONF auf dem gewählten
+und geprüften AtlasFS-Abbild. Diese native Einstellung hat Vorrang.
+Fehlt die Datei, gilt die Startvorgabe (standardmäßig TEXT). Ein ungültiger
+oder beschädigter Dateiinhalt führt sicher zur Textkonsole mit verständlicher
+Meldung. Die native Datei besteht in diesem Entwicklungsstand aus genau
+einer ASCII-Zeile, wahlweise ohne Zeilenende, mit LF oder CRLF.
+
+## Wie der native Rechner die Einstellung verarbeitet
+
+```mermaid
+flowchart TD
+ A["Reset und optionale Startvorgabe"] --> B["AtlasFS mounten und prüfen"]
+ B --> C["ATLAS.CONF suchen und verifiziert lesen"]
+ C -->|"Gültiger Wert"| D["Native Einstellung übernehmen"]
+ C -->|"Datei fehlt"| E["Startvorgabe übernehmen"]
+ C -->|"Ungültig oder Lesefehler"| F["TEXT mit Meldung"]
+ D --> G["TEXT oder DESKTOP auswählen"]
+ E --> G
+ F --> G
+ G --> H["Gewünschte Bildquelle bestätigen"]
+```
+
+Das Dateisystem hilft uns dabei, aus einem Dateinamen tatsächlich geprüfte
+Daten zu erhalten. Der Parser darf erst beginnen, wenn die vorhandene native
+Leseoperation den Erfolgsstatus 12 geliefert hat. Anschließend prüft er die
+Länge vor dem Zugriff auf die Datenwörter im RAM. Weil die Zeichen in
+16-Bit-Wörter gepackt sind, stehen die ersten beiden Zeichen B und O des
+Schlüssels in einem Wort als `0x4F42`. Bei einem zu langen oder zu kurzen
+Eintrag dürfen wir nicht einfach weitere Speicherwörter lesen. Die
+Schlüsselzeichen, der Wert und der Abschluss der Zeile werden exakt
+verglichen. In der Testvariante verwenden wir einen kleinen, bewusst streng
+begrenzten Parser, statt versteckte Regeln in einer großen Bibliothek zu
+verbergen.
+
+| Fall | Nativer Start |
+|---|---|
+| Datei mit BOOT_MODE=TEXT | Kommandozeile |
+| Datei mit BOOT_MODE=DESKTOP | Desktop ohne Befehlseingabe |
+| Datei fehlt | Explizite Vorgabe, andernfalls Text |
+| Ungültige Zeile | Text, verständliche Fehlermeldung |
+| Beschädigte Dateidaten | Text, Lesefehler |
+| Kein Automount, explizit Desktop | Statischer Desktop ohne Partition |
+
+22 vollständige Gastprogramm-Bootfälle wurden geprüft. Im synchronen
+CPU-/ROM-Prüfstand liefen 58 Parserfälle mit 275.639 Prüfaussagen,
+einschließlich falschem Aufrufzustand, begrenzten Dateizugriffen und
+Timer-Interrupts. Die echte Browserprüfung bestätigte sowohl die native
+Datei im Abbild als auch die externe Vorgabe. Bei der Auswahl DESKTOP muss
+der Nutzer keinen DESKTOP-Befehl mehr eingeben. Die anfängliche Bildquelle
+des physischen Hardware-Resets bleibt eine eigene Abnahmeaufgabe.
+
+Die Konfigurationsdatei wird in diesem Prüfbild gelesen, nicht ungeprüft
+auf eine echte SD-Karte geschrieben. Für die spätere Einstellungsanwendung
+brauchen wir die abgesicherten, persistenten Dateischreibdienste. Der neue
+Boot-Pfad benötigt 725 gemeinsame ROM-Wörter; noch 846 sind frei. Die
+Startlogik ist kalt und eignet sich für eine spätere Bankverlagerung,
+sofern das geprüfte Boot-Verhalten erhalten bleibt.
+
+**Übung:** Schreibe zwei Konfigurationsdateien, eine für TEXT und eine für
+DESKTOP. Begründe, weshalb eine unlesbare native Konfigurationsdatei nicht
+wie eine fehlende Datei behandelt werden sollte. Welche Einstellung soll
+bei einem widersprüchlichen externen Bootwunsch und einer gültigen nativen
+Datei gelten?
+
+[Native Quellen, Konfigurationsformat und Testprotokoll](../Spec/atlas_native_boot_mode_candidate_v1.md).

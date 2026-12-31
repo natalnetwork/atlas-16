@@ -1606,3 +1606,7 @@ regressions and machine-readable deterministic clock budget.
   Files/Terminal placeholder alerts and deeper malformed app failure modal.
 - 24 native UI cases, actual Chromium, 5 runnable mutations and synchronous
   stage/F2 regressions. Systembook 367 pages /185 diagrams.
+
+- BOOTMODE1 native ATLAS.CONF boot TEXT/DESKTOP, verified fallback and
+  preference precedence; 22 native boots, 58 parser RTL cases, Chromium
+  extracted ZIP, 3 mutations rejected; 369-page systembook/186 diagrams.

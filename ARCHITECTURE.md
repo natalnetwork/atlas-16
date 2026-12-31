@@ -1974,3 +1974,10 @@ Desktop menu event11 is the sole CLI transition; old Escape/X are no-action.
 Static scene page6 data contains updated visible menu and status bar, common
 renderer logic unchanged except table bounds. Native fixed Files placeholder
 and deep loader errors after owner revoke reuse the private desktop alert.
+
+### BOOTMODE1 native startup selection
+The adapter passes a preference only. Actual ROM consumes coldboot markers,
+mounts verified AtlasFS, checks ATLAS.CONF using the native checksummed reader,
+validates the bounded one-line grammar and chooses TEXT or existing native
+desktop. Valid native file wins; missing preserves preference; malformed or
+unreadable forces safe TEXT with explanation. No new hardware authority.

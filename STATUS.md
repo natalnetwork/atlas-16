@@ -3715,3 +3715,13 @@ Common ROM 23005/24576 (1571 free). 367-page system book, 185 diagrams.
 No physical qualification or public GUI ABI. Next: native ATLAS.CONF
 boot TEXT/DESKTOP setting with safe defaults; file manager and settings
 GUI later per user. See Spec/atlas_desktop_direct_launch_candidate_v1.md.
+
+BOOTMODE1 native boot preference candidate verified: actual AtlasFS
+ATLAS.CONF selects TEXT/DESKTOP; missing preserves explicit adapter/default,
+invalid or unreadable falls back to TEXT with native explanation. 22 complete
+guest boots, 58 CPU/IR2 RTL parser cases (275639 checks), 3 mutants rejected;
+actual offline Chromium/extracted ZIP and prior direct launch/F2/owner/file
+regression passed. Common ROM 23730/24576 (846 free). Systembook 369 pages,
+186 diagrams. PC preview, not board release. Settings GUI remains deferred.
+Next: relocate cold boot code to recover common ROM, then native Files,
+persistent DOS and shared ROM widget services. See Spec/atlas_native_boot_mode_candidate_v1.md.

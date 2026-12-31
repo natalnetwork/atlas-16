@@ -7140,3 +7140,14 @@ AES1b Lehrbuch: 361 Seiten (183 Diagramme); die bisherigen 358 Seiten wurden auf
   Six ZIP members verified. Common ROM 23005, 1571 free.
 - PDF 367 pages, 185 diagrams; previous 364 pages text/links/outline exact,
   4 old raster samples pixel-identical and 3 new pages visually inspected.
+
+### BOOTMODE1 PC-only candidate
+22 complete native boots; 58 CPU/IR2 parser RTL cases, 275639 assertions,
+4570 retires, 9140 modeled clocks, 28 timer returns, 308 bounded reads.
+Three executable mutants rejected. 24 direct launch and 14 native errors,
+three injected graphics faults, F2, live owner and eight file proof pairs
+repeated. 582488 scene RTL and 681634 modal RTL checks. Actual Chromium
+extracted ZIP tested six startup paths; no external network or JS errors.
+Common ROM 23730/24576. 369-page PDF, 186 diagrams; all prior 367 pages'
+text and links unchanged, prior outline prefix identical, four sampled old
+pages pixel identical, two new pages visually inspected. No physical release.

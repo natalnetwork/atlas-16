@@ -1569,3 +1569,7 @@ integration, not physical release.
   Files and Terminal honest placeholders until native applications.
 - Boot TEXT/DESKTOP selection in ATLAS.CONF by user decision; system settings
   GUI intentionally deferred until near project end. Not yet native boot ABI.
+
+- BOOTMODE1: exact single-line native BOOT_MODE=TEXT or DESKTOP; valid
+  checked disk file takes precedence, missing preserves preference, invalid
+  or unreadable produces native safe-text error. GUI settings still later.
