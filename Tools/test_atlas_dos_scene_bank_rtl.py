@@ -4,10 +4,10 @@ from pathlib import Path
 from test_atlas_dos_scene_bank import build_candidates,trace
 ROOT=Path(__file__).resolve().parents[1]
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--kind',type=int);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--kind',type=int);p.add_argument('--app-begin',action='store_true');a=p.parse_args()
  if os.environ.get('ATLAS_DOS_SCENE_SOURCE'):
   spec=importlib.util.spec_from_file_location('atlas_dos_scene_bank',os.environ['ATLAS_DOS_SCENE_SOURCE']);m=importlib.util.module_from_spec(spec);sys.modules[spec.name]=m;spec.loader.exec_module(m)
- old,new=build_candidates(a.font);raw,labels,budget=new;writes,n=trace(old)
+ old,new=build_candidates(a.font,app_begin=a.app_begin);raw,labels,budget=new;writes,n=trace(old)
  rows=[(s,i,0) for s in range(8) for i in (0,1)]+[(3,0,k) for k in range(1,28)]
  if a.kind is not None:rows=[r for r in rows if r[2]==a.kind]
  assert rows

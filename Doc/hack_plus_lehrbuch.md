@@ -19207,3 +19207,108 @@ Der zusätzliche Aufwand tritt nur beim Desktopaufbau auf,
 nicht bei jeder späteren Tastaturabfrage.
 
 [Technischer Nachweis und Messdaten](../Spec/atlas_dos_scene_bank_v1.md).
+
+# Entwicklungsnachtrag: Vom Dateiwunsch zum typisierten Auftrag (DOS2u)
+
+Eine Anwendung soll später beispielsweise ein Dokument unter
+dem Namen TEST.BIN speichern können. Dafür muss sie dem
+Betriebssystem nicht mitteilen, an welcher physischen Adresse
+eine SD-Karte liegt. Auch ein Transaktionsschlüssel oder eine
+Berechtigung darf nicht einfach aus den Eingabedaten stammen.
+
+In diesem Experiment baut ein tatsächliches ATX3-Programm
+einen 56 Byte langen Anforderungsblock in seinem Arbeitsbereich
+auf. Der experimentelle Systemaufruf SYS43 übergibt diesen
+Block an die bekannte geschützte Kopierroutine. Ein eigener
+Aufrufkennwert unterscheidet den typisierten Auftrag von
+der bisherigen allgemeinen Datenkopie. Der Originalblock im
+Anwendungsheap kann danach verändert werden, ohne den
+kopierten Auftrag zu verändern.
+
+## Ein Datenformat mit ausdrücklichen Grenzen
+
+| Byteoffset | Länge | Funktion |
+|---:|---:|---|
+| 0 | 2 | Operation BEGIN |
+| 2 | 2 | Option: Datei ersetzen |
+| 4 | 4 | Gesamtlänge, 0 bis 4.194.304 Byte |
+| 8 | 16 | kanonischer Dateiname |
+| 24 | 32 | erwarteter SHA-256-Wert |
+
+Der Name ist keine beliebige Zeichenfolge aus einem
+Hostdateisystem: Das erste Zeichen muss ein Großbuchstabe
+oder eine Ziffer sein. Später sind auch Punkt, Unterstrich
+und Bindestrich erlaubt. Nach einem Nullbyte dürfen nur
+noch Nullbytes folgen. Die Länge ist ein vorzeichenloser
+32-Bit-Wert aus zwei 16-Bit-Wörtern. Die Prüfsumme ist hier
+noch eine unbestätigte Behauptung der Anwendung; erst der
+Speicherdienst kann sie anhand der übertragenen Daten prüfen.
+
+## Eine Zustandsmaschine verhindert halbfertige Aufträge
+
+Die vorläufige Kopie wird erst nach erfolgreichem Abschluss
+des VM-Ereignisses bestätigt. Der eigentliche native
+Dateiauftrag entsteht anschließend am erfolgreichen Ende
+der Textdarstellung. Ein beschäftigter Renderer belässt
+die Kopie; ein Darstellungsfehler führt über den vorhandenen
+Abbruchpfad. Keiner dieser Fälle gibt einen Auftrag frei. Der Kernel kontrolliert den
+Besitzer, die Betriebsart, die aktive Speicherbank und
+die übrigen Dateivorgänge erneut. Während er die einzelnen
+Felder schreibt, kennzeichnet Marker 4 den Zwischenzustand.
+Nach einer weiteren Kontrolle veröffentlicht er Marker 3
+als vollständig vorbereiteten, aber noch nicht freigegebenen
+Auftrag. Marker 3 bedeutet ausdrücklich nicht, dass die
+Datei geschrieben wurde.
+
+```mermaid
+flowchart TD
+    A["SYS43: 56 Byte aus App-Heap"] --> B["Geschützte Kopie: Marker 1"]
+    B --> C{"VM-Ereignis erfolgreich?"}
+    C -->|Nein| X["Kopie verwerfen"]
+    C -->|Ja| D["Marker 2: Kopie bestätigt"]
+    D --> E{"Textdarstellung akzeptiert?"}
+    E -->|Beschäftigt| D
+    E -->|Fehler| X
+    E -->|Ja| F{"Besitzer und Status gültig?"}
+    F -->|Nein| T
+    F -->|Ja| V{"Dateifelder gültig?"}
+    V -->|Nein| X
+    V -->|Ja| G["Marker 4: native Felder schreiben"]
+    G --> H{"Besitzer und Status erneut gültig?"}
+    H -->|Nein| T["Schutzfalle: kein fertiger Auftrag"]
+    H -->|Ja| I["Marker 3: lokal vorbereitet"]
+    I --> J["Unabhängige Speicherfreigabe folgt"]
+```
+
+Die lokale Vorbereitungsroutine kann weder selbst eine
+Host-Berechtigung erteilen noch eine Datei auf einem
+physischen Medium ändern. Der HPS-Speicherdienst muss
+später separat den gültigen Besitzer und den aktuellen
+Datenträger überprüfen und eine echte Transaktionsquittung
+zurückliefern. Ein bereits im vorherigen Test entwickelter
+Datei-Transport ist deshalb noch keine öffentliche
+Dateisystem-Schnittstelle für diese Anwendung.
+
+## Forschungsaufgabe: Welche Dateinamen sind gültig?
+
+Der unabhängige Test probiert 1.056 Namensvarianten aus,
+darunter alle 256 möglichen Bytewerte an vier
+Zeichenpositionen sowie die Grenzen der Nullauffüllung.
+170 Varianten sind gültig, 886 werden abgewiesen. Das
+Testergebnis betrifft die implementierte AtlasFS-Regel,
+nicht automatisch die Namensregeln von FAT32 oder NTFS.
+
+**Übung:** Prüfe von Hand die Namen 7TEST.BIN, _TEST.BIN,
+Test.bin und die Bytefolge aus A, Nullbyte, B. Begründe,
+warum nur der erste Name im vorliegenden Modell gültig
+ist. Was muss der Kernel tun, wenn er eine Anwendung
+während des Materialisierens des Auftrags beendet?
+
+**Lösungshinweis:** Die erste Stelle muss alphanumerisch
+sein; Kleinbuchstaben und Zeichen nach der Nullauffüllung
+sind ausgeschlossen. Ein abgebrochener, noch nicht
+freigegebener Auftrag darf nicht als vollständig
+veröffentlicht werden. Bei kontrolliertem Besitzerwechsel
+müssen die privaten Auftragsfelder gelöscht werden.
+
+[Technischer Nachweis und Messdaten](../Spec/atlas_atx3_file_begin_v1.md).

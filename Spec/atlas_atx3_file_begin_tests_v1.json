@@ -1,0 +1,811 @@
+{
+  "typed": {
+    "rom_sha": "ce83caa94aa68c490edcccab1db4350142a1ef27d6a3e66fbc62409c4e8005e5",
+    "budget": {
+      "base_legacy_words": 32728,
+      "common_original_words": 22190,
+      "unbanked_candidate_words": 55796,
+      "common_linked_words": 23104,
+      "page0_words": 5591,
+      "page1_words": 7270,
+      "free_overlay_words": 31914,
+      "published_pages": 8,
+      "gate_count": 57,
+      "redirected_sites": 316,
+      "selector_fixture": 25760,
+      "gate_scratch_candidate": 9998,
+      "physical_access_allowed": false,
+      "page2_words": 3523,
+      "page3_words": 7846,
+      "page4_words": 2953,
+      "page5_words": 2851,
+      "page6_words": 688,
+      "page7_words": 2900,
+      "instruction_profile": 8,
+      "native_basic_expr_common": true
+    },
+    "results": {
+      "rows": 24,
+      "prepared": 4,
+      "trapped": 7,
+      "checks": 11641009,
+      "retires": 4830193,
+      "irqs": 24
+    },
+    "cases": [
+      "PASS DOS2u row 0 job 1 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 1 job 1 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 2 job 1 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 3 job 1 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 4 job 2 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 5 job 2 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 6 job 2 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 7 job 2 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 8 job 2 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 9 job 2 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 10 job 2 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 11 job 2 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 12 job 2 fault 0 text 2 stage writes 539 IRQs 1",
+      "PASS DOS2u row 13 job 2 fault 0 text 2 stage writes 540 IRQs 1",
+      "PASS DOS2u row 14 job 0 fault 1 text 2 stage writes 284 IRQs 1",
+      "PASS DOS2u row 15 job 0 fault 2 text 2 stage writes 284 IRQs 1",
+      "PASS DOS2u row 16 job 0 fault 3 text 2 stage writes 284 IRQs 1",
+      "PASS DOS2u row 17 job 0 fault 4 text 2 stage writes 284 IRQs 1",
+      "PASS DOS2u row 18 job 0 fault 5 text 2 stage writes 284 IRQs 1",
+      "PASS DOS2u row 19 job 0 fault 6 text 2 stage writes 284 IRQs 1",
+      "PASS DOS2u row 20 job 0 fault 7 text 1 stage writes 284 IRQs 1",
+      "PASS DOS2u row 21 job 0 fault 8 text 1 stage writes 540 IRQs 1",
+      "PASS DOS2u row 22 job 0 fault 9 text 1 stage writes 540 IRQs 1",
+      "PASS DOS2u row 23 job 0 fault 10 text 2 stage writes 540 IRQs 1"
+    ]
+  },
+  "filename": {
+    "rom_sha": "ce83caa94aa68c490edcccab1db4350142a1ef27d6a3e66fbc62409c4e8005e5",
+    "vectors": 1056,
+    "accepted": 170,
+    "rejected": 886,
+    "retired": 3114650
+  },
+  "generic_stage": {
+    "rom_sha": "ce83caa94aa68c490edcccab1db4350142a1ef27d6a3e66fbc62409c4e8005e5",
+    "budget": {
+      "base_legacy_words": 32728,
+      "common_original_words": 22190,
+      "unbanked_candidate_words": 55796,
+      "common_linked_words": 23104,
+      "page0_words": 5591,
+      "page1_words": 7270,
+      "free_overlay_words": 31914,
+      "published_pages": 8,
+      "gate_count": 57,
+      "redirected_sites": 316,
+      "selector_fixture": 25760,
+      "gate_scratch_candidate": 9998,
+      "physical_access_allowed": false,
+      "page2_words": 3523,
+      "page3_words": 7846,
+      "page4_words": 2953,
+      "page5_words": 2851,
+      "page6_words": 688,
+      "page7_words": 2900,
+      "instruction_profile": 8,
+      "native_basic_expr_common": true
+    },
+    "results": {
+      "rows": 16,
+      "committed": 5,
+      "denied": 5,
+      "checks": 1572890,
+      "retires": 459064,
+      "irqs": 8
+    },
+    "cases": [
+      "PASS DOS2s stage 0 status 1 marker 2 writes 514 IRQs 1",
+      "PASS DOS2s stage 1 status 1 marker 2 writes 514 IRQs 1",
+      "PASS DOS2s stage 2 status 1 marker 2 writes 768 IRQs 1",
+      "PASS DOS2s stage 3 status 6 marker 0 writes 0 IRQs 0",
+      "PASS DOS2s stage 4 status 6 marker 0 writes 0 IRQs 0",
+      "PASS DOS2s stage 5 status 6 marker 0 writes 0 IRQs 0",
+      "PASS DOS2s stage 6 status 6 marker 0 writes 0 IRQs 0",
+      "PASS DOS2s stage 7 status 1 marker 2 writes 513 IRQs 1",
+      "PASS DOS2s stage 8 status 6 marker 0 writes 514 IRQs 1",
+      "PASS DOS2s stage 9 status 3 marker 0 writes 514 IRQs 1",
+      "PASS DOS2s stage 10 status 1 marker 2 writes 258 IRQs 1",
+      "PASS DOS2s stage 11 status 0 marker 1 writes 258 IRQs 1",
+      "PASS DOS2s stage 12 status 0 marker 0 writes 0 IRQs 0",
+      "PASS DOS2s stage 13 status 0 marker 0 writes 0 IRQs 0",
+      "PASS DOS2s stage 14 status 0 marker 0 writes 0 IRQs 0",
+      "PASS DOS2s stage 15 status 0 marker 0 writes 0 IRQs 0"
+    ]
+  },
+  "loader": {
+    "rom_sha": "ce83caa94aa68c490edcccab1db4350142a1ef27d6a3e66fbc62409c4e8005e5",
+    "budget": {
+      "base_legacy_words": 32728,
+      "common_original_words": 22190,
+      "unbanked_candidate_words": 55796,
+      "common_linked_words": 23104,
+      "page0_words": 5591,
+      "page1_words": 7270,
+      "free_overlay_words": 31914,
+      "published_pages": 8,
+      "gate_count": 57,
+      "redirected_sites": 316,
+      "selector_fixture": 25760,
+      "gate_scratch_candidate": 9998,
+      "physical_access_allowed": false,
+      "page2_words": 3523,
+      "page3_words": 7846,
+      "page4_words": 2953,
+      "page5_words": 2851,
+      "page6_words": 688,
+      "page7_words": 2900,
+      "instruction_profile": 8,
+      "native_basic_expr_common": true
+    },
+    "results": {
+      "rows": 1690,
+      "accepted": 241,
+      "start_events": 7,
+      "traps": 0,
+      "checks": 16955529,
+      "retires": 2573458,
+      "loader_retires": 2019764,
+      "event_retires": 553694,
+      "irqs": 568,
+      "start_rows": [
+        [
+          1683,
+          1,
+          0,
+          109163
+        ],
+        [
+          1684,
+          2,
+          0,
+          111977
+        ],
+        [
+          1685,
+          1,
+          0,
+          113827
+        ],
+        [
+          1686,
+          1,
+          0,
+          41595
+        ],
+        [
+          1687,
+          2,
+          0,
+          44617
+        ],
+        [
+          1688,
+          1,
+          7,
+          66301
+        ],
+        [
+          1689,
+          2,
+          0,
+          66214
+        ]
+      ]
+    }
+  },
+  "dispatcher": {
+    "rom_sha": "ce83caa94aa68c490edcccab1db4350142a1ef27d6a3e66fbc62409c4e8005e5",
+    "budget": {
+      "base_legacy_words": 32728,
+      "common_original_words": 22190,
+      "unbanked_candidate_words": 55796,
+      "common_linked_words": 23104,
+      "page0_words": 5591,
+      "page1_words": 7270,
+      "free_overlay_words": 31914,
+      "published_pages": 8,
+      "gate_count": 57,
+      "redirected_sites": 316,
+      "selector_fixture": 25760,
+      "gate_scratch_candidate": 9998,
+      "physical_access_allowed": false,
+      "page2_words": 3523,
+      "page3_words": 7846,
+      "page4_words": 2953,
+      "page5_words": 2851,
+      "page6_words": 688,
+      "page7_words": 2900,
+      "instruction_profile": 8,
+      "native_basic_expr_common": true
+    },
+    "cases": {
+      "normal": {
+        "frames": 6,
+        "wire_sha": "2ca51d3279dc231d65b8621c11fb5eb1874fd02833ba93121b04f3dfde022f5e",
+        "image_sha": "0583b7d1b0dc388249e5870e51d03492ee59f3e23db85866170fc14464752aac",
+        "rows": [
+          {
+            "op": 1,
+            "payload": 32,
+            "build_retires": 20885,
+            "pending_retires": 73,
+            "total_retires": 31671,
+            "sim_clocks": 64762,
+            "sleep_clocks": 1420,
+            "timer_irqs": 1
+          },
+          {
+            "op": 2,
+            "payload": 512,
+            "build_retires": 27382,
+            "pending_retires": 73,
+            "total_retires": 38133,
+            "sim_clocks": 77685,
+            "sleep_clocks": 1419,
+            "timer_irqs": 2
+          },
+          {
+            "op": 2,
+            "payload": 3,
+            "build_retires": 20516,
+            "pending_retires": 73,
+            "total_retires": 31267,
+            "sim_clocks": 63953,
+            "sleep_clocks": 1419,
+            "timer_irqs": 1
+          },
+          {
+            "op": 4,
+            "payload": 0,
+            "build_retires": 20442,
+            "pending_retires": 73,
+            "total_retires": 31164,
+            "sim_clocks": 63747,
+            "sleep_clocks": 1419,
+            "timer_irqs": 1
+          },
+          {
+            "op": 4,
+            "payload": 0,
+            "build_retires": 20442,
+            "pending_retires": 73,
+            "total_retires": 31164,
+            "sim_clocks": 63747,
+            "sleep_clocks": 1419,
+            "timer_irqs": 1
+          },
+          {
+            "op": 6,
+            "payload": 0,
+            "build_retires": 20442,
+            "pending_retires": 73,
+            "total_retires": 31146,
+            "sim_clocks": 63712,
+            "sleep_clocks": 1420,
+            "timer_irqs": 2
+          }
+        ],
+        "counters": {
+          "sleep": 8516,
+          "watchdog": 0,
+          "irq_wakes": 0,
+          "other_wakes": 6,
+          "returns": 6,
+          "irqs": 8,
+          "pc": 991
+        }
+      }
+    }
+  },
+  "scene": {
+    "rom_sha": "ce83caa94aa68c490edcccab1db4350142a1ef27d6a3e66fbc62409c4e8005e5",
+    "budget": {
+      "base_legacy_words": 32728,
+      "common_original_words": 22190,
+      "unbanked_candidate_words": 55796,
+      "common_linked_words": 23104,
+      "page0_words": 5591,
+      "page1_words": 7270,
+      "free_overlay_words": 31914,
+      "published_pages": 8,
+      "gate_count": 57,
+      "redirected_sites": 316,
+      "selector_fixture": 25760,
+      "gate_scratch_candidate": 9998,
+      "physical_access_allowed": false,
+      "page2_words": 3523,
+      "page3_words": 7846,
+      "page4_words": 2953,
+      "page5_words": 2851,
+      "page6_words": 688,
+      "page7_words": 2900,
+      "instruction_profile": 8,
+      "native_basic_expr_common": true
+    },
+    "old_stage_retires": 14794,
+    "old_stage_trace_sha256": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+    "checks": 1119685,
+    "rows": [
+      {
+        "row": 0,
+        "selector": 0,
+        "kind": 0,
+        "retires": 15248,
+        "logical_clocks": 30496,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 1,
+        "selector": 0,
+        "kind": 0,
+        "retires": 15298,
+        "logical_clocks": 30596,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 2,
+        "selector": 1,
+        "kind": 0,
+        "retires": 15248,
+        "logical_clocks": 30496,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 3,
+        "selector": 1,
+        "kind": 0,
+        "retires": 15298,
+        "logical_clocks": 30596,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 4,
+        "selector": 2,
+        "kind": 0,
+        "retires": 15248,
+        "logical_clocks": 30496,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 5,
+        "selector": 2,
+        "kind": 0,
+        "retires": 15298,
+        "logical_clocks": 30596,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 6,
+        "selector": 3,
+        "kind": 0,
+        "retires": 15248,
+        "logical_clocks": 30496,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 7,
+        "selector": 3,
+        "kind": 0,
+        "retires": 15298,
+        "logical_clocks": 30596,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 8,
+        "selector": 4,
+        "kind": 0,
+        "retires": 15248,
+        "logical_clocks": 30496,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 9,
+        "selector": 4,
+        "kind": 0,
+        "retires": 15298,
+        "logical_clocks": 30596,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 10,
+        "selector": 5,
+        "kind": 0,
+        "retires": 15248,
+        "logical_clocks": 30496,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 11,
+        "selector": 5,
+        "kind": 0,
+        "retires": 15298,
+        "logical_clocks": 30596,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 12,
+        "selector": 6,
+        "kind": 0,
+        "retires": 15248,
+        "logical_clocks": 30496,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 13,
+        "selector": 6,
+        "kind": 0,
+        "retires": 15298,
+        "logical_clocks": 30596,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 14,
+        "selector": 7,
+        "kind": 0,
+        "retires": 15248,
+        "logical_clocks": 30496,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 15,
+        "selector": 7,
+        "kind": 0,
+        "retires": 15298,
+        "logical_clocks": 30596,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 16,
+        "selector": 3,
+        "kind": 1,
+        "retires": 98,
+        "logical_clocks": 196,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 17,
+        "selector": 3,
+        "kind": 2,
+        "retires": 98,
+        "logical_clocks": 196,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 18,
+        "selector": 3,
+        "kind": 3,
+        "retires": 98,
+        "logical_clocks": 196,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 19,
+        "selector": 3,
+        "kind": 4,
+        "retires": 98,
+        "logical_clocks": 196,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 20,
+        "selector": 3,
+        "kind": 5,
+        "retires": 98,
+        "logical_clocks": 196,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 21,
+        "selector": 3,
+        "kind": 6,
+        "retires": 110,
+        "logical_clocks": 220,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 22,
+        "selector": 3,
+        "kind": 7,
+        "retires": 120,
+        "logical_clocks": 240,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 23,
+        "selector": 3,
+        "kind": 8,
+        "retires": 104,
+        "logical_clocks": 208,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 24,
+        "selector": 3,
+        "kind": 9,
+        "retires": 98,
+        "logical_clocks": 196,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 25,
+        "selector": 3,
+        "kind": 10,
+        "retires": 98,
+        "logical_clocks": 196,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 26,
+        "selector": 3,
+        "kind": 11,
+        "retires": 188,
+        "logical_clocks": 376,
+        "stage_writes": 0,
+        "selector_writes": 1,
+        "irq_returns": 0
+      },
+      {
+        "row": 27,
+        "selector": 3,
+        "kind": 12,
+        "retires": 278,
+        "logical_clocks": 556,
+        "stage_writes": 0,
+        "selector_writes": 1,
+        "irq_returns": 0
+      },
+      {
+        "row": 28,
+        "selector": 3,
+        "kind": 13,
+        "retires": 167,
+        "logical_clocks": 334,
+        "stage_writes": 0,
+        "selector_writes": 1,
+        "irq_returns": 0
+      },
+      {
+        "row": 29,
+        "selector": 3,
+        "kind": 14,
+        "retires": 300,
+        "logical_clocks": 600,
+        "stage_writes": 0,
+        "selector_writes": 1,
+        "irq_returns": 0
+      },
+      {
+        "row": 30,
+        "selector": 3,
+        "kind": 15,
+        "retires": 194,
+        "logical_clocks": 388,
+        "stage_writes": 0,
+        "selector_writes": 1,
+        "irq_returns": 0
+      },
+      {
+        "row": 31,
+        "selector": 3,
+        "kind": 16,
+        "retires": 15213,
+        "logical_clocks": 30426,
+        "stage_writes": 2483,
+        "selector_writes": 1,
+        "irq_returns": 0
+      },
+      {
+        "row": 32,
+        "selector": 3,
+        "kind": 17,
+        "retires": 15123,
+        "logical_clocks": 30246,
+        "stage_writes": 2483,
+        "selector_writes": 1,
+        "irq_returns": 0
+      },
+      {
+        "row": 33,
+        "selector": 3,
+        "kind": 18,
+        "retires": 15102,
+        "logical_clocks": 30204,
+        "stage_writes": 2483,
+        "selector_writes": 1,
+        "irq_returns": 0
+      },
+      {
+        "row": 34,
+        "selector": 3,
+        "kind": 19,
+        "retires": 15129,
+        "logical_clocks": 30258,
+        "stage_writes": 2483,
+        "selector_writes": 1,
+        "irq_returns": 0
+      },
+      {
+        "row": 35,
+        "selector": 3,
+        "kind": 20,
+        "retires": 15235,
+        "logical_clocks": 30470,
+        "stage_writes": 2483,
+        "selector_writes": 1,
+        "irq_returns": 0
+      },
+      {
+        "row": 36,
+        "selector": 3,
+        "kind": 21,
+        "retires": 15238,
+        "logical_clocks": 30476,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 37,
+        "selector": 3,
+        "kind": 22,
+        "retires": 98,
+        "logical_clocks": 196,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 38,
+        "selector": 3,
+        "kind": 23,
+        "retires": 98,
+        "logical_clocks": 196,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 39,
+        "selector": 3,
+        "kind": 24,
+        "retires": 98,
+        "logical_clocks": 196,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 40,
+        "selector": 3,
+        "kind": 25,
+        "retires": 6,
+        "logical_clocks": 12,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 41,
+        "selector": 3,
+        "kind": 26,
+        "retires": 98,
+        "logical_clocks": 196,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 42,
+        "selector": 3,
+        "kind": 27,
+        "retires": 98,
+        "logical_clocks": 196,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      }
+    ]
+  },
+  "generic_stage_retire_delta": 356,
+  "loader_retire_delta_including_new_accepted_opcode": 3956,
+  "normal_dispatcher_delta_per_request": {
+    "retires": 4,
+    "sim_clocks": 8
+  },
+  "functional": [
+    "PASS DOS2u normal event retires 28416 render retires 82950",
+    "PASS DOS2u replace-max event retires 28416 render retires 82990",
+    "PASS DOS2u zero-length-file event retires 28416 render retires 82894",
+    "PASS DOS2u name-padding event retires 28416 render retires 83020",
+    "PASS DOS2u lowercase event retires 28416 render retires 82303",
+    "PASS DOS2u leading-symbol event retires 28416 render retires 82303",
+    "PASS DOS2u embedded-zero event retires 28416 render retires 82343",
+    "PASS DOS2u high-byte event retires 28416 render retires 82306",
+    "PASS DOS2u empty-name event retires 28416 render retires 82285",
+    "PASS DOS2u oversize-file event retires 28416 render retires 82264",
+    "PASS DOS2u bad-flags event retires 28416 render retires 82244",
+    "PASS DOS2u bad-op event retires 28416 render retires 82236",
+    "PASS DOS2u bad-count event retires 28389 render retires 82230",
+    "PASS DOS2u odd-count event retires 28420 render retires 82230",
+    "PASS DOS2u failed typed event scrub duplicate",
+    "PASS DOS2u failed typed event scrub fail",
+    "PASS DOS2u render scope trap owner",
+    "PASS DOS2u render scope trap mode",
+    "PASS DOS2u render scope trap no-grant",
+    "PASS DOS2u render scope trap armed",
+    "PASS DOS2u render scope trap stale-descriptor",
+    "PASS DOS2u render scope trap wrong-marker",
+    "PASS DOS2u stale launch cannot scrub prepared data",
+    "PASS DOS2u typed BEGIN ce83caa94aa68c490edcccab1db4350142a1ef27d6a3e66fbc62409c4e8005e5 23104"
+  ],
+  "mutations": [
+    "REJECT owner-binding",
+    "REJECT grant-binding",
+    "REJECT arm-guard",
+    "REJECT marker-guard",
+    "REJECT name-validation",
+    "REJECT size-validation",
+    "REJECT publish-before-data",
+    "REJECT publish-scope",
+    "REJECT descriptor-revoke",
+    "PASS compiling typed BEGIN mutations"
+  ]
+}

@@ -1648,3 +1648,19 @@ DOS2s stage, DOS2r loader/start and normal DOS2q dispatcher regressions
 exact counters/data, no hot path penalty. Next typed app request/receipt,
 trusted HPS adapter and media qualification; public file API and target
 acceptance still open. Systembuch 421 Seiten, 214 Diagramme.
+
+DOS2u explicit opt-in typed app BEGIN (experimental SYS43, exclusive
+EVENT16), 56 bytes: op/flags/total size/name/digest. Actual VM event
+and accepted native text renderer precede bounded descriptor preparation.
+Marker4 materializing; recheck owner/mode/bank/IRQ; marker3 prepared
+last, ARM and boot/epoch remain zero. Invalid jobs scrub stage; controlled
+owner revoke scrubs prepared/partial descriptor. No HPS submission.
+24 actual CPU/overlay/DDR rows, 11,641,009 checks, 24 IRQs, 4 prepared,
+10 malformed, 7 traps, 1 busy render, 2 failed events; 1,056 independent
+name vectors (170/886); nine compiling omissions rejected. 16 generic
+stage cases same outcomes (+356 total retires); seven START events
+unchanged; one extra SYS43 loader row intentionally accepted; exact
+43 scene regression cases and six C-peer frames (+4 retires per call).
+Common 23,104/24,576; 1,472 words free. Next trusted boot/lease association,
+native transaction/result/receipt and actual HPS submission; public API,
+SDK and FPGA/media acceptance open. Systembuch 423 Seiten, 215 Diagramme.
