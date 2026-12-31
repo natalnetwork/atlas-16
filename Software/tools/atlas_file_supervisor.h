@@ -37,6 +37,18 @@ typedef struct {
      * Witness is the admitted prior, not an echo from the file frame. */
     int (*live)(void *,const atlas_fwr_ingress *,const atlas_fwr_receipt *);
 } atlas_sup_transport;
+/* Optional bounded whole-frame implementation. A capture must return
+ * the actual final coherent CLAIMED/282-word state, not synthetic
+ * per-word snapshots; publish returns actual accepted READY/62-word
+ * state before guest consumption. On uncertainty return nonzero;
+ * supervisor revokes, never retries a storage mutation. */
+typedef struct {
+    void *context;
+    int (*capture)(void *,const atlas_fwr_ingress *,uint32_t,
+                   uint8_t input[ATLAS_FWR_REQUEST_BYTES],atlas_sup_status *);
+    int (*publish)(void *,const atlas_fwr_ingress *,uint32_t,
+                   const uint8_t output[ATLAS_FWR_REPLY_BYTES],atlas_sup_status *);
+} atlas_sup_bulk;
 typedef struct atlas_sup atlas_sup;
 /* Externally opened exclusive journal and dedicated regular-image
  * backend remain owned by caller. Only one supervisor per journal boot.
@@ -44,6 +56,8 @@ typedef struct atlas_sup atlas_sup;
  * callbacks must not reenter. Opening does not arm a transport. */
 atlas_sup *atlas_sup_create(atlas_journal *,const atlas_durable_backend *,
                             const atlas_sup_transport *,uint32_t idle_ms);
+atlas_sup *atlas_sup_create_bulk(atlas_journal *,const atlas_durable_backend *,
+                                 const atlas_sup_transport *,const atlas_sup_bulk *,uint32_t idle_ms);
 void atlas_sup_destroy(atlas_sup *);
 int atlas_sup_bind(atlas_sup *,const atlas_fwr_ingress *,const atlas_fwr_receipt *,
                    uint64_t now_ms,uint32_t *epoch,uint16_t *fwr_code);

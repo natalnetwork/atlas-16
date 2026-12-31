@@ -7406,3 +7406,26 @@ through bridge. See Spec/atlasfs_hps_bridge_tests_v1.json.
 
 Systembuch 405 Seiten/204 Diagramme, 402 alte Seitentexte/Links/
 Lesezeichen exakt und Raster 1/77/402 unverändert; drei neue Seiten geprüft.
+
+### DOS2o — AFSB bulk and native guest
+3 raw bridge groups 49,507 ops; 30 actual C/RTL/store groups
+221,328 ops, 72 verified frames plus three CRC-invalid error
+responses; 5 linked actual CPU groups, 22 verified frames
+and two fenced committed-result recoveries (native reply CRC,
+modeled delay65000 clocks). Same wire/image as DOS2m/n.
+Host full-block access count −85.1..96.2%, modeled bridge
+6.45..20.70×. Actual guest paused full block37470 retirements,
+live normal38190 /1485 bridge clocks, slower38790 /2748 clocks.
+Real owner publication and timer IRQ, unchanged ROM.
+Autonomous mover 566+128 device clocks. 5 mover,6 bridge,
+4 C link compiling mutants rejected; 30 bulk-link UBSan,
+legacy AFSM18 and supervisor18 groups and11 supervisor
+mutants pass, old guest tests incl.11 RTL+14 JS mutants and
+generic check pass. ABC6 proxy2958 LUT/2419 FF +3 memory
+cells (141×32 CPU→HPS,31×32 HPS→CPU,282×16 same CPU).
+Yosys check/SCC clean. Existing Icarus constant-select note.
+No physical timing or actual media. Detailed
+Spec/atlasfs_hps_bulk_tests_v1.json.
+
+Systembuch 408 Seiten/206 Diagramme, 405 alte Seitentexte/Links/
+Lesezeichen exakt und Raster 1/77/405 unverändert; drei neue Seiten geprüft.

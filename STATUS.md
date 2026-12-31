@@ -3894,3 +3894,22 @@ wait/continuation; production owner, public SYS/remount/FAT32
 and actual board acceptance still open.
 
 Systembuch 405 Seiten mit 204 Diagrammen.
+
+### DOS2o — autonomous full-frame path and actual native CPU
+
+Distinct AFSB bridge with dual-clock packed capture/reply RAM,
+autonomous mover, native bulk C callbacks and actual retired
+guest frontend. Three direct clock ratios, 33 bridge/store
+groups, 72 normal frames plus error replies; five actual linked
+CPU groups, 22 normal frames, two explicit recovery tests.
+Same wire/image bytes; host MMIO accesses −85..96%, modeled
+bridge 6.45..20.70× faster than word reference. Actual live
+full block 38,190/38,790 retires versus paused 37,470,
+1,485/2,748 bridge clocks. Explicit 65,000-cycle delay after
+real C COMMIT causes existing guest CANCEL/failure and
+independent proposed generation recovery; native reply CRC
+corruption likewise refused, no replay. Next async wait
+with protected native continuation, not a longer spin.
+Physical target mapping/owner/boot, public SYS/remount/USB open.
+
+Systembuch 408 Seiten mit 206 Diagrammen.

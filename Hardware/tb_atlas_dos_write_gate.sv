@@ -2,7 +2,7 @@
 // DOS2k: one real synchronous CPU and instruction overlay, protected
 // directory reads and actual retired file MMIO. The initial completed
 // app proof and the external boot/lease association are fixture inputs.
-module tb_atlas_dos_write_gate #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,CRC_FAULT=0);
+module tb_atlas_dos_write_gate #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,CRC_FAULT=0,BULK_PRESENT=0,H_HALF=2);
  localparam integer N=90112, AW=$clog2(N+1);
  logic clk=0,rst=1,cpu_rst=1,host_hold=1,run_cpu=0,publishing=0,calling=0,owner_proven=0;
  logic [4:0] cmd=0;logic [AW-1:0] load_addr=0;logic [15:0] load_data=0;
@@ -24,7 +24,13 @@ module tb_atlas_dos_write_gate #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,
  integer crc_words=0,crc_controls=0,crc_status_reads=0,crc_cap_reads=0,crc_result_reads=0,crc_sessions=0,crc_busy_ticks=0,crc_software_fallbacks=0,crc_hw_retires=0;
  integer crc_input_index=0,crc_input_mode=0,crc_irq_busy=0;reg[15:0]crc_last_cap=0,crc_last_cap_alu=0;
  reg [63:0] op,a,b,c;
- reg [15:0] data;
+ reg [31:0] data;
+ reg h_clk=0,h_access=1,h_rd=0,h_wr=0,h_done=0,live_wait=0;
+ reg [7:0] h_addr=0;reg [3:0] h_be=15;reg [31:0] h_data=0;
+ wire [31:0] h_readback;wire h_wait;
+ generate if(BULK_PRESENT)begin:hclock
+   always #H_HALF h_clk=~h_clk;
+ end endgenerate
  reg live=0,recovered=0,arm=0,revoke=0;
  reg [63:0] live_boot=0,live_lease=0,hboot=0,hlease=0;
  reg [15:0] live_owner=0,hwd=0;
@@ -67,14 +73,43 @@ module tb_atlas_dos_write_gate #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,
  atlas_cpu_bank bridge(.clk(clk),.rst(rst),.cpu_rst(cpu_rst),.hack_plus(1'b1),.instruction_valid(valid&&run_cpu),.mem_read_intent(ri),.mem_write_intent(wi),.mem_addr(addr),.mem_out(alu),.hold(hold),.bank_owned(owned),.bank_mem_in(bank_data),.fault(fault),.req_valid(qv),.req_ready(qr),.req_addr(qa),.req_write(qw),.req_wdata(qd),.rsp_valid(sv),.rsp_ready(sr),.rsp_rdata(sd),.rsp_error(se));
  atlas_bank_window window(.clk(clk),.rst(rst),.hack_plus(1'b1),.cpu_req_valid(qv),.cpu_req_ready(qr),.cpu_req_addr(qa),.cpu_req_write(qw),.cpu_req_wdata(qd),.cpu_rsp_valid(sv),.cpu_rsp_ready(sr),.cpu_rsp_rdata(sd),.cpu_rsp_error(se),.mem_req_valid(mv),.mem_req_ready(mr),.mem_req_addr(ma),.mem_req_write(mw),.mem_req_wdata(md),.mem_rsp_valid(rv),.mem_rsp_ready(rr),.mem_rsp_rdata(rd_q),.mem_rsp_error(re));
  assign mr=!pending&&!rv_q&&clocks%3!=0;assign rv=rv_q;assign re=0;
+ generate if(!BULK_PRESENT)begin:word_guest
  atlas_file_guest_mmio dut(.clk(clk),.rst(rst),.cpu_rst(cpu_rst),.hack_plus(1'b1),.service_active(service),.irq_context(irq_context),
  .cpu_select(select),.cpu_retire(retire),.cpu_read_intent(ri),.cpu_write_intent(wi),.cpu_offset(addr[2:0]),.cpu_wdata(alu),.cpu_rdata(mmio_data),
  .trusted_live(live&&owner_live),.trusted_arm_valid(arm),.trusted_recovered(recovered),.trusted_boot(live_boot),.trusted_lease(live_lease),.trusted_owner(live_owner),.trusted_revoke(revoke),.trusted_arm_ready(arm_ready),
  .armed(armed),.state_code(state),.fenced(fenced),.req_valid(req_valid),.req_boot(boot),.req_lease(lease),.req_owner(owner_tag),.req_id(rid),.cpu_words(cpu_words),
  .host_cmd_valid(hc),.host_cmd(hcmd),.host_boot(hboot),.host_lease(hlease),.host_id(hid),.host_cmd_ready(hcmd_ready),
  .host_io_valid(hio),.host_io_write(hiow),.host_wdata(hwd),.host_io_ready(hrdy),.host_rvalid(hrvalid),.host_rdata(hrd),.host_rejected(hrej),.host_words(host_words));
+ end else begin:bulk_guest
+ assign hrdy=0;assign hrvalid=0;assign hrd=0;assign hrej=0;assign host_words=0;assign hcmd_ready=0;assign arm_ready=0;
+ atlas_file_hps_bulk_mmio dut(.h_clk(h_clk),.cpu_clk(clk),.reset(rst),.cpu_rst(cpu_rst),.h_access(h_access),
+ .owner_live(live&&owner_live),.owner_recovered(recovered),.owner_boot(live_boot),.owner_lease(live_lease),.owner_id(live_owner),
+ .avs_address(h_addr),.avs_read(h_rd),.avs_write(h_wr),.avs_byteenable(h_be),.avs_writedata(h_data),.avs_readdata(h_readback),.avs_waitrequest(h_wait),
+ .hack_plus(1'b1),.service_active(service),.irq_context(irq_context),
+ .cpu_select(select),.cpu_retire(retire),.cpu_read_intent(ri),.cpu_write_intent(wi),.cpu_offset(addr[2:0]),.cpu_wdata(alu),.cpu_rdata(mmio_data),
+ .armed(armed),.state_code(state),.fenced(fenced),.req_valid(req_valid),.req_boot(boot),.req_lease(lease),.req_owner(owner_tag),.req_id(rid),.cpu_words(cpu_words));
+ end endgenerate
  task ck(input logic ok,input string msg);begin checks++;if(ok!==1'b1)$fatal(1,"%s pc=%0d bank=%0d gate=%0d state=%0d",msg,pc,selected,ram[3526],state);end endtask
  task tick;begin #1;clk=1;#1;clk=0;#1;end endtask
+ // HPS bus advances its own clock while the actual CPU domain is
+ // ticking. In the live-wait profile the retired guest executes
+ // during the bridge polls; no fake storage wall-clock time is added.
+ task bulk_tick;begin
+  run_cpu=live_wait&&calling&&pc!=done_pc&&pc!=trap_pc&&!fault;
+  tick;run_cpu=0;
+ end endtask
+ task hbus(input logic writing,input [7:0] address,input [31:0] value,input [3:0] be);begin
+  ck(BULK_PRESENT!=0,"bulk fixture only");h_done=0;
+  fork
+   begin
+    @(negedge h_clk);h_addr=address;h_data=value;h_be=be;h_rd=!writing;h_wr=writing;#1;
+    for(integer j=0;h_wait&&j<500;j++)begin @(negedge h_clk);#1;end
+    ck(!h_wait,"bounded HPS bus wait");if(!writing)data=h_readback;
+    @(posedge h_clk);#1;h_rd=0;h_wr=0;h_done=1;
+   end
+   begin while(!h_done)bulk_tick;end
+  join
+ end endtask
  task command(input [4:0] v,input [AW-1:0] x,input [15:0] d);begin cmd=v;load_addr=x;load_data=d;tick;end endtask
  task load;begin command(1,0,0);for(integer j=0;j<N;j++)begin command(2,j,image[j]);ck(written==j+1&&!ready,"loaded");end
  for(integer j=0;j<N;j++)begin command(4,j,image[j]);ck(pending_verify,"verify pending");command(0,0,0);ck(verified==j+1&&!pending_verify&&!ready,"verified");end
@@ -173,7 +208,7 @@ module tb_atlas_dos_write_gate #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,
    if(!$value$plusargs("soft_reply=%d",soft_reply_pc))soft_reply_pc=-1;
    if(!$value$plusargs("hw_start=%d",hw_start_pc))hw_start_pc=-1;
    if(!$value$plusargs("hw_end=%d",hw_end_pc))hw_end_pc=-1;
-   $readmemh(romfile,image);for(k=0;k<16384;k++)ram[k]=0;tick;rst=0;load;
+   $readmemh(romfile,image);for(k=0;k<16384;k++)ram[k]=0;tick;if(BULK_PRESENT)repeat(8*H_HALF)tick;rst=0;load;
    rc=$fscanf(32'h80000000,"%h %h %h %h",op,a,b,c);
    while(rc==4)begin
      data=0;
@@ -234,10 +269,16 @@ module tb_atlas_dos_write_gate #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,
            default:$fatal(1,"bad CRC counter");
          endcase
        end
+       28:hbus(1,a[7:0],b[31:0],c[3:0]);
+       29:hbus(0,a[7:0],0,c[3:0]);
+       30:begin ck(BULK_PRESENT!=0&&!calling,"explicit independent owner tuple");live=1;live_boot=a;live_lease=b;live_owner=c[15:0];recovered=c[16];tick;end
+       31:begin ck(BULK_PRESENT!=0,"live wait profile");live_wait=a[0];end
+       32:begin ck(BULK_PRESENT!=0&&a<1000000,"bounded modeled delay");for(integer j=0;j<a;j++)bulk_tick;end
+       33:begin ck(BULK_PRESENT!=0,"HPS access");h_access=a[0];tick;end
        default:$fatal(1,"bad fixture operation");
      endcase
      $display("R %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h",state,armed,fenced,req_valid,rid,boot,lease,owner_tag,hrej,hrvalid,hrd,cpu_words,host_words,data,ram[3617],retired,guest_cmds,guest_writes,guest_fetches,guest_reads,clocks);
-     $fflush();arm=0;recovered=0;revoke=0;hc=0;hio=0;
+     $fflush();arm=0;if(!BULK_PRESENT)recovered=0;revoke=0;hc=0;hio=0;
      rc=$fscanf(32'h80000000,"%h %h %h %h",op,a,b,c);
    end
    $finish;

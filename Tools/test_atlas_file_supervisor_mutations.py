@@ -9,7 +9,7 @@ MUTANTS={
  'ignore-count':('r->host_words==host&&','(host<=282u)&&','wrong_capture_count'),
  'skip-live-before-backend':('if(ok)ok=live(s)&&atlas_durable_exchange','if(ok)ok=atlas_durable_exchange','owner_loss_after_capture_before_save'),
  'skip-live-after-backend':('output,sizeof output)==0&&live(s);','output,sizeof output)==0;','owner_loss_while_real_save'),
- 'skip-live-after-publish':('phase(s,&r,SUP_READY,id,0,62,0)&&live(s);','phase(s,&r,SUP_READY,id,0,62,0);','owner_loss_while_publish'),
+ 'skip-live-after-publish':('step(s,SUP_PUBLISH,id,0,&r)&&phase(s,&r,SUP_READY,id,0,62,0)&&live(s);','step(s,SUP_PUBLISH,id,0,&r)&&phase(s,&r,SUP_READY,id,0,62,0);','owner_loss_while_publish'),
  'skip-fault-recovery':('(!s->active||s->faulted)&&j.phase!=AJ_CLEAR','!s->active&&j.phase!=AJ_CLEAR','lost_publish_explicit_recovery'),
  'skip-restart-recovery':('(!s->active||s->faulted)&&j.phase!=AJ_CLEAR','s->faulted&&j.phase!=AJ_CLEAR','restart_retains_resolved_evidence'),
  'ignore-unacknowledged-shutdown':('!phase(s,&q,SUP_IDLE,s->last_id,0,0,0)','false','unacknowledged_publish_shutdown'),

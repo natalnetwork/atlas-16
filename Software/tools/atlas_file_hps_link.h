@@ -14,4 +14,7 @@ typedef struct atlas_file_hps_link atlas_file_hps_link;
 atlas_file_hps_link *atlas_file_hps_link_create(const atlas_file_hps_io *,unsigned poll_limit);
 void atlas_file_hps_link_destroy(atlas_file_hps_link *);
 int atlas_file_hps_link_transport(atlas_file_hps_link *,atlas_sup_transport *);
+/* Configure the distinct AFSB whole-frame relative window. No
+ * automatic fallback or retry on a mismatched hardware capability. */
+int atlas_file_hps_link_bulk_transport(atlas_file_hps_link *,atlas_sup_transport *,atlas_sup_bulk *);
 #endif

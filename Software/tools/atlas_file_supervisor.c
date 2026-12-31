@@ -10,6 +10,7 @@ struct atlas_sup {
     atlas_journal *journal;
     atlas_durable *durable;
     atlas_sup_transport transport;
+    atlas_sup_bulk bulk;
     atlas_fwr_ingress ingress;
     atlas_fwr_receipt witness;
     uint64_t boot,last_ms,last_progress;
@@ -82,6 +83,14 @@ atlas_sup *atlas_sup_create(atlas_journal *j,const atlas_durable_backend *b,
     s->journal=j;s->transport=*t;s->boot=state.boot;s->idle_ms=idle;
     return s;
 }
+atlas_sup *atlas_sup_create_bulk(atlas_journal *j,const atlas_durable_backend *b,
+                                 const atlas_sup_transport *t,const atlas_sup_bulk *bulk,uint32_t idle)
+{
+    if(!bulk||!bulk->capture||!bulk->publish)return NULL;
+    atlas_sup *s=atlas_sup_create(j,b,t,idle);
+    if(s)s->bulk=*bulk;
+    return s;
+}
 void atlas_sup_destroy(atlas_sup *s)
 {
     if(!s)return;
@@ -145,21 +154,34 @@ int atlas_sup_pump(atlas_sup *s,uint64_t now)
      * Never re-exchange a possibly executed request. */
     s->last_id=id;
     uint8_t input[ATLAS_FWR_REQUEST_BYTES]={0},output[ATLAS_FWR_REPLY_BYTES]={0};
-    bool ok=step(s,SUP_CLAIM,id,0,&r)&&phase(s,&r,SUP_CLAIMED,id,282,0,0);
+    bool ok;
+    if(s->bulk.capture){
+        memset(&r,0,sizeof r);
+        ok=s->bulk.capture(s->bulk.context,&s->ingress,id,input,&r)==0&&valid(&r)&&
+           phase(s,&r,SUP_CLAIMED,id,282,282,0);
+    }else{
+    ok=step(s,SUP_CLAIM,id,0,&r)&&phase(s,&r,SUP_CLAIMED,id,282,0,0);
     for(unsigned i=0;ok&&i<282;i++){
         ok=step(s,SUP_READ,id,0,&r)&&phase(s,&r,SUP_CLAIMED,id,282,i+1,1);
         if(ok){input[2*i]=(uint8_t)r.word;input[2*i+1]=(uint8_t)(r.word>>8);}
+    }
     }
     /* Full, coherent private capture before any backend call. Loss of
      * ownership during a synchronous commit may still leave a durable
      * result; check again before allowing any response publication. */
     if(ok)ok=live(s)&&atlas_durable_exchange(s->durable,&s->ingress,now,input,sizeof input,output,sizeof output)==0&&live(s);
+    if(s->bulk.publish){
+        memset(&r,0,sizeof r);
+        if(ok)ok=live(s)&&s->bulk.publish(s->bulk.context,&s->ingress,id,output,&r)==0&&
+                 valid(&r)&&phase(s,&r,SUP_READY,id,0,62,0)&&live(s);
+    }else{
     if(ok)ok=step(s,SUP_RESPONSE_BEGIN,id,0,&r)&&phase(s,&r,SUP_RESPONSE,id,282,0,0);
     for(unsigned i=0;ok&&i<62;i++){
         uint16_t w=(uint16_t)((uint16_t)output[2*i]|((uint16_t)output[2*i+1]<<8));
         ok=step(s,SUP_WRITE,id,w,&r)&&phase(s,&r,SUP_RESPONSE,id,282,i+1,0);
     }
     if(ok)ok=live(s)&&step(s,SUP_PUBLISH,id,0,&r)&&phase(s,&r,SUP_READY,id,0,62,0)&&live(s);
+    }
     OPENSSL_cleanse(input,sizeof input);OPENSSL_cleanse(output,sizeof output);
     if(!ok)return fence(s);
     s->last_progress=now;

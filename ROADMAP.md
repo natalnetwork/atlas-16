@@ -2078,3 +2078,11 @@ of tight CPU polling (slow modeled ratio ≈94.2% of existing wait
 budget before actual I/O). Then actual retired guest frontend,
 trusted HPS boot/owner/mount, public SYS/app buffer/receipt,
 fresh remount/CRUD and USB/FAT32. No physical allocation yet.
+
+DOS2o full-frame AFSB + C adapter + real retired native CPU verified.
+Exact wire, 85–96% lower host accesses, 6.45–20.70× modeled
+bridge time improvement. Actual delayed-commit test proves old
+native polling budget unsafe for persistent I/O. Next implement
+bounded async timer/pending/resume with fixed protected selector/
+owner/descriptor lifetime; actual public syscall integration,
+trusted target boot/mount/remount/CRUD, then USB/FAT32.

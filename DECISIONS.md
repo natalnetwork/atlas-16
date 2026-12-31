@@ -1691,3 +1691,10 @@ Slow HPS model consumes 94.2% of native polling clocks without
 storage latency. Next full-frame bulk and bounded asynchronous
 native continuation rather than unbounded spinning or blindly
 increasing timeout. Physical Quartus timing/ordering separate.
+
+DOS2o: choose bulk AFSB candidate for the intended real host path,
+retain AFSM reference until target qualification. Generic overhead
++794 LUT6 proxies/+454 FF/+5504 RAM bits over AFSM, for modeled
+6.45–20.70× bridge time improvement. Real guest timeout after
+durable COMMIT mandates explicit pending/resume and independently
+verified abort/recovery; never infer no save from timeout.

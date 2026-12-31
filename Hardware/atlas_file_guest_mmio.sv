@@ -32,29 +32,20 @@ module atlas_file_guest_mmio (
     output logic host_rejected,
     output logic [8:0] host_words
 );
-    localparam logic [2:0] IDLE=0,READY=5;
     wire match_live=trusted_live&&trusted_boot==req_boot&&
         trusted_lease==req_lease&&trusted_owner==req_owner;
     wire revoke_now=cpu_rst||trusted_revoke||(armed&&!match_live);
     wire arm_ready;
     assign trusted_arm_ready=arm_ready&&trusted_live&&!cpu_rst;
-    wire access_ok=!rst&&!revoke_now&&armed&&match_live&&
-        hack_plus&&service_active&&!irq_context&&cpu_select;
-    wire simple_write=access_ok&&cpu_retire&&cpu_write_intent&&!cpu_read_intent;
-    wire simple_read=access_ok&&cpu_retire&&cpu_read_intent&&!cpu_write_intent;
-    wire dual_intent=access_ok&&cpu_retire&&cpu_read_intent&&cpu_write_intent;
-    logic reject_sticky,latch_valid,fetch_pending;
-    logic [15:0] held_word;
-    wire command= simple_write&&cpu_offset==0;
-    wire clear_reject=command&&cpu_wdata==5&&state_code==IDLE;
-    wire allowed_cmd=command&&cpu_wdata>=1&&cpu_wdata<=4&&
-        (cpu_wdata!=3||(!latch_valid&&!fetch_pending));
-    wire put_word=simple_write&&cpu_offset==2;
-    wire fetch_word=simple_write&&cpu_offset==3&&cpu_wdata==0&&
-        !latch_valid&&!fetch_pending;
-    wire take_word=simple_read&&cpu_offset==4&&latch_valid;
+    wire allowed_cmd,put_word,fetch_word;
     wire port_ready,port_rvalid,port_rejected;
     wire [15:0] port_rdata;
+    atlas_file_guest_frontend frontend(.clk(clk),.rst(rst),.hack_plus(hack_plus),.service_active(service_active),.irq_context(irq_context),
+        .cpu_select(cpu_select),.cpu_retire(cpu_retire),.cpu_read_intent(cpu_read_intent),.cpu_write_intent(cpu_write_intent),
+        .cpu_offset(cpu_offset),.cpu_wdata(cpu_wdata),.cpu_rdata(cpu_rdata),
+        .match_live(match_live),.revoke_now(revoke_now),.armed(armed),.state_code(state_code),.cpu_words(cpu_words),
+        .allowed_cmd(allowed_cmd),.put_word(put_word),.fetch_word(fetch_word),.port_ready(port_ready),.port_rvalid(port_rvalid),
+        .port_rejected(port_rejected),.port_rdata(port_rdata));
     atlas_file_transport transport(.clk(clk),.rst(rst),
         .trusted_arm_valid(trusted_arm_valid&&trusted_arm_ready),
         .trusted_recovered(trusted_recovered),.trusted_boot(trusted_boot),
@@ -70,6 +61,38 @@ module atlas_file_guest_mmio (
         .host_io_valid(host_io_valid),.host_io_write(host_io_write),.host_wdata(host_wdata),
         .host_io_ready(host_io_ready),.host_rvalid(host_rvalid),.host_rdata(host_rdata),
         .host_rejected(host_rejected),.host_words(host_words));
+endmodule
+
+// Shared retired frontend: no transport, owner admission or CDC of its own.
+module atlas_file_guest_frontend(
+    input logic clk,rst,hack_plus,service_active,irq_context,
+    input logic cpu_select,cpu_retire,cpu_read_intent,cpu_write_intent,
+    input logic [2:0] cpu_offset,
+    input logic [15:0] cpu_wdata,
+    output logic [15:0] cpu_rdata,
+    input logic match_live,revoke_now,armed,
+    input logic [2:0] state_code,
+    input logic [8:0] cpu_words,
+    output wire allowed_cmd,put_word,fetch_word,
+    input logic port_ready,port_rvalid,port_rejected,
+    input logic [15:0] port_rdata
+);
+    localparam logic [2:0] IDLE=0,READY=5;
+    wire access_ok=!rst&&!revoke_now&&armed&&match_live&&
+        hack_plus&&service_active&&!irq_context&&cpu_select;
+    wire simple_write=access_ok&&cpu_retire&&cpu_write_intent&&!cpu_read_intent;
+    wire simple_read=access_ok&&cpu_retire&&cpu_read_intent&&!cpu_write_intent;
+    wire dual_intent=access_ok&&cpu_retire&&cpu_read_intent&&cpu_write_intent;
+    logic reject_sticky,latch_valid,fetch_pending;
+    logic [15:0] held_word;
+    wire command= simple_write&&cpu_offset==0;
+    wire clear_reject=command&&cpu_wdata==5&&state_code==IDLE;
+    assign allowed_cmd=command&&cpu_wdata>=1&&cpu_wdata<=4&&
+        (cpu_wdata!=3||(!latch_valid&&!fetch_pending));
+    assign put_word=simple_write&&cpu_offset==2;
+    assign fetch_word=simple_write&&cpu_offset==3&&cpu_wdata==0&&
+        !latch_valid&&!fetch_pending;
+    wire take_word=simple_read&&cpu_offset==4&&latch_valid;
     // Reading the STATUS or count is side-effect-free. A DATA read has
     // an effect only at a pure read retirement, never on a fetch/hold
     // or the input side of an RMW instruction.

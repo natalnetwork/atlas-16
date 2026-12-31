@@ -2110,3 +2110,11 @@ drained and CPU quiet sample. C adapter uses bounded ordered
 full-word callbacks; no device mapping. Per-word transfer is
 a correctness baseline; autonomous bulk capture and native
 async wait needed for actual persistent latency.
+
+DOS2o AFSB separate cap: full autonomous CPU-domain capture
+282×16→141×32 CPU-write/HPS-read RAM; full response HPS-write/
+CPU-read 31×32→62×16; exact count/identity/phase and accepted-edge
+publish snapshot. Shared retired frontend keeps legacy semantics.
+C supervisor explicit bulk callbacks never fabricate per-word
+status. Separate STOP and drain/recovery. Actual linked CPU
+works; native polling delay case proves async continuation needed.

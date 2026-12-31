@@ -1706,3 +1706,13 @@ regressions and machine-readable deterministic clock budget.
   bridge time; prioritize full-frame bulk and asynchronous wait.
 
 - Extend Systembuch to 405 pages/204 diagrams.
+
+### DOS2o
+- Add AFSB autonomous complete-frame bridge and phase-exclusive
+  dual-clock packed RAM; preserve AFSM correctness reference.
+- Extend C supervisor through explicit bulk adapter, link actual
+  retired native frontend/unchanged CRC ROM to new CDC path.
+- Measure 6.45..20.70× modeled bridge improvement; native
+  delay and CRC faults retain independent durable recovery.
+
+- Extend Systembuch to 408 pages/206 diagrams.

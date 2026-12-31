@@ -5,12 +5,13 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
-enum { CAP=0,STATUS=1,NEXT=2,MASK=3,STAGE=8,GO=16,ACK=17,STOP=18,CLR=19,REPLY=20 };
+enum { CAP=0,STATUS=1,NEXT=2,MASK=3,STAGE=8,GO=16,ACK=17,STOP=18,CLR=19,REPLY=20,CAP_COUNT=28,RSP_COUNT=29,DATA=32 };
 enum { ACCESS=1,READY=2,VISIBLE=4,ERROR=8,STOP_REQ=16,STOP_SEEN=32,DRAINED=64,PENDING=128,OUTSTANDING=256 };
 #define AFSM UINT32_C(0x4146534d)
+#define AFSB UINT32_C(0x41465342)
 #define GO_KEY UINT32_C(0x474f2121)
 #define CLR_KEY UINT32_C(0x434c5221)
-struct atlas_file_hps_link { atlas_file_hps_io io;unsigned limit; };
+struct atlas_file_hps_link { atlas_file_hps_io io;unsigned limit;bool bulk,configured; };
 static bool rd(atlas_file_hps_link *l,unsigned a,uint32_t *v){*v=0;return l->io.read32(l->io.context,a,v)==0;}
 static bool wr(atlas_file_hps_link *l,unsigned a,uint32_t v){return l->io.write32(l->io.context,a,v)==0;}
 static bool status(atlas_file_hps_link *l,uint32_t *v)
@@ -31,7 +32,7 @@ static bool wait_status(atlas_file_hps_link *l,uint32_t mask,uint32_t want,uint3
 }
 static bool capability(atlas_file_hps_link *l)
 {
- uint32_t v;return rd(l,CAP,&v)&&v==AFSM;
+ uint32_t v;return rd(l,CAP,&v)&&v==(l->bulk?AFSB:AFSM);
 }
 static bool stop_and_drain(atlas_file_hps_link *l)
 {
@@ -99,8 +100,49 @@ static int step(void *ctx,unsigned act,const atlas_fwr_ingress *g,uint32_t id,ui
      !wr(l,STOP,0)||!wait_status(l,STOP_REQ|STOP_SEEN|READY,READY,&z))return -1;
  }
  if(act==SUP_SNAPSHOT)return transaction(l,act,NULL,0,0,r)?0:-1;
+ if(l->bulk&&act!=SUP_ARM)return -1;
  if(!g)return -1;
  return transaction(l,act,g,id,word,r)?0:-1;
+}
+static bool exact_bulk_status(const atlas_sup_status *r,const atlas_fwr_ingress *g,
+                              uint32_t id,unsigned phase,unsigned cpu,unsigned host)
+{
+ return r->tag.boot==g->boot&&r->tag.lease==g->lease&&r->tag.owner==g->owner&&r->id==id&&
+        r->phase==phase&&r->cpu_words==cpu&&r->host_words==host&&r->armed==1&&
+        !r->rejected&&!r->request&&!r->read_valid&&!r->quiescent&&!r->word;
+}
+static bool counts(atlas_file_hps_link *l,uint32_t cap,uint32_t rsp)
+{
+ uint32_t a,b,z;
+ return rd(l,CAP_COUNT,&a)&&rd(l,RSP_COUNT,&b)&&a==cap&&b==rsp&&status(l,&z)&&
+        !(z&(ERROR|STOP_REQ|STOP_SEEN|PENDING|OUTSTANDING|VISIBLE));
+}
+static int capture(void *ctx,const atlas_fwr_ingress *g,uint32_t id,uint8_t input[ATLAS_FWR_REQUEST_BYTES],atlas_sup_status *r)
+{
+ atlas_file_hps_link *l=ctx;
+ if(!l||!l->bulk||!g||!id||!input||!r||!capability(l))return -1;
+ memset(r,0,sizeof *r);
+ if(!transaction(l,SUP_CLAIM,g,id,0,r)||!exact_bulk_status(r,g,id,SUP_CLAIMED,282,282)||!counts(l,0,0))return -1;
+ for(unsigned i=0;i<141;i++){
+  uint32_t w;
+  if(!rd(l,DATA+i,&w))return -1;
+  for(unsigned j=0;j<4;j++)input[4*i+j]=(uint8_t)(w>>(8*j));
+ }
+ return counts(l,141,0)?0:-1;
+}
+static int publish(void *ctx,const atlas_fwr_ingress *g,uint32_t id,const uint8_t output[ATLAS_FWR_REPLY_BYTES],atlas_sup_status *r)
+{
+ atlas_file_hps_link *l=ctx;
+ if(!l||!l->bulk||!g||!id||!output||!r||!capability(l)||!counts(l,141,0))return -1;
+ memset(r,0,sizeof *r);
+ for(unsigned i=0;i<31;i++){
+  uint32_t w=0;
+  for(unsigned j=0;j<4;j++)w|=(uint32_t)output[4*i+j]<<(8*j);
+  if(!wr(l,DATA+i,w))return -1;
+ }
+ if(!counts(l,141,31)||!transaction(l,SUP_PUBLISH,g,id,0,r)||
+    !exact_bulk_status(r,g,id,SUP_READY,0,62)||!counts(l,0,0))return -1;
+ return 0;
 }
 static int live(void *ctx,const atlas_fwr_ingress *g,const atlas_fwr_receipt *w)
 {
@@ -118,6 +160,14 @@ void atlas_file_hps_link_destroy(atlas_file_hps_link *l)
 }
 int atlas_file_hps_link_transport(atlas_file_hps_link *l,atlas_sup_transport *t)
 {
- if(!l||!t)return -1;
+ if(!l||!t||l->configured)return -1;
+ l->configured=true;
  *t=(atlas_sup_transport){.context=l,.step=step,.live=live};return 0;
+}
+int atlas_file_hps_link_bulk_transport(atlas_file_hps_link *l,atlas_sup_transport *t,atlas_sup_bulk *b)
+{
+ if(!l||!t||!b||l->configured)return -1;
+ l->configured=true;l->bulk=true;
+ *t=(atlas_sup_transport){.context=l,.step=step,.live=live};
+ *b=(atlas_sup_bulk){.context=l,.capture=capture,.publish=publish};return 0;
 }

@@ -18391,3 +18391,158 @@ würden Sie mit einer Prüfsumme, einem eindeutigen Beleg und
 einem unabhängigen Widerruf auch deren Korrektheit prüfen?
 
 [Registerkarte, Quellen und Messprotokoll](../Spec/atlasfs_hps_bridge_v1.md).
+
+# Entwicklungsnachtrag: Autonomer Blocktransfer und die wirkliche CPU (DOS2o)
+
+Im vorangegangenen Versuch benötigte der HPS für einen einzigen
+Dateiauftrag viele Tausend Registertransaktionen. Der Aufwand
+entstand nicht in der Berechnung des Dateiinhalts, sondern beim
+Verwalten jedes einzelnen Datenwortes. Die einfachste technische
+Lösung bildete deshalb nicht die schnellste Architektur. Nun
+übernimmt eine kleine Zustandsmaschine die gesamte Wortfolge
+selbständig. Ein solcher Transfercontroller ist eine begrenzte
+Form der direkten Datenübertragung; er hat keine Möglichkeit,
+beliebige Speicheradressen oder beliebig lange Blöcke zu bearbeiten.
+
+## 16 Bit im Atlas, 32 Bit im HPS
+
+Ein Datei-Auftrag besitzt in diesem Protokoll genau 564 Bytes.
+Der Atlas16 überträgt ihn als 282 Worte zu 16 Bit, der HPS
+erhält denselben Inhalt als 141 Worte zu 32 Bit. Die Wortreihenfolge
+ist unverändert: Das erste 16-Bit-Wort eines Paars bildet die
+unteren 16 Bits, das nächste die oberen.
+
+Auch die Gegenrichtung ist fest definiert. Die 124 Bytes der
+Antwort entsprechen 31 Worten zu 32 Bit bzw. 62 Worten zu 16 Bit.
+Zwei kleine Speicher verbinden die Taktdomänen. Der eine wird
+ausschließlich vom CPU-seitigen Controller geschrieben und vom
+HPS gelesen, der andere besitzt die umgekehrten Zuständigkeiten.
+Die vollständige Datenfolge darf erst nach einer nachweislich
+korrekten Übernahme sichtbar werden.
+
+```mermaid
+flowchart TD
+ A["Hack+ : 282 × 16 Bit"] --> B["Controller: paarweise zusammenfassen"]
+ B --> C["141 × 32 Bit · HPS liest"]
+ C --> D["Dateidienst"]
+ D --> E["31 × 32 Bit · HPS schreibt"]
+ E --> F["Controller: Worte aufteilen"]
+ F --> G["Hack+ : 62 × 16 Bit"]
+```
+
+Der HPS erkennt die neue relative Registerbrücke an der Kennung
+AFSB. Erst nach der vollständigen Übernahme und Bestätigung des
+kontrollierten Auftrags darf er ihre Datenregister lesen. Nach
+genau 141 aufeinanderfolgenden Lesezugriffen darf er die
+31 Antwortworte schreiben. Ein falscher Index, ein verlorener
+Schreibzugriff oder eine falsche Auftragsnummer werden nicht
+durch stillschweigende Wiederholung ausgeglichen.
+
+Die Hardware zählt selbst die wirklichen Datenworte. Der
+C-Dateidienst darf keine frei erfundenen Zwischenzustände an
+das Gastbetriebssystem melden. Ein getrenntes STOP-Signal
+widerruft den Zugang; die Feststellung des Dateizustands bleibt
+Aufgabe des persistenten Dateidienstes.
+
+## Die Rechnung mit dem vollständigen Datenblock
+
+Unter denselben drei modellierten Taktverhältnissen wie beim
+vorangegangenen Versuch ergeben sich für einen Datenblock von
+512 Inhaltsbytes folgende Werte. Berücksichtigt werden die
+tatsächlichen Registerzugriffe und die simulierte Zeit des
+Transportabschnitts, nicht die physische Schreibzeit eines
+Datenträgers.
+
+| HPS:CPU Halbtakte | Einzelwortzugriffe | Blockzugriffe | Beschleunigung im Transportmodell |
+|---|---:|---:|---:|
+| 3:5 | 16.531 | 1.482 | 10,19-fach |
+| 7:2 | 13.224 | 499 | 20,70-fach |
+| 2:9 | 23.490 | 3.499 | 6,45-fach |
+
+Im ungünstigeren Verhältnis 7:2 sank der modellierte Aufwand
+von etwa 46.283 auf 2.236 CPU-Takte. Die neue generische
+Logikabbildung benötigt insgesamt 2.958 LUT-Proxys und
+2.419 Flipflops. Gegenüber der zuvor gemessenen Registerbrücke
+sind dies 794 LUT-Proxys, 454 Flipflops und 5.504 Speicherbits
+mehr. Die logische Synthese hat die beiden neuen RAMs mit
+getrennten Lese- und Schreibtakten erkannt.
+
+Diese Messwerte stellen eine nachvollziehbare Abwägung zwischen
+Zeit und Hardwarefläche dar. Sie sind jedoch weder die ALM-Zahl
+des Cyclone V noch der gemessene Durchsatz eines realen
+USB-Laufwerks.
+
+## Der echte native Code ist nun im Modell verbunden
+
+In den früheren Brückenversuchen wurden die Gast-Datenworte
+durch eine Teststeuerung geschrieben. Jetzt führt das wirklich
+simulierte Hack+-CPU-Modell den bestehenden nativen ROM-Code
+aus und übergibt die Daten über seine geprüften MMIO-Befehle
+an die neue Blockbrücke. Die C-Gegenstelle speichert das
+Dateiabbild tatsächlich auf dem Testrechner. Der ROM-Inhalt
+bleibt exakt unverändert.
+
+Der native Code prüft am Ende unabhängig die Prüfsumme der
+Antwort. In drei gekoppelten CPU-Profilen entstanden dieselben
+sechs korrekten Datei-Anforderungen, Antworten und Abbilddaten
+wie im vorangegangenen Versuch. Die CPU kann während der
+simulierten HPS-Registerzugriffe tatsächlich weiterlaufen.
+
+| CPU-Modell | Instruktionen pro vollständigem Datenblock |
+|---|---:|
+| CPU während HPS-Transport angehalten, Vergleichsbasis | 37.470 |
+| CPU läuft, normales simuliertes HPS-Verhältnis | 38.190 |
+| CPU läuft, langsameres simuliertes HPS-Verhältnis | 38.790 |
+
+Der Unterschied entsteht durch die wirklich ausgeführte
+Warteschleife. In der Praxis muss der Rechner auch damit umgehen,
+dass ein Speichervorgang viel länger als diese reine
+Registerübertragung dauern kann.
+
+## Was passiert bei einer wirklichen Unterbrechung?
+
+Ein gezielter Versuch ließ die C-Gegenstelle den neuen
+Dateistand erfolgreich speichern, verzögerte danach aber die
+Antwort um 65.000 simulierte CPU-Takte. Der native Code
+erreichte seine Wartegrenze, stornierte die Transportverbindung,
+verwarf den Antwortpuffer und meldete einen Fehler. Die Datei
+war trotzdem gespeichert. Erst die unabhängige Prüfung des
+Journals konnte dieses Ergebnis sicher feststellen.
+
+Ein weiterer Versuch verfälschte ein Wort der Antwort nach
+dem tatsächlichen Speichern. Der native Code verweigerte wegen
+der nicht stimmenden CRC die Bestätigung. Auch hier wurde der
+wirklich sichtbare Zustand unabhängig ermittelt und nicht etwa
+der Schreibauftrag erneut ausgeführt.
+
+```mermaid
+flowchart TD
+ A["Speichervorgang tatsächlich beendet"] --> B["Antwort verspätet oder beschädigt"]
+ B --> C["Gast: abbrechen und sperren"]
+ C --> D["Host: Journal unabhängig prüfen"]
+ D --> E["Bekannte Generation bestätigt"]
+ D --> F["Unbekannte Generation: weiter gesperrt"]
+```
+
+Dies ist ein besonders gutes Beispiel dafür, warum das
+Betriebssystem zwischen einem gemeldeten Fehler und einer
+unveränderten Datei unterscheiden muss. Der nächste
+Ausbauschritt muss den Dateiauftrag in einen sicheren,
+fortsetzbaren Zustand überführen, ohne die CPU während der
+gesamten Wartezeit zu blockieren. Eine bloße Verlängerung
+der Schleife wäre keine befriedigende Lösung.
+
+**Prüfstatus:** 33 direkte Brücken- und C/RTL-Versuchsgruppen,
+fünf gekoppelte native CPU-Gruppen, 15 absichtlich fehlerhafte
+Hardware- und C-Varianten erkannt. Die Tests benutzten
+reguläre Dateisystemabbilder auf dem Testrechner. Physische
+HPS-/FPGA-Abnahme, tatsächliche Laufwerke und USB/FAT32 sind
+weiterhin gesondert nachzuweisen.
+
+**Übung:** Legen Sie für einen asynchronen Schreibauftrag
+Zustände für „übertragen“, „wartend“, „Ergebnis geprüft“ und
+„Ergebnis ungewiss“ fest. Welche dieser Übergänge darf ein
+Anwendungsprogramm selbst auslösen? Wie verhindern Sie, dass
+ein Anwendungswechsel den geschützten Antwortpuffer verändert?
+
+[Technische Beschreibung und Messdaten](../Spec/atlasfs_hps_bulk_v1.md).

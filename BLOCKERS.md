@@ -1597,3 +1597,10 @@ physical HPS and board tests still open. Slow-HPS model already
 uses ≈46,283 of the ≈49,152 CPU-clock wait budget without real
 storage latency. Introduce bounded bulk transfer and asynchronous
 native wait before real persistent I/O. No automatic replay.
+
+DOS2o closes the modeled bulk register-to-retired-CPU path.
+Native 65,000-clock post-COMMIT delay now demonstrably times out,
+cancels and independently recovers committed evidence; no
+longer infer safety from ideal bridge latency. Bounded async
+native continuation and public SYS, deployed HPS mapping/CDC
+timing/owner/boot/mount, actual CRUD and FAT32 media remain open.

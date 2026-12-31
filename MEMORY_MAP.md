@@ -1326,3 +1326,8 @@ stage8..15, GO16, exact ACK17, STOP18, CLR19; frozen reply20..27.
 See Spec/atlasfs_hps_bridge_v1.md for bitfields. No change to
 guest memory or assigned HPS physical map; actual Qsys/CDC
 timing/owner and boot integration remain separate.
+
+DOS2o AFSB relative HPS window 0..172 word offsets, unallocated.
+Same 0..27 control/snapshot as AFSM; 28 capture count, 29 reply
+count, 32..172 sequential capture reads and32..62 packed reply
+writes in exact phase. No new guest ROM/RAM/MMIO address.
