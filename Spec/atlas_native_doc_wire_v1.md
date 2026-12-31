@@ -306,3 +306,29 @@ Verification:
   result is implied. Source role and code proof inputs are still
   instruction-model fixtures in this composed test; the separate actual
   retired monitor/CDC trace suite proves logic independently.
+
+## DOS2bk — actual synchronous CPU/guest frontend proof
+
+The exact DOS2bg linked ROM runs the actual cold native wire code
+on synchronous Hack+ CPU RTL, real CPU bank bridge/window, real
+retired guest file frontend and mailbox, actual authenticated grant
+echo RTL and independent DOS2bh retired-PC witness. The initial committed
+Writer state is exported by the genuine linked instruction model;
+the test-only trampoline writes mode and bank by actual retirement
+and enters the unmodified linked gate. ROM selection and grant/boot
+admission are fixtures, not a physical board loader.
+
+Two cases (successful document and second-reply CRC fault) emit five
+complete independent reference ADC1 frames. The testbench provides
+byte-accurate independent ADR1 reply vectors, not a live C host
+callback in this stage. Actual accepted host claims and sequential
+word transfers are checked, as are exact scope and native scrub,
+retired release ACK, final delivery PC, and fail-stop on bad reply.
+No out-of-range or unrelated CPU local RAM writes, no external bank
+writes; every source, request, reply and private wire scratch word is
+zeroed after return/fail-stop. 3,247,264 simulated clocks,
+1,623,470 retired instructions, 30 external bank reads and 3,230
+word/explicit checks. Simulated cycles are not physical elapsed time.
+The next step links this actual CPU/frontend path to the live ADW1
+C provider and AFSB service; independent physical trust and timing
+remain explicit. No R5/default ROM change.
