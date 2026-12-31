@@ -19752,3 +19752,32 @@ Ein zweiter Versuch unterbricht die Antwort nach dem dauerhaften Commit, indem d
 **Übung.** Warum muss die Stilllegung beider Ports geprüft werden, bevor das Journal freigegeben wird? Vergleichen Sie die Zustände im Modul `atlas_file_hps_service.c` und erklären Sie, warum auch nach einer korrekt nachgewiesenen Transaktion eine fehlende Antwort niemals ein automatischer Wiederholungsauftrag sein darf.
 
 Die Simulation vereint tatsächliches natives ROM, CPU, Bus-RTL und C-Dienst. Sie ersetzt nicht die physische ARM-/FPGA-Abnahme, die Zuordnung der HPS-Register, die vertrauenswürdige Boot-Berechtigung oder die Prüfung eines echten FAT32-/USB-Datenträgers.
+
+# Entwicklungsnachtrag: FAT32 und Dateiaustausch mit PCs (DOS2ai)
+
+AtlasFS speichert unsere eigenen Dateien in einem einfachen, überprüfbaren Format. Für den Austausch mit gewöhnlichen PCs ist FAT32 interessant. Dieses Dateisystem verwaltet Speicherbereiche als Cluster. Der Verzeichniseintrag enthält den ersten Cluster und die Dateigröße; die File Allocation Table (FAT) enthält die Verweise auf alle weiteren Cluster.
+
+```mermaid
+flowchart LR
+   A["Root-Verzeichnis: Datei"] --> B["Cluster 3"]
+   B --> C["Cluster 8"]
+   C --> D["Cluster 9"]
+   D --> E["Ende der Kette"]
+```
+
+Der Referenzversuch benutzt echte FAT32-Images, die mit `mkfs.fat` erstellt wurden. Die beiden FAT-Kopien müssen übereinstimmen. Eine Clusterkette darf keine Schleife bilden oder einen bereits von einer anderen Datei belegten Cluster referenzieren. Ein ausdrücklich als defekt markierter Cluster wird nicht neu belegt.
+
+| FAT32-Kettenwert (untere 28 Bit) | Bedeutung |
+|---|---|
+| 0x00000000 | Frei |
+| 0x00000002 bis zum gültigen Clusterende | Weiterer Cluster |
+| 0x0FFFFFF7 | Defekter Cluster |
+| 0x0FFFFFF8 bis 0x0FFFFFFF | Ende der Kette |
+
+Unser Python-Referenzprogramm `atlas_fat32_exchange.py` liest aus einer unveränderlichen Kopie, importiert ausgewählte Dateien nach AtlasFS und exportiert Atlas-Dateien in ein neues FAT32-Image. Für den ersten Versuch sind kurze DOS-Dateinamen (8.3) im Wurzelverzeichnis vorgesehen. Unbekannte Formate, lange Namen, Unterverzeichnisse bzw. fehlerhafte Zuordnungen werden nicht stillschweigend beschädigt.
+
+Sechs erzeugte FAT32-Images, darunter eine 4-MiB-Datei, bestanden die unabhängige Prüfung mit `fsck.fat` und das bytegenaue Rücklesen mit GNU mtools. Hinzu kommen 19 Fälle mit falschen oder nicht unterstützten Zuständen und sieben gezielte Fehler-Mutationen. Die Original-Images blieben unverändert.
+
+**Laborübung.** Im PC-Testpaket `Atlas16-FAT32-Austauschtest.zip` liegt neben dem nativen AtlasFS-Image ein echtes 64-MiB-FAT32-Volume-Image. Importieren Sie `PCTEXT.TXT` und exportieren Sie `HELLO.BAS` zurück. Prüfen Sie die jeweils neu erzeugte Datei mit dem zweiten Dateisystem. Warum ist es wichtig, den bisherigen Cluster einer Datei erst nach der erfolgreichen neuen Zuordnung freizugeben?
+
+Für ein wirklich abziehbares Medium sind andere Nachweise erforderlich: Die physische Linux-FAT32-Einbindung, die HPS-/AtlasOS-Anbindung, ein sicherer Auswurf und Schreibfehler am Gerät müssen noch geprüft werden. Der PC-Versuch ist weder eine USB-Treiber-Freigabe noch ein Test unter Windows.

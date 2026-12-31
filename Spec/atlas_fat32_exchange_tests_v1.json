@@ -1,0 +1,77 @@
+{
+  "new": {
+    "bytes": 1284,
+    "sha256": "b2ab79fa78fa8f29d6685a6abf83c4976c35938aaf318c20982cd5816f65b71f",
+    "fsck": "4 files, 5/129022 clusters"
+  },
+  "replace": {
+    "bytes": 2000,
+    "sha256": "5c0e0ea421571c300b5df6aec0a118b5c3dc02e0683a546341d5efc689df2f58",
+    "fsck": "4 files, 8/129022 clusters"
+  },
+  "external_roundtrip": true,
+  "atlas_export": {
+    "bytes": 14,
+    "sha256": "da054c6860752660bf0e38c32a4d634844a5ee6359d33b6c875db07e3175dee5",
+    "fsck": "4 files, 3/129022 clusters"
+  },
+  "atlasfs_roundtrip": true,
+  "bad_cluster": {
+    "bytes": 1800,
+    "sha256": "f4d80cece626c4533d72655f199dade56a82f99d2441180f679b02e1814d3fae",
+    "fsck": "4 files, 7/129022 clusters"
+  },
+  "root_chain": {
+    "bytes": 10,
+    "sha256": "3f8bb31851479fe1b6ac0a9745b786b2ad624378ab1dd1712430185db31a11f7",
+    "fsck": "24 files, 24/129022 clusters"
+  },
+  "full_root_preserved": true,
+  "maximum_4mib": {
+    "bytes": 4194304,
+    "sha256": "2b07811057df887086f06a67edc6ebf911de8b6741156e7a2eb1416a4b8b1b2e",
+    "fsck": "4 files, 8194/129022 clusters"
+  },
+  "negative_checks": [
+    "NAME",
+    "BLOCKED_WRITE",
+    "BLOCKED_READ",
+    "EXISTS",
+    "NAME",
+    "NAME",
+    "FAT_MIRROR",
+    "CHAIN",
+    "BAD_CLUSTER",
+    "ORPHAN",
+    "CROSS_LINK",
+    "READ_ONLY",
+    "UNSUPPORTED",
+    "BLOCKED_READ",
+    "BLOCKED_WRITE",
+    "BLOCKED_WRITE",
+    "UNSUPPORTED",
+    "NO_SPACE",
+    "BOUNDS"
+  ],
+  "negative_count": 19,
+  "source_unchanged": true,
+  "scope": "synthetic FAT32 volume images; no actual mount, USB or SD",
+  "oracle_tools": {
+    "mkfs_fat_fsck_fat": "4.2",
+    "mtools": "4.0.48"
+  },
+  "mutations_rejected": [
+    "mirror",
+    "bad-allocation",
+    "crosslink",
+    "orphan",
+    "blocked-sector",
+    "readonly",
+    "explicit-replace"
+  ],
+  "cli_and_extracted_package_verified": true,
+  "demo_zip_sha256": "7f045b99f2848c71b4c477aaaaca38f91bdaa08e440834cfe3e08aed8808d0c3",
+  "demo_zip_bytes": 78234,
+  "prior_atlasfs_regression": 10,
+  "prior_atlasfs_copy_regression": 3
+}

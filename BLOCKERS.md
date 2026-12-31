@@ -1834,3 +1834,15 @@ five compiled mutations rejected; prior regressions. Source-only
 regular images, board identity fixture, no real ARM daemon/MMIO,
 SD/USB/FAT32/eject or FPGA acceptance. Next: trusted physical board
 adapter/boot authority and actual FAT32 exchange path.
+
+### DOS2ai: real FAT32-format regular-image PC interchange reference
+Strict root 8.3, FAT mirrors/chains and backup/FSInfo validation,
+bad/missing/blocked cluster handling, copy-only create/replace,
+explicit AtlasFS import/export with exact content, exclusive new
+regular-image CLI. Actual mkfs.fat 4.2 64-MiB volume, mtools 4.0.48
+independent read/write and six fsck.fat-clean generated images including
+4 MiB; 19 negative cases and seven rejected executable mutations.
+Verified extracted German PC ZIP test kit with real FAT32/AtlasFS
+images and CLI, originals retained. Physical Windows mount, HPS
+Linux vfat, native AtlasDOS mount/eject, SD/USB/FPGA remain unqualified.
+Source and generator public; actual test archive delivered separately.
