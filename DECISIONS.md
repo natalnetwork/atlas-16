@@ -1939,3 +1939,12 @@ Verified extracted German PC ZIP test kit with real FAT32/AtlasFS
 images and CLI, originals retained. Physical Windows mount, HPS
 Linux vfat, native AtlasDOS mount/eject, SD/USB/FPGA remain unqualified.
 Source and generator public; actual test archive delivered separately.
+
+### DOS2au: fixed-slot SHA stream, hardware placement deferred
+The 512-bit input block uses 32 fixed word slots and decoded local byte
+enables instead of general variable part-select updates. Measured isolated
+cycles are identical; initial mapped estimates fall from 5,279 to 3,428
+ALUT primitives. This is not a finalized resource allocation. Physical
+fit, HPS EVP comparison including transfer cost, and immutable owner-bound
+source proof decide deployment; existing pinned ROM and file digest paths
+must not be weakened.

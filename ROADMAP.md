@@ -2390,3 +2390,10 @@ lease, exact receipt and actual independent board-live readbacks, tested
 real native file stream. Physical trusted provider transport must consume
 this proposal rather than caller/guest flags; actual vendor Qsys, HPS
 register mapping, physical FAT32/USB and guest public API remain open.
+
+### DOS2au: how live documents obtain an expected digest
+Logical candidate verified, not a production hardware allocation. Next
+establish immutable owner/lease-bound bytes and file-save descriptor
+issuance; compare native/HPS/FPGA path cost including source transfer.
+Existing secure load/commit paths must remain unchanged; physical Qsys
+and HPS/USB acceptance open.

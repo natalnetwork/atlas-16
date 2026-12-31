@@ -1570,3 +1570,8 @@ Verified extracted German PC ZIP test kit with real FAT32/AtlasFS
 images and CLI, originals retained. Physical Windows mount, HPS
 Linux vfat, native AtlasDOS mount/eject, SD/USB/FPGA remain unqualified.
 Source and generator public; actual test archive delivered separately.
+
+### DOS2au address status
+No addresses or register bits allocated. The isolated stream has only
+direct synchronous RTL signals; no guest MMIO, DMA descriptor, interrupt,
+or implied access authority. Existing file and overlay maps unchanged.

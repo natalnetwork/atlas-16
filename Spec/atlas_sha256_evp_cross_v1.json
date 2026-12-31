@@ -1,0 +1,41 @@
+{
+  "schema": "atlas-sha256-evp-cross-v1",
+  "scope": "actual x86 library and static ARMv7 Cortex-A9 QEMU user-mode; timings are host observations only, not HPS cycles",
+  "compiler": "arm-linux-gnueabihf-gcc-14 (Debian 14.2.0-19) 14.2.0",
+  "emulator": "qemu-arm version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+  "arm_openssl_package": "3.5.9-1~deb13u1",
+  "source_sha256": "e2e6b69faf9c0f829da3db47a3313dab98bf7bf4d22561d437c7a1242d7ab6ba",
+  "x86": [
+    {
+      "bytes": 4096,
+      "repetitions": 2000,
+      "median_cpu_ns": 4447316,
+      "median_wall_ns": 4447873,
+      "sha256": "8877a42f8edc621fddc2684b1beb99fad3cb7e244745a71a6740e5b1a7505180"
+    },
+    {
+      "bytes": 4194304,
+      "repetitions": 8,
+      "median_cpu_ns": 16592030,
+      "median_wall_ns": 16593590,
+      "sha256": "be37630181f7bb48dbcd740175fbf0de329a77b193c6d8078106feef5f2f1a89"
+    }
+  ],
+  "arm_qemu": [
+    {
+      "bytes": 4096,
+      "repetitions": 2000,
+      "median_cpu_ns": 54894098,
+      "median_wall_ns": 55050323,
+      "sha256": "8877a42f8edc621fddc2684b1beb99fad3cb7e244745a71a6740e5b1a7505180"
+    },
+    {
+      "bytes": 4194304,
+      "repetitions": 8,
+      "median_cpu_ns": 199438133,
+      "median_wall_ns": 199459009,
+      "sha256": "be37630181f7bb48dbcd740175fbf0de329a77b193c6d8078106feef5f2f1a89"
+    }
+  ],
+  "digest_pairs_exact": 2
+}

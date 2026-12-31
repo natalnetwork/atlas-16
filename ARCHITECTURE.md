@@ -2396,3 +2396,11 @@ the separate authenticated board provider and actual independent live
 readbacks must agree before one-shot native activation. Pending plan
 and exclusive external release lease are mutually exclusive. Hardware
 provider, privileged mapping and physical acceptance remain separate.
+
+### DOS2au: isolated document digest
+A separate fixed-slot 16-bit SHA-256 stream candidate can accept exact
+byte counts from 0 to 4 MiB, synthesize padding, and reject malformed
+length/keep/command sequences. The previously pinned ROM verification
+compressor remains independent. This candidate is not connected to the
+memory bus, owner grants, existing FPGA tops, or native file API; HPS
+OpenSSL hashing is still the deployed host-reference path.

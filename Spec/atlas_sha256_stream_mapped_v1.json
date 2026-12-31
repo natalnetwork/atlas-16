@@ -1,0 +1,117 @@
+{
+  "schema": "atlas-sha256-stream-mapped-v1",
+  "scope": "isolated Yosys Cyclone-V mapped primitive counts and zero-delay Icarus; no ALM packing, fit or timing",
+  "yosys": "Yosys 0.52 (git sha1 fee39a3284c90249e1d9684cf6944ffbbcbb8f90)",
+  "source_sha256": "e917144da72a5335a901c0cb32d8314396aff8c1d2e41e6dbfe76f461f24c30a",
+  "compressor_sha256": "177c4d9cd1932a08b82c2a33333590c454ee8c5a89caa2bdb99a997aa808676c",
+  "sizes": [
+    0,
+    1,
+    55,
+    56,
+    63,
+    64,
+    65,
+    127,
+    128,
+    129,
+    512
+  ],
+  "reference_4state": {
+    "messages": 11,
+    "checks": 3928,
+    "cycles_4096": 0,
+    "cycles_4mib": 0,
+    "total_clocks": 4742
+  },
+  "profiles": [
+    {
+      "cells": {
+        "MISTRAL_ALUT2": 559,
+        "MISTRAL_ALUT3": 730,
+        "MISTRAL_ALUT4": 712,
+        "MISTRAL_ALUT5": 450,
+        "MISTRAL_ALUT6": 567,
+        "MISTRAL_ALUT_ARITH": 410,
+        "MISTRAL_FF": 2123,
+        "MISTRAL_M10K": 1,
+        "MISTRAL_NOT": 5
+      },
+      "alut_primitives": 3428,
+      "flip_flops": 2123,
+      "m10k": 1,
+      "no_bram": false,
+      "external_checks": {
+        "messages": 11,
+        "checks": 3928,
+        "cycles_4096": 0,
+        "cycles_4mib": 0,
+        "total_clocks": 4742
+      }
+    },
+    {
+      "cells": {
+        "MISTRAL_ALUT2": 565,
+        "MISTRAL_ALUT3": 809,
+        "MISTRAL_ALUT4": 779,
+        "MISTRAL_ALUT5": 508,
+        "MISTRAL_ALUT6": 537,
+        "MISTRAL_ALUT_ARITH": 414,
+        "MISTRAL_FF": 2155,
+        "MISTRAL_NOT": 5
+      },
+      "alut_primitives": 3612,
+      "flip_flops": 2155,
+      "m10k": 0,
+      "no_bram": true,
+      "external_checks": {
+        "messages": 11,
+        "checks": 3928,
+        "cycles_4096": 0,
+        "cycles_4mib": 0,
+        "total_clocks": 4742
+      }
+    }
+  ],
+  "existing_compressor_only": {
+    "cells": {
+      "MISTRAL_ALUT2": 104,
+      "MISTRAL_ALUT3": 617,
+      "MISTRAL_ALUT4": 631,
+      "MISTRAL_ALUT5": 336,
+      "MISTRAL_ALUT6": 539,
+      "MISTRAL_ALUT_ARITH": 298,
+      "MISTRAL_FF": 1292,
+      "MISTRAL_M10K": 1,
+      "MISTRAL_NOT": 1
+    },
+    "alut_primitives": 2525,
+    "flip_flops": 1292,
+    "m10k": 1
+  },
+  "indexed_baseline": {
+    "cells": {
+      "MISTRAL_ALUT2": 878,
+      "MISTRAL_ALUT3": 1328,
+      "MISTRAL_ALUT4": 1057,
+      "MISTRAL_ALUT5": 924,
+      "MISTRAL_ALUT6": 642,
+      "MISTRAL_ALUT_ARITH": 450,
+      "MISTRAL_FF": 2123,
+      "MISTRAL_M10K": 1,
+      "MISTRAL_NOT": 14
+    },
+    "alut_primitives": 5279,
+    "flip_flops": 2123,
+    "m10k": 1,
+    "source_sha256": "d8e81cd57c67c5d9e79e5d6ff795a6517558ebb9538409f456c9fdb006719e13",
+    "external_checks": {
+      "messages": 11,
+      "checks": 3928,
+      "cycles_4096": 0,
+      "cycles_4mib": 0,
+      "total_clocks": 4742
+    }
+  },
+  "model_compatibility": "Two dynamic range expressions normalized to indexed selects. Write-enable at CFG_DBITS=40 made active high to match bundled bram_m10k_map.v; unmodified condition caused first empty-message digest failure. Model correction only in temporary test copy."
+}

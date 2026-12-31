@@ -20148,3 +20148,29 @@ Die Prüfung eines großen PNG-Bildes benötigt Zeit. Deshalb wird im zweiten Du
 **Nachweis.** 123 Dokumentmodelle mit unabhängigen Objektvergleichen, 20 fehlerhafte Fälle, 1.178 abgeschnittene Dateipräfixe und zehn veränderte C-Varianten wurden geprüft. Sieben Fälle lieferten beim tatsächlichen ARM-Cortex-A9-Programm in QEMU exakt dasselbe Ergebnis wie auf dem PC. Im PC-Referenztest verringerte sich die beobachtete Zeit etwa von 6,29 auf 3,16 Millisekunden. Das ist noch keine Messung realer HPS- oder Hack+-Taktzyklen. Die eigentliche Darstellung der Bildpunkte und die native Writer-Oberfläche sind nächste Schritte.
 
 **Übung.** Warum ist ein unveränderlicher Speicherblock Voraussetzung, wenn der zweite Durchlauf die vollständige Prüfsumme nicht erneut berechnet? Welche zusätzlichen Daten könnte ein Renderer aus einem Textobjekt benötigen, um eine Zeile proportional zu setzen?
+
+# Entwicklungsnachtrag: Prüfsummen aus einem veränderlichen Dokument (DOS2au)
+
+Unser Dateidienst erwartet eine SHA-256-Prüfsumme über die exakten Daten, bevor er eine neue Dateiversion bestätigt. Bisher kann ein Testprogramm die Prüfsumme seines bekannten Beispieltexts beim Bau erhalten. Ein gerade bearbeitetes Dokument benötigt jedoch eine neu berechnete Prüfsumme. Wir untersuchen deshalb einen getrennten Datenstrom-Rechner; der vorhandene Prüfer des ROM-Laders bleibt unverändert.
+
+```mermaid
+flowchart LR
+   W["16-Bit-Datenwort"] --> B["32 Wortplätze · 64 Byte"]
+   B --> P["Block + SHA-Padding"]
+   P --> H["64 Prüfrunden + Kettenwert"]
+   H --> D["256-Bit-Prüfsumme"]
+```
+
+Der Eingabepuffer nimmt jeweils zwei Bytes auf. Ist die deklarierte Dateilänge ungerade, wird am Ende nur das untere Byte übernommen. SHA-256 ergänzt ein Bitmuster und die als 64-Bit-Zahl dargestellte Dateilänge in Bits; anschließend verarbeitet die Schaltung Blöcke von 512 Bits. Das Zwischenergebnis eines Blocks bildet den Kettenwert für den nächsten Block. Erst nach allen Prüfrunden wird das 256-Bit-Ergebnis sichtbar. Ein zu kurzer oder zu langer Datenstrom führt zu einem Fehler, ein Abbruch verwirft den Zwischenzustand.
+
+| Messgröße des isolierten Entwurfs | Ergebnis |
+|---|---:|
+| 4 KiB Daten | 6.404 Systemtakte |
+| 4 MiB Daten | 6.422.660 Systemtakte |
+| Variable Pufferauswahl → feste Wortplätze | 5.279 → 3.428 ALUT-Primitiven |
+
+Die feste Auswahl mit lokalen Schreibfreigaben spart etwa 35 Prozent der geschätzten ALUT-Primitiven, ohne die Anzahl der Takte zu erhöhen. Bei angenommenen 50 MHz entsprächen 4 MiB rund 128 ms reiner Rechenzeit. Diese Yosys-Zählung ist keine Quartus-ALM-Belegung und keine geprüfte Taktfrequenz. Der HPS kann den gleichen Algorithmus bereits mit der OpenSSL-Bibliothek ausführen. Welche Variante sich lohnt, hängt vom Speicherort und den Übertragungskosten ab.
+
+**Nachweis.** 106 unabhängig erzeugte Nachrichten, darunter genau 4 MiB, bestanden 8.826.349 logische Prüfungen. Acht gezielt veränderte RTL-Varianten wurden abgewiesen. Der bestehende ROM-Lader durchlief unverändert seine 10.863.535 Prüfungen. Noch fehlt die sichere Bindung an den unveränderlichen Dateipuffer und die physische Abnahme; wir aktivieren den neuen Rechner nicht im Hauptentwurf.
+
+**Übung.** Warum muss die Länge des Datenstroms zusätzlich zur Prüfsumme kontrolliert werden? Berechnen Sie die theoretische Datenrate bei 50 MHz und erklären Sie, warum Kopierkosten und Speicherwartezeiten den Vergleich mit dem ARM-Prozessor verändern können.

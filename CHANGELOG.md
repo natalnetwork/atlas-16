@@ -1969,3 +1969,8 @@ Source and generator public; actual test archive delivered separately.
   board-live validation before one-shot activation, with real native
   guest stream and corrupt-commit recovery tested. No ROM additions;
   physical board supervisor transport remains open.
+
+- DOS2au: independent bounded 16-bit SHA-256 message stream candidate;
+  fixed-slot buffer, exact-length and fail-closed protocol, measured
+  cycles/primitive tradeoff, nonprivileged CPU-side benchmark. Production
+  file, CPU and overlay transport unmodified.

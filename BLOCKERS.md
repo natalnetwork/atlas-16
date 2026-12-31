@@ -1871,3 +1871,10 @@ and receipt, and refuses arbitrary direct ingress. The separate actual
 authenticated board transport is still required: test-only owner
 fixture is not a trusted physical provider. No vendor generation,
 actual HPS mappings, physical USB or guest public mount path yet.
+
+### DOS2au
+Logical streaming digest candidate exists. A digest by itself cannot approve
+a guest file write. Need immutable owner-scoped source across both hashing
+and chunk transfer plus exact lease/generation/revocation binding. Actual
+HPS benchmark, bus/DDR contention, Quartus fit and timing not measured;
+no production placement or real media operation accepted.

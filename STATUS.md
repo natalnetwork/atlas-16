@@ -4273,3 +4273,13 @@ COMMIT recovery (1,032,244 / 1,044,989). Same guest retirements as earlier,
 new owner denied until verified final journal drain. Seven compiling
 managed-owner mutants rejected. ARM cross compile.
 Physical board provider and hardware mapping remain open.
+
+### DOS2au: live-document SHA-256 source candidate
+Separate bounded 16-bit stream around the existing compressor, not the
+pinned overlay loader. 106 messages including 4 MiB, 8,826,349 RTL checks;
+4 KiB 6,404 and 4 MiB 6,422,660 isolated clocks; eight compiled mutants.
+Fixed slots reduce estimated ALUT primitives 5,279 to 3,428 at identical
+clock count. No production bus, MMIO, ROM or hardware changes. HPS
+OpenSSL pure-memory comparative benchmark prepared; actual HPS cycles and
+owner-bound immutable buffer service remain open. ROM pinned loader
+regression 10,863,535 checks, exact prior budget.

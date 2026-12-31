@@ -1,0 +1,75 @@
+--- Hardware/atlas_sha256_stream.sv
++++ Hardware/atlas_sha256_stream.sv
+@@ -20,7 +20,7 @@
+     logic [22:0] total,received;
+     logic [5:0] used;
+     logic marker;
+-    wire [511:0] buffer;
++    logic [511:0] buffer;
+     logic [255:0] chain;
+     wire [22:0] remaining=total-received;
+     wire [63:0] bit_length={38'b0,total,3'b0};
+@@ -32,26 +32,6 @@
+     wire bad_word=state==RX&&word_valid&&!begin_msg&&!finish_msg&&
+         !((word_keep==2'b11&&remaining>=23'd2)||(word_keep==2'b01&&remaining==23'd1));
+     wire compressor_done;
+-    // Fixed 16-bit slots avoid a variable 512-bit shift network on every byte.
+-    // The slot decoder and two local byte enables are shared by message and pad.
+-    wire erase_slots=rst||cancel||command_fault||bad_word||
+-        (begin_msg&&terminal)||(state==COMPLETE&&compressor_done);
+-    for(genvar k=0;k<32;k++)begin: lanes
+-        logic [15:0] slot;
+-        assign buffer[511-16*k-:16]=slot;
+-        always_ff @(posedge clk)begin
+-            if(erase_slots)slot<=0;
+-            else if(used[5:1]==5'(k))begin
+-                if(state==RX&&word_valid)begin
+-                    slot[15:8]<=word_data[7:0];
+-                    slot[7:0]<=(word_keep==2'b11)?word_data[15:8]:8'b0;
+-                end else if(state==PAD)begin
+-                    if(used[0])slot[7:0]<=pad_byte;
+-                    else slot[15:8]<=pad_byte;
+-                end
+-            end
+-        end
+-    end
+     wire [255:0] compressed;
+     atlas_sha256_block compressor(
+         .clk(clk),.rst(rst||cancel||terminal||command_fault||bad_word),
+@@ -68,16 +48,18 @@
+         if(rst||cancel||command_fault||bad_word)begin
+             state<=(rst||cancel)?IDLE:FAIL;
+             total<=0;received<=0;used<=0;marker<=0;kind<=MESSAGE;
+-            chain<=0;
++            buffer<=0;chain<=0;
+         end else if(begin_msg&&terminal)begin
+             state<=RX;total<=length;received<=0;used<=0;marker<=0;kind<=MESSAGE;
+-            chain<=IV;
++            buffer<=0;chain<=IV;
+         end else case(state)
+             RX:begin
+                 if(finish_msg)begin
+                     marker<=1;kind<=(used<=6'd55) ? FINAL_PAD : MORE_PAD;state<=PAD;
+                 end else if(word_valid)begin
++                    buffer[511-8*used-:8]<=word_data[7:0];
+                     if(word_keep==2'b11)begin
++                        buffer[503-8*used-:8]<=word_data[15:8];
+                         received<=received+23'd2;
+                         used<=used+6'd2;
+                         if(used==6'd62)state<=LAUNCH;
+@@ -88,13 +70,14 @@
+                 end
+             end
+             PAD:begin
++                buffer[511-8*used-:8]<=pad_byte;
+                 marker<=0;
+                 used<=used+6'd1;
+                 if(used==6'd63)state<=LAUNCH;
+             end
+             LAUNCH:state<=COMPLETE;
+             COMPLETE:if(compressor_done)begin
+-                chain<=compressed;used<=0;
++                chain<=compressed;buffer<=0;used<=0;
+                 case(kind)
+                     MESSAGE:state<=RX;
+                     MORE_PAD:begin kind<=FINAL_PAD;state<=PAD;end

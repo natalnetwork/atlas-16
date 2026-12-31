@@ -1,0 +1,49 @@
+{
+  "schema": "atlas-sha256-stream-budget-v1",
+  "source_sha256": "e917144da72a5335a901c0cb32d8314396aff8c1d2e41e6dbfe76f461f24c30a",
+  "scope": "isolated synchronous RTL; not guest or measured board clocks",
+  "verilator": "5.032",
+  "messages": 106,
+  "checks": 8826349,
+  "mutations_rejected": 8,
+  "benchmarks": [
+    {
+      "bytes": 4096,
+      "system_clocks": 6404,
+      "seed": 83
+    },
+    {
+      "bytes": 4194304,
+      "system_clocks": 6422660,
+      "seed": 83
+    }
+  ],
+  "hypothetical_clock_hz": 50000000,
+  "long_stream_hypothetical_bytes_per_second": 32652390.13119175,
+  "host_reference": {
+    "scope": "AMD EPYC x86-64 CPU time, OpenSSL EVP, measured on PC; no HPS or FPGA speedup conclusion",
+    "samples": [
+      {
+        "bytes": 4096,
+        "repetitions": 2000,
+        "median_cpu_ns": 4478082,
+        "median_wall_ns": 4534564,
+        "sha256": "8877a42f8edc621fddc2684b1beb99fad3cb7e244745a71a6740e5b1a7505180"
+      },
+      {
+        "bytes": 4194304,
+        "repetitions": 8,
+        "median_cpu_ns": 16892229,
+        "median_wall_ns": 16945099,
+        "sha256": "be37630181f7bb48dbcd740175fbf0de329a77b193c6d8078106feef5f2f1a89"
+      }
+    ]
+  },
+  "overlay_transport_unchanged": {
+    "checks": 10863535,
+    "responses": 1843314,
+    "verified_words": 671743,
+    "held_cycles": 11676120,
+    "running_cycles": 112
+  }
+}

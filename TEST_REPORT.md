@@ -7773,3 +7773,27 @@ no new proposal before actual recovered/final-drained journal. Exact
 prior guest retire counts preserved on both. Seven compiling managed-
 owner mutants rejected. ARMv7 Cortex-A9 C compile.
 No actual board/MMIO or physical USB.
+
+### DOS2au isolated dynamic hash
+Verilator 5.032: 106 independent messages (0..4 MiB), 8,826,349 checks;
+8 executing RTL mutants rejected; 4 KiB exactly 6,404 clocks and 4 MiB
+exactly 6,422,660. Existing block engine 15 messages/108 blocks/7,145
+checks; existing 8-bank overlay transport 10,863,535 checks with exact
+prior cycle/response budget. Pure-memory reference EVP API matches
+independent hashlib for same 4 KiB/4 MiB streams. Mapped estimates and
+simulation details: Spec/atlas_sha256_stream_mapped_v1.json. No production
+MMIO, DDR, Quartus fit/STA or real HPS/FPGA/USB operation.
+Mapped external regression: 11 messages including padding boundaries and
+all lifecycle cases, 3,928 external checks / 4,742 clocks identically
+on indexed RTL, fixed-slot RTL, and both mapped normal/no-BRAM netlists.
+Normal 3,428 ALUT primitives / 2,123 FF / 1 M10K; no-BRAM 3,612 /
+2,155 / 0. Existing compressor-only estimate 2,525 ALUT primitives.
+The uncorrected 40-bit M10K simulation enable failed; temporary model
+syntax and polarity matched the bundled techmap, and the independent
+no-BRAM map passed without that model. This is not a vendor simulation.
+Actual static ARMv7 Cortex-A9 benchmark QEMU with GCC 14.2/OpenSSL
+3.5.9: 2 exact x86/ARM/hashlib digest pairs, same source and data.
+Static library linkage warns on dlopen/getaddrinfo/gethostbyname;
+the hash-only run completed. QEMU timings are host observations, not
+HPS cycles. System book 450 pages/241 diagrams, prior 449 page texts,
+links/outline and six raster samples unchanged; new page visually checked.
