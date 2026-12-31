@@ -4743,3 +4743,13 @@ call; no alternative root or shell call. Full linked vmlinux,
 raw Image and compressed zImage repeat the exact 5,120-byte
 initramfs verification. No boot; generated QTS/BSP, qualified
 DTB/firmware and independent physical bridge lifecycle still open.
+
+DOS2cg3c2f2b2a: distinct v4 Quartus Map-only private kit prepared.
+144 actual generated Qsys declarations, 79 exact RTL files and
+133 pinned generated inputs, structural elaboration; old default
+and native-AV QSF inventories reproduced exactly. Read-only QTS/BSP
+collector identifies twelve missing items in the actual earlier
+generation. Exact original Qsys archive supported directly. 23
+collector, ten Qsys-copy, eleven report defects rejected; mock Map
+success/failure/source-drift entry tests pass. Actual v4 vendor Map,
+Fit, full generated BSP and physical boot remain open.

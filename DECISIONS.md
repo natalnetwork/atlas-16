@@ -2216,3 +2216,11 @@ enable or disable traffic from a DT property before drain is proven.
   alternate init command, one execution attempt. Panic instead of
   mounting an alternative root or running any shell on failure.
   The normal upstream Linux startup remains separate.
+
+- DOS2cg3c2f2b2a: require separate v4 analysis before any new fit.
+  Source-only private kit copies the exact previously reviewed
+  generated Qsys data from the owner's existing directory or original
+  tar.gz. No new pin or broad timing exception. Preserve prior
+  default/AV project source sets; do not silently include new
+  document modules. Collect BSP sources separately without running
+  uploaded vendor code or exposing private metadata.

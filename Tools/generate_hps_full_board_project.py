@@ -15,6 +15,14 @@ QPF='QUARTUS_VERSION = "25.1"\nPROJECT_REVISION = "atlas_hps_full_fit"\n'
 # The typed instruction loader and its SHA core are logical-only until a
 # distinct HPS transport and fit are reviewed; keep default QSF unchanged.
 EXCLUDE={'atlas_hps_ddr_guard.sv','atlas_hps_ddr_backend.sv','atlas_hps_ddr_diag_core.sv','atlas_xsd_full_memtest.sv','atlas_xsd_memtest_screen.sv','atlas_diag_snapshot.sv','hack_top_a.sv','hack_ram_a.sv','mlab_sdp.sv','atlas_overlay_transport.sv','atlas_sha256_block.sv','atlas_sha256_stream.sv','atlas_overlay_register_bridge.sv','atlas_overlay_register_bridge_v2.sv','atlas_overlay_register_cdc.sv','atlas_file_hps_windows.sv','atlas_file_board_authority.sv','atlas_file_board_services.sv'}
+# Keep the already reviewed legacy fit source inventory frozen. The
+# newer file-document reset/continuity modules are explicit opt-in
+# additions of the document-v4 Map kit, not an implicit legacy update.
+DOCUMENT_V4_ONLY={'atlas_board_key_reset.sv','atlas_fpga_continuity_guard.sv',
+                  'atlas_native_doc_code_guard.sv','atlas_native_doc_hps_service.sv',
+                  'atlas_native_doc_wire_scope.sv','atlas_native_doc_witness_cdc.sv',
+                  'atlas_native_doc_witness_window.sv'}
+EXCLUDE |= DOCUMENT_V4_ONLY
 NATIVE_RTL = (
     'atlas_720_cell_coords.sv','atlas_720_classic_scanout.sv','atlas_720_display_mmio.sv',
     'atlas_720_display_select.sv','atlas_720_shared_display.sv','atlas_720_text_mode.sv',

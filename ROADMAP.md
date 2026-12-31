@@ -2778,3 +2778,9 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] DOS2cg3c2f2b2 acquire full real generated QTS/BSP inventory and
   qualify exact DTB and firmware boot path using the separate kernel.
   Qsys generation evidence alone lacks the required BSP headers.
+
+- [x] DOS2cg3c2f2b2a: exact v4 source-only Map kit and bounded private
+  BSP evidence collector. Earlier Qsys generation pins rechecked;
+  actual vendor Map/Fit and BSP still need owner-generated evidence.
+- [ ] DOS2cg3c2f2b2b: review actual Map result, then distinct exact
+  Fit/STA/CDC and generated QTS/BSP; no programming/physical action.

@@ -2139,3 +2139,9 @@ review remain open. No assembler, programming or media authorization.
   complete pinned boot image are still blockers. The official
   U-Boot qts-filter requires real generated IOCSR, pinmux, PLL, SDRAM
   and sequencer inputs; do not infer them from the old board headers.
+
+- DOS2cg3c2f2b2a: analysis-only v4 source kit is ready for an actual
+  Quartus Map on the owner's installed tool. The current environment
+  lacks Quartus; local stub elaboration is not a vendor result.
+  Owner's prior Qsys archive is complete for exact Qsys copying,
+  not for the full QTS/BSP. Await actual Map/fit and BSP evidence.

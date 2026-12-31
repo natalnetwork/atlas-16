@@ -8622,3 +8622,20 @@ equivalent temporary CPU pure-store alias for full top unchanged.
 - No physical boot or peripheral qualification, no final firmware
   or data filesystem. The source change forbids only this selected
   Linux init path's root/executable fallback.
+
+### DOS2cg3c2f2b2a: v4 analysis kit and QTS/BSP inventory
+- Exact v4 shell and actual prior generated Qsys match all 144 ports
+  including unchanged hard-I/O bindings: 79 RTL files, 133 generated
+  Qsys input pins. Icarus declaration-stub structural elaboration
+  and exact local Qsys copying pass; no actual Quartus execution.
+- Repaired stale automatic legacy source list: seven newer
+  document/reset modules are explicit v4 opt-in. Checked-in default
+  and native AV QSF/SDC reproduce byte-exactly; 52-pin manifest,
+  304 hard-HPS assignments and 13 native SDC Tcl fixture groups pass.
+- 23 malformed/incomplete collector/archive, ten Qsys-copy and eleven
+  malformed Map evidence variants reject. Actual prior generated
+  Qsys inventory lacks twelve BSP/Quartus project components.
+- Exact delivered ZIP tested against actual owner-provided original
+  archive with mock Map success, exit 7 and source change; correct
+  result archives, immutable input checks and refusal to overwrite.
+  This is not a vendor Map result, fit, STA or physical permission.
