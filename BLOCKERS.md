@@ -1864,3 +1864,10 @@ deployment, authenticated board-side owner/management and exact vendor
 Qsys mapping are still missing. Only synthetic namespace, mount and
 unmount evidence has been exercised; do not infer physical media
 readiness or release permission.
+
+### DOS2aq: independent physical owner provider
+Managed HPS source now derives exact durable boot/lease/owner proposal
+and receipt, and refuses arbitrary direct ingress. The separate actual
+authenticated board transport is still required: test-only owner
+fixture is not a trusted physical provider. No vendor generation,
+actual HPS mappings, physical USB or guest public mount path yet.

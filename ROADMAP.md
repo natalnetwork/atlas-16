@@ -2383,3 +2383,10 @@ test callback. Real privileged process/board integration, independently
 authenticated durable boot/owner at physical HPS/FPGA boundary and vendor
 generated IP still outstanding. Next: software-issued durable owner
 identity and independent board transport, then native guest route.
+
+### DOS2aq: actual durable boot/owner proposal in managed HPS service
+Managed native owner issuance/consumption from durable boot and monotonic
+lease, exact receipt and actual independent board-live readbacks, tested
+real native file stream. Physical trusted provider transport must consume
+this proposal rather than caller/guest flags; actual vendor Qsys, HPS
+register mapping, physical FAT32/USB and guest public API remain open.

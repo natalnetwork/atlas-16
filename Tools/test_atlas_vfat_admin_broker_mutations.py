@@ -10,12 +10,12 @@ ROOT=Path(__file__).resolve().parents[1]
 S=ROOT/"Software/tools/atlas_file_hps_service.c"
 B=ROOT/"Software/tools/atlas_vfat_admin_broker.c"
 MUTANTS=[
-    ("initial-native-gate",S,"||!atlas_file_hps_service_release_gate(s))return SUP_DENIED;",")return SUP_DENIED;","release-lease"),
-    ("new-bind-during-release",S,"||s->release_lease||s->release_fenced){*why","||s->release_fenced){*why","release-lease"),
-    ("finish-during-release",S,"if(s->release_lease)return SUP_DENIED;","if(s->release_lease&&0)return SUP_DENIED;","release-lease"),
+    ("initial-native-gate",S,"if(!s||s->release_lease||s->release_fenced||!atlas_file_hps_service_release_gate(s))return SUP_DENIED;","if(!s||s->release_lease||s->release_fenced)return SUP_DENIED;","release-lease"),
+    ("new-bind-during-release",S,"||s->release_lease||s->release_fenced||s->owner_plan){*why","||s->release_fenced||s->owner_plan){*why","release-lease"),
+    ("finish-during-release",S,"if(s->release_lease||s->owner_plan)return SUP_DENIED;","if((s->release_lease&&0)||s->owner_plan)return SUP_DENIED;","release-lease"),
     ("sticky-native-loss",S,"if(!lease||lease->lost||!lease->service)","if(!lease||!lease->service)","release-lease-loss"),
     ("final-live-check",S,"bool live=verified&&exact&&atlas_file_hps_release_check(lease);","bool live=verified&&exact;","release-lease-end-loss"),
-    ("fenced-native-bind",S,"||s->release_fenced){*why"," ){*why","release-lease-loss"),
+    ("fenced-native-bind",S,"||s->release_fenced||s->owner_plan){*why","||s->owner_plan){*why","release-lease-loss"),
     ("second-gate-at-lease",S,"if(!atlas_file_hps_release_check(lease)){","if(!atlas_file_hps_release_check(lease)&&0){","release-lease-begin-loss"),
     ("root-role",B,"if(getuid()||geteuid()||!single_task())","if(!single_task())","not-root"),
     ("one-thread",B,"if(getuid()||geteuid()||!single_task())","if(getuid()||geteuid()||(!single_task()&&0))","multi-thread"),

@@ -15,6 +15,18 @@ typedef struct {
     atlas_file_hps_io afsb,afge;
 } atlas_file_hps_service_config;
 int atlas_file_hps_service_open(const atlas_file_hps_service_config *,atlas_file_hps_service **);
+/* Managed host profile: direct caller-supplied ingress bind is disabled.
+ * The actual durable journal boot and locally consumed monotonic owner
+ * lease are the only proposal source. The external independent board
+ * provider must still establish/read back that exact owner and receipt;
+ * this interface is NOT physical MMIO or permission to write one. */
+typedef struct atlas_file_hps_owner_plan atlas_file_hps_owner_plan;
+int atlas_file_hps_service_open_managed(const atlas_file_hps_service_config *,atlas_file_hps_service **);
+int atlas_file_hps_owner_prepare(atlas_file_hps_service *,uint16_t trusted_owner,atlas_file_hps_owner_plan **);
+int atlas_file_hps_owner_view(const atlas_file_hps_owner_plan *,atlas_fwr_ingress *,atlas_fwr_receipt *);
+int atlas_file_hps_owner_activate(atlas_file_hps_owner_plan **,uint64_t now_ms,uint32_t *epoch,uint16_t *fwr_code);
+int atlas_file_hps_owner_cancel(atlas_file_hps_owner_plan **);
+
 /* Host-only diagnostic durable state (AJ_* result); no guest pointer. */
 int atlas_file_hps_service_state(atlas_file_hps_service *,atlas_journal_snapshot *);
 /* Actual initial generation receipt is derived from the guarded store,

@@ -1964,3 +1964,8 @@ Source and generator public; actual test archive delivered separately.
   with native exclusive release lease and one normal scoped unmount
   candidate. Actual C/native RTL tests include loss before syscall;
   physical HPS controller and board provider remain unqualified.
+
+- DOS2aq: managed durable owner proposals and actual independent
+  board-live validation before one-shot activation, with real native
+  guest stream and corrupt-commit recovery tested. No ROM additions;
+  physical board supervisor transport remains open.

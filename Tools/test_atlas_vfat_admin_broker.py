@@ -6,7 +6,7 @@ All namespace, propagation and unmount syscalls are wrapped, never real.
 import argparse,ctypes as C,os,errno,tempfile,hashlib,struct,sys,threading,traceback
 from pathlib import Path
 from test_atlas_vfat_device_scope import FIXTURE, P, Result, PRESENT, ABSENT, BUSY, PROPAGATING
-from test_atlas_file_hps_service import load_service,ServiceNativePeer,builds,compile_core,app_prepare,streamapp,Linked,OK,DENIED,NEEDS,Ingress
+from test_atlas_file_hps_service import load_service,ServiceNativePeer,ManagedServiceNativePeer,builds,compile_core,app_prepare,streamapp,Linked,OK,DENIED,NEEDS,Ingress
 ROOT=Path(__file__).resolve().parents[1]
 GOOD,REFUSED,FENCED,SERVICE_BUSY,PREP_FAIL,UNCERTAIN=range(6)
 # Only syscall and kernel metadata substitution, not a fake lease or guard.
@@ -144,7 +144,7 @@ def main():
           app_first="SHELL_APP_BEGIN",app_loaded="SHELL_APP_LOADED",app_started="SHELL_APP_STARTED",app_render="SHELL_APP_RENDER",app_key="SHELL_APP_KEY",app_key_done="SHELL_APP_KEY_DONE",app_reply="DOS2X_REPLY_BODY",app_restore="SHELL_APP_RESTORE",app_toggle="SHELL_APP_TOGGLE",native_call="DOS2K_CALL",echo_start="DOS2W_ECHO_BEGIN",echo_end="DOS2W_ECHO_END",app_trap="DOS2W_TRAP",typed_trap="DOS2U_TRAP",loader_trap="DOS2R_LOADER_TRAP",owner_trap="DOS_OWNER_STOP",app_error="SHELL_APP_ERROR",x_restore="DOS2X_RESTORE_WRITE",y_echo_start="DOS2Y_ECHO_BEGIN",y_echo_end="DOS2Y_ECHO_END")
         cmd=compile_core(args.iverilog_root.resolve(),d/"rtl",True,False,True,grant=True,witness_labels=labels)+[f"+rom={rom}"]+[f"+{k.rstrip('_')}={labels[v][1]}" for k,v in label_args.items()]
         expected_enter={"not-root":(REFUSED,0,0),"multi-thread":(REFUSED,0,0),"unshare-fail":(FENCED,1,0),"unchanged-ns":(FENCED,1,0),"private-fail":(FENCED,1,1),"propagating":(FENCED,1,1)}
-        expected_release={"normal":(GOOD,1),"sibling":(REFUSED,0),"service-active":(SERVICE_BUSY,0),"sync-fail":(PREP_FAIL,0),"busy":(UNCERTAIN,1),"interrupt":(UNCERTAIN,1),"late-sibling":(UNCERTAIN,1),"namespace-loss":(UNCERTAIN,1),"native-loss":(UNCERTAIN,1),"pre-unmount-native-loss":(UNCERTAIN,0),"late-share":(PREP_FAIL,0)}
+        expected_release={"normal":(GOOD,1),"sibling":(REFUSED,0),"service-active":(SERVICE_BUSY,0),"sync-fail":(PREP_FAIL,0),"busy":(UNCERTAIN,1),"interrupt":(UNCERTAIN,1),"late-sibling":(UNCERTAIN,1),"namespace-loss":(UNCERTAIN,1),"native-loss":(UNCERTAIN,1),"pre-unmount-native-loss":(UNCERTAIN,0),"late-share":(PREP_FAIL,0),"managed-normal":(GOOD,1),"managed-pending":(SERVICE_BUSY,0)}
         cases=[*expected_enter,*expected_release]
         for kind in cases:
             if args.case and args.case!=kind:continue
@@ -164,13 +164,15 @@ def main():
                     assert rc==GOOD and broker and l.fixture_namespace_calls()==l.fixture_private_calls()==1
                     extra=P();assert l.atlas_vfat_admin_broker_enter(C.byref(extra))==REFUSED and not extra
                     assert not l.atlas_vfat_admin_guard_held(None,None)
-                    link=Linked(cmd);peer=ServiceNativePeer(l,d/kind/"native",link,True)
+                    link=Linked(cmd);peer=(ManagedServiceNativePeer if kind.startswith("managed-") else ServiceNativePeer)(l,d/kind/"native",link,True)
                     m=P(l.fixture_mount(os.fsencode(root)));x=P()
                     assert l.atlas_vfat_exchange_open(m,C.byref(x)).code==OK
                     try:
                         app_prepare(peer,streamapp(b"NEW.BIN",b"xy",(b"x",b"y")))
                         assert peer.finish()==OK
                         if kind=="service-active":peer.bind()
+                        pending=P()
+                        if kind=="managed-pending":assert l.atlas_file_hps_owner_prepare(peer.service,7,C.byref(pending))==OK and pending
                         if kind=="sibling":evidence.write_bytes(base+record+b"43 19 8:18 / /sibling rw - ext4 /dev/sdb2 rw\n")
                         if kind=="sync-fail":l.fixture_fail_sync(1)
                         if kind=="native-loss":peer.grant_fault=lambda k,r,v:(v&~0x40,) if k=="R" and r==1 and l.fixture_unmount_calls() else None
@@ -189,13 +191,15 @@ def main():
                         assert len(peer.grant_writes)==w and peer.bus.counts[0]==ops
                         assert peer.store.read()==peer.old
                         peer.grant_fault=None
-                        if kind=="normal":
+                        if kind in ("normal","managed-normal"):
                             assert z.scope==ABSENT and not m and not x
-                            peer.bind(lease=2);assert peer.finish()==OK
+                            peer.bind(lease=1 if kind=="managed-normal" else 2);assert peer.finish()==OK
                         elif kind=="sibling":
                             assert z.scope==BUSY and m and x;peer.bind(lease=2);assert peer.finish()==OK
                         elif kind=="service-active":
                             assert m and x and peer.finish()==OK
+                        elif kind=="managed-pending":
+                            assert m and x and l.atlas_file_hps_owner_cancel(C.byref(pending))==OK and not pending
                         else:
                             g=Ingress(peer.boot,2,7);epoch=C.c_uint32(999);why=C.c_uint16()
                             assert l.atlas_file_hps_service_bind(peer.service,C.byref(g),peer.t,C.byref(epoch),C.byref(why))==DENIED

@@ -7763,3 +7763,13 @@ composition) and 4 release lease cases, 7 existing native service and
 14 compiling service/broker defects rejected.
 Kernel namespace/propagation/umount were wrapped, synthetic media
 metadata only; no physical operation or production HPS authority claim.
+
+### DOS2aq verification
+Six managed C/native CPU RTL owner lifecycle groups; two integrated
+administrator broker cases. Managed native actual guest 515-byte
+commit and release: 1,013,783 retirements, 1,029,719 independent witness
+checks; corrupt COMMIT: 1,032,244 retirements, 1,044,989 witness checks,
+no new proposal before actual recovered/final-drained journal. Exact
+prior guest retire counts preserved on both. Seven compiling managed-
+owner mutants rejected. ARMv7 Cortex-A9 C compile.
+No actual board/MMIO or physical USB.

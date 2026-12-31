@@ -19,6 +19,12 @@ struct atlas_file_hps_release_lease {
     atlas_file_hps_service *service;
     bool lost;
 };
+struct atlas_file_hps_owner_plan {
+    atlas_file_hps_service *service;
+    atlas_fwr_ingress ingress;
+    atlas_fwr_receipt witness;
+    uint64_t journal_serial;
+};
 struct atlas_file_hps_service {
     atlas_mount_witness *journal_witness,*volume_witness;
     atlas_journal *journal;
@@ -29,7 +35,9 @@ struct atlas_file_hps_service {
     atlas_sup *supervisor;
     window afsb,afge;
     enum service_phase phase;
-    bool session_valid,release_fenced;
+    bool session_valid,release_fenced,managed;
+    uint64_t issued_lease;
+    atlas_file_hps_owner_plan *owner_plan;
     atlas_file_hps_release_lease *release_lease;
     atlas_fwr_ingress ingress;atlas_fwr_receipt witness;
 };
@@ -103,6 +111,7 @@ static void release(atlas_file_hps_service *s)
     /* Process teardown cannot make an outstanding release lease usable.
      * The owner of that opaque lease can still dispose of it safely. */
     if(s->release_lease){s->release_lease->service=NULL;s->release_lease->lost=true;}
+    if(s->owner_plan)s->owner_plan->service=NULL;
     /* Grant references the supervisor; destroy before the supervisor.
      * Each module's destroy is best effort, not a drain proof. */
     atlas_file_hps_grant_destroy(s->grant);
@@ -152,26 +161,37 @@ int atlas_file_hps_service_state(atlas_file_hps_service *s,atlas_journal_snapsho
     memset(out,0,sizeof *out);
     return s?atlas_journal_state(s->journal,out):AJ_INVALID;
 }
-int atlas_file_hps_service_bind(atlas_file_hps_service *s,const atlas_fwr_ingress *g,uint64_t now,
+static int bind_service(atlas_file_hps_service *s,const atlas_fwr_ingress *g,const atlas_fwr_receipt *expected,uint64_t expected_serial,uint64_t now,
     uint32_t *epoch,uint16_t *why)
 {
     if(epoch)*epoch=0;
     if(why)*why=FWR_BAD_OWNER;
     if(!s||!g||!epoch||!why)return SUP_INVALID;
-    if(s->phase!=SERVICE_IDLE||s->release_lease||s->release_fenced){*why=FWR_BUSY;return SUP_DENIED;}
+    if(s->phase!=SERVICE_IDLE||s->release_lease||s->release_fenced||s->owner_plan){*why=FWR_BUSY;return SUP_DENIED;}
     if(!roots_live(s)){*why=FWR_ACCESS;return SUP_DENIED;}
     atlas_journal_snapshot j;
     if(atlas_journal_state(s->journal,&j)!=AJ_OK){*why=FWR_UNCERTAIN;return SUP_DENIED;}
     if(g->boot!=j.boot||!g->lease||!g->owner){*why=FWR_STALE_GRANT;return SUP_DENIED;}
+    if(expected&&(j.phase!=AJ_CLEAR||j.serial!=expected_serial)){*why=FWR_UNCERTAIN;return SUP_DENIED;}
     atlas_fwr_result r={0};r.lba=UINT32_MAX;
     if(s->backend.inspect(s->backend.context,&r)||r.code!=FWR_OK||r.outcome!=FWR_NONE){
         *why=r.code?r.code:FWR_ACCESS;return SUP_DENIED;
     }
+    if(expected&&!same_receipt(expected,&r.receipt)){*why=FWR_STALE_GENERATION;return SUP_DENIED;}
     s->ingress=*g;s->witness=r.receipt;s->session_valid=true;
     int rc=atlas_file_hps_grant_bind(s->grant,s->supervisor,g,&r.receipt,now,epoch,why);
     if(rc==SUP_OK)s->phase=SERVICE_ACTIVE;
     else {s->session_valid=false;if(rc!=SUP_DENIED)s->phase=SERVICE_DIRTY;}
     return rc;
+}
+int atlas_file_hps_service_bind(atlas_file_hps_service *s,const atlas_fwr_ingress *g,uint64_t now,uint32_t *epoch,uint16_t *why)
+{
+    if(s&&s->managed){
+        if(epoch)*epoch=0;
+        if(why)*why=FWR_BAD_OWNER;
+        return SUP_DENIED;
+    }
+    return bind_service(s,g,NULL,0,now,epoch,why);
 }
 int atlas_file_hps_service_pump(atlas_file_hps_service *s,uint64_t now)
 {
@@ -184,7 +204,7 @@ int atlas_file_hps_service_pump(atlas_file_hps_service *s,uint64_t now)
 int atlas_file_hps_service_finish(atlas_file_hps_service *s)
 {
     if(!s)return SUP_INVALID;
-    if(s->release_lease)return SUP_DENIED;
+    if(s->release_lease||s->owner_plan)return SUP_DENIED;
     int rc=atlas_file_hps_grant_finish(s->grant,s->supervisor);
     s->session_valid=false;
     if(rc==SUP_OK)s->phase=SERVICE_IDLE;
@@ -193,9 +213,9 @@ int atlas_file_hps_service_finish(atlas_file_hps_service *s)
     else s->phase=SERVICE_DIRTY;
     return rc;
 }
-int atlas_file_hps_service_release_gate(void *ctx)
+static int native_drain_gate(atlas_file_hps_service *s)
 {
-    atlas_file_hps_service *s=ctx;atlas_journal_snapshot before,after;
+    atlas_journal_snapshot before,after;
     if(!s||s->phase!=SERVICE_IDLE||s->session_valid||s->release_fenced||!roots_live(s)||
        atlas_journal_state(s->journal,&before)!=AJ_OK||before.phase!=AJ_CLEAR)return 0;
     uint32_t first_a=0,first_g=0;
@@ -217,6 +237,11 @@ int atlas_file_hps_service_release_gate(void *ctx)
     return s->phase==SERVICE_IDLE&&!s->session_valid&&roots_live(s)&&
         atlas_journal_state(s->journal,&after)==AJ_OK&&after.phase==AJ_CLEAR&&
         before.boot==after.boot&&before.serial==after.serial;
+}
+int atlas_file_hps_service_release_gate(void *ctx)
+{
+    atlas_file_hps_service *s=ctx;
+    return s&&!s->owner_plan&&native_drain_gate(s);
 }
 int atlas_file_hps_service_recover(atlas_file_hps_service *s,uint8_t *kind,atlas_fwr_receipt *r)
 {
@@ -275,4 +300,83 @@ int atlas_file_hps_release_end(atlas_file_hps_release_lease **p,int verified)
     if(exact){s->release_lease=NULL;if(!live)s->release_fenced=true;}
     free(lease);*p=NULL;
     return live?SUP_OK:SUP_NEEDS_RECOVERY;
+}
+
+int atlas_file_hps_service_open_managed(const atlas_file_hps_service_config *c,atlas_file_hps_service **s)
+{
+    int rc=atlas_file_hps_service_open(c,s);
+    if(rc==SUP_OK)(*s)->managed=true;
+    return rc;
+}
+static int same_clear_journal(const atlas_journal_snapshot *a,const atlas_journal_snapshot *b)
+{
+    return a->phase==AJ_CLEAR&&b->phase==AJ_CLEAR&&a->boot==b->boot&&a->serial==b->serial;
+}
+static int inspect_current(atlas_file_hps_service *s,atlas_fwr_receipt *out)
+{
+    atlas_fwr_result r={0};r.lba=UINT32_MAX;
+    if(s->backend.inspect(s->backend.context,&r)||r.code!=FWR_OK||r.outcome!=FWR_NONE)return 0;
+    *out=r.receipt;return 1;
+}
+int atlas_file_hps_owner_prepare(atlas_file_hps_service *s,uint16_t owner,atlas_file_hps_owner_plan **out)
+{
+    if(!out)return SUP_INVALID;
+    *out=NULL;
+    if(!s||!owner)return SUP_INVALID;
+    if(!s->managed||s->owner_plan||s->release_lease||s->release_fenced||!atlas_file_hps_service_release_gate(s))return SUP_DENIED;
+    if(s->issued_lease==UINT64_MAX)return SUP_RESTART;
+    atlas_journal_snapshot before,after;atlas_fwr_receipt witness;
+    if(atlas_journal_state(s->journal,&before)!=AJ_OK||before.phase!=AJ_CLEAR||!before.boot||
+       !inspect_current(s,&witness)||!native_drain_gate(s)||
+       atlas_journal_state(s->journal,&after)!=AJ_OK||!same_clear_journal(&before,&after))return SUP_DENIED;
+    atlas_file_hps_owner_plan *p=calloc(1,sizeof *p);if(!p)return SUP_FAULT;
+    /* The only owner-lease source in managed mode. Boot comes from the
+     * actual durable journal open; lease is monotonic within that boot,
+     * including every cancelled or denied activation. */
+    p->service=s;p->ingress=(atlas_fwr_ingress){before.boot,++s->issued_lease,owner};
+    p->witness=witness;p->journal_serial=before.serial;
+    s->owner_plan=p;*out=p;return SUP_OK;
+}
+int atlas_file_hps_owner_view(const atlas_file_hps_owner_plan *p,atlas_fwr_ingress *g,atlas_fwr_receipt *r)
+{
+    if(g)memset(g,0,sizeof *g);
+    if(r)memset(r,0,sizeof *r);
+    if(!p||!g||!r||!p->service||p->service->owner_plan!=p)return SUP_DENIED;
+    /* Immutable proposal, not board authority or a grant. */
+    *g=p->ingress;*r=p->witness;return SUP_OK;
+}
+int atlas_file_hps_owner_activate(atlas_file_hps_owner_plan **pp,uint64_t now,uint32_t *epoch,uint16_t *why)
+{
+    if(epoch)*epoch=0;
+    if(why)*why=FWR_BAD_OWNER;
+    if(!pp||!*pp||!epoch||!why)return SUP_INVALID;
+    atlas_file_hps_owner_plan *p=*pp;atlas_file_hps_service *s=p->service;
+    bool exact=s&&s->owner_plan==p;
+    int rc=SUP_DENIED;atlas_journal_snapshot j;atlas_fwr_receipt current;
+    /* Even a denied activation consumes this proposal. No new transport
+     * command or payload may run before independent exact board-live
+     * witnesses on BOTH ports. The real bind also compares the receipt
+     * again, and the actual supervisor still owns the grant protocol. */
+    bool qualify=false;
+    if(!exact||!s->managed)*why=FWR_BAD_OWNER;
+    else if(s->release_lease||s->release_fenced)*why=FWR_BUSY;
+    else if(!native_drain_gate(s)||atlas_journal_state(s->journal,&j)!=AJ_OK||
+            j.boot!=p->ingress.boot||j.phase!=AJ_CLEAR||j.serial!=p->journal_serial)*why=FWR_UNCERTAIN;
+    else if(!inspect_current(s,&current))*why=FWR_ACCESS;
+    else if(!same_receipt(&p->witness,&current))*why=FWR_STALE_GENERATION;
+    else if(s->afsb.raw.live(s->afsb.raw.context,&p->ingress,&p->witness)!=1||
+            s->afge.raw.live(s->afge.raw.context,&p->ingress,&p->witness)!=1)*why=FWR_STALE_GRANT;
+    else qualify=true;
+    if(exact)s->owner_plan=NULL;
+    if(qualify)rc=bind_service(s,&p->ingress,&p->witness,p->journal_serial,now,epoch,why);
+    free(p);*pp=NULL;return rc;
+}
+int atlas_file_hps_owner_cancel(atlas_file_hps_owner_plan **pp)
+{
+    if(!pp||!*pp)return SUP_INVALID;
+    atlas_file_hps_owner_plan *p=*pp;atlas_file_hps_service *s=p->service;
+    bool exact=s&&s->owner_plan==p;
+    bool live=exact&&native_drain_gate(s);
+    if(exact){s->owner_plan=NULL;if(!live)s->release_fenced=true;}
+    free(p);*pp=NULL;return live?SUP_OK:SUP_NEEDS_RECOVERY;
 }

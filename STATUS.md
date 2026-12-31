@@ -4259,3 +4259,17 @@ ARMv7 Cortex-A9 cross compile of production C, previous seven exact
 ARM QEMU adapter cases retained. No actual namespace/device mount or
 unmount was executed. Physical board-side management provider, HPS
 register mapping, real vfat/USB and guest routing remain open.
+
+### DOS2aq: managed durable host owner issuance
+Actual journal boot, monotonically consumed per-boot lease and exact
+guarded current receipt form immutable one-shot proposal; managed mode
+rejects arbitrary caller ingress even without pending plan. With plan,
+other bind/finish/close/release excluded. Actual activation rechecks
+clear journal/serial, receipt, both independent live port callbacks;
+native grant then performs existing protected protocol. Six managed
+native groups, two broker integration cases, actual native guest
+515-byte SAVE (1,013,783 retires / 1,029,719 witness checks) and corrupt
+COMMIT recovery (1,032,244 / 1,044,989). Same guest retirements as earlier,
+new owner denied until verified final journal drain. Seven compiling
+managed-owner mutants rejected. ARM cross compile.
+Physical board provider and hardware mapping remain open.

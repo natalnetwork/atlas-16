@@ -19983,3 +19983,32 @@ Linux kann für einen separaten Administratorprozess einen eigenen Mount-Namensr
 **Nachweis.** 17 Prüfgruppen des Administratorprogramms, darunter 11 mit dem tatsächlichen C-Dateidienst und der vollständigen nativen CPU-RTL. Vier weitere Prüfgruppen überprüfen die exklusive native Freigabe einschließlich des Verlustes bei der abschließenden Prüfung. Im Fehlerfall vor dem Aushängen wurde der Aufruf nachweislich nicht ausgeführt. Die Testdateien und das Journal waren echt, Namensräume, privilegierte Systemaufrufe und Datenträgermetadaten dagegen kontrollierte Testnachbildungen. Die C-Module wurden für ARMv7 übersetzt. Ein echter HPS-Controller, USB-Datenträger oder FPGA wurde hier nicht verwendet.
 
 **Übung.** Warum muss die Freigabe auch *nach* einem scheinbar erfolgreichen Aushängen nochmals geprüft werden? Welche zusätzlichen Nachweise benötigt ein physischer USB-Auswurfdienst, bevor er „sicher entfernen“ meldet?
+
+# Entwicklungsnachtrag: Eine neue Besitzerfreigabe aus dauerhaften Zustandsdaten (DOS2aq)
+
+Ein Dateiauftrag gehört zu einer bestimmten Sitzung. Nach einem Neustart oder einer unterbrochenen Freigabe darf der neue Auftrag nicht mit einem früheren verwechselt werden. Der verwaltete HPS-Dienst verwendet deshalb eine Neustartnummer (Boot-Epoch) aus dem dauerhaften Journal und eine innerhalb dieses Starts fortlaufende, einmal vergebene Freigabenummer (Lease).
+
+```mermaid
+flowchart LR
+   A["Journal: Boot, Serial"] --> B["Nächste Lease"]
+   D["Aktueller Dateibestand"] --> C["Unveränderlicher Vorschlag"]
+   B --> C
+   C --> E["Unabhängige Board-Prüfung"]
+   E --> F["Native Sitzung"]
+```
+
+Die neue Dienstvariante akzeptiert keine vom Aufrufer vorgegebene Boot- oder Lease-Nummer. Stattdessen erzeugt sie einen Vorschlag aus dem echten Journal, der nächsten noch nicht verwendeten Freigabenummer und dem nachgewiesenen aktuellen Abbild des Dateisystems. Ein verworfener Vorschlag verbraucht seine Nummer ebenfalls. Nach einem Neustart erhöht das dauerhafte Journal die Boot-Nummer; die Lease-Zählung kann erneut bei eins beginnen.
+
+Der Vorschlag allein ist keine Berechtigung. Der tatsächlich beobachtete Besitzer an beiden Hardwareports und die ursprüngliche Identität des Dateibestands müssen noch übereinstimmen. Eine neue Sitzung und ein kontrollierter Auswurf können nicht gleichzeitig auf diese Zuständigkeit zugreifen.
+
+| Situation | Reaktion |
+|---|---|
+| Aufrufer setzt selbst Boot/Lease | Verwalteter Dienst verweigert direkten Bind |
+| Älterer Dateibestand im Vorschlag | Neue unabhängige Prüfung nötig |
+| Falsche Board-Besitzerkennung | Noch keine native Sitzung |
+| Ungewisse Schreibtransaktion im Journal | Kein neuer Vorschlag |
+| Nachweise und finaler Drain wieder gültig | Neu erzeugter Vorschlag möglich |
+
+**Nachweis.** Der tatsächlich ausgeführte native Speicherauftrag mit 515 Bytes benötigt im RTL 1.013.783 abgeschlossene Gastinstruktionen; der Störfall einer beschädigten COMMIT-Antwort 1.032.244. Beide Werte entsprechen exakt den zuvor geprüften Abläufen ohne den verwalteten Besitzer-Vorschlag. Die zusätzliche Verwaltung liegt im HPS-C-Dienst, nicht in der Gast-CPU. Auch im Störfall wurde ein neuer Vorschlag erst nach expliziter Journalprüfung und abschließendem Drain zugelassen. Die physische Board-Kommunikation zur unabhängig authentifizierten Besitzerkennung fehlt noch; die Simulation verwendet hierfür eine kontrollierte Testnachbildung.
+
+**Übung.** Warum genügt eine fortlaufende Freigabenummer allein nicht, wenn der Zähler nach jedem Neustart wieder bei eins beginnt? Welche Aufgabe übernimmt die dauerhafte Boot-Nummer, und warum ersetzt sie nicht die unabhängige Board-Berechtigungsprüfung?

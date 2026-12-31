@@ -63,7 +63,10 @@ def builds(font,red=False):
     return raw,l,b
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');p.add_argument('--hps-grant',action='store_true');p.add_argument('--h-half',type=int,default=2);p.add_argument('--native-witness',action='store_true');p.add_argument('--hps-service',action='store_true');p.add_argument('--release-gate-proof',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');p.add_argument('--hps-grant',action='store_true');p.add_argument('--h-half',type=int,default=2);p.add_argument('--native-witness',action='store_true');p.add_argument('--hps-service',action='store_true');p.add_argument('--release-gate-proof',action='store_true');p.add_argument('--managed-service',action='store_true');a=p.parse_args()
+ if a.managed_service:
+  a.hps_service=True
+  assert a.case in ('two-chunks','corrupt-commit')
  if a.release_gate_proof:assert a.hps_service and a.case=='corrupt-commit'
  if a.hps_service:
   a.hps_grant=a.native_witness=True
@@ -78,8 +81,8 @@ def main():
  with tempfile.TemporaryDirectory() as td:
   d=Path(td);rom=d/'rom';rom.write_text(''.join(f'{w:04x}\n' for w in struct.unpack('<90112H',raw)))
   if a.hps_service:
-   from test_atlas_file_hps_service import ServiceNativePeer,load_service
-   peer=ServiceNativePeer;lib=load_service(d/'lib.so')
+   from test_atlas_file_hps_service import ServiceNativePeer,ManagedServiceNativePeer,load_service
+   peer=ManagedServiceNativePeer if a.managed_service else ServiceNativePeer;lib=load_service(d/'lib.so')
   elif a.hps_grant:
    from test_atlas_file_hps_grant_native import GrantNativePeer
    peer=GrantNativePeer;lib=load_bulk(d/'lib.so',[ROOT/'Software/tools/atlas_file_hps_grant.c'])
@@ -258,11 +261,19 @@ def main():
        c.grant_fault=None
       assert c.finish()==NEEDS
       if a.release_gate_proof:assert c.l.atlas_file_hps_service_release_gate(c.service)==0
+      if a.managed_service:
+       import ctypes as C
+       denied=C.c_void_p();assert c.l.atlas_file_hps_owner_prepare(c.service,7,C.byref(denied))==DENIED and not denied
       assert c.recover()==(OK,PROPOSED,current.receipt)
       if a.hps_service:assert c.recover()[0]==DENIED
       if a.release_gate_proof:assert c.l.atlas_file_hps_service_release_gate(c.service)==0
+      if a.managed_service:assert c.l.atlas_file_hps_owner_prepare(c.service,7,C.byref(denied))==DENIED and not denied
       assert c.finish()==OK
       if a.release_gate_proof:assert c.l.atlas_file_hps_service_release_gate(c.service)==1;print("PASS release gate refused ambiguous and recovered-but-not-released journal, accepted only verified final drain",flush=True)
+      if a.managed_service:
+       assert c.l.atlas_file_hps_owner_prepare(c.service,7,C.byref(denied))==OK and denied
+       assert c.l.atlas_file_hps_owner_cancel(C.byref(denied))==OK and not denied
+       print("PASS managed owner refused pending / recovered-but-not-drained journal; fresh proposal only after final drain",flush=True)
      elif case=='corrupt-release':
       assert link.read(3683)==1 and link.read(3659)==3 and link.read(3680)==3
       fin=c.finish()

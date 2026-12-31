@@ -2386,3 +2386,13 @@ The dedicated root process creates and pins a distinct mount namespace,
 makes propagation private and checks the complete fixed mountinfo at
 each guard. Actual external media admission, hardware management and
 physical controller/remove qualification remain distinct.
+
+### Managed native file owner
+The managed host profile generates proposed boot/lease/owner from the
+actual guarded journal boot and locally consumed lease number, with
+immutable independently observed receipt and journal serial. Direct
+caller-supplied bind is disabled; the proposal must be published by
+the separate authenticated board provider and actual independent live
+readbacks must agree before one-shot native activation. Pending plan
+and exclusive external release lease are mutually exclusive. Hardware
+provider, privileged mapping and physical acceptance remain separate.
