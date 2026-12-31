@@ -1995,3 +1995,8 @@ review remain open. No assembler, programming or media authorization.
 - DOS2bn job API is verified opt-in only: route-local IDs are not a
   durable issuer across HPS process restart. No native SAVE UI,
   privileged board authority, FAT32/USB or physical power-loss acceptance.
+
+- R8 actual fit and targeted FPGA synchronizer verification pass. Two
+  vendor HPS auto chains still have no MTBF; three external HPS clock
+  inputs and hard peripheral IO/board review remain. Independent
+  privileged HPS driver qualification before programming/physical access.

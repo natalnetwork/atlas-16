@@ -2055,3 +2055,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - DOS2bn: trusted preselected destination, exact version/grant/prior,
   monotonic request ID, read-only terminal result and drained ack;
   legacy route unchanged unless opt-in, no guest AFW bypass.
+
+- Actual R8: all seven intended synchronizers explicitly recognized;
+  50 MHz timing improves to +0.585 ns setup, hold +0.076 ns. Physical
+  HPS peripheral and driver acceptance remains separate.

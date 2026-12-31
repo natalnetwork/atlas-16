@@ -4492,3 +4492,10 @@ only be cleared after independently proven supervisor finish/drain;
 uncertain writes are never replayed. Actual CPU/ADW1/C synthetic save
 composition passed. Physical HPS authority, guest UI/SAVE and FAT32/USB
 acceptance remain open.
+
+Actual R8 Map/Fit/STA/CDC PASS for 50 MHz constrained paths and seven
+explicitly identified FPGA synchronizers. +0.585 ns setup, +0.076 ns
+hold; four corners each include all seven intended chains in reported
+MTBF, greater than one billion years per chain (model estimate). Two
+automatic generated HPS reset chains remain uncomputed; independent
+HPS peripheral IO and privileged driver gate still precede programming.

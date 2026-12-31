@@ -197,3 +197,59 @@ Four altered evidence fixtures (gate, exit, count, MTBF count) rejected;
 QSF commands tested with Tcl stubs, exact source diff and shell syntax
 checked. Actual R7 synthesis/fit and MTBF recognition must still
 succeed. Neither R6 nor R7 is approved to program physical hardware.
+
+## R8 actual fitting and explicitly identified FPGA synchronizers
+
+R7 was nonnegative at 50 MHz but every targeted assignment was rejected
+with warning 136021: the QSF parser retained the braces as literal node
+characters. R8 removes exactly those 28 brace characters from the 14
+assignments without changing RTL, SDC, Qsys, pins, clocks or seed. Both
+actual R8 evidence archives are bound to the exact R8 kit/source manifest
+and to the hashes of all four fit/STA reports. Map, Fit, STA, targeted
+paths and integrated four-corner CDC analysis completed with exit 0.
+All 14 metastability assignments are recognized: no warning 136021 or
+ignored metastability target in Map, Fit or STA. No broad timing waiver.
+
+| Reported metric | R7 | R8 |
+|---|---:|---:|
+| Worst setup slack | +0.232 ns | +0.585 ns |
+| Worst hold slack | +0.076 ns | +0.076 ns |
+| Same-clock sys Fmax, slow cold | 50.59 MHz | 51.66 MHz |
+| Same-clock sys Fmax, slow hot | 50.79 MHz | 51.51 MHz |
+| ALMs | 13,643 | 13,591 |
+| Registers | 20,864 | 20,889 |
+| RAM blocks | 265 | 265 |
+| DSP blocks | 2 | 2 |
+| Pin matches | 172 | 172 |
+| Unique timing register nodes | 41,923 | 41,948 |
+
+At all four PVT corners all seven target chains are User Specified,
+exactly the intended two registers (three for KEY0), included in the
+MTBF calculation; per-chain worst-case and typical MTBF reported as
+Greater than 1 Billion years. Minimum modeled settling time is 34.622 ns
+(slow hot); this is a statistical engineering estimate, not guaranteed
+physical device lifetime. The other two chains are generated HPS reset
+controllers (Automatic, three registers, not calculated). No whole-board
+lifetime claim. All eight unconstrained FPGA input paths end strictly
+at the identified sample/qualification registers; KEY0 still only three
+paths. No unexpected direct HPS peripheral-to-FPGA endpoint observed.
+
+| Unconstrained path category | Input | Output |
+|---|---:|---:|
+| Board reset qualifier | 3 | 0 |
+| Mode switch synchronizer | 1 | 0 |
+| Serial FPGA (MIDI/UART input, UART output) | 2 | 57 |
+| HDMI open-drain I2C | 2 | 26 |
+| FPGA indicator | 0 | 107 |
+| Dedicated JTAG, vendor boundary | 45 | 5 |
+| HPS hard peripheral, board review | 79 | 133 |
+| Total | 132 | 328 |
+
+The three unconstrained external HPS clocks remain I2C0, I2C1 and USB
+CLKOUT. All 32 HPS DDR interface margins still nonnegative. Further
+independent HPS hard IO, generated reset/PLL and privileged driver
+review are required before physical programming/test access. The new
+review tool `Tools/review_atlas_afsm_r8_sync.py` verifies exact kit,
+archives, assignment warnings, exact chain register membership and
+per-corner data; rejects actual R7 and seven deliberately altered
+review results. No physical access authorization.

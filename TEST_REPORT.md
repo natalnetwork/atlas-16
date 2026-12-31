@@ -8132,3 +8132,20 @@ Full five-case CPU/guest + ADW1 + C regression rerun: normal, legacy
 save, destination job, CRC fault, and witness loss all pass; 8,333,553
 simulated clocks, 9,043 checks, 34 coherent queries. Previous four
 case counts remain exact. No physical latency or bus timing claim.
+
+### R8 actual fit and CDC evidence
+Exact R8 kit, two report archives, source/fit hash binding and independent
+reviewers pass. Zero negative timing rows, worst setup +0.585 ns, hold
++0.076 ns, max frequency 51.66 MHz cold and 51.51 MHz hot at sys_clk.
+All 172 pins match; HPS DDR margins nonnegative. 13,591 ALMs, 20,889
+registers, 265 RAM blocks and two DSPs. No ignored synchronizer assignments.
+All seven explicit intended chains (two stages, board KEY0 three) included
+in MTBF at all 4 PVT corners; each worst-case and typical value greater
+than one billion years, minimum settling 34.622 ns. Two vendor-generated
+HPS automatic chains remain uncomputed, 3 HPS external clocks and
+132/328 input/output paths remain classified, no unexpected HPS boundary
+paths. Exact eight open FPGA input paths match intended synchronizer/
+reset qualifier only. The new review check rejects actual R7 and seven
+altered checks (negative timing, missing corner, automatic chain, missing
+MTBF, wrong chain length, extra open input, ignored assignment). Physical
+IO and driver acceptance not inferred from calculated MTBF.

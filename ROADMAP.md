@@ -2513,3 +2513,8 @@ remain technical reference only until the system project is complete.
 - [ ] Bind real trusted identity/control issuer and persistent request
   lifetime; qualify privileged HPS provider; expose safe native SAVE
   result/filename selection, then FAT32/USB with actual-media test gate.
+
+- [x] Actual R8 50 MHz fit/STA and targeted FPGA synchronizers: all
+  seven explicit, exact chains at four corners, no negative timing.
+- [ ] Independent HPS peripheral IO/generated reset/clock and privileged
+  driver qualification before physical diagnostic access.
