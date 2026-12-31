@@ -2,17 +2,15 @@
 // Not a physical bus aperture. A trusted supervisor owns lease_valid and
 // the pinned image identity. A cold reset requires a fresh external lease.
 module atlas_overlay_transport #(
-    parameter integer MAX_PAGES=4, // ATO1 default; ATO2 requires an explicit 8
-    localparam integer ADDR_WIDTH=$clog2(24576+8192*MAX_PAGES+1),
-    localparam integer PAGE_COUNT_WIDTH=$clog2(MAX_PAGES+1)
+    parameter integer MAX_PAGES=4 // ATO1 default; ATO2 requires an explicit 8
 ) (
     input logic clk,rst,lease_valid,
     input logic req_valid,
     output logic req_ready,
     input logic [3:0] req_opcode,
     input logic [31:0] req_epoch,req_sequence,
-    input logic [PAGE_COUNT_WIDTH-1:0] req_pages,
-    input logic [ADDR_WIDTH-1:0] req_address,
+    input logic [$clog2(MAX_PAGES+1)-1:0] req_pages,
+    input logic [$clog2(24576+8192*MAX_PAGES+1)-1:0] req_address,
     input logic [15:0] req_word,
     input logic [255:0] req_digest,
     output logic rsp_valid,
@@ -25,14 +23,17 @@ module atlas_overlay_transport #(
     output logic [255:0] verified_digest,
     output logic host_hold,
     output logic [4:0] load_cmd,
-    output logic [PAGE_COUNT_WIDTH-1:0] load_pages,
-    output logic [ADDR_WIDTH-1:0] load_addr,
+    output logic [$clog2(MAX_PAGES+1)-1:0] load_pages,
+    output logic [$clog2(24576+8192*MAX_PAGES+1)-1:0] load_addr,
     output logic [15:0] load_data,
     input logic image_ready,cpu_blocked,load_active,verify_pending,loader_fault,
-    input logic [ADDR_WIDTH-1:0] written_words,verified_words,
+    input logic [$clog2(24576+8192*MAX_PAGES+1)-1:0] written_words,verified_words,
     input logic [15:0] verified_read_data,
-    input logic [PAGE_COUNT_WIDTH-1:0] published_pages
+    input logic [$clog2(MAX_PAGES+1)-1:0] published_pages
 );
+    // SV2005: keep derived constants local to avoid overrideable widths.
+    localparam integer ADDR_WIDTH=$clog2(24576+8192*MAX_PAGES+1);
+    localparam integer PAGE_COUNT_WIDTH=$clog2(MAX_PAGES+1);
     localparam logic [3:0] HALT=1,BEGIN_LOAD=2,WRITE_WORD=3,CHECK_WORD=4,
         COMMIT=5,RUN=6,ABORT_LOAD=7;
     localparam logic [3:0] OK=0,STALE=1,BAD_ARGUMENT=2,BAD_PHASE=3,

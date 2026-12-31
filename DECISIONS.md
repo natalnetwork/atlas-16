@@ -1957,3 +1957,8 @@ permitted generated vendor assignment types as data, not executable
 authority. Separate Analysis & Synthesis from fit/board programming;
 run first without PLLs. Exclude standalone SHA stream experiment
 from existing production project source glob.
+
+### DOS2aw
+Preserve original parameter semantics: derived widths are not exposed
+as independently overrideable parameters. Place localparams in body
+and use exact constant expressions at ports for SV2005 parser.

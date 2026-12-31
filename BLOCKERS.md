@@ -1884,3 +1884,8 @@ Qsys generation and merged reset source review passed. Actual Quartus
 map report now required; compile-only kit sent. Full generated AXI
 completion/drain, timing/fit, protected HPS authority/durable boot,
 physical media and board qualification remain open.
+
+### DOS2aw
+First vendor Map failed three syntax errors (10170). Source-level
+correction and regression checks pass; awaiting owner R2 Map.
+No resource counts or fit timing inferred from the unsuccessful run.

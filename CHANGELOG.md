@@ -1978,3 +1978,6 @@ Source and generator public; actual test archive delivered separately.
 - DOS2av: inspect actual Quartus 25.1 Qsys source, support verified shared
   reset topology and narrow vendor QIP inventory, private source-only
   Analysis & Synthesis kit. No physical or bitstream release.
+
+- DOS2aw: Quartus SV2005-compatible localparam placement while retaining
+  non-overridable derived widths. Reissued analysis-only R2 kit.

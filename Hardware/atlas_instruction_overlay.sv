@@ -2,32 +2,33 @@
 // No physical MMIO or host address allocation; legacy hack_rom unchanged.
 // Synchronous CPU fetch and transactional trusted held loader/readback.
 module atlas_instruction_overlay #(
-    parameter integer MAX_PAGES=4, // supported profiles: 4 (default), 8
-    localparam integer STORE_WORDS=24576+8192*MAX_PAGES,
-    localparam integer ADDR_WIDTH=$clog2(STORE_WORDS+1),
-    localparam integer PAGE_COUNT_WIDTH=$clog2(MAX_PAGES+1),
-    localparam integer BANK_WIDTH=$clog2(MAX_PAGES)
+    parameter integer MAX_PAGES=4 // supported profiles: 4 (default), 8
 ) (
     input logic clk,rst,cpu_reset,hack_plus,host_hold,
     input logic [4:0] load_cmd, // one-hot begin/write/check/commit/abort
-    input logic [PAGE_COUNT_WIDTH-1:0] load_pages,
-    input logic [ADDR_WIDTH-1:0] load_addr,
+    input logic [$clog2(MAX_PAGES+1)-1:0] load_pages,
+    input logic [$clog2(24576+8192*MAX_PAGES+1)-1:0] load_addr,
     input logic [15:0] load_data,
     output logic image_ready,cpu_blocked,load_active,verify_pending,loader_fault,
-    output logic [ADDR_WIDTH-1:0] written_words,verified_words,
+    output logic [$clog2(24576+8192*MAX_PAGES+1)-1:0] written_words,verified_words,
     output logic [15:0] verified_read_data,
-    output logic [PAGE_COUNT_WIDTH-1:0] published_pages,
+    output logic [$clog2(MAX_PAGES+1)-1:0] published_pages,
     input logic [14:0] pc,
     output logic [15:0] instruction,
     input logic selector_write, // already qualified by *retirement*
     input logic [15:0] selector_wdata,
     output logic [15:0] selector_rdata,
-    output logic [BANK_WIDTH-1:0] selected_page,
+    output logic [$clog2(MAX_PAGES)-1:0] selected_page,
     output logic selector_fault,
     input logic irq_context_valid,irq_request,
     input logic [14:0] irq_vector,
     output logic irq_forward,irq_fault
 );
+    // SV2005: keep derived constants local to avoid overrideable widths.
+    localparam integer STORE_WORDS=24576+8192*MAX_PAGES;
+    localparam integer ADDR_WIDTH=$clog2(STORE_WORDS+1);
+    localparam integer PAGE_COUNT_WIDTH=$clog2(MAX_PAGES+1);
+    localparam integer BANK_WIDTH=$clog2(MAX_PAGES);
     localparam logic [4:0] BEGIN_LOAD=5'b00001,WRITE_WORD=5'b00010,
         CHECK_WORD=5'b00100,COMMIT=5'b01000,ABORT_LOAD=5'b10000;
     localparam logic [ADDR_WIDTH-1:0] COMMON_WORDS=24576;

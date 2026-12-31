@@ -13,7 +13,7 @@ from review_full_file_qsys import review
 from review_overlay_qsys_files import instances,one
 from test_hps_ddr_board import declarations
 ROOT=Path(__file__).resolve().parents[1];HW=ROOT/"Hardware"
-REV="atlas_afsm_map";NAME="Atlas16-AFSM-Map"
+REV="atlas_afsm_map";NAME="Atlas16-AFSM-Map-R2"
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def require(ok,msg):
     if not ok:raise ValueError(msg)
@@ -128,7 +128,7 @@ def package(root,out,iv):
         (work/"copy_qsys.py").write_text(COPY_SCRIPT)
         (work/"synth.sh").write_text(SHELL)
         (work/"START-HIER.txt").write_text("""ATLAS16 AFSM – NUR ANALYSE & SYNTHESE\n
-1. ZIP in ~/Downloads entpacken; dort in Atlas16-AFSM-Map wechseln.
+1. ZIP in ~/Downloads entpacken; dort in Atlas16-AFSM-Map-R2 wechseln.
 2. bash synth.sh
    Falls das Qsys-Verzeichnis woanders ist:
    bash synth.sh /pfad/zu/Atlas16-AFSM-Qsys/source

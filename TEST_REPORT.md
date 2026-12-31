@@ -7812,3 +7812,17 @@ generated inputs, fake map exit 0/7 reports, rejects missing/changed/
 symlink and existing outputs. Old board-project regression exposed
 standalone SHA source entering glob; exclusion restored exact prior
 full/wide/native QSF tests. Actual map/fit and physical acceptance pending.
+
+### DOS2aw Quartus parser compatibility
+First actual map exit 3: three 10170 syntax errors, all localparam in
+SV2005 module parameter lists (atlas16_top, atlas_instruction_overlay,
+atlas_overlay_transport). 32 warnings; no resource estimate. Refactored
+only derived widths to expressions in ports and local constants inside
+the module body, not overrideable parameters. Lexical RED then all three
+PASS. Isolated eight-bank store 1,990,788 checks, actual CPU 270,568
+checks/105 retires; typed protocol profiles 4/8 3,342,944/10,863,535
+checks with exact versioned cycle budgets. Actual system top 4/8
+721,063/1,114,355 checks, 32,885/32,949 retires (one IRQ each).
+Actual 136-port Qsys header stub + 72 Atlas sources and package
+entry-point fake exit 0/7/missing/changed/symlink tests pass. R2
+analysis-only kit issued. Actual R2 Map pending; no Fit/programming.

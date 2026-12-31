@@ -4293,3 +4293,10 @@ and nine real-tree defects rejected; prior 14/21/15 retained. Source-only
 analysis kit uses 72 Atlas files, local 133 exact generated inputs, actual
 header stub closure. Owner has kit, actual map evidence pending. No fit,
 programming, protected HPS deployment or physical acceptance.
+
+### DOS2aw
+First actual Quartus Map rejected three SystemVerilog parameter-header
+localparam declarations. They are now local body constants and direct,
+identical port-width expressions. Both ATO1/ATO2 exact RTL cycle budgets
+and full system top regressions pass. R2 analysis-only kit delivered;
+actual map retry pending, no resource utilization yet.

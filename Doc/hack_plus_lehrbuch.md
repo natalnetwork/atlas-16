@@ -20202,3 +20202,37 @@ Acht eigene RTL-Dateien sind in der erzeugten Version bytegenau dieselben wie im
 **Nächster Schritt.** Die Analyse und Synthese übersetzen den Gesamtentwurf in FPGA-Logik. Der separate Prüfbau enthält noch keine tatsächliche 720p- oder Audio-PLL und erzeugt kein freigegebenes Programmierabbild. Danach folgen Fitting, Signallaufzeitprüfung und schließlich die Hardware-Abnahme. Die Qsys-Erzeugung allein beweist weder Taktfrequenz noch sichere Speicher- oder Dateizugriffe.
 
 **Übung.** Warum kann ein logisch korrekt angeschlossener Reset in einer fremden Taktdomäne trotzdem zu Problemen führen? Welchen Vorteil hat es, das Ergebnis eines automatischen Werkzeugschritts zusätzlich durch ein unabhängiges Prüfprogramm zu kontrollieren?
+
+# Entwicklungsnachtrag: SystemVerilog-Dialekte in der Synthese (DOS2aw)
+
+Beim ersten realen Analyse- und Syntheselauf meldete Quartus drei Syntaxfehler an den Modulparameterköpfen des Atlas16 und der ROM-Übertragung. Unsere Simulatoren akzeptierten die Deklaration eines `localparam` im Parameterkopf; der eingestellte SystemVerilog-2005-Modus des Quartus-Parsers akzeptierte sie nicht. Ein erfolgreicher simulierter Test garantiert also noch keine erfolgreiche Synthese.
+
+```systemverilog
+// Portable Variante für den verwendeten Parser:
+module example #(parameter integer WORDS = 8192) (
+    input logic [$clog2(WORDS)-1:0] address
+);
+    localparam integer ADDRESS_BITS = $clog2(WORDS);
+    // interne Logik verwendet ADDRESS_BITS
+endmodule
+```
+
+```mermaid
+flowchart LR
+   P["Speichergröße"] --> C["clog2"]
+   C --> A["Portbreite"]
+   C --> L["Lokale Konstante"]
+```
+
+Der konfigurierbare Parameter WORDS beschreibt die Größe des Speichers. `$clog2` berechnet die dafür notwendige Anzahl von Adressbits. Der abgeleitete Wert ist innerhalb des Moduls eine lokale Konstante; anders als ein gewöhnlicher Parameter kann er nicht von einer übergeordneten Instanz überschrieben werden. Wir verschoben die lokalen Konstanten aus dem Parameterkopf in den Modulkörper und gaben die unveränderten Ausdrücke direkt an den betroffenen Portbreiten an.
+
+| ROM-Konfiguration | Speicherwörter | Adressbits inkl. Zählgrenze |
+|---|---:|---:|
+| Vier Bänke | 57.344 | 16 |
+| Acht Bänke | 90.112 | 17 |
+
+Die acht Bänke erfordern mehr Adressbits. Auch der Zähler muss die Anzahl aller geschriebenen Wörter darstellen können, weshalb seine Breite die obere Zählgrenze einschließt. Wir änderten weder die Speicherkarte noch die Taktfolge oder das Protokoll des ROM-Laders.
+
+**Nachweis.** Der korrigierte Quellensatz wurde erneut gegen die 136 tatsächlichen Qsys-Anschlüsse elaboriert. Die vier- und achtbankigen ROM-Übertragungen bestanden unverändert 3.342.944 beziehungsweise 10.863.535 Prüfungen, einschließlich der bisherigen exakten Taktbudgets. Der reale erneute Quartus-Lauf steht noch aus.
+
+**Übung.** Warum ist ein überschreibbarer Parameter für die abgeleitete Adressbreite weniger sicher als eine lokale Konstante? Berechnen Sie die zusätzliche Bitbreite, wenn ein Speicherzähler auch die Zahl 65.536 darstellen muss.

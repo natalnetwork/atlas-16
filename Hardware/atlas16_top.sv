@@ -34,10 +34,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // a 17-bit physical address and a four-bit published-page count.
     parameter integer OVERLAY_MAX_PAGES=4,
     // Source-only DOS2aa candidate. Never enabled by a released board.
-    parameter integer FILE_SERVICE_CANDIDATE=0,
-    localparam integer OVERLAY_AW=$clog2(24576+8192*OVERLAY_MAX_PAGES+1),
-    localparam integer OVERLAY_PW=$clog2(OVERLAY_MAX_PAGES+1),
-    localparam integer OVERLAY_BW=$clog2(OVERLAY_MAX_PAGES)) (
+    parameter integer FILE_SERVICE_CANDIDATE=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -126,14 +123,14 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // Default build ignores drives and exposes no selector.
     input logic OVERLAY_HOST_HOLD,
     input logic [4:0] OVERLAY_LOAD_CMD,
-    input logic [OVERLAY_PW-1:0] OVERLAY_LOAD_PAGES,
-    input logic [OVERLAY_AW-1:0] OVERLAY_LOAD_ADDR,
+    input logic [$clog2(OVERLAY_MAX_PAGES+1)-1:0] OVERLAY_LOAD_PAGES,
+    input logic [$clog2(24576+8192*OVERLAY_MAX_PAGES+1)-1:0] OVERLAY_LOAD_ADDR,
     input logic [15:0] OVERLAY_LOAD_DATA,
     output logic OVERLAY_IMAGE_READY,OVERLAY_CPU_BLOCKED,OVERLAY_LOAD_ACTIVE,OVERLAY_VERIFY_PENDING,OVERLAY_LOADER_FAULT,
-    output logic [OVERLAY_AW-1:0] OVERLAY_WRITTEN_WORDS,OVERLAY_VERIFIED_WORDS,
+    output logic [$clog2(24576+8192*OVERLAY_MAX_PAGES+1)-1:0] OVERLAY_WRITTEN_WORDS,OVERLAY_VERIFIED_WORDS,
     output logic [15:0] OVERLAY_VERIFIED_DATA,
-    output logic [OVERLAY_PW-1:0] OVERLAY_PUBLISHED_PAGES,
-    output logic [OVERLAY_BW-1:0] OVERLAY_SELECTED_PAGE,
+    output logic [$clog2(OVERLAY_MAX_PAGES+1)-1:0] OVERLAY_PUBLISHED_PAGES,
+    output logic [$clog2(OVERLAY_MAX_PAGES)-1:0] OVERLAY_SELECTED_PAGE,
     output logic OVERLAY_SELECTOR_FAULT,OVERLAY_IRQ_FAULT,OVERLAY_TRAP,
     // Separate relative HPS-only windows, not assigned physical addresses.
     // FILE_H_ACCESS belongs to FILE_H_CLK. Owner and ROM qualification
@@ -160,6 +157,10 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // Host-clock actual STOP/drain witnesses, not inferred from owner flags.
     output logic FILE_AFSB_QUIESCENT,FILE_AFGE_QUIESCENT,FILE_MODE_READY
 );
+    // SV2005: localparams in the module body, derived port widths in place.
+    localparam integer OVERLAY_AW=$clog2(24576+8192*OVERLAY_MAX_PAGES+1);
+    localparam integer OVERLAY_PW=$clog2(OVERLAY_MAX_PAGES+1);
+    localparam integer OVERLAY_BW=$clog2(OVERLAY_MAX_PAGES);
     // =========================================================================
     // Globale Signale
     // =========================================================================
