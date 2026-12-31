@@ -8583,3 +8583,24 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   counts substantially; do not infer equal physical latency from
   identical guest clocks. Measure on a qualified board; optimize
   observation aggregation only when it preserves every safety check.
+
+### DOS2cg3c2f2a: embedded isolated diagnostic rootfs
+- GNU ARM assembler/linker 2.44: two standalone builds produce
+  identical 4,604-byte ELF and 5,120-byte newc archive. Exact ARM
+  instruction words, static RX mapping, non-executable stack;
+  independently parsed archive paths, permissions, console 5:1.
+- 26 invalid archive, ELF, segment, configuration and overwrite
+  variants rejected; eight actual pinned upstream boot source
+  mutations rejected. All eight hashes independently matched the
+  original pinned archive, not merely the staged source.
+- Full separate Linux 5.15.1 ARM zImage, 7,178,112 bytes, hostname
+  Atlas16, forced command line and embedded initramfs with external
+  initrd ignored. Exact archive bytes verified through linked
+  symbols, raw Image (offset 15,159,568), and the unique LZ4 payload
+  at zImage offset 26,492. The trailing 32-bit original-size word is
+  independently verified before decompression; decompressed bytes
+  match Image exactly. Four altered linked/compressed artifacts
+  rejected. See Spec/atlas_isolated_embedded_kernel_build_v1.json.
+- No ARM execution, physical boot, FPGA or mutable disk tested.
+  This candidate does not include the full service root filesystem,
+  Linux fallback patch, approved DTB/firmware, or physical provider.

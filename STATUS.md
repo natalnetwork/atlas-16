@@ -4725,3 +4725,12 @@ Native Writer SAVE through v4 and paired v3 both use exactly
 1,980,405 guest clocks, 1,984 checks, nine witness queries and
 683 writes. v4 adds substantial HPS-side observation overhead; actual
 bus latency requires board measurement before performance claims.
+
+DOS2cg3c2f2a: first immutable ARM diagnostic userspace built into a
+separate full kernel, hostname Atlas16. The exact 5,120-byte initramfs
+and 4,604-byte ARM ELF are reproducible; 26 negative variants, eight
+upstream source and four linked/compressed image defects rejected.
+Actual vmlinux symbol bytes, uncompressed Image and LZ4 zImage payload
+all match. External initrd and boot arguments ignored by the resolved
+configuration; normal Linux fallback, full QTS and physical isolation
+still require a separate qualification. Not an image to boot/flash.

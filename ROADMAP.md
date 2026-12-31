@@ -2764,3 +2764,10 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Benchmark protected v4 host-side observation latency and bus
   reads vs v3 on a qualified board. Guest cycles unchanged in the
   paired SAVE test; preserve exact loss semantics when optimizing.
+
+- [x] DOS2cg3c2f2a deterministic embedded diagnostic initramfs plus
+  exact ARM kernel build; forced arguments, hostname Atlas16,
+  external initrd ignored, linked/compressed payload verification.
+- [ ] DOS2cg3c2f2b remove alternate Linux root/init fallback in an
+  isolated source candidate, pin final kernel/DTB/boot image and
+  complete generated QTS; no actual boot, media or FPGA access yet.

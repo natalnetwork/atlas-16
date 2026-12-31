@@ -2126,3 +2126,10 @@ review remain open. No assembler, programming or media authorization.
   generation-only QMR2, Linux build and RTL results do not authorize
   physical MMIO or a boot/flash image. Complete the controlled boot
   and generated SoCFPGA handoff; qualify the exact physical shell.
+
+- DOS2cg3c2f2a builds a reproducible 5 KiB embedded initramfs and
+  exact separate ARM kernel; there is still no qualified physical
+  boot image. Linux's normal missing-init / exec-failure fallbacks
+  are unchanged. Require an explicit fail-closed init path, actual
+  qualified DTB and complete generated QTS (not inferred from a
+  single F2SDRAM mask) and real reset/drain lifecycle before boot.

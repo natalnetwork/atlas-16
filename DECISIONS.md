@@ -2202,3 +2202,11 @@ enable or disable traffic from a DT property before drain is proven.
   v4 client requests independent withdrawal after confirmed manager,
   owner and native drain, not legacy STOP_ALL. A successful request
   is not proof of actual physical drain or safe media removal.
+
+- DOS2cg3c2f2a: use a small static, non-device-access diagnostic
+  initramfs embedded in a distinct ARM kernel instead of relying
+  on a mutable external root or initrd. Keep the existing halted
+  U-Boot path and normal target kernel intact. Exact command line
+  and hostname are compiled; no authorization inferred from build
+  provenance. Kernel fallback must be explicitly fenced before
+  a physical boot candidate can be considered.

@@ -2524,3 +2524,11 @@ policy. The only internal ARM4 write occurs on the validated manager
 start route, followed by exact independent status check. Existing
 v3 observation/access sequence is unchanged. The new target kernel
 links the complete path, but no real provider binds it yet.
+
+The first isolated HPS diagnostic userspace is now compiled into
+a separate Linux kernel initramfs. ARM EABI write to inherited
+stdout and pause loop only; no shell or file/device operations
+in init itself. Only dev directory, console and init are in the
+archive. The full HPS service root filesystem and actual bridge
+provider are separate future stages; lack of userspace device
+access does not rule out underlying kernel peripheral activity.
