@@ -1600,3 +1600,9 @@ work-copy dependency. No new production allocation; modal overlap remains.
 DOS2bc private C provider accepts offsets 0 and 256 of one fixed 512-word
 snapshot slot; no raw guest/physical address, no production allocation.
 Native metadata/foreground staging overlap and lifetime proof remain open.
+
+DOS2bd test-only cold gate temporary 3760..3763 = result, owner,
+mode, bank; clear before fixed return, no persistent grant. Code proof
+reads fixed primary loaded image RAM14752..16231 (1,480 words), no RAM
+writes within verifier. No new production allocations, modal conflict
+remains. Explicit linked common 24,314, page6 7,389 words.

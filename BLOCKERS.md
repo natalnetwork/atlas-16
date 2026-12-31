@@ -1948,3 +1948,7 @@ review remain open. No assembler, programming or media authorization.
   authority. Must establish native fixed slot/exclusive phase,
   independently observed executable identity, monotonic version,
   live HPS mapping and authenticated release. R4 fit/CDC outstanding.
+
+- DOS2bd exact actual Writer identity proven in CPU RTL and opt-in
+  linked gate; still no real cold save dispatcher/secured snapshot
+  lease, version issuer or physical HPS provider. Keep result ephemeral.

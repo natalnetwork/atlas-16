@@ -2035,3 +2035,10 @@ returning a detached sealed capture; uncertainty revokes, no blind
 retry/release. Exact actual native fixture bytes reached FWR without
 relaxing its independent digest or outcome checks. Physical provider
 still separate; no ordinary event-path changes.
+
+### DOS2bd — native exact Writer image, not filename/digest assertion
+Use expected-literal group OR/AND exact matching on the actual copied
+code under the cold owner/phase gate. 6,346 proof words instead of 7,686
+straight comparisons; no external reference table or new hardware.
+Result D is ephemeral after selector restore, not reusable authority.
+Normal event path bytecode and retirements unchanged; pin exact image.

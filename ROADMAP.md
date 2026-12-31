@@ -2460,3 +2460,9 @@ remain technical reference only until the system project is complete.
   authenticated native cold save admission and owner/version lease;
   prove real source scrub/release and failure recovery, actual HPS
   service/USB/FAT32. C adapter and RTL-word-to-synthetic-FWR path checked.
+
+- [ ] DOS2bd: use exact native Writer identity cold gate as one fixed
+  step of the actual save lifetime, not a persistent grant. Add
+  nonwrapping owner-bound version, immutable source capture/hold and
+  verified release with actual HPS witness; remaining page6 803 words,
+  common 262. Avoid any normal event cycle regression.

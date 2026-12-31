@@ -4408,3 +4408,10 @@ before returning sealed bytes. Exact final native document successfully
 saved through existing real C FWR into synthetic image. 114 typed
 checks, 29 fault variants, eight rejected mutations. No physical native
 provider, new ROM/FPGA or media changes. R4 still awaiting actual Fit.
+
+### DOS2bd: exact loaded SDK Writer code proof (opt-in)
+Actual CPU compares all 1,480 pinned loaded words rather than filename
+or checksum, grouped OR/AND exact, 1,493 RTL cases incl every mutated
+word. Explicit cold gate links into prior DOS2aa with owner/phase checks;
+22 linked cases and 12 ordinary key/render pairs with identical cycles.
+Common 24,314/24,576, page6 7,389/8,192; active ROM/R4 unchanged.

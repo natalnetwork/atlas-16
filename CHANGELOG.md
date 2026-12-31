@@ -2019,3 +2019,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - DOS2bc: fixed native snapshot ingestion, SHA seal with checked source
   scrub/release and real C FWR synthetic-image roundtrip from actual
   native RTL words. No new production memory/API or FPGA changes.
+
+- DOS2bd: compact exact identity check of actual copied SDK Writer
+  image with cold native owner/phase/bank gate, no normal event changes.

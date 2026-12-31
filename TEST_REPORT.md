@@ -7989,3 +7989,12 @@ native captures, full 1024-byte boundary, 8 compiling mutations denied.
 Final native snapshot saved via existing real C FWR, exact image
 compared independently; capture regression 16,450 and RPC 15 test
 groups passed. Provider is synthetic; no production MMIO/SD/USB.
+
+### DOS2bd exact native SDK Writer identity
+Actual native loader/synchronous CPU: 3 valid images, 1,493 cases
+including each of 1,480 words altered; 9,396,206 clocks, 4,698,103
+retires, 1,508,964 bounded reads. Successful 6,346 retires, 2,077
+code reads. Omitted OR/AND negative implementations rejected. Actual
+linked DOS2aa candidate: 22 cold gate cases, 6,813 genuine retires,
+12 normal key/render pairs identical instructions and banks; common
+24,314, page6 7,389. No public guest entry or physical qualification.
