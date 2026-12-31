@@ -1593,3 +1593,10 @@ regressions and machine-readable deterministic clock budget.
   relocation, real renderer/ACK/pointer/key restore, private owner denial,
   logical RTL stage/abort and offline browser acceptance. Explicit PC test
   ZIP with exact hashes; no production SDK or FPGA release.
+
+- ROMBANK9j: fixed desktop scene staging moved to checked instruction page6;
+  common size reduced 24555 to 21960 words.
+- AES1c: native desktop placeholder/missing/read error alert, verified app
+  read before mode transition, native modal keyboard/pointer and pixel-exact
+  restoration; common 22736 words, 1840 free. PC-only test package.
+- Systembook: 364 pages /184 diagrams, actual native desktop screenshot.

@@ -1551,3 +1551,13 @@ integration, not physical release.
   and Editor/Writer until their real owner/dirty-render interaction is proved.
   Accept only exact presentation/restore receipt before resuming app;
   rearm input, preserve old descriptor and state, no production ABI claim.
+
+- ROMBANK9j relocates immutable desktop scene setup, not hot draw code;
+  checked single page6 bank entry/return reclaims 2595 common words at
+  +195 logical guest retires per staging without IRQ.
+- AES1c keeps initial read/lookup errors graphical; existing verified
+  file bytes reused across confirmed mode switch, not reread. Terminal
+  placeholder explicitly unavailable, missing file and invalid/unreadable
+  data have distinct native text. First safe modal redraws entire desktop;
+  measure and qualify retained-surface optimization later. Existing explicit
+  mode-change commands unaffected; no general API or deeper loader claim.

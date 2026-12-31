@@ -1,0 +1,1217 @@
+{
+  "schema": "atlas-desktop-missing-app-cycles-v1",
+  "measurement": "Functional linked ROM guest retires, independent RAM/pixel oracle and synchronous instruction-store simulation; not physical clocks or full FPGA video timing.",
+  "rom_sha256": "7bf7731a0f60d1bf059cd011f0ac6d82bcf45474b7669ede809091d692dbaa49",
+  "html_sha256": "08f094e7975fdbfb0faff5d00f71b221b1b05a30b0b63d9f55de1ad4b3c5891f",
+  "prior_rom_sha256": "0a2d36958d9f4fa05ca81c75d2ddaed6b5fdcddadd2a0af4b27fa20ac4a01715",
+  "scene_rom_sha256": "6cd1cf0b23a75426d6c7c6a63d7a427670e6dd19b61d0d76ffcd481df0fcc7ee",
+  "scene_html_sha256": "5f5d199f47981a6b86196eec6678917154c0fab3c58154576ee651477e441fe3",
+  "sdk_sha256": "49e9c195fd22e5977923624c9ddb3a8ae27a82dd79dca52c15b3fb32af53d69a",
+  "font_sha256": "0b602f2825b30f9faa772c2ca25b1ce05b6255c9bf02dd8ca088ae51f9f737bb",
+  "partition": {
+    "base_legacy_words": 32728,
+    "common_original_words": 21822,
+    "unbanked_candidate_words": 58317,
+    "common_linked_words": 22736,
+    "page0_words": 5611,
+    "page1_words": 7270,
+    "free_overlay_words": 29025,
+    "published_pages": 8,
+    "gate_count": 57,
+    "redirected_sites": 316,
+    "selector_fixture": 25760,
+    "gate_scratch_candidate": 9998,
+    "physical_access_allowed": false,
+    "page2_words": 3523,
+    "page3_words": 7846,
+    "page4_words": 2953,
+    "page5_words": 2063,
+    "page6_words": 2809,
+    "page7_words": 4436,
+    "instruction_profile": 8,
+    "native_basic_expr_common": true
+  },
+  "sources": {
+    "Tools/atlas_desktop_scene_banked.py": "4131dca1d8e95588f82cacccd38426f6067ead5de27c9e50c15605cbfb492eff",
+    "Tools/atlas_desktop_missing_app.py": "4cf53c7ce8f308102e5e68fc851d52011f335c3e0120bdda54d6cc04113d32fe",
+    "Tools/atlas_dos_native_check.py": "ea992af459b865f458c634bdc67287e94dfac7be9dafccfa6b0d50f2af1a50f4",
+    "Tools/package_atlas_desktop_scene_candidate.py": "fd04c95eadfff804a556da429607f07daac4304eac7484d16cbb84434dbe479e",
+    "Tools/build_atlas_desktop_missing_oracle.py": "f060f1db0c4f1da70ad04a6d89ad03db36646460a153410de6e933e24da7b0e0",
+    "Tools/package_atlas_desktop_missing_preview.py": "c187d6f345967d864449dd901bb903563ff04653c86d77234f6de7e0164b5568",
+    "Hardware/tb_atlas_desktop_scene_banked.sv": "d432bab07923e933aadde45261e7381d9c54c21c73006fbb7bcba20784af22ed",
+    "Tools/test_atlas_desktop_scene_banked_rtl.py": "83f0a1158b26854ab49a91c4d807d015fc34fe35a79b5a0bf5c1cd3d89df2761",
+    "Tools/test_atlas_desktop_missing_mutations.py": "dffd80e52a376b5502e7d94844e9ee13e53d4682b757000fe1e8ac11fa244b93",
+    "Software/simulator/test_desktop_missing_app.cjs": "e3201f3dd9dbd55ae056da060b92a9107820e4c41723e30b195168c69321fca3",
+    "Software/simulator/test_desktop_scene_banked.cjs": "7c78cabc94f04a2a39799a4d51feb6c1bb309133b20de7b54f3f9cb76857cd7e",
+    "Software/simulator/test_desktop_missing_browser.py": "1dd51dec6fb56dc8342f5b1885c484743f2d40fe5f38c6847089ace1608d48cb"
+  },
+  "cold_stage_rtl": {
+    "old_stage_retires": 14794,
+    "old_stage_trace_sha256": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+    "checks": 585312,
+    "rows": [
+      {
+        "row": 0,
+        "selector": 0,
+        "kind": 0,
+        "retires": 14989,
+        "logical_clocks": 29978,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 1,
+        "selector": 0,
+        "kind": 0,
+        "retires": 15015,
+        "logical_clocks": 30030,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 2,
+        "selector": 1,
+        "kind": 0,
+        "retires": 14989,
+        "logical_clocks": 29978,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 3,
+        "selector": 1,
+        "kind": 0,
+        "retires": 15015,
+        "logical_clocks": 30030,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 4,
+        "selector": 2,
+        "kind": 0,
+        "retires": 14989,
+        "logical_clocks": 29978,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 5,
+        "selector": 2,
+        "kind": 0,
+        "retires": 15015,
+        "logical_clocks": 30030,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 6,
+        "selector": 3,
+        "kind": 0,
+        "retires": 14989,
+        "logical_clocks": 29978,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 0
+      },
+      {
+        "row": 7,
+        "selector": 3,
+        "kind": 0,
+        "retires": 15015,
+        "logical_clocks": 30030,
+        "stage_writes": 2483,
+        "selector_writes": 2,
+        "irq_returns": 1
+      },
+      {
+        "row": 8,
+        "selector": 0,
+        "kind": 1,
+        "retires": 46,
+        "logical_clocks": 92,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 9,
+        "selector": 0,
+        "kind": 2,
+        "retires": 46,
+        "logical_clocks": 92,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 10,
+        "selector": 0,
+        "kind": 3,
+        "retires": 46,
+        "logical_clocks": 92,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 11,
+        "selector": 0,
+        "kind": 4,
+        "retires": 46,
+        "logical_clocks": 92,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 12,
+        "selector": 0,
+        "kind": 5,
+        "retires": 46,
+        "logical_clocks": 92,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 13,
+        "selector": 0,
+        "kind": 6,
+        "retires": 52,
+        "logical_clocks": 104,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 14,
+        "selector": 0,
+        "kind": 7,
+        "retires": 62,
+        "logical_clocks": 124,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 15,
+        "selector": 0,
+        "kind": 8,
+        "retires": 62,
+        "logical_clocks": 124,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 16,
+        "selector": 0,
+        "kind": 9,
+        "retires": 46,
+        "logical_clocks": 92,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 17,
+        "selector": 4,
+        "kind": 10,
+        "retires": 70,
+        "logical_clocks": 140,
+        "stage_writes": 0,
+        "selector_writes": 0,
+        "irq_returns": 0
+      },
+      {
+        "row": 18,
+        "selector": 0,
+        "kind": 11,
+        "retires": 116,
+        "logical_clocks": 232,
+        "stage_writes": 0,
+        "selector_writes": 1,
+        "irq_returns": 0
+      },
+      {
+        "row": 19,
+        "selector": 2,
+        "kind": 12,
+        "retires": 158,
+        "logical_clocks": 316,
+        "stage_writes": 0,
+        "selector_writes": 1,
+        "irq_returns": 0
+      }
+    ]
+  },
+  "cold_stage_functional": {
+    "old": {
+      "stats": [
+        {
+          "selector": 0,
+          "switches": [],
+          "elapsed": 14806,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        },
+        {
+          "selector": 0,
+          "switches": [],
+          "elapsed": 14794,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        },
+        {
+          "selector": 0,
+          "switches": [],
+          "elapsed": 14806,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        },
+        {
+          "selector": 0,
+          "switches": [],
+          "elapsed": 14794,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        }
+      ],
+      "timings": {
+        "boot": 194109,
+        "version": 329376,
+        "desktop": 1596002,
+        "Editor": 4079654,
+        "Editor close": 1378428,
+        "Writer": 1912357,
+        "Writer close": 1378789,
+        "Calc": 1430536,
+        "Calc close": 1378305
+      },
+      "first": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+      "final": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300"
+    },
+    "next": {
+      "stats": [
+        {
+          "selector": 0,
+          "switches": [
+            6,
+            0
+          ],
+          "elapsed": 15013,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        },
+        {
+          "selector": 0,
+          "switches": [
+            6,
+            0
+          ],
+          "elapsed": 15001,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        },
+        {
+          "selector": 0,
+          "switches": [
+            6,
+            0
+          ],
+          "elapsed": 15013,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        },
+        {
+          "selector": 0,
+          "switches": [
+            6,
+            0
+          ],
+          "elapsed": 15001,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        }
+      ],
+      "timings": {
+        "boot": 194109,
+        "version": 329376,
+        "desktop": 1596001,
+        "Editor": 4079654,
+        "Editor close": 1378934,
+        "Writer": 1912370,
+        "Writer close": 1378775,
+        "Calc": 1430549,
+        "Calc close": 1378811
+      },
+      "first": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+      "final": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300"
+    },
+    "delta": {
+      "boot": 0,
+      "version": 0,
+      "desktop": -1,
+      "Editor": 0,
+      "Editor close": 506,
+      "Writer": 13,
+      "Writer close": -14,
+      "Calc": 13,
+      "Calc close": 506
+    }
+  },
+  "launcher_functional": {
+    "terminal": {
+      "old": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+      "rows": [
+        {
+          "app": 4,
+          "reason": 3,
+          "modal": "5baaaf9e0728b4e8b3bcca35f523b4c24da71ed0b9056287bffa57849f4bda7a",
+          "open": 1473384,
+          "closeCycles": 1263469
+        },
+        {
+          "app": 4,
+          "reason": 3,
+          "modal": "5baaaf9e0728b4e8b3bcca35f523b4c24da71ed0b9056287bffa57849f4bda7a",
+          "open": 1473519,
+          "closeCycles": 1264006
+        }
+      ]
+    },
+    "missing": {
+      "old": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+      "rows": [
+        {
+          "app": 1,
+          "reason": 1,
+          "modal": "e813bdb275b392c4f9b079bdc23a871657fdfaf55826aa68cc262f21c4cdd269",
+          "open": 4097365,
+          "closeCycles": 1263508
+        },
+        {
+          "app": 2,
+          "reason": 1,
+          "modal": "1ed9a59322430ea939dd38a57132e94c4766eed756aa450a7fa56558978364ec",
+          "open": 2069483,
+          "closeCycles": 1264006
+        },
+        {
+          "app": 3,
+          "reason": 1,
+          "modal": "828ace45b2807fa279d75452d30a4b680d7420ea6d707cbf1487cde7348e2c90",
+          "open": 2090491,
+          "closeCycles": 1263500
+        },
+        {
+          "app": 1,
+          "reason": 1,
+          "modal": "e813bdb275b392c4f9b079bdc23a871657fdfaf55826aa68cc262f21c4cdd269",
+          "open": 2070505,
+          "closeCycles": 1264019
+        }
+      ]
+    },
+    "storage": {
+      "old": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+      "rows": [
+        {
+          "app": 1,
+          "reason": 2,
+          "modal": "24dfe3911ca96e4ead99b00cc569d6754dc68576ff69e0127e3e4684614b8115",
+          "open": 1561945,
+          "closeCycles": 1263520
+        }
+      ]
+    },
+    "corrupt": {
+      "old": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+      "rows": [
+        {
+          "app": 1,
+          "reason": 2,
+          "modal": "24dfe3911ca96e4ead99b00cc569d6754dc68576ff69e0127e3e4684614b8115",
+          "open": 4742994,
+          "closeCycles": 1263520
+        }
+      ]
+    },
+    "malformed": {
+      "old": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+      "rows": [
+        {
+          "app": 2,
+          "reason": 1,
+          "modal": "1ed9a59322430ea939dd38a57132e94c4766eed756aa450a7fa56558978364ec",
+          "open": 4104537,
+          "closeCycles": 1263520
+        },
+        {
+          "app": 1,
+          "reason": 2,
+          "modal": "24dfe3911ca96e4ead99b00cc569d6754dc68576ff69e0127e3e4684614b8115",
+          "open": 2168797,
+          "closeCycles": 1264019
+        }
+      ]
+    },
+    "faults": [
+      {
+        "old": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+        "rows": [
+          {
+            "fault": "overlay",
+            "injected": 1,
+            "quarantine": 1
+          }
+        ]
+      },
+      {
+        "old": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+        "rows": [
+          {
+            "fault": "present",
+            "injected": 1,
+            "quarantine": 1
+          }
+        ]
+      },
+      {
+        "old": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+        "rows": [
+          {
+            "fault": "restore",
+            "injected": 1,
+            "quarantine": 1
+          }
+        ]
+      }
+    ]
+  },
+  "paired_desktop": {
+    "old": {
+      "stats": [
+        {
+          "selector": 0,
+          "switches": [],
+          "elapsed": 14806,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        },
+        {
+          "selector": 0,
+          "switches": [],
+          "elapsed": 14794,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        },
+        {
+          "selector": 0,
+          "switches": [],
+          "elapsed": 14806,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        },
+        {
+          "selector": 0,
+          "switches": [],
+          "elapsed": 14794,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        }
+      ],
+      "timings": {
+        "boot": 194109,
+        "version": 329376,
+        "desktop": 1596002,
+        "Editor": 4079654,
+        "Editor close": 1378428,
+        "Writer": 1912357,
+        "Writer close": 1378789,
+        "Calc": 1430536,
+        "Calc close": 1378305
+      },
+      "first": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+      "final": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300"
+    },
+    "next": {
+      "stats": [
+        {
+          "selector": 0,
+          "switches": [
+            6,
+            0
+          ],
+          "elapsed": 15013,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        },
+        {
+          "selector": 0,
+          "switches": [
+            6,
+            0
+          ],
+          "elapsed": 15001,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        },
+        {
+          "selector": 0,
+          "switches": [
+            6,
+            0
+          ],
+          "elapsed": 15013,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        },
+        {
+          "selector": 0,
+          "switches": [
+            6,
+            0
+          ],
+          "elapsed": 15001,
+          "stageHash": "152f80bd3bf1e6af8292039eb1f46f7b7a21398d4dfea88e51ee98d3714c9ffe",
+          "stageWrites": 2483
+        }
+      ],
+      "timings": {
+        "boot": 194121,
+        "version": 329382,
+        "desktop": 1595994,
+        "Editor": 4079651,
+        "Editor close": 1378946,
+        "Writer": 1912343,
+        "Writer close": 1378800,
+        "Calc": 1431044,
+        "Calc close": 1378823
+      },
+      "first": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+      "final": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300"
+    },
+    "delta": {
+      "boot": 12,
+      "version": 6,
+      "desktop": -8,
+      "Editor": -3,
+      "Editor close": 518,
+      "Writer": -14,
+      "Writer close": 11,
+      "Calc": 508,
+      "Calc close": 518
+    }
+  },
+  "f2_recheck": {
+    "positive": {
+      "openCycles": 315833,
+      "closeCycles": 140333,
+      "secondCycles": 463362,
+      "appClicks": 2,
+      "basicAfterModal": true,
+      "modalHash": "d774e3f34232ff06c14d23fa54aa7110ca3df7dbf7f77ba6e4217f3bd7d6a61f",
+      "oldHash": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+      "presents": 4,
+      "blits": 788,
+      "frameWrites": 170,
+      "frameReads": 1198,
+      "selectorWrites": [
+        5,
+        5,
+        0,
+        5,
+        5,
+        0
+      ],
+      "localWriteAddresses": [
+        21,
+        23,
+        24,
+        25,
+        156,
+        2806,
+        3020,
+        3021,
+        3022,
+        3023,
+        3024,
+        3025,
+        3026,
+        3027,
+        3028,
+        3029,
+        3030,
+        3031,
+        3032,
+        3033,
+        3040,
+        3041,
+        3042,
+        3043,
+        3044,
+        3045,
+        3046,
+        3047,
+        3048,
+        3049,
+        3050,
+        3051,
+        3052,
+        3053,
+        3054,
+        3055,
+        3056,
+        3057,
+        3058,
+        3059,
+        3060,
+        3061,
+        3062,
+        3063,
+        3064,
+        3065,
+        3066,
+        3070,
+        3071,
+        3072,
+        3073,
+        3074,
+        3075,
+        3076,
+        3077,
+        3078,
+        3079,
+        3080,
+        3081,
+        3082,
+        3092,
+        3102,
+        3589,
+        3590,
+        3616,
+        3617,
+        3618,
+        3619,
+        3620,
+        3621,
+        3622,
+        3623,
+        3624,
+        3625,
+        3626,
+        3627,
+        3628,
+        3629,
+        3630,
+        3631,
+        3632,
+        3633,
+        3634,
+        3635,
+        3636,
+        3637,
+        3638,
+        3639,
+        3640,
+        3641,
+        3642,
+        3645,
+        3646,
+        3647,
+        3648,
+        3649,
+        3650,
+        3651,
+        3652,
+        3653,
+        3654,
+        3655,
+        3656,
+        3657,
+        3658,
+        3705,
+        3706,
+        3707,
+        3708,
+        3709,
+        3710,
+        3711,
+        3712,
+        3713,
+        3714,
+        3715,
+        3716,
+        3717,
+        3718,
+        3719,
+        3720,
+        3721,
+        3722,
+        3723,
+        3724,
+        3725,
+        3726,
+        3727,
+        3728,
+        3729,
+        3730,
+        3731,
+        3732,
+        3733,
+        3734,
+        3735,
+        3736,
+        3737,
+        3738,
+        3739,
+        3740,
+        3741,
+        3742,
+        3743,
+        3744,
+        3745,
+        3746,
+        3747,
+        3748,
+        3749,
+        3750,
+        3751,
+        3752,
+        3753,
+        3754,
+        3755,
+        3756,
+        3757,
+        3758,
+        3759,
+        3760,
+        3761,
+        3762,
+        3763,
+        3764,
+        3765,
+        3766,
+        3767,
+        3768,
+        3769,
+        3770,
+        3771,
+        3772,
+        3773,
+        3774,
+        3775,
+        3776,
+        3777,
+        3778,
+        3779,
+        3780,
+        3781,
+        3782,
+        3783,
+        3784,
+        3785,
+        3786,
+        3787,
+        3788,
+        3789,
+        3790,
+        3791,
+        3792,
+        3793,
+        3794,
+        3795,
+        3796,
+        3797,
+        3798,
+        3799,
+        3800,
+        3801,
+        3802,
+        3803,
+        3804,
+        3805,
+        3806,
+        3807,
+        3808,
+        3809,
+        3810,
+        3811,
+        3812,
+        3813,
+        3814,
+        3815,
+        3816,
+        3817,
+        3818,
+        3819,
+        3820,
+        3821,
+        3830,
+        3831,
+        3832,
+        3833,
+        3834,
+        3835,
+        3836,
+        3837,
+        3838,
+        3839,
+        9998,
+        13700,
+        13701,
+        13702,
+        13703,
+        13704,
+        13705,
+        13706,
+        13707,
+        13708,
+        13709,
+        13710,
+        13711,
+        13712,
+        13713,
+        13720,
+        13721,
+        13722,
+        13723,
+        13724,
+        13725,
+        13726,
+        13727,
+        13728,
+        13729,
+        13730,
+        13731,
+        13732,
+        13733,
+        13736,
+        13737,
+        13738,
+        13739,
+        13740,
+        13744,
+        13745,
+        13746,
+        13747,
+        13748,
+        13749,
+        13750,
+        13751,
+        13752,
+        13753,
+        14000,
+        14001,
+        14002,
+        14003,
+        14004,
+        14005,
+        14006,
+        14007,
+        14008,
+        14009,
+        14010,
+        14011,
+        14012,
+        14013,
+        14014,
+        14015,
+        14016,
+        14017,
+        14025,
+        14026,
+        14032,
+        14033,
+        14034,
+        14035,
+        14036,
+        14037,
+        14038,
+        14039,
+        14040,
+        14041,
+        14042,
+        14043,
+        14044,
+        14045,
+        14046,
+        14047,
+        14056,
+        14057,
+        14058,
+        14059,
+        14060,
+        14061,
+        14062,
+        14063,
+        14064,
+        14065,
+        14066,
+        14067,
+        14070,
+        14071,
+        14072,
+        14073,
+        14074,
+        14075,
+        14076,
+        14077,
+        14078,
+        14079,
+        14080,
+        14081,
+        14087,
+        14089,
+        14090,
+        14091
+      ]
+    },
+    "faults": [
+      {
+        "which": "install",
+        "presents": 0,
+        "blits": 0,
+        "faults": 1,
+        "quarantine": 0
+      },
+      {
+        "which": "draw",
+        "presents": 0,
+        "blits": 1,
+        "faults": 1,
+        "quarantine": 0
+      },
+      {
+        "which": "present",
+        "presents": 1,
+        "blits": 267,
+        "faults": 1,
+        "quarantine": 1
+      },
+      {
+        "which": "restore",
+        "presents": 1,
+        "blits": 268,
+        "faults": 1,
+        "quarantine": 1
+      }
+    ],
+    "denied": [
+      "RUN COUNTER.ATX",
+      "RUNGUI EDIT.ATX",
+      "RUNGUI WRITER.ATX",
+      "private owner field busy"
+    ],
+    "paired": {
+      "old": {
+        "ports": {
+          "boot": 194109,
+          "VERSION": 329376,
+          "MOUNT": 891724,
+          "FONT ATLAS.FNT": 2003535,
+          "DIR *.BAS": 1111663,
+          "launch": 2003452,
+          "ignoredX": 32631,
+          "toggle": 274840
+        },
+        "view": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+        "owner": 1,
+        "afterX": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+        "text": "bab49f66cb3d153297c10de9eee5f4152cae3fd629d5a3412e914b4ca43ce7c2"
+      },
+      "next": {
+        "ports": {
+          "boot": 194121,
+          "VERSION": 329382,
+          "MOUNT": 891730,
+          "FONT ATLAS.FNT": 2003547,
+          "DIR *.BAS": 1111669,
+          "launch": 2003419,
+          "ignoredX": 32631,
+          "toggle": 274840
+        },
+        "view": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+        "owner": 1,
+        "afterX": "d914eba2ff7a1c1b7e019252af6de6e5f2c79cd8505a3f011bf718b24aa13dd8",
+        "text": "bab49f66cb3d153297c10de9eee5f4152cae3fd629d5a3412e914b4ca43ce7c2"
+      },
+      "delta": {
+        "boot": 12,
+        "VERSION": 6,
+        "MOUNT": 6,
+        "FONT ATLAS.FNT": 12,
+        "DIR *.BAS": 6,
+        "launch": -33,
+        "ignoredX": 0,
+        "toggle": 0
+      }
+    }
+  },
+  "live_owner": {
+    "a": {
+      "denied": 543,
+      "finish": {
+        "cycles": 12137432,
+        "reads": 5376,
+        "writes": 1344,
+        "stageReads": 2688,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 45,
+        "checks": 11520,
+        "text": "0fefc5def9dd35919f7042b1fcab9fa77651ecd61ed90407ad77e330d17e0ffc"
+      },
+      "basic": [
+        1,
+        42,
+        5,
+        0
+      ]
+    },
+    "b": {
+      "denied": 543,
+      "finish": {
+        "cycles": 12137453,
+        "reads": 5376,
+        "writes": 1344,
+        "stageReads": 2688,
+        "publishReads": 1344,
+        "nativeCheckedWrites": 2,
+        "sectors": 45,
+        "checks": 11520,
+        "text": "0fefc5def9dd35919f7042b1fcab9fa77651ecd61ed90407ad77e330d17e0ffc"
+      },
+      "basic": [
+        1,
+        42,
+        5,
+        0
+      ]
+    }
+  },
+  "private_file": {
+    "schema": "atlas-dos1f4-private-file-proof-v1",
+    "measurement": "functional guest instructions; isolated private fixture, not physical timing",
+    "positive": [
+      {
+        "name": "LETTER.TXT",
+        "size": 36,
+        "sectors": 1,
+        "delta": 0,
+        "irq": false,
+        "words": 18,
+        "cycles": 10931188,
+        "candidateCycles": 10931197
+      },
+      {
+        "name": "LETTER.TXT",
+        "size": 36,
+        "sectors": 1,
+        "delta": 12,
+        "irq": true,
+        "words": 18,
+        "cycles": 10931188,
+        "candidateCycles": 10931209
+      },
+      {
+        "name": "FILE0.BIN",
+        "size": 0,
+        "sectors": 0,
+        "delta": 0,
+        "irq": false,
+        "words": 0,
+        "cycles": 11253174,
+        "candidateCycles": 11253690
+      },
+      {
+        "name": "FILE1.BIN",
+        "size": 1,
+        "sectors": 1,
+        "delta": 0,
+        "irq": false,
+        "words": 1,
+        "cycles": 11303760,
+        "candidateCycles": 11304276
+      },
+      {
+        "name": "FILE511.BIN",
+        "size": 511,
+        "sectors": 1,
+        "delta": 0,
+        "irq": false,
+        "words": 256,
+        "cycles": 11611858,
+        "candidateCycles": 11612374
+      },
+      {
+        "name": "FILE512.BIN",
+        "size": 512,
+        "sectors": 1,
+        "delta": 0,
+        "irq": false,
+        "words": 256,
+        "cycles": 11613674,
+        "candidateCycles": 11614190
+      },
+      {
+        "name": "FILE513.BIN",
+        "size": 513,
+        "sectors": 2,
+        "delta": 0,
+        "irq": false,
+        "words": 257,
+        "cycles": 11666465,
+        "candidateCycles": 11666981
+      },
+      {
+        "name": "FILE4096.BIN",
+        "size": 4096,
+        "sectors": 8,
+        "delta": 0,
+        "irq": false,
+        "words": 2048,
+        "cycles": 14048908,
+        "candidateCycles": 14049424
+      }
+    ],
+    "faults": []
+  },
+  "oracle": {
+    "desktop": "ff887cd9a50f936df84b68e764aaa99cad41b7e1142feac15d3abe0010c68300",
+    "1:1": "e813bdb275b392c4f9b079bdc23a871657fdfaf55826aa68cc262f21c4cdd269",
+    "1:2": "24dfe3911ca96e4ead99b00cc569d6754dc68576ff69e0127e3e4684614b8115",
+    "1:3": "b70648a74fbc0c05236a1327fa2be0c4ca39ab48c5fdd89938c91c5d2cf16e7c",
+    "2:1": "1ed9a59322430ea939dd38a57132e94c4766eed756aa450a7fa56558978364ec",
+    "2:2": "7ae19d2d52063b2e324c44dd83d0ccc393545642fc15d21ec3aeb083aee838b5",
+    "2:3": "ab1ee48b0d71b052b906595a15c3bcb755580c6d567e5753981c37841ecc88cc",
+    "3:1": "828ace45b2807fa279d75452d30a4b680d7420ea6d707cbf1487cde7348e2c90",
+    "3:2": "3adebbc1bf78a577e3c47c7860ceeed422348bed89f69d71378707024dd4d4a9",
+    "3:3": "ad747288e04ae42473e5aec6b259320c8674b38424bcff60226985fdd14ad7f1",
+    "4:1": "7c330836f5358116df4dbc18964566fa5dca5cdb7373b9ce279ede7de5b7cdfd",
+    "4:2": "86ccddd2d6d26739fc9c36be4d710f8649c463cc0d8f75ee2a69dbfad03188f8",
+    "4:3": "5baaaf9e0728b4e8b3bcca35f523b4c24da71ed0b9056287bffa57849f4bda7a"
+  },
+  "vectors": {
+    "bad-volume.img": "8f0a06ac199e4c51f9fd1b981f81a06abfb349f767fde1aa74a953fb971268ce",
+    "corrupt-app.img": "0e662ac207844f65169bc55666310c51a24d6a5c3259db9c73d67683e7d29563",
+    "malformed-app.img": "8b6658c23136cf8ba447df591a4857d73a226ac1f7184bf53995ce689232d82e",
+    "missing-apps.img": "390a42398c2c6270376524526d19ec264206f94c7db65001f51ca70ad71d4a2f"
+  },
+  "browser": {
+    "version": "Chromium 156.0.8078.159",
+    "direct_and_extracted": true,
+    "screenshot_sha256": "012250a8c57b11dc179d6f6d4e68bfa8087f5f0f22da7f1bd1e80f51f4af2e4e",
+    "preview_sha256": "c079869198917b2cf8ec6fa32a880eb442517590ca37e6125c2539d4e26295f9",
+    "preview_bytes": 224878
+  },
+  "runnable_mutants_rejected": 5
+}

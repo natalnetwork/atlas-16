@@ -16439,3 +16439,116 @@ Rückleseprüfung noch keine Garantie für eine physisch sichtbare
 Anzeige ist und wie die zusätzliche Bestätigung das Problem löst.
 
 [Quellen, Messwerte und vollständige Abnahme](../Spec/atlas_modal_alert_shell_candidate_v1.md).
+
+# Entwicklungsnachtrag: Fehlende Programme im grafischen Desktop
+
+Ein Desktop muss eine verständliche Antwort geben, selbst wenn eine Anwendung
+nicht installiert ist. Beim ersten AtlasOS-Prototyp führte tatsächlich ein Klick
+auf das Terminal-Symbol zurück in den Textmodus. Das war kein Fehler der
+Grafikkarte: Der Launcher hatte es so vorgesehen. Nun verändert der Gastcode
+diesen Pfad. Der Benutzer sieht eine native Messagebox mit dem Anwendungsnamen
+und dem Hinweis, dass das Terminal noch nicht verfügbar ist.
+
+![Echte Bildschirmaufnahme des nativen Desktop-Fehlerdialogs](figures/atlas-alert-desktop-aes1c.png)
+
+*Abbildung: Beim Klick auf Terminal bleibt der 854×480-Desktop mit seinen
+Fenstern sichtbar. Der Browser zeigt ihn in 1280×720 an.*
+
+## Ein Programm nicht finden ist etwas anderes als ein Lesefehler
+
+Bei Editor, Writer und Calculator prüft AtlasOS das echte AtlasFS-Verzeichnis
+und liest die Datei mit dem vorhandenen Prüfsummenverfahren. Das alles geschieht
+noch im Grafikmodus. Ist die Datei vorhanden und lesbar, verwendet der Loader
+die bereits geprüften Bytes nach dem bestätigten Wechsel des Anzeigemodus.
+Es wäre unnötig langsam, dieselbe Datei zweimal zu suchen und zu lesen.
+Ist das Programm nicht vorhanden, bleibt der Desktop geöffnet und zeigt
+seinen Namen mit „Application not found.“. Ein defekter Datenträger, eine
+falsche Prüfsumme oder ein ungültiger Programmheader dagegen führen zu
+„Could not read or load.“. Damit wird kein Lesefehler als fehlende Installation
+ausgegeben. Die vollständige ATX3-Formatprüfung erfolgt weiterhin im eigentlichen
+Loader; dessen weitere Fehlerpfade werden als Nächstes vereinheitlicht.
+
+```mermaid
+flowchart TD
+ A["Icon angeklickt"] --> B["ROM: Anwendung und Ressourcen prüfen"]
+ B -->|"Fehler / Platzhalter"| D["Native Messagebox"]
+ B -->|"Geprüfte Dateibytes"| C["Bestätigter Moduswechsel, ATX3 laden"]
+ D --> E["Hinteres Bild zeichnen und kennzeichnen"]
+ E --> F["Bestätigte Sichtbarkeit, OK oder Escape"]
+ F --> G["Alten Desktop zeichnen und bestätigen"]
+ G --> H["Desktop: Eingabe neu scharfschalten"]
+```
+
+## Mehr Platz im ROM ohne langsameren Normalbetrieb
+
+Der gemeinsame Instruktionsraum war nach der vorherigen Erweiterung fast voll:
+24.555 von 24.576 Wörtern waren belegt. Ein ungewöhnlich großer Block enthielt
+keinen Algorithmus, sondern vorbereitete Koordinaten und Bitmasken für den
+statischen Desktop. Wir verlagern nur diese Initialisierung in die ROM-Seite 6.
+Die oft ausgeführten Grafikfunktionen bleiben im gemeinsamen Instruktionsraum.
+Vor dem Bankwechsel beweist ein Sprungtor, dass kein anderer Dienst den
+Arbeitsbereich benutzt. Anschließend wird die ursprüngliche Bank wiederhergestellt
+und rückgelesen. In Seite 7 liegen die festen nativen Zeichenfolgen des neuen
+Dialogs. Der Zeiger auf die Bilddaten und der Zeiger auf Instruktionen sind
+verschiedene Dinge: Die Daten liegen weiterhin im RAM.
+
+| Gemeinsames ROM | Belegt | Frei |
+|---|---:|---:|
+| Vor der Verlagerung | 24.555 | 21 |
+| Statik in Seite 6 | 21.960 | 2.616 |
+| Mit Desktop-Fehlerdialog | 22.736 | 1.840 |
+
+Die ursprünglichen 2.483 Schreibvorgänge (Löschen und feste Bilddaten) wurden
+mit einem unabhängigen Modell des alten Maschinenprogramms aufgezeichnet.
+Der synchrone RTL-Test verglich sie Wort für Wort mit dem neuen Programm,
+einschließlich der Rückkehr zur vorherigen Bank und Timer-Interrupts.
+585.312 Prüfaussagen waren erfolgreich. Der einmalige Schritt benötigt
+195 zusätzliche Gastinstruktionen ohne Interrupt, gewinnt aber 2.595 Wörter
+im gemeinsamen ROM zurück. Die häufigen Glyphen- und Rechteckroutinen ändern
+wir dafür nicht.
+
+## Ein modales Fenster besitzt vorübergehend die Eingabe
+
+Das Schließen eines Fensters ist eine Zustandsänderung, nicht bloß eine
+Zeichnung. Erst nachdem der komplette hintere Bildspeicher gezeichnet und
+seine Anzeige bestätigt ist, darf das Fenster Eingaben auswerten. Ein
+bereits gedrücktes Enter, ein Ziehen aus dem OK-Knopf oder ein übersprungener
+Maus-Snapshot bestätigt die Meldung nicht. Der ursprüngliche Desktop wird
+in das hintere Bild zurückgezeichnet, kontrolliert angezeigt und die Eingabe
+wird neu scharfgeschaltet. Noch wird dabei vollständig neu gezeichnet; eine
+spätere Optimierung kann beschädigte Regionen oder erhaltene Bildflächen
+benutzen. Sie darf jedoch die Bestätigung nicht ersatzlos streichen.
+
+| Ereignis | Geprüftes Verhalten |
+|---|---|
+| Terminal-Symbol oder Menü | Meldung, Grafikmodus bleibt aktiv |
+| Fehlender Editor, Writer oder Calculator | Name, Datei nicht gefunden |
+| Beschädigte Programmdatei | Lesefehler statt falscher Installationsmeldung |
+| OK per Maus, Enter oder Escape | Alter Desktop pixelidentisch |
+| Fehler beim Zeichnen, Anzeige-ACK oder Wiederherstellen | Sicherer Sperrzustand |
+
+Ein erster Entwurf durchsuchte das Verzeichnis zweimal: vor der Umschaltung
+und noch einmal im eigentlichen Ladeprogramm. Das kostete pro Start rund
+587.000 zusätzliche Gastinstruktionen. Die jetzige Variante bewahrt die
+bereits geprüften Dateidaten bis zum erfolgreichen Moduswechsel.
+
+| Normaler Anwendungsstart | Vorher | Nachher |
+|---|---:|---:|
+| Editor | 4.079.654 | 4.079.651 |
+| Writer | 1.912.357 | 1.912.343 |
+| Calculator | 1.430.536 | 1.431.044 |
+
+Das sind weniger als 0,04 Prozent Abweichung. Bei den seltenen Fehlerdialogen
+spielt zusätzlich der Bildaufbau eine Rolle: Die Wiederherstellung benötigt
+hier rund 1,26 Millionen Gastinstruktionen. Wir werden dieses Verhältnis bei
+weiteren GUI-Diensten wieder prüfen.
+
+Die Messungen sind funktionale Gastinstruktionen und simulierte CPU-Takte,
+keine gemessenen DE10-Nano-Reaktionszeiten. Die physische Abnahme steht aus.
+
+**Übung:** Weshalb wäre eine Abfrage nur nach dem Dateinamen unzureichend,
+bevor wir den Bildschirmmodus wechseln? Vergleiche die Rolle der Prüfsumme
+mit der Rolle des Anzeigebestätigungssignals. Berechne auch, wie viele Byte
+2.595 freigewordene 16-Bit-ROM-Wörter darstellen (Lösung: 5.190 Byte).
+
+[Native Quellen, Messwerte und vollständige Abnahme](../Spec/atlas_desktop_missing_app_candidate_v1.md).

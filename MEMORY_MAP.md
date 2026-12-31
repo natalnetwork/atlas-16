@@ -1214,3 +1214,16 @@ existing BASIC terminal sweep clears it. GFX2c capture-only profile not
 combined. Actual instruction page5 is 2,063 words; common 24,555/24,576;
 no canonical MMIO change. Existing inactive frame bank only, no app buffer
 or permanent additional RAM reservation.
+
+ROMBANK9j/AES1c explicit private IR2 test profile: RAM3523..3526 existing
+DOS/cold gate scratch also used with BUSY=3 (scene page6), BUSY=4 (desktop
+alert page7) strictly exclusive; 3524 original selector, common restore
+readback, no new selector mapping. Old scene staging RAM4096..5435 and
+14097 pointer unchanged. RAM14104..14109 new private desktop-only phase
+(0 idle,1 drawing,2 visible,3 restoring), app ID (1 Editor,2 Writer,3 Calc,
+4 Terminal), reason (1 missing,2 read/load,3 placeholder), original front,
+key arm, reserved; clear at boot and normal close. Literal audit of prior
+resident sources finds no preexisting references; no public ABI. Existing
+RAM14461 pending launch and 14462 origin reused with private 14462=2
+pre-mode file-read marker; pending6 resumes verified file staging after
+TEXT ACK. No mutation of actual disk or new FPGA MMIO.

@@ -1953,3 +1953,11 @@ use damaged rectangles where pixel-equivalence/authority can be proven.
 Menu/window/file chooser and language bindings remain. No production
 ABI or physical release inferred. Continue DOS2a/native write, hardware
 M10/IR2 and M11 as previously prioritized, with measured codesign reviews.
+
+ROMBANK9j/AES1c: 2,595 cold common words reclaimed, native desktop missing-app
+alerts and pre-mode verified file read tested; 1,840 common words free after
+feature. Terminal remains placeholder; Files retains explicit TEXT DIR. Full
+immutable retained-surface/dirty rectangle path, deeper ATX3 errors, unified
+widget API and qualified physical M10 remain outstanding. Prioritize user
+reported desktop errors, then native window/menu/dialog control library and
+DOS persistence. See Spec/atlas_desktop_missing_app_candidate_v1.md.

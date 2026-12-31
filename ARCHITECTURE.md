@@ -1953,3 +1953,14 @@ poll, restore exact app scene and selector, rearm and invalidate old reuse
 receipt before ordinary shell dispatch. Unknown presentation/restore or
 bus failure quarantines; no file operation. Four added panel fills use
 shared primitive; full redraw remains and common 21 words free.
+
+### ROMBANK9j / AES1c opt-in desktop launch boundary
+The static desktop scene initializer is moved as a checked cold segment to
+instruction page6; common renderer/hot routines stay in resident space. Page7
+fixed native report draw streams share rectangle/glyph drivers. Native launch
+preflight verifies mounted resources and file bytes while graphics remains
+visible; reuse staging after confirmed mode transition, no second lookup.
+Errors before that transition render a private modal in the actual desktop,
+use the normal presentation receipt, exclusive coherent input, then redraw
+and restore old front. A deeper ATX3 validation error is still a separate
+future path. No new public ABI or physical address allocation.

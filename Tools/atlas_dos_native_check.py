@@ -79,7 +79,7 @@ def recheck_page():
     body=body.replace('PUBLISH','RECHECK').replace('@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
     return replace_once(body,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
 
-def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False):
+def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False,scene_candidate=False,desktop_alert_font=None):
     require_profile(profile)
     if type(lookup_recheck) is not bool:raise ValueError("lookup recheck must be explicit boolean")
     if lookup_recheck and profile!=8:raise ValueError("lookup recheck requires explicit IR2")
@@ -88,6 +88,7 @@ def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_pu
     if type(cold_messages) is not bool or cold_messages and not owner_publish:raise ValueError("cold messages require explicit owner publication")
     if type(crc_candidate) is not bool or crc_candidate and not cold_messages:raise ValueError('CRC candidate requires explicit cold IR2 owner profile')
     if type(modal_candidate) is not bool or modal_candidate and (not cold_messages or crc_candidate):raise ValueError('modal candidate requires explicit cold IR2 without optional CRC')
+    if type(scene_candidate) is not bool or scene_candidate and not modal_candidate:raise ValueError('scene candidate requires explicit modal IR2')
     base,_,_,_,_=prior(source)
     if sha(base)!=BASE:raise ValueError('native stage profile drift')
     h,c,p,m=components(source);p=page_patch(p)
@@ -144,5 +145,17 @@ def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_pu
         predecessor=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
         if sha(predecessor[0])!=MODAL_BASE:raise ValueError('modal predecessor image drift')
         h,c,reserved[0]=extend(h,c,p,m,wide)
+    if scene_candidate:
+        from atlas_desktop_scene_banked import transform
+        predecessor=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
+        if sha(predecessor[0])!='0a2d36958d9f4fa05ca81c75d2ddaed6b5fdcddadd2a0af4b27fa20ac4a01715':raise ValueError('scene predecessor drift')
+        h,c,reserved[1]=transform(h,c)
+    if desktop_alert_font is not None:
+        if not scene_candidate:raise ValueError('desktop alert requires explicit scene candidate')
+        from atlas_desktop_missing_app import transform
+        from atlas_graphics_font import import_font
+        stage=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
+        if sha(stage[0])!='6cd1cf0b23a75426d6c7c6a63d7a427670e6dd19b61d0d76ffcd481df0fcc7ee':raise ValueError('desktop alert predecessor drift')
+        h,c,reserved[2]=transform(h,c,import_font(desktop_alert_font))
     return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,
                      profile=8,extra_pages=[wide,*reserved])

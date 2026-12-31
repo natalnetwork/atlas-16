@@ -7094,3 +7094,28 @@ ERR2a — exact ERR1 functional diagnostic evidence candidate:
   machine budget in Spec/atlas_modal_alert_shell_cycles_v1.json.
 
 AES1b Lehrbuch: 361 Seiten (183 Diagramme); die bisherigen 358 Seiten wurden auf identischen extrahierten Text, Links und unveränderte Inhaltsverzeichnis-Einträge geprüft, vier Stichproben zusätzlich pixelidentisch gerendert. Neue Seiten visuell geprüft.
+
+### ROMBANK9j / AES1c
+
+- Exact old stage write trace 2,483 writes from independent old CPU reference;
+  actual sync CPU + IR2 store 20 rows, 585,312 assertions, 120,812 retires,
+  241,624 logical clocks; 4 timer returns, all four selectors restored,
+  10 pre-entry denial and 2 delayed injection denial cases.
+- 10 native alert open/close cases (Terminal menu/icon, missing 3 apps/repeat,
+  invalid volume, corrupted data, malformed header after previous missing),
+  3 injected graphics failures quarantined, 5 executable mutants rejected.
+  Held key, drag and skipped sample ignored; zero TEXT mode writes during
+  graphical errors. Independent 409920-pixel oracle + original desktop exact.
+- Existing three icon launches/returns paired: launch deltas -3/-14/+508;
+  close +518/+11/+518. VERSION/MOUNT/FONT/DIR +6/+6/+12/+6; Counter -33,
+  ignored key/F1 round trip unchanged. Functional emulator counts only.
+- Actual old F2 stage/abort RTL repeated: 23 rows, 681634 checks, 92884
+  retires and 206106 logical clocks. F2 positive/fault/denied paths unchanged;
+  actual live owner grant preserved, eight paired private file payload
+  cases unchanged except explicit IRQ (+12). All disk images read-only.
+- Chromium 156 direct and extracted ZIP actual menu/icon, Enter/mouse and
+  missing Editor valid alternate image; existing Calc launch/return, no
+  network/JS errors. Six archive members, exact SHA256 verification.
+- Systembook PDF 364 pages, 184 diagrams; previous 361 page texts, links,
+  outline preserved, 4 raster spot checks pixel-identical and 3 new pages
+  visually inspected. No physical timing, overall Quartus or FPGA release.

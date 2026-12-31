@@ -3680,3 +3680,21 @@ Common 24,555/24,576 (21 free), page5 2,063 words. Candidate F2 only in
 unarmed generic GUI apps; native full public GUI/widget ABI and physical
 M10 not yet released. Default ROM/SDK unchanged.
 [Review and reproduction](Spec/atlas_modal_alert_shell_candidate_v1.md).
+
+## 2026-12-30 — ROMBANK9j / AES1c (native desktop errors)
+User-confirmed F2 PC preview; requested that nonexistent app icons (Terminal in
+particular) show a message box without switching to text. Done in explicit
+linked 8-bank test image: cold scene staging moved to page6, private native
+desktop alert/verified pre-mode file read in page7, common ROM 22736/24576
+(1840 free vs 21). Terminal placeholder, real missing Editor/Writer/Calc,
+read/checksum/format error, native Enter/Esc/mouse, exact original graphics
+restored; installed apps retain native launch/return and F2 help. No redundant
+file read; ordinary icon timings within +0.04%. Actual Chromium direct and
+extracted ZIP PASS, 10 native alert cases, 3 injected graphics failures safely
+quarantined, 5 runnable mutants rejected. 20 stage RTL rows /585312 checks,
+23 prior F2 RTL rows /681634 checks, owner/file regressions exact. Source
+`Spec/atlas_desktop_missing_app_candidate_v1.md`; exact ledger next to it.
+Systembook 364 pages /184 diagrams. PC test only, no FPGA fit/board approval.
+Next: retain and restore display surfaces/dirty rectangles instead of full
+redraw, deeper ATX3/mode-ACK errors and public shared widget API, DOS writes,
+IR2 actual top/M10/M11; separate physical acceptance.

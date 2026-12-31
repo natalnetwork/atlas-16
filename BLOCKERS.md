@@ -1494,3 +1494,9 @@ reclaim cold code before full shared library; actual generic app service
 call, Editor/Writer and live-authority transitions, overlay/window manager,
 physical top/Quartus timing and DE10-Nano acceptance. Test package must
 not be used as FPGA programming payload.
+
+ROMBANK9j/AES1c desktop error PC candidate verified. Remaining full actual
+ATX3 validation errors after TEXT transition and mode-ACK failure routing,
+public shared GUI ABI, retained surfaces/partial redraw, and end-to-end
+physical video/IR2 top/Fitter/TimeQuest/DE10-Nano acceptance. New stage gate
+and pre-mode read not a new disk write authority or released SDK.
