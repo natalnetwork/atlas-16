@@ -63,7 +63,9 @@ def builds(font,red=False):
     return raw,l,b
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');p.add_argument('--hps-grant',action='store_true');p.add_argument('--h-half',type=int,default=2);p.add_argument('--native-witness',action='store_true');p.add_argument('--hps-service',action='store_true');p.add_argument('--release-gate-proof',action='store_true');p.add_argument('--managed-service',action='store_true');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');p.add_argument('--hps-grant',action='store_true');p.add_argument('--h-half',type=int,default=2);p.add_argument('--native-witness',action='store_true');p.add_argument('--hps-service',action='store_true');p.add_argument('--release-gate-proof',action='store_true');p.add_argument('--managed-service',action='store_true');p.add_argument('--admin-client',action='store_true');a=p.parse_args()
+ if a.admin_client:
+  assert a.case=='two-chunks' and a.managed_service
  if a.managed_service:
   a.hps_service=True
   assert a.case in ('two-chunks','corrupt-commit')
@@ -83,6 +85,10 @@ def main():
   if a.hps_service:
    from test_atlas_file_hps_service import ServiceNativePeer,ManagedServiceNativePeer,load_service
    peer=ManagedServiceNativePeer if a.managed_service else ServiceNativePeer;lib=load_service(d/'lib.so')
+   if a.admin_client:
+    from test_atlas_file_admin_client import load as load_admin,compile_afsm,AFSMServiceNativePeer
+    lib=load_admin(d/'admin.so');admin_cmd=compile_afsm(a.iverilog_root.resolve(),d/'admin-rtl')
+    peer=lambda l,r,n,live,**opts: AFSMServiceNativePeer(l,r,n,live,admin_cmd)
   elif a.hps_grant:
    from test_atlas_file_hps_grant_native import GrantNativePeer
    peer=GrantNativePeer;lib=load_bulk(d/'lib.so',[ROOT/'Software/tools/atlas_file_hps_grant.c'])

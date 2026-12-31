@@ -20043,3 +20043,30 @@ Die Software erhält die tatsächliche Besitzerkennung aus der FPGA-Berechtigung
 
 **Übung.** Warum ist ein Lebenszeichen als periodischer Hardwarebefehl sinnvoller als eine Schleife im Gastbetriebssystem? Berechnen Sie die Taktzahl für dasselbe Intervall bei 25 MHz. Warum beweist ein korrektes Lebenszeichen allein keine Berechtigung für einen USB-Schreibzugriff?
 
+# Entwicklungsnachtrag: Der HPS-Treiber spricht mit dem Steuerport (DOS2as)
+
+Ein Befehl, den der HPS abschickt, kann bereits vom FPGA ausgeführt worden sein, selbst wenn dessen Antwort auf dem Rückweg verloren geht. Eine scheinbar einfache Wiederholung kann deshalb eine neue Berechtigung auslösen, obwohl die vorige noch nicht eindeutig beendet ist.
+
+```mermaid
+flowchart LR
+   P["Verwalteter Vorschlag"] --> T["C-Steuerclient"]
+   T --> A["AFSM"]
+   A --> R["Echte Besitzerkennung"]
+   R --> F["Dateidienst: erneut prüfen"]
+   F --> N["Native Dateioperation"]
+```
+
+Der HPS-Client führt jeden Verwaltungsbefehl genau einmal aus. Er liest die Befehlsnummer und das Ergebnis beim Steuerport zurück und verwendet für die neue Sitzung ausschließlich den vorher aus dem dauerhaften Journal erzeugten Vorschlag. Die wirkliche Besitzerkennung liest er anschließend zweimal aus der FPGA-Berechtigungslogik. Erst der Dateidienst selbst kann die Sitzung nach weiteren Prüfungen freigeben. Er vergleicht dabei den ursprünglichen Dateibestand und den Journalzustand.
+
+Bei einem abgebrochenen oder ungewissen Zugriff beendet der Client seine weitere Kommunikation. Der FPGA-Watchdog zieht die Berechtigung zurück, wenn das Lebenszeichen ausbleibt. Das bedeutet noch nicht, dass Linux einen Datenträger sicher ausgehängt hat.
+
+| Prüfung | Resultat |
+|---|---|
+| Unbekannte Steuerportkennung | Keine neue Sitzung |
+| Verlorene Antwort nach tatsächlichem Befehl | Keine Wiederholung |
+| Besitzerkennung verändert | Keine Übereinstimmung |
+| Reguläre Datei speichern | 515 Bytes geprüft |
+
+**Nachweis.** Der C-Client wurde für den Cortex-A9 (ARMv7) übersetzt. In der verbundenen logischen Simulation wurden 262 tatsächliche Besitzerprüfungen am AFSM und 1.029.719 native RTL-Prüfungen vorgenommen. Die 515 Bytes wurden in fünf vollständigen Anfrage-/Antwortpaaren gespeichert. Der Gast benötigte 1.013.783 Instruktionen, genau wie zuvor. Der Dateidienst und AFSM liefen in zwei verbundenen Simulationen; die echte HPS-Treiberanbindung, USB und FPGA-Abnahme stehen noch aus.
+
+**Übung.** Worin liegt der Unterschied zwischen einer verlorenen Antwort und einem nicht ausgeführten Befehl? Warum schützt eine Befehlsnummer zwar vor ungewollter Wiederholung, ersetzt aber nicht die Auswertung des dauerhaften Dateijournals?
