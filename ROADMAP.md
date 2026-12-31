@@ -2477,3 +2477,10 @@ remain technical reference only until the system project is complete.
   existing cold lease, then actual independent PC/role/version HPS
   witness and AFSB whole-frame path. No new public file op or raw RAM
   pointer; existing durable FWR remains isolated. Physical gate separate.
+
+- [ ] DOS2bi: source-only coherent HPS witness query verified in logical
+  RTL; next qualify trusted C host provider against independent actual
+  AFSB snapshot/tag, exact ROM/writer proof and live mount receipt.
+  Integrate true CPU/guest frontend RTL and HPS bridge in a separately
+  pinned candidate, then actual durable native SAVE. R4 timing report,
+  physical CDC/IO, physical USB/FAT32 and power-loss tests remain gates.

@@ -4431,3 +4431,14 @@ C supervisor/durable journal/store tests with actual model native
 snapshot; 132 frame results, 26 supervisor results, 9 mutants denied.
 Existing FWR traffic unchanged. Actual native sender/physical witness
 and R4 Fit/CDC outstanding.
+
+### DOS2bg–DOS2bi — actual native typed transport and private coherent witness
+The explicit DOS2bg ROM emits complete ADC1 frames and validates ADR1,
+scrubs 512 words and verifies native release. It is not the R4 hardware
+ROM. DOS2bh independent retired-PC witness validates ordered scrub,
+actual request/ACK identity and native return; DRAINING is incomplete,
+not delivery. DOS2bi adds coherent source-only independent HPS/CPU tag
+and nonce query. Six clock ratios, 3,708 dedicated checks; 42 coherent
+queries over 17,796 real linked model/RTL mailbox trace events, 7,435
+witness checks; 13 CDC mutants rejected. R4 timing/physical CDC and
+actual privileged HPS provider/public SAVE/FAT32 integration open.

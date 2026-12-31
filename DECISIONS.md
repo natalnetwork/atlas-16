@@ -2058,3 +2058,12 @@ Independent live witness and actual reply delivery required; no file
 mutation through capture route. FWR idle/durable journal clear required
 for capture, capture state blocks AFW; never route AFW via new callback.
 Retain source-only candidate until physical HPS witness is qualified.
+
+### DOS2bi — independently authenticated coherent metadata sample
+Reuse bounded single-outstanding CDC for an explicit source-only query
+rather than bitwise synchronizing metadata or exporting CPU RAM. Exact
+HPS and CPU association and nonce, canonical role/state, scrub/delivery
+proof and coherent immutable response; host denies on observed revoke.
+A sample is momentary evidence, never authority to mutate storage.
+Require actual current transport and mount authority plus physical
+constraints separately; no active R4 change.

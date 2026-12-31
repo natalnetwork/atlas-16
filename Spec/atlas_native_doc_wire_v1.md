@@ -190,3 +190,60 @@ Verification:
   test has 31 results in seven cases, including real IDLE preceding
   native return with no premature handle. No normal FWR semantics
   or physical R4 configuration changes. The existing 15 FWR tests pass, and the exact_write_rebind wire SHA remains unchanged.
+
+## DOS2bi — coherent source-only HPS witness observation
+
+This stage does **not** map a new board address or change the R4 candidate,
+the linked ROM or the native event cycle budget. An independent witness
+query contains expected boot (64), lease (64), owner (16), actual mailbox
+request ID (32), and nonzero monotonically increasing nonce (32). HPS
+and CPU each check their own current authenticated association, with
+separate nonce high-water counters reset only by coordinated reset.
+The host admission bit is necessary but never sufficient. Matching
+the query cannot create a grant or assert a role. A mismatch yields a
+denied response with no metadata.
+
+`atlas_native_doc_witness_cdc.sv` uses the existing single-outstanding
+bundled-data CDC mailbox. The CPU samples the actual DOS2bh witness and
+actual transport state at the response launch edge; the response launch
+bank remains immutable until host capture. Capture, release, delivered
+and draining roles each have a separate canonical state/marker/lock/
+scrub/metadata check. Delivered requires actual IDLE, scrub, no
+exclusive gate and exact delivered request ID. Drain is never delivery.
+No data payload or RAM address can be queried.
+
+The 346 actual sample bits, from least significant to most significant,
+are state(3), delivered ID(32), length(16), snapshot bank(16), snapshot
+mode(16), snapshot owner(16), scrubbed/exclusive/frozen/marker(1 each),
+active bank(16), active mode(16), scope(3), native version(32), actual
+request ID(32), owner(16), lease(64), boot(64). The private CDC return
+contains admission(1), exact echoed nonce(32), and this sample. Denial
+has all sample bits zero. There is deliberately no assigned physical
+register location. A future host adapter may encode the 346 sample
+bits in eleven little-endian 32-bit words with the six unused high bits
+zero; it must verify the exact nonce and actual tags and independently
+establish ROM trust, mount receipt, current AFSB state and live authority.
+
+Host-side grant or tag withdrawal immediately masks a cached result and
+is latched across stalls; a CPU-clock observed withdrawal is sticky for
+the outstanding query and passed through a control synchronizer. The
+host may only consume on its handshake and must treat the sample as
+historical at its CPU launch instant, **not** a durable authorization.
+Physical grant revocation and the independently fresh before/after
+observations still dominate C file effects; there is no claim of
+zero-latency asynchronous revocation. Common coordinated reset masks
+both directions immediately and each domain releases with its own
+clock; a held pre-reset request is not accepted until host strobe idle.
+Source-only simulation cannot establish metastability MTBF, bundled
+data placement/timing or a physical CDC constraint result.
+
+Verification: six simulated clock ratios (including faster/slower HPS
+and equal clocks) with 618 independent checks each, total 3,708.
+Thirteen executable RTL mutations rejected. The actual linked CPU
+instruction-model and real RTL-mailbox trace suite (17,796 events)
+replays into the true DOS2bh monitor with 42 explicit coherent CDC
+queries across two real native versions and four fault paths; 7,435
+witness checks including the new queries. Normal keyboard event
+retirements and bank state are identical. HPS-side C provider, complete
+CPU RTL/frontend integration and physical privileged board binding
+are separate next steps.

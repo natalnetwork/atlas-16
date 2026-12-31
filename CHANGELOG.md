@@ -2030,3 +2030,8 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - DOS2bf: private ADC1/ADR1 fixed mailbox capture protocol, strict
   delivered-release gating, optional C supervisor routing isolated from
   durable FWR, actual RTL mailbox and synthetic volume regression.
+
+- DOS2bg/bh: actual native private capture frames, exact independent
+  retired-PC witness, verified scrub and drain-before-delivery.
+- DOS2bi: coherent source-only witness CDC with independently checked
+  host/CPU association, nonce, role and withdrawal/reset tests.

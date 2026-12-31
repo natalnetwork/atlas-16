@@ -8017,3 +8017,14 @@ synthetic image. Nine compiled functional wire/route mutations rejected.
 15 FWR regressions pass; exact ordinary supervisor wire SHA unchanged
 2ca51d3279dc231d65b8621c11fb5eb1874fd02833ba93121b04f3dfde022f5e.
 Provider/native frames fixture; no real physical HPS or ROM changes.
+
+### DOS2bg–DOS2bi private capture transport
+DOS2bg: 22 actual native frames, 19 ACKs, five captures and four fault
+cases, six functional mutations and unchanged ordinary retirements.
+DOS2bh: 50 directed RTL and 7,267 trace checks, ten RTL mutants rejected;
+141 typed wire results, 31 real mailbox supervisor results/seven cases.
+DOS2bi: 3,708 dedicated CDC checks across six clock ratios; 13 rejected
+RTL source mutants; 17,796 linked native/real RTL mailbox trace events
+with 42 coherent CDC queries and 7,435 witness checks. Actual source
+is paused between trace events; no full CPU RTL/physical HPS or CDC
+timing claim. ROM and R4 configuration unchanged.

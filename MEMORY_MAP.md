@@ -1617,3 +1617,9 @@ page5 4,130, page6 7,551 words in explicit candidate.
 DOS2bf host-only capture protocol uses existing fixed AFSB frame sizes
 564/124, not a new mapped region or direct CPU-local RAM read. New native
 sender and physical role/version witness still to be assigned and checked.
+
+DOS2bg private opt-in words 3773..3806 carry native wire staging only
+under BUSY10/event22. DOS2bh/bi use read-only retired-signal witness
+and a private source-only coherent query interface, not a mapped region
+or a public guest register. No address or physical pin is assigned;
+the actual R4 map/ROM remains unchanged.

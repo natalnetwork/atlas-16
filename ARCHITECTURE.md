@@ -2425,3 +2425,10 @@ only after frozen-source checks and publishes a complete-copy marker.
 Kernel scheduler source-bank/owner/version admission and protected
 consumption are still separate requirements. No FPGA resource or
 physical addressing changes; see the native snapshot specification.
+
+DOS2bg–DOS2bi: native cold capture has a typed whole-frame private wire,
+a separately pinned retired-PC scope monitor, and a source-only
+coherent HPS query CDC. Two independent grant associations and exact
+mailbox identity qualify sampled metadata; verified scrub and exact
+native return are distinct from transport ACK. The storage authority
+remains independent. No CPU-local RAM address crosses the host boundary.

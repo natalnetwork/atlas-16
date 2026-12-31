@@ -1962,3 +1962,10 @@ review remain open. No assembler, programming or media authorization.
 - DOS2bf actual RTL file mailbox + C supervisor routing tested using
   witnessed native model fixture frames. Actual native sender, coherent
   physical role/version witness and HPS authority still not deployed.
+
+- DOS2bg/bh/bi: actual native model emission, independent retired witness
+  and source-only coherent CDC are verified. No board address or R4 pin
+  changed. Source-only grant/context inputs are still fixture authorities;
+  C provider, true CPU RTL/privileged HPS binding and physical CDC timing
+  must be separately proven. Coordinated reset and independent transport
+  liveness dominate; coherent metadata samples are not persistent grants.
