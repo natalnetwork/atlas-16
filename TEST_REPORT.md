@@ -7951,3 +7951,18 @@ Full actual top board services pinned/wrong ROM: 5,322,432/5,322,428
 checks, 102 vs zero retires. Actual AFSM native integration with direct
 payload and separate CDC lease: 5,322,592/5,322,572 checks, 125 vs zero
 retires, 180,228 typed operations each. All counts match R3 exactly.
+
+### TimingFix R4 additional native file-data regression
+Actual CPU/HAL/sector test: 32 cases, 1,438,397 checks, 63 requests,
+15,360 indexed reads, 2,635,005 retires, 14,342 stage writes,
+14,113 write-protected reads. Physical R4 timing still unqualified.
+
+### DOS2ba test-only same-invocation Writer YIELD capture
+Actual synchronous CPU/bank/bridge/delayed backing: 22 real unseeded
+Writer events including invalid phase and injected bank write fail-stop;
+10 captures, 5,120 exact packed words, 52,506 serializer retires.
+5,159,671 simulated clocks, 2,149,161 retirements, 42,641 external reads,
+45,527 writes. Capture-disabled mutation rejected. Existing instruction
+reference passes 1,684 loader cases and 654 banked events. Ordinary
+production ROM and current Quartus kit unchanged. Test fixture only,
+not persistent storage or 50 MHz physical verification.

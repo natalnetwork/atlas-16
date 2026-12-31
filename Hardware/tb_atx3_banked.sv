@@ -2,7 +2,7 @@
 // synthetic four-bank DDR backing for the relocated ATX3 candidate.
 // No full-top hardware/physical DDR claim.
 `timescale 1ns/1ps
-module tb_atx3_banked #(parameter RENDER_TEST=0);
+module tb_atx3_banked #(parameter RENDER_TEST=0, SNAPSHOT_TEST=0);
   logic clk=0,rst=1,cpu_rst=1,loading=1;
   logic [14:0] pc;
   logic [15:0] inst,addr,alu,bank_data;
@@ -23,6 +23,9 @@ module tb_atx3_banked #(parameter RENDER_TEST=0);
   wire stage_start,stage_put,stage_commit,stage_abort,stage_ready,put_ready,pending_text,reject_text;
   wire [11:0] stage_count;
   wire front_valid,front_bank;
+  integer snapshot_pc,snapshot_end_pc,snapshot_capture,snapshot_checks=0,snapshot_count=0,snapshot_retires=0;
+  reg [15:0] expected_snapshot[0:511];
+  wire snapshot_exec=SNAPSHOT_TEST && pc>=snapshot_pc && pc<snapshot_end_pc;
   integer text_pc,render_status,render_count=0,cell_checks=0,puts=0,starts=0,commits=0;
   reg [15:0] expected_cells[0:3603];
   reg [1023:0] fontfile;
@@ -130,7 +133,10 @@ module tb_atx3_banked #(parameter RENDER_TEST=0);
       if(rv&&rr)rv<=0;
     end
     if(!rst&&!cpu_rst) begin
-      if(retire)retired<=retired+1;
+      if(retire)begin
+        retired<=retired+1;
+        if(snapshot_exec)snapshot_retires<=snapshot_retires+1;
+      end
       if(hold&&(retire||legacy_we))$fatal(1,"retire during hold");
       // Even a write suppressed by the adapter would violate the
       // trusted native owner's invariant if aimed at a published bank.
@@ -138,6 +144,7 @@ module tb_atx3_banked #(parameter RENDER_TEST=0);
         (window.bank_index==208+active||window.bank_index==210+active))
         $fatal(1,"attempted active write");
       if(retire&&ri&&!owned&&!(addr==143 ||
+        (SNAPSHOT_TEST && addr==3735) || (snapshot_exec && (addr==155||addr==2785||addr==2804||addr==2805||addr==2806||addr==3527||addr==3529||addr==3610||addr==3611||(addr>=3732&&addr<=3752)||(addr>=256&&addr<=1343))) ||
         (rendering&&(addr==20||addr==2785||addr==2805||addr==2806||addr==24709||text_select||
          (addr>=2928&&addr<2998)||(addr>=10000&&addr<13604)||(addr>=13609&&addr<=13613))) || (loading&&(addr==20||addr==44||addr==131||
         (addr>=4096&&addr<4096+n)||(addr>=2784&&addr<2794))) ||
@@ -145,7 +152,7 @@ module tb_atx3_banked #(parameter RENDER_TEST=0);
           (addr>=2850&&addr<2914)||(addr>=2914&&addr<2917)||(addr>=256&&addr<320+mem)))))
         $fatal(1,"local read addr=%h pc=%h loading=%d app=%d event=%d",addr,pc,loading,i,k);
       if(legacy_we&&!owned) begin
-        if(!((rendering&&(text_select||(addr>=2929&&addr<2998)||(addr>=10000&&addr<13604)||(addr>=13609&&addr<=13613)))||
+        if(!((snapshot_exec && ((addr>=3738&&addr<=3752)||(addr>=5500&&addr<=6011))) || (rendering&&(text_select||(addr>=2929&&addr<2998)||(addr>=10000&&addr<13604)||(addr>=13609&&addr<=13613)))||
           (loading&&((addr>=2785&&addr<2794)||code_address(addr)))||
           (!loading&&((addr>=2804&&addr<2850)||(addr>=2850&&addr<2914)||(addr>=2914&&addr<2917)||(addr>=256&&addr<320+mem)))))
           $fatal(1,"local write addr=%h pc=%h app=%d event=%d",addr,pc,i,k);
@@ -157,6 +164,7 @@ module tb_atx3_banked #(parameter RENDER_TEST=0);
     if(!$value$plusargs("rom=%s",romfile)||!$value$plusargs("fixture=%s",fixture)||
        !$value$plusargs("return_pc=%d",ret)||!$value$plusargs("load_pc=%d",load_pc)||
        !$value$plusargs("event_pc=%d",event_pc)||!$value$plusargs("init_pc=%d",init_pc))$fatal(1,"missing fixture arguments");
+    if(SNAPSHOT_TEST && (!$value$plusargs("snapshot_pc=%d",snapshot_pc)||!$value$plusargs("snapshot_end_pc=%d",snapshot_end_pc)))$fatal(1,"missing snapshot entry");
     if(RENDER_TEST && !$value$plusargs("text_pc=%d",text_pc))$fatal(1,"missing text entry");
     $readmemh(romfile,rom.rom_mem);
     f=$fopen(fixture,"r");if(!f||$fscanf(f,"%d",apps)!=1)$fatal(1,"bad fixture");
@@ -178,6 +186,15 @@ module tb_atx3_banked #(parameter RENDER_TEST=0);
       for(k=0;k<nevents;k=k+1)begin
         if($fscanf(f,"%d %d %d %d %d %d %d %d",kind,mode,val,want,committed,bank,marker,inject)!=8)$fatal(1,"bad event");
         localram[20]=marker;localram[2800]=ret;localram[2801]=kind;localram[2802]=mode;localram[2803]=val;
+        if(SNAPSHOT_TEST)begin
+          // A test fixture supplies only authority, never the document or
+          // copied state. Capture is requested before the actual event.
+          localram[155]=14;localram[3527]=77;localram[3610]=77;localram[3611]=77;localram[3529]=mode;
+          localram[3732]=1;localram[3733]=k+1;localram[3734]=0;localram[3738]=0;
+          if($fscanf(f,"%d",snapshot_capture)!=1)$fatal(1,"missing snapshot request");
+          localram[3735]=snapshot_capture;
+          for(l=5500;l<=6011;l=l+1)localram[l]=16'hdead;
+        end
         active=localram[2806];run;
         if(localram[2804]!==want||localram[2805]!==committed||localram[2806]!==bank)$fatal(1,"committed result mismatch app=%d event=%d actual %d %d %d expected %d %d %d",i,k,localram[2804],localram[2805],localram[2806],want,committed,bank);
         if(!inject&&(window.bank_index!=14'h567||!window.write_protect))$fatal(1,"bank not restored");
@@ -185,6 +202,20 @@ module tb_atx3_banked #(parameter RENDER_TEST=0);
           if($fscanf(f,"%h",wordval)!=1||external[bank*4096+l]!==wordval)$fatal(1,"state mismatch app=%d event=%d word=%d",i,k,l);
         for(l=0;l<3764;l=l+1)
           if($fscanf(f,"%h",wordval)!=1||external[(2+bank)*4096+l]!==wordval)$fatal(1,"frame mismatch app=%d event=%d word=%d",i,k,l);
+        if(SNAPSHOT_TEST)begin
+          for(l=0;l<512;l=l+1)if($fscanf(f,"%h",expected_snapshot[l])!=1)$fatal(1,"missing packed words");
+          if(snapshot_capture==1 && want==1)begin
+            if(localram[3738]!==1||localram[3739]!==external[bank*4096]||localram[3740]!==77||localram[3741]!==k+1||localram[3742]!==0||localram[3743]!==mode||localram[3744]!==bank)$fatal(1,"missing or incorrect snapshot committed metadata event=%d",k);
+            for(l=0;l<512;l=l+1)begin
+              if(localram[5500+l]!==expected_snapshot[l])$fatal(1,"snapshot byte mismatch event=%d word=%d",k,l);
+              snapshot_checks=snapshot_checks+1;
+            end
+            snapshot_count=snapshot_count+1;
+          end else begin
+            if(localram[3738]!==0)$fatal(1,"snapshot published on failed or unrequested event");
+            for(l=5500;l<=6011;l=l+1)if(localram[l]!==16'hdead)$fatal(1,"unexpected snapshot writes");
+          end
+        end
         event_count=event_count+1;
         if(RENDER_TEST)begin
           if($fscanf(f,"%d",render_status)!=1)$fatal(1,"missing text status");
@@ -221,6 +252,7 @@ module tb_atx3_banked #(parameter RENDER_TEST=0);
     end
     $fclose(f);
     $display("PASS banked ATX3 synchronous CPU/bridge/window %0d images %0d events, %0d clocks, %0d retires, %0d external reads %0d writes, %s",apps,event_count,total,retired,reads,writes, RENDER_TEST ? "renderer fixture" : "injected fail-stop");
+    if(SNAPSHOT_TEST)$display("PASS actual YIELD snapshot %0d captures, %0d exact packed words, %0d serializer retires",snapshot_count,snapshot_checks,snapshot_retires);
     if(RENDER_TEST)begin
       if(starts!=commits||commits!=render_count)$fatal(1,"unexpected text publication count");
       $display("PASS native ATX3 TEXT actual CPU/bank/window/MMIO/720p plane %0d accepted frames, %0d exact cell checks",render_count,cell_checks);

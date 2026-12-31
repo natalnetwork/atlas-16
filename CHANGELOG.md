@@ -2009,3 +2009,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 - TimingFix R4: split sector stage bitmap path from fetch/command decode
   after R3 actual timing report; retain generic transport semantics.
+
+- DOS2ba: isolated linked native Writer-event snapshot proof; no active
+  ROM or FPGA changes. Documented actual modal/staging lifetime conflict.

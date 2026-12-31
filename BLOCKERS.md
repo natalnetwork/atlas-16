@@ -1931,3 +1931,9 @@ review remain open. No assembler, programming or media authorization.
 - R4 AFSM: R3 setup still negative by 0.612 ns (hot), 0.579 ns (cold).
   Split the sector stage tracker without changing bus or CPU behavior;
   actual fresh fit, CDC/IO and board access gates outstanding.
+
+- DOS2ba proves real native banked Writer state can be packed immediately
+  on successful YIELD. The candidate metadata overlaps AES modal phase,
+  output overlaps general LOAD/BASIC staging; a verified exclusive cold
+  save lifetime or distinct reservation and actual identity/version
+  provider remain mandatory before exposing persistence.

@@ -1587,3 +1587,7 @@ freeze/version words 3732..3734, snapshot marker/metadata 3738..3744,
 private scratch 3745..3752 and packed output 5500..6011. Not reserved
 in a combined ROM; global phase/indirect access and trusted caller
 proof needed before allocation. No new mapped hardware or external bank.
+
+DOS2ba test-only request 3735=1 at successful native YIELD; 0 or 2 does
+not enter capture. No production allocation: 3732..3752 overlaps AES1b
+modal 3616..3772 and 5500..6011 remains inside loader/BASIC staging.

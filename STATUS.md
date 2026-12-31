@@ -4383,3 +4383,12 @@ separate generic transport retains the previous rejection semantics.
 RAM address/data controls, ready/transfer/state, read/write/error and
 revocation behavior are unchanged. No new cycles, no clock or SDC
 change. R4 actual Map/Fit/STA and independent CDC/IO gates remain open.
+
+### DOS2ba: actual banked Writer event to snapshot (test-only)
+The native loader and synchronous CPU execute Writer edits, seal the
+inactive state/frame and restore the bank before invoking DOS2az at the
+successful YIELD edge. Explicit request fixture only; no fabricated
+work document and no event-return race (22 events, 10 captures, 5,120 exact packed words). Existing staging and metadata
+collisions with modal/LOAD/BASIC forbid a persistent production snapshot
+until a separate lifetime or storage reservation is proven. Active ROM
+and TimingFix R4 kit remain unchanged; no physical media operation.

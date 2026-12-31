@@ -2444,3 +2444,9 @@ remain technical reference only until the system project is complete.
 - [ ] R4 actual 50-MHz Fit/STA for the isolated sector write-index
   marker. If constrained timing closes, collect exact read-only CDC,
   register, unconstrained I/O and clock transfer evidence.
+
+- [ ] DOS2ba: after test-only native YIELD capture, bind a cold explicit
+  save request to actual verified Writer identity and nonreusable version;
+  prove exclusive lifetime/reservation against modal and staging overlap
+  before routing immutable bytes to authenticated HPS/FWR. No routine
+  keystroke overhead or new active ROM in the test-only slice.

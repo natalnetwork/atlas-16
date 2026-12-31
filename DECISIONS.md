@@ -2012,3 +2012,10 @@ Actual R2 Quartus STA must establish the benefit.
   write; generic transport still handles overlapping command/IO exactly
   as before. No exception, delay or access weakening; RAM controls and
   real data semantics independently compared.
+
+### DOS2ba — source capture at verified commit
+Capture the committed banked app state before ordinary event return, not
+an arbitrary subsequently exposed work pointer. Test hook only: actual
+production must use an explicit cold save boundary (no per-keystroke
+cycle penalty) with distinct or proven phase-exclusive storage. Deny
+coexistence with modal/loader/BASIC access until that proof. Preserve R4.
