@@ -8549,3 +8549,37 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   symbols verified. Existing v3 client/transport tests and 104 staging
   config groups pass; 16,764 C checks, 22 compiled defects. No full
   updated linked target kernel or physical provider yet.
+
+### DOS2cg3c2e3b: explicit protected registration and client
+- Canonical QMR2 checks: 68 rejected mutations for both synthetic and
+  actual returned generation inventory (source-generated, not fitted).
+  Old QMR1 map test: 66 C checks, 11 mutants and seven synthetic
+  generation defects rejected.
+- Private v4 transport: 80 C dispatch checks, five compiled mutants;
+  raw CFG4/ARM4 never exposed in the public allowlist. No pre-arm
+  data access, no second arm, wrong profile/nonce/reply rejected.
+- Actual C boot anchor, protected C transport and client connected
+  to distinct actual AFSM/ATB2 RTL: manager stop/restart one arm;
+  external loss, lost arm reply, v3/v4 mismatch in both directions
+  (five scenarios). Physical witness remains explicit test stimulus.
+- Legacy v3 client 11 compiling mutants rejected; previous protected
+  v3 ATB2 abort/lost acknowledgement paths retain 659/112 KIO calls.
+- Complete target Linux 5.15.1 ARM zImage built, 7,119,952 bytes;
+  vmlinux linked all protected profile, continuity and bridge symbols.
+  See Spec/atlas_hps_protected_v4_target_build_v1.json for exact build
+  provenance. No device reconfiguration or boot executed.
+
+- Actual native CPU + managed C/three relative RTL ports via v4
+  protected core and boot anchor: writer SAVE completes with 1,980,405
+  guest clocks, 1,984 checks, nine witness queries, durable synthetic
+  image readback, acknowledged owner withdrawal and one independent
+  shutdown request. 12,420 KIO calls, 110,269 reads, 683 writes and
+  74,531 continuity samples; these are fixture counts, not real-time
+  throughput. No physical SD/USB/FPGA or power-loss claim.
+- Paired legacy v3 normal run after the change: exactly 1,980,405
+  guest clocks, 1,984 checks and nine queries (identical guest work),
+  12,430 KIO calls, 10,906 reads, 683 writes and 24,866 samples.
+  v4's extra safety observations increase host-level read and sample
+  counts substantially; do not infer equal physical latency from
+  identical guest clocks. Measure on a qualified board; optimize
+  observation aggregation only when it preserves every safety check.

@@ -28,12 +28,14 @@ struct atlas_kio_backend {
     /* Independent emergency escape path; request only, not drain proof. */
     void (*revoke)(void *);
 };
+struct atlas_continuity_policy;
 struct atlas_kio_core {
     struct atlas_kio_pins pins;
     struct atlas_kio_backend backend;
     struct atlas_kio_receipt receipt;
     const void *file_token;
     __u32 state,seen_nonfresh;
+    struct atlas_continuity_policy *continuity; /* private, exclusive per-event storage */
 };
 /* Kernel wrapper must own an exclusive lifecycle and its mutex across
  * every call, check process credentials on each operation, and pass the
@@ -42,6 +44,10 @@ struct atlas_kio_core {
  * touches user pointers. Copy-out failure requires reply_lost().
  * A new core is legal only after newly witnessed coordinated reset. */
 int atlas_kio_core_init(struct atlas_kio_core *,const struct atlas_kio_pins *,const struct atlas_kio_backend *);
+/* Profile is derived by the trusted registration from its exact pinned
+ * resource map, NOT a user argument or live version autodetection.
+ * V4 requires fresh zero-initialized policy storage owned by this core. */
+int atlas_kio_core_init_profile(struct atlas_kio_core *,const struct atlas_kio_pins *,const struct atlas_kio_backend *,__u32 profile,struct atlas_continuity_policy *);
 int atlas_kio_core_open(struct atlas_kio_core *,const void *file_token);
 int atlas_kio_core_dispatch(struct atlas_kio_core *,const void *file_token,unsigned long ioctl_cmd,void *buffer,size_t size);
 /* The wrapper supplies validated credential/process admission and user

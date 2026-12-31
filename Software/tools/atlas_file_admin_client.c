@@ -1,4 +1,4 @@
-// MIT — AFSM v1/v2/v3 serialized, bounded relative client. No hardware mapping.
+// MIT — AFSM v1/v2/v3/v4 serialized, bounded relative client. No hardware mapping.
 #include "atlas_file_admin_client.h"
 #include <stdbool.h>
 #include <stdlib.h>
@@ -38,7 +38,7 @@ static bool wr(atlas_file_admin *a,unsigned reg,uint32_t v)
 }
 static bool lifetime_status(atlas_file_admin *a)
 {
-    if(a->profile!=3)return true;
+    if(a->profile<3)return true;
     if(!rd(a,LIFETIME_STATUS,&a->lifetime_status)||(a->lifetime_status&~LIFETIME_KNOWN))return false;
     bool fresh=(a->lifetime_status&ATLAS_ADMIN_RESET_FRESH)!=0;
     if(fresh&&((a->lifetime_status&NONCES_FRESH)!=NONCES_FRESH||a->seen_nonfresh))return false;
@@ -62,7 +62,7 @@ static int state(atlas_file_admin *a,uint32_t *v)
 static bool doc_drained(const atlas_file_admin *a)
 {
     return a->profile==1||((a->document_status&DOCUMENT_DRAINS)==DOCUMENT_DRAINS&&
-        (a->profile!=3||(a->lifetime_status&ATLAS_ADMIN_OWNER_WITHDRAWN)));
+        (a->profile<3||(a->lifetime_status&ATLAS_ADMIN_OWNER_WITHDRAWN)));
 }
 static bool doc_code_clear(const atlas_file_admin *a)
 {
@@ -106,7 +106,7 @@ static int open_profile(const atlas_file_admin_io *io,unsigned polls,atlas_file_
        !rd(a,NEXT,&seq)||seq!=1||!rd(a,LAST,&last)||last||!rd(a,RESULT,&result)||result||
        !status(a,&s)||(s&(REQS|LEASE|ROM|MANAGER|OWNER_LIVE|PENDING|HOLD|NATIVE_ACTIVE))!=HOLD||
        !rd(a,PHASE,&phase)||phase!=0||!doc_code_clear(a)){free(a);return SUP_DENIED;}
-    if(profile==3&&(a->lifetime_status!=LIFETIME_KNOWN||
+    if(profile>=3&&(a->lifetime_status!=LIFETIME_KNOWN||
        !doc_drained(a)||(s&DRAINS)!=DRAINS)){free(a);return SUP_DENIED;}
     *out=a;return SUP_OK;
 }
@@ -122,12 +122,16 @@ int atlas_file_admin_open_document_lifetime(const atlas_file_admin_io *io,unsign
 {
     return open_profile(io,polls,out,3);
 }
+int atlas_file_admin_open_document_continuity(const atlas_file_admin_io *io,unsigned polls,atlas_file_admin **out)
+{
+    return open_profile(io,polls,out,4);
+}
 int atlas_file_admin_observe_lifetime(atlas_file_admin *a,atlas_file_admin_lifetime_status *out)
 {
     if(!out)return SUP_INVALID;
     memset(out,0,sizeof *out);
     if(!a)return SUP_INVALID;
-    if(a->profile!=3)return SUP_DENIED;
+    if(a->profile<3)return SUP_DENIED;
     uint32_t s,t;int rc=state(a,&s);
     if(rc!=SUP_OK)return rc;
     uint32_t d=a->document_status,l=a->lifetime_status;
@@ -160,7 +164,7 @@ int atlas_file_admin_start_manager(atlas_file_admin *a)
     uint32_t s;int rc=state(a,&s);if(rc!=SUP_OK)return rc;
     const uint32_t required=LOADER_REQ|LEASE|ROM|DRAINS;
     if((s&(required|HOLD|MANAGER_REQ|MANAGER|OWNER_REQ|OWNER_LIVE|NATIVE_ACTIVE|PENDING))!=required)return SUP_DENIED;
-    if(!doc_drained(a))return SUP_DENIED;
+    if(!doc_drained(a)||(a->profile==4&&!doc_code_clear(a)))return SUP_DENIED;
     rc=issue(a,START_MANAGER);if(rc!=SUP_OK)return rc;
     return wait_state(a,MANAGER|MANAGER_REQ|PENDING|ROM|HOLD,MANAGER|MANAGER_REQ|ROM);
 }
@@ -170,7 +174,7 @@ int atlas_file_admin_observe_owner(atlas_file_admin *a,const atlas_fwr_ingress *
     uint32_t s;int rc=state(a,&s);if(rc!=SUP_OK)return rc;
     const uint32_t required=LOADER_REQ|LEASE|ROM|MANAGER|MANAGER_REQ|OWNER_REQ|OWNER_LIVE;
     if((s&(required|PENDING|HOLD))!=required||!doc_code_clear(a))return SUP_DENIED;
-    if(a->profile==3&&(a->lifetime_status&(ATLAS_ADMIN_RESET_FRESH|ATLAS_ADMIN_OWNER_WITHDRAWN)))return SUP_DENIED;
+    if(a->profile>=3&&(a->lifetime_status&(ATLAS_ADMIN_RESET_FRESH|ATLAS_ADMIN_OWNER_WITHDRAWN)))return SUP_DENIED;
     uint32_t b0,b1,l0,l1,o,b02,b12,l02,l12,o2;
     if(!rd(a,OBS_BOOT_LOW,&b0)||!rd(a,OBS_BOOT_HIGH,&b1)||!rd(a,OBS_LEASE_LOW,&l0)||
        !rd(a,OBS_LEASE_HIGH,&l1)||!rd(a,OBS_OWNER,&o)||
@@ -178,7 +182,7 @@ int atlas_file_admin_observe_owner(atlas_file_admin *a,const atlas_fwr_ingress *
        !rd(a,OBS_LEASE_HIGH,&l12)||!rd(a,OBS_OWNER,&o2))return fault(a);
     rc=state(a,&s);if(rc!=SUP_OK)return rc;
     if((s&(required|PENDING|HOLD))!=required||!doc_code_clear(a)||b0!=b02||b1!=b12||l0!=l02||l1!=l12||o!=o2||o>0xffffu)return fault(a);
-    if(a->profile==3&&(a->lifetime_status&(ATLAS_ADMIN_RESET_FRESH|ATLAS_ADMIN_OWNER_WITHDRAWN)))return fault(a);
+    if(a->profile>=3&&(a->lifetime_status&(ATLAS_ADMIN_RESET_FRESH|ATLAS_ADMIN_OWNER_WITHDRAWN)))return fault(a);
     const uint64_t boot=((uint64_t)b1<<32)|b0,lease=((uint64_t)l1<<32)|l0;
     return boot==want->boot&&lease==want->lease&&o==want->owner?SUP_OK:SUP_DENIED;
 }
@@ -223,10 +227,22 @@ int atlas_file_admin_stop_manager(atlas_file_admin *a)
 }
 int atlas_file_admin_stop_all(atlas_file_admin *a)
 {
+    if(a&&a->profile==4)return SUP_DENIED;
     int rc=issue(a,STOP_ALL);if(rc!=SUP_OK)return rc;
     rc=wait_state(a,REQS|LEASE|MANAGER|OWNER_LIVE|ROM|HOLD|PENDING,HOLD);
     if(rc==SUP_OK)a->closed=true;
     return rc;
+}
+int atlas_file_admin_request_continuity_shutdown(atlas_file_admin *a)
+{
+    if(!a)return SUP_INVALID;
+    if(a->profile!=4)return SUP_DENIED;
+    uint32_t s;int rc=state(a,&s);if(rc!=SUP_OK)return rc;
+    if((s&(MANAGER_REQ|MANAGER|OWNER_REQ|OWNER_LIVE|NATIVE_ACTIVE|PENDING|DRAINS))!=DRAINS||!doc_drained(a))return SUP_DENIED;
+    /* Unlike legacy STOP_ALL, released CPU reset is terminal loss in v4.
+     * Request independent withdrawal; no fake in-band acknowledgement,
+     * no retry and no assertion that the physical device is drained. */
+    a->closed=true;a->io.emergency(a->io.context);return SUP_OK;
 }
 void atlas_file_admin_destroy(atlas_file_admin *a)
 {

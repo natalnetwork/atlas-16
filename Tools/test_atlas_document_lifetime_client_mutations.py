@@ -13,10 +13,10 @@ def main():
  ('lost-lifetime-read','if(!rd(a,LIFETIME_STATUS,&a->lifetime_status)||(a->lifetime_status&~LIFETIME_KNOWN))','if((rd(a,LIFETIME_STATUS,&a->lifetime_status),0)||(a->lifetime_status&~LIFETIME_KNOWN))',False),
  ('open-fresh','a->lifetime_status!=LIFETIME_KNOWN||','',False),
  ('open-drains','!doc_drained(a)||(s&DRAINS)!=DRAINS','!doc_drained(a)',False),
- ('withdrawal','(a->profile!=3||(a->lifetime_status&ATLAS_ADMIN_OWNER_WITHDRAWN))',"1",False),
+ ('withdrawal','(a->profile<3||(a->lifetime_status&ATLAS_ADMIN_OWNER_WITHDRAWN))',"1",False),
  ('torn-lifetime','||l!=a->lifetime_status','',False),
  ('false-withdrawal','if((l&ATLAS_ADMIN_OWNER_WITHDRAWN)&&','if(0&&(l&ATLAS_ADMIN_OWNER_WITHDRAWN)&&',False),
- ('observe-owner','if(a->profile==3&&(a->lifetime_status&(ATLAS_ADMIN_RESET_FRESH|ATLAS_ADMIN_OWNER_WITHDRAWN)))return SUP_DENIED;','',True)]
+ ('observe-owner','if(a->profile>=3&&(a->lifetime_status&(ATLAS_ADMIN_RESET_FRESH|ATLAS_ADMIN_OWNER_WITHDRAWN)))return SUP_DENIED;','',True)]
  script=['python','-u',str(ROOT/'Tools/test_atlas_document_lifetime_client.py'),'--iverilog-root',str(a.iverilog_root.resolve())]
  managed=['python','-u',str(ROOT/'Tools/test_atlas_document_admin_client.py'),'--iverilog-root',str(a.iverilog_root.resolve()),'--font',str(a.font.resolve()),'--lifetime']
  with tempfile.TemporaryDirectory() as td:

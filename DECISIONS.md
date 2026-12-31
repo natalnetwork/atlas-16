@@ -2193,3 +2193,12 @@ enable or disable traffic from a DT property before drain is proven.
   exact monotonic status, current anchor receipt and typed manager
   sequence. Lost reply permanently fences, not a second arm. Separate
   v4 registration/dispatch from the existing v3 transport.
+
+- DOS2cg3c2e3b: QMR2 exact pinned digest and canonical v4 header
+  select the AFSM version; no untrusted device autodetection or
+  userspace profile claims. The anchor retains the selected version
+  for its single event and revalidates it before binding. Kernel-only
+  word 22 arm is intercepted only for a valid START_MANAGER. The
+  v4 client requests independent withdrawal after confirmed manager,
+  owner and native drain, not legacy STOP_ALL. A successful request
+  is not proof of actual physical drain or safe media removal.

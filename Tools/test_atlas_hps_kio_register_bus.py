@@ -20,7 +20,7 @@ P=C.c_void_p
 def main():
  p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--boot-anchor',action='store_true');a=p.parse_args();iv=a.iverilog_root.resolve()
  with tempfile.TemporaryDirectory() as td:
-  d=Path(td);extra=[ROOT/'Software/tools/atlas_hps_device_client.c',ROOT/'Software/driver/atlas_hps_transport_core.c',ROOT/'Software/tools/atlas_file_admin_client.c']
+  d=Path(td);extra=[ROOT/'Software/tools/atlas_hps_device_client.c',ROOT/'Software/driver/atlas_hps_transport_core.c',ROOT/'Software/driver/atlas_hps_continuity_policy.c',ROOT/'Software/tools/atlas_file_admin_client.c']
   if a.boot_anchor:extra.append(ROOT/'Software/driver/atlas_hps_lifetime_core.c')
   l=load_service(d/'client.so',extra)
   l.atlas_file_admin_open_document_lifetime.argtypes=[C.POINTER(AdminIO),C.c_uint,C.POINTER(P)];l.atlas_file_admin_open_document_lifetime.restype=C.c_int

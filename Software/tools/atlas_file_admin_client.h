@@ -20,6 +20,10 @@ int atlas_file_admin_open_document(const atlas_file_admin_io *,unsigned poll_lim
 /* Explicit v3 only: accepts a virgin, withdrawn, drained relative device.
  * Volatile register observations are NOT durable reset-generation proof. */
 int atlas_file_admin_open_document_lifetime(const atlas_file_admin_io *,unsigned poll_limit,atlas_file_admin **);
+/* Explicit v4 only, on a protected transport selected by its pinned QMR2
+ * profile. START_MANAGER is the existing typed command; the kernel,
+ * never this client, owns the private arm register. */
+int atlas_file_admin_open_document_continuity(const atlas_file_admin_io *,unsigned poll_limit,atlas_file_admin **);
 enum {
     ATLAS_ADMIN_HOST_NONCE_FRESH=1u,ATLAS_ADMIN_CPU_NONCE_FRESH=2u,
     ATLAS_ADMIN_RESET_FRESH=4u,ATLAS_ADMIN_OWNER_WITHDRAWN=8u
@@ -42,6 +46,12 @@ int atlas_file_admin_publish_owner(atlas_file_admin *,const atlas_file_hps_owner
 int atlas_file_admin_observe_owner(atlas_file_admin *,const atlas_fwr_ingress *);
 int atlas_file_admin_stop_owner(atlas_file_admin *);
 int atlas_file_admin_stop_manager(atlas_file_admin *);
+/* STOP_ALL is the legacy readback-qualified command. V4 permanently
+ * fences on released CPU reset, so use the explicit request below. */
 int atlas_file_admin_stop_all(atlas_file_admin *);
+/* V4 only. Verify manager/owner withdrawn and all five drains first,
+ * then request independent terminal revoke exactly once. SUP_OK means
+ * request issued, NOT physical isolation or durable shutdown proven. */
+int atlas_file_admin_request_continuity_shutdown(atlas_file_admin *);
 void atlas_file_admin_destroy(atlas_file_admin *);
 #endif

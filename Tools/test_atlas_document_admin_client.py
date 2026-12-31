@@ -29,10 +29,10 @@ class LifetimeDocBus(DocBus):
   rc=super().read(ctx,reg,p)
   if not rc and reg==19:p[0]^=self.life_mask
   return rc
-def compile_document(iv,path,lifetime=0,heartbeat=2000):
+def compile_document(iv,path,lifetime=0,heartbeat=2000,continuity=0):
  hw=ROOT/'Hardware';libs=iv/'lib/x86_64-linux-gnu/ivl'
- subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-DAFSM_DOCUMENT_STREAM','-s','tb_atlas_document_supervisor_mmio',f'-Ptb_atlas_document_supervisor_mmio.LIFETIME={lifetime}',f'-Ptb_atlas_document_supervisor_mmio.TEST_HEARTBEAT_TICKS={heartbeat}','-o',str(path),
-                 *map(str,[hw/'atlas_file_supervisor_mmio.sv',hw/'atlas_file_admin_window.sv',hw/'atlas_file_board_authority.sv',hw/'tb_atlas_document_supervisor_mmio.sv'])],check=True)
+ subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-DAFSM_DOCUMENT_STREAM','-s','tb_atlas_document_supervisor_mmio',f'-Ptb_atlas_document_supervisor_mmio.LIFETIME={lifetime}',f'-Ptb_atlas_document_supervisor_mmio.TEST_HEARTBEAT_TICKS={heartbeat}',f'-Ptb_atlas_document_supervisor_mmio.CONTINUITY={continuity}','-o',str(path),
+                 *map(str,[hw/'atlas_file_supervisor_mmio.sv',hw/'atlas_fpga_continuity_guard.sv',hw/'atlas_file_admin_window.sv',hw/'atlas_file_board_authority.sv',hw/'tb_atlas_document_supervisor_mmio.sv'])],check=True)
  return [str(iv/'bin/vvp'),'-M',str(libs),str(path)]
 def main():
  p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--font',type=Path);p.add_argument('--lifetime',action='store_true');a=p.parse_args()

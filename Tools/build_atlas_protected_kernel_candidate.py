@@ -85,7 +85,7 @@ def finish_image(mk,env,jobs,out,result):
     elfinfo=run(['readelf','-h',str(elf)],stdout=subprocess.PIPE,text=True).stdout
     require('ELF32' in elfinfo and re.search(r'Machine:\s+ARM\b',elfinfo),'not linked ARM kernel')
     syms=run(['readelf','-Ws',str(elf)],stdout=subprocess.PIPE,text=True).stdout
-    mandatory=['atlas_kio_kernel_program','atlas_kio_chrdev_register']
+    mandatory=['atlas_kio_kernel_program','atlas_kio_chrdev_register','atlas_kio_core_init_profile','atlas_kio_platform_resources_validate_profile','atlas_continuity_arm_for_manager']
     if 'ATLAS16_SOCFPGA_BRIDGE_READBACK' in result['required_builtins']:
         mandatory+=['atlas_target_hps_bridge_readback','atlas_target_f2s_bridge_readback','atlas_bridge_owner_snapshot']
     for name in mandatory:require(re.search(r'\b'+name+r'\b',syms) is not None,'missing linked Atlas function: '+name)

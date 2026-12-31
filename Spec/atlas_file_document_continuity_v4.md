@@ -146,3 +146,39 @@ with all three entry symbols. The next staged kernel build includes the
 new object; the prior full linked kernel is unchanged. Existing v3
 transport regression remains 16,764 C checks and 22 compiled defects.
 No physical registration, arm or hardware access took place.
+
+## Explicit protected registration (DOS2cg3c2e3b)
+
+The source-only QMR2 descriptor has a distinct canonical header
+(`QMR2 02 05 04 00`) and v4 inventory digest, but no new windows.
+Both the portable validator and platform resource validator return
+a profile only after pinned SHA-256, canonical descriptor and exact
+resource equality. The old QMR1 entry point remains v3-only.
+The private kernel anchor records the validated profile at its
+successful claim, verifies the same profile at binding, and clears
+it on retirement. The chrdev invokes the exact profile with one
+zero-initialized policy owned by its event. Existing public ioctl
+layout and access allowlist are unchanged; no raw user word 20–22
+access even in v4. Typed manager start is intercepted only after
+a verified command sequence; pre-arm file/owner access is denied.
+The v4 client explicitly opens version 4, rejects v3 and cannot
+issue legacy STOP_ALL. After manager/owner/native withdrawal and
+all five drain proofs, it may request independent shutdown once;
+the request alone is not physical-reset/drain confirmation.
+
+Verification: 80 compiled C dispatch checks and five mutants; five
+actual C anchor + protected C + separate real AFSM/ATB2 RTL cases,
+including lost arm reply, reset loss and two profile mismatches.
+QMR2 validation rejected 68 perturbations each in synthetic and
+actual returned generation inventory. The generation-only map has
+SHA-256 `9faa39f79222a4cad940538c0c1bc6926bd2f61b490a38ba8b6756ee0cd843ab`;
+it is not proof of a fitted shell. Full linked target kernel built,
+with v4 transport, arm policy, profile validator and bridge-readback
+symbols (Spec/atlas_hps_protected_v4_target_build_v1.json). No real
+provider, device registration, physical MMIO or firmware boot test.
+
+Full native managed Writer SAVE also passes through the v4 protected
+registration policy (actual CPU/three relative RTL ports, 1,980,405
+clocks, 1,984 checks, nine queries). Durable image is synthetic Linux
+storage, not a physical FAT32/USB device. Shutdown request follows the
+real simulated owner withdrawal; no physical drain asserted.

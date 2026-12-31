@@ -8,7 +8,7 @@ SRC=DRIVER/'atlas_hps_transport_core.c'
 def compile_run(source,exe,sanitize=False):
  flags=['-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic']
  if sanitize:flags+=['-fsanitize=undefined','-fno-sanitize-recover=all']
- subprocess.run(['cc',*flags,'-I',str(DRIVER),str(TEST),str(source),'-o',str(exe)],check=True)
+ subprocess.run(['cc',*flags,'-I',str(DRIVER),str(TEST),str(source),str(DRIVER/'atlas_hps_continuity_policy.c'),'-o',str(exe)],check=True)
  return subprocess.run([str(exe)],capture_output=True,text=True,timeout=20)
 def main():
  p=argparse.ArgumentParser();p.add_argument('--mutations',action='store_true');a=p.parse_args()

@@ -54,7 +54,10 @@ class BridgeBus(LifetimeDocBus):
    if not self.op(1,2)&128:self.actual.op(25)
   return rc
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--epoch',action='store_true');p.add_argument('--bridge',action='store_true');p.add_argument('--protected-kio',action='store_true');p.add_argument('--boot-anchor',action='store_true');p.add_argument('--case',choices=('normal','drain-loss','witness-loss','bad-crc','rom-deny','code-deny','owner-deny','epoch-loss','withdraw-loss'));a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--epoch',action='store_true');p.add_argument('--bridge',action='store_true');p.add_argument('--protected-kio',action='store_true');p.add_argument('--boot-anchor',action='store_true');p.add_argument('--continuity',action='store_true');p.add_argument('--case',choices=('normal','drain-loss','witness-loss','bad-crc','rom-deny','code-deny','owner-deny','epoch-loss','withdraw-loss'));a=p.parse_args()
+ if a.continuity:
+  if a.case not in (None,'normal'):p.error('continuity fixture currently covers the complete normal path only')
+  a.case='normal';a.boot_anchor=True
  if a.boot_anchor:a.protected_kio=True
  if a.protected_kio:a.bridge=True
  if a.bridge:a.epoch=True
@@ -63,7 +66,7 @@ def main():
  assert hashlib.sha256(raw).hexdigest()==ROM;rom=struct.unpack('<90112H',raw)
  with tempfile.TemporaryDirectory() as td:
   d=Path(td);extra=[ROOT/'Software/tools/atlas_file_admin_client.c',Path(os.environ.get('ATLAS_ADMIN_BRIDGE_SOURCE',ROOT/'Software/tools/atlas_file_admin_lifetime_bridge.c'))] if a.bridge else []
-  if a.protected_kio:extra.extend((ROOT/'Software/tools/atlas_hps_device_client.c',ROOT/'Software/driver/atlas_hps_transport_core.c'))
+  if a.protected_kio:extra.extend((ROOT/'Software/tools/atlas_hps_device_client.c',ROOT/'Software/driver/atlas_hps_transport_core.c',ROOT/'Software/driver/atlas_hps_continuity_policy.c'))
   if a.boot_anchor:extra.append(ROOT/'Software/driver/atlas_hps_lifetime_core.c')
   lib=bind_api(load_service(d/'live.so',extra))
   api=lib.atlas_file_hps_service_open_managed_doc_adw1_epoch if a.epoch else lib.atlas_file_hps_service_open_managed_doc_adw1;api.argtypes=[C.POINTER(Config),C.POINTER(Io),C.POINTER(Lifetime),C.POINTER(P)];api.restype=C.c_int
@@ -73,8 +76,9 @@ def main():
    epoch_state=lib.atlas_file_hps_service_board_reset_state
    epoch_state.argtypes=[P,C.POINTER(C.c_uint64)];epoch_state.restype=C.c_int
   if a.bridge:
-   lib.atlas_file_admin_open_document_lifetime.argtypes=[C.POINTER(AdminIO),C.c_uint,C.POINTER(P)];lib.atlas_file_admin_open_document_lifetime.restype=C.c_int
-   for name in ('claim_loader','heartbeat','start_manager','stop_manager','stop_all'):
+   admin_open=lib.atlas_file_admin_open_document_continuity if a.continuity else lib.atlas_file_admin_open_document_lifetime
+   admin_open.argtypes=[C.POINTER(AdminIO),C.c_uint,C.POINTER(P)];admin_open.restype=C.c_int
+   for name in ('claim_loader','heartbeat','start_manager','stop_manager','stop_all','request_continuity_shutdown'):
     fn=getattr(lib,'atlas_file_admin_'+name);fn.argtypes=[P];fn.restype=C.c_int
    lib.atlas_file_admin_publish_owner.argtypes=[P,P];lib.atlas_file_admin_publish_owner.restype=C.c_int
    lib.atlas_file_admin_observe_owner.argtypes=[P,C.POINTER(Ingress)];lib.atlas_file_admin_observe_owner.restype=C.c_int
@@ -83,7 +87,7 @@ def main():
    lib.atlas_file_admin_lifetime_bridge_io.argtypes=[P,C.POINTER(Lifetime)];lib.atlas_file_admin_lifetime_bridge_io.restype=C.c_int
    lib.atlas_file_admin_lifetime_bridge_bind.argtypes=[P,P,C.c_void_p,C.c_void_p,C.POINTER(C.c_uint64)];lib.atlas_file_admin_lifetime_bridge_bind.restype=C.c_int
    lib.atlas_file_admin_lifetime_bridge_destroy.argtypes=[P];lib.atlas_file_admin_lifetime_bridge_destroy.restype=None
-   afsm_cmd=compile_document(a.iverilog_root.resolve(),d/'afsm',1,heartbeat=250000000 if a.protected_kio else 2000)
+   afsm_cmd=compile_document(a.iverilog_root.resolve(),d/'afsm',1,heartbeat=250000000 if a.protected_kio else 2000,continuity=int(a.continuity))
    if a.protected_kio:
     from atlas_hps_protected_rtl_fixture import Protected,compile_atb2
     atb_cmd=compile_atb2(a.iverilog_root.resolve(),d/'atb2')
@@ -181,14 +185,16 @@ def main():
    if a.bridge:
     bus=BridgeBus(afsm_cmd,actual);bus.sync()
     @FENCE
-    def revoke(_):bus.fences+=1;bus.op(6);actual.op(25)
+    def revoke(_):
+     try:bus.fences+=1;bus.op(9 if a.continuity else 6);actual.op(25)
+     except Exception as e:h.errors.append(e)
     if a.protected_kio:
-     protected=Protected(lib,atb_cmd,bus,provider,cfg.afsb,cfg.afge,io,revoke,h.errors,boot_anchor=a.boot_anchor)
+     protected=Protected(lib,atb_cmd,bus,provider,cfg.afsb,cfg.afge,io,revoke,h.errors,boot_anchor=a.boot_anchor,continuity=a.continuity)
      cfg.afsb=protected.file_a;cfg.afge=protected.file_g;io=protected.doc
      admin_io=protected.admin;pio=PlatformIO()
      assert lib.atlas_kio_client_platform_io(protected.client,C.byref(pio))==0
     else:admin_io=bus.io;pio=PlatformIO(None,provider.cb,revoke)
-    assert lib.atlas_file_admin_open_document_lifetime(C.byref(admin_io),32,C.byref(h.admin))==OK
+    assert admin_open(C.byref(admin_io),32,C.byref(h.admin))==OK
     assert lib.atlas_file_admin_claim_loader(h.admin)==OK
     bus.op(3)
     assert lib.atlas_file_admin_start_manager(h.admin)==OK
@@ -314,7 +320,11 @@ def main():
      if h.admin:
       if name=='normal':
        assert lib.atlas_file_admin_stop_manager(h.admin)==OK
-       assert lib.atlas_file_admin_stop_all(h.admin)==OK
+       if a.continuity:
+        assert lib.atlas_file_admin_stop_all(h.admin)==DENIED
+        assert [w for w,v in bus.writes if w==22]==[22]
+        assert lib.atlas_file_admin_request_continuity_shutdown(h.admin)==OK and bus.fences==1
+       else:assert lib.atlas_file_admin_stop_all(h.admin)==OK
       lib.atlas_file_admin_destroy(h.admin)
      if a.protected_kio:
       print('PROTECTED KIO',name,'calls',protected.ops,'reads',protected.reads,'writes',protected.writes,'samples',protected.observations,'anchor samples',protected.anchor.samples if protected.anchor else 0,flush=True)

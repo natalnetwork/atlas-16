@@ -1,5 +1,7 @@
 /* MIT — portable kernel-side transport policy, no mapping or device IO. */
 #include "atlas_hps_transport_core.h"
+#include "atlas_hps_continuity_policy.h"
+#include "atlas_hps_resource_map.h"
 #ifdef __KERNEL__
 #include <linux/string.h>
 #else
@@ -46,6 +48,8 @@ static int sample(struct atlas_kio_core *c,struct atlas_kio_snapshot *s)
 }
 static int current(struct atlas_kio_core *c,struct atlas_kio_snapshot *s)
 {
+    if(c->continuity&&atlas_continuity_probe(c->continuity)!=ATLAS_KIO_OK)return 0;
+    if(c->continuity&&c->continuity->nonfresh)c->seen_nonfresh=1;
     if(!sample(c,s)||memcmp(&s->receipt,&c->receipt,sizeof c->receipt)||
        (c->seen_nonfresh&&(s->flags&ATLAS_KIO_FRESH_RESET)))return 0;
     if(!(s->flags&ATLAS_KIO_FRESH_RESET))c->seen_nonfresh=1;
@@ -66,16 +70,32 @@ static int initial_ports(struct atlas_kio_core *c)
     for(unsigned round=0;round<2;++round)
         for(unsigned i=0;i<sizeof fields/sizeof *fields;++i){
             __u32 v=0;
-            if(c->backend.read32(c->backend.context,fields[i].port,fields[i].word,&v)||v!=fields[i].value)return 0;
+            if(c->continuity&&fields[i].port==ATLAS_KIO_AFSM&&fields[i].word==1){
+                if(c->backend.read32(c->backend.context,fields[i].port,fields[i].word,&v)||v!=ATLAS_KIO_ADMIN_V4)return 0;
+            }else if(c->backend.read32(c->backend.context,fields[i].port,fields[i].word,&v)||v!=fields[i].value)return 0;
         }
     return 1;
 }
-int atlas_kio_core_init(struct atlas_kio_core *c,const struct atlas_kio_pins *pins,const struct atlas_kio_backend *b)
+int atlas_kio_core_init_profile(struct atlas_kio_core *c,const struct atlas_kio_pins *pins,const struct atlas_kio_backend *b,
+    __u32 profile,struct atlas_continuity_policy *policy)
 {
     if(!c||!pins||!b||!b->observe||!b->read32||!b->write32||!b->revoke||
        zero(pins->kernel_boot,16)||zero(pins->bitstream,32)||zero(pins->qsys_map,32))return ATLAS_KIO_INVALID;
-    memset(c,0,sizeof *c);c->pins=*pins;c->backend=*b;c->state=NEW;return ATLAS_KIO_OK;
+    if(profile!=ATLAS_KIO_ADMIN_V3&&profile!=ATLAS_KIO_ADMIN_V4)return ATLAS_KIO_INVALID;
+    if((profile==ATLAS_KIO_ADMIN_V3&&policy)||(profile==ATLAS_KIO_ADMIN_V4&&(!policy||!zero(policy,sizeof *policy))))return ATLAS_KIO_INVALID;
+    memset(c,0,sizeof *c);c->pins=*pins;c->backend=*b;c->state=NEW;c->continuity=policy;return ATLAS_KIO_OK;
 }
+int atlas_kio_core_init(struct atlas_kio_core *c,const struct atlas_kio_pins *pins,const struct atlas_kio_backend *b)
+{return atlas_kio_core_init_profile(c,pins,b,ATLAS_KIO_ADMIN_V3,NULL);}
+/* The private guard must revoke through the same sticky core so a
+ * failed helper and outer dispatch never request two software revokes. */
+static int continuity_observe(void *context,struct atlas_kio_snapshot *s)
+{struct atlas_kio_core *c=context;return c->backend.observe(c->backend.context,s);}
+static int continuity_read(void *context,__u32 p,__u32 w,__u32 *v)
+{struct atlas_kio_core *c=context;return c->backend.read32(c->backend.context,p,w,v);}
+static int continuity_write(void *context,__u32 p,__u32 w,__u32 v)
+{struct atlas_kio_core *c=context;return c->backend.write32(c->backend.context,p,w,v);}
+static void continuity_revoke(void *context){(void)lost(context);}
 int atlas_kio_core_open(struct atlas_kio_core *c,const void *token)
 {
     if(!c||!token)return ATLAS_KIO_INVALID;
@@ -83,7 +103,12 @@ int atlas_kio_core_open(struct atlas_kio_core *c,const void *token)
     struct atlas_kio_snapshot a,b;
     if(!sample(c,&a)||!(a.flags&ATLAS_KIO_FRESH_RESET)||!initial_ports(c)||
        !sample(c,&b)||a.flags!=b.flags||memcmp(&a.receipt,&b.receipt,sizeof a.receipt))return lost(c);
-    c->receipt=a.receipt;c->file_token=token;c->state=OPEN;return ATLAS_KIO_OK;
+    c->receipt=a.receipt;
+    if(c->continuity){
+        const struct atlas_kio_backend guard={c,continuity_observe,continuity_read,continuity_write,continuity_revoke};
+        if(atlas_continuity_bind(c->continuity,&guard,&c->receipt)!=ATLAS_KIO_OK)return lost(c);
+    }
+    c->file_token=token;c->state=OPEN;return ATLAS_KIO_OK;
 }
 static int range(__u32 w,__u32 first,__u32 last){return w>=first&&w<=last;}
 static int allowed(__u32 port,__u32 word,int write)
@@ -113,8 +138,16 @@ static int transfer(struct atlas_kio_core *c,const void *token,struct atlas_kio_
     if(!same_file(c,token))return ATLAS_KIO_DENIED;
     if(w->abi!=ATLAS_KIO_ABI||!zero(w->reserved,sizeof w->reserved)||(!write&&value)||
        !allowed(w->port,w->word,write))return ATLAS_KIO_INVALID;
+    if(c->continuity&&!c->continuity->arm_issued&&w->port>=ATLAS_KIO_AFSB)return ATLAS_KIO_DENIED;
+    if(c->continuity&&!c->continuity->arm_issued&&write&&w->port==ATLAS_KIO_AFSM&&
+       (range(w->word,4,8)||(w->word==9&&(value&255u)==4u)))return ATLAS_KIO_DENIED;
     struct atlas_kio_snapshot before,after;
     if(!current(c,&before))return lost(c);
+    if(c->continuity&&write&&w->port==ATLAS_KIO_AFSM&&w->word==9&&(value&255u)==3u){
+        int arm=atlas_continuity_arm_for_manager(c->continuity,value);
+        if(arm!=ATLAS_KIO_OK)return arm;
+        if(!current(c,&before))return lost(c);
+    }
     int rc=write?c->backend.write32(c->backend.context,w->port,w->word,value):
         c->backend.read32(c->backend.context,w->port,w->word,&value);
     if(rc||!current(c,&after))return lost(c);

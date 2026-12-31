@@ -2118,3 +2118,11 @@ review remain open. No assembler, programming or media authorization.
   chrdev/core or actual board provider; old v3 link remains intact.
   New explicit client/register path, physical bus/boot/clock/drain
   qualification and durable recovery still required.
+
+- DOS2cg3c2e3b: explicit profile path, compiled and linked kernel are
+  complete at source/test level. No target board provider can yet
+  establish the physical reset/drain/reachability evidence; the real
+  protected device remains unregistered. Receipt fixture evidence,
+  generation-only QMR2, Linux build and RTL results do not authorize
+  physical MMIO or a boot/flash image. Complete the controlled boot
+  and generated SoCFPGA handoff; qualify the exact physical shell.

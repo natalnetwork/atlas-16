@@ -4710,3 +4710,18 @@ external receipt) pass; actual target ARM kernel object compiled.
 Old v3 transport 16,764 checks and 22 mutants unchanged. Next connect
 explicit v4 choice from trusted board owner, new client and core path;
 no user raw arm register or physical MMIO action.
+
+DOS2cg3c2e3b: explicit protected AFSM v4 integration. QMR2 is a
+distinct canonical map, not an automatic upgrade from QMR1; kernel
+anchor associates the profile with the exact map receipt at claim
+and verifies it again at bind. The real chrdev calls the private
+v4 policy, and the typed user client explicitly opts in. 80 compiled
+C dispatch checks/five rejected mutants; five C/actual AFSM/ATB2
+RTL scenarios; 68 map defects rejected for each of synthetic and
+actual returned generation inventory. A full ARM Linux 5.15.1
+candidate kernel linked with the v4 policy and map validation.
+Physical provider, bitstream fit and cold boot still unqualified.
+Native Writer SAVE through v4 and paired v3 both use exactly
+1,980,405 guest clocks, 1,984 checks, nine witness queries and
+683 writes. v4 adds substantial HPS-side observation overhead; actual
+bus latency requires board measurement before performance claims.

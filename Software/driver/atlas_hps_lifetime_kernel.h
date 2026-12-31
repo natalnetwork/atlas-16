@@ -41,6 +41,7 @@ int atlas_kio_kernel_boot_identity(__u8 boot[16]);
  * registration is through atlas_kio_chrdev_register. */
 struct atlas_kio_kernel_binding {
     struct atlas_kio_pins pins;
+    __u32 admin_profile; /* derived from the exact boot-pinned QMR header */
     struct platform_device *pdev;
     struct module *owner;
     void *context;

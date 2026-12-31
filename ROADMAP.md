@@ -2753,6 +2753,14 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] DOS2cg3c2e3a private kernel v4 exact status/receipt/one-shot
   handshake; 6,243 C checks, 9 defects, 3 actual C/RTL flows, target
   ARM object compiled. No physical caller.
-- [ ] DOS2cg3c2e3b connect explicit v4 private policy to actual core/
+- [x] DOS2cg3c2e3b connect explicit v4 private policy to actual core/
   registration and client, preserve v3 and user allowlist; require
   independent actual protected board provider before any access.
+
+- [ ] DOS2cg3c2e3c qualify independent physical continuity provider:
+  exact board handoff, bounded access and all-master reset/drain,
+  pinned firmware/kernel/DTB/rootfs, no default device admission.
+  Verify actual Quartus fit/STA and cold boot before hardware access.
+- [ ] Benchmark protected v4 host-side observation latency and bus
+  reads vs v3 on a qualified board. Guest cycles unchanged in the
+  paired SAVE test; preserve exact loss semantics when optimizing.

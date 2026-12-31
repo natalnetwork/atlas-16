@@ -2514,3 +2514,13 @@ immediately fences manager/owner and sticky loss withdraws loader.
 A separate relative diagnostic read path does not depend on service
 reset, but underlying bus/clock/reset availability remains an external
 condition. No guest map or absolute physical address change.
+
+The protected v4 core and typed admin client now use the same
+five relative apertures and public ioctl envelope as v3, but QMR2
+and the exact map digest distinguish the profile. The kernel anchor
+carries that private selection into the chrdev; the core observes
+CFG4 through its bounded backend and owns a per-event continuity
+policy. The only internal ARM4 write occurs on the validated manager
+start route, followed by exact independent status check. Existing
+v3 observation/access sequence is unchanged. The new target kernel
+links the complete path, but no real provider binds it yet.

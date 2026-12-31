@@ -1651,3 +1651,10 @@ word 21 configuration-lifetime status, word 22 protected ARM4
 one-shot write (reads zero). Existing AFSM v1–3 reserved word behavior
 unchanged. No additional physical aperture, Qsys IP or guest address
 assigned; current actual v3 kernel does not admit v4.
+
+QMR2: exact canonical 160-byte source-generation map with distinct
+v4 identity/inventory digest, same five relative apertures as QMR1.
+The protected kernel now accepts only its explicit, digest-pinned
+profile. Word 22 remains private; no userspace access exception or
+new guest address mapping. Actual fitted addresses/boot handoff
+remain unqualified.

@@ -21,7 +21,10 @@ INVOKE=C.CFUNCTYPE(C.c_int,P,C.c_ulong,P,C.c_size_t)
 class Backend(C.Structure):
  _fields_=[('context',P),('observe',OBS),('read32',PR),('write32',PW),('revoke',FENCE)]
 class Core(C.Structure):
- _fields_=[('pins',Pins),('backend',Backend),('receipt',Receipt),('token',P),('state',C.c_uint32),('seen_nonfresh',C.c_uint32)]
+ _fields_=[('pins',Pins),('backend',Backend),('receipt',Receipt),('token',P),('state',C.c_uint32),('seen_nonfresh',C.c_uint32),('continuity',P)]
+
+class ContinuityPolicy(C.Structure):
+ _fields_=[('backend',Backend),('receipt',Receipt),('status',C.c_uint32),('rank',C.c_uint32),('arm_issued',C.c_uint32),('nonfresh',C.c_uint32),('phase',C.c_uint32)]
 
 class AnchorEvidence(C.Structure):
  _fields_=[('flags',C.c_uint32),('bitstream',C.c_uint8*32),('qsys_map',C.c_uint8*32)]
@@ -96,7 +99,7 @@ def compile_atb2(iv,exe):
  return [str(iv/'bin/vvp'),'-M',str(ivl),str(exe)]
 
 class Protected:
- def __init__(self,l,atb_cmd,bus,provider,raw,grant,document,revoke,errors,loader=False,boot_anchor=False):
+ def __init__(self,l,atb_cmd,bus,provider,raw,grant,document,revoke,errors,loader=False,boot_anchor=False,continuity=False):
   self.l=l;self.bus=bus;self.provider=provider;self.raw=IO.from_buffer_copy(raw);self.grant=IO.from_buffer_copy(grant);self.document=Io.from_buffer_copy(document);self.emergency=revoke;self.errors=errors
   self.atb=Bus(atb_cmd);self.core=Core();self.token=C.c_int(1234);self.client=P()
   self.observations=0;self.ops=0;self.reads=0;self.writes=0;self.atb_reads=[];self.loader=loader;self.atb_go=0;self.atb_acks=0;self.lose_atb_ack=False
@@ -109,7 +112,11 @@ class Protected:
   self.pins=Pins(provider.current.kernel_boot,provider.current.bitstream,provider.current.qsys_map)
   self.anchor=BootAnchor(self) if boot_anchor else None
   if self.anchor:self.pins=self.anchor.pins;self.cb=self.anchor.backend
-  assert l.atlas_kio_core_init(C.byref(self.core),C.byref(self.pins),C.byref(self.cb))==0
+  if continuity:
+   self.policy=ContinuityPolicy()
+   l.atlas_kio_core_init_profile.argtypes=[C.POINTER(Core),C.POINTER(Pins),C.POINTER(Backend),C.c_uint32,C.POINTER(ContinuityPolicy)];l.atlas_kio_core_init_profile.restype=C.c_int
+   assert l.atlas_kio_core_init_profile(C.byref(self.core),C.byref(self.pins),C.byref(self.cb),4,C.byref(self.policy))==0
+  else:assert l.atlas_kio_core_init(C.byref(self.core),C.byref(self.pins),C.byref(self.cb))==0
   assert l.atlas_kio_core_open(C.byref(self.core),C.byref(self.token))==0,(self.errors,self.bus.errors)
   assert self.atb_reads==[0,2,0,2]
   assert l.atlas_kio_client_create(self.invoke,None,C.byref(self.pins),C.byref(self.client))==0

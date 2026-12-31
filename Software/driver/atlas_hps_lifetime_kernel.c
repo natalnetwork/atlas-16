@@ -15,6 +15,7 @@ static struct atlas_lifetime_core anchor; /* never reinitialized */
 static struct platform_device *anchor_pdev;
 static struct module *anchor_owner;
 static __u8 anchor_map[ATLAS_KIO_MAP_SIZE];
+static __u32 anchor_admin_profile;
 static struct atlas_socfpga_image anchor_image;
 static struct atlas_lifetime_provider physical;
 
@@ -34,7 +35,7 @@ static void platform_revoke(void *context)
 
 int atlas_kio_kernel_claim(const struct atlas_kio_kernel_claim *cfg,struct atlas_lifetime_ticket *out)
 {
-    __u8 session[16],boot[16],map[ATLAS_KIO_MAP_SIZE];int rc;
+    __u8 session[16],boot[16],map[ATLAS_KIO_MAP_SIZE];__u32 profile=0;int rc;
     bool module_ref=false,device_ref=false;
     struct atlas_lifetime_provider wrapped;
     struct atlas_kio_kernel_claim claim;
@@ -51,7 +52,7 @@ int atlas_kio_kernel_claim(const struct atlas_kio_kernel_claim *cfg,struct atlas
        !cfg->provider.write32||!cfg->provider.revoke)return -EINVAL;
     /* Use claim/map snapshots, not a mutable provider request. */
     memcpy(map,cfg->reviewed_map,sizeof map);
-    rc=atlas_kio_platform_resources_validate(cfg->pdev,map,sizeof map,cfg->qsys_map);
+    rc=atlas_kio_platform_resources_validate_profile(cfg->pdev,map,sizeof map,cfg->qsys_map,&profile);
     if(rc)return rc;
     if(!rng_is_initialized())return -EAGAIN;
     get_random_bytes(session,sizeof session);
@@ -72,7 +73,7 @@ int atlas_kio_kernel_claim(const struct atlas_kio_kernel_claim *cfg,struct atlas
         atlas_socfpga_release(&anchor_image);memset(&physical,0,sizeof physical);rc=-EINVAL;goto out;
     }
     anchor_pdev=cfg->pdev;anchor_owner=cfg->owner;
-    memcpy(anchor_map,map,sizeof map);rc=0;
+    memcpy(anchor_map,map,sizeof map);anchor_admin_profile=profile;rc=0;
 out:
     mutex_unlock(&anchor_lock);
     if(rc){if(device_ref)put_device(&cfg->pdev->dev);if(module_ref)module_put(cfg->owner);}
@@ -124,19 +125,20 @@ void atlas_kio_kernel_fence(const struct atlas_lifetime_ticket *t)
 EXPORT_SYMBOL_GPL(atlas_kio_kernel_fence);
 int atlas_kio_kernel_bind(const struct atlas_lifetime_ticket *t,struct atlas_kio_kernel_binding *b)
 {
-    int rc=-EPERM;
+    int rc=-EPERM;__u32 profile=0;
     if(!b)return -EINVAL;
     memset(b,0,sizeof *b);
     mutex_lock(&anchor_lock);
     if(atlas_lifetime_bind(&anchor,t,&b->pins))goto out;
     /* Recheck the still-owned actual platform descriptors; don't accept a
      * second pdev, user-supplied map or receipt at char-device registration. */
-    rc=atlas_kio_platform_resources_validate(anchor_pdev,anchor_map,sizeof anchor_map,b->pins.qsys_map);
-    if(rc){
+    rc=atlas_kio_platform_resources_validate_profile(anchor_pdev,anchor_map,sizeof anchor_map,b->pins.qsys_map,&profile);
+    if(rc||profile!=anchor_admin_profile){
+        rc=-EINVAL;
         atlas_lifetime_fence(&anchor,t);(void)atlas_lifetime_detach(&anchor,t);
         memset(b,0,sizeof *b);goto out;
     }
-    b->pdev=anchor_pdev;b->owner=anchor_owner;b->context=anchor.provider.context;
+    b->admin_profile=profile;b->pdev=anchor_pdev;b->owner=anchor_owner;b->context=anchor.provider.context;
 out:
     mutex_unlock(&anchor_lock);return rc;
 }
@@ -170,7 +172,7 @@ int atlas_kio_kernel_retire(const struct atlas_lifetime_ticket *t)
     if(!rc){
         atlas_socfpga_release(&anchor_image);memset(&physical,0,sizeof physical);
         pdev=anchor_pdev;owner=anchor_owner;anchor_pdev=NULL;anchor_owner=NULL;
-        memset(anchor_map,0,sizeof anchor_map);
+        memset(anchor_map,0,sizeof anchor_map);anchor_admin_profile=0;
     }
     mutex_unlock(&anchor_lock);
     /* Reference-release callbacks must not run under the anchor lock. */
