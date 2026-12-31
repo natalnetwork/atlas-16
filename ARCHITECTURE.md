@@ -2124,3 +2124,11 @@ before PENDING, then validates exclusive gate, event, marker, arm,
 selector/owner and phase on resume. Page 5 enforces deadline from ISR
 RAM21/22 coherent samples and bounded resume budget. Existing cancellation,
 scrub and journal recovery still used; actual scheduler not integrated.
+
+DOS2q explicit candidate uses the actual app-render boundary and existing
+KERNEL_START timer/IRQ settings; independently qualified exact pending
+PC may be held by the small atlas_file_wait_gate. Sticky wake on IRQ,
+response, invalid scope or watchdog until the PC leaves; no new CPU opcode,
+MMIO, clock gating or general multitasking. Existing native gate verifies
+owner and reply before fixed return to KEY_POLL. Production trust adapter
+and actual app input/receipt remain open.

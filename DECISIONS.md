@@ -1704,3 +1704,9 @@ not a longer tight loop; retain exclusive ticket while waiting, require
 original ROM selector and owner/phase recheck on resume, reject uncertain
 COMMIT and recover independently. No arbitrary resume PC or public API
 until actual dispatcher and application buffer lifecycle are established.
+
+DOS2q: replace externally positioned resume with fixed native
+render-boundary/return, use existing CPU hold only at validated private
+pending PC; sticky IRQ/ready wake, watchdog release, independent stale
+tick bound. No general scheduler, public ABI or production trust
+shortcut; actual app event staging/receipt next.

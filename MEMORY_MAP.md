@@ -1336,3 +1336,8 @@ DOS2p opt-in fixture only: existing private RAM4501 resume budget;
 4500 bounded sample scratch; 4510/4511 start low/high, 4512/4513 current
 low/high. Existing IRQ timer words 21/22 are read only by candidate;
 the existing precise timer ISR updates them. No public ABI assigned.
+
+DOS2q opt-in: existing phase-local scratch 4506/4507 holds last coherent
+tick low/high while waiting; 4508 counts consecutive stale wakeups.
+No new physical register allocation. Exact ROM pending PC comes from
+linked labels; the experimental hold gate has no public MMIO.

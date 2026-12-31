@@ -79,7 +79,7 @@ def recheck_page():
     body=body.replace('PUBLISH','RECHECK').replace('@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
     return replace_once(body,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
 
-def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False,scene_candidate=False,desktop_alert_font=None,direct_candidate=False,boot_mode_candidate=False,boot_banked_candidate=False,calc_client_candidate=False,file_gate_candidate=False,file_crc_candidate=False,file_async_candidate=False):
+def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False,scene_candidate=False,desktop_alert_font=None,direct_candidate=False,boot_mode_candidate=False,boot_banked_candidate=False,calc_client_candidate=False,file_gate_candidate=False,file_crc_candidate=False,file_async_candidate=False,file_dispatch_candidate=False):
     require_profile(profile)
     if type(lookup_recheck) is not bool:raise ValueError("lookup recheck must be explicit boolean")
     if lookup_recheck and profile!=8:raise ValueError("lookup recheck requires explicit IR2")
@@ -160,6 +160,13 @@ def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_pu
         from atlas_dos_async_wait import transform,BASE as ASYNC_BASE
         predecessor=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
         if sha(predecessor[0])!=ASYNC_BASE:raise ValueError('async wait predecessor drift')
+        c,reserved[0]=transform(c,reserved[0])
+    if type(file_dispatch_candidate) is not bool or file_dispatch_candidate and not file_async_candidate:
+        raise ValueError('native file dispatcher requires explicit async profile')
+    if file_dispatch_candidate:
+        from atlas_dos_file_dispatch import transform,BASE as DISPATCH_BASE
+        predecessor=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
+        if sha(predecessor[0])!=DISPATCH_BASE:raise ValueError('file dispatcher predecessor drift')
         c,reserved[0]=transform(c,reserved[0])
     if modal_candidate:
         from atlas_modal_alert_link import extend,BASE as MODAL_BASE

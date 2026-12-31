@@ -1610,3 +1610,9 @@ The fixture resumes a fixed protected entry, not a fully integrated OS
 dispatcher. Actual safe dispatcher, public application syscall/receipt,
 owner/buffer lifetime, HPS trusted boot/mount and actual FAT32/USB
 read/write/eject remain open. No physical target timing proof.
+
+DOS2q proves native dispatcher entry/return and hardware idle/wake in
+the linked simulator. Initial render proof, typed request and trusted
+lease are still fixture inputs. Public ATX3 event-producing service,
+buffer lifecycle/receipt, production independent scope adapter and
+physical HPS/FPGA/USB remain blocked on implementation and tests.

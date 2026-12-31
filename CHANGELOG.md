@@ -1721,3 +1721,8 @@ regressions and machine-readable deterministic clock budget.
   pending/resume, real timer ISR and bounded modulo deadline; 11 linked
   CPU cases, 7 rejected compiling omissions and 2 baseline regressions.
   No public service or physical target qualification.
+
+- DOS2q: opt-in real render-boundary dispatch, timer/IRQ-driven precise
+  hold and wake, actual return without injected PC, bounded lost-timer
+  recovery. New generic gate and 14 native CPU/AFSB/C case groups,
+  unchanged prior normal wire/image. Experimental only.

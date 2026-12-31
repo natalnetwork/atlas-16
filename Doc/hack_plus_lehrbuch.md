@@ -18681,3 +18681,165 @@ nativen Tests abgelehnt. Zwei Regressionstests bestätigten den
 vorherigen normalen Transport mit unveränderten Daten und Zählwerten.
 
 [Technischer Nachweis und Messdaten](../Spec/atlasfs_native_pending_v1.md).
+
+# Entwicklungsnachtrag: Warten ohne Befehle abzuarbeiten (DOS2q)
+
+Eine CPU muss während eines Dateiauftrags nicht ständig neue Befehle
+abarbeiten. Das vorherige Experiment hatte bereits einen geschützten
+Fortsetzungspunkt. Nun wird gezeigt, wie die Steuerung des Prozessors
+an diesem festen ROM-Einstieg tatsächlich anhalten und auf ein
+Ereignis reagieren kann.
+
+Der Versuch benutzt erstmals den echten AtlasOS-Einstieg, der den
+Timer und die Interruptsteuerung programmiert, und den Abschluss
+der Bildschirmdarstellung einer Anwendung als privaten Einstieg
+in den Dateidienst. Das Anwendungsprogramm liefert in diesem Versuch
+noch keine öffentlichen Dateiaufrufe: Die Testumgebung stellt den
+bereits geprüften Auftrag und sein exklusives Ticket bereit.
+
+## Ein definierter Wartezustand statt eines neuen Prozessors
+
+Der Hack+-Prozessor besitzt bereits ein Hold-Signal. Mit Hold bleiben
+Befehlsabruf und Befehlsausführung in ihrer aktuellen Phase stehen.
+Die neue Schaltung nutzt ausschließlich diesen vorhandenen Eingang.
+Sie schaltet nicht den FPGA-Takt aus und verändert weder den
+Befehlssatz noch den Programmzähler. Der HPS und der Timer laufen
+unabhängig weiter.
+
+```mermaid
+flowchart TD
+ A["AtlasOS: darstellungsfertige Anwendung"] --> B["Exklusiven Dateiauftrag prüfen"]
+ B --> C["PENDING: fester gemeinsamer ROM-Einstieg"]
+ C --> D{"Antwort, Interrupt oder Schutzfehler?"}
+ D -->|Noch nicht| E["CPU-Hold, Timer und HPS laufen"]
+ E --> D
+ D -->|Ja| F["Hold lösen und festen Sprung ausführen"]
+ F --> G["Besitzer, Bank, Zeit und Antwort prüfen"]
+ G -->|Noch wartend| C
+ G -->|Ergebnis geprüft| H["Zurück zum normalen KEY_POLL"]
+ G -->|Fehler| I["Abbruch oder Schutzfalle"]
+```
+
+Der Wartezustand ist nur an dieser genau bezeichneten Stelle im
+gemeinsamen ROM zulässig. Eine fremde Anwendung darf ihn nicht durch
+eine beliebige Adresse auslösen. In einem späteren realen FPGA-Aufbau
+muss die Herkunft aller Freigabesignale ebenfalls eindeutig abgesichert
+sein. Unser Versuch koppelt die Module im Simulator, nicht im
+Produktions-Bitstream des DE10-Nano.
+
+## Warum das Aufwecken gespeichert wird
+
+Ein Interrupt kann zwischen zwei Taktflanken auftreten. Würden wir
+Hold nur für diesen einen Moment lösen, könnte die CPU wieder
+angehalten werden, bevor der erste Befehl ausgeführt wurde. Die
+Schaltung merkt sich daher, dass das Aufwecken begonnen hat, bis
+der festgelegte Programmzählerstand wirklich verlassen wurde.
+
+```mermaid
+flowchart TD
+ A["Fester PC: warten"] --> B{"Weckereignis?"}
+ B -->|Nein| A
+ B -->|Ja| C["Weckmarke speichern"]
+ C --> D["CPU kann Abruf und Ausführung abschließen"]
+ D --> E{"PC verlassen?"}
+ E -->|Nein| D
+ E -->|Ja| F["Weckmarke und Wartezähler löschen"]
+```
+
+Die genaue Interrupt-Routine bleibt dieselbe: Sie erhöht den
+32-Bit-Zähler in zwei 16-Bit-Wörtern und kehrt mit restauriertem
+A-, D- und Programmzählerkontext zurück. Die native Fortsetzung
+prüft den Besitzer, die Bank, den Auftragszustand und die Zeit erneut.
+
+## Zeitmessung und ein zweiter Sicherheitsmechanismus
+
+Bei unserem Modelltakt von 50 MHz entsprechen 200.000 Takte
+genau vier Millisekunden. In einem ausdrücklich verzögerten
+Antwortversuch blieb der CPU-Hold für 195.476 dieser Takte aktiv:
+97,738 Prozent der Beobachtungszeit! Tatsächlich wurden während
+des Intervalls nur 2.262 Befehle abgearbeitet. Vier echte
+Timer-Interrupts führten über den Überlauf des 32-Bit-Zählers
+hinweg zum Fortsetzungspunkt und kontinuierlich zurück zum
+wartenden Zustand.
+
+Die 512-Byte-Übertragung braucht insgesamt 38.129 abgearbeitete
+Befehle im normalen Modellversuch einschließlich der neuen
+Start- und Rückkehrpfade und der realen Timer-Interrupts. Die
+vorherige Variante mit kontinuierlicher Statusabfrage benötigte
+38.190. Der entscheidende Vorteil ist daher nicht ein großer
+Geschwindigkeitsfaktor für einen sofortigen Auftrag, sondern
+die Vermeidung von Befehlsarbeit während einer langen Wartezeit.
+
+Was geschieht, wenn der Timer zwar eingeschaltet ist, die
+Interrupts jedoch nicht mehr eintreffen? Der unabhängige Hardware-
+Wächter lässt Hold spätestens nach 65.536 Takten wieder los.
+Bei vier aufeinanderfolgenden Fortsetzungen ohne Uhrfortschritt
+und weiterhin fehlender Antwort bricht der native Dienst ab.
+Ein gültiger Abschluss darf dagegen auch im selben Uhrtick
+eintreffen und wird normal geprüft. Die ursprüngliche Zeitgrenze
+von 5.000 Ticks bleibt bestehen.
+
+## Das Ergebnis ist noch kein Multitasking
+
+Das Betriebssystem kann nun im getesteten Kandidaten den
+Dateidienst über tatsächlich ausgeführte ROM-Einstiege erreichen
+und ohne fremden Rücksprung fortsetzen. Es führt während dieses
+privaten Wartezustands aber keine zweite Anwendung aus. Ein
+allgemeiner Scheduler benötigt zusätzlich geschützte Prozess-
+und Pufferzustände sowie ein verbindliches Verfahren für
+Ressourcenfreigabe und Rückgabe von Ergebnissen.
+
+Der isolierte Hardware-Wächter benötigt im generischen
+6-Eingang-LUT-Modell 30 LUTs und 18 Flipflops. Die tatsächliche
+Cyclone-V-Ressourcenbelegung, Taktgrenze und Leistungsaufnahme
+sind damit noch nicht gemessen.
+
+**Übung:** Was würde geschehen, wenn Hold nach dem Weckimpuls
+schon vor der Ausführung des ersten Befehls wieder aktiv würde?
+Warum benutzen wir ein getrenntes Signal für die gespeicherte
+Weckentscheidung? Zeichnen Sie ein Zeitdiagramm für einen
+zweiphasigen Befehlsabruf über drei Taktflanken.
+
+**Lösungshinweis:** Der Prozessor könnte im Abruf stehen bleiben
+und den Interrupt nicht annehmen. Die gespeicherte Weckentscheidung
+hält den Freigabezustand so lange stabil, bis der definierte
+Programmzählerstand tatsächlich verlassen ist. Der Wächter ist
+kein Ersatz für die Prüfungen im nativen Betriebssystem.
+
+## Vom Signal zum Gatter
+
+Betrachten wir vereinfachend vier Freigabesignale:
+P kennzeichnet den festen Warte-PC, S den geprüften Auftragszustand,
+I einen anstehenden Interrupt und W die bereits gespeicherte
+Weckentscheidung. Das Hold-Signal enthält dann unter anderem den
+Booleschen Ausdruck
+
+**Hold = P ∧ S ∧ ¬I ∧ ¬W.**
+
+Reset, gültige Autorisierung, Timerkonfiguration, zulässige
+Transportzustände und das Watchdog-Signal sind weitere Eingänge.
+Die Formel beschreibt deren Zusammenspiel, nicht die tatsächliche
+physische NAND-Netzliste des FPGA.
+
+| P | S | I | W | Hold (vereinfacht) |
+|---|---|---|---|---|
+| 0 | 1 | 0 | 0 | 0, normaler CPU-Betrieb |
+| 1 | 1 | 0 | 0 | 1, geschütztes Warten |
+| 1 | 1 | 1 | 0 | 0, Interrupt annehmen |
+| 1 | 1 | 0 | 1 | 0, Fortsetzung abschließen |
+| 1 | 0 | 0 | 0 | 0, nativen Schutzpfad ausführen |
+
+Der Wartezähler muss sowohl null als auch 65.536 darstellen:
+Mit 16 Bit endete sein Wertebereich bei 65.535. Daher werden
+17 Bits benötigt. Zusammen mit der Weckmarke erklärt dies
+die 18 Flipflops des generischen Syntheseversuchs.
+
+## Kontrollversuche
+
+Der Test verlor absichtlich Timerereignisse nach einem echten
+C-Schreibabschluss. Nach vier Wächterereignissen brach der Gast ab.
+Auch die 5.000 beschleunigt ausgelösten Interrupts führten zum
+Abbruch mit unabhängiger Journalprüfung. Neun fehlerhafte
+Hardwarevarianten wurden erkannt. Kein physischer Zeitnachweis.
+
+[Technischer Nachweis und Messdaten](../Spec/atlasfs_native_dispatch_v1.md).

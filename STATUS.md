@@ -3926,3 +3926,16 @@ unchanged. Common ROM 24,517/24,576 words. Protected dispatcher/public
 SYS integration, deployed HPS/physical media remain open.
 
 Systembuch 411 Seiten mit 208 Diagrammen.
+
+DOS2q opt-in: actual AtlasOS KERNEL_START programs timer/IRQ; real
+render-completion gate admits private grant-bound request, autonomous
+pending hold/wake and fixed native return to KEY_POLL without fixture
+PC resume. Six normal wire/image pairs unchanged. 200,000 device-clock
+delayed reply: 195,476 held clocks (97.738%), 2,262 actual retirements,
+four real timer wakes across rollover. Four watchdog wakes recover lost
+timer source safely after actual COMMIT, 5,000 accelerated timer IRQs
+also expire/recover. 14 actual CPU/AFSB/C groups, prior 3 linked CPU
+regressions unchanged; six native omissions rejected. Isolated hold gate proxy 30 LUT6/18 FF, no target
+timing proof. App typed descriptor, public SYS/receipt, independent
+production trust adapter/boot/mount and actual USB remain open.
+Systembuch 414 Seiten, 210 Diagramme.

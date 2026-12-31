@@ -7445,3 +7445,30 @@ Spec/atlasfs_native_pending_v1.md and atlasfs_native_pending_tests_v1.json.
 
 Systembuch 411 Seiten/208 Diagramme; 408 bisherige Seitentexte, Links,
 Lesezeichen und Raster 1/77/408 unverändert; drei Zusatzseiten geprüft.
+
+DOS2q: 14 actual CPU/AFSB/C case groups on ROM
+66f660dd28abd4c1b40023b9a4659b42305f9195796e1bf08be69118482f7864;
+common24530/24576, page5 2851/8192. Six normal pairs same wire/image,
+full chunk38129 retires including actual timer IRQs and fixed
+render boundary/return. No-arm with grant20 vs baseline12 cold retires;
+ungranted16, no hot KEY_POLL change. Explicit200000 model clocks delay:
+195476 held (97.738%), 2262 retires, 4 actual timer IRQ wakes,
+tick rollover (65535,65535) to (4,0) incl final completion. Forced
+source-event accelerated deadline5000 actual IRQs after COMMIT,
+guest failure3 and independently recovered generation1. Lost timer
+source four watchdog wakes; loss after real tick likewise; three
+watchdogs then READY succeeds. Disabled actual timer before request
+local2 zero writes; after COMMIT failure3 and recovery. Wrong marker,
+selector and owner trap, no new writes. 38 isolated hold gate
+checks, 9 compiling RTL omissions rejected; 3 prior linked CPU
+regressions exact (DOS2p38034 full block, DOS2o209365, earlier205045
+retirements total). Generic Yosys/ABC 30 LUT6 proxy/18 FF; no memory
+or SCC/check errors. No target fit/Fmax/power claim. Actual app input
+still fixture, no general OS multitasking/public SYS. Details in
+Spec/atlasfs_native_dispatch_v1.md / tests JSON.
+
+Systembuch 414 Seiten/210 Diagramme; 411 vorherige Seitentexte, Links,
+Lesezeichen und Raster 1/77/411 unverändert; alle drei Zusatzseiten geprüft.
+
+Six compiling native omissions rejected with passing controls and specific
+behavioral assertions; old DOS2p render-boundary submission red as expected.
