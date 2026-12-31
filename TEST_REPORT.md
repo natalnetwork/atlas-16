@@ -7929,3 +7929,25 @@ padding). Register-only doubling measured 2,048 fewer retirements for
 full document versus prior memory-backed version; four extra entry
 instructions for busy guard. Existing C capture/FWR 16,450 checks pass.
 Neither physical media nor existing R3 pin changed.
+
+### R4 source candidate
+Exact R3 report: all four exit codes zero; actual hot setup -0.612 ns,
+TNS -91.941 ns; cold -0.579 ns, TNS -71.789 ns; hold +0.076 ns;
+13,588 ALMs, 19,425 registers, 265 RAM blocks, 2 DSP, 172 intended pins,
+all 32 dedicated HPS DDR margins nonnegative. R4 paired actual MMIO:
+102,066 edges, 825,236 checks including 1,691 accepted CPU stage writes,
+512 accepted host words, full directed sector transactions, random
+CPU/HPS overlap, resets and invalid inputs. Optimized vs generic
+reference output, bitmap, state, RAM address, data and access agree
+at every comparison. Missing-parameter red and two independently
+compiled mutants (wrong index, missing stage check) rejected.
+Generic sector transport 6,612 checks, real indexed MMIO 1,320,
+actual C/Avalon RTL sector service 15,329 checks, ordinary-folder
+snapshot via same real service 28,463 checks and denied guest write,
+exact immutable SHA. Existing single-addressed RAM inference shape
+preserved. Two production HDL sources only in exact R4 kit; all
+QSF, Qsys, SDC, clocks and ROM bytes remain unchanged.
+Full actual top board services pinned/wrong ROM: 5,322,432/5,322,428
+checks, 102 vs zero retires. Actual AFSM native integration with direct
+payload and separate CDC lease: 5,322,592/5,322,572 checks, 125 vs zero
+retires, 180,228 typed operations each. All counts match R3 exactly.

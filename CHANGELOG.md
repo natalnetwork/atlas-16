@@ -2006,3 +2006,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 - DOS2az: isolated native canonical text snapshot packer with scope,
   version and owner checks, bounded writes and atomic publication marker.
+
+- TimingFix R4: split sector stage bitmap path from fetch/command decode
+  after R3 actual timing report; retain generic transport semantics.

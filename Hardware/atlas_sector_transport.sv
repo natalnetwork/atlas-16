@@ -3,7 +3,7 @@
 // All control/staging words only valid under protocol ownership; no RAM
 // reset required, invalid reads return zero. The host chooses a fresh
 // nonzero session after reset. Do not retry an uncertain media write.
-module atlas_sector_transport (
+module atlas_sector_transport #(parameter SPLIT_CPU_STAGE=0) (
     input logic clk,rst,
     input logic cpu_cmd_valid,
     input logic [2:0] cpu_cmd, // 0 ACK, 1 PREP, 2 READ, 3 WRITE, 4 CANCEL
@@ -11,6 +11,10 @@ module atlas_sector_transport (
     input logic cpu_io_valid,cpu_io_write,
     input logic [7:0] cpu_index,
     input logic [15:0] cpu_wdata,
+    // These two inputs are used only by the mutually exclusive CPU-MMIO
+    // wrapper, not by generic transport clients.
+    input logic cpu_stage_write,
+    input logic [7:0] cpu_stage_index,
     output logic cpu_io_ready,cpu_rvalid,
     output logic [15:0] cpu_rdata,
     output logic armed,busy,done,error,buffer_valid,staged,cpu_rejected,
@@ -60,6 +64,15 @@ module atlas_sector_transport (
     assign host_rdata=host_rvalid?ram_q:16'b0;
     wire cpu_fire=cpu_io_valid&&cpu_io_ready;
     wire host_fire=host_io_valid&&host_io_ready;
+    // In the CPU MMIO wrapper, offset 5 is a data write, offset 4 a
+    // fetch/index selection, and offset 0 a command. They cannot overlap.
+    // Therefore the stage bitmap write uses the pre-existing registered
+    // index and the exact offset-5 strobe; no memory-read ALU or command
+    // decode is needed in this path. Generic clients retain their original
+    // simultaneous command/IO rejection. Actual RAM controls unchanged.
+    wire cpu_seen_fire=SPLIT_CPU_STAGE ?
+        (!rst&&state==STAGE&&cpu_stage_write) : (cpu_fire&&cpu_io_write);
+    wire [7:0] cpu_seen_index=SPLIT_CPU_STAGE ? cpu_stage_index : cpu_index;
     // CPU and host ownership states are mutually exclusive. Mux the
     // request before the memory, rather than expressing two independent
     // indexed read/write ports. Quartus sees one address, one read output,
@@ -83,7 +96,7 @@ module atlas_sector_transport (
             host_rvalid<=host_fire&&!host_io_write;
             cpu_rejected<=cpu_io_valid&&!cpu_io_ready;
             if(host_arm_valid&&host_arm_ready)begin session<=host_arm_session;armed<=1;next_id<=1;end
-            if(cpu_fire&&cpu_io_write)cpu_seen[cpu_index]<=1;
+            if(cpu_seen_fire)cpu_seen[cpu_seen_index]<=1;
             if(host_fire)host_seen[host_index]<=1;
             // Legal CPU cancellation wins over a simultaneous host result.
             if(cancel_active)begin

@@ -2,7 +2,7 @@
 // CPU writes must be retired/gated by caller. Both ports share core clock.
 // Explicit INDEX then registered data/valid; no auto increment/side effect
 // on plain combinational data read. Stale host ID cannot reach RAM.
-module atlas_sector_mmio (
+module atlas_sector_mmio #(parameter SPLIT_CPU_STAGE=1) (
     input logic clk,rst,
     input logic cpu_write,
     input logic [3:0] cpu_offset,
@@ -35,9 +35,9 @@ module atlas_sector_mmio (
     wire host_do=hps_write&&hps_offset==6&&
         (hps_wdata==1||hps_wdata==2||(hps_wdata[31:16]==0&&hps_wdata[7:0]==3));
     wire host_token_ok=host_session==req_session&&host_id==req_id;
-    atlas_sector_transport transport(.clk(clk),.rst(rst),.cpu_cmd_valid(cpu_cmd),.cpu_cmd(cpu_wdata[2:0]),.cpu_lba(lba),
+    atlas_sector_transport #(.SPLIT_CPU_STAGE(SPLIT_CPU_STAGE)) transport(.clk(clk),.rst(rst),.cpu_cmd_valid(cpu_cmd),.cpu_cmd(cpu_wdata[2:0]),.cpu_lba(lba),
         .cpu_io_valid(cpu_dat||cpu_fetch),.cpu_io_write(cpu_dat),.cpu_index(cpu_fetch?cpu_wdata[7:0]:cpu_index),
-        .cpu_wdata(cpu_wdata),.cpu_io_ready(cpu_io_ready),.cpu_rvalid(cpu_rvalid),.cpu_rdata(cpu_data),
+        .cpu_wdata(cpu_wdata),.cpu_stage_write(cpu_dat),.cpu_stage_index(cpu_index),.cpu_io_ready(cpu_io_ready),.cpu_rvalid(cpu_rvalid),.cpu_rdata(cpu_data),
         .armed(armed),.busy(busy),.done(done),.error(error),.buffer_valid(buffer_valid),.staged(staged),.cpu_rejected(protocol_rej),
         .error_code(error_code),.host_error(host_error),.host_arm_valid(host_arm),.host_arm_session(host_session),.host_arm_ready(host_arm_ready),
         .req_valid(req_valid),.req_write(req_write),.req_lba(req_lba),.req_session(req_session),.req_id(req_id),

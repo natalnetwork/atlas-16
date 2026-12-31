@@ -2440,3 +2440,7 @@ remain technical reference only until the system project is complete.
   serialized committed app-state version admission, immutable snapshot
   consumption and release. Source-only fixture passes; no new public API
   or actual media acceptance. Do not repin the ongoing R3 Quartus kit.
+
+- [ ] R4 actual 50-MHz Fit/STA for the isolated sector write-index
+  marker. If constrained timing closes, collect exact read-only CDC,
+  register, unconstrained I/O and clock transfer evidence.

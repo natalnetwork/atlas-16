@@ -2006,3 +2006,9 @@ Actual R2 Quartus STA must establish the benefit.
   not new FPGA logic. Keep packed bytes separate from mutable VM state;
   require actual caller freeze and protected consumption rather than
   accepting a raw guest address, version or digest as authorization.
+
+- TimingFix R4: exploit actual CPU MMIO offset exclusivity only in its
+  wrapper. Sector stage marker sees registered index and actual data
+  write; generic transport still handles overlapping command/IO exactly
+  as before. No exception, delay or access weakening; RAM controls and
+  real data semantics independently compared.

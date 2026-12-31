@@ -1927,3 +1927,7 @@ review remain open. No assembler, programming or media authorization.
   fixture. The real scheduler still needs a non-reusable owner-bound
   version, exact committed source-bank identity, exclusive scratch and
   invalidation/consumption before any native document save can be used.
+
+- R4 AFSM: R3 setup still negative by 0.612 ns (hot), 0.579 ns (cold).
+  Split the sector stage tracker without changing bus or CPU behavior;
+  actual fresh fit, CDC/IO and board access gates outstanding.

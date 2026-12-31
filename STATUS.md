@@ -4369,3 +4369,17 @@ snapshot. 84 actual RTL cases, 1,955,636 retires, 43,008 exact packed words;
 five mutations rejected. 414 ROM words, maximum 54,417 retires; no current
 ROM or physical map change. The trusted freeze/version source, exclusive
 scratch allocation and actual authorized HPS/FWR path remain open.
+
+### TimingFix R4 — distinct sector stage write marker
+Actual R3 Fitter and STA stages completed, worst 50-MHz sys_clk setup
+cold -0.579 ns, hot -0.612 ns; TNS -71.789/-91.941 ns, hold +0.076 ns.
+13,588 ALMs, 19,425 registers, 265 RAM blocks, 2 DSPs, 172 correct pins,
+all 32 dedicated HPS DDR margins nonnegative. Targeted reports now
+identify HPS mailbox saved_data through revoke/hold and CPU read ALU,
+sector fetch/index and command decode into the sector cpu_seen bitmap.
+R4 uses the already registered stage-write index and exact offset-5
+strobe, which cannot overlap offset-4 fetch or offset-0 command. The
+separate generic transport retains the previous rejection semantics.
+RAM address/data controls, ready/transfer/state, read/write/error and
+revocation behavior are unchanged. No new cycles, no clock or SDC
+change. R4 actual Map/Fit/STA and independent CDC/IO gates remain open.

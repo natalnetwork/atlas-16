@@ -103,3 +103,16 @@ revoke/hold and the native file read/ALU/write data cone. The R3 source
 candidate separates pure file-write data from memory read data without
 changing the actual live-access checks. The independent physical
 clock-domain review remains open, regardless of the next setup result.
+
+## TimingFix R3 actual follow-up
+
+R3 setup improved to -0.579 ns cold/-0.612 ns hot; worst hold +0.076 ns.
+TNS improved to -71.789/-91.941 ns. Clock/port counts remain 3/35/39;
+unconstrained path counts 19,768 in and 327 out. All 80 same-domain
+worst paths at each slow corner now reach the sector `cpu_seen` bitmap
+from the HPS mailbox via revoke/hold and the CPU read ALU. R4 uses
+just the registered staging index and its own distinct MMIO write
+strobe for the bitmap; all actual RAM/authorization remains unchanged.
+Neither the next fitted setup result nor the CDC reports alone authorize
+board access. Exact active fitted paths and the vendor-specific
+clock/reset and driver contracts still need independent review.
