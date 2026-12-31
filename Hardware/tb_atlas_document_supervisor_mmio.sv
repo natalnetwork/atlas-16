@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Real board authority below the new candidate supervisor. Loader/store
 // observations are test stimuli, not a physical HPS or FPGA.
-module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=1);
+module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=1,TEST_HEARTBEAT_TICKS=2000);
  logic clk=0;always #5 clk=~clk;
  logic reset=1,board_ready=0;
  logic overlay_session_ready=0,overlay_target_lease_valid=0,overlay_device_drained=0;
@@ -50,7 +50,7 @@ module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=
    .h_readdata(avs_readdata),.h_waitrequest(avs_waitrequest),
    .d_address(d_address),.d_read(d_read),.d_write(d_write),.d_byteenable(d_byteenable),
    .d_writedata(d_writedata),.d_readdata(d_readdata),.d_waitrequest(d_waitrequest),.d_reset(d_reset));
- atlas_file_supervisor_mmio #(.HEARTBEAT_TICKS(2000),.DOCUMENT_PROFILE(PROFILE),.DOCUMENT_LIFETIME(LIFETIME)) dut(
+ atlas_file_supervisor_mmio #(.HEARTBEAT_TICKS(TEST_HEARTBEAT_TICKS),.DOCUMENT_PROFILE(PROFILE),.DOCUMENT_LIFETIME(LIFETIME)) dut(
    .reset(d_reset),.avs_address(d_address),.avs_read(d_read),.avs_write(d_write),
    .avs_byteenable(d_byteenable),.avs_writedata(d_writedata),.avs_readdata(d_readdata),
    .avs_waitrequest(d_waitrequest),.*);

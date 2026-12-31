@@ -2054,3 +2054,8 @@ review remain open. No assembler, programming or media authorization.
 - DOS2cf: typed independent owner lifecycle joined in linked RTL/C;
   serialized protected driver must enforce actual configuration/reset
   identity, lease expiry/revoke, heartbeat and exclusive port mapping.
+- DOS2cg1–2: actual Linux character wrapper is buildable for generic
+  Linux x86-64 and ARM, but has no automatic device registration or
+  physical resource/reset implementation. Actual target 5.15.1-based
+  kernel, reviewed generated Qsys/map/fit/CDC, independent provider,
+  configured bitstream verification and physical storage tests required.

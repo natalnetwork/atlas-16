@@ -122,6 +122,27 @@ module tb_atlas_overlay_register_bridge_v2;
    if(rsp_valid&&rsp_ready)acked++;
    if(!rst&&!cpu_blocked)ck(lease_valid&&phase==5&&image_ready&&!load_active,"never runs before matching RUN ack");
  end
+`ifdef ATLAS_KIO_CAP_STREAM
+ // Actual ATB2/ATO2 relative bus for the separate protected transport
+ // test only; lease is mirrored from the independently simulated guard.
+ integer stream_op,stream_word,stream_rc;
+ logic [31:0] stream_data,stream_reply;
+ initial begin
+   repeat(3)tick();@(negedge clk);rst=0;repeat(2)tick();
+   $display("READY");$fflush();
+   stream_rc=$fscanf(32'h80000000,"%d %d %h",stream_op,stream_word,stream_data);
+   while(stream_rc==3)begin
+     stream_reply=0;
+     if(stream_op==1&&stream_word>=0&&stream_word<64)rd(6'(stream_word),stream_reply);
+     else if(stream_op==2&&stream_word>=0&&stream_word<64)wr(6'(stream_word),stream_data);
+     else if(stream_op==3)begin @(negedge clk);lease_valid=stream_data[0];repeat(3)tick();end
+     else $fatal(1,"invalid ATB2 test fixture operation");
+     $display("R %08x",stream_reply);$fflush();
+     stream_rc=$fscanf(32'h80000000,"%d %d %h",stream_op,stream_word,stream_data);
+   end
+   $finish;
+ end
+`else
  initial begin
    if(!$value$plusargs("PIN=%h",pin))$fatal;
    repeat(3)tick();@(negedge clk);rst=0;lease_valid=1;repeat(2)tick();
@@ -198,4 +219,5 @@ module tb_atlas_overlay_register_bridge_v2;
    ck(accepted==transactions+1&&acked==transactions,"exactly one accepted but revoked RUN, no duplicate consumption");
    $display("PASS ATB2 relative register bridge: %0d checks, %0d typed replies, %0d reads/%0d writes, %0d cycles",checks,transactions,bus_reads,bus_writes,cycles);$finish;
  end
+`endif
 endmodule

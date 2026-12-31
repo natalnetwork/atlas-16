@@ -29,9 +29,9 @@ class LifetimeDocBus(DocBus):
   rc=super().read(ctx,reg,p)
   if not rc and reg==19:p[0]^=self.life_mask
   return rc
-def compile_document(iv,path,lifetime=0):
+def compile_document(iv,path,lifetime=0,heartbeat=2000):
  hw=ROOT/'Hardware';libs=iv/'lib/x86_64-linux-gnu/ivl'
- subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-DAFSM_DOCUMENT_STREAM','-s','tb_atlas_document_supervisor_mmio',f'-Ptb_atlas_document_supervisor_mmio.LIFETIME={lifetime}','-o',str(path),
+ subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-DAFSM_DOCUMENT_STREAM','-s','tb_atlas_document_supervisor_mmio',f'-Ptb_atlas_document_supervisor_mmio.LIFETIME={lifetime}',f'-Ptb_atlas_document_supervisor_mmio.TEST_HEARTBEAT_TICKS={heartbeat}','-o',str(path),
                  *map(str,[hw/'atlas_file_supervisor_mmio.sv',hw/'atlas_file_admin_window.sv',hw/'atlas_file_board_authority.sv',hw/'tb_atlas_document_supervisor_mmio.sv'])],check=True)
  return [str(iv/'bin/vvp'),'-M',str(libs),str(path)]
 def main():

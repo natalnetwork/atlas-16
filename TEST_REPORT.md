@@ -8325,3 +8325,40 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   not power-loss testing of a physical device.
 - Prior unbound native service: normal 1,951,560 clocks, 1,984 checks;
   epoch-only drain-loss rerun 1,956,736 clocks, 1,980 checks. Both pass.
+
+### DOS2cg1–2: protected transport policy and Linux host adapter
+- Real portable policy compiled with strict warnings and UBSan:
+  16,764 functional checks including 4,800 register-direction cases,
+  immutable event/session/image/map, wrong credentials/token, lost
+  reply, nofault copy failures and closed/revoked session. 22 compiled
+  policy defects rejected. Separate C device client 77 checks, 11
+  compiled defects rejected; no user device opened.
+- Compile-only Linux character wrapper and policy Kbuild: generic Debian
+  6.12.117+deb13 x86-64 and ARM (`armmp`, EABI5) with GCC 14.2.0; static
+  fixed-width ioctl layout assertions on both architectures. x86 BTF
+  generation skipped (no pahole); ARM module produced. No module loaded,
+  no node registered, not the actual DE10-Nano/MiSTer kernel. No target
+  kernel API/driver runtime claim. Reproduce with prepared headers:
+  `python Tools/test_atlas_hps_kmod_build.py --headers KDIR` (optional
+  `--arch arm --cross-compile PREFIX --cc COMPILER`).
+- Actual protected C core/device client -> pinned native CPU with three
+  actual native relative ports, independent actual AFSM guard and actual
+  ATB2 capability probe: normal 1,980,405 simulated clocks, 1,984 checks,
+  nine witnessed queries. 12,430 relative client ioctl calls, 10,906
+  register reads, 683 writes, 24,862 protected snapshot samples in this
+  fixture; these are neither CPU instruction counts nor physical ARM
+  timings. Durable resolved journal still held at actual typed STOP, then
+  released only after independent withdrawal. Platform epoch loss blocks
+  the document job, unchanged image and one independent revoke. Lost
+  STOP response retains committed exact image and on-disk resolution;
+  never replay. Two actual native failure cases independently exercised.
+- Actual typed ATB2 via same protected C client/Python adapter and real
+  ATB2/ATO2 RTL: HALT, BEGIN, two words and ABORT (5 GO/5 ACK, 659 KIO
+  calls); lost actual HALT ACK (one GO/one ACK, 112 KIO calls) immediately
+  revokes and never resubmits; CPU remains held, incomplete image never
+  published. The actual AFSM observed loader lease is mirrored into the
+  separate fixture. Full pinned ROM write/readback remains the separate
+  earlier actual-board-RTL test; not repeated over this mock ioctl route.
+- Previous ABR1 journal tests (9) and exact native bridge baseline
+  (1,980,335 clocks/1,984 checks) rerun following toolchain recovery.
+- Existing ATB2 split-status/staged-boundary unit regression: 72 groups.

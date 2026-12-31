@@ -2669,3 +2669,10 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   document service integration, with lost STOP reply retaining intent.
 - [ ] DOS2cg protected platform driver/lifecycle, exact generated map and
   coordinated reset provenance; no raw writable device mappings.
+- [x] DOS2cg1 fixed-width protected kernel policy, exclusive file token,
+  register direction allowlist, immutable reset/configuration receipt,
+  no replay, copy/credential/removal fault fence; host-tested.
+- [x] DOS2cg2 Linux misc-device wrapper with no auto-registration, generic
+  x86-64 and ARM cross-build, C/ATB2 clients and actual RTL composition.
+- [ ] DOS2cg3 actual privileged configuration owner, independent coordinated
+  physical reset provenance, exact generated resources and target kernel.

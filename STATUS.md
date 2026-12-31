@@ -4603,3 +4603,11 @@ DOS2cf: external AFSM v3/ABR1/managed native service lifecycle now
 joins explicit typed owner publication, independent raw observations,
 immutable platform event and supervised STOP_OWNER before journal
 release; actual linked simulator tests, not physical board qualification.
+
+DOS2cg1–2: fixed-width protected kernel transport policy and real Linux
+character-device wrapper (no device registration without independently
+qualified provider), C device client and Python typed ATB2 adapter.
+Generic x86-64 and ARM EABI5 kernel module builds; actual simulated
+pinned native CPU/AFSM/three ports with protected dispatcher passed.
+Physical configuration/reset/resource provider, generated Qsys and
+DE10-Nano target kernel, fit/CDC and board/storage acceptance remain open.
