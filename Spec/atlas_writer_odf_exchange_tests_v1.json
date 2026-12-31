@@ -1,0 +1,22 @@
+{
+  "scope": "actual C and real FAT32 regular-file fixtures; no mounted USB/HPS/native guest Writer",
+  "pc_input_sha256": "727be84f54a4a5a04851bdf1ebfd09f50abaa88d7e6b7166eeacd708a3510df7",
+  "office_layout_max_delta_0_01mm": 1,
+  "commits": [
+    {
+      "name": "WORD.AWD",
+      "length": 1178,
+      "sha256": "b14ab2b34a3fbe5496d8abef235b7d658142382da09cbf19034f0a2448166437",
+      "generation": 1
+    },
+    {
+      "name": "WORD.ODT",
+      "length": 3512,
+      "sha256": "6b8694ed591c35381e1576168fc6dd0c3577e82c03b39291ba62219c73240ec3",
+      "generation": 2
+    }
+  ],
+  "original_store_retained": true,
+  "export_sha256": "6b8694ed591c35381e1576168fc6dd0c3577e82c03b39291ba62219c73240ec3",
+  "fat32_independent_readback": true
+}

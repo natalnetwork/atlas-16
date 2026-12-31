@@ -20091,3 +20091,34 @@ Der HPS und unser FPGA können unterschiedliche Takte besitzen. Die Taktdomänen
 Der nächste reale Schritt erzeugt ausschließlich die HPS-Subsystemdateien mit Quartus. Die Prüfung umfasst die Anschlussrichtungen, Adressbereiche, den Reset und die Herkunft der Taktsignale. Die 14 absichtlich veränderten synthetischen Netzlistenbeispiele wurden abgewiesen. Das ist noch keine Prüfung der Signallaufzeiten und keine Freigabe zur Programmierung des physischen FPGA.
 
 **Übung.** Warum genügt es nicht, nur eine einzige Datenleitung durch zwei Flipflops zu synchronisieren, wenn anschließend ein vollständiges 32-Bit-Datenwort ausgewertet werden soll? Zeichnen Sie ein mögliches Anfrage-/Bestätigungssignal für die Übertragung eines stabil gehaltenen Datenworts.
+
+# Entwicklungsnachtrag: Offene Dokumente und Dateiaustausch (WRT1)
+
+Eine Textverarbeitung speichert nicht bloß die Zeichen eines Textes. Sie muss ebenfalls wissen, welcher Absatz links- oder rechtsbündig ist, welche Schrift mit welcher Größe benutzt wird, an welcher Position ein Tabulator steht und wo ein Bild in den Text gehört. Für AtlasWriter definieren wir daher ein kompaktes natives Dokumentmodell (AWD1) und den Austausch mit OpenDocument Text (ODT).
+
+```mermaid
+flowchart LR
+   W["AtlasWriter: AWD1-Modell"] --> X["ODF-Übersetzung"]
+   X --> O[".odt: ZIP/XML + Bilder"]
+   O --> D["Geprüfter Dateidienst"]
+   D --> F["FAT32-Abbild"]
+   F --> P["PC: LibreOffice"]
+```
+
+Ein Absatz besteht im nativen Modell aus einer Ausrichtung, einer Liste von Tabulatorpositionen und seinen Text- oder Bildobjekten. Ein Textobjekt besitzt seine Schriftfamilie, Größe sowie die Eigenschaften fett, kursiv und unterstrichen. Ein Bild besitzt eine Größe auf der Seite und seine eigenen Rasterdaten. Die Längen sind ganzzahlig in Hundertstelmillimetern gespeichert; die Schriftgröße in halben Punkten.
+
+| Eigenschaft | Erste Ausführung |
+|---|---|
+| Seite | A4 mit einstellbaren Rändern |
+| Absatz | Links, mittig, rechts, Blocksatz |
+| Schrift | FreeSans, FreeMono, FreeSerif |
+| Bilder | JPG und PNG; BMP wird verlustfrei in PNG umgewandelt |
+| Austausch | Standard-ODT, dokumentierte Teilmenge |
+
+Das OpenDocument-Paket ist ein ZIP-Archiv mit standardisierten XML-Dateien. Der Import prüft Größe, Struktur, Inhalt und unterstützte Formatierungen, bevor er ein neues Dokumentmodell liefert. Makros, externe Bildadressen oder unbekannte Formatierungen werden nicht ausgeführt oder unbemerkt verworfen. Eine inkompatible Datei löst eine verständliche Fehlermeldung aus; die ursprüngliche Datei bleibt unangetastet.
+
+**Nachweis.** 120 zufällig erzeugte Modelle sowie ein bebildertes Dokument bestanden den exakten Modell-/ODT-Rundlauf. 34 fehlerhafte Eingaben und 11 gezielt fehlerhafte Varianten wurden erkannt. Drei Prüfungen gegen das offizielle ODF-1.2-Schema bestanden. LibreOffice öffnete und speicherte das Beispieldokument mit identischen Texten, Schrifteigenschaften und Bilddaten; Größen und Abstände wichen höchstens 0,01 mm ab. Der wirkliche PC-PDF-Ausdruck enthält eine A4-Seite, beide Bilder und die richtigen Schriftfamilien.
+
+Der bestehende C-Dateidienst speicherte das Modell und die ODT-Kopie in zwei überprüften AtlasFS-Generationen. Der Austausch mit einem echten FAT32-*Dateiabbild* wurde zusätzlich mit unabhängigen Linux-Werkzeugen kontrolliert. Die native AtlasWriter-Oberfläche, USB-Mount, HPS- und FPGA-Abnahme sind davon getrennt.
+
+**Übung.** Warum ist ein Dateiformat mit XML und Bildern im ZIP-Archiv für den Austausch zwischen unterschiedlichen Betriebssystemen sinnvoll? Worin liegt der Vorteil eines kompakteren nativen Modells für einen 16-Bit-Prozessor?
