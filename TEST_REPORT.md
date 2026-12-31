@@ -8467,3 +8467,18 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   map 66/11, client 77/11 and topology/archive 17+9 checked again;
   generic x86/ARM compile-only paths and inert modules pass.
   No physical board, kernel boot, Qsys generation, reset, MMIO or storage.
+
+### DOS2cg3c2e1: isolated configuration-lived reset continuity guard
+- `Tools/test_atlas_fpga_continuity_guard.py --mutations`: 30 actual
+  Icarus checks, 10 compiled mutations rejected. Both actual reset
+  witnesses and overlap, explicit fresh arm, pre-arm loss after
+  release, raw immediate inhibit before sticky NBA, host/CPU/external
+  short pulses with monitor clock stopped, no rearm after loss.
+- `Tools/test_atlas_fpga_continuity_synthesis.py`: generic Yosys 0.52,
+  initial set-only implementation inferred 3 level-sensitive latches;
+  corrected with synchronized sampled sticky path. 53 generic cells,
+  exactly 3 init-zero positive async-preset FFs with expected raw
+  event connections, zero latches, zero comb SCCs. No Cyclone V fit,
+  actual reset timing/CDC/pulse width, or physical board qualification.
+- Standalone source only: previous AFSM v1–v3 and Qsys board mapping
+  unchanged; no authority or hardware action.

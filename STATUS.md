@@ -4656,3 +4656,10 @@ DTBs rejected. Four bridge nodes declared available; no automatic
 bridge action, reserved 128 MiB no-map owner explicitly disabled.
 No actual board programming, boot, reset/drain/watchdog provider, fitted
 RBF or physical storage acceptance.
+
+DOS2cg3c2e1: standalone FPGA-configuration-lifetime continuity monitor
+(no service-reset/clear), independent post-release asynchronous loss
+latch with fresh one-shot arm. 30 actual RTL checks, 10 executable
+mutants; generic synthesis 53 cells, three actual async-preset registers,
+zero latches/comb loops. Source only, not yet wired to actual AFSM/Qsys
+or fitted; external HPS clock/reconfiguration evidence still required.

@@ -2718,3 +2718,12 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   worker + controlled reset, sticky unexpected-reset/configuration
   loss monitor independent of service reset, drain/watchdog and bounded
   register I/O. Only then link real provider and qualify board.
+- [x] DOS2cg3c2e1 standalone one-shot configuration-lived reset/loss
+  monitor with actual dual reset overlap, qualified release, explicit
+  fresh arm and sticky short/asynchronous loss; RTL/mutation/generic
+  synthesis checked. No board wiring or physical timing evidence.
+- [ ] DOS2cg3c2e2 integrate distinct opt-in lifetime profile: actual
+  host/CPU reset inputs and one-shot trusted arm, immediate hardware
+  inhibit, safe privileged readback independent of AFSM service reset,
+  reviewed Qsys and no stale reset bypass. Independent HPS external
+  clock/configuration, early boot/drain/watchdog still required.

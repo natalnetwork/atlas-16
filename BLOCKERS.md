@@ -2087,3 +2087,8 @@ review remain open. No assembler, programming or media authorization.
   isolation/handoff, exact Qsys/fitted RBF and actual reset/continuity/
   drain/watchdog/bounded transport. Target HPS reset status and L3
   shadow are merely register observations. Do not flash this candidate.
+- DOS2cg3c2e1: continuity guard standalone RTL passes generic
+  synthesis/tests but is not yet connected to the physical reset/
+  AFSM board profile; actual preset/clock/reset CDC and minimum pulse
+  width require Quartus and board tests. The HPS still needs independent
+  external configuration/clock evidence and actual safe reset control.

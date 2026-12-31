@@ -2129,3 +2129,10 @@ revocation, tested every owner bit. Fresh actual STA still required.
   automatische Traffic-Aktion, 128 MiB no-map, DDR-Owner deaktiviert;
   vollständiger Vergleich und 14 fehlerhafte DTBs abgewiesen.
 - Kein Bootimage/Flash, keine vorgetäuschte Hardware- oder Zugriffsgenehmigung.
+
+## 2026-12-31 · DOS2cg3c2e1
+- Separater FPGA-Lebenszeitwächter mit asynchronem, klebendem
+  Reset-/Verluststatus nach gemeinsam beobachtetem Reset und Release.
+- 30 RTL-Prüfungen/10 ausführbare Mutationen; initiale generische
+  Latch-Inferenz behoben, 3 asynchrone Preset-FFs, 53 Zellen,
+  keine Latches/Comb-SCCs. Noch keine Board-Anbindung/Fit.
