@@ -38,7 +38,7 @@ def main():
   cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(exe)];pin=(C.c_uint8*32).from_buffer_copy(bytes.fromhex(PIN));checks=0
   class Case:
    def __init__(self,name,enable=True):
-    self.c=Scenario(lib,d/name,RTL(cmd));self.m=harness(expected_image(),rom,labels);self.route=None;self.fail_observe=False
+    self.c=Scenario(lib,d/name,RTL(cmd));self.m=harness(expected_image(),rom,labels);self.route=None;self.fail_observe=False;self.draining=False
     # True native owner 8 matches the independent simulated HPS owner.
     self.g=Ingress(self.c.boot,1,self.m.ram[3610]);self.r=rcp(self.c.old.receipt);self.c.g=self.g;self.c.a.allow(self.g,self.c.old.receipt)
     @Observe
@@ -49,7 +49,7 @@ def main():
      if m.sel==5 and labels['DOC_LEASE_WAIT'][1]<=m.pc<labels['DOC_LEASE_ACK'][1]:scope=1
      if m.sel==5 and m.pc==labels['DOC_LEASE_SCRUBBED'][1]:scope=2
      if m.pc==labels['WRITER_GATE_DONE'][1] and m.d==1 and not r.exclusive:scope=3
-     o.contents.scope=scope
+     o.contents.scope=4 if self.draining else scope
      return int(self.fail_observe)
     self.cb=observe;self.p=Provider(None,self.cb)
     if enable:
@@ -97,6 +97,15 @@ def main():
    assert c.c.store.read().image==build_image({'OLD.TXT':b'a','DOC.TXT':text});assert c.c.finish()==OK
    print('PASS native ADC1 via RTL mailbox, no take before real ACK, durable AFW1 exact synthetic SAVE',flush=True)
   finally:c.close()
+  c=Case('draining')
+  try:
+   c.start(b'R');c.send(c.packet(0));c.send(c.packet(512));c.scrub();r=c.submit(c.packet(1024,2));assert c.consume()==r
+   # Real mailbox ACK may precede the fixed native return; the explicit
+   # independently observed transient state cannot mint a capture.
+   c.draining=True;c.take('INCOMPLETE');c.draining=False;c.done();cap,seal=c.take('OK')
+   lib.atlas_doc_capture_close(cap);assert c.c.store.read()==c.c.old and c.c.finish()==OK
+   print('PASS true mailbox idle during native release draining is incomplete until return',flush=True)
+  finally:c.close()
   c=Case('fwr-then-doc')
   try:
    assert decode(c.send(c.afw(BEGIN,name=b'OLD2.TXT',offset=1,payload=md(b'X'))))['code']=='OK';c.start(b'A');c.submit(c.packet(0),FAULT);c.take('STALE_GRANT');assert c.c.finish()==OK
@@ -131,5 +140,5 @@ def main():
    c.c.a.fault=snapshot_cut;c.take('STALE_GRANT');c.c.a.fault=None;c.take('STALE_GRANT');assert c.c.finish()==OK
    print('PASS uncertain delivery readback revokes, no file effect',flush=True)
   finally:c.close()
-  print('PASS',checks,'real mailbox supervisor results; 6 cases, physical witness fixture',hashlib.sha256(raw).hexdigest())
+  print('PASS',checks,'real mailbox supervisor results; 7 cases, physical witness fixture',hashlib.sha256(raw).hexdigest())
 if __name__=='__main__':main()

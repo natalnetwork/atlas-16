@@ -6,7 +6,7 @@
  * A real provider must independently witness exact authenticated ROM,
  * native PC/role, boot/lease/owner, version and protected slot lifetime.
  * No physical register mapping or direct CPU-local RAM access here. */
-enum atlas_doc_wire_scope { DOC_WIRE_NONE,DOC_WIRE_CAPTURE,DOC_WIRE_RELEASE,DOC_WIRE_DELIVERED };
+enum atlas_doc_wire_scope { DOC_WIRE_NONE,DOC_WIRE_CAPTURE,DOC_WIRE_RELEASE,DOC_WIRE_DELIVERED,DOC_WIRE_DRAINING };
 enum atlas_doc_wire_phase { DOC_WIRE_EMPTY,DOC_WIRE_HALF,DOC_WIRE_SEALED,DOC_WIRE_RELEASE_REPLY,DOC_WIRE_REVOKED };
 typedef struct {
     atlas_native_doc_record record;

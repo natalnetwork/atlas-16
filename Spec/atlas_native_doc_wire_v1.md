@@ -138,3 +138,55 @@ wrong second source block). Successful cold captures cost roughly
 **not** a measured physical elapsed time or a performance claim. The actual
 retired-PC scope, cancel authority, stable delivery observation, CDC,
 physical grant and HPS provider remain deliberately separate work.
+
+## DOS2bh — independent retired-PC witness and drain transition
+
+`atlas_native_doc_wire_scope.sv` is a **source-only** CPU-clock monitor
+for exactly the DOS2bg ROM hash above. It is not instantiated in the
+current board profile and assigns no physical address. It mirrors
+retired writes to a small fixed set of kernel metadata. Exact page 6
+identity result at PC 31786, current independently proven owner,
+trusted ROM and CPU-local executable/metadata protection are mandatory.
+A guest flag, wrong bank, wrong page or incorrect PC cannot establish
+the proof. The actual CPU guest MMIO scope is restricted to page 5
+echo or transport ranges, plus the exact native failure cancel range;
+IRQ context never authorizes CPU guest MMIO. The host role is latched
+only when actual authenticated transport accepts a complete 282-word
+SUBMIT; it latches the new actual request ID on the next CPU edge and stays tied to the pending mailbox and immutable native
+metadata even across a timer IRQ.
+
+The release scope requires a witnessed exact 512 zero stores and
+512 ordered zero readbacks at the pinned scrub loop PCs, then zero
+source metadata at the scrubbed PC. It does not expose snapshot
+addresses or payload. No successful receipt can arise from a skipped
+word or an unaccepted mailbox ACK. Exact 62-word release ACK, trusted
+scope and real mailbox IDLE under the same request ID are necessary
+but insufficient for delivery.
+
+A real host can observe mailbox IDLE while the native return gate is
+still restoring its selector and clearing temporaries. The new private
+`DOC_WIRE_DRAINING` scope carries the same pinned owner, version, mode,
+bank, zero metadata and scrub proof, but is **never** a success or a
+capture handle. The C route returns INCOMPLETE (including the brief
+transition after gate clear), and only the exact retired fixed common
+return PC may establish DELIVERED. A retained delivered witness
+remains visible across a later asynchronous sampling window. Any
+new gate, loss of grant/trust, changed owner/version/mode/bank, code
+write, bad scrub, or changed mailbox identity invalidates the witness.
+The CPU-clock output includes current exact request ID separately
+from the delivered request ID. The future HPS provider must sample
+all fields coherently with independently authenticated boot/lease,
+receipt, exact code pin and mailbox state; not direct RAM reads.
+
+Verification:
+- `Tools/test_atlas_native_doc_scope.py --font ... --iverilog-root ...`
+  exercises 50 directed independent RTL checks, ten executable RTL
+  mutations, and replays 17,796 actual linked CPU instruction-model retirement/RTL-mailbox events with 7,267 witness checks, including retired
+  writes/reads and real RTL-mailbox observations for two native
+  versions and four fault cases. It is not complete RTL CPU,
+  timing/CDC or FPGA-board acceptance.
+- The C wire test now has 141 typed results; malformed draining
+  evidence revokes instead of waiting. The real RTL mailbox/C route
+  test has 31 results in seven cases, including real IDLE preceding
+  native return with no premature handle. No normal FWR semantics
+  or physical R4 configuration changes. The existing 15 FWR tests pass, and the exact_write_rebind wire SHA remains unchanged.

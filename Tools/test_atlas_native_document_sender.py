@@ -22,8 +22,9 @@ from test_atlas_file_store import load
 P=C.c_void_p
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--case');p.add_argument('--mutation',choices=('bad-flags','drop-response-crc','drop-response-version','early-ack','skip-release','bad-payload-offset'));a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--case');p.add_argument('--retire-trace',type=Path);p.add_argument('--mutation',choices=('bad-flags','drop-response-crc','drop-response-version','early-ack','skip-release','bad-payload-offset'));a=p.parse_args()
  opts=dict(**OPTS,file_scene_banked_candidate=True,file_app_begin_candidate=True,file_app_dispatch_candidate=True,file_app_dispatch_banked_candidate=True,file_app_save_candidate=True,file_app_stream_candidate=True,file_app_status_candidate=True,writer_identity_candidate=True,writer_capture_candidate=True,writer_wire_candidate=True)
+ if a.retire_trace and (a.case not in ('normal','echo-loss','crc-reply','semantic-reply','release-reply') or a.mutation):p.error('trace requires one exact normal or fault case')
  src_text=profile_source(a.font,True)
  old,_,oldlabels,_,_=build_rom(src_text,**{**opts,'writer_wire_candidate':False})
  if a.mutation:
@@ -130,11 +131,15 @@ def main():
   cases=[('normal',b'Atlas16 wire'),('empty',b''),('odd',b'A'),('cross-block',b'ABCD'*128+b'Z'),('echo-loss',b'E'),('crc-reply',b'C'),('semantic-reply',b'M'),('release-reply',b'R')]
   for name,text in cases:
    if a.case and a.case!=name:continue
-   c=Case(name,text)
+   c=Case(name,text);trace=None
+   if a.retire_trace:
+    from atlas_native_doc_scope_trace import Trace
+    trace=Trace(c,a.retire_trace)
    try:
     ret,cycles=drive(c.m,'WRITER_GATE_ENTRY',('WRITER_GATE_DONE','WRITER_GATE_STOP','FAIL'),limit=3000000)
     if name in ('echo-loss','crc-reply','semantic-reply','release-reply'):
      assert ret=='WRITER_GATE_STOP' and c.reqs==(0 if name=='echo-loss' else 3 if name=='release-reply' else 2) and c.acks==(0 if name=='echo-loss' else 2 if name=='release-reply' else 1),(name,ret,c.reqs,c.acks);scrubbed(c.m);assert not any(c.m.ram[x] for x in SCRATCH) and c.c.store.read()==c.c.old
+     if trace:trace.retire_stop()
      assert c.c.finish()==OK;print('PASS native failed closed',name,cycles,c.reqs,c.acks,flush=True)
     else:
      assert ret=='WRITER_GATE_DONE' and c.m.d==1 and c.m.sel==c.selector and c.m.data_sel==c.bank and c.reqs==c.acks==3,(name,ret,c.m.d,c.reqs,c.acks);scrubbed(c.m);assert not any(c.m.ram[x] for x in SCRATCH)
@@ -146,15 +151,20 @@ def main():
        n=min(512,seal.length-off);buf=C.create_string_buffer(n);assert lib.atlas_doc_capture_read(cap,C.byref(c.g),C.byref(c.r),seal.snapshot,off,buf,n)==0;got.extend(bytes(buf))
       assert got==text
      lib.atlas_doc_capture_close(cap)
+     if trace:trace.retire_return()
      if name=='normal':
       edit(c.m,33);c.text+=b'!';z,n=drive(c.m,'WRITER_GATE_ENTRY',('WRITER_GATE_DONE','WRITER_GATE_STOP','FAIL'),limit=3000000)
       assert z=='WRITER_GATE_DONE' and c.reqs==c.acks==6 and c.m.d==1;scrubbed(c.m);assert not any(c.m.ram[x] for x in SCRATCH)
       for j,out in enumerate(c.replies[3:]):reply(out,c.g,c.ep,2,c.frames[j+3][6],len(c.text),512 if j==0 else 1024,j+1,bytes(32) if j==0 else md(c.text),1 if j<2 else 2,c.r)
       cap=P();seal=Seal();ver=C.c_uint32();assert lib.atlas_native_doc_route_take(c.route,C.byref(cap),C.byref(seal),C.byref(ver))==CODE['OK'] and ver.value==2
       buf=C.create_string_buffer(seal.length);assert lib.atlas_doc_capture_read(cap,C.byref(c.g),C.byref(c.r),seal.snapshot,0,buf,seal.length)==0 and bytes(buf)==c.text
-      lib.atlas_doc_capture_close(cap);print('PASS two real native captures on same host grant; second retirements',n,flush=True)
+      lib.atlas_doc_capture_close(cap)
+      if trace:trace.retire_return()
+      print('PASS two real native captures on same host grant; second retirements',n,flush=True)
      assert c.c.store.read()==c.c.old and c.c.finish()==OK
      print('PASS actual native wire sender',name,'frames',c.reqs,'acks',c.acks,'retires',cycles,flush=True)
-   finally:c.finish()
+   finally:
+    if trace:trace.close()
+    c.finish()
  print('PASS exact linked native sender ROM',hashlib.sha256(raw).hexdigest(),'common',budget['common_linked_words'],'page5',budget['page5_words'],'page6',budget['page6_words'])
 if __name__=='__main__':main()

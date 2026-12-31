@@ -70,6 +70,9 @@ def main():
       if f=='lock':r.exclusive=0
       if f=='mode':r.active_mode=3
       if f=='scrub':r.scrubbed=0
+      if f=='draining':o.contents.scope=4
+      if f=='draining-no-gate':o.contents.scope=4;r.exclusive=0
+      if f=='draining-bad':o.contents.scope=4;r.scrubbed=0
      return 0
     self.cb=observe;self.p=Provider(None,self.cb);self.g=Ingress(BOOT,LEASE,self.m.ram[3610]);self.r=rcp(st.read().receipt);self.ep=1
    def start(self,text):
@@ -105,7 +108,7 @@ def main():
     reply(exch(h,n.request(512)),n.g,n.ep,ver,n.flags,n.length,1024,2,digest,1,n.r)
     take(h,'INCOMPLETE');n.scrub_native()
     reply(exch(h,n.request(1024,2)),n.g,n.ep,ver,n.flags,n.length,1024,3,digest,2,n.r)
-    take(h,'INCOMPLETE');n.delivered();cap,seal,cv=take(h,'OK');caps.append((cap,seal));assert cv==ver and read_capture(cap,seal,n)==want and bytes(seal.digest)==digest
+    take(h,'INCOMPLETE');n.fault='draining';take(h,'INCOMPLETE');n.fault='draining-no-gate';take(h,'INCOMPLETE');n.fault=None;n.delivered();cap,seal,cv=take(h,'OK');caps.append((cap,seal));assert cv==ver and read_capture(cap,seal,n)==want and bytes(seal.digest)==digest
    assert read_capture(*caps[0],n)==b'Atlas16'
    # Existing real C FWR path remains responsible for actual file effect.
    cap,seal=caps[-1];payload=read_capture(cap,seal,n);rpc=d/'rpc.so';build(rpc);adapter=Adapter(load(rpc),st);adapter.ingress.owner=n.g.owner
@@ -117,6 +120,13 @@ def main():
   finally:
    for c,_ in caps:lib.atlas_doc_capture_close(c)
    lib.atlas_doc_wire_close(h)
+  # A draining value with mismatched scrub proof must revoke, never wait
+  # or deliver merely because the mailbox had previously ACKed.
+  n=Native();h=opening(n)
+  try:
+   n.start(b'Drain');exch(h,n.request(0));exch(h,n.request(512));n.scrub_native();exch(h,n.request(1024,2))
+   n.fault='draining-bad';take(h,'STALE_GRANT')
+  finally:lib.atlas_doc_wire_close(h)
   # Negative frames and independent witness changes. Reopen with actual
   # model data from each separately established native source.
   for fault in ('magic','crc','epoch','boot','owner','version','flags','length','reserved','offset','pad','ascii','duplicate','skip','release-early','owner-witness','lease-witness','receipt-witness','writer-witness','scope-witness','version-witness','lock-witness','mode-witness','io-witness','mid-block','release-not-scrubbed','release-wrong-scope'):

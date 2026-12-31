@@ -58,7 +58,8 @@ static int released(const atlas_doc_wire *s,const atlas_doc_wire_observed *o,uin
 {
     const atlas_native_doc_record *r=&o->record;
     return o->scope==scope&&r->version==s->version&&flags(r)==s->flags&&
-        r->marker==0&&r->frozen==0&&r->scrubbed==1&&r->exclusive==(scope==DOC_WIRE_RELEASE)&&
+        r->marker==0&&r->frozen==0&&r->scrubbed==1&&
+        (scope==DOC_WIRE_DRAINING?r->exclusive<=1:r->exclusive==(scope==DOC_WIRE_RELEASE))&&
         !r->owner&&!r->mode&&!r->bank&&!r->length;
 }
 static void retire(atlas_doc_wire *s)
@@ -140,7 +141,11 @@ uint16_t atlas_doc_wire_take(atlas_doc_wire *s,atlas_doc_capture **out,atlas_doc
     if(s->phase!=DOC_WIRE_RELEASE_REPLY)return FWR_INCOMPLETE;
     s->busy=1;atlas_doc_wire_observed o;
     if(!observe(s,&o))goto fail;
-    if(released(s,&o,DOC_WIRE_RELEASE)){s->busy=0;return FWR_INCOMPLETE;}
+    /* The synchronous ACK can make the mailbox idle before the native
+     * return gate finishes clearing registers and restoring the selector.
+     * Only the trusted monitor may assert DRAINING on exact consumed ID.
+     * This state must not expose a handle. */
+    if(released(s,&o,DOC_WIRE_RELEASE)||released(s,&o,DOC_WIRE_DRAINING)){s->busy=0;return FWR_INCOMPLETE;}
     if(!released(s,&o,DOC_WIRE_DELIVERED)||!observe(s,&o)||!released(s,&o,DOC_WIRE_DELIVERED))goto fail;
     *out=s->capture;s->capture=NULL;*meta=s->seal;*version=s->version;retire(s);s->phase=DOC_WIRE_EMPTY;s->busy=0;return FWR_OK;
 fail:
