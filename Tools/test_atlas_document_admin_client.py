@@ -21,32 +21,45 @@ class DocBus(Bus):
    p[0]^=self.mask
    if self.inject:self.inject(self)
   return rc
-def compile_document(iv,path):
+class LifetimeDocBus(DocBus):
+ def __init__(self,cmd):
+  self.life_mask=0
+  super().__init__(cmd)
+ def read(self,ctx,reg,p):
+  rc=super().read(ctx,reg,p)
+  if not rc and reg==19:p[0]^=self.life_mask
+  return rc
+def compile_document(iv,path,lifetime=0):
  hw=ROOT/'Hardware';libs=iv/'lib/x86_64-linux-gnu/ivl'
- subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-DAFSM_DOCUMENT_STREAM','-s','tb_atlas_document_supervisor_mmio','-o',str(path),
+ subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-DAFSM_DOCUMENT_STREAM','-s','tb_atlas_document_supervisor_mmio',f'-Ptb_atlas_document_supervisor_mmio.LIFETIME={lifetime}','-o',str(path),
                  *map(str,[hw/'atlas_file_supervisor_mmio.sv',hw/'atlas_file_admin_window.sv',hw/'atlas_file_board_authority.sv',hw/'tb_atlas_document_supervisor_mmio.sv'])],check=True)
  return [str(iv/'bin/vvp'),'-M',str(libs),str(path)]
 def main():
- p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--font',type=Path);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--font',type=Path);p.add_argument('--lifetime',action='store_true');a=p.parse_args()
  with tempfile.TemporaryDirectory() as td:
   d=Path(td);l=load(d/'admin.so');iv=a.iverilog_root.resolve()
   l.atlas_file_admin_open_document.argtypes=[C.POINTER(IO),C.c_uint,C.POINTER(C.c_void_p)];l.atlas_file_admin_open_document.restype=C.c_int
-  cmd=compile_document(iv,d/'doc');legacy=compile_afsm(iv,d/'v1')
+  if a.lifetime:
+   l.atlas_file_admin_open_document_lifetime.argtypes=[C.POINTER(IO),C.c_uint,C.POINTER(C.c_void_p)];l.atlas_file_admin_open_document_lifetime.restype=C.c_int
+  BusClass=LifetimeDocBus if a.lifetime else DocBus
+  open_doc=l.atlas_file_admin_open_document_lifetime if a.lifetime else l.atlas_file_admin_open_document
+  cmd=compile_document(iv,d/'doc',int(a.lifetime));legacy=compile_afsm(iv,d/'v1')
   def open_(b,v2,polls=8):
-   h=C.c_void_p();f=l.atlas_file_admin_open_document if v2 else l.atlas_file_admin_open
+   h=C.c_void_p();f=open_doc if v2 else l.atlas_file_admin_open
    return f(C.byref(b.io),polls,C.byref(h)),h
   for cc,v2 in ((cmd,False),(legacy,True)):
-   b=DocBus(cc)
+   b=BusClass(cc)
    try:
     rc,h=open_(b,v2);assert rc==DENIED and not h and not b.writes
    finally:b.close()
   print('PASS explicit profile only; no downgrade')
   def started(b):
+   if a.lifetime:b.op(4,d=31);b.op(8,d=7)
    rc,h=open_(b,True);assert rc==OK and h and b.document_reads>0
    assert l.atlas_file_admin_claim_loader(h)==OK
    b.op(3)
    return h
-  b=DocBus(cmd);h=started(b)
+  b=BusClass(cmd);h=started(b)
   try:
    for missing in (1,2,4,8,16):
     b.op(4,d=31^missing);before=len(b.writes)
@@ -58,7 +71,7 @@ def main():
   finally:l.atlas_file_admin_destroy(h);b.close()
   print('PASS 5 independent drains checked before writes, valid manager and shutdown')
   for case in ('stop-h','stop-c','stop-composite','reserved-bit','lost-write','code-fault-observation'):
-   b=DocBus(cmd);h=started(b)
+   b=BusClass(cmd);h=started(b)
    try:
     b.op(4,d=31);assert l.atlas_file_admin_start_manager(h)==OK
     if case.startswith('stop-'):
@@ -90,7 +103,7 @@ def main():
     soft_req="DOS2L_REQUEST_SOFT",soft_reply="DOS2L_REPLY_SOFT",hw_start="DOS2L_CRC_DRIVER",hw_end="DOS2L_CRC_END",irqpc="DOS2L_CRC_PUSHED",pending="DOS2O_PENDING",resume="DOS2O_RESUME",pendwrite="DOS2O_PENDING_WRITE",
     app_first="SHELL_APP_BEGIN",app_loaded="SHELL_APP_LOADED",app_started="SHELL_APP_STARTED",app_render="SHELL_APP_RENDER",app_key="SHELL_APP_KEY",app_key_done="SHELL_APP_KEY_DONE",app_reply="DOS2X_REPLY_BODY",app_restore="SHELL_APP_RESTORE",app_toggle="SHELL_APP_TOGGLE",native_call="DOS2K_CALL",echo_start="DOS2W_ECHO_BEGIN",echo_end="DOS2W_ECHO_END",app_trap="DOS2W_TRAP",typed_trap="DOS2U_TRAP",loader_trap="DOS2R_LOADER_TRAP",owner_trap="DOS_OWNER_STOP",app_error="SHELL_APP_ERROR",x_restore="DOS2X_RESTORE_WRITE",y_echo_start="DOS2Y_ECHO_BEGIN",y_echo_end="DOS2Y_ECHO_END")
   native=compile_core(a.iverilog_root.resolve(),d/"rtl",True,False,True,grant=True,witness_labels=labels)+[f"+rom={rom}"]+[f"+{k.rstrip('_')}={labels[v][1]}" for k,v in args.items()]
-  b=DocBus(cmd);h=started(b);b.op(4,d=31);assert l.atlas_file_admin_start_manager(h)==OK
+  b=BusClass(cmd);h=started(b);b.op(4,d=31);assert l.atlas_file_admin_start_manager(h)==OK
   c=ServiceNativePeer(l,d/'managed',Linked(native),True,managed=True)
   plan=C.c_void_p()
   try:
@@ -104,14 +117,24 @@ def main():
     assert l.atlas_file_admin_publish_owner(h,plan)==DENIED and len(b.writes)==before
    b.op(4,d=63);before=len(b.writes)
    assert l.atlas_file_admin_publish_owner(h,plan)==DENIED and len(b.writes)==before
-   b.op(4,d=31);assert l.atlas_file_admin_publish_owner(h,plan)==OK
+   b.op(4,d=31)
+   if a.lifetime:
+    b.life_mask=8;before=len(b.writes)
+    assert l.atlas_file_admin_publish_owner(h,plan)==DENIED and len(b.writes)==before
+    b.life_mask=0
+   assert l.atlas_file_admin_publish_owner(h,plan)==OK
    assert l.atlas_file_admin_observe_owner(h,C.byref(g))==OK
+   if a.lifetime:
+    assert b.op(1,19)==3 # actual independent owner admission consumed aggregate
+    b.life_mask=8;assert l.atlas_file_admin_observe_owner(h,C.byref(g))==DENIED
+    b.life_mask=0;assert l.atlas_file_admin_observe_owner(h,C.byref(g))==OK
    # Deliberately corrupt a host read without touching actual owner;
    # the independent extra bit must still deny a live observation.
    b.mask=8;assert l.atlas_file_admin_observe_owner(h,C.byref(g))==DENIED
    b.mask=0;assert l.atlas_file_admin_observe_owner(h,C.byref(g))==OK
    b.op(4,d=63);assert l.atlas_file_admin_observe_owner(h,C.byref(g))==DENIED
    assert l.atlas_file_admin_stop_owner(h)==OK
+   if a.lifetime:assert b.op(1,19)==11
    assert l.atlas_file_hps_owner_cancel(C.byref(plan))==OK and not plan
    assert c.close_service()==OK
    assert l.atlas_file_admin_stop_manager(h)==OK
@@ -120,5 +143,5 @@ def main():
   finally:
    if plan:l.atlas_file_hps_owner_cancel(C.byref(plan))
    c.close();l.atlas_file_admin_destroy(h);b.close()
-  print('PASS real durable opaque plan → document AFSM v2 actual guard, 3 drains, code loss, withdrawal')
+  print(f'PASS real durable opaque plan → document AFSM v{3 if a.lifetime else 2} actual guard, 3 drains, code loss, withdrawal')
 if __name__=='__main__':main()

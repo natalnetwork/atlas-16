@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Real board authority below the new candidate supervisor. Loader/store
 // observations are test stimuli, not a physical HPS or FPGA.
-module tb_atlas_document_supervisor_mmio;
+module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=1);
  logic clk=0;always #5 clk=~clk;
  logic reset=1,board_ready=0;
  logic overlay_session_ready=0,overlay_target_lease_valid=0,overlay_device_drained=0;
@@ -15,6 +15,20 @@ module tb_atlas_document_supervisor_mmio;
  logic afsb_quiescent=0,afge_quiescent=0;
  logic adw_h_quiescent=0,adw_c_quiescent_host=0,document_quiescent=0,document_code_fault=0;
  logic native_owner_live=0,native_grant_active=0,native_armed=0;
+ logic adw_h_nonce_fresh=0,adw_c_nonce_fresh_host=0;
+`ifdef AFSM_DOCUMENT_STREAM
+ // Device-side status stimulus for C-client test only; consume fixture
+ // freshness when the actual independent board guard admits an owner.
+ logic stream_reset_fresh=0,stream_owner_seen=0;
+ wire document_reset_fresh;
+ assign document_reset_fresh=stream_reset_fresh&&!owner_enabled&&!stream_owner_seen;
+ always_ff @(posedge clk)begin
+    if(reset)stream_owner_seen<=0;
+    else if(owner_enabled)stream_owner_seen<=1;
+ end
+`else
+ logic document_reset_fresh=0;
+`endif
  logic manual=0,manual_manager=0,manual_owner=0;
  wire rom_trusted,core_hold,management_access,owner_enabled,owner_recovered;
  wire [63:0] owner_boot,owner_lease;
@@ -36,7 +50,7 @@ module tb_atlas_document_supervisor_mmio;
    .h_readdata(avs_readdata),.h_waitrequest(avs_waitrequest),
    .d_address(d_address),.d_read(d_read),.d_write(d_write),.d_byteenable(d_byteenable),
    .d_writedata(d_writedata),.d_readdata(d_readdata),.d_waitrequest(d_waitrequest),.d_reset(d_reset));
- atlas_file_supervisor_mmio #(.HEARTBEAT_TICKS(2000),.DOCUMENT_PROFILE(1)) dut(
+ atlas_file_supervisor_mmio #(.HEARTBEAT_TICKS(2000),.DOCUMENT_PROFILE(PROFILE),.DOCUMENT_LIFETIME(LIFETIME)) dut(
    .reset(d_reset),.avs_address(d_address),.avs_read(d_read),.avs_write(d_write),
    .avs_byteenable(d_byteenable),.avs_writedata(d_writedata),.avs_readdata(d_readdata),
    .avs_waitrequest(d_waitrequest),.*);
@@ -120,6 +134,10 @@ module tb_atlas_document_supervisor_mmio;
        5:repeat(2100)tick();
        6:begin @(negedge clk);selector_fault=1;tick();end
        7:$finish;
+       8:begin @(negedge clk);
+         adw_h_nonce_fresh=data[0];adw_c_nonce_fresh_host=data[1];stream_reset_fresh=data[2];
+         native_owner_live=data[3];native_grant_active=data[4];native_armed=data[5];tick();
+       end
        default:$fatal(1,"bad fixture request");
      endcase
      $display("R %08x",reply);$fflush();
@@ -127,7 +145,30 @@ module tb_atlas_document_supervisor_mmio;
  end
 `else
  initial begin
-   restart();rd(0,32'h4d534641,32'hffffffff);rd(1,2,32'hffffffff);rd(18,0,32'hffffffff);
+   restart();
+   if(LIFETIME!=0&&(LIFETIME!=1||PROFILE!=1))begin
+      @(negedge clk);avs_address=1;avs_read=1;#1;
+      ck(avs_waitrequest&&avs_readdata==0&&!overlay_lease_request&&!trusted_manager_request&&!trusted_owner_request,"invalid lifetime profile remains disabled");
+      avs_read=0;avs_address=9;avs_writedata=32'h101;avs_write=1;repeat(4)tick();
+      ck(avs_waitrequest&&!overlay_lease_request,"invalid profile cannot admit loader");avs_write=0;
+      $display("PASS invalid lifetime profile blocked %0d checks",checks);$finish;
+   end
+   rd(0,32'h4d534641,32'hffffffff);rd(1,LIFETIME==1?3:2,32'hffffffff);rd(18,0,32'hffffffff);
+   // All three status sources distinct, read-only, no inferred reset proof.
+   @(negedge clk);adw_h_nonce_fresh=1;rd(19,LIFETIME==1?9:0,32'hffffffff);
+   @(negedge clk);adw_h_nonce_fresh=0;adw_c_nonce_fresh_host=1;rd(19,LIFETIME==1?10:0,32'hffffffff);
+   @(negedge clk);adw_h_nonce_fresh=1;document_reset_fresh=1;rd(19,LIFETIME==1?15:0,32'hffffffff);
+   @(negedge clk);adw_h_nonce_fresh=0;adw_c_nonce_fresh_host=0;rd(19,LIFETIME==1?12:0,32'hffffffff);
+   @(negedge clk);adw_h_nonce_fresh=0;adw_c_nonce_fresh_host=0;document_reset_fresh=0;
+   // A reset observation cannot manufacture withdrawal.
+   @(negedge clk);native_owner_live=1;rd(19,0,32'hffffffff);
+   @(negedge clk);native_owner_live=0;native_grant_active=1;rd(19,0,32'hffffffff);
+   @(negedge clk);native_grant_active=0;native_armed=1;rd(19,0,32'hffffffff);
+   @(negedge clk);native_armed=0;rd(19,LIFETIME==1?8:0,32'hffffffff);
+   if(LIFETIME==1)begin
+      wr(19,15,15);rd(10,3,32'hffffffff);ck(!trusted_owner_request&&!trusted_manager_request,"word 19 write is malformed, not authority");
+      restart();
+   end
    claim();run_image();
    @(negedge clk);afsb_quiescent=1;afge_quiescent=1;adw_h_quiescent=1;adw_c_quiescent_host=0;document_quiescent=1;
    command(3,2);ck(!management_access&&!owner_enabled,"ADW CPU side missing despite composite assertion");rd(18,5,32'hffffffff);
@@ -137,13 +178,22 @@ module tb_atlas_document_supervisor_mmio;
    manager();
    stage(1,1,7);@(negedge clk);adw_c_quiescent_host=0;command(4,2);ck(!owner_enabled,"third drain required at owner admission");
    @(negedge clk);adw_c_quiescent_host=1;repeat(3)tick();ck(!owner_enabled,"late drain cannot resurrect owner");
-   stage(1,1,7);command(4,1);ck(owner_enabled&&owner_recovered&&owner_lease==1,"actual owner admitted");
+   stage(1,1,7);command(4,1);ck(owner_enabled&&owner_recovered&&owner_lease==1,"actual owner admitted");rd(19,0,32'hffffffff);
    @(negedge clk);document_code_fault=1;#1;ck(!owner_enabled&&management_access&&rom_trusted,"code fault revokes owner immediately but leaves diagnostics");
    tick();rd(18,15,32'hffffffff);ck(!trusted_owner_request&&!owner_enabled,"provider withdraws code-faulted owner");
    @(negedge clk);document_code_fault=0;repeat(4)tick();ck(!owner_enabled,"code fault restoration cannot regrant");
    stage(1,1,7);command(4,2);ck(!owner_enabled,"old lease denied");
    stage(1,2,7);command(4,1);ck(owner_enabled&&owner_lease==2,"fresh lease after actual drains");
-   command(5,1);ck(!owner_enabled&&management_access,"owner stop preserves privileged readback");
+   command(5,1);ck(!owner_enabled&&management_access,"owner stop preserves privileged readback");rd(19,LIFETIME==1?8:0,32'hffffffff);
+   // Supervisor request in flight is not withdrawal, even before the
+   // independent guard sees the edge. A declined request later drains.
+   if(LIFETIME==1)begin
+      @(negedge clk);manual=1;manual_manager=1;manual_owner=0;tick();
+      stage(1,3,7);wr(9,{seq[23:0],8'd4},15);seq++;
+      rd(19,0,32'hffffffff);
+      repeat(3)tick();rd(19,8,32'hffffffff);
+      @(negedge clk);manual=0;tick();
+   end
    command(6,1);ck(!management_access&&overlay_lease_request,"manager stop preserves loader");
    // Exercise the guard independently of AFSM: misbehaving provider
    // cannot acquire either capability by omitting one third-port drain.
@@ -161,11 +211,11 @@ module tb_atlas_document_supervisor_mmio;
      @(negedge clk);adw_h_quiescent=1;adw_c_quiescent_host=1;document_quiescent=1;repeat(2)tick();ck(!owner_enabled,"independent guard denies late owner drain");
      @(negedge clk);manual_owner=0;repeat(2)tick();
    end
-   @(negedge clk);manual_owner=1;repeat(2)tick();ck(owner_enabled,"independent guard admits owner at full drain");
+   @(negedge clk);manual_owner=1;repeat(2)tick();ck(owner_enabled,"independent guard admits owner at full drain");rd(19,0,32'hffffffff);
    @(negedge clk);document_code_fault=1;#1;ck(!owner_enabled,"independent guard code fault fail closed");
    repeat(2)tick();@(negedge clk);document_code_fault=0;repeat(2)tick();ck(!owner_enabled,"independent guard fault cannot resurrect owner");
 
-   $display("PASS document AFSM v2 actual authority third-drain/status %0d checks",checks);$finish;
+   $display("PASS document AFSM v%0d actual authority third-drain/status %0d checks",LIFETIME==1?3:2,checks);$finish;
  end
 `endif
 endmodule

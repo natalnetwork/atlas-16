@@ -2041,3 +2041,10 @@ review remain open. No assembler, programming or media authorization.
   and code-protection are explicitly separate, not minted by route.
   Board authority/loader and physical shell still do not enable it.
   Exact Verilator rerun and new Quartus generation/fit remain open.
+
+- DOS2cb–cc: AFSM v3 reports actual volatile nonce/reset freshness and
+  withdrawal, not durable reset generation. No physical platform
+  lifecycle witness or protected HPS driver exists yet. The user
+  Qsys generation request is separate and original ZIP unchanged;
+  actual generated review, full new fit/STA/CDC and board/storage
+  acceptance remain mandatory.

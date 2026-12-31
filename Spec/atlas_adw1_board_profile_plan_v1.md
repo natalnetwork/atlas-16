@@ -239,3 +239,60 @@ durable generation and independent withdrawal. Keep explicit
 physical reset authorization and Qsys/fit/CDC qualification as
 separate prerequisites. The default legacy profile and R8 evidence
 do not assert this capability.
+
+## DOS2cb — opt-in AFSM v3 lifetime diagnostics
+
+The actual document service's HPS nonce freshness, synchronized CPU
+nonce freshness and one-use composite reset freshness reach three
+separate atlas16_top outputs. Legacy, invalid and disabled routes
+drive zero. The separate `atlas_file_document_lifetime_board_top`
+uses exactly the prior document Qsys source, exports, reset and
+physical pins. Only the AFSM gets the three new signals. AFSM
+`DOCUMENT_LIFETIME=1` is legal only with `DOCUMENT_PROFILE=1`;
+unknown/incompatible settings block bus acceptance. Version 1 and
+2 still read zero at word 19. Version 3 keeps words 0–18 unchanged and
+adds read-only diagnostic word 19:
+
+| Bit | Meaning |
+|---|---|
+| 0 | ADW HPS nonce fresh, actual HPS witness |
+| 1 | ADW CPU nonce fresh, synchronized into HPS domain |
+| 2 | Actual service composite reset freshness, consumed on owner admission |
+| 3 | Owner request and pending admission absent, independent owner disabled, native owner/grant/armed idle |
+| 31:4 | Reserved zero |
+
+A write is malformed and fences AFSM. This word is not a reset token,
+authorization, durable epoch, or substitute for word 18 drain state.
+In particular, independent owner admission consumes bit 2 even if
+no ADW query has run; STOP does not restore it.
+
+Separate opt-in shell elaborated with synthetic named Qsys, six
+binding defects rejected. Existing supplied Qsys ZIP regenerated
+byte-identically. The independent v3 AFSM v2/v1 regression is 117
+v3 checks, two disabled profile cases (two checks each), 11 compiled
+v3 mutants, seven actual top profile cases, four existing route
+mutants, 260 legacy AFSM checks and prior v2 regressions. The combined
+actual held-ROM/board service/AFSM v3 top pinned-ROM test passed
+180,228 typed operations, 5,322,468 checks and 130 CPU retirements:
+fresh at reset and before admitted owner; owner consumes freshness,
+withdrawal retains nonce-zero observations only. Different-ROM run
+is separately in progress; no generated Qsys/fitter/driver/physical
+qualification is implied.
+
+## DOS2cc — bounded C v3 reader, no durable reset mint
+
+The explicit `atlas_file_admin_open_document_lifetime` accepts v3
+only, no downgrade. Requires virgin reset, actual withdrawn state
+and all five individual/composite drain bits before opening. The
+read-only `atlas_file_admin_observe_lifetime` returns two matching
+board/document/lifetime reads; unknown bits, missing read, inconsistent
+fresh composition, reappearing freshness and contradictory stable
+withdrawal fence the client. A torn sample returns denied without an
+output. No caller-supplied generation number is treated as authority.
+Owner preflight and withdrawal readback additionally require the
+v3 withdrawal bit. Actual typed AFSM and separate managed native RTL/C
+owner plan exercised initial, active, stopped and failure paths;
+11 compiled C v3 defects rejected. Legacy C v1/v2 and v2 mutations
+regressed. The actual protected driver plus durable reset-to-journal
+binding still must establish a current generation under exclusive
+platform lifecycle ownership.

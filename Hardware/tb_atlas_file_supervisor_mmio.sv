@@ -4,6 +4,7 @@
 module tb_atlas_file_supervisor_mmio;
  logic adw_h_quiescent=0,adw_c_quiescent_host=0,document_quiescent=0,document_code_fault=0;
  wire document_code_policy;
+ logic adw_h_nonce_fresh=1,adw_c_nonce_fresh_host=1,document_reset_fresh=1;
  logic clk=0;always #5 clk=~clk;
  logic reset=1,board_ready=0;
  logic overlay_session_ready=0,overlay_target_lease_valid=0,overlay_device_drained=0;
@@ -131,7 +132,7 @@ module tb_atlas_file_supervisor_mmio;
  end
 `else
  initial begin
-   restart();rd(0,32'h4d534641,32'hffffffff);rd(1,1,32'hffffffff);rd(3,1,32'hffffffff);
+   restart();rd(0,32'h4d534641,32'hffffffff);rd(1,1,32'hffffffff);rd(19,0,32'hffffffff);rd(3,1,32'hffffffff);
    command(1,2);ck(!overlay_lease_request,"loader not ready");
    claim();@(negedge clk);afsb_quiescent=1;afge_quiescent=1;command(3,2);ck(!management_access,"no manager before verified RUN");
    run_image();

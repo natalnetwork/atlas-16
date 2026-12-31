@@ -4573,3 +4573,20 @@ guard checks, 9 compiling mutants, actual full-top RAM protection
 270,402 checks plus bypass mutation rejected, exact 4 linked
 CPU/C cases and 3 trust denials passed. Exact separate board
 loader/authority and supervisor integration next.
+
+DOS2bw–ca: independent document board authority, v2 typed AFSM,
+separate Qsys/source shell and managed C client validated. Exact two
+ROM readbacks total 10,644,860 actual RTL assertions; only pinned ROM
+starts. Actual ADW nonce reset freshness, owner consumption and four
+native save/error cases checked, 7,659 CDC/window assertions plus 12
+service checks and 11 compiled defects rejected. User Qsys source kit
+delivered; actual generated evidence and physical driver are open.
+
+DOS2cb–cc: optional AFSM v3 word 19 read-only lifetime diagnostics,
+actual top observations, separate new shell with identical Qsys/pins,
+and explicit bounded C client. V1/V2 reserved word unchanged;
+11 v3 RTL and 11 v3 C mutants rejected. Exact pinned full top/v3
+ROM run 5,322,468 assertions; legacy-image case pending. Native
+managed owner plan C/RTL test, wrong profile rejection and read-only
+stable observations passed. Actual durable binding, Qsys evidence,
+physical fit/CDC and protected HPS transport remain open.

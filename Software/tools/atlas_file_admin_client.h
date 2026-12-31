@@ -17,6 +17,20 @@ int atlas_file_admin_open(const atlas_file_admin_io *,unsigned poll_limit,atlas_
 /* Explicit v2 only; cannot auto-downgrade. Extra ADW drain/code bits
  * are sampled from actual status words, not inferred from requests. */
 int atlas_file_admin_open_document(const atlas_file_admin_io *,unsigned poll_limit,atlas_file_admin **);
+/* Explicit v3 only: accepts a virgin, withdrawn, drained relative device.
+ * Volatile register observations are NOT durable reset-generation proof. */
+int atlas_file_admin_open_document_lifetime(const atlas_file_admin_io *,unsigned poll_limit,atlas_file_admin **);
+enum {
+    ATLAS_ADMIN_HOST_NONCE_FRESH=1u,ATLAS_ADMIN_CPU_NONCE_FRESH=2u,
+    ATLAS_ADMIN_RESET_FRESH=4u,ATLAS_ADMIN_OWNER_WITHDRAWN=8u
+};
+typedef struct {
+    uint32_t board_status,document_status,lifetime_status;
+} atlas_file_admin_lifetime_status;
+/* Two matching typed samples; no writes, no minted epoch, no access grant.
+ * On failure out is zero. Actual device reset/driver/journal binding
+ * remains the independent protected backend's responsibility. */
+int atlas_file_admin_observe_lifetime(atlas_file_admin *,atlas_file_admin_lifetime_status *);
 int atlas_file_admin_claim_loader(atlas_file_admin *);
 int atlas_file_admin_heartbeat(atlas_file_admin *);
 int atlas_file_admin_start_manager(atlas_file_admin *);

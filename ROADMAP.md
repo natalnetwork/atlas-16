@@ -2654,3 +2654,11 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] DOS2cb new actual Quartus 25.1 generated Qsys evidence, map and
   fresh timing/CDC budgets. Protected physical driver and durable reset
   identity, then physical regular-volume test; FAT32/USB remains open.
+
+- [x] DOS2cb opt-in AFSM v3 actual top lifetime observation, independent
+  source-only shell preserving prior Qsys and pins.
+- [x] DOS2cc explicit v3 C observation and managed owner preflight/stop
+  regression. Durable reset generation remains independent.
+- [ ] DOS2cd bind a proven platform reset lifecycle and exact configured
+  identity to durable journal boot; reject stale/reused/reset-lost
+  epochs. Protected physical provider/actual generated Qsys still open.

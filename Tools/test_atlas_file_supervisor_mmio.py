@@ -30,7 +30,7 @@ def main():
             exe=d/(name+".vvp")
             subprocess.run([str(bin/"iverilog"),"-B",str(libs),"-g2012","-s","tb_atlas_file_supervisor_mmio","-o",str(exe),str(hw/"atlas_file_board_authority.sv"),str(path),str(window),str(hw/"tb_atlas_file_supervisor_mmio.sv")],check=True)
             out=subprocess.run([str(bin/"vvp"),"-M",str(libs),str(exe)],capture_output=True,text=True,timeout=10)
-            if good:assert out.returncode==0 and "PASS 259 " in out.stdout,(out.stdout,out.stderr);print(out.stdout.strip())
+            if good:assert out.returncode==0 and "PASS 260 " in out.stdout,(out.stdout,out.stderr);print(out.stdout.strip())
             else:assert out.returncode and "FATAL" in out.stdout,(name,out.stdout,out.stderr);print("REJECT",name)
         run(src,"good",True);s=src.read_text()
         for name,(before,after) in cases.items():

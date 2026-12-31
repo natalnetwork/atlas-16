@@ -30,6 +30,31 @@ def review(prior,new):
   expected=3 if n=='file_document_code_policy' else 4 # declaration plus all named instances
   require(len(re.findall(r'(?<!\.)\b'+n+r'\b',new))==expected,'unexpected writer of '+n)
  return b[2]
+def elaborate(iv,source,top,bind,d):
+ libs=iv/'lib/x86_64-linux-gnu/ivl'
+ # Synthetic Qsys fixture based only on reviewed independent declarations.
+ old=BASE.read_text();old_outer=declarations(old,'atlas_hps_ddr_board_top')
+ base_bind=one(instances(old,'atlas_ddr_hps'),'original Qsys')[2]
+ hard={n:(old_outer[v.split('[')[0].strip()][0],1 if '[' in v else old_outer[v.split('[')[0].strip()][1]) for n,v in base_bind.items() if n.startswith(('memory_','hps_0_hps_io_'))}
+ baseports=dict(PORTS,**{'ddr_ctrl_'+k:v for k,v in CONTROL.items()},**hard)
+ for n in ('hps_0_f2h_cold_reset_req_reset_n','hps_0_f2h_debug_reset_req_reset_n','hps_0_f2h_warm_reset_req_reset_n'):baseports[n]=('input',1)
+ baseports.update({'hps_0_f2h_stm_hw_events_stm_hwevents':('input',28),'button_pio_external_connection_export':('input',2),'dipsw_pio_external_connection_export':('input',4),'led_pio_external_connection_export':('output',8)})
+ ov={n:(di.lower(),w) for n,(di,w) in EXPORTED.items()}
+ fw={f'file_{bus}_{role}':(di.lower(),w) for bus,(width,_,_) in WINDOWS.items() for role,(di,w) in invert(roles(width)).items()}
+ for bus in ('admin','adw'):
+  fw.update({f'file_{bus}_{r}':(di.lower(),w) for r,(di,w) in invert(roles(5)).items()});fw[f'file_{bus}_reset']=('output',1)
+ ports=dict(baseports,**ov,**fw);require(set(ports)==set(bind),'fixture roles')
+ q=d/'fixture.v';q.write_text('module '+MODULE+'(\n'+',\n'.join(f'{di} wire '+(f'[{w-1}:0] ' if w>1 else '')+n for n,(di,w) in ports.items())+'\n); endmodule\n')
+ sources=sorted(f for f in HW.glob('*.sv') if not f.name.startswith('tb_') and f.name!='hack_cpu.sv')
+ # Icarus assertion on direct packed-member generated port; equivalent
+ # simulation alias, original source remains unchanged.
+ cpu=(HW/'hack_cpu.sv').read_text();old='hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(c.comp),'
+ require(cpu.count(old)==1,'Icarus alias anchor')
+ alias=d/'hack_cpu.sv';alias.write_text(cpu.replace(old,'wire [5:0] store_comp=c.comp;\n        hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(store_comp),'))
+ cmd=[str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-I',str(HW),'-DATLAS_BEHAVIORAL_XSD_PHY','-s',top,
+      '-o',str(d/'candidate.vvp'),str(q),str(source),*map(str,sources),str(alias),str(HW/'video_selftest/atlas_diag_hdmi_init.sv'),str(HW/'experimental/atlas_reflected_file_crc.sv')]
+ r=subprocess.run(cmd,capture_output=True,text=True);require(r.returncode==0,r.stderr)
+ require(not re.search(r'Port \d+ .*expects|not a port|Padding|Pruning',r.stderr),r.stderr)
 def main():
  p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);a=p.parse_args()
  iv=a.iverilog_root.resolve();libs=iv/'lib/x86_64-linux-gnu/ivl'
@@ -52,29 +77,7 @@ def main():
    try:review(prior,mut)
    except (ValueError,AssertionError):pass
    else:raise AssertionError(f'accepted mutation {i}')
-  # Synthetic Qsys fixture based only on reviewed independent declarations.
-  old=BASE.read_text();old_outer=declarations(old,'atlas_hps_ddr_board_top')
-  base_bind=one(instances(old,'atlas_ddr_hps'),'original Qsys')[2]
-  hard={n:(old_outer[v.split('[')[0].strip()][0],1 if '[' in v else old_outer[v.split('[')[0].strip()][1]) for n,v in base_bind.items() if n.startswith(('memory_','hps_0_hps_io_'))}
-  baseports=dict(PORTS,**{'ddr_ctrl_'+k:v for k,v in CONTROL.items()},**hard)
-  for n in ('hps_0_f2h_cold_reset_req_reset_n','hps_0_f2h_debug_reset_req_reset_n','hps_0_f2h_warm_reset_req_reset_n'):baseports[n]=('input',1)
-  baseports.update({'hps_0_f2h_stm_hw_events_stm_hwevents':('input',28),'button_pio_external_connection_export':('input',2),'dipsw_pio_external_connection_export':('input',4),'led_pio_external_connection_export':('output',8)})
-  ov={n:(di.lower(),w) for n,(di,w) in EXPORTED.items()}
-  fw={f'file_{bus}_{role}':(di.lower(),w) for bus,(width,_,_) in WINDOWS.items() for role,(di,w) in invert(roles(width)).items()}
-  for bus in ('admin','adw'):
-   fw.update({f'file_{bus}_{r}':(di.lower(),w) for r,(di,w) in invert(roles(5)).items()});fw[f'file_{bus}_reset']=('output',1)
-  ports=dict(baseports,**ov,**fw);require(set(ports)==set(bind),'fixture roles')
-  q=d/'fixture.v';q.write_text('module '+MODULE+'(\n'+',\n'.join(f'{di} wire '+(f'[{w-1}:0] ' if w>1 else '')+n for n,(di,w) in ports.items())+'\n); endmodule\n')
-  sources=sorted(f for f in HW.glob('*.sv') if not f.name.startswith('tb_') and f.name!='hack_cpu.sv')
-  # Icarus assertion on direct packed-member generated port; equivalent
-  # simulation alias, original source remains unchanged.
-  cpu=(HW/'hack_cpu.sv').read_text();old='hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(c.comp),'
-  require(cpu.count(old)==1,'Icarus alias anchor')
-  alias=d/'hack_cpu.sv';alias.write_text(cpu.replace(old,'wire [5:0] store_comp=c.comp;\n        hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(store_comp),'))
-  cmd=[str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-I',str(HW),'-DATLAS_BEHAVIORAL_XSD_PHY','-s',TOP,
-       '-o',str(d/'candidate.vvp'),str(q),str(dest/(TOP+'.sv')),*map(str,sources),str(alias),str(HW/'video_selftest/atlas_diag_hdmi_init.sv'),str(HW/'experimental/atlas_reflected_file_crc.sv')]
-  r=subprocess.run(cmd,capture_output=True,text=True);require(r.returncode==0,r.stderr)
-  require(not re.search(r'Port \d+ .*expects|not a port|Padding|Pruning',r.stderr),r.stderr)
+  elaborate(iv,dest/(TOP+'.sv'),TOP,bind,d)
   try:derive(dest)
   except FileExistsError:pass
   else:raise AssertionError('overwrites existing output')

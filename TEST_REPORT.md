@@ -8277,3 +8277,19 @@ in compiling mutation fails exact readback. Prior document route
 7 cases, exact native four CPU/three-port C cases 6,434,402 clocks,
 7,098 checks, 25 GO and 3 trust denials pass. Icarus-only
 equivalent temporary CPU pure-store alias for full top unchanged.
+
+### DOS2cb–cc: actual lifetime source route and relative client
+- Actual v3 AFSM 117 checks, invalid profile 2+2, 11 compiled mutations.
+- Actual top outputs seven route cases, four earlier mutations; new
+  shell actual synthetic-Qsys elaboration and six binding defects denied.
+  Prior delivered v2 Qsys ZIP is byte-identical.
+- Actual combined pinned ROM readback + AFSM v3 + real document top:
+  180,228 typed loader operations, 5,322,468 assertions and 130 retires.
+  Owner admission consumes actual composite freshness and explicit
+  withdrawal does not restore it. Legacy-image run still pending.
+- Explicit C v3 read-only stable double sample and real opaque managed
+  owner plan with actual AFSM guard, 11 compiled C mutations rejected.
+  Legacy v1/v2 clients and all seven v2 client mutants rerun; v1 AFSM
+  260 checks, 21 compiled mutants; v2 AFSM 105/106 with prior nine
+  independent compiled mutations retained. Source-only test stimuli
+  never qualify physical reset identity or storage access.

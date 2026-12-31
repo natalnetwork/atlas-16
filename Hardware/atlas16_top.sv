@@ -169,7 +169,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     input logic [31:0] FILE_ADW_WDATA,
     output logic [31:0] FILE_ADW_RDATA,
     output logic FILE_ADW_WAIT,
-    output logic FILE_ADW_H_QUIESCENT,FILE_ADW_C_QUIESCENT_HOST,FILE_DOCUMENT_QUIESCENT,FILE_DOC_CODE_FAULT
+    output logic FILE_ADW_H_QUIESCENT,FILE_ADW_C_QUIESCENT_HOST,FILE_DOCUMENT_QUIESCENT,FILE_DOC_CODE_FAULT,
+    output logic FILE_ADW_H_NONCE_FRESH,FILE_ADW_C_NONCE_FRESH_HOST,FILE_DOCUMENT_RESET_FRESH
 );
     // SV2005: localparams in the module body, derived port widths in place.
     localparam integer OVERLAY_AW=$clog2(24576+8192*OVERLAY_MAX_PAGES+1);
@@ -678,6 +679,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
             .write_intent(cpu_write_intent),.offset(cpu_mem_addr[2:0]),.wdata(cpu_mem_out),.rdata(file_crc_rd));
         assign FILE_ADW_RDATA=0;assign FILE_ADW_WAIT=0;
         assign FILE_ADW_H_QUIESCENT=0;assign FILE_ADW_C_QUIESCENT_HOST=0;assign FILE_DOCUMENT_QUIESCENT=0;
+        assign FILE_ADW_H_NONCE_FRESH=0;assign FILE_ADW_C_NONCE_FRESH_HOST=0;assign FILE_DOCUMENT_RESET_FRESH=0;
         assign FILE_DOC_CODE_FAULT=0;assign file_local_write_allow=1;
     end else if(FILE_SERVICE_CANDIDATE!=0 && FILE_CONFIG_VALID && FILE_DOCUMENT_CANDIDATE!=0)begin:file_document_candidate
         wire image_complete=OVERLAY_IMAGE_READY&&
@@ -742,7 +744,9 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
             .scope(),.delivered_request_id(),.exclusive(),.scrubbed(),
             .afsb_quiescent(FILE_AFSB_QUIESCENT),.afge_quiescent(FILE_AFGE_QUIESCENT),
             .adw_h_drained(FILE_ADW_H_QUIESCENT),.adw_c_drained(),.adw_c_drained_host(FILE_ADW_C_QUIESCENT_HOST),
-            .document_quiet(FILE_DOCUMENT_QUIESCENT),.host_witness_live(),.host_witness_boot(),
+            .document_quiet(FILE_DOCUMENT_QUIESCENT),
+            .adw_h_nonce_fresh(FILE_ADW_H_NONCE_FRESH),.adw_c_nonce_fresh_host(FILE_ADW_C_NONCE_FRESH_HOST),
+            .document_reset_fresh(FILE_DOCUMENT_RESET_FRESH),.host_witness_live(),.host_witness_boot(),
             .host_witness_lease(),.host_witness_owner(),.host_witness_id(),
             .allow_local_code_write(file_local_write_allow),.code_locked(),.code_fault(FILE_DOC_CODE_FAULT));
         atlas_reflected_file_crc crc(
@@ -760,6 +764,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         assign FILE_AFSB_QUIESCENT=0;assign FILE_AFGE_QUIESCENT=0;
         assign FILE_ADW_RDATA=0;assign FILE_ADW_WAIT=0;
         assign FILE_ADW_H_QUIESCENT=0;assign FILE_ADW_C_QUIESCENT_HOST=0;assign FILE_DOCUMENT_QUIESCENT=0;
+        assign FILE_ADW_H_NONCE_FRESH=0;assign FILE_ADW_C_NONCE_FRESH_HOST=0;assign FILE_DOCUMENT_RESET_FRESH=0;
         assign FILE_DOC_CODE_FAULT=0;assign file_local_write_allow=1;
     end endgenerate
 

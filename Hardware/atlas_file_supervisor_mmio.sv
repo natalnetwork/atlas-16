@@ -4,7 +4,7 @@
 // supplied by this logical module. Durable recovery is a trusted host
 // responsibility, not proven by a staged number or a command.
 module atlas_file_supervisor_mmio #(
- parameter integer HEARTBEAT_TICKS=250000000,DOCUMENT_PROFILE=0
+ parameter integer HEARTBEAT_TICKS=250000000,DOCUMENT_PROFILE=0,DOCUMENT_LIFETIME=0
 )(
  input logic clk,reset,board_ready,
  input logic overlay_session_ready,overlay_target_lease_valid,overlay_device_drained,
@@ -12,6 +12,7 @@ module atlas_file_supervisor_mmio #(
  input logic [3:0] loader_phase,
  input logic afsb_quiescent,afge_quiescent,native_owner_live,native_grant_active,native_armed,
  input logic adw_h_quiescent,adw_c_quiescent_host,document_quiescent,document_code_fault,
+ input logic adw_h_nonce_fresh,adw_c_nonce_fresh_host,document_reset_fresh,
  input logic [63:0] owner_boot,owner_lease,
  input logic [15:0] owner_id,
  input logic [4:0] avs_address,
@@ -37,7 +38,8 @@ module atlas_file_supervisor_mmio #(
  logic [4:0] staged;
  logic [63:0] stage_boot,stage_lease,last_boot,last_lease;
  logic [31:0] stage_id;
- wire profile_valid=DOCUMENT_PROFILE==0||DOCUMENT_PROFILE==1;
+ wire profile_valid=(DOCUMENT_PROFILE==0||DOCUMENT_PROFILE==1)&&
+     (DOCUMENT_LIFETIME==0||(DOCUMENT_LIFETIME==1&&DOCUMENT_PROFILE==1));
  wire awake=!reset&&board_ready&&profile_valid&&armed&&!sticky_fault&&!closed;
  // Do not feed lease_valid or rom_trusted combinationally back into
  // their own generating request. Existing board guard independently
@@ -50,6 +52,9 @@ module atlas_file_supervisor_mmio #(
  wire both_drained=afsb_quiescent&&afge_quiescent&&
      (DOCUMENT_PROFILE==0||(DOCUMENT_PROFILE==1&&adw_h_quiescent&&adw_c_quiescent_host&&document_quiescent));
  wire native_idle=!native_owner_live&&!native_grant_active&&!native_armed;
+ // Diagnostic, not an admission token: request must be withdrawn and
+ // independent authority, native owner, grant and armed status idle.
+ wire owner_withdrawn=native_idle&&!owner_enabled&&!owner_request&&(owner_pending==0);
  // Equality is intentionally a separate, balanced combinational
  // reduction, not a shared result of the wide high-water ordering
  // comparator. Preserve the 24 six-bit equality nodes through Quartus
@@ -82,7 +87,7 @@ module atlas_file_supervisor_mmio #(
     if(bus_accept&&avs_read&&!malformed_access)begin
        case(avs_address)
            0:avs_readdata=32'h4d534641;
-           1:avs_readdata=DOCUMENT_PROFILE==1?32'd2:32'd1;
+           1:avs_readdata=DOCUMENT_LIFETIME==1?32'd3:(DOCUMENT_PROFILE==1?32'd2:32'd1);
            2:avs_readdata=status;
            3:avs_readdata={8'b0,next_sequence};
            10:avs_readdata={29'b0,result};
@@ -96,6 +101,9 @@ module atlas_file_supervisor_mmio #(
            // v2 explicitly reports actual independent third-port
            // drains and code fault. V1 reserved read stays zero.
            18:if(DOCUMENT_PROFILE==1)avs_readdata={28'b0,document_code_fault,document_quiescent,adw_c_quiescent_host,adw_h_quiescent};
+           // V3 only: raw hardware observations from the document service.
+           // V1/V2 reserved read remains zero. Not a durable reset epoch.
+           19:if(DOCUMENT_LIFETIME==1)avs_readdata={28'b0,owner_withdrawn,document_reset_fresh,adw_c_nonce_fresh_host,adw_h_nonce_fresh};
            default:avs_readdata=0;
        endcase
     end
