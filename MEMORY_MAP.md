@@ -1580,3 +1580,10 @@ or implied access authority. Existing file and overlay maps unchanged.
 AFSB 0x40400/1024 bytes, AFGE 0x40800/128 bytes, AFSM 0x40880/128 bytes
 checked in the actual owner-generated SOPCINFO and top HDL. 36 native
 AXI wires, native DDR 256 bits. No new map, no physical access grant.
+
+DOS2az test-only document serializer uses the existing local ATX3 work
+layout 256/257 (length/caret), 320..1343 ASCII words. Fixture trusted
+freeze/version words 3732..3734, snapshot marker/metadata 3738..3744,
+private scratch 3745..3752 and packed output 5500..6011. Not reserved
+in a combined ROM; global phase/indirect access and trusted caller
+proof needed before allocation. No new mapped hardware or external bank.

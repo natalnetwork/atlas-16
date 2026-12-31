@@ -4360,3 +4360,12 @@ exactly the same ALU result from A/D independently for that path. The
 ordinary Hack CPU ALU, retirement, revoke/match checks, clock and all
 constraints remain unchanged. No added CPU cycles. Fresh R3 actual
 Map/Fit/STA is required; no physical access authorized.
+
+### DOS2az: isolated native frozen-document serialization
+Actual synchronous Hack CPU executes a bounded A/D ASCII packer of the
+existing local ATX3 Writer layout. Scope/owner/version checks before and
+after copy, exact odd padding, zero rollback and no overwrite of a busy
+snapshot. 84 actual RTL cases, 1,955,636 retires, 43,008 exact packed words;
+five mutations rejected. 414 ROM words, maximum 54,417 retires; no current
+ROM or physical map change. The trusted freeze/version source, exclusive
+scratch allocation and actual authorized HPS/FWR path remain open.

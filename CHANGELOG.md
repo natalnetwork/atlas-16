@@ -2003,3 +2003,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 - AFSM TimingFix R3: isolate pure file write data from the memory-read
   ALU cone; preserve original CPU and timing/security contract.
+
+- DOS2az: isolated native canonical text snapshot packer with scope,
+  version and owner checks, bounded writes and atomic publication marker.

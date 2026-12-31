@@ -7917,3 +7917,15 @@ Full board-services simulation: exact pinned ROM 5,322,432 checks and
 Actual native AFSM integration (direct payload, CDC lease and actual
 supervisor): 5,322,592 checks/125 retires exact, 5,322,572/zero wrong;
 180,228 typed operations each. All counts match R2 exactly.
+
+### DOS2az isolated native snapshot
+Actual synchronous CPU 84 cases, 3,911,272 cycles, 1,955,636 retires,
+427,013 reads, 280,810 writes, 43,008 independently compared packed
+words; maximum 54,417 successful retires, 414 assembled ROM words. Two
+actual Writer reference app states included, not a full native app
+scheduler integration. Red empty implementation failed executable
+assertion; five compiled mutants fail (version, owner, bank, busy,
+padding). Register-only doubling measured 2,048 fewer retirements for
+full document versus prior memory-backed version; four extra entry
+instructions for busy guard. Existing C capture/FWR 16,450 checks pass.
+Neither physical media nor existing R3 pin changed.

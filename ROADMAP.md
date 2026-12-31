@@ -2435,3 +2435,8 @@ remain technical reference only until the system project is complete.
 
 - [ ] R3 AFSM: actual 50-MHz Map/Fit/STA with independent file pure-store
   data; review fitted CDC/IO and board access gates before hardware test.
+
+- [ ] DOS2az: integrate the tested native document serializer with actual
+  serialized committed app-state version admission, immutable snapshot
+  consumption and release. Source-only fixture passes; no new public API
+  or actual media acceptance. Do not repin the ongoing R3 Quartus kit.

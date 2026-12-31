@@ -2001,3 +2001,8 @@ Actual R2 Quartus STA must establish the benefit.
   combinational A/D-only ALU output is used only by the file transport;
   all guards and the architectural ALU/CPU state transitions are retained.
   Additional logic is preferable to a false-path waiver or extra guest cycles.
+
+- DOS2az: source snapshot serialization in existing native software,
+  not new FPGA logic. Keep packed bytes separate from mutable VM state;
+  require actual caller freeze and protected consumption rather than
+  accepting a raw guest address, version or digest as authorization.

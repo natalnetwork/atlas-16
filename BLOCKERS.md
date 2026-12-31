@@ -1922,3 +1922,8 @@ review remain open. No assembler, programming or media authorization.
 - R3 AFSM physical timing: actual R2 worst setup -1.354 ns; R3 structural
   pure-store data fix tested in RTL but actual Map/Fit/STA pending.
   Keep 50 MHz, unchanged SDC, and independent CDC/driver review.
+
+- DOS2az native snapshot packing passes in the isolated synchronous CPU
+  fixture. The real scheduler still needs a non-reusable owner-bound
+  version, exact committed source-bank identity, exclusive scratch and
+  invalidation/consumption before any native document save can be used.

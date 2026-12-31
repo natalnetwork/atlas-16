@@ -2418,3 +2418,10 @@ memory, total 1,441,792 bits. Sprite and scanline dual-clock RAM
 ownership contract prohibits producer and consumer sharing a bank;
 new RTL monitors exercise concurrent different-bank accesses. Vendor
 memory packing and physical CDC/STA remain independent gates.
+
+DOS2az separates native source serialization from the HPS SHA/FWR
+transaction. The isolated candidate packs the fixed ATX3 local document
+only after frozen-source checks and publishes a complete-copy marker.
+Kernel scheduler source-bank/owner/version admission and protected
+consumption are still separate requirements. No FPGA resource or
+physical addressing changes; see the native snapshot specification.
