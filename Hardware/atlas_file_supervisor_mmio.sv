@@ -47,7 +47,21 @@ module atlas_file_supervisor_mmio #(
  wire valid_run=overlay_target_lease_valid&&rom_trusted&&!core_hold&&loader_phase==5;
  wire both_drained=afsb_quiescent&&afge_quiescent;
  wire native_idle=!native_owner_live&&!native_grant_active&&!native_armed;
- wire owner_matches=owner_boot==trusted_owner_boot&&owner_lease==trusted_owner_lease&&owner_id==trusted_owner_id;
+ // Equality is intentionally a separate, balanced combinational
+ // reduction, not a shared result of the wide high-water ordering
+ // comparator. Preserve the 24 six-bit equality nodes through Quartus
+ // synthesis. Every owner bit is still observed before the next edge;
+ // loss of identity continues to revoke immediately.
+ wire [143:0] requested_identity={trusted_owner_boot,trusted_owner_lease,trusted_owner_id};
+ wire [143:0] observed_identity={owner_boot,owner_lease,owner_id};
+ wire [23:0] owner_match_groups /* synthesis keep */;
+ genvar group_index;
+ generate for(group_index=0;group_index<24;group_index=group_index+1)begin:owner_compare
+    assign owner_match_groups[group_index]=
+        requested_identity[6*group_index+:6]==observed_identity[6*group_index+:6];
+ end endgenerate
+ wire owner_matches /* synthesis keep */;
+ assign owner_matches=&owner_match_groups;
  wire next_identity=stage_boot!=0&&stage_lease!=0&&stage_id!=0&&stage_id[31:16]==0&&
      (stage_boot>last_boot||(stage_boot==last_boot&&stage_lease>last_lease));
  wire bus_active=avs_read||avs_write;

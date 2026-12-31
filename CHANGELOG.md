@@ -1995,3 +1995,8 @@ Source and generator public; actual test archive delivered separately.
 ### DOS2ay
 Isolated private HPS immutable capture and independent digest/readback
 verification; existing FWR save, commit/recovery and guest ABI unchanged.
+
+### TimingFix R2
+R1 actual setup violation reduced by 3.146 ns, with 214 fewer ALMs.
+R2 retains parallel identity equality groups with exact immediate
+revocation, tested every owner bit. Fresh actual STA still required.

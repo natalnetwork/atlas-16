@@ -56,7 +56,21 @@ module atlas_file_board_authority(
  logic owner_armed,owner_latched;
  logic [63:0] last_boot,last_lease;
  wire valid_run=rom_trusted&&!core_hold&&!cpu_blocked;
- wire fields_equal=trusted_owner_boot==owner_boot&&trusted_owner_lease==owner_lease&&trusted_owner_id==owner_id;
+ // Equality is intentionally a separate, balanced combinational
+ // reduction, not a shared result of the wide high-water ordering
+ // comparator. Preserve the 24 six-bit equality nodes through Quartus
+ // synthesis. Every owner bit is still observed before the next edge;
+ // loss of identity continues to revoke immediately.
+ wire [143:0] requested_identity={trusted_owner_boot,trusted_owner_lease,trusted_owner_id};
+ wire [143:0] observed_identity={owner_boot,owner_lease,owner_id};
+ wire [23:0] owner_match_groups /* synthesis keep */;
+ genvar group_index;
+ generate for(group_index=0;group_index<24;group_index=group_index+1)begin:owner_compare
+    assign owner_match_groups[group_index]=
+        requested_identity[6*group_index+:6]==observed_identity[6*group_index+:6];
+ end endgenerate
+ wire fields_equal /* synthesis keep */;
+ assign fields_equal=&owner_match_groups;
  wire next_identity=trusted_owner_boot!=0&&trusted_owner_lease!=0&&trusted_owner_id!=0&&
      (trusted_owner_boot>last_boot||(trusted_owner_boot==last_boot&&trusted_owner_lease>last_lease));
  assign owner_enabled=!reset&&management_access&&valid_run&&owner_latched&&trusted_owner_request&&trusted_owner_recovered&&fields_equal;

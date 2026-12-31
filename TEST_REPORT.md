@@ -7870,3 +7870,29 @@ reuse and partial output. Static Cortex-A9 under QEMU user-mode matches
 native x86 and independent Python hashes for 0/515/4 MiB. Standard static
 OpenSSL glibc resolver/loader link warnings; pure memory only. Existing
 15 FWR RPC groups remain green. No installed guest/FPGA/hardware changes.
+
+### TimingFix R2 — exact R1 physical evidence and logical correction
+R1 actual Fitter 0 errors/132 warnings, STA 0 errors/138 warnings;
+13,586 ALMs, 19,425 registers, 265 RAM blocks, 2 DSPs, 172 exact pins.
+Slow cold setup -0.757 ns (TNS -181.983), slow hot -0.928 ns (TNS
+-273.073), worst hold +0.076 ns; all 32 dedicated HPS DDR margins
+nonnegative. Same-clock Fmax 48.18/47.78 MHz (not interclock signoff).
+The four detailed reports match the previously bound clock/manifest;
+80 worst same-domain paths per slow corner originate supervisor
+last_lease and reach owner-enabled CPU/file/sector traffic.
+Grouped exact comparison: 1,440 Icarus checks including every bit of
+the 144-bit identity in both matchers, immediate loss before clock,
+and no regrant after restoring fields; 4 compiled omission mutants
+rejected. Legacy authority 42 checks/12 mutants; AFSM 259/21 mutants.
+Source kit uses two production HDL changes, 81 exact hash entries,
+unchanged QSF/SDC/Qsys and 50-MHz target; no physical access.
+Additional R2 regression: 393,216 local truth-table checks exhaust every
+six-bit group in both comparators and compare their reductions to the
+full independent equality. Full board services simulation: 5,322,432
+checks/102 retires for the exact ROM, 5,322,428/zero for wrong but
+self-consistent ROM. Native AFSM integration (direct payload, CDC lease
+and actual supervisor): 5,322,592 checks/125 retires exact, 5,322,572/zero
+wrong, 180,228 typed operations each. R1 evidence rejected for R2 kit;
+fresh parser shape synthetic fixture passes. Read-only CDC detail kit
+generator tested on accepted R1 report; bash/Tcl syntax checked only,
+not yet run on a vendor database.

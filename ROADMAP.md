@@ -2425,3 +2425,10 @@ document version, owner, receipt and source pages before capture, then
 integrate executable native SAVE path; retain original uncertain-result
 and independent FWR rehash checks. Compare real transfer/performance and
 memory costs before FPGA SHA allocation. Physical R1 STA/CDC outstanding.
+
+### TimingFix R2
+Verify actual R2 50-MHz setup/hold and targeted paths at all operating
+corners. R1 improved setup by 3.146 ns, but has negative slack and
+cannot be physically admitted. Retain the independent CDC/MTBF,
+external I/O, HPS authority, 720p/audio and native-media gates. Books
+remain technical reference only until the system project is complete.

@@ -15,7 +15,7 @@ def main():
         "early-release":("rom_trusted&&phase==RUNNING&&!transport_hold","rom_trusted&&!transport_hold"),
         "one-drain":("afsb_quiescent&&afge_quiescent","afsb_quiescent||afge_quiescent"),
         "stale-management":("manager_live&&trusted_manager_request","trusted_manager_request"),
-        "owner-field":("trusted_owner_id==owner_id","1'b1"),
+        "owner-field":("assign fields_equal=&owner_match_groups;","assign fields_equal=&owner_match_groups[23:3];"),
         "replay":("(trusted_owner_boot>last_boot||(trusted_owner_boot==last_boot&&trusted_owner_lease>last_lease))","1'b1"),
         "no-recovery":("if(both_drained&&trusted_owner_recovered&&next_identity)","if(both_drained&&next_identity)"),
         "no-selector-fault":("!selector_fault&&",""),

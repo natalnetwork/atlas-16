@@ -1910,3 +1910,11 @@ Immutable HPS capture reference not yet integrated with authenticated live
 document version and actual protected native source. No raw guest buffer
 address or caller-minted authority. Actual HPS/FPGA/mount/USB qualification
 and native Writer persistence still outstanding.
+
+### TimingFix R2
+Actual R1 setup remains -0.928 ns hot, -0.757 ns cold at 50 MHz.
+The complete evidence identified a different critical path through
+identity comparison and owner control into CPU/file/sector traffic.
+R2 kept group comparison tested in RTL only; actual fresh fit required.
+The 3 unconstrained clocks and 35 input/39 output ports and CDC
+review remain open. No assembler, programming or media authorization.

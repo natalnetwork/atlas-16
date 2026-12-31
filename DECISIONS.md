@@ -1986,3 +1986,12 @@ private HPS object before generating the digest, then send copies of
 those same bytes. New owner/lease/generation loss revokes the object
 permanently. Source-version consistency and independent live admission
 must be provided by the real supervisor before native integration.
+
+### TimingFix R2
+The R1 detailed critical path is an owner identity/control path, rather
+than the prior RTC general divider or ROM digest comparison. Separate
+the equality comparison from synthesis sharing with the high-water
+ordering logic using vendor-supported keep nodes in 24 parallel six-bit
+groups. The exact 144-bit relation remains combinational; do not insert
+a delayed privilege revocation, waive timing or change the CPU clock.
+Actual R2 Quartus STA must establish the benefit.

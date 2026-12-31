@@ -4332,3 +4332,16 @@ sticky loss/revoke. 16,450 typed checks, 4 MiB complete readback, actual
 FWR 515-byte synthetic image SAVE, 11 compiled mutations, allocation/
 hash fault injection, x86 and emulated ARM exact hashes, 15 existing
 FWR RPC groups. No production/native route or media authorization.
+
+### TimingFix R2 — parallel exact identity match
+Actual R1 Map/Fitter/STA all completed with 0 errors; 13,586/41,910
+ALMs (214 fewer), 265/553 RAM blocks, 2/112 DSPs, 172 intended pins
+matched. The worst sys_clk setup improved from -4.074 ns to -0.928 ns
+(slow hot); cold -0.757 ns. Same-domain Fmax 47.78 MHz worst, not a
+full timing signoff. Detailed report now identifies owner identity
+comparison/control, not RTC or ROM digest, on all 80 targeted worst
+paths in each slow corner. R2 deliberately preserves 24 parallel
+six-bit comparison nodes for the full 144-bit exact identity and
+their combinational reduction in both board authority and supervisor.
+No SDC, clock, CPU cycle or dynamic revocation changes. RTL owner
+tests pass; fresh actual R2 Map/Fitter/STA evidence pending.

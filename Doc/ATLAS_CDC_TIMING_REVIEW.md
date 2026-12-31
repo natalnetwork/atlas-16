@@ -72,3 +72,23 @@ external asynchronous inputs, only a fully reviewed first-stage
 constraint may be considered, with the remaining chain timing and
 protocol verified. Keep external HPS periphery, physical DDR,
 720p/audio profile and filesystem commissioning independent.
+
+## TimingFix R1 actual follow-up
+
+R1 preserved the three unconstrained clock targets and 35 input/39 output
+port counts. The old setup violations were reduced, but the new worst
+setup remained negative (−0.928 ns). A separate read-only diagnostic
+package generator, `Tools/package_atlas_afsm_cdc_details.py`, is now ready
+to bind to the exact subsequently accepted fitted-project evidence. It
+collects the full unconstrained path list, setup/hold clock transfer
+tables, per-corner metastability reports, and actual fitted register
+names/automatically identified synchronizer stages. It runs only
+TimeQuest against the unchanged fitted database and cannot modify
+constraints or program the FPGA. This enables specific stage-by-stage
+review without assuming the source declaration survived fitting.
+
+Vendor references for the diagnostics: [report_ucp](https://resources.altera.com/quartushelp/25.3.1/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_report_ucp.htm),
+[report_clock_transfers](https://resources.altera.com/quartushelp/21.4/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_report_clock_transfers.htm),
+[get_register_info](https://resources.altera.com/quartushelp/25.3/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_get_register_info.htm).
+The generator and shell/Tcl syntax were verified against actual R1
+source/report binding; execution on the vendor database remains open.

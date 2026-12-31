@@ -26,8 +26,11 @@ def get_rows(archive):
 def review(archive,kit):
     rows=get_rows(archive)
     with zipfile.ZipFile(kit) as z:
+        prefixes={PurePosixPath(n).parts[0] for n in z.namelist()}
+        require(len(prefixes)==1 and prefixes<= {NAME,"Atlas16-AFSM-TimingFix-R2"},"unknown kit")
+        prefix=prefixes.pop()
         for n in ("SOURCE-SHA256SUMS","QSYS-SHA256SUMS"):
-            require(rows[n]==z.read(NAME+"/"+n),"changed "+n)
+            require(rows[n]==z.read(prefix+"/"+n),"changed "+n)
     mc,fc,sc,tc=[exit_code(rows[n+".exit-code"],True) for n in ("map","fit","sta","timing")]
     require(mc is not None,"map not attempted")
     res={"map_exit_code":mc,"fit_exit_code":fc,"sta_exit_code":sc,"detail_exit_code":tc,"physical_access_allowed":False}
