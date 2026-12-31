@@ -2484,3 +2484,11 @@ remain technical reference only until the system project is complete.
   Integrate true CPU/guest frontend RTL and HPS bridge in a separately
   pinned candidate, then actual durable native SAVE. R4 timing report,
   physical CDC/IO, physical USB/FAT32 and power-loss tests remain gates.
+
+- [ ] DOS2bj: ADW1 relative HPS witness window, exact C provider and
+  linked native instruction-model-to-real RTL/C FWR composition verified.
+  Next integrate actual retired CPU witness and authenticated guest
+  frontend together in a separately pinned full CPU RTL profile, and
+  bind ADW1 independent ROM/owner/receipt proof to privileged HPS service.
+  Native SAVE filename/status/receipt, real FAT32/USB and physical
+  timing/CDC remain explicit acceptance gates.

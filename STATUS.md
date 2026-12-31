@@ -4442,3 +4442,15 @@ and nonce query. Six clock ratios, 3,708 dedicated checks; 42 coherent
 queries over 17,796 real linked model/RTL mailbox trace events, 7,435
 witness checks; 13 CDC mutants rejected. R4 timing/physical CDC and
 actual privileged HPS provider/public SAVE/FAT32 integration open.
+
+### R4/R5 and DOS2bj
+R4 actual final fit: hot setup -0.101 ns, TNS -1.355 ns, cold Fmax
+50.33 MHz/hot 49.75 MHz. 172 expected pins matched; zero negative HPS
+DDR margins. R5 only Fitter initial placement seed 2, all logic and
+constraints byte-identical; actual R5 and independent CDC/IO pending.
+DOS2bj source-only ADW1 relative window and trusted C witness client
+verified, including actual native instruction-model/real RTL transport
+and same C durable FWR synthetic save. 3,838 window and 54 client checks;
+19 executable RTL/C mutants rejected. 69 coherent queries, 5 captures
+and 6 fault paths. Full CPU RTL, privileged physical HPS binding,
+native SAVE and USB/FAT32 acceptance remain open.

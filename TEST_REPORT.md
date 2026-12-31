@@ -8028,3 +8028,16 @@ RTL source mutants; 17,796 linked native/real RTL mailbox trace events
 with 42 coherent CDC queries and 7,435 witness checks. Actual source
 is paused between trace events; no full CPU RTL/physical HPS or CDC
 timing claim. ROM and R4 configuration unchanged.
+
+### R4/R5 timing and DOS2bj
+Actual R4 report: worst setup -0.101 ns, TNS -1.355 ns hot;
+actual Fitter Seed 1. R5 package changes only QSF Seed 2 and
+wrapper/docs/checksums; checksum and shell syntax verified, previous
+actual R4 report with substituted R5 manifest rejected. R5 outcome open.
+
+DOS2bj: 3,838 relative HPS window checks/six ratios, 54 typed client
+checks/24 fault classes, 8 RTL and 11 C functional mutants rejected.
+69 real ADW1 RTL/CDC queries in actual linked native instruction-model
+and AFSB RTL/C supervisor composition; five successful captures, six
+fault cases, exact synthetic same-supervisor FWR saved/readback. No
+normal event retirement changes; physical HPS and board scope excluded.

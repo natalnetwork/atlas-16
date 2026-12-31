@@ -2035,3 +2035,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
   retired-PC witness, verified scrub and drain-before-delivery.
 - DOS2bi: coherent source-only witness CDC with independently checked
   host/CPU association, nonce, role and withdrawal/reset tests.
+
+- R4 reviewed actual Fit, near 50 MHz; R5 placement-only Seed 2.
+- DOS2bj: private relative HPS witness window, strict C provider and
+  actual linked model/real RTL/ADW1/CDC/C durable synthetic write proof.

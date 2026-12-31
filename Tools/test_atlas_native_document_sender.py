@@ -22,9 +22,10 @@ from test_atlas_file_store import load
 P=C.c_void_p
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--case');p.add_argument('--retire-trace',type=Path);p.add_argument('--mutation',choices=('bad-flags','drop-response-crc','drop-response-version','early-ack','skip-release','bad-payload-offset'));a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--case');p.add_argument('--adw1',action='store_true');p.add_argument('--retire-trace',type=Path);p.add_argument('--mutation',choices=('bad-flags','drop-response-crc','drop-response-version','early-ack','skip-release','bad-payload-offset'));a=p.parse_args()
  opts=dict(**OPTS,file_scene_banked_candidate=True,file_app_begin_candidate=True,file_app_dispatch_candidate=True,file_app_dispatch_banked_candidate=True,file_app_save_candidate=True,file_app_stream_candidate=True,file_app_status_candidate=True,writer_identity_candidate=True,writer_capture_candidate=True,writer_wire_candidate=True)
  if a.retire_trace and (a.case not in ('normal','echo-loss','crc-reply','semantic-reply','release-reply') or a.mutation):p.error('trace requires one exact normal or fault case')
+ if a.adw1 and (a.mutation or a.retire_trace):p.error('ADW1 composition requires exact ROM without separate trace mode')
  src_text=profile_source(a.font,True)
  old,_,oldlabels,_,_=build_rom(src_text,**{**opts,'writer_wire_candidate':False})
  if a.mutation:
@@ -55,12 +56,17 @@ def main():
  for k in (65,66,8,10,67,68):assert edit(x,k)==edit(y,k) and x.banks==y.banks
  print('PASS ordinary Writer events exactly same retirement counts and bank state',flush=True)
  with tempfile.TemporaryDirectory() as td:
-  d=Path(td);src=ROOT/'Software/tools';so=d/'route.so';subprocess.run(['cc','-O2','-std=c11','-Wall','-Wextra','-Werror','-pedantic','-fPIC','-shared','-pthread','-I',str(src),*[str(src/x) for x in ('atlas_file_journal.c','atlas_file_rpc.c','atlas_file_durable.c','atlas_file_store.c','atlas_file_supervisor.c','atlas_document_capture.c','atlas_native_doc_wire.c','atlas_native_doc_route.c')],'-lcrypto','-o',str(so)],check=True)
+  d=Path(td);src=ROOT/'Software/tools';so=d/'route.so';subprocess.run(['cc','-O2','-std=c11','-Wall','-Wextra','-Werror','-pedantic','-fPIC','-shared','-pthread','-I',str(src),*[str(src/x) for x in ('atlas_file_journal.c','atlas_file_rpc.c','atlas_file_durable.c','atlas_file_store.c','atlas_file_supervisor.c','atlas_document_capture.c','atlas_native_doc_wire.c','atlas_native_doc_route.c','atlas_native_doc_witness_client.c')],'-lcrypto','-o',str(so)],check=True)
   lib=bind(load(so));lib.atlas_sup_create.argtypes=[P,C.POINTER(Backend),C.POINTER(Transport),C.c_uint32];lib.atlas_sup_create.restype=P;lib.atlas_sup_destroy.argtypes=[P];lib.atlas_sup_destroy.restype=None;lib.atlas_sup_bind.argtypes=[P,C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint64,C.POINTER(C.c_uint32),C.POINTER(C.c_uint16)];lib.atlas_sup_pump.argtypes=[P,C.c_uint64];lib.atlas_sup_finish.argtypes=[P]
   for x in ('bind','pump','finish'):getattr(lib,'atlas_sup_'+x).restype=C.c_int
   lib.atlas_native_doc_route_create.argtypes=[C.POINTER(C.c_uint8),C.POINTER(Provider)];lib.atlas_native_doc_route_create.restype=P;lib.atlas_native_doc_route_attach.argtypes=[P,P];lib.atlas_native_doc_route_attach.restype=C.c_int;lib.atlas_native_doc_route_take.argtypes=[P,C.POINTER(P),C.POINTER(Seal),C.POINTER(C.c_uint32)];lib.atlas_native_doc_route_take.restype=C.c_uint16;lib.atlas_native_doc_route_destroy.argtypes=[P];lib.atlas_native_doc_route_destroy.restype=None
   iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';exe=d/'rtl';subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s','tb_atlas_file_transport_cosim','-o',str(exe),str(hw/'atlas_file_transport.sv'),str(hw/'tb_atlas_file_transport_cosim.sv')],check=True)
-  cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(exe)];pin=(C.c_uint8*32).from_buffer_copy(bytes.fromhex(PIN))
+  cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(exe)];witness_cmd=None
+  if a.adw1:
+   from atlas_native_doc_witness_fixture import ModelWitness
+   witness_exe=d/'witness';subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s','tb_atlas_native_doc_witness_window_cosim','-o',str(witness_exe),*[str(hw/x) for x in ('atlas_ne2000_cdc_mailbox.sv','atlas_native_doc_witness_cdc.sv','atlas_native_doc_witness_window.sv','tb_atlas_native_doc_witness_window_cosim.sv')]],check=True)
+   witness_cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(witness_exe)]
+  pin=(C.c_uint8*32).from_buffer_copy(bytes.fromhex(PIN))
   class Case:
    def __init__(self,name,text):
     self.name=name;self.text=text;self.c=Scenario(lib,d/name,RTL(cmd));self.m=harness(expected_image(),rom,labels);self.g=Ingress(self.c.boot,1,self.m.ram[3610]);self.r=rcp(self.c.old.receipt);self.c.g=self.g;self.c.a.allow(self.g,self.c.old.receipt);self.frames=[];self.replies=[];self.words=[];self.latch=None;self.acks=0;self.reqs=0;self.pumps=0;self.echo_reads=0;self.hword=0;self.actual_rtl=self.c.a.rtl.op
@@ -73,11 +79,22 @@ def main():
      if m.pc==labels['WRITER_GATE_DONE'][1] and m.d==1 and not r.exclusive:scope=3
      o.contents.scope=scope
      return 0
-    self.cb=observe;self.p=Provider(None,self.cb);self.route=lib.atlas_native_doc_route_create(pin,C.byref(self.p));assert self.route and lib.atlas_native_doc_route_attach(self.route,self.c.s)==OK
+    self.cb=observe;self.p=Provider(None,self.cb);self.witness=None
+    if a.adw1:
+     self.witness=ModelWitness(self,lib,witness_cmd,raw,labels);self.p=self.witness.provider
+    self.route=lib.atlas_native_doc_route_create(pin,C.byref(self.p));assert self.route and lib.atlas_native_doc_route_attach(self.route,self.c.s)==OK
     assert self.c.finish()==OK;e=C.c_uint32();code=C.c_uint16();assert lib.atlas_sup_bind(self.c.s,C.byref(self.g),C.byref(self.r),0,C.byref(e),C.byref(code))==OK;self.ep=e.value
     self.orig_read=self.m.read;self.orig_write=self.m.write;self.m.read=self.read;self.m.write=self.write
     for k in text:edit(self.m,k)
     self.selector=self.m.sel;self.bank=self.m.data_sel
+   def afw(self,op,**kw):
+    raw=req(op,boot=self.g.boot,epoch=self.ep,owner=self.g.owner,**kw)
+    self.c.a.reads.clear();self.c.a.writes.clear();r=self.actual_rtl(10);assert r['state']==IDLE
+    assert self.c.a.rtl.fill(raw)['req'];assert self.c.pump()==OK
+    assert bytes(self.c.a.reads)==raw
+    got=b''.join(struct.pack('<H',self.actual_rtl(3)['cdata']) for _ in range(62));assert got==self.c.a.writes
+    assert self.actual_rtl(1,3)['state']==IDLE
+    return decode(got)
    def expected_frame(self):
     m=self.m;ver=m.ram[CVLO]+(m.ram[CVHI]<<16);off=m.ram[OFF];flags=m.ram[2805]+4*m.ram[2806];payload=self.text.ljust(1024,b'\0')[off:off+512] if m.ram[OP]==1 else bytes(512)
     return frame(self.g,self.ep,ver,flags,len(self.text),off,payload,m.ram[OP])
@@ -108,9 +125,14 @@ def main():
          elif self.name=='semantic-reply':a=mutated[idx]
         return original(op,a,b,c)
        self.c.a.rtl.op=alter
-      assert self.c.pump()==OK
+      pump=self.c.pump()
       self.c.a.rtl.op=self.actual_rtl
-      assert bytes(self.c.a.reads)==self.frames[-1];self.replies.append(bytes(self.c.a.writes));r=self.actual_rtl(10)
+      if self.name=='witness-read-loss' and self.pumps==2:
+       assert pump==FAULT and self.c.store.read()==self.c.old
+       r=self.actual_rtl(10);assert r['state']==6 and not r['armed']
+      else:
+       assert pump==OK
+       assert bytes(self.c.a.reads)==self.frames[-1];self.replies.append(bytes(self.c.a.writes));r=self.actual_rtl(10)
      return (8 if r['armed'] else 0)+r['state']+(16 if self.latch is not None else 0)
     if a==26309:return self.actual_rtl(10)['cwords']
     if a==26308:assert self.latch is not None;w=self.latch;self.latch=None;return w
@@ -128,7 +150,10 @@ def main():
     return self.orig_write(a,v)
    def finish(self):
     self.m.read=self.orig_read;self.m.write=self.orig_write;self.c.a.rtl.op=self.actual_rtl;self.c.close();lib.atlas_native_doc_route_destroy(self.route)
+    if self.witness:
+     print('ADW1 actual RTL coherent queries',len(self.witness.queries),flush=True);self.witness.close()
   cases=[('normal',b'Atlas16 wire'),('empty',b''),('odd',b'A'),('cross-block',b'ABCD'*128+b'Z'),('echo-loss',b'E'),('crc-reply',b'C'),('semantic-reply',b'M'),('release-reply',b'R')]
+  if a.adw1:cases.extend([('witness-read-loss',b'Q'),('witness-drain-loss',b'D')])
   for name,text in cases:
    if a.case and a.case!=name:continue
    c=Case(name,text);trace=None
@@ -136,14 +161,32 @@ def main():
     from atlas_native_doc_scope_trace import Trace
     trace=Trace(c,a.retire_trace)
    try:
-    ret,cycles=drive(c.m,'WRITER_GATE_ENTRY',('WRITER_GATE_DONE','WRITER_GATE_STOP','FAIL'),limit=3000000)
-    if name in ('echo-loss','crc-reply','semantic-reply','release-reply'):
+    good=name not in ('echo-loss','crc-reply','semantic-reply','release-reply','witness-read-loss')
+    def start_capture():
+     if c.witness and good:
+      c.witness.delivered=None
+      z,part=drive(c.m,'WRITER_GATE_ENTRY',('DOCW_POST_SCRUB','WRITER_GATE_STOP','FAIL'),limit=3000000)
+      assert z=='DOCW_POST_SCRUB',(name,z)
+      cap=P();seal=Seal();ver=C.c_uint32(99)
+      code=lib.atlas_native_doc_route_take(c.route,C.byref(cap),C.byref(seal),C.byref(ver))
+      assert code==CODE['STALE_GRANT' if name=='witness-drain-loss' else 'INCOMPLETE'] and not cap and ver.value==99
+      z,tail=drive(c.m,None,('WRITER_GATE_DONE','WRITER_GATE_STOP','FAIL'),limit=3000000)
+      return z,part+tail
+     return drive(c.m,'WRITER_GATE_ENTRY',('WRITER_GATE_DONE','WRITER_GATE_STOP','FAIL'),limit=3000000)
+    ret,cycles=start_capture()
+    if name in ('echo-loss','crc-reply','semantic-reply','release-reply','witness-read-loss'):
      assert ret=='WRITER_GATE_STOP' and c.reqs==(0 if name=='echo-loss' else 3 if name=='release-reply' else 2) and c.acks==(0 if name=='echo-loss' else 2 if name=='release-reply' else 1),(name,ret,c.reqs,c.acks);scrubbed(c.m);assert not any(c.m.ram[x] for x in SCRATCH) and c.c.store.read()==c.c.old
      if trace:trace.retire_stop()
      assert c.c.finish()==OK;print('PASS native failed closed',name,cycles,c.reqs,c.acks,flush=True)
     else:
      assert ret=='WRITER_GATE_DONE' and c.m.d==1 and c.m.sel==c.selector and c.m.data_sel==c.bank and c.reqs==c.acks==3,(name,ret,c.m.d,c.reqs,c.acks);scrubbed(c.m);assert not any(c.m.ram[x] for x in SCRATCH)
      for j,out in enumerate(c.replies):reply(out,c.g,c.ep,1,c.frames[j][6],len(text),512 if j==0 else 1024,j+1,bytes(32) if j==0 else md(text),1 if j<2 else 2,c.r)
+     if c.witness:c.witness.retire_delivery()
+     if name=='witness-drain-loss':
+      cap=P();seal=Seal();ver=C.c_uint32(99)
+      assert lib.atlas_native_doc_route_take(c.route,C.byref(cap),C.byref(seal),C.byref(ver))==CODE['STALE_GRANT'] and not cap and ver.value==99 and c.c.store.read()==c.c.old
+      assert c.c.finish()==OK;print('PASS failed ADW1 drain observation permanently prevents capture despite native return',flush=True)
+      continue
      cap=P();seal=Seal();ver=C.c_uint32();assert lib.atlas_native_doc_route_take(c.route,C.byref(cap),C.byref(seal),C.byref(ver))==CODE['OK'] and ver.value==1 and seal.length==len(text)
      if text:
       got=bytearray()
@@ -153,15 +196,28 @@ def main():
      lib.atlas_doc_capture_close(cap)
      if trace:trace.retire_return()
      if name=='normal':
-      edit(c.m,33);c.text+=b'!';z,n=drive(c.m,'WRITER_GATE_ENTRY',('WRITER_GATE_DONE','WRITER_GATE_STOP','FAIL'),limit=3000000)
+      edit(c.m,33);c.text+=b'!';z,n=start_capture()
       assert z=='WRITER_GATE_DONE' and c.reqs==c.acks==6 and c.m.d==1;scrubbed(c.m);assert not any(c.m.ram[x] for x in SCRATCH)
       for j,out in enumerate(c.replies[3:]):reply(out,c.g,c.ep,2,c.frames[j+3][6],len(c.text),512 if j==0 else 1024,j+1,bytes(32) if j==0 else md(c.text),1 if j<2 else 2,c.r)
+      if c.witness:c.witness.retire_delivery()
       cap=P();seal=Seal();ver=C.c_uint32();assert lib.atlas_native_doc_route_take(c.route,C.byref(cap),C.byref(seal),C.byref(ver))==CODE['OK'] and ver.value==2
       buf=C.create_string_buffer(seal.length);assert lib.atlas_doc_capture_read(cap,C.byref(c.g),C.byref(c.r),seal.snapshot,0,buf,seal.length)==0 and bytes(buf)==c.text
+      detached=bytes(buf)
       lib.atlas_doc_capture_close(cap)
       if trace:trace.retire_return()
       print('PASS two real native captures on same host grant; second retirements',n,flush=True)
-     assert c.c.store.read()==c.c.old and c.c.finish()==OK
+     if a.adw1 and name=='normal':
+      # Actual same C supervisor/AFSB/FWR path, after the detached native
+      # immutable document has cleared the private route. No Python
+      # persistence or physical disk, and no guest SAVE ABI claim.
+      b=c.afw(BEGIN,name=b'DOC.TXT',offset=len(detached),payload=md(detached));assert b['code']=='OK';tx=b['txid']
+      assert c.afw(CHUNK,txid=tx,payload=detached)['code']=='OK'
+      assert c.afw(COMMIT,txid=tx)['outcome']=='COMMITTED'
+      assert c.afw(RELEASE,txid=tx)['code']=='OK'
+      assert c.c.store.read().image==build_image({'OLD.TXT':b'a','DOC.TXT':c.text})
+      print('PASS detached actual native ADW1-witnessed bytes saved by same C FWR supervisor and actual RTL mailbox',flush=True)
+     else:assert c.c.store.read()==c.c.old
+     assert c.c.finish()==OK
      print('PASS actual native wire sender',name,'frames',c.reqs,'acks',c.acks,'retires',cycles,flush=True)
    finally:
     if trace:trace.close()

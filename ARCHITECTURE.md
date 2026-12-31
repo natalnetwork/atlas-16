@@ -2432,3 +2432,10 @@ coherent HPS query CDC. Two independent grant associations and exact
 mailbox identity qualify sampled metadata; verified scrub and exact
 native return are distinct from transport ACK. The storage authority
 remains independent. No CPU-local RAM address crosses the host boundary.
+
+DOS2bj introduces a source-only relative ADW1 witness window and C
+client; HPS can query a nonce and read verified metadata only, not
+stage access tags or receive source addresses. The actual CDC response
+is not consumed until exact ACK. AFSB status/live snapshots and exact
+ROM/mount authority independently validate every query. Capture remains
+separate from storage mutation, with native return distinct from ACK.

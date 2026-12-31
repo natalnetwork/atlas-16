@@ -2067,3 +2067,14 @@ proof and coherent immutable response; host denies on observed revoke.
 A sample is momentary evidence, never authority to mutate storage.
 Require actual current transport and mount authority plus physical
 constraints separately; no active R4 change.
+
+### R5 and DOS2bj
+For the measured R4 hot setup deficit of only 0.101 ns, use one
+placement-only Fitter seed change before further RTL changes.
+Keep actual R4 50 MHz clocks and constraints unchanged.
+
+ADW1 exposes only a fixed-size held witness response with no host
+writable access tags. C validates current actual AFSB/live/ROM/receipt
+before and after, duplicate reads, fields and exact ACK; ambiguous
+access permanently poisons the client. A successful capture is not
+authority to write storage. Physical board mapping remains explicit.

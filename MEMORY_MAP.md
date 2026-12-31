@@ -1623,3 +1623,8 @@ under BUSY10/event22. DOS2bh/bi use read-only retired-signal witness
 and a private source-only coherent query interface, not a mapped region
 or a public guest register. No address or physical pin is assigned;
 the actual R4 map/ROM remains unchanged.
+
+DOS2bj private relative ADW1 HPS word interface has capability 0,
+status 1, nonce GO 2, echo 3, sample 4..14, exact ACK 15. No absolute
+address, no CPU guest register, and no authority/sector/payload word.
+R4/R5 physical memory map and constraints are untouched.

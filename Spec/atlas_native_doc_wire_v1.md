@@ -247,3 +247,62 @@ witness checks including the new queries. Normal keyboard event
 retirements and bank state are identical. HPS-side C provider, complete
 CPU RTL/frontend integration and physical privileged board binding
 are separate next steps.
+
+## DOS2bj — ADW1 relative HPS witness window and trusted C client
+
+The source-only relative full-width word interface is HPS-private.
+It has no absolute physical address and is not guest-mapped.
+
+| Word | Read / write | Meaning |
+|---:|---|---|
+| 0 | R | capability ASCII ADW1 (0x31574441) |
+| 1 | R | ready bit0, busy bit1, valid bit2, ok bit3, fault bit4, independently live bit5; other bits zero |
+| 2 | W | nonzero monotonic nonce GO, only from ready |
+| 3 | R | exact echoed query nonce, only with valid response |
+| 4–14 | R | eleven words of the 346-bit actual sample, low bits first, six high unused bits zero; all zero unless OK |
+| 15 | W | exact response nonce ACK |
+
+The host cannot stage a boot, lease, owner, mailbox ID, address or
+payload through this window. These tags are latched from the actual
+independent HPS authority on GO and independently checked against the
+CPU context. The CDC response remains unconsumed while HPS reads the
+eleven words, so observed CPU revoke still masks it. Host revoke or
+tag change makes a held result permanently unusable. Wrong ACK, busy
+GO, partial or simultaneous read/write, and zero nonce fault and drain
+without issuing a second query. Privilege withdrawal masks access and
+drains a pending response if possible; a stopped clock needs coordinated
+reset. No physical RAM access or write authority is created.
+
+The C provider `atlas_native_doc_witness_client` accepts only a pinned
+ingress/receipt, privileged relative ordered register access, actual
+independent AFSB transport snapshot/live callbacks and independent exact
+ROM/Writer code proof. It performs two actual AFSB snapshots bracketing
+one new query, accepting only fully captured CLAIMED 282/282 or exact
+nonzero-ID IDLE and identical tags/state/counts before/after. It rereads
+all eleven words, exact nonce and status, rejects reserved bits,
+inconsistent role/state/metadata, zero version and wrong identity. It
+requires exact consumed ACK plus post-query live mount and ROM proof.
+If any result or I/O is ambiguous the client is permanently poisoned,
+never retries GO or storage, and leaves output untouched. The supervisor
+must independently fence/drain; coordinated witness reset is required
+before a new client after uncertainty. DRAINING is never delivery.
+
+Verification:
+- Six clock ratios, 3,838 relative window checks; eight executable RTL
+  mutations rejected. 54 typed C checks across 24 fault classes, eleven
+  executable C mutations rejected.
+- The actual linked native sender, real AFSB RTL mailbox, C
+  supervisor/durable file store, actual ADW1 window+CDC and C witness
+  client are composed in the instruction-model fixture (not physical
+  HPS or complete CPU RTL). 69 coherent queries; five successful
+  captures including two real versions of one grant, empty, odd and
+  cross-block, six fault paths including ADW1 read loss before sealing
+  and drain observation loss despite native return. A real mailbox
+  ACK while the native gate restores state yields INCOMPLETE. The second
+  detached native Writer document is saved and read back through the
+  same actual C FWR supervisor and synthetic generation store; no
+  Python persistence. All ordinary key/render event and bank state
+  comparisons remain exact. No public SAVE entry or physical FAT32
+  result is implied. Source role and code proof inputs are still
+  instruction-model fixtures in this composed test; the separate actual
+  retired monitor/CDC trace suite proves logic independently.

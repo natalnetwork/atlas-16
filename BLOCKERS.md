@@ -1969,3 +1969,11 @@ review remain open. No assembler, programming or media authorization.
   C provider, true CPU RTL/privileged HPS binding and physical CDC timing
   must be separately proven. Coordinated reset and independent transport
   liveness dominate; coherent metadata samples are not persistent grants.
+
+- R4 hot timing remains -0.101 ns despite otherwise successful actual
+  Fit; R5 same hardware and constraints, alternate placement seed only.
+  No physical gate released; actual R5 and complete independent
+  constraint/CDC/IO review needed.
+- DOS2bj ADW1 and C provider are logically verified but not physically
+  mapped. Actual integrated CPU RTL witness and privileged HPS
+  authority are separate go/no-go gates; native SAVE/FAT32 not yet ready.
