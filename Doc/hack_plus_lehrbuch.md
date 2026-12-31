@@ -19364,3 +19364,85 @@ Sitzungsschlüssel enthält? Warum darf allein das Lesen der
 Epoche noch keine Dateiübertragung starten?
 
 [Technischer Nachweis und Messdaten](../Spec/atlas_file_grant_echo_v1.md).
+
+# Entwicklungsnachtrag: Der erste native Dateiauftrag erreicht den Speicherdienst (DOS2w)
+
+Nun verbinden wir die zuvor einzeln geprüften Komponenten.
+Ein echtes ATX3-Programm startet im simulierten Hack+-Kern,
+baut einen Dateiauftrag auf und bestätigt ihn nach dem
+Ereignis. Der native Renderer nimmt die Textausgabe entgegen.
+Der Host-Betreuer hat seinerseits eine gültige Sitzung mit
+dem C-Speicherdienst eingerichtet und den Datei-Transport
+freigegeben. Keine der beiden Seiten darf dabei die
+Berechtigung von der anderen bloß unterstellen.
+
+## Zwei Nachweise müssen zusammenpassen
+
+Der Kernel liest die Boot- und Freigabe-Epoche zweimal
+aus dem geschützten Registerfenster. Er überprüft außerdem
+Besitzer, Dateiname, Länge und die Prüfsumme gegenüber
+der ursprünglichen, unveränderlichen Kopie. Erst wenn
+beide Lesevorgänge übereinstimmen und der Besitzer noch
+gültig ist, wird der native Transport aufgerufen.
+
+```mermaid
+flowchart TD
+    A["ATX3-Ereignis: BEGIN vorbereiten"] --> B["Native Darstellung akzeptiert"]
+    C["C-Speicherdienst: gültige Sitzung"] --> D["Geschützte Freigabe-Epoche"]
+    B --> E["Kernel liest und prüft zweimal"]
+    D --> E
+    E --> F{"Auftrag und Besitzer gültig?"}
+    F -->|Nein| X["Keine Dateiübertragung"]
+    F -->|Ja| G["Native AFW1-Anforderung und CRC"]
+    G --> H["AFSB zum C-Speicherdienst"]
+    H --> I["Verifizierte AFR1-Antwort"]
+    I --> J{"Identität und Transaktion stimmen?"}
+    J -->|Nein| T["Ungewiss: kein automatischer Wiederholungsversuch"]
+    J -->|Ja| K["Transaktion oder verständlichen Fehler behalten"]
+```
+
+Der Dienst beantwortet BEGIN entweder mit einem
+Transaktionsschlüssel oder einer Fehlermeldung. Der
+Schlüssel muss an den Dateinamen, die erwartete Länge,
+die Freigabe und den Besitzer gebunden bleiben. BEGIN
+allein schreibt noch keine Datei. Es eröffnet einen
+Speichervorgang, dem später Datenblöcke, Commit und die
+explizite Freigabe folgen.
+
+## Warum das Betriebssystem einen aktiven Vorgang nicht einfach vergisst
+
+Ein Verlassen der Anwendung oder ein Wechsel der Betriebsart
+darf eine laufende Transaktion nicht unbemerkt löschen.
+Darum bleibt bei einem unklaren Transportzustand die
+Information über den Auftrag erhalten. Ein defekter
+Rückkanal bedeutet nicht automatisch, dass eine Änderung
+nicht erfolgt oder ungeschehen ist. Die spätere Benutzeroberfläche
+muss unterscheiden können: Der Auftrag war ungültig,
+der Speicherdienst hat ihn sicher abgelehnt, der Vorgang
+ist noch aktiv oder das Ergebnis ist ungewiss.
+
+Im vorliegenden Versuch läuft der tatsächliche native
+BEGIN bis zu einem echten C-Dienst im Testsystem.
+Der Speicherdienst verwendet dafür nur
+synthetische reguläre Dateien; die SD-Karte und der USB-Stick
+werden nicht beschrieben. Die physische Abnahme und der
+vollständige native Dateischreibzyklus sind weiterhin
+getrennte Arbeitsschritte.
+
+In 14 Versuchen auf dem gemeinsamen simulierten CPU- und
+HPS-Transportpfad wurden unter anderem die Eröffnung neuer Dateien,
+bereits vorhandene Dateien, fehlende oder fremde Freigaben,
+veränderte Antworten sowie Beenden und Moduswechsel bei aktiver
+Transaktion geprüft. Sieben absichtlich fehlerhaft veränderte
+Implementierungen fielen durch die Prüfungen. Ein erfolgreicher
+erster BEGIN mitsamt erneuter Textdarstellung benötigt im Modell
+118.200 Instruktionen. Das ist keine gemessene SD-Karten-Schreibzeit;
+der Dienst hält den Auftrag lediglich offen.
+
+**Übung:** Welche Folgen hätte es, wenn die Anwendung nach
+einer fehlerhaften Antwort denselben Auftrag sofort erneut
+sendet, ohne den vorherigen Status zu prüfen? Erkläre,
+wo die Transaktionskennung gespeichert werden muss und
+warum ein bloßer Dateiname nicht ausreicht.
+
+[Technischer Nachweis und Messdaten](../Spec/atlas_atx3_file_begin_dispatch_v1.md).

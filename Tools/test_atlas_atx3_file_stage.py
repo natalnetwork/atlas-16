@@ -7,10 +7,10 @@ from hack_ref import Hack
 from atlas_app import encode,TEXT
 from atlas_atx3_file_stage import BASE,MARK,LENGTH,OWNER,MODE,BANK,IDX,ROLE,START,END
 
-def build_candidates(font,*,dos_scene=False,app_begin=False):
+def build_candidates(font,*,dos_scene=False,app_begin=False,app_dispatch=False):
  opts=dict(profile=8,lookup_recheck=True,phase_isolation=True,owner_publish=True,cold_messages=True,file_gate_candidate=True,file_crc_candidate=True,file_async_candidate=True,file_dispatch_candidate=True,file_loader_banked_candidate=True)
  src=profile_source(font,True);old,_,ol,ob,_=build_rom(src,**opts);assert hashlib.sha256(old).hexdigest()==BASE
- raw,_,labels,budget,_=build_rom(src,**opts,file_app_stage_candidate=True,file_scene_banked_candidate=dos_scene or app_begin,file_app_begin_candidate=app_begin)
+ raw,_,labels,budget,_=build_rom(src,**opts,file_app_stage_candidate=True,file_scene_banked_candidate=dos_scene or app_begin or app_dispatch,file_app_begin_candidate=app_begin or app_dispatch,file_app_dispatch_candidate=app_dispatch)
  print("DOS2s candidate",hashlib.sha256(raw).hexdigest(),"common",budget["common_linked_words"])
  return (old,ol,ob),(raw,labels,budget)
 class CPU(Hack):

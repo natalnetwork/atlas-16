@@ -4,10 +4,13 @@ from pathlib import Path
 from test_atlas_atx3_file_begin import builds,app,cases,envelope
 ROOT=Path(__file__).resolve().parents[1]
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--app-dispatch',action='store_true');a=p.parse_args()
  if os.environ.get('ATLAS_APP_BEGIN_SOURCE'):
   spec=importlib.util.spec_from_file_location('atlas_atx3_file_begin',os.environ['ATLAS_APP_BEGIN_SOURCE']);m=importlib.util.module_from_spec(spec);sys.modules[spec.name]=m;spec.loader.exec_module(m)
- raw,l,b=builds(a.font)
+ if a.app_dispatch:
+  from test_atlas_atx3_file_begin_dispatch import candidate
+  raw,l,b=candidate(a.font)
+ else:raw,l,b=builds(a.font)
  rows=[(n,d,k,w,0) for n,d,k,w in cases()]+[(n,envelope(),None,0,i) for i,n in enumerate(('owner','mode','no-grant','armed','wrong-marker','stale-descriptor','busy-render'),1)]
  rows += [('duplicate',envelope(),None,0,8),('failed-event',envelope(),None,0,9),('publish-owner',envelope(),None,0,10)]
  if a.case:rows=[r for r in rows if r[0]==a.case]

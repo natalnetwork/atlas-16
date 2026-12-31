@@ -7545,3 +7545,19 @@ actual AFSB/host offer and prepared native BEGIN in a single fixture,
 then trusted transaction/receipt. Separate source-only candidate.
 
 Systembuch 424 Seiten, 216 Diagramme.
+
+DOS2w explicit opt-in: actual ATX3 app native BEGIN, prepared marker3,
+coherent read-only grant echo twice, descriptor/owner/mode/IRQ checks,
+native AFSB and real C durable supervisor in one simulated core.
+Retained state/owner/boot/epoch/Tx/name/total/result RAM3659..3681.
+No app-supplied authorization or fixture typed descriptor injection.
+14 actual end-to-end cases and 7 compiling omissions rejected; exact
+wire/receipt, owner/lease rejects, retained uncertain state, blocked
+exit/toggle. Synthetic images unchanged (BEGIN does not write).
+24,490 common words, 86 free; native normal BEGIN+render 118,200
+retirements, not board timing. All 1,690 loader/7 START, 16 generic
+stage, 24 local BEGIN, 43 scene and 6 legacy C-peer regression outcomes
+retained; cold loader +10, scene/legacy call +6 retires each, START
+unchanged. Next recover shared ROM for native CHUNK/COMMIT/ABORT/
+RELEASE; independent production CDC/witness, public SDK, FPGA and
+USB/FAT32 acceptance still open. Systembuch 426 Seiten, 217 Diagramme.

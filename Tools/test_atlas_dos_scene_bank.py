@@ -10,11 +10,11 @@ OPTS=dict(profile=8,lookup_recheck=True,phase_isolation=True,owner_publish=True,
  file_gate_candidate=True,file_crc_candidate=True,file_async_candidate=True,file_dispatch_candidate=True,
  file_loader_banked_candidate=True,file_app_stage_candidate=True)
 
-def build_candidates(font,red=False,*,app_begin=False):
+def build_candidates(font,red=False,*,app_begin=False,app_dispatch=False):
  src=profile_source(font,True)
  old,_,ol,ob,_=build_rom(src,**OPTS);assert hashlib.sha256(old).hexdigest()==BASE
  if red:return (old,ol,ob),(old,ol,ob)
- raw,_,labels,budget,_=build_rom(src,**OPTS,file_scene_banked_candidate=True,file_app_begin_candidate=app_begin)
+ raw,_,labels,budget,_=build_rom(src,**OPTS,file_scene_banked_candidate=True,file_app_begin_candidate=app_begin or app_dispatch,file_app_dispatch_candidate=app_dispatch)
  return (old,ol,ob),(raw,labels,budget)
 
 class CPU(Model):

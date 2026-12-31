@@ -4,10 +4,10 @@ from pathlib import Path
 from test_atlas_atx3_file_stage import build_candidates,app
 ROOT=Path(__file__).resolve().parents[1]
 def main():
- p=argparse.ArgumentParser();p.add_argument('--baseline',action='store_true');p.add_argument('--dos-scene',action='store_true');p.add_argument('--app-begin',action='store_true');p.add_argument('--case');p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--baseline',action='store_true');p.add_argument('--dos-scene',action='store_true');p.add_argument('--app-begin',action='store_true');p.add_argument('--app-dispatch',action='store_true');p.add_argument('--case');p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);a=p.parse_args()
  if os.environ.get('ATLAS_STAGE_SOURCE'):
   spec=importlib.util.spec_from_file_location('atlas_atx3_file_stage',os.environ['ATLAS_STAGE_SOURCE']);m=importlib.util.module_from_spec(spec);sys.modules[spec.name]=m;spec.loader.exec_module(m)
- old,new=build_candidates(a.font,dos_scene=a.dos_scene,app_begin=a.app_begin);raw,labels,budget=old if a.baseline else new
+ old,new=build_candidates(a.font,dos_scene=a.dos_scene,app_begin=a.app_begin,app_dispatch=a.app_dispatch);raw,labels,budget=old if a.baseline else new
  rows=[('even',0,4,'',256,1,2,0,1),('odd',0,3,'',256,1,2,0,1),('maximum',0,512,'',256,1,2,0,1),
  ('zero',0,0,'',256,6,0,0,0),('oversize',0,513,'',512,6,0,0,0),('negindex',65535,1,'',256,6,0,0,0),
  ('overrun',255,3,'',256,6,0,0,0),('edge',255,2,'',256,1,2,0,1),('duplicate',0,4,'duplicate',256,6,0,0,1),
