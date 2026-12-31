@@ -138,7 +138,8 @@ module hack_cpu
 #(
     parameter integer SYNC_ROM = 0, // 1: alternate synchronous fetch and execute
     parameter integer STALLABLE = 0, // 1: external hold freezes both phases
-    parameter integer IRQ_EXT = 0 // 1: optional precise Hack+ IRQ context
+    parameter integer IRQ_EXT = 0, // 1: optional precise Hack+ IRQ context
+    parameter integer PURE_STORE = 0 // separate A/D-only file-store datapath
 )(
     input  logic        clk,
     input  logic        rst,          // synchroner Reset (active high)
@@ -163,7 +164,8 @@ module hack_cpu
     output logic        irq_return_commit,
     output logic        irq_context_valid,
     // Program Counter
-    output logic [14:0] pc            // 15-bit PC (max. 32K Instruktionen)
+    output logic [14:0] pc,           // 15-bit PC (max. 32K Instruktionen)
+    output wire [15:0] pure_store_data // valid only for a pure M-destination store
 );
 
     // -------------------------------------------------------------------------
@@ -226,6 +228,17 @@ module hack_cpu
     // Schreiben nur bei C-Instruction mit dest[0] (M-Bit) gesetzt
     // -------------------------------------------------------------------------
     assign mem_out   = alu_out;
+    // Native file MMIO never accepts an instruction reading M and writing
+    // M simultaneously. Its pure writes therefore use A/D only. A separate
+    // ALU cone removes memory-mapped data/revoke from the write DATA path
+    // without delaying or bypassing the actual access/retirement guard.
+    generate if(PURE_STORE!=0)begin:independent_store
+        wire [15:0] value /* synthesis keep */;
+        hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(c.comp),.out(value),.zr(),.ng());
+        assign pure_store_data=value;
+    end else begin:no_independent_store
+        assign pure_store_data=16'b0;
+    end endgenerate
     assign mem_addr  = {1'b0, reg_a[14:0]};
     assign mem_read_intent = instruction_valid && (inst_type == C_INST) && c.a_bit;
     assign mem_write_intent = instruction_valid && (inst_type == C_INST) && c.dest[0];

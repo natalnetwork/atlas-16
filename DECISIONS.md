@@ -1995,3 +1995,9 @@ ordering logic using vendor-supported keep nodes in 24 parallel six-bit
 groups. The exact 144-bit relation remains combinational; do not insert
 a delayed privilege revocation, waive timing or change the CPU clock.
 Actual R2 Quartus STA must establish the benefit.
+
+- TimingFix R3: do not delay immediate withdrawal or mask a timing path.
+  The AFSB frontend rejects M-read/write instructions. A separate
+  combinational A/D-only ALU output is used only by the file transport;
+  all guards and the architectural ALU/CPU state transitions are retained.
+  Additional logic is preferable to a false-path waiver or extra guest cycles.

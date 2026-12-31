@@ -1918,3 +1918,7 @@ identity comparison and owner control into CPU/file/sector traffic.
 R2 kept group comparison tested in RTL only; actual fresh fit required.
 The 3 unconstrained clocks and 35 input/39 output ports and CDC
 review remain open. No assembler, programming or media authorization.
+
+- R3 AFSM physical timing: actual R2 worst setup -1.354 ns; R3 structural
+  pure-store data fix tested in RTL but actual Map/Fit/STA pending.
+  Keep 50 MHz, unchanged SDC, and independent CDC/driver review.

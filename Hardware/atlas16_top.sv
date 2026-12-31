@@ -221,6 +221,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [15:0] cpu_instruction;
     logic [15:0] cpu_mem_addr;
     logic [15:0] cpu_mem_out;
+    wire [15:0] cpu_file_store_data;
     logic        cpu_mem_write;
     logic [15:0] cpu_mem_in;
     logic        cpu_rst_combined;
@@ -266,13 +267,15 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [15:0] irq_rd;
     logic timer_irq,blit_done_irq,blit_error_irq,vblank_irq;
     logic snd_refill_irq,snd_fault_irq,snd_midi_irq;
-    hack_cpu #(.SYNC_ROM(1), .STALLABLE(1), .IRQ_EXT(1)) cpu_inst (
+    hack_cpu #(.SYNC_ROM(1), .STALLABLE(1), .IRQ_EXT(1),
+               .PURE_STORE(FILE_SERVICE_CANDIDATE!=0 && FILE_CONFIG_VALID)) cpu_inst (
         .clk         (clk),
         .rst         (cpu_rst_combined),
         .hold        (cpu_hold),
         .instruction (cpu_instruction),
         .mem_in      (cpu_mem_in),
         .mem_out     (cpu_mem_out),
+        .pure_store_data(cpu_file_store_data),
         .mem_addr    (cpu_mem_addr),
         .mem_write   (cpu_mem_write),
         .instruction_valid(cpu_instruction_valid),
@@ -647,7 +650,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
             .grant_readdata(FILE_AFGE_RDATA),.grant_waitrequest(FILE_AFGE_WAIT),
             .hack_plus(hack_plus),.service_active(FILE_SERVICE_ACTIVE),.irq_context(cpu_irq_context_valid),
             .cpu_select(sel_file_bulk),.cpu_retire(cpu_retire),.cpu_read_intent(cpu_read_intent),
-            .cpu_write_intent(cpu_write_intent),.cpu_offset(cpu_mem_addr[2:0]),.cpu_wdata(cpu_mem_out),
+            .cpu_write_intent(cpu_write_intent),.cpu_offset(cpu_mem_addr[2:0]),.cpu_wdata(cpu_file_store_data),
             .cpu_rdata(file_bulk_rd),.echo_select(sel_file_echo),.echo_scope(FILE_ECHO_SCOPE),
             .echo_rdata(file_echo_rd),.grant_active(FILE_GRANT_ACTIVE),.armed(FILE_ARMED),
             .cpu_words(),.state_code(),.fenced(),.req_valid(),.req_boot(),.req_lease(),.req_owner(),.req_id(),

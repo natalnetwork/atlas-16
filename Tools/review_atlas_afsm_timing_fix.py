@@ -27,7 +27,7 @@ def review(archive,kit):
     rows=get_rows(archive)
     with zipfile.ZipFile(kit) as z:
         prefixes={PurePosixPath(n).parts[0] for n in z.namelist()}
-        require(len(prefixes)==1 and prefixes<= {NAME,"Atlas16-AFSM-TimingFix-R2"},"unknown kit")
+        require(len(prefixes)==1 and prefixes<= {NAME,"Atlas16-AFSM-TimingFix-R2","Atlas16-AFSM-TimingFix-R3"},"unknown kit")
         prefix=prefixes.pop()
         for n in ("SOURCE-SHA256SUMS","QSYS-SHA256SUMS"):
             require(rows[n]==z.read(prefix+"/"+n),"changed "+n)

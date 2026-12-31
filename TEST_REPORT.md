@@ -7896,3 +7896,24 @@ wrong, 180,228 typed operations each. R1 evidence rejected for R2 kit;
 fresh parser shape synthetic fixture passes. Read-only CDC detail kit
 generator tested on accepted R1 report; bash/Tcl syntax checked only,
 not yet run on a vendor database.
+
+### TimingFix R3, source candidate
+R2 exact report archive review: all four exit codes zero; setup hot
+-1.354 ns / TNS -275.990 ns; cold -1.314 ns / TNS -232.436 ns;
+worst hold +0.076 ns; 13,640 ALMs, 19,422 registers, 265 RAM blocks,
+2 DSPs, 172 correct pins, 32 nonnegative HPS DDR margin entries.
+R3 `tb_atlas_cpu_pure_store` actual CPU: 32,768 checks across all 64
+ALU control encodings, 128 A/D pairs, changed memory data, M-source
+selection and hold. Missing port test failed before implementation;
+mutant selecting memory instead of A rejected at first comparison.
+Actual top synthetic file transfer: 271,798 checks with ROM-trust
+withdrawal and 271,797 checks with owner withdrawal. Both check every
+282 request words and 62 response words as well as native CRC and
+same-edge withdrawal. Exact R3 source ZIP validated; only two production
+HDL files differ from R2, plus readme/script; QSF, SDC, Qsys manifest
+and ROM remain identical. No physical timing claim.
+Full board-services simulation: exact pinned ROM 5,322,432 checks and
+102 retires; self-consistent different ROM 5,322,428 checks, zero retires.
+Actual native AFSM integration (direct payload, CDC lease and actual
+supervisor): 5,322,592 checks/125 retires exact, 5,322,572/zero wrong;
+180,228 typed operations each. All counts match R2 exactly.

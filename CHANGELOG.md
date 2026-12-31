@@ -2000,3 +2000,6 @@ verification; existing FWR save, commit/recovery and guest ABI unchanged.
 R1 actual setup violation reduced by 3.146 ns, with 214 fewer ALMs.
 R2 retains parallel identity equality groups with exact immediate
 revocation, tested every owner bit. Fresh actual STA still required.
+
+- AFSM TimingFix R3: isolate pure file write data from the memory-read
+  ALU cone; preserve original CPU and timing/security contract.

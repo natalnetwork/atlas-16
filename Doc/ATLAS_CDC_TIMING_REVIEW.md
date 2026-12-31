@@ -92,3 +92,14 @@ Vendor references for the diagnostics: [report_ucp](https://resources.altera.com
 [get_register_info](https://resources.altera.com/quartushelp/25.3/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_get_register_info.htm).
 The generator and shell/Tcl syntax were verified against actual R1
 source/report binding; execution on the vendor database remains open.
+
+## TimingFix R2 actual follow-up
+
+R2 completed all tool stages but setup remains negative (hot -1.354 ns,
+cold -1.314 ns); hold +0.076 ns. The three unconstrained clock targets
+and 35 input/39 output ports remain unchanged. Targeted reports now
+identify a path from the HPS Avalon agent saved_data through DDR
+revoke/hold and the native file read/ALU/write data cone. The R3 source
+candidate separates pure file-write data from memory read data without
+changing the actual live-access checks. The independent physical
+clock-domain review remains open, regardless of the next setup result.

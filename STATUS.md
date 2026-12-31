@@ -4345,3 +4345,18 @@ six-bit comparison nodes for the full 144-bit exact identity and
 their combinational reduction in both board authority and supervisor.
 No SDC, clock, CPU cycle or dynamic revocation changes. RTL owner
 tests pass; fresh actual R2 Map/Fitter/STA evidence pending.
+
+### TimingFix R3 — separate pure file-store datapath
+Actual R2: Map, Fitter, STA and targeted TimeQuest completed successfully
+as tool stages, but setup closure failed: cold -1.314 ns, hot -1.354 ns
+(sys_clk 50 MHz); TNS -232.436/-275.990 ns; hold +0.076 ns. 13,640/41,910
+ALMs, 19,422 registers, 265/553 RAM blocks, 2/112 DSPs; 172/172 pins
+and all 32 dedicated HPS DDR margins matched/passed. The worst path
+changed to HPS mailbox saved_data[24] through DDR revoke/hold, native
+file read selection, CPU ALU and file transfer capture memory. The actual
+file frontend accepts pure writes only (read intent must be false), hence
+this memory-read-to-file-write data cone is unnecessary. R3 calculates
+exactly the same ALU result from A/D independently for that path. The
+ordinary Hack CPU ALU, retirement, revoke/match checks, clock and all
+constraints remain unchanged. No added CPU cycles. Fresh R3 actual
+Map/Fit/STA is required; no physical access authorized.

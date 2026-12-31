@@ -2432,3 +2432,6 @@ corners. R1 improved setup by 3.146 ns, but has negative slack and
 cannot be physically admitted. Retain the independent CDC/MTBF,
 external I/O, HPS authority, 720p/audio and native-media gates. Books
 remain technical reference only until the system project is complete.
+
+- [ ] R3 AFSM: actual 50-MHz Map/Fit/STA with independent file pure-store
+  data; review fitted CDC/IO and board access gates before hardware test.
