@@ -98,7 +98,7 @@ def package(source,evidence,out,observed_qsf=None):
             verified(base,name,digest)'''
         if verifier.count(old)!=1:raise ValueError("verifier layout changed")
         verifier=verifier.replace(old,new)
-        folder=NAME+"-Verified"
+        folder=NAME+"-"+prefix.rsplit("-",1)[-1]+"-Verified"
     files={"map-gate.json":json.dumps(gate,indent=2,sort_keys=True)+"\n","verify_local.py":verifier,"cdc.tcl":TCL,"cdc.sh":SCRIPT.replace("PROJECT_NAME",prefix),
            "START-HIER.txt":f"""ATLAS16 – DETAILLIERTE CDC UND I/O ZEITANALYSE
 Aus dem entpackten Verzeichnis:

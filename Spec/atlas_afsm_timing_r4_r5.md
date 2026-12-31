@@ -105,3 +105,34 @@ candidate wrapper elaborates with missing generated Qsys modules
 ignored solely for syntax. Fresh Quartus Fit/STA and independent CDC
 review are required, not implied by those tests. No physical
 programming or storage access.
+
+## Actual R6 fit (2026-12-31)
+
+The complete R6 archive is independently matched to the exact source
+and generated-Qsys manifests and actual Fitter Seed 2. Compared with
+R5, the only logical delta is the dedicated KEY0 qualifier above.
+
+| Metric | R5 | R6 |
+|---|---:|---:|
+| Worst reported setup slack (ns) | +0.365 | +0.232 |
+| Worst hold slack (ns) | +0.076 | +0.076 |
+| Slow cold/hot sys_clk Fmax (MHz) | 51.05 / 50.93 | 50.59 / 50.79 |
+| Logic ALMs | 13,582 | 13,643 |
+| Registers | 19,425 | 20,864 |
+| RAM blocks / DSPs | 265 / 2 | 265 / 2 |
+| Unconstrained input paths | 19,766 | 132 |
+| Unconstrained input ports | 35 | 35 |
+| Unconstrained output paths | 324 | 328 |
+| Unconstrained output ports | 39 | 39 |
+| Unconstrained clocks | 3 | 3 |
+
+The open input path count shrinks by 99.33%; count is a diagnostic,
+not a blanket safety waiver. All reported timing rows are nonnegative,
+all 172 expected pins matched, full HPS DDR interface margins contained
+zero negative entries. The worst targeted cold system path is
++0.232 ns, hot +0.311 ns. Actual source-only qualification preserved
+the 50 MHz target but increased the mapped register count. R6 QSF
+diff was exactly the same Quartus-version metadata append as R5;
+the new read-only R6 CDC package pins that observed hash. The fresh
+remaining CDC/I/O reports, reviewed real synchronizers and the
+privileged driver gate still precede hardware release.

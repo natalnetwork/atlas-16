@@ -8067,3 +8067,10 @@ normal event retirement changes; physical HPS and board scope excluded.
   102 rejected independent parser cases); actual RTL supervisor suite
   17 cases; existing ADC1 route 31 outcomes across seven cases. All
   passed. Host witness admission and real board are still separate.
+
+Actual R6 Quartus Fit/STA/targeted paths all completed with 172 pins
+matched, no negative timing or HPS DDR margins. 13,643 ALMs, 20,864
+registers, 265 RAM blocks, 2 DSPs. Unconstrained input path count
+reduced by 99.33% to 132; 3 clocks and 39 output ports still require
+review. Exact R6 QSF version metadata only; verified read-only CDC
+package generated. Not a physical FPGA acceptance.

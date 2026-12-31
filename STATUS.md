@@ -4467,3 +4467,7 @@ one-shot, host-selected destination save coordinator using the actual
 durable C FWR/journal. The exact native capture was saved and verified
 in an isolated regular-image test. Guest SAVE/API and physical FAT32,
 USB and board acceptance remain open.
+
+Actual R6 subsequent physical toolchain report: 50 MHz timing checks
+nonnegative, worst setup +0.232 ns/hold +0.076 ns; 132 instead of
+19,766 unconstrained input paths. Fresh CDC details pending.
