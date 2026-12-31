@@ -4090,3 +4090,19 @@ Independent CPU native owner/mount witness and ordered privileged
 physical HPS mapping still need production integration. Systembuch
 430 Seiten, 221 Diagramme. Next: independently derived native owner
 scope and real board HPS storage service.
+
+### DOS2ad — derived native owner/scope witness (opt-in)
+
+Fixed authenticated ROM monitor mirrors actual CPU retired writes to
+17 documented kernel words and checks current owner/mode, protected
+gate, bank/PC, stage/transaction and IRQ scope. No testbench calling or
+guest-supplied scope in this candidate. 32 directed checks, 13 rejected
+compiling mutations; eight real CPU/ROM/AFSB/AFGE/C-peer scenarios
+(34 exact wire exchanges, 8,219,859 independent observation checks)
+retain wire results and model retirements exactly. Same ROM SHA/profile;
+generic structural 178 LUT6/272 FF, zero SCC. Independent authenticated
+ROM and CPU-local RAM ownership, HPS boot/lease/mount witness and
+physical device mapping remain production requirements. No SD/USB/
+FAT32 or FPGA/ARM hardware acceptance. Systembuch 431 Seiten,
+222 Diagramme. Next: actual top-level board-ready protected profile
+and privileged HPS/Linux storage daemon, exchange media.

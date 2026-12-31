@@ -1,0 +1,48 @@
+{
+  "rom_sha": "9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b",
+  "rtl_sha": "224a73f49a1cf5456e368c23aa1106e44493a1f562466d613adc3dec417a0e04",
+  "checks": 32,
+  "rejected_mutations": [
+    "unretired",
+    "bank-write",
+    "wrong-owner",
+    "wrong-mode",
+    "overlap",
+    "irq",
+    "file-page",
+    "echo-pc",
+    "job-marker",
+    "stage-marker",
+    "pending-pc",
+    "rom-trust",
+    "reset-clear"
+  ],
+  "profile": {
+    "ECHO_BEGIN_PC": {
+      "label": "DOS2W_ECHO_BEGIN",
+      "page": 7,
+      "pc": 27695
+    },
+    "ECHO_END_PC": {
+      "label": "DOS2W_ECHO_END",
+      "page": 7,
+      "pc": 27780
+    },
+    "Y_ECHO_BEGIN_PC": {
+      "label": "DOS2Y_ECHO_BEGIN",
+      "page": 7,
+      "pc": 29192
+    },
+    "Y_ECHO_END_PC": {
+      "label": "DOS2Y_ECHO_END",
+      "page": 7,
+      "pc": 29300
+    },
+    "PENDING_PC": {
+      "label": "DOS2O_PENDING",
+      "page": null,
+      "pc": 21091
+    }
+  },
+  "scope": "independent authenticated ROM and CPU-local RAM contract; actual native test separate"
+}

@@ -63,7 +63,7 @@ def builds(font,red=False):
     return raw,l,b
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');p.add_argument('--hps-grant',action='store_true');p.add_argument('--h-half',type=int,default=2);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');p.add_argument('--hps-grant',action='store_true');p.add_argument('--h-half',type=int,default=2);p.add_argument('--native-witness',action='store_true');a=p.parse_args();assert not a.native_witness or a.hps_grant
  if a.status_regression or a.status_baseline or a.hps_grant:
   from test_atlas_atx3_file_status import builds as build_status
   if a.status_regression:assert a.case in ('after-release','blocked-write','read-timeout')
@@ -79,7 +79,7 @@ def main():
   args=dict(entry='DOS1D_APP_BOUNDARY',return_='KEY_POLL',read='APP_READ',commit='APP_COMMIT',timer='TIMER_ISR',kernel='KERNEL_START',kernel_return='CONSOLE_STEP',call='SHELL_APP_RENDER_OK',done='DOS2K_DONE',trap='DOS2K_TRAP',page='DOS2K_PAGE',ret='DOS2K_RETURN_WRITE',crc='DOS2K_REQUEST_CRC',txpc='DOS2K_TRANSPORT',replycrc='DOS2K_CRC_INIT',semantic='DOS2K_RESPONSE_SEMANTIC',
   soft_req='DOS2L_REQUEST_SOFT',soft_reply='DOS2L_REPLY_SOFT',hw_start='DOS2L_CRC_DRIVER',hw_end='DOS2L_CRC_END',irqpc='DOS2L_CRC_PUSHED',pending='DOS2O_PENDING',resume='DOS2O_RESUME',pendwrite='DOS2O_PENDING_WRITE',
   app_first='SHELL_APP_BEGIN',app_loaded='SHELL_APP_LOADED',app_started='SHELL_APP_STARTED',app_render='SHELL_APP_RENDER',app_key='SHELL_APP_KEY',app_key_done='SHELL_APP_KEY_DONE',app_reply='DOS2X_REPLY_BODY',app_restore='SHELL_APP_RESTORE',app_toggle='SHELL_APP_TOGGLE',native_call='DOS2K_CALL',echo_start='DOS2W_ECHO_BEGIN',echo_end='DOS2W_ECHO_END',app_trap='DOS2W_TRAP',typed_trap='DOS2U_TRAP',loader_trap='DOS2R_LOADER_TRAP',owner_trap='DOS_OWNER_STOP',app_error='SHELL_APP_ERROR',x_restore='DOS2X_RESTORE_WRITE',y_echo_start='DOS2Y_ECHO_BEGIN',y_echo_end='DOS2Y_ECHO_END')
-  cmd=compile_core(a.iverilog_root.resolve(),d/'rtl',True,False,True,grant=a.hps_grant,h_half=a.h_half)+[f'+rom={rom}']+[f'+{k.rstrip("_")}={l[v][1]}' for k,v in args.items()]
+  cmd=compile_core(a.iverilog_root.resolve(),d/'rtl',True,False,True,grant=a.hps_grant,h_half=a.h_half,witness_labels=l if a.native_witness else None)+[f'+rom={rom}']+[f'+{k.rstrip("_")}={l[v][1]}' for k,v in args.items()]
   for case in ('two-chunks','maximum','abort','early-commit','oversize','corrupt-chunk','corrupt-commit','corrupt-release','revoke-between','grant-stop-between','no-transaction','after-release','bad-command','blocked-write','blocked-read','write-timeout','read-timeout','carry-64k'):
    if a.case and a.case!=case:continue
    if case=='carry-64k' and not a.case:continue # explicit slow integration test
@@ -164,6 +164,7 @@ def main():
      if a.hps_grant:
       assert len([w for w in c.grant_writes if w[0]==16])==1 and not link.op(52)['data']
       out[case]['grant_go_count']=1;out[case]['grant_reads']=c.grant_reads
+      if a.native_witness:out[case]['witness_checks']=link.op(53)['data'];assert out[case]['witness_checks']>1000
      print('PASS DOS2z',case,out[case],flush=True);continue
     if case=='early-commit':event(68,6,[],deny=True)
     if case=='bad-command':
@@ -212,6 +213,7 @@ def main():
     if a.hps_grant:
      assert len([w for w in c.grant_writes if w[0]==16])==1 and not link.op(52)['data']
      out[case]['grant_go_count']=1;out[case]['grant_reads']=c.grant_reads
+     if a.native_witness:out[case]['witness_checks']=link.op(53)['data'];assert out[case]['witness_checks']>1000
     print('PASS DOS2z',case,out[case],flush=True)
    finally:c.close()
  if a.report:a.report.write_text(json.dumps(dict(rom_sha=hashlib.sha256(raw).hexdigest(),budget=b,cases=out),indent=2)+'\n')

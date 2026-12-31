@@ -17,15 +17,19 @@ from test_atlas_dos_snapshot import record
 from atlasfs import parse_image
 BSTATE=3659;BTX=3668;BTOTAL=3670;BNAME=3672;BLOCAL=3680;BCODE=3681
 
-def compile_core(iv,exe,banked=False,save=False,stream=False,grant=False,h_half=2):
+def compile_core(iv,exe,banked=False,save=False,stream=False,grant=False,h_half=2,witness_labels=None):
  lib=iv/'lib/x86_64-linux-gnu/ivl'
  files=['hack_cpu.sv','atlas_instruction_overlay.sv','atlas_cpu_bank.sv','atlas_bank_window.sv',
   'atlas_file_transport.sv','atlas_file_guest_mmio.sv','atlas_ne2000_cdc_mailbox.sv','atlas_file_bulk_mover.sv',
   'atlas_file_hps_bulk_bridge.sv','atlas_file_hps_bulk_mmio.sv','atlas_file_wait_gate.sv','timer.sv','atlas_irq_controller.sv',
-  'experimental/atlas_reflected_file_crc.sv','atlas_file_grant_echo.sv','atlas_file_grant_hps.sv','atlas_file_authenticated_mmio.sv','tb_atlas_app_begin_transport.sv']
+  'experimental/atlas_reflected_file_crc.sv','atlas_file_grant_echo.sv','atlas_file_grant_hps.sv','atlas_file_authenticated_mmio.sv','atlas_file_native_scope.sv','tb_atlas_app_begin_transport.sv']
  top='tb_atlas_app_begin_transport'
+ witness_args=[]
+ if witness_labels:
+  roles={'W_ECHO_BEGIN':'DOS2W_ECHO_BEGIN','W_ECHO_END':'DOS2W_ECHO_END','W_Y_ECHO_BEGIN':'DOS2Y_ECHO_BEGIN','W_Y_ECHO_END':'DOS2Y_ECHO_END','W_PENDING_PC':'DOS2O_PENDING'}
+  witness_args=[f'-P{top}.APP_NATIVE_WITNESS=1',*[f'-P{top}.{k}={witness_labels[v][1]}' for k,v in roles.items()]]
  subprocess.run([str(iv/'bin/iverilog'),'-B',str(lib),'-g2012','-s',top,
-  *[f'-P{top}.{k}=1' for k in ('CRC_PRESENT','BULK_PRESENT','ASYNC_PRESENT','DISPATCH_PRESENT')],f'-P{top}.APP_BANKED={int(banked)}',f'-P{top}.APP_SAVE={int(save)}',f'-P{top}.APP_STREAM={int(stream)}',f'-P{top}.APP_HPS_GRANT={int(grant)}',f'-P{top}.H_HALF={h_half}',
+  *[f'-P{top}.{k}=1' for k in ('CRC_PRESENT','BULK_PRESENT','ASYNC_PRESENT','DISPATCH_PRESENT')],f'-P{top}.APP_BANKED={int(banked)}',f'-P{top}.APP_SAVE={int(save)}',f'-P{top}.APP_STREAM={int(stream)}',f'-P{top}.APP_HPS_GRANT={int(grant)}',f'-P{top}.H_HALF={h_half}',*witness_args,
   '-o',str(exe),*[str(ROOT/'Hardware'/n) for n in files]],check=True)
  return [str(iv/'bin/vvp'),'-M',str(lib),str(exe)]
 

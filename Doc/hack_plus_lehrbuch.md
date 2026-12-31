@@ -19603,3 +19603,43 @@ Hardware-Adressen, physische Taktgrenzen sowie echte SD-/USB-Medien
 sind noch nicht qualifiziert.
 
 [Technische Beschreibung und Prüfprotokoll](../Spec/atlas_file_hps_grant_v1.md).
+
+# Entwicklungsnachtrag: Der native Besitzer als Hardwarezeuge (DOS2ad)
+
+Eine Anwendung darf sich nicht selbst zum Besitzer einer Datei erklären.
+Der Kernel verwaltet dafür einen geprüften Status in reservierten
+RAM-Wörtern. Die neue RTL-Komponente beobachtet die tatsächlichen
+abgeschlossenen Schreibbefehle der CPU und spiegelt nur diese
+festgelegten Kernelwörter.
+
+```mermaid
+flowchart TD
+ A["Authentifizierter ROM-Stand"] --> B["Tatsächlich abgeschlossener CPU-Schreibbefehl"]
+ B --> C["Festgelegte Kerneladresse?"]
+ C -->|Nein| D["Keine Änderung des Zeugen"]
+ C -->|Ja| E["Besitzer, Modus und Freigabe spiegeln"]
+ E --> F["Unabhängigen HPS-Besitzer vergleichen"]
+ F --> G["Aufrufbereich und ROM-Bank prüfen"]
+ G --> H["Dateidienst oder Lesezugriff gestatten"]
+```
+
+Der Zeuge muss weder auf den Arbeitsspeicher des Gastes zugreifen noch
+einen Schreibauftrag auslösen. Er vergleicht den nativen Besitzer mit
+dem unabhängig festgestellten Besitzer auf der HPS-Seite. Dazu gehören
+die ROM-Bank, der Programmzähler, der Fortschritt des Kernelaufrufs und
+der Interruptzustand. Ein Interrupt kann den Dateizugriff unterbrechen,
+ohne den Besitzer selbst ungültig zu machen.
+
+Das gilt nur für die exakt überprüfte ROM-Version. Ein anderes ROM oder
+unbeobachtete Schreibzugriffe auf den reservierten Speicher würden die
+Aussage des Zeugen ungültig machen. Beim Reset oder bei fehlender
+ROM-Freigabe werden seine Werte gelöscht.
+
+**Übung:** Weshalb darf die Hardware einen Speicherwert nicht schon
+spiegeln, wenn ein Speicherbefehl wegen einer Buswartezeit noch nicht
+abgeschlossen ist? Welche weiteren Voraussetzungen muss die HPS-Seite
+prüfen?
+
+[Technische Beschreibung](../Spec/atlas_file_native_scope_v1.md).
+Die nachgewiesene Simulation ersetzt nicht die physische Abnahme
+der ROM-Ladekette und HPS-Speicheranbindung.

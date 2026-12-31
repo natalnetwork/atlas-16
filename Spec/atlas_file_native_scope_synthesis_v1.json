@@ -1,0 +1,8 @@
+{
+  "rom_sha": "9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b",
+  "rtl_sha": "224a73f49a1cf5456e368c23aa1106e44493a1f562466d613adc3dec417a0e04",
+  "lut6": 178,
+  "ff": 272,
+  "scc": 0,
+  "scope": "generic structure only; not Cyclone V fit or timing"
+}

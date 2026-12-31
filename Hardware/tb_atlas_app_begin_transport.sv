@@ -2,7 +2,7 @@
 // DOS2k: one real synchronous CPU and instruction overlay, protected
 // directory reads and actual retired file MMIO. The initial completed
 // app proof and the external boot/lease association are fixture inputs.
-module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,CRC_FAULT=0,BULK_PRESENT=0,H_HALF=2,ASYNC_PRESENT=0,DISPATCH_PRESENT=0,APP_BANKED=0,APP_SAVE=0,APP_STREAM=0,APP_HPS_GRANT=0);
+module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,CRC_FAULT=0,BULK_PRESENT=0,H_HALF=2,ASYNC_PRESENT=0,DISPATCH_PRESENT=0,APP_BANKED=0,APP_SAVE=0,APP_STREAM=0,APP_HPS_GRANT=0,APP_NATIVE_WITNESS=0,W_ECHO_BEGIN=0,W_ECHO_END=0,W_Y_ECHO_BEGIN=0,W_Y_ECHO_END=0,W_PENDING_PC=0);
  localparam integer N=90112, AW=$clog2(N+1);
  logic clk=0,rst=1,cpu_rst=1,host_hold=1,run_cpu=0,publishing=0,calling=0,owner_proven=0;
  logic [4:0] cmd=0;logic [AW-1:0] load_addr=0;logic [15:0] load_data=0;
@@ -23,6 +23,7 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
  reg [1023:0] romfile;
  reg pending=0,rv_q=0;reg [15:0] rd_q=0;reg [25:0] saved_addr;
  integer delay_count=0,clocks=0,reads=0,retired=0,checks=0,owner_commit=0;
+ integer witness_checks=0;
  integer entry_pc,return_pc,read_pc,commit_pc,timer_pc,call_pc,done_pc,trap_pc,page_pc,ret_pc;
  integer pending_pc=-1,resume_pc=-1,pending_write_pc=-1,tick_before;
  logic async_timer_req=0,timer_enabled=1;
@@ -59,9 +60,12 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
  wire [31:0] rid;wire [2:0] state;
  wire [8:0] cpu_words,host_words;
  wire select=addr>=16'h66c0&&addr<=16'h66c7;
- wire owner_live=owner_proven&&ram[3521]==2&&ram[3254]==1&&ram[3527]==live_owner
+ wire witness_owner_live,witness_service,witness_echo,witness_pending;
+ wire fixture_owner_live=owner_proven&&ram[3521]==2&&ram[3254]==1&&ram[3527]==live_owner
      &&ram[3610]==live_owner&&ram[3611]==live_owner&&ram[3529]==ram[2805]&&ram[9926]==0;
- wire service=calling&&ram[3526]==6&&ram[3525]==12&&selected==5&&pc>=24576&&owner_live;
+ wire owner_live=APP_NATIVE_WITNESS?witness_owner_live:fixture_owner_live;
+ wire fixture_service=calling&&ram[3526]==6&&ram[3525]==12&&selected==5&&pc>=24576&&owner_live;
+ wire service=APP_NATIVE_WITNESS?witness_service:fixture_service;
  wire irq_context,irq_forward,irq_accept,irq_return_commit;
  wire crc_select=addr>=16'h66c8&&addr<=16'h66cf;
  wire [15:0] crc_raw,crc_data;wire crc_clean,crc_busy;
@@ -84,7 +88,8 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
  end endgenerate
  wire timer_sel=addr>=16'h6420&&addr<=16'h6423;
  wire irq_sel=addr>=16'h6470&&addr<=16'h647f;
- wire pending_scope=calling&&owner_live&&ram[3526]==6&&ram[3525]==12&&ram[3616]==1&&ram[3617]==4&&ram[3524]=={13'd0,selected};
+ wire fixture_pending_scope=calling&&owner_live&&ram[3526]==6&&ram[3525]==12&&ram[3616]==1&&ram[3617]==4&&ram[3524]=={13'd0,selected};
+ wire pending_scope=APP_NATIVE_WITNESS?witness_pending:fixture_pending_scope;
  generate if(DISPATCH_PRESENT)begin:dispatch_hw
   wire timer_event;
   timer tim(.clk(clk),.rst(rst||cpu_rst),.reg_addr(timer_disable_fault?2'd2:(rst||cpu_rst?2'b00:addr[1:0])),.reg_wdata(timer_disable_fault?16'd0:alu),.reg_write((we&&timer_sel)||timer_disable_fault),.reg_rdata(real_timer_data),.irq_event(timer_event));
@@ -102,9 +107,18 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
   assign real_timer_ok=0;assign sleep_hold=0;assign watchdog_wake=0;
  end endgenerate
  wire echo_select=addr>=16'h66d0&&addr<=16'h66d7;
- wire echo_scope=calling&&owner_proven&&ram[3640]==3&&ram[3653]==(APP_STREAM?expected_type:(APP_SAVE?5:2))&&ram[3654]==1&&
+ wire fixture_echo_scope=calling&&owner_proven&&ram[3640]==3&&ram[3653]==(APP_STREAM?expected_type:(APP_SAVE?5:2))&&ram[3654]==1&&
   ((!file_started&&ram[3659]==0&&pc>=echo_start_pc&&pc<echo_end_pc&&(!APP_BANKED||(selected==7&&ram[3526]==9&&ram[3525]==17)))||
    ((APP_SAVE||APP_STREAM)&&ram[3659]==1&&pc>=y_echo_start&&pc<y_echo_end&&selected==7&&ram[3526]==9&&((file_started&&ram[3525]==18)||(APP_STREAM&&!file_started&&expected_type==6&&ram[3525]==21))));
+ wire echo_scope=APP_NATIVE_WITNESS?witness_echo:fixture_echo_scope;
+ generate if(APP_NATIVE_WITNESS)begin:derived_scope
+  atlas_file_native_scope #(.ECHO_BEGIN_PC(W_ECHO_BEGIN),.ECHO_END_PC(W_ECHO_END),.Y_ECHO_BEGIN_PC(W_Y_ECHO_BEGIN),.Y_ECHO_END_PC(W_Y_ECHO_END),.PENDING_PC(W_PENDING_PC)) witness(
+   .clk(clk),.reset(rst),.cpu_rst(cpu_rst),.rom_trusted(ready&&!load_fault&&!sel_fault&&!irq_fault),.hack_plus(1'b1),.irq_context(irq_context),
+   .cpu_retire(retire),.cpu_mem_write(we),.bank_owned(owned),.cpu_addr(addr),.cpu_wdata(alu),.expected_owner(live_owner),
+   .cpu_pc(pc),.selected_page(selected),.native_owner_valid(),.native_owner(),.owner_live(witness_owner_live),.service_active(witness_service),.echo_scope(witness_echo),.pending_scope(witness_pending));
+ end else begin:fixture_scope
+  assign witness_owner_live=0;assign witness_service=0;assign witness_echo=0;assign witness_pending=0;
+ end endgenerate
  wire echo_ready,echo_active;wire [15:0] echo_raw;
  wire [15:0] echo_data=(echo_fault==4&&echo_reads>=5)?16'd0:echo_raw;
  generate if(!APP_HPS_GRANT)begin:fixture_grant
@@ -234,6 +248,12 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
    end
    if(irq_accept)begin irq_count++;if(crc_busy)crc_irq_busy++;inject_irq<=0;async_timer_req<=0;end
    if(irq_return_commit)irq_returns++;
+   if(APP_NATIVE_WITNESS&&owner_proven&&run_cpu&&retire)begin
+     ck(witness_owner_live==fixture_owner_live,"derived witness agrees with independent observation of actual RAM");witness_checks++;
+     if(select||crc_select)begin ck(witness_service==(fixture_service&&!irq_context),"derived FILE scope");witness_checks++;end
+     if(echo_select&&(ri||wi))begin ck(witness_echo==(fixture_echo_scope&&!irq_context),"derived echo scope");witness_checks++;end
+     if(pc==pending_pc)begin ck(witness_pending==(fixture_pending_scope&&!irq_context),"derived pending scope");witness_checks++;end
+   end
    if(run_cpu&&retire)begin
      retired++;
      if(pc==entry_pc&&publishing)proof_sel=selected;
@@ -504,6 +524,7 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
        50:grantbus(1,a[4:0],b[31:0],c[3:0]);
        51:grantbus(0,a[4:0],0,c[3:0]);
        52:begin ck(APP_HPS_GRANT!=0,"actual grant observe only");data=echo_active;end
+       53:begin ck(APP_NATIVE_WITNESS!=0,"derived scope check counter");data=witness_checks;end
        49:begin
          // Controlled request enters the actual existing lifecycle
          // handler. A retained transaction must prevent either path.
