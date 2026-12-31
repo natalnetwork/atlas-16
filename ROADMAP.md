@@ -2118,3 +2118,16 @@ Next: recover common ROM, bind typed file operation/name/handle/receipt
 and trusted HPS service. No public ABI, actual file write, media access,
 or physical FPGA acceptance; this candidate is not a production image.
 Systembuch 419 Seiten, 213 Diagramme.
+
+DOS2t opt-in: protected immutable desktop scene staging in IR2 bank7
+(BUSY8/EVENT15, fixed caller, saved selector/inverse, scope and IRQ guards,
+restore readback), RAM4096–5435 overlap excluded before scene writes.
+Recover 2,400 common words, 22,174/24,576 used, 2,402 free.
+43 actual CPU/overlay runs, 16 valid and 27 fault cases, 1,119,685 checks,
+exact ordered 2,483 prior scene stores; nine compiling omissions rejected.
+Actual native shell instruction/MMIO model: exact A/B framebuffers/cursor,
++490 retires per complete desktop rebuild (~0.038% first frame).
+DOS2s stage, DOS2r loader/start and normal DOS2q dispatcher regressions
+exact counters/data, no hot path penalty. Next typed app request/receipt,
+trusted HPS adapter and media qualification; public file API and target
+acceptance still open. Systembuch 421 Seiten, 214 Diagramme.

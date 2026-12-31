@@ -19125,3 +19125,85 @@ Die globale Puffergröße allein beweist nicht, dass die Quelle
 im tatsächlich zugewiesenen Arbeitsbereich liegt.
 
 [Technischer Nachweis und Messdaten](../Spec/atlas_atx3_file_stage_v1.md).
+
+# Entwicklungsnachtrag: ROM-Platz durch eine geschützte Desktop-Szene (DOS2t)
+
+Im letzten Experiment waren im gemeinsamen ROM nur noch zwei
+16-Bit-Wörter frei. Der nächste Schritt ist kein größerer
+Grafikprozessor und auch keine Auflösungsreduktion. Wir trennen
+die nur beim Desktopaufbau benötigten statischen Szenendaten
+von den häufig benutzten Grafikfunktionen. Der eigentliche
+Renderer bleibt im gemeinsamen ROM.
+
+## Wo die Daten liegen und warum das gefährlich werden kann
+
+Der vorbereitende Code schreibt feste Rechteck-, Text- und
+Glyphenbeschreibungen in RAM 4096 bis 5435. Dieser Bereich
+wurde während des Dateiladens bereits anders genutzt. Der
+geschützte Anwendungspuffer aus DOS2s belegt RAM 4992 bis 5247
+und liegt somit mitten in diesem Bereich. Ein Desktopaufbau
+darf keinen noch nicht übernommenen Dateiauftrag überschreiben.
+
+In Bank 7 liegen deshalb nur die festen, vorab geprüften
+Szenenbefehle. Vor dem Bankwechsel prüft der Kernel unter
+anderem Dateibesitzer, ausstehende Aufträge, Pufferzustand,
+Grafik- und Interruptzustand. Beim Eintritt und bei der
+Rückkehr werden die exklusiven Kennzeichen und der alte
+Bankwert erneut geprüft. Der komplementierte Bankwert
+erlaubt das Erkennen einer einzelnen Änderung des gespeicherten
+Wertes. Im Fall eines Fehlers wird nicht zum Renderer
+weitergesprungen.
+
+```mermaid
+flowchart TD
+    A["Desktop: fester Aufrufer"] --> B{"Datei- und Grafikbereich frei?"}
+    B -->|Nein| C["Fehler an bekannten Aufrufer"]
+    B -->|Ja| D["Bankwert und Komplement sichern"]
+    D --> E["ROM-Bank 7 auswählen"]
+    E --> F{"Rolle, Besitzer und Bank gültig?"}
+    F -->|Nein| T["Schutzfalle"]
+    F -->|Ja| G["Statische Szenendaten schreiben"]
+    G --> H{"Rückkehr erneut geprüft?"}
+    H -->|Nein| T
+    H -->|Ja| I["Alte Bank wiederherstellen und prüfen"]
+    I --> J["Gemeinsamer Renderer"]
+```
+
+Der ursprüngliche Szenencode ist nicht mit der ALU oder
+dem Grafikcontroller gleichzusetzen: Es handelt sich
+um eine Softwaresequenz, die in einem anderen Abschnitt
+des Instruktionsspeichers abgelegt wurde. Das FPGA benötigt
+keinen zusätzlichen Datenpfad für diese Verlagerung.
+
+## Messung statt Vermutung
+
+Das gemeinsame ROM benötigt jetzt 22.174 statt 24.574 Wörter.
+Damit stehen 2.402 Wörter für gemeinsame Schnittstellen
+zur Verfügung. Bank 7 enthält 2.900 belegte Wörter. Die
+Schutzprüfung kostet Zeit: In der unabhängigen
+Instruktionssimulation benötigte ein vollständiger erster
+Desktopaufbau zuvor 1.301.743, jetzt 1.302.233 Instruktionen.
+Der Mehrbedarf ist 490 Instruktionen, ungefähr 0,038 Prozent.
+Ein zweiter Aufbau benötigt ebenfalls genau 490 zusätzliche
+Instruktionen. Beide Bilder mit jeweils 204.960 16-Bit-Wörtern
+und der Mauszeiger bleiben bitgenau gleich.
+
+43 Versuche am tatsächlichen simulierten CPU- und ROM-Bank-RTL
+überprüfen jede gültige Ausgangsbank mit und ohne Timerinterrupt
+sowie 27 Fehlerfälle vor, während und nach dem Bankwechsel.
+Die 2.483 einzelnen Szenenschreibzugriffe bleiben exakt
+gleich. Bei bereits vorliegendem Anwendungspuffer wird kein
+Szenenwort geschrieben. Die Messung gilt zunächst für die
+Simulation; ein echter Quartus-Build und die physische
+Abnahme folgen separat.
+
+**Übung:** Rechne den gewonnenen gemeinsamen ROM-Platz in
+Bytes um. Warum ist es sinnvoller, eine selten benötigte
+Szenenroutine zu verlagern statt einen bei jedem Tastendruck
+aufgerufenen Systemdienst?
+
+**Lösungshinweis:** 2.400 Wörter entsprechen 4.800 Bytes.
+Der zusätzliche Aufwand tritt nur beim Desktopaufbau auf,
+nicht bei jeder späteren Tastaturabfrage.
+
+[Technischer Nachweis und Messdaten](../Spec/atlas_dos_scene_bank_v1.md).
