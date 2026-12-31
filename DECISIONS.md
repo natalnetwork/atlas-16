@@ -2237,3 +2237,10 @@ enable or disable traffic from a DT property before drain is proven.
   revive an old writable session; no atime-changing fallback.
   Explicit AtlasFS export-replace retains exact source generation
   receipt and independently expected destination data.
+
+- Actual Cyclone V Map R1 proves that asynchronous preset plus
+  contradictory initial 0 is not accepted. Use only a matching
+  init-0/async-clear-0 retention marker; pre-release raw pulses
+  not independently sampled are not real reset proof, post-release
+  asynchronous loss remains sticky. Treat zero-error Map as
+  insufficient until actual retained CPU/ROM/bridge checked.

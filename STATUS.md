@@ -4771,3 +4771,14 @@ AtlasFS export-replace uses source receipt and old external bytes.
 interruption states re-observed, nine interchange groups/eight mutants.
 4 MiB replacement needs 28 MiB logical readback vs create's 8 MiB;
 physical FAT32 throughput and guest integration remain open.
+
+DOS2cg3c2f2b2b1: actual owner v4 Map R1 completed 0 errors and
+1,071 warnings, exact inputs. RETENTION FAIL: 140,608 total memory
+bits; instruction overlay 32 bits, CPU and bridge registers zero.
+Critical tool warnings 18061/18010 on three async-preset power-up
+levels are the precise failure; no Fitter admission. R2 changes to
+one matching low-power-up async-clear continuity marker and
+conservative sampled reset evidence. 31 guard RTL checks/10 defects,
+51-case AFSM interface plus pre-arm/full client C/RTL checks and
+generic synthesis (no init conflict) pass. Exact R2 Map kit delivered;
+full native ROM regression running, actual R2 Map still open.

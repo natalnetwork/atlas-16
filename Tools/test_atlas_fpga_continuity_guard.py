@@ -18,16 +18,16 @@ def main():
         if not a.mutations:return
         src=SRC.read_text()
         cases=[
-            ('only-post-arm','wire loss_async=release_seen&&raw_invalid;','wire loss_async=armed&&raw_invalid;'),
-            ('miss-host-reset','wire loss_async=release_seen&&raw_invalid;','wire loss_async=release_seen&&(cpu_reset_async||external_loss_async);'),
-            ('miss-cpu-reset','wire loss_async=release_seen&&raw_invalid;','wire loss_async=release_seen&&(host_reset_async||external_loss_async);'),
-            ('miss-external-loss','wire loss_async=release_seen&&raw_invalid;','wire loss_async=release_seen&&(host_reset_async||cpu_reset_async);'),
+            ('only-post-arm','wire loss_async=raw_invalid;','wire loss_async=armed&&raw_invalid;'),
+            ('miss-host-reset','wire loss_async=raw_invalid;','wire loss_async=cpu_reset_async||external_loss_async;'),
+            ('miss-cpu-reset','wire loss_async=raw_invalid;','wire loss_async=host_reset_async||external_loss_async;'),
+            ('miss-external-loss','wire loss_async=raw_invalid;','wire loss_async=host_reset_async||cpu_reset_async;'),
             ('clock-only-loss','always_ff @(posedge clock or posedge loss_async)','always_ff @(posedge clock)'),
-            ('clear-loss-after-release','else sticky_loss<=sticky_loss||(release_seen&&(host_reset_pipe[1]||cpu_reset_pipe[1]||external_loss_pipe[1]));','else sticky_loss<=0;'),
+            ('rearm-after-release','else if(!release_seen)continuity_ok<=release_candidate;','else if(1)continuity_ok<=release_candidate;'),
             ('missing-joint-assertion','host_reset_pipe[1]&&cpu_reset_pipe[1]&&host_reset_async&&cpu_reset_async','1\'b1'),
             ('lost-raw-inhibit','assign valid=armed&&release_seen&&!sticky_loss&&!raw_invalid;','assign valid=armed&&release_seen&&!sticky_loss;'),
             ('pretend-cpu-reset','host_seen_raw=0;cpu_seen_raw=0;','host_seen_raw=0;cpu_seen_raw=1;'),
-            ('rearm-after-fault','assign valid=armed&&release_seen&&!sticky_loss&&!raw_invalid;','assign valid=armed&&release_seen&&!raw_invalid;'),
+            ('ignore-sticky-loss','assign valid=armed&&release_seen&&!sticky_loss&&!raw_invalid;','assign valid=armed&&release_seen&&!raw_invalid;'),
         ]
         for name,old,new in cases:
             assert src.count(old)==1,(name,src.count(old))

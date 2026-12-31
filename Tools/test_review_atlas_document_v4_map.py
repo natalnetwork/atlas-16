@@ -2,7 +2,7 @@
 import argparse,io,tarfile,zipfile,tempfile,json
 from pathlib import Path
 from package_atlas_document_v4_map import NAME,REV,TOP
-from review_atlas_document_v4_map import review
+from review_atlas_document_v4_map import review,retention
 
 def archive(p,rows):
  with tarfile.open(p,'w:gz') as t:
@@ -29,7 +29,7 @@ Total block memory bits : 1,000
  with tempfile.TemporaryDirectory() as td:
   x=Path(td)/'evidence.tar.gz'
   def good(data):archive(x,data);return review(x,a.kit)
-  got=good(rows);assert got['map_success'] and not got['timing_passed'] and got['resource_estimates']['registers']==123
+  got=good(rows);assert got['map_success'] and not got['fit_candidate'] and not got['timing_passed'] and got['resource_estimates']['registers']==123
   fail=dict(rows);fail['map.exit-code']=b'1\n';fail['map.log']=b'Error (10170): synthetic\nError: Quartus Prime Analysis & Synthesis was unsuccessful. 1 error, 0 warnings\n'
   fail.pop(REV+'.map.summary');fail.pop(REV+'.map.rpt');assert not good(fail)['map_success']
   altered=dict(rows);altered['post-source-check.exit-code']=b'1\n';altered['post-source-check.log']=b'changed: FAILED\n'
@@ -42,5 +42,16 @@ Total block memory bits : 1,000
    except (ValueError,OSError,tarfile.TarError):pass
    else:raise AssertionError('unsafe actual Map evidence admitted: '+name)
   assert not good({k:v for k,v in rows.items() if k!=REV+'.map.summary'})['map_success']
- print('PASS 11 malformed Map evidence variants rejected; incomplete and source-drift blocked')
+ report="""Analysis & Synthesis report
+; |atlas_instruction_overlay:instruction_overlay_candidate.store| ; 100 (50) ; 100 (50) ; 1,441,792 ; 0 ; 0 ;
+; |hack_cpu:cpu_inst| ; 100 (50) ; 100 (50) ; 0 ; 0 ; 0 ;
+; |atlas_overlay_register_bridge_v2:bridge| ; 100 (50) ; 100 (50) ; 0 ; 0 ; 0 ;
+"""
+ assert retention(report,'')['structural_retention_ok']
+ for changed,log in ((report.replace('1,441,792','32'),''),
+  (report.replace('|hack_cpu:cpu_inst| ; 100 (50) ; 100 (50)','|hack_cpu:cpu_inst| ; 100 (50) ; 0 (0)'),''),
+  (report,'Critical Warning (18061): ignored\n    Critical Warning (18010): power up high')):
+  assert not retention(changed,log)['structural_retention_ok']
+ print('PASS 11 malformed Map evidence variants rejected; 3 structural retention failures blocked')
+
 if __name__=='__main__':main()

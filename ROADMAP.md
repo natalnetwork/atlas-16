@@ -2794,3 +2794,12 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] DOS2aj2b exact read-only interrupted replacement observation
   and immutable AtlasFS export-replace; no auto repair or writable
   guest admission; actual-media verification and durable intent open.
+
+- [x] Actual v4 R1 Map evidence reviewed: vendor exit 0 but CPU/ROM
+  retention fails due to three power-up mapping conflicts.
+- [x] DOS2cg3c2f2b2b1 R2 source correction with single matching
+  async-clear power-up, new independent structural retention gate.
+  Targeted RTL/synthesis/typed C checks pass.
+- [ ] Actual R2 Map retention: 90,112-word overlay, retained CPU
+  and bridge, no critical ignored power-up. Fit/STA/CDC and QTS/BSP
+  are separate; full native ROM regression pending.

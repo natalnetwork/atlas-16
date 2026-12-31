@@ -37,6 +37,9 @@ module tb_atlas_fpga_continuity_guard;
  initial begin
    #1;
    check(valid==0&&lost==0&&armed==0&&release_seen==0,"configuration power-up safe");
+   // A purely sub-clock assertion before startup is not joint reset proof.
+   cr[1]=1;#1;cr[1]=0;#1;ticks(3);
+   check(!cs[1]&&!joint[1]&&!release_seen[1],"unobserved pre-release pulse is not authority");
    // Six units receive true overlap, unit 1 only host reset, unit 2
    // gets host and CPU resets separately (never overlapping).
    hr=8'b11111111;cr=8'b11111001;

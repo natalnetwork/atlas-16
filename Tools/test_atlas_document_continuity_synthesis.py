@@ -20,17 +20,16 @@ def main():
    histogram=collections.Counter(c['type'] for c in m['cells'].values())
    assert not any('latch' in typ.lower() for typ in histogram)
    async_regs=[c for c in m['cells'].values() if c['type'] in ('$adff','$adffe')]
-   assert len(async_regs)==(3 if v==4 else 0)
+   assert len(async_regs)==(1 if v==4 else 0)
    if v==4:
-    for name,raw in [('host_seen_raw','continuity_host_reset'),('cpu_seen_raw','continuity_cpu_reset'),('sticky_loss','config_lifetime.guard.loss_async')]:
-     n=m['netnames']['config_lifetime.guard.'+name];assert n['attributes'].get('init')=='0'
-     drivers=[c for c in async_regs if c['connections'].get('Q')==n['bits']];assert len(drivers)==1
-     c=drivers[0];assert int(c['parameters']['ARST_VALUE'],2)==1 and int(c['parameters']['ARST_POLARITY'],2)==1
-     assert c['connections']['ARST']==m['netnames'][raw]['bits']
+    n=m['netnames']['config_lifetime.guard.continuity_ok'];assert n['attributes'].get('init')=='0'
+    drivers=[c for c in async_regs if c['connections'].get('Q')==n['bits']];assert len(drivers)==1
+    c=drivers[0];assert int(c['parameters']['ARST_VALUE'],2)==0 and int(c['parameters']['ARST_POLARITY'],2)==1
+    assert c['connections']['ARST']==m['netnames']['config_lifetime.guard.loss_async']['bits']
    compared=False
    if a.legacy and v!=4:
     previous=synth(a.legacy.resolve(),profile,lifetime);prior=collections.Counter(c['type'] for c in previous['cells'].values())
     assert prior==histogram,(v,prior,histogram);compared=True
-   result[str(v)]={'generic_cells':sum(histogram.values()),'async_preset_registers':len(async_regs),'legacy_cell_histogram_equal':compared,'comb_scc':0,'physical_fit':False}
+   result[str(v)]={'generic_cells':sum(histogram.values()),'async_clear_registers':len(async_regs),'async_init_conflicts':0,'legacy_cell_histogram_equal':compared,'comb_scc':0,'physical_fit':False}
   print(json.dumps(result,indent=2))
 if __name__=='__main__':main()

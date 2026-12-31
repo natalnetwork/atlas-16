@@ -1,0 +1,47 @@
+{
+  "boot_qualified": false,
+  "critical_registers": [
+    "atlas_fpga_continuity_guard.sticky_loss",
+    "atlas_fpga_continuity_guard.host_seen_raw",
+    "atlas_fpga_continuity_guard.cpu_seen_raw"
+  ],
+  "error_codes": [],
+  "error_count": 0,
+  "expected_overlay_memory_bits": 1441792,
+  "fit_candidate": false,
+  "fit_passed": false,
+  "handoff_files": [],
+  "ignored_powerup_level": true,
+  "map_exit_code": 0,
+  "map_success": true,
+  "physical_access_allowed": false,
+  "powerup_level_warnings": 3,
+  "qsys_integrity_ok": true,
+  "qsys_manifest_sha256": "875f35f319928da402392bc2e89df7854d101663bea6812a5e3485199d33a4c6",
+  "resource_estimates": {
+    "logic_alms": null,
+    "memory_bits": 140608,
+    "registers": 4865
+  },
+  "retention_entities": {
+    "bridge": {
+      "memory_bits": 0,
+      "registers": 0
+    },
+    "cpu": {
+      "memory_bits": 0,
+      "registers": 0
+    },
+    "overlay": {
+      "memory_bits": 32,
+      "registers": 21
+    }
+  },
+  "scope": "actual owner-generated Quartus Map R1; vendor success but structural retention blocked",
+  "source_integrity_ok": true,
+  "source_manifest_sha256": "bf67c5294b63abb0dd740a49dce4765b05d02308f5621245efa3a9eb2e6b9c77",
+  "status": "document_v4_map_evidence_only",
+  "structural_retention_ok": false,
+  "timing_passed": false,
+  "warning_count": 1071
+}

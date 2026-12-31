@@ -14,10 +14,16 @@ module atlas_fpga_continuity_guard(
  logic [1:0] host_seen_pipe,cpu_seen_pipe;
  logic [1:0] host_reset_pipe,cpu_reset_pipe,external_loss_pipe;
  logic prior_request;
+ logic continuity_ok;
  wire raw_invalid=host_reset_async||cpu_reset_async||external_loss_async;
- // Once the first coordinated release is witnessed, even a pulse
- // before arm must permanently fence this FPGA configuration.
- wire loss_async=release_seen&&raw_invalid;
+ // Cyclone V Quartus Map R1 ignored power-up 0 on asynchronous
+ // preset FFs (18061/18010), making sticky loss constant high.
+ // Use an asynchronous CLEAR with matching configuration value 0.
+ // Release only after continuity_ok was already set on an earlier
+ // clean clock; once released it can never be set again.
+ wire loss_async=raw_invalid;
+ wire release_candidate=joint_reset_seen&&!raw_invalid&&
+       host_reset_pipe==0&&cpu_reset_pipe==0&&external_loss_pipe==0;
 
  // FPGA configuration initialization only. Never connect these state
  // elements to KEY, HPS bridge reset or AFSM/service reset.
@@ -26,19 +32,22 @@ module atlas_fpga_continuity_guard(
     host_seen_pipe=0;cpu_seen_pipe=0;
     host_reset_pipe=0;cpu_reset_pipe=0;external_loss_pipe=2'b11;
     joint_reset_seen=0;release_seen=0;request_low_seen=0;
-    armed=0;sticky_loss=0;prior_request=1;
+    armed=0;continuity_ok=0;prior_request=1;
  end
- // Short reset/loss pulses must not be sampled only on a running
- // clock. Physical minimum pulse width/preset path still needs STA.
- always_ff @(posedge clock or posedge host_reset_async)
-    if(host_reset_async)host_seen_raw<=1;
-    else host_seen_raw<=host_seen_raw||host_reset_pipe[1];
- always_ff @(posedge clock or posedge cpu_reset_async)
-    if(cpu_reset_async)cpu_seen_raw<=1;
-    else cpu_seen_raw<=cpu_seen_raw||cpu_reset_pipe[1];
+ // The independent reset witness is conservative: only actual
+ // sampled assertions count, and joint proof requires simultaneous
+ // stable raw levels. A pre-release sub-clock pulse is not authority.
+ always_ff @(posedge clock)begin
+    host_seen_raw<=host_seen_raw||host_reset_async;
+    cpu_seen_raw<=cpu_seen_raw||cpu_reset_async;
+ end
+ // Raw post-release loss (including before manager arm) must still
+ // clear the retention marker even when the guardian clock is stopped.
  always_ff @(posedge clock or posedge loss_async)
-    if(loss_async)sticky_loss<=1;
-    else sticky_loss<=sticky_loss||(release_seen&&(host_reset_pipe[1]||cpu_reset_pipe[1]||external_loss_pipe[1]));
+    if(loss_async)continuity_ok<=0;
+    else if(!release_seen)continuity_ok<=release_candidate;
+    else if(host_reset_pipe[1]||cpu_reset_pipe[1]||external_loss_pipe[1])continuity_ok<=0;
+ assign sticky_loss=release_seen&&!continuity_ok;
 
  assign seen_host_reset=host_seen_pipe[1];
  assign seen_cpu_reset=cpu_seen_pipe[1];
@@ -58,8 +67,7 @@ module atlas_fpga_continuity_guard(
     if(!joint_reset_seen&&seen_host_reset&&seen_cpu_reset&&
        host_reset_pipe[1]&&cpu_reset_pipe[1]&&host_reset_async&&cpu_reset_async)
         joint_reset_seen<=1;
-    if(!release_seen&&joint_reset_seen&&!raw_invalid&&
-       host_reset_pipe==0&&cpu_reset_pipe==0&&external_loss_pipe==0)
+    if(!release_seen&&release_candidate&&continuity_ok)
         release_seen<=1;
     if(release_seen&&!sticky_loss&&!raw_invalid)begin
         if(!arm_request)request_low_seen<=1;

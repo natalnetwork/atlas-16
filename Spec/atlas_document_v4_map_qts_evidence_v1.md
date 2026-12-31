@@ -86,3 +86,35 @@ functional simulation or timing. Exact source-only ZIP entry tested
 on mock Map success, failure and after-source-drift; every run
 produces the expected result archive or refuses overwrite. No vendor
 Map has actually been run for v4.
+
+## Actual R1 Map and R2 correction
+
+Actual Quartus Map R1 returned 0 errors, 1,071 warnings, exact source
+and Qsys postchecks. The reported 140,608 block memory bits and
+4,865 registers are **not a valid resource result**: the overlay entity
+retained only 32 bits instead of at least 1,441,792, CPU zero dedicated
+registers, and ATB2 bridge zero dedicated registers. Actual tool
+critical warnings 18061 and three 18010 explicitly ignored the
+configuration power-up 0 of sticky_loss, host_seen_raw, cpu_seen_raw
+and reported power-up HIGH. Permanent sticky loss disables the loader,
+allowing constant propagation to remove almost all instruction storage
+and CPU. This is a demonstrated vendor mapping failure, not a Fitter
+or timing failure. No R1 fit/programming admission.
+
+R2 uses one async-clear retention register with configuration initial
+0 and asynchronous clear 0, no async preset conflicts. Set retention
+only during pre-release clean observation; actual release requires
+the already-set marker on a prior clock. After release raw host/CPU
+reset or external loss clears it even with stopped guardian clock,
+and no rearm is possible. Independent host/CPU assertion evidence is
+now sampled conservatively; unobserved sub-clock pulses before
+coordinated release are not evidence of valid reset. Joint reset
+still needs simultaneous raw and stable synchronized assertions.
+All previous typed manager/owner and C registration semantics remain.
+
+New exact R2 Map-only private kit delivered separately. The evidence
+reader now independently requires full overlay memory, nonzero CPU
+and bridge registers, no ignored power-up warnings before setting
+fit_candidate. Actual R1 is vendor-successful but fit_candidate false.
+R2 needs actual new vendor Map, then separate fit/timing/CDC,
+full generated QTS/BSP and physical qualification.

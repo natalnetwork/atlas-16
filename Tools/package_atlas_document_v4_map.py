@@ -12,7 +12,7 @@ from test_hps_ddr_board import declarations
 from atlas_hps_lifetime_map import build_map
 
 ROOT=Path(__file__).resolve().parents[1];HW=ROOT/'Hardware'
-REV='atlas_document_v4_map';NAME='Atlas16-Document-v4-Map'
+REV='atlas_document_v4_map';NAME='Atlas16-Document-v4-Map';NAME_R2=NAME+'-R2'
 OUTDIR='output_files_DOCUMENT_V4_MAP'
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def require(ok,msg):
@@ -105,7 +105,8 @@ tar -C evidence -czf Atlas16-Document-v4-Map-Evidence.tar.gz .
 printf '\nAnalysis & Synthesis Exit-Code: %s\nErgebnis: %s/Atlas16-Document-v4-Map-Evidence.tar.gz\n' "$rc" "$PWD"
 exit "$rc"
 '''.replace('@OUT@',OUTDIR).replace('@REV@',REV)
-def package(root,out,iv):
+def package(root,out,iv,r2=False):
+    kit_name=NAME_R2 if r2 else NAME
     root=root.resolve(strict=True);require(not out.exists() and not out.is_symlink(),'refusing overwrite')
     result=review(root,continuity=True);require(result['physical_access_allowed'] is False and result['authority_proven'] is False,'review invalid')
     rawmap,map_info=build_map(root,continuity=True)
@@ -126,7 +127,7 @@ def package(root,out,iv):
         subprocess.run(['python',str(ROOT/'Tools'/tool)],check=True)
     paths=source_set(root)
     with tempfile.TemporaryDirectory() as td:
-        d=Path(td);work=d/NAME;rtl=work/'rtl';rtl.mkdir(parents=True)
+        d=Path(td);work=d/kit_name;rtl=work/'rtl';rtl.mkdir(parents=True)
         for n,p in paths.items():shutil.copyfile(p,rtl/n)
         (work/(REV+'.qpf')).write_text(f'QUARTUS_VERSION = "25.1"\nPROJECT_REVISION = "{REV}"\n')
         (work/(REV+'.qsf')).write_text(make_qsf(paths));(work/(REV+'.sdc')).write_text(render_sdc())
@@ -151,10 +152,10 @@ def package(root,out,iv):
                  'generated_ports':len(ports),'rtl_files':len(paths),'qsys_files':len(refs),
                  'qmr2_generation_only_sha256':hashlib.sha256(rawmap).hexdigest(),
                  'board_shell_sha256':sha(root/(TOP+'.sv')),'qsys_source_sha256':sha(root/(MODULE+'.qsys')),
-                 'structural_elaboration_only':True}
+                 'structural_elaboration_only':True,'guard_source_sha256':sha(HW/'atlas_fpga_continuity_guard.sv'),'kit_name':kit_name}
         (work/'map-review.json').write_text(json.dumps(summary,indent=2,sort_keys=True)+'\n')
-        shutil.copyfile(ROOT/'Tools/copy_atlas_document_qsys.py',work/'copy_qsys.py');(work/'synth.sh').write_text(SHELL)
-        (work/'START-HIER.txt').write_text(READ_ME)
+        shutil.copyfile(ROOT/'Tools/copy_atlas_document_qsys.py',work/'copy_qsys.py');(work/'synth.sh').write_text(SHELL.replace(NAME+'-Evidence.tar.gz',kit_name+'-Evidence.tar.gz'))
+        (work/'START-HIER.txt').write_text(READ_ME.replace(NAME+'-Evidence.tar.gz',kit_name+'-Evidence.tar.gz') + ('\nR2: FPGA-Power-up-Korrektur; R1-Map nicht zum Fitter verwenden.\n' if r2 else ''))
         shutil.copyfile(ROOT/'Tools/collect_atlas_document_qts_bsp.py',work/'collect_atlas_document_qts_bsp.py')
         own=[p for p in work.rglob('*') if p.is_file()]
         (work/'SOURCE-SHA256SUMS').write_text(''.join(f'{sha(p)}  {p.relative_to(work).as_posix()}\n' for p in sorted(own)))
@@ -164,10 +165,10 @@ def package(root,out,iv):
         with zipfile.ZipFile(out,'x',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
             for p in sorted(work.rglob('*')):
                 if p.is_file():
-                    info=zipfile.ZipInfo(NAME+'/'+p.relative_to(work).as_posix(),(2026,12,31,0,0,0))
+                    info=zipfile.ZipInfo(kit_name+'/'+p.relative_to(work).as_posix(),(2026,12,31,0,0,0))
                     info.create_system=3;info.external_attr=(0o100755 if p.name=='synth.sh' else 0o100644)<<16
                     info.compress_type=zipfile.ZIP_DEFLATED;z.writestr(info,p.read_bytes())
         with zipfile.ZipFile(out) as z:require(z.testzip() is None,'archive damaged')
     print('PASS v4 exact generated-input structural review and analysis kit',summary);return summary
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('actual',type=Path);p.add_argument('out',type=Path);p.add_argument('--iverilog-root',required=True,type=Path);a=p.parse_args();package(a.actual,a.out,a.iverilog_root)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('actual',type=Path);p.add_argument('out',type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--r2',action='store_true');a=p.parse_args();package(a.actual,a.out,a.iverilog_root,a.r2)

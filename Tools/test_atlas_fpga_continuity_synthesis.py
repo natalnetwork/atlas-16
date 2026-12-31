@@ -10,13 +10,20 @@ def main():
         subprocess.run([a.yosys,'-Q','-p',script],check=True,capture_output=True,text=True)
         j=json.loads(out.read_text())['modules']['atlas_fpga_continuity_guard'];cells=list(j['cells'].values())
         assert not any('latch' in c['type'] for c in cells),'unexpected level-sensitive storage'
-        for net,raw in (('host_seen_raw','host_reset_async'),('cpu_seen_raw','cpu_reset_async'),('sticky_loss','loss_async')):
-            n=j['netnames'][net];assert n['attributes'].get('init')=='0',(net,n)
+        # Exact compatibility condition exposed by actual Quartus Map R1:
+        # async reset value must equal configuration initial value.
+        n=j['netnames']['continuity_ok'];assert n['attributes'].get('init')=='0'
+        drivers=[c for c in cells if c['connections'].get('Q')==n['bits']]
+        assert len(drivers)==1
+        c=drivers[0]
+        assert c['type'] in ('$adff','$adffe') and int(c['parameters']['ARST_VALUE'],2)==0 and int(c['parameters']['ARST_POLARITY'],2)==1
+        assert c['connections']['ARST']==j['netnames']['loss_async']['bits']
+        async_cells=[c for c in cells if c['type'] in ('$adff','$adffe')]
+        assert len(async_cells)==1,'unexpected asynchronous preset/reset'
+        for net in ('host_seen_raw','cpu_seen_raw'):
+            n=j['netnames'][net];assert n['attributes'].get('init')=='0'
             drivers=[c for c in cells if c['connections'].get('Q')==n['bits']]
-            assert len(drivers)==1,(net,drivers)
-            c=drivers[0]
-            assert c['type'] in ('$adff','$adffe') and int(c['parameters']['ARST_VALUE'],2)==1 and int(c['parameters']['ARST_POLARITY'],2)==1,(net,c)
-            assert c['connections']['ARST']==j['netnames'][raw]['bits'],(net,c)
-        result={'generic_cells':len(cells),'async_preset_registers':3,'latches':0,'comb_scc':0,'physical_fit':False}
+            assert len(drivers)==1 and drivers[0]['type'] in ('$dff','$dffe','$sdff','$sdffe')
+        result={'generic_cells':len(cells),'async_clear_registers':1,'async_init_conflicts':0,'latches':0,'comb_scc':0,'physical_fit':False}
         print(json.dumps(result,indent=2))
 if __name__=='__main__':main()

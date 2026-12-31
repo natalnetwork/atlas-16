@@ -2,7 +2,7 @@
 """Read only exact delivered v4 Map evidence; no vendor source execution."""
 import argparse,hashlib,json,re,tarfile,zipfile,stat
 from pathlib import Path,PurePosixPath
-from package_atlas_document_v4_map import NAME,REV,TOP
+from package_atlas_document_v4_map import NAME,NAME_R2,REV,TOP
 from review_atlas_afsm_map_evidence import field,number,FIELDS
 from collect_atlas_document_qts_bsp import HANDOFF_FILES
 REQ={'SOURCE-SHA256SUMS','QSYS-SHA256SUMS','map-review.json','map.log','map.exit-code',
@@ -38,8 +38,9 @@ def manifest(raw):
 def kit_data(path):
     require(path.is_file() and not path.is_symlink() and path.stat().st_size<=4_000_000,'invalid source kit')
     with zipfile.ZipFile(path) as z:
-        names=z.namelist();require(len(names)==len(set(names)) and all(n.startswith(NAME+'/') for n in names),'bad kit paths')
-        data={n[len(NAME)+1:]:z.read(n) for n in names}
+        names=z.namelist();roots={PurePosixPath(n).parts[0] for n in names};require(len(roots)==1 and roots<={NAME,NAME_R2},'bad kit root');name=next(iter(roots))
+        require(len(names)==len(set(names)) and all(n.startswith(name+'/') for n in names),'bad kit paths')
+        data={n[len(name)+1:]:z.read(n) for n in names}
     expected=manifest(data['SOURCE-SHA256SUMS'])
     require(set(expected)==set(data)-{'SOURCE-SHA256SUMS'} and all(sha(data[n])==h for n,h in expected.items()),'kit source hashes differ')
     return {n:data[n] for n in ('SOURCE-SHA256SUMS','QSYS-SHA256SUMS','map-review.json')}
@@ -53,6 +54,29 @@ def post_ok(rows,kind,manifest_name):
     lines=log.splitlines()
     require(len(lines)==len(wanted) and set(lines)=={n+': OK' for n in wanted},'post check log does not match exact manifest '+kind)
     return True
+def retention(report,log):
+    # Actual Map can report 0 errors while constant propagation removes
+    # the complete CPU/loader. Require the exact 90,112-word overlay
+    # and nonempty CPU/ATB2 register populations before a fit candidate.
+    details={}
+    marks={'|atlas_instruction_overlay:instruction_overlay_candidate.store|':'overlay',
+           '|hack_cpu:cpu_inst|':'cpu','|atlas_overlay_register_bridge_v2:bridge|':'bridge'}
+    for l in report.splitlines():
+        if not l.startswith(';'):continue
+        row=[x.strip() for x in l.split(';')]
+        if len(row)<7 or row[1] not in marks:continue
+        name=marks[row[1]]
+        # Only the actual resource entity table has these numeric columns.
+        regs=re.fullmatch(r'([0-9,]+)\s*\([0-9,]+\)',row[3])
+        mem=re.fullmatch(r'[0-9,]+',row[4])
+        if not regs or not mem:continue
+        require(name not in details,'ambiguous actual retention entity')
+        details[name]={'registers':int(regs[1].replace(',','')),'memory_bits':int(row[4].replace(',',''))}
+    warnings=re.findall(r'^\s*Critical Warning \(18010\):',log,re.M)
+    ignored=bool(re.search(r'^Critical Warning \(18061\):',log,re.M))
+    retained=(not warnings and not ignored and details.get('overlay',{}).get('memory_bits',0)>=90112*16 and
+        details.get('cpu',{}).get('registers',0)>0 and details.get('bridge',{}).get('registers',0)>0)
+    return {'structural_retention_ok':bool(retained),'powerup_level_warnings':len(warnings),'ignored_powerup_level':ignored,'retention_entities':details}
 def review(archive,kit):
     rows=get_evidence(archive)
     for n,b in kit_data(kit).items():require(rows[n]==b,'evidence differs from delivered '+n)
@@ -76,7 +100,8 @@ def review(archive,kit):
         if exit_code==0:estimates={k:number(field(summary,v)) for k,v in FIELDS.items()}
     if report_key in rows:require(rows[report_key].decode('utf-8').startswith('Analysis & Synthesis report'),'unexpected Map report')
     success=bool(exit_code==0 and matches and summary_key in rows and report_key in rows and source and qsys)
-    return {'status':'document_v4_map_evidence_only','map_success':success,'map_exit_code':exit_code,
+    structural=retention(rows.get(report_key,b'').decode('utf-8'),log)
+    return {**structural,'fit_candidate':bool(success and structural['structural_retention_ok']),'status':'document_v4_map_evidence_only','map_success':success,'map_exit_code':exit_code,
             'source_integrity_ok':source,'qsys_integrity_ok':qsys,'error_count':errors,'warning_count':warnings,
             'error_codes':sorted(set(codes)),'resource_estimates':estimates if success else {},
             'handoff_files':sorted(n for n in rows if n.startswith('handoff/')),

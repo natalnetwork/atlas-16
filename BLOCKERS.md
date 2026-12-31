@@ -2156,3 +2156,10 @@ review remain open. No assembler, programming or media authorization.
   Caller must retain complete expected old/new bytes; durable operation
   intent, explicit recover action and physical vfat/USB tests still
   separate. Native guest and board HPS transport acceptance open.
+
+- Actual R1 v4 Map is NOT a valid fit candidate despite exit 0.
+  Three Critical Warning 18010 under 18061 indicate ignored
+  power-up level, overlay reduced to 32 memory bits, CPU and bridge
+  registers removed. R2 async-clear source candidate corrects the
+  incompatible init/reset shape; actual new Map must retain CPU/ROM
+  before Fitter. Do not waive this as a timing warning.

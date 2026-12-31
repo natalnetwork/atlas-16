@@ -182,3 +182,18 @@ registration policy (actual CPU/three relative RTL ports, 1,980,405
 clocks, 1,984 checks, nine queries). Durable image is synthetic Linux
 storage, not a physical FAT32/USB device. Shutdown request follows the
 real simulated owner withdrawal; no physical drain asserted.
+
+## Actual Quartus R1 mapping defect and R2 correction
+
+The R1 async-preset registers with initial 0 were not portable to
+the actual Cyclone V Quartus Map mapping. Tool 18061 + 18010 ignored
+three power-up levels and synthesis removed the CPU/loader. The
+R2 configuration marker instead has async clear and initialization
+both 0; only one such register remains. Release requires it to have
+been set during earlier clean pre-release sampling. Any subsequent
+raw invalid pulse clears it, sticky loss is release_seen AND NOT
+marker, no new set after release. Host/CPU reset observations are
+synchronous sticky witnesses with stable, actual joint assertion;
+unobserved pre-release short pulses conservatively cannot count.
+Post-release short pulses with stopped clock remain tested. R2 generic
+synthesis and targeted RTL/C tests pass; actual new Quartus Map pending.

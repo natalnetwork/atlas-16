@@ -8665,3 +8665,20 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   MiB, guard 207 vs replace 448 reads/28 MiB, 64 writes/4 MiB, guard
   556; read-only inspect 128 reads/8 MiB and zero write/rename/flush.
   Not measured ARM, guest or physical media.
+
+### Actual v4 Map R1 and R2 source correction
+- Exact actual R1 Map review: 0 errors, 1,071 warnings, 4,865 total
+  registers, 140,608 total memory bits; overlay 32 bits, CPU and
+  ATB2 bridge zero registers. Three 18010 power-up HIGH warnings
+  under ignored 18061. Structure FAIL, no fit/physical permission.
+- R2 actual Icarus: 31 isolated checks, ten mutants including
+  stopped-clock pre-arm/after-arm losses; pre-release unobserved pulse
+  conservatively not proof. AFSM MMIO 51 checks per repeated scenario,
+  16 pre-arm loss, three invalid-profile cases and eight mutants.
+  Five protected C/RTL cases and three kernel-private C/RTL arm flows
+  pass. Yosys generic standalone 56 cells, AFSM v4 511, one matching
+  async-clear register, no async init conflict, latches or SCC.
+- Exact R2 kit structural stage and actual original archive copying,
+  mocked Map success/error/source-rewrite; evidence reader rejects
+  three missing-retention/power-up cases. Full native ROM rerun
+  underway, actual R2 vendor Map not yet returned.
