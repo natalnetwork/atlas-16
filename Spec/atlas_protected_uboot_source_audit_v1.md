@@ -53,3 +53,57 @@ card corresponds to that exact source revision.
 on the exact upstream archive and rejects eight changed/missing source
 artifacts. No vendor code, boot commands, device operations, or firmware
 installation are executed by this review.
+
+## DOS2cg3c2f1: isolated ARM source and build evidence
+
+`prepare_atlas_isolated_uboot.py` stages a separate exact-revision
+source candidate. Both SPL's original release call and U-Boot's later
+release call are replaced by the assertion-only path. That path sets
+only the three known bridge-reset bits (HPS2FPGA, LWHPS2FPGA, FPGA2HPS),
+removes the bridge remap request and checks the raw reset-control and
+handoff observations. The L3 remap register remains write-only; no
+readback of physical remap is claimed. The SDRAM init path writes and
+checks an all-zero FPGA-to-SDRAM reset-not word before programming
+controller parameters, repeats the check when writing the generated
+candidate handoff mask, then checks the 14 port bits and handoff again.
+The original QTS **non-port** parameters have not been independently
+matched against the generated target profile, and the cold/warm reset
+origin and prior master drain remain unknown. This is not permission
+to execute the candidate on the board.
+
+The candidate's main loop deliberately prints an isolation-only marker
+and calls `hang()`; it does not boot Linux, execute an environment
+script, load an FPGA image or run a command shell. Persistent MMC
+environment and the alternative bridge command are removed; the
+listed raw-memory/FPGA/environment/boot-script commands are disabled.
+The bootloader is not a secure-boot system and its build does not prove
+that the SoC ROM/SPL loads a trusted image. Do not copy its output to
+an SD card. A subsequent controlled boot profile must pin the actual
+kernel, DTB, root filesystem and boot-media source before permitting
+OS boot, and the actual HPS-owned configuration lifecycle must still
+qualify the board, all masters and exact live reset/handoff state.
+
+Actual ARM GCC 14.2 build and fresh wrapper build both linked SPL and
+U-Boot and produced a combined 458,413-byte build artifact. The wrapper
+uses `CC='arm-linux-gnueabihf-gcc-14 -mfloat-abi=soft'` so the old
+build system's CPU-feature compiler probes use the proper ARMv7 target;
+without explicit soft-float the old probe selected an invalid ARMv5
+fallback. `-fcommon` is retained for old code compatibility. Generic
+legacy build warnings (including RWX ELF segment and generated host
+make rules) remain visible. Actual ELF/ARM EABI5 soft-float checks,
+resolved command/boot environment and disassembly show the main loop
+calls only `puts` and `hang`, and the assertion-only bridge functions
+and SDRAM init are actually linked. Alternate bridge, FPGA, raw memory,
+CLI and environment command symbols were absent. This is build
+verification, not physical reset/readback. The build hashes are recorded
+in `atlas_isolated_uboot_build_v1.json`; firmware binaries are not
+published or provided as a programming package.
+
+Reproduce source checks and build (toolroots are explicit):
+
+```sh
+python3 Tools/test_prepare_atlas_isolated_uboot.py <pinned-archive>
+python3 Tools/build_atlas_isolated_uboot_candidate.py \
+  --archive <pinned-archive> --output <new-build-dir> \
+  --arm-root <arm-cross-toolroot> --host-root <host-toolroot>
+```

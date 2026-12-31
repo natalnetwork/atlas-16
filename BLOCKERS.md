@@ -2103,3 +2103,7 @@ review remain open. No assembler, programming or media authorization.
   generated 0x1FF. Need separately controlled SPL/U-Boot and exact
   boot-media/firmware provenance. Upstream source is not proof of the
   currently running bootloader or physical isolation.
+- DOS2cg3c2f1: isolation-only SPL/U-Boot actually linked but deliberately
+  cannot boot Linux; full generated QTS and pre-SPL cold/warm boot
+  provenance, physical drain and register semantics not qualified.
+  The combined SFP is not a deliverable or an authorization to flash.

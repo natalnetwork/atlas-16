@@ -2737,3 +2737,9 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   fail-closed early isolation, explicit generated handoff, disabled
   automatic FPGA loading/alternate commands; no physical boot until
   exact image, complete QTS, source/compiled/board admission reviewed.
+- [x] DOS2cg3c2f1 separate nonbootable ARM isolation-only preloader
+  and U-Boot candidate; 11 source mutations, full linked ARM rebuild
+  and disassembly. No physical access or boot authorization.
+- [ ] DOS2cg3c2f2 dedicated protected OS boot path: exact generated QTS,
+  pinned kernel/DTB/rootfs/boot image, no mutable preboot environment;
+  physical all-master/reset/readback and cold-boot evidence outstanding.

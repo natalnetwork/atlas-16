@@ -1,0 +1,31 @@
+{
+  "boot_allowed": false,
+  "cold_boot_isolation_proven": false,
+  "declared_handoff_mask": 511,
+  "full_generated_qts_validated": false,
+  "main_calls": [
+    "puts",
+    "hang"
+  ],
+  "outputs": {
+    "spl/u-boot-spl": {
+      "arm_eabi5_soft_float": true,
+      "bytes": 1094560,
+      "sha256": "b314a050db5483e0d39320748186fa934e7f392f3ab789d419a1b0b3abefc9e0"
+    },
+    "u-boot": {
+      "arm_eabi5_soft_float": true,
+      "bytes": 2000828,
+      "sha256": "e8e19c56099c10781919f7d9eb4eb5973bc4b1cb8411948a79cdc0f7509a1b2c"
+    },
+    "u-boot-with-spl.sfp": {
+      "bytes": 458413,
+      "do_not_flash": true,
+      "sha256": "a42e24d7d8130f9a288b6c8cf98b9d29c0302176a374afef7392fd67600c076d"
+    }
+  },
+  "physical_access_allowed": false,
+  "resolved_config_sha256": "57f01f5d8dbb66f20c1ec6b060e526ea606a4d3d570bd3f33aa4a72b9e5044cf",
+  "status": "isolation_only_arm_linked_not_bootable",
+  "upstream_revision": "8dcc3484aac6f07314538e82530d446083085e12"
+}

@@ -4680,3 +4680,13 @@ release HPS bridges and FPGA-to-SDRAM when FPGA is ready; old QTS mask
 0x3FFF differs from generated Atlas mask 0x1FF. Default environment can
 load unpinned FPGA and enable bridges, so separate protected boot
 profile required. No claim about the currently running binary.
+
+DOS2cg3c2f1: separate isolation-only SPL/U-Boot source staged and
+actually cross-compiled twice (ARM EABI5, soft-float). 11 changed/invalid
+source inputs rejected; resolved config and linked disassembly inspected.
+Generated nine-port handoff declaration retained, all 14 FPGA-to-SDRAM
+ports held reset in source, HPS bridge release paths removed; main loop
+prints then halts, NO kernel boot, no shell, no FPGA load. Combined
+458,413-byte output is build evidence only, not a firmware release.
+Remaining full QTS, source/boot/media provenance, live reset/drain,
+clock/bridge and actual protected kernel boot/provider are not proven.

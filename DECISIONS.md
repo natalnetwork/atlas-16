@@ -2176,3 +2176,9 @@ enable or disable traffic from a DT property before drain is proven.
   path for protected Atlas16. The generated 0x1FF declaration and the
   upstream QTS 0x3FFF are source observations, not live port state;
   use a separate auditable preloader and independent all-port isolation.
+
+- DOS2cg3c2f1: build a distinct isolation-only preloader before any
+  bootable release. Exact generated mask is a handoff declaration,
+  while live reset-not remains zero; no FPGA-ready auto-release, boot
+  environment or CLI. Do not boot until full generated QTS and target
+  kernel/DTB/rootfs/firmware provenance and physical lifecycle qualify.

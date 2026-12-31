@@ -8504,3 +8504,14 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   port enable, old 0x3FFF handoff, environment-driven menu RBF/bridge
   enable, bridge disable branch writing zero to bridge reset.
 - No running binary verification, boot, commands or board interaction.
+
+### DOS2cg3c2f1: isolation-only SPL/U-Boot source and ARM build
+- Exact pinned archive staged into a separate candidate; 11 changed or
+  invalid inputs rejected. Source-only no alternate release, all ports
+  reset/checked, handoff explicit, known HPS bridge bits asserted.
+- Both first GCC14 build after explicit soft-float fix and fresh wrapper
+  ARM build linked; resolved config disables raw FPGA/memory/import/
+  script paths. EABI5 soft-float, actual linked main calls `puts,hang`
+  only, actual reset and SDRAM init linked; disassembly guards checked.
+  Combined 458,413 bytes (DO NOT FLASH); hashes in Spec JSON. Warnings
+  from legacy source/build tools remain. No board/SD/FPGA interaction.

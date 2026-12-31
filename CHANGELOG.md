@@ -2142,3 +2142,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 - DOS2cg3c2f0: official pinned U-Boot SPL source audit verifies the
   default early bridge/SDRAM release and mutable FPGA-load blockers.
+
+- DOS2cg3c2f1: separate ARM SPL/U-Boot isolation-only source and actual
+  linked build evidence; no OS boot, program operation or media changes.
