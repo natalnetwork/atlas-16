@@ -2,7 +2,7 @@
 // DOS2k: one real synchronous CPU and instruction overlay, protected
 // directory reads and actual retired file MMIO. The initial completed
 // app proof and the external boot/lease association are fixture inputs.
-module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,CRC_FAULT=0,BULK_PRESENT=0,H_HALF=2,ASYNC_PRESENT=0,DISPATCH_PRESENT=0,APP_BANKED=0,APP_SAVE=0);
+module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,CRC_FAULT=0,BULK_PRESENT=0,H_HALF=2,ASYNC_PRESENT=0,DISPATCH_PRESENT=0,APP_BANKED=0,APP_SAVE=0,APP_STREAM=0);
  localparam integer N=90112, AW=$clog2(N+1);
  logic clk=0,rst=1,cpu_rst=1,host_hold=1,run_cpu=0,publishing=0,calling=0,owner_proven=0;
  logic [4:0] cmd=0;logic [AW-1:0] load_addr=0;logic [15:0] load_data=0;
@@ -16,7 +16,7 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
  logic app_loaded=0,app_running=0,file_started=0,grant_install=0;
  logic text_open=0;integer text_count=0,text_commits=0,code_writes=0,echo_reads=0,proof_sel=0;
  reg [63:0] offer_boot=0,offer_lease=0;reg [15:0] offer_owner=0;reg [31:0] offer_epoch=0;
- integer y_echo_start=-1,y_echo_end=-1,arm_count=0;
+ integer y_echo_start=-1,y_echo_end=-1,arm_count=0,expected_type=2,event_text_base=0,event_x_base=0;
  integer echo_fault=0,reply_pc,restore_app_pc,toggle_pc,x_restore_pc=-1,x_selector=-1,x_switches=0;logic fault_touched=0;
  integer app_first_pc,app_loaded_pc,app_started_pc,app_render_pc,app_key_pc,app_key_done_pc,native_call_pc,echo_start_pc,echo_end_pc,app_trap_pc,typed_trap_pc,loader_trap_pc,owner_trap_pc,app_error_pc;
  reg saved_mem_write;reg [15:0] saved_mem_data;
@@ -98,9 +98,9 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
   assign real_timer_ok=0;assign sleep_hold=0;assign watchdog_wake=0;
  end endgenerate
  wire echo_select=addr>=16'h66d0&&addr<=16'h66d7;
- wire echo_scope=calling&&owner_proven&&ram[3640]==3&&ram[3653]==(APP_SAVE?5:2)&&ram[3654]==1&&
+ wire echo_scope=calling&&owner_proven&&ram[3640]==3&&ram[3653]==(APP_STREAM?expected_type:(APP_SAVE?5:2))&&ram[3654]==1&&
   ((!file_started&&ram[3659]==0&&pc>=echo_start_pc&&pc<echo_end_pc&&(!APP_BANKED||(selected==7&&ram[3526]==9&&ram[3525]==17)))||
-   (APP_SAVE&&file_started&&ram[3659]==1&&pc>=y_echo_start&&pc<y_echo_end&&selected==7&&ram[3526]==9&&ram[3525]==18));
+   ((APP_SAVE||APP_STREAM)&&ram[3659]==1&&pc>=y_echo_start&&pc<y_echo_end&&selected==7&&ram[3526]==9&&((file_started&&ram[3525]==18)||(APP_STREAM&&!file_started&&expected_type==6&&ram[3525]==21))));
  wire echo_ready,echo_active;wire [15:0] echo_raw;
  wire [15:0] echo_data=(echo_fault==4&&echo_reads>=5)?16'd0:echo_raw;
  atlas_file_grant_echo echo(.clk(clk),.rst(rst),.cpu_rst(cpu_rst),.live(live&&owner_live),.armed(armed),.fenced(fenced),.install(grant_install),
@@ -213,7 +213,7 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
        ram[3672]<=ram[3672]^1;fault_touched=1;
      end
      if(calling&&pc==native_call_pc&&!file_started)begin
-       ck(ram[3659]==1&&ram[3616]==1&&ram[3640]==3&&text_commits==2&&echo_reads==16&&(!APP_BANKED||(x_switches==2&&ram[3526]==0)),"actual prepared app/echo handoff to private transport");
+       ck(ram[3659]==1&&ram[3616]==1&&ram[3640]==3&&text_commits==(APP_STREAM?event_text_base+1:2)&&echo_reads==16+(APP_STREAM?18*(arm_count-1):0)&&(!APP_BANKED||(x_switches==(APP_STREAM?event_x_base+2:2)&&ram[3526]==0)),"actual prepared app/echo handoff to private transport");
        file_started=1;oldsel=selected;file_switches=0;
      end
      if(echo_select&&(ri||wi))begin ck(!wi&&echo_scope&&!irq_context&&cpu_words==0&&state==0,"read-only echo solely in scoped ROM");echo_reads++;if(echo_fault==6&&echo_reads==5&&!fault_touched)begin live<=0;fault_touched=1;end end
@@ -249,8 +249,8 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
    end
    if(run_cpu&&we&&!owned)begin
      if(addr<16384)begin
-       if(app_running&&!file_started&&addr>=3624&&addr<3639)ck(calling&&text_commits==2&&ram[3640]==4,"descriptor from real completed event only");
-       if(app_running&&!file_started&&addr>=3618&&addr<3624)ck(calling&&text_commits==2&&ram[3640]==3,"echo after local preparation");
+       if(app_running&&!file_started&&addr>=3624&&addr<3639)ck(calling&&text_commits==(APP_STREAM?event_text_base+1:2)&&(ram[3640]==4||(APP_STREAM&&expected_type==6&&ram[3640]==3)),"descriptor from real completed event only");
+       if(app_running&&!file_started&&addr>=3618&&addr<3624)ck(calling&&text_commits==(APP_STREAM?event_text_base+1:2)&&ram[3640]==3,"echo after local preparation");
        if(addr==3616&&alu==1)begin ck(calling&&ram[3659]==1&&ram[3640]==3&&echo_reads==16+18*arm_count&&echo_active,"ARM published after coherent trusted echo");arm_count++;end
        if(app_running&&!app_loaded&&((addr>=14752&&addr<16384)||(addr>=2368&&addr<2784)))begin ck(addr==(code_writes<1632?14752+code_writes:2368+code_writes-1632)&&alu===ram[4096+code_writes],"actual verified app code copy");code_writes++;end
        if(publishing&&selected==4&&pc>=commit_pc&&pc<=commit_pc+21)begin
@@ -300,7 +300,7 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
        ||!$value$plusargs("app_reply=%d",reply_pc)||!$value$plusargs("app_restore=%d",restore_app_pc)||!$value$plusargs("app_toggle=%d",toggle_pc)||!$value$plusargs("native_call=%d",native_call_pc)||!$value$plusargs("echo_start=%d",echo_start_pc)||!$value$plusargs("echo_end=%d",echo_end_pc)
        ||!$value$plusargs("app_trap=%d",app_trap_pc)||!$value$plusargs("typed_trap=%d",typed_trap_pc)||!$value$plusargs("loader_trap=%d",loader_trap_pc)||!$value$plusargs("owner_trap=%d",owner_trap_pc)||!$value$plusargs("app_error=%d",app_error_pc))$fatal(1,"app arguments");
    if(APP_BANKED&&!$value$plusargs("x_restore=%d",x_restore_pc))$fatal(1,"banked restore PC");
-   if(APP_SAVE&&(!$value$plusargs("y_echo_start=%d",y_echo_start)||!$value$plusargs("y_echo_end=%d",y_echo_end)))$fatal(1,"save echo PCs");
+   if((APP_SAVE||APP_STREAM)&&(!$value$plusargs("y_echo_start=%d",y_echo_start)||!$value$plusargs("y_echo_end=%d",y_echo_end)))$fatal(1,"save echo PCs");
    if(DISPATCH_PRESENT&&(!$value$plusargs("kernel=%d",kernel_pc)||!$value$plusargs("kernel_return=%d",kernel_return_pc)))$fatal(1,"kernel entry required");
    if(!$value$plusargs("rom=%s",romfile)||!$value$plusargs("entry=%d",entry_pc)||!$value$plusargs("return=%d",return_pc)||!$value$plusargs("read=%d",read_pc)||!$value$plusargs("commit=%d",commit_pc)||!$value$plusargs("timer=%d",timer_pc)||!$value$plusargs("call=%d",call_pc)||!$value$plusargs("done=%d",done_pc)||!$value$plusargs("trap=%d",trap_pc)||!$value$plusargs("page=%d",page_pc)||!$value$plusargs("ret=%d",ret_pc)||!$value$plusargs("crc=%d",crc_pc)||!$value$plusargs("txpc=%d",tx_pc)||!$value$plusargs("replycrc=%d",reply_crc_pc)||!$value$plusargs("semantic=%d",semantic_pc))$fatal(1,"arguments");
    if(ASYNC_PRESENT&&(!$value$plusargs("pending=%d",pending_pc)||!$value$plusargs("resume=%d",resume_pc)||!$value$plusargs("pendwrite=%d",pending_write_pc)))$fatal(1,"async arguments");
@@ -458,16 +458,16 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
        end
        47:begin
          ck(owner_proven&&!calling&&pc==return_pc,"native owner idle");
-         ram[24]=1;ram[156]=0;ram[25]=65;
+         if(APP_STREAM)expected_type=a;ram[24]=1;ram[156]=0;ram[25]=APP_STREAM?b[15:0]:65;
          app_running=1;start(app_key_pc);run_cpu=1;n=0;
          while(pc!=app_key_done_pc&&pc!=loader_trap_pc&&pc!=owner_trap_pc&&n<1000000&&!fault)begin tick;n++;end
-         run_cpu=0;ck(pc==app_key_done_pc&&ram[2804]==1&&ram[3640]==2&&ram[3653]==(APP_SAVE?5:2)&&!ram[3616],"actual key event typed capture");
+         run_cpu=0;ck(pc==app_key_done_pc&&ram[2804]==1&&ram[3640]==2&&ram[3653]==(APP_STREAM?expected_type:(APP_SAVE?5:2))&&!ram[3616],"actual key event typed capture");
          run_cpu=1;n=0;while(pc!=return_pc&&n<10000)begin tick;n++;end
          run_cpu=0;app_running=0;ck(pc==return_pc&&ram[155]==13,"actual scheduler requests repaint");data=1;
        end
        48:begin
          ck(owner_proven&&!calling&&pc==return_pc&&ram[155]==13&&ram[3640]==2,"actual scheduled renderer");
-         start(app_render_pc);app_running=1;calling=1;file_started=0;
+         event_text_base=text_commits;event_x_base=x_switches;start(app_render_pc);app_running=1;calling=1;file_started=0;
        end
        49:begin
          // Controlled request enters the actual existing lifecycle

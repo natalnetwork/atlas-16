@@ -1800,3 +1800,22 @@ SYS43 remains BEGIN-only. No default profile change, bulk guest API,
 physical ARM/FPGA/SD/USB/FAT32 or power-loss acceptance. See
 Spec/atlas_atx3_file_save_v1.md and associated executable test reports.
 Systembuch 427 Seiten, 218 Diagramme.
+
+### DOS2z — native multi-event file stream (opt-in)
+
+Native SYS45 continues the existing owner-bound SYS43 BEGIN using
+1–510 bytes per CHUNK; COMMIT/ABORT and verified RELEASE, native
+32-bit byte position at RAM3707–3710, no guest-supplied offset/ID.
+Verified no-request local denials, fail-stop on invalid grant/reply,
+receipt and diagnostics with C service, exact synthetic persistent
+images including 515 and 1,020 bytes. 16 integration cases with
+69 exact wire exchanges, 1,095 assembled arithmetic cases and
+two rejected arithmetic mutations; 14 prior BEGIN and six SAVE
+regressions plus 12 C-store tests. Blocked read/write and read/write
+timeouts retain unchanged image, LBA and diagnostics; timeouts three
+attempts. Common ROM 23,889 words (687 free), bank7 6,399. Full
+large-file RTL test is separate; 4 MiB is a checked limit, not a
+physically proven file transfer. No public SDK, production ARM/HPS,
+SD/USB/FAT32 or board acceptance. Systembuch 428 Seiten, 219 Diagramme.
+Next: guest-visible owner-bound receipt/status query and public API
+integration, actual HPS witness/production end-to-end media path.

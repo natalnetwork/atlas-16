@@ -19482,3 +19482,47 @@ gesondert geprüft werden.
 Commit-Antwort verloren geht? Welche Daten muss der Kernel behalten?
 
 [Technische Beschreibung](../Spec/atlas_atx3_file_save_v1.md).
+
+# Entwicklungsnachtrag: Eine Datei in mehreren Blöcken schreiben (DOS2z)
+
+BEGIN eröffnet einen Schreibvorgang mit bekannter Gesamtlänge. Danach
+übergibt die Anwendung einzelne Datenblöcke; allein das Betriebssystem
+verwaltet Offset und Transaktionskennung. Erst COMMIT übernimmt die Datei.
+
+```mermaid
+flowchart TD
+ A["BEGIN: Name und Gesamtlänge"] --> B["Gesicherter Zustand: offen"]
+ B --> C["CHUNK: 1 bis 510 Bytes"]
+ C --> D{"Position plus Länge zulässig?"}
+ D -->|Nein| B
+ D -->|Ja| E["Antwort prüfen, Position erhöhen"]
+ E --> B
+ B --> F["COMMIT bei vollständigen Daten oder ABORT"]
+ F --> G["Terminales Ergebnis prüfen"]
+ G --> H["RELEASE bestätigt"]
+ G --> I["Antwort unklar: anhalten"]
+ H --> J["Anwendung fortsetzen"]
+```
+
+Für Positionen ab 65.536 braucht der 16-Bit-Prozessor zwei Wörter.
+Auf 65.535 folgt ein Übertrag in das höherwertige Wort. Der Vergleich
+muss vorzeichenlos erfolgen: 32.768 ist als vorzeichenbehaftetes Wort
+negativ, als Dateiposition positiv. Die Routine prüft die Grenze von
+4 MiB vor jedem Auftrag.
+
+Beispiel: Auf 257 Bytes eines Dokuments von 515 Bytes folgen 258 Bytes.
+Erst nach beiden Bestätigungen darf COMMIT erfolgen. Vorzeitiges COMMIT
+und zu lange Blöcke werden lokal abgewiesen. ABORT ändert die Datei nicht.
+Bei unklarer Antwort hält der Kernel den Vorgang bis zur unabhängigen
+Klärung fest.
+
+**Übung:** Rechne den Übergang von Position 65.535 um zwei Bytes in
+zwei 16-Bit-Wörtern aus. Welche Position erhält der Dienst? Warum darf
+der Gast nach einer beschädigten Empfangsbestätigung nicht eigenmächtig
+erneut dieselben Bytes senden?
+
+Nachweis: simulierte CPU und C-Dienst mit künstlichen Abbilddateien.
+USB, FAT32 und FPGA-Abnahme bleiben getrennt. Arithmetische Grenztests
+belegen nicht die Laufzeit eines vollständigen 4-MiB-Dokuments.
+
+[Technische Spezifikation und Prüfnachweis](../Spec/atlas_atx3_file_stream_v1.md).

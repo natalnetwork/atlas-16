@@ -7587,3 +7587,30 @@ Under the same DOS2y ROM all 14 previous actual native SYS43 BEGIN cases
 also pass (including absent, foreign, lost or revoked grant, corrupt
 reply, exit and toggle fencing). Normal 118,793 retired instructions
 versus DOS2x 118,683. See separate regression JSON ledger.
+
+### DOS2z — native multi-event file stream (opt-in)
+
+Native SYS45 continues the existing owner-bound SYS43 BEGIN using
+1–510 bytes per CHUNK; COMMIT/ABORT and verified RELEASE, native
+32-bit byte position at RAM3707–3710, no guest-supplied offset/ID.
+Verified no-request local denials, fail-stop on invalid grant/reply,
+receipt and diagnostics with C service, exact synthetic persistent
+images including 515 and 1,020 bytes. 16 integration cases with
+69 exact wire exchanges, 1,095 assembled arithmetic cases and
+two rejected arithmetic mutations; 14 prior BEGIN and six SAVE
+regressions plus 12 C-store tests. Blocked read/write and read/write
+timeouts retain unchanged image, LBA and diagnostics; timeouts three
+attempts. Common ROM 23,889 words (687 free), bank7 6,399. Full
+large-file RTL test is separate; 4 MiB is a checked limit, not a
+physically proven file transfer. No public SDK, production ARM/HPS,
+SD/USB/FAT32 or board acceptance. Systembuch 428 Seiten, 219 Diagramme.
+Next: guest-visible owner-bound receipt/status query and public API
+integration, actual HPS witness/production end-to-end media path.
+
+DOS2z model retirements 1,013,627 (515 bytes) and 1,439,159 (1,020 bytes),
+including application events and repeated text render. Candidate ROM
+5104d677ad0daad6947976e74ae7f9f97f3b1ad17e9fcf74298c3cea30f471b9.
+Earlier exact SYS43/SYS44 ROMs retained; result reports in
+Spec/atlas_atx3_file_stream_{tests,boundaries,begin_regression,save_regression}_v1.json.
+Terminal receipt, scrub, generation and digest independently rechecked
+for maximum, abort, and after-release. No physical timing claim.

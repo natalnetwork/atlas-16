@@ -79,7 +79,7 @@ def recheck_page():
     body=body.replace('PUBLISH','RECHECK').replace('@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
     return replace_once(body,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
 
-def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False,scene_candidate=False,desktop_alert_font=None,direct_candidate=False,boot_mode_candidate=False,boot_banked_candidate=False,calc_client_candidate=False,file_gate_candidate=False,file_crc_candidate=False,file_async_candidate=False,file_dispatch_candidate=False,file_loader_banked_candidate=False,file_app_stage_candidate=False,file_scene_banked_candidate=False,file_app_begin_candidate=False,file_app_dispatch_candidate=False,file_app_dispatch_banked_candidate=False,file_app_save_candidate=False):
+def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False,scene_candidate=False,desktop_alert_font=None,direct_candidate=False,boot_mode_candidate=False,boot_banked_candidate=False,calc_client_candidate=False,file_gate_candidate=False,file_crc_candidate=False,file_async_candidate=False,file_dispatch_candidate=False,file_loader_banked_candidate=False,file_app_stage_candidate=False,file_scene_banked_candidate=False,file_app_begin_candidate=False,file_app_dispatch_candidate=False,file_app_dispatch_banked_candidate=False,file_app_save_candidate=False,file_app_stream_candidate=False):
     require_profile(profile)
     if type(lookup_recheck) is not bool:raise ValueError("lookup recheck must be explicit boolean")
     if lookup_recheck and profile!=8:raise ValueError("lookup recheck requires explicit IR2")
@@ -235,6 +235,17 @@ def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_pu
         save_words={'@'+str(a) for a in EXTRA}
         for body in (h,c,p,m,wide,*reserved):
             if any(strip_line(x) in save_words for x in body.splitlines()):raise ValueError('app SAVE scratch collision '+str([strip_line(x) for x in body.splitlines() if strip_line(x) in save_words]))
+        h,c,reserved[1],reserved[2]=transform(h,c,reserved[1],reserved[2])
+    if type(file_app_stream_candidate) is not bool or file_app_stream_candidate and not file_app_save_candidate:
+        raise ValueError('native stream requires exact bounded SAVE')
+    if file_app_stream_candidate:
+        from atlas_atx3_file_stream import transform,BASE as STREAM_BASE,EXTRA
+        predecessor=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
+        if sha(predecessor[0])!=STREAM_BASE:raise ValueError('native stream predecessor drift')
+        from hackasm import strip_line
+        stream_words={'@'+str(a) for a in EXTRA}
+        for body in (h,c,p,m,wide,*reserved):
+            if any(strip_line(x) in stream_words for x in body.splitlines()):raise ValueError('stream scratch collision '+str([strip_line(x) for x in body.splitlines() if strip_line(x) in stream_words]))
         h,c,reserved[1],reserved[2]=transform(h,c,reserved[1],reserved[2])
     if modal_candidate:
         from atlas_modal_alert_link import extend,BASE as MODAL_BASE

@@ -1,0 +1,11 @@
+{
+  "rom_sha": "5104d677ad0daad6947976e74ae7f9f97f3b1ad17e9fcf74298c3cea30f471b9",
+  "cases": 1095,
+  "accepted": 718,
+  "rejected": 377,
+  "mutations": [
+    "omit-carry",
+    "omit-end-bound"
+  ],
+  "scope": "isolated assembled arithmetic; not media or host request"
+}

@@ -25,7 +25,7 @@ class NativeBus:
   raise AssertionError(k)
  def close(self):self.link.close()
 class NativePeer(BulkPeer):
- def __init__(self,l,root,link,live):super().__init__(l,root,NativeBus(link));self.link_native=link;self.live_wait=live;self.capture_words=[];self.reply_words=[]
+ def __init__(self,l,root,link,live,**store_options):super().__init__(l,root,NativeBus(link),**store_options);self.link_native=link;self.live_wait=live;self.capture_words=[];self.reply_words=[]
  def read(self,ctx,reg,out):
   r=super().read(ctx,reg,out)
   if r==0 and BASE<=reg<BASE+141:self.capture_words.append(out[0])

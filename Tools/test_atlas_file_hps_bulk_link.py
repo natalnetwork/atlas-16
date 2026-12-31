@@ -15,11 +15,11 @@ def load_bulk(out):
  l.atlas_sup_create_bulk.argtypes=[v,C.POINTER(Backend),C.POINTER(Transport),C.POINTER(Bulk),C.c_uint32];l.atlas_sup_create_bulk.restype=v
  return l
 class BulkPeer(Peer):
- def __init__(self,l,root,bus):
+ def __init__(self,l,root,bus,**store_options):
   self.l=l;self.bus=bus;self.errors=[];self.fault=None;self.last_action=0;self.identity=None;self.witness=None;self.enabled=True
   self.rd=READ32(self.read);self.wr=WRITE32(self.write);self.lv=LIVE(self.live);self.io=IO(None,self.rd,self.wr,self.lv)
   root.mkdir();(root/'journal').mkdir(mode=0o700);self.j=J(l,root/'journal',NEW);assert self.j.code==0
-  self.store=GenerationStore.initialize(root/'store',build_image({'OLD.TXT':b'a'}));self.old=self.store.read();self.b=Store(l,root/'store');assert self.b.code==0
+  self.store=GenerationStore.initialize(root/'store',build_image({'OLD.TXT':b'a'}));self.old=self.store.read();self.b=Store(l,root/'store',**store_options);assert self.b.code==0
   self.link=l.atlas_file_hps_link_create(C.byref(self.io),10000);assert self.link
   self.transport=Transport();self.bulk=Bulk();assert not l.atlas_file_hps_link_bulk_transport(self.link,C.byref(self.transport),C.byref(self.bulk))
   self.s=l.atlas_sup_create_bulk(self.j.h,C.byref(self.b.backend),C.byref(self.transport),C.byref(self.bulk),10000);assert self.s
