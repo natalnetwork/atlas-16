@@ -156,7 +156,9 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     output logic [31:0] FILE_AFGE_RDATA,
     output logic FILE_AFGE_WAIT,
     output logic FILE_OWNER_LIVE,FILE_GRANT_ACTIVE,FILE_ARMED,
-    output logic FILE_SERVICE_ACTIVE,FILE_ECHO_SCOPE
+    output logic FILE_SERVICE_ACTIVE,FILE_ECHO_SCOPE,
+    // Host-clock actual STOP/drain witnesses, not inferred from owner flags.
+    output logic FILE_AFSB_QUIESCENT,FILE_AFGE_QUIESCENT,FILE_MODE_READY
 );
     // =========================================================================
     // Globale Signale
@@ -249,6 +251,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // selector. Incompatible opt-in cannot expose interfaces or run.
     localparam bit FILE_CONFIG_VALID=INSTRUCTION_OVERLAY==1 &&
         OVERLAY_MAX_PAGES==8 && OVERLAY_SELECTOR_FIXTURE==16'h64a0;
+    assign FILE_MODE_READY=(FILE_SERVICE_CANDIDATE!=0)&&FILE_CONFIG_VALID&&hack_plus&&!rst;
     assign cpu_rst_combined = rst | hps_cpu_rst | hps_cpu_halt |
         (FILE_SERVICE_CANDIDATE!=0 && !FILE_CONFIG_VALID) |
         (INSTRUCTION_OVERLAY ? OVERLAY_CPU_BLOCKED : hps_rom_wr_en);
@@ -646,7 +649,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
             .cpu_write_intent(cpu_write_intent),.cpu_offset(cpu_mem_addr[2:0]),.cpu_wdata(cpu_mem_out),
             .cpu_rdata(file_bulk_rd),.echo_select(sel_file_echo),.echo_scope(FILE_ECHO_SCOPE),
             .echo_rdata(file_echo_rd),.grant_active(FILE_GRANT_ACTIVE),.armed(FILE_ARMED),
-            .cpu_words(),.state_code(),.fenced(),.req_valid(),.req_boot(),.req_lease(),.req_owner(),.req_id());
+            .cpu_words(),.state_code(),.fenced(),.req_valid(),.req_boot(),.req_lease(),.req_owner(),.req_id(),
+            .afsb_quiescent(FILE_AFSB_QUIESCENT),.afge_quiescent(FILE_AFGE_QUIESCENT));
         atlas_reflected_file_crc crc(
             .clk(clk),.rst(rst||cpu_rst_combined),.trusted_live(FILE_OWNER_LIVE&&FILE_GRANT_ACTIVE),
             .service_active(FILE_SERVICE_ACTIVE),.irq_context(cpu_irq_context_valid),
@@ -659,6 +663,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         assign FILE_AFGE_RDATA=0;assign FILE_AFGE_WAIT=0;
         assign FILE_OWNER_LIVE=0;assign FILE_SERVICE_ACTIVE=0;assign FILE_ECHO_SCOPE=0;
         assign FILE_GRANT_ACTIVE=0;assign FILE_ARMED=0;
+        assign FILE_AFSB_QUIESCENT=0;assign FILE_AFGE_QUIESCENT=0;
     end endgenerate
 
     assign TEXT854_MMIO_RST = !(TEXT854_MMIO||NATIVE_720P) || cpu_rst_combined || ext_rst;

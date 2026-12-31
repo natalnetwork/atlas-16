@@ -4206,3 +4206,16 @@ compiling defects and 15 synthetic generated metadata/HDL defects
 rejected. No actual Qsys generation, board binding, physical address,
 fit/programming or physical MMIO permission. Full QIP/authority and
 board integration remain open.
+
+### DOS2am: independent held ROM proof and source-only board shell
+Full combined canonical Qsys/source/QIP inventory and DDR/ATB1/new-window
+review (21 rejected synthetic defects); actual ATB2/ATO2 plus full native top,
+fixed actual-readback ROM pin, real separate STOP/drain witnesses, fresh
+trusted management/owner with monotonic identity; 42 authority checks,
+12 compiling defects rejected. Two actual 90,112-word image loads in full
+top RTL, 180,228 typed operations each: original pin ran (102 retires),
+different self-consistent image remained held (0). Old top/packed/AFGE
+regressions and full/wide/native project identity retained. New shell
+preserves physical pins/99 old Qsys bindings; independent durable trusted
+provider deliberately unresolved, synthetic interface elaboration only.
+No physical Qsys generation, timing, FPGA/HPS or USB claim.

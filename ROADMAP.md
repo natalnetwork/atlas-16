@@ -2350,3 +2350,11 @@ Separate word-addressed AFSB/AFGE LW conduit source and independent
 narrow generated metadata/top-HDL reviewer. Next real generated evidence,
 full QIP/fabric review and board wrapper with independent ROM trust and
 owner/lease authority; no physical access on source/fixture evidence.
+
+### DOS2am: independent held ROM proof and source-only board shell
+Complete narrow generated inventory reviewer and actual ATB2/ATO2 + native
+top pin/authority composition; exact two images, only pinned image runs.
+Separate shell preserves old hard I/O, missing trusted provider blocks
+elaboration without fixture. Next independent durable board/HPS authority
+provider, actual vendor generation/full fit and controlled USB unmount;
+no arbitrary writable supervisor flag or physical authority on fixtures.

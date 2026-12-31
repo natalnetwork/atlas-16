@@ -34,7 +34,8 @@ module atlas_file_authenticated_mmio(
  output wire fenced,req_valid,
  output wire [63:0] req_boot,req_lease,
  output wire [15:0] req_owner,
- output wire [31:0] req_id
+ output wire [31:0] req_id,
+ output wire afsb_quiescent,afge_quiescent
 );
  wire guest_live;
  logic grant_seen,grant_lost;
@@ -55,12 +56,12 @@ module atlas_file_authenticated_mmio(
   .cpu_select(cpu_select),.cpu_retire(cpu_retire),.cpu_read_intent(cpu_read_intent),.cpu_write_intent(cpu_write_intent),
   .cpu_offset(cpu_offset),.cpu_wdata(cpu_wdata),.cpu_rdata(cpu_rdata),.cpu_words(cpu_words),
   .armed(armed),.state_code(state_code),.fenced(fenced),.req_valid(req_valid),.req_boot(req_boot),.req_lease(req_lease),
-  .req_owner(req_owner),.req_id(req_id),.guest_live(guest_live));
+  .req_owner(req_owner),.req_id(req_id),.guest_live(guest_live),.host_quiescent(afsb_quiescent));
  atlas_file_grant_hps grant(.h_clk(h_clk),.cpu_clk(cpu_clk),.reset(reset),.h_access(h_access),.cpu_rst(cpu_rst),
   .transport_live(guest_live),.armed(armed),.fenced(fenced),.transport_boot(req_boot),.transport_lease(req_lease),.transport_owner(req_owner),
   .avs_address(grant_address),.avs_read(grant_read),.avs_write(grant_write),.avs_byteenable(grant_byteenable),.avs_writedata(grant_writedata),
   .avs_readdata(grant_readdata),.avs_waitrequest(grant_waitrequest),
   .hack_plus(hack_plus),.native_scope(echo_scope),.irq_context(irq_context),.cpu_select(echo_select),
   .cpu_read_intent(cpu_read_intent),.cpu_write_intent(cpu_write_intent),.cpu_offset(cpu_offset),
-  .cpu_rdata(echo_rdata),.grant_active(grant_active));
+  .cpu_rdata(echo_rdata),.grant_active(grant_active),.host_quiescent(afge_quiescent));
 endmodule

@@ -19865,3 +19865,31 @@ In der vorläufigen Systembeschreibung für Platform Designer wurden beide Berei
 **Nachweis.** 4.096 gleichzeitige RTL-Routing- und Reset-Prüfungen; vier bewusst fehlerhafte RTL-Varianten und 15 Fehler in synthetischen generierten Metadaten/HDL wurden erkannt. Eine echte Platform-Designer-Generierung, die Board-Verdrahtung sowie der gehaltene, durch Prüfsumme und unabhängige Berechtigungsprüfung abgesicherte ROM-Start sind noch nicht nachgewiesen.
 
 **Übung.** Warum sind 8 Adressbits bei einer Avalon-Wortadresse ausreichend für 1024 Bytes? Ändern Sie die Testvariante so, dass AFGE die Waitrequest-Leitung von AFSB erhält. Erklären Sie anhand eines verzögerten Lesezugriffs, warum dieser scheinbar kleine Verdrahtungsfehler gefährlich ist.
+
+# Entwicklungsnachtrag: Warum ein korrektes ROM allein noch keine Berechtigung erteilt (DOS2am)
+
+Der Host lädt die ROM-Wörter in den FPGA. Der Hardware-Lader liest die tatsächlich gespeicherten Werte zurück und berechnet aus ihnen SHA-256. Eine Übereinstimmung mit einer vom Host angegebenen Prüfsumme beweist zunächst nur, dass gerade dieses Image konsistent geschrieben wurde. Deshalb besitzt unser Dateidienst zusätzlich den fest eingebauten Hash der unabhängig geprüften nativen ROM-Version.
+
+```mermaid
+flowchart LR
+   H["ATB2: ROM laden"] --> L["ATO2: Rücklesen"]
+   L --> P["Festgelegter SHA-256"]
+   P --> R["CPU unter Hold prüfen"]
+   R --> F["RUN nach ACK"]
+```
+
+Das ROM darf nur freigegeben werden, wenn alle 90.112 Wörter geschrieben und geprüft wurden, alle acht ROM-Bänke publiziert sind und die CPU während der Qualifikation noch angehalten ist. Ein fehlerhaftes ROM darf auch dann nicht laufen, wenn der Host seine eigene richtige Prüfsumme dafür übermittelt hat.
+
+| Getrennte Nachweise | Zweck |
+|---|---|
+| ROM-Prüfsumme und Hold | Genau die geprüfte Fassung ausführen |
+| AFSB und AFGE gestoppt und geleert | Keine alten Dateiaufträge übernehmen |
+| Managementberechtigung | Kontroll- und Drainzugriffe durchführen |
+| Unabhängige Boot-, Lease- und Owner-Identität | Einen neuen Dateiauftrag zulassen |
+| Persistentes Journal | Auch nach Neustart keinen alten Schreibauftrag wiederholen |
+
+Die Simulation benutzt den vollständigen nativen System-Top und den wirklichen ATB2-/ATO2-Lader. Zwei Images mit je 90.112 Wörtern wurden über jeweils 180.228 typisierte Aufträge vollständig geladen und geprüft. Beim richtigen ROM wurden nach dem Start im kurzen Beobachtungsfenster 102 Instruktionen vollständig ausgeführt; das zweite, ebenfalls konsistent geladene ROM durfte keine einzige Instruktion ausführen. Hinzu kommen 42 Prüfungen der unabhängigen Berechtigung, zwölf fehlerhafte RTL-Varianten und 21 bewusst falsche synthetische Qsys-Dateien.
+
+Die neue logische Board-Verdrahtung behält sämtliche äußeren Anschlüsse und bisherigen 99 Qsys-Bindungen bei. Der unabhängige vertrauenswürdige Supervisor ist als separate interne Schnittstelle vorgesehen und fehlt in dieser Entwurfsfassung noch absichtlich. Das ist keine programmierbare Hardware-Freigabe.
+
+**Übung.** Warum genügt eine gültige Prüfsumme, die vom selben Host wie der Programmcode geliefert wird, nicht für die Feststellung der Berechtigung? Verfolgen Sie die beiden voneinander unabhängigen Prüfpfade in `atlas_file_board_authority.sv`.

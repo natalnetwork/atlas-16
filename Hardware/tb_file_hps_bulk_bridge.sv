@@ -7,7 +7,7 @@ module tb_file_hps_bulk_bridge;
  reg access=1,owner_live=0,owner_recovered=1;
  reg [63:0] owner_boot=0,owner_lease=0;reg[15:0] owner=0;
  reg [7:0] addr=0;reg rd=0,wr=0;reg[3:0] be=15;
- reg[31:0] wd=0;wire[31:0] data;wire waitreq;
+ reg[31:0] wd=0;wire[31:0] data;wire waitreq,host_quiescent;
  reg cv=0,cio=0,ciow=0;reg[2:0] cmd=0;reg[15:0] cwd=0;
  wire armed,fenced,req,crdy,crvalid,crej;wire[2:0] state;
  wire[63:0] boot,lease;wire[15:0] tag_owner,crd;wire[31:0] id;wire[8:0] cwords;
@@ -16,7 +16,7 @@ module tb_file_hps_bulk_bridge;
  .avs_address(addr),.avs_read(rd),.avs_write(wr),.avs_byteenable(be),.avs_writedata(wd),.avs_readdata(data),.avs_waitrequest(waitreq),
  .cpu_cmd_valid(cv),.cpu_cmd(cmd),.cpu_io_valid(cio),.cpu_io_write(ciow),.cpu_wdata(cwd),
  .cpu_io_ready(crdy),.cpu_rvalid(crvalid),.cpu_rdata(crd),.cpu_rejected(crej),.cpu_words(cwords),
- .armed(armed),.state_code(state),.fenced(fenced),.req_valid(req),.req_boot(boot),.req_lease(lease),.req_owner(tag_owner),.req_id(id));
+ .armed(armed),.state_code(state),.fenced(fenced),.req_valid(req),.req_boot(boot),.req_lease(lease),.req_owner(tag_owner),.req_id(id),.host_quiescent(host_quiescent));
  integer n;reg[63:0] op,a,b,c;reg[31:0] sampled;
  initial begin
   repeat(4)@(posedge hc);@(negedge hc);reset=0;
@@ -25,7 +25,7 @@ module tb_file_hps_bulk_bridge;
    sampled=0;
    case(op)
     0:begin @(negedge hc);addr=a;wd=b;be=c;wr=1;@(posedge hc);#1;wr=0;end
-    1:begin @(negedge hc);addr=a;be=c;rd=1;#1;for(integer j=0;waitreq&&j<500;j++)begin @(negedge hc);#1;end if(waitreq)$fatal(1,"bus wait exceeded");sampled=data;@(posedge hc);#1;rd=0;end
+    1:begin @(negedge hc);addr=a;be=c;rd=1;#1;for(integer j=0;waitreq&&j<500;j++)begin @(negedge hc);#1;end if(waitreq)$fatal(1,"bus wait exceeded");sampled=data;if(a==1&&c==15&&sampled[6]!==host_quiescent)$fatal(1,"AFSB quiet witness differs from status");@(posedge hc);#1;rd=0;end
     2:begin @(negedge dc);cv=1;cmd=a;@(posedge dc);#1;cv=0;end
     3:begin @(negedge dc);cio=1;ciow=1;cwd=a;@(posedge dc);#1;cio=0;end
     4:begin @(negedge dc);cio=1;ciow=0;@(posedge dc);#1;cio=0;end

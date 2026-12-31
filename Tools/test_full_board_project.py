@@ -16,7 +16,7 @@ def main():
     assert hps(q)==hps(reference) and len(hps(q))==304
     srcs=re.findall(r'^set_global_assignment -name SYSTEMVERILOG_FILE rtl/(\S+)$',q,re.M)
     assert srcs and len(srcs)==len(set(srcs)) and all(not n.startswith('tb_') and 'fixture' not in n for n in srcs)
-    assert not any(n.startswith('atlas_ne2000_') for n in srcs)
+    assert not any(n.startswith(('atlas_ne2000_', 'atlas_file_')) for n in srcs)
     assert not {'atlas_overlay_transport.sv','atlas_sha256_block.sv','atlas_overlay_register_bridge.sv',
                 'atlas_overlay_register_bridge_v2.sv','atlas_overlay_register_cdc.sv'} & set(srcs)
     assert 'atlas_hps_ddr_backend.sv' not in srcs and 'atlas_hps_ddr_guard.sv' not in srcs

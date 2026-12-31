@@ -27,7 +27,9 @@ module atlas_file_hps_bulk_bridge(
  output logic fenced,req_valid,
  output logic [63:0] req_boot,req_lease,
  output logic [15:0] req_owner,
- output logic [31:0] req_id
+ output logic [31:0] req_id,
+ // Host-clock witness: same STOP/drained condition as status bit 6.
+ output wire host_quiescent
 );
  localparam logic [31:0] CAP=32'h41465342,GO=32'h474f2121,CLR=32'h434c5221;
  // "AFSB" relative candidate marker. Distinct from guest file aperture.
@@ -108,6 +110,7 @@ module atlas_file_hps_bulk_bridge(
  wire [255:0] h_reply,c_reply;
  wire h_idle=h_up&&h_drained&&!pending&&!outstanding;
  wire bridge_quiet=h_idle&&d_drain_return[1]&&stop_effective&&stop_return[1];
+ assign host_quiescent=bridge_quiet;
  wire can_submit=h_access&&h_idle&&!bus_fault&&seq_next!=0;
  wire visible=h_up&&h_access&&outstanding&&!pending&&!discard&&h_rsp_valid;
  wire full_write=avs_write&&!avs_read&&avs_byteenable==4'hf;

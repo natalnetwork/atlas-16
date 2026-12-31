@@ -24,7 +24,7 @@ module atlas_file_hps_bulk_mmio(
  output logic [63:0] req_boot,req_lease,
  output logic [15:0] req_owner,
  output logic [31:0] req_id,
- output wire guest_live
+ output wire guest_live,host_quiescent
 );
  wire allowed_cmd,put_word,fetch_word;
  wire port_ready,port_rvalid,port_rejected;
@@ -40,5 +40,5 @@ module atlas_file_hps_bulk_mmio(
   .avs_readdata(avs_readdata),.avs_waitrequest(avs_waitrequest),
   .cpu_cmd_valid(allowed_cmd),.cpu_cmd(cpu_wdata[2:0]),.cpu_io_valid(put_word||fetch_word),.cpu_io_write(put_word),.cpu_wdata(cpu_wdata),
   .cpu_io_ready(port_ready),.cpu_rvalid(port_rvalid),.cpu_rdata(port_rdata),.cpu_rejected(port_rejected),.cpu_words(cpu_words),
-  .armed(armed),.guest_live(guest_live),.state_code(state_code),.fenced(fenced),.req_valid(req_valid),.req_boot(req_boot),.req_lease(req_lease),.req_owner(req_owner),.req_id(req_id));
+  .armed(armed),.guest_live(guest_live),.state_code(state_code),.fenced(fenced),.req_valid(req_valid),.req_boot(req_boot),.req_lease(req_lease),.req_owner(req_owner),.req_id(req_id),.host_quiescent(host_quiescent));
 endmodule

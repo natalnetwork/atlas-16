@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Combined generated source/inventory/metadata/top-HDL evidence gate.
+No Tcl execution, Qsys generation, timing proof, device access or authority.
+Unrecognized Quartus serialization is rejected pending independent review.
+"""
+import argparse,contextlib,hashlib,io,json,re,sys,tempfile
+import xml.etree.ElementTree as ET
+from pathlib import Path,PurePosixPath
+from prepare_file_qsys import derive,MODULE
+from review_overlay_qsys_files import metadata_review,hdl_review
+from review_file_qsys import review as file_review
+from verify_hps_ddr_generated import review as ddr_review
+from verify_extended_hps import require
+META={"IP_TOOL_NAME","IP_TOOL_VERSION","IP_TOOL_ENV","IP_TARGETED_DEVICE_FAMILY","IP_GENERATED_DEVICE_FAMILY",
+      "IP_QSYS_MODE","IP_COMPONENT_NAME","IP_COMPONENT_DISPLAY_NAME","IP_COMPONENT_REPORT_HIERARCHY",
+      "IP_COMPONENT_INTERNAL","IP_COMPONENT_VERSION","IP_COMPONENT_PARAMETER","IP_COMPONENT_AUTHOR",
+      "IP_COMPONENT_DESCRIPTION","SLD_INFO","SYNTHESIS_ONLY_QIP"}
+ROLES={
+    "VERILOG_FILE":{".v"},"SYSTEMVERILOG_FILE":{".sv",".v"},"VHDL_FILE":{".vhd",".vhdl"},
+    "SOURCE_FILE":{".v",".sv",".vhd",".vhdl",".c",".h",".xml",".txt",".dat",".hex",".mif"},
+    "SDC_FILE":{".sdc"},"SOPCINFO_FILE":{".sopcinfo"},"SLD_FILE":{".regmap",".debuginfo",".sld"},
+    "MISC_FILE":{".qsys",".cmp",".c",".h",".xml",".txt",".dat",".hex",".mif",".regmap",".debuginfo",".sopcinfo",".sv",".v"},
+    "HPS_ISW_FILE":{".c",".h",".xml"},"HEX_FILE":{".hex"},"MIF_FILE":{".mif"}
+}
+# Restrict lexical syntax rather than evaluate Tcl. The only permitted
+# substitution is the exact vendor path-join form. No nested QIP, script,
+# command substitution, continuation, shell expansion or extra assignment.
+ATOM=r'(?:[A-Za-z0-9_:.{}=+/-]+|"[A-Za-z0-9_:.{}=+/,() -]+")'
+OPT=r'(?:\s+-(?:entity|library|section_id|to|from)\s+'+ATOM+r')'
+PREFIX=r'(?:set_global_assignment|set_instance_assignment)(?:'+OPT+r')*\s+-name\s+([A-Z_0-9]+)\s+'
+SUFFIX=r'(?:'+OPT+r')*'
+PATH_JOIN=r'\[file join \$::quartus\(qip_path\) "([A-Za-z0-9_./+\-]+)"\]'
+FILE_RE=re.compile(PREFIX+PATH_JOIN+SUFFIX)
+META_RE=re.compile(PREFIX+ATOM+SUFFIX)
+
+def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+def qip_inventory(root,gen,qip):
+    require(qip.is_file() and qip.stat().st_size<10_000_000,"missing/oversized QIP")
+    refs={};lines=qip.read_text().splitlines();require(len(lines)<=100_000,"oversized QIP line count")
+    for idx,raw in enumerate(lines,1):
+        line=raw.strip()
+        if not line:continue
+        if line.startswith("#"):
+            require(not raw.rstrip().endswith("\\"),"QIP comment continuation");continue
+        file=FILE_RE.fullmatch(line)
+        if file:
+            role,ref=file.groups();require(role in ROLES,"unsupported QIP file role "+role)
+            p=PurePosixPath(ref);require(not p.is_absolute() and str(p)==ref,"noncanonical QIP reference")
+            parts=list(p.parts)
+            while parts and parts[0]=="..":parts.pop(0)
+            require(parts and all(x not in (".","..") for x in parts),"noncanonical QIP path traversal")
+            require(p.suffix.lower() in ROLES[role],"wrong QIP extension for "+role)
+            target=(gen/ref).resolve(strict=True)
+            require(target.is_relative_to(root) and target.is_file() and target.stat().st_size<30_000_000,"untrusted/oversized QIP reference")
+            rel=target.relative_to(root).as_posix()
+            row=refs.setdefault(rel,{"path":target,"spelling":ref,"roles":[]})
+            require(row["spelling"]==ref,"aliased QIP path")
+            row["roles"].append(role)
+        else:
+            scalar=META_RE.fullmatch(line)
+            require(scalar is not None and scalar[1] in META,f"unsupported QIP assignment or Tcl at line {idx}")
+    require(refs and len(refs)<=4096 and sum(x["path"].stat().st_size for x in refs.values())<=512*1024*1024,"empty/oversized QIP inventory")
+    for rel,row in refs.items():
+        rr=row["roles"]
+        if len(rr)>1:
+            require(row["spelling"].startswith("submodules/") and row["spelling"].endswith((".pre.c",".pre.h",".pre.xml"))
+                    and sorted(rr)==["HPS_ISW_FILE","MISC_FILE"],"unexpected duplicate QIP reference "+rel)
+    return refs
+
+def declarations(path):
+    clean=re.sub(r"/\*.*?\*/|//[^\n]*","",path.read_text(),flags=re.S)
+    return re.findall(r"\bmodule\s+([A-Za-z_]\w*)\b",clean)
+
+def review(root:Path):
+    require(not root.is_symlink(),"symlink profile root rejected")
+    root=root.resolve(strict=True);require(root.is_dir(),"profile root must be a directory")
+    items=list(root.rglob("*"));require(len(items)<=25_000 and not any(p.is_symlink() for p in items),"unsafe/oversized profile tree")
+    with tempfile.TemporaryDirectory(prefix="atlas-file-full-review-") as tmp:
+        expected=Path(tmp)/"source"
+        with contextlib.redirect_stdout(io.StringIO()):derive(expected)
+        paths=[x.relative_to(expected) for x in expected.rglob("*") if x.is_file()]
+        for rel in paths:
+            p=root/rel;e=expected/rel;require(p.is_file() and p.stat().st_size==e.stat().st_size and p.read_bytes()==e.read_bytes(),"changed/missing canonical source "+str(rel))
+        require({p.relative_to(root) for p in (root/"ip").rglob("*") if p.is_file()}==
+                {p for p in paths if p.parts[0]=="ip"},"extra/missing IP source")
+    gen=root/MODULE/"synthesis";metadata=root/(MODULE+".sopcinfo");top=gen/(MODULE+".v");qip=gen/(MODULE+".qip")
+    require(metadata.is_file() and metadata.stat().st_size<20_000_000,"missing/oversized generated metadata")
+    raw=metadata.read_bytes();require(b"<!DOCTYPE" not in raw.upper(),"unsafe generated metadata")
+    file=file_review(metadata,top)
+    ddr=ddr_review(metadata,top,native_pointer=True,module_name=MODULE)
+    axi=metadata_review(ET.fromstring(raw))
+    overlay=hdl_review(top,axi,module_name=MODULE)
+    require(file["fabric"]==overlay["fabric_instance"],"file/ATB1 fabric mismatch")
+    refs=qip_inventory(root,gen,qip)
+    def unique_role(path,role):
+        rel=path.relative_to(root).as_posix()
+        require(rel in refs and refs[rel]["roles"]==[role],"missing/wrong QIP role "+rel)
+    unique_role(top,"VERILOG_FILE")
+    unique_role(metadata,"SOPCINFO_FILE")
+    unique_role(root/(MODULE+".qsys"),"MISC_FILE")
+    canonical={}
+    declared={MODULE:top}
+    for path in sorted((root/"ip").rglob("*.sv")):
+        actual=gen/"submodules"/path.name
+        require(actual.is_file() and actual.stat().st_size==path.stat().st_size and actual.read_bytes()==path.read_bytes(),"missing/stale generated custom RTL "+path.name)
+        unique_role(actual,"SYSTEMVERILOG_FILE")
+        require(path.name not in canonical,"duplicate custom RTL basename")
+        canonical[path.name]=sha(actual)
+        names=declarations(path);require(names,"custom RTL lacks module declaration")
+        for n in names:
+            require(n not in declared,"duplicate trusted module "+n);declared[n]=actual
+    require(len(canonical)==7,"incomplete custom source inventory")
+    # Reject a second declaration of a protected module anywhere in a
+    # referenced HDL file. This is not a vendor fabric semantic audit.
+    found={k:[] for k in declared}
+    for row in refs.values():
+        p=row["path"]
+        if p.suffix.lower() in (".v",".sv"):
+            for name in declarations(p):
+                if name in found:found[name].append(p)
+        elif p.suffix.lower() in (".vhd",".vhdl"):
+            for n in re.findall(r"\bentity\s+([A-Za-z_]\w*)\s+is\b",p.read_text(),flags=re.I):
+                require(n.lower() not in {x.lower() for x in declared},"VHDL shadows protected module "+n)
+    for name,p in declared.items():require(found[name]==[p],"missing/shadowed protected module "+name)
+    return {"status":"full_file_generated_inventory_review_only","relative_windows":file["relative_windows"],
+            "fabric":file["fabric"],"existing_mailbox_abi":ddr["mailbox_abi"],"native_ddr_data_width":ddr["native_data_width"],
+            "custom_source_sha256":canonical,"reviewed_qip_sha256":sha(qip),
+            "referenced_file_sha256":{rel:sha(row["path"]) for rel,row in sorted(refs.items())},
+            "native_axi_wire_count":overlay["native_axi_wire_count"],
+            "generated_constraints_review_required":True,"generated_axi_completion_proven":False,
+            "upstream_drained_proven":False,"authority_proven":False,"physical_access_allowed":False}
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("qsys_root",type=Path);a=p.parse_args()
+    try:print(json.dumps(review(a.qsys_root),indent=2,sort_keys=True))
+    except (ValueError,OSError,TypeError,ET.ParseError) as e:sys.exit("FAIL: "+str(e))

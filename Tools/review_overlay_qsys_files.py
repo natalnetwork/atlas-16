@@ -197,9 +197,9 @@ def hps_binding(body,ps,wires,ip,axi,module_name):
     reset_binding(body,agent_reset,expected)
     return hps_reset,agent_reset
 
-def hdl_review(path,axi):
+def hdl_review(path,axi,module_name=MODULE):
     source=re.sub(r'/\*.*?\*/|//[^\n]*','',path.read_text(),flags=re.S)
-    h=re.search(r'\bmodule\s+'+re.escape(MODULE)+r'\s*\(',source)
+    h=re.search(r'\bmodule\s+'+re.escape(module_name)+r'\s*\(',source)
     require(h is not None,'missing generated top')
     header,end=balanced(source,h.end()-1)
     body=source[end:source.index('endmodule',end)]
@@ -228,12 +228,12 @@ def hdl_review(path,axi):
         require(match is not None,'unrecognized ingress fabric binding '+role)
         icnames.add(match[1]);nets[role]=net
     require(len(icnames)==1,'multiple overlay fabric instances')
-    icname=next(iter(icnames));ic=one(instances(body,MODULE+'_'+icname),'LW HDL fabric')
+    icname=next(iter(icnames));ic=one(instances(body,module_name+'_'+icname),'LW HDL fabric')
     require(ic[0]==icname,'wrong LW HDL fabric instance');ip=ic[2]
     for role,net in nets.items():require(ip.get(INSTANCE+'_slave_'+role)==net,'overlay held bus not connected to fabric '+role)
     require(ip.get('clk_0_clk_clk')=='clk_clk' and ip.get(INSTANCE+'_reset_sink_reset_bridge_in_reset_reset')==reset,
             'overlay fabric clock/reset mismatch')
-    hps_reset,agent_reset=hps_binding(body,ps,wires,ip,axi,MODULE)
+    hps_reset,agent_reset=hps_binding(body,ps,wires,ip,axi,module_name)
     require(reset!=hps_reset,'HPS reset polarity or controller missing')
     controller=reset_binding(body,reset,{'~reset_reset_n','~'+hps_reset})
     return {'fabric_instance':icname,'reset_controller_instance':controller[0],'hps_agent_reset_net':agent_reset,'native_axi_wire_count':len(axi)}

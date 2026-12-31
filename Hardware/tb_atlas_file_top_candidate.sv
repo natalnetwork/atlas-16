@@ -12,7 +12,7 @@ module tb_atlas_file_top_candidate #(parameter integer ENABLE=1, TRUST=1, BAD=0,
  logic [31:0] wd=0;
  wire [31:0] rd,gd;
  wire waitreq,gwait;
- wire owner_ok,grant,armed,service,echo;
+ wire owner_ok,grant,armed,service,echo,afsb_quiet,afge_quiet;
  tri [15:0] dq;
  atlas16_top #(.INSTRUCTION_OVERLAY(1),.OVERLAY_MAX_PAGES(8),
   .OVERLAY_SELECTOR_FIXTURE(BAD!=0?16'h66c8:16'h64a0),.FILE_SERVICE_CANDIDATE(ENABLE)) dut(
@@ -30,7 +30,7 @@ module tb_atlas_file_top_candidate #(parameter integer ENABLE=1, TRUST=1, BAD=0,
   .FILE_AFGE_ADDR(a[4:0]),.FILE_AFGE_READ(gr),.FILE_AFGE_WRITE(gw),.FILE_AFGE_BE(4'hf),.FILE_AFGE_WDATA(wd),
   .FILE_AFGE_RDATA(gd),.FILE_AFGE_WAIT(gwait),
   .FILE_OWNER_LIVE(owner_ok),.FILE_GRANT_ACTIVE(grant),.FILE_ARMED(armed),
-  .FILE_SERVICE_ACTIVE(service),.FILE_ECHO_SCOPE(echo));
+  .FILE_SERVICE_ACTIVE(service),.FILE_ECHO_SCOPE(echo),.FILE_AFSB_QUIESCENT(afsb_quiet),.FILE_AFGE_QUIESCENT(afge_quiet));
  logic [15:0] rom[0:90111];
  string path;integer checks=0;
  task ck(input logic ok,input string msg);
@@ -47,7 +47,7 @@ module tb_atlas_file_top_candidate #(parameter integer ENABLE=1, TRUST=1, BAD=0,
  task hread(input bit g,input [7:0] regnum,output [31:0] value);
   @(negedge hclk);a=regnum;ar=!g;gr=g;#1;
   for(integer n=0;(g?gwait:waitreq)&&n<50;n++)begin @(negedge hclk);#1;end
-  ck(!(g?gwait:waitreq),"bounded HPS register read");value=g?gd:rd;@(posedge hclk);#1;ar=0;gr=0;
+  ck(!(g?gwait:waitreq),"bounded HPS register read");value=g?gd:rd;if(regnum==1&&value[6]!==(g?afge_quiet:afsb_quiet))$fatal(1,"top quiet witness differs from actual status");@(posedge hclk);#1;ar=0;gr=0;
  endtask
  task hstatus(input bit g,input [31:0] mask,want);
   reg[31:0] val; integer count;

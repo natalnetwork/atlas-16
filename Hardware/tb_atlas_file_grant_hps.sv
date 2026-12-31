@@ -18,7 +18,7 @@ module tb_atlas_file_grant_hps;
  logic hack_plus=1,native_scope=1,irq_context=0,cpu_select=1,cpu_read_intent=1,cpu_write_intent=0;
  logic [2:0] cpu_offset=0;
  wire [15:0] cpu_rdata;
- wire grant_active;
+ wire grant_active,host_quiescent;
  integer checks=0,grants=0;
  logic prev_active=0;
  always @(posedge cpu_clk)begin
@@ -36,7 +36,7 @@ module tb_atlas_file_grant_hps;
  endtask
  task hr(input [4:0] addr,output [31:0] value,input [3:0] bytes=15);
   begin @(negedge h_clk);avs_address=addr;avs_byteenable=bytes;avs_read=1;avs_write=0;#1;
-   ck(!avs_waitrequest,"register reads do not stall");value=avs_readdata;@(posedge h_clk);#1;avs_read=0;
+   ck(!avs_waitrequest,"register reads do not stall");value=avs_readdata;if(addr==1&&bytes==15&&value[6]!==host_quiescent)$fatal(1,"AFGE quiet witness differs from status");@(posedge h_clk);#1;avs_read=0;
   end
  endtask
  task wait_status(input [31:0] mask,want);

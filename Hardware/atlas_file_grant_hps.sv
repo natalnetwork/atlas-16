@@ -19,7 +19,9 @@ module atlas_file_grant_hps(
  input logic hack_plus,native_scope,irq_context,cpu_select,cpu_read_intent,cpu_write_intent,
  input logic [2:0] cpu_offset,
  output wire [15:0] cpu_rdata,
- output wire grant_active
+ output wire grant_active,
+ // Host-clock witness: STOP, full drain, no live or inhibited grant.
+ output wire host_quiescent
 );
  localparam logic [31:0] CAP=32'h41464745, GO=32'h474f2121, CLR=32'h434c5221;
  (* async_reg = "true" *) logic [1:0] h_release,d_release;
@@ -67,6 +69,7 @@ module atlas_file_grant_hps(
  wire [207:0] d_payload;
  wire [208:0] h_reply,d_reply;
  wire quiet=h_up&&h_drained&&d_drain_return[1]&&!pending&&!outstanding&&stop_effective&&stop_return[1]&&!active_return[1]&&!inhibit_return[1];
+ assign host_quiescent=quiet;
  wire can_stage=h_up&&h_access&&!stop_effective&&!stop_return[1]&&!inhibit_return[1]&&h_drained&&!pending&&!outstanding&&seq_next!=0;
  wire visible=h_up&&h_access&&!stop_effective&&!discard&&outstanding&&!pending&&h_rsp_valid;
  wire full_write=avs_write&&!avs_read&&avs_byteenable==4'hf;
