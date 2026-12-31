@@ -2618,3 +2618,12 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   into source-only reusable component, then integrate exact ROM
   identity and protected independent authority into distinct board
   profile. R8 unchanged; fresh Qsys/map/fit/CDC and driver approval.
+
+- [x] DOS2bt reusable actual document-only three-port source component,
+  synchronized CPU drain, exact linked native tests and three trust
+  denials; source-only separate ADW1 Qsys derivation (5 mutations).
+- [ ] DOS2bu actual atlas16_top mutually exclusive document opt-in
+  preserving R8 default hierarchy, exact ROM loader identity, protected
+  owner and CPU-only native code authority; independently extend
+  board supervisor/admin drain/reset identity and qualify generated
+  Qsys + Map/Fit/STA/CDC and privileged HPS driver.

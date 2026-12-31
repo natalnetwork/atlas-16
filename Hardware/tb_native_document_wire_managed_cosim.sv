@@ -25,55 +25,32 @@ module tb_native_document_wire_managed_cosim;
  // The actual guest frontend and transport, grant echo, and independent
  // retired metadata monitor are all RTL, not a model MMIO callback.
  logic [63:0] boot=0,lease=0;
- logic [15:0] owner=8;logic owner_live=0;
- wire armed,fenced,req_valid,echo_active,guest_live,afsb_quiet,afge_quiet;
+ logic [15:0] owner=8;logic owner_live=0,rom_ok=1,code_ok=1;
+ wire armed,fenced,req_valid,echo_active,afsb_quiet,afge_quiet;
  wire [2:0] mailbox_state;wire [15:0] req_owner;
  wire [31:0] req_id;wire [63:0] req_boot,req_lease;wire [8:0] cpu_words;
  wire echo_scope,service_active;wire [2:0] scope;
- wire [31:0] native_version,delivered_request_id,witness_request_id;
- wire [15:0] native_owner,active_mode,active_bank,snapshot_owner,snapshot_mode,snapshot_bank,snapshot_length;
- wire marker,frozen,exclusive,scrubbed;
+ wire [31:0] delivered_request_id;
+ wire exclusive,scrubbed;
  logic h_clk=0;always #7 h_clk=~h_clk;
  wire h_live;wire [63:0] h_boot,h_lease;wire [15:0] h_owner;wire [31:0] h_id;
- logic a_access=1,g_access=1;
- logic [7:0] a_addr=0;logic [4:0] g_addr=0;
- logic a_read=0,a_write=0,g_read=0,g_write=0;
- logic [31:0] a_wdata=0,g_wdata=0;wire [31:0] a_rdata,g_rdata;
- wire a_wait,g_wait;
- atlas_file_authenticated_mmio #(.WITNESS_SNAP(1)) fileport(
- .h_clk(h_clk),.cpu_clk(clk),.reset(rst),.cpu_rst(1'b0),.h_access(a_access&&g_access),
- .owner_live(owner_live),.owner_recovered(1'b1),.owner_boot(boot),.owner_lease(lease),.owner_id(owner),
- .avs_address(a_addr),.avs_read(a_read),.avs_write(a_write),.avs_byteenable(4'hf),.avs_writedata(a_wdata),.avs_readdata(a_rdata),.avs_waitrequest(a_wait),
- .grant_address(g_addr),.grant_read(g_read),.grant_write(g_write),.grant_byteenable(4'hf),.grant_writedata(g_wdata),.grant_readdata(g_rdata),.grant_waitrequest(g_wait),
- .hack_plus(1'b1),.service_active(service_active),.irq_context(1'b0),.cpu_select(file_select),.cpu_retire(retire),.cpu_read_intent(ri),.cpu_write_intent(wi),.cpu_offset(addr[2:0]),.cpu_wdata(dout),.cpu_rdata(file_data),.cpu_words(cpu_words),
- .echo_select(echo_select),.echo_scope(echo_scope),.echo_rdata(echo_data),.grant_active(echo_active),
- .armed(armed),.state_code(mailbox_state),.fenced(fenced),.req_valid(req_valid),.req_boot(req_boot),.req_lease(req_lease),.req_owner(req_owner),.req_id(req_id),.afsb_quiescent(afsb_quiet),.afge_quiescent(afge_quiet),
+ logic a_access=1,g_access=1,h_access=1;
+ logic [7:0] a_addr=0;logic [4:0] g_addr=0,avs_address=0;
+ logic a_read=0,a_write=0,g_read=0,g_write=0,avs_read=0,avs_write=0;
+ logic [31:0] a_wdata=0,g_wdata=0,avs_writedata=0;wire [31:0] a_rdata,g_rdata,avs_readdata;
+ wire a_wait,g_wait,avs_waitrequest,h_drained,c_drained,c_drained_host,document_quiet;
+ atlas_native_doc_hps_service service(
+ .h_clk(h_clk),.cpu_clk(clk),.reset(rst),.cpu_rst(1'b0),
+ .h_access(a_access&&g_access),.adw_access(h_access),
+ .rom_trusted(rom_ok),.code_protected(code_ok),.native_owner_live(owner_live),.owner_recovered(1'b1),.owner_boot(boot),.owner_lease(lease),.owner_id(owner),
+ .afsb_address(a_addr),.afsb_read(a_read),.afsb_write(a_write),.afsb_byteenable(4'hf),.afsb_writedata(a_wdata),.afsb_readdata(a_rdata),.afsb_waitrequest(a_wait),
+ .afge_address(g_addr),.afge_read(g_read),.afge_write(g_write),.afge_byteenable(4'hf),.afge_writedata(g_wdata),.afge_readdata(g_rdata),.afge_waitrequest(g_wait),
+ .adw_address(avs_address),.adw_read(avs_read),.adw_write(avs_write),.adw_byteenable(4'hf),.adw_writedata(avs_writedata),.adw_readdata(avs_readdata),.adw_waitrequest(avs_waitrequest),
+ .hack_plus(1'b1),.irq_context(1'b0),.cpu_select_file(file_select),.cpu_select_echo(echo_select),.cpu_retire(retire),.cpu_read_intent(ri),.cpu_write_intent(wi),.cpu_mem_write(we),.bank_owned(owned),.cpu_addr(addr),.cpu_wdata(dout),.cpu_file_wdata(dout),.cpu_rdata(local_data),.cpu_pc(pc),.selected_page(sel),
+ .file_rdata(file_data),.echo_rdata(echo_data),.cpu_words(cpu_words),.armed(armed),.state_code(mailbox_state),.fenced(fenced),.req_valid(req_valid),.req_boot(req_boot),.req_lease(req_lease),.req_owner(req_owner),.req_id(req_id),.grant_active(echo_active),
+ .service_active(service_active),.echo_scope(echo_scope),.scope(scope),.delivered_request_id(delivered_request_id),.exclusive(exclusive),.scrubbed(scrubbed),
+ .afsb_quiescent(afsb_quiet),.afge_quiescent(afge_quiet),.adw_h_drained(h_drained),.adw_c_drained(c_drained),.adw_c_drained_host(c_drained_host),.document_quiet(document_quiet),
  .host_witness_live(h_live),.host_witness_boot(h_boot),.host_witness_lease(h_lease),.host_witness_owner(h_owner),.host_witness_id(h_id));
- assign guest_live=fileport.guest_live;
- atlas_native_doc_wire_scope witness(.clk(clk),.reset(rst),.cpu_rst(1'b0),.rom_trusted(1'b1),.hack_plus(1'b1),.code_protected(1'b1),
- .owner_live(owner_live),.grant_active(echo_active),.irq_context(1'b0),.expected_owner(owner),
- .cpu_retire(retire),.cpu_read_intent(ri),.cpu_mem_write(we),.bank_owned(owned),.cpu_addr(addr),.cpu_wdata(dout),.cpu_rdata(local_data),.cpu_pc(pc),.selected_page(sel),
- .mailbox_armed(armed),.mailbox_fenced(fenced),.mailbox_submit_accepted(fileport.transport.allowed_cmd&&dout==2&&mailbox_state==1&&cpu_words==282),
- .mailbox_ack_accepted(fileport.transport.allowed_cmd&&dout==3&&mailbox_state==5&&cpu_words==62),
- .mailbox_state(mailbox_state),.mailbox_words(cpu_words),.mailbox_request_id(req_id),
- .echo_scope(echo_scope),.service_active(service_active),.scope(scope),.native_version(native_version),.delivered_request_id(delivered_request_id),.witness_request_id(witness_request_id),
- .native_owner(native_owner),.active_mode(active_mode),.active_bank(active_bank),.snapshot_owner(snapshot_owner),.snapshot_mode(snapshot_mode),.snapshot_bank(snapshot_bank),.snapshot_length(snapshot_length),
- .marker(marker),.frozen(frozen),.exclusive(exclusive),.scrubbed(scrubbed));
- // The HPS clock runs independently whenever simulation time advances.
- // HPS association now comes from coherent ACKed WNS1 metadata
- // and actual synchronized AFGE host liveness, not raw CPU wires.
- logic h_access=1;
- logic [4:0] avs_address=0;logic avs_read=0,avs_write=0;
- logic [31:0] avs_writedata=0;wire [31:0] avs_readdata;wire avs_waitrequest,h_drained,c_drained;
- atlas_native_doc_witness_window witness_window(
-  .h_clk(h_clk),.c_clk(clk),.reset(rst),.h_access(h_access),.h_grant_live(h_live),
-  .h_boot(h_boot),.h_lease(h_lease),.h_owner(h_owner),.h_request_id(h_id),
-  .avs_address(avs_address),.avs_read(avs_read),.avs_write(avs_write),.avs_byteenable(4'hf),.avs_writedata(avs_writedata),
-  .avs_readdata(avs_readdata),.avs_waitrequest(avs_waitrequest),.h_drained(h_drained),.c_drained(c_drained),
-  .c_grant_live(echo_active),.c_mailbox_armed(armed),.c_mailbox_fenced(fenced),.c_boot(req_boot),.c_lease(req_lease),.c_owner(req_owner),
-  .c_native_owner(native_owner),.c_request_id(req_id),.c_witness_request_id(witness_request_id),.c_version(native_version),.c_delivered_id(delivered_request_id),
-  .c_state(mailbox_state),.c_scope(scope),.c_mode(active_mode),.c_bank(active_bank),.c_snapshot_owner(snapshot_owner),
-  .c_snapshot_mode(snapshot_mode),.c_snapshot_bank(snapshot_bank),.c_length(snapshot_length),.c_marker(marker),.c_frozen(frozen),.c_exclusive(exclusive),.c_scrubbed(scrubbed));
  reg [1023:0] romfile,fixture;int f,i=0,j,initial_sel,fixture_bank,fixture_mode,expected_len,timer_pc,entry_pc,done_pc,stop_pc,drain_pc,steps,total=0,retired=0,external_reads=0,word_checks=0;
  logic [15:0] w;
  reg [63:0] op,a,b,c,d;integer rc,event_code=0;
@@ -151,7 +128,7 @@ module tb_native_document_wire_managed_cosim;
          // On a host-side revoke the native failure epilogue may still
          // attempt its fixed CANCEL. The actual frontend MUST deny it
          // when no grant remains; no other out-of-scope access is legal.
-         if(!service_active)demand(fenced&&!armed&&addr==26304&&dout==4&&!fileport.transport.allowed_cmd&&!fileport.transport.put_word&&!fileport.transport.fetch_word,"out-of-scope CPU command must be denied cleanup only");
+         if(!service_active)demand(fenced&&!armed&&addr==26304&&dout==4&&!service.fileport.transport.allowed_cmd&&!service.fileport.transport.put_word&&!service.fileport.transport.fetch_word,"out-of-scope CPU command must be denied cleanup only");
        end
        else begin
          demand(addr==2805||addr==2806||(addr>=3523&&addr<=3526)||(addr>=3732&&addr<=3806)||
@@ -189,12 +166,15 @@ module tb_native_document_wire_managed_cosim;
     21:host_access(0,1,a,b);
     22:host_access(1,0,a,0);
     23:host_access(1,1,a,b);
-    24:begin repeat(12)tick;adw_readback={27'd0,afge_quiet,afsb_quiet,(!armed&&!echo_active&&!h_live),c_drained,h_drained};end
+    24:begin repeat(12)tick;
+     demand(document_quiet==(!rst&&afsb_quiet&&afge_quiet&&h_drained&&c_drained_host&&!h_live),"joint HPS-domain drain qualification");
+     adw_readback={27'd0,afge_quiet,afsb_quiet,(!armed&&!echo_active&&!h_live),c_drained_host,h_drained};end
     25:begin owner_live=0;tick;end
+    26:begin rom_ok=a[0];code_ok=a[1];owner_live=a[2];tick;end
     default:$fatal(1,"bad fixture operation");
    endcase
    $display("R %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h %h",
-     mailbox_state,armed,fenced,req_valid,req_id,req_boot,req_lease,req_owner,fileport.transport.port_rejected,1'b0,fileport.transport.port_rvalid,fileport.transport.port_rdata,1'b0,16'd0,cpu_words,9'd0,1'b0,
+     mailbox_state,armed,fenced,req_valid,req_id,req_boot,req_lease,req_owner,service.fileport.transport.port_rejected,1'b0,service.fileport.transport.port_rvalid,service.fileport.transport.port_rdata,1'b0,16'd0,cpu_words,9'd0,1'b0,
      adw_readback,scope,event_code,pc,total,word_checks);
    $fflush();
    rc=$fscanf(32'h80000000,"%h %h %h %h %h",op,a,b,c,d);

@@ -28,10 +28,15 @@ module atlas_file_hps_bulk_mmio #(parameter bit WITNESS_SNAP=1'b0)(
  output wire host_witness_live,
  output wire [63:0] host_witness_boot,host_witness_lease,
  output wire [15:0] host_witness_owner,
- output wire [31:0] host_witness_id
+ output wire [31:0] host_witness_id,
+ output wire cpu_submit_accepted,cpu_ack_accepted
 );
  wire allowed_cmd,put_word,fetch_word;
  wire port_ready,port_rvalid,port_rejected;
+ // Same retired command and exact acceptance preconditions as the
+ // transport state transition. No CPU attempt or raw bus bit alone.
+ assign cpu_submit_accepted=allowed_cmd&&cpu_wdata==16'd2&&state_code==3'd1&&cpu_words==9'd282;
+ assign cpu_ack_accepted=allowed_cmd&&cpu_wdata==16'd3&&state_code==3'd5&&cpu_words==9'd62;
  wire [15:0] port_rdata;
  atlas_file_guest_frontend frontend(.clk(cpu_clk),.rst(reset),.hack_plus(hack_plus),.service_active(service_active),.irq_context(irq_context),
   .cpu_select(cpu_select),.cpu_retire(cpu_retire),.cpu_read_intent(cpu_read_intent),.cpu_write_intent(cpu_write_intent),

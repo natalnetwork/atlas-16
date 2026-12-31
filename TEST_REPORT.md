@@ -8245,3 +8245,14 @@ Total 6,434,402 simulated clocks, 7,098 checks, 25 GO queries.
 Existing WNS1 21 cases, packed bulk default request/reply hashes and
 C service regressions including 11 mutants pass. Added 18 modified
 R8 .sopcinfo map rejections; no generated or actual ADW1 map.
+
+### DOS2bt actual reusable document-only component
+Same four native RTL cases through source component: 6,434,402
+clocks/7,098 checks/25 GO queries, exact prior result and request/
+response checks. Actual host-synchronized ADW1 CPU drain used,
+component joint HPS drain checked. ROM trust, code protection and
+owner admission each denied independently before ADW1 query or
+store mutation. Distinct source-only Qsys derivation preserving
+prior components/exports/clock/reset/global metadata; five mutated
+sources rejected. No Qsys vendor generation, board shell, fit,
+driver or physical programming.

@@ -1,0 +1,61 @@
+# Planned ADW1 board profile (not a qualified bitstream)
+
+The current R8 evidence is for the prior AFSM profile only. Do not
+reuse its fit/timing/CDC sign-off for the document profile.
+
+## Exact identities and source-only component
+- Exact native document ROM SHA-256:
+  e9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7.
+- Exact Writer SHA-256:
+  b9eb5798333e3605aa775866e546ec76a5bc91cdb3ed0bb5448cec801af7ab35.
+- `atlas_native_doc_hps_service.sv` combines the three actual windows,
+  actual CPU-retired document monitor, coherent HPS-local context and
+  synchronized ADW1 CPU-side drain. Requires independent trusted
+  loader, exclusive code protection, native owner and host privilege.
+- AFSB and AFGE remain unchanged at their prior relative addresses;
+  ADW1 proposal 0x40900 / 128 bytes was collision checked against the
+  actual R8 four map views; no physical access is authorized by this.
+- Keep existing default `file_candidate` hierarchy and prior ROM
+  identity unchanged. New mutually exclusive document opt-in
+  elaboration branch prevents accidental enable in prior release.
+  No new GPIO or pin functions.
+
+## Integration gates in order
+1. Add separate document profile option to `atlas16_top`, only valid
+   with the existing eight-page authenticated overlay/selector
+   configuration. Own all three relative port bundles; disabled
+   outputs zero. Preserve existing legacy hierarchy and default gates.
+2. Connect independent native owner qualification from actual retired
+   kernel state. Verify exact owner/version/page addresses against
+   the actual linked ROM; service/echo scopes of the document path
+   come only from the new document monitor. Writer executable memory
+   must have exclusively CPU-local write access; inspect all possible
+   write paths, and ensure the actual exact-code monitor invalidates
+   on changes. Never tie an unknown code-protection signal high in a
+   physical profile merely because the test fixture did.
+3. Parameterize the separate loader/service authority for the exact
+   new ROM digest, never allow a guest or raw HPS field to select it.
+   Verify complete readback + fresh trusted edge while the CPU held.
+   Ensure actual AFSM owner withdrawal and recovery hold until coherent
+   AFSB, AFGE and both ADW1 drains; reset-generation proof retained
+   and monotonic in the privileged driver. Observe CPU drain via
+   the HPS 2FF output and separately review its metastability path.
+4. Derive a separate Qsys source (no changes to the prior R8 package),
+   add the 32-word ADW1 relative conduit and shared reset/clock to
+   the exact proposed aperture, no enabled physical guest access.
+   Inspect actual generated .sopcinfo, HDL/QIP and reset metadata;
+   verify all prior apertures and HPS handoff again. Only then derive
+   a separate board Map/Fit/STA/CDC package. Test actual tool output;
+   no synthesis waivers or arbitrary timing exceptions.
+5. Privileged HPS driver: ordered aligned full-width access,
+   bounded waits, kernel-restricted mapping, no /dev/mem or general
+   MMIO API, single owner lifetime, independent code identity/boot/
+   reset-generation/owner proof and protected drain observations.
+   Driver must hold the withdrawal gate during durable journal
+   release. Reject uncertain GO/ACK; no write replay or automatic
+   formatting. Actual board debug transport and UI remain separate.
+6. Only after qualified hardware review and separately authorized
+   user board test: temporary RAM-only/disposable regular-image
+   exercise; successful native application save and fault tests,
+   followed by controlled FAT32/USB read/write and persistence tests.
+   No writing the original boot SD or raw block devices.

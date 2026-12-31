@@ -4548,3 +4548,11 @@ mutants and AFGE regression 7,687 checks/nine mutants passed.
 Proposed separate ADW1 128-byte relative aperture collision checked
 against all four actual R8 metadata views, 18 modified maps rejected.
 No generated ADW1 profile or physical access yet.
+
+DOS2bt: actual document-only three-port source component encapsulates
+retired submit/ACK witnesses, authenticated ports and HPS-side
+synchronized ADW1 CPU drain. Same four linked CPU cases pass
+(6,434,402 clocks, 7,098 checks, 25 GO); three separate hardware
+trust admission denials tested. Distinct ADW1 Qsys source derivation
+preserves prior modules, routes, exports and clocks/resets; five
+mutated sources rejected. No board shell or generated Qsys/fit yet.

@@ -23,7 +23,7 @@ from test_atlas_native_doc_jobs import Job
 from test_atlas_native_document_wire_live_rtl import LiveRTL
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--case',choices=('normal','drain-loss','witness-loss','bad-crc'));a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--case',choices=('normal','drain-loss','witness-loss','bad-crc','rom-deny','code-deny','owner-deny'));a=p.parse_args()
  opts=dict(**OPTS,file_scene_banked_candidate=True,file_app_begin_candidate=True,file_app_dispatch_candidate=True,file_app_dispatch_banked_candidate=True,file_app_save_candidate=True,file_app_stream_candidate=True,file_app_status_candidate=True,writer_identity_candidate=True,writer_capture_candidate=True,writer_wire_candidate=True)
  raw,_,labels,_,_=build_rom(profile_source(a.font,True),**opts)
  assert hashlib.sha256(raw).hexdigest()==ROM;rom=struct.unpack('<90112H',raw)
@@ -31,12 +31,12 @@ def main():
   d=Path(td);lib=bind_api(load_service(d/'live.so'))
   api=lib.atlas_file_hps_service_open_managed_doc_adw1;api.argtypes=[C.POINTER(Config),C.POINTER(Io),C.POINTER(Lifetime),C.POINTER(P)];api.restype=C.c_int
   iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';top='tb_native_document_wire_managed_cosim';exe=d/'rtl'
-  subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s',top,'-o',str(exe),*[str(hw/x) for x in ('hack_cpu.sv','atlas_cpu_bank.sv','atlas_bank_window.sv','atlas_file_guest_mmio.sv','atlas_file_transport.sv','atlas_file_bulk_mover.sv','atlas_file_hps_bulk_bridge.sv','atlas_file_hps_bulk_mmio.sv','atlas_file_authenticated_mmio.sv','atlas_file_grant_echo.sv','atlas_file_grant_hps.sv','atlas_native_doc_wire_scope.sv','atlas_ne2000_cdc_mailbox.sv','atlas_native_doc_witness_cdc.sv','atlas_native_doc_witness_window.sv',top+'.sv')]],check=True)
+  subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s',top,'-o',str(exe),*[str(hw/x) for x in ('hack_cpu.sv','atlas_cpu_bank.sv','atlas_bank_window.sv','atlas_file_guest_mmio.sv','atlas_file_transport.sv','atlas_file_bulk_mover.sv','atlas_file_hps_bulk_bridge.sv','atlas_file_hps_bulk_mmio.sv','atlas_file_authenticated_mmio.sv','atlas_file_grant_echo.sv','atlas_file_grant_hps.sv','atlas_native_doc_wire_scope.sv','atlas_ne2000_cdc_mailbox.sv','atlas_native_doc_witness_cdc.sv','atlas_native_doc_witness_window.sv','atlas_native_doc_hps_service.sv',top+'.sv')]],check=True)
   (d/'rom').write_text(''.join(f'{w:04x}\n' for w in rom))
   cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(exe),f'+rom={d/"rom"}',*(f'+{arg}={labels[label][1]}' for arg,label in [('entry','WRITER_GATE_ENTRY'),('done','WRITER_GATE_DONE'),('stop','WRITER_GATE_STOP'),('drain','DOCW_POST_SCRUB'),('timer','TIMER_ISR')])]
   def row(data):return ' '.join(f'{w:04x}' for w in data)+'\n'
-  tot=[0,0,0,0]
-  for name,text in [('normal',b'Atlas16 actual three-port SAVE'),('drain-loss',b'Durable despite lost drain'),('witness-loss',b'Witness fault'),('bad-crc',b'CRC fault')]:
+  tot=[0,0,0,0];denies=0
+  for name,text in [('normal',b'Atlas16 actual three-port SAVE'),('drain-loss',b'Durable despite lost drain'),('witness-loss',b'Witness fault'),('bad-crc',b'CRC fault'),('rom-deny',b''),('code-deny',b''),('owner-deny',b'')]:
    if a.case and a.case!=name:continue
    m=harness(expected_image(),rom,labels)
    for k in text:edit(m,k)
@@ -106,6 +106,16 @@ def main():
     assert lib.atlas_file_hps_owner_prepare(h.service,m.ram[3610],C.byref(plan))==OK
     assert lib.atlas_file_hps_owner_view(plan,C.byref(g),C.byref(r))==OK
     h.identity=(g.boot,g.lease,g.owner);h.prior=pyr(r);actual.op(0,*h.identity)
+    if name.endswith('-deny'):
+     # Trusted external software proposal alone cannot authorize an
+     # untrusted ROM, unprotected executable or absent native owner.
+     actual.op(26,{'rom-deny':6,'code-deny':5,'owner-deny':3}[name])
+     rc=lib.atlas_file_hps_owner_activate(C.byref(plan),0,C.byref(e),C.byref(why))
+     assert rc!=OK and not e.value and not plan and not actual.op(10)['armed']
+     assert store.read()==old and j.snapshot()['phase']==CLEAR and not h.queries
+     assert lib.atlas_file_hps_service_finish(h.service)==OK
+     denies+=1;print('PASS hardware trust admission rejected',name,flush=True)
+     continue
     assert lib.atlas_file_hps_owner_activate(C.byref(plan),0,C.byref(e),C.byref(why))==OK,(why.value,e.value,actual.last,h.errors)
     h.fresh=False;print("BOUND",name,flush=True)
     assert lib.atlas_file_hps_doc_select(h.service,17,1,b'LIVE.TXT',0)==0
@@ -153,5 +163,5 @@ def main():
    finally:
     if h.service:lib.atlas_file_hps_service_abandon(h.service)
     actual.close()
-  print('PASS managed native actual RTL cases',tot[3],'clocks',tot[0],'checks',tot[1],'queries',tot[2],flush=True)
+  print('PASS managed native actual RTL cases',tot[3],'clocks',tot[0],'checks',tot[1],'queries',tot[2],'trust admission denials',denies,flush=True)
 if __name__=='__main__':main()

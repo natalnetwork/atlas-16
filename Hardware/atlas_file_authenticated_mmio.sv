@@ -39,7 +39,8 @@ module atlas_file_authenticated_mmio #(parameter bit WITNESS_SNAP=1'b0)(
  output wire host_witness_live,
  output wire [63:0] host_witness_boot,host_witness_lease,
  output wire [15:0] host_witness_owner,
- output wire [31:0] host_witness_id
+ output wire [31:0] host_witness_id,
+ output wire cpu_submit_accepted,cpu_ack_accepted
 );
  wire guest_live,afsb_context_live,afge_host_active;
  wire [63:0] afsb_context_boot,afsb_context_lease;
@@ -72,7 +73,8 @@ module atlas_file_authenticated_mmio #(parameter bit WITNESS_SNAP=1'b0)(
   .armed(armed),.state_code(state_code),.fenced(fenced),.req_valid(req_valid),.req_boot(req_boot),.req_lease(req_lease),
   .req_owner(req_owner),.req_id(req_id),.guest_live(guest_live),.host_quiescent(afsb_quiescent),
   .host_witness_live(afsb_context_live),.host_witness_boot(afsb_context_boot),.host_witness_lease(afsb_context_lease),
-  .host_witness_owner(afsb_context_owner),.host_witness_id(afsb_context_id));
+  .host_witness_owner(afsb_context_owner),.host_witness_id(afsb_context_id),
+  .cpu_submit_accepted(cpu_submit_accepted),.cpu_ack_accepted(cpu_ack_accepted));
  atlas_file_grant_hps grant(.h_clk(h_clk),.cpu_clk(cpu_clk),.reset(reset),.h_access(h_access),.cpu_rst(cpu_rst),
   .transport_live(guest_live),.armed(armed),.fenced(fenced),.transport_boot(req_boot),.transport_lease(req_lease),.transport_owner(req_owner),
   .avs_address(grant_address),.avs_read(grant_read),.avs_write(grant_write),.avs_byteenable(grant_byteenable),.avs_writedata(grant_writedata),

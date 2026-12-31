@@ -131,3 +131,25 @@ Next: dedicated source-only combined native component, integrate
 exact documented code monitor and ROM identity into separate
 board profile, independently qualify reset/drain/driver and
 fresh Qsys generation/map/fit/CDC before programming.
+
+## DOS2bt: reusable source component and distinct Qsys source
+
+The actual three-window composition is encapsulated in
+`atlas_native_doc_hps_service.sv`; actual retired submit/ACK
+acceptance is passed by the authenticated guest frontend, and the
+CPU-domain ADW1 drain has a separate HPS 2FF synchronizer (not a
+raw CPU-clock level). The source component masks native owner live
+when ROM trust, code protection, Hack+ mode or CPU reset are
+unqualified. Real native CPU/save/fault tests use this exact source,
+not an independent test-only wiring of the production blocks.
+ROM trust, code protection and independent native owner are explicit
+inputs; three separate denial cases show they must not be bypassed.
+The existing board need not enable this component.
+
+`Tools/prepare_file_document_qsys.py` derives a separate source-only
+Qsys definition with the previously collision-checked 0x40900
+128-byte relative conduit, reusing the existing 5-bit word-addressed
+same-clock conduit IP. Actual prior modules, routes, exports, global
+settings and shared resets checked; no board shell, project, compiled
+bitstream or actual generated map. Next integration sequence:
+[board plan](atlas_adw1_board_profile_plan_v1.md).

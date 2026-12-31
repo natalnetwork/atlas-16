@@ -2468,3 +2468,10 @@ actual AFSB WNS1 return payload; grant activity is independently
 synchronized through AFGE. All context words masked on invalid
 state, stage, transfer, withdrawal or disabled profile. ADW1 still
 uses native CPU scope/current metadata independently.
+
+DOS2bt `atlas_native_doc_hps_service.sv` owns the authenticated
+three relative ports, exact native retired monitor and synchronized
+CPU-domain ADW1 drain. Requires independent trusted inputs; no new
+physical addresses or pins. Distinct proposed Qsys source extends
+the prior map with only the audited ADW1 conduit; board profile
+integration still required.

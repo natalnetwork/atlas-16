@@ -2082,3 +2082,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - DOS2bs: acknowledged coherent HPS-local context and synchronized
   AFGE liveness replace CPU-domain fixture sampling. Proposed ADW1
   relative aperture read-only audited; not mapped.
+
+- DOS2bt: reusable document-only source component and synchronized
+  ADW1 CPU drain, real native test integration and separate proposed
+  ADW1 Qsys source derivation. No actual board map or generated fit.
