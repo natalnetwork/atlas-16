@@ -1,0 +1,174 @@
+// MIT — AFSM v1, a typed supervisor for a *dedicated privileged HPS*
+// transport. No authorization from the guest or the two file windows.
+// The actual host driver and generated physical isolation are not
+// supplied by this logical module. Durable recovery is a trusted host
+// responsibility, not proven by a staged number or a command.
+module atlas_file_supervisor_mmio #(
+ parameter integer HEARTBEAT_TICKS=250000000
+)(
+ input logic clk,reset,board_ready,
+ input logic overlay_session_ready,overlay_target_lease_valid,overlay_device_drained,
+ input logic rom_trusted,core_hold,management_access,owner_enabled,
+ input logic [3:0] loader_phase,
+ input logic afsb_quiescent,afge_quiescent,native_owner_live,native_grant_active,native_armed,
+ input logic [63:0] owner_boot,owner_lease,
+ input logic [15:0] owner_id,
+ input logic [4:0] avs_address,
+ input logic avs_read,avs_write,
+ input logic [3:0] avs_byteenable,
+ input logic [31:0] avs_writedata,
+ output logic [31:0] avs_readdata,
+ output wire avs_waitrequest,
+ output wire overlay_lease_request,trusted_manager_request,trusted_owner_request,trusted_owner_recovered,
+ output logic [63:0] trusted_owner_boot,trusted_owner_lease,
+ output logic [15:0] trusted_owner_id
+);
+ localparam [7:0] CLAIM_LOADER=1,HEARTBEAT=2,START_MANAGER=3,START_OWNER=4,
+                   STOP_OWNER=5,STOP_MANAGER=6,STOP_ALL=7;
+ localparam [2:0] ACCEPTED=1,DENIED=2,MALFORMED=3,LOST=4;
+ localparam integer TIMER_BITS=$clog2(HEARTBEAT_TICKS+1);
+ logic armed,sticky_fault,closed,loader_request,manager_request,owner_request;
+ logic lease_seen,run_seen;
+ logic [TIMER_BITS-1:0] timer;
+ logic [1:0] manager_pending,owner_pending;
+ logic [23:0] next_sequence,last_sequence;
+ logic [2:0] result;
+ logic [4:0] staged;
+ logic [63:0] stage_boot,stage_lease,last_boot,last_lease;
+ logic [31:0] stage_id;
+ wire awake=!reset&&board_ready&&armed&&!sticky_fault&&!closed;
+ // Do not feed lease_valid or rom_trusted combinationally back into
+ // their own generating request. Existing board guard independently
+ // withdraws actual permissions; loss is latched at the next clock here.
+ assign overlay_lease_request=awake&&overlay_session_ready&&loader_request;
+ assign trusted_manager_request=overlay_lease_request&&manager_request;
+ assign trusted_owner_request=trusted_manager_request&&owner_request;
+ assign trusted_owner_recovered=trusted_owner_request;
+ wire valid_run=overlay_target_lease_valid&&rom_trusted&&!core_hold&&loader_phase==5;
+ wire both_drained=afsb_quiescent&&afge_quiescent;
+ wire native_idle=!native_owner_live&&!native_grant_active&&!native_armed;
+ wire owner_matches=owner_boot==trusted_owner_boot&&owner_lease==trusted_owner_lease&&owner_id==trusted_owner_id;
+ wire next_identity=stage_boot!=0&&stage_lease!=0&&stage_id!=0&&stage_id[31:16]==0&&
+     (stage_boot>last_boot||(stage_boot==last_boot&&stage_lease>last_lease));
+ wire bus_active=avs_read||avs_write;
+ assign avs_waitrequest=reset||!board_ready||!armed;
+ wire bus_accept=bus_active&&!avs_waitrequest;
+ wire malformed_access=avs_byteenable!=4'hf||(avs_read&&avs_write);
+ wire [23:0] command_sequence=avs_writedata[31:8];
+ wire [7:0] opcode=avs_writedata[7:0];
+ wire [31:0] status={13'b0,(manager_pending!=0||owner_pending!=0),armed,owner_request,
+     manager_request,loader_request,sticky_fault,native_armed,native_grant_active,native_owner_live,
+     afge_quiescent,afsb_quiescent,owner_enabled,management_access,core_hold,rom_trusted,
+     overlay_device_drained,overlay_target_lease_valid,overlay_session_ready,board_ready};
+ always @* begin
+    avs_readdata=0;
+    if(bus_accept&&avs_read&&!malformed_access)begin
+       case(avs_address)
+           0:avs_readdata=32'h4d534641;
+           1:avs_readdata=1;
+           2:avs_readdata=status;
+           3:avs_readdata={8'b0,next_sequence};
+           10:avs_readdata={29'b0,result};
+           11:avs_readdata={8'b0,last_sequence};
+           12:avs_readdata=owner_boot[31:0];
+           13:avs_readdata=owner_boot[63:32];
+           14:avs_readdata=owner_lease[31:0];
+           15:avs_readdata=owner_lease[63:32];
+           16:avs_readdata={16'b0,owner_id};
+           17:avs_readdata={28'b0,loader_phase};
+           default:avs_readdata=0;
+       endcase
+    end
+ end
+ task automatic stop_owner;
+   begin owner_request<=0;owner_pending<=0;end
+ endtask
+ task automatic stop_manager;
+   begin manager_request<=0;manager_pending<=0;stop_owner();end
+ endtask
+ task automatic stop_all;
+   begin loader_request<=0;timer<=0;stop_manager();end
+ endtask
+ task automatic fault(input [2:0] reason);
+   begin sticky_fault<=1;result<=reason;staged<=0;stop_all();end
+ endtask
+ always_ff @(posedge clk)begin
+    if(reset)begin
+       armed<=0;sticky_fault<=0;closed<=0;loader_request<=0;manager_request<=0;owner_request<=0;
+       lease_seen<=0;run_seen<=0;timer<=0;manager_pending<=0;owner_pending<=0;
+       next_sequence<=1;last_sequence<=0;result<=0;staged<=0;
+       stage_boot<=0;stage_lease<=0;stage_id<=0;last_boot<=0;last_lease<=0;
+       trusted_owner_boot<=0;trusted_owner_lease<=0;trusted_owner_id<=0;
+    end else if(!board_ready)begin
+       if(armed)fault(LOST);
+    end else if(!armed)begin
+       if(!bus_active)armed<=1;
+    end else if(!sticky_fault)begin
+       if(loader_request&&(timer<=1||!overlay_session_ready||
+          (lease_seen&&!overlay_target_lease_valid)||(run_seen&&!valid_run)))begin
+           fault(LOST);
+       end else begin
+          if(loader_request)begin
+             timer<=timer-1'b1;
+             if(overlay_target_lease_valid)lease_seen<=1;
+             if(valid_run)run_seen<=1;
+          end
+          if(manager_pending!=0)manager_pending<=manager_pending-1'b1;
+          if(owner_pending!=0)owner_pending<=owner_pending-1'b1;
+          // Two clocks allow the actual authority to consume a new edge.
+          // Any later loss is sticky at this request level, never rearmed
+          // automatically. A fresh explicit command is required.
+          if(manager_request&&manager_pending<=1&&!management_access)begin
+             stop_manager();staged<=0;
+          end
+          if(owner_request&&owner_pending<=1&&(!owner_enabled||!owner_matches))
+             stop_owner();
+          if(bus_accept)begin
+             if(malformed_access)fault(MALFORMED);
+             else if(avs_write)begin
+                if(avs_address>=4&&avs_address<=8)begin
+                   if(!closed&&manager_request&&management_access&&!owner_request&&manager_pending==0)begin
+                      staged[avs_address-4]<=1;
+                      case(avs_address)
+                          4:stage_boot[31:0]<=avs_writedata;
+                          5:stage_boot[63:32]<=avs_writedata;
+                          6:stage_lease[31:0]<=avs_writedata;
+                          7:stage_lease[63:32]<=avs_writedata;
+                          8:stage_id<=avs_writedata;
+                          default:begin end
+                      endcase
+                   end else fault(MALFORMED);
+                end else if(avs_address==9)begin
+                   if(command_sequence!=next_sequence||next_sequence==24'hffffff||
+                      opcode<CLAIM_LOADER||opcode>STOP_ALL)fault(MALFORMED);
+                   else begin
+                      last_sequence<=next_sequence;next_sequence<=next_sequence+1'b1;
+                      staged<=0;result<=DENIED;
+                      if(!closed)case(opcode)
+                         CLAIM_LOADER:if(!loader_request&&overlay_session_ready&&overlay_device_drained&&
+                            !overlay_target_lease_valid&&core_hold&&loader_phase==0)begin
+                              loader_request<=1;timer<=TIMER_BITS'(HEARTBEAT_TICKS);result<=ACCEPTED;
+                         end
+                         HEARTBEAT:if(loader_request)begin timer<=TIMER_BITS'(HEARTBEAT_TICKS);result<=ACCEPTED;end
+                         START_MANAGER:if(loader_request&&valid_run&&both_drained&&!manager_request&&
+                           !management_access&&!owner_enabled&&native_idle)begin
+                              manager_request<=1;manager_pending<=2;result<=ACCEPTED;
+                         end
+                         START_OWNER:if(manager_request&&management_access&&manager_pending==0&&valid_run&&both_drained&&
+                           native_idle&&!owner_request&&!owner_enabled&&staged==5'b11111&&next_identity)begin
+                              trusted_owner_boot<=stage_boot;trusted_owner_lease<=stage_lease;trusted_owner_id<=stage_id[15:0];
+                              last_boot<=stage_boot;last_lease<=stage_lease;owner_request<=1;owner_pending<=2;result<=ACCEPTED;
+                         end
+                         STOP_OWNER:begin stop_owner();result<=ACCEPTED;end
+                         STOP_MANAGER:begin stop_manager();result<=ACCEPTED;end
+                         STOP_ALL:begin stop_all();closed<=1;result<=ACCEPTED;end
+                         default:begin end
+                      endcase
+                   end
+                end else fault(MALFORMED);
+             end
+          end
+       end
+    end
+ end
+endmodule

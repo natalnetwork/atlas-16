@@ -1,0 +1,23 @@
+{
+  "cases": {
+    "pinned": {
+      "rom_sha256": "9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b",
+      "typed_transactions": 180228,
+      "checks": 5322592,
+      "retired_instructions": 125
+    },
+    "different_consistent": {
+      "rom_sha256": "4f6a57566d585881043cc873d7696084c7b1944fc63b4b9bd794cf7141e0d763",
+      "typed_transactions": 180228,
+      "checks": 5322572,
+      "retired_instructions": 0
+    }
+  },
+  "actual_top": true,
+  "host_bus_fixture": true,
+  "actual_afsm": true,
+  "actual_atb_cdc_lease": true,
+  "atb_payload_through_cdc": false,
+  "physical_board": false,
+  "actual_qsys_generated": false
+}

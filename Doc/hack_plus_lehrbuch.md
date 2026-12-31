@@ -20012,3 +20012,34 @@ Der Vorschlag allein ist keine Berechtigung. Der tatsächlich beobachtete Besitz
 **Nachweis.** Der tatsächlich ausgeführte native Speicherauftrag mit 515 Bytes benötigt im RTL 1.013.783 abgeschlossene Gastinstruktionen; der Störfall einer beschädigten COMMIT-Antwort 1.032.244. Beide Werte entsprechen exakt den zuvor geprüften Abläufen ohne den verwalteten Besitzer-Vorschlag. Die zusätzliche Verwaltung liegt im HPS-C-Dienst, nicht in der Gast-CPU. Auch im Störfall wurde ein neuer Vorschlag erst nach expliziter Journalprüfung und abschließendem Drain zugelassen. Die physische Board-Kommunikation zur unabhängig authentifizierten Besitzerkennung fehlt noch; die Simulation verwendet hierfür eine kontrollierte Testnachbildung.
 
 **Übung.** Warum genügt eine fortlaufende Freigabenummer allein nicht, wenn der Zähler nach jedem Neustart wieder bei eins beginnt? Welche Aufgabe übernimmt die dauerhafte Boot-Nummer, und warum ersetzt sie nicht die unabhängige Board-Berechtigungsprüfung?
+
+# Entwicklungsnachtrag: Der eigene Steuerport des HPS (DOS2ar)
+
+Der Atlas16 trennt Dateiübertragung von der Verwaltung ihrer Berechtigungen. Der Hack+-Prozessor darf nicht durch einen gewöhnlichen Schreibzugriff bestimmen, ob seine Dateiübertragung freigegeben wird. Dafür entwerfen wir einen eigenständigen HPS-Steuerport (AFSM).
+
+```mermaid
+flowchart LR
+   H["Geschützter HPS-Dienst"] --> A["AFSM: typisierte Befehle"]
+   A --> B["ROM-Prüfung / Owner"]
+   B --> C["Dateiports AFSB und AFGE"]
+   C --> G["Hack+ CPU"]
+   C --> A
+```
+
+Der Steuerport besitzt eine eigene fortlaufende Befehlsnummer. Ein vollständiger Befehl kann beispielsweise den ROM-Ladevorgang zulassen, den Dateiverwalter starten oder einen zuvor durch den HPS vorbereiteten Besitzer anmelden. Falsche Reihenfolge, halbe Schreibzugriffe und unbekannte Befehle entziehen die Berechtigung. Der bisherige ROM-Prüfer bleibt maßgeblich; ein neuer Befehl kann dessen unabhängigen Hashvergleich nicht umgehen.
+
+Ein Watchdog kontrolliert das Lebenszeichen des HPS. Bei 50 MHz entsprechen 250 Millionen Takte fünf Sekunden. Er benötigt einen Hardwarezähler, aber keine zusätzlichen Hack+-Instruktionen. Bleibt das Lebenszeichen aus, wird die Berechtigung beendet. Eine neue Sitzung muss wieder ausdrücklich eingerichtet werden.
+
+| Getrennte Aufgaben | Zuständigkeit |
+|---|---|
+| ROM-Inhalt prüfen und CPU freigeben | Unabhängige FPGA-Logik |
+| Dauerhafte Boot- und Besitzerkennung | Geschützter HPS-Dienst |
+| Dateioperation übertragen | AFSB/AFGE |
+| Steuerbefehl und Lebenszeichen | AFSM |
+
+Die Software erhält die tatsächliche Besitzerkennung aus der FPGA-Berechtigungslogik zurück. Ein akzeptierter Steuerbefehl ist noch keine Freigabe für eine Dateioperation. Die zugehörigen Dateidaten und der dauerhafte Journalzustand müssen ebenfalls überprüft sein.
+
+**Nachweis.** 259 RTL-Prüfungen mit dem tatsächlichen Steuerport, seiner Avalon-Verbindung und dem bisherigen ROM-/Besitzerprüfer bestanden. 21 gezielt fehlerhafte, übersetzbare Varianten wurden abgewiesen. Der vollständige native Hardwareentwurf bestand zusätzlich 10.645.164 Prüfungen mit zwei jeweils vollständig geschriebenen und zurückgelesenen ROM-Abbildern. Nur das vorgesehene Abbild durfte die CPU starten. Dabei wurde der ROM-Datenverkehr am geräteseitigen ATB-Port eingespeist; die Freigabe über die echte Taktdomänenbrücke wurde mitgeprüft. Die neue Qsys-Quelle lässt die bisherigen Anschlüsse unverändert. Ein synthetischer Qsys-Anschluss wurde mit dem echten Atlas16-Hardwareentwurf übersetzt; die lokale Quartus-Generierung, der geschützte HPS-Treiber und die physische Abnahme stehen noch aus.
+
+**Übung.** Warum ist ein Lebenszeichen als periodischer Hardwarebefehl sinnvoller als eine Schleife im Gastbetriebssystem? Berechnen Sie die Taktzahl für dasselbe Intervall bei 25 MHz. Warum beweist ein korrektes Lebenszeichen allein keine Berechtigung für einen USB-Schreibzugriff?
+
