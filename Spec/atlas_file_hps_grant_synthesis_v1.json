@@ -1,0 +1,16 @@
+{
+  "atlas_file_grant_echo": {
+    "lut6": 399,
+    "ff": 274,
+    "scc": 0
+  },
+  "atlas_file_grant_hps": {
+    "lut6": 1332,
+    "ff": 1602,
+    "scc": 0
+  },
+  "atlas_file_authenticated_mmio": {
+    "scc": 0,
+    "scope": "unmapped structural check"
+  }
+}

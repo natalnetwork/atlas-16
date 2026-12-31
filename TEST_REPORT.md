@@ -7637,3 +7637,24 @@ query measures +156 instructions (1,013,783 vs 1,013,627). Three
 actual status-query cases, 180 app comparisons and 15 wire exchanges.
 13 VM record-fixture cases and three rejected compiled mutations.
 See Spec/atlas_atx3_file_status_*_v1.json ledgers.
+
+### DOS2ab/ac — coherent HPS-only file grant bridge and C binding
+
+Relative AFGE HPS-only port transfers an immutable complete offer through
+a single asynchronous mailbox to the CPU-domain echo, actual C supervisor
+bind/ARM epoch, exact accepted CPU tuple/epoch checked twice. STOP,
+reset inhibit, malformed stage/ACK and HPS access loss fail closed,
+no offer or file mutation replay. Integrated AFSB+AFGE blocks guest
+commands without an active grant and withdraws after grant loss.
+7,465 RTL checks across six clock ratios; nine compiling mutations
+rejected. Exact unchanged ROM; ten native application scenarios, 44
+file exchanges and ten bind/lifecycle cases (nine faults plus fresh
+rebind) passed with actual C+RTL and synthetic regular images. No direct
+fixture grant offer in this profile. Previous echo/AFSB/native regression
+passes; same normal model retirements 1,013,783, slow case +12.
+Generic structure 1,332 LUT6/1,602 FF versus prior 399/274, zero SCC.
+Not Cyclone V timing/ALMs, physical SD/USB/FAT32 or ARM hardware.
+Independent CPU native owner/mount witness and ordered privileged
+physical HPS mapping still need production integration. Systembuch
+430 Seiten, 221 Diagramme. Next: independently derived native owner
+scope and real board HPS storage service.

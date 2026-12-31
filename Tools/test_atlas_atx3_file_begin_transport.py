@@ -17,19 +17,19 @@ from test_atlas_dos_snapshot import record
 from atlasfs import parse_image
 BSTATE=3659;BTX=3668;BTOTAL=3670;BNAME=3672;BLOCAL=3680;BCODE=3681
 
-def compile_core(iv,exe,banked=False,save=False,stream=False):
+def compile_core(iv,exe,banked=False,save=False,stream=False,grant=False,h_half=2):
  lib=iv/'lib/x86_64-linux-gnu/ivl'
  files=['hack_cpu.sv','atlas_instruction_overlay.sv','atlas_cpu_bank.sv','atlas_bank_window.sv',
   'atlas_file_transport.sv','atlas_file_guest_mmio.sv','atlas_ne2000_cdc_mailbox.sv','atlas_file_bulk_mover.sv',
   'atlas_file_hps_bulk_bridge.sv','atlas_file_hps_bulk_mmio.sv','atlas_file_wait_gate.sv','timer.sv','atlas_irq_controller.sv',
-  'experimental/atlas_reflected_file_crc.sv','atlas_file_grant_echo.sv','tb_atlas_app_begin_transport.sv']
+  'experimental/atlas_reflected_file_crc.sv','atlas_file_grant_echo.sv','atlas_file_grant_hps.sv','atlas_file_authenticated_mmio.sv','tb_atlas_app_begin_transport.sv']
  top='tb_atlas_app_begin_transport'
  subprocess.run([str(iv/'bin/iverilog'),'-B',str(lib),'-g2012','-s',top,
-  *[f'-P{top}.{k}=1' for k in ('CRC_PRESENT','BULK_PRESENT','ASYNC_PRESENT','DISPATCH_PRESENT')],f'-P{top}.APP_BANKED={int(banked)}',f'-P{top}.APP_SAVE={int(save)}',f'-P{top}.APP_STREAM={int(stream)}',
+  *[f'-P{top}.{k}=1' for k in ('CRC_PRESENT','BULK_PRESENT','ASYNC_PRESENT','DISPATCH_PRESENT')],f'-P{top}.APP_BANKED={int(banked)}',f'-P{top}.APP_SAVE={int(save)}',f'-P{top}.APP_STREAM={int(stream)}',f'-P{top}.APP_HPS_GRANT={int(grant)}',f'-P{top}.H_HALF={h_half}',
   '-o',str(exe),*[str(ROOT/'Hardware'/n) for n in files]],check=True)
  return [str(iv/'bin/vvp'),'-M',str(lib),str(exe)]
 
-def app_start(c,exe):
+def app_prepare(c,exe):
  a=c.link_native
  assert c.finish()==OK
  es=parse_image(c.old.image).entries
@@ -41,7 +41,9 @@ def app_start(c,exe):
  assert a.op(45)['data']==1 # actual loader, START, owner issuance
  a.op(18);assert a.op(19,10000000)['data']==1 # actual render then immutable record proof
  assert a.read(3610)==7 and a.read(3527)==7 and a.read(3254)==1
- c.bind() # actual C supervisor admission and AFSB ARM
+def app_start(c,exe):
+ app_prepare(c,exe);c.bind() # actual C supervisor admission and AFSB ARM
+ a=c.link_native
  assert a.read(3616)==0 and a.read(3659)==0
 
 def main():

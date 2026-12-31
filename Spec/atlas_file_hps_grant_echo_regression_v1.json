@@ -1,0 +1,8 @@
+{
+  "directed_checks": 224,
+  "edges": 4096,
+  "installs": 365,
+  "revocations": 360,
+  "nonzero_pre_reads": 104,
+  "random_checks": 8192
+}

@@ -23,9 +23,10 @@ module atlas_file_hps_bulk_mmio(
  output logic fenced,req_valid,
  output logic [63:0] req_boot,req_lease,
  output logic [15:0] req_owner,
- output logic [31:0] req_id
+ output logic [31:0] req_id,
+ output wire guest_live
 );
- wire guest_live,allowed_cmd,put_word,fetch_word;
+ wire allowed_cmd,put_word,fetch_word;
  wire port_ready,port_rvalid,port_rejected;
  wire [15:0] port_rdata;
  atlas_file_guest_frontend frontend(.clk(cpu_clk),.rst(reset),.hack_plus(hack_plus),.service_active(service_active),.irq_context(irq_context),

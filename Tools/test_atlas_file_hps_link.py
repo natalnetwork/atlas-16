@@ -13,12 +13,12 @@ READ32=C.CFUNCTYPE(C.c_int,C.c_void_p,C.c_uint,C.POINTER(C.c_uint32))
 WRITE32=C.CFUNCTYPE(C.c_int,C.c_void_p,C.c_uint,C.c_uint32)
 class IO(C.Structure):
  _fields_=[('context',C.c_void_p),('read32',READ32),('write32',WRITE32),('live',LIVE)]
-def load(out):
+def load(out,extra_sources=()):
  p=ROOT/'Software/tools'
  # Build against the exact tracked DOS2m sources plus the new adapter.
  subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic','-fPIC','-shared','-pthread',*shlex.split(os.environ.get('ATLAS_HPS_CFLAGS','')),'-I'+str(p),'-I'+str(HERE),
     *[str(p/x) for x in ('atlas_file_journal.c','atlas_file_rpc.c','atlas_file_durable.c','atlas_file_store.c','atlas_file_supervisor.c')],
-    os.environ.get('ATLAS_HPS_LINK_SOURCE',str(ROOT/'Software/tools/atlas_file_hps_link.c')),'-lcrypto','-o',str(out)],check=True)
+    os.environ.get('ATLAS_HPS_LINK_SOURCE',str(ROOT/'Software/tools/atlas_file_hps_link.c')),*map(str,extra_sources),'-lcrypto','-o',str(out)],check=True)
  from test_atlas_file_store import load as oldload
  l=oldload(out);v=C.c_void_p
  l.atlas_file_hps_link_create.argtypes=[C.POINTER(IO),C.c_uint];l.atlas_file_hps_link_create.restype=v

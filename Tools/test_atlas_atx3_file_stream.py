@@ -63,8 +63,8 @@ def builds(font,red=False):
     return raw,l,b
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');a=p.parse_args()
- if a.status_regression or a.status_baseline:
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--report',type=Path);p.add_argument('--case');p.add_argument('--red',action='store_true');p.add_argument('--status-regression',action='store_true');p.add_argument('--status-baseline',action='store_true');p.add_argument('--hps-grant',action='store_true');p.add_argument('--h-half',type=int,default=2);a=p.parse_args()
+ if a.status_regression or a.status_baseline or a.hps_grant:
   from test_atlas_atx3_file_status import builds as build_status
   if a.status_regression:assert a.case in ('after-release','blocked-write','read-timeout')
   raw,l,b=build_status(a.font,a.red)
@@ -72,14 +72,18 @@ def main():
  out={}
  with tempfile.TemporaryDirectory() as td:
   d=Path(td);rom=d/'rom';rom.write_text(''.join(f'{w:04x}\n' for w in struct.unpack('<90112H',raw)))
-  lib=load_bulk(d/'lib.so')
+  if a.hps_grant:
+   from test_atlas_file_hps_grant_native import GrantNativePeer
+   peer=GrantNativePeer;lib=load_bulk(d/'lib.so',[ROOT/'Software/tools/atlas_file_hps_grant.c'])
+  else:peer=NativePeer;lib=load_bulk(d/'lib.so')
   args=dict(entry='DOS1D_APP_BOUNDARY',return_='KEY_POLL',read='APP_READ',commit='APP_COMMIT',timer='TIMER_ISR',kernel='KERNEL_START',kernel_return='CONSOLE_STEP',call='SHELL_APP_RENDER_OK',done='DOS2K_DONE',trap='DOS2K_TRAP',page='DOS2K_PAGE',ret='DOS2K_RETURN_WRITE',crc='DOS2K_REQUEST_CRC',txpc='DOS2K_TRANSPORT',replycrc='DOS2K_CRC_INIT',semantic='DOS2K_RESPONSE_SEMANTIC',
   soft_req='DOS2L_REQUEST_SOFT',soft_reply='DOS2L_REPLY_SOFT',hw_start='DOS2L_CRC_DRIVER',hw_end='DOS2L_CRC_END',irqpc='DOS2L_CRC_PUSHED',pending='DOS2O_PENDING',resume='DOS2O_RESUME',pendwrite='DOS2O_PENDING_WRITE',
   app_first='SHELL_APP_BEGIN',app_loaded='SHELL_APP_LOADED',app_started='SHELL_APP_STARTED',app_render='SHELL_APP_RENDER',app_key='SHELL_APP_KEY',app_key_done='SHELL_APP_KEY_DONE',app_reply='DOS2X_REPLY_BODY',app_restore='SHELL_APP_RESTORE',app_toggle='SHELL_APP_TOGGLE',native_call='DOS2K_CALL',echo_start='DOS2W_ECHO_BEGIN',echo_end='DOS2W_ECHO_END',app_trap='DOS2W_TRAP',typed_trap='DOS2U_TRAP',loader_trap='DOS2R_LOADER_TRAP',owner_trap='DOS_OWNER_STOP',app_error='SHELL_APP_ERROR',x_restore='DOS2X_RESTORE_WRITE',y_echo_start='DOS2Y_ECHO_BEGIN',y_echo_end='DOS2Y_ECHO_END')
-  cmd=compile_core(a.iverilog_root.resolve(),d/'rtl',True,False,True)+[f'+rom={rom}']+[f'+{k.rstrip("_")}={l[v][1]}' for k,v in args.items()]
-  for case in ('two-chunks','maximum','abort','early-commit','oversize','corrupt-chunk','corrupt-commit','corrupt-release','revoke-between','no-transaction','after-release','bad-command','blocked-write','blocked-read','write-timeout','read-timeout','carry-64k'):
+  cmd=compile_core(a.iverilog_root.resolve(),d/'rtl',True,False,True,grant=a.hps_grant,h_half=a.h_half)+[f'+rom={rom}']+[f'+{k.rstrip("_")}={l[v][1]}' for k,v in args.items()]
+  for case in ('two-chunks','maximum','abort','early-commit','oversize','corrupt-chunk','corrupt-commit','corrupt-release','revoke-between','grant-stop-between','no-transaction','after-release','bad-command','blocked-write','blocked-read','write-timeout','read-timeout','carry-64k'):
    if a.case and a.case!=case:continue
    if case=='carry-64k' and not a.case:continue # explicit slow integration test
+   if case=='grant-stop-between' and not a.hps_grant:continue
    name=b'STREAM.BIN';chunks=(b'A'*257,b'B'*258) if case!='maximum' else (b'A'*510,b'B'*510)
    content=b''.join(chunks)
    if case=='carry-64k':
@@ -103,10 +107,10 @@ def main():
      phase,attempts,eno=(3,0,0) if case=='blocked-write' else (6,3,110)
      terminal_fields=(0,1,CODE[commit_error],2,515,0,515,0,3,0,phase|(attempts<<8),eno)
     expectations={65:fields((0,)*12),66:active(0),67:active(257),68:active(515),70:fields(terminal_fields)}
-   link=Linked(cmd);c=NativePeer(lib,d/case,link,True,**opts);rows=[];tx=0;pos=0;committed=False;terminal=None
+   link=Linked(cmd);c=peer(lib,d/case,link,True,**opts);rows=[];tx=0;pos=0;committed=False;terminal=None
    try:
     app_start(c,streamapp(name,content,chunks,case=='bad-command',expectations));print('actual START+owner proof and C bind',case,flush=True)
-    assert link.op(46,c.epoch,0)['data']==1
+    assert (link.op(52) if a.hps_grant else link.op(46,c.epoch,0))['data']==1
     base=link.op(10,3617)
     def event(key,typ,ops,deny=False,corrupt=None,denied_state=2):
      nonlocal tx,pos,committed,terminal
@@ -146,13 +150,20 @@ def main():
      assert c.pump()==WAIT
     if case=='no-transaction':event(68,6,[],deny=True,denied_state=0)
     event(65,2,[(BEGIN,b'')])
-    if case=='revoke-between':
-     pre=link.op(10,3617);link.op(8,0)
+    if case in ('revoke-between','grant-stop-between'):
+     pre=link.op(10,3617)
+     if case=='grant-stop-between':
+      link.op(50,18,1,15);link.op(32,32)
+      assert not link.op(52)['data'] and not link.op(10,3617)['armed']
+     else:link.op(8,0)
      assert link.op(47,6,66)['data']==1;link.op(48);q=link.op(40,1000000,1)
      assert not q['req'] and q['data']==0xdead and q['writes']==pre['writes'] and q['cmds']==pre['cmds']
      assert link.read(3659)==3 and link.read(3680)==3 and not link.read(3616) and not link.read(BPOS)
      assert c.store.read()==c.old;fin=c.finish()
      out[case]={'rows':rows,'committed':False,'retires':q['retires']-base['retires'],'host_finish':fin}
+     if a.hps_grant:
+      assert len([w for w in c.grant_writes if w[0]==16])==1 and not link.op(52)['data']
+      out[case]['grant_go_count']=1;out[case]['grant_reads']=c.grant_reads
      print('PASS DOS2z',case,out[case],flush=True);continue
     if case=='early-commit':event(68,6,[],deny=True)
     if case=='bad-command':
@@ -198,6 +209,9 @@ def main():
       assert c.store.read()==current and c.j.snapshot()['phase']==CLEAR
      else:assert c.finish()==OK and c.j.snapshot()['phase']==CLEAR
     out[case]={'rows':rows,'committed':committed,'retires':link.op(10,3617)['retires']-base['retires'],'fault_attempts':fault_attempts,'terminal_diagnostics':{k:terminal[k] for k in ('code','outcome','lba','phase','attempts','errno')} if terminal else None}
+    if a.hps_grant:
+     assert len([w for w in c.grant_writes if w[0]==16])==1 and not link.op(52)['data']
+     out[case]['grant_go_count']=1;out[case]['grant_reads']=c.grant_reads
     print('PASS DOS2z',case,out[case],flush=True)
    finally:c.close()
  if a.report:a.report.write_text(json.dumps(dict(rom_sha=hashlib.sha256(raw).hexdigest(),budget=b,cases=out),indent=2)+'\n')

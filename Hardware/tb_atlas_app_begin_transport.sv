@@ -2,7 +2,7 @@
 // DOS2k: one real synchronous CPU and instruction overlay, protected
 // directory reads and actual retired file MMIO. The initial completed
 // app proof and the external boot/lease association are fixture inputs.
-module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,CRC_FAULT=0,BULK_PRESENT=0,H_HALF=2,ASYNC_PRESENT=0,DISPATCH_PRESENT=0,APP_BANKED=0,APP_SAVE=0,APP_STREAM=0);
+module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALLEL=0,CRC_FAULT=0,BULK_PRESENT=0,H_HALF=2,ASYNC_PRESENT=0,DISPATCH_PRESENT=0,APP_BANKED=0,APP_SAVE=0,APP_STREAM=0,APP_HPS_GRANT=0);
  localparam integer N=90112, AW=$clog2(N+1);
  logic clk=0,rst=1,cpu_rst=1,host_hold=1,run_cpu=0,publishing=0,calling=0,owner_proven=0;
  logic [4:0] cmd=0;logic [AW-1:0] load_addr=0;logic [15:0] load_data=0;
@@ -41,6 +41,10 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
  reg h_clk=0,h_access=1,h_rd=0,h_wr=0,h_done=0,live_wait=0;
  reg [7:0] h_addr=0;reg [3:0] h_be=15;reg [31:0] h_data=0;
  wire [31:0] h_readback;wire h_wait;
+ reg [4:0] g_addr=0;reg g_rd=0,g_wr=0,g_done=0;
+ reg [3:0] g_be=15;reg [31:0] g_data=0;
+ wire [31:0] g_readback;wire g_wait;
+
  generate if(BULK_PRESENT)begin:hclock
    always #H_HALF h_clk=~h_clk;
  end endgenerate
@@ -103,9 +107,14 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
    ((APP_SAVE||APP_STREAM)&&ram[3659]==1&&pc>=y_echo_start&&pc<y_echo_end&&selected==7&&ram[3526]==9&&((file_started&&ram[3525]==18)||(APP_STREAM&&!file_started&&expected_type==6&&ram[3525]==21))));
  wire echo_ready,echo_active;wire [15:0] echo_raw;
  wire [15:0] echo_data=(echo_fault==4&&echo_reads>=5)?16'd0:echo_raw;
+ generate if(!APP_HPS_GRANT)begin:fixture_grant
  atlas_file_grant_echo echo(.clk(clk),.rst(rst),.cpu_rst(cpu_rst),.live(live&&owner_live),.armed(armed),.fenced(fenced),.install(grant_install),
   .transport_boot(boot),.transport_lease(lease),.transport_owner(owner_tag),.offer_boot(offer_boot),.offer_lease(offer_lease),.offer_owner(offer_owner),.offer_epoch(offer_epoch),
   .hack_plus(1'b1),.native_scope(echo_scope),.irq_context(irq_context),.cpu_select(echo_select),.cpu_read_intent(ri),.cpu_write_intent(wi),.cpu_offset(addr[2:0]),.cpu_rdata(echo_raw),.install_ready(echo_ready),.active(echo_active));
+ assign g_readback=0;assign g_wait=0;
+ end else begin:actual_grant
+ assign echo_ready=0;
+ end endgenerate
  wire [15:0] local_data=addr<16384 ? ram[addr] : echo_select?echo_data:addr==24709?16'h8000:addr==24705?(text_open?16'd3:16'd1):addr==24707?text_count[15:0]: (addr==16'h64a0 ? selector : addr==16'h6481 ? 16'd1 : DISPATCH_PRESENT&&timer_sel ? real_timer_data : DISPATCH_PRESENT&&irq_sel ? real_irq_data : addr==16'h6470 ? 16'd1 : addr==16'h6471 ? 16'd4 : addr==16'h647a ? timer_pc[15:0] : addr==16'h6474 ? {15'd0,irq_context} : ASYNC_PRESENT&&addr==16'h6421 ? 16'd49999 : ASYNC_PRESENT&&addr==16'h6422 ? {15'd0,timer_enabled} : select ? mmio_data : crc_select ? crc_data : 16'd0);
  wire irq_req=DISPATCH_PRESENT?real_irq:((inject_irq&&calling&&run_cpu&&selected==5&&pc==irq_pc&&!irq_context)||
               (ASYNC_PRESENT&&async_timer_req&&calling&&run_cpu&&pc==pending_pc&&!irq_context));
@@ -124,12 +133,23 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
  .host_io_valid(hio),.host_io_write(hiow),.host_wdata(hwd),.host_io_ready(hrdy),.host_rvalid(hrvalid),.host_rdata(hrd),.host_rejected(hrej),.host_words(host_words));
  end else begin:bulk_guest
  assign hrdy=0;assign hrvalid=0;assign hrd=0;assign hrej=0;assign host_words=0;assign hcmd_ready=0;assign arm_ready=0;
+ if(!APP_HPS_GRANT)begin:direct_bulk
  atlas_file_hps_bulk_mmio dut(.h_clk(h_clk),.cpu_clk(clk),.reset(rst),.cpu_rst(cpu_rst),.h_access(h_access),
  .owner_live(live&&owner_live),.owner_recovered(recovered),.owner_boot(live_boot),.owner_lease(live_lease),.owner_id(live_owner),
  .avs_address(h_addr),.avs_read(h_rd),.avs_write(h_wr),.avs_byteenable(h_be),.avs_writedata(h_data),.avs_readdata(h_readback),.avs_waitrequest(h_wait),
  .hack_plus(1'b1),.service_active(service),.irq_context(irq_context),
  .cpu_select(select),.cpu_retire(retire),.cpu_read_intent(ri),.cpu_write_intent(wi),.cpu_offset(addr[2:0]),.cpu_wdata(alu),.cpu_rdata(mmio_data),
  .armed(armed),.state_code(state),.fenced(fenced),.req_valid(req_valid),.req_boot(boot),.req_lease(lease),.req_owner(owner_tag),.req_id(rid),.cpu_words(cpu_words));
+ end else begin:authenticated_bulk
+ atlas_file_authenticated_mmio dut(.h_clk(h_clk),.cpu_clk(clk),.reset(rst),.cpu_rst(cpu_rst),.h_access(h_access),
+ .owner_live(live&&owner_live),.owner_recovered(recovered),.owner_boot(live_boot),.owner_lease(live_lease),.owner_id(live_owner),
+ .avs_address(h_addr),.avs_read(h_rd),.avs_write(h_wr),.avs_byteenable(h_be),.avs_writedata(h_data),.avs_readdata(h_readback),.avs_waitrequest(h_wait),
+ .grant_address(g_addr),.grant_read(g_rd),.grant_write(g_wr),.grant_byteenable(g_be),.grant_writedata(g_data),.grant_readdata(g_readback),.grant_waitrequest(g_wait),
+ .hack_plus(1'b1),.service_active(service),.irq_context(irq_context),
+ .cpu_select(select),.cpu_retire(retire),.cpu_read_intent(ri),.cpu_write_intent(wi),.cpu_offset(addr[2:0]),.cpu_wdata(alu),.cpu_rdata(mmio_data),
+ .echo_select(echo_select),.echo_scope(echo_scope),.echo_rdata(echo_raw),.grant_active(echo_active),
+ .armed(armed),.state_code(state),.fenced(fenced),.req_valid(req_valid),.req_boot(boot),.req_lease(lease),.req_owner(owner_tag),.req_id(rid),.cpu_words(cpu_words));
+ end
  end endgenerate
  task ck(input logic ok,input string msg);begin checks++;if(ok!==1'b1)$fatal(1,"%s pc=%0d bank=%0d gate=%0d state=%0d",msg,pc,selected,ram[3526],state);end endtask
  task tick;begin #1;clk=1;#1;clk=0;#1;end endtask
@@ -150,6 +170,17 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
     @(posedge h_clk);#1;h_rd=0;h_wr=0;h_done=1;
    end
    begin while(!h_done)bulk_tick;end
+  join
+ end endtask
+ task grantbus(input logic writing,input [4:0] address,input [31:0] value,input [3:0] be);begin
+  ck(APP_HPS_GRANT!=0,"actual grant HPS bus only");g_done=0;
+  fork
+   begin
+    @(negedge h_clk);g_addr=address;g_data=value;g_be=be;g_rd=!writing;g_wr=writing;#1;
+    ck(!g_wait,"grant register never stalls");if(!writing)data=g_readback;
+    @(posedge h_clk);#1;g_rd=0;g_wr=0;g_done=1;
+   end
+   begin while(!g_done)bulk_tick;end
   join
  end endtask
  task command(input [4:0] v,input [AW-1:0] x,input [15:0] d);begin cmd=v;load_addr=x;load_data=d;tick;end endtask
@@ -447,6 +478,7 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
          run_cpu=0;app_running=0;ck(pc==app_started_pc&&ram[2804]==1&&ram[2805]==1&&ram[3610]==owner,"actual native app START");data=1;
        end
        46:begin
+         ck(!APP_HPS_GRANT,"no direct grant fixture in actual HPS mode");
          // Coherent fixture input from ACTUAL trusted C bind result;
          // no CDC or physical grant adapter inferred here.
          ck(owner_proven&&!calling&&armed,"trusted host bound transport");
@@ -469,6 +501,9 @@ module tb_atlas_app_begin_transport #(parameter integer CRC_PRESENT=0,CRC_PARALL
          ck(owner_proven&&!calling&&pc==return_pc&&ram[155]==13&&ram[3640]==2,"actual scheduled renderer");
          event_text_base=text_commits;event_x_base=x_switches;start(app_render_pc);app_running=1;calling=1;file_started=0;
        end
+       50:grantbus(1,a[4:0],b[31:0],c[3:0]);
+       51:grantbus(0,a[4:0],0,c[3:0]);
+       52:begin ck(APP_HPS_GRANT!=0,"actual grant observe only");data=echo_active;end
        49:begin
          // Controlled request enters the actual existing lifecycle
          // handler. A retained transaction must prevent either path.

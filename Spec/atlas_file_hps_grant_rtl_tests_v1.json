@@ -1,0 +1,41 @@
+{
+  "source_sha256": "eeb419fd9014d7b4cd08c1a0f4d83f02d19b36846a379c4f961a1b61c3fce041",
+  "ratios": {
+    "3:5": {
+      "checks": 1321,
+      "observed_installs": 7
+    },
+    "5:3": {
+      "checks": 1176,
+      "observed_installs": 7
+    },
+    "1:8": {
+      "checks": 1360,
+      "observed_installs": 7
+    },
+    "8:1": {
+      "checks": 1113,
+      "observed_installs": 7
+    },
+    "4:7": {
+      "checks": 1334,
+      "observed_installs": 7
+    },
+    "7:4": {
+      "checks": 1161,
+      "observed_installs": 7
+    }
+  },
+  "checks": 7465,
+  "rejected_mutations": [
+    "omit-mask",
+    "duplicate-stage",
+    "partial-write",
+    "wrong-go-seq",
+    "wrong-ack",
+    "stop-mask",
+    "cpu-reset-inhibit",
+    "drop-access",
+    "wrong-accepted-epoch"
+  ]
+}

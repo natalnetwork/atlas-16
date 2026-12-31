@@ -1,0 +1,76 @@
+{
+  "rom_sha": "9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b",
+  "cases": {
+    "wrong-cap": {
+      "grant_go_count": 0,
+      "grant_reads": 13,
+      "no_guest_writes": true,
+      "image_unchanged": true,
+      "drained": true
+    },
+    "lost-go": {
+      "grant_go_count": 1,
+      "grant_reads": 22,
+      "no_guest_writes": true,
+      "image_unchanged": true,
+      "drained": true
+    },
+    "mismatched-reply": {
+      "grant_go_count": 1,
+      "grant_reads": 41,
+      "no_guest_writes": true,
+      "image_unchanged": true,
+      "drained": true
+    },
+    "lost-ack": {
+      "grant_go_count": 1,
+      "grant_reads": 42,
+      "no_guest_writes": true,
+      "image_unchanged": true,
+      "drained": true
+    },
+    "access-loss-after-go": {
+      "grant_go_count": 1,
+      "grant_reads": 19,
+      "no_guest_writes": true,
+      "image_unchanged": true,
+      "drained": true
+    },
+    "witness-lost": {
+      "grant_go_count": 1,
+      "grant_reads": 42,
+      "no_guest_writes": true,
+      "image_unchanged": true,
+      "drained": true
+    },
+    "bad-epoch": {
+      "grant_go_count": 1,
+      "grant_reads": 41,
+      "no_guest_writes": true,
+      "image_unchanged": true,
+      "drained": true
+    },
+    "wrong-epoch": {
+      "grant_go_count": 1,
+      "grant_reads": 41,
+      "no_guest_writes": true,
+      "image_unchanged": true,
+      "drained": true
+    },
+    "wrong-owner": {
+      "grant_go_count": 1,
+      "grant_reads": 41,
+      "no_guest_writes": true,
+      "image_unchanged": true,
+      "drained": true
+    },
+    "rebind": {
+      "grant_go_count": 2,
+      "epoch_increases": true,
+      "old_lease_denied": true,
+      "no_guest_writes": true,
+      "image_unchanged": true,
+      "drained": true
+    }
+  }
+}

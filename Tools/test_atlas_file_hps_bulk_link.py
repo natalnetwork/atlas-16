@@ -9,8 +9,8 @@ CAPTURE=C.CFUNCTYPE(C.c_int,C.c_void_p,C.POINTER(Ingress),C.c_uint32,C.POINTER(C
 PUBLISH=C.CFUNCTYPE(C.c_int,C.c_void_p,C.POINTER(Ingress),C.c_uint32,C.POINTER(C.c_uint8),C.POINTER(Status))
 class Bulk(C.Structure):
  _fields_=[('context',C.c_void_p),('capture',CAPTURE),('publish',PUBLISH)]
-def load_bulk(out):
- l=load(out);v=C.c_void_p
+def load_bulk(out,extra_sources=()):
+ l=load(out,extra_sources);v=C.c_void_p
  l.atlas_file_hps_link_bulk_transport.argtypes=[v,C.POINTER(Transport),C.POINTER(Bulk)];l.atlas_file_hps_link_bulk_transport.restype=C.c_int
  l.atlas_sup_create_bulk.argtypes=[v,C.POINTER(Backend),C.POINTER(Transport),C.POINTER(Bulk),C.c_uint32];l.atlas_sup_create_bulk.restype=v
  return l

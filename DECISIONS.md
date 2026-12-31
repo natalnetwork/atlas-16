@@ -1834,3 +1834,24 @@ STREAM. Common 24,174 words (402 free); bank7 unchanged. Systembuch
 429 Seiten, 220 Diagramme. Public API bindings, production HPS/SD/USB/
 FAT32 and FPGA acceptance remain open. Next: native public API and
 cycle/ROM optimization, HPS witness/daemon and reliable real-media path.
+
+### DOS2ab/ac — coherent HPS-only file grant bridge and C binding
+
+Relative AFGE HPS-only port transfers an immutable complete offer through
+a single asynchronous mailbox to the CPU-domain echo, actual C supervisor
+bind/ARM epoch, exact accepted CPU tuple/epoch checked twice. STOP,
+reset inhibit, malformed stage/ACK and HPS access loss fail closed,
+no offer or file mutation replay. Integrated AFSB+AFGE blocks guest
+commands without an active grant and withdraws after grant loss.
+7,465 RTL checks across six clock ratios; nine compiling mutations
+rejected. Exact unchanged ROM; ten native application scenarios, 44
+file exchanges and ten bind/lifecycle cases (nine faults plus fresh
+rebind) passed with actual C+RTL and synthetic regular images. No direct
+fixture grant offer in this profile. Previous echo/AFSB/native regression
+passes; same normal model retirements 1,013,783, slow case +12.
+Generic structure 1,332 LUT6/1,602 FF versus prior 399/274, zero SCC.
+Not Cyclone V timing/ALMs, physical SD/USB/FAT32 or ARM hardware.
+Independent CPU native owner/mount witness and ordered privileged
+physical HPS mapping still need production integration. Systembuch
+430 Seiten, 221 Diagramme. Next: independently derived native owner
+scope and real board HPS storage service.

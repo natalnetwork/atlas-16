@@ -19563,3 +19563,43 @@ die beiden Fälle?
 [Technische Felddefinition und Tests](../Spec/atlas_atx3_file_status_v1.md).
 Die Schnittstelle ist experimentell; die unabhängige physische
 SD-/USB- und FPGA-Abnahme steht aus.
+
+# Entwicklungsnachtrag: Dateifreigabe über zwei Taktbereiche (DOS2ab/ac)
+
+Das HPS und der Hack+-Kern können unterschiedliche Takte besitzen.
+Der HPS-Speicherdienst erteilt eine Freigabe erst nach der Prüfung des
+Datenträgers und des zugehörigen Besitzers. Die Freigabe darf nicht
+durch Daten eines Anwendungsprogramms ersetzt werden. Dazu dient das
+separate vorläufige HPS-Registerfenster AFGE.
+
+```mermaid
+flowchart TD
+ A["HPS: vertrauenswürdiger C-Speicherdienst"] --> B["Stabile Freigabedaten und Sequenz"]
+ B --> C["Taktübergang: Handshake"]
+ C --> D["CPU: unabhängige Transportidentität prüfen"]
+ D --> E{"Freigabe gültig?"}
+ E -->|Ja| F["Nur lesender Status für den nativen Kernel"]
+ E -->|Nein| G["Keine Freigabe"]
+ F --> H["Bestätigte Identität an HPS zurück"]
+ F --> I["Widerruf: Transport sperren"]
+```
+
+Die Datenwörter bleiben über den Übergang hinweg stabil. Nur
+Steuersignale werden mit zwei Flipflops synchronisiert; nach dem
+Handshake übernimmt der Empfänger das vollständige Datenpaket.
+Ein Prozessorreset darf kein vor dem Reset gesendetes Angebot
+nachträglich aktivieren. Der HPS-Dienst vergleicht die bestätigte
+Identität einschließlich der vom Dienst vergebenen Laufzeitkennung
+(Epoche) mit seiner ursprünglichen Freigabe. Bei einer Abweichung
+zieht er die Freigabe zurück, statt die Sendung zu wiederholen.
+
+**Übung:** Warum reicht es nicht, nur eine Bestätigung ohne Inhalt
+zu senden? Welche Gefahr entsteht, wenn die Epoche durch einen
+Übertragungsfehler verändert wird?
+
+Der neue Pfad wird in der CPU-/HPS-RTL-Simulation mit dem echten
+C-Speicherdienst und künstlichen Abbilddateien geprüft. Privilegierte
+Hardware-Adressen, physische Taktgrenzen sowie echte SD-/USB-Medien
+sind noch nicht qualifiziert.
+
+[Technische Beschreibung und Prüfprotokoll](../Spec/atlas_file_hps_grant_v1.md).
