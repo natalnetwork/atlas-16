@@ -2092,3 +2092,9 @@ review remain open. No assembler, programming or media authorization.
   AFSM board profile; actual preset/clock/reset CDC and minimum pulse
   width require Quartus and board tests. The HPS still needs independent
   external configuration/clock evidence and actual safe reset control.
+- DOS2cg3c2e0: actual document v2 Qsys generated successfully. HPS
+  handoff files declare a nine-port (0x1FF) FPGA-to-SDRAM reset mask;
+  the current target preloader/boot handoff and every live port bit
+  still need independent readback for the exact protected image.
+  Admin and ADW reset exports are connected to the same reset
+  controller. They cannot count as two independent reset witnesses.

@@ -2727,3 +2727,7 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   inhibit, safe privileged readback independent of AFSM service reset,
   reviewed Qsys and no stale reset bypass. Independent HPS external
   clock/configuration, early boot/drain/watchdog still required.
+- [x] DOS2cg3c2e0 actual generated document v2 source reset/handoff
+  inspection; 119 file refs and 26 invalid variants. Combined admin/ADW
+  reset is not an independent pair. Generated nine-port mask 0x1FF is
+  candidate evidence only; protected image and cold-boot readback open.

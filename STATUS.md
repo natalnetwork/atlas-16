@@ -4663,3 +4663,13 @@ latch with fresh one-shot arm. 30 actual RTL checks, 10 executable
 mutants; generic synthesis 53 cells, three actual async-preset registers,
 zero latches/comb loops. Source only, not yet wired to actual AFSM/Qsys
 or fitted; external HPS clock/reconfiguration evidence still required.
+
+DOS2cg3c2e0: actual generated ADW1/AFSM v2 Qsys source inventory,
+reset topology and FPGA-to-SDRAM handoff parameters independently
+reviewed: 119 file references, 8 exact own RTL modules, 36 AXI wires;
+three reset controllers with deassert synchronization; both admin and
+ADW reset exports share a combined KEY/HPS reset (not independent).
+Generated F2SDRAM usage 1 command + 4 read + 4 write, reset mask
+0x1FF agrees across HPS handoff XML, SOPC metadata and hard port lanes.
+26 altered inputs rejected. This is NOT a running/preloader handoff
+readback, isolation/drain proof, timing approval or programming release.

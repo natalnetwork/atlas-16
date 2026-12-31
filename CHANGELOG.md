@@ -2136,3 +2136,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - 30 RTL-Prüfungen/10 ausführbare Mutationen; initiale generische
   Latch-Inferenz behoben, 3 asynchrone Preset-FFs, 53 Zellen,
   keine Latches/Comb-SCCs. Noch keine Board-Anbindung/Fit.
+
+- DOS2cg3c2e0: strict actual generated document Qsys reset and F2SDRAM
+  handoff review; 26 manipulated inputs rejected; no hardware approval.

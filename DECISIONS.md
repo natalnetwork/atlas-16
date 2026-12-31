@@ -2165,3 +2165,9 @@ kernel. Target bridge query reports raw reset status/advisory remap
 and exact SDRAM bits/handoff, not generic enabled/physical isolation.
 A DT node being available only prepares a driver binding; never
 enable or disable traffic from a DT property before drain is proven.
+
+- DOS2cg3c2e0: the actual Qsys reset wiring establishes common admin/ADW
+  reset, not independent reset evidence. The physically protected
+  continuity design must use the actual native service/CPU reset and
+  preserve loader bootstrap before CPU release. The generated 0x1FF
+  SDRAM mask is not the live handoff; reject unknown runtime masks.
