@@ -24,6 +24,11 @@ uint16_t atlas_store_open_guarded(int root_fd,unsigned retries,
     const uint16_t *blocked_read,size_t read_count,const uint16_t *blocked_write,size_t write_count,
     atlas_store_hook,void *,atlas_store_guard,void *,atlas_store **);
 void atlas_store_close(atlas_store *);
+/* Trusted read-only export of a file from the exact current, SHA-verified
+ * generation. Requires a guarded store; no arbitrary image path, retained
+ * stale generation, or guest permission. No partial data on error. */
+uint16_t atlas_store_read_file(atlas_store *,const atlas_fwr_receipt *,
+    const char *,void *,size_t,size_t *,atlas_fwr_result *);
 /* Typed callbacks for the durable RPC. Do not expose directly to guest. */
 int atlas_store_backend(atlas_store *,atlas_durable_backend *);
 #endif

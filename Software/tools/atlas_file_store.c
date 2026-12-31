@@ -336,6 +336,33 @@ static int inspect(void *ctx,atlas_fwr_result *r){
     if(read_snapshot(&t,&snap)&&guard_ok(&t)){r->receipt=snap.r;r->code=FWR_OK;r->outcome=FWR_NONE;}
     free_snapshot(&snap);close(lock);return 0;
 }
+uint16_t atlas_store_read_file(atlas_store *s,const atlas_fwr_receipt *prior,
+    const char *name,void *output,size_t cap,size_t *count,atlas_fwr_result *r){
+    if(count)*count=0;
+    if(!r)return FWR_INVALID_REQUEST;
+    result_blank(r);txn t={.s=s,.r=r,.phase=FWR_PHASE_REQUEST};
+    char bounded[17]={0};size_t nl=name?strnlen(name,17):0;
+    if(!s||!count||(!output&&cap)||!prior||!good_receipt(prior)||!nl||nl>16)
+        return fail(&t,FWR_INVALID_REQUEST,EINVAL,UINT32_MAX,0);
+    if(!s->guard)return fail(&t,FWR_ACCESS,EACCES,UINT32_MAX,0);
+    memcpy(bounded,name,nl);if(!valid_name(bounded))return fail(&t,FWR_BAD_NAME,EINVAL,UINT32_MAX,0);
+    t.phase=FWR_PHASE_LOCK;int lock=lock_store(&t,false);if(lock<0)return r->code;
+    snapshot snap={0};t.phase=FWR_PHASE_READ_CURRENT;
+    if(!read_snapshot(&t,&snap))goto done;
+    if(!same(prior,&snap.r)){fail(&t,FWR_STALE_GENERATION,0,UINT32_MAX,0);goto done;}
+    const entry *file=NULL;
+    for(unsigned i=0;i<snap.v.count;i++)
+        if(!strcmp(bounded,snap.v.item[i].name)){file=&snap.v.item[i];break;}
+    if(!file){fail(&t,FWR_ACCESS,ENOENT,UINT32_MAX,0);memcpy(r->affected,bounded,17);goto done;}
+    if(file->len>cap||file->len>ATLAS_FWR_MAX_FILE){
+        fail(&t,FWR_BAD_LENGTH,0,UINT32_MAX,0);memcpy(r->affected,bounded,17);goto done;
+    }
+    if(!guard_ok(&t))goto done;
+    if(file->len)memcpy(output,file->data,file->len);
+    *count=file->len;r->receipt=snap.r;r->outcome=FWR_NONE;
+done:
+    free_snapshot(&snap);close(lock);return r->code;
+}
 static int save(void *ctx,const atlas_fwr_receipt *prior,const char *name,int replace,const uint8_t *data,uint32_t len,
     atlas_durable_propose propose,void *proposal_ctx,atlas_fwr_result *r){
     atlas_store *s=ctx;result_blank(r);txn t={.s=s,.r=r,.phase=FWR_PHASE_REQUEST};

@@ -15,6 +15,7 @@ from test_atlas_vfat_exchange import (
 WRAPPERS=r'''
 #define _GNU_SOURCE
 #include <errno.h>
+#include <fcntl.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <sys/types.h>
@@ -28,6 +29,17 @@ static int fault(int k){
     if(k!=kind)return 0;
     seen++;
     return seen>=when&&seen-when<repeats;
+}
+/* Enforce the production requirement that existing data objects are
+ * type-checked through O_PATH before any readable descriptor is opened. */
+int __real_openat(int,const char *,int,...);
+int __wrap_openat(int dir,const char *name,int flags,...){
+    if(flags&O_CREAT){
+        va_list ap;va_start(ap,flags);int mode=va_arg(ap,int);va_end(ap);
+        return __real_openat(dir,name,flags,mode);
+    }
+    if(!(flags&O_PATH)&&!(flags&O_DIRECTORY)){errno=EPERM;return -1;}
+    return __real_openat(dir,name,flags);
 }
 int __real_fsync(int);
 int __wrap_fsync(int fd){if(fault(1)){errno=err;return -1;}return __real_fsync(fd);}
@@ -61,7 +73,7 @@ def main():
         subprocess.run(["gcc","-std=c11","-O2","-Wall","-Wextra","-Werror","-fPIC","-shared",
             "-I"+str(ROOT/"Software/tools"),str(a.source),
             str(ROOT/"Software/tools/atlas_vfat_mount.c"),str(w),
-            *["-Wl,--wrap="+n for n in ("fsync","syncfs","write","pread","syscall")],
+            *["-Wl,--wrap="+n for n in ("fsync","syncfs","write","pread","syscall","openat")],
             "-o",str(so)],check=True)
         l=C.CDLL(str(so));openw=l.atlas_vfat_exchange_open_guarded
         openw.argtypes=[C.c_int,GUARD,P,C.POINTER(P)];openw.restype=Result
@@ -82,7 +94,7 @@ def main():
             ("final-fsync",1,2,errno.EIO,1,0,UNKNOWN,True,False),
             ("final-syncfs",2,1,errno.EIO,1,0,UNKNOWN,True,False),
             ("write-eio",3,1,errno.EIO,1,0,IO,False,False),
-            ("write-enospc",3,1,errno.ENOSPC,1,0,IO,False,False),
+            ("write-enospc",3,1,errno.ENOSPC,1,0,11,False,False),
             ("pread-stage-eio",4,1,errno.EIO,1,0,IO,False,False),
             ("pread-final-eio",4,2,errno.EIO,1,0,UNKNOWN,True,False),
             ("rename-unsupported",5,1,errno.EOPNOTSUPP,1,0,UNSUPPORTED,False,False),

@@ -4186,3 +4186,13 @@ and no replay. Verified 34 mountinfo fixtures, 7 live non-vfat rejections,
 mutations. Flush/session close is NOT physical eject. Actual kernel
 vfat/FAT32 volume, ARM/HPS, explicit replacement, native guest transport
 and physical SD/USB/Windows acceptance remain open. No media touched.
+
+### DOS2ak: exact AtlasFS/external file handoff on x86 and ARM
+Guarded current-receipt-only source read and typed export to create-only
+exchange; import stages and SHA-verifies bytes without a new write lease.
+Existing C durable FWR actually commits the staged bytes in the fixture.
+4 MiB exported, 515 bytes imported; x86 and Cortex-A9 QEMU identical
+export/import SHA-256 and final canonical generation-1 image. Six C test
+groups and six rejected compiling mutations; guarded data opens pin file
+type before reading; separate disk-full/digest-mismatch errors. Real
+mount/physical HPS/FPGA/USB, guest routing and eject still unqualified.

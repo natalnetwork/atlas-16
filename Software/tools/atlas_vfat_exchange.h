@@ -13,7 +13,7 @@ typedef struct atlas_vfat_exchange atlas_vfat_exchange;
 typedef int (*atlas_vfat_exchange_guard_fn)(void *,int);
 enum atlas_vfat_exchange_code {
     AVX_OK, AVX_INVALID, AVX_LOST, AVX_UNSUPPORTED, AVX_NOT_FOUND, AVX_EXISTS,
-    AVX_READONLY, AVX_IO, AVX_LIMIT, AVX_UNKNOWN, AVX_RECOVERY
+    AVX_READONLY, AVX_IO, AVX_LIMIT, AVX_UNKNOWN, AVX_RECOVERY, AVX_NO_SPACE, AVX_VERIFY
 };
 enum atlas_vfat_exchange_phase {
     AVX_VALIDATE, AVX_SCAN, AVX_READ, AVX_STAGE, AVX_FLUSH, AVX_READBACK,

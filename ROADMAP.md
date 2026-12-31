@@ -2337,3 +2337,10 @@ Next: independent ARM build/real vfat acceptance with designated test
 media, native AtlasFS exchange bridge, physical HPS authority/transport
 and controlled unmount/eject. Do not equate POSIX fixture tests with
 physical FAT32 or claim overwrite support.
+
+### DOS2ak: exact AtlasFS/external file handoff
+Guarded immutable generation export and import staging tested on x86 and
+ARM Cortex-A9 QEMU; actual existing durable C FWR commits staged bytes in
+fixtures. Native guest authority, physical register mapping, independent
+actual FAT32/vfat admission and controlled unmount remain priorities. Do
+not permit direct host backing-save bypass or treat QEMU as board test.

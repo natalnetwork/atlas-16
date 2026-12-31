@@ -12,6 +12,7 @@ MOUNT={
     "duplicate-id":('if(++found!=1)return AVM_UNAVAILABLE;','(void)++found;'),
 }
 EXCHANGE={
+    "open-unpinned":('openat(v->fd,name,O_PATH|O_CLOEXEC|O_NOFOLLOW)','openat(v->fd,name,O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_NOFOLLOW)'),
     "no-root-guard":('int e=v->guard(v->ctx,v->fd);','int e=0;'),
     "replace-existing":('v->fd,key,RENAME_NOREPLACE)','v->fd,key,0)'),
     "no-stage-readback":('z=verify_named(v,TEMP_NAME,&st,data,n,AVX_READBACK);','z=gate(v,AVX_READBACK);'),
@@ -27,7 +28,7 @@ def main():
             for name,(before,after) in mutations.items():
                 assert src.count(before)==1,(name,src.count(before))
                 path=Path(td)/(name+".c");path.write_text(src.replace(before,after,1))
-                test=unit+"_faults" if name=="no-sticky-unknown" else unit
+                test=unit+"_faults" if name in ("no-sticky-unknown","open-unpinned") else unit
                 p=subprocess.run([sys.executable,str(ROOT/"Tools"/f"test_atlas_vfat_{test}.py"),"--source",str(path)],
                     capture_output=True,text=True,timeout=60)
                 assert p.returncode and "AssertionError" in p.stderr and "CalledProcessError" not in p.stderr,(name,p.stdout,p.stderr)

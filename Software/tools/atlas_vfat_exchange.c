@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <linux/fs.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
@@ -25,7 +26,7 @@ struct row {entry e;char actual[13];struct stat st;};
 struct listing {size_t n;struct row row[AVX_MAX_FILES];};
 
 static result r(int code,int error,int phase){return (result){code,error,phase};}
-static result io(int e,int phase){return r(e==EROFS?AVX_READONLY:AVX_IO,e,phase);}
+static result io(int e,int phase){return r(e==EROFS?AVX_READONLY:e==ENOSPC?AVX_NO_SPACE:AVX_IO,e,phase);}
 static result gate(atlas_vfat_exchange *v,int phase){
     if(!v)return r(AVX_INVALID,EINVAL,phase);
     if(v->stopped)return r(AVX_LOST,ESTALE,phase);
@@ -69,6 +70,24 @@ static int unchanged(const struct stat *a,const struct stat *b){
     return same_inode(a,b)&&a->st_size==b->st_size&&
         a->st_mtim.tv_sec==b->st_mtim.tv_sec&&a->st_mtim.tv_nsec==b->st_mtim.tv_nsec&&
         a->st_ctim.tv_sec==b->st_ctim.tv_sec&&a->st_ctim.tv_nsec==b->st_ctim.tv_nsec;
+}
+/* Pin the directory entry without opening its data first. Even a name
+ * raced to a FIFO, symlink or special file is never opened for reading.
+ * Reopen only the already verified Linux descriptor via procfs. */
+static int pin_existing(atlas_vfat_exchange *v,const char *name,struct stat *info){
+    int pin=openat(v->fd,name,O_PATH|O_CLOEXEC|O_NOFOLLOW);
+    if(pin<0)return -1;
+    struct stat a,b;int fd=-1,err=ESTALE;
+    if(!fstat(pin,&a)&&safe_file(v,&a)){
+        char path[64];int n=snprintf(path,sizeof path,"/proc/self/fd/%d",pin);
+        if(n>0&&(size_t)n<sizeof path){
+            fd=open(path,O_RDONLY|O_NONBLOCK|O_CLOEXEC);
+            if(fd<0)err=errno;
+            else if(fstat(fd,&b)||!safe_file(v,&b)||!unchanged(&a,&b)){close(fd);fd=-1;}
+            else *info=b;
+        }
+    }
+    close(pin);if(fd<0)errno=err;return fd;
 }
 static int row_cmp(const void *a,const void *b){
     return strcmp(((const struct row *)a)->e.name,((const struct row *)b)->e.name);
@@ -159,9 +178,9 @@ result atlas_vfat_exchange_read(atlas_vfat_exchange *v,const char *name,void *ou
     z=gate(v,AVX_READ);int fd=-1;
     struct stat start,end,named;
     if(!z.code){
-        fd=openat(v->fd,row->actual,O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_NOFOLLOW);
+        fd=pin_existing(v,row->actual,&start);
         if(fd<0)z=io(errno,AVX_READ);
-        else if(fstat(fd,&start)||!safe_file(v,&start)||!unchanged(&row->st,&start))z=r(AVX_IO,ESTALE,AVX_READ);
+        else if(!unchanged(&row->st,&start))z=r(AVX_IO,ESTALE,AVX_READ);
     }
     if(!z.code)z=read_exact(v,fd,buf,n,AVX_READ);
     if(!z.code&&(fstat(fd,&end)||fstatat(v->fd,row->actual,&named,AT_SYMLINK_NOFOLLOW)||
@@ -185,10 +204,10 @@ static result write_exact(atlas_vfat_exchange *v,int fd,const unsigned char *dat
 }
 static result verify_named(atlas_vfat_exchange *v,const char *name,const struct stat *expected,const unsigned char *data,size_t n,int phase){
     result z=gate(v,phase);if(z.code)return z;
-    int fd=openat(v->fd,name,O_RDONLY|O_NONBLOCK|O_CLOEXEC|O_NOFOLLOW);
-    if(fd<0)return io(errno,phase);
     struct stat before,after,named;
-    if(fstat(fd,&before)||!safe_file(v,&before)||!same_inode(expected,&before)||(uint64_t)before.st_size!=n)
+    int fd=pin_existing(v,name,&before);
+    if(fd<0)return io(errno,phase);
+    if(!same_inode(expected,&before)||(uint64_t)before.st_size!=n)
         z=r(AVX_IO,ESTALE,phase);
     unsigned char *buf=NULL;
     if(!z.code){buf=malloc(n?n:1);if(!buf)z=io(ENOMEM,phase);}
@@ -284,6 +303,8 @@ const char *atlas_vfat_exchange_description(int code){
         case AVX_LIMIT:return "Exchange size, file-count or output capacity exceeded";
         case AVX_UNKNOWN:return "Publication or flush outcome unverified; stop and inspect, do not retry";
         case AVX_RECOVERY:return "Staged artifact retained or cleanup unverified; stop and inspect, do not retry";
+        case AVX_NO_SPACE:return "Exchange volume has insufficient free space";
+        case AVX_VERIFY:return "File digest does not match the independently expected bytes";
         default:return "Unknown exchange error";
     }
 }

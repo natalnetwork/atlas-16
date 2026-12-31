@@ -19811,3 +19811,30 @@ Der erste C-Dienst liest und erstellt neue Dateien bis 4 MiB. Er unterstützt ku
 **Übung.** Unterscheiden Sie die Testfälle `write-eio`, `final-fsync` und `rename-uncertain` in `Tools/test_atlas_vfat_exchange_faults.py`. Warum darf nur im ersten Fall von einer nicht veröffentlichten Datei gesprochen werden?
 
 Der vorliegende Versuch hat keinen tatsächlichen USB-Stick eingehängt oder verändert. Ein Flush und das Schließen der Sitzung sind noch kein sicherer Auswurf; dafür muss auch das Betriebssystem den Datenträger nachweislich aushängen. Die native Gastanbindung und physische Prüfung am DE10-Nano stehen noch aus.
+
+# Entwicklungsnachtrag: Dateiaustausch und Architekturgrenzen (DOS2ak)
+
+Beim Datenaustausch treffen zwei verschiedene Dateisysteme aufeinander. AtlasFS verwaltet eigene, mit SHA-256 abgesicherte unveränderliche Generationen. Das Linux-Dateisystem des HPS verwaltet die Dateien auf dem externen Datenträger. Ein Datenträger darf nicht zugleich als internes AtlasFS und als direkt beschreibbares FAT32-Volume behandelt werden.
+
+```mermaid
+flowchart LR
+   A["AtlasFS-Generation"] --> B["Datei und SHA-256"]
+   B --> C["HPS-Austauschdienst"]
+   C --> D["Externe Datei"]
+```
+
+Beim Export wird die genau bezeichnete aktuelle Generation unter einer Lesesperre geprüft. Erst danach erhält der Austauschdienst eine Kopie der ausgewählten Datei. Beim Import wird die externe Datei zunächst vollständig gelesen und gehasht. Das allein ist keine Schreibberechtigung: Der bestehende AtlasDOS-Schreibdienst muss einen eigenen gültigen Auftrag erhalten und die importierten Bytes journalisiert in eine neue AtlasFS-Generation überführen.
+
+| Prüfschritt | Nachweis |
+|---|---|
+| Export | 4.194.304 Byte, bytegenau |
+| Import | 515 Byte, SHA-256-verifiziert |
+| AtlasFS nach Import | Kanonisches Image, Generation 1 |
+| Alte Generation | Unverändert verfügbar |
+| Fehler | Veraltete oder falsche Quittung, Lese- und Mountfehler, Ziel bereits belegt |
+
+Im Versuch wurde derselbe C-Quellcode mit GCC 14.2 für x86 und für ARMv7 Cortex-A9 compiliert. QEMU 10.0.13 führt den ARM-Maschinencode aus; der Export, die importierten Bytes und das abschließende AtlasFS-Image haben auf beiden Architekturen exakt dieselben SHA-256-Prüfsummen. Der tatsächliche C-Dateiauftragsdienst wurde für den Import benutzt. Hinzu kommen sechs Integrations-Prüfgruppen und sechs bewusst fehlerhafte C-Varianten.
+
+Der Versuch trennt die ISA (Instruction Set Architecture, Befehlssatzarchitektur) vom Betriebssystem und der physischen Hardware. QEMU übersetzt die ARM-Instruktionen, die Systemaufrufe erreichen aber den Linux-Kernel des Testrechners. Deshalb sind weder ein physischer HPS-Takt noch die Kompatibilität des wirklichen USB-Controllers aus der Messung ableitbar. Der Test verändert keine echten Speichermedien.
+
+**Laborübung.** Vergleichen Sie die SHA-256-Ausgaben von `Tools/test_atlas_vfat_interchange_arm.py` für x86 und ARM. Warum ist die Übereinstimmung ein stärkerer Nachweis als der Vergleich der Dateigrößen? Welche weiteren Nachweise werden benötigt, um den Datenaustausch am DE10-Nano zu qualifizieren?
