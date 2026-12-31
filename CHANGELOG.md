@@ -2118,3 +2118,14 @@ revocation, tested every owner bit. Fresh actual STA still required.
   DT-Rollen, Status, Elternstatus und Mehrdeutigkeit geprüft.
 - 17 Topologie- und 9 Archiv-Fixtures; Upstream-Reset- und
   Teilmasken-Semantik dokumentiert, keine Board-Operation.
+
+## 2026-12-31 · DOS2cg3c2b–d
+- Offizielle 5.15.1-Kernelquelle gepinnt; separater geschützter
+  ARM-Zielkernel mit echtem FPGA-Manager und präzisen Bridge-Abfragen
+  als vollständiges vmlinux/zImage gelinkt, 7.118.072 Bytes.
+- 49.175 Registerbeobachtungsprüfungen, 19 ausgeführte Mutanten;
+  104 Konfigurations-/Staging- und 8 Zielpatch-Prüfgruppen.
+- Tatsächlich kompilierter Device Tree: vier Bridge-Treiber, keine
+  automatische Traffic-Aktion, 128 MiB no-map, DDR-Owner deaktiviert;
+  vollständiger Vergleich und 14 fehlerhafte DTBs abgewiesen.
+- Kein Bootimage/Flash, keine vorgetäuschte Hardware- oder Zugriffsgenehmigung.

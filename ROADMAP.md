@@ -2702,3 +2702,19 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   declarations; audit upstream bridge callback polarity/partial mask
   semantics. Detect missing FPGA-to-SDRAM binding in diagnostic profile.
   No physical permission; 17+9 read-only reviewer fixtures pass.
+- [x] DOS2cg3c2b pinned official Linux 5.15.1 target source and actual
+  separate wired Ethernet/USB/storage protected kernel compilation.
+  Full ARM vmlinux and zImage linked; config/ABI/source review.
+- [x] DOS2cg3c2c exact target bridge driver patch, checked raw HPS reset/
+  advisory remap shadow and F2SDRAM full handoff/port-bit readback,
+  same-worker read-only bridge references. 49,175 checks/19 mutants;
+  target linked symbols. No actual bridge effect.
+- [x] DOS2cg3c2d separate compiled DTB candidate with all four bridge
+  declarations, no automatic bridge effect, preserved 128 MiB reserved
+  no-map, disabled prospective DDR owner/alternate paths; exact tree
+  diff and 14 mutated DTBs rejected.
+- [ ] DOS2cg3c2e independently verified cold-boot/preloader port isolation
+  and exact generated F2SDRAM handoff mask, actual dedicated board
+  worker + controlled reset, sticky unexpected-reset/configuration
+  loss monitor independent of service reset, drain/watchdog and bounded
+  register I/O. Only then link real provider and qualify board.

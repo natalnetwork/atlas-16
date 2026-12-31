@@ -2493,3 +2493,13 @@ is sampled through the manager driver. Raw board witnesses still
 establish independent reset, bridge/map ownership, continuity and
 drain/fail-safe, not bitstream identity. See
 `Spec/atlas_hps_pinned_image_v1.md`.
+
+DOS2cg3c2b–d: protected target kernel and separate DTB source profiles
+are independently pinned/buildable; actual ARM linked candidate now
+has exact bridge register witness queries. Acquisition of the four
+bridge references is read-only and same-worker; HPS raw reset status
+and advisory remap shadow are not physical evidence, and SDRAM
+partial/unexpected bit masks are not "disabled." No alternate
+automatic bridge action, existing 128 MiB no-map reservation remains
+with disabled prospective owner. Physical boot/preloader isolation,
+target sticky reset/loss, drain and bounded MMIO are not implemented.

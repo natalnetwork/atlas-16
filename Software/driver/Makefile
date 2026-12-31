@@ -14,3 +14,5 @@ CFLAGS_atlas_hps_transport_core.o += -std=gnu11
 CFLAGS_atlas_hps_resource_map.o += -std=gnu11
 CFLAGS_atlas_hps_lifetime_core.o += -std=gnu11
 CFLAGS_atlas_hps_image_core.o += -std=gnu11
+atlas16_hps_transport-y += atlas_hps_bridge_readback.o atlas_hps_bridge_owner.o
+CFLAGS_atlas_hps_bridge_readback.o += -std=gnu11

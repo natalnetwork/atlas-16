@@ -10,3 +10,12 @@ config ATLAS16_HPS_TRANSPORT
 	  image/reset witnesses and independent revoke is mandatory.
 	  This is intentionally not a tristate: unbind must not reset the
 	  boot identity/event ledger. Standalone module builds are inert.
+
+config ATLAS16_SOCFPGA_BRIDGE_READBACK
+	bool "Atlas16 read-only target SoCFPGA bridge witness API"
+	depends on ATLAS16_HPS_TRANSPORT && SOCFPGA_FPGA_BRIDGE=y
+	default n
+	help
+	  Enable only with the separately pinned, checked bridge-driver
+	  source patch. The helper owns references and reports raw register
+	  evidence, not physical reset, drain, or permission to write.

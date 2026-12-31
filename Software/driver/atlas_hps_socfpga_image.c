@@ -5,6 +5,7 @@
 #include <crypto/hash.h>
 #include <linux/err.h>
 #include <linux/kconfig.h>
+#include <linux/mm.h> /* kvmalloc/kvfree declarations in Linux 5.15 */
 #include <linux/sched/task.h>
 #include <linux/slab.h>
 #include <linux/string.h>

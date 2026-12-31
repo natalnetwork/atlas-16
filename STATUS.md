@@ -4644,3 +4644,15 @@ that profile is disabled. Upstream bridge show callbacks cannot prove
 complete isolation (reset polarity, partial mask and error caveats).
 17 topology + 9 archive fixtures pass. Actual target bridge driver,
 precise readback, boot/handoff and independent reset/drain remain open.
+
+DOS2cg3c2b–d: pinned official MiSTer-v5.15 target source, separate
+5.15.1-Atlas16-protected config (raw memory/modules/alternate paths off,
+wired Ethernet/USB/storage built in), guarded manager and actual
+checked bridge readback source patch successfully linked into ARM
+vmlinux/zImage (7,118,072 bytes). 49,175 bridge register observation
+checks/19 compiled faults, 104 staging/config groups, 8 exact-source
+patch groups; actual compiled protected DTB exact delta and 14 altered
+DTBs rejected. Four bridge nodes declared available; no automatic
+bridge action, reserved 128 MiB no-map owner explicitly disabled.
+No actual board programming, boot, reset/drain/watchdog provider, fitted
+RBF or physical storage acceptance.

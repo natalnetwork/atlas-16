@@ -1,0 +1,67 @@
+# DOS2cg3c2c — checked bridge register evidence, not physical reset proof
+
+Pinned official MiSTer-v5.15 source 5fcfae36975b217f6ab82b501065f3b13173ae15
+has the original bridge drivers whose status caveats were audited in
+`atlas_hps_bridge_provenance_v1.md`. This increment adds a source-only
+target patch and a narrow, read-only owner/query API; it must not
+enable/disable any bridge or claim a controller is physically drained.
+
+1. Define a typed readback separated from any permission. HPS bridges:
+   raw reset-control return value (0/1 or error), remap mask and
+   advisory driver-written shadow (possibly unknown), never turn this
+   into a physical isolation assertion. Target reset simple driver
+   has active/status polarity differences, which must be qualified
+   on actual hardware. FPGA→SDRAM: exact saved and currently read
+   handoff masks and all 14 FPGA port reset-not bits. Error/zero/
+   unexpected mask, partial or extra enabled ports must not be confused
+   with complete disabled or exact expected enabled register values.
+2. Use exact source SHA-256 checks to patch the separately staged
+   target kernel. Check regmap reads and validate handoff before
+   registering F2SDRAM bridge, never set a mask guessed from a file.
+   Prevent a failed bridge get from replacing the successful owner's
+   info pointer; suppress alternate sysfs bind/unbind for these three
+   dedicated driver classes. The protected DT must not pass automatic
+   bridge-enable settings at probe, since preexisting traffic has not
+   been proved drained.
+3. Add a dedicated-worker read-only bridge lease helper, acquiring the
+   four exact DT nodes in fixed order via real FPGA bridge APIs, retaining
+   references until same-worker release. Use only actual driver
+   witnesses, validate the independent boot handoff pin and report
+   register values; no enable/disable, arbitrary MMIO or physical
+   authorization. No automatic probe or invocation.
+4. Exhaustive portable mask/role tests and mutants, pinned-source
+   patch validation and actual target ARM compilation. Actual protected
+   boot profile, reset request/acknowledgment, independently latched
+   loss, all-master drain, watchdog and bounded bus access are still
+   required. No bridge or FPGA action on real hardware.
+
+## Verified actual target source
+
+The exact source patch was validated on the pinned target source; all
+six inspected bridge/manager/reset source input hashes must match
+before any edit. Eight source patch groups pass, including duplicate
+patch and mutation/rejection of each input without writing any output.
+Changes add checked raw readback to both actual bridge drivers, refuse
+unverified zero/out-of-range boot port masks, check handoff/read errors,
+disambiguate partial/extra ports, move bridge image info assignment
+after successful exclusive get, suppress manual driver bind/unbind
+attributes, and reject automatic bridge-enable properties at probe.
+The same-worker helper acquires unique exact DT bridge nodes, keeps
+references, checks actual driver identity and observed handoff against
+a separately supplied pin; it performs **no enable/disable or reset
+operation**. All outputs are register observations only. In the actual
+target reset driver, the reset-control status uses a configured
+status-active-low convention distinct from the update path. This
+must not be treated as proof of physical assertion, nor does the L3
+write shadow prove remap/isolation.
+
+49,175 portable register-evidence checks (all 16,384 port combinations
+for each of three independent pinned masks), 19 compiled defects caught.
+Three previous actual target bridge/manager source paths and readback
+helper compiled with ARM GCC and were linked into the full
+5.15.1-Atlas16-protected vmlinux/zImage. See
+`atlas_hps_protected_target_build_v1.json`. Actual target DTB derives
+a candidate where all bridge drivers are declared, but the DDR owner
+is disabled and no preloader handoff mask is assumed. The actual board
+provider has still not been registered, and physical drain/reset/loss/
+watchdog, target generated Qsys and fitted image remain open.

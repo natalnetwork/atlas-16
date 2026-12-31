@@ -8436,3 +8436,34 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   privately re-reviewed: FPGA-to-SDRAM declared disabled; the three
   HPS/FPGA bridge nodes declared available; manager default available.
   No proof of runtime state, ownership or port reset/bridge isolation.
+
+### DOS2cg3c2b–d: actual target kernel/source DTB compilation
+- Pinned official 5.15.1 target source commit 5fcfae36975b217f6ab82b501065f3b13173ae15;
+  exact SHA-256 archive and source patch. 104 staging/config negative
+  groups, 8 source patch groups. Linux 5.15 kvmalloc/kvfree include
+  fixed; GCC14 hard-float default ARM architecture probe corrected
+  by explicit soft-float. Initial full link duplicate WiFi modules
+  and wireless-dongle undefined reference resolved by explicitly
+  selecting wired Ethernet profile. LZ4 tool required to finish zImage.
+- Actual target kernel **5.15.1-Atlas16-protected** ARM vmlinux linked;
+  7,118,072-byte zImage SHA256
+  32329d0e77e4e553525d38c1963593afdafe9bde5f60d5db6f965927a127e97e.
+  Linked symbols verify actual protected manager, chrdev and target
+  bridge readback functions. Source driver inventory and resolved
+  config independently checked. No module/raw memory/alternate
+  FPGA region path, wired Ethernet and core storage/HID built in.
+  Old-source warnings remain visible. Exact hashes and provenance
+  in `Spec/atlas_hps_protected_target_build_v1.json`.
+- Bridge readback portable 49,175 C/UBSan checks, 19 compiled mutations
+  rejected; exact target driver patch compiles/links. No actual
+  enable, disable, reset, owner claim or physical bridge read.
+- Actual source DTS candidate compiled with pinned kernel DTC,
+  raw-byte comparison of entire resulting property/tree inventory;
+  14 altered DTB copies rejected. Candidate DTB SHA256
+  f491f2189c211de3af58f8c24a3e7361d1f042648fea5cca90d78b8d2bbac3e3;
+  DDR owner disabled, all four drivers declared available, no
+  automatic bridge action; existing diagnostic media unchanged.
+- Prior lifetime 780/28 mutants, image 253/20, transport 16,764/22,
+  map 66/11, client 77/11 and topology/archive 17+9 checked again;
+  generic x86/ARM compile-only paths and inert modules pass.
+  No physical board, kernel boot, Qsys generation, reset, MMIO or storage.

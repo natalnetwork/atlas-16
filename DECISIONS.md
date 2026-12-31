@@ -2156,3 +2156,12 @@ event in a dedicated kernel worker, never unlock it in a user's
 ioctl context. Do not equate an operating FPGA with the expected
 image: only the verified one-shot exclusive load plus continued
 hardware state and independent continuity can establish provenance.
+
+DOS2cg3c2b–d: use a distinct pinned 5.15.1 protected kernel source
+profile rather than assuming stock MiSTer can enforce transport
+ownership. Build core wired Ethernet, USB and filesystems in; avoid
+promoting stock wireless modules with colliding symbols into the
+kernel. Target bridge query reports raw reset status/advisory remap
+and exact SDRAM bits/handoff, not generic enabled/physical isolation.
+A DT node being available only prepares a driver binding; never
+enable or disable traffic from a DT property before drain is proven.

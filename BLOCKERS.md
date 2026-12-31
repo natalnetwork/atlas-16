@@ -2080,3 +2080,10 @@ review remain open. No assembler, programming or media authorization.
   drivers, verify actual handoff masks and exact complete isolation
   (not a generic bridge state string), and provide independent sticky
   loss/reset/drain. Do not change the existing diagnostic SD image.
+- DOS2cg3c2b–d: target ARM Linux 5.15.1 protected zImage and separate
+  source-candidate DTB actually built, but not a bootable or approved
+  target release. No qualified board provider is registered; the DT
+  DDR owner remains disabled. Need explicit cold-boot/preloader
+  isolation/handoff, exact Qsys/fitted RBF and actual reset/continuity/
+  drain/watchdog/bounded transport. Target HPS reset status and L3
+  shadow are merely register observations. Do not flash this candidate.
