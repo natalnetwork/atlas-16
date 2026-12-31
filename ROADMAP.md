@@ -2565,3 +2565,11 @@ software and teaching examples have been independently verified.
   qualified FPGA software; six paid print-on-demand books. Component
   provenance and license/third-party permission required before commerce;
   refer to official Nand2Tetris license; no assumption of endorsement.
+
+## Lehrwerkzeug VID / Atlas BASIC Compiler
+Siehe [VID1](Spec/atlas_visual_debugger_v1.md). Separater Baustein-Simulator
+mit gekapselten Chips, visuellen Datenflüssen echter Programmausführung,
+Quellcode-Triggern und gemeinsamen Debug-Maps. Vollständigen Atlas BASIC
+Compiler neben dem Interpreter entwickeln (existierende Teilcompiler
+ATX2/ATX3 erweitern); Produktionscode ohne Debug-Overhead. Offline-/Web-
+Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt separat.

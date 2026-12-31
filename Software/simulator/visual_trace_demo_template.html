@@ -1,0 +1,37 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Atlas16 – Signal-Labor VID1a</title>
+<style>
+:root{color-scheme:dark;--base:#13232f;--panel:#1b3341;--ink:#f3f5e9;--muted:#a9c5c6;--live:#f1ce68}*{box-sizing:border-box}body{margin:0;background:#0c1a21;color:var(--ink);font:16px system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:28px}header{border-bottom:1px solid #45606a;padding-bottom:18px}h1{font-size:clamp(25px,4vw,36px);margin:7px 0}.eyebrow{letter-spacing:.18em;color:#e5c76f;font-size:12px;font-weight:700}p{line-height:1.55;color:var(--muted)}button{background:#193541;color:white;border:1px solid #60808a;border-radius:6px;padding:10px 15px;font-weight:600;cursor:pointer}button:focus-visible{outline:2px solid #e5c76f}button.primary{background:#f1ce68;color:#12242b;border-color:#f1ce68}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.grid{display:grid;grid-template-columns: minmax(210px,1fr) minmax(0,2fr);gap:16px}.panel{background:var(--base);padding:16px;border:1px solid #36515b;border-radius:8px}h2{font-size:18px;margin:0 0 12px}.code{font:15px ui-monospace,monospace}.line{padding:9px 5px;display:flex;gap:10px;justify-content:space-between;border-left:3px solid transparent;white-space:pre}.line.current{border-color:var(--live);background:#3e3a2b;color:var(--live)}.line.trigger span:last-child{color:#edb879}.badge{color:var(--live)}.flow{display:grid;grid-template-columns:1fr 30px 1.4fr 30px 1fr;align-items:center;gap:4px}.block{min-height:110px;padding:13px;border:1px solid #75939b;border-radius:7px;background:var(--panel)}.block.hot{border:2px solid var(--live);background:#443b22}.block strong{display:block;color:#a8d7dc;font-size:12px;letter-spacing:.1em;margin-bottom:12px}.arrow{font-size:24px;text-align:center;color:#8aa7ac}.arrow.hot{color:var(--live)}.registers{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0;font:14px ui-monospace,monospace}.registers b{color:#f1ce68}.value{font:18px ui-monospace,monospace;overflow-wrap:anywhere}.sub{color:#a7c7cc;font-size:13px;margin-top:8px}.status{border-left:3px solid #e5c76f;padding-left:12px;font-weight:600;min-height:44px}.detail{margin-top:16px;background:#10252e;padding:14px;border:1px solid #43616c;border-radius:7px}.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stage{background:#1b3341;border:1px solid #45636d;border-radius:4px;padding:8px;font-size:13px}.stage b{font:16px ui-monospace,monospace;display:block;margin-top:6px}footer{margin-top:20px;font-size:13px;color:var(--muted)}@media(max-width:780px){main{padding:16px}.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.arrow{transform:rotate(90deg)}.stages{grid-template-columns:1fr 1fr}}
+</style></head><body><main>
+<header><div class="eyebrow">ATLAS16 / DIDAKTISCHER DEBUGGER / VID1a</div><h1>Vom Programm zum Datenfluss</h1><p>Beispiel: RAM[20] = 5 + 3. Setze einen Haltepunkt vor der Addition und verfolge die tatsächlich ausgeführte Hack-Instruktion. Der funktionale CPU-Kern läuft wirklich; die ALU-Zwischenstufen werden aus seiner Logik rekonstruiert.</p></header>
+<div class="controls"><button id="trigger" class="primary">Zum Trigger</button><button id="step">Einzelschritt</button><button id="reset">Reset</button><button id="zoom">ALU-Details ein/aus</button></div>
+<div class="grid"><section class="panel"><h2>Assembler / ROM</h2><div id="code" class="code"></div><p class="sub">▶ Nächster PC · ◆ Trigger vor Ausführung</p></section>
+<section class="panel"><h2>Gekapselte Bausteine</h2><div id="status" class="status" aria-live="polite"></div><div class="registers" id="registers"></div>
+<div class="flow"><div class="block" id="rom"><strong>ROM · INSTRUKTION</strong><div class="value" id="instr"></div><div class="sub">16 Bit</div></div><div class="arrow" id="fetch">→</div><div class="block" id="cpu"><strong>HACK CPU · ALU</strong><div class="value" id="compute"></div><div class="sub" id="dest"></div></div><div class="arrow" id="bus">⇄</div><div class="block" id="ram"><strong>RAM · DATENBUS</strong><div class="value" id="mem"></div><div class="sub" id="io"></div></div></div>
+<section class="detail" id="details"><h2>ALU: funktionale Signalebene</h2><div id="control" class="sub"></div><div class="stages"><div class="stage">zx/nx: x<b id="x">–</b></div><div class="stage">zy/ny: y<b id="y">–</b></div><div class="stage">f: ADD/AND<b id="op">–</b></div><div class="stage">no: Ausgang<b id="out">–</b></div></div><p class="sub" id="bits"></p></section>
+</section></div><footer>Prototyp · Offline · Kein FPGA-Trace, keine physikalischen Schaltzeiten; keine zusätzlichen Gast-Instruktionen. Weitere Geräte, Compiler-Debug-Maps und NAND-Hierarchie folgen separat.</footer></main>
+<script>/* PLUS_CORE */</script><script>/* TRACE_CORE */</script>
+<script>
+"use strict";
+const map=/* TRACE_MAP */;
+const cpu=new AtlasPlusRuntime.AtlasPlusCPU(true);let trace,last=null,message="";
+const $=id=>document.getElementById(id);
+const hex=n=>"0x"+n.toString(16).toUpperCase().padStart(4,"0");
+const bit=n=>n.toString(2).padStart(16,"0").replace(/(.{4})(?!$)/g,"$1 ");
+function draw(){
+ $("code").replaceChildren();
+ for(const r of map){const row=document.createElement("div");row.className="line"+(r.pc===cpu.pc?" current":"")+(r.trigger?" trigger":"");const l=document.createElement("span");l.textContent=(r.pc===cpu.pc?"▶ ":"  ")+String(r.pc).padStart(2,"0")+"  "+r.source;const t=document.createElement("span");t.textContent=r.trigger?"◆":" ";row.append(l,t);$("code").append(row);}
+ $("status").textContent=message;
+ $("registers").textContent="PC "+cpu.pc+"    A "+hex(cpu.a)+"    D "+hex(cpu.d)+"    Retirements "+cpu.cycles;
+ $("instr").textContent=last?hex(last.word):"–";$("compute").textContent=last?.alu?"x="+last.alu.x+"  y="+last.alu.y+" → "+last.alu.out:last?"A ← "+last.word:"–";
+ $("dest").textContent=last?"A: "+last.before.a+" → "+last.after.a+" | D: "+last.before.d+" → "+last.after.d:"Noch kein Einzelschritt";
+ $("mem").textContent="RAM[20] = "+cpu.mem[20];$("io").textContent=last?.memory.length?last.memory.map(e=>(e.op==="write"?"WRITE ":"READ ")+hex(e.address)+" = "+e.value).join(", "):"Kein Speicherzugriff im letzten Schritt";
+ for(const id of ["rom","cpu","fetch"])$(id).classList.toggle("hot",!!last);for(const id of ["ram","bus"])$(id).classList.toggle("hot",!!last?.memory.length);
+ const a=last?.alu;
+ $("control").textContent=a?"Steuerbits zx nx zy ny f no: "+a.control.toString(2).padStart(6,"0").split("").join(" · ")+" | y aus "+a.source:"ALU in diesem Schritt nicht verwendet.";
+ $("x").textContent=a?hex(a.stages.x):"–";$("y").textContent=a?hex(a.stages.y):"–";$("op").textContent=a?a.stages.op+" "+a.stages.combined:"–";$("out").textContent=a?hex(a.out):"–";$("bits").textContent=a?"Ausgang binär: "+bit(a.out):"";
+}
+function reset(){cpu.load(map.map(r=>r.word));trace=new AtlasVisualTrace.TraceSession(cpu,map);last=null;message="Bereit. Der Trigger unterbricht vor D=D+A.";draw();}
+$("reset").onclick=reset;$("trigger").onclick=()=>{const r=trace.runToTrigger(100);last=null;message=r?"Haltepunkt: "+r.trigger+" (PC "+r.pc+"). Jetzt Einzelschritt.":"Kein Trigger im Schrittbudget; Reset für einen neuen Durchlauf.";draw();};
+$("step").onclick=()=>{last=trace.step();message="Ausgeführt: PC "+last.before.pc+" · "+last.source.source;draw();};$("zoom").onclick=()=>{$("details").hidden=!$("details").hidden;};
+reset();
+</script></body></html>
