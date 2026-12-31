@@ -6,7 +6,7 @@
 module atlas_file_board_authority(
  input logic clk,reset,board_ready,loader_lease,transport_hold,
  input logic [3:0] phase,
- input logic [255:0] digest,
+ input logic verified_pin_match,
  input logic [4:0] load_cmd,
  input logic image_ready,cpu_blocked,load_active,verify_pending,loader_fault,
  input logic selector_fault,irq_fault,overlay_trap,
@@ -20,13 +20,13 @@ module atlas_file_board_authority(
  output logic [63:0] owner_boot,owner_lease,
  output logic [15:0] owner_id
 );
- localparam logic [255:0] PINNED_SHA=256'h9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b;
  localparam logic [3:0] COMMITTED=4,RUNNING=5;
- // Digest is the hardware hash of actual readback from ATO2, not the
- // digest staged by a host command. All other store observations qualify
- // it; a matching digest or count alone cannot release the processor.
+ // The loader registers equality to the fixed ROM identity at the
+ // exact edge at which the actual readback hash is published. Reset
+ // and every digest-clear edge clear the witness together. Keep all
+ // dynamic fault/lease/store checks combinational for immediate revoke.
  wire exact_image=!reset&&board_ready&&loader_lease&&
-     (phase==COMMITTED||phase==RUNNING)&&digest==PINNED_SHA&&
+     (phase==COMMITTED||phase==RUNNING)&&verified_pin_match&&
      image_ready&&!load_active&&!verify_pending&&!loader_fault&&
      !selector_fault&&!irq_fault&&!overlay_trap&&load_cmd==0&&
      written_words==17'd90112&&verified_words==17'd90112&&published_pages==4'd8;

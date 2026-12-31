@@ -35,7 +35,7 @@ module atlas_overlay_cosim_top(
         .OVERLAY_VERIFIED_DATA(verified_read_data),.OVERLAY_PUBLISHED_PAGES(published_pages),.OVERLAY_SELECTED_PAGE(selected),
         .OVERLAY_SELECTOR_FAULT(selector_fault),.OVERLAY_IRQ_FAULT(irq_fault),.OVERLAY_TRAP(overlay_trap));
     wire rst=dut.rst;
-    atlas_overlay_transport transport(.*);
+    atlas_overlay_transport transport(.verified_pin_match(),.*);
     assign signature0=dut.ram_inst.ram[16];
     assign signature1=dut.ram_inst.ram[17];
     assign signature2=dut.ram_inst.ram[18];

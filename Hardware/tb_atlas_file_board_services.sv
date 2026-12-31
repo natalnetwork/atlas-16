@@ -48,6 +48,14 @@ module tb_atlas_file_board_services;
  logic [15:0] rom[0:90111];
  logic [31:0] epoch=0,seq=0,val;
  always @(posedge clk)if(!reset&&core.cpu_retire)retired<=retired+1;
+ // Every sampled state must reproduce the original exact digest check.
+ // The optimized authority receives this SHA-derived bit, never host data.
+ always @(negedge clk) if(!reset) begin
+    if(services.verified_pin_match !==
+       (loader_digest==256'h9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b))
+       $fatal(1,"registered digest proof diverged from readback SHA");
+ end
+
  task ck(input logic ok,input string text);
     if(ok!==1'b1)$fatal(1,"%s phase=%0d words=%0d/%0d trust=%b hold=%b retires=%0d",text,loader_phase,written_words,verified_words,rom_trusted,core_hold,retired);
     checks++;

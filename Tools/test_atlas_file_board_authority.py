@@ -7,7 +7,7 @@ def main():
     iv=a.iverilog_root.resolve();bin=iv/"bin";libs=iv/"lib/x86_64-linux-gnu/ivl"
     source=ROOT/"Hardware/atlas_file_board_authority.sv";tb=ROOT/"Hardware/tb_atlas_file_board_authority.sv"
     cases={
-        "ignore-pin":("digest==PINNED_SHA","1'b1"),
+        "ignore-pin":("verified_pin_match&&","1'b1&&"),
         "wrong-page-count":("published_pages==4'd8","published_pages>=4'd7"),
         "incomplete-count":("verified_words==17'd90112","verified_words>=17'd90111"),
         "unheld-trust":("phase==COMMITTED&&transport_hold&&cpu_blocked","phase==COMMITTED&&transport_hold"),

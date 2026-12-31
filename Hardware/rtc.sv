@@ -32,8 +32,21 @@ module rtc #(parameter integer TICKS_PER_SEC=50_000_000)(
     // Proleptic Gregorian calendar, binary unsigned fields 1..9999.
     function automatic [7:0] days_in_month(input [7:0] month,input [15:0] y);
         logic leap;
+        logic [13:0] q;
+        logic [8:0] reduced;
+        logic divisible25;
         begin
-            leap=(y[1:0]==0)&&((y%16'd100!=0)||(y%16'd400==0));
+            // y=4*q for a candidate leap year; century iff 25 divides
+            // q, and the 400-year exception iff q is also divisible by four.
+            // 128 == 3 (mod 25), so splitting q into seven-bit halves
+            // reduces divisibility to a bounded 0..508 lookup.
+            q=y[15:2];
+            reduced={2'b0,q[6:0]}+{2'b0,q[13:7]}+{1'b0,q[13:7],1'b0};
+            case(reduced)
+                9'd0,9'd25,9'd50,9'd75,9'd100,9'd125,9'd150,9'd175,9'd200,9'd225,9'd250,9'd275,9'd300,9'd325,9'd350,9'd375,9'd400,9'd425,9'd450,9'd475,9'd500:divisible25=1;
+                default:divisible25=0;
+            endcase
+            leap=(y[1:0]==0)&&(!divisible25||(q[1:0]==0));
             case(month)
                 2:days_in_month=leap?8'd29:8'd28;
                 4,6,9,11:days_in_month=30;

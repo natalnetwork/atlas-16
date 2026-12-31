@@ -26,7 +26,14 @@ module tb_atlas_overlay_transport #(parameter integer MAX_PAGES=4);
     wire [ADDR_WIDTH-1:0] written_words,verified_words;
     wire [15:0] verified_read_data;
     wire [PAGE_COUNT_WIDTH-1:0] published_pages;
-    atlas_overlay_transport #(.MAX_PAGES(MAX_PAGES)) transport(.*);
+    localparam logic [255:0] TEST_PIN=256'h0c8551042d61b95536c87653a09d6a078d97aa1675f95409fea26ab833d04500;
+    wire verified_pin_match;
+    atlas_overlay_transport #(.MAX_PAGES(MAX_PAGES),.AUTHORITY_SHA(TEST_PIN)) transport(.*);
+    // Independent invariant on every clock through all success, failure,
+    // abort, stale reply and lease-revocation cases. No timing changes.
+    always @(negedge clk) if(!rst)
+        if(verified_pin_match !== (verified_digest==TEST_PIN))
+            $fatal(1,"registered digest proof mismatch");
     logic [14:0] pc=0;
     wire [15:0] instruction;
     logic selector_write=0;

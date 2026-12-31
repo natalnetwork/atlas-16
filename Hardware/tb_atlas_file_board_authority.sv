@@ -17,8 +17,9 @@ module tb_atlas_file_board_authority;
  wire core_hold,rom_trusted,management_access,owner_enabled,owner_recovered;
  wire [63:0] owner_boot,owner_lease;
  wire [15:0] owner_id;
- atlas_file_board_authority dut(.*);
  localparam logic [255:0] PIN=256'h9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b;
+ wire verified_pin_match=digest==PIN;
+ atlas_file_board_authority dut(.*);
  integer checks=0;
  task tick;@(posedge clk);#1;endtask
  task ck(input logic yes,input string label);

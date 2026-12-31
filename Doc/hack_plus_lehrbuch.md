@@ -20264,3 +20264,50 @@ Der reale Bericht enthält auch 205 Warnungen. Insbesondere 34 Dual-Clock-RAM-Wa
 **Nachweis.** Bei fünf Taktverhältnissen je Baustein wurden 90.026 Eigentumsprüfungen und 19.650 Funktionsprüfungen durchgeführt. 687 parallele Zugriffe auf unterschiedliche Sprite-Bänke zeigen, dass der Test nicht lediglich alle parallelen Zugriffe unterdrückt. Zwei gezielt veränderte Logikvarianten verletzten die Eigentumsregel und wurden erkannt. Dieser logische Nachweis ersetzt nicht die Prüfung der tatsächlichen synchronisierten Signale und ihrer Laufzeiten im FPGA.
 
 **Übung.** Warum lässt sich die Zahl der ALUTs nicht direkt mit der Zahl der ALMs gleichsetzen? Was könnte geschehen, wenn zwei Taktbereiche ohne eine geregelte Freigabe gleichzeitig auf denselben Speicher zugreifen?
+
+# Entwicklungsnachtrag: 50 MHz sind ein Zeitbudget (TimingFix R1)
+
+Beim ersten erfolgreichen Fitter-Lauf passten 13.800 von 41.910 ALMs (33 Prozent), 265 von 553 RAM-Blöcken (48 Prozent) und zwei DSP-Blöcke in den Cyclone V. Die 172 vorgesehenen Pins stimmten. Der Timingbericht zeigte trotzdem negative Setup-Reserven. Ein funktionierender Entwurf in der Simulation ist noch kein zeitlich funktionierender Entwurf im Chip.
+
+| Betriebsbedingung | Kritischer Datenpfad vor Korrektur | Setup-Reserve |
+|---|---:|---:|
+| Langsames Modell, −40 °C | RTC, 23,789 ns | −4,074 ns |
+| Langsames Modell, +100 °C | ROM-Pin bis Dateiübertragung, 22,538 ns | −3,187 ns |
+
+Bei 50 MHz beträgt die Periodendauer 20 ns. Die Zeit für einen Pfad umfasst nicht bloß die Gatterlaufzeit, sondern auch Leitungen, Taktverschiebung und die Setup-Zeit des Zielregisters. Deshalb ist die negative Reserve nicht genau die Differenz zwischen Datenlaufzeit und 20 ns. Das ausgewiesene Fmax für gleich getaktete Register betrug im kalten Modell 41,54 MHz. Es ersetzt keine Prüfung anderer Taktbereiche.
+
+## Schaltjahre ohne Hardware-Division
+
+Die gregorianische Regel lautet: Ein durch vier teilbares Jahr ist ein Schaltjahr, außer es ist durch hundert teilbar, aber nicht durch vierhundert. Ein allgemeines Modulo kann der Synthesizer in eine lange Kette aus Subtrahierern übersetzen. Uns genügt jedoch ein Teilbarkeitstest. Für durch vier teilbare Jahre gilt mit $q=y/4$: Ein Jahrhundert ist erreicht, wenn $q$ durch 25 teilbar ist. Für das vierhundertste Jahr muss zusätzlich $q$ durch vier teilbar sein.
+
+Die 14 Bits von $q$ lassen sich in zwei Sieben-Bit-Hälften aufteilen. Da 128 bei Division durch 25 den Rest 3 hat, genügt es, die Summe aus der unteren Hälfte und der dreifachen oberen Hälfte auf Teilbarkeit durch 25 zu prüfen. Der Zahlenbereich ist nun 0 bis 508; nur 21 konstante Werte kommen als Vielfache von 25 infrage. Die Schaltung benötigt statt der beiden allgemeinen Modulo-Operationen Addierer, parallele Vergleicher und eine UND-Verknüpfung. Das Registerprotokoll und die Kalenderregeln bleiben unverändert.
+
+```mermaid
+flowchart LR
+   Y["Jahr (16 Bit)"] --> Q["q = Jahr >> 2"]
+   Q --> L["q[6:0]"]
+   Q --> H["q[13:7] × 3"]
+   L --> A["9-Bit-Summe"]
+   H --> A
+   A --> T["21 konstante Vielfache"]
+   T --> G["Schaltjahrregel"]
+   Y --> G
+```
+
+## Ein registrierter Beweis statt einer langen Vergleichskette
+
+Der zweite Pfad begann beim gesicherten 256-Bit-SHA-Wert des tatsächlich zurückgelesenen ROMs. Die Gleichheitsprüfung einer fest vorgegebenen ROM-Identität war Bestandteil der kombinatorischen Kette bis zu den Datenpfaden der CPU und der Dateiübertragung. Wir verschieben diese Prüfung an den Zeitpunkt, zu dem der SHA-Wert ohnehin in einem Register gespeichert wird. Ein weiteres Flipflop speichert den Wahrheitswert dieses Vergleichs. Wenn der SHA-Wert verworfen wird, wird auch das Beweisbit im gleichen Takt gelöscht. Die Sicherheitsbedingungen für Fehler, Freigabe und Besitzerwechsel bleiben unverändert und wirken weiterhin unmittelbar. Eine vom HPS angebotene Prüfsumme kann das Beweisbit nicht setzen.
+
+```mermaid
+flowchart LR
+   H["SHA aus tatsächlichem ROM"] --> D["Digest-Register"]
+   H --> C["Vergleich mit festem ROM-Pin"]
+   C --> R["Beweisbit-Register"]
+   R --> A["Autorität: dynamische Bedingungen"]
+   E["Fehler / Lease / Status"] --> A
+   A --> U["CPU und Dateidienste"]
+```
+
+**Nachweis.** Der neue Kalender bestand 165.886 Prüfungen einschließlich sämtlicher 65.536 binärer Jahreswerte des Schaltjahrtests. Die unveränderten ATO1/ATO2-Protokollbudgets bestanden 3.342.944 beziehungsweise 10.863.535 RTL-Prüfungen mit identischen Zykluszahlen. Die Integration auf dem simulierten Gesamtentwurf führte für die richtige und eine abweichende, in sich konsistente ROM-Datei jeweils 180.228 typisierte Transaktionen aus; nur die richtige ROM-Datei durfte tatsächlich CPU-Befehle ausführen. Die erneute Quartus-Timingprüfung bei 50 MHz steht noch aus. Es werden keine Timing-Ausnahmen hinzugefügt, und weder die unvollständigen I/O-Zeitbedingungen noch die offene physische Abnahme werden durch diese Tests aufgehoben.
+
+**Übung.** Warum dürfen wir ein einmal gültiges Beweisbit nicht dauerhaft gespeichert lassen? Berechnen Sie die Periodendauer bei 25 MHz und erklären Sie, warum eine Taktabsenkung zwar Timing-Reserven schaffen kann, aber nicht unsere bevorzugte Lösung ist.

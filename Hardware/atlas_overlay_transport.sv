@@ -2,7 +2,8 @@
 // Not a physical bus aperture. A trusted supervisor owns lease_valid and
 // the pinned image identity. A cold reset requires a fresh external lease.
 module atlas_overlay_transport #(
-    parameter integer MAX_PAGES=4 // ATO1 default; ATO2 requires an explicit 8
+    parameter integer MAX_PAGES=4, // ATO1 default; ATO2 requires an explicit 8
+    parameter logic [255:0] AUTHORITY_SHA=0 // optional fixed trusted ROM identity
 ) (
     input logic clk,rst,lease_valid,
     input logic req_valid,
@@ -21,6 +22,8 @@ module atlas_overlay_transport #(
     output logic [31:0] capability,current_epoch,next_sequence,
     output logic [3:0] phase,
     output logic [255:0] verified_digest,
+    // This bit is a registered proof of the actual readback SHA, not host input.
+    output logic verified_pin_match,
     output logic host_hold,
     output logic [4:0] load_cmd,
     output logic [$clog2(MAX_PAGES+1)-1:0] load_pages,
@@ -104,7 +107,7 @@ module atlas_overlay_transport #(
     endtask
     task automatic revoke(input logic [3:0] code,final_phase);
         begin
-            hold_reg<=1;release_pending<=0;verified_digest<=0;
+            hold_reg<=1;release_pending<=0;verified_digest<=0;verified_pin_match<=0;
             abort_code<=code;abort_phase<=final_phase;engine<=ABORT_ISSUE;
         end
     endtask
@@ -115,7 +118,7 @@ module atlas_overlay_transport #(
             rsp_valid<=0;rsp_code<=0;rsp_epoch<=0;rsp_sequence<=0;rsp_word<=0;
             op<=0;sequence_latched<=0;abort_code<=0;abort_phase<=0;
             pages_latched<=0;address_latched<=0;word_latched<=0;candidate_pages<=0;
-            target_words<=0;actual_word<=0;expected_digest<=0;chain<=IV;block_buffer<=0;verified_digest<=0;
+            target_words<=0;actual_word<=0;expected_digest<=0;chain<=IV;block_buffer<=0;verified_digest<=0;verified_pin_match<=0;
         end else if(!lease_valid)begin
             // Volatile epoch: never wrap. A board reset changes the outer
             // session and must be accompanied by externally flushed transport.
@@ -124,7 +127,7 @@ module atlas_overlay_transport #(
                 phase<=FAILED;
             end
             lease_seen<=0;engine<=IDLE;hold_reg<=1;release_pending<=0;
-            next_sequence<=0;rsp_valid<=0;verified_digest<=0;chain<=IV;block_buffer<=0;
+            next_sequence<=0;rsp_valid<=0;verified_digest<=0;verified_pin_match<=0;chain<=IV;block_buffer<=0;
         end else begin
             lease_seen<=1;
             if(rsp_valid)begin
@@ -134,7 +137,7 @@ module atlas_overlay_transport #(
                         release_pending<=0;
                         if(image_ready&&!load_active&&published_pages==candidate_pages&&!loader_fault)begin
                             hold_reg<=0;phase<=RUNNING;
-                        end else begin hold_reg<=1;phase<=FAILED;verified_digest<=0;end
+                        end else begin hold_reg<=1;phase<=FAILED;verified_digest<=0;verified_pin_match<=0;end
                     end
                 end
             end else case(engine)
@@ -162,7 +165,7 @@ module atlas_overlay_transport #(
                             else case(req_opcode)
                                 BEGIN_LOAD:if(phase==EMPTY&&cpu_blocked&&!image_ready&&!load_active)begin
                                     candidate_pages<=req_pages;target_words<=ADDR_WIDTH'(24576)+{req_pages,13'b0};
-                                    expected_digest<=req_digest;chain<=IV;block_buffer<=0;verified_digest<=0;
+                                    expected_digest<=req_digest;chain<=IV;block_buffer<=0;verified_digest<=0;verified_pin_match<=0;
                                     engine<=ISSUE_STORE;
                                 end else revoke(BAD_PHASE,FAILED);
                                 WRITE_WORD:if(phase!=WRITING)revoke(BAD_PHASE,FAILED);
@@ -227,6 +230,7 @@ module atlas_overlay_transport #(
                 PAD_WAIT:if(sha_done)begin
                     if(sha_out==expected_digest&&verified_words==target_words&&load_active&&!image_ready&&!loader_fault&&cpu_blocked)begin
                         phase<=HASHED;verified_digest<=sha_out;
+                        verified_pin_match<=AUTHORITY_SHA!=0 && sha_out==AUTHORITY_SHA;
                         respond(OK,current_epoch,sequence_latched,actual_word);
                     end else revoke(HASH_ERROR,FAILED);
                 end

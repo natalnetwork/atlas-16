@@ -46,7 +46,7 @@ module tb_atlas_file_supervisor_mmio;
    .avs_waitrequest(d_waitrequest),.*);
  atlas_file_board_authority guard(
  .clk(clk),.reset(reset),.board_ready(board_ready),.loader_lease(overlay_target_lease_valid&&overlay_lease_request),
- .transport_hold(transport_hold),.phase(loader_phase),.digest(digest),.load_cmd(load_cmd),
+ .transport_hold(transport_hold),.phase(loader_phase),.verified_pin_match(digest==256'h9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b),.load_cmd(load_cmd),
  .image_ready(image_ready),.cpu_blocked(cpu_blocked),.load_active(load_active),.verify_pending(verify_pending),.loader_fault(loader_fault),
  .selector_fault(selector_fault),.irq_fault(irq_fault),.overlay_trap(overlay_trap),
  .written_words(written_words),.verified_words(verified_words),.published_pages(published_pages),

@@ -24,7 +24,7 @@ module atlas_overlay2_cosim_top(
     wire [3:0] load_pages;
     wire [16:0] load_addr;
     wire [15:0] load_data,verified_read_data;
-    atlas_overlay_transport #(.MAX_PAGES(8)) transport(.*);
+    atlas_overlay_transport #(.MAX_PAGES(8)) transport(.verified_pin_match(),.*);
     wire [14:0] pc;
     wire [15:0] instruction,ma,mo,selector_rdata;
     wire [2:0] selected_page;
