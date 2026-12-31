@@ -4311,3 +4311,15 @@ monitor tests check 90,026 edges over ten clock cases with 687
 different-bank concurrent accesses and two mutants rejected. 34
 mixed-clock RAM warning and 35 ignored async_reg attribute instances
 remain physical CDC/STA gates; no RTL production changes or board release.
+
+### TimingFix R1: actual Fitter successful; RTL timing corrections
+Actual R2: 13,800/41,910 ALMs, 265/553 RAM blocks, 19,388 registers,
+1,924,128 block-memory bits, 2/112 DSP blocks, 172 exact intended pins,
+four reviewed reserved JTAG pins. Fitter and STA process exit 0 do not
+imply timing closure. Slow-cold sys_clk setup -4.074 ns, slow-hot
+-3.187 ns; all 32 dedicated HPS DDR timing margin rows nonnegative.
+Detailed paths proved the RTC modulo chain and ROM-pin-to-file path.
+RTC divide removed via exact bounded residue logic; SHA equality bit
+registered with actual readback digest. Four source RTL changes only;
+no relaxed SDC, clock change or protocol cycle changes. Logical tests
+pass; fresh actual R1 fit/STA requested. Physical release remains open.

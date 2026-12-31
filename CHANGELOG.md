@@ -1984,3 +1984,10 @@ Source and generator public; actual test archive delivered separately.
 
 - DOS2ax: successful actual Quartus R2 Map, evidence gate and Fitter/
   TimeQuest-only kit, dual-clock RAM ownership stress.
+
+### TimingFix R1
+- First actual Quartus fitter successful; physical 50 MHz setup still failed.
+- Removed RTC general division and registered exact ROM identity witness.
+- Preserved ATO1/ATO2 protocol timing and verified wrong ROM cannot run.
+- Added read-only targeted TimeQuest and refit evidence tools.
+- System book 455 pages, 246 diagrams; verified old pages retained.

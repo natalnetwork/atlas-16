@@ -1,0 +1,74 @@
+# Clock-domain and external timing review (R2 actual fitted reference)
+
+The physical setup timing repair and the clock-domain review are separate
+gates. The first actual Fitter report was successful; neither that fact,
+nor a new positive setup slack, establishes physical CDC correctness.
+
+The read-only inventory tool resolves each reported ignored attribute to
+the exact source declaration. Its input is the accepted R2 Map and
+Fitter report set, the exact source kit and the locally generated Qsys
+source tree. All sources are checked against the previously accepted
+SHA-256 manifests. It rejects duplicate or changed warning locations,
+unsafe paths, changed source bytes, and inconsistent setup/hold lists.
+No output of the tool authorizes any timing exception.
+
+## Actual R2 unresolved clocks and ports
+
+| Category | Inputs | Outputs | Clocks |
+|---|---:|---:|---:|
+| Hard HPS peripheral interfaces | 27 | 30 | 3 |
+| Dedicated vendor JTAG | 2 | 1 | 0 |
+| FPGA UART/MIDI asynchronous inputs | 2 | 0 | 0 |
+| UART registered serial output | 0 | 1 | 0 |
+| HDMI open-drain I2C | 2 | 2 | 0 |
+| Mode switch | 1 | 0 | 0 |
+| Reset | 1 | 0 | 0 |
+| LED indicators | 0 | 5 | 0 |
+| **Total** | **35** | **39** | **3** |
+
+The three unconstrained clock targets are HPS_I2C0_SCLK, HPS_I2C1_SCLK
+and HPS_USB_CLKOUT. HPS peripheral I/O requires independent pin,
+hard-IP and board timing verification; a prefix alone is not proof of
+safety. The DDR-specific margin tables are separate from these ports.
+Names outside the exact pin contract remain unclassified, not exempt.
+
+The FPGA serial receiver in `Hardware/atlas_midi_rx.sv` samples the
+asynchronous input using `rx1` and `rx2`; `uart.sv` shares that receiver.
+The HDMI diagnostic I2C block samples SCL and SDA through separate
+two-stage registers; `atlas_mode.sv` samples its switch twice and holds
+CPU reset while the operating mode is selected. External KEY reset
+assertion/release must be followed through the generated HPS reset
+controller and native reset trees; the raw port is partially constrained
+and cannot simply be declared irrelevant. These are source observations,
+not proof of physical placement, recovery/removal or metastability MTBF.
+
+## Synchronizer warnings and physical admission work
+
+Quartus reported 35 ignored declarations marked `async_reg`, including
+five in generated Qsys copies of Atlas-owned sources and 30 in Atlas
+RTL. Some declarations belong to unused generate branches or a later
+PLL/audio profile; a declaration warning does not prove a particular
+fitted register exists. The automatic analyzer found 1,106 candidate
+chains, shortest two registers, but no specified synchronizers in the
+fast models; design-wide MTBF was not reported. Slow models did not
+meet timing. Therefore, exact fitted active register chains and fanout
+must be reviewed before assigning Quartus-specific synchronizer
+identification.
+
+Primary vendor references:
+
+- [Metastability analysis (Quartus)](https://resources.altera.com/quartushelp/19.4/mapIdTopics/sth1413172172690.htm)
+- [CDC-50001: asynchronous single-bit transfer](https://resources.altera.com/quartushelp/21.3/da_rules/cdc_50001.htm)
+- [Quartus Verilog synthesis attributes](https://resources.altera.com/quartushelp/23.4/hdl/vlog/vlog_file_dir_attribute.htm)
+- [report_metastability command](https://resources.altera.com/quartushelp/current/tafs/tafs/tcl_pkg_sta_ver_1.0_cmd_report_metastability.htm)
+
+Next: compare actual R1 fitted instance inventory, verify each candidate
+chain's first and later stages, fanout, clock ownership and reset
+release. Use exact endpoint selections and vendor-supported
+synchronizer identification only for independently verified chains.
+Never use a wildcard blanket false path to make timing pass; retain
+related-clock HDMI constraints and all DDR margin checks. For truly
+external asynchronous inputs, only a fully reviewed first-stage
+constraint may be considered, with the remaining chain timing and
+protocol verified. Keep external HPS periphery, physical DDR,
+720p/audio profile and filesystem commissioning independent.

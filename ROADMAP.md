@@ -2409,3 +2409,12 @@ Real Quartus Analysis & Synthesis successful. Next actual Fitter/
 TimeQuest report and CDC/warning review; no physical programming.
 Optional native 720p/audio PLL, HPS trusted authority and storage
 release later.
+
+### TimingFix R1
+Actual R2 Fitter passed; 50 MHz timing not closed. Fresh R1 Map/Fitter/
+TimeQuest with identical clock, SDC, pins, Qsys requested. Review setup,
+hold, recovery/removal, pulse width at every corner, actual critical
+paths, remaining external HPS/FPGA I/O constraints and CDC warnings
+before claiming timing closure. Then independent physical HPS authority,
+safe media acceptance and full video/audio profile. Continue bounded
+logical DOS/GUI work independently of the hardware test.

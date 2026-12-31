@@ -7840,3 +7840,22 @@ Mixed-clock RAM read/write monitor tested 10 independent clock cases:
 90,026 ownership edge checks, 19,650 functional checks, 687 actual
 different-bank read/write overlap checks; two compiled mutations
 rejected by ownership checks. No change to production memory RTL.
+
+### TimingFix R1 — actual R2 fitter and simulated correction
+Exact R2 source/Qsys and report gate admitted. User Fitter exit 0:
+0 errors/132 warnings, 13,800/41,910 ALMs, 19,388 registers, 172 pins,
+1,924,128/5,662,720 RAM bits, 265/553 RAM blocks, 2/112 DSPs. Exact
+172 intended pins and four dedicated reference JTAG pins. TimeQuest
+exit 0, 0 errors/138 warnings, but actual setup fails: cold -4.074 ns
+and hot -3.187 ns; all four HPS DDR margin model tables nonnegative.
+Detailed post-fit paths: RTC data delay 23.789 ns and ROM pin to data
+mover 22.538 ns. No full timing admission based on Fmax or tool exit.
+Exhaustive Gregorian predicate/actual calendar 165,782+104 checks.
+Authority 42 checks/12 compiled mutants, AFSM 259/21 compiled mutants.
+Full actual top RTL: exact ROM 5,322,432 checks, wrong but independently
+consistent ROM 5,322,428; 180,228 transactions each, 102 vs zero retires.
+Registered digest equality invariant monitored through all clock states.
+ATO1/ATO2 3,342,944/10,863,535 checks with exact prior cycle budgets.
+TimingFix R1 source kit, 81 exact hash entries; only four production RTL
+files changed. Actual R1 Fitter/STA pending; no SDC exceptions or
+physical commissioning.

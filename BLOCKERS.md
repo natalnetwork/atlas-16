@@ -1895,3 +1895,12 @@ Map now passes; actual chip packing, timing and warning-specific CDC
 review remain. 34 mixed-clock RAM and 35 unrecognized async_reg
 warnings require independent physical verification. Logical ownership
 strengthened; no blanket exception or board permission.
+
+### TimingFix R1
+Actual R2 negative setup -4.074 ns and -3.187 ns on 50 MHz sys_clk;
+3 unconstrained clocks and reported 35 input/39 output ports. The
+first R1 RTL correction is simulated only; fresh actual Fitter and
+TimeQuest must confirm closure. Unrecognized synchronizer attributes,
+mixed-clock RAM ownership, external timing, HPS peripheral and
+complete 720p/audio profile still require independent review.
+No assembler, programming or physical use authorized.

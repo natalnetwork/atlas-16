@@ -1969,3 +1969,12 @@ two-stage source/Qsys/evidence validation and Fitter+STA-only separation
 from assembler/programmer. Mixed-clock memory warning addressed by
 stronger ownership test evidence, never automatic warning or timing
 waivers. Actual hardware remains unapproved.
+
+### TimingFix R1 — maintain real 50 MHz target
+Remove the general modulo chains in RTC via exact congruence and
+parallel constant comparisons, not clock derating. Register the
+SHA-derived pinned ROM identity at the same edge as the verified
+readback digest, with the same clear/reset/revocation edges. Keep
+dynamic faults, state, lease, image counts and owner checks unchanged.
+Measured physical slack in the next fit must determine whether the
+new structure meets timing, independently of unchanged RTL cycles.
