@@ -1,0 +1,31 @@
+{
+  "directed_checks": 224,
+  "edges": 4096,
+  "installs": 365,
+  "revocations": 360,
+  "nonzero_pre_reads": 104,
+  "random_checks": 8192,
+  "mutations": [
+    "REJECT live",
+    "REJECT armed",
+    "REJECT fenced",
+    "REJECT boot",
+    "REJECT lease",
+    "REJECT owner",
+    "REJECT zero_epoch",
+    "REJECT replay",
+    "REJECT replace_live",
+    "REJECT current_tuple",
+    "REJECT scope",
+    "REJECT irq",
+    "REJECT dual_intent",
+    "REJECT lease_leak",
+    "REJECT cpu_reset_history",
+    "PASS compiling grant echo mutations"
+  ],
+  "generic_yosys": {
+    "lut6": 399,
+    "flip_flops": 274,
+    "sccs": 0
+  }
+}

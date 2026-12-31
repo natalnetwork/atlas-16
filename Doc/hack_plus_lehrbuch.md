@@ -19312,3 +19312,55 @@ veröffentlicht werden. Bei kontrolliertem Besitzerwechsel
 müssen die privaten Auftragsfelder gelöscht werden.
 
 [Technischer Nachweis und Messdaten](../Spec/atlas_atx3_file_begin_v1.md).
+
+# Entwicklungsnachtrag: Die Berechtigung kommt nicht aus dem Dateiauftrag (DOS2v)
+
+Ein Dateiname, eine Länge und eine Prüfsumme bestimmen den
+Dateiauftrag, aber keine Speicherberechtigung. Eine Prüfsumme
+schützt vor Datenfehlern; sie ist kein Berechtigungsschlüssel.
+
+Ein vertrauenswürdiger HPS-Betreuer verbindet zuerst Besitzer
+und Sitzung mit dem Speicherdienst. Erst dann darf er dem
+nativen Kernel die Boot- und Freigabe-Epoche (eine vergebene
+Identifikationsnummer) lesbar machen. Der undurchsichtige
+64-Bit-Sitzungsschlüssel bleibt geschützt.
+
+```mermaid
+flowchart TD
+    A["Vertrauenswürdige HPS-Freigabe"] --> B["Transport: Besitzer und Sitzung"]
+    A --> C["Angebot: Boot, Sitzung, Besitzer, Epoche"]
+    B --> D{"Lebender Transport und gleiche Kennung?"}
+    C --> D
+    D -->|Ja| E["Geschützter Register-Schnappschuss"]
+    D -->|Nein| X["Keine lesbare Freigabe"]
+    E --> F["Nativer ROM-Dienst: Boot, Besitzer, Epoche lesen"]
+    E -->|Widerruf| X
+    F --> G["Auftrag bleibt getrennt vom Berechtigungsnachweis"]
+```
+
+Der Schnappschuss kann nicht von einem neuen Angebot
+überschrieben werden, solange die alte Freigabe besteht.
+Beim Widerruf, einem CPU-Reset oder einem Besitzerwechsel
+werden die Werte sofort unlesbar. Eine frühere Epoche
+derselben Boot-Sitzung lässt sich nicht erneut installieren.
+Das ist keine vollständige Wiederanlaufgarantie über einen
+Hardware-Neustart: Dafür benötigt der Host eine frische,
+unabhängig nachgewiesene Boot-Kennung.
+
+## Was kostet die zusätzliche Schaltung?
+
+In 224 gezielten und 8.192 zufallsbasierten
+RTL-Vergleichen prüften wir Freigabe, Widerruf, Sichtbarkeit,
+unberechtigte Leser und Wiederholungen. 15 gezielt veränderte
+Schaltungsvarianten wurden durch die Tests erkannt.
+Die generische Synthese ergab 399 Sechseingangs-LUTs und
+274 Flipflops. Dies sind keine zugesicherten Cyclone-V-ALM-Zahlen.
+Im endgültigen Entwurf könnten vorhandene Transportregister
+mitgenutzt werden; die Schutzwirkung muss erhalten bleiben.
+
+**Übung:** Welche Folgen hätte es, wenn das lesbare
+Registerfenster statt der Boot-Kennung den geheimen
+Sitzungsschlüssel enthält? Warum darf allein das Lesen der
+Epoche noch keine Dateiübertragung starten?
+
+[Technischer Nachweis und Messdaten](../Spec/atlas_file_grant_echo_v1.md).

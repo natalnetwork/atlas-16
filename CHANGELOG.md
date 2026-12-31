@@ -1772,3 +1772,16 @@ unchanged; one extra SYS43 loader row intentionally accepted; exact
 Common 23,104/24,576; 1,472 words free. Next trusted boot/lease association,
 native transaction/result/receipt and actual HPS submission; public API,
 SDK and FPGA/media acceptance open. Systembuch 423 Seiten, 215 Diagramme.
+
+DOS2v isolated CPU-domain grant echo: authenticated host offer boot/
+opaque lease/owner/epoch must match current armed live transport.
+CPU scoped read-only boot/owner/epoch, no lease exposure or transport
+arm; revoke/fence/reset hide and clear, same-boot epoch replay denied.
+224 directed tests, 4,096 random CPU edges / 8,192 comparisons,
+15 compiling omissions rejected. Generic synthesis 399 LUT6/274 FF,
+zero SCCs; not Cyclone V ALM/Fmax. No new address allocation, CDC,
+production witness, firmware integration or physical media. Next
+actual AFSB/host offer and prepared native BEGIN in a single fixture,
+then trusted transaction/receipt. Separate source-only candidate.
+
+Systembuch 424 Seiten, 216 Diagramme.
