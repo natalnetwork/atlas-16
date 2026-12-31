@@ -7742,3 +7742,14 @@ Verified extracted German PC ZIP test kit with real FAT32/AtlasFS
 images and CLI, originals retained. Physical Windows mount, HPS
 Linux vfat, native AtlasDOS mount/eject, SD/USB/FPGA remain unqualified.
 Source and generator public; actual test archive delivered separately.
+
+### DOS2ao verification (source candidate, not physical hardware)
+26 whole-device scope and 17 ordinary-unmount-adapter fixture groups;
+12 and 10 compiling mutants rejected respectively. Seven exact
+x86/Cortex-A9 QEMU results (same actual C sources and disposable
+regular directory metadata; actual ordinary unmount syscall wrapped
+and independent administrator guard test-only). Real ARM cross compile
+of mount witness, prior 34+7 mount checks, 21 exchange groups, 16
+syscall injection, 6 interchange, 31 release parser, 9 release lifecycle
+and 34 previous mutants passed. Unresolved real admin authority and
+board HPS/FPGA/USB acceptance still prevent production deployment.

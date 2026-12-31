@@ -19923,3 +19923,34 @@ Linux führt in einem Mount-Namensraum eine Tabelle der eingebundenen Dateisyste
 Das Programm führt momentan weder einen Mount- noch einen Unmount-Systemaufruf auf einem wirklichen Datenträger aus. Es stellt die kontrollierte Vorbereitung und den nachfolgenden Identitätsnachweis bereit. Erst der getrennte privilegierte Auswurf-Dienst und echte Hardware-Prüfungen ermöglichen schließlich die Meldung „Datenträger darf entfernt werden“.
 
 **Übung.** Warum muss die Prüfung nach dem Aushängen nochmals eine neue Mount-Tabelle lesen, anstatt sich auf die zuletzt bekannte Mount-ID zu verlassen? Welche Fälle unterscheidet `atlas_vfat_release.c`?
+
+# Entwicklungsnachtrag: Ein USB-Datenträger kann mehrere Partitionen besitzen (DOS2ao)
+
+Beim Aushängen eines Dateisystems verschwindet lediglich dessen Einbindung aus dem aktuellen Mount-Namensraum. Auf demselben Blockgerät kann aber eine weitere Partition benutzt werden. Ein Dateisystem ist daher von seinem gesamten Datenträger und dessen Hardware-Identität zu unterscheiden.
+
+```mermaid
+flowchart LR
+   D["Blockgerät: diskseq 555"] --> P["Partition 1: 8:17"]
+   D --> Q["Partition 2: 8:18"]
+   P --> A["Atlas-Dateiaustausch"]
+   Q --> B["Anderes Dateisystem"]
+```
+
+Linux stellt in sysfs die Nummern der Blockgeräte und ihre Partitionsgeometrie bereit. Die Haupt- und Nebennummer (major/minor) ordnen ein Gerät zu; die Disk-Sequenznummer hilft zu erkennen, ob dasselbe Gerätenummernpaar inzwischen einem anderen Datenträger gehört. Die Sektorposition und Länge einer Partition sind in Einheiten von 512 Bytes angegeben. Unser Entwurf prüft die ursprüngliche Identität und alle Partitionen mehrfach.
+
+| Beobachtung | Reaktion des Auswurfdienstes |
+|---|---|
+| Weitere Partition eingebunden | Aushängen verweigern |
+| Gerät ersetzt oder Geometrie geändert | Neue Identitätsprüfung nötig |
+| Aktiver Swap oder Blockgeräte-Abhängigkeit | Kontrollierte Freigabe nicht möglich |
+| Gemeinsamer Mount-Namensraum (Propagation) | Keine isolierte Freigabe |
+| Kernel meldet EBUSY | Keine automatische Wiederholung |
+| Kernel meldet Erfolg, Mount bleibt sichtbar | Ergebnis ungewiss, nicht entfernen |
+
+Der separate privilegierte Adapter prüft vor dem gewöhnlichen Linux-Systemaufruf `umount2` zusätzlich eine unabhängige Berechtigung und das ursprüngliche Dateisystem. Er verwendet weder erzwungenes noch verzögertes Aushängen. Bei einem unterbrochenen Systemaufruf bleibt der tatsächliche Zustand möglicherweise ungewiss; die alte Freigabe darf nicht erneut verwendet werden.
+
+**Nachweis.** 26 Prüfgruppen für das gesamte Blockgerät, 17 für den Aushänge-Adapter und 22 bewusst fehlerhafte C-Varianten. Sieben Fälle lieferten auf einem PC und einem unter QEMU emulierten ARM Cortex-A9 exakt dieselben Ergebnisse. Die Verzeichnisse und Dateizugriffe waren echt, die Informationen über Datenträger sowie der Aushänge-Systemaufruf waren Testnachbildungen. Es wurde kein realer USB-Stick ausgehängt. Der unabhängige Administrator und die tatsächliche Hardware-Abnahme fehlen noch.
+
+**Übung.** Warum genügt es beim Auswerfen nicht zu prüfen, dass die Partition 8:17 nicht mehr in der Mount-Tabelle steht? Erläutern Sie, welchen zusätzlichen Nachweis der Student bei der zweiten Partition benötigt.
+
+Quellen: [Linux sysfs](https://docs.kernel.org/admin-guide/sysfs-rules.html), [Linux mountinfo](https://man7.org/linux/man-pages/man5/proc_pid_mountinfo.5.html), [umount2](https://man7.org/linux/man-pages/man2/umount.2.html).

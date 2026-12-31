@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/statfs.h>
+#include <linux/magic.h>
 #include <unistd.h>
 #define MAX_MOUNTINFO (2u*1024u*1024u)
 #define MAX_ROW 8192u
@@ -67,11 +69,12 @@ static int cmp_id(const void *a,const void *b){
     uint64_t x=*(const uint64_t *)a,y=*(const uint64_t *)b;
     return x<y?-1:x>y?1:0;
 }
-int atlas_vfat_release_mountinfo_check(const char *buf,size_t len,const char *path,uint64_t id,uint32_t major,uint32_t minor){
+static int mountinfo_check(const char *buf,size_t len,const char *path,uint64_t id,uint32_t major,uint32_t minor,
+                           const struct atlas_vfat_device_id *disk,size_t members){
     if(!path_valid(path)||!id)return AVR_INVALID;
     if(!buf||!len||len>MAX_MOUNTINFO||buf[len-1]!='\n'||memchr(buf,0,len))return AVR_UNAVAILABLE;
     uint64_t *ids=malloc(MAX_ROWS*sizeof *ids);if(!ids)return AVR_UNAVAILABLE;
-    size_t count=0,pathlen=strlen(path);int original=0,alias=0,conflict=0,changed=0,sawroot=0;
+    size_t count=0,pathlen=strlen(path);int original=0,alias=0,conflict=0,changed=0,sawroot=0,busy=0,propagating=0;
     int result=AVR_UNAVAILABLE;
     for(size_t pos=0;pos<len;){
         const char *end=memchr(buf+pos,'\n',len-pos);
@@ -91,12 +94,23 @@ int atlas_vfat_release_mountinfo_check(const char *buf,size_t len,const char *pa
         char decoded_root[PATH_MAX],decoded_point[PATH_MAX];
         if(!decode(root,decoded_root)||!decode(point,decoded_point))goto done;
         char *separator;
-        do{separator=strtok_r(NULL," ",&save);}while(separator&&strcmp(separator,"-"));
+        while((separator=strtok_r(NULL," ",&save))&&strcmp(separator,"-")){
+            if(!disk)continue;
+            if(!strcmp(separator,"unbindable"))continue;
+            if(!strncmp(separator,"shared:",7)||!strncmp(separator,"master:",7)||!strncmp(separator,"propagate_from:",15)){
+                uint64_t value=0;
+                if(!decimal(strchr(separator,':')+1,UINT64_MAX,&value)||!value)goto done;
+                propagating=1;
+            }else goto done;
+        }
         if(!separator)goto done;
         char *fs=strtok_r(NULL," ",&save),*source=strtok_r(NULL," ",&save),*super=strtok_r(NULL," ",&save);
         if(!fs||!source||!super||strtok_r(NULL," ",&save))goto done;
         if(!strcmp(decoded_point,"/"))sawroot=1;
         int same_device=maj==major&&min==minor;
+        if(!same_device&&disk)
+            for(size_t i=0;i<members;i++)
+                if(maj==disk[i].major&&min==disk[i].minor)busy=1;
         if(rowid==id){
             if(!same_device||strcmp(decoded_point,path)||strcmp(decoded_root,"/")||strcmp(fs,"vfat")||!exact_options(opts,super))changed=1;
             else original=1;
@@ -108,9 +122,13 @@ int atlas_vfat_release_mountinfo_check(const char *buf,size_t len,const char *pa
     if(!sawroot)goto done;
     qsort(ids,count,sizeof *ids,cmp_id);
     for(size_t i=1;i<count;i++)if(ids[i]==ids[i-1])goto done;
-    result=changed?AVR_IDENTITY_CHANGED:conflict?AVR_PATH_CONFLICT:alias?AVR_DEVICE_ALIAS:original?AVR_PRESENT:AVR_ABSENT_SCOPE_ONLY;
+    result=changed?AVR_IDENTITY_CHANGED:conflict?AVR_PATH_CONFLICT:alias?AVR_DEVICE_ALIAS:
+           propagating?AVR_PROPAGATING:busy?AVR_DISK_BUSY:original?AVR_PRESENT:AVR_ABSENT_SCOPE_ONLY;
 done:
     free(ids);return result;
+}
+int atlas_vfat_release_mountinfo_check(const char *buf,size_t len,const char *path,uint64_t id,uint32_t major,uint32_t minor){
+    return mountinfo_check(buf,len,path,id,major,minor,NULL,0);
 }
 static int current_ns(const atlas_vfat_release *ticket){
     struct stat s,pinned;
@@ -120,11 +138,16 @@ static int current_ns(const atlas_vfat_release *ticket){
 }
 /* Fixed procfs only, EOF required. A partial buffer, oversized namespace
  * or namespace switch is never interpreted as an absent mount. */
-static int observe_internal(const atlas_vfat_release *ticket){
+int atlas_vfat_release_observe_scope(const atlas_vfat_release *ticket,const struct atlas_vfat_device_id *disk,size_t members){
+    if(!ticket||(!disk&&members)||(disk&&!members))return AVR_INVALID;
     if(!current_ns(ticket))return AVR_NAMESPACE_CHANGED;
     char *buf=malloc(MAX_MOUNTINFO+1u);if(!buf)return AVR_UNAVAILABLE;
-    int result=AVR_UNAVAILABLE,fd=open("/proc/self/mountinfo",O_RDONLY|O_CLOEXEC);
+    int result=AVR_UNAVAILABLE,fd=open("/proc/self/mountinfo",O_RDONLY|O_CLOEXEC|O_NONBLOCK);
     if(fd<0)goto done;
+    if(disk){
+        struct statfs fs;
+        if(fstatfs(fd,&fs)||(unsigned long)fs.f_type!=PROC_SUPER_MAGIC){close(fd);goto done;}
+    }
     size_t n=0;unsigned interrupted=0;
     while(n<=MAX_MOUNTINFO){
         ssize_t got=read(fd,buf+n,MAX_MOUNTINFO+1u-n);
@@ -132,7 +155,7 @@ static int observe_internal(const atlas_vfat_release *ticket){
         if(got<0)break;
         if(!got){
             if(!current_ns(ticket))result=AVR_NAMESPACE_CHANGED;
-            else result=atlas_vfat_release_mountinfo_check(buf,n,ticket->path,ticket->id,ticket->major,ticket->minor);
+            else result=mountinfo_check(buf,n,ticket->path,ticket->id,ticket->major,ticket->minor,disk,members);
             break;
         }
         interrupted=0;n+=(size_t)got;
@@ -140,6 +163,9 @@ static int observe_internal(const atlas_vfat_release *ticket){
     close(fd);
 done:
     free(buf);return result;
+}
+static int observe_internal(const atlas_vfat_release *ticket){
+    return atlas_vfat_release_observe_scope(ticket,NULL,0);
 }
 static struct atlas_vfat_exchange_result res(int code,int error){
     return (struct atlas_vfat_exchange_result){code,error,AVX_EJECT};

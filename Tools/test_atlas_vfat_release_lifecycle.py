@@ -21,9 +21,10 @@ FIXTURE=r'''
 #include <sys/stat.h>
 #include <unistd.h>
 /* Trusted test-only mount provider. It does NOT prove vfat. */
-struct atlas_vfat_mount { int fd; struct stat original; char path[PATH_MAX]; };
+struct atlas_vfat_mount { int fd; uint32_t admission; struct stat original; char path[PATH_MAX]; };
 static char evidence[PATH_MAX];
 static int fail_sync;
+static uint32_t next_admission=1;
 void fixture_set_evidence(const char *p){assert(strlen(p)<sizeof evidence);strcpy(evidence,p);}
 void fixture_fail_sync(int value){fail_sync=value;}
 int __real_open(const char *,int,...);
@@ -36,7 +37,7 @@ int __real_fsync(int);
 int __wrap_fsync(int fd){if(fail_sync){fail_sync=0;errno=EIO;return -1;}return __real_fsync(fd);}
 atlas_vfat_mount *fixture_mount(const char *p){
     atlas_vfat_mount *m=calloc(1,sizeof *m);assert(m&&strlen(p)<sizeof m->path);strcpy(m->path,p);
-    m->fd=__real_open(p,O_RDONLY|O_DIRECTORY|O_CLOEXEC);assert(m->fd>=0&&!fstat(m->fd,&m->original));return m;
+    m->admission=next_admission++;m->fd=__real_open(p,O_RDONLY|O_DIRECTORY|O_CLOEXEC);assert(m->fd>=0&&!fstat(m->fd,&m->original));return m;
 }
 int atlas_vfat_mount_check(atlas_vfat_mount *m){
     struct stat s;
@@ -51,7 +52,7 @@ int atlas_vfat_mount_guard(void *ctx,int fd){
 void atlas_vfat_mount_close(atlas_vfat_mount *m){if(m){close(m->fd);free(m);}}
 int atlas_vfat_mount_release_identity(atlas_vfat_mount *m,atlas_vfat_release *r){
     struct stat ns;if(atlas_vfat_mount_check(m)!=AVM_OK||stat("/proc/self/ns/mnt",&ns))return AVM_CHANGED;
-    memset(r,0,sizeof *r);r->ns_fd=-1;r->id=42;r->major=8;r->minor=17;r->ns_dev=ns.st_dev;r->ns_ino=ns.st_ino;strcpy(r->path,m->path);return AVM_OK;
+    memset(r,0,sizeof *r);r->ns_fd=-1;r->id=42;r->admission=m->admission;r->major=8;r->minor=17;r->ns_dev=ns.st_dev;r->ns_ino=ns.st_ino;strcpy(r->path,m->path);return AVM_OK;
 }
 void fixture_change_namespace(atlas_vfat_release *ticket){ticket->ns_ino^=1;}
 '''

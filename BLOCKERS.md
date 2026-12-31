@@ -1846,3 +1846,13 @@ Verified extracted German PC ZIP test kit with real FAT32/AtlasFS
 images and CLI, originals retained. Physical Windows mount, HPS
 Linux vfat, native AtlasDOS mount/eject, SD/USB/FPGA remain unqualified.
 Source and generator public; actual test archive delivered separately.
+
+### DOS2ao: real privileged exchange broker
+Scope and normal syscall adapter are implemented and fixture-tested,
+not authorized to operate on actual media. A separately audited
+administrator provider must continuously own the isolated namespace,
+protected paths, block-device admission and native dual-port drain/
+journal state. Actual HPS kernel diskseq support, physical other-
+namespace/raw-handle exclusivity, FAT32 mount, unmount and controller
+behavior require qualified test equipment. No default provider or
+physical removal authorization.

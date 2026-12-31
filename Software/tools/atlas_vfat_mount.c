@@ -6,6 +6,7 @@
 #include <limits.h>
 #include <linux/magic.h>
 #include <stdio.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -26,9 +27,18 @@ struct atlas_vfat_mount {
     int fd,failed;
     struct identity id;
     uint64_t expected_id;
-    uint32_t major,minor;
+    uint32_t major,minor,admission;
     char path[PATH_MAX];
 };
+/* Process-local admission serial, not a guest-visible or persistent
+ * credential. Never reuse a serial, including after an exhausted counter. */
+static _Atomic uint32_t next_admission=1;
+static uint32_t allocate_admission(void){
+    uint32_t n=atomic_load(&next_admission);
+    while(n&&n<UINT32_MAX)
+        if(atomic_compare_exchange_weak(&next_admission,&n,n+1))return n;
+    return 0;
+}
 static int path_valid(const char *p){
     if(!p||p[0]!='/'||!p[1]||strlen(p)>=PATH_MAX)return 0;
     for(const char *s=p+1;*s;){
@@ -193,6 +203,7 @@ int atlas_vfat_mount_open(const char *path,uint64_t id,uint32_t maj,uint32_t min
     w->fd=open_pinned(path);if(w->fd<0){free(w);return AVM_ACCESS;}
     int rc=capture(w,w->fd,&w->id);
     if(rc==AVM_OK)rc=atlas_vfat_mount_check(w);
+    if(rc==AVM_OK&&!(w->admission=allocate_admission()))rc=AVM_UNAVAILABLE;
     if(rc!=AVM_OK){atlas_vfat_mount_close(w);return rc;}
     *out=w;return AVM_OK;
 }
@@ -253,7 +264,7 @@ int atlas_vfat_mount_release_identity(atlas_vfat_mount *w,atlas_vfat_release *ti
     if(!ticket)return AVM_INVALID;
     memset(ticket,0,sizeof *ticket);ticket->ns_fd=-1;
     int rc=atlas_vfat_mount_check(w);if(rc!=AVM_OK)return rc;
-    ticket->id=w->expected_id;ticket->major=w->major;ticket->minor=w->minor;
+    ticket->id=w->expected_id;ticket->major=w->major;ticket->minor=w->minor;ticket->admission=w->admission;
     ticket->ns_dev=w->id.ns_dev;ticket->ns_ino=w->id.ns_ino;
     memcpy(ticket->path,w->path,strlen(w->path)+1);return AVM_OK;
 }

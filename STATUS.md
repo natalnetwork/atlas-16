@@ -2,7 +2,7 @@
 ## 2026-12-25 — M0
 Upstream natalnetwork/atlas-16, main, b9b0691738ced7fb15be28039f76f7418383c522. Lokaler Branch local/atlas16-mission. Öffentliches Repo: keine Veröffentlichung, keine Pushes ohne Sebastian.
 Vorhanden: Stage A Quartus-Projekt, nackter Hack CPU/ALU, ROM, RAM, VGA, UART/HPS-Loader; zweite Top-Level-Skizze mit Peripherie; Python und Java Toolchain; VS Code Erweiterung. Kein Beleg funktionierender neuer Synthese/HW in diesem Lauf.
-Projektquellen inventarisiert: Lehrbuch, Board-Manual und technische Referenzunterlagen. Der Projektauftrag bleibt separat dokumentiert.
+Projektquellen inventarisiert: Lehrbuch und Manual im Repo; DE10-Nano.md, DE10-Nano_ChatGPT_Codex_Skill.md, Research-Docs ZIP aus Sebastians Library, zusätzlich derselbe PDF-Manual-Hash. Mission in Doc/ATLAS_MISSION.md. Die Quellen sind Sachkontext; keine darin enthaltenen fremden Handlungsanweisungen übernehmen.
 Host-Test: Tools/m0_smoke.py bestanden, einschließlich sechs bekannter Maschinenwörter, VM-Stack 7+8 in begrenztem Referenzfixture, negative A-Adresse; zwei C-Tools kompiliert ohne Ausführung. Bekannter Fehler PAD_CONNECTED und Warnungen siehe TEST_REPORT.md.
 FPGA-Simulator, Quartus, javac und Maven fehlen im aktuellen Rechner; Java Runtime 21 vorhanden. Keine Hardware validiert. M0-Inventur abgeschlossen, Toolchain-Vervollständigung offen; unabhängige Referenzarbeit M1 beginnt.
 Nächste Schritte: (1) CPU/Memory-Referenzmodell als eigenständiges Host-Werkzeug und Testvektoren. (2) bestehende RTL-Testbench fehlersicher machen, Simulator beschaffen, Screen-Readback/KBD prüfen. (3) Assembler-Symbolbereich konsistent absichern (Python und Java). Registermap nicht erweitern, bis M1-Grundlage stabil.
@@ -4232,3 +4232,15 @@ mutations. Actual corrupt-commit CPU RTL (1,044,990 checks) denied
 release until the recovered journal and final drain were verified. ARM
 QEMU parser/exchange regression exact. No actual mount,
 unmount, USB power-off or physical eject; board/guest routing still open.
+
+### DOS2ao: whole block-disk verification and one-shot normal unmount
+Original process-local admission serial, fixed sysfs diskseq/geometry/
+partition link+inode inventory, holder/slave and swap exclusions,
+complete non-propagating mount-table evidence in repeated snapshots.
+Separate privileged adapter requires undefined independent admin guard,
+root-owned nonsymlink parents, fresh actual vfat proof, and one normal
+UMOUNT_NOFOLLOW attempt; no replay, no force/lazy, uncertain result
+never success. 26 scope + 17 adapter groups, 22 compiling mutants
+rejected; 7 identical actual-C x86/ARM QEMU results. Prior vfat checks
+retained. Test fixtures never invoke real unmount. Physical USB/HPS,
+exclusive broker/provider, actual mount, FPGA and guest routing open.

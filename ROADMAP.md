@@ -1,5 +1,5 @@
 # Atlas-16 — Entwicklungsroadmap
-Stand 2026-12-25. Autorisierter Auftrag: der separat dokumentierten Projektspezifikation.
+Stand 2026-12-25. Autorisierter Auftrag: Doc/ATLAS_MISSION.md.
 Abnahme pro Meilenstein: Spezifikation, Implementierung, reproduzierbare Tests,
 lokaler Commit; Simulation, Synthese und Hardware-Abnahme getrennt ausweisen.
 
@@ -2365,3 +2365,13 @@ no implicit authority, forced/lazy unmount or physical remove claim.
 Next real administrator-owned namespace and explicit graceful unmount
 adapter with whole-device checks; independent real board provider,
 vendor generation and guest integration still required.
+
+### DOS2ao: whole disk and ordinary unmount candidate
+Read-only same-admission parent/partition diskseq, geometry, holders,
+slaves and mount/swap scope checks with strict private propagation
+profile. Root-only adapter uses one normal nofollow syscall and verified
+scope absence, never power-off. Independent administrator guard provider
+deliberately unresolved. Next: implement independently trusted real
+board/HPS management and exclusive mount namespace admission; actual
+kernel/USB compatibility and qualified hardware acceptance remain
+open. No physical removal assurance from these fixtures.

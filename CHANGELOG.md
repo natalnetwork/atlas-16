@@ -1954,3 +1954,8 @@ Verified extracted German PC ZIP test kit with real FAT32/AtlasFS
 images and CLI, originals retained. Physical Windows mount, HPS
 Linux vfat, native AtlasDOS mount/eject, SD/USB/FPGA remain unqualified.
 Source and generator public; actual test archive delivered separately.
+
+- DOS2ao: Add same-admission whole-disk scope, repeated read-only
+  sysfs/procfs checks and separate administrator-only one-shot normal
+  unmount candidate. 43 fixture groups, 22 compiling mutants and seven
+  exact cross-ISA results; no actual mount/unmount or physical USB.

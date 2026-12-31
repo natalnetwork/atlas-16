@@ -6,12 +6,18 @@
 /* Trusted module-private ticket state. No portable wire representation. */
 struct atlas_vfat_release {
     uint64_t id;
-    uint32_t major,minor;
+    uint32_t major,minor,admission;
     dev_t ns_dev;
     ino_t ns_ino;
-    int prepared,ns_fd;
+    int prepared,ns_fd,unmount_attempted;
     char path[PATH_MAX];
 };
+/* Internal whole-device extension for the read-only scope checker.
+ * Other device IDs and propagation are checked in the SAME snapshot. */
+struct atlas_vfat_device_id { uint32_t major,minor; };
+enum { AVR_DISK_BUSY=AVR_INVALID+1, AVR_PROPAGATING };
+int atlas_vfat_release_observe_scope(const atlas_vfat_release *,
+                                      const struct atlas_vfat_device_id *,size_t);
 /* Capture only from a real live mount witness, not caller-supplied path. */
 int atlas_vfat_mount_release_identity(atlas_vfat_mount *,atlas_vfat_release *);
 int atlas_vfat_exchange_matches_mount(atlas_vfat_exchange *,atlas_vfat_mount *);

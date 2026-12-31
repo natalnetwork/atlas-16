@@ -2363,3 +2363,15 @@ Verified extracted German PC ZIP test kit with real FAT32/AtlasFS
 images and CLI, originals retained. Physical Windows mount, HPS
 Linux vfat, native AtlasDOS mount/eject, SD/USB/FPGA remain unqualified.
 Source and generator public; actual test archive delivered separately.
+
+### External exchange release: disk scope and admin boundary
+The verified original vfat/namespace witness is paired with an
+independent read-only sysfs disk inventory. Scope and release ticket
+share a process-local admission serial. All known block members must
+be unchanged and neither sibling mounts nor holder/slave relationships,
+active swap or mount propagation may qualify. This scoped observation
+is not a physical-device lease. The separate root-only normal-unmount
+adapter cannot link into a standalone broker without the real,
+independent administrator guard provider. It issues no force/lazy
+unmount and treats any attempted call as one-shot. The actual broker,
+board authority and controller-level physical acceptance remain open.
