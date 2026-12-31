@@ -27,6 +27,12 @@ typedef struct {
     atlas_fwr_result result;
 } atlas_doc_job_result;
 int atlas_native_doc_route_enable_jobs(atlas_native_doc_route *);
+/* Trusted outer owner may pin its own complete finish operation before
+ * attach. This is not a guest flag; only the outer owner can perform
+ * its additional independent grant/IO/journal drain checks. */
+int atlas_native_doc_route_enable_jobs_with_finish(atlas_native_doc_route *,void *context,int (*finish)(void *));
+int atlas_native_doc_job_pending(const atlas_native_doc_route *);
+int atlas_native_doc_job_terminal(const atlas_native_doc_route *);
 uint16_t atlas_native_doc_job_select(atlas_native_doc_route *,uint64_t id,const atlas_fwr_ingress *,
     const atlas_fwr_receipt *,uint32_t epoch,uint32_t version,const char *,int replace);
 /* May poll INCOMPLETE (no durable attempt). All terminal results retained;

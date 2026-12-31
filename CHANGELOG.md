@@ -2059,3 +2059,9 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Actual R8: all seven intended synchronizers explicitly recognized;
   50 MHz timing improves to +0.585 ns setup, hold +0.076 ns. Physical
   HPS peripheral and driver acceptance remains separate.
+
+- DOS2bo: managed document jobs use actual separate AFGE grant and
+  AFSB transport; retain durable journal on ambiguous grant STOP,
+  preserve original outcome through read-only recovery and joint drain.
+- R8 hard peripheral pin inventory: 41 independent exact manual matches.
+- Plan explicit version-pinned web/offline teaching simulator release.

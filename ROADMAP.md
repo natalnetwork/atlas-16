@@ -2518,3 +2518,35 @@ remain technical reference only until the system project is complete.
   seven explicit, exact chains at four corners, no negative timing.
 - [ ] Independent HPS peripheral IO/generated reset/clock and privileged
   driver qualification before physical diagnostic access.
+
+- [x] DOS2bo: opt-in managed Linux host document route with actual
+  AFSB/AFGE independent joint drain, terminal result custody and no
+  journal release on failed AFGE STOP. Physical HPS provider separate.
+- [x] R8 hard HPS open-path ports: all 41 actual fitted ball/3.3V
+  matches against Terasic board manual, all hard-interface groups checked.
+- [ ] HPS generated handoff/boot pinmux and qualified protected driver/
+  actual ADW1 nonce/reset/executable witness; no real media access yet.
+- [ ] Deliver 1.0 teaching simulator with version-pinned public web link
+  in system and language books, downloadable offline package, exact ROM
+  and exercise images/sources, and reproducible test checklist. Preserve
+  a complete simulator learning route for readers without FPGA; keep
+  physical lab exercises distinctly optional. Verify actual published URL
+  against the final edition before printing. No new editorial expansion
+  until technical completion.
+
+### Final educational publication structure
+After technical completion, refactor the existing manuscripts into the
+following six-volume Atlas16 series, preserving autobiographical preface
+and historical sources as agreed:
+1. Hardware Design: how Atlas16 works, NAND-level through Hack+ and board.
+2. Systemhandbuch: text commands, Desktop, settings, interfaces,
+   AtlasWriter, AtlasCalc, AtlasDB and system services.
+3. Eigene Programme mit Atlas BASIC: beginner-to-application course.
+4. Atlas C: development and compiler, ABI and reproducible language tools.
+5. Atlas Python: language development and implementation.
+6. Hack, Hack+ and assembler: architecture, assembly, machine-level
+   programs and native API examples.
+Separate instructor companion, shared simulator/ROM version and exercises,
+common reference identifiers and cross-links. Do not duplicate long
+reference chapters unnecessarily; no final publication claims until
+software and teaching examples have been independently verified.

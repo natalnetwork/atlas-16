@@ -125,6 +125,11 @@ int atlas_file_hps_grant_pump(atlas_file_hps_grant *l,atlas_sup *s,uint64_t now)
  }
  (void)stop_and_drain(l);forget(l);return r;
 }
+int atlas_file_hps_grant_active(atlas_file_hps_grant *l)
+{
+ uint32_t z;
+ return l&&l->active&&status(l,&z)&&z==(ACCESS|READY|ACTIVE);
+}
 int atlas_file_hps_grant_finish(atlas_file_hps_grant *l,atlas_sup *s)
 {
  if(!l||!s)return SUP_INVALID;
@@ -136,4 +141,15 @@ int atlas_file_hps_grant_finish(atlas_file_hps_grant *l,atlas_sup *s)
  bool quiet=stop_and_drain(l);forget(l);
  if(!quiet)return SUP_FAULT;
  return r;
+}
+
+int atlas_file_hps_grant_finish_job(atlas_file_hps_grant *l,atlas_sup *s)
+{
+ if(!l||!s)return SUP_INVALID;
+ if(l->active&&l->supervisor!=s)return SUP_DENIED;
+ /* The job owns the terminal outcome. Unlike generic file shutdown,
+  * do not release its durable evidence before this separate gate. */
+ bool quiet=stop_and_drain(l);forget(l);
+ if(!quiet){(void)atlas_sup_withdraw(s);return SUP_FAULT;}
+ return atlas_sup_finish(s);
 }

@@ -1,6 +1,7 @@
 #ifndef ATLAS_FILE_HPS_SERVICE_H
 #define ATLAS_FILE_HPS_SERVICE_H
 #include "atlas_file_hps_grant.h"
+#include "atlas_native_doc_route.h"
 /* Privileged, serialized Linux regular-image service. Owns both pinned
  * directory witnesses, journal, guarded store and transport lifetimes.
  * Caller owns ordered relative IO callbacks and supplies independently
@@ -22,6 +23,18 @@ int atlas_file_hps_service_open(const atlas_file_hps_service_config *,atlas_file
  * this interface is NOT physical MMIO or permission to write one. */
 typedef struct atlas_file_hps_owner_plan atlas_file_hps_owner_plan;
 int atlas_file_hps_service_open_managed(const atlas_file_hps_service_config *,atlas_file_hps_service **);
+/* Opt-in managed document-only service, source-only. The independently
+ * authenticated native provider and exact Writer digest are pinned by
+ * trusted host setup (not a guest frame). This API does not map ADW1 or
+ * confer authority to program hardware, access real media or reset it. */
+int atlas_file_hps_service_open_managed_doc(const atlas_file_hps_service_config *,const uint8_t writer[32],
+    const atlas_doc_wire_provider *,atlas_file_hps_service **);
+/* Only current managed grant supplies ingress/prior/epoch. One job at
+ * a time; the retained result blocks new owners and release leases. */
+uint16_t atlas_file_hps_doc_select(atlas_file_hps_service *,uint64_t id,uint32_t version,const char *,int replace);
+uint16_t atlas_file_hps_doc_run(atlas_file_hps_service *,uint64_t id,uint64_t now_ms);
+uint16_t atlas_file_hps_doc_result(atlas_file_hps_service *,uint64_t id,atlas_doc_job_result *);
+int atlas_file_hps_doc_ack(atlas_file_hps_service *,uint64_t id);
 int atlas_file_hps_owner_prepare(atlas_file_hps_service *,uint16_t trusted_owner,atlas_file_hps_owner_plan **);
 int atlas_file_hps_owner_view(const atlas_file_hps_owner_plan *,atlas_fwr_ingress *,atlas_fwr_receipt *);
 int atlas_file_hps_owner_activate(atlas_file_hps_owner_plan **,uint64_t now_ms,uint32_t *epoch,uint16_t *fwr_code);

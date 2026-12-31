@@ -9,7 +9,7 @@ MUTANTS=[
     ("direct-ingress-bypass",[("if(s&&s->managed){","if(s&&s->managed&&0){")],"managed-normal"),
     ("lease-reuse",[("++s->issued_lease,owner","(s->issued_lease=1),owner")],"managed-normal"),
     ("old-durable-boot",[("before.boot,++s->issued_lease,owner","1,++s->issued_lease,owner")],"managed-new-boot"),
-    ("release-while-owner-pending",[("return s&&!s->owner_plan&&native_drain_gate(s);","return s&&native_drain_gate(s);")],"managed-normal"),
+    ("release-while-owner-pending",[("return s&&!s->owner_plan&&!atlas_native_doc_job_pending(s->doc)&&native_drain_gate(s);","return s&&!atlas_native_doc_job_pending(s->doc)&&native_drain_gate(s);")],"managed-normal"),
     ("cancel-loses-highwater",[("bool live=exact&&native_drain_gate(s);","bool live=exact&&native_drain_gate(s);if(exact)s->issued_lease--;")],"managed-normal"),
     ("cancel-without-final-gate",[("bool live=exact&&native_drain_gate(s);","bool live=exact;")],"managed-cancel-loss"),
     ("receipt-substitution",[("else if(!same_receipt(&p->witness,&current))*why=FWR_STALE_GENERATION;","else if(!same_receipt(&p->witness,&current)&&0)*why=FWR_STALE_GENERATION;"),("if(expected&&!same_receipt(expected,&r.receipt))","if(expected&&!same_receipt(expected,&r.receipt)&&0)")],"managed-stale-receipt"),

@@ -2100,3 +2100,20 @@ Expose repeatable read-only result retrieval; acknowledged result may
 retire only after actual finish/drain, and UNKNOWN remains original
 even after read-only reconciliation. Durable restart and trusted issuer
 are separate requirements rather than hiding them in a volatile ID.
+
+### DOS2bo: outer managed joint drain
+Keep ordinary FWR service behavior unchanged unless document mode is
+explicitly opened. The managed service owns the pinned observation
+wrapper, exact current ingress/prior/epoch, and joint finish operation.
+A terminal job blocks new grant/release/close and ordinary pump. For
+job finish, AFGE stop/readback precedes AFSB finish and journal release;
+ambiguous AFGE means AFSB withdraw without journal release. Keep the
+initial terminal outcome immutable during recovery. Use actual dual-port
+status/clear-journal check again before allowing result acknowledgment.
+
+### Teaching simulator distribution
+Include a public stable version-specific simulator address and offline
+artifact in the final book and language volumes, with identical version
+and exercise files. The simulator learning route is a full first-class
+choice for readers without FPGA. No claim that an unverified mutable
+URL or current intermediate SDK is a final course release.

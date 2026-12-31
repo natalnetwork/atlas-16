@@ -2000,3 +2000,9 @@ review remain open. No assembler, programming or media authorization.
   vendor HPS auto chains still have no MTBF; three external HPS clock
   inputs and hard peripheral IO/board review remain. Independent
   privileged HPS driver qualification before programming/physical access.
+
+- DOS2bo actual AFSB/AFGE RTL and managed C host service join tested
+  with explicit native observation fixture; physical ADW1 provider,
+  nonce/reset and executable proof, privileged mapping and FAT32/USB
+  remain separate gates. R8 hard peripheral ball/voltage comparison
+  passes all 41; vendor handoff, electrical timing and driver review open.

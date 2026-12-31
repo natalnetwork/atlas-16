@@ -22,7 +22,7 @@ class Config(C.Structure):
 
 def load_service(path,extra_sources=()):
     p=ROOT/"Software/tools"
-    l=load_bulk(path,[Path(os.environ.get("ATLAS_HPS_GRANT_SOURCE",p/"atlas_file_hps_grant.c")),p/"atlas_file_mount_witness.c",Path(os.environ.get("ATLAS_HPS_SERVICE_SOURCE",p/"atlas_file_hps_service.c")),*extra_sources])
+    l=load_bulk(path,[Path(os.environ.get("ATLAS_HPS_GRANT_SOURCE",p/"atlas_file_hps_grant.c")),p/"atlas_file_mount_witness.c",Path(os.environ.get("ATLAS_HPS_SERVICE_SOURCE",p/"atlas_file_hps_service.c")),p/"atlas_document_capture.c",p/"atlas_native_doc_wire.c",Path(os.environ.get("ATLAS_HPS_DOC_ROUTE_SOURCE",p/"atlas_native_doc_route.c")),*extra_sources])
     v=C.c_void_p
     l.atlas_file_hps_service_open.argtypes=[C.POINTER(Config),C.POINTER(v)]
     l.atlas_file_hps_service_open_managed.argtypes=[C.POINTER(Config),C.POINTER(v)]

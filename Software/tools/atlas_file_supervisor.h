@@ -94,4 +94,7 @@ int atlas_sup_recover(atlas_sup *,uint8_t *classification,atlas_fwr_receipt *obs
  * explicit read-only recover before finish. Never supplied by guest.
  * Required at startup even if journal is clear. */
 int atlas_sup_finish(atlas_sup *);
+/* Trusted outer withdrawal without durable release. Use on an ambiguous
+ * independent grant/drain; only later actual finish/recovery may clear. */
+int atlas_sup_withdraw(atlas_sup *);
 #endif

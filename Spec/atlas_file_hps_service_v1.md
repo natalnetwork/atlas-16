@@ -87,3 +87,48 @@ continues; top timer-qualified wait remains separate.
 
 The prior 10 native HPS grant admission/fault cases and the six-frame
 actual bulk-link regression also passed with unchanged bytes.
+
+## DOS2bo — opt-in managed document job custody
+
+`atlas_file_hps_service_open_managed_doc` creates the existing guarded
+managed service and privately attaches the job-only document route.
+The trusted setup supplies a pinned Writer digest and an independent
+native observation provider; the service checks its own current
+journal/volume roots, independently admitted board ingress and actual
+AFGE ACTIVE/READY state before and after each provider observation.
+The exact boot/lease/owner, prior receipt and epoch come only from the
+service's successfully activated managed owner plan, not from caller
+or guest data. The trusted control supplies the intended destination,
+replace and native version before ADC1 capture. Every supervisor live
+check while executing the internal save also reads actual AFGE status.
+The existing two-clock AFSB reader and AFGE grant handoff retain their
+separate exact control protocols. No raw public guest AFW1 or detached
+capture handle exists within this profile.
+
+The retained job terminal blocks another owner plan, mount-release
+lease, direct service close and ordinary pump until acknowledged. A
+withdrawal before any write still reports the stale job with NONE
+outcome. The exact result is available through read-only retrieval.
+The outer finish callback is pinned before route attach. For job
+completion, the service first independently STOPs and drains the AFGE
+grant, including clear/readback of staging mask. Only then may the
+supervisor finish/drain AFSB and release the durable journal. A lost
+AFGE STOP/readback withdraws AFSB without finishing: the existing
+journal and terminal result remain retained. A fresh joint drain and
+explicit read-only reconciliation of any retained journal is required
+before the exact job acknowledgment clears the private result. The
+service additionally rechecks both quiet ports and stable clear journal
+before publishing the release gate. In particular, a verified COMMITTED
+result is not rewritten if a later AFGE stop fails, and an ambiguous
+postcommit outcome stays UNKNOWN even if read-only recovery later
+observes the proposed generation. No command, commit or storage replay.
+
+The new combined testbench uses the actual generated-independent AFSB
+bulk bridge and separate AFGE grant RTL, with the C managed service,
+real guarded disposable image and journal. It drives ADC1 frames and
+native observations from a test fixture; the actual CPU/retired/ADW1
+C-provider path was independently tested in DOS2bn. The service-owned
+actual ADW1 provider and reset/nonce lifetime, independent executable
+proof and exclusive physical relative mapping remain separate. Existing
+R8 hardware profile does not expose ADW1. No guest SAVE GUI, actual SD/
+USB access or FAT32 power-loss semantics are claimed.

@@ -8149,3 +8149,35 @@ reset qualifier only. The new review check rejects actual R7 and seven
 altered checks (negative timing, missing corner, automatic chain, missing
 MTBF, wrong chain length, extra open input, ignored assignment). Physical
 IO and driver acceptance not inferred from calculated MTBF.
+
+### DOS2bo managed service and R8 board-pin review
+Combined actual AFSB and AFGE dual-clock RTL bench with real guarded C
+service, journal and regular-image store, independent native provider
+fixture. Five cases: actual save and joint drain, ambiguous AFGE STOP
+preserves resolved journal and result until separate recovery, actual
+AFGE observation loss after commit retains UNKNOWN through recovery,
+AFGE access loss before write leaves original unchanged, pre-capture
+withdrawal blocks release or new owner until exact acknowledgment.
+Final test-first targeted failures reproduced old AFSB-only journal
+release and terminal pump; corrected tests pass. No production RTL
+or native ROM changes. 32,839 relative/guest fixture transactions
+(6,541 + 6,370 + 6,756 + 6,602 + 5,989 + 581); nine independent native witness
+observations in successful job (fixture here). Real physical ADW1
+mapping and reset/nonce proof are absent from this profile.
+R8 pin reconciliation: all 41 hard HPS open-path ports match Terasic
+manual pin/voltage and actual fitted .pin report. Separate 79 input,
+133 output classified hard HPS path counts, three external clock
+identities; six corrupted audit variants denied. No timing waiver.
+A second managed lease performs a replacement with fresh request ID;
+replay of old ID is denied and the actual replacement image matches.
+Zero Writer pin is denied before journal creation. Seven compiled
+managed-document mutants rejected: outer finish bypass, discard on
+failed drain, missing actual AFGE live check, terminal pump, premature
+journal release, release despite pending job, close with pending job.
+Existing managed-service pinned native ROM regression (17 cases), eight
+service config cases, seven prior job groups and sixteen prior save
+fixture groups passed; three compiling release-gate mutations and
+startup-gate mutation rejected. Additional managed-owner mutation suite
+completed separately before publication as recorded below.
+All seven compiling managed-owner mutations also rejected, including
+lease reuse, stale boot, owner/receipt substitution and pending release.

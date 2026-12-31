@@ -212,6 +212,7 @@ int atlas_sup_recover(atlas_sup *s,uint8_t *kind,atlas_fwr_receipt *r)
     if(c!=AJ_OK)return SUP_NEEDS_RECOVERY;
     s->recovered=true;return SUP_OK;
 }
+int atlas_sup_withdraw(atlas_sup *s){return s?fence(s):SUP_INVALID;}
 int atlas_sup_finish(atlas_sup *s)
 {
     if(!s)return SUP_INVALID;

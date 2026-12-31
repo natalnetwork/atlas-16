@@ -13,6 +13,8 @@ struct atlas_native_doc_route {
     uint64_t high_water;
     atlas_doc_job_result job;
     uint8_t jobs,terminal,executing;
+    void *finish_context;
+    int (*finish)(void *);
 };
 static void revoke(void *ctx)
 {
@@ -97,6 +99,15 @@ int atlas_native_doc_route_enable_jobs(atlas_native_doc_route *r)
     if(!r||r->sup||r->jobs)return SUP_INVALID;
     r->jobs=1;return SUP_OK;
 }
+int atlas_native_doc_route_enable_jobs_with_finish(atlas_native_doc_route *r,void *context,int (*finish)(void *))
+{
+    if(!context||!finish)return SUP_INVALID;
+    int code=atlas_native_doc_route_enable_jobs(r);
+    if(code==SUP_OK){r->finish_context=context;r->finish=finish;}
+    return code;
+}
+int atlas_native_doc_job_pending(const atlas_native_doc_route *r){return r&&r->jobs&&r->job.id!=0;}
+int atlas_native_doc_job_terminal(const atlas_native_doc_route *r){return atlas_native_doc_job_pending(r)&&r->terminal;}
 static int receipt_same(const atlas_fwr_receipt *a,const atlas_fwr_receipt *b)
 {
     return a->generation==b->generation&&a->sectors==b->sectors&&
@@ -149,7 +160,7 @@ uint16_t atlas_native_doc_job_result(atlas_native_doc_route *r,uint64_t id,atlas
 int atlas_native_doc_job_ack(atlas_native_doc_route *r,uint64_t id)
 {
     if(!r||!r->jobs||!r->sup||!id||r->job.id!=id||!r->terminal||r->executing)return SUP_INVALID;
-    int code=atlas_sup_finish(r->sup);
+    int code=r->finish?r->finish(r->finish_context):atlas_sup_finish(r->sup);
     if(code==SUP_OK){OPENSSL_cleanse(&r->job,sizeof r->job);r->terminal=0;}
     return code;
 }

@@ -4499,3 +4499,13 @@ hold; four corners each include all seven intended chains in reported
 MTBF, greater than one billion years per chain (model estimate). Two
 automatic generated HPS reset chains remain uncomputed; independent
 HPS peripheral IO and privileged driver gate still precede programming.
+
+DOS2bo: opt-in managed host service owns document job with real AFSB
+and AFGE transport/grant, actual guarded disposable image and journal;
+AFGE status is continuously checked at private save boundaries.
+Joint drain before result retirement, no journal release after ambiguous
+AFGE STOP, read-only recovery before acknowledgment. Board HPS hard IO
+pin review reconciles all 41 actual fitted ports to the board manual.
+Physical ADW1 mapping, pinmux/driver/electrical review and actual media
+remain open. The final publication will include version-pinned web and
+offline simulator and exercise materials for readers without FPGA.

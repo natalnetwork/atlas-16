@@ -116,3 +116,37 @@ strobe for the bitmap; all actual RAM/authorization remains unchanged.
 Neither the next fitted setup result nor the CDC reports alone authorize
 board access. Exact active fitted paths and the vendor-specific
 clock/reset and driver contracts still need independent review.
+
+## R8 hard HPS peripheral board pin reconciliation
+
+Using the exact R8 fitted pin table, the full R8 CDC path inventory and
+Terasic DE10-Nano User Manual dated 9 August 2023 (sections 3.7.2–3.7.8,
+tables 3-15, 3-17, 3-19 through 3-22), all 41 distinct hard peripheral
+ports appearing in the open-path inventory match the board's physical
+pin and 3.3-V LVTTL voltage class. This is independent of the prior
+172-pin expected manifest comparison. The path group totals are:
+
+| HPS hard interface | Input | Output | Board ownership |
+|---|---:|---:|---|
+| Ethernet | 7 | 9 | KSZ9031RN RGMII PHY |
+| SD | 45 | 86 | HPS MicroSD controller/socket |
+| USB | 23 | 30 | HPS ULPI PHY |
+| I2C0 | 1 | 2 | ADXL345 accelerometer |
+| I2C1 | 1 | 2 | LTC expansion header |
+| SPI | 1 | 3 | LTC expansion header |
+| UART | 1 | 1 | FT232R serial bridge |
+| Total | 79 | 133 | Hard HPS hierarchy (no unexpected FPGA endpoint) |
+
+HPS_I2C0_SCLK (C18) and HPS_I2C1_SCLK (K18) are bidirectional hard I2C
+clock pins; HPS_USB_CLKOUT (G4) is a PHY-sourced input, identified as a
+60 MHz reference clock in the board manual. None is an unconstrained
+Atlas fabric CPU clock. Do not invent FPGA I/O delays, blanket false
+paths, or alter the HPS hard peripheral pad settings based solely on
+these names. The actual generated HPS handoff/boot pinmux, PHY/reset,
+peripheral-specific electrical timing and Linux driver validation are
+still needed before that board peripheral may be used. The Fitter's
+missing drive strength/slew warnings for HPS pads are retained as open
+review observations; HPS DDR interface's 32 margin checks are separate.
+No physical access permission changes. The independent Python audit
+rejects six mutations (pin, voltage, direction, extra clock, unexpected
+FPGA endpoint, missing path) using the actual R8 evidence.

@@ -33,6 +33,10 @@ struct atlas_file_hps_service {
     atlas_file_hps_link *link;
     atlas_file_hps_grant *grant;
     atlas_sup *supervisor;
+    atlas_native_doc_route *doc;
+    atlas_doc_wire_provider doc_provider;
+    uint32_t doc_epoch;
+    bool doc_running;
     window afsb,afge;
     enum service_phase phase;
     bool session_valid,release_fenced,managed;
@@ -50,7 +54,8 @@ static bool authority_live(atlas_file_hps_service *s)
 {
     return s->session_valid&&roots_live(s)&&
         s->afsb.raw.live(s->afsb.raw.context,&s->ingress,&s->witness)==1&&
-        s->afge.raw.live(s->afge.raw.context,&s->ingress,&s->witness)==1;
+        s->afge.raw.live(s->afge.raw.context,&s->ingress,&s->witness)==1&&
+        (!s->doc_running||atlas_file_hps_grant_active(s->grant));
 }
 /* Do not gate STOP, status reads or drain SNAP/ACK on continued media
  * availability. Check live roots and independent identity immediately
@@ -116,6 +121,7 @@ static void release(atlas_file_hps_service *s)
      * Each module's destroy is best effort, not a drain proof. */
     atlas_file_hps_grant_destroy(s->grant);
     atlas_sup_destroy(s->supervisor);
+    atlas_native_doc_route_destroy(s->doc);
     atlas_file_hps_link_destroy(s->link);
     atlas_store_close(s->store);
     atlas_journal_close(s->journal);
@@ -167,7 +173,7 @@ static int bind_service(atlas_file_hps_service *s,const atlas_fwr_ingress *g,con
     if(epoch)*epoch=0;
     if(why)*why=FWR_BAD_OWNER;
     if(!s||!g||!epoch||!why)return SUP_INVALID;
-    if(s->phase!=SERVICE_IDLE||s->release_lease||s->release_fenced||s->owner_plan){*why=FWR_BUSY;return SUP_DENIED;}
+    if(s->phase!=SERVICE_IDLE||s->release_lease||s->release_fenced||s->owner_plan||atlas_native_doc_job_pending(s->doc)){*why=FWR_BUSY;return SUP_DENIED;}
     if(!roots_live(s)){*why=FWR_ACCESS;return SUP_DENIED;}
     atlas_journal_snapshot j;
     if(atlas_journal_state(s->journal,&j)!=AJ_OK){*why=FWR_UNCERTAIN;return SUP_DENIED;}
@@ -180,7 +186,7 @@ static int bind_service(atlas_file_hps_service *s,const atlas_fwr_ingress *g,con
     if(expected&&!same_receipt(expected,&r.receipt)){*why=FWR_STALE_GENERATION;return SUP_DENIED;}
     s->ingress=*g;s->witness=r.receipt;s->session_valid=true;
     int rc=atlas_file_hps_grant_bind(s->grant,s->supervisor,g,&r.receipt,now,epoch,why);
-    if(rc==SUP_OK)s->phase=SERVICE_ACTIVE;
+    if(rc==SUP_OK){s->phase=SERVICE_ACTIVE;s->doc_epoch=*epoch;}
     else {s->session_valid=false;if(rc!=SUP_DENIED)s->phase=SERVICE_DIRTY;}
     return rc;
 }
@@ -196,7 +202,7 @@ int atlas_file_hps_service_bind(atlas_file_hps_service *s,const atlas_fwr_ingres
 int atlas_file_hps_service_pump(atlas_file_hps_service *s,uint64_t now)
 {
     if(!s)return SUP_INVALID;
-    if(s->phase!=SERVICE_ACTIVE)return SUP_DENIED;
+    if(s->phase!=SERVICE_ACTIVE||atlas_native_doc_job_terminal(s->doc))return SUP_DENIED;
     int rc=atlas_file_hps_grant_pump(s->grant,s->supervisor,now);
     if(rc!=SUP_OK&&rc!=SUP_WAIT){s->phase=SERVICE_DIRTY;s->session_valid=false;}
     return rc;
@@ -205,8 +211,8 @@ int atlas_file_hps_service_finish(atlas_file_hps_service *s)
 {
     if(!s)return SUP_INVALID;
     if(s->release_lease||s->owner_plan)return SUP_DENIED;
-    int rc=atlas_file_hps_grant_finish(s->grant,s->supervisor);
-    s->session_valid=false;
+    int rc=atlas_native_doc_job_pending(s->doc)?atlas_file_hps_grant_finish_job(s->grant,s->supervisor):atlas_file_hps_grant_finish(s->grant,s->supervisor);
+    s->session_valid=false;s->doc_epoch=0;
     if(rc==SUP_OK)s->phase=SERVICE_IDLE;
     else if(rc==SUP_NEEDS_RECOVERY)s->phase=SERVICE_PENDING;
     else if(rc==SUP_RESTART)s->phase=SERVICE_RESTART;
@@ -241,7 +247,7 @@ static int native_drain_gate(atlas_file_hps_service *s)
 int atlas_file_hps_service_release_gate(void *ctx)
 {
     atlas_file_hps_service *s=ctx;
-    return s&&!s->owner_plan&&native_drain_gate(s);
+    return s&&!s->owner_plan&&!atlas_native_doc_job_pending(s->doc)&&native_drain_gate(s);
 }
 int atlas_file_hps_service_recover(atlas_file_hps_service *s,uint8_t *kind,atlas_fwr_receipt *r)
 {
@@ -259,6 +265,7 @@ int atlas_file_hps_service_close(atlas_file_hps_service **p,int retain)
 {
     if(!p||!*p||(retain!=0&&retain!=1))return SUP_INVALID;
     atlas_file_hps_service *s=*p;
+    if(atlas_native_doc_job_pending(s->doc))return SUP_DENIED;
     int rc=atlas_file_hps_service_finish(s);
     if(rc!=SUP_OK&&rc!=SUP_RESTART&&!(retain&&rc==SUP_NEEDS_RECOVERY))return rc;
     release(s);*p=NULL;return rc;
@@ -308,6 +315,70 @@ int atlas_file_hps_service_open_managed(const atlas_file_hps_service_config *c,a
     if(rc==SUP_OK)(*s)->managed=true;
     return rc;
 }
+/* Specified trusted provider still needs current independently admitted
+ * board/mount authority and actual AFGE status. No caller-supplied
+ * grant values or native scope from guest data. */
+static int doc_observe(void *context,atlas_doc_wire_observed *out)
+{
+    atlas_file_hps_service *s=context;
+    if(!s||s->phase!=SERVICE_ACTIVE||!authority_live(s)||!atlas_file_hps_grant_active(s->grant))return -1;
+    atlas_doc_wire_observed sample={0};
+    if(s->doc_provider.observe(s->doc_provider.context,&sample)||!authority_live(s)||
+       !atlas_file_hps_grant_active(s->grant))return -1;
+    *out=sample;return 0;
+}
+static int doc_finish(void *context)
+{
+    atlas_file_hps_service *s=context;
+    int code=atlas_file_hps_service_finish(s);
+    if(code!=SUP_OK)return code;
+    /* The outer grant finish stops AFGE as well as AFSB. Re-read both
+     * actual quiet ports and exact clear journal before releasing the
+     * job result. Do not equate AFSB-only finish with a joint drain. */
+    if(!native_drain_gate(s)){s->phase=SERVICE_DIRTY;return SUP_FAULT;}
+    return SUP_OK;
+}
+int atlas_file_hps_service_open_managed_doc(const atlas_file_hps_service_config *c,const uint8_t writer[32],
+    const atlas_doc_wire_provider *provider,atlas_file_hps_service **out)
+{
+    if(!out)return SUP_INVALID;
+    *out=NULL;
+    static const uint8_t zero[32]={0};
+    if(!writer||!memcmp(writer,zero,sizeof zero)||!provider||!provider->observe)return SUP_INVALID;
+    atlas_file_hps_service *s=NULL;
+    int code=atlas_file_hps_service_open_managed(c,&s);if(code!=SUP_OK)return code;
+    s->doc_provider=*provider;
+    atlas_doc_wire_provider pinned={s,doc_observe};
+    s->doc=atlas_native_doc_route_create(writer,&pinned);
+    if(!s->doc||atlas_native_doc_route_enable_jobs_with_finish(s->doc,s,doc_finish)!=SUP_OK||
+       atlas_native_doc_route_attach(s->doc,s->supervisor)!=SUP_OK){release(s);return SUP_FAULT;}
+    *out=s;return SUP_OK;
+}
+uint16_t atlas_file_hps_doc_select(atlas_file_hps_service *s,uint64_t id,uint32_t version,const char *name,int replace)
+{
+    if(!s||!s->doc)return FWR_INPUT;
+    if(s->phase!=SERVICE_ACTIVE||!s->doc_epoch||!authority_live(s)||!atlas_file_hps_grant_active(s->grant))return FWR_STALE_GRANT;
+    return atlas_native_doc_job_select(s->doc,id,&s->ingress,&s->witness,s->doc_epoch,version,name,replace);
+}
+uint16_t atlas_file_hps_doc_run(atlas_file_hps_service *s,uint64_t id,uint64_t now)
+{
+    if(!s||!s->doc)return FWR_INPUT;
+    atlas_doc_job_result result={0};
+    uint16_t code=atlas_native_doc_job_result(s->doc,id,&result);
+    if(code==FWR_OK)return FWR_TERMINAL;
+    if(code!=FWR_INCOMPLETE)return code;
+    if(s->phase!=SERVICE_ACTIVE||!authority_live(s)||!atlas_file_hps_grant_active(s->grant)){
+        (void)atlas_file_hps_service_finish(s);return FWR_STALE_GRANT;
+    }
+    /* Actual AFGE active is an additional live requirement during every
+     * internal supervisor save boundary, not just at initial admission. */
+    s->doc_running=true;code=atlas_native_doc_job_run(s->doc,id,now);s->doc_running=false;
+    return code;
+}
+uint16_t atlas_file_hps_doc_result(atlas_file_hps_service *s,uint64_t id,atlas_doc_job_result *out)
+{return s&&s->doc?atlas_native_doc_job_result(s->doc,id,out):FWR_INPUT;}
+int atlas_file_hps_doc_ack(atlas_file_hps_service *s,uint64_t id)
+{return s&&s->doc?atlas_native_doc_job_ack(s->doc,id):SUP_INVALID;}
 static int same_clear_journal(const atlas_journal_snapshot *a,const atlas_journal_snapshot *b)
 {
     return a->phase==AJ_CLEAR&&b->phase==AJ_CLEAR&&a->boot==b->boot&&a->serial==b->serial;

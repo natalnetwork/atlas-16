@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 MUTANTS={
  "no-separate":("service","if(!separate(c->journal_path,c->volume_path,j,v))","if(false&&!separate(c->journal_path,c->volume_path,j,v))","test_atlas_file_hps_service_config.py",[],"ATLAS_HPS_SERVICE_SOURCE"),
- "no-startup":("service","if(s->phase!=SERVICE_IDLE)","if(false&&s->phase!=SERVICE_IDLE)","test_atlas_file_hps_service.py",["--case","startup"],"ATLAS_HPS_SERVICE_SOURCE"),
+ "no-startup":("service","if(s->phase!=SERVICE_IDLE||s->release_lease||s->release_fenced||s->owner_plan||atlas_native_doc_job_pending(s->doc))","if(s->release_lease||s->release_fenced||s->owner_plan||atlas_native_doc_job_pending(s->doc))","test_atlas_file_hps_service.py",["--case","startup"],"ATLAS_HPS_SERVICE_SOURCE"),
  "no-wire-guard":("service","if(guarded&&!authority_live(w->service))return -1;","(void)guarded;","test_atlas_atx3_file_stream.py",["--hps-service","--case","mount-loss-after-commit"],"ATLAS_HPS_SERVICE_SOURCE"),
  "no-both-drain":("grant","if(!quiet)return SUP_FAULT;\n return r;","if(r!=SUP_OK)return r;\n return quiet?SUP_OK:SUP_FAULT;","test_atlas_atx3_file_stream.py",["--hps-service","--case","corrupt-commit"],"ATLAS_HPS_GRANT_SOURCE"),
  "no-journal-guard":("journal","return (!j->hook||j->hook(j->hook_context,op,step)==0)&&journal_live(j);","return !j->hook||j->hook(j->hook_context,op,step)==0;","test_atlas_file_journal_guarded.py",[],"ATLAS_JOURNAL_SOURCE"),
