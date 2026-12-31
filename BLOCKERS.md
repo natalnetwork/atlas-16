@@ -1878,3 +1878,9 @@ a guest file write. Need immutable owner-scoped source across both hashing
 and chunk transfer plus exact lease/generation/revocation binding. Actual
 HPS benchmark, bus/DDR contention, Quartus fit and timing not measured;
 no production placement or real media operation accepted.
+
+### DOS2av
+Qsys generation and merged reset source review passed. Actual Quartus
+map report now required; compile-only kit sent. Full generated AXI
+completion/drain, timing/fit, protected HPS authority/durable boot,
+physical media and board qualification remain open.

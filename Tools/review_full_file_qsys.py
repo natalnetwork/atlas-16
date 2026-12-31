@@ -20,11 +20,12 @@ ROLES={
     "SOURCE_FILE":{".v",".sv",".vhd",".vhdl",".c",".h",".xml",".txt",".dat",".hex",".mif"},
     "SDC_FILE":{".sdc"},"SOPCINFO_FILE":{".sopcinfo"},"SLD_FILE":{".regmap",".debuginfo",".sld"},
     "MISC_FILE":{".qsys",".cmp",".c",".h",".xml",".txt",".dat",".hex",".mif",".regmap",".debuginfo",".sopcinfo",".sv",".v"},
-    "HPS_ISW_FILE":{".c",".h",".xml"},"HEX_FILE":{".hex"},"MIF_FILE":{".mif"}
+    "HPS_ISW_FILE":{".c",".h",".xml"},"TCL_FILE":{".tcl"},"HEX_FILE":{".hex"},"MIF_FILE":{".mif"}
 }
-# Restrict lexical syntax rather than evaluate Tcl. The only permitted
-# substitution is the exact vendor path-join form. No nested QIP, script,
-# command substitution, continuation, shell expansion or extra assignment.
+# Treat QIP as data. The only permitted file expression is the exact
+# vendor path-join form. No nested QIP, command substitution, continuation,
+# shell expansion or extra assignment. Known vendor Tcl files are inventoried
+# without execution; their contents and generated constraints remain a gate.
 ATOM=r'(?:[A-Za-z0-9_:.{}=+/-]+|"[A-Za-z0-9_:.{}=+/,() -]+")'
 OPT=r'(?:\s+-(?:entity|library|section_id|to|from)\s+'+ATOM+r')'
 PREFIX=r'(?:set_global_assignment|set_instance_assignment)(?:'+OPT+r')*\s+-name\s+([A-Z_0-9]+)\s+'
@@ -36,7 +37,12 @@ META_RE=re.compile(PREFIX+ATOM+SUFFIX)
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def qip_inventory(root,gen,qip):
     require(qip.is_file() and qip.stat().st_size<10_000_000,"missing/oversized QIP")
-    refs={};lines=qip.read_text().splitlines();require(len(lines)<=100_000,"oversized QIP line count")
+    refs={};hps_targets=set();partition_seen=False;lines=qip.read_text().splitlines();require(len(lines)<=100_000,"oversized QIP line count")
+    module=re.escape(qip.stem)
+    hps_loc=re.compile(r"set_instance_assignment -name HPS_LOCATION (PIN_P[0-9]+[AB][0-9]+T) -entity "+module+r"_hps_0 -to (hps_io\|border\|hps_io_[A-Za-z0-9_]+\[0\])")
+    hps_block=re.compile(r"set_instance_assignment -name HPS_LOCATION (HPS(?:PERIPHERAL|INTERFACE)[A-Z0-9]+_X[0-9]+_Y[0-9]+_N[0-9]+) -entity ("+module+r"_hps_0_(?:hps_io_border|fpga_interfaces)) -to ([A-Za-z_][A-Za-z0-9_]*)")
+    partition=f"set_instance_assignment -name hps_partition on -entity {qip.stem}_hps_0_hps_io_border -library {qip.stem}"
+    vendor_scripts={"submodules/hps_sdram_p0_"+x+".tcl" for x in ("pin_map","report_timing","pin_assignments","parameters","report_timing_core","timing")}
     for idx,raw in enumerate(lines,1):
         line=raw.strip()
         if not line:continue
@@ -49,7 +55,11 @@ def qip_inventory(root,gen,qip):
             parts=list(p.parts)
             while parts and parts[0]=="..":parts.pop(0)
             require(parts and all(x not in (".","..") for x in parts),"noncanonical QIP path traversal")
-            require(p.suffix.lower() in ROLES[role],"wrong QIP extension for "+role)
+            allowed=p.suffix.lower() in ROLES[role]
+            if role=="TCL_FILE":allowed=ref in vendor_scripts
+            elif role=="MISC_FILE" and p.suffix.lower()==".svd":allowed=ref==qip.stem+"_hps_0_hps.svd"
+            elif role=="SOURCE_FILE" and p.suffix.lower()==".ppf":allowed=ref=="submodules/hps_sdram_p0.ppf"
+            require(allowed,"wrong QIP extension or vendor file role for "+role)
             target=(gen/ref).resolve(strict=True)
             require(target.is_relative_to(root) and target.is_file() and target.stat().st_size<30_000_000,"untrusted/oversized QIP reference")
             rel=target.relative_to(root).as_posix()
@@ -57,8 +67,16 @@ def qip_inventory(root,gen,qip):
             require(row["spelling"]==ref,"aliased QIP path")
             row["roles"].append(role)
         else:
-            scalar=META_RE.fullmatch(line)
-            require(scalar is not None and scalar[1] in META,f"unsupported QIP assignment or Tcl at line {idx}")
+            loc=hps_loc.fullmatch(line);block=hps_block.fullmatch(line)
+            if loc or block:
+                row=loc or block
+                key=(qip.stem+"_hps_0",row[2]) if loc else (row[2],row[3])
+                require(key not in hps_targets,"duplicate HPS location target");hps_targets.add(key)
+            elif line==partition:
+                require(not partition_seen,"duplicate HPS partition");partition_seen=True
+            else:
+                scalar=META_RE.fullmatch(line)
+                require(scalar is not None and scalar[1] in META,f"unsupported QIP assignment or Tcl at line {idx}")
     require(refs and len(refs)<=4096 and sum(x["path"].stat().st_size for x in refs.values())<=512*1024*1024,"empty/oversized QIP inventory")
     for rel,row in refs.items():
         rr=row["roles"]
@@ -105,6 +123,10 @@ def review(root:Path,admin=False):
     unique_role(root/(module_name+".qsys"),"MISC_FILE")
     canonical={}
     declared={module_name:top}
+    actual_fabric=gen/"submodules"/(module_name+"_"+file["fabric"]+".v")
+    if actual_fabric.exists():
+        unique_role(actual_fabric,"VERILOG_FILE")
+        declared[module_name+"_"+file["fabric"]]=actual_fabric
     for path in sorted((root/"ip").rglob("*.sv")):
         actual=gen/"submodules"/path.name
         require(actual.is_file() and actual.stat().st_size==path.stat().st_size and actual.read_bytes()==path.read_bytes(),"missing/stale generated custom RTL "+path.name)
@@ -132,7 +154,7 @@ def review(root:Path,admin=False):
             "custom_source_sha256":canonical,"reviewed_qip_sha256":sha(qip),
             "referenced_file_sha256":{rel:sha(row["path"]) for rel,row in sorted(refs.items())},
             "native_axi_wire_count":overlay["native_axi_wire_count"],
-            "generated_constraints_review_required":True,"generated_axi_completion_proven":False,
+            "generated_constraints_review_required":True,"vendor_tcl_executed":False,"generated_axi_completion_proven":False,
             "upstream_drained_proven":False,"authority_proven":False,"physical_access_allowed":False}
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("qsys_root",type=Path);p.add_argument("--admin",action="store_true");a=p.parse_args()

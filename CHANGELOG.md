@@ -1974,3 +1974,7 @@ Source and generator public; actual test archive delivered separately.
   fixed-slot buffer, exact-length and fail-closed protocol, measured
   cycles/primitive tradeoff, nonprivileged CPU-side benchmark. Production
   file, CPU and overlay transport unmodified.
+
+- DOS2av: inspect actual Quartus 25.1 Qsys source, support verified shared
+  reset topology and narrow vendor QIP inventory, private source-only
+  Analysis & Synthesis kit. No physical or bitstream release.

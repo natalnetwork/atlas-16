@@ -62,7 +62,49 @@ def metadata(root):
         c=one([c for c in attached if c.get("end")==INSTANCE+"."+bus],bus)
         require(int(c.findtext('parameter[@name="baseAddress"]/value'),0)==offset,"wrong direct file connection offset")
     return axi
-def hdl(text,axi,module_name=MODULE,extra_exports=None):
+SHARED_RESET_PORT="overlay_ingress_reset_sink_reset_bridge_in_reset_reset"
+def check_slave_fabric_reset(ip,reset,endpoint_instance,submodules,module_name,fabric,endpoints):
+    """Dedicated top reset or actual Quartus 25.1 merged-reset child routes.
+
+    A matching shared top net alone is insufficient: every named translator,
+    slave agent and its two FIFOs must receive that clock/reset in the actual
+    reviewed fabric HDL. This is intentionally a narrow structural check,
+    not proof of AXI completions, full generated logic or timing.
+    """
+    require(ip.get("clk_0_clk_clk")=="clk_clk","file fabric clock mismatch")
+    own=endpoint_instance+"_reset_sink_reset_bridge_in_reset_reset"
+    if own in ip:
+        require(ip[own]==reset,"file fabric clock/reset mismatch")
+        return
+    require(ip.get(SHARED_RESET_PORT)==reset and submodules is not None,"file fabric clock/reset mismatch")
+    filename=module_name+"_"+fabric
+    path=submodules/(filename+".v")
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size<10_000_000,"missing/unsafe shared-reset fabric HDL")
+    clean=re.sub(r"/\*.*?\*/|//[^\n]*","",path.read_text(),flags=re.S)
+    h=one(list(re.finditer(r"\bmodule\s+"+re.escape(filename)+r"\s*\(",clean)),"shared-reset fabric module")
+    header,end=balanced(clean,h.end()-1)
+    body=clean[end:clean.index("endmodule",end)]
+    ps={}
+    for d,hi,lo,n in re.findall(r"\b(input|output|inout)\s+(?:(?:wire|logic|reg)\s+)?(?:\[\s*(\d+)\s*:\s*(\d+)\s*\])?\s*("+IDENT+r")",header):
+        require(n not in ps,"duplicate shared-reset fabric port");ps[n]=(d.capitalize(),abs(int(hi)-int(lo))+1 if hi else 1)
+    require(ps.get("clk_0_clk_clk")==("Input",1) and ps.get(SHARED_RESET_PORT)==("Input",1),"wrong shared-reset fabric clock/reset direction")
+    required={"altera_merlin_slave_translator":lambda e:e+"_translator",
+              "altera_merlin_slave_agent":lambda e:e+"_agent",
+              "altera_avalon_sc_fifo":lambda e:e+"_agent_rsp_fifo"}
+    def child(kind,name):
+        return one([row for row in instances(body,kind) if row[0]==name],name)[2]
+    for ep,width in endpoints.items():
+        for role,(di,w) in invert(roles(width)).items():
+            require(ps.get(ep+"_"+role)==(di,w),"wrong fabric endpoint direction/width "+ep+"."+role)
+        for kind,namer in required.items():
+            n=namer(ep);ports=child(kind,n)
+            require(ports.get("clk")=="clk_0_clk_clk" and ports.get("reset")==SHARED_RESET_PORT,"shared clock/reset child mismatch "+n)
+            if kind=="altera_merlin_slave_translator":
+                for role in roles(width):require(ports.get("av_"+role)==ep+"_"+role,"wrong fabric translator endpoint "+ep+"."+role)
+        ports=child("altera_avalon_sc_fifo",ep+"_agent_rdata_fifo")
+        require(ports.get("clk")=="clk_0_clk_clk" and ports.get("reset")==SHARED_RESET_PORT,"shared clock/reset read-data FIFO mismatch "+ep)
+
+def hdl(text,axi,module_name=MODULE,extra_exports=None,submodules=None):
     source=re.sub(r"/\*.*?\*/|//[^\n]*","",text,flags=re.S)
     h=re.search(r"\bmodule\s+"+re.escape(module_name)+r"\s*\(",source);require(h is not None,"missing generated top")
     header,end=balanced(source,h.end()-1);body=source[end:source.index("endmodule",end)]
@@ -91,7 +133,10 @@ def hdl(text,axi,module_name=MODULE,extra_exports=None):
     icname=next(iter(icnames));ic=one(instances(body,module_name+"_"+icname),"file LW fabric")
     require(ic[0]==icname,"wrong file interconnect instance");ip=ic[2]
     for k,v in nets.items():require(ip.get(k)==v,"wrong interconnect file link "+k)
-    require(ip.get("clk_0_clk_clk")=="clk_clk" and ip.get(INSTANCE+"_reset_sink_reset_bridge_in_reset_reset")==reset,"file fabric clock/reset mismatch")
+    endpoints={INSTANCE+"_"+bus:width for bus,(width,_,_) in WINDOWS.items()}
+    endpoints["overlay_ingress_slave"]=6
+    if extra_exports:endpoints["file_admin_window_slave"]=5
+    check_slave_fabric_reset(ip,reset,INSTANCE,submodules,module_name,icname,endpoints)
     hps_reset,_=hps_binding(body,ps,wires,ip,axi,module_name)
     reset_binding(body,reset,{"~reset_reset_n","~"+hps_reset})
     return icname
@@ -100,7 +145,7 @@ def review(meta:Path,verilog:Path):
     require(meta.stat().st_size<20_000_000 and verilog.stat().st_size<10_000_000,"oversized generated inputs")
     raw=meta.read_bytes();require(b"<!DOCTYPE" not in raw.upper(),"DOCTYPE not allowed")
     axi=metadata(ET.fromstring(raw))
-    fabric=hdl(verilog.read_text(),axi)
+    fabric=hdl(verilog.read_text(),axi,submodules=verilog.parent/'submodules')
     return {"status":"file_window_metadata_top_hdl_review_only","relative_windows":{k:{"offset_bytes":v[1],"span_bytes":v[2]} for k,v in WINDOWS.items()},
             "fabric":fabric,"physical_access_allowed":False,"generated_axi_completion_proven":False,"authority_proven":False,"full_qip_and_board_review_required":True}
 if __name__=="__main__":

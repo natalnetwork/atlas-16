@@ -20174,3 +20174,31 @@ Die feste Auswahl mit lokalen Schreibfreigaben spart etwa 35 Prozent der geschä
 **Nachweis.** 106 unabhängig erzeugte Nachrichten, darunter genau 4 MiB, bestanden 8.826.349 logische Prüfungen. Acht gezielt veränderte RTL-Varianten wurden abgewiesen. Der bestehende ROM-Lader durchlief unverändert seine 10.863.535 Prüfungen. Noch fehlt die sichere Bindung an den unveränderlichen Dateipuffer und die physische Abnahme; wir aktivieren den neuen Rechner nicht im Hauptentwurf.
 
 **Übung.** Warum muss die Länge des Datenstroms zusätzlich zur Prüfsumme kontrolliert werden? Berechnen Sie die theoretische Datenrate bei 50 MHz und erklären Sie, warum Kopierkosten und Speicherwartezeiten den Vergleich mit dem ARM-Prozessor verändern können.
+
+# Entwicklungsnachtrag: Vom Qsys-Entwurf zur erzeugten Schaltung (DOS2av)
+
+Der erste reale Plattform-Designer-Lauf für unsere Dateidienste ist gelungen. Quartus erzeugte 45 Module mit 113 gemeldeten Quelldateien. Die Schnittstelle selbst muss anschließend kontrolliert werden: Das Werkzeug darf beispielsweise mehrere logisch identische Reset-Anschlüsse zu einer einzigen Leitung zusammenfassen. Unser ursprüngliches Prüfprogramm erwartete einzelne Anschlussnamen und meldete deshalb zunächst einen Fehler.
+
+```mermaid
+flowchart LR
+   H["HPS-Reset"] --> R["Synchronisierter gemeinsamer Reset"]
+   B["Board-Reset"] --> R
+   R --> O["ROM-Übertragung"]
+   R --> F["Dateifenster AFSB / AFGE"]
+   R --> A["Verwaltung AFSM"]
+```
+
+Der Abgleich verfolgt den gemeinsamen Reset aus der erzeugten Qsys-Oberstruktur bis zu den einzelnen Untermodulen im Avalon-Netz. Jeder der vier Endpunkte besitzt dort einen Übersetzer zwischen Busschnittstellen, einen Slave-Agenten und Puffer für Antworten und Lesedaten. Es genügt nicht, nur den Namen der Reset-Leitung zu akzeptieren; alle betreffenden Komponenten müssen nachweislich an dieselbe Takt- und Reset-Quelle angeschlossen sein.
+
+| Geprüfter Bereich | Ergebnis |
+|---|---:|
+| Anschlüsse im erzeugten Qsys-Modul | 136 |
+| Native AXI-Leitungen | 36 |
+| Datenbreite zum DDR-Speicher | 256 Bit |
+| Referenzierte Quelldateien im QIP | 119 |
+
+Acht eigene RTL-Dateien sind in der erzeugten Version bytegenau dieselben wie im geprüften Quellstand. Der strukturelle Vergleich wies neun Fehler nach, die wir absichtlich in Kopien des tatsächlichen Ergebnisses einfügten. Achtzehn weitere Fehler in synthetischen Reset-Beispielen und acht in der Dateiliste wurden ebenfalls erkannt.
+
+**Nächster Schritt.** Die Analyse und Synthese übersetzen den Gesamtentwurf in FPGA-Logik. Der separate Prüfbau enthält noch keine tatsächliche 720p- oder Audio-PLL und erzeugt kein freigegebenes Programmierabbild. Danach folgen Fitting, Signallaufzeitprüfung und schließlich die Hardware-Abnahme. Die Qsys-Erzeugung allein beweist weder Taktfrequenz noch sichere Speicher- oder Dateizugriffe.
+
+**Übung.** Warum kann ein logisch korrekt angeschlossener Reset in einer fremden Taktdomäne trotzdem zu Problemen führen? Welchen Vorteil hat es, das Ergebnis eines automatischen Werkzeugschritts zusätzlich durch ein unabhängiges Prüfprogramm zu kontrollieren?

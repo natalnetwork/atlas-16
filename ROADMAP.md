@@ -2397,3 +2397,9 @@ establish immutable owner/lease-bound bytes and file-save descriptor
 issuance; compare native/HPS/FPGA path cost including source transfer.
 Existing secure load/commit paths must remain unchanged; physical Qsys
 and HPS/USB acceptance open.
+
+### DOS2av
+Actual Qsys generation and structural inventory reviewed. Owner is
+running separate Quartus Analysis & Synthesis profile (no fitter/PLL/
+programming); next review actual map resource and errors. Continue to
+fit/STA and trusted HPS/board acceptance only after independent gates.

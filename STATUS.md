@@ -4283,3 +4283,13 @@ clock count. No production bus, MMIO, ROM or hardware changes. HPS
 OpenSSL pure-memory comparative benchmark prepared; actual HPS cycles and
 owner-bound immutable buffer service remain open. ROM pinned loader
 regression 10,863,535 checks, exact prior budget.
+
+### DOS2av: actual Quartus 25.1 Qsys generation reviewed
+Owner-generated Qsys exit 0 (45 modules, 113 reported files). Actual
+merged reset serialized under overlay name; child translator, agent and
+FIFO clock/reset and endpoint ports verified. 136 generated ports, 36
+AXI, 256-bit DDR, 119 QIP refs, eight exact custom sources. 18+8 synthetic
+and nine real-tree defects rejected; prior 14/21/15 retained. Source-only
+analysis kit uses 72 Atlas files, local 133 exact generated inputs, actual
+header stub closure. Owner has kit, actual map evidence pending. No fit,
+programming, protected HPS deployment or physical acceptance.

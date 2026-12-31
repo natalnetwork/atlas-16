@@ -7797,3 +7797,18 @@ Static library linkage warns on dlopen/getaddrinfo/gethostbyname;
 the hash-only run completed. QEMU timings are host observations, not
 HPS cycles. System book 450 pages/241 diagrams, prior 449 page texts,
 links/outline and six raster samples unchanged; new page visually checked.
+
+### DOS2av actual Quartus generation and analysis kit
+Actual vendor Qsys generation exit 0, 45 modules/113 reported files;
+all 136 ports, 36 AXI, native DDR 256 bits, 119 QIP refs and eight own RTL
+files inspected. Reset grouping accepted only by independent fabric
+child wiring evidence. 18 synthetic shared-reset + 8 grammar + 9
+private actual-tree faults rejected. All previous synthetic 14/21/15
+tests pass. 52 reviewed FPGA pins vs board manual and 120 HPS pins,
+304 unchanged HPS electrical assignments; actual 136-port declaration
+stub and exact 72 Atlas sources elaborate. Actual vendor Tcl not
+executed by reviewer. Private kit dry-copy verified all 133 local
+generated inputs, fake map exit 0/7 reports, rejects missing/changed/
+symlink and existing outputs. Old board-project regression exposed
+standalone SHA source entering glob; exclusion restored exact prior
+full/wide/native QSF tests. Actual map/fit and physical acceptance pending.

@@ -1948,3 +1948,12 @@ ALUT primitives. This is not a finalized resource allocation. Physical
 fit, HPS EVP comparison including transfer cost, and immutable owner-bound
 source proof decide deployment; existing pinned ROM and file digest paths
 must not be weakened.
+
+### DOS2av: review actual shared-reset serializer before synthesis
+Allow the Quartus 25.1 alternate reset-port naming only when each
+protected fabric endpoint's clock/reset and data translator binding
+can be traced in the actual referenced fabric HDL. Inventory narrowly
+permitted generated vendor assignment types as data, not executable
+authority. Separate Analysis & Synthesis from fit/board programming;
+run first without PLLs. Exclude standalone SHA stream experiment
+from existing production project source glob.

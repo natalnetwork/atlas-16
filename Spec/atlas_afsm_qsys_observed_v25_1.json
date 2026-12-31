@@ -1,0 +1,59 @@
+{
+  "schema": "atlas-afsm-qsys-observed-v25.1",
+  "scope": "owner-generated Quartus 25.1 Qsys structural review; no vendor source redistribution or Tcl execution; no map/fit/programming qualification",
+  "generation_exit_code": 0,
+  "reported_modules": 45,
+  "reported_files": 113,
+  "outer_generated_ports": 136,
+  "native_axi_wire_count": 36,
+  "native_ddr_data_width": 256,
+  "fabric": "mm_interconnect_0",
+  "shared_reset_endpoints": [
+    "overlay_ingress_slave",
+    "file_windows_afsb",
+    "file_windows_afge",
+    "file_admin_window_slave"
+  ],
+  "qip_referenced_files": 119,
+  "custom_sources": 8,
+  "relative_windows": {
+    "admin": {
+      "offset_bytes": 264320,
+      "span_bytes": 128
+    },
+    "afge": {
+      "offset_bytes": 264192,
+      "span_bytes": 128
+    },
+    "afsb": {
+      "offset_bytes": 263168,
+      "span_bytes": 1024
+    }
+  },
+  "synthetic_shared_reset_defects_rejected": 18,
+  "synthetic_vendor_inventory_defects_rejected": 8,
+  "actual_tree_defects_rejected": 9,
+  "prior_synthetic_defects_rejected": [
+    14,
+    21,
+    15
+  ],
+  "analysis_kit_source_files": 72,
+  "copied_verified_qsys_inputs": 133,
+  "fake_map_exit_cases": [
+    0,
+    7
+  ],
+  "mismatched_source_cases_rejected": [
+    "missing",
+    "changed",
+    "symlink"
+  ],
+  "map_kit_uses_actual_port_declaration_stub_only": true,
+  "generated_constraints_review_required": true,
+  "generated_axi_completion_proven": false,
+  "upstream_drained_proven": false,
+  "authority_proven": false,
+  "physical_access_allowed": false,
+  "fit_allowed": false
+}

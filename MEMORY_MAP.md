@@ -1575,3 +1575,8 @@ Source and generator public; actual test archive delivered separately.
 No addresses or register bits allocated. The isolated stream has only
 direct synchronous RTL signals; no guest MMIO, DMA descriptor, interrupt,
 or implied access authority. Existing file and overlay maps unchanged.
+
+### DOS2av actual generated relative map
+AFSB 0x40400/1024 bytes, AFGE 0x40800/128 bytes, AFSM 0x40880/128 bytes
+checked in the actual owner-generated SOPCINFO and top HDL. 36 native
+AXI wires, native DDR 256 bits. No new map, no physical access grant.

@@ -4,7 +4,7 @@ No Tcl execution, Qsys generation, device access, fit or authority.
 import argparse,json,re,sys,xml.etree.ElementTree as ET
 from pathlib import Path
 from prepare_file_admin_profile import MODULE,INSTANCE,COMPONENT,OFFSET,SPAN
-from review_file_qsys import metadata as previous_metadata,hdl as previous_hdl,WINDOWS,roles,invert
+from review_file_qsys import metadata as previous_metadata,hdl as previous_hdl,WINDOWS,roles,invert,check_slave_fabric_reset
 from review_overlay_qsys_files import one,props,port_roles,iface,bounds,map_block,MAPS,IDENT,balanced,instances,reset_binding,hps_binding
 from verify_extended_hps import require
 EXPORTS={"file_admin_"+k:dw for k,dw in invert(roles(5)).items()}
@@ -54,8 +54,8 @@ def metadata(root):
     c=one([c for c in attached if c.get("end")==ENDPOINT],ENDPOINT)
     require(int(c.findtext('parameter[@name="baseAddress"]/value'),0)==OFFSET,"wrong direct AFSM connection offset")
     return axi
-def hdl(text,axi):
-    fabric=previous_hdl(text,axi,module_name=MODULE,extra_exports=EXPORTS)
+def hdl(text,axi,submodules=None):
+    fabric=previous_hdl(text,axi,module_name=MODULE,extra_exports=EXPORTS,submodules=submodules)
     source=re.sub(r"/\*.*?\*/|//[^\n]*","",text,flags=re.S)
     h=re.search(r"\bmodule\s+"+re.escape(MODULE)+r"\s*\(",source);require(h is not None,"missing generated top")
     header,end=balanced(source,h.end()-1);body=source[end:source.index("endmodule",end)]
@@ -81,14 +81,15 @@ def hdl(text,axi):
     ic=one(instances(body,MODULE+"_"+fabric),"shared LW fabric");require(ic[0]==fabric,"wrong AFSM fabric instance")
     ip=ic[2]
     for k,v in nets.items():require(ip.get(k)==v,"AFSM fabric route "+k)
-    require(ip.get("clk_0_clk_clk")=="clk_clk" and ip.get(INSTANCE+"_reset_sink_reset_bridge_in_reset_reset")==reset,"AFSM fabric clock/reset mismatch")
+    endpoints={"overlay_ingress_slave":6,"file_windows_afsb":8,"file_windows_afge":5,INSTANCE+"_slave":5}
+    check_slave_fabric_reset(ip,reset,INSTANCE,submodules,MODULE,fabric,endpoints)
     hps_reset,_=hps_binding(body,ps,wires,ip,axi,MODULE);reset_binding(body,reset,{"~reset_reset_n","~"+hps_reset})
     return fabric
 def review(meta:Path,verilog:Path):
     require(meta.is_file() and verilog.is_file() and not meta.is_symlink() and not verilog.is_symlink(),"missing/unsafe generated inputs")
     require(meta.stat().st_size<20_000_000 and verilog.stat().st_size<10_000_000,"oversized generated inputs")
     raw=meta.read_bytes();require(b"<!DOCTYPE" not in raw.upper(),"DOCTYPE not allowed")
-    axi=metadata(ET.fromstring(raw));fabric=hdl(verilog.read_text(),axi)
+    axi=metadata(ET.fromstring(raw));fabric=hdl(verilog.read_text(),axi,submodules=verilog.parent/'submodules')
     windows={k:{"offset_bytes":v[1],"span_bytes":v[2]} for k,v in WINDOWS.items()};windows["admin"]={"offset_bytes":OFFSET,"span_bytes":SPAN}
     return {"status":"afsm_window_metadata_top_hdl_review_only","relative_windows":windows,"fabric":fabric,
             "physical_access_allowed":False,"generated_axi_completion_proven":False,"authority_proven":False,"full_qip_and_board_review_required":True}

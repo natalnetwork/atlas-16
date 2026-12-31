@@ -2404,3 +2404,10 @@ length/keep/command sequences. The previously pinned ROM verification
 compressor remains independent. This candidate is not connected to the
 memory bus, owner grants, existing FPGA tops, or native file API; HPS
 OpenSSL hashing is still the deployed host-reference path.
+
+### DOS2av: generated merged reset
+Quartus 25.1 actual lightweight fabric shares the combined board/HPS
+reset across the ROM overlay and three file/admin endpoints. Named
+translator/agent/FIFO connections in the actual fabric establish the
+reported structural reset binding; this does not prove AXI completion,
+drain, CDC timing, or privileged ownership.
