@@ -7151,3 +7151,16 @@ extracted ZIP tested six startup paths; no external network or JS errors.
 Common ROM 23730/24576. 369-page PDF, 186 diagrams; all prior 367 pages'
 text and links unchanged, prior outline prefix identical, four sampled old
 pages pixel identical, two new pages visually inspected. No physical release.
+
+### ROMBANK9k — cold native boot
+Common 23730 -> 23370 (1206 free), page6 2779 -> 3528. 22 paired native
+boot cases identical outcomes, startup +0..820 guest retires. Actual
+CPU/IR2: 105 rows, 303375 assertions, 30382 retires, 60764 modeled clocks,
+52 precise timer returns, 380 bounded reads, 163 selector writes,
+13798 overlay retirements. Guard failures before staged data access,
+post-entry trap retains page. Four executable mutants rejected.
+24 direct desktop cases, 14 alerts + three faults, 20 scene RTL rows
+582488 checks, F2 23 rows 681634 checks, live owner and eight file proof
+pairs and actual offline Chromium six paths verified. New screenshot
+identical to prior desktop. Prior 369 PDF pages text, links and outline
+preserved, four raster samples identical, two new pages inspected.

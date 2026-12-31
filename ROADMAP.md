@@ -1973,3 +1973,8 @@ BOOTMODE1 PC candidate verified: native checked ATLAS.CONF boot TEXT/DESKTOP;
 settings GUI intentionally later. Recover cold common ROM space before
 expanding native Files, DOS persistence and shared widgets; physical M10/IR2
 and M11 remain independent acceptance tracks.
+
+ROMBANK9k restores 360 words of common ROM headroom in verified PC candidate.
+Next priority: shared AtlasAES Window object table, close and maximize/restore
+native controls, exact original geometry, no minimize until multitasking.
+Then native Files, DOS persistence and shared widget bindings.

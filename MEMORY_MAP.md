@@ -1240,3 +1240,8 @@ BOOTMODE1 candidate: boot marker RAM14463 values 23130 TEXT+automount, 23131
 DESKTOP+automount, 23132 manual DESKTOP, zero manual TEXT. RAM14109/14105
 temporary preference/notice before desktop entry, staged file data 4096,
 private selector9 and pending launch values5/7/8. No new public ABI/MMIO.
+
+ROMBANK9k reuses gate scratch RAM3523..3526, BUSY=5 and EVENT=1/2/3 for
+cold setup/parser/notice only. No additional RAM or MMIO. Original selector
+restored and checked before common continuation. A denied pre-entry
+request may retain EVENT but never acquire BUSY or access the file.

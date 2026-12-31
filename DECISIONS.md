@@ -1573,3 +1573,11 @@ integration, not physical release.
 - BOOTMODE1: exact single-line native BOOT_MODE=TEXT or DESKTOP; valid
   checked disk file takes precedence, missing preserves preference, invalid
   or unreadable produces native safe-text error. GUI settings still later.
+
+- ROMBANK9k: relocate three cold boot helpers to page6; common hot routines
+  unchanged. Additional startup cycles accepted to free common ROM.
+- Window owns Closable and Maximizable properties and normal/maximized
+  state, saved normal geometry and native titlebar behavior. A compact
+  typed object table with 16-bit handles backs common ROM services;
+  language syntax is a binding decision, not a mandatory OO runtime.
+  Minimize/background processing waits for actual multitasking.

@@ -3725,3 +3725,11 @@ regression passed. Common ROM 23730/24576 (846 free). Systembook 369 pages,
 186 diagrams. PC preview, not board release. Settings GUI remains deferred.
 Next: relocate cold boot code to recover common ROM, then native Files,
 persistent DOS and shared ROM widget services. See Spec/atlas_native_boot_mode_candidate_v1.md.
+
+ROMBANK9k (separate PC candidate) moves cold setup/parser/notice to bank6;
+360 common words reclaimed, 1206 free, gate BUSY=5 exclusive; 22 paired
+guest boot outputs unchanged, 105 CPU/IR2 RTL rows (303375 checks), four
+executable mutants rejected; actual Chromium, desktop/modal/owner/file
+regression passed. Systembook 371 pages/187 diagrams. Next Window object
+table with typed handles, Closable/Maximizable flags and exact restore
+geometry; no minimize before multitasking. See Spec/atlas_native_boot_banked_design_v1.md.

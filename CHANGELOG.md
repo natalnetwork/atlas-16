@@ -1610,3 +1610,7 @@ regressions and machine-readable deterministic clock budget.
 - BOOTMODE1 native ATLAS.CONF boot TEXT/DESKTOP, verified fallback and
   preference precedence; 22 native boots, 58 parser RTL cases, Chromium
   extracted ZIP, 3 mutations rejected; 369-page systembook/186 diagrams.
+
+- ROMBANK9k: cold native boot setup/parser/notice moved to page6; 360 common
+  words reclaimed, equivalent 22 boots, 105 synchronous RTL rows, actual
+  offline Chromium and four mutations rejected; 371-page Systembuch.

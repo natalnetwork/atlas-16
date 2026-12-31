@@ -1509,3 +1509,7 @@ retained surfaces, physical IR2/Quartus/Fitter/board and M10 remain open.
 BOOTMODE1 checked native boot selection is resolved in PC candidate, not on
 physical SD. Persistent settings write and GUI still open; 846 common ROM
 words free, relocate cold boot routines before adding substantial services.
+
+ROMBANK9k frees 360 common ROM words (1206 available). Shared native Window
+property model and visible controls not yet implemented; no physical FPGA
+or SD-write qualification. Keep physical and public GUI ABI gates open.

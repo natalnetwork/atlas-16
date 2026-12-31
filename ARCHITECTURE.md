@@ -1981,3 +1981,10 @@ mounts verified AtlasFS, checks ATLAS.CONF using the native checksummed reader,
 validates the bounded one-line grammar and chooses TEXT or existing native
 desktop. Valid native file wins; missing preserves preference; malformed or
 unreadable forces safe TEXT with explanation. No new hardware authority.
+
+### ROMBANK9k cold boot helpers
+Private one-gate bank6 dispatch for boot setup, ASCII parser and fixed
+notices; phase/idle owner checks, fixed return target, original selector
+readback, timer-only IRQ. No public ABI. Window properties planned in one
+compact typed object table shared by language bindings, not a mandatory
+object runtime in each language.

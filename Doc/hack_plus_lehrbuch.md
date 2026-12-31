@@ -16748,3 +16748,64 @@ bei einem widersprüchlichen externen Bootwunsch und einer gültigen nativen
 Datei gelten?
 
 [Native Quellen, Konfigurationsformat und Testprotokoll](../Spec/atlas_native_boot_mode_candidate_v1.md).
+
+# Entwicklungsnachtrag: ROM-Platz für die Fensterverwaltung
+
+Die Entscheidung über den Startmodus wird nur beim Start getroffen. Die
+Fensterverwaltung dagegen verarbeitet später ständig Mausereignisse und
+Zeichenaufträge. Es wäre ungeschickt, den jederzeit sichtbaren Teil des
+ROM mit selten benötigtem Startcode zu füllen. Deshalb verschieben wir den
+geprüften Aufbau der Konfigurationssuche, den Parser und die festen
+Fehlermeldungen in Bank 6. Die gemeinsame ROM-Routine überprüft die
+Aufrufbedingungen, merkt sich die zuvor gewählte Bank und schaltet kontrolliert
+um. Die Routinen kehren nicht über eine frei berechenbare Sprungadresse zurück,
+sondern zu genau drei definierten Fortsetzungen.
+
+```mermaid
+flowchart TD
+ A["Gemeinsamer Boot-Einstieg"] --> B["Phase und freie Gate-Daten prüfen"]
+ B --> C["Alte Bank sichern, Bank 6 wählen"]
+ C --> D["Dateiname, Parser oder Fehlermeldung"]
+ D --> E["Bank und Eigentümerschaft bestätigen"]
+ E --> F["Alte Bank wiederherstellen und prüfen"]
+ F --> G["Fest definierte gemeinsame Fortsetzung"]
+ B -->|"Ungültig"| X["Sicher anhalten"]
+ E -->|"Ungültig"| X
+```
+
+Der gemeinsame Bereich sinkt von 23.730 auf 23.370 Wörter, sodass nun
+1.206 Wörter frei sind. Die zusätzliche Arbeit beim Start kostet im
+typischen TEXT-Fall 529 Gastinstruktionen, im DESKTOP-Fall 516. In der
+Fehlerbehandlung entstehen bis zu 820 zusätzliche Instruktionen. In der
+großen Rechnung sind das sehr kleine Werte: Im TEXT-Test lief das vollständige
+Startprogramm zuvor über drei Millionen Gastinstruktionen. Ohne Automount
+bleibt der logische Ablauf sogar exakt gleich lang. Die Prüfungen der
+Fenster- und Dateidienste wurden separat wiederholt. Diese Zahlen sind keine
+Messungen am DE10-Nano, sondern aus der funktionalen Gastlaufzeit; der
+synchrone CPU- und ROM-Prüfstand prüft zusätzlich die Bankumschaltung.
+
+## Warum Eigenschaften eines Window in einer Objekttabelle liegen sollen
+
+Für die kommende native Fensterverwaltung wollen wir nicht drei verschiedene
+Objektlaufzeiten bauen. Die Grundidee ist eine kompakte Tabelle von
+16-Bit-Wörtern. Ein Fenster besitzt einen Handle (eine vom System vergebene
+Kennung), einen Typ, Eigenschaften wie Closable und Maximizable, einen
+Zustand und eine Geometrie. Beim Maximieren wird die ursprüngliche Position
+und Größe gesichert; Wiederherstellen benutzt genau diese Werte. Das
+System übernimmt die Darstellung und das Ereignis des Bedienelements.
+
+Das ist objektorientiertes Denken ohne zwingend objektorientierte Sprache:
+Atlas BASIC und Atlas C können dieselben Methoden über Funktionen beziehungsweise
+Befehle aufrufen. Ein zukünftiger Python-Dialekt könnte dasselbe über
+Punktnotation ausdrücken. Die Systemroutine prüft Handle und Typ, nicht
+bloß einen vom Anwender berechneten RAM-Zeiger. Diese Architektur ist
+beschlossen, die zugehörige öffentliche API und das native Fensterverhalten
+sind noch zu implementieren. Minimieren oder Hintergrundbetrieb werden
+nicht vor einer wirklichen Multitasking-Unterstützung behauptet.
+
+**Übung:** Berechne die Zeitkosten der 529 zusätzlichen Instruktionen für
+ein idealisiertes Modell mit 25 Millionen Instruktionen pro Sekunde.
+Warum ist dieser Wert kein gemessener Startzeitvergleich auf dem FPGA?
+Welche Daten müssen beim Maximieren erhalten bleiben?
+
+[Geprüfter ROMBANK9k-Entwurf und Messprotokoll](../Spec/atlas_native_boot_banked_design_v1.md).

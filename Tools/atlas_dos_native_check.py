@@ -79,7 +79,7 @@ def recheck_page():
     body=body.replace('PUBLISH','RECHECK').replace('@SNAP_CRC\n','@WIDE_CHECK_CRC\n')
     return replace_once(body,jump('DOS1D_RETURN'),jump('DOS1D_FROM_WIDE_CHECK'))
 
-def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False,scene_candidate=False,desktop_alert_font=None,direct_candidate=False,boot_mode_candidate=False):
+def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_publish=False,cold_messages=False,crc_candidate=False,modal_candidate=False,scene_candidate=False,desktop_alert_font=None,direct_candidate=False,boot_mode_candidate=False,boot_banked_candidate=False):
     require_profile(profile)
     if type(lookup_recheck) is not bool:raise ValueError("lookup recheck must be explicit boolean")
     if lookup_recheck and profile!=8:raise ValueError("lookup recheck requires explicit IR2")
@@ -169,5 +169,12 @@ def build(source,*,profile=4,lookup_recheck=False,phase_isolation=False,owner_pu
         stage=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
         if sha(stage[0])!='73badd7991615c4019be54310d2786335cecbe7d899ddcc2b38f598a3a8f13ab':raise ValueError('boot mode predecessor drift')
         h,c=transform(h,c)
+    if type(boot_banked_candidate) is not bool:raise ValueError('boot banking must be explicit boolean')
+    if boot_banked_candidate:
+        if not boot_mode_candidate:raise ValueError('boot banking needs native boot mode')
+        from atlas_boot_mode_banked import transform
+        stage=partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,profile=8,extra_pages=[wide,*reserved])
+        if sha(stage[0])!='986856d25955f53785f5f2b689d0bc100432d83c77be3023fb2389c537682564':raise ValueError('boot bank predecessor drift')
+        h,c,reserved[1]=transform(h,c,reserved[1])
     return partition(h,extended=True,monitor_page=True,basic_expr_common=True,extra_common=c,extra_page=p,extra_monitor=m,
                      profile=8,extra_pages=[wide,*reserved])
