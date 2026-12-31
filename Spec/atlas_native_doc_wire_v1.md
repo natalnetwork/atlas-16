@@ -332,3 +332,21 @@ word/explicit checks. Simulated cycles are not physical elapsed time.
 The next step links this actual CPU/frontend path to the live ADW1
 C provider and AFSB service; independent physical trust and timing
 remain explicit. No R5/default ROM change.
+
+## DOS2bl — live CPU/ADW1/C composition
+
+The synchronous CPU test now uses the real retired guest frontend,
+real AFSB service, grant echo, independent ADW1 CDC window and real C
+witness client/supervisor together, with an independent HPS clock.
+Three cases passed: successful native capture and detached delivery,
+second-reply CRC corruption, and live witness read loss. Successful
+capture remains incomplete at the retired draining point; the exact
+native return permits detached delivery. CRC corruption is detected
+before delivery. An ambiguous ADW1 access poisons the client, fences
+the service, and native cleanup scrubs before fail-stop; its subsequent
+CANCEL cannot pass the revoked guest grant. No storage mutation is
+performed in this suite. 4,453,993 simulated clocks, 5,099 explicit
+checks and 16 coherent query observations across the three cases.
+The initial launch, independent mount/ROM proof and authority are
+fixtures, not physical board evidence. No default ROM or R5 profile
+change; no guest SAVE or FAT32 write acceptance is claimed.

@@ -62,7 +62,7 @@ rc=${PIPESTATUS[0]}
 set -e
 printf '%s\n' "$rc" > cdc_evidence/cdc.exit-code
 tar -C cdc_evidence -czf Atlas16-AFSM-CDC-Evidence.tar.gz .
-printf '\nTimeQuest Exit-Code: %s\nBitte Atlas16-AFSM-CDC-Evidence.tar.gz zurueckschicken, auch bei Fehlern.\n' "$rc"
+printf '\nTimeQuest Exit-Code: %s\nERGEBNISDATEI: %s/Atlas16-AFSM-CDC-Evidence.tar.gz\nBitte genau diese Datei senden, auch bei Fehlern.\n' "$rc" "$project"
 exit "$rc"
 '''
 def package(source,evidence,out):
