@@ -2466,3 +2466,9 @@ remain technical reference only until the system project is complete.
   nonwrapping owner-bound version, immutable source capture/hold and
   verified release with actual HPS witness; remaining page6 803 words,
   common 262. Avoid any normal event cycle regression.
+
+- [ ] DOS2be: replace model/fixture native snapshot provider with actual
+  authenticated typed HPS capture route (reuse existing AFSB if feasible,
+  no raw CPU RAM access), owner/version/PC witness, verified release,
+  native SAVE filename/status/receipt. Qualify USB/FAT32 and fault
+  recovery physically; preserve R4 pinned and normal key cycle budget.

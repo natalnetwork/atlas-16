@@ -1606,3 +1606,10 @@ mode, bank; clear before fixed return, no persistent grant. Code proof
 reads fixed primary loaded image RAM14752..16231 (1,480 words), no RAM
 writes within verifier. No new production allocations, modal conflict
 remains. Explicit linked common 24,314, page6 7,389 words.
+
+DOS2be opt-in native gate BUSY10/event22 spans pages6/5; counter
+3764..3766 (low/high/owner), fixture ACK3767..3770, poll3771..3772.
+Existing phase-local freeze/version 3732..3734, snapshot 3738..3755 and
+5500..6011 retained only under cold gate until verified release or
+fail-stop. No modal co-link or public physical map. Common 24,436,
+page5 4,130, page6 7,551 words in explicit candidate.

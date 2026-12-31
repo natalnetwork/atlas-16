@@ -1952,3 +1952,9 @@ review remain open. No assembler, programming or media authorization.
 - DOS2bd exact actual Writer identity proven in CPU RTL and opt-in
   linked gate; still no real cold save dispatcher/secured snapshot
   lease, version issuer or physical HPS provider. Keep result ephemeral.
+
+- DOS2be native cold slot/version/hold/scrub and live model → C → FWR
+  transaction tested in explicit opt-in profile. Current ACK provider
+  fixture has no physical transport; actual HPS cannot assume direct
+  CPU-local RAM access. Independent witness/mapping and production
+  reset/exception/other bus exclusion, public SAVE and FAT32 remain open.

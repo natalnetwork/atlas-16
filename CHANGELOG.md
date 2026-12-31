@@ -2022,3 +2022,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 - DOS2bd: compact exact identity check of actual copied SDK Writer
   image with cold native owner/phase/bank gate, no normal event changes.
+
+- DOS2be: actual linked cold snapshot lifetime, native owner/version,
+  bounded hold and verified scrub/release; live native model to C FWR
+  synthetic-volume flow plus real synchronous CPU/bank RTL lease tests.

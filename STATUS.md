@@ -4415,3 +4415,11 @@ or checksum, grouped OR/AND exact, 1,493 RTL cases incl every mutated
 word. Explicit cold gate links into prior DOS2aa with owner/phase checks;
 22 linked cases and 12 ordinary key/render pairs with identical cycles.
 Common 24,314/24,576, page6 7,389/8,192; active ROM/R4 unchanged.
+
+### DOS2be — exclusive native Writer snapshot lifecycle and live C FWR
+Exact genuine image verified, actual native nonwrapping owner-version,
+read-only cold capture, fixed held scheduler wait, verified scrub and
+release; timeout/mismatches fail-stop. Native linked model and actual
+CPU/bank RTL (4 cases) passed. Two actual native model edits traversed
+live C ingest and C FWR to exact synthetic file image. Physical HPS ACK
+and transport still fixture-only; active ROM/R4 unchanged.

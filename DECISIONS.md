@@ -2042,3 +2042,12 @@ code under the cold owner/phase gate. 6,346 proof words instead of 7,686
 straight comparisons; no external reference table or new hardware.
 Result D is ephemeral after selector restore, not reusable authority.
 Normal event path bytecode and retirements unchanged; pin exact image.
+
+### DOS2be — serialized cold lifetime, not persistent shared staging
+Native owner-scoped nonwrapping counter, genuine code proof, fixed gate
+retained across capture and bounded wait; no normal scheduler with ready
+marker. Release withdraws marker then zeroes and reads back all words,
+clears metadata and restores selectors. Wrong ACK/timeout/failure stops;
+live revoke withdraws marker/owner without blind overwrite. The model
+provider drives real native release through actual C ingest; production
+HPS route remains separate and may reuse typed transport.

@@ -7998,3 +7998,14 @@ code reads. Omitted OR/AND negative implementations rejected. Actual
 linked DOS2aa candidate: 22 cold gate cases, 6,813 genuine retires,
 12 normal key/render pairs identical instructions and banks; common
 24,314, page6 7,389. No public guest entry or physical qualification.
+
+### DOS2be exclusive native lease, linked CPU RTL and live C FWR
+Actual linked reference: two committed Writer versions plus real owner
+revoke/relaunch, native version/cold-init/overflow, identity, seven
+fault/timeout variants, scrub mismatch, live revoke, six ordinary key
+pairs exact. First cold ready 12,429, release 10,809, second ready 12,473
+retires. Five linked mutations denied. Actual CPU/bridge/window RTL
+4 cases, 174,420 clocks, 87,292 retires, 60 external reads, 3,584 checked
+words. Live native model+C ingest+FWR: 11 typed results, two document
+versions, exact synthetic image, prior snapshot immutable, changed mode
+host refusal with native timeout scrub. Physical transport fixture only.
