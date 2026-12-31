@@ -4753,3 +4753,12 @@ generation. Exact original Qsys archive supported directly. 23
 collector, ten Qsys-copy, eleven report defects rejected; mock Map
 success/failure/source-drift entry tests pass. Actual v4 vendor Map,
 Fit, full generated BSP and physical boot remain open.
+
+DOS2aj2a: explicit guarded vfat replacement with preserved original.
+Two NOREPLACE moves (not unsupported RENAME_EXCHANGE or plain
+rename), exact expected old bytes, independent new/old readbacks
+and bounded flushes. Old backup retained until new verified; any
+uncertainty fences the session. 14 behavior groups, 22 injected
+syscall faults plus two competing entries, 11 compiling mutants.
+Existing create/interchange/release tests retained. No actual
+physical FAT32 or power-loss claim.

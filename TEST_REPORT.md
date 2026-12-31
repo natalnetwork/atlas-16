@@ -8639,3 +8639,16 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   archive with mock Map success, exit 7 and source change; correct
   result archives, immutable input checks and refusal to overwrite.
   This is not a vendor Map result, fit, STA or physical permission.
+
+### DOS2aj2a: guarded existing-file replacement
+- Pinned actual target Linux vfat accepts RENAME_NOREPLACE only;
+  verify new stage, preserve old under backup, publish new under
+  original name without overwrite, verify/flush both before removing
+  exact backup. No power-loss atomicity claim.
+- 14 behavioral checks/groups, 22 syscall-injection cases, two
+  competing-name cases, 11 compiling defects rejected. At any
+  uncertain first or second move or late failure, no session replay.
+- Existing create: 21 POSIX groups, 16 fault cases, 15 compiled
+  legacy defects; 34 mountinfo and seven ordinary-path refusals,
+  six interchange groups, 31 release mountinfo and nine lifecycle
+  groups pass. No ARM execution, physical vfat mount or media touched.

@@ -2145,3 +2145,9 @@ review remain open. No assembler, programming or media authorization.
   lacks Quartus; local stub elaboration is not a vendor result.
   Owner's prior Qsys archive is complete for exact Qsys copying,
   not for the full QTS/BSP. Await actual Map/fit and BSP evidence.
+
+- DOS2aj2a: guarded replacement verified on real disposable POSIX
+  files only. Read-only recovery observation and actual HPS vfat
+  mount/USB/SD/power-loss testing, guest authority and physical
+  boot remain open. No automatic backup or stage deletion after
+  an uncertain operation.

@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 #define TEMP_NAME "ATLASNEW.TMP"
+#define BACKUP_NAME "ATLASOLD.BAK"
 #define CHUNK 65536u
 
 typedef struct atlas_vfat_exchange_result result;
@@ -59,7 +60,7 @@ static int canonical(const char *s,char out[13]){
     return 1;
 }
 static int guest_name(const char *s,char out[13]){
-    return canonical(s,out)&&strcmp(out,TEMP_NAME);
+    return canonical(s,out)&&strcmp(out,TEMP_NAME)&&strcmp(out,BACKUP_NAME);
 }
 static int same_inode(const struct stat *a,const struct stat *b){
     return a->st_dev==b->st_dev&&a->st_ino==b->st_ino;
@@ -106,6 +107,7 @@ static result scan(atlas_vfat_exchange *v,struct listing *list){
         char name[13];
         if(!canonical(d->d_name,name)){z=r(AVX_UNSUPPORTED,0,AVX_SCAN);break;}
         if(!strcmp(name,TEMP_NAME)){v->stopped=1;z=r(AVX_RECOVERY,0,AVX_SCAN);break;}
+        if(!strcmp(name,BACKUP_NAME)){v->stopped=1;z=r(AVX_RECOVERY,0,AVX_SCAN);break;}
         if(list->n==AVX_MAX_FILES){z=r(AVX_LIMIT,0,AVX_SCAN);break;}
         struct row *row=&list->row[list->n];memset(row,0,sizeof *row);
         if(fstatat(v->fd,d->d_name,&row->st,AT_SYMLINK_NOFOLLOW)){z=io(errno,AVX_SCAN);break;}
@@ -280,6 +282,130 @@ result atlas_vfat_exchange_create(atlas_vfat_exchange *v,const char *name,const 
     if(z.code)return stop_unknown(v,z);
     return z;
 }
+/* The pinned Linux vfat driver rejects RENAME_EXCHANGE. Never use a
+ * destructive plain rename, and never retry an uncertain operation. */
+static int move_new(atlas_vfat_exchange *v,const char *from,const char *to){
+#ifdef SYS_renameat2
+    return (int)syscall(SYS_renameat2,v->fd,from,v->fd,to,RENAME_NOREPLACE);
+#else
+    (void)v;(void)from;(void)to;errno=ENOSYS;return -1;
+#endif
+}
+static result absent_named(atlas_vfat_exchange *v,const char *name,int phase){
+    result z=gate(v,phase);if(z.code)return z;
+    struct stat s;
+    if(!fstatat(v->fd,name,&s,AT_SYMLINK_NOFOLLOW))return r(AVX_EXISTS,EEXIST,phase);
+    return errno==ENOENT?r(AVX_OK,0,phase):io(errno,phase);
+}
+static result exact_named_inode(atlas_vfat_exchange *v,const char *name,const struct stat *st,size_t n,int phase){
+    result z=gate(v,phase);if(z.code)return z;
+    struct stat named;
+    if(fstatat(v->fd,name,&named,AT_SYMLINK_NOFOLLOW)||!safe_file(v,&named)||
+       !same_inode(st,&named)||(uint64_t)named.st_size!=n)return r(AVX_IO,ESTALE,phase);
+    return r(AVX_OK,0,phase);
+}
+static result sync_directory(atlas_vfat_exchange *v,int phase){
+    result z=gate(v,phase);if(z.code)return z;
+    if(fsync(v->fd))return io(errno,phase);
+    z=gate(v,phase);if(z.code)return z;
+    if(syncfs(v->fd))return io(errno,phase);
+    return gate(v,phase);
+}
+/* Verify the original pinned descriptor and the current named entry before
+ * the first move. Distinguish stale expected bytes from I/O failures. */
+static result expected_old(atlas_vfat_exchange *v,int fd,const char *name,const struct stat *st,
+    const unsigned char *data,size_t n,int phase){
+    result z=gate(v,phase);if(z.code)return z;
+    struct stat a,b,named;
+    if(fstat(fd,&a)||!safe_file(v,&a)||!unchanged(st,&a)||
+       fstatat(v->fd,name,&named,AT_SYMLINK_NOFOLLOW)||!safe_file(v,&named)||!unchanged(st,&named))
+        return r(AVX_IO,ESTALE,phase);
+    if((uint64_t)a.st_size!=n)return r(AVX_VERIFY,0,phase);
+    unsigned char *buf=malloc(n?n:1);if(!buf)return io(ENOMEM,phase);
+    z=read_exact(v,fd,buf,n,phase);
+    if(!z.code&&(fstat(fd,&b)||!safe_file(v,&b)||!unchanged(&a,&b)||
+       fstatat(v->fd,name,&named,AT_SYMLINK_NOFOLLOW)||!safe_file(v,&named)||!unchanged(&a,&named)))
+        z=r(AVX_IO,ESTALE,phase);
+    if(!z.code&&n&&memcmp(buf,data,n))z=r(AVX_VERIFY,0,phase);
+    free(buf);
+    if(!z.code)z=gate(v,phase);
+    return z;
+}
+result atlas_vfat_exchange_replace(atlas_vfat_exchange *v,const char *name,
+    const void *old_data,size_t old_n,const void *new_data,size_t new_n){
+    char key[13];
+    if(!guest_name(name,key)||(!old_data&&old_n)||(!new_data&&new_n))return r(AVX_INVALID,EINVAL,AVX_VALIDATE);
+    if(old_n>AVX_MAX_FILE||new_n>AVX_MAX_FILE)return r(AVX_LIMIT,0,AVX_VALIDATE);
+    struct listing list;result z=scan(v,&list);if(z.code)return z;
+    struct row *row=find(&list,key);if(!row)return r(AVX_NOT_FOUND,ENOENT,AVX_SCAN);
+    /* Use the exact observed spelling, not a second potentially distinct
+     * case-insensitive alias. Replacement needs two extra directory states. */
+    if(list.n==AVX_MAX_FILES)return r(AVX_LIMIT,0,AVX_SCAN);
+    struct stat oldst,newst;
+    z=gate(v,AVX_READ);if(z.code)return z;
+    int oldfd=pin_existing(v,row->actual,&oldst);
+    if(oldfd<0)return io(errno,AVX_READ);
+    if(!unchanged(&row->st,&oldst))z=r(AVX_IO,ESTALE,AVX_READ);
+    if(!z.code)z=expected_old(v,oldfd,row->actual,&oldst,old_data,old_n,AVX_READ);
+    if(!z.code)z=gate(v,AVX_STAGE);
+    if(z.code){close(oldfd);return z;}
+    int newfd=openat(v->fd,TEMP_NAME,O_RDWR|O_CREAT|O_EXCL|O_CLOEXEC|O_NOFOLLOW,0600);
+    if(newfd<0){
+        int e=errno;close(oldfd);
+        if(e==EEXIST){v->stopped=1;return r(AVX_RECOVERY,e,AVX_STAGE);}
+        return io(e,AVX_STAGE);
+    }
+    int have_new=fstat(newfd,&newst)==0&&safe_file(v,&newst);
+    if(!have_new)z=r(AVX_IO,ESTALE,AVX_STAGE);
+    if(!z.code)z=write_exact(v,newfd,new_data,new_n);
+    if(!z.code)z=gate(v,AVX_FLUSH);
+    if(!z.code&&fsync(newfd))z=io(errno,AVX_FLUSH);
+    if(!z.code)z=verify_named(v,TEMP_NAME,&newst,new_data,new_n,AVX_READBACK);
+    if(!z.code)z=expected_old(v,oldfd,row->actual,&oldst,old_data,old_n,AVX_BACKUP);
+    if(!z.code)z=exact_named_inode(v,TEMP_NAME,&newst,new_n,AVX_BACKUP);
+    if(!z.code)z=absent_named(v,BACKUP_NAME,AVX_BACKUP);
+    if(z.code){
+        result clean;
+        if(z.code==AVX_EXISTS){v->stopped=1;clean=r(AVX_RECOVERY,z.error,z.phase);}
+        else clean=cleanup(v,have_new?&newst:NULL,z);
+        close(newfd);close(oldfd);return clean;
+    }
+    /* First move preserves original bytes while neither overwriting a
+     * competing backup nor claiming power-loss atomicity. */
+    if(move_new(v,row->actual,BACKUP_NAME)){
+        int e=errno;
+        if(e==ENOSYS||e==EINVAL||e==EOPNOTSUPP){
+            result clean=cleanup(v,&newst,r(AVX_UNSUPPORTED,e,AVX_BACKUP));
+            close(newfd);close(oldfd);return clean;
+        }
+        close(newfd);close(oldfd);
+        if(e==EEXIST){v->stopped=1;return r(AVX_RECOVERY,e,AVX_BACKUP);}
+        return stop_unknown(v,io(e,AVX_BACKUP));
+    }
+    /* From here on a rename may already have changed the directory.
+     * No automatic repair, deletion, retry or rollback on uncertainty. */
+    z=sync_directory(v,AVX_BACKUP);
+    if(!z.code)z=verify_named(v,BACKUP_NAME,&oldst,old_data,old_n,AVX_BACKUP);
+    if(!z.code)z=absent_named(v,row->actual,AVX_PUBLISH);
+    if(!z.code)z=exact_named_inode(v,TEMP_NAME,&newst,new_n,AVX_PUBLISH);
+    if(!z.code&&move_new(v,TEMP_NAME,row->actual))z=io(errno,AVX_PUBLISH);
+    if(!z.code)z=sync_directory(v,AVX_FINAL);
+    if(!z.code)z=verify_named(v,row->actual,&newst,new_data,new_n,AVX_FINAL);
+    if(!z.code)z=verify_named(v,BACKUP_NAME,&oldst,old_data,old_n,AVX_FINAL);
+    /* Delete only the exact old inode after the new named file has
+     * already been flushed and independently reopened/read back. */
+    if(!z.code)z=exact_named_inode(v,row->actual,&newst,new_n,AVX_RETIRE);
+    if(!z.code)z=exact_named_inode(v,BACKUP_NAME,&oldst,old_n,AVX_RETIRE);
+    if(!z.code&&unlinkat(v->fd,BACKUP_NAME,0))z=io(errno,AVX_RETIRE);
+    if(!z.code)z=sync_directory(v,AVX_RETIRE);
+    if(!z.code)z=verify_named(v,row->actual,&newst,new_data,new_n,AVX_RETIRE);
+    if(!z.code)z=absent_named(v,BACKUP_NAME,AVX_RETIRE);
+    if(close(newfd)&&!z.code)z=io(errno,AVX_RETIRE);
+    if(close(oldfd)&&!z.code)z=io(errno,AVX_RETIRE);
+    if(!z.code)z=gate(v,AVX_RETIRE);
+    if(z.code)return stop_unknown(v,z);
+    return z;
+}
 result atlas_vfat_exchange_prepare_eject(atlas_vfat_exchange *v){
     struct listing list;result z=scan(v,&list);if(z.code)return z;
     z=gate(v,AVX_EJECT);if(z.code)return z;
@@ -306,9 +432,9 @@ const char *atlas_vfat_exchange_description(int code){
         case AVX_IO:return "File access, synchronization or readback failed";
         case AVX_LIMIT:return "Exchange size, file-count or output capacity exceeded";
         case AVX_UNKNOWN:return "Publication or flush outcome unverified; stop and inspect, do not retry";
-        case AVX_RECOVERY:return "Staged artifact retained or cleanup unverified; stop and inspect, do not retry";
+        case AVX_RECOVERY:return "Staged or backup artifact retained or cleanup unverified; stop and inspect, do not retry";
         case AVX_NO_SPACE:return "Exchange volume has insufficient free space";
-        case AVX_VERIFY:return "File digest does not match the independently expected bytes";
+        case AVX_VERIFY:return "File content or digest does not match the independently expected bytes";
         case AVX_BUSY:return "Unresolved or active file service; verified drain required before release";
         default:return "Unknown exchange error";
     }

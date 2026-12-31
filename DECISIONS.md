@@ -2224,3 +2224,10 @@ enable or disable traffic from a DT property before drain is proven.
   default/AV project source sets; do not silently include new
   document modules. Collect BSP sources separately without running
   uploaded vendor code or exposing private metadata.
+
+- DOS2aj2a: replacement requires explicit equivalent old bytes. The
+  pinned Linux vfat does not implement RENAME_EXCHANGE. Preserve
+  original bytes via a separate backup with two NOREPLACE moves,
+  no destructive rename or implicit resolution of unknown artifacts.
+  Document interim absence of original name and lack of FAT32
+  power-loss atomicity. Existing create-only operation unchanged.

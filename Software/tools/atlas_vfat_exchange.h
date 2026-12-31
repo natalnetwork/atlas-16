@@ -5,8 +5,9 @@
 #include <stdint.h>
 #define AVX_MAX_FILE (4u*1024u*1024u)
 #define AVX_MAX_FILES 256u
-/* Conservative 8.3 ASCII root exchange, create only. No raw device
- * accesses, mount commands, replacement, or guest-controlled root paths.
+/* Conservative 8.3 ASCII root exchange. Create or explicit verified
+ * replacement; no raw device
+ * accesses, mount commands, or guest-controlled root paths.
  * A trusted administrator must arrange exclusive service use of the
  * admitted filesystem; unrelated host writers are not supported. */
 typedef struct atlas_vfat_exchange atlas_vfat_exchange;
@@ -17,7 +18,7 @@ enum atlas_vfat_exchange_code {
 };
 enum atlas_vfat_exchange_phase {
     AVX_VALIDATE, AVX_SCAN, AVX_READ, AVX_STAGE, AVX_FLUSH, AVX_READBACK,
-    AVX_PUBLISH, AVX_FINAL, AVX_EJECT
+    AVX_PUBLISH, AVX_FINAL, AVX_EJECT, AVX_BACKUP, AVX_RETIRE
 };
 struct atlas_vfat_exchange_result {int code,error,phase;};
 struct atlas_vfat_exchange_entry {char name[13];uint32_t size;};
@@ -31,6 +32,13 @@ struct atlas_vfat_exchange_result atlas_vfat_exchange_open_guarded(int,atlas_vfa
 struct atlas_vfat_exchange_result atlas_vfat_exchange_list(atlas_vfat_exchange *,struct atlas_vfat_exchange_entry *,size_t,size_t *);
 struct atlas_vfat_exchange_result atlas_vfat_exchange_read(atlas_vfat_exchange *,const char *,void *,size_t,size_t *);
 struct atlas_vfat_exchange_result atlas_vfat_exchange_create(atlas_vfat_exchange *,const char *,const void *,size_t);
+/* Explicit replace: caller supplies the complete expected old bytes.
+ * Both old/new lengths bounded. Two no-replace renames preserve the
+ * old data in ATLASOLD.BAK until independent new readback. FAT32 is not
+ * a journaled filesystem; after an ambiguous move/flush/cleanup stop,
+ * retain any remaining artifacts and inspect; never replay blindly. */
+struct atlas_vfat_exchange_result atlas_vfat_exchange_replace(atlas_vfat_exchange *,const char *,
+    const void *,size_t,const void *,size_t);
 /* Sync and permanently stop this session; does NOT unmount or authorize
  * physical removal. Separate privileged eject policy must verify unmount. */
 struct atlas_vfat_exchange_result atlas_vfat_exchange_prepare_eject(atlas_vfat_exchange *);

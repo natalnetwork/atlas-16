@@ -2784,3 +2784,9 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   actual vendor Map/Fit and BSP still need owner-generated evidence.
 - [ ] DOS2cg3c2f2b2b: review actual Map result, then distinct exact
   Fit/STA/CDC and generated QTS/BSP; no programming/physical action.
+
+- [x] DOS2aj2a explicit guarded vfat replacement of selected existing
+  file, exact expected old bytes, preserved original backup,
+  typed uncertain failure and no replay, POSIX fixture tests.
+- [ ] DOS2aj2b read-only inspection of interrupted replacement with
+  exact independent old/new byte expectations; do not auto-recover.
