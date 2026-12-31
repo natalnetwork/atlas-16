@@ -1611,3 +1611,13 @@ integration, not physical release.
   on return reconstruct ordinary client. Never use guest button event
   for native X. Fixed geometry precedes dynamic protected descriptor,
   so this is not yet a full app-level Window manager.
+
+- DOS2b: staging authority is opaque trusted owner plus exact immutable
+  generation, one sequential file transaction, no duplicate COMMIT,
+  digest and explicit replacement, unknown completion fenced rather
+  than retried. A current visible generation observation after uncertainty
+  is not proof of power-loss durability.
+- Complete reliable filesystem before further product applications.
+  ODT/ODS interoperable supported subset; compact native model + HPS
+  codec. FAT32 USB via HPS as separately qualified storage path, not
+  equivalence with POSIX AtlasFS generation semantics.

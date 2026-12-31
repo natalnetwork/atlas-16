@@ -1,0 +1,16 @@
+{
+  "profile": "DOS2b private POSIX regular-image host reference",
+  "service_test_groups": 16,
+  "maximum_file_bytes": 4194304,
+  "maximum_file_chunks": 8192,
+  "chunk_bytes": 512,
+  "concurrent_commit_requests": 2,
+  "backend_commit_calls_on_concurrent_replay": 1,
+  "actual_c_provider_old_new_old_exact": true,
+  "read_only_c_provider_write_denied": true,
+  "mutants_rejected": 10,
+  "dos2a_regression_groups": 21,
+  "atlasfs_v1_regression_groups": 10,
+  "physical_timing_or_media_qualification": false,
+  "guest_native_abi": false
+}

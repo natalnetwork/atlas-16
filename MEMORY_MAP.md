@@ -1272,3 +1272,8 @@ AES2d real Calc envelope uses existing private GUI record/scratch RAM
 data bank or MMIO. Private sentinel 32767 denied as Calc app button
 ID, reserved only for confirmed native close path. Shared table still
 requires audited allocation and gate.
+
+DOS2b does not allocate guest RAM, MMIO or SYS numbers. Host reference
+bounds one staged file to 4 MiB, chunk 512 bytes, 32-bit monotone local
+grant/transaction IDs. Exact immutable current and staging receipts;
+future native transport requires authenticated boot epoch and owner.

@@ -1538,3 +1538,8 @@ AES2d first real native Calc boundary/close verified. Common ROM headroom
 Need exclusive linked staging and owner/handle/geometry receipt,
 checked banked service and pointer capture; viewport reflow for
 Editor/Writer and MenuBar; no live storage writes or hardware release.
+
+DOS2b private host staged-write lifecycle verified. No guest/native
+mailbox, protected data transfer, ARM service, durable reset/boot epoch,
+explicit qualified remount, directory delete/rename or physical
+USB/FAT32 writes. Prioritize these before RC1 rich Writer/Office.

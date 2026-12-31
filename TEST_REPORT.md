@@ -7227,3 +7227,18 @@ font/DIR unchanged; Counter launch +6 and F1 roundtrip -7 guest
 instructions. Common 23991 (585 free), no additional pages/gates.
 System PDF380 pages/191 diagrams, prior378 texts/links/outline exact,
 3 raster checks identical; both new pages visually inspected.
+
+### DOS2b — staged AtlasFS file write host reference
+16 actual regular-image groups, including exact last chunk retransmit,
+foreign/stale owner and transaction, size/name/digest, explicit replace,
+4 MiB/8192 chunks and concurrent duplicate commit (one backend call),
+expiry/deadline/revoke, stale global generation, digest failure, blocked
+LBA, commit failure unchanged, uncertain prior/proposed/other read-only
+reconciliation and unexpected post-rename failure fence. Real production
+C read-only provider opened old image before service COMMIT, consumed
+old/new/old exact bytes afterward and rejected writes. Readable error
+details and explicit do-not-retry uncertainty. Ten executable service
+mutations rejected. DOS2a21 and v1 atlasfs10 tests passed. No new ROM
+or hardware simulation: deliberately host-only service reference.
+System PDF382 pages/192 diagrams. Prior380 texts/links/outline exact,
+three raster samples unchanged, both added pages visually inspected.

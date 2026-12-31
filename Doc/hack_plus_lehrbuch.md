@@ -17135,3 +17135,105 @@ Client-Ursprungs geprüft werden, wenn unsere CPU nur
 16-Bit-Arithmetik besitzt?
 
 [Technische Spezifikation und Abnahmegrenzen](../Spec/atlas_aes_calc_client_design_v1.md).
+
+# Entwicklungsnachtrag: Eine Datei sicher an den Speicherdienst übergeben
+
+Unser bisheriger Schreibdienst DOS2a erzeugt eine vollständige neue
+Generation eines AtlasFS-Abbilds. Das alte lesbare Abbild bleibt
+erhalten. Was fehlt zwischen einem Programm, beispielsweise
+AtlasWriter, und diesem transaktionalen Speicherdienst?
+Ein Sender darf niemals annehmen, dass ein übertragener Block schon
+auf der SD-Karte steht. Er muss die einzelnen bestätigten
+Übertragungsschritte und die endgültige Veröffentlichung unterscheiden.
+
+DOS2b definiert daher zunächst einen privaten, begrenzten
+Schreibablauf. Ein geprüfter Besitzer erhält vom vertrauenswürdigen
+Host eine eindeutige Schreibberechtigung, die zu genau einer
+Speichergeneration gehört. Der Aufruf BEGIN nennt Dateiname,
+erwartete Länge, SHA-256-Prüfsumme und die ausdrückliche
+Erlaubnis zum Ersetzen einer vorhandenen Datei. Es folgen
+höchstens 512 Byte je Block, in genau der vereinbarten Reihenfolge.
+Ein identischer wiederholter letzter Block wird nur erneut
+bestätigt, nicht ein zweites Mal angehängt. Eine Unterbrechung
+vor COMMIT verwirft die vorübergehenden Daten.
+
+```mermaid
+flowchart TD
+ A["Geprüfter Besitzer und aktuelle Generation"] --> B["BEGIN: Name, Länge, Prüfsumme"]
+ B --> C["512-Byte-Blöcke in Reihenfolge"]
+ C --> D{"Vollständig, SHA-256 stimmt?"}
+ D -->|Nein| E["Nicht veröffentlichen"]
+ D -->|Ja| F["COMMIT genau einmal"]
+ F --> G["DOS2a: schreiben, prüfen, CURRENT umsetzen"]
+ G --> H{"Endgültige Bestätigung?"}
+ H -->|Ja| I["Neue Generation bestätigt; alter Mount unverändert"]
+ H -->|Ungewiss| J["Sperren, Zustand lesend klären; nicht wiederholen"]
+```
+
+Der geprüfte Host-Prototyp übermittelte eine Datei von 4 MiB
+in 8.192 Blöcken. Zwei gleichzeitig angeforderte COMMIT-Aufrufe
+führten trotzdem zu nur einer Speicherschreibtransaktion.
+Ein tatsächlich geöffneter C-Lesetreiber hielt währenddessen
+sein altes Abbild fest. Danach verglich er nacheinander
+jedes Byte der alten, der neuen und erneut der alten Generation.
+16 Testgruppen und zehn absichtlich fehlerhaft veränderte
+Implementierungsvarianten prüften die Besitz-, Zeitablauf-
+und Fehlerpfade. Eine verständliche Fehlermeldung nennt
+die Datei und beispielsweise den gesperrten logischen Sektor.
+Bei ungewisser Veröffentlichung fordert sie ausdrücklich
+zur Prüfung auf, nicht zur unkontrollierten Wiederholung.
+
+Das ist noch kein native AtlasOS-Schreibaufruf. Der nächste
+Schritt verbindet den Speicherdienst mit einem überprüfbaren
+HPS-Transport und gestaltet die erneute Mount-Freigabe.
+Ein FAT32-USB-Stick ist eine weitere, getrennt zu prüfende
+Austauschmöglichkeit über die USB-Host-Funktion des ARM-HPS.
+Die bisherigen POSIX-Transaktionsgarantien gelten nicht
+automatisch für FAT32. Vor der größeren Textverarbeitung
+muss diese Grundlage zuverlässig funktionieren.
+
+## Was erhält ein Programm vom Dateidienst?
+
+Die numerische Transaktionsnummer allein ist keine
+Schreibberechtigung. Der Host muss zusätzlich den Besitzer
+und die beim Öffnen nachgewiesene Speichergeneration kennen.
+Im jetzigen Host-Prüfstand übernimmt ein nur innerhalb des
+Prozesses gültiges Objekt diese Aufgabe; im späteren
+HPS-Protokoll muss eine neue Sitzung nach einem Neustart
+auch alte Nummern zuverlässig ungültig machen. Die
+SHA-256-Prüfsumme schützt die Übertragung gegen unerwartet
+veränderte Daten, sie ersetzt nicht die Prüfung der
+Berechtigung.
+
+| Ergebnis | Bedeutung und Verhalten des Programms |
+|---|---|
+| COMMITTED | Neue Generation wurde veröffentlicht und erneut gelesen; altes Abbild bleibt bis zum bewussten Remount bestehen. |
+| UNCHANGED | Dieser Vorgang hat keine neue Generation veröffentlicht. Bei einem Fehler in der alten Datei muss diese dennoch geprüft werden. |
+| UNKNOWN | Veröffentlichung möglicherweise erfolgt. Die Schreibberechtigung bleibt gesperrt; nicht erneut schreiben. |
+| PROPOSED_VISIBLE | Eine lesende Nachprüfung hat die erwartete neue Generation gefunden. Das ersetzt keine Prüfung nach einem echten Stromausfall. |
+| PRIOR_VISIBLE / OTHER_GENERATION | Die bisherige oder eine andere Generation ist sichtbar; keine Wiederholung ohne neue geprüfte Freigabe. |
+
+Betrachten wir einen Fehler im dritten logischen Sektor
+(LBA 2, da wir bei null beginnen). Beim geprüften
+BLOCKED_WRITE-Test bleibt das alte Abbild unverändert,
+die Fehlermeldung nennt A.TXT und LBA 2. Wer lediglich
+einen Fehlercode ohne Kontext erhielte, müsste diesen
+Zusammenhang separat ermitteln. Die spätere AtlasDOS-API
+soll dieselben Informationen dem Anwendungsprogramm und
+dem Anwender zur Verfügung stellen.
+
+Bei einem FAT32-Wechseldatenträger reicht es nicht,
+einfach das Dateihandle zu schließen und den Stick
+herauszuziehen. Die Schreibpuffer müssen geleert,
+das Ergebnis erneut geprüft und der Datenträger sicher
+ausgehängt werden. Ein bereits ausgezogener Stick darf
+nicht durch ein neu eingestecktes Medium mit zufällig
+derselben Gerätenummer ersetzt werden. Deshalb ist auch
+hier eine eindeutig geprüfte Mount-Generation erforderlich.
+
+**Übung:** Weshalb darf ein zweiter COMMIT nach einer
+Zeitüberschreitung nicht einfach wieder alle Daten speichern?
+Wie unterscheidet sich die Meldung „alte Generation unverändert“
+von „Speicherzustand ungewiss“?
+
+[Technischer DOS2b-Schreibdienst](../Spec/atlasfs_write_service_v1.md).

@@ -3775,3 +3775,14 @@ Five executable mutants rejected; 12 exact Chromium states direct/extracted,
 24 native desktop actions and 22 boot cases passed. Common 23991/24576
 (585 free). 380-page Systembuch,191 diagrams. This is a fixed first app
 envelope, not the linked AES2b/c dynamic Window table; no RC1/FPGA claim.
+
+DOS2b private HPS-shaped staged-write host reference on actual DOS2a:
+bound opaque owner/generation, one sequential 512-byte chunk upload,
+exact retransmission, length/digest, explicit replacement, monotonic
+expiry/revoke, latched one-shot commit and read-only UNKNOWN recovery.
+4 MiB (8192 chunks) actual persistent write / concurrent duplicate
+COMMIT one backend call; actual production read-only C provider pinned
+old/new/old exact bytes. 16 groups,10 executable mutants; prior 21
+generation and 10 v1 codec groups passed. Readable error messages retain
+file, LBA and outcome guidance. No native mailbox/ARM or FAT32/USB yet.
+Filesystem explicitly first; Writer ODT, Office and games follow.

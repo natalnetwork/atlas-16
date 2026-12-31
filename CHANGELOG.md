@@ -1633,3 +1633,8 @@ regressions and machine-readable deterministic clock budget.
   client mapping for renderer and hit-test, F2/F1 restore. 4923
   synchronous CPU/IR2 record+hit cases; 5 executable mutants rejected,
   12 exact offline browser states direct/extracted, 380-page Systembuch.
+
+- DOS2b trusted host staged AtlasFS file write reference, 4 MiB/8192
+  chunks maximum actual transaction, duplicate concurrent COMMIT only
+  once, readable failures and UNCERTAIN fence, old read owner pinned.
+  16 groups,10 mutations rejected; prior generation and codec regression.

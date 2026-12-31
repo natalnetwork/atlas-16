@@ -2027,3 +2027,13 @@ inactive surface. Private close hit32767 uses coherent existing release
 and owner revoke/desktop return; not an app event. F2 draw AND pointer
 phases are separate; restored ordinary app frame translates again.
 No desktop compositing, dynamic descriptor or public ABI yet.
+
+### DOS2b staged file-write host reference
+Trusted admission exact owner identity/current generation, only one
+staged file with sequential bounded chunks and exact SHA-256. Last
+identical chunk retransmit is passive; stale/foreign/gap/overlap blocked.
+COMMIT latch before actual DOS2a update, terminal reply retained, no
+duplicate backend commit and no automatic unknown recovery writes.
+Idle timeout/revoke fences staging; exact prior/proposed/other read-only
+reconciliation after uncertainty. New generation does not alter pinned
+read mount. Python reference only; transport/ARM and FAT32 separate.

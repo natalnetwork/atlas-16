@@ -2004,3 +2004,13 @@ audited phase-owned RAM and banked service; then actual move/resize/max
 plus Editor/Writer reflow and MenuBar. Fixed geometry only in AES2d.
 Complete persistent AtlasDOS media-write proof and combined M10 physical
 fit/acceptance before 1.0 release; maintain independent M11.
+
+Filesystem first (30 Dec). DOS2b bounded host write lifecycle verified;
+next wire trusted native owner/epoch and bounded transfer receipts into
+the HPS service, one-shot COMMIT/UNKNOWN reconciliation, atomic explicit
+remount and safe revocation. Test create/replace and directory CRUD,
+then separate synthetic FAT32 USB path + physical qualification. Never
+reuse DOS2a POSIX semantics for FAT32. Dynamic Window, real Writer ODT
+(early WYSIWYG) and further Office/ODS/relational DB follow the safe
+filesystem; original Breakout-style game and graphical adventure remain.
+See Spec/atlas_rc1_writer_office_exchange_v1.md.
