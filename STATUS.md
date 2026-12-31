@@ -4174,3 +4174,15 @@ Verified extracted German PC ZIP test kit with real FAT32/AtlasFS
 images and CLI, originals retained. Physical Windows mount, HPS
 Linux vfat, native AtlasDOS mount/eject, SD/USB/FPGA remain unqualified.
 Source and generator public; actual test archive delivered separately.
+
+### DOS2aj: guarded Linux vfat exchange candidate
+Separate mounted-volume witness checks kernel fs magic, exact mountinfo
+ID/root/path/device/options, fdinfo, namespace and pinned FD; no fallback
+to ordinary directories. C exchange creates only new 8.3 root files with
+guarded 64-KiB batches, exclusive stage, fsync/readback, no-replace
+publication, final sync/verification; late or uncertain errors sticky
+and no replay. Verified 34 mountinfo fixtures, 7 live non-vfat rejections,
+21 POSIX fixture groups (4 MiB), 16 syscall faults and 14 compiling
+mutations. Flush/session close is NOT physical eject. Actual kernel
+vfat/FAT32 volume, ARM/HPS, explicit replacement, native guest transport
+and physical SD/USB/Windows acceptance remain open. No media touched.

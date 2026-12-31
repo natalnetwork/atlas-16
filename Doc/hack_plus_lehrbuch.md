@@ -19781,3 +19781,33 @@ Sechs erzeugte FAT32-Images, darunter eine 4-MiB-Datei, bestanden die unabhängi
 **Laborübung.** Im PC-Testpaket `Atlas16-FAT32-Austauschtest.zip` liegt neben dem nativen AtlasFS-Image ein echtes 64-MiB-FAT32-Volume-Image. Importieren Sie `PCTEXT.TXT` und exportieren Sie `HELLO.BAS` zurück. Prüfen Sie die jeweils neu erzeugte Datei mit dem zweiten Dateisystem. Warum ist es wichtig, den bisherigen Cluster einer Datei erst nach der erfolgreichen neuen Zuordnung freizugeben?
 
 Für ein wirklich abziehbares Medium sind andere Nachweise erforderlich: Die physische Linux-FAT32-Einbindung, die HPS-/AtlasOS-Anbindung, ein sicherer Auswurf und Schreibfehler am Gerät müssen noch geprüft werden. Der PC-Versuch ist weder eine USB-Treiber-Freigabe noch ein Test unter Windows.
+
+# Entwicklungsnachtrag: Mount-Identität und sicherer Dateiaustausch (DOS2aj)
+
+Der FAT32-Test mit einer Image-Datei hat gezeigt, wie die Cluster und Verzeichnisse auf dem Datenträger organisiert sind. Beim eingesteckten USB-Stick ist das Linux-Dateisystem des HPS hingegen für diese Verwaltung verantwortlich. AtlasOS soll über einen eng begrenzten Dienst mit dem Datenträger kommunizieren. Man darf dazu nicht einfach einen beliebigen Verzeichnispfad öffnen: Nach dem Abziehen könnte an derselben Stelle ein anderer Datenträger eingehängt werden.
+
+```mermaid
+flowchart LR
+   A["Mount-ID prüfen"] --> B["FD festhalten"]
+   B --> C["Datei vorbereiten"]
+   C --> D["Rücklesen"]
+   D --> E["Sync und Freigabe"]
+```
+
+Die Mount-ID, Gerät und Inode werden bei der Aufnahme überprüft. Bei jedem wichtigen Schritt wird kontrolliert, ob der ursprüngliche Mount noch existiert und weiterhin genau zum freigegebenen Pfad passt. Die Freigabe erlischt dauerhaft, wenn die Identität nicht mehr stimmt. Der Linux-Typ `vfat` allein ist kein Nachweis über die genaue FAT-Variante auf einem physischen Medium.
+
+| Fehlerzustand | Reaktion des Dienstes |
+|---|---|
+| Datei existiert bereits | Original nicht überschreiben |
+| Lese-/Schreibfehler vor Veröffentlichung | Keine neue Datei freigeben |
+| Mount-Identität verloren | Zugriff sperren |
+| Ergebnis nach Veröffentlichung ungeklärt | Anhalten, keinesfalls automatisch wiederholen |
+| Vorbereitete temporäre Datei vorhanden | Explizite Prüfung erforderlich |
+
+Der erste C-Dienst liest und erstellt neue Dateien bis 4 MiB. Er unterstützt kurze ASCII-Dateinamen und maximal 256 reguläre Dateien im Wurzelverzeichnis. Aktualisieren und Löschen bestehender Dateien sind noch nicht freigegeben. Bei Schreibvorgängen wird zunächst eine temporäre Datei geschrieben und rückgelesen; die Veröffentlichung erfolgt ausschließlich ohne Überschreiben. Beim Lesen wird erst nach vollständiger Prüfung das Ergebnis an den Aufrufer übergeben.
+
+**Nachweis.** 34 Mountinfo-Prüffälle, sieben echte Ablehnungen normaler Linux-Verzeichnisse/Pfade, 21 Dateitestgruppen auf normalen Linux-Verzeichnissen, 16 gezielt injizierte Systemaufruffehler und 14 bewusst fehlerhafte Programmvarianten. Der 4-MiB-Test ist bytegenau; unterbrochene Systemaufrufe werden begrenzt wiederholt.
+
+**Übung.** Unterscheiden Sie die Testfälle `write-eio`, `final-fsync` und `rename-uncertain` in `Tools/test_atlas_vfat_exchange_faults.py`. Warum darf nur im ersten Fall von einer nicht veröffentlichten Datei gesprochen werden?
+
+Der vorliegende Versuch hat keinen tatsächlichen USB-Stick eingehängt oder verändert. Ein Flush und das Schließen der Sitzung sind noch kein sicherer Auswurf; dafür muss auch das Betriebssystem den Datenträger nachweislich aushängen. Die native Gastanbindung und physische Prüfung am DE10-Nano stehen noch aus.

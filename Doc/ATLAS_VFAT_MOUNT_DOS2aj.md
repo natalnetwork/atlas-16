@@ -1,0 +1,102 @@
+# DOS2aj — Mounted Linux vfat exchange candidate
+
+## Boundary and supported profile
+
+This is a distinct, administrator-owned exchange session, not the internal
+AtlasFS generation store and not a guest-callable storage API. The Linux
+kernel owns the allocation table. The image reference in DOS2ai proves
+actual FAT32-format interchange separately; Linux's `vfat` filesystem name
+and MSDOS superblock magic do not distinguish FAT12/16/32. The volume's
+on-disk FAT32 format still needs independent qualification on the board.
+
+The administrator must choose an exact absolute root mountpoint, expected
+kernel mount ID and major/minor device number, from trusted evidence in the
+service's mount namespace. No guest can supply paths, callbacks or device
+numbers. The candidate requires a writable mount with `nodev,nosuid,noexec`,
+root `/` in mountinfo, and exclusive service ownership (no simultaneous
+host or guest writers). These requirements are checked independently of
+the original directory path. A full-root bind with its own mount ID is
+not intrinsically distinguishable from the original mount by root field
+alone; the trusted expected ID is therefore mandatory. Non-vfat directories,
+subdirectory bind mounts, path symlinks, mismatched identities and a
+read-only volume are denied. A read-only admission policy is a separate
+future extension.
+
+Only conservative ASCII 8.3 root entries are accepted. Names are compared
+case-insensitively; DOS device aliases and the internal `ATLASNEW.TMP`
+name are reserved. Up to 256 regular files, each up to 4 MiB. A long name,
+directory, duplicate case alias, link, oversized file or other unsupported
+entry rejects the bounded profile rather than silently hiding it. This is
+not general FAT filesystem compatibility; in particular Linux directory
+enumeration cannot establish the exact on-disk short/LFN entry encoding.
+The current file service reads and creates new files only; **no replacement
+or delete**. Root directory lookup, byte I/O and metadata are done through
+an already pinned directory descriptor.
+
+## State and error semantics
+
+1. Open mountpoint component by component without following symlinks.
+2. Pin it, cross-check Linux fstatfs, fdinfo mount ID, mountinfo exact record,
+   device, inode, mount namespace and live named path. Any loss fences the
+   witness permanently.
+3. Scan the root through a separately opened directory stream. Guard the
+   actual pinned root before operation, each 64 KiB transfer and phase.
+4. Stage exclusively under `ATLASNEW.TMP`. Write exact bytes; limit
+   consecutive EINTR to eight attempts, report ordinary I/O errors, fsync,
+   and independently reopen/read/compare while holding the staged inode.
+5. Publish only by `renameat2(..., RENAME_NOREPLACE)`. No plain rename
+   fallback; unsupported kernel/filesystem means no creation. A competing
+   destination remains untouched. Sync directory + filesystem, independently
+   reopen/verify final bytes; check root identity again.
+6. Before publication, a failed operation may clean only its own pinned
+   temporary inode if the root remains authorized. If provenance, cleanup,
+   or mount is uncertain, retain evidence and require explicit inspection.
+   Existing temp on admission is a blocker, not automatically removed.
+7. After an ambiguous rename or any failed post-publication verification,
+   report UNKNOWN, permanently fence session; do not retry. Linux cache
+   readback and sync are not proof of survival of sudden physical power loss.
+8. Eject preparation is only a flush and session closure. The owner must
+   release the separate mount witness and other outstanding descriptors;
+   privileged filesystem unmount and independently confirmed device removal
+   are separate and have not yet been implemented. Never equate this call
+   with successful USB eject.
+
+Read stages data in bounded memory and returns zero bytes on any failed
+verification; it never exposes a partial read. The live vfat wrapper
+requires a real mount witness. The lower-level guarded root interface is
+solely for trusted composition and the ordinary-directory reference tests.
+It must not be exposed as a guest authorization bypass.
+
+## Reproduction (unprivileged Linux host)
+
+```sh
+python3 Tools/test_atlas_vfat_mount.py
+python3 Tools/test_atlas_vfat_exchange.py
+python3 Tools/test_atlas_vfat_exchange_faults.py
+python3 Tools/test_atlas_vfat_mutations.py
+```
+
+All tests use disposable directories and fixtures, no mount/umount, raw
+device, real removable media or privileged operations. Observed: 34
+mountinfo fixture cases, 7 actual non-vfat/path rejection cases, 21 real
+POSIX directory groups (including byte-exact 4 MiB and collision/lost
+mount/cleanup/eject preparation), 16 syscall injection cases (I/O,
+ENOSPC, fsync/syncfs, unsupported/uncertain rename, short I/O, bounded
+EINTR), and 14 compiling negative mutations rejected. The generated
+FAT32 images and independent mtools/fsck oracle from DOS2ai remain a
+different layer, not a substitute for kernel vfat acceptance.
+
+## Remaining integration and real acceptance
+
+- Real trusted Linux vfat admission on a designated disposable FAT32 test
+  medium, kernel/API feature inspection and media qualification. No physical
+  test or command to alter any device is authorized by this source candidate.
+- Independent ARMv7 target build/actual HPS test and physical endpoint
+  register mapping/transport, session/owner authorization, guest file API,
+  controlled unmount/eject and explicit reconciliation of retained artifacts.
+- Native AtlasFS import/export with exact receipts and safe commit; no
+  direct reuse of the internal journal's CURRENT/generation semantics on
+  FAT. Add explicit replace only with independent recovery contract.
+- Verify on actual Windows/Linux exchange and deliberate removal/fault
+  scenarios using designated disposable media, including safe handling of
+  unknown results. Hardware M10 and RC1 still open.

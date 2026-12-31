@@ -1,0 +1,39 @@
+#ifndef ATLAS_VFAT_EXCHANGE_H
+#define ATLAS_VFAT_EXCHANGE_H
+#include "atlas_vfat_mount.h"
+#include <stddef.h>
+#include <stdint.h>
+#define AVX_MAX_FILE (4u*1024u*1024u)
+#define AVX_MAX_FILES 256u
+/* Conservative 8.3 ASCII root exchange, create only. No raw device
+ * accesses, mount commands, replacement, or guest-controlled root paths.
+ * A trusted administrator must arrange exclusive service use of the
+ * admitted filesystem; unrelated host writers are not supported. */
+typedef struct atlas_vfat_exchange atlas_vfat_exchange;
+typedef int (*atlas_vfat_exchange_guard_fn)(void *,int);
+enum atlas_vfat_exchange_code {
+    AVX_OK, AVX_INVALID, AVX_LOST, AVX_UNSUPPORTED, AVX_NOT_FOUND, AVX_EXISTS,
+    AVX_READONLY, AVX_IO, AVX_LIMIT, AVX_UNKNOWN, AVX_RECOVERY
+};
+enum atlas_vfat_exchange_phase {
+    AVX_VALIDATE, AVX_SCAN, AVX_READ, AVX_STAGE, AVX_FLUSH, AVX_READBACK,
+    AVX_PUBLISH, AVX_FINAL, AVX_EJECT
+};
+struct atlas_vfat_exchange_result {int code,error,phase;};
+struct atlas_vfat_exchange_entry {char name[13];uint32_t size;};
+/* Production composition: borrowed mount must outlive the session and is
+ * rechecked at operation boundaries. Caller serializes all access. */
+struct atlas_vfat_exchange_result atlas_vfat_exchange_open(atlas_vfat_mount *,atlas_vfat_exchange **);
+/* Low-level trusted backend boundary. Direct callers must supply independent
+ * exact-FD guard and a private root, never a guest callback. Exposed for
+ * host reference fixtures; a regular directory is NOT vfat qualification. */
+struct atlas_vfat_exchange_result atlas_vfat_exchange_open_guarded(int,atlas_vfat_exchange_guard_fn,void *,atlas_vfat_exchange **);
+struct atlas_vfat_exchange_result atlas_vfat_exchange_list(atlas_vfat_exchange *,struct atlas_vfat_exchange_entry *,size_t,size_t *);
+struct atlas_vfat_exchange_result atlas_vfat_exchange_read(atlas_vfat_exchange *,const char *,void *,size_t,size_t *);
+struct atlas_vfat_exchange_result atlas_vfat_exchange_create(atlas_vfat_exchange *,const char *,const void *,size_t);
+/* Sync and permanently stop this session; does NOT unmount or authorize
+ * physical removal. Separate privileged eject policy must verify unmount. */
+struct atlas_vfat_exchange_result atlas_vfat_exchange_prepare_eject(atlas_vfat_exchange *);
+void atlas_vfat_exchange_close(atlas_vfat_exchange *);
+const char *atlas_vfat_exchange_description(int);
+#endif

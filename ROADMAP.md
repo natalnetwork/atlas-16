@@ -2329,3 +2329,11 @@ Verified extracted German PC ZIP test kit with real FAT32/AtlasFS
 images and CLI, originals retained. Physical Windows mount, HPS
 Linux vfat, native AtlasDOS mount/eject, SD/USB/FPGA remain unqualified.
 Source and generator public; actual test archive delivered separately.
+
+### DOS2aj: guarded Linux vfat exchange candidate
+Typed mount witness and create-only exchange tested on synthetic Linux
+directory fixtures with actual regular-file I/O and syscall failures.
+Next: independent ARM build/real vfat acceptance with designated test
+media, native AtlasFS exchange bridge, physical HPS authority/transport
+and controlled unmount/eject. Do not equate POSIX fixture tests with
+physical FAT32 or claim overwrite support.
