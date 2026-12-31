@@ -2344,3 +2344,9 @@ ARM Cortex-A9 QEMU; actual existing durable C FWR commits staged bytes in
 fixtures. Native guest authority, physical register mapping, independent
 actual FAT32/vfat admission and controlled unmount remain priorities. Do
 not permit direct host backing-save bypass or treat QEMU as board test.
+
+### DOS2al: source-only HPS file aperture candidate
+Separate word-addressed AFSB/AFGE LW conduit source and independent
+narrow generated metadata/top-HDL reviewer. Next real generated evidence,
+full QIP/fabric review and board wrapper with independent ROM trust and
+owner/lease authority; no physical access on source/fixture evidence.

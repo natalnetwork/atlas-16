@@ -1,0 +1,78 @@
+# Source-only relative file windows. No generated map or authority.
+package require qsys
+set_module_property NAME atlas_file_hps_windows
+set_module_property VERSION 1.0
+set_module_property DISPLAY_NAME "Atlas16 AFSB AFGE isolated relative windows"
+set_module_property DESCRIPTION "Two independent same host clock Avalon-MM conduit adapters"
+add_fileset QUARTUS_SYNTH QUARTUS_SYNTH "" ""
+set_fileset_property QUARTUS_SYNTH TOP_LEVEL atlas_file_hps_windows
+add_fileset_file atlas_file_hps_windows.sv SYSTEM_VERILOG PATH atlas_file_hps_windows.sv TOP_LEVEL_FILE
+add_interface clock_sink clock end
+set_interface_property clock_sink clockRate 0
+set_interface_property clock_sink ENABLED true
+add_interface_port clock_sink h_clk clk Input 1
+add_interface reset_sink reset end
+set_interface_property reset_sink associatedClock clock_sink
+set_interface_property reset_sink synchronousEdges DEASSERT
+set_interface_property reset_sink ENABLED true
+add_interface_port reset_sink reset reset Input 1
+
+add_interface afsb avalon end
+set_interface_property afsb associatedClock clock_sink
+set_interface_property afsb associatedReset reset_sink
+set_interface_property afsb addressUnits WORDS
+set_interface_property afsb addressAlignment NATIVE
+set_interface_property afsb maximumPendingReadTransactions 0
+set_interface_property afsb maximumPendingWriteTransactions 0
+set_interface_property afsb readLatency 0
+set_interface_property afsb readWaitTime 0
+set_interface_property afsb writeWaitTime 0
+set_interface_property afsb ENABLED true
+add_interface_port afsb h_afsb_address address Input 8
+add_interface_port afsb h_afsb_read read Input 1
+add_interface_port afsb h_afsb_write write Input 1
+add_interface_port afsb h_afsb_byteenable byteenable Input 4
+add_interface_port afsb h_afsb_writedata writedata Input 32
+add_interface_port afsb h_afsb_readdata readdata Output 32
+add_interface_port afsb h_afsb_waitrequest waitrequest Output 1
+add_interface afsb_link conduit end
+set_interface_property afsb_link associatedClock clock_sink
+set_interface_property afsb_link associatedReset reset_sink
+set_interface_property afsb_link ENABLED true
+add_interface_port afsb_link d_afsb_address address Output 8
+add_interface_port afsb_link d_afsb_read read Output 1
+add_interface_port afsb_link d_afsb_write write Output 1
+add_interface_port afsb_link d_afsb_byteenable byteenable Output 4
+add_interface_port afsb_link d_afsb_writedata writedata Output 32
+add_interface_port afsb_link d_afsb_readdata readdata Input 32
+add_interface_port afsb_link d_afsb_waitrequest waitrequest Input 1
+
+add_interface afge avalon end
+set_interface_property afge associatedClock clock_sink
+set_interface_property afge associatedReset reset_sink
+set_interface_property afge addressUnits WORDS
+set_interface_property afge addressAlignment NATIVE
+set_interface_property afge maximumPendingReadTransactions 0
+set_interface_property afge maximumPendingWriteTransactions 0
+set_interface_property afge readLatency 0
+set_interface_property afge readWaitTime 0
+set_interface_property afge writeWaitTime 0
+set_interface_property afge ENABLED true
+add_interface_port afge h_afge_address address Input 5
+add_interface_port afge h_afge_read read Input 1
+add_interface_port afge h_afge_write write Input 1
+add_interface_port afge h_afge_byteenable byteenable Input 4
+add_interface_port afge h_afge_writedata writedata Input 32
+add_interface_port afge h_afge_readdata readdata Output 32
+add_interface_port afge h_afge_waitrequest waitrequest Output 1
+add_interface afge_link conduit end
+set_interface_property afge_link associatedClock clock_sink
+set_interface_property afge_link associatedReset reset_sink
+set_interface_property afge_link ENABLED true
+add_interface_port afge_link d_afge_address address Output 5
+add_interface_port afge_link d_afge_read read Output 1
+add_interface_port afge_link d_afge_write write Output 1
+add_interface_port afge_link d_afge_byteenable byteenable Output 4
+add_interface_port afge_link d_afge_writedata writedata Output 32
+add_interface_port afge_link d_afge_readdata readdata Input 32
+add_interface_port afge_link d_afge_waitrequest waitrequest Input 1

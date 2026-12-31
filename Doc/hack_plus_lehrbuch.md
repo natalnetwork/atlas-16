@@ -19838,3 +19838,30 @@ Im Versuch wurde derselbe C-Quellcode mit GCC 14.2 für x86 und für ARMv7 Corte
 Der Versuch trennt die ISA (Instruction Set Architecture, Befehlssatzarchitektur) vom Betriebssystem und der physischen Hardware. QEMU übersetzt die ARM-Instruktionen, die Systemaufrufe erreichen aber den Linux-Kernel des Testrechners. Deshalb sind weder ein physischer HPS-Takt noch die Kompatibilität des wirklichen USB-Controllers aus der Messung ableitbar. Der Test verändert keine echten Speichermedien.
 
 **Laborübung.** Vergleichen Sie die SHA-256-Ausgaben von `Tools/test_atlas_vfat_interchange_arm.py` für x86 und ARM. Warum ist die Übereinstimmung ein stärkerer Nachweis als der Vergleich der Dateigrößen? Welche weiteren Nachweise werden benötigt, um den Datenaustausch am DE10-Nano zu qualifizieren?
+
+# Entwicklungsnachtrag: Zwei getrennte Dateidienst-Schnittstellen (DOS2al)
+
+Zwischen der ARM-CPU des HPS und unserer FPGA-Logik gibt es eine sogenannte Lightweight-Brücke. Sie erlaubt dem ARM-Prozessor den Zugriff auf ausgewählte Steuerregister der FPGA-Logik. Beim Dateidienst unterscheiden wir den eigentlichen Datentransport (AFSB) und den getrennten Kanal für die Prüfung der Zugriffsberechtigung (AFGE).
+
+```mermaid
+flowchart LR
+   H["HPS-LW-Brücke"] --> A["AFSB: Datentransport"]
+   H --> G["AFGE: Grant"]
+   A --> C["Dateidienst-RTL"]
+   G --> C
+```
+
+Ein Avalon-MM-Zugriff überträgt unter anderem Adresse, Lese- oder Schreibsignal, die Bytefreigaben (Byteenable), Schreibdaten und Lesedaten. Das Signal Waitrequest erlaubt einem Ziel, den Abschluss eines Zugriffs um einen oder mehrere Takte zu verzögern. Für beide Fenster müssen diese Signale getrennt bleiben, auch wenn sie in demselben Taktbereich liegen.
+
+| Vorgesehenes relatives Fenster | Größe | Adressbits |
+|---|---:|---:|
+| AFSB, 0x40400 | 1024 Byte | 8 |
+| AFGE, 0x40800 | 128 Byte | 5 |
+
+Die Anzahl der Adressbits ergibt sich aus der Wortbreite von vier Bytes. Daraus folgen für AFSB 256 adressierbare Wörter und für AFGE 32 Wörter. Diese Adressangaben sind **relative Entwurfswerte**, noch keine freigegebenen physischen ARM-Adressen.
+
+In der vorläufigen Systembeschreibung für Platform Designer wurden beide Bereiche anhand der vorhandenen Stage-A-Metadaten auf Überschneidungen geprüft. Die RTL-Komponente verbindet beide Signalgruppen ohne zusätzliches Register; während Reset gibt sie keine Lese- oder Schreibanforderungen weiter. Die eigentliche Zugriffsberechtigung wird nicht aus einem dieser Register erzeugt.
+
+**Nachweis.** 4.096 gleichzeitige RTL-Routing- und Reset-Prüfungen; vier bewusst fehlerhafte RTL-Varianten und 15 Fehler in synthetischen generierten Metadaten/HDL wurden erkannt. Eine echte Platform-Designer-Generierung, die Board-Verdrahtung sowie der gehaltene, durch Prüfsumme und unabhängige Berechtigungsprüfung abgesicherte ROM-Start sind noch nicht nachgewiesen.
+
+**Übung.** Warum sind 8 Adressbits bei einer Avalon-Wortadresse ausreichend für 1024 Bytes? Ändern Sie die Testvariante so, dass AFGE die Waitrequest-Leitung von AFSB erhält. Erklären Sie anhand eines verzögerten Lesezugriffs, warum dieser scheinbar kleine Verdrahtungsfehler gefährlich ist.

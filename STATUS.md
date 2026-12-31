@@ -4196,3 +4196,13 @@ export/import SHA-256 and final canonical generation-1 image. Six C test
 groups and six rejected compiling mutations; guarded data opens pin file
 type before reading; separate disk-full/digest-mismatch errors. Real
 mount/physical HPS/FPGA/USB, guest routing and eject still unqualified.
+
+### DOS2al: source-only separate HPS AFSB/AFGE Qsys windows
+Stage A relative aperture checked in both LW and ARM maps; candidate
+AFSB 0x40400 / 1024 B and AFGE 0x40800 / 128 B after proposed ATB1.
+Prior topology preserved; two isolated same-host-clock conduits only,
+no owner/ROM authorization. 4,096 RTL routing/reset checks, four
+compiling defects and 15 synthetic generated metadata/HDL defects
+rejected. No actual Qsys generation, board binding, physical address,
+fit/programming or physical MMIO permission. Full QIP/authority and
+board integration remain open.
