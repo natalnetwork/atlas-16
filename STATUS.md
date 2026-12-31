@@ -4586,7 +4586,20 @@ DOS2cb–cc: optional AFSM v3 word 19 read-only lifetime diagnostics,
 actual top observations, separate new shell with identical Qsys/pins,
 and explicit bounded C client. V1/V2 reserved word unchanged;
 11 v3 RTL and 11 v3 C mutants rejected. Exact pinned full top/v3
-ROM run 5,322,468 assertions; legacy-image case pending. Native
+ROM run 5,322,468 assertions; wrong legacy image 5,322,445, zero
+retirements (10,644,913 total). Native
 managed owner plan C/RTL test, wrong profile rejection and read-only
 stable observations passed. Actual durable binding, Qsys evidence,
 physical fit/CDC and protected HPS transport remain open.
+
+DOS2cd–ce: opt-in 160-byte ABR1 journal reset identity ledger and actual
+native document service generation guard. Nine POSIX tests, twelve
+compiled mutations, 12 prior journal and four guarded regressions;
+actual pinned CPU/three ports normal and drain-loss total 3,908,324
+clocks and 3,964 checks, independent receipt loss blocks save. The
+protected reset provider remains a fixture; no real media qualification.
+
+DOS2cf: external AFSM v3/ABR1/managed native service lifecycle now
+joins explicit typed owner publication, independent raw observations,
+immutable platform event and supervised STOP_OWNER before journal
+release; actual linked simulator tests, not physical board qualification.

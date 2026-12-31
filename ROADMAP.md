@@ -2662,3 +2662,10 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] DOS2cd bind a proven platform reset lifecycle and exact configured
   identity to durable journal boot; reject stale/reused/reset-lost
   epochs. Protected physical provider/actual generated Qsys still open.
+- [x] DOS2cd canonical durable reset/event/bitstream/map/session ledger.
+- [x] DOS2ce opt-in actual journal generation enforced at managed service
+  boundary; changed protected receipt blocks native save without replay.
+- [x] DOS2cf typed independent external owner admission/withdrawal and native
+  document service integration, with lost STOP reply retaining intent.
+- [ ] DOS2cg protected platform driver/lifecycle, exact generated map and
+  coordinated reset provenance; no raw writable device mappings.

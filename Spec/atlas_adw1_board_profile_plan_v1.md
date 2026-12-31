@@ -275,9 +275,10 @@ mutants, 260 legacy AFSM checks and prior v2 regressions. The combined
 actual held-ROM/board service/AFSM v3 top pinned-ROM test passed
 180,228 typed operations, 5,322,468 checks and 130 CPU retirements:
 fresh at reset and before admitted owner; owner consumes freshness,
-withdrawal retains nonce-zero observations only. Different-ROM run
-is separately in progress; no generated Qsys/fitter/driver/physical
-qualification is implied.
+withdrawal retains nonce-zero observations only. Different, internally
+consistent legacy ROM passed 180,228 typed operations, 5,322,445
+checks and zero CPU retirements. Combined 10,644,913 checks; no
+generated Qsys/fitter/driver/physical qualification is implied.
 
 ## DOS2cc — bounded C v3 reader, no durable reset mint
 
@@ -296,3 +297,51 @@ owner plan exercised initial, active, stopped and failure paths;
 regressed. The actual protected driver plus durable reset-to-journal
 binding still must establish a current generation under exclusive
 platform lifecycle ownership.
+
+## DOS2cd–ce — ABR1 durable reset ledger and opt-in document service
+
+The existing exclusively locked journal now has an optional canonical
+160-byte `BOARD.ABR` sidecar. It binds a monotonically increasing ledger
+generation to the actual durable journal boot, protected reset event,
+kernel boot UUID, exact bitstream SHA-256, generated-map SHA-256 and
+exclusive platform session. It validates an independent protected
+observer on both sides of the durable publication and at every guarded
+operation; the existing journal lock, canonical readback, file and
+parent-directory fsync, atomic rename, and sticky failure rules apply.
+A retained or ambiguous temporary record, missing/corrupt previous
+record, nonadvancing boot/event, or changed platform identity does not
+permit another write. The SHA is integrity evidence, not authentication
+against a privileged attacker; the protected platform provider is still
+required. Legacy journal/service paths are unchanged unless explicitly
+selected. Initial activation checks the current actual ledger generation;
+loss is permanent for the open lifetime. No actual user-space reset,
+MMIO mapping or board lease is implemented by this record.
+
+## DOS2cf — explicit external supervisor owner lifecycle adapter
+
+The opt-in bridge connects AFSM v3, the protected independent platform
+observer and the journal's real reset generation. During reset binding
+it compares three independent elements: the current protected receipt,
+two stable relative AFSM v3 samples proving all initial drains and
+withdrawal, and the same protected receipt again. Its cached receipt is
+never permitted to change; detected loss requests independent emergency
+revocation once. During owner preparation the stronger composite
+withdrawn gate remains mandatory; the subsequent activation follows
+actual independent AFSM publication and verifies the exact live identity
+on both ports. It allows only that deliberately published owner to be
+live while local STOP statuses and raw ADW drains are still verified.
+After native save, the close gate checks local port drain, checks the
+actual composite, sends at most one typed STOP_OWNER if necessary, reads
+back independent withdrawal and all drains, then permits the already
+resolved durable journal record to clear. A lost STOP reply is not
+reissued: the resolved record remains and the protected provider must
+revoke independently. Manager and loader heartbeat/lifecycle belong to
+the serialized trusted host coordinator; the bridge does not replace
+that authority, map `/dev/mem`, or mint its own physical reset counter.
+
+Test composition: two independent actual RTL simulators (pinned native
+CPU/three relative file ports and v3 AFSM/authority) linked only by
+observed owner identity and native drain/freshness signals; platform
+reset provenance and emergency transport are explicit fixtures. Actual
+full top wiring is separately tested; real Linux FPGA reset/lease,
+physical Qsys map, board timing and persistent media remain unqualified.

@@ -36,6 +36,23 @@ int atlas_file_hps_service_open_managed_doc(const atlas_file_hps_service_config 
  * driver or new board mapping is provided by this source-only profile. */
 int atlas_file_hps_service_open_managed_doc_adw1(const atlas_file_hps_service_config *,
     const atlas_doc_witness_io *,const atlas_doc_witness_lifetime_io *,atlas_file_hps_service **);
+/* Additional opt-in durable board reset binding. The service remains
+ * unadmitted until the checked life provider and actual journal boot
+ * have been bound. The legacy fixture/profile remains unchanged. */
+int atlas_file_hps_service_open_managed_doc_adw1_epoch(const atlas_file_hps_service_config *,
+    const atlas_doc_witness_io *,const atlas_doc_witness_lifetime_io *,atlas_file_hps_service **);
+/* AJ_* results. Requires independent protected receipt and current
+ * actual v3 freshness, not arbitrary supplied generation. Uses the
+ * configured first-use journal policy; no implicit sidecar creation. */
+int atlas_file_hps_service_bind_board_reset(atlas_file_hps_service *,
+    const uint8_t expected_bitstream[32],const uint8_t expected_qsys_map[32],
+    atlas_board_reset_observe,void *,uint64_t *generation);
+int atlas_file_hps_service_board_reset_state(atlas_file_hps_service *,uint64_t *generation);
+/* Protected provider may withdraw the independent board owner at the
+ * supervised finish/recover gate, only after ALL native ports drained.
+ * Required to compose AFSM v3 where withdrawal is independent of AFGE.
+ * Registration is once, before the durable board bind. No guest input. */
+int atlas_file_hps_service_set_board_withdraw(atlas_file_hps_service *,void *,int (*)(void *));
 /* Only current managed grant supplies ingress/prior/epoch. One job at
  * a time; the retained result blocks new owners and release leases. */
 uint16_t atlas_file_hps_doc_select(atlas_file_hps_service *,uint64_t id,uint32_t version,const char *,int replace);

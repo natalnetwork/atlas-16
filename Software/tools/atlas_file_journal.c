@@ -22,6 +22,21 @@
 #define LOCK "EPOCH.LCK"
 #define TEMP ".epoch.tmp"
 enum { WIRE=440, CHECK=408 };
+#define BOARD_MARKER "BOARD.ABR"
+#define BOARD_TEMP ".board-reset.tmp"
+enum { BOARD_WIRE=160, BOARD_CHECK=128 };
+typedef struct {
+    uint64_t generation,boot;
+    atlas_board_reset_receipt receipt;
+} board_record;
+typedef struct {
+    board_record record;
+    uint8_t wire[BOARD_WIRE];
+    atlas_board_reset_observe observe;
+    void *context;
+    bool lost;
+} board_binding;
+
 struct atlas_journal {
     int dir,lock;
     bool poisoned;
@@ -30,6 +45,7 @@ struct atlas_journal {
     atlas_journal_hook hook;
     void *hook_context;
     atlas_journal_guard guard;void *guard_context;
+    board_binding *board;
 };
 static uint16_t le16(const uint8_t *b){return (uint16_t)((uint16_t)b[0]|((uint16_t)b[1]<<8));}
 static uint32_t le32(const uint8_t *b){return (uint32_t)b[0]|((uint32_t)b[1]<<8)|((uint32_t)b[2]<<16)|((uint32_t)b[3]<<24);}
@@ -157,9 +173,79 @@ static bool marker(int dir,uint8_t b[WIRE])
     int fd=pin_regular(dir,MARKER,O_RDONLY);if(fd<0)return false;
     bool ok=full_read(fd,b);close(fd);return ok;
 }
+static bool board_receipt_valid(const atlas_board_reset_receipt *r)
+{
+    return r->event&&!zero(r->kernel_boot,16)&&!zero(r->bitstream,32)&&
+        !zero(r->qsys_map,32)&&!zero(r->exclusive_session,16);
+}
+static bool board_receipt_same(const atlas_board_reset_receipt *a,const atlas_board_reset_receipt *b)
+{
+    return a->event==b->event&&!memcmp(a->kernel_boot,b->kernel_boot,16)&&
+        !memcmp(a->bitstream,b->bitstream,32)&&!memcmp(a->qsys_map,b->qsys_map,32)&&
+        !memcmp(a->exclusive_session,b->exclusive_session,16);
+}
+static bool board_encode(const board_record *r,uint8_t b[BOARD_WIRE])
+{
+    if(!r->generation||!r->boot||r->generation>r->boot||!board_receipt_valid(&r->receipt))return false;
+    memset(b,0,BOARD_WIRE);memcpy(b,"ABR1",4);b[4]=1;
+    wr64(b+8,r->generation);wr64(b+16,r->boot);wr64(b+24,r->receipt.event);
+    memcpy(b+32,r->receipt.kernel_boot,16);memcpy(b+48,r->receipt.bitstream,32);
+    memcpy(b+80,r->receipt.qsys_map,32);memcpy(b+112,r->receipt.exclusive_session,16);
+    return sha(b,BOARD_CHECK,b+BOARD_CHECK);
+}
+static bool board_decode(const uint8_t b[BOARD_WIRE],board_record *r)
+{
+    uint8_t digest[32],canonical[BOARD_WIRE];
+    if(memcmp(b,"ABR1",4)||b[4]!=1||!zero(b+5,3)||
+       !sha(b,BOARD_CHECK,digest)||CRYPTO_memcmp(digest,b+BOARD_CHECK,32))return false;
+    memset(r,0,sizeof *r);r->generation=le64(b+8);r->boot=le64(b+16);r->receipt.event=le64(b+24);
+    memcpy(r->receipt.kernel_boot,b+32,16);memcpy(r->receipt.bitstream,b+48,32);
+    memcpy(r->receipt.qsys_map,b+80,32);memcpy(r->receipt.exclusive_session,b+112,16);
+    return board_encode(r,canonical)&&!memcmp(b,canonical,BOARD_WIRE);
+}
+static bool board_read(int fd,uint8_t b[BOARD_WIRE])
+{
+    struct stat st;if(fstat(fd,&st)||!regular(&st)||st.st_size!=BOARD_WIRE)return false;
+    size_t i=0;unsigned interruptions=0;
+    while(i<BOARD_WIRE){
+        ssize_t n=pread(fd,b+i,BOARD_WIRE-i,(off_t)i);
+        if(n<0&&errno==EINTR&&interruptions++<7)continue;
+        if(n<=0)return false;
+        i+=(size_t)n;
+    }
+    return true;
+}
+static bool board_marker(int dir,uint8_t b[BOARD_WIRE])
+{
+    int fd=pin_regular(dir,BOARD_MARKER,O_RDONLY);if(fd<0)return false;
+    bool ok=board_read(fd,b);close(fd);return ok;
+}
+static bool absent(int dir,const char *name)
+{
+    struct stat st;
+    return fstatat(dir,name,&st,AT_SYMLINK_NOFOLLOW)!=0&&errno==ENOENT;
+}
+static bool board_observed(const board_binding *b,int require_fresh)
+{
+    atlas_board_reset_receipt r={0};
+    return b->observe(b->context,require_fresh,&r)==0&&board_receipt_valid(&r)&&
+        board_receipt_same(&r,&b->record.receipt);
+}
+static bool board_live(const atlas_journal *j)
+{
+    board_binding *b=j->board;
+    if(!b)return true;
+    if(b->lost)return false;
+    uint8_t readback[BOARD_WIRE];
+    if(b->record.boot!=j->s.boot||!board_observed(b,0)||
+       !board_marker(j->dir,readback)||memcmp(readback,b->wire,BOARD_WIRE)||!board_observed(b,0)){
+        b->lost=true;return false;
+    }
+    return true;
+}
 static bool journal_live(const atlas_journal *j)
 {
-    return !j->guard||j->guard(j->guard_context,j->dir)==0;
+    return (!j->guard||j->guard(j->guard_context,j->dir)==0)&&board_live(j);
 }
 static bool checkpoint(atlas_journal *j,unsigned op,unsigned step)
 {
@@ -256,6 +342,7 @@ int atlas_journal_open_guarded(int fd,int create,atlas_journal_hook hook,void *c
 void atlas_journal_close(atlas_journal *j)
 {
     if(!j)return;
+    if(j->board){OPENSSL_cleanse(j->board,sizeof *j->board);free(j->board);j->board=NULL;}
     if(j->lock>=0)close(j->lock);
     if(j->dir>=0)close(j->dir);
     OPENSSL_cleanse(j,sizeof *j);free(j);
@@ -272,6 +359,74 @@ int atlas_journal_state(const atlas_journal *j,atlas_journal_snapshot *s)
     memset(s,0,sizeof *s);
     if(j->poisoned||!journal_live(j))return AJ_FENCE;
     *s=j->s;return AJ_OK;
+}
+/* Bind one new physical-reset receipt to the already durable journal
+ * boot. The logical format is independent of the platform driver's
+ * actual implementation; caller cannot mint an event by changing it
+ * here. No autonomous hardware reset or recovery of an uncertain
+ * staged binding is performed. */
+static bool main_marker_matches(const atlas_journal *j)
+{
+    uint8_t expected[WIRE],back[WIRE];
+    return encode(&j->s,expected)&&marker(j->dir,back)&&!memcmp(expected,back,WIRE);
+}
+int atlas_journal_bind_board_reset(atlas_journal *j,int create,
+    const uint8_t expected_bitstream[32],const uint8_t expected_qsys_map[32],
+    atlas_board_reset_observe observe,void *context,uint64_t *generation)
+{
+    if(!generation)return AJ_INVALID;
+    *generation=0;
+    if(!j||(create!=0&&create!=1)||!expected_bitstream||!expected_qsys_map||!observe||
+       zero(expected_bitstream,32)||zero(expected_qsys_map,32))return AJ_INVALID;
+    if(j->poisoned||!journal_live(j))return AJ_FENCE;
+    if(j->board)return AJ_BUSY;
+    if(!main_marker_matches(j)||!absent(j->dir,BOARD_TEMP))return AJ_CORRUPT;
+    board_record prior={0};uint8_t old[BOARD_WIRE];
+    if(create){
+        if(j->s.boot!=1||j->s.serial||j->s.phase!=AJ_CLEAR||!absent(j->dir,BOARD_MARKER))return AJ_STALE;
+    }else{
+        if(!board_marker(j->dir,old)||!board_decode(old,&prior))return AJ_CORRUPT;
+        if(prior.boot>=j->s.boot)return AJ_STALE;
+        if(prior.generation==UINT64_MAX)return AJ_EXHAUSTED;
+    }
+    board_binding *b=calloc(1,sizeof *b);if(!b)return AJ_IO;
+    b->observe=observe;b->context=context;b->record.boot=j->s.boot;b->record.generation=prior.generation+1;
+    atlas_board_reset_receipt *r=&b->record.receipt;
+    if(observe(context,1,r)||!board_receipt_valid(r)||memcmp(r->bitstream,expected_bitstream,32)||
+       memcmp(r->qsys_map,expected_qsys_map,32)||
+       (!create&&!memcmp(r->kernel_boot,prior.receipt.kernel_boot,16)&&r->event<=prior.receipt.event)){
+        free(b);return AJ_STALE;
+    }
+    if(!board_encode(&b->record,b->wire)){free(b);return AJ_INVALID;}
+    int fd=-1;uint8_t back[BOARD_WIRE];struct stat st;
+    fd=openat(j->dir,BOARD_TEMP,O_RDWR|O_CREAT|O_EXCL|O_CLOEXEC|O_NOFOLLOW,0600);
+    if(fd<0||fstat(fd,&st)||!regular(&st)||!checkpoint(j,AJ_BOARD_RESET,AJ_TEMP_OPEN))goto fail;
+    if(!full_write(fd,b->wire,BOARD_WIRE)||!checkpoint(j,AJ_BOARD_RESET,AJ_TEMP_WRITTEN))goto fail;
+    if(fsync(fd)||!checkpoint(j,AJ_BOARD_RESET,AJ_TEMP_SYNCED))goto fail;
+    if(!board_read(fd,back)||memcmp(back,b->wire,BOARD_WIRE)||!checkpoint(j,AJ_BOARD_RESET,AJ_TEMP_VERIFIED))goto fail;
+    if(!create&&(!board_marker(j->dir,back)||memcmp(back,old,BOARD_WIRE)))goto fail;
+    if(!main_marker_matches(j)||!checkpoint(j,AJ_BOARD_RESET,AJ_PRIOR_RECHECKED)||!board_observed(b,1))goto fail;
+    if(create){if(renameat2(j->dir,BOARD_TEMP,j->dir,BOARD_MARKER,RENAME_NOREPLACE))goto fail;}
+    else if(renameat(j->dir,BOARD_TEMP,j->dir,BOARD_MARKER))goto fail;
+    if(!checkpoint(j,AJ_BOARD_RESET,AJ_REPLACED)||fsync(j->dir)||
+       !board_marker(j->dir,back)||memcmp(back,b->wire,BOARD_WIRE)||!main_marker_matches(j)||
+       !checkpoint(j,AJ_BOARD_RESET,AJ_DIRECTORY_VERIFIED)||!board_observed(b,1))goto fail;
+    if(close(fd)){fd=-1;goto fail;}
+    j->board=b;*generation=b->record.generation;return AJ_OK;
+fail:
+    if(fd>=0)close(fd);
+    /* Preserve potential intent/receipt: an uncertain rename or partial
+     * staging cannot be retried or silently repaired. */
+    j->poisoned=true;OPENSSL_cleanse(b,sizeof *b);free(b);return AJ_IO;
+}
+int atlas_journal_board_reset_state(const atlas_journal *j,uint64_t *generation)
+{
+    if(!generation)return AJ_INVALID;
+    *generation=0;
+    if(!j)return AJ_INVALID;
+    if(j->poisoned||!journal_live(j))return AJ_FENCE;
+    if(!j->board)return AJ_STALE;
+    *generation=j->board->record.generation;return AJ_OK;
 }
 int atlas_journal_begin(atlas_journal *j,const atlas_fwr_ingress *g,const atlas_fwr_receipt *prior,
     const char *name,int replace,uint32_t len,const uint8_t digest[32],uint64_t *serial)

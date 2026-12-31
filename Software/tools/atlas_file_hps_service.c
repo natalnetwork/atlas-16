@@ -40,7 +40,9 @@ struct atlas_file_hps_service {
     atlas_doc_witness_lifetime_io adw_life;
     atlas_sup_transport adw_transport,link_transport;
     unsigned poll_limit;
-    uint64_t adw_generation;
+    uint64_t adw_generation,board_generation;
+    bool board_required,board_create;
+    void *board_withdraw_context;int (*board_withdraw)(void *);
     bool adw_owned,adw_reset_lost,adw_seen_nonfresh;
     uint32_t doc_epoch;
     bool doc_running;
@@ -52,10 +54,16 @@ struct atlas_file_hps_service {
     atlas_file_hps_release_lease *release_lease;
     atlas_fwr_ingress ingress;atlas_fwr_receipt witness;
 };
+static bool board_live(atlas_file_hps_service *s)
+{
+    uint64_t generation=0;
+    return !s->board_required||(s->board_generation&&
+        atlas_journal_board_reset_state(s->journal,&generation)==AJ_OK&&generation==s->board_generation);
+}
 static bool roots_live(atlas_file_hps_service *s)
 {
     return atlas_mount_witness_check(s->journal_witness)==AMW_OK&&
-           atlas_mount_witness_check(s->volume_witness)==AMW_OK;
+           atlas_mount_witness_check(s->volume_witness)==AMW_OK&&board_live(s);
 }
 static bool authority_live(atlas_file_hps_service *s)
 {
@@ -102,7 +110,7 @@ static int live(void *ctx,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r)
 static int store_guard(void *ctx,int fd)
 {
     atlas_file_hps_service *s=ctx;
-    if(atlas_mount_witness_check(s->journal_witness)!=AMW_OK)return ESTALE;
+    if(atlas_mount_witness_check(s->journal_witness)!=AMW_OK||!board_live(s))return ESTALE;
     return atlas_mount_witness_guard(s->volume_witness,fd);
 }
 static bool valid_io(const atlas_file_hps_io *io)
@@ -219,6 +227,7 @@ int atlas_file_hps_service_pump(atlas_file_hps_service *s,uint64_t now)
 int atlas_file_hps_service_finish(atlas_file_hps_service *s)
 {
     if(!s)return SUP_INVALID;
+    if(s->board_required&&!s->board_generation)return SUP_DENIED;
     if(s->release_lease||s->owner_plan)return SUP_DENIED;
     /* On the authenticated production composition AFGE withdrawal
      * dominates AFSB before a later idle query could be observed.
@@ -240,14 +249,15 @@ static int adw_lifetime(void *context,atlas_doc_witness_lifetime *out)
     atlas_doc_witness_lifetime o={0};
     if(s->adw_life.observe(s->adw_life.context,&o)||!o.reset_generation||
        o.host_drained>1||o.cpu_drained>1||o.withdrawn>1||o.fresh_reset>1)return -1;
-    if((s->adw_generation&&o.reset_generation!=s->adw_generation)||
+    if((s->board_required&&o.reset_generation!=s->board_generation)||
+       (s->adw_generation&&o.reset_generation!=s->adw_generation)||
        (s->adw_seen_nonfresh&&o.fresh_reset)){s->adw_reset_lost=true;return -1;}
     if(!o.fresh_reset)s->adw_seen_nonfresh=true;
     *out=o;return 0;
 }
-static bool adw_life_quiet(const atlas_doc_witness_lifetime *v)
-{return v->host_drained&&v->cpu_drained&&v->withdrawn;}
-static int adw_joint_drain(void *context)
+static bool adw_life_quiet(const atlas_doc_witness_lifetime *v,bool require_withdrawn)
+{return v->host_drained&&v->cpu_drained&&(!require_withdrawn||v->withdrawn);}
+static int adw_joint_drain_mode(void *context,bool require_withdrawn)
 {
     atlas_file_hps_service *s=context;
     if(!s->adw_owned)return 1;
@@ -262,8 +272,8 @@ static int adw_joint_drain(void *context)
            s->afsb.raw.read32(s->afsb.raw.context,1,&sa)||
            s->afge.raw.read32(s->afge.raw.context,1,&sg)||
            (sa&~UINT32_C(2))!=UINT32_C(0x71)||(sg&~UINT32_C(2))!=UINT32_C(0x71))return 0;
-        if(!i){aa=sa;ag=sg;if(adw_lifetime(s,&a)||!adw_life_quiet(&a))return 0;}
-        else if(aa!=sa||ag!=sg||adw_lifetime(s,&b)||!adw_life_quiet(&b))return 0;
+        if(!i){aa=sa;ag=sg;if(adw_lifetime(s,&a)||!adw_life_quiet(&a,require_withdrawn))return 0;}
+        else if(aa!=sa||ag!=sg||adw_lifetime(s,&b)||!adw_life_quiet(&b,require_withdrawn))return 0;
         uint32_t cw=0,sw=0;
         /* Read-only confirmation of the actual mapped ADW1 window:
          * inactive context, no READY/BUSY/VALID/OK. A latched fault
@@ -273,11 +283,24 @@ static int adw_joint_drain(void *context)
         if(!i){aw=sw;if(a.fresh_reset&&sw)return 0;}
         else if(aw!=sw)return 0;
     }
-    if(!roots_live(s)||a.reset_generation!=b.reset_generation||a.fresh_reset!=b.fresh_reset)return 0;
+    if(!roots_live(s)||a.reset_generation!=b.reset_generation||a.fresh_reset!=b.fresh_reset||a.withdrawn!=b.withdrawn)return 0;
     if(!s->adw_generation){if(!a.fresh_reset)return 0;s->adw_generation=a.reset_generation;}
     return 1;
 }
-static int native_drain_gate(atlas_file_hps_service *s)
+static int adw_joint_drain(void *context)
+{return adw_joint_drain_mode(context,true);}
+static int adw_finish_gate(void *context)
+{
+    atlas_file_hps_service *s=context;
+    if(!s->board_withdraw)return adw_joint_drain(s);
+    /* Supervisor invokes this gate only AFTER AFGE STOP and persistent
+     * independent AFSB drain. Prove all three local ports idle again,
+     * then the external AFSM owner must be withdrawn and read back.
+     * Never invoke withdrawal in a read/admission gate. */
+    if(!adw_joint_drain_mode(s,false)||s->board_withdraw(s->board_withdraw_context)!=0)return 0;
+    return adw_joint_drain(s);
+}
+static int native_drain_gate_mode(atlas_file_hps_service *s,bool require_withdrawn)
 {
     atlas_journal_snapshot before,after;
     if(!s||s->phase!=SERVICE_IDLE||s->session_valid||s->release_fenced||!roots_live(s)||
@@ -298,10 +321,12 @@ static int native_drain_gate(atlas_file_hps_service *s)
         if(!i){first_a=a;first_g=g;}
         else if(a!=first_a||g!=first_g)return 0;
     }
-    return s->phase==SERVICE_IDLE&&!s->session_valid&&roots_live(s)&&adw_joint_drain(s)&&
+    return s->phase==SERVICE_IDLE&&!s->session_valid&&roots_live(s)&&adw_joint_drain_mode(s,require_withdrawn)&&
         atlas_journal_state(s->journal,&after)==AJ_OK&&after.phase==AJ_CLEAR&&
         before.boot==after.boot&&before.serial==after.serial;
 }
+static int native_drain_gate(atlas_file_hps_service *s)
+{return native_drain_gate_mode(s,true);}
 int atlas_file_hps_service_release_gate(void *ctx)
 {
     atlas_file_hps_service *s=ctx;
@@ -439,10 +464,49 @@ int atlas_file_hps_service_open_managed_doc_adw1(const atlas_file_hps_service_co
     uint8_t writer[32];atlas_doc_witness_client_writer_digest(writer);
     atlas_doc_wire_provider pinned={s,doc_observe};
     s->doc=atlas_native_doc_route_create(writer,&pinned);
-    if(!s->doc||atlas_sup_set_finish_gate(s->supervisor,s,adw_joint_drain)!=SUP_OK||
+    if(!s->doc||atlas_sup_set_finish_gate(s->supervisor,s,adw_finish_gate)!=SUP_OK||
        atlas_native_doc_route_enable_jobs_with_finish(s->doc,s,doc_finish)!=SUP_OK||
        atlas_native_doc_route_attach(s->doc,s->supervisor)!=SUP_OK){release(s);return SUP_FAULT;}
     *out=s;return SUP_OK;
+}
+int atlas_file_hps_service_open_managed_doc_adw1_epoch(const atlas_file_hps_service_config *c,
+    const atlas_doc_witness_io *io,const atlas_doc_witness_lifetime_io *lifetime,atlas_file_hps_service **out)
+{
+    int rc=atlas_file_hps_service_open_managed_doc_adw1(c,io,lifetime,out);
+    if(rc==SUP_OK){(*out)->board_required=true;(*out)->board_create=c->create_journal!=0;}
+    return rc;
+}
+int atlas_file_hps_service_set_board_withdraw(atlas_file_hps_service *s,void *context,int (*withdraw)(void *))
+{
+    if(!s||!s->board_required||!withdraw)return SUP_INVALID;
+    if(s->phase!=SERVICE_NEW||s->board_generation||s->board_withdraw)return SUP_DENIED;
+    s->board_withdraw_context=context;s->board_withdraw=withdraw;return SUP_OK;
+}
+int atlas_file_hps_service_bind_board_reset(atlas_file_hps_service *s,
+    const uint8_t expected_bitstream[32],const uint8_t expected_qsys_map[32],
+    atlas_board_reset_observe observe,void *context,uint64_t *generation)
+{
+    if(!generation)return AJ_INVALID;
+    *generation=0;
+    if(!s||!s->board_required||!s->adw_owned||!s->managed)return AJ_INVALID;
+    if(s->phase!=SERVICE_NEW||s->session_valid||s->board_generation||s->adw_generation)return AJ_BUSY;
+    if(atlas_mount_witness_check(s->volume_witness)!=AMW_OK)return AJ_FENCE;
+    uint64_t g=0;
+    int rc=atlas_journal_bind_board_reset(s->journal,s->board_create,expected_bitstream,expected_qsys_map,observe,context,&g);
+    if(rc!=AJ_OK)return rc;
+    s->board_generation=g;
+    if(!roots_live(s))return AJ_FENCE;
+    *generation=g;return AJ_OK;
+}
+int atlas_file_hps_service_board_reset_state(atlas_file_hps_service *s,uint64_t *generation)
+{
+    if(!generation)return AJ_INVALID;
+    *generation=0;
+    if(!s||!s->board_required)return AJ_INVALID;
+    if(!s->board_generation)return AJ_STALE;
+    int rc=atlas_journal_board_reset_state(s->journal,generation);
+    if(rc==AJ_OK&&*generation!=s->board_generation){*generation=0;return AJ_FENCE;}
+    return rc;
 }
 static bool adw_prepare(atlas_file_hps_service *s,const atlas_fwr_ingress *g,const atlas_fwr_receipt *r)
 {
@@ -535,7 +599,11 @@ int atlas_file_hps_owner_activate(atlas_file_hps_owner_plan **pp,uint64_t now,ui
     bool qualify=false;
     if(!exact||!s->managed)*why=FWR_BAD_OWNER;
     else if(s->release_lease||s->release_fenced)*why=FWR_BUSY;
-    else if(!native_drain_gate(s)||atlas_journal_state(s->journal,&j)!=AJ_OK||
+    /* The opt-in external board owner has already been published here.
+     * Local ports must still be drained, and both live callbacks below
+     * must independently prove the exact proposal. All other gates keep
+     * the stronger external withdrawal requirement. */
+    else if(!native_drain_gate_mode(s,!s->board_withdraw)||atlas_journal_state(s->journal,&j)!=AJ_OK||
             j.boot!=p->ingress.boot||j.phase!=AJ_CLEAR||j.serial!=p->journal_serial)*why=FWR_UNCERTAIN;
     else if(!inspect_current(s,&current))*why=FWR_ACCESS;
     else if(!same_receipt(&p->witness,&current))*why=FWR_STALE_GENERATION;

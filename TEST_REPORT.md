@@ -8286,10 +8286,42 @@ equivalent temporary CPU pure-store alias for full top unchanged.
 - Actual combined pinned ROM readback + AFSM v3 + real document top:
   180,228 typed loader operations, 5,322,468 assertions and 130 retires.
   Owner admission consumes actual composite freshness and explicit
-  withdrawal does not restore it. Legacy-image run still pending.
+  withdrawal does not restore it. Wrong internally consistent legacy ROM:
+  180,228 operations, 5,322,445 assertions, zero retires. Combined
+  10,644,913 assertions.
 - Explicit C v3 read-only stable double sample and real opaque managed
   owner plan with actual AFSM guard, 11 compiled C mutations rejected.
   Legacy v1/v2 clients and all seven v2 client mutants rerun; v1 AFSM
   260 checks, 21 compiled mutants; v2 AFSM 105/106 with prior nine
   independent compiled mutations retained. Source-only test stimuli
   never qualify physical reset identity or storage access.
+
+### DOS2cd–ce: current reset event bound to durable native service
+- ABR1: nine disposable POSIX tests, twelve compiled defects rejected;
+  seven journal publication failure boundaries, no replay, unsafe or
+  missing sidecar, independently changed platform receipt, retained
+  pending old receipt. Existing journal regression: 12 tests plus
+  four guarded cases pass.
+- Actual pinned CPU/three relative RTL ports and managed epoch C service:
+  normal save 1,951,588 clocks/1,984 checks/9 queries; lost drain after
+  save 1,956,736 clocks/1,980 checks/9 queries; independently changed
+  platform epoch blocks the native job with no query or image mutation.
+  The protected platform receipt is a test fixture, not a Linux driver.
+
+### DOS2cf: actual independent v3 owner lifecycle and durable release
+- Pinned native CPU/three relative file ports + independent actual AFSM
+  v3 guard + C bridge and actual durable journal: 1,980,335 simulated
+  clocks, 1,984 functional checks and nine witnessed queries; disk
+  record is still RESOLVED at actual typed STOP, CLEAR only after the
+  independent owner is withdrawn. No guest ROM changes.
+- Protected event change denies native job with no query or mutation;
+  independent fixture revoke delivered exactly once. Lost actual STOP
+  acknowledgement after commit retains the on-disk RESOLVED record,
+  fences live service, retains the exact committed data and never
+  repeats STOP. Three compiled bridge/finish defects rejected.
+- Two independent RTL processes use a verified identity and raw
+  observation fixture; periodic typed heartbeat maintains the fixture
+  lease. This is not real HPS/FPGA bus, not a Linux kernel driver and
+  not power-loss testing of a physical device.
+- Prior unbound native service: normal 1,951,560 clocks, 1,984 checks;
+  epoch-only drain-loss rerun 1,956,736 clocks, 1,980 checks. Both pass.

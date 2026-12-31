@@ -11,7 +11,7 @@ enum atlas_journal_code {
 };
 enum atlas_journal_phase { AJ_CLEAR, AJ_PENDING, AJ_RESOLVED };
 enum atlas_journal_observation { AJ_NONE, AJ_PRIOR, AJ_PROPOSED, AJ_OTHER };
-enum atlas_journal_operation { AJ_BOOT=1, AJ_BEGIN, AJ_NOTE, AJ_RECONCILE, AJ_RELEASE };
+enum atlas_journal_operation { AJ_BOOT=1, AJ_BEGIN, AJ_NOTE, AJ_RECONCILE, AJ_RELEASE, AJ_BOARD_RESET };
 enum atlas_journal_checkpoint {
     AJ_TEMP_OPEN=1, AJ_TEMP_WRITTEN, AJ_TEMP_SYNCED, AJ_TEMP_VERIFIED,
     AJ_PRIOR_RECHECKED, AJ_REPLACED, AJ_DIRECTORY_VERIFIED
@@ -44,6 +44,30 @@ int atlas_journal_state(const atlas_journal *,atlas_journal_snapshot *);
 /* A volatile RPC controller may be created at most once per opened
  * journal boot, even after destruction. Reopen for a new epoch. */
 int atlas_journal_claim_service(atlas_journal *);
+/* Optional board reset sidecar, bound under this journal's existing
+ * exclusive lifetime lock to its actual durable boot. The callback
+ * must be an independently protected platform provider, not a guest,
+ * a caller-staged number, or an AFSM bit alone. A nonzero event is a
+ * reset counter scoped to the current independently observed kernel
+ * boot and exclusive platform configuration lifetime. */
+typedef struct {
+    uint64_t event;
+    uint8_t kernel_boot[16],bitstream[32],qsys_map[32],exclusive_session[16];
+} atlas_board_reset_receipt;
+/* require_fresh=1 requires a newly observed coordinated reset, actual
+ * AFSM v3 freshness/withdrawal/drain and protected exclusive lifecycle.
+ * require_fresh=0 rechecks the SAME platform event/session after owner
+ * admission; freshness need not stay true. 0 indicates verified receipt. */
+typedef int (*atlas_board_reset_observe)(void *,int require_fresh,atlas_board_reset_receipt *);
+/* Provision only with create=1 in a fresh boot-1 empty-intent journal.
+ * Existing missing/corrupt or uncertain sidecars are never silently
+ * initialized/repaired. No media/device/reset operation is performed.
+ * Once bound, all journal liveness checks revalidate the same receipt
+ * and on-disk binding; loss is sticky. Provider lifetime exceeds j. */
+int atlas_journal_bind_board_reset(atlas_journal *,int create,
+    const uint8_t expected_bitstream[32],const uint8_t expected_qsys_map[32],
+    atlas_board_reset_observe,void *,uint64_t *generation);
+int atlas_journal_board_reset_state(const atlas_journal *,uint64_t *generation);
 /* Persist intent BEFORE calling the backing storage operation. Ingress
  * is independently qualified and MUST match the current durable boot. */
 int atlas_journal_begin(atlas_journal *,const atlas_fwr_ingress *,const atlas_fwr_receipt *prior,

@@ -2048,3 +2048,9 @@ review remain open. No assembler, programming or media authorization.
   Qsys generation request is separate and original ZIP unchanged;
   actual generated review, full new fit/STA/CDC and board/storage
   acceptance remain mandatory.
+- DOS2cd–ce: durable ABR1 sidecar and optional managed service enforce
+  exact current event/epoch; protected board reset receipt and exclusive
+  transport owner must still originate in real driver, not fixture.
+- DOS2cf: typed independent owner lifecycle joined in linked RTL/C;
+  serialized protected driver must enforce actual configuration/reset
+  identity, lease expiry/revoke, heartbeat and exclusive port mapping.
