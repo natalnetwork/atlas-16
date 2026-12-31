@@ -2231,3 +2231,9 @@ enable or disable traffic from a DT property before drain is proven.
   no destructive rename or implicit resolution of unknown artifacts.
   Document interim absence of original name and lack of FAT32
   power-loss atomicity. Existing create-only operation unchanged.
+
+- DOS2aj2b: independent read-only recovery classification uses exact
+  expected bytes and complete repeated directory snapshots. Never
+  revive an old writable session; no atime-changing fallback.
+  Explicit AtlasFS export-replace retains exact source generation
+  receipt and independently expected destination data.

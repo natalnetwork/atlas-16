@@ -4762,3 +4762,12 @@ uncertainty fences the session. 14 behavior groups, 22 injected
 syscall faults plus two competing entries, 11 compiling mutants.
 Existing create/interchange/release tests retained. No actual
 physical FAT32 or power-loss claim.
+
+DOS2aj2b: read-only recovery observation now classifies exact target,
+stage and backup bytes, no actual write, atime update, sync or rename;
+guarded full snapshots and zero report on failure. Explicit immutable
+AtlasFS export-replace uses source receipt and old external bytes.
+19 observation/6 syscall groups, 10 recovery mutants, 24 actual
+interruption states re-observed, nine interchange groups/eight mutants.
+4 MiB replacement needs 28 MiB logical readback vs create's 8 MiB;
+physical FAT32 throughput and guest integration remain open.

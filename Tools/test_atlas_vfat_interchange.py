@@ -36,6 +36,7 @@ def main():
             "atlas_vfat_exchange_open_guarded":([C.c_int,GUARD,P,C.POINTER(P)],XResult),
             "atlas_vfat_exchange_close":([P],None),
             "atlas_vfat_interchange_export":([P,C.POINTER(Rcp),C.c_char_p,P,C.c_char_p,C.POINTER(Export)],C.c_int),
+            "atlas_vfat_interchange_export_replace":([P,C.POINTER(Rcp),C.c_char_p,P,C.c_char_p,P,C.c_size_t,C.POINTER(Export)],C.c_int),
             "atlas_vfat_interchange_prepare_import":([P,C.c_char_p,P,P,C.c_size_t,C.POINTER(C.c_size_t),P],XResult)
         }
         for f,(args,restype) in sigs.items():
@@ -74,6 +75,10 @@ def main():
                 l.atlas_vfat_exchange_close(self.x);self.b.close();l.atlas_mount_witness_close(self.w)
             def export(self,source,dest,receipt=None):
                 out=Export();r=l.atlas_vfat_interchange_export(self.b.s,C.byref(rcp(receipt or self.original.receipt)),source,self.x,dest,C.byref(out))
+                assert r==out.phase
+                return out
+            def replace_export(self,source,dest,expected,receipt=None):
+                out=Export();r=l.atlas_vfat_interchange_export_replace(self.b.s,C.byref(rcp(receipt or self.original.receipt)),source,self.x,dest,expected,len(expected),C.byref(out))
                 assert r==out.phase
                 return out
             def prepare(self,name,expected=None,capacity=MAX):
@@ -151,6 +156,28 @@ def main():
         start=p0.calls;p0.trigger=lambda _:errno.ESTALE if p0.calls>start+6 else 0
         res,data,_=p0.prepare(b"DATA.BIN")
         assert res.code==LOST and not data and p0.image.read()==p0.original
+        p0.close();cases+=1
+        p0=Pair("replace-export")
+        target=p0.ext/"PC.TXT";target.write_bytes(b"old external")
+        out=p0.replace_export(b"A.TXT",b"PC.TXT",b"old external")
+        assert out.phase==0 and target.read_bytes()==b"original" and bytes(out.digest)==hashlib.sha256(b"original").digest()
+        assert p0.image.read()==p0.original and not (p0.ext/"ATLASOLD.BAK").exists()
+        out=p0.replace_export(b"A.TXT",b"PC.TXT",b"wrong old")
+        assert out.phase==2 and out.destination.code==VERIFY and target.read_bytes()==b"original" and out.length==8
+        forged=rcp(p0.original.receipt);forged.digest[0]^=1
+        out=Export();assert l.atlas_vfat_interchange_export_replace(p0.b.s,C.byref(forged),b"A.TXT",p0.x,b"PC.TXT",b"original",8,C.byref(out))==1
+        assert out.source.code==CODE["STALE_GENERATION"] and target.read_bytes()==b"original"
+        p0.close();cases+=1
+        p0=Pair("replace-blocked",blocked=(2,));target=p0.ext/"PC.TXT";target.write_bytes(b"old external")
+        out=p0.replace_export(b"A.TXT",b"PC.TXT",b"old external")
+        assert out.phase==1 and out.source.code==CODE["BLOCKED_READ"] and target.read_bytes()==b"old external"
+        p0.close();cases+=1
+        p0=Pair("replace-loss");target=p0.ext/"PC.TXT";target.write_bytes(b"old external")
+        p0.trigger=lambda root:errno.ESTALE if (root/"ATLASOLD.BAK").exists() else 0
+        out=p0.replace_export(b"A.TXT",b"PC.TXT",b"old external")
+        assert out.phase==2 and out.destination.code==9 and out.length==8
+        assert not target.exists() and (p0.ext/"ATLASNEW.TMP").read_bytes()==b"original" and (p0.ext/"ATLASOLD.BAK").read_bytes()==b"old external"
+        assert p0.image.read()==p0.original
         p0.close();cases+=1
         print(f"PASS {cases} actual C interchange groups: 4 MiB export, verified import staging and existing durable native RPC, stale/blocked/lost/refusal")
 if __name__=="__main__":main()

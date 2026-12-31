@@ -17,6 +17,11 @@ struct atlas_interchange_export {
  * length describe the exact captured source for independent resolution. */
 int atlas_vfat_interchange_export(atlas_store *,const atlas_fwr_receipt *,const char *,
     atlas_vfat_exchange *,const char *,struct atlas_interchange_export *);
+/* Explicit replace uses the same immutable internal receipt/source SHA
+ * capture, plus independently expected complete destination bytes.
+ * Never a guest authorization or automatic retry/recovery. */
+int atlas_vfat_interchange_export_replace(atlas_store *,const atlas_fwr_receipt *,const char *,
+    atlas_vfat_exchange *,const char *,const void *,size_t,struct atlas_interchange_export *);
 /* Capture and hash the selected external file. Optional independent
  * expected SHA-256. No modification of internal AtlasFS or change to
  * guest/transport authority. A later authorized native FWR transaction

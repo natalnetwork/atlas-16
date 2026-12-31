@@ -8,6 +8,8 @@ cases=[
     ("store","no-full-receipt","if(!same(prior,&snap.r)){fail(&t,FWR_STALE_GENERATION,0,UINT32_MAX,0);goto done;}","if(prior->generation!=snap.r.generation){fail(&t,FWR_STALE_GENERATION,0,UINT32_MAX,0);goto done;}"),
     ("interchange","ignore-import-hash","else if(expected&&CRYPTO_memcmp(computed,expected_copy,32))","else if(expected&&CRYPTO_memcmp(computed,computed,32))"),
     ("interchange","zero-output-alias","CRYPTO_memcmp(computed,expected_copy,32)","CRYPTO_memcmp(computed,expected,32)"),
+    ("interchange","replace-as-create","if(replace)out->destination=atlas_vfat_exchange_replace","if(replace&&0)out->destination=atlas_vfat_exchange_replace"),
+    ("interchange","wrong-expected-old-length","dest,dest_name,expected_old,old_n,buf,n);","dest,dest_name,expected_old,old_n-old_n,buf,n);"),
     ("interchange","publish-after-source-error","if(atlas_store_read_file(source,prior,name,buf,AVX_MAX_FILE,&n,&out->source)!=FWR_OK)goto done;","(void)atlas_store_read_file(source,prior,name,buf,AVX_MAX_FILE,&n,&out->source);"),
 ]
 def main():

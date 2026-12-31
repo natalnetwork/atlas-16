@@ -2790,3 +2790,7 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   typed uncertain failure and no replay, POSIX fixture tests.
 - [ ] DOS2aj2b read-only inspection of interrupted replacement with
   exact independent old/new byte expectations; do not auto-recover.
+
+- [x] DOS2aj2b exact read-only interrupted replacement observation
+  and immutable AtlasFS export-replace; no auto repair or writable
+  guest admission; actual-media verification and durable intent open.

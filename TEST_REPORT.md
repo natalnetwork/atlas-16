@@ -8652,3 +8652,16 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   legacy defects; 34 mountinfo and seven ordinary-path refusals,
   six interchange groups, 31 release mountinfo and nine lifecycle
   groups pass. No ARM execution, physical vfat mount or media touched.
+
+### DOS2aj2b: recovery observation and exact export replacement
+- 19 read-only observation cases, six injected read/fault cases, no
+  mutation syscalls or atime change, ten compiling defects rejected.
+  All 24 actual interrupted replacement/competing-entry cases
+  re-observed and preserved. Fenced writable sessions stay fenced.
+- Nine actual C interchange groups, eight compiling defects including
+  stale/blocked source, wrong expected old bytes, external loss.
+  Exact immutable source receipt, result digest and image preserved.
+- 4 MiB logical backend counters: create 128 reads/8 MiB, 64 writes/4
+  MiB, guard 207 vs replace 448 reads/28 MiB, 64 writes/4 MiB, guard
+  556; read-only inspect 128 reads/8 MiB and zero write/rename/flush.
+  Not measured ARM, guest or physical media.

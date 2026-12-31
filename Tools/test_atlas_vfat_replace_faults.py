@@ -3,6 +3,7 @@ import argparse,ctypes as C,errno,os,subprocess,tempfile
 from pathlib import Path
 from test_atlas_vfat_exchange import ROOT,P,GUARD,Result,OK,LOST,IO,UNKNOWN,RECOVERY,UNSUPPORTED,TEMP
 from test_atlas_vfat_exchange_faults import WRAPPERS
+from test_atlas_vfat_recovery_inspect import Report,OLD_ONLY,STAGE_NEW,BACKUP_OLD,NEW_BACKUP,NEW_ONLY
 BACKUP='ATLASOLD.BAK'
 MORE=r'''
 int __real_unlinkat(int,const char *,int);
@@ -19,6 +20,7 @@ def main():
   close=l.atlas_vfat_exchange_close;close.argtypes=[P];close.restype=None
   rp=l.atlas_vfat_exchange_replace;rp.argtypes=[P,C.c_char_p,P,C.c_size_t,P,C.c_size_t];rp.restype=Result
   l.set_fault.argtypes=[C.c_int]*5;l.calls.restype=C.c_int
+  inspect=l.atlas_vfat_recovery_inspect_guarded;inspect.argtypes=[C.c_int,GUARD,P,C.c_char_p,P,C.c_size_t,P,C.c_size_t,C.POINTER(Report)];inspect.restype=Result
   old=b'original bytes';new=b'next content'
   @GUARD
   def guard(_,fd):
@@ -63,6 +65,14 @@ def main():
    if fenced:
     l.set_fault(0,0,0,0,0);assert rp(v,b'OLD.TXT',old,len(old),new,len(new)).code==LOST
     assert tuple(value(root/x) for x in ('OLD.TXT',TEMP,BACKUP))==state
+   # Observe the actual artifacts left by the failed C operation, with
+   # a separate read-only inspector; no writable session is resurrected.
+   l.set_fault(0,0,0,0,0);report=Report()
+   z=inspect(fd,guard,None,b'OLD.TXT',old,len(old),new,len(new),C.byref(report))
+   states={(O,X,X):OLD_ONLY,(O,N,X):STAGE_NEW,(X,N,O):BACKUP_OLD,(N,X,O):NEW_BACKUP,(N,X,X):NEW_ONLY}
+   assert z.code==OK and report.state==states[state],(name,z.code,report.state,states[state])
+   assert tuple(value(root/x) for x in ('OLD.TXT',TEMP,BACKUP))==state
+   if fenced:assert rp(v,b'OLD.TXT',old,len(old),new,len(new)).code==LOST
    close(v);os.close(fd)
   # Explicit competing target after the first move: preserve all three
   # files, including the racing entry, never overwrite it.
@@ -78,6 +88,8 @@ def main():
    got=rp(v,b'OLD.TXT',old,len(old),new,len(new))
    assert got.code in (UNKNOWN,RECOVERY) and tuple(value(root/x) for x in ('OLD.TXT',TEMP,BACKUP))==expected,(name,got.code)
    assert rp(v,b'OLD.TXT',old,len(old),new,len(new)).code==LOST
+   report=Report();z=inspect(fd,guard,None,b'OLD.TXT',old,len(old),new,len(new),C.byref(report))
+   assert z.code==OK and report.state==0 and tuple(value(root/x) for x in ('OLD.TXT',TEMP,BACKUP))==expected
    close(v);os.close(fd)
   print('PASS 22 syscall fault cases plus two competing entries; no overwrite/replay')
 if __name__=='__main__':main()

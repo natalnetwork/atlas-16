@@ -2151,3 +2151,8 @@ review remain open. No assembler, programming or media authorization.
   mount/USB/SD/power-loss testing, guest authority and physical
   boot remain open. No automatic backup or stage deletion after
   an uncertain operation.
+
+- DOS2aj2b read-only observation does not authorize or execute recovery.
+  Caller must retain complete expected old/new bytes; durable operation
+  intent, explicit recover action and physical vfat/USB tests still
+  separate. Native guest and board HPS transport acceptance open.

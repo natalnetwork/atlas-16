@@ -11,8 +11,9 @@ static int hash(const void *p,size_t n,uint8_t digest[32]){
 static struct atlas_vfat_exchange_result result(int code,int error,int phase){
     return (struct atlas_vfat_exchange_result){code,error,phase};
 }
-int atlas_vfat_interchange_export(atlas_store *source,const atlas_fwr_receipt *prior,const char *name,
-    atlas_vfat_exchange *dest,const char *dest_name,struct atlas_interchange_export *out){
+static int export_profile(atlas_store *source,const atlas_fwr_receipt *prior,const char *name,
+    atlas_vfat_exchange *dest,const char *dest_name,const void *expected_old,size_t old_n,
+    int replace,struct atlas_interchange_export *out){
     if(!out)return AVI_SOURCE_FAILED;
     memset(out,0,sizeof *out);out->phase=AVI_SOURCE_FAILED;
     out->source.lba=UINT32_MAX;out->destination=result(AVX_INVALID,0,AVX_VALIDATE);
@@ -26,10 +27,20 @@ int atlas_vfat_interchange_export(atlas_store *source,const atlas_fwr_receipt *p
     out->length=(uint32_t)n;
     /* This is an independently verified immutable snapshot, not a
      * guarantee that CURRENT remains unchanged after the capture. */
-    out->destination=atlas_vfat_exchange_create(dest,dest_name,buf,n);
+    if(replace)out->destination=atlas_vfat_exchange_replace(dest,dest_name,expected_old,old_n,buf,n);
+    else out->destination=atlas_vfat_exchange_create(dest,dest_name,buf,n);
     out->phase=out->destination.code==AVX_OK?AVI_COMPLETE:AVI_DEST_FAILED;
 done:
     OPENSSL_cleanse(buf,AVX_MAX_FILE);free(buf);return out->phase;
+}
+int atlas_vfat_interchange_export(atlas_store *source,const atlas_fwr_receipt *prior,const char *name,
+    atlas_vfat_exchange *dest,const char *dest_name,struct atlas_interchange_export *out){
+    return export_profile(source,prior,name,dest,dest_name,NULL,0,0,out);
+}
+int atlas_vfat_interchange_export_replace(atlas_store *source,const atlas_fwr_receipt *prior,const char *name,
+    atlas_vfat_exchange *dest,const char *dest_name,const void *expected_old,size_t old_n,
+    struct atlas_interchange_export *out){
+    return export_profile(source,prior,name,dest,dest_name,expected_old,old_n,1,out);
 }
 struct atlas_vfat_exchange_result atlas_vfat_interchange_prepare_import(atlas_vfat_exchange *source,const char *name,
     const uint8_t expected[32],void *output,size_t cap,size_t *count,uint8_t digest[32]){

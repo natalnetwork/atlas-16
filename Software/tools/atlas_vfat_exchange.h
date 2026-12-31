@@ -39,6 +39,24 @@ struct atlas_vfat_exchange_result atlas_vfat_exchange_create(atlas_vfat_exchange
  * retain any remaining artifacts and inspect; never replay blindly. */
 struct atlas_vfat_exchange_result atlas_vfat_exchange_replace(atlas_vfat_exchange *,const char *,
     const void *,size_t,const void *,size_t);
+/* Read-only recovery observation; does not open a normal exchange
+ * session, authorize repair, remove artifacts or claim commit state.
+ * The three fields describe independently compared complete bytes. */
+enum atlas_vfat_recovery_state {
+    AVXR_UNRECOGNIZED, AVXR_OLD_ONLY, AVXR_NEW_STAGED, AVXR_OLD_BACKUP,
+    AVXR_NEW_WITH_BACKUP, AVXR_NEW_ONLY, AVXR_CONTENT_EQUIVALENT
+};
+enum atlas_vfat_recovery_match {AVXR_MATCH_OLD=1,AVXR_MATCH_NEW=2};
+struct atlas_vfat_recovery_file {uint32_t present,size,match;};
+struct atlas_vfat_recovery_report {
+    uint32_t state;
+    struct atlas_vfat_recovery_file target,stage,backup;
+};
+struct atlas_vfat_exchange_result atlas_vfat_recovery_inspect_guarded(int,
+    atlas_vfat_exchange_guard_fn,void *,const char *,const void *,size_t,
+    const void *,size_t,struct atlas_vfat_recovery_report *);
+struct atlas_vfat_exchange_result atlas_vfat_recovery_inspect(atlas_vfat_mount *,
+    const char *,const void *,size_t,const void *,size_t,struct atlas_vfat_recovery_report *);
 /* Sync and permanently stop this session; does NOT unmount or authorize
  * physical removal. Separate privileged eject policy must verify unmount. */
 struct atlas_vfat_exchange_result atlas_vfat_exchange_prepare_eject(atlas_vfat_exchange *);

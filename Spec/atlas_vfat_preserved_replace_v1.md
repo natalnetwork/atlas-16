@@ -84,3 +84,52 @@ Previously existing 21 create-only groups, 16 syscall faults,
 refusals, six interchange, 31 release mountinfo and nine release
 lifecycle groups still pass. ARM/physical integration and read-only
 interruption inspection remain separate work.
+
+## Read-only interruption observation and AtlasFS export composition
+
+`atlas_vfat_recovery_inspect_guarded` (or mount-bound
+`atlas_vfat_recovery_inspect`) takes exact complete independently
+expected old/new bytes. It returns presence, length and old/new match
+bits for the selected target, stage and backup, plus a conservative
+content-observation classification. It is not a writable exchange
+session and never authorizes or performs repair or asserts the
+previous operation committed. Unrecognized or competing entries
+remain explicit. A missing target, staged new and verified old
+backup is reported distinctly from published new plus old backup.
+If both byte expectations are equal and only the target exists,
+classification is CONTENT_EQUIVALENT rather than an invented history.
+
+Each file is pinned before data is opened, read with O_NOATIME
+(and the directory snapshot also uses O_NOATIME), and rechecked;
+two complete sorted directory snapshots must match. A failed
+identity/read/guard invalidates the entire report (all zero).
+No rename, unlink, write, sync or mount syscall is issued. A new
+read-only inspection does not revive a previously fenced session.
+The production wrapper retains the existing exact-vfat admission
+guard; it does not silently admit a read-only or ordinary directory.
+
+The explicit `atlas_vfat_interchange_export_replace` uses the
+same exact current AtlasFS generation receipt and captured source
+digest as the create path, plus the old destination bytes. Source
+failure therefore cannot publish or change the external destination.
+The caller must preserve old/new byte expectations for recovery
+observation; durable transaction-intent storage, guest routing and
+physical FAT32 tests remain open.
+
+Verified 19 recovery observation cases, six actual read/fault groups,
+ten compiling recovery defects, 24 actual interrupted replacement
+states re-observed independently, nine interchange groups with eight
+compiling defects (including stale/blocked source and external loss).
+No physical FAT32 mount or media accessed.
+
+Actual bounded host I/O counter baseline for 4 MiB fixture files:
+
+| Operation | read calls / MiB | write calls / MiB | fsync / syncfs | rename / unlink | guard samples |
+|---|---:|---:|---:|---:|---:|
+| create | 128 / 8 | 64 / 4 | 2 / 1 | 1 / 0 | 207 |
+| replace | 448 / 28 | 64 / 4 | 4 / 3 | 2 / 1 | 556 |
+| inspect new + backup | 128 / 8 | 0 / 0 | 0 / 0 | 0 / 0 | 140 |
+
+Replacement performs extra old/new readbacks and flushes intentionally.
+These are C backend logical operation counts on ordinary files, not
+Hack+ guest cycles, Cortex-A9 cycles, real USB bandwidth or wall time.
