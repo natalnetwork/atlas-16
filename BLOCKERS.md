@@ -1525,3 +1525,10 @@ AES2b drag/property semantics and native outline verified isolated. Core
 private RAM/data bank, real physical pointer capture and app geometry
 integration still open. Preview currently redraws full inactive surface
 on changed outline; unchanged preview already suppresses redundant swap.
+
+AES2c isolated protected transport proved actual CPU/bank adapter and
+offline rendering, not integrated app. Candidate banks220/221 and staging
+RAM148..161 + existing fixture still require ownership/allocation audit.
+Core/transport 3052 + chrome970 + outline575 words need banked code;
+protected fast-path cache, actual physical pointer and Calc/Editor/Writer
+window binding open, no HPS DDR acceptance.

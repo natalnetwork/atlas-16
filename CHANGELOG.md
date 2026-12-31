@@ -1624,3 +1624,7 @@ regressions and machine-readable deterministic clock budget.
   eight-direction drag, exact commit and cancel, 3296 native cases,
   12 runnable mutations, 52 browser states, standalone test ZIP including
   exact assembled guest listing; 376-page Systembuch.
+
+- AES2c: protected dual-bank native Window snapshots and exact verified
+  publication; 3296 actual calls, 699 commits, 3 mutations rejected,
+  actual CPU/bank RTL and same 52 native browser states; 378-page book.

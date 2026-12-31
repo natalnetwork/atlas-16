@@ -2006,3 +2006,12 @@ Release validates and commits both rectangles once, cancellation discards.
 Read-only native control/drag probes, exterior 5px resize frame before
 interior title buttons. Native outline and unchanged-preview swap suppression.
 No physical pointer claim or linked current apps; ABI remains private.
+
+### AES2c private Window transport
+Candidate data banks220/221 each carry 66-word Window state + additive
+checksum. Load protected authoritative bank, execute native core in
+exclusive staging, write/verify inactive bank only on real object
+mutation, restore prior selector before publication/status. Rejected,
+preview, read-only calls never write external table. Backend error
+failstops and old table remains selected. Exact live browser pixels
+unchanged; no actual combined allocation or physical qualification.

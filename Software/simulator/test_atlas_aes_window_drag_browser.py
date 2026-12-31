@@ -25,6 +25,10 @@ def main(html,font,chrome,report=None,screenshot=None,ghost=None):
             want=outline_pixels(row,f,cap) if cap[0] else pixels(row,f) if row else bytes([45])*(W*H)
             actual=bytes(x for q in got for x in (q>>8,q&255));assert actual==want,(name,hashlib.sha256(actual).hexdigest(),hashlib.sha256(want).hexdigest())
             assert state['graphics'] and state['modeWrites'] and all(v==1 for v in state['modeWrites']) and state['unmodeledReads']==0 and state['unmodeledWrites']==0,(name,state)
+            if 'dataStore' in state:
+                d=state['dataStore'];words=d['words'];assert d['ready']==1 and d['active'] in (0,1) and d['selector']==0
+                assert len(words)==67 and words[66]==sum(words[:66])&65535 and words[65]==state['handle']
+                if row:assert any(words[i:i+16]==row for i in range(0,64,16)),(name,d,row)
             rows.append(dict(name=name,state=state,pixel_sha256=hashlib.sha256(actual).hexdigest()))
             return state
         def at(x,y):

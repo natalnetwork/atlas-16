@@ -1991,3 +1991,9 @@ native outline verified. Allocate protected table/capture and checked bank
 link next, then first real Calc app-window integration with private content
 translation and hit tests, Editor/Writer reflow and actual MenuBar. No
 public ABI or physical qualification yet.
+
+AES2c isolated protected dual-bank Window transport verified, all AES2b
+native browser semantics unchanged. Next audit combined scratch/ownership,
+link banked service and native Calc content translation/hit/present
+without transient text; later reduce full table reload via a qualified
+capture cache. MenuBar and graceful shutdown remain required.

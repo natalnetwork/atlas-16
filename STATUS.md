@@ -3755,3 +3755,13 @@ Clamped unchanged preview 674 guest retires, no redraw/swap; changed sample
 131076 including full redraw. 2526 core +970 chrome +575 outline words,
 not yet linked to production. Old AES2a exact regressions passed.
 Systembook 376 pages/189 diagrams. Native Calc integration and MenuBar follow.
+
+AES2c protected Window transport isolated proof: native dual table candidate
+banks220/221, 66 words + additive check, exact protected load/write/readback,
+old snapshot retained on faults. 3296 native calls,699 verified commits,
+2597 no writes,13 fault/denial cases +3 executable mutants. Actual CPU
+and bank-window RTL full corpus 6486590 assertions, fault holds CPU before
+publication; 52 actual browser states/frame hashes identical to AES2b.
+Interactive guest count +4.28%, conservative full-table reload budget.
+Systembook 378 pages/190 diagrams. Next protected linked allocation and
+real Calc app integration, then Editor/Writer and MenuBar. No FPGA claim.

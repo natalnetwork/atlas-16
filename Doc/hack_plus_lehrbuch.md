@@ -16985,3 +16985,69 @@ und Breite sind in der Vorschau zulässig? Was muss der gespeicherte
 Datensatz ausweisen, bevor die Maus losgelassen wird?
 
 [Native Spezifikation und Prüfnachweis](../Spec/atlas_aes_window_drag_v1.md).
+
+# Entwicklungsnachtrag: Geschützter Speicher für Fensterobjekte
+
+Die Zustände der Fenster dürfen nicht zufällig überschrieben werden,
+wenn ein BASIC-Programm läuft oder der Editor einen Dateipuffer
+benutzt. Die Adressen des ersten isolierten Prüfkerns sind darum
+keine freigegebene gemeinsame Speicherbelegung. In einem zweiten
+Experiment legen wir die eigentliche Objekttabelle in zwei
+reservierbare Datenbänke. Bank A und Bank B enthalten jeweils 66
+Wörter: 64 Wörter für vier Fensterdatensätze, eines für den letzten
+Handle und eines für das aktive Fenster. Das nächste Wort enthält
+eine additive 16-Bit-Prüfsumme. Sie ist eine begrenzte
+Integritätskontrolle, kein kryptographischer Nachweis.
+
+```mermaid
+flowchart TD
+ A["Aktive Bank A: geschützt"] --> B["66 Wörter lesen, Prüfsumme prüfen"]
+ B --> C["Native Window-Operation im Arbeitsbereich"]
+ C --> D{"Objektdaten verändert?"}
+ D -->|"Nein"| E["Alte Bank bleibt gültig"]
+ D -->|"Ja"| F["Inaktive Bank B schreiben"]
+ F --> G["Schreibschutz setzen, sämtliche Wörter zurücklesen"]
+ G -->|"Exakt richtig"| H["Alten Bankselector wiederherstellen"]
+ H --> I["Bank B als neue gültige Tabelle bestätigen"]
+ G -->|"Fehler"| X["Alte Tabelle bleibt gültig; sicheren Fehlerzustand melden"]
+```
+
+Der Trick entspricht dem Grundgedanken einer Transaktion. Wir ändern
+niemals die gerade gültige Tabelle. Beim Lesen wählt der native
+Treiber den Schreibschutz. Verändert die Operation nur die
+Ziehvorschau, ist kein Schreiben der Objekttabelle nötig. Bei
+einer bestätigten Änderung schreibt das ROM alle Wörter der
+anderen Bank, setzt den Schutz wieder und prüft das vollständige
+Resultat durch Rücklesen. Erst nachdem auch die ursprünglich
+ausgewählte Speicherbank wiederhergestellt wurde, veröffentlicht
+der Aufrufer den neuen gültigen Tabellenindex und den Erfolg.
+Beim Fehler bleibt der alte gültige Index erhalten. Wenn der
+physisch arbeitende Busadapter eine Fehlerantwort meldet, wird
+die CPU angehalten; eine nicht abgeschlossene Transaktion wird
+nicht als Erfolg ausgegeben.
+
+Auf den 3.296 tatsächlichen Testaufrufen wurden 699 Änderungen
+in die neue Bank übernommen; 2.597 Aufrufe verursachten keine
+Schreibzugriffe auf die Objekttabelle. Im synchronen CPU- und
+Bankadapter-Prüfstand wurden über 6,48 Millionen Prüfaussagen
+ausgeführt. Ein bewusst injizierter Speicherantwortfehler
+zeigte dort, dass der bisherige Tabellenindex erhalten blieb.
+Auch der echte Browser-Prüfstand zeigte dieselben 52 Zustände
+und Pixel wie die ungebankte Variante. Die Gastinstruktionen
+des vollständigen interaktiven Beispiels stiegen von 5.631.051
+auf 5.872.206, also um rund 4,3 Prozent. Die Schutzmaßnahmen
+kosten Zeit; spätere Optimierungen sollen einen geprüften
+aktiven Datensatz im exklusiven Ziehzustand zwischenspeichern,
+ohne den Nachweis der Eigentümerschaft zu schwächen.
+
+Die beiden Banknummern sind vorerst testweise ausgewählt;
+dieser Prüfstand verwendet einen simulierten Speicherpartner,
+nicht den physischen DDR-Speicher des DE10-Nano. Die Einbindung
+in den vollständigen AtlasOS-Apppfad und die tatsächliche
+Speicherreservierung bleiben eigene Abnahmeschritte.
+
+**Übung:** Weshalb genügt es nicht, lediglich nach jedem
+Schreibauftrag die Prüfsumme zu aktualisieren? Was passiert,
+wenn das letzte Wort der zweiten Bank falsch zurückgelesen wird?
+
+[Geprüfter nativer Banktransport](../Spec/atlas_aes_window_transport_v1.md).

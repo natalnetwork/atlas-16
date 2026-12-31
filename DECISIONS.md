@@ -1597,3 +1597,9 @@ integration, not physical release.
   preview from original geometry, release commits once, abort leaves it
   unchanged. Programmatic geometry obeys properties and minima.
   No disk persistence or multitasking implied.
+
+- AES2c: protected dual snapshot publication for Window objects. No writes
+  on nonmutating requests; exact readback on inactive bank and selector
+  restoration before publishing result. On error old authoritative bank
+  preserved and quarantine/failstop. Conservative load cost accepted for
+  proof; optimize after actual owner/phase and scratch lifetime audit.

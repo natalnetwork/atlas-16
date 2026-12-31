@@ -7191,3 +7191,18 @@ Changed move preview 131076 guest retires; clamped unchanged 674 and no
 frame swap. Old AES2a native core/chrome regression passed. System PDF
 376 pages/189 diagrams, prior 374 pages text/links/outline prefix exact,
 four raster samples identical, two new pages inspected. No physical claim.
+
+### AES2c — native Window descriptor transport
+3296 paired actual native calls with poisoned working local table,
+699 commits /2597 no writes,7418232 retired,267665 protected reads,
+46833 writes. 13 fault/denial cases, four additional selector variants,
+three executable mutants rejected. Actual synchronous CPU and bank-window
+delayed peer full corpus 3296 calls,699 commits,6486590 assertions,
+7421874 retires,18055142 modeled clocks,267799 reads/46901 writes incl
+init+response-fault injection; CPU holds before accepted publication,
+old authoritative snapshot intact. Actual offline banked browser 52
+states and pixels identical to AES2b, graphics-only presents unchanged,
+5872206 vs5631051 guest cycles (+4.28%). Conservative transport profile
+not hardware timing. Prior AES2b HTML exact unchanged. PDF 378 pages/
+190 diagrams; prior376 text/links/outline prefix exact, four raster
+samples identical, two new pages viewed.

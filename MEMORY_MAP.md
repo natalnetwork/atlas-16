@@ -1258,3 +1258,10 @@ outline status121/scratch122..126. Window row words14/15 minimum geometry.
 Old AES2a exact source and fixture unchanged. All addresses are isolated,
 not combined RAM reservations or public MMIO. Need protected data-bank
 transport or audited local allocation before real app linkage.
+
+AES2c isolated transport fixture RAM148 ready state,149 active A/B,
+150..161 adapter scratch/private status. Candidate external data banks
+220/221 offsets0..63 records,64 last handle,65 active handle,66 sum16
+check. Current local fixture table and capture retain separate lifetimes;
+must allocate/protect real combined scratch. No physical reservation,
+new public SYS or register allocation.
