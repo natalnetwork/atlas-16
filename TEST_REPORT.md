@@ -8775,3 +8775,6 @@ equivalent temporary CPU pure-store alias for full top unchanged.
 
 ## Document v4 actual R8 Fit, 2027-01-01
 Exact delivered source/Qsys and report integrity PASS; Map/Fit/STA exit 0, all 172 pins match; HPS margin table complete, no negative margins. 15,637 ALMs, 23,871 registers, 265 RAM blocks, 2 DSP. Slow hot setup WNS −0.391 ns/TNS −1.145 ns, slow cold −0.004 ns/TNS −0.004 ns; hold +0.076 ns. Remains a failing 50-MHz timing candidate. R8 actual-source/report detail-kit gate, narrow known QSF metadata variant, changed source/report/profile refusal PASS; Tcl path coverage 35 reports across four PVT corners, four evidence scenarios and six malformed refusals PASS. See `Spec/atlas_document_v4_r8_actual_fit_v1.json`. No physical board qualification.
+
+## ROM720 independent native visible boot, 2027-01-01
+24 verified package members; real native unbanked 12,814-word AtlasOS ROM (padded 32K), 95 core checks / 5,000,020 cycles, 47 board RTL checks / 37 I2C operations, actual native HELP/VERSION cells, real raster output, cold restart and PLL-loss blanking. Both exact packaged-source RTL runs PASS; 5 malformed report variants refused by preliminary reviewer. Icarus constant-select sensitivity notice only. Real vendor PLL, Quartus and physical board unverified. See Spec/atlas_rom720_visible_boot_v1.md.

@@ -1,0 +1,142 @@
+# Verified against DE10-Nano User Manual, 2023-08-09, Tables 3-5--8 and 3-13.
+set_global_assignment -name FAMILY "Cyclone V"
+set_global_assignment -name DEVICE 5CSEBA6U23I7
+set_global_assignment -name TOP_LEVEL_ENTITY atlas_rom720_top
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files_ROM720
+set_global_assignment -name VERILOG_INPUT_VERSION SYSTEMVERILOG_2005
+set_global_assignment -name SDC_FILE atlas_rom720.sdc
+set_global_assignment -name FITTER_EFFORT "STANDARD FIT"
+set_global_assignment -name OPTIMIZE_HOLD_TIMING "ALL PATHS"
+set_global_assignment -name ROUTER_TIMING_OPTIMIZATION_LEVEL MAXIMUM
+set_global_assignment -name SEED 2
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED"
+set_location_assignment PIN_V11 -to CLOCK_50
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to CLOCK_50
+set_location_assignment PIN_AH17 -to KEY0
+set_location_assignment PIN_AH16 -to KEY1
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to KEY1
+set_location_assignment PIN_Y24 -to SW0
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to SW0
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to KEY0
+set_location_assignment PIN_AG5 -to HDMI_TX_CLK
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_CLK
+set_location_assignment PIN_AD19 -to HDMI_TX_DE
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_DE
+set_location_assignment PIN_T8 -to HDMI_TX_HS
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_HS
+set_location_assignment PIN_V13 -to HDMI_TX_VS
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_VS
+set_location_assignment PIN_U10 -to HDMI_I2C_SCL
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_I2C_SCL
+set_location_assignment PIN_AA4 -to HDMI_I2C_SDA
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_I2C_SDA
+set_location_assignment PIN_AD12 -to HDMI_TX_D[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[0]
+set_location_assignment PIN_AE12 -to HDMI_TX_D[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[1]
+set_location_assignment PIN_W8 -to HDMI_TX_D[2]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[2]
+set_location_assignment PIN_Y8 -to HDMI_TX_D[3]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[3]
+set_location_assignment PIN_AD11 -to HDMI_TX_D[4]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[4]
+set_location_assignment PIN_AD10 -to HDMI_TX_D[5]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[5]
+set_location_assignment PIN_AE11 -to HDMI_TX_D[6]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[6]
+set_location_assignment PIN_Y5 -to HDMI_TX_D[7]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[7]
+set_location_assignment PIN_AF10 -to HDMI_TX_D[8]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[8]
+set_location_assignment PIN_Y4 -to HDMI_TX_D[9]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[9]
+set_location_assignment PIN_AE9 -to HDMI_TX_D[10]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[10]
+set_location_assignment PIN_AB4 -to HDMI_TX_D[11]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[11]
+set_location_assignment PIN_AE7 -to HDMI_TX_D[12]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[12]
+set_location_assignment PIN_AF6 -to HDMI_TX_D[13]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[13]
+set_location_assignment PIN_AF8 -to HDMI_TX_D[14]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[14]
+set_location_assignment PIN_AF5 -to HDMI_TX_D[15]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[15]
+set_location_assignment PIN_AE4 -to HDMI_TX_D[16]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[16]
+set_location_assignment PIN_AH2 -to HDMI_TX_D[17]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[17]
+set_location_assignment PIN_AH4 -to HDMI_TX_D[18]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[18]
+set_location_assignment PIN_AH5 -to HDMI_TX_D[19]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[19]
+set_location_assignment PIN_AH6 -to HDMI_TX_D[20]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[20]
+set_location_assignment PIN_AG6 -to HDMI_TX_D[21]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[21]
+set_location_assignment PIN_AF9 -to HDMI_TX_D[22]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[22]
+set_location_assignment PIN_AE8 -to HDMI_TX_D[23]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_TX_D[23]
+set_location_assignment PIN_W15 -to LED[0]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[0]
+set_location_assignment PIN_AA24 -to LED[1]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[1]
+set_location_assignment PIN_V16 -to LED[2]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[2]
+set_location_assignment PIN_V15 -to LED[3]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[3]
+set_location_assignment PIN_AF26 -to LED[4]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[4]
+set_location_assignment PIN_AE26 -to LED[5]
+set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[5]
+set_global_assignment -name NUM_PARALLEL_PROCESSORS 4
+# Real vendor IP, generated using Quartus: no simulation fixture in this project.
+set_global_assignment -name QIP_FILE pll/atlas_text_pixel_pll.qip
+set_global_assignment -name SYSTEMVERILOG_FILE ../hack_cpu.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../hack_rom.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../hack_ram.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../experimental/atlas_720_cell_coords.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../experimental/atlas_720_text_mode.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../experimental/atlas_854_text_mmio.sv
+set_global_assignment -name SYSTEMVERILOG_FILE ../video_selftest/atlas_diag_hdmi_init.sv
+set_global_assignment -name SYSTEMVERILOG_FILE atlas_rom720_core.sv
+set_global_assignment -name SYSTEMVERILOG_FILE atlas_rom720_top.sv
+
+# Register-to-pin timing: all video outputs, not the forwarded clock.
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_HS
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_VS
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_DE
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[0]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[1]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[2]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[3]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[4]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[5]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[6]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[7]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[8]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[9]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[10]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[11]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[12]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[13]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[14]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[15]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[16]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[17]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[18]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[19]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[20]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[21]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[22]
+set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[23]
+
+# Real Quartus synchronizer assignments; verify chain detection/MTBF.
+set_global_assignment -name OPTIMIZE_FOR_METASTABILITY ON
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -to hdmi_ready_sync[*]
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -to front_valid_sync[*]
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -to *|req_sync[*]
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -to *|ack_sync[*]
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -to pixel_reset_pipe[*]
+set_instance_assignment -name SYNCHRONIZER_IDENTIFICATION FORCED -to sys_qualified[*]

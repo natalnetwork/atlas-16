@@ -1,0 +1,27 @@
+ATLAS16 — NATIVER ROM-KALTSTART AUF HDMI 720p
+==============================================
+Separates, kleineres Sichttest-Projekt. Die echte, unbanked AtlasOS-Shell
+läuft auf der Hack-CPU mit initialisiertem FPGA-ROM und internem RAM,
+106 x 34 Zeichen in nativen 1280 x 720. Es ist nicht das komplette
+Hack+/Document-v4-ROM. Kein HPS, DDR, SD, USB, Grafikdesktop oder Audio.
+Die peripheriearme Diagnose meldet Classic; nur der native Textkanal
+ist verfügbar. Keine echten Speicherzugriffe oder Bootmedienänderungen.
+
+1. In einen neuen Ordner entpacken. Den bereits funktionsfähigen echten
+   Vendor-PLL-Ordner aus Atlas-16-Text720-Fit/pll kopieren:
+   pll/atlas_text_pixel_pll.qip muss mit den zugehörigen HDL/IP-Dateien
+   vorhanden sein. 74.242424 MHz, Referenz 50 MHz, Phase 0, Duty 50%.
+   Das ist ausschließlich der zuvor getestete Pixeltakt; dieses
+   separate kleine ROM benutzt den unveränderten 50-MHz-Boardtakt.
+2. Aus dem entpackten Ordner:
+   bash fit.sh
+3. Ergebnisdatei Atlas16-ROM720-Evidence.tar.gz im selben Ordner
+   auch bei Fehlern zurückschicken.
+   Keine Programmierung bis Fitter/TimeQuest, ROM, Pins und CDC
+   anhand dieser neuen Evidence geprüft sind. Kein Assembler oder Programmer.
+
+Nach getrennter Freigabe und temporärem JTAG-Start, SD-Karte vorher
+bei ausgeschaltetem Board entfernen: KEY0 Reset. Die echte ROM-Shell
+zeigt ATLAS16 und ATLAS>. KEY1 sendet HELP (SW0=0) oder VERSION (SW0=1),
+ohne USB-Eingabe. LED0 Takt, LED1 PLL qualifiziert, LED2 HDMI init,
+LED3 Fehler, LED4 gültiger Textframe, LED5 Shell bereit.
