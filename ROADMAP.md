@@ -2828,3 +2828,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] DOS2aj2i native x86 and QEMU Cortex-A9 cross-ISA canonical durable create/replace plus syscall faults (20 pairs); host emulation only.
 - [x] Actual R4 seed 2 fit: worst setup −0.488 ns, sole slow-hot violation; cold sys_clk passes 50 MHz. Retain R4 as best fit; no programming.
 - [ ] R4 targeted path detail and subsequent placement/timing closure; remaining independent CDC/HPS constraints and acceptance.
+- [x] Actual R4 detailed timing and unconstrained path inventory; two critical path families; 22,232 raw KEY0 paths independently counted.
+- [ ] R5 seed 3 actual Map/Fit/STA, then R6 qualified board reset using best actual legacy-logic seed. Physical timing/CDC/HPS still separate.

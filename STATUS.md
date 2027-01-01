@@ -4847,3 +4847,10 @@ Exact R2 logic, actual seed 2: Map/Fit/STA exit 0 and 172 pins match.
 Cold sys_clk 50.17 MHz, hot 48.81 MHz; sole slow-hot setup violation
 −0.488 ns (TNS −1.808 ns), hold +0.051 ns. R4 is the best candidate so
 far; still not timing signoff. Detailed read-only R4 path kit issued.
+
+R4 targeted detail integrity PASS, all 35 report groups; 14/80 slow-hot
+setup paths negative, all marker timing groups nonnegative. Worst path
+ROM loader/exact authority -> HPS ADW read translator. R5 seed 3 issued,
+unchanged logic. Independent R4 unconstrained audit: 22,232/22,361 input
+paths raw KEY0 (99.42%); R6 board-only existing reset qualifier prepared
+and simulated (172 + 31 + 99 checks), not yet delivered. Actual R5 pending.

@@ -16,7 +16,7 @@ def require_seed(fit_report,expected):
  return expected
 
 def review(archive,rebuild_kit,profile=NAME_R2):
- suffix={NAME_R2:'R2',NAME_R2.replace('R2','R3'):'R3',NAME_R2.replace('R2','R4'):'R4'}.get(profile)
+ suffix={NAME_R2:'R2',NAME_R2.replace('R2','R3'):'R3',NAME_R2.replace('R2','R4'):'R4',NAME_R2.replace('R2','R5'):'R5',NAME_R2.replace('R2','R6'):'R6'}.get(profile)
  if suffix is None:raise ValueError('unknown Map profile')
  outer_name=NAME.replace('R2',suffix)
  map_member=profile+'/'+MAP_RESULT.replace('R2',suffix)
@@ -48,8 +48,12 @@ def review(archive,rebuild_kit,profile=NAME_R2):
    require(gate['fit_candidate'],'Fit despite failed structural gate');fit_kit=root/'fit.zip'
    with contextlib.redirect_stdout(io.StringIO()):package(paths[map_member],map_kit,fit_kit,profile=profile)
    out.update(status='combined_fit_review',fit=fit_review(paths[fit_member],fit_kit,fit_name=fit_name))
-   if suffix=='R4' and out['fit']['fit_success']:
-    rows=archive_rows(paths[fit_member]);out['fit']['placement_seed']=require_seed(rows['atlas_document_v4_map.fit.rpt'],2)
+   if suffix in ('R4','R5','R6') and out['fit']['fit_success']:
+    expected_seed=2 if suffix=='R4' else 3
+    if suffix=='R6':
+     with zipfile.ZipFile(io.BytesIO(kit)) as z:meta=json.loads(z.read(profile+'/map-review.json'))
+     require(meta.get('key_reset_qualified') is True and meta.get('placement_seed') in (2,3),'invalid R6 reset/seed metadata');expected_seed=meta['placement_seed']
+    rows=archive_rows(paths[fit_member]);out['fit']['placement_seed']=require_seed(rows['atlas_document_v4_map.fit.rpt'],expected_seed)
   return out
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('archive',type=Path);p.add_argument('kit',type=Path);g=p.add_mutually_exclusive_group();g.add_argument('--r3',action='store_true');g.add_argument('--r4',action='store_true');a=p.parse_args();print(json.dumps(review(a.archive,a.kit,NAME_R2.replace('R2','R4' if a.r4 else 'R3' if a.r3 else 'R2')),indent=2,sort_keys=True))
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('archive',type=Path);p.add_argument('kit',type=Path);g=p.add_mutually_exclusive_group();g.add_argument('--r3',action='store_true');g.add_argument('--r4',action='store_true');g.add_argument('--r5',action='store_true');g.add_argument('--r6',action='store_true');a=p.parse_args();print(json.dumps(review(a.archive,a.kit,NAME_R2.replace('R2','R6' if a.r6 else 'R5' if a.r5 else 'R4' if a.r4 else 'R3' if a.r3 else 'R2')),indent=2,sort_keys=True))

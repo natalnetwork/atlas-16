@@ -47,7 +47,7 @@ def path_summary(txt):
 def review(archive,kit):
  rows=read_archive(archive)
  with zipfile.ZipFile(kit) as z:
-  names=[n for n in z.namelist() if n in {NAME.replace('R2',suffix)+'/map-gate.json' for suffix in ('R2','R3','R4')}]
+  names=[n for n in z.namelist() if n in {NAME.replace('R2',suffix)+'/map-gate.json' for suffix in ('R2','R3','R4','R5','R6')}]
   require(len(names)==1,'ambiguous timing profile');raw=z.read(names[0])
  require(raw==rows['map-gate.json'],'timing gate mismatch');gate=json.loads(raw)
  require(gate.get('fit_success') is True and gate.get('timing_reports_available') is True and gate.get('fit_candidate') is True and gate.get('physical_access_allowed') is False,'invalid fitted gate')
