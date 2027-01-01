@@ -4,11 +4,11 @@ No socket, SSH deployment, shell interpreter, physical media or MMIO.
 """
 import argparse,json,os,select,subprocess,sys,time
 from pathlib import Path
-from atlas_ardp_reference import Session,dispatch,ProviderError,IDE_COMMANDS,FRAME_MAX,IDLE,LIFETIME
+from atlas_ardp_reference import Session,dispatch,ProviderError,IDE_COMMANDS,TRACE_COMMANDS,FRAME_MAX,IDLE,LIFETIME
 class PipeProvider:
  identity='simulator-sdk32'
  generation=1
- capabilities=IDE_COMMANDS|{'capabilities','status'}
+ capabilities=IDE_COMMANDS|TRACE_COMMANDS|{'capabilities','status'}
  def __init__(self,html,disk):
   worker=Path(__file__).resolve().parents[1]/'simulator/atlas_ardp_sdk32_worker.cjs'
   self.process=subprocess.Popen(['node',str(worker),str(html),str(disk)],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
@@ -35,7 +35,7 @@ class PipeProvider:
    self.process.stdin.write(message);self.process.stdin.flush();r=self._read()
    if r.get('id')!=self.ident or r.get('provider')!=self.identity or r.get('generation')!=self.generation:raise ConnectionError('worker identity changed')
    if r.get('ok') is True:return r['result']
-   if r.get('error') not in ('FRAME','FIXTURE_SCOPE','SESSION_STATE','NO_EDITOR','ARGUMENT','DOCUMENT_LIMIT','UNSUPPORTED','COMPILER_REJECTED'):raise ConnectionError('uncertain operation')
+   if r.get('error') not in ('FRAME','FIXTURE_SCOPE','SESSION_STATE','NO_EDITOR','ARGUMENT','DOCUMENT_LIMIT','UNSUPPORTED','COMPILER_REJECTED','TRACE_NOT_ARMED'):raise ConnectionError('uncertain operation')
    raise ProviderError(r['error'])
   except ProviderError:raise
   except Exception:self.stop();raise

@@ -18,7 +18,8 @@ IDLE=30
 LIFETIME=120
 BASE_COMMANDS=frozenset(('capabilities','status','file.write','file.read','input.key','input.pointer'))
 IDE_COMMANDS=frozenset(('editor.open','editor.new','editor.type','editor.snapshot','editor.compile','editor.run','editor.close'))
-COMMANDS=BASE_COMMANDS|IDE_COMMANDS
+TRACE_COMMANDS=frozenset(('trace.arm','trace.read'))
+COMMANDS=BASE_COMMANDS|IDE_COMMANDS|TRACE_COMMANDS
 def _int(v,lo,hi):return type(v) is int and lo<=v<=hi
 def _path(v):
     return (isinstance(v,str) and 0<len(v)<=128 and
@@ -37,9 +38,11 @@ def _decode(raw):
     if type(msg) is not dict or set(msg)!={'v','seq','cmd','args'} or type(msg['args']) is not dict or type(msg['cmd']) is not str:raise ValueError('frame shape')
     return msg
 def _valid(cmd,a):
-    if cmd in ('status','capabilities','editor.snapshot','editor.compile','editor.run','editor.close'):return not a
+    if cmd in ('status','capabilities','editor.snapshot','editor.compile','editor.run','editor.close','trace.read'):return not a
     if cmd in ('editor.open','editor.new'):
         return set(a)=={'name'} and type(a['name']) is str and re.fullmatch(r'[A-Z0-9][A-Z0-9_-]{0,11}\.BAS',a['name']) is not None
+    if cmd=='trace.arm':
+        return set(a) in ({'target','budget'},{'target','budget','pc'}) and a['target'] in ('editor','preview') and _int(a['budget'],1,64) and ('pc' not in a or _int(a['pc'],0,32767))
     if cmd=='editor.type':
         return set(a)=={'text'} and type(a['text']) is str and 0<len(a['text'])<=256 and all(c=='\n' or 32<=ord(c)<=126 for c in a['text'])
     if cmd in ('file.write','file.read'):

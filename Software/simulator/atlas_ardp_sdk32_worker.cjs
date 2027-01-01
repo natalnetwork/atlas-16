@@ -36,11 +36,13 @@ function load(htmlPath,diskPath){
     case "editor.compile":{const c=ide.compile();result={bytes:c.bytes,sha256:c.sha256,provenance:c.provenance};break;}
     case "editor.run":result=await ide.run();break;
     case "editor.close":await ide.close();result={closed:true};break;
+    case "trace.arm":result=ide.armTrace(m.args);break;
+    case "trace.read":result=ide.readTrace();break;
     default:throw Error("UNSUPPORTED");
    }
    send({id,provider:ide.identity,generation:ide.generation,ok:true,result});
   }catch(e){
-   const code=["FRAME","FIXTURE_SCOPE","SESSION_STATE","NO_EDITOR","ARGUMENT","DOCUMENT_LIMIT","UNSUPPORTED","COMPILER_REJECTED"].includes(e.message)?e.message:null;
+   const code=["FRAME","FIXTURE_SCOPE","SESSION_STATE","NO_EDITOR","ARGUMENT","DOCUMENT_LIMIT","UNSUPPORTED","COMPILER_REJECTED","TRACE_NOT_ARMED"].includes(e.message)?e.message:null;
    if(code)send({id,provider:ide.identity,generation:ide.generation,ok:false,error:code});
    else{send({id,provider:ide.identity,generation:ide.generation,ok:false,error:"UNCERTAIN"});break;}
   }

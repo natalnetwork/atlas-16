@@ -70,3 +70,36 @@ invalid APP compilation followed by successful close. The earlier 16
 offline protocol tests and direct guest-cycle equivalence pass again.
 The command set is purely local: no FPGA access, screenshot pixels,
 graphical pointer or signal-trace streaming is qualified yet.
+
+### Bounded actual functional guest trace
+
+`trace.arm` takes `{"target":"editor"|"preview","budget":1..64,"pc":0..32767}`
+(the PC is optional). The following real native operation captures only
+executed instructions after the optional PC trigger. `trace.read`
+returns an observational copy without stepping the CPU: before/after
+PC, A/D, retired-cycle counter and actual instruction/data-bank state;
+returned executed instruction; up to eight actually invoked bus
+read/write callbacks per event with explicit truncation flag. No
+additional memory read is introduced. Provider identity and generation
+are repeated; a pending trigger is explicitly empty, not synthesized.
+A new arm replaces the prior observation. No trace recorder is allocated
+in normal operation. Source-language compiler flags and physical
+FPGA signal FIFO/transport remain separate features.
+
+Example commands after enabling the local terminal session:
+```json
+{"v":1,"seq":1,"cmd":"trace.arm","args":{"target":"preview","budget":8,"pc":20339}}
+{"v":1,"seq":2,"cmd":"editor.open","args":{"name":"CYCLE.BAS"}}
+{"v":1,"seq":3,"cmd":"editor.run","args":{}}
+{"v":1,"seq":4,"cmd":"trace.read","args":{}}
+```
+
+Tests confirm actual preview trigger at the pinned render PC 20339,
+the eight-event bounded receipt, no fabricated events before a trigger,
+rejected budget 65, and 16 editor events equal in PC, instruction and
+before/after CPU state to the independently stepped actual SDK32
+guest. Opening the editor still consumes the same 8,455,304 guest
+cycles, with observed bus callbacks and identical committed document.
+The existing 1,280-check visual CPU trace suite, 16 command reference
+tests and full terminal IDE case pass. Traces are explicitly functional
+simulator observations, not physical FPGA signals or hardware timing.
