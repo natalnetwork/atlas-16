@@ -11,10 +11,10 @@ Abnahme am DE10-Nano.
 |---|---|
 | Isolierter 720p-Textmodus / VERSION per KEY1 | Am realen DE10-Nano beobachtet; nicht das vollständige System |
 | Vollständige native ROM-Startsequenz, Tastatur-/Maus-Protokoll | Echtes RTL-Modell; Gate und Kopplung geprüft |
-| Korrigierter Kaltstart mit interner RAM-Initialisierung | Experimenteller ROM-Pin: 180.228 typisierte Transaktionen, 5.322.485 Prüfungen, echter Gast-Tastaturzugriff; vorheriger Pin verweigert |
+| Korrigierter Kaltstart mit interner RAM-Initialisierung | Korrigierter Quell-Pin: 180.228 typisierte Transaktionen, 5.322.485 Prüfungen, echter Gast-Tastaturzugriff; vorheriger Pin verweigert, erneute Prüfung mit tatsächlichen Quell-Pins bestanden |
 | ARM-Kernel 5.15.1 mit AFSM5 | Vollständig gebaut und verlinkt; noch nicht als Zielsystem gebootet |
 | Sichere Dateisystem-/FAT32-Operationen | Synthetische ARM-VM und Software-/Media-Tests; noch keine allgemeine Freigabe realer Medien |
-| Nativer grafischer Desktop mit korrigiertem ROM | Aufbau und echte Blitter-/DDR-Schreibzugriffe im Modell; vollständige Bild-/Fehlerprüfung noch offen |
+| Nativer grafischer Desktop mit korrigiertem ROM | Vierzustands-RTL, vollständige 921.600 Pixel exakt und keine Unterläufe. Erweiterte Desktop-/App-Variante bleibt separat experimentell. |
 | Vollständiger 45-MHz-Fit/PVT/CDC, HPS-Provider | **Offen** |
 
 Der frühere vollständige 50-MHz-Document-R8-Stand verfehlte die
@@ -48,7 +48,7 @@ Schritt, nicht den vorhandenen Pixel-PLL ändern.
 
 Das mitgelieferte ROM des ursprünglichen Quellgenerierungspakets ist
 **kein freigegebener Programmierschritt**. Qsys und PLL sind von der
-laufenden Kaltstartkorrektur des ROM unabhängig.
+bestätigten Kaltstartkorrektur des ROM unabhängig; das unveränderte R2-Generierungspaket bleibt gültig.
 
 ## 3. Danach: neues Fit-Paket, erst nach bestätigter Quellprüfung
 

@@ -1,0 +1,70 @@
+{
+  "board_fit_verified": false,
+  "experimental_full_review": {
+    "accept": {
+      "checks": 5322485,
+      "key_reads": 1,
+      "retirements": 1371111,
+      "typed": 180228
+    },
+    "boot_qualified": false,
+    "desktop": {
+      "ddr_writes": 364966,
+      "distinct_from_first": 46809,
+      "exact_scene_match": true,
+      "frame_sha256": "8c5559cc36c90c3eecc6607976f40bb15a8646d3a5d128960e1f5b7dd9195e8a",
+      "full_frame_complete": true,
+      "full_frame_misses": 0,
+      "full_frame_pixels": 921600,
+      "guard_reads": 54,
+      "presentation_complete": true,
+      "retired": 7651118,
+      "terminal_checks": 119,
+      "visible_samples": 53166
+    },
+    "evidence_sha256": {
+      "accept": "f278e0d7baadb58f5047856b0fb2b4fef2e18e93c6dbaf75954469fc08d1b38a",
+      "cli": "f28071d33d34deb3c004b0a3d6772f40ea86f7311cdab84d663238fa0842c92d",
+      "desktop": "2d03d529e37fa4686637bae7104a2e163067e588003dafd9e8ed379e06e64e9f",
+      "reject": "24d3067a9db39b58bcf063a63d6f3b0e6dadf9238adca20dbf36e9f206b933e0",
+      "witness": "11d36c23e11700b9444fdbff6cde9091e87e2dff01295cc763e5417427697ba0"
+    },
+    "experimental_rom_sha256": "5198f57db730df8a700f79b8fb3eda2deac31c92f6114fda6e546e4dbeb02a5a",
+    "old_marker_only_rom_sha256": "7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43",
+    "paired_cli_cases": 38,
+    "physical_access_allowed": false,
+    "provider_qualified": false,
+    "ready_for_source_pin_review": true,
+    "reject": {
+      "checks": 5322448,
+      "key_reads": 0,
+      "retirements": 0,
+      "typed": 180228
+    },
+    "witness_checks": 60
+  },
+  "new_vendor_generation_verified": false,
+  "physical_access_allowed": false,
+  "provider_qualified": false,
+  "source_rebind": {
+    "actual_old_qsys_port_declarations": 144,
+    "cli_cases": 38,
+    "logs_sha256": {
+      "cli": "f28071d33d34deb3c004b0a3d6772f40ea86f7311cdab84d663238fa0842c92d",
+      "kit": "87078e27fea3db44daca21cbc484ee4293adde1c92382ff1a32f18d78b52f4e9",
+      "new": "5aa3c59c671f9bfae199c540130b1ec5fcdfc0fda1be145fbe132f60d521549c",
+      "old": "56fc9e63ea17be0e195c5819ff1ce38b411ac0586d6e4ef30ba4bf76cdcff60f",
+      "pin_profiles": "8d3cb8afcbc9a166bf883f0837039a132fd7243e61e0481cc0b9c5374811d4b3",
+      "profile": "382c56973199bffefea4e64bd713c830af792f4b752d4bd6f4a11cc368df2174",
+      "witness": "11d36c23e11700b9444fdbff6cde9091e87e2dff01295cc763e5417427697ba0"
+    },
+    "new_checks": 5322485,
+    "new_pin": "5198f57db730df8a700f79b8fb3eda2deac31c92f6114fda6e546e4dbeb02a5a",
+    "new_retirements": 1371111,
+    "old_checks": 5322448,
+    "old_marker_pin_rejected": "7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43",
+    "old_retirements": 0,
+    "typed_transfers_per_case": 180228,
+    "witness_cases": 60
+  }
+}

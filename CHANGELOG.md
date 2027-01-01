@@ -2184,3 +2184,10 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Source-only protected Document desktop menu prototype: actual native pointer/keyboard exit action and exact new scene, protected staging/Writer regression. Default physical ROM unchanged.
 - Verified two independent randomized RTL seeds per exact 720p candidate, native typed mouse/keyboard menu dismissal and explicit TEXT write. Added reproducible Verilator two-state fixture separate from four-state pin review; isolated protected Terminal messagebox/restore experiment with native functional pixel and ownership regression.
 - Recovered 1,297 protected common ROM words by checked GUI renderer relocation; all selector/pixel and modal/Writer functional regressions pass. Explicit experimental source-only profile.
+
+### 2027-01-01 — native GUI and full four-state baseline
+- Verified actual 720p Terminal open/close and true native cold-mounted Editor over real HPS sector RTL; preserve graphics mode, exact frame restoration, native owner revoke. Protected direct launch and per-app error modal source-only, F1 shared document.
+- Measure actual native Writer full render and independent bounded append/backspace damage, then 593 isolated RTL masked-word operations. Document ROM and RAM allocation constraints rather than reusing live protected file scratch.
+- Completed strict four-state exact baseline raster/typed loader evidence review for cold RAM-clear source pin rebind. Still no physical vendor/board release.
+- Rebind exact corrected native 45-MHz cold-clear source pin only after strict four-state gate. Actual typed loader new accepted/old rejected independently, PC/ARM host/witness and source-kit regressions pass. Qsys/PLL inputs unchanged, no physical release.
+- Sealed exact boot image and independent sealed readback, strict read-only sector policy, sticky typed guard with independent provider fence and PC/ARM actual RTL regression. Audit existing legacy sector subwindow proposal without changing current QMR or allowing raw physical mapping.

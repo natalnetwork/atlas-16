@@ -7,7 +7,7 @@ import argparse,json,zipfile
 from pathlib import Path,PurePosixPath
 from prepare_atlas_document_clock45 import sha,need,once,ROOT
 from package_atlas_document_clock45 import NAME
-from atlas_45mhz_profile import physical_hid_rom,HID_BASE_PIN,HID_BOOT_PIN
+from atlas_45mhz_profile import physical_hid_rom,HID_BASE_PIN,HID_MARKER_PIN,HID_BOOT_PIN
 KIT_PIN='262572042b55fdee318f8dc53192a65526a79e817ebae977d048cb588f5f6c11'
 AFSM_PIN='ea17f19ba3092e7434966cc88140ac37438bff25921ce2606a2869fef456ced9'
 SERVICE_PIN='1ebb738324c49970b4da4d6f13867e909dac5416618a3a1863cf18fb75476ff0'
@@ -68,12 +68,12 @@ def generate(kit,dest):
  candidate['rtl/atlas16_top.sv']=core(candidate['rtl/atlas16_top.sv'].decode()).encode()
  candidate['rtl/'+TOP]=shell(candidate['rtl/'+TOP].decode()).encode()
  for n in ('atlas_hid_gate.sv','atlas_hid_mmio.sv','atlas_hid_guest_mux.sv'):candidate['rtl/'+n]=(ROOT/'Hardware'/n).read_bytes()
- meta=json.loads(candidate['source-profile.json']);meta.update(admin_profile=5,hid_source_only=True,rom_sha256=HID_BOOT_PIN,pre_hid_boot_rom_sha256=HID_BASE_PIN,physical_boot_default="TEXT; emulator-only marker ignored",board_shell_sha256=sha(candidate['rtl/'+TOP]),physical_access_allowed=False,full_hps_boot_qualified=False)
+ meta=json.loads(candidate['source-profile.json']);meta.update(admin_profile=5,hid_source_only=True,rom_sha256=HID_BOOT_PIN,pre_hid_boot_rom_sha256=HID_BASE_PIN,marker_only_rom_sha256=HID_MARKER_PIN,physical_boot_default="TEXT; deterministic RAM16-16383 clear; emulator-only marker ignored",board_shell_sha256=sha(candidate['rtl/'+TOP]),physical_access_allowed=False,full_hps_boot_qualified=False)
  candidate['source-profile.json']=(json.dumps(meta,sort_keys=True,indent=2)+'\n').encode()
  for n,v in candidate.items():p=dest/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(v)
  # Preserve exact delivered Qsys and prior generated pixel PLL evidence as data; no generated system PLL or QSF in this source-only stage.
  for n,v in rows.items():
   if n.startswith(('source/','pll/')):p=dest/n;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(v)
- print('PASS source-only Document45 AFSM5/HID candidate, exact Qsys source unchanged; one-word physical boot ROM delta; no physical access')
+ print('PASS source-only Document45 AFSM5/HID candidate, exact Qsys source unchanged; two-word physical boot ROM delta; no physical access')
 if __name__=='__main__':
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('kit',type=Path);p.add_argument('out',type=Path);a=p.parse_args();generate(a.kit,a.out)

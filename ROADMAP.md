@@ -2905,3 +2905,15 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] Native protected Terminal unavailable modal functional experiment. Does not convert the remaining Editor/Writer/Calc/Files launch paths. Common space now only 25 words; next relocate the checked GUI renderer (keeping shared record reader/common and editor lex page) before larger direct-launch integration.
 - [x] Recover common ROM space for direct-launch integration: checked GUI renderer page0 relocation retains shared hit-record routine and local editor lexer, 1,297 words recovered, eight selector/pixel cases, failed return and owner-phase guard checks.
 - [ ] Use recovered common headroom to integrate verified app file preflight and graphic-only start/return; discriminate missing file versus malformed/I/O failure with native error dialog. Keep old file authority, protected writer identities, and independent timing/board acceptance.
+
+### 2027-01-01 — native graphical and physical-source checkpoints
+- [x] Strict Icarus four-state physical-baseline cold-clear raster: 921,600 exact RGB pixels, zero misses, exact typed pin evidence reviewed; source pin review authorized, board/provider not authorized.
+- [x] Experimental protected Terminal popup, direct native Editor/Writer/Calc through validated sectors, modal errors (12), GUI/Text F1 state and exact return in functional model.
+- [x] Randomized two-state actual RTL Terminal and cold-mounted Editor end-to-end over real HPS sector MMIO; three pixel-exact 720p frames per case and no transient TEXT.
+- [x] Writer native full-frame cycle baselines, independent narrow tail-damage reference, 593 isolated RTL masked-word operations; documented resource collision and separate integration plan.
+- [ ] Complete production-source exact new/old pin tests, actual 45 MHz Qsys/PLL + Fit/STA/CDC and protected provider/boot acceptance before FPGA programming. Extended GUI prototype requires separate four-state and authority proof before physical inclusion.
+- [ ] Protected Writer partial-render capture/receipt and immutable region integration (allocated separately from existing DOS/document scratch), exact native/full raster and integrated latency proof; retain full safe fallback.
+- [ ] Native file manager and terminal (currently graphical placeholders), protected Window/MenuBar services, full RC1 application catalog and native hardware acceptance.
+- [x] Rebound exact cold-clear baseline pin in actual source loader, host CLI, witness and source kit after four-state gate; actual new/old typed-loader tests and source-phase regression pass. Retain all physical acceptance gates.
+- [x] Immutable read-only boot image with duplicate SHA readback and kernel seals, guest write payload denied, typed sector-policy + actual PC/ARM RTL co-simulation and prior-generated/45-source resource proposal audit.
+- [ ] Actual qualified HPS provider/boot binding of the restricted boot-sector window and lifecycle fence; no legacy raw mailbox fallback. Actual current generated Qsys and system PLL evidence still required for fit-only packet.

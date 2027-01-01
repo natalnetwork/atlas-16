@@ -3,12 +3,12 @@
 import argparse,hashlib,struct,subprocess,tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-from atlas_45mhz_profile import HID_BASE_PIN,HID_BOOT_PIN
+from atlas_45mhz_profile import HID_BASE_PIN,HID_BOOT_PIN,HID_MARKER_PIN
 def main():
  p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--rom',required=True,type=Path);p.add_argument('--ddr',action='store_true');p.add_argument('--version',action='store_true');p.add_argument('--desktop',action='store_true');p.add_argument('--frame-output',type=Path);p.add_argument('--experimental-coldclear',action='store_true');p.add_argument('--old-boot-marker',action='store_true');p.add_argument('--no-history',action='store_true',help='disable rolling trace only; retain four-state unknown-PC and all assertion checks');a=p.parse_args();assert not a.desktop or a.ddr and not a.old_boot_marker;assert not a.experimental_coldclear or a.desktop;assert not a.frame_output or a.desktop
  if a.frame_output:
   assert a.frame_output.parent.is_dir() and not a.frame_output.exists() and not a.frame_output.is_symlink()
- raw=a.rom.read_bytes();assert len(raw)==180224 and hashlib.sha256(raw).hexdigest()==(HID_BASE_PIN if a.old_boot_marker else HID_BOOT_PIN)
+ raw=a.rom.read_bytes();assert len(raw)==180224 and hashlib.sha256(raw).hexdigest()==(HID_BASE_PIN if a.old_boot_marker else HID_MARKER_PIN if a.experimental_coldclear else HID_BOOT_PIN)
  if a.experimental_coldclear:
   from atlas_hid_coldclear_experiment import coldclear
   raw=coldclear(raw)

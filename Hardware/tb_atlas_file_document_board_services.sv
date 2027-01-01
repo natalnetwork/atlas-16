@@ -132,7 +132,7 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
  // The optimized authority receives this SHA-derived bit, never host data.
  always @(negedge clk) if(!reset) begin
     if(services.verified_pin_match !==
-       (loader_digest==(CLOCK_PROFILE_HZ==45_000_000?(HID?256'h7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43:256'h32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9):256'he9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7)))
+       (loader_digest==(CLOCK_PROFILE_HZ==45_000_000?(HID?256'h5198f57db730df8a700f79b8fb3eda2deac31c92f6114fda6e546e4dbeb02a5a:256'h32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9):256'he9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7)))
        $fatal(1,"registered digest proof diverged from readback SHA");
  end
 

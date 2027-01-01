@@ -3,14 +3,12 @@
 import argparse,hashlib,os,subprocess,tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-PIN='7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43'
+PIN='5198f57db730df8a700f79b8fb3eda2deac31c92f6114fda6e546e4dbeb02a5a'
+PREVIOUS_PIN='7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43'
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--rom',required=True,type=Path);p.add_argument('--experimental-coldclear',action='store_true');p.add_argument('--arm-root',type=Path,default=ROOT.parent/'toolchain/arm-cross/usr');a=p.parse_args()
- old=a.rom.read_bytes();assert len(old)==180224 and hashlib.sha256(old).hexdigest()==PIN
- raw=old
- if a.experimental_coldclear:
-  from atlas_hid_coldclear_experiment import coldclear,patch_test_c_pin
-  raw=coldclear(raw)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--rom',required=True,type=Path);p.add_argument('--arm-root',type=Path,default=ROOT.parent/'toolchain/arm-cross/usr');a=p.parse_args()
+ raw=a.rom.read_bytes();assert len(raw)==180224 and hashlib.sha256(raw).hexdigest()==PIN
+ old=raw[:18]+bytes.fromhex('0001')+raw[20:];assert hashlib.sha256(old).hexdigest()==PREVIOUS_PIN
  arm=a.arm_root.resolve();gcc=arm/'bin/arm-linux-gnueabihf-gcc-14';qemu=arm/'bin/qemu-arm'
  env={**os.environ,'LD_LIBRARY_PATH':str(arm/'lib/x86_64-linux-gnu')}
  common=['-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic','-ffunction-sections','-fdata-sections']
@@ -38,11 +36,8 @@ def main():
    ('extra',['--check',*args,'extra'],2,'usage'),
    ('no-mode',args,2,'usage')]
   sources=[str(sw/s) for s in src]
-  if a.experimental_coldclear:
-   prev=d/'previous-exact.rom16le';prev.write_bytes(old)
-   cases.append(('old-exact-marker-only',['--check',str(prev),*args[1:]],2,'ROM rejected'))
-   copy=d/'atlas_hid_sessiond.c';copy.write_text(patch_test_c_pin((sw/src[0]).read_text()));sources[0]=str(copy)
-   common+=['-I'+str(sw)]
+  prev=d/'previous-exact.rom16le';prev.write_bytes(old)
+  cases.append(('old-exact-marker-only',['--check',str(prev),*args[1:]],2,'ROM rejected'))
   for enable in (0,1):
    host=d/'pc';target=d/'arm'
    subprocess.run(['cc',*common,f'-DATLAS_HID_TARGET_ENABLE={enable}','-fsanitize=undefined','-fno-sanitize-recover=all',*sources,'-Wl,--gc-sections','-lcrypto','-o',str(host)],check=True)

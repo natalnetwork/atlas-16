@@ -13,7 +13,7 @@ module tb_atlas_file_hid_pin_profiles;
  atlas_file_board_services #(.DOCUMENT_PROFILE(1),.SYSTEM_CLOCK_HZ(45_000_000),.HID_BOOT_PROFILE(2)) invalid_unknown(.clk(clk),.reset(reset),.board_ready(1'b1),.loader_lease(1'b1));
  initial begin
   repeat(3)@(posedge clk);@(negedge clk);reset=0;#1;
-  if(hid.PINNED_SHA!==256'h7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43||!hid.lease_valid)$fatal(1,"native HID pin");
+  if(hid.PINNED_SHA!==256'h5198f57db730df8a700f79b8fb3eda2deac31c92f6114fda6e546e4dbeb02a5a||!hid.lease_valid)$fatal(1,"native HID pin");
   if(legacy45.PINNED_SHA!==256'h32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9||!legacy45.lease_valid)$fatal(1,"pre-HID45 pin");
   if(legacy50.PINNED_SHA!==256'he9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7||!legacy50.lease_valid)$fatal(1,"pre-HID50 pin");
   if(older.PINNED_SHA!==256'h9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b||!older.lease_valid)$fatal(1,"older pin");
