@@ -74,7 +74,13 @@ module tb_atlas_sprite_cache #(parameter integer SYS_HALF=10,PIX_HALF=26);
         // Reserve and fill both banks while destination clock paused.
         fill(1);publish(1,1);fill(2);publish(1,2);
         ck(!ready&&!fault,"both published banks owned, no reuse");
-        pix_run=1;wait(active);@(negedge pix);
+        pix_run=1;
+        // New explicit pixel-domain metadata capture must complete before
+        // the frame comparator and large active-bank mux consume it.
+        wait(dut.pending0&&dut.pending1);@(posedge pix);#1;
+        ck(!active,"metadata capture has its own pixel edge");
+        @(posedge pix);#1;ck(active,"captured metadata admitted next edge");
+        @(negedge pix);
         ck(active_tag==1&&active_x==1&&active_y==2&&active_keys==3,"first matching bank metadata retained");
         read_check(1,0);read_check(1,110);
         wait(ready); // duplicate same-frame bank released

@@ -117,3 +117,49 @@ actual bracketed PLL hierarchy, rather than accidentally interpreting
 an exact clock name as a glob. This preserves deliberate diagnostics
 of cross-domain paths and recovery/removal; actual detailed TimeQuest
 results still pending.
+
+### Actual detailed reports, independent source postcheck, R2 candidate
+
+All 43 actual report operations completed (TimeQuest exit zero), with
+46,824 fitted register names. TimeQuest appended only the same literal
+`LAST_QUARTUS_VERSION` annotation to QSF. The returned QSF was compared
+byte-for-byte, then an independent hash check of all 322 source,
+original Fit and detail report files ran directly on the connected
+build PC: every hash matched. Only that exact metadata delta was
+permitted. Four-corner MTBF lists six chains per corner, design MTBF
+not calculated. No accepted timing waiver or physical boot claim.
+
+At 100°C, all 80 worst system→pixel setup paths in the targeted report
+were sprite-cache metadata, dominated by a producer frame-ID
+comparator driving the large cross-clock output mux. Pixel→system
+top 80: 51 frame mailboxes, 24 raster-progress snapshot, and five
+single-bit/slot/other mailbox endpoints. Four negative pixel recovery
+paths were the two raw reset sources to the two explicit asynchronous
+reset conditioners. The observed recovery worst remains −8.272 ns.
+
+R2 introduces a one-pixel-edge metadata capture after the existing
+two-flop request synchronizer, before comparison/active-bank mux.
+Immutable producer ownership is unchanged; no acknowledgement until
+the existing active/stale/duplicate retirement. Both native scaled
+720p full sprite tests passed 9,280,573 and 9,280,575 checks, respectively.
+The first old RTL trial failed the explicit dedicated capture-edge
+assertion, corrected RTL passed. Generic Yosys IR shows all 1,056
+metadata bits registered at the pixel-domain read boundary, no
+combinational SCC; not a vendor timing result.
+
+The timing-only candidate scopes 28 single-bit-control/raw reset
+relationships and nine immutable bundle groups to audited endpoint
+names and actual clock ownership. First synchronizer stage only is
+excepted. Local downstream stages, second sync FF, compositor and
+raster arithmetic remain timed. Raw reset exceptions only bind the
+two observed sources to their explicit async conditioners; downstream
+reset and pulse-width qualification remain open. Bundle conditions:
+maximum 0.5 receiving period, minimum −1 period and maximum inter-bit
+skew 0.25 period, requiring actual route/settling review. Missing or
+ambiguous collection or wrong domain fails the SDC before any exception
+is applied. Tcl stub against actual prior names plus explicitly
+synthetic captured names passes 28/9 groups and three wrong-domain
+mutants. QSF adds explicit metastability assignments for 52 earlier
+observed input/sync-stage names. No broad clock-group exception, no
+constraint on unknown paths or DDR. Source-level R2 kit verified, new
+actual Fit and independent CDC acceptance still required.

@@ -41,6 +41,16 @@ module atlas_sprite_cache #(parameter integer WIDE_720=0, X_BITS=9+WIDE_720, Y_B
     logic [16*Y_BITS-1:0] ys_q[0:1];
     logic [16*8-1:0] keys_q[0:1];
     logic [16*4-1:0] flags_q[0:1];
+    // The producer metadata is immutable while req!=ack. Capture it
+    // into pixel-domain registers after the two-flop request crossing.
+    // The frame comparator and large active metadata mux then operate
+    // exclusively on pixel-clock values, not a cross-clock comparison.
+    logic [1:0] captured_valid;
+    logic [15:0] captured_frame[0:1],captured_present[0:1];
+    logic [16*X_BITS-1:0] captured_xs[0:1];
+    logic [16*Y_BITS-1:0] captured_ys[0:1];
+    logic [16*8-1:0] captured_keys[0:1];
+    logic [16*4-1:0] captured_flags[0:1];
     wire free0=req_toggle[0]==ack2[0],free1=req_toggle[1]==ack2[1];
     assign stage_ready=!sys_rst&&!cache_fault&&!filling&&(free0||free1);
     wire invalid_stage=(stage_start&&!stage_ready)||
@@ -69,14 +79,15 @@ module atlas_sprite_cache #(parameter integer WIDE_720=0, X_BITS=9+WIDE_720, Y_B
         end
     end
     wire pending0=req2[0]!=ack_toggle[0],pending1=req2[1]!=ack_toggle[1];
-    wire match0=pending0&&frame_q[0]==frame_id&&color_mode;
-    wire match1=pending1&&frame_q[1]==frame_id&&color_mode;
+    wire match0=pending0&&captured_valid[0]&&captured_frame[0]==frame_id&&color_mode;
+    wire match1=pending1&&captured_valid[1]&&captured_frame[1]==frame_id&&color_mode;
+    wire capture_pending=(pending0&&!captured_valid[0])||(pending1&&!captured_valid[1]);
     wire read_allowed=!pixel_rst&&!frame_start&&active_valid&&color_mode&&active_frame==frame_id&&
                       read_enable&&read_frame==active_frame;
     task automatic accept_bank(input logic b);
         begin
-            active_bank<=b;active_valid<=1;active_frame<=frame_q[b];active_present<=present_q[b];
-            active_xs<=xs_q[b];active_ys<=ys_q[b];active_keys<=keys_q[b];active_flags<=flags_q[b];
+            active_bank<=b;active_valid<=1;active_frame<=captured_frame[b];active_present<=captured_present[b];
+            active_xs<=captured_xs[b];active_ys<=captured_ys[b];active_keys<=captured_keys[b];active_flags<=captured_flags[b];
         end
     endtask
     always_ff @(posedge pixel_clk)begin
@@ -84,8 +95,20 @@ module atlas_sprite_cache #(parameter integer WIDE_720=0, X_BITS=9+WIDE_720, Y_B
             req1<=0;req2<=0;ack_toggle<=0;active_valid<=0;active_bank<=0;
             active_frame<=0;active_present<=0;active_xs<=0;active_ys<=0;active_keys<=0;active_flags<=0;
             read_valid<=0;result_frame<=0;result_x<=0;result_y<=0;
+            captured_valid<=0;
+            // Values are never used until capture_valid. Do not create a
+            // wide asynchronous reset fanout for the metadata bank.
         end else begin
             req1<=req_toggle;req2<=req1;
+            for(integer k=0;k<2;k=k+1)begin
+                if(req2[k]==ack_toggle[k])captured_valid[k]<=0;
+                else if(!captured_valid[k])begin
+                    captured_frame[k]<=frame_q[k];captured_present[k]<=present_q[k];
+                    captured_xs[k]<=xs_q[k];captured_ys[k]<=ys_q[k];
+                    captured_keys[k]<=keys_q[k];captured_flags[k]<=flags_q[k];
+                    captured_valid[k]<=1;
+                end
+            end
             read_valid<=read_allowed;
             if(read_allowed)begin result_frame<=read_frame;result_x<=read_x;result_y<=read_y;end
             if(frame_start||(active_valid&&(active_frame!=frame_id||!color_mode)))begin
@@ -96,7 +119,9 @@ module atlas_sprite_cache #(parameter integer WIDE_720=0, X_BITS=9+WIDE_720, Y_B
                 // Other publications (duplicates or stale) return ownership.
                 if(active_bank==0&&pending1)ack_toggle[1]<=req2[1];
                 if(active_bank==1&&pending0)ack_toggle[0]<=req2[0];
-            end else begin
+            end else if(!capture_pending)begin
+                // Wait for every currently pending bank to be captured,
+                // preserving deterministic bank0 priority and ownership.
                 if(match0)begin
                     accept_bank(0);
                     if(pending1)ack_toggle[1]<=req2[1];

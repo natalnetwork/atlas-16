@@ -25,7 +25,7 @@ def archive_rows(path):
    with f:b=f.read(m.size+1)
    require(len(b)==m.size,'truncated CDC member');rows[n]=b
  require(REQUIRED<=set(rows),'missing CDC evidence');return rows
-def review(fit_evidence,fit_kit,cdc_evidence,cdc_kit):
+def review(fit_evidence,fit_kit,cdc_evidence,cdc_kit,postcheck=None):
  fit=fit_review(fit_evidence,fit_kit);prior=returned_rows(fit_evidence);_,manifest=kit_rows(fit_kit)
  require(all(fit.get(k) is True for k in ('integrity_ok','fit_success','structural_retention_ok','hid_structure_observed','pins_match','clock_periods_match','timing_reports_available','timing_complete')),'ineligible prior fit')
  rows=archive_rows(cdc_evidence)
@@ -39,8 +39,13 @@ def review(fit_evidence,fit_kit,cdc_evidence,cdc_kit):
  result=dict(status='document45_cdc_review_only',cdc_exit_code=rc,postcheck_exit_code=post,integrity_ok=post==0,
              reports_complete=False,physical_access_allowed=False,boot_qualified=False,timing_exception_allowed=False,
              raw_async_loss_width_qualified=False,prior_fit_candidate=fit['fit_candidate'])
- if post:return result
- require(rows['postcheck.log']==f'PASS exact reviewed sources and Fit evidence {len(files)}\n'.encode(),'postcheck log mismatch')
+ if post:
+  if postcheck is None:return result
+  from package_atlas_document45_cdc_postcheck import verify_postcheck
+  require(verify_postcheck(fit_evidence,fit_kit,cdc_evidence,cdc_kit,*postcheck),'independent postcheck failed')
+  result['integrity_ok']=True;result['independent_metadata_postcheck_verified']=True
+ else:
+  require(postcheck is None and rows['postcheck.log']==f'PASS exact reviewed sources and Fit evidence {len(files)}\n'.encode(),'postcheck log mismatch')
  if 'report_status.tsv' not in rows:
   require(rc!=0,'missing CDC status');return result
  lines=rows['report_status.tsv'].decode().splitlines();require(lines and lines[0]=='report\tstatus','invalid status header')
@@ -80,4 +85,4 @@ def review(fit_evidence,fit_kit,cdc_evidence,cdc_kit):
 if __name__=='__main__':
  p=argparse.ArgumentParser(description=__doc__)
  for n in ('fit_evidence','fit_kit','cdc_evidence','cdc_kit'):p.add_argument(n,type=Path)
- a=p.parse_args();print(json.dumps(review(a.fit_evidence,a.fit_kit,a.cdc_evidence,a.cdc_kit),sort_keys=True,indent=2))
+ p.add_argument('--postcheck',nargs=3,type=Path,metavar=('OBSERVED_QSF','POSTCHECK_KIT','POSTCHECK_JSON'));a=p.parse_args();print(json.dumps(review(a.fit_evidence,a.fit_kit,a.cdc_evidence,a.cdc_kit,a.postcheck),sort_keys=True,indent=2))

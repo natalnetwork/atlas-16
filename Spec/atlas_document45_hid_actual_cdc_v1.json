@@ -1,0 +1,807 @@
+{
+  "boot_qualified": false,
+  "cdc_evidence_sha256": "3b0f13fb9228f7cb33bea34d042900ba2ee04f7fef397d5faf31ea42bab46b04",
+  "cdc_exit_code": 0,
+  "failed_reports": [],
+  "fit_evidence_sha256": "be97ac7e8b36f402e23ed5fde19b2a5135c5e9f6a0611505dec6cbb5ad8d2480",
+  "independent_metadata_postcheck_verified": true,
+  "integrity_ok": true,
+  "missing_reports": [],
+  "mtbf": {
+    "fast_cold": {
+      "chains": [
+        {
+          "Available Settling Time (ns)": "12.827",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "2",
+          "Source Node": "atlas_board_key_reset:board_key|hold[2]",
+          "Synchronization Node": "atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe[0]",
+            "atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe[1]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "18.469",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "2",
+          "Source Node": "atlas_board_key_reset:board_key|hold[2]",
+          "Synchronization Node": "atlas16_top:core|external_720p.reset_pipe[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas16_top:core|external_720p.reset_pipe[0]",
+            "atlas16_top:core|external_720p.reset_pipe[1]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "40.061",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "2",
+          "Source Node": "SW[0]",
+          "Synchronization Node": "atlas16_top:core|atlas_mode:mode_select|dip_sync[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas16_top:core|atlas_mode:mode_select|dip_sync[0]",
+            "atlas16_top:core|atlas_mode:mode_select|dip_sync[1]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "55.348",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "3",
+          "Source Node": "KEY[0]",
+          "Synchronization Node": "atlas_board_key_reset:board_key|hold[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_board_key_reset:board_key|hold[0]",
+            "atlas_board_key_reset:board_key|hold[1]",
+            "atlas_board_key_reset:board_key|hold[2]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "55.982",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "3",
+          "Source Node": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_hps_0:hps_0|atlas_file_document_hps_hps_0_fpga_interfaces:fpga_interfaces|clocks_resets~FF_4365",
+          "Synchronization Node": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[0]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "56.000",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "3",
+          "Source Node": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_hps_0:hps_0|atlas_file_document_hps_hps_0_fpga_interfaces:fpga_interfaces|clocks_resets~FF_4365",
+          "Synchronization Node": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[0]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out"
+          ]
+        }
+      ],
+      "count": 6,
+      "not_calculated": true
+    },
+    "fast_hot": {
+      "chains": [
+        {
+          "Available Settling Time (ns)": "12.796",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "2",
+          "Source Node": "atlas_board_key_reset:board_key|hold[2]",
+          "Synchronization Node": "atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe[0]",
+            "atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe[1]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "17.060",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "2",
+          "Source Node": "atlas_board_key_reset:board_key|hold[2]",
+          "Synchronization Node": "atlas16_top:core|external_720p.reset_pipe[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas16_top:core|external_720p.reset_pipe[0]",
+            "atlas16_top:core|external_720p.reset_pipe[1]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "39.218",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "2",
+          "Source Node": "SW[0]",
+          "Synchronization Node": "atlas16_top:core|atlas_mode:mode_select|dip_sync[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas16_top:core|atlas_mode:mode_select|dip_sync[0]",
+            "atlas16_top:core|atlas_mode:mode_select|dip_sync[1]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "53.440",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "3",
+          "Source Node": "KEY[0]",
+          "Synchronization Node": "atlas_board_key_reset:board_key|hold[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_board_key_reset:board_key|hold[0]",
+            "atlas_board_key_reset:board_key|hold[1]",
+            "atlas_board_key_reset:board_key|hold[2]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "54.214",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "3",
+          "Source Node": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_hps_0:hps_0|atlas_file_document_hps_hps_0_fpga_interfaces:fpga_interfaces|clocks_resets~FF_4365",
+          "Synchronization Node": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[0]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "54.257",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "3",
+          "Source Node": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_hps_0:hps_0|atlas_file_document_hps_hps_0_fpga_interfaces:fpga_interfaces|clocks_resets~FF_4365",
+          "Synchronization Node": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[0]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out"
+          ]
+        }
+      ],
+      "count": 6,
+      "not_calculated": true
+    },
+    "slow_cold": {
+      "chains": [
+        {
+          "Available Settling Time (ns)": "8.628",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "2",
+          "Source Node": "atlas_board_key_reset:board_key|hold[2]",
+          "Synchronization Node": "atlas16_top:core|external_720p.reset_pipe[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas16_top:core|external_720p.reset_pipe[0]",
+            "atlas16_top:core|external_720p.reset_pipe[1]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "12.045",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "2",
+          "Source Node": "atlas_board_key_reset:board_key|hold[2]",
+          "Synchronization Node": "atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe[0]",
+            "atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe[1]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "36.090",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "2",
+          "Source Node": "SW[0]",
+          "Synchronization Node": "atlas16_top:core|atlas_mode:mode_select|dip_sync[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas16_top:core|atlas_mode:mode_select|dip_sync[0]",
+            "atlas16_top:core|atlas_mode:mode_select|dip_sync[1]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "42.067",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "3",
+          "Source Node": "KEY[0]",
+          "Synchronization Node": "atlas_board_key_reset:board_key|hold[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_board_key_reset:board_key|hold[0]",
+            "atlas_board_key_reset:board_key|hold[1]",
+            "atlas_board_key_reset:board_key|hold[2]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "43.152",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "3",
+          "Source Node": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_hps_0:hps_0|atlas_file_document_hps_hps_0_fpga_interfaces:fpga_interfaces|clocks_resets~FF_4365",
+          "Synchronization Node": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[0]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "43.665",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "3",
+          "Source Node": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_hps_0:hps_0|atlas_file_document_hps_hps_0_fpga_interfaces:fpga_interfaces|clocks_resets~FF_4365",
+          "Synchronization Node": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[0]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out"
+          ]
+        }
+      ],
+      "count": 6,
+      "not_calculated": true
+    },
+    "slow_hot": {
+      "chains": [
+        {
+          "Available Settling Time (ns)": "8.573",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "2",
+          "Source Node": "atlas_board_key_reset:board_key|hold[2]",
+          "Synchronization Node": "atlas16_top:core|external_720p.reset_pipe[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas16_top:core|external_720p.reset_pipe[0]",
+            "atlas16_top:core|external_720p.reset_pipe[1]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "12.109",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "2",
+          "Source Node": "atlas_board_key_reset:board_key|hold[2]",
+          "Synchronization Node": "atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe[0]",
+            "atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe[1]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "35.851",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "2",
+          "Source Node": "SW[0]",
+          "Synchronization Node": "atlas16_top:core|atlas_mode:mode_select|dip_sync[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas16_top:core|atlas_mode:mode_select|dip_sync[0]",
+            "atlas16_top:core|atlas_mode:mode_select|dip_sync[1]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "41.875",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "3",
+          "Source Node": "KEY[0]",
+          "Synchronization Node": "atlas_board_key_reset:board_key|hold[0]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_board_key_reset:board_key|hold[0]",
+            "atlas_board_key_reset:board_key|hold[1]",
+            "atlas_board_key_reset:board_key|hold[2]"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "43.128",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "3",
+          "Source Node": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_hps_0:hps_0|atlas_file_document_hps_hps_0_fpga_interfaces:fpga_interfaces|clocks_resets~FF_4365",
+          "Synchronization Node": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[0]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_001|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out"
+          ]
+        },
+        {
+          "Available Settling Time (ns)": "43.316",
+          "Included in Design MTBF": "No",
+          "Method of Synchronizer Identification": "Automatic",
+          "Number of Synchronization Registers in Chain": "3",
+          "Source Node": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_hps_0:hps_0|atlas_file_document_hps_hps_0_fpga_interfaces:fpga_interfaces|clocks_resets~FF_4365",
+          "Synchronization Node": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+          "Typical MTBF (years)": "Not Calculated",
+          "Worst-Case MTBF (years)": "Not Calculated",
+          "registers": [
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[1]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain[0]",
+            "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out"
+          ]
+        }
+      ],
+      "count": 6,
+      "not_calculated": true
+    }
+  },
+  "next_fit_candidate_sha256": "7dc298f10d0552effee8c033690a8a7c30784371c8e6b69ab62cd49ab411caf8",
+  "paths": {
+    "pix_hold_fast_cold": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas16_top:core|atlas_sprite_pipeline:spr_inst|atlas_sprite_cache:cache|ys_q[0][78]",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.083,
+        "to": "atlas16_top:core|atlas_sprite_pipeline:spr_inst|atlas_sprite_cache:cache|active_ys[78]"
+      }
+    },
+    "pix_hold_fast_hot": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_720_text_mode:text_plane|atlas_720_cell_coords:raster|row_base[5]",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.138,
+        "to": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_720_text_mode:text_plane|atlas_720_cell_coords:raster|row_base[5]"
+      }
+    },
+    "pix_hold_slow_cold": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_720_text_mode:text_plane|atlas_720_cell_coords:raster|row_base[5]",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.247,
+        "to": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_720_text_mode:text_plane|atlas_720_cell_coords:raster|row_base[5]"
+      }
+    },
+    "pix_hold_slow_hot": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_720_text_mode:text_plane|atlas_720_cell_coords:raster|row_base[5]",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.256,
+        "to": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_720_text_mode:text_plane|atlas_720_cell_coords:raster|row_base[5]"
+      }
+    },
+    "pix_recovery_fast_cold": {
+      "negative_count": 4,
+      "path_count": 35,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_addr[4]",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": -3.542,
+        "to": "atlas16_top:core|external_720p.reset_pipe[1]"
+      }
+    },
+    "pix_recovery_fast_hot": {
+      "negative_count": 4,
+      "path_count": 35,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_addr[4]",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": -3.997,
+        "to": "atlas16_top:core|external_720p.reset_pipe[1]"
+      }
+    },
+    "pix_recovery_slow_cold": {
+      "negative_count": 4,
+      "path_count": 35,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_addr[4]",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": -8.077,
+        "to": "atlas16_top:core|external_720p.reset_pipe[1]"
+      }
+    },
+    "pix_recovery_slow_hot": {
+      "negative_count": 4,
+      "path_count": 35,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_addr[4]",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": -8.272,
+        "to": "atlas16_top:core|external_720p.reset_pipe[1]"
+      }
+    },
+    "pix_removal_fast_cold": {
+      "negative_count": 0,
+      "path_count": 35,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_ddr_host_control:control|run_allowed~DUPLICATE",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.308,
+        "to": "atlas16_top:core|external_720p.reset_pipe[0]"
+      }
+    },
+    "pix_removal_fast_hot": {
+      "negative_count": 0,
+      "path_count": 35,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_ddr_host_control:control|run_allowed~DUPLICATE",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.437,
+        "to": "atlas16_top:core|external_720p.reset_pipe[0]"
+      }
+    },
+    "pix_removal_slow_cold": {
+      "negative_count": 0,
+      "path_count": 35,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_ddr_host_control:control|run_allowed~DUPLICATE",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 1.075,
+        "to": "atlas16_top:core|external_720p.reset_pipe[0]"
+      }
+    },
+    "pix_removal_slow_hot": {
+      "negative_count": 0,
+      "path_count": 35,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_ddr_host_control:control|run_allowed~DUPLICATE",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 1.019,
+        "to": "atlas16_top:core|external_720p.reset_pipe[0]"
+      }
+    },
+    "pix_setup_fast_cold": {
+      "negative_count": 80,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas16_top:core|atlas_sprite_pipeline:spr_inst|atlas_sprite_cache:cache|frame_q[0][14]",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": -3.186,
+        "to": "atlas16_top:core|atlas_sprite_pipeline:spr_inst|atlas_sprite_cache:cache|active_keys[91]"
+      }
+    },
+    "pix_setup_fast_hot": {
+      "negative_count": 80,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas16_top:core|atlas_sprite_pipeline:spr_inst|atlas_sprite_cache:cache|frame_q[0][14]",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": -3.726,
+        "to": "atlas16_top:core|atlas_sprite_pipeline:spr_inst|atlas_sprite_cache:cache|active_keys[93]"
+      }
+    },
+    "pix_setup_slow_cold": {
+      "negative_count": 80,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas16_top:core|atlas_sprite_pipeline:spr_inst|atlas_sprite_cache:cache|frame_q[0][7]",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": -6.914,
+        "to": "atlas16_top:core|atlas_sprite_pipeline:spr_inst|atlas_sprite_cache:cache|active_keys[93]"
+      }
+    },
+    "pix_setup_slow_hot": {
+      "negative_count": 80,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas16_top:core|atlas_sprite_pipeline:spr_inst|atlas_sprite_cache:cache|frame_q[0][7]",
+        "latch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": -7.213,
+        "to": "atlas16_top:core|atlas_sprite_pipeline:spr_inst|atlas_sprite_cache:cache|active_keys[91]"
+      }
+    },
+    "sys_hold_fast_cold": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_document_hps:hps_sys|interrupt_latency_counter:ilc|count_reg[1][8]",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.121,
+        "to": "atlas_file_document_hps:hps_sys|interrupt_latency_counter:ilc|data_store_reg[1][8]"
+      }
+    },
+    "sys_hold_fast_hot": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|next_sequence[1]~DUPLICATE",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.141,
+        "to": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|next_sequence[1]~DUPLICATE"
+      }
+    },
+    "sys_hold_slow_cold": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|next_sequence[1]~DUPLICATE",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.249,
+        "to": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|next_sequence[1]"
+      }
+    },
+    "sys_hold_slow_hot": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|next_sequence[1]~DUPLICATE",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.26,
+        "to": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|next_sequence[1]"
+      }
+    },
+    "sys_recovery_fast_cold": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 17.643,
+        "to": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_mm_interconnect_0:mm_interconnect_0|altera_merlin_burst_adapter:mm_bridge_0_s0_burst_adapter|altera_merlin_burst_adapter_13_1:altera_merlin_burst_adapter_13_1.burst_adapter|new_burst_reg"
+      }
+    },
+    "sys_recovery_fast_hot": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 16.557,
+        "to": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_mm_interconnect_0:mm_interconnect_0|altera_merlin_burst_adapter:mm_bridge_0_s0_burst_adapter|altera_merlin_burst_adapter_13_1:altera_merlin_burst_adapter_13_1.burst_adapter|new_burst_reg~DUPLICATE"
+      }
+    },
+    "sys_recovery_slow_cold": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_addr[4]",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 13.136,
+        "to": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|atlas_hid_gate:input_gate|permit_pipe[2]"
+      }
+    },
+    "sys_recovery_slow_hot": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_addr[4]",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 13.134,
+        "to": "atlas16_top:core|atlas_native_doc_hps_service:file_document_candidate.document_link|atlas_file_authenticated_mmio:fileport|atlas_file_hps_bulk_mmio:transport|atlas_file_hps_bulk_bridge:bridge|e_seq[11]"
+      }
+    },
+    "sys_removal_fast_cold": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|atlas_hid_gate:input_gate|permit_pipe[2]",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.266,
+        "to": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|atlas_hid_gate:input_gate|stored_mouse[6]~DUPLICATE"
+      }
+    },
+    "sys_removal_fast_hot": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|atlas_hid_gate:input_gate|permit_pipe[2]",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.309,
+        "to": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|atlas_hid_gate:input_gate|stored_mouse[6]~DUPLICATE"
+      }
+    },
+    "sys_removal_slow_cold": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|atlas_hid_gate:input_gate|permit_pipe[2]",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.629,
+        "to": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|atlas_hid_gate:input_gate|stored_mouse[4]"
+      }
+    },
+    "sys_removal_slow_hot": {
+      "negative_count": 0,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|atlas_hid_gate:input_gate|permit_pipe[2]",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": 0.703,
+        "to": "atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|atlas_hid_gate:input_gate|stored_mouse[4]"
+      }
+    },
+    "sys_setup_fast_cold": {
+      "negative_count": 80,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_854_pipeline:pipeline|atlas_vga_frame_mailbox:frame_mailbox|held[17]",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": -2.677,
+        "to": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_854_pipeline:pipeline|atlas_vga_frame_mailbox:frame_mailbox|received[17]~DUPLICATE"
+      }
+    },
+    "sys_setup_fast_hot": {
+      "negative_count": 80,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_854_pipeline:pipeline|atlas_vga_frame_mailbox:frame_mailbox|held[9]",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": -3.206,
+        "to": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_854_pipeline:pipeline|atlas_vga_frame_mailbox:frame_mailbox|received[9]"
+      }
+    },
+    "sys_setup_slow_cold": {
+      "negative_count": 80,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_854_pipeline:pipeline|atlas_vga_frame_mailbox:frame_mailbox|held[6]",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": -5.1,
+        "to": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_854_pipeline:pipeline|atlas_vga_frame_mailbox:frame_mailbox|received[6]"
+      }
+    },
+    "sys_setup_slow_hot": {
+      "negative_count": 80,
+      "path_count": 80,
+      "path_data_available": true,
+      "worst_path": {
+        "from": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_854_pipeline:pipeline|atlas_vga_frame_mailbox:frame_mailbox|held[17]",
+        "latch": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "launch": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+        "slack_ns": -5.41,
+        "to": "atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_854_pipeline:pipeline|atlas_vga_frame_mailbox:frame_mailbox|received[17]~DUPLICATE"
+      }
+    }
+  },
+  "physical_access_allowed": false,
+  "postcheck_exit_code": 1,
+  "postcheck_file_count": 322,
+  "postcheck_gate_sha256": "340faefbac9e8a27ecc1a7e3d73ea441a475df26de51ef53673ba503e05ff16b",
+  "prior_fit_candidate": false,
+  "raw_async_loss_width_qualified": false,
+  "register_count": 46824,
+  "reports_complete": true,
+  "status": "document45_cdc_review_only",
+  "timing_exception_allowed": false,
+  "unconstrained_summary": {
+    "Illegal Clocks": {
+      "hold": 0,
+      "setup": 0
+    },
+    "Unconstrained Clocks": {
+      "hold": 3,
+      "setup": 3
+    },
+    "Unconstrained Input Port Paths": {
+      "hold": 134,
+      "setup": 134
+    },
+    "Unconstrained Input Ports": {
+      "hold": 35,
+      "setup": 35
+    },
+    "Unconstrained Output Port Paths": {
+      "hold": 366,
+      "setup": 366
+    },
+    "Unconstrained Output Ports": {
+      "hold": 39,
+      "setup": 39
+    }
+  }
+}
