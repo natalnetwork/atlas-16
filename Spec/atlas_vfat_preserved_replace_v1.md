@@ -216,3 +216,37 @@ source capture and external failure remain separately visible; no automatic
 replay. Eight native host groups and five compiling defects passed,
 including exact 4 MiB transfer, empty file, independent receipt inspection,
 wrong old bytes, stale and blocked source, and lost internal guard.
+
+## Same-kernel-boot volume receipt provider (DOS2aj2f)
+
+`atlas_vfat_volume_receipt_open/observe` supplies an independently
+qualified live *candidate* callback for the explicit intent path. The
+current exact vfat mount and private namespace are checked against the
+existing whole-disk scope collector, and the complete sorted sysfs block
+inventory (diskseq, major/minor, partition number, start, size, sysfs inode
+and device) must remain unchanged, with no sibling/parent mount, holder,
+slave, propagation or swap conflict. The actual fixed procfs kernel boot
+UUID is strictly parsed with procfs type and bounded EOF checks before
+and after the scope observation. SHA-256 binds a domain-separated boot
+UUID and canonical little-endian whole inventory, including the selected
+partition. Process-local admission and mount IDs still gate the live FD,
+but are not included as purported stable physical IDs.
+
+This permits re-observation after an application restart on the same
+kernel boot with unchanged connected media, subject to new explicit
+trusted admission. A new boot, replug/diskseq or any scope drift refuses
+automatic matching, even if the user says it is the same card. It is not
+a cross-reboot physical serial or proof of FAT32 format; the intended
+conservative manual-reconciliation path remains required. No raw device
+or physical mount access is performed by these read-only observations.
+
+17 scoped/provider groups passed, including a real C 4 MiB replacement
+and independent digest-only recovery against the provider using synthetic
+kernel metadata and ordinary files; eight compiling provider defects and
+all 26 existing whole-device scope groups plus twelve compiling scope
+defects passed. With a 3-byte old file and 4 MiB new file the host fixture
+performed 306 provider samples and completed in approximately 0.05–0.08
+seconds on the development host. These samples include conservative
+multiple complete scope observations; not physical media/HPS throughput
+or Hack+ cycles. Real hardware qualification and measured optimization
+are still open.

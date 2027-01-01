@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "atlas_vfat_device_scope.h"
+#include "atlas_vfat_device_scope_internal.h"
 #include "atlas_vfat_release_internal.h"
 #include <dirent.h>
 #include <errno.h>
@@ -289,6 +290,30 @@ int atlas_vfat_device_scope_check(const atlas_vfat_device_scope *scope,const atl
     if(scope->original.ns_fd<0||fstat(scope->original.ns_fd,&ns)||
        ns.st_dev!=scope->original.ns_dev||ns.st_ino!=scope->original.ns_ino)return AVDS_CHANGED;
     return verified_scope(scope,ticket);
+}
+static void put32(uint8_t *p,uint32_t v){for(unsigned n=0;n<4;n++)p[n]=(uint8_t)(v>>(8*n));}
+static void put64(uint8_t *p,uint64_t v){for(unsigned n=0;n<8;n++)p[n]=(uint8_t)(v>>(8*n));}
+int atlas_vfat_device_scope_live_wire(const atlas_vfat_device_scope *scope,atlas_vfat_mount *mount,int fd,
+    uint8_t out[ATLAS_VFAT_SCOPE_WIRE_MAX],size_t *count){
+    if(count)*count=0;
+    if(out)memset(out,0,ATLAS_VFAT_SCOPE_WIRE_MAX);
+    if(!scope||!mount||fd<0||!out||!count)return AVDS_UNAVAILABLE;
+    if(atlas_vfat_mount_guard(mount,fd))return AVDS_CHANGED;
+    atlas_vfat_release current;
+    if(atlas_vfat_mount_release_identity(mount,&current)!=AVM_OK)return AVDS_CHANGED;
+    if(!same_ticket(&scope->original,&current))return AVDS_CHANGED;
+    int rc=verified_scope(scope,&scope->original);if(rc!=AVDS_PRESENT)return rc==AVDS_ABSENT_SCOPE_ONLY?AVDS_CHANGED:rc;
+    if(atlas_vfat_mount_guard(mount,fd))return AVDS_CHANGED;
+    /* The original process admission remains required above, but is not
+     * included in the persistent same-boot disk identity. Do not equate
+     * an admission counter or mount ID with a device identity. */
+    put64(out,scope->inventory.diskseq);put32(out+8,(uint32_t)scope->inventory.count);put32(out+12,current.major);put32(out+16,current.minor);
+    for(size_t n=0;n<scope->inventory.count;n++){
+        const struct member *m=scope->inventory.members+n;uint8_t *p=out+20+n*48;
+        put32(p,m->id.major);put32(p+4,m->id.minor);put64(p+8,m->partition);put64(p+16,m->start);
+        put64(p+24,m->size);put64(p+32,(uint64_t)m->st_dev);put64(p+40,(uint64_t)m->ino);
+    }
+    *count=20+scope->inventory.count*48;return AVDS_PRESENT;
 }
 void atlas_vfat_device_scope_close(atlas_vfat_device_scope *scope){
     if(scope){if(scope->original.ns_fd>=0)close(scope->original.ns_fd);free(scope);}
