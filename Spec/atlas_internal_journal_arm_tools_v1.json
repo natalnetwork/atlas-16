@@ -1,0 +1,29 @@
+{
+  "cross_compiler": "gcc 14.2.0 Debian arm-linux-gnueabihf, cross glibc 2.41",
+  "packages": [
+    {
+      "sha256": "ca6ede739327a20ae5a3498230c8a3a9a072c586e131bc6bcc1201eb1725e336",
+      "url": "https://deb.debian.org/debian/pool/main/q/qemu/qemu-user_10.0.13+ds-0+deb13u1_amd64.deb"
+    },
+    {
+      "sha256": "216ef3b40096d70df05b8ea80b501bb83db8980db68370b3937c1e247d7d4fc3",
+      "url": "https://deb.debian.org/debian/pool/main/o/openssl/libssl-dev_3.5.9-1~deb13u1_armhf.deb"
+    },
+    {
+      "sha256": "c5810df536c2d758f5a5fe7dd3b8bfb9ad9b899d87c28d7320e6ca75b5d073d3",
+      "url": "https://deb.debian.org/debian/pool/main/o/openssl/libssl3t64_3.5.9-1~deb13u1_armhf.deb"
+    },
+    {
+      "sha256": "b16974b6df584157f5d2bb0f3a75e6688ee6d39f7b7f7e9261b445933e7c12ad",
+      "url": "https://deb.debian.org/debian/pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+deb13u1_armhf.deb"
+    },
+    {
+      "sha256": "da5238dd84fc51f782f39d435821bff556409b3dbc82d232e4e81f427fb1ca65",
+      "url": "https://deb.debian.org/debian/pool/main/libz/libzstd/libzstd1_1.5.7+dfsg-1_armhf.deb"
+    }
+  ],
+  "physical_access_allowed": false,
+  "qemu_mode": "user Cortex-A9",
+  "schema": "atlas-arm-journal-test-tools-v1",
+  "source": "Debian trixie signed package indices"
+}

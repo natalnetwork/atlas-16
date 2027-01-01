@@ -7,7 +7,7 @@ cases=[
  ("parser","descendant-path","||(!strncmp(decoded_point,path,pathlen)&&decoded_point[pathlen]=='/')","||((void)pathlen,0)"),
  ("parser","duplicate-ids","if(ids[i]==ids[i-1])goto done;","if(ids[i]==ids[i-1])continue;"),
  ("parser","missing-root","if(!sawroot)goto done;","(void)sawroot;"),
- ("parser","wrong-fs","||strcmp(fs,\"vfat\")",""),
+ ("parser","wrong-fs","||strcmp(fs,expected_fs)","||((void)expected_fs,0)"),
  ("lifecycle","early-ready","if(ready(ctx)!=1)return res(AVX_BUSY,EBUSY);","/* skip pre-drain */"),
  ("lifecycle","late-ready","if(ready(ctx)!=1||atlas_vfat_mount_check","if(atlas_vfat_mount_check"),
  ("lifecycle","lost-mount-after","||atlas_vfat_mount_check(*mount)!=AVM_OK",""),
