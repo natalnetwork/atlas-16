@@ -2,7 +2,7 @@
 // Source-only diagnostic of exact eight-page OS boot. Direct overlay
 // loading (not the ATB2 authority protocol) isolates CPU boot from loader.
 // No physical memory or HPS access; DDR peer is independent test fixture.
-module tb_atlas_hid_pinned_boot #(parameter DDR=0,parameter FONT_FILE="atlas_native12x21.hex");
+module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atlas_native12x21.hex");
  reg clk=0,pixel=0;always #11.111 clk=~clk;always #6.734 if(!board_key[0]||!hold)pixel=~pixel;
  reg [1:0] board_key=2'b10;reg [3:0] sw=1;
  reg hold=1,trust=0;reg [4:0] load_cmd=0;reg [16:0] load_addr=0;reg [15:0] load_data=0;wire ready,blocked,active,verify_pending,loader_fault;wire [16:0] written,verified;wire [3:0] pages;
@@ -50,6 +50,42 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,parameter FONT_FILE="atlas_nat
  task load(input [4:0] c,input [16:0] a,input [15:0] val);@(negedge clk);load_cmd=c;load_addr=a;load_data=val;tick;endtask
  reg [15:0] rom[0:90111];string path;
  task typed(input [4:0] a,input [31:0] val);@(negedge clk);address=a;wdata=val;accept=1;write_en=1;tick;@(negedge clk);accept=0;write_en=0;endtask
+ integer hid_seq=2;
+ task sample_key(input [15:0] k);
+  typed(25,k);typed(27,{24'(hid_seq),8'd1});hid_seq++;
+  ck(key==k,"typed key sample");
+  begin integer n;n=0;
+   while(dut.ram_inst.ram[23]!==k&&n<1500000&&!$isunknown(dut.cpu_pc)&&!dut.bank_fault)begin tick;n++;end
+   ck(dut.ram_inst.ram[23]===k,"actual guest HAL observed key sample");
+  end
+ endtask
+ task line_ready(input integer count);
+  integer n;n=0;
+  while((dut.ram_inst.ram[157]!==16'(count)||dut.ram_inst.ram[155]!==16'd1||dut.ram_inst.ram[146]!==16'd0||dut.ram_inst.ram[147]===16'd1)&&n<1500000&&!$isunknown(dut.cpu_pc)&&!dut.bank_fault)begin tick;n++;end
+  ck(dut.ram_inst.ram[157]===16'(count)&&dut.ram_inst.ram[155]===16'd1&&dut.ram_inst.ram[146]===16'd0&&dut.ram_inst.ram[147]!==16'd1,"native shell consumed key and console mailbox ready");
+ endtask
+ task type_version;
+  reg [55:0] command;reg [95:0] answer;reg [15:0] responses;integer n,found;
+  command="VERSION";answer="ATLAS OS 0.1";
+  // A was held to prove native boot input; explicitly erase it.
+  line_ready(1);ck(dut.ram_inst.ram[160]===16'd65,"native shell accepted A");
+  sample_key(0);sample_key(129);line_ready(0);sample_key(0);
+  for(integer i=0;i<7;i++)begin
+   sample_key({8'b0,command[(6-i)*8+:8]});line_ready(i+1);ck(dut.ram_inst.ram[160+i]==={8'b0,command[(6-i)*8+:8]},"native shell line bytes");
+   sample_key(0);
+  end
+  responses=dut.ram_inst.ram[187];sample_key(128);sample_key(0);
+  n=0;while(dut.ram_inst.ram[187]===responses&&n<2000000&&!$isunknown(dut.cpu_pc)&&!dut.bank_fault)begin tick;n++;end
+  ck(dut.ram_inst.ram[187]===responses+16'd1&&dut.ram_inst.ram[188]===16'd2,"native VERSION response completed");
+  found=0;
+  for(integer i=0;i<3593;i++)begin
+   reg match_string;match_string=1;
+   for(integer j=0;j<12;j++)if(dut.ram_inst.ram[10000+i+j][7:0]!==answer[(11-j)*8+:8])match_string=0;
+   if(match_string)found++;
+  end
+  ck(found==1,"native console shadow contains exact version response");
+  $display("PASS native VERSION typed through real guest HAL, exact response in text shadow, %0d checks",checks);
+ endtask
  always @(posedge clk)if(!hold&&!dut.rst)begin
   if(dut.cpu_retire)begin retired<=retired+1;
    if(dut.cpu_read_intent&&dut.cpu_mem_addr==16'h6000&&dut.cpu_mem_in==65)key_reads<=key_reads+1;
@@ -79,9 +115,10 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,parameter FONT_FILE="atlas_nat
     $display("PASS reproduced no-DDR boot fault PC=%h addr=%h inst=%h retires=%0d bank_req=%h bank_write=%b bank_error=%0d key_reads=%0d",dut.cpu_pc,dut.cpu_mem_addr,dut.cpu_instruction,retired,last_bank_address,last_bank_write,bank_errors,key_reads);
   end else begin
     ck(!dut.bank_fault&&bank_errors==0&&key_reads>0&&bank_writes>0,"exact OS reaches native keyboard with synthetic DDR");
+    if(CLI)type_version();
     $display("PASS exact ROM boot DDR=%0d checks=%0d retired=%0d key_reads=%0d bank_reqs=%0d bank_writes=%0d",DDR,checks,retired,key_reads,bank_requests,bank_writes);
   end
   $finish;
  end
- initial begin #150000000;$fatal(1,"watchdog");end
+ initial begin #1000000000;$fatal(1,"watchdog");end
 endmodule

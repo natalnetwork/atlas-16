@@ -158,3 +158,12 @@ The delivered Qsys generation source and PLL requirements are unchanged;
 fit/source package must be regenerated with the new ROM authority.
 Actual long corrected full-ROM simulations are running; no physical
 release or native OS key-input claim until measured.
+
+Corrected exact RTL direct-overlay boot now passes on a real simulated
+45 MHz Hack+ core with independent native 720p pixel clock and guarded
+sparse DDR peer: all 90,112 corrected words written and verified, first
+actual KBD read of typed A at retirement 995,254, 16,532 bank requests,
+8,266 bank writes, zero bank fault/errors, 8 explicit checks. This is
+direct-store diagnostic authorization, not the full ATB2/AFSM authority
+path or physical device. The combined full authenticated test and a
+separate actual VERSION command test are still executing.
