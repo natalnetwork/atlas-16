@@ -167,3 +167,27 @@ actual KBD read of typed A at retirement 995,254, 16,532 bank requests,
 direct-store diagnostic authorization, not the full ATB2/AFSM authority
 path or physical device. The combined full authenticated test and a
 separate actual VERSION command test are still executing.
+
+### Corrected complete integration accepted in RTL (source only)
+
+The full corrected AFSM5/ATB2/actual-core fixture passed 5,322,485
+assertions, all 180,228 exact typed loader commands, 995,079 guest
+retirements and a native typed keyboard read. It checked the native
+pointer sample, old raw input writes ignored, typed neutral release,
+manager/owner policy and terminal continuity revoke. The separate prior
+same-clock ROM passed internal upload/readback but was rejected by the
+new authority: 180,228 typed commands, 5,322,448 checks, zero native
+retirements and zero keyboard reads. This is the actual tested pin
+rejection, not just elaboration.
+
+In a separate direct-overlay exact-image test the actual native shell
+received A, release, Backspace, seven VERSION letters and Enter via the
+typed HID MMIO. It completed the VERSION response in its actual text
+shadow, exactly "ATLAS OS 0.1": 65 checks, 1,047,472 retirements, 16,532
+bank requests, 8,266 bank writes and no bank error. No browser shell
+substitute. The test read the text shadow, not pixels on a physical
+monitor. Both full and direct tests use real simulated RTL with synthetic
+guarded DDR, distinct 45 MHz and native pixel clocks. Qsys CDC/vendor
+generated PLL, actual fit/TimeQuest, protected target kernel and physical
+USB are still separate acceptance gates. The dedicated native HDL test
+does not authorize any physical access.

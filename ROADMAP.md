@@ -2896,3 +2896,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] Localize native boot X to emulator-only RAM14463 marker; physical AFSM5 one-word safe TEXT default and separate SHA authority/witness (independent instruction/host tests).
 - [ ] Corrected exact native full RTL key test and rejection of preceding same-clock image at real transport; trusted native ATLAS.CONF and physical acceptance remain separate.
 - [x] Corrected full 90,112-word direct-overlay boot reaches actual typed keyboard read in the native 45/720p RTL with modeled DDR; separate full typed authority and command response tests still open.
+- [x] Corrected authenticated full-ROM source-only RTL native key input, typed pointer sample/terminal revoke, predecessor same-clock image rejected with zero retirements; actual VERSION command and text shadow verified separately.
+- [ ] Physical system PLL/Qsys/Fit/STA and protected target HPS kernel, actual USB HID and storage tests; no physical access until all qualification gates.
