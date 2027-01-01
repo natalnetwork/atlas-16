@@ -124,3 +124,35 @@ against the six named converter inputs and a single HIOF. This is readiness
 for **converter review**, not firmware, BSP, or physical authorization.
 Five scenarios cover absent/single/multiple HIOF and absent/misplaced XML;
 previous five exact-project read-only inventory tests remain green.
+
+### Exact R3 preliminary-to-final source audit
+
+The received actual Qsys generation archive matches all 133 entries in the
+exact delivered R3 nested Map kit. It contains 230 named HPS configuration
+rows (including 13 nested peripheral configuration rows), 179 named EMIF
+rows, and all four preliminary sequencer source files. This is a verified
+**preliminary** baseline, not completed Assembler output. The new
+`Tools/atlas_cv25_handoff_xml.py` binds the comparison to those exact input
+hashes and five R3 project/source pins. It admits only the original QSF or
+the exact previously observed form of the version metadata append applied
+to the R3 QSF; other changes require independent review.
+
+For an independently collected final inventory, the checker compares every
+named XML setting and attribute, including the bridge masks, clock/PLL,
+peripheral pin selection and DDR controller/sequencer settings. Formatting
+and attribute order are irrelevant; missing, additional or changed settings
+are reported by key, duplicate/malformed XML and external entity/DTD content
+are rejected. All four final sequencer C/header files are compared by exact
+byte hash against their preliminary counterparts. A difference is a review
+finding, not automatically a vendor defect; neither a matching result nor
+an available HIOF proves electrical, timing, board or boot safety. HIOF
+semantics and actual generated converter results require separate checks.
+No vendor-generated source or private report is redistributed.
+
+The 18 test groups use the returned real preliminary source and explicitly
+synthetic final inventory, including changed bridge mask, memory PLL,
+missing/extra/duplicate settings, changed or absent sequencer source,
+wrong project binding, altered source/Qsys/archive, XML declaration refusal,
+and formatting invariance. The original inventory tests and actual R2
+postcheck fixture still pass. No vendor converter execution or actual
+final HPS handoff is claimed.

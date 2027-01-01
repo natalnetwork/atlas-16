@@ -4823,3 +4823,8 @@ Handoff preflight did not find generated HPS handoff or BSP tool.
 25.1 Standard vendor GSRD references U-Boot's `cv_bsp_generator.py`, not
 legacy SoC EDS; actual Lite HPS handoff generation remains open. Modern
 read-only inventory now preserves HIOF and checks exact entity prerequisites.
+
+R3 preliminary HPS audit: all 133 returned Qsys inputs verified; 230 HPS
+and 179 DDR XML settings, four sequencer sources pinned and ready for
+comparison to actual final vendor handoff. 18 audit groups pass; no final
+handoff or boot qualification.

@@ -2174,3 +2174,4 @@ review remain open. No assembler, programming or media authorization.
   inventory or boot. Real mount, ARM runtime, physical power failure,
   guest integration and explicit safe operator recovery remain open.
 - Document v4 timing: R2 verified slow setup violations and unconstrained IO/clock paths remain. R3 candidate pending actual Fitter/TimeQuest. Continuity marker pulse width and physical bridge qualification open. Read-only R2 preflight found no generated handoff or BSP tool; a compatible vendor flow must be established.
+- R3 HPS preliminary settings are exact and independently inventoried; actual final XML/sequencer/HIOF remains unavailable. Do not equate preliminary inputs, semantic equality or inventory presence with safe boot.
