@@ -80,6 +80,15 @@ atlas_service_result atlas_sector_service_arm(atlas_sector_service *s,
     return ATLAS_SERVICE_ARMED;
 }
 
+atlas_service_result atlas_sector_service_arm_readonly(atlas_sector_service *s,
+    atlas_sector_bus bus, atlas_disk_image *image, uint32_t session)
+{
+    if (!image || image->writable) return ATLAS_SERVICE_PROTOCOL_ERROR;
+    atlas_service_result result = atlas_sector_service_arm(s, bus, image, session);
+    if (result == ATLAS_SERVICE_ARMED) s->readonly_boot = true;
+    return result;
+}
+
 /* Return COMPLETE if action was accepted. CPU may ACK terminal state
  * or queue its next ID before we reread; same still-armed session and
  * no sticky reject suffice for a fast ACK, never for a reset. */
@@ -195,7 +204,11 @@ atlas_service_result atlas_sector_service_poll(atlas_sector_service *s)
      * Full guest write stage before any host media mutation. */
     uint8_t sector[ATLAS_SECTOR_BYTES];
     s->media_status = ATLAS_IMAGE_OK;
-    if (tag.write) {
+    if (tag.write && s->readonly_boot) {
+        /* Claim and terminal status still use the verified current token;
+         * no guest payload, media read or media write is required. */
+        s->media_status = ATLAS_IMAGE_READ_ONLY;
+    } else if (tag.write) {
         a = transfer_write(s, &tag, sector);
         if (a != ATLAS_SERVICE_COMPLETE) return transfer_failure(s, &tag, a);
         a = active(s, &tag, false);

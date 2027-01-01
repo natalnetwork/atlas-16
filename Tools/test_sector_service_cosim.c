@@ -6,8 +6,11 @@
 #include <stdint.h>
 #include <unistd.h>
 #include "../Software/tools/atlas_sector_service.h"
+#include "../Software/tools/atlas_boot_disk.h"
+#include <openssl/evp.h>
+#include <string.h>
 
-static unsigned checks, writes, reads;
+static unsigned checks, writes, reads, data_reads, data_writes;
 #define CHECK(expr) do { ++checks; if (!(expr)) { \
     fprintf(stderr, "FAIL cosim line %d: %s\n", __LINE__, #expr); exit(1); } } while (0)
 static uint32_t transact(unsigned op, unsigned reg, uint32_t value)
@@ -20,11 +23,11 @@ static uint16_t cr(unsigned reg){return (uint16_t)transact(2,reg,0);}
 static bool cancel_on_complete;
 static int br(void *ctx,unsigned reg,uint32_t *value)
 {
-    (void)ctx;++reads;*value=transact(0,reg,0);return 0;
+    (void)ctx;++reads;if(reg==ATLAS_HPS_DATA)++data_reads;*value=transact(0,reg,0);return 0;
 }
 static int bw(void *ctx,unsigned reg,uint32_t value)
 {
-    (void)ctx;++writes;
+    (void)ctx;++writes;if(reg==ATLAS_HPS_DATA)++data_writes;
     if(cancel_on_complete&&reg==ATLAS_HPS_ACTION&&value==ATLAS_HPS_SUCCESS)
         cw(0,4); // cancel immediately before host SUCCESS, after media write
     (void)transact(1,reg,value);return 0;
@@ -79,6 +82,27 @@ int main(int argc,char **argv)
     CHECK(atlas_sector_service_arm(&service,bus,&image,0x12345678)==ATLAS_SERVICE_ARMED);
     CHECK(cr(1)==1);
     atlas_image_close(&image);
+    /* The isolated boot image is sealed and pinned against a separately
+     * constructed expected image, not its mutable source file. */
+    uint8_t expected[1536]={0},digest[32];unsigned digest_len=0;
+    for(unsigned lba=1;lba<=2;lba++)for(unsigned i=0;i<256;i++){
+        expected[lba*512+2*i]=(uint8_t)word(i);expected[lba*512+2*i+1]=(uint8_t)(word(i)>>8);
+    }
+    CHECK(EVP_Digest(expected,sizeof expected,digest,&digest_len,EVP_sha256(),NULL)==1&&digest_len==32);
+    CHECK(atlas_boot_disk_open(&image,path,digest)==ATLAS_BOOT_DISK_OK&&!image.writable);
+    fd=open(path,O_WRONLY|O_CLOEXEC);CHECK(fd>=0);memset(data,0xff,sizeof data);CHECK(pwrite(fd,data,sizeof data,512)==sizeof data&&close(fd)==0);
+    (void)transact(4,0,0);CHECK(cr(1)==0);service=(atlas_sector_service){0};
+    CHECK(atlas_sector_service_arm_readonly(&service,bus,&image,0x82371245)==ATLAS_SERVICE_ARMED);
+    cw(2,1);cw(3,0);cw(0,2);CHECK(atlas_sector_service_poll(&service)==ATLAS_SERVICE_COMPLETE&&cr(1)==0x15);
+    for(unsigned i=0;i<256;i++){cw(4,i);CHECK(cr(1)==0x95&&cr(5)==word(i));}
+    cw(0,0);start_write(1);unsigned before_dr=data_reads,before_dw=data_writes;
+    CHECK(atlas_sector_service_poll(&service)==ATLAS_SERVICE_MEDIA_ERROR);
+    CHECK(cr(1)==0x0d&&cr(6)==((ATLAS_IMAGE_READ_ONLY<<8)|3));
+    CHECK(data_reads==before_dr&&data_writes==before_dw);
+    cw(0,0);cw(2,1);cw(3,0);cw(0,2);CHECK(atlas_sector_service_poll(&service)==ATLAS_SERVICE_COMPLETE&&cr(1)==0x15);
+    for(unsigned i=0;i<256;i++){cw(4,i);CHECK(cr(1)==0x95&&cr(5)==word(i));}
+    atlas_image_close(&image);
+    fprintf(stderr,"PASS sealed boot-sector actual RTL, guest write rejected without payload, subsequent read remains exact\n");
     fprintf(stderr,"PASS host+RTL sector co-simulation %u checks, %u HPS reads %u writes\n",checks,reads,writes);
     return 0;
 }

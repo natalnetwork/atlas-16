@@ -226,6 +226,20 @@ int main(int argc, char **argv)
     queue(&b, 2, 2, false);
     CHECK(atlas_sector_service_poll(&s) == ATLAS_SERVICE_COMPLETE);
     for (unsigned i = 0; i < 256; ++i) CHECK(b.ram[i] == word(i));
+    /* Boot image mode rejects a guest write before reading its stage or
+     * calling a media mutation, but a later legitimate read is accepted. */
+    b = (fake_bus){0}; s = (atlas_sector_service){0};
+    CHECK(atlas_sector_service_arm_readonly(&s, bus(&b), &image, 0x91827364u) == ATLAS_SERVICE_ARMED);
+    queue(&b, 1, 2, true); payload(&b); b.never_valid = true;
+    CHECK(atlas_sector_service_poll(&s) == ATLAS_SERVICE_MEDIA_ERROR);
+    CHECK(b.host_error == ATLAS_IMAGE_READ_ONLY && b.failures == 1 && b.words == 0 && !b.pending_data && media_writes == 4);
+    queue(&b, 2, 2, false);
+    CHECK(atlas_sector_service_poll(&s) == ATLAS_SERVICE_COMPLETE);
+    for (unsigned i = 0; i < 256; ++i) CHECK(b.ram[i] == word(i));
+    atlas_image_close(&image);
+    CHECK(atlas_image_open(&image, path, true) == ATLAS_IMAGE_OK);
+    b = (fake_bus){0}; s = (atlas_sector_service){0};
+    CHECK(atlas_sector_service_arm_readonly(&s, bus(&b), &image, 0x91827364u) == ATLAS_SERVICE_PROTOCOL_ERROR && b.writes == 0);
     atlas_image_close(&image);
     printf("PASS sector host service %u checks, real scratch image and mock ordered HPS bus\n", checks);
     return 0;
