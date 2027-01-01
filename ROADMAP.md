@@ -2878,3 +2878,6 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] Isolated ROM720 real native AtlasOS text cold-start RTL and board-logic tests, source-only kit delivered; no HPS or physical approval.
 - [ ] Actual ROM720 Map/Fit/STA, PLL/CDC/pin/ROM review before separate temporary visual test.
 - [ ] Full system 50 MHz is a preference, not absolute requirement: choose a real clock with timing reserve; preserve pixel timing, Qsys, cycle-dependent peripherals and actual protected HPS boot.
+- [x] Actual isolated ROM720 R1 Map/Fit/STA/Assembler, correct ROM bytes and native FPGA VERSION visible after recovery.
+- [x] Source-only cold-qualified ROM720 R2 register status / recovery policy and integrated RTL tests.
+- [ ] R2 real Quartus/board cold-start and hotplug confirmation; next prioritize full HPS/ROM/USB/desktop timing integration.

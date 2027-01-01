@@ -4,10 +4,12 @@ import argparse,hashlib,json,math,re,tarfile,zipfile
 from pathlib import Path,PurePosixPath
 from audit_hps_ddr_fit import pinrows,CORNERS
 from package_atlas_rom720 import NAME
+from package_atlas_rom720_cold_r2 import NAME as R2_NAME,PLL_PINS
 REV='atlas_rom720';TOP='atlas_rom720_top';OUT='output_files_ROM720'
 def req(ok,why):
     if not ok:raise ValueError(why)
-def review(archive,kit):
+def review(archive,kit,*,profile=NAME):
+    req(profile in (NAME,R2_NAME),'unknown profile')
     req(archive.is_file() and not archive.is_symlink() and archive.stat().st_size<=128_000_000,'archive bound')
     rows={};names=set();total=0
     with tarfile.open(archive,'r|gz') as t:
@@ -23,13 +25,16 @@ def review(archive,kit):
                 f=t.extractfile(m);req(f is not None,'missing member')
                 rows[n]=f.read(m.size+1);req(len(rows[n])==m.size,'truncated')
     with zipfile.ZipFile(kit) as z:
-        prefix=NAME+'/'
+        prefix=profile+'/'
         req(rows['SOURCE-SHA256SUMS']==z.read(prefix+'SOURCE-SHA256SUMS'),'manifest mismatch')
         qsf=z.read(prefix+REV+'.qsf')
         observed=rows[REV+'.qsf']
         allowed=qsf+b'\nset_global_assignment -name LAST_QUARTUS_VERSION "25.1std.0 Lite Edition"'
         req(observed in (qsf,allowed,allowed+b'\n'),'QSF changed')
     req('pll/atlas_text_pixel_pll.qip' in rows,'missing real PLL QIP')
+    if profile==R2_NAME:
+        for n,h in PLL_PINS.items():
+            req(n in rows and hashlib.sha256(rows[n]).hexdigest()==h,'changed verified PLL '+n)
     def code(k):
         x=rows.get(k+'.exit-code',b'not-run').strip()
         req(x==b'not-run' or re.fullmatch(rb'[0-9]{1,3}',x),'invalid exit code')
@@ -91,5 +96,5 @@ def review(archive,kit):
     result.update(pins=len(actual),clocks=clocks,timing_checks=len(timing),negative_timing=bad,minimum_setup_ns=min(v[0] for (_,k,_),v in timing.items() if k=='Setup'),minimum_hold_ns=min(v[0] for (_,k,_),v in timing.items() if k=='Hold'),reported_timing_nonnegative=not bad,requires_manual_pll_memory_init_cdc_review=True)
     return result
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('archive',type=Path);p.add_argument('kit',type=Path);a=p.parse_args()
-    print(json.dumps(review(a.archive,a.kit),indent=2,sort_keys=True))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('archive',type=Path);p.add_argument('kit',type=Path);p.add_argument('--profile',choices=(NAME,R2_NAME),default=NAME);a=p.parse_args()
+    print(json.dumps(review(a.archive,a.kit,profile=a.profile),indent=2,sort_keys=True))
