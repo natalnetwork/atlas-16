@@ -2952,3 +2952,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 2027-01-01 Marker confirmed-Present/no-receipt Drop/Rebind transitions and opt-in actual relocated page2 code verified. Prepare-before-draw and actual post-proof generation tracking remain to be tested with phase-local ownership, no persistent receipt.
 
 2027-01-01 Opt-in actual protected Writer pre-/post-full-draw marker tracking verified with all validity bits zero; native queue phase/scratch gated, forged launch marker cleared. Next explicitly synthetic reservation-only capture storage and native verified commit; real bank ownership/RTL/physical separate.
+
+- Writer partielle Redaktion: vollständiger Vierzustands-720p-Lifecycle und timerqualifizierte isolierte Helfer bestanden; verlinkter synthetischer Capture-Versuch schreibt und prüft Font/Receipt ohne Validitätsfreigabe. Nächste Schritte: explizite test-only Commit-/Compare-Kette, Scope-/Lebensdauer-Nachweis für echte Bankreservierung, tatsächlicher RTL-Damage-Replay mit messbarer End-to-End-Beschleunigung; Quartus/Board-Abnahme separat.

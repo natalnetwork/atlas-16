@@ -2240,3 +2240,5 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Live native Writer marker lifecycle (no receipt validity)
 - Actual pre-draw prepare and post-read-only proof Begin/Rebind, three font switches/F1/close, pre-launch stale marker discarded. Local phase state only, all validity bits zero, no Bank222 write or released image.
+
+- Writer: vollständiger 720p-Vierzustands-Lifecycle mit drei pixelidentischen Frames, 18 read-only Sektoren; 15 isolierte native Speichertests unter Timer-IRQ (593.777 Prüfungen), opt-in synthetisches Capture mit explizitem Fixture, ohne Gültigkeitsfreigabe und ohne geänderte Produktions-Pins.
