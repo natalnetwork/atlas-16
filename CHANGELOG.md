@@ -2151,3 +2151,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 - DOS2cg3c2e3a: checked private v4 arm policy, C/RTL handshake and
   actual ARM target object; no new user register or provider.
+
+- Actual Document v4 R2 vendor Map retention/Fitter pass, all pins match;
+  −0.692 ns worst sys_clk setup remains open. Record exact reviewed
+  evidence and prepare targeted paths rather than changing constraints.

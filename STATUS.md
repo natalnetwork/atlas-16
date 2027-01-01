@@ -4782,3 +4782,24 @@ conservative sampled reset evidence. 31 guard RTL checks/10 defects,
 51-case AFSM interface plus pre-arm/full client C/RTL checks and
 generic synthesis (no init conflict) pass. Exact R2 Map kit delivered;
 full native ROM regression running, actual R2 Map still open.
+
+DOS2cg3c2f2b2b2: actual owner-generated R2 Map and combined Fitter/
+TimeQuest reviewed against the exact delivered source and Qsys hashes.
+Retention repaired: 1,441,792 overlay bits, CPU 96 registers and
+ATB2 bridge 443 registers. Fitter 0 errors, 132 warnings; 15,691 / 41,910
+ALMs, 22,264 registers, 1,924,128 / 5,662,720 memory bits and 265 / 553
+RAM blocks; all 172 assigned pins match. At the two slow corners,
+sys_clk setup slack is −0.692 ns and −0.669 ns; worst hold +0.076 ns.
+Clock timing summaries are complete but not closed. Vendor HPS margin
+summary contains no negative entry; raw HPS reports and 3 unconstrained
+clocks/35 inputs/39 outputs still require independent review. This is
+not a physical qualification. Exact targeted TimeQuest evidence kit
+prepared to isolate critical paths and CDC. R2 native ROM regression
+also completed (5,322,466 + 5,322,447 checks; pinned path accepted,
+legacy path refused). See Spec/atlas_document_v4_fit_observed_r2.json.
+
+DOS2aj2c–g: durable immutable internal intent record, exact SHA-256
+recovery and guarded export, same-boot exact Linux block/namespace
+receipt and clear outcome messages verified on host fixtures. No actual
+removable mount, cross-boot physical identity, guest admission or ARM
+runtime claim. See Spec/atlas_vfat_preserved_replace_v1.md.

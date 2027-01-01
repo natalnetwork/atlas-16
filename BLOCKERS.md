@@ -2163,3 +2163,13 @@ review remain open. No assembler, programming or media authorization.
   registers removed. R2 async-clear source candidate corrects the
   incompatible init/reset shape; actual new Map must retain CPU/ROM
   before Fitter. Do not waive this as a timing warning.
+
+- Actual R2 Map retention and Fitter now pass. Timing is NOT closed:
+  slow sys_clk setup slack −0.692 ns and −0.669 ns. 3 unconstrained
+  clocks, 35 input ports, 39 output ports and separate HPS/CDC evidence
+  require review. Targeted actual TimeQuest requested; no programming
+  or timing waiver. Full generated QTS/BSP still absent.
+- Host FAT32 intent and recovery guard now persist independently expected
+  identities; same-boot exact kernel/device evidence refuses changed
+  inventory or boot. Real mount, ARM runtime, physical power failure,
+  guest integration and explicit safe operator recovery remain open.

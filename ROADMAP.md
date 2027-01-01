@@ -2803,3 +2803,15 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Actual R2 Map retention: 90,112-word overlay, retained CPU
   and bridge, no critical ignored power-up. Fit/STA/CDC and QTS/BSP
   are separate; full native ROM regression pending.
+
+- [x] Actual R2 Map retained complete instruction overlay, CPU, bridge;
+  repeat native regression completed; combined actual Fitter successful,
+  all 172 pin assignments independently match.
+- [ ] Close 50 MHz sys_clk setup: actual R2 slow corners −0.692 ns and
+  −0.669 ns, worst hold +0.076 ns; targeted reports requested. Review
+  actual unconstrained paths, CDC, async loss width and HPS margins;
+  separate full QTS/BSP and qualified boot remain mandatory.
+- [x] DOS2aj2c–g host durable intent, exact digest observation, immutable
+  AtlasFS export replacement guard, independently observed same-boot
+  Linux volume receipt and typed diagnostics; physical FAT32 and
+  guest/driver admission remain open.

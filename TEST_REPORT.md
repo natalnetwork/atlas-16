@@ -8682,3 +8682,17 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   mocked Map success/error/source-rewrite; evidence reader rejects
   three missing-retention/power-up cases. Full native ROM rerun
   underway, actual R2 vendor Map not yet returned.
+
+### Actual R2 Map / Fitter / TimeQuest
+- Exact owner-generated evidence, independent kit/hash/report reader:
+  retained 1,441,792 overlay memory bits; CPU 96 and bridge 443 registers;
+  0 Map errors and no ignored power-up warnings. Fitter 0 errors;
+  15,691 ALMs, 22,264 registers, all 172 pins correct. 2 DSP blocks.
+- Complete STA summaries: sys_clk slow 100 C setup −0.692 ns, TNS
+  −135.069 ns; slow −40 C setup −0.669 ns, TNS −80.829 ns; worst hold
+  +0.076 ns. HPS margin table complete, but independently review raw
+  HPS and unconstrained/CDC paths. Physical permission false.
+- Exact R2 native pinned and legacy ROM cases completed, 5,322,466 and
+  5,322,447 checks; pinned native path accepted, legacy refused. Targeted
+  TimeQuest kit gated on actual fit and exact project. No actual targeted
+  result yet; no inferred signoff.
