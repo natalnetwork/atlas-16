@@ -1,0 +1,86 @@
+[
+  {
+    "event": 3,
+    "full_instructions": 623381,
+    "full_blits": 465,
+    "operations": 99,
+    "clocks": 34557,
+    "retired": 15760,
+    "stall_clocks": 3037,
+    "reads": 87,
+    "writes": 99,
+    "selector_writes": 198
+  },
+  {
+    "event": 4,
+    "full_instructions": 628083,
+    "full_blits": 468,
+    "operations": 92,
+    "clocks": 33142,
+    "retired": 14851,
+    "stall_clocks": 3440,
+    "reads": 85,
+    "writes": 92,
+    "selector_writes": 184
+  },
+  {
+    "event": 5,
+    "full_instructions": 639490,
+    "full_blits": 482,
+    "operations": 94,
+    "clocks": 32887,
+    "retired": 14998,
+    "stall_clocks": 2891,
+    "reads": 83,
+    "writes": 94,
+    "selector_writes": 188
+  },
+  {
+    "event": 6,
+    "full_instructions": 651963,
+    "full_blits": 496,
+    "operations": 107,
+    "clocks": 38423,
+    "retired": 17295,
+    "stall_clocks": 3833,
+    "reads": 87,
+    "writes": 107,
+    "selector_writes": 214
+  },
+  {
+    "event": 7,
+    "full_instructions": 635059,
+    "full_blits": 482,
+    "operations": 0,
+    "clocks": 0,
+    "retired": 0,
+    "stall_clocks": 0,
+    "reads": 0,
+    "writes": 0,
+    "selector_writes": 0
+  },
+  {
+    "event": 8,
+    "full_instructions": 623652,
+    "full_blits": 468,
+    "operations": 107,
+    "clocks": 38423,
+    "retired": 17295,
+    "stall_clocks": 3833,
+    "reads": 87,
+    "writes": 107,
+    "selector_writes": 214
+  },
+  {
+    "event": 9,
+    "full_instructions": 618950,
+    "full_blits": 465,
+    "operations": 94,
+    "clocks": 32887,
+    "retired": 14998,
+    "stall_clocks": 2891,
+    "reads": 83,
+    "writes": 94,
+    "selector_writes": 188
+  }
+]
