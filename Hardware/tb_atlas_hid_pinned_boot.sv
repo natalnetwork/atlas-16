@@ -29,7 +29,7 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
   .HPS_LW_ADDR(5'd0),.HPS_LW_WDATA(32'd0),.HPS_LW_WRITE(1'b0),.HPS_LW_READ(1'b0),
   .HPS_DDR_PORT_RST(port_reset_active),.HPS_DDR_CLIENT_DRAINED(client_drained),.HPS_DDR_REQ_VALID(req_valid),.HPS_DDR_REQ_WRITE(req_write),.HPS_DDR_REQ_READY(req_ready),.HPS_DDR_REQ_ADDR(req_addr),.HPS_DDR_REQ_WDATA(req_wdata),.HPS_DDR_REQ_LEN(req_len),.HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready),
   .OVERLAY_HOST_HOLD(hold),.OVERLAY_LOAD_CMD(load_cmd),.OVERLAY_LOAD_PAGES(4'd8),.OVERLAY_LOAD_ADDR(load_addr),.OVERLAY_LOAD_DATA(load_data),.OVERLAY_IMAGE_READY(ready),.OVERLAY_CPU_BLOCKED(blocked),.OVERLAY_LOAD_ACTIVE(active),.OVERLAY_VERIFY_PENDING(verify_pending),.OVERLAY_LOADER_FAULT(loader_fault),.OVERLAY_WRITTEN_WORDS(written),.OVERLAY_VERIFIED_WORDS(verified),.OVERLAY_PUBLISHED_PAGES(pages),.FILE_ROM_TRUSTED(trust),.FILE_H_CLK(clk),.FILE_H_ACCESS(1'b0),.FILE_OWNER_ENABLED(1'b0),.FILE_DOC_CODE_PROTECTED(trust),.HID_KEY(key),.HID_MOUSE_PACKED(mouse_packed),.HID_MOUSE_SEQUENCE(mouse_sequence),.HID_MOUSE_VALID(mouse_valid));
- integer retired=0,key_reads=0,bank_errors=0,bank_requests=0,bank_writes=0,checks=0;
+ integer retired=0,key_reads=0,bank_errors=0,bank_requests=0,bank_writes=0,ddr_writes=0,blit_writes=0,checks=0;
  reg [25:0] last_bank_address=0;reg last_bank_write=0;
  // Last retired instructions, inputs and IRQ/overlay state. A four-state
  // simulation must fail immediately at unknown PC, not print millions
@@ -86,10 +86,52 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
   ck(found==1,"native console shadow contains exact version response");
   $display("PASS native VERSION typed through real guest HAL, exact response in text shadow, %0d checks",checks);
  endtask
+ task type_desktop;
+  reg [55:0] command;reg [23:0] first_rgb;integer n,visible,different,graphics_writes,start_blit;
+  command="DESKTOP";line_ready(0);
+  ck(dut.native_display.path.active_mode===1'b0,"text mode before explicit desktop command");
+  graphics_writes=ddr_writes;start_blit=blit_writes;
+  for(integer i=0;i<7;i++)begin
+   sample_key({8'b0,command[(6-i)*8+:8]});line_ready(i+1);
+   ck(dut.ram_inst.ram[160+i]==={8'b0,command[(6-i)*8+:8]},"native desktop command bytes");
+   sample_key(0);
+  end
+  sample_key(128);
+  // The key device releases immediately; the ROM may render for many
+  // cycles before polling the next event, so do not equate HAL poll delay
+  // with a failed key-release transaction.
+  typed(25,0);typed(27,{24'(hid_seq),8'd1});hid_seq++;ck(key==0,"typed Enter released");
+  n=0;
+  while((dut.native_display.path.active_mode!==1'b1||dut.ram_inst.ram[14051]!==16'd1)
+         &&n<10000000&&!dut.bank_fault&&!$isunknown(dut.cpu_pc))begin
+    tick;n++;if(n%100000==0)begin
+      $display("DESKTOP progress cycles=%0d retire=%0d PC=%h mode=%b guard=%h bank_reqs=%0d bank_writes=%0d",n,retired,dut.cpu_pc,dut.native_display.path.active_mode,dut.ram_inst.ram[14051],bank_requests,bank_writes);$fflush;
+    end
+  end
+  ck(dut.native_display.path.active_mode===1'b1&&dut.ram_inst.ram[14051]===16'd1,"native desktop presentation acknowledged");
+  ck(!dut.native_display.path.mode_busy&&!dut.native_display.path.mode_reject&&!dut.bank_fault&&bank_errors==0,"native desktop no mode/bank fault");
+  ck(ddr_writes>graphics_writes&&blit_writes>start_blit,"native desktop has real DDR and blitter writes");
+  visible=0;different=0;first_rgb=0;
+  for(integer i=0;i<100000;i++)begin
+   @(posedge pixel);#1;
+   if(dut.extended_de===1'b1&&!$isunknown(dut.extended_rgb))begin
+     if(visible==0)first_rgb=dut.extended_rgb;
+     else if(dut.extended_rgb!=first_rgb)different++;
+     visible++;
+   end
+  end
+  ck(visible>1000&&different>0,"graphics scanout produces distinct known active pixels");
+  $display("PASS native DESKTOP typed through guest HAL; actual acknowledged mode, DDR writes %0d, visible pixel samples %0d distinct from first %0d; not full frame compare",ddr_writes-graphics_writes,visible,different);
+ endtask
  always @(posedge clk)if(!hold&&!dut.rst)begin
+  if(CLI==2&&dut.cpu_retire&&dut.cpu_pc>=15'h2a66&&dut.cpu_pc<=15'h2b06)begin
+   $display("DESKTOP GUARD page=%d PC=%h inst=%h A=%h D=%h M=%h read=%b",dut.OVERLAY_SELECTED_PAGE,dut.cpu_pc,dut.cpu_instruction,dut.cpu_inst.reg_a,dut.cpu_inst.reg_d,dut.cpu_mem_in,dut.cpu_read_intent);
+  end
   if(dut.cpu_retire)begin retired<=retired+1;
    if(dut.cpu_read_intent&&dut.cpu_mem_addr==16'h6000&&dut.cpu_mem_in==65)key_reads<=key_reads+1;
   end
+  if(DDR&&av_write&&!av_waitrequest)ddr_writes<=ddr_writes+1;
+  if(dut.blit_mem_req_valid&&dut.blit_mem_req_ready&&dut.blit_mem_req_write)blit_writes<=blit_writes+1;
   if(dut.bank_mem_req_valid&&dut.bank_mem_req_ready)begin bank_requests<=bank_requests+1;last_bank_address<=dut.bank_mem_req_addr;last_bank_write<=dut.bank_mem_req_write;if(dut.bank_mem_req_write)bank_writes<=bank_writes+1;end
   if(dut.bank_mem_rsp_valid&&dut.bank_mem_rsp_ready&&dut.bank_mem_rsp_error)bank_errors<=bank_errors+1;
  end
@@ -116,6 +158,7 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
   end else begin
     ck(!dut.bank_fault&&bank_errors==0&&key_reads>0&&bank_writes>0,"exact OS reaches native keyboard with synthetic DDR");
     if(CLI)type_version();
+    if(CLI==2)type_desktop();
     $display("PASS exact ROM boot DDR=%0d checks=%0d retired=%0d key_reads=%0d bank_reqs=%0d bank_writes=%0d",DDR,checks,retired,key_reads,bank_requests,bank_writes);
   end
   $finish;

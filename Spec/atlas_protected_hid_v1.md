@@ -261,3 +261,52 @@ This is a linked-only candidate, not an installed or booted kernel.
 The init remains inert and registers no physical provider automatically.
 There is no physical USB, filesystem, bridge, board reset, QMR3, bitstream
 or target execution qualification. Do not boot or use this as a release.
+
+## Exact-ROM desktop cold-state defect (not released)
+
+A deeper direct fixture test after the successful native VERSION
+command types DESKTOP through actual HID MMIO and the guest HAL.
+Three actual four-state RTL runs of the previously verified 45 MHz
+physical pin reproduce the same failure: after 1,052,524 retired
+instructions, the PC becomes unknown at the branch to 0x2b03
+(DOS2T_SCENE_DENIED), with no DDR/bank error. The third run directly
+observes the first unknown read at PC 0x2a87, RAM3832 (modal BUSY).
+The scene-guard OR chain also reads uninitialized RAM3616, RAM3639,
+RAM3531 and RAM3640–3652 (17 unknown inputs in total) before branching
+at PC 0x2acd. The browser's zero-filled model hides this problem.
+This is a native boot/desktop defect, not failure of the typed input
+protocol or the completed kernel link. A physical full-ROM candidate
+is NOT admitted while the defect is unresolved.
+
+The exact current boot loop clears only internal RAM16–255. A separate
+experimental direct-fixture image extends its bound at instruction
+word 9 from 256 to 16384, leaving the following SP=256 initialization,
+desktop guards, all other ROM words and every production trust pin
+unchanged. This does not touch the screen, MMIO or external DDR.
+An independent Hack instruction oracle with deliberately nonzero RAM
+proves exactly RAM16–16383 cleared, neighbouring locations unchanged,
+no screen write and original SP. Old/new clear loops retire 2,164 /
+147,316 instructions; +145,152 instructions, approximately 6.45 ms at
+45 MHz and ideal two clocks/instruction (not measured board latency).
+
+The candidate SHA-256 is
+`5198f57db730df8a700f79b8fb3eda2deac31c92f6114fda6e546e4dbeb02a5a`.
+This experimental image is **not the admitted AFSM5 ROM**. It is
+restricted to the direct test fixture. It must pass actual full
+native desktop/DDR scanout, native regression and the authenticated
+ATB2 exact-pin gates before replacing any release pin.
+
+Reproduction with existing exact 180,224-byte physical input ROM:
+
+```sh
+python3 Tools/atlas_hid_coldclear_experiment.py EXACT_45_HID_ROM
+python3 Tools/test_atlas_hid_pinned_boot.py --iverilog-root IVERILOG_ROOT \
+  --rom EXACT_45_HID_ROM --ddr --desktop
+# Experimental variant only; no physical access or trusted pin update:
+python3 Tools/test_atlas_hid_pinned_boot.py --iverilog-root IVERILOG_ROOT \
+  --rom EXACT_45_HID_ROM --ddr --desktop --experimental-coldclear
+```
+
+The previous exact-pinned baseline reproduction fails as described;
+the new extended cold-clear variant's full RTL desktop check is still
+in progress at this checkpoint.
