@@ -37,15 +37,15 @@ def expected_pins():
     require(len(hps)==120 and len(fpga)==52,"pin reference counts")
     out={**hps,**fpga};require(len(out)==172 and len({r[0] for r in out.values()})==172,"duplicate pin balls")
     return out
-def pin_check(rows):
-    if REV+".pin" not in rows:return 0,False,[],[]
+def pin_check(rows,rev=REV):
+    if rev+".pin" not in rows:return 0,False,[],[]
     expect=expected_pins();actual={};unexpected=[]
     # Quartus reserves these four dedicated JTAG pins in the reference
     # DE10-Nano project. Never allow other unlisted I/O or changed JTAG pins.
     reserved={n:(ball,d.casefold(),io.casefold()) for n,ball,d,io in pinrows((ROOT/"Hardware/stage_a/output_files/hack.pin").read_text())
               if n in ("altera_reserved_tck","altera_reserved_tdi","altera_reserved_tdo","altera_reserved_tms")}
     require(len(reserved)==4,"missing reference JTAG pins");seen_reserved=set()
-    for n,ball,d,io in pinrows(rows[REV+".pin"].decode("utf-8",errors="strict")):
+    for n,ball,d,io in pinrows(rows[rev+".pin"].decode("utf-8",errors="strict")):
         d=d.casefold();d="bidir" if d=="inout" else d
         if n in expect:
             require(n not in actual,"duplicate fitted pin "+n);actual[n]=(ball,d,io.casefold())
@@ -77,10 +77,10 @@ def review(archive:Path,kit:Path):
         gate=json.loads(expected)
     return review_rows(rows,gate)
 
-def review_rows(rows,gate):
+def review_rows(rows,gate,rev=REV,top=TOP,outdir="output_files_AFSM_MAP"):
     require(gate.get("map_success") is True and gate.get("physical_access_allowed") is False,"invalid Map gate")
-    for n in ("SOURCE-SHA256SUMS","QSYS-SHA256SUMS",REV+".map.summary"):
-        name="output_files_AFSM_MAP/"+n if n.startswith(REV+".") else n
+    for n in ("SOURCE-SHA256SUMS","QSYS-SHA256SUMS",rev+".map.summary"):
+        name=outdir+"/"+n if n.startswith(rev+".") else n
         require(sha(rows[n])==gate["local_evidence_sha256"][name],"evidence mismatch "+n)
     fc=exit_code(rows["fit.exit-code"]);sc=exit_code(rows["sta.exit-code"],True)
     require((fc==0 and sc is not None) or (fc!=0 and sc is None),"Fitter/STA sequencing mismatch")
@@ -98,28 +98,28 @@ def review_rows(rows,gate):
         return None,None # abnormal failure may have no final status
     fit_errors,fit_warnings=final_result("fit.log","Fitter",fit_success)
     sta_errors,sta_warnings=final_result("sta.log","Timing Analyzer",sc==0) if sc is not None else (None,None)
-    summary=rows.get(REV+".fit.summary",b"").decode("utf-8",errors="strict")
+    summary=rows.get(rev+".fit.summary",b"").decode("utf-8",errors="strict")
     if summary:
         status=field(summary,"Fitter Status")
         require(status.startswith(("Successful","Failed")) and status.startswith("Successful")==fit_success,"inconsistent Fitter status")
-        require(field(summary,"Revision Name")==REV and field(summary,"Top-level Entity Name")==TOP,"wrong Fitter source")
+        require(field(summary,"Revision Name")==rev and field(summary,"Top-level Entity Name")==top,"wrong Fitter source")
     res={}
     if fit_success:
-        require(bool(summary) and REV+".fit.rpt" in rows,"missing successful Fitter reports")
+        require(bool(summary) and rev+".fit.rpt" in rows,"missing successful Fitter reports")
         require(field(summary,"Device")=="5CSEBA6U23I7" and field(summary,"Timing Models")=="Final","wrong device/nonfinal timing models")
         require(field(summary,"Family")=="Cyclone V" and field(summary,"Quartus Prime Version").startswith("25.1std."),"wrong fit tool/family")
         for key,label in (("logic_alms","Logic utilization (in ALMs)"),("registers","Total registers"),("pins","Total pins"),("memory_bits","Total block memory bits"),("dsp_blocks","Total DSP Blocks")):
             res[key]=resource(field(summary,label))
         for key,label in (("ram_blocks","Total RAM Blocks"),("plls","Total PLLs"),("dlls","Total DLLs")):
             if re.search(r"^"+re.escape(label)+r"\s*:",summary,re.M):res[key]=resource(field(summary,label))
-    matches,pins_ok,mismatch,unexpected=pin_check(rows) if fit_success else (0,False,[],[])
-    sta_reports=fit_success and sc==0 and REV+".sta.summary" in rows and REV+".sta.rpt" in rows
+    matches,pins_ok,mismatch,unexpected=pin_check(rows,rev) if fit_success else (0,False,[],[])
+    sta_reports=fit_success and sc==0 and rev+".sta.summary" in rows and rev+".sta.rpt" in rows
     timing_values={};required={(c,k,n) for c in CORNERS for k,domains in (
         ("Setup",("sys_clk","clk_25","hdmi_fwd")),("Hold",("sys_clk","clk_25","hdmi_fwd")),("Recovery",("sys_clk","clk_25")),
         ("Removal",("sys_clk","clk_25")),("Minimum Pulse Width",("sys_clk","clk_25"))) for n in domains}
     timing_complete=False;clock_ok=False;hps_complete=False;hps_negative=[];negative=[];invalid=[];fmax={};unconstrained={}
     if sta_reports:
-        t=rows[REV+".sta.summary"].decode("utf-8",errors="strict")
+        t=rows[rev+".sta.summary"].decode("utf-8",errors="strict")
         found=re.findall(r"^Type\s*:\s*(.*?) Model (Setup|Hold|Recovery|Removal|Minimum Pulse Width) '([^']+)'\s*\nSlack\s*:\s*(\S+)\s*\nTNS\s*:\s*(\S+)",t,re.M)
         for corner,kind,domain,slack,tns in found:
             key=(corner,kind,domain)
@@ -131,7 +131,7 @@ def review_rows(rows,gate):
                 if x<0 or y!=0:negative.append({"corner":corner,"kind":kind,"domain":domain,"slack_ns":x,"tns_ns":y})
             except ValueError:invalid.append(key)
         timing_complete=len(found)==len(re.findall(r"^Type\s*:",t,re.M)) and required<=set(timing_values) and not invalid
-        sta_rpt=rows[REV+".sta.rpt"].decode("utf-8",errors="strict")
+        sta_rpt=rows[rev+".sta.rpt"].decode("utf-8",errors="strict")
         clock_rows={}
         for line in sta_rpt.splitlines():
             x=[r.strip() for r in line.split(";")]

@@ -1,0 +1,40 @@
+{
+  "boot_qualified": false,
+  "error_codes": [],
+  "error_count": 0,
+  "fit_candidate": true,
+  "fit_passed": false,
+  "handoff_files": [],
+  "ignored_powerup_level": false,
+  "map_exit_code": 0,
+  "map_success": true,
+  "physical_access_allowed": false,
+  "powerup_level_warnings": 0,
+  "qsys_integrity_ok": true,
+  "qsys_manifest_sha256": "875f35f319928da402392bc2e89df7854d101663bea6812a5e3485199d33a4c6",
+  "resource_estimates": {
+    "logic_alms": null,
+    "memory_bits": 1924128,
+    "registers": 22112
+  },
+  "retention_entities": {
+    "bridge": {
+      "memory_bits": 0,
+      "registers": 443
+    },
+    "cpu": {
+      "memory_bits": 0,
+      "registers": 96
+    },
+    "overlay": {
+      "memory_bits": 1441792,
+      "registers": 91
+    }
+  },
+  "source_integrity_ok": true,
+  "source_manifest_sha256": "d55d3a5878d61b5388d0b048d5bd08ef7309a44cdc3bc7d74ddb311f28395a46",
+  "status": "document_v4_map_evidence_only",
+  "structural_retention_ok": true,
+  "timing_passed": false,
+  "warning_count": 208
+}
