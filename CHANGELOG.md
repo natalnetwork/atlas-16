@@ -2183,3 +2183,4 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Add exact old/new native functional scene reference, compact RGB332 vector and independent 720p raster oracle; require actual full-frame pixel equality in cold-clear evidence gate.
 - Source-only protected Document desktop menu prototype: actual native pointer/keyboard exit action and exact new scene, protected staging/Writer regression. Default physical ROM unchanged.
 - Verified two independent randomized RTL seeds per exact 720p candidate, native typed mouse/keyboard menu dismissal and explicit TEXT write. Added reproducible Verilator two-state fixture separate from four-state pin review; isolated protected Terminal messagebox/restore experiment with native functional pixel and ownership regression.
+- Recovered 1,297 protected common ROM words by checked GUI renderer relocation; all selector/pixel and modal/Writer functional regressions pass. Explicit experimental source-only profile.

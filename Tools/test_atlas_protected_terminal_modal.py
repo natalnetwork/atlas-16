@@ -23,9 +23,9 @@ def expected_frame():
    x+=g.advance
  return render(normal),render(normal+modal)
 
-def test(old=False):
+def test(old=False,banked=False):
  source=profile_source(FONT,True)
- raw,_,labels,report,_=build_rom(source,**FLAGS,protected_desktop_menu_font=FONT,**({} if old else {'protected_terminal_modal':True}))
+ raw,_,labels,report,_=build_rom(source,**FLAGS,protected_desktop_menu_font=FONT,**({} if old else {'protected_terminal_modal':True,'protected_gui_banked':banked}))
  normal,alert=expected_frame()
  def frame(m):
   surf=A if m.front==0 else B
@@ -93,4 +93,4 @@ def test(old=False):
  assert report['common_linked_words']<=24576 and all(report[f'page{i}_words']<=8192 for i in range(8))
  print('PASS modal candidate',hashlib.sha256(raw).hexdigest(),'common',report['common_linked_words'],'page7',report['page7_words'],flush=True)
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('--old',action='store_true');a=p.parse_args();test(a.old)
+ p=argparse.ArgumentParser();p.add_argument('--old',action='store_true');p.add_argument('--banked',action='store_true');a=p.parse_args();assert not (a.old and a.banked);test(a.old,a.banked)
