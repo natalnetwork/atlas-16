@@ -1,0 +1,842 @@
+{
+  "exact_x86_arm_result": true,
+  "fault_case_count": 11,
+  "normal_case_count": 9,
+  "physical_hps": false,
+  "physical_media": false,
+  "results": {
+    "arm": {
+      "empty": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "intent_sha256": "dd1a407bc654d41640cb317c88526c1f6d7ae440bbda360d989dd88e6657b0aa",
+        "result": {
+          "backup": 0,
+          "code": 0,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "existing-other": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 5,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 0,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "existing-same": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 5,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-final-read": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 9,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-final-sync": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 9,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-final-syncfs": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 9,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-intent-dir-sync": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 10,
+          "intent": 8,
+          "match": 0,
+          "obs": 0,
+          "persisted": 0,
+          "repeat": 5,
+          "stage": 0,
+          "started": 0,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-intent-file-sync": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 10,
+          "intent": 8,
+          "match": 0,
+          "obs": 0,
+          "persisted": 0,
+          "repeat": 5,
+          "stage": 0,
+          "started": 0,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-intent-write": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "result": {
+          "backup": 0,
+          "code": 10,
+          "intent": 8,
+          "match": 0,
+          "obs": 10,
+          "persisted": 0,
+          "repeat": 5,
+          "stage": 0,
+          "started": 0,
+          "state": 0,
+          "wrong": 10,
+          "zero": 1
+        }
+      },
+      "fault-rename-uncertain": {
+        "external_sha256": {
+          "ATLASNEW.TMP": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39",
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 9,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 1,
+          "started": 1,
+          "state": 2,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-rename-unsupported": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 3,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-stage-read": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 7,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-stage-sync": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 7,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-stage-write": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 11,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "max": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "eeda19cb2ea59654089a87e184d53da233c5a6564aac1d922306e5195f886e0c"
+        },
+        "intent_sha256": "6b2ded4d46a2557a8e9bbfb9123535dac27da68986a0daaa9dbccbe81337d61a",
+        "result": {
+          "backup": 0,
+          "code": 0,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "publication-loss": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 9,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "receipt-drift": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 2,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 0,
+          "started": 0,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "replace": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "ac2fe4e8507e00105d5e5e2d1d583cb8ed4a9af9e068129b6461567426c87c43",
+        "result": {
+          "backup": 0,
+          "code": 0,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 0,
+          "stage": 0,
+          "started": 1,
+          "state": 5,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "stage-loss": {
+        "external_sha256": {
+          "ATLASNEW.TMP": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 10,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 1,
+          "started": 1,
+          "state": 0,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "success": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 0,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      }
+    },
+    "x86": {
+      "empty": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "intent_sha256": "dd1a407bc654d41640cb317c88526c1f6d7ae440bbda360d989dd88e6657b0aa",
+        "result": {
+          "backup": 0,
+          "code": 0,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "existing-other": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 5,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 0,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "existing-same": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 5,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-final-read": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 9,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-final-sync": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 9,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-final-syncfs": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 9,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-intent-dir-sync": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 10,
+          "intent": 8,
+          "match": 0,
+          "obs": 0,
+          "persisted": 0,
+          "repeat": 5,
+          "stage": 0,
+          "started": 0,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-intent-file-sync": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 10,
+          "intent": 8,
+          "match": 0,
+          "obs": 0,
+          "persisted": 0,
+          "repeat": 5,
+          "stage": 0,
+          "started": 0,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-intent-write": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "result": {
+          "backup": 0,
+          "code": 10,
+          "intent": 8,
+          "match": 0,
+          "obs": 10,
+          "persisted": 0,
+          "repeat": 5,
+          "stage": 0,
+          "started": 0,
+          "state": 0,
+          "wrong": 10,
+          "zero": 1
+        }
+      },
+      "fault-rename-uncertain": {
+        "external_sha256": {
+          "ATLASNEW.TMP": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39",
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 9,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 1,
+          "started": 1,
+          "state": 2,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-rename-unsupported": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 3,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-stage-read": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 7,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-stage-sync": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 7,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "fault-stage-write": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 11,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "max": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "eeda19cb2ea59654089a87e184d53da233c5a6564aac1d922306e5195f886e0c"
+        },
+        "intent_sha256": "6b2ded4d46a2557a8e9bbfb9123535dac27da68986a0daaa9dbccbe81337d61a",
+        "result": {
+          "backup": 0,
+          "code": 0,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "publication-loss": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 9,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "receipt-drift": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 2,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 0,
+          "started": 0,
+          "state": 1,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "replace": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "ac2fe4e8507e00105d5e5e2d1d583cb8ed4a9af9e068129b6461567426c87c43",
+        "result": {
+          "backup": 0,
+          "code": 0,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 0,
+          "stage": 0,
+          "started": 1,
+          "state": 5,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "stage-loss": {
+        "external_sha256": {
+          "ATLASNEW.TMP": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 10,
+          "intent": 0,
+          "match": 0,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 2,
+          "stage": 1,
+          "started": 1,
+          "state": 0,
+          "wrong": 12,
+          "zero": 1
+        }
+      },
+      "success": {
+        "external_sha256": {
+          "KEEP": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106",
+          "PC.TXT": "c8361130ad26eb54d16aea7c8caf70833a789f5c28c9657ff741d2e97bd7ac39"
+        },
+        "intent_sha256": "b2bdfde3fd70ca20a506042b738afdde03795ae34f023c5eb2882bca439c7c92",
+        "result": {
+          "backup": 0,
+          "code": 0,
+          "intent": 0,
+          "match": 2,
+          "obs": 0,
+          "persisted": 1,
+          "repeat": 5,
+          "stage": 0,
+          "started": 1,
+          "state": 3,
+          "wrong": 12,
+          "zero": 1
+        }
+      }
+    }
+  },
+  "tool_versions": {
+    "arm": "arm-linux-gnueabihf-gcc-14 (Debian 14.2.0-19) 14.2.0",
+    "qemu": "qemu-arm version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)",
+    "x86": "gcc (Debian 14.2.0-19) 14.2.0"
+  }
+}

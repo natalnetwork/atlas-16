@@ -291,3 +291,39 @@ fault groups, 14 replacement/observation groups, eight export groups,
 plus two competitors, 19 read-only observation, prior mutations and
 operator diagnostics remain passing. Ordinary POSIX fixtures and
 synthetic kernel metadata only, no physical removable media or guest.
+
+## DOS2aj2i: cross-ISA durable intent and fault execution
+
+The actual existing `ATVFI1` replacement / `ATVFI2` new-file C code now
+runs in a portable typed C harness on native x86-64 and emulated ARMv7-A
+Cortex-A9. The ARM target uses hard-float VFPv3-D16, 64-bit file offsets
+and time, dynamically linked ARM glibc/OpenSSL. No production code change
+is needed. Both architectures use disposable ordinary POSIX directories,
+not an actual FAT32 filesystem, and a synthetic exact-FD guard and volume
+receipt. The independent Python wire encoder verifies the 184-byte record,
+its SHA-256 integrity field and zero old-content field for creation. It
+compares the complete canonical journal and all external file digests,
+including unrelated preserved files, not architecture-dependent structs.
+
+Nine operation groups per ISA: 515-byte, empty and full 4 MiB creation;
+identical/existing competitor refusal; receipt drift before mutation,
+during staging and after publication; and explicit verified replacement.
+Eleven injected actual Linux syscall faults per ISA cover record write,
+record file/directory sync, stage write/sync/read, unsupported/uncertain
+rename, final sync/syncfs/read. The ARM wrapper targets the actual
+`pread64`/`openat64` link symbols. Failed inspections expose no report,
+previous intent evidence remains, uncertain results do not authorize any
+automatic replay. Both normal and fault groups have identical return
+fields and exact journal/external byte digests on x86 and emulated ARM.
+The report is `atlas_vfat_intent_arm_results_v1.json`.
+
+Reproduce with `Tools/test_atlas_vfat_intent_arm.py --sysroot DIR --cc CC
+--qemu-arm QEMU --report FILE`. Development test toolchain: GCC 14.2.0,
+QEMU user 10.0.13 (Debian), glibc ARM cross 2.41, OpenSSL ARM 3.5.10.
+Restored official Debian packages into a private workspace without package
+installation or system changes; downloaded bytes matched the SHA-256
+published by Debian's HTTPS download pages/package index. The index hash
+matched InRelease; signature verification was unavailable (`gpgv` absent).
+No actual HPS runtime, FAT32 mount, USB, power-loss, or guest integration
+qualification follows from this test. All prior host reference and seven
+compiled new-intent defect tests remain green.

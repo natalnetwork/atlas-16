@@ -4836,3 +4836,8 @@ Both tested seed 1; R3 opt-in not adopted. R4 issued with exact R2 RTL,
 Qsys, pins, SDC and clocks, only seed 2 changed. Actual R4 timing pending.
 Targeted R3/R4 report collection uses known exact metadata-append variant;
 actual R3 fixture passes source/report hashes and rejects other changes.
+
+DOS2aj2i: same real durable create/replace implementation now exercised on
+x86-64 and emulated Cortex-A9: nine normal and eleven syscall fault groups
+per ISA, identical return codes and journal/external digests. Native guest,
+actual HPS/vfat mount, power-loss and physical USB remain open.

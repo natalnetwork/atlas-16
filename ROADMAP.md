@@ -2825,3 +2825,4 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Actual final HPS HIOF/structured handoff and generated QTS review; separately qualify complete fitted design and boot.
 - [x] Actual R3 Map/Fitter/STA: functional retention yes, timing regression; do not adopt R3 pipeline as board baseline.
 - [ ] R4 placement-only R2 seed 2 actual Fit/STA; targeted paths and remaining CDC/HPS qualification as appropriate.
+- [x] DOS2aj2i native x86 and QEMU Cortex-A9 cross-ISA canonical durable create/replace plus syscall faults (20 pairs); host emulation only.
