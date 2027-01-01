@@ -53,3 +53,25 @@ python3 Tools/test_atlas_blitter_ddr_budget.py --iverilog-root IVERILOG_ROOT
 ```
 
 [Measured ledger](atlas_blitter_ddr_budget_45mhz_v1.json).
+
+## Simulation fixture speed, not hardware performance
+
+The independent sparse test DDR peer now uses per-slot generation tags
+instead of modifying a 262,144-bit occupancy vector on every write.
+A reset changes the generation once and invalidates every old line;
+unknown metadata cannot yield a hit. A differential test uses the
+exact prior pinned peer, checks 8,120 completed synthetic commands,
+4,080 readbacks, 21 reset epochs (including interrupted pending reads)
+and 18,806 sampled comparisons, including deliberate address hash
+collisions. All four full-fill cycle counts and read/write totals above
+are bit-for-bit unchanged after the fixture-only optimization; in a
+same-host no-load run, simulator wall time changed 30.665→28.160 s.
+This is not a hardware or guest speedup.
+
+```sh
+git show 931d24fb9974fcda2f63b2ef867d2bee378b183d:Hardware/tb_ddr_peer_sparse_model.sv > old-peer.sv
+python3 Tools/test_atlas_sparse_ddr_peer.py --iverilog-root IVERILOG_ROOT --reference old-peer.sv
+```
+
+The test validates the exact previous source SHA before compiling the
+reference under a separate module name.

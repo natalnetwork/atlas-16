@@ -379,3 +379,33 @@ verified positive/negative typed authority tests and host proofs,
 The actual long desktop run continues. The historical experiment's
 old base SHA is fixed independently of future production profile
 changes.
+
+### Require a complete actual native RGB frame
+
+The source-pin evidence gate now deliberately distinguishes the
+sampled, acknowledged desktop mode from a complete frame. In the
+direct candidate simulation, `--frame-output NEW-FRAME.ppm` captures the
+actual selected native 1280×720 RGB output across the whole 1650×750
+raster after a vertical blank boundary. It counts every active DE pixel,
+checks no unknown RGB/DE, counts actual native scanout misses and checks
+mode remains active. Icarus binary PPM output was independently tested
+with all 921,600 pixels and zero/high byte values; the full desktop
+integration remains in progress.
+
+The evidence reviewer now requires `--frame EXACT-FRAME.ppm` and the
+actual terminal full-raster proof: 921,600 active pixels, zero scanout
+misses, nonconstant image, validated PPM extent, artifact SHA and
+independent color-count agreement. A sampled mode alone is explicitly
+insufficient. 28 synthetic evidence tests passed, including missing,
+truncated, changed or wrong-count frame artifact, incorrect extent,
+and a simulated scanout miss. Recovered actual partial evidence remains
+blocked, not a physical or production ROM qualification.
+
+```sh
+python3 Tools/test_atlas_hid_pinned_boot.py --iverilog-root IVERILOG_ROOT \
+  --rom EXACT_45_HID_ROM --ddr --desktop --experimental-coldclear \
+  --frame-output NEW-FRAME.ppm
+# After the actual test returns and all prior auth/host logs are complete:
+python3 Tools/review_atlas_hid_coldclear_experiment.py ACCEPT REJECT DESKTOP CLI WITNESS \
+  --frame EXACT-FRAME.ppm
+```

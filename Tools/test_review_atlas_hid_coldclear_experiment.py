@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Synthetic report-only tests plus optional actual log review, no board."""
+import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from review_atlas_hid_coldclear_experiment import PIN,BASE_PIN,review
@@ -24,14 +25,18 @@ def main():
     rows,partial=fixture();count=0
     with TemporaryDirectory() as td:
         paths={n:Path(td)/(n+'.log') for n in rows}
-        def go(r):
+        frame=Path(td)/'frame.ppm';pixels=b'\0\0\0'*(1280*720-1000)+b'\x11\x22\x33'*1000
+        frame.write_bytes(b'P6\n1280 720\n255\n'+pixels);digest=hashlib.sha256(frame.read_bytes()).hexdigest()
+        full_log=rows['desktop']+f'NATIVE FRAME raster=1650x750 active=921600 different=1000 misses=0\nPASS native full 1280x720 active frame capture, no missing pixels; RTL fixture only\nPASS actual scanout PPM extent and SHA256 {digest}\n'
+        def go(r,with_frame=False):
             nonlocal count
             count+=1
             for n,p in paths.items():p.write_text(r[n])
-            result=review(paths)
+            result=review(paths,frame if with_frame else None)
             assert result['physical_access_allowed'] is result['boot_qualified'] is result['provider_qualified'] is False
             return result
-        assert go(rows)['ready_for_source_pin_review']
+        sample=go(rows);assert sample['desktop']['presentation_complete'] and not sample['ready_for_source_pin_review']
+        assert go(dict(rows,desktop=full_log),True)['ready_for_source_pin_review']
         assert not go(dict(rows,desktop=partial))['ready_for_source_pin_review']
         def reject(n,v):
             try:go(dict(rows,**{n:v}))
@@ -54,6 +59,16 @@ def main():
         reject('accept',rows['accept']+'subprocess.TimeoutExpired: timeout\n')
         reject('desktop',partial+'PASS exact ROM boot DDR=1 checks=65 retired=1000000 key_reads=1 bank_reqs=1 bank_writes=1\n')
         reject('desktop',rows['desktop']+rows['desktop'])
+        reject('desktop',full_log) # positive raster report but missing exact artifact
+        for before,after in (('misses=0','misses=1'),('active=921600','active=921599'),
+            ('different=1000 misses=0','different=999 misses=0'),(digest,'0'*64)):
+            try:go(dict(rows,desktop=full_log.replace(before,after,1)),True)
+            except ValueError:pass
+            else:raise AssertionError('unsafe full raster accepted')
+        frame.write_bytes(frame.read_bytes()[:-1])
+        try:go(dict(rows,desktop=full_log),True)
+        except ValueError:pass
+        else:raise AssertionError('truncated frame accepted')
     print(f'PASS cold-clear experimental evidence review: {count} synthetic scenarios; no physical release')
 
 if __name__=='__main__':main()

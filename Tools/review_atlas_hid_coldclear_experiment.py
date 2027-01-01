@@ -34,7 +34,7 @@ def desktop(text):
     unique(text,r'^DESKTOP GUARD page=\s*0 PC=2a87 inst=f550 A=0ef8 D=0000 M=0000 read=1$','old RAM3832 failure not passed')
     unique(text,r'^DESKTOP GUARD page=\s*0 PC=2acd inst=e305 A=2b03 D=0000 M=\S+ read=0$','old branch not passed')
     unique(text,r'^DESKTOP GUARD page=\s*0 PC=2b02 inst=ea87 A=5ca3 D=000f M=\S+ read=0$','scene stage never entered')
-    result={'guard_reads':len(reads),'presentation_complete':False}
+    result={'guard_reads':len(reads),'presentation_complete':False,'full_frame_complete':False}
     lines=re.findall(r'^PASS native DESKTOP typed through guest HAL; actual acknowledged mode, DDR writes (\d+), visible pixel samples (\d+) distinct from first (\d+); not full frame compare$',text,re.M)
     if not lines:
         need('PASS exact ROM boot DDR=1' not in text,'terminal boot without desktop result')
@@ -48,6 +48,26 @@ def desktop(text):
     result.update(presentation_complete=True,ddr_writes=writes,visible_samples=visible,distinct_from_first=different,terminal_checks=counts[0],retired=counts[1])
     return result
 
+def full_frame(text,frame,result):
+    # A sampled acknowledged mode is not full-frame evidence. Require
+    # actual pixel raster extent, no missing pixels, and exact file bytes.
+    announced=re.findall(r'^NATIVE FRAME raster=1650x750 active=(\d+) different=(\d+) misses=(\d+)$',text,re.M)
+    passed=re.findall(r'^PASS native full 1280x720 active frame capture, no missing pixels; RTL fixture only$',text,re.M)
+    sha_line=re.findall(r'^PASS actual scanout PPM extent and SHA256 ([0-9a-f]{64})$',text,re.M)
+    if not (announced or passed or sha_line or frame):
+        return
+    need(result['presentation_complete'] and len(announced)==len(passed)==len(sha_line)==1 and frame is not None,
+         'incomplete full-frame evidence')
+    active,different,misses=map(int,announced[0])
+    need(active==1280*720 and 0<different<active and misses==0,'native frame extent/miss result')
+    header=b'P6\n1280 720\n255\n'
+    need(frame.is_file() and not frame.is_symlink() and frame.stat().st_size==len(header)+active*3,'invalid exact frame artifact')
+    raw=frame.read_bytes()
+    need(raw.startswith(header) and hashlib.sha256(raw).hexdigest()==sha_line[0],'frame artifact digest mismatch')
+    pixels=raw[len(header):];first=pixels[:3]
+    need(sum(pixels[i:i+3]!=first for i in range(0,len(pixels),3))==different,'frame color-count mismatch')
+    result.update(full_frame_complete=True,full_frame_pixels=active,full_frame_misses=misses,frame_sha256=sha_line[0])
+
 def cli(text):
     clean(text)
     for enable in (0,1):
@@ -59,19 +79,21 @@ def witness(text):
     unique(text,r'^PASS 60 typed actual witness client checks, 26 fault classes fail closed, no retry$','missing exact witness result')
     return 60
 
-def review(paths):
+def review(paths,frame=None):
     data={};hashes={}
     for name,p in paths.items():
         need(p.is_file() and not p.is_symlink() and 0<p.stat().st_size<=160_000_000,'invalid local test evidence '+name)
         raw=p.read_bytes();data[name]=raw.decode('utf-8');hashes[name]=hashlib.sha256(raw).hexdigest()
     a=auth(data['accept'],False);r=auth(data['reject'],True)
     d=desktop(data['desktop'])
+    if d['presentation_complete'] or frame:full_frame(data['desktop'],frame,d)
     return {'experimental_rom_sha256':PIN,'old_marker_only_rom_sha256':BASE_PIN,'accept':a,'reject':r,'desktop':d,
         'paired_cli_cases':cli(data['cli']),'witness_checks':witness(data['witness']),
-        'evidence_sha256':hashes,'ready_for_source_pin_review':d['presentation_complete'],
+        'evidence_sha256':hashes,'ready_for_source_pin_review':d['full_frame_complete'],
         'physical_access_allowed':False,'boot_qualified':False,'provider_qualified':False}
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for n in ('accept','reject','desktop','cli','witness'):p.add_argument(n,type=Path)
-    print(json.dumps(review(vars(p.parse_args())),indent=2,sort_keys=True))
+    p.add_argument('--frame',type=Path);a=p.parse_args();paths={n:getattr(a,n) for n in ('accept','reject','desktop','cli','witness')}
+    print(json.dumps(review(paths,a.frame),indent=2,sort_keys=True))

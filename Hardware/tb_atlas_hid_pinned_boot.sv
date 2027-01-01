@@ -123,8 +123,36 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
   ck(visible>1000&&different>0,"graphics scanout produces distinct known active pixels");
   $display("PASS native DESKTOP typed through guest HAL; actual acknowledged mode, DDR writes %0d, visible pixel samples %0d distinct from first %0d; not full frame compare",ddr_writes-graphics_writes,visible,different);
  endtask
+ task capture_frame;
+  string frame_path;integer fd,visible,misses,different;reg [23:0] first_rgb;
+  if(!$value$plusargs("frame=%s",frame_path))$fatal(1,"missing output frame path");
+  fd=$fopen(frame_path,"wb");if(!fd)$fatal(1,"cannot open requested frame output");
+  $fwrite(fd,"P6\n1280 720\n255\n");
+  // Start at an actual native vertical blank boundary. Capture the next
+  // complete raster, including all blanking clocks for the miss oracle.
+  @(negedge pixel);while(dut.native_display.path.frame_start!==1'b1)@(negedge pixel);
+  visible=0;misses=0;different=0;first_rgb=0;
+  for(integer i=0;i<1650*750;i++)begin
+   @(posedge pixel);#1;
+   if(dut.native_display.path.scan.pixel_miss===1'b1)misses++;
+   else if(dut.native_display.path.scan.pixel_miss!==1'b0)$fatal(1,"unknown graphic scanout miss");
+   if(dut.extended_de===1'b1)begin
+     if($isunknown(dut.extended_rgb))$fatal(1,"unknown visible RGB at pixel %0d",visible);
+     if(visible==0)first_rgb=dut.extended_rgb;
+     else if(dut.extended_rgb!=first_rgb)different++;
+     $fwrite(fd,"%c%c%c",dut.extended_rgb[23:16],dut.extended_rgb[15:8],dut.extended_rgb[7:0]);
+     visible++;
+   end else if(dut.extended_de!==1'b0)$fatal(1,"unknown DE");
+  end
+  $fclose(fd);
+  ck(dut.native_display.path.active_mode===1'b1&&!dut.native_display.path.mode_reject&&!dut.bank_fault,"desktop mode remains active for entire frame");
+  ck(visible==1280*720&&different>0,"full native active pixel extent");
+  $display("NATIVE FRAME raster=1650x750 active=%0d different=%0d misses=%0d",visible,different,misses);
+  ck(misses==0,"complete native graphic frame without scanout miss");
+  $display("PASS native full 1280x720 active frame capture, no missing pixels; RTL fixture only");
+ endtask
  always @(posedge clk)if(!hold&&!dut.rst)begin
-  if(CLI==2&&dut.cpu_retire&&dut.cpu_pc>=15'h2a66&&dut.cpu_pc<=15'h2b06)begin
+  if(CLI>=2&&dut.cpu_retire&&dut.cpu_pc>=15'h2a66&&dut.cpu_pc<=15'h2b06)begin
    $display("DESKTOP GUARD page=%d PC=%h inst=%h A=%h D=%h M=%h read=%b",dut.OVERLAY_SELECTED_PAGE,dut.cpu_pc,dut.cpu_instruction,dut.cpu_inst.reg_a,dut.cpu_inst.reg_d,dut.cpu_mem_in,dut.cpu_read_intent);
   end
   if(dut.cpu_retire)begin retired<=retired+1;
@@ -158,7 +186,8 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
   end else begin
     ck(!dut.bank_fault&&bank_errors==0&&key_reads>0&&bank_writes>0,"exact OS reaches native keyboard with synthetic DDR");
     if(CLI)type_version();
-    if(CLI==2)type_desktop();
+    if(CLI>=2)type_desktop();
+    if(CLI==3)capture_frame();
     $display("PASS exact ROM boot DDR=%0d checks=%0d retired=%0d key_reads=%0d bank_reqs=%0d bank_writes=%0d",DDR,checks,retired,key_reads,bank_requests,bank_writes);
   end
   $finish;

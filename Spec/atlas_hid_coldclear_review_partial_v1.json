@@ -7,6 +7,7 @@
   },
   "boot_qualified": false,
   "desktop": {
+    "full_frame_complete": false,
     "guard_reads": 54,
     "presentation_complete": false
   },
