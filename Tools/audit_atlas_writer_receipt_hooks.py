@@ -30,9 +30,9 @@ class Trace(Native):
     self.presented.append(dict(phase=self.phase,front=self.ram[13722],owner=self.ram[3610],bank=self.bank,status=self.ram[13746]))
   super().step_native()
 
-def run():
+def run(expected_pin=GUI_PIN,expected_common=23746):
  raw,_,l,r,_=native.build(profile_source(FONT,True),**FLAGS,protected_desktop_menu_font=FONT,protected_terminal_modal=True,protected_gui_banked=True,protected_direct_launch=True,protected_app_errors=True)
- assert hashlib.sha256(raw).hexdigest()==GUI_PIN and r['common_linked_words']==23746
+ assert hashlib.sha256(raw).hexdigest()==expected_pin and r['common_linked_words']==expected_common
  font=import_font(FONT,size=14,codepoints=range(32,127));files=content(FONT);disk=build_image(files);m=Trace(raw,l,disk,font)
  m.desktop();m.ram[189]=0;m.ram[44]=0;m.ram[45:50]=[0]*5;m.ram[3000]=0;m.phase='launch';m.click(390,300);m.until_app();app=AppMachine(files['WRITER.ATX'],GUI,editor_services=True,editor_open=True)
  def exact(mode):
@@ -58,7 +58,7 @@ def run():
  # the front receipt during normal authorized back-surface rendering.
  assert all(m.exec_scope[(p,k,2,2)]>0 for p in ('launch','first-edit','warm-edit','f1-graphics') for k in ('GFX_NATIVE_FILL','GFX_NATIVE_GLYPH')),m.exec_scope
  assert all(m.exec_scope[(p,'GFX_NATIVE_EXECUTE',2,2)]==0 for p in ('launch','first-edit','warm-edit','f1-graphics')),m.exec_scope
- report=dict(rom_sha256=GUI_PIN,hook_locations={k:l[k] for k in HOOKS},common_free=24576-r['common_linked_words'],page4_free=8192-r['page4_words'],presented=m.presented,observed_hook_counts={p:{k:v for (q,k),v in m.count.items() if q==p} for p in ('cold','launch','first-edit','warm-edit','f1-text','f1-graphics','close')},writer_graphics_entries={p:{k:m.exec_scope[(p,k,2,2)] for k in ('GFX_NATIVE_EXECUTE','GFX_NATIVE_FILL','GFX_NATIVE_GLYPH')} for p in ('launch','first-edit','warm-edit','f1-graphics')},native_receipt_storage=False)
+ report=dict(rom_sha256=expected_pin,hook_locations={k:l[k] for k in HOOKS},common_free=24576-r['common_linked_words'],page4_free=8192-r['page4_words'],presented=m.presented,observed_hook_counts={p:{k:v for (q,k),v in m.count.items() if q==p} for p in ('cold','launch','first-edit','warm-edit','f1-text','f1-graphics','close')},writer_graphics_entries={p:{k:m.exec_scope[(p,k,2,2)] for k in ('GFX_NATIVE_EXECUTE','GFX_NATIVE_FILL','GFX_NATIVE_GLYPH')} for p in ('launch','first-edit','warm-edit','f1-graphics')},native_receipt_storage=False)
  print(json.dumps(report,indent=2));print('PASS exact observed Writer hook lifecycle, low-level graphics invalidation requires scoped exclusion; no receipt mutation');return report
 if __name__=='__main__':
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',type=Path);a=p.parse_args();report=run()

@@ -63,7 +63,7 @@ def run(iv):
  oldbuild=hooks.native.build;oldpin=hooks.GUI_PIN
  try:
   hooks.native.build=lambda *args,**kwargs:candidate;hooks.GUI_PIN=CANDIDATE_SHA
-  report=hooks.run()
+  report=hooks.run(expected_pin=CANDIDATE_SHA)
  finally:hooks.native.build=oldbuild;hooks.GUI_PIN=oldpin
  report['rom_sha256']=BASE_SHA;report['page4_free']=8192-base[3]['page4_words']
  assert report==json.loads((ROOT/'Spec/atlas_writer_receipt_hooks_v1.json').read_text())

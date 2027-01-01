@@ -2934,3 +2934,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 2027-01-01 Writer candidate transient scratch: bounded functional dynamic audit and simulated poison/scrub confirm RAM5500..6011 unused in four verified GUI draw lifetimes, but used in other phases. Prove save/error/IRQ/font lifecycle, actual native exclusion and cleanup before allocating; no global reservation.
 
 2027-01-01 Writer opt-in unreachable page4 helper link verified (2445 extra words; 2794 still free in page4; unchanged common). Temporary scratch relocation tested but not allocated. Next capture-only authenticated native lifetime distinct from Writer save gate, then actual bounded packet storage/replay/present.
+
+2027-01-01 Writer opt-in actual render-only exact identity at confirmed GUI_OK verified functional. Separate from original document save authority, no persistent grant or external writes. Next independently verify/capture bounded actual frame/view, safe transient scratch lifetime and true RTL IRQ/return path; only then proposed bank storage.

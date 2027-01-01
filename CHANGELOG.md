@@ -2213,3 +2213,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Writer opt-in linked helper overlay
 - Exact GUI candidate appends the nine relocated helpers to page4 with original code and gates unchanged. 285 actual linked four-state pack cases and 3193 functional glyph cases; ordinary original GUI lifecycle and frames unchanged. No active entry or release pin.
+
+## 2027-01-01 · Read-only exact Writer render identity candidate
+- Genuine GUI_OK launches distinct read-only proof of all 1480 Writer codeword positions, no document-save operation, transient state cleared. Four actual reference GUI frames verified; wrong image/pending doc denied and other apps bypass. Previous source-only helper profile unchanged. No physical release or persistent identity grant.
