@@ -3,7 +3,7 @@
 import argparse,json,re
 from pathlib import Path
 from review_atlas_r8_observer_uart import review as review_bridge,RAW,PREFIX
-M=re.compile(r'Atlas16 isolated manager sample1 stat=([0-9a-f]{8}) ctl=([0-9a-f]{8}) mon=([0-9a-f]{8}); sample2 stat=([0-9a-f]{8}) ctl=([0-9a-f]{8}) mon=([0-9a-f]{8}); scope=([0-4]); no FPGA load')
+M=re.compile(r'Atlas16 isolated manager sample1 stat=([0-9a-f]{8}) ctl=([0-9a-f]{8}) mon=([0-9a-f]{8}); sample2 stat=([0-9a-f]{8}) ctl=([0-9a-f]{8}) mon=([0-9a-f]{8}); scope=([0-5]); no FPGA load')
 RESULT='Atlas16 isolated manager observation result=0; no provider admission'
 def classify(a,b):
  if a!=b:return 0
@@ -11,6 +11,7 @@ def classify(a,b):
  if msel>=16 or msel&3==3 or mon&~0xfff:return 0
  if not mon&0x800:return 1
  if ctl&0x100 or mon&0x48:return 0
+ if mode==0 and a==[0x50,0x200,0xb01]:return 5
  if mode in (1,2) and not mon&6:return mode+1
  if mode==4 and mon&7==7 and not ctl&1:return 4
  return 0

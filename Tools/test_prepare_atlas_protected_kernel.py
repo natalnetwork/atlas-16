@@ -54,5 +54,12 @@ def main():
     expect_bad(lambda:verify_config(observed,True,True,True))
     expect_bad(lambda:verify_config(patched+'CONFIG_ATLAS16_ISOLATION_MANAGER_OBSERVER=y\n',True,False,True))
     assert verify_config(manager,True,True,True)['physical_access_allowed'] is False
-    print('PASS',3+2*len(REQUIRED)+len(FORBIDDEN)+len(EXPLICIT_DISABLED)+10,'kernel candidate staging/config negative groups; no physical access')
+    trial=manager+'CONFIG_ATLAS16_ISOLATED_FIRST_CONFIG=y\nCONFIG_FW_LOADER=y\nCONFIG_EXTRA_FIRMWARE="atlas16-r8-seed3.rbf"\n'
+    expect_bad(lambda:verify_config(trial,True,True,True))
+    expect_bad(lambda:verify_config(manager,True,True,True,True))
+    expect_bad(lambda:verify_config(trial.replace('atlas16-r8-seed3.rbf','other.rbf'),True,True,True,True))
+    expect_bad(lambda:verify_config(trial.replace('CONFIG_FW_LOADER=y','CONFIG_FW_LOADER=n'),True,True,True,True))
+    expect_bad(lambda:verify_config(manager+'CONFIG_EXTRA_FIRMWARE="atlas16-r8-seed3.rbf"\n',True,True,True))
+    assert verify_config(trial,True,True,True,True)['physical_access_allowed'] is False
+    print('PASS',3+2*len(REQUIRED)+len(FORBIDDEN)+len(EXPLICIT_DISABLED)+15,'kernel candidate staging/config negative groups; no physical access')
 if __name__=='__main__':main()

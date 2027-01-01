@@ -38,3 +38,13 @@ config ATLAS16_ISOLATION_MANAGER_OBSERVER
 	  Explicit diagnostic: acquire the exact manager while all bridges
 	  are isolated, read its existing registers twice, release refs.
 	  Never configure the FPGA, release bridges or admit a provider.
+
+config ATLAS16_ISOLATED_FIRST_CONFIG
+	bool "Atlas16 explicitly boot-authorized isolated one-shot FPGA configuration"
+	depends on ATLAS16_ISOLATION_MANAGER_OBSERVER && FW_LOADER=y
+	default n
+	help
+	  Separate diagnostic image, never a provider. Cold board, exact
+	  embedded R8 RBF and exclusive manager; verified all-isolated bridge
+	  observations before and after the standard full configuration.
+	  No bridge release, FPGA fabric MMIO, retry or AtlasOS claim.

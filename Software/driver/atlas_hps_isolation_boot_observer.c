@@ -8,6 +8,7 @@
 #include <linux/of.h>
 #include <linux/printk.h>
 #include <linux/of_platform.h>
+#include <linux/firmware.h>
 #include "atlas_hps_socfpga_image.h"
 #include "atlas_hps_manager_readback.h"
 #include "atlas_hps_bridge_owner.h"
@@ -30,17 +31,63 @@ static struct device_node *unique_node(const char *name)
  }
  return n;
 }
+#ifdef CONFIG_ATLAS16_ISOLATED_FIRST_CONFIG
+/* Separate one-shot diagnostic only: never release a bridge or admit an
+ * IO provider. The firmware is embedded at build time and hash verified
+ * by the existing exclusive manager load policy. Physically cold boot
+ * and external configuration path isolation are separate test prerequisites.
+ */
+struct atlas_first_config_context {
+ struct atlas_bridge_owner *owner;
+ struct atlas_socfpga_image *lease;
+ unsigned checks;
+};
+static int first_config_safe(void *context)
+{
+ struct atlas_first_config_context *c=context;struct atlas_bridge_readback rows[4];
+ struct atlas_manager_readback a,b;
+ if(!c||!atlas_socfpga_worker(c->lease)||c->checks>=2)return 0;
+ if(atlas_bridge_owner_snapshot(c->owner,rows)||atlas_r8_bridge_scope(rows,4,0x1ffu)!=AB_R8_ISOLATED_BITS)return 0;
+ if(atlas_target_socfpga_manager_readback(c->lease->manager,&a)||atlas_target_socfpga_manager_readback(c->lease->manager,&b))return 0;
+ if(atlas_bridge_owner_snapshot(c->owner,rows)||atlas_r8_bridge_scope(rows,4,0x1ffu)!=AB_R8_ISOLATED_BITS)return 0;
+ if(!c->checks?!atlas_manager_first_config_cold(&a,&b):!atlas_manager_first_config_operating(&a,&b))return 0;
+ pr_info("Atlas16 isolated first-config guard=%u stat=%08x ctl=%08x mon=%08x; all bridges isolated\n",c->checks,a.stat,a.control,a.monitor);
+ c->checks++;return 1;
+}
+static int first_config(struct atlas_bridge_owner *owner,struct atlas_socfpga_image *lease,struct device *dev)
+{
+ const struct firmware *fw;struct atlas_first_config_context c={owner,lease,0};
+ struct atlas_lifetime_evidence witness={};int rc;
+ rc=request_firmware_direct(&fw,"atlas16-r8-seed3.rbf",dev);
+ if(rc)return rc;
+ if(fw->size!=3412816)rc=-EINVAL;
+ else rc=atlas_socfpga_program(lease,fw->data,fw->size,first_config_safe,&c);
+ release_firmware(fw);
+ if(!rc&&(c.checks!=2||atlas_socfpga_witness(lease,&witness,1)))rc=-EIO;
+ if(rc){
+  struct atlas_manager_readback last;struct atlas_bridge_readback rows[4];
+  int ms=atlas_target_socfpga_manager_readback(lease->manager,&last);
+  int bs=atlas_bridge_owner_snapshot(owner,rows);
+  unsigned isolated=!bs&&atlas_r8_bridge_scope(rows,4,0x1ffu)==AB_R8_ISOLATED_BITS;
+  if(!ms)pr_info("Atlas16 isolated first-config failure readback stat=%08x ctl=%08x mon=%08x bridges_isolated=%u\n",last.stat,last.control,last.monitor,isolated);
+  else pr_info("Atlas16 isolated first-config failure readback unavailable=%d bridges_isolated=%u\n",ms,isolated);
+  atlas_socfpga_fence(lease);
+ }
+ pr_info("Atlas16 isolated first-config result=%d checks=%u image_witness=%u; no provider admission\n",rc,c.checks,!!(witness.flags&ALW_IMAGE));
+ return rc;
+}
+#endif
 #ifdef CONFIG_ATLAS16_ISOLATION_MANAGER_OBSERVER
-/* Use exact frozen R8 pin, but acquire and observe only; no image load. */
+/* Use exact frozen R8 pin; normal diagnostic is passive. */
 static int observe_manager(struct atlas_bridge_owner *owner)
 {
- static const __u8 pin[32]={0xdc,0x9f,0x3a,0xfe,0x2d,0xfc,0xb1,0xfe,0x83,0x03,0x11,0x69,0x97,0x34,0xa0,0x70,0x9f,0x2b,0x77,0x1b,0x80,0x7b,0x60,0x48,0x30,0xda,0xbd,0xbc,0x23,0x47,0x54,0x0f};
+ static const __u8 pin[32]={0xc5,0x50,0x8c,0x0d,0x4e,0x68,0x2f,0x50,0x92,0x5d,0x60,0xdc,0xe5,0x97,0x0b,0x16,0x08,0x9c,0x92,0xf1,0xfb,0x50,0x83,0x91,0x51,0x96,0xeb,0x6d,0x37,0x8c,0xd3,0x30};
  struct atlas_socfpga_image lease={};struct atlas_manager_readback a,b;
  struct atlas_bridge_readback rows[4];struct device_node *n;
  struct platform_device *p;int rc=-ENODEV;enum atlas_manager_scope scope=ATLAS_MGR_UNKNOWN;
  n=unique_node("altr,socfpga-fpga-mgr");if(!n)return -ENODEV;
  p=of_find_device_by_node(n);if(!p)goto out_node;
- rc=atlas_socfpga_acquire(&lease,&p->dev,n,pin,7007204);
+ rc=atlas_socfpga_acquire(&lease,&p->dev,n,pin,3412816);
  if(rc)goto out_dev;
  rc=-EIO;
  if(atlas_bridge_owner_snapshot(owner,rows)||atlas_r8_bridge_scope(rows,4,0x1ffu)!=AB_R8_ISOLATED_BITS)goto out_lease;
@@ -50,6 +97,10 @@ static int observe_manager(struct atlas_bridge_owner *owner)
  scope=atlas_manager_classify(&a,&b);
  pr_info("Atlas16 isolated manager sample1 stat=%08x ctl=%08x mon=%08x; sample2 stat=%08x ctl=%08x mon=%08x; scope=%u; no FPGA load\n",a.stat,a.control,a.monitor,b.stat,b.control,b.monitor,(unsigned)scope);
  if(scope!=ATLAS_MGR_UNKNOWN)rc=0;
+#ifdef CONFIG_ATLAS16_ISOLATED_FIRST_CONFIG
+ if(!rc&&scope==ATLAS_MGR_POWERUP_BITS&&atlas_manager_first_config_cold(&a,&b))rc=first_config(owner,&lease,&p->dev);
+ else rc=-EIO;
+#endif
 out_lease:
  atlas_socfpga_release(&lease);
 out_dev:
@@ -105,7 +156,7 @@ static int __init atlas_isolation_boot_observer(void)
  }
  /* The worker owns its references and completes exactly once. No retry,
   * reset or forced withdrawal is attempted if a driver blocks. */
- if (!wait_for_completion_timeout(&observer_done,msecs_to_jiffies(3000)))
+ if (!wait_for_completion_timeout(&observer_done,msecs_to_jiffies(IS_ENABLED(CONFIG_ATLAS16_ISOLATED_FIRST_CONFIG)?10000:3000)))
   pr_err("Atlas16 isolated kernel observer timed out; no provider admission\n");
  return 0;
 }

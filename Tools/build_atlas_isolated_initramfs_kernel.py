@@ -64,9 +64,15 @@ def compressed_review(out,archive):
       'compressed_payload_sha256':hashlib.sha256(piggy).hexdigest(),
       'archive_offset_in_image':raw.index(archive),'payload_offset_in_zimage':z.index(piggy)}
 
-def build(src,out,cross,cc,hostcc,jobs,no_fallback=False):
+def build(src,out,cross,cc,hostcc,jobs,no_fallback=False,first_config_rbf=None):
     stage=validate_stage(src);pins=verify_boot_sources(src,no_fallback);require(stage.get('bridge_patch') is not None,'missing protected target bridge source')
     require(not out.exists() and not out.is_symlink(),'output exists');out.mkdir()
+    firmware=None
+    require(bool(stage.get('first_config_state_wait'))==(first_config_rbf is not None),'first config exact-phase wait patch/profile mismatch')
+    if first_config_rbf is not None:
+        require(stage.get('manager_readback') and no_fallback,'first-config trial requires the isolated manager profile and no fallback')
+        rf=regular(first_config_rbf);require(rf.stat().st_size==3412816 and sha(rf)=='c5508c0d4e682f50925d60dce5970b16089c92f1fb5083915196eb6d378cd330','not exact fitted R8 compressed FPP RBF')
+        firmware=rf.read_bytes();fd=out/'pinned-firmware';fd.mkdir();(fd/'atlas16-r8-seed3.rbf').write_bytes(firmware)
     init=build_init(out/'isolated-rootfs',cross)
     payload=regular(out/'isolated-rootfs/init').read_bytes()
     archive=regular(out/'isolated-rootfs/atlas-isolated.cpio').read_bytes()
@@ -81,23 +87,33 @@ def build(src,out,cross,cc,hostcc,jobs,no_fallback=False):
         run(sc+['--enable',k],env=env)
     if stage.get('isolation_observer'):run(sc+['--enable','ATLAS16_ISOLATION_BOOT_OBSERVER'],env=env)
     if stage.get('manager_readback'):run(sc+['--enable','ATLAS16_ISOLATION_MANAGER_OBSERVER'],env=env)
+    if firmware is not None:
+        run(sc+['--enable','ATLAS16_ISOLATED_FIRST_CONFIG','--enable','FW_LOADER'],env=env)
+        run(sc+['--set-str','EXTRA_FIRMWARE','atlas16-r8-seed3.rbf','--set-str','EXTRA_FIRMWARE_DIR',str(fd)],env=env)
     for k in FORBIDDEN+('BOOT_CONFIG','DEVTMPFS_MOUNT','BINFMT_SCRIPT','CMDLINE_EXTEND','CMDLINE_FROM_BOOTLOADER'):
         run(sc+['--disable',k],env=env)
     for k,v in (('LOCALVERSION','-Atlas16-protected'),('DEFAULT_HOSTNAME','Atlas16'),('INITRAMFS_SOURCE',source),('CMDLINE',CMDLINE)):
         run(sc+['--set-str',k,v],env=env)
     run(mk+['olddefconfig'],env=env)
-    cfg=regular(out/'.config').read_text();result=verify_config(cfg,True,bool(stage.get('isolation_observer')),bool(stage.get('manager_readback')));verify_isolated(cfg,source)
+    cfg=regular(out/'.config').read_text();result=verify_config(cfg,True,bool(stage.get('isolation_observer')),bool(stage.get('manager_readback')),firmware is not None);verify_isolated(cfg,source)
     run(mk+[f'-j{jobs}','prepare','scripts'],env=env)
     release=run(mk+['-s','kernelrelease'],stdout=subprocess.PIPE,text=True,env=env).stdout.strip()
     require(release=='5.15.1-Atlas16-protected','unexpected kernel release')
     run(mk+[f'-j{jobs}','drivers/fpga/'],env=env)
     result.update({'status':'target_objects_compiled_only','commit':stage['commit'],'kernel_release':release,
         'config_sha256':sha(out/'.config'),'driver_object_sha256':sha(out/'drivers/fpga/atlas16/atlas_hps_lifetime_kernel.o'),
-        'physical_access_allowed':False,'boot_qualified':False,'raw_bridge_reset':bool(stage.get('raw_bridge_reset')),'manager_readback':bool(stage.get('manager_readback'))})
+        'physical_access_allowed':False,'boot_qualified':False,'raw_bridge_reset':bool(stage.get('raw_bridge_reset')),'manager_readback':bool(stage.get('manager_readback')),'first_config':firmware is not None})
     finish_image(mk,env,jobs,out,result)
     verify_isolated(regular(out/'.config').read_text(),source)
     require(regular(out/'usr/initramfs_inc_data').read_bytes()==archive,'Kbuild archive mismatch')
     actual=linked_review(out/'vmlinux',archive);compressed=compressed_review(out,archive)
+    if firmware is not None:
+        digest=hashlib.sha256(firmware).digest()
+        observer=regular(out/'drivers/fpga/atlas16/atlas_hps_isolation_boot_observer.o')
+        require(observer.read_bytes().count(digest)==1,'actual ARM observer has the wrong RBF pin')
+        require(regular(out/'arch/arm/boot/Image').read_bytes().count(firmware)==1,'exact RBF not uniquely linked in raw kernel')
+        require(regular(out/'vmlinux').read_bytes().count(firmware)==1,'exact RBF not uniquely file-backed in linked kernel')
+        result['embedded_firmware']={'name':'atlas16-r8-seed3.rbf','size':len(firmware),'sha256':hashlib.sha256(firmware).hexdigest(),'physical_programming_authorized':False}
     if no_fallback:
         from patch_atlas_isolated_init_fallback import review_object
         result['compiled_init_fallback']=review_object(out/'init/main.o')
@@ -109,5 +125,5 @@ def build(src,out,cross,cc,hostcc,jobs,no_fallback=False):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('output',type=Path)
-    p.add_argument('--cross-prefix',required=True);p.add_argument('--cc',required=True);p.add_argument('--no-init-fallback',action='store_true');p.add_argument('--hostcc',default='gcc');p.add_argument('--jobs',type=int,default=4);a=p.parse_args()
-    require(1<=a.jobs<=32,'invalid build job count');build(a.source.absolute(),a.output.absolute(),a.cross_prefix,a.cc,a.hostcc,a.jobs,a.no_init_fallback)
+    p.add_argument('--cross-prefix',required=True);p.add_argument('--cc',required=True);p.add_argument('--first-config-rbf',type=Path);p.add_argument('--no-init-fallback',action='store_true');p.add_argument('--hostcc',default='gcc');p.add_argument('--jobs',type=int,default=4);a=p.parse_args()
+    require(1<=a.jobs<=32,'invalid build job count');build(a.source.absolute(),a.output.absolute(),a.cross_prefix,a.cc,a.hostcc,a.jobs,a.no_init_fallback,a.first_config_rbf)

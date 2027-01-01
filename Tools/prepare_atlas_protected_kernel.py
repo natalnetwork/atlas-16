@@ -85,7 +85,7 @@ def config_values(text):
         require(key not in values,'duplicate config symbol: '+key)
         values[key]=val
     return values
-def verify_config(text,bridge_readback=False,isolation_observer=False,manager_observer=False):
+def verify_config(text,bridge_readback=False,isolation_observer=False,manager_observer=False,first_config=False):
     values=config_values(text)
     require(not isolation_observer or bridge_readback,'observer requires pinned bridge readback')
     required=REQUIRED+('ATLAS16_SOCFPGA_BRIDGE_READBACK',) if bridge_readback else REQUIRED
@@ -94,6 +94,13 @@ def verify_config(text,bridge_readback=False,isolation_observer=False,manager_ob
     require(not manager_observer or isolation_observer,'manager observer requires isolation observer')
     if manager_observer:required+=('ATLAS16_ISOLATION_MANAGER_OBSERVER',)
     else:require(values.get('ATLAS16_ISOLATION_MANAGER_OBSERVER','n')=='n','manager observer enabled without explicit profile')
+    require(not first_config or manager_observer,'first config requires exact manager observer')
+    if first_config:
+        required+=('ATLAS16_ISOLATED_FIRST_CONFIG','FW_LOADER')
+        require(values.get('EXTRA_FIRMWARE')=='"atlas16-r8-seed3.rbf"','exact embedded firmware required')
+    else:
+        require(values.get('ATLAS16_ISOLATED_FIRST_CONFIG','n')=='n','first config enabled without explicit pinned trial')
+        require(values.get('EXTRA_FIRMWARE','""')=='""','unexpected embedded firmware in passive profile')
     for k in required:require(values.get(k)=='y','required built-in config missing: '+k)
     if not bridge_readback:require(values.get('ATLAS16_SOCFPGA_BRIDGE_READBACK','n')=='n','bridge patch option enabled without validated patch')
     for k in FORBIDDEN:require(values.get(k,'n')=='n','forbidden kernel config enabled: '+k)

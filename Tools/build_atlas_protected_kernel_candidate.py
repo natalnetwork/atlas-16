@@ -41,6 +41,14 @@ def validate_stage(src):
         from patch_atlas_manager_readback import SOURCE,HEADER,PIN
         require(raw and manager['source_pin']==PIN and manager['physical_access_allowed'] is False,'unexpected manager witness stage')
         require(sha(src/SOURCE)==manager['patched_sha256'] and sha(src/HEADER)==manager['header_sha256'],'manager witness source drift')
+    strict_wait=m.get('first_config_state_wait')
+    if strict_wait:
+        from patch_atlas_first_config_state_wait import SOURCE,PIN
+        require(manager and strict_wait['source_pin']==PIN and strict_wait['physical_access_allowed'] is False and sha(src/SOURCE)==strict_wait['patched_sha256'],'unexpected first-config phase wait source')
+    poll=m.get('config_done_poll')
+    if poll:
+        from patch_atlas_r8_config_done_poll import SOURCE,PIN
+        require(strict_wait and poll['source_pin']==PIN and poll['physical_access_allowed'] is False and sha(src/SOURCE)==poll['patched_sha256'],'unexpected config-done polling source')
     return m
 def build(src,out,cross,cc,hostcc,jobs,full):
     manifest=validate_stage(src)
@@ -104,6 +112,7 @@ def finish_image(mk,env,jobs,out,result):
     if 'ATLAS16_ISOLATION_BOOT_OBSERVER' in result['required_builtins']:mandatory+=['atlas_isolation_boot_observer']
     if result.get('raw_bridge_reset'):mandatory+=['atlas_socfpga_bridge_reset_readback']
     if result.get('manager_readback'):mandatory+=['atlas_target_socfpga_manager_readback','atlas_manager_classify']
+    if result.get('first_config'):mandatory+=['atlas_manager_first_config_cold','atlas_manager_first_config_operating','atlas_socfpga_program','first_config_safe']
     for name in mandatory:require(re.search(r'\b'+name+r'\b',syms) is not None,'missing linked Atlas function: '+name)
     result.update(status='target_zimage_built_only',zimage_sha256=sha(image),zimage_size=image.stat().st_size,
                   vmlinux_sha256=sha(elf),linked_symbols=mandatory)
