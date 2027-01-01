@@ -1,0 +1,41 @@
+{
+  "actual_arm_checker_sha256": "f4439e6e63753374a60320f94ecc20c14e8802fa2e956e5fc844075380f428cb",
+  "actual_native_checker_sha256": "8f185d04345bdb4bc68d23f87a6dc6575301fc89bbf6ae4a0047488c9428ec85",
+  "arm_kernel_seccomp_execution": false,
+  "case_count": 6,
+  "cpu": "Cortex-A9 (QEMU user mode)",
+  "exact_result_pairs": true,
+  "physical_hps_execution": false,
+  "results": {
+    "clean": {
+      "exit": 0,
+      "result_sha256": "0633cb1819b9f436cb658b0c0b39ac5df29b3d24c8e7c8883156ee9dd5375b21",
+      "unchanged_image": true
+    },
+    "dirty": {
+      "exit": 1,
+      "result_sha256": "916653854a22aee780bb59245cd13bba58702c04623de4e4cacd9fdc008675b3",
+      "unchanged_image": true
+    },
+    "free_cluster": {
+      "exit": 1,
+      "result_sha256": "6c00462ca7001a47e4b3f164a1a0b672f6f8d57b83634a05b48fee57e7047875",
+      "unchanged_image": true
+    },
+    "fsinfo_wrong": {
+      "exit": 1,
+      "result_sha256": "884e2f23e03e21a34dd399a723e0b457d8fff3c58e6c8d209ce2fbcdcef1e488",
+      "unchanged_image": true
+    },
+    "large": {
+      "exit": 0,
+      "result_sha256": "a81fb99377c284ab49855da142525bbd3cddebe901598e716ce5d17e7802b08e",
+      "unchanged_image": true
+    },
+    "mirror_diverge": {
+      "exit": 1,
+      "result_sha256": "749baebf7a266ccafe416ce78547f792301ac76abd059ed5dff7af4f475f7027",
+      "unchanged_image": true
+    }
+  }
+}

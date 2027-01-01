@@ -121,6 +121,10 @@ static int sandbox(void){
     ALLOW_NUM(__NR_prlimit64);ALLOW_NUM(__NR_fcntl);ALLOW_NUM(__NR_madvise);
     ALLOW_NUM(__NR_uname);ALLOW_NUM(__NR_getcwd);ALLOW_NUM(__NR_readlinkat);
     ALLOW_NUM(__NR_execveat);
+#ifdef __ARM_NR_set_tls
+    /* ARM EABI dynamic loader sets its own thread-local storage. */
+    ALLOW_NUM(__ARM_NR_set_tls);
+#endif
 #ifdef __NR_access
     ALLOW_NUM(__NR_access);
 #endif

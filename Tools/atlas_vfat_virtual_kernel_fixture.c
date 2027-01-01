@@ -84,6 +84,9 @@ int main(void){
  NEED(!mount("sysfs","/sys","sysfs",MS_NOSUID|MS_NODEV|MS_NOEXEC,NULL));
  NEED(!mount("devtmpfs","/dev","devtmpfs",MS_NOSUID,NULL));
  NEED(!mount(NULL,"/",NULL,MS_REC|MS_PRIVATE,NULL));
+ #if defined(__arm__)
+ mod("virtio_mmio");
+#endif
  mod("virtio_blk");mod("nls_cp437");mod("nls_ascii");mod("nls_iso8859-1");mod("nls_utf8");mod("fat");mod("vfat");
  for(unsigned i=0;i<30&&access("/dev/vda",F_OK);++i)usleep(100000);NEED(!access("/dev/vda",F_OK));
  int mode=guest_mode();int pre=preflight();
@@ -92,7 +95,11 @@ int main(void){
     uint32_t maj,min;uint64_t seq;observed_identity(&maj,&min,&seq);
     atlas_vfat_preflight *p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
     int checker=open(mode==7?"/checker/test-probe":"/checker/fsck.fat",O_RDONLY|O_CLOEXEC|O_NOFOLLOW);NEED(checker>=0);
+    #if defined(__arm__)
+    uint8_t pin[32]={0xf4,0x43,0x9e,0x6e,0x63,0x75,0x33,0x74,0xa6,0x03,0x20,0xf9,0x4e,0xcc,0x20,0xc1,0x4e,0x88,0x02,0xfa,0x2e,0x95,0x6e,0x5f,0xc8,0x44,0x07,0x53,0x80,0xf4,0x28,0xcb};
+#else
     uint8_t pin[32]={0x8f,0x18,0x5d,0x04,0x34,0x5b,0xdb,0x4b,0xc6,0x8d,0x23,0xf8,0x7a,0x6d,0xc6,0x57,0x53,0x01,0xfc,0x89,0xbb,0xf6,0xae,0x4a,0x00,0x47,0x48,0x8c,0x94,0x28,0xec,0x85};
+#endif
     if(mode==7){int digestfd=open("/checker/test-probe.sha",O_RDONLY|O_CLOEXEC|O_NOFOLLOW);NEED(digestfd>=0&&read(digestfd,pin,32)==32&&!close(digestfd));}
     struct atlas_vfat_offline_report r;int detail;
     uint8_t wrong[32];memcpy(wrong,pin,32);wrong[0]^=1;

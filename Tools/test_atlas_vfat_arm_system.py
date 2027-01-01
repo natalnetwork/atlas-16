@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Actual emulated ARMv7 Cortex-A9 Linux block/namespace/seccomp test.
+Generic Debian armmp kernel, not Atlas SoCFPGA kernel or physical media.
+Only owned temporary raw files, no host mounts, no virtual network."""
+import argparse
+import hashlib
+import json
+import lzma
+import os
+from pathlib import Path
+import stat
+import struct
+import subprocess
+import tempfile
+from test_atlas_vfat_virtual_kernel import SOURCES,run
+
+ROOT=Path(__file__).resolve().parents[1]
+MODULES=('virtio_mmio','virtio_blk','nls_cp437','nls_ascii','nls_iso8859-1','nls_utf8','fat','vfat')
+def hashfile(path):
+    with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def cpio(dest,init,modules,checker_root,cross,probes):
+    out=bytearray();ino=0
+    def add(name,mode,data=b'',major=0,minor=0):
+        nonlocal ino
+        ino+=1;nb=name.encode()+b'\0'
+        fields=(ino,mode,0,0,1,0,len(data),0,0,major,minor,len(nb),0)
+        out.extend(b'070701'+''.join(f'{x:08x}' for x in fields).encode()+nb);out.extend(b'\0'*(-len(out)%4))
+        out.extend(data);out.extend(b'\0'*(-len(out)%4))
+    for directory in ('dev','proc','sys','volume','journal','modules','checker','lib','lib/arm-linux-gnueabihf','usr','usr/lib','usr/lib/arm-linux-gnueabihf','usr/lib/arm-linux-gnueabihf/gconv'):
+        add(directory,stat.S_IFDIR|0o755)
+    add('dev/console',stat.S_IFCHR|0o600,major=5,minor=1)
+    add('init',stat.S_IFREG|0o755,init.read_bytes())
+    for name in MODULES:
+        files=list(modules.rglob(name+'.ko.xz'));assert len(files)==1,name
+        add('modules/'+name+'.ko',stat.S_IFREG|0o644,lzma.decompress(files[0].read_bytes()))
+    lib=checker_root/'usr/lib/arm-linux-gnueabihf'
+    add('lib/ld-linux-armhf.so.3',stat.S_IFREG|0o755,(lib/'ld-linux-armhf.so.3').read_bytes())
+    for name in ('libc.so.6','libgcc_s.so.1'):
+        add('lib/arm-linux-gnueabihf/'+name,stat.S_IFREG|0o755,(lib/name).read_bytes())
+    for name in ('libcrypto.so.3','libz.so.1','libzstd.so.1'):
+        add('lib/arm-linux-gnueabihf/'+name,stat.S_IFREG|0o755,(cross/'usr/lib/arm-linux-gnueabihf'/name).read_bytes())
+    for name in ('IBM850.so','gconv-modules','gconv-modules.cache'):
+        add('usr/lib/arm-linux-gnueabihf/gconv/'+name,stat.S_IFREG|0o644,(lib/'gconv'/name).read_bytes())
+    add('checker/fsck.fat',stat.S_IFREG|0o755,(checker_root/'usr/sbin/fsck.fat').read_bytes())
+    for name,exe in probes.items():
+        binary=exe.read_bytes();base='checker/'+name
+        add(base,stat.S_IFREG|0o755,binary);add(base+'.sha',stat.S_IFREG|0o600,hashlib.sha256(binary).digest())
+    add('TRAILER!!!',0);dest.write_bytes(out)
+def corrupt(image):
+    with image.open('r+b') as f:
+        b=f.read(512);reserved=struct.unpack_from('<H',b,14)[0];fatsz=struct.unpack_from('<I',b,36)[0];assert b[13]==1 and struct.unpack_from('<I',b,44)[0]==2
+        f.seek((reserved+2*fatsz)*512);directory=f.read(512)
+        entry=next(directory[i:i+32] for i in range(0,512,32) if directory[i:i+11]==b'KEEP    TXT')
+        cluster=(struct.unpack_from('<H',entry,20)[0]<<16)|struct.unpack_from('<H',entry,26)[0];assert cluster>2
+        for fat in range(2):f.seek((reserved+fat*fatsz)*512+4*cluster);f.write(b'\0'*4)
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ('arm-qemu-root','qemu-libs-root','fat-tools-root','arm-checker-root','arm-toolchain-root'):
+        p.add_argument('--'+name,required=True,type=Path)
+    p.add_argument('--case',choices=('clean','corrupt','sandbox','all'),default='all');p.add_argument('--report',type=Path)
+    a=p.parse_args();q=a.arm_qemu_root.resolve();ql=a.qemu_libs_root.resolve();ft=a.fat_tools_root.resolve();ar=a.arm_checker_root.resolve();cross=a.arm_toolchain_root.resolve()
+    release='6.12.117+deb13-armmp';kernel=q/'boot'/('vmlinuz-'+release);dtb=q/'usr/lib/linux-image-6.12.117+deb13-armmp/vexpress-v2p-ca9.dtb'
+    assert hashfile(ar/'usr/sbin/fsck.fat')=='f4439e6e63753374a60320f94ecc20c14e8802fa2e956e5fc844075380f428cb'
+    assert kernel.is_file() and dtb.is_file()
+    results={};tools=ROOT/'Software/tools'
+    env=dict(os.environ,PATH=str(cross/'usr/bin')+':'+os.environ['PATH'],LD_LIBRARY_PATH=str(cross/'usr/lib/x86_64-linux-gnu'))
+    cc=cross/'usr/bin/arm-linux-gnueabihf-gcc-14';flags=['-mcpu=cortex-a9','-mfpu=vfpv3-d16','-mfloat-abi=hard','--sysroot='+str(cross),'-D_FILE_OFFSET_BITS=64','-D_TIME_BITS=64','-std=c11','-O2','-Wall','-Wextra','-Werror','-Wno-misleading-indentation']
+    with tempfile.TemporaryDirectory(prefix='atlas-vfat-arm-system-') as td:
+        d=Path(td);init=d/'init';ramfs=d/'initramfs.cpio';image=d/'test.img';keep=d/'keep.txt';keep.write_bytes(b'preserved')
+        run([cc,*flags,'-I',tools,'-I'+str(cross/'usr/include'),'-I'+str(cross/'usr/include/arm-linux-gnueabihf'),ROOT/'Tools/atlas_vfat_virtual_kernel_fixture.c',*[tools/f'atlas_vfat_{x}.c' for x in SOURCES],'-L'+str(cross/'usr/lib/arm-linux-gnueabihf'),'-Wl,-rpath-link,'+str(cross/'usr/lib/arm-linux-gnueabihf'),'-lcrypto','-o',init],env=env)
+        probes={}
+        for name,macro in (('test-probe',None),('test-timeout','ATLAS_PROBE_TIMEOUT'),('test-overflow','ATLAS_PROBE_OVERFLOW')):
+            exe=d/name
+            run([cc,*flags,*(['-D'+macro] if macro else []),'-static',ROOT/'Tools/atlas_vfat_offline_sandbox_probe.c','-o',exe],env=env);probes[name]=exe
+        cpio(ramfs,init,q/'usr/lib/modules'/release,ar,cross,probes)
+        vm_env=dict(os.environ,LD_LIBRARY_PATH=str(ql/'usr/lib/x86_64-linux-gnu'))
+        for case in ('clean','corrupt','sandbox') if a.case=='all' else (a.case,):
+            if image.exists():image.unlink()
+            with image.open('xb') as f:f.truncate(64*1024*1024)
+            run([ft/'usr/sbin/mkfs.fat','-F','32','-s','1','-f','2',image],stdout=subprocess.DEVNULL)
+            run([ft/'usr/bin/mcopy','-i',image,keep,'::KEEP.TXT'])
+            if case=='corrupt':corrupt(image)
+            before=hashfile(image)
+            args=[q/'usr/bin/qemu-system-arm','-L',ql/'usr/share/qemu','-machine','vexpress-a9,accel=tcg,audiodev=audio0','-audiodev','none,id=audio0','-cpu','cortex-a9','-m','256','-smp','1','-nodefaults','-net','none','-display','none','-monitor','none','-serial','stdio','-no-reboot','-kernel',kernel,'-dtb',dtb,'-initrd',ramfs,'-append','console=ttyAMA0 rdinit=/init panic=-1 atlas_journal=offline_'+case,'-drive',f'if=none,id=vd0,file={image},format=raw,cache=writeback','-device','virtio-blk-device,drive=vd0']
+            vm=subprocess.run([str(x) for x in args],env=vm_env,capture_output=True,text=True,timeout=120)
+            if vm.returncode:raise RuntimeError(vm.stdout[-6000:]+vm.stderr[-2000:])
+            lines=[l for l in vm.stdout.splitlines() if l.startswith(('GUEST ','ATLAS VFAT','FAIL '))]
+            print('\n'.join(lines),flush=True)
+            marker={'clean':'GUEST offline clean check PASS; no FAT mount','corrupt':'GUEST clear headers but corrupt FAT refused; no FAT mount','sandbox':'GUEST sandbox forbidden syscalls refused; no FAT mount'}[case]
+            if 'ATLAS VFAT VIRTUAL KERNEL PASS' not in lines or marker not in lines or 'ATLAS VFAT VIRTUAL KERNEL FAIL' in lines:raise RuntimeError(vm.stdout[-6000:]+vm.stderr[-2000:])
+            assert hashfile(image)==before
+            host=subprocess.run([str(ft/'usr/sbin/fsck.fat'),'-n',str(image)],capture_output=True);assert host.returncode==(1 if case=='corrupt' else 0)
+            results[case]={'guest_pass':True,'raw_image_unchanged':True,'host_checker_exit':host.returncode,'guest_lines':lines}
+    result={'virtual_machine':'QEMU vexpress-a9 Cortex-A9 TCG','kernel':release,'kernel_sha256':hashfile(kernel),'device_tree_sha256':hashfile(dtb),'cases':results,'physical_hps_execution':False,'target_socfpga_kernel_execution':False,'writable_media_release':False}
+    if a.report:a.report.write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')
+    print(json.dumps(result,indent=2,sort_keys=True))
+if __name__=='__main__':main()

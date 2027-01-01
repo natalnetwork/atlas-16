@@ -1,0 +1,58 @@
+{
+  "boot_qualified": false,
+  "boot_source_pins": {
+    "arch/arm/kernel/atags_parse.c": "4052fef10e087c387ddbbde026c0adfaf225597d95f588300c63032dfb016b08",
+    "drivers/of/fdt.c": "6443fcfeeb23b301d4a83b9e9cd63ca9c79fd87209d9889673846e23d2455d63",
+    "include/asm-generic/vmlinux.lds.h": "1ba06c7ea21ff1aed0b8be94d0919979c738638c3f75129b5a785ef4a9d6b9e1",
+    "init/initramfs.c": "9b99eee088e15719afd5b3e38561697f219c191b74dd3c4c77f61f60410ba133",
+    "init/main.c": "7ab5fc6a6f86d47314234fcfeb7b03c6a781e3df79f1e7b6ee5b764f06c16a11",
+    "usr/Kconfig": "9d909d6016372f444016de5647660e4bc93488a401355b8237e74a8729eadbd7",
+    "usr/Makefile": "25aab6bb5022f3dff685d41347334c4ef860b60f6db1648434e8a50258f1dc4e",
+    "usr/initramfs_data.S": "a084b18f567d6535d0160a1fe6604b1b113e5c905f462cf15fae810a2a736cbd"
+  },
+  "commit": "5fcfae36975b217f6ab82b501065f3b13173ae15",
+  "compiled_init_fallback": {
+    "alternate_root_calls": 0,
+    "init_eaccess_calls": 1,
+    "kernel_execve_calls": 1,
+    "main_object_sha256": "b1f5348136b67c237550908e498fdf2a1d267ca224b4a09a98ddd61d2354d5ed"
+  },
+  "compressed_image": {
+    "archive_offset_in_image": 15159572,
+    "compressed_payload_sha256": "f057360fa1fd591329875a03b2ee3113310ab6c967a97d50d805c94ddaca1153",
+    "payload_offset_in_zimage": 26492,
+    "raw_image_sha256": "21e9f1dd5cfa8fd366d3a6333aef7a1c90bc15f554efb61828ee70d6a6a6c0f1"
+  },
+  "config_sha256": "7e5eb82144115875369edeb64666b9621b698c7c7dc5a23a125c3683447ca335",
+  "linked_initramfs_sha256": "7c2c6af6198f2a252a484c698851a2fc516353c2067c9d87898132b1340ce64e",
+  "linked_symbols": [
+    "__secure_computing",
+    "sys_seccomp",
+    "atlas_kio_kernel_program",
+    "atlas_kio_chrdev_register",
+    "atlas_kio_core_init_profile",
+    "atlas_kio_platform_resources_validate_profile",
+    "atlas_continuity_arm_for_manager",
+    "atlas_target_hps_bridge_readback",
+    "atlas_target_f2s_bridge_readback",
+    "atlas_bridge_owner_snapshot"
+  ],
+  "physical_access_allowed": false,
+  "semantic_config_delta": {
+    "CONFIG_SECCOMP": [
+      "n",
+      "y"
+    ],
+    "CONFIG_SECCOMP_CACHE_DEBUG": [
+      null,
+      "n"
+    ],
+    "CONFIG_SECCOMP_FILTER": [
+      null,
+      "y"
+    ]
+  },
+  "status": "protected_seccomp_kernel_linked_only",
+  "vmlinux_sha256": "055c606758994cc96d5403f1ad515bfd54a3bda54c138b1e5171367b2f246f7c",
+  "zimage_sha256": "08e056cb934b3431c1f61eb415ffd856234f8b4fc17018a02191212aa2820010"
+}

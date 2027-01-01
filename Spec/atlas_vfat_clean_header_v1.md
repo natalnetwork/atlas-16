@@ -137,3 +137,34 @@ controlled dedicated process remain prerequisites. Process timeout
 does not guarantee recovery from uninterruptible kernel/device I/O.
 No production or physical writable-media release; race-free transition
 from exclusive check to exact live mount still must be qualified.
+
+## DOS2aj2q: actual ARM offline checker and protected kernel link
+
+The exact Debian armhf dosfstools 4.2, libc/loader and codepage module
+were acquired by pinned package SHA-256 from the official Debian
+archive. Actual Cortex-A9 QEMU user mode and native x86 checkers yielded
+byte-identical exit and output for six separate synthetic image cases:
+clean, 4 MiB file, dirty byte, freed referenced cluster, divergent FAT
+mirror, incorrect FSInfo count. All raw images unchanged; four corrupt
+cases refused. See `atlas_vfat_arm_checker_results_v1.json`.
+
+A separate ARMv7 Cortex-A9 *system* emulator (QEMU vexpress-a9, Debian
+armmp Linux 6.12.117) executed the same production exclusive scope and
+seccomp checker using actual ARM userspace and actual ARM Linux kernel
+filter enforcement. Initial clean run failed because the ARM EABI
+loader could not set its own TLS under the x86-focused filter. The
+specific ARM `__ARM_NR_set_tls` syscall is now allowed; no broad
+allowance. Clean, clear-header/free-cluster corrupted and test-only
+sandbox-probe cases all pass; actual prohibited syscalls rejected,
+wrong executable pin, bounded timeout/output failures fenced. Host
+independent fsck confirms clean/corrupt results; all raw images unchanged.
+The x86 result-parser and sandbox probe regressions also pass.
+
+Separately, the exact protected SoCFPGA Linux 5.15.1 no-fallback candidate
+with the minimal seccomp options is fully linked. Verified compiled
+config, exact embedded diagnostic initramfs in ELF/raw Image/LZ4 zImage,
+no alternate init/root calls, original protected bridge symbols and
+new seccomp symbols. Generic Cortex-A9 system emulation is **not** a
+boot of this protected SoCFPGA image; target rootfs does not yet include
+checker/service and verified mount transition. No FPGA programming,
+physical-media access, production write approval or boot qualification.

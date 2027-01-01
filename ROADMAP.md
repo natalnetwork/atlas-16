@@ -2849,3 +2849,6 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Protected ARM kernel SECCOMP/FILTER config, checker executable/dependencies and restricted target filesystem/scheduler qualification; exact mount transition, then removable-media acceptance.
 - [x] DOS2aj2p exact no-fallback HPS kernel config SECCOMP/FILTER delta, actual ARM seccomp object compiled.
 - [ ] Full protected kernel link, boot and pinned ARM checker profile validation; no physical operation.
+- [x] DOS2aj2q actual ARM checker six x86/ARM user-mode pairs and three Cortex-A9 ARM system-emulation cases; actual ARM filter enforcement proved.
+- [x] Protected SoCFPGA 5.15.1 kernel seccomp minimal config fully linked; no-fallback initramfs and protected bridge symbols verified.
+- [ ] Integrate pinned checker/runtime into separately qualified isolated target rootfs and implement/check read-only provisional mount handoff prior to any RW release.

@@ -1,0 +1,76 @@
+{
+  "arm_tls_seccomp_delta": "allow ARM EABI __ARM_NR_set_tls (process TLS only); other restrictions unchanged",
+  "cases": {
+    "clean": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST offline checker status=0 detail=0 files=1 used=2",
+        "GUEST offline clean check PASS; no FAT mount",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "corrupt": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST offline checker status=6 detail=6 files=0 used=0",
+        "GUEST clear headers but corrupt FAT refused; no FAT mount",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 1,
+      "raw_image_unchanged": true
+    },
+    "sandbox": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST offline checker status=0 detail=0 files=1 used=2",
+        "GUEST sandbox forbidden syscalls refused; no FAT mount",
+        "GUEST offline bounded failure detail=4",
+        "GUEST offline bounded failure detail=5",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    }
+  },
+  "checker_runtime_files_sha256": {
+    "gconv/IBM850.so": "61fcf03e9a65bf0bd0430292973ab2a603baaecb9169880ce615a323a2e4086e",
+    "gconv/gconv-modules": "ca370833ebc1ec0283a3e6b66cea63d5b1d2e118272e963d2a25c891564aa89d",
+    "gconv/gconv-modules.cache": "1146f0671b89de8a4ca16fa954c26dfbb5796f7b6e1c6fc46dea5152e4a5ba23",
+    "ld-linux-armhf.so.3": "91c054573d3755f9f53ca77145d5414b8198726dfc99ea92b5801f9c86812d00",
+    "libc.so.6": "3fe25a98d1d6eb634832d23790c04f4881a9bdb98dca45b6d4bfb45738529ee7",
+    "libgcc_s.so.1": "7e333a24be0ea9bd6298ec7c2ebde56ab7d1c0693762477d0e4e6999e06bba65"
+  },
+  "checker_sha256": "f4439e6e63753374a60320f94ecc20c14e8802fa2e956e5fc844075380f428cb",
+  "device_tree_sha256": "cb35d197143510bcdadf022f925c23735c4e453f4aa7a207cfbc2b6fb99cb24d",
+  "kernel": "6.12.117+deb13-armmp",
+  "kernel_sha256": "1a5b58e752f586291644154ac97cfab4b9aa8236721b68c7fc675d15f746a66d",
+  "package_provenance": "official Debian HTTPS downloads, exact previously captured Packages index SHA256; package signatures not independently verified",
+  "packages": {
+    "dosfstools_4.2-1.2_armhf.deb": "5e3a36d50f673f0336844bb55b58d45f69fe1b36163677e48056d0649d748b42",
+    "libc6_2.41-12+deb13u5_armhf.deb": "2061abc005d078226a3be33e11e2e422f712827833eedd81fae55b203f792604",
+    "libgcc-s1_14.2.0-19_armhf.deb": "25910c3a0bce3985e388de445244578b7922dc670c9bba1c8673779b89447873",
+    "linux-image-6.12.117+deb13-armmp_6.12.117-1_armhf.deb": "5eaa6e3941a84c91e9327fa28c63ce39b18834481d1247295e2715ad60fe70ea",
+    "qemu-system-arm_10.0.13+ds-0+deb13u1_amd64.deb": "babb8ab3c9f5f045184bd8c20604237d28c1b5e6a578d7f400566b9f257b59e7"
+  },
+  "physical_hps_execution": false,
+  "target_socfpga_kernel_execution": false,
+  "virtual_machine": "QEMU vexpress-a9 Cortex-A9 TCG",
+  "writable_media_release": false
+}
