@@ -79,7 +79,7 @@ int atlas_vfat_clean_header(atlas_vfat_header_read_fn read,void *ctx,uint64_t ca
 struct atlas_vfat_transition_witness {
     uint32_t sector;
     unsigned count;
-    int failure;
+    int failure,active,closed;
     uint64_t offsets[4];
     uint8_t bytes[4][4096];
 };
@@ -115,7 +115,7 @@ int atlas_vfat_transition_witness_check(atlas_vfat_transition_witness *w,
     atlas_vfat_header_read_fn read,void *ctx,int dirty){
     if(!w)return AVFH_INVALID;
     if(w->failure)return w->failure;
-    if(!read||(dirty!=0&&dirty!=1))return w->failure=AVFH_INVALID;
+    if(w->active||!read||(dirty!=0&&dirty!=1))return w->failure=AVFH_INVALID;
     uint8_t observed[4096];
     for(unsigned i=0;i<4;i++){
         if(read(ctx,w->offsets[i],observed,w->sector))return w->failure=AVFH_IO;
@@ -127,8 +127,34 @@ int atlas_vfat_transition_witness_check(atlas_vfat_transition_witness *w,
     }
     return AVFH_TRANSITION_MATCH;
 }
+int atlas_vfat_transition_witness_begin_active(atlas_vfat_transition_witness *w,
+    atlas_vfat_header_read_fn read,void *ctx){
+    int rc=atlas_vfat_transition_witness_check(w,read,ctx,1);
+    if(rc==AVFH_TRANSITION_MATCH)w->active=1;
+    return rc;
+}
+int atlas_vfat_transition_witness_check_active(atlas_vfat_transition_witness *w,
+    atlas_vfat_header_read_fn read,void *ctx,int dirty){
+    if(!w)return AVFH_INVALID;
+    if(w->failure)return w->failure;
+    if(!w->active||!read||(dirty!=0&&dirty!=1)||(w->closed&&dirty))return w->failure=AVFH_INVALID;
+    uint8_t observed[4096];
+    for(unsigned i=0;i<4;i++){
+        if(read(ctx,w->offsets[i],observed,w->sector))return w->failure=AVFH_IO;
+        if(i==0){
+            if(observed[65]!=(uint8_t)dirty)return w->failure=AVFH_INCONSISTENT;
+            observed[65]=0;
+        }
+        /* Only reserved FAT[0], FAT[1] bytes are immutable while the
+         * qualified service allocates/frees ordinary data clusters. */
+        if(memcmp(observed,w->bytes[i],i<2?w->sector:8u))return w->failure=AVFH_INCONSISTENT;
+    }
+    if(!dirty)w->closed=1;
+    return AVFH_ACTIVE_MATCH;
+}
 const char *atlas_vfat_header_description(int code){
     switch(code){
+        case AVFH_ACTIVE_MATCH:return "Expected FAT32 active or closed header observed; not a full filesystem check";
         case AVFH_TRANSITION_MATCH:return "Exact expected FAT32 transition observed; no mount or write authority";
         case AVFH_CLEAR:return "Checked FAT32 header flags clear; not a mount authorization";
         case AVFH_DIRTY:return "Unclean shutdown recorded; keep unmounted for explicit offline inspection";

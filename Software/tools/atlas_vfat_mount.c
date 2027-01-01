@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include "atlas_vfat_mount.h"
+#include "atlas_vfat_mount_internal.h"
 #include "atlas_vfat_release_internal.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -28,6 +29,7 @@ struct atlas_vfat_mount {
     struct identity id;
     uint64_t expected_id;
     uint32_t major,minor,admission;
+    atlas_vfat_mount_bound_fn bound;void *bound_ctx;
     char path[PATH_MAX];
 };
 /* Process-local admission serial, not a guest-visible or persistent
@@ -195,17 +197,28 @@ static int capture(atlas_vfat_mount *w,int fd,struct identity *id){
 static int equal_id(const struct identity *a,const struct identity *b){
     return a->dev==b->dev&&a->ino==b->ino&&a->mount_id==b->mount_id&&a->ns_dev==b->ns_dev&&a->ns_ino==b->ns_ino;
 }
-int atlas_vfat_mount_open(const char *path,uint64_t id,uint32_t maj,uint32_t min,atlas_vfat_mount **out){
+static int mount_open(const char *path,uint64_t id,uint32_t maj,uint32_t min,
+    atlas_vfat_mount_bound_fn bound,void *context,atlas_vfat_mount **out){
     if(!out)return AVM_INVALID;
     *out=NULL;if(!id||!path_valid(path))return AVM_INVALID;
     atlas_vfat_mount *w=calloc(1,sizeof *w);if(!w)return AVM_UNAVAILABLE;
-    w->expected_id=id;w->major=maj;w->minor=min;memcpy(w->path,path,strlen(path)+1);
+    w->expected_id=id;w->major=maj;w->minor=min;w->bound=bound;w->bound_ctx=context;
+    memcpy(w->path,path,strlen(path)+1);
     w->fd=open_pinned(path);if(w->fd<0){free(w);return AVM_ACCESS;}
     int rc=capture(w,w->fd,&w->id);
     if(rc==AVM_OK)rc=atlas_vfat_mount_check(w);
     if(rc==AVM_OK&&!(w->admission=allocate_admission()))rc=AVM_UNAVAILABLE;
     if(rc!=AVM_OK){atlas_vfat_mount_close(w);return rc;}
     *out=w;return AVM_OK;
+}
+int atlas_vfat_mount_open(const char *path,uint64_t id,uint32_t maj,uint32_t min,atlas_vfat_mount **out){
+    return mount_open(path,id,maj,min,NULL,NULL,out);
+}
+int atlas_vfat_mount_open_bound(const char *path,uint64_t id,uint32_t maj,uint32_t min,
+    atlas_vfat_mount_bound_fn bound,void *context,atlas_vfat_mount **out){
+    if(!out)return AVM_INVALID;
+    *out=NULL;if(!bound||!context)return AVM_INVALID;
+    return mount_open(path,id,maj,min,bound,context,out);
 }
 int atlas_vfat_mount_check(atlas_vfat_mount *w){
     if(!w)return AVM_INVALID;
@@ -214,6 +227,9 @@ int atlas_vfat_mount_check(atlas_vfat_mount *w){
     int fd=-1,rc=capture(w,w->fd,&pinned);
     if(rc!=AVM_OK)goto fail;
     if(!equal_id(&w->id,&pinned)){rc=AVM_CHANGED;goto fail;}
+    /* Original live witness is bracketed by the original mount's own
+     * pinned object and current path checks. Never replace either. */
+    if(w->bound&&w->bound(w->bound_ctx)){rc=AVM_CHANGED;goto fail;}
     fd=open_pinned(w->path);
     if(fd<0){rc=AVM_CHANGED;goto fail;}
     rc=capture(w,fd,&current);

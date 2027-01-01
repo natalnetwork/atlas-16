@@ -9,7 +9,7 @@
 typedef int (*atlas_vfat_header_read_fn)(void *,uint64_t,void *,size_t);
 enum atlas_vfat_header_code {
     AVFH_CLEAR, AVFH_DIRTY, AVFH_HARD_ERROR, AVFH_INCONSISTENT,
-    AVFH_UNSUPPORTED, AVFH_IO, AVFH_INVALID, AVFH_TRANSITION_MATCH
+    AVFH_UNSUPPORTED, AVFH_IO, AVFH_INVALID, AVFH_TRANSITION_MATCH, AVFH_ACTIVE_MATCH
 };
 struct atlas_vfat_header_report {
     uint32_t sector_bytes,cluster_count;
@@ -36,6 +36,17 @@ typedef struct atlas_vfat_transition_witness atlas_vfat_transition_witness;
 int atlas_vfat_transition_witness_open(atlas_vfat_header_read_fn,void *,uint64_t,
     uint32_t,atlas_vfat_transition_witness **);
 int atlas_vfat_transition_witness_check(atlas_vfat_transition_witness *,
+    atlas_vfat_header_read_fn,void *,int expected_primary_dirty);
+/* One-way active mode, only after an exact dirty-stage observation.
+ * Allocation entries after FAT[0..1] may change during real file writes.
+ * Recheck exact primary/backup boot sectors (expected dirty bit only)
+ * and original first two reserved FAT entries in both copies. This is
+ * not a full FAT audit, power-loss proof, or write/mount permission.
+ * Expected clean observation terminates active dirty checks. Sticky
+ * refusal for invalid order, I/O or metadata drift; no downgrade. */
+int atlas_vfat_transition_witness_begin_active(atlas_vfat_transition_witness *,
+    atlas_vfat_header_read_fn,void *);
+int atlas_vfat_transition_witness_check_active(atlas_vfat_transition_witness *,
     atlas_vfat_header_read_fn,void *,int expected_primary_dirty);
 void atlas_vfat_transition_witness_close(atlas_vfat_transition_witness *);
 const char *atlas_vfat_header_description(int);

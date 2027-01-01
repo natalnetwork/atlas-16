@@ -2867,3 +2867,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Next: independently pinned empty target directory, opaque attached RO transition and controlled rollback/revoke; then bounded RW admission with original scope/receipt through lifetime and physical acceptance.
 - [x] DOS2aj3a fixed independently pinned empty directory, opaque attached RO same-mount candidate and explicit ordinary rollback; busy/path/scope loss sticky in synthetic ARM.
 - [ ] E: enable per-mount RW only after original scope/target/dirty evidence, bind original witness through bounded exchange/intents/recovery, controlled drain/eject and offline verification; protect actual target boot/physical acceptance separately.
+- [x] DOS2aj3b opt-in opaque active writer, original scope bound through existing mount guard, exact pre-enable and active/closed header evidence, 4 MiB write/readback and controlled drain in synthetic ARM.
+- [ ] Bind durable same-boot receipt to original pre-mount inventory (not a newly minted mount identity), durable create/replace intent and root witness into opt-in writer, then recovery/power-cut and actual target qualification.

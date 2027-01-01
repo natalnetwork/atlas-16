@@ -190,3 +190,60 @@ offline full checking and expected committed file bytes/metadata. Test lost
 media/alias, failed and ambiguous writes, interrupted enable/unmount and
 virtual power loss at exact milestones before any target boot or physical
 SD/USB enable. Do not equate any current candidate with release readiness.
+
+## DOS2aj3b — opt-in active writer with original mount guard
+
+This **candidate only** implements step E's bounded file exchange in a
+synthetic ARM system, not an actual HPS/USB admission or guest-visible API.
+After explicit `mount_setattr` clears only per-mount RO, the exact original
+mount/root/target, device node and disk generation, protective flags,
+original whole-disk scope and exact staged four-sector dirty witness must
+still match before any writer is opened. Repeated enable is refused.
+The stage owns the mount and exchange, no raw FD or generic exchange handle
+escapes. The additional original-scope callback is immutable from mount
+admission and checked inside `atlas_vfat_mount_check`, bracketed by the
+original base mount checks; the exchange still uses its existing
+`atlas_vfat_mount_guard` entry point. Every existing inner exchange guard
+therefore checks original scope (same target/root, no aliases, changed
+inventory or unexpected access flags), not a newly invented identity.
+
+The raw witness becomes one-way active only after exact dirty pre-write
+observation. At serialized boundaries of list/read/create/replace/drain,
+compare both boot sectors bytewise except the expected primary dirty bit,
+and the original first two reserved entries of each FAT. Allocation entries
+may legitimately change during writes, including transient copy differences;
+that is not a full filesystem check. The original exact prewrite witness is
+not reused for active data bytes. A final clean observation is terminal.
+This adds no guest CPU work; physical HPS latency remains unmeasured.
+The test validates every single-bit change in invariant boot/reserved bytes
+across 512/4096-byte sector profiles, mutable allocation fields, invalid
+sequence, sticky loss and terminal clean state (74,010 active cases).
+
+Existing bounded 8.3 filesystem operations retain their guarded no-replace,
+flush/readback and explicit verified replacement behavior. Wrapper list/read
+uses a private candidate buffer until the post-operation witness succeeds;
+loss never exposes partial results. A lost or ambiguous write fences the
+stage; an independent reader may later observe committed bytes but the
+failed caller receives UNKNOWN rather than a false commit/retry permission.
+No automatic mount, reconfigure or unmount retry; after verified stop+flush,
+close exchange/mount pins and perform one ordinary unmount, then original
+scope/covered target absent and exact active-clean header check. Fresh
+exclusive offline fsck and independent committed data check are still
+mandatory after close. File creation/replacement in this explicit test
+candidate is not yet integrated with the durable internal intent ledger.
+
+Eight Cortex-A9 system cases: actual create/replace/readback and ordinary
+finish; scope alias before write (no bytes changed), alias injected after
+publication+sync (UNKNOWN and no replay, exact independently observed new
+file), failed direct witness immediately after enable (no writer), post-list
+witness failure and mid-read alias (no data output), ordinary unmount EBUSY
+without retry after successful data write, and complete 4 MiB create/readback
+within cap. Independent host fsck passed each; preserved existing file and
+exact new bytes/expected directory for the four deliberate-write cases;
+other images unchanged. The fault fixtures explicitly cleaned up their
+synthetic mounts; no uncertain production cleanup is asserted. See
+`atlas_vfat_active_writer_results_v1.json`. Normal read-only CLI remains
+free of opt-in staged/attach code; real target kernel/USB unbooted, physical
+media untouched. Next: compose existing same-boot receipt directly from
+original pre-mount inventory and durable create/replace intent ledger;
+then independently qualified recovery and virtual interruption tests.
