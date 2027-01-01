@@ -2222,3 +2222,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Live read-only narrow Writer view capture candidate
 - Actual GUI_OK protected proof now reads and validates real Writer frame, securely scrubs temporary result and restores both selectors, with exact full-frame rendering and malformed/multiline fallback. No receipt storage, acceleration, new release pin or physical changes.
+
+## 2027-01-01 · Integrated actual Writer read-only frame gate RTL
+- Full exact eight-page instruction image readback, seven linked real CPU/overlay/IRQ/bank cases (409947 checks), genuine timer interrupts and both early/late response failstops. No persistent receipt or board release.

@@ -2940,3 +2940,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 2027-01-01 Writer source-only bounded native read-only actual frame view extractor verified with exact observed layout, real delayed bank RTL and two true Timer ISR interruptions. Next guarded live actual GUI proof→extract→scrub, no persistent receipt or external data write.
 
 2027-01-01 Writer opt-in actual read-only GUI capture-path functional integration verified: proof→active protected frame extraction→transient scrub, exact full-render fallback. Next actual synchronous linked IRQ/overlay/bank evidence, establish exclusive persistent receipts and invalidate on owner/renderer changes. No persistent state or physical release.
+
+2027-01-01 Actual integrated linked CPU/overlay/IRQ/bank RTL proof→active-frame read→scrub passed (7 cases, full ROM readback). Next scoped persistent receipt allocation/invalidation and native packet replay/present; 45 MHz vendor hardware remains independent.
