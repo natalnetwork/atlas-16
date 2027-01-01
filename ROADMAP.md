@@ -2928,3 +2928,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 2027-01-01 Writer experimental partial redraw: source-only native glyph normalization and per-row word-mask plan verified; 204 actual functional glyphs feed seven plans, 593 prior operations exact. Separate genuine 4-state RTL (3193+789 cases) and eight negative mutations pass. Remaining integrated production receipt/lease lifetime, font read/address and packet generation/replay/present. No physical change.
 
 2027-01-01 Writer source-only logical RGB332 address planner verified (9898 native RTL cases), composed functionally with tested glyph and mask planners. Native packet production and trusted allocation/lifetime/real caller still open.
+
+2027-01-01 Writer experimental single native ROM address/mask/packet row composition passed; actual 593 packed operations exact with genuine 4-state CPU. Native font source, bounded row packet storage, exclusive bank/scratch and receipt lifecycle plus complete guarded replay/present remain.

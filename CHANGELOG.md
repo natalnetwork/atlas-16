@@ -2204,3 +2204,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Native Writer row geometry
 - Bound exact 854×480 logical pixel positions into 18-bit packed-word addresses, verify 9898 functional and actual four-state CPU cases; all 593 reference operations still exact with native geometry. No production ROM or board change.
+
+## 2027-01-01 · Native Writer row packet composition
+- Actual Hack calls compose validated logical row address and normalized pixel masks into canonical packed operation records. 285 four-state RTL cases, all 593 reference operations exact, fail-closed late invalid-mask test. No production ROM or board change.
