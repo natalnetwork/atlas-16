@@ -30,6 +30,7 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
   .HPS_DDR_PORT_RST(port_reset_active),.HPS_DDR_CLIENT_DRAINED(client_drained),.HPS_DDR_REQ_VALID(req_valid),.HPS_DDR_REQ_WRITE(req_write),.HPS_DDR_REQ_READY(req_ready),.HPS_DDR_REQ_ADDR(req_addr),.HPS_DDR_REQ_WDATA(req_wdata),.HPS_DDR_REQ_LEN(req_len),.HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready),
   .OVERLAY_HOST_HOLD(hold),.OVERLAY_LOAD_CMD(load_cmd),.OVERLAY_LOAD_PAGES(4'd8),.OVERLAY_LOAD_ADDR(load_addr),.OVERLAY_LOAD_DATA(load_data),.OVERLAY_IMAGE_READY(ready),.OVERLAY_CPU_BLOCKED(blocked),.OVERLAY_LOAD_ACTIVE(active),.OVERLAY_VERIFY_PENDING(verify_pending),.OVERLAY_LOADER_FAULT(loader_fault),.OVERLAY_WRITTEN_WORDS(written),.OVERLAY_VERIFIED_WORDS(verified),.OVERLAY_PUBLISHED_PAGES(pages),.FILE_ROM_TRUSTED(trust),.FILE_H_CLK(clk),.FILE_H_ACCESS(1'b0),.FILE_OWNER_ENABLED(1'b0),.FILE_DOC_CODE_PROTECTED(trust),.HID_KEY(key),.HID_MOUSE_PACKED(mouse_packed),.HID_MOUSE_SEQUENCE(mouse_sequence),.HID_MOUSE_VALID(mouse_valid));
  integer retired=0,key_reads=0,bank_errors=0,bank_requests=0,bank_writes=0,ddr_writes=0,blit_writes=0,checks=0;
+ integer text_mode_writes=0;
  reg [25:0] last_bank_address=0;reg last_bank_write=0;
  // Last retired instructions, inputs and IRQ/overlay state. A four-state
  // simulation must fail immediately at unknown PC, not print millions
@@ -123,6 +124,34 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
   ck(visible>1000&&different>0,"graphics scanout produces distinct known active pixels");
   $display("PASS native DESKTOP typed through guest HAL; actual acknowledged mode, DDR writes %0d, visible pixel samples %0d distinct from first %0d; not full frame compare",ddr_writes-graphics_writes,visible,different);
  endtask
+ task sample_mouse(input integer x,y,input logic left);
+  reg [31:0] packed_value;integer n;
+  packed_value=32'ha6800000|32'(x)|(32'(y)<<10)|(32'(left)<<19);
+  typed(26,packed_value);typed(27,{24'(hid_seq),8'd2});hid_seq++;
+  ck(mouse_valid&&mouse_packed===packed_value,"actual typed mouse snapshot");
+  n=0;while(dut.ram_inst.ram[14067]!=={2'b11,mouse_sequence}&&n<1500000&&!dut.bank_fault)begin tick;n++;end
+  ck(dut.ram_inst.ram[14067]==={2'b11,mouse_sequence}&&dut.ram_inst.ram[14076]===16'(x)&&dut.ram_inst.ram[14077]===16'(y),"native desktop consumed mouse coordinates/sequence");
+  repeat(20000)tick;
+ endtask
+ task test_explicit_menu;
+  integer initial_text,n;
+  initial_text=text_mode_writes;
+  sample_key(140);sample_key(0);repeat(20000)tick;
+  ck(dut.native_display.path.active_mode&&text_mode_writes==initial_text&&dut.ram_inst.ram[14051]===16'd1,"desktop Escape must not enter text");
+  sample_mouse(600,95,0);sample_mouse(600,95,1);sample_mouse(600,95,0);
+  ck(dut.native_display.path.active_mode&&text_mode_writes==initial_text,"former X is inert");
+  sample_mouse(356,10,1);sample_mouse(470,10,1);sample_mouse(356,10,0);
+  ck(dut.native_display.path.active_mode&&text_mode_writes==initial_text,"drag out cancels text menu");
+  sample_mouse(356,10,1);
+  // Release enters the acknowledged MODE TEXT wait. The guest may no
+  // longer poll mouse after consuming it; sample_mouse waits on the
+  // actual sequence consumption before checking terminal MODE.
+  sample_mouse(356,10,0);
+  n=0;while((dut.native_display.path.active_mode!==0||dut.ram_inst.ram[14051]!==0)&&n<1500000&&!dut.bank_fault)begin tick;n++;end
+  ck(!dut.native_display.path.active_mode&&dut.ram_inst.ram[14051]===0&&dut.ram_inst.ram[14084]===0&&!dut.bank_fault,"explicit menu returned to confirmed text");
+  ck(text_mode_writes==initial_text+1,"exactly one deliberate TEXT MMIO write");
+  $display("PASS actual typed mouse/keyboard menu; Escape and old X ignored, drag cancelled, exactly one deliberate TEXT MMIO write");
+ endtask
  task capture_frame;
   string frame_path;integer fd,visible,misses,different;reg [23:0] first_rgb;
   if(!$value$plusargs("frame=%s",frame_path))$fatal(1,"missing output frame path");
@@ -152,6 +181,7 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
   $display("PASS native full 1280x720 active frame capture, no missing pixels; RTL fixture only");
  endtask
  always @(posedge clk)if(!hold&&!dut.rst)begin
+  if(dut.DISPLAY720_MMIO_WRITE&&!dut.DISPLAY720_MMIO_OFFSET&&dut.DISPLAY720_MMIO_WDATA===16'd0)text_mode_writes<=text_mode_writes+1;
   if(CLI>=2&&dut.cpu_retire&&dut.cpu_pc>=15'h2a66&&dut.cpu_pc<=15'h2b06)begin
    $display("DESKTOP GUARD page=%d PC=%h inst=%h A=%h D=%h M=%h read=%b",dut.OVERLAY_SELECTED_PAGE,dut.cpu_pc,dut.cpu_instruction,dut.cpu_inst.reg_a,dut.cpu_inst.reg_d,dut.cpu_mem_in,dut.cpu_read_intent);
   end
@@ -187,7 +217,8 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
     ck(!dut.bank_fault&&bank_errors==0&&key_reads>0&&bank_writes>0,"exact OS reaches native keyboard with synthetic DDR");
     if(CLI)type_version();
     if(CLI>=2)type_desktop();
-    if(CLI==3)capture_frame();
+    if(CLI>=3)capture_frame();
+    if(CLI==4)test_explicit_menu();
     $display("PASS exact ROM boot DDR=%0d checks=%0d retired=%0d key_reads=%0d bank_reqs=%0d bank_writes=%0d",DDR,checks,retired,key_reads,bank_requests,bank_writes);
   end
   $finish;
