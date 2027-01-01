@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "atlas_vfat_device_scope.h"
 #include "atlas_vfat_device_scope_internal.h"
+#include "atlas_sd_layout_live.h"
 #include "atlas_vfat_release_internal.h"
 #include <dirent.h>
 #include <errno.h>
@@ -129,7 +130,7 @@ static int inventory_same(const struct disk_inventory *a,const struct disk_inven
     for(size_t i=0;i<a->count;i++)if(!member_same(a->members+i,b->members+i))return 0;
     return 1;
 }
-static int capture_inventory(struct atlas_vfat_device_id selected,struct disk_inventory *out){
+static int capture_inventory_mode(struct atlas_vfat_device_id selected,struct disk_inventory *out,int whole_layout){
     memset(out,0,sizeof *out);
     int target=open_dev(selected);
     if(target<0)return errno==ENOENT?AVDS_CHANGED:AVDS_UNAVAILABLE;
@@ -189,7 +190,8 @@ static int capture_inventory(struct atlas_vfat_device_id selected,struct disk_in
     if(!seen_target)goto done;
     /* A whole-device filesystem overlapping enumerated partitions is
      * not this conservative exchange profile. */
-    if(!has_part&&out->count>1){result=AVDS_BUSY;goto done;}
+    if(!has_part&&out->count>1&&!whole_layout){result=AVDS_BUSY;goto done;}
+    if(whole_layout&&has_part)goto done;
     uint64_t last_seq=0;
     if(!attr_number(disk,"diskseq",&last_seq)||last_seq!=out->diskseq)goto done;
     qsort(out->members,out->count,sizeof out->members[0],member_cmp);
@@ -199,6 +201,38 @@ done:
     if(listfd>=0)close(listfd);
     if(disk>=0)close(disk);
     close(target);return result;
+}
+static int capture_inventory(struct atlas_vfat_device_id selected,struct disk_inventory *out){
+    return capture_inventory_mode(selected,out,0);
+}
+/* Separate data-layout observation only. Do not relax the existing
+ * whole-disk exchange/release policy. Extract all four child identities
+ * from the same canonical parent inventory, ordered by partition index. */
+int atlas_sd_layout_inventory(struct atlas_sd_device d,uint64_t seq,
+                              uint64_t sectors,struct atlas_sd_layout_evidence *e){
+    if(!e)return 0;
+    memset(e,0,sizeof *e);
+    struct disk_inventory inv;
+    const struct atlas_vfat_device_id selected={d.major,d.minor};
+    if(!d.major||!seq||!sectors||capture_inventory_mode(selected,&inv,1)!=AVDS_PRESENT||
+       inv.diskseq!=seq||inv.count!=5)return 0;
+    unsigned seen=0,parent=0;
+    for(size_t i=0;i<inv.count;i++){
+        const struct member *m=inv.members+i;
+        if(!m->partition){
+            if(parent++||!same_id(m->id,selected)||m->size!=sectors)return 0;
+            continue;
+        }
+        if(m->partition>4)return 0;
+        unsigned index=(unsigned)m->partition-1;
+        if(seen&(1u<<index))return 0;
+        seen|=1u<<index;
+        e->parts[index]=(struct atlas_sd_layout_part){.index=index+1,
+            .device={m->id.major,m->id.minor},.parent=d,.start=m->start,.size=m->size};
+    }
+    if(parent!=1||seen!=15)return 0;
+    e->disk=d;e->diskseq=seq;e->part_count=4;e->sector_bytes=512;e->total_sectors=sectors;
+    return 1;
 }
 /* Conservative profile refuses active swap globally (even unrelated):
  * swapfiles/device mappings can be outside the visible mount table. */

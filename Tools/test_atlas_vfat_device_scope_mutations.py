@@ -17,7 +17,7 @@ mutants=[
     ("same-admission",SCOPE,"a->admission&&a->admission==b->admission&&",""),
     ("sysfs-type",SCOPE,"&&(unsigned long)fs.f_type==SYSFS_MAGIC",""),
     ("canonical-sibling",SCOPE,"&&s.st_dev==link_s.st_dev&&s.st_ino==link_s.st_ino",""),
-    ("whole-with-partitions",SCOPE,"if(!has_part&&out->count>1)","if(!has_part&&out->count>MAX_MEMBERS)"),
+    ("whole-with-partitions",SCOPE,"if(!has_part&&out->count>1&&!whole_layout)","if(!has_part&&out->count>MAX_MEMBERS&&!whole_layout)"),
 ]
 def main():
     for label,source,old,new in mutants:
