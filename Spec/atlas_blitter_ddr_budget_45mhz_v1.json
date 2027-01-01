@@ -1,0 +1,55 @@
+{
+  "board_measured": false,
+  "cases": [
+    {
+      "checked_logical_writes": 204960,
+      "checked_raw_ddr_writes": 204960,
+      "effective_fill_words_per_second_at_45mhz": 5399993.677,
+      "elapsed_model_cycles": 1708002,
+      "independent_read_commands": 0,
+      "independent_read_words": 0,
+      "load": "idle",
+      "model_milliseconds_at_45mhz": 37.9556
+    },
+    {
+      "checked_logical_writes": 204960,
+      "checked_raw_ddr_writes": 204960,
+      "effective_fill_words_per_second_at_45mhz": 826530.193,
+      "elapsed_model_cycles": 11158939,
+      "independent_read_commands": 204961,
+      "independent_read_words": 6558752,
+      "load": "synthetic_saturated_32_word",
+      "model_milliseconds_at_45mhz": 247.976422
+    },
+    {
+      "checked_logical_writes": 204960,
+      "checked_raw_ddr_writes": 204960,
+      "effective_fill_words_per_second_at_45mhz": 3230763.572,
+      "elapsed_model_cycles": 2854805,
+      "independent_read_commands": 24401,
+      "independent_read_words": 780832,
+      "load": "synthetic_fixed_117_clock_32_word",
+      "model_milliseconds_at_45mhz": 63.440111
+    },
+    {
+      "checked_logical_writes": 204960,
+      "checked_raw_ddr_writes": 204960,
+      "effective_fill_words_per_second_at_45mhz": 2964225.661,
+      "elapsed_model_cycles": 3111504,
+      "independent_read_commands": 28032,
+      "independent_read_words": 854982,
+      "load": "synthetic_fixed_111_clock_native_row_bursts",
+      "model_milliseconds_at_45mhz": 69.144533
+    }
+  ],
+  "fixture_sha256": "16bc4289515d38526cd7e1d076a90530bb5e9263335a85b22a56b8d87f367609",
+  "logical_frame_height": 480,
+  "logical_frame_width": 854,
+  "measurement_scope": "actual RTL blitter, shared arbiter, client bridge and guard/backend with synthetic peer; not physical timing or actual raster deadline proof",
+  "native_source_mean_commands_per_second_at_60hz": 403200,
+  "native_source_mean_words_per_second_at_60hz": 12297600,
+  "physical_access_allowed": false,
+  "pixels_per_word": 2,
+  "system_clock_hz": 45000000,
+  "words_per_fill": 204960
+}
