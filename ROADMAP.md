@@ -2944,3 +2944,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 2027-01-01 Actual integrated linked CPU/overlay/IRQ/bank RTL proof→active-frame read→scrub passed (7 cases, full ROM readback). Next scoped persistent receipt allocation/invalidation and native packet replay/present; 45 MHz vendor hardware remains independent.
 
 2027-01-01 Writer phase-local candidate inactive queue marker and actual font change functional audit passed; exact optional all-font reference disk tested, base disk unchanged. Establish native ownership/marker initialization/invalidation for all entry/error/save/raw lifetimes before persistent receipt use. Extended four-state real GUI desktop and Writer initial frames individually exact; closing still pending, physical Qsys/PLL unchanged.
+
+2027-01-01 Proposed 16-word receipt marker reference verified (1437 checks, 500 mixed transitions). Needs actual protected lifecycle begin, prepare-before-draw, exclusive bank and real readback/commit plus native tests; no persistent allocation.

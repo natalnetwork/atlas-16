@@ -2228,3 +2228,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Writer font switching and candidate transient ownership evidence
 - Native functional font changes for all three pinned resources, exact protected bank and raster. Candidate inactive queue marker untouched across bounded Writer flow, fixture poison/restore and pre-revoke invalidation observed. Separate optional all-font AtlasFS reference disk; no global allocation. Actual four-state experimental Writer opening and full 720p frame independently pixel-exact; closing path still under test.
+
+## 2027-01-01 · Proposed 16-word receipt lifecycle reference
+- Canonical owner/epoch/generation/valid/pending/font marker model with pre-write invalidation, verified commit and abort, 1437 checks. Source-only design, no native allocation or surface grant.
