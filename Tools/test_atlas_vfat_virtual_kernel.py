@@ -39,6 +39,7 @@ def cpio(path,init,kernel_modules):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('qemu_root',type=Path);p.add_argument('fat_tools_root',type=Path)
+    p.add_argument('--persistent-journal',action='store_true',help='two clean guest boots with a separate synthetic ext4 journal')
     p.add_argument('--kernel-release',default='6.12.117+deb13-cloud-amd64')
     a=p.parse_args();q=a.qemu_root.resolve();ft=a.fat_tools_root.resolve()
     kernel=q/'boot'/('vmlinuz-'+a.kernel_release)
@@ -58,11 +59,38 @@ def main():
         run([mkfs,'-F','32','-s','1','-f','2',image])
         keep=d/'keep.txt';keep.write_bytes(b'preserved');run([mcopy,'-i',image,keep,'::KEEP.TXT'])
         args=[q/'usr/bin/qemu-system-x86_64','-L',q/'usr/share/qemu','-bios',q/'usr/share/seabios/bios-256k.bin','-machine','pc,accel=tcg','-m','256','-smp','1','-nodefaults','-net','none','-display','none','-monitor','none','-serial','stdio','-no-reboot','-kernel',kernel,'-initrd',ramfs,'-append','console=ttyS0 rdinit=/init panic=-1','-drive',f'file={image},if=virtio,format=raw,cache=writeback']
-        vm=run(args,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=120)
-        lines=[l for l in vm.stdout.splitlines() if l.startswith(('GUEST ','ATLAS VFAT','FAIL '))]
-        print('\n'.join(lines),flush=True)
-        if 'ATLAS VFAT VIRTUAL KERNEL PASS' not in lines or 'ATLAS VFAT VIRTUAL KERNEL FAIL' in lines:
-            raise RuntimeError('guest failed:\n'+'\n'.join(vm.stdout.splitlines()[-30:]))
+        def boot(command):
+            vm=run(command,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=120)
+            lines=[l for l in vm.stdout.splitlines() if l.startswith(('GUEST ','ATLAS VFAT','FAIL '))]
+            print('\n'.join(lines),flush=True)
+            if 'ATLAS VFAT VIRTUAL KERNEL PASS' not in lines or 'ATLAS VFAT VIRTUAL KERNEL FAIL' in lines:
+                raise RuntimeError('guest failed:\n'+'\n'.join(vm.stdout.splitlines()[-30:]))
+        journal_result=None
+        if a.persistent_journal:
+            journal=d/'journal.img'
+            with journal.open('xb') as f:f.truncate(64*1024*1024)
+            run([q/'usr/sbin/mkfs.ext4','-q','-F',journal],env=env)
+            args+=['-drive',f'file={journal},if=virtio,format=raw,cache=writeback']
+            pos=args.index('-append')+1
+            base=args[pos];args[pos]=base+' atlas_journal=persist'
+            boot(args)
+            def records(tag):
+                results={}
+                for name in ('new','replace','big','exists'):
+                    dest=d/(tag+'-'+name)
+                    run([q/'usr/sbin/debugfs','-R',f'dump /{name}/INTENT.AVI {dest}',journal],env=env)
+                    data=dest.read_bytes()
+                    if len(data)!=184:raise RuntimeError('invalid persisted record size')
+                    results[name]=data
+                return results
+            before=records('first')
+            args[pos]=base+' atlas_journal=inspect'
+            boot(args)
+            after=records('second')
+            if before!=after:raise RuntimeError('persisted intent was modified')
+            run([q/'usr/sbin/e2fsck','-fn',journal],env=env)
+            journal_result={'clean_boots':2,'unchanged_184_byte_records':4,'old_boot_receipt_rejected':2,'ext4_read_only_fsck_exit':0}
+        else:boot(args)
         expected={'PC.TXT':bytes((i*29+7)&255 for i in range(4096)), 'BIG.BIN':bytes((i*5+11)&255 for i in range(4*1024*1024)), 'KEEP.TXT':b'preserved'}
         sums={}
         for name,value in expected.items():
@@ -70,5 +98,5 @@ def main():
             if actual!=value:raise RuntimeError('independent host comparison failed: '+name)
             sums[name]={'bytes':len(actual),'sha256':hashlib.sha256(actual).hexdigest()}
         run([fsck,'-n',image])
-        print(json.dumps({'kernel':a.kernel_release,'virtualization':'QEMU TCG','guest_pass':True,'actual_mount_rejections':['read-only','unsafe exec'],'host_pid_guard':True,'independent_files':sums,'fsck_read_only_exit':0,'physical_media_tested':False,'journal_power_loss_tested':False},indent=2,sort_keys=True))
+        print(json.dumps({'kernel':a.kernel_release,'virtualization':'QEMU TCG','guest_pass':True,'actual_mount_rejections':['read-only','unsafe exec'],'host_pid_guard':True,'independent_files':sums,'fsck_read_only_exit':0,'physical_media_tested':False,'journal_power_loss_tested':False,'persistent_journal':journal_result},indent=2,sort_keys=True))
 if __name__=='__main__':main()

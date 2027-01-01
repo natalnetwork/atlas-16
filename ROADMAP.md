@@ -2832,3 +2832,4 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] R5 seed 3 actual Map/Fit/STA, then R6 qualified board reset using best actual legacy-logic seed. Physical timing/CDC/HPS still separate.
 - [x] DOS2aj2j actual real Linux VFAT mounted on disposable virtual block device: native guard/receipt/intent create/replace/eject, actual unsafe and read-only rejection, independent three-file readback and read-only fsck.
 - [ ] Physical HPS Linux/FAT32 acceptance on a specifically designated disposable USB/SD medium; persistent journal lifecycle, crash/unplug and failure-recovery tests; no host or production disk writes.
+- [x] DOS2aj2k real virtual ext4 persistent journal across two clean Linux boots; old boot receipts fail closed, unchanged records and FAT files verified independently.

@@ -22,6 +22,11 @@ static void shutdown_guest(int ok){puts(ok?"ATLAS VFAT VIRTUAL KERNEL PASS":"ATL
 static void mod(const char *n){char path[128];int k=snprintf(path,sizeof path,"/modules/%s.ko",n);NEED(k>0&&(size_t)k<sizeof path);int fd=open(path,O_RDONLY|O_CLOEXEC);NEED(fd>=0);int r=(int)syscall(SYS_finit_module,fd,"",0);if(r&&errno!=EEXIST){printf("module %s errno=%d\n",n,errno);shutdown_guest(0);}NEED(!close(fd));}
 static int jguard(void *path,int fd){struct stat a,b;return stat(path,&a)||fstat(fd,&b)||a.st_dev!=b.st_dev||a.st_ino!=b.st_ino?ESTALE:0;}
 static int journal(const char *p){NEED(!mkdir(p,0700));int fd=open(p,O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(fd>=0);return fd;}
+static int empty_bytes(const void *p,size_t n){const unsigned char *b=p;for(size_t i=0;i<n;++i)if(b[i])return 0;return 1;}
+static int guest_mode(void){char b[4096];int fd=open("/proc/cmdline",O_RDONLY|O_CLOEXEC);NEED(fd>=0);ssize_t n=read(fd,b,sizeof b-1);NEED(n>0&&n<(ssize_t)sizeof b-1);NEED(!close(fd));b[n]=0;
+ if(strstr(b," atlas_journal=inspect"))return 2;
+ if(strstr(b," atlas_journal=persist"))return 1;
+ return 0;}
 static void txn(uint8_t t[16],unsigned x){for(unsigned i=0;i<16;++i)t[i]=(uint8_t)(x+i);}
 int main(void){
  if(getpid()!=1){fputs("Refusing to run outside disposable guest PID1.\n",stderr);return 2;}
@@ -32,6 +37,8 @@ int main(void){
  NEED(!mount(NULL,"/",NULL,MS_REC|MS_PRIVATE,NULL));
  mod("virtio_blk");mod("nls_cp437");mod("nls_ascii");mod("nls_iso8859-1");mod("nls_utf8");mod("fat");mod("vfat");
  for(unsigned i=0;i<30&&access("/dev/vda",F_OK);++i)usleep(100000);NEED(!access("/dev/vda",F_OK));
+ int mode=guest_mode();
+ if(mode){for(unsigned i=0;i<30&&access("/dev/vdb",F_OK);++i)usleep(100000);NEED(!access("/dev/vdb",F_OK));NEED(!mount("/dev/vdb","/journal","ext4",MS_NOSUID|MS_NODEV|MS_NOEXEC,NULL));}
  NEED(!mount("/dev/vda","/volume","vfat",MS_NOSUID|MS_NODEV|MS_NOEXEC,"shortname=winnt,utf8=1,errors=remount-ro"));
  struct statfs fs;NEED(!statfs("/volume",&fs)&&(unsigned long)fs.f_type==MSDOS_SUPER_MAGIC);
  struct statx sx;NEED(!statx(AT_FDCWD,"/volume",AT_SYMLINK_NOFOLLOW,STATX_MNT_ID,&sx)&&(sx.stx_mask&STATX_MNT_ID));
@@ -45,6 +52,17 @@ int main(void){
  for(size_t i=0;i<sizeof new;++i)new[i]=(uint8_t)(i*29+7);
  for(size_t i=0;i<sizeof big;++i)big[i]=(uint8_t)(i*5+11);
  uint8_t id[16];const char *j1="/journal/new",*j2="/journal/replace",*j3="/journal/big",*j4="/journal/exists";
+ if(mode==2){
+    int f1=open(j1,O_RDONLY|O_DIRECTORY|O_CLOEXEC),f2=open(j2,O_RDONLY|O_DIRECTORY|O_CLOEXEC);
+    NEED(f1>=0&&f2>=0);
+    struct atlas_vfat_new_observation no;struct atlas_vfat_intent_observation ro;
+    txn(id,1);d=atlas_vfat_intent_inspect_new_guarded(external,atlas_vfat_mount_guard,m,atlas_vfat_volume_receipt_observe,receipt,f1,jguard,(void*)j1,id,&no);
+    printf("GUEST reboot create journal code=%d intent=%d\n",d,no.intent_code);NEED(d==AVX_VERIFY&&no.intent_code==AVI_INTENT_MISMATCH&&empty_bytes(&no.report,sizeof no.report));
+    txn(id,21);d=atlas_vfat_intent_inspect_guarded(external,atlas_vfat_mount_guard,m,atlas_vfat_volume_receipt_observe,receipt,f2,jguard,(void*)j2,id,&ro);
+    printf("GUEST reboot replace journal code=%d intent=%d\n",d,ro.intent_code);NEED(d==AVX_VERIFY&&ro.intent_code==AVI_INTENT_MISMATCH&&empty_bytes(&ro.report,sizeof ro.report));
+    close(f1);close(f2);close(external);atlas_vfat_exchange_close(v);atlas_vfat_volume_receipt_close(receipt);atlas_vfat_mount_close(m);
+    NEED(!umount2("/volume",0));NEED(!umount2("/journal",0));puts("GUEST cross-boot records preserved; no replay");shutdown_guest(1);
+ }
  int fd1=journal(j1),fd2=journal(j2),fd3=journal(j3),fd4=journal(j4);
  struct atlas_vfat_intent_create_result c;struct atlas_vfat_new_observation no;
  txn(id,1);d=atlas_vfat_intent_create_new_guarded(v,"PC.TXT",old,sizeof old,fd1,jguard,(void*)j1,id,atlas_vfat_volume_receipt_observe,receipt,&c);
@@ -73,5 +91,7 @@ int main(void){
  NEED(!statx(AT_FDCWD,"/volume",AT_SYMLINK_NOFOLLOW,STATX_MNT_ID,&sx)&&(sx.stx_mask&STATX_MNT_ID));
  m=NULL;d=atlas_vfat_mount_open("/volume",sx.stx_mnt_id,sx.stx_dev_major,sx.stx_dev_minor,&m);
  printf("GUEST unsafe exec admission rejected code=%d\n",d);NEED(d==AVM_UNSAFE&&!m);
- NEED(!umount2("/volume",0));shutdown_guest(1);
+ NEED(!umount2("/volume",0));
+ if(mode==1){int jf=open("/journal",O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(jf>=0);NEED(!syncfs(jf));NEED(!close(jf));NEED(!umount2("/journal",0));puts("GUEST persistent journal cleanly unmounted");}
+ shutdown_guest(1);
 }
