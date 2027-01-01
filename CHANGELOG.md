@@ -2254,3 +2254,5 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Writer: tatsächlich beschleunigter nativer Append-Tail über vorhandenen Blitter (synthetisches opt-in), 2,75× weniger Retirements beim qualifizierten dritten Tastendruck, 26 native Tasten über drei Fonts, 1.648.141 echte Vierzustands-Blitter-Gatechecks. Generationen-/Fehler-Fallback, keine physische Speicherfreigabe.
 
 - Experimenteller hardwareseitiger DDR-Schutzbereich für Writer (keine Produktionsverdrahtung): überprüfte registrierte Arbiter-CHECK-Regel mit fünf Mastern, 42.994 Vierzustandschecks, keine zusätzliche CHECK-Stufe.
+
+- Writer: vollständiger 720p/HID/HPS-DDR-RTL-A/B-Vergleich identisches ROM und Disk, 12 exakte Frames. Dritter Key 272,575 → 55,909 ms modelliert (4,875×); echte Boardfreigabe weiterhin offen.

@@ -2966,3 +2966,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - Erster tatsächlicher nativer Tail-Draw bewiesen, eng begrenztes zweifaches Append, Generationen-/Blitterfehler abgesichert, alle Backbuffer-Wörter in echtem Vierzustands-Blittertest exakt. Noch offenes Ziel: vollständige 720p End-to-End-Tastatur-/Present-/HPS-DDR-Simulation, reale geschützte Speicherzuteilung und physische Messung; weitere Edit-Muster, insbesondere Löschen, bislang konservativer Full Draw. Common/Overlay4 fast voll, weiteres ROM-Budget gezielt auf andere Seiten verlagern.
 
 - Reservierungsbereich Bank222 isoliert in existierender registrierter Arbiter-CHECK-Stufe geprüft; echte unabhängige PC-/ROM-/Owner-/Lebensdauer-Scope-Quelle und HPS-Exklusivität vor jeder produktiven Zuteilung nachweisen. Keine Änderungen am bisherigen 45-MHz-Quartus-Paket.
+
+- End-to-End A/B RTL für erste beschleunigte Writer-Eingabe bestanden: identische sechs Frames je Lauf, 272,575 → 55,909 ms modellierter Tastenweg. Jetzt echte geschützt nachgewiesene Bank-/Scope-Ermächtigung, sichere HPS-/Quartus-Freigabe; kein stilles Aktivieren des experimentellen Pfads auf dem Board.
