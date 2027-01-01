@@ -91,3 +91,36 @@ Missing handoff is an explicit finding. Five inventory tests cover absent,
 present, ambiguous, linked and changed source states; package built
 against the actual R2 fit evidence, not executed on the owner's project
 yet. Neither the inventory nor a tool presence qualifies BSP or boot.
+
+## 25.1 Standard reference flow update (2027-01-01)
+
+The preceding 20.1 BSP command is historical, not the current default.
+The [Altera 25.1 Cyclone V GSRD guide](https://altera-fpga.github.io/rel-25.1/embedded-designs/cyclone-v/sx/soc/gsrd/ug-gsrd-cve-soc/#running-cv-bsp-generator-to-process-handoff-files)
+describes a separate Python converter in vendor U-Boot, with Python 2
+as the documented interpreter. The guide pins vendor U-Boot commit
+`35abb4f1cedc94b17b8771b39b66ff4047fe35d1`, branch `socfpga_v2025.07`.
+The [pinned generator source](https://github.com/altera-fpga/u-boot-socfpga/blob/35abb4f1cedc94b17b8771b39b66ff4047fe35d1/arch/arm/mach-socfpga/cv_bsp_generator/cv_bsp_generator.py)
+and its `emif.py`, `hps.py`, `iocsr.py` modules require two XML files,
+four sequencer C/header files, and exactly one HIOF. Absence of a legacy
+`bsp-create-settings` command therefore does not establish that a 25.1
+converter cannot be used. The pinned script prints an error for missing
+or multiple HIOF files rather than reliably failing by exit status;
+independent input and output checks remain mandatory.
+
+The R2 actual postcheck found neither handoff location. The existing Qsys
+archive contains pre-generation XML but no final handoff folder; neither
+pre-XML nor a reference-board handoff is an acceptable substitute. Actual
+R2/R3 flow has run Map/Fit/STA, not Assembler. The [Cyclone V HPS TRM](https://docs.altera.com/r/docs/683126/21.2/cyclone-v-hard-processor-system-technical-reference-manual/configuring-hps-i/o-scan-chains)
+associates generation of HPS IO configuration data with the assembly stage;
+whether the exact Atlas16 25.1 Lite project produces all handoff files at
+that stage remains to be verified. First preserve the exact fitted evidence
+and inventory the original generation directory; after timing acceptance,
+a separate Assembler-only build may be considered. It must not program
+hardware or write any boot medium.
+
+The bounded handoff collector now preserves `.hiof` files, and
+`atlas_cv25_handoff_requirements.py` checks the exact HPS entity inventory
+against the six named converter inputs and a single HIOF. This is readiness
+for **converter review**, not firmware, BSP, or physical authorization.
+Five scenarios cover absent/single/multiple HIOF and absent/misplaced XML;
+previous five exact-project read-only inventory tests remain green.

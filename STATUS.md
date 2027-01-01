@@ -4819,3 +4819,7 @@ R3 opt-in captured read and live retirement check passes native pinned ROM and
 Writer SAVE RTL (+588 guest clocks, 0.02969%). Combined R3 kit issued for
 Quartus compilation only. No actual R3 fit result, no board programming.
 Handoff preflight did not find generated HPS handoff or BSP tool.
+
+25.1 Standard vendor GSRD references U-Boot's `cv_bsp_generator.py`, not
+legacy SoC EDS; actual Lite HPS handoff generation remains open. Modern
+read-only inventory now preserves HIOF and checks exact entity prerequisites.

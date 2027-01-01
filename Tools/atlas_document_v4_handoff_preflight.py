@@ -8,7 +8,7 @@ TOP='atlas_file_document_continuity_board_top';QSYS='atlas_file_document_hps';RE
 LOCATIONS=('hps_isw_handoff','qsys/hps_isw_handoff')
 PIN_NAMES={f'qsys/{QSYS}.qsys',f'qsys/{QSYS}.sopcinfo',f'rtl/{TOP}.sv',REV+'.qpf',REV+'.qsf'}
 MAX_FILE=8*1024*1024;MAX_TOTAL=32*1024*1024;MAX_MEMBERS=128
-EXT={'.c','.h','.xml','.bin','.tcl'}
+EXT={'.c','.h','.xml','.bin','.tcl','.hiof'}
 def require(ok,msg):
  if not ok:raise ValueError(msg)
 def sha(b):return hashlib.sha256(b).hexdigest()
