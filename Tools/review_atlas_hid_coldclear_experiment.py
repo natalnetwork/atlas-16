@@ -5,6 +5,7 @@ from pathlib import Path
 from atlas_hid_coldclear_experiment import BASE_PIN,PIN
 from atlas_45mhz_profile import need
 
+EXPECTED_SCENE_SHA="8c5559cc36c90c3eecc6607976f40bb15a8646d3a5d128960e1f5b7dd9195e8a"
 BAD=re.compile(r'^(?:FATAL:|Traceback \(most recent call last\):|(?:subprocess\.)?TimeoutExpired:|AssertionError:)',re.M)
 def unique(text,pat,msg):
     hits=list(re.finditer(pat,text,re.M));need(len(hits)==1,msg);return hits[0]
@@ -64,9 +65,10 @@ def full_frame(text,frame,result):
     need(frame.is_file() and not frame.is_symlink() and frame.stat().st_size==len(header)+active*3,'invalid exact frame artifact')
     raw=frame.read_bytes()
     need(raw.startswith(header) and hashlib.sha256(raw).hexdigest()==sha_line[0],'frame artifact digest mismatch')
+    need(sha_line[0]==EXPECTED_SCENE_SHA,'actual raster differs from independent exact ROM scene oracle')
     pixels=raw[len(header):];first=pixels[:3]
     need(sum(pixels[i:i+3]!=first for i in range(0,len(pixels),3))==different,'frame color-count mismatch')
-    result.update(full_frame_complete=True,full_frame_pixels=active,full_frame_misses=misses,frame_sha256=sha_line[0])
+    result.update(full_frame_complete=True,full_frame_pixels=active,full_frame_misses=misses,frame_sha256=sha_line[0],exact_scene_match=True)
 
 def cli(text):
     clean(text)

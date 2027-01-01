@@ -409,3 +409,36 @@ python3 Tools/test_atlas_hid_pinned_boot.py --iverilog-root IVERILOG_ROOT \
 python3 Tools/review_atlas_hid_coldclear_experiment.py ACCEPT REJECT DESKTOP CLI WITNESS \
   --frame EXACT-FRAME.ppm
 ```
+
+### Independent exact scene image, not a generic nonblack screenshot
+
+Both exact historical marker-only and experimental cold-clear ROMs
+execute the same native scene in the independent functional guest/MMIO
+oracle: 1,302,245 retired instructions each, defined shell success,
+front surface A, cursor disabled and all 204,960 source words equal.
+The 854×480 RGB332 source image has eight colors and SHA-256
+`e8b7d9100872acfb7efb62e2716c980b1b08ee2daa1cb6f54cacd965317c4ed9`.
+A compact lossless source-vector fixture is included. An independent
+nearest-neighbor mapping and bit replication generates the expected
+1280×720 PPM:
+`8c5559cc36c90c3eecc6607976f40bb15a8646d3a5d128960e1f5b7dd9195e8a`.
+
+This is a functional scene reference, **not an actual hardware or RTL
+screenshot**. The actual frame test must agree on every one of the
+921,600 pixels as well as having zero scanout misses and valid extent.
+The stricter evidence gate rejects even a self-consistent correctly
+sized but different image (29 synthetic scenarios PASS). The exact
+model scene and independent output mapping are reproducible; an
+oracle self-match validates the comparison entry point, but is not
+physical or actual scanout evidence.
+
+```sh
+PYTHONPATH=Tools:Software/tools python3 Tools/test_atlas_hid_coldclear_scene_oracle.py \
+  --expected-frame NEW-EXPECTED.ppm
+# Only with completed actual native scanout output:
+PYTHONPATH=Tools:Software/tools python3 Tools/test_atlas_hid_coldclear_scene_oracle.py \
+  --actual-frame EXACT-ACTUAL.ppm
+```
+
+[Functional reference ledger](atlas_coldclear_scene_oracle_v1.json).
+The actual full-frame simulation still runs at this checkpoint.

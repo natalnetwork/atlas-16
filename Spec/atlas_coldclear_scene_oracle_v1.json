@@ -1,0 +1,18 @@
+{
+  "scope": "exact historical marker-only and experimental cold-clear ROM scene instructions in independent functional guest/MMIO model, not actual RTL or physical output",
+  "historical_rom_sha256": "7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43",
+  "experimental_rom_sha256": "5198f57db730df8a700f79b8fb3eda2deac31c92f6114fda6e546e4dbeb02a5a",
+  "scene_retirements_each": 1302245,
+  "logical_width": 854,
+  "logical_height": 480,
+  "logical_rgb332_sha256": "e8b7d9100872acfb7efb62e2716c980b1b08ee2daa1cb6f54cacd965317c4ed9",
+  "logical_source_bytes": 409920,
+  "expected_native_width": 1280,
+  "expected_native_height": 720,
+  "expected_active_pixels": 921600,
+  "expected_ppm_sha256": "8c5559cc36c90c3eecc6607976f40bb15a8646d3a5d128960e1f5b7dd9195e8a",
+  "cursor_enabled": false,
+  "mapping": "source_x=floor(x*427/640), source_y=floor(y*2/3), RGB332 bit replication",
+  "actual_scanout_compared": false,
+  "physical_access_allowed": false
+}

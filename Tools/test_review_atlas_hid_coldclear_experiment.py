@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Synthetic report-only tests plus optional actual log review, no board."""
-import hashlib
+import hashlib,zlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from review_atlas_hid_coldclear_experiment import PIN,BASE_PIN,review
+from review_atlas_hid_coldclear_experiment import PIN,BASE_PIN,EXPECTED_SCENE_SHA,review
 
 def fixture():
     prefix='EXPERIMENTAL: isolated copied RTL pin only; production pin untouched '+PIN+'\n'
@@ -25,9 +25,18 @@ def main():
     rows,partial=fixture();count=0
     with TemporaryDirectory() as td:
         paths={n:Path(td)/(n+'.log') for n in rows}
-        frame=Path(td)/'frame.ppm';pixels=b'\0\0\0'*(1280*720-1000)+b'\x11\x22\x33'*1000
-        frame.write_bytes(b'P6\n1280 720\n255\n'+pixels);digest=hashlib.sha256(frame.read_bytes()).hexdigest()
-        full_log=rows['desktop']+f'NATIVE FRAME raster=1650x750 active=921600 different=1000 misses=0\nPASS native full 1280x720 active frame capture, no missing pixels; RTL fixture only\nPASS actual scanout PPM extent and SHA256 {digest}\n'
+        # Exact source-frame vector is compact and derived independently
+        # by test_atlas_hid_coldclear_scene_oracle (both pinned ROM scenes).
+        src=zlib.decompress((Path(__file__).resolve().parents[1]/'Spec/atlas_coldclear_scene_reference_v1.rgb332.zlib').read_bytes())
+        assert len(src)==854*480
+        def rgb(c):
+            r,g,b=c>>5,(c>>2)&7,c&3
+            return bytes((r*32+r*4+r//2,g*32+g*4+g//2,b*85))
+        pixels=b''.join(rgb(src[(y*2//3)*854+x*427//640]) for y in range(720) for x in range(1280))
+        different=sum(pixels[i:i+3]!=pixels[:3] for i in range(0,len(pixels),3))
+        frame=Path(td)/'frame.ppm';frame.write_bytes(b'P6\n1280 720\n255\n'+pixels);digest=hashlib.sha256(frame.read_bytes()).hexdigest()
+        assert digest==EXPECTED_SCENE_SHA
+        full_log=rows['desktop']+f'NATIVE FRAME raster=1650x750 active=921600 different={different} misses=0\nPASS native full 1280x720 active frame capture, no missing pixels; RTL fixture only\nPASS actual scanout PPM extent and SHA256 {digest}\n'
         def go(r,with_frame=False):
             nonlocal count
             count+=1
@@ -61,10 +70,16 @@ def main():
         reject('desktop',rows['desktop']+rows['desktop'])
         reject('desktop',full_log) # positive raster report but missing exact artifact
         for before,after in (('misses=0','misses=1'),('active=921600','active=921599'),
-            ('different=1000 misses=0','different=999 misses=0'),(digest,'0'*64)):
+            (f'different={different} misses=0',f'different={different-1} misses=0'),(digest,'0'*64)):
             try:go(dict(rows,desktop=full_log.replace(before,after,1)),True)
             except ValueError:pass
             else:raise AssertionError('unsafe full raster accepted')
+        # A self-consistent but different image still cannot qualify.
+        alternate=bytearray(frame.read_bytes());alternate[-3]^=1
+        frame.write_bytes(alternate);alt_digest=hashlib.sha256(alternate).hexdigest()
+        try:go(dict(rows,desktop=full_log.replace(digest,alt_digest)),True)
+        except ValueError:pass
+        else:raise AssertionError('wrong scene with self-consistent digest accepted')
         frame.write_bytes(frame.read_bytes()[:-1])
         try:go(dict(rows,desktop=full_log),True)
         except ValueError:pass
