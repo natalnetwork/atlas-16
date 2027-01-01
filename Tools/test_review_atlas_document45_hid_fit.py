@@ -43,8 +43,8 @@ def fixture(kit):
     rows[report('map.rpt')]=b'''; |atlas_instruction_overlay:instruction_overlay_candidate.store| ; logic ; 1 (1) ; 1,441,792 ; a ; b ;
 ; |hack_cpu:cpu_inst| ; logic ; 9 (9) ; 0 ; a ; b ;
 ; |atlas_overlay_register_bridge_v2:bridge| ; logic ; 5 (5) ; 0 ; a ; b ;
-; |atlas_hid_mmio:hid| ; logic ; 15 (15) ; 0 ; a ; b ;
-; |atlas_hid_mmio:hid|atlas_hid_gate:input_gate| ; logic ; 12 (12) ; 0 ; a ; b ;
+; |atlas_hid_mmio:typed_hid.hid| ; 11 (11) ; 15 (15) ; 0 ; 0 ; 0 ; 0 ; |atlas_file_document_continuity_board_top|atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid ; atlas_hid_mmio ;
+; |atlas_hid_gate:input_gate| ; 6 (6) ; 12 (12) ; 0 ; 0 ; 0 ; 0 ; |atlas_file_document_continuity_board_top|atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|atlas_hid_gate:input_gate ; atlas_hid_gate ;
 '''
     rows[report('fit.summary')]=(f'Fitter Status : Successful - fixture\nQuartus Prime Version : 25.1std.0 fixture\nRevision Name : {REV}\nTop-level Entity Name : {TOP[:-3]}\nFamily : Cyclone V\nDevice : 5CSEBA6U23I7\nTiming Models : Final\nLogic utilization (in ALMs) : 14,500 / 41,910 ( 35 % )\nTotal registers : 19278\nTotal pins : 172 / 288 ( 60 % )\nTotal block memory bits : 1,924,128 / 5,703,680 ( 34 % )\nTotal DSP Blocks : 2 / 112 ( 2 % )\n').encode()
     rows[report('fit.rpt')]=b'Fitter report fixture\n'

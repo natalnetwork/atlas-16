@@ -33,7 +33,7 @@ def main():
   from test_atlas_document_v4_timing_paths import SCRIPT
   stub=SCRIPT.replace('set quartus(args) [list [lindex $argv 0]]',
       'set quartus(args) [list [lindex $argv 0] {system_pll|PLL_OUTPUT_COUNTER|divclk} {native_pixel|PLL_OUTPUT_COUNTER|divclk}]')
-  stub=stub.replace('proc get_registers args', '''proc get_clocks {name} {global fault;if {$fault==2} {return [list $name other]};return [list $name]}
+  stub=stub.replace('proc get_registers args', '''proc get_clocks {pattern} {global fault;set s {system_pll|PLL_OUTPUT_COUNTER|divclk};set p {native_pixel|PLL_OUTPUT_COUNTER|divclk};if {$fault==2} {return [list $s $s $p]};return [list $s $p other]}
 proc get_collection_size {args} {llength [lindex $args 0]}
 proc get_clock_info {option clock} {return $clock}
 proc get_registers args''').replace('*guard_recovery_slow_cold*','*sys_recovery_slow_cold*')

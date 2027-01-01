@@ -1,0 +1,201 @@
+{
+  "boot_qualified": false,
+  "clock_periods_match": true,
+  "diagnostic_only": true,
+  "evidence_sha256": "be97ac7e8b36f402e23ed5fde19b2a5135c5e9f6a0611505dec6cbb5ad8d2480",
+  "fit_candidate": false,
+  "fit_errors": 0,
+  "fit_exit_code": 0,
+  "fit_success": true,
+  "fit_warnings": 133,
+  "hid_entities": {
+    "hid_gate": [
+      66,
+      0
+    ],
+    "hid_mmio": [
+      155,
+      0
+    ]
+  },
+  "hid_structure_observed": true,
+  "hps_margin_table_complete": true,
+  "hps_negative_margin_count": 0,
+  "integrity_ok": true,
+  "map_exit_code": 0,
+  "map_success": true,
+  "negative_timing_count": 12,
+  "negative_timing_rows": [
+    {
+      "corner": "Slow 1100mV 100C",
+      "domain": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+      "kind": "Recovery",
+      "slack_ns": -8.272,
+      "tns_ns": -26.878
+    },
+    {
+      "corner": "Slow 1100mV -40C",
+      "domain": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+      "kind": "Recovery",
+      "slack_ns": -8.077,
+      "tns_ns": -25.611
+    },
+    {
+      "corner": "Slow 1100mV 100C",
+      "domain": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+      "kind": "Setup",
+      "slack_ns": -7.213,
+      "tns_ns": -5584.855
+    },
+    {
+      "corner": "Slow 1100mV -40C",
+      "domain": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+      "kind": "Setup",
+      "slack_ns": -6.914,
+      "tns_ns": -5354.957
+    },
+    {
+      "corner": "Slow 1100mV 100C",
+      "domain": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+      "kind": "Setup",
+      "slack_ns": -5.41,
+      "tns_ns": -553.945
+    },
+    {
+      "corner": "Slow 1100mV -40C",
+      "domain": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+      "kind": "Setup",
+      "slack_ns": -5.1,
+      "tns_ns": -516.011
+    },
+    {
+      "corner": "Fast 1100mV 100C",
+      "domain": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+      "kind": "Recovery",
+      "slack_ns": -3.997,
+      "tns_ns": -13.228
+    },
+    {
+      "corner": "Fast 1100mV 100C",
+      "domain": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+      "kind": "Setup",
+      "slack_ns": -3.726,
+      "tns_ns": -2819.63
+    },
+    {
+      "corner": "Fast 1100mV -40C",
+      "domain": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+      "kind": "Recovery",
+      "slack_ns": -3.542,
+      "tns_ns": -11.602
+    },
+    {
+      "corner": "Fast 1100mV 100C",
+      "domain": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+      "kind": "Setup",
+      "slack_ns": -3.206,
+      "tns_ns": -325.168
+    },
+    {
+      "corner": "Fast 1100mV -40C",
+      "domain": "native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+      "kind": "Setup",
+      "slack_ns": -3.186,
+      "tns_ns": -2451.97
+    },
+    {
+      "corner": "Fast 1100mV -40C",
+      "domain": "system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk",
+      "kind": "Setup",
+      "slack_ns": -2.677,
+      "tns_ns": -274.18
+    }
+  ],
+  "observed_pixel_to_system_rr_paths": 107,
+  "observed_system_to_pixel_rr_paths": 33495,
+  "physical_access_allowed": false,
+  "pin_matches": 172,
+  "pin_mismatch": [],
+  "pins_match": true,
+  "provider_qualified": false,
+  "qmr3_sha256": "f2cf934da68678cc4a288dd62d036e274f99e86538defa7a53c00e6ea535272c",
+  "reported_timing_nonnegative": false,
+  "requires_independent_constrained_path_CDC_and_driver_review": true,
+  "resource_use": {
+    "dlls": {
+      "total": 4,
+      "used": 1
+    },
+    "dsp_blocks": {
+      "total": 112,
+      "used": 2
+    },
+    "logic_alms": {
+      "total": 41910,
+      "used": 16643
+    },
+    "memory_bits": {
+      "total": 5662720,
+      "used": 2150064
+    },
+    "pins": {
+      "total": 314,
+      "used": 172
+    },
+    "plls": {
+      "total": 6,
+      "used": 2
+    },
+    "ram_blocks": {
+      "total": 553,
+      "used": 294
+    },
+    "registers": {
+      "total": null,
+      "used": 24808
+    }
+  },
+  "same_clock_fmax_MHz": {
+    "Slow 1100mV -40C/native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk": 72.77,
+    "Slow 1100mV -40C/system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk": 47.68,
+    "Slow 1100mV 100C/native_pixel.pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk": 72.35,
+    "Slow 1100mV 100C/system_pll|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk": 47.25
+  },
+  "source_kit_sha256": "38a12e32fb3abe8f504d3369a89c3292f7ed6ee8406cbdc1e5455baa276a0f81",
+  "sta_errors": 0,
+  "sta_exit_code": 0,
+  "sta_warnings": 140,
+  "status": "document45_hid_fit_evidence_only",
+  "structural_retention_ok": true,
+  "timing_complete": true,
+  "timing_reports_available": true,
+  "unconstrained_summary": {
+    "Illegal Clocks": {
+      "hold": 0,
+      "setup": 0
+    },
+    "Unconstrained Clocks": {
+      "hold": 3,
+      "setup": 3
+    },
+    "Unconstrained Input Port Paths": {
+      "hold": 134,
+      "setup": 134
+    },
+    "Unconstrained Input Ports": {
+      "hold": 35,
+      "setup": 35
+    },
+    "Unconstrained Output Port Paths": {
+      "hold": 366,
+      "setup": 366
+    },
+    "Unconstrained Output Ports": {
+      "hold": 39,
+      "setup": 39
+    }
+  },
+  "unexpected_active_pins": [],
+  "worst_hold_slack_ns": 0.076,
+  "worst_setup_slack_ns": -7.213
+}

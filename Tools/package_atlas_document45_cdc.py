@@ -19,11 +19,16 @@ project_open -revision @REV@ @REV@
 create_timing_netlist -model slow -voltage 1100 -temperature -40
 read_sdc
 update_timing_netlist
-set sys [get_clocks $sysname]
-set pix [get_clocks $pixname]
-if {[get_collection_size $sys] != 1 || [get_collection_size $pix] != 1} {error "clock selection not unique"}
-foreach_in_collection clock $sys {if {[get_clock_info -name $clock] ne $sysname} {error "system clock changed"}}
-foreach_in_collection clock $pix {if {[get_clock_info -name $clock] ne $pixname} {error "pixel clock changed"}}
+# Clock names include vendor [0] indexing. Do not interpret an exact
+# recorded name as a search glob; enumerate then compare literal names.
+set syscount 0
+set pixcount 0
+foreach_in_collection clock [get_clocks *] {
+    set name [get_clock_info -name $clock]
+    if {$name eq $sysname} {set sys $clock;incr syscount}
+    if {$name eq $pixname} {set pix $clock;incr pixcount}
+}
+if {$syscount != 1 || $pixcount != 1} {error "clock selection not unique"}
 set status [open [file join $dest report_status.tsv] w]
 puts $status "report\tstatus"
 set failures 0
@@ -54,7 +59,7 @@ foreach {model temp suffix} {slow -40 slow_cold slow 100 slow_hot fast -40 fast_
     puts "ATLAS16 CORNER $model 1100mV ${temp}C"
     collect mtbf_${suffix} [list report_metastability -nchains 2000 -file [file join $dest mtbf_${suffix}.rpt]]
     collect pulse_${suffix} [list report_min_pulse_width -file [file join $dest pulse_${suffix}.rpt]]
-    foreach {label clk} [list sys $sysname pix $pixname] {
+    foreach {label clk} [list sys $sys pix $pix] {
         foreach kind {setup hold recovery removal} {
             collect ${label}_${kind}_${suffix} [list report_timing -$kind -to_clock $clk -npaths 80 -nworst 1 -detail full_path -file [file join $dest ${label}_${kind}_${suffix}.rpt]]
         }

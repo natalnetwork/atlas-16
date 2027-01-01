@@ -87,3 +87,33 @@ proof, physical access authorization or boot release. Synthetic tests
 cover incorrect inputs, changed local files/reports, exact observed
 Quartus version annotation, negative timing, ambiguous clocks and Tcl
 failure preservation; actual vendor execution is pending.
+
+### Actual first 45 MHz/720p AFSM5 Fit (2027-01-01)
+
+Actual Quartus synthesis, Fitter and TimeQuest all exited zero; exact
+input integrity and all 172 pin assignments match. The overlay, CPU,
+bridge, typed HID MMIO (155 registers) and HID gate (66) are retained.
+The actual Map uses the generated hierarchy `typed_hid.hid` rather
+than the abbreviated synthetic test label; the parser now binds the
+entity name and its full authority-provider hierarchy. Use of
+16,643/41,910 ALMs, 294/553 RAM blocks, 2/112 DSPs and two PLLs was
+reported. The vendor HPS memory aggregate margin table has no negative
+entries; this is not a waiver of individual paths.
+
+The overall setup/recovery checks did **not** pass: worst reported setup
+−7.213 ns to pixel, −5.410 ns to system, and pixel recovery −8.272 ns at
+100°C. Hold worst +0.076 ns. All twelve negative timing summary rows
+are retained in the normalized evidence. Same-clock Fmax at 100°C:
+system 47.25 MHz, pixel 72.35 MHz (less than required 74.242424).
+The real report lists 33,495 rising-edge paths system→pixel and 107
+pixel→system; a broad clock-group exemption is not justified. The
+full detailed paths and reset endpoints must be reviewed first;
+same-domain pixel timing also still needs improvement. Three
+unconstrained clocks remain. No SOF/boot/provider approval.
+
+The exact source/fit-bound CDC detail package was produced. Its Tcl
+enumerates clocks and compares their literal names, including the
+actual bracketed PLL hierarchy, rather than accidentally interpreting
+an exact clock name as a glob. This preserves deliberate diagnostics
+of cross-domain paths and recovery/removal; actual detailed TimeQuest
+results still pending.

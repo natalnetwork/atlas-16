@@ -119,8 +119,8 @@ def retention(report,log):
         row=[x.strip() for x in line.split(';')]
         if len(row)<7:continue
         n=marks.get(row[1]);h=None
-        if row[1].endswith('|atlas_hid_mmio:hid|'):h='hid_mmio'
-        elif row[1].endswith('|atlas_hid_gate:input_gate|'):h='hid_gate'
+        if row[1]=='|atlas_hid_mmio:typed_hid.hid|' and len(row)>=10 and row[8].endswith('|atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid') and row[9]=='atlas_hid_mmio':h='hid_mmio'
+        elif row[1]=='|atlas_hid_gate:input_gate|' and len(row)>=10 and row[8].endswith('|atlas_file_supervisor_mmio:authority_provider|atlas_hid_mmio:typed_hid.hid|atlas_hid_gate:input_gate') and row[9]=='atlas_hid_gate':h='hid_gate'
         if n is None and h is None:continue
         regs=re.fullmatch(r'([0-9,]+)\s*\([0-9,]+\)',row[3])
         mem=re.fullmatch(r'[0-9,]+',row[4])
