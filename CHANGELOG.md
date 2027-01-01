@@ -2242,3 +2242,5 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Actual pre-draw prepare and post-read-only proof Begin/Rebind, three font switches/F1/close, pre-launch stale marker discarded. Local phase state only, all validity bits zero, no Bank222 write or released image.
 
 - Writer: vollständiger 720p-Vierzustands-Lifecycle mit drei pixelidentischen Frames, 18 read-only Sektoren; 15 isolierte native Speichertests unter Timer-IRQ (593.777 Prüfungen), opt-in synthetisches Capture mit explizitem Fixture, ohne Gültigkeitsfreigabe und ohne geänderte Produktions-Pins.
+
+- Writer: explizite synthetische Generationen-Commit-/Font-Compare-Kette im tatsächlichen gelinkten ROM; 6 Vierzustands-Gate-Fälle mit vollständigem ROM-Readback und 1.305.475 Prüfungen, ohne produktive Speicherfreigabe. Alter Renderer bleibt unverändert.
