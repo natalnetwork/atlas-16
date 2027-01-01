@@ -223,3 +223,35 @@ Interner VM-Store ist absichtlich flüchtiges Initramfs; dies
 beweist keinen Stromausfall oder physische Persistenz. Keine
 Änderung der Hardware, Gast-ROM-ABI, reale USB-Freigabe oder
 automatische Einbindung in den AtlasDOS-Launcher.
+
+### DOS2aj2x: DIR-Suchmasken und explizite FAT32-Diagnose
+
+Der abgekoppelte RO-Mount unterstützt nun eine sortierte, begrenzte
+Wurzelverzeichnisliste (maximal 256 Ergebnisse, 4.096 untersuchte
+Einträge). ASCII-8.3-Dateinamen werden wie in AtlasOS DIR ohne
+Beachtung der Groß-/Kleinschreibung gefiltert: `*.BAS`, `W*.*`,
+`TEST?.C`; `*.*` enthält auch Dateien ohne Erweiterung.
+Verzeichnisse, nicht unterstützte Namen, übergroße Dateien und
+reservierte Recovery-Artefakte werden in getrennten Zählern
+ausgewiesen. Ungültige Masken, zu kleiner Ergebnispuffer und
+Geräteverlust liefern keinen Teilkatalog. Mount-ID und Gerät werden
+unabhängig vor, während und nach dem Lesen geprüft.
+
+5.114 unabhängige Maskenprüfungen gegen Regex-Referenz und tatsächlicher
+ARM-Systemtest mit zehn FAT32-Einträgen, sechs portablen Dateien und
+vier ausgeschlossenen Einträgen PASS. Der ARM-CLI wurden die expliziten
+Administratormodi `--list … MASK` und `--capture-info … FILE`
+hinzugefügt; keine Datei wird ausgegeben oder importiert, nur
+Dateiname/Größe bzw. Länge/SHA-256. Fünf CLI-Systemfälle und 20
+ungültige CLI-Aufrufe bestanden; die Rohabbilder blieben unverändert.
+
+Gezählter Kostenvergleich: 4 MiB wurden in 64 × 64 KiB gelesen und
+der tatsächliche RO-Mount-Nachweis 130-mal ausgeführt. Beim einzelnen
+512-Byte-Blockzugriff wären für 8.192 Blöcke 16.384 solche
+vor/nach-Prüfungen erforderlich (126-fach mehr). Das sind gezählte
+Aufrufe, keine physischen Taktzyklen oder Bandbreitenmessung.
+Der native AFW1-Transfer bleibt bei 512-Byte-Chunks. Nachweise:
+`Spec/atlas_vfat_detached_dir_results_v1.json`,
+`Spec/atlas_vfat_detached_capture_results_v1.json`.
+Kein native DIR-Gastpfad für das externe Medium, keine echte
+USB-Freigabe oder Schreibfreigabe.

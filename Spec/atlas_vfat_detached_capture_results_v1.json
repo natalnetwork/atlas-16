@@ -8,6 +8,7 @@
         "GUEST pre-mount header code=0",
         "GUEST incorrect checker digest refused",
         "GUEST provisional RO check code=8",
+        "GUEST capture 4MiB scope witness calls=130, 64KiB batches=64",
         "GUEST detached FAT32 import capture 4MiB and failures PASS",
         "ATLAS VFAT VIRTUAL KERNEL PASS"
       ],

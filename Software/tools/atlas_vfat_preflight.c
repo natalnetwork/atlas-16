@@ -3,6 +3,7 @@
 #include "atlas_vfat_preflight.h"
 #include "atlas_vfat_device_scope_internal.h"
 #include <errno.h>
+#include <dirent.h>
 #include <fcntl.h>
 #include <linux/fs.h>
 #include <linux/magic.h>
@@ -433,5 +434,139 @@ int atlas_vfat_provisional_ro_capture(atlas_vfat_provisional_ro *r,const char *n
     if(candidate){OPENSSL_cleanse(candidate,size);free(candidate);}
     OPENSSL_cleanse(want,sizeof want);
     OPENSSL_cleanse(computed,sizeof computed);
+    return rc;
+}
+
+/* Compatible exchange subset, deliberately narrower than arbitrary FAT
+ * long filenames. Windows device aliases and transaction artifacts are
+ * not normal portable import names. */
+static unsigned char fold_ascii(unsigned char c){
+    return c>='a'&&c<='z'?(unsigned char)(c-'a'+'A'):c;
+}
+static int short_char(unsigned char c){
+    return (c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-';
+}
+static int short_name(const char *s,char out[13]){
+    if(!s||!*s)return 0;
+    unsigned stem=0,ext=0,n=0;int dot=0;
+    for(;*s;++s){
+        unsigned char c=fold_ascii((unsigned char)*s);
+        if(c=='.'){if(dot||!stem)return 0;dot=1;}
+        else{
+            if(!short_char(c))return 0;
+            if(dot){if(++ext>3)return 0;}else if(++stem>8)return 0;
+        }
+        if(n>=12)return 0;
+        out[n++]=(char)c;
+    }
+    if(dot&&!ext)return 0;
+    out[n]=0;
+    if((stem==3&&(!memcmp(out,"CON",3)||!memcmp(out,"PRN",3)||!memcmp(out,"AUX",3)||!memcmp(out,"NUL",3)))||
+       (stem==4&&(!memcmp(out,"COM",3)||!memcmp(out,"LPT",3))&&out[3]>='1'&&out[3]<='9'))return 0;
+    return 1;
+}
+static int mask_compile(const char *s,char out[21]){
+    if(!s){memcpy(out,"*",2);return 1;}
+    if(!*s)return 0;
+    size_t i=0;
+    for(;*s;++s){
+        unsigned char c=fold_ascii((unsigned char)*s);
+        if(i>=20||!(short_char(c)||c=='.'||c=='*'||c=='?'))return 0;
+        out[i++]=(char)c;
+    }
+    out[i]=0;return 1;
+}
+static int match_exact(const char *name,const char *mask,size_t m){
+    /* Greedy star, bounded by 12-character name and 20-character mask. */
+    size_t i=0,j=0,star=SIZE_MAX,retry=0,n=strlen(name);
+    while(i<n){
+        if(j<m&&(mask[j]=='?'||mask[j]==name[i])){++i;++j;}
+        else if(j<m&&mask[j]=='*'){star=j++;retry=i;}
+        else if(star!=SIZE_MAX){i=++retry;j=star+1;}
+        else return 0;
+    }
+    while(j<m&&mask[j]=='*')++j;
+    return j==m;
+}
+static int match_mask(const char *name,const char *mask){
+    size_t n=strlen(mask);
+    return match_exact(name,mask,n)||
+        (n>=2&&mask[n-2]=='.'&&mask[n-1]=='*'&&!strchr(name,'.')&&match_exact(name,mask,n-2));
+}
+int atlas_vfat_ro_mask_match(const char *name,const char *mask){
+    char c[13],m[21];
+    if(!short_name(name,c)||!mask_compile(mask,m))return -1;
+    return match_mask(c,m);
+}
+static int ro_dir_root(atlas_vfat_provisional_ro *r,int fd){
+    struct stat s;struct statx sx;
+    return !fstat(fd,&s)&&S_ISDIR(s.st_mode)&&s.st_ino==r->root_ino&&
+        major(s.st_dev)==r->p->maj&&minor(s.st_dev)==r->p->min&&
+        !statx(fd,"",AT_EMPTY_PATH|AT_SYMLINK_NOFOLLOW,STATX_MNT_ID|STATX_TYPE|STATX_INO,&sx)&&
+        (sx.stx_mask&(STATX_MNT_ID|STATX_TYPE|STATX_INO))==(STATX_MNT_ID|STATX_TYPE|STATX_INO)&&
+        sx.stx_mnt_id==r->mount_id&&sx.stx_ino==(uint64_t)r->root_ino&&
+        S_ISDIR(sx.stx_mode)&&sx.stx_dev_major==r->p->maj&&sx.stx_dev_minor==r->p->min;
+}
+static int compare_entry(const void *a,const void *b){
+    const struct atlas_vfat_ro_entry *x=a,*y=b;
+    return strcmp(x->name,y->name);
+}
+int atlas_vfat_provisional_ro_list(atlas_vfat_provisional_ro *r,const char *mask,
+    struct atlas_vfat_ro_entry *out,size_t cap,struct atlas_vfat_ro_dir_report *report){
+    if(report)memset(report,0,sizeof *report);
+    char compiled[21];
+    if(!r||!report||(!out&&cap)||cap>ATLAS_VFAT_RO_DIR_MAX||!mask_compile(mask,compiled))
+        return AVRR_INVALID;
+    if(atlas_vfat_provisional_ro_check(r)!=AVPF_RO_DETACHED)return AVRR_SCOPE_LOST;
+    int fd=openat(r->mount_fd,".",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+    if(fd<0)return ro_finish(r,AVRR_IO);
+    if(!ro_dir_root(r,fd)){close(fd);return ro_finish(r,AVRR_SCOPE_LOST);}
+    DIR *dir=fdopendir(fd);
+    if(!dir){close(fd);return ro_finish(r,AVRR_IO);}
+    struct atlas_vfat_ro_dir_report candidate={0};
+    struct atlas_vfat_ro_entry entries[ATLAS_VFAT_RO_DIR_MAX]={0};
+    int rc=AVRR_OK;
+    for(;;){
+        errno=0;struct dirent *entry=readdir(dir);
+        if(!entry){if(errno)rc=AVRR_IO;break;}
+        const char *name=entry->d_name;
+        if(!strcmp(name,".")||!strcmp(name,".."))continue;
+        if(++candidate.examined>ATLAS_VFAT_RO_SCAN_MAX){rc=AVRR_LIMIT;break;}
+        if(!(candidate.examined%32u)&&atlas_vfat_provisional_ro_check(r)!=AVPF_RO_DETACHED){
+            rc=AVRR_SCOPE_LOST;break;
+        }
+        struct stat st;struct statx sx;
+        if(fstatat(fd,name,&st,AT_SYMLINK_NOFOLLOW)||
+           statx(fd,name,AT_SYMLINK_NOFOLLOW,STATX_MNT_ID|STATX_TYPE|STATX_INO,&sx)||
+           (sx.stx_mask&(STATX_MNT_ID|STATX_TYPE|STATX_INO))!=(STATX_MNT_ID|STATX_TYPE|STATX_INO)||
+           sx.stx_mnt_id!=r->mount_id||sx.stx_dev_major!=r->p->maj||sx.stx_dev_minor!=r->p->min||
+           sx.stx_ino!=(uint64_t)st.st_ino||major(st.st_dev)!=r->p->maj||minor(st.st_dev)!=r->p->min||
+           (sx.stx_mode&S_IFMT)!=(st.st_mode&S_IFMT)){rc=AVRR_SCOPE_LOST;break;}
+        if(S_ISDIR(st.st_mode)){++candidate.directories;continue;}
+        char canonical[13];
+        if(!S_ISREG(st.st_mode)||st.st_size<0||!short_name(name,canonical)){
+            ++candidate.unsupported;continue;
+        }
+        if(!strcmp(canonical,"ATLASNEW.TMP")||!strcmp(canonical,"ATLASOLD.BAK")){
+            ++candidate.recovery_artifacts;continue;
+        }
+        if((uint64_t)st.st_size>ATLAS_VFAT_RO_CAPTURE_MAX){
+            ++candidate.too_large;continue;
+        }
+        if(!match_mask(canonical,compiled))continue;
+        if(candidate.matched>=cap||candidate.matched>=ATLAS_VFAT_RO_DIR_MAX){rc=AVRR_LIMIT;break;}
+        struct atlas_vfat_ro_entry *e=&entries[candidate.matched++];
+        memcpy(e->name,canonical,strlen(canonical)+1);e->size=(uint32_t)st.st_size;
+    }
+    if(!ro_dir_root(r,fd))rc=AVRR_SCOPE_LOST;
+    if(closedir(dir)&&rc==AVRR_OK)rc=AVRR_IO;
+    rc=ro_finish(r,rc);
+    if(rc==AVRR_OK){
+        qsort(entries,candidate.matched,sizeof *entries,compare_entry);
+        for(unsigned i=1;i<candidate.matched;++i)
+            if(!strcmp(entries[i-1].name,entries[i].name))return ro_finish(r,AVRR_SCOPE_LOST);
+        if(candidate.matched)memcpy(out,entries,candidate.matched*sizeof *out);
+        *report=candidate;
+    }
     return rc;
 }

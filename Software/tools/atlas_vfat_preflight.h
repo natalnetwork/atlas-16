@@ -57,6 +57,21 @@ int atlas_vfat_provisional_ro_read(atlas_vfat_provisional_ro *,const char *,
 #define ATLAS_VFAT_RO_CAPTURE_MAX (4u*1024u*1024u)
 int atlas_vfat_provisional_ro_capture(atlas_vfat_provisional_ro *,const char *,
     const uint8_t expected[32],void *,size_t,size_t *,uint8_t digest[32]);
+/* Admin-only bounded root catalog, same ASCII wildcard semantics as
+ * AtlasOS DIR. Returned names are stable uppercase 8.3. Unsupported
+ * types, long names, reserved recovery names and excess size are
+ * counted, never silently presented as importable files. */
+#define ATLAS_VFAT_RO_DIR_MAX 256u
+#define ATLAS_VFAT_RO_SCAN_MAX 4096u
+struct atlas_vfat_ro_entry {char name[13];uint32_t size;};
+struct atlas_vfat_ro_dir_report {
+    uint32_t examined,matched,directories,unsupported,too_large,recovery_artifacts;
+};
+/* Pure matcher: 1 match, 0 no match, -1 invalid name or mask. NULL mask
+ * means all. No locale/path expansion. */
+int atlas_vfat_ro_mask_match(const char *name,const char *mask);
+int atlas_vfat_provisional_ro_list(atlas_vfat_provisional_ro *,const char *,
+    struct atlas_vfat_ro_entry *,size_t,struct atlas_vfat_ro_dir_report *);
 void atlas_vfat_provisional_ro_close(atlas_vfat_provisional_ro *);
 void atlas_vfat_preflight_close(atlas_vfat_preflight *);
 const char *atlas_vfat_preflight_description(int);

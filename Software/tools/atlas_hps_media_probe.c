@@ -6,6 +6,8 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <openssl/crypto.h>
 #include <string.h>
 #include <unistd.h>
 #if !defined(__arm__) || __BYTE_ORDER__!=__ORDER_LITTLE_ENDIAN__
@@ -44,14 +46,34 @@ static const char *offline_description(int code){
         default:return "Unknown offline check result; leave device unmounted";
     }
 }
+static const char *read_description(int code){
+    switch(code){
+    case AVRR_INVALID:return "Invalid name, mask or request";
+    case AVRR_NOT_FOUND:return "File not found";
+    case AVRR_NOT_REGULAR:return "Not a regular file";
+    case AVRR_SCOPE_LOST:return "Read-only device witness changed; close without retry";
+    case AVRR_IO:return "Read or catalog I/O failed";
+    case AVRR_LIMIT:return "File size or catalog count exceeds supported limit; select a narrower mask or smaller file";
+    case AVRR_DIGEST:return "File digest mismatch";
+    case AVRR_HASH:return "File digest computation failed";
+    default:return "Unknown read-only inspection result";
+    }
+}
 static int usage(void){
     fputs("Usage: media-preflight (--verify-only|--provisional-ro) DEVICE_BASENAME MAJOR MINOR DISKSEQ TIMEOUT_MS\n"
+          "       media-preflight --list DEVICE_BASENAME MAJOR MINOR DISKSEQ TIMEOUT_MS MASK\n"
+          "       media-preflight --capture-info DEVICE_BASENAME MAJOR MINOR DISKSEQ TIMEOUT_MS FILE\n"
           "Explicit administrator selection only. Read-only inspection; no write release.\n",stderr);
     return 2;
 }
 int main(int argc,char **argv){
     uint64_t major,minor,seq,timeout;
-    if(argc!=7||(!strcmp(argv[1],"--verify-only")?0:strcmp(argv[1],"--provisional-ro"))||
+    if(argc!=7&&argc!=8)return usage();
+    int verify=!strcmp(argv[1],"--verify-only"),provisional=!strcmp(argv[1],"--provisional-ro");
+    int list=!strcmp(argv[1],"--list"),capture=!strcmp(argv[1],"--capture-info");
+    if((argc==7&&!(verify||provisional))||(argc==8&&!(list||capture))||
+       (list&&atlas_vfat_ro_mask_match("A.TXT",argv[7])<0)||
+       (capture&&atlas_vfat_ro_mask_match(argv[7],NULL)<0)||
        !canonical_name(argv[2])||!number(argv[3],UINT32_MAX,&major)||!major||
        !number(argv[4],UINT32_MAX,&minor)||!number(argv[5],UINT64_MAX,&seq)||!seq||
        !number(argv[6],300000,&timeout)||timeout<100)return usage();
@@ -83,6 +105,29 @@ int main(int argc,char **argv){
     if(rc!=AVPF_RO_DETACHED){
         fprintf(stderr,"Provisional read-only transition refused: %s (%d); no write release.\n",atlas_vfat_preflight_description(rc),rc);
         atlas_vfat_preflight_close(p);close(checker);return 5;
+    }
+    if(list){
+        struct atlas_vfat_ro_entry entries[ATLAS_VFAT_RO_DIR_MAX];
+        struct atlas_vfat_ro_dir_report result;
+        rc=atlas_vfat_provisional_ro_list(ro,argv[7],entries,ATLAS_VFAT_RO_DIR_MAX,&result);
+        atlas_vfat_provisional_ro_close(ro);close(checker);
+        if(rc!=AVRR_OK){fprintf(stderr,"Catalog refused: %s (%d); no write release.\n",read_description(rc),rc);return 6;}
+        for(unsigned i=0;i<result.matched;++i)printf("%s %u bytes\n",entries[i].name,entries[i].size);
+        printf("Matched %u; examined %u; directories %u; unsupported %u; too large %u; recovery artifacts %u\n",
+            result.matched,result.examined,result.directories,result.unsupported,result.too_large,result.recovery_artifacts);
+        puts("Read-only catalog; closed without attachment or write release.");
+        return 0;
+    }
+    if(capture){
+        uint8_t *data=malloc(ATLAS_VFAT_RO_CAPTURE_MAX),digest[32];size_t got=0;
+        rc=data?atlas_vfat_provisional_ro_capture(ro,argv[7],NULL,data,ATLAS_VFAT_RO_CAPTURE_MAX,&got,digest):AVRR_IO;
+        atlas_vfat_provisional_ro_close(ro);close(checker);
+        if(data){OPENSSL_cleanse(data,ATLAS_VFAT_RO_CAPTURE_MAX);free(data);}
+        if(rc!=AVRR_OK){fprintf(stderr,"Capture refused: %s (%d); no write release.\n",read_description(rc),rc);return 6;}
+        printf("Captured %zu bytes; SHA256 ",got);
+        for(unsigned i=0;i<32;++i)printf("%02x",(unsigned)digest[i]);
+        puts("; no import or write release.");
+        return 0;
     }
     rc=atlas_vfat_provisional_ro_check(ro);
     atlas_vfat_provisional_ro_close(ro);close(checker);

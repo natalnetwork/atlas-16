@@ -33,12 +33,13 @@
 #ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
 /* Test-only observation faults. Actual mount stays read-only. No media
  * bytes modified; deny witness and after-check to test cleanup. */
-static int fixture_hide_readonly,fixture_second_checker,fixture_check_count,fixture_ro_checks,fixture_ro_fail_after;
+static int fixture_hide_readonly,fixture_second_checker,fixture_check_count,fixture_ro_checks,fixture_ro_fail_after,fixture_ro_counting;
 int __real_fstatvfs64(int,struct statvfs64 *);
 int __wrap_fstatvfs64(int fd,struct statvfs64 *v){
     int rc=__real_fstatvfs64(fd,v);struct statfs fs;
     if(!rc&&!fstatfs(fd,&fs)&&(unsigned long)fs.f_type==MSDOS_SUPER_MAGIC){
-        if(fixture_hide_readonly||(fixture_ro_fail_after&&++fixture_ro_checks>=fixture_ro_fail_after))
+        if(fixture_ro_counting||fixture_ro_fail_after)++fixture_ro_checks;
+        if(fixture_hide_readonly||(fixture_ro_fail_after&&fixture_ro_checks>=fixture_ro_fail_after))
             v->f_flag&=~ST_RDONLY;
     }
     return rc;
@@ -56,6 +57,9 @@ static int jguard(void *path,int fd){struct stat a,b;return stat(path,&a)||fstat
 static int journal(const char *p){NEED(!mkdir(p,0700));int fd=open(p,O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(fd>=0);return fd;}
 static int empty_bytes(const void *p,size_t n){const unsigned char *b=p;for(size_t i=0;i<n;++i)if(b[i])return 0;return 1;}
 static int guest_mode(void){char b[4096];int fd=open("/proc/cmdline",O_RDONLY|O_CLOEXEC);NEED(fd>=0);ssize_t n=read(fd,b,sizeof b-1);NEED(n>0&&n<(ssize_t)sizeof b-1);NEED(!close(fd));b[n]=0;
+ if(strstr(b," atlas_journal=offline_cli_list"))return 18;
+ if(strstr(b," atlas_journal=offline_cli_capture"))return 19;
+ if(strstr(b," atlas_journal=offline_list"))return 17;
  if(strstr(b," atlas_journal=offline_import"))return 16;
  if(strstr(b," atlas_journal=offline_capture"))return 15;
  if(strstr(b," atlas_journal=offline_cli_corrupt"))return 14;
@@ -186,14 +190,14 @@ int main(void){
  mod("virtio_blk");mod("nls_cp437");mod("nls_ascii");mod("nls_iso8859-1");mod("nls_utf8");mod("fat");mod("vfat");
  for(unsigned i=0;i<30&&access("/dev/vda",F_OK);++i)usleep(100000);NEED(!access("/dev/vda",F_OK));
  int mode=guest_mode();int pre=preflight();
- if(mode>=12&&mode<=14){
+ if((mode>=12&&mode<=14)||mode==18||mode==19){
     NEED(pre==AVFH_CLEAR);
     uint32_t maj,min;uint64_t seq;observed_identity(&maj,&min,&seq);
     char ms[16],ns[16],ss[32];NEED(snprintf(ms,sizeof ms,"%u",maj)>0&&snprintf(ns,sizeof ns,"%u",min)>0&&snprintf(ss,sizeof ss,"%llu",(unsigned long long)seq)>0);
     int pp[2];NEED(!pipe(pp));pid_t child=fork();NEED(child>=0);
     if(!child){
         close(pp[0]);if(dup2(pp[1],1)<0||dup2(pp[1],2)<0)_exit(126);close(pp[1]);
-        char *args[]={"/libexec/atlas/media-preflight",mode==13?"--provisional-ro":"--verify-only","vda",ms,ns,ss,"15000",NULL};
+        char *args[]={"/libexec/atlas/media-preflight",mode==18?"--list":mode==19?"--capture-info":mode==13?"--provisional-ro":"--verify-only","vda",ms,ns,ss,"15000",mode==18?"*.BAS":mode==19?"KEEP.TXT":NULL,NULL};
         execv(args[0],args);_exit(126);
     }
     close(pp[1]);char msg[2048];size_t n=0;
@@ -201,11 +205,13 @@ int main(void){
     msg[n]=0;close(pp[0]);int status=0;NEED(waitpid(child,&status,0)==child&&WIFEXITED(status));
     if(mode==12){NEED(WEXITSTATUS(status)==0&&strstr(msg,"Verified read-only filesystem: 1 files, 2 used clusters. No mount or write release."));puts("GUEST packaged ARM CLI verify-only PASS");}
     else if(mode==13){NEED(WEXITSTATUS(status)==0&&strstr(msg,"Verified detached read-only mount and second filesystem check; closed without attachment or write release."));puts("GUEST packaged ARM CLI provisional RO PASS");}
+    else if(mode==18){NEED(WEXITSTATUS(status)==0&&strstr(msg,"W1.BAS 9 bytes")&&strstr(msg,"W2.BAS 9 bytes")&&!strstr(msg,"KEEP.TXT")&&strstr(msg,"Matched 2; examined 10; directories 1; unsupported 1; too large 1; recovery artifacts 1"));puts("GUEST packaged ARM CLI wildcard list PASS");}
+    else if(mode==19){NEED(WEXITSTATUS(status)==0&&strstr(msg,"Captured 9 bytes; SHA256 0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106")&&strstr(msg,"no import or write release"));puts("GUEST packaged ARM CLI capture digest PASS");}
     else {NEED(WEXITSTATUS(status)==5&&strstr(msg,"Filesystem checker detected errors; explicit inspection required, no automatic repair"));puts("GUEST packaged ARM CLI corrupt refused with actionable message");}
     atlas_vfat_preflight *p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
     atlas_vfat_preflight_close(p);shutdown_guest(1);
  }
- if((mode>=5&&mode<=11)||mode==15||mode==16){
+ if((mode>=5&&mode<=11)||mode==15||mode==16||mode==17){
     NEED(pre==AVFH_CLEAR);
     uint32_t maj,min;uint64_t seq;observed_identity(&maj,&min,&seq);
     atlas_vfat_preflight *p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
@@ -222,14 +228,40 @@ int main(void){
     NEED(rc==AVPF_OFFLINE_REFUSED&&detail==AVO_CHECKER_IDENTITY&&empty_bytes(&r,sizeof r)&&atlas_vfat_preflight_check(p)==AVPF_OFFLINE_REFUSED);
     atlas_vfat_preflight_close(p);p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
     puts("GUEST incorrect checker digest refused");
-    if((mode>=8&&mode<=11)||mode==15||mode==16){
+    if((mode>=8&&mode<=11)||mode==15||mode==16||mode==17){
         atlas_vfat_provisional_ro *ro=NULL;
 #ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
         fixture_hide_readonly=mode==10;fixture_second_checker=mode==11;fixture_check_count=0;
 #endif
         rc=atlas_vfat_provisional_ro_open(&p,checker,pin,15000,&ro);
         printf("GUEST provisional RO check code=%d\n",rc);
-        if(mode==16){
+        if(mode==17){
+            NEED(rc==AVPF_RO_DETACHED&&ro&&!p);
+            struct atlas_vfat_ro_entry entries[ATLAS_VFAT_RO_DIR_MAX];
+            struct atlas_vfat_ro_dir_report report;
+            NEED(atlas_vfat_provisional_ro_list(ro,NULL,entries,ATLAS_VFAT_RO_DIR_MAX,&report)==AVRR_OK);
+            NEED(report.examined==10&&report.matched==6&&report.directories==1&&report.unsupported==1&&report.too_large==1&&report.recovery_artifacts==1);
+            const char *names[]={"KEEP.TXT","TEST1.C","TEST12.C","W1.BAS","W2.BAS","WEXTLESS"};
+            for(unsigned i=0;i<6;++i)NEED(!strcmp(entries[i].name,names[i])&&entries[i].size==9);
+            NEED(atlas_vfat_provisional_ro_list(ro,"*.bas",entries,ATLAS_VFAT_RO_DIR_MAX,&report)==AVRR_OK&&report.matched==2&&!strcmp(entries[0].name,"W1.BAS")&&!strcmp(entries[1].name,"W2.BAS"));
+            NEED(atlas_vfat_provisional_ro_list(ro,"w*.*",entries,ATLAS_VFAT_RO_DIR_MAX,&report)==AVRR_OK&&report.matched==3&&!strcmp(entries[2].name,"WEXTLESS"));
+            NEED(atlas_vfat_provisional_ro_list(ro,"TEST?.C",entries,ATLAS_VFAT_RO_DIR_MAX,&report)==AVRR_OK&&report.matched==1&&!strcmp(entries[0].name,"TEST1.C"));
+            NEED(atlas_vfat_provisional_ro_list(ro,"*.*",entries,ATLAS_VFAT_RO_DIR_MAX,&report)==AVRR_OK&&report.matched==6);
+            NEED(atlas_vfat_provisional_ro_list(ro,"NOPE*",entries,ATLAS_VFAT_RO_DIR_MAX,&report)==AVRR_OK&&report.matched==0);
+            memset(entries,0xa5,sizeof entries);memset(&report,0xa5,sizeof report);
+            NEED(atlas_vfat_provisional_ro_list(ro,"*.BAS",entries,1,&report)==AVRR_LIMIT&&empty_bytes(&report,sizeof report)&&((unsigned char*)entries)[0]==0xa5);
+            NEED(atlas_vfat_provisional_ro_list(ro,"../*",entries,ATLAS_VFAT_RO_DIR_MAX,&report)==AVRR_INVALID&&empty_bytes(&report,sizeof report)&&((unsigned char*)entries)[0]==0xa5);
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+            fixture_ro_checks=0;fixture_ro_fail_after=2;
+            NEED(atlas_vfat_provisional_ro_list(ro,NULL,entries,ATLAS_VFAT_RO_DIR_MAX,&report)==AVRR_SCOPE_LOST&&empty_bytes(&report,sizeof report)&&((unsigned char*)entries)[0]==0xa5);
+            fixture_ro_fail_after=0;
+            NEED(atlas_vfat_provisional_ro_list(ro,NULL,entries,ATLAS_VFAT_RO_DIR_MAX,&report)==AVRR_SCOPE_LOST);
+#endif
+            atlas_vfat_provisional_ro_close(ro);
+            NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
+            atlas_vfat_preflight_close(p);p=NULL;
+            puts("GUEST detached FAT32 root catalog and DOS masks PASS");
+        }else if(mode==16){
 #ifdef ATLAS_NATIVE_IMPORT_FIXTURE
             NEED(rc==AVPF_RO_DETACHED&&ro&&!p);
             NEED(guest_native_import(ro));
@@ -245,7 +277,15 @@ int main(void){
             uint8_t *data=malloc(ATLAS_VFAT_RO_CAPTURE_MAX);NEED(data);
             uint8_t hash[32],want_big[32]={0x2b,0x07,0x81,0x10,0x57,0xdf,0x88,0x70,0x86,0xf0,0x6a,0x67,0xed,0xc6,0xeb,0xf9,0x11,0xde,0x8b,0x67,0x41,0x15,0x6e,0x7a,0x2e,0xb1,0x41,0x6a,0x4b,0x8b,0x1b,0x2e},want_empty[32]={0xe3,0xb0,0xc4,0x42,0x98,0xfc,0x1c,0x14,0x9a,0xfb,0xf4,0xc8,0x99,0x6f,0xb9,0x24,0x27,0xae,0x41,0xe4,0x64,0x9b,0x93,0x4c,0xa4,0x95,0x99,0x1b,0x78,0x52,0xb8,0x55},want_small[32]={0x0d,0x8d,0xa7,0xdc,0x16,0x9a,0x0c,0x12,0xf0,0xa6,0xf1,0x21,0xb8,0x19,0xca,0x38,0xb0,0x55,0xb6,0xe2,0x44,0x08,0x30,0xf3,0x45,0x3b,0xb6,0xc1,0x7d,0x3c,0x31,0x06};
             size_t got=99;
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+            fixture_ro_checks=0;fixture_ro_counting=1;
+#endif
             NEED(atlas_vfat_provisional_ro_capture(ro,"BIG.BIN",want_big,data,ATLAS_VFAT_RO_CAPTURE_MAX,&got,hash)==AVRR_OK&&got==ATLAS_VFAT_RO_CAPTURE_MAX&&!memcmp(hash,want_big,32));
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+            fixture_ro_counting=0;NEED(fixture_ro_checks==130);
+            printf("GUEST capture 4MiB scope witness calls=%d, 64KiB batches=64\n",fixture_ro_checks);
+#endif
+
             for(size_t i=0;i<got;++i)NEED(data[i]==(uint8_t)i);
             NEED(atlas_vfat_provisional_ro_capture(ro,"EMPTY.BIN",want_empty,NULL,0,&got,hash)==AVRR_OK&&got==0&&!memcmp(hash,want_empty,32));
             memcpy(hash,want_small,32);

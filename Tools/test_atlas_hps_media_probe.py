@@ -13,7 +13,14 @@ def main():
            ['--verify-only','vda','-1','0','1','15000'],['--verify-only','vda','254','4294967296','1','15000'],
            ['--verify-only','vda','254','0','0','15000'],['--verify-only','vda','254','0','1','301000'],
            ['--verify-only','vda','254','0','1','0'],['--verify-only','vda','254','0','1','15000','extra'],
-           ['--provisional-ro','.','254','0','1','15000']]
+           ['--provisional-ro','.','254','0','1','15000'],
+           ['--list','vda','254','0','1','15000'],
+           ['--list','vda','254','0','1','15000','../*'],
+           ['--list','vda','254','0','1','15000','A B'],
+           ['--list','vda','254','0','1','15000','x'*21],
+           ['--capture-info','vda','254','0','1','15000'],
+           ['--capture-info','vda','254','0','1','15000','*.BAS'],
+           ['--capture-info','vda','254','0','1','15000','../A.BAS']]
     for args in cases:
         r=subprocess.run(cmd+args,capture_output=True,text=True,timeout=10)
         assert r.returncode==2 and 'Usage:' in r.stderr,(args,r.returncode,r.stdout,r.stderr)
