@@ -80,6 +80,18 @@ module tb_atlas_854_line_pool;
             end
         end
     endtask
+    // A newly captured CDC descriptor must have a pixel-local arithmetic
+    // stage before it can be matched, read or retired.
+    reg [2:0] prior_available=0;
+    always @(negedge pixel_clk)begin
+        if(pixel_rst) prior_available=0;
+        else begin
+            if(((available & ~prior_available) &
+                (pool.good_descriptor | pool.read_enable | pool.release_slot))!==3'b000)
+                $fatal(1,"new descriptor waits for local arithmetic register, avail=%b prior=%b good=%b",available,prior_available,pool.good_descriptor);
+            prior_available=available;
+        end
+    end
     always @(posedge pixel_clk)if(!pixel_rst)begin
         if(available==3'b111)triple_seen<=1;
         ck($onehot0(pool.read_enable),"one logical row reader");

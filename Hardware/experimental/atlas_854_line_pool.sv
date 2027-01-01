@@ -33,7 +33,14 @@ module atlas_854_line_pool(
     wire [47:0] pixel_frame,rd_frame,rd_data;
     wire [26:0] pixel_y;
     wire [2:0] rd_valid,good_descriptor,match_line,release_slot,chosen,read_enable;
+    // CDC descriptor capture is followed by a pixel-local arithmetic
+    // register. Keep the externally visible ownership handshake unchanged,
+    // but do not select or release an offered row before this stage is valid.
+    logic [2:0] offset_ready;
     logic [2:0] row_lock;
+    always_ff @(posedge pixel_clk)
+        if(pixel_rst) offset_ready<=0;
+        else offset_ready<=available;
     logic [8:0] lock_y;
     // Lock protects a complete logical row including any repeated line
     // and all blanking clocks. A late duplicate cannot preempt it.
@@ -50,12 +57,15 @@ module atlas_854_line_pool(
         wire [8:0] y=pixel_y[9*i+:9];
         wire [17:0] yw=18'(y);
         // 427=256+128+32+8+2+1, 479*427 fits 18 bits.
-        wire [17:0] offset=(yw<<8)+(yw<<7)+(yw<<5)+(yw<<3)+(yw<<1)+yw;
+        logic [17:0] offset;
+        always_ff @(posedge pixel_clk)
+            if(pixel_rst) offset<=0;
+            else offset<=(yw<<8)+(yw<<7)+(yw<<5)+(yw<<3)+(yw<<1)+yw;
         wire [26:0] expected_base={1'b0,active_base}+27'(offset);
-        assign good_descriptor[i]=available[i]&&!config_error&&
+        assign good_descriptor[i]=available[i]&&offset_ready[i]&&!config_error&&
             pixel_frame[16*i+:16]==frame_id&&y<9'd480&&!expected_base[26]&&pixel_base[26*i+:26]==expected_base[25:0];
         assign match_line[i]=good_descriptor[i]&&look_needed&&y==look_y;
-        assign release_slot[i]=available[i]&&(frame_start||!good_descriptor[i]||
+        assign release_slot[i]=available[i]&&offset_ready[i]&&(frame_start||!good_descriptor[i]||
             y<source_floor||(source_release&&y==source_y)||((|row_lock)&&lock_y==y&&!row_lock[i]));
         atlas_854_line_slot slot(
             .sys_clk(sys_clk),.sys_rst(sys_rst),.start(start[i]),.start_ready(start_ready[i]),
