@@ -10,13 +10,14 @@ from prepare_atlas_protected_dtb import fdt_tree,words,string
 BASE_SHA='f491f2189c211de3af58f8c24a3e7361d1f042648fea5cca90d78b8d2bbac3e3'
 PP_SHA='ead4d859787b26df75c5f5e995d94567940336ff0ed5eb40e248a7fff5ce1224'
 KIT_SHA='885a5add266fc56a5ccaae1de7fc9d0a85ecc295ec670cbb82afe00c6f641203'
+R8_KIT_SHA='d5058df661c15362d35b61c61390988de0cb6791a8a1d1bb2da674398c445c81'
 QMR_SHA='f2cf934da68678cc4a288dd62d036e274f99e86538defa7a53c00e6ea535272c'
 OWNER='/atlas16-kio@ff240000'
 COMPAT='natalnetwork,atlas16-kio-candidate'
 NAMES=('atb2','afsm','afsb','afge','adw1')
 def sha(data):return hashlib.sha256(data).hexdigest()
 def read_qmr3(kit):
- require(sha(kit.read_bytes())==KIT_SHA,'not exact issued R7 fit-only source')
+ require(sha(kit.read_bytes()) in (KIT_SHA,R8_KIT_SHA),'not exact issued R7/R8 fit-only source')
  rows,_=kit_rows(kit);q=rows['qmr3.bin']
  require(len(q)==160 and q[:8]==b'QMR3\x03\x05\x05\0' and sha(q)==QMR_SHA,'QMR3 identity')
  base,span=struct.unpack_from('<II',q,8);require((base,span)==(0xff200000,0x200000),'QMR3 CPU aperture')
