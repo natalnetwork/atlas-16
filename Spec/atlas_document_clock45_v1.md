@@ -163,3 +163,19 @@ mutants. QSF adds explicit metastability assignments for 52 earlier
 observed input/sync-stage names. No broad clock-group exception, no
 constraint on unknown paths or DDR. Source-level R2 kit verified, new
 actual Fit and independent CDC acceptance still required.
+
+R2 Map on the connected Linux build PC stopped in two seconds, exit 3
+(53 errors); no Fit or STA. Source recheck still passed. Actual Quartus
+25.1 translates the deprecated `ADV_NETLIST_OPT_METASTABLE_REGS ON`
+alias to `SYNCHRONIZATION_REGISTER_CHAIN_LENGTH ON` and rejects it:
+the chain length must be an integer. All 52 illegal assignments are
+independently matched to the exact R2 Map report.
+
+R3 changes only QSF metadata assignments and package bookkeeping: use
+the proven earlier AFSM R8 spelling `SYNCHRONIZER_IDENTIFICATION "FORCED IF ASYNCHRONOUS"`
+and `SYNCHRONIZATION_REGISTER_CHAIN_LENGTH 2` on the 26 exact first
+stages, not both stages. Sprite RTL, target CDC SDC, ROM, Qsys, clocks,
+pin assignments and Fit settings remain byte-identical. Package manifest
+verified; actual R3 Map/Fit/STA yet to be measured. Inspect actual
+endpoint/exception coverage and delay/skew reports before any timing
+qualification, even if the next summary is green.

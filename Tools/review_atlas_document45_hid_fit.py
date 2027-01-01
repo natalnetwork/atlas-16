@@ -18,7 +18,7 @@ STAGES={'post-map-source.log','post-map-source.exit-code','retention.json','rete
 REPORT_SUFFIXES=('map.rpt','map.summary','fit.rpt','fit.summary','sta.rpt','sta.summary','pin',
                  'flow.rpt','map.smsg','fit.smsg','sta.smsg')
 REPORTS={OUTPUT+'/'+REV+'.'+s for s in REPORT_SUFFIXES}
-KIT_NAMES={NAME,NAME+'-R2'}
+KIT_NAMES={NAME,NAME+'-R2',NAME+'-R3'}
 
 def sha(data):return hashlib.sha256(data).hexdigest()
 
@@ -66,9 +66,12 @@ def kit_rows(path):
         manifest[m[2]]=m[1]
     require(set(rows)-{'SOURCE-SHA256SUMS'}==set(manifest) and
             all(sha(rows[n])==h for n,h in manifest.items()),'fit kit integrity')
-    if roots=={NAME+'-R2'}:
+    if roots in ({NAME+'-R2'},{NAME+'-R3'}):
         d=json.loads(rows['map-review.json']).get('cdc_r2_candidate',{})
         require(d.get('physical_access_allowed') is False and d.get('staged_sprite_sha256')==sha(rows['rtl/atlas_sprite_cache.sv']) and d.get('sdc_sha256')==sha(rows[REV+'.sdc']) and d.get('synchronizer_assignments')==104,'R2 timing source identity mismatch')
+    if roots=={NAME+'-R3'}:
+        d=json.loads(rows['map-review.json']).get('cdc_r3_candidate',{})
+        require(d.get('physical_access_allowed') is False and d.get('qsf_sha256')==sha(rows[REV+'.qsf']) and d.get('synchronizer_assignments')==52 and d.get('first_stage_count')==26,'R3 QSF correction identity mismatch')
     return rows,manifest
 
 def verify_inputs(rows,kit,manifest):
