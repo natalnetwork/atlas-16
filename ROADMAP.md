@@ -2830,3 +2830,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] R4 targeted path detail and subsequent placement/timing closure; remaining independent CDC/HPS constraints and acceptance.
 - [x] Actual R4 detailed timing and unconstrained path inventory; two critical path families; 22,232 raw KEY0 paths independently counted.
 - [ ] R5 seed 3 actual Map/Fit/STA, then R6 qualified board reset using best actual legacy-logic seed. Physical timing/CDC/HPS still separate.
+- [x] DOS2aj2j actual real Linux VFAT mounted on disposable virtual block device: native guard/receipt/intent create/replace/eject, actual unsafe and read-only rejection, independent three-file readback and read-only fsck.
+- [ ] Physical HPS Linux/FAT32 acceptance on a specifically designated disposable USB/SD medium; persistent journal lifecycle, crash/unplug and failure-recovery tests; no host or production disk writes.

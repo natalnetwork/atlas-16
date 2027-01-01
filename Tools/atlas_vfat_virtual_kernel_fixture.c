@@ -1,0 +1,77 @@
+/* PID1 inside disposable QEMU TCG guest ONLY. Never run on the host.
+ * Actual Linux vfat VFS, actual proc/sys identity and synthetic raw image.
+ * The guest is isolated from all host devices and has no network. */
+#define _GNU_SOURCE
+#include <errno.h>
+#include <fcntl.h>
+#include <linux/magic.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mount.h>
+#include <sys/reboot.h>
+#include <sys/stat.h>
+#include <sys/statfs.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#include "atlas_vfat_intent_replace.h"
+#include "atlas_vfat_volume_receipt.h"
+
+static void shutdown_guest(int ok){puts(ok?"ATLAS VFAT VIRTUAL KERNEL PASS":"ATLAS VFAT VIRTUAL KERNEL FAIL");fflush(stdout);sync();reboot(RB_POWER_OFF);_exit(ok?0:1);}
+#define NEED(x) do{if(!(x)){printf("FAIL line %d: %s errno=%d\n",__LINE__,#x,errno);shutdown_guest(0);}}while(0)
+static void mod(const char *n){char path[128];int k=snprintf(path,sizeof path,"/modules/%s.ko",n);NEED(k>0&&(size_t)k<sizeof path);int fd=open(path,O_RDONLY|O_CLOEXEC);NEED(fd>=0);int r=(int)syscall(SYS_finit_module,fd,"",0);if(r&&errno!=EEXIST){printf("module %s errno=%d\n",n,errno);shutdown_guest(0);}NEED(!close(fd));}
+static int jguard(void *path,int fd){struct stat a,b;return stat(path,&a)||fstat(fd,&b)||a.st_dev!=b.st_dev||a.st_ino!=b.st_ino?ESTALE:0;}
+static int journal(const char *p){NEED(!mkdir(p,0700));int fd=open(p,O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(fd>=0);return fd;}
+static void txn(uint8_t t[16],unsigned x){for(unsigned i=0;i<16;++i)t[i]=(uint8_t)(x+i);}
+int main(void){
+ if(getpid()!=1){fputs("Refusing to run outside disposable guest PID1.\n",stderr);return 2;}
+ setvbuf(stdout,NULL,_IONBF,0);
+ NEED(!mount("proc","/proc","proc",MS_NOSUID|MS_NODEV|MS_NOEXEC,NULL));
+ NEED(!mount("sysfs","/sys","sysfs",MS_NOSUID|MS_NODEV|MS_NOEXEC,NULL));
+ NEED(!mount("devtmpfs","/dev","devtmpfs",MS_NOSUID,NULL));
+ NEED(!mount(NULL,"/",NULL,MS_REC|MS_PRIVATE,NULL));
+ mod("virtio_blk");mod("nls_cp437");mod("nls_ascii");mod("nls_iso8859-1");mod("nls_utf8");mod("fat");mod("vfat");
+ for(unsigned i=0;i<30&&access("/dev/vda",F_OK);++i)usleep(100000);NEED(!access("/dev/vda",F_OK));
+ NEED(!mount("/dev/vda","/volume","vfat",MS_NOSUID|MS_NODEV|MS_NOEXEC,"shortname=winnt,utf8=1,errors=remount-ro"));
+ struct statfs fs;NEED(!statfs("/volume",&fs)&&(unsigned long)fs.f_type==MSDOS_SUPER_MAGIC);
+ struct statx sx;NEED(!statx(AT_FDCWD,"/volume",AT_SYMLINK_NOFOLLOW,STATX_MNT_ID,&sx)&&(sx.stx_mask&STATX_MNT_ID));
+ atlas_vfat_mount *m=NULL;int d=atlas_vfat_mount_open("/volume",sx.stx_mnt_id,sx.stx_dev_major,sx.stx_dev_minor,&m);
+ printf("GUEST actual vfat admission code=%d\n",d);NEED(d==AVM_OK&&m);
+ atlas_vfat_volume_receipt *receipt=NULL;d=atlas_vfat_volume_receipt_open(m,&receipt);printf("GUEST actual kernel receipt code=%d\n",d);NEED(d==AVDS_PRESENT&&receipt);
+ atlas_vfat_exchange *v=NULL;NEED(atlas_vfat_exchange_open(m,&v).code==AVX_OK&&v);
+ int external=atlas_vfat_mount_dup_fd(m);NEED(external>=0);
+ static uint8_t old[515],new[4096],big[AVX_MAX_FILE];
+ for(size_t i=0;i<sizeof old;++i)old[i]=(uint8_t)(i*17+3);
+ for(size_t i=0;i<sizeof new;++i)new[i]=(uint8_t)(i*29+7);
+ for(size_t i=0;i<sizeof big;++i)big[i]=(uint8_t)(i*5+11);
+ uint8_t id[16];const char *j1="/journal/new",*j2="/journal/replace",*j3="/journal/big",*j4="/journal/exists";
+ int fd1=journal(j1),fd2=journal(j2),fd3=journal(j3),fd4=journal(j4);
+ struct atlas_vfat_intent_create_result c;struct atlas_vfat_new_observation no;
+ txn(id,1);d=atlas_vfat_intent_create_new_guarded(v,"PC.TXT",old,sizeof old,fd1,jguard,(void*)j1,id,atlas_vfat_volume_receipt_observe,receipt,&c);
+ printf("GUEST create code=%d phase=%d error=%d intent=%d\n",d,c.exchange.phase,c.exchange.error,c.intent_code);NEED(d==AVX_OK&&c.intent_persisted&&c.creation_started);
+ NEED(atlas_vfat_intent_inspect_new_guarded(external,atlas_vfat_mount_guard,m,atlas_vfat_volume_receipt_observe,receipt,fd1,jguard,(void*)j1,id,&no)==AVX_OK&&no.report.state==AVXN_NEW_PRESENT);
+ struct atlas_vfat_intent_replace_result r;struct atlas_vfat_intent_observation ro;
+ txn(id,21);d=atlas_vfat_intent_replace_guarded(v,"PC.TXT",old,sizeof old,new,sizeof new,fd2,jguard,(void*)j2,id,atlas_vfat_volume_receipt_observe,receipt,&r);
+ printf("GUEST replace code=%d phase=%d error=%d intent=%d\n",d,r.exchange.phase,r.exchange.error,r.intent_code);NEED(d==AVX_OK&&r.intent_persisted&&r.replacement_started);
+ NEED(atlas_vfat_intent_inspect_guarded(external,atlas_vfat_mount_guard,m,atlas_vfat_volume_receipt_observe,receipt,fd2,jguard,(void*)j2,id,&ro)==AVX_OK&&ro.report.state==AVXR_NEW_ONLY);
+ txn(id,41);d=atlas_vfat_intent_create_new_guarded(v,"BIG.BIN",big,sizeof big,fd3,jguard,(void*)j3,id,atlas_vfat_volume_receipt_observe,receipt,&c);
+ printf("GUEST 4MiB create code=%d phase=%d error=%d intent=%d\n",d,c.exchange.phase,c.exchange.error,c.intent_code);NEED(d==AVX_OK&&c.intent_persisted);
+ txn(id,61);d=atlas_vfat_intent_create_new_guarded(v,"PC.TXT",old,sizeof old,fd4,jguard,(void*)j4,id,atlas_vfat_volume_receipt_observe,receipt,&c);
+ printf("GUEST existing target code=%d intent=%d\n",d,c.intent_code);NEED(d==AVX_EXISTS&&c.intent_persisted);
+ static uint8_t check[AVX_MAX_FILE];size_t n=0;NEED(atlas_vfat_exchange_read(v,"PC.TXT",check,sizeof check,&n).code==AVX_OK&&n==sizeof new&&!memcmp(check,new,n));
+ NEED(atlas_vfat_exchange_read(v,"BIG.BIN",check,sizeof check,&n).code==AVX_OK&&n==sizeof big&&!memcmp(check,big,n));
+ NEED(atlas_vfat_exchange_read(v,"KEEP.TXT",check,sizeof check,&n).code==AVX_OK&&n==9&&!memcmp(check,"preserved",9));
+ NEED(atlas_vfat_exchange_prepare_eject(v).code==AVX_OK);
+ close(fd1);close(fd2);close(fd3);close(fd4);close(external);atlas_vfat_exchange_close(v);atlas_vfat_volume_receipt_close(receipt);atlas_vfat_mount_close(m);
+ NEED(!umount2("/volume",0));puts("GUEST normal unmount completed");
+ NEED(!mount("/dev/vda","/volume","vfat",MS_RDONLY|MS_NOSUID|MS_NODEV|MS_NOEXEC,"shortname=winnt,utf8=1,errors=remount-ro"));
+ NEED(!statx(AT_FDCWD,"/volume",AT_SYMLINK_NOFOLLOW,STATX_MNT_ID,&sx)&&(sx.stx_mask&STATX_MNT_ID));
+ m=NULL;d=atlas_vfat_mount_open("/volume",sx.stx_mnt_id,sx.stx_dev_major,sx.stx_dev_minor,&m);
+ printf("GUEST read-only admission rejected code=%d\n",d);NEED(d==AVM_READONLY&&!m);
+ NEED(!umount2("/volume",0));
+ NEED(!mount("/dev/vda","/volume","vfat",MS_NOSUID|MS_NODEV,"shortname=winnt,utf8=1,errors=remount-ro"));
+ NEED(!statx(AT_FDCWD,"/volume",AT_SYMLINK_NOFOLLOW,STATX_MNT_ID,&sx)&&(sx.stx_mask&STATX_MNT_ID));
+ m=NULL;d=atlas_vfat_mount_open("/volume",sx.stx_mnt_id,sx.stx_dev_major,sx.stx_dev_minor,&m);
+ printf("GUEST unsafe exec admission rejected code=%d\n",d);NEED(d==AVM_UNSAFE&&!m);
+ NEED(!umount2("/volume",0));shutdown_guest(1);
+}

@@ -1,0 +1,43 @@
+{
+  "actual_mount_rejections": [
+    "read-only",
+    "unsafe exec"
+  ],
+  "dosfstools_version": "4.2",
+  "fsck_read_only_exit": 0,
+  "guest_operations": [
+    "real vfat mount and independent statx admission",
+    "real device scope and boot/mount receipt",
+    "durable create 515 bytes and inspect",
+    "durable replace 4096 bytes and inspect",
+    "durable create 4 MiB",
+    "existing file refused",
+    "three byte-for-byte guest readbacks",
+    "prepare eject and normal unmount"
+  ],
+  "guest_pass": true,
+  "host_pid_guard": true,
+  "image_bytes": 67108864,
+  "independent_file_count": 3,
+  "independent_files": {
+    "BIG.BIN": {
+      "bytes": 4194304,
+      "sha256": "2ab4c27c20833547248ad8399e470adbdd25c390abb5e6e349ceb9f695945081"
+    },
+    "KEEP.TXT": {
+      "bytes": 9,
+      "sha256": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+    },
+    "PC.TXT": {
+      "bytes": 4096,
+      "sha256": "4bdb590eaadb6efc9fc001b29f09b2af9edf289898cd204289fcf5557d97cb87"
+    }
+  },
+  "journal_location": "volatile guest initramfs; no crash/power loss guarantee",
+  "journal_power_loss_tested": false,
+  "kernel": "6.12.117+deb13-cloud-amd64",
+  "physical_hps_tested": false,
+  "physical_media_tested": false,
+  "qemu_version": "10.0.13",
+  "virtualization": "QEMU TCG"
+}

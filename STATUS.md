@@ -4859,3 +4859,6 @@ CV25 converter environment independently prepared: nine exact official
 source blobs and three pinned Python 2 packages, offline help/version
 smoke passes, altered/linked/extra inputs rejected. No actual HPS handoff
 or vendor conversion; actual assembler output and safe boot remain open.
+
+## 2027-01-01 — DOS2aj2j (real Linux VFAT, virtual block device)
+Actual isolated QEMU TCG Linux 6.12.117 guest mounted a fresh synthetic 64 MiB FAT32 image with a real VFAT filesystem (no host mount or physical disk). Production mount guard, device-scope/volume receipt, durable intent create/replace, inspect and eject passed: 515-byte creation, 4096-byte replacement, 4 MiB creation, existing-target refusal, unchanged unrelated file, normal unmount. Actual read-only and executable mounts refused. Independent host mtools readback verified all three files byte-for-byte; fsck.fat -n exit 0. No production code change; reproducible guest fixture and result JSON. Journal was volatile guest RAM: crash/power-loss persistence, physical HPS/SD/USB, unplug and physical media remain open. No hardware programming.
