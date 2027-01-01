@@ -18,7 +18,7 @@ STAGES={'post-map-source.log','post-map-source.exit-code','retention.json','rete
 REPORT_SUFFIXES=('map.rpt','map.summary','fit.rpt','fit.summary','sta.rpt','sta.summary','pin',
                  'flow.rpt','map.smsg','fit.smsg','sta.smsg')
 REPORTS={OUTPUT+'/'+REV+'.'+s for s in REPORT_SUFFIXES}
-KIT_NAMES={NAME,NAME+'-R2',NAME+'-R3',NAME+'-R4',NAME+'-R5',NAME+'-R6'}
+KIT_NAMES={NAME,NAME+'-R2',NAME+'-R3',NAME+'-R4',NAME+'-R5',NAME+'-R6',NAME+'-R7'}
 
 def sha(data):return hashlib.sha256(data).hexdigest()
 
@@ -66,10 +66,10 @@ def kit_rows(path):
         manifest[m[2]]=m[1]
     require(set(rows)-{'SOURCE-SHA256SUMS'}==set(manifest) and
             all(sha(rows[n])==h for n,h in manifest.items()),'fit kit integrity')
-    if roots in ({NAME+'-R2'},{NAME+'-R3'},{NAME+'-R4'},{NAME+'-R5'},{NAME+'-R6'}):
+    if roots in ({NAME+'-R2'},{NAME+'-R3'},{NAME+'-R4'},{NAME+'-R5'},{NAME+'-R6'},{NAME+'-R7'}):
         d=json.loads(rows['map-review.json']).get('cdc_r2_candidate',{})
-        require(d.get('physical_access_allowed') is False and d.get('staged_sprite_sha256')==sha(rows['rtl/atlas_sprite_cache.sv']) and (roots in ({NAME+'-R4'},{NAME+'-R5'},{NAME+'-R6'}) or d.get('sdc_sha256')==sha(rows[REV+'.sdc'])) and d.get('synchronizer_assignments')==104,'R2 timing source identity mismatch')
-    if roots in ({NAME+'-R3'},{NAME+'-R4'},{NAME+'-R5'},{NAME+'-R6'}):
+        require(d.get('physical_access_allowed') is False and d.get('staged_sprite_sha256')==sha(rows['rtl/atlas_sprite_cache.sv']) and (roots in ({NAME+'-R4'},{NAME+'-R5'},{NAME+'-R6'},{NAME+'-R7'}) or d.get('sdc_sha256')==sha(rows[REV+'.sdc'])) and d.get('synchronizer_assignments')==104,'R2 timing source identity mismatch')
+    if roots in ({NAME+'-R3'},{NAME+'-R4'},{NAME+'-R5'},{NAME+'-R6'},{NAME+'-R7'}):
         d=json.loads(rows['map-review.json']).get('cdc_r3_candidate',{})
         require(d.get('physical_access_allowed') is False and d.get('qsf_sha256')==sha(rows[REV+'.qsf']) and d.get('synchronizer_assignments')==52 and d.get('first_stage_count')==26,'R3 QSF correction identity mismatch')
     if roots=={NAME+'-R4'}:
@@ -87,6 +87,15 @@ def kit_rows(path):
                 d.get('sdc_sha256')==sha(rows[REV+'.sdc']) and
                 d.get('row_pool_sha256')==sha(rows['rtl/atlas_854_line_pool.sv']) and
                 d.get('control_groups')==30 and d.get('bundle_groups')==9,'R6 exact diagnostic source identity mismatch')
+    if roots=={NAME+'-R7'}:
+        d=json.loads(rows['map-review.json']).get('cdc_r7_candidate',{})
+        require(d.get('physical_access_allowed') is False and d.get('strict_postfit_required') is True and
+                d.get('r6_kit_sha256')=='b8339ba53264990e1c430e04905edffd801efad8c03ae4223dd2edd8745a9584' and
+                d.get('r6_fit_sha256')=='d6d5dec1d84c97ab259b882a7ea8d95aede8e59fde0838a0dd5eef28180a74c5' and
+                d.get('r6_reset_experiment_sha256')=='1d597ed938699e610003ba94e022c401a69f7d8f1ae48afb40df4b6e15bbe30e' and
+                d.get('sdc_sha256')==sha(rows[REV+'.sdc']) and d.get('scanout_sha256')==sha(rows['rtl/atlas_854_scanout.sv']) and
+                d.get('control_groups')==26 and d.get('reset_pins')==4 and d.get('bundle_groups')==9 and d.get('setup_only') is True,
+                'R7 exact diagnostic source identity mismatch')
     return rows,manifest
 
 def verify_inputs(rows,kit,manifest):
@@ -206,7 +215,7 @@ def review(archive,issued_kit):
         'integrity_ok','fit_success','structural_retention_ok','hid_structure_observed',
         'pins_match','clock_periods_match','timing_complete','reported_timing_nonnegative',
         'hps_margin_table_complete')) and result['hps_negative_margin_count']==0
-    if 'cdc_r5_candidate' in info or 'cdc_r6_candidate' in info:
+    if any(k in info for k in ('cdc_r5_candidate','cdc_r6_candidate','cdc_r7_candidate')):
         result['strict_postfit_clock_proof_required']=True
         result['deferred_clock_proof_messages_fit']=rows['fit.log'].count(b'ATLAS16 CLOCK PROOF DEFERRED')
         result['deferred_clock_proof_messages_sta']=rows.get('sta.log',b'').count(b'ATLAS16 CLOCK PROOF DEFERRED')
