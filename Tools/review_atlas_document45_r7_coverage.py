@@ -4,7 +4,7 @@ import argparse,collections,csv,io,json,math,re,tarfile,zipfile
 from pathlib import Path,PurePosixPath
 from review_atlas_afsm_fit_evidence import require,exit_code,native45_clock_profile
 from review_atlas_document45_hid_fit import review as fit_review,returned_rows,kit_rows,sha,REV,OUTPUT
-from package_atlas_document45_r7_coverage import NAME,BASE,canonical_qsf_hashes
+from package_atlas_document45_r7_coverage import NAME,BASE,canonical_qsf_hashes,identity
 CORNERS=('slow_cold','slow_hot','fast_cold','fast_hot')
 RESET_NAMES=tuple(f'{p}[{i}]' for p in ('atlas16_top:core|external_720p.reset_pipe','atlas_native720_hdmi_out:native_output.output_bank|pixel_reset_pipe') for i in (0,1))
 BASE_REPORTS={'unconstrained','clock_setup','clock_hold'}|{s+'_'+c for c in CORNERS for s in ('mtbf','pulse','sys_setup','sys_hold','sys_recovery','sys_removal','pix_setup','pix_hold','pix_recovery','pix_removal')}
@@ -61,16 +61,17 @@ def tsv(b,fields):
  r=csv.DictReader(io.StringIO(b.decode()),delimiter='\t')
  require(r.fieldnames==fields,'unexpected TSV schema')
  rows=list(r);require(all(None not in row and None not in row.values() for row in rows),'bad TSV row');return rows
-def review(fit,kit,details,detailkit):
- require(sha(kit.read_bytes())==BASE,'wrong exact R7 kit')
+def review(fit,kit,details,detailkit,*,variant='r7'):
+ name,_,_,base=identity(variant)
+ require(sha(kit.read_bytes())==base,'wrong exact timing kit')
  f=fit_review(fit,kit);prior=returned_rows(fit);original,manifest=kit_rows(kit)
  require(all(f.get(k) is True for k in ('integrity_ok','fit_success','structural_retention_ok','hid_structure_observed','pins_match','clock_periods_match','timing_complete')),'ineligible fit')
  a=archive(details);require(OTHER<=set(a),'incomplete detail metadata')
  with zipfile.ZipFile(detailkit) as z:
-  n=NAME+'/gate.json';require(z.namelist().count(n)==1 and z.getinfo(n).file_size<100000 and z.read(n)==a['gate.json'],'detail gate mismatch')
+  n=name+'/gate.json';require(z.namelist().count(n)==1 and z.getinfo(n).file_size<100000 and z.read(n)==a['gate.json'],'detail gate mismatch')
  g=json.loads(a['gate.json']);files=dict(manifest);files.update({n:sha(b) for n,b in prior.items()})
  ok,clk=native45_clock_profile(prior[OUTPUT+'/'+REV+'.sta.rpt'].decode())
- require(ok and g['status']=='exact_r7_coverage_diagnostic_only' and g['revision']==REV and not g['physical_access_allowed'] and g['source_kit_sha256']==BASE and g['fit_evidence_sha256']==sha(fit.read_bytes()) and g['files']==files and g['qsf_accepted_sha256']==canonical_qsf_hashes(original[REV+'.qsf']) and [g['system_clock'],g['pixel_clock']]==list(clk),'incorrect detail identity')
+ require(ok and g['status']==f'exact_{variant}_coverage_diagnostic_only' and g['revision']==REV and not g['physical_access_allowed'] and g['source_kit_sha256']==base and g['fit_evidence_sha256']==sha(fit.read_bytes()) and g['files']==files and g['qsf_accepted_sha256']==canonical_qsf_hashes(original[REV+'.qsf']) and [g['system_clock'],g['pixel_clock']]==list(clk),'incorrect detail identity')
  require(exit_code(a['cdc.exit-code'])==0 and exit_code(a['postcheck.exit-code'])==0,'detail/postcheck failed')
  status=tsv(a['report_status.tsv'],['report','status']);require(len(status)==202 and {r['report'] for r in status}==REPORTS and all(r['status']=='OK' for r in status),'incomplete report coverage')
  require({n+'.rpt' for n in REPORTS}<=set(a),'missing reports')
@@ -83,11 +84,11 @@ def review(fit,kit,details,detailkit):
  failures=[n for n,v in metrics.items() if not v['ok'] or (n.startswith('max_skew_') and v['count']!=18)]
  # Scope closure only: unresolved I/O, vendor constraints, MTBF and
  # device provider/boot/real acceptance remain independently mandatory.
- return dict(status='r7_audited_timing_scope_only',reports_complete=True,reset_scope=resets,failed_reports=failures,
+ return dict(status=f'{variant}_audited_timing_scope_only',reports_complete=True,reset_scope=resets,failed_reports=failures,
      audited_timing_scope_pass=f['reported_timing_nonnegative'] and f['hps_negative_margin_count']==0 and resets['scope_pass'] and not failures,
      unconstrained_summary=f['unconstrained_summary'],vendor_ignored_review_required=True,mtbf_review_required=True,
      provider_qualified=False,boot_qualified=False,physical_access_allowed=False,metrics=metrics)
 if __name__=='__main__':
  p=argparse.ArgumentParser(description=__doc__)
  for n in ('fit','kit','details','detailkit'):p.add_argument(n,type=Path)
- a=p.parse_args();print(json.dumps(review(a.fit,a.kit,a.details,a.detailkit),sort_keys=True,indent=2))
+ p.add_argument('--variant',choices=['r7','r8'],default='r7');a=p.parse_args();print(json.dumps(review(a.fit,a.kit,a.details,a.detailkit,variant=a.variant),sort_keys=True,indent=2))

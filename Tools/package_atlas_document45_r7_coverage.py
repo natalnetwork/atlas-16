@@ -11,6 +11,14 @@ from package_atlas_document45_r6_coverage import tcl as r6_tcl,VERIFY,canonical_
 NAME='Atlas16-Document45-HID-Fit-R7-Coverage';RESULT=NAME+'-Evidence.tar.gz'
 FIT='Atlas16-Document45-HID-Fit-R7'
 BASE='885a5add266fc56a5ccaae1de7fc9d0a85ecc295ec670cbb82afe00c6f641203'
+R8_BASE='d5058df661c15362d35b61c61390988de0cb6791a8a1d1bb2da674398c445c81'
+
+def identity(variant):
+ if variant=='r7':return NAME,RESULT,FIT,BASE
+ if variant=='r8':
+  fit='Atlas16-Document45-HID-Fit-R8-Seed3';name=fit+'-Coverage'
+  return name,name+'-Evidence.tar.gz',fit,R8_BASE
+ raise ValueError('unknown coverage variant')
 RESET=r'''
 set reset_out [open [file join $dest reset_pins.tsv] w]
 puts $reset_out "register\tpin\tsource_clock\tkind"
@@ -66,24 +74,25 @@ def tcl():
  mark='project_close\n'
  require(s.count(mark)==1,'R7 close anchor')
  return s.replace(mark,'close $reset_paths\n'+mark)
-def package(ev,kit,out):
- require(not out.exists() and not out.is_symlink() and sha(kit.read_bytes())==BASE,'not exact R7 kit or output exists')
+def package(ev,kit,out,*,variant='r7'):
+ name,result,fit_name,base=identity(variant)
+ require(not out.exists() and not out.is_symlink() and sha(kit.read_bytes())==base,'not exact R7 kit or output exists')
  r=review(ev,kit)
  require(all(r.get(k) is True for k in ('integrity_ok','fit_success','structural_retention_ok','hid_structure_observed','pins_match','clock_periods_match','timing_reports_available','timing_complete')),'no qualified fitted identity')
  rows=returned_rows(ev);original,manifest=kit_rows(kit)
  ok,clocks=native45_clock_profile(rows[OUTPUT+'/'+REV+'.sta.rpt'].decode());require(ok,'clock inventory mismatch')
  files=dict(manifest);files.update({n:sha(b) for n,b in rows.items()})
  accepted=canonical_qsf_hashes(original[REV+'.qsf']);require(files[REV+'.qsf'] in accepted,'QSF identity')
- g=dict(status='exact_r7_coverage_diagnostic_only',top=TOP[:-3],revision=REV,system_clock=clocks[0],pixel_clock=clocks[1],fit_candidate=False,physical_access_allowed=False,source_kit_sha256=BASE,fit_evidence_sha256=sha(ev.read_bytes()),files=files,qsf_accepted_sha256=accepted)
- run=BASE_RUN.replace('Atlas16-Document45-HID-Fit-CDC-Evidence.tar.gz',RESULT).replace('Downloads/Atlas16-Document45-HID-Fit}',f'Downloads/Atlas16-Document45-HID-Fit/{FIT}'+'}').replace('document45_cdc_evidence','document45_r7_coverage_evidence')
- entries={'gate.json':json.dumps(g,sort_keys=True,indent=2)+'\n','verify_local.py':VERIFY,'cdc.tcl':tcl(),'cdc.sh':run,'START-HIER.txt':f'ATLAS16 R7 Detail-Coverage. Vorhandenes Fit-Projekt, kein neuer Build.\nbash cdc.sh ~/Downloads/Atlas16-Document45-HID-Fit/{FIT}\nErgebnis: {RESULT}\nKeine Programmierung.\n'}
+ g=dict(status=f'exact_{variant}_coverage_diagnostic_only',top=TOP[:-3],revision=REV,system_clock=clocks[0],pixel_clock=clocks[1],fit_candidate=False,physical_access_allowed=False,source_kit_sha256=base,fit_evidence_sha256=sha(ev.read_bytes()),files=files,qsf_accepted_sha256=accepted)
+ run=BASE_RUN.replace('Atlas16-Document45-HID-Fit-CDC-Evidence.tar.gz',result).replace('Downloads/Atlas16-Document45-HID-Fit}',f'Downloads/Atlas16-Document45-HID-Fit/{fit_name}'+'}').replace('document45_cdc_evidence',f'document45_{variant}_coverage_evidence')
+ entries={'gate.json':json.dumps(g,sort_keys=True,indent=2)+'\n','verify_local.py':VERIFY,'cdc.tcl':tcl(),'cdc.sh':run,'START-HIER.txt':f'ATLAS16 {variant.upper()} Detail-Coverage. Vorhandenes Fit-Projekt, kein neuer Build.\nbash cdc.sh ~/Downloads/Atlas16-Document45-HID-Fit/{fit_name}\nErgebnis: {result}\nKeine Programmierung.\n'}
  with zipfile.ZipFile(out,'x',zipfile.ZIP_DEFLATED) as z:
-  for n,b in sorted(entries.items()):z.writestr(NAME+'/'+n,b)
+  for n,b in sorted(entries.items()):z.writestr(name+'/'+n,b)
  with zipfile.ZipFile(out) as z:require(z.testzip() is None,'bad coverage kit')
  with tempfile.TemporaryDirectory() as td:
   d=Path(td);(d/'cdc.sh').write_text(run);subprocess.run(['bash','-n',str(d/'cdc.sh')],check=True)
- print('PASS source-bound R7 coverage candidate',sha(out.read_bytes()))
+ print(f'PASS source-bound {variant.upper()} coverage candidate',sha(out.read_bytes()))
 if __name__=='__main__':
  p=argparse.ArgumentParser(description=__doc__)
  for n in ('ev','kit','out'):p.add_argument(n,type=Path)
- a=p.parse_args();package(a.ev,a.kit,a.out)
+ p.add_argument('--variant',choices=['r7','r8'],default='r7');a=p.parse_args();package(a.ev,a.kit,a.out,variant=a.variant)
