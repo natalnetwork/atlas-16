@@ -1,0 +1,49 @@
+{
+  "cases": {
+    "reconfigure": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST fsconfig same-superblock rw result=0 errno=0",
+        "GUEST same detached RO mount after reconfigure; primary FAT dirty=1",
+        "GUEST synthetic FAT32 same-superblock reconfiguration experiment PASS",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "reconfigure_exchange": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST fsconfig same-superblock rw result=0 errno=0",
+        "GUEST same detached RO mount after reconfigure; primary FAT dirty=1",
+        "GUEST original pre-mount disk inventory matches attached RO transition",
+        "GUEST exact same mount attached RO, then explicitly enabled and guarded write flushed",
+        "GUEST synthetic FAT32 attach and guarded write experiment PASS",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "independent_file_readback_and_directory": true,
+      "raw_image_unchanged": false
+    }
+  },
+  "device_tree_sha256": "cb35d197143510bcdadf022f925c23735c4e453f4aa7a207cfbc2b6fb99cb24d",
+  "kernel": "6.12.117+deb13-armmp",
+  "kernel_sha256": "1a5b58e752f586291644154ac97cfab4b9aa8236721b68c7fc675d15f746a66d",
+  "physical_hps_execution": false,
+  "production_writable_admission": false,
+  "scope_parser_cases": 68,
+  "target_execution": false,
+  "target_socfpga_kernel_execution": false,
+  "virtual_machine": "QEMU vexpress-a9 Cortex-A9 TCG",
+  "writable_media_release": false
+}

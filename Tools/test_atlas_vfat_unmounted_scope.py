@@ -29,6 +29,8 @@ def main():
             'atlas_vfat_unmounted_scope_open':([C.c_uint32,C.c_uint32,C.c_uint64,C.c_uint64,C.POINTER(P)],C.c_int),
             'atlas_vfat_unmounted_scope_check':([P],C.c_int),
             'atlas_vfat_unmounted_scope_close':([P],None),
+            'atlas_vfat_attached_ro_mountinfo_check':([C.c_char_p,C.c_size_t,C.c_char_p,C.c_uint64,C.c_uint32,C.c_uint32,C.POINTER(Id),C.c_size_t],C.c_int),
+            'atlas_vfat_unmounted_scope_observe_attached_ro':([P,C.c_char_p,C.c_uint64],C.c_int),
             'fixture_set_sysfs':([C.c_char_p,C.c_char_p],None),
             'fixture_set_evidence':([C.c_char_p],None),
             'fixture_sysfs_wrong':([C.c_int],None),
@@ -89,5 +91,36 @@ def main():
         evidence.write_bytes(baseline);sw.write_text('Filename\tType\tSize\tUsed\tPriority\n/swap file 1 1 1\n');op(SWAP)
         sw.write_text('Filename\tType\tSize\tUsed\tPriority\n');l.fixture_sysfs_wrong(1);op(UNAVAILABLE);l.fixture_sysfs_wrong(0)
         l.fixture_proc_wrong(1);op(UNAVAILABLE);l.fixture_proc_wrong(0)
-        print(f'PASS {cases} independent unmounted scope cases; no block-device access')
+        ro=part.replace(b'rw,nosuid',b'ro,nosuid')
+        def check_ro(blob,want):
+            nonlocal cases
+            cases+=1;got=l.atlas_vfat_attached_ro_mountinfo_check(blob,len(blob),b'/media/ATLAS',42,8,17,ids,3)
+            assert got==want,(got,want,blob[:250])
+        check_ro(baseline+ro,0)
+        check_ro(baseline+part,4)
+        check_ro(baseline+ro.replace(b'/dev/sdb1 rw',b'/dev/sdb1 ro'),4)
+        check_ro(baseline+ro.replace(b'nodev',b'dev'),4)
+        check_ro(baseline+ro.replace(b'8:17',b'8:18'),4)
+        check_ro(baseline+ro.replace(b'/media/ATLAS',b'/media/OTHER'),4)
+        check_ro(baseline+ro+part.replace(b'42 ',b'43 ').replace(b'/media/ATLAS',b'/other'),2)
+        check_ro(baseline+ro+part.replace(b'42 ',b'43 ').replace(b'8:17',b'8:18').replace(b'/media/ATLAS',b'/other'),9)
+        check_ro(baseline+ro.replace(b' - ',b' shared:2 - '),10)
+        check_ro(baseline,1)
+        check_ro(baseline+ro[:-1],5)
+        def attached(want,path=b'/media/ATLAS',mid=42,change=None):
+            nonlocal cases
+            evidence.write_bytes(baseline);v=op(ABSENT)
+            evidence.write_bytes(baseline+ro if change is None else change)
+            cases+=1;got=l.atlas_vfat_unmounted_scope_observe_attached_ro(v,path,mid);assert got==want,(got,want)
+            if want==PRESENT:
+                cases+=1;assert l.atlas_vfat_unmounted_scope_observe_attached_ro(v,path,mid)==PRESENT
+                cases+=1;assert l.atlas_vfat_unmounted_scope_observe_attached_ro(v,path,mid+1)==CHANGED
+            evidence.write_bytes(baseline+ro)
+            cases+=1;assert l.atlas_vfat_unmounted_scope_observe_attached_ro(v,path,mid)==(CHANGED if want==PRESENT else want)
+            l.atlas_vfat_unmounted_scope_close(v)
+        attached(PRESENT)
+        attached(CHANGED,change=baseline+part)
+        attached(BUSY,change=baseline+ro+part.replace(b'42 ',b'43 ').replace(b'8:17',b'8:18').replace(b'/media/ATLAS',b'/other'))
+        attached(PROPAGATING,change=baseline+ro.replace(b' - ',b' shared:2 - '))
+        print(f'PASS {cases} independent unmounted and transitional scope cases; no block-device access')
 if __name__=='__main__':main()

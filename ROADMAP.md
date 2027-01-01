@@ -2859,3 +2859,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] DOS2aj2x verified bounded RO root catalog and DOS wildcard filtering; explicit diagnostic CLI list/capture digest.
 - [ ] Dedicated trusted target userspace/entropy readiness and actual protected HPS boot; native UI/guest import routing, physical exchange and persistence remain separate.
 - [ ] Same-device controlled RW transition, independently verified dirty state and safe flush/eject, explicit physical disposable-media acceptance; no blanket FAT32 write permission.
+- [x] DOS2aj2y synthetic ARM same-mount two-stage transition and guarded write experiments; original inventory across RO attachment verified; 68 scope cases.
+- [ ] Production opaque transition ownership; post-enable original scope/receipt binding, independent dirty witness, partial failure and power cut, target boot and physical disposable-media acceptance.

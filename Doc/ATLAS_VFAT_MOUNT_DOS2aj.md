@@ -255,3 +255,36 @@ Der native AFW1-Transfer bleibt bei 512-Byte-Chunks. Nachweise:
 `Spec/atlas_vfat_detached_capture_results_v1.json`.
 Kein native DIR-Gastpfad für das externe Medium, keine echte
 USB-Freigabe oder Schreibfreigabe.
+
+### DOS2aj2y: kontrollierte Übergangsexperimente (nur Wegwerf-VM)
+
+Auf einem ausschließlich synthetischen FAT32-Rohabbild erlaubt der
+Linux-Mount-API-Aufruf die Vorbereitung desselben Superblocks auf RW,
+während der Mount selbst RO bleibt. Der echte Dirty-Bit-Wechsel
+wurde unabhängig gelesen; ein Dateierstellungsversuch blieb EROFS.
+Der Rückweg RO stellt sämtliche ursprünglichen Bytes wieder her.
+In einem zweiten Experiment wurde genau dieses Mountobjekt zunächst
+RO in das feste private Testverzeichnis verschoben, das ursprüngliche
+ganze Disk-Inventar verglichen, erst im Fixture explizit RW
+freigegeben. Der vorhandene kontrollierte Exchange-Pfad schrieb
+eine neue Testdatei, las diese und das unberührte Original zurück,
+flushte und mountete regulär aus. Unabhängige Offline-Prüfung und
+mtools-Verzeichnis/Dateien stimmen exakt.
+
+Die neue Produktions-Hilfsfunktion beobachtet lediglich die eine
+erwartete RO-Einhängung mit vorbereitetem RW-Superblock unter
+Beibehaltung von Diskseq, Geometrie, ganzem ursprünglichem
+Disk-Inventar, privatem Namensraum und nodev/nosuid/noexec.
+68 Scope-Fälle (25 zusätzliche) und bisherige Release-/Receipt-
+Prüfungen bestanden. Fehlende/abweichende Nachweise bleiben
+dauerhaft gesperrt. Der tatsächliche gelinkte 5.15.1-Zielkandidat
+enthält die drei zusätzlichen Mount-API-Systemaufrufe und die
+FAT-Remount-Routinen; die Zielkernel-Quellen zeigen, dass der
+Dirty-Markierungsschreibfehler nicht durch den Remount-Rückgabewert
+sicher erkennbar ist. Daher unabhängige Dirty-State-Prüfung zwingend,
+kein Schreibzugriff bei fehlendem Nachweis. 45 mutierte ABI-
+Nachweise abgewiesen. Vollständiger Produktionszustandsautomat,
+Post-Enable-Inventarbindung, Fehler- und Stromausfallpfade,
+echter HPS-Boot und physische Freigabe bleiben offen.
+Siehe `Spec/atlas_vfat_same_mount_transition_v1.md` und
+`Spec/atlas_vfat_same_mount_transition_results_v1.json`.

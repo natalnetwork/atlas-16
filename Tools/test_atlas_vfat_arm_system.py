@@ -85,7 +85,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('arm-qemu-root','qemu-libs-root','fat-tools-root','arm-checker-root','arm-toolchain-root'):
         p.add_argument('--'+name,required=True,type=Path)
-    p.add_argument('--media-fragment',type=Path);p.add_argument('--case',choices=('clean','corrupt','sandbox','handoff','handoff_corrupt','handoff_fault','handoff_recheck','cli_verify','cli_handoff','cli_corrupt','cli_list','cli_capture','capture','import','list','cli_all','all'),default='all');p.add_argument('--report',type=Path)
+    p.add_argument('--media-fragment',type=Path);p.add_argument('--case',choices=('clean','corrupt','sandbox','handoff','handoff_corrupt','handoff_fault','handoff_recheck','cli_verify','cli_handoff','cli_corrupt','cli_list','cli_capture','capture','import','list','reconfigure','reconfigure_exchange','cli_all','all'),default='all');p.add_argument('--report',type=Path)
     a=p.parse_args();
     if a.case.startswith('cli') and not a.media_fragment:p.error('explicit pinned media fragment required for CLI cases')
     q=a.arm_qemu_root.resolve();ql=a.qemu_libs_root.resolve();ft=a.fat_tools_root.resolve();ar=a.arm_checker_root.resolve();cross=a.arm_toolchain_root.resolve()
@@ -142,12 +142,21 @@ def main():
             if vm.returncode:raise RuntimeError(vm.stdout[-6000:]+vm.stderr[-2000:])
             lines=[l for l in vm.stdout.splitlines() if l.startswith(('GUEST ','ATLAS VFAT','FAIL '))]
             print('\n'.join(lines),flush=True)
-            marker={'clean':'GUEST offline clean check PASS; no FAT mount','corrupt':'GUEST clear headers but corrupt FAT refused; no FAT mount','sandbox':'GUEST sandbox forbidden syscalls refused; no FAT mount','handoff':'GUEST detached read-only mount verified and closed; no namespace attachment','handoff_corrupt':'GUEST corrupt volume refused before detached RO mount','handoff_fault':'GUEST missing RO witness fenced and detached mount closed','handoff_recheck':'GUEST second checker refusal fenced and detached mount closed','cli_verify':'GUEST packaged ARM CLI verify-only PASS','cli_handoff':'GUEST packaged ARM CLI provisional RO PASS','cli_corrupt':'GUEST packaged ARM CLI corrupt refused with actionable message','capture':'GUEST detached FAT32 import capture 4MiB and failures PASS','import':'GUEST FAT32 to AtlasFS durable import and independent image digest PASS','list':'GUEST detached FAT32 root catalog and DOS masks PASS','cli_list':'GUEST packaged ARM CLI wildcard list PASS','cli_capture':'GUEST packaged ARM CLI capture digest PASS'}[case]
+            marker={'clean':'GUEST offline clean check PASS; no FAT mount','corrupt':'GUEST clear headers but corrupt FAT refused; no FAT mount','sandbox':'GUEST sandbox forbidden syscalls refused; no FAT mount','handoff':'GUEST detached read-only mount verified and closed; no namespace attachment','handoff_corrupt':'GUEST corrupt volume refused before detached RO mount','handoff_fault':'GUEST missing RO witness fenced and detached mount closed','handoff_recheck':'GUEST second checker refusal fenced and detached mount closed','cli_verify':'GUEST packaged ARM CLI verify-only PASS','cli_handoff':'GUEST packaged ARM CLI provisional RO PASS','cli_corrupt':'GUEST packaged ARM CLI corrupt refused with actionable message','capture':'GUEST detached FAT32 import capture 4MiB and failures PASS','import':'GUEST FAT32 to AtlasFS durable import and independent image digest PASS','list':'GUEST detached FAT32 root catalog and DOS masks PASS','cli_list':'GUEST packaged ARM CLI wildcard list PASS','cli_capture':'GUEST packaged ARM CLI capture digest PASS','reconfigure':'GUEST synthetic FAT32 same-superblock reconfiguration experiment PASS','reconfigure_exchange':'GUEST synthetic FAT32 attach and guarded write experiment PASS'}[case]
             if 'ATLAS VFAT VIRTUAL KERNEL PASS' not in lines or marker not in lines or 'ATLAS VFAT VIRTUAL KERNEL FAIL' in lines:raise RuntimeError(vm.stdout[-6000:]+vm.stderr[-2000:])
             if case=='handoff':assert 'GUEST read-only detached file bytes, EOF, invalid names and sticky loss verified' in lines
-            assert hashfile(image)==before
+            if case=='reconfigure_exchange':
+                assert hashfile(image)!=before
+                ext=d/'readback';ext.mkdir()
+                run([ft/'usr/bin/mcopy','-i',image,'::KEEP.TXT',ext/'keep.txt'])
+                run([ft/'usr/bin/mcopy','-i',image,'::ATLAS.TXT',ext/'atlas.txt'])
+                assert (ext/'keep.txt').read_bytes()==b'preserved' and (ext/'atlas.txt').read_bytes()==b'new verified file'
+                directory=subprocess.check_output([str(ft/'usr/bin/mdir'),'-b','-i',str(image),'::/'],text=True)
+                assert {x.strip() for x in directory.splitlines() if x.strip()}=={'::/KEEP.TXT','::/ATLAS.TXT'}
+            else:assert hashfile(image)==before
             host=subprocess.run([str(ft/'usr/sbin/fsck.fat'),'-n',str(image)],capture_output=True);assert host.returncode==(1 if case in ('corrupt','handoff_corrupt','cli_corrupt') else 0)
-            results[case]={'guest_pass':True,'raw_image_unchanged':True,'host_checker_exit':host.returncode,'guest_lines':lines}
+            results[case]={'guest_pass':True,'raw_image_unchanged':case!='reconfigure_exchange','host_checker_exit':host.returncode,'guest_lines':lines}
+            if case=='reconfigure_exchange':results[case]['independent_file_readback_and_directory']=True
             if case=='import':
                 rng=next((q/'usr/lib/modules'/release).rglob('virtio-rng.ko.xz'))
                 results[case].update({'source_bytes':4*1024*1024,'source_chunks':8192,'native_frames':8194,

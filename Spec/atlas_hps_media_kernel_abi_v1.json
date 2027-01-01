@@ -3,6 +3,9 @@
     "fsconfig": 431,
     "fsmount": 432,
     "fsopen": 430,
+    "fspick": 433,
+    "mount_setattr": 442,
+    "move_mount": 429,
     "openat2": 437,
     "statx": 397
   },
@@ -49,7 +52,12 @@
     "vfat_fs_type",
     "diskseq_show",
     "blkdev_ioctl",
-    "devtmpfs_mount"
+    "devtmpfs_mount",
+    "sys_fspick",
+    "sys_move_mount",
+    "sys_mount_setattr",
+    "fat_remount",
+    "fat_set_state"
   ],
   "physical_hps_execution": false,
   "rootfs": "existing minimal non-interactive init; media diagnostic is separate and not activated",
@@ -57,6 +65,7 @@
     "arch/arm/tools/syscall.tbl": "1d76d3aac29959f5ec881a93142157110812e12853952ce71bd7401eb388aeb5",
     "block/genhd.c": "64846f905235c5cb6e4eb750ea7710d854ca99f2bc9774e0bb1f52031bc6e829",
     "block/ioctl.c": "f709e06b53c78431a36b49a9c0289825f93e4ac30f7b600eac8a4ce12eae9795",
+    "fs/fat/inode.c": "fc31da19071e9a59b1cb902959e2a6f219a6f9d6b819be1fe6e8be408cc23dcf",
     "fs/fsopen.c": "5ff8bcaf653e1d4e7dbe12781eec15a13e999a9502db0f52eb934236af548c49",
     "fs/namespace.c": "f648e2b171c6dccf765cc79a111fd39385e00c24662088ffda1345fbaf7b47d1",
     "fs/stat.c": "c44c35aa8c1e766e1187fda0ad5d3dfb9b0cc2218ead2c37f3af9f58bd88ffa3",
@@ -65,6 +74,8 @@
     "include/uapi/linux/stat.h": "f68727af2b26d4dd6c0bb23c827cf670d2721f047bf3f6fc5e62ad6c9171be14"
   },
   "status": "exact_linked_target_fat32_read_only_abi_present",
+  "target_dirty_witness_required": true,
+  "target_reconfiguration_execution": false,
   "target_socfpga_kernel_execution": false,
   "writable_media_release": false
 }

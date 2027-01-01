@@ -13,5 +13,11 @@ typedef struct atlas_vfat_unmounted_scope atlas_vfat_unmounted_scope;
 int atlas_vfat_unmounted_scope_open(uint32_t,uint32_t,uint64_t,uint64_t,
     atlas_vfat_unmounted_scope **);
 int atlas_vfat_unmounted_scope_check(atlas_vfat_unmounted_scope *);
+/* After a separately controlled attachment, compare exact pre-mount
+ * inventory and pinned namespace to the one permitted transitional RO
+ * mount. One identity only, sticky loss. No mount, write or grant. */
+int atlas_vfat_unmounted_scope_observe_attached_ro(atlas_vfat_unmounted_scope *,
+    const char *,uint64_t);
+
 void atlas_vfat_unmounted_scope_close(atlas_vfat_unmounted_scope *);
 #endif

@@ -338,6 +338,8 @@ struct atlas_vfat_unmounted_scope {
     atlas_vfat_release ns;
     struct atlas_vfat_device_id selected;
     struct disk_inventory inventory;
+    uint64_t attached_id;
+    char attached_path[PATH_MAX];
     int failed;
 };
 static int unmounted_observation(const atlas_vfat_unmounted_scope *s){
@@ -396,9 +398,50 @@ fail:
 int atlas_vfat_unmounted_scope_check(atlas_vfat_unmounted_scope *s){
     if(!s)return AVDS_UNAVAILABLE;
     if(s->failed)return s->failed;
+    if(s->attached_id){s->failed=AVDS_CHANGED;return s->failed;}
     int rc=unmounted_verify(s);
     if(rc!=AVDS_ABSENT_SCOPE_ONLY)s->failed=rc;
     return rc;
+}
+int atlas_vfat_unmounted_scope_observe_attached_ro(atlas_vfat_unmounted_scope *s,
+    const char *path,uint64_t mount_id){
+    if(!s)return AVDS_UNAVAILABLE;
+    if(s->failed)return s->failed;
+    if(!path||!mount_id||strnlen(path,PATH_MAX)>=PATH_MAX||
+       (s->attached_id&&(s->attached_id!=mount_id||strcmp(s->attached_path,path)))){
+        s->failed=AVDS_CHANGED;return s->failed;
+    }
+    atlas_vfat_release observed=s->ns;
+    observed.id=mount_id;observed.major=s->selected.major;observed.minor=s->selected.minor;
+    memcpy(observed.path,path,strlen(path)+1);
+    /* Deliberately no prepared flag or admission serial. The temporary
+     * parser ticket is only a namespace/mount observation. */
+    struct atlas_vfat_device_id ids[MAX_MEMBERS];
+    for(size_t i=0;i<s->inventory.count;i++)ids[i]=s->inventory.members[i].id;
+    struct disk_inventory now;int rc=AVDS_UNAVAILABLE;
+    for(unsigned i=0;i<2;++i){
+        rc=capture_inventory(s->selected,&now);
+        if(rc!=AVDS_PRESENT)goto fail;
+        if(!inventory_same(&s->inventory,&now)){rc=AVDS_CHANGED;goto fail;}
+        rc=swaps_clear();if(rc!=AVDS_PRESENT)goto fail;
+        switch(atlas_vfat_attached_ro_observe_scope(&observed,ids,s->inventory.count)){
+        case AVR_PRESENT:break;
+        case AVR_DEVICE_ALIAS:case AVR_DISK_BUSY:rc=AVDS_BUSY;goto fail;
+        case AVR_PROPAGATING:rc=AVDS_PROPAGATING;goto fail;
+        case AVR_ABSENT_SCOPE_ONLY:case AVR_IDENTITY_CHANGED:case AVR_PATH_CONFLICT:
+        case AVR_NAMESPACE_CHANGED:rc=AVDS_CHANGED;goto fail;
+        default:rc=AVDS_UNAVAILABLE;goto fail;
+        }
+    }
+    rc=capture_inventory(s->selected,&now);if(rc!=AVDS_PRESENT)goto fail;
+    if(!inventory_same(&s->inventory,&now)){rc=AVDS_CHANGED;goto fail;}
+    if(atlas_vfat_attached_ro_observe_scope(&observed,ids,s->inventory.count)!=AVR_PRESENT){
+        rc=AVDS_CHANGED;goto fail;
+    }
+    s->attached_id=mount_id;memcpy(s->attached_path,path,strlen(path)+1);
+    return AVDS_PRESENT;
+fail:
+    s->failed=rc;return rc;
 }
 void atlas_vfat_unmounted_scope_close(atlas_vfat_unmounted_scope *s){
     if(s){if(s->ns.ns_fd>=0)close(s->ns.ns_fd);free(s);}
