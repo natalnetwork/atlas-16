@@ -74,3 +74,20 @@ The Tcl orchestration passed a mock four-corner sequence (35 report
 operations) and injected report error; package generation passed an exact
 synthetic fitted evidence gate. The actual vendor command execution and
 result review are still outstanding. Preserve the fitted project directory.
+
+### Exact fitted R2 handoff preflight
+
+`package_atlas_document_v4_handoff_preflight.py` now creates a private
+read-only inventory kit from the independently accepted actual combined
+R2 Map/Fit/STA report and exact Map source kit. The same full local
+source/Qsys/report-hash verifier is required before and after the
+inventory. It checks project-root and nested Qsys `hps_isw_handoff`
+locations without selecting ambiguous roots, and packages only bounded
+regular generated C/header/XML/bin/Tcl data with a canonical exact
+manifest. No symlink, arbitrary directory or vendor script execution;
+non-handoff file types are omitted. `command -v` equivalent checks only
+whether the BSP tool is discoverable, not whether its version is correct.
+Missing handoff is an explicit finding. Five inventory tests cover absent,
+present, ambiguous, linked and changed source states; package built
+against the actual R2 fit evidence, not executed on the owner's project
+yet. Neither the inventory nor a tool presence qualifies BSP or boot.
