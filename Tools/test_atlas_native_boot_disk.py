@@ -18,10 +18,10 @@ def run():
  flags=dict(**FLAGS,protected_desktop_menu_font=FONT,protected_terminal_modal=True,protected_gui_banked=True,protected_direct_launch=True,protected_app_errors=True)
  raw,_,l,_,_=build_rom(profile_source(FONT,True),**flags);assert hashlib.sha256(raw).hexdigest()==GUI_PIN
  font=import_font(FONT,size=14,codepoints=range(32,127));files=content(FONT);entries={e.name:e for e in parse_image(disk).entries}
- for name,x,writer in (('EDIT.ATX',260,False),('WRITER.ATX',390,True),('CALC.ATX',500,False)):
+ for origin,(name,x,writer) in enumerate((('EDIT.ATX',260,False),('WRITER.ATX',390,True),('CALC.ATX',500,False)),1):
   cpu=Native(raw,l,disk,font);cpu.desktop();cpu.ram[189]=0;cpu.ram[44]=0;cpu.ram[45:50]=[0]*5;cpu.ram[3000]=0
   cpu.click(x,300);cpu.until_app();expected=AppMachine(files[name],GUI,editor_services=writer,editor_open=writer)
-  assert frame_ddr(cpu,cpu.ram[2806])==expected.frame and frame(cpu)==raster(expected.frame,font,view_pitch=14 if writer else 16)
+  assert cpu.ram[14109]==origin and frame_ddr(cpu,cpu.ram[2806])==expected.frame and frame(cpu)==raster(expected.frame,font,view_pitch=14 if writer else 16)
   for key in ('ATLAS.FNT',name):
    e=entries[key];assert set(range(e.first_lba,e.first_lba+e.sectors))<=set(cpu.requests)
   assert cpu.requests[0]==0 and 0 not in cpu.mode_requests

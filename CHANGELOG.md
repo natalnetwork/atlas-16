@@ -2193,3 +2193,4 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Sealed exact boot image and independent sealed readback, strict read-only sector policy, sticky typed guard with independent provider fence and PC/ARM actual RTL regression. Audit existing legacy sector subwindow proposal without changing current QMR or allowing raw physical mapping.
 - 2027-01-01: compose immutable read-only boot media into a single local lifetime; sticky fault/stop, no rearm/retry, exact ARM/RTL 27-sector test and four negative variants. No hardware source or pin change.
 - 2027-01-01: Writer receipt-bank non-overlap/trace audit and ordinary bank access proof; compact canonical three-word candidate operation encoding, no assigned bank or production ROM change.
+- 2027-01-01: shared native GUI read-only disk RTL tests for all three apps and actual Writer key/full raster baseline; generalized experimental four-state test entry, no production changes.

@@ -66,3 +66,23 @@ Bei unverändertem Plain-Writer-Fenster, identischem Font, gleichem Besitzer und
 - 593 einzelne geplante Wortoperationen wurden zusätzlich mit dem isolierten synchronen Hack-CPU/Bank-RTL-Helfer ausgeführt. Maximal 38.423 gemessene Helfer-Takte pro Ereignis, rechnerisch 0,854 ms bei 45 MHz. Das ist **nicht** die komplette Key-to-Screen-Latenz: Planung, Besitz-/Receipt-Prüfung, Pufferdrain, Present und die tatsächliche DDR-Latenz des DE10-Nano sind nicht enthalten. Die separate native Integration bleibt offen.
 
 Reproduktion: `PYTHONPATH=Tools:Software/tools python Tools/test_atlas_writer_append_damage.py` und `PYTHONPATH=Tools:Software/tools python Tools/test_atlas_writer_append_word_rtl.py --verilator-root /path/to/verilator/usr --output /tmp/atlas-append-word-rtl`. Die maschinenlesbare Messliste `Spec/atlas_writer_append_word_rtl_v1.json` konserviert die exakten Modellwerte. Der Vorgang selbst ist kein freigegebener SYS-Befehl, keine FPGA-Programmierung und keine Autorisierung für reale DDR-Zugriffe.
+
+## Gemeinsames SDK-Medium: alle drei Apps im clocked RTL
+
+Die drei reproduzierbaren Starts verwenden jetzt dieselbe exakte, 27 Sektoren große AtlasFS-Referenz (`ebb108814826a43e98e0f4a53a97bc6eca4a485b0838c3bdabb761e42a9a1321`), echten nativen CPU-/Sektor-/Video-/HID-Pfad des Versuchs-ROM `47106483e61c383392fb6187692ad678d90a07353ead6f9d54f3bdc1bf0dbc9d` und den unabhängigen App-/Render-Oracle. Verilator 5.032 mit zufälliger Zweizustandsinitialisierung:
+
+| Anwendung | Seed | Prüfungen | Retirements | Sektortransfers / Wörter | Exakt aktive Pixel (Start / App / Rückkehr) |
+|---|---:|---:|---:|---:|---:|
+| Editor | 10 | 210 | 22.004.076 | 17 / 4.352 | 2.764.800 |
+| Writer 0.1 | 8 | 214 | 21.993.670 | 18 / 4.608 | 2.764.800 |
+| Calc-Rechenprobe | 9 | 210 | 19.056.900 | 17 / 4.352 | 2.764.800 |
+
+Alle 52 Transfers enthalten die tatsächlich für die App und den Font benötigten LBA-Bereiche; kein TEXT-Wechsel zwischen Start und Rückkehr; jeder App-Besitzer wird beim Schließen widerrufen. Kein Pixelunterlauf. Erste zwei Writer-/Calc-Tests schlugen zunächst wegen einer Testbench-Annahme fehl: Der vor dem Ausbau nur für Editor vorgesehene Test erwartete für jede App die Origin-Ordinalzahl 1, während die exakte ROM-Definition Writer=2, Calc=3 vorgibt. Der Test wurde auf die jeweilige erwartete Ordinalzahl korrigiert, nicht der ROM-Inhalt. Dieselben Seeds und unveränderte ROM-/Datenträgerfingerprints wurden anschließend erneut vollständig geprüft.
+
+Die Testbilder zeigen die bisherige native Writer-0.1-Oberfläche und die einfache Calc-Rechenprobe. Vollständige Office-Funktionen, Dateien auf realem Medium und physischer Fenster-/Desktopbetrieb sind damit ausdrücklich nicht freigegeben.
+
+### Tatsächliche native Writer-Tastatureingabe und Zeitbedarf
+
+Seed 11: ein echtes `A` über den HID-Registerpfad vom interaktiven Writer aus, anschließend tatsächliche bestätigte neue Back/Front-Fläche, unveränderter Besitzer, vier vollständige 720p-Raster und anschließend Rückkehr zum Desktop: 221 Prüfungen, 28.651.191 CPU-Retirements, 18 Sektortransfers, 3.686.400 exakte Pixel. Das edierte Bild hat SHA-256 `856438c6321a8ed2ca44d24288b3592599beca25ab2ad289916d69a4206606eb`. Zwischen Tastensample und bestätigtem neuen Frontbild vergehen im 45-MHz-RTL-Modell **266.689.384 ns (ca. 267 ms)** bzw. 5.907.149 retirierte Gastinstruktionen, einschließlich der Schleifen zum Warten auf die Grafikübertragung. Das ist eine einzelne volle native Renderoperation, keine physische Cortex-A9-/DDR-Leistungsmessung und nicht nur die frühere reine Instruktionsmodell-Messung. Die gemessene Vollbild-Latenz begründet unmittelbar die geplante Teilbildoptimierung. Das isolierte Wort-Helfer-Maximum von 38.423 Takten ist noch kein Ende-zu-Ende-Ergebnis.
+
+Reproduktion: `PYTHONPATH=Tools:Software/tools python Tools/test_atlas_native_desktop_verilator.py --verilator-root /path/to/verilator/usr --output /tmp/atlas-case --case writer-key --seed 11` (weitere Fälle `shared-editor` Seed10, `writer` Seed8, `calc` Seed9). Der separate Icarus-Vierzustands-Test-Einstieg `Tools/test_atlas_native_desktop_iverilog.py --iverilog-root /path/to/iverilog/usr --output /tmp/atlas-writer-X --case writer` elaboriert; der lange vollständige Vierzustandslauf ist **noch nicht bestätigt**. Keine Änderung des physischen ROM-Fingerprints oder der Produktionsquelle.
