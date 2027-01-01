@@ -2181,3 +2181,4 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Add exact cold-clear experimental evidence gate, fixed historical base pin and actual partial source-only snapshot.
 - Optimize only sparse synthetic DDR fixture metadata with cycle-identical differential and full-fill regression; add complete native raster capture and strict file-backed full-frame evidence gate.
 - Add exact old/new native functional scene reference, compact RGB332 vector and independent 720p raster oracle; require actual full-frame pixel equality in cold-clear evidence gate.
+- Source-only protected Document desktop menu prototype: actual native pointer/keyboard exit action and exact new scene, protected staging/Writer regression. Default physical ROM unchanged.
