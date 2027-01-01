@@ -2,7 +2,7 @@
 // Source-only diagnostic of exact eight-page OS boot. Direct overlay
 // loading (not the ATB2 authority protocol) isolates CPU boot from loader.
 // No physical memory or HPS access; DDR peer is independent test fixture.
-module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atlas_native12x21.hex");
+module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,TRACE_HISTORY=1,parameter FONT_FILE="atlas_native12x21.hex");
  reg clk=0,pixel=0;always #11.111 clk=~clk;always #6.734 if(!board_key[0]||!hold)pixel=~pixel;
  reg [1:0] board_key=2'b10;reg [3:0] sw=1;
  reg hold=1,trust=0;reg [4:0] load_cmd=0;reg [16:0] load_addr=0;reg [15:0] load_data=0;wire ready,blocked,active,verify_pending,loader_fault;wire [16:0] written,verified;wire [3:0] pages;
@@ -39,11 +39,11 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
  reg [3:0] trace_page[0:127];reg trace_irq[0:127],trace_wr[0:127];
  always @(posedge clk)if(!hold&&!dut.rst)begin
    if($isunknown(dut.cpu_pc))begin
-     for(integer n=0;n<128;n++)begin integer j;j=(retired+n)&127;
+     if(TRACE_HISTORY)for(integer n=0;n<128;n++)begin integer j;j=(retired+n)&127;
       $display("TRACE retire=%0d page=%0d pc=%h i=%h A=%h D=%h M=%h out=%h wr=%b irq=%b",retired-128+n,trace_page[j],trace_pc[j],trace_i[j],trace_a[j],trace_d[j],trace_m[j],trace_out[j],trace_wr[j],trace_irq[j]);end
      $fatal(1,"unknown native PC after %0d retirees",retired);
    end
-   if(dut.cpu_retire)begin integer j;j=retired&127;trace_pc[j]=dut.cpu_pc;trace_i[j]=dut.cpu_instruction;trace_a[j]=dut.cpu_inst.reg_a;trace_d[j]=dut.cpu_inst.reg_d;trace_m[j]=dut.cpu_mem_in;trace_out[j]=dut.cpu_mem_out;trace_page[j]=dut.OVERLAY_SELECTED_PAGE;trace_irq[j]=dut.cpu_irq_accept;trace_wr[j]=dut.cpu_mem_write;end
+   if(TRACE_HISTORY&&dut.cpu_retire)begin integer j;j=retired&127;trace_pc[j]=dut.cpu_pc;trace_i[j]=dut.cpu_instruction;trace_a[j]=dut.cpu_inst.reg_a;trace_d[j]=dut.cpu_inst.reg_d;trace_m[j]=dut.cpu_mem_in;trace_out[j]=dut.cpu_mem_out;trace_page[j]=dut.OVERLAY_SELECTED_PAGE;trace_irq[j]=dut.cpu_irq_accept;trace_wr[j]=dut.cpu_mem_write;end
  end
 
  task tick;@(posedge clk);#1;endtask
@@ -152,9 +152,39 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
   ck(text_mode_writes==initial_text+1,"exactly one deliberate TEXT MMIO write");
   $display("PASS actual typed mouse/keyboard menu; Escape and old X ignored, drag cancelled, exactly one deliberate TEXT MMIO write");
  endtask
- task capture_frame;
+ task disconnect_mouse;
+  integer n;
+  typed(26,32'ha6000000);typed(27,{24'(hid_seq),8'd2});hid_seq++;
+  ck(!mouse_valid,"typed mouse disconnect");
+  n=0;while(dut.ram_inst.ram[14078]!==0&&n<1500000&&!dut.bank_fault)begin tick;n++;end
+  ck(dut.ram_inst.ram[14078]===0,"native pointer hidden on disconnect");
+  repeat(20000)tick;
+ endtask
+ task test_terminal_modal;
+  integer initial_text,n;reg [15:0] prior_front;
+  initial_text=text_mode_writes;prior_front=dut.ram_inst.ram[13722];
+  sample_mouse(59,155,0);sample_mouse(59,155,1);sample_mouse(59,155,0);
+  n=0;while((dut.ram_inst.ram[14104]!==2||dut.ram_inst.ram[14084]!==1)&&n<30000000&&!dut.bank_fault)begin tick;n++;end
+  ck(dut.ram_inst.ram[14104]===2&&dut.ram_inst.ram[14084]===1&&dut.ram_inst.ram[13722]!==prior_front&&dut.native_display.path.active_mode,"protected modal presentation acknowledged");
+  ck(text_mode_writes==initial_text&&!dut.bank_fault,"no TEXT mode request during modal");
+  disconnect_mouse();capture_frame(1);
+  prior_front=dut.ram_inst.ram[13722];
+  sample_key(140);typed(25,0);typed(27,{24'(hid_seq),8'd1});hid_seq++;
+  n=0;while((dut.ram_inst.ram[14104]!==0||dut.ram_inst.ram[14084]!==1||dut.ram_inst.ram[13722]===prior_front)&&n<30000000&&!dut.bank_fault)begin tick;n++;end
+  ck(dut.ram_inst.ram[14104]===0&&dut.ram_inst.ram[14084]===1&&dut.ram_inst.ram[13722]!==prior_front&&dut.native_display.path.active_mode,"protected modal returned to original desktop");
+  ck(text_mode_writes==initial_text&&!dut.bank_fault,"no TEXT mode request during modal close");
+  capture_frame(2);
+  $display("PASS native Terminal modal opened, exact visual capture, closed by fresh typed Escape, normal graphics restored, zero TEXT mode writes");
+ endtask
+ task capture_frame(input integer kind);
+
   string frame_path;integer fd,visible,misses,different;reg [23:0] first_rgb;
-  if(!$value$plusargs("frame=%s",frame_path))$fatal(1,"missing output frame path");
+  case(kind)
+   0:if(!$value$plusargs("frame=%s",frame_path))$fatal(1,"missing output frame path");
+   1:if(!$value$plusargs("modal=%s",frame_path))$fatal(1,"missing modal frame path");
+   2:if(!$value$plusargs("restore=%s",frame_path))$fatal(1,"missing restore frame path");
+   default:$fatal(1,"unknown frame capture kind");
+  endcase
   fd=$fopen(frame_path,"wb");if(!fd)$fatal(1,"cannot open requested frame output");
   $fwrite(fd,"P6\n1280 720\n255\n");
   // Start at an actual native vertical blank boundary. Capture the next
@@ -217,11 +247,12 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
     ck(!dut.bank_fault&&bank_errors==0&&key_reads>0&&bank_writes>0,"exact OS reaches native keyboard with synthetic DDR");
     if(CLI)type_version();
     if(CLI>=2)type_desktop();
-    if(CLI>=3)capture_frame();
+    if(CLI>=3)capture_frame(0);
     if(CLI==4)test_explicit_menu();
+    if(CLI==5)test_terminal_modal();
     $display("PASS exact ROM boot DDR=%0d checks=%0d retired=%0d key_reads=%0d bank_reqs=%0d bank_writes=%0d",DDR,checks,retired,key_reads,bank_requests,bank_writes);
   end
   $finish;
  end
- initial begin #1000000000;$fatal(1,"watchdog");end
+ initial begin if(CLI==5)#3000000000;else #1000000000;$fatal(1,"watchdog");end
 endmodule
