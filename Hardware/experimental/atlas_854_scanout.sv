@@ -67,7 +67,12 @@ module atlas_854_scanout(
     assign source_floor=pixel_rst||vcount>=10'd720 ? 9'd0:
         source_y+((hcount>=11'd1280&&y_step)?9'd1:9'd0);
     assign word_needed=!pixel_rst&&active&&!config_error;
-    assign word_addr=word_needed?source_row_base+{17'b0,source_x[9:1]}:26'd0;
+    // Capture precisely the address requested for the following raster
+    // sample on the RAM request edge. At the current sample this is
+    // the expected tag. Do not repeat the row-base addition in the
+    // late word-hit / sprite / RGB output path.
+    logic [25:0] expected_word_addr;
+    assign word_addr=word_needed?expected_word_addr:26'd0;
     assign look_needed=!pixel_rst&&!config_error&&next_h<11'd1280&&next_v<10'd720;
     assign look_x=look_needed?next_x:10'd0;
     assign look_y=look_needed?next_y:9'd0;
@@ -84,10 +89,11 @@ module atlas_854_scanout(
     always_ff @(posedge pixel_clk)begin
         if(pixel_rst)begin
             hcount<=0;vcount<=10'd720;source_x<=0;source_y<=0;x_phase<=0;y_phase<=0;
-            frame_id<=0;active_base<=0;source_row_base<=0;config_error<=0;
+            frame_id<=0;active_base<=0;source_row_base<=0;config_error<=0;expected_word_addr<=0;
             hsync<=0;vsync<=0;de<=0;r<=0;g<=0;b<=0;underflow<=0;pixel_miss<=0;
         end else begin
             hcount<=next_h;vcount<=next_v;
+            expected_word_addr<=look_addr;
             source_x<=next_x;x_phase<=x_advance?x_remainder:10'd0;
             if(y_advance)begin
                 source_y<=next_y;y_phase<=y_remainder;source_row_base<=next_row_base;
