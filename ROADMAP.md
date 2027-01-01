@@ -2881,3 +2881,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] Actual isolated ROM720 R1 Map/Fit/STA/Assembler, correct ROM bytes and native FPGA VERSION visible after recovery.
 - [x] Source-only cold-qualified ROM720 R2 register status / recovery policy and integrated RTL tests.
 - [ ] R2 real Quartus/board cold-start and hotplug confirmation; next prioritize full HPS/ROM/USB/desktop timing integration.
+- [x] Source-only true 45 MHz profile: clock-dependent RTL/ROM and exclusive clock-specific digest, actual native top dual-ratio simulation, typed readback; protected physical access still closed.
+- [ ] Generate fresh 45 MHz Qsys and real system PLL; independently review actual generated clocks, HPS handoff and source-bound checks; new fit-only package before any programming.

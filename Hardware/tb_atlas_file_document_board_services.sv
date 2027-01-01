@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Source-only actual full system top + proposed device-side services.
 // Qsys-side CDC is not simulated here; ATB2 at its device conduit is.
-module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ_PIPELINE=0,SECTOR_STORE=0);
+module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ_PIPELINE=0,SECTOR_STORE=0,CLOCK_PROFILE_HZ=50_000_000);
  wire adw_h_quiescent,adw_c_quiescent_host,document_quiescent,document_code_fault;
  wire document_code_policy;
  logic clk=0;always #5 clk=~clk;
@@ -33,7 +33,7 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
  wire [31:0] afsb_rdata,afge_rdata;wire afsb_wait,afge_wait;
  wire owner_live,grant_active,armed,service_active,echo_scope,file_mode_ready;
  tri [15:0] dq;
- atlas_file_board_services #(.DOCUMENT_PROFILE(1)) services(.*);
+ atlas_file_board_services #(.DOCUMENT_PROFILE(1),.SYSTEM_CLOCK_HZ(CLOCK_PROFILE_HZ)) services(.*);
  atlas16_top #(.INSTRUCTION_OVERLAY(1),.OVERLAY_MAX_PAGES(8),.OVERLAY_SELECTOR_FIXTURE(16'h64a0),.FILE_SERVICE_CANDIDATE(1),.FILE_DOCUMENT_CANDIDATE(1),.FILE_DOCUMENT_READ_PIPELINE(READ_PIPELINE),.FILE_DOCUMENT_SECTOR_STORE(SECTOR_STORE)) core(
    .CLOCK_50(clk),.KEY({1'b1,!reset}),.SW(4'd1),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),.SDRAM_DQ(dq),
    .HPS_LW_ADDR(5'd0),.HPS_LW_WDATA(32'd0),.HPS_LW_WRITE(1'b0),.HPS_LW_READ(1'b0),
@@ -102,7 +102,7 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
  // The optimized authority receives this SHA-derived bit, never host data.
  always @(negedge clk) if(!reset) begin
     if(services.verified_pin_match !==
-       (loader_digest==256'he9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7))
+       (loader_digest==(CLOCK_PROFILE_HZ==45_000_000?256'h32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9:256'he9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7)))
        $fatal(1,"registered digest proof diverged from readback SHA");
  end
 

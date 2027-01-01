@@ -4,7 +4,7 @@
 // Signed 16-bit mix for HDMI I2S transport; duplicate mono mix to L/R
 // (no panning claim). Legacy sigma-delta outputs retained for boards
 // with independent audio pins; XSD v2.5 reserves the entire GPIO0 header.
-module sound_chip (
+module sound_chip #(parameter integer CLOCK_HZ=50_000_000) (
     input logic clk,rst,
     input logic [7:0] reg_addr,
     input logic [15:0] reg_data,
@@ -68,7 +68,7 @@ module sound_chip (
 
     wire [7:0] midi_data;
     wire midi_ready,midi_framing,midi_overrun;
-    atlas_midi_rx midi(.clk(clk),.rst(rst),.rx(midi_rx),
+    atlas_midi_rx #(.CLOCKS_PER_BIT(CLOCK_HZ/31250)) midi(.clk(clk),.rst(rst),.rx(midi_rx),
         .data_read(reg_read_strobe&&reg_addr==48),.status_read(reg_read_strobe&&reg_addr==49),
         .data(midi_data),.ready(midi_ready),.framing_error(midi_framing),
         .overrun(midi_overrun),.event_pulse(irq_midi));

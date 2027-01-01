@@ -1,8 +1,8 @@
 `timescale 1ns/1ps
 // Actual native 720p core and guarded DDR memory model, no physical HPS.
 // Use real HPS ROM loader, Classic screen and guest text/mode MMIO.
-module tb_atlas_native720_top #(parameter ROM_WORDS=41,parameter FONT_FILE="atlas_native12x21.hex");
- reg clk=0,pix=0;always #10 clk=~clk;always #6.734 pix=~pix;
+module tb_atlas_native720_top #(parameter ROM_WORDS=41,parameter FONT_FILE="atlas_native12x21.hex",parameter integer SYS_HZ=50_000_000);
+ reg clk=0,pix=0;always #(500000000.0/SYS_HZ) clk=~clk;always #6.734 pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=0;reg locked=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
  wire req_valid,req_write,req_ready,rsp_valid,rsp_error,rsp_last,rsp_ready,client_drained;
@@ -12,11 +12,11 @@ module tb_atlas_native720_top #(parameter ROM_WORDS=41,parameter FONT_FILE="atla
  wire [26:0] av_address;wire [7:0] av_burstcount;wire av_read,av_write;
  wire [255:0] av_writedata;wire [31:0] av_byteenable;
  reg [255:0] av_readdata=0,pending_data;
- reg av_readdatavalid=0,pending=0;integer delay_count=0,cycle=0;
+ reg av_readdatavalid=0,pending=0,accepted_in_window=0;integer delay_count=0,cycle=0;
  wire av_waitrequest=cycle%7==1;
  wire hdmi_clk,hs,vs,de;wire [23:0] rgb;
  atlas_hps_ddr_guard guard(.*);
- atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.NATIVE_720P(1),.NATIVE_FONT_FILE(FONT_FILE))
+ atlas16_top #(.USE_HPS_DDR(1),.HPS_BOOT_HALT(1),.NATIVE_720P(1),.NATIVE_FONT_FILE(FONT_FILE),.SYSTEM_CLOCK_HZ(SYS_HZ))
    dut(.CLOCK_50(clk),.CLOCK_27(1'b0),.CLOCK_27_LOCKED(1'b0),.CLOCK_720P(pix),.CLOCK_720P_LOCKED(locked),
     .KEY(key),.SW(sw),.HDMI_TX_CLK(hdmi_clk),.HDMI_TX_HS(hs),.HDMI_TX_VS(vs),.HDMI_TX_DE(de),.HDMI_TX_D(rgb),
     .GPIO_0_AUDIO(),.GPIO_1_UART_TX(),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),
@@ -52,11 +52,20 @@ module tb_atlas_native720_top #(parameter ROM_WORDS=41,parameter FONT_FILE="atla
  endtask
  always @(posedge clk)begin
    cycle<=cycle+1;av_readdatavalid<=0;
-   if(port_rst)pending<=0;else begin
+   if(port_rst)begin pending<=0;accepted_in_window<=0;end else begin
+     // Accepted before revoke: the entire logical request owns its window until terminal response.
+     if(req_valid&&req_ready)begin
+       ck(enabled&&!quiesce_request&&!accepted_in_window,"new logical request only in active window");
+       accepted_in_window<=1;
+     end
+     if(rsp_valid&&rsp_ready&&rsp_last)begin
+       ck(accepted_in_window,"terminal response belongs to accepted request");accepted_in_window<=0;
+     end
+     if(quiesce_request)ck(!(req_valid&&req_ready),"no new request during quiesce");
      if(pending)begin if(delay_count==0)begin av_readdata<=pending_data;av_readdatavalid<=1;pending<=0;end
         else delay_count<=delay_count-1;end
      if((av_read||av_write)&&!av_waitrequest)begin
-       ck(enabled&&av_read&&!av_write&&!pending&&av_burstcount==1&&av_byteenable==32'hffffffff,"guarded native read");
+       ck(accepted_in_window&&av_read&&!av_write&&!pending&&av_burstcount==1&&av_byteenable==32'hffffffff,"guarded native read");
        ck((av_address>=27'h0400000&&av_address<27'h0400000+27'd12810)||
           (av_address>=27'h0410000&&av_address<27'h0410008),"native video or sprite region only");
        if(av_address>=27'h0410000&&av_address<27'h0410008)sprite_reads<=sprite_reads+1;
@@ -73,6 +82,7 @@ module tb_atlas_native720_top #(parameter ROM_WORDS=41,parameter FONT_FILE="atla
  reg [15:0] program_words[0:ROM_WORDS-1];reg [11:0] font[0:8191];
  integer x,y,sx,sy;reg [15:0] w;
  initial begin
+   ck(dut.uart_inst.CLK_HZ==SYS_HZ&&dut.rtc_inst.TICKS_PER_SEC==SYS_HZ&&dut.snd_inst.midi.CLOCKS_PER_BIT==SYS_HZ/31250,"clock-dependent consumer parameters");
    $readmemh("probe.hex",program_words);$readmemh(FONT_FILE,font);
    repeat(4)tick();@(negedge clk);port_rst=0;enable_request=1;tick();@(negedge clk);enable_request=0;
    wait(enabled);board_reset(0);
@@ -105,7 +115,7 @@ module tb_atlas_native720_top #(parameter ROM_WORDS=41,parameter FONT_FILE="atla
    ck(de&&rgb===rgb332((sx-80)%2?w[7:0]:w[15:8]),"actual sprite tile overlays selected DDR graphics");
    ck(sprite_reads>0&&!dut.sprite_deadline_miss&&!dut.sprite_sys_fault,"real sprite master and cache deadline");
    // Request quiesce before any shared board reset/release.
-   @(negedge clk);quiesce_request=1;wait(quiescent);#1;
+   @(negedge clk);quiesce_request=1;wait(quiescent);#1;ck(!accepted_in_window&&!pending&&!av_read&&!av_write,"drain completed with no outstanding request");
    @(negedge clk);key[0]=0;repeat(8)tick();ck(!req_valid&&!de,"drained reset");
    $display("PASS native 720p actual Atlas top %0d checks, %0d native reads, %0d sprite native reads, %0d video beats",checks,reads,sprite_reads,video_beats);$finish;
  end

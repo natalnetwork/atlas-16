@@ -37,7 +37,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     parameter integer FILE_SERVICE_CANDIDATE=0,
     // Source-only mutually exclusive document service; never select
     // this with a legacy ROM/digest. Default R8 hierarchy stays intact.
-    parameter integer FILE_DOCUMENT_CANDIDATE=0, FILE_DOCUMENT_READ_PIPELINE=0, FILE_DOCUMENT_SECTOR_STORE=0) (
+    parameter integer FILE_DOCUMENT_CANDIDATE=0, FILE_DOCUMENT_READ_PIPELINE=0, FILE_DOCUMENT_SECTOR_STORE=0,
+    parameter integer SYSTEM_CLOCK_HZ=50_000_000) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -185,7 +186,11 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic clk_25mhz;    // 25 MHz für VGA-Pixeltakt
     logic rst;          // synchroner Reset (aktiv-hoch)
 
-    assign clk = CLOCK_50;
+    // A real reduced system clock is allowed only with an independent native pixel clock.
+    generate if(SYSTEM_CLOCK_HZ!=50_000_000 && (SYSTEM_CLOCK_HZ!=45_000_000 || NATIVE_720P!=1)) begin:unsupported_system_clock
+        initial $fatal(1,"Nondefault system clock requires explicit 45 MHz native 720p profile");
+    end endgenerate
+    assign clk = CLOCK_50; // historical input name, driven by the qualified profile clock
     logic board_rst, hack_plus, ext_rst;
     assign board_rst = ~KEY[0] | (USE_HPS_DDR && HPS_DDR_PORT_RST) | ((!NATIVE_720P && WIDE_720 && !CLOCK_27_LOCKED) || (NATIVE_720P && !CLOCK_720P_LOCKED));
     atlas_mode mode_select (.clk(clk), .board_rst(board_rst), .dip(SW[0]),
@@ -847,7 +852,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [7:0] uart_rd;
     logic       uart_tx_wire,uart_irq;
 
-    uart uart_inst (
+    uart #(.CLK_HZ(SYSTEM_CLOCK_HZ)) uart_inst (
         .clk       (clk),
         .rst       (ext_rst),
         .rx        (GPIO_1_UART_RX),
@@ -866,7 +871,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // =========================================================================
     logic [15:0] rtc_rd;
 
-    rtc rtc_inst (
+    rtc #(.TICKS_PER_SEC(SYSTEM_CLOCK_HZ)) rtc_inst (
         .clk       (clk),
         .rst       (ext_rst),
         .reg_addr  (cpu_mem_addr[2:0]),
@@ -957,7 +962,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     assign AUDIO_PCM_RIGHT=AUDIO_PCM_ENABLE?snd_mix_right:16'b0;
     wire hdmi_audio_irq=HDMI_AUDIO_IRQ!=0&&!ext_rst&&HDMI_AUDIO_FAULT_EVENT;
 
-    sound_chip snd_inst (
+    sound_chip #(.CLOCK_HZ(SYSTEM_CLOCK_HZ)) snd_inst (
         .clk       (clk),
         .rst       (ext_rst),
         .reg_addr  ({2'b0,cpu_mem_addr[5:0]}),
