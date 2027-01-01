@@ -1,0 +1,200 @@
+{
+  "common_free": 830,
+  "hook_locations": {
+    "ATX3_FONT_LOAD": [
+      null,
+      15554
+    ],
+    "DOS_OWNER_AFTER_ERROR": [
+      null,
+      5227
+    ],
+    "DOS_OWNER_STOP": [
+      null,
+      19638
+    ],
+    "FAIL": [
+      null,
+      1128
+    ],
+    "GFX_DESKTOP_DRAW": [
+      null,
+      10812
+    ],
+    "GFX_NATIVE_EXECUTE": [
+      null,
+      9390
+    ],
+    "GFX_NATIVE_FILL": [
+      null,
+      8922
+    ],
+    "GFX_NATIVE_GLYPH": [
+      null,
+      9612
+    ],
+    "GFX_NATIVE_INIT": [
+      null,
+      9246
+    ],
+    "SETUP_LOAD": [
+      0,
+      24576
+    ],
+    "SHELL_APP_BEGIN": [
+      null,
+      16187
+    ],
+    "SHELL_APP_EVENT": [
+      null,
+      16678
+    ],
+    "SHELL_APP_EXIT_SELECT": [
+      null,
+      17102
+    ],
+    "SHELL_APP_GUI_DRAW": [
+      null,
+      16944
+    ],
+    "SHELL_APP_GUI_OK": [
+      null,
+      16991
+    ],
+    "SHELL_APP_GUI_PRESENTED": [
+      null,
+      16981
+    ],
+    "SHELL_APP_QUARANTINE": [
+      null,
+      16757
+    ],
+    "SHELL_APP_TEXT_SELECT": [
+      null,
+      17096
+    ],
+    "SHELL_DESKTOP": [
+      null,
+      10738
+    ],
+    "SHELL_INIT": [
+      null,
+      5712
+    ],
+    "WRITER_FONT_POLL": [
+      0,
+      30097
+    ],
+    "WRITER_FONT_RETURN": [
+      0,
+      30113
+    ]
+  },
+  "native_receipt_storage": false,
+  "observed_hook_counts": {
+    "close": {
+      "GFX_DESKTOP_DRAW": 1,
+      "GFX_NATIVE_FILL": 1690,
+      "GFX_NATIVE_GLYPH": 188,
+      "SHELL_APP_EXIT_SELECT": 1,
+      "SHELL_DESKTOP": 1
+    },
+    "cold": {
+      "GFX_DESKTOP_DRAW": 1,
+      "GFX_NATIVE_FILL": 1690,
+      "GFX_NATIVE_GLYPH": 188,
+      "SHELL_DESKTOP": 1
+    },
+    "f1-graphics": {
+      "GFX_NATIVE_FILL": 600,
+      "GFX_NATIVE_GLYPH": 78,
+      "SHELL_APP_EVENT": 1,
+      "SHELL_APP_GUI_DRAW": 1,
+      "SHELL_APP_GUI_OK": 1,
+      "SHELL_APP_GUI_PRESENTED": 1
+    },
+    "f1-text": {
+      "SHELL_APP_EVENT": 1,
+      "SHELL_APP_TEXT_SELECT": 2
+    },
+    "first-edit": {
+      "GFX_NATIVE_FILL": 598,
+      "GFX_NATIVE_GLYPH": 77,
+      "SHELL_APP_EVENT": 1,
+      "SHELL_APP_GUI_DRAW": 1,
+      "SHELL_APP_GUI_OK": 1,
+      "SHELL_APP_GUI_PRESENTED": 1
+    },
+    "launch": {
+      "ATX3_FONT_LOAD": 1,
+      "GFX_NATIVE_FILL": 581,
+      "GFX_NATIVE_GLYPH": 76,
+      "SHELL_APP_BEGIN": 1,
+      "SHELL_APP_GUI_DRAW": 1,
+      "SHELL_APP_GUI_OK": 1,
+      "SHELL_APP_GUI_PRESENTED": 1
+    },
+    "warm-edit": {
+      "GFX_NATIVE_FILL": 600,
+      "GFX_NATIVE_GLYPH": 78,
+      "SHELL_APP_EVENT": 1,
+      "SHELL_APP_GUI_DRAW": 1,
+      "SHELL_APP_GUI_OK": 1,
+      "SHELL_APP_GUI_PRESENTED": 1
+    }
+  },
+  "page4_free": 5239,
+  "presented": [
+    {
+      "bank": 16395,
+      "front": 1,
+      "owner": 8,
+      "phase": "launch",
+      "status": 0
+    },
+    {
+      "bank": 16395,
+      "front": 0,
+      "owner": 8,
+      "phase": "first-edit",
+      "status": 0
+    },
+    {
+      "bank": 16395,
+      "front": 1,
+      "owner": 8,
+      "phase": "warm-edit",
+      "status": 0
+    },
+    {
+      "bank": 16395,
+      "front": 0,
+      "owner": 8,
+      "phase": "f1-graphics",
+      "status": 0
+    }
+  ],
+  "rom_sha256": "d1f77b9b0105e1320947875d13d2dfe4bce39af182d27948eac9778df856ff9e",
+  "writer_graphics_entries": {
+    "f1-graphics": {
+      "GFX_NATIVE_EXECUTE": 0,
+      "GFX_NATIVE_FILL": 600,
+      "GFX_NATIVE_GLYPH": 78
+    },
+    "first-edit": {
+      "GFX_NATIVE_EXECUTE": 0,
+      "GFX_NATIVE_FILL": 598,
+      "GFX_NATIVE_GLYPH": 77
+    },
+    "launch": {
+      "GFX_NATIVE_EXECUTE": 0,
+      "GFX_NATIVE_FILL": 581,
+      "GFX_NATIVE_GLYPH": 76
+    },
+    "warm-edit": {
+      "GFX_NATIVE_EXECUTE": 0,
+      "GFX_NATIVE_FILL": 600,
+      "GFX_NATIVE_GLYPH": 78
+    }
+  }
+}
