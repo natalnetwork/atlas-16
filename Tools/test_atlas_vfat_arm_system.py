@@ -74,7 +74,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('arm-qemu-root','qemu-libs-root','fat-tools-root','arm-checker-root','arm-toolchain-root'):
         p.add_argument('--'+name,required=True,type=Path)
-    p.add_argument('--media-fragment',type=Path);p.add_argument('--case',choices=('clean','corrupt','sandbox','handoff','handoff_corrupt','handoff_fault','handoff_recheck','cli_verify','cli_handoff','cli_corrupt','cli_all','all'),default='all');p.add_argument('--report',type=Path)
+    p.add_argument('--media-fragment',type=Path);p.add_argument('--case',choices=('clean','corrupt','sandbox','handoff','handoff_corrupt','handoff_fault','handoff_recheck','cli_verify','cli_handoff','cli_corrupt','capture','cli_all','all'),default='all');p.add_argument('--report',type=Path)
     a=p.parse_args();
     if a.case.startswith('cli') and not a.media_fragment:p.error('explicit pinned media fragment required for CLI cases')
     q=a.arm_qemu_root.resolve();ql=a.qemu_libs_root.resolve();ft=a.fat_tools_root.resolve();ar=a.arm_checker_root.resolve();cross=a.arm_toolchain_root.resolve()
@@ -102,6 +102,13 @@ def main():
                 full=d/'full.bin';full.write_bytes(bytes((i*37+11)&255 for i in range(1025)))
                 run([ft/'usr/bin/mcopy','-i',image,full,'::FULL.BIN'])
                 run([ft/'usr/bin/mmd','-i',image,'::DIRECTORY'])
+            if case=='capture':
+                full=d/'big.bin';full.write_bytes(bytes(range(256))*16384)
+                over=d/'over.bin';over.write_bytes(full.read_bytes()+b'x')
+                empty=d/'empty.bin';empty.write_bytes(b'')
+                for file,name in ((full,'BIG.BIN'),(over,'OVER.BIN'),(empty,'EMPTY.BIN')):
+                    run([ft/'usr/bin/mcopy','-i',image,file,'::'+name])
+                run([ft/'usr/bin/mmd','-i',image,'::DIRECTORY'])
             if case in ('corrupt','handoff_corrupt','cli_corrupt'):corrupt(image)
             before=hashfile(image)
             args=[q/'usr/bin/qemu-system-arm','-L',ql/'usr/share/qemu','-machine','vexpress-a9,accel=tcg,audiodev=audio0','-audiodev','none,id=audio0','-cpu','cortex-a9','-m','256','-smp','1','-nodefaults','-net','none','-display','none','-monitor','none','-serial','stdio','-no-reboot','-kernel',kernel,'-dtb',dtb,'-initrd',ramfs,'-append','console=ttyAMA0 rdinit=/init panic=-1 atlas_journal=offline_'+case,'-drive',f'if=none,id=vd0,file={image},format=raw,cache=writeback','-device','virtio-blk-device,drive=vd0']
@@ -109,7 +116,7 @@ def main():
             if vm.returncode:raise RuntimeError(vm.stdout[-6000:]+vm.stderr[-2000:])
             lines=[l for l in vm.stdout.splitlines() if l.startswith(('GUEST ','ATLAS VFAT','FAIL '))]
             print('\n'.join(lines),flush=True)
-            marker={'clean':'GUEST offline clean check PASS; no FAT mount','corrupt':'GUEST clear headers but corrupt FAT refused; no FAT mount','sandbox':'GUEST sandbox forbidden syscalls refused; no FAT mount','handoff':'GUEST detached read-only mount verified and closed; no namespace attachment','handoff_corrupt':'GUEST corrupt volume refused before detached RO mount','handoff_fault':'GUEST missing RO witness fenced and detached mount closed','handoff_recheck':'GUEST second checker refusal fenced and detached mount closed','cli_verify':'GUEST packaged ARM CLI verify-only PASS','cli_handoff':'GUEST packaged ARM CLI provisional RO PASS','cli_corrupt':'GUEST packaged ARM CLI corrupt refused with actionable message'}[case]
+            marker={'clean':'GUEST offline clean check PASS; no FAT mount','corrupt':'GUEST clear headers but corrupt FAT refused; no FAT mount','sandbox':'GUEST sandbox forbidden syscalls refused; no FAT mount','handoff':'GUEST detached read-only mount verified and closed; no namespace attachment','handoff_corrupt':'GUEST corrupt volume refused before detached RO mount','handoff_fault':'GUEST missing RO witness fenced and detached mount closed','handoff_recheck':'GUEST second checker refusal fenced and detached mount closed','cli_verify':'GUEST packaged ARM CLI verify-only PASS','cli_handoff':'GUEST packaged ARM CLI provisional RO PASS','cli_corrupt':'GUEST packaged ARM CLI corrupt refused with actionable message','capture':'GUEST detached FAT32 import capture 4MiB and failures PASS'}[case]
             if 'ATLAS VFAT VIRTUAL KERNEL PASS' not in lines or marker not in lines or 'ATLAS VFAT VIRTUAL KERNEL FAIL' in lines:raise RuntimeError(vm.stdout[-6000:]+vm.stderr[-2000:])
             if case=='handoff':assert 'GUEST read-only detached file bytes, EOF, invalid names and sticky loss verified' in lines
             assert hashfile(image)==before

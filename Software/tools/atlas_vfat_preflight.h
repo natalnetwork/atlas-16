@@ -45,11 +45,18 @@ int atlas_vfat_provisional_ro_check(atlas_vfat_provisional_ro *);
  * Caller receives zero bytes on all failures; EOF is a successful
  * zero-length read. No guest input or directory traversal yet. */
 enum atlas_vfat_ro_read_code {
-    AVRR_OK, AVRR_INVALID, AVRR_NOT_FOUND, AVRR_NOT_REGULAR, AVRR_SCOPE_LOST, AVRR_IO
+    AVRR_OK, AVRR_INVALID, AVRR_NOT_FOUND, AVRR_NOT_REGULAR, AVRR_SCOPE_LOST, AVRR_IO, AVRR_LIMIT, AVRR_DIGEST, AVRR_HASH
 };
 #define ATLAS_VFAT_RO_READ_MAX 512u
 int atlas_vfat_provisional_ro_read(atlas_vfat_provisional_ro *,const char *,
     uint64_t,void *,size_t,size_t *);
+/* Capture exactly one bounded root file and SHA-256 for a later explicit
+ * AtlasDOS transaction. No output bytes are modified on failure; count
+ * and digest are zero. Optional independent expected digest may alias
+ * returned digest. No guest authority or write path. */
+#define ATLAS_VFAT_RO_CAPTURE_MAX (4u*1024u*1024u)
+int atlas_vfat_provisional_ro_capture(atlas_vfat_provisional_ro *,const char *,
+    const uint8_t expected[32],void *,size_t,size_t *,uint8_t digest[32]);
 void atlas_vfat_provisional_ro_close(atlas_vfat_provisional_ro *);
 void atlas_vfat_preflight_close(atlas_vfat_preflight *);
 const char *atlas_vfat_preflight_description(int);

@@ -162,3 +162,26 @@ ist noch nicht in die absichtlich inaktive, isolierte Initramfs
 integriert. Weder Boot noch reale Zugriffsfunktion sind dadurch
 qualifiziert; keine Schreibfreigabe. Maschinenlesbarer Nachweis:
 `Spec/atlas_hps_media_kernel_abi_v1.json`.
+
+### DOS2aj2v: vollständiger Import-Snapshot vom RO-Datenträger
+
+Die Datei kann jetzt als unveränderlicher, bis 4 MiB großer
+HPS-Snapshot mit überprüfter SHA-256-Prüfsumme erfasst werden.
+Ein einziger fixierter Inode wird in maximal 64-KiB-Leseschritten
+geprüft; Dateigröße, Umfang und Gerät werden vor und nach jedem
+Block sowie bei Abschluss verifiziert. Dadurch muss der vollständige
+Geräte-Nachweis nicht für jedes einzelne 512-Byte-Teilpaket erneut
+erzeugt werden. Der vollständige Inhalt wird erst bei Erfolg
+ausgegeben, bei Fehler bleiben Zielpuffer unverändert und Digest
+und Länge null. Ein optionaler unabhängiger Digest verhindert
+die Weiterverarbeitung unerwarteter Daten. Leere Dateien sind erlaubt.
+
+In der isolierten ARM-System-VM wurden 4 MiB einschließlich aller
+8.192 Sektoren, Leerdatei, kleine Datei mit Digest-Alias, falscher
+Digest, zu kleiner Puffer, Datei über Limit, fehlender Dateiname,
+Verzeichnis, Traversal und ein simulierter Verlust des
+Schreibschutz-Nachweises während des Lesens geprüft. Alle 7 früheren
+Systemfälle und 3 paketierte CLI-Fälle erneut bestanden.
+Rohabbilder unverändert. `Spec/atlas_vfat_detached_capture_results_v1.json`.
+Dies ist die verifizierte Eingabe für den nachfolgenden AtlasDOS-Import,
+noch keine native Dateitransaktion oder reale USB-Freigabe.

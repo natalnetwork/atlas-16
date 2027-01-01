@@ -1,0 +1,26 @@
+{
+  "cases": {
+    "capture": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST detached FAT32 import capture 4MiB and failures PASS",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    }
+  },
+  "device_tree_sha256": "cb35d197143510bcdadf022f925c23735c4e453f4aa7a207cfbc2b6fb99cb24d",
+  "kernel": "6.12.117+deb13-armmp",
+  "kernel_sha256": "1a5b58e752f586291644154ac97cfab4b9aa8236721b68c7fc675d15f746a66d",
+  "physical_hps_execution": false,
+  "target_socfpga_kernel_execution": false,
+  "virtual_machine": "QEMU vexpress-a9 Cortex-A9 TCG",
+  "writable_media_release": false
+}

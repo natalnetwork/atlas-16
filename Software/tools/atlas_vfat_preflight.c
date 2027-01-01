@@ -8,6 +8,8 @@
 #include <linux/magic.h>
 #include <linux/mount.h>
 #include <linux/stat.h>
+#include <openssl/crypto.h>
+#include <openssl/evp.h>
 #include <sys/statvfs.h>
 #include <sys/syscall.h>
 #include <stdio.h>
@@ -316,61 +318,120 @@ static int ro_file_stat(atlas_vfat_provisional_ro *r,int fd,struct stat *st){
     if(st->st_size<0)return AVRR_IO;
     return AVRR_OK;
 }
+static int ro_finish(atlas_vfat_provisional_ro *r,int rc){
+    if(atlas_vfat_provisional_ro_check(r)!=AVPF_RO_DETACHED)rc=AVRR_SCOPE_LOST;
+    if(rc==AVRR_SCOPE_LOST)r->failed=AVPF_TRANSITION_REFUSED;
+    return rc;
+}
+static int ro_name_ok(const char *name){
+    return name_ok(name)&&name[strlen(name)-1]!='.';
+}
+static int ro_file_open(atlas_vfat_provisional_ro *r,const char *name,
+    int *pin,int *fd,struct stat *before){
+    *pin=*fd=-1;
+    if(atlas_vfat_provisional_ro_check(r)!=AVPF_RO_DETACHED)return AVRR_SCOPE_LOST;
+    *pin=openat(r->mount_fd,name,O_PATH|O_NOFOLLOW|O_CLOEXEC);
+    if(*pin<0){
+        int err=errno;return err==ENOENT?AVRR_NOT_FOUND:err==ELOOP?AVRR_NOT_REGULAR:AVRR_IO;
+    }
+    struct stat pinned;
+    int rc=ro_file_stat(r,*pin,&pinned);
+    if(rc!=AVRR_OK)return rc;
+    char path[64];struct statfs proc;
+    int n=snprintf(path,sizeof path,"/proc/self/fd/%d",*pin);
+    if(n<=0||(size_t)n>=sizeof path||statfs("/proc/self/fd",&proc)||
+       (unsigned long)proc.f_type!=PROC_SUPER_MAGIC)return AVRR_SCOPE_LOST;
+    *fd=open(path,O_RDONLY|O_NONBLOCK|O_CLOEXEC);
+    if(*fd<0)return AVRR_IO;
+    rc=ro_file_stat(r,*fd,before);
+    if(rc==AVRR_OK&&(pinned.st_ino!=before->st_ino||
+       pinned.st_dev!=before->st_dev||pinned.st_size!=before->st_size))
+        rc=AVRR_SCOPE_LOST;
+    return rc;
+}
+static int ro_file_unchanged(atlas_vfat_provisional_ro *r,int fd,const struct stat *before){
+    struct stat after;
+    int rc=ro_file_stat(r,fd,&after);
+    if(rc==AVRR_OK&&(before->st_dev!=after.st_dev||before->st_ino!=after.st_ino||
+        before->st_size!=after.st_size||before->st_mtim.tv_sec!=after.st_mtim.tv_sec||
+        before->st_mtim.tv_nsec!=after.st_mtim.tv_nsec||
+        before->st_ctim.tv_sec!=after.st_ctim.tv_sec||
+        before->st_ctim.tv_nsec!=after.st_ctim.tv_nsec))rc=AVRR_SCOPE_LOST;
+    return rc;
+}
+static int ro_file_close(atlas_vfat_provisional_ro *r,int pin,int fd,int rc){
+    if(fd>=0&&close(fd)&&rc==AVRR_OK)rc=AVRR_IO;
+    if(pin>=0&&close(pin)&&rc==AVRR_OK)rc=AVRR_IO;
+    return ro_finish(r,rc);
+}
+static int ro_pread_exact(int fd,void *out,size_t bytes,uint64_t offset){
+    unsigned interrupted=0;ssize_t n;
+    do{n=pread(fd,out,bytes,(off_t)offset);}while(n<0&&errno==EINTR&&interrupted++<7);
+    return n==(ssize_t)bytes?AVRR_OK:AVRR_IO;
+}
 int atlas_vfat_provisional_ro_read(atlas_vfat_provisional_ro *r,const char *name,
     uint64_t offset,void *out,size_t cap,size_t *got){
     if(got)*got=0;
     if(out&&cap&&cap<=ATLAS_VFAT_RO_READ_MAX)memset(out,0,cap);
     if(!r||!out||!got||!cap||cap>ATLAS_VFAT_RO_READ_MAX||
-       offset>INT64_MAX||!name_ok(name)||name[strlen(name)-1]=='.')return AVRR_INVALID;
-    if(atlas_vfat_provisional_ro_check(r)!=AVPF_RO_DETACHED)return AVRR_SCOPE_LOST;
-    /* One canonical basename only. No links, directory traversal, or
-     * media-controlled fd/path export. Device nodes cannot be used. */
-    int pin=openat(r->mount_fd,name,O_PATH|O_NOFOLLOW|O_CLOEXEC);
-    if(pin<0){
-        int err=errno;
-        if(atlas_vfat_provisional_ro_check(r)!=AVPF_RO_DETACHED)return AVRR_SCOPE_LOST;
-        return err==ENOENT?AVRR_NOT_FOUND:err==ELOOP?AVRR_NOT_REGULAR:AVRR_IO;
-    }
-    struct stat pinned,before,after;
-    int rc=ro_file_stat(r,pin,&pinned),fd=-1;
-    if(rc==AVRR_OK){
-        char path[64];struct statfs proc;
-        int n=snprintf(path,sizeof path,"/proc/self/fd/%d",pin);
-        if(n<=0||(size_t)n>=sizeof path||statfs("/proc/self/fd",&proc)||
-           (unsigned long)proc.f_type!=PROC_SUPER_MAGIC)rc=AVRR_SCOPE_LOST;
-        else{
-            fd=open(path,O_RDONLY|O_NONBLOCK|O_CLOEXEC);
-            if(fd<0)rc=AVRR_IO;
-            else{
-                rc=ro_file_stat(r,fd,&before);
-                if(rc==AVRR_OK&&(pinned.st_ino!=before.st_ino||
-                   pinned.st_dev!=before.st_dev||pinned.st_size!=before.st_size))
-                    rc=AVRR_SCOPE_LOST;
-            }
-        }
-    }
+       offset>INT64_MAX||!ro_name_ok(name))return AVRR_INVALID;
+    int pin,fd;struct stat before;
+    int rc=ro_file_open(r,name,&pin,&fd,&before);
     unsigned char data[ATLAS_VFAT_RO_READ_MAX]={0};size_t need=0;
     if(rc==AVRR_OK){
         uint64_t size=(uint64_t)before.st_size;
         if(offset<size){
             uint64_t left=size-offset;need=left<cap?(size_t)left:cap;
-            unsigned interrupted=0;ssize_t n;
-            do{n=pread(fd,data,need,(off_t)offset);}while(n<0&&errno==EINTR&&interrupted++<7);
-            if(n!=(ssize_t)need)rc=AVRR_IO;
+            rc=ro_pread_exact(fd,data,need,offset);
         }
     }
-    if(rc==AVRR_OK){
-        rc=ro_file_stat(r,fd,&after);
-        if(rc==AVRR_OK&&(before.st_dev!=after.st_dev||before.st_ino!=after.st_ino||
-            before.st_size!=after.st_size||before.st_mtim.tv_sec!=after.st_mtim.tv_sec||
-            before.st_mtim.tv_nsec!=after.st_mtim.tv_nsec||
-            before.st_ctim.tv_sec!=after.st_ctim.tv_sec||
-            before.st_ctim.tv_nsec!=after.st_ctim.tv_nsec))rc=AVRR_SCOPE_LOST;
-    }
-    if(fd>=0&&close(fd)&&rc==AVRR_OK)rc=AVRR_IO;
-    if(close(pin)&&rc==AVRR_OK)rc=AVRR_IO;
-    if(atlas_vfat_provisional_ro_check(r)!=AVPF_RO_DETACHED)rc=AVRR_SCOPE_LOST;
-    if(rc==AVRR_SCOPE_LOST)r->failed=AVPF_TRANSITION_REFUSED;
+    if(rc==AVRR_OK)rc=ro_file_unchanged(r,fd,&before);
+    rc=ro_file_close(r,pin,fd,rc);
     if(rc==AVRR_OK){memcpy(out,data,need);*got=need;}
+    return rc;
+}
+int atlas_vfat_provisional_ro_capture(atlas_vfat_provisional_ro *r,const char *name,
+    const uint8_t expected[32],void *out,size_t cap,size_t *got,uint8_t digest[32]){
+    uint8_t want[32];if(expected)memcpy(want,expected,32);
+    if(got)*got=0;
+    if(digest)memset(digest,0,32);
+    if(!r||!got||!digest||(!out&&cap)||cap>ATLAS_VFAT_RO_CAPTURE_MAX||
+       !ro_name_ok(name))return AVRR_INVALID;
+    int pin,fd;struct stat before;
+    int rc=ro_file_open(r,name,&pin,&fd,&before);
+    uint8_t *candidate=NULL,computed[32]={0};size_t size=0;
+    if(rc==AVRR_OK){
+        if((uint64_t)before.st_size>cap||(uint64_t)before.st_size>ATLAS_VFAT_RO_CAPTURE_MAX)
+            rc=AVRR_LIMIT;
+        else{
+            size=(size_t)before.st_size;
+            candidate=malloc(size?size:1);
+            if(!candidate)rc=AVRR_IO;
+        }
+    }
+    /* 64-KiB batches keep the file descriptor, inode and snapshot fixed.
+     * Each batch is bracketed by live media checks. Caller never sees
+     * partial bytes even when a check fails after a successful read. */
+    for(size_t offset=0;rc==AVRR_OK&&offset<size;){
+        if(atlas_vfat_provisional_ro_check(r)!=AVPF_RO_DETACHED){rc=AVRR_SCOPE_LOST;break;}
+        size_t remain=size-offset,n=remain>65536?65536:remain;
+        rc=ro_pread_exact(fd,candidate+offset,n,offset);
+        if(atlas_vfat_provisional_ro_check(r)!=AVPF_RO_DETACHED)rc=AVRR_SCOPE_LOST;
+        offset+=n;
+    }
+    if(rc==AVRR_OK)rc=ro_file_unchanged(r,fd,&before);
+    if(rc==AVRR_OK){
+        unsigned int n=0;
+        if(EVP_Digest(candidate,size,computed,&n,EVP_sha256(),NULL)!=1||n!=32)rc=AVRR_HASH;
+        else if(expected&&CRYPTO_memcmp(computed,want,32))rc=AVRR_DIGEST;
+    }
+    rc=ro_file_close(r,pin,fd,rc);
+    if(rc==AVRR_OK){
+        if(size)memcpy(out,candidate,size);
+        memcpy(digest,computed,32);*got=size;
+    }
+    if(candidate){OPENSSL_cleanse(candidate,size);free(candidate);}
+    OPENSSL_cleanse(want,sizeof want);
+    OPENSSL_cleanse(computed,sizeof computed);
     return rc;
 }
