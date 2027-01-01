@@ -191,3 +191,28 @@ guarded DDR, distinct 45 MHz and native pixel clocks. Qsys CDC/vendor
 generated PLL, actual fit/TimeQuest, protected target kernel and physical
 USB are still separate acceptance gates. The dedicated native HDL test
 does not authorize any physical access.
+
+### Explicit Linux service executable (source candidate)
+
+`atlas_hid_sessiond.c` provides an offline `--check` preflight for the
+exact corrected physical ROM, strict boot/bitstream/QMR3 pin strings and
+explicit event-node syntax. It reads a regular non-symlink ROM of the
+exact size, hashes the actual copied bytes, refuses extra/short input, and
+does not open any input or kernel transport in check mode. Default
+`ATLAS_HID_TARGET_ENABLE=0` deliberately refuses `--run`. A separately
+qualified target build must opt in and receive an already-authorized
+exclusive read/write character descriptor (not a guessed device path);
+KIO then checks the boot-bound receipt, bitstream and map pin. The service
+never opens or maps raw memory, enumerates input nodes or acquires a
+filesystem owner. Signals during loader/admission prevent subsequent
+operations except independent revoke; a stop interrupting the idle wait
+does not retry the sleep. Runtime neutral/shutdown is a terminal revoke
+request, not physical drain proof.
+
+The CLI test executes 18 offline cases for each build setting on x86
+with UBSan and emulated Cortex-A9, including exact ROM, mutated/truncated/
+oversized/nonregular/symlink inputs, malformed or zero pins, duplicate
+or unsafe event paths, invalid inherited descriptors and disabled target.
+The enabled build is compiled and tested only with a nonexistent
+descriptor; no actual device or target access. No hardware-run binary
+is released by this work.

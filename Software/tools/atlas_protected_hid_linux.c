@@ -3,6 +3,7 @@
 #include "atlas_linux_keyboard.h"
 #include "atlas_linux_protected_mouse.h"
 #include <string.h>
+#include <errno.h>
 #include <time.h>
 #include <stddef.h>
 static bool canonical(const char*p){
@@ -27,8 +28,12 @@ static int ms(void *p,uint64_t *v){
  *v=(uint64_t)t.tv_sec*1000u+(uint64_t)t.tv_nsec/1000000u;return 0;
 }
 static int wait_ms(void*p,unsigned n){
- (void)p;if(n>20)return -1;
- struct timespec t={0,(long)n*1000000L};return nanosleep(&t,NULL);
+ struct selected*s=p;if(n>20)return -1;
+ struct timespec t={0,(long)n*1000000L};
+ if(nanosleep(&t,NULL)==0)return 0;
+ // An explicit stop interrupted the idle sleep. Do not retry; let the
+ // serialized session observe stop and request its terminal withdrawal.
+ return errno==EINTR&&s->stop(s->stop_context)==1?0:-1;
 }
 static int stopped(void*p){struct selected*s=p;return s->stop(s->stop_context);}
 static int open_sources(void*p,atlas_keyboard_emit key,atlas_protected_mouse_emit pointer,void*ctx){
