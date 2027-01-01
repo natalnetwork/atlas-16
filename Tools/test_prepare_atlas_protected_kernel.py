@@ -45,5 +45,9 @@ def main():
     patched=c+'CONFIG_ATLAS16_SOCFPGA_BRIDGE_READBACK=y\n'
     expect_bad(lambda:verify_config(patched))
     assert verify_config(patched,True)['physical_access_allowed'] is False
-    print('PASS',3+2*len(REQUIRED)+len(FORBIDDEN)+len(EXPLICIT_DISABLED)+4,'kernel candidate staging/config negative groups; no physical access')
+    observed=patched+'CONFIG_ATLAS16_ISOLATION_BOOT_OBSERVER=y\n'
+    expect_bad(lambda:verify_config(observed,True))
+    expect_bad(lambda:verify_config(patched,True,True))
+    assert verify_config(observed,True,True)['physical_access_allowed'] is False
+    print('PASS',3+2*len(REQUIRED)+len(FORBIDDEN)+len(EXPLICIT_DISABLED)+7,'kernel candidate staging/config negative groups; no physical access')
 if __name__=='__main__':main()

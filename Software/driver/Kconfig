@@ -19,3 +19,13 @@ config ATLAS16_SOCFPGA_BRIDGE_READBACK
 	  Enable only with the separately pinned, checked bridge-driver
 	  source patch. The helper owns references and reports raw register
 	  evidence, not physical reset, drain, or permission to write.
+
+config ATLAS16_ISOLATION_BOOT_OBSERVER
+	bool "Atlas16 isolated-boot read-only bridge diagnostic"
+	depends on ATLAS16_SOCFPGA_BRIDGE_READBACK
+	default n
+	help
+	  Diagnostic kernel only: one worker observes exact bridge-driver
+	  register evidence after probe. No provider registration, FPGA
+	  configuration, bridge release or MMIO fabric access. The output
+	  is not a physical access authorization.

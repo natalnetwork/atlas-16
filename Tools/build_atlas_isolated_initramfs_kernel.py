@@ -79,12 +79,13 @@ def build(src,out,cross,cc,hostcc,jobs,no_fallback=False):
     sc=[str(src/'scripts/config'),'--file',str(out/'.config')]
     for k in REQUIRED+('ATLAS16_SOCFPGA_BRIDGE_READBACK','BLK_DEV_INITRD','CMDLINE_FORCE','INITRAMFS_FORCE','INITRAMFS_COMPRESSION_NONE'):
         run(sc+['--enable',k],env=env)
+    if stage.get('isolation_observer'):run(sc+['--enable','ATLAS16_ISOLATION_BOOT_OBSERVER'],env=env)
     for k in FORBIDDEN+('BOOT_CONFIG','DEVTMPFS_MOUNT','BINFMT_SCRIPT','CMDLINE_EXTEND','CMDLINE_FROM_BOOTLOADER'):
         run(sc+['--disable',k],env=env)
     for k,v in (('LOCALVERSION','-Atlas16-protected'),('DEFAULT_HOSTNAME','Atlas16'),('INITRAMFS_SOURCE',source),('CMDLINE',CMDLINE)):
         run(sc+['--set-str',k,v],env=env)
     run(mk+['olddefconfig'],env=env)
-    cfg=regular(out/'.config').read_text();result=verify_config(cfg,True);verify_isolated(cfg,source)
+    cfg=regular(out/'.config').read_text();result=verify_config(cfg,True,bool(stage.get('isolation_observer')));verify_isolated(cfg,source)
     run(mk+[f'-j{jobs}','prepare','scripts'],env=env)
     release=run(mk+['-s','kernelrelease'],stdout=subprocess.PIPE,text=True,env=env).stdout.strip()
     require(release=='5.15.1-Atlas16-protected','unexpected kernel release')

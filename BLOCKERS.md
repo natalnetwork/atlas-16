@@ -2234,3 +2234,5 @@ review remain open. No assembler, programming or media authorization.
 - R3 actual stall narrowed to between handoff markers 21 and 22, inside SPL initialization; 16-GB media reproduces. R4 FDT/DM trace required.
 
 - R8 first isolated boot blocker fixed in R5; actual return through verified Linux userspace. Remaining: independent kernel-owned isolated state readback, qualified lifecycle and board release, then real FPGA/HDMI/USB/storage acceptance. No automatic bridge release.
+
+- Post-R5 observer compiled as ARM source object only; linked isolated boot image and actual kernel-state readback remain open before any board provider activation.

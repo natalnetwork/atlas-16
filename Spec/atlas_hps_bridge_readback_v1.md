@@ -134,3 +134,27 @@ open/close refusal. The actual ARM built-in object retained Linux region and
 mapping APIs, QMR3 validation and lease calls; no registration or register
 I/O symbol was present. Physical correctness of eligibility/continuity and
 teardown must still be independently qualified.
+
+### R5 boot passed; optional post-kernel observer source
+
+The first physical R5 boot reaches the isolated init process with two
+U-Boot register observations matching prior expectations. To separate
+bootloader-time evidence from kernel-owned state, an explicitly opt-in
+`ATLAS16_ISOLATION_BOOT_OBSERVER` diagnostic kernel option now builds a
+one-shot worker after bridge probes. It refuses missing, disabled,
+ambiguous or auto-enable nodes, acquires the existing exclusive bridge
+references for the four exact compatible roles, observes raw statuses
+and the independently pinned 0x1ff handoff, classifies them with the
+existing R8 contract, then releases references. It never starts a
+bridge transition session or touches a fabric window, never registers
+an Atlas device, and never configures the FPGA. Timeout is reported
+rather than retrying or forcing release. Default configurations reject
+an unexpected observer option. Existing source-only QSR1 companion
+files are explicitly excluded from the five-window kernel stage.
+
+The staged pinned ARM 5.15 kernel objects compiled with the explicit
+option. The observer object's symbol table contains acquire/snapshot/
+release and classifier, no bridge enable/disable, fabric map, FPGA load
+or transport registration calls. The config/staging tests passed 107
+negative groups. No new linked boot image or physical observer result
+exists yet; no provider access is authorized.

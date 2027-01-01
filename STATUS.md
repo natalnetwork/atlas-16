@@ -5063,3 +5063,6 @@ UART auf realem DE10-Nano liefert vier identische `U-Boot SPL 2017.03`-Banner; k
 
 ## 2027-01-01 — R5 physischer isolierter HPS-Kaltstart PASS
 R4 realer Stillstand nach korrekt gebundenem Root-Treiber in leerer Driver-Info-Liste. GCC 14.2 hatte trotz gleicher Linker-Start-/Endadresse die Eingangskontrolle entfernt; SPL und Haupt-U-Boot betroffen. R5 korrigiert ausschließlich die Listengrenzen, tatsächlicher ARM-Code prüft beide Stufen vor Zugriff, sieben Host-Guard-/Fehlerfälle PASS. Physischer R5 startet MMC, Haupt-U-Boot, zwei exakte Isolationsmessungen und gepinntes Linux 5.15.1 bis isoliertem Userspace; strikte UART-Review erwartete Sequenz TRUE, null Probleme. Kein FPGA-Load und keine Gerätefreigabe; externe vollständige RC1-Abnahme weiter offen. Nächster Schritt unabhängige Kernel-Isolationsbeobachtung und qualifizierte Provider-Lifecycle.
+
+## 2027-01-01 — nach realem R5-Boot: Kernel-Isolationsbeobachter (Quellcode)
+Explizite Diagnoseoption standardmäßig aus; einmaliger Kernelworker erfasst nach Bridge-Probes die vier exklusiven Rohzustände und Handoff, klassifiziert, gibt nur Referenzen frei. Keine Bridge-Aktion, FPGA-Programmierung, Fabric-MMIO oder Providerregistrierung. Tatsächliches gepinntes ARM-5.15-Kernelobjekt kompiliert, Symbolprüfung und 107 Konfigurations-/Staging-Gruppen bestanden. Neuer Bootimage-/Boardtest ausstehend.

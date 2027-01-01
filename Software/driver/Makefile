@@ -26,3 +26,5 @@ CFLAGS_atlas_hps_r8_bridge_transition.o += -std=gnu11
 # R8 exact window lease, no automatic claim or register access.
 atlas16_hps_transport-y += atlas_hps_r8_window_lease.o atlas_hps_r8_window_kernel.o
 CFLAGS_atlas_hps_r8_window_lease.o += -std=gnu11
+# Explicit diagnostic only; default builds remain inert.
+atlas16_hps_transport-$(CONFIG_ATLAS16_ISOLATION_BOOT_OBSERVER) += atlas_hps_isolation_boot_observer.o

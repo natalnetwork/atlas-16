@@ -2981,3 +2981,5 @@ Freeze the verified Document45 R8-Seed3 internal 45-MHz design, subject to remai
 - R8 R4: localize `spl_common_init` FDT/DM fault with read-only marker evidence; do not change DDR or card-size assumptions.
 
 - R8 physical isolated HPS boot R5 achieved after linker-list fix. Next independent post-boot kernel observation, then qualified provider/FPGA activation and RC1 board I/O acceptance.
+
+- R5 next: opt-in read-only kernel bridge observer object verified; build isolated kernel image, pin it and collect physical post-probe state.

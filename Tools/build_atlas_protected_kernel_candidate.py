@@ -45,10 +45,11 @@ def build(src,out,cross,cc,hostcc,jobs,full):
     sc=[str(src/'scripts/config'),'--file',str(out/'.config')]
     for k in REQUIRED:run(sc+['--enable',k],env=env)
     if manifest.get('bridge_patch'):run(sc+['--enable','ATLAS16_SOCFPGA_BRIDGE_READBACK'],env=env)
+    if manifest.get('isolation_observer'):run(sc+['--enable','ATLAS16_ISOLATION_BOOT_OBSERVER'],env=env)
     for k in FORBIDDEN:run(sc+['--disable',k],env=env)
     run(sc+['--set-str','LOCALVERSION','-Atlas16-protected'],env=env)
     run(mk+['olddefconfig'],env=env)
-    result=verify_config(regular(out/'.config').read_text(),bool(manifest.get('bridge_patch')))
+    result=verify_config(regular(out/'.config').read_text(),bool(manifest.get('bridge_patch')),bool(manifest.get('isolation_observer')))
     run(mk+[f'-j{jobs}','prepare','scripts'],env=env)
     release=run(mk+['-s','kernelrelease'],stdout=subprocess.PIPE,text=True,env=env).stdout.strip()
     require(release=='5.15.1-Atlas16-protected','unexpected kernel release: '+release)
@@ -88,6 +89,7 @@ def finish_image(mk,env,jobs,out,result):
     mandatory=['atlas_kio_kernel_program','atlas_kio_chrdev_register','atlas_kio_core_init_profile','atlas_kio_platform_resources_validate_profile','atlas_continuity_arm_for_manager']
     if 'ATLAS16_SOCFPGA_BRIDGE_READBACK' in result['required_builtins']:
         mandatory+=['atlas_target_hps_bridge_readback','atlas_target_f2s_bridge_readback','atlas_bridge_owner_snapshot']
+    if 'ATLAS16_ISOLATION_BOOT_OBSERVER' in result['required_builtins']:mandatory+=['atlas_isolation_boot_observer']
     for name in mandatory:require(re.search(r'\b'+name+r'\b',syms) is not None,'missing linked Atlas function: '+name)
     result.update(status='target_zimage_built_only',zimage_sha256=sha(image),zimage_size=image.stat().st_size,
                   vmlinux_sha256=sha(elf),linked_symbols=mandatory)
@@ -101,7 +103,7 @@ def resume_zimage(src,out,cross,cc,hostcc,jobs):
             result.get('boot_qualified') is False and result.get('physical_access_allowed') is False,'not a verified incomplete target build')
     require(sha(out/'.config')==result['config_sha256'],'resolved target config changed')
     require(sha(out/'drivers/fpga/atlas16/atlas_hps_lifetime_kernel.o')==result['driver_object_sha256'],'verified driver object changed')
-    check=verify_config(regular(out/'.config').read_text(),bool(m.get('bridge_patch')))
+    check=verify_config(regular(out/'.config').read_text(),bool(m.get('bridge_patch')),bool(m.get('isolation_observer')))
     require(check['required_builtins']==result['required_builtins'],'changed target build policy')
     env=dict(os.environ,KBUILD_BUILD_USER='atlas16',KBUILD_BUILD_HOST='atlas16-build')
     mk=['make','-C',str(src),'O='+str(out),'ARCH=arm','CROSS_COMPILE='+cross,

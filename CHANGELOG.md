@@ -2268,3 +2268,5 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - R8 R3 physical result: exact 1 GiB DDR, stack relocation and board_init_r reach, stall in `spl_init`; R4 adds raw FDT/DM trace and return values.
 
 - R8 R5 corrects GCC14 empty linker-generated driver-info list in SPL and main U-Boot; first successful real isolated pinned Linux boot observed.
+
+- Add explicitly opt-in post-boot read-only kernel bridge observer; default builds remain inert.
