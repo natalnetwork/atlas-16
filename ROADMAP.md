@@ -2865,3 +2865,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 **2027-01-01 Document v4 R8:** Sektor-Schreibdatenpfad aus globalem Mux entkoppelt und logisch verifiziert. Nächster Gate: R8 echter 50-MHz-Fit; dann CDC, HPS-/I/O- und Board-Abnahme. R6/R7 sind nicht freigegeben.
 - [x] DOS2aj2z exact direct four-sector transition witness, opt-in detached opaque stage rollback/uncertainty on synthetic ARM; original attached RW whole-disk witness tested; read-only CLI excludes candidate.
 - [ ] Next: independently pinned empty target directory, opaque attached RO transition and controlled rollback/revoke; then bounded RW admission with original scope/receipt through lifetime and physical acceptance.
+- [x] DOS2aj3a fixed independently pinned empty directory, opaque attached RO same-mount candidate and explicit ordinary rollback; busy/path/scope loss sticky in synthetic ARM.
+- [ ] E: enable per-mount RW only after original scope/target/dirty evidence, bind original witness through bounded exchange/intents/recovery, controlled drain/eject and offline verification; protect actual target boot/physical acceptance separately.

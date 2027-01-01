@@ -25,5 +25,8 @@ int atlas_vfat_unmounted_scope_observe_attached_ro(atlas_vfat_unmounted_scope *,
 int atlas_vfat_unmounted_scope_observe_attached_rw(atlas_vfat_unmounted_scope *,
     const char *,uint64_t);
 
+/* Only after a previously observed exact attachment. Observe all
+ * original disk members absent again; no mount or physical removal. */
+int atlas_vfat_unmounted_scope_observe_unmounted(atlas_vfat_unmounted_scope *);
 void atlas_vfat_unmounted_scope_close(atlas_vfat_unmounted_scope *);
 #endif

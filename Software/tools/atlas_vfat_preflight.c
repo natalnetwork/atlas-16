@@ -2,6 +2,7 @@
 #define _FILE_OFFSET_BITS 64
 #include "atlas_vfat_preflight.h"
 #include "atlas_vfat_preflight_internal.h"
+#include "atlas_vfat_attach_target_internal.h"
 #include "atlas_vfat_device_scope_internal.h"
 #include <errno.h>
 #include <dirent.h>
@@ -18,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/mount.h>
 #include <sys/stat.h>
 #include <sys/statfs.h>
 #include <sys/sysmacros.h>
@@ -210,7 +212,7 @@ static int pinned_path(const atlas_vfat_preflight *p,char path[64]){
         (unsigned long)fs.f_type==PROC_SUPER_MAGIC&&
         !stat(path,&st)&&same_node(&p->node_state,&st);
 }
-static int ro_identity(atlas_vfat_provisional_ro *r,int first){
+static int ro_mount_identity(atlas_vfat_provisional_ro *r,int first){
     if(!r||!r->p||r->mount_fd<0)return AVPF_TRANSITION_REFUSED;
     atlas_vfat_preflight *p=r->p;struct stat st;struct statfs fs;struct statvfs v;struct statx sx;
     unsigned long flags=ST_RDONLY|ST_NOSUID|ST_NODEV|ST_NOEXEC;
@@ -225,15 +227,20 @@ static int ro_identity(atlas_vfat_provisional_ro *r,int first){
         return AVPF_TRANSITION_REFUSED;
     if(first){r->mount_id=sx.stx_mnt_id;r->root_ino=st.st_ino;}
     else if(r->mount_id!=sx.stx_mnt_id||r->root_ino!=st.st_ino)return AVPF_TRANSITION_REFUSED;
-    /* Check the same pinned block node, geometry/generation, namespace
-     * and no OTHER attached member mounts. The detached mount itself
-     * is intentionally not present in the complete proc mount table. */
-    if(atlas_vfat_preflight_check(p)!=AVPF_HELD_SCOPE_ONLY)return AVPF_TRANSITION_REFUSED;
+    return AVPF_RO_DETACHED;
+}
+static int competing_claim_refused(atlas_vfat_preflight *p){
     char path[64];if(!pinned_path(p,path))return AVPF_TRANSITION_REFUSED;
     int claim=open(path,O_RDONLY|O_EXCL|O_NONBLOCK|O_CLOEXEC);
     if(claim>=0){close(claim);return AVPF_TRANSITION_REFUSED;}
     if(errno!=EBUSY)return AVPF_TRANSITION_REFUSED;
     return AVPF_RO_DETACHED;
+}
+static int ro_identity(atlas_vfat_provisional_ro *r,int first){
+    if(ro_mount_identity(r,first)!=AVPF_RO_DETACHED)return AVPF_TRANSITION_REFUSED;
+    /* Original detached scope does not admit any mounted member. */
+    if(atlas_vfat_preflight_check(r->p)!=AVPF_HELD_SCOPE_ONLY)return AVPF_TRANSITION_REFUSED;
+    return competing_claim_refused(r->p);
 }
 int atlas_vfat_provisional_ro_check(atlas_vfat_provisional_ro *r){
     if(!r)return AVPF_INVALID;
@@ -312,6 +319,7 @@ before:
 struct atlas_vfat_staged_rw {
     atlas_vfat_provisional_ro *ro;
     atlas_vfat_transition_witness *witness;
+    atlas_vfat_attach_target *target;
     int direct_fd,status;
 };
 static int stage_direct_identity(atlas_vfat_staged_rw *s){
@@ -342,15 +350,28 @@ static int stage_observe(atlas_vfat_staged_rw *s,int dirty){
         atlas_vfat_transition_witness_check(s->witness,stage_direct_read,s,dirty)==AVFH_TRANSITION_MATCH&&
         ro_identity(s->ro,0)==AVPF_RO_DETACHED;
 }
+static int stage_attached_identity(atlas_vfat_staged_rw *s){
+    atlas_vfat_provisional_ro *r=s->ro;atlas_vfat_preflight *p=r->p;
+    return ro_mount_identity(r,0)==AVPF_RO_DETACHED&&actual_identity(p,0)==AVPF_HELD_SCOPE_ONLY&&
+        competing_claim_refused(p)==AVPF_RO_DETACHED&&
+        atlas_vfat_attach_target_observe_mounted(s->target,r->mount_fd)==AVAT_OK&&
+        atlas_vfat_unmounted_scope_observe_attached_ro(p->scope,ATLAS_VFAT_ATTACH_TARGET_PATH,r->mount_id)==AVDS_PRESENT;
+}
+static int stage_attached_observe(atlas_vfat_staged_rw *s){
+    return stage_attached_identity(s)&&
+        atlas_vfat_transition_witness_check(s->witness,stage_direct_read,s,1)==AVFH_TRANSITION_MATCH&&
+        stage_attached_identity(s);
+}
 int atlas_vfat_staged_rw_check(atlas_vfat_staged_rw *s){
     if(!s)return AVST_INVALID;
-    if(s->status!=AVST_READY)return s->status;
-    if(!stage_observe(s,1))s->status=AVST_UNCERTAIN;
+    if(s->status==AVST_READY&&!stage_observe(s,1))s->status=AVST_UNCERTAIN;
+    else if(s->status==AVST_ATTACHED_RO&&!stage_attached_observe(s))s->status=AVST_UNCERTAIN;
     return s->status;
 }
 void atlas_vfat_staged_rw_close(atlas_vfat_staged_rw *s){
     if(!s)return;
     atlas_vfat_transition_witness_close(s->witness);
+    atlas_vfat_attach_target_close(s->target);
     if(s->direct_fd>=0)close(s->direct_fd);
     atlas_vfat_provisional_ro_close(s->ro);free(s);
 }
@@ -385,9 +406,47 @@ int atlas_vfat_staged_rw_open(atlas_vfat_provisional_ro **owner,atlas_vfat_stage
 #endif
     return s->status;
 }
+int atlas_vfat_staged_rw_attach_ro(atlas_vfat_staged_rw *s,atlas_vfat_attach_target **owner){
+    if(!s||!owner||!*owner)return AVST_INVALID;
+    int checked=atlas_vfat_staged_rw_check(s);
+    if(checked!=AVST_READY)return checked==AVST_UNCERTAIN?checked:AVST_REFUSED;
+#if defined(SYS_move_mount)
+    if(atlas_vfat_attach_target_check(*owner)!=AVAT_OK)return AVST_REFUSED;
+    if(!stage_observe(s,1))return s->status=AVST_UNCERTAIN;
+    int target=atlas_vfat_attach_target_borrow(*owner);
+    if(target<0)return AVST_REFUSED;
+    /* One operation after pinned mount + directory evidence. Ownership
+     * consumed before the possible side effect. Never retry by pathname. */
+    s->target=*owner;*owner=NULL;s->status=AVST_UNCERTAIN;
+    if(syscall(SYS_move_mount,s->ro->mount_fd,"",target,"",MOVE_MOUNT_F_EMPTY_PATH|MOVE_MOUNT_T_EMPTY_PATH)||
+       !stage_attached_observe(s))return s->status;
+    s->status=AVST_ATTACHED_RO;
+    return s->status;
+#else
+    return AVST_REFUSED;
+#endif
+}
+static int stage_attached_rollback(atlas_vfat_staged_rw *s){
+    atlas_vfat_provisional_ro *r=s->ro;atlas_vfat_preflight *p=r->p;
+    s->status=AVST_UNCERTAIN;
+    /* All mounted-root identity was verified immediately before this
+     * operation. Release our mount pin (otherwise umount may be busy).
+     * Sole trusted admin is required; no lazy/forced or repeated unmount. */
+    int fd=r->mount_fd;r->mount_fd=-1;
+    if(close(fd)||umount2(ATLAS_VFAT_ATTACH_TARGET_PATH,0))return s->status;
+    if(atlas_vfat_attach_target_observe_uncovered(s->target)!=AVAT_OK||
+       atlas_vfat_unmounted_scope_observe_unmounted(p->scope)!=AVDS_ABSENT_SCOPE_ONLY||
+       atlas_vfat_transition_witness_check(s->witness,stage_direct_read,s,0)!=AVFH_TRANSITION_MATCH||
+       actual_identity(p,0)!=AVPF_HELD_SCOPE_ONLY||
+       atlas_vfat_unmounted_scope_observe_unmounted(p->scope)!=AVDS_ABSENT_SCOPE_ONLY||
+       atlas_vfat_attach_target_observe_uncovered(s->target)!=AVAT_OK)return s->status;
+    return s->status=AVST_UNMOUNTED_ROLLBACK;
+}
 int atlas_vfat_staged_rw_rollback(atlas_vfat_staged_rw *s){
     if(!s)return AVST_INVALID;
-    if(atlas_vfat_staged_rw_check(s)!=AVST_READY)return s->status;
+    int checked=atlas_vfat_staged_rw_check(s);
+    if(checked==AVST_ATTACHED_RO)return stage_attached_rollback(s);
+    if(checked!=AVST_READY)return s->status;
     s->status=AVST_UNCERTAIN;
 #if defined(SYS_fspick) && defined(SYS_fsconfig)
     int fs=(int)syscall(SYS_fspick,s->ro->mount_fd,"",FSPICK_CLOEXEC|FSPICK_EMPTY_PATH);

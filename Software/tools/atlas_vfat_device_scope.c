@@ -340,7 +340,7 @@ struct atlas_vfat_unmounted_scope {
     struct disk_inventory inventory;
     uint64_t attached_id;
     char attached_path[PATH_MAX];
-    int failed,attached_rw;
+    int failed,attached_rw,released;
 };
 static int unmounted_observation(const atlas_vfat_unmounted_scope *s){
     struct atlas_vfat_device_id ids[MAX_MEMBERS];
@@ -408,7 +408,7 @@ static int unmounted_observe_attached(atlas_vfat_unmounted_scope *s,
     if(!s)return AVDS_UNAVAILABLE;
     if(s->failed)return s->failed;
     if(!path||!mount_id||strnlen(path,PATH_MAX)>=PATH_MAX||
-       (rw&&!s->attached_id)||(!rw&&s->attached_rw)||
+       s->released||(rw&&!s->attached_id)||(!rw&&s->attached_rw)||
        (s->attached_id&&(s->attached_id!=mount_id||strcmp(s->attached_path,path)))){
         s->failed=AVDS_CHANGED;return s->failed;
     }
@@ -453,6 +453,14 @@ int atlas_vfat_unmounted_scope_observe_attached_ro(atlas_vfat_unmounted_scope *s
     const char *path,uint64_t mount_id){return unmounted_observe_attached(s,path,mount_id,0);}
 int atlas_vfat_unmounted_scope_observe_attached_rw(atlas_vfat_unmounted_scope *s,
     const char *path,uint64_t mount_id){return unmounted_observe_attached(s,path,mount_id,1);}
+int atlas_vfat_unmounted_scope_observe_unmounted(atlas_vfat_unmounted_scope *s){
+    if(!s)return AVDS_UNAVAILABLE;
+    if(s->failed)return s->failed;
+    if(!s->attached_id)return s->failed=AVDS_CHANGED;
+    int rc=unmounted_verify(s);
+    if(rc!=AVDS_ABSENT_SCOPE_ONLY)return s->failed=rc;
+    s->released=1;return rc;
+}
 void atlas_vfat_unmounted_scope_close(atlas_vfat_unmounted_scope *s){
     if(s){if(s->ns.ns_fd>=0)close(s->ns.ns_fd);free(s);}
 }

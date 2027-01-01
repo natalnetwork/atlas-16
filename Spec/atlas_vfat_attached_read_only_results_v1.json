@@ -1,0 +1,115 @@
+{
+  "cases": {
+    "attach_target": {
+      "guest_lines": [
+        "GUEST fixed independently pinned empty target; changed path, symlink, mountroot, contents, unsafe ancestor and propagation fenced",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "attached": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST opaque attached RO exact target, no data write, explicit ordinary rollback verified",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "attached_busy": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST ordinary unmount busy; opaque attached candidate fenced without retry",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "attached_fault": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST attached RO scope loss fenced; no automatic unmount",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "attached_moved": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST attached ancestor relocated; sticky fence survived path restoration",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "attached_refuse": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST replaced target refused before move; detached stage explicitly rolled back",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "staged": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST opaque staged RW consumed RO; explicit clean rollback verified",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    }
+  },
+  "device_tree_sha256": "cb35d197143510bcdadf022f925c23735c4e453f4aa7a207cfbc2b6fb99cb24d",
+  "kernel": "6.12.117+deb13-armmp",
+  "kernel_sha256": "1a5b58e752f586291644154ac97cfab4b9aa8236721b68c7fc675d15f746a66d",
+  "physical_hps_execution": false,
+  "production_attached_rw_admission": false,
+  "readonly_cli_attach_stage_symbols_absent": true,
+  "scope_parser_cases": 154,
+  "target_namespace_root_must_be_root_controlled": true,
+  "target_path": "/run/atlas16/exchange",
+  "target_socfpga_kernel_execution": false,
+  "virtual_machine": "QEMU vexpress-a9 Cortex-A9 TCG",
+  "writable_media_release": false
+}

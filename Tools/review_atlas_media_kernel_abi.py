@@ -16,7 +16,7 @@ CONFIG_REQUIRED=('CONFIG_BLOCK','CONFIG_SWAP','CONFIG_NAMESPACES','CONFIG_SECCOM
 SYMBOLS=('sys_fsopen','sys_fsconfig','sys_fsmount','sys_statx','sys_openat2','sys_pread64',
  'sys_seccomp','__secure_computing','fat_fill_super','vfat_fs_type','diskseq_show','blkdev_ioctl','devtmpfs_mount',
  'sys_fspick','sys_move_mount','sys_mount_setattr','fat_remount','fat_set_state',
- 'blkdev_direct_IO','blkdev_read_iter','generic_file_read_iter','filemap_write_and_wait_range')
+ 'blkdev_direct_IO','blkdev_read_iter','generic_file_read_iter','filemap_write_and_wait_range','sys_umount','path_umount')
 SOURCE_PINS={
 'arch/arm/tools/syscall.tbl':'1d76d3aac29959f5ec881a93142157110812e12853952ce71bd7401eb388aeb5',
 'include/uapi/linux/fs.h':'d8e38d0e1ce8eac4074d7b9fd0528e50437c53387d43fbd7c5267269fbd405dd',
@@ -35,7 +35,7 @@ SOURCE_PINS={
 BUILD_PINS={'.config':'7e5eb82144115875369edeb64666b9621b698c7c7dc5a23a125c3683447ca335',
 'vmlinux':'055c606758994cc96d5403f1ad515bfd54a3bda54c138b1e5171367b2f246f7c',
 'arch/arm/boot/zImage':'08e056cb934b3431c1f61eb415ffd856234f8b4fc17018a02191212aa2820010'}
-SYSCALLS={'statx':397,'move_mount':429,'fsopen':430,'fsconfig':431,'fsmount':432,'fspick':433,'openat2':437,'mount_setattr':442}
+SYSCALLS={'umount2':52,'statx':397,'move_mount':429,'fsopen':430,'fsconfig':431,'fsmount':432,'fspick':433,'openat2':437,'mount_setattr':442}
 def require(c,msg):
     if not c:raise ValueError(msg)
 def verify_config(text):
@@ -60,7 +60,8 @@ def review(src,out):
     verify_symbols(subprocess.check_output(['readelf','-Ws',str(elf)],text=True))
     table=(src/'arch/arm/tools/syscall.tbl').read_text()
     for name,number in SYSCALLS.items():
-        require(re.search(r'^'+str(number)+r'\s+common\s+'+name+r'\s+sys_'+name+r'\s*$',table,re.M),'missing syscall '+name)
+        symbol='sys_umount' if name=='umount2' else 'sys_'+name
+        require(re.search(r'^'+str(number)+r'\s+common\s+'+name+r'\s+'+symbol+r'\s*$',table,re.M),'missing syscall '+name)
     require('BLKGETDISKSEQ' in (src/'include/uapi/linux/fs.h').read_text() and 'case BLKGETDISKSEQ:' in (src/'block/ioctl.c').read_text(),'missing disk generation ioctl')
     require('DEVICE_ATTR(diskseq, 0444, diskseq_show, NULL)' in (src/'block/genhd.c').read_text(),'missing disk generation sysfs')
     require('STATX_MNT_ID' in (src/'include/uapi/linux/stat.h').read_text() and 'STATX_MNT_ID' in (src/'fs/stat.c').read_text(),'missing mount identity')

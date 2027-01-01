@@ -124,3 +124,69 @@ independent checker. 125 synthetic scope cases, including 57 new.
 Production target-directory capability, attachment/enable and controlled
 revoke/eject remain separate unfinished steps; no data write authority.
 Full result: `atlas_vfat_staged_transition_results_v1.json`.
+
+## DOS2aj3a — original empty target and controlled attached-RO rollback
+
+The opt-in candidate now implements D (not E). The trusted internal target is
+fixed at `/run/atlas16/exchange`; no guest path or new mountpoint selection is
+accepted. An independently supplied CLOEXEC directory FD must match the
+canonical target, with root and every ancestor pinned using non-following
+O_PATH descriptors, identical dev/inode/mount ID, root ownership and no
+group/world write permission. Target must be empty and share its parent's
+mount ID, so a pre-existing mount/bind is rejected. Namespace must remain
+private; every changed/unsafe observation is sticky. The generic initramfs
+root actually starts mode 01777 and was **correctly refused**; only the
+synthetic VM fixture set its own root 0755 to exercise the permitted case.
+A dedicated target rootfs must establish permissions deliberately, never
+change a live administrator's root partition opportunistically.
+
+The original opaque stage consumes the target only at the one descriptor-
+based `move_mount` attempt. The very same FAT mount ID/root inode remains
+RO/NOSUID/NODEV/NOEXEC. Original covered directory and all ancestors remain
+pinned, visible mounted root is checked independently, and the original
+whole-disk inventory and exact dirty witness are rechecked on both sides.
+The stage returns `AVST_ATTACHED_RO` only then; a second attempt is refused.
+No writer is exported or enabled, actual create is refused EROFS.
+
+Explicit rollback only while still verified ATTACHED_RO: release the owned
+mount FD, one ordinary unmount of the fixed path, observe original empty
+covered directory again, same original disk inventory absent, direct exact
+clean four-sector witness, and independently re-observe original identity.
+`AVST_UNMOUNTED_ROLLBACK` is a terminal observation, NOT a media release.
+A new exclusive offline fsck after close remains required. Refusal before
+move leaves a cleanly controlled detached stage; uncertainty after attempted
+move or unmount is fenced without retry, lazy/forced unmount or automatic
+cleanup. Close releases references only; it is not an implicit unmount.
+Sole trusted administrator remains required (checks do not exclude hostile
+root races). Tests: fixed directory permission/hidden-file/symlink/existing
+mount/ancestor/path/namespace negatives; actual attach success and EROFS;
+replacement refused before move, live RO witness loss, attached ancestor
+relocation restored but still fenced, actual EBUSY at ordinary unmount.
+In all five transition VM cases and directory case, independent host fsck
+passed and entire synthetic raw image unchanged after cleanup. For the
+uncertain cases only the isolated test fixture explicitly closed the blocking
+handle or restored the path and manually unmounted; no production retry.
+Target linked `sys_umount`/`path_umount`, ARM syscall 52, source pin audited;
+not booted. Normal read-only CLI has neither attach-target nor staged-RW
+candidate symbols. Results `atlas_vfat_attached_read_only_results_v1.json`.
+
+### Next gate E — bounded write lifetime (design only)
+
+Before exposing a writer, explicitly clear only per-mount RO, then verify
+same original covered target and mounted root/flags, original RW inventory
+and exact direct dirty witness while no writes have yet occurred. Retain the
+original scope for the entire exchange lifetime, not a freshly constructed
+receipt. Existing `atlas_vfat_mount_guard` is the mount-specific guard used
+by the exchange, intents and release paths; extend its internal candidate
+composition with the original scope/target/device witness, not a replacement
+that bypasses it or breaks `atlas_vfat_exchange_matches_mount`. No raw FD
+or guest choice of mount is exported. Guarded operations and intent recovery
+must fence immediately on loss; after deliberate file writes, compare stable
+geometry and state rather than treating expected FAT allocation changes as
+corruption of the pre-write four-sector snapshot. A bounded trusted service
+must stop new operations, flush and resolve uncertainty before ordinary
+unmount; afterwards verify original disk scope/target, then fresh exclusive
+offline full checking and expected committed file bytes/metadata. Test lost
+media/alias, failed and ambiguous writes, interrupted enable/unmount and
+virtual power loss at exact milestones before any target boot or physical
+SD/USB enable. Do not equate any current candidate with release readiness.

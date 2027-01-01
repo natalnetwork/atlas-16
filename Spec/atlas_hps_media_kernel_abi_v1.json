@@ -7,7 +7,8 @@
     "mount_setattr": 442,
     "move_mount": 429,
     "openat2": 437,
-    "statx": 397
+    "statx": 397,
+    "umount2": 52
   },
   "build_pins": {
     ".config": "7e5eb82144115875369edeb64666b9621b698c7c7dc5a23a125c3683447ca335",
@@ -62,7 +63,9 @@
     "blkdev_direct_IO",
     "blkdev_read_iter",
     "generic_file_read_iter",
-    "filemap_write_and_wait_range"
+    "filemap_write_and_wait_range",
+    "sys_umount",
+    "path_umount"
   ],
   "physical_hps_execution": false,
   "rootfs": "existing minimal non-interactive init; media diagnostic is separate and not activated",

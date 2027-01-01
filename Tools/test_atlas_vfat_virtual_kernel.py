@@ -19,7 +19,7 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
 MODULES=('virtio_blk','nls_cp437','nls_ascii','nls_iso8859-1','nls_utf8','fat','vfat')
-SOURCES=('intent','intent_replace','mount','exchange','recovery_digest','volume_receipt','device_scope','release','clean_header','preflight','offline_runner','offline_result')
+SOURCES=('intent','intent_replace','mount','exchange','recovery_digest','volume_receipt','device_scope','release','clean_header','preflight','offline_runner','offline_result','attach_target')
 def run(args,**kw):
     return subprocess.run([str(x) for x in args],check=True,**kw)
 def cpio(path,init,kernel_modules,checker=None,probe=None):

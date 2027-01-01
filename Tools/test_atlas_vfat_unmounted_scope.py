@@ -32,6 +32,7 @@ def main():
             'atlas_vfat_attached_ro_mountinfo_check':([C.c_char_p,C.c_size_t,C.c_char_p,C.c_uint64,C.c_uint32,C.c_uint32,C.POINTER(Id),C.c_size_t],C.c_int),
             'atlas_vfat_unmounted_scope_observe_attached_ro':([P,C.c_char_p,C.c_uint64],C.c_int),
             'atlas_vfat_unmounted_scope_observe_attached_rw':([P,C.c_char_p,C.c_uint64],C.c_int),
+            'atlas_vfat_unmounted_scope_observe_unmounted':([P],C.c_int),
             'fixture_set_sysfs':([C.c_char_p,C.c_char_p],None),
             'fixture_set_evidence':([C.c_char_p],None),
             'fixture_sysfs_wrong':([C.c_int],None),
@@ -152,5 +153,20 @@ def main():
         v=rw_scope();attr(disk/'sdb2','size',1001);rw_check(v,CHANGED);attr(disk/'sdb2','size',1000);rw_check(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
         v=rw_scope();sw.write_text('Filename\tType\tSize\tUsed\tPriority\n/swap file 1 1 1\n');rw_check(v,SWAP)
         sw.write_text('Filename\tType\tSize\tUsed\tPriority\n');rw_check(v,SWAP);l.atlas_vfat_unmounted_scope_close(v)
+        def gone(v,want):
+            nonlocal cases
+            cases+=1;got=l.atlas_vfat_unmounted_scope_observe_unmounted(v);assert got==want,(got,want)
+        evidence.write_bytes(baseline);v=op(ABSENT);gone(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
+        for rw in (False,True):
+            v=rw_scope()
+            if rw:rw_check(v,PRESENT)
+            else:evidence.write_bytes(baseline+ro)
+            evidence.write_bytes(baseline);gone(v,ABSENT);gone(v,ABSENT)
+            evidence.write_bytes(baseline+ro);cases+=1;assert l.atlas_vfat_unmounted_scope_observe_attached_ro(v,b'/media/ATLAS',42)==CHANGED
+            l.atlas_vfat_unmounted_scope_close(v)
+        v=rw_scope();gone(v,BUSY);evidence.write_bytes(baseline);gone(v,BUSY);l.atlas_vfat_unmounted_scope_close(v)
+        v=rw_scope();evidence.write_bytes(baseline+part.replace(b'8:17',b'8:18'));gone(v,BUSY);evidence.write_bytes(baseline);gone(v,BUSY);l.atlas_vfat_unmounted_scope_close(v)
+        v=rw_scope();evidence.write_bytes(baseline);attr(disk,'diskseq',556);gone(v,CHANGED);attr(disk,'diskseq',555);gone(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
+        v=rw_scope();evidence.write_bytes(baseline.replace(b' - ',b' shared:1 - '));gone(v,PROPAGATING);evidence.write_bytes(baseline);gone(v,PROPAGATING);l.atlas_vfat_unmounted_scope_close(v)
         print(f'PASS {cases} independent unmounted and transitional scope cases; no block-device access')
 if __name__=='__main__':main()
