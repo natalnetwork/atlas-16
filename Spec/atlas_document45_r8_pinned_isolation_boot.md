@@ -89,3 +89,11 @@ configuration load or release is implied. Actual board power-off
 provenance and isolation observation are distinct from built
 evidence; actual product provider/boot, external I/O and full
 AtlasOS acceptance remain separate work.
+
+UART review is prepared as Tools/review_atlas_r8_isolated_uart.py.
+It requires a single boot sequence, two exact readbacks satisfying
+the reset/port masks and handoff values, fixed image verification,
+kernel start and the terminal isolated userspace marker in order.
+Ten synthetic wrong, partial, failure or duplicated logs are refused.
+A matching log is only diagnostic evidence, not independently
+verified cold-power provenance or authorization for FPGA access.
