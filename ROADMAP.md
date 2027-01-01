@@ -2930,3 +2930,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 2027-01-01 Writer source-only logical RGB332 address planner verified (9898 native RTL cases), composed functionally with tested glyph and mask planners. Native packet production and trusted allocation/lifetime/real caller still open.
 
 2027-01-01 Writer experimental single native ROM address/mask/packet row composition passed; actual 593 packed operations exact with genuine 4-state CPU. Native font source, bounded row packet storage, exclusive bank/scratch and receipt lifecycle plus complete guarded replay/present remain.
+
+2027-01-01 Writer candidate transient scratch: bounded functional dynamic audit and simulated poison/scrub confirm RAM5500..6011 unused in four verified GUI draw lifetimes, but used in other phases. Prove save/error/IRQ/font lifecycle, actual native exclusion and cleanup before allocating; no global reservation.

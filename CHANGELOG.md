@@ -2207,3 +2207,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Native Writer row packet composition
 - Actual Hack calls compose validated logical row address and normalized pixel masks into canonical packed operation records. 285 four-state RTL cases, all 593 reference operations exact, fail-closed late invalid-mask test. No production ROM or board change.
+
+## 2027-01-01 · Writer candidate temporary scratch audit
+- Exact native GUI functional trace demonstrates 512 staging words unused during four successful draw scopes; simulated poison/scrub preserves all reference frames. Other phases use range, so no permanent allocation or native integration.
