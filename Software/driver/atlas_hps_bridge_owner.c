@@ -65,9 +65,62 @@ int atlas_bridge_owner_snapshot(struct atlas_bridge_owner *o,struct atlas_bridge
 err:
     memset(out,0,sizeof(*out)*4);return rc;
 }
+static int r8_observe(void *context,enum atlas_r8_bridge_scope *scope,__u32 *facts)
+{
+    struct atlas_bridge_owner *o=context;
+    struct atlas_bridge_readback rows[4];
+    *scope=AB_R8_INVALID;*facts=0;
+    if(!worker(o)||atlas_bridge_owner_snapshot(o,rows)||
+       o->r8_authority.facts(o->r8_authority.context,facts))return -EIO;
+    *scope=atlas_r8_bridge_scope(rows,4,o->handoff_pin);
+    return *scope==AB_R8_INVALID?-EIO:0;
+}
+static int r8_effect(void *context,enum atlas_r8_bridge_action action)
+{
+    struct atlas_bridge_owner *o=context;
+    if(!worker(o)||!o->r8_session.initialized)return -EPERM;
+    /* Only the two required bridges. H2F and F2H are never released. */
+    switch(action){
+    case AB_R8_OPEN_LW:return fpga_bridge_enable(o->bridge[0]);
+    case AB_R8_OPEN_DDR:return fpga_bridge_enable(o->bridge[3]);
+    case AB_R8_CLOSE_DDR:return fpga_bridge_disable(o->bridge[3]);
+    case AB_R8_CLOSE_LW:return fpga_bridge_disable(o->bridge[0]);
+    default:return -EINVAL;
+    }
+}
+static void r8_fence(void *context)
+{
+    struct atlas_bridge_owner *o=context;
+    o->r8_authority.fence(o->r8_authority.context);
+}
+int atlas_bridge_owner_begin_r8(struct atlas_bridge_owner *o,const struct atlas_r8_bridge_authority *a)
+{
+    struct atlas_r8_bridge_ops ops={o,r8_observe,r8_effect,r8_fence};
+    int rc;
+    if(!worker(o)||o->handoff_pin!=0x1ff||o->r8_session.initialized||
+       !a||!a->context||!a->facts||!a->fence)return -EPERM;
+    o->r8_authority=*a;
+    rc=atlas_r8_bridge_begin(&o->r8_session,&ops);
+    if(rc)memset(&o->r8_authority,0,sizeof o->r8_authority);
+    return rc?-EPERM:0;
+}
+int atlas_bridge_owner_step_r8(struct atlas_bridge_owner *o,enum atlas_r8_bridge_scope next)
+{
+    if(!worker(o))return -EPERM;
+    return atlas_r8_bridge_step(&o->r8_session,next)?-EPERM:0;
+}
 int atlas_bridge_owner_release(struct atlas_bridge_owner *o)
 {
     if(!worker(o))return -EPERM;
+    /* Do not drop ownership while a bridge is open or uncertain.
+     * Fenced retirement requires a separately qualified withdrawal. */
+    if(o->r8_session.initialized){
+        enum atlas_r8_bridge_scope scope=AB_R8_INVALID;__u32 facts=0;
+        if(o->r8_session.scope!=AB_R8_ISOLATED_BITS||o->r8_session.fenced)return -EBUSY;
+        if(r8_observe(o,&scope,&facts)||scope!=AB_R8_ISOLATED_BITS||facts!=AB_R8_REQUIRED){
+            o->r8_session.fenced=1;r8_fence(o);return -EIO;
+        }
+    }
     release_refs(o);return 0;
 }
 #else
@@ -75,5 +128,7 @@ int atlas_bridge_owner_acquire(struct atlas_bridge_owner *o,struct device_node *
 {(void)o;(void)nodes;(void)pin;return -EOPNOTSUPP;}
 int atlas_bridge_owner_snapshot(struct atlas_bridge_owner *o,struct atlas_bridge_readback out[4])
 {(void)o;if(out)memset(out,0,sizeof(*out)*4);return -EOPNOTSUPP;}
+int atlas_bridge_owner_begin_r8(struct atlas_bridge_owner *o,const struct atlas_r8_bridge_authority *a){(void)o;(void)a;return -EOPNOTSUPP;}
+int atlas_bridge_owner_step_r8(struct atlas_bridge_owner *o,enum atlas_r8_bridge_scope s){(void)o;(void)s;return -EOPNOTSUPP;}
 int atlas_bridge_owner_release(struct atlas_bridge_owner *o){(void)o;return -EOPNOTSUPP;}
 #endif

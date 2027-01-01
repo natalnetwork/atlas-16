@@ -84,3 +84,31 @@ Exhaustive 131,076 combinations and 49,175 original observation
 checks pass; actual ARM built-in compile against pinned 5.15.1
 passes. This is classification only, not physical action, grant
 or provider registration.
+
+## R8 ordered bridge transition source candidate
+
+The next source-only adapter now provides the ordered transition
+policy: isolated -> lightweight only -> lightweight plus nine
+F2SDRAM ports; close in the reverse order. Full HPS-to-FPGA and
+FPGA-to-HPS are never released by the adapter. Before each
+transition, independently qualified owner, exact image, map,
+clock, continuity, independent fail-safe, CPU hold, closed
+admission and actual LW/DDR drain facts are mandatory; the raw
+bridge snapshot alone cannot supply any of those facts.
+
+The portable state machine refuses jumps, missing witnesses and
+unknown register states. It verifies the expected post-state;
+an effect failure or loss/contradiction fences admission without
+retry or blind reset. Releasing ownership requires the isolated
+state again and re-observation; fenced withdrawal remains separately
+qualified. The kernel-only adapter calls the pinned Linux driver's
+actual enable/disable API for only the two necessary bridges.
+No provider registers, no caller is enabled, and no physical
+scope action occurs. Actual hardware independent witness functions
+and safe out-of-band revoke remain mandatory and unimplemented.
+
+Host tests verify all ordered steps, every missing witness, stale
+post-state, unexpected state, loss after effect, repeated begin,
+effect failures and no replay. Actual ARM built-in object compile
+retains fpga_bridge_enable/disable and the new policy calls; no
+mapping or platform-driver auto-registration added.

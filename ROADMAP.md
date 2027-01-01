@@ -2968,3 +2968,6 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - Reservierungsbereich Bank222 isoliert in existierender registrierter Arbiter-CHECK-Stufe geprüft; echte unabhängige PC-/ROM-/Owner-/Lebensdauer-Scope-Quelle und HPS-Exklusivität vor jeder produktiven Zuteilung nachweisen. Keine Änderungen am bisherigen 45-MHz-Quartus-Paket.
 
 - End-to-End A/B RTL für erste beschleunigte Writer-Eingabe bestanden: identische sechs Frames je Lauf, 272,575 → 55,909 ms modellierter Tastenweg. Jetzt echte geschützt nachgewiesene Bank-/Scope-Ermächtigung, sichere HPS-/Quartus-Freigabe; kein stilles Aktivieren des experimentellen Pfads auf dem Board.
+
+### 2027-01-01 — RC1 internal hardware foundation
+Freeze the verified Document45 R8-Seed3 internal 45-MHz design, subject to remaining external I/O and physical acceptance. Actual RBF and handoff generated, exact QTS and isolated Linux diagnostic prepared. Prioritize first cold-start evidence on separately approved spare media, actual protected HPS provider and ordered LW/DDR lifecycle, native disk/HID and combined AtlasOS validation; defer further hardware additions.

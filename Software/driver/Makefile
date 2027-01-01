@@ -19,3 +19,7 @@ CFLAGS_atlas_hps_bridge_readback.o += -std=gnu11
 # Kernel-private v4 handshake; no physical caller or user register exposure.
 atlas16_hps_transport-y += atlas_hps_continuity_policy.o
 CFLAGS_atlas_hps_continuity_policy.o += -std=gnu11
+
+# R8 ordered bridge transitions; no automatic registration or caller.
+atlas16_hps_transport-y += atlas_hps_r8_bridge_transition.o
+CFLAGS_atlas_hps_r8_bridge_transition.o += -std=gnu11

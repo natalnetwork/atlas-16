@@ -17,6 +17,7 @@ DRIVER_FILES=(
     'Kconfig','Makefile',
     'atlas_hps_bridge_readback.c','atlas_hps_bridge_readback.h',
     'atlas_hps_bridge_owner.c','atlas_hps_bridge_owner.h',
+    'atlas_hps_r8_bridge_transition.c','atlas_hps_r8_bridge_transition.h',
     'atlas_hps_image_core.c','atlas_hps_image_core.h',
     'atlas_hps_lifetime_core.c','atlas_hps_lifetime_core.h',
     'atlas_hps_lifetime_kernel.c','atlas_hps_lifetime_kernel.h',
