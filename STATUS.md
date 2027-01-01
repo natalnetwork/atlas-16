@@ -5068,3 +5068,7 @@ R4 realer Stillstand nach korrekt gebundenem Root-Treiber in leerer Driver-Info-
 Explizite Diagnoseoption standardmäßig aus; einmaliger Kernelworker erfasst nach Bridge-Probes die vier exklusiven Rohzustände und Handoff, klassifiziert, gibt nur Referenzen frei. Keine Bridge-Aktion, FPGA-Programmierung, Fabric-MMIO oder Providerregistrierung. Tatsächliches gepinntes ARM-5.15-Kernelobjekt kompiliert, Symbolprüfung und 107 Konfigurations-/Staging-Gruppen bestanden. Neuer Bootimage-/Boardtest ausstehend.
 
 - 2027-01-01 R6: 128-GB SDXC isolated Linux boot passes; post-probe observer refuses admission (roles 1–3 reset API 0, F2SDRAM ports 0). R5 SPL unchanged, R6 image readback exact; 2 valid/12 rejected UART variants. Investigating reset API polarity vs raw BRGMODRST before any provider admission.
+
+- 2027-01-01 R7 source: exact exclusive Cyclone V BRGMODRST raw witness; general reset API unchanged; 24 raw states, 12 refusals, eight source profile tests and eight raw UART refusals. Actual ARM object checks +12 register load and two API reads, no reset/write/map calls. Physical evidence pending.
+
+- 2027-01-01 R7 hardware: strict actual UART replay PASS, six raw BRGMODRST values 7/raw1/API0, three reset bits asserted, SDRAM ports zero, scope ISOLATED (2), rc=0. R6 status hypothesis confirmed. Isolated cold-boot register-inventory gate closed; no FPGA load or provider admission, next qualified board-lifecycle stage.

@@ -8,7 +8,8 @@ from review_atlas_r8_isolated_uart import review as review_boot,KERNEL,INIT
 ROW=re.compile(r'Atlas16 isolated kernel bridge role=([1-4]) flags=([0-9a-f]{8}) reset=([01]) remap_mask=([0-9a-f]{8}) remap_shadow=([0-9a-f]{8}) handoff_probe=([0-9a-f]{8}) handoff_now=([0-9a-f]{8}) ports=([0-9a-f]{8})')
 PREFIX='Atlas16 isolated kernel bridge '
 RESULT='Atlas16 isolated kernel observation result=0 scope=2; no provider admission'
-def review(raw):
+RAW=re.compile(r'Atlas16 raw bridge reset id=(96|97|98) reg=([0-9a-f]{8}) bit=([01]) api=([01])')
+def review(raw,require_raw=False):
     base=review_boot(raw);lines=[re.sub(r'^\[\s*\d+\.\d+\]\s*','',l.strip()) for l in raw.replace('\r\n','\n').replace('\r','\n').splitlines()]
     positions=[];rows=[];issues=list(base['issues'])
     for i,l in enumerate(lines):
@@ -27,8 +28,17 @@ def review(raw):
         order=[lines.index(KERNEL),*positions,results[0],lines.index(INIT)]
         if sorted(set(order))!=order:issues.append('unexpected post-probe observation order')
     if any(l.startswith('Atlas16 isolated kernel observer ') for l in lines):issues.append('observer start or timeout failure')
-    return dict(base,status='kernel_uart_register_review_only',kernel_isolation_observed=not issues,issues=issues,kernel_rows=rows)
+    raw_rows=[];raw_positions=[]
+    if require_raw:
+        for i,l in enumerate(lines):
+            if l.startswith('Atlas16 raw bridge reset '):
+                raw_positions.append(i);m=RAW.fullmatch(l)
+                if m:
+                    ident,reg,bit,api=m.groups();raw_rows.append((int(ident),int(reg,16),int(bit),int(api)))
+        if len(raw_positions)!=6 or len(raw_rows)!=6 or [r[0] for r in raw_rows]!=[97,96,98]*2 or not all((r[1]&7)==7 and r[2:]==(1,0) for r in raw_rows):issues.append('missing or contradictory raw BRGMODRST samples')
+        elif not positions or KERNEL not in lines or not (lines.index(KERNEL)<min(raw_positions)<max(raw_positions)<positions[0]):issues.append('unexpected raw reset sample order')
+    return dict(base,status='kernel_uart_register_review_only',kernel_isolation_observed=not issues,issues=issues,kernel_rows=rows,raw_reset_samples=raw_rows,raw_reset_required=require_raw)
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('uart',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('uart',type=Path);p.add_argument('--require-raw',action='store_true');a=p.parse_args()
     if a.uart.is_symlink() or not a.uart.is_file() or not 0<a.uart.stat().st_size<=2_000_000:raise ValueError('bounded regular UART log required')
-    print(json.dumps(review(a.uart.read_text(errors='replace')),indent=2,sort_keys=True))
+    print(json.dumps(review(a.uart.read_text(errors='replace'),a.require_raw),indent=2,sort_keys=True))

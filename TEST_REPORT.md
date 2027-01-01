@@ -8994,3 +8994,7 @@ R6 diagnostic candidate: isolate row-offset arithmetic after the pixel-side desc
 - Post-R5 isolated kernel observer source: 107 staging/config negative groups, explicit opt-in ARM object built and inspected. Required read-only reference/snapshot/classifier calls present; no bridge-enable/disable, fabric mmap, device registration or FPGA loader call. No new linked kernel or hardware observation yet.
 
 - 2027-01-01 R6: 128-GB SDXC isolated Linux boot passes; post-probe observer refuses admission (roles 1–3 reset API 0, F2SDRAM ports 0). R5 SPL unchanged, R6 image readback exact; 2 valid/12 rejected UART variants. Investigating reset API polarity vs raw BRGMODRST before any provider admission.
+
+- 2027-01-01 R7 source: exact exclusive Cyclone V BRGMODRST raw witness; general reset API unchanged; 24 raw states, 12 refusals, eight source profile tests and eight raw UART refusals. Actual ARM object checks +12 register load and two API reads, no reset/write/map calls. Physical evidence pending.
+
+- 2027-01-01 R7 hardware: strict actual UART replay PASS, six raw BRGMODRST values 7/raw1/API0, three reset bits asserted, SDRAM ports zero, scope ISOLATED (2), rc=0. R6 status hypothesis confirmed. Isolated cold-boot register-inventory gate closed; no FPGA load or provider admission, next qualified board-lifecycle stage.

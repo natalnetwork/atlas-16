@@ -92,7 +92,7 @@ def build(src,out,cross,cc,hostcc,jobs,no_fallback=False):
     run(mk+[f'-j{jobs}','drivers/fpga/'],env=env)
     result.update({'status':'target_objects_compiled_only','commit':stage['commit'],'kernel_release':release,
         'config_sha256':sha(out/'.config'),'driver_object_sha256':sha(out/'drivers/fpga/atlas16/atlas_hps_lifetime_kernel.o'),
-        'physical_access_allowed':False,'boot_qualified':False})
+        'physical_access_allowed':False,'boot_qualified':False,'raw_bridge_reset':bool(stage.get('raw_bridge_reset'))})
     finish_image(mk,env,jobs,out,result)
     verify_isolated(regular(out/'.config').read_text(),source)
     require(regular(out/'usr/initramfs_inc_data').read_bytes()==archive,'Kbuild archive mismatch')

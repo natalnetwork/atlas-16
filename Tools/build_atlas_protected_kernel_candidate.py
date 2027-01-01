@@ -29,6 +29,13 @@ def validate_stage(src):
         for name,digest in patch['patched_files'].items():require(sha(src/name)==digest,'patched target source changed: '+name)
         for name in set(PINS)-set(patch['patched_files']):require(sha(src/name)==PINS[name],'unmodified target reset source changed: '+name)
         require(sha(src/'include/linux/fpga/atlas16-bridge-witness.h')==patch['header_sha256'],'bridge witness header changed')
+    raw=m.get('raw_bridge_reset')
+    if raw:
+        from patch_atlas_raw_bridge_reset import PINS as RAW_PINS,CORE,HEADER,HPS
+        require(m.get('isolation_observer') is True and raw.get('source_pins')==RAW_PINS and raw.get('physical_access_allowed') is False,'unexpected raw bridge profile')
+        require(set(raw['patched_files'])=={CORE,HEADER,HPS},'unexpected raw witness locations')
+        for name,h in raw['patched_files'].items():require(sha(src/name)==h,'raw witness source changed: '+name)
+        for name in set(RAW_PINS)-set(raw['patched_files']):require(sha(src/name)==RAW_PINS[name],'raw witness dependency changed: '+name)
     return m
 def build(src,out,cross,cc,hostcc,jobs,full):
     manifest=validate_stage(src)
@@ -90,6 +97,7 @@ def finish_image(mk,env,jobs,out,result):
     if 'ATLAS16_SOCFPGA_BRIDGE_READBACK' in result['required_builtins']:
         mandatory+=['atlas_target_hps_bridge_readback','atlas_target_f2s_bridge_readback','atlas_bridge_owner_snapshot']
     if 'ATLAS16_ISOLATION_BOOT_OBSERVER' in result['required_builtins']:mandatory+=['atlas_isolation_boot_observer']
+    if result.get('raw_bridge_reset'):mandatory+=['atlas_socfpga_bridge_reset_readback']
     for name in mandatory:require(re.search(r'\b'+name+r'\b',syms) is not None,'missing linked Atlas function: '+name)
     result.update(status='target_zimage_built_only',zimage_sha256=sha(image),zimage_size=image.stat().st_size,
                   vmlinux_sha256=sha(elf),linked_symbols=mandatory)
