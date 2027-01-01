@@ -1,0 +1,57 @@
+{
+  "boot_qualified": false,
+  "clock_periods_match": false,
+  "evidence_sha256": "b1218e76648dae272371357dcc42431dbb41ecfe46fc1ac92bdfc172f176e736",
+  "fit_candidate": false,
+  "fit_diagnostics": [
+    "Error (332000): Document45 CDC unknown clock driver atlas16_top:core|atlas_720_shared_display:native_display.path|atlas_854_pipeline:pipeline|atlas_vga_frame_mailbox:frame_mailbox|req",
+    "\"error \"Document45 CDC unknown clock driver $n\"\"",
+    "\"if {![dict exists $atlas_d45_clock_targets $driver]} {error \"Document45 CDC unknown clock driver $n\"}\"",
+    "Error (11802): Can't fit design in device. Modify your design to reduce resources, or choose a larger device. The Intel FPGA Knowledge Database contains many articles with specific details on how to resolve this error. Visit the Knowledge Database at https://www.altera.com/support/support-resources/knowledge-base/search.html and search for this specific error message number."
+  ],
+  "fit_errors": 2,
+  "fit_exit_code": 3,
+  "fit_success": false,
+  "fit_warnings": 15,
+  "hid_entities": {
+    "hid_gate": [
+      50,
+      0
+    ],
+    "hid_mmio": [
+      138,
+      0
+    ]
+  },
+  "hid_structure_observed": true,
+  "hps_margin_table_complete": false,
+  "hps_negative_margin_count": 0,
+  "integrity_ok": true,
+  "map_exit_code": 0,
+  "map_success": true,
+  "negative_timing_count": 0,
+  "negative_timing_rows": [],
+  "physical_access_allowed": false,
+  "pin_matches": 0,
+  "pin_mismatch": [],
+  "pins_match": false,
+  "provider_qualified": false,
+  "qmr3_sha256": "f2cf934da68678cc4a288dd62d036e274f99e86538defa7a53c00e6ea535272c",
+  "reported_timing_nonnegative": false,
+  "requires_independent_constrained_path_CDC_and_driver_review": true,
+  "resource_use": {},
+  "same_clock_fmax_MHz": {},
+  "source_kit_sha256": "f4376cb9788b415118dd1c69b34720222af96311880511c5f3f6f9fc0e07e7c9",
+  "sta_errors": null,
+  "sta_exit_code": null,
+  "sta_warnings": null,
+  "stage": "R4 actual vendor fit, final source integrity verified; preflight separately passed, actual Fitter SDC topology unknown",
+  "status": "document45_hid_fit_evidence_only",
+  "structural_retention_ok": true,
+  "timing_complete": false,
+  "timing_reports_available": false,
+  "unconstrained_summary": {},
+  "unexpected_active_pins": [],
+  "worst_hold_slack_ns": null,
+  "worst_setup_slack_ns": null
+}
