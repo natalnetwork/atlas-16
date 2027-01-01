@@ -167,7 +167,7 @@ A=M
 
 # Combined transition TEST ABI. Input old marker12501..12516 unchanged.
 # 12520 return; 12521 op 0 begin,1 prepare,2 commit,3 abort,4 query pair,
-# 5 invalidate; 12522 owner,12523/24 epoch,12525 font,12526 front,
+# 5 invalidate,6 drop confirmed but uncaptured front,7 rebind font/front in same owner lifetime; 12522 owner,12523/24 epoch,12525 font,12526 front,
 # 12527 target,12528/29 generation,12530 trusted,12531 drained,
 # 12532 verified,12533 uncertain,12534 font-exact. Status12535,
 # new packed marker12536..12551, scratch12552..12560.
@@ -192,7 +192,7 @@ M=D
 0;JMP
 (WMT_ENTRY)
 '''
-    s+=eqlit(12530,1)+limaddr(12521,5)
+    s+=eqlit(12530,1)+limaddr(12521,7)
     s+='''@12521
 D=M
 @WMT_BEGIN
@@ -221,14 +221,21 @@ D=D-A
 @WMT_ABORT
 D;JEQ
 '''
-    for old,new in ((1,12522),(2,12523),(3,12524),(15,12525)):s+=eqaddr(a(old),new)
+    for old,new in ((1,12522),(2,12523),(3,12524)):s+=eqaddr(a(old),new)
     s+=eqlit(12531,1)
+    s+='@12521\nD=M\n@7\nD=D-A\n@WMT_REBIND\nD;JEQ\n'+eqaddr(a(15),12525)
     s+='''@12521
 D=M-1
 @WMT_PREPARE
 D;JEQ
 D=D-1
 @WMT_COMMIT
+D;JEQ
+@12521
+D=M
+@6
+D=D-A
+@WMT_DROP
 D;JEQ
 @WMT_PAIR
 0;JMP
@@ -281,7 +288,7 @@ M=D
     s+=f'@12527\nD=M\n@WMT_COMMIT_B\nD;JNE\n'
     s+=mv(a(4),na(7))+mv(a(5),na(8))+f'@{a(6)}\nD=M\n@1\nD=D|A\n@{na(6)}\nM=D\n@WMT_ACCEPT\n0;JMP\n(WMT_COMMIT_B)\n'
     s+=mv(a(4),na(9))+mv(a(5),na(10))+f'@{a(6)}\nD=M\n@2\nD=D|A\n@{na(6)}\nM=D\n@WMT_ACCEPT\n0;JMP\n(WMT_ABORT)\n'
-    s+=eqlit(12533,0)+f'@{a(12)}\nD=M\n@WMT_DENY\nD;JEQ\n'+zero(na(12),na(13),na(14))+'@WMT_ACCEPT\n0;JMP\n(WMT_PAIR)\n'
+    s+=eqlit(12533,0)+f'@{a(12)}\nD=M\n@WMT_DENY\nD;JEQ\n'+zero(na(12),na(13),na(14))+'@WMT_ACCEPT\n0;JMP\n(WMT_REBIND)\n'+limaddr(12525,1)+mv(12525,na(15))+'(WMT_DROP)\n'+limaddr(12526,1)+mv(12526,na(11))+zero(na(6),na(7),na(8),na(9),na(10),na(12),na(13),na(14))+'@WMT_ACCEPT\n0;JMP\n(WMT_PAIR)\n'
     s+=eqlit(12534,1)+eqlit(a(12),0)+eqlit(a(6),3)+limaddr(12526,1)+eqaddr(a(11),12526)
     s+='@12526\nD=M\n@WMT_PAIR_B\nD;JNE\n'
     for tag,frontlo,fronthi,backlo,backhi in (('A',7,8,9,10),('B',9,10,7,8)):

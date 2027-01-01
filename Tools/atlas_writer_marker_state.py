@@ -50,6 +50,17 @@ class Marker:
  def abort(self,*,trusted,uncertain):
   if trusted is not True or uncertain is not False or not self.valid() or self.pending is None:return None
   return replace(self,pending=None)
+ def drop(self,owner,epoch,font,front,*,trusted,drained):
+  # A full frame did present, but no usable receipt was captured. Unlike
+  # ordinary abort, the actual acknowledged front changed. Retain the
+  # consumed generation without preserving any old receipt or pending bit.
+  if trusted is not True or drained is not True or not self.same(owner,epoch,font) or type(front) is not int or front not in (0,1):return None
+  return replace(self,gens=(0,0),front=front,pending=None)
+ def rebind(self,owner,epoch,font,front,*,trusted,drained):
+  # Same volatile owner lifetime, newly observed GUI front/font. A font
+  # or mode transition invalidates both receipts; generation never resets.
+  if trusted is not True or drained is not True or not self.valid() or (self.owner,self.epoch)!=(owner,epoch) or type(font) is not int or font not in (0,1) or type(front) is not int or front not in (0,1):return None
+  return replace(self,font=font,gens=(0,0),front=front,pending=None)
  def pair(self,owner,epoch,font,front,*,trusted,drained,font_exact):
   if trusted is not True or drained is not True or font_exact is not True or not self.same(owner,epoch,font) or self.pending is not None or front!=self.front or type(front) is not int or front not in (0,1):return None
   back=1-front;g0,g1=self.gens[back],self.gens[front]

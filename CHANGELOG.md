@@ -2234,3 +2234,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Native receipt marker validator and transitions
 - 1393 actual validator cases and 1169 actual transition cases; eight injected native defects rejected. Canonical and fail-closed output with unmodified input, no real allocation or external storage grant.
+
+## 2027-01-01 · Native marker Drop/Rebind and opt-in overlay
+- Distinguish uncaptured confirmed Present/font transition from failed draw; retain generation, invalidate both receipts. 1797 verified native transitions and genuine linked page2 RTL, unchanged prior GUI source semantics. No active entry, storage allocation or board release.

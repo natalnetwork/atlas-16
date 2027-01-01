@@ -21,6 +21,8 @@ def expected(old,inp):
    elif op==2:m=m.commit(owner,epoch,font,target,g,front,trusted=True,verified=(verify==1),drained=(drain==1))
    elif op==3:m=m.abort(trusted=True,uncertain=(uncertain!=0))
    elif op==4:m=m if m.pair(owner,epoch,font,front,trusted=True,drained=(drain==1),font_exact=(font_exact==1)) is not None else None
+   elif op==6:m=m.drop(owner,epoch,font,front,trusted=True,drained=(drain==1))
+   elif op==7:m=m.rebind(owner,epoch,font,front,trusted=True,drained=(drain==1))
    else:m=None
  return (0,*m.pack()) if m is not None else (1,*([0]*16))
 def vectors():
@@ -33,7 +35,7 @@ def vectors():
   v.append(fixture(p,2,front=target,target=target,generation=p.generation))
   v.append(fixture(p,2,front=target,target=target,generation=p.generation,verify=0))
   v.append(fixture(p,2,front=target,target=target,generation=p.generation+1))
-  v.append(fixture(p,3))
+  v.append(fixture(p,3));v.append(fixture(p,6,front=target));v.append(fixture(p,6,front=2));v.append(fixture(p,7,font=1,front=target));v.append(fixture(p,7,font=2,front=target))
   if i%5==0:x=p.abort(trusted=True,uncertain=False)
   else:x=p.commit(8,9,0,target,p.generation,target,trusted=True,verified=True,drained=True)
   v.append(fixture(x,4,front=x.front))
@@ -45,7 +47,7 @@ def vectors():
   if g!=MAX:
    p=x.prepare(8,9,0,1,0,trusted=True,drained=True);v.append(fixture(p,2,front=0,target=0,generation=p.generation))
  x=Marker(8,9,0,2,(1,2),1)
- for op in range(7):
+ for op in range(9):
   for i in range(14):
    old,inp=fixture(x,op,front=1,target=0,generation=3);q=list(inp);q[i]=65535;v.append((old,tuple(q)))
  return v
@@ -73,6 +75,7 @@ def run(iv,mutations=False):
    variants=(('wrap generation','@12506\nD=M+1\n@WMT_DENY\nD;JEQ','@12506\nD=M+1\n@WMT_DENY\nD;JNE',fixture(Marker(8,9,0,MAX,(MAX-1,MAX),1),1,front=1,target=0)),
              ('clear wrong target validity','@12543\nM=0\n@12544\nM=0\n@12507\nD=M\n@2\nD=D&A','@12543\nM=0\n@12544\nM=0\n@12507\nD=M\n@1\nD=D&A',fixture(old,1,front=1,target=0)),
              ('accept unverified commit','@12532\nD=M\n@1\nD=D-A\n@WMT_DENY\nD;JNE','@12532\nD=M\n@1\nD=0\n@WMT_DENY\nD;JNE',fixture(p,2,front=0,target=0,generation=p.generation,verify=0)),
+             ('drop leaves stale validity','@12547\nM=D\n@12542\nM=0\n@12543','@12547\nM=D\n@12542\nM=M\n@12543',fixture(old,6,front=0)),
              ('accept nonadjacent pair','@12555\nD=M\n@12510\nD=D-M\n@WMT_DENY\nD;JNE','@12555\nD=M\n@12510\nD=0\n@WMT_DENY\nD;JNE',fixture(Marker(8,9,0,4,(1,4),1),4,front=1)))
    raw=transition_source()+source()
    for i,(name,old,new,(v,inp)) in enumerate(variants):

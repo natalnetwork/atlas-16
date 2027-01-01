@@ -2948,3 +2948,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 2027-01-01 Proposed 16-word receipt marker reference verified (1437 checks, 500 mixed transitions). Needs actual protected lifecycle begin, prepare-before-draw, exclusive bank and real readback/commit plus native tests; no persistent allocation.
 
 2027-01-01 Native isolated marker validator and all lifecycle transitions now pass actual four-state CPU, including strict generation overflow/target invalidation/verified commit. Need actual phase-local allocation and native prepare-before-draw plus persistent receipt write/readback and commit caller, no board claim.
+
+2027-01-01 Marker confirmed-Present/no-receipt Drop/Rebind transitions and opt-in actual relocated page2 code verified. Prepare-before-draw and actual post-proof generation tracking remain to be tested with phase-local ownership, no persistent receipt.
