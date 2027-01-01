@@ -16,11 +16,11 @@ FILES=(
  ("graphics_writer_damage_address",((12310,12325),)),
  ("graphics_writer_damage_row_pack",((12200,12280),(12310,12325),(12330,12410))),
 )
-def relocate(src,ranges):
+def relocate(src,ranges,old_last=LAST):
  result=[];touched=set()
  for line in src.splitlines():
   token=strip_line(line)
-  if (m:=re.fullmatch(r'@(\d+)',token)) and OLD<=int(m[1])<=LAST:
+  if (m:=re.fullmatch(r'@(\d+)',token)) and OLD<=int(m[1])<=old_last:
    a=int(m[1])
    if not any(lo<=a<=hi for lo,hi in ranges):raise ValueError(f'unknown helper scratch {a}')
    touched.add(a);line=token.replace(str(a),str(a-OLD+NEW))

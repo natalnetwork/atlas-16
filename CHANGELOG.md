@@ -2219,3 +2219,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Native Writer frame extractor and real timer IRQ test
 - Exact observed Writer shape, read-only protected active frame bank, 301 functional/300 synchronous RTL cases and four native defect mutations; actual early/late bank faults fail-stop. Two real timer interrupts during protected reads preserve precise text/carry/selector. No active production call or board change.
+
+## 2027-01-01 · Live read-only narrow Writer view capture candidate
+- Actual GUI_OK protected proof now reads and validates real Writer frame, securely scrubs temporary result and restores both selectors, with exact full-frame rendering and malformed/multiline fallback. No receipt storage, acceleration, new release pin or physical changes.
