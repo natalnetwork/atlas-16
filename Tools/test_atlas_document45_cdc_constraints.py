@@ -53,18 +53,43 @@ proc get_register_info {opt reg} {
  if {$opt eq "-clock_edges"} {return [list "edge:$reg"]}
  error "unsupported register info"
 }
+set variant [lindex $argv 2]
+set target {}
+foreach name [dict keys $inventory] {if {[string match {*frame_mailbox:frame_mailbox|req} $name]} {set target $name;break}}
+set atlas_d45_strict_clock [expr {$variant ne "defer"}]
 proc get_edge_info {opt edge} {
- global inventory
+ global inventory variant target
  if {$opt ne "-src"} {error "unsupported edge info"}
  set edge [lindex $edge 0]
  if {[string first "edge:" $edge]==0} {return "pin:[string range $edge 5 end]"}
- if {[string first "synch:" $edge]==0} {return "driver:[dict get $inventory [string range $edge 6 end]]"}
+ if {[string first "synch:" $edge]==0} {
+  set name [string range $edge 6 end]
+  if {$name eq $target && $variant ne "direct"} {return "buffer:$name"}
+  return "driver:[dict get $inventory $name]"
+ }
+ if {[string first "bufferedge:" $edge]==0} {
+  set name [string range $edge 11 end]
+  if {$variant eq "cycle"} {return "buffer:$name"}
+  if {$variant eq "wrong_buffer"} {return "driver:[expr {[dict get $inventory $name] eq "P"?"S":"P"}]"}
+  return "driver:[dict get $inventory $name]"
+ }
  error "unknown edge"
 }
 proc get_node_info {opt pin} {
+ global variant
+ if {[string first "buffer:" $pin]==0} {
+  if {$opt eq "-name"} {if {$variant in {unknown defer}} {return "ordinary_logic"};return {native_pixel.pll|altera_pll_i|outclk_wire[0]~CLKENA0|out}}
+  if {$opt eq "-type"} {return [expr {$variant in {unknown defer}?"comb":"pin"}]}
+  if {$opt eq "-cell"} {return "buffer_cell"}
+  if {$opt eq "-synch_edges"} {
+   if {$variant eq "ambiguous"} {return [list "bufferedge:[string range $pin 7 end]" extra]}
+   return [list "bufferedge:[string range $pin 7 end]"]
+  }
+ }
  if {$opt ne "-synch_edges"} {error "unsupported node info"}
  return [list "synch:[string range $pin 4 end]"]
 }
+proc get_cell_info {opt cell} {global variant;if {$variant in {unknown defer}} {return "cyclonev_lcell_comb"};return "cyclonev_clkctrl"}
 proc get_clocks {filter} {return {S P}}
 proc get_clock_info {opt c} {
  if {$opt eq "-name"} {return $c}
@@ -96,14 +121,19 @@ def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('evidence',type=Path);a=p.parse_args();inventory=rows(a.evidence)
  with tempfile.TemporaryDirectory() as td:
   d=Path(td);f=d/'fixture.tcl';f.write_text(STUB);iv=d/'inventory.tsv'
-  def run(data):
+  def run(data,variant="direct"):
    iv.write_text(''.join(n+'\t'+c+'\n' for n,c in data.items()))
-   return subprocess.run(['tclsh',str(f),str(iv),str(TCL)],capture_output=True,text=True,timeout=60)
+   return subprocess.run(['tclsh',str(f),str(iv),str(TCL),variant],capture_output=True,text=True,timeout=60)
   r=run(inventory);assert r.returncode==0,r.stdout+r.stderr
   print(r.stdout.strip())
   for k in ('|atlas_vga_frame_mailbox:frame_mailbox|req_sync[0]','|atlas_sprite_cache:cache|captured_frame[0][7]','|external_720p.reset_pipe[0]'):
    n=next(n for n in inventory if n.endswith(k))
    bad=dict(inventory);bad[n]='P' if bad[n]=='S' else 'S'
    r=run(bad);assert r.returncode!=0 and 'cuts=0 bundles=0' in r.stdout,r.stdout+r.stderr
+  r=run(inventory,'buffer');assert r.returncode==0 and 'deferred=0 buffered=1' in r.stdout,r.stdout+r.stderr
+  for variant in ('unknown','cycle','ambiguous','wrong_buffer'):
+   r=run(inventory,variant);assert r.returncode!=0 and 'cuts=0 bundles=0' in r.stdout,(variant,r.stdout,r.stderr)
+  r=run(inventory,'defer');assert r.returncode==0 and 'deferred=1 buffered=0' in r.stdout and 'CLOCK PROOF DEFERRED' in r.stdout,r.stdout+r.stderr
+  print('PASS buffered proof, 4 strict topology mutations, diagnostic-only deferred proof')
   print('PASS three wrong-domain mutations rejected before any exception applied; no actual vendor timing')
 if __name__=='__main__':main()
