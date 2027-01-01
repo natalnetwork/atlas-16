@@ -1,0 +1,15 @@
+# Atlas Remote Development Protocol (ARDP) – approved design, source-only
+
+## Intent
+Allow an authorized developer using a connected terminal to exercise genuine AtlasOS/IDE behavior autonomously, including opening/editing source, compiling/running test programs, collecting errors, observing the display and tracing real guest activity. The same interface serves the emulator and, after independent board qualification, the DE10-Nano.
+
+## Approach and scope
+Use standard SSH as the authenticated encrypted transport to a dedicated HPS account with an explicitly enabled, restricted development service. An independent native SSH stack on the Hack+ CPU would consume scarce ROM, RAM and cycles and duplicate the HPS; remote keyboard-only access would be too brittle for repeatable diagnostics. An explicit versioned Atlas command channel behind SSH provides deterministic operations and human-readable error receipts. No unrestricted new shell, root service, automatic port exposure, raw MMIO, arbitrary host file access, or bypass of AtlasOS file/loader/owner/continuity restrictions.
+
+- Default off; local enable/disable by the owner, with one scoped development session, inactivity/absolute expiry, explicit disconnect and neutral input on loss. Private temporary test volume, no implicit access to normal user documents; no boot, firmware or physical-media operation.
+- HPS performs transport, parsing, authentication and logging; actual guest executes commands. Production builds have no polling or per-instruction instrumentation cost from ARDP; verify normal guest cycle counts against baseline, rather than assert it.
+- Versioned typed messages: capability discovery, status, selected application, open/write/read test file, compile/run, bounded keyboard and pointer events, frame snapshot and selected trace data. Initially expose only commands a verified provider actually implements; unsupported features give explicit errors. Existing protected HID5 and file service retain independent authority. Reuse validated native command, test and visual trace facilities; do not invent a guest result from a PC-side emulator.
+- Separate simulator and physical provider identities. Report operation result, provenance, request sequence, bounded status/errors; no fabricated screenshots, successful compilation, or hardware results. No replay of uncertain writes or input. Trace disabled by default; only explicit debug builds and bounded trace window. Do not send passwords/keys in traces, transcripts or test files.
+- Hardware fitting, clock-domain closure, HPS protected-provider boot and practical acceptance remain higher priority. First delivery is a confined offline protocol reference and simulator integration; real network/HPS deployment requires separately verified target and session policy. The existing HID5 proof is not proof that physical ARDP works.
+
+Owner accepted the use of SSH on HPS with native typed AtlasOS operations, IDE development tests, input/display and trace, and explicit default-off scoped access.
