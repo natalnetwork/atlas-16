@@ -19,7 +19,7 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
 MODULES=('virtio_blk','nls_cp437','nls_ascii','nls_iso8859-1','nls_utf8','fat','vfat')
-SOURCES=('intent','intent_replace','mount','exchange','recovery_digest','volume_receipt','device_scope','release')
+SOURCES=('intent','intent_replace','mount','exchange','recovery_digest','volume_receipt','device_scope','release','clean_header')
 def run(args,**kw):
     return subprocess.run([str(x) for x in args],check=True,**kw)
 def cpio(path,init,kernel_modules):
@@ -41,10 +41,11 @@ def cpio(path,init,kernel_modules):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('qemu_root',type=Path);p.add_argument('fat_tools_root',type=Path)
+    p.add_argument('--preflight-cut',action='store_true',help='after virtual cut, deny dirty FAT before any second mount')
     p.add_argument('--virtual-cut',action='store_true',help='terminate the spawned QEMU after verified writes, then restart; implies persistent journal')
     p.add_argument('--persistent-journal',action='store_true',help='two clean guest boots with a separate synthetic ext4 journal')
     p.add_argument('--kernel-release',default='6.12.117+deb13-cloud-amd64')
-    a=p.parse_args();q=a.qemu_root.resolve();ft=a.fat_tools_root.resolve()
+    a=p.parse_args();a.virtual_cut=a.virtual_cut or a.preflight_cut;q=a.qemu_root.resolve();ft=a.fat_tools_root.resolve()
     kernel=q/'boot'/('vmlinuz-'+a.kernel_release)
     modules=q/'usr/lib/modules'/a.kernel_release
     tools=ROOT/'Software/tools'
@@ -68,6 +69,7 @@ def main():
             print('\n'.join(lines),flush=True)
             if 'ATLAS VFAT VIRTUAL KERNEL PASS' not in lines or 'ATLAS VFAT VIRTUAL KERNEL FAIL' in lines:
                 raise RuntimeError('guest failed:\n'+'\n'.join(vm.stdout.splitlines()[-30:]))
+            return lines
         journal_result=None
         if a.persistent_journal or a.virtual_cut:
             journal=d/'journal.img'
@@ -106,15 +108,19 @@ def main():
                     results[name]=data
                 return results
             before=None if a.virtual_cut else records('first')
-            args[pos]=base+' atlas_journal=inspect'
-            boot(args)
+            fat_before_reboot=hashlib.sha256(image.read_bytes()).digest() if a.preflight_cut else None
+            args[pos]=base+(' atlas_journal=inspect_preflight' if a.preflight_cut else ' atlas_journal=inspect')
+            lines=boot(args)
+            if a.preflight_cut:
+                if 'GUEST pre-mount dirty FAT refused; no FAT mount' not in lines or any('actual vfat admission' in l for l in lines):raise RuntimeError('dirty volume was not refused before mount')
+                if hashlib.sha256(image.read_bytes()).digest()!=fat_before_reboot:raise RuntimeError('preflight refusal changed raw FAT image')
             after=records('second')
             if before is not None and before!=after:raise RuntimeError('persisted intent was modified')
             for name,data in after.items():
                 expected_magic=b'ATVFI1' if name=='replace' else b'ATVFI2'
                 if not data.startswith(expected_magic):raise RuntimeError('invalid persisted record profile')
             run([q/'usr/sbin/e2fsck','-fn',journal],env=env)
-            journal_result={'clean_boots':1 if a.virtual_cut else 2,'unchanged_184_byte_records':0 if a.virtual_cut else 4,'retained_184_byte_records':4,'old_boot_receipt_rejected':2,'ext4_read_only_fsck_exit':0,'virtual_process_cut':a.virtual_cut}
+            journal_result={'clean_boots':1 if a.virtual_cut else 2,'unchanged_184_byte_records':0 if a.virtual_cut else 4,'retained_184_byte_records':4,'old_boot_receipt_rejected':0 if a.preflight_cut else 2,'ext4_read_only_fsck_exit':0,'virtual_process_cut':a.virtual_cut,'pre_mount_refusal':a.preflight_cut}
         else:boot(args)
         expected={'PC.TXT':bytes((i*29+7)&255 for i in range(4096)), 'BIG.BIN':bytes((i*5+11)&255 for i in range(4*1024*1024)), 'KEEP.TXT':b'preserved'}
         sums={}

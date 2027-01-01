@@ -2837,3 +2837,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] R6 actual Quartus fit/STA (R4 seed 2 with single qualified board reset); targeted fanout, recovery/removal, pulse width, HPS IO and clocks after fit.
 - [x] DOS2aj2l virtual abrupt stop after durable writes: data/records retained, stale identities rejected.
 - [ ] Dirty-media admission protection: separate read-only pre-mount qualification, exact device binding, no automatic repair or stale certificate; prove actual dirty image refusal before write mount.
+- [x] DOS2aj2m bounded FAT32 primary/backup and reserved FAT status header classifier; actual virtual abrupt-stop dirty volume refused before mount.
+- [ ] Bind off-line full read-only filesystem check and header classifier to the exact exclusive device, whole-disk inventory and private namespace; qualify mount handoff before any write.

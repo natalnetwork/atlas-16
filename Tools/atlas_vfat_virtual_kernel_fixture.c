@@ -5,6 +5,8 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/magic.h>
+#include <linux/fs.h>
+#include <sys/ioctl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,6 +18,7 @@
 #include <unistd.h>
 #include "atlas_vfat_intent_replace.h"
 #include "atlas_vfat_volume_receipt.h"
+#include "atlas_vfat_clean_header.h"
 
 static void shutdown_guest(int ok){puts(ok?"ATLAS VFAT VIRTUAL KERNEL PASS":"ATLAS VFAT VIRTUAL KERNEL FAIL");fflush(stdout);sync();reboot(RB_POWER_OFF);_exit(ok?0:1);}
 #define NEED(x) do{if(!(x)){printf("FAIL line %d: %s errno=%d\n",__LINE__,#x,errno);shutdown_guest(0);}}while(0)
@@ -24,10 +27,30 @@ static int jguard(void *path,int fd){struct stat a,b;return stat(path,&a)||fstat
 static int journal(const char *p){NEED(!mkdir(p,0700));int fd=open(p,O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(fd>=0);return fd;}
 static int empty_bytes(const void *p,size_t n){const unsigned char *b=p;for(size_t i=0;i<n;++i)if(b[i])return 0;return 1;}
 static int guest_mode(void){char b[4096];int fd=open("/proc/cmdline",O_RDONLY|O_CLOEXEC);NEED(fd>=0);ssize_t n=read(fd,b,sizeof b-1);NEED(n>0&&n<(ssize_t)sizeof b-1);NEED(!close(fd));b[n]=0;
+ if(strstr(b," atlas_journal=inspect_preflight"))return 4;
  if(strstr(b," atlas_journal=inspect"))return 2;
  if(strstr(b," atlas_journal=persist"))return 1;
  if(strstr(b," atlas_journal=cut"))return 3;
  return 0;}
+static int raw_read(void *ctx,uint64_t offset,void *dst,size_t bytes){
+    int fd=*(int*)ctx;ssize_t n=pread(fd,dst,bytes,(off_t)offset);
+    return n==(ssize_t)bytes?0:EIO;
+}
+static int preflight(void){
+    /* Guest-only exact virtual block device, read-only exclusive claim.
+     * This is a classifier fixture, NOT a production admission lease;
+     * releasing the FD before mount does not prove a race-free handoff. */
+    int fd=open("/dev/vda",O_RDONLY|O_EXCL|O_CLOEXEC|O_NOFOLLOW);NEED(fd>=0);
+    uint64_t bytes=0;int sector=0;struct stat st;
+    NEED(!fstat(fd,&st)&&S_ISBLK(st.st_mode));
+    NEED(!ioctl(fd,BLKGETSIZE64,&bytes)&&!ioctl(fd,BLKSSZGET,&sector));
+    struct atlas_vfat_header_report r;
+    int ret=atlas_vfat_clean_header(raw_read,&fd,bytes,(uint32_t)sector,&r);
+    printf("GUEST pre-mount header code=%d\n",ret);
+    NEED(!close(fd));
+    if(ret!=AVFH_CLEAR)NEED(empty_bytes(&r,sizeof r));
+    return ret;
+}
 static void txn(uint8_t t[16],unsigned x){for(unsigned i=0;i<16;++i)t[i]=(uint8_t)(x+i);}
 int main(void){
  if(getpid()!=1){fputs("Refusing to run outside disposable guest PID1.\n",stderr);return 2;}
@@ -38,7 +61,18 @@ int main(void){
  NEED(!mount(NULL,"/",NULL,MS_REC|MS_PRIVATE,NULL));
  mod("virtio_blk");mod("nls_cp437");mod("nls_ascii");mod("nls_iso8859-1");mod("nls_utf8");mod("fat");mod("vfat");
  for(unsigned i=0;i<30&&access("/dev/vda",F_OK);++i)usleep(100000);NEED(!access("/dev/vda",F_OK));
- int mode=guest_mode();
+ int mode=guest_mode();int pre=preflight();
+ if(mode==4){
+    NEED(pre==AVFH_DIRTY);
+    /* Recover only the separate synthetic ext4 journal, never mount the
+       FAT device in this second boot. The host checks whole raw SHA. */
+    for(unsigned i=0;i<30&&access("/dev/vdb",F_OK);++i)usleep(100000);NEED(!access("/dev/vdb",F_OK));
+    NEED(!mount("/dev/vdb","/journal","ext4",MS_NOSUID|MS_NODEV|MS_NOEXEC,NULL));
+    NEED(!umount2("/journal",0));
+    puts("GUEST pre-mount dirty FAT refused; no FAT mount");shutdown_guest(1);
+ }
+ /* mode 2 is the historical reproduction of the missing production gate. */
+ NEED(pre==AVFH_CLEAR||(mode==2&&pre==AVFH_DIRTY));
  if(mode){for(unsigned i=0;i<30&&access("/dev/vdb",F_OK);++i)usleep(100000);NEED(!access("/dev/vdb",F_OK));NEED(!mount("/dev/vdb","/journal","ext4",MS_NOSUID|MS_NODEV|MS_NOEXEC,NULL));}
  NEED(!mount("/dev/vda","/volume","vfat",MS_NOSUID|MS_NODEV|MS_NOEXEC,"shortname=winnt,utf8=1,errors=remount-ro"));
  struct statfs fs;NEED(!statfs("/volume",&fs)&&(unsigned long)fs.f_type==MSDOS_SUPER_MAGIC);
