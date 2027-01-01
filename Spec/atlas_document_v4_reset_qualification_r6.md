@@ -58,6 +58,10 @@ refused; standalone reset qualifier 172 tests, continuity guard 31 tests,
 combined qualifier/sticky-loss 99 tests including 19 sub-clock pulses and
 no rearm. Exact R4-sourced R6 package test verifies all 133 Qsys source
 hashes, actual generated interface declaration stub elaboration, source
-delta whitelist and unchanged QSF/SDC/pins/seed. R6 has not been submitted
-to the vendor tool yet; select R4 or R5 after actual R5 evidence. No
+delta whitelist and unchanged QSF/SDC/pins/seed. Actual R5 seed 3 reduced the most negative setup slack to −0.279 ns,
+but added a second failing corner (−0.201 ns) and increased aggregate
+negative TNS magnitude to 8.159 ns from R4’s 1.808 ns. R4 is therefore
+selected as the more localized baseline; R6 retains R4 seed 2 and has
+been prepared from the exact R4 fit/detail and Qsys evidence. R6 vendor
+results remain pending. No
 assembler, programmer, storage or physical access authorized.
