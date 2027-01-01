@@ -2210,3 +2210,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Writer candidate temporary scratch audit
 - Exact native GUI functional trace demonstrates 512 staging words unused during four successful draw scopes; simulated poison/scrub preserves all reference frames. Other phases use range, so no permanent allocation or native integration.
+
+## 2027-01-01 · Writer opt-in linked helper overlay
+- Exact GUI candidate appends the nine relocated helpers to page4 with original code and gates unchanged. 285 actual linked four-state pack cases and 3193 functional glyph cases; ordinary original GUI lifecycle and frames unchanged. No active entry or release pin.

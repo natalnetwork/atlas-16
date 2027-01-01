@@ -2932,3 +2932,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 2027-01-01 Writer experimental single native ROM address/mask/packet row composition passed; actual 593 packed operations exact with genuine 4-state CPU. Native font source, bounded row packet storage, exclusive bank/scratch and receipt lifecycle plus complete guarded replay/present remain.
 
 2027-01-01 Writer candidate transient scratch: bounded functional dynamic audit and simulated poison/scrub confirm RAM5500..6011 unused in four verified GUI draw lifetimes, but used in other phases. Prove save/error/IRQ/font lifecycle, actual native exclusion and cleanup before allocating; no global reservation.
+
+2027-01-01 Writer opt-in unreachable page4 helper link verified (2445 extra words; 2794 still free in page4; unchanged common). Temporary scratch relocation tested but not allocated. Next capture-only authenticated native lifetime distinct from Writer save gate, then actual bounded packet storage/replay/present.
