@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Source-only actual full system top + proposed device-side services.
 // Qsys-side CDC is not simulated here; ATB2 at its device conduit is.
-module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ_PIPELINE=0);
+module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ_PIPELINE=0,SECTOR_STORE=0);
  wire adw_h_quiescent,adw_c_quiescent_host,document_quiescent,document_code_fault;
  wire document_code_policy;
  logic clk=0;always #5 clk=~clk;
@@ -34,7 +34,7 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
  wire owner_live,grant_active,armed,service_active,echo_scope,file_mode_ready;
  tri [15:0] dq;
  atlas_file_board_services #(.DOCUMENT_PROFILE(1)) services(.*);
- atlas16_top #(.INSTRUCTION_OVERLAY(1),.OVERLAY_MAX_PAGES(8),.OVERLAY_SELECTOR_FIXTURE(16'h64a0),.FILE_SERVICE_CANDIDATE(1),.FILE_DOCUMENT_CANDIDATE(1),.FILE_DOCUMENT_READ_PIPELINE(READ_PIPELINE)) core(
+ atlas16_top #(.INSTRUCTION_OVERLAY(1),.OVERLAY_MAX_PAGES(8),.OVERLAY_SELECTOR_FIXTURE(16'h64a0),.FILE_SERVICE_CANDIDATE(1),.FILE_DOCUMENT_CANDIDATE(1),.FILE_DOCUMENT_READ_PIPELINE(READ_PIPELINE),.FILE_DOCUMENT_SECTOR_STORE(SECTOR_STORE)) core(
    .CLOCK_50(clk),.KEY({1'b1,!reset}),.SW(4'd1),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),.SDRAM_DQ(dq),
    .HPS_LW_ADDR(5'd0),.HPS_LW_WDATA(32'd0),.HPS_LW_WRITE(1'b0),.HPS_LW_READ(1'b0),
    .OVERLAY_HOST_HOLD(core_hold),.OVERLAY_LOAD_CMD(load_cmd),.OVERLAY_LOAD_PAGES(load_pages),.OVERLAY_LOAD_ADDR(load_addr),.OVERLAY_LOAD_DATA(load_data),
@@ -94,6 +94,10 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
  logic [15:0] rom[0:90111];
  logic [31:0] epoch=0,seq=0,val;
  always @(posedge clk)if(!reset&&core.cpu_retire)retired<=retired+1;
+ always @(posedge clk)if(SECTOR_STORE!=0&&core.storage_mmio.cpu_write)begin
+    if(core.cpu_mem_in!==core.storage_rd||core.sector_write_data!==core.cpu_mem_out)
+       $fatal(1,"actual top sector operand/selection differs");
+ end
  // Every sampled state must reproduce the original exact digest check.
  // The optimized authority receives this SHA-derived bit, never host data.
  always @(negedge clk) if(!reset) begin

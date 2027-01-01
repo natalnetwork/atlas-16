@@ -37,7 +37,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     parameter integer FILE_SERVICE_CANDIDATE=0,
     // Source-only mutually exclusive document service; never select
     // this with a legacy ROM/digest. Default R8 hierarchy stays intact.
-    parameter integer FILE_DOCUMENT_CANDIDATE=0, FILE_DOCUMENT_READ_PIPELINE=0) (
+    parameter integer FILE_DOCUMENT_CANDIDATE=0, FILE_DOCUMENT_READ_PIPELINE=0, FILE_DOCUMENT_SECTOR_STORE=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -238,7 +238,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic [15:0] cpu_instruction;
     logic [15:0] cpu_mem_addr;
     logic [15:0] cpu_mem_out;
-    wire [15:0] cpu_file_store_data;
+    wire [15:0] cpu_file_store_data,cpu_sector_store_data;
+    logic [15:0] storage_rd;
     logic        cpu_mem_write;
     logic [15:0] cpu_mem_in;
     logic        cpu_rst_combined;
@@ -272,12 +273,13 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     localparam bit FILE_CONFIG_VALID=INSTRUCTION_OVERLAY==1 &&
         OVERLAY_MAX_PAGES==8 && OVERLAY_SELECTOR_FIXTURE==16'h64a0 &&
         (FILE_DOCUMENT_CANDIDATE==0 || (FILE_DOCUMENT_CANDIDATE==1 && FILE_SERVICE_CANDIDATE!=0)) &&
-        (FILE_DOCUMENT_READ_PIPELINE==0 || (FILE_DOCUMENT_READ_PIPELINE==1 && FILE_DOCUMENT_CANDIDATE==1 && FILE_SERVICE_CANDIDATE!=0));
+        (FILE_DOCUMENT_READ_PIPELINE==0 || (FILE_DOCUMENT_READ_PIPELINE==1 && FILE_DOCUMENT_CANDIDATE==1 && FILE_SERVICE_CANDIDATE!=0)) &&
+        (FILE_DOCUMENT_SECTOR_STORE==0 || (FILE_DOCUMENT_SECTOR_STORE==1 && FILE_DOCUMENT_CANDIDATE==1 && FILE_SERVICE_CANDIDATE!=0 && FILE_DOCUMENT_READ_PIPELINE==0));
     assign FILE_MODE_READY=(FILE_SERVICE_CANDIDATE!=0)&&FILE_CONFIG_VALID&&hack_plus&&!rst;
     assign FILE_ACTUAL_SERVICE_RESET=rst;
     assign FILE_ACTUAL_CPU_RESET=cpu_rst_combined;
     assign cpu_rst_combined = rst | hps_cpu_rst | hps_cpu_halt |
-        ((FILE_SERVICE_CANDIDATE!=0 || FILE_DOCUMENT_CANDIDATE!=0 || FILE_DOCUMENT_READ_PIPELINE!=0) && !FILE_CONFIG_VALID) |
+        ((FILE_SERVICE_CANDIDATE!=0 || FILE_DOCUMENT_CANDIDATE!=0 || FILE_DOCUMENT_READ_PIPELINE!=0 || FILE_DOCUMENT_SECTOR_STORE!=0) && !FILE_CONFIG_VALID) |
         (INSTRUCTION_OVERLAY ? OVERLAY_CPU_BLOCKED : hps_rom_wr_en);
 
     // =========================================================================
@@ -290,7 +292,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic timer_irq,blit_done_irq,blit_error_irq,vblank_irq;
     logic snd_refill_irq,snd_fault_irq,snd_midi_irq;
     hack_cpu #(.SYNC_ROM(1), .STALLABLE(1), .IRQ_EXT(1),
-               .PURE_STORE(FILE_SERVICE_CANDIDATE!=0 && FILE_CONFIG_VALID)) cpu_inst (
+               .PURE_STORE(FILE_SERVICE_CANDIDATE!=0 && FILE_CONFIG_VALID),
+               .SECTOR_STORE(FILE_DOCUMENT_SECTOR_STORE!=0 && FILE_CONFIG_VALID)) cpu_inst (
         .clk         (clk),
         .rst         (cpu_rst_combined),
         .hold        (cpu_hold),
@@ -298,6 +301,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .mem_in      (cpu_mem_in),
         .mem_out     (cpu_mem_out),
         .pure_store_data(cpu_file_store_data),
+        .sector_mem_in(storage_rd),.sector_store_data(cpu_sector_store_data),
         .mem_addr    (cpu_mem_addr),
         .mem_write   (cpu_mem_write),
         .instruction_valid(cpu_instruction_valid),
@@ -894,11 +898,16 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     wire hps_storage_sel=HPS_LW_ADDR[4];
     wire [31:0] hps_legacy_rdata,hps_storage_rdata;
     assign HPS_LW_RDATA=hps_storage_sel?hps_storage_rdata:hps_legacy_rdata;
-    logic [15:0] storage_rd;
+    // Actual legacy storage write strobe is unchanged. Only its data
+    // cone can bypass unrelated file/CRC/echo read authority. Statically
+    // disjoint address selection proves Memory[A] equals storage_rd at
+    // every accepted sector write (including RMW).
+    wire [15:0] sector_write_data = (FILE_DOCUMENT_SECTOR_STORE!=0 && FILE_CONFIG_VALID) ?
+                                    cpu_sector_store_data : cpu_mem_out;
     atlas_sector_mmio storage_mmio (
         .clk(clk),.rst(cpu_rst_combined || ext_rst),
         .cpu_write(per_write && sel_storage),.cpu_offset(cpu_mem_addr[3:0]),
-        .cpu_wdata(cpu_mem_out),.cpu_rdata(storage_rd),
+        .cpu_wdata(sector_write_data),.cpu_rdata(storage_rd),
         .hps_write(HPS_LW_WRITE && hps_storage_sel && !ext_rst),
         .hps_offset(HPS_LW_ADDR[3:0]),.hps_wdata(HPS_LW_WDATA),
         .hps_rdata(hps_storage_rdata)

@@ -2861,3 +2861,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Same-device controlled RW transition, independently verified dirty state and safe flush/eject, explicit physical disposable-media acceptance; no blanket FAT32 write permission.
 - [x] DOS2aj2y synthetic ARM same-mount two-stage transition and guarded write experiments; original inventory across RO attachment verified; 68 scope cases.
 - [ ] Production opaque transition ownership; post-enable original scope/receipt binding, independent dirty witness, partial failure and power cut, target boot and physical disposable-media acceptance.
+
+**2027-01-01 Document v4 R8:** Sektor-Schreibdatenpfad aus globalem Mux entkoppelt und logisch verifiziert. Nächster Gate: R8 echter 50-MHz-Fit; dann CDC, HPS-/I/O- und Board-Abnahme. R6/R7 sind nicht freigegeben.

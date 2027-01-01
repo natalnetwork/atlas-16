@@ -2,7 +2,7 @@
 """Exact document-v4 R2 Map gate, Fitter and TimeQuest only. No bitstream."""
 import argparse,hashlib,json,zipfile
 from pathlib import Path
-from package_atlas_document_v4_map import NAME_R2,NAME_R3,NAME_R4,NAME_R5,NAME_R6,NAME_R7,OUTDIR,REV
+from package_atlas_document_v4_map import NAME_R2,NAME_R3,NAME_R4,NAME_R5,NAME_R6,NAME_R7,NAME_R8,OUTDIR,REV
 from review_atlas_document_v4_map import review,get_evidence
 from package_atlas_afsm_fit import VERIFY as BASE_VERIFY
 NAME='Atlas16-Document-v4-Fit-R2';RESULT=NAME+'-Evidence.tar.gz'
@@ -72,7 +72,7 @@ def build_gate(map_archive,map_kit,profile=NAME_R2):
 def package(map_archive,map_kit,out,profile=NAME_R2):
  if out.exists() or out.is_symlink():raise ValueError('refusing overwrite')
  gate=build_gate(map_archive,map_kit,profile)
- suffix={NAME_R2:'R2',NAME_R3:'R3',NAME_R4:'R4',NAME_R5:'R5',NAME_R6:'R6',NAME_R7:'R7'}.get(profile)
+ suffix={NAME_R2:'R2',NAME_R3:'R3',NAME_R4:'R4',NAME_R5:'R5',NAME_R6:'R6',NAME_R7:'R7',NAME_R8:'R8'}.get(profile)
  if suffix is None:raise ValueError('unknown Map profile')
  folder=NAME.replace('R2',suffix)
  files={'map-gate.json':json.dumps(gate,sort_keys=True,indent=2)+'\n','verify_local.py':VERIFY,'fit.sh':SCRIPT.replace('R2',suffix),'START-HIER.txt':f'''ATLAS16 DOCUMENT v4 – FITTER UND TIMEQUEST
