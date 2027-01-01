@@ -2847,3 +2847,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] R7 exact R6 RTL/seed3/four cores actual fit; if fail, cycle-accurate path split without weakening immediate loss denial.
 - [x] DOS2aj2o bound full offline checker with actual clean/corrupt synthetic volume and syscall denial tests; no mount or write authority.
 - [ ] Protected ARM kernel SECCOMP/FILTER config, checker executable/dependencies and restricted target filesystem/scheduler qualification; exact mount transition, then removable-media acceptance.
+- [x] DOS2aj2p exact no-fallback HPS kernel config SECCOMP/FILTER delta, actual ARM seccomp object compiled.
+- [ ] Full protected kernel link, boot and pinned ARM checker profile validation; no physical operation.

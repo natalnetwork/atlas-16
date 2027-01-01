@@ -1,0 +1,26 @@
+{
+  "baseline_config_sha256": "6539337fe6173f9264856ecf7cb8e31c40389d8287944e22784dc0bda4ee963e",
+  "compiled_symbol": "__secure_computing",
+  "full_kernel_built": false,
+  "kernel_source_commit": "5fcfae36975b217f6ab82b501065f3b13173ae15",
+  "object_architecture": "ARM EABI5",
+  "physical_access_allowed": false,
+  "resolved_config_sha256": "7e5eb82144115875369edeb64666b9621b698c7c7dc5a23a125c3683447ca335",
+  "seccomp_object_sha256": "99257980f310e3a36fd2b025d67ce1efb8b5b15638e1909cc391e98709e85f39",
+  "semantic_config_delta": {
+    "CONFIG_SECCOMP": [
+      "n",
+      "y"
+    ],
+    "CONFIG_SECCOMP_CACHE_DEBUG": [
+      null,
+      "n"
+    ],
+    "CONFIG_SECCOMP_FILTER": [
+      null,
+      "y"
+    ]
+  },
+  "source_retry": "same prior soft-float compiler setting restores correct ARMv7 cc-option; no source changes",
+  "target_boot_tested": false
+}
