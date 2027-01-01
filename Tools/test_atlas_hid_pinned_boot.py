@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+"""Exact pinned image direct overlay CPU/DDR diagnostic, not ATB2 auth or physical boot."""
+import argparse,hashlib,struct,subprocess,tempfile
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+PIN='32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9'
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--rom',required=True,type=Path);p.add_argument('--ddr',action='store_true');a=p.parse_args()
+ raw=a.rom.read_bytes();assert len(raw)==180224 and hashlib.sha256(raw).hexdigest()==PIN
+ iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware'
+ top='tb_atlas_hid_pinned_boot'
+ with tempfile.TemporaryDirectory() as td:
+  d=Path(td);rom=d/'image.hex';rom.write_text(''.join(f'{w:04x}\n' for w in struct.unpack('<90112H',raw)))
+  exe=d/'sim';alias=d/'hack_cpu.sv';cpu=(hw/'hack_cpu.sv').read_text();old='hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(c.comp),';assert cpu.count(old)==1;alias.write_text(cpu.replace(old,'wire [5:0] store_comp=c.comp;\n        hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(store_comp),'));font=hw/'experimental/atlas_native12x21.hex'
+  subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s',top,f'-P{top}.DDR={int(a.ddr)}',f'-P{top}.FONT_FILE="{font}"','-I'+str(hw),'-y',str(hw),'-y',str(hw/'experimental'),'-Y','.sv','-o',str(exe),str(hw/(top+'.sv')),str(hw/'tb_ddr_peer_sparse_model.sv'),str(hw/'atlas16_top.sv'),str(hw/'atlas_file_guest_mmio.sv'),str(alias)],check=True)
+  subprocess.run([str(iv/'bin/vvp'),'-M',str(ivl),str(exe),f'+rom={rom}'],check=True,timeout=1200)
+if __name__=='__main__':main()

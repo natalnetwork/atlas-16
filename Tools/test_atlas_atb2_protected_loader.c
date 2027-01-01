@@ -46,6 +46,7 @@ static int invoke(void *ctx,unsigned long op,void *arg,size_t size)
  else assert(0);
  f->afsm_seq++;return 0;
 }
+#ifndef ATLAS_ATB2_PROTECTED_FIXTURE_ONLY
 static atlas_kio_client *setup(struct fixture *f,unsigned version,enum fault fault)
 {
  memset(f,0,sizeof *f);f->afsm_seq=1;f->afsm_version=version;f->b.fault=fault;
@@ -74,3 +75,5 @@ int main(void)
  }
  free(image);free(f);puts("PASS AFSM5 actual C admin/KIO adapter; full 180228 commands, heartbeat retained, 3 terminal faults, synthetic ioctl only");return 0;
 }
+
+#endif

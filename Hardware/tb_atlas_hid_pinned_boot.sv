@@ -1,0 +1,87 @@
+`timescale 1ns/1ps
+// Source-only diagnostic of exact eight-page OS boot. Direct overlay
+// loading (not the ATB2 authority protocol) isolates CPU boot from loader.
+// No physical memory or HPS access; DDR peer is independent test fixture.
+module tb_atlas_hid_pinned_boot #(parameter DDR=0,parameter FONT_FILE="atlas_native12x21.hex");
+ reg clk=0,pixel=0;always #11.111 clk=~clk;always #6.734 if(!board_key[0]||!hold)pixel=~pixel;
+ reg [1:0] board_key=2'b10;reg [3:0] sw=1;
+ reg hold=1,trust=0;reg [4:0] load_cmd=0;reg [16:0] load_addr=0;reg [15:0] load_data=0;wire ready,blocked,active,verify_pending,loader_fault;wire [16:0] written,verified;wire [3:0] pages;
+ reg permit=0;reg [4:0] address=0;reg [31:0] wdata=0;reg accept=0,write_en=0,read_en=0;wire [31:0] rdata;
+ wire [15:0] key;wire [31:0] mouse_packed;wire [13:0] mouse_sequence;wire mouse_valid;
+ atlas_hid_mmio hid(.clk(clk),.rst(!board_key[0]),.permit(permit),.accept(accept),.read_en(read_en),.write_en(write_en),.address(address),.byteenable(4'hf),.wdata(wdata),.rdata(rdata),.key(key),.mouse_packed(mouse_packed),.mouse_sequence(mouse_sequence),.mouse_valid(mouse_valid));
+ wire req_valid,req_write,req_ready,rsp_valid,rsp_error,rsp_last,rsp_ready,client_drained;
+ wire [25:0] req_addr;wire [15:0] req_wdata,rsp_data;wire [5:0] req_len;
+ reg port_rst=1,enable_request=0;
+ wire enabled,quiescent,config_rejected,port_reset_active;
+ wire [26:0] av_address;wire [7:0] av_burstcount;wire av_read,av_write;
+ wire [255:0] av_writedata,av_readdata;wire [31:0] av_byteenable;
+ wire av_waitrequest,av_readdatavalid;
+ generate if(DDR)begin:ddr
+  atlas_hps_ddr_guard guard(.clk(clk),.port_rst(port_rst),.hps_ready(1'b1),.cfg_verified(1'b1),.enable_request(enable_request),.quiesce_request(1'b0),.cfg_base_line(27'h0400000),.*);
+  atlas_test_ddr_peer peer(.clk(clk),.rst(port_rst),.*);
+ end else begin:no_ddr
+  assign enabled=0;assign quiescent=1;assign config_rejected=0;assign port_reset_active=0;
+  assign req_ready=0;assign rsp_valid=0;assign rsp_error=0;assign rsp_last=0;assign rsp_data=0;
+ end endgenerate
+ atlas16_top #(.USE_HPS_DDR(DDR),.INSTRUCTION_OVERLAY(1),.OVERLAY_MAX_PAGES(8),.FILE_DOCUMENT_CANDIDATE(1),.FILE_SERVICE_CANDIDATE(1),.FILE_DOCUMENT_SECTOR_STORE(1),.TYPED_HID(1),.NATIVE_720P(1),.NATIVE_POINTER_MMIO(1),.NATIVE_CURSOR_MMIO(1),.SYSTEM_CLOCK_HZ(45000000),.NATIVE_FONT_FILE(FONT_FILE)) dut(
+  .CLOCK_50(clk),.CLOCK_27(1'b0),.CLOCK_27_LOCKED(1'b0),.CLOCK_720P(pixel),.CLOCK_720P_LOCKED(1'b1),
+  .KEY(board_key),.SW(sw),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),
+  .HPS_LW_ADDR(5'd0),.HPS_LW_WDATA(32'd0),.HPS_LW_WRITE(1'b0),.HPS_LW_READ(1'b0),
+  .HPS_DDR_PORT_RST(port_reset_active),.HPS_DDR_CLIENT_DRAINED(client_drained),.HPS_DDR_REQ_VALID(req_valid),.HPS_DDR_REQ_WRITE(req_write),.HPS_DDR_REQ_READY(req_ready),.HPS_DDR_REQ_ADDR(req_addr),.HPS_DDR_REQ_WDATA(req_wdata),.HPS_DDR_REQ_LEN(req_len),.HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready),
+  .OVERLAY_HOST_HOLD(hold),.OVERLAY_LOAD_CMD(load_cmd),.OVERLAY_LOAD_PAGES(4'd8),.OVERLAY_LOAD_ADDR(load_addr),.OVERLAY_LOAD_DATA(load_data),.OVERLAY_IMAGE_READY(ready),.OVERLAY_CPU_BLOCKED(blocked),.OVERLAY_LOAD_ACTIVE(active),.OVERLAY_VERIFY_PENDING(verify_pending),.OVERLAY_LOADER_FAULT(loader_fault),.OVERLAY_WRITTEN_WORDS(written),.OVERLAY_VERIFIED_WORDS(verified),.OVERLAY_PUBLISHED_PAGES(pages),.FILE_ROM_TRUSTED(trust),.FILE_H_CLK(clk),.FILE_H_ACCESS(1'b0),.FILE_OWNER_ENABLED(1'b0),.FILE_DOC_CODE_PROTECTED(trust),.HID_KEY(key),.HID_MOUSE_PACKED(mouse_packed),.HID_MOUSE_SEQUENCE(mouse_sequence),.HID_MOUSE_VALID(mouse_valid));
+ integer retired=0,key_reads=0,bank_errors=0,bank_requests=0,bank_writes=0,checks=0;
+ reg [25:0] last_bank_address=0;reg last_bank_write=0;
+ // Last retired instructions, inputs and IRQ/overlay state. A four-state
+ // simulation must fail immediately at unknown PC, not print millions
+ // of peripheral warnings or silently accept unknown execution.
+ reg [14:0] trace_pc[0:127];reg [15:0] trace_i[0:127],trace_a[0:127],trace_d[0:127],trace_m[0:127],trace_out[0:127];
+ reg [3:0] trace_page[0:127];reg trace_irq[0:127],trace_wr[0:127];
+ always @(posedge clk)if(!hold&&!dut.rst)begin
+   if($isunknown(dut.cpu_pc))begin
+     for(integer n=0;n<128;n++)begin integer j;j=(retired+n)&127;
+      $display("TRACE retire=%0d page=%0d pc=%h i=%h A=%h D=%h M=%h out=%h wr=%b irq=%b",retired-128+n,trace_page[j],trace_pc[j],trace_i[j],trace_a[j],trace_d[j],trace_m[j],trace_out[j],trace_wr[j],trace_irq[j]);end
+     $fatal(1,"unknown native PC after %0d retirees",retired);
+   end
+   if(dut.cpu_retire)begin integer j;j=retired&127;trace_pc[j]=dut.cpu_pc;trace_i[j]=dut.cpu_instruction;trace_a[j]=dut.cpu_inst.reg_a;trace_d[j]=dut.cpu_inst.reg_d;trace_m[j]=dut.cpu_mem_in;trace_out[j]=dut.cpu_mem_out;trace_page[j]=dut.OVERLAY_SELECTED_PAGE;trace_irq[j]=dut.cpu_irq_accept;trace_wr[j]=dut.cpu_mem_write;end
+ end
+
+ task tick;@(posedge clk);#1;endtask
+ task ck(input logic good,input string msg);if(good!==1)$fatal(1,"%s PC=%h addr=%h inst=%h retire=%0d bank_fault=%b bank_hold=%b file_hold=%b cpu_reset=%b bank_req=%0d bank_err=%0d last_bank=%h last_write=%b",msg,dut.cpu_pc,dut.cpu_mem_addr,dut.cpu_instruction,retired,dut.bank_fault,dut.cpu_bank_hold,dut.file_read_hold,dut.cpu_rst_combined,bank_requests,bank_errors,last_bank_address,last_bank_write);checks++;endtask
+ task load(input [4:0] c,input [16:0] a,input [15:0] val);@(negedge clk);load_cmd=c;load_addr=a;load_data=val;tick;endtask
+ reg [15:0] rom[0:90111];string path;
+ task typed(input [4:0] a,input [31:0] val);@(negedge clk);address=a;wdata=val;accept=1;write_en=1;tick;@(negedge clk);accept=0;write_en=0;endtask
+ always @(posedge clk)if(!hold&&!dut.rst)begin
+  if(dut.cpu_retire)begin retired<=retired+1;
+   if(dut.cpu_read_intent&&dut.cpu_mem_addr==16'h6000&&dut.cpu_mem_in==65)key_reads<=key_reads+1;
+  end
+  if(dut.bank_mem_req_valid&&dut.bank_mem_req_ready)begin bank_requests<=bank_requests+1;last_bank_address<=dut.bank_mem_req_addr;last_bank_write<=dut.bank_mem_req_write;if(dut.bank_mem_req_write)bank_writes<=bank_writes+1;end
+  if(dut.bank_mem_rsp_valid&&dut.bank_mem_rsp_ready&&dut.bank_mem_rsp_error)bank_errors<=bank_errors+1;
+ end
+ initial begin
+  if(!$value$plusargs("rom=%s",path))$fatal(1,"missing exact ROM");$readmemh(path,rom);
+  repeat(10)tick;@(negedge clk);port_rst=0;
+  if(DDR)begin repeat(3)tick;@(negedge clk);enable_request=1;tick;@(negedge clk);enable_request=0;repeat(3)tick;ck(enabled&&!config_rejected,"synthetic DDR guard ready");end
+  @(negedge clk);board_key[0]=1;repeat(10)tick;
+  ck(dut.hack_plus&&blocked,"fixture boot hold");
+  load(1,0,0);
+  for(integer n=0;n<90112;n++)load(2,17'(n),rom[n]);
+  ck(written==90112&&blocked&&!ready,"exact fixture writes remain held");
+  for(integer n=0;n<90112;n++)begin load(4,17'(n),rom[n]);load(0,0,0);end
+  ck(verified==90112&&!loader_fault,"exact fixture readback");
+  load(8,0,0);load(0,0,0);ck(ready&&blocked&&pages==8,"verified eight-page fixture held");
+  @(negedge clk);trust=1;repeat(4)tick();ck(dut.file_document_candidate.rom_qualified,"test-only trusted exact image");
+  @(negedge clk);hold=0;permit=1;repeat(6)tick;typed(25,65);typed(27,32'h101);ck(key==65,"typed key presented");
+  begin integer n;n=0;
+    while(n<5000000&&!dut.bank_fault&&key_reads==0)begin tick;n++;if(n%100000==0)begin $display("BOOT progress cycles=%0d retire=%0d PC=%h bank_reqs=%0d bank_writes=%0d poll_addr=%h mask=%h expected=%h poll_return=%h frame=%h,%h",n,retired,dut.cpu_pc,bank_requests,bank_writes,dut.ram_inst.ram[13748],dut.ram_inst.ram[13749],dut.ram_inst.ram[13750],dut.ram_inst.ram[13753],dut.vga_hcount,dut.vga_vcount);$fflush;end end
+  end
+  if(!DDR)begin
+    ck(dut.bank_fault&&bank_errors==1&&bank_requests>0&&key_reads==0,"no-DDR exact failure must be observable");
+    $display("PASS reproduced no-DDR boot fault PC=%h addr=%h inst=%h retires=%0d bank_req=%h bank_write=%b bank_error=%0d key_reads=%0d",dut.cpu_pc,dut.cpu_mem_addr,dut.cpu_instruction,retired,last_bank_address,last_bank_write,bank_errors,key_reads);
+  end else begin
+    ck(!dut.bank_fault&&bank_errors==0&&key_reads>0&&bank_writes>0,"exact OS reaches native keyboard with synthetic DDR");
+    $display("PASS exact ROM boot DDR=%0d checks=%0d retired=%0d key_reads=%0d bank_reqs=%0d bank_writes=%0d",DDR,checks,retired,key_reads,bank_requests,bank_writes);
+  end
+  $finish;
+ end
+ initial begin #150000000;$fatal(1,"watchdog");end
+endmodule

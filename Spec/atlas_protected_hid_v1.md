@@ -79,3 +79,47 @@ neutral sample on SYN_DROPPED, discard stale input and require fresh button
 snapshot, neutral disconnect. Wheel, acceleration and absolute touch mapping
 are deliberately deferred. PC and Cortex-A9 QEMU results identical: 37
 projection and 13 path validation cases; actual physical device not accessed.
+
+### Exact OS boot test: memory and real frame handoff
+
+The first longer combined run wrote/read back every one of the 90,112
+words and accepted the correct SHA and RUN, then stopped at 2,945
+retirements. The independent direct-overlay diagnostic reproduced the
+identical retirement count: PC 0x0219, instruction 0xea88 (M=0), guest
+address 0x7000, physical bank word 0, write, one terminal bank error.
+The test top used the default explicitly unavailable RAM backend, unlike
+the candidate board's USE_HPS_DDR=1. It is an actual missing simulation
+prerequisite, not a keyboard rejection. Keep this failure as a negative
+control. Do not remove the CPU bank fail-closed behavior.
+
+The corrected test uses the real DDR client bridge, guard, backend and
+arbiter with an independent simulation-only sparse 128MiB aperture,
+full tags, zero initial values, masked writes and variable delayed
+responses. It rejects address aliases/out-of-window access. The peer
+test verifies 11 reads (including hash collisions, reset, last valid
+line) and rejects an out-of-aperture write. The full boot needs more than
+two million simulated cycles because it clears and reads back 8,192
+bank words, then waits for actual VGA commit and two distinct post-ACK
+VBlank events. The observed PC/return changes from 0x2468 (VGA status)
+via 0x2480 to 0x248a (IRQ pending), followed by exit from the polling
+loop after the second VBlank. Retain the actual independent pixel clock;
+the 5,000,000-cycle test limit is a simulation deadline, not a hardware
+or OS speed guarantee. No production RTL, ROM, or physical DDR was changed.
+
+### Serialized host service
+
+The source-only protected session now joins the exact ATB2 ROM loader,
+same exclusive KIO/AFSM5 manager, qualified HID endpoint, bounded selected
+source callbacks and monotonic heartbeat. It checks at most 200 ms
+between heartbeat requests while servicing events; a clock regression,
+more than 1,000 ms elapsed, lost response or source failure is terminal.
+Read-only not-ready observations are bounded; submitted writes are
+never retried. Shutdown closes sources, neutralizes the guest, requests
+manager withdrawal and independently requests terminal continuity
+revocation. The successful result means withdrawal was requested, not
+that physical drain was measured. It acquires no file owner or media.
+The Linux adapter accepts explicitly selected keyboard and optional
+distinct relative pointer event nodes only; no scanning, automatic
+reopening, raw transport, storage access, or global input grab.
+Ten lifecycle cases and ten selection cases passed on PC with UBSan
+and emulated Cortex-A9, using only synthetic ioctl/source fixtures.

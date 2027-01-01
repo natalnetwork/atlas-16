@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Source-only actual full system top + proposed device-side services.
 // Qsys-side CDC is not simulated here; ATB2 at its device conduit is.
-module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ_PIPELINE=0,SECTOR_STORE=0,CLOCK_PROFILE_HZ=50_000_000,HID=0);
+module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ_PIPELINE=0,SECTOR_STORE=0,CLOCK_PROFILE_HZ=50_000_000,HID=0,DDR=HID,parameter FONT_FILE="atlas_native12x21.hex");
  wire adw_h_quiescent,adw_c_quiescent_host,document_quiescent,document_code_fault;
  wire document_code_policy;
  logic clk=0,pixel_clk=0;always #(HID?500000000.0/CLOCK_PROFILE_HZ:5) clk=~clk;// During bulk loading only, hold the independent pixel clock after initial reset.
@@ -38,8 +38,26 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
  wire [15:0] typed_hid_key;wire [31:0] typed_hid_mouse;wire [13:0] typed_hid_sequence;wire typed_hid_valid;
  logic [4:0] raw_input_addr=0;logic [31:0] raw_input_data=0;logic raw_input_write=0;
  atlas_file_board_services #(.DOCUMENT_PROFILE(1),.SYSTEM_CLOCK_HZ(CLOCK_PROFILE_HZ)) services(.*);
- atlas16_top #(.INSTRUCTION_OVERLAY(1),.OVERLAY_MAX_PAGES(8),.OVERLAY_SELECTOR_FIXTURE(16'h64a0),.FILE_SERVICE_CANDIDATE(1),.FILE_DOCUMENT_CANDIDATE(1),.FILE_DOCUMENT_READ_PIPELINE(READ_PIPELINE),.FILE_DOCUMENT_SECTOR_STORE(SECTOR_STORE),.TYPED_HID(HID),.NATIVE_720P(HID),.NATIVE_POINTER_MMIO(HID),.NATIVE_CURSOR_MMIO(HID),.SYSTEM_CLOCK_HZ(HID?CLOCK_PROFILE_HZ:50_000_000)) core(
+ // Actual board profile uses HPS DDR. In source-only HID boot tests
+ // give the real client/guard a checked independent synthetic peer, not
+ // a fabricated success at the CPU bank boundary.
+ wire req_valid,req_write,req_ready,rsp_valid,rsp_error,rsp_last,rsp_ready,client_drained;
+ wire [25:0] req_addr;wire [15:0] req_wdata,rsp_data;wire [5:0] req_len;
+ logic port_rst=1,enable_request=0;
+ wire enabled,quiescent,config_rejected,port_reset_active;
+ wire [26:0] av_address;wire [7:0] av_burstcount;wire av_read,av_write;
+ wire [255:0] av_writedata,av_readdata;wire [31:0] av_byteenable;
+ wire av_waitrequest,av_readdatavalid;
+ generate if(DDR)begin:synthetic_ddr
+  atlas_hps_ddr_guard guard(.clk(clk),.port_rst(port_rst),.hps_ready(1'b1),.cfg_verified(1'b1),.enable_request(enable_request),.quiesce_request(1'b0),.cfg_base_line(27'h0400000),.*);
+  atlas_test_ddr_peer peer(.clk(clk),.rst(port_rst),.*);
+ end else begin:no_ddr
+  assign enabled=0;assign quiescent=1;assign config_rejected=0;assign port_reset_active=0;
+  assign req_ready=0;assign rsp_valid=0;assign rsp_error=0;assign rsp_last=0;assign rsp_data=0;
+ end endgenerate
+ atlas16_top #(.USE_HPS_DDR(DDR),.NATIVE_FONT_FILE(FONT_FILE),.INSTRUCTION_OVERLAY(1),.OVERLAY_MAX_PAGES(8),.OVERLAY_SELECTOR_FIXTURE(16'h64a0),.FILE_SERVICE_CANDIDATE(1),.FILE_DOCUMENT_CANDIDATE(1),.FILE_DOCUMENT_READ_PIPELINE(READ_PIPELINE),.FILE_DOCUMENT_SECTOR_STORE(SECTOR_STORE),.TYPED_HID(HID),.NATIVE_720P(HID),.NATIVE_POINTER_MMIO(HID),.NATIVE_CURSOR_MMIO(HID),.SYSTEM_CLOCK_HZ(HID?CLOCK_PROFILE_HZ:50_000_000)) core(
    .CLOCK_50(clk),.CLOCK_720P(pixel_clk),.CLOCK_720P_LOCKED(1'b1),.HID_KEY(typed_hid_key),.HID_MOUSE_PACKED(typed_hid_mouse),.HID_MOUSE_SEQUENCE(typed_hid_sequence),.HID_MOUSE_VALID(typed_hid_valid),.KEY({1'b1,!reset}),.SW(4'd1),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),.SDRAM_DQ(dq),
+   .HPS_DDR_PORT_RST(port_reset_active),.HPS_DDR_CLIENT_DRAINED(client_drained),.HPS_DDR_REQ_VALID(req_valid),.HPS_DDR_REQ_WRITE(req_write),.HPS_DDR_REQ_READY(req_ready),.HPS_DDR_REQ_ADDR(req_addr),.HPS_DDR_REQ_WDATA(req_wdata),.HPS_DDR_REQ_LEN(req_len),.HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready),
    .HPS_LW_ADDR(raw_input_addr),.HPS_LW_WDATA(raw_input_data),.HPS_LW_WRITE(raw_input_write),.HPS_LW_READ(1'b0),
    .OVERLAY_HOST_HOLD(core_hold),.OVERLAY_LOAD_CMD(load_cmd),.OVERLAY_LOAD_PAGES(load_pages),.OVERLAY_LOAD_ADDR(load_addr),.OVERLAY_LOAD_DATA(load_data),
    .OVERLAY_IMAGE_READY(image_ready),.OVERLAY_CPU_BLOCKED(cpu_blocked),.OVERLAY_LOAD_ACTIVE(load_active),
@@ -95,12 +113,16 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
     assign ardata=0;assign awaitreq=1;
     assign typed_hid_key=0;assign typed_hid_mouse=0;assign typed_hid_sequence=0;assign typed_hid_valid=0;
  end endgenerate
- integer checks=0,retired=0,transactions=0,key_reads=0;logic wrong=0;
+ integer checks=0,retired=0,transactions=0,key_reads=0,bank_errors=0,bank_requests=0;logic wrong=0;
  string path;logic [255:0] expected_digest;
  logic [15:0] rom[0:90111];
  logic [31:0] epoch=0,seq=0,val;
  always @(posedge clk)if(!reset&&core.cpu_retire)begin retired<=retired+1;
     if(HID&&core.cpu_read_intent&&core.cpu_mem_addr==16'h6000&&core.cpu_mem_in==16'd65)key_reads<=key_reads+1;
+ end
+ always @(posedge clk)if(!reset&&!core_hold)begin
+    if(core.bank_mem_req_valid&&core.bank_mem_req_ready)bank_requests<=bank_requests+1;
+    if(core.bank_mem_rsp_valid&&core.bank_mem_rsp_ready&&core.bank_mem_rsp_error)bank_errors<=bank_errors+1;
  end
  always @(posedge clk)if(SECTOR_STORE!=0&&core.storage_mmio.cpu_write)begin
     if(core.cpu_mem_in!==core.storage_rd||core.sector_write_data!==core.cpu_mem_out)
@@ -115,7 +137,7 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
  end
 
  task ck(input logic ok,input string text);
-    if(ok!==1'b1)$fatal(1,"%s phase=%0d words=%0d/%0d trust=%b hold=%b retires=%0d",text,loader_phase,written_words,verified_words,rom_trusted,core_hold,retired);
+    if(ok!==1'b1)$fatal(1,"%s phase=%0d words=%0d/%0d trust=%b hold=%b retires=%0d PC=%h addr=%h bank_fault=%b bank_errors=%0d",text,loader_phase,written_words,verified_words,rom_trusted,core_hold,retired,core.cpu_pc,core.cpu_mem_addr,core.bank_fault,bank_errors);
     checks++;
  endtask
  task tick;@(posedge clk);#1;endtask
@@ -164,7 +186,13 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
  initial begin
     if(!$value$plusargs("rom=%s",path)||!$value$plusargs("digest=%h",expected_digest))$fatal;
     wrong=$test$plusargs("wrong");
-    $readmemh(path,rom);repeat(8)tick();@(negedge clk);reset=0;board_ready=1;external_lease=1;
+    $readmemh(path,rom);repeat(8)tick();
+    if(DDR)begin
+       @(negedge clk);port_rst=0;repeat(3)tick();
+       @(negedge clk);enable_request=1;tick();@(negedge clk);enable_request=0;repeat(3)tick();
+       ck(enabled&&!config_rejected,"synthetic DDR guard ready before CPU release");
+    end
+    @(negedge clk);reset=0;board_ready=1;external_lease=1;
     repeat(8)tick();
     if(LIFETIME!=0)begin
        repeat(24)tick();ard(0,32'h4d534641);ard(1,LIFETIME==2?(HID?5:4):3);ard(19,15);
@@ -209,8 +237,8 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
                  awr(26,32'ha6880401);awr(27,32'h202);ard(30,1);
                  ck(core.hps_mouse_x==1&&core.hps_mouse_y==1&&core.hps_mouse_btn==16'h8001&&core.hps_mouse_meta[15:14]==2'b11,"actual core native mouse input sample");
                  // Real boot program must retire an actual keyboard read, not only a wire value.
-                 begin integer waited;waited=0;while(key_reads==0&&waited<2000000)begin tick();waited++;end end
-                 ck(key_reads>0,"actual native ROM retired keyboard read");
+                 begin integer waited;waited=0;while(key_reads==0&&waited<5000000&&!core.bank_fault)begin tick();waited++;if(waited%100000==0)begin $display("HID OS boot cycles=%0d PC=%h retires=%0d bank_reqs=%0d poll_addr=%h mask=%h expected=%h poll_return=%h frame=%h,%h",waited,core.cpu_pc,retired,bank_requests,core.ram_inst.ram[13748],core.ram_inst.ram[13749],core.ram_inst.ram[13750],core.ram_inst.ram[13753],core.vga_hcount,core.vga_vcount);$fflush;end end end
+                 ck(key_reads>0&&!core.bank_fault&&bank_errors==0&&(!DDR||bank_requests>0),"actual native ROM retired keyboard read");
                  awr(25,0);awr(27,32'h301);ard(30,1);ck(core.hps_kbd_key==0,"typed neutral release");
               end
            end

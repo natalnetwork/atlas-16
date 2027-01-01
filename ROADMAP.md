@@ -2890,3 +2890,6 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] C typed ATB2 full eight-page load/readback with cryptographic pin, explicit RUN and AFSM5 admin heartbeat; host and Cortex-A9 synthetic fixture including terminal faults.
 - [x] Actual native core typed HID keyboard/pointer readback with one-page source-only fixture; legacy raw writes ignored, neutral on withdrawal.
 - [ ] Combine complete exact pinned ROM with native HID; C-to-real-RTL loop, target HPS integration and physical keyboard/USB acceptance.
+- [x] Diagnose exact full-ROM pre-keyboard failure as missing boot DDR fixture (reproduced same PC and retirement count); actual guard/backend synthetic peer and bounded real-frame diagnostic.
+- [x] Source-only serialized KIO/ATB2/AFSM5/HID selected-input session: 10 lifecycle and 10 node-selection cases PC/ARM; real target setup and hardware release remain separate.
+- [ ] Final long exact authenticated boot/key readback with synthetic DDR; verify native shell input/graphics behavior and actual target after 45 MHz fit.

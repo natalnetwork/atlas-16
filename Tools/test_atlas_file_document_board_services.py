@@ -24,7 +24,7 @@ def main():
  with tempfile.TemporaryDirectory() as td:
   d=Path(td);old='hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(c.comp),';cpu=(hw/'hack_cpu.sv').read_text();assert cpu.count(old)==1
   alias=d/'hack_cpu.sv';alias.write_text(cpu.replace(old,'wire [5:0] store_comp=c.comp;\n        hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(store_comp),'))
-  exe=d/'rtl';subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s',top,f'-P{top}.LIFETIME={2 if a.continuity else int(a.lifetime)}',f'-P{top}.READ_PIPELINE={int(a.read_pipeline)}',f'-P{top}.SECTOR_STORE={int(a.sector_store)}',f'-P{top}.CLOCK_PROFILE_HZ={a.clock_profile_hz}',f'-P{top}.HID={int(a.hid)}','-I'+str(hw),'-y',str(hw),'-y',str(hw/'experimental'),'-Y','.sv','-o',str(exe),str(hw/(top+'.sv')),str(hw/'atlas16_top.sv'),str(hw/'atlas_file_guest_mmio.sv'),str(alias)],check=True)
+  exe=d/'rtl';subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s',top,f'-P{top}.LIFETIME={2 if a.continuity else int(a.lifetime)}',f'-P{top}.READ_PIPELINE={int(a.read_pipeline)}',f'-P{top}.SECTOR_STORE={int(a.sector_store)}',f'-P{top}.CLOCK_PROFILE_HZ={a.clock_profile_hz}',f'-P{top}.HID={int(a.hid)}',f'-P{top}.DDR={int(a.hid)}',f'-P{top}.FONT_FILE="{hw/'experimental/atlas_native12x21.hex'}"','-I'+str(hw),'-y',str(hw),'-y',str(hw/'experimental'),'-Y','.sv','-o',str(exe),str(hw/(top+'.sv')),str(hw/'tb_ddr_peer_sparse_model.sv'),str(hw/'atlas16_top.sv'),str(hw/'atlas_file_guest_mmio.sv'),str(alias)],check=True)
   for name,data in [('pinned',selected),('legacy',prior),('other-clock',other)]:
    if a.case and a.case!=name:continue
    image=d/(name+'.hex');image.write_text(''.join(f'{w:04x}\n' for w in struct.unpack('<90112H',data)))
