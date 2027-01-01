@@ -57,8 +57,7 @@ if [[ "$fcheck" != 0 || "$scheck" != 0 ]];then exit 3;fi
 if [[ "$frc" != 0 ]];then exit "$frc";fi
 exit "$src"
 '''.replace('@MAP@',NAME_R2).replace('@RESULT@',RESULT).replace('@OUT@',OUTDIR).replace('@REV@',REV)
-def package(map_archive,map_kit,out):
- if out.exists() or out.is_symlink():raise ValueError('refusing overwrite')
+def build_gate(map_archive,map_kit):
  gate=review(map_archive,map_kit)
  if not gate['fit_candidate'] or gate['physical_access_allowed']:raise ValueError('no retained exact Map; no fit package')
  rows=get_evidence(map_archive);meta=json.loads(rows['map-review.json'])
@@ -69,6 +68,10 @@ def package(map_archive,map_kit,out):
   rel=OUTDIR+'/'+n if n.startswith(REV+'.') else 'evidence/'+n if n.startswith('post-') else n
   gate['local_evidence_sha256'][rel]=hashlib.sha256(b).hexdigest()
  gate['revision']=REV;gate['map_kit_name']=NAME_R2
+ return gate
+def package(map_archive,map_kit,out):
+ if out.exists() or out.is_symlink():raise ValueError('refusing overwrite')
+ gate=build_gate(map_archive,map_kit)
  files={'map-gate.json':json.dumps(gate,sort_keys=True,indent=2)+'\n','verify_local.py':VERIFY,'fit.sh':SCRIPT,'START-HIER.txt':f'''ATLAS16 DOCUMENT v4 – FITTER UND TIMEQUEST
 
 Nur fuer den erfolgreich analysierten und unveraenderten R2-Map-Ordner.

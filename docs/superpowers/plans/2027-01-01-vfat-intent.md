@@ -25,3 +25,18 @@ untrusted contents. This slice is host-only.
 3. Run all native POSIX recovery/exchange/interchange regressions and
    targeted compiled mutations. Record exact scope: no real FAT32, power
    loss, USB, guest, physical board/provider or admin operation.
+
+## Composition next slice
+
+The host-only replacement entry must retain the exact old and new identity
+before ANY external mutation. A trusted volume observer on the exact
+exchange FD supplies the independently qualified receipt (not a caller's
+unchecked string). Use immutable snapshots of caller bytes for intent and
+replacement. Verify the same observer at all existing gate samples during
+replacement, including after the last flush. Recheck the admitted internal
+root before use; no operation on missing, mismatched, existing or uncertain
+ledger. A failed operation retains the record; no retry from the reader.
+A separate read-only observer can reconstruct the content state from a
+new exact mount/receipt, requiring matching transaction/receipt and
+independently verified digest. No guest or real removable-device admission
+is granted by this host-only composition.

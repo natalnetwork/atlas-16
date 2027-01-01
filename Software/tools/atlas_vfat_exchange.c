@@ -2,6 +2,7 @@
 #include "atlas_vfat_exchange.h"
 #include "atlas_vfat_release_internal.h"
 #include "atlas_vfat_recovery_internal.h"
+#include "atlas_vfat_exchange_internal.h"
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -411,6 +412,31 @@ result atlas_vfat_exchange_replace(atlas_vfat_exchange *v,const char *name,
     if(close(oldfd)&&!z.code)z=io(errno,AVX_RETIRE);
     if(!z.code)z=gate(v,AVX_RETIRE);
     if(z.code)return stop_unknown(v,z);
+    return z;
+}
+/* Privileged composition only: never replace or bypass the base guard. */
+result atlas_vfat_exchange_observe_extra(atlas_vfat_exchange *v,int separate_root,
+    atlas_vfat_exchange_guard_fn extra,void *context){
+    if(!v||!extra||separate_root<0)return r(AVX_INVALID,EINVAL,AVX_VALIDATE);
+    result z=gate(v,AVX_VALIDATE);if(z.code)return z;
+    struct stat root,other;
+    if(fstat(v->fd,&root)||fstat(separate_root,&other)||same_inode(&root,&other))return r(AVX_INVALID,EINVAL,AVX_VALIDATE);
+    int e=extra(context,v->fd);
+    if(e){v->stopped=1;return r(AVX_LOST,e,AVX_VALIDATE);}
+    return gate(v,AVX_VALIDATE);
+}
+struct extra_guard {atlas_vfat_exchange_guard_fn base,extra;void *base_ctx,*extra_ctx;};
+static int guarded_extra(void *context,int fd){
+    struct extra_guard *g=context;int e=g->base(g->base_ctx,fd);
+    return e?e:g->extra(g->extra_ctx,fd);
+}
+result atlas_vfat_exchange_replace_extra(atlas_vfat_exchange *v,const char *name,const void *old,size_t old_n,
+    const void *new_data,size_t new_n,atlas_vfat_exchange_guard_fn extra,void *context){
+    if(!v||!extra)return r(AVX_INVALID,EINVAL,AVX_VALIDATE);
+    struct extra_guard g={v->guard,extra,v->ctx,context};
+    atlas_vfat_exchange bound=*v;bound.guard=guarded_extra;bound.ctx=&g;
+    result z=atlas_vfat_exchange_replace(&bound,name,old,old_n,new_data,new_n);
+    if(bound.stopped)v->stopped=1;
     return z;
 }
 /* Recovery inspection deliberately allows reserved artifacts in a

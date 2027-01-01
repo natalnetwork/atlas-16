@@ -175,3 +175,44 @@ also passed. No host power interruption, real vfat mount, ARM or physical
 USB test. The next step is explicit composition of this evidence writer
 before the external replacement operation; guest/physical integration is
 separate.
+
+## Explicit verified intent + replacement composition (DOS2aj2e)
+
+`atlas_vfat_intent_replace_guarded` copies the two bounded payloads,
+computes full SHA-256 identities, samples an independently trusted volume
+provider on the exact live exchange FD and persists the immutable ledger
+BEFORE any external mutation. It then pins the ledger inode and validates
+an independent full record read. A second volume/record check succeeds
+before the existing two-rename replacement begins. Every existing live
+guard sample additionally checks the independent receipt, internal root
+and retained ledger inode/timestamps/mode/link count. The original mount
+check is never replaced. A vanished/changed ledger or receipt stops the
+operation; the old backup/stage remain when a move may already have
+happened. The evidence record is never automatically cleared, reused or
+used to retry. An immutable buffer snapshot prevents later caller callbacks
+from mismatching the persisted identities and bytes actually transferred.
+
+`atlas_vfat_intent_inspect_guarded` accepts the independently retained
+transaction ID and an exact FD-bound volume provider, reopens and pins
+that record, verifies its volume receipt, observes the three files by their
+persisted lengths/SHA-256 and zeroes any failed report. It performs no
+write, rollback, cleanup or authorization. The data-source provider remains
+an explicitly unqualified privileged fixture boundary, not a physical
+FAT32 serial, mount ID, caller string or guest credential.
+
+14 host behavior groups, including volume loss after backup, missing or
+uncertain record before mutation, mid-move ledger loss and callback payload
+mutation, and eight compiling defects passed. No actual removable media,
+physical power-loss proof, ARM daemon, native guest authorization, or
+physical volume provider is claimed. The host allocations and extra guard
+checks are intentional safety overhead, not Hack+ CPU cycles.
+
+`atlas_vfat_intent_export_replace` composes the new guarded transaction
+with precise immutable AtlasFS generation selection. It hashes the exact
+captured source, then gates the external operation on the retained internal
+intent. Source failures (including wrong generation receipt and blocked
+sector) create no intent and cannot change the destination. Verified
+source capture and external failure remain separately visible; no automatic
+replay. Eight native host groups and five compiling defects passed,
+including exact 4 MiB transfer, empty file, independent receipt inspection,
+wrong old bytes, stale and blocked source, and lost internal guard.
