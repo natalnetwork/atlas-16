@@ -2248,3 +2248,5 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Writer: isolierter nativer read-only Receipt-Paarprüfer mit exaktem Owner/Epoch/Generation/Text und realer Vierzustands-IRQ/Bankfenster-Prüfung; 50 RTL-Fälle, 123.320 Assertions.
 
 - Writer: expliziter synthetischer PRE-Paarleser mit kanonischer Markerprüfung, konservativer Invalidierung und vollständiger Scratch-Reinigung; fünf gelinkte Vierzustands-Gate-Fälle mit 348.756 Checks. Normaler Vollbildrenderer unverändert.
+
+- Writer: aktueller vollständiger Code-/Font-/Receipt-Beweis vor Draw, fünf gelinkte Vierzustands-Gate-Fälle und 901.132 Checks; kein echter schneller Draw oder physischer Speicherzugriff.
