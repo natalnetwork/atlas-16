@@ -86,11 +86,14 @@ def qmr3(meta,review,shell):
   entries.append(dict(port=port,name=name,offset=off,size=size));payload+=struct.pack('<IIII',port,off,base+off,size)
  payload+=bytes.fromhex(sha(canon(review)))+bytes.fromhex(sha(shell));need(len(payload)==160,'QMR3 extent');return bytes(payload),entries
 
-def patch_qsf(qsf,rtl_names,system_qip):
+def patch_qsf(qsf,rtl_names,system_qip,explicit_hdl=None):
  old=qsf.decode();s=old.replace('output_files_DOCUMENT_V4_MAP',OUTPUT).replace('atlas_document_v4_map.sdc',REV+'.sdc')
  need(s!=old and old.count('set_global_assignment -name QIP_FILE ')==1 and old.count('set_global_assignment -name NUM_PARALLEL_PROCESSORS 4')==1,'wrong R8 QSF')
  before=set(re.findall(r'^set_global_assignment -name SYSTEMVERILOG_FILE rtl/(\S+)$',s,re.M));need(before<=rtl_names,'missing original RTL file')
  s+='\nset_global_assignment -name QIP_FILE pll/atlas_text_pixel_pll.qip\nset_global_assignment -name QIP_FILE pll_system/'+system_qip+'\n'
+ if explicit_hdl is not None:
+  need(explicit_hdl=='atlas_system_pll.v' and system_qip=='atlas_system_pll.qip','unexpected explicit standalone HDL path')
+  s+='set_global_assignment -name VERILOG_FILE pll_system/atlas_system_pll.v\n'
  for n in sorted(rtl_names-before):s+='set_global_assignment -name SYSTEMVERILOG_FILE rtl/'+n+'\n'
  for n in ['HDMI_TX_HS','HDMI_TX_VS','HDMI_TX_DE']+[f'HDMI_TX_D[{i}]' for i in range(24)]:s+='set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to '+n+'\n'
  pin=lambda t:[l for l in t.splitlines() if l.startswith('set_location_assignment ') or ' -name IO_STANDARD ' in l or 'HPS_LOCATION' in l]
@@ -113,7 +116,7 @@ def package(r8,kit,prior,new_qsys,new_pll,out):
   for n in ('atlas_native12x21.hex','source-profile.json'):rows[n]=(c/n).read_bytes()
   rows[REV+'.sdc']=(c/'atlas_document_v4_45.sdc').read_bytes()
   rows[REV+'.qpf']=f'QUARTUS_VERSION = "25.1"\nPROJECT_REVISION = "{REV}"\n'.encode()
-  before=extract_r8(r8);rows[REV+'.qsf']=patch_qsf(before['atlas_document_v4_map.qsf'],{Path(n).name for n in rows if n.startswith('rtl/') and n.endswith('.sv')},pr['qip_relative_path'])
+  before=extract_r8(r8);rows[REV+'.qsf']=patch_qsf(before['atlas_document_v4_map.qsf'],{Path(n).name for n in rows if n.startswith('rtl/') and n.endswith('.sv')},pr['qip_relative_path'],pr['explicit_hdl_relative_path'])
   rows['qmr3.bin'],windows=qmr3(q/(MODULE+'.sopcinfo'),qr,(c/'rtl'/TOP).read_bytes())
   report=dict(status='fit_only_source_pinned',top=TOP[:-3],revision=REV,physical_access_allowed=False,boot_qualified=False,profile=5,system_mhz=45,pixel_mhz=74.242424,windows=windows,qmr3_sha256=sha(rows['qmr3.bin']),qsys_review=qr,pll_review=pr)
   rows['map-review.json']=(json.dumps(report,indent=2,sort_keys=True)+'\n').encode();rows['verify_source.py']=CHECK.encode();rows['retention.py']=RETENTION.encode();rows['build.sh']=RUN.encode()

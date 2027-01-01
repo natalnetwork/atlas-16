@@ -54,8 +54,19 @@ def inspect_dir(d):
  need(re.search(r'\.locked\s*\(\s*locked\s*\)',s) and re.search(r'\.rst\s*\(\s*rst\s*\)',s),'PLL lock/reset not connected')
  # QIP names at least reference the actual generated HDL file(s); full QIP
  # and any added metadata/constraints reviewed before next package.
- refs=qip_refs(d,scripts[0]);need(wrapper[0][0].relative_to(d).as_posix() in refs and p.relative_to(d).as_posix() in refs,'QIP missing synthesis HDL reference')
- return dict(system_pll_source_checked=True,reference_mhz=ref,output_mhz=out,phase_ps=0,duty_percent=50,wrapper_sha256=sha(wrapper[0][0].read_bytes()),pll_sha256=sha(p.read_bytes()),qip_sha256=sha(scripts[0].read_bytes()),qip_relative_path=scripts[0].relative_to(d).as_posix(),referenced_file_sha256=refs,fit_verified=False,physical_access_allowed=False)
+ refs=qip_refs(d,scripts[0])
+ explicit=None
+ if not (wrapper[0][0].relative_to(d).as_posix() in refs and p.relative_to(d).as_posix() in refs):
+  # Actual 25.1 ip-generate standalone output has a single self-contained
+  # Verilog wrapper and an assignment-only QIP; unlike the nested Qsys
+  # variant the QIP does NOT reference the Verilog. Bind both exact reviewed
+  # bytes, and require the packager to register the sole HDL explicitly.
+  # This narrowly pinned form does not accept arbitrary orphan HDL.
+  need(scripts[0]==d/'atlas_system_pll.qip' and p==wrapper[0][0]==d/'atlas_system_pll.v' and rtl==[p] and set(refs)=={'atlas_system_pll.qip'},'QIP missing synthesis HDL reference')
+  need(sha(scripts[0].read_bytes())=='3f3dc3788368493096c56e206ebd396d58297cacbc89a902536237419e078bc7' and sha(p.read_bytes())=='182dca2483accf243b6d2b89a1aeef7232a4f1d9b88039d3cf4845fd8fca04de','unreviewed assignment-only standalone PLL pair')
+  need(re.search(r'\.refclk\s*\(\s*refclk\s*\)',s) and re.search(r'\.outclk\s*\(\s*\{\s*outclk_0\s*\}\s*\)',s),'PLL reference/output not connected')
+  explicit='atlas_system_pll.v';refs[explicit]=sha(p.read_bytes())
+ return dict(system_pll_source_checked=True,reference_mhz=ref,output_mhz=out,phase_ps=0,duty_percent=50,wrapper_sha256=sha(wrapper[0][0].read_bytes()),pll_sha256=sha(p.read_bytes()),qip_sha256=sha(scripts[0].read_bytes()),qip_relative_path=scripts[0].relative_to(d).as_posix(),explicit_hdl_relative_path=explicit,referenced_file_sha256=refs,fit_verified=False,physical_access_allowed=False)
 def inspect(archive):
  with tempfile.TemporaryDirectory() as td:
   d=Path(td)/'evidence';extract(archive,d);return inspect_dir(d)
