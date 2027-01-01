@@ -2979,3 +2979,5 @@ Freeze the verified Document45 R8-Seed3 internal 45-MHz design, subject to remai
 - R8 next physical gate R3: stack/GD/DM relocation and board_init_r, exact evidence before any provider admission.
 
 - R8 R4: localize `spl_common_init` FDT/DM fault with read-only marker evidence; do not change DDR or card-size assumptions.
+
+- R8 physical isolated HPS boot R5 achieved after linker-list fix. Next independent post-boot kernel observation, then qualified provider/FPGA activation and RC1 board I/O acceptance.

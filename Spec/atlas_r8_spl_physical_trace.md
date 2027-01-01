@@ -74,3 +74,45 @@ source-marker differences and strict preservation of all media bytes
 outside the four SPL copies. R4 image SHA-256
 `bf19301220377b376ed8a52384f688db3c79d3f57b0fde18a521691baa400ea0`.
 Physical R4 result open. No FPGA image or device admission.
+
+## R4 physical localization, R5 correction and real isolated boot
+
+R4's twenty complete physical traces reached valid FDT magic
+`d00dfeed`, FDT setup return 0, root bind return 0 and root probe
+return 0. They stopped at `PLATDATA BEGIN`. In the actual linked R4
+SPL map the `.u_boot_list_2_driver_info_1` and `_3` zero-length
+sentinels both have address `0xffffc264`. No driver-info entry exists.
+The disassembled GCC 14.2 code nonetheless enters the loop before
+checking the end. The next linked object at that address is the DOS
+partition driver, of a different type. The actual original main
+U-Boot also had equal driver-info boundaries and the same missing
+entry guard. Pointer subtraction of the separately declared zero-sized
+C objects does not express the linked array's runtime identity.
+
+R5 uses opaque integer section boundaries, rejects reversed or
+mis-sized ranges and checks `pos < end` before reading any entry.
+The actual linked ARM disassemblies in both stages retain the
+pre-dereference branch for empty/reversed ranges; the SPL and main
+maps still show equal start/end. Seven host fixture cases compiled the
+actual patched source with mock bind calls (empty, reversed, mis-sized,
+nonempty and existing error semantics). Only both bootloader stages
+change within the A2 partition, the actual kernel/DTB, FAT and MBR
+remain byte-identical. Actual ARM isolation verifier and SFP CRCs pass.
+R5 image SHA-256
+`bc4a336149392fc3fe8839bb7747d94fc7b63f667d39bac03c0de1d56fc35b10`.
+
+Real 16-GB test card: the same previously verified A2 partition was
+updated and read back, the FAT/MBR bytes compared unchanged. On the
+user-performed cold start R5 reached `PLATDATA RETURN=00000000`, all
+remaining FDT/DM and SPL handoff markers, `Trying to boot from MMC1`,
+main U-Boot, two exact isolation readbacks (bridge bits 7, ports 0,
+handoff 7/1/0x1ff), pinned image/DTB validation, Linux 5.15.1 and
+`Atlas16 isolation-only userspace; no device admission.` The captured
+20,279-byte UART prefix through that terminal marker passed the
+strict reviewer with zero issues, one SPL and two matching readbacks.
+The UART log supports the observed cold-start sequence, not independent
+proof of physical power removal or future provider/bridge accessibility.
+No Atlas FPGA image was loaded; no actual device admission, DDR owner
+or full RC1 release is authorized. The post-kernel driver registration
+is not evidence that a bridge was opened. Next gate must independently
+observe the kernel-owned isolated state before qualified activation.

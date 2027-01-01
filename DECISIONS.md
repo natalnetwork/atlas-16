@@ -2269,3 +2269,5 @@ Prefer detached read-only mount for external file selection/import: no namespace
 - R8 R2 actual all twelve markers plus known-good control boot shift diagnosis after SPL board initialization. R3 observes existing sequence with bounded raw UART0 only; do not change stack policy or DDR parameters until the next evidence.
 
 - R8 R3 real 16-GB result narrows failure to `spl_init`, not SD capacity or DDR-stack transition. Keep existing control path and observe exact FDT and DM results in R4.
+
+- R5 fix actual compiler-optimized empty section loop via opaque integer linked addresses, check range before dereference; preserve existing nonempty/error semantics. Both stages corrected, FAT and pinned Linux/DTB unchanged. Actual isolated boot evidence does not authorize provider activation.
