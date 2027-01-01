@@ -19,3 +19,11 @@ if len(sys.argv)>2:
     assert r4['reset_logical_pairs']==472 and r4['bundle_logical_endpoints']==2648
     assert r4['physical_access_allowed'] is False
     print('PASS independent Seed4 rejection, 202 CDC reports and all four GP models')
+if len(sys.argv)>3:
+    r5=review(Path(sys.argv[3]),'r9-seed5-coverage')
+    assert all(r5[k] for k in ('regular_timing_pass','old_scope_pass','gp_pass','timing_pass'))
+    assert r5['failed_reports']==[] and r5['max_skew_ns']['slow_hot']==0.094
+    assert r5['gp_max_response_ns']==7.852 and r5['reset_physical_pairs']==472
+    assert r5['reset_logical_pairs']==472 and r5['bundle_logical_endpoints']==2648
+    assert not r5['physical_access_allowed'] and not r5['provider_qualified']
+    print('PASS independent Seed5 four-model timing and exact GP path proof')
