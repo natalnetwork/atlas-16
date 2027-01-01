@@ -63,7 +63,8 @@ class NativeIDE{
   return this.snapshot();
  }
  compile(){
-  const code=this.cfg.compiler.compile(this.snapshot().text);
+  const source=this.snapshot().text;let code;
+  try{code=this.cfg.compiler.compile(source);}catch(e){throw Error("COMPILER_REJECTED");}
   if(!(code instanceof Uint8Array)||code.length>65536)throw Error("COMPILER_RESULT");
   return {code,bytes:code.length,sha256:hash(code),provenance:"sdk32-browser-crosscompiler"};
  }

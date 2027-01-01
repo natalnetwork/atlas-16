@@ -16,7 +16,9 @@ VOLUME_MAX=1024*1024
 FILE_COUNT_MAX=64
 IDLE=30
 LIFETIME=120
-COMMANDS=frozenset(('capabilities','status','file.write','file.read','input.key','input.pointer'))
+BASE_COMMANDS=frozenset(('capabilities','status','file.write','file.read','input.key','input.pointer'))
+IDE_COMMANDS=frozenset(('editor.open','editor.new','editor.type','editor.snapshot','editor.compile','editor.run','editor.close'))
+COMMANDS=BASE_COMMANDS|IDE_COMMANDS
 def _int(v,lo,hi):return type(v) is int and lo<=v<=hi
 def _path(v):
     return (isinstance(v,str) and 0<len(v)<=128 and
@@ -35,7 +37,11 @@ def _decode(raw):
     if type(msg) is not dict or set(msg)!={'v','seq','cmd','args'} or type(msg['args']) is not dict or type(msg['cmd']) is not str:raise ValueError('frame shape')
     return msg
 def _valid(cmd,a):
-    if cmd in ('status','capabilities'):return not a
+    if cmd in ('status','capabilities','editor.snapshot','editor.compile','editor.run','editor.close'):return not a
+    if cmd in ('editor.open','editor.new'):
+        return set(a)=={'name'} and type(a['name']) is str and re.fullmatch(r'[A-Z0-9][A-Z0-9_-]{0,11}\.BAS',a['name']) is not None
+    if cmd=='editor.type':
+        return set(a)=={'text'} and type(a['text']) is str and 0<len(a['text'])<=256 and all(c=='\n' or 32<=ord(c)<=126 for c in a['text'])
     if cmd in ('file.write','file.read'):
         fields={'path','offset','data'} if cmd=='file.write' else {'path','offset','length'}
         if set(a)!=fields or not _path(a['path']) or not _int(a['offset'],0,FILE_MAX):return False
@@ -114,7 +120,7 @@ class MemoryProvider:
     """Test-only in-memory volume and test input state, no device APIs."""
     identity='simulator-fixture'
     generation=1
-    capabilities=COMMANDS
+    capabilities=BASE_COMMANDS
     def __init__(self):
         self.files={};self.keys=set();self.pointer=(0,0,0);self.calls=[]
         self.lose_reply=False;self.neutralized=False
