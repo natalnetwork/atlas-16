@@ -9,6 +9,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <sys/sysmacros.h>
 #include <unistd.h>
 
 struct identity {
@@ -134,6 +135,14 @@ int atlas_mount_witness_guard(void *ctx,int fd){
         case AMW_UNAVAILABLE:return ENOSYS;
         default:return ESTALE;
     }
+}
+int atlas_mount_witness_guard_scope(atlas_mount_witness *w,int fd,uint64_t mount_id,uint32_t maj,uint32_t min){
+    int rc=atlas_mount_witness_guard(w,fd);
+    if(rc)return rc;
+    if(!mount_id||w->id.mount_id!=mount_id||major(w->id.dev)!=maj||minor(w->id.dev)!=min){
+        w->failed=AMW_CHANGED;return ESTALE;
+    }
+    return 0;
 }
 void atlas_mount_witness_close(atlas_mount_witness *w){
     if(!w)return;

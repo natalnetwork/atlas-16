@@ -22,7 +22,7 @@ to 1 MiB. The plan uses no extended partition or GPT conversion.
 
 The internal volume is suitable for the HPS-mediated AtlasFS storage
 and durable transaction journal. It is not a native 16-bit address
-space. Reserve private root-owned directories `/atlas16/journal`
+space. Reserve the root itself and private root-owned directories `/atlas16/journal`
 and `/atlas16/journal/vfat-intent` (0700), and a separate private
 `/atlas16/files` directory. Only a trusted provisioning path may
 admit them by the actual descriptor, mount and device identities;

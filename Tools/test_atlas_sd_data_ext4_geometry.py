@@ -33,9 +33,9 @@ def main():
         run('mke2fs','-q','-F','-t','ext4','-b','4096','-i','65536','-m','1','-O','none,'+FEATURES,'-E','lazy_itable_init=0,lazy_journal_init=0,root_owner=0:0','-U','11111111-2222-4333-8444-555555555555','-L','ATLASINT',vol)
         assert vol.is_file() and not vol.is_symlink() and vol.stat().st_size==part['size_bytes']
         src=d/'DATA.BIN';payload=bytes(range(256))*16384;src.write_bytes(payload)
-        script=d/'cmd';script.write_text('\n'.join([*(f'mkdir {x}' for x in DIRS),*(f'set_inode_field {x} mode 040700' for x in DIRS),f'write {src} /atlas16/files/DATA.BIN'])+'\n')
+        script=d/'cmd';script.write_text('\n'.join([*(f'mkdir {x}' for x in DIRS),*(f'set_inode_field {x} mode 040700' for x in ('/',*DIRS)),f'write {src} /atlas16/files/DATA.BIN'])+'\n')
         run('debugfs','-w','-f',script,vol)
-        for directory in DIRS:
+        for directory in ('/',*DIRS):
             s=run('debugfs','-R',f'stat {directory}',vol).stdout
             assert re.search(r'Type: directory\s+Mode:  0700',s) and re.search(r'User:\s+0\s+Group:\s+0\b',s),directory
         listing=run('debugfs','-R','ls -l /atlas16/journal/vfat-intent',vol).stdout
