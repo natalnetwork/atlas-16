@@ -2826,3 +2826,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] Actual R3 Map/Fitter/STA: functional retention yes, timing regression; do not adopt R3 pipeline as board baseline.
 - [ ] R4 placement-only R2 seed 2 actual Fit/STA; targeted paths and remaining CDC/HPS qualification as appropriate.
 - [x] DOS2aj2i native x86 and QEMU Cortex-A9 cross-ISA canonical durable create/replace plus syscall faults (20 pairs); host emulation only.
+- [x] Actual R4 seed 2 fit: worst setup −0.488 ns, sole slow-hot violation; cold sys_clk passes 50 MHz. Retain R4 as best fit; no programming.
+- [ ] R4 targeted path detail and subsequent placement/timing closure; remaining independent CDC/HPS constraints and acceptance.

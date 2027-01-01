@@ -2162,3 +2162,4 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Pin exact R3 preliminary HPS/EMIF source and four sequencer hashes; compare final XML and sequencer evidence without executing vendor data. Actual final handoff remains unverified.
 - Record actual R3 timing regression and issue exact R2 placement-only seed-2 R4 experiment. Extend actual evidence review and targeted timing collection to R3/R4; strict known QSF metadata variant without arbitrary source changes.
 - Cross-ISA verified actual durable external-file create/replace APIs with QEMU Cortex-A9 and x86 exact record/content comparison and syscall fault injection.
+- Record actual R4 seed-2 fit improvement and sole remaining hot setup violation; targeted timing collection prepared, not hardware acceptance.

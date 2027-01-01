@@ -4841,3 +4841,9 @@ DOS2aj2i: same real durable create/replace implementation now exercised on
 x86-64 and emulated Cortex-A9: nine normal and eleven syscall fault groups
 per ISA, identical return codes and journal/external digests. Native guest,
 actual HPS/vfat mount, power-loss and physical USB remain open.
+
+## 2027-01-01 — Actual R4 placement timing
+Exact R2 logic, actual seed 2: Map/Fit/STA exit 0 and 172 pins match.
+Cold sys_clk 50.17 MHz, hot 48.81 MHz; sole slow-hot setup violation
+−0.488 ns (TNS −1.808 ns), hold +0.051 ns. R4 is the best candidate so
+far; still not timing signoff. Detailed read-only R4 path kit issued.
