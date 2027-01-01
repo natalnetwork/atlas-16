@@ -250,3 +250,11 @@ seconds on the development host. These samples include conservative
 multiple complete scope observations; not physical media/HPS throughput
 or Hack+ cycles. Real hardware qualification and measured optimization
 are still open.
+
+Operator-facing host diagnostics (DOS2aj2g) now explain all ten intent
+codes and seven recovery content observations. A failed identity or
+inspection never yields a recovery conclusion, unknown/uncertain states
+explicitly forbid blind retry, and observed new content is not called
+committed. Seven outcome/observation scenarios and four compiling unsafe
+message defects passed. The native AtlasOS guest API and UI connection
+remain separate; these are host operator messages.
