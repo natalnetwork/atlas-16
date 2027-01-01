@@ -133,3 +133,45 @@ Actual bounded host I/O counter baseline for 4 MiB fixture files:
 Replacement performs extra old/new readbacks and flushes intentionally.
 These are C backend logical operation counts on ordinary files, not
 Hack+ guest cycles, Cortex-A9 cycles, real USB bandwidth or wall time.
+
+## Digest-only recovery (DOS2aj2c)
+
+The read-only observer also accepts two independently retained SHA-256
+and byte-length identities via `atlas_vfat_recovery_inspect_digest`.
+The same pinned, no-atime, bounded snapshot reader and final guard are
+used by both byte and digest profiles. SHA-256 comparison is constant
+length, and the complete read count remains unchanged. This allows a
+later trusted host ledger to retain the old/new expectations without
+retaining two 4 MiB payloads. It does not by itself qualify the volume,
+prove commit, or permit any repair. Seventeen digest cases and seven
+compiled digest mutations passed on regular POSIX fixtures. The existing
+exact byte profile and all ten recovery mutations continue to pass.
+
+## Immutable internal transaction intent (DOS2aj2d)
+
+A dedicated internal private POSIX transaction directory may retain a
+canonical 184-byte `INTENT.AVI` record. It contains a version, nonzero
+16-byte transaction ID, nonzero 32-byte independently supplied volume
+receipt, canonical 8.3 name, old/new length + SHA-256, zero reserved
+bytes and SHA-256 integrity over the preceding 152 bytes. This is not a
+signature, volume qualification or authorization credential. A trusted
+provider still has to establish the exact external volume receipt.
+
+The writer holds an independent exclusive root lock, refuses nonempty
+or non-private directories and FAT storage, creates only an exclusive
+0600 regular file, writes the complete record, syncs file then directory,
+and independently reopens the pinned entry for exact readback. Any failure
+once the record has been created returns UNCERTAIN, retaining even a
+partial record; no cleanup or replay. Reader uses shared lock, NOATIME,
+no-follow pin, full canonical wire/integrity and expected identity checks.
+Wrong, missing, corrupt and unavailable records cannot produce a
+partial result. Read success does not retroactively prove the original
+fsync completed. No automatic clearing or permission to write media.
+
+30 behavior groups, nine injected syscall/short-I/O groups and eleven
+compiled defects passed on ordinary disposable host files. The digest
+reader and all previous byte recovery, exchange and interchange tests
+also passed. No host power interruption, real vfat mount, ARM or physical
+USB test. The next step is explicit composition of this evidence writer
+before the external replacement operation; guest/physical integration is
+separate.

@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "atlas_vfat_exchange.h"
 #include "atlas_vfat_release_internal.h"
+#include "atlas_vfat_recovery_internal.h"
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -416,7 +417,7 @@ result atlas_vfat_exchange_replace(atlas_vfat_exchange *v,const char *name,
  * separate read-only snapshot, never a normal writable exchange session.
  * O_NOATIME is mandatory; refusal is safer than a metadata side effect. */
 static result observe_recovery_file(atlas_vfat_exchange *v,struct row *row,
-    const unsigned char *old,size_t old_n,const unsigned char *new_data,size_t new_n,
+    atlas_vfat_recovery_match_fn match,const void *expect,
     struct atlas_vfat_recovery_file *out){
     if(!row)return r(AVX_OK,0,AVX_READ);
     result z=gate(v,AVX_READ);if(z.code)return z;
@@ -434,8 +435,8 @@ static result observe_recovery_file(atlas_vfat_exchange *v,struct row *row,
     if(!z.code)z=gate(v,AVX_READ);
     if(!z.code){
         out->present=1;out->size=(uint32_t)n;
-        if(n==old_n&&(!n||!memcmp(buf,old,n)))out->match|=AVXR_MATCH_OLD;
-        if(n==new_n&&(!n||!memcmp(buf,new_data,n)))out->match|=AVXR_MATCH_NEW;
+        int e=match(buf,n,expect,&out->match);
+        if(e)z=io(e,AVX_READBACK);
     }
     free(buf);
     if(close(fd)&&!z.code)z=io(errno,AVX_READ);
@@ -459,14 +460,13 @@ static uint32_t recovery_state(const struct atlas_vfat_recovery_report *o){
     if(t->present&&(t->match&AVXR_MATCH_NEW)&&!s->present&&b->present&&(b->match&AVXR_MATCH_OLD))return AVXR_NEW_WITH_BACKUP;
     return AVXR_UNRECOGNIZED;
 }
-result atlas_vfat_recovery_inspect_guarded(int root,atlas_vfat_exchange_guard_fn guard,void *ctx,
-    const char *name,const void *old,size_t old_n,const void *new_data,size_t new_n,
+result atlas_vfat_recovery_observe_guarded(int root,atlas_vfat_exchange_guard_fn guard,void *ctx,
+    const char *name,atlas_vfat_recovery_match_fn match,const void *expect,
     struct atlas_vfat_recovery_report *out){
     if(!out)return r(AVX_INVALID,EINVAL,AVX_VALIDATE);
     memset(out,0,sizeof *out);
     char key[13];
-    if(root<0||!guard||!guest_name(name,key)||(!old&&old_n)||(!new_data&&new_n))return r(AVX_INVALID,EINVAL,AVX_VALIDATE);
-    if(old_n>AVX_MAX_FILE||new_n>AVX_MAX_FILE)return r(AVX_LIMIT,0,AVX_VALIDATE);
+    if(root<0||!guard||!guest_name(name,key)||!match||!expect)return r(AVX_INVALID,EINVAL,AVX_VALIDATE);
     atlas_vfat_exchange v={.fd=fcntl(root,F_DUPFD_CLOEXEC,3),.guard=guard,.ctx=ctx};
     if(v.fd<0)return io(errno,AVX_VALIDATE);
     result z=gate(&v,AVX_VALIDATE);struct stat st;
@@ -477,15 +477,35 @@ result atlas_vfat_recovery_inspect_guarded(int root,atlas_vfat_exchange_guard_fn
     struct listing before,after;
     struct atlas_vfat_recovery_report report={0};
     if(!z.code)z=scan_mode(&v,&before,1);
-    if(!z.code)z=observe_recovery_file(&v,find(&before,key),old,old_n,new_data,new_n,&report.target);
-    if(!z.code)z=observe_recovery_file(&v,find(&before,TEMP_NAME),old,old_n,new_data,new_n,&report.stage);
-    if(!z.code)z=observe_recovery_file(&v,find(&before,BACKUP_NAME),old,old_n,new_data,new_n,&report.backup);
+    if(!z.code)z=observe_recovery_file(&v,find(&before,key),match,expect,&report.target);
+    if(!z.code)z=observe_recovery_file(&v,find(&before,TEMP_NAME),match,expect,&report.stage);
+    if(!z.code)z=observe_recovery_file(&v,find(&before,BACKUP_NAME),match,expect,&report.backup);
     if(!z.code)z=scan_mode(&v,&after,1);
     if(!z.code&&!same_listing(&before,&after))z=r(AVX_IO,ESTALE,AVX_SCAN);
     if(!z.code)z=gate(&v,AVX_READ);
     if(close(v.fd)&&!z.code)z=io(errno,AVX_READ);
     if(!z.code){report.state=recovery_state(&report);*out=report;}
     return z;
+}
+struct byte_expectation { const void *old,*new_data;size_t old_n,new_n; };
+static int byte_match(const void *buf,size_t n,const void *ctx,uint32_t *match){
+    const struct byte_expectation *e=ctx;
+    const void *old=e->old,*new_data=e->new_data;
+    size_t old_n=e->old_n,new_n=e->new_n;
+    if(n==old_n&&(!n||!memcmp(buf,old,n)))*match|=AVXR_MATCH_OLD;
+    if(n==new_n&&(!n||!memcmp(buf,new_data,n)))*match|=AVXR_MATCH_NEW;
+    return 0;
+}
+result atlas_vfat_recovery_inspect_guarded(int root,atlas_vfat_exchange_guard_fn guard,void *ctx,
+    const char *name,const void *old,size_t old_n,const void *new_data,size_t new_n,
+    struct atlas_vfat_recovery_report *out){
+    if(!out)return r(AVX_INVALID,EINVAL,AVX_VALIDATE);
+    memset(out,0,sizeof *out);
+    char key[13];
+    if(root<0||!guard||!guest_name(name,key)||(!old&&old_n)||(!new_data&&new_n))return r(AVX_INVALID,EINVAL,AVX_VALIDATE);
+    if(old_n>AVX_MAX_FILE||new_n>AVX_MAX_FILE)return r(AVX_LIMIT,0,AVX_VALIDATE);
+    struct byte_expectation e={old,new_data,old_n,new_n};
+    return atlas_vfat_recovery_observe_guarded(root,guard,ctx,name,byte_match,&e,out);
 }
 result atlas_vfat_recovery_inspect(atlas_vfat_mount *mount,const char *name,
     const void *old,size_t old_n,const void *new_data,size_t new_n,
