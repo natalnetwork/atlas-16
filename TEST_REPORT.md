@@ -8905,3 +8905,7 @@ PASS actual separate Kbuild zImage (ARM GCC 14.2.0, four jobs, soft float), 7,18
 
 ## 2027-01-01 Proposed pure Writer receipt marker
 - `PYTHONPATH=Tools:Software/tools python Tools/test_atlas_writer_marker_state.py`: 1437 functional checks, 500 deterministic mixed commit/abort transitions, exact pack/parse roundtrip, canonical states, stale/wrong/unverified commit rejected, no overflow or invalid/reused pair, exact font/drain/trusted witness independent. Reference design only, no native or physical grant.
+
+## 2027-01-01 Pure native Writer receipt marker validation and transition
+- `PYTHONPATH=Tools:Software/tools python Tools/test_atlas_writer_marker_native.py --mutations`: 1393 native functional and actual four-state CPU cases, 686 valid/707 denied, 59187 checks, max193 retires, 275 words, four mutations denied.
+- `PYTHONPATH=Tools:Software/tools python Tools/test_atlas_writer_marker_transition.py --mutations`: 1169 functional plus actual four-state CPU cases, 646 valid/523 denied, 350513 checks, combined831 ROM words, max743 pure clocks/retires. Begin/prepare/commit/abort/pair/invalidate compared exact independent 16-word model; old/input preserved, output zero on denial and scratch scrub, four actual defect mutations denied. No real memory allocation, native UI hook, persistent receipt or external write.

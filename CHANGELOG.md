@@ -2231,3 +2231,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Proposed 16-word receipt lifecycle reference
 - Canonical owner/epoch/generation/valid/pending/font marker model with pre-write invalidation, verified commit and abort, 1437 checks. Source-only design, no native allocation or surface grant.
+
+## 2027-01-01 · Native receipt marker validator and transitions
+- 1393 actual validator cases and 1169 actual transition cases; eight injected native defects rejected. Canonical and fail-closed output with unmodified input, no real allocation or external storage grant.
