@@ -63,3 +63,16 @@ edge later. It passed 2,457,185 checks with identical read/beat counts.
 The simulator warns on an existing unique-case timer initialization;
 no test failure. This checks functional reset sequencing, not
 metastability probability or actual fitted routing.
+
+The independent R7 detail reviewer consumes only a source/hash-bound
+actual fit and canonical detail archive. Checks exact report set (202),
+all four corners, precise CLRN inventory, nonzero retained system
+removal on each pin, zero system recovery/setup/hold at those
+conditioners, nonzero local stage setup/hold and recovery/removal,
+all nine payload setup/hold groups and 18 max-skew path summaries
+per corner. It rejects missing, duplicated, negative and unverified
+path groups. The parser also passes the actual R6 preflight
+setup-only reset experiment table (480 retained removal pairs).
+Its positive result would be **audited timing scope only**, not
+complete I/O closure, MTBF proof, provider/boot qualification or
+authorization to program hardware.
