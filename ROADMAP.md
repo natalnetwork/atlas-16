@@ -2839,3 +2839,7 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Dirty-media admission protection: separate read-only pre-mount qualification, exact device binding, no automatic repair or stale certificate; prove actual dirty image refusal before write mount.
 - [x] DOS2aj2m bounded FAT32 primary/backup and reserved FAT status header classifier; actual virtual abrupt-stop dirty volume refused before mount.
 - [ ] Bind off-line full read-only filesystem check and header classifier to the exact exclusive device, whole-disk inventory and private namespace; qualify mount handoff before any write.
+- [x] DOS2aj2n actual exclusive read-only unmounted block scope, dirty and competing/replaced node refusal; scope-only.
+- [ ] Independent full offline FS checker bound to held descriptor and qualified transition to writable mount.
+- [x] Actual Document v4 R6 fit: reset input-path fanout reduction 99.41%; one hot setup corner still negative.
+- [ ] R6 targeted paths, reset fanout, recovery/removal, pulse and synchronizer evidence; then next seed/structural experiment (four cores unchanged).

@@ -6,4 +6,12 @@
 #define ATLAS_VFAT_SCOPE_WIRE_MAX (20u+256u*48u)
 int atlas_vfat_device_scope_live_wire(const atlas_vfat_device_scope *,atlas_vfat_mount *,int,
     uint8_t[ATLAS_VFAT_SCOPE_WIRE_MAX],size_t *);
+/* Internal separate pre-mount scope. Does not open any block device
+ * or grant write authority. The caller must independently retain the
+ * actual exclusive read-only FD and its observed geometry/identity. */
+typedef struct atlas_vfat_unmounted_scope atlas_vfat_unmounted_scope;
+int atlas_vfat_unmounted_scope_open(uint32_t,uint32_t,uint64_t,uint64_t,
+    atlas_vfat_unmounted_scope **);
+int atlas_vfat_unmounted_scope_check(atlas_vfat_unmounted_scope *);
+void atlas_vfat_unmounted_scope_close(atlas_vfat_unmounted_scope *);
 #endif

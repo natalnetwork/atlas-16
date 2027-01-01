@@ -1,0 +1,149 @@
+{
+  "boot_qualified": false,
+  "fit": {
+    "boot_qualified": false,
+    "clock_periods_match": true,
+    "fit_candidate": true,
+    "fit_errors": 0,
+    "fit_exit_code": 0,
+    "fit_success": true,
+    "fit_warnings": 132,
+    "hps_margin_table_complete": true,
+    "hps_negative_margin_count": 0,
+    "integrity_ok": true,
+    "negative_timing_count": 1,
+    "negative_timing_rows": [
+      {
+        "corner": "Slow 1100mV 100C",
+        "domain": "sys_clk",
+        "kind": "Setup",
+        "slack_ns": -0.232,
+        "tns_ns": -14.392
+      }
+    ],
+    "physical_access_allowed": false,
+    "pin_matches": 172,
+    "pin_mismatch": [],
+    "pins_match": true,
+    "placement_seed": 2,
+    "reported_timing_nonnegative": false,
+    "requires_independent_constrained_path_CDC_and_driver_review": true,
+    "resource_use": {
+      "dlls": {
+        "total": 4,
+        "used": 1
+      },
+      "dsp_blocks": {
+        "total": 112,
+        "used": 2
+      },
+      "logic_alms": {
+        "total": 41910,
+        "used": 15677
+      },
+      "memory_bits": {
+        "total": 5662720,
+        "used": 1924128
+      },
+      "pins": {
+        "total": 314,
+        "used": 172
+      },
+      "plls": {
+        "total": 6,
+        "used": 0
+      },
+      "ram_blocks": {
+        "total": 553,
+        "used": 265
+      },
+      "registers": {
+        "total": null,
+        "used": 23816
+      }
+    },
+    "same_clock_fmax_MHz": {
+      "Slow 1100mV -40C/clk_25": 40.87,
+      "Slow 1100mV -40C/sys_clk": 50.29,
+      "Slow 1100mV 100C/clk_25": 41.11,
+      "Slow 1100mV 100C/sys_clk": 49.43
+    },
+    "sta_errors": 0,
+    "sta_exit_code": 0,
+    "sta_warnings": 137,
+    "status": "document_v4_fit_evidence_only",
+    "timing_complete": true,
+    "timing_reports_available": true,
+    "unconstrained_summary": {
+      "Illegal Clocks": {
+        "hold": 0,
+        "setup": 0
+      },
+      "Unconstrained Clocks": {
+        "hold": 3,
+        "setup": 3
+      },
+      "Unconstrained Input Port Paths": {
+        "hold": 132,
+        "setup": 132
+      },
+      "Unconstrained Input Ports": {
+        "hold": 35,
+        "setup": 35
+      },
+      "Unconstrained Output Port Paths": {
+        "hold": 328,
+        "setup": 328
+      },
+      "Unconstrained Output Ports": {
+        "hold": 39,
+        "setup": 39
+      }
+    },
+    "unexpected_active_pins": [],
+    "worst_hold_slack_ns": 0.076,
+    "worst_setup_slack_ns": -0.232
+  },
+  "map": {
+    "boot_qualified": false,
+    "error_codes": [],
+    "error_count": 0,
+    "fit_candidate": true,
+    "fit_passed": false,
+    "handoff_files": [],
+    "ignored_powerup_level": false,
+    "map_exit_code": 0,
+    "map_success": true,
+    "physical_access_allowed": false,
+    "powerup_level_warnings": 0,
+    "qsys_integrity_ok": true,
+    "qsys_manifest_sha256": "875f35f319928da402392bc2e89df7854d101663bea6812a5e3485199d33a4c6",
+    "resource_estimates": {
+      "logic_alms": null,
+      "memory_bits": 1924128,
+      "registers": 22115
+    },
+    "retention_entities": {
+      "bridge": {
+        "memory_bits": 0,
+        "registers": 443
+      },
+      "cpu": {
+        "memory_bits": 0,
+        "registers": 96
+      },
+      "overlay": {
+        "memory_bits": 1441792,
+        "registers": 91
+      }
+    },
+    "source_integrity_ok": true,
+    "source_manifest_sha256": "372dd9cf409dceb2d0543ea65e3b534c93bdfec5970fd3e217c4aed07c5ace29",
+    "status": "document_v4_map_evidence_only",
+    "structural_retention_ok": true,
+    "timing_passed": false,
+    "warning_count": 208
+  },
+  "physical_access_allowed": false,
+  "status": "combined_fit_review"
+}

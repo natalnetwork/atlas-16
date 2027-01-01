@@ -7,6 +7,7 @@
 #include <linux/magic.h>
 #include <linux/fs.h>
 #include <sys/ioctl.h>
+#include <sys/sysmacros.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,6 +20,7 @@
 #include "atlas_vfat_intent_replace.h"
 #include "atlas_vfat_volume_receipt.h"
 #include "atlas_vfat_clean_header.h"
+#include "atlas_vfat_preflight.h"
 
 static void shutdown_guest(int ok){puts(ok?"ATLAS VFAT VIRTUAL KERNEL PASS":"ATLAS VFAT VIRTUAL KERNEL FAIL");fflush(stdout);sync();reboot(RB_POWER_OFF);_exit(ok?0:1);}
 #define NEED(x) do{if(!(x)){printf("FAIL line %d: %s errno=%d\n",__LINE__,#x,errno);shutdown_guest(0);}}while(0)
@@ -32,23 +34,43 @@ static int guest_mode(void){char b[4096];int fd=open("/proc/cmdline",O_RDONLY|O_
  if(strstr(b," atlas_journal=persist"))return 1;
  if(strstr(b," atlas_journal=cut"))return 3;
  return 0;}
-static int raw_read(void *ctx,uint64_t offset,void *dst,size_t bytes){
-    int fd=*(int*)ctx;ssize_t n=pread(fd,dst,bytes,(off_t)offset);
-    return n==(ssize_t)bytes?0:EIO;
+static void observed_identity(uint32_t *maj,uint32_t *min,uint64_t *seq){
+    /* Guest-only independent operator observation. No writes, no mount. */
+    struct stat st;int fd=open("/dev/vda",O_RDONLY|O_CLOEXEC|O_NOFOLLOW);
+    NEED(fd>=0&&!fstat(fd,&st)&&S_ISBLK(st.st_mode));
+    NEED(!ioctl(fd,BLKGETDISKSEQ,seq)&&*seq);
+    NEED(!close(fd));*maj=major(st.st_rdev);*min=minor(st.st_rdev);
 }
 static int preflight(void){
-    /* Guest-only exact virtual block device, read-only exclusive claim.
-     * This is a classifier fixture, NOT a production admission lease;
-     * releasing the FD before mount does not prove a race-free handoff. */
-    int fd=open("/dev/vda",O_RDONLY|O_EXCL|O_CLOEXEC|O_NOFOLLOW);NEED(fd>=0);
-    uint64_t bytes=0;int sector=0;struct stat st;
-    NEED(!fstat(fd,&st)&&S_ISBLK(st.st_mode));
-    NEED(!ioctl(fd,BLKGETSIZE64,&bytes)&&!ioctl(fd,BLKSSZGET,&sector));
-    struct atlas_vfat_header_report r;
-    int ret=atlas_vfat_clean_header(raw_read,&fd,bytes,(uint32_t)sector,&r);
+    uint32_t maj,min;uint64_t seq;observed_identity(&maj,&min,&seq);
+    atlas_vfat_preflight *p=NULL;
+    int x=atlas_vfat_preflight_open("../vda",maj,min,seq,&p);NEED(x==AVPF_INVALID&&!p);
+    x=atlas_vfat_preflight_open("null",maj,min,seq,&p);NEED(x==AVPF_CHANGED&&!p);
+    x=atlas_vfat_preflight_open("vda",maj,min,seq+1,&p);NEED(x==AVPF_CHANGED&&!p);
+    NEED(!symlink("/dev/vda","/dev/atlas-vda-symlink"));
+    x=atlas_vfat_preflight_open("atlas-vda-symlink",maj,min,seq,&p);NEED(x==AVPF_CHANGED&&!p);
+    NEED(!unlink("/dev/atlas-vda-symlink"));
+    /* Isolated guest node-replacement fixture, same rdev but new inode.
+     * Moving the pinned node does not change it; named identity must. */
+    NEED(!mknod("/dev/atlas-vda-alias",S_IFBLK|0600,makedev(maj,min)));
+    x=atlas_vfat_preflight_open("atlas-vda-alias",maj,min,seq,&p);NEED(x==AVPF_HELD_SCOPE_ONLY&&p);
+    NEED(!rename("/dev/atlas-vda-alias","/dev/atlas-vda-old"));
+    NEED(!mknod("/dev/atlas-vda-alias",S_IFBLK|0600,makedev(maj,min)));
+    NEED(atlas_vfat_preflight_check(p)==AVPF_CHANGED);
+    NEED(!unlink("/dev/atlas-vda-alias")&&!rename("/dev/atlas-vda-old","/dev/atlas-vda-alias"));
+    NEED(atlas_vfat_preflight_check(p)==AVPF_CHANGED);
+    atlas_vfat_preflight_close(p);p=NULL;NEED(!unlink("/dev/atlas-vda-alias"));
+    puts("GUEST replaced same-device node fenced; symlink refused");
+    x=atlas_vfat_preflight_open("vda",maj,min,seq,&p);
+    printf("GUEST exclusive unmounted scope code=%d\n",x);NEED(x==AVPF_HELD_SCOPE_ONLY&&p);
+    int competitor=open("/dev/vda",O_RDONLY|O_EXCL|O_CLOEXEC);NEED(competitor<0&&errno==EBUSY);puts("GUEST competing exclusive block open refused");
+    NEED(atlas_vfat_preflight_check(p)==AVPF_HELD_SCOPE_ONLY);
+    struct atlas_vfat_header_report r;int ret=AVFH_INVALID;
+    x=atlas_vfat_preflight_header(p,&ret,&r);
     printf("GUEST pre-mount header code=%d\n",ret);
-    NEED(!close(fd));
-    if(ret!=AVFH_CLEAR)NEED(empty_bytes(&r,sizeof r));
+    if(ret==AVFH_CLEAR)NEED(x==AVPF_HELD_SCOPE_ONLY&&atlas_vfat_preflight_check(p)==AVPF_HELD_SCOPE_ONLY);
+    else {NEED(x==AVPF_HEADER_REFUSED&&empty_bytes(&r,sizeof r));NEED(atlas_vfat_preflight_check(p)==AVPF_HEADER_REFUSED);}
+    atlas_vfat_preflight_close(p);
     return ret;
 }
 static void txn(uint8_t t[16],unsigned x){for(unsigned i=0;i<16;++i)t[i]=(uint8_t)(x+i);}
@@ -75,6 +97,10 @@ int main(void){
  NEED(pre==AVFH_CLEAR||(mode==2&&pre==AVFH_DIRTY));
  if(mode){for(unsigned i=0;i<30&&access("/dev/vdb",F_OK);++i)usleep(100000);NEED(!access("/dev/vdb",F_OK));NEED(!mount("/dev/vdb","/journal","ext4",MS_NOSUID|MS_NODEV|MS_NOEXEC,NULL));}
  NEED(!mount("/dev/vda","/volume","vfat",MS_NOSUID|MS_NODEV|MS_NOEXEC,"shortname=winnt,utf8=1,errors=remount-ro"));
+ uint32_t pmj,pmn;uint64_t psq;observed_identity(&pmj,&pmn,&psq);
+ atlas_vfat_preflight *already=NULL;
+ NEED(atlas_vfat_preflight_open("vda",pmj,pmn,psq,&already)==AVPF_BUSY&&!already);
+ puts("GUEST mounted block device preflight refused");
  struct statfs fs;NEED(!statfs("/volume",&fs)&&(unsigned long)fs.f_type==MSDOS_SUPER_MAGIC);
  struct statx sx;NEED(!statx(AT_FDCWD,"/volume",AT_SYMLINK_NOFOLLOW,STATX_MNT_ID,&sx)&&(sx.stx_mask&STATX_MNT_ID));
  atlas_vfat_mount *m=NULL;int d=atlas_vfat_mount_open("/volume",sx.stx_mnt_id,sx.stx_dev_major,sx.stx_dev_minor,&m);

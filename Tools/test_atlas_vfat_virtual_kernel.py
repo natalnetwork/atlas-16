@@ -19,7 +19,7 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
 MODULES=('virtio_blk','nls_cp437','nls_ascii','nls_iso8859-1','nls_utf8','fat','vfat')
-SOURCES=('intent','intent_replace','mount','exchange','recovery_digest','volume_receipt','device_scope','release','clean_header')
+SOURCES=('intent','intent_replace','mount','exchange','recovery_digest','volume_receipt','device_scope','release','clean_header','preflight')
 def run(args,**kw):
     return subprocess.run([str(x) for x in args],check=True,**kw)
 def cpio(path,init,kernel_modules):
@@ -89,9 +89,11 @@ def main():
                                 remain=deadline-time.monotonic()
                                 if remain<=0 or not sel.select(remain):raise RuntimeError('cut marker timeout')
                                 block=os.read(vm.stdout.fileno(),65536)
-                                if not block:raise RuntimeError('guest quit before cut marker')
+                                if not block:raise RuntimeError('guest quit before cut marker:\n'+captured[-3000:].decode(errors='replace'))
                                 captured.extend(block)
                                 if len(captured)>4*1024*1024:raise RuntimeError('excessive guest output')
+                        for proof in (b'GUEST exclusive unmounted scope code=0',b'GUEST pre-mount header code=0',b'GUEST competing exclusive block open refused',b'GUEST replaced same-device node fenced; symlink refused',b'GUEST mounted block device preflight refused'):
+                            if proof not in captured:raise RuntimeError('missing first boot proof: '+proof.decode())
                         print('GUEST VIRTUAL CUT READY; terminating only spawned virtual machine',flush=True)
                         vm.kill();vm.wait(timeout=10)
                         if vm.returncode!=-9:raise RuntimeError('virtual cut not observed')
@@ -120,7 +122,7 @@ def main():
                 expected_magic=b'ATVFI1' if name=='replace' else b'ATVFI2'
                 if not data.startswith(expected_magic):raise RuntimeError('invalid persisted record profile')
             run([q/'usr/sbin/e2fsck','-fn',journal],env=env)
-            journal_result={'clean_boots':1 if a.virtual_cut else 2,'unchanged_184_byte_records':0 if a.virtual_cut else 4,'retained_184_byte_records':4,'old_boot_receipt_rejected':0 if a.preflight_cut else 2,'ext4_read_only_fsck_exit':0,'virtual_process_cut':a.virtual_cut,'pre_mount_refusal':a.preflight_cut}
+            journal_result={'clean_boots':1 if a.virtual_cut else 2,'unchanged_184_byte_records':0 if a.virtual_cut else 4,'retained_184_byte_records':4,'old_boot_receipt_rejected':0 if a.preflight_cut else 2,'ext4_read_only_fsck_exit':0,'virtual_process_cut':a.virtual_cut,'pre_mount_refusal':a.preflight_cut,'exclusive_scope_proven':True,'competing_exclusive_open_refused':True,'replaced_node_fenced':True,'mounted_device_refused':True}
         else:boot(args)
         expected={'PC.TXT':bytes((i*29+7)&255 for i in range(4096)), 'BIG.BIN':bytes((i*5+11)&255 for i in range(4*1024*1024)), 'KEEP.TXT':b'preserved'}
         sums={}

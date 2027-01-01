@@ -64,3 +64,35 @@ still returns 1 (dirty). No repair. Actual clean reboot and historical
 dirty-mount reproduction regressions pass. The guest is a single isolated
 PID1 and releases the observation FD before its controlled first mount;
 that is intentionally not a proof of a production mount handoff.
+
+## DOS2aj2n: pinned pre-mount scope
+
+The first part of the production read-only scope now exists. The admin
+selects a direct `/dev` basename and independently observed device
+numbers and kernel disk generation. A pinned O_PATH node is checked
+before opening via its own procfd magic link; character devices,
+symlinks, wrong numbers and replacement nodes cannot satisfy the
+preflight. The actual held descriptor is O_RDONLY|O_EXCL; BLKGETDISKSEQ,
+BLKGETSIZE64 and BLKSSZGET are re-observed, plus exact pinned inode and
+named node. The same kernel diskseq and size must match the independent
+whole-disk sysfs inventory (including partition bounds). All member
+mounts absent in one complete private namespace; no swap anywhere
+in the checked table and no holders/slaves. A failed scope or header
+fences the handle (no retry or automatic repair). The existing release
+scope remains separate, with its previous semantics unchanged.
+
+43 independent unmounted-scope test cases, existing release/device-scope
+regressions and 25 compiling legacy mutations pass. In actual isolated
+QEMU Linux the exclusive descriptor blocks a second exclusive claim and
+an already-mounted volume is refused. A symlink, wrong device and
+disk generation are refused; replacing a device-node inode with the same
+rdev fences the scope permanently, even after restoration. Dirty media is
+refused before the second mount; raw image unchanged. Native Cortex-A9
+objects cross-compile with 64-bit offsets; target kernel source provides
+BLKGETDISKSEQ, but target execution remains untested.
+
+The API still returns scope-only success, **not** a clean-media admission
+token. The complete independently bound read-only consistency check and
+controlled transition to a real mount remain prerequisites. The VM test
+closes the scope before its controlled first mount; it does not establish
+a race-free production handoff.

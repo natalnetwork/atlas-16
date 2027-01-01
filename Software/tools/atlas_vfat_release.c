@@ -107,7 +107,12 @@ static int mountinfo_check(const char *buf,size_t len,const char *path,uint64_t 
         char *fs=strtok_r(NULL," ",&save),*source=strtok_r(NULL," ",&save),*super=strtok_r(NULL," ",&save);
         if(!fs||!source||!super||strtok_r(NULL," ",&save))goto done;
         if(!strcmp(decoded_point,"/"))sawroot=1;
-        if(namespace_only)continue;
+        if(namespace_only==1)continue;
+        if(namespace_only==2){
+            for(size_t i=0;i<members;i++)
+                if(maj==disk[i].major&&min==disk[i].minor)busy=1;
+            continue;
+        }
         int same_device=maj==major&&min==minor;
         if(!same_device&&disk)
             for(size_t i=0;i<members;i++)
@@ -127,6 +132,20 @@ static int mountinfo_check(const char *buf,size_t len,const char *path,uint64_t 
            propagating?AVR_PROPAGATING:busy?AVR_DISK_BUSY:original?AVR_PRESENT:AVR_ABSENT_SCOPE_ONLY;
 done:
     free(ids);return result;
+}
+static int valid_unmounted_ids(const struct atlas_vfat_device_id *disk,size_t members){
+    if(!disk||!members||members>256)return 0;
+    for(size_t i=0;i<members;i++){
+        if(!disk[i].major)return 0;
+        for(size_t j=0;j<i;j++)
+            if(disk[i].major==disk[j].major&&disk[i].minor==disk[j].minor)return 0;
+    }
+    return 1;
+}
+int atlas_vfat_unmounted_mountinfo_check(const char *buf,size_t len,
+    const struct atlas_vfat_device_id *disk,size_t members){
+    if(!valid_unmounted_ids(disk,members))return AVR_INVALID;
+    return mountinfo_check(buf,len,NULL,0,0,0,disk,members,2);
 }
 int atlas_vfat_release_mountinfo_check(const char *buf,size_t len,const char *path,uint64_t id,uint32_t major,uint32_t minor){
     return mountinfo_check(buf,len,path,id,major,minor,NULL,0,0);
@@ -167,6 +186,11 @@ done:
 }
 int atlas_vfat_release_observe_scope(const atlas_vfat_release *ticket,const struct atlas_vfat_device_id *disk,size_t members){
     return observe_mode(ticket,disk,members,0);
+}
+int atlas_vfat_unmounted_observe_scope(const atlas_vfat_release *ticket,
+    const struct atlas_vfat_device_id *disk,size_t members){
+    if(!valid_unmounted_ids(disk,members))return AVR_INVALID;
+    return observe_mode(ticket,disk,members,2);
 }
 int atlas_vfat_private_namespace(const atlas_vfat_release *ticket){
     return observe_mode(ticket,NULL,0,1)==AVR_ABSENT_SCOPE_ONLY;

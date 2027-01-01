@@ -330,3 +330,76 @@ const char *atlas_vfat_device_scope_description(int code){
         default:return "Complete kernel device or mount evidence unavailable";
     }
 }
+
+/* Unlike a release ticket, this witness starts with no mount at all.
+ * It carries only pinned namespace and exact whole-disk inventory.
+ * Missing, busy, changed, or ambiguous observations fence it. */
+struct atlas_vfat_unmounted_scope {
+    atlas_vfat_release ns;
+    struct atlas_vfat_device_id selected;
+    struct disk_inventory inventory;
+    int failed;
+};
+static int unmounted_observation(const atlas_vfat_unmounted_scope *s){
+    struct atlas_vfat_device_id ids[MAX_MEMBERS];
+    for(size_t i=0;i<s->inventory.count;i++)ids[i]=s->inventory.members[i].id;
+    switch(atlas_vfat_unmounted_observe_scope(&s->ns,ids,s->inventory.count)){
+        case AVR_ABSENT_SCOPE_ONLY:return AVDS_ABSENT_SCOPE_ONLY;
+        case AVR_DISK_BUSY:case AVR_DEVICE_ALIAS:return AVDS_BUSY;
+        case AVR_PROPAGATING:return AVDS_PROPAGATING;
+        case AVR_NAMESPACE_CHANGED:return AVDS_CHANGED;
+        default:return AVDS_UNAVAILABLE;
+    }
+}
+static int unmounted_verify(const atlas_vfat_unmounted_scope *s){
+    struct disk_inventory now;
+    for(unsigned i=0;i<2;i++){
+        int rc=capture_inventory(s->selected,&now);
+        if(rc!=AVDS_PRESENT)return rc;
+        if(!inventory_same(&s->inventory,&now))return AVDS_CHANGED;
+        rc=swaps_clear();if(rc!=AVDS_PRESENT)return rc;
+        rc=unmounted_observation(s);if(rc!=AVDS_ABSENT_SCOPE_ONLY)return rc;
+    }
+    int rc=capture_inventory(s->selected,&now);
+    if(rc!=AVDS_PRESENT)return rc;
+    if(!inventory_same(&s->inventory,&now))return AVDS_CHANGED;
+    /* Check namespace and no mounted member last, after final inventory. */
+    return unmounted_observation(s);
+}
+int atlas_vfat_unmounted_scope_open(uint32_t maj,uint32_t min,uint64_t diskseq,
+    uint64_t bytes,atlas_vfat_unmounted_scope **out){
+    if(!out)return AVDS_UNAVAILABLE;
+    *out=NULL;
+    if(!maj||!diskseq||!bytes||bytes%512)return AVDS_UNAVAILABLE;
+    atlas_vfat_unmounted_scope *s=calloc(1,sizeof *s);if(!s)return AVDS_UNAVAILABLE;
+    s->ns.ns_fd=-1;s->selected=(struct atlas_vfat_device_id){maj,min};
+    s->ns.ns_fd=open("/proc/self/ns/mnt",O_RDONLY|O_CLOEXEC);
+    struct stat ns;struct statfs fs;
+    int rc=AVDS_UNAVAILABLE;
+    if(s->ns.ns_fd<0||fstat(s->ns.ns_fd,&ns)||fstatfs(s->ns.ns_fd,&fs)||
+        (unsigned long)fs.f_type!=NSFS_MAGIC)goto fail;
+    s->ns.ns_dev=ns.st_dev;s->ns.ns_ino=ns.st_ino;
+    rc=capture_inventory(s->selected,&s->inventory);
+    if(rc!=AVDS_PRESENT)goto fail;
+    if(s->inventory.diskseq!=diskseq){rc=AVDS_CHANGED;goto fail;}
+    int exact=0;
+    for(size_t i=0;i<s->inventory.count;i++)
+        if(same_id(s->selected,s->inventory.members[i].id)&&
+           s->inventory.members[i].size==bytes/512)exact=1;
+    if(!exact){rc=AVDS_CHANGED;goto fail;}
+    rc=unmounted_verify(s);
+    if(rc!=AVDS_ABSENT_SCOPE_ONLY)goto fail;
+    *out=s;return rc;
+fail:
+    atlas_vfat_unmounted_scope_close(s);return rc;
+}
+int atlas_vfat_unmounted_scope_check(atlas_vfat_unmounted_scope *s){
+    if(!s)return AVDS_UNAVAILABLE;
+    if(s->failed)return s->failed;
+    int rc=unmounted_verify(s);
+    if(rc!=AVDS_ABSENT_SCOPE_ONLY)s->failed=rc;
+    return rc;
+}
+void atlas_vfat_unmounted_scope_close(atlas_vfat_unmounted_scope *s){
+    if(s){if(s->ns.ns_fd>=0)close(s->ns.ns_fd);free(s);}
+}

@@ -21,6 +21,13 @@ int atlas_vfat_release_observe_scope(const atlas_vfat_release *,
 /* Same strict bounded mountinfo parser, no removable-volume access.
  * Requires fixed procfs, original pinned namespace and no propagation. */
 int atlas_vfat_private_namespace(const atlas_vfat_release *);
+/* Unmounted observation: all exact whole-disk member device IDs must
+ * be absent from a complete, private namespace snapshot. No path,
+ * release ticket or authority is synthesized. */
+int atlas_vfat_unmounted_mountinfo_check(const char *,size_t,
+    const struct atlas_vfat_device_id *,size_t);
+int atlas_vfat_unmounted_observe_scope(const atlas_vfat_release *,
+    const struct atlas_vfat_device_id *,size_t);
 
 /* Capture only from a real live mount witness, not caller-supplied path. */
 int atlas_vfat_mount_release_identity(atlas_vfat_mount *,atlas_vfat_release *);
