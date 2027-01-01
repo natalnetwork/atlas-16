@@ -1,0 +1,33 @@
+{
+  "accept": {
+    "checks": 5322485,
+    "key_reads": 1,
+    "retirements": 1371111,
+    "typed": 180228
+  },
+  "boot_qualified": false,
+  "desktop": {
+    "guard_reads": 54,
+    "presentation_complete": false
+  },
+  "evidence_sha256": {
+    "accept": "f278e0d7baadb58f5047856b0fb2b4fef2e18e93c6dbaf75954469fc08d1b38a",
+    "cli": "f28071d33d34deb3c004b0a3d6772f40ea86f7311cdab84d663238fa0842c92d",
+    "desktop": "3ff79d2f3ac4a338a40bd213d4b5c90312435a50680725d38f7cd8f28dfd7dca",
+    "reject": "24d3067a9db39b58bcf063a63d6f3b0e6dadf9238adca20dbf36e9f206b933e0",
+    "witness": "11d36c23e11700b9444fdbff6cde9091e87e2dff01295cc763e5417427697ba0"
+  },
+  "experimental_rom_sha256": "5198f57db730df8a700f79b8fb3eda2deac31c92f6114fda6e546e4dbeb02a5a",
+  "old_marker_only_rom_sha256": "7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43",
+  "paired_cli_cases": 38,
+  "physical_access_allowed": false,
+  "provider_qualified": false,
+  "ready_for_source_pin_review": false,
+  "reject": {
+    "checks": 5322448,
+    "key_reads": 0,
+    "retirements": 0,
+    "typed": 180228
+  },
+  "witness_checks": 60
+}

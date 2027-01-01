@@ -356,3 +356,26 @@ actual raw DDR writes, blitter position and the native mode ACK,
 with a separately bounded 30-million-cycle desktop check. The full
 desktop presentation/pixel result remains pending at this checkpoint.
 Do not promote the experimental trust pin or authorize hardware.
+
+### Independent cold-clear evidence aggregation gate
+
+`Tools/review_atlas_hid_coldclear_experiment.py` combines the exact
+experimental new/old typed admission logs, real direct native desktop
+log, offline paired CLI and C/RTL witness logs. It binds the historical
+marker-only and candidate SHA identities, all typed write/readback and
+terminal counts, verified actual VERSION output, defined scene-guard
+reads and previously failing branch, and eventual acknowledged graphic
+mode / actual DDR and active pixel result. Missing or contradictory
+terminal evidence, a host timeout, unknown guard state or a different
+pin cannot produce a positive source-pin review. It does not execute
+returned logs or grant a physical provider or boot approval.
+
+21 synthetic evidence states passed (including malformed, partial,
+wrong-pin and false-success cases). The [actual partial review
+snapshot](atlas_hid_coldclear_review_partial_v1.json) records the
+verified positive/negative typed authority tests and host proofs,
+54 defined scene-guard reads, and explicitly
+`presentation_complete=false`, `ready_for_source_pin_review=false`.
+The actual long desktop run continues. The historical experiment's
+old base SHA is fixed independently of future production profile
+changes.

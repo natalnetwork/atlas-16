@@ -4,14 +4,15 @@
 Not the accepted AFSM5 image. No production trust pins changed.
 """
 import hashlib,struct
-from atlas_45mhz_profile import HID_BOOT_PIN,need
+from atlas_45mhz_profile import need
+BASE_PIN="7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43"
 from hack_ref import Hack
 
 PIN='5198f57db730df8a700f79b8fb3eda2deac31c92f6114fda6e546e4dbeb02a5a'
 CONTEXT=(0x0010,0xec10,0x000d,0xe308,0x000d,0xfc20,0xea88,0x000d,
          0xfdd8,0x0100,0xe4d0,0x0004,0xe304,0x0100,0xec10,0x0000,0xe308)
 def coldclear(raw):
-    need(len(raw)==180224 and hashlib.sha256(raw).hexdigest()==HID_BOOT_PIN,'wrong base')
+    need(len(raw)==180224 and hashlib.sha256(raw).hexdigest()==BASE_PIN,'wrong base')
     words=list(struct.unpack('<90112H',raw))
     need(tuple(words[:len(CONTEXT)])==CONTEXT,'cold clear instruction context drift')
     words[9]=16384
@@ -27,7 +28,7 @@ def patch_test_c_pin(source):
     for m in re.finditer(pattern,source):
         values=re.findall(r'0x([0-9a-f]{2})',m[2])
         need(len(values)==32 and re.fullmatch(r'[0-9a-fx,\s]+',m[2]) is not None,'unexpected C pin content')
-        if bytes.fromhex(''.join(values)).hex()==HID_BOOT_PIN:matches.append(m)
+        if bytes.fromhex(''.join(values)).hex()==BASE_PIN:matches.append(m)
     need(len(matches)==1,'missing or ambiguous exact old test C pin')
     m=matches[0]
     data=','.join('0x'+PIN[i:i+2] for i in range(0,64,2))
@@ -63,7 +64,7 @@ def verify(raw):
         except ValueError:pass
         else:raise AssertionError('unapproved cold-clear input accepted')
     def array(pin):return 'static const uint8_t exact_rom[32]={'+','.join('0x'+pin[i:i+2] for i in range(0,64,2))+'};'
-    exact=array(HID_BOOT_PIN);other=array('aa'*32)
+    exact=array(BASE_PIN);other=array('aa'*32)
     assert patch_test_c_pin(other+'\n'+exact)==other+'\n'+array(PIN)
     for wrong in (other,exact+exact,exact.replace('0x7a','0x79',1)):
         try:patch_test_c_pin(wrong)
