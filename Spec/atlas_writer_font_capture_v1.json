@@ -1,0 +1,10 @@
+{
+  "phase": "isolated synthetic native font capture/compare, no actual allocation or native caller authority",
+  "source": "already qualified active AFN1 bank 213/214, protected read only",
+  "destination": "proposed bank222 word offsets 200..2202 inclusive (2003 words)",
+  "chunk_words": 32,
+  "local_test_only_abi": {"entry_selection_fixture": 12139, "trusted_return": 12140, "expected_slot": 12141, "expected_owner": 12142, "trusted_context_witness": 12143, "status": 12144, "scratch": [12145, 12160], "chunk": [12161, 12192]},
+  "status": {"0": "snapshot stored and verified, or compare-only exact; selector restored; no publication", "1": "header/metrics mismatch", "2": "unsafe context", "3": "busy graphics", "4": "uncertain selector/data; invalidate; bus fault may fail-stop without return"},
+  "measured_synthetic": {"capture": {"clocks": 403268, "retired": 159448, "selector_writes": 317, "source_reads": 4014, "target_writes": 2003, "target_reads": 4006}, "compare_only": {"clocks": 164015, "retired": 65441, "selector_writes": 128, "source_reads": 2011, "target_writes": 0, "target_reads": 2003}},
+  "limits": "existing loader's exact font qualification, exclusive native lifetime and actual caller still required; isolated synchronous bank peer, not physical latency; no framebuffer access and no validity bit"
+}

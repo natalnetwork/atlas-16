@@ -2197,3 +2197,4 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - 2027-01-01: capture-only Writer receipt lifecycle source reference and fault tests; no production native capture or repair authorization.
 - 2027-01-01: isolated native three-word damage decoder, actual RTL decoder and composition with existing masked-word helper; exact ledger, no production ROM changes.
 - 2027-01-01: isolated native capture-only receipt store and actual synchronous RTL delayed-bank/fault tests; no physical allocation or production pin change.
+- 2027-01-01: isolated native font capture and compare-only with exact source/target data and actual RTL failure tests. No production pin or allocation.
