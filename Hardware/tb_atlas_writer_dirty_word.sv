@@ -1,7 +1,7 @@
 // Isolated actual synchronous Hack CPU + bank bridge + real bank window.
 // A delayed single-open-word backend checks address and data, no FPGA fit.
 `timescale 1ns/1ps
-module tb_atlas_writer_dirty_word;
+module tb_atlas_writer_dirty_word #(parameter PACKET=0);
  logic clk=0,rst=1,plus=1;
  wire [14:0] pc;
  wire [15:0] addr,alu,bank_data,inst;
@@ -29,6 +29,7 @@ module tb_atlas_writer_dirty_word;
  integer checks=0,case_no=0,count,fi,delay_count,reads,writes,stalls,retired,selectors;
  integer t,f,b,o,m,v,guard,cap,busy,status,original,expected,expected_addr,expected_reads,quarantine,token,mode,vs,irq;
  integer stop_pc,steps,sel;
+ integer pkt_low,pkt_flags,prior_valid,prior_low,prior_hi,pkt_status;
  string romfile,fixture;
  logic [15:0] value;
  logic running=0;
@@ -44,7 +45,7 @@ module tb_atlas_writer_dirty_word;
      if(retire)retired++;
      if(qv&&qr&&qa==16'h6430&&qw)selectors++;
      if(legacy_we&&!owned)begin
-       ck(addr>=12008&&addr<=12015,"private scratch only");
+       ck((addr>=12008&&addr<=12015)||(PACKET!=0&&((addr>=12002&&addr<=12005)||addr==12020||(addr>=12027&&addr<=12036))),"private scratch only");
        ram[addr]<=alu;
      end
      if(response&&rr)response<=0;
@@ -70,9 +71,16 @@ module tb_atlas_writer_dirty_word;
      rst=1;tick;rst=0;
      if($fscanf(fi,"%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d",
         t,f,b,o,m,v,guard,cap,busy,quarantine,token,mode,vs,irq,status,original,expected,expected_addr,expected_reads,sel)!=20)$fatal(1,"bad case");
+     if(PACKET!=0&&$fscanf(fi,"%d %d %d %d %d %d",pkt_low,pkt_flags,prior_valid,prior_low,prior_hi,pkt_status)!=6)$fatal(1,"bad packet");
      plus=cap!=0;ram[24709]=16'(mode);ram[16'h620a]=16'(busy);ram[16'h6007]=16'(vs);ram[16'h6470]=16'(irq);
      ram[12000]=16'(t);ram[12001]=16'(f);ram[12002]=16'(b);ram[12003]=16'(o);ram[12004]=16'(m);ram[12005]=16'(v);
      ram[12006]=16'(guard);ram[12007]=16'(stop_pc);
+     if(PACKET!=0)begin
+       for(integer j=12002;j<=12005;j++)ram[j]=16'hbeef;
+       for(integer j=12020;j<=12036;j++)ram[j]=16'hf00d;
+       ram[12021]=16'(pkt_low);ram[12022]=16'(pkt_flags);ram[12023]=16'(v);
+       ram[12024]=16'(prior_valid);ram[12025]=16'(prior_low);ram[12026]=16'(prior_hi);
+     end
      ram[13747]=16'(quarantine);ram[13744]=16'(token);
      for(integer j=12008;j<=12015;j++)ram[j]=16'hf00d;
      window.bank_index=14'(sel);window.write_protect=1;
@@ -84,7 +92,17 @@ module tb_atlas_writer_dirty_word;
      ck(reads==expected_reads&&writes==(status==0?1:0)&&value==16'(expected),"exact backend result");
      ck(window.bank_index==14'(sel)&&window.write_protect,"selector restored");
      ck(selectors==(status==0?2:0),"selector writes");
-     ck(ram[12000]==16'(t)&&ram[12001]==16'(f)&&ram[12002]==16'(b)&&ram[12003]==16'(o)&&ram[12004]==16'(m)&&ram[12005]==16'(v)&&ram[12006]==16'(guard),"caller inputs immutable");
+     ck(ram[12000]==16'(t)&&ram[12001]==16'(f)&&ram[12006]==16'(guard),"caller target/lease immutable");
+     if(PACKET==0||pkt_status==0)ck(ram[12002]==16'(b)&&ram[12003]==16'(o)&&ram[12004]==16'(m)&&ram[12005]==16'(v),"exact decoded/ordinary inputs");
+     else begin
+       ck(ram[12002]==16'hbeef&&ram[12003]==16'hbeef&&ram[12004]==16'hbeef&&ram[12005]==16'hbeef,"denied packet never reaches word helper");
+       ck(ram[12028]===0&&ram[12029]===0&&ram[12030]===0&&ram[12031]===0,"denied decoded outputs cleared");
+     end
+     if(PACKET!=0)begin
+       ck(ram[12027]==16'(pkt_status),"packet status");
+       ck(ram[12021]==16'(pkt_low)&&ram[12022]==16'(pkt_flags)&&ram[12023]==16'(v)&&ram[12024]==16'(prior_valid)&&ram[12025]==16'(prior_low)&&ram[12026]==16'(prior_hi),"packet input immutable");
+       ck(ram[12034]===0&&ram[12035]===0&&ram[12036]===0,"decoder scratch cleared");
+     end
      $display("WORD %0d %0d %0d %0d %0d %0d %0d",case_no,clocks,retired,stalls,reads,writes,selectors);
    end
    $display("PASS native masked-word helper cases=%0d checks=%0d",count,checks);$finish;

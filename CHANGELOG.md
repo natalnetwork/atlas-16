@@ -2195,3 +2195,4 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - 2027-01-01: Writer receipt-bank non-overlap/trace audit and ordinary bank access proof; compact canonical three-word candidate operation encoding, no assigned bank or production ROM change.
 - 2027-01-01: shared native GUI read-only disk RTL tests for all three apps and actual Writer key/full raster baseline; generalized experimental four-state test entry, no production changes.
 - 2027-01-01: capture-only Writer receipt lifecycle source reference and fault tests; no production native capture or repair authorization.
+- 2027-01-01: isolated native three-word damage decoder, actual RTL decoder and composition with existing masked-word helper; exact ledger, no production ROM changes.

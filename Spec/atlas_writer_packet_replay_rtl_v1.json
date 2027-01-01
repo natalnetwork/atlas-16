@@ -1,0 +1,72 @@
+[
+  {
+    "event": 3,
+    "operations": 99,
+    "clocks": 77092,
+    "retired": 36885,
+    "reads": 87,
+    "writes": 99,
+    "selector_writes": 198,
+    "extra_clocks": 42535
+  },
+  {
+    "event": 4,
+    "operations": 92,
+    "clocks": 71885,
+    "retired": 34433,
+    "reads": 85,
+    "writes": 92,
+    "selector_writes": 184,
+    "extra_clocks": 38743
+  },
+  {
+    "event": 5,
+    "operations": 94,
+    "clocks": 73214,
+    "retired": 35031,
+    "reads": 83,
+    "writes": 94,
+    "selector_writes": 188,
+    "extra_clocks": 40327
+  },
+  {
+    "event": 6,
+    "operations": 107,
+    "clocks": 83795,
+    "retired": 40185,
+    "reads": 87,
+    "writes": 107,
+    "selector_writes": 214,
+    "extra_clocks": 45372
+  },
+  {
+    "event": 7,
+    "operations": 0,
+    "clocks": 0,
+    "retired": 0,
+    "reads": 0,
+    "writes": 0,
+    "selector_writes": 0,
+    "extra_clocks": 0
+  },
+  {
+    "event": 8,
+    "operations": 107,
+    "clocks": 83795,
+    "retired": 40185,
+    "reads": 87,
+    "writes": 107,
+    "selector_writes": 214,
+    "extra_clocks": 45372
+  },
+  {
+    "event": 9,
+    "operations": 94,
+    "clocks": 73214,
+    "retired": 35031,
+    "reads": 83,
+    "writes": 94,
+    "selector_writes": 188,
+    "extra_clocks": 40327
+  }
+]
