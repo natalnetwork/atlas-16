@@ -27,3 +27,21 @@ int atlas_bridge_validate_inventory(const struct atlas_bridge_readback *s,size_t
     }
     return atlas_f2s_classify(&s[3],pin)==AB_F2S_INVALID?-1:0;
 }
+
+enum atlas_r8_bridge_scope atlas_r8_bridge_scope(const struct atlas_bridge_readback *s,size_t n,__u32 pin)
+{
+    enum atlas_f2s_control f2s;
+    if(pin!=0x1ffu||atlas_bridge_validate_inventory(s,n,pin))return AB_R8_INVALID;
+    if(s[1].reset_status!=1||s[2].reset_status!=1||s[1].remap_shadow)return AB_R8_OTHER;
+    f2s=atlas_f2s_classify(&s[3],pin);
+    if(s[0].reset_status==1){
+        if(s[0].remap_shadow||f2s!=AB_F2S_ALL_PORT_BITS_ZERO)return AB_R8_OTHER;
+        return AB_R8_ISOLATED_BITS;
+    }
+    /* A known enabled LW shadow is a necessary observation, not real
+     * L3 register readback. Missing/stale shadow stays unclassified. */
+    if(!(s[0].flags&AB_REMAP_SHADOW)||s[0].remap_shadow!=0x10)return AB_R8_OTHER;
+    if(f2s==AB_F2S_ALL_PORT_BITS_ZERO)return AB_R8_LW_ONLY_BITS;
+    if(f2s==AB_F2S_EXPECTED_PORT_BITS)return AB_R8_LW_DDR_BITS;
+    return AB_R8_OTHER;
+}

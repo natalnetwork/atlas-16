@@ -65,3 +65,22 @@ a candidate where all bridge drivers are declared, but the DDR owner
 is disabled and no preloader handoff mask is assumed. The actual board
 provider has still not been registered, and physical drain/reset/loss/
 watchdog, target generated Qsys and fitted image remain open.
+
+## R8 least-privilege bridge observation scope
+
+The actual R8 QTS declares exactly 0x1ff F2SDRAM port bits. In the
+product path only lightweight HPS-to-FPGA and those nine SDRAM
+port bits are needed; keep full HPS-to-FPGA and FPGA-to-HPS reset.
+A separate R8 classifier distinguishes all-isolated register bits,
+LW-only bootstrap bits (DDR still isolated), and LW-plus-exact-DDR
+bits. Any partial or extraneous SDRAM mask, unexpected full-bridge
+release or inconsistent shadow is Other; missing/changed map and
+invalid inventory are Invalid. For LW-open it requires the exact
+known remap shadow. The shadow is still not a real L3 readback.
+Register observations alone cannot prove safe access, continuity,
+clock availability, reset/drain, or cold-power provenance.
+
+Exhaustive 131,076 combinations and 49,175 original observation
+checks pass; actual ARM built-in compile against pinned 5.15.1
+passes. This is classification only, not physical action, grant
+or provider registration.

@@ -20,6 +20,12 @@ struct atlas_bridge_readback {
 enum atlas_f2s_control {AB_F2S_INVALID,AB_F2S_ALL_PORT_BITS_ZERO,AB_F2S_EXPECTED_PORT_BITS,AB_F2S_OTHER_PORT_BITS};
 enum atlas_f2s_control atlas_f2s_classify(const struct atlas_bridge_readback *,__u32 independently_pinned_handoff);
 int atlas_bridge_validate_inventory(const struct atlas_bridge_readback *,size_t,__u32 independently_pinned_handoff);
+/* R8 uses only the lightweight HPS->FPGA aperture and nine F2SDRAM
+ * ports; keep full HPS->FPGA and FPGA->HPS in reset. Classification
+ * is register evidence only, never drain/clock/remap/authority proof. */
+enum atlas_r8_bridge_scope {AB_R8_INVALID,AB_R8_OTHER,AB_R8_ISOLATED_BITS,AB_R8_LW_ONLY_BITS,AB_R8_LW_DDR_BITS};
+enum atlas_r8_bridge_scope atlas_r8_bridge_scope(const struct atlas_bridge_readback *,size_t,__u32);
+
 #ifdef __KERNEL__
 struct fpga_bridge;
 /* Implemented only in separately patched target bridge drivers.
