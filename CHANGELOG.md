@@ -2244,3 +2244,5 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Writer: vollständiger 720p-Vierzustands-Lifecycle mit drei pixelidentischen Frames, 18 read-only Sektoren; 15 isolierte native Speichertests unter Timer-IRQ (593.777 Prüfungen), opt-in synthetisches Capture mit explizitem Fixture, ohne Gültigkeitsfreigabe und ohne geänderte Produktions-Pins.
 
 - Writer: explizite synthetische Generationen-Commit-/Font-Compare-Kette im tatsächlichen gelinkten ROM; 6 Vierzustands-Gate-Fälle mit vollständigem ROM-Readback und 1.305.475 Prüfungen, ohne produktive Speicherfreigabe. Alter Renderer bleibt unverändert.
+
+- Writer: isolierter nativer read-only Receipt-Paarprüfer mit exaktem Owner/Epoch/Generation/Text und realer Vierzustands-IRQ/Bankfenster-Prüfung; 50 RTL-Fälle, 123.320 Assertions.
