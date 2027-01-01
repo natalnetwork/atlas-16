@@ -1658,3 +1658,4 @@ The protected kernel now accepts only its explicit, digest-pinned
 profile. Word 22 remains private; no userspace access exception or
 new guest address mapping. Actual fitted addresses/boot handoff
 remain unqualified.
+- DOS2aj2s–x FAT32 preflight, catalog, snapshot and import are HPS software only. No new MMIO, native address, ROM bank or guest RAM allocation; existing AFW1 logical 512-byte chunks unchanged. HPS private candidate memory <=4 MiB per full capture plus existing transaction buffers (not guest RAM), no external disk pathname in native frames.

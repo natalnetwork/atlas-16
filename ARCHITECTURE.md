@@ -2532,3 +2532,6 @@ in init itself. Only dev directory, console and init are in the
 archive. The full HPS service root filesystem and actual bridge
 provider are separate future stages; lack of userspace device
 access does not rule out underlying kernel peripheral activity.
+
+### FAT32 read-only exchange path (DOS2aj2s–x)
+Exact independent administrator selection -> exclusive O_RDONLY scope -> header and full restricted checker -> detached RO VFS object -> bounded root catalog or immutable full-file snapshot (<=4 MiB and SHA256). For explicit AtlasFS creation only, a separate already-authorized host service accepts the snapshot through the existing canonical AFW1 BEGIN/CHUNK/COMMIT and guarded journal/store; no FAT32 write, no new owner/epoch, no release/replay or guest path selection. All five packaged ARM CLI modes/cases and actual native import on generic Cortex-A9 VM use separate trusted synthetic media. Target 5.15.1 ABI is linked but minimal init is inactive; no board operation. Physical target entropy readiness is mandatory before internal writes; early unavailable kernel randomness is a distinct pre-BEGIN refusal.

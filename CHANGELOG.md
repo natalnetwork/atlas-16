@@ -2165,3 +2165,8 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Record actual R4 seed-2 fit improvement and sole remaining hot setup violation; targeted timing collection prepared, not hardware acceptance.
 - Record R4 actual targeted critical-path and UCP inventory. Issue R5 placement-only experiment; prepare R6 exact board-only raw KEY0 qualification with sticky continuity composition tests.
 - Verify exact official CV25 converter source and private Python 2 interpreter package pins; help/version smoke only, no vendor source redistribution or boot construction.
+
+### 2027-01-01 — DOS2aj2s–x
+- Pinned read-only ARM FAT32 checker package, target ABI audit, bounded detached root reads/catalog and full snapshot.
+- Native durable AtlasFS snapshot import from actual synthetic FAT32 (4 MiB, 8,194 frames, independent SHA/image oracle); entropy-before-BEGIN and no commit replay.
+- Explicit read-only ARM CLI list and capture digest, 5,114 DIR mask comparisons and five system CLI cases. No new firmware programming file or physical release.

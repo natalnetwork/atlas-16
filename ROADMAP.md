@@ -2854,3 +2854,8 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Integrate pinned checker/runtime into separately qualified isolated target rootfs and implement/check read-only provisional mount handoff prior to any RW release.
 - [x] DOS2aj2r actual Cortex-A9 detached read-only provisional mount with fresh checks both sides; no pathname attachment, fault cleanup and unchanged media.
 - [ ] Bind verified detached read-only witness to dedicated administrator target mount and explicit controlled RW transition, prove exact mount identity, no competing external users; no physical write yet.
+- [x] DOS2aj2s–u pinned ARM preflight diagnostic, verified detached 512-byte reads, exact linked target ABI audit (not boot).
+- [x] DOS2aj2v–w complete bounded FAT32 snapshot and durable AtlasFS import through 8,194 existing AFW1 requests in ARM VM; immutable external medium, independent internal image oracle.
+- [x] DOS2aj2x verified bounded RO root catalog and DOS wildcard filtering; explicit diagnostic CLI list/capture digest.
+- [ ] Dedicated trusted target userspace/entropy readiness and actual protected HPS boot; native UI/guest import routing, physical exchange and persistence remain separate.
+- [ ] Same-device controlled RW transition, independently verified dirty state and safe flush/eject, explicit physical disposable-media acceptance; no blanket FAT32 write permission.

@@ -2244,3 +2244,6 @@ enable or disable traffic from a DT property before drain is proven.
   not independently sampled are not real reset proof, post-release
   asynchronous loss remains sticky. Treat zero-error Map as
   insufficient until actual retained CPU/ROM/bridge checked.
+
+### 2027-01-01 — DOS2aj2s–x
+Prefer detached read-only mount for external file selection/import: no namespace attachment or writable external capability needed for reads. Keep FAT32 exchange and AtlasFS durable generation transaction separate. Capture complete file with SHA-256, then reuse existing AFW1 on already-qualified, idle ingress; no implicit replacement, owner creation, release or retry. Bounded DIR uses same ASCII wildcard semantics, reports skipped categories rather than silently dropping unsupported portable names. For 4MiB, 64KiB capture batches reduce actual mount-witness call count to 130 vs 16,384 single-block pre/post checks; no physical speed claim. Kernel random readiness checked before BEGIN; no predictable fallback.
