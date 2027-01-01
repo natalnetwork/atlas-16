@@ -15,6 +15,8 @@ KIT_SHA='25ec683fec5f0449e594da21d25c50aff7f0b8c32a4d046f8c442859ad26cbe5'
 KIT_ROOT='Atlas16-Document-v4-Rebuild-Fit-R3'
 MAP_SHA='77eb733b90bfb7bbd40367acc33386379c1ef74e5748e5cc8e0d591cca06d5a4'
 MAP_ROOT='Atlas16-Document-v4-Map-R3'
+R4_KIT_SHA='1394980ab0ea9280508c3d2bc35324aa08ec0688762012504d9431d2f40be0b0'
+R4_MAP_SHA='91519044b570b7adc118decfea71e21cd4453ba3672d6d83db240582d464b8d6'
 QSYS_MANIFEST_SHA='875f35f319928da402392bc2e89df7854d101663bea6812a5e3485199d33a4c6'
 BASE='atlas_file_document_hps/synthesis/submodules/'
 XML_FILES={'hps':BASE+'hps.pre.xml','emif':BASE+'sequencer/emif.pre.xml'}
@@ -37,14 +39,16 @@ def bounded(path,limit):
     require(0<len(raw)<=limit,'invalid bounded input length'); return raw
 
 def load_preliminary(qsys,kit):
-    raw=bounded(kit,4_000_000); require(sha(raw)==KIT_SHA,'not the exact delivered R3 combined kit')
+    raw=bounded(kit,4_000_000);profile={KIT_SHA:('R3',MAP_SHA),R4_KIT_SHA:('R4',R4_MAP_SHA)}.get(sha(raw))
+    require(profile is not None,'not an exact delivered R3/R4 combined kit')
+    suffix,map_sha=profile;kit_root=KIT_ROOT.replace('R3',suffix);map_root=MAP_ROOT.replace('R3',suffix)
     with zipfile.ZipFile(io.BytesIO(raw)) as z:
-        m=z.read(KIT_ROOT+'/source-map-r3.zip')
-    require(sha(m)==MAP_SHA,'exact embedded R3 map kit mismatch')
+        m=z.read(kit_root+'/source-map-'+suffix.lower()+'.zip')
+    require(sha(m)==map_sha,'exact embedded map kit mismatch')
     with zipfile.ZipFile(io.BytesIO(m)) as z:
-        manifest_raw=z.read(MAP_ROOT+'/QSYS-SHA256SUMS')
-        source_pins={n:sha(z.read(MAP_ROOT+'/'+n)) for n in PIN_NAMES if not n.startswith('qsys/')}
-        qsf=z.read(MAP_ROOT+'/'+REV+'.qsf')
+        manifest_raw=z.read(map_root+'/QSYS-SHA256SUMS')
+        source_pins={n:sha(z.read(map_root+'/'+n)) for n in PIN_NAMES if not n.startswith('qsys/')}
+        qsf=z.read(map_root+'/'+REV+'.qsf')
     # The previously observed Quartus R2 metadata-only append is accepted
     # only in this exact byte form; any other R3 change still requires review.
     appended_sha=sha(qsf+b'\nset_global_assignment -name LAST_QUARTUS_VERSION "25.1std.0 Lite Edition"')
@@ -56,7 +60,7 @@ def load_preliminary(qsys,kit):
     source_pins.update({n:expected[n.removeprefix('qsys/')] for n in PIN_NAMES if n.startswith('qsys/')})
     xml={k:rows[v] for k,v in XML_FILES.items()};counts={k:len(parse_rows(b,k)) for k,b in xml.items()}
     sequencer={k:rows[v] for k,v in SEQUENCER_FILES.items()}
-    return {'inventory_count':len(rows),'counts':counts,'xml':xml,'xml_sha256':{k:sha(b) for k,b in xml.items()},
+    return {'profile':suffix,'inventory_count':len(rows),'counts':counts,'xml':xml,'xml_sha256':{k:sha(b) for k,b in xml.items()},
             'sequencer':sequencer,'sequencer_sha256':{k:sha(b) for k,b in sequencer.items()},
             'qsys_manifest_sha256':QSYS_MANIFEST_SHA,'source_pins':source_pins,'observed_metadata_only_qsf_sha256':appended_sha,'review_only':True,'boot_qualified':False,'physical_access_allowed':False}
 
@@ -99,9 +103,9 @@ def compare(pre_hps,pre_emif,final_hps,final_emif):
 
 def review_final(pre,archive,gate):
     pins=gate.get('pins'); exact=pre['source_pins']; qsf=REV+'.qsf'
-    require(isinstance(pins,dict) and set(pins)==set(exact)==PIN_NAMES,'wrong R3 source pin inventory')
+    require(isinstance(pins,dict) and set(pins)==set(exact)==PIN_NAMES,'wrong exact source pin inventory')
     require(all(pins[n]==h for n,h in exact.items() if n!=qsf) and
-            pins[qsf] in (exact[qsf],pre['observed_metadata_only_qsf_sha256']),'handoff gate not bound to exact R3 source')
+            pins[qsf] in (exact[qsf],pre['observed_metadata_only_qsf_sha256']),'handoff gate not bound to exact delivered source')
     inv=review(archive,gate);requirements=assess(inv)
     base={'handoff_requirements':requirements,'review_only':True,'boot_qualified':False,'physical_access_allowed':False,
           'qsys_manifest_sha256':pre['qsys_manifest_sha256'],'fitted_hardware_verified':False,'hiof_semantics_verified':False}

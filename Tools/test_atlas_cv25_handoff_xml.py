@@ -17,7 +17,7 @@ def refuse(call):
     raise AssertionError('invalid input admitted')
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('qsys',type=Path); p.add_argument('r3kit',type=Path); a=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('qsys',type=Path); p.add_argument('r3kit',type=Path); p.add_argument('--r4kit',type=Path); a=p.parse_args()
     pre=load_preliminary(a.qsys,a.r3kit)
     assert pre['inventory_count']==133 and len(pre['sequencer'])==4
     assert pre['counts']=={'hps':230,'emif':179},pre['counts']
@@ -88,5 +88,7 @@ def main():
                     new.addfile(member,io.BytesIO(raw))
                 else:new.addfile(member)
         refuse(lambda: load_preliminary(changed,a.r3kit))
+    if a.r4kit:
+        r4=load_preliminary(a.qsys,a.r4kit);assert r4['profile']=='R4' and r4['source_pins']!=pre['source_pins'] and r4['xml_sha256']==pre['xml_sha256'] and r4['sequencer_sha256']==pre['sequencer_sha256']
     print('PASS 18 CV25 XML/sequencer audit groups: real preliminary source, synthetic final only; no boot permission')
 if __name__=='__main__':main()

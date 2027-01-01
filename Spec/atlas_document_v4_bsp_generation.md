@@ -156,3 +156,8 @@ wrong project binding, altered source/Qsys/archive, XML declaration refusal,
 and formatting invariance. The original inventory tests and actual R2
 postcheck fixture still pass. No vendor converter execution or actual
 final HPS handoff is claimed.
+
+R4 is placement-only from R2, not the R3 experimental pipeline. The same
+preliminary audit now recognizes the exact delivered R4 kit and verifies
+identical Qsys/XML/sequencer hashes with R4-specific source pins; a handoff
+from an unrelated fitted source remains refused.

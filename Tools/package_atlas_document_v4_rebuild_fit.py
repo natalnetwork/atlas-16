@@ -7,7 +7,7 @@ from pathlib import Path
 import review_atlas_document_v4_map as review_mod
 from review_atlas_afsm_map_evidence import field,number,FIELDS
 from collect_atlas_document_qts_bsp import HANDOFF_FILES
-from package_atlas_document_v4_map import NAME as MAP_NAME,NAME_R2,NAME_R3,REV,TOP,OUTDIR
+from package_atlas_document_v4_map import NAME as MAP_NAME,NAME_R2,NAME_R3,NAME_R4,REV,TOP,OUTDIR
 from package_atlas_document_v4_fit import NAME as FIT_NAME,RESULT as FIT_RESULT,VERIFY,SCRIPT,build_gate
 NAME='Atlas16-Document-v4-Rebuild-Fit-R2';RESULT=NAME+'-Evidence.tar.gz';MAP_RESULT=NAME_R2+'-Evidence.tar.gz'
 def standalone_map_verifier(sha):
@@ -15,7 +15,7 @@ def standalone_map_verifier(sha):
 import argparse,hashlib,json,re,tarfile,zipfile,stat
 from pathlib import Path,PurePosixPath
 '''
- constants={'NAME':MAP_NAME,'NAME_R2':NAME_R2,'NAME_R3':NAME_R3,'REV':REV,'TOP':TOP,'OUTDIR':OUTDIR,'FIELDS':FIELDS,'HANDOFF_FILES':HANDOFF_FILES,'REQ':review_mod.REQ,'OPT':review_mod.OPT,'EXPECTED_KIT_SHA256':sha}
+ constants={'NAME':MAP_NAME,'NAME_R2':NAME_R2,'NAME_R3':NAME_R3,'NAME_R4':NAME_R4,'REV':REV,'TOP':TOP,'OUTDIR':OUTDIR,'FIELDS':FIELDS,'HANDOFF_FILES':HANDOFF_FILES,'REQ':review_mod.REQ,'OPT':review_mod.OPT,'EXPECTED_KIT_SHA256':sha}
  code=header+''.join(f'{k}={v!r}\n' for k,v in constants.items())
  code+='\n'.join(inspect.getsource(f) for f in (review_mod.require,review_mod.sha,field,number,review_mod.get_evidence,review_mod.manifest,review_mod.kit_data,review_mod.code,review_mod.post_ok,review_mod.retention,review_mod.review,build_gate))
  code+='''

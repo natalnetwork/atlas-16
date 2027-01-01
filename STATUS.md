@@ -4828,3 +4828,11 @@ R3 preliminary HPS audit: all 133 returned Qsys inputs verified; 230 HPS
 and 179 DDR XML settings, four sequencer sources pinned and ready for
 comparison to actual final vendor handoff. 18 audit groups pass; no final
 handoff or boot qualification.
+
+## 2027-01-01 — Actual R3 timing and R4 placement experiment
+R3 Map/Fit/STA exit 0, 172 pins match; system setup regression from R2
+−0.692 ns to R3 −3.166 ns (slow/cold), −2.866 ns slow/hot. Hold +0.076 ns.
+Both tested seed 1; R3 opt-in not adopted. R4 issued with exact R2 RTL,
+Qsys, pins, SDC and clocks, only seed 2 changed. Actual R4 timing pending.
+Targeted R3/R4 report collection uses known exact metadata-append variant;
+actual R3 fixture passes source/report hashes and rejects other changes.

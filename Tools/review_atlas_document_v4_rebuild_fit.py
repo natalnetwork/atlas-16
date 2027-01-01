@@ -2,24 +2,30 @@
 """Review a combined fresh R2 Map and separately gated Fit/STA return.
 Only bounded original evidence archives are read; nothing is executed.
 """
-import argparse,contextlib,io,json,tarfile,tempfile,zipfile
+import argparse,contextlib,io,json,re,tarfile,tempfile,zipfile
 from pathlib import Path,PurePosixPath
 from package_atlas_document_v4_rebuild_fit import NAME,MAP_RESULT,FIT_RESULT,NAME_R2
 from package_atlas_document_v4_fit import package
 from review_atlas_document_v4_map import review as map_review,require
-from review_atlas_document_v4_fit import review as fit_review
+from review_atlas_document_v4_fit import review as fit_review,archive_rows
 MAP=NAME_R2+'/'+MAP_RESULT;FIT=NAME_R2+'/'+FIT_RESULT
 
+def require_seed(fit_report,expected):
+ rows=re.findall(rb'; Fitter Initial Placement Seed\s*;\s*(\d+)\s*;',fit_report)
+ require(len(rows)==1 and int(rows[0])==expected,'unexpected/missing actual Fitter placement seed')
+ return expected
+
 def review(archive,rebuild_kit,profile=NAME_R2):
- if profile not in (NAME_R2,NAME_R2.replace('R2','R3')):raise ValueError('unknown Map profile')
- r3=profile!=NAME_R2;outer_name=NAME.replace('R2','R3') if r3 else NAME
- map_member=profile+'/'+MAP_RESULT.replace('R2','R3') if r3 else MAP
- fit_member=profile+'/'+FIT_RESULT.replace('R2','R3') if r3 else FIT
- fit_name='Atlas16-Document-v4-Fit-R3' if r3 else 'Atlas16-Document-v4-Fit-R2'
+ suffix={NAME_R2:'R2',NAME_R2.replace('R2','R3'):'R3',NAME_R2.replace('R2','R4'):'R4'}.get(profile)
+ if suffix is None:raise ValueError('unknown Map profile')
+ outer_name=NAME.replace('R2',suffix)
+ map_member=profile+'/'+MAP_RESULT.replace('R2',suffix)
+ fit_member=profile+'/'+FIT_RESULT.replace('R2',suffix)
+ fit_name='Atlas16-Document-v4-Fit-'+suffix
  require(archive.is_file() and not archive.is_symlink() and archive.stat().st_size<=168_000_000,'invalid combined archive')
  require(rebuild_kit.is_file() and not rebuild_kit.is_symlink() and rebuild_kit.stat().st_size<=4_000_000,'invalid combined source kit')
  with zipfile.ZipFile(rebuild_kit) as z:
-  name=outer_name+('/source-map-r3.zip' if r3 else '/source-map-r2.zip');require(z.namelist().count(name)==1 and z.getinfo(name).file_size<4_000_000,'invalid embedded source kit');kit=z.read(name)
+  name=outer_name+'/source-map-'+suffix.lower()+'.zip';require(z.namelist().count(name)==1 and z.getinfo(name).file_size<4_000_000,'invalid embedded source kit');kit=z.read(name)
  with tempfile.TemporaryDirectory() as td:
   root=Path(td);map_kit=root/'map.zip';map_kit.write_bytes(kit);paths={}
   with tarfile.open(archive,'r|gz') as t:
@@ -42,6 +48,8 @@ def review(archive,rebuild_kit,profile=NAME_R2):
    require(gate['fit_candidate'],'Fit despite failed structural gate');fit_kit=root/'fit.zip'
    with contextlib.redirect_stdout(io.StringIO()):package(paths[map_member],map_kit,fit_kit,profile=profile)
    out.update(status='combined_fit_review',fit=fit_review(paths[fit_member],fit_kit,fit_name=fit_name))
+   if suffix=='R4' and out['fit']['fit_success']:
+    rows=archive_rows(paths[fit_member]);out['fit']['placement_seed']=require_seed(rows['atlas_document_v4_map.fit.rpt'],2)
   return out
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('archive',type=Path);p.add_argument('kit',type=Path);p.add_argument('--r3',action='store_true');a=p.parse_args();print(json.dumps(review(a.archive,a.kit,NAME_R2.replace('R2','R3') if a.r3 else NAME_R2),indent=2,sort_keys=True))
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('archive',type=Path);p.add_argument('kit',type=Path);g=p.add_mutually_exclusive_group();g.add_argument('--r3',action='store_true');g.add_argument('--r4',action='store_true');a=p.parse_args();print(json.dumps(review(a.archive,a.kit,NAME_R2.replace('R2','R4' if a.r4 else 'R3' if a.r3 else 'R2')),indent=2,sort_keys=True))

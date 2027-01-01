@@ -2823,3 +2823,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] R3 exact combined Quartus Map/Fit/STA, constraints and physical HPS handoff/BSP; then separate board admission.
 - [x] Exact R3 preliminary HPS/EMIF XML and sequencer provenance and comparison tool (real Qsys; synthetic final tests).
 - [ ] Actual final HPS HIOF/structured handoff and generated QTS review; separately qualify complete fitted design and boot.
+- [x] Actual R3 Map/Fitter/STA: functional retention yes, timing regression; do not adopt R3 pipeline as board baseline.
+- [ ] R4 placement-only R2 seed 2 actual Fit/STA; targeted paths and remaining CDC/HPS qualification as appropriate.

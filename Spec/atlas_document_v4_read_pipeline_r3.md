@@ -35,3 +35,24 @@ source delta whitelist, artifact gate and rejection of drift pass. Physical
 Quartus timing result pending. Neither timing pass nor permission to program
 is claimed. R2 handoff inventory found no generated handoff files and no BSP
 tool; vendor-compatible BSP generation and board release remain separate.
+
+## Actual R3 hardware synthesis and timing outcome
+
+Returned exact combined R3 Map/Fit/STA: 0 Map errors / 208 warnings;
+0 Fitter errors / 132 warnings; 0 STA errors / 138 warnings; 172/172
+intended pins, 15,618 ALMs, 22,284 registers, 1,924,128 block memory bits,
+2 DSP blocks and 265 RAM blocks. Slow/cold sys_clk setup −3.166 ns
+(TNS −2909.047 ns), slow/hot −2.866 ns (TNS −2795.003 ns), worst hold
++0.076 ns. Estimated same-clock Fmax 43.17/43.73 MHz. Both R2 and R3
+used actual Fitter seed 1. This is a material timing regression relative
+to R2 (−0.692 ns). The R3 pipeline remains a tested opt-in experiment,
+not the next board baseline; no false-path constraint is introduced.
+The ordinary STA summary does not identify the new complete critical path;
+if needed use targeted R3 analysis rather than assume the precise cause.
+
+R4 is a new **placement-only** run based on the exact R2 kit: append one
+`set_global_assignment -name SEED 2` assignment, preserve all RTL, pins,
+Qsys, SDC and clocks byte-for-byte, refresh manifest and delivery wrappers.
+Both actual R2 and R3 evidence must validate before creating this package.
+R4 return must prove actual Fitter seed 2 (not merely a source manifest).
+This optimization does not imply timing closure or hardware approval.
