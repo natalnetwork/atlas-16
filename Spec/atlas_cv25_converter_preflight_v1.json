@@ -1,0 +1,70 @@
+{
+  "boot_qualified": false,
+  "commit": "35abb4f1cedc94b17b8771b39b66ff4047fe35d1",
+  "help_smoke_pass": true,
+  "physical_access_allowed": false,
+  "python_version": "Python 2.7.18",
+  "runtime_packages": {
+    "libpython2.7-minimal_2.7.18-8+deb11u1_amd64.deb": {
+      "sha256": "85833c92314011b89bbead6f9a5a7a360b5ee4f9b95e001225afead4ebf9f7d3",
+      "size": 397032
+    },
+    "libpython2.7-stdlib_2.7.18-8+deb11u1_amd64.deb": {
+      "sha256": "3e627d6d8992b853e000b8a4c09dda613fb767cdb711a2eac20ebc9f867b593c",
+      "size": 1863736
+    },
+    "python2.7-minimal_2.7.18-8+deb11u1_amd64.deb": {
+      "sha256": "44f0cdc1a343303d31c55fcb3a6402cfe326adf749ec30e375e6e0c0c5f7c1f7",
+      "size": 1301072
+    }
+  },
+  "sources": {
+    "cv_bsp_generator.py": {
+      "git_blob_sha1": "aff597d3978831a90cc2ca4cd58e5acf32981ebd",
+      "sha256": "9a5b1f0e1569dc427432f74b44a2b38e5ec8d3535ea0acab138f2da01a03cdf8",
+      "size": 3515
+    },
+    "doc.py": {
+      "git_blob_sha1": "86c5726c5f1c5e3980501288839f59f069ddf47d",
+      "sha256": "9e0ca8fc9df77f4e7644ee46b83ef2c33751dc122eb5d5d472efea34d20499ce",
+      "size": 6735
+    },
+    "emif.py": {
+      "git_blob_sha1": "143bd2da55015ee6debed1d1da5bd907295aa6ac",
+      "sha256": "a5b311d442f4f9413e2e8b1adc7235d082f17085604e9358f1ee65d88483c57c",
+      "size": 23899
+    },
+    "hps.py": {
+      "git_blob_sha1": "d702c5b4891c376d541377680358efe25f9a716d",
+      "sha256": "5aaa9335bf6b8ceb81ac7f238471ea127756c5301aaaa639905465d825e7cd91",
+      "size": 20855
+    },
+    "iocsr.py": {
+      "git_blob_sha1": "a6ff5dfd8291bdd90beb6d4bc3aa0f251c558d06",
+      "sha256": "8d65d7a6f2c77b92455ca779a90c4518724c1106e19417e9215a2abe505d243b",
+      "size": 8433
+    },
+    "model.py": {
+      "git_blob_sha1": "c30d6246cc4f811c58d9fede04e535ea597dfc26",
+      "sha256": "cf7977c1afb91c34af2d2478cd73fc5bd5b9db00790681cf68ca8ad73847e4b7",
+      "size": 3691
+    },
+    "renderer.py": {
+      "git_blob_sha1": "0ab1e2f2df29eb858a1f2dbd1a06423bcc54bf03",
+      "sha256": "f55b5d30cd146ecb006774c92b05fa6519f9c413973654d43a74a990eea659d2",
+      "size": 8406
+    },
+    "streamer.py": {
+      "git_blob_sha1": "19c30aced6a40dfd2a04f802eb48fdac16b4d17e",
+      "sha256": "2f3a816795932bcfa80ac1087d496a973a30f76b6ee4237f4de26527067b6625",
+      "size": 3132
+    },
+    "xmlgrok.py": {
+      "git_blob_sha1": "fae1d745bfd3d5e51564a120d4ebd055bc4c4433",
+      "sha256": "57d17d8b4403f3c46674207a2dfeb2a71eb425f51272732450f2aef5ea5e3a77",
+      "size": 930
+    }
+  },
+  "vendor_conversion_executed": false,
+  "version": "cv_bsp_generator.py 1.0"
+}

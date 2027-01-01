@@ -4854,3 +4854,8 @@ ROM loader/exact authority -> HPS ADW read translator. R5 seed 3 issued,
 unchanged logic. Independent R4 unconstrained audit: 22,232/22,361 input
 paths raw KEY0 (99.42%); R6 board-only existing reset qualifier prepared
 and simulated (172 + 31 + 99 checks), not yet delivered. Actual R5 pending.
+
+CV25 converter environment independently prepared: nine exact official
+source blobs and three pinned Python 2 packages, offline help/version
+smoke passes, altered/linked/extra inputs rejected. No actual HPS handoff
+or vendor conversion; actual assembler output and safe boot remain open.

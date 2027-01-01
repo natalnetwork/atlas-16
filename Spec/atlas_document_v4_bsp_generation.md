@@ -161,3 +161,30 @@ R4 is placement-only from R2, not the R3 experimental pipeline. The same
 preliminary audit now recognizes the exact delivered R4 kit and verifies
 identical Qsys/XML/sequencer hashes with R4-specific source pins; a handoff
 from an unrelated fitted source remains refused.
+
+### Private pinned converter toolchain preflight
+
+The exact nine Python source files of Altera's GSRD-pinned U-Boot
+`cv_bsp_generator` directory at commit
+`35abb4f1cedc94b17b8771b39b66ff4047fe35d1` were retrieved from the
+[official source tree](https://github.com/altera-fpga/u-boot-socfpga/tree/35abb4f1cedc94b17b8771b39b66ff4047fe35d1/arch/arm/mach-socfpga/cv_bsp_generator)
+and independently matched each Git blob SHA-1 and size. SHA-256 pins
+and filenames are recorded in `atlas_cv25_converter_preflight_v1.json`.
+The Python 2.7.18 interpreter (required by the vendor 25.1 guide) was
+obtained as three official Debian bullseye packages, verified against
+Debian's published package SHA-256, then extracted into a temporary
+workspace without installation. It is an offline conversion toolchain,
+not a production dependency; Python 2 is end-of-life.
+
+`Tools/verify_atlas_cv25_converter.py` copies only the nine exact pinned
+source files into a new temporary directory and extracts only the exact
+three interpreter packages. With a clean environment it invokes
+`--version` and `--help` only. Both succeed (`cv_bsp_generator.py 1.0`,
+`Python 2.7.18`), no unexpected files are written; modified source, extra
+module, linked source and incorrect runtime package all rejected. No
+vendor conversion, fake HIOF, real handoff, U-Boot build, FPGA or storage
+access was attempted. This means the old missing vendor BSP tool on the
+owner's Quartus installation is no longer itself a conversion-environment
+blocker. Actual HIOF/structured handoff, output verification and board
+qualification are still open. Vendor source and runtime binaries are not
+redistributed in the repository.

@@ -2164,3 +2164,4 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Cross-ISA verified actual durable external-file create/replace APIs with QEMU Cortex-A9 and x86 exact record/content comparison and syscall fault injection.
 - Record actual R4 seed-2 fit improvement and sole remaining hot setup violation; targeted timing collection prepared, not hardware acceptance.
 - Record R4 actual targeted critical-path and UCP inventory. Issue R5 placement-only experiment; prepare R6 exact board-only raw KEY0 qualification with sticky continuity composition tests.
+- Verify exact official CV25 converter source and private Python 2 interpreter package pins; help/version smoke only, no vendor source redistribution or boot construction.
