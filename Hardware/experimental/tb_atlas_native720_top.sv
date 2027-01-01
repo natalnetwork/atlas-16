@@ -2,7 +2,7 @@
 // Actual native 720p core and guarded DDR memory model, no physical HPS.
 // Use real HPS ROM loader, Classic screen and guest text/mode MMIO.
 module tb_atlas_native720_top #(parameter ROM_WORDS=41,parameter FONT_FILE="atlas_native12x21.hex",parameter integer SYS_HZ=50_000_000);
- reg clk=0,pix=0;always #(500000000.0/SYS_HZ) clk=~clk;always #6.734 pix=~pix;
+ reg clk=0,pix=0,pix_run=1;always #(500000000.0/SYS_HZ) clk=~clk;always #6.734 if(pix_run) pix=~pix;
  reg [1:0] key=2'b10;reg [3:0] sw=0;reg locked=1;
  reg [4:0] ha=0;reg [31:0] hd=0;reg hw=0;wire [31:0] hr;
  wire req_valid,req_write,req_ready,rsp_valid,rsp_error,rsp_last,rsp_ready,client_drained;
@@ -117,6 +117,16 @@ module tb_atlas_native720_top #(parameter ROM_WORDS=41,parameter FONT_FILE="atla
    // Request quiesce before any shared board reset/release.
    @(negedge clk);quiesce_request=1;wait(quiescent);#1;ck(!accepted_in_window&&!pending&&!av_read&&!av_write,"drain completed with no outstanding request");
    @(negedge clk);key[0]=0;repeat(8)tick();ck(!req_valid&&!de,"drained reset");
+   // Exact core reset conditioner: assert with stopped receiving clock,
+   // release system reset while stopped, and require two pixel edges
+   // plus the existing additional video reset stage.
+   @(negedge pix);pix_run=0;#1;key[0]=1;repeat(10)tick();
+   ck(!dut.rst&&dut.external_720p.reset_pipe==2'b11&&dut.video_rst,"core reset release waits for pixel clock");
+   key[0]=0;#0.001;ck(dut.external_720p.reset_pipe==2'b11&&dut.video_rst,"core async assertion held");
+   key[0]=1;repeat(10)tick();ck(!dut.rst&&dut.external_720p.reset_pipe==2'b11,"second stopped pixel reset");
+   pix_run=1;@(posedge pix);#0.001;ck(dut.external_720p.reset_pipe==2'b10&&dut.video_rst,"core first pixel edge holds");
+   @(posedge pix);#0.001;ck(dut.external_720p.reset_pipe==2'b00&&dut.video_rst,"core second pixel edge releases conditioner only");
+   @(posedge pix);#0.001;ck(!dut.video_rst,"core third pixel edge releases video");
    $display("PASS native 720p actual Atlas top %0d checks, %0d native reads, %0d sprite native reads, %0d video beats",checks,reads,sprite_reads,video_beats);$finish;
  end
  initial begin #80000000;$fatal(1,"native top timeout");end

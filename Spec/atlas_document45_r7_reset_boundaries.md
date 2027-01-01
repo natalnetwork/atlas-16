@@ -51,3 +51,15 @@ two-edge local release, and third edge aligned black output (418
 checks). This is functional RTL evidence, not an analog metastability
 measurement. Actual R7 Fitter, strict post-fit proof and physical
 boot/provider/I/O acceptance remain pending. No physical release.
+
+Additional actual 45 MHz core RTL test (not a physical board): native
+core, guarded DDR model, loaded guest ROM, actual Classic and Hack+
+graphics, sprite and text. Original R7 fixture: 2,457,143 checks,
+28,898 native reads, 16 sprite native reads and 446,431 video beats.
+The extended fixture stops the real receiving clock, changes board
+reset with no pixel edges, confirms the exact two-stage conditioner
+holds and then releases after two pixel edges, with video reset one
+edge later. It passed 2,457,185 checks with identical read/beat counts.
+The simulator warns on an existing unique-case timer initialization;
+no test failure. This checks functional reset sequencing, not
+metastability probability or actual fitted routing.
