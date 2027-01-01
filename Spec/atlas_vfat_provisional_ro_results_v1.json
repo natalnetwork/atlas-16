@@ -1,0 +1,118 @@
+{
+  "cases": {
+    "clean": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST offline checker status=0 detail=0 files=1 used=2",
+        "GUEST offline clean check PASS; no FAT mount",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "corrupt": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST offline checker status=6 detail=6 files=0 used=0",
+        "GUEST clear headers but corrupt FAT refused; no FAT mount",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 1,
+      "raw_image_unchanged": true
+    },
+    "handoff": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST detached read-only mount verified and closed; no namespace attachment",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "handoff_corrupt": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=6",
+        "GUEST corrupt volume refused before detached RO mount",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 1,
+      "raw_image_unchanged": true
+    },
+    "handoff_fault": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=7",
+        "GUEST missing RO witness fenced and detached mount closed",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "handoff_recheck": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=7",
+        "GUEST second checker refusal fenced and detached mount closed",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "sandbox": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST offline checker status=0 detail=0 files=1 used=2",
+        "GUEST sandbox forbidden syscalls refused; no FAT mount",
+        "GUEST offline bounded failure detail=4",
+        "GUEST offline bounded failure detail=5",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    }
+  },
+  "device_tree_sha256": "cb35d197143510bcdadf022f925c23735c4e453f4aa7a207cfbc2b6fb99cb24d",
+  "kernel": "6.12.117+deb13-armmp",
+  "kernel_sha256": "1a5b58e752f586291644154ac97cfab4b9aa8236721b68c7fc675d15f746a66d",
+  "physical_hps_execution": false,
+  "target_socfpga_kernel_execution": false,
+  "virtual_machine": "QEMU vexpress-a9 Cortex-A9 TCG",
+  "writable_media_release": false
+}

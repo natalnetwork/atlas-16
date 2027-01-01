@@ -168,3 +168,47 @@ new seccomp symbols. Generic Cortex-A9 system emulation is **not** a
 boot of this protected SoCFPGA image; target rootfs does not yet include
 checker/service and verified mount transition. No FPGA programming,
 physical-media access, production write approval or boot qualification.
+
+## DOS2aj2r: detached read-only transition
+
+The next isolated step does not attach a mount to a pathname or allow
+writes. `atlas_vfat_provisional_ro_open` repeats the entire exclusive
+read-only offline preflight with the exact checker. It creates a kernel
+filesystem context with fixed VFAT source via the still-pinned device
+node, sets **superblock ro before creation**, and fixes spellings/flags
+(shortname=winnt, utf8=1, errors=remount-ro). The kernel exclusive block
+claim and a userspace O_EXCL claim cannot coexist; close only the
+owned exclusively opened descriptor and consume the old scope before
+creating a detached mount. No path mount or automatic retry.
+`fsmount` requests readonly/nosuid/nodev/noexec independently.
+
+The detached root is verified against the original device number,
+root inode, filesystem magic, actual VFS flags and unique statx mount ID.
+The exact pinned block is re-opened *read-only* while the detached VFS
+claim is held; verify disk generation and geometry again, absence of
+all attached whole-disk-member mounts in the same private namespace,
+and competing exclusive open returns EBUSY. Repeat the full checker
+against this same block descriptor while the verified detached read-only
+mount holds its VFS claim, compare file/used-cluster counts to the first
+check, and re-observe the mount identity. Failure after consumption
+closes both mount and device references; before consumption the original
+scope is fenced. Success returns only an opaque read-only witness;
+closing it drops detached mount, never automatic pathname unmount.
+
+Actual Cortex-A9 ARM Linux system tests verified successful two-check
+handoff, no namespace attachment, competing exclusive claim refused and
+fresh exclusive preflight possible after close. A real clear-header
+corrupt image is refused before mount. Two compiling observation faults
+(missing readonly witness and refusal of second full check) were
+injected while actual mount remained readonly; both fail closed, close
+the detached mount, and allow a fresh independent preflight. All seven
+ARM system cases PASS with unchanged entire raw images. The 5.15.1 target
+source has generic ro→SB_RDONLY and fsopen/fsconfig/fsmount syscalls;
+actual SoCFPGA kernel boot remains untested.
+
+This is not atomic against malicious privileged writers in another
+namespace: userspace exclusive claim must be released before VFS
+creation. Readonly creation and complete re-verification prevent a
+premature writable mount; sole trusted device ownership in the target
+environment still must be qualified. No RW transition, namespace attach,
+or physical storage release has been implemented here.

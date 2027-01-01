@@ -15,6 +15,7 @@
 #include <sys/reboot.h>
 #include <sys/stat.h>
 #include <sys/statfs.h>
+#include <sys/statvfs.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 #include "atlas_vfat_intent_replace.h"
@@ -22,6 +23,23 @@
 #include "atlas_vfat_clean_header.h"
 #include "atlas_vfat_preflight.h"
 
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+/* Test-only observation faults. Actual mount stays read-only. No media
+ * bytes modified; deny witness and after-check to test cleanup. */
+static int fixture_hide_readonly,fixture_second_checker,fixture_check_count;
+int __real_fstatvfs64(int,struct statvfs64 *);
+int __wrap_fstatvfs64(int fd,struct statvfs64 *v){
+    int rc=__real_fstatvfs64(fd,v);struct statfs fs;
+    if(!rc&&fixture_hide_readonly&&!fstatfs(fd,&fs)&&(unsigned long)fs.f_type==MSDOS_SUPER_MAGIC)
+        v->f_flag&=~ST_RDONLY;
+    return rc;
+}
+int __real_atlas_vfat_offline_run(int,int,const uint8_t[32],uint32_t,unsigned,struct atlas_vfat_offline_report *);
+int __wrap_atlas_vfat_offline_run(int d,int c,const uint8_t pin[32],uint32_t n,unsigned ms,struct atlas_vfat_offline_report *out){
+    if(fixture_second_checker&&++fixture_check_count==2){memset(out,0,sizeof *out);return AVO_CHECK_REFUSED;}
+    return __real_atlas_vfat_offline_run(d,c,pin,n,ms,out);
+}
+#endif
 static void shutdown_guest(int ok){puts(ok?"ATLAS VFAT VIRTUAL KERNEL PASS":"ATLAS VFAT VIRTUAL KERNEL FAIL");fflush(stdout);sync();reboot(RB_POWER_OFF);_exit(ok?0:1);}
 #define NEED(x) do{if(!(x)){printf("FAIL line %d: %s errno=%d\n",__LINE__,#x,errno);shutdown_guest(0);}}while(0)
 static void mod(const char *n){char path[128];int k=snprintf(path,sizeof path,"/modules/%s.ko",n);NEED(k>0&&(size_t)k<sizeof path);int fd=open(path,O_RDONLY|O_CLOEXEC);NEED(fd>=0);int r=(int)syscall(SYS_finit_module,fd,"",0);if(r&&errno!=EEXIST){printf("module %s errno=%d\n",n,errno);shutdown_guest(0);}NEED(!close(fd));}
@@ -29,6 +47,10 @@ static int jguard(void *path,int fd){struct stat a,b;return stat(path,&a)||fstat
 static int journal(const char *p){NEED(!mkdir(p,0700));int fd=open(p,O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(fd>=0);return fd;}
 static int empty_bytes(const void *p,size_t n){const unsigned char *b=p;for(size_t i=0;i<n;++i)if(b[i])return 0;return 1;}
 static int guest_mode(void){char b[4096];int fd=open("/proc/cmdline",O_RDONLY|O_CLOEXEC);NEED(fd>=0);ssize_t n=read(fd,b,sizeof b-1);NEED(n>0&&n<(ssize_t)sizeof b-1);NEED(!close(fd));b[n]=0;
+ if(strstr(b," atlas_journal=offline_handoff_recheck"))return 11;
+ if(strstr(b," atlas_journal=offline_handoff_fault"))return 10;
+ if(strstr(b," atlas_journal=offline_handoff_corrupt"))return 9;
+ if(strstr(b," atlas_journal=offline_handoff"))return 8;
  if(strstr(b," atlas_journal=offline_sandbox"))return 7;
  if(strstr(b," atlas_journal=offline_corrupt"))return 6;
  if(strstr(b," atlas_journal=offline_clean"))return 5;
@@ -90,7 +112,7 @@ int main(void){
  mod("virtio_blk");mod("nls_cp437");mod("nls_ascii");mod("nls_iso8859-1");mod("nls_utf8");mod("fat");mod("vfat");
  for(unsigned i=0;i<30&&access("/dev/vda",F_OK);++i)usleep(100000);NEED(!access("/dev/vda",F_OK));
  int mode=guest_mode();int pre=preflight();
- if(mode==5||mode==6||mode==7){
+ if(mode>=5&&mode<=11){
     NEED(pre==AVFH_CLEAR);
     uint32_t maj,min;uint64_t seq;observed_identity(&maj,&min,&seq);
     atlas_vfat_preflight *p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
@@ -107,6 +129,41 @@ int main(void){
     NEED(rc==AVPF_OFFLINE_REFUSED&&detail==AVO_CHECKER_IDENTITY&&empty_bytes(&r,sizeof r)&&atlas_vfat_preflight_check(p)==AVPF_OFFLINE_REFUSED);
     atlas_vfat_preflight_close(p);p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
     puts("GUEST incorrect checker digest refused");
+    if(mode>=8&&mode<=11){
+        atlas_vfat_provisional_ro *ro=NULL;
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+        fixture_hide_readonly=mode==10;fixture_second_checker=mode==11;fixture_check_count=0;
+#endif
+        rc=atlas_vfat_provisional_ro_open(&p,checker,pin,15000,&ro);
+        printf("GUEST provisional RO check code=%d\n",rc);
+        if(mode==8){
+            NEED(rc==AVPF_RO_DETACHED&&ro&&!p);
+            NEED(atlas_vfat_provisional_ro_check(ro)==AVPF_RO_DETACHED);
+            int other=open("/dev/vda",O_RDONLY|O_EXCL|O_CLOEXEC);NEED(other<0&&errno==EBUSY);
+            NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_BUSY&&!p);
+            atlas_vfat_provisional_ro_close(ro);
+            NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
+            NEED(atlas_vfat_preflight_check(p)==AVPF_HELD_SCOPE_ONLY);
+            atlas_vfat_preflight_close(p);p=NULL;
+            puts("GUEST detached read-only mount verified and closed; no namespace attachment");
+        }else if(mode==9){
+            NEED(rc==AVPF_OFFLINE_REFUSED&&!ro&&p);
+            NEED(atlas_vfat_preflight_check(p)==AVPF_OFFLINE_REFUSED);atlas_vfat_preflight_close(p);p=NULL;
+            puts("GUEST corrupt volume refused before detached RO mount");
+        }else{
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+            NEED(rc==AVPF_TRANSITION_REFUSED&&!ro&&!p);
+            if(mode==11)NEED(fixture_check_count==2);
+            fixture_hide_readonly=fixture_second_checker=0;
+            NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
+            atlas_vfat_preflight_close(p);p=NULL;
+            puts(mode==10?"GUEST missing RO witness fenced and detached mount closed":"GUEST second checker refusal fenced and detached mount closed");
+#else
+            NEED(0);
+#endif
+        }
+        close(checker);shutdown_guest(1);
+    }
     rc=atlas_vfat_preflight_offline_check(p,checker,pin,15000,&detail,&r);
     printf("GUEST offline checker status=%d detail=%d files=%u used=%u\n",rc,detail,r.files,r.used_clusters);
     if(mode==5||mode==7){NEED(rc==AVPF_HELD_SCOPE_ONLY&&detail==AVO_CLEAR_SCOPE_ONLY&&r.files==1&&r.used_clusters==2);puts(mode==7?"GUEST sandbox forbidden syscalls refused; no FAT mount":"GUEST offline clean check PASS; no FAT mount");}

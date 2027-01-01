@@ -8,7 +8,7 @@
 typedef struct atlas_vfat_preflight atlas_vfat_preflight;
 enum atlas_vfat_preflight_code {
     AVPF_HELD_SCOPE_ONLY, AVPF_INVALID, AVPF_BUSY, AVPF_CHANGED,
-    AVPF_UNAVAILABLE, AVPF_HEADER_REFUSED, AVPF_OFFLINE_REFUSED
+    AVPF_UNAVAILABLE, AVPF_HEADER_REFUSED, AVPF_OFFLINE_REFUSED, AVPF_TRANSITION_REFUSED, AVPF_RO_DETACHED
 };
 /* Pin one actual block-device node and obtain an exclusive O_RDONLY FD,
  * matching independent expected device ID and disk generation. All
@@ -29,6 +29,18 @@ int atlas_vfat_preflight_header(atlas_vfat_preflight *,int *,
  * failure is sticky. Success still grants no writable mount authority. */
 int atlas_vfat_preflight_offline_check(atlas_vfat_preflight *,int,const uint8_t[32],
     unsigned,int *,struct atlas_vfat_offline_report *);
+/* Provisional, detached read-only mount only. Fresh complete offline
+ * check required. On attempt the old exclusive scope is consumed or
+ * fenced; no automatic retry. No namespace attachment, RW transition,
+ * filesystem write, device release, or detachable FD granted to caller.
+ * Rechecks same inode/device/disk generation and full checker after
+ * the read-only VFS claim. Requires trusted dedicated administrator and
+ * qualified environment without competing nonexclusive raw writers. */
+typedef struct atlas_vfat_provisional_ro atlas_vfat_provisional_ro;
+int atlas_vfat_provisional_ro_open(atlas_vfat_preflight **,int,const uint8_t[32],
+    unsigned,atlas_vfat_provisional_ro **);
+int atlas_vfat_provisional_ro_check(atlas_vfat_provisional_ro *);
+void atlas_vfat_provisional_ro_close(atlas_vfat_provisional_ro *);
 void atlas_vfat_preflight_close(atlas_vfat_preflight *);
 const char *atlas_vfat_preflight_description(int);
 #endif

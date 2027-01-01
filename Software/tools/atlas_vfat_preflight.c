@@ -6,6 +6,10 @@
 #include <fcntl.h>
 #include <linux/fs.h>
 #include <linux/magic.h>
+#include <linux/mount.h>
+#include <linux/stat.h>
+#include <sys/statvfs.h>
+#include <sys/syscall.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -177,6 +181,122 @@ const char *atlas_vfat_preflight_description(int code){
         case AVPF_UNAVAILABLE:return "Complete trusted device and namespace evidence unavailable";
         case AVPF_HEADER_REFUSED:return "FAT32 header refused; keep unmounted for explicit inspection";
         case AVPF_OFFLINE_REFUSED:return "Read-only filesystem check refused; keep unmounted for explicit inspection";
+        case AVPF_TRANSITION_REFUSED:return "Provisional read-only transition refused; no write authority";
+        case AVPF_RO_DETACHED:return "Detached read-only mount verified; no namespace attachment or write authority";
         default:return "Unknown pre-mount scope error";
     }
+}
+
+/* A detached mount is not visible in the process mount namespace.
+ * Keep it private and read-only; verify the exact same pinned block
+ * device with the fresh checker after the VFS has obtained its claim.
+ * Nothing here can remount writable, attach to a directory, or export
+ * a descriptor. The protected environment must exclude competing
+ * nonexclusive raw writers; no claim of hostile-root isolation. */
+struct atlas_vfat_provisional_ro {
+    atlas_vfat_preflight *p;
+    int mount_fd,failed;
+    uint64_t mount_id;
+    ino_t root_ino;
+};
+static int pinned_path(const atlas_vfat_preflight *p,char path[64]){
+    int n=snprintf(path,64,"/proc/self/fd/%d",p->nodefd);
+    struct statfs fs;struct stat st;
+    return n>0&&n<64&&!statfs("/proc/self/fd",&fs)&&
+        (unsigned long)fs.f_type==PROC_SUPER_MAGIC&&
+        !stat(path,&st)&&same_node(&p->node_state,&st);
+}
+static int ro_identity(atlas_vfat_provisional_ro *r,int first){
+    if(!r||!r->p||r->mount_fd<0)return AVPF_TRANSITION_REFUSED;
+    atlas_vfat_preflight *p=r->p;struct stat st;struct statfs fs;struct statvfs v;struct statx sx;
+    unsigned long flags=ST_RDONLY|ST_NOSUID|ST_NODEV|ST_NOEXEC;
+    if(fstat(r->mount_fd,&st)||!S_ISDIR(st.st_mode)||
+       major(st.st_dev)!=p->maj||minor(st.st_dev)!=p->min||
+       fstatfs(r->mount_fd,&fs)||(unsigned long)fs.f_type!=MSDOS_SUPER_MAGIC||
+       fstatvfs(r->mount_fd,&v)||(v.f_flag&flags)!=flags||
+       statx(r->mount_fd,"",AT_EMPTY_PATH|AT_SYMLINK_NOFOLLOW,STATX_MNT_ID|STATX_TYPE|STATX_INO,&sx)||
+       (sx.stx_mask&(STATX_MNT_ID|STATX_TYPE|STATX_INO))!=(STATX_MNT_ID|STATX_TYPE|STATX_INO)||
+       !sx.stx_mnt_id||sx.stx_dev_major!=p->maj||sx.stx_dev_minor!=p->min||
+       !S_ISDIR(sx.stx_mode)||sx.stx_ino!=(uint64_t)st.st_ino)
+        return AVPF_TRANSITION_REFUSED;
+    if(first){r->mount_id=sx.stx_mnt_id;r->root_ino=st.st_ino;}
+    else if(r->mount_id!=sx.stx_mnt_id||r->root_ino!=st.st_ino)return AVPF_TRANSITION_REFUSED;
+    /* Check the same pinned block node, geometry/generation, namespace
+     * and no OTHER attached member mounts. The detached mount itself
+     * is intentionally not present in the complete proc mount table. */
+    if(atlas_vfat_preflight_check(p)!=AVPF_HELD_SCOPE_ONLY)return AVPF_TRANSITION_REFUSED;
+    char path[64];if(!pinned_path(p,path))return AVPF_TRANSITION_REFUSED;
+    int claim=open(path,O_RDONLY|O_EXCL|O_NONBLOCK|O_CLOEXEC);
+    if(claim>=0){close(claim);return AVPF_TRANSITION_REFUSED;}
+    if(errno!=EBUSY)return AVPF_TRANSITION_REFUSED;
+    return AVPF_RO_DETACHED;
+}
+int atlas_vfat_provisional_ro_check(atlas_vfat_provisional_ro *r){
+    if(!r)return AVPF_INVALID;
+    if(r->failed)return r->failed;
+    int rc=ro_identity(r,0);if(rc!=AVPF_RO_DETACHED)r->failed=rc;
+    return rc;
+}
+void atlas_vfat_provisional_ro_close(atlas_vfat_provisional_ro *r){
+    if(!r)return;
+    /* The mount is detached; close references, never pathname unmount. */
+    if(r->mount_fd>=0)close(r->mount_fd);
+    atlas_vfat_preflight_close(r->p);free(r);
+}
+int atlas_vfat_provisional_ro_open(atlas_vfat_preflight **owner,int checker,
+    const uint8_t digest[32],unsigned ms,atlas_vfat_provisional_ro **out){
+    if(!out)return AVPF_INVALID;
+    *out=NULL;
+    if(!owner||!*owner||!digest)return AVPF_INVALID;
+    atlas_vfat_preflight *p=*owner;
+    struct atlas_vfat_offline_report pre,post;
+    int detail=AVO_INVALID;
+    int rc=atlas_vfat_preflight_offline_check(p,checker,digest,ms,&detail,&pre);
+    if(rc!=AVPF_HELD_SCOPE_ONLY)return rc;
+#if defined(SYS_fsopen) && defined(SYS_fsconfig) && defined(SYS_fsmount)
+    atlas_vfat_provisional_ro *r=calloc(1,sizeof *r);
+    if(!r){p->failed=AVPF_TRANSITION_REFUSED;return p->failed;}
+    r->mount_fd=-1;
+    char path[64];int fs=-1;
+    rc=AVPF_TRANSITION_REFUSED;
+    if(!pinned_path(p,path))goto before;
+    fs=(int)syscall(SYS_fsopen,"vfat",FSOPEN_CLOEXEC);
+    if(fs<0)goto before;
+    /* Explicit superblock RO before creation, then independent readonly
+     * mount attributes. Fixed safe options, not caller or media text. */
+    if(syscall(SYS_fsconfig,fs,FSCONFIG_SET_STRING,"source",path,0)||
+       syscall(SYS_fsconfig,fs,FSCONFIG_SET_FLAG,"ro",NULL,0)||
+       syscall(SYS_fsconfig,fs,FSCONFIG_SET_STRING,"shortname","winnt",0)||
+       syscall(SYS_fsconfig,fs,FSCONFIG_SET_STRING,"utf8","1",0)||
+       syscall(SYS_fsconfig,fs,FSCONFIG_SET_STRING,"errors","remount-ro",0)||
+       atlas_vfat_preflight_check(p)!=AVPF_HELD_SCOPE_ONLY)goto before;
+    /* Kernel VFS claim cannot coexist with a userspace exclusive claim.
+     * Consume old scope at this boundary, then create a DETACHED RO
+     * object only; the original node O_PATH and namespace remain pinned.
+     * Do not present this as an atomic exclusion against hostile root. */
+    *owner=NULL;r->p=p;
+    int fd=p->fd;p->fd=-1;if(close(fd))goto after;
+    if(syscall(SYS_fsconfig,fs,FSCONFIG_CMD_CREATE,NULL,NULL,0))goto after;
+    r->mount_fd=(int)syscall(SYS_fsmount,fs,FSMOUNT_CLOEXEC,
+        MOUNT_ATTR_RDONLY|MOUNT_ATTR_NOSUID|MOUNT_ATTR_NODEV|MOUNT_ATTR_NOEXEC);
+    if(r->mount_fd<0)goto after;
+    close(fs);fs=-1;
+    /* Reopen same pinned block read-only while readonly VFS holds claim;
+     * no writes, and no caller sees this internal nonexclusive FD. */
+    if(!pinned_path(p,path))goto after;
+    p->fd=open(path,O_RDONLY|O_NONBLOCK|O_CLOEXEC);
+    if(p->fd<0||ro_identity(r,1)!=AVPF_RO_DETACHED)goto after;
+    if(atlas_vfat_preflight_offline_check(p,checker,digest,ms,&detail,&post)!=AVPF_HELD_SCOPE_ONLY||
+       pre.files!=post.files||pre.used_clusters!=post.used_clusters||
+       ro_identity(r,0)!=AVPF_RO_DETACHED)goto after;
+    *out=r;return AVPF_RO_DETACHED;
+after:
+    if(fs>=0)close(fs);
+    atlas_vfat_provisional_ro_close(r);return rc;
+before:
+    if(fs>=0)close(fs);
+    free(r);p->failed=rc;return rc;
+#else
+    p->failed=AVPF_TRANSITION_REFUSED;return p->failed;
+#endif
 }

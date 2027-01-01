@@ -2,7 +2,8 @@
 #define ATLAS_VFAT_OFFLINE_RUNNER_H
 #include <stdint.h>
 /* Internal, trusted dedicated single-threaded preflight process only.
- * Actual already-held read-only exclusive block FD and approved checker
+ * Actual already-held read-only exclusive block FD (or exact verified
+ * detached read-only VFS claim, internal caller only) and approved checker
  * executable descriptor/digest; no path or guest arguments. Fail closed
  * without Linux seccomp. No mount, repair, auto-retry, or permission. */
 enum atlas_vfat_offline_code {

@@ -2852,3 +2852,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] DOS2aj2q actual ARM checker six x86/ARM user-mode pairs and three Cortex-A9 ARM system-emulation cases; actual ARM filter enforcement proved.
 - [x] Protected SoCFPGA 5.15.1 kernel seccomp minimal config fully linked; no-fallback initramfs and protected bridge symbols verified.
 - [ ] Integrate pinned checker/runtime into separately qualified isolated target rootfs and implement/check read-only provisional mount handoff prior to any RW release.
+- [x] DOS2aj2r actual Cortex-A9 detached read-only provisional mount with fresh checks both sides; no pathname attachment, fault cleanup and unchanged media.
+- [ ] Bind verified detached read-only witness to dedicated administrator target mount and explicit controlled RW transition, prove exact mount identity, no competing external users; no physical write yet.
