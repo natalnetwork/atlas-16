@@ -2201,3 +2201,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Isolated native Writer glyph and row planning
 - Validate and normalize actual AFN1 glyph-row input, derive one-to-three-cell changed RGB332 word masks; 3982 independent four-state CPU cases, eight defect mutations rejected; functional handoff generates all 593 previously verified operations. Test-only helpers, no production ROM or board changes.
+
+## 2027-01-01 · Native Writer row geometry
+- Bound exact 854×480 logical pixel positions into 18-bit packed-word addresses, verify 9898 functional and actual four-state CPU cases; all 593 reference operations still exact with native geometry. No production ROM or board change.

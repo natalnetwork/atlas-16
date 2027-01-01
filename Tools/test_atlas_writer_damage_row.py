@@ -55,7 +55,7 @@ class Bounded(Hack):
  def write(self,a,v):
   assert OUT<=a<=END,('out-of-scratch write',self.pc,a);super().write(a,v)
 
-def actual_plan_vectors(normalize=None):
+def actual_plan_vectors(normalize=None,address=None):
  f=import_font(FONT,size=14,codepoints=range(32,127));digest=hashlib.sha256(encode_font(f)).hexdigest();app=AppMachine(writer_image(),GUI,editor_services=True,editor_open=True)
  def rec(t,g):return Receipt(t,g,7,3,digest,app.frame)
  back=rec(0,1);app.key(65);front=rec(1,2);events=[];total=0
@@ -73,7 +73,10 @@ def actual_plan_vectors(normalize=None):
    for dy in range(line):
     fields=[]
     for col in range(start,end):fields.extend((*mask(old,col,dy),*mask(new,col,dy)))
-    v=(end-start,px&1,*fields,*([0]*(12-len(fields))));rows.append((v,(y+4+dy)*427+px//2))
+    v=(end-start,px&1,*fields,*([0]*(12-len(fields))));base=(y+4+dy)*427+px//2
+    if address is not None:
+     native_base,parity,count=address((px,y+4+dy,end-start));assert (native_base,parity,count)==(base,px&1,7*(end-start)+(px&1));base=native_base
+    rows.append((v,base))
   events.append((rows,ops));total+=len(ops);back,front=front,current
  assert total==593
  return events
@@ -97,7 +100,14 @@ def run(iv,mutations=False):
    result=tuple(gcpu.ram[glyph.OUT:glyph.OUT+3]);assert result==glyph.reference(v) and result[0]==0
    assert gcpu.ram[glyph.BASE:glyph.OUT]==[2,*v] and all(x==0 for x in gcpu.ram[glyph.OUT+3:glyph.END+1])
    glyph_calls+=1;glyph_retired+=k+1;return result[2]
-  events=actual_plan_vectors(normalize);assert events==actual_plan_vectors()
+  import test_atlas_writer_damage_address as addr
+  arom=addr.assemble(d,(ROOT/'Software/os/graphics_writer_damage_address.asm').read_text());acpu=addr.Bounded();address_calls=address_retired=0
+  def address(v):
+   nonlocal address_calls,address_retired
+   got,n=addr.execute(acpu,arom,v);assert got==addr.ref(v) and got[0]==0
+   address_calls+=1;address_retired+=n;return (got[1]+65536*got[2],got[5],got[6])
+  events=actual_plan_vectors(normalize,address);assert events==actual_plan_vectors()
+  print('PASS native geometry-to-row handoff',address_calls,'address calls',address_retired,'retirements; exact seven event rows',flush=True)
   print('PASS native glyph-to-row handoff',glyph_calls,'glyph calls',glyph_retired,'retirements; exact seven event rows',flush=True)
   def one(v):
    nonlocal max_steps,good,bad
