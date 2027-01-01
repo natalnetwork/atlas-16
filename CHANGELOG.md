@@ -2216,3 +2216,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Read-only exact Writer render identity candidate
 - Genuine GUI_OK launches distinct read-only proof of all 1480 Writer codeword positions, no document-save operation, transient state cleared. Four actual reference GUI frames verified; wrong image/pending doc denied and other apps bypass. Previous source-only helper profile unchanged. No physical release or persistent identity grant.
+
+## 2027-01-01 · Native Writer frame extractor and real timer IRQ test
+- Exact observed Writer shape, read-only protected active frame bank, 301 functional/300 synchronous RTL cases and four native defect mutations; actual early/late bank faults fail-stop. Two real timer interrupts during protected reads preserve precise text/carry/selector. No active production call or board change.

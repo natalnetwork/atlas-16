@@ -2936,3 +2936,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 2027-01-01 Writer opt-in unreachable page4 helper link verified (2445 extra words; 2794 still free in page4; unchanged common). Temporary scratch relocation tested but not allocated. Next capture-only authenticated native lifetime distinct from Writer save gate, then actual bounded packet storage/replay/present.
 
 2027-01-01 Writer opt-in actual render-only exact identity at confirmed GUI_OK verified functional. Separate from original document save authority, no persistent grant or external writes. Next independently verify/capture bounded actual frame/view, safe transient scratch lifetime and true RTL IRQ/return path; only then proposed bank storage.
+
+2027-01-01 Writer source-only bounded native read-only actual frame view extractor verified with exact observed layout, real delayed bank RTL and two true Timer ISR interruptions. Next guarded live actual GUI proof→extract→scrub, no persistent receipt or external data write.
