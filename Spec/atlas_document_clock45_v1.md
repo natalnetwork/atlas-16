@@ -179,3 +179,14 @@ pin assignments and Fit settings remain byte-identical. Package manifest
 verified; actual R3 Map/Fit/STA yet to be measured. Inspect actual
 endpoint/exception coverage and delay/skew reports before any timing
 qualification, even if the next summary is green.
+
+After an R3 Fit with exact identity, the additional coverage diagnostic
+can report applied endpoint collections (28 controls/reset and nine
+bundles), valid and ignored SDC exceptions, clock and SDC inventories,
+max-skew, per-bundle setup/hold, and same-clock critical paths in all
+four corners. The diagnostic uses the actual existing fitted database,
+not a new build; its 131 report operations and endpoint completeness
+are exercised with Tcl stubs. Quartus 25.1 Lite/Standard support for
+each reporting option is checked by actual execution and failures are
+retained; a missing or masked constraint is a blocker. This separates
+tool completion, timing, coverage and physical/provider acceptance.
