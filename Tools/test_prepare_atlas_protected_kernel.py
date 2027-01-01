@@ -49,5 +49,10 @@ def main():
     expect_bad(lambda:verify_config(observed,True))
     expect_bad(lambda:verify_config(patched,True,True))
     assert verify_config(observed,True,True)['physical_access_allowed'] is False
-    print('PASS',3+2*len(REQUIRED)+len(FORBIDDEN)+len(EXPLICIT_DISABLED)+7,'kernel candidate staging/config negative groups; no physical access')
+    manager=observed+'CONFIG_ATLAS16_ISOLATION_MANAGER_OBSERVER=y\n'
+    expect_bad(lambda:verify_config(manager,True,True))
+    expect_bad(lambda:verify_config(observed,True,True,True))
+    expect_bad(lambda:verify_config(patched+'CONFIG_ATLAS16_ISOLATION_MANAGER_OBSERVER=y\n',True,False,True))
+    assert verify_config(manager,True,True,True)['physical_access_allowed'] is False
+    print('PASS',3+2*len(REQUIRED)+len(FORBIDDEN)+len(EXPLICIT_DISABLED)+10,'kernel candidate staging/config negative groups; no physical access')
 if __name__=='__main__':main()

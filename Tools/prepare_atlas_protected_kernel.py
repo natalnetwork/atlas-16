@@ -16,6 +16,7 @@ ARCHIVE_ROOT='Linux-Kernel_MiSTer-'+COMMIT
 DRIVER_FILES=(
     'Kconfig','Makefile','atlas_hps_isolation_boot_observer.c',
     'atlas_hps_bridge_readback.c','atlas_hps_bridge_readback.h',
+    'atlas_hps_manager_readback.c','atlas_hps_manager_readback.h',
     'atlas_hps_bridge_owner.c','atlas_hps_bridge_owner.h',
     'atlas_hps_r8_bridge_transition.c','atlas_hps_r8_bridge_transition.h','atlas_hps_r8_window_lease.c','atlas_hps_r8_window_lease.h','atlas_hps_r8_window_kernel.c','atlas_hps_r8_window_kernel.h',
     'atlas_hps_image_core.c','atlas_hps_image_core.h',
@@ -84,12 +85,15 @@ def config_values(text):
         require(key not in values,'duplicate config symbol: '+key)
         values[key]=val
     return values
-def verify_config(text,bridge_readback=False,isolation_observer=False):
+def verify_config(text,bridge_readback=False,isolation_observer=False,manager_observer=False):
     values=config_values(text)
     require(not isolation_observer or bridge_readback,'observer requires pinned bridge readback')
     required=REQUIRED+('ATLAS16_SOCFPGA_BRIDGE_READBACK',) if bridge_readback else REQUIRED
     if isolation_observer:required+=('ATLAS16_ISOLATION_BOOT_OBSERVER',)
     else:require(values.get('ATLAS16_ISOLATION_BOOT_OBSERVER','n')=='n','observer enabled without explicit diagnostic profile')
+    require(not manager_observer or isolation_observer,'manager observer requires isolation observer')
+    if manager_observer:required+=('ATLAS16_ISOLATION_MANAGER_OBSERVER',)
+    else:require(values.get('ATLAS16_ISOLATION_MANAGER_OBSERVER','n')=='n','manager observer enabled without explicit profile')
     for k in required:require(values.get(k)=='y','required built-in config missing: '+k)
     if not bridge_readback:require(values.get('ATLAS16_SOCFPGA_BRIDGE_READBACK','n')=='n','bridge patch option enabled without validated patch')
     for k in FORBIDDEN:require(values.get(k,'n')=='n','forbidden kernel config enabled: '+k)

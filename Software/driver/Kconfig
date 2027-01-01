@@ -29,3 +29,12 @@ config ATLAS16_ISOLATION_BOOT_OBSERVER
 	  register evidence after probe. No provider registration, FPGA
 	  configuration, bridge release or MMIO fabric access. The output
 	  is not a physical access authorization.
+
+config ATLAS16_ISOLATION_MANAGER_OBSERVER
+	bool "Atlas16 isolated boot passive FPGA-manager observer"
+	depends on ATLAS16_ISOLATION_BOOT_OBSERVER && FPGA_MGR_SOCFPGA=y
+	default n
+	help
+	  Explicit diagnostic: acquire the exact manager while all bridges
+	  are isolated, read its existing registers twice, release refs.
+	  Never configure the FPGA, release bridges or admit a provider.

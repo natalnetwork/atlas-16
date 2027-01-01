@@ -7,6 +7,9 @@
 #include <linux/kthread.h>
 #include <linux/of.h>
 #include <linux/printk.h>
+#include <linux/of_platform.h>
+#include "atlas_hps_socfpga_image.h"
+#include "atlas_hps_manager_readback.h"
 #include "atlas_hps_bridge_owner.h"
 
 static const char *const compat[4] = {
@@ -27,6 +30,35 @@ static struct device_node *unique_node(const char *name)
  }
  return n;
 }
+#ifdef CONFIG_ATLAS16_ISOLATION_MANAGER_OBSERVER
+/* Use exact frozen R8 pin, but acquire and observe only; no image load. */
+static int observe_manager(struct atlas_bridge_owner *owner)
+{
+ static const __u8 pin[32]={0xdc,0x9f,0x3a,0xfe,0x2d,0xfc,0xb1,0xfe,0x83,0x03,0x11,0x69,0x97,0x34,0xa0,0x70,0x9f,0x2b,0x77,0x1b,0x80,0x7b,0x60,0x48,0x30,0xda,0xbd,0xbc,0x23,0x47,0x54,0x0f};
+ struct atlas_socfpga_image lease={};struct atlas_manager_readback a,b;
+ struct atlas_bridge_readback rows[4];struct device_node *n;
+ struct platform_device *p;int rc=-ENODEV;enum atlas_manager_scope scope=ATLAS_MGR_UNKNOWN;
+ n=unique_node("altr,socfpga-fpga-mgr");if(!n)return -ENODEV;
+ p=of_find_device_by_node(n);if(!p)goto out_node;
+ rc=atlas_socfpga_acquire(&lease,&p->dev,n,pin,7007204);
+ if(rc)goto out_dev;
+ rc=-EIO;
+ if(atlas_bridge_owner_snapshot(owner,rows)||atlas_r8_bridge_scope(rows,4,0x1ffu)!=AB_R8_ISOLATED_BITS)goto out_lease;
+ if(atlas_target_socfpga_manager_readback(lease.manager,&a))goto out_lease;
+ if(atlas_bridge_owner_snapshot(owner,rows)||atlas_r8_bridge_scope(rows,4,0x1ffu)!=AB_R8_ISOLATED_BITS)goto out_lease;
+ if(atlas_target_socfpga_manager_readback(lease.manager,&b))goto out_lease;
+ scope=atlas_manager_classify(&a,&b);
+ pr_info("Atlas16 isolated manager sample1 stat=%08x ctl=%08x mon=%08x; sample2 stat=%08x ctl=%08x mon=%08x; scope=%u; no FPGA load\n",a.stat,a.control,a.monitor,b.stat,b.control,b.monitor,(unsigned)scope);
+ if(scope!=ATLAS_MGR_UNKNOWN)rc=0;
+out_lease:
+ atlas_socfpga_release(&lease);
+out_dev:
+ put_device(&p->dev);
+out_node:
+ of_node_put(n);return rc;
+}
+#endif
+
 static int observe_worker(void *unused)
 {
  struct atlas_bridge_owner owner = {};
@@ -52,6 +84,10 @@ static int observe_worker(void *unused)
   scope=atlas_r8_bridge_scope(rows,4,0x1ffu);
   if (scope!=AB_R8_ISOLATED_BITS) rc=-EIO;
  }
+#ifdef CONFIG_ATLAS16_ISOLATION_MANAGER_OBSERVER
+ if(!rc)rc=observe_manager(&owner);
+ pr_info("Atlas16 isolated manager observation result=%d; no provider admission\n",rc);
+#endif
  /* No R8 transition session was initialized. Release references only. */
  if (atlas_bridge_owner_release(&owner)) rc=-EIO;
 done:

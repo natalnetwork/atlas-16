@@ -80,19 +80,20 @@ def build(src,out,cross,cc,hostcc,jobs,no_fallback=False):
     for k in REQUIRED+('ATLAS16_SOCFPGA_BRIDGE_READBACK','BLK_DEV_INITRD','CMDLINE_FORCE','INITRAMFS_FORCE','INITRAMFS_COMPRESSION_NONE'):
         run(sc+['--enable',k],env=env)
     if stage.get('isolation_observer'):run(sc+['--enable','ATLAS16_ISOLATION_BOOT_OBSERVER'],env=env)
+    if stage.get('manager_readback'):run(sc+['--enable','ATLAS16_ISOLATION_MANAGER_OBSERVER'],env=env)
     for k in FORBIDDEN+('BOOT_CONFIG','DEVTMPFS_MOUNT','BINFMT_SCRIPT','CMDLINE_EXTEND','CMDLINE_FROM_BOOTLOADER'):
         run(sc+['--disable',k],env=env)
     for k,v in (('LOCALVERSION','-Atlas16-protected'),('DEFAULT_HOSTNAME','Atlas16'),('INITRAMFS_SOURCE',source),('CMDLINE',CMDLINE)):
         run(sc+['--set-str',k,v],env=env)
     run(mk+['olddefconfig'],env=env)
-    cfg=regular(out/'.config').read_text();result=verify_config(cfg,True,bool(stage.get('isolation_observer')));verify_isolated(cfg,source)
+    cfg=regular(out/'.config').read_text();result=verify_config(cfg,True,bool(stage.get('isolation_observer')),bool(stage.get('manager_readback')));verify_isolated(cfg,source)
     run(mk+[f'-j{jobs}','prepare','scripts'],env=env)
     release=run(mk+['-s','kernelrelease'],stdout=subprocess.PIPE,text=True,env=env).stdout.strip()
     require(release=='5.15.1-Atlas16-protected','unexpected kernel release')
     run(mk+[f'-j{jobs}','drivers/fpga/'],env=env)
     result.update({'status':'target_objects_compiled_only','commit':stage['commit'],'kernel_release':release,
         'config_sha256':sha(out/'.config'),'driver_object_sha256':sha(out/'drivers/fpga/atlas16/atlas_hps_lifetime_kernel.o'),
-        'physical_access_allowed':False,'boot_qualified':False,'raw_bridge_reset':bool(stage.get('raw_bridge_reset'))})
+        'physical_access_allowed':False,'boot_qualified':False,'raw_bridge_reset':bool(stage.get('raw_bridge_reset')),'manager_readback':bool(stage.get('manager_readback'))})
     finish_image(mk,env,jobs,out,result)
     verify_isolated(regular(out/'.config').read_text(),source)
     require(regular(out/'usr/initramfs_inc_data').read_bytes()==archive,'Kbuild archive mismatch')

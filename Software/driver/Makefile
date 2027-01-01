@@ -28,3 +28,7 @@ atlas16_hps_transport-y += atlas_hps_r8_window_lease.o atlas_hps_r8_window_kerne
 CFLAGS_atlas_hps_r8_window_lease.o += -std=gnu11
 # Explicit diagnostic only; default builds remain inert.
 atlas16_hps_transport-$(CONFIG_ATLAS16_ISOLATION_BOOT_OBSERVER) += atlas_hps_isolation_boot_observer.o
+
+# Passive raw FPGA-manager state classifier, no device operation.
+atlas16_hps_transport-y += atlas_hps_manager_readback.o
+CFLAGS_atlas_hps_manager_readback.o += -std=gnu11
