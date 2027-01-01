@@ -15,7 +15,8 @@ CONFIG_REQUIRED=('CONFIG_BLOCK','CONFIG_SWAP','CONFIG_NAMESPACES','CONFIG_SECCOM
  'CONFIG_SCSI','CONFIG_BLK_DEV_SD','CONFIG_USB','CONFIG_USB_STORAGE','CONFIG_USB_DWC2','CONFIG_USB_DWC2_HOST')
 SYMBOLS=('sys_fsopen','sys_fsconfig','sys_fsmount','sys_statx','sys_openat2','sys_pread64',
  'sys_seccomp','__secure_computing','fat_fill_super','vfat_fs_type','diskseq_show','blkdev_ioctl','devtmpfs_mount',
- 'sys_fspick','sys_move_mount','sys_mount_setattr','fat_remount','fat_set_state')
+ 'sys_fspick','sys_move_mount','sys_mount_setattr','fat_remount','fat_set_state',
+ 'blkdev_direct_IO','blkdev_read_iter','generic_file_read_iter','filemap_write_and_wait_range')
 SOURCE_PINS={
 'arch/arm/tools/syscall.tbl':'1d76d3aac29959f5ec881a93142157110812e12853952ce71bd7401eb388aeb5',
 'include/uapi/linux/fs.h':'d8e38d0e1ce8eac4074d7b9fd0528e50437c53387d43fbd7c5267269fbd405dd',
@@ -26,7 +27,11 @@ SOURCE_PINS={
 'fs/namespace.c':'f648e2b171c6dccf765cc79a111fd39385e00c24662088ffda1345fbaf7b47d1',
 'fs/stat.c':'c44c35aa8c1e766e1187fda0ad5d3dfb9b0cc2218ead2c37f3af9f58bd88ffa3',
 'fs/fsopen.c':'5ff8bcaf653e1d4e7dbe12781eec15a13e999a9502db0f52eb934236af548c49',
-'fs/fat/inode.c':'fc31da19071e9a59b1cb902959e2a6f219a6f9d6b819be1fe6e8be408cc23dcf'}
+'fs/fat/inode.c':'fc31da19071e9a59b1cb902959e2a6f219a6f9d6b819be1fe6e8be408cc23dcf',
+'block/fops.c':'8da79daabb57bb1f6affee123344b3028cd67764f5ad3e3845e8e7bda8118963',
+'mm/filemap.c':'a4fa42ef4489d1b37ebccb247334520f39a08148eb256f579da79b70b24d6e2a',
+'include/linux/fs.h':'9ef279aea6801acb2f72a981648ea143106b30fe37e558665116ea5c0c349944',
+'arch/arm/include/uapi/asm/fcntl.h':'d34ec5bff46d4e98e9cf6c5629aeaa9bb8b05ac10c4e0289be7a3496bf53bf14'}
 BUILD_PINS={'.config':'7e5eb82144115875369edeb64666b9621b698c7c7dc5a23a125c3683447ca335',
 'vmlinux':'055c606758994cc96d5403f1ad515bfd54a3bda54c138b1e5171367b2f246f7c',
 'arch/arm/boot/zImage':'08e056cb934b3431c1f61eb415ffd856234f8b4fc17018a02191212aa2820010'}
@@ -62,11 +67,19 @@ def review(src,out):
     fat=(src/'fs/fat/inode.c').read_text()
     require('static void fat_set_state(' in fat and 'fat_set_state(sb, 1, 1);' in fat and 'sync_dirty_buffer(bh);' in fat,
         'target FAT remount/dirty witness source changed')
+    blk=(src/'block/fops.c').read_text();mm=(src/'mm/filemap.c').read_text();fs=(src/'include/linux/fs.h').read_text();arm=(src/'arch/arm/include/uapi/asm/fcntl.h').read_text()
+    require(re.search(r'^#define\s+O_DIRECT\s+0200000\b',arm,re.M) and 'file->f_flags & O_DIRECT' in fs and 'res |= IOCB_DIRECT;' in fs and
+        'iocb->ki_flags & IOCB_DIRECT' in mm and 'filemap_write_and_wait_range(mapping,' in mm and 'mapping->a_ops->direct_IO(iocb, iter)' in mm and
+        'ret = generic_file_read_iter(iocb, to);' in blk and '.direct_IO\t= blkdev_direct_IO,' in blk and
+        'bio.bi_opf = REQ_OP_READ;' in blk and 'blk_status_to_errno(bio.bi_status)' in blk,
+        'target aligned block direct-read path changed')
     return {'status':'exact_linked_target_fat32_read_only_abi_present','source_pins':SOURCE_PINS,'build_pins':BUILD_PINS,
             'builtin_config':list(CONFIG_REQUIRED),'linked_symbols':list(SYMBOLS),'arm_eabi_syscalls':SYSCALLS,
             'physical_hps_execution':False,'target_socfpga_kernel_execution':False,'writable_media_release':False,
             'rootfs':'existing minimal non-interactive init; media diagnostic is separate and not activated',
-            'target_dirty_witness_required':True,'target_reconfiguration_execution':False}
+            'target_dirty_witness_required':True,'target_reconfiguration_execution':False,
+            'target_direct_read_path_present':True,'target_direct_read_execution':False,
+            'direct_read_boundary':'aligned single logical sector block device read; may wait/flush pending cache writeback; not physical power-cut durability'}
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('build',type=Path);a=p.parse_args()
     print(json.dumps(review(a.source.resolve(),a.build.resolve()),indent=2,sort_keys=True))

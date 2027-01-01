@@ -18,6 +18,12 @@ int atlas_vfat_unmounted_scope_check(atlas_vfat_unmounted_scope *);
  * mount. One identity only, sticky loss. No mount, write or grant. */
 int atlas_vfat_unmounted_scope_observe_attached_ro(atlas_vfat_unmounted_scope *,
     const char *,uint64_t);
+/* Require successful original attached-RO observation first. Then
+ * compare the very same mount/path, namespace and whole-disk receipt
+ * after separately controlled per-mount enable. Monotonic RO->RW,
+ * no new identity, permission, release or media operation. */
+int atlas_vfat_unmounted_scope_observe_attached_rw(atlas_vfat_unmounted_scope *,
+    const char *,uint64_t);
 
 void atlas_vfat_unmounted_scope_close(atlas_vfat_unmounted_scope *);
 #endif

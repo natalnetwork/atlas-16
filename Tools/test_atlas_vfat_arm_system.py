@@ -85,7 +85,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('arm-qemu-root','qemu-libs-root','fat-tools-root','arm-checker-root','arm-toolchain-root'):
         p.add_argument('--'+name,required=True,type=Path)
-    p.add_argument('--media-fragment',type=Path);p.add_argument('--case',choices=('clean','corrupt','sandbox','handoff','handoff_corrupt','handoff_fault','handoff_recheck','cli_verify','cli_handoff','cli_corrupt','cli_list','cli_capture','capture','import','list','reconfigure','reconfigure_exchange','cli_all','all'),default='all');p.add_argument('--report',type=Path)
+    p.add_argument('--media-fragment',type=Path);p.add_argument('--case',choices=('clean','corrupt','sandbox','handoff','handoff_corrupt','handoff_fault','handoff_recheck','cli_verify','cli_handoff','cli_corrupt','cli_list','cli_capture','capture','import','list','reconfigure','reconfigure_exchange','staged','staged_fault','staged_pre_fault','staged_scope_fault','cli_all','all'),default='all');p.add_argument('--report',type=Path)
     a=p.parse_args();
     if a.case.startswith('cli') and not a.media_fragment:p.error('explicit pinned media fragment required for CLI cases')
     q=a.arm_qemu_root.resolve();ql=a.qemu_libs_root.resolve();ft=a.fat_tools_root.resolve();ar=a.arm_checker_root.resolve();cross=a.arm_toolchain_root.resolve()
@@ -104,7 +104,7 @@ def main():
             expected=build_image({'ORIGINAL.TXT':b'original','IMPORTED.BIN':bytes(range(256))*16384})
             import_fixture=(d/'store',hashlib.sha256(store.read().image).digest(),hashlib.sha256(expected).digest())
             extra=['-DATLAS_NATIVE_IMPORT_FIXTURE','-pthread',*[tools/n for n in ('atlas_file_mount_witness.c','atlas_file_journal.c','atlas_file_rpc.c','atlas_file_durable.c','atlas_file_store.c','atlas_file_snapshot_import.c')]]
-        run([cc,*flags,'-DATLAS_PROVISIONAL_RO_FAULT_FIXTURE','-I',tools,'-I'+str(cross/'usr/include'),'-I'+str(cross/'usr/include/arm-linux-gnueabihf'),ROOT/'Tools/atlas_vfat_virtual_kernel_fixture.c',*[tools/f'atlas_vfat_{x}.c' for x in SOURCES],'-L'+str(cross/'usr/lib/arm-linux-gnueabihf'),'-Wl,-rpath-link,'+str(cross/'usr/lib/arm-linux-gnueabihf'),'-Wl,--wrap=fstatvfs64','-Wl,--wrap=atlas_vfat_offline_run',*extra,'-lcrypto','-o',init],env=env)
+        run([cc,*flags,'-DATLAS_PROVISIONAL_RO_FAULT_FIXTURE','-DATLAS_VFAT_ENABLE_STAGED_CANDIDATE','-I',tools,'-I'+str(cross/'usr/include'),'-I'+str(cross/'usr/include/arm-linux-gnueabihf'),ROOT/'Tools/atlas_vfat_virtual_kernel_fixture.c',*[tools/f'atlas_vfat_{x}.c' for x in SOURCES],'-L'+str(cross/'usr/lib/arm-linux-gnueabihf'),'-Wl,-rpath-link,'+str(cross/'usr/lib/arm-linux-gnueabihf'),'-Wl,--wrap=fstatvfs64','-Wl,--wrap=atlas_vfat_offline_run','-Wl,--wrap=pread64',*extra,'-lcrypto','-o',init],env=env)
         probes={}
         for name,macro in (('test-probe',None),('test-timeout','ATLAS_PROBE_TIMEOUT'),('test-overflow','ATLAS_PROBE_OVERFLOW')):
             exe=d/name
@@ -142,10 +142,18 @@ def main():
             if vm.returncode:raise RuntimeError(vm.stdout[-6000:]+vm.stderr[-2000:])
             lines=[l for l in vm.stdout.splitlines() if l.startswith(('GUEST ','ATLAS VFAT','FAIL '))]
             print('\n'.join(lines),flush=True)
-            marker={'clean':'GUEST offline clean check PASS; no FAT mount','corrupt':'GUEST clear headers but corrupt FAT refused; no FAT mount','sandbox':'GUEST sandbox forbidden syscalls refused; no FAT mount','handoff':'GUEST detached read-only mount verified and closed; no namespace attachment','handoff_corrupt':'GUEST corrupt volume refused before detached RO mount','handoff_fault':'GUEST missing RO witness fenced and detached mount closed','handoff_recheck':'GUEST second checker refusal fenced and detached mount closed','cli_verify':'GUEST packaged ARM CLI verify-only PASS','cli_handoff':'GUEST packaged ARM CLI provisional RO PASS','cli_corrupt':'GUEST packaged ARM CLI corrupt refused with actionable message','capture':'GUEST detached FAT32 import capture 4MiB and failures PASS','import':'GUEST FAT32 to AtlasFS durable import and independent image digest PASS','list':'GUEST detached FAT32 root catalog and DOS masks PASS','cli_list':'GUEST packaged ARM CLI wildcard list PASS','cli_capture':'GUEST packaged ARM CLI capture digest PASS','reconfigure':'GUEST synthetic FAT32 same-superblock reconfiguration experiment PASS','reconfigure_exchange':'GUEST synthetic FAT32 attach and guarded write experiment PASS'}[case]
+            marker={'clean':'GUEST offline clean check PASS; no FAT mount','corrupt':'GUEST clear headers but corrupt FAT refused; no FAT mount','sandbox':'GUEST sandbox forbidden syscalls refused; no FAT mount','handoff':'GUEST detached read-only mount verified and closed; no namespace attachment','handoff_corrupt':'GUEST corrupt volume refused before detached RO mount','handoff_fault':'GUEST missing RO witness fenced and detached mount closed','handoff_recheck':'GUEST second checker refusal fenced and detached mount closed','cli_verify':'GUEST packaged ARM CLI verify-only PASS','cli_handoff':'GUEST packaged ARM CLI provisional RO PASS','cli_corrupt':'GUEST packaged ARM CLI corrupt refused with actionable message','capture':'GUEST detached FAT32 import capture 4MiB and failures PASS','import':'GUEST FAT32 to AtlasFS durable import and independent image digest PASS','list':'GUEST detached FAT32 root catalog and DOS masks PASS','cli_list':'GUEST packaged ARM CLI wildcard list PASS','cli_capture':'GUEST packaged ARM CLI capture digest PASS','reconfigure':'GUEST synthetic FAT32 same-superblock reconfiguration experiment PASS','reconfigure_exchange':'GUEST synthetic FAT32 attach and guarded write experiment PASS','staged':'GUEST opaque staged RW consumed RO; explicit clean rollback verified','staged_fault':'GUEST opaque staged RW consumed RO; post-reconfigure direct-read fault remains uncertain','staged_pre_fault':'GUEST opaque staged RW baseline direct-read failure refused before reconfigure','staged_scope_fault':'GUEST opaque staged RW scope loss fenced; dirty state not automatically cleared'}[case]
             if 'ATLAS VFAT VIRTUAL KERNEL PASS' not in lines or marker not in lines or 'ATLAS VFAT VIRTUAL KERNEL FAIL' in lines:raise RuntimeError(vm.stdout[-6000:]+vm.stderr[-2000:])
             if case=='handoff':assert 'GUEST read-only detached file bytes, EOF, invalid names and sticky loss verified' in lines
+            if case in ('reconfigure','reconfigure_exchange'):
+                assert 'GUEST direct four-sector transition witness matched' in lines
+            if case=='reconfigure':
+                assert 'GUEST direct four-sector rollback witness matched' in lines
             if case=='reconfigure_exchange':
+                assert 'GUEST direct four-sector same-mount pre-enable witness matched' in lines
+                assert 'GUEST direct four-sector same-mount post-enable witness matched' in lines
+                assert 'GUEST original pre-mount disk inventory matches attached RW transition' in lines
+                assert 'GUEST original whole-disk receipt unchanged after guarded write and flush' in lines
                 assert hashfile(image)!=before
                 ext=d/'readback';ext.mkdir()
                 run([ft/'usr/bin/mcopy','-i',image,'::KEEP.TXT',ext/'keep.txt'])

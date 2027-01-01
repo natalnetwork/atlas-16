@@ -31,6 +31,7 @@ def main():
             'atlas_vfat_unmounted_scope_close':([P],None),
             'atlas_vfat_attached_ro_mountinfo_check':([C.c_char_p,C.c_size_t,C.c_char_p,C.c_uint64,C.c_uint32,C.c_uint32,C.POINTER(Id),C.c_size_t],C.c_int),
             'atlas_vfat_unmounted_scope_observe_attached_ro':([P,C.c_char_p,C.c_uint64],C.c_int),
+            'atlas_vfat_unmounted_scope_observe_attached_rw':([P,C.c_char_p,C.c_uint64],C.c_int),
             'fixture_set_sysfs':([C.c_char_p,C.c_char_p],None),
             'fixture_set_evidence':([C.c_char_p],None),
             'fixture_sysfs_wrong':([C.c_int],None),
@@ -122,5 +123,34 @@ def main():
         attached(CHANGED,change=baseline+part)
         attached(BUSY,change=baseline+ro+part.replace(b'42 ',b'43 ').replace(b'8:17',b'8:18').replace(b'/media/ATLAS',b'/other'))
         attached(PROPAGATING,change=baseline+ro.replace(b' - ',b' shared:2 - '))
+        def rw_scope():
+            nonlocal cases
+            evidence.write_bytes(baseline);v=op(ABSENT);evidence.write_bytes(baseline+ro)
+            cases+=1;assert l.atlas_vfat_unmounted_scope_observe_attached_ro(v,b'/media/ATLAS',42)==PRESENT
+            evidence.write_bytes(baseline+part);return v
+        def rw_check(v,want,path=b'/media/ATLAS',mid=42):
+            nonlocal cases
+            cases+=1;got=l.atlas_vfat_unmounted_scope_observe_attached_rw(v,path,mid);assert got==want,(got,want)
+        evidence.write_bytes(baseline);v=op(ABSENT);evidence.write_bytes(baseline+part)
+        rw_check(v,CHANGED);evidence.write_bytes(baseline+ro)
+        cases+=1;assert l.atlas_vfat_unmounted_scope_observe_attached_ro(v,b'/media/ATLAS',42)==CHANGED
+        l.atlas_vfat_unmounted_scope_close(v)
+        v=rw_scope();rw_check(v,PRESENT);rw_check(v,PRESENT);evidence.write_bytes(baseline+ro)
+        cases+=1;assert l.atlas_vfat_unmounted_scope_observe_attached_ro(v,b'/media/ATLAS',42)==CHANGED
+        evidence.write_bytes(baseline+part);rw_check(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
+        for blob,want in [(baseline+ro,CHANGED),(baseline,CHANGED),
+                          (baseline+part.replace(b'nodev',b'dev'),CHANGED),
+                          (baseline+part.replace(b'/dev/sdb1 rw',b'/dev/sdb1 ro'),CHANGED),
+                          (baseline+part.replace(b' - ',b' shared:2 - '),PROPAGATING),
+                          (baseline+part+part.replace(b'42 ',b'43 ').replace(b'/media/ATLAS',b'/other'),BUSY),
+                          (baseline+part+part.replace(b'42 ',b'43 ').replace(b'8:17',b'8:18').replace(b'/media/ATLAS',b'/other'),BUSY)]:
+            v=rw_scope();evidence.write_bytes(blob);rw_check(v,want)
+            evidence.write_bytes(baseline+part);rw_check(v,want);l.atlas_vfat_unmounted_scope_close(v)
+        v=rw_scope();rw_check(v,CHANGED,path=b'/media/OTHER');rw_check(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
+        v=rw_scope();rw_check(v,CHANGED,mid=43);rw_check(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
+        v=rw_scope();attr(disk,'diskseq',556);rw_check(v,CHANGED);attr(disk,'diskseq',555);rw_check(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
+        v=rw_scope();attr(disk/'sdb2','size',1001);rw_check(v,CHANGED);attr(disk/'sdb2','size',1000);rw_check(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
+        v=rw_scope();sw.write_text('Filename\tType\tSize\tUsed\tPriority\n/swap file 1 1 1\n');rw_check(v,SWAP)
+        sw.write_text('Filename\tType\tSize\tUsed\tPriority\n');rw_check(v,SWAP);l.atlas_vfat_unmounted_scope_close(v)
         print(f'PASS {cases} independent unmounted and transitional scope cases; no block-device access')
 if __name__=='__main__':main()

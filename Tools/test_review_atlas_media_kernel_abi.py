@@ -33,5 +33,7 @@ def main():
         f.unlink();refused(lambda:verify_pins(root,pins))
     result=review(a.source.resolve(),a.build.resolve())
     assert result['physical_hps_execution'] is False
+    assert result['target_direct_read_path_present'] is True and result['target_direct_read_execution'] is False
+    assert {'blkdev_direct_IO','blkdev_read_iter','generic_file_read_iter','filemap_write_and_wait_range'}.issubset(result['linked_symbols'])
     print('PASS',len(CONFIG_REQUIRED)+len(SYMBOLS)+4,'mutated configuration/symbol checks and exact linked target ABI')
 if __name__=='__main__':main()

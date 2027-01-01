@@ -73,3 +73,54 @@ post-enable comparison and write/eject lifetime), partial failure and
 power-cut tests, target SoCFPGA kernel boot/entropy and protected
 HPS transport, then separately designated disposable physical medium.
 Do not enable writable media on the board yet.
+
+## DOS2aj2z — independent four-sector witness and detached stage candidate
+
+The new internal `atlas_vfat_transition_witness` pins the exact bytes of four
+logical sectors from a validated clean FAT32 baseline: primary, backup,
+and first sector of each FAT. A staged check only accepts the primary boot
+byte 65 == 1, all other bytes identical to baseline; explicit rollback only
+accepts byte 65 == 0 and the same exact baseline. `AVFH_TRANSITION_MATCH` is
+not a clean classification or a mount permission. On any mismatch/read
+fault the witness is poisoned; no subsequent success can erase the failure.
+The 512/4096-byte sector test flips every individual bit of every observed
+byte (except that one required dirty bit), checks missing/wrong dirty state,
+I/O faults, invalid state and already dirty/hard-error baseline. 147,482 cases.
+
+The opt-in *detached* `atlas_vfat_staged_rw` candidate implements step C,
+retaining the original RO object, whole-disk scope, exact block node,
+disk sequence, size, mount ID/root inode and namespace. Old RO ownership
+is consumed and fenced before the attempt. A separate O_RDONLY|O_DIRECT
+FD for the exact pinned inode uses sector-aligned reads with identity
+checks on both sides, no buffered fallback in userspace. Each observation
+is bracketed by the original live scope and mount check. The candidate
+uses FSPICK_EMPTY_PATH on that mount, never a new RW mount. It has no
+attachment, application write, descriptor export or release operations.
+Before a possible reconfigure, failure is REFUSED; after it, UNCERTAIN.
+Explicit rollback only from still-verified READY; exact clean witness is
+not a substitute for fresh offline fsck after close. A direct read may
+wait for pending kernel cache writeback; actual physical durability and
+controller behavior remain unverified. Target ABI source and linked
+O_DIRECT read path were inspected, not booted. The ARM VM verified success,
+pre-reconfigure EIO refusal, post-reconfigure EIO uncertainty, and loss of
+per-mount RO witness after success. No retry or automatic rollback. In the
+negative tests final VM teardown happened to clean the disposable image;
+this is not a production cleanup guarantee.
+
+The candidate is enabled only with `ATLAS_VFAT_ENABLE_STAGED_CANDIDATE`;
+**the separately built read-only diagnostic CLI omits these symbols**
+(checked with readelf), and no target init or physical service activates it.
+The normal read-only CLI passes twenty malformed invocation tests and five
+ARM-system cases after recompilation with the new pure witness code.
+
+The same original pre-mount disk receipt can now be checked at step E
+by `atlas_vfat_unmounted_scope_observe_attached_rw` (only after successful
+attached RO with the same mount/path, complete original inventory and
+namespace). Monotonic RO -> RW, sticky on identity/flags/aliases/holders/
+swap/propagation changes. In the **synthetic fixture only**, independently
+confirm all four original sectors before and after the final enable,
+then original inventory after write/flush, exact expected files and
+independent checker. 125 synthetic scope cases, including 57 new.
+Production target-directory capability, attachment/enable and controlled
+revoke/eject remain separate unfinished steps; no data write authority.
+Full result: `atlas_vfat_staged_transition_results_v1.json`.

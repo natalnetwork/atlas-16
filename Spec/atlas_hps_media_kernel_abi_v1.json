@@ -39,6 +39,7 @@
     "CONFIG_USB_DWC2",
     "CONFIG_USB_DWC2_HOST"
   ],
+  "direct_read_boundary": "aligned single logical sector block device read; may wait/flush pending cache writeback; not physical power-cut durability",
   "linked_symbols": [
     "sys_fsopen",
     "sys_fsconfig",
@@ -57,23 +58,33 @@
     "sys_move_mount",
     "sys_mount_setattr",
     "fat_remount",
-    "fat_set_state"
+    "fat_set_state",
+    "blkdev_direct_IO",
+    "blkdev_read_iter",
+    "generic_file_read_iter",
+    "filemap_write_and_wait_range"
   ],
   "physical_hps_execution": false,
   "rootfs": "existing minimal non-interactive init; media diagnostic is separate and not activated",
   "source_pins": {
+    "arch/arm/include/uapi/asm/fcntl.h": "d34ec5bff46d4e98e9cf6c5629aeaa9bb8b05ac10c4e0289be7a3496bf53bf14",
     "arch/arm/tools/syscall.tbl": "1d76d3aac29959f5ec881a93142157110812e12853952ce71bd7401eb388aeb5",
+    "block/fops.c": "8da79daabb57bb1f6affee123344b3028cd67764f5ad3e3845e8e7bda8118963",
     "block/genhd.c": "64846f905235c5cb6e4eb750ea7710d854ca99f2bc9774e0bb1f52031bc6e829",
     "block/ioctl.c": "f709e06b53c78431a36b49a9c0289825f93e4ac30f7b600eac8a4ce12eae9795",
     "fs/fat/inode.c": "fc31da19071e9a59b1cb902959e2a6f219a6f9d6b819be1fe6e8be408cc23dcf",
     "fs/fsopen.c": "5ff8bcaf653e1d4e7dbe12781eec15a13e999a9502db0f52eb934236af548c49",
     "fs/namespace.c": "f648e2b171c6dccf765cc79a111fd39385e00c24662088ffda1345fbaf7b47d1",
     "fs/stat.c": "c44c35aa8c1e766e1187fda0ad5d3dfb9b0cc2218ead2c37f3af9f58bd88ffa3",
+    "include/linux/fs.h": "9ef279aea6801acb2f72a981648ea143106b30fe37e558665116ea5c0c349944",
     "include/uapi/linux/fs.h": "d8e38d0e1ce8eac4074d7b9fd0528e50437c53387d43fbd7c5267269fbd405dd",
     "include/uapi/linux/mount.h": "04a173e3ed47c7768d2654db3c591cb00a8eade3a33ba09f61707b33e17a2e55",
-    "include/uapi/linux/stat.h": "f68727af2b26d4dd6c0bb23c827cf670d2721f047bf3f6fc5e62ad6c9171be14"
+    "include/uapi/linux/stat.h": "f68727af2b26d4dd6c0bb23c827cf670d2721f047bf3f6fc5e62ad6c9171be14",
+    "mm/filemap.c": "a4fa42ef4489d1b37ebccb247334520f39a08148eb256f579da79b70b24d6e2a"
   },
   "status": "exact_linked_target_fat32_read_only_abi_present",
+  "target_direct_read_execution": false,
+  "target_direct_read_path_present": true,
   "target_dirty_witness_required": true,
   "target_reconfiguration_execution": false,
   "target_socfpga_kernel_execution": false,

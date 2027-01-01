@@ -1,0 +1,118 @@
+{
+  "cases": {
+    "reconfigure": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST fsconfig same-superblock rw result=0 errno=0",
+        "GUEST same detached RO mount after reconfigure; primary FAT dirty=1",
+        "GUEST direct four-sector transition witness matched",
+        "GUEST direct four-sector rollback witness matched",
+        "GUEST synthetic FAT32 same-superblock reconfiguration experiment PASS",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "reconfigure_exchange": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST fsconfig same-superblock rw result=0 errno=0",
+        "GUEST same detached RO mount after reconfigure; primary FAT dirty=1",
+        "GUEST direct four-sector transition witness matched",
+        "GUEST original pre-mount disk inventory matches attached RO transition",
+        "GUEST direct four-sector same-mount pre-enable witness matched",
+        "GUEST direct four-sector same-mount post-enable witness matched",
+        "GUEST original pre-mount disk inventory matches attached RW transition",
+        "GUEST original whole-disk receipt unchanged after guarded write and flush",
+        "GUEST exact same mount attached RO, then explicitly enabled and guarded write flushed",
+        "GUEST synthetic FAT32 attach and guarded write experiment PASS",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "independent_file_readback_and_directory": true,
+      "raw_image_unchanged": false
+    },
+    "staged": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST opaque staged RW consumed RO; explicit clean rollback verified",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "staged_fault": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST opaque staged RW consumed RO; post-reconfigure direct-read fault remains uncertain",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "staged_pre_fault": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST opaque staged RW baseline direct-read failure refused before reconfigure",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    },
+    "staged_scope_fault": {
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST opaque staged RW scope loss fenced; dirty state not automatically cleared",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "raw_image_unchanged": true
+    }
+  },
+  "device_tree_sha256": "cb35d197143510bcdadf022f925c23735c4e453f4aa7a207cfbc2b6fb99cb24d",
+  "four_sector_witness_cases": 147482,
+  "kernel": "6.12.117+deb13-armmp",
+  "kernel_sha256": "1a5b58e752f586291644154ac97cfab4b9aa8236721b68c7fc675d15f746a66d",
+  "physical_hps_execution": false,
+  "production_attached_rw_admission": false,
+  "readonly_cli_stage_symbols_absent": true,
+  "scope_parser_cases": 125,
+  "staged_candidate_compiled_only_explicitly": true,
+  "target_socfpga_kernel_execution": false,
+  "virtual_machine": "QEMU vexpress-a9 Cortex-A9 TCG",
+  "writable_media_release": false
+}

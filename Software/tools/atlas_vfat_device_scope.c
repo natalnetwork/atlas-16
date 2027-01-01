@@ -340,7 +340,7 @@ struct atlas_vfat_unmounted_scope {
     struct disk_inventory inventory;
     uint64_t attached_id;
     char attached_path[PATH_MAX];
-    int failed;
+    int failed,attached_rw;
 };
 static int unmounted_observation(const atlas_vfat_unmounted_scope *s){
     struct atlas_vfat_device_id ids[MAX_MEMBERS];
@@ -403,11 +403,12 @@ int atlas_vfat_unmounted_scope_check(atlas_vfat_unmounted_scope *s){
     if(rc!=AVDS_ABSENT_SCOPE_ONLY)s->failed=rc;
     return rc;
 }
-int atlas_vfat_unmounted_scope_observe_attached_ro(atlas_vfat_unmounted_scope *s,
-    const char *path,uint64_t mount_id){
+static int unmounted_observe_attached(atlas_vfat_unmounted_scope *s,
+    const char *path,uint64_t mount_id,int rw){
     if(!s)return AVDS_UNAVAILABLE;
     if(s->failed)return s->failed;
     if(!path||!mount_id||strnlen(path,PATH_MAX)>=PATH_MAX||
+       (rw&&!s->attached_id)||(!rw&&s->attached_rw)||
        (s->attached_id&&(s->attached_id!=mount_id||strcmp(s->attached_path,path)))){
         s->failed=AVDS_CHANGED;return s->failed;
     }
@@ -424,7 +425,9 @@ int atlas_vfat_unmounted_scope_observe_attached_ro(atlas_vfat_unmounted_scope *s
         if(rc!=AVDS_PRESENT)goto fail;
         if(!inventory_same(&s->inventory,&now)){rc=AVDS_CHANGED;goto fail;}
         rc=swaps_clear();if(rc!=AVDS_PRESENT)goto fail;
-        switch(atlas_vfat_attached_ro_observe_scope(&observed,ids,s->inventory.count)){
+        int observed_rc=rw?atlas_vfat_release_observe_scope(&observed,ids,s->inventory.count):
+                            atlas_vfat_attached_ro_observe_scope(&observed,ids,s->inventory.count);
+        switch(observed_rc){
         case AVR_PRESENT:break;
         case AVR_DEVICE_ALIAS:case AVR_DISK_BUSY:rc=AVDS_BUSY;goto fail;
         case AVR_PROPAGATING:rc=AVDS_PROPAGATING;goto fail;
@@ -435,14 +438,21 @@ int atlas_vfat_unmounted_scope_observe_attached_ro(atlas_vfat_unmounted_scope *s
     }
     rc=capture_inventory(s->selected,&now);if(rc!=AVDS_PRESENT)goto fail;
     if(!inventory_same(&s->inventory,&now)){rc=AVDS_CHANGED;goto fail;}
-    if(atlas_vfat_attached_ro_observe_scope(&observed,ids,s->inventory.count)!=AVR_PRESENT){
+    int last=rw?atlas_vfat_release_observe_scope(&observed,ids,s->inventory.count):
+                atlas_vfat_attached_ro_observe_scope(&observed,ids,s->inventory.count);
+    if(last!=AVR_PRESENT){
         rc=AVDS_CHANGED;goto fail;
     }
     s->attached_id=mount_id;memcpy(s->attached_path,path,strlen(path)+1);
+    if(rw)s->attached_rw=1;
     return AVDS_PRESENT;
 fail:
     s->failed=rc;return rc;
 }
+int atlas_vfat_unmounted_scope_observe_attached_ro(atlas_vfat_unmounted_scope *s,
+    const char *path,uint64_t mount_id){return unmounted_observe_attached(s,path,mount_id,0);}
+int atlas_vfat_unmounted_scope_observe_attached_rw(atlas_vfat_unmounted_scope *s,
+    const char *path,uint64_t mount_id){return unmounted_observe_attached(s,path,mount_id,1);}
 void atlas_vfat_unmounted_scope_close(atlas_vfat_unmounted_scope *s){
     if(s){if(s->ns.ns_fd>=0)close(s->ns.ns_fd);free(s);}
 }

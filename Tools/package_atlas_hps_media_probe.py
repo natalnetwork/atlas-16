@@ -42,6 +42,8 @@ def build(arm,cross,out):
     env=dict(os.environ,PATH=str(cross/'usr/bin')+':'+os.environ['PATH'],LD_LIBRARY_PATH=str(cross/'usr/lib/x86_64-linux-gnu'))
     cc=cross/'usr/bin/arm-linux-gnueabihf-gcc-14';tools=ROOT/'Software/tools'
     subprocess.run([str(x) for x in [cc,'-mcpu=cortex-a9','-mfpu=vfpv3-d16','-mfloat-abi=hard','--sysroot='+str(cross),'-D_FILE_OFFSET_BITS=64','-D_TIME_BITS=64','-std=c11','-O2','-Wall','-Wextra','-Werror','-I',tools,'-I'+str(cross/'usr/include'),'-I'+str(cross/'usr/include/arm-linux-gnueabihf'),*[tools/(s+'.c') for s in SOURCES],'-L'+str(cross/'usr/lib/arm-linux-gnueabihf'),'-Wl,-rpath-link,'+str(cross/'usr/lib/arm-linux-gnueabihf'),'-lcrypto','-o',exe]],env=env,check=True)
+    if 'atlas_vfat_staged_rw_' in subprocess.check_output(['readelf','-Ws',str(exe)],text=True):
+        raise ValueError('read-only media probe must not link staged-RW candidate')
     exe.chmod(0o555)
     for name,(b,mode) in data.items():
         p=out/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b);p.chmod(mode)

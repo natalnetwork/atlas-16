@@ -26,6 +26,7 @@
 #include "atlas_vfat_volume_receipt.h"
 #include "atlas_vfat_clean_header.h"
 #include "atlas_vfat_preflight.h"
+#include "atlas_vfat_preflight_internal.h"
 #include "atlas_vfat_device_scope_internal.h"
 #ifdef ATLAS_NATIVE_IMPORT_FIXTURE
 #include "atlas_file_snapshot_import.h"
@@ -37,6 +38,13 @@
 /* Test-only observation faults. Actual mount stays read-only. No media
  * bytes modified; deny witness and after-check to test cleanup. */
 static int fixture_hide_readonly,fixture_second_checker,fixture_check_count,fixture_ro_checks,fixture_ro_fail_after,fixture_ro_counting;
+static int fixture_direct_count,fixture_direct_fail_after;
+ssize_t __real_pread64(int,void *,size_t,off64_t);
+ssize_t __wrap_pread64(int fd,void *buf,size_t count,off64_t offset){
+    int flags=fcntl(fd,F_GETFL);
+    if(fixture_direct_fail_after&&flags>=0&&(flags&O_DIRECT)&&++fixture_direct_count>=fixture_direct_fail_after){errno=EIO;return -1;}
+    return __real_pread64(fd,buf,count,offset);
+}
 int __real_fstatvfs64(int,struct statvfs64 *);
 int __wrap_fstatvfs64(int fd,struct statvfs64 *v){
     int rc=__real_fstatvfs64(fd,v);struct statfs fs;
@@ -60,6 +68,10 @@ static int jguard(void *path,int fd){struct stat a,b;return stat(path,&a)||fstat
 static int journal(const char *p){NEED(!mkdir(p,0700));int fd=open(p,O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(fd>=0);return fd;}
 static int empty_bytes(const void *p,size_t n){const unsigned char *b=p;for(size_t i=0;i<n;++i)if(b[i])return 0;return 1;}
 static int guest_mode(void){char b[4096];int fd=open("/proc/cmdline",O_RDONLY|O_CLOEXEC);NEED(fd>=0);ssize_t n=read(fd,b,sizeof b-1);NEED(n>0&&n<(ssize_t)sizeof b-1);NEED(!close(fd));b[n]=0;
+ if(strstr(b," atlas_journal=offline_staged_pre_fault"))return 24;
+ if(strstr(b," atlas_journal=offline_staged_scope_fault"))return 25;
+ if(strstr(b," atlas_journal=offline_staged_fault"))return 23;
+ if(strstr(b," atlas_journal=offline_staged"))return 22;
  if(strstr(b," atlas_journal=offline_reconfigure_exchange"))return 21;
  if(strstr(b," atlas_journal=offline_reconfigure"))return 20;
  if(strstr(b," atlas_journal=offline_cli_list"))return 18;
@@ -183,7 +195,23 @@ static int guest_native_import(atlas_vfat_provisional_ro *ro){
 #endif
 /* Experiment ONLY in this disposable PID1 VM; no production API,
  * no external device selector, and no per-mount write enable. */
-static int guest_reconfigure_exchange_fixture(int m,const struct statx *original,atlas_vfat_unmounted_scope *scope){
+struct fixture_direct_reader {int fd;uint32_t maj,min,sector;uint64_t seq,bytes;};
+static int fixture_direct_read(void *ctx,uint64_t off,void *dst,size_t bytes){
+    struct fixture_direct_reader *r=ctx;struct stat st;uint64_t seq=0,capacity=0;int sector=0;
+    int flags=fcntl(r->fd,F_GETFL);
+    if(flags<0||(flags&O_ACCMODE)!=O_RDONLY||!(flags&O_DIRECT)||
+       fstat(r->fd,&st)||!S_ISBLK(st.st_mode)||major(st.st_rdev)!=r->maj||minor(st.st_rdev)!=r->min||
+       ioctl(r->fd,BLKGETDISKSEQ,&seq)||seq!=r->seq||ioctl(r->fd,BLKGETSIZE64,&capacity)||capacity!=r->bytes||
+       ioctl(r->fd,BLKSSZGET,&sector)||sector!=(int)r->sector||bytes!=r->sector||
+       off%r->sector||off>r->bytes||bytes>r->bytes-off||off>INT64_MAX)return -1;
+    void *aligned=NULL;if(posix_memalign(&aligned,4096,bytes))return -1;
+    ssize_t n;unsigned retries=0;
+    do{n=pread(r->fd,aligned,bytes,(off_t)off);}while(n<0&&errno==EINTR&&retries++<7);
+    if(n==(ssize_t)bytes)memcpy(dst,aligned,bytes);
+    free(aligned);return n==(ssize_t)bytes?0:-1;
+}
+static int guest_reconfigure_exchange_fixture(int m,const struct statx *original,atlas_vfat_unmounted_scope *scope,
+    atlas_vfat_transition_witness *witness,struct fixture_direct_reader *raw){
     int target=open("/volume",O_PATH|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     NEED(target>=0);
     NEED(!syscall(SYS_move_mount,m,"",target,"",MOVE_MOUNT_F_EMPTY_PATH|MOVE_MOUNT_T_EMPTY_PATH));
@@ -196,6 +224,8 @@ static int guest_reconfigure_exchange_fixture(int m,const struct statx *original
     NEED(atlas_vfat_unmounted_scope_observe_attached_ro(scope,"/volume",sx.stx_mnt_id)==AVDS_PRESENT);
     NEED(atlas_vfat_unmounted_scope_observe_attached_ro(scope,"/volume",sx.stx_mnt_id)==AVDS_PRESENT);
     puts("GUEST original pre-mount disk inventory matches attached RO transition");
+    NEED(atlas_vfat_transition_witness_check(witness,fixture_direct_read,raw,1)==AVFH_TRANSITION_MATCH);
+    puts("GUEST direct four-sector same-mount pre-enable witness matched");
 
     atlas_vfat_mount *w=NULL;
     NEED(atlas_vfat_mount_open("/volume",sx.stx_mnt_id,sx.stx_dev_major,sx.stx_dev_minor,&w)==AVM_READONLY&&!w);
@@ -205,6 +235,10 @@ static int guest_reconfigure_exchange_fixture(int m,const struct statx *original
     NEED(!syscall(SYS_mount_setattr,m,"",AT_EMPTY_PATH,&attr,sizeof attr));
     NEED(!statvfs("/volume",&v)&&!(v.f_flag&ST_RDONLY)&&(v.f_flag&ST_NODEV)&&(v.f_flag&ST_NOSUID)&&(v.f_flag&ST_NOEXEC));
     NEED(!statx(AT_FDCWD,"/volume",AT_SYMLINK_NOFOLLOW,STATX_MNT_ID,&sx)&&sx.stx_mnt_id==original->stx_mnt_id);
+    NEED(atlas_vfat_transition_witness_check(witness,fixture_direct_read,raw,1)==AVFH_TRANSITION_MATCH);
+    puts("GUEST direct four-sector same-mount post-enable witness matched");
+    NEED(atlas_vfat_unmounted_scope_observe_attached_rw(scope,"/volume",sx.stx_mnt_id)==AVDS_PRESENT);
+    puts("GUEST original pre-mount disk inventory matches attached RW transition");
     NEED(atlas_vfat_mount_open("/volume",sx.stx_mnt_id,sx.stx_dev_major,sx.stx_dev_minor,&w)==AVM_OK);
     atlas_vfat_exchange *exchange=NULL;
     NEED(atlas_vfat_exchange_open(w,&exchange).code==AVX_OK&&exchange);
@@ -215,6 +249,8 @@ static int guest_reconfigure_exchange_fixture(int m,const struct statx *original
     NEED(atlas_vfat_exchange_read(exchange,"ATLAS.TXT",back,sizeof back,&bytes).code==AVX_OK&&bytes==strlen(contents)&&!memcmp(contents,back,bytes));
     NEED(atlas_vfat_exchange_read(exchange,"KEEP.TXT",back,sizeof back,&bytes).code==AVX_OK&&bytes==9&&!memcmp(back,"preserved",9));
     NEED(atlas_vfat_exchange_prepare_eject(exchange).code==AVX_OK);
+    NEED(atlas_vfat_unmounted_scope_observe_attached_rw(scope,"/volume",sx.stx_mnt_id)==AVDS_PRESENT);
+    puts("GUEST original whole-disk receipt unchanged after guarded write and flush");
     atlas_vfat_exchange_close(exchange);atlas_vfat_mount_close(w);
     puts("GUEST exact same mount attached RO, then explicitly enabled and guarded write flushed");
     return 1;
@@ -223,14 +259,16 @@ static int guest_reconfigure_experiment(atlas_vfat_preflight *p,int checker,cons
     struct atlas_vfat_offline_report report;int detail;
     NEED(atlas_vfat_preflight_offline_check(p,checker,pin,15000,&detail,&report)==AVPF_HELD_SCOPE_ONLY);
     atlas_vfat_preflight_close(p);
-    int raw=open("/dev/vda",O_RDONLY|O_CLOEXEC|O_NOFOLLOW);NEED(raw>=0);
+    int raw=open("/dev/vda",O_RDONLY|O_CLOEXEC|O_NOFOLLOW|O_DIRECT);NEED(raw>=0);
     uint32_t maj,min;uint64_t seq,media_bytes=0;observed_identity(&maj,&min,&seq);
     NEED(!ioctl(raw,BLKGETSIZE64,&media_bytes)&&media_bytes);
     atlas_vfat_unmounted_scope *scope=NULL;
     NEED(atlas_vfat_unmounted_scope_open(maj,min,seq,media_bytes,&scope)==AVDS_ABSENT_SCOPE_ONLY);
 
-    uint8_t boot[512];
-    NEED(pread(raw,boot,sizeof boot,0)==sizeof boot&&!(boot[65]&1u));
+    int sector=0;NEED(!ioctl(raw,BLKSSZGET,&sector)&&sector==512);
+    struct fixture_direct_reader reader={raw,maj,min,(uint32_t)sector,seq,media_bytes};
+    atlas_vfat_transition_witness *witness=NULL;
+    NEED(atlas_vfat_transition_witness_open(fixture_direct_read,&reader,media_bytes,(uint32_t)sector,&witness)==AVFH_CLEAR&&witness);
     int fs=(int)syscall(SYS_fsopen,"vfat",FSOPEN_CLOEXEC);NEED(fs>=0);
     NEED(!syscall(SYS_fsconfig,fs,FSCONFIG_SET_STRING,"source","/dev/vda",0));
     NEED(!syscall(SYS_fsconfig,fs,FSCONFIG_SET_FLAG,"ro",NULL,0));
@@ -240,7 +278,7 @@ static int guest_reconfigure_experiment(atlas_vfat_preflight *p,int checker,cons
     NEED(m>=0&&!close(fs));struct statvfs v;struct statx sx,after;
     NEED(!fstatvfs(m,&v)&&(v.f_flag&ST_RDONLY));
     NEED(!statx(m,"",AT_EMPTY_PATH,STATX_MNT_ID,&sx)&&(sx.stx_mask&STATX_MNT_ID));
-    NEED(pread(raw,boot,sizeof boot,0)==sizeof boot&&!(boot[65]&1u));
+    NEED(atlas_vfat_transition_witness_check(witness,fixture_direct_read,&reader,0)==AVFH_TRANSITION_MATCH);
     fs=(int)syscall(SYS_fspick,m,"",FSPICK_CLOEXEC|FSPICK_EMPTY_PATH);
     NEED(fs>=0);
     NEED(!syscall(SYS_fsconfig,fs,FSCONFIG_SET_FLAG,"rw",NULL,0));
@@ -249,14 +287,14 @@ static int guest_reconfigure_experiment(atlas_vfat_preflight *p,int checker,cons
     NEED(!status&&!close(fs));
     NEED(!fstatvfs(m,&v)&&(v.f_flag&ST_RDONLY)&&(v.f_flag&ST_NODEV)&&(v.f_flag&ST_NOSUID)&&(v.f_flag&ST_NOEXEC));
     NEED(!statx(m,"",AT_EMPTY_PATH,STATX_MNT_ID,&after)&&after.stx_mnt_id==sx.stx_mnt_id);
-    NEED(pread(raw,boot,sizeof boot,0)==sizeof boot);
-    printf("GUEST same detached RO mount after reconfigure; primary FAT dirty=%u\n",boot[65]&1u);
-    NEED(boot[65]&1u);
+    NEED(atlas_vfat_transition_witness_check(witness,fixture_direct_read,&reader,1)==AVFH_TRANSITION_MATCH);
+    puts("GUEST same detached RO mount after reconfigure; primary FAT dirty=1");
+    puts("GUEST direct four-sector transition witness matched");
     NEED(atlas_vfat_unmounted_scope_check(scope)==AVDS_ABSENT_SCOPE_ONLY);
     int attempt=openat(m,"MUSTNOT.TXT",O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC,0600);
     NEED(attempt<0&&errno==EROFS);
     if(write_experiment){
-        NEED(guest_reconfigure_exchange_fixture(m,&sx,scope));
+        NEED(guest_reconfigure_exchange_fixture(m,&sx,scope,witness,&reader));
         NEED(!close(m));
         NEED(!umount2("/volume",0));
     }else{
@@ -265,9 +303,11 @@ static int guest_reconfigure_experiment(atlas_vfat_preflight *p,int checker,cons
         !syscall(SYS_fsconfig,fs,FSCONFIG_CMD_RECONFIGURE,NULL,NULL,0)&&!close(fs));
     NEED(!fstatvfs(m,&v)&&(v.f_flag&ST_RDONLY));
     NEED(!statx(m,"",AT_EMPTY_PATH,STATX_MNT_ID,&after)&&after.stx_mnt_id==sx.stx_mnt_id);
-    NEED(pread(raw,boot,sizeof boot,0)==sizeof boot&&!(boot[65]&1u));
+    NEED(atlas_vfat_transition_witness_check(witness,fixture_direct_read,&reader,0)==AVFH_TRANSITION_MATCH);
+    puts("GUEST direct four-sector rollback witness matched");
     NEED(!close(m));
     }
+    atlas_vfat_transition_witness_close(witness);
     NEED(!close(raw));
     atlas_vfat_unmounted_scope_close(scope);
     observed_identity(&maj,&min,&seq);p=NULL;
@@ -311,7 +351,7 @@ int main(void){
     atlas_vfat_preflight *p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
     atlas_vfat_preflight_close(p);shutdown_guest(1);
  }
- if((mode>=5&&mode<=11)||mode==15||mode==16||mode==17||mode==20||mode==21){
+ if((mode>=5&&mode<=11)||mode==15||mode==16||mode==17||mode==20||mode==21||mode==22||mode==23||mode==24||mode==25){
     NEED(pre==AVFH_CLEAR);
     uint32_t maj,min;uint64_t seq;observed_identity(&maj,&min,&seq);
     atlas_vfat_preflight *p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
@@ -328,7 +368,7 @@ int main(void){
     NEED(rc==AVPF_OFFLINE_REFUSED&&detail==AVO_CHECKER_IDENTITY&&empty_bytes(&r,sizeof r)&&atlas_vfat_preflight_check(p)==AVPF_OFFLINE_REFUSED);
     atlas_vfat_preflight_close(p);p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
     puts("GUEST incorrect checker digest refused");
-    if((mode>=8&&mode<=11)||mode==15||mode==16||mode==17||mode==20||mode==21){
+    if((mode>=8&&mode<=11)||mode==15||mode==16||mode==17||mode==20||mode==21||mode==22||mode==23||mode==24||mode==25){
         if(mode==20||mode==21){
             NEED(guest_reconfigure_experiment(p,checker,pin,mode==21));
             close(checker);shutdown_guest(1);
@@ -339,7 +379,64 @@ int main(void){
 #endif
         rc=atlas_vfat_provisional_ro_open(&p,checker,pin,15000,&ro);
         printf("GUEST provisional RO check code=%d\n",rc);
-        if(mode==17){
+        if(mode>=22&&mode<=25){
+            NEED(rc==AVPF_RO_DETACHED&&ro&&!p);
+            atlas_vfat_provisional_ro *alias=ro;
+            atlas_vfat_staged_rw *stage=NULL;
+            NEED(atlas_vfat_staged_rw_open(NULL,&stage)==AVST_INVALID&&!stage);
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+            fixture_direct_count=0;fixture_direct_fail_after=mode==23?5:mode==24?1:0;
+#endif
+            int staged=atlas_vfat_staged_rw_open(&ro,&stage);
+            NEED(stage&&!ro);
+            char data[9];size_t got=99;memset(data,0xa5,sizeof data);
+            NEED(atlas_vfat_provisional_ro_read(alias,"KEEP.TXT",0,data,sizeof data,&got)==AVRR_SCOPE_LOST&&got==0&&empty_bytes(data,sizeof data));
+            if(mode==24){
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+                NEED(staged==AVST_REFUSED&&fixture_direct_count==1);
+                fixture_direct_fail_after=0;
+                NEED(atlas_vfat_staged_rw_check(stage)==AVST_REFUSED&&atlas_vfat_staged_rw_rollback(stage)==AVST_REFUSED);
+                int raw=open("/dev/vda",O_RDONLY|O_CLOEXEC|O_NOFOLLOW);uint8_t boot[512];
+                NEED(raw>=0&&pread(raw,boot,sizeof boot,0)==sizeof boot&&boot[65]==0&&!close(raw));
+                puts("GUEST opaque staged RW baseline direct-read failure refused before reconfigure");
+#else
+                NEED(0);
+#endif
+            }else if(mode==25){
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+                NEED(staged==AVST_READY);
+                fixture_hide_readonly=1;
+                NEED(atlas_vfat_staged_rw_check(stage)==AVST_UNCERTAIN);
+                fixture_hide_readonly=0;
+                NEED(atlas_vfat_staged_rw_check(stage)==AVST_UNCERTAIN&&atlas_vfat_staged_rw_rollback(stage)==AVST_UNCERTAIN);
+                int raw=open("/dev/vda",O_RDONLY|O_CLOEXEC|O_NOFOLLOW);uint8_t boot[512];
+                NEED(raw>=0&&pread(raw,boot,sizeof boot,0)==sizeof boot&&boot[65]==1&&!close(raw));
+                puts("GUEST opaque staged RW scope loss fenced; dirty state not automatically cleared");
+#else
+                NEED(0);
+#endif
+            }else if(mode==23){
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+                NEED(staged==AVST_UNCERTAIN&&fixture_direct_count==5);
+                fixture_direct_fail_after=0;
+                NEED(atlas_vfat_staged_rw_check(stage)==AVST_UNCERTAIN&&atlas_vfat_staged_rw_rollback(stage)==AVST_UNCERTAIN);
+                int raw=open("/dev/vda",O_RDONLY|O_CLOEXEC|O_NOFOLLOW);uint8_t boot[512];
+                NEED(raw>=0&&pread(raw,boot,sizeof boot,0)==sizeof boot&&boot[65]==1&&!close(raw));
+                puts("GUEST opaque staged RW consumed RO; post-reconfigure direct-read fault remains uncertain");
+#else
+                NEED(0);
+#endif
+            }else{
+                NEED(staged==AVST_READY&&atlas_vfat_staged_rw_check(stage)==AVST_READY);
+                NEED(atlas_vfat_staged_rw_rollback(stage)==AVST_ROLLED_BACK&&atlas_vfat_staged_rw_check(stage)==AVST_ROLLED_BACK);
+                NEED(atlas_vfat_staged_rw_rollback(stage)==AVST_ROLLED_BACK);
+                puts("GUEST opaque staged RW consumed RO; explicit clean rollback verified");
+            }
+            atlas_vfat_staged_rw_close(stage);
+            NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
+            NEED(atlas_vfat_preflight_offline_check(p,checker,pin,15000,&detail,&r)==AVPF_HELD_SCOPE_ONLY);
+            atlas_vfat_preflight_close(p);p=NULL;
+        }else if(mode==17){
             NEED(rc==AVPF_RO_DETACHED&&ro&&!p);
             struct atlas_vfat_ro_entry entries[ATLAS_VFAT_RO_DIR_MAX];
             struct atlas_vfat_ro_dir_report report;

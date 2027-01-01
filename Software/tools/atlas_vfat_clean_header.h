@@ -9,7 +9,7 @@
 typedef int (*atlas_vfat_header_read_fn)(void *,uint64_t,void *,size_t);
 enum atlas_vfat_header_code {
     AVFH_CLEAR, AVFH_DIRTY, AVFH_HARD_ERROR, AVFH_INCONSISTENT,
-    AVFH_UNSUPPORTED, AVFH_IO, AVFH_INVALID
+    AVFH_UNSUPPORTED, AVFH_IO, AVFH_INVALID, AVFH_TRANSITION_MATCH
 };
 struct atlas_vfat_header_report {
     uint32_t sector_bytes,cluster_count;
@@ -24,5 +24,19 @@ struct atlas_vfat_header_report {
  * All rejected results zero the output. Reads at most four sectors. */
 int atlas_vfat_clean_header(atlas_vfat_header_read_fn,void *,uint64_t,
     uint32_t,struct atlas_vfat_header_report *);
+/* Internal observation only: retain exact bytes of all four sectors of
+ * one clean baseline. A subsequent observation must be identical except
+ * for the designated primary boot state bit (0 -> 1). The caller must
+ * supply independently bound exact reads (direct I/O for actual media)
+ * and fence all writes until the entire transition is qualified. A MATCH
+ * does NOT classify a dirty volume as clean or grant mount authority.
+ * First mismatch, I/O failure or invalid check poisons the witness.
+ * No write, mount, rollback, device identity or ownership here. */
+typedef struct atlas_vfat_transition_witness atlas_vfat_transition_witness;
+int atlas_vfat_transition_witness_open(atlas_vfat_header_read_fn,void *,uint64_t,
+    uint32_t,atlas_vfat_transition_witness **);
+int atlas_vfat_transition_witness_check(atlas_vfat_transition_witness *,
+    atlas_vfat_header_read_fn,void *,int expected_primary_dirty);
+void atlas_vfat_transition_witness_close(atlas_vfat_transition_witness *);
 const char *atlas_vfat_header_description(int);
 #endif

@@ -2863,3 +2863,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Production opaque transition ownership; post-enable original scope/receipt binding, independent dirty witness, partial failure and power cut, target boot and physical disposable-media acceptance.
 
 **2027-01-01 Document v4 R8:** Sektor-Schreibdatenpfad aus globalem Mux entkoppelt und logisch verifiziert. Nächster Gate: R8 echter 50-MHz-Fit; dann CDC, HPS-/I/O- und Board-Abnahme. R6/R7 sind nicht freigegeben.
+- [x] DOS2aj2z exact direct four-sector transition witness, opt-in detached opaque stage rollback/uncertainty on synthetic ARM; original attached RW whole-disk witness tested; read-only CLI excludes candidate.
+- [ ] Next: independently pinned empty target directory, opaque attached RO transition and controlled rollback/revoke; then bounded RW admission with original scope/receipt through lifetime and physical acceptance.

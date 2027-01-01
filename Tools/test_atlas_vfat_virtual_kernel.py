@@ -70,7 +70,7 @@ def main():
         d=Path(td);init=d/'init';ramfs=d/'initramfs.cpio';image=d/'test.img'
         if ',' in str(image): raise RuntimeError('QEMU drive path must not contain a comma')
         libs=shlex.split(subprocess.check_output(['pkg-config','--static','--libs','libcrypto'],text=True))
-        run(['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-Wno-misleading-indentation','-static','-pthread','-I',tools,ROOT/'Tools/atlas_vfat_virtual_kernel_fixture.c',*[tools/f'atlas_vfat_{x}.c' for x in SOURCES],*libs,'-o',init])
+        run(['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-Wno-misleading-indentation','-static','-pthread','-DATLAS_VFAT_ENABLE_STAGED_CANDIDATE','-I',tools,ROOT/'Tools/atlas_vfat_virtual_kernel_fixture.c',*[tools/f'atlas_vfat_{x}.c' for x in SOURCES],*libs,'-o',init])
         host=subprocess.run([str(init)],capture_output=True,text=True,timeout=5)
         if host.returncode!=2 or 'Refusing to run outside' not in host.stderr:raise RuntimeError('host PID guard failed')
         probe=None

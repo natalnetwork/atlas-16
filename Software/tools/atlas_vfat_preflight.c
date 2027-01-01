@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #define _FILE_OFFSET_BITS 64
 #include "atlas_vfat_preflight.h"
+#include "atlas_vfat_preflight_internal.h"
 #include "atlas_vfat_device_scope_internal.h"
 #include <errno.h>
 #include <dirent.h>
@@ -303,6 +304,105 @@ before:
     p->failed=AVPF_TRANSITION_REFUSED;return p->failed;
 #endif
 }
+
+#if defined(ATLAS_VFAT_ENABLE_STAGED_CANDIDATE)
+/* Detached staged candidate: the only externally observable operation
+ * remains read-only. No attached path, raw/mount FD, writer or grant
+ * ever escapes. Internal callers must have sole trusted block ownership. */
+struct atlas_vfat_staged_rw {
+    atlas_vfat_provisional_ro *ro;
+    atlas_vfat_transition_witness *witness;
+    int direct_fd,status;
+};
+static int stage_direct_identity(atlas_vfat_staged_rw *s){
+    atlas_vfat_preflight *p=s->ro->p;
+    struct stat st;uint64_t seq=0,bytes=0;int sector=0;
+    int flags=fcntl(s->direct_fd,F_GETFL);
+    return actual_identity(p,0)==AVPF_HELD_SCOPE_ONLY&&
+        flags>=0&&(flags&O_ACCMODE)==O_RDONLY&&(flags&O_DIRECT)&&
+        !fstat(s->direct_fd,&st)&&same_node(&p->node_state,&st)&&
+        !ioctl(s->direct_fd,BLKGETDISKSEQ,&seq)&&seq==p->diskseq&&
+        !ioctl(s->direct_fd,BLKGETSIZE64,&bytes)&&bytes==p->bytes&&
+        !ioctl(s->direct_fd,BLKSSZGET,&sector)&&sector==(int)p->sector;
+}
+static int stage_direct_read(void *ctx,uint64_t offset,void *dst,size_t bytes){
+    atlas_vfat_staged_rw *s=ctx;atlas_vfat_preflight *p=s->ro->p;
+    if(bytes!=p->sector||offset%p->sector||offset>p->bytes||bytes>p->bytes-offset||
+       offset>INT64_MAX||!stage_direct_identity(s))return EIO;
+    void *aligned=NULL;if(posix_memalign(&aligned,4096,bytes))return ENOMEM;
+    ssize_t n;unsigned retries=0;
+    do{n=pread(s->direct_fd,aligned,bytes,(off_t)offset);}
+    while(n<0&&errno==EINTR&&retries++<7);
+    int good=n==(ssize_t)bytes&&stage_direct_identity(s);
+    if(good)memcpy(dst,aligned,bytes);
+    free(aligned);return good?0:EIO;
+}
+static int stage_observe(atlas_vfat_staged_rw *s,int dirty){
+    return ro_identity(s->ro,0)==AVPF_RO_DETACHED&&
+        atlas_vfat_transition_witness_check(s->witness,stage_direct_read,s,dirty)==AVFH_TRANSITION_MATCH&&
+        ro_identity(s->ro,0)==AVPF_RO_DETACHED;
+}
+int atlas_vfat_staged_rw_check(atlas_vfat_staged_rw *s){
+    if(!s)return AVST_INVALID;
+    if(s->status!=AVST_READY)return s->status;
+    if(!stage_observe(s,1))s->status=AVST_UNCERTAIN;
+    return s->status;
+}
+void atlas_vfat_staged_rw_close(atlas_vfat_staged_rw *s){
+    if(!s)return;
+    atlas_vfat_transition_witness_close(s->witness);
+    if(s->direct_fd>=0)close(s->direct_fd);
+    atlas_vfat_provisional_ro_close(s->ro);free(s);
+}
+int atlas_vfat_staged_rw_open(atlas_vfat_provisional_ro **owner,atlas_vfat_staged_rw **out){
+    if(!out)return AVST_INVALID;
+    *out=NULL;
+    if(!owner||!*owner||getuid()||geteuid())return AVST_INVALID;
+    atlas_vfat_provisional_ro *r=*owner;
+    if(atlas_vfat_provisional_ro_check(r)!=AVPF_RO_DETACHED)return AVST_REFUSED;
+    atlas_vfat_staged_rw *s=calloc(1,sizeof *s);
+    if(!s){r->failed=AVPF_TRANSITION_REFUSED;return AVST_REFUSED;}
+    /* Consume the old public RO handle before any transition. Fence
+     * accidental alias reads even though a trusted caller must not alias. */
+    s->ro=r;s->direct_fd=-1;s->status=AVST_REFUSED;
+    *owner=NULL;*out=s;r->failed=AVPF_TRANSITION_REFUSED;
+#if defined(SYS_fspick) && defined(SYS_fsconfig)
+    atlas_vfat_preflight *p=r->p;char path[64];
+    if(!pinned_path(p,path))return s->status;
+    s->direct_fd=open(path,O_RDONLY|O_DIRECT|O_NONBLOCK|O_CLOEXEC);
+    if(s->direct_fd<0||!stage_direct_identity(s)||ro_identity(r,0)!=AVPF_RO_DETACHED||
+       atlas_vfat_transition_witness_open(stage_direct_read,s,p->bytes,p->sector,&s->witness)!=AVFH_CLEAR||
+       ro_identity(r,0)!=AVPF_RO_DETACHED)return s->status;
+    int fs=(int)syscall(SYS_fspick,r->mount_fd,"",FSPICK_CLOEXEC|FSPICK_EMPTY_PATH);
+    if(fs<0)return s->status;
+    if(syscall(SYS_fsconfig,fs,FSCONFIG_SET_FLAG,"rw",NULL,0)||ro_identity(r,0)!=AVPF_RO_DETACHED){close(fs);return s->status;}
+    /* Even a failed syscall may leave uncertain media state. No retry. */
+    s->status=AVST_UNCERTAIN;
+    long rc=syscall(SYS_fsconfig,fs,FSCONFIG_CMD_RECONFIGURE,NULL,NULL,0);
+    int closed=close(fs);
+    if(rc||closed||!stage_observe(s,1))return s->status;
+    s->status=AVST_READY;
+#endif
+    return s->status;
+}
+int atlas_vfat_staged_rw_rollback(atlas_vfat_staged_rw *s){
+    if(!s)return AVST_INVALID;
+    if(atlas_vfat_staged_rw_check(s)!=AVST_READY)return s->status;
+    s->status=AVST_UNCERTAIN;
+#if defined(SYS_fspick) && defined(SYS_fsconfig)
+    int fs=(int)syscall(SYS_fspick,s->ro->mount_fd,"",FSPICK_CLOEXEC|FSPICK_EMPTY_PATH);
+    if(fs<0)return s->status;
+    if(syscall(SYS_fsconfig,fs,FSCONFIG_SET_FLAG,"ro",NULL,0)||
+       ro_identity(s->ro,0)!=AVPF_RO_DETACHED){close(fs);return s->status;}
+    long rc=syscall(SYS_fsconfig,fs,FSCONFIG_CMD_RECONFIGURE,NULL,NULL,0);
+    int closed=close(fs);
+    if(rc||closed||!stage_observe(s,0))return s->status;
+    s->status=AVST_ROLLED_BACK;
+#endif
+    return s->status;
+}
+
+#endif /* ATLAS_VFAT_ENABLE_STAGED_CANDIDATE */
 
 /* Bounded copy from a verified detached root. No namespace attachment,
  * no returned capabilities, no fallback pathname, no write. A coherent

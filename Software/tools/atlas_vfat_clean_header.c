@@ -1,5 +1,6 @@
 #include "atlas_vfat_clean_header.h"
 #include <string.h>
+#include <stdlib.h>
 
 /* FAT32 on-disk fields are little-endian, not native packed structs.
  * Linux also uses the otherwise undocumented extended BPB state byte
@@ -75,8 +76,60 @@ int atlas_vfat_clean_header(atlas_vfat_header_read_fn read,void *ctx,uint64_t ca
     out->fat1[0]=e[0];out->fat1[1]=e[1];
     return AVFH_CLEAR;
 }
+struct atlas_vfat_transition_witness {
+    uint32_t sector;
+    unsigned count;
+    int failure;
+    uint64_t offsets[4];
+    uint8_t bytes[4][4096];
+};
+struct capture_state {
+    atlas_vfat_transition_witness *w;
+    atlas_vfat_header_read_fn read;
+    void *ctx;
+};
+static int capture(void *ctx,uint64_t offset,void *dst,size_t bytes){
+    struct capture_state *c=ctx;
+    atlas_vfat_transition_witness *w=c->w;
+    if(w->count>=4||bytes!=w->sector||c->read(c->ctx,offset,dst,bytes))return -1;
+    w->offsets[w->count]=offset;
+    memcpy(w->bytes[w->count++],dst,bytes);
+    return 0;
+}
+void atlas_vfat_transition_witness_close(atlas_vfat_transition_witness *w){free(w);}
+int atlas_vfat_transition_witness_open(atlas_vfat_header_read_fn read,void *ctx,
+    uint64_t capacity,uint32_t sector,atlas_vfat_transition_witness **out){
+    if(!out)return AVFH_INVALID;
+    *out=NULL;
+    if(!read||!sector_ok(sector)||capacity<sector||capacity%sector)return AVFH_INVALID;
+    atlas_vfat_transition_witness *w=calloc(1,sizeof *w);
+    if(!w)return AVFH_IO;
+    w->sector=sector;
+    struct capture_state c={w,read,ctx};struct atlas_vfat_header_report r;
+    int rc=atlas_vfat_clean_header(capture,&c,capacity,sector,&r);
+    if(rc==AVFH_CLEAR&&(w->count!=4||w->offsets[0]!=0||w->bytes[0][65]!=0))rc=AVFH_INCONSISTENT;
+    if(rc!=AVFH_CLEAR){free(w);return rc;}
+    *out=w;return AVFH_CLEAR;
+}
+int atlas_vfat_transition_witness_check(atlas_vfat_transition_witness *w,
+    atlas_vfat_header_read_fn read,void *ctx,int dirty){
+    if(!w)return AVFH_INVALID;
+    if(w->failure)return w->failure;
+    if(!read||(dirty!=0&&dirty!=1))return w->failure=AVFH_INVALID;
+    uint8_t observed[4096];
+    for(unsigned i=0;i<4;i++){
+        if(read(ctx,w->offsets[i],observed,w->sector))return w->failure=AVFH_IO;
+        if(i==0){
+            if(observed[65]!=(uint8_t)dirty)return w->failure=AVFH_INCONSISTENT;
+            observed[65]=0;
+        }
+        if(memcmp(observed,w->bytes[i],w->sector))return w->failure=AVFH_INCONSISTENT;
+    }
+    return AVFH_TRANSITION_MATCH;
+}
 const char *atlas_vfat_header_description(int code){
     switch(code){
+        case AVFH_TRANSITION_MATCH:return "Exact expected FAT32 transition observed; no mount or write authority";
         case AVFH_CLEAR:return "Checked FAT32 header flags clear; not a mount authorization";
         case AVFH_DIRTY:return "Unclean shutdown recorded; keep unmounted for explicit offline inspection";
         case AVFH_HARD_ERROR:return "Previous read/write error recorded; keep unmounted for explicit inspection";
