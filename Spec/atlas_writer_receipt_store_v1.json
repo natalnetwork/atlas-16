@@ -1,0 +1,13 @@
+{
+  "status": "isolated synthetic capture-only assembly; not linked, allocated, or a hardware authority",
+  "proposed_bank": 222,
+  "header_slots_half_open": [[0, 8], [8, 16]],
+  "reserved_header_half_open": [16, 32],
+  "text_slots_half_open": [[32, 88], [88, 144]],
+  "header_words": ["0x5257 record magic", "target 0/1", "nonzero owner word", "epoch low", "epoch high", "generation low", "generation high", "text length 0..55"],
+  "epoch_and_generation": "pair is nonzero; either component may be zero; both compared exactly to independent witness",
+  "text_words": "56 words; ASCII 32..126 for first length, remaining zero",
+  "test_local_words": {"record": [12040, 12103], "return": 12104, "expected_target_owner_epoch_generation": [12105, 12110], "trusted_full_render_drain_restore_marker": 12111, "status": 12112, "scratch": [12113, 12125]},
+  "status_codes": {"0": "stored and exact readback and selector restored, no validity publication", "1": "malformed record/witness", "2": "unsafe context", "3": "busy graphics", "4": "selector/readback uncertain, invalidate; actual bus error fail-stop may not return"},
+  "authority_boundary": "requires separately qualified exact Writer caller, font snapshot, full-frame acknowledgement and drain, exclusive scratch and lifetime; no bank allocation, no read or write to either framebuffer"
+}
