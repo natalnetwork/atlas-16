@@ -9,7 +9,7 @@ from review_atlas_afsm_fit_evidence import expected_pins
 from test_review_atlas_afsm_fit_evidence import make_tar
 
 def main():
- p=argparse.ArgumentParser();p.add_argument('map_archive',type=Path);p.add_argument('kit',type=Path);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('map_archive',type=Path);p.add_argument('kit',type=Path);p.add_argument('--rebuild-kit',type=Path);a=p.parse_args()
  try:from review_atlas_document_v4_fit import review
  except ImportError:raise AssertionError('document v4 fit reviewer missing') from None
  with zipfile.ZipFile(a.kit) as z:gate=z.read(NAME+'/map-gate.json')
@@ -25,6 +25,19 @@ def main():
   tar=Path(td)/'fit.tar.gz'
   def evaluate(r):make_tar(tar,r);return review(tar,a.kit)
   r=evaluate(rows);assert r['fit_success'] and r['reported_timing_nonnegative'] and r['pin_matches']==172 and r['integrity_ok'] and not r['physical_access_allowed']
+  if a.rebuild_kit:
+   from review_atlas_document_v4_rebuild_fit import MAP,FIT
+   from package_atlas_document_v4_timing import package as timing_package,NAME as TIMING_NAME
+   combined=Path(td)/'combined.tar.gz';out=Path(td)/'timing.zip'
+   make_tar(combined,{'gate.log':b'PASS\n',MAP:a.map_archive.read_bytes(),FIT:tar.read_bytes()})
+   timing_package(combined,a.rebuild_kit,out)
+   with zipfile.ZipFile(out) as z:
+    gate=json.loads(z.read(TIMING_NAME+'/map-gate.json'))
+    assert gate['fit_success'] and not gate['physical_access_allowed'] and gate['reviewed_setup_slack_ns']==0.123
+    assert 'report_min_pulse_width' in z.read(TIMING_NAME+'/paths.tcl').decode()
+    assert 'set_false_path' not in z.read(TIMING_NAME+'/paths.tcl').decode()
+    assert 'quartus_fit' not in z.read(TIMING_NAME+'/timing.sh').decode()
+   print('PASS targeted timing kit built from exact synthetic FIT gate')
   bad=dict(rows,**{REV+'.sta.summary':timing.replace(b'Slack : 0.123',b'Slack : -0.123',1)});r=evaluate(bad);assert r['fit_success'] and not r['reported_timing_nonnegative']
   altered=dict(rows,**{'fit-postcheck.exit-code':b'1\n','fit-postcheck.log':b'source changed\n','sta.exit-code':b'not-run\n','sta-postcheck.exit-code':b'not-run\n','sta-postcheck.log':b'Not run.\n','sta.log':b'TimeQuest not run because Fitter or integrity check failed.\n'})
   for n in list(altered):

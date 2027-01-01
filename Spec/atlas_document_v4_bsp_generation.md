@@ -53,3 +53,24 @@ Primary references:
 The actual 25.1std Lite + installed SoC EDS compatibility is **unknown**.
 Do not treat the documented 20.1 command alone as qualification of
 that newer combination.
+
+## Targeted post-fit timing collection
+
+After successful exact real Fit/STA evidence, `package_atlas_document_v4_timing.py`
+can bind a read-only detailed report kit to the returned combined report
+and exact fitted project. It includes the source/Qsys and all existing
+Fitter report hashes, and emits pre/post integrity evidence. The Tcl
+collects unconstrained paths, clock transfers, register inventory,
+metastability reports, full system setup/hold paths, global pulse-width
+reports and setup/hold/recovery/removal paths to the fitted continuity
+marker at all four previously observed PVT corners. It marks failed or
+missing exact endpoint discovery explicitly. This does not certify
+minimum asynchronous raw-loss pulse duration or an external CDC boundary;
+those require independent endpoint and electrical/functional evidence.
+The report collector uses the vendor-supported setup/hold/recovery/removal
+analysis categories, see [Quartus Standard Timing Analyzer report command](https://docs.altera.com/r/docs/683068/18.1/quartus-prime-standard-edition-user-guide-timing-analyzer/report-timing-command?contentId=qmZPcAvf_M08_YiBmjk6vw).
+
+The Tcl orchestration passed a mock four-corner sequence (35 report
+operations) and injected report error; package generation passed an exact
+synthetic fitted evidence gate. The actual vendor command execution and
+result review are still outstanding. Preserve the fitted project directory.
