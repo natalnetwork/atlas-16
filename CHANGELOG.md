@@ -2246,3 +2246,5 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Writer: explizite synthetische Generationen-Commit-/Font-Compare-Kette im tatsächlichen gelinkten ROM; 6 Vierzustands-Gate-Fälle mit vollständigem ROM-Readback und 1.305.475 Prüfungen, ohne produktive Speicherfreigabe. Alter Renderer bleibt unverändert.
 
 - Writer: isolierter nativer read-only Receipt-Paarprüfer mit exaktem Owner/Epoch/Generation/Text und realer Vierzustands-IRQ/Bankfenster-Prüfung; 50 RTL-Fälle, 123.320 Assertions.
+
+- Writer: expliziter synthetischer PRE-Paarleser mit kanonischer Markerprüfung, konservativer Invalidierung und vollständiger Scratch-Reinigung; fünf gelinkte Vierzustands-Gate-Fälle mit 348.756 Checks. Normaler Vollbildrenderer unverändert.
