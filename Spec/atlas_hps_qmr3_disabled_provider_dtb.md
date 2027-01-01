@@ -55,3 +55,21 @@ the board build must pass timing, the actual RBF/boot pin and handoff
 must be pinned, and independent resource ownership, reset/drain,
 continuity/watchdog and revoke must be demonstrated. Never enable this
 candidate node merely because its static resource metadata validates.
+
+## R8 strict platform descriptor admission
+
+The portable descriptor normalizer now requires exactly five named
+memory descriptors before invoking the QMR validator; an additional
+IRQ or other non-memory resource is no longer silently ignored. It
+rejects duplicate/wrong/missing names, non-memory types, reversed
+or out-of-32-bit bounds, and nonexact counts. It does not map or
+touch any window. Reversed descriptor order remains valid because
+the QMR port ID is attached to the exact name, not a table index.
+
+Seven malformed inventories and the previous 66 QMR1 checks passed,
+as did the QMR2/QMR3 cross-profile tests and actual ARM built-in
+object compilation against the pinned 5.15.1 source with FPGA API.
+The new descriptor logic is not present in the already-pinned
+isolated physical boot diagnostic, which deliberately has no active
+provider. It will be linked into the subsequent qualified-provider
+candidate. No physical access or resource claim.

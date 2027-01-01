@@ -12,6 +12,11 @@
 #define ATLAS_KIO_ADMIN_V4 4u
 #define ATLAS_KIO_ADMIN_V5 5u
 struct atlas_kio_resource {__u32 port;__u64 base,span;};
+/* Normalize only the exact five named memory resources, never ignore an
+ * extra IRQ or unrelated window. No claim, mapping or MMIO here. */
+struct atlas_kio_platform_descriptor {const char *name;__u64 start,end;__u32 is_mem;};
+int atlas_kio_platform_plan(const struct atlas_kio_platform_descriptor *,size_t,
+    struct atlas_kio_resource [ATLAS_KIO_MAP_WINDOWS]);
 typedef int (*atlas_kio_sha256)(void *,const __u8 *,size_t,__u8[32]);
 /* Source-only QMR1 review data never authorizes hardware access. Pin
  * loaded image and exact review artifact independently in protected

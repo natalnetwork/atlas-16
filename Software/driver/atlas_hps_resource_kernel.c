@@ -23,22 +23,18 @@ static int map_sha(void *unused,const __u8 *data,size_t size,__u8 out[32])
 }
 int atlas_kio_platform_resources_validate_profile(struct platform_device *pdev,const __u8 *map,size_t len,const __u8 expected_sha[32],__u32 *profile)
 {
-    static const char *const names[]={"atb2","afsm","afsb","afge","adw1"};
+    struct atlas_kio_platform_descriptor desc[ATLAS_KIO_MAP_WINDOWS];
     struct atlas_kio_resource actual[ATLAS_KIO_MAP_WINDOWS];
-    unsigned int count=0,i,j;
+    unsigned int i;
     if(!profile)return -EINVAL;
     *profile=0;
-    if(!pdev)return -EINVAL;
-    for(i=0;i<pdev->num_resources;++i){
+    if(!pdev||pdev->num_resources!=ATLAS_KIO_MAP_WINDOWS||!pdev->resource)return -EINVAL;
+    for(i=0;i<ATLAS_KIO_MAP_WINDOWS;++i){
         struct resource *r=&pdev->resource[i];
-        if(resource_type(r)!=IORESOURCE_MEM)continue;
-        if(count>=ATLAS_KIO_MAP_WINDOWS||!r->name||r->end<r->start||r->end>0xffffffffu)return -EINVAL;
-        for(j=0;j<ATLAS_KIO_MAP_WINDOWS;++j)if(!strcmp(r->name,names[j]))break;
-        if(j==ATLAS_KIO_MAP_WINDOWS)return -EINVAL;
-        actual[count++]=(struct atlas_kio_resource){j+1,r->start,(__u64)r->end-r->start+1};
+        desc[i]=(struct atlas_kio_platform_descriptor){r->name,r->start,r->end,resource_type(r)==IORESOURCE_MEM};
     }
-    if(count!=ATLAS_KIO_MAP_WINDOWS)return -EINVAL;
-    return atlas_kio_map_validate_profile(map,len,expected_sha,map_sha,NULL,actual,count,profile)?-EINVAL:0;
+    if(atlas_kio_platform_plan(desc,ATLAS_KIO_MAP_WINDOWS,actual))return -EINVAL;
+    return atlas_kio_map_validate_profile(map,len,expected_sha,map_sha,NULL,actual,ATLAS_KIO_MAP_WINDOWS,profile)?-EINVAL:0;
 }
 int atlas_kio_platform_resources_validate(struct platform_device *pdev,const __u8 *map,size_t len,const __u8 expected_sha[32])
 {

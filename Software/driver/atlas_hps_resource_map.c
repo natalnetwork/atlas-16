@@ -5,6 +5,25 @@
 #else
 #include <string.h>
 #endif
+int atlas_kio_platform_plan(const struct atlas_kio_platform_descriptor *d,size_t count,
+    struct atlas_kio_resource out[ATLAS_KIO_MAP_WINDOWS])
+{
+    static const char *const names[ATLAS_KIO_MAP_WINDOWS]={"atb2","afsm","afsb","afge","adw1"};
+    struct atlas_kio_resource tmp[ATLAS_KIO_MAP_WINDOWS];__u32 seen=0;
+    if(!out)return -1;
+    memset(out,0,sizeof tmp);
+    if(!d||count!=ATLAS_KIO_MAP_WINDOWS)return -1;
+    for(unsigned i=0;i<ATLAS_KIO_MAP_WINDOWS;++i){
+        unsigned j;
+        if(d[i].is_mem!=1||!d[i].name||d[i].end<d[i].start||d[i].end>0xffffffffu)return -1;
+        for(j=0;j<ATLAS_KIO_MAP_WINDOWS;++j)if(!strcmp(d[i].name,names[j]))break;
+        if(j==ATLAS_KIO_MAP_WINDOWS||(seen&(1u<<j)))return -1;
+        seen|=1u<<j;
+        tmp[i]=(struct atlas_kio_resource){j+1,d[i].start,d[i].end-d[i].start+1};
+    }
+    if(seen!=31)return -1;
+    memcpy(out,tmp,sizeof tmp);return 0;
+}
 static __u32 le32(const __u8 *p)
 {return (__u32)p[0]|((__u32)p[1]<<8)|((__u32)p[2]<<16)|((__u32)p[3]<<24);}
 static int zero(const __u8 *p,size_t n)
