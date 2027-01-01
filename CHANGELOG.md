@@ -2250,3 +2250,5 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Writer: expliziter synthetischer PRE-Paarleser mit kanonischer Markerprüfung, konservativer Invalidierung und vollständiger Scratch-Reinigung; fünf gelinkte Vierzustands-Gate-Fälle mit 348.756 Checks. Normaler Vollbildrenderer unverändert.
 
 - Writer: aktueller vollständiger Code-/Font-/Receipt-Beweis vor Draw, fünf gelinkte Vierzustands-Gate-Fälle und 901.132 Checks; kein echter schneller Draw oder physischer Speicherzugriff.
+
+- Writer: tatsächlich beschleunigter nativer Append-Tail über vorhandenen Blitter (synthetisches opt-in), 2,75× weniger Retirements beim qualifizierten dritten Tastendruck, 26 native Tasten über drei Fonts, 1.648.141 echte Vierzustands-Blitter-Gatechecks. Generationen-/Fehler-Fallback, keine physische Speicherfreigabe.
