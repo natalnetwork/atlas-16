@@ -2225,3 +2225,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Integrated actual Writer read-only frame gate RTL
 - Full exact eight-page instruction image readback, seven linked real CPU/overlay/IRQ/bank cases (409947 checks), genuine timer interrupts and both early/late response failstops. No persistent receipt or board release.
+
+## 2027-01-01 · Writer font switching and candidate transient ownership evidence
+- Native functional font changes for all three pinned resources, exact protected bank and raster. Candidate inactive queue marker untouched across bounded Writer flow, fixture poison/restore and pre-revoke invalidation observed. Separate optional all-font AtlasFS reference disk; no global allocation. Actual four-state experimental Writer opening and full 720p frame independently pixel-exact; closing path still under test.

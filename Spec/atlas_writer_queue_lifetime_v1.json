@@ -1,0 +1,106 @@
+{
+  "allocated": false,
+  "candidate": [
+    13800,
+    13815
+  ],
+  "disk_sha256": "5485caf62269d749f19e24701006c2441a07f4416432103641ae0736897d0190",
+  "observations": {
+    "accesses": {},
+    "events": [
+      {
+        "action": "admit-observation",
+        "hook": "WR_RENDER_ID_RESUME",
+        "owner": 8,
+        "phase": "launch",
+        "queue_flags": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "action": "invalidate",
+        "hook": "WRITER_FONT_POLL",
+        "owner": 8,
+        "phase": "font-mono"
+      },
+      {
+        "action": "admit-observation",
+        "hook": "WR_RENDER_ID_RESUME",
+        "owner": 8,
+        "phase": "font-mono",
+        "queue_flags": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "action": "invalidate",
+        "hook": "WRITER_FONT_POLL",
+        "owner": 8,
+        "phase": "font-serif"
+      },
+      {
+        "action": "admit-observation",
+        "hook": "WR_RENDER_ID_RESUME",
+        "owner": 8,
+        "phase": "font-serif",
+        "queue_flags": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "action": "invalidate",
+        "hook": "WRITER_FONT_POLL",
+        "owner": 8,
+        "phase": "font-sans"
+      },
+      {
+        "action": "admit-observation",
+        "hook": "WR_RENDER_ID_RESUME",
+        "owner": 8,
+        "phase": "font-sans",
+        "queue_flags": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "action": "invalidate",
+        "hook": "SHELL_APP_TEXT_SELECT",
+        "owner": 8,
+        "phase": "f1-text"
+      },
+      {
+        "action": "admit-observation",
+        "hook": "WR_RENDER_ID_RESUME",
+        "owner": 8,
+        "phase": "f1-graphics",
+        "queue_flags": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "action": "invalidate",
+        "hook": "SHELL_APP_RESTORE",
+        "owner": 8,
+        "phase": "close"
+      }
+    ],
+    "reads_total": 45
+  },
+  "ordinary_and_poison_match": true,
+  "rom_sha256": "0bccb421036b2ef9544385294ea999be34511da11e172a98c3314a0fbe2a27c1"
+}

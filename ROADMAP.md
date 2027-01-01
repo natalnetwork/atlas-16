@@ -2942,3 +2942,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 2027-01-01 Writer opt-in actual read-only GUI capture-path functional integration verified: proof→active protected frame extraction→transient scrub, exact full-render fallback. Next actual synchronous linked IRQ/overlay/bank evidence, establish exclusive persistent receipts and invalidate on owner/renderer changes. No persistent state or physical release.
 
 2027-01-01 Actual integrated linked CPU/overlay/IRQ/bank RTL proof→active-frame read→scrub passed (7 cases, full ROM readback). Next scoped persistent receipt allocation/invalidation and native packet replay/present; 45 MHz vendor hardware remains independent.
+
+2027-01-01 Writer phase-local candidate inactive queue marker and actual font change functional audit passed; exact optional all-font reference disk tested, base disk unchanged. Establish native ownership/marker initialization/invalidation for all entry/error/save/raw lifetimes before persistent receipt use. Extended four-state real GUI desktop and Writer initial frames individually exact; closing still pending, physical Qsys/PLL unchanged.
