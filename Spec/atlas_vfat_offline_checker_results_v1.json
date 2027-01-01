@@ -1,0 +1,49 @@
+{
+  "clean": {
+    "actual_offline_check": true,
+    "corrupt_header_clear_refused": false,
+    "independent_fsck_exit": 0,
+    "physical_media_tested": false,
+    "sandbox_probe": false,
+    "whole_image_unchanged": true,
+    "writable_media_release": false
+  },
+  "clear_header_corruption": {
+    "actual_offline_check": true,
+    "corrupt_header_clear_refused": true,
+    "independent_fsck_exit": 1,
+    "physical_media_tested": false,
+    "sandbox_probe": false,
+    "whole_image_unchanged": true,
+    "writable_media_release": false
+  },
+  "exact_result_parser_cases": 27,
+  "physical_media_tested": false,
+  "production_mount_handoff_complete": false,
+  "sandbox_probe": {
+    "actual_offline_check": false,
+    "corrupt_header_clear_refused": false,
+    "independent_fsck_exit": 0,
+    "physical_media_tested": false,
+    "sandbox_probe": true,
+    "whole_image_unchanged": true,
+    "writable_media_release": false
+  },
+  "sandbox_probe_rejections": [
+    "incorrect checker digest",
+    "writable reopen",
+    "create",
+    "pwrite",
+    "write to volume FD",
+    "socket",
+    "mutable block ioctl",
+    "clone",
+    "time limit",
+    "output limit"
+  ],
+  "target_arm_object_compilation": true,
+  "target_kernel_seccomp_enabled": false,
+  "target_kernel_seccomp_required": true,
+  "trusted_x86_fsck_profile": "dosfstools 4.2 (2021-01-31)",
+  "trusted_x86_test_binary_sha256": "8f185d04345bdb4bc68d23f87a6dc6575301fc89bbf6ae4a0047488c9428ec85"
+}

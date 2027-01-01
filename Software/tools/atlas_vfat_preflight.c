@@ -154,6 +154,20 @@ int atlas_vfat_preflight_header(atlas_vfat_preflight *p,int *header,
     if(parsed!=AVFH_CLEAR){p->failed=AVPF_HEADER_REFUSED;return p->failed;}
     *out=candidate;return AVPF_HELD_SCOPE_ONLY;
 }
+int atlas_vfat_preflight_offline_check(atlas_vfat_preflight *p,int checker,const uint8_t digest[32],unsigned ms,int *detail,struct atlas_vfat_offline_report *out){
+    if(detail)*detail=AVO_INVALID;
+    if(out)memset(out,0,sizeof *out);
+    if(!p||!detail||!out)return AVPF_INVALID;
+    struct atlas_vfat_header_report header;int hc;
+    int rc=atlas_vfat_preflight_header(p,&hc,&header);
+    if(rc!=AVPF_HELD_SCOPE_ONLY)return rc;
+    struct atlas_vfat_offline_report candidate;
+    int result=atlas_vfat_offline_run(p->fd,checker,digest,header.cluster_count,ms,&candidate);
+    rc=atlas_vfat_preflight_check(p);if(rc!=AVPF_HELD_SCOPE_ONLY)return rc;
+    *detail=result;
+    if(result!=AVO_CLEAR_SCOPE_ONLY){p->failed=AVPF_OFFLINE_REFUSED;return p->failed;}
+    *out=candidate;return AVPF_HELD_SCOPE_ONLY;
+}
 const char *atlas_vfat_preflight_description(int code){
     switch(code){
         case AVPF_HELD_SCOPE_ONLY:return "Read-only exclusive unmounted scope verified; no mount or write authority";
@@ -162,6 +176,7 @@ const char *atlas_vfat_preflight_description(int code){
         case AVPF_CHANGED:return "Selected device, geometry, disk generation or namespace changed";
         case AVPF_UNAVAILABLE:return "Complete trusted device and namespace evidence unavailable";
         case AVPF_HEADER_REFUSED:return "FAT32 header refused; keep unmounted for explicit inspection";
+        case AVPF_OFFLINE_REFUSED:return "Read-only filesystem check refused; keep unmounted for explicit inspection";
         default:return "Unknown pre-mount scope error";
     }
 }

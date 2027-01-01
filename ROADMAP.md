@@ -2845,3 +2845,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] R6 targeted paths, reset fanout, recovery/removal, pulse and synchronizer evidence; then next seed/structural experiment (four cores unchanged).
 - [x] Actual R6 targeted review: 3 raw KEY0 paths; 80 reported hot negatives in one file-to-sector path family.
 - [ ] R7 exact R6 RTL/seed3/four cores actual fit; if fail, cycle-accurate path split without weakening immediate loss denial.
+- [x] DOS2aj2o bound full offline checker with actual clean/corrupt synthetic volume and syscall denial tests; no mount or write authority.
+- [ ] Protected ARM kernel SECCOMP/FILTER config, checker executable/dependencies and restricted target filesystem/scheduler qualification; exact mount transition, then removable-media acceptance.

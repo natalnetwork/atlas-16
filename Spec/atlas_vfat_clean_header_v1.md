@@ -96,3 +96,44 @@ token. The complete independently bound read-only consistency check and
 controlled transition to a real mount remain prerequisites. The VM test
 closes the scope before its controlled first mount; it does not establish
 a race-free production handoff.
+
+## DOS2aj2o: exact offline checker on held read-only block FD
+
+Actual `fsck.fat 4.2` in isolated Linux VM, trusted executable pinned by
+digest and re-read after execution, exact exclusive FD inherited as
+descriptor 3; fixed arguments `-n /proc/self/fd/3`, C locale, closed
+unrelated FDs, no untrusted shell arguments. Caller is dedicated root,
+single thread, default SIGCHLD; child has no_new_privs and restrictive
+seccomp syscall profile, no writable open/fork/network/mutable block
+ioctl/raw write, writes only stdout/stderr. Read-only check output is
+bounded and not forwarded to users, clock/size limits and resource
+limits enforced. Only exact two-line clean result from this pinned 4.2
+profile and exit zero is accepted; unexpected warnings, errors,
+truncation, incompatible volume counts or output fail closed. No auto
+repair. Scope/identity and header are checked before/after. The test
+includes a strict parser with 27 cases.
+
+Real virtual clean 64 MiB image: one file, two allocated clusters, exact
+same raw SHA after checker. A second real synthetic image has identical
+clear header flags but a file's allocated cluster deliberately freed in
+both FATs; it is refused by the full checker with no mount and unchanged
+raw image. Independent checker confirms 0/1 respective exits. Approved
+synthetic probe verifies actual seccomp refusal of writable reopen,
+file creation, pwrite, raw write, socket, mutable block ioctl and clone;
+wrong checker digest, timeout and excessive output fence the scope.
+No media writes or mount in either check. Probe is test-only, not an
+approved production checker. ARM objects cross-compile; execution on
+the actual Cortex-A9 kernel has not been tested.
+
+**Target blocker:** the current protected 5.15.1 candidate config has
+`HAVE_ARCH_SECCOMP=y` and `HAVE_ARCH_SECCOMP_FILTER=y`, but
+`CONFIG_SECCOMP` disabled. The checker refuses to proceed if the filter
+cannot be established; a separately built and verified kernel with
+`CONFIG_SECCOMP=y` and `CONFIG_SECCOMP_FILTER=y` plus exact trusted
+ARM checker/loader/codepage packages is required. The syscall profile
+is not a complete hostile-process containment proof: read-only path
+access is still possible, so a restricted trusted rootfs/namespace and
+controlled dedicated process remain prerequisites. Process timeout
+does not guarantee recovery from uninterruptible kernel/device I/O.
+No production or physical writable-media release; race-free transition
+from exclusive check to exact live mount still must be qualified.

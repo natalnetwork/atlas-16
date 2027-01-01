@@ -29,6 +29,9 @@ static int jguard(void *path,int fd){struct stat a,b;return stat(path,&a)||fstat
 static int journal(const char *p){NEED(!mkdir(p,0700));int fd=open(p,O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(fd>=0);return fd;}
 static int empty_bytes(const void *p,size_t n){const unsigned char *b=p;for(size_t i=0;i<n;++i)if(b[i])return 0;return 1;}
 static int guest_mode(void){char b[4096];int fd=open("/proc/cmdline",O_RDONLY|O_CLOEXEC);NEED(fd>=0);ssize_t n=read(fd,b,sizeof b-1);NEED(n>0&&n<(ssize_t)sizeof b-1);NEED(!close(fd));b[n]=0;
+ if(strstr(b," atlas_journal=offline_sandbox"))return 7;
+ if(strstr(b," atlas_journal=offline_corrupt"))return 6;
+ if(strstr(b," atlas_journal=offline_clean"))return 5;
  if(strstr(b," atlas_journal=inspect_preflight"))return 4;
  if(strstr(b," atlas_journal=inspect"))return 2;
  if(strstr(b," atlas_journal=persist"))return 1;
@@ -84,6 +87,40 @@ int main(void){
  mod("virtio_blk");mod("nls_cp437");mod("nls_ascii");mod("nls_iso8859-1");mod("nls_utf8");mod("fat");mod("vfat");
  for(unsigned i=0;i<30&&access("/dev/vda",F_OK);++i)usleep(100000);NEED(!access("/dev/vda",F_OK));
  int mode=guest_mode();int pre=preflight();
+ if(mode==5||mode==6||mode==7){
+    NEED(pre==AVFH_CLEAR);
+    uint32_t maj,min;uint64_t seq;observed_identity(&maj,&min,&seq);
+    atlas_vfat_preflight *p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
+    int checker=open(mode==7?"/checker/test-probe":"/checker/fsck.fat",O_RDONLY|O_CLOEXEC|O_NOFOLLOW);NEED(checker>=0);
+    uint8_t pin[32]={0x8f,0x18,0x5d,0x04,0x34,0x5b,0xdb,0x4b,0xc6,0x8d,0x23,0xf8,0x7a,0x6d,0xc6,0x57,0x53,0x01,0xfc,0x89,0xbb,0xf6,0xae,0x4a,0x00,0x47,0x48,0x8c,0x94,0x28,0xec,0x85};
+    if(mode==7){int digestfd=open("/checker/test-probe.sha",O_RDONLY|O_CLOEXEC|O_NOFOLLOW);NEED(digestfd>=0&&read(digestfd,pin,32)==32&&!close(digestfd));}
+    struct atlas_vfat_offline_report r;int detail;
+    uint8_t wrong[32];memcpy(wrong,pin,32);wrong[0]^=1;
+    int rc=atlas_vfat_preflight_offline_check(p,checker,wrong,15000,&detail,&r);
+    NEED(rc==AVPF_OFFLINE_REFUSED&&detail==AVO_CHECKER_IDENTITY&&empty_bytes(&r,sizeof r)&&atlas_vfat_preflight_check(p)==AVPF_OFFLINE_REFUSED);
+    atlas_vfat_preflight_close(p);p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
+    puts("GUEST incorrect checker digest refused");
+    rc=atlas_vfat_preflight_offline_check(p,checker,pin,15000,&detail,&r);
+    printf("GUEST offline checker status=%d detail=%d files=%u used=%u\n",rc,detail,r.files,r.used_clusters);
+    if(mode==5||mode==7){NEED(rc==AVPF_HELD_SCOPE_ONLY&&detail==AVO_CLEAR_SCOPE_ONLY&&r.files==1&&r.used_clusters==2);puts(mode==7?"GUEST sandbox forbidden syscalls refused; no FAT mount":"GUEST offline clean check PASS; no FAT mount");}
+    else {NEED(rc==AVPF_OFFLINE_REFUSED&&(detail==AVO_CHECK_REFUSED||detail==AVO_OUTPUT_REFUSED)&&empty_bytes(&r,sizeof r));NEED(atlas_vfat_preflight_check(p)==AVPF_OFFLINE_REFUSED);puts("GUEST clear headers but corrupt FAT refused; no FAT mount");}
+    close(checker);atlas_vfat_preflight_close(p);p=NULL;
+    if(mode==7){
+        const char *names[]={"/checker/test-timeout","/checker/test-overflow"};
+        const int want[]={AVO_TIMEOUT,AVO_OUTPUT_REFUSED};
+        for(unsigned i=0;i<2;++i){
+            char sha[64];NEED(snprintf(sha,sizeof sha,"%s.sha",names[i])>0);
+            int df=open(sha,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);NEED(df>=0&&read(df,pin,32)==32&&!close(df));
+            checker=open(names[i],O_RDONLY|O_CLOEXEC|O_NOFOLLOW);NEED(checker>=0);
+            NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
+            rc=atlas_vfat_preflight_offline_check(p,checker,pin,i?15000:250,&detail,&r);
+            printf("GUEST offline bounded failure detail=%d\n",detail);
+            NEED(rc==AVPF_OFFLINE_REFUSED&&detail==want[i]&&empty_bytes(&r,sizeof r)&&atlas_vfat_preflight_check(p)==AVPF_OFFLINE_REFUSED);
+            close(checker);atlas_vfat_preflight_close(p);p=NULL;
+        }
+    }
+    shutdown_guest(1);
+ }
  if(mode==4){
     NEED(pre==AVFH_DIRTY);
     /* Recover only the separate synthetic ext4 journal, never mount the

@@ -19,10 +19,10 @@ import tempfile
 
 ROOT=Path(__file__).resolve().parents[1]
 MODULES=('virtio_blk','nls_cp437','nls_ascii','nls_iso8859-1','nls_utf8','fat','vfat')
-SOURCES=('intent','intent_replace','mount','exchange','recovery_digest','volume_receipt','device_scope','release','clean_header','preflight')
+SOURCES=('intent','intent_replace','mount','exchange','recovery_digest','volume_receipt','device_scope','release','clean_header','preflight','offline_runner','offline_result')
 def run(args,**kw):
     return subprocess.run([str(x) for x in args],check=True,**kw)
-def cpio(path,init,kernel_modules):
+def cpio(path,init,kernel_modules,checker=None,probe=None):
     out=bytearray(); ino=0
     def add(name,mode,data=b'',major=0,minor=0):
         nonlocal ino
@@ -37,15 +37,31 @@ def cpio(path,init,kernel_modules):
         files=list(kernel_modules.rglob(name+'.ko.xz'))
         if len(files)!=1: raise RuntimeError(f'missing/ambiguous kernel module {name}')
         add('modules/'+name+'.ko',stat.S_IFREG|0o644,lzma.decompress(files[0].read_bytes()))
+    if checker:
+        for directory in ('checker','lib','lib64','lib/x86_64-linux-gnu','usr','usr/lib','usr/lib/x86_64-linux-gnu','usr/lib/x86_64-linux-gnu/gconv'):add(directory,stat.S_IFDIR|0o755)
+        add('checker/fsck.fat',stat.S_IFREG|0o755,checker.read_bytes())
+        if probe:
+            for name,exe in probe.items():
+                binary=exe.read_bytes();base='checker/'+name
+                add(base,stat.S_IFREG|0o755,binary)
+                add(base+'.sha',stat.S_IFREG|0o600,hashlib.sha256(binary).digest())
+        add('lib64/ld-linux-x86-64.so.2',stat.S_IFREG|0o755,Path('/lib64/ld-linux-x86-64.so.2').read_bytes())
+        add('lib/x86_64-linux-gnu/libc.so.6',stat.S_IFREG|0o755,Path('/lib/x86_64-linux-gnu/libc.so.6').read_bytes())
+        for name in ('IBM850.so','gconv-modules','gconv-modules.cache'):
+            gpath='usr/lib/x86_64-linux-gnu/gconv/'+name
+            add(gpath,stat.S_IFREG|0o644,Path('/'+gpath).read_bytes())
     add('TRAILER!!!',0);path.write_bytes(out)
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('qemu_root',type=Path);p.add_argument('fat_tools_root',type=Path)
+    p.add_argument('--offline-check',action='store_true');p.add_argument('--offline-corrupt',action='store_true');p.add_argument('--offline-sandbox',action='store_true')
     p.add_argument('--preflight-cut',action='store_true',help='after virtual cut, deny dirty FAT before any second mount')
     p.add_argument('--virtual-cut',action='store_true',help='terminate the spawned QEMU after verified writes, then restart; implies persistent journal')
     p.add_argument('--persistent-journal',action='store_true',help='two clean guest boots with a separate synthetic ext4 journal')
     p.add_argument('--kernel-release',default='6.12.117+deb13-cloud-amd64')
-    a=p.parse_args();a.virtual_cut=a.virtual_cut or a.preflight_cut;q=a.qemu_root.resolve();ft=a.fat_tools_root.resolve()
+    a=p.parse_args();
+    if sum((a.offline_check,a.offline_corrupt,a.offline_sandbox))>1 or ((a.offline_check or a.offline_corrupt or a.offline_sandbox) and (a.virtual_cut or a.preflight_cut or a.persistent_journal)):p.error('one offline check mode only')
+    a.virtual_cut=a.virtual_cut or a.preflight_cut;q=a.qemu_root.resolve();ft=a.fat_tools_root.resolve()
     kernel=q/'boot'/('vmlinuz-'+a.kernel_release)
     modules=q/'usr/lib/modules'/a.kernel_release
     tools=ROOT/'Software/tools'
@@ -57,7 +73,14 @@ def main():
         run(['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-Wno-misleading-indentation','-static','-pthread','-I',tools,ROOT/'Tools/atlas_vfat_virtual_kernel_fixture.c',*[tools/f'atlas_vfat_{x}.c' for x in SOURCES],*libs,'-o',init])
         host=subprocess.run([str(init)],capture_output=True,text=True,timeout=5)
         if host.returncode!=2 or 'Refusing to run outside' not in host.stderr:raise RuntimeError('host PID guard failed')
-        cpio(ramfs,init,modules)
+        probe=None
+        if a.offline_sandbox:
+            probe={}
+            for name,macro in (('test-probe',None),('test-timeout','ATLAS_PROBE_TIMEOUT'),('test-overflow','ATLAS_PROBE_OVERFLOW')):
+                exe=d/name
+                run(['gcc','-std=c11','-O2','-Wall','-Wextra','-Werror','-static',*(['-D'+macro] if macro else []),ROOT/'Tools/atlas_vfat_offline_sandbox_probe.c','-o',exe])
+                probe[name]=exe
+        cpio(ramfs,init,modules,(ft/'usr/sbin/fsck.fat') if a.offline_check or a.offline_corrupt or a.offline_sandbox else None,probe)
         with image.open('xb') as f:f.truncate(64*1024*1024)
         mkfs=ft/'usr/sbin/mkfs.fat';fsck=ft/'usr/sbin/fsck.fat';mcopy=ft/'usr/bin/mcopy'
         run([mkfs,'-F','32','-s','1','-f','2',image])
@@ -71,6 +94,28 @@ def main():
                 raise RuntimeError('guest failed:\n'+'\n'.join(vm.stdout.splitlines()[-30:]))
             return lines
         journal_result=None
+        if a.offline_check or a.offline_corrupt or a.offline_sandbox:
+            if a.offline_corrupt:
+                import struct
+                with image.open('r+b') as f:
+                    bootsec=f.read(512);reserved=struct.unpack_from('<H',bootsec,14)[0];fatsz=struct.unpack_from('<I',bootsec,36)[0];root=struct.unpack_from('<I',bootsec,44)[0];spc=bootsec[13]
+                    assert spc==1 and root==2
+                    f.seek((reserved+2*fatsz)*512);directory=f.read(512)
+                    entry=next(directory[i:i+32] for i in range(0,512,32) if directory[i:i+11]==b'KEEP    TXT')
+                    cluster=(struct.unpack_from('<H',entry,20)[0]<<16)|struct.unpack_from('<H',entry,26)[0];assert cluster>2
+                    for fat in range(2):
+                        f.seek((reserved+fat*fatsz)*512+4*cluster);f.write(b'\0'*4)
+            before=hashlib.sha256(image.read_bytes()).digest()
+            args[args.index('-append')+1]+=(' atlas_journal=offline_corrupt' if a.offline_corrupt else ' atlas_journal=offline_sandbox' if a.offline_sandbox else ' atlas_journal=offline_clean')
+            lines=boot(args)
+            expected='GUEST clear headers but corrupt FAT refused; no FAT mount' if a.offline_corrupt else 'GUEST sandbox forbidden syscalls refused; no FAT mount' if a.offline_sandbox else 'GUEST offline clean check PASS; no FAT mount'
+            if expected not in lines or any('actual vfat admission' in l for l in lines):raise RuntimeError('offline scope did not produce expected result')
+            if hashlib.sha256(image.read_bytes()).digest()!=before:raise RuntimeError('offline check wrote image')
+            result=subprocess.run([str(fsck),'-n',str(image)],capture_output=True,text=True)
+            print(result.stdout+result.stderr,flush=True)
+            if (result.returncode!=0)!=a.offline_corrupt:raise RuntimeError('independent host checker disagrees')
+            print(json.dumps({'actual_offline_check':not a.offline_sandbox,'sandbox_probe':a.offline_sandbox,'corrupt_header_clear_refused':a.offline_corrupt,'whole_image_unchanged':hashlib.sha256(image.read_bytes()).digest()==before,'independent_fsck_exit':result.returncode,'physical_media_tested':False,'writable_media_release':False},indent=2))
+            return
         if a.persistent_journal or a.virtual_cut:
             journal=d/'journal.img'
             with journal.open('xb') as f:f.truncate(64*1024*1024)

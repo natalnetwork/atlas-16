@@ -1,13 +1,14 @@
 #ifndef ATLAS_VFAT_PREFLIGHT_H
 #define ATLAS_VFAT_PREFLIGHT_H
 #include "atlas_vfat_clean_header.h"
+#include "atlas_vfat_offline_runner.h"
 /* Dedicated trusted admin caller only; this read-only scope is not a
  * media release. Node is a direct /dev basename, never supplied by a
  * guest, config file on external media, symlink, or arbitrary path. */
 typedef struct atlas_vfat_preflight atlas_vfat_preflight;
 enum atlas_vfat_preflight_code {
     AVPF_HELD_SCOPE_ONLY, AVPF_INVALID, AVPF_BUSY, AVPF_CHANGED,
-    AVPF_UNAVAILABLE, AVPF_HEADER_REFUSED
+    AVPF_UNAVAILABLE, AVPF_HEADER_REFUSED, AVPF_OFFLINE_REFUSED
 };
 /* Pin one actual block-device node and obtain an exclusive O_RDONLY FD,
  * matching independent expected device ID and disk generation. All
@@ -23,6 +24,11 @@ int atlas_vfat_preflight_check(atlas_vfat_preflight *);
  * requires independent full off-line FS check and mount qualification. */
 int atlas_vfat_preflight_header(atlas_vfat_preflight *,int *,
     struct atlas_vfat_header_report *);
+/* Separately pins the trusted checker and runs read-only in a restricted
+ * child. The full header and exact scope are freshly rechecked, and
+ * failure is sticky. Success still grants no writable mount authority. */
+int atlas_vfat_preflight_offline_check(atlas_vfat_preflight *,int,const uint8_t[32],
+    unsigned,int *,struct atlas_vfat_offline_report *);
 void atlas_vfat_preflight_close(atlas_vfat_preflight *);
 const char *atlas_vfat_preflight_description(int);
 #endif
