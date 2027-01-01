@@ -103,3 +103,26 @@ cycles, with observed bus callbacks and identical committed document.
 The existing 1,280-check visual CPU trace suite, 16 command reference
 tests and full terminal IDE case pass. Traces are explicitly functional
 simulator observations, not physical FPGA signals or hardware timing.
+
+### Offline signal-lab receipt viewer
+
+`Tools/build_ardp_trace_viewer.py` produces a standalone HTML file from
+a validated JSON ARDP receipt. The included demonstration receipt
+`Software/simulator/ardp_trace_cycle_fixture.json` was captured from the
+actual native CYCLE.BAS preview at PC 20339: 32 executed instructions
+and eight recorded bus operations. Open the HTML in a browser to step,
+scrub or play through the before/after PC, registers and observed bus
+accesses. Other SDK32 receipts can be loaded from a local JSON file
+(max 64 KiB), not fetched from the network. The viewer never executes
+the trace or invents unrecorded intermediate signals.
+
+```sh
+node Software/simulator/test_ardp_trace_viewer.cjs Software/simulator/ardp_trace_cycle_fixture.json
+python Tools/build_ardp_trace_viewer.py Software/simulator/ardp_trace_cycle_fixture.json /tmp/Atlas16-ARDP-Signal-Labor.html
+```
+
+The actual receipt validator rejects nine malformed/nonfunctional
+trace variants; DOM fixture checks navigation and actual register/bus
+render fields. No browser rendering/physical FPGA acceptance was
+performed in this environment. The viewer is a functional observation
+of the guest, not a synthesized NAND-level hardware trace.
