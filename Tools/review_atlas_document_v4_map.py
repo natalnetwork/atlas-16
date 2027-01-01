@@ -2,7 +2,7 @@
 """Read only exact delivered v4 Map evidence; no vendor source execution."""
 import argparse,hashlib,json,re,tarfile,zipfile,stat
 from pathlib import Path,PurePosixPath
-from package_atlas_document_v4_map import NAME,NAME_R2,NAME_R3,NAME_R4,NAME_R5,NAME_R6,REV,TOP
+from package_atlas_document_v4_map import NAME,NAME_R2,NAME_R3,NAME_R4,NAME_R5,NAME_R6,NAME_R7,REV,TOP
 from review_atlas_afsm_map_evidence import field,number,FIELDS
 from collect_atlas_document_qts_bsp import HANDOFF_FILES
 REQ={'SOURCE-SHA256SUMS','QSYS-SHA256SUMS','map-review.json','map.log','map.exit-code',
@@ -38,7 +38,7 @@ def manifest(raw):
 def kit_data(path):
     require(path.is_file() and not path.is_symlink() and path.stat().st_size<=4_000_000,'invalid source kit')
     with zipfile.ZipFile(path) as z:
-        names=z.namelist();roots={PurePosixPath(n).parts[0] for n in names};require(len(roots)==1 and roots<={NAME,NAME_R2,NAME_R3,NAME_R4,NAME_R5,NAME_R6},'bad kit root');name=next(iter(roots))
+        names=z.namelist();roots={PurePosixPath(n).parts[0] for n in names};require(len(roots)==1 and roots<={NAME,NAME_R2,NAME_R3,NAME_R4,NAME_R5,NAME_R6,NAME_R7},'bad kit root');name=next(iter(roots))
         require(len(names)==len(set(names)) and all(n.startswith(name+'/') for n in names),'bad kit paths')
         data={n[len(name)+1:]:z.read(n) for n in names}
     expected=manifest(data['SOURCE-SHA256SUMS'])

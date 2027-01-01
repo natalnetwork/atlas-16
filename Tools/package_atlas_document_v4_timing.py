@@ -4,7 +4,7 @@ No physical operation, constraints edits, recompilation or assembler.
 """
 import argparse,hashlib,io,json,tarfile,tempfile,zipfile
 from pathlib import Path,PurePosixPath
-from package_atlas_document_v4_map import NAME_R2,NAME_R3,NAME_R4,NAME_R5,NAME_R6,OUTDIR,REV
+from package_atlas_document_v4_map import NAME_R2,NAME_R3,NAME_R4,NAME_R5,NAME_R6,NAME_R7,OUTDIR,REV
 from package_atlas_document_v4_rebuild_fit import NAME as BUILD,NAME_R2,FIT_RESULT
 from review_atlas_document_v4_rebuild_fit import review as combined_review,FIT
 from review_atlas_document_v4_fit import archive_rows
@@ -41,7 +41,7 @@ exit "$rc"
 '''.replace('@BUILD@',BUILD).replace('@MAP@',NAME_R2).replace('@RESULT@',RESULT)
 def package(combined,rebuild_kit,out,profile=NAME_R2):
  if out.exists() or out.is_symlink():raise ValueError('refusing overwrite')
- suffix={NAME_R2:'R2',NAME_R3:'R3',NAME_R4:'R4',NAME_R5:'R5',NAME_R6:'R6'}.get(profile)
+ suffix={NAME_R2:'R2',NAME_R3:'R3',NAME_R4:'R4',NAME_R5:'R5',NAME_R6:'R6',NAME_R7:'R7'}.get(profile)
  if suffix is None:raise ValueError('unknown timing profile')
  name=NAME.replace('R2',suffix);result=RESULT.replace('R2',suffix);build=BUILD.replace('R2',suffix)
  actual=combined_review(combined,rebuild_kit,profile)
@@ -92,4 +92,4 @@ def package(combined,rebuild_kit,out,profile=NAME_R2):
   if z.testzip() is not None:raise ValueError('invalid report kit')
  print(out.name,out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest())
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('combined',type=Path);p.add_argument('kit',type=Path);p.add_argument('out',type=Path);g=p.add_mutually_exclusive_group();g.add_argument('--r3',action='store_true');g.add_argument('--r4',action='store_true');g.add_argument('--r5',action='store_true');g.add_argument('--r6',action='store_true');a=p.parse_args();package(a.combined,a.kit,a.out,NAME_R6 if a.r6 else NAME_R5 if a.r5 else NAME_R4 if a.r4 else NAME_R3 if a.r3 else NAME_R2)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('combined',type=Path);p.add_argument('kit',type=Path);p.add_argument('out',type=Path);g=p.add_mutually_exclusive_group();g.add_argument('--r3',action='store_true');g.add_argument('--r4',action='store_true');g.add_argument('--r5',action='store_true');g.add_argument('--r6',action='store_true');g.add_argument('--r7',action='store_true');a=p.parse_args();package(a.combined,a.kit,a.out,NAME_R7 if a.r7 else NAME_R6 if a.r6 else NAME_R5 if a.r5 else NAME_R4 if a.r4 else NAME_R3 if a.r3 else NAME_R2)

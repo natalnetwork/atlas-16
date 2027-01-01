@@ -65,3 +65,24 @@ selected as the more localized baseline; R6 retains R4 seed 2 and has
 been prepared from the exact R4 fit/detail and Qsys evidence. R6 vendor
 results remain pending. No
 assembler, programmer, storage or physical access authorized.
+
+Actual R6 successful structural fit and detail review: raw KEY0 reaches
+exactly three qualifier hold bits, and no other unconstrained register
+destinations. Total input paths 132 (−99.41% from R4), output paths 328.
+The 80 reported slow-hot setup paths all originate in
+`atlas_file_transport:req_lease` and terminate at the sector transport
+(75 sector control/seen endpoints, 5 RAM data endpoints). Example
+worst path: 19.655 ns data delay, −0.232 ns slack, through exact
+mover bound comparison → cancel → grant echo → CRC/read mux → CPU ALU
+→ sector RAM data. Cold setup +0.117 ns, all reported holds and
+continuity marker groups nonnegative. Hot pulse report zero violations
+but raw asynchronous loss minimum width remains unqualified. MTBF
+not calculated (no specified synchronizers); raw reset qualifier is
+recognized as a candidate, not qualified by MTBF. Remaining three HPS
+unconstrained clocks and 35 input/39 output ports not waived.
+
+R7 tests one placement-only variable: R6 seed 2 to 3, 4 compiler cores
+unchanged per explicit user preference. No RTL, pin, Qsys or constraints
+change; actual R6 detailed evidence and QSF lineage verified. If this
+does not close timing, analyze the long same-cycle authority/readback
+path with a cycle-accurate deny-on-loss invariant before changing logic.

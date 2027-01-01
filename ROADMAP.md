@@ -2843,3 +2843,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Independent full offline FS checker bound to held descriptor and qualified transition to writable mount.
 - [x] Actual Document v4 R6 fit: reset input-path fanout reduction 99.41%; one hot setup corner still negative.
 - [ ] R6 targeted paths, reset fanout, recovery/removal, pulse and synchronizer evidence; then next seed/structural experiment (four cores unchanged).
+- [x] Actual R6 targeted review: 3 raw KEY0 paths; 80 reported hot negatives in one file-to-sector path family.
+- [ ] R7 exact R6 RTL/seed3/four cores actual fit; if fail, cycle-accurate path split without weakening immediate loss denial.
