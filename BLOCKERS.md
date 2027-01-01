@@ -2226,3 +2226,5 @@ review remain open. No assembler, programming or media authorization.
 - Real HPS cold-start with exact generated QTS and isolated pinned Linux remains unobserved. Separate diagnostic image contains no RBF; actual provider must independently establish owner/image/map/clock/continuity/reset/drain/independent fail-safe before bridge control or data access. A built adapter is not permission to act.
 
 - R8 Ressourcen-Lease: ARM-Quellbaustein kompiliert, aber kein physischer Aufrufer. Eine unabhängige qualifizierte Board-Worker-Freigabe/Fence und reale isolierte Boot-Evidenz bleiben zwingend; kein automatischer Zugriff.
+
+- Physical R8 isolated boot: four SPL banners but no main-stage UART; root cause not proven. R2 instrumentation build available; reproduce Kaltstart with safe isolated SD and exact UART capture before authorizing any board provider.

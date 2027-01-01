@@ -2263,3 +2263,5 @@ Prefer detached read-only mount for external file selection/import: no namespace
 - Board provider scope: only lightweight HPS-to-FPGA and exactly nine F2SDRAM port bits; full HPS-to-FPGA / FPGA-to-HPS held reset. Independently qualified witnesses mandatory before each ordered transition; no blind reset or retry on failure.
 
 - R8 Fenster-Lease: exakt QMR3-Profil 5 und fünf fest definierte Bereiche, unabhängiger Eligibility-Zeuge, keine Registerzugriffe im Mapping-Baustein. Ressourcen- und Task-Referenzen bleiben bei unsicherem Close erhalten; Teilakquisition wird rückwärts ohne MMIO zurückgerollt. Keine automatische Treiberregistrierung.
+
+- R8 physical first boot: do not infer DDR fault from four SPL banners. Instrument original pinned source after UART initialization, preserve all original isolation operations, exact QTS and subsequent main U-Boot/Linux payload. Trace determines the last observed operation only.

@@ -2973,3 +2973,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 Freeze the verified Document45 R8-Seed3 internal 45-MHz design, subject to remaining external I/O and physical acceptance. Actual RBF and handoff generated, exact QTS and isolated Linux diagnostic prepared. Prioritize first cold-start evidence on separately approved spare media, actual protected HPS provider and ordered LW/DDR lifecycle, native disk/HID and combined AtlasOS validation; defer further hardware additions.
 
 - R8 (2027-01-01): Exakte fünf QMR3-Fenster, geordnete Reservierung und Rückabwicklung als inaktiver ARM-Provider-Quellbaustein getestet. Nächster Freigabeschritt: unabhängige Board-Worker-Eligibility, nachweislich schliessbarer Lebenszyklus, isolierter physischer Boot.
+
+- R8 actual isolated boot begins at SPL, not yet main U-Boot. R2 UART-only source trace adds twelve stage markers; test before further provider admission.

@@ -2260,3 +2260,5 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - 2027-01-01: Document45 R8 internal timing baseline frozen; exact HPS handoff and QTS, isolated HPS boot diagnostic, strict descriptor and ordered bridge source gate. Physical deployment distinct and still open.
 
 - R8: geordnete, rückrollbare Registerfenster-Lease mit genau fünf QMR3-Aperturen; ARM-Kernelobjekt kompiliert, kein physischer Aufrufer.
+
+- R8 physical SPL reaches UART; add R2 marker-only preloader diagnosis, preserve all other image bytes.

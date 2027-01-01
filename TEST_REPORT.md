@@ -8980,3 +8980,7 @@ R6 diagnostic candidate: isolate row-offset arithmetic after the pixel-side desc
 ### 2027-01-01 — R8 window lease, source-only
 - `test_atlas_r8_window_lease.c`: PASS exact five-window acquisition, ten rollback points, two eligibility failures, bounded ordered lease. No real mappings.
 - `test_atlas_hps_kmod_build.py --built-in --fpga-api`: PASS actual ARM Linux 5.15 built-in object/archive compilation; verifies request/release, ioremap/iounmap, QMR3 validator and lease calls, no registration/readl/writel references. Existing C90 mixed declaration warnings remain. No linked boot image or physical read/write.
+
+### R8 first physical isolated cold start and R2 trace source
+- Real UART: four SPL banners, no main U-Boot, no isolation or Linux marker. Existing UART sequence reviewer returned false. Cause unknown; not qualified.
+- R2 source: 33 marker-only diff/order tests, actual four-banner trace classified without root-cause claim. Exact original pinned source/QTS reconstructed; real ARM build and isolation verifier passed. New image retains exact original MBR, FAT, kernel, DTB and main U-Boot; only 4 redundant SPL images change. Five corrupted SFP mutations rejected. Output SHA256 `fd220d424869fe8ba5fcbc507787cd914a012dedb10240061d8533975913a6ba`. No new hardware access or admission.
