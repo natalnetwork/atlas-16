@@ -26,7 +26,7 @@ from atlas_atx3_gui_font import encode_font,BANKS,WORDS
 class Native(Combined):
  def __init__(self,img,l,disk,font):
   super().__init__();self.rom=struct.unpack('<90112H',img);self.labels=l;self.sel=2
-  self.disk=disk;self.dev=1;self.lba=0;self.idx=0;self.delay=0;self.requests=[];self.hal_words=0;self.mode_trace=[];self.steps=0
+  self.disk=disk;self.error_lba=None;self.dev=1;self.lba=0;self.idx=0;self.delay=0;self.requests=[];self.hal_words=0;self.mode_trace=[];self.steps=0
   self.ram[45:50]=header(disk);self.ram[44]=8;self.ram[31]=2;self.ram[3611]=7
   self.ram[189]=1
   f=struct.unpack(f'<{WORDS}H',encode_font(font))
@@ -41,13 +41,13 @@ class Native(Combined):
   if a==0x6481:
    if self.dev==3 and self.delay:
     self.delay-=1
-    if self.delay==0:self.dev=21
+    if self.delay==0:self.dev=13 if self.error_lba==self.lba else 21
    return self.dev
   if a==0x6485:
    assert self.dev==149 and 0<=self.idx<256
    self.hal_words+=1
    return struct.unpack_from('<H',self.disk,self.lba*512+self.idx*2)[0]
-  if a==0x6486:return 0
+  if a==0x6486:return int(self.error_lba==self.lba)
   return super().read(a)
  def write(self,a,v):
   a&=32767;v&=65535
@@ -86,7 +86,7 @@ class Native(Combined):
   self.pc=self.labels['KEY_POLL'][1];self.step_native()
   for n in range(6_000_000):
    if self.pc==self.labels['KEY_POLL'][1]:return
-   if self.pc in tuple(self.labels[k][1] for k in ('DOS_OWNER_STOP','DOS2R_LOADER_TRAP','PGUI_STOP','DOS2T_SCENE_TRAP') if k in self.labels):
+   if self.pc in tuple(self.labels[k][1] for k in ('DOS_OWNER_STOP','DOS2R_LOADER_TRAP','PGUI_STOP','DOS2T_SCENE_TRAP','PD_LAUNCH_STOP') if k in self.labels):
     raise AssertionError(('native fail-stop',self.pc,self.sel,self.ram[155],self.ram[188]))
    self.step_native()
   raise AssertionError(('poll timeout',self.pc,self.sel,self.ram[155],self.ram[188]))
@@ -102,20 +102,21 @@ class Native(Combined):
    if self.ram[155]==1 and self.ram[14104]==2:raise AssertionError(('launch produced error modal',self.ram[188],self.ram[14105:14110]))
   raise AssertionError(('direct launch did not reach interactive app',self.ram[155],self.ram[188],self.ram[44],self.dev,self.requests))
  def close_app(self):
+  previous_text=self.mode_requests.count(0)
   self.keyboard=140;self.poll();self.keyboard=0
   for i in range(25000):
    self.poll()
-   assert 0 not in self.mode_requests,'closing direct GUI app requested TEXT'
+   assert self.mode_requests.count(0)==previous_text,'closing direct GUI app requested TEXT'
    if self.ram[14051]==self.ram[14084]==1 and self.ram[14109]==0 and self.ram[155]==1 and self.mode:
     assert self.ram[2785]==0 and self.ram[3610]==0
     return
   raise AssertionError(('direct close did not restore Desktop',self.ram[155],self.ram[188],self.ram[14109]))
 
 
-def test(old=False):
+def test(old=False,errors=False):
  source=profile_source(FONT,True)
  flags=dict(**FLAGS,protected_desktop_menu_font=FONT,protected_terminal_modal=True,protected_gui_banked=True)
- raw,_,l,b,_=build_rom(source,**flags,**({} if old else {'protected_direct_launch':True}))
+ raw,_,l,b,_=build_rom(source,**flags,**({} if old else {'protected_direct_launch':True,'protected_app_errors':errors}))
  font=import_font(FONT,size=14,codepoints=range(32,127))
  from test_atlas_protected_terminal_modal import expected_frame
  normal,_=expected_frame()
@@ -140,4 +141,4 @@ def test(old=False):
   print('PASS direct native',name,'actual read-only sectors',m.requests,'HAL words',m.hal_words,'mode writes',m.mode_requests,flush=True)
 
 if __name__=='__main__':
- p=argparse.ArgumentParser();p.add_argument('--old',action='store_true');a=p.parse_args();test(a.old)
+ p=argparse.ArgumentParser();p.add_argument('--old',action='store_true');p.add_argument('--errors',action='store_true');a=p.parse_args();assert not(a.old and a.errors);test(a.old,a.errors)
