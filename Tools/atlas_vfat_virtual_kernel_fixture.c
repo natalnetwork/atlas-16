@@ -13,6 +13,7 @@
 #include <string.h>
 #include <sys/mount.h>
 #include <sys/reboot.h>
+#include <sys/random.h>
 #include <sys/stat.h>
 #include <sys/statfs.h>
 #include <sys/statvfs.h>
@@ -23,6 +24,11 @@
 #include "atlas_vfat_volume_receipt.h"
 #include "atlas_vfat_clean_header.h"
 #include "atlas_vfat_preflight.h"
+#ifdef ATLAS_NATIVE_IMPORT_FIXTURE
+#include "atlas_file_snapshot_import.h"
+#include "atlas_file_mount_witness.h"
+#include "atlas_file_store.h"
+#endif
 
 #ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
 /* Test-only observation faults. Actual mount stays read-only. No media
@@ -50,6 +56,7 @@ static int jguard(void *path,int fd){struct stat a,b;return stat(path,&a)||fstat
 static int journal(const char *p){NEED(!mkdir(p,0700));int fd=open(p,O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(fd>=0);return fd;}
 static int empty_bytes(const void *p,size_t n){const unsigned char *b=p;for(size_t i=0;i<n;++i)if(b[i])return 0;return 1;}
 static int guest_mode(void){char b[4096];int fd=open("/proc/cmdline",O_RDONLY|O_CLOEXEC);NEED(fd>=0);ssize_t n=read(fd,b,sizeof b-1);NEED(n>0&&n<(ssize_t)sizeof b-1);NEED(!close(fd));b[n]=0;
+ if(strstr(b," atlas_journal=offline_import"))return 16;
  if(strstr(b," atlas_journal=offline_capture"))return 15;
  if(strstr(b," atlas_journal=offline_cli_corrupt"))return 14;
  if(strstr(b," atlas_journal=offline_cli_handoff"))return 13;
@@ -105,6 +112,66 @@ static int preflight(void){
     atlas_vfat_preflight_close(p);
     return ret;
 }
+#ifdef ATLAS_NATIVE_IMPORT_FIXTURE
+static void read_digest(const char *path,uint8_t out[32]){
+    int fd=open(path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);NEED(fd>=0);
+    uint8_t one;
+    NEED(read(fd,out,32)==32&&read(fd,&one,1)==0&&!close(fd));
+}
+static int guest_native_import(atlas_vfat_provisional_ro *ro){
+    /* QEMU built-in RNG is a synthetic guest entropy source. Do not
+     * lower the production getrandom requirement or inject guessed seed. */
+    mod("virtio-rng");uint8_t probe;int entropy_ready=0;
+    for(unsigned i=0;i<100;++i){
+        if(getrandom(&probe,1,GRND_NONBLOCK)==1){entropy_ready=1;break;}
+        NEED(errno==EAGAIN||errno==EINTR);usleep(100000);
+    }
+    NEED(entropy_ready);puts("GUEST kernel entropy ready through synthetic virtio RNG");
+
+    uint8_t wanted[32]={0x2b,0x07,0x81,0x10,0x57,0xdf,0x88,0x70,0x86,0xf0,0x6a,0x67,0xed,0xc6,0xeb,0xf9,0x11,0xde,0x8b,0x67,0x41,0x15,0x6e,0x7a,0x2e,0xb1,0x41,0x6a,0x4b,0x8b,0x1b,0x2e};
+    uint8_t digest[32],initial[32],expected[32];size_t n=0;
+    uint8_t *payload=malloc(ATLAS_VFAT_RO_CAPTURE_MAX),*back=malloc(ATLAS_VFAT_RO_CAPTURE_MAX);
+    NEED(payload&&back);
+    NEED(atlas_vfat_provisional_ro_capture(ro,"BIG.BIN",wanted,payload,ATLAS_VFAT_RO_CAPTURE_MAX,&n,digest)==AVRR_OK&&n==ATLAS_VFAT_RO_CAPTURE_MAX&&!memcmp(wanted,digest,32));
+    read_digest("/expected-initial.sha256",initial);
+    read_digest("/expected-import.sha256",expected);
+    atlas_mount_witness *sw=NULL,*jw=NULL;
+    NEED(atlas_mount_witness_open("/atlas-store",&sw)==AMW_OK&&atlas_mount_witness_open("/atlas-journal",&jw)==AMW_OK);
+    int sfd=atlas_mount_witness_dup_fd(sw),jfd=atlas_mount_witness_dup_fd(jw);
+    NEED(sfd>=0&&jfd>=0);
+    atlas_store *store=NULL;
+    NEED(atlas_store_open_guarded(sfd,3,NULL,0,NULL,0,NULL,NULL,atlas_mount_witness_guard,sw,&store)==FWR_OK);
+    atlas_journal *journal=NULL;
+    NEED(atlas_journal_open_guarded(jfd,1,NULL,NULL,atlas_mount_witness_guard,jw,&journal)==AJ_OK);
+    close(sfd);close(jfd);
+    atlas_durable_backend backend;atlas_fwr_result prior,current;
+    NEED(atlas_store_backend(store,&backend)==0&&backend.inspect(backend.context,&prior)==0&&prior.code==FWR_OK&&!memcmp(prior.receipt.digest,initial,32));
+    atlas_journal_snapshot snap;
+    NEED(atlas_journal_state(journal,&snap)==AJ_OK&&snap.phase==AJ_CLEAR);
+    atlas_durable *d=atlas_durable_create(journal,&backend,10000);NEED(d);
+    /* Synthetic trusted local owner only. No board MMIO or native
+     * transport authority is obtained from the external medium. */
+    atlas_fwr_ingress ingress={snap.boot,1,1};uint32_t epoch=0;
+    NEED(atlas_durable_bind(d,&ingress,&prior.receipt,0,&epoch)==FWR_OK&&epoch);
+    struct atlas_snapshot_import_result result;
+    int ir=atlas_file_snapshot_import(d,&ingress,epoch,"IMPORTED.BIN",payload,n,digest,&result);
+    printf("GUEST import result=%d frames=%u wire=%u outcome=%u phase=%u OSerrno=%u\n",
+       ir,result.frames,(unsigned)result.last_reply[6]+256u*result.last_reply[7],
+       result.last_reply[22],result.last_reply[84],(unsigned)result.last_reply[86]+256u*result.last_reply[87]);
+    NEED(ir==ASI_COMMITTED&&result.frames==8194);
+    NEED(atlas_journal_state(journal,&snap)==AJ_OK&&snap.phase==AJ_RESOLVED&&snap.length==n&&!memcmp(snap.digest,digest,32)&&!strcmp(snap.name,"IMPORTED.BIN"));
+    NEED(backend.inspect(backend.context,&current)==0&&current.code==FWR_OK&&current.receipt.generation==prior.receipt.generation+1&&!memcmp(current.receipt.digest,expected,32)&&!memcmp(snap.observed.digest,expected,32));
+    size_t size=0;atlas_fwr_result detail;
+    NEED(atlas_store_read_file(store,&current.receipt,"IMPORTED.BIN",back,ATLAS_VFAT_RO_CAPTURE_MAX,&size,&detail)==FWR_OK&&size==n&&!memcmp(payload,back,n));
+    NEED(atlas_store_read_file(store,&current.receipt,"ORIGINAL.TXT",back,8,&size,&detail)==FWR_OK&&size==8&&!memcmp(back,"original",8));
+    NEED(atlas_vfat_provisional_ro_check(ro)==AVPF_RO_DETACHED);
+    NEED(atlas_durable_finish(d,&ingress,1)==AJ_OK);
+    NEED(atlas_journal_state(journal,&snap)==AJ_OK&&snap.phase==AJ_CLEAR);
+    atlas_durable_destroy(d);atlas_journal_close(journal);atlas_store_close(store);
+    atlas_mount_witness_close(sw);atlas_mount_witness_close(jw);free(back);free(payload);
+    return 1;
+}
+#endif
 static void txn(uint8_t t[16],unsigned x){for(unsigned i=0;i<16;++i)t[i]=(uint8_t)(x+i);}
 int main(void){
  if(getpid()!=1){fputs("Refusing to run outside disposable guest PID1.\n",stderr);return 2;}
@@ -138,7 +205,7 @@ int main(void){
     atlas_vfat_preflight *p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
     atlas_vfat_preflight_close(p);shutdown_guest(1);
  }
- if((mode>=5&&mode<=11)||mode==15){
+ if((mode>=5&&mode<=11)||mode==15||mode==16){
     NEED(pre==AVFH_CLEAR);
     uint32_t maj,min;uint64_t seq;observed_identity(&maj,&min,&seq);
     atlas_vfat_preflight *p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
@@ -155,14 +222,25 @@ int main(void){
     NEED(rc==AVPF_OFFLINE_REFUSED&&detail==AVO_CHECKER_IDENTITY&&empty_bytes(&r,sizeof r)&&atlas_vfat_preflight_check(p)==AVPF_OFFLINE_REFUSED);
     atlas_vfat_preflight_close(p);p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
     puts("GUEST incorrect checker digest refused");
-    if((mode>=8&&mode<=11)||mode==15){
+    if((mode>=8&&mode<=11)||mode==15||mode==16){
         atlas_vfat_provisional_ro *ro=NULL;
 #ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
         fixture_hide_readonly=mode==10;fixture_second_checker=mode==11;fixture_check_count=0;
 #endif
         rc=atlas_vfat_provisional_ro_open(&p,checker,pin,15000,&ro);
         printf("GUEST provisional RO check code=%d\n",rc);
-        if(mode==15){
+        if(mode==16){
+#ifdef ATLAS_NATIVE_IMPORT_FIXTURE
+            NEED(rc==AVPF_RO_DETACHED&&ro&&!p);
+            NEED(guest_native_import(ro));
+            atlas_vfat_provisional_ro_close(ro);
+            NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
+            atlas_vfat_preflight_close(p);p=NULL;
+            puts("GUEST FAT32 to AtlasFS durable import and independent image digest PASS");
+#else
+            NEED(0);
+#endif
+        }else if(mode==15){
             NEED(rc==AVPF_RO_DETACHED&&ro&&!p);
             uint8_t *data=malloc(ATLAS_VFAT_RO_CAPTURE_MAX);NEED(data);
             uint8_t hash[32],want_big[32]={0x2b,0x07,0x81,0x10,0x57,0xdf,0x88,0x70,0x86,0xf0,0x6a,0x67,0xed,0xc6,0xeb,0xf9,0x11,0xde,0x8b,0x67,0x41,0x15,0x6e,0x7a,0x2e,0xb1,0x41,0x6a,0x4b,0x8b,0x1b,0x2e},want_empty[32]={0xe3,0xb0,0xc4,0x42,0x98,0xfc,0x1c,0x14,0x9a,0xfb,0xf4,0xc8,0x99,0x6f,0xb9,0x24,0x27,0xae,0x41,0xe4,0x64,0x9b,0x93,0x4c,0xa4,0x95,0x99,0x1b,0x78,0x52,0xb8,0x55},want_small[32]={0x0d,0x8d,0xa7,0xdc,0x16,0x9a,0x0c,0x12,0xf0,0xa6,0xf1,0x21,0xb8,0x19,0xca,0x38,0xb0,0x55,0xb6,0xe2,0x44,0x08,0x30,0xf3,0x45,0x3b,0xb6,0xc1,0x7d,0x3c,0x31,0x06};

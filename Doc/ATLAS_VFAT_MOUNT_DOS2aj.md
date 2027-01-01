@@ -185,3 +185,41 @@ Systemfälle und 3 paketierte CLI-Fälle erneut bestanden.
 Rohabbilder unverändert. `Spec/atlas_vfat_detached_capture_results_v1.json`.
 Dies ist die verifizierte Eingabe für den nachfolgenden AtlasDOS-Import,
 noch keine native Dateitransaktion oder reale USB-Freigabe.
+
+### DOS2aj2w: vollständiger FAT32-zu-AtlasFS-Import in ARM-System-VM
+
+Der verifizierte Snapshot wird im HPS über den vorhandenen
+durablen AFW1/AFR1-Dateidienst importiert. Die neue
+`atlas_file_snapshot_import`-Funktion setzt eine bereits unabhängig
+gebundene, exklusive und ruhende Dienstsitzung voraus; sie darf
+keinen Owner erzeugen, aktivieren, wechseln oder freigeben. Nur
+Neuanlage einer Datei, kein implizites Ersetzen. SHA-256 des
+intern kopierten Snapshots wird vor BEGIN erneut geprüft.
+Es folgen genau ein BEGIN, 512-Byte-CHUNKs mit CRC32 und genau ein
+COMMIT; Echo, Token, Zähler und erwartete Antwortzustände werden
+geprüft. Keine Wiederholung von COMMIT, kein automatisches
+RELEASE, keine Wiederverwendung einer unklaren Transaktion.
+
+9 Host-Gruppen prüfen echte AtlasFS-Generationen und den unveränderten
+Vorgänger, 515 Byte, 0 Byte, 4 MiB, falschen Digest, falsche/aktive
+Sitzung, existierenden Namen, gesperrten Sektor, verlorene bzw.
+beschädigte Antwort und ungewissen Commit. Bei einem frühen
+ARM-VM-Boot wurde `getrandom(GRND_NONBLOCK)` tatsächlich mit
+EAGAIN abgewiesen; dadurch blieb der alte Datenbestand erhalten.
+Zusätzlicher früher Entropie-Nachweis verweigert jetzt vor BEGIN
+mit verständlicher lokaler Meldung, kein unsicherer Zufallsersatz.
+Die separate VM nutzt explizit einen gepinnten synthetischen
+VirtIO-RNG, die reale Entropiequelle des Zielsystems bleibt offen.
+
+Im vollständigen Cortex-A9-VM-Test wurden 4 MiB von echtem,
+schreibgeschütztem FAT32 gelesen, 8.194 AFW1-Aufträge verarbeitet
+und über den bestehenden Journal-/Store-Pfad eine neue AtlasFS-
+Generation angelegt. Inhalt, alter Dateibestand, neue Image-SHA
+(gegen separat erzeugtes Python-Referenzimage) und Journalzustand
+stimmen überein. Das externe FAT32-Rohabbild blieb unverändert.
+12 native Store-Tests und 9 frühere Interchange-Gruppen erneut PASS.
+`Spec/atlas_vfat_native_import_results_v1.json`.
+Interner VM-Store ist absichtlich flüchtiges Initramfs; dies
+beweist keinen Stromausfall oder physische Persistenz. Keine
+Änderung der Hardware, Gast-ROM-ABI, reale USB-Freigabe oder
+automatische Einbindung in den AtlasDOS-Launcher.

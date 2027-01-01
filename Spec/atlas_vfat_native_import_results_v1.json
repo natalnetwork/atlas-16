@@ -1,0 +1,35 @@
+{
+  "cases": {
+    "import": {
+      "expected_and_guest_verified_image_sha256": "ac135f4991eea4f95380e882883a2e5f6cabeab14aeb945873e32100a429913a",
+      "guest_lines": [
+        "GUEST replaced same-device node fenced; symlink refused",
+        "GUEST exclusive unmounted scope code=0",
+        "GUEST competing exclusive block open refused",
+        "GUEST pre-mount header code=0",
+        "GUEST incorrect checker digest refused",
+        "GUEST provisional RO check code=8",
+        "GUEST kernel entropy ready through synthetic virtio RNG",
+        "GUEST import result=0 frames=8194 wire=0 outcome=1 phase=0 OSerrno=0",
+        "GUEST FAT32 to AtlasFS durable import and independent image digest PASS",
+        "ATLAS VFAT VIRTUAL KERNEL PASS"
+      ],
+      "guest_pass": true,
+      "host_checker_exit": 0,
+      "initial_image_sha256": "15fcb325462ba2f06e47ba513b2e1104b9be7588527e90e039e283c855dfc709",
+      "internal_store": "isolated volatile initramfs; no power-loss claim",
+      "native_frames": 8194,
+      "raw_image_unchanged": true,
+      "source_bytes": 4194304,
+      "source_chunks": 8192,
+      "synthetic_rng_module_sha256": "5a7501744048fa7c272f6d3991a362b60dc2c7a56a89640d797f75cd075c0cde"
+    }
+  },
+  "device_tree_sha256": "cb35d197143510bcdadf022f925c23735c4e453f4aa7a207cfbc2b6fb99cb24d",
+  "kernel": "6.12.117+deb13-armmp",
+  "kernel_sha256": "1a5b58e752f586291644154ac97cfab4b9aa8236721b68c7fc675d15f746a66d",
+  "physical_hps_execution": false,
+  "target_socfpga_kernel_execution": false,
+  "virtual_machine": "QEMU vexpress-a9 Cortex-A9 TCG",
+  "writable_media_release": false
+}
