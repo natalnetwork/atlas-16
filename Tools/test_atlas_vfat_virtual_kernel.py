@@ -11,6 +11,8 @@ import lzma
 import os
 from pathlib import Path
 import shlex
+import selectors
+import time
 import stat
 import subprocess
 import tempfile
@@ -39,6 +41,7 @@ def cpio(path,init,kernel_modules):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('qemu_root',type=Path);p.add_argument('fat_tools_root',type=Path)
+    p.add_argument('--virtual-cut',action='store_true',help='terminate the spawned QEMU after verified writes, then restart; implies persistent journal')
     p.add_argument('--persistent-journal',action='store_true',help='two clean guest boots with a separate synthetic ext4 journal')
     p.add_argument('--kernel-release',default='6.12.117+deb13-cloud-amd64')
     a=p.parse_args();q=a.qemu_root.resolve();ft=a.fat_tools_root.resolve()
@@ -66,14 +69,33 @@ def main():
             if 'ATLAS VFAT VIRTUAL KERNEL PASS' not in lines or 'ATLAS VFAT VIRTUAL KERNEL FAIL' in lines:
                 raise RuntimeError('guest failed:\n'+'\n'.join(vm.stdout.splitlines()[-30:]))
         journal_result=None
-        if a.persistent_journal:
+        if a.persistent_journal or a.virtual_cut:
             journal=d/'journal.img'
             with journal.open('xb') as f:f.truncate(64*1024*1024)
             run([q/'usr/sbin/mkfs.ext4','-q','-F',journal],env=env)
             args+=['-drive',f'file={journal},if=virtio,format=raw,cache=writeback']
             pos=args.index('-append')+1
-            base=args[pos];args[pos]=base+' atlas_journal=persist'
-            boot(args)
+            base=args[pos];args[pos]=base+(' atlas_journal=cut' if a.virtual_cut else ' atlas_journal=persist')
+            if a.virtual_cut:
+                marker=b'GUEST VIRTUAL CUT READY'
+                with subprocess.Popen([str(x) for x in args],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT) as vm:
+                    captured=bytearray();deadline=time.monotonic()+120
+                    try:
+                        with selectors.DefaultSelector() as sel:
+                            sel.register(vm.stdout,selectors.EVENT_READ)
+                            while marker not in captured:
+                                remain=deadline-time.monotonic()
+                                if remain<=0 or not sel.select(remain):raise RuntimeError('cut marker timeout')
+                                block=os.read(vm.stdout.fileno(),65536)
+                                if not block:raise RuntimeError('guest quit before cut marker')
+                                captured.extend(block)
+                                if len(captured)>4*1024*1024:raise RuntimeError('excessive guest output')
+                        print('GUEST VIRTUAL CUT READY; terminating only spawned virtual machine',flush=True)
+                        vm.kill();vm.wait(timeout=10)
+                        if vm.returncode!=-9:raise RuntimeError('virtual cut not observed')
+                    finally:
+                        if vm.poll() is None:vm.kill();vm.wait(timeout=10)
+            else:boot(args)
             def records(tag):
                 results={}
                 for name in ('new','replace','big','exists'):
@@ -83,13 +105,16 @@ def main():
                     if len(data)!=184:raise RuntimeError('invalid persisted record size')
                     results[name]=data
                 return results
-            before=records('first')
+            before=None if a.virtual_cut else records('first')
             args[pos]=base+' atlas_journal=inspect'
             boot(args)
             after=records('second')
-            if before!=after:raise RuntimeError('persisted intent was modified')
+            if before is not None and before!=after:raise RuntimeError('persisted intent was modified')
+            for name,data in after.items():
+                expected_magic=b'ATVFI1' if name=='replace' else b'ATVFI2'
+                if not data.startswith(expected_magic):raise RuntimeError('invalid persisted record profile')
             run([q/'usr/sbin/e2fsck','-fn',journal],env=env)
-            journal_result={'clean_boots':2,'unchanged_184_byte_records':4,'old_boot_receipt_rejected':2,'ext4_read_only_fsck_exit':0}
+            journal_result={'clean_boots':1 if a.virtual_cut else 2,'unchanged_184_byte_records':0 if a.virtual_cut else 4,'retained_184_byte_records':4,'old_boot_receipt_rejected':2,'ext4_read_only_fsck_exit':0,'virtual_process_cut':a.virtual_cut}
         else:boot(args)
         expected={'PC.TXT':bytes((i*29+7)&255 for i in range(4096)), 'BIG.BIN':bytes((i*5+11)&255 for i in range(4*1024*1024)), 'KEEP.TXT':b'preserved'}
         sums={}
@@ -97,6 +122,16 @@ def main():
             dest=d/('verify-'+name);run([mcopy,'-i',image,'::'+name,dest]);actual=dest.read_bytes()
             if actual!=value:raise RuntimeError('independent host comparison failed: '+name)
             sums[name]={'bytes':len(actual),'sha256':hashlib.sha256(actual).hexdigest()}
-        run([fsck,'-n',image])
-        print(json.dumps({'kernel':a.kernel_release,'virtualization':'QEMU TCG','guest_pass':True,'actual_mount_rejections':['read-only','unsafe exec'],'host_pid_guard':True,'independent_files':sums,'fsck_read_only_exit':0,'physical_media_tested':False,'journal_power_loss_tested':False,'persistent_journal':journal_result},indent=2,sort_keys=True))
+        image_before=hashlib.sha256(image.read_bytes()).digest()
+        check=subprocess.run([str(fsck),'-n',str(image)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,timeout=30)
+        print(check.stdout,flush=True)
+        if hashlib.sha256(image.read_bytes()).digest()!=image_before:raise RuntimeError('read-only filesystem check changed image')
+        dirty=False
+        if a.virtual_cut and check.returncode==1:
+            # This observed kernel/FAT pair retains a dirty flag after
+            # interrupted VM. Report as an unresolved admission blocker,
+            # never repair automatically or label the medium clean.
+            dirty=('Dirty bit is set.' in check.stdout and '65:01/00' in check.stdout and 'Leaving filesystem unchanged.' in check.stdout)
+        if check.returncode!=0 and not dirty:raise RuntimeError('unexpected FAT filesystem check result')
+        print(json.dumps({'kernel':a.kernel_release,'virtualization':'QEMU TCG','guest_pass':True,'actual_mount_rejections':[] if a.virtual_cut else ['read-only','unsafe exec'],'host_pid_guard':True,'independent_files':sums,'fsck_read_only_exit':check.returncode,'fat_dirty_after_virtual_cut':dirty,'writable_media_release':False,'physical_media_tested':False,'journal_power_loss_tested':False,'persistent_journal':journal_result},indent=2,sort_keys=True))
 if __name__=='__main__':main()

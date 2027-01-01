@@ -1,0 +1,42 @@
+{
+  "actual_mount_rejections": [],
+  "cut_point": "after durable operation and verified readback, before eject or any unmount",
+  "fat_dirty_after_virtual_cut": true,
+  "fat_dirty_evidence": "boot status byte offset 65 original 01 / backup 00 and dirty bit remains; no repair attempted",
+  "fat_image_bytes": 67108864,
+  "fault": "SIGKILL only the spawned QEMU process; not physical power loss",
+  "filesystem_gate_open": true,
+  "fsck_read_only_exit": 1,
+  "fsck_read_only_image_unchanged": true,
+  "guest_pass": true,
+  "host_pid_guard": true,
+  "independent_files": {
+    "BIG.BIN": {
+      "bytes": 4194304,
+      "sha256": "2ab4c27c20833547248ad8399e470adbdd25c390abb5e6e349ceb9f695945081"
+    },
+    "KEEP.TXT": {
+      "bytes": 9,
+      "sha256": "0d8da7dc169a0c12f0a6f121b819ca38b055b6e2440830f3453bb6c17d3c3106"
+    },
+    "PC.TXT": {
+      "bytes": 4096,
+      "sha256": "4bdb590eaadb6efc9fc001b29f09b2af9edf289898cd204289fcf5557d97cb87"
+    }
+  },
+  "initial_dirty_volume_admission_code": 0,
+  "journal_image_bytes": 67108864,
+  "journal_power_loss_tested": false,
+  "kernel": "6.12.117+deb13-cloud-amd64",
+  "persistent_journal": {
+    "clean_boots": 1,
+    "ext4_read_only_fsck_exit": 0,
+    "old_boot_receipt_rejected": 2,
+    "retained_184_byte_records": 4,
+    "unchanged_184_byte_records": 0,
+    "virtual_process_cut": true
+  },
+  "physical_media_tested": false,
+  "virtualization": "QEMU TCG",
+  "writable_media_release": false
+}

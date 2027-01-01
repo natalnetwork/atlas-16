@@ -2835,3 +2835,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] DOS2aj2k real virtual ext4 persistent journal across two clean Linux boots; old boot receipts fail closed, unchanged records and FAT files verified independently.
 - [x] Actual Document v4 R5 seed 3: improved worst setup but two failing corners, aggregate TNS worsened; choose R4 for R6.
 - [ ] R6 actual Quartus fit/STA (R4 seed 2 with single qualified board reset); targeted fanout, recovery/removal, pulse width, HPS IO and clocks after fit.
+- [x] DOS2aj2l virtual abrupt stop after durable writes: data/records retained, stale identities rejected.
+- [ ] Dirty-media admission protection: separate read-only pre-mount qualification, exact device binding, no automatic repair or stale certificate; prove actual dirty image refusal before write mount.

@@ -26,6 +26,7 @@ static int empty_bytes(const void *p,size_t n){const unsigned char *b=p;for(size
 static int guest_mode(void){char b[4096];int fd=open("/proc/cmdline",O_RDONLY|O_CLOEXEC);NEED(fd>=0);ssize_t n=read(fd,b,sizeof b-1);NEED(n>0&&n<(ssize_t)sizeof b-1);NEED(!close(fd));b[n]=0;
  if(strstr(b," atlas_journal=inspect"))return 2;
  if(strstr(b," atlas_journal=persist"))return 1;
+ if(strstr(b," atlas_journal=cut"))return 3;
  return 0;}
 static void txn(uint8_t t[16],unsigned x){for(unsigned i=0;i<16;++i)t[i]=(uint8_t)(x+i);}
 int main(void){
@@ -64,6 +65,7 @@ int main(void){
     NEED(!umount2("/volume",0));NEED(!umount2("/journal",0));puts("GUEST cross-boot records preserved; no replay");shutdown_guest(1);
  }
  int fd1=journal(j1),fd2=journal(j2),fd3=journal(j3),fd4=journal(j4);
+ if(mode){int parent=open("/journal",O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(parent>=0);NEED(!fsync(parent));NEED(!close(parent));}
  struct atlas_vfat_intent_create_result c;struct atlas_vfat_new_observation no;
  txn(id,1);d=atlas_vfat_intent_create_new_guarded(v,"PC.TXT",old,sizeof old,fd1,jguard,(void*)j1,id,atlas_vfat_volume_receipt_observe,receipt,&c);
  printf("GUEST create code=%d phase=%d error=%d intent=%d\n",d,c.exchange.phase,c.exchange.error,c.intent_code);NEED(d==AVX_OK&&c.intent_persisted&&c.creation_started);
@@ -79,6 +81,11 @@ int main(void){
  static uint8_t check[AVX_MAX_FILE];size_t n=0;NEED(atlas_vfat_exchange_read(v,"PC.TXT",check,sizeof check,&n).code==AVX_OK&&n==sizeof new&&!memcmp(check,new,n));
  NEED(atlas_vfat_exchange_read(v,"BIG.BIN",check,sizeof check,&n).code==AVX_OK&&n==sizeof big&&!memcmp(check,big,n));
  NEED(atlas_vfat_exchange_read(v,"KEEP.TXT",check,sizeof check,&n).code==AVX_OK&&n==9&&!memcmp(check,"preserved",9));
+ if(mode==3){
+    /* Exact stop point after transaction fsync/readback, before eject or
+       unmount; host terminates the child QEMU, not the physical computer. */
+    puts("GUEST VIRTUAL CUT READY");for(;;)pause();
+ }
  NEED(atlas_vfat_exchange_prepare_eject(v).code==AVX_OK);
  close(fd1);close(fd2);close(fd3);close(fd4);close(external);atlas_vfat_exchange_close(v);atlas_vfat_volume_receipt_close(receipt);atlas_vfat_mount_close(m);
  NEED(!umount2("/volume",0));puts("GUEST normal unmount completed");
