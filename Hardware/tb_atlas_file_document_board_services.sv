@@ -4,7 +4,9 @@
 module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ_PIPELINE=0,SECTOR_STORE=0,CLOCK_PROFILE_HZ=50_000_000,HID=0);
  wire adw_h_quiescent,adw_c_quiescent_host,document_quiescent,document_code_fault;
  wire document_code_policy;
- logic clk=0,pixel_clk=0;always #(HID?500000000.0/CLOCK_PROFILE_HZ:5) clk=~clk;always #6.734 pixel_clk=~pixel_clk;
+ logic clk=0,pixel_clk=0;always #(HID?500000000.0/CLOCK_PROFILE_HZ:5) clk=~clk;// During bulk loading only, hold the independent pixel clock after initial reset.
+ // It resumes at the actual ratio before the native guest can execute.
+ always #6.734 if(!HID||reset||!core_hold) pixel_clk=~pixel_clk;
  logic reset=1,board_ready=0,external_lease=0;
  wire loader_lease,overlay_lease_request;
  assign loader_lease=external_lease&&(LIFETIME==0||overlay_lease_request);
@@ -172,9 +174,9 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
     ck(file_mode_ready,"stable source-only Hack+ mode qualifier");rd(0,val);ck(val==32'h41544232,"ATB2 marker");rd(2,val);ck(val==32'h41544f32,"ATO2 marker");
     command(1,0,0,0,0,0);
     command(2,8,0,0,expected_digest,0);
-    for(integer i=0;i<90112;i++)command(3,0,17'(i),rom[i],0,0);
+    for(integer i=0;i<90112;i++)begin command(3,0,17'(i),rom[i],0,0);if(HID&&(i%16384==16383||i==90111))begin $display("HID exact loader written %0d",i+1);$fflush;end end
     ck(written_words==90112&&core_hold&&retired==0&&!rom_trusted,"writes alone cannot trust");
-    for(integer i=0;i<90112;i++)command(4,0,17'(i),rom[i],0,rom[i]);
+    for(integer i=0;i<90112;i++)begin command(4,0,17'(i),rom[i],0,rom[i]);if(HID&&(i%16384==16383||i==90111))begin $display("HID exact loader verified %0d",i+1);$fflush;end end
     ck(verified_words==90112&&loader_digest==expected_digest&&core_hold&&retired==0&&!rom_trusted,"readback hash alone cannot release");
     command(5,0,0,0,0,0);
     ck(image_ready&&published_pages==8&&core_hold&&rom_trusted==!wrong&&document_code_policy==!wrong&&retired==0,"pinned trust at held publication");

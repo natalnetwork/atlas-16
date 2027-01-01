@@ -56,3 +56,17 @@ old port declarations passed; native full-ROM guest key readback remains
 a separate test. Physical input still requires a qualified bitstream,
 target kernel, exclusive trusted session, typed host loader/driver, and
 actual evdev keyboard/mouse service; no physical access authorized.
+
+### Native CPU input readback
+
+A distinct short guest fixture loads one 32,768-word page via the real
+overlay store, independently verifies the words, releases the simulated
+CPU and reads mapped keyboard and pointer registers using actual Hack+
+instructions at the 45 MHz/720p configuration. With actual typed MMIO
+and gate, it passed 40 checks: keyboard, X/Y, buttons, atomic metadata,
+legacy mailbox injection ignored, key release, authority loss and
+refused replay. This fixture deliberately does not claim AFSM authorization
+or the complete authenticated 90,112-word OS image. The combined full-ROM
+run exceeded its first 600-second simulation budget, without a result;
+a second run allows more time and pauses pixel activity only while the
+CPU is held, resuming the real ratio before native execution.

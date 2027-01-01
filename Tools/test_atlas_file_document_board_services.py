@@ -29,5 +29,5 @@ def main():
    if a.case and a.case!=name:continue
    image=d/(name+'.hex');image.write_text(''.join(f'{w:04x}\n' for w in struct.unpack('<90112H',data)))
    sha=hashlib.sha256(data).hexdigest();print('Running actual exact typed ROM readback',name,sha,flush=True)
-   subprocess.run([str(iv/'bin/vvp'),'-M',str(ivl),str(exe),f'+rom={image}',f'+digest={sha}',*(['+wrong'] if name!='pinned' else [])],check=True,timeout=600)
+   subprocess.run([str(iv/'bin/vvp'),'-M',str(ivl),str(exe),f'+rom={image}',f'+digest={sha}',*(['+wrong'] if name!='pinned' else [])],check=True,timeout=1800 if a.hid else 600)
 if __name__=='__main__':main()

@@ -2887,3 +2887,6 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Versioned protected AFSM HID path/driver/core wiring and actual native keyboard/mouse boot integration; no raw mailbox shortcut.
 - [x] AFSM5 independent MMIO and gate, exact profile map, kernel dispatch and typed guest input paths, actual C/RTL client and 45 source-only fit integration.
 - [ ] Full native pinned ROM keyboard and pointer functional proof, typed host loader and selected evdev service, actual 45 MHz vendor fit with HID5 and target driver/kernel release; physical keyboard/mouse test.
+- [x] C typed ATB2 full eight-page load/readback with cryptographic pin, explicit RUN and AFSM5 admin heartbeat; host and Cortex-A9 synthetic fixture including terminal faults.
+- [x] Actual native core typed HID keyboard/pointer readback with one-page source-only fixture; legacy raw writes ignored, neutral on withdrawal.
+- [ ] Combine complete exact pinned ROM with native HID; C-to-real-RTL loop, target HPS integration and physical keyboard/USB acceptance.
