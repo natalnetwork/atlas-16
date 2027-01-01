@@ -40,7 +40,7 @@ while {[gets $fp line]>=0} {lassign [split $line "\t"] name domain;dict set inve
 close $fp
 proc get_registers args {
  global inventory
- set names [lindex $args 0]
+ set names [lindex $args end]
  if {$names eq "*"} {return [dict keys $inventory]}
  set out {}
  foreach n $names {if {[dict exists $inventory $n]} {lappend out $n}}
@@ -48,9 +48,29 @@ proc get_registers args {
 }
 proc foreach_in_collection {v collection body} {upvar 1 $v item;foreach item $collection {uplevel 1 $body}}
 proc get_collection_size {c} {llength $c}
-proc get_register_info {opt reg} {return $reg}
-proc get_clocks {opt reg} {global inventory;return [list [dict get $inventory $reg]]}
-proc get_clock_info {opt c} {return $c}
+proc get_register_info {opt reg} {
+ if {$opt eq "-name"} {return $reg}
+ if {$opt eq "-clock_edges"} {return [list "edge:$reg"]}
+ error "unsupported register info"
+}
+proc get_edge_info {opt edge} {
+ global inventory
+ if {$opt ne "-src"} {error "unsupported edge info"}
+ set edge [lindex $edge 0]
+ if {[string first "edge:" $edge]==0} {return "pin:[string range $edge 5 end]"}
+ if {[string first "synch:" $edge]==0} {return "driver:[dict get $inventory [string range $edge 6 end]]"}
+ error "unknown edge"
+}
+proc get_node_info {opt pin} {
+ if {$opt ne "-synch_edges"} {error "unsupported node info"}
+ return [list "synch:[string range $pin 4 end]"]
+}
+proc get_clocks {filter} {return {S P}}
+proc get_clock_info {opt c} {
+ if {$opt eq "-name"} {return $c}
+ if {$opt eq "-targets"} {return [list "driver:$c"]}
+ error "unsupported clock info"
+}
 set cuts 0;set maxs 0;set mins 0;set skews 0
 proc assert_pair {argslist} {
  global inventory

@@ -3,7 +3,7 @@
 # a clock-group cut. All pixel-local arithmetic and second sync stages
 # remain ordinarily timed; unknown/missing endpoint is a build error.
 proc atlas_d45_select {prefix leaf clock} {
-    global atlas_d45_register_names
+    global atlas_d45_register_names atlas_d45_clock_targets
     set names {}
     set prefix "${prefix}|"
     foreach n $atlas_d45_register_names {
@@ -12,16 +12,24 @@ proc atlas_d45_select {prefix leaf clock} {
         if {[regexp -- $leaf $tail]} {lappend names $n}
     }
     if {[llength $names] == 0} {error "Document45 CDC missing endpoint $prefix $leaf"}
-    set selected [get_registers $names]
+    set selected [get_registers -nowarn $names]
     set observed {}
     foreach_in_collection reg $selected {
         set n [get_register_info -name $reg]
         lappend observed $n
-        set clocks [get_clocks -of_objects $reg]
-        if {[get_collection_size $clocks] != 1} {error "Document45 CDC ambiguous clock $n"}
-        foreach_in_collection c $clocks {
-            if {[get_clock_info -name $c] ne $clock} {error "Document45 CDC wrong clock $n"}
-        }
+        # Quartus Standard 25.1 has no get_clocks -of_objects.
+        # Direct edge/PLL target traversal was proven in read_sdc on the
+        # actual R3 post-map database; abort on any unknown topology.
+        set ce [get_register_info -clock_edges $reg]
+        if {[llength $ce] != 1} {error "Document45 CDC ambiguous clock edge $n"}
+        set pin [get_edge_info -src $ce]
+        set se [get_node_info -synch_edges $pin]
+        if {[llength $se] != 1} {error "Document45 CDC ambiguous clock driver $n"}
+        set driver [get_edge_info -src $se]
+        if {![dict exists $atlas_d45_clock_targets $driver]} {error "Document45 CDC unknown clock driver $n"}
+        set hits [dict get $atlas_d45_clock_targets $driver]
+        if {[llength $hits] != 1} {error "Document45 CDC ambiguous clock $n"}
+        if {[lindex $hits 0] ne $clock} {error "Document45 CDC wrong clock $n"}
     }
     if {[lsort -unique $observed] ne [lsort -unique $names] || [llength $observed] != [llength $names]} {
         error "Document45 CDC exact endpoint selection differs $prefix $leaf"
@@ -42,11 +50,17 @@ proc atlas_d45_bundle {prefix source capture src dst per} {
     lappend atlas_d45_bundles [list $a $b $per]
 }
 proc atlas_d45_apply {sys pix} {
-    global atlas_d45_register_names atlas_d45_cuts atlas_d45_bundles
+    global atlas_d45_register_names atlas_d45_cuts atlas_d45_bundles atlas_d45_clock_targets
     if {$sys eq $pix} {error "Document45 requires distinct generated clocks"}
     set atlas_d45_register_names {}
     foreach_in_collection reg [get_registers *] {
         lappend atlas_d45_register_names [get_register_info -name $reg]
+    }
+    set atlas_d45_clock_targets {}
+    foreach_in_collection c [get_clocks *] {
+        foreach_in_collection t [get_clock_info -targets $c] {
+            dict lappend atlas_d45_clock_targets $t [get_clock_info -name $c]
+        }
     }
     set atlas_d45_cuts {}
     set atlas_d45_bundles {}
