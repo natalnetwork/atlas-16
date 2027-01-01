@@ -2258,3 +2258,5 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Writer: vollständiger 720p/HID/HPS-DDR-RTL-A/B-Vergleich identisches ROM und Disk, 12 exakte Frames. Dritter Key 272,575 → 55,909 ms modelliert (4,875×); echte Boardfreigabe weiterhin offen.
 
 - 2027-01-01: Document45 R8 internal timing baseline frozen; exact HPS handoff and QTS, isolated HPS boot diagnostic, strict descriptor and ordered bridge source gate. Physical deployment distinct and still open.
+
+- R8: geordnete, rückrollbare Registerfenster-Lease mit genau fünf QMR3-Aperturen; ARM-Kernelobjekt kompiliert, kein physischer Aufrufer.

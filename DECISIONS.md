@@ -2261,3 +2261,5 @@ Prefer detached read-only mount for external file selection/import: no namespace
 
 - R8: retain internal 45-MHz hardware with positive audited timing instead of further seed hunting. Separate external I/O and physical qualification.
 - Board provider scope: only lightweight HPS-to-FPGA and exactly nine F2SDRAM port bits; full HPS-to-FPGA / FPGA-to-HPS held reset. Independently qualified witnesses mandatory before each ordered transition; no blind reset or retry on failure.
+
+- R8 Fenster-Lease: exakt QMR3-Profil 5 und fünf fest definierte Bereiche, unabhängiger Eligibility-Zeuge, keine Registerzugriffe im Mapping-Baustein. Ressourcen- und Task-Referenzen bleiben bei unsicherem Close erhalten; Teilakquisition wird rückwärts ohne MMIO zurückgerollt. Keine automatische Treiberregistrierung.

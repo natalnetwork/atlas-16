@@ -2224,3 +2224,5 @@ review remain open. No assembler, programming or media authorization.
 
 - R8 internal timing scope accepted; remaining 72 vendor HPS I/O aliases, two internal DDR ignored constraints, three HPS clocks, external FPGA/JTAG/HPS I/O and six uncalculated synchronizer chains are distinct review items. No blanket timing waiver.
 - Real HPS cold-start with exact generated QTS and isolated pinned Linux remains unobserved. Separate diagnostic image contains no RBF; actual provider must independently establish owner/image/map/clock/continuity/reset/drain/independent fail-safe before bridge control or data access. A built adapter is not permission to act.
+
+- R8 Ressourcen-Lease: ARM-Quellbaustein kompiliert, aber kein physischer Aufrufer. Eine unabhängige qualifizierte Board-Worker-Freigabe/Fence und reale isolierte Boot-Evidenz bleiben zwingend; kein automatischer Zugriff.

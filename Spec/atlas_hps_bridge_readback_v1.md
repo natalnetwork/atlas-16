@@ -112,3 +112,25 @@ post-state, unexpected state, loss after effect, repeated begin,
 effect failures and no replay. Actual ARM built-in object compile
 retains fpga_bridge_enable/disable and the new policy calls; no
 mapping or platform-driver auto-registration added.
+
+### R8 exact register-window lease (source only)
+
+After separate qualification, the built-in board worker can claim only the
+five fitted QMR3 resources. The kernel wrapper validates the actual complete
+platform descriptor set and pinned QMR3 hash/profile 5 before mapping. The
+portable lease normalizes by port ID and requires exact base/span pairs; any
+missing, duplicate, wrong or extra aperture is refused. A single owner holds
+its device/task references, requests each memory region before mapping it and
+reverses the exact sequence on failure. No MMIO load/store occurs in the
+adapter. Re-evaluation of the independent eligibility witness surrounds
+acquisition and precedes teardown; an unqualified close holds the lease rather
+than dropping it. No automatic platform binding or physical caller exists.
+The module build remains inert. No access to DDR or service admission follows
+from this resource ownership step.
+
+Host tests cover all ten reserve/map failure positions, both eligibility
+failure points, malformed resource sets, reordered descriptors, and repeated
+open/close refusal. The actual ARM built-in object retained Linux region and
+mapping APIs, QMR3 validation and lease calls; no registration or register
+I/O symbol was present. Physical correctness of eligibility/continuity and
+teardown must still be independently qualified.

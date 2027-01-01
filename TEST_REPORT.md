@@ -8976,3 +8976,7 @@ R6 diagnostic candidate: isolate row-offset arithmetic after the pixel-side desc
 - Actual Fit and STA successful; 202 canonical reports independently accepted, all four skew scopes positive with zero full-report violations, same normalized logical reset and bundle endpoints. Full R8 technical evidence summarized in Spec/atlas_document45_r8_fit_observed.md.
 - Assembler/CPF success, 308 payload hashes, final XML/seq exact vs Qsys; 5 mutations. Exact offline QTS conversion reproduced; 3 mutants. Two isolated ARM preloader builds; direct pinned Linux-boot chain built and ELF verified; 8 host gate failures, 6 media structure mutations, 10 UART marker mutations. No physical action.
 - Minimal bridge register classification 131,076 exhaustive cases plus 49,175 prior observations. New bridge transition host tests for ordered opens/closes, every missing witness and stale/lost post-state/refusal. Actual ARM built-in object retains exact Linux bridge APIs and policy, no mapping/registration introduced. No physical qualification.
+
+### 2027-01-01 — R8 window lease, source-only
+- `test_atlas_r8_window_lease.c`: PASS exact five-window acquisition, ten rollback points, two eligibility failures, bounded ordered lease. No real mappings.
+- `test_atlas_hps_kmod_build.py --built-in --fpga-api`: PASS actual ARM Linux 5.15 built-in object/archive compilation; verifies request/release, ioremap/iounmap, QMR3 validator and lease calls, no registration/readl/writel references. Existing C90 mixed declaration warnings remain. No linked boot image or physical read/write.

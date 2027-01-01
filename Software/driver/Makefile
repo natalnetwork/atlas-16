@@ -23,3 +23,6 @@ CFLAGS_atlas_hps_continuity_policy.o += -std=gnu11
 # R8 ordered bridge transitions; no automatic registration or caller.
 atlas16_hps_transport-y += atlas_hps_r8_bridge_transition.o
 CFLAGS_atlas_hps_r8_bridge_transition.o += -std=gnu11
+# R8 exact window lease, no automatic claim or register access.
+atlas16_hps_transport-y += atlas_hps_r8_window_lease.o atlas_hps_r8_window_kernel.o
+CFLAGS_atlas_hps_r8_window_lease.o += -std=gnu11
