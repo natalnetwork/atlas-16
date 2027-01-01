@@ -52,3 +52,38 @@ AFSM evidence review regression passed unchanged. Actual Qsys and
 system PLL generation, Map/Fit/TimeQuest, unconstrained path/CDC review,
 target provider and board test are still outstanding. Even a positive
 reported Fit candidate grants no hardware access or programming approval.
+
+### Actual generated 45 MHz profile and next CDC evidence gate (2027-01-01)
+
+The actual Quartus 25.1 generation archives have been reviewed. The
+26 fabric clock fields were checked at 45 MHz, HPS DDR remains 400 MHz
+with 25 MHz reference and unchanged 50 MHz NAND reference. The generated
+system has four reviewed relative windows, 36 native AXI signals and
+256-bit DDR data. The separately generated standalone system PLL uses
+50 MHz reference, 45 MHz output, zero phase and 50% duty. Quartus exited
+successfully; its standalone assignment-only QIP does not itself list
+the single Verilog wrapper. The reviewer accepts only the exact checked
+pair of hashes, and the source-pinned Fit QSF explicitly declares the
+wrapper. The actual generated output is not checked into the public repo.
+The fit-only kit's 250 manifest entries were revalidated; no bitstream
+included, and no vendor fitter result yet.
+
+After the real fit, `Tools/package_atlas_document45_cdc.py` binds every
+original source and returned report to the exact successful Map/Fit/STA
+archive, and requires the two actual derived clocks, retained overlay/
+CPU/HID and intended pins. It permits negative timing for diagnosis only.
+No source edits, synthesis, fitter, assembler or hardware programming.
+The clock names are taken from the reported clock inventory, not guessed;
+the generated Tcl checks unique selection. Collect 43 detail operations:
+unconstrained and clock-transfer maps, actual fitted register inventory,
+four process/temperature corners of MTBF and minimum pulse width, plus
+setup/hold/recovery/removal paths to both system and pixel clocks.
+Every source and original report is checked before and after TimeQuest.
+The reviewer checks the prior archive identity, all returned report
+statuses and corner labels, register inventory/MTBF membership and
+unconstrained counts against the original report. A completed diagnostic
+is not a timing waiver, actual async loss slot qualification, HPS lifetime
+proof, physical access authorization or boot release. Synthetic tests
+cover incorrect inputs, changed local files/reports, exact observed
+Quartus version annotation, negative timing, ambiguous clocks and Tcl
+failure preservation; actual vendor execution is pending.
