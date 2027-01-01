@@ -34,7 +34,7 @@ struct atlas_kio_core {
     struct atlas_kio_backend backend;
     struct atlas_kio_receipt receipt;
     const void *file_token;
-    __u32 state,seen_nonfresh;
+    __u32 state,seen_nonfresh,profile;
     struct atlas_continuity_policy *continuity; /* private, exclusive per-event storage */
 };
 /* Kernel wrapper must own an exclusive lifecycle and its mutex across

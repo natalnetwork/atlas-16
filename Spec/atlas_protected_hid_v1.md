@@ -11,3 +11,48 @@ The first physical AtlasOS ROM720 shell accepted VERSION from KEY1. The board te
 ## Integration design before next full board fit
 
 The existing AFSM 128-byte aperture has reserved words 23–31. Prefer a versioned AFSM v5 input extension in this already verified device boundary, rather than a sixth raw legacy mailbox mapping. Freeze v4 semantics when feature off; explicitly expose HID capability/version, typed key/sample writes and status/sequence/fault, reject unknown writes and invalid byte enables, do not alias command/loader or owner-control words. Authority must be actual authenticated protected configuration epoch, positive ROM trusted/RUN/board ready/continuity, and independent kernel exclusive session; not guest-provided or caller-provided identity. Input and filesystem owner lifecycle remain distinct. Any epoch loss, loader/CPU hold, clock/reset loss, kernel revoke or transport error neutralizes input. Use existing keyboard/mouse outputs in hps_mailbox only via explicit typed signals; no injection on legacy host address bus. Existing native 854 coordinate interface maps to 1280×720; do not convert twice. Update version-specific kernel aperture/word/direction whitelist and exact profile review, add actual C protected transport callback, test real ROM receives HELLO and cursor motion with I2C/DDR traffic plus lost/replayed requests; protect other AFSM commands from HID. No Qsys base-address change needed if v5 is proven inside current reserved words, still new source/bitstream/profile validation. Actual HPS boot and USB test remain explicitly open.
+
+## AFSM5 implementation and source profile (2027-01-01)
+
+Opt-in `DOCUMENT_HID=1` requires document, lifetime and continuity support. The
+AFSM address and channel count remain unchanged. The new QMR3,3,5,5,0
+profile explicitly binds the five existing apertures and AFSM v5; QMR2
+remains an independent v4 profile. No automatic fallback across profiles.
+
+| Word (32-bit) | Direction | Meaning |
+|---|---|---|
+| 23 | R | capability 0x35444948 (HID5) |
+| 24 | R | ready, fault, staged, mouse-valid bits 0–3 |
+| 25 | W | stage one initialized key code |
+| 26 | W | stage atomic native mouse sample |
+| 27 | W | commit: 24-bit sequence in bits 31–8, operation 1=key or 2=mouse |
+| 28/29 | R | next/last accepted sequence |
+| 30 | R | result: 0 initial/staged, 1 accepted, 2 denied, 3 malformed, 4 authority lost |
+
+The FPGA gate only exposes input after independent board and ROM RUN
+authority plus continuity, with neutral keyboard/mouse on loss. HID has no
+file owner/lease creation authority. The direct typed guest mux disables
+legacy mailbox keyboard/mouse writes in this profile. A malformed command
+or subcycle permit loss fences input and clears the staged request. C
+client never retries uncertain operations; if a result is ambiguous it
+revokes the protected transport. GPIO, USB discovery and raw MMIO are not
+included in this protocol.
+
+Verified independent and combined logical results: gate 271, standalone
+MMIO 58, AFSM5 integration 68 + 72 (malformed input does not affect owner),
+v4 integration 52 and existing v4/v3/v1 regression/mutation checks. Actual
+C-to-RTL command client passed 28 checks, 7 injected faults; portable
+kernel dispatch passed 80 v4 and 36 v5 checks, 5 prior mutations rejected.
+Four changed kernel objects built against pinned Cyclone V ARM Linux
+5.15.1 sources. Generic synthesis has 657 cells, 16 asynchronous FF groups,
+no latches or combinational SCC; this is not device utilization or timing.
+No kernel image linkage, physical boot or input device was tested.
+
+The source-only Document45-HID candidate preserves the exact 45 MHz ROM,
+Qsys source and pixel PLL. Fit packaging is intentionally gated on fresh
+actual vendor-generated Qsys and 45 MHz system PLL evidence, not old 50 MHz
+evidence or a modified SDC alone. Source delta/structural elaboration with
+old port declarations passed; native full-ROM guest key readback remains
+a separate test. Physical input still requires a qualified bitstream,
+target kernel, exclusive trusted session, typed host loader/driver, and
+actual evdev keyboard/mouse service; no physical access authorized.

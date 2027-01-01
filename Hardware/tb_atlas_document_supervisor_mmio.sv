@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // Real board authority below the new candidate supervisor. Loader/store
 // observations are test stimuli, not a physical HPS or FPGA.
-module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=1,TEST_HEARTBEAT_TICKS=2000,CONTINUITY=0,FAULT_KIND=0,PREARM_LOSS=0);
+module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=1,TEST_HEARTBEAT_TICKS=2000,CONTINUITY=0,FAULT_KIND=0,PREARM_LOSS=0,HID=0,HID_BAD=0);
  logic clk=0;always #5 clk=~clk;
  logic reset=1,board_ready=0;
  logic overlay_session_ready=0,overlay_target_lease_valid=0,overlay_device_drained=0;
@@ -45,6 +45,7 @@ module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=
  logic [31:0] avs_writedata=0;
  wire [31:0] avs_readdata;
  wire avs_waitrequest;
+ wire [15:0] hid_key;wire [31:0] hid_mouse_packed;wire [13:0] hid_mouse_sequence;wire hid_mouse_valid;
  wire [4:0] d_address;wire d_read,d_write,d_waitrequest,d_reset;
  wire [3:0] d_byteenable;wire [31:0] d_writedata,d_readdata;
  atlas_file_admin_window endpoint(.h_clk(clk),.reset(CONTINUITY?continuity_bus_reset:reset),
@@ -53,7 +54,7 @@ module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=
    .h_readdata(avs_readdata),.h_waitrequest(avs_waitrequest),
    .d_address(d_address),.d_read(d_read),.d_write(d_write),.d_byteenable(d_byteenable),
    .d_writedata(d_writedata),.d_readdata(d_readdata),.d_waitrequest(d_waitrequest),.d_reset(d_reset));
- atlas_file_supervisor_mmio #(.HEARTBEAT_TICKS(TEST_HEARTBEAT_TICKS),.DOCUMENT_PROFILE(PROFILE),.DOCUMENT_LIFETIME(LIFETIME),.DOCUMENT_CONTINUITY(CONTINUITY)) dut(
+ atlas_file_supervisor_mmio #(.HEARTBEAT_TICKS(TEST_HEARTBEAT_TICKS),.DOCUMENT_PROFILE(PROFILE),.DOCUMENT_LIFETIME(LIFETIME),.DOCUMENT_CONTINUITY(CONTINUITY),.DOCUMENT_HID(HID)) dut(
    .reset(CONTINUITY?reset:d_reset),.avs_address(d_address),.avs_read(d_read),.avs_write(d_write),
    .avs_byteenable(d_byteenable),.avs_writedata(d_writedata),.avs_readdata(d_readdata),
    .avs_waitrequest(d_waitrequest),.*);
@@ -162,7 +163,9 @@ module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=
    rd(20,32'h34474643,32'hffffffff);
    rd(21,32'h00000407,32'h0000048f); // joint assertion, not release/valid
    @(negedge clk);reset=0;board_ready=1;repeat(5)tick();
-   rd(1,4,32'hffffffff);
+   rd(1,HID?5:4,32'hffffffff);
+   if(HID)begin rd(23,32'h35444948,32'hffffffff);rd(24,0,32'hffffffff);wr(25,65,15);rd(30,2,32'hffffffff);ck(hid_key==0,"HID before ROM trust denied");end
+   else rd(23,0,32'hffffffff);
    claim(); // CPU is still held; bootstrap must not require arm.
    rd(21,32'h00000407,32'h0000048f);
    wr(22,32'h344d5241,15); // too early: cannot arm by stale request
@@ -194,6 +197,12 @@ module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=
    @(negedge clk);avs_write=0;repeat(2)tick();rd(21,0,32'h000000a0);
    wr(22,32'h344d5241,15);repeat(2)tick();
    rd(21,32'h000001bf,32'h000001ff);
+   if(HID)begin
+      repeat(6)tick();rd(24,1,32'hf);rd(28,1,32'hffffffff);
+      wr(25,65,15);ck(hid_key==0,"HID staging has no effect");wr(27,32'h101,15);rd(30,1,32'hffffffff);ck(hid_key==65,"typed HID after ROM trust/continuity before file manager");
+      wr(26,32'ha6880401,15);wr(27,32'h202,15);rd(30,1,32'hffffffff);ck(hid_mouse_valid&&hid_mouse_packed==32'ha6880401&&hid_mouse_sequence==1,"atomic pointer via real AFSM window");
+      if(HID_BAD)begin wr(25,32'h10041,15);wr(27,32'h301,15);rd(24,2,32'hf);ck(hid_key==0&&!hid_mouse_valid,"malformed HID neutralizes only HID");end
+   end
    manager();stage(1,1,7);command(4,1);ck(owner_enabled&&management_access,"armed manager and owner actual authority");
    // A sub-cycle native CPU reset must drop the authority before any
    // subsequent edge, and permanently fence this FPGA configuration.
@@ -206,6 +215,7 @@ module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=
    endcase
    #0;
    ck(!trusted_manager_request&&!trusted_owner_request&&!management_access&&!owner_enabled,"raw clock-between-edge reset immediately fences manager/owner");
+   if(HID)ck(hid_key==0&&!hid_mouse_valid,"raw continuity loss neutralizes HID immediately");
    #1;force_cpu_reset=0;force_host_reset=0;continuity_external_loss=0;#1;ck(!owner_enabled&&!trusted_owner_request&&!overlay_lease_request,"loss cannot restore owner or loader even before next edge");
    repeat(3)tick();rd(21,32'h00000040,32'h000000c0);
    ck(!overlay_lease_request&&core_hold,"sticky loss drops loader and holds CPU without combinational loop");
@@ -221,7 +231,7 @@ module tb_atlas_document_supervisor_mmio #(parameter integer LIFETIME=0,PROFILE=
    ck(avs_waitrequest&&avs_readdata==0,"cannot read physical conduit under its actual reset");
    @(negedge clk);continuity_bus_reset=0;avs_read=0;repeat(3)tick();
    rd(21,32'h00000040,32'h000000c0);
-   $display("PASS %0d AFSM v4 continuity integration checks",checks);$finish;
+   $display("PASS %0d AFSM v%0d continuity integration checks",checks,HID?5:4);$finish;
  end
 `else
  initial begin

@@ -5,6 +5,7 @@ No code from evidence is executed; no board access authorized.
 import argparse,hashlib,json,tarfile,tempfile,xml.etree.ElementTree as ET
 from pathlib import Path,PurePosixPath
 from review_document_file_qsys import review as review_structure
+from review_full_file_qsys import review as review_full
 from prepare_atlas_document_clock45 import sha,need,MODULE
 BASE_EVIDENCE='fe4f86815e0c23a3817a21542c1407f33cae40134847304b6020ccf2b097e337'
 BASE_META='d62f47993c63c599a5f685deb8d6d09717b8f8eb7e7427733ded62e8ab9d2f35'
@@ -48,7 +49,7 @@ def inspect(prior,new):
  need(sha(raw)==BASE_META,'wrong original metadata')
  with tempfile.TemporaryDirectory() as td:
   d=Path(td)/'evidence';extract(new,d);need((d/'qsys-generate.exit-code').read_text().strip()=='0','Qsys did not generate successfully');need(sha((d/(MODULE+'.qsys')).read_bytes())==SOURCE45,'not exact 45MHz source')
-  m=d/(MODULE+'.sopcinfo');v=d/MODULE/'synthesis'/(MODULE+'.v');clocks=check_clocks(xml(raw),xml(m.read_bytes()));structure=review_structure(m,v)
-  return dict(clocks=clocks,structure=structure,generated_profile_metadata_reviewed=True,generated_qip_and_handoff_review_required=True,board_fit_verified=False,physical_access_allowed=False)
+  m=d/(MODULE+'.sopcinfo');v=d/MODULE/'synthesis'/(MODULE+'.v');clocks=check_clocks(xml(raw),xml(m.read_bytes()));structure=review_structure(m,v);inventory_review=review_full(d,document45=True)
+  return dict(clocks=clocks,structure=structure,full_inventory=inventory_review,generated_profile_metadata_reviewed=True,generated_qip_and_handoff_review_required=True,board_fit_verified=False,physical_access_allowed=False)
 if __name__=='__main__':
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('prior',type=Path);p.add_argument('new',type=Path);a=p.parse_args();print(json.dumps(inspect(a.prior,a.new),indent=2,sort_keys=True))

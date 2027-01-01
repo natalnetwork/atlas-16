@@ -10,6 +10,7 @@
 #define ATLAS_KIO_MAP_WINDOWS 5u
 #define ATLAS_KIO_ADMIN_V3 3u
 #define ATLAS_KIO_ADMIN_V4 4u
+#define ATLAS_KIO_ADMIN_V5 5u
 struct atlas_kio_resource {__u32 port;__u64 base,span;};
 typedef int (*atlas_kio_sha256)(void *,const __u8 *,size_t,__u8[32]);
 /* Source-only QMR1 review data never authorizes hardware access. Pin

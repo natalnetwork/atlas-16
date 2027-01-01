@@ -126,6 +126,10 @@ int atlas_file_admin_open_document_continuity(const atlas_file_admin_io *io,unsi
 {
     return open_profile(io,polls,out,4);
 }
+int atlas_file_admin_open_document_hid(const atlas_file_admin_io *io,unsigned polls,atlas_file_admin **out)
+{
+    return open_profile(io,polls,out,5);
+}
 int atlas_file_admin_observe_lifetime(atlas_file_admin *a,atlas_file_admin_lifetime_status *out)
 {
     if(!out)return SUP_INVALID;
@@ -164,7 +168,7 @@ int atlas_file_admin_start_manager(atlas_file_admin *a)
     uint32_t s;int rc=state(a,&s);if(rc!=SUP_OK)return rc;
     const uint32_t required=LOADER_REQ|LEASE|ROM|DRAINS;
     if((s&(required|HOLD|MANAGER_REQ|MANAGER|OWNER_REQ|OWNER_LIVE|NATIVE_ACTIVE|PENDING))!=required)return SUP_DENIED;
-    if(!doc_drained(a)||(a->profile==4&&!doc_code_clear(a)))return SUP_DENIED;
+    if(!doc_drained(a)||(a->profile>=4&&!doc_code_clear(a)))return SUP_DENIED;
     rc=issue(a,START_MANAGER);if(rc!=SUP_OK)return rc;
     return wait_state(a,MANAGER|MANAGER_REQ|PENDING|ROM|HOLD,MANAGER|MANAGER_REQ|ROM);
 }
@@ -227,7 +231,7 @@ int atlas_file_admin_stop_manager(atlas_file_admin *a)
 }
 int atlas_file_admin_stop_all(atlas_file_admin *a)
 {
-    if(a&&a->profile==4)return SUP_DENIED;
+    if(a&&a->profile>=4)return SUP_DENIED;
     int rc=issue(a,STOP_ALL);if(rc!=SUP_OK)return rc;
     rc=wait_state(a,REQS|LEASE|MANAGER|OWNER_LIVE|ROM|HOLD|PENDING,HOLD);
     if(rc==SUP_OK)a->closed=true;
@@ -236,7 +240,7 @@ int atlas_file_admin_stop_all(atlas_file_admin *a)
 int atlas_file_admin_request_continuity_shutdown(atlas_file_admin *a)
 {
     if(!a)return SUP_INVALID;
-    if(a->profile!=4)return SUP_DENIED;
+    if(a->profile<4)return SUP_DENIED;
     uint32_t s;int rc=state(a,&s);if(rc!=SUP_OK)return rc;
     if((s&(MANAGER_REQ|MANAGER|OWNER_REQ|OWNER_LIVE|NATIVE_ACTIVE|PENDING|DRAINS))!=DRAINS||!doc_drained(a))return SUP_DENIED;
     /* Unlike legacy STOP_ALL, released CPU reset is terminal loss in v4.

@@ -1,9 +1,35 @@
 #!/usr/bin/env python3
 """Review returned vendor system-PLL generation evidence, no timing approval."""
 import argparse,json,re,tempfile,math
-from pathlib import Path
+from pathlib import Path,PurePosixPath
 from review_atlas_document_clock45_qsys import extract
 from prepare_atlas_document_clock45 import need,sha
+from review_full_file_qsys import FILE_RE,META_RE,META
+
+def qip_refs(root,qip):
+ # Narrow accepted vendor QIP grammar, no general Tcl or execution.
+ seen=set();refs={};root=root.resolve()
+ pll_assignment=re.compile(r'set_instance_assignment -name (PLL_COMPENSATION_MODE|PLL_AUTO_RESET|PLL_BANDWIDTH_PRESET) (DIRECT|OFF|AUTO) -to "\*atlas_system_pll[_A-Za-z0-9]*\*\|altera_pll:altera_pll_i\*\|\*"')
+ def visit(path):
+  path=path.resolve(strict=True);need(path.is_relative_to(root) and path not in seen and path.is_file() and path.stat().st_size<=100000,'unsafe/repeated PLL QIP');seen.add(path);refs[path.relative_to(root).as_posix()]=sha(path.read_bytes())
+  for line in path.read_text().splitlines():
+   line=line.strip()
+   if not line:continue
+   if line.startswith('#'):need(not line.endswith('\\'),'comment continuation');continue
+   m=FILE_RE.fullmatch(line)
+   if m:
+    role,ref=m.groups();p=PurePosixPath(ref);need(not p.is_absolute() and '..' not in p.parts and str(p)==ref,'unsafe PLL QIP reference')
+    roles={'VERILOG_FILE':{'.v'},'SYSTEMVERILOG_FILE':{'.v','.sv'},'MISC_FILE':{'.cmp','.ppf'},'QIP_FILE':{'.qip'}}
+    need(role in roles and p.suffix in roles[role],'unsupported PLL QIP file role');target=(path.parent/ref).resolve(strict=True);need(target.is_relative_to(root) and target.is_file() and target.stat().st_size<=100000,'missing/unsafe PLL synthesis reference')
+    if role=='QIP_FILE':visit(target)
+    else:
+     n=target.relative_to(root).as_posix();need(n not in refs,'duplicate PLL synthesis reference');refs[n]=sha(target.read_bytes())
+    continue
+   m=META_RE.fullmatch(line)
+   if m and m[1] in META:continue
+   m=pll_assignment.fullmatch(line)
+   need(m is not None and dict(PLL_COMPENSATION_MODE='DIRECT',PLL_AUTO_RESET='OFF',PLL_BANDWIDTH_PRESET='AUTO')[m[1]]==m[2],'unrecognized PLL QIP statement')
+ visit(qip);return refs
 
 def inspect_dir(d):
  need((d/'ip-generate.exit-code').read_text().strip()=='0','ip-generate unsuccessful')
@@ -28,8 +54,8 @@ def inspect_dir(d):
  need(re.search(r'\.locked\s*\(\s*locked\s*\)',s) and re.search(r'\.rst\s*\(\s*rst\s*\)',s),'PLL lock/reset not connected')
  # QIP names at least reference the actual generated HDL file(s); full QIP
  # and any added metadata/constraints reviewed before next package.
- q=scripts[0].read_text();need(wrapper[0][0].name in q and (p.name in q or p==wrapper[0][0]),'QIP missing synthesis HDL reference')
- return dict(system_pll_source_checked=True,reference_mhz=ref,output_mhz=out,phase_ps=0,duty_percent=50,wrapper_sha256=sha(wrapper[0][0].read_bytes()),pll_sha256=sha(p.read_bytes()),qip_sha256=sha(scripts[0].read_bytes()),fit_verified=False,physical_access_allowed=False)
+ refs=qip_refs(d,scripts[0]);need(wrapper[0][0].relative_to(d).as_posix() in refs and p.relative_to(d).as_posix() in refs,'QIP missing synthesis HDL reference')
+ return dict(system_pll_source_checked=True,reference_mhz=ref,output_mhz=out,phase_ps=0,duty_percent=50,wrapper_sha256=sha(wrapper[0][0].read_bytes()),pll_sha256=sha(p.read_bytes()),qip_sha256=sha(scripts[0].read_bytes()),qip_relative_path=scripts[0].relative_to(d).as_posix(),referenced_file_sha256=refs,fit_verified=False,physical_access_allowed=False)
 def inspect(archive):
  with tempfile.TemporaryDirectory() as td:
   d=Path(td)/'evidence';extract(archive,d);return inspect_dir(d)

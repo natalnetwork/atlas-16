@@ -14,6 +14,7 @@ int atlas_kio_map_validate_profile(const __u8 *map,size_t len,const __u8 expecte
 {
     static const __u8 magic[8]={'Q','M','R','1',1,5,0,0};
     static const __u8 continuity[8]={'Q','M','R','2',2,5,4,0};
+    static const __u8 hid[8]={'Q','M','R','3',3,5,5,0};
     /* Exact Cyclone V DE10-Nano LW aperture independently observed in
      * Stage A .sopcinfo, and proposed profile-v3 relative ranges. The
      * Python gate also compares both actual generated CPU views and
@@ -29,6 +30,7 @@ int atlas_kio_map_validate_profile(const __u8 *map,size_t len,const __u8 expecte
        le32(map+8)!=0xff200000u||le32(map+12)!=0x200000u||zero(map+96,32)||zero(map+128,32))return -1;
     if(!memcmp(map,magic,8))version=ATLAS_KIO_ADMIN_V3;
     else if(!memcmp(map,continuity,8))version=ATLAS_KIO_ADMIN_V4;
+    else if(!memcmp(map,hid,8))version=ATLAS_KIO_ADMIN_V5;
     else return -1;
     for(unsigned i=0;i<5;++i){
         const __u8 *p=map+16+16*i;

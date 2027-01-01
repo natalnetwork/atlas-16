@@ -2,7 +2,7 @@
 module tb_atlas_hid_gate;
  reg clk=0,rst=1,permit=0,key_write=0,mouse_write=0;always #10 clk=~clk;
  reg [31:0] key_data=0,mouse_data=0;
- wire [15:0] key;wire [31:0] mouse_packed;wire [13:0] mouse_sequence;wire mouse_valid,rejected;
+ wire [15:0] key;wire [31:0] mouse_packed;wire [13:0] mouse_sequence;wire mouse_valid,rejected,ready;
  atlas_hid_gate dut(.*);
  integer checks=0;
  task ck(input logic good,input string msg);if(good!==1)$fatal(1,"%s",msg);else checks++;endtask

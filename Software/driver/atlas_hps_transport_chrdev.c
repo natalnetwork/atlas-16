@@ -167,7 +167,7 @@ int atlas_kio_chrdev_register(const struct atlas_kio_registration *cfg,struct at
     {
         const struct atlas_kio_backend backend={d,anchor_observe,anchor_read,anchor_write,anchor_fence};
         rc=kernel_error(atlas_kio_core_init_profile(&d->core,&binding.pins,&backend,binding.admin_profile,
-            binding.admin_profile==ATLAS_KIO_ADMIN_V4?&d->continuity:NULL));
+            binding.admin_profile>=ATLAS_KIO_ADMIN_V4?&d->continuity:NULL));
     }
     if(rc)goto detach;
     d->provider_owner=binding.owner;d->provider_context=binding.context;d->authorize=cfg->authorize;

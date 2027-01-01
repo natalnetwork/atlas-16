@@ -4,7 +4,7 @@
 // supplied by this logical module. Durable recovery is a trusted host
 // responsibility, not proven by a staged number or a command.
 module atlas_file_supervisor_mmio #(
- parameter integer HEARTBEAT_TICKS=250000000,DOCUMENT_PROFILE=0,DOCUMENT_LIFETIME=0,DOCUMENT_CONTINUITY=0
+ parameter integer HEARTBEAT_TICKS=250000000,DOCUMENT_PROFILE=0,DOCUMENT_LIFETIME=0,DOCUMENT_CONTINUITY=0,DOCUMENT_HID=0
 )(
  input logic clk,reset,board_ready,
  input logic overlay_session_ready,overlay_target_lease_valid,overlay_device_drained,
@@ -26,7 +26,12 @@ module atlas_file_supervisor_mmio #(
  output wire avs_waitrequest,
  output wire overlay_lease_request,trusted_manager_request,trusted_owner_request,trusted_owner_recovered,
  output logic [63:0] trusted_owner_boot,trusted_owner_lease,
- output logic [15:0] trusted_owner_id
+ output logic [15:0] trusted_owner_id,
+ // V5 only, explicit typed input outputs; legacy profiles are neutral.
+ output wire [15:0] hid_key,
+ output wire [31:0] hid_mouse_packed,
+ output wire [13:0] hid_mouse_sequence,
+ output wire hid_mouse_valid
 );
  localparam [7:0] CLAIM_LOADER=1,HEARTBEAT=2,START_MANAGER=3,START_OWNER=4,
                    STOP_OWNER=5,STOP_MANAGER=6,STOP_ALL=7;
@@ -43,7 +48,8 @@ module atlas_file_supervisor_mmio #(
  logic [31:0] stage_id;
  wire profile_valid=(DOCUMENT_PROFILE==0||DOCUMENT_PROFILE==1)&&
      (DOCUMENT_LIFETIME==0||(DOCUMENT_LIFETIME==1&&DOCUMENT_PROFILE==1))&&
-     (DOCUMENT_CONTINUITY==0||(DOCUMENT_CONTINUITY==1&&DOCUMENT_LIFETIME==1&&DOCUMENT_PROFILE==1));
+     (DOCUMENT_CONTINUITY==0||(DOCUMENT_CONTINUITY==1&&DOCUMENT_LIFETIME==1&&DOCUMENT_PROFILE==1))&&
+     (DOCUMENT_HID==0||(DOCUMENT_HID==1&&DOCUMENT_CONTINUITY==1&&DOCUMENT_LIFETIME==1&&DOCUMENT_PROFILE==1));
  wire continuity_valid,continuity_loss,continuity_diag;
  wire [31:0] continuity_status;
  wire awake=!reset&&board_ready&&profile_valid&&armed&&!sticky_fault&&!closed&&!continuity_loss;
@@ -82,7 +88,19 @@ module atlas_file_supervisor_mmio #(
  // A configured v4 guard never makes service-reset status itself stall.
  // This does NOT make MMIO safe when the Qsys bus/bridge/clock is down.
  assign avs_waitrequest=(continuity_diag||continuity_loss)?continuity_bus_reset:(reset||!board_ready||!armed||!profile_valid);
- wire bus_accept=bus_active&&!avs_waitrequest&&!continuity_diag&&!continuity_loss;
+ wire raw_bus_accept=bus_active&&!avs_waitrequest&&!continuity_diag&&!continuity_loss;
+ wire hid_select=DOCUMENT_HID==1&&avs_address>=23;
+ wire bus_accept=raw_bus_accept&&!hid_select;
+ wire [31:0] hid_rdata;
+ generate if(DOCUMENT_HID==1&&DOCUMENT_CONTINUITY==1&&DOCUMENT_LIFETIME==1&&DOCUMENT_PROFILE==1)begin:typed_hid
+    // Loader/board/continuity authority only; independent of file owner.
+    wire hid_permit=overlay_lease_request&&continuity_valid&&valid_run&&!document_code_fault;
+    atlas_hid_mmio hid(.clk(clk),.rst(reset),.permit(hid_permit),.accept(raw_bus_accept&&hid_select),
+      .read_en(avs_read),.write_en(avs_write),.address(avs_address),.byteenable(avs_byteenable),.wdata(avs_writedata),.rdata(hid_rdata),
+      .key(hid_key),.mouse_packed(hid_mouse_packed),.mouse_sequence(hid_mouse_sequence),.mouse_valid(hid_mouse_valid));
+ end else begin:no_hid
+    assign hid_rdata=0;assign hid_key=0;assign hid_mouse_packed=32'ha6000000;assign hid_mouse_sequence=0;assign hid_mouse_valid=0;
+ end endgenerate
  wire malformed_access=avs_byteenable!=4'hf||(avs_read&&avs_write);
  wire [23:0] command_sequence=avs_writedata[31:8];
  wire [7:0] opcode=avs_writedata[7:0];
@@ -123,16 +141,18 @@ module atlas_file_supervisor_mmio #(
     if((continuity_diag||continuity_loss)&&!continuity_bus_reset&&avs_read&&!malformed_access)begin
        case(avs_address)
            0:avs_readdata=32'h4d534641;
-           1:avs_readdata=4;
+           1:avs_readdata=DOCUMENT_HID==1?32'd5:32'd4;
            10:if(continuity_loss)avs_readdata={29'b0,LOST};
            20:avs_readdata=32'h34474643;
            21:avs_readdata=continuity_status;
            default:avs_readdata=0;
        endcase
+    end else if(raw_bus_accept&&hid_select)begin
+       avs_readdata=hid_rdata;
     end else if(bus_accept&&avs_read&&!malformed_access)begin
        case(avs_address)
            0:avs_readdata=32'h4d534641;
-           1:avs_readdata=DOCUMENT_CONTINUITY==1?32'd4:(DOCUMENT_LIFETIME==1?32'd3:(DOCUMENT_PROFILE==1?32'd2:32'd1));
+           1:avs_readdata=DOCUMENT_HID==1?32'd5:(DOCUMENT_CONTINUITY==1?32'd4:(DOCUMENT_LIFETIME==1?32'd3:(DOCUMENT_PROFILE==1?32'd2:32'd1)));
            2:avs_readdata=status;
            3:avs_readdata={8'b0,next_sequence};
            10:avs_readdata={29'b0,result};

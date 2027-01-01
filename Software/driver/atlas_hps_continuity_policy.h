@@ -10,9 +10,10 @@
 struct atlas_continuity_policy {
  struct atlas_kio_backend backend;
  struct atlas_kio_receipt receipt;
- __u32 status,rank,arm_issued,nonfresh,phase;
+ __u32 status,rank,arm_issued,nonfresh,phase,profile;
 };
 int atlas_continuity_bind(struct atlas_continuity_policy *,const struct atlas_kio_backend *,const struct atlas_kio_receipt *);
+int atlas_continuity_bind_profile(struct atlas_continuity_policy *,const struct atlas_kio_backend *,const struct atlas_kio_receipt *,__u32 profile);
 int atlas_continuity_probe(struct atlas_continuity_policy *);
 /* This is invoked only by the protected transport during authenticated
  * START_MANAGER. The caller still issues the typed AFSM command and

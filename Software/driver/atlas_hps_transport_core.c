@@ -71,7 +71,7 @@ static int initial_ports(struct atlas_kio_core *c)
         for(unsigned i=0;i<sizeof fields/sizeof *fields;++i){
             __u32 v=0;
             if(c->continuity&&fields[i].port==ATLAS_KIO_AFSM&&fields[i].word==1){
-                if(c->backend.read32(c->backend.context,fields[i].port,fields[i].word,&v)||v!=ATLAS_KIO_ADMIN_V4)return 0;
+                if(c->backend.read32(c->backend.context,fields[i].port,fields[i].word,&v)||v!=c->profile)return 0;
             }else if(c->backend.read32(c->backend.context,fields[i].port,fields[i].word,&v)||v!=fields[i].value)return 0;
         }
     return 1;
@@ -81,9 +81,9 @@ int atlas_kio_core_init_profile(struct atlas_kio_core *c,const struct atlas_kio_
 {
     if(!c||!pins||!b||!b->observe||!b->read32||!b->write32||!b->revoke||
        zero(pins->kernel_boot,16)||zero(pins->bitstream,32)||zero(pins->qsys_map,32))return ATLAS_KIO_INVALID;
-    if(profile!=ATLAS_KIO_ADMIN_V3&&profile!=ATLAS_KIO_ADMIN_V4)return ATLAS_KIO_INVALID;
-    if((profile==ATLAS_KIO_ADMIN_V3&&policy)||(profile==ATLAS_KIO_ADMIN_V4&&(!policy||!zero(policy,sizeof *policy))))return ATLAS_KIO_INVALID;
-    memset(c,0,sizeof *c);c->pins=*pins;c->backend=*b;c->state=NEW;c->continuity=policy;return ATLAS_KIO_OK;
+    if(profile!=ATLAS_KIO_ADMIN_V3&&profile!=ATLAS_KIO_ADMIN_V4&&profile!=ATLAS_KIO_ADMIN_V5)return ATLAS_KIO_INVALID;
+    if((profile==ATLAS_KIO_ADMIN_V3&&policy)||(profile>=ATLAS_KIO_ADMIN_V4&&(!policy||!zero(policy,sizeof *policy))))return ATLAS_KIO_INVALID;
+    memset(c,0,sizeof *c);c->pins=*pins;c->backend=*b;c->state=NEW;c->continuity=policy;c->profile=profile;return ATLAS_KIO_OK;
 }
 int atlas_kio_core_init(struct atlas_kio_core *c,const struct atlas_kio_pins *pins,const struct atlas_kio_backend *b)
 {return atlas_kio_core_init_profile(c,pins,b,ATLAS_KIO_ADMIN_V3,NULL);}
@@ -106,15 +106,17 @@ int atlas_kio_core_open(struct atlas_kio_core *c,const void *token)
     c->receipt=a.receipt;
     if(c->continuity){
         const struct atlas_kio_backend guard={c,continuity_observe,continuity_read,continuity_write,continuity_revoke};
-        if(atlas_continuity_bind(c->continuity,&guard,&c->receipt)!=ATLAS_KIO_OK)return lost(c);
+        if(atlas_continuity_bind_profile(c->continuity,&guard,&c->receipt,c->profile)!=ATLAS_KIO_OK)return lost(c);
     }
     c->file_token=token;c->state=OPEN;return ATLAS_KIO_OK;
 }
 static int range(__u32 w,__u32 first,__u32 last){return w>=first&&w<=last;}
-static int allowed(__u32 port,__u32 word,int write)
+static int allowed(const struct atlas_kio_core *c,__u32 port,__u32 word,int write)
 {
     /* Deliberately omit ATB2 CLR: an uncertain loader transport is
      * permanently fenced, never recovered via a user-issued clear. */
+    if(c->profile==ATLAS_KIO_ADMIN_V5&&port==ATLAS_KIO_AFSM&&word>=23)
+        return write?range(word,25,27):(word==23||word==24||range(word,28,30));
     switch(port){
     case ATLAS_KIO_ATB2:
         return write?(range(word,16,28)||range(word,33,36)):(word<=15||range(word,30,32));
@@ -137,7 +139,13 @@ static int transfer(struct atlas_kio_core *c,const void *token,struct atlas_kio_
     if(!write)w->value=0;
     if(!same_file(c,token))return ATLAS_KIO_DENIED;
     if(w->abi!=ATLAS_KIO_ABI||!zero(w->reserved,sizeof w->reserved)||(!write&&value)||
-       !allowed(w->port,w->word,write))return ATLAS_KIO_INVALID;
+       !allowed(c,w->port,w->word,write))return ATLAS_KIO_INVALID;
+    if(c->profile==ATLAS_KIO_ADMIN_V5&&w->port==ATLAS_KIO_AFSM&&write&&range(w->word,25,27)){
+        if(!c->continuity||!c->continuity->arm_issued)return ATLAS_KIO_DENIED;
+        if(w->word==25 && !(value==0||value==9||range(value,32,126)||range(value,128,152)))return ATLAS_KIO_INVALID;
+        if(w->word==26 && ((value>>24)!=0xa6u||(value&1023u)>=854u||((value>>10)&511u)>=480u||(!(value&0x800000u)&&(value&0x780000u))))return ATLAS_KIO_INVALID;
+        if(w->word==27 && (!(value>>8)||(value>>8)==0xffffffu||((value&255u)!=1u&&(value&255u)!=2u)))return ATLAS_KIO_INVALID;
+    }
     if(c->continuity&&!c->continuity->arm_issued&&w->port>=ATLAS_KIO_AFSB)return ATLAS_KIO_DENIED;
     if(c->continuity&&!c->continuity->arm_issued&&write&&w->port==ATLAS_KIO_AFSM&&
        (range(w->word,4,8)||(w->word==9&&(value&255u)==4u)))return ATLAS_KIO_DENIED;

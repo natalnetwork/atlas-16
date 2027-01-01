@@ -2,6 +2,7 @@
 #define ATLAS_HPS_DEVICE_CLIENT_H
 #include "../driver/atlas_hps_transport_uapi.h"
 #include "atlas_file_admin_lifetime_bridge.h"
+#include "atlas_hid_client.h"
 /* Serialized trusted supervisor client. An already authorized exclusive
  * transport is injected; no device path discovery, mapping or reset.
  * Any ambiguous call permanently closes this client and requests the
@@ -22,6 +23,7 @@ int atlas_kio_client_platform_io(atlas_kio_client *,atlas_board_platform_io *);
  * staged identity or expected digest. Each endpoint can bind only once. */
 int atlas_kio_client_file_io(atlas_kio_client *,unsigned port,void *live_context,
     int (*live)(void *,const atlas_fwr_ingress *,const atlas_fwr_receipt *),atlas_file_hps_io *);
+int atlas_kio_client_hid_io(atlas_kio_client *,atlas_hid_io *);
 int atlas_kio_client_document_io(atlas_kio_client *,void *code_context,
     int (*code_live)(void *,const uint8_t[32],const uint8_t[32]),atlas_doc_witness_io *);
 /* Service and admin/bridge objects must be closed before client. */

@@ -53,5 +53,31 @@ int main(void){
  for(unsigned i=0;i<4;i++){CHECK(!begin(&f));f.status=0x31f;if(i==0)f.fail_arm=1;if(i==1)f.lose_arm=1;if(i==2)f.event_after_arm=1;if(i==3)f.loss_after_manager=1;CHECK(put(&f,ATLAS_KIO_AFSM,9,0x103)==ATLAS_KIO_FAULT&&f.revokes==1&&f.arm_writes==1&&f.manager_writes==(i==3));unsigned n=f.writes;CHECK(put(&f,ATLAS_KIO_AFSM,9,0x103)==ATLAS_KIO_DENIED&&f.writes==n&&f.revokes==1);}
  CHECK(!begin(&f));f.status=0x31f;f.snap.flags&=~ATLAS_KIO_FRESH_RESET;CHECK(put(&f,ATLAS_KIO_AFSM,9,0x103)==ATLAS_KIO_FAULT&&f.writes==0&&f.revokes==1);
  CHECK(!begin(&f));f.status=0x31f;CHECK(!get(&f,ATLAS_KIO_AFSM,2));f.status=0x407;CHECK(get(&f,ATLAS_KIO_AFSM,2)==ATLAS_KIO_FAULT&&f.revokes==1);
- printf("PASS %u protected v4 core dispatch checks\n",checks);return 0;
+ printf("PASS %u protected v4 core dispatch checks\n",checks);
+ unsigned baseline=checks;
+ setup(&f);f.version=5;CHECK(!init(&f,5,&f.policy));CHECK(!atlas_kio_core_open(&f.core,&f.token));
+ CHECK(!get(&f,ATLAS_KIO_AFSM,23));CHECK(!get(&f,ATLAS_KIO_AFSM,24));CHECK(!get(&f,ATLAS_KIO_AFSM,28));
+ CHECK(put(&f,ATLAS_KIO_AFSM,25,65)==ATLAS_KIO_DENIED&&f.writes==0);
+ CHECK(put(&f,ATLAS_KIO_AFSM,26,0xa6880401)==ATLAS_KIO_DENIED&&f.writes==0);
+ CHECK(put(&f,ATLAS_KIO_AFSM,27,0x101)==ATLAS_KIO_DENIED&&f.writes==0);
+ CHECK(put(&f,ATLAS_KIO_AFSM,22,0x344d5241)==ATLAS_KIO_INVALID&&f.writes==0);
+ CHECK(!put(&f,ATLAS_KIO_AFSM,9,0x101));f.status=0x31f;CHECK(!put(&f,ATLAS_KIO_AFSM,9,0x203));
+ CHECK(f.arm_writes==1&&f.manager_writes==1);
+ unsigned writes=f.writes;reads=f.reads;
+ unsigned invalid[]={23,24,28,29,30,31};for(unsigned i=0;i<sizeof invalid/sizeof invalid[0];i++)CHECK(put(&f,ATLAS_KIO_AFSM,invalid[i],0)==ATLAS_KIO_INVALID);
+ for(unsigned w=25;w<=27;w++)CHECK(get(&f,ATLAS_KIO_AFSM,w)==ATLAS_KIO_INVALID);
+ CHECK(get(&f,ATLAS_KIO_AFSM,31)==ATLAS_KIO_INVALID);
+ CHECK(put(&f,ATLAS_KIO_AFSM,25,0x10041)==ATLAS_KIO_INVALID&&put(&f,ATLAS_KIO_AFSM,25,127)==ATLAS_KIO_INVALID&&put(&f,ATLAS_KIO_AFSM,25,153)==ATLAS_KIO_INVALID);
+ CHECK(put(&f,ATLAS_KIO_AFSM,26,0xaa880401)==ATLAS_KIO_INVALID&&put(&f,ATLAS_KIO_AFSM,26,0xa6800356)==ATLAS_KIO_INVALID&&put(&f,ATLAS_KIO_AFSM,26,0xa6080000)==ATLAS_KIO_INVALID);
+ CHECK(put(&f,ATLAS_KIO_AFSM,27,1)==ATLAS_KIO_INVALID&&put(&f,ATLAS_KIO_AFSM,27,0xffffff01)==ATLAS_KIO_INVALID&&put(&f,ATLAS_KIO_AFSM,27,0x103)==ATLAS_KIO_INVALID);
+ CHECK(f.writes==writes&&f.reads==reads);
+ CHECK(access(&f,&f.other,ATLAS_KIO_AFSM,25,65,1)==ATLAS_KIO_DENIED);
+ CHECK(!put(&f,ATLAS_KIO_AFSM,25,65)&&!put(&f,ATLAS_KIO_AFSM,27,0x101));
+ CHECK(!put(&f,ATLAS_KIO_AFSM,26,0xa6880401)&&!put(&f,ATLAS_KIO_AFSM,27,0x202));
+ CHECK(!get(&f,ATLAS_KIO_AFSM,30)&&f.writes==writes+4);
+ f.status=0x17f;CHECK(put(&f,ATLAS_KIO_AFSM,25,65)==ATLAS_KIO_FAULT&&f.revokes==1&&f.writes==writes+4);
+ CHECK(put(&f,ATLAS_KIO_AFSM,25,65)==ATLAS_KIO_DENIED&&f.revokes==1);
+ setup(&f);f.version=4;CHECK(!init(&f,5,&f.policy));CHECK(atlas_kio_core_open(&f.core,&f.token)==ATLAS_KIO_FAULT&&f.writes==0);
+ setup(&f);f.version=5;CHECK(!init(&f,4,&f.policy));CHECK(atlas_kio_core_open(&f.core,&f.token)==ATLAS_KIO_FAULT&&f.writes==0);
+ printf("PASS %u protected v5 HID-specific dispatch checks\n",checks-baseline);return 0;
 }

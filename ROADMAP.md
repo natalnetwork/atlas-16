@@ -2885,3 +2885,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Generate fresh 45 MHz Qsys and real system PLL; independently review actual generated clocks, HPS handoff and source-bound checks; new fit-only package before any programming.
 - [x] Typed keyboard input projection, explicitly selected evdev adapter, protected HID gate (independent logical tests only).
 - [ ] Versioned protected AFSM HID path/driver/core wiring and actual native keyboard/mouse boot integration; no raw mailbox shortcut.
+- [x] AFSM5 independent MMIO and gate, exact profile map, kernel dispatch and typed guest input paths, actual C/RTL client and 45 source-only fit integration.
+- [ ] Full native pinned ROM keyboard and pointer functional proof, typed host loader and selected evdev service, actual 45 MHz vendor fit with HID5 and target driver/kernel release; physical keyboard/mouse test.

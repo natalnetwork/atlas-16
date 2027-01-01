@@ -24,6 +24,7 @@ int atlas_file_admin_open_document_lifetime(const atlas_file_admin_io *,unsigned
  * profile. START_MANAGER is the existing typed command; the kernel,
  * never this client, owns the private arm register. */
 int atlas_file_admin_open_document_continuity(const atlas_file_admin_io *,unsigned poll_limit,atlas_file_admin **);
+int atlas_file_admin_open_document_hid(const atlas_file_admin_io *,unsigned poll_limit,atlas_file_admin **);
 enum {
     ATLAS_ADMIN_HOST_NONCE_FRESH=1u,ATLAS_ADMIN_CPU_NONCE_FRESH=2u,
     ATLAS_ADMIN_RESET_FRESH=4u,ATLAS_ADMIN_OWNER_WITHDRAWN=8u

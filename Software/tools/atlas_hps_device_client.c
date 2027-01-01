@@ -15,7 +15,7 @@ struct atlas_kio_client {
     struct atlas_kio_expected expected;
     struct atlas_kio_receipt receipt;
     struct endpoint afsb,afge,adw;
-    bool dead,seen;
+    bool dead,seen,hid_bound;
 };
 static bool zero(const void *p,size_t n)
 {const uint8_t *b=p;uint8_t x=0;for(size_t i=0;i<n;++i)x|=b[i];return x==0;}
@@ -91,6 +91,22 @@ int atlas_kio_client_admin_io(atlas_kio_client *c,atlas_file_admin_io *out)
     if(!out)return -1;
     memset(out,0,sizeof *out);if(!c||c->dead)return -1;
     *out=(atlas_file_admin_io){c,admin_read,admin_write,emergency};return 0;
+}
+static int hid_read(void *c,unsigned w,uint32_t *v)
+{
+    if(w!=1&&w!=23&&w!=24&&(w<28||w>30))return -1;
+    return atlas_kio_client_read32(c,ATLAS_KIO_AFSM,w,v);
+}
+static int hid_write(void *c,unsigned w,uint32_t v)
+{
+    if(w<25||w>27)return -1;
+    return atlas_kio_client_write32(c,ATLAS_KIO_AFSM,w,v);
+}
+int atlas_kio_client_hid_io(atlas_kio_client *c,atlas_hid_io *out)
+{
+    if(!out)return -1;
+    memset(out,0,sizeof *out);if(!c||c->dead||c->hid_bound)return -1;
+    c->hid_bound=true;*out=(atlas_hid_io){c,hid_read,hid_write,emergency};return 0;
 }
 int atlas_kio_client_platform_io(atlas_kio_client *c,atlas_board_platform_io *out)
 {

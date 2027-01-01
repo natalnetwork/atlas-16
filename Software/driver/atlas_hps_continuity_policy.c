@@ -31,20 +31,23 @@ static int sample(struct atlas_continuity_policy*c)
 {
  __u32 identity=0,version=0,marker=0,status=0;
  if(c->phase!=C_LIVE||!witness(c)||!read_word(c,0,&identity)||identity!=0x4d534641u||
-    !read_word(c,1,&version)||version!=4||!read_word(c,20,&marker)||marker!=0x34474643u||
+    !read_word(c,1,&version)||version!=c->profile||!read_word(c,20,&marker)||marker!=0x34474643u||
     !read_word(c,21,&status)||!witness(c))return 0;
  if(c->arm_issued){if(status!=0x1bfu)return 0;}
  else {int rank=status_rank(status);if(rank<0||(__u32)rank<c->rank)return 0;c->rank=(__u32)rank;}
  c->status=status;return 1;
 }
-int atlas_continuity_bind(struct atlas_continuity_policy*c,const struct atlas_kio_backend*b,const struct atlas_kio_receipt*r)
+int atlas_continuity_bind_profile(struct atlas_continuity_policy*c,const struct atlas_kio_backend*b,const struct atlas_kio_receipt*r,__u32 profile)
 {
+ if(profile!=4&&profile!=5)return ATLAS_KIO_INVALID;
  if(!c||c->phase!=C_NEW||!b||!r||!b->observe||!b->read32||!b->write32||!b->revoke||!r->event||
     !nonzero(r->kernel_boot,16)||!nonzero(r->bitstream,32)||!nonzero(r->qsys_map,32)||!nonzero(r->exclusive_session,16))return ATLAS_KIO_INVALID;
- memset(c,0,sizeof*c);c->backend=*b;c->receipt=*r;c->phase=C_LIVE;
+ memset(c,0,sizeof*c);c->backend=*b;c->receipt=*r;c->phase=C_LIVE;c->profile=profile;
  if(!sample(c)||c->status!=0x407u)return fence(c);
  return ATLAS_KIO_OK;
 }
+int atlas_continuity_bind(struct atlas_continuity_policy*c,const struct atlas_kio_backend*b,const struct atlas_kio_receipt*r)
+{return atlas_continuity_bind_profile(c,b,r,4);}
 int atlas_continuity_probe(struct atlas_continuity_policy*c)
 {
  if(!c||c->phase!=C_LIVE)return ATLAS_KIO_DENIED;

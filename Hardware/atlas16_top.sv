@@ -38,7 +38,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // Source-only mutually exclusive document service; never select
     // this with a legacy ROM/digest. Default R8 hierarchy stays intact.
     parameter integer FILE_DOCUMENT_CANDIDATE=0, FILE_DOCUMENT_READ_PIPELINE=0, FILE_DOCUMENT_SECTOR_STORE=0,
-    parameter integer SYSTEM_CLOCK_HZ=50_000_000) (
+    parameter integer SYSTEM_CLOCK_HZ=50_000_000, TYPED_HID=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -173,7 +173,12 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     output logic FILE_ADW_H_QUIESCENT,FILE_ADW_C_QUIESCENT_HOST,FILE_DOCUMENT_QUIESCENT,FILE_DOC_CODE_FAULT,
     output logic FILE_ADW_H_NONCE_FRESH,FILE_ADW_C_NONCE_FRESH_HOST,FILE_DOCUMENT_RESET_FRESH,
     // Read-only actual reset witnesses for the distinct AFSM v4 profile.
-    output wire FILE_ACTUAL_SERVICE_RESET,FILE_ACTUAL_CPU_RESET
+    output wire FILE_ACTUAL_SERVICE_RESET,FILE_ACTUAL_CPU_RESET,
+    // Typed HPS-only verified HID inputs, not guest or legacy mailbox bits.
+    input logic [15:0] HID_KEY,
+    input logic [31:0] HID_MOUSE_PACKED,
+    input logic [13:0] HID_MOUSE_SEQUENCE,
+    input logic HID_MOUSE_VALID
 );
     // SV2005: localparams in the module body, derived port widths in place.
     localparam integer OVERLAY_AW=$clog2(24576+8192*OVERLAY_MAX_PAGES+1);
@@ -189,6 +194,9 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // A real reduced system clock is allowed only with an independent native pixel clock.
     generate if(SYSTEM_CLOCK_HZ!=50_000_000 && (SYSTEM_CLOCK_HZ!=45_000_000 || NATIVE_720P!=1)) begin:unsupported_system_clock
         initial $fatal(1,"Nondefault system clock requires explicit 45 MHz native 720p profile");
+    end endgenerate
+    generate if(TYPED_HID!=0 && (TYPED_HID!=1 || !NATIVE_720P || !NATIVE_POINTER_MMIO || FILE_DOCUMENT_CANDIDATE!=1)) begin:unsupported_hid
+        initial $fatal(1,"Typed HID requires protected document and native pointer profile");
     end endgenerate
     assign clk = CLOCK_50; // historical input name, driven by the qualified profile clock
     logic board_rst, hack_plus, ext_rst;
@@ -917,6 +925,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .hps_offset(HPS_LW_ADDR[3:0]),.hps_wdata(HPS_LW_WDATA),
         .hps_rdata(hps_storage_rdata)
     );
+    wire [15:0] legacy_kbd_key,legacy_mouse_x,legacy_mouse_y,legacy_mouse_btn,legacy_mouse_meta;
     hps_mailbox #(.RESET_HALT(HPS_BOOT_HALT),.NATIVE_MOUSE(NATIVE_720P&&NATIVE_POINTER_MMIO)) mailbox_inst (
         .clk        (clk),
         .rst        (rst),
@@ -935,17 +944,27 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .rtc_hour   (hps_rtc_hour),
         .rtc_update (hps_rtc_update),.rtc_update_date(hps_rtc_update_date),
         .rtc_day(hps_rtc_day),.rtc_mon(hps_rtc_mon),.rtc_year(hps_rtc_year),
-        .kbd_key    (hps_kbd_key),
-        .mouse_x    (hps_mouse_x),
-        .mouse_y    (hps_mouse_y),
-        .mouse_btn  (hps_mouse_btn),
-        .mouse_meta (hps_mouse_meta),
+        .kbd_key    (legacy_kbd_key),
+        .mouse_x    (legacy_mouse_x),
+        .mouse_y    (legacy_mouse_y),
+        .mouse_btn  (legacy_mouse_btn),
+        .mouse_meta (legacy_mouse_meta),
         .pad_btn    (hps_pad_btn),
         .pad_left   (hps_pad_left),
         .pad_right  (hps_pad_right),
         .pad_trg    (hps_pad_trg),
         .cmd_done   (1'b1)  // vereinfacht: sofort quittieren
     );
+    generate if(TYPED_HID==1)begin:protected_hid_source
+    atlas_hid_guest_mux #(.TYPED_HID(1)) select_hid(
+        .cpu_reset(cpu_rst_combined||ext_rst),.legacy_key(legacy_kbd_key),.legacy_x(legacy_mouse_x),.legacy_y(legacy_mouse_y),
+        .legacy_buttons(legacy_mouse_btn),.legacy_meta(legacy_mouse_meta),.typed_key(HID_KEY),.typed_mouse_packed(HID_MOUSE_PACKED),
+        .typed_mouse_sequence(HID_MOUSE_SEQUENCE),.typed_mouse_valid(HID_MOUSE_VALID),.key(hps_kbd_key),.x(hps_mouse_x),.y(hps_mouse_y),
+        .buttons(hps_mouse_btn),.meta(hps_mouse_meta));
+    end else begin:legacy_hid_source
+        assign {hps_kbd_key,hps_mouse_x,hps_mouse_y,hps_mouse_btn,hps_mouse_meta}=
+          {legacy_kbd_key,legacy_mouse_x,legacy_mouse_y,legacy_mouse_btn,legacy_mouse_meta};
+    end endgenerate
 
     // =========================================================================
     // Sound-Chip instanziieren

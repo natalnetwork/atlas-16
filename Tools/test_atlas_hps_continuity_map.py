@@ -35,6 +35,15 @@ def check(prior,d):
  p.value=99;assert f(raw,160,hashlib.sha256(old).digest(),digest,None,rr,5,C.byref(p))!=0 and p.value==0
  p.value=99;rr[0].base+=4;assert f(raw,160,hashlib.sha256(raw).digest(),digest,None,rr,5,C.byref(p))!=0 and p.value==0
  print(f'PASS QMR2 distinct v4 map, synthetic or actual generation inventory, {count+4} cross-profile/header/address/pin rejects')
+ # V5 is a separately pinned schema/header, same exact five apertures.
+ # Synthetic here; it does not authorize or produce actual generated V5 metadata.
+ rr[0].base-=4;hid=b'QMR3\x03\x05\x05\0'+raw[8:];p.value=99;assert f(hid,160,hashlib.sha256(hid).digest(),digest,None,rr,5,C.byref(p))==0 and p.value==5
+ p.value=99;assert f(hid,160,hashlib.sha256(raw).digest(),digest,None,rr,5,C.byref(p))!=0 and p.value==0
+ count=0
+ for i in range(8):
+  for bit in range(8):
+   bad=bytearray(hid);bad[i]^=1<<bit;bad=bytes(bad);p.value=99;assert f(bad,160,hashlib.sha256(bad).digest(),digest,None,rr,5,C.byref(p))!=0 and p.value==0;count+=1
+ print('PASS synthetic QMR3 v5 exact aperture and',count+2,'header/pin checks')
 
 def main():
  p=argparse.ArgumentParser();p.add_argument('--actual',type=Path);a=p.parse_args()

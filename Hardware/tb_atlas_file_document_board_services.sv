@@ -1,10 +1,10 @@
 `timescale 1ns/1ps
 // Source-only actual full system top + proposed device-side services.
 // Qsys-side CDC is not simulated here; ATB2 at its device conduit is.
-module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ_PIPELINE=0,SECTOR_STORE=0,CLOCK_PROFILE_HZ=50_000_000);
+module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ_PIPELINE=0,SECTOR_STORE=0,CLOCK_PROFILE_HZ=50_000_000,HID=0);
  wire adw_h_quiescent,adw_c_quiescent_host,document_quiescent,document_code_fault;
  wire document_code_policy;
- logic clk=0;always #5 clk=~clk;
+ logic clk=0,pixel_clk=0;always #(HID?500000000.0/CLOCK_PROFILE_HZ:5) clk=~clk;always #6.734 pixel_clk=~pixel_clk;
  logic reset=1,board_ready=0,external_lease=0;
  wire loader_lease,overlay_lease_request;
  assign loader_lease=external_lease&&(LIFETIME==0||overlay_lease_request);
@@ -33,10 +33,12 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
  wire [31:0] afsb_rdata,afge_rdata;wire afsb_wait,afge_wait;
  wire owner_live,grant_active,armed,service_active,echo_scope,file_mode_ready;
  tri [15:0] dq;
+ wire [15:0] typed_hid_key;wire [31:0] typed_hid_mouse;wire [13:0] typed_hid_sequence;wire typed_hid_valid;
+ logic [4:0] raw_input_addr=0;logic [31:0] raw_input_data=0;logic raw_input_write=0;
  atlas_file_board_services #(.DOCUMENT_PROFILE(1),.SYSTEM_CLOCK_HZ(CLOCK_PROFILE_HZ)) services(.*);
- atlas16_top #(.INSTRUCTION_OVERLAY(1),.OVERLAY_MAX_PAGES(8),.OVERLAY_SELECTOR_FIXTURE(16'h64a0),.FILE_SERVICE_CANDIDATE(1),.FILE_DOCUMENT_CANDIDATE(1),.FILE_DOCUMENT_READ_PIPELINE(READ_PIPELINE),.FILE_DOCUMENT_SECTOR_STORE(SECTOR_STORE)) core(
-   .CLOCK_50(clk),.KEY({1'b1,!reset}),.SW(4'd1),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),.SDRAM_DQ(dq),
-   .HPS_LW_ADDR(5'd0),.HPS_LW_WDATA(32'd0),.HPS_LW_WRITE(1'b0),.HPS_LW_READ(1'b0),
+ atlas16_top #(.INSTRUCTION_OVERLAY(1),.OVERLAY_MAX_PAGES(8),.OVERLAY_SELECTOR_FIXTURE(16'h64a0),.FILE_SERVICE_CANDIDATE(1),.FILE_DOCUMENT_CANDIDATE(1),.FILE_DOCUMENT_READ_PIPELINE(READ_PIPELINE),.FILE_DOCUMENT_SECTOR_STORE(SECTOR_STORE),.TYPED_HID(HID),.NATIVE_720P(HID),.NATIVE_POINTER_MMIO(HID),.NATIVE_CURSOR_MMIO(HID),.SYSTEM_CLOCK_HZ(HID?CLOCK_PROFILE_HZ:50_000_000)) core(
+   .CLOCK_50(clk),.CLOCK_720P(pixel_clk),.CLOCK_720P_LOCKED(1'b1),.HID_KEY(typed_hid_key),.HID_MOUSE_PACKED(typed_hid_mouse),.HID_MOUSE_SEQUENCE(typed_hid_sequence),.HID_MOUSE_VALID(typed_hid_valid),.KEY({1'b1,!reset}),.SW(4'd1),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),.SDRAM_DQ(dq),
+   .HPS_LW_ADDR(raw_input_addr),.HPS_LW_WDATA(raw_input_data),.HPS_LW_WRITE(raw_input_write),.HPS_LW_READ(1'b0),
    .OVERLAY_HOST_HOLD(core_hold),.OVERLAY_LOAD_CMD(load_cmd),.OVERLAY_LOAD_PAGES(load_pages),.OVERLAY_LOAD_ADDR(load_addr),.OVERLAY_LOAD_DATA(load_data),
    .OVERLAY_IMAGE_READY(image_ready),.OVERLAY_CPU_BLOCKED(cpu_blocked),.OVERLAY_LOAD_ACTIVE(load_active),
    .OVERLAY_VERIFY_PENDING(verify_pending),.OVERLAY_LOADER_FAULT(loader_fault),
@@ -65,7 +67,8 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
     atlas_file_admin_window endpoint(.h_clk(clk),.reset(reset),.h_address(aaddr),.h_read(aread),.h_write(awrite),
      .h_byteenable(4'hf),.h_writedata(awdata),.h_readdata(ardata),.h_waitrequest(awaitreq),
      .d_address(daddr),.d_read(dread),.d_write(dwrite),.d_byteenable(dbe),.d_writedata(dwdata),.d_readdata(drdata),.d_waitrequest(dwait),.d_reset(dreset));
-    atlas_file_supervisor_mmio #(.DOCUMENT_PROFILE(1),.DOCUMENT_LIFETIME(1),.DOCUMENT_CONTINUITY(LIFETIME==2)) afsm(
+    atlas_file_supervisor_mmio #(.DOCUMENT_PROFILE(1),.DOCUMENT_LIFETIME(1),.DOCUMENT_CONTINUITY(LIFETIME==2),.DOCUMENT_HID(HID)) afsm(
+     .hid_key(typed_hid_key),.hid_mouse_packed(typed_hid_mouse),.hid_mouse_sequence(typed_hid_sequence),.hid_mouse_valid(typed_hid_valid),
      .clk(clk),.reset(dreset),.board_ready(board_ready),.overlay_session_ready(board_ready),
      .overlay_target_lease_valid(loader_lease),.overlay_device_drained(board_ready),
      .rom_trusted(rom_trusted),.core_hold(core_hold),.management_access(management_access),.owner_enabled(owner_enabled),
@@ -88,12 +91,15 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
     assign trusted_owner_recovered=manual_recovered;
     assign trusted_owner_boot=manual_boot;assign trusted_owner_lease=manual_lease;assign trusted_owner_id=manual_id;
     assign ardata=0;assign awaitreq=1;
+    assign typed_hid_key=0;assign typed_hid_mouse=0;assign typed_hid_sequence=0;assign typed_hid_valid=0;
  end endgenerate
- integer checks=0,retired=0,transactions=0;logic wrong=0;
+ integer checks=0,retired=0,transactions=0,key_reads=0;logic wrong=0;
  string path;logic [255:0] expected_digest;
  logic [15:0] rom[0:90111];
  logic [31:0] epoch=0,seq=0,val;
- always @(posedge clk)if(!reset&&core.cpu_retire)retired<=retired+1;
+ always @(posedge clk)if(!reset&&core.cpu_retire)begin retired<=retired+1;
+    if(HID&&core.cpu_read_intent&&core.cpu_mem_addr==16'h6000&&core.cpu_mem_in==16'd65)key_reads<=key_reads+1;
+ end
  always @(posedge clk)if(SECTOR_STORE!=0&&core.storage_mmio.cpu_write)begin
     if(core.cpu_mem_in!==core.storage_rd||core.sector_write_data!==core.cpu_mem_out)
        $fatal(1,"actual top sector operand/selection differs");
@@ -159,7 +165,7 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
     $readmemh(path,rom);repeat(8)tick();@(negedge clk);reset=0;board_ready=1;external_lease=1;
     repeat(8)tick();
     if(LIFETIME!=0)begin
-       repeat(24)tick();ard(0,32'h4d534641);ard(1,LIFETIME==2?4:3);ard(19,15);
+       repeat(24)tick();ard(0,32'h4d534641);ard(1,LIFETIME==2?(HID?5:4):3);ard(19,15);
        ck(!loader_lease&&!rom_trusted,"no loader before v3 command");
        acmd(1,1);ck(loader_lease,"typed claim opens loader");
     end
@@ -190,6 +196,21 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
               ard(20,32'h34474643);ard_mask(21,32'h0000011f,32'h000001ff);
               acmd(3,2);ck(!management_access,"actual full native ROM cannot bypass continuity arm");
               awr(22,32'h344d5241);repeat(4)tick();ard_mask(21,32'h000001bf,32'h000001ff);
+              if(HID)begin
+                 repeat(6)tick();ard(23,32'h35444948);ard(24,1);
+                 // The old raw keyboard register MUST NOT drive the guest in typed mode.
+                 @(negedge clk);raw_input_addr=5;raw_input_data=90;raw_input_write=1;tick();@(negedge clk);raw_input_write=0;
+                 ck(core.hps_kbd_key==0,"legacy raw keyboard cannot feed protected guest");
+                 awr(25,65);awr(27,32'h101);ard(30,1);ck(core.hps_kbd_key==65,"actual core receives typed key");
+                 @(negedge clk);raw_input_addr=5;raw_input_data=90;raw_input_write=1;tick();@(negedge clk);raw_input_write=0;
+                 ck(core.hps_kbd_key==65,"legacy raw keyboard cannot replace active typed key");
+                 awr(26,32'ha6880401);awr(27,32'h202);ard(30,1);
+                 ck(core.hps_mouse_x==1&&core.hps_mouse_y==1&&core.hps_mouse_btn==16'h8001&&core.hps_mouse_meta[15:14]==2'b11,"actual core native mouse input sample");
+                 // Real boot program must retire an actual keyboard read, not only a wire value.
+                 begin integer waited;waited=0;while(key_reads==0&&waited<2000000)begin tick();waited++;end end
+                 ck(key_reads>0,"actual native ROM retired keyboard read");
+                 awr(25,0);awr(27,32'h301);ard(30,1);ck(core.hps_kbd_key==0,"typed neutral release");
+              end
            end
            acmd(3,1);ck(management_access&&!owner_enabled,"typed manager at real drains");ard(19,15);
            awr(4,123);awr(5,0);awr(6,1);awr(7,0);awr(8,7);acmd(4,1);
@@ -200,11 +221,12 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
               // asserts its observed reset. The guard may not restart.
               @(negedge clk);external_lease=0;#1;
               ck(actual_cpu_reset&&!owner_enabled&&!management_access,"actual CPU reset and authority revoke");
+              if(HID)ck(core.hps_kbd_key==0&&core.hps_mouse_btn==0,"actual protected input neutral on lease revoke");
               @(negedge clk);external_lease=1;repeat(8)tick();
               ard_mask(21,32'h00000040,32'h000000c0);ard(10,4);
               ck(!overlay_lease_request&&core_hold&&!owner_enabled,"actual native reset permanently fences configuration");
               awr(22,32'h344d5241);ard_mask(21,32'h00000040,32'h000000c0);
-              $display("PASS document board services lifetime=%0d wrong=%0d typed=%0d checks=%0d retires=%0d",LIFETIME,wrong,transactions,checks,retired);
+              $display("PASS document board services lifetime=%0d wrong=%0d typed=%0d checks=%0d retires=%0d HID=%0d key_reads=%0d",LIFETIME,wrong,transactions,checks,retired,HID,key_reads);
               $finish;
            end
            acmd(5,1);ard(19,11);
@@ -226,8 +248,8 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
     end
     @(negedge clk);external_lease=0;#1;ck(core_hold&&!rom_trusted,"lease loss holds/revokes");
     repeat(10)tick();
-    $display("PASS document board services lifetime=%0d wrong=%0d typed=%0d checks=%0d retires=%0d",LIFETIME,wrong,transactions,checks,retired);
+    $display("PASS document board services lifetime=%0d wrong=%0d typed=%0d checks=%0d retires=%0d HID=%0d key_reads=%0d",LIFETIME,wrong,transactions,checks,retired,HID,key_reads);
     $finish;
  end
- initial begin #200000000;$fatal(1,"timeout");end
+ initial begin #350000000;$fatal(1,"timeout");end
 endmodule

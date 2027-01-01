@@ -9,7 +9,7 @@ module atlas_hid_gate(
  output logic [15:0] key,
  output logic [31:0] mouse_packed,
  output logic [13:0] mouse_sequence,
- output logic mouse_valid,rejected
+ output logic mouse_valid,rejected,ready
 );
  wire key_ok=key_data[31:16]==0&&(key_data[15:0]==0||key_data[15:0]==9||
        (key_data[15:0]>=16'd32&&key_data[15:0]<=16'd126)||
@@ -29,6 +29,7 @@ module atlas_hid_gate(
     if(invalid)permit_pipe<=0;else permit_pipe<={permit_pipe[1:0],1'b1};
  end
  wire hid_reset=!permit_pipe[2];
+ assign ready=!invalid&&!hid_reset;
  assign key=(invalid||hid_reset)?16'd0:stored_key;
  assign mouse_packed=(invalid||hid_reset)?32'ha6000000:stored_mouse;
  assign mouse_valid=!invalid&&!hid_reset&&stored_valid;

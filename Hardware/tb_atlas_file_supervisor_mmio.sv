@@ -30,6 +30,7 @@ module tb_atlas_file_supervisor_mmio;
  logic [31:0] avs_writedata=0;
  wire [31:0] avs_readdata;
  wire avs_waitrequest;
+ wire [15:0] hid_key;wire [31:0] hid_mouse_packed;wire [13:0] hid_mouse_sequence;wire hid_mouse_valid;
  wire [4:0] d_address;wire d_read,d_write,d_waitrequest,d_reset;
  wire [3:0] d_byteenable;wire [31:0] d_writedata,d_readdata;
  atlas_file_admin_window endpoint(.h_clk(clk),.reset(reset),
