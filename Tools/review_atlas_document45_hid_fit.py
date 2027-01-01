@@ -18,7 +18,7 @@ STAGES={'post-map-source.log','post-map-source.exit-code','retention.json','rete
 REPORT_SUFFIXES=('map.rpt','map.summary','fit.rpt','fit.summary','sta.rpt','sta.summary','pin',
                  'flow.rpt','map.smsg','fit.smsg','sta.smsg')
 REPORTS={OUTPUT+'/'+REV+'.'+s for s in REPORT_SUFFIXES}
-KIT_NAMES={NAME,NAME+'-R2',NAME+'-R3',NAME+'-R4',NAME+'-R5',NAME+'-R6',NAME+'-R7'}
+KIT_NAMES={NAME,NAME+'-R2',NAME+'-R3',NAME+'-R4',NAME+'-R5',NAME+'-R6',NAME+'-R7',NAME+'-R8-Seed3'}
 
 def sha(data):return hashlib.sha256(data).hexdigest()
 
@@ -96,6 +96,27 @@ def kit_rows(path):
                 d.get('sdc_sha256')==sha(rows[REV+'.sdc']) and d.get('scanout_sha256')==sha(rows['rtl/atlas_854_scanout.sv']) and
                 d.get('control_groups')==26 and d.get('reset_pins')==4 and d.get('bundle_groups')==9 and d.get('setup_only') is True,
                 'R7 exact diagnostic source identity mismatch')
+    if roots=={NAME+'-R8-Seed3'}:
+        # Invert only the explicitly authorized placement experiment. This
+        # binds every unchanged file to the exact R7 source manifest.
+        meta=json.loads(rows['map-review.json'])
+        d=meta.pop('placement_r8_experiment',None)
+        require(d==dict(r7_kit_sha256='885a5add266fc56a5ccaae1de7fc9d0a85ecc295ec670cbb82afe00c6f641203',
+            r7_fit_sha256='2bf1dafcf9f24ff104ee59ecb1bc57d12b18b6269a0cbf86e7be9a5fb33f0684',
+            seed_from=2,seed_to=3,rtl_sdc_clock_unchanged=True,physical_access_allowed=False),'R8 placement identity mismatch')
+        reverted=dict(rows);reverted.pop('SOURCE-SHA256SUMS')
+        q=REV+'.qsf';new_seed=b'set_global_assignment -name SEED 3\n';old_seed=b'set_global_assignment -name SEED 2\n'
+        require(rows[q].count(new_seed)==1 and old_seed not in rows[q],'R8 exactly one seed required')
+        reverted[q]=rows[q].replace(new_seed,old_seed)
+        new_result=(NAME+'-R8-Seed3-Evidence.tar.gz').encode();old_result=(NAME+'-R7-Evidence.tar.gz').encode()
+        require(rows['build.sh'].count(new_result)==1 and old_result not in rows['build.sh'],'R8 result name mismatch')
+        reverted['build.sh']=rows['build.sh'].replace(new_result,old_result)
+        r8_start=(f'ATLAS16 Document45 Fit R8 – ausschliesslich Placement Seed 3 statt 2. Takt, RTL, SDC, Pinbelegung unveraendert.\nIm frischen Projektordner: bash build.sh\nErgebnis: {NAME}-R8-Seed3-Evidence.tar.gz\nKeine Assembler-/Programmer-Ausfuehrung. Unabhaengige strikte CDC-Pruefung zwingend.\n').encode()
+        require(rows['START-HIER.txt']==r8_start,'R8 instructions changed')
+        reverted['START-HIER.txt']=(f'ATLAS16 Document45 Fit R7 – Pixel-Tag-Register, exakte CLRN-Pins (nur Setup), unveränderte Takte/Bündel\nTerminal im separaten Ordner: bash build.sh\nErgebnis: {NAME}-R7-Evidence.tar.gz\nKeine Assembler-/Programmer-Ausführung; unabhängige strikte Prüfung zwingend.\n').encode()
+        reverted['map-review.json']=(json.dumps(meta,sort_keys=True,indent=2)+'\n').encode()
+        old_manifest=''.join(f'{sha(b)}  {n}\n' for n,b in sorted(reverted.items())).encode()
+        require(sha(old_manifest)=='83a6a866a439e88201ce1b5af84d7637ef6c24dc72cf642b1f72cc6aae6b1bc1','R8 non-placement source change')
     return rows,manifest
 
 def verify_inputs(rows,kit,manifest):
