@@ -15,7 +15,12 @@ def validate_stage(src):
     m=json.loads(regular(src/'atlas16-source-manifest.json').read_text())
     require(m.get('commit')==COMMIT and m.get('archive_sha256')==ARCHIVE_SHA and
             m.get('physical_access_allowed') is False and m.get('boot_qualified') is False,'unexpected source stage')
-    require(set(m['files'])==set(DRIVER_FILES),'unexpected driver inventory')
+    gp=m.get('gp_observer')
+    extra=set()
+    if gp:
+        from stage_atlas_r9_gp_kernel import GP_FILES
+        extra=set(GP_FILES)
+    require(set(m['files'])==set(DRIVER_FILES)|extra,'unexpected driver inventory')
     d=src/'drivers/fpga/atlas16'
     for name,digest in m['files'].items():require(sha(d/name)==digest,'staged driver changed: '+name)
     require(sha(src/'drivers/fpga/Kconfig')==m['integrated_kconfig_sha256'],'integrated Kconfig changed')
@@ -49,6 +54,9 @@ def validate_stage(src):
     if poll:
         from patch_atlas_r8_config_done_poll import SOURCE,PIN
         require(strict_wait and poll['source_pin']==PIN and poll['physical_access_allowed'] is False and sha(src/SOURCE)==poll['patched_sha256'],'unexpected config-done polling source')
+    if gp:
+        from stage_atlas_r9_gp_kernel import verify_gp_stage
+        verify_gp_stage(src,m)
     return m
 def build(src,out,cross,cc,hostcc,jobs,full):
     manifest=validate_stage(src)
@@ -113,6 +121,7 @@ def finish_image(mk,env,jobs,out,result):
     if result.get('raw_bridge_reset'):mandatory+=['atlas_socfpga_bridge_reset_readback']
     if result.get('manager_readback'):mandatory+=['atlas_target_socfpga_manager_readback','atlas_manager_classify']
     if result.get('first_config'):mandatory+=['atlas_manager_first_config_cold','atlas_manager_first_config_operating','atlas_socfpga_program','first_config_safe']
+    if result.get('gp_observer'):mandatory+=['atlas_gp_observe','atlas_gp_kernel_observe','atlas_target_gp_read_gpo','atlas_target_gp_read_gpi','atlas_target_gp_write_gpo']
     for name in mandatory:require(re.search(r'\b'+name+r'\b',syms) is not None,'missing linked Atlas function: '+name)
     result.update(status='target_zimage_built_only',zimage_sha256=sha(image),zimage_size=image.stat().st_size,
                   vmlinux_sha256=sha(elf),linked_symbols=mandatory)

@@ -85,7 +85,7 @@ def config_values(text):
         require(key not in values,'duplicate config symbol: '+key)
         values[key]=val
     return values
-def verify_config(text,bridge_readback=False,isolation_observer=False,manager_observer=False,first_config=False):
+def verify_config(text,bridge_readback=False,isolation_observer=False,manager_observer=False,first_config=False,gp_observer=False):
     values=config_values(text)
     require(not isolation_observer or bridge_readback,'observer requires pinned bridge readback')
     required=REQUIRED+('ATLAS16_SOCFPGA_BRIDGE_READBACK',) if bridge_readback else REQUIRED
@@ -95,9 +95,12 @@ def verify_config(text,bridge_readback=False,isolation_observer=False,manager_ob
     if manager_observer:required+=('ATLAS16_ISOLATION_MANAGER_OBSERVER',)
     else:require(values.get('ATLAS16_ISOLATION_MANAGER_OBSERVER','n')=='n','manager observer enabled without explicit profile')
     require(not first_config or manager_observer,'first config requires exact manager observer')
+    require(not gp_observer or first_config,'GP observation requires exact first config')
+    if gp_observer:required+=('ATLAS16_ISOLATED_GP_OBSERVER',)
+    else:require(values.get('ATLAS16_ISOLATED_GP_OBSERVER','n')=='n','GP observer enabled without distinct R9 profile')
     if first_config:
         required+=('ATLAS16_ISOLATED_FIRST_CONFIG','FW_LOADER')
-        require(values.get('EXTRA_FIRMWARE')=='"atlas16-r8-seed3.rbf"','exact embedded firmware required')
+        require(values.get('EXTRA_FIRMWARE')==('"atlas16-r9-gp.rbf"' if gp_observer else '"atlas16-r8-seed3.rbf"'),'exact embedded firmware required')
     else:
         require(values.get('ATLAS16_ISOLATED_FIRST_CONFIG','n')=='n','first config enabled without explicit pinned trial')
         require(values.get('EXTRA_FIRMWARE','""')=='""','unexpected embedded firmware in passive profile')
