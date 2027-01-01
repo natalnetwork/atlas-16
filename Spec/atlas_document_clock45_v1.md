@@ -22,3 +22,33 @@ Actual typed ROM loading/readback with clock profile 45 (logical CPU execution, 
 `Tools/package_atlas_document_clock45.py`: exact 126-file source-only bundle; main script `bash run.sh` calls Qsys generation and attempts vendor `ip-generate` in separate directories, collects each evidence archive even on failure. Parameters based on [Altera's PLL CLI example](https://community.altera.com/kb/knowledge-base/how-can-i-generate-the-pll-intel%C2%AE-fpga-ip-using-a-script-or-the-command-line-int/341016) and actual 25.1 generated QIP parameter names. No claimed availability or output of `ip-generate` until user runs it. Previous actual pixel PLL copied privately; no protected vendor code committed. Kit SHA-256 `262572042b55fdee318f8dc53192a65526a79e817ebae977d048cb588f5f6c11`. Candidate ROM file not permitted for old build. The new actual Qsys and true system PLL outputs must be independently reviewed before producing fitter package. Then Map/Fit/STA actual all-corner check, CDC/reset/HPS bridge/boot lifetime inspection, driver compile/profile verification, and separate physical onboarding. No .sof or .rbf included and no physical access authorized.
 
 Reverse cross-profile protection also passed: a 50-MHz hardware identity refused the exact new 45-MHz ROM after all 180,228 typed operations and 5,322,447 checks; zero retirements. Both cross-clock directions are now demonstrated in the isolated typed loader model, not actual board timing.
+
+## AFSM5 actual Fit evidence reviewer (prepared, not a measured result)
+
+The read-only `Tools/review_atlas_document45_hid_fit.py` accepts the
+returned Fit evidence archive and the **exact locally issued** AFSM5 Fit
+kit. It independently checks the source manifest, the one allowed
+Quartus-version QSF annotation, the corrected physical ROM pin, QMR3
+five-window inventory and generated Qsys and PLL review bindings,
+Map/Retention/Fit/STA exit ordering, and the actual report completion
+records. It extracts the actual generated system and pixel clock
+names from the report, requiring distinct 45 MHz and 74.242424 MHz
+PLL clocks, plus the 50 MHz input reference and matching HDMI-forward
+clock. It uses actual report slack, HPS margin rows and all 172 pin
+assignments without treating successful process exit as timing closure.
+Map evidence is checked for the retained 90,112-word overlay, CPU,
+bridge, typed HID MMIO and HID gate; absent/ambiguous evidence is a
+blocker, not inferred retention. No archive member is executed.
+
+```sh
+python3 Tools/review_atlas_document45_hid_fit.py FIT-EVIDENCE.tar.gz EXACT-ISSUED-FIT-KIT.zip
+python3 Tools/test_review_atlas_document45_hid_fit.py
+```
+
+30 synthetic scenarios passed, including wrong clocks, incomplete or
+negative timing, HPS margins, missing HID/pins, altered QMR3 and source
+metadata, failed tool sequencing and malformed archives. The legacy
+AFSM evidence review regression passed unchanged. Actual Qsys and
+system PLL generation, Map/Fit/TimeQuest, unconstrained path/CDC review,
+target provider and board test are still outstanding. Even a positive
+reported Fit candidate grants no hardware access or programming approval.

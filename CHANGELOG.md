@@ -2174,3 +2174,4 @@ revocation, tested every owner bit. Fresh actual STA still required.
 ### 2027-01-01 — AFSM5 linked kernel
 - Verify full separate ARM Kbuild, exact source/config/rootfs delta and link symbols.
 - Extend continuity oracle to AFSM5 and reject cross-profile/unsupported profile defects; no operational kernel or target release.
+- Add independent exact-45-MHz AFSM5 fit-only evidence review and synthetic regression, preserve legacy 50 MHz review.

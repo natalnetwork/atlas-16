@@ -82,6 +82,35 @@ def review_rows(rows,gate,rev=REV,top=TOP,outdir="output_files_AFSM_MAP"):
     for n in ("SOURCE-SHA256SUMS","QSYS-SHA256SUMS",rev+".map.summary"):
         name=outdir+"/"+n if n.startswith(rev+".") else n
         require(sha(rows[n])==gate["local_evidence_sha256"][name],"evidence mismatch "+n)
+    return analyze_fit_rows(rows,rev=rev,top=top)
+
+def native45_clock_profile(sta_rpt):
+    """Report-based clock inventory, no guessed vendor hierarchy names."""
+    clocks={}
+    for line in sta_rpt.splitlines():
+        x=[v.strip() for v in line.split(";")]
+        if len(x)<6 or x[2] not in ("Base","Generated"):continue
+        n=x[1]
+        if n not in ("board_ref","hdmi_fwd") and not (
+            "PLL_OUTPUT_COUNTER|divclk" in n and ("system_pll" in n or "native_pixel" in n)
+        ):continue
+        require(n not in clocks,"ambiguous fitted clock "+n)
+        try:clocks[n]=(x[2],float(x[3]))
+        except ValueError:clocks[n]=(x[2],float("nan"))
+    sysnames=[n for n in clocks if "system_pll" in n and n.endswith("PLL_OUTPUT_COUNTER|divclk")]
+    pixnames=[n for n in clocks if "native_pixel" in n and n.endswith("PLL_OUTPUT_COUNTER|divclk")]
+    ok=len(sysnames)==len(pixnames)==1 and sysnames[0]!=pixnames[0]
+    domains=tuple(sysnames+pixnames)
+    if ok:
+        want={"board_ref":("Base",20.0),sysnames[0]:("Generated",1000/45),
+              pixnames[0]:("Generated",1000/74.242424),"hdmi_fwd":("Generated",1000/74.242424)}
+        ok=set(clocks)==set(want) and all(clocks[n][0]==kind and
+            math.isfinite(clocks[n][1]) and abs(clocks[n][1]-period)<=0.002
+            for n,(kind,period) in want.items())
+    return ok,domains
+
+def analyze_fit_rows(rows,rev=REV,top=TOP,native45=False):
+    """Common tool-result parser after caller verifies exact input evidence."""
     fc=exit_code(rows["fit.exit-code"]);sc=exit_code(rows["sta.exit-code"],True)
     require((fc==0 and sc is not None) or (fc!=0 and sc is None),"Fitter/STA sequencing mismatch")
     fit_success=fc==0
@@ -130,8 +159,16 @@ def review_rows(rows,gate,rev=REV,top=TOP,outdir="output_files_AFSM_MAP"):
                 timing_values[key]=(x,y)
                 if x<0 or y!=0:negative.append({"corner":corner,"kind":kind,"domain":domain,"slack_ns":x,"tns_ns":y})
             except ValueError:invalid.append(key)
-        timing_complete=len(found)==len(re.findall(r"^Type\s*:",t,re.M)) and required<=set(timing_values) and not invalid
         sta_rpt=rows[rev+".sta.rpt"].decode("utf-8",errors="strict")
+        clock_domains=("sys_clk","clk_25","hdmi_fwd")
+        if native45:
+            clock_ok,fabric_domains=native45_clock_profile(sta_rpt)
+            clock_domains=(*fabric_domains,"hdmi_fwd")
+            required={(c,k,n) for c in CORNERS for k,domains in (
+                ("Setup",clock_domains),("Hold",clock_domains),
+                ("Recovery",fabric_domains),("Removal",fabric_domains),
+                ("Minimum Pulse Width",fabric_domains)) for n in domains}
+        timing_complete=len(found)==len(re.findall(r"^Type\s*:",t,re.M)) and required<=set(timing_values) and not invalid and (not native45 or clock_ok)
         clock_rows={}
         for line in sta_rpt.splitlines():
             x=[r.strip() for r in line.split(";")]
@@ -139,7 +176,7 @@ def review_rows(rows,gate,rev=REV,top=TOP,outdir="output_files_AFSM_MAP"):
             require(x[1] not in clock_rows,"ambiguous fitted clock "+x[1])
             try:clock_rows[x[1]]=(x[2],float(x[3]))
             except ValueError:pass
-        clock_ok=clock_rows=={"sys_clk":("Base",20.0),"clk_25":("Generated",40.0),"hdmi_fwd":("Generated",40.0)}
+        if not native45:clock_ok=clock_rows=={"sys_clk":("Base",20.0),"clk_25":("Generated",40.0),"hdmi_fwd":("Generated",40.0)}
         # Fmax is intra-clock only; not a substitute for complete STA.
         corner=None;unconstrained_panel=False
         for line in sta_rpt.splitlines():
@@ -149,7 +186,7 @@ def review_rows(rows,gate,rev=REV,top=TOP,outdir="output_files_AFSM_MAP"):
                 if m:corner=m[1];unconstrained_panel=False
                 elif x[1]=="Unconstrained Paths Summary":unconstrained_panel=True;corner=None
                 elif x[1].endswith("Summary"):corner=None;unconstrained_panel=False
-            if len(x) in (5,6) and corner and x[3] in ("sys_clk","clk_25","hdmi_fwd"):
+            if len(x) in (5,6) and corner and x[3] in clock_domains:
                 m=re.fullmatch(r"([0-9.]+) MHz",x[1])
                 if m:
                     k=corner+"/"+x[3];require(k not in fmax,"duplicate Fmax row");fmax[k]=float(m[1])
