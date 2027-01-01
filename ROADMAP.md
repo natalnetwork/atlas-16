@@ -2873,3 +2873,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Dedicated target HPS boot/entropy/internal persistent store; native bounded file service and explicit recovery diagnostics; physical disposable-media qualification after Quartus timing/CDC/HPS release gates.
 - [x] DOS2aj3d read-only internal retained intent summary and no-retry status diagnostics, three virtual interrupted-write reboots with unchanged external medium.
 - [ ] Bind internal diagnostic to independently trusted target journal admission and native error presentation; no receipt or authority inferred.
+- [x] Actual Document v4 R8 Map/Fit/STA collected; 92.04% hot TNS improvement versus R6, but −0.391 ns worst hot and −0.004 ns cold remain.
+- [ ] R8 targeted timing/CDC evidence on unchanged fit, compare critical path families to R6; only then select next structural candidate or properly requalify fallback clock.

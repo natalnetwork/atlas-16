@@ -17,3 +17,46 @@ Der Parameter `FILE_DOCUMENT_SECTOR_STORE` ist standardmäßig null, wird aussch
 `Atlas16-Document-v4-Rebuild-Fit-R8.zip` entpacken; `bash run.sh ~/Downloads/Atlas16-Document-Qsys-Evidence.tar.gz` erzeugt `Atlas16-Document-v4-Rebuild-Fit-R8-Evidence.tar.gz`. Nach Rückgabe Fit/TimeQuest für alle Corners, Setup/Hold, DDR, Pins und anschließend CDC-/HPS-Details prüfen. Keine Programmierung, bis die getrennte Freigabekette dies belegt.
 
 Ergänzende Regression vom 01.01.2027: Der kombinatorische SAT-Beweis mit dem originalen `hack_alu` (`test_atlas_sector_store_formal.py`) ist für beliebige Operanden und Steuerwerte bei ausgewähltem Sektor erfüllt. Die exakte native ROM-Prüfung mit `--continuity --sector-store` meldet 5.322.466 Prüfungen und 129 Retirements für das zugelassene ROM; das alte ROM liefert 5.322.447 Prüfungen und null Retirements. Beide Male wurden 180.228 typisierte Worte geladen. Der unveränderte Standardmodus besteht `test_hack_rtl.py` (76 PASS-Zeilen, Exit 0). Der R7-Reviewer liefert byteidentisch dasselbe Ergebnis wie vor R8. Der R8-Kit wurde erzeugt (196.556 Bytes, SHA-256 `413c4a8eeae2f246ff502daa49bfa4042bce9a672583eabb21afaccc27358668`) und zum Quartus-Fit übergeben; hier kein physischer Fit.
+
+## Tatsächliche Quartus-Rückgabe: R8
+
+Map, Fitter und TimeQuest Exit-Code 0, Quell- und Qsys-Integrität mit dem
+ausgegebenen Kit überprüft; 172/172 Pins entsprechen dem vorgesehenen
+Design, vollständige HPS-DDR-Tabelle ohne negative Margen. Das ist noch
+keine Timing-Freigabe.
+
+| 50-MHz-Systemtakt | R6 Seed 2 | R7 Seed 3 | R8 Seed 2 |
+|---|---:|---:|---:|
+| Slow 100 °C Setup-WNS | −0,232 ns | −0,605 ns | −0,391 ns |
+| Slow 100 °C Setup-TNS | −14,392 ns | −25,298 ns | −1,145 ns |
+| Slow −40 °C Setup-WNS | +0,117 ns | −0,029 ns | −0,004 ns |
+| Worst Hold | +0,076 ns | +0,076 ns | +0,076 ns |
+| Hot system-clock Fmax | 49,43 MHz | 48,53 MHz | 49,04 MHz |
+
+R8 reduziert die gesamte heiße Setup-Verletzung gegenüber R6 um 92,04 %,
+bei etwas schlechterem schlechtesten Einzelpfad. Tatsächlicher Fit:
+15.637/41.910 ALMs (gegenüber R6 −40), 23.871 Register, 265/553 RAM-Blöcke,
+1.924.128/5.662.720 Block-RAM-Bits und 2/112 DSP-Blöcke. Drei
+unconstrained clocks, 132 Eingangs- und 333 Ausgangspfade bleiben
+offen; 35 Eingangs- und 39 Ausgangsports. TimeQuest 138 Warnungen.
+Temperaturen bezeichnen Chiptemperatur, nicht Raumtemperatur.
+
+Die vorhandene R8-Platzierung ist ein sinnvoller Ausgangspunkt für die
+gezielte Pfadanalyse, aber kein Timing-PASS. Das nur lesende
+`Atlas16-Document-v4-Timing-R8.zip` ist anhand genau der gelieferten
+R8-Quellen und Berichte erzeugt. Der Gate-Test rekonstruiert das Projekt
+aus realer Evidence, akzeptiert nur den nachgewiesenen Quartus-Metadaten-
+Append und verweigert manipulierte Quellen, Berichte oder andere Profile.
+35 Detailberichte über 4 PVT-Ecken; 4 synthetische Review-Szenarien und
+6 fehlerhafte Archive abgewiesen. Keine Neu-Synthese, kein Fitter,
+Assembler oder Programmer. Der nächste Strukturversuch wird erst nach
+der tatsächlichen Detailanalyse gewählt.
+
+45 MHz wäre eine Rückfalloption: bei unverändertem kritischem Pfad
+rechnerisch +1,831 ns gegenüber einer Periodendauer von 22,222 ns.
+Eine reale Änderung des Takts (einschließlich erzeugter Clocks,
+Peripherieteiler, Bus- und Reset-Timing) müsste neu qualifiziert werden;
+nur die SDC-Periode zu ändern wäre falsch. Ziel bleibt 50 MHz.
+
+Siehe maschinenlesbare Prüferausgabe
+`Spec/atlas_document_v4_r8_actual_fit_v1.json`. Keine physische Freigabe.
