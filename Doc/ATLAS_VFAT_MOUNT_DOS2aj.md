@@ -100,3 +100,29 @@ different layer, not a substitute for kernel vfat acceptance.
 - Verify on actual Windows/Linux exchange and deliberate removal/fault
   scenarios using designated disposable media, including safe handling of
   unknown results. Hardware M10 and RC1 still open.
+
+### DOS2aj2s: explizite ARM-Prüfkomponente (kein Boot-Image)
+
+Die separat gebaute Administrator-Komponente `media-preflight` verbindet die
+bereits geprüfte exklusive FAT32-Geräteauswahl, Header-Prüfung, eingeschränkte
+Offline-Prüfung und optional den zweifach geprüften, abgekoppelten
+Schreibschutz-Mount. Sie verlangt Gerätename, Major/Minor, Diskseq und
+Zeitlimit explizit. Es gibt keinen automatischen Gerätescan, kein Autostart,
+keine Reparatur, keine Anbindung eines Mounts an einen Namensraum und keine
+Schreibfreigabe. Die Meldungen unterscheiden Auswahl-, Header- und Prüffehler
+und empfehlen keine automatische Wiederholung oder Reparatur.
+
+Der Build erzeugt ausschließlich ein ARM-Userspace-Fragment mit fest
+gebundenen Prüfsummen für Checker und seine Bibliotheken. Das Fragment ist
+kein bootfähiges System; die Fremd-Binärdateien werden nicht in dieses
+Repository aufgenommen. Die Manifestwerte stehen in
+`Spec/atlas_hps_media_probe_fragment_v1.json`.
+
+Verifikation: 13 ungültige CLI-Aufrufe auf Cortex-A9-Emulation abgelehnt,
+sechs Paketprüfungen (Pin und Zielpfad), drei unabhängige System-VM-Tests
+auf Cortex-A9 mit Linux 6.12.117-armmp (gültige Offline-Prüfung, abgekoppelter
+RO-Mount, beschädigter Cluster trotz scheinbar sauberem Header).
+Die Rohabbilder blieben in allen drei Fällen bytegenau unverändert; nach
+jedem CLI-Aufruf ließ sich der exklusive Scope erneut öffnen. Die Ergebnisse
+stehen in `Spec/atlas_hps_media_probe_system_results_v1.json`. Das ist noch
+kein Test des SoCFPGA-Kernels oder physischer SD-/USB-Medien.

@@ -17,6 +17,7 @@
 #include <sys/statfs.h>
 #include <sys/statvfs.h>
 #include <sys/syscall.h>
+#include <sys/wait.h>
 #include <unistd.h>
 #include "atlas_vfat_intent_replace.h"
 #include "atlas_vfat_volume_receipt.h"
@@ -47,6 +48,9 @@ static int jguard(void *path,int fd){struct stat a,b;return stat(path,&a)||fstat
 static int journal(const char *p){NEED(!mkdir(p,0700));int fd=open(p,O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(fd>=0);return fd;}
 static int empty_bytes(const void *p,size_t n){const unsigned char *b=p;for(size_t i=0;i<n;++i)if(b[i])return 0;return 1;}
 static int guest_mode(void){char b[4096];int fd=open("/proc/cmdline",O_RDONLY|O_CLOEXEC);NEED(fd>=0);ssize_t n=read(fd,b,sizeof b-1);NEED(n>0&&n<(ssize_t)sizeof b-1);NEED(!close(fd));b[n]=0;
+ if(strstr(b," atlas_journal=offline_cli_corrupt"))return 14;
+ if(strstr(b," atlas_journal=offline_cli_handoff"))return 13;
+ if(strstr(b," atlas_journal=offline_cli_verify"))return 12;
  if(strstr(b," atlas_journal=offline_handoff_recheck"))return 11;
  if(strstr(b," atlas_journal=offline_handoff_fault"))return 10;
  if(strstr(b," atlas_journal=offline_handoff_corrupt"))return 9;
@@ -112,6 +116,25 @@ int main(void){
  mod("virtio_blk");mod("nls_cp437");mod("nls_ascii");mod("nls_iso8859-1");mod("nls_utf8");mod("fat");mod("vfat");
  for(unsigned i=0;i<30&&access("/dev/vda",F_OK);++i)usleep(100000);NEED(!access("/dev/vda",F_OK));
  int mode=guest_mode();int pre=preflight();
+ if(mode>=12&&mode<=14){
+    NEED(pre==AVFH_CLEAR);
+    uint32_t maj,min;uint64_t seq;observed_identity(&maj,&min,&seq);
+    char ms[16],ns[16],ss[32];NEED(snprintf(ms,sizeof ms,"%u",maj)>0&&snprintf(ns,sizeof ns,"%u",min)>0&&snprintf(ss,sizeof ss,"%llu",(unsigned long long)seq)>0);
+    int pp[2];NEED(!pipe(pp));pid_t child=fork();NEED(child>=0);
+    if(!child){
+        close(pp[0]);if(dup2(pp[1],1)<0||dup2(pp[1],2)<0)_exit(126);close(pp[1]);
+        char *args[]={"/libexec/atlas/media-preflight",mode==13?"--provisional-ro":"--verify-only","vda",ms,ns,ss,"15000",NULL};
+        execv(args[0],args);_exit(126);
+    }
+    close(pp[1]);char msg[2048];size_t n=0;
+    for(;;){NEED(n<sizeof msg-1);ssize_t z=read(pp[0],msg+n,sizeof msg-1-n);NEED(z>=0);if(!z)break;n+=(size_t)z;}
+    msg[n]=0;close(pp[0]);int status=0;NEED(waitpid(child,&status,0)==child&&WIFEXITED(status));
+    if(mode==12){NEED(WEXITSTATUS(status)==0&&strstr(msg,"Verified read-only filesystem: 1 files, 2 used clusters. No mount or write release."));puts("GUEST packaged ARM CLI verify-only PASS");}
+    else if(mode==13){NEED(WEXITSTATUS(status)==0&&strstr(msg,"Verified detached read-only mount and second filesystem check; closed without attachment or write release."));puts("GUEST packaged ARM CLI provisional RO PASS");}
+    else {NEED(WEXITSTATUS(status)==5&&strstr(msg,"Filesystem checker detected errors; explicit inspection required, no automatic repair"));puts("GUEST packaged ARM CLI corrupt refused with actionable message");}
+    atlas_vfat_preflight *p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
+    atlas_vfat_preflight_close(p);shutdown_guest(1);
+ }
  if(mode>=5&&mode<=11){
     NEED(pre==AVFH_CLEAR);
     uint32_t maj,min;uint64_t seq;observed_identity(&maj,&min,&seq);

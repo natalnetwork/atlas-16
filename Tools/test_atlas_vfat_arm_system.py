@@ -18,7 +18,7 @@ ROOT=Path(__file__).resolve().parents[1]
 MODULES=('virtio_mmio','virtio_blk','nls_cp437','nls_ascii','nls_iso8859-1','nls_utf8','fat','vfat')
 def hashfile(path):
     with path.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
-def cpio(dest,init,modules,checker_root,cross,probes):
+def cpio(dest,init,modules,checker_root,cross,probes,fragment=None):
     out=bytearray();ino=0
     def add(name,mode,data=b'',major=0,minor=0):
         nonlocal ino
@@ -45,6 +45,23 @@ def cpio(dest,init,modules,checker_root,cross,probes):
     for name,exe in probes.items():
         binary=exe.read_bytes();base='checker/'+name
         add(base,stat.S_IFREG|0o755,binary);add(base+'.sha',stat.S_IFREG|0o600,hashlib.sha256(binary).digest())
+    if fragment:
+        report=json.loads((fragment.parent/'fragment.json').read_text())
+        for name,info in report['files'].items():
+            f=fragment/name
+            assert f.is_file() and not f.is_symlink() and hashfile(f)==info['sha256']
+        for directory in ('libexec','libexec/atlas'):add(directory,stat.S_IFDIR|0o755)
+        for name in ('libexec/atlas/fsck.fat','libexec/atlas/media-preflight'):
+            add(name,stat.S_IFREG|0o555,(fragment/name).read_bytes())
+        # Manually packed runtime must be exactly the packaged one.
+        for name,info in report['files'].items():
+            if name.startswith('lib/'):
+                rel=name.removeprefix('lib/')
+                if rel=='ld-linux-armhf.so.3':actual=lib/rel
+                elif rel.endswith(('libc.so.6','libgcc_s.so.1')):actual=lib/Path(rel).name
+                else:actual=cross/'usr/lib'/rel
+                assert hashfile(actual)==info['sha256']
+            if '/gconv/' in name:assert hashfile(checker_root/name)==info['sha256']
     add('TRAILER!!!',0);dest.write_bytes(out)
 def corrupt(image):
     with image.open('r+b') as f:
@@ -57,8 +74,10 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('arm-qemu-root','qemu-libs-root','fat-tools-root','arm-checker-root','arm-toolchain-root'):
         p.add_argument('--'+name,required=True,type=Path)
-    p.add_argument('--case',choices=('clean','corrupt','sandbox','handoff','handoff_corrupt','handoff_fault','handoff_recheck','all'),default='all');p.add_argument('--report',type=Path)
-    a=p.parse_args();q=a.arm_qemu_root.resolve();ql=a.qemu_libs_root.resolve();ft=a.fat_tools_root.resolve();ar=a.arm_checker_root.resolve();cross=a.arm_toolchain_root.resolve()
+    p.add_argument('--media-fragment',type=Path);p.add_argument('--case',choices=('clean','corrupt','sandbox','handoff','handoff_corrupt','handoff_fault','handoff_recheck','cli_verify','cli_handoff','cli_corrupt','cli_all','all'),default='all');p.add_argument('--report',type=Path)
+    a=p.parse_args();
+    if a.case.startswith('cli') and not a.media_fragment:p.error('explicit pinned media fragment required for CLI cases')
+    q=a.arm_qemu_root.resolve();ql=a.qemu_libs_root.resolve();ft=a.fat_tools_root.resolve();ar=a.arm_checker_root.resolve();cross=a.arm_toolchain_root.resolve()
     release='6.12.117+deb13-armmp';kernel=q/'boot'/('vmlinuz-'+release);dtb=q/'usr/lib/linux-image-6.12.117+deb13-armmp/vexpress-v2p-ca9.dtb'
     assert hashfile(ar/'usr/sbin/fsck.fat')=='f4439e6e63753374a60320f94ecc20c14e8802fa2e956e5fc844075380f428cb'
     assert kernel.is_file() and dtb.is_file()
@@ -72,24 +91,24 @@ def main():
         for name,macro in (('test-probe',None),('test-timeout','ATLAS_PROBE_TIMEOUT'),('test-overflow','ATLAS_PROBE_OVERFLOW')):
             exe=d/name
             run([cc,*flags,*(['-D'+macro] if macro else []),'-static',ROOT/'Tools/atlas_vfat_offline_sandbox_probe.c','-o',exe],env=env);probes[name]=exe
-        cpio(ramfs,init,q/'usr/lib/modules'/release,ar,cross,probes)
+        cpio(ramfs,init,q/'usr/lib/modules'/release,ar,cross,probes,a.media_fragment.resolve() if a.media_fragment else None)
         vm_env=dict(os.environ,LD_LIBRARY_PATH=str(ql/'usr/lib/x86_64-linux-gnu'))
-        for case in ('clean','corrupt','sandbox','handoff','handoff_corrupt','handoff_fault','handoff_recheck') if a.case=='all' else (a.case,):
+        for case in ('clean','corrupt','sandbox','handoff','handoff_corrupt','handoff_fault','handoff_recheck') if a.case=='all' else ('cli_verify','cli_handoff','cli_corrupt') if a.case=='cli_all' else (a.case,):
             if image.exists():image.unlink()
             with image.open('xb') as f:f.truncate(64*1024*1024)
             run([ft/'usr/sbin/mkfs.fat','-F','32','-s','1','-f','2',image],stdout=subprocess.DEVNULL)
             run([ft/'usr/bin/mcopy','-i',image,keep,'::KEEP.TXT'])
-            if case in ('corrupt','handoff_corrupt'):corrupt(image)
+            if case in ('corrupt','handoff_corrupt','cli_corrupt'):corrupt(image)
             before=hashfile(image)
             args=[q/'usr/bin/qemu-system-arm','-L',ql/'usr/share/qemu','-machine','vexpress-a9,accel=tcg,audiodev=audio0','-audiodev','none,id=audio0','-cpu','cortex-a9','-m','256','-smp','1','-nodefaults','-net','none','-display','none','-monitor','none','-serial','stdio','-no-reboot','-kernel',kernel,'-dtb',dtb,'-initrd',ramfs,'-append','console=ttyAMA0 rdinit=/init panic=-1 atlas_journal=offline_'+case,'-drive',f'if=none,id=vd0,file={image},format=raw,cache=writeback','-device','virtio-blk-device,drive=vd0']
             vm=subprocess.run([str(x) for x in args],env=vm_env,capture_output=True,text=True,timeout=120)
             if vm.returncode:raise RuntimeError(vm.stdout[-6000:]+vm.stderr[-2000:])
             lines=[l for l in vm.stdout.splitlines() if l.startswith(('GUEST ','ATLAS VFAT','FAIL '))]
             print('\n'.join(lines),flush=True)
-            marker={'clean':'GUEST offline clean check PASS; no FAT mount','corrupt':'GUEST clear headers but corrupt FAT refused; no FAT mount','sandbox':'GUEST sandbox forbidden syscalls refused; no FAT mount','handoff':'GUEST detached read-only mount verified and closed; no namespace attachment','handoff_corrupt':'GUEST corrupt volume refused before detached RO mount','handoff_fault':'GUEST missing RO witness fenced and detached mount closed','handoff_recheck':'GUEST second checker refusal fenced and detached mount closed'}[case]
+            marker={'clean':'GUEST offline clean check PASS; no FAT mount','corrupt':'GUEST clear headers but corrupt FAT refused; no FAT mount','sandbox':'GUEST sandbox forbidden syscalls refused; no FAT mount','handoff':'GUEST detached read-only mount verified and closed; no namespace attachment','handoff_corrupt':'GUEST corrupt volume refused before detached RO mount','handoff_fault':'GUEST missing RO witness fenced and detached mount closed','handoff_recheck':'GUEST second checker refusal fenced and detached mount closed','cli_verify':'GUEST packaged ARM CLI verify-only PASS','cli_handoff':'GUEST packaged ARM CLI provisional RO PASS','cli_corrupt':'GUEST packaged ARM CLI corrupt refused with actionable message'}[case]
             if 'ATLAS VFAT VIRTUAL KERNEL PASS' not in lines or marker not in lines or 'ATLAS VFAT VIRTUAL KERNEL FAIL' in lines:raise RuntimeError(vm.stdout[-6000:]+vm.stderr[-2000:])
             assert hashfile(image)==before
-            host=subprocess.run([str(ft/'usr/sbin/fsck.fat'),'-n',str(image)],capture_output=True);assert host.returncode==(1 if case in ('corrupt','handoff_corrupt') else 0)
+            host=subprocess.run([str(ft/'usr/sbin/fsck.fat'),'-n',str(image)],capture_output=True);assert host.returncode==(1 if case in ('corrupt','handoff_corrupt','cli_corrupt') else 0)
             results[case]={'guest_pass':True,'raw_image_unchanged':True,'host_checker_exit':host.returncode,'guest_lines':lines}
     result={'virtual_machine':'QEMU vexpress-a9 Cortex-A9 TCG','kernel':release,'kernel_sha256':hashfile(kernel),'device_tree_sha256':hashfile(dtb),'cases':results,'physical_hps_execution':False,'target_socfpga_kernel_execution':False,'writable_media_release':False}
     if a.report:a.report.write_text(json.dumps(result,indent=2,sort_keys=True)+'\n')

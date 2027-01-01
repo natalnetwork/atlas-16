@@ -1,0 +1,64 @@
+{
+  "autostart": false,
+  "files": {
+    "lib/arm-linux-gnueabihf/libc.so.6": {
+      "bytes": 1188080,
+      "mode": "0o444",
+      "sha256": "3fe25a98d1d6eb634832d23790c04f4881a9bdb98dca45b6d4bfb45738529ee7"
+    },
+    "lib/arm-linux-gnueabihf/libcrypto.so.3": {
+      "bytes": 3283080,
+      "mode": "0o444",
+      "sha256": "ed5ec91f9d492d867d653fdea471b1c9aa654227977630f116e5c14dc818ae7d"
+    },
+    "lib/arm-linux-gnueabihf/libgcc_s.so.1": {
+      "bytes": 132816,
+      "mode": "0o444",
+      "sha256": "7e333a24be0ea9bd6298ec7c2ebde56ab7d1c0693762477d0e4e6999e06bba65"
+    },
+    "lib/arm-linux-gnueabihf/libz.so.1": {
+      "bytes": 132760,
+      "mode": "0o444",
+      "sha256": "3be252240c726af7af9a54e385e660c6302e0d31610231340fa0da118efa252b"
+    },
+    "lib/arm-linux-gnueabihf/libzstd.so.1": {
+      "bytes": 525776,
+      "mode": "0o444",
+      "sha256": "59b0710544dab42c5b21852747720dfcbedca5ccb9e4fb5b7c68f0f2e432e140"
+    },
+    "lib/ld-linux-armhf.so.3": {
+      "bytes": 133776,
+      "mode": "0o555",
+      "sha256": "91c054573d3755f9f53ca77145d5414b8198726dfc99ea92b5801f9c86812d00"
+    },
+    "libexec/atlas/fsck.fat": {
+      "bytes": 67176,
+      "mode": "0o555",
+      "sha256": "f4439e6e63753374a60320f94ecc20c14e8802fa2e956e5fc844075380f428cb"
+    },
+    "libexec/atlas/media-preflight": {
+      "bytes": 79508,
+      "mode": "0o555",
+      "sha256": "0a9d1337c5c6110331efa5009fd6df30f6691ebfc409693655bb50e90865b43d"
+    },
+    "usr/lib/arm-linux-gnueabihf/gconv/IBM850.so": {
+      "bytes": 66876,
+      "mode": "0o444",
+      "sha256": "61fcf03e9a65bf0bd0430292973ab2a603baaecb9169880ce615a323a2e4086e"
+    },
+    "usr/lib/arm-linux-gnueabihf/gconv/gconv-modules": {
+      "bytes": 3916,
+      "mode": "0o444",
+      "sha256": "ca370833ebc1ec0283a3e6b66cea63d5b1d2e118272e963d2a25c891564aa89d"
+    },
+    "usr/lib/arm-linux-gnueabihf/gconv/gconv-modules.cache": {
+      "bytes": 27030,
+      "mode": "0o444",
+      "sha256": "1146f0671b89de8a4ca16fa954c26dfbb5796f7b6e1c6fc46dea5152e4a5ba23"
+    }
+  },
+  "initramfs_boot_image": false,
+  "physical_hps_execution": false,
+  "status": "explicit_read_only_arm_media_probe_fragment",
+  "writable_media_release": false
+}
