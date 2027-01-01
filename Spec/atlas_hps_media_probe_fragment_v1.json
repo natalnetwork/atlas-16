@@ -37,9 +37,9 @@
       "sha256": "f4439e6e63753374a60320f94ecc20c14e8802fa2e956e5fc844075380f428cb"
     },
     "libexec/atlas/media-preflight": {
-      "bytes": 79508,
+      "bytes": 79672,
       "mode": "0o555",
-      "sha256": "0a9d1337c5c6110331efa5009fd6df30f6691ebfc409693655bb50e90865b43d"
+      "sha256": "cd2ae5c161715ba372840340459e51c26c65abdd036511553afd8169679cd7ef"
     },
     "usr/lib/arm-linux-gnueabihf/gconv/IBM850.so": {
       "bytes": 66876,

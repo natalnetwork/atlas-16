@@ -126,3 +126,24 @@ Die Rohabbilder blieben in allen drei Fällen bytegenau unverändert; nach
 jedem CLI-Aufruf ließ sich der exklusive Scope erneut öffnen. Die Ergebnisse
 stehen in `Spec/atlas_hps_media_probe_system_results_v1.json`. Das ist noch
 kein Test des SoCFPGA-Kernels oder physischer SD-/USB-Medien.
+
+### DOS2aj2t: erste Dateidaten vom überprüften RO-Mount
+
+Der Administrator kann intern bis zu 512 Bytes einer regulären Datei im
+Wurzelverzeichnis aus dem abgekoppelten FAT32-Mount lesen. Der Dateiname
+ist auf einen kanonischen ASCII-Basisnamen beschränkt, es wird weder ein
+Dateideskriptor ausgegeben noch der Mount in den Namensraum eingebunden.
+Der Inode wird zuerst ohne Datenzugriff fixiert, der geöffnete Dateideskriptor
+muss auf denselben Inode und dieselbe Mount-ID zeigen. Laufzeitprüfungen
+des Geräts werden vor und nach jedem Lesezugriff wiederholt. Bei Verlust
+des Schreibschutz-Nachweises werden keine Daten freigegeben; der Handle
+bleibt dauerhaft gesperrt. Am Dateiende ist ein erfolgreicher Leerblock
+erlaubt. Fehlende Dateien und Verzeichnisse werden separat erkannt.
+
+Der ARM-Systemtest las 1025 Bytes in drei Blöcken und zusätzlich einen
+über die Sektorgrenze reichenden Block. Weitere Prüfungen umfassten
+Teillesen, Dateiende, ungültige Namen, Verzeichnisse und Verlust des
+Schreibschutz-Nachweises. Das Rohabbild blieb unverändert. Alle früheren
+Offline-/Mount-Fehlerfälle und die drei CLI-Fälle wurden erneut geprüft.
+Nachweis: `Spec/atlas_vfat_detached_read_results_v1.json`. Noch kein
+AtlasDOS-Gastzugriff, kein physischer USB-Test und keine Schreibfreigabe.

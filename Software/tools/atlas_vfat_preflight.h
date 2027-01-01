@@ -40,6 +40,16 @@ typedef struct atlas_vfat_provisional_ro atlas_vfat_provisional_ro;
 int atlas_vfat_provisional_ro_open(atlas_vfat_preflight **,int,const uint8_t[32],
     unsigned,atlas_vfat_provisional_ro **);
 int atlas_vfat_provisional_ro_check(atlas_vfat_provisional_ro *);
+/* Copy one bounded root file block through the detached RO mount.
+ * Never exports a file/mount descriptor, never attaches or writes.
+ * Caller receives zero bytes on all failures; EOF is a successful
+ * zero-length read. No guest input or directory traversal yet. */
+enum atlas_vfat_ro_read_code {
+    AVRR_OK, AVRR_INVALID, AVRR_NOT_FOUND, AVRR_NOT_REGULAR, AVRR_SCOPE_LOST, AVRR_IO
+};
+#define ATLAS_VFAT_RO_READ_MAX 512u
+int atlas_vfat_provisional_ro_read(atlas_vfat_provisional_ro *,const char *,
+    uint64_t,void *,size_t,size_t *);
 void atlas_vfat_provisional_ro_close(atlas_vfat_provisional_ro *);
 void atlas_vfat_preflight_close(atlas_vfat_preflight *);
 const char *atlas_vfat_preflight_description(int);

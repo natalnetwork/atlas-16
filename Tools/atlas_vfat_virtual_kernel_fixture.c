@@ -164,6 +164,35 @@ int main(void){
             NEED(atlas_vfat_provisional_ro_check(ro)==AVPF_RO_DETACHED);
             int other=open("/dev/vda",O_RDONLY|O_EXCL|O_CLOEXEC);NEED(other<0&&errno==EBUSY);
             NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_BUSY&&!p);
+            unsigned char block[ATLAS_VFAT_RO_READ_MAX];size_t got=99;
+            NEED(atlas_vfat_provisional_ro_read(ro,"KEEP.TXT",0,block,sizeof block,&got)==AVRR_OK&&got==9&&!memcmp(block,"preserved",9)&&empty_bytes(block+got,sizeof block-got));
+            NEED(atlas_vfat_provisional_ro_read(ro,"keep.txt",3,block,4,&got)==AVRR_OK&&got==4&&!memcmp(block,"serv",4));
+            NEED(atlas_vfat_provisional_ro_read(ro,"KEEP.TXT",9,block,sizeof block,&got)==AVRR_OK&&got==0&&empty_bytes(block,sizeof block));
+            NEED(atlas_vfat_provisional_ro_read(ro,"KEEP.TXT",UINT64_C(1)<<40,block,sizeof block,&got)==AVRR_OK&&got==0);
+            NEED(atlas_vfat_provisional_ro_read(ro,"MISSING.TXT",0,block,sizeof block,&got)==AVRR_NOT_FOUND&&got==0&&empty_bytes(block,sizeof block));
+            const char *invalid[]={"../KEEP.TXT","/KEEP.TXT",".","a/b","a\\b","","file:foo"};
+            for(unsigned i=0;i<sizeof invalid/sizeof invalid[0];++i){
+                memset(block,0xa5,sizeof block);
+                NEED(atlas_vfat_provisional_ro_read(ro,invalid[i],0,block,sizeof block,&got)==AVRR_INVALID&&got==0&&empty_bytes(block,sizeof block));
+            }
+            NEED(atlas_vfat_provisional_ro_read(ro,"KEEP.TXT",UINT64_MAX,block,sizeof block,&got)==AVRR_INVALID&&got==0);
+            NEED(atlas_vfat_provisional_ro_read(ro,"DIRECTORY",0,block,sizeof block,&got)==AVRR_NOT_REGULAR&&got==0&&empty_bytes(block,sizeof block));
+            for(unsigned offset=0;offset<=1024;offset+=512){
+                NEED(atlas_vfat_provisional_ro_read(ro,"FULL.BIN",offset,block,sizeof block,&got)==AVRR_OK&&got==(offset==1024?1:512));
+                for(unsigned j=0;j<got;++j)NEED(block[j]==(unsigned char)((offset+j)*37+11));
+                NEED(empty_bytes(block+got,sizeof block-got));
+            }
+            NEED(atlas_vfat_provisional_ro_read(ro,"FULL.BIN",510,block,512,&got)==AVRR_OK&&got==512);
+            for(unsigned j=0;j<got;++j)NEED(block[j]==(unsigned char)((510+j)*37+11));
+
+            NEED(atlas_vfat_provisional_ro_check(ro)==AVPF_RO_DETACHED);
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+            fixture_hide_readonly=1;memset(block,0xa5,sizeof block);
+            NEED(atlas_vfat_provisional_ro_read(ro,"KEEP.TXT",0,block,sizeof block,&got)==AVRR_SCOPE_LOST&&got==0&&empty_bytes(block,sizeof block));
+            fixture_hide_readonly=0;
+            NEED(atlas_vfat_provisional_ro_read(ro,"KEEP.TXT",0,block,sizeof block,&got)==AVRR_SCOPE_LOST&&got==0);
+#endif
+            puts("GUEST read-only detached file bytes, EOF, invalid names and sticky loss verified");
             atlas_vfat_provisional_ro_close(ro);
             NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
             NEED(atlas_vfat_preflight_check(p)==AVPF_HELD_SCOPE_ONLY);
