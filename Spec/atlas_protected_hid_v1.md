@@ -123,3 +123,38 @@ distinct relative pointer event nodes only; no scanning, automatic
 reopening, raw transport, storage access, or global input grab.
 Ten lifecycle cases and ten selection cases passed on PC with UBSan
 and emulated Cortex-A9, using only synthetic ioctl/source fixtures.
+
+### Physical boot marker isolation (AFSM5 45 MHz only)
+
+The earlier ROM incorrectly consumed the browser-only auto-boot marker at
+RAM14463. An independent native-instruction oracle that rejects reads of
+uninitialized RAM identified it; the four-state RTL trace independently
+confirmed page 0 PC 0x73f2, instruction 0xfc10 (D=M), A=0x387f and M=xxxx.
+The following M=0 clears the marker but cannot undo the unknown D.
+At PC 0x73f7 the conditional jump propagates X into PC. On hardware a
+stale marker could also trigger an unintended mount on reset. Never
+assume RAM power-up zeros or initialize the test to hide the failure.
+
+The exact physical AFSM5 ROM changes only physical word 29682 (logical
+PC 0x73f2), 0xfc10 -> 0xea90 (D=0). The next M=0 still clears the marker,
+then the existing comparison selects TEXT and keyboard polling. The
+emulator and non-HID profiles are unchanged. Physical boot configuration
+from a verified storage service remains to be implemented; no arbitrary
+RAM magic may grant it. The pre-HID 45 MHz SHA-256
+32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9 is
+not the new AFSM5 boot pin. The new exact SHA-256 is
+7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43.
+Source-delta verification accepts the exact old input and rejects wrong
+images. The independent Hack-instruction test rejects the original
+uninitialized read, then confirms seven cold/stale marker cases with
+the corrected one-word image, including a stale valid magic number,
+and three invalid source images. Hardware fixed authority and host
+compile-time document witness use the explicit new HID profile pin only;
+v4/50 MHz and pre-HID 45 MHz pins remain separate. The actual C/ADW1
+witness test has 58 checks across 26 fault classes, including rejecting
+the previous same-clock ROM. Existing 45 MHz clock delta test and
+source-only shell elaboration with 144 old Qsys declarations pass.
+The delivered Qsys generation source and PLL requirements are unchanged;
+fit/source package must be regenerated with the new ROM authority.
+Actual long corrected full-ROM simulations are running; no physical
+release or native OS key-input claim until measured.

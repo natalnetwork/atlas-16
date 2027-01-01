@@ -28,6 +28,19 @@ def retime_rom(raw):
  for pos,(original,new,context) in ROM_SITES.items():
   need(tuple(words[pos:pos+len(context)])==context and words[pos]==original,'clock instruction context drift');need(0<=new<=32767,'not a valid A instruction');words[pos]=new
  return struct.pack('<90112H',*words)
+# The emulator-only boot marker was never initialized by the physical
+# loader. Native AFSM5 must deterministically boot TEXT until a trusted
+# startup configuration service supplies a real policy. Do not alter the
+# legacy emulator image or read a stale RAM14463 value on physical boot.
+HID_BASE_PIN='32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9'
+HID_BOOT_PIN='7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43'
+HID_MARKER_SITE=29682
+def physical_hid_rom(raw):
+ need(len(raw)==180224 and sha(raw)==HID_BASE_PIN,'not exact 45 MHz pre-HID boot ROM')
+ words=list(struct.unpack('<90112H',raw))
+ need(tuple(words[HID_MARKER_SITE-1:HID_MARKER_SITE+9])==(14463,0xfc10,0xea88,23130,0xe4d0,1194,0xe305,25729,0xfc10,1),'boot marker context drift')
+ words[HID_MARKER_SITE]=0xea90 # D=0 rather than D=M; subsequent M=0 still clears marker.
+ result=struct.pack('<90112H',*words);need(sha(result)==HID_BOOT_PIN,'physical HID pin drift');return result
 def clock_contract():
  return dict(system_hz=HZ,reference_hz=ORIGINAL_HZ,timer_reload=HZ//1000-1,uart_clocks_per_bit=HZ//115200,actual_uart_baud=HZ/(HZ//115200),midi_clocks_per_bit=HZ//31250,rtc_ticks_per_sec=HZ,beep_halfperiod_ticks=HZ//2000,heartbeat_ticks=5*HZ,ddr_reference_mhz=25,ddr_memory_mhz=400,separate_native_pixel_target_mhz=74.25,pll_generated_verified=False,qsys_generated_verified=False,rom_trust_release=False,board_fit_verified=False,physical_access_allowed=False)
 def main():

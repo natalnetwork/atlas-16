@@ -3,10 +3,10 @@
 import argparse,hashlib,struct,subprocess,tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-PIN='32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9'
+from atlas_45mhz_profile import HID_BASE_PIN,HID_BOOT_PIN
 def main():
- p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--rom',required=True,type=Path);p.add_argument('--ddr',action='store_true');a=p.parse_args()
- raw=a.rom.read_bytes();assert len(raw)==180224 and hashlib.sha256(raw).hexdigest()==PIN
+ p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--rom',required=True,type=Path);p.add_argument('--ddr',action='store_true');p.add_argument('--old-boot-marker',action='store_true');a=p.parse_args()
+ raw=a.rom.read_bytes();assert len(raw)==180224 and hashlib.sha256(raw).hexdigest()==(HID_BASE_PIN if a.old_boot_marker else HID_BOOT_PIN)
  iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware'
  top='tb_atlas_hid_pinned_boot'
  with tempfile.TemporaryDirectory() as td:

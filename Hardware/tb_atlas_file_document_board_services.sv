@@ -37,7 +37,7 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
  tri [15:0] dq;
  wire [15:0] typed_hid_key;wire [31:0] typed_hid_mouse;wire [13:0] typed_hid_sequence;wire typed_hid_valid;
  logic [4:0] raw_input_addr=0;logic [31:0] raw_input_data=0;logic raw_input_write=0;
- atlas_file_board_services #(.DOCUMENT_PROFILE(1),.SYSTEM_CLOCK_HZ(CLOCK_PROFILE_HZ)) services(.*);
+ atlas_file_board_services #(.DOCUMENT_PROFILE(1),.SYSTEM_CLOCK_HZ(CLOCK_PROFILE_HZ),.HID_BOOT_PROFILE(HID)) services(.*);
  // Actual board profile uses HPS DDR. In source-only HID boot tests
  // give the real client/guard a checked independent synthetic peer, not
  // a fabricated success at the CPU bank boundary.
@@ -132,7 +132,7 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
  // The optimized authority receives this SHA-derived bit, never host data.
  always @(negedge clk) if(!reset) begin
     if(services.verified_pin_match !==
-       (loader_digest==(CLOCK_PROFILE_HZ==45_000_000?256'h32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9:256'he9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7)))
+       (loader_digest==(CLOCK_PROFILE_HZ==45_000_000?(HID?256'h7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43:256'h32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9):256'he9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7)))
        $fatal(1,"registered digest proof diverged from readback SHA");
  end
 
@@ -237,8 +237,8 @@ module tb_atlas_file_document_board_services #(parameter integer LIFETIME=0,READ
                  awr(26,32'ha6880401);awr(27,32'h202);ard(30,1);
                  ck(core.hps_mouse_x==1&&core.hps_mouse_y==1&&core.hps_mouse_btn==16'h8001&&core.hps_mouse_meta[15:14]==2'b11,"actual core native mouse input sample");
                  // Real boot program must retire an actual keyboard read, not only a wire value.
-                 begin integer waited;waited=0;while(key_reads==0&&waited<5000000&&!core.bank_fault)begin tick();waited++;if(waited%100000==0)begin $display("HID OS boot cycles=%0d PC=%h retires=%0d bank_reqs=%0d poll_addr=%h mask=%h expected=%h poll_return=%h frame=%h,%h",waited,core.cpu_pc,retired,bank_requests,core.ram_inst.ram[13748],core.ram_inst.ram[13749],core.ram_inst.ram[13750],core.ram_inst.ram[13753],core.vga_hcount,core.vga_vcount);$fflush;end end end
-                 ck(key_reads>0&&!core.bank_fault&&bank_errors==0&&(!DDR||bank_requests>0),"actual native ROM retired keyboard read");
+                 begin integer waited;waited=0;while(key_reads==0&&waited<5000000&&!core.bank_fault&&!$isunknown(core.cpu_pc))begin tick();waited++;if(waited%100000==0)begin $display("HID OS boot cycles=%0d PC=%h retires=%0d bank_reqs=%0d poll_addr=%h mask=%h expected=%h poll_return=%h frame=%h,%h",waited,core.cpu_pc,retired,bank_requests,core.ram_inst.ram[13748],core.ram_inst.ram[13749],core.ram_inst.ram[13750],core.ram_inst.ram[13753],core.vga_hcount,core.vga_vcount);$fflush;end end end
+                 ck(key_reads>0&&!$isunknown(core.cpu_pc)&&!core.bank_fault&&bank_errors==0&&(!DDR||bank_requests>0),"actual native ROM retired keyboard read");
                  awr(25,0);awr(27,32'h301);ard(30,1);ck(core.hps_kbd_key==0,"typed neutral release");
               end
            end

@@ -3,7 +3,7 @@
 // CDC. AFSB/AFGE data buses connect separately to atlas16_top. Independent
 // supervisor inputs remain internal logical signals, NOT board pins or
 // HPS-readable/writable authority registers. No physical mapping here.
-module atlas_file_board_services #(parameter integer DOCUMENT_PROFILE=0, SYSTEM_CLOCK_HZ=50_000_000)(
+module atlas_file_board_services #(parameter integer DOCUMENT_PROFILE=0, SYSTEM_CLOCK_HZ=50_000_000, HID_BOOT_PROFILE=0)(
  input logic clk,reset,board_ready,loader_lease,
  input logic [5:0] overlay_address,
  input logic overlay_read,overlay_write,
@@ -34,11 +34,13 @@ module atlas_file_board_services #(parameter integer DOCUMENT_PROFILE=0, SYSTEM_
 );
  // Fixed profile identity, checked as the final actual SHA is latched.
  localparam logic [255:0] PINNED_SHA=DOCUMENT_PROFILE==1?
-    (SYSTEM_CLOCK_HZ==45_000_000?256'h32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9:
+    (SYSTEM_CLOCK_HZ==45_000_000?(HID_BOOT_PROFILE==1?256'h7a2ee90a2462482ecc29dd419a48a503e6c63f569d26b4d0990019ade4864b43:
+     256'h32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9):
      256'he9c0523f13195fadaeb811e73c2e0c5f1cb195c0aa3604e0eff0eeed506cf1f7):
     256'h9358da7750bd1376cf5016082bf653abffc7d5bed446d0d47359ae7c1d512a2b;
  wire profile_valid=(DOCUMENT_PROFILE==0||DOCUMENT_PROFILE==1)&&
-    (SYSTEM_CLOCK_HZ==50_000_000||(DOCUMENT_PROFILE==1&&SYSTEM_CLOCK_HZ==45_000_000));
+    (SYSTEM_CLOCK_HZ==50_000_000||(DOCUMENT_PROFILE==1&&SYSTEM_CLOCK_HZ==45_000_000))&&
+    (HID_BOOT_PROFILE==0||(HID_BOOT_PROFILE==1&&DOCUMENT_PROFILE==1&&SYSTEM_CLOCK_HZ==45_000_000));
  // Policy is derived solely from the actual fixed-profile readback
  // authority; the actual CPU-local code guard enforces the lock.
  assign document_code_policy=DOCUMENT_PROFILE==1&&rom_trusted;
