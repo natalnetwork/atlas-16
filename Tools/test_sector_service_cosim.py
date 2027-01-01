@@ -22,7 +22,7 @@ def main():
         subprocess.run([str(TOOL/"bin/iverilog"),"-B",str(lib),"-g2005-sv","-s","tb_sector_service_cosim",
                         "-o",str(image),*(["-DATLAS_TEST_AVALON_AGENT",str(HW/"hps_extended/atlas_hps_avalon_agent.sv")] if args.avalon else []),*(str(HW/n) for n in ("atlas_sector_transport.sv","atlas_sector_mmio.sv","tb_sector_service_cosim.sv"))],check=True)
         flags=["-std=c11","-O2","-Wall","-Wextra","-Werror"]
-        src=[str(ROOT/p) for p in ("Tools/test_sector_service_cosim.c","Software/tools/atlas_sector_service.c","Software/tools/atlas_disk_image.c","Software/tools/atlas_boot_disk.c")]
+        src=[str(ROOT/p) for p in ("Tools/test_sector_service_cosim.c","Software/tools/atlas_sector_service.c","Software/tools/atlas_disk_image.c","Software/tools/atlas_boot_disk.c","Software/tools/atlas_boot_sector_guard.c")]
         env=dict(os.environ);prefix=[]
         if args.arm:
             arm=ROOT.parent/"toolchain/arm-cross/usr";env["LD_LIBRARY_PATH"]=str(arm/"lib/x86_64-linux-gnu")

@@ -7,6 +7,7 @@
 #include <unistd.h>
 #include "../Software/tools/atlas_sector_service.h"
 #include "../Software/tools/atlas_boot_disk.h"
+#include "../Software/tools/atlas_boot_sector_guard.h"
 #include <openssl/evp.h>
 #include <string.h>
 
@@ -21,6 +22,10 @@ static uint32_t transact(unsigned op, unsigned reg, uint32_t value)
 static void cw(unsigned reg,uint16_t v){(void)transact(3,reg,v);}
 static uint16_t cr(unsigned reg){return (uint16_t)transact(2,reg,0);}
 static bool cancel_on_complete;
+/* Synthetic authority only, no physical provider. Deliberate withdrawal
+ * must stop the adapter before any further transport side effect. */
+static bool test_fence(void *context,uint64_t epoch){return *(uint64_t*)context==epoch;}
+
 static int br(void *ctx,unsigned reg,uint32_t *value)
 {
     (void)ctx;++reads;if(reg==ATLAS_HPS_DATA)++data_reads;*value=transact(0,reg,0);return 0;
@@ -92,7 +97,9 @@ int main(int argc,char **argv)
     CHECK(atlas_boot_disk_open(&image,path,digest)==ATLAS_BOOT_DISK_OK&&!image.writable);
     fd=open(path,O_WRONLY|O_CLOEXEC);CHECK(fd>=0);memset(data,0xff,sizeof data);CHECK(pwrite(fd,data,sizeof data,512)==sizeof data&&close(fd)==0);
     (void)transact(4,0,0);CHECK(cr(1)==0);service=(atlas_sector_service){0};
-    CHECK(atlas_sector_service_arm_readonly(&service,bus,&image,0x82371245)==ATLAS_SERVICE_ARMED);
+    uint64_t generation=42;atlas_boot_sector_guard guard={0};
+    CHECK(atlas_boot_sector_guard_open(&guard,bus,&generation,test_fence,42)==0);
+    CHECK(atlas_sector_service_arm_readonly(&service,atlas_boot_sector_guard_bus(&guard),&image,0x82371245)==ATLAS_SERVICE_ARMED);
     cw(2,1);cw(3,0);cw(0,2);CHECK(atlas_sector_service_poll(&service)==ATLAS_SERVICE_COMPLETE&&cr(1)==0x15);
     for(unsigned i=0;i<256;i++){cw(4,i);CHECK(cr(1)==0x95&&cr(5)==word(i));}
     cw(0,0);start_write(1);unsigned before_dr=data_reads,before_dw=data_writes;
@@ -101,8 +108,11 @@ int main(int argc,char **argv)
     CHECK(data_reads==before_dr&&data_writes==before_dw);
     cw(0,0);cw(2,1);cw(3,0);cw(0,2);CHECK(atlas_sector_service_poll(&service)==ATLAS_SERVICE_COMPLETE&&cr(1)==0x15);
     for(unsigned i=0;i<256;i++){cw(4,i);CHECK(cr(1)==0x95&&cr(5)==word(i));}
+    unsigned old_reads=reads,old_writes=writes;generation=43;
+    CHECK(atlas_sector_service_poll(&service)==ATLAS_SERVICE_LINK_ERROR&&guard.faulted&&reads==old_reads&&writes==old_writes);
+    CHECK(atlas_sector_service_poll(&service)==ATLAS_SERVICE_PROTOCOL_ERROR&&reads==old_reads&&writes==old_writes);
     atlas_image_close(&image);
-    fprintf(stderr,"PASS sealed boot-sector actual RTL, guest write rejected without payload, subsequent read remains exact\n");
+    fprintf(stderr,"PASS sealed boot-sector actual RTL, guest write rejected without payload, subsequent read remains exact; typed guard stops on fence withdrawal\n");
     fprintf(stderr,"PASS host+RTL sector co-simulation %u checks, %u HPS reads %u writes\n",checks,reads,writes);
     return 0;
 }
