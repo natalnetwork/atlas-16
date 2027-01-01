@@ -51,3 +51,26 @@ comparison, actual ARM build/disassembly and resulting media checks
 passed. The R3 image retains the original image everywhere except four
 SPL copies; SHA-256 `9a43bab9a26156ee9f6a4d5974e6a294a90c15064159e1ae65bf9c3b9e3f8ab7`.
 Physical R3 result remains outstanding; no FPGA image or admission.
+
+## R3 physical result and R4 SPL init trace
+
+A separately authorized 16-GB SD reproduced the failure. All twenty
+complete analyzed R3 attempts explicitly reported 1,073,741,824 bytes
+and reached handoff marker 21 (`SPL_INIT BEGIN`), but not marker 22.
+Global-data copy, DM pointer fixup, DDR stack switch, BSS clear and
+`board_init_r` were reached. SD capacity is not the demonstrated cause;
+no MMC boot message was seen, so neither the MMC path nor the main
+U-Boot image was yet reached.
+
+R4 observes the specific `spl_common_init` FDT and DM paths, including
+pointer/expected FDT magic and return values using the bounded existing
+UART0 marker routine. Direct FDT magic is read only if the pointer is
+the expected linked BSS-end location. The ELF and appended DTB were
+also statically inspected: the generated padding positions the FDT
+magic exactly at `__bss_end` in the R3 artifact. This does not prove
+its runtime value. No FDT or DM control-flow change in R4. The actual
+ARM build and existing pinned verifier passed, along with reversible
+source-marker differences and strict preservation of all media bytes
+outside the four SPL copies. R4 image SHA-256
+`bf19301220377b376ed8a52384f688db3c79d3f57b0fde18a521691baa400ea0`.
+Physical R4 result open. No FPGA image or device admission.

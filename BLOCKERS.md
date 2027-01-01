@@ -2230,3 +2230,5 @@ review remain open. No assembler, programming or media authorization.
 - Physical R8 isolated boot: four SPL banners but no main-stage UART; root cause not proven. R2 instrumentation build available; reproduce Kaltstart with safe isolated SD and exact UART capture before authorizing any board provider.
 
 - R8 R2 hardware narrows stall to after board_init_f, before MMC boot announcement. R3 source-trace build prepared; actual handoff markers required.
+
+- R3 actual stall narrowed to between handoff markers 21 and 22, inside SPL initialization; 16-GB media reproduces. R4 FDT/DM trace required.

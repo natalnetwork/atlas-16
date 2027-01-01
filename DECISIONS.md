@@ -2267,3 +2267,5 @@ Prefer detached read-only mount for external file selection/import: no namespace
 - R8 physical first boot: do not infer DDR fault from four SPL banners. Instrument original pinned source after UART initialization, preserve all original isolation operations, exact QTS and subsequent main U-Boot/Linux payload. Trace determines the last observed operation only.
 
 - R8 R2 actual all twelve markers plus known-good control boot shift diagnosis after SPL board initialization. R3 observes existing sequence with bounded raw UART0 only; do not change stack policy or DDR parameters until the next evidence.
+
+- R8 R3 real 16-GB result narrows failure to `spl_init`, not SD capacity or DDR-stack transition. Keep existing control path and observe exact FDT and DM results in R4.

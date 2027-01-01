@@ -5057,3 +5057,6 @@ UART auf realem DE10-Nano liefert vier identische `U-Boot SPL 2017.03`-Banner; k
 
 ## 2027-01-01 — R2 physisch: Board-Initialisierung vollständig beobachtet
 20/20 vollständige SPL-Durchläufe erreichen alle zwölf Tracepunkte, einschließlich DDR-Kalibrierung, Größenprüfung und Rückkehr aus Board-Init; keine MMC-Bootmeldung. Kontrollkarte startet Linux und meldet 1 GiB RAM. R3 instrumentiert GD-/Stack-Relokation, DM-Fixup, BSS und Bootauswahl; echte ARM-Kompilation und Marker-Quellvergleich PASS. Unveränderte Isolation und U-Boot-/Linux-Bytes; reale R3-Ausführung offen.
+
+## 2027-01-01 — R3 physisch: exakter 1 GiB HPS-DDR; `spl_init` begrenzt
+20/20 vollständige Durchläufe auf 16-GB-Testkarte melden 1073741824 Bytes DDR und Marker 21, kein Marker 22. GD-Kopie, Stackwechsel, BSS und `board_init_r` erreicht. R4 misst FDT-Setup, DM-Bind/Probe und Scan samt Rückgabewerten; tatsächlicher ARM-Build verifiziert, übrige Medienbytes unverändert. Physischer R4-Test offen.
