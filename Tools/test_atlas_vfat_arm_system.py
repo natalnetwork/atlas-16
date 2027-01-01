@@ -185,6 +185,8 @@ def main():
                 print('\n'.join(lines),flush=True)
                 assert vm.returncode==0 and 'ATLAS VFAT VIRTUAL KERNEL PASS' in lines and 'ATLAS VFAT VIRTUAL KERNEL FAIL' not in lines,vm.stdout[-6000:]
                 assert 'GUEST pre-mount header code=1' in lines and 'GUEST retained durable original receipt and exact intent after virtual power cut; changed boot, dirty FAT refused, no replay' in lines
+                summary_line='GUEST retained intent summary: replace INTENT.BIN old=9000 new=12000; outcome unknown, preserve evidence, do not retry' if backup else 'GUEST retained intent summary: create INTENT.BIN old=0 new=9000; outcome unknown, preserve evidence, do not retry'
+                assert summary_line in lines,lines
                 assert bytes.fromhex(hashfile(image))==dirty_hash,'recovery touched external disk'
                 ext=d/'readback';ext.mkdir();run([ft/'usr/bin/mcopy','-i',image,'::KEEP.TXT',ext/'keep.txt'])
                 assert (ext/'keep.txt').read_bytes()==b'preserved'

@@ -78,6 +78,18 @@ int main(int argc,char **argv){
         struct atlas_vfat_intent other;uint8_t vol[32];assert(!receipt(&ext,efd,vol));assert(atlas_vfat_intent_read_guarded(jfd,guarded,&journal,txn,vol,&other)==AVI_INTENT_CORRUPT&&zeroed(&other,sizeof other));
         data[0]^=1;repeat=atlas_vfat_intent_create_new_guarded(v,"PC.TXT",data,n,jfd,guarded,&journal,txn,receipt,&ext,&r);assert(repeat!=AVX_OK&&!r.creation_started);
     }
+    /* Reopen journal-only evidence without an external volume observer or
+     * receipt. Even a durable intent is not proof of commit. */
+    struct atlas_vfat_intent_summary summary;
+    int summary_code=atlas_vfat_intent_summary_guarded(jfd,guarded,&journal,&summary);
+    if(!strcmp(kind,"fault-intent-write")){
+        assert(summary_code==AVI_INTENT_CORRUPT&&zeroed(&summary,sizeof summary));
+    }else{
+        assert(summary_code==AVI_INTENT_OK&&summary.new_size==n&&!strcmp(summary.name,"PC.TXT"));
+        assert(summary.profile==(!strcmp(kind,"replace")?AVI_PROFILE_REPLACE:AVI_PROFILE_CREATE));
+        assert(summary.old_size==(!strcmp(kind,"replace")?3u:0u));
+    }
+    printf("summary=%d summary_profile=%u ",summary_code,summary.profile);
     printf("code=%d intent=%d persisted=%d started=%d obs=%d state=%u match=%u stage=%u backup=%u wrong=%d zero=%d repeat=%d\n",code,intent,persisted,started,obs,state,match,stage,backup,wrong_code,wrong_zero,repeat);
     atlas_vfat_exchange_close(v);assert(!close(efd)&&!close(jfd));free(data);return 0;
 }

@@ -10,4 +10,5 @@ const char *atlas_vfat_intent_observation_description(const struct atlas_vfat_in
 const char *atlas_vfat_new_state_description(int);
 const char *atlas_vfat_intent_create_description(const struct atlas_vfat_intent_create_result *);
 const char *atlas_vfat_new_observation_description(const struct atlas_vfat_new_observation *);
+const char *atlas_vfat_intent_summary_description(int);
 #endif

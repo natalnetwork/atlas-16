@@ -35,4 +35,17 @@ int atlas_vfat_intent_read_guarded(int,atlas_vfat_exchange_guard_fn,void *,const
  * refuse each other's record profiles and never consume/replay records. */
 int atlas_vfat_new_intent_create_guarded(int,atlas_vfat_exchange_guard_fn,void *,const struct atlas_vfat_new_intent *);
 int atlas_vfat_new_intent_read_guarded(int,atlas_vfat_exchange_guard_fn,void *,const uint8_t[16],const uint8_t[32],struct atlas_vfat_new_intent *);
+/* Diagnostic-only summary for an independently admitted INTERNAL journal
+ * directory, including after a changed boot. It intentionally never returns
+ * the transaction ID or volume receipt and cannot establish external media
+ * identity. Not proof of commit, rollback or permission to replay. All output
+ * is zero on failure. No external device, mount or file I/O is performed. */
+enum atlas_vfat_intent_profile {AVI_PROFILE_REPLACE=1,AVI_PROFILE_CREATE=2};
+struct atlas_vfat_intent_summary {
+    uint32_t profile;
+    char name[13];
+    uint32_t old_size,new_size;
+    uint8_t old_digest[32],new_digest[32];
+};
+int atlas_vfat_intent_summary_guarded(int,atlas_vfat_exchange_guard_fn,void *,struct atlas_vfat_intent_summary *);
 #endif

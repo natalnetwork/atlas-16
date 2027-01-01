@@ -2871,3 +2871,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [ ] Bind durable same-boot receipt to original pre-mount inventory (not a newly minted mount identity), durable create/replace intent and root witness into opt-in writer, then recovery/power-cut and actual target qualification.
 - [x] DOS2aj3c original pre-mount canonical receipt, owned scope bound durable creation/replacement and 3 synthetic ARM abrupt-cut cases with separate persistent ext4 intent journal; dirty FAT refused on new boot, exact independent file data and retained evidence.
 - [ ] Dedicated target HPS boot/entropy/internal persistent store; native bounded file service and explicit recovery diagnostics; physical disposable-media qualification after Quartus timing/CDC/HPS release gates.
+- [x] DOS2aj3d read-only internal retained intent summary and no-retry status diagnostics, three virtual interrupted-write reboots with unchanged external medium.
+- [ ] Bind internal diagnostic to independently trusted target journal admission and native error presentation; no receipt or authority inferred.

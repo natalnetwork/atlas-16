@@ -312,3 +312,43 @@ qualify a dedicated target boot with persistent internal volume/entropy and
 explicit no-replay recovery diagnostics, then bounded native service routing.
 Physical USB/SD write acceptance requires separately designated disposable
 media, not this VM test alone.
+
+### DOS2aj3d — retained evidence after reset, without external authority
+
+An administrator who independently admits the **private internal journal**
+directory can use `atlas_vfat_intent_summary_guarded` after reboot even if
+the previous volume receipt cannot be independently obtained. This is a
+journal-only metadata observation, not `atlas_vfat_intent_inspect_guarded`
+or its creation counterpart, which still require an independently matched
+external volume on the same boot.
+
+The result exposes the record profile (create or replace), canonical 8.3
+filename, exact old/new lengths and expected SHA-256 values. A creation has
+no old content, represented by a zero old length/digest and a distinct profile.
+Neither the persisted transaction ID nor the volume receipt is exported by
+this API. The internal record's hash is an integrity check, not an
+authentication credential or a proof that a write completed. It is read using
+the same independently pinned directory, shared nonblocking lock, bounded
+read, no-atime, exact type/hash/shape validation and repeated live guards as
+the original readers. Failure zeroes the entire result. No external
+device/file operation, mount, repair, replay or record removal occurs.
+The status description explicitly states that a readable record means
+unknown external outcome, and that even absence is not evidence that no
+write happened.
+
+401 host cases cover both wire types, every individual byte of each 184-byte
+record corrupted, rehashed malformed fields, truncation/extension, unsafe
+links/FIFO, extra entries, invalid directory mode, locking and nine guard
+loss boundaries. Exact x86/Cortex-A9 user-mode comparisons cover 9 normal
+and 11 injected-fault operations, including summary metadata. Three actual
+Cortex-A9 virtual abrupt-cut/reboot tests again verify the separate ext4
+journal and report the create/replace filename and sizes; the dirty FAT32
+medium stays byte-identical across the new boot and no replay is permitted.
+The original retained receipt matches independent pre-cut evidence only;
+the new observation makes no external identity claim. Six diagnostic
+mutations, including unsafe success and retry claims, are rejected.
+See `atlas_vfat_retained_summary_results_v1.json`.
+
+This is a candidate library, not an installed target command. The target
+boot's independently trusted internal journal admission, entropy readiness,
+native service routing and physical acceptance remain separate gates.

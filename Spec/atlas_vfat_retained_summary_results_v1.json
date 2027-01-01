@@ -1,0 +1,127 @@
+{
+  "diagnostic_mutations_rejected": 6,
+  "diagnostic_status_cases": 11,
+  "exact_x86_arm_intent_cases": 20,
+  "host_summary_cases": 401,
+  "physical_media_write_release": false,
+  "physical_target_boot": false,
+  "raw_external_media_access_by_summary": false,
+  "reboot_evidence": {
+    "writer_powercut": {
+      "cases": {
+        "writer_powercut": {
+          "backup_and_stage_observed": false,
+          "exact_independent_file_data": true,
+          "external_publish_observed": false,
+          "guest_lines": [
+            "GUEST replaced same-device node fenced; symlink refused",
+            "GUEST exclusive unmounted scope code=0",
+            "GUEST competing exclusive block open refused",
+            "GUEST pre-mount header code=1",
+            "GUEST retained intent summary: create INTENT.BIN old=0 new=9000; outcome unknown, preserve evidence, do not retry",
+            "GUEST retained durable original receipt and exact intent after virtual power cut; changed boot, dirty FAT refused, no replay",
+            "ATLAS VFAT VIRTUAL KERNEL PASS"
+          ],
+          "guest_pass": true,
+          "no_replay": true,
+          "old_boot_changed": true,
+          "persistent_journal_module_pins": {
+            "crc16": "6a8be44b8da7ff1bda2fd8f79106447545f4b8cfb081a42c42f419c9e59ae708",
+            "crc32c_generic": "eb5793b648ff386f282b1a697bde686a81ddf1f13d7be40aae84d8a91bc969fa",
+            "ext4": "42c7f5173572bea569c3770a303055315435fb8c4d132ce04659a13db9f0556b",
+            "jbd2": "666898e3fe386c6b5e69da9dcf0e7d984a1b5672a3986b16c3f8653994435c49",
+            "mbcache": "6fc4283e1c0d93d10ee247660fd9f987cd80a9a97128b88806342025f42a95af"
+          },
+          "raw_image_unchanged_except_primary_dirty_bit": true,
+          "reboot_left_external_disk_byte_identical": true,
+          "separate_persistent_ext4_intent_record_verified": true
+        }
+      },
+      "device_tree_sha256": "cb35d197143510bcdadf022f925c23735c4e453f4aa7a207cfbc2b6fb99cb24d",
+      "kernel": "6.12.117+deb13-armmp",
+      "kernel_sha256": "1a5b58e752f586291644154ac97cfab4b9aa8236721b68c7fc675d15f746a66d",
+      "physical_hps_execution": false,
+      "target_socfpga_kernel_execution": false,
+      "virtual_machine": "QEMU vexpress-a9 Cortex-A9 TCG",
+      "writable_media_release": false
+    },
+    "writer_powercut_post": {
+      "cases": {
+        "writer_powercut_post": {
+          "backup_and_stage_observed": false,
+          "exact_independent_file_data": true,
+          "external_publish_observed": true,
+          "guest_lines": [
+            "GUEST replaced same-device node fenced; symlink refused",
+            "GUEST exclusive unmounted scope code=0",
+            "GUEST competing exclusive block open refused",
+            "GUEST pre-mount header code=1",
+            "GUEST retained intent summary: create INTENT.BIN old=0 new=9000; outcome unknown, preserve evidence, do not retry",
+            "GUEST retained durable original receipt and exact intent after virtual power cut; changed boot, dirty FAT refused, no replay",
+            "ATLAS VFAT VIRTUAL KERNEL PASS"
+          ],
+          "guest_pass": true,
+          "no_replay": true,
+          "old_boot_changed": true,
+          "persistent_journal_module_pins": {
+            "crc16": "6a8be44b8da7ff1bda2fd8f79106447545f4b8cfb081a42c42f419c9e59ae708",
+            "crc32c_generic": "eb5793b648ff386f282b1a697bde686a81ddf1f13d7be40aae84d8a91bc969fa",
+            "ext4": "42c7f5173572bea569c3770a303055315435fb8c4d132ce04659a13db9f0556b",
+            "jbd2": "666898e3fe386c6b5e69da9dcf0e7d984a1b5672a3986b16c3f8653994435c49",
+            "mbcache": "6fc4283e1c0d93d10ee247660fd9f987cd80a9a97128b88806342025f42a95af"
+          },
+          "raw_image_unchanged_except_primary_dirty_bit": false,
+          "reboot_left_external_disk_byte_identical": true,
+          "separate_persistent_ext4_intent_record_verified": true
+        }
+      },
+      "device_tree_sha256": "cb35d197143510bcdadf022f925c23735c4e453f4aa7a207cfbc2b6fb99cb24d",
+      "kernel": "6.12.117+deb13-armmp",
+      "kernel_sha256": "1a5b58e752f586291644154ac97cfab4b9aa8236721b68c7fc675d15f746a66d",
+      "physical_hps_execution": false,
+      "target_socfpga_kernel_execution": false,
+      "virtual_machine": "QEMU vexpress-a9 Cortex-A9 TCG",
+      "writable_media_release": false
+    },
+    "writer_powercut_replace": {
+      "cases": {
+        "writer_powercut_replace": {
+          "backup_and_stage_observed": true,
+          "exact_independent_file_data": true,
+          "external_publish_observed": false,
+          "guest_lines": [
+            "GUEST replaced same-device node fenced; symlink refused",
+            "GUEST exclusive unmounted scope code=0",
+            "GUEST competing exclusive block open refused",
+            "GUEST pre-mount header code=1",
+            "GUEST retained intent summary: replace INTENT.BIN old=9000 new=12000; outcome unknown, preserve evidence, do not retry",
+            "GUEST retained durable original receipt and exact intent after virtual power cut; changed boot, dirty FAT refused, no replay",
+            "ATLAS VFAT VIRTUAL KERNEL PASS"
+          ],
+          "guest_pass": true,
+          "no_replay": true,
+          "old_boot_changed": true,
+          "persistent_journal_module_pins": {
+            "crc16": "6a8be44b8da7ff1bda2fd8f79106447545f4b8cfb081a42c42f419c9e59ae708",
+            "crc32c_generic": "eb5793b648ff386f282b1a697bde686a81ddf1f13d7be40aae84d8a91bc969fa",
+            "ext4": "42c7f5173572bea569c3770a303055315435fb8c4d132ce04659a13db9f0556b",
+            "jbd2": "666898e3fe386c6b5e69da9dcf0e7d984a1b5672a3986b16c3f8653994435c49",
+            "mbcache": "6fc4283e1c0d93d10ee247660fd9f987cd80a9a97128b88806342025f42a95af"
+          },
+          "raw_image_unchanged_except_primary_dirty_bit": false,
+          "reboot_left_external_disk_byte_identical": true,
+          "separate_persistent_ext4_intent_record_verified": true
+        }
+      },
+      "device_tree_sha256": "cb35d197143510bcdadf022f925c23735c4e453f4aa7a207cfbc2b6fb99cb24d",
+      "kernel": "6.12.117+deb13-armmp",
+      "kernel_sha256": "1a5b58e752f586291644154ac97cfab4b9aa8236721b68c7fc675d15f746a66d",
+      "physical_hps_execution": false,
+      "target_socfpga_kernel_execution": false,
+      "virtual_machine": "QEMU vexpress-a9 Cortex-A9 TCG",
+      "writable_media_release": false
+    }
+  },
+  "step": "DOS2aj3d",
+  "summary_exposes_transaction_or_receipt": false
+}

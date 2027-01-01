@@ -75,3 +75,21 @@ const char *atlas_vfat_new_observation_description(const struct atlas_vfat_new_o
     if(!r||r->intent_code!=AVI_INTENT_OK||r->exchange.code!=AVX_OK)return "No creation recovery conclusion: identity, retained record or read-only content inspection failed. Leave the volume unchanged.";
     return atlas_vfat_new_state_description((int)r->report.state);
 }
+
+/* Unlike a guarded media observation, this only describes internal evidence.
+ * Explicitly distinguish an absent record from an absent external write. */
+const char *atlas_vfat_intent_summary_description(int code){
+    switch(code){
+        case AVI_INTENT_OK:return "Retained intent record readable; external outcome unknown, not a media identity match. Preserve evidence and do not retry.";
+        case AVI_INTENT_INVALID:return "Invalid internal diagnostic directory or request; do not retry the external operation.";
+        case AVI_INTENT_BUSY:return "Internal evidence directory is locked; preserve it and do not retry the external operation.";
+        case AVI_INTENT_LOST:return "Trusted internal evidence directory identity lost; preserve it and do not retry.";
+        case AVI_INTENT_IO:return "Internal evidence read failed; external outcome unknown. Preserve it and do not retry.";
+        case AVI_INTENT_EXISTS:return "Unexpected existing record; preserve evidence and do not retry.";
+        case AVI_INTENT_CORRUPT:return "Retained record damaged or malformed; preserve evidence and do not retry.";
+        case AVI_INTENT_MISMATCH:return "Evidence identity mismatch; preserve evidence and do not retry.";
+        case AVI_INTENT_UNCERTAIN:return "Evidence state uncertain; preserve even partial records and do not retry.";
+        case AVI_INTENT_NOT_FOUND:return "No internal intent found; not proof that no external write occurred. Do not retry.";
+        default:return "Unknown internal evidence result; preserve evidence and do not retry.";
+    }
+}

@@ -3,6 +3,9 @@ import subprocess,sys,tempfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 CASES={
+ 'summary-commit-claim':('Retained intent record readable; external outcome unknown, not a media identity match. Preserve evidence and do not retry.','Retained intent record proves media commit. You may reuse it.'),
+ 'summary-missing-permits-retry':('No internal intent found; not proof that no external write occurred. Do not retry.','No internal intent found; retry now.'),
+
  'automatic-retry':('Internal intent persistence is uncertain; preserve even a partial record and do not retry.','Internal intent persistence is uncertain; retry now.'),
  'claim-committed':('Only the target matches expected new content; this is not proof of transaction commit or physical durability.','Only the target matches expected new content; this proves transaction commit.'),
  'allow-impossible-success':('(r->exchange.code==AVX_OK&&(!r->intent_persisted||!r->replacement_started))','(r->exchange.code==AVX_OK&&(!r->intent_persisted||!r->replacement_started)&&0)'),

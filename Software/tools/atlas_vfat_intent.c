@@ -172,3 +172,28 @@ int atlas_vfat_new_intent_read_guarded(int root,atlas_vfat_exchange_guard_fn gua
     memcpy(out->transaction,i.transaction,16);memcpy(out->volume_receipt,i.volume_receipt,32);memcpy(out->name,i.name,13);out->new_content=i.new_content;
     return AVI_INTENT_OK;
 }
+
+int atlas_vfat_intent_summary_guarded(int root,atlas_vfat_exchange_guard_fn guard,void *ctx,
+                                    struct atlas_vfat_intent_summary *out){
+    if(!out)return AVI_INTENT_INVALID;
+    memset(out,0,sizeof *out);
+    struct scope s;int rc=scope_open(&s,root,guard,ctx,0);if(rc)return rc;
+    uint8_t wire[WIRE];struct atlas_vfat_intent i;
+    rc=read_wire(&s,wire);
+    int create=0;
+    if(!rc){
+        create=!memcmp(wire,new_magic,sizeof new_magic);
+        if(!decode(wire,&i,create))rc=AVI_INTENT_CORRUPT;
+    }
+    if(!rc)rc=observe(&s);
+    if(close(s.fd)&&!rc)rc=AVI_INTENT_IO;
+    if(!rc){
+        out->profile=create?AVI_PROFILE_CREATE:AVI_PROFILE_REPLACE;
+        memcpy(out->name,i.name,sizeof out->name);
+        out->old_size=i.old.size;out->new_size=i.new_content.size;
+        memcpy(out->old_digest,i.old.digest,32);
+        memcpy(out->new_digest,i.new_content.digest,32);
+    }
+    OPENSSL_cleanse(wire,sizeof wire);OPENSSL_cleanse(&i,sizeof i);
+    return rc;
+}

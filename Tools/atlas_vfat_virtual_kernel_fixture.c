@@ -476,6 +476,13 @@ static void fixture_powercut_inspect(int pre,int replace){
         NEED(atlas_vfat_new_intent_read_guarded(fd,jguard,(void*)path,id,expected,&rec)==AVI_INTENT_OK&&
             rec.new_content.size==9000&&!strcmp(rec.name,"INTENT.BIN")&&!memcmp(rec.new_content.digest,digest,32));
     }
+    struct atlas_vfat_intent_summary summary;
+    NEED(atlas_vfat_intent_summary_guarded(fd,jguard,(void*)path,&summary)==AVI_INTENT_OK);
+    NEED(summary.profile==(replace?AVI_PROFILE_REPLACE:AVI_PROFILE_CREATE)&&
+         !strcmp(summary.name,"INTENT.BIN")&&summary.old_size==(replace?9000u:0u)&&
+         summary.new_size==(replace?12000u:9000u));
+    printf("GUEST retained intent summary: %s %s old=%u new=%u; outcome unknown, preserve evidence, do not retry\n",
+           replace?"replace":"create",summary.name,summary.old_size,summary.new_size);
     NEED(!close(fd)&&!umount2("/journal",0));
     puts("GUEST retained durable original receipt and exact intent after virtual power cut; changed boot, dirty FAT refused, no replay");
 }

@@ -33,6 +33,14 @@ def main():
   o=Outcome(0,Result(OK,0,0),0,0);assert 'inconsistent' in create(C.byref(o)).decode().lower()
   ob=Observation();ob.exchange=Result(OK,0,0);ob.report.state=3;assert 'not proof of commit' in new_ob(C.byref(ob)).decode().lower()
   ob.exchange=Result(LOST,0,0);assert 'no creation recovery conclusion' in new_ob(C.byref(ob)).decode().lower()
+  summary=getattr(l,'atlas_vfat_intent_summary_description',None);assert summary,'retained-summary diagnostics missing'
+  summary.argtypes=[C.c_int];summary.restype=C.c_char_p
+  descriptions=[summary(i).decode().lower() for i in [*range(10),999]]
+  assert all('do not retry' in x for x in descriptions)
+  assert 'outcome' in descriptions[0] and 'unknown' in descriptions[0] and 'not' in descriptions[0] and 'media' in descriptions[0]
+  assert 'locked' in descriptions[2] and 'damaged' in descriptions[6]
+  assert 'no' in descriptions[9] and 'proof' in descriptions[9]
+  print('PASS 11 retained-summary status descriptions, no replay authority')
   print('PASS 4 creation observation descriptions and 5 outcome scenarios')
   print('PASS 17 diagnostic codes, 7 result/observation scenarios and unknowns')
 if __name__=='__main__':main()
