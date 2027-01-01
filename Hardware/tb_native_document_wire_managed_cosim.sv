@@ -4,7 +4,7 @@
 // and delayed read-only state bank backend.
 // Local RAM/state at entry is exported from actual linked instruction
 // model launch/key execution; boot trampoline and trusted identity are fixtures.
-module tb_native_document_wire_managed_cosim;
+module tb_native_document_wire_managed_cosim #(parameter integer READ_PIPELINE=0);
  logic clk=0,rst=1;
  logic [2:0] sel;
  wire [14:0] pc;
@@ -14,8 +14,14 @@ module tb_native_document_wire_managed_cosim;
  logic [15:0] rom[0:90111],ram[0:16383],state[0:8191];
  logic [15:0] insn;
  always_ff @(posedge clk)insn<=rom[pc+(pc>=24576?8192*int'(sel):0)];
- wire [15:0] local_data=addr<16384?ram[addr]:addr==25760?{13'd0,sel}:addr==25712?16'd1:addr==25713?16'd4:addr==25716?16'd0:addr==25722?16'(timer_pc):file_select?file_data:echo_select?echo_data:16'hxxxx;
- hack_cpu #(.SYNC_ROM(1),.STALLABLE(1)) dut(.clk(clk),.rst(rst),.hold(hold||!run_cpu),.instruction(insn),.mem_in(owned?bank_data:local_data),.mem_out(dout),.mem_addr(addr),.mem_write(we),.pc(pc),.retire(retire),.mem_read_intent(ri),.mem_write_intent(wi),.instruction_valid(valid),.irq_mode(1'b0),.irq_valid(1'b0),.irq_vector(15'd0),.irq_return_request(1'b0));
+ wire file_read_hold;wire [15:0] file_read_operand;
+ generate if(READ_PIPELINE!=0)begin:read_pipeline
+    atlas_file_mmio_read_stability gate(.clk(clk),.rst(rst),.selected(run_cpu&&!owned&&(file_select||echo_select)),.read_intent(ri),.write_intent(wi),.raw_data(file_select?file_data:echo_data),.retire(retire),.hold(file_read_hold),.operand(file_read_operand));
+ end else begin:read_direct
+    assign file_read_hold=0;assign file_read_operand=file_select?file_data:echo_data;
+ end endgenerate
+ wire [15:0] local_data=addr<16384?ram[addr]:addr==25760?{13'd0,sel}:addr==25712?16'd1:addr==25713?16'd4:addr==25716?16'd0:addr==25722?16'(timer_pc):(file_select||echo_select)?file_read_operand:16'hxxxx;
+ hack_cpu #(.SYNC_ROM(1),.STALLABLE(1)) dut(.clk(clk),.rst(rst),.hold(hold||file_read_hold||!run_cpu),.instruction(insn),.mem_in(owned?bank_data:local_data),.mem_out(dout),.mem_addr(addr),.mem_write(we),.pc(pc),.retire(retire),.mem_read_intent(ri),.mem_write_intent(wi),.instruction_valid(valid),.irq_mode(1'b0),.irq_valid(1'b0),.irq_vector(15'd0),.irq_return_request(1'b0));
  wire qv,qr,qw,sv,sr,se;wire [15:0] qa,qd,sd;
  atlas_cpu_bank bridge(.clk(clk),.rst(rst),.cpu_rst(1'b0),.hack_plus(1'b1),.instruction_valid(valid),.mem_read_intent(ri),.mem_write_intent(wi),.mem_addr(addr),.mem_out(dout),.hold(hold),.bank_owned(owned),.bank_mem_in(bank_data),.fault(fault),.req_valid(qv),.req_ready(qr),.req_addr(qa),.req_write(qw),.req_wdata(qd),.rsp_valid(sv),.rsp_ready(sr),.rsp_rdata(sd),.rsp_error(se));
  wire mv,mr,mw,rv,rr,re;wire [25:0] ma;wire [15:0] md,rd;

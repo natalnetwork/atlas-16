@@ -2173,3 +2173,4 @@ review remain open. No assembler, programming or media authorization.
   identities; same-boot exact kernel/device evidence refuses changed
   inventory or boot. Real mount, ARM runtime, physical power failure,
   guest integration and explicit safe operator recovery remain open.
+- Document v4 timing: R2 verified slow setup violations and unconstrained IO/clock paths remain. R3 candidate pending actual Fitter/TimeQuest. Continuity marker pulse width and physical bridge qualification open. Read-only R2 preflight found no generated handoff or BSP tool; a compatible vendor flow must be established.

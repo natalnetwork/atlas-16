@@ -24,11 +24,11 @@ def archive_rows(path):
    with f:b=f.read(m.size+1)
    require(len(b)==m.size,'truncated report');rows[n.name]=b
  require(REQUIRED<=set(rows),'missing required evidence');return rows
-def review(archive,kit):
+def review(archive,kit,fit_name=NAME):
  rows=archive_rows(archive)
  require(kit.is_file() and not kit.is_symlink() and kit.stat().st_size<=1_000_000,'invalid kit')
  with zipfile.ZipFile(kit) as z:
-  name=NAME+'/map-gate.json';require(z.namelist().count(name)==1 and z.getinfo(name).file_size<100_000,'ambiguous map gate');raw=z.read(name)
+  name=fit_name+'/map-gate.json';require(z.namelist().count(name)==1 and z.getinfo(name).file_size<100_000,'ambiguous map gate');raw=z.read(name)
  require(raw==rows['map-gate.json'],'gate changed');gate=json.loads(raw)
  require(gate.get('fit_candidate') is True and gate.get('structural_retention_ok') is True and gate.get('map_success') is True and gate.get('physical_access_allowed') is False and gate.get('revision')==REV,'wrong retained map gate')
  for n in ('SOURCE-SHA256SUMS','QSYS-SHA256SUMS',REV+'.map.summary',REV+'.map.rpt'):

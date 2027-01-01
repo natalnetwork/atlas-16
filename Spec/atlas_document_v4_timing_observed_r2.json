@@ -1,0 +1,322 @@
+{
+  "boot_qualified": false,
+  "handoff": {
+    "boot_qualified": false,
+    "bsp_generated": false,
+    "bsp_tool_found": false,
+    "gate_sha256": "f69516d038e56fa9914406552200c9573b280282f1a345952e024aa55d39db8f",
+    "handoff_files": {},
+    "handoff_location": null,
+    "omitted_non_handoff_files": 0,
+    "physical_access_allowed": false,
+    "schema": 1,
+    "status": "handoff_inventory_only"
+  },
+  "physical_access_allowed": false,
+  "timing": {
+    "continuity_marker_count": 1,
+    "failed_reports": [],
+    "guard_register_count": 19,
+    "independent_postcheck_verified": true,
+    "integrity_ok": true,
+    "missing_reports": [],
+    "paths": {
+      "guard_hold_fast_cold": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 0.166,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_hold_fast_hot": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 0.181,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_hold_slow_cold": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 0.508,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_hold_slow_hot": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 0.45,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_recovery_fast_cold": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_data[9]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 15.67,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_recovery_fast_hot": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_data[9]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 14.954,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_recovery_slow_cold": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_data[29]~DUPLICATE",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 10.619,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_recovery_slow_hot": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_data[9]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 10.357,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_removal_fast_cold": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 1.414,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_removal_fast_hot": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 1.663,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_removal_slow_cold": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 2.957,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_removal_slow_hot": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|altera_reset_controller:rst_controller_002|altera_reset_synchronizer:alt_rst_sync_uq1|altera_reset_synchronizer_int_chain_out",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 3.157,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_setup_fast_cold": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_data[9]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 14.485,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_setup_fast_hot": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_data[9]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 13.562,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_setup_slow_cold": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_addr[3]~DUPLICATE",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 7.886,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "guard_setup_slow_hot": {
+        "negative_count": 0,
+        "path_count": 1,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_data[9]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 7.7,
+          "to": "atlas_file_supervisor_mmio:authority_provider|atlas_fpga_continuity_guard:config_lifetime.guard|continuity_ok"
+        }
+      },
+      "sys_hold_fast_cold": {
+        "negative_count": 0,
+        "path_count": 40,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas16_top:core|atlas_sector_mmio:storage_mmio|atlas_sector_transport:transport|next_id[11]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 0.117,
+          "to": "atlas16_top:core|atlas_sector_mmio:storage_mmio|atlas_sector_transport:transport|req_id[11]"
+        }
+      },
+      "sys_hold_fast_hot": {
+        "negative_count": 0,
+        "path_count": 40,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_mm_interconnect_0:mm_interconnect_0|altera_merlin_axi_master_ni:hps_0_h2f_lw_axi_master_agent|altera_merlin_address_alignment:align_address_to_size|address_burst[14]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 0.146,
+          "to": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_mm_interconnect_0:mm_interconnect_0|altera_merlin_axi_master_ni:hps_0_h2f_lw_axi_master_agent|altera_merlin_address_alignment:align_address_to_size|address_burst[14]"
+        }
+      },
+      "sys_hold_slow_cold": {
+        "negative_count": 0,
+        "path_count": 40,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_hps_0:hps_0|atlas_file_document_hps_hps_0_fpga_interfaces:fpga_interfaces|f2sdram~FF_1905",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 0.238,
+          "to": "atlas_file_document_hps:hps_sys|atlas_hps_ddr_guard:ddr_guard|atlas_hps_ddr_backend:backend|read_line[179]"
+        }
+      },
+      "sys_hold_slow_hot": {
+        "negative_count": 0,
+        "path_count": 40,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_mm_interconnect_0:mm_interconnect_0|altera_merlin_axi_master_ni:hps_0_h2f_lw_axi_master_agent|altera_merlin_address_alignment:align_address_to_size|address_burst[14]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 0.275,
+          "to": "atlas_file_document_hps:hps_sys|atlas_file_document_hps_mm_interconnect_0:mm_interconnect_0|altera_merlin_axi_master_ni:hps_0_h2f_lw_axi_master_agent|altera_merlin_address_alignment:align_address_to_size|address_burst[14]"
+        }
+      },
+      "sys_setup_fast_cold": {
+        "negative_count": 0,
+        "path_count": 80,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_supervisor_mmio:authority_provider|last_boot[63]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 10.666,
+          "to": "atlas16_top:core|atlas_sector_mmio:storage_mmio|atlas_sector_transport:transport|altsyncram:ram_rtl_0|altsyncram_5kk1:auto_generated|ram_block1a0~porta_datain_reg1"
+        }
+      },
+      "sys_setup_fast_hot": {
+        "negative_count": 0,
+        "path_count": 80,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas16_top:core|atlas_native_doc_hps_service:file_document_candidate.document_link|atlas_file_authenticated_mmio:fileport|atlas_file_hps_bulk_mmio:transport|atlas_file_hps_bulk_bridge:bridge|atlas_file_transport:transport|req_boot[16]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": 9.016,
+          "to": "atlas16_top:core|atlas_sector_mmio:storage_mmio|atlas_sector_transport:transport|altsyncram:ram_rtl_0|altsyncram_5kk1:auto_generated|ram_block1a0~porta_datain_reg1"
+        }
+      },
+      "sys_setup_slow_cold": {
+        "negative_count": 80,
+        "path_count": 80,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_supervisor_mmio:authority_provider|last_boot[0]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": -0.669,
+          "to": "atlas16_top:core|atlas_native_doc_hps_service:file_document_candidate.document_link|atlas_native_doc_wire_scope:witness|pending_id[17]"
+        }
+      },
+      "sys_setup_slow_hot": {
+        "negative_count": 80,
+        "path_count": 80,
+        "path_data_available": true,
+        "worst_path": {
+          "from": "atlas_file_document_hps:hps_sys|atlas_hps_avalon_agent_pointer:extended_mailbox|atlas_hps_avalon_agent:implementation|saved_data[9]",
+          "latch": "sys_clk",
+          "launch": "sys_clk",
+          "slack_ns": -0.692,
+          "to": "atlas16_top:core|atlas_sector_mmio:storage_mmio|atlas_sector_transport:transport|cpu_seen[84]"
+        }
+      }
+    },
+    "physical_access_allowed": false,
+    "postcheck_exit_code": 1,
+    "raw_async_loss_width_qualified": false,
+    "register_count": 43323,
+    "reports_complete": true,
+    "status": "document_v4_timing_evidence_only",
+    "timing_exception_allowed": false,
+    "timing_exit_code": 0
+  }
+}

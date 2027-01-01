@@ -57,22 +57,23 @@ if [[ "$fcheck" != 0 || "$scheck" != 0 ]];then exit 3;fi
 if [[ "$frc" != 0 ]];then exit "$frc";fi
 exit "$src"
 '''.replace('@MAP@',NAME_R2).replace('@RESULT@',RESULT).replace('@OUT@',OUTDIR).replace('@REV@',REV)
-def build_gate(map_archive,map_kit):
+def build_gate(map_archive,map_kit,profile=NAME_R2):
  gate=review(map_archive,map_kit)
  if not gate['fit_candidate'] or gate['physical_access_allowed']:raise ValueError('no retained exact Map; no fit package')
  rows=get_evidence(map_archive);meta=json.loads(rows['map-review.json'])
- if meta.get('kit_name')!=NAME_R2:raise ValueError('R2 Map required')
+ if meta.get('kit_name')!=profile:raise ValueError('exact selected Map profile required')
  gate['local_evidence_sha256']={}
  for n,b in rows.items():
   if n.startswith('handoff/'):continue
   rel=OUTDIR+'/'+n if n.startswith(REV+'.') else 'evidence/'+n if n.startswith('post-') else n
   gate['local_evidence_sha256'][rel]=hashlib.sha256(b).hexdigest()
- gate['revision']=REV;gate['map_kit_name']=NAME_R2
+ gate['revision']=REV;gate['map_kit_name']=profile
  return gate
-def package(map_archive,map_kit,out):
+def package(map_archive,map_kit,out,profile=NAME_R2):
  if out.exists() or out.is_symlink():raise ValueError('refusing overwrite')
- gate=build_gate(map_archive,map_kit)
- files={'map-gate.json':json.dumps(gate,sort_keys=True,indent=2)+'\n','verify_local.py':VERIFY,'fit.sh':SCRIPT,'START-HIER.txt':f'''ATLAS16 DOCUMENT v4 – FITTER UND TIMEQUEST
+ gate=build_gate(map_archive,map_kit,profile)
+ folder=NAME if profile==NAME_R2 else NAME.replace('R2','R3')
+ files={'map-gate.json':json.dumps(gate,sort_keys=True,indent=2)+'\n','verify_local.py':VERIFY,'fit.sh':SCRIPT if profile==NAME_R2 else SCRIPT.replace('R2','R3'),'START-HIER.txt':f'''ATLAS16 DOCUMENT v4 – FITTER UND TIMEQUEST
 
 Nur fuer den erfolgreich analysierten und unveraenderten R2-Map-Ordner.
 Im entpackten Verzeichnis ausfuehren:
@@ -88,10 +89,10 @@ Der FPGA muss nicht angeschlossen sein. Ergebnis entsteht im Map-Ordner:
 Bitte auch bei Fehlern zurueckschicken. Kein Hardware-/Boot-Nachweis.
 '''}
  with zipfile.ZipFile(out,'x',zipfile.ZIP_DEFLATED) as z:
-  for n,s in files.items():z.writestr(NAME+'/'+n,s)
+  for n,s in files.items():z.writestr(folder+'/'+n,s)
  with zipfile.ZipFile(out) as z:
   if z.testzip() is not None:raise ValueError('corrupt fit kit')
-  for n,s in files.items():assert z.read(NAME+'/'+n)==s.encode()
+  for n,s in files.items():assert z.read(folder+'/'+n)==s.encode()
  print('PASS gated exact document v4 R2 fit kit',out.name,out.stat().st_size,hashlib.sha256(out.read_bytes()).hexdigest())
 if __name__=='__main__':
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('map_archive',type=Path);p.add_argument('map_kit',type=Path);p.add_argument('out',type=Path);a=p.parse_args();package(a.map_archive,a.map_kit,a.out)

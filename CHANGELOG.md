@@ -2155,3 +2155,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Actual Document v4 R2 vendor Map retention/Fitter pass, all pins match;
   −0.692 ns worst sys_clk setup remains open. Record exact reviewed
   evidence and prepare targeted paths rather than changing constraints.
+
+## 2027-01-01 · Document v4 R3
+- Independently verify R2 targeted timing evidence with exact metadata-only QSF allowance; identify critical live-read paths and record absent HPS BSP/handoff.
+- Opt-in native protected-file read stability register boundary with live retirement comparison; package R3 combined vendor compilation without modifying pins/Qsys/SDC. Native RTL and Writer workload pass; physical timing pending.

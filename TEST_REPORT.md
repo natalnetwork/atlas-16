@@ -8704,3 +8704,8 @@ equivalent temporary CPU pure-store alias for full top unchanged.
 - Existing replacement, exact recovery, immutable-source, volume receipt,
   diagnostics and syscall fault groups pass. No physical FAT32, power loss
   or guest IO qualification.
+
+## 2027-01-01 — Document v4 R2/R3
+- PASS independent full R2 source/report/archive postchecks (exact observed version-only QSF append), 35 targeted timing reports. Changed QSF or timing report and failed postcheck rejected. 19 guard registers, one continuity marker, all 16 marker timing reports nonnegative. System slow setup FAIL remains.
+- PASS `test_atlas_file_mmio_read_stability.py`: 24 checks, six compiling mutants rejected. Exact native pinned ROM: 180,228 words, 5,322,466 checks, 129 retires. Managed native Writer SAVE: 1,980,993 clocks, 1,984 checks, 9 queries; direct baseline 1,980,405 clocks. +588 clocks (0.02969%).
+- PASS R3 package exact source-delta whitelist, unchanged SDC/pins/Qsys and stub elaboration, synthetic gate and malformed evidence refusals. R2 fit reader regression PASS. R3 real vendor synthesis/fit/STA and board admission NOT RUN here.

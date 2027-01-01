@@ -37,7 +37,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     parameter integer FILE_SERVICE_CANDIDATE=0,
     // Source-only mutually exclusive document service; never select
     // this with a legacy ROM/digest. Default R8 hierarchy stays intact.
-    parameter integer FILE_DOCUMENT_CANDIDATE=0) (
+    parameter integer FILE_DOCUMENT_CANDIDATE=0, FILE_DOCUMENT_READ_PIPELINE=0) (
     // -------------------------------------------------------------------------
     // DE10-Nano Basistakte und Reset
     // -------------------------------------------------------------------------
@@ -242,7 +242,8 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     logic        cpu_mem_write;
     logic [15:0] cpu_mem_in;
     logic        cpu_rst_combined;
-    logic        cpu_hold, cpu_instruction_valid, cpu_read_intent, cpu_write_intent, cpu_retire;
+    logic        cpu_hold, cpu_bank_hold, file_read_hold, cpu_instruction_valid, cpu_read_intent, cpu_write_intent, cpu_retire;
+    assign cpu_hold = cpu_bank_hold || file_read_hold;
     logic        bank_owned, bank_fault;
     logic [15:0] bank_read_data, local_read_data;
     logic overlay_selector_access;
@@ -270,12 +271,13 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     // selector. Incompatible opt-in cannot expose interfaces or run.
     localparam bit FILE_CONFIG_VALID=INSTRUCTION_OVERLAY==1 &&
         OVERLAY_MAX_PAGES==8 && OVERLAY_SELECTOR_FIXTURE==16'h64a0 &&
-        (FILE_DOCUMENT_CANDIDATE==0 || (FILE_DOCUMENT_CANDIDATE==1 && FILE_SERVICE_CANDIDATE!=0));
+        (FILE_DOCUMENT_CANDIDATE==0 || (FILE_DOCUMENT_CANDIDATE==1 && FILE_SERVICE_CANDIDATE!=0)) &&
+        (FILE_DOCUMENT_READ_PIPELINE==0 || (FILE_DOCUMENT_READ_PIPELINE==1 && FILE_DOCUMENT_CANDIDATE==1 && FILE_SERVICE_CANDIDATE!=0));
     assign FILE_MODE_READY=(FILE_SERVICE_CANDIDATE!=0)&&FILE_CONFIG_VALID&&hack_plus&&!rst;
     assign FILE_ACTUAL_SERVICE_RESET=rst;
     assign FILE_ACTUAL_CPU_RESET=cpu_rst_combined;
     assign cpu_rst_combined = rst | hps_cpu_rst | hps_cpu_halt |
-        ((FILE_SERVICE_CANDIDATE!=0 || FILE_DOCUMENT_CANDIDATE!=0) && !FILE_CONFIG_VALID) |
+        ((FILE_SERVICE_CANDIDATE!=0 || FILE_DOCUMENT_CANDIDATE!=0 || FILE_DOCUMENT_READ_PIPELINE!=0) && !FILE_CONFIG_VALID) |
         (INSTRUCTION_OVERLAY ? OVERLAY_CPU_BLOCKED : hps_rom_wr_en);
 
     // =========================================================================
@@ -339,7 +341,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         .clk(clk), .rst(rst), .cpu_rst(cpu_rst_combined), .hack_plus(hack_plus),
         .instruction_valid(cpu_instruction_valid),
         .mem_read_intent(cpu_read_intent), .mem_write_intent(cpu_write_intent),
-        .mem_addr(cpu_mem_addr), .mem_out(cpu_mem_out), .hold(cpu_hold),
+        .mem_addr(cpu_mem_addr), .mem_out(cpu_mem_out), .hold(cpu_bank_hold),
         .bank_owned(bank_owned), .bank_mem_in(bank_read_data), .fault(bank_fault),
         .req_valid(bank_req_valid), .req_ready(bank_req_ready), .req_addr(bank_req_addr),
         .req_write(bank_req_write), .req_wdata(bank_req_wdata),
@@ -621,6 +623,20 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
     wire sel_file_bulk,sel_file_crc,sel_file_echo;
     wire file_local_write_allow;
     wire [15:0] file_bulk_rd,file_crc_rd,file_echo_rd;
+    // Opt-in R3 only. Isolate the protected file read data from the ALU
+    // without delaying or bypassing the actual access/retirement guard.
+    wire [15:0] file_read_operand;
+    generate if(FILE_DOCUMENT_READ_PIPELINE!=0 && FILE_DOCUMENT_CANDIDATE!=0 && FILE_CONFIG_VALID)begin:file_read_pipeline
+        wire selected=sel_file_bulk||sel_file_crc||sel_file_echo;
+        wire [15:0] raw=sel_file_bulk?file_bulk_rd:sel_file_crc?file_crc_rd:sel_file_echo?file_echo_rd:16'd0;
+        atlas_file_mmio_read_stability read_boundary(.clk(clk),.rst(cpu_rst_combined),
+            .selected(selected),.read_intent(cpu_read_intent),.write_intent(cpu_write_intent),
+            .raw_data(raw),.retire(cpu_retire),.hold(file_read_hold),.operand(file_read_operand));
+    end else begin:file_read_direct
+        assign file_read_hold=0;
+        assign file_read_operand=sel_file_bulk?file_bulk_rd:sel_file_crc?file_crc_rd:sel_file_echo?file_echo_rd:16'd0;
+    end endgenerate
+
     generate if(FILE_SERVICE_CANDIDATE!=0 && FILE_CONFIG_VALID && FILE_DOCUMENT_CANDIDATE==0)begin:file_candidate
         wire image_complete=OVERLAY_IMAGE_READY&&
             !OVERLAY_LOAD_ACTIVE&&!OVERLAY_VERIFY_PENDING&&!OVERLAY_LOADER_FAULT&&
@@ -1188,9 +1204,7 @@ module atlas16_top #(parameter integer USE_XSD_V25=0, USE_HPS_DDR=0, HPS_BOOT_HA
         if (sel_irq)     per_rd_mux = irq_rd;
         if (sel_storage) per_rd_mux = storage_rd;
         if (sel_crc_candidate) per_rd_mux = crc_candidate_rdata;
-        if (sel_file_bulk) per_rd_mux = file_bulk_rd;
-        if (sel_file_crc) per_rd_mux = file_crc_rd;
-        if (sel_file_echo) per_rd_mux = file_echo_rd;
+        if (sel_file_bulk || sel_file_crc || sel_file_echo) per_rd_mux = file_read_operand;
         if (TEXT854_MMIO_SELECT) per_rd_mux = NATIVE_720P?native_text_rdata:TEXT854_MMIO_RDATA;
         if (DISPLAY720_MMIO_SELECT) per_rd_mux = NATIVE_720P?native_mode_rdata:DISPLAY720_MMIO_RDATA;
         if (sel_sound)   per_rd_mux = snd_rd;

@@ -2818,3 +2818,6 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 - [x] DOS2aj2h distinct durable creation profile plus exact AtlasFS
   export to a new file, guarded NOREPLACE publication, independently
   observed recovery states and no replay after uncertain syscall.
+- [x] Document v4 R2 complete targeted timing report integrity and path localization.
+- [x] R3 protected file MMIO read boundary: isolated and native RTL validation.
+- [ ] R3 exact combined Quartus Map/Fit/STA, constraints and physical HPS handoff/BSP; then separate board admission.

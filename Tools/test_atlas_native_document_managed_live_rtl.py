@@ -54,7 +54,7 @@ class BridgeBus(LifetimeDocBus):
    if not self.op(1,2)&128:self.actual.op(25)
   return rc
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--epoch',action='store_true');p.add_argument('--bridge',action='store_true');p.add_argument('--protected-kio',action='store_true');p.add_argument('--boot-anchor',action='store_true');p.add_argument('--continuity',action='store_true');p.add_argument('--case',choices=('normal','drain-loss','witness-loss','bad-crc','rom-deny','code-deny','owner-deny','epoch-loss','withdraw-loss'));a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--epoch',action='store_true');p.add_argument('--bridge',action='store_true');p.add_argument('--protected-kio',action='store_true');p.add_argument('--boot-anchor',action='store_true');p.add_argument('--continuity',action='store_true');p.add_argument('--read-pipeline',action='store_true');p.add_argument('--case',choices=('normal','drain-loss','witness-loss','bad-crc','rom-deny','code-deny','owner-deny','epoch-loss','withdraw-loss'));a=p.parse_args()
  if a.continuity:
   if a.case not in (None,'normal'):p.error('continuity fixture currently covers the complete normal path only')
   a.case='normal';a.boot_anchor=True
@@ -93,7 +93,7 @@ def main():
     atb_cmd=compile_atb2(a.iverilog_root.resolve(),d/'atb2')
     lib.atlas_kio_client_platform_io.argtypes=[P,C.POINTER(PlatformIO)];lib.atlas_kio_client_platform_io.restype=C.c_int
   iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';top='tb_native_document_wire_managed_cosim';exe=d/'rtl'
-  subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s',top,'-o',str(exe),*[str(hw/x) for x in ('hack_cpu.sv','atlas_cpu_bank.sv','atlas_bank_window.sv','atlas_file_guest_mmio.sv','atlas_file_transport.sv','atlas_file_bulk_mover.sv','atlas_file_hps_bulk_bridge.sv','atlas_file_hps_bulk_mmio.sv','atlas_file_authenticated_mmio.sv','atlas_file_grant_echo.sv','atlas_file_grant_hps.sv','atlas_native_doc_wire_scope.sv','atlas_ne2000_cdc_mailbox.sv','atlas_native_doc_witness_cdc.sv','atlas_native_doc_witness_window.sv','atlas_native_doc_code_guard.sv','atlas_native_doc_hps_service.sv',top+'.sv')]],check=True)
+  subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s',top,f'-P{top}.READ_PIPELINE={int(a.read_pipeline)}','-o',str(exe),*[str(hw/x) for x in ('hack_cpu.sv','atlas_cpu_bank.sv','atlas_bank_window.sv','atlas_file_guest_mmio.sv','atlas_file_transport.sv','atlas_file_bulk_mover.sv','atlas_file_hps_bulk_bridge.sv','atlas_file_hps_bulk_mmio.sv','atlas_file_authenticated_mmio.sv','atlas_file_grant_echo.sv','atlas_file_grant_hps.sv','atlas_native_doc_wire_scope.sv','atlas_ne2000_cdc_mailbox.sv','atlas_native_doc_witness_cdc.sv','atlas_native_doc_witness_window.sv','atlas_native_doc_code_guard.sv','atlas_native_doc_hps_service.sv','atlas_file_mmio_read_stability.sv',top+'.sv')]],check=True)
   (d/'rom').write_text(''.join(f'{w:04x}\n' for w in rom))
   cmd=[str(iv/'bin/vvp'),'-M',str(ivl),str(exe),f'+rom={d/"rom"}',*(f'+{arg}={labels[label][1]}' for arg,label in [('entry','WRITER_GATE_ENTRY'),('done','WRITER_GATE_DONE'),('stop','WRITER_GATE_STOP'),('drain','DOCW_POST_SCRUB'),('timer','TIMER_ISR')])]
   def row(data):return ' '.join(f'{w:04x}' for w in data)+'\n'

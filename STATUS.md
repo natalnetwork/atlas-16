@@ -4810,3 +4810,12 @@ read-only observed state. 9 record, 11 operation, 11 syscall fault and
 6 new AtlasFS export groups; seven compiling defects rejected, previous
 replacement and receipt regressions pass. Real vfat/ARM/guest admission
 still open.
+
+## 2027-01-01 — Document v4 R2 targeted timing / R3 read pipeline
+Complete 35-report R2 targeted timing evidence independently verified; only
+Quartus metadata appended to QSF. Slow setup paths identified through protected
+file MMIO to CPU ALU, marker guard checks nonnegative; not full timing signoff.
+R3 opt-in captured read and live retirement check passes native pinned ROM and
+Writer SAVE RTL (+588 guest clocks, 0.02969%). Combined R3 kit issued for
+Quartus compilation only. No actual R3 fit result, no board programming.
+Handoff preflight did not find generated HPS handoff or BSP tool.

@@ -12,7 +12,7 @@ from test_hps_ddr_board import declarations
 from atlas_hps_lifetime_map import build_map
 
 ROOT=Path(__file__).resolve().parents[1];HW=ROOT/'Hardware'
-REV='atlas_document_v4_map';NAME='Atlas16-Document-v4-Map';NAME_R2=NAME+'-R2'
+REV='atlas_document_v4_map';NAME='Atlas16-Document-v4-Map';NAME_R2=NAME+'-R2';NAME_R3=NAME+'-R3'
 OUTDIR='output_files_DOCUMENT_V4_MAP'
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def require(ok,msg):

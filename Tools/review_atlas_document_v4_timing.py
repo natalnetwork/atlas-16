@@ -50,9 +50,14 @@ def review(archive,kit):
   raw=z.read(NAME+'/map-gate.json')
  require(raw==rows['map-gate.json'],'timing gate mismatch');gate=json.loads(raw)
  require(gate.get('fit_success') is True and gate.get('timing_reports_available') is True and gate.get('fit_candidate') is True and gate.get('physical_access_allowed') is False,'invalid fitted gate')
- rc=code(rows['timing.exit-code']);post=code(rows['postcheck.exit-code']);result={'status':'document_v4_timing_evidence_only','timing_exit_code':rc,'postcheck_exit_code':post,'integrity_ok':post==0,'reports_complete':False,'physical_access_allowed':False,'timing_exception_allowed':False,'raw_async_loss_width_qualified':False}
- if post:return result
- require(rows['postcheck.log']==CHECK,'postcheck evidence mismatch')
+ return review_rows(rows,gate)
+def review_rows(rows,gate,metadata_postcheck=False):
+ rc=code(rows['timing.exit-code']);post=code(rows['postcheck.exit-code']);result={'status':'document_v4_timing_evidence_only','timing_exit_code':rc,'postcheck_exit_code':post,'integrity_ok':post==0 or metadata_postcheck,'reports_complete':False,'physical_access_allowed':False,'timing_exception_allowed':False,'raw_async_loss_width_qualified':False}
+ if post and not metadata_postcheck:return result
+ if metadata_postcheck:
+  require(post==1 and rows['postcheck.log']==b'source/report changed: atlas_document_v4_map.qsf\n','unexpected metadata postcheck case')
+  result['independent_postcheck_verified']=True
+ else:require(rows['postcheck.log']==CHECK,'postcheck evidence mismatch')
  if 'report_status.tsv' not in rows:
   require(rc!=0,'missing status report');return result
  lines=rows['report_status.tsv'].decode().splitlines();require(lines and lines[0]=='report\tstatus','invalid report status header');state={}
