@@ -2237,3 +2237,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 
 ## 2027-01-01 · Native marker Drop/Rebind and opt-in overlay
 - Distinguish uncaptured confirmed Present/font transition from failed draw; retain generation, invalidate both receipts. 1797 verified native transitions and genuine linked page2 RTL, unchanged prior GUI source semantics. No active entry, storage allocation or board release.
+
+## 2027-01-01 · Live native Writer marker lifecycle (no receipt validity)
+- Actual pre-draw prepare and post-read-only proof Begin/Rebind, three font switches/F1/close, pre-launch stale marker discarded. Local phase state only, all validity bits zero, no Bank222 write or released image.

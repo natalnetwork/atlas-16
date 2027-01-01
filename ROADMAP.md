@@ -2950,3 +2950,5 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
 2027-01-01 Native isolated marker validator and all lifecycle transitions now pass actual four-state CPU, including strict generation overflow/target invalidation/verified commit. Need actual phase-local allocation and native prepare-before-draw plus persistent receipt write/readback and commit caller, no board claim.
 
 2027-01-01 Marker confirmed-Present/no-receipt Drop/Rebind transitions and opt-in actual relocated page2 code verified. Prepare-before-draw and actual post-proof generation tracking remain to be tested with phase-local ownership, no persistent receipt.
+
+2027-01-01 Opt-in actual protected Writer pre-/post-full-draw marker tracking verified with all validity bits zero; native queue phase/scratch gated, forged launch marker cleared. Next explicitly synthetic reservation-only capture storage and native verified commit; real bank ownership/RTL/physical separate.
