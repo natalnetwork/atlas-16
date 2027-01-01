@@ -1,0 +1,70 @@
+{
+  "arm_eabi_syscalls": {
+    "fsconfig": 431,
+    "fsmount": 432,
+    "fsopen": 430,
+    "openat2": 437,
+    "statx": 397
+  },
+  "build_pins": {
+    ".config": "7e5eb82144115875369edeb64666b9621b698c7c7dc5a23a125c3683447ca335",
+    "arch/arm/boot/zImage": "08e056cb934b3431c1f61eb415ffd856234f8b4fc17018a02191212aa2820010",
+    "vmlinux": "055c606758994cc96d5403f1ad515bfd54a3bda54c138b1e5171367b2f246f7c"
+  },
+  "builtin_config": [
+    "CONFIG_BLOCK",
+    "CONFIG_SWAP",
+    "CONFIG_NAMESPACES",
+    "CONFIG_SECCOMP",
+    "CONFIG_SECCOMP_FILTER",
+    "CONFIG_DEVTMPFS",
+    "CONFIG_PROC_FS",
+    "CONFIG_SYSFS",
+    "CONFIG_TMPFS",
+    "CONFIG_FAT_FS",
+    "CONFIG_VFAT_FS",
+    "CONFIG_NLS_CODEPAGE_437",
+    "CONFIG_NLS_ASCII",
+    "CONFIG_NLS_ISO8859_1",
+    "CONFIG_NLS_UTF8",
+    "CONFIG_MSDOS_PARTITION",
+    "CONFIG_EFI_PARTITION",
+    "CONFIG_SCSI",
+    "CONFIG_BLK_DEV_SD",
+    "CONFIG_USB",
+    "CONFIG_USB_STORAGE",
+    "CONFIG_USB_DWC2",
+    "CONFIG_USB_DWC2_HOST"
+  ],
+  "linked_symbols": [
+    "sys_fsopen",
+    "sys_fsconfig",
+    "sys_fsmount",
+    "sys_statx",
+    "sys_openat2",
+    "sys_pread64",
+    "sys_seccomp",
+    "__secure_computing",
+    "fat_fill_super",
+    "vfat_fs_type",
+    "diskseq_show",
+    "blkdev_ioctl",
+    "devtmpfs_mount"
+  ],
+  "physical_hps_execution": false,
+  "rootfs": "existing minimal non-interactive init; media diagnostic is separate and not activated",
+  "source_pins": {
+    "arch/arm/tools/syscall.tbl": "1d76d3aac29959f5ec881a93142157110812e12853952ce71bd7401eb388aeb5",
+    "block/genhd.c": "64846f905235c5cb6e4eb750ea7710d854ca99f2bc9774e0bb1f52031bc6e829",
+    "block/ioctl.c": "f709e06b53c78431a36b49a9c0289825f93e4ac30f7b600eac8a4ce12eae9795",
+    "fs/fsopen.c": "5ff8bcaf653e1d4e7dbe12781eec15a13e999a9502db0f52eb934236af548c49",
+    "fs/namespace.c": "f648e2b171c6dccf765cc79a111fd39385e00c24662088ffda1345fbaf7b47d1",
+    "fs/stat.c": "c44c35aa8c1e766e1187fda0ad5d3dfb9b0cc2218ead2c37f3af9f58bd88ffa3",
+    "include/uapi/linux/fs.h": "d8e38d0e1ce8eac4074d7b9fd0528e50437c53387d43fbd7c5267269fbd405dd",
+    "include/uapi/linux/mount.h": "04a173e3ed47c7768d2654db3c591cb00a8eade3a33ba09f61707b33e17a2e55",
+    "include/uapi/linux/stat.h": "f68727af2b26d4dd6c0bb23c827cf670d2721f047bf3f6fc5e62ad6c9171be14"
+  },
+  "status": "exact_linked_target_fat32_read_only_abi_present",
+  "target_socfpga_kernel_execution": false,
+  "writable_media_release": false
+}

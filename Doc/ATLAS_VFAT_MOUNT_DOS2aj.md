@@ -147,3 +147,18 @@ Schreibschutz-Nachweises. Das Rohabbild blieb unverändert. Alle früheren
 Offline-/Mount-Fehlerfälle und die drei CLI-Fälle wurden erneut geprüft.
 Nachweis: `Spec/atlas_vfat_detached_read_results_v1.json`. Noch kein
 AtlasDOS-Gastzugriff, kein physischer USB-Test und keine Schreibfreigabe.
+
+### DOS2aj2u: Zielkernel-Schnittstellen vorgeprüft
+
+Die System-VM-Tests verwenden Linux 6.12 auf Cortex-A9, nicht den
+SoCFPGA-Kernel. In einem separaten, rein lesenden Audit wurde der
+bereits vollständig gelinkte 5.15.1-Zielkandidat gegen seine exakten
+Konfigurations-, ELF- und Image-Prüfsummen geprüft. 23 notwendige
+eingebaute Konfigurationsoptionen, 13 gelinkte Symbole, die fünf
+ARM-EABI-Systemaufrufe und die Quellen für Diskseq, Mount-ID und
+Mount-API sind vorhanden. 40 manipulierte Konfigurations-, Symbol-
+und Pfad-/Digest-Fälle wurden abgewiesen. Das Linux-Userspace-Fragment
+ist noch nicht in die absichtlich inaktive, isolierte Initramfs
+integriert. Weder Boot noch reale Zugriffsfunktion sind dadurch
+qualifiziert; keine Schreibfreigabe. Maschinenlesbarer Nachweis:
+`Spec/atlas_hps_media_kernel_abi_v1.json`.

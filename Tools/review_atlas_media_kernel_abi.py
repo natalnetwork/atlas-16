@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Read-only linked SoCFPGA kernel ABI audit, not a physical boot or release."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+from review_atlas_seccomp_kernel_candidate import config_fields
+
+CONFIG_REQUIRED=('CONFIG_BLOCK','CONFIG_SWAP','CONFIG_NAMESPACES','CONFIG_SECCOMP',
+ 'CONFIG_SECCOMP_FILTER','CONFIG_DEVTMPFS','CONFIG_PROC_FS','CONFIG_SYSFS','CONFIG_TMPFS',
+ 'CONFIG_FAT_FS','CONFIG_VFAT_FS','CONFIG_NLS_CODEPAGE_437','CONFIG_NLS_ASCII',
+ 'CONFIG_NLS_ISO8859_1','CONFIG_NLS_UTF8','CONFIG_MSDOS_PARTITION','CONFIG_EFI_PARTITION',
+ 'CONFIG_SCSI','CONFIG_BLK_DEV_SD','CONFIG_USB','CONFIG_USB_STORAGE','CONFIG_USB_DWC2','CONFIG_USB_DWC2_HOST')
+SYMBOLS=('sys_fsopen','sys_fsconfig','sys_fsmount','sys_statx','sys_openat2','sys_pread64',
+ 'sys_seccomp','__secure_computing','fat_fill_super','vfat_fs_type','diskseq_show','blkdev_ioctl','devtmpfs_mount')
+SOURCE_PINS={
+'arch/arm/tools/syscall.tbl':'1d76d3aac29959f5ec881a93142157110812e12853952ce71bd7401eb388aeb5',
+'include/uapi/linux/fs.h':'d8e38d0e1ce8eac4074d7b9fd0528e50437c53387d43fbd7c5267269fbd405dd',
+'include/uapi/linux/mount.h':'04a173e3ed47c7768d2654db3c591cb00a8eade3a33ba09f61707b33e17a2e55',
+'include/uapi/linux/stat.h':'f68727af2b26d4dd6c0bb23c827cf670d2721f047bf3f6fc5e62ad6c9171be14',
+'block/ioctl.c':'f709e06b53c78431a36b49a9c0289825f93e4ac30f7b600eac8a4ce12eae9795',
+'block/genhd.c':'64846f905235c5cb6e4eb750ea7710d854ca99f2bc9774e0bb1f52031bc6e829',
+'fs/namespace.c':'f648e2b171c6dccf765cc79a111fd39385e00c24662088ffda1345fbaf7b47d1',
+'fs/stat.c':'c44c35aa8c1e766e1187fda0ad5d3dfb9b0cc2218ead2c37f3af9f58bd88ffa3',
+'fs/fsopen.c':'5ff8bcaf653e1d4e7dbe12781eec15a13e999a9502db0f52eb934236af548c49'}
+BUILD_PINS={'.config':'7e5eb82144115875369edeb64666b9621b698c7c7dc5a23a125c3683447ca335',
+'vmlinux':'055c606758994cc96d5403f1ad515bfd54a3bda54c138b1e5171367b2f246f7c',
+'arch/arm/boot/zImage':'08e056cb934b3431c1f61eb415ffd856234f8b4fc17018a02191212aa2820010'}
+SYSCALLS={'statx':397,'fsopen':430,'fsconfig':431,'fsmount':432,'openat2':437}
+def require(c,msg):
+    if not c:raise ValueError(msg)
+def verify_config(text):
+    values=config_fields(text)
+    for symbol in CONFIG_REQUIRED:require(values.get(symbol)=='y','missing built-in '+symbol)
+def verify_symbols(text):
+    for symbol in SYMBOLS:
+        lines=[l for l in text.splitlines() if re.search(r'\b(?:FUNC|OBJECT)\b.*\b(?:GLOBAL|LOCAL)\b.*\b'+re.escape(symbol)+r'\s*$',l)]
+        require(len(lines)==1 and ' UND ' not in lines[0],'missing or ambiguous linked '+symbol)
+def verify_pins(root,pins):
+    for name,want in pins.items():
+        p=root/name
+        require(p.is_file() and not p.is_symlink() and p.resolve().is_relative_to(root),'unsafe file '+name)
+        with p.open('rb') as f:actual=hashlib.file_digest(f,'sha256').hexdigest()
+        require(actual==want,'digest mismatch '+name)
+def review(src,out):
+    verify_pins(src,SOURCE_PINS);verify_pins(out,BUILD_PINS)
+    verify_config((out/'.config').read_text())
+    elf=out/'vmlinux'
+    header=subprocess.check_output(['readelf','-h',str(elf)],text=True)
+    require('ELF32' in header and re.search(r'Machine:\s+ARM\b',header) and 'little endian' in header,'wrong ELF ABI')
+    verify_symbols(subprocess.check_output(['readelf','-Ws',str(elf)],text=True))
+    table=(src/'arch/arm/tools/syscall.tbl').read_text()
+    for name,number in SYSCALLS.items():
+        require(re.search(r'^'+str(number)+r'\s+common\s+'+name+r'\s+sys_'+name+r'\s*$',table,re.M),'missing syscall '+name)
+    require('BLKGETDISKSEQ' in (src/'include/uapi/linux/fs.h').read_text() and 'case BLKGETDISKSEQ:' in (src/'block/ioctl.c').read_text(),'missing disk generation ioctl')
+    require('DEVICE_ATTR(diskseq, 0444, diskseq_show, NULL)' in (src/'block/genhd.c').read_text(),'missing disk generation sysfs')
+    require('STATX_MNT_ID' in (src/'include/uapi/linux/stat.h').read_text() and 'STATX_MNT_ID' in (src/'fs/stat.c').read_text(),'missing mount identity')
+    return {'status':'exact_linked_target_fat32_read_only_abi_present','source_pins':SOURCE_PINS,'build_pins':BUILD_PINS,
+            'builtin_config':list(CONFIG_REQUIRED),'linked_symbols':list(SYMBOLS),'arm_eabi_syscalls':SYSCALLS,
+            'physical_hps_execution':False,'target_socfpga_kernel_execution':False,'writable_media_release':False,
+            'rootfs':'existing minimal non-interactive init; media diagnostic is separate and not activated'}
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('source',type=Path);p.add_argument('build',type=Path);a=p.parse_args()
+    print(json.dumps(review(a.source.resolve(),a.build.resolve()),indent=2,sort_keys=True))
