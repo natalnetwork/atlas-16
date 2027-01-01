@@ -1,0 +1,49 @@
+{
+  "assembler_archive_sha256": "88132b094504a8bbd4a1491c681aa4bb26c825adf2936fa8de36c7087df8cab2",
+  "assembler_success": true,
+  "board_result": "pending",
+  "boot_qualified": false,
+  "clocks": {
+    "hdmi_fwd": [
+      74.24,
+      13.469
+    ],
+    "pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~FRACTIONAL_PLL|vcoph[0]": [
+      816.99,
+      1.224
+    ],
+    "pll|atlas_text_pixel_pll_inst|altera_pll_i|general[0].gpll~PLL_OUTPUT_COUNTER|divclk": [
+      74.24,
+      13.469
+    ],
+    "sys_clk": [
+      50.0,
+      20.0
+    ]
+  },
+  "fit_archive_sha256": "4d35801ea67968ea596b2106eb2d1b8198cd65ba09448fd7a3acb3bd1add94ae",
+  "fit_exit": 0,
+  "font_init_words_exact": 8192,
+  "font_mif_sha256": "b888bf8ea756cec7a774d66ee510e82274ca522ceac7ebceee7c5f28a7145657",
+  "full_system_qualified": false,
+  "isolated_temporary_jtag_test_allowed": true,
+  "logic_alms": 447,
+  "map_exit": 0,
+  "minimum_hold_ns": 0.165,
+  "minimum_setup_ns": 1.472,
+  "mtbf_chains": 16,
+  "mtbf_unestimated_chains": 5,
+  "negative_timing": [],
+  "physical_access_allowed": false,
+  "pins": 40,
+  "pixel_pll_mhz": 74.242424,
+  "ram_blocks": 140,
+  "registers": 566,
+  "reported_timing_nonnegative": true,
+  "requires_manual_pll_memory_init_cdc_review": true,
+  "rom_init_words_exact": 32768,
+  "rom_mif_sha256": "d4aba810345fd872fcb1bad5942932e726a216504fd16c6a14848bb6cef7f085",
+  "sof_jtag_usercode": "0x035B5008",
+  "sta_exit": 0,
+  "timing_checks": 44
+}

@@ -44,3 +44,24 @@ nicht Assembler oder Programmer. Erst exakte tatsächliche Berichte
 und ROM/RAM-Initialisierung, alle Pins, Timing, CDC und PLL prüfen.
 Keine SD/Flash-Änderung. Die physische Abnahme dieses Sichttests
 qualifiziert nicht den vollständigen Atlas16.
+
+## Tatsächlicher Quartus-Lauf, 2027-01-01
+
+Map, Fit, TimeQuest und Assembler unter Quartus Lite 25.1 erfolgreich.
+40 aktive Pins entsprechen dem Projekt; alle sonstigen I/O sind
+tri-stated. Vier PVT-Ecken, 44 Timingzeilen, Setup mindestens +1,472 ns,
+Hold mindestens +0,165 ns, keine negativen Slacks oder illegalen bzw.
+unconstrained clocks. PLL tatsächlich 74,242424 MHz aus 50 MHz, 0 ps,
+50 % Duty, Integer-N; HDMI-Referenz und Systemfrequenz getrennt.
+447 ALMs, 566 Register, 140 M10K-Blöcke und ein PLL. Asynchrone externe
+KEY/SW/I2C/LED-Pfade sind weiterhin nicht als synchrone I/O getimt;
+MTBF-Schätzungen für 5 von 16 erkannten Ketten fehlen. Die exakten
+CDC-Ausnahmen führen zu den ersten Synchronizerstufen oder der
+asynchronen Resetassertion; die Textbank-Freigabe erfolgt im VBlank.
+Keine Serienfreigabe. Die aus Quartus exportierten MIFs wurden mit
+den beiden Original-HEX-Dateien Wort für Wort verglichen: alle
+32.768 ROM-Instruktionswörter und 8.192 Font-Wörter stimmen exakt.
+SOF-Assembler erfolgreich, JTAG-Usercode 0x035B5008. Ein isolierter,
+flüchtiger JTAG-Sichttest ohne SD/HPS wurde freigegeben; Ergebnis offen.
+Keine Flash-, DDR- oder vollständige Systemabnahme. Evidenz siehe
+`atlas_rom720_actual_fit_v1.json`.

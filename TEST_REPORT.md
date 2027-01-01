@@ -8778,3 +8778,5 @@ Exact delivered source/Qsys and report integrity PASS; Map/Fit/STA exit 0, all 1
 
 ## ROM720 independent native visible boot, 2027-01-01
 24 verified package members; real native unbanked 12,814-word AtlasOS ROM (padded 32K), 95 core checks / 5,000,020 cycles, 47 board RTL checks / 37 I2C operations, actual native HELP/VERSION cells, real raster output, cold restart and PLL-loss blanking. Both exact packaged-source RTL runs PASS; 5 malformed report variants refused by preliminary reviewer. Icarus constant-select sensitivity notice only. Real vendor PLL, Quartus and physical board unverified. See Spec/atlas_rom720_visible_boot_v1.md.
+
+2027-01-01 ROM720 actual: fit-only archive passed reviewer; actual vendor PLL 74.242424 MHz and system clock 50 MHz; 44 nonnegative timing rows, minimum setup +1.472 ns/hold +0.165 ns, exact 40 active pins. Assembler success, JTAG usercode 0x035B5008; compared 32,768 instruction-ROM words and 8,192 font-ROM words exactly against original kit. Temporary isolated JTAG test allowed; actual board result pending. Full HPS system not qualified.
