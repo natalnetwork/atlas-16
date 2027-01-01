@@ -2170,3 +2170,7 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Pinned read-only ARM FAT32 checker package, target ABI audit, bounded detached root reads/catalog and full snapshot.
 - Native durable AtlasFS snapshot import from actual synthetic FAT32 (4 MiB, 8,194 frames, independent SHA/image oracle); entropy-before-BEGIN and no commit replay.
 - Explicit read-only ARM CLI list and capture digest, 5,114 DIR mask comparisons and five system CLI cases. No new firmware programming file or physical release.
+
+### 2027-01-01 — AFSM5 linked kernel
+- Verify full separate ARM Kbuild, exact source/config/rootfs delta and link symbols.
+- Extend continuity oracle to AFSM5 and reject cross-profile/unsupported profile defects; no operational kernel or target release.

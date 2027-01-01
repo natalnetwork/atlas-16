@@ -16,7 +16,9 @@ def main():
    for name,before,after in [
     ('accept-invalid-status','default:return -1;','default:return 4;'),
     ('ignore-rollback','rank<c->rank','0'),
-    ('ignore-abi','version!=4','(version!=3&&version!=4)'),
+    ('ignore-abi','version!=c->profile','(version!=3&&version!=c->profile)'),
+    ('accept-cross-profile','version!=c->profile','(version!=4&&version!=5)'),
+    ('accept-unsupported-profile','profile!=4&&profile!=5','profile!=4&&profile!=5&&profile!=6'),
     ('ignore-marker','marker!=0x34474643u','0'),
     ('ignore-receipt','memcmp(&s.receipt,&c->receipt,sizeof c->receipt)','0'),
     ('no-ready-check','c->status!=0x31fu','((void)c,0)'),
@@ -25,5 +27,5 @@ def main():
     ('no-post-verify','if(!sample(c)||c->status!=0x1bfu)','if(0)'),
    ]:
     assert s.count(before)==1,(name,before,s.count(before));f=d/(name+'.c');f.write_text(s.replace(before,after,1));run(f,name,False)
-   print('PASS 9 compiled continuity-policy defects rejected')
+   print('PASS 11 compiled continuity-policy defects rejected')
 if __name__=='__main__':main()

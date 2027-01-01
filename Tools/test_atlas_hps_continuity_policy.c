@@ -16,6 +16,7 @@ static int write32(void*p,__u32 port,__u32 word,__u32 value){struct fixture*f=p;
 static void revoke(void*p){++((struct fixture*)p)->revokes;}
 static void init_fixture(struct fixture*f){memset(f,0,sizeof *f);f->marker=0x34474643;f->version=4;f->status=0x407;f->seq=5;f->allow_arm=1;f->snapshot.flags=ATLAS_KIO_REQUIRED|ATLAS_KIO_FRESH_RESET;f->snapshot.receipt.event=5;memset(f->snapshot.receipt.kernel_boot,1,16);memset(f->snapshot.receipt.bitstream,2,32);memset(f->snapshot.receipt.qsys_map,3,32);memset(f->snapshot.receipt.exclusive_session,4,16);}
 static int begin(struct atlas_continuity_policy*c,struct fixture*f){memset(c,0,sizeof *c);struct atlas_kio_backend b={f,observe,read32,write32,revoke};return atlas_continuity_bind(c,&b,&f->snapshot.receipt);}
+static int begin_profile(struct atlas_continuity_policy*c,struct fixture*f,__u32 profile){memset(c,0,sizeof *c);struct atlas_kio_backend b={f,observe,read32,write32,revoke};return atlas_continuity_bind_profile(c,&b,&f->snapshot.receipt,profile);}
 static int valid_unarmed(__u32 s){return s==0x407||s==7||s==15||s==31||s==0x11f||s==0x31f;}
 int main(void){
  struct fixture f;struct atlas_continuity_policy c;
@@ -38,5 +39,24 @@ int main(void){
  for(int bad=0;bad<5;bad++){init_fixture(&f);CHECK(!begin(&c,&f));f.status=0x31f;if(bad==0)f.fail_write=1;if(bad==1)f.lose_ack=1;if(bad==2)f.trigger=f.observes+5;if(bad==3)f.snapshot.flags&=~ATLAS_KIO_FRESH_RESET;if(bad==4)f.fail_read=1;
    CHECK(atlas_continuity_arm_for_manager(&c,0x503)!=ATLAS_KIO_OK);unsigned writes=f.writes;CHECK(writes<=1&&f.revokes==1);f.fail_write=0;f.lose_ack=0;f.fail_read=0;f.status=0x31f;CHECK(atlas_continuity_arm_for_manager(&c,0x503)!=ATLAS_KIO_OK&&f.writes==writes&&f.revokes==1);}
  init_fixture(&f);CHECK(!begin(&c,&f));f.status=0x11f;CHECK(atlas_continuity_arm_for_manager(&c,0x503)==ATLAS_KIO_DENIED&&f.writes==0&&f.revokes==0);f.status=0x31f;CHECK(!atlas_continuity_arm_for_manager(&c,0x503)&&f.writes==1);
- printf("PASS %u v4 protected continuity policy checks; no device access\n",checks);return 0;
+ // AFSM5 uses the same guarded status history but requires exact profile.
+ for(__u32 status=0;status<2048;status++){init_fixture(&f);f.version=5;CHECK(!begin_profile(&c,&f,5));f.status=status;int rc=atlas_continuity_probe(&c);CHECK((rc==ATLAS_KIO_OK)==valid_unarmed(status));CHECK(f.writes==0&&f.revokes==(unsigned)!valid_unarmed(status));}
+ for(__u32 profile=4;profile<=5;profile++){
+   for(__u32 version=3;version<=6;version++){
+     init_fixture(&f);f.version=version;
+     CHECK((begin_profile(&c,&f,profile)==ATLAS_KIO_OK)==(version==profile));
+     CHECK(f.writes==0&&f.revokes==(unsigned)(version!=profile));
+   }
+   init_fixture(&f);f.version=profile;CHECK(!begin_profile(&c,&f,profile));f.version=9-profile;
+   CHECK(atlas_continuity_probe(&c)==ATLAS_KIO_FAULT&&f.revokes==1&&f.writes==0);
+ }
+ for(__u32 profile=0;profile<8;profile++)if(profile!=4&&profile!=5){
+   init_fixture(&f);f.version=profile;
+   CHECK(begin_profile(&c,&f,profile)==ATLAS_KIO_INVALID&&f.observes==0&&f.reads==0&&f.writes==0&&f.revokes==0);
+ }
+ init_fixture(&f);f.version=5;CHECK(!begin_profile(&c,&f,5));f.status=0x31f;
+ CHECK(!atlas_continuity_arm_for_manager(&c,0x503)&&f.writes==1&&f.revokes==0);
+ CHECK(!atlas_continuity_probe(&c));f.version=4;
+ CHECK(atlas_continuity_probe(&c)==ATLAS_KIO_FAULT&&f.revokes==1&&f.writes==1);
+ printf("PASS %u v4/v5 protected continuity policy checks; no device access\n",checks);return 0;
 }

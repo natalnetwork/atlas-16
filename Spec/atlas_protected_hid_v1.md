@@ -216,3 +216,48 @@ or unsafe event paths, invalid inherited descriptors and disabled target.
 The enabled build is compiled and tested only with a nonexistent
 descriptor; no actual device or target access. No hardware-run binary
 is released by this work.
+
+## Linked protected ARM kernel candidate
+
+The entire pinned 5.15.1 ARM kernel was successfully rebuilt and linked
+with the AFSM5 driver, in isolation from the previous R7 candidate.
+All source-tree differences were exactly seven driver files plus their
+manifest; the resolved configuration is byte-identical to R7, including
+built-in evdev, USB HID, DWC2 host and seccomp/filter. The four changed
+C objects have new hashes and the final ELF contains the new profile
+binding function, plus the eight required transport/resource functions.
+The exact isolated initramfs was found byte-for-byte both in the linked
+ELF and in the decompressed zImage payload; the no-alternative-init
+policy remains unchanged.
+
+Reproduce with a separate copy of the validated R7 source and output:
+replace only the seven named files in the manifest delta with the
+corresponding current Software/driver files and recalculate their
+manifest hashes. Remove the copied output's source symlink and generated
+Makefile only, then build with the same ARM GCC 14.2.0 toolchain,
+soft-float kernel ABI, exact copied R7 configuration and four Kbuild
+jobs. Run the independent reviewer:
+
+```sh
+python3 Tools/review_atlas_hid_kernel_candidate.py \
+    OLD_SOURCE OLD_OUTPUT ORIGINAL_BASELINE_CONFIG NEW_SOURCE NEW_OUTPUT
+python3 Tools/test_review_atlas_hid_kernel_candidate.py
+python3 Tools/test_atlas_hps_continuity_policy.py --mutations
+```
+
+Source review rejects any unrelated change in the staged tree, a stale
+R7 image, missing symbols, changed config or changed embedded rootfs.
+35 gate cases passed. Continuity policy now independently checks all
+2048 defined-range status values for each of v4 and v5, cross-profile
+mismatches and unsupported profile IDs: 12,417 checks, 11 compiled
+defects rejected. QMR1 and QMR2/3 resource checks and transport
+regressions passed. The linked binary measurements are in
+[atlas_hps_afsm5_kernel_linked_v1.json](atlas_hps_afsm5_kernel_linked_v1.json).
+
+The build emitted 47 compiler/linker warnings; the ELF has an RWE init
+load segment also present at the same address/size in R7. Both use
+CONFIG_STRICT_KERNEL_RWX=y; runtime mappings have NOT been qualified.
+This is a linked-only candidate, not an installed or booted kernel.
+The init remains inert and registers no physical provider automatically.
+There is no physical USB, filesystem, bridge, board reset, QMR3, bitstream
+or target execution qualification. Do not boot or use this as a release.

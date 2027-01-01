@@ -1659,3 +1659,4 @@ profile. Word 22 remains private; no userspace access exception or
 new guest address mapping. Actual fitted addresses/boot handoff
 remain unqualified.
 - DOS2aj2s–x FAT32 preflight, catalog, snapshot and import are HPS software only. No new MMIO, native address, ROM bank or guest RAM allocation; existing AFW1 logical 512-byte chunks unchanged. HPS private candidate memory <=4 MiB per full capture plus existing transaction buffers (not guest RAM), no external disk pathname in native frames.
+- Linked AFSM5 kernel proof changes no CPU address ranges, QMR apertures or ROM banks; the same source-only five-window QMR3 map must still be verified against actual generated hardware.
