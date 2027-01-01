@@ -2228,3 +2228,5 @@ review remain open. No assembler, programming or media authorization.
 - R8 Ressourcen-Lease: ARM-Quellbaustein kompiliert, aber kein physischer Aufrufer. Eine unabhängige qualifizierte Board-Worker-Freigabe/Fence und reale isolierte Boot-Evidenz bleiben zwingend; kein automatischer Zugriff.
 
 - Physical R8 isolated boot: four SPL banners but no main-stage UART; root cause not proven. R2 instrumentation build available; reproduce Kaltstart with safe isolated SD and exact UART capture before authorizing any board provider.
+
+- R8 R2 hardware narrows stall to after board_init_f, before MMC boot announcement. R3 source-trace build prepared; actual handoff markers required.

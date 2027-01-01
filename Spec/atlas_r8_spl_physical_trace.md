@@ -28,3 +28,26 @@ checks. The resulting image is 70,254,592 bytes, SHA-256
 No FPGA bitstream is present. This is a diagnostic-only image; the
 physical test remains open. No device admission or bridge release may
 follow from markers alone.
+
+## R2 physical result and R3 handoff trace
+
+Twenty complete captured R2 attempts each reached all twelve markers,
+including the return from PHY calibration, RAM-size comparison, final
+bridge assertion, and `BOARD INIT RETURN`. None reached the ordinary
+MMC boot announcement. A control cold start of the known-good MiSTer
+card on the same DE10-Nano and UART reached U-Boot, reported 1 GiB DRAM,
+and booted Linux. These observations do not qualify the Atlas image,
+but shift the diagnostic focus past SPL board initialization.
+
+Actual ARM disassembly shows `_main` next calls `spl_relocate_stack_gd`,
+changes stack/global-data pointers, clears BSS and enters `board_init_r`.
+R3 adds bounded UART-only markers before/after the GD copy and driver
+model fixup, after stack relocation and BSS clearing, then around
+`board_init_r`, `spl_init` and boot ordering. The raw marker routine
+uses only existing UART0 LSR and transmit byte accesses, no global-data
+or driver model, with bounded polls. R3 also reports the actual
+SDRAM size value; R2 did not report its numeric value. Source reverse
+comparison, actual ARM build/disassembly and resulting media checks
+passed. The R3 image retains the original image everywhere except four
+SPL copies; SHA-256 `9a43bab9a26156ee9f6a4d5974e6a294a90c15064159e1ae65bf9c3b9e3f8ab7`.
+Physical R3 result remains outstanding; no FPGA image or admission.

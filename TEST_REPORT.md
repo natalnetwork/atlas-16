@@ -8984,3 +8984,5 @@ R6 diagnostic candidate: isolate row-offset arithmetic after the pixel-side desc
 ### R8 first physical isolated cold start and R2 trace source
 - Real UART: four SPL banners, no main U-Boot, no isolation or Linux marker. Existing UART sequence reviewer returned false. Cause unknown; not qualified.
 - R2 source: 33 marker-only diff/order tests, actual four-banner trace classified without root-cause claim. Exact original pinned source/QTS reconstructed; real ARM build and isolation verifier passed. New image retains exact original MBR, FAT, kernel, DTB and main U-Boot; only 4 redundant SPL images change. Five corrupted SFP mutations rejected. Output SHA256 `fd220d424869fe8ba5fcbc507787cd914a012dedb10240061d8533975913a6ba`. No new hardware access or admission.
+
+- R2 actual isolated UART: 20/20 complete attempts through twelve stage markers, none to MMC message; no cause/protection claim. Known-good control UART: U-Boot, 1 GiB DRAM, Linux startup observed. R3 source reverse equality, 32 synthetic trace/source checks and actual ARM build/disassembly verified; image only four SPL copies differ. No actual R3 result.

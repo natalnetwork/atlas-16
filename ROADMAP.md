@@ -2975,3 +2975,5 @@ Freeze the verified Document45 R8-Seed3 internal 45-MHz design, subject to remai
 - R8 (2027-01-01): Exakte fünf QMR3-Fenster, geordnete Reservierung und Rückabwicklung als inaktiver ARM-Provider-Quellbaustein getestet. Nächster Freigabeschritt: unabhängige Board-Worker-Eligibility, nachweislich schliessbarer Lebenszyklus, isolierter physischer Boot.
 
 - R8 actual isolated boot begins at SPL, not yet main U-Boot. R2 UART-only source trace adds twelve stage markers; test before further provider admission.
+
+- R8 next physical gate R3: stack/GD/DM relocation and board_init_r, exact evidence before any provider admission.
