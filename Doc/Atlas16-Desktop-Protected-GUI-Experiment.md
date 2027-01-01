@@ -30,3 +30,29 @@ Die aufbauende Versuchsfassung `d1f77b9b0105e1320947875d13d2dfe4bce39af182d27948
 `PYTHONPATH=Tools:Software/tools python Tools/test_atlas_protected_app_errors.py` prüft zwölf echte native Dialog-Lebenszyklen mit pixelgenauem Sollbild und Rückkehr: fehlender Editor, Writer und Calc; falsche Dateikennung; fehlerhafte Dateiprüfsumme; fehlender Font; ungültiger ATX3-Header; Lese- und Mountfehler; Files über Menü oder Symbol sowie Terminal. Die Meldungen unterscheiden fehlende Anwendung, Lese-/Ladefehler und noch nicht verfügbare Funktion. Kein Fehlerfall fordert TEXT an. Elf absichtlich ungültige Dialog-Metadatensätze werden vor dem ersten Schreibzugriff auf den gemeinsamen Szenenbereich abgewiesen. Ungewisse Besitzverhältnisse bleiben Fail-Stop und werden nicht als normaler Dialog kaschiert.
 
 `PYTHONPATH=Tools:Software/tools python Tools/test_atlas_protected_app_f1.py` prüft ein gemeinsames Editor-Dokument über GUI → F1-Text → GUI bzw. Escape: „A“ im Grafikmodus, „B“ im Textmodus, identisches Dokument „AB“. Genau eine ausdrücklich veranlasste TEXT-Anforderung. Escape aus beiden Frontends stellt den grafischen Desktop wieder her und widerruft den App-Besitzer. Die drei direkten App-Starts wurden mit `--errors` erneut geprüft. Die 45-MHz-Quell- und ROM-Regressionsprüfungen sowie die vorherigen Terminal-/Writer-Tests blieben grün. Files ist noch kein Dateimanager, Terminal noch kein natives SSH-Programm.
+
+## RTL-Ende-zu-Ende: AtlasEdit vom kalten Dateisystem
+
+Verilator 5.032, randomisierter Zweizustandslauf Seed 7. Der exakte 45-MHz-Versuchs-ROM-Fingerprint lautet `47106483e61c383392fb6187692ad678d90a07353ead6f9d54f3bdc1bf0dbc9d`. Anders als das frühere funktionale Sektormodell benutzt dieser Test die wirklichen HPS-Sektor-MMIO-Ports des RTL-Top-Level, einschließlich Session, Request-ID, Claim, Index, Daten und Abschluss. Ein unabhängiger unveränderlicher 15-Sektor-AtlasFS-Datenträger liefert Editor und Font. Keine echten Medien oder Schreibanfragen.
+
+210 RTL-Prüfungen, 22.003.636 retirierte Instruktionen, 17 Sektortransfers mit 4.352 16-Bit-Wörtern. Alle 15 Sektoren wurden tatsächlich übertragen, der native Gast mountet selbstständig und lädt Font und Editor. Die App-Besitzerkennung wird gesetzt und beim Schließen widerrufen. Kein Wechsel in TEXT. Drei vollständige 1280×720-Frames, insgesamt 2.764.800 aktive Pixel, ohne Aussetzer, bytegenau gegen unabhängige Referenzbilder geprüft. Editor-Pixelbild: `1fdca937b1e9a44bdf0b8709a7635cc54fd258c42ef75c7be1d211a90f6b6839`; beide Desktop-Bilder wie oben. Reproduktion:
+
+```bash
+PYTHONPATH=Tools:Software/tools python Tools/test_atlas_native_desktop_verilator.py \
+  --verilator-root /path/to/verilator/usr --output /tmp/atlas-editor-7 \
+  --case editor --seed 7
+```
+
+Zusätzlich `PYTHONPATH=Tools:Software/tools python Tools/test_atlas_protected_direct_guards.py`: neun ungültige Startzustände, fünf ungültige ausführbare Dateien und zehn unsichere Besitz-/Fehlerzustände werden abgefangen; der Schutzpfad lässt offene Zustände erhalten statt sie zu verschleiern.
+
+## Instruktionsbudget als Optimierungsbasis
+
+Reproduzierbar mit `PYTHONPATH=Tools:Software/tools python Tools/profile_atlas_protected_gui_launch.py`. Funktionales CPU-Modell, echte retirierte Gast-Instruktionen, idealisierte Speicher- und Blitterlatenz, keine physischen Zeitmessungen.
+
+| App | Start warm | Start kalt (Mount + Font) | Ein Buchstabe | Schließen (nach Buchstabe, falls vorhanden) |
+|---|---:|---:|---:|---:|
+| Editor | 1.394.623 | 2.440.163 | 663.636 | 1.416.307 |
+| Writer | 1.462.669 | 2.508.333 | 621.480 | 1.416.307 |
+| Calc | 969.425 | 2.014.965 | — | 1.419.691 |
+
+Der Editor zeichnet beim Buchstaben 472 Blitterbefehle, Writer 464. Hier liegt die nächste Optimierung: bei einem einfachen Text-/Caret-Update nur die veränderten Regionen mit geprüfter Frame-/Font-Identität rendern. Die Messung belegt den Aufwand, nicht die schon erreichte Beschleunigung. Die bestehenden Sicherheitsgates und die unabhängigen Pixelorakel bleiben die verbindlichen Vergleichsbedingungen.

@@ -7,6 +7,9 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,TRACE_HISTORY=1,paramete
  reg [1:0] board_key=2'b10;reg [3:0] sw=1;
  reg hold=1,trust=0;reg [4:0] load_cmd=0;reg [16:0] load_addr=0;reg [15:0] load_data=0;wire ready,blocked,active,verify_pending,loader_fault;wire [16:0] written,verified;wire [3:0] pages;
  reg permit=0;reg [4:0] address=0;reg [31:0] wdata=0;reg accept=0,write_en=0,read_en=0;wire [31:0] rdata;
+ // Test-only immutable AtlasFS fixture on the real sector HPS MMIO port.
+ reg [4:0] sector_addr=0;reg [31:0] sector_data=0;reg sector_write=0,sector_start=0;wire [31:0] sector_rdata;
+ integer sector_requests=0,sector_words=0;reg [14:0] sector_seen=0;
  wire [15:0] key;wire [31:0] mouse_packed;wire [13:0] mouse_sequence;wire mouse_valid;
  atlas_hid_mmio hid(.clk(clk),.rst(!board_key[0]),.permit(permit),.accept(accept),.read_en(read_en),.write_en(write_en),.address(address),.byteenable(4'hf),.wdata(wdata),.rdata(rdata),.key(key),.mouse_packed(mouse_packed),.mouse_sequence(mouse_sequence),.mouse_valid(mouse_valid));
  wire req_valid,req_write,req_ready,rsp_valid,rsp_error,rsp_last,rsp_ready,client_drained;
@@ -26,7 +29,7 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,TRACE_HISTORY=1,paramete
  atlas16_top #(.USE_HPS_DDR(DDR),.INSTRUCTION_OVERLAY(1),.OVERLAY_MAX_PAGES(8),.FILE_DOCUMENT_CANDIDATE(1),.FILE_SERVICE_CANDIDATE(1),.FILE_DOCUMENT_SECTOR_STORE(1),.TYPED_HID(1),.NATIVE_720P(1),.NATIVE_POINTER_MMIO(1),.NATIVE_CURSOR_MMIO(1),.SYSTEM_CLOCK_HZ(45000000),.NATIVE_FONT_FILE(FONT_FILE)) dut(
   .CLOCK_50(clk),.CLOCK_27(1'b0),.CLOCK_27_LOCKED(1'b0),.CLOCK_720P(pixel),.CLOCK_720P_LOCKED(1'b1),
   .KEY(board_key),.SW(sw),.GPIO_1_UART_RX(1'b1),.GPIO_1_MIDI_RX(1'b1),
-  .HPS_LW_ADDR(5'd0),.HPS_LW_WDATA(32'd0),.HPS_LW_WRITE(1'b0),.HPS_LW_READ(1'b0),
+  .HPS_LW_ADDR(sector_addr),.HPS_LW_WDATA(sector_data),.HPS_LW_WRITE(sector_write),.HPS_LW_READ(1'b0),.HPS_LW_RDATA(sector_rdata),
   .HPS_DDR_PORT_RST(port_reset_active),.HPS_DDR_CLIENT_DRAINED(client_drained),.HPS_DDR_REQ_VALID(req_valid),.HPS_DDR_REQ_WRITE(req_write),.HPS_DDR_REQ_READY(req_ready),.HPS_DDR_REQ_ADDR(req_addr),.HPS_DDR_REQ_WDATA(req_wdata),.HPS_DDR_REQ_LEN(req_len),.HPS_DDR_RSP_VALID(rsp_valid),.HPS_DDR_RSP_ERROR(rsp_error),.HPS_DDR_RSP_LAST(rsp_last),.HPS_DDR_RSP_DATA(rsp_data),.HPS_DDR_RSP_READY(rsp_ready),
   .OVERLAY_HOST_HOLD(hold),.OVERLAY_LOAD_CMD(load_cmd),.OVERLAY_LOAD_PAGES(4'd8),.OVERLAY_LOAD_ADDR(load_addr),.OVERLAY_LOAD_DATA(load_data),.OVERLAY_IMAGE_READY(ready),.OVERLAY_CPU_BLOCKED(blocked),.OVERLAY_LOAD_ACTIVE(active),.OVERLAY_VERIFY_PENDING(verify_pending),.OVERLAY_LOADER_FAULT(loader_fault),.OVERLAY_WRITTEN_WORDS(written),.OVERLAY_VERIFIED_WORDS(verified),.OVERLAY_PUBLISHED_PAGES(pages),.FILE_ROM_TRUSTED(trust),.FILE_H_CLK(clk),.FILE_H_ACCESS(1'b0),.FILE_OWNER_ENABLED(1'b0),.FILE_DOC_CODE_PROTECTED(trust),.HID_KEY(key),.HID_MOUSE_PACKED(mouse_packed),.HID_MOUSE_SEQUENCE(mouse_sequence),.HID_MOUSE_VALID(mouse_valid));
  integer retired=0,key_reads=0,bank_errors=0,bank_requests=0,bank_writes=0,ddr_writes=0,blit_writes=0,checks=0;
@@ -152,6 +155,40 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,TRACE_HISTORY=1,paramete
   ck(text_mode_writes==initial_text+1,"exactly one deliberate TEXT MMIO write");
   $display("PASS actual typed mouse/keyboard menu; Escape and old X ignored, drag cancelled, exactly one deliberate TEXT MMIO write");
  endtask
+ // HPS sector protocol is driven only through its published signals.
+ // No forcing DUT state, no host files or media writes during simulation.
+ task sector_hw(input [3:0] a,input [31:0] v);
+  @(negedge clk);sector_addr={1'b1,a};sector_data=v;sector_write=1;tick;
+  @(negedge clk);sector_write=0;repeat(2)tick;
+ endtask
+ task sector_hr(input [3:0] a,output reg [31:0] v);
+  @(negedge clk);sector_addr={1'b1,a};#1;v=sector_rdata;
+ endtask
+ generate if(CLI==6)begin:fixture_sector_service
+  reg [15:0] image[0:3839];string diskpath;reg [31:0] status,session_id,request_id,lba;
+  initial begin
+   if(!$value$plusargs("disk=%s",diskpath))$fatal(1,"missing immutable 15-sector test disk");
+   $readmemh(diskpath,image);wait(sector_start);sector_hw(4,32'h41544c53);sector_hw(6,0);
+   sector_hr(0,status);ck(status===32'h20,"actual sector HPS armed");
+   forever begin
+    sector_hr(0,status);
+    if(status[0]===1'b1)begin
+     ck(status===32'h25,"real read-only guest sector request");
+     sector_hr(1,session_id);sector_hr(2,request_id);sector_hr(3,lba);
+     ck(session_id===32'h41544c53&&request_id!==0&&lba<15,"exact read-only session/token/LBA");
+     sector_hw(4,session_id);sector_hw(5,request_id);sector_hw(6,1);
+     sector_hr(0,status);ck(status===32'h24,"real sector request claimed");
+     for(integer w=0;w<256;w++)begin
+      sector_hw(7,32'(w));sector_hw(8,{16'b0,image[lba*256+w]});sector_words++;
+     end
+     sector_hw(6,2);sector_hr(9,status);ck(status===0,"sector reply without protocol rejection");
+     sector_seen[lba]=1;sector_requests++;
+     $display("NATIVE SECTOR LBA=%0d words=%0d",lba,sector_words);$fflush;
+    end else if($isunknown(status))$fatal(1,"unknown sector status");
+    repeat(8)tick;
+   end
+  end
+ end endgenerate
  task disconnect_mouse;
   integer n;
   typed(26,32'ha6000000);typed(27,{24'(hid_seq),8'd2});hid_seq++;
@@ -175,6 +212,25 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,TRACE_HISTORY=1,paramete
   ck(text_mode_writes==initial_text&&!dut.bank_fault,"no TEXT mode request during modal close");
   capture_frame(2);
   $display("PASS native Terminal modal opened, exact visual capture, closed by fresh typed Escape, normal graphics restored, zero TEXT mode writes");
+ endtask
+ task test_direct_editor;
+  integer initial_text,n;reg [15:0] prior_front;
+  initial_text=text_mode_writes;prior_front=dut.ram_inst.ram[13722];
+  ck(dut.ram_inst.ram[189]===0&&dut.ram_inst.ram[3000]===0,"cold desktop requires mount and font");
+  sample_mouse(260,300,0);sample_mouse(260,300,1);sample_mouse(260,300,0);
+  n=0;while((dut.ram_inst.ram[155]!==14||dut.ram_inst.ram[2785]!==1||dut.ram_inst.ram[2805]!==2||dut.ram_inst.ram[13722]===prior_front)&&n<60000000&&!dut.bank_fault)begin
+   tick;n++;
+   if(n%1000000==0)begin $display("EDITOR progress cycles=%0d PC=%h state=%d owner=%d sector_reads=%d",n,dut.cpu_pc,dut.ram_inst.ram[155],dut.ram_inst.ram[3610],sector_requests);$fflush;end
+  end
+  ck(dut.ram_inst.ram[155]===14&&dut.ram_inst.ram[2785]===1&&dut.ram_inst.ram[2805]===2&&dut.ram_inst.ram[14109]===1&&dut.ram_inst.ram[3610]!==0&&dut.native_display.path.active_mode,"verified native Editor interactive in GRAPHICS");
+  ck(sector_seen===15'h7fff&&sector_requests>=15&&sector_words==256*sector_requests,"all immutable disk sectors actually transferred");
+  ck(dut.ram_inst.ram[189]===1&&dut.ram_inst.ram[3000]===1&&text_mode_writes==initial_text&&!dut.bank_fault,"cold mount/font and direct launch without TEXT");
+  disconnect_mouse();capture_frame(1);prior_front=dut.ram_inst.ram[13722];
+  sample_key(140);typed(25,0);typed(27,{24'(hid_seq),8'd1});hid_seq++;
+  n=0;while((dut.ram_inst.ram[14109]!==0||dut.ram_inst.ram[14084]!==1||dut.ram_inst.ram[13722]===prior_front||dut.ram_inst.ram[155]!==1)&&n<30000000&&!dut.bank_fault)begin tick;n++;end
+  ck(dut.ram_inst.ram[14109]===0&&dut.ram_inst.ram[14084]===1&&dut.ram_inst.ram[2785]===0&&dut.ram_inst.ram[3610]===0&&dut.native_display.path.active_mode,"native direct Editor returned and owner revoked");
+  ck(text_mode_writes==initial_text&&!dut.bank_fault,"direct Editor close did not request TEXT");
+  capture_frame(2);$display("PASS direct native Editor actual read-only HPS sector MMIO, exact graphical launch/close without TEXT, sectors=%0d words=%0d",sector_requests,sector_words);
  endtask
  task capture_frame(input integer kind);
 
@@ -246,13 +302,15 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,TRACE_HISTORY=1,paramete
   end else begin
     ck(!dut.bank_fault&&bank_errors==0&&key_reads>0&&bank_writes>0,"exact OS reaches native keyboard with synthetic DDR");
     if(CLI)type_version();
+    if(CLI==6)begin sector_start=1;repeat(30)tick;end
     if(CLI>=2)type_desktop();
     if(CLI>=3)capture_frame(0);
     if(CLI==4)test_explicit_menu();
     if(CLI==5)test_terminal_modal();
+    if(CLI==6)test_direct_editor();
     $display("PASS exact ROM boot DDR=%0d checks=%0d retired=%0d key_reads=%0d bank_reqs=%0d bank_writes=%0d",DDR,checks,retired,key_reads,bank_requests,bank_writes);
   end
   $finish;
  end
- initial begin if(CLI==5)#3000000000;else #1000000000;$fatal(1,"watchdog");end
+ initial begin if(CLI>=5)#3000000000;else #1000000000;$fatal(1,"watchdog");end
 endmodule
