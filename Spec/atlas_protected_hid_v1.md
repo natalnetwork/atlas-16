@@ -70,3 +70,12 @@ or the complete authenticated 90,112-word OS image. The combined full-ROM
 run exceeded its first 600-second simulation budget, without a result;
 a second run allows more time and pauses pixel activity only while the
 CPU is held, resuming the real ratio before native execution.
+
+Relative evdev pointer projection: selected character device `/dev/input/eventN`
+only, actual input major and relative X/Y plus left/right capabilities required,
+nonblocking bounded reads, no scan or grab. Native 854×480 clamping, atomic
+coordinates/buttons on SYN_REPORT, no pre-held button replay, disconnected
+neutral sample on SYN_DROPPED, discard stale input and require fresh button
+snapshot, neutral disconnect. Wheel, acceleration and absolute touch mapping
+are deliberately deferred. PC and Cortex-A9 QEMU results identical: 37
+projection and 13 path validation cases; actual physical device not accessed.
