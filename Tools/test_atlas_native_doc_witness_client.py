@@ -35,12 +35,19 @@ class Window:
  def close(self):
   self.p.stdin.close();out=self.p.stdout.read();err=self.p.stderr.read();self.p.wait(20);assert self.p.returncode==0,(out,err)
 def main():
- p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--source',type=Path);p.add_argument('--clock-hz',type=int,choices=(45_000_000,50_000_000),default=50_000_000);p.add_argument('--hid-boot',action='store_true');a=p.parse_args();assert not a.hid_boot or a.clock_hz==45_000_000
+ p=argparse.ArgumentParser();p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--source',type=Path);p.add_argument('--clock-hz',type=int,choices=(45_000_000,50_000_000),default=50_000_000);p.add_argument('--hid-boot',action='store_true');p.add_argument('--experimental-coldclear',action='store_true');a=p.parse_args();assert not a.hid_boot or a.clock_hz==45_000_000;assert not a.experimental_coldclear or a.hid_boot and a.source is None
  from atlas_45mhz_profile import HID_BASE_PIN,HID_BOOT_PIN
  expected_rom=HID_BOOT_PIN if a.hid_boot else (ROM if a.clock_hz==50_000_000 else HID_BASE_PIN)
+ if a.experimental_coldclear:
+  from atlas_hid_coldclear_experiment import PIN as EXP_PIN,patch_test_c_pin
+  expected_rom=EXP_PIN
  iv=a.iverilog_root.resolve();ivl=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware'
  with tempfile.TemporaryDirectory() as td:
-  d=Path(td);src=ROOT/'Software/tools';so=d/'client.so';subprocess.run(['cc',f'-DATLAS_SYSTEM_CLOCK_HZ={a.clock_hz}',f'-DATLAS_NATIVE_HID_BOOT={int(a.hid_boot)}','-O2','-Wall','-Wextra','-Werror','-pedantic','-std=c11','-shared','-fPIC','-I',str(src),str(a.source or src/'atlas_native_doc_witness_client.c'),str(src/'atlas_document_capture.c'),'-lcrypto','-o',str(so)],check=True)
+  d=Path(td);src=ROOT/'Software/tools';so=d/'client.so'
+  source=a.source or src/'atlas_native_doc_witness_client.c'
+  if a.experimental_coldclear:
+   copied=d/'atlas_native_doc_witness_client.c';copied.write_text(patch_test_c_pin(source.read_text()));source=copied
+  subprocess.run(['cc',f'-DATLAS_SYSTEM_CLOCK_HZ={a.clock_hz}',f'-DATLAS_NATIVE_HID_BOOT={int(a.hid_boot)}','-O2','-Wall','-Wextra','-Werror','-pedantic','-std=c11','-shared','-fPIC','-I',str(src),str(source),str(src/'atlas_document_capture.c'),'-lcrypto','-o',str(so)],check=True)
   l=C.CDLL(str(so));l.atlas_doc_witness_client_create.argtypes=[C.POINTER(Io),C.POINTER(Transport),C.POINTER(Ingress),C.POINTER(Rcp),C.c_uint];l.atlas_doc_witness_client_create.restype=P
   l.atlas_doc_witness_client_provider.argtypes=[P,C.POINTER(Provider)];l.atlas_doc_witness_client_provider.restype=C.c_int;l.atlas_doc_witness_client_destroy.argtypes=[P]
   exe=d/'rtl';subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s','tb_atlas_native_doc_witness_window_cosim','-o',str(exe),*[str(hw/x) for x in ('atlas_ne2000_cdc_mailbox.sv','atlas_native_doc_witness_cdc.sv','atlas_native_doc_witness_window.sv','tb_atlas_native_doc_witness_window_cosim.sv')]],check=True)
@@ -92,6 +99,7 @@ def main():
      self.codes+=1;assert bytes(rom[:32]).hex()==expected_rom and bytes(writer[:32]).hex()==PIN
      observed_rom=(ROM if a.clock_hz==45_000_000 else '32f29bd55b1cd037c9b14248fd06665f5ac613c052350cffa9329d64f8c2d4f9') if self.fault=='other-clock-rom' else expected_rom
      if self.fault=='old-hid-boot-rom':observed_rom=HID_BASE_PIN
+     if self.fault=='old-coldclear-rom':observed_rom=HID_BOOT_PIN
      return int(observed_rom==bytes(rom[:32]).hex() and self.fault!='code' and not(self.fault=='post-code' and self.codes>1))
     @STEP
     def step(_,act,gp,id,word,out):
@@ -131,7 +139,7 @@ def main():
    assert [v for off,v in c.wrs if off==2]==list(range(1,7)) and [v for off,v in c.wrs if off==15]==list(range(1,7))
    print('PASS actual ADW1/CDC typed coherent observations and nonreused nonce',flush=True)
   finally:c.close()
-  for f in ('read-fail','nonce','torn','reserved','wire-owner','wire-both-owner','wire-fake-delivered','wire-version','wire-exclusive','wire-id','wire-state','wire-scope','wire-snapshot-owner','wire-length','wire-delivery','capability','drop-grant','lost-go','lost-ack','code','other-clock-rom','post-code','post-id','bad-count','post-live')+ (('old-hid-boot-rom',) if a.hid_boot else ()):
+  for f in ('read-fail','nonce','torn','reserved','wire-owner','wire-both-owner','wire-fake-delivered','wire-version','wire-exclusive','wire-id','wire-state','wire-scope','wire-snapshot-owner','wire-length','wire-delivery','capability','drop-grant','lost-go','lost-ack','code','other-clock-rom','post-code','post-id','bad-count','post-live')+ (('old-hid-boot-rom',) if a.hid_boot else ())+(('old-coldclear-rom',) if a.experimental_coldclear else ()):
    c=Case(f)
    try:
     c.observe(False);r=len(c.rds);w=len(c.wrs);c.observe(False);assert (len(c.rds),len(c.wrs))==(r,w),(f,'poisoned client retried')

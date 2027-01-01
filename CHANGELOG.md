@@ -2177,3 +2177,4 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - Add independent exact-45-MHz AFSM5 fit-only evidence review and synthetic regression, preserve legacy 50 MHz review.
 - Extend direct RTL ROM test to type DESKTOP after VERSION, identify uninitialized guard state and evaluate independently pinned cold-clear experiment, no release-pinned change.
 - Add actual 45-MHz blitter/shared guarded DDR full-fill clock budget with four independent synthetic read-load cases and exact ordered write oracle.
+- Test isolated experimental cold-clear pin with full actual typed loader/boot and host PC/ARM CLI/witness rejection; preserve all production profile pins. Extend real desktop test wall-time/diagnostics.

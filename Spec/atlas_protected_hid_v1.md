@@ -310,3 +310,49 @@ python3 Tools/test_atlas_hid_pinned_boot.py --iverilog-root IVERILOG_ROOT \
 The previous exact-pinned baseline reproduction fails as described;
 the new extended cold-clear variant's full RTL desktop check is still
 in progress at this checkpoint.
+
+### Isolated exact-pin admission and host regression
+
+The experimental cold-clear image was independently tested against the
+actual ATB2/AFSM5 service and full native core, by changing only the old
+exact ROM SHA in a separately copied simulation board-service/TB. The
+production SHA is still unchanged. The new image passed 180,228 exact
+typed write/readback/control transactions and 5,322,485 checks,
+1,371,111 native retirements including an actual guest keyboard read,
+typed pointer sample, neutral release and owner/revoke paths. The
+previous marker-only physical image passed its own transport readback
+but was correctly rejected by the new experimental authority: 180,228
+transactions, 5,322,448 checks and **zero** guest retirements.
+
+The exact cold-clear pin was also used in temporary copied native
+witness-client and HID-sessiond C source, not delivered target binaries.
+Actual ADW1/CDC witness cosimulation passed 60 checks and 26 terminal
+fault classes, including both earlier 45-MHz ROM identities. Legacy
+50 MHz and marker-only 45 MHz witness regressions passed 56 and 58
+checks. Offline sessiond PC UBSan/ARM Cortex-A9 comparison passed
+19 cases per build setting (38), including rejection of the earlier
+same-size marker-only image. Legacy 18+18 cases passed again. The
+isolated source-patch helper rejects an incorrect, missing or ambiguous
+old pin. No actual device/driver/provider access occurred.
+
+Reproduction with existing build font and Icarus:
+
+```sh
+python3 Tools/test_atlas_file_document_board_services.py \
+  --font FONT --iverilog-root IVERILOG_ROOT --continuity --sector-store \
+  --clock-profile-hz 45000000 --hid --experimental-coldclear --case pinned
+# Repeat with --case old-coldclear to prove rejection.
+python3 Tools/test_atlas_native_doc_witness_client.py \
+  --iverilog-root IVERILOG_ROOT --clock-hz 45000000 --hid-boot --experimental-coldclear
+python3 Tools/test_atlas_hid_sessiond.py --rom EXACT_45_HID_ROM --experimental-coldclear
+```
+
+The corrected direct desktop experiment confirms the formerly failing
+54 guarded reads are now defined; the first large FILL and later
+drawing progress under actual modeled DDR/scanout. A 20-minute
+**host simulation wall-time** limit interrupted the first long run,
+not a guest timeout or physical failure. The extended rerun observes
+actual raw DDR writes, blitter position and the native mode ACK,
+with a separately bounded 30-million-cycle desktop check. The full
+desktop presentation/pixel result remains pending at this checkpoint.
+Do not promote the experimental trust pin or authorize hardware.

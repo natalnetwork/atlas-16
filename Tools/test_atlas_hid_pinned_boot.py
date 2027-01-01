@@ -17,5 +17,5 @@ def main():
   d=Path(td);rom=d/'image.hex';rom.write_text(''.join(f'{w:04x}\n' for w in struct.unpack('<90112H',raw)))
   exe=d/'sim';alias=d/'hack_cpu.sv';cpu=(hw/'hack_cpu.sv').read_text();old='hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(c.comp),';assert cpu.count(old)==1;alias.write_text(cpu.replace(old,'wire [5:0] store_comp=c.comp;\n        hack_alu store_alu(.x(reg_d),.y(reg_a),.comp(store_comp),'));font=hw/'experimental/atlas_native12x21.hex'
   subprocess.run([str(iv/'bin/iverilog'),'-B',str(ivl),'-g2012','-s',top,f'-P{top}.DDR={int(a.ddr)}',f'-P{top}.CLI={2 if a.desktop else int(a.version)}',f'-P{top}.FONT_FILE="{font}"','-I'+str(hw),'-y',str(hw),'-y',str(hw/'experimental'),'-Y','.sv','-o',str(exe),str(hw/(top+'.sv')),str(hw/'tb_ddr_peer_sparse_model.sv'),str(hw/'atlas16_top.sv'),str(hw/'atlas_file_guest_mmio.sv'),str(alias)],check=True)
-  subprocess.run([str(iv/'bin/vvp'),'-M',str(ivl),str(exe),f'+rom={rom}'],check=True,timeout=1200)
+  subprocess.run([str(iv/'bin/vvp'),'-M',str(ivl),str(exe),f'+rom={rom}'],check=True,timeout=4200 if a.desktop else 1200)
 if __name__=='__main__':main()

@@ -103,9 +103,9 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,parameter FONT_FILE="atl
   typed(25,0);typed(27,{24'(hid_seq),8'd1});hid_seq++;ck(key==0,"typed Enter released");
   n=0;
   while((dut.native_display.path.active_mode!==1'b1||dut.ram_inst.ram[14051]!==16'd1)
-         &&n<10000000&&!dut.bank_fault&&!$isunknown(dut.cpu_pc))begin
+         &&n<30000000&&!dut.bank_fault&&!$isunknown(dut.cpu_pc))begin
     tick;n++;if(n%100000==0)begin
-      $display("DESKTOP progress cycles=%0d retire=%0d PC=%h mode=%b guard=%h bank_reqs=%0d bank_writes=%0d",n,retired,dut.cpu_pc,dut.native_display.path.active_mode,dut.ram_inst.ram[14051],bank_requests,bank_writes);$fflush;
+      $display("DESKTOP progress cycles=%0d retire=%0d PC=%h mode=%b guard=%h bank_reqs=%0d bank_writes=%0d ddr_writes=%0d blit_writes=%0d blit_busy=%b row=%0d col=%0d",n,retired,dut.cpu_pc,dut.native_display.path.active_mode,dut.ram_inst.ram[14051],bank_requests,bank_writes,ddr_writes,blit_writes,dut.blit_inst.busy,dut.blit_inst.row_cnt,dut.blit_inst.col_cnt);$fflush;
     end
   end
   ck(dut.native_display.path.active_mode===1'b1&&dut.ram_inst.ram[14051]===16'd1,"native desktop presentation acknowledged");

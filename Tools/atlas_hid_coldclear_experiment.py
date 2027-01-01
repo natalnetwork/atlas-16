@@ -19,6 +19,20 @@ def coldclear(raw):
     need(hashlib.sha256(result).hexdigest()==PIN,'unexpected cold clear pin')
     return result
 
+def patch_test_c_pin(source):
+    """Replace only the exact old C pin in an isolated test source copy."""
+    import re
+    pattern=r'(static const uint8_t exact_rom\[32\]=\{)([^}]*)(\};)'
+    matches=[]
+    for m in re.finditer(pattern,source):
+        values=re.findall(r'0x([0-9a-f]{2})',m[2])
+        need(len(values)==32 and re.fullmatch(r'[0-9a-fx,\s]+',m[2]) is not None,'unexpected C pin content')
+        if bytes.fromhex(''.join(values)).hex()==HID_BOOT_PIN:matches.append(m)
+    need(len(matches)==1,'missing or ambiguous exact old test C pin')
+    m=matches[0]
+    data=','.join('0x'+PIN[i:i+2] for i in range(0,64,2))
+    return source[:m.start(2)]+data+source[m.end(2):]
+
 def verify(raw):
     class Oracle(Hack):
         def __init__(self):
@@ -44,6 +58,17 @@ def verify(raw):
         assert c.ram[0]==256 and c.pc==17
         results.append(n)
     assert results[1]-results[0]==(16384-256)*9
+    for bad in (raw[:-2],bytes([raw[0]^1])+raw[1:],coldclear(raw)):
+        try:coldclear(bad)
+        except ValueError:pass
+        else:raise AssertionError('unapproved cold-clear input accepted')
+    def array(pin):return 'static const uint8_t exact_rom[32]={'+','.join('0x'+pin[i:i+2] for i in range(0,64,2))+'};'
+    exact=array(HID_BOOT_PIN);other=array('aa'*32)
+    assert patch_test_c_pin(other+'\n'+exact)==other+'\n'+array(PIN)
+    for wrong in (other,exact+exact,exact.replace('0x7a','0x79',1)):
+        try:patch_test_c_pin(wrong)
+        except ValueError:pass
+        else:raise AssertionError('missing/ambiguous old C pin accepted')
     return results
 
 if __name__=='__main__':
