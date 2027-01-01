@@ -2198,3 +2198,6 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - 2027-01-01: isolated native three-word damage decoder, actual RTL decoder and composition with existing masked-word helper; exact ledger, no production ROM changes.
 - 2027-01-01: isolated native capture-only receipt store and actual synchronous RTL delayed-bank/fault tests; no physical allocation or production pin change.
 - 2027-01-01: isolated native font capture and compare-only with exact source/target data and actual RTL failure tests. No production pin or allocation.
+
+## 2027-01-01 · Isolated native Writer glyph and row planning
+- Validate and normalize actual AFN1 glyph-row input, derive one-to-three-cell changed RGB332 word masks; 3982 independent four-state CPU cases, eight defect mutations rejected; functional handoff generates all 593 previously verified operations. Test-only helpers, no production ROM or board changes.

@@ -1,0 +1,9 @@
+[
+  {"event":3,"rows":17,"operations":99,"row_retirements":55251},
+  {"event":4,"rows":17,"operations":92,"row_retirements":54981},
+  {"event":5,"rows":17,"operations":94,"row_retirements":55125},
+  {"event":6,"rows":17,"operations":107,"row_retirements":55618},
+  {"event":7,"rows":0,"operations":0,"row_retirements":0},
+  {"event":8,"rows":17,"operations":107,"row_retirements":55655},
+  {"event":9,"rows":17,"operations":94,"row_retirements":55155}
+]
