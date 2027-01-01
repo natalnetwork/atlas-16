@@ -35,8 +35,9 @@ def stage(archive,generated,kernel,dtb,source):
     r=dict(status='pinned_isolated_boot_source_only',kernel_sha256=KERNEL_SHA,dtb_sha256=DTB_SHA,boot_allowed=False,physical_access_allowed=False,qts=meta,
            source_sha256={p:sha((source/p).read_bytes()) for p in (*PATCHED,'common/Makefile','common/atlas_isolated_boot_gate.c','common/atlas_isolated_boot_gate.h')})
     (source/'atlas-pinned-boot-source.json').write_text(json.dumps(r,sort_keys=True,indent=2)+'\n');return r
-def verify(source,build,arm_root):
+def verify(source,build,arm_root,*,kernel_sha=KERNEL_SHA):
     r=json.loads((source/'atlas-pinned-boot-source.json').read_text())
+    require(r['kernel_sha256']==kernel_sha and r['dtb_sha256']==DTB_SHA,'unexpected image pin in source profile')
     require(all(sha((source/n).read_bytes())==h for n,h in r['source_sha256'].items()),'source drift')
     cfg=(build/'.config').read_text();pre=(build/'u-boot.cfg').read_text()
     for n in DISABLE:require(f'# CONFIG_{n} is not set' in cfg and f'#define CONFIG_{n} ' not in pre,'unsafe resolved command '+n)
@@ -55,7 +56,7 @@ def verify(source,build,arm_root):
             require(not any(re.match(r'^(do_(bridge|fpga|mem|go|env_import|env_export|saveenv|source|load[bs]|unzip)|cli_loop|autoboot_command)',n) for n in names),'forbidden shell or device command linked')
             expected={'main_loop':('atlas_isolated_boot','hang'),'atlas_launch':('do_bootz',),'atlas_read':('fs_set_blk_dev','fs_read'),'atlas_size':('fs_set_blk_dev','fs_size'),'atlas_digest':('sha256_csum_wd',)}
             for n,calls in expected.items():require(all('<'+x+'>' in dis(n) for x in calls),'missing compiled call '+n)
-            for h in (KERNEL_SHA,DTB_SHA):require(p.read_bytes().count(bytes.fromhex(h))==1,'pinned image hash not exactly once in linked ELF')
+            for h in (kernel_sha,DTB_SHA):require(p.read_bytes().count(bytes.fromhex(h))==1,'pinned image hash not exactly once in linked ELF')
             for text in (b'ATLAS16/ISOLINUX.BIN\0',b'ATLAS16/ISOLINUX.DTB\0'):require(text in p.read_bytes(),'fixed boot name absent')
         else:
             require({'board_init_f','sdram_mmr_init_full'}<=names,'missing SPL SDRAM path')

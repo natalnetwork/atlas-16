@@ -2983,3 +2983,5 @@ Freeze the verified Document45 R8-Seed3 internal 45-MHz design, subject to remai
 - R8 physical isolated HPS boot R5 achieved after linker-list fix. Next independent post-boot kernel observation, then qualified provider/FPGA activation and RC1 board I/O acceptance.
 
 - R5 next: opt-in read-only kernel bridge observer object verified; build isolated kernel image, pin it and collect physical post-probe state.
+
+- 2027-01-01 R6: 128-GB SDXC isolated Linux boot passes; post-probe observer refuses admission (roles 1–3 reset API 0, F2SDRAM ports 0). R5 SPL unchanged, R6 image readback exact; 2 valid/12 rejected UART variants. Investigating reset API polarity vs raw BRGMODRST before any provider admission.

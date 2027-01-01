@@ -5066,3 +5066,5 @@ R4 realer Stillstand nach korrekt gebundenem Root-Treiber in leerer Driver-Info-
 
 ## 2027-01-01 — nach realem R5-Boot: Kernel-Isolationsbeobachter (Quellcode)
 Explizite Diagnoseoption standardmäßig aus; einmaliger Kernelworker erfasst nach Bridge-Probes die vier exklusiven Rohzustände und Handoff, klassifiziert, gibt nur Referenzen frei. Keine Bridge-Aktion, FPGA-Programmierung, Fabric-MMIO oder Providerregistrierung. Tatsächliches gepinntes ARM-5.15-Kernelobjekt kompiliert, Symbolprüfung und 107 Konfigurations-/Staging-Gruppen bestanden. Neuer Bootimage-/Boardtest ausstehend.
+
+- 2027-01-01 R6: 128-GB SDXC isolated Linux boot passes; post-probe observer refuses admission (roles 1–3 reset API 0, F2SDRAM ports 0). R5 SPL unchanged, R6 image readback exact; 2 valid/12 rejected UART variants. Investigating reset API polarity vs raw BRGMODRST before any provider admission.

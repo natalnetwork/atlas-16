@@ -2273,3 +2273,5 @@ Prefer detached read-only mount for external file selection/import: no namespace
 - R5 fix actual compiler-optimized empty section loop via opaque integer linked addresses, check range before dereference; preserve existing nonempty/error semantics. Both stages corrected, FAT and pinned Linux/DTB unchanged. Actual isolated boot evidence does not authorize provider activation.
 
 - Post-R5 bridge evidence: actual bootloader observations are not kernel state. A one-shot diagnostic worker uses existing exact exclusive references/readback only; no hardware effects or provider admission, option default n and explicit config gate.
+
+- 2027-01-01 R6: 128-GB SDXC isolated Linux boot passes; post-probe observer refuses admission (roles 1–3 reset API 0, F2SDRAM ports 0). R5 SPL unchanged, R6 image readback exact; 2 valid/12 rejected UART variants. Investigating reset API polarity vs raw BRGMODRST before any provider admission.

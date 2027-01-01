@@ -2236,3 +2236,5 @@ review remain open. No assembler, programming or media authorization.
 - R8 first isolated boot blocker fixed in R5; actual return through verified Linux userspace. Remaining: independent kernel-owned isolated state readback, qualified lifecycle and board release, then real FPGA/HDMI/USB/storage acceptance. No automatic bridge release.
 
 - Post-R5 observer compiled as ARM source object only; linked isolated boot image and actual kernel-state readback remain open before any board provider activation.
+
+- 2027-01-01 R6: 128-GB SDXC isolated Linux boot passes; post-probe observer refuses admission (roles 1–3 reset API 0, F2SDRAM ports 0). R5 SPL unchanged, R6 image readback exact; 2 valid/12 rejected UART variants. Investigating reset API polarity vs raw BRGMODRST before any provider admission.

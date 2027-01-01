@@ -2270,3 +2270,5 @@ revocation, tested every owner bit. Fresh actual STA still required.
 - R8 R5 corrects GCC14 empty linker-generated driver-info list in SPL and main U-Boot; first successful real isolated pinned Linux boot observed.
 
 - Add explicitly opt-in post-boot read-only kernel bridge observer; default builds remain inert.
+
+- 2027-01-01 R6: 128-GB SDXC isolated Linux boot passes; post-probe observer refuses admission (roles 1–3 reset API 0, F2SDRAM ports 0). R5 SPL unchanged, R6 image readback exact; 2 valid/12 rejected UART variants. Investigating reset API polarity vs raw BRGMODRST before any provider admission.

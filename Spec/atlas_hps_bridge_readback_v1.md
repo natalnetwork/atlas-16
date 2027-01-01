@@ -158,3 +158,8 @@ release and classifier, no bridge enable/disable, fabric map, FPGA load
 or transport registration calls. The config/staging tests passed 107
 negative groups. No new linked boot image or physical observer result
 exists yet; no provider access is authorized.
+
+### R6 physical post-probe observation (2027-01-01)
+The 128-GB SDXC card boots the pinned isolated Linux successfully using the four byte-identical R5 SPL copies and the re-pinned R6 U-Boot. Image SHA-256 `0fada4a3ea06f2860d2d91074b67714bc3f8d0e5a3fcc26291da4e83b6b77ae1`; R6 UART SHA-256 `a59b8bb38349ceeb3cb360ff512e084d68ec3f93cf2091406aa5da4fed00beef`. Both bootloader observations returned bridge-reset bits `0x7`, F2SDRAM port bits zero and handoff `7/1/0x1ff`. Linux registered all four bridges; the observer returned roles 1–3 with `flags=1, reset=0`, and role 4 with `flags=0xc, handoff=0x1ff` and ports zero. The classifier returned `-EIO, scope=OTHER` and refused admission. No FPGA image was loaded.
+
+The pinned SoCFPGA reset driver sets `status_active_low=true` while the simple reset writer uses active-high reset assertion. Therefore `reset_control_status()` can report zero when the raw bridge register bit is one. The source inspection is a concrete polarity hypothesis, not physical proof of reset release or isolation. Next measure the actual bridge reset register through the existing reset controller mapping and compare to the API; do not invert all reset statuses, alter bridge state or admit the provider based on the R6 result.

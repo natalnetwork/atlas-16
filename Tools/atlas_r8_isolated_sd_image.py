@@ -13,8 +13,8 @@ TOOLS={'usr/bin/mtools':'0fcd90361bb5077f1289342f6e7713f98269847dbda25d6f1657018
        'usr/sbin/mkfs.fat':'70319b905ad6e925111f81fc588dd8371775341c7f0aad21724bdd1ce46f63d2',
        'usr/sbin/fsck.fat':'8f185d04345bdb4bc68d23f87a6dc6575301fc89bbf6ae4a0047488c9428ec85'}
 def sha(raw):return hashlib.sha256(raw).hexdigest()
-def verify_sfp(b):
-    require(len(b)==459917 and sha(b)==SFP_SHA,'not exact linked diagnostic SFP')
+def verify_sfp(b,sfp_pin=(459917,SFP_SHA)):
+    require((len(b),sha(b))==sfp_pin and 262208<len(b)<=A2_COUNT*SECTOR,'not exact linked diagnostic SFP')
     require(all(b[i:i+65536]==b[:65536] for i in range(0,262144,65536)),'SPL redundancy differs')
     validation,version,flags,length,zero,checksum=struct.unpack_from('<IBBHHH',b,0x40)
     require(validation==0x31305341 and version==0 and flags==0 and zero==0 and 0<length*4<=65536 and sum(b[0x40:0x49])==checksum,'invalid Cyclone V SPL header')
@@ -27,8 +27,8 @@ def mbr():
     def part(at,kind,lba,count):v[at:at+16]=struct.pack('<B3sB3sII',0,b'\xfe\xff\xff',kind,b'\xfe\xff\xff',lba,count)
     part(446,0x0c,FAT_LBA,FAT_COUNT);part(462,0xa2,A2_LBA,A2_COUNT);v[510:512]=b'\x55\xaa'
     return bytes(v)
-def verify_structure(raw,sfp):
-    r=verify_sfp(sfp)
+def verify_structure(raw,sfp,sfp_pin=(459917,SFP_SHA)):
+    r=verify_sfp(sfp,sfp_pin)
     require(len(raw)==BYTES and raw[:SECTOR]==mbr(),'wrong MBR geometry or extra partition')
     require(not any(raw[SECTOR:FAT_LBA*SECTOR]),'unexpected pre-partition data')
     off=FAT_LBA*SECTOR;b=raw[off:off+SECTOR]
@@ -43,11 +43,12 @@ def verify_tools(root):
     for n in ('mmd','mcopy','mdir'):
         require((root/'usr/bin'/n).resolve()==root/'usr/bin/mtools','unexpected mtools link')
     return root
-def manifest(raw,sfp,kernel,dtb):
-    return dict(verify_structure(raw,sfp),status='offline_isolated_sd_image_only',sha256=sha(raw),sfp_sha256=sha(sfp),kernel_sha256=sha(kernel),dtb_sha256=sha(dtb),boot_qualified=False)
-def create(sfp_path,kernel,dtb,toolroot,out):
-    pin(sfp_path,459917,SFP_SHA);pin(kernel,7177968,KERNEL_SHA);pin(dtb,20766,DTB_SHA)
-    sfp=sfp_path.read_bytes();verify_sfp(sfp)
+def manifest(raw,sfp,kernel,dtb,sfp_pin=(459917,SFP_SHA)):
+    return dict(verify_structure(raw,sfp,sfp_pin),status='offline_isolated_sd_image_only',sha256=sha(raw),sfp_sha256=sha(sfp),kernel_sha256=sha(kernel),dtb_sha256=sha(dtb),boot_qualified=False)
+def create(sfp_path,kernel,dtb,toolroot,out,*,sfp_pin=(459917,SFP_SHA),kernel_pin=(7177968,KERNEL_SHA)):
+    pin(sfp_path,*sfp_pin);pin(kernel,*kernel_pin);pin(dtb,20766,DTB_SHA)
+    require(0<kernel_pin[0]<0x1f00000,'kernel outside isolated load range')
+    sfp=sfp_path.read_bytes();verify_sfp(sfp,sfp_pin)
     tools=verify_tools(toolroot)
     out=out.absolute();require(not out.exists() and not out.is_symlink() and not out.name.startswith('-') and out.parent.is_dir(),'refuse overwrite or invalid output path')
     with tempfile.TemporaryDirectory(prefix='atlas-r8-fat-') as td:
@@ -64,7 +65,7 @@ def create(sfp_path,kernel,dtb,toolroot,out):
         check=run('usr/sbin/fsck.fat','-n',fat)
         require(fat.read_bytes()==volume,'read-only FAT check changed volume')
         raw=mbr()+bytes((FAT_LBA-1)*SECTOR)+volume+sfp+bytes(A2_COUNT*SECTOR-len(sfp))
-        r=manifest(raw,sfp,kernel.read_bytes(),dtb.read_bytes())
+        r=manifest(raw,sfp,kernel.read_bytes(),dtb.read_bytes(),sfp_pin)
         # Independently read the FAT files back through the full disk image.
         # No loop device, filesystem mount or disk write.
         staged=d/'full.img';staged.write_bytes(raw)
