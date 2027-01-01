@@ -15,14 +15,41 @@ Abnahme am DE10-Nano.
 | ARM-Kernel 5.15.1 mit AFSM5 | Vollständig gebaut und verlinkt; noch nicht als Zielsystem gebootet |
 | Sichere Dateisystem-/FAT32-Operationen | Synthetische ARM-VM und Software-/Media-Tests; noch keine allgemeine Freigabe realer Medien |
 | Nativer grafischer Desktop mit korrigiertem ROM | Vierzustands-RTL, vollständige 921.600 Pixel exakt und keine Unterläufe. Erweiterte Desktop-/App-Variante bleibt separat experimentell. |
-| Vollständiger 45-MHz-Fit/PVT/CDC, HPS-Provider | **Offen** |
+| 45-MHz-Systemtakt, Fit und vier Temperaturmodelle | Document45-HID-Fit-R8-Seed3: Map/Fit/STA ohne Fehler, alle neun CDC-Bündel ohne Skew-Verletzung. 202 Berichte und logische CDC-Endpunkte unabhängig nachgeprüft; externe HPS-/FPGA-I/O-Qualifikation bleibt separat. |
+| Exklusiver HPS-Provider / Boot und physische Abnahme | **Offen** |
 
 Der frühere vollständige 50-MHz-Document-R8-Stand verfehlte die
 Setup-Anforderung im heißen Modell. Die neue echte 45-MHz-System-PLL
 ist nicht lediglich eine geänderte Timing-Vorgabe. Der separate
 HDMI-Pixeltakt bleibt 74,242424 MHz für 1280×720.
 
-## 2. Der nächste konkrete Test: Quartus-Quellgenerierung
+## Aktueller Kandidat für RC1
+
+**Document45-HID-Fit-R8-Seed3** ist von dem älteren 50-MHz-Document-R8
+zu unterscheiden. Bei identischer R7-Logik, identischem SDC und
+identischen Pins wurde ausschließlich der Platzierungs-Seed von 2 auf
+3 geändert. Der reale 45-MHz-Fit hat 16.898 / 41.910 ALMs, 294 / 553
+RAM-Blöcke, 2 / 112 DSP-Blöcke und alle 172 vorgesehenen Pins.
+TimeQuest: Worst Setup +0,282 ns, Worst Hold +0,076 ns. Alle vier
+ausführlichen Skew-Berichte enthalten jeweils 1.018 ausgewertete
+Pfade, **keine Verletzung**; knappste Reserve +0,021 ns. System-Fmax
+49,24 MHz (Slow −40 °C), 50,49 MHz (Slow 100 °C). Das ist keine
+Erhöhung des Systemtakts und keine physische Freigabe.
+
+Die exakt quellgebundene 202-Berichte-Coverage ist bestanden; dieser
+Stand ist die eingefrorene interne Hardwarebasis. Die verbleibenden
+unbeschränkten externen Pfade und Hersteller-HPS-Vorgaben werden
+separat qualifiziert. Eine rein dateibasierte, ausdrücklich nicht
+freigegebene Assembler-Ausgabe kann dann den tatsächlichen HIOF/
+HPS-Handoff und eine Bitstream-Identität für den geschützten
+Boot-Vertrag liefern. Sie ist **keine** Freigabe zum Laden per JTAG
+oder Schreiben einer SD-Karte.
+
+Die folgenden Abschnitte 2 und 3 dokumentieren den bereits
+durchlaufenen Quellgenerierungs- und Fit-Ablauf als Reproduktionspfad;
+sie sind nicht erneut auf der aktuellen Hardwarebasis auszuführen.
+
+## 2. Historischer Reproduktionspfad: Quartus-Quellgenerierung
 
 Dieser Schritt verändert **weder FPGA noch SD-Karte**; das Board kann
 ausgeschaltet bleiben.
@@ -50,7 +77,7 @@ Das mitgelieferte ROM des ursprünglichen Quellgenerierungspakets ist
 **kein freigegebener Programmierschritt**. Qsys und PLL sind von der
 bestätigten Kaltstartkorrektur des ROM unabhängig; das unveränderte R2-Generierungspaket bleibt gültig.
 
-## 3. Danach: neues Fit-Paket, erst nach bestätigter Quellprüfung
+## 3. Historischer Reproduktionspfad: Fit-Paket nach bestätigter Quellprüfung
 
 Die Entwicklung erzeugt `Atlas16-Document45-HID-Fit` erst nach
 Prüfung der tatsächlichen Generierungsberichte und der neuen
