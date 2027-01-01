@@ -7,4 +7,6 @@ struct atlas_vfat_exchange_result atlas_vfat_exchange_observe_extra(atlas_vfat_e
     atlas_vfat_exchange_guard_fn,void *);
 struct atlas_vfat_exchange_result atlas_vfat_exchange_replace_extra(atlas_vfat_exchange *,const char *,const void *,size_t,
     const void *,size_t,atlas_vfat_exchange_guard_fn,void *);
+struct atlas_vfat_exchange_result atlas_vfat_exchange_create_extra(atlas_vfat_exchange *,const char *,const void *,size_t,
+    atlas_vfat_exchange_guard_fn,void *);
 #endif

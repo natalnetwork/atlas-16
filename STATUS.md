@@ -4803,3 +4803,10 @@ recovery and guarded export, same-boot exact Linux block/namespace
 receipt and clear outcome messages verified on host fixtures. No actual
 removable mount, cross-boot physical identity, guest admission or ARM
 runtime claim. See Spec/atlas_vfat_preserved_replace_v1.md.
+
+DOS2aj2h: separate durable no-replace creation profile (ATVFI2),
+not empty-old replacement, exact source export, retained evidence and
+read-only observed state. 9 record, 11 operation, 11 syscall fault and
+6 new AtlasFS export groups; seven compiling defects rejected, previous
+replacement and receipt regressions pass. Real vfat/ARM/guest admission
+still open.

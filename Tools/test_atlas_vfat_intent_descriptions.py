@@ -24,5 +24,15 @@ def main():
   o=Outcome(0,Result(OK,0,0),0,0);assert 'inconsistent' in h(C.byref(o)).decode().lower()
   ob=Observation();ob.exchange=Result(OK,0,0);ob.report.state=5;s=j(C.byref(ob)).decode().lower();assert 'new' in s and 'not' in s and 'commit' in s
   ob.exchange=Result(LOST,0,0);s=j(C.byref(ob)).decode().lower();assert 'no recovery conclusion' in s
+  new_state=l.atlas_vfat_new_state_description;new_state.argtypes=[C.c_int];new_state.restype=C.c_char_p
+  create=l.atlas_vfat_intent_create_description;create.argtypes=[C.POINTER(Outcome)];create.restype=C.c_char_p
+  new_ob=l.atlas_vfat_new_observation_description;new_ob.argtypes=[C.POINTER(Observation)];new_ob.restype=C.c_char_p
+  states=[new_state(i).decode().lower() for i in range(4)];assert len(set(states))==4 and 'not proof of commit' in states[3] and 'do not publish' in states[2]
+  o=Outcome(0,Result(5,0,1),1,1);assert 'not overwritten' in create(C.byref(o)).decode().lower()
+  o=Outcome(UNCERTAIN,Result(RECOVERY,0,0),0,0);assert 'do not retry' in create(C.byref(o)).decode().lower()
+  o=Outcome(0,Result(OK,0,0),0,0);assert 'inconsistent' in create(C.byref(o)).decode().lower()
+  ob=Observation();ob.exchange=Result(OK,0,0);ob.report.state=3;assert 'not proof of commit' in new_ob(C.byref(ob)).decode().lower()
+  ob.exchange=Result(LOST,0,0);assert 'no creation recovery conclusion' in new_ob(C.byref(ob)).decode().lower()
+  print('PASS 4 creation observation descriptions and 5 outcome scenarios')
   print('PASS 17 diagnostic codes, 7 result/observation scenarios and unknowns')
 if __name__=='__main__':main()

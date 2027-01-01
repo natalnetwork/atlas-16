@@ -258,3 +258,36 @@ explicitly forbid blind retry, and observed new content is not called
 committed. Seven outcome/observation scenarios and four compiling unsafe
 message defects passed. The native AtlasOS guest API and UI connection
 remain separate; these are host operator messages.
+
+## DOS2aj2h: durable no-replace creation profile
+
+The new-file transaction is distinct from replacement of a zero-length
+file. `ATVFI2` (184 bytes) retains the same transaction, volume receipt,
+canonical name, new length and SHA-256 layout, with all 36 old-content
+bytes zero and independent record digest. `ATVFI1` replacement and
+`ATVFI2` creation readers reject one another. Storage discipline is
+shared: private directory, exclusive lock/create, file + directory sync,
+exact independent reopen; incomplete or ambiguous evidence is retained
+and never reused.
+
+`atlas_vfat_intent_create_new_guarded` snapshots caller data, persists
+and reopens the distinct intent before any external write, and uses the
+existing safe NOREPLACE create under the extra live volume/record guard.
+Even an identical existing target cannot count as successful creation.
+`atlas_vfat_intent_inspect_new_guarded` observes only: absent, exact new
+stage, exact new target, or conflict (including any backup/competitor).
+New target content may predate the attempt; observation never proves
+commit or authorizes repair. Exact immutable AtlasFS export now supports
+both explicit new-file creation and verified replacement through their
+respective durable gates. Clear separate creation status messages avoid
+confusing the two numeric state types.
+
+Verified: nine distinct record groups; eleven create/observer groups;
+eleven injected journal/external syscall failures with retained evidence
+and no replay; six new AtlasFS export groups including 4 MiB and empty;
+seven compiling defects rejected. Existing 30 durable intent and nine
+fault groups, 14 replacement/observation groups, eight export groups,
+17 receipt groups, 21 exchange groups, 22 replacement syscall faults
+plus two competitors, 19 read-only observation, prior mutations and
+operator diagnostics remain passing. Ordinary POSIX fixtures and
+synthetic kernel metadata only, no physical removable media or guest.

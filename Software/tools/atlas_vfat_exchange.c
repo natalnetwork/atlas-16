@@ -439,6 +439,15 @@ result atlas_vfat_exchange_replace_extra(atlas_vfat_exchange *v,const char *name
     if(bound.stopped)v->stopped=1;
     return z;
 }
+result atlas_vfat_exchange_create_extra(atlas_vfat_exchange *v,const char *name,const void *data,size_t n,
+    atlas_vfat_exchange_guard_fn extra,void *context){
+    if(!v||!extra)return r(AVX_INVALID,EINVAL,AVX_VALIDATE);
+    struct extra_guard g={v->guard,extra,v->ctx,context};
+    atlas_vfat_exchange bound=*v;bound.guard=guarded_extra;bound.ctx=&g;
+    result z=atlas_vfat_exchange_create(&bound,name,data,n);
+    if(bound.stopped)v->stopped=1;
+    return z;
+}
 /* Recovery inspection deliberately allows reserved artifacts in a
  * separate read-only snapshot, never a normal writable exchange session.
  * O_NOATIME is mandatory; refusal is safer than a metadata side effect. */

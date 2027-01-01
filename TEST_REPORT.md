@@ -8696,3 +8696,11 @@ equivalent temporary CPU pure-store alias for full top unchanged.
   5,322,447 checks; pinned native path accepted, legacy refused. Targeted
   TimeQuest kit gated on actual fit and exact project. No actual targeted
   result yet; no inferred signoff.
+
+### DOS2aj2h durable no-replace creation
+- 9 record groups, 11 composition groups, 11 actual journal/external
+  syscall fault groups, six immutable-source export groups including
+  4 MiB and empty files; seven compiling defects rejected.
+- Existing replacement, exact recovery, immutable-source, volume receipt,
+  diagnostics and syscall fault groups pass. No physical FAT32, power loss
+  or guest IO qualification.

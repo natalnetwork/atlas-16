@@ -15,6 +15,7 @@
 #define RECORD "INTENT.AVI"
 enum {WIRE=184,CHECK=152};
 static const unsigned char magic[8]={'A','T','V','F','I','1',0,0};
+static const unsigned char new_magic[8]={'A','T','V','F','I','2',0,0};
 struct scope {int fd;dev_t device;atlas_vfat_exchange_guard_fn guard;void *ctx;};
 static int zero(const void *p,size_t n){const uint8_t *b=p;for(size_t i=0;i<n;i++)if(b[i])return 0;return 1;}
 static int hash(const void *p,size_t n,uint8_t out[32]){unsigned k=0;return EVP_Digest(p,n,out,&k,EVP_sha256(),NULL)==1&&k==32;}
@@ -35,16 +36,16 @@ static int name_ok(const char name[13]){
     return strcmp(name,"ATLASNEW.TMP")&&strcmp(name,"ATLASOLD.BAK");
 }
 static int valid(const struct atlas_vfat_intent *i){return i&&!zero(i->transaction,16)&&!zero(i->volume_receipt,32)&&name_ok(i->name)&&i->old.size<=AVX_MAX_FILE&&i->new_content.size<=AVX_MAX_FILE;}
-static int encode(const struct atlas_vfat_intent *i,uint8_t b[WIRE]){
-    memset(b,0,WIRE);memcpy(b,magic,8);memcpy(b+8,i->transaction,16);memcpy(b+24,i->volume_receipt,32);memcpy(b+56,i->name,13);
+static int encode(const struct atlas_vfat_intent *i,uint8_t b[WIRE],int create){
+    memset(b,0,WIRE);memcpy(b,create?new_magic:magic,8);memcpy(b+8,i->transaction,16);memcpy(b+24,i->volume_receipt,32);memcpy(b+56,i->name,13);
     wr32(b+69,i->old.size);memcpy(b+73,i->old.digest,32);wr32(b+105,i->new_content.size);memcpy(b+109,i->new_content.digest,32);
     return hash(b,CHECK,b+CHECK);
 }
-static int decode(const uint8_t b[WIRE],struct atlas_vfat_intent *i){
-    uint8_t check[32];if(memcmp(b,magic,8)||!zero(b+141,CHECK-141)||!hash(b,CHECK,check)||CRYPTO_memcmp(check,b+CHECK,32))return 0;
+static int decode(const uint8_t b[WIRE],struct atlas_vfat_intent *i,int create){
+    uint8_t check[32];if(memcmp(b,create?new_magic:magic,8)||!zero(b+141,CHECK-141)||!hash(b,CHECK,check)||CRYPTO_memcmp(check,b+CHECK,32))return 0;
     memset(i,0,sizeof *i);memcpy(i->transaction,b+8,16);memcpy(i->volume_receipt,b+24,32);memcpy(i->name,b+56,13);
     i->old.size=rd32(b+69);memcpy(i->old.digest,b+73,32);i->new_content.size=rd32(b+105);memcpy(i->new_content.digest,b+109,32);
-    return valid(i);
+    return valid(i)&&(!create||zero(b+69,36));
 }
 static int root_ok(int fd,dev_t *device){
     struct stat s;struct statfs fs;
@@ -116,9 +117,9 @@ static int read_wire(struct scope *s,uint8_t b[WIRE]){
     if(!rc)rc=observe(s);
     return rc;
 }
-int atlas_vfat_intent_create_guarded(int root,atlas_vfat_exchange_guard_fn guard,void *ctx,const struct atlas_vfat_intent *i){
+static int create_record(int root,atlas_vfat_exchange_guard_fn guard,void *ctx,const struct atlas_vfat_intent *i,int create){
     if(!valid(i))return AVI_INTENT_INVALID;
-    uint8_t wire[WIRE],actual[WIRE];if(!encode(i,wire))return AVI_INTENT_IO;
+    uint8_t wire[WIRE],actual[WIRE];if(!encode(i,wire,create))return AVI_INTENT_IO;
     struct scope s;int rc=scope_open(&s,root,guard,ctx,1);if(rc)return rc;
     rc=listing(&s,0);
     if(!rc)rc=observe(&s);
@@ -137,7 +138,7 @@ int atlas_vfat_intent_create_guarded(int root,atlas_vfat_exchange_guard_fn guard
     if(close(s.fd)&&!rc)rc=AVI_INTENT_IO;
     return rc?AVI_INTENT_UNCERTAIN:AVI_INTENT_OK;
 }
-int atlas_vfat_intent_read_guarded(int root,atlas_vfat_exchange_guard_fn guard,void *ctx,const uint8_t txn[16],const uint8_t volume[32],struct atlas_vfat_intent *out){
+static int read_record(int root,atlas_vfat_exchange_guard_fn guard,void *ctx,const uint8_t txn[16],const uint8_t volume[32],struct atlas_vfat_intent *out,int create){
     if(!out)return AVI_INTENT_INVALID;
     /* Preserve input identities if they alias the caller's result. */
     uint8_t t[16],v[32];if(txn)memcpy(t,txn,16);if(volume)memcpy(v,volume,32);
@@ -145,10 +146,29 @@ int atlas_vfat_intent_read_guarded(int root,atlas_vfat_exchange_guard_fn guard,v
     struct scope s;int rc=scope_open(&s,root,guard,ctx,0);if(rc)return rc;
     uint8_t wire[WIRE];struct atlas_vfat_intent i;
     rc=read_wire(&s,wire);
-    if(!rc&&!decode(wire,&i))rc=AVI_INTENT_CORRUPT;
+    if(!rc&&!decode(wire,&i,create))rc=AVI_INTENT_CORRUPT;
     if(!rc&&(CRYPTO_memcmp(t,i.transaction,16)||CRYPTO_memcmp(v,i.volume_receipt,32)))rc=AVI_INTENT_MISMATCH;
     if(!rc)rc=observe(&s);
     if(close(s.fd)&&!rc)rc=AVI_INTENT_IO;
     if(!rc)*out=i;
     return rc;
+}
+
+int atlas_vfat_intent_create_guarded(int root,atlas_vfat_exchange_guard_fn guard,void *ctx,const struct atlas_vfat_intent *i){
+    return create_record(root,guard,ctx,i,0);
+}
+int atlas_vfat_intent_read_guarded(int root,atlas_vfat_exchange_guard_fn guard,void *ctx,const uint8_t txn[16],const uint8_t volume[32],struct atlas_vfat_intent *out){
+    return read_record(root,guard,ctx,txn,volume,out,0);
+}
+int atlas_vfat_new_intent_create_guarded(int root,atlas_vfat_exchange_guard_fn guard,void *ctx,const struct atlas_vfat_new_intent *in){
+    if(!in)return AVI_INTENT_INVALID;
+    struct atlas_vfat_intent i={0};memcpy(i.transaction,in->transaction,16);memcpy(i.volume_receipt,in->volume_receipt,32);memcpy(i.name,in->name,13);i.new_content=in->new_content;
+    return create_record(root,guard,ctx,&i,1);
+}
+int atlas_vfat_new_intent_read_guarded(int root,atlas_vfat_exchange_guard_fn guard,void *ctx,const uint8_t txn[16],const uint8_t volume[32],struct atlas_vfat_new_intent *out){
+    if(!out)return AVI_INTENT_INVALID;
+    struct atlas_vfat_intent i;int rc=read_record(root,guard,ctx,txn,volume,&i,1);
+    memset(out,0,sizeof *out);if(rc)return rc;
+    memcpy(out->transaction,i.transaction,16);memcpy(out->volume_receipt,i.volume_receipt,32);memcpy(out->name,i.name,13);out->new_content=i.new_content;
+    return AVI_INTENT_OK;
 }

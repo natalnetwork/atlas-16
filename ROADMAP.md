@@ -2815,3 +2815,6 @@ Simulator als kostenloser Begleiter der Bücher; FPGA-/Timing-Abnahme bleibt sep
   AtlasFS export replacement guard, independently observed same-boot
   Linux volume receipt and typed diagnostics; physical FAT32 and
   guest/driver admission remain open.
+- [x] DOS2aj2h distinct durable creation profile plus exact AtlasFS
+  export to a new file, guarded NOREPLACE publication, independently
+  observed recovery states and no replay after uncertain syscall.

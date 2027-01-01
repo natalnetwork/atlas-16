@@ -1,6 +1,7 @@
 #define _GNU_SOURCE
 #include "atlas_vfat_intent_replace.h"
 #include "atlas_vfat_exchange_internal.h"
+#include "atlas_vfat_recovery_internal.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -112,5 +113,72 @@ int atlas_vfat_intent_inspect_guarded(int external,atlas_vfat_exchange_guard_fn 
     struct atlas_vfat_intent in;out->intent_code=atlas_vfat_intent_read_guarded(internal,iguard,ictx,transaction,b.receipt,&in);
     if(out->intent_code){close(b.record_fd);out->exchange=result(failure_code(out->intent_code),0,AVX_VALIDATE);return out->exchange.code;}
     out->exchange=atlas_vfat_recovery_inspect_digest_guarded(external,observation_guard,&guard,in.name,&in.old,&in.new_content,&out->report);
+    close(b.record_fd);return out->exchange.code;
+}
+
+static int same_new_intent(const struct atlas_vfat_new_intent *a,const struct atlas_vfat_new_intent *b){
+    return !memcmp(a->transaction,b->transaction,16)&&!memcmp(a->volume_receipt,b->volume_receipt,32)&&!memcmp(a->name,b->name,13)&&
+        a->new_content.size==b->new_content.size&&!CRYPTO_memcmp(a->new_content.digest,b->new_content.digest,32);
+}
+int atlas_vfat_intent_create_new_guarded(atlas_vfat_exchange *v,const char *name,const void *data,size_t n,
+    int root,atlas_vfat_exchange_guard_fn guard,void *guard_ctx,const uint8_t transaction[16],atlas_vfat_volume_observe_fn observer,void *observer_ctx,
+    struct atlas_vfat_intent_create_result *out){
+    if(!out)return AVX_INVALID;
+    memset(out,0,sizeof *out);out->intent_code=AVI_INTENT_INVALID;out->exchange=result(AVX_INVALID,EINVAL,AVX_VALIDATE);
+    if(!v||root<0||!guard||!observer||!transaction||zero(transaction,16)||!name||strlen(name)>12||(!data&&n))return AVX_INVALID;
+    if(n>AVX_MAX_FILE){out->exchange=result(AVX_LIMIT,0,AVX_VALIDATE);return AVX_LIMIT;}
+    struct volume_binding b={.observer=observer,.observer_ctx=observer_ctx,.internal_guard=guard,.internal_ctx=guard_ctx,.internal_fd=root,.record_fd=-1};
+    struct atlas_vfat_new_intent in={0};memcpy(in.transaction,transaction,16);memcpy(in.name,name,strlen(name));
+    uint8_t *copy=malloc(n?n:1);if(!copy){out->intent_code=AVI_INTENT_IO;out->exchange=result(AVX_IO,ENOMEM,AVX_VALIDATE);return AVX_IO;}
+    if(n)memcpy(copy,data,n);
+    in.new_content.size=(uint32_t)n;
+    if(!hash(copy,n,in.new_content.digest)){out->intent_code=AVI_INTENT_IO;out->exchange=result(AVX_IO,EIO,AVX_VALIDATE);goto done;}
+    out->exchange=atlas_vfat_exchange_observe_extra(v,root,receipt_guard,&b);
+    if(out->exchange.code){out->intent_code=out->exchange.code==AVX_INVALID?AVI_INTENT_INVALID:AVI_INTENT_LOST;goto done;}
+    memcpy(in.volume_receipt,b.receipt,32);
+    out->intent_code=atlas_vfat_new_intent_create_guarded(root,guard,guard_ctx,&in);
+    if(out->intent_code){out->exchange=result(failure_code(out->intent_code),0,AVX_VALIDATE);goto done;}
+    out->intent_persisted=1;
+    struct atlas_vfat_new_intent confirmed;
+    if(!pin_record(&b)||atlas_vfat_new_intent_read_guarded(root,guard,guard_ctx,in.transaction,in.volume_receipt,&confirmed)!=AVI_INTENT_OK||!same_new_intent(&in,&confirmed)||!record_current(&b)){
+        out->exchange=result(AVX_RECOVERY,ESTALE,AVX_VALIDATE);goto done;
+    }
+    out->exchange=atlas_vfat_exchange_observe_extra(v,root,receipt_guard,&b);if(out->exchange.code)goto done;
+    out->creation_started=1;
+    out->exchange=atlas_vfat_exchange_create_extra(v,in.name,copy,n,receipt_guard,&b);
+done:
+    if(b.record_fd>=0)close(b.record_fd);
+    OPENSSL_cleanse(copy,n?n:1);free(copy);return out->exchange.code;
+}
+static int new_digest_match(const void *data,size_t n,const void *ctx,uint32_t *match){
+    const struct atlas_vfat_content_identity *expected=ctx;uint8_t digest[32];
+    if(n!=expected->size)return 0;
+    if(!hash(data,n,digest))return EIO;
+    if(!CRYPTO_memcmp(digest,expected->digest,32))*match|=AVXR_MATCH_NEW;
+    return 0;
+}
+int atlas_vfat_intent_inspect_new_guarded(int external,atlas_vfat_exchange_guard_fn eguard,void *ectx,
+    atlas_vfat_volume_observe_fn observer,void *observer_ctx,int internal,atlas_vfat_exchange_guard_fn iguard,void *ictx,
+    const uint8_t transaction[16],struct atlas_vfat_new_observation *out){
+    if(!out)return AVX_INVALID;
+    memset(out,0,sizeof *out);out->intent_code=AVI_INTENT_INVALID;out->exchange=result(AVX_INVALID,EINVAL,AVX_VALIDATE);
+    if(external<0||internal<0||!eguard||!iguard||!observer||!transaction||zero(transaction,16))return AVX_INVALID;
+    struct stat e,i;if(fstat(external,&e)||fstat(internal,&i)||(e.st_dev==i.st_dev&&e.st_ino==i.st_ino))return AVX_INVALID;
+    struct volume_binding b={.observer=observer,.observer_ctx=observer_ctx,.internal_guard=iguard,.internal_ctx=ictx,.internal_fd=internal,.record_fd=-1};struct observation_binding guard={eguard,ectx,&b};
+    int err=observation_guard(&guard,external);
+    if(err){out->intent_code=AVI_INTENT_LOST;out->exchange=result(AVX_LOST,err,AVX_VALIDATE);return AVX_LOST;}
+    if(!pin_record(&b)){if(b.record_fd>=0)close(b.record_fd);out->intent_code=AVI_INTENT_CORRUPT;out->exchange=result(AVX_RECOVERY,ESTALE,AVX_VALIDATE);return AVX_RECOVERY;}
+    struct atlas_vfat_new_intent in;out->intent_code=atlas_vfat_new_intent_read_guarded(internal,iguard,ictx,transaction,b.receipt,&in);
+    if(out->intent_code){close(b.record_fd);out->exchange=result(failure_code(out->intent_code),0,AVX_VALIDATE);return out->exchange.code;}
+    out->exchange=atlas_vfat_recovery_observe_guarded(external,observation_guard,&guard,in.name,new_digest_match,&in.new_content,&out->report);
+    if(!out->exchange.code){
+        struct atlas_vfat_recovery_file *t=&out->report.target,*s=&out->report.stage,*backup=&out->report.backup;
+        out->report.state=AVXN_CONFLICT;
+        if(!backup->present){
+            if(!t->present&&!s->present)out->report.state=AVXN_ABSENT;
+            else if(!t->present&&s->present&&s->match==AVXR_MATCH_NEW)out->report.state=AVXN_STAGED;
+            else if(t->present&&!s->present&&t->match==AVXR_MATCH_NEW)out->report.state=AVXN_NEW_PRESENT;
+        }
+    }
     close(b.record_fd);return out->exchange.code;
 }

@@ -46,3 +46,32 @@ const char *atlas_vfat_intent_observation_description(const struct atlas_vfat_in
     if(!r||r->intent_code!=AVI_INTENT_OK||r->exchange.code!=AVX_OK)return "No recovery conclusion: identity, retained record or read-only content inspection failed. Leave the volume unchanged.";
     return atlas_vfat_recovery_state_description((int)r->report.state);
 }
+
+const char *atlas_vfat_new_state_description(int state){
+    switch(state){
+    case AVXN_CONFLICT:return "Creation evidence contains an unknown, competing or backup entry. Preserve all files; do not retry or repair automatically.";
+    case AVXN_ABSENT:return "Target, stage and backup are absent. This is not proof that no earlier creation occurred.";
+    case AVXN_STAGED:return "Target is absent and the stage matches the expected new content. Do not publish it automatically.";
+    case AVXN_NEW_PRESENT:return "Only the target matches expected new content. It may have existed before the attempt; this is not proof of commit.";
+    default:return "Unknown creation observation; preserve every remaining entry.";
+    }
+}
+const char *atlas_vfat_intent_create_description(const struct atlas_vfat_intent_create_result *r){
+    if(!r||(r->intent_persisted!=0&&r->intent_persisted!=1)||(r->creation_started!=0&&r->creation_started!=1)||
+       (r->creation_started&&!r->intent_persisted)||(r->intent_code!=AVI_INTENT_OK&&r->intent_persisted)||
+       (r->exchange.code==AVX_OK&&(!r->intent_persisted||!r->creation_started)))
+        return "Inconsistent creation result; stop, preserve evidence and do not retry.";
+    if(!r->creation_started){
+        if(r->intent_code==AVI_INTENT_UNCERTAIN)return "No external creation started: internal record persistence uncertain. Preserve it; do not retry.";
+        return "No external creation started: durable intent or live identity verification was blocked. Preserve existing evidence.";
+    }
+    if(r->exchange.code==AVX_OK)return "No-replace creation and final readback verified; retain intent evidence. Physical media durability is not independently proven.";
+    if(r->exchange.code==AVX_EXISTS)return "Target already exists or a competitor won publication; it was not overwritten. Inspect retained evidence; do not retry automatically.";
+    if(r->exchange.code==AVX_UNKNOWN||r->exchange.code==AVX_RECOVERY||r->exchange.code==AVX_LOST)
+        return "External creation state is uncertain or the live identity was lost. Preserve remaining files; do not retry or repair automatically.";
+    return "Creation failed after admission. Inspect the retained record and file state; do not retry automatically.";
+}
+const char *atlas_vfat_new_observation_description(const struct atlas_vfat_new_observation *r){
+    if(!r||r->intent_code!=AVI_INTENT_OK||r->exchange.code!=AVX_OK)return "No creation recovery conclusion: identity, retained record or read-only content inspection failed. Leave the volume unchanged.";
+    return atlas_vfat_new_state_description((int)r->report.state);
+}

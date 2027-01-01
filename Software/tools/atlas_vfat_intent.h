@@ -11,6 +11,13 @@ struct atlas_vfat_intent {
     char name[13];
     struct atlas_vfat_content_identity old,new_content;
 };
+/* Distinct no-replace creation profile: absence of the target is NOT
+ * represented as an empty old file. The wire has ATVFI2 magic. */
+struct atlas_vfat_new_intent {
+    uint8_t transaction[16],volume_receipt[32];
+    char name[13];
+    struct atlas_vfat_content_identity new_content;
+};
 enum atlas_vfat_intent_code {
     AVI_INTENT_OK,AVI_INTENT_INVALID,AVI_INTENT_BUSY,AVI_INTENT_LOST,
     AVI_INTENT_IO,AVI_INTENT_EXISTS,AVI_INTENT_CORRUPT,AVI_INTENT_MISMATCH,
@@ -24,4 +31,8 @@ int atlas_vfat_intent_create_guarded(int,atlas_vfat_exchange_guard_fn,void *,con
  * volume receipt; no metadata update and zero output on every failure.
  * Does not establish that the earlier filesystem flush reached media. */
 int atlas_vfat_intent_read_guarded(int,atlas_vfat_exchange_guard_fn,void *,const uint8_t[16],const uint8_t[32],struct atlas_vfat_intent *);
+/* Shared durable storage discipline; creation and replacement readers
+ * refuse each other's record profiles and never consume/replay records. */
+int atlas_vfat_new_intent_create_guarded(int,atlas_vfat_exchange_guard_fn,void *,const struct atlas_vfat_new_intent *);
+int atlas_vfat_new_intent_read_guarded(int,atlas_vfat_exchange_guard_fn,void *,const uint8_t[16],const uint8_t[32],struct atlas_vfat_new_intent *);
 #endif
