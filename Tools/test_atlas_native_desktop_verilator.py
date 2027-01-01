@@ -24,7 +24,7 @@ TERMINAL_45='2f467f51871262982719a17804e30245952f9515744da46b2920400c78e63e43'
 TERMINAL_PPM='8bd80c109b9f772219d8de0a0cedbea2beb39de43ddc1e443b4396196190ddb2'
 DIRECT_SOURCE='d1f77b9b0105e1320947875d13d2dfe4bce39af182d27948eac9778df856ff9e'
 DIRECT_45='47106483e61c383392fb6187692ad678d90a07353ead6f9d54f3bdc1bf0dbc9d'
-DIRECT_CASES={'editor':(6,'EDIT.ATX','Editor'), 'writer':(7,'WRITER.ATX','Writer'), 'calc':(8,'CALC.ATX','Calc'), 'shared-editor':(9,'EDIT.ATX','Editor'), 'writer-key':(10,'WRITER.ATX','Writer')}
+DIRECT_CASES={'editor':(6,'EDIT.ATX','Editor'), 'writer':(7,'WRITER.ATX','Writer'), 'calc':(8,'CALC.ATX','Calc'), 'shared-editor':(9,'EDIT.ATX','Editor'), 'writer-key':(10,'WRITER.ATX','Writer'), 'writer-two-key':(11,'WRITER.ATX','Writer')}
 SHARED_DISK_SHA='ebb108814826a43e98e0f4a53a97bc6eca4a485b0838c3bdabb761e42a9a1321'
 def sha(b):return hashlib.sha256(b).hexdigest()
 
@@ -71,17 +71,17 @@ def terminal_input(direct=None):
         from test_atx3_gui_render import raster
         f=import_font(FONT,size=14,codepoints=range(32,127))
         app=content(FONT)[DIRECT_CASES[direct][1]]
-        writer=direct in ('writer','writer-key')
+        writer=direct in ('writer','writer-key','writer-two-key')
         frame=AppMachine(app,GUI,editor_services=writer,editor_open=writer).frame
         modal=b'P6\n1280 720\n255\n'+raster720(raster(frame,f,view_pitch=14 if writer else 16)).tobytes()
     return raw,normal,modal
 
-def writer_edited_frame():
+def writer_edited_frame(keys=(65,)):
     from atlas_app import AppMachine,GUI
     from package_atlas_native_boot_disk import content
     from test_atx3_gui_render import raster
     f=import_font(FONT,size=14,codepoints=range(32,127));app=AppMachine(content(FONT)['WRITER.ATX'],GUI,editor_services=True,editor_open=True)
-    app.key(65)
+    for key in keys:app.key(key)
     return b'P6\n1280 720\n255\n'+raster720(raster(app.frame,f,view_pitch=14)).tobytes()
 
 def make_input(case):
@@ -136,7 +136,9 @@ def run(exe,out,case,seed,*,iverilog=None):
         if not iverilog:args+=['+verilator+rand+reset+2',f'+verilator+seed+{seed}']
         if with_modal:args += [f'+modal={modal_path}',f'+restore={restore_path}']
         edited_path=out/f'{case}-{seed}-edited.ppm'
-        if case=='writer-key':args += [f'+edited={edited_path}']
+        if case in ('writer-key','writer-two-key'):args += [f'+edited={edited_path}']
+        edited2_path=out/f'{case}-{seed}-edited2.ppm'
+        if case=='writer-two-key':args += [f'+edited2={edited2_path}']
         if case in DIRECT_CASES:
             from atlasfs import build_image,parse_image
             from package_atlas_native_boot_disk import content
@@ -163,18 +165,22 @@ def run(exe,out,case,seed,*,iverilog=None):
             assert set(seen)==set(range(15)) if case=='editor' else mandatory<=set(seen)<=set(range(27))
             assert seen[0]==0 and int(done[1])==len(seen) and int(done[2])==256*len(seen)
             print(f'PASS exact required app/font LBAs {sorted(mandatory)} actual transfers {seen}',flush=True)
-        assert len(re.findall(r'^NATIVE FRAME raster=1650x750 active=921600 different=[0-9]+ misses=0$',text,re.M))==(4 if case=='writer-key' else 3)
-        if case=='writer-key':
+        assert len(re.findall(r'^NATIVE FRAME raster=1650x750 active=921600 different=[0-9]+ misses=0$',text,re.M))==(5 if case=='writer-two-key' else 4 if case=='writer-key' else 3)
+        if case in ('writer-key','writer-two-key'):
             perf=re.search(r'^NATIVE WRITER KEY retired=([0-9]+) elapsed_ns=([0-9]+)$',text,re.M);assert perf and int(perf[1])>0 and int(perf[2])>0
             assert edited_path.read_bytes()==writer_edited_frame() and edited_path.read_bytes()!=modal
             print('PASS actual Writer key and full raster; retired='+perf[1]+' modeled elapsed_ns='+perf[2],flush=True)
+            if case=='writer-two-key':
+                warm=re.search(r'^NATIVE WRITER KEY2 retired=([0-9]+) elapsed_ns=([0-9]+)$',text,re.M);assert warm and int(warm[1])>0 and int(warm[2])>0
+                assert edited2_path.read_bytes()==writer_edited_frame((65,84)) and edited2_path.read_bytes()!=edited_path.read_bytes()
+                print('PASS actual warm Writer key and full raster; retired='+warm[1]+' modeled elapsed_ns='+warm[2],flush=True)
         assert modal_path.read_bytes()==modal and restore_path.read_bytes()==ppm
         assert re.search(r'^PASS exact ROM boot DDR=1 checks=[0-9]+ retired=',text,re.M)
     else:assert re.search(r'^PASS exact ROM boot DDR=1 checks='+str(144 if case=='menu' else 119)+r' retired=',text,re.M)
     assert frame.read_bytes()==ppm
     if case=='menu':assert 'PASS actual typed mouse/keyboard menu; Escape and old X ignored, drag cancelled, exactly one deliberate TEXT MMIO write' in text
     assert re.search(r'^PASS native full 1280x720 active frame capture, no missing pixels; RTL fixture only$',text,re.M)
-    count=(4 if case=='writer-key' else 3)*921600 if with_modal else 921600
+    count=(5 if case=='writer-two-key' else 4 if case=='writer-key' else 3)*921600 if with_modal else 921600
     print(f'PASS {mode} actual RTL frame {case} {"X initialized" if iverilog else f"seed={seed}"} {count} pixels normal SHA256={sha(ppm)}; no physical or trust-pin authorization',flush=True)
 
 def main():

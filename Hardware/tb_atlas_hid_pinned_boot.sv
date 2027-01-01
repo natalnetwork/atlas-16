@@ -228,15 +228,18 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,TRACE_HISTORY=1,paramete
   else ck(sector_seen[0]===1&&sector_requests>=2&&sector_words==256*sector_requests,"shared immutable disk actually transferred; external oracle checks exact app/font LBAs");
   ck(dut.ram_inst.ram[189]===1&&dut.ram_inst.ram[3000]===1&&text_mode_writes==initial_text&&!dut.bank_fault,"cold mount/font and direct launch without TEXT");
   disconnect_mouse();capture_frame(1);prior_front=dut.ram_inst.ram[13722];
-  if(CLI==10)begin:writer_key
+  if(CLI==10||CLI==11)begin:writer_key
+   for(integer key_index=0;key_index<(CLI==11?2:1);key_index++)begin
    integer initial_retired;time initial_time;reg [15:0] original_owner;
    initial_retired=retired;initial_time=$time;original_owner=dut.ram_inst.ram[3610];
-   sample_key(65);typed(25,0);typed(27,{24'(hid_seq),8'd1});hid_seq++;
+   sample_key(key_index==0?16'd65:16'd84);typed(25,0);typed(27,{24'(hid_seq),8'd1});hid_seq++;
    n=0;while((dut.ram_inst.ram[155]!==14||dut.ram_inst.ram[2785]!==1||dut.ram_inst.ram[13722]===prior_front)&&n<60000000&&!dut.bank_fault)begin tick;n++;end
    ck(dut.ram_inst.ram[155]===14&&dut.ram_inst.ram[2785]===1&&dut.ram_inst.ram[13722]!==prior_front&&dut.ram_inst.ram[14109]===expected_origin&&dut.ram_inst.ram[3610]===original_owner&&dut.native_display.path.active_mode,"native Writer edit presented, owner retained");
    ck(text_mode_writes==initial_text&&!dut.bank_fault,"Writer edit remains GRAPHICS");
-   $display("NATIVE WRITER KEY retired=%0d elapsed_ns=%0d",retired-initial_retired,$time-initial_time);
-   capture_frame(3);prior_front=dut.ram_inst.ram[13722];
+   if(key_index==0)$display("NATIVE WRITER KEY retired=%0d elapsed_ns=%0d",retired-initial_retired,$time-initial_time);
+   else $display("NATIVE WRITER KEY2 retired=%0d elapsed_ns=%0d",retired-initial_retired,$time-initial_time);
+   capture_frame(3+key_index);prior_front=dut.ram_inst.ram[13722];
+   end
   end
   sample_key(140);typed(25,0);typed(27,{24'(hid_seq),8'd1});hid_seq++;
   n=0;while((dut.ram_inst.ram[14109]!==0||dut.ram_inst.ram[14084]!==1||dut.ram_inst.ram[13722]===prior_front||dut.ram_inst.ram[155]!==1)&&n<30000000&&!dut.bank_fault)begin tick;n++;end
@@ -252,6 +255,7 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,TRACE_HISTORY=1,paramete
    1:if(!$value$plusargs("modal=%s",frame_path))$fatal(1,"missing modal frame path");
    2:if(!$value$plusargs("restore=%s",frame_path))$fatal(1,"missing restore frame path");
    3:if(!$value$plusargs("edited=%s",frame_path))$fatal(1,"missing edited frame path");
+   4:if(!$value$plusargs("edited2=%s",frame_path))$fatal(1,"missing second edited frame path");
    default:$fatal(1,"unknown frame capture kind");
   endcase
   fd=$fopen(frame_path,"wb");if(!fd)$fatal(1,"cannot open requested frame output");
@@ -324,7 +328,7 @@ module tb_atlas_hid_pinned_boot #(parameter DDR=0,CLI=0,TRACE_HISTORY=1,paramete
     if(CLI==7)test_direct_app(390,"Writer",16'd2);
     if(CLI==8)test_direct_app(500,"Calc",16'd3);
     if(CLI==9)test_direct_app(260,"Editor",16'd1);
-    if(CLI==10)test_direct_app(390,"Writer",16'd2);
+    if(CLI==10||CLI==11)test_direct_app(390,"Writer",16'd2);
     $display("PASS exact ROM boot DDR=%0d checks=%0d retired=%0d key_reads=%0d bank_reqs=%0d bank_writes=%0d",DDR,checks,retired,key_reads,bank_requests,bank_writes);
   end
   $finish;
