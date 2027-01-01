@@ -1,5 +1,5 @@
 #define _GNU_SOURCE
-#include "atlas_vfat_volume_receipt.h"
+#include "atlas_vfat_volume_receipt_internal.h"
 #include "atlas_vfat_device_scope_internal.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -12,7 +12,7 @@
 #include <sys/statfs.h>
 #include <unistd.h>
 struct atlas_vfat_volume_receipt {
-    atlas_vfat_mount *mount;atlas_vfat_device_scope *scope;
+    atlas_vfat_mount *mount;atlas_vfat_device_scope *scope;atlas_vfat_unmounted_scope *original;
     uint8_t boot[16],receipt[32];int admitted,lost;
 };
 static int nibble(unsigned char c){if(c>='0'&&c<='9')return c-'0';if(c>='a'&&c<='f')return c-'a'+10;return -1;}
@@ -43,7 +43,8 @@ int atlas_vfat_volume_receipt_observe(void *context,int fd,uint8_t out[32]){
     if(!out)return EINVAL;
     memset(out,0,32);atlas_vfat_volume_receipt *p=context;if(!p||p->lost)return ESTALE;
     uint8_t a[16],b[16],wire[ATLAS_VFAT_SCOPE_WIRE_MAX],receipt[32];size_t n=0;
-    if(!boot_id(a)||atlas_vfat_device_scope_live_wire(p->scope,p->mount,fd,wire,&n)!=AVDS_PRESENT||!n||
+    if(!boot_id(a)||(p->original?atlas_vfat_unmounted_scope_live_wire(p->original,p->mount,fd,wire,&n):
+        atlas_vfat_device_scope_live_wire(p->scope,p->mount,fd,wire,&n))!=AVDS_PRESENT||!n||
        !boot_id(b)||CRYPTO_memcmp(a,b,16)||!digest(a,wire,n,receipt)||
        (p->admitted&&(CRYPTO_memcmp(a,p->boot,16)||CRYPTO_memcmp(receipt,p->receipt,32)))){
         p->lost=1;return ESTALE;
@@ -51,14 +52,23 @@ int atlas_vfat_volume_receipt_observe(void *context,int fd,uint8_t out[32]){
     if(!p->admitted){memcpy(p->boot,a,16);memcpy(p->receipt,receipt,32);p->admitted=1;}
     memcpy(out,receipt,32);return 0;
 }
-int atlas_vfat_volume_receipt_open(atlas_vfat_mount *mount,atlas_vfat_volume_receipt **out){
+static int open_receipt(atlas_vfat_mount *mount,atlas_vfat_unmounted_scope *original,atlas_vfat_volume_receipt **out){
     if(!out)return AVDS_UNAVAILABLE;
     *out=NULL;atlas_vfat_volume_receipt *p=calloc(1,sizeof *p);if(!p)return AVDS_UNAVAILABLE;
-    p->mount=mount;int rc=atlas_vfat_device_scope_open(mount,&p->scope);
+    p->mount=mount;p->original=original;
+    int rc=original?AVDS_PRESENT:atlas_vfat_device_scope_open(mount,&p->scope);
     if(rc==AVDS_PRESENT){int fd=atlas_vfat_mount_dup_fd(mount);uint8_t receipt[32];
         if(fd<0)rc=AVDS_CHANGED;
         else{if(atlas_vfat_volume_receipt_observe(p,fd,receipt))rc=AVDS_CHANGED;close(fd);}}
     if(rc!=AVDS_PRESENT){atlas_vfat_volume_receipt_close(p);return rc;}
     *out=p;return AVDS_PRESENT;
+}
+int atlas_vfat_volume_receipt_open(atlas_vfat_mount *mount,atlas_vfat_volume_receipt **out){
+    return open_receipt(mount,NULL,out);
+}
+int atlas_vfat_volume_receipt_open_original(atlas_vfat_mount *mount,atlas_vfat_unmounted_scope *original,atlas_vfat_volume_receipt **out){
+    if(!out)return AVDS_UNAVAILABLE;
+    *out=NULL;if(!mount||!original)return AVDS_UNAVAILABLE;
+    return open_receipt(mount,original,out);
 }
 void atlas_vfat_volume_receipt_close(atlas_vfat_volume_receipt *p){if(p){atlas_vfat_device_scope_close(p->scope);free(p);}}

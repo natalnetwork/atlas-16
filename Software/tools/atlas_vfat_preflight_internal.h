@@ -3,6 +3,7 @@
 #include "atlas_vfat_preflight.h"
 #include "atlas_vfat_attach_target.h"
 #include "atlas_vfat_exchange.h"
+#include "atlas_vfat_intent_replace.h"
 /* Only built with explicit ATLAS_VFAT_ENABLE_STAGED_CANDIDATE; absent
  * from the read-only CLI and default production builds.
  * Trusted admin candidate, initially detached only. An explicit call to
@@ -33,6 +34,13 @@ struct atlas_vfat_exchange_result atlas_vfat_staged_rw_list(atlas_vfat_staged_rw
 struct atlas_vfat_exchange_result atlas_vfat_staged_rw_read(atlas_vfat_staged_rw *,const char *,void *,size_t,size_t *);
 struct atlas_vfat_exchange_result atlas_vfat_staged_rw_create(atlas_vfat_staged_rw *,const char *,const void *,size_t);
 struct atlas_vfat_exchange_result atlas_vfat_staged_rw_replace(atlas_vfat_staged_rw *,const char *,const void *,size_t,const void *,size_t);
+/* Trusted durable-intent wrappers, root is separately admitted private
+ * internal POSIX journal; guard/context and transaction ID never guest
+ * supplied. Receipt retains original pre-mount disk/namespace binding. */
+int atlas_vfat_staged_rw_intent_create(atlas_vfat_staged_rw *,const char *,const void *,size_t,
+    int,atlas_vfat_exchange_guard_fn,void *,const uint8_t[16],struct atlas_vfat_intent_create_result *);
+int atlas_vfat_staged_rw_intent_replace(atlas_vfat_staged_rw *,const char *,const void *,size_t,const void *,size_t,
+    int,atlas_vfat_exchange_guard_fn,void *,const uint8_t[16],struct atlas_vfat_intent_replace_result *);
 /* Flush, stop and one ordinary unmount, only if still verified. Fresh
  * exclusive full fsck after close and actual file validation mandatory. */
 int atlas_vfat_staged_rw_finish(atlas_vfat_staged_rw *);

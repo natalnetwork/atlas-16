@@ -247,3 +247,68 @@ free of opt-in staged/attach code; real target kernel/USB unbooted, physical
 media untouched. Next: compose existing same-boot receipt directly from
 original pre-mount inventory and durable create/replace intent ledger;
 then independently qualified recovery and virtual interruption tests.
+
+## DOS2aj3c — same original receipt, durable intent and three abrupt VM cuts
+
+`atlas_vfat_unmounted_scope_live_wire` serializes the retained original
+pre-mount whole-disk inventory, not a fresh scope after RW admission. It
+requires previously observed exact attached RW, the same namespace/path/
+mount/device and original bound base guard for the supplied descriptor, and
+rechecks the whole inventory before returning the original canonical bytes.
+Failures zero the output and fence; no new identity, mount or permission is
+minted. The same canonical serialization is shared with the existing
+same-boot receiver. 185 synthetic scope cases, including exact byte equality
+with an independently observed equivalent legacy scope, foreign FD, missing
+RW, disk generation/alias loss and released scope refusal.
+
+The opt-in stage creates its receipt provider **only from that original
+scope** and retains it alongside the standard bound mount guard. Existing
+immutable durable create/replace intent functions compose the guard, original
+receipt, and separately admitted internal POSIX journal. The retained record
+is checked before external mutation, and the same original receipt is checked
+on every inner guarded operation. The candidate wrappers retain uncertainty,
+refuse replay and do not delete/reuse unresolved intent records. Actual
+synthetic ARM create and replacement are verified against independently read
+intent records and equivalent legacy receipt, exact bytes and host checker.
+A separate injected alias after durable journal fsync but before external
+create leaves the intent retained, formation of external file never starts,
+state fenced and no replay. Journal must be a separate trusted internal
+volume, never external FAT root. The direct create/replace wrappers remain
+explicit test-only candidate entry points; future native service should use
+the durable route, not a shortcut. Target physical writing remains unqualified.
+
+### Virtual interruption evidence (not physical power-cut qualification)
+
+In three separate Cortex-A9 system runs, attach a **synthetic** distinct 96
+MiB ext4 journal drive in addition to the owned 64 MiB external FAT32 image.
+Use pinned ARM kernel/module bytes and actual fsync/syncfs. The fixture emits a
+marker, then pauses; host kills only its spawned QEMU process. Reboot with a
+new kernel boot UUID, refuse dirty external FAT32 before any FAT mount, and
+read/verify original persisted receipt and exact intent from the internal
+ext4 ledger. Linux may replay the internal ext4 journal on read-only mount,
+which is explicitly observed and permitted for this synthetic image; the
+external raw disk remains byte-identical across the recovery run. No automatic
+external recovery/replay/repair is attempted. Independent host image checks:
+
+| Cut boundary | Exact external data after cut and recovery |
+|---|---|
+| After internal intent fsync, before external create | Original `KEEP.TXT` intact, no `INTENT.BIN`; only primary dirty bit differs from pre-test raw image. |
+| After external publish+sync, before caller readback/commit result | Original `KEEP.TXT` and exact complete 9,000-byte `INTENT.BIN`; persistent intent retained, however no caller commit can be inferred. |
+| During explicit replacement, after old-file backup rename+sync, before new publish | Old 9,000 bytes in `ATLASOLD.BAK`, new 12,000 bytes in `ATLASNEW.TMP`, target absent, original `KEEP.TXT` intact; exact old/new digests retained. |
+
+All three dirty images remained byte-identical through recovery, and changed
+boot prevents automatic same-boot identity matching. Intent is evidence, not
+permission to repair. Tests cover two distinct disposable VM block images;
+no physical controller behavior or target boot execution is claimed.
+
+The exact linked target ABI now also confirms built-in ext4/JBD2/mbcache/file
+locking, `fsync`, `syncfs`, `flock`, ARM `renameat2` and vfat no-replace plus
+FAT/ext4 file sync paths. Target source and vmlinux pins/62 mutation checks
+passed, not a physical durability guarantee. See
+`atlas_vfat_original_intent_results_v1.json` and kernel ABI report.
+
+Next step: after confirmed R8 timing evidence and remaining CDC/HPS checks,
+qualify a dedicated target boot with persistent internal volume/entropy and
+explicit no-replay recovery diagnostics, then bounded native service routing.
+Physical USB/SD write acceptance requires separately designated disposable
+media, not this VM test alone.

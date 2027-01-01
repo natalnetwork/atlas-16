@@ -1,13 +1,17 @@
 {
   "arm_eabi_syscalls": {
+    "flock": 143,
     "fsconfig": 431,
     "fsmount": 432,
     "fsopen": 430,
     "fspick": 433,
+    "fsync": 118,
     "mount_setattr": 442,
     "move_mount": 429,
     "openat2": 437,
+    "renameat2": 382,
     "statx": 397,
+    "syncfs": 373,
     "umount2": 52
   },
   "build_pins": {
@@ -38,7 +42,11 @@
     "CONFIG_USB",
     "CONFIG_USB_STORAGE",
     "CONFIG_USB_DWC2",
-    "CONFIG_USB_DWC2_HOST"
+    "CONFIG_USB_DWC2_HOST",
+    "CONFIG_EXT4_FS",
+    "CONFIG_JBD2",
+    "CONFIG_FS_MBCACHE",
+    "CONFIG_FILE_LOCKING"
   ],
   "direct_read_boundary": "aligned single logical sector block device read; may wait/flush pending cache writeback; not physical power-cut durability",
   "linked_symbols": [
@@ -65,7 +73,14 @@
     "generic_file_read_iter",
     "filemap_write_and_wait_range",
     "sys_umount",
-    "path_umount"
+    "path_umount",
+    "sys_fsync",
+    "sys_syncfs",
+    "sys_flock",
+    "sys_renameat2",
+    "fat_file_fsync",
+    "vfat_rename",
+    "ext4_sync_file"
   ],
   "physical_hps_execution": false,
   "rootfs": "existing minimal non-interactive init; media diagnostic is separate and not activated",
@@ -75,10 +90,16 @@
     "block/fops.c": "8da79daabb57bb1f6affee123344b3028cd67764f5ad3e3845e8e7bda8118963",
     "block/genhd.c": "64846f905235c5cb6e4eb750ea7710d854ca99f2bc9774e0bb1f52031bc6e829",
     "block/ioctl.c": "f709e06b53c78431a36b49a9c0289825f93e4ac30f7b600eac8a4ce12eae9795",
+    "fs/ext4/fsync.c": "73461b283134b6c722bbff3577bb10f9958e6f2d908a1e76c8156b0e4a998895",
+    "fs/fat/file.c": "71e0584a6cab829b5d935b16a4b0aa78f41da09e4c86b0a7532042fc6f9a6514",
     "fs/fat/inode.c": "fc31da19071e9a59b1cb902959e2a6f219a6f9d6b819be1fe6e8be408cc23dcf",
+    "fs/fat/namei_vfat.c": "0f7e861f09d529b9a67fb4977ddef2d9512b49da918c3ab6b77fb0e99192531f",
     "fs/fsopen.c": "5ff8bcaf653e1d4e7dbe12781eec15a13e999a9502db0f52eb934236af548c49",
+    "fs/locks.c": "9f51261e94e87458e892034dddf17347d547b83ef75c8d390f9e31d05b0ec544",
+    "fs/namei.c": "41299af667e0e308adf1fb2b7be365627df1646756e9e3369a3acd87ef88e82e",
     "fs/namespace.c": "f648e2b171c6dccf765cc79a111fd39385e00c24662088ffda1345fbaf7b47d1",
     "fs/stat.c": "c44c35aa8c1e766e1187fda0ad5d3dfb9b0cc2218ead2c37f3af9f58bd88ffa3",
+    "fs/sync.c": "30411c45c9c00bb2347e391a186bddd02113f2d08b32597aa41d85b30c2687ad",
     "include/linux/fs.h": "9ef279aea6801acb2f72a981648ea143106b30fe37e558665116ea5c0c349944",
     "include/uapi/linux/fs.h": "d8e38d0e1ce8eac4074d7b9fd0528e50437c53387d43fbd7c5267269fbd405dd",
     "include/uapi/linux/mount.h": "04a173e3ed47c7768d2654db3c591cb00a8eade3a33ba09f61707b33e17a2e55",
@@ -89,6 +110,8 @@
   "target_direct_read_execution": false,
   "target_direct_read_path_present": true,
   "target_dirty_witness_required": true,
+  "target_durable_write_abi_present": true,
+  "target_durable_write_execution": false,
   "target_reconfiguration_execution": false,
   "target_socfpga_kernel_execution": false,
   "writable_media_release": false

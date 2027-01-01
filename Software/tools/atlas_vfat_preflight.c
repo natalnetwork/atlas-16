@@ -4,6 +4,8 @@
 #include "atlas_vfat_preflight_internal.h"
 #include "atlas_vfat_attach_target_internal.h"
 #include "atlas_vfat_mount_internal.h"
+#include "atlas_vfat_volume_receipt_internal.h"
+#include "atlas_vfat_release_internal.h"
 #include "atlas_vfat_device_scope_internal.h"
 #include <errno.h>
 #include <dirent.h>
@@ -325,6 +327,7 @@ struct atlas_vfat_staged_rw {
     atlas_vfat_transition_witness *witness;
     atlas_vfat_attach_target *target;
     atlas_vfat_mount *writer_mount;
+    atlas_vfat_volume_receipt *receipt;
     atlas_vfat_exchange *writer;
     int direct_fd,status;
 };
@@ -398,7 +401,7 @@ int atlas_vfat_staged_rw_check(atlas_vfat_staged_rw *s){
 }
 void atlas_vfat_staged_rw_close(atlas_vfat_staged_rw *s){
     if(!s)return;
-    atlas_vfat_exchange_close(s->writer);atlas_vfat_mount_close(s->writer_mount);
+    atlas_vfat_exchange_close(s->writer);atlas_vfat_volume_receipt_close(s->receipt);atlas_vfat_mount_close(s->writer_mount);
     atlas_vfat_transition_witness_close(s->witness);
     atlas_vfat_attach_target_close(s->target);
     if(s->direct_fd>=0)close(s->direct_fd);
@@ -472,7 +475,9 @@ int atlas_vfat_staged_rw_enable(atlas_vfat_staged_rw *s){
     s->status=AVST_ENABLED;
     if(atlas_vfat_mount_open_bound(ATLAS_VFAT_ATTACH_TARGET_PATH,r->mount_id,r->p->maj,r->p->min,
        stage_writer_guard,s,&s->writer_mount)!=AVM_OK||
-       atlas_vfat_exchange_open(s->writer_mount,&s->writer).code!=AVX_OK||!stage_active_observe(s))
+       atlas_vfat_volume_receipt_open_original(s->writer_mount,r->p->scope,&s->receipt)!=AVDS_PRESENT||
+       atlas_vfat_exchange_open(s->writer_mount,&s->writer).code!=AVX_OK||
+       !atlas_vfat_exchange_matches_mount(s->writer,s->writer_mount)||!stage_active_observe(s))
         s->status=AVST_UNCERTAIN;
     return s->status;
 #else
@@ -483,7 +488,7 @@ static struct atlas_vfat_exchange_result stage_xresult(int code,int error,int ph
     return (struct atlas_vfat_exchange_result){code,error,phase};
 }
 static int stage_writer_ready(atlas_vfat_staged_rw *s){
-    return s&&s->writer&&s->writer_mount&&atlas_vfat_staged_rw_check(s)==AVST_ENABLED;
+    return s&&s->writer&&s->writer_mount&&s->receipt&&atlas_vfat_staged_rw_check(s)==AVST_ENABLED;
 }
 static struct atlas_vfat_exchange_result stage_writer_result(atlas_vfat_staged_rw *s,
     struct atlas_vfat_exchange_result z,int writing){
@@ -524,6 +529,38 @@ struct atlas_vfat_exchange_result atlas_vfat_staged_rw_replace(atlas_vfat_staged
     if(!stage_writer_ready(s))return stage_xresult(AVX_LOST,ESTALE,AVX_VALIDATE);
     return stage_writer_result(s,atlas_vfat_exchange_replace(s->writer,name,old,old_n,data,n),1);
 }
+static struct atlas_vfat_exchange_result stage_intent_result(atlas_vfat_staged_rw *s,
+    struct atlas_vfat_exchange_result z,int intent,int persisted,int started){
+    z=stage_writer_result(s,z,1);
+    if(z.code==AVX_OK&&(intent!=AVI_INTENT_OK||!persisted||!started)){
+        s->status=AVST_UNCERTAIN;return stage_xresult(AVX_UNKNOWN,ESTALE,z.phase);
+    }
+    /* Existing, corrupt, uncertain or persisted-but-unresolved records
+     * need explicit reconciliation; no automatic replay or deletion. */
+    if(z.code!=AVX_OK&&(persisted||intent==AVI_INTENT_EXISTS||intent==AVI_INTENT_UNCERTAIN||intent==AVI_INTENT_CORRUPT))
+        s->status=AVST_UNCERTAIN;
+    return z;
+}
+int atlas_vfat_staged_rw_intent_create(atlas_vfat_staged_rw *s,const char *name,const void *data,size_t n,
+    int root,atlas_vfat_exchange_guard_fn guard,void *ctx,const uint8_t txn[16],struct atlas_vfat_intent_create_result *out){
+    if(!out)return AVX_INVALID;
+    memset(out,0,sizeof *out);out->intent_code=AVI_INTENT_LOST;out->exchange=stage_xresult(AVX_LOST,ESTALE,AVX_VALIDATE);
+    if(!stage_writer_ready(s))return AVX_LOST;
+    (void)atlas_vfat_intent_create_new_guarded(s->writer,name,data,n,root,guard,ctx,txn,
+        atlas_vfat_volume_receipt_observe,s->receipt,out);
+    out->exchange=stage_intent_result(s,out->exchange,out->intent_code,out->intent_persisted,out->creation_started);
+    return out->exchange.code;
+}
+int atlas_vfat_staged_rw_intent_replace(atlas_vfat_staged_rw *s,const char *name,const void *old,size_t old_n,const void *data,size_t n,
+    int root,atlas_vfat_exchange_guard_fn guard,void *ctx,const uint8_t txn[16],struct atlas_vfat_intent_replace_result *out){
+    if(!out)return AVX_INVALID;
+    memset(out,0,sizeof *out);out->intent_code=AVI_INTENT_LOST;out->exchange=stage_xresult(AVX_LOST,ESTALE,AVX_VALIDATE);
+    if(!stage_writer_ready(s))return AVX_LOST;
+    (void)atlas_vfat_intent_replace_guarded(s->writer,name,old,old_n,data,n,root,guard,ctx,txn,
+        atlas_vfat_volume_receipt_observe,s->receipt,out);
+    out->exchange=stage_intent_result(s,out->exchange,out->intent_code,out->intent_persisted,out->replacement_started);
+    return out->exchange.code;
+}
 static int stage_unmount(atlas_vfat_staged_rw *s,int active){
     atlas_vfat_provisional_ro *r=s->ro;atlas_vfat_preflight *p=r->p;
     s->status=AVST_UNCERTAIN;
@@ -549,6 +586,7 @@ int atlas_vfat_staged_rw_finish(atlas_vfat_staged_rw *s){
     /* No new access after flush and seal; release all application mount
      * pins before the single ordinary unmount. */
     atlas_vfat_exchange_close(s->writer);s->writer=NULL;
+    atlas_vfat_volume_receipt_close(s->receipt);s->receipt=NULL;
     atlas_vfat_mount_close(s->writer_mount);s->writer_mount=NULL;
     return stage_unmount(s,1);
 }

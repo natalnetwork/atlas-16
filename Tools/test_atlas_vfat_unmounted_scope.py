@@ -6,6 +6,7 @@ import ctypes as C
 import os
 from pathlib import Path
 import subprocess
+import struct
 import tempfile
 from test_atlas_vfat_device_scope import FIXTURE
 
@@ -33,6 +34,12 @@ def main():
             'atlas_vfat_unmounted_scope_observe_attached_ro':([P,C.c_char_p,C.c_uint64],C.c_int),
             'atlas_vfat_unmounted_scope_observe_attached_rw':([P,C.c_char_p,C.c_uint64],C.c_int),
             'atlas_vfat_unmounted_scope_observe_unmounted':([P],C.c_int),
+            'atlas_vfat_unmounted_scope_live_wire':([P,P,C.c_int,P,C.POINTER(C.c_size_t)],C.c_int),
+            'atlas_vfat_device_scope_open':([P,C.POINTER(P)],C.c_int),
+            'atlas_vfat_device_scope_live_wire':([P,P,C.c_int,P,C.POINTER(C.c_size_t)],C.c_int),
+            'atlas_vfat_device_scope_close':([P],None),
+            'fixture_mount':([C.c_char_p],P),
+            'atlas_vfat_mount_close':([P],None),
             'fixture_set_sysfs':([C.c_char_p,C.c_char_p],None),
             'fixture_set_evidence':([C.c_char_p],None),
             'fixture_sysfs_wrong':([C.c_int],None),
@@ -168,5 +175,37 @@ def main():
         v=rw_scope();evidence.write_bytes(baseline+part.replace(b'8:17',b'8:18'));gone(v,BUSY);evidence.write_bytes(baseline);gone(v,BUSY);l.atlas_vfat_unmounted_scope_close(v)
         v=rw_scope();evidence.write_bytes(baseline);attr(disk,'diskseq',556);gone(v,CHANGED);attr(disk,'diskseq',555);gone(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
         v=rw_scope();evidence.write_bytes(baseline.replace(b' - ',b' shared:1 - '));gone(v,PROPAGATING);evidence.write_bytes(baseline);gone(v,PROPAGATING);l.atlas_vfat_unmounted_scope_close(v)
+        # Canonical receipt bytes must come from the original pre-mount
+        # inventory, not from a newly captured disk after enable.
+        root=d/'fixture-root';root.mkdir();path=os.fsencode(root)
+        wr=part.replace(b'/media/ATLAS',path);rr=ro.replace(b'/media/ATLAS',path)
+        fd=os.open(root,os.O_RDONLY|os.O_DIRECTORY);foreign=os.open(d,os.O_RDONLY|os.O_DIRECTORY)
+        m=P(l.fixture_mount(path));assert m
+        def wire(v,want,source=fd,old=False):
+            nonlocal cases
+            cases+=1;n=C.c_size_t(999);buf=(C.c_uint8*(20+256*48))(*([0xa5]*(20+256*48)))
+            fn=l.atlas_vfat_device_scope_live_wire if old else l.atlas_vfat_unmounted_scope_live_wire
+            rc=fn(v,m,source,buf,C.byref(n));assert rc==want,(rc,want)
+            if want!=PRESENT:assert n.value==0 and not any(buf);return b''
+            assert n.value==20+3*48 and bytes(buf)[n.value:]==bytes(len(buf)-n.value)
+            return bytes(buf)[:n.value]
+        def ow(stage=2):
+            nonlocal cases
+            evidence.write_bytes(baseline);v=op(ABSENT)
+            if stage>=1:
+                evidence.write_bytes(baseline+rr);cases+=1;assert l.atlas_vfat_unmounted_scope_observe_attached_ro(v,path,42)==PRESENT
+            if stage>=2:
+                evidence.write_bytes(baseline+wr);cases+=1;assert l.atlas_vfat_unmounted_scope_observe_attached_rw(v,path,42)==PRESENT
+            return v
+        v=ow(0);wire(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
+        v=ow(1);wire(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
+        v=ow();a=wire(v,PRESENT);assert struct.unpack_from('<QIII',a)==(555,3,8,17)
+        fresh=P();assert l.atlas_vfat_device_scope_open(m,C.byref(fresh))==PRESENT
+        assert wire(fresh,PRESENT,old=True)==a;assert wire(v,PRESENT)==a;l.atlas_vfat_device_scope_close(fresh);l.atlas_vfat_unmounted_scope_close(v)
+        v=ow();wire(v,CHANGED,source=foreign);wire(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
+        v=ow();attr(disk,'diskseq',556);wire(v,CHANGED);attr(disk,'diskseq',555);wire(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
+        v=ow();evidence.write_bytes(baseline+wr+wr.replace(b'42 ',b'43 ').replace(path,b'/alias'));wire(v,BUSY);evidence.write_bytes(baseline+wr);wire(v,BUSY);l.atlas_vfat_unmounted_scope_close(v)
+        v=ow();evidence.write_bytes(baseline);gone(v,ABSENT);wire(v,CHANGED);l.atlas_vfat_unmounted_scope_close(v)
+        os.close(fd);os.close(foreign);l.atlas_vfat_mount_close(m)
         print(f'PASS {cases} independent unmounted and transitional scope cases; no block-device access')
 if __name__=='__main__':main()

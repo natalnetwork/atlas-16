@@ -41,9 +41,46 @@
 static int fixture_hide_readonly,fixture_second_checker,fixture_check_count,fixture_ro_checks,fixture_ro_fail_after,fixture_ro_counting;
 static int fixture_direct_count,fixture_direct_fail_after;
 static int fixture_alias_after_sync,fixture_alias_after_read,fixture_alias_mounted;
+static int fixture_alias_after_intent,fixture_cut_after_intent,fixture_cut_after_publish,fixture_cut_after_backup;
+static dev_t fixture_intent_dev;static ino_t fixture_intent_ino;
+int __real_fsync(int);
 int __real_syncfs(int);
+int __wrap_fsync(int fd){
+    int rc=__real_fsync(fd);struct stat st;
+    if(!rc&&fixture_cut_after_intent&&!fstat(fd,&st)&&S_ISDIR(st.st_mode)&&
+       st.st_dev==fixture_intent_dev&&st.st_ino==fixture_intent_ino){
+        struct stat rec;
+        if(!fstatat(fd,"INTENT.AVI",&rec,AT_SYMLINK_NOFOLLOW)&&S_ISREG(rec.st_mode)&&rec.st_size==184){
+            if(__real_syncfs(fd))return -1; /* internal synthetic ext4 only */
+            puts("GUEST INTENT VIRTUAL CUT READY");fflush(stdout);
+            for(;;)pause();
+        }
+    }
+    if(!rc&&fixture_alias_after_intent&&!fstat(fd,&st)&&S_ISDIR(st.st_mode)&&
+       st.st_dev==fixture_intent_dev&&st.st_ino==fixture_intent_ino){
+        fixture_alias_after_intent=0;
+        if(!mount(ATLAS_VFAT_ATTACH_TARGET_PATH,"/volume",NULL,MS_BIND,NULL))fixture_alias_mounted=1;
+    }
+    return rc;
+}
 int __wrap_syncfs(int fd){
     int rc=__real_syncfs(fd);
+    if(!rc&&fixture_cut_after_backup){
+        struct stat root,held,old,new_data,target;
+        if(!stat(ATLAS_VFAT_ATTACH_TARGET_PATH,&root)&&!fstat(fd,&held)&&root.st_dev==held.st_dev&&root.st_ino==held.st_ino&&
+           !fstatat(fd,"ATLASOLD.BAK",&old,AT_SYMLINK_NOFOLLOW)&&S_ISREG(old.st_mode)&&old.st_size==9000&&
+           !fstatat(fd,"ATLASNEW.TMP",&new_data,AT_SYMLINK_NOFOLLOW)&&S_ISREG(new_data.st_mode)&&new_data.st_size==12000&&
+           fstatat(fd,"INTENT.BIN",&target,AT_SYMLINK_NOFOLLOW)<0&&errno==ENOENT){
+            puts("GUEST BACKUP VIRTUAL CUT READY");fflush(stdout);for(;;)pause();
+        }
+    }
+    if(!rc&&fixture_cut_after_publish){
+        struct stat root,held,file;
+        if(!stat(ATLAS_VFAT_ATTACH_TARGET_PATH,&root)&&!fstat(fd,&held)&&root.st_dev==held.st_dev&&root.st_ino==held.st_ino&&
+           !fstatat(fd,"INTENT.BIN",&file,AT_SYMLINK_NOFOLLOW)&&S_ISREG(file.st_mode)&&file.st_size==9000){
+            puts("GUEST PUBLISH VIRTUAL CUT READY");fflush(stdout);for(;;)pause();
+        }
+    }
     if(!rc&&fixture_alias_after_sync){
         fixture_alias_after_sync=0;
         if(!mount(ATLAS_VFAT_ATTACH_TARGET_PATH,"/volume",NULL,MS_BIND,NULL))fixture_alias_mounted=1;
@@ -85,6 +122,13 @@ static int jguard(void *path,int fd){struct stat a,b;return stat(path,&a)||fstat
 static int journal(const char *p){NEED(!mkdir(p,0700));int fd=open(p,O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(fd>=0);return fd;}
 static int empty_bytes(const void *p,size_t n){const unsigned char *b=p;for(size_t i=0;i<n;++i)if(b[i])return 0;return 1;}
 static int guest_mode(void){char b[4096];int fd=open("/proc/cmdline",O_RDONLY|O_CLOEXEC);NEED(fd>=0);ssize_t n=read(fd,b,sizeof b-1);NEED(n>0&&n<(ssize_t)sizeof b-1);NEED(!close(fd));b[n]=0;
+ if(strstr(b," atlas_journal=offline_writer_powercut_replace_inspect"))return 47;
+ if(strstr(b," atlas_journal=offline_writer_powercut_replace"))return 46;
+ if(strstr(b," atlas_journal=offline_writer_powercut_post"))return 44;
+ if(strstr(b," atlas_journal=offline_writer_powercut_inspect"))return 43;
+ if(strstr(b," atlas_journal=offline_writer_powercut"))return 42;
+ if(strstr(b," atlas_journal=offline_writer_intent_alias"))return 41;
+ if(strstr(b," atlas_journal=offline_writer_intent"))return 40;
  if(strstr(b," atlas_journal=offline_writer_list_fault"))return 36;
  if(strstr(b," atlas_journal=offline_writer_read_fault"))return 37;
  if(strstr(b," atlas_journal=offline_writer_busy"))return 38;
@@ -395,6 +439,47 @@ static void guest_attach_target_experiment(void){
     puts("GUEST fixed independently pinned empty target; changed path, symlink, mountroot, contents, unsafe ancestor and propagation fenced");
 }
 static void txn(uint8_t t[16],unsigned x){for(unsigned i=0;i<16;++i)t[i]=(uint8_t)(x+i);}
+static void fixture_exact_read(const char *path,void *out,size_t bytes){
+    int fd=open(path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);unsigned char extra;
+    NEED(fd>=0&&read(fd,out,bytes)==(ssize_t)bytes&&read(fd,&extra,1)==0&&!close(fd));
+}
+static void fixture_exact_write(const char *path,const void *data,size_t bytes){
+    int fd=open(path,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0600);
+    NEED(fd>=0&&write(fd,data,bytes)==(ssize_t)bytes&&!fsync(fd)&&!close(fd));
+}
+static void fixture_persistent_journal(int readonly){
+    mod("crc16");mod("crc32c_generic");mod("mbcache");mod("jbd2");mod("ext4");
+    for(unsigned i=0;i<30&&access("/dev/vdb",F_OK);++i)usleep(100000);
+    struct stat a,b;NEED(!stat("/dev/vda",&a)&&!stat("/dev/vdb",&b)&&S_ISBLK(a.st_mode)&&S_ISBLK(b.st_mode)&&a.st_rdev!=b.st_rdev);
+    int fa=open("/dev/vda",O_RDONLY|O_CLOEXEC|O_NOFOLLOW),fb=open("/dev/vdb",O_RDONLY|O_CLOEXEC|O_NOFOLLOW);uint64_t ca=0,cb=0;
+    NEED(fa>=0&&fb>=0&&!ioctl(fa,BLKGETSIZE64,&ca)&&!ioctl(fb,BLKGETSIZE64,&cb)&&ca==64u*1024u*1024u&&cb==96u*1024u*1024u&&!close(fa)&&!close(fb));
+    NEED(!mount("/dev/vdb","/journal","ext4",MS_NOSUID|MS_NODEV|MS_NOEXEC|(readonly?MS_RDONLY:0),NULL));
+}
+static void fixture_powercut_inspect(int pre,int replace){
+    NEED(pre==AVFH_DIRTY);fixture_persistent_journal(1);
+    uint8_t expected[32],id[16];char old_boot[37],current_boot[37];
+    fixture_exact_read("/journal/EXPECTED.BIN",expected,sizeof expected);
+    fixture_exact_read("/journal/BOOT.ID",old_boot,sizeof old_boot);
+    fixture_exact_read("/proc/sys/kernel/random/boot_id",current_boot,sizeof current_boot);
+    NEED(memcmp(old_boot,current_boot,sizeof old_boot)!=0);
+    const char *path=replace?"/journal/active-replace":"/journal/active-create";
+    int fd=open(path,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);NEED(fd>=0);
+    txn(id,replace?101:81);struct atlas_vfat_new_intent rec;
+    static const uint8_t digest[32]={0x31,0x39,0xf5,0xe2,0x8b,0x91,0x80,0x9d,0x6d,0x1d,0xef,0xad,0xc3,0x34,0x2e,0xac,0xf1,0xd9,0xba,0x1c,0x52,0xd9,0x73,0xeb,0x02,0xf5,0x1c,0x22,0xa7,0x91,0x4f,0xf2};
+    if(replace){
+        static const uint8_t updated[32]={0x33,0xa7,0x22,0xac,0xb1,0xa3,0x0d,0x66,0xc6,0xce,0x53,0x82,0x59,0x9f,0x66,0x97,0x62,0x8c,0x50,0xf4,0x7f,0xbf,0xe1,0x70,0xef,0x32,0xe2,0xb6,0x2a,0x6a,0x92,0xd2};
+        struct atlas_vfat_intent old;
+        NEED(atlas_vfat_intent_read_guarded(fd,jguard,(void*)path,id,expected,&old)==AVI_INTENT_OK&&
+            old.old.size==9000&&old.new_content.size==12000&&!strcmp(old.name,"INTENT.BIN")&&
+            !memcmp(old.old.digest,digest,32)&&!memcmp(old.new_content.digest,updated,32));
+    }else{
+        NEED(atlas_vfat_new_intent_read_guarded(fd,jguard,(void*)path,id,expected,&rec)==AVI_INTENT_OK&&
+            rec.new_content.size==9000&&!strcmp(rec.name,"INTENT.BIN")&&!memcmp(rec.new_content.digest,digest,32));
+    }
+    NEED(!close(fd)&&!umount2("/journal",0));
+    puts("GUEST retained durable original receipt and exact intent after virtual power cut; changed boot, dirty FAT refused, no replay");
+}
+
 int main(void){
  if(getpid()!=1){fputs("Refusing to run outside disposable guest PID1.\n",stderr);return 2;}
  setvbuf(stdout,NULL,_IONBF,0);
@@ -409,6 +494,7 @@ int main(void){
  for(unsigned i=0;i<30&&access("/dev/vda",F_OK);++i)usleep(100000);NEED(!access("/dev/vda",F_OK));
  int mode=guest_mode();if(mode==26){guest_attach_target_experiment();shutdown_guest(1);}
  int pre=preflight();
+ if(mode==43||mode==47){fixture_powercut_inspect(pre,mode==47);shutdown_guest(1);}
  if((mode>=12&&mode<=14)||mode==18||mode==19){
     NEED(pre==AVFH_CLEAR);
     uint32_t maj,min;uint64_t seq;observed_identity(&maj,&min,&seq);
@@ -430,7 +516,7 @@ int main(void){
     atlas_vfat_preflight *p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
     atlas_vfat_preflight_close(p);shutdown_guest(1);
  }
- if((mode>=5&&mode<=11)||mode==15||mode==16||mode==17||mode==20||mode==21||mode==22||mode==23||mode==24||mode==25||mode==27||mode==28||mode==29||mode==30||mode==31||(mode>=32&&mode<=39)){
+ if((mode>=5&&mode<=11)||mode==15||mode==16||mode==17||mode==20||mode==21||mode==22||mode==23||mode==24||mode==25||mode==27||mode==28||mode==29||mode==30||mode==31||((mode>=32&&mode<=42)||mode==44||mode==46)){
     NEED(pre==AVFH_CLEAR);
     uint32_t maj,min;uint64_t seq;observed_identity(&maj,&min,&seq);
     atlas_vfat_preflight *p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
@@ -447,7 +533,7 @@ int main(void){
     NEED(rc==AVPF_OFFLINE_REFUSED&&detail==AVO_CHECKER_IDENTITY&&empty_bytes(&r,sizeof r)&&atlas_vfat_preflight_check(p)==AVPF_OFFLINE_REFUSED);
     atlas_vfat_preflight_close(p);p=NULL;NEED(atlas_vfat_preflight_open("vda",maj,min,seq,&p)==AVPF_HELD_SCOPE_ONLY);
     puts("GUEST incorrect checker digest refused");
-    if((mode>=8&&mode<=11)||mode==15||mode==16||mode==17||mode==20||mode==21||mode==22||mode==23||mode==24||mode==25||mode==27||mode==28||mode==29||mode==30||mode==31||(mode>=32&&mode<=39)){
+    if((mode>=8&&mode<=11)||mode==15||mode==16||mode==17||mode==20||mode==21||mode==22||mode==23||mode==24||mode==25||mode==27||mode==28||mode==29||mode==30||mode==31||((mode>=32&&mode<=42)||mode==44||mode==46)){
         if(mode==20||mode==21){
             NEED(guest_reconfigure_experiment(p,checker,pin,mode==21));
             close(checker);shutdown_guest(1);
@@ -458,7 +544,7 @@ int main(void){
 #endif
         rc=atlas_vfat_provisional_ro_open(&p,checker,pin,15000,&ro);
         printf("GUEST provisional RO check code=%d\n",rc);
-        if(mode==27||mode==28||mode==29||mode==30||mode==31||(mode>=32&&mode<=39)){
+        if(mode==27||mode==28||mode==29||mode==30||mode==31||((mode>=32&&mode<=42)||mode==44||mode==46)){
             NEED(rc==AVPF_RO_DETACHED&&ro&&!p);
             NEED(!chmod("/",0755)&&!mkdir("/run",0755)&&!mkdir("/run/atlas16",0700)&&!mkdir(ATLAS_VFAT_ATTACH_TARGET_PATH,0700));
             struct statx before,after;
@@ -484,7 +570,7 @@ int main(void){
             struct statvfs v;NEED(!statvfs(ATLAS_VFAT_ATTACH_TARGET_PATH,&v)&&(v.f_flag&ST_RDONLY)&&(v.f_flag&ST_NODEV)&&(v.f_flag&ST_NOSUID)&&(v.f_flag&ST_NOEXEC));
             NEED(!statx(AT_FDCWD,ATLAS_VFAT_ATTACH_TARGET_PATH,AT_SYMLINK_NOFOLLOW,STATX_MNT_ID|STATX_INO,&after)&&after.stx_mnt_id!=before.stx_mnt_id);
             int f=open("/run/atlas16/exchange/MUSTNOT.TXT",O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC,0600);NEED(f<0&&errno==EROFS);
-            if(mode>=32&&mode<=39){
+            if((mode>=32&&mode<=42)||mode==44||mode==46){
 #ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
                 fixture_direct_count=0;fixture_direct_fail_after=mode==35?5:0;
 #endif
@@ -505,11 +591,73 @@ int main(void){
                     NEED(atlas_vfat_staged_rw_enable(stage)==AVST_REFUSED&&atlas_vfat_staged_rw_rollback(stage)==AVST_REFUSED);
                     NEED(!statvfs(ATLAS_VFAT_ATTACH_TARGET_PATH,&v)&&!(v.f_flag&ST_RDONLY)&&(v.f_flag&ST_NODEV)&&(v.f_flag&ST_NOSUID)&&(v.f_flag&ST_NOEXEC));
                     struct atlas_vfat_exchange_entry files[AVX_MAX_FILES];size_t count=0;
-                    NEED(atlas_vfat_staged_rw_list(stage,files,AVX_MAX_FILES,&count).code==AVX_OK&&count==1&&!strcmp(files[0].name,"KEEP.TXT"));
+                    NEED(atlas_vfat_staged_rw_list(stage,files,AVX_MAX_FILES,&count).code==AVX_OK);
+                    if(mode==46)NEED(count==2&&!strcmp(files[0].name,"INTENT.BIN")&&!strcmp(files[1].name,"KEEP.TXT"));
+                    else NEED(count==1&&!strcmp(files[0].name,"KEEP.TXT"));
                     unsigned char data[9000],replacement[12000],back[12000];size_t bytes=0;
                     for(size_t i=0;i<sizeof data;i++)data[i]=(unsigned char)(i*17u+9u);
                     for(size_t i=0;i<sizeof replacement;i++)replacement[i]=(unsigned char)(i*29u+3u);
-                    if(mode==36){
+                    if(mode>=40){
+                        /* Independent comparison of canonical same-boot
+                         * receipt; test-only observer, no writer through it. */
+                        atlas_vfat_mount *ind=NULL;atlas_vfat_volume_receipt *legacy=NULL;
+                        NEED(atlas_vfat_mount_open(ATLAS_VFAT_ATTACH_TARGET_PATH,after.stx_mnt_id,maj,min,&ind)==AVM_OK);
+                        NEED(atlas_vfat_volume_receipt_open(ind,&legacy)==AVDS_PRESENT);
+                        int external=atlas_vfat_mount_dup_fd(ind);uint8_t expected[32];
+                        NEED(external>=0&&!atlas_vfat_volume_receipt_observe(legacy,external,expected));
+                        if(mode==42||mode==44||mode==46){
+                            fixture_persistent_journal(0);char boot[37];fixture_exact_read("/proc/sys/kernel/random/boot_id",boot,sizeof boot);
+                            fixture_exact_write("/journal/EXPECTED.BIN",expected,sizeof expected);
+                            fixture_exact_write("/journal/BOOT.ID",boot,sizeof boot);
+                            int root=open("/journal",O_RDONLY|O_DIRECTORY|O_CLOEXEC);NEED(root>=0&&!fsync(root)&&!syncfs(root)&&!close(root));
+                        }
+                        const char *j1="/journal/active-create",*j2="/journal/active-replace";
+                        int fd1=journal(j1);uint8_t t1[16],t2[16];txn(t1,81);txn(t2,101);
+                        struct atlas_vfat_intent_create_result c;struct atlas_vfat_intent_replace_result rr;
+                        struct atlas_vfat_new_intent rec;
+                        NEED(atlas_vfat_staged_rw_intent_create(stage,"INTENT.BIN",data,sizeof data,external,jguard,(void*)ATLAS_VFAT_ATTACH_TARGET_PATH,t1,&c)==AVX_INVALID&&!c.intent_persisted);
+                        NEED(!close(external));atlas_vfat_volume_receipt_close(legacy);atlas_vfat_mount_close(ind);
+                        if(mode==42||mode==44||mode==46){
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+                            struct stat js;NEED(!fstat(fd1,&js));fixture_intent_dev=js.st_dev;fixture_intent_ino=js.st_ino;fixture_cut_after_intent=mode==42;fixture_cut_after_publish=mode==44;
+                            if(mode==46){
+                                int fd2=journal(j2);fixture_cut_after_backup=1;
+                                (void)atlas_vfat_staged_rw_intent_replace(stage,"INTENT.BIN",data,sizeof data,replacement,sizeof replacement,fd2,jguard,(void*)j2,t2,&rr);
+                            }else (void)atlas_vfat_staged_rw_intent_create(stage,"INTENT.BIN",data,sizeof data,fd1,jguard,(void*)j1,t1,&c);
+                            NEED(0); /* host must cut the VM at the durable intent marker */
+#else
+                            NEED(0);
+#endif
+                        }else if(mode==41){
+#ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
+                            struct stat js;NEED(!fstat(fd1,&js));fixture_intent_dev=js.st_dev;fixture_intent_ino=js.st_ino;
+                            fixture_alias_after_intent=1;fixture_alias_mounted=0;
+                            int z=atlas_vfat_staged_rw_intent_create(stage,"INTENT.BIN",data,sizeof data,fd1,jguard,(void*)j1,t1,&c);
+                            NEED(z!=AVX_OK&&c.intent_persisted&&!c.creation_started&&fixture_alias_mounted);
+                            NEED(atlas_vfat_new_intent_read_guarded(fd1,jguard,(void*)j1,t1,expected,&rec)==AVI_INTENT_OK&&rec.new_content.size==sizeof data);
+                            NEED(!umount2("/volume",0)&&atlas_vfat_staged_rw_check(stage)==AVST_UNCERTAIN);
+                            NEED(atlas_vfat_staged_rw_intent_create(stage,"INTENT.BIN",data,sizeof data,fd1,jguard,(void*)j1,t1,&c)==AVX_LOST);
+                            NEED(atlas_vfat_staged_rw_finish(stage)==AVST_UNCERTAIN);
+                            atlas_vfat_staged_rw_close(stage);NEED(!umount2(ATLAS_VFAT_ATTACH_TARGET_PATH,0));
+                            puts("GUEST durable intent retained on original-scope alias before external publish; no mutation or replay");
+#else
+                            NEED(0);
+#endif
+                        }else{
+                            NEED(atlas_vfat_staged_rw_intent_create(stage,"INTENT.BIN",data,sizeof data,fd1,jguard,(void*)j1,t1,&c)==AVX_OK&&c.intent_persisted&&c.creation_started&&c.intent_code==AVI_INTENT_OK);
+                            NEED(atlas_vfat_new_intent_read_guarded(fd1,jguard,(void*)j1,t1,expected,&rec)==AVI_INTENT_OK&&rec.new_content.size==sizeof data);
+                            int fd2=journal(j2);
+                            NEED(atlas_vfat_staged_rw_intent_replace(stage,"INTENT.BIN",data,sizeof data,replacement,sizeof replacement,fd2,jguard,(void*)j2,t2,&rr)==AVX_OK&&rr.intent_persisted&&rr.replacement_started&&rr.intent_code==AVI_INTENT_OK);
+                            struct atlas_vfat_intent old;
+                            NEED(atlas_vfat_intent_read_guarded(fd2,jguard,(void*)j2,t2,expected,&old)==AVI_INTENT_OK&&old.old.size==sizeof data&&old.new_content.size==sizeof replacement);
+                            NEED(!memcmp(old.old.digest,rec.new_content.digest,32)&&!memcmp(rec.volume_receipt,old.volume_receipt,32));
+                            NEED(atlas_vfat_staged_rw_read(stage,"INTENT.BIN",back,sizeof back,&bytes).code==AVX_OK&&bytes==sizeof replacement&&!memcmp(back,replacement,bytes));
+                            NEED(atlas_vfat_staged_rw_finish(stage)==AVST_UNMOUNTED_WRITES);
+                            atlas_vfat_staged_rw_close(stage);close(fd2);
+                            puts("GUEST durable create replace intent uses original pre-mount receipt; independent receipt and readback agree");
+                        }
+                        close(fd1);
+                    }else if(mode==36){
 #ifdef ATLAS_PROVISIONAL_RO_FAULT_FIXTURE
                         memset(files,0xa5,sizeof files);count=99;fixture_direct_count=0;fixture_direct_fail_after=5;
                         NEED(atlas_vfat_staged_rw_list(stage,files,AVX_MAX_FILES,&count).code==AVX_LOST&&count==0&&fixture_direct_count==5);
