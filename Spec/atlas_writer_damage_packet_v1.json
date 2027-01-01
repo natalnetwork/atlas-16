@@ -1,0 +1,22 @@
+{
+  "status": "source-only proposed layout; bank is not allocated or an authority boundary",
+  "address_unit": "16-bit word",
+  "proposed_bank": 222,
+  "bank_words": 4096,
+  "word_range": [909312, 913407],
+  "ranges_half_open": {
+    "unassigned_versioned_header": [0, 32],
+    "back_text_receipt_slot": [32, 88],
+    "front_text_receipt_slot": [88, 144],
+    "next_text_slot": [144, 200],
+    "exact_font_snapshot": [200, 2203],
+    "damage_operations": [2203, 3739],
+    "reserved": [3739, 4096]
+  },
+  "maximum_operations": 512,
+  "operation_words": 3,
+  "words": ["address bits 15:0", "bits 1:0 address bits 17:16; bits 3:2 mask code; bits 15:4 zero", "value with all unmasked bits zero"],
+  "mask_codes": {"1": 255, "2": 65280, "3": 65535},
+  "canonical": "strictly increasing logical target word addresses below 204960, exact count, zero unused words",
+  "authority": "independent checked Writer identity, exclusive scratch lifetime, exact font/receipt and operation-plan equality, active-front exclusion, verified drain, acknowledged presentation; structure alone does not authenticate data"
+}
