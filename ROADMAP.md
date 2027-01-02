@@ -3085,3 +3085,8 @@ or ownership grant, no RC1 promotion.
   CSV/ADB1 exchange. Next: generic table types/query UI,
   shared protected app storage and physical qualification;
   not ODB or SQL compatibility.
+
+- OfficeLinkN1: test-only cold Office SAVE gate linked in the complete
+  protected GUI ROM. Next: linked retired RTL witness, coherent HPS
+  query, actual ordinary UI request path and inverse OPEN, then physical
+  hardware acceptance. Existing Writer route remains independent.

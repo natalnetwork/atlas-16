@@ -199,3 +199,43 @@ clocks per successful save with no wire format changes. Current
 fixture SHA256: 5fb6c4fbfd7a3291db91acc3c37dcb0bde728e511c68776c118210feac46c68a.
 No extra RAM allocation is implied: it shares the existing cold
 stage and requires the lifetime proof described above.
+
+## OfficeLinkN1: cold entry in the complete protected GUI ROM
+
+The optional source-only `atlas_native_office_link.build()` now links
+an isolated Office SAVE entry into the **actual** protected GUI ROM
+without changing any existing caller or app path. The 90,112-word
+image hash is `abb0e864761b57bd3c5ab82f65b7416ada54a15fe7b7846153810e1a31f206e3`.
+Common uses 23,996/24,576 words (580 free); page 4 uses 7,522/8,192
+(670 free), including cross-page gates. Old Writer and remaining pages
+are retained. This is a distinct, cold trusted gate, not a released
+menu command or physical boot artifact.
+
+The gate uses busy=11/event=23, distinct from Writer's busy=10/event=22.
+It checks the existing foreground/owner/mode/mount/file/IRQ constraints,
+rejects active modal/scene guards, and restores the original overlay
+and data-bank selectors. Office metadata is relocated to 88 temporary
+words in 3732–3829 excluding the real Writer's persistent
+3764–3766; modal 3830–3839 and FS 3840 onwards are untouched. The
+old Writer transient words must be idle before entering. The gate
+uses the existing real owner-version counter; the positive 15-bit
+Office freeze/session ID must not wrap. The exact code is streamed
+under the exclusive lock and independently verified by the typed C
+receiver; the native shape selector alone is not an identity proof.
+On return the 88 words and 512-word stage are scrubbed, and no normal
+app event can retire during the exclusive operation. Native release
+ACK is explicitly not delivery: the C file service must observe
+actual common gate return and restored selectors before committing.
+
+The tests execute the full exact protected ROM in an instruction model,
+including real ATX3 app launch and input, real GUI `RUNGUI` and native
+read-only sector access and rendering, then real synchronous AFSB RTL
+and C journal/durable regular-file store. All three Office profiles in
+both text and GUI save exactly; the display and committed banks are
+unchanged by the gate. Ordinary events have exact predecessor retirement
+counts. Repeated same-owner version 1/2 and real owner revoke/relaunch
+owner 9 version 1 succeed; a corrupt reply fences, leaves prior bytes,
+and cannot return. Sixteen guard/exhaustion failures and unsupported
+Writer shape preserve stage; two compiling context/gate-busy weakenings
+fail before acquisition. The HPS provider in these tests observes the
+instruction model only; it is **not** a physical hardware witness.

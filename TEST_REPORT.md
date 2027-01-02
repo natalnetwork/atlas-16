@@ -9515,3 +9515,16 @@ three durable typed results; modeled clocks 6,638,533 / 6,644,032 /
 of 768, exact fixed transport unchanged. The pinned GUI inventory
 reports numeric references/obvious writes; not an actual lifetime
 or production allocation proof.
+
+OfficeLinkN1: full exact protected GUI image SHA256
+abb0e864761b57bd3c5ab82f65b7416ada54a15fe7b7846153810e1a31f206e3.
+Three native TEXT and three GUI cold SAVE profiles from actual linked
+OS/ATX3 events and native GUI sector reads, actual synchronous AFSB
+RTL and C supervisor/durable store. 30 exact frames per mode, 23
+model witness calls per successful save. Same-owner versions 1/2 and
+actual owner revoke/relaunch owner9/version1 succeed. Predecessor
+normal event counts and banks exactly match; GUI surface unchanged.
+Sixteen adverse entry contexts and unsupported Writer profile deny
+before touching stage; two compiling guard weakenings caught. Real
+reply CRC corruption fences after second frame, prior store unchanged.
+No physical ROM/hardware access, model witness is not the RTL proof.

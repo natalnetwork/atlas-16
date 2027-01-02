@@ -2309,3 +2309,8 @@ in a generic ARM VM, but trusted target boot-origin evidence and
 the actual privileged target provisioning/mount procedure remain
 unqualified. R12 physical bridge supervision remains separate;
 no storage authority follows from this offline candidate.
+
+OfficeLinkN1 fits the exact protected GUI ROM and runs via a fixture
+cold entry, but remains unqualified for real user/host requests: no
+physical HPS witness/authority, no UI dispatch, no inverse OPEN data
+transport and no new target compilation or board acceptance.

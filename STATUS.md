@@ -5420,3 +5420,12 @@ OfficeNativeCompactN1: optional 512-word exclusive stage candidate
 512 bytes less temporary RAM and 5,632 fewer modeled clocks. Exact
 protected GUI inventory documents the address collisions; page4 has
 arithmetic ROM headroom, not yet a gated link. No physical release.
+
+OfficeLinkN1: actual protected GUI ROM opt-in cold SAVE gate fits
+common 23,996/24,576 and page4 7,522/8,192. Separate owner-phase
+11/23; temporary metadata relocated outside persistent Writer and
+modal/FS words. Three profiles in both modes, repeated versions and
+actual owner revoke/relaunch verified against real C journal and
+RTL file mailbox. Exact GUI screen and old normal event counts
+preserved. No menu entry or real board access; linked retired RTL
+and coherent HPS observation, request path and inverse OPEN remain.
