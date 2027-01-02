@@ -200,3 +200,36 @@ Four compiling import weaknesses rejected; prior export regression
 2,391 cases unchanged. This is a validated candidate state, not a
 native OPEN transaction. Native atomic event/state/frame commit,
 file-owner authority, physical transport and UI integration remain.
+
+## OfficeRestoreN1: isolated native inactive-pair import
+The actual byte output of the C typed file decoder is supplied to a
+private fixture-only candidate staging region. The native restore
+entry checks marker, exact fixed profile shape and length and
+zero first 70 words. It copies only the bounded candidate into
+the local event work state, selects the inactive pair and reuses
+the actual native event VM rendering/commit. Same-mode MODE redraw
+is forced only for the explicit internal restore phase; ordinary
+START/KEY paths have identical retirements, ordinary MODE has six
+additional guard retirements. Native rendering and state publish
+are handled by the existing inactive state/frame transaction; no
+write to the old active pair, and no read of old published state
+during restore.
+
+In synchronous CPU/bridge/window tests for Sheet01/DB01/DB02,
+nine events/profile included successful same-mode TEXT and GUI
+restores, exact reference state and frame, invalid length and
+dirty scratch refused without external state reads/writes, normal
+post-restore navigation, and real delayed error during inactive
+state write. That fault fails closed, old active state/frame stays
+published. All success and refusal returns scrub staging; failure
+stops before publication. Three compiling weakenings of length,
+scratch check and restore branch rejected. Isolated import entry
+172 words/profile (plus six-word MODE dispatch hook). Reference
+model confirms canonical imported data unchanged after redraw.
+
+The decoder-to-staging link here is explicitly fixture-supplied.
+Production OPEN must additionally authenticate durable read
+receipt, freeze competing capture/staging, pin identity and
+privileged sender; the isolated local addresses overlap other
+integrated features. No production native command/UI/physical
+qualification or hardware changes.

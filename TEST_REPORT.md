@@ -9451,3 +9451,13 @@ on host/ARM/Python; 1,224 canonical candidate states, 1,506 refused,
 all valid re-encode exactly, all errors zero output except status.
 Four compiling import mutants rejected. Existing export 2,391 cases
 (921 accepted) exact host/ARM match. No actual native OPEN publication.
+
+OfficeRestoreN1: three actual C candidates, 27 CPU/bridge/window
+events (9/profile), six same-mode TEXT/GUI imports with exact
+independent frame/state and unchanged canonical model, six
+invalid-length/dirty-scratch refusals, three delayed inactive
+state write fault fail-stops. Active pair remains protected.
+Actual ordinary START/KEY cycle counts unchanged; MODE +6
+retirements. Three compiling restore mutants rejected. Isolated
+172-word entry/profile + six-word MODE guard; no production
+allocation or user-facing OPEN operation.

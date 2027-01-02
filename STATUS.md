@@ -5384,3 +5384,10 @@ Typed import: ASH1/ADB1 -> validated candidate native state,
 2,730 host/ARM/Python cases (1,224 valid), prior export regression
 unchanged. Actual native OPEN publication and production transport
 still open.
+
+OfficeRestoreN1: actual C typed candidate -> isolated native
+inactive state/frame transaction, same-mode TEXT and GUI redraw
+on real CPU/bridge RTL. Six successful imports, six rejected
+bad candidates, three actual inactive-write faults; ordinary
+START/KEY retires unchanged, MODE +6. No production OPEN UI,
+file receipt link or physical transport.
