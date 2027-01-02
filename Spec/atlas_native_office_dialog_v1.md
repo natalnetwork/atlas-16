@@ -96,3 +96,52 @@ hardware/target fit, actual keyboard, HDMI or physical file access
 claimed. Next: independently observe exact retired choice/abort
 and bind a protected paged transfer and user selection, then actual
 grant. Do not promote this profile as a new physical RC.
+
+## Independent choice observation and guarded proposal binding
+
+The same exact OfficeDialog1 ROM now has a separate source-only
+CPU-clock retired witness. It requires externally proven code identity,
+page ticket, original notice, owner/profile/mode/bank/action, admitted
+page interval, live modal gate and actual presentation proof. Entry
+spends a monotonic notice serial. It checks exact validator start/success
+writes, initial row, successful present, actual KBD sample at the
+specific modal read PC, release/press, and exact selected-row writes
+at Up/Down PCs. The validator's earlier use of the same RAM counter
+is distinguished from an actual selection. Table mutation, context,
+page/ROM/gate loss, invalid transition, stale/held key and unproved
+presentation cannot mint a choice. An IRQ interrupts a partial input
+proof; full IRQ integration remains separate. After an independently
+observed decision, a read-only proposal contains the exact serial,
+ticket, owner/profile/mode/bank/action and absolute row index (511 for
+cancel). Acknowledgment consumes this proposal only. Context loss before
+or after decision masks it, including during modal close. Serial
+high-water survives local CPU reset/ROM trust dip until coordinated
+reset. No physical window or grant is defined.
+
+The C choice binder issues a verified page with an independently
+assigned monotonic nonzero ticket, retaining exact bytes privately.
+A trusted independent observer must return two identical results
+for the exact page notice/ticket/context and a row within the issued
+page. The selected canonical name comes only from the held page,
+never guest text or an address. The existing choice broker checks
+live notice and immutable current receipt/catalog again before
+releasing a one-shot OPEN plan. Cancel releases the view. A known
+absent decision remains pending; torn/ambiguous/mismatched results
+fail closed. Existing-file SAVE with ordinary Enter is explicitly
+refused (FWR_EXISTS); it is not overwrite confirmation. New-name and
+overwrite UI still needed. No operation or write follows a plan.
+
+Verification: 35 positive/negative unit scope checks; seven actual
+linked functional ROM retirement traces, 4,949 scope-visible events,
+4,033 witness checks, five decisions of which one is revoked during
+close; malformed/owner-loss cases yield no result. Four surviving
+RTL results replayed through the C binder and real disposable AtlasFS
+catalog with exact same 208-byte page SHA-256 as the visual ROM test.
+64 C binder checks cover pending/malformed/torn/context/serial/ticket,
+paged row bounds, repeated proposal, cancel and explicit denial of
+ordinary SAVE overwrite, unchanged disk. Source cross-compiled for
+Cortex-A9, no target execution claimed. Retirement trace replay is
+not a full CPU+display RTL test. Independent staged-page/notice/
+presentation callbacks are still integration fixtures. Next protected
+coherent HPS page staging/result observation and exact grant binding;
+no physical address or code pin replacement follows from this result.

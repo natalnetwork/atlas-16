@@ -2339,3 +2339,9 @@ and gate ownership are separate trusted fixtures. Actual protected
 native HPS page transfer, independently observed choice, GUI paging/
 mouse/new-name/overwrite, grant binding, new ROM requalification and
 physical fit/test remain outstanding. Page0 capacity exhausted (1 free).
+
+OfficeDialogChoice1 still requires independently qualified exact page
+delivery, presentation and original notice binding on actual HPS/CPU
+domains. No mapped result window, no file grant, no native new-name or
+overwrite confirmation, and no board test. Exact ROM pin remains
+experimental.

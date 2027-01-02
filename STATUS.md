@@ -5484,3 +5484,9 @@ HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.
   oracle and keyboard/restore tests. Common 24,546, page0 8,191 words.
   No native HPS page delivery, actual file action or hardware test.
   See Spec/atlas_native_office_dialog_v1.md.
+
+- OfficeDialogChoice1: independent actual retired modal key/row/display
+  witness and one-shot C binding to the exact issued guarded page.
+  OPEN proposal only; ordinary SAVE cannot authorize overwrite.
+  Native page delivery/HPS coherent observation and actual grant/dispatch
+  remain pending.

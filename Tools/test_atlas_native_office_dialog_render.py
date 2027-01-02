@@ -33,7 +33,7 @@ def expected(font,names,selected,save):
         text(220,y,s)
     return bytes(p)
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--screenshot',type=Path);p.add_argument('--profile',type=int,choices=(1,2,3),default=1);p.add_argument('--case',choices=('normal','empty','bad','owner','save','close-owner','unowned'),default='normal');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--screenshot',type=Path);p.add_argument('--trace',type=Path);p.add_argument('--profile',type=int,choices=(1,2,3),default=1);p.add_argument('--case',choices=('normal','empty','bad','owner','save','save-choose','close-owner','unowned'),default='normal');a=p.parse_args()
     from atlas_native_office_dialog_link import build
     old,new=build(a.font);rom,labels=new[0],new[2];font=import_font(a.font,size=14,codepoints=range(32,127));name=('sheet','db','db2')[a.profile-1]
     m,_=gui_cpu(expected_image(name),rom,labels,font,a.profile)
@@ -47,11 +47,17 @@ def main():
     for k in (3521,3527,3528,3529,3254,3341):m.ram[k]=0
     assert not any(m.ram[BASE:END])
     ext='.ASH' if a.profile==1 else '.ADB';names=() if a.case=='empty' else ('A'+ext,'B_2'+ext,'C-3'+ext,'Z'+ext)
-    save=int(a.case=='save');n=Notice(BOOT,GEN,7,m.ram[3610],9,a.profile,2,m.ram[2806],save)
+    save=int(a.case in ('save','save-choose'));n=Notice(BOOT,GEN,7,m.ram[3610],9,a.profile,2,m.ram[2806],save)
     data=list(struct.unpack('<104H',make_page_fixture(n,{s:b'a' for s in names})))
     if a.case=='bad':data[36]^=1
     m.ram[BASE:3720]=data;m.ram[3720:3724]=[7,0,0,a.profile];m.ram[25]=146+save;m.ram[156]=9;m.ram[24]=9;m.keyboard=146+save;m.ram[3525]=32;m.ram[3526]=16
     if a.case=='unowned':m.ram[3526]=0
+    trace=None
+    if a.trace:
+        from atlas_native_office_dialog_trace import Trace
+        trace=Trace(m,n,len(names),rom,a.trace)
+    def finish_trace():
+        if trace:trace.close()
     def step_until(wanted,limit=4_000_000):
         pc={labels[x][1]:x for x in wanted}
         for i in range(limit):
@@ -64,11 +70,11 @@ def main():
     m.pc=labels['ADP_GUI_ENTRY'][1];stop,opening=step_until(('ADP_GUI_POLL','ADP_GUI_DENIED','ADP_GUI_TRAP'))
     if a.case=='unowned':
         assert stop=='ADP_GUI_TRAP' and pixels(m)==before and m.banks==banks and m.requests==requests
-        print('PASS unowned modal entry denied before render');return
+        finish_trace();print('PASS unowned modal entry denied before render');return
     if a.case=='bad':
         assert stop=='ADP_GUI_DENIED' and pixels(m)==before
         stop,nsteps=step_until(('KEY_POLL',));assert not any(m.ram[BASE:END]) and m.ram[155]==14 and m.requests==requests and m.banks==banks
-        print('PASS malformed page denied before native render',opening+nsteps);return
+        finish_trace();print('PASS malformed page denied before native render',opening+nsteps);return
     assert stop=='ADP_GUI_POLL' and pixels(m)==expected(font,names,0,save),('wrong native pixels',stop,hashlib.sha256(pixels(m)).hexdigest(),hashlib.sha256(expected(font,names,0,save)).hexdigest())
     viewhash=hashlib.sha256(pixels(m)).hexdigest();
     if a.screenshot:
@@ -80,7 +86,7 @@ def main():
     key(0)
     if a.case=='owner':
         m.ram[3610]+=1;stop,_=key(133,('ADP_GUI_STOP',));assert stop=='ADP_GUI_STOP' and m.ram[13747]==1 and m.requests==requests
-        print('PASS owner drift quarantined visible dialog');return
+        finish_trace();print('PASS owner drift quarantined visible dialog');return
     if a.case=='empty':
         key(128);assert pixels(m)==expected(font,names,0,save)
         key(0);stop,_=key(140,('ADP_GUI_CANCEL',));assert stop=='ADP_GUI_CANCEL'
@@ -90,15 +96,19 @@ def main():
         key(0);key(133);assert pixels(m)==expected(font,names,2,save)
         key(0);key(131);assert pixels(m)==expected(font,names,1,save)
         key(0)
-        if save:stop,_=key(140,('ADP_GUI_CANCEL',));assert stop=='ADP_GUI_CANCEL'
+        if a.case=='save':stop,_=key(140,('ADP_GUI_CANCEL',));assert stop=='ADP_GUI_CANCEL'
         else:stop,_=key(128,('ADP_GUI_CHOICE',));assert stop=='ADP_GUI_CHOICE' and m.ram[3726]==1
     if a.case=='close-owner':
+        # Retire the actual decision marker and its jump before withdrawing
+        # the owner while the modal is still waiting for key release.
+        m.step_native();m.step_native();assert m.pc==labels['ADP_GUI_CLOSE'][1]
         m.ram[3610]+=1;stop,_=step_until(('ADP_GUI_STOP',));assert stop=='ADP_GUI_STOP' and m.ram[13747]==1 and m.requests==requests and m.banks==banks
-        print('PASS owner drift while closing quarantined, no app return');return
+        finish_trace();print('PASS owner drift while closing quarantined, no app return');return
     for _ in range(30):m.step_native()
     assert m.ram[3526]==16 and m.ram[155]==14  # held decision never leaks to scheduler
     m.keyboard=0
     stop,closing=step_until(('KEY_POLL','ADP_GUI_TRAP'));assert stop=='KEY_POLL'
+    finish_trace()
     for _ in range(10):
         if m.ram[155]==14:break
         m.poll()

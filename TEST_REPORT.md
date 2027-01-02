@@ -9662,3 +9662,11 @@ independent RGB332 oracle for sheet/DB1/DB2, held keyboard, selection,
 empty, SAVE cancel, malformed/unowned/owner-loss and closing-loss cases.
 Exact app restoration, unchanged bank/data and no TEXT fallback.
 Distinct experimental ROM, page0 8,191/8,192; no actual device or job.
+
+### OfficeDialogChoice1
+35 RTL scope checks; seven actual protected-ROM functional retirement
+traces, 4,949 scope-visible events, 4,033 checks, five decisions
+(one revoked while closing, four surviving). Four resulting vectors
+replayed with exact issued-page SHA-256 through actual guarded catalog
+C binder; 64 tests, no disk mutation. Actual SAVE row Enter refuses
+overwrite. Cortex-A9 cross compile clean, no hardware test.

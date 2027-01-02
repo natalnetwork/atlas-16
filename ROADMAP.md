@@ -3112,3 +3112,8 @@ or ownership grant, no RC1 promotion.
   chooser experiment. Next independent retired choice/abort proof,
   protected HPS paged transfer, native paging/name/overwrite dialog,
   trusted selection/admission and actual dispatch.
+
+- OfficeDialogChoice1 independent retired key/row witness and exact
+  issued-page-to-proposal binding tested. Next protected coherent HPS
+  page staging/result transport, exact fresh admission to OPEN/SAVE
+  cold gate, paging/new-name/overwrite and physical integration.
