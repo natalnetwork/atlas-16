@@ -61,16 +61,17 @@ def fixture(stream=False):
                     if(!profile){a.code=FWR_INVALID_REQUEST;a.codec_status=AASC_IMAGE;}
                     else a.code=atlas_office_ingest_open(&g,&r,profile,&stream);
                     if(a.code==FWR_OK){
-                        size_t off=0;
-                        while(off<ni&&a.code==FWR_OK){
-                            size_t k=ni-off<512?ni-off:512;
-                            a.code=atlas_office_ingest_append(stream,&g,&r,(uint32_t)off,img+off,k);off+=k;
+                        /* Reproduce actual native 256-word sender boundaries,
+                           including the code/state crossing inside chunk 8. */
+                        size_t off=0;uint8_t chunk[512];
+                        while(off<ni+ns&&a.code==FWR_OK){
+                            size_t k=ni+ns-off<sizeof chunk?ni+ns-off:sizeof chunk;
+                            for(size_t i=0;i<k;i++){
+                                size_t j=off+i;chunk[i]=j<ni?img[j]:raw[j-ni];
+                            }
+                            a.code=atlas_office_ingest_append(stream,&g,&r,(uint32_t)off,chunk,k);off+=k;
                         }
-                        off=0;
-                        while(off<ns&&a.code==FWR_OK){
-                            size_t k=ns-off<512?ns-off:512;
-                            a.code=atlas_office_ingest_append(stream,&g,&r,(uint32_t)(ni+off),raw+off,k);off+=k;
-                        }
+                        memset(chunk,0,sizeof chunk);
                         if(a.code==FWR_OK)a=atlas_office_ingest_seal(stream,&g,&r);
                         if(a.code==FWR_OK){
                             uint16_t c=atlas_durable_capture_idle(d,&g)?
@@ -128,8 +129,17 @@ def scenario(command,root,models):
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('sheet',type=Path);p.add_argument('db',type=Path);p.add_argument('db2',type=Path)
-    p.add_argument('--stream',action='store_true');p.add_argument('--arm-root',type=Path,required=True);p.add_argument('--arm-crypto',type=Path,required=True);p.add_argument('--qemu',type=Path,required=True);a=p.parse_args()
-    models=list(samples((a.sheet,a.db,a.db2)));src=ROOT/'Software/tools';armroot=a.arm_root.resolve();crypto=a.arm_crypto.resolve();lib=crypto/'lib/arm-linux-gnueabihf'
+    p.add_argument('--stream',action='store_true');p.add_argument('--native-streams',nargs=3,type=Path);p.add_argument('--arm-root',type=Path,required=True);p.add_argument('--arm-crypto',type=Path,required=True);p.add_argument('--qemu',type=Path,required=True);a=p.parse_args()
+    models=list(samples((a.sheet,a.db,a.db2)))
+    if a.native_streams:
+        assert a.stream
+        actual=[]
+        for (name,img,state,payload,kind),path in zip(models,a.native_streams):
+            data=path.read_bytes()
+            assert data==img+state and 8*512<len(data)<=9*512
+            actual.append((name,data[:len(img)],data[len(img):],payload,kind))
+        models=actual
+    src=ROOT/'Software/tools';armroot=a.arm_root.resolve();crypto=a.arm_crypto.resolve();lib=crypto/'lib/arm-linux-gnueabihf'
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);source=d/'fixture.c';source.write_text(fixture(a.stream))
         flags=['-std=c11','-O2','-Wall','-Wextra','-Werror','-pedantic','-pthread','-I'+str(src)]
@@ -143,5 +153,5 @@ def main():
         h=scenario([str(host)],d/'host-store',models)
         q=scenario([str(a.qemu.resolve()),'-cpu','cortex-a9','-L',str(armroot/'arm-linux-gnueabihf'),'-E','LD_LIBRARY_PATH='+str(lib),str(arm)],d/'arm-store',models)
         assert h==q,(h,q)
-        print('PASS exact host/ARM typed '+('stream ingress' if a.stream else 'capture')+' and durable wire replies',len(h[0]),'frames, image SHA',h[1])
+        print('PASS exact host/ARM typed '+('actual native-sender stream ingress' if a.native_streams else 'stream ingress' if a.stream else 'capture')+' and durable wire replies',len(h[0]),'frames, image SHA',h[1])
 if __name__=='__main__':main()

@@ -73,3 +73,40 @@ copy-primitive size experiment, **not** equivalent to the exact identity
 proof by itself; safe integration still requires the full freeze,
 ACK/session gate and whole witness HPS validation. The primitive is
 not linked into the production ROM.
+
+## OfficeSenderN1 isolated sequential sender
+
+The trusted fixture provides a coherent exclusive snapshot with a
+positive monotonic freeze epoch (1..32767) and positive monotonic
+session ID (1..32767). No implicit wrap is accepted. Session and
+epoch cannot be reused even following completion or revocation.
+A fixture-authorized BEGIN latches owner, version, mode, state bank
+and current epoch; NEXT derives offset internally (no caller-supplied
+source address); ACK requires exact session, current offset and ready
+length. Outstanding chunks are retained on busy or bad acknowledgments.
+ACK clears staging and increments the cursor only on an exact match.
+Completion and revocation scrub staging; stale scope is sticky.
+A separate ready marker is published only after a post-copy context
+check. The fixture tests a deliberate freeze withdrawal mid-copy.
+Status and control fields are fixture-only, not an OS ABI.
+
+Actual CPU RTL: 107 native sender operations for each of Sheet01,
+DB01 and DB02, 12,492 sequential bounded source reads in total,
+617 ROM words for the isolated sender including slice primitive.
+Four compiling weakenings of epoch, bound owner, post-copy check
+and acknowledgment offset fail. The first complete native transfer
+for each profile is recorded from actual CPU-written staging:
+27 chunks total, 9 each, exactly the independently expected bytes.
+These actual streams feed the C receiver with native 512-byte
+boundaries (including code-to-state crossing), then the existing
+x86 and ARM-emulated durable file fixture; 33 byte-identical
+wire frames and same final image.
+
+**Not a production transport or freeze proof.** The testbench is
+the provider of the frozen state and monotonic epoch. A real
+scheduler/loader must enforce immutability and exclusive state
+ownership; session equality alone is not a freeze. Code/data
+cannot become exposed via an ordinary guest or generic memory read.
+Target boot identity, HPS lease/receipt, device access and physical
+qualification remain separate gates. Actual native SAVE/OPEN UI
+remains unimplemented.

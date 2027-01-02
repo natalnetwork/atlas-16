@@ -5360,3 +5360,10 @@ private witness stream. Real split loader + frozen projected state,
 62 slices across three profiles, 9,427 bounded reads. This reduces
 native copying code, not identity or authority requirements. No
 production link, sender freeze/ACK or physical testing.
+
+OfficeSenderN1: actual native sequential chunk sender/ACK
+fixture, 617 ROM words per profile. 321 operations across three
+profiles; 27 chunks collected from actual CPU staging and
+persisted through host/ARM C test service. Actual loader/source
+freeze enforcement, real HPS transport and guest SAVE/OPEN
+not yet integrated.

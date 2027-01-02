@@ -9415,3 +9415,13 @@ slice cases including boundaries and signed/out-of-range requests,
 9,427 sequential bounded reads. Poisoned discard/tail, short chunk
 zeroing, six additional busy/withdrawn-loader cases. Each isolated
 copy routine 128 words. Fixture supplies frozen state; no full sender.
+
+OfficeSenderN1: real CPU RTL split loader, fixture frozen projected
+state, 321 sender operations (107/profile), 12,492 sequential
+bounded reads. Busy/invalid ACK, duplicate ACK/session, fixed
+scope, stale context, mid-copy freeze withdrawal, abort and sticky
+revocation checked. Four compiling sender mutants rejected.
+27 actual staged chunks -> C receiver -> durable file fixture,
+exact x86/ARM QEMU 33 response frames; same image SHA
+e72f9b23fdaf36f17ea092c0ab6b173f6266e842a664bcc3cd8512afefa8cfab.
+No actual native scheduler freeze or physical board/transport.
