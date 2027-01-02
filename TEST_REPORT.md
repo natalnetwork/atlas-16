@@ -9610,3 +9610,16 @@ generation remains unchanged, as expected; no redundant sector write.
   CRC, offset/count/commit CRC, corrupt staged data with valid reply CRC,
   and a post-publication scrub verification fault correctly classified
   uncertain. Outer withdrawal proves idle-or-fenced, unarmed and empty.
+
+### AOW3 offline Office OPEN
+- Real overlay, full load/readback, CPU, AFSB, C route and independent
+  bank/retirement witness. Sheet TEXT: 5,116,468 clocks, 40,682 bank/scrub
+  checks; DB1 GUI repeat: 8,321,981 clocks, 63 IRQ returns and 30 queries
+  across two jobs; DB2 GUI: 4,209,806 clocks, 40,663 checks, 32 IRQ returns.
+  Each success transfers 2,064 AFSB words, 15 coherent queries; disk unchanged.
+  The second managed cold entry uses a scheduler-completion fixture.
+- CDC 2,079 checks over three clock ratios; actual window/C 88 observations,
+  35 fault classes; 49 Cortex-A9/x86/Python parity vectors; managed three
+  lease/epoch observations; separate route six jobs/58 RTL frames.
+- Faults: bad CRC and witness loss fail closed; possible post-commit loss
+  reports uncertain native delivery without disk mutation. No board test.

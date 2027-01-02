@@ -3091,3 +3091,7 @@ or ownership grant, no RC1 promotion.
   same-ROM managed re-entry verified. Next: actual ordinary UI request
   path and inverse OPEN, then physical hardware acceptance. Existing
   Writer route remains independent.
+
+- AOW3 offline complete: native inverse Office OPEN retired witness and
+  dual-clock client. Next: ordinary UI request/chooser/admission and
+  source-only integrated authority, then physical HPS/FPGA acceptance.

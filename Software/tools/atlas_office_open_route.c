@@ -15,7 +15,7 @@ struct atlas_office_open_route {
     uint32_t epoch;
     uint64_t high_water;
     atlas_office_open_job_record job;
-    int bound,terminal,executing;
+    int bound,terminal,executing,commit_possible;
     void *finish_context;
     int (*finish)(void *);
 };
@@ -26,6 +26,9 @@ static int receipt_same(const atlas_fwr_receipt *a,const atlas_fwr_receipt *b){
 }
 static void terminal(atlas_office_open_route *r,uint16_t code){
     r->terminal=1;
+    /* Once a commit reply was offered, native publication may already
+     * have occurred. No file write was possible: FWR_NONE stays explicit. */
+    if(code!=FWR_OK&&r->commit_possible)code=FWR_UNCERTAIN;
     memset(&r->job.result,0,sizeof r->job.result);r->job.result.code=code;r->job.result.lba=UINT32_MAX;
     if(code==FWR_OK)r->job.result.receipt=r->receipt;
     else memset(&r->job.delivery,0,sizeof r->job.delivery);
@@ -41,7 +44,7 @@ static int bind(void *ctx,const atlas_fwr_ingress *g,const atlas_fwr_receipt *pr
     atlas_office_open_route *r=ctx;
     if(r->job.id||!epoch)return -1;
     atlas_office_open_wire_close(r->wire);
-    r->wire=NULL;r->ingress=*g;r->receipt=*prior;r->epoch=epoch;r->bound=1;return 0;
+    r->wire=NULL;r->commit_possible=0;r->ingress=*g;r->receipt=*prior;r->epoch=epoch;r->bound=1;return 0;
 }
 static uint16_t read_exact(atlas_office_open_route *r,const char *name,uint8_t bytes[62],size_t *n){
     atlas_fwr_result rr={0};uint16_t c=atlas_store_read_file(r->store,&r->receipt,name,bytes,62,n,&rr);
@@ -62,6 +65,7 @@ static int exchange(void *ctx,const uint8_t in[ATLAS_FWR_REQUEST_BYTES],uint8_t 
     if(!source_live(r))return -1;
     int rc=atlas_office_open_wire_exchange(r->wire,in,ATLAS_FWR_REQUEST_BYTES,out,ATLAS_FWR_REPLY_BYTES);
     if(!rc&&!source_live(r)){OPENSSL_cleanse(out,ATLAS_FWR_REPLY_BYTES);return -1;}
+    if(!rc&&atlas_office_open_wire_phase_get(r->wire)==AOO_COMMIT_REPLY)r->commit_possible=1;
     return rc;
 }
 static int idle(void *ctx){(void)ctx;return 0;} /* AFW1 never authorized */
@@ -127,7 +131,7 @@ uint16_t atlas_office_open_job_run(atlas_office_open_route *r,uint64_t id){
         if(c==FWR_OK&&(z.version!=r->job.version||z.session!=r->job.session||z.freeze_epoch!=r->job.freeze_epoch))
             c=FWR_STALE_GRANT;
         if(c==FWR_OK){r->job.delivery=z;terminal(r,FWR_OK);}
-        else if(c!=FWR_INCOMPLETE){terminal(r,c);(void)atlas_sup_withdraw(r->sup);}
+        else if(c!=FWR_INCOMPLETE){terminal(r,c);c=r->job.result.code;(void)atlas_sup_withdraw(r->sup);}
     }else if(r->terminal)c=r->job.result.code;
     r->executing=0;return c;
 }

@@ -2314,3 +2314,8 @@ OfficeLinkN1 fits the exact protected GUI ROM and runs via a fixture
 cold entry, but remains unqualified for real user/host requests: no
 physical HPS witness/authority, no UI dispatch, no inverse OPEN data
 transport and no new target compilation or board acceptance.
+
+AOW3 removes the offline native OPEN observation blocker. Exact physical
+MMIO allocation, protected ROM loading/identity on target, normal file
+chooser, user intent/authority, actual board CDC timing and USB/HPS
+qualification remain unproven. No physical grant follows from AOW3.

@@ -142,8 +142,8 @@ def main():
                         c.c.a.fault=cut;c.commit(FAULT);c.c.a.fault=None
                     else:
                         c.stream();q=c.commit();assert c.consume()==q;c.deliver();c.o.current_bank=1
-                        assert c.run()==CODE['STALE_GRANT']
-                assert c.result('OK').result.code==CODE['STALE_GRANT']
+                        assert c.run()==CODE['UNCERTAIN']
+                z=c.result('OK');assert z.result.code==CODE['UNCERTAIN' if label in ('lost-reply','bad-delivered') else 'STALE_GRANT'] and z.result.outcome==OUT['NONE']
                 assert c.c.store.read()==c.c.old and c.ack()==OK
             finally:c.close()
         print(f'PASS {checks} real synchronous AFSB frames; 6 guarded read-only OPEN jobs, unchanged generations, ACK/bank/guard/job/AFW rejection')

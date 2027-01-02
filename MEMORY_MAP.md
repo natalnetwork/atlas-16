@@ -1686,3 +1686,8 @@ remain unqualified.
 Classic offline instruction image comprises precisely 0x0000–
 0x7fff 16-bit words, little-endian serialized, zero padding.
 Separate instruction space; no change to data RAM/Screen/KBD map.
+
+AOW3 private HPS witness uses relative word indices 0–17 only, no physical
+or guest mapping. Capability 0x33574f41; query nonce at 2, echo at 3, held
+sample 4–16, acknowledgment 17. Exact ROM/epoch/owner-bound and independently
+drained; never a file operation or grant in itself.

@@ -5458,3 +5458,8 @@ and ordinary event cycle counts retained. Distinct full-ROM digest
 07d551942327dc7a998f78cbc0df73733c4eaf343799f13027c44e70c3d4b57a;
 common 24,405/24,576, page2 6,907/8,192. Native overlay retired witness,
 HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.
+
+- AOW3: actual full protected ROM inverse Office OPEN offline RTL/C
+  observation, coherent dual-clock witness, managed same-ROM repeat and
+  fail-closed/uncertain delivery tested. Physical registration and
+  ordinary UI admission still open. See Spec/atlas_native_office_open_witness_v3.md.
