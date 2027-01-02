@@ -9670,3 +9670,10 @@ traces, 4,949 scope-visible events, 4,033 checks, five decisions
 replayed with exact issued-page SHA-256 through actual guarded catalog
 C binder; 64 tests, no disk mutation. Actual SAVE row Enter refuses
 overwrite. Cortex-A9 cross compile clean, no hardware test.
+
+### ADP1 protected catalog page (2027-01-02)
+Icarus stage 10,291 checks / 1,063 transactions / 7,911 cycles; CDC three
+ratios 25,014 checks / 2,529 exchanges; C + real RTL window/CDC/stage RAM
+59 checks, 13 fault classes and seven malformed sequences, including exact
+readback, immutable source, context loss, scrub and new serial/ticket.
+Source-only simulation, no timing or native capture proof.

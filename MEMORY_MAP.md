@@ -1703,3 +1703,7 @@ expected serial/first/profile 3720..3723, validator/renderer state
 fixture; overlaps existing file control/capture and cannot coexist
 with file authority. Scrub/readback before releasing. No new MMIO
 or production RAM allocation. Common ROM 24,546; page0 8,191.
+
+ADP1 is a private source-only relative HPS seven-word window (see
+Spec/atlas_office_dialog_page_transport_v1.md). No address allocation; no
+guest-visible registers or deployed ABI change.

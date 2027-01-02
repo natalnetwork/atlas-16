@@ -3117,3 +3117,7 @@ or ownership grant, no RC1 promotion.
   issued-page-to-proposal binding tested. Next protected coherent HPS
   page staging/result transport, exact fresh admission to OPEN/SAVE
   cold gate, paging/new-name/overwrite and physical integration.
+
+ADP1 (source-only): protected page delivery to CPU-clock RAM simulated.
+Next: native CPU ordered capture and independent retired scope proof, then
+GUI page admission, actual file grant/dispatch and production integration.

@@ -2345,3 +2345,9 @@ delivery, presentation and original notice binding on actual HPS/CPU
 domains. No mapped result window, no file grant, no native new-name or
 overwrite confirmation, and no board test. Exact ROM pin remains
 experimental.
+
+ADP1: host page producer and bounded staged RAM proven in RTL/C simulation;
+native CPU capture with independently retired writes/readbacks, exact
+production context wiring, joint release, Quartus CDC/fit and board test
+are still missing. No physical register assignment, no authorization to
+dispatch file actions or boot/program.

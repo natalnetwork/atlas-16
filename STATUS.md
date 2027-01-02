@@ -5490,3 +5490,9 @@ HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.
   OPEN proposal only; ordinary SAVE cannot authorize overwrite.
   Native page delivery/HPS coherent observation and actual grant/dispatch
   remain pending.
+
+- ADP1: ordered private catalog page producer and bounded CPU-clock staging
+  RAM with exact host readback, nonce-bound CDC and relative HPS source window.
+  Stage/CDC/C co-simulation passed; actual native capture and trusted
+  supervisor integration remain open. No physical MMIO assignment or new
+  image. Specification: Spec/atlas_office_dialog_page_transport_v1.md.
