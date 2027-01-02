@@ -9095,3 +9095,11 @@ objects compile and disassemble; five read barriers, one
 conditional store instruction, only prescribed CTRL/BMOD
 addresses/enable masks. Existing CONFIG_SHA256 warning.
 54/72-group host and A9 policies PASS unchanged.
+
+R10 final boot reset `test_atlas_r10_final_reset.py` 55
+groups each x86/Cortex-A9 (equal output SHA
+3f28a8e7e42dacb98680a047c804192119754b7c6bc68350615cd89327cf0b34),
+8 compiling mutants. Five true ARM objects in
+`test_atlas_r10_mmc_uboot_objects.py` with verified reset
+effect disassembly, 5 barriers, single peripheral register
+store exclusively setting SDMMC bit 22; file-only.

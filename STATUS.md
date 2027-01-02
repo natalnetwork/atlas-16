@@ -5146,3 +5146,7 @@ independently measured physical state still open.
 R10 actual U-Boot MMC quiesce adapter and both policy objects
 compile with exact pinned R9 flags; disassembly verifies the
 bounded two-register path. Not linked or physically executed.
+
+R10 final SDMMC reset gate: 55 x86/A9 policy groups and actual
+five-object U-Boot adapter build PASS; no link or physical
+effect yet. Restricted preflight kernel build in progress.

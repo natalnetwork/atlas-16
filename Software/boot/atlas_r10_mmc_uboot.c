@@ -17,6 +17,8 @@ static int observe(void *context,struct atlas_r10_mmc_sample *s)
     s->idsts=readl(base+DWMCI_IDSTS);
     s->cmd=readl(base+DWMCI_CMD);
     s->bmod=readl(base+DWMCI_BMOD);
+    printf("Atlas16 R10 final MMC ctrl=%08x status=%08x idsts=%08x cmd=%08x bmod=%08x\n",
+           s->ctrl,s->status,s->idsts,s->cmd,s->bmod);
     return 0;
 }
 static int clear_enable(void *context,unsigned reg,uint32_t old,uint32_t value)
@@ -33,6 +35,7 @@ static int clear_enable(void *context,unsigned reg,uint32_t old,uint32_t value)
      * from an unobserved field, no descriptor demand or reset bit. */
     if(!(old&mask)||value!=(old&~mask)||readl(address)!=old)return -1;
     writel(value,address);
+    printf("Atlas16 R10 final MMC disable reg=%u old=%08x new=%08x\n",reg,old,value);
     return 0;
 }
 int atlas_r10_mmc_uboot_quiesce(int verified_pinned_files,int no_further_mmc_commands)

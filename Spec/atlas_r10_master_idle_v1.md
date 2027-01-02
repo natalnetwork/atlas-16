@@ -135,3 +135,28 @@ The original 54/72-group host and A9 policy regressions pass.
 No linked kernel/bootloader yet: the verified final-files
 launch hook, remaining independent scope evidence and physical
 test still need a separate build/approval.
+
+## Final SDMMC reset after complete pinned reads
+
+The independent `atlas_r10_final_reset` one-shot policy verifies
+two stable reset-manager/DDR-port snapshots before MMC quiescence:
+all other masters already held by the staged SPL, SDMMC still
+live, the four required live peripheral resets clear, all eight
+DMAIF bits held, all bridges reset and FPGA DDR ports zero.
+After the actual MMC quiescence callback succeeds, the same
+state must be observed twice again. Only SDMMC bit 22 may be
+asserted, followed by two exact expected snapshots and the
+original peripheral-reset classifier. Never reassert an
+unexpectedly released master or reset while evidence is
+uncertain; no retry. Pinned-image verification and the
+no-further-MMC-command fence are mandatory.
+
+55 native x86 and emulated Cortex-A9 groups with identical
+output SHA-256 3f28a8e7e42dacb98680a047c804192119754b7c6bc68350615cd89327cf0b34;
+eight compiling mutations rejected. Actual unlinked U-Boot
+adapter `atlas_r10_final_uboot.c` compiles with pinned flags;
+its disassembly contains five barriers and one conditional
+store to the existing peripheral-reset register, only
+SDMMC bit 22. It also logs the actual raw reset and MMC
+samples for later replay. The 54/72-case MMC and reset
+classifier fixtures still pass; no board I/O or reset occurred.
