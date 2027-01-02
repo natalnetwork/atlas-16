@@ -2595,3 +2595,11 @@ choice result precede exact intent ACK; joint transport drain and
 observed notice clear precede scope rearm. The supervisor keeps
 serial/ticket high-water; no guest rearm. Integration of the control
 pulse with actual capture/hot/admission reset/rearm remains open.
+
+ADR2 uses optional release/rearm-aware capture, metadata and modal
+scopes coordinated by ADR1. The stage proof retires before native
+cleanup; modal provenance survives until exact result ACK, joint
+drain and exact notice retirement. High-water and epoch survive
+rearm. The no-reset synchronous CPU/C test attaches independent
+functional video MMIO (not the actual GPU/DDR timing path) and a
+scheduler-boundary hold fixture. No production MMIO or ROM change.

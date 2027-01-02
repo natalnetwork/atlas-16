@@ -3135,3 +3135,10 @@ ADR1: standalone clean-rearm supervisor and render trace coupling tested.
 Next connect actual stage release acceptance and post-clean rearm to
 capture/hot/admission scopes while preserving monotone state, verify
 repeat key/notice/catalog/choice in one actual integrated session.
+
+ADR2: clean repeated native OPEN/SAVE selection, stage release, result
+ACK, notice ACK and rearm are integrated in the source-only CPU+C
+co-sim. Next bind the actual independent selection to the trusted
+catalog proposal and dispatch, add paging/new-name/overwrite and
+bounded visible refusal/timeout; then canonical map and physical
+integration. No board-side test until the separate RC1 path permits it.

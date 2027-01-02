@@ -9730,3 +9730,17 @@ admission/choice/supervisor: 4,238 events / 7,479 checks. Early or
 ambiguous ACK/rearm denied; two synthetic sessions without reset. Stage
 release/drain and intent-clear are modeled in this trace replay; actual
 physical and integrated repeated lifecycle remain unverified.
+
+### ADR2 repeated actual native dialogs (source-only)
+Lifecycle unit checks 2643+97+643=3383; legacy 618+107+440=1165.
+ADPC1 CPU capture 9 cases 246285 checks; ADPH1 C/RTL/CPU 10 cases
+1073771 checks. Full native CPU and actual C clients, 2 repeated
+dialogs per profile, no reset: Calc 7:5 1635398 checks/2118341 retires;
+DB 3:11 1619598/1595463; DB2 11:3 1620492/1578619. Total 4875488
+checks and 5292423 retires. Exact independent pixel comparisons,
+all application/font bank words and native cleanup pass. Actual
+CPU revealed pre-scrub protected close-context reads at owner/bank
+PCs; narrow read exception rejects wrong PC/value, read after scrub,
+epoch mutation and stale context. Functional video MMIO only; no
+physical GPU, board or file operation. ROM SHA256
+8630e6b6a736b2ebeb81b66757e94bda4607b0843d39905b4aaf361daa27be02.

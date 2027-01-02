@@ -2337,3 +2337,8 @@ revocation, tested every owner bit. Fresh actual STA still required.
 2027-01-02 ADPH1 (source-only): normal GUI F6/F7 → guarded catalog HPS →
 native CPU capture/GUI parser and functional selection/restore; verified
 real C/RTL and QEMU paths. No physical bitstream or file grant.
+
+2027-01-02 ADR2 (source-only): actual CPU/C/CDC dialog lifetime repeats
+without global reset or nonce recycling. Exact close-context read
+exception at two protected-ROM retirements, followed by ordered scrub.
+Unchanged ADPH1 image; no new physical map, grant or programming.

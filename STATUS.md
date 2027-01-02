@@ -5531,3 +5531,15 @@ binder (OPEN plan / SAVE-existing refusal / cancel), no file mutation.
   106 unit + 7,479 actual functional trace replay checks. Two clean
   synthetic lifecycles preserve serial/ticket high-water. Actual repeated
   key with all scopes rearmed remains to integrate.
+
+## 2027-01-02 — ADR2 (source-only)
+Clean repeated ordinary F6/F7 modal lifecycle verified for Calc, DB and
+DB2: actual synchronous CPU/ROM, AOI1/ADP1 C and RTL CDC, exact capture,
+independent functional video, native choice/scrub/restore and result
+then notice ACK/rearm. Six dialogs, 4,875,488 checks, 5,292,423 retired
+instructions. Monotone serial/ticket and C nonces without reset. Exact
+protected close context uses two value-bound read exceptions before
+scrub; old projected trace omitted these actual reads. 3,383 lifecycle
+unit and 1,165 legacy-default checks; previous ADPC1 and ADPH1 real CPU
+chains pass. No real file dispatch, board, GPU or physical timing
+qualification. See Spec/atlas_office_dialog_repeat_v1.md.

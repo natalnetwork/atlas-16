@@ -2379,3 +2379,10 @@ ADR1 supervisor exists; actual clean rearm of hot/capture/admission scope
 states and test of repeated ordinary dialogs across the full C/RTL chain
 remain open. Clean pre-catalog refusal/timeout and fault recovery require
 separate coordinated path; no production control or file grant yet.
+
+ADR2 closes clean scope rearm and repeated ordinary key/dialog lifetime
+in functional CPU/C/CDC co-simulation. Still open: protected production
+scheduler hold and synchronized post-publication confirmation, clean
+pre-catalog refusal/timeout and partial-fault recovery, actual guarded
+file dispatch, canonical MMIO, Quartus and board tests. Test-only video
+MMIO is not physical GPU, DDR or HDMI qualification.
