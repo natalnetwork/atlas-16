@@ -5179,3 +5179,8 @@ native/A9 policy cases, eight compiling mutants, eleven
 synthetic UART corruptions; actual linked object map reviewed.
 Both CPU1 and ETR physical observations still pending. No LW
 bridge effect caller, no hardware permission or RC1 gate.
+
+R11 physical CPU1/ETR isolated preflight PASS on DE10-Nano;
+actual UART independent replay zero issues, 47 GP guard
+snapshots and 30 ETR reset measurements. CPU1 held, ETR
+disabled/drained. No actual LW transition or provider.

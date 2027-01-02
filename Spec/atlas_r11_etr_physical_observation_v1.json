@@ -1,0 +1,241 @@
+{
+  "alternate_master_proven": false,
+  "board": "DE10-Nano Cyclone V",
+  "cold_power_proven": false,
+  "config_guard_samples": [
+    [
+      0,
+      80,
+      512,
+      2817
+    ],
+    [
+      1,
+      84,
+      704,
+      3847
+    ]
+  ],
+  "etr_bridge_guards": [
+    [
+      "before-config",
+      15
+    ],
+    [
+      "after-config",
+      15
+    ]
+  ],
+  "etr_rows": [
+    [
+      333,
+      "before-config",
+      [
+        1023,
+        1023,
+        2,
+        2,
+        0,
+        0,
+        13,
+        144,
+        5,
+        177,
+        13,
+        144,
+        5,
+        177,
+        6720,
+        6720,
+        0,
+        0,
+        0,
+        0,
+        12,
+        12
+      ]
+    ],
+    [
+      519,
+      "after-config",
+      [
+        1023,
+        1023,
+        2,
+        2,
+        0,
+        0,
+        13,
+        144,
+        5,
+        177,
+        13,
+        144,
+        5,
+        177,
+        6720,
+        6720,
+        0,
+        0,
+        0,
+        0,
+        12,
+        12
+      ]
+    ]
+  ],
+  "final_reset_samples": [
+    [
+      268435487,
+      255,
+      7,
+      0
+    ],
+    [
+      268435487,
+      255,
+      7,
+      0
+    ],
+    [
+      268435487,
+      255,
+      7,
+      0
+    ],
+    [
+      268435487,
+      255,
+      7,
+      0
+    ],
+    [
+      272629791,
+      255,
+      7,
+      0
+    ],
+    [
+      272629791,
+      255,
+      7,
+      0
+    ]
+  ],
+  "fpga_bridge_release_allowed": false,
+  "full_rc1_qualified": false,
+  "gp_bridge_snapshots": 47,
+  "gp_flags": [
+    1787,
+    1787,
+    1787
+  ],
+  "image_sha256": "5fe04c51aa7c90790b445e4a71e53f59cba3ed291ab7307b170f6aabe91e4adb",
+  "issues": [],
+  "kernel_cpu1_rows": [
+    [
+      317,
+      "before-config",
+      [
+        0,
+        2,
+        272629791,
+        255,
+        7
+      ],
+      [
+        0,
+        2,
+        272629791,
+        255,
+        7
+      ]
+    ],
+    [
+      487,
+      "after-config",
+      [
+        0,
+        2,
+        272629791,
+        255,
+        7
+      ],
+      [
+        0,
+        2,
+        272629791,
+        255,
+        7
+      ]
+    ]
+  ],
+  "kernel_reset_samples": [
+    [
+      0,
+      2,
+      272629791,
+      255,
+      7
+    ],
+    [
+      0,
+      2,
+      272629791,
+      255,
+      7
+    ]
+  ],
+  "manager_samples": [
+    80,
+    512,
+    2817,
+    80,
+    512,
+    2817
+  ],
+  "origin": "physical UART captured by authorized operator session, separately reviewed",
+  "physical_access_allowed": false,
+  "profile": "R11-CPU1-ETR-PREFLIGHT",
+  "r11_cpu1_reset_observed": true,
+  "r11_etr_idle_observed": true,
+  "runtime_no_aperture_qualified": false,
+  "spl_cpu1_rows": [
+    [
+      3,
+      [
+        2,
+        2,
+        0
+      ]
+    ]
+  ],
+  "uart_bytes": 36067,
+  "uart_sha256": "e502634c2da6f57c04747e399e0e5477d195a9209ece2c8889d8d7f773054394",
+  "uboot_cpu1_rows": [
+    [
+      59,
+      [
+        2,
+        2,
+        0
+      ]
+    ],
+    [
+      63,
+      [
+        2,
+        2,
+        0
+      ]
+    ],
+    [
+      81,
+      [
+        2,
+        2,
+        0
+      ]
+    ]
+  ]
+}

@@ -9137,3 +9137,9 @@ Actual 7,372,944 byte zImage, exact ETR 4 KiB mapping/eight
 read offsets and no mapped-address stores; 462,165 byte SPL/
 U-Boot; 70,254,592 byte image, fsck/readback/six mutations.
 No physical hardware or bridge access.
+
+R11 actual physical 36,067 byte UART capture passed independent
+parser (12 synthetic corruptions), CPU1 reset=2 at every
+witness, ETR status=0x0c/capture=0, 30 exact extra bridge
+reset rows, 47 GP snapshots, 3 held-profile flags=0x6fb.
+No bridge release, no provider or RC1 qualification.

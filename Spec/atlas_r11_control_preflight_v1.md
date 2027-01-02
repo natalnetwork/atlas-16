@@ -129,3 +129,23 @@ readback and six structural mutations; SHA-256
 5fe04c51aa7c90790b445e4a71e53f59cba3ed291ab7307b170f6aabe91e4adb.
 This is the combined R11 CPU1/ETR observation candidate; no
 physical qualification or bridge authorization.
+
+## Actual R11 DE10-Nano observation, 2027-01-02
+
+The scoped boot-area write was verified by complete readback of
+the exact candidate image. On the physical DE10-Nano, SPL,
+U-Boot and both Linux before/after observations showed CPU1
+held at MPUMODRST 2. Both ETR observations returned identical
+clock gate 0x3ff, debug reset zero, component ID 0d/90/05/b1,
+DEVID 0x1a40, integration/capture zero, status 0x0c. The
+existing R10 MMC shutdown and GP witnesses also passed. The
+actual parser found 15 additional raw reset measurements in
+each ETR observation (five ordered triplets), which are now
+independently validated before replaying the prior R10 checks.
+Twelve synthetic corruption cases refused; the actual
+36,067-byte UART transcript was independently replayed with
+zero issues. 47 GP guard snapshots and 30 ETR bridge reset
+measurements; no bridge release or provider admission.
+Sanitized raw-value record: atlas_r11_etr_physical_observation_v1.json.
+External DAP, cold-empty LW and runtime no-aperture authority
+are still distinct outstanding gates. No RC1 release.

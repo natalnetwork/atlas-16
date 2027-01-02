@@ -14,6 +14,7 @@ def synthetic(raw):
   lines.append(l)
   if 'Atlas16 R11 read-only reset ' in l:
    phase='before-config' if 'before-config' in l else 'after-config'
+   for ident in [97,96,98]*5:lines.append(f'Atlas16 raw bridge reset id={ident} reg=00000007 bit=1 api=0')
    lines.append('Atlas16 R11 ETR '+phase+' rc=0 clk=000003ff/000003ff mpu=00000002/00000002 misc=00000000/00000000 cid=0000000d/00000090/00000005/000000b1:0000000d/00000090/00000005/000000b1 id=00001240/00001240 xid=00000000/00000000 cap=00000000/00000000 sts=0000000c/0000000c; no bridge release')
  return '\n'.join(lines)
 def main():
@@ -24,8 +25,9 @@ def main():
  ('id=00001240/00001240','id=00001280/00001280'),('xid=00000000/00000000','xid=00000001/00000001'),
  ('cap=00000000/00000000','cap=00000001/00000001'),('sts=0000000c/0000000c','sts=0000002c/0000002c'),
  ('sts=0000000c/0000000c','sts=00000008/00000008'),('cid=0000000d','cid=00000000'),
- ('Atlas16 R11 ETR before-config','Atlas16 R11 ETR after-config')]:
+ ('Atlas16 R11 ETR before-config','Atlas16 R11 ETR after-config'),
+ ('Atlas16 raw bridge reset id=97 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=96 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=98 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=97 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=96 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=98 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=97 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=96 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=98 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=97 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=96 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=98 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=97 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=96 reg=00000007 bit=1 api=0\nAtlas16 raw bridge reset id=98 reg=00000007 bit=1 api=0\nAtlas16 R11 ETR before-config', 'Atlas16 R11 ETR before-config')]:
   assert old in raw
   assert review(raw.replace(old,new,1))['issues'],old
- print('PASS 11 rejected synthetic ETR UART corruptions, no physical-origin claim')
+ print('PASS 12 rejected synthetic ETR UART corruptions, no physical-origin claim')
 if __name__=='__main__':main()
