@@ -4,8 +4,8 @@ import tempfile,struct,shutil,subprocess,argparse
 from test_atx3_native_event import ROOT,Native,assembled,run_cases,first_pass,second_pass,FRAME_BASES,FRAME_WORDS
 from test_atx3_native_ui import run_ui_cases
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument("--basic-only",action="store_true");parser.add_argument("--app-sheet-suite",action="store_true");parser.add_argument("--app-sheet-stage",action="store_true");parser.add_argument("--app-db",action="store_true");parser.add_argument("--app-compact-formatter",action="store_true");parser.add_argument("--app-fast-formatter",action="store_true");parser.add_argument("--app-sheet-overflow-only",action="store_true");parser.add_argument("--strings-only",action="store_true");parser.add_argument("--app-slices-only",action="store_true");parser.add_argument("--app-conversion-only",action="store_true");parser.add_argument("--app-compare-only",action="store_true");parser.add_argument("--app-concat-only",action="store_true");parser.add_argument("--app-mod-only",action="store_true");parser.add_argument("--app-case-only",action="store_true");parser.add_argument("--verilator",type=Path);args=parser.parse_args()
-    assert sum((args.basic_only,args.strings_only,args.app_slices_only,args.app_conversion_only,args.app_compare_only,args.app_concat_only,args.app_mod_only,args.app_case_only,args.app_sheet_suite,args.app_sheet_overflow_only,args.app_sheet_stage,args.app_db,args.app_compact_formatter,args.app_fast_formatter))<=1
+    parser=argparse.ArgumentParser();parser.add_argument("--basic-only",action="store_true");parser.add_argument("--app-sheet-suite",action="store_true");parser.add_argument("--app-sheet-stage",action="store_true");parser.add_argument("--app-db",action="store_true");parser.add_argument("--app-db-query",action="store_true");parser.add_argument("--app-compact-formatter",action="store_true");parser.add_argument("--app-fast-formatter",action="store_true");parser.add_argument("--app-sheet-overflow-only",action="store_true");parser.add_argument("--strings-only",action="store_true");parser.add_argument("--app-slices-only",action="store_true");parser.add_argument("--app-conversion-only",action="store_true");parser.add_argument("--app-compare-only",action="store_true");parser.add_argument("--app-concat-only",action="store_true");parser.add_argument("--app-mod-only",action="store_true");parser.add_argument("--app-case-only",action="store_true");parser.add_argument("--verilator",type=Path);args=parser.parse_args()
+    assert sum((args.basic_only,args.strings_only,args.app_slices_only,args.app_conversion_only,args.app_compare_only,args.app_concat_only,args.app_mod_only,args.app_case_only,args.app_sheet_suite,args.app_sheet_overflow_only,args.app_sheet_stage,args.app_db,args.app_compact_formatter,args.app_fast_formatter,args.app_db_query))<=1
     cc=[shutil.which("iverilog")];vm=[shutil.which("vvp")]
     tool=ROOT.parent/"toolchain/iverilog/usr"
     if tool.exists():
@@ -23,7 +23,11 @@ def main():
             m=self.m;bank=m.ram[166];base=(8192,10304)[bank];fb=FRAME_BASES[bank]
             self.events.append(((kind,mode,value,expected,m.ram[165],bank),tuple(m.ram[base:base+64+m.mem]),tuple(m.ram[fb:fb+FRAME_WORDS])))
             return num
-    if args.app_fast_formatter:
+    if args.app_db_query:
+        from test_atlas_db_app import run_cases as run_db
+        from test_atlas_db_query import run_cases as run_query
+        r,l=assembled();run_db(r,l,factory=Recorded,query=True);run_query(r,l,factory=Recorded)
+    elif args.app_fast_formatter:
         from test_atlas_basic_app_fast_formatter import run_cases as run_fast_formatter
         run_fast_formatter(*assembled(),factory=Recorded,full=False)
     elif args.app_compact_formatter:

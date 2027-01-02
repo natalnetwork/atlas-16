@@ -3,8 +3,8 @@ from atlas_app import AppMachine,TEXT,GUI,START,KEY,ACTION,MODE,decode
 from test_atx3_native_event import Native,assembled,ROOT
 from atlas_basic_app import compile_app
 
-def run_cases(r,l,factory=Native):
-    raw=compile_app((ROOT/'Software/sdk/DB.BAS').read_text(),compact_bounds=True)
+def run_cases(r,l,factory=Native,*,query=False):
+    raw=compile_app((ROOT/'Software/sdk'/('DB2.BAS' if query else 'DB.BAS')).read_text(),compact_bounds=True,compact_formatter=query)
     assert decode(raw).flags==3
     a=AppMachine(raw,TEXT);n=factory(r,l,raw);events=1;n.event(START,TEXT,0,1,a)
     def key(k):

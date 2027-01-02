@@ -94,3 +94,45 @@ external reads and 14,617 writes. Reproducible commands:
 `python3 Tools/test_atx3_banked_rtl.py --db-only`.
 No fail-stop injection in this specific DB fixture, despite
 the generic banked testbench banner.
+
+## AtlasDB 0.2 native foreign-key navigation (separate executable)
+Use `RUN DB2.ATX` in the new kit. J from the selected Parent
+finds the lowest Child slot that references that parent. J from
+the selected Child finds the next higher slot with the same
+foreign key, skipping unrelated rows. A nonmatching or absent
+foreign key leaves the selection and data unchanged, and displays
+NO MATCH. The search is bounded to three records and never wraps.
+Other CRUD and TEXT/GUI behavior unchanged. The 0.1 executable
+is retained, not silently replaced. The compact formatter provides
+code capacity at the documented runtime-price tradeoff.
+
+The 0.2 image exactly fills the 4,096-byte ATX3 capacity
+(1,018 instructions); SHA-256
+160a86658e44b5ea1a449d5d78ee8baca30d8190fba9fd14f5f080b7e7761b16.
+Both exact DB image hashes have separate verified literal pools
+and state lengths in the offline exchange decoder. Same data
+schema and CSV format; DB2 has 64 locals + 85 memory words.
+Actual native DBX1 snapshot from DB2 query, foreign keys and
+CSV roundtrip verified; no guest storage API is implied.
+
+The exact DB 0.2 ZIP SHA-256
+eeb48f29112632f6dc760b0db4382a3919c9161b862e80b6552b0ee33d70528e
+preserves all 95 previous disk entries, adds DB2.ATX and new
+PC compiler sources; emulator and ROM bytes unchanged. The
+actual packaged JS core tests J skipping an unrelated Child,
+NO MATCH and unchanged data, TEXT/GUI, actual front-buffer
+glyphs for the error and value/FK/parent value, and exit.
+14,118,869 runtime CPU steps; no unmodeled accesses or disk
+writes. The GUI Table button is below the error row, so the
+native no-match text is visible. First DB 0.1 form could visually
+overlap errors; 0.2 corrects this without replacing the old
+test image. No arbitrary queries, physical or browser DOM test.
+
+Final exact image: native CRUD 62 events/7,024,188 instructions,
+query 46 events/5,513,502 instructions. Independent four-state
+CPU RTL both fixtures: 108 events/12,725,412 retires. Banked
+synchronous query: 46 events/12,177,095 clocks/5,996,835 retires,
+7,510 external reads and 10,990 writes (no injected fault in
+this DB fixture). Reproducible commands:
+`python3 Tools/test_atx3_native_event_rtl.py --app-db-query`,
+`python3 Tools/test_atx3_banked_rtl.py --db-query`.

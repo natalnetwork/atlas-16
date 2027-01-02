@@ -9365,3 +9365,11 @@ byte preservation and 23 batch tests pass.
 Independent four-state CPU RTL: compact/default 12 images/36
 events/6,780,278 retires; fast/default 12 images/36 events/
 5,989,352 retires including loader/trampolines.
+
+DB0.2 final image: native CRUD 62 events/7,024,188 instructions,
+query 46 events/5,513,502. Independent four-state 108 events/
+12,725,412 retires; banked query 46 events/12,177,095 clocks/
+5,996,835 retires, 7,510 reads and 10,990 writes. Exact native
+JS package 14,118,869 CPU steps, NO MATCH and joined values
+visible on actual committed front surface, disk unchanged.
+DB2 snapshot and DB1 regression CSV model verified.

@@ -5322,3 +5322,9 @@ BASIC App 0.12: opt-in fast and compact decimal formatters.
 Fast paired native application fixtures reduce retired steps;
 compact saves 86 ATX3 instructions per Sheet/DB at increased
 runtime cost. Default and prior kits preserved; no hardware change.
+
+AtlasDB 0.2: separate native bounded foreign-key query (J),
+same data model and exact 4,096-byte ATX3 limit. CPU RTL,
+banked RTL and exact offline package tested, graphical error
+visible. The 0.1 image and all 95 disk entries preserved.
+Guest persistence and physical testing still open.

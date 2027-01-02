@@ -11,6 +11,9 @@ import struct
 
 IMAGE_SHA="8852b2bdf64fcb21de8471b0c6bc0322bf2163ecef7b79ed7decabe6ee3d92eb"
 POOL=tuple(b"AtlasDB VAL FK JOINChildParentIN USEEMPTYNO PARENTRANGETableEDIT")
+QUERY_SHA="160a86658e44b5ea1a449d5d78ee8baca30d8190fba9fd14f5f080b7e7761b16"
+QUERY_POOL=tuple(b"AtlasDB V FK JOINChildParentIN USEEMPTYNO PARENTRANGENO MATCHTableEDIT")
+PROFILES={IMAGE_SHA:POOL,QUERY_SHA:QUERY_POOL}
 HEADER=b"ADB1\x01\x00\x03\x03"
 RECORD=struct.Struct("<HhH")
 MAX_CSV=512
@@ -54,12 +57,13 @@ def snapshot(image,words):
     Exact image hash does not prove capture provenance. Caller must
     supply the committed state, never read a changing bank directly.
     """
-    require(type(image) is bytes and hashlib.sha256(image).hexdigest()==IMAGE_SHA,
-            "unrecognized AtlasDB executable")
-    require(type(words) is tuple and len(words)==143 and
+    require(type(image) is bytes,"unrecognized AtlasDB executable")
+    pool=PROFILES.get(hashlib.sha256(image).hexdigest())
+    require(pool is not None,"unrecognized AtlasDB executable")
+    require(type(words) is tuple and len(words)==79+len(pool) and
             all(type(w) is int and 0<=w<=65535 for w in words),"invalid DB snapshot")
     m=words[64:]
-    require(m[15:]==POOL,"DB literal pool mismatch")
+    require(m[15:]==pool,"DB literal pool mismatch")
     parents=[];children=[]
     for v,w,f in zip(m[6:9],m[9:12],m[12:15]):
         require(0<=v<=1999,"parent state range")

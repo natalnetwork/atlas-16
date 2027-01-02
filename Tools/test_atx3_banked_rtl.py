@@ -7,7 +7,7 @@ from test_atx3_banked import BankNative,LOCAL,STATE_BANKS,FRAME_BANKS,assembled
 from test_atlas_basic_app import run_basic_cases,COUNTER,compile_app
 from atlas_atx3_banked import source,ROOT,first_pass,second_pass
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument("--sheet-only",action="store_true");parser.add_argument("--sheet-stage",action="store_true");parser.add_argument("--db-only",action="store_true");args=parser.parse_args();assert sum((args.sheet_only,args.sheet_stage,args.db_only))<=1
+    parser=argparse.ArgumentParser();parser.add_argument("--sheet-only",action="store_true");parser.add_argument("--sheet-stage",action="store_true");parser.add_argument("--db-only",action="store_true");parser.add_argument("--db-query",action="store_true");args=parser.parse_args();assert sum((args.sheet_only,args.sheet_stage,args.db_only,args.db_query))<=1
     cc=[shutil.which("iverilog")];vm=[shutil.which("vvp")]
     tool=ROOT.parent/"toolchain/iverilog/usr"
     if tool.exists():
@@ -27,7 +27,10 @@ def main():
             num=super().event(kind,mode,value,expected,oracle)
             self.record(kind,mode,value,expected);return num
     r,l=assembled()
-    if args.db_only:
+    if args.db_query:
+        from test_atlas_db_query import run_cases as run_query
+        run_query(r,l,factory=Recorded)
+    elif args.db_only:
         from test_atlas_db_app import run_cases as run_db
         run_db(r,l,factory=Recorded)
     elif args.sheet_stage:
