@@ -9113,3 +9113,8 @@ bytes independently replayed with zero issues. Six final
 reset samples, two paired kernel reset observations, three
 GP flags 0x6fb, 47 GP bridge snapshots. No bridge release or
 provider admission. See sanitized R10 observation JSON.
+
+R11 DTB inventory PASS, six mutated trees refused. Pinned
+Kconfig olddefconfig and complete resolved configuration
+PASS; 73 enabled/removed configurations rejected. Exact R10
+config fails, R11 single-core/perf-off remains file-only.

@@ -5156,3 +5156,9 @@ new linked SPL/U-Boot + Linux, restricted DTB, actual SDMMC
 DMA shutdown, peripheral reset unchanged in Linux, all GP
 checks passed, independent UART replay zero issues. All
 FPGA bridges remain reset, no LW effect or RC1 qualification.
+
+R11 restrictive file-only preflight: exact R10 DTB with CPU1/PMU
+disabled passes six mutations, actual resolved kernel config
+passes 73 mutations. R10 physically booted both CPU cores.
+R11 must prove CPU1 reset, ETR/DAP and cold/empty evidence
+before any bridge effect. No actual R11 kernel link yet.
