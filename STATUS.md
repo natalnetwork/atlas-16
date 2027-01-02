@@ -5212,3 +5212,9 @@ BASIC batch crosscompiler 0.6 candidate: bounded FOR/NEXT with
 signed inclusive ranges, frozen bounds and step, four nested
 loops, preserved last control value. FORDEMO.BAS compiles unchanged.
 No hardware, ROM or on-device compiler change.
+
+BASIC compiler 0.6 standalone offline kit PASS: reproducible ZIP
+with preserved SDK32 emulator and seven compiled programs.
+Actual Chrome guest ran five successes, two safe faults and a
+freshly compiled WELT.BAS added to a new disk copy. No FPGA
+operation or device/media write.

@@ -9187,3 +9187,12 @@ frozen values, arithmetic/print slot separation and zero-step
 atomic faults. Actual guest/CPU RTL 261 cases, 4,377,375
 retirements; independent 25-case FOR profile 1,062,958 retirements.
 0.5 division profile byte-identical.
+
+BASIC compiler 0.6 PC kit: deterministic archive
+69430e1be88d633e0cc3f33de5cb9af1cd32967b3aa4b5314c327ffefe04bfad,
+84 original SDK32 entries preserved and 7 ATX2 additions,
+manifest/overwrite checks passed. Actual Chrome offline guest
+test repeated twice (second via exact stored test runner):
+all seven examples plus CLI-compiled WELT.BAS PASS, original
+and copy immutable, no page errors, external requests or
+unmodeled accesses. See Spec/atlas_basic_compiler06_testkit_v1.md.
