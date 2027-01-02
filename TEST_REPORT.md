@@ -9572,3 +9572,35 @@ generation remains unchanged, as expected; no redundant sector write.
   wire version, guest AFW, lost reply, absent job, lost source guard and
   incorrect native delivery rejected. Native commit/scrub/bank witness is
   modeled at this level, not a CPU or physical-board acceptance test.
+
+### OfficeOpenN1 (2027-01-02, offline)
+
+- Full exact 90,112-word protected ROM SHA256
+  `07d551942327dc7a998f78cbc0df73733c4eaf343799f13027c44e70c3d4b57a`.
+  Common 24,405/24,576; page2 6,907/8,192. The six Text/GUI profiles
+  completed 36 actual synchronous RTL AFSB frames and 90 host-model
+  observations with the C guarded read route; exact state/frame, original
+  bank contents and filesystem generation preserved. Three GUI redraws
+  changed raster output through the ordinary scheduler without TEXT
+  fallback. Full overlay scope observations here remain modeled.
+- 18 gate context/exhaustion/direct-entry refusals left stage and
+  published banks untouched. Previous native DB SAVE on the exact new
+  ROM retained 3,326,061 native instructions, 23 observations and
+  3,223,341 ordinary-event instructions in the regression sequence.
+- x86, Cortex-A9 (QEMU) and independent Python match 18 exact ADC1-v3
+  replies plus three typed delivery results, SHA256
+  `479936ace5c337537c09dbf7de55e15265862231d68a0c9bf6a99de997a8d013`.
+- The independent isolated RTL retired witness was exercised on native
+  receive/commit/ACK/import paths in the synchronous CPU and AFSB.
+  The owner and profile drift cases each denied after one actual frame
+  and required outer withdrawal; no external bank access.
+- Same full linked ROM repeated the GUI sheet opening with native
+  versions 1 and 2 (separate guarded fixture binds); 12 AFSB frames,
+  30 observations, 5,171,524 native instructions. Both normal redraws
+  completed, no TEXT fallback.
+- The first isolated sheet pair with the final owner/profile witness:
+  10,424,731 modeled clocks; 5,206,265 retired instructions; 37,222
+  checks. The earlier DB02 pair with the same receive checks before
+  adding the explicit owner latch: 8,414,978 clocks and 37,222 checks.
+  Final DB01 fault-suite and DB02 owner-latch reruns were still running
+  when this snapshot was recorded.

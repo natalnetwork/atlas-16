@@ -5448,3 +5448,13 @@ Six read-only OPEN jobs exercised through actual synchronous RTL AFSB
 and C guarded regular-image store; volume generation unchanged. Native
 bank-switch, CRC and scrub witnesses still modeled, not actual CPU OPEN.
 Separate physical HPS, native receiver and ordinary UI remain outstanding.
+
+OfficeOpenN1: isolated native inverse receiver with actual CPU/AFSB and
+retired PC/stage/CRC/ACK/scrub witness, and full protected ROM cold OPEN
+gate on page2. All six linked sheet/DB1/DB2 text/graphics jobs returned
+exact typed state/frame via C guarded read and real synchronous AFSB.
+The ordinary GUI redraw completed without text fallback; prior SAVE
+and ordinary event cycle counts retained. Distinct full-ROM digest
+07d551942327dc7a998f78cbc0df73733c4eaf343799f13027c44e70c3d4b57a;
+common 24,405/24,576, page2 6,907/8,192. Native overlay retired witness,
+HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.

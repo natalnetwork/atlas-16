@@ -189,7 +189,7 @@ class LinkCase:
         self.m.read=self.read_orig;self.m.write=self.write_orig;self.c.close();self.lib.atlas_office_route_destroy(self.route)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--profile',choices=MODELS,default='db');p.add_argument('--case',choices=('normal','repeat','crc','guards'),default='normal');p.add_argument('--gui',action='store_true');p.add_argument('--mutation',choices=('drop-owner','drop-busy'));a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--profile',choices=MODELS,default='db');p.add_argument('--case',choices=('normal','repeat','crc','guards'),default='normal');p.add_argument('--gui',action='store_true');p.add_argument('--with-open',action='store_true');p.add_argument('--mutation',choices=('drop-owner','drop-busy'));a=p.parse_args()
     if a.mutation:
         import atlas_native_office_link as link
         from atlas_dos_metadata import branch_equal
@@ -203,7 +203,11 @@ def main():
             def changed():
                 x=original();needle='@3526\nD=M\n@3525\nD=D|M\n';assert x.count(needle)==1;return x.replace(needle,'@3525\nD=M\n')
             link.common=changed
-    base,new=build(a.font);rom=struct.unpack('<90112H',new[0]);old=struct.unpack('<90112H',base[0]);labels=new[2];bl=base[2];pin=(C.c_uint8*32).from_buffer_copy(hashlib.sha256(new[0]).digest());profile=MODELS.index(a.profile)+1;image=expected_image(a.profile)
+    selected_build=build
+    if a.with_open:
+        if a.mutation:raise ValueError('with-open uses exact pinned predecessor')
+        from atlas_native_office_open_link import build as selected_build
+    base,new=selected_build(a.font);rom=struct.unpack('<90112H',new[0]);old=struct.unpack('<90112H',base[0]);labels=new[2];bl=base[2];pin=(C.c_uint8*32).from_buffer_copy(hashlib.sha256(new[0]).digest());profile=MODELS.index(a.profile)+1;image=expected_image(a.profile)
     if a.case=='guards':
         from atlas_native_writer_identity import expected_image as writer_image
         for field,value in ((3527,9),(3611,9),(3529,2),(155,13),(20,1),(3254,0),(3639,1),(9926,1),(3526,2),(3832,1),(14104,1),(2806,2),(3764,32767),(3765,1),(3766,9),(3776,1)):
