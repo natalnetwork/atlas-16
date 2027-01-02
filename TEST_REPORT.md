@@ -9744,3 +9744,12 @@ PCs; narrow read exception rejects wrong PC/value, read after scrub,
 epoch mutation and stale context. Functional video MMIO only; no
 physical GPU, board or file operation. ROM SHA256
 8630e6b6a736b2ebeb81b66757e94bda4607b0843d39905b4aaf361daa27be02.
+
+### ADR3 guard/binder full consumer fixture
+Actual ADR2 chain plus persistent C guarded catalog and choice.
+Calc 1635458/2118533, DB 1619642/1595527, DB2 1620588/1579099
+(checks/retires). Six independently observed results, three exact
+read-only OPEN plans, three EXISTS refusals, six stale replay denials,
+unchanged regular image and receipt. 56 legacy binder checks PASS.
+Result observation/scheduler hold is a test fixture, not production
+CDC; no native job or physical file action.

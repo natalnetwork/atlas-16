@@ -18,6 +18,7 @@ from test_atlas_native_office_dialog_render import expected,pixels
 from test_atlas_graphics_execute import A,B,SPAN
 from test_atlas_native_doc_witness_client import Window
 from test_atlas_native_office_dialog_page import make_page_fixture
+from atlas_dialog_guarded_sim_fixture import GuardedChoice,OBS,CHOICE,Result
 from test_atlas_native_office_intent_client import Notice,Context as NC,Io as NI,OBS as NO,READ as NR,WRITE as NW,P
 from test_atlas_office_dialog_page_tx import Context as PC,Io as PI,OBS as PO,READ as PR,WRITE as PW
 ROOT=Path(__file__).resolve().parents[1]
@@ -26,7 +27,7 @@ def frame_words(path,data):
  assert len(data)==SPAN*2
  words(path,((data[i]<<8)|data[i+1] for i in range(0,len(data),2)))
 def main():
- p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--ratios',default='7:5');p.add_argument('--profile',type=int,choices=(1,2,3),default=1);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--ratios',default='7:5');p.add_argument('--bind-choice',action='store_true');p.add_argument('--profile',type=int,choices=(1,2,3),default=1);a=p.parse_args()
  _,n=build(a.font);raw=n[0];labels=n[2];assert hashlib.sha256(raw).hexdigest()==PIN
  iv=a.iverilog_root.resolve();libs=iv/'lib/x86_64-linux-gnu/ivl';hw=ROOT/'Hardware';src=ROOT/'Software/tools';top='tb_atlas_native_office_dialog_repeat_cosim'
  q=params(labels);q['HOT_STOP']=q.pop('STOP_PC');q.update({k:labels['ADPC_'+v][1]for k,v in (('ENTRY','ENTRY'),('ZERO_PC','ZERO'),('INDEX_PC','INDEX'),('DATA_PC','DATA'),('STORE_PC','STORE'),('READBACK_PC','READBACK'),('ACK_PC','ACK'),('EXIT_PC','EXIT'),('STOP_PC','STOP'))})
@@ -60,7 +61,7 @@ def main():
       h,c=map(int,ratio.split(':'))
       subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-s',top,*[f'-P{top}.{k}={v}'for k,v in dict(q,H=h,C=c).items()],'-o',str(exe),*[str(hw/x)for x in ('hack_cpu.sv','atlas_instruction_overlay.sv','atlas_native_office_intent_scope.sv','atlas_native_office_intent_cdc.sv','atlas_native_office_intent_window.sv','atlas_ne2000_cdc_mailbox.sv','atlas_office_dialog_page_stage.sv','atlas_office_dialog_page_cdc.sv','atlas_office_dialog_page_window.sv','atlas_office_dialog_page_cpu_window.sv','atlas_office_dialog_hot_scope.sv','atlas_native_office_dialog_scope.sv','atlas_office_dialog_page_admission.sv','atlas_office_dialog_rearm.sv','tb_atlas_dialog_video_model.sv',top+'.sv')]],check=True)
       w=Window([str(iv/'bin/vvp'),'-M',str(libs),str(exe),*[f'+{k}={d/k}'for k in ('rom','fixture','va','vb','banks','tile','app','open0','open1','save0','save1')]])
-      nwrites=[];pwrites=[];nc=pc=None;notice=Notice();page=b'';session=0
+      nwrites=[];pwrites=[];nc=pc=guarded=None;choice_observations=[];notice=Notice();page=b'';session=0
       @NR
       def nr(_,i,out):out[0]=w.op(2,i)[0];return 0
       @NW
@@ -81,12 +82,22 @@ def main():
         bits=w.op(9)[0];x=out.contents;x.boot=notice.boot;x.generation=notice.generation;x.owner=notice.owner;x.serial=notice.serial;x.ticket=session;x.keyseq=notice.key_sequence;x.first=0;x.profile=notice.profile;x.mode=notice.mode;x.bank=notice.bank;x.save=notice.save;x.rows=rows;x.live=1
         x.host_drained=bits&1;x.cpu_drained=(bits>>1)&1;x.host_fresh=(bits>>2)&1;x.cpu_fresh=(bits>>3)&1;x.published=(bits>>7)&1;x.page_sha256[:]=hashlib.sha256(page).digest();return 0
       pi=PI(None,pr,pw,po)
+      @OBS
+      def observed_notice(_,expected,out):
+        return l.atlas_office_intent_client_query(nc,expected,out)
+      @CHOICE
+      def observed_choice(_,serial,ticket,out):
+        values=[w.op(27,i)[0] for i in range(9)]
+        choice_observations.append(tuple(values))
+        if values[:2]!=[serial,ticket]:return -1
+        out[0]=Result(*values);return 1
       try:
         nc=l.atlas_office_intent_client_create_hot_fixture(C.byref(ni),256);assert nc
+        if a.bind_choice:guarded=GuardedChoice(d/("guarded-"+ratio.replace(":","-")),files,observed_notice,observed_choice)
         for session,save in ((1,0),(2,1)):
             seq=w.op(10,save)[0];notice=Notice();assert l.atlas_office_intent_client_query(nc,session,C.byref(notice))==1
             assert (notice.serial,notice.key_sequence,notice.profile,notice.save)==(session,seq,profile,save)
-            page=make_page_fixture(notice,files)
+            page=guarded.issue(notice,session) if guarded else make_page_fixture(notice,files)
             packed=notice.owner+(profile<<16)+(2<<24)+(notice.bank<<32)+(save<<33)+(rows<<34);w.op(14,notice.serial,session,packed,notice.key_sequence)
             for i,v in enumerate(struct.unpack('<104H',page)):w.op(25,i,v)
             if pc is None:pc=l.atlas_office_dialog_page_tx_create_hot_fixture(C.byref(pi),256);assert pc
@@ -98,12 +109,21 @@ def main():
             assert w.op(20,0)[0]==0;assert w.op(20,133)[0]==1;assert w.op(20,0)[0]==1
             assert w.op(21,128)[0]==((save<<30)|1)
             assert w.op(22)[0]==1
+            if guarded:
+                guarded.resolve(notice,session,'EXISTS' if save else 'OK',None if save else 'B'+ext)
+                guarded.resolve(notice,session,'STALE_GRANT')
+                assert len(choice_observations)==session*2
+                print("PASS actual guarded proposal",ratio,session,"existing SAVE refused" if save else "read-only B"+ext,flush=True)
             assert w.op(24,session,session)[0]==session
             assert w.op(26)[0]==session+1
             print('PASS actual repeated ordinary dialog',ratio,'session',session,'seq',seq,'save',save,'pixel/guard/cleanup',w.op(12)[0],'checks',w.op(13)[0],'retires',flush=True)
-        assert [v for i,v in nwrites if i==2]==[v for i,v in nwrites if i==12]==[1,2]
+        nonces=[v for i,v in nwrites if i==2]
+        assert nonces==[v for i,v in nwrites if i==12]==list(range(1,len(nonces)+1))
+        if guarded:assert len(nonces)>2
+        else:assert nonces==[1,2]
         assert [v for i,v in pwrites if i==3]==[v for i,v in pwrites if i==6]==list(range(1,421))
       finally:
+        if guarded:guarded.close()
         if pc:l.atlas_office_dialog_page_tx_destroy(pc)
         if nc:l.atlas_office_intent_client_destroy(nc)
         w.close()

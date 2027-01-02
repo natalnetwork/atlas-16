@@ -5543,3 +5543,14 @@ scrub; old projected trace omitted these actual reads. 3,383 lifecycle
 unit and 1,165 legacy-default checks; previous ADPC1 and ADPH1 real CPU
 chains pass. No real file dispatch, board, GPU or physical timing
 qualification. See Spec/atlas_office_dialog_repeat_v1.md.
+
+## 2027-01-02 — ADR3 guarded choice integration (source-only)
+Single guarded store and actual C catalog/choice broker per two-dialog
+CPU/C run; fresh actual AOI1 C/CDC observations for each revalidation.
+Native independent result snapshot at the held clean boundary feeds
+real binder; three correct OPEN proposals, three existing SAVE refusals,
+six rejected replays, same receipt/images, continuous nonces.
+4,875,688 co-sim checks/5,293,159 retires, prior binder 56 checks.
+Direct result snapshot is an explicit fixture, not actual HPS result
+crossing. No job, file effect or physical hardware. See
+Spec/atlas_office_dialog_guarded_repeat_v1.md.

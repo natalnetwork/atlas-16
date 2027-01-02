@@ -2386,3 +2386,9 @@ scheduler hold and synchronized post-publication confirmation, clean
 pre-catalog refusal/timeout and partial-fault recovery, actual guarded
 file dispatch, canonical MMIO, Quartus and board tests. Test-only video
 MMIO is not physical GPU, DDR or HDMI qualification.
+
+ADR3 closes ordinary native row-to-guarded-proposal integration in
+the offline functional fixture. Actual HPS result CDC, joint drains,
+trusted job grant, visible refusal/new-name/overwrite, and physical
+file/board/production-map integration remain open. No file dispatch
+is inferred from an OPEN proposal or SAVE refusal.

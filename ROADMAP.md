@@ -3142,3 +3142,9 @@ co-sim. Next bind the actual independent selection to the trusted
 catalog proposal and dispatch, add paging/new-name/overwrite and
 bounded visible refusal/timeout; then canonical map and physical
 integration. No board-side test until the separate RC1 path permits it.
+
+ADR3: real guarded broker consumes the actual independent native
+selection through a qualified test-only held snapshot. Next separate
+read-only coherent result CDC/transport (not result ACK), result
+drain, one-shot proposal-to-job binding and exact native receiver
+verification; then actual file dispatch and production integration.

@@ -273,6 +273,16 @@ module tb_atlas_native_office_dialog_repeat_cosim #(
      ck(k<3000000&&sel==0&&pc==KEY_READ_PC-1&&ram[155]==14&&gate_free,"actual app redraw");
      run_cpu=0;tick;frame_check(0);assert_banks;val=ticket;
     end
+    27:begin
+     // Trusted simulation observation only: CPU is held at the actual
+     // clean scheduler boundary. No host-facing address/CDC is defined.
+     ck(!run_cpu&&scheduler_hold&&modal_cleaned&&gate_free&&notice_live&&choice_pending,"coherent actual result snapshot");
+     case(a)
+      0:val=choice_serial;1:val=choice_ticket;2:val=choice_owner;3:val=choice_index;
+      4:val=choice_profile;5:val=choice_mode;6:val=choice_bank;7:val=choice_save;8:val=choice_canceled;
+      default:$fatal(1,"invalid result snapshot field");
+     endcase
+    end
     25:begin ck(a<104&&!confirm_sync[1]&&!stores,"independent expected page scoreboard only");page[a]=b;end
     12:val=checks;
     13:val=retired;
