@@ -5468,3 +5468,8 @@ HPS CDC publication, ordinary OPEN/SAVE UI and physical board still open.
   experimental full ROM, independent retired-source scope, tested in
   all three Office projections. Intent only, not file chooser or access;
   prior AOW3 code pin deliberately unchanged. See Spec/atlas_native_office_intent_v1.md.
+
+- AOI1: OfficeIntent1 now has coherent source-only CPU/HPS observation
+  and an exact-ROM-pinned C client. Real complete-ROM input, independent
+  retired witness, asynchronous relative window and C exercised offline;
+  file selection/admission and physical qualification remain open.

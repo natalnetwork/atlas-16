@@ -9631,3 +9631,13 @@ and positive checks; native text and GUI model checks confirm unchanged
 ordinary cycles, ten context refusals per profile, no app data/mode
 change or external file access. New ROM identity deliberately distinct
 from AOW3; no board test.
+
+### AOI1 independent read-only HPS observation
+- 540 CDC checks across three clock ratios; stop/reset/drain, context
+  mismatch, source withdrawal, replay and held-sample checks.
+- 70 C/actual window observations, 22 fault classes, eight malformed
+  bus sequences; 35 exact Python/x86/Cortex-A9 QEMU vectors.
+- Actual keyboard+ROM+scope+CDC tests: 3 x 106,834 checks; additional
+  end-to-end real input/ROM/retired scope/window/C tests: 3 x 106,641
+  checks. No file access; protected app RAM unchanged. Independent app
+  identity and generation are fixtures; no hardware test.

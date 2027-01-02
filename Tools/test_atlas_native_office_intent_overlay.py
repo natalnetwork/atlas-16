@@ -7,7 +7,7 @@ from test_atlas_native_office_link import gui_cpu
 from atlas_graphics_font import import_font
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--profile',type=int,choices=(1,2,3),default=1);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--font',required=True,type=Path);p.add_argument('--iverilog-root',required=True,type=Path);p.add_argument('--client',action='store_true');p.add_argument('--profile',type=int,choices=(1,2,3),default=1);a=p.parse_args()
     _,n=build(a.font);raw=n[0];l=n[2];rom=struct.unpack('<90112H',raw)
     assert hashlib.sha256(raw).hexdigest()=='5d4f43533571063baef3b45b6866a1e6665c46300f7a21be6f9314ae8ad6a09b'
     m,_=gui_cpu(expected_image(('sheet','db','db2')[a.profile-1]),raw,l,import_font(a.font,size=14,codepoints=range(32,127)),a.profile)
@@ -19,6 +19,10 @@ def main():
     iv=a.iverilog_root.resolve();libs=iv/'lib/x86_64-linux-gnu/ivl';h=ROOT/'Hardware';top='tb_native_office_intent_overlay'
     with tempfile.TemporaryDirectory() as td:
         d=Path(td);(d/'rom').write_text(''.join(f'{w:04x}\n' for w in rom));(d/'fixture').write_text(f'{a.profile} {m.sel}\n'+' '.join(f'{w:04x}' for w in m.ram)+'\n')
-        subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-s',top,*(f'-P{top}.{k}={v}' for k,v in params.items()),'-o',str(d/'tb'),*(str(h/f) for f in ('hack_cpu.sv','atlas_instruction_overlay.sv','atlas_native_office_intent_scope.sv',top+'.sv'))],check=True)
-        subprocess.run([str(iv/'bin/vvp'),'-M',str(libs),str(d/'tb'),f'+rom={d/"rom"}',f'+fixture={d/"fixture"}'],check=True)
+        subprocess.run([str(iv/'bin/iverilog'),'-B',str(libs),'-g2012','-s',top,*(f'-P{top}.{k}={v}' for k,v in params.items()),'-o',str(d/'tb'),*(str(h/f) for f in ('hack_cpu.sv','atlas_instruction_overlay.sv','atlas_native_office_intent_scope.sv','atlas_native_office_intent_cdc.sv','atlas_native_office_intent_window.sv','atlas_ne2000_cdc_mailbox.sv',top+'.sv'))],check=True)
+        cmd=[str(iv/'bin/vvp'),'-M',str(libs),str(d/'tb'),f'+rom={d/"rom"}',f'+fixture={d/"fixture"}']
+        if a.client:
+            from test_atlas_native_office_intent_overlay_client import exercise
+            exercise(cmd+['+host_window'],d,a.profile)
+        else:subprocess.run(cmd,check=True)
 if __name__=='__main__':main()

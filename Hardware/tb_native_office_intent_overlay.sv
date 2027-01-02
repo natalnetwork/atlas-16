@@ -30,6 +30,34 @@ module tb_native_office_intent_overlay #(
   .app_live(app_live),.irq_context(1'b0),.expected_owner(expected_owner),.expected_profile(expected_profile),.expected_mode(expected_mode),.expected_bank(expected_bank),
   .cpu_retire(retire),.cpu_read_intent(ri),.cpu_mem_write(we),.bank_owned(addr>=28672),.cpu_pc(pc),.cpu_addr(addr),.cpu_wdata(dout),.cpu_rdata(local_data),
   .notice_ack(ack),.notice_serial(ack_serial),.pending(pending),.serial(serial),.owner(owner),.key_sequence(key_sequence),.profile(profile),.mode(mode),.bank(bank),.save(save),.exhausted(exhausted));
+ // Asynchronous read-only notice transport on a separate HPS clock.
+ logic hclk=0;initial begin #0.37;forever #5 hclk=~hclk;end
+ logic hreq=0,hrready=0;
+ logic [31:0] hn=0,hs=0;
+ wire hready,hrvalid,hrok,hdrained,cdrained,hfresh,cfresh;
+ wire [31:0] hrnonce;wire [209:0] hrsample;
+ atlas_native_office_intent_cdc transport(.h_clk(hclk),.c_clk(clk),.reset(rst),
+  .h_live(app_live&&code_protected),.h_boot(64'd77),.h_generation(64'd88),.h_owner(expected_owner),
+  .h_profile(expected_profile),.h_mode(expected_mode),.h_bank(expected_bank),.h_req_valid(hreq),.h_req_ready(hready),
+  .h_query_serial(hs),.h_query_nonce(hn),.h_rsp_valid(hrvalid),.h_rsp_ready(hrready),.h_rsp_ok(hrok),.h_rsp_nonce(hrnonce),.h_rsp_sample(hrsample),
+  .h_drained(hdrained),.c_drained(cdrained),.h_nonce_fresh(hfresh),.c_nonce_fresh(cfresh),
+  .c_live(app_live&&code_protected),.c_boot(64'd77),.c_generation(64'd88),.c_owner(expected_owner),
+  .c_profile(expected_profile),.c_mode(expected_mode),.c_bank(expected_bank),.c_notice_pending(pending),
+  .c_notice_serial(serial),.c_notice_owner(owner),.c_notice_sequence(key_sequence),.c_notice_profile(profile),.c_notice_mode(mode),
+  .c_notice_bank(bank),.c_notice_save(save));
+ // Independent AOI1 relative window; exercised interactively only
+ // after a real keyboard marker. No route to the CPU notice ACK.
+ logic [3:0] wa=0,wbe=15;logic wrd=0,wwr=0;
+ logic [31:0] wdata=0;wire [31:0] wout;
+ wire wwait,whd,wcd,whf,wcf;
+ atlas_native_office_intent_window window(.h_clk(hclk),.c_clk(clk),.reset(rst),
+  .h_access(1'b1),.h_live(app_live&&code_protected),.h_boot(64'd77),.h_generation(64'd88),.h_owner(expected_owner),
+  .h_profile(expected_profile),.h_mode(expected_mode),.h_bank(expected_bank),.avs_address(wa),.avs_read(wrd),.avs_write(wwr),
+  .avs_byteenable(wbe),.avs_writedata(wdata),.avs_readdata(wout),.avs_waitrequest(wwait),.h_drained(whd),.c_drained(wcd),
+  .h_nonce_fresh(whf),.c_nonce_fresh(wcf),.c_live(app_live&&code_protected),.c_boot(64'd77),.c_generation(64'd88),
+  .c_owner(expected_owner),.c_profile(expected_profile),.c_mode(expected_mode),.c_bank(expected_bank),.c_notice_pending(pending),
+  .c_notice_serial(serial),.c_notice_owner(owner),.c_notice_sequence(key_sequence),.c_notice_profile(profile),.c_notice_mode(mode),
+  .c_notice_bank(bank),.c_notice_save(save));
  reg [1023:0] romfile,fixture;int f,i,pr,checks=0,clocks=0,retired=0,markers=0;logic [15:0] w;
  task tick;begin #1;clk=1;#1;clk=0;#1;clocks++;end endtask
  task ck(input bit ok,input string why);begin if(ok!==1'b1)$fatal(1,"%s pc %d profile %d key %d serial %d pending %b sample_ready=%b stored=%b fresh=%b entered=%b consumed=%b",why,pc,pr,key,serial,pending,witness.sample_ready,witness.stored,witness.fresh,witness.entered,witness.consumed);checks++;end endtask
@@ -43,6 +71,55 @@ module tb_native_office_intent_overlay #(
  task notice(input [31:0] id,input bit is_save);begin
    ck(pending&&serial==id&&save==is_save&&owner==expected_owner&&profile==expected_profile&&mode==expected_mode&&bank==expected_bank&&key_sequence==ram[24],"exact user intent");
  end endtask
+ task both_drained;integer n;begin
+   n=0;while((!hdrained||!cdrained||!hready)&&n<300)begin tick;n++;end
+   ck(n<300,"read-only transport jointly drained");
+ end endtask
+ task host_query(input [31:0] id,input bit okay);integer n;begin
+   both_drained;hn++;hs=id;hreq=1;n=0;
+   while(!transport.h_pending&&n<300)begin tick;n++;end
+   ck(n<300,"host query accepted");hreq=0;n=0;
+   while(!hrvalid&&n<300)begin tick;n++;end
+   ck(n<300&&hrok==okay&&hrnonce==hn,$sformatf("CDC query result id=%0d qnonce=%0d rsp=%h ok=%b expected=%b hostpoison=%b cp=%b active=%b cnonce=%d reply=%h",id,hn,hrnonce,hrok,okay,transport.h_poison,transport.c_poison_sync,transport.c_active,transport.c_nonce,transport.h_reply));
+   if(okay)ck(hrsample=={64'd77,64'd88,expected_owner,expected_profile,expected_mode,expected_bank,serial,key_sequence,save},"exact real retired notice");
+   else ck(hrsample==0,"denied query masks data");
+ end endtask
+ task host_finish;integer n;begin
+   hrready=1;n=0;while(hrvalid&&n<300)begin tick;n++;end
+   ck(n<300,"CDC reply consumed");hrready=0;both_drained;
+ end endtask
+ task window_session;
+   integer rc,j;reg [63:0] op,a,b,c,d;reg [31:0] val;
+   begin
+    // Paused architectural CPU at a scheduler boundary. Host operations
+    // advance both clocks; key commands execute the actual scheduler.
+    $display("READY %h %h %h %h",expected_owner,expected_profile,expected_mode,expected_bank);$fflush();
+    rc=$fscanf(32'h80000000,"%h %h %h %h %h",op,a,b,c,d);
+    while(rc==5)begin
+     val=0;
+     while(hclk!=0)tick;
+     case(op)
+      0:begin wa=a;wrd=1;#0.1;val=wout;end
+      1:begin wa=a;wdata=b;wwr=1;end
+      7:repeat(a)tick;
+      9:val={28'd0,wcf,whf,wcd,whd};
+      10:begin poll(a[15:0]);val=ram[24];end
+      11:val={expected_owner,expected_profile,expected_mode};
+      default:$fatal(1,"unknown window session");
+     endcase
+     if(op==0||op==1)begin
+      j=0;while(hclk==0&&j<20)begin tick;j++;end
+      ck(j<20,"window HPS edge");
+     end
+     wrd=0;wwr=0;
+     $display("R %h %h %h",val,whd,wcd);$fflush();
+     rc=$fscanf(32'h80000000,"%h %h %h %h %h",op,a,b,c,d);
+    end
+    ck(whd&&wcd&&ram[155]==14&&ram[3526]==0&&ram[3610]==expected_owner,"interactive query no grant or app mutation");
+    for(j=200;j<16384;j++)if(j!=3102&&!(j>=14056&&j<=14092))ck(ram[j]===initial_ram[j],"interactive immutable RAM");
+    $display("PASS actual Office ROM keyboard + AOI1 C window profile %0d: %0d checks",pr,checks);$fflush();$finish;
+   end
+ endtask
  task consume(input [31:0] id);begin ack=1;ack_serial=id;tick;ack=0;tick;end endtask
  always @(posedge clk)begin
   if(!rst&&retire)begin
@@ -71,10 +148,11 @@ module tb_native_office_intent_overlay #(
   load_cmd=8;tick;load_cmd=0;ck(image_ready&&published_pages==8&&verified_words==90112&&!store_fault,"overlay committed");
   store_hold=0;tick;init_selector=1;tick;init_selector=0;ck(sel==initial_selector&&!selector_fault,"prior selector");
   seed(P_POLL);
-  poll(146);notice(1,0);poll(146);notice(1,0);
-  consume(9);notice(1,0);consume(1);ck(!pending,"exact notice acknowledgment, no storage action");
+  if($test$plusargs("host_window"))begin poll(146);notice(1,0);window_session;end
+  poll(146);notice(1,0);host_query(0,1);host_finish;poll(146);notice(1,0);host_query(1,1);host_finish;
+  consume(9);notice(1,0);consume(1);ck(!pending,"exact notice acknowledgment, no storage action");host_query(1,0);host_finish;
   poll(0);poll(147);notice(2,1);poll(147);notice(2,1);
-  poll(148);ck(!pending,"later key invalidates pending");
+  host_query(2,1);poll(148);ck(!pending,"later key invalidates pending");repeat(30)tick;ck(hrvalid&&!hrok&&hrsample==0,"held notice revoked by real later key");host_finish;
   poll(0);poll(146);notice(3,0);expected_owner++;#0.1;ck(!pending,"owner drift masks pending");tick;expected_owner--;tick;ck(!pending,"owner rebound cannot replay");
   poll(0);expected_profile=pr==3?1:pr+1;poll(146);ck(!pending,"unproved profile denies");expected_profile=pr;poll(146);ck(!pending,"held denied key does not replay");
   poll(0);app_live=0;poll(147);ck(!pending,"independently nonlive app denies");app_live=1;poll(147);ck(!pending,"held unqualified input not replayed");
@@ -82,7 +160,7 @@ module tb_native_office_intent_overlay #(
   // A cold marker PC on its own cannot issue an intent.
   seed(pr==1?P_OPEN1:pr==2?P_OPEN2:P_OPEN3);run_cpu=1;repeat(8)tick;run_cpu=0;tick;ck(!pending,"direct marker denied");
   seed(P_POLL);ram[24]=16'hffff;ram[156]=16'hffff;key=0;ram[23]=0;poll(146);notice(5,0);ck(key_sequence==0,"key sequence wrap not notice serial wrap");
-  consume(5);ck(!pending&&!exhausted&&witness.serial_high==5,"all notices consumed; no replay");
+  host_query(5,1);host_finish;consume(5);ck(!pending&&!exhausted&&witness.serial_high==5,"all notices consumed; no replay");host_query(5,0);host_finish;
   for(i=200;i<16384;i++)if(i!=3102&&!(i>=14056&&i<=14092))ck(ram[i]===initial_ram[i],"non-scheduler RAM unchanged");
   ck(sel==initial_selector&&!selector_fault&&ram[155]==14&&ram[3610]==expected_owner&&ram[3526]==0,"app and gate retained");
   $display("PASS ordinary native Office intent profile %0d: %0d actual marker retires, %0d overall retires, %0d checks, %0d modeled clocks",pr,markers,retired,checks,clocks);$finish;

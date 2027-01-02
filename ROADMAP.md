@@ -3099,3 +3099,7 @@ or ownership grant, no RC1 promotion.
 - OfficeIntent1 source-only native F6/F7 markers and independent
   CPU-domain notice scope tested. Next independent coherent HPS
   notice, file choice and exact protected authority integration.
+
+- AOI1 read-only HPS intent observation tested in full-ROM offline
+  simulation. Next: normal file-choice UI, independent selection and
+  existing grant admission, then actual native OPEN/SAVE dispatch.
