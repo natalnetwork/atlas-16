@@ -9254,3 +9254,17 @@ Exact packaged JS native core tests verified nine compiled examples,
 fresh 248-instruction WELT.BAS array program, safe transaction fault
 recovery, original and copied disks immutable; 29,401,239 CPU steps.
 No browser DOM/hardware claim. See Spec/atlas_basic_compiler07_testkit_v1.md.
+
+DOS2aj3j composite internal journal guard: exact x86 UBSan/A9
+host callback oracle, eight compiling mutations refused. Actual
+generic Cortex-A9 VM two synthetic 128-GB-class cards with 8 GiB
+p3 ext4; wrong card/mount/sequence, owned descriptor, pre/post
+MBR and journal-mode loss; exact sticky fence and redacted status.
+Both boot prefixes match, both ext4 filesystems clean and only one
+retained record SHA 8474a6b5a87eb30d1003e4f74ac3c5d3baa2e6b9929baa474cdc5cc54d16f0bb.
+No host/target device access.
+Both actual VM mutations (ignore ongoing layout; ignore current
+internal scope) rejected after valid admission.
+Existing canonical SD layout (512 byte mutations, 36 identity/geometry
+cases, five compiling mutations), actual live SD layout VM and prior
+independent internal-journal VM regressions all passed.

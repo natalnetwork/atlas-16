@@ -3056,3 +3056,9 @@ or ownership grant, no RC1 promotion.
   dispatch, SDK ARRAY.BAS and ARRERR.BAS now compile. Full native
   BASIC interpreter retains its larger dynamic DIM model; batch
   compiler still runs on PC. See Spec/atlas_basic_batch_array_v1.md.
+
+- DOS2aj3j: source-only composite internal storage guard,
+  exact canonical whole-disk layout tied to actual partition-3
+  ext4 mount identity. Wrong identically formatted card and
+  later identity loss refused in generic ARM QEMU. No target
+  boot-origin attestation or actual provisioning/mount grant.

@@ -1,0 +1,91 @@
+/* PID1 of an isolated generic ARM VM. Only disposable regular-file-backed
+ * virtual disks are attached by the test runner. No target or host media. */
+#define _GNU_SOURCE
+#include "atlas_sd_internal_journal.h"
+#include "atlas_vfat_intent.h"
+#include <errno.h>
+#include <fcntl.h>
+#include <linux/fs.h>
+#include <openssl/evp.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/ioctl.h>
+#include <sys/mount.h>
+#include <sys/reboot.h>
+#include <sys/stat.h>
+#include <sys/syscall.h>
+#include <sys/sysmacros.h>
+#include <unistd.h>
+#ifndef BLKGETDISKSEQ
+#define BLKGETDISKSEQ _IOR(0x12,128,uint64_t)
+#endif
+#define ROOT "/run/atlas16/internal"
+#define JROOT ROOT "/atlas16/journal/vfat-intent"
+#define FLAGS (MS_NODEV|MS_NOSUID|MS_NOEXEC)
+static void stop(int good){printf("ATLAS SD INTERNAL VM %s\n",good?"PASS":"FAIL");fflush(stdout);sync();reboot(RB_POWER_OFF);_exit(good?0:1);}
+#define NEED(x) do{if(!(x)){printf("FAIL line %d errno=%d: %s\n",__LINE__,errno,#x);stop(0);}}while(0)
+static void module(const char *n){
+    char path[128];NEED(snprintf(path,sizeof path,"/modules/%s.ko",n)>0);
+    int fd=open(path,O_RDONLY|O_CLOEXEC);NEED(fd>=0);
+    int rc=(int)syscall(SYS_finit_module,fd,"",0);if(rc&&errno!=EEXIST){printf("module %s errno %d\n",n,errno);stop(0);}NEED(!close(fd));
+}
+static uint64_t mountid(void){
+    int fd=open(ROOT,O_RDONLY|O_DIRECTORY|O_CLOEXEC|O_NOFOLLOW);NEED(fd>=0);struct stat st;NEED(!fstat(fd,&st)&&st.st_ino==2);
+    char p[64],line[128];NEED(snprintf(p,sizeof p,"/proc/self/fdinfo/%d",fd)>0);
+    FILE *f=fopen(p,"r");NEED(f);unsigned long long id=0;unsigned found=0;
+    while(fgets(line,sizeof line,f))if(sscanf(line,"mnt_id: %llu",&id)==1)found++;
+    NEED(!fclose(f)&&!close(fd)&&found==1&&id);return (uint64_t)id;
+}
+static void disk(const char *path,int *fd,struct atlas_sd_device *id,uint64_t *seq){
+    *fd=open(path,O_RDONLY|O_CLOEXEC|O_NOFOLLOW);struct stat st;NEED(*fd>=0&&!fstat(*fd,&st)&&S_ISBLK(st.st_mode));
+    *id=(struct atlas_sd_device){major(st.st_rdev),minor(st.st_rdev)};NEED(!ioctl(*fd,BLKGETDISKSEQ,seq)&&*seq);
+}
+static void status(atlas_sd_internal_journal *s,int code,unsigned profile){
+    struct atlas_vfat_retained_status r;memset(&r,0xff,sizeof r);
+    NEED(atlas_sd_internal_journal_status(s,&r)==code&&r.version==1&&r.code==(unsigned)code&&r.profile==profile&&r.flags==(3u|(code==AVI_INTENT_OK?4u:0u)));
+}
+int main(void){
+    setvbuf(stdout,NULL,_IONBF,0);
+    NEED(!mount("proc","/proc","proc",0,NULL));NEED(!mount("sysfs","/sys","sysfs",0,NULL));
+    NEED(!mount("devtmpfs","/dev","devtmpfs",0,NULL));NEED(!mount(NULL,"/",NULL,MS_REC|MS_PRIVATE,NULL));
+    module("virtio_mmio");module("virtio_blk");module("crc16");module("crc32c_generic");module("mbcache");module("jbd2");module("ext4");
+    for(unsigned i=0;i<30&&(access("/dev/vda3",F_OK)||access("/dev/vdb3",F_OK));i++)usleep(100000);
+    int a,b;struct atlas_sd_device da,db;uint64_t sa,sb;disk("/dev/vda",&a,&da,&sa);disk("/dev/vdb",&b,&db,&sb);
+    NEED(sa!=sb&&da.major==db.major&&da.minor!=db.minor);
+    NEED(!mkdir("/run/atlas16",0700)&&!mkdir(ROOT,0700));
+    /* Same MBR and ext4 content on an alternate disk must not suffice. */
+    NEED(!mount("/dev/vdb3",ROOT,"ext4",FLAGS,NULL));
+    atlas_sd_internal_journal *scope=(void*)1;uint64_t id=mountid();
+    NEED(atlas_sd_internal_journal_open(a,da,sa,id,&scope)==AVI_INTENT_LOST&&!scope);
+    NEED(!umount(ROOT));
+    NEED(!mount("/dev/vda3",ROOT,"ext4",FLAGS,NULL));id=mountid();
+    NEED(atlas_sd_internal_journal_open(b,da,sa,id,&scope)!=AVI_INTENT_OK&&!scope);
+    NEED(atlas_sd_internal_journal_open(a,da,sa+1,id,&scope)!=AVI_INTENT_OK&&!scope);
+    NEED(atlas_sd_internal_journal_open(a,da,sa,id+1,&scope)!=AVI_INTENT_OK&&!scope);
+    NEED(atlas_sd_internal_journal_open(a,da,sa,id,&scope)==AVI_INTENT_OK&&scope);
+    NEED(!close(a));status(scope,AVI_INTENT_NOT_FOUND,0);
+    puts("PASS actual intended partition mount only; identical alternate and stale identity refused, duplicate owned");
+    atlas_mount_witness *w=NULL;NEED(atlas_mount_witness_open(JROOT,&w)==AMW_OK);int j=atlas_mount_witness_dup_fd(w);NEED(j>=0);
+    struct atlas_vfat_new_intent n={0};for(unsigned i=0;i<16;i++)n.transaction[i]=(uint8_t)(i+1);for(unsigned i=0;i<32;i++)n.volume_receipt[i]=(uint8_t)(i+1);
+    memcpy(n.name,"PC.TXT",7);n.new_content.size=3;unsigned dn=0;NEED(EVP_Digest("new",3,n.new_content.digest,&dn,EVP_sha256(),NULL)==1&&dn==32);
+    NEED(atlas_vfat_new_intent_create_guarded(j,atlas_mount_witness_guard,w,&n)==AVI_INTENT_OK);
+    NEED(!close(j));atlas_mount_witness_close(w);status(scope,AVI_INTENT_OK,AVI_PROFILE_CREATE);
+    puts("PASS actual ext4 retained record through composite read-only status");
+    /* Isolated test mutation only: byte 0 is outside partition entries.
+     * Restore before shutdown and verify exact original independently. */
+    int writefd=open("/dev/vda",O_RDWR|O_CLOEXEC|O_NOFOLLOW);unsigned char saved=0,modified;
+    NEED(writefd>=0&&pread(writefd,&saved,1,0)==1);modified=saved^1;
+    NEED(pwrite(writefd,&modified,1,0)==1&&!fsync(writefd));status(scope,AVI_INTENT_LOST,0);
+    NEED(pwrite(writefd,&saved,1,0)==1&&!fsync(writefd)&&!close(writefd));
+    status(scope,AVI_INTENT_LOST,0);NEED(atlas_sd_internal_journal_check(scope)==AVI_INTENT_LOST);
+    atlas_sd_internal_journal_close(scope);
+    puts("PASS actual MBR byte loss and sticky fence after restoration");
+    disk("/dev/vda",&a,&da,&sa);NEED(atlas_sd_internal_journal_open(a,da,sa,id,&scope)==AVI_INTENT_OK&&scope);
+    status(scope,AVI_INTENT_OK,AVI_PROFILE_CREATE);NEED(!chmod(JROOT,0755));NEED(atlas_sd_internal_journal_check(scope)==AVI_INTENT_LOST);status(scope,AVI_INTENT_LOST,0);
+    NEED(!chmod(JROOT,0700));status(scope,AVI_INTENT_LOST,0);
+    atlas_sd_internal_journal_close(scope);NEED(!close(a)&&!close(b));NEED(!umount(ROOT));
+    puts("PASS actual fresh provisioner bind and sticky internal mount permission loss");
+    stop(1);return 0;
+}

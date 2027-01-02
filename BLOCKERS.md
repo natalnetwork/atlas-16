@@ -2303,3 +2303,9 @@ does not qualify physical DAP disconnect/cold-cycle or same-boot
 authority. Fresh candidate and supervised operator receipt
 remain mandatory before strictly LW-only open/close; no access
 to mapped fabric data, DDR, HID or filesystem under this scope.
+
+Composite SD/internal journal binding is now independently verified
+in a generic ARM VM, but trusted target boot-origin evidence and
+the actual privileged target provisioning/mount procedure remain
+unqualified. R12 physical bridge supervision remains separate;
+no storage authority follows from this offline candidate.

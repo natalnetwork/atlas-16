@@ -5252,3 +5252,10 @@ BASIC 0.7 offline test kit packaged reproducibly, preserving all
 Exact JavaScript guest runtime core passed nine examples plus fresh
 CLI array program and fault recovery. 0.7 actual Chrome run pending;
 no target/FPGA change.
+
+DOS2aj3j candidate: canonical SD parent/partition identity joined
+to the existing read-only internal ext4 journal status scope.
+Actual generic ARM VM with two identical 128-GB-class sparse
+virtual cards accepts only the intended p3 mount, fences MBR
+or journal identity loss and retains the exact record; boot
+prefixes restored/unchanged. No real SD mount or permission.
